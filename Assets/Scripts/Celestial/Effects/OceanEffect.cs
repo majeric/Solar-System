@@ -5,7 +5,8 @@ public class OceanEffect
 	private Light light;
 	protected Material material;
 
-	public void UpdateSettings(CelestialBodyGenerator generator, Shader shader)
+	/// ignoreGas: a gas giant's envelope is hidden (Planet Workshop), so the liquid isn't dimmed by it
+	public void UpdateSettings(CelestialBodyGenerator generator, Shader shader, bool ignoreGas = false)
 	{
 		if (material == null || material.shader != shader)
 		{
@@ -34,6 +35,18 @@ public class OceanEffect
 		}
 
 		generator.body.shading.SetOceanProperties(material);
+
+		// A liquid under a gas giant's envelope only gets the sunlight that makes it through the gas
+		var gas = generator.body.shading is GasGiantShading gasShading && gasShading.gasSettings && gasShading.gasSettings.enabled ? gasShading.gasSettings : null;
+		material.SetFloat("gasTop01", gas && !ignoreGas ? 1 + gas.gasScale : 0);
+		if (gas)
+		{
+			material.SetFloat("gasDensity", gas.density);
+			material.SetFloat("gasFalloff", gas.densityFalloff);
+			material.SetFloat("gasHaze", gas.hazeStrength);
+			material.SetFloat("gasMultipleScattering", gas.multipleScattering);
+			material.SetColor("gasMurkColour", gas.MurkColour);
+		}
 	}
 
 	public Material GetMaterial()

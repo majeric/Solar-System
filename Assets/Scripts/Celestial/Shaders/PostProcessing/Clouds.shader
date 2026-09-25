@@ -12,6 +12,16 @@ Shader "Hidden/PlanetClouds"
 	// blocks the view; the main march has a fixed maximum step count; a low-frequency weather field varies cloud
 	// cover and cloud size across the planet; density fades smoothly towards the top of the shell (including the
 	// coverage offset, so dense decks don't end in a hard edge); on gas giants the gas above veils the clouds.
+	//
+	// Layers: up to four cloud layers (each its own CloudSettings asset: height, colour, coverage, shape, speed, what
+	// guides it) are marched together in one pass, so upper layers hide and shadow lower ones and gaps show the colour of
+	// the layer beneath, like the white, rust and blue-grey decks at different depths on Jupiter.
+	//
+	// Lighting through the atmosphere: sunlight reaching each cloud sample is coloured by the planet's atmosphere
+	// (the same baked optical depth and scattering coefficients the atmosphere effect uses, via AtmosphereCommon), so
+	// clouds turn orange and red at sunset and dim past the terminator; shadowed parts get sky light rather than a
+	// flat grey. A second target receives each pixel's cloud distance, which the atmosphere pass (drawn after the
+	// clouds) uses to stop its view ray at the cloud, so clouds get the haze of the air in front of them.
 	Properties
 	{
 		_MainTex ("Texture", 2D) = "white" {}
@@ -26,6 +36,8 @@ Shader "Hidden/PlanetClouds"
 			#pragma vertex vert
 			#pragma fragment frag
 			#include "UnityCG.cginc"
+			#include "../Includes/AtmosphereCommon.cginc"
+			#include "../Includes/GasFlowCommon.cginc"
 
 			struct appdata
 			{
@@ -63,21 +75,38 @@ Shader "Hidden/PlanetClouds"
 			float4x4 worldToPlanet;
 			float planetRadius;   // world units
 			float oceanRadius01;  // planet radii, 0 if none
+			float shadowRadius01; // the solid (or liquid) body that shadows the clouds, in planet radii
 			float3 dirToSun;      // planet-local
 			float2 shellRadius01; // planet radii
 
-			float densityMultiplier;
-			float densityOffset;
-			float scale;
+			// Shared by all layers (from the first layer's settings)
 			float detailNoiseScale;
-			float detailNoiseWeight;
 			float3 detailWeights;
 			float4 shapeNoiseWeights;
 			float4 phaseParams;
-			float4 cloudColour;
-			float windSpeed;
-			float4 varietyParams; // weather scale, coverage variation, small cloud ratio, size variation
-			float2 heightFade;    // bottom and top fade, fractions of the shell
+
+			// Per layer
+			#define MAX_LAYERS 4
+			int numLayers;
+			float4 layerShell[MAX_LAYERS];   // inner and outer radius (cloud units), bottom and top fade (fractions)
+			float4 layerShape[MAX_LAYERS];   // cloud scale, coverage offset, density multiplier, detail erosion
+			float4 layerColour[MAX_LAYERS];  // colour * brightness, flow warp
+			float4 layerVariety[MAX_LAYERS]; // weather scale, coverage variation, small cloud ratio, size variation
+			float4 layerMotion[MAX_LAYERS];  // wind speed (rad/s), speed relative to the gas deck, storm clouds, flow guide
+			float4 layerHaze[MAX_LAYERS];    // haze colour, haze density at the bottom of the layer
+			float4 layerHazeFalloff[MAX_LAYERS]; // x = how quickly the haze thins with height, y = flow offset (radians)
+
+			float atmosphereRadius01;  // top of the atmosphere in planet radii, 0 if none
+			float atmosphereBase01;    // where the atmosphere starts, in planet radii
+			float atmosphereInfluence; // 0 = white sunlight, 1 = sunlight fully coloured by the atmosphere
+			float ambientStrength;     // sky light filling in the shadowed parts of the clouds
+
+			// Gas giant flow bake: clouds form where the simulated flow carried cloud (tracer) and around storms, and
+			// their noise is sampled where the gas came from, so their shapes are sheared and wound by the same winds
+			UNITY_DECLARE_TEX2DARRAY(_FlowA);
+			UNITY_DECLARE_TEX2DARRAY(_FlowB);
+			float useFlow;
+			float flowRotationSpeed;
 
 			float gasRadius01;    // top of a gas giant's envelope in planet radii, 0 if none
 			float gasDensity;
@@ -93,7 +122,9 @@ Shader "Hidden/PlanetClouds"
 
 			static float innerShellRadius;
 			static float outerShellRadius;
-			static float2x2 windRotation;
+			// Contribution-weighted distance of the cloud from the camera (cloud units), for the atmosphere pass
+			static float cloudDepthSum;
+			static float cloudDepthWeight;
 
 			// Returns (dstToSphere, dstThroughSphere); misses give (maxFloat, 0)
 			float2 raySphere(float sphereRadius, float3 rayOrigin, float3 rayDir)
@@ -155,46 +186,119 @@ Shader "Hidden/PlanetClouds"
 				return phaseParams.z + hgBlend * phaseParams.w;
 			}
 
-			float sampleDensity(float3 rayPos)
+			// Density of cloud layer k at a point (r = distance from the planet's centre, in cloud units)
+			float layerDensity(int k, float3 rayPos, float r, out float3 colour)
 			{
 				const float baseScale = 1 / 1000.0;
+				float4 shell = layerShell[k];
+				float4 shape = layerShape[k];
+				float4 variety = layerVariety[k];
+				float4 motion = layerMotion[k];
 
-				// Wind: the whole layer turns around the planet's axis
-				float3 windPos = float3(mul(windRotation, rayPos.xz), rayPos.y).xzy;
-				float3 uvw = windPos * baseScale * scale;
+				float heightPercent = (r - shell.x) / (shell.y - shell.x);
+
+				float3 windPos;
+				float guide = 0.5;
+				float storm = 0;
+				bool guided = false;
+				if (useFlow > 0)
+				{
+					// Turn with the gas deck (at this layer's own speed, so layers slide past each other), and bend the
+					// noise along the flow: sample it where the gas came from
+					// A slight twist with height (like wind shear), so the 2D guide doesn't make straight vertical walls
+					// (plus this layer's own offset round the planet, so stacked layers don't line up)
+					float3 q = FlowRotate(rayPos / r, _Time.y * flowRotationSpeed * motion.y + (heightPercent - 0.5) * 0.06 + layerHazeFalloff[k].y);
+					float3 faceUV = DirectionToFaceUV(q);
+					float4 flowA = UNITY_SAMPLE_TEX2DARRAY_LOD(_FlowA, faceUV, 0);
+					float4 flowB = UNITY_SAMPLE_TEX2DARRAY_LOD(_FlowB, faceUV, 0);
+					windPos = normalize(lerp(q, flowB.xyz, layerColour[k].w)) * r;
+					storm = flowB.w;
+
+					// What decides where this layer is thick: the carried cloud tracer, the bright zones or the dark belts
+					int guideType = (int)motion.w;
+					float luminance = dot(flowA.rgb, float3(0.3, 0.5, 0.2));
+					guided = guideType < 3;
+					guide = guideType == 0 ? flowA.a : guideType == 1 ? saturate((luminance - 0.62) * 2.5 + 0.5) : saturate((0.62 - luminance) * 2.5 + 0.5);
+				}
+				else
+				{
+					// Wind: the whole layer turns around the planet's axis
+					float sw, cw;
+					sincos(_Time.y * motion.x, sw, cw);
+					windPos = float3(cw * rayPos.x - sw * rayPos.z, rayPos.y, sw * rayPos.x + cw * rayPos.z);
+				}
+
+				// Each layer reads a different part of the noise, so layers don't repeat each other's shapes
+				float3 uvw = windPos * baseScale * shape.x + k * float3(0.37, 0.61, 0.23);
 				float3 shapeSamplePos = uvw + float3(0.05, 0, 0);
-
-				float heightPercent = (length(rayPos) - innerShellRadius) / (outerShellRadius - innerShellRadius);
-				float heightGradient = smoothstep(0, heightFade.x, heightPercent) * (1 - smoothstep(1 - heightFade.y, 1, heightPercent));
 
 				// Weather: a low-frequency field that raises cover in some regions (merging clouds into big banks) and
 				// lowers it in others, and chooses between big and small clouds
-				float4 weather = NoiseTex.SampleLevel(samplerNoiseTex, uvw * varietyParams.x + float3(0.31, 0.17, 0.73), 0);
-				float coverageShift = (weather.r - 0.5) * varietyParams.y;
-				float smallMask = smoothstep(0.35, 0.65, weather.g) * varietyParams.w;
+				float4 weather = NoiseTex.SampleLevel(samplerNoiseTex, uvw * variety.x + float3(0.31, 0.17, 0.73), 0);
+				// Lumpy tops and bases: the height profile is shifted up and down by the noise, so a layer's underside is
+				// an uneven ceiling rather than a flat wall
+				float lumpyHeight = heightPercent + (NoiseTex.SampleLevel(samplerNoiseTex, uvw * 1.7 + float3(0.7, 0.3, 0.1), 0).r - 0.5) * 0.6;
+				float heightGradient = smoothstep(0, shell.z, lumpyHeight) * (1 - smoothstep(1 - shell.w, 1, lumpyHeight));
+				float coverageShift = ((guided ? guide : weather.r) - 0.5) * variety.y + storm * motion.z;
+				float smallMask = smoothstep(0.35, 0.65, weather.g) * variety.w;
 
 				float4 normalizedShapeWeights = shapeNoiseWeights / dot(shapeNoiseWeights, 1);
 				float bigShape = dot(NoiseTex.SampleLevel(samplerNoiseTex, shapeSamplePos, 0), normalizedShapeWeights);
-				float smallShape = dot(NoiseTex.SampleLevel(samplerNoiseTex, shapeSamplePos * varietyParams.z + float3(0.5, 0.21, 0.37), 0), normalizedShapeWeights);
+				float smallShape = dot(NoiseTex.SampleLevel(samplerNoiseTex, shapeSamplePos * variety.z + float3(0.5, 0.21, 0.37), 0), normalizedShapeWeights);
 				float shapeFBM = lerp(bigShape, smallShape, smallMask) * heightGradient;
-				float baseShapeDensity = shapeFBM + (densityOffset + coverageShift) * 0.1;
-				float finalDensity = 0;
-
-				if (baseShapeDensity > 0)
+				float baseShapeDensity = shapeFBM + (shape.y + coverageShift) * 0.1;
+				// Haze: a thin, differently coloured version of the cloud filling the layer between the clouds (fading in and
+				// out at the layer's bottom and top)
+				float haze = layerHaze[k].w * exp(-saturate(heightPercent) * layerHazeFalloff[k].x) * smoothstep(0, 0.1, heightPercent) * (1 - smoothstep(0.9, 1, heightPercent));
+				if (baseShapeDensity <= 0)
 				{
-					// Detail noise erodes the edges more than the centres
-					float3 detailSamplePos = uvw * detailNoiseScale + float3(0.05125, 0, 0);
-					float4 detailNoise = DetailNoiseTex.SampleLevel(samplerDetailNoiseTex, detailSamplePos, 0);
-					float3 normalizedDetailWeights = detailWeights / dot(detailWeights, 1);
-					float detailFBM = dot(detailNoise.rgb, normalizedDetailWeights);
-					float oneMinusShape = 1 - shapeFBM;
-					float detailErodeWeight = oneMinusShape * oneMinusShape * oneMinusShape;
-					float cloudDensity = baseShapeDensity - (1 - detailFBM) * detailErodeWeight * detailNoiseWeight;
-					// The height gradient also applies to the coverage offset, so even solid decks thin out at the top
-					finalDensity = cloudDensity * densityMultiplier * 0.1 * heightGradient;
+					colour = layerHaze[k].rgb;
+					return haze;
 				}
 
-				return finalDensity;
+				// Detail noise erodes the edges more than the centres
+				float3 detailSamplePos = uvw * detailNoiseScale + float3(0.05125, 0, 0);
+				float4 detailNoise = DetailNoiseTex.SampleLevel(samplerDetailNoiseTex, detailSamplePos, 0);
+				float3 normalizedDetailWeights = detailWeights / dot(detailWeights, 1);
+				float detailFBM = dot(detailNoise.rgb, normalizedDetailWeights);
+				float oneMinusShape = 1 - shapeFBM;
+				float detailErodeWeight = oneMinusShape * oneMinusShape * oneMinusShape;
+				float cloudDensity = baseShapeDensity - (1 - detailFBM) * detailErodeWeight * shape.w;
+				// The height gradient also applies to the coverage offset, so even solid decks thin out at the top
+				float cloud = max(0, cloudDensity) * shape.z * 0.1 * heightGradient;
+				float total = cloud + haze;
+				colour = total > 0 ? (cloud * layerColour[k].rgb + haze * layerHaze[k].rgb) / total : layerColour[k].rgb;
+				return total;
+			}
+
+			// Total density of all layers at a point, and their colour (blended by density)
+			float sampleDensity(float3 rayPos, out float3 colour)
+			{
+				float r = length(rayPos);
+				float total = 0;
+				float3 weighted = 0;
+				[loop]
+				for (int k = 0; k < numLayers; k++)
+				{
+					if (r < layerShell[k].x || r > layerShell[k].y)
+					{
+						continue;
+					}
+
+					float3 layerColourHere;
+					float density = layerDensity(k, rayPos, r, layerColourHere);
+					total += density;
+					weighted += density * layerColourHere;
+				}
+
+				colour = total > 0 ? weighted / total : 1;
+				return total;
+			}
+
+			float sampleDensity(float3 rayPos)
+			{
+				float3 colour;
+				return sampleDensity(rayPos, colour);
 			}
 
 			// Gas giants: extinction of the gas envelope (per planet radius) at a point, from its base density profile
@@ -219,10 +323,10 @@ Shader "Hidden/PlanetClouds"
 			// Proportion of sunlight that reaches a point in the cloud layer
 			float lightmarch(float3 rayOrigin)
 			{
-				// The planet itself shadows the night side
-				if (raySphere(UNITS, rayOrigin, dirToSun).y > 0)
+				// The planet itself shadows the night side (sky light still reaches it; see atmosphereLight)
+				if (raySphere(shadowRadius01 * UNITS, rayOrigin, dirToSun).y > 0)
 				{
-					return darknessThreshold * 0.15;
+					return 0;
 				}
 
 				float dstThroughShellToSun = raySphere(outerShellRadius, rayOrigin, dirToSun).y;
@@ -238,31 +342,145 @@ Shader "Hidden/PlanetClouds"
 				return darknessThreshold + transmittance * (1 - darknessThreshold);
 			}
 
-			// Marches from rayOrigin along rayDir for the given distance. Long paths (seen from inside or below the layer,
-			// or grazing it) get more steps, spaced closer near the camera and wider far away, so they don't show up as
-			// stacked slices; each pixel's samples are shifted by a fraction of a step (jitter) to hide what's left.
-			float4 march(float3 rayOrigin, float3 rayDir, float distance, float jitter, float transmittance, float3 lightEnergy, inout float gasDepth)
+			// Light arriving at a point in the cloud layer from outside the clouds: sunlight coloured by the atmosphere it
+			// has crossed, and sky light from the air above
+			void atmosphereLight(float3 rayPos, out float3 sunColour, out float3 skyColour)
+			{
+				float r = length(rayPos);
+				float cosSun = dot(rayPos / r, dirToSun);
+				// Twilight: the sky stays faintly lit a little past the terminator
+				float daylight = saturate(cosSun * 3 + 0.3);
+
+				sunColour = 1;
+				float3 sky = 1;
+				if (atmosphereRadius01 > atmosphereBase01)
+				{
+					float height01 = (r / UNITS - atmosphereBase01) / (atmosphereRadius01 - atmosphereBase01);
+					float3 zenith = SunTransmittance(height01, 1);
+					// Relative to the sun overhead: sunlit terrain isn't dimmed by the atmosphere either, so clouds stay
+					// white at noon and only the extra air towards a low sun reddens and dims them
+					float3 relative = saturate(SunTransmittance(height01, cosSun) / max(zenith, 1e-4));
+					sunColour = lerp(1, relative, atmosphereInfluence);
+
+					// The column above scatters light out of the sunbeam: that light, normalised, is the sky's colour
+					float3 scattered = 1 - zenith;
+					scattered /= max(max(scattered.r, scattered.g), max(scattered.b, 1e-4));
+					// Half sky colour, half white: clouds are also lit by light bounced off other clouds
+					sky = lerp(1, lerp(1, scattered, 0.5) * (0.5 + 0.5 * sunColour), atmosphereInfluence);
+				}
+
+				else if (gasRadius01 > 0)
+				{
+					// Gas giants: sunlight dimmed by the gas above, with the same estimate the gas envelope shader uses,
+					// so the clouds darken towards the terminator along with the gas around them
+					float thickness = gasRadius01 - oceanRadius01;
+					float h = saturate((r / UNITS - oceanRadius01) / thickness);
+					float columnAbove = thickness * (exp(-h * gasFalloff) - exp(-gasFalloff)) / gasFalloff;
+					float sunOpticalDepth = columnAbove * gasDensity * 0.6 / max(cosSun + 0.12, 0.03);
+					sunColour = exp(-sunOpticalDepth) * saturate((cosSun + 0.12) * 5);
+				}
+
+				skyColour = sky * ambientStrength * (daylight + 0.06);
+			}
+
+			// Distance along the ray to the next boundary of any cloud layer (or a large value if there is none ahead)
+			float distanceToNextBoundary(float3 pos, float3 dir)
+			{
+				float nearest = 3.402823466e+38;
+				float b = dot(pos, dir);
+				float r2 = dot(pos, pos);
+				[loop]
+				for (int k = 0; k < numLayers; k++)
+				{
+					for (int side = 0; side < 2; side++)
+					{
+						float radius = side == 0 ? layerShell[k].x : layerShell[k].y;
+						float disc = b * b - (r2 - radius * radius);
+						if (disc > 0)
+						{
+							float root = sqrt(disc);
+							float near = -b - root;
+							float far = -b + root;
+							if (near > 1e-3) nearest = min(nearest, near);
+							else if (far > 1e-3) nearest = min(nearest, far);
+						}
+					}
+				}
+
+				return nearest;
+			}
+
+			// Thickness of the thinnest layer containing a radius, or 0 if it is in clear air between layers. Points a hair
+			// outside a boundary count as inside: rays start exactly on a layer's outer sphere, and rounding would otherwise
+			// class some of them as clear air and jump them straight across the layer (holes speckled through the clouds).
+			float layerThicknessAt(float r)
+			{
+				const float tolerance = 0.05;
+				float thickness = 0;
+				[loop]
+				for (int k = 0; k < numLayers; k++)
+				{
+					if (r >= layerShell[k].x - tolerance && r <= layerShell[k].y + tolerance)
+					{
+						float t = layerShell[k].y - layerShell[k].x;
+						thickness = thickness > 0 ? min(thickness, t) : t;
+					}
+				}
+
+				return thickness;
+			}
+
+			// Marches from rayOrigin along rayDir for the given distance. The march knows where the layers are: through
+			// clear air it jumps straight to the next layer boundary, and inside a layer it takes steps of a fraction of
+			// that layer's thickness (growing gently with distance from the camera). Every layer, however thin or far,
+			// gets enough samples not to show slices, and no steps are wasted on empty air. The start is shifted by a
+			// fraction of a step per pixel (jitter), which the composite pass smooths out.
+			float4 march(float3 rayOrigin, float3 rayDir, float distance, float dstFromCamera, float jitter, float transmittance, float3 lightEnergy, inout float gasDepth)
 			{
 				bool inGas = gasRadius01 > 0;
 				float phaseVal = phase(dot(rayDir, dirToSun));
-
-				float longPath = saturate(distance / (8 * (outerShellRadius - innerShellRadius)) - 0.25);
-				float exponent = 1 + longPath;
-				int numSteps = (int)(numStepsMain * (1 + longPath));
-				float t = distance * pow(jitter / numSteps, exponent);
+				// Steps across a layer's thickness (at the camera): half the main step count, about the density a single
+				// layer got when the march spread its steps evenly along the whole view ray
+				float stepsPerLayer = max(4, numStepsMain / 2.0);
+				float t = 0;
+				bool first = true;
 
 				[loop]
-				for (int s = 0; s < numSteps; s++)
+				for (int s = 0; s < 256 && t < distance; s++)
 				{
-					float nextT = min(distance, distance * pow((s + 1 + jitter) / numSteps, exponent));
-					float stepSize = nextT - t;
-					if (stepSize <= 0)
+					float3 rayPos = rayOrigin + rayDir * t;
+					float thickness = layerThicknessAt(length(rayPos));
+					if (thickness <= 0)
 					{
-						break;
+						// Clear air: jump to where the next layer starts
+						float jump = distanceToNextBoundary(rayPos, rayDir);
+						if (jump > distance - t)
+						{
+							break;
+						}
+
+						if (inGas)
+						{
+							gasDepth += gasExtinction(rayPos) * jump / UNITS;
+						}
+
+						t += jump + 0.01;
+						first = true;
+						continue;
 					}
 
-					float3 rayPos = rayOrigin + rayDir * t;
-					float density = sampleDensity(rayPos);
+					float stepSize = max(0.05, thickness / stepsPerLayer * (1 + (dstFromCamera + t) / (UNITS * 1.5)));
+					stepSize = min(stepSize, distanceToNextBoundary(rayPos, rayDir) + 0.01);
+					if (first)
+					{
+						// Offset the first sample in each layer by the pixel's jitter
+						t += stepSize * jitter;
+						rayPos = rayOrigin + rayDir * t;
+						first = false;
+					}
+
+					float3 sampleColour;
+					float density = sampleDensity(rayPos, sampleColour);
 					if (inGas)
 					{
 						// The gas in front veils the cloud: it both lights and hides less of the scene, fading into the gas
@@ -271,15 +489,30 @@ Shader "Hidden/PlanetClouds"
 					}
 					if (density > 0)
 					{
-						float lightTransmittance = lightmarch(rayPos);
-						lightEnergy += density * stepSize * transmittance * lightTransmittance * phaseVal;
-						transmittance *= exp(-density * stepSize * lightAbsorptionThroughCloud);
+						float3 sunColour, skyColour;
+						atmosphereLight(rayPos, sunColour, skyColour);
+						if (gasRadius01 > 0)
+						{
+							// Gas giants: the clouds are composited over the finished gas, so an unlit cloud would also hide
+							// the sunlit gas in front of it (black holes along the terminator). Unlit clouds fade instead;
+							// on the night side the gas behind them is dark anyway.
+							density *= saturate(max(sunColour.r, max(sunColour.g, sunColour.b)) * 4);
+						}
+						float3 light = sunColour * lightmarch(rayPos) * phaseVal + skyColour;
+						float stepTransmittance = exp(-density * stepSize * lightAbsorptionThroughCloud);
+						lightEnergy += density * stepSize * transmittance * light * sampleColour;
+
+						float weight = transmittance * (1 - stepTransmittance);
+						cloudDepthSum += (dstFromCamera + t) * weight;
+						cloudDepthWeight += weight;
+
+						transmittance *= stepTransmittance;
 						if (transmittance < 0.01)
 						{
 							break;
 						}
 					}
-					t = nextT;
+					t += stepSize;
 				}
 
 				return float4(lightEnergy, transmittance);
@@ -290,14 +523,22 @@ Shader "Hidden/PlanetClouds"
 				return uv * _ScreenParams.xy / 1000;
 			}
 
-			float4 frag(v2f i) : SV_Target
+			struct FragOutput
 			{
+				float4 colour : SV_Target0; // cloud light, transmittance
+				float depth : SV_Target1;   // distance from the camera to the cloud, in planet radii
+			};
+
+			FragOutput frag(v2f i)
+			{
+				FragOutput output;
+				output.colour = float4(0, 0, 0, 1);
+				output.depth = 1e4;
+				cloudDepthSum = 0;
+				cloudDepthWeight = 0;
+
 				innerShellRadius = shellRadius01.x * UNITS;
 				outerShellRadius = shellRadius01.y * UNITS;
-				float windAngle = _Time.y * windSpeed;
-				float sw, cw;
-				sincos(windAngle, sw, cw);
-				windRotation = float2x2(cw, -sw, sw, cw);
 
 				// Ray in the planet's local space, in cloud units
 				float3 camPos = mul(worldToPlanet, float4(_WorldSpaceCameraPos, 1)).xyz * UNITS;
@@ -320,7 +561,7 @@ Shader "Hidden/PlanetClouds"
 
 					// Near section of the shell
 					float gasDepth = gasRadius01 > 0 ? gasDepthAbove(shellEntryPoint, rayDir) : 0;
-					float4 lightInfo = march(shellEntryPoint, rayDir, dstThroughShell, jitter, 1, 0, gasDepth);
+					float4 lightInfo = march(shellEntryPoint, rayDir, dstThroughShell, dstToShell, jitter, 1, 0, gasDepth);
 					float3 lightEnergy = lightInfo.xyz;
 					float transmittance = lightInfo.w;
 
@@ -332,15 +573,19 @@ Shader "Hidden/PlanetClouds"
 					if (dstThroughShell > 0 && transmittance > 0.01)
 					{
 						shellEntryPoint = rayExitPoint + rayDir * dstToShell;
-						lightInfo = march(shellEntryPoint, rayDir, dstThroughShell, jitter, transmittance, lightEnergy, gasDepth);
+						lightInfo = march(shellEntryPoint, rayDir, dstThroughShell, length(shellEntryPoint - camPos), jitter, transmittance, lightEnergy, gasDepth);
 						lightEnergy = lightInfo.xyz;
 						transmittance = lightInfo.w;
 					}
 
-					return float4(lightEnergy * cloudColour.rgb, transmittance);
+					output.colour = float4(lightEnergy, transmittance);
+					if (cloudDepthWeight > 1e-4)
+					{
+						output.depth = cloudDepthSum / cloudDepthWeight / UNITS;
+					}
 				}
 
-				return float4(0, 0, 0, 1);
+				return output;
 			}
 			ENDCG
 		}

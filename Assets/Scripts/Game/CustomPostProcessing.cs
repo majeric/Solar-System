@@ -21,7 +21,11 @@ public class CustomPostProcessing : MonoBehaviour
 			defaultShader = Shader.Find("Unlit/Texture");
 		}
 
-		defaultMat = new Material(defaultShader);
+		// Created once: making a new one every frame leaked a Material (and its GPU resources) per frame per camera
+		if (defaultMat == null)
+		{
+			defaultMat = new Material(defaultShader) { hideFlags = HideFlags.DontSave };
+		}
 	}
 
 	[ImageEffectOpaque]
@@ -124,7 +128,8 @@ public class CustomPostProcessing : MonoBehaviour
 		// In case dest texture was not rendered into (due to being provided a null material), copy current src to dest
 		if (currentDestination != destination)
 		{
-			Graphics.Blit(currentSource, destination, new Material(Shader.Find("Unlit/Texture")));
+			// Plain copy (creating a material here leaked one every frame whenever no effect was drawn)
+			Graphics.Blit(currentSource, destination);
 		}
 
 		// Release temporary textures

@@ -63,6 +63,15 @@
 			float3 oceanCentre;
 			float oceanRadius;
 			float3 dirToSun;
+			float depthDarkening; // light fading with the camera's depth below the surface (per planet radius)
+
+			// Gas giants: the envelope above the liquid (top radius in body radii, 0 if none)
+			float gasTop01;
+			float gasDensity;
+			float gasFalloff;
+			float gasHaze;
+			float gasMultipleScattering;
+			float4 gasMurkColour;
 
 			fixed4 frag (v2f i) : SV_Target
 			{
@@ -107,11 +116,32 @@
 					float specularExponent = specularAngle / (1 - smoothness);
 					float specularHighlight = exp(-specularExponent * specularExponent);
 				
-					oceanCol *= diffuseLighting;
-					oceanCol += specularHighlight * (dstAboveWater > 0) * specularCol;
+					if (gasTop01 > 0)
+					{
+						// Under a gas envelope: the direct beam (and so the sun's glint) is dimmed by the whole column of
+						// gas, as in the gas shader; softer scattered light still arrives, and the wet surface reflects the
+						// glowing murk overhead as a sheen instead of a sharp highlight
+						float shell = gasTop01 - oceanRadius / planetScale;
+						float column = shell * (1 - exp(-gasFalloff)) / gasFalloff * (gasDensity * 0.6 + gasHaze);
+						float sunCos = dot(oceanSphereNormal, dirToSun);
+						float sunReach = exp(-column / max(sunCos + 0.12, 0.03)) * saturate((sunCos + 0.12) * 5);
+						float glow = exp(-column * 0.15) * saturate((sunCos + 0.3) * 2) * gasMultipleScattering;
+						float fresnel = pow(1 - saturate(dot(-rayDir, waveNormal)), 5);
+
+						oceanCol *= diffuseLighting * sunReach + glow;
+						oceanCol.rgb += gasMurkColour.rgb * glow * lerp(0.1, 1, fresnel) * smoothness;
+						oceanCol += specularHighlight * (dstAboveWater > 0) * specularCol * sunReach;
+					}
+					else
+					{
+						oceanCol *= diffuseLighting;
+						oceanCol += specularHighlight * (dstAboveWater > 0) * specularCol;
+					}
 					
 					//return float4(oceanSphereNormal,1);
 					float4 finalCol =  originalCol * (1-alpha) + oceanCol * alpha;
+					// Below the surface, less light reaches the deeper the camera goes
+					finalCol.rgb *= exp(min(0, dstAboveWater) / planetScale * depthDarkening);
 					return float4(finalCol.xyz, params.x);
 				}
 

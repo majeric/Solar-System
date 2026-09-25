@@ -20,11 +20,41 @@ Shader "Hidden/PlanetCloudComposite"
 
 			sampler2D _MainTex;
 			sampler2D _CloudTex;
+			float4 _CloudTex_TexelSize;
 			float surfaceTint;
+
+			// Edge-aware 3x3 filter of the half-resolution cloud render: smooths out the grain left by the ray march's
+			// per-pixel jitter, while neighbours with very different transmittance (across a cloud's edge) count less,
+			// so edges stay crisp instead of smearing into the background
+			float4 SampleClouds(float2 uv)
+			{
+				float4 centre = tex2D(_CloudTex, uv);
+				float4 sum = centre * 4;
+				float totalWeight = 4;
+				[unroll]
+				for (int y = -1; y <= 1; y++)
+				{
+					[unroll]
+					for (int x = -1; x <= 1; x++)
+					{
+						if (x == 0 && y == 0)
+						{
+							continue;
+						}
+
+						float4 neighbour = tex2D(_CloudTex, uv + float2(x, y) * _CloudTex_TexelSize.xy);
+						float weight = (x == 0 || y == 0 ? 2 : 1) * saturate(1 - abs(neighbour.a - centre.a) * 3);
+						sum += neighbour * weight;
+						totalWeight += weight;
+					}
+				}
+
+				return sum / totalWeight;
+			}
 
 			float4 frag(v2f_img i) : SV_Target
 			{
-				float4 cloud = tex2D(_CloudTex, i.uv);
+				float4 cloud = SampleClouds(i.uv);
 				float3 background = tex2D(_MainTex, i.uv).rgb;
 				// Optionally tint the clouds with the hue of what lies beneath them (gas giant bands). Only the hue is taken
 				// (brightest channel normalised to 1); dark backgrounds such as space or the night side leave them untinted.

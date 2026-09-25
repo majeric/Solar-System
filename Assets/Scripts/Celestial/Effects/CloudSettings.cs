@@ -35,15 +35,48 @@ public class CloudSettings : ScriptableObject
 	[Tooltip("How much of the planet is covered by small clouds rather than big ones")]
 	[Range(0, 1)] public float sizeVariation = 0.7f;
 
+	/// What decides where this layer is thick, on a gas giant with a flow bake
+	public enum FlowGuide
+	{
+		[Tooltip("The cloud tracer carried by the flow")] StormsAndTracer,
+		[Tooltip("The bright zones")] Zones,
+		[Tooltip("The dark belts")] Belts,
+		[Tooltip("Noise only")] None
+	}
+
+	[Header("Gas Giant Flow")]
+	[Tooltip("With a gas giant's flow bake: what decides where this layer is thick")]
+	public FlowGuide flowGuide = FlowGuide.StormsAndTracer;
+	[Tooltip("With a gas giant's flow bake: this layer's speed relative to the gas deck. Different speeds make layers slide past each other.")]
+	public float flowSpeed = 1;
+	[Tooltip("With a gas giant's flow bake: turns this layer's swirl pattern round the planet, so it doesn't line up with other layers")]
+	[Range(0, 360)] public float flowOffset;
+	[Tooltip("With a gas giant's flow bake: how much the cloud shapes are bent along the flow (sheared by jets, wound by storms)")]
+	[Range(0, 1)] public float flowWarp = 1;
+	[Tooltip("With a gas giant's flow bake: extra cloud cover in the storms")]
+	[Range(0, 10)] public float stormClouds = 3;
+
 	[Header("Height")]
 	[Tooltip("Fraction of the shell (from the bottom) over which the clouds fade in")]
 	[Range(0.01f, 1)] public float bottomFade = 0.15f;
 	[Tooltip("Fraction of the shell (from the top) over which the clouds thin out and fade away")]
 	[Range(0.01f, 1)] public float topFade = 0.6f;
 
+	[Header("Haze")]
+	[Tooltip("Colour of the thin haze filling the layer between the clouds")]
+	public Color hazeColour = new(0.45f, 0.25f, 0.15f);
+	[Tooltip("How thick the haze is: its optical depth straight down through the layer (0 = clear air between the clouds)")]
+	[Range(0, 10)] public float hazeOpticalDepth;
+	[Tooltip("How quickly the haze thins out with altitude through the layer (0 = even all the way up)")]
+	[Range(0, 10)] public float hazeFalloff = 3;
+
 	[Header("Lighting")]
 	public Color colour = Color.white;
 	public float brightness = 1.25f;
+	[Tooltip("How much the planet's atmosphere colours the sunlight reaching the clouds (orange and red at sunset). 0 = plain white sunlight.")]
+	[Range(0, 1)] public float atmosphereInfluence = 1;
+	[Tooltip("Sky light filling in the shadowed parts of the clouds (coloured by the atmosphere, fading at night)")]
+	[Range(0, 2)] public float ambientStrength = 0.1f;
 	[Tooltip("Tints the clouds with the colour of what lies beneath them. Use on gas giants so the clouds take on the colour of their bands.")]
 	[Range(0, 1)] public float surfaceTint;
 	public float lightAbsorptionThroughCloud = 0.48f;
@@ -68,29 +101,41 @@ public class CloudSettings : ScriptableObject
 	// Shell thickness in planet radii of the Terraforming clouds (247.75 to 330.3 on a planet of radius 200)
 	private const float ReferenceThickness = (330.3f - 247.75f) / 200;
 
-	public void SetProperties(Material material)
+	/// Properties shared by every layer of a planet (lighting, noise detail, quality), taken from its first layer
+	public void SetSharedProperties(Material material)
 	{
-		material.SetVector("shellRadius01", shellRadius);
-		material.SetFloat("scale", cloudScale);
-		material.SetFloat("densityOffset", coverage);
-		// Density is per cloud unit, so a thinner shell than Sebastian's (0.41 planet radii thick) holds less cloud
-		// looking straight down. Scale it so a vertical column holds the same amount at any shell thickness.
-		var thickness = Mathf.Max(0.001f, shellRadius.y - shellRadius.x);
-		material.SetFloat("densityMultiplier", densityMultiplier * ReferenceThickness / thickness);
 		material.SetVector("shapeNoiseWeights", shapeNoiseWeights);
 		material.SetFloat("detailNoiseScale", detailNoiseScale);
-		material.SetFloat("detailNoiseWeight", detailNoiseWeight);
 		material.SetVector("detailWeights", detailNoiseWeights);
-		material.SetVector("varietyParams", new Vector4(weatherScale, coverageVariation, smallCloudRatio, sizeVariation));
-		material.SetVector("heightFade", new Vector2(bottomFade, topFade));
-		material.SetColor("cloudColour", colour * brightness);
 		material.SetFloat("lightAbsorptionThroughCloud", lightAbsorptionThroughCloud);
 		material.SetFloat("lightAbsorptionTowardSun", lightAbsorptionTowardSun);
 		material.SetFloat("darknessThreshold", darknessThreshold);
+		material.SetFloat("atmosphereInfluence", atmosphereInfluence);
+		material.SetFloat("ambientStrength", ambientStrength);
 		material.SetVector("phaseParams", new Vector4(forwardScattering, backScattering, baseBrightness, phaseFactor));
-		material.SetFloat("windSpeed", windSpeed);
 		material.SetInt("numStepsMain", numStepsMain);
 		material.SetInt("numStepsLight", Mathf.Max(1, numStepsLight));
 		material.SetFloat("rayOffsetStrength", rayOffsetStrength);
+	}
+
+	/// This layer's own properties, packed as the cloud shader's per-layer vectors (see Clouds.shader)
+	public void GetLayer(out Vector4 shell, out Vector4 shape, out Vector4 layerColour, out Vector4 variety, out Vector4 motion, out Vector4 haze, out Vector4 hazeProfile, float absorption)
+	{
+		const float units = 200; // cloud units per planet radius
+		shell = new Vector4(shellRadius.x * units, shellRadius.y * units, bottomFade, topFade);
+		// Density is per cloud unit, so a thinner shell than Sebastian's (0.41 planet radii thick) holds less cloud
+		// looking straight down. Scale it so a vertical column holds the same amount at any shell thickness.
+		var thickness = Mathf.Max(0.001f, shellRadius.y - shellRadius.x);
+		shape = new Vector4(cloudScale, coverage, densityMultiplier * ReferenceThickness / thickness, detailNoiseWeight);
+		var c = colour * brightness;
+		layerColour = new Vector4(c.r, c.g, c.b, flowWarp);
+		variety = new Vector4(weatherScale, coverageVariation, smallCloudRatio, sizeVariation);
+		motion = new Vector4(windSpeed, flowSpeed, stormClouds, (int)flowGuide);
+		// Density at the bottom of the layer that gives the requested optical depth straight through it, with the haze
+		// thinning exponentially with height (the integral of exp(-f h) over the layer is (1 - exp(-f)) / f)
+		var h = hazeColour * brightness;
+		var profile = hazeFalloff > 0.001f ? (1 - Mathf.Exp(-hazeFalloff)) / hazeFalloff : 1;
+		haze = new Vector4(h.r, h.g, h.b, hazeOpticalDepth / Mathf.Max(0.001f, thickness * units * Mathf.Max(absorption, 0.001f) * profile));
+		hazeProfile = new Vector4(hazeFalloff, flowOffset * Mathf.Deg2Rad, 0, 0);
 	}
 }

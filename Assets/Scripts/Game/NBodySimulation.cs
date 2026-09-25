@@ -62,7 +62,17 @@ public class NBodySimulation : MonoBehaviour
 			{
 				var sqrDst = (body.Position - point).sqrMagnitude;
 				var forceDir = (body.Position - point).normalized;
-				acceleration += forceDir * Universe.gravitationalConstant * body.Mass / sqrDst;
+				var radius = body.radius;
+				if (sqrDst < radius * radius)
+				{
+					// Inside the body (e.g. deep in a gas giant): only the mass below pulls, so for a uniform sphere
+					// gravity weakens linearly towards the centre instead of growing without bound
+					acceleration += forceDir * Universe.gravitationalConstant * body.Mass * Mathf.Sqrt(sqrDst) / (radius * radius * radius);
+				}
+				else
+				{
+					acceleration += forceDir * Universe.gravitationalConstant * body.Mass / sqrDst;
+				}
 			}
 		}
 

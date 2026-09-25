@@ -272,6 +272,20 @@ public static class RealSolarSystemBuilder
 		gas.swirlStrength = spec.swirl;
 		// Thicker than the Sleeping Giant's, so the liquid below only shows in the darkest gaps
 		gas.density = 120;
+		if (spec.name == "Jupiter")
+		{
+			// Jupiter's belts, filaments and storms come from the baked flow simulation (GasFlowBake.compute)
+			gas.useFlowBake = true;
+			gas.flowCompute = AssetDatabase.LoadAssetAtPath<ComputeShader>("Assets/Scripts/Celestial/Shaders/Compute/Other/GasFlowBake.compute");
+			gas.flowResolution = 1024;
+			gas.flowSupersample = 2;
+			gas.flowJetStrength = 1.6f;
+			gas.turbulenceStrength = 0.55f;
+			gas.turbulenceEvolution = 1.2f;
+			gas.colourNoise = 0.1f;
+			gas.fineFlowStrength = 0;
+		}
+
 		AssetDatabase.CreateAsset(gas, $"{dir}/Gas.asset");
 
 		var liquid = Object.Instantiate(sourceShading.oceanSettings);
@@ -292,7 +306,7 @@ public static class RealSolarSystemBuilder
 	// Cloud presets (Assets/Celestial Body/Clouds) for the bodies that have them; Earth's come with its shading
 	private static CloudSettings Clouds(Body spec)
 	{
-		var preset = spec.kind == Kind.GasGiant ? "Gas Giant Clouds" : spec.name switch
+		var preset = spec.kind == Kind.GasGiant ? spec.name == "Jupiter" ? "Jupiter Clouds" : "Gas Giant Clouds" : spec.name switch
 		{
 			"Venus" => "Venus Clouds",
 			"Mars" => "Mars Clouds",

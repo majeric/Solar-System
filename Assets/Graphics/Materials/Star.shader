@@ -38,6 +38,7 @@ Shader "Celestial/Star"
 			};
 
 			float daytimeFade;
+			float _SkyMaskStrength; // 1 for the camera whose image the masks come from, 0 for others (set by StarTest)
 			float brightnessMultiplier;
 			sampler2D _MainTex;
 			sampler2D _Spectrum;
@@ -92,8 +93,8 @@ Shader "Celestial/Star"
 				// Sample the sky around the star, outside its own pixels
 				float3 worldDir = mul((float3x3)unity_ObjectToWorld, v.vertex.xyz);
 				float background = backgroundBrightness(uv, v.size.x + 4) - galaxyBrightness(worldDir);
-				background = saturate(background * daytimeFade);
-				float oceanMask = tex2Dlod(_OceanMask, float4(uv, 0, 0)).r;
+				background = saturate(background * daytimeFade) * _SkyMaskStrength;
+				float oceanMask = tex2Dlod(_OceanMask, float4(uv, 0, 0)).r * _SkyMaskStrength;
 				float visibility = (1 - background) * (1 - oceanMask);
 
 				float b = saturate(v.uv.x + 0.1);

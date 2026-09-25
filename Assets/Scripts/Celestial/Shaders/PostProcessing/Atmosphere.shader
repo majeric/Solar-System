@@ -17,6 +17,7 @@
 
 			#include "UnityCG.cginc"
 			#include "../Includes/Math.cginc"
+			#include "../Includes/AtmosphereCommon.cginc"
 			//
 
 			struct appdata {
@@ -55,7 +56,6 @@
 
 			sampler2D _BlueNoise;
 			sampler2D _MainTex;
-			sampler2D _BakedOpticalDepth;
 			sampler2D _CameraDepthTexture;
 			float4 params;
 
@@ -70,10 +70,15 @@
 			int numInScatteringPoints;
 			int numOpticalDepthPoints;
 			float intensity;
-			float4 scatteringCoefficients;
 			float ditherStrength;
 			float ditherScale;
 			float densityFalloff;
+
+			// Clouds drawn before this pass aren't in the depth buffer; their distance (in planet radii, from
+			// CloudEffect) stops the view ray at the cloud, so they get the haze of the air in front of them only
+			sampler2D _CloudTex;
+			sampler2D _CloudDepth;
+			float cloudDepthEnabled;
 
 			
 			float densityAtPoint(float3 densitySamplePoint) {
@@ -99,9 +104,7 @@
 			float opticalDepthBaked(float3 rayOrigin, float3 rayDir) {
 				float height = length(rayOrigin - planetCentre) - planetRadius;
 				float height01 = saturate(height / (atmosphereRadius - planetRadius));
-
-				float uvX = 1 - (dot(normalize(rayOrigin - planetCentre), rayDir) * .5 + .5);
-				return tex2Dlod(_BakedOpticalDepth, float4(uvX, height01,0,0));
+				return BakedOpticalDepth(height01, dot(normalize(rayOrigin - planetCentre), rayDir));
 			}
 
 			float opticalDepthBaked2(float3 rayOrigin, float3 rayDir, float rayLength) {
@@ -133,7 +136,7 @@
 					float sunRayOpticalDepth = opticalDepthBaked(inScatterPoint + dirToSun * ditherStrength, dirToSun);
 					float localDensity = densityAtPoint(inScatterPoint);
 					viewRayOpticalDepth = opticalDepthBaked2(rayOrigin, rayDir, stepSize * i);
-					float3 transmittance = exp(-(sunRayOpticalDepth + viewRayOpticalDepth) * scatteringCoefficients);
+					float3 transmittance = AtmosphereTransmittance(sunRayOpticalDepth + viewRayOpticalDepth);
 					
 					inScatteredLight += localDensity * transmittance;
 					inScatterPoint += rayDir * stepSize;
@@ -170,6 +173,12 @@
 				
 				float dstToOcean = raySphere(planetCentre, oceanRadius, rayOrigin, rayDir);
 				float dstToSurface = min(sceneDepth, dstToOcean);
+				if (cloudDepthEnabled > 0) {
+					float cloudOpacity = 1 - tex2Dlod(_CloudTex, float4(i.uv, 0, 0)).a;
+					float dstToCloud = tex2Dlod(_CloudDepth, float4(i.uv, 0, 0)).r * planetRadius;
+					// One ray per pixel: for see-through cloud, stop part way, in proportion to how much it hides
+					dstToSurface = lerp(dstToSurface, min(dstToSurface, dstToCloud), cloudOpacity * cloudOpacity);
+				}
 				
 				float2 hitInfo = raySphere(planetCentre, atmosphereRadius, rayOrigin, rayDir);
 				float dstToAtmosphere = hitInfo.x;

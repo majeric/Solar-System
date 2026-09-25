@@ -7,7 +7,9 @@ using UnityEngine;
 ///
 /// Works in edit mode (terrain regenerates live as settings change; orbit with the Scene view or the view sliders)
 /// and in play mode (drag with the right mouse button to orbit, scroll to zoom, [ ] for the previous/next body,
-/// PageUp/PageDown for the previous/next system, R to spin the planet, L to toggle sun orbiting).
+/// PageUp/PageDown for the previous/next system, R to spin the planet, L to toggle sun orbiting, Shift + right-drag
+/// or middle-drag to swing the sun around the planet). In the Scene view, the gimbal drawn at the planet while this
+/// object is selected turns the sun, and the sun marker can be dragged.
 [ExecuteAlways]
 public class PlanetWorkshop : MonoBehaviour
 {
@@ -81,6 +83,25 @@ public class PlanetWorkshop : MonoBehaviour
 		{
 			var system = CurrentSystem;
 			return system != null && bodyIndex >= 0 && bodyIndex < system.bodies.Count ? system.bodies[bodyIndex] : null;
+		}
+	}
+
+	/// Switches for the planet's individual render layers (added to the planet if missing)
+	public PlanetRenderLayers RenderLayers
+	{
+		get
+		{
+			if (!planet)
+			{
+				return null;
+			}
+
+			if (!planet.TryGetComponent(out PlanetRenderLayers layers))
+			{
+				layers = planet.gameObject.AddComponent<PlanetRenderLayers>();
+			}
+
+			return layers;
 		}
 	}
 
@@ -258,7 +279,14 @@ public class PlanetWorkshop : MonoBehaviour
 		if (Input.GetKeyDown(KeyCode.R)) spinSpeed = spinSpeed == 0 ? 4 : 0;
 		if (Input.GetKeyDown(KeyCode.L)) sunOrbitSpeed = sunOrbitSpeed == 0 ? 20 : 0;
 
-		if (Input.GetMouseButton(1))
+		// Swing the sun around the planet (the lighting angle)
+		var turnSun = Input.GetMouseButton(2) || (Input.GetMouseButton(1) && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)));
+		if (turnSun)
+		{
+			sunAngle = Mathf.Repeat(sunAngle + Input.GetAxis("Mouse X") * 3 + 180, 360) - 180;
+			sunElevation = Mathf.Clamp(sunElevation + Input.GetAxis("Mouse Y") * 3, -85, 85);
+		}
+		else if (Input.GetMouseButton(1))
 		{
 			viewYaw = Mathf.Repeat(viewYaw + Input.GetAxis("Mouse X") * 3 + 180, 360) - 180;
 			viewPitch = Mathf.Clamp(viewPitch - Input.GetAxis("Mouse Y") * 3, -89, 89);

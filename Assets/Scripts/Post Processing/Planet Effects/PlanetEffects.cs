@@ -22,6 +22,8 @@ public class PlanetEffects : PostProcessingEffect
 	public Texture2D cloudBlueNoise;
 	[Tooltip("Clouds render at 1/N of the screen resolution")]
 	[Range(1, 8)] public int cloudResolutionDivisor = 2;
+	[Tooltip("The atmosphere stops its view rays at the clouds, so clouds only get the haze of the air in front of them")]
+	public bool useCloudDepthForAtmosphere = true;
 	[Tooltip("Clouds are skipped on planets smaller than this many pixels across")]
 	public float cloudMinPixelSize = 6;
 
@@ -35,6 +37,7 @@ public class PlanetEffects : PostProcessingEffect
 
 	/// Number of full-screen planet passes in the last frame (for profiling)
 	public int LastPassCount { get; private set; }
+	private readonly List<CloudSettings> visibleCloudLayers = new();
 
 	private List<EffectHolder> effectHolders;
 	private List<float> sortDistances;
@@ -115,6 +118,14 @@ public class PlanetEffects : PostProcessingEffect
 		if (effectHolders.Count > 0)
 		{
 			var cam = Camera.current;
+			// Every planet effect traces rays out from the camera's position, which an orthographic camera (e.g. the
+			// Scene view in Iso mode) doesn't have, so skip them there and show the plain scene instead of garbage
+			if (cam == null || cam.orthographic)
+			{
+				LastPassCount = 0;
+				return postProcessingMaterials;
+			}
+
 			var camPos = cam.transform.position;
 
 			SortFarToNear(camPos);
@@ -130,13 +141,17 @@ public class PlanetEffects : PostProcessingEffect
 					continue;
 				}
 
+				// Per-planet switches (Planet Workshop); planets without them show everything
+				var layers = effectHolder.generator.GetComponentInParent<PlanetRenderLayers>();
+				var showLayers = layers && layers.enabled;
+
 				Material underwaterMaterial = null;
 				// Oceans
-				if (displayOceans)
+				if (displayOceans && (!showLayers || layers.liquid))
 				{
 					if (effectHolder.oceanEffect != null)
 					{
-						effectHolder.oceanEffect.UpdateSettings(effectHolder.generator, oceanShader);
+						effectHolder.oceanEffect.UpdateSettings(effectHolder.generator, oceanShader, showLayers && !layers.gas);
 
 						var camDstFromCentre = (camPos - effectHolder.generator.transform.position).magnitude;
 						if (camDstFromCentre < effectHolder.generator.GetOceanRadius())
@@ -151,7 +166,7 @@ public class PlanetEffects : PostProcessingEffect
 				}
 
 				// Gas giant envelopes (drawn over the liquid surface, like an atmosphere)
-				if (displayGasGiants)
+				if (displayGasGiants && (!showLayers || layers.gas))
 				{
 					if (effectHolder.gasGiantEffect != null)
 					{
@@ -161,18 +176,41 @@ public class PlanetEffects : PostProcessingEffect
 				}
 
 				// Clouds sit above the ocean and gas envelope, but below the atmosphere's haze
+				var cloudsDrawn = false;
 				if (displayClouds && effectHolder.cloudEffect != null && pixelSize >= cloudMinPixelSize && cloudShader && cloudCompositeShader)
 				{
-					postProcessingMaterials.Add(effectHolder.cloudEffect.Render(effectHolder.generator, effectHolder.cloudSettings, this, cam, effectHolder.gasGiantSettings));
+					visibleCloudLayers.Clear();
+					for (var layer = 0; layer < effectHolder.cloudLayers.Length; layer++)
+					{
+						if (!showLayers || layers.CloudLayerVisible(layer))
+						{
+							visibleCloudLayers.Add(effectHolder.cloudLayers[layer]);
+						}
+					}
+
+					if (visibleCloudLayers.Count > 0)
+					{
+						postProcessingMaterials.Add(effectHolder.cloudEffect.Render(effectHolder.generator, visibleCloudLayers, this, cam, effectHolder.gasGiantSettings, showLayers && !layers.liquid, showLayers && !layers.gas));
+						cloudsDrawn = true;
+					}
 				}
 
 				// Atmospheres
 				if (displayAtmospheres)
 				{
-					if (effectHolder.atmosphereEffect != null && pixelSize >= minPixelSize)
+					if (effectHolder.atmosphereEffect != null && pixelSize >= minPixelSize && (!showLayers || layers.atmosphere))
 					{
 						effectHolder.atmosphereEffect.UpdateSettings(effectHolder.generator);
-						postProcessingMaterials.Add(effectHolder.atmosphereEffect.GetMaterial());
+						var atmosphereMaterial = effectHolder.atmosphereEffect.GetMaterial();
+						// Let the atmosphere stop its view rays at the clouds, so they get the haze in front of them only
+						atmosphereMaterial.SetFloat("cloudDepthEnabled", cloudsDrawn && useCloudDepthForAtmosphere ? 1 : 0);
+						if (cloudsDrawn)
+						{
+							atmosphereMaterial.SetTexture("_CloudTex", effectHolder.cloudEffect.CloudTexture);
+							atmosphereMaterial.SetTexture("_CloudDepth", effectHolder.cloudEffect.DistanceTexture);
+						}
+
+						postProcessingMaterials.Add(atmosphereMaterial);
 					}
 				}
 
@@ -226,7 +264,7 @@ public class PlanetEffects : PostProcessingEffect
 		public GasGiantEffect gasGiantEffect;
 		public GasGiantSettings gasGiantSettings;
 		public CloudEffect cloudEffect;
-		public CloudSettings cloudSettings;
+		public CloudSettings[] cloudLayers;
 
 		private readonly CelestialBodyShading shading;
 
@@ -244,9 +282,10 @@ public class PlanetEffects : PostProcessingEffect
 				atmosphereEffect = new AtmosphereEffect();
 			}
 
-			if (generator.body.shading.cloudSettings && generator.body.shading.cloudSettings.enabled)
+			var layers = generator.body.shading.CloudLayers;
+			if (layers.Length > 0)
 			{
-				cloudSettings = generator.body.shading.cloudSettings;
+				cloudLayers = layers;
 				cloudEffect = new CloudEffect();
 			}
 
@@ -267,11 +306,12 @@ public class PlanetEffects : PostProcessingEffect
 
 			var shading = g.body.shading;
 			var gas = shading is GasGiantShading gasShading && gasShading.gasSettings && gasShading.gasSettings.enabled ? gasShading.gasSettings : null;
-			var clouds = shading.cloudSettings && shading.cloudSettings.enabled ? shading.cloudSettings : null;
+			var layers = shading.CloudLayers;
+			var sameClouds = cloudLayers == null ? layers.Length == 0 : System.Linq.Enumerable.SequenceEqual(layers, cloudLayers);
 			return shading == this.shading
 				&& (oceanEffect != null) == (shading.hasOcean && shading.oceanSettings)
 				&& (atmosphereEffect != null) == (shading.hasAtmosphere && shading.atmosphereSettings)
-				&& clouds == cloudSettings
+				&& sameClouds
 				&& gas == gasGiantSettings;
 		}
 
@@ -287,7 +327,7 @@ public class PlanetEffects : PostProcessingEffect
 			var shading = generator.body.shading;
 			if (atmosphereEffect != null)
 			{
-				radius = Mathf.Max(radius, (1 + shading.atmosphereSettings.atmosphereScale) * generator.BodyScale);
+				radius = Mathf.Max(radius, shading.atmosphereSettings.AtmosphereRadius01 * generator.BodyScale);
 			}
 
 			if (gasGiantEffect != null)
@@ -302,7 +342,10 @@ public class PlanetEffects : PostProcessingEffect
 
 			if (cloudEffect != null)
 			{
-				radius = Mathf.Max(radius, cloudSettings.shellRadius.y * generator.BodyScale);
+				foreach (var layer in cloudLayers)
+				{
+					radius = Mathf.Max(radius, layer.shellRadius.y * generator.BodyScale);
+				}
 			}
 
 			return radius;

@@ -17,6 +17,34 @@ public abstract class CelestialBodyShading : ScriptableObject
 	public AtmosphereSettings atmosphereSettings;
 	[Tooltip("Optional volumetric cloud layer (works on any body type)")]
 	public CloudSettings cloudSettings;
+	[Tooltip("More cloud layers above or below the first, each with its own height, colour and character (up to 4 in all)")]
+	public CloudSettings[] extraCloudLayers;
+
+	/// The enabled cloud layers, first layer first (it also sets the lighting shared by all of them)
+	public CloudSettings[] CloudLayers
+	{
+		get
+		{
+			var layers = new System.Collections.Generic.List<CloudSettings>();
+			if (cloudSettings && cloudSettings.enabled)
+			{
+				layers.Add(cloudSettings);
+			}
+
+			if (extraCloudLayers != null)
+			{
+				foreach (var layer in extraCloudLayers)
+				{
+					if (layer && layer.enabled && layers.Count < 4)
+					{
+						layers.Add(layer);
+					}
+				}
+			}
+
+			return layers.ToArray();
+		}
+	}
 	public bool hasOcean;
 	[Range(0, 1)] public float oceanLevel;
 	public OceanSettings oceanSettings;

@@ -10,16 +10,11 @@ public class PlanetWorkshopEditor : Editor
 	private const string ScenePath = "Assets/Scenes/PlanetWorkshop.unity";
 	private const string SourceScenePath = "Assets/Scenes/RealSolarSystem.unity";
 
-	private static readonly string[] SectionNames = { "Terrain Shape", "Shading", "Ocean", "Atmosphere", "Clouds", "Gas Envelope" };
 	private readonly Dictionary<Object, Editor> editors = new();
-	private readonly bool[] foldouts = new bool[SectionNames.Length];
+	private readonly Dictionary<string, bool> foldouts = new();
 
 	private void OnEnable()
 	{
-		for (var i = 0; i < foldouts.Length; i++)
-		{
-			foldouts[i] = EditorPrefs.GetBool("PlanetWorkshop.Section." + i, i == 0);
-		}
 	}
 
 	private void OnDisable()
@@ -65,7 +60,160 @@ public class PlanetWorkshopEditor : Editor
 		}
 
 		EditorGUILayout.Space();
+		DrawRenderLayers(workshop);
+		EditorGUILayout.Space();
+		DrawCore(workshop);
+		EditorGUILayout.Space();
+		DrawCloudColours(workshop);
+		EditorGUILayout.Space();
 		DrawSettings(workshop);
+	}
+
+	// A gas giant's liquid core: its size, colours and how murky and dark it gets with depth
+	private void DrawCore(PlanetWorkshop workshop)
+	{
+		var settings = workshop.Current?.settings;
+		var shading = settings ? settings.shading : null;
+		if (!(shading is GasGiantShading) || !shading.hasOcean || !shading.oceanSettings || !(settings.shape is GasGiantShape shape))
+		{
+			return;
+		}
+
+		var ocean = shading.oceanSettings;
+		EditorGUILayout.LabelField("Core", EditorStyles.boldLabel);
+		using (new EditorGUI.IndentLevelScope())
+		using (var check = new EditorGUI.ChangeCheckScope())
+		{
+			// The liquid's radius is set by the ocean level, between the core mesh and the body radius
+			var minRadius = shape.coreHeight;
+			var radius = Mathf.Lerp(minRadius, 1, shading.oceanLevel);
+			radius = EditorGUILayout.Slider("Radius (R)", radius, minRadius, 1);
+			var surface = EditorGUILayout.ColorField("Surface Colour", ocean.colA);
+			var deep = EditorGUILayout.ColorField("Deep Colour", ocean.colB);
+			var murk = EditorGUILayout.Slider("Murk", ocean.depthMultiplier, 0, 100);
+			var opacity = EditorGUILayout.Slider("Opacity", ocean.alphaMultiplier, 0, 200);
+			var darkening = EditorGUILayout.Slider("Depth Darkening", ocean.depthDarkening, 0, 50);
+			if (check.changed)
+			{
+				Undo.RecordObjects(new Object[] { shading, ocean }, "Core");
+				shading.oceanLevel = Mathf.InverseLerp(minRadius, 1, radius);
+				ocean.colA = surface;
+				ocean.colB = deep;
+				ocean.depthMultiplier = murk;
+				ocean.alphaMultiplier = opacity;
+				ocean.depthDarkening = darkening;
+				EditorUtility.SetDirty(shading);
+				EditorUtility.SetDirty(ocean);
+				Repaint(workshop);
+			}
+		}
+	}
+
+	// Each cloud layer's height, thickness, and the colour and opacity of its clouds and haze, together in one place
+	private void DrawCloudColours(PlanetWorkshop workshop)
+	{
+		var shading = workshop.Current?.settings ? workshop.Current.settings.shading : null;
+		var layers = shading ? shading.CloudLayers : null;
+		if (layers == null || layers.Length == 0)
+		{
+			return;
+		}
+
+		EditorGUILayout.LabelField("Cloud Layers", EditorStyles.boldLabel);
+		foreach (var layer in layers)
+		{
+			EditorGUILayout.LabelField($"{layer.name}  ({layer.shellRadius.x:0.00}–{layer.shellRadius.y:0.00} R)", EditorStyles.miniBoldLabel);
+			using (new EditorGUI.IndentLevelScope())
+			using (var check = new EditorGUI.ChangeCheckScope())
+			{
+				var layerBase = EditorGUILayout.Slider("Base (R)", layer.shellRadius.x, 0.3f, 1.5f);
+				var thickness = EditorGUILayout.Slider("Thickness (R)", layer.shellRadius.y - layer.shellRadius.x, 0.005f, 0.5f);
+				var cloudColour = EditorGUILayout.ColorField("Cloud Colour", layer.colour);
+				var cloudDensity = EditorGUILayout.Slider("Cloud Density", layer.densityMultiplier, 0, 30);
+				var hazeColour = EditorGUILayout.ColorField("Haze Colour", layer.hazeColour);
+				var hazeDensity = EditorGUILayout.Slider("Haze Density", layer.hazeOpticalDepth, 0, 10);
+				if (check.changed)
+				{
+					Undo.RecordObject(layer, "Cloud Layers");
+					layer.shellRadius = new Vector2(layerBase, layerBase + thickness);
+					layer.colour = cloudColour;
+					layer.densityMultiplier = cloudDensity;
+					layer.hazeColour = hazeColour;
+					layer.hazeOpticalDepth = hazeDensity;
+					EditorUtility.SetDirty(layer);
+					Repaint(workshop);
+				}
+			}
+		}
+	}
+
+	// Switch the parts of the planet's rendering on and off, to look at each on its own
+	private void DrawRenderLayers(PlanetWorkshop workshop)
+	{
+		var layers = workshop.RenderLayers;
+		var shading = workshop.Current?.settings ? workshop.Current.settings.shading : null;
+		if (!layers || !shading)
+		{
+			return;
+		}
+
+		EditorGUILayout.LabelField("Render Layers", EditorStyles.boldLabel);
+		using (var check = new EditorGUI.ChangeCheckScope())
+		{
+			Undo.RecordObject(layers, "Render Layers");
+			var gasGiant = shading is GasGiantShading;
+			layers.surface = EditorGUILayout.Toggle(gasGiant ? "Core" : "Surface", layers.surface);
+			if (shading.hasOcean)
+			{
+				layers.liquid = EditorGUILayout.Toggle(gasGiant ? "Liquid" : "Ocean", layers.liquid);
+			}
+
+			if (gasGiant)
+			{
+				layers.gas = EditorGUILayout.Toggle("Gas Envelope", layers.gas);
+			}
+
+			var clouds = shading.CloudLayers;
+			if (clouds.Length > 0)
+			{
+				layers.clouds = EditorGUILayout.Toggle("Clouds", layers.clouds);
+				if (layers.cloudLayers == null || layers.cloudLayers.Length < 4)
+				{
+					layers.cloudLayers = new[] { true, true, true, true };
+				}
+
+				using (new EditorGUI.DisabledScope(!layers.clouds))
+				using (new EditorGUI.IndentLevelScope())
+				{
+					for (var i = 0; i < clouds.Length; i++)
+					{
+						layers.cloudLayers[i] = EditorGUILayout.Toggle(clouds[i].name, layers.cloudLayers[i]);
+					}
+				}
+			}
+
+			if (shading.hasAtmosphere && shading.atmosphereSettings)
+			{
+				layers.atmosphere = EditorGUILayout.Toggle("Atmosphere", layers.atmosphere);
+			}
+
+			if (workshop.Current.hasRings)
+			{
+				layers.rings = EditorGUILayout.Toggle("Rings", layers.rings);
+			}
+
+			if (GUILayout.Button("Show All", EditorStyles.miniButton, GUILayout.Width(80)))
+			{
+				layers.surface = layers.liquid = layers.gas = layers.clouds = layers.atmosphere = layers.rings = true;
+				layers.cloudLayers = new[] { true, true, true, true };
+			}
+
+			if (check.changed)
+			{
+				EditorUtility.SetDirty(layers);
+				Repaint(workshop);
+			}
+		}
 	}
 
 	private void DrawSelection(PlanetWorkshop workshop)
@@ -127,6 +275,55 @@ public class PlanetWorkshopEditor : Editor
 		}
 	}
 
+	// Lighting gimbal in the Scene view: rotation rings at the planet's centre turn the sun around the planet, and
+	// the sun marker can be dragged directly
+	private void OnSceneGUI()
+	{
+		var workshop = (PlanetWorkshop)target;
+		if (!workshop.planet)
+		{
+			return;
+		}
+
+		var centre = workshop.planet.transform.position;
+		var radius = Mathf.Max(1, workshop.planet.radius);
+		var rotation = Quaternion.Euler(-workshop.sunElevation, workshop.sunAngle, 0);
+		var toSun = rotation * Vector3.forward;
+		var markerPosition = centre + toSun * radius * 1.6f;
+
+		// Direction indicator
+		Handles.color = new Color(1, 0.85f, 0.3f);
+		Handles.DrawDottedLine(centre + toSun * radius, markerPosition, 4);
+		Handles.Label(markerPosition, "  Sun");
+
+		using (var check = new EditorGUI.ChangeCheckScope())
+		{
+			// Gimbal rings sized to the planet, so they sit around it rather than hidden at its centre
+			var gimbalScale = radius * 1.25f / HandleUtility.GetHandleSize(centre);
+			var matrix = Handles.matrix;
+			Handles.matrix = Matrix4x4.TRS(centre, Quaternion.identity, Vector3.one * gimbalScale);
+			var newRotation = Handles.RotationHandle(rotation, Vector3.zero);
+			Handles.matrix = matrix;
+
+			var markerSize = HandleUtility.GetHandleSize(markerPosition) * 0.25f;
+			var dragged = Handles.FreeMoveHandle(markerPosition, markerSize, Vector3.zero, Handles.SphereHandleCap);
+
+			if (check.changed)
+			{
+				var direction = newRotation * Vector3.forward;
+				if ((dragged - markerPosition).sqrMagnitude > 1e-6f)
+				{
+					direction = (dragged - centre).normalized;
+				}
+
+				Undo.RecordObject(workshop, "Move Sun");
+				workshop.sunAngle = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
+				workshop.sunElevation = Mathf.Clamp(Mathf.Asin(Mathf.Clamp(direction.y, -1, 1)) * Mathf.Rad2Deg, -85, 85);
+				Repaint(workshop);
+			}
+		}
+	}
+
 	private static int Chooser(string label, int index, string[] options, out int step)
 	{
 		step = 0;
@@ -159,22 +356,44 @@ public class PlanetWorkshopEditor : Editor
 		EditorGUILayout.LabelField("Body Settings", EditorStyles.boldLabel);
 		var shading = settings.shading;
 		var gas = shading is GasGiantShading gasShading ? gasShading.gasSettings : null;
-		Object[] assets = { settings.shape, shading, shading ? shading.oceanSettings : null, shading ? shading.atmosphereSettings : null, shading ? shading.cloudSettings : null, gas };
-
-		for (var i = 0; i < assets.Length; i++)
+		var sections = new List<(string name, Object asset)>
 		{
-			var asset = assets[i];
+			("Terrain Shape", settings.shape),
+			("Shading", shading),
+			("Ocean", shading ? shading.oceanSettings : null),
+			("Atmosphere", shading ? shading.atmosphereSettings : null),
+			("Clouds", shading ? shading.cloudSettings : null)
+		};
+		if (shading && shading.extraCloudLayers != null)
+		{
+			for (var layer = 0; layer < shading.extraCloudLayers.Length; layer++)
+			{
+				sections.Add(($"Cloud Layer {layer + 2}", shading.extraCloudLayers[layer]));
+			}
+		}
+
+		sections.Add(("Gas Envelope", gas));
+
+		for (var i = 0; i < sections.Count; i++)
+		{
+			var (name, asset) = sections[i];
 			if (!asset)
 			{
 				continue;
 			}
 
-			var open = EditorGUILayout.Foldout(foldouts[i], $"{SectionNames[i]}  ({asset.name})", true, EditorStyles.foldoutHeader);
-			if (open != foldouts[i])
+			if (!foldouts.TryGetValue(name, out var wasOpen))
 			{
-				foldouts[i] = open;
-				EditorPrefs.SetBool("PlanetWorkshop.Section." + i, open);
+				wasOpen = EditorPrefs.GetBool("PlanetWorkshop.Section." + name, i == 0);
 			}
+
+			var open = EditorGUILayout.Foldout(wasOpen, $"{name}  ({asset.name})", true, EditorStyles.foldoutHeader);
+			if (open != wasOpen)
+			{
+				EditorPrefs.SetBool("PlanetWorkshop.Section." + name, open);
+			}
+
+			foldouts[name] = open;
 
 			if (!open)
 			{

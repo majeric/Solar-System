@@ -19,7 +19,8 @@ public class OceanMaskRenderer : MonoBehaviour
 
 	private void Init()
 	{
-		if (!Application.isPlaying || oceanBodies == null)
+		// Rescan in edit mode, and in play mode if a body was destroyed (e.g. the Planet Workshop swapping planets)
+		if (!Application.isPlaying || oceanBodies == null || System.Array.Exists(oceanBodies, b => !b))
 		{
 			var allBodies = FindObjectsOfType<CelestialBodyGenerator>();
 			var oceanBodiesList = new List<CelestialBodyGenerator>();
@@ -44,6 +45,7 @@ public class OceanMaskRenderer : MonoBehaviour
 		if (prev != null)
 		{
 			prev.Release();
+			DestroyImmediate(prev);
 			prev = null;
 		}
 
@@ -89,6 +91,7 @@ public class OceanMaskRenderer : MonoBehaviour
 		if (oceanMaskTexture != null)
 		{
 			oceanMaskTexture.Release();
+			DestroyImmediate(oceanMaskTexture);
 		}
 
 		if (maskMaterial != null)

@@ -16,6 +16,8 @@ public class OceanSettings : ScriptableObject
 
 	//[Header("")]
 	[Range(0, 1)] public float smoothness = 0.92f;
+	[Tooltip("How quickly everything darkens as the camera goes deeper below the surface (0 = no darkening)")]
+	public float depthDarkening;
 	public Vector4 testParams;
 
 	public void SetProperties(Material material, int seed, bool randomize)
@@ -29,6 +31,7 @@ public class OceanSettings : ScriptableObject
 		material.SetFloat("waveNormalScale", waveScale);
 		material.SetFloat("waveSpeed", waveSpeed);
 		material.SetFloat("smoothness", smoothness);
+		material.SetFloat("depthDarkening", depthDarkening);
 		material.SetVector("params", testParams);
 
 		if (randomize)

@@ -14,21 +14,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CloudSettings
   enabled: 1
   shellRadius: {x: 1.03, y: 1.09}
-  cloudScale: 1.6
-  coverage: 0.3
+  cloudScale: 1.16
+  coverage: 1.41
   densityMultiplier: 6
   shapeNoiseWeights: {x: 1, y: 0.5, z: 0.1, w: 0}
-  detailNoiseScale: 8.57
+  detailNoiseScale: 8.8
   detailNoiseWeight: 14
   detailNoiseWeights: {x: 0.95, y: 0.42, z: 0.51}
   weatherScale: 0.15
   coverageVariation: 5
   smallCloudRatio: 4
-  sizeVariation: 0.777
+  sizeVariation: 1
   bottomFade: 0.01
   topFade: 0.677
   colour: {r: 1, g: 1, b: 1, a: 1}
   brightness: 1.4
+  atmosphereInfluence: 1
+  ambientStrength: 0.1
   surfaceTint: 0.523
   lightAbsorptionThroughCloud: 0.48
   lightAbsorptionTowardSun: 0.25

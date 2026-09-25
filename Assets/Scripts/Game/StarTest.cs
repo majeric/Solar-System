@@ -135,6 +135,11 @@ public class StarTest : MonoBehaviour
 	// shift this frame, so the sky never lags behind a fast-moving camera
 	private void FollowCamera(Camera camera)
 	{
+		// The stars and galaxy fade behind bright things using the image of the camera that feeds them (see Set).
+		// Other cameras (e.g. the Scene view) would read that image at their own screen positions and hide their
+		// stars behind wherever the planet happens to be in the game view, so the fade only applies to that camera.
+		Shader.SetGlobalFloat("_SkyMaskStrength", camera == cam && cam != null ? 1 : 0);
+
 		if (camera == cam && cam != null)
 		{
 			transform.position = cam.transform.position;

@@ -30,6 +30,29 @@ MonoBehaviour:
   rotationSpeed: 0.004
   jetSpeed: 0.006
   flowCycle: 90
+  useFlowBake: 1
+  flowCompute: {fileID: 7200000, guid: dea343ef65488b0458b39f79be1abaa4, type: 3}
+  flowResolution: 1024
+  flowSeed: 1
+  flowSteps: 300
+  flowSupersample: 2
+  flowDuration: 1
+  flowJetStrength: 1.6
+  turbulenceStrength: 0.55
+  turbulenceScale: 3
+  turbulenceOctaves: 3
+  turbulenceEvolution: 1.2
+  vortexCount: 24
+  vortexSize: {x: 0.03, y: 0.1}
+  vortexSpin: 2
+  greatSpot: 1
+  colourNoise: 0.1
+  cloudHistory: 0.15
+  cloudSeedScale: 5
+  fineFlowTexels: 4
+  fineFlowStrength: 0
+  fineFlowOctaves: 4
+  fineFlowSpeed: 0.02
   colours:
     serializedVersion: 2
     key0: {r: 0.45, g: 0.3, b: 0.2, a: 1}
@@ -65,3 +88,5 @@ MonoBehaviour:
   sunIntensity: 1.2
   ambient: 0.04
   forwardScattering: 0.35
+  multipleScattering: 0.2
+  murkDepth: 4

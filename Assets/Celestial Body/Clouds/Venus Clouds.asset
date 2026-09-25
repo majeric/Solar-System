@@ -21,8 +21,17 @@ MonoBehaviour:
   detailNoiseScale: 8.57
   detailNoiseWeight: 22.22
   detailNoiseWeights: {x: 0.95, y: 0.42, z: 0.51}
+  weatherScale: 0.12
+  coverageVariation: 3
+  smallCloudRatio: 3
+  sizeVariation: 0.7
+  bottomFade: 0.15
+  topFade: 0.6
   colour: {r: 1, g: 0.93, b: 0.72, a: 1}
   brightness: 1.3
+  atmosphereInfluence: 1
+  ambientStrength: 0.1
+  surfaceTint: 0
   lightAbsorptionThroughCloud: 0.48
   lightAbsorptionTowardSun: 0.25
   darknessThreshold: 0.527

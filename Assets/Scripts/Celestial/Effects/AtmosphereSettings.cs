@@ -24,6 +24,9 @@ public class AtmosphereSettings : ScriptableObject
 	public Texture2D blueNoise;
 
 	[Range(0, 1)] public float atmosphereScale = 0.5f;
+	[Tooltip("Radius (in body radii) the atmosphere starts from: 1 for a planet's surface, less to wrap layers below the " +
+		"nominal radius (e.g. a gas giant's cloud decks around its core). Atmosphere Scale is relative to this.")]
+	[Range(0.1f, 1)] public float baseRadius = 1;
 
 	[Header("Test")] public float timeOfDay;
 	public float sunDst = 1;
@@ -52,20 +55,16 @@ public class AtmosphereSettings : ScriptableObject
 				sun.transform.LookAt(Vector3.zero);
 			}
 
-			var atmosphereRadius = (1 + atmosphereScale) * bodyRadius;
+			var atmosphereRadius = (1 + atmosphereScale) * baseRadius * bodyRadius;
 
 			material.SetVector("params", testParams);
 			material.SetInt("numInScatteringPoints", inScatteringPoints);
 			material.SetInt("numOpticalDepthPoints", opticalDepthPoints);
 			material.SetFloat("atmosphereRadius", atmosphereRadius);
-			material.SetFloat("planetRadius", bodyRadius);
+			material.SetFloat("planetRadius", baseRadius * bodyRadius);
 			material.SetFloat("densityFalloff", densityFalloff);
 
-			// Strength of (rayleigh) scattering is inversely proportional to wavelength^4
-			var scatterX = Pow(400 / wavelengths.x, 4);
-			var scatterY = Pow(400 / wavelengths.y, 4);
-			var scatterZ = Pow(400 / wavelengths.z, 4);
-			material.SetVector("scatteringCoefficients", new Vector3(scatterX, scatterY, scatterZ) * scatteringStrength);
+			material.SetVector("scatteringCoefficients", ScatteringCoefficients);
 			material.SetFloat("intensity", intensity);
 			material.SetFloat("ditherStrength", ditherStrength);
 			material.SetFloat("ditherScale", ditherScale);
@@ -75,6 +74,28 @@ public class AtmosphereSettings : ScriptableObject
 			material.SetTexture("_BakedOpticalDepth", opticalDepthTexture);
 
 			settingsUpToDate = true;
+		}
+	}
+
+	/// Radius of the top of the atmosphere, in body radii
+	public float AtmosphereRadius01 => (1 + atmosphereScale) * baseRadius;
+
+	/// Rayleigh scattering coefficients (per body radius of optical depth)
+	public Vector3 ScatteringCoefficients =>
+		// Strength of (rayleigh) scattering is inversely proportional to wavelength^4
+		new Vector3(Pow(400 / wavelengths.x, 4), Pow(400 / wavelengths.y, 4), Pow(400 / wavelengths.z, 4)) * scatteringStrength;
+
+	/// The baked optical depth table (see AtmosphereTexture.compute), for effects lit through the atmosphere
+	public Texture OpticalDepthTexture
+	{
+		get
+		{
+			if (opticalDepthTexture == null || !opticalDepthTexture.IsCreated())
+			{
+				PrecomputeOutScattering();
+			}
+
+			return opticalDepthTexture;
 		}
 	}
 

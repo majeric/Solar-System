@@ -41,6 +41,7 @@ Shader "Celestial/Galaxy"
 			float4x4 worldToGalactic;
 			float galaxyIntensity;
 			float daytimeFade;
+			float _SkyMaskStrength; // 1 for the camera whose image the mask comes from, 0 for others (set by StarTest)
 
 			v2f vert(appdata v)
 			{
@@ -73,7 +74,7 @@ Shader "Celestial/Galaxy"
 					previous = min(previous, dot(tex2Dlod(_MainTex, float4(screenUV + offset, 0, 0)).rgb, 1) / 3);
 				}
 				float background = max(0, previous - dot(galaxy, 1) / 3);
-				float visibility = 1 - saturate(background * daytimeFade);
+				float visibility = 1 - saturate(background * daytimeFade) * _SkyMaskStrength;
 
 				return float4(galaxy * visibility, 1);
 			}
