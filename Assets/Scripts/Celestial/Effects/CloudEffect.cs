@@ -29,7 +29,9 @@ public class CloudEffect
 			compositeMaterial = new Material(shared.cloudCompositeShader) { hideFlags = HideFlags.DontSave };
 		}
 
-		var divisor = Mathf.Max(1, shared.cloudResolutionDivisor);
+		// Small views (e.g. a docked Game view) render the clouds at full resolution: at half of an already small size,
+		// cloud edges go soft and the atmosphere shows through them as a thick band around the limb
+		var divisor = cam.pixelWidth < 1280 ? 1 : Mathf.Max(1, shared.cloudResolutionDivisor);
 		var width = Mathf.Max(1, cam.pixelWidth / divisor);
 		var height = Mathf.Max(1, cam.pixelHeight / divisor);
 		if (cloudTarget == null || cloudTarget.width != width || cloudTarget.height != height)
@@ -56,7 +58,8 @@ public class CloudEffect
 				Object.DestroyImmediate(depthTarget);
 			}
 
-			depthTarget = new RenderTexture(width, height, 0, RenderTextureFormat.RHalf)
+			// rgb = transmittance per colour channel (haze filters colour), a = distance to the cloud
+			depthTarget = new RenderTexture(width, height, 0, RenderTextureFormat.ARGBHalf)
 			{
 				filterMode = FilterMode.Bilinear,
 				wrapMode = TextureWrapMode.Clamp,
@@ -170,6 +173,7 @@ public class CloudEffect
 		RenderTexture.active = previous;
 
 		compositeMaterial.SetTexture("_CloudTex", cloudTarget);
+		compositeMaterial.SetTexture("_CloudTransmittance", depthTarget);
 		compositeMaterial.SetFloat("surfaceTint", settings.surfaceTint);
 		return compositeMaterial;
 	}

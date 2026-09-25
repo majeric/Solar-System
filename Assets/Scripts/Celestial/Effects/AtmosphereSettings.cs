@@ -23,10 +23,13 @@ public class AtmosphereSettings : ScriptableObject
 	public float ditherScale = 4;
 	public Texture2D blueNoise;
 
-	[Range(0, 1)] public float atmosphereScale = 0.5f;
+	[Range(0, 3)] public float atmosphereScale = 0.5f;
 	[Tooltip("Radius (in body radii) the atmosphere starts from: 1 for a planet's surface, less to wrap layers below the " +
 		"nominal radius (e.g. a gas giant's cloud decks around its core). Atmosphere Scale is relative to this.")]
 	[Range(0.1f, 1)] public float baseRadius = 1;
+	[Tooltip("Radius (in body radii) the atmosphere treats as solid and stops at, e.g. the top of a gas giant's cloud " +
+		"layers. 0 = the ocean or ground.")]
+	[Range(0, 1.5f)] public float floorRadius;
 
 	[Header("Test")] public float timeOfDay;
 	public float sunDst = 1;
@@ -112,6 +115,12 @@ public class AtmosphereSettings : ScriptableObject
 			opticalDepthCompute.SetVector("params", testParams);
 			ComputeHelper.Run(opticalDepthCompute, textureSize, textureSize);
 		}
+	}
+
+	/// Re-bakes the optical depth table and re-applies the settings (after editing them from code)
+	public void MarkChanged()
+	{
+		settingsUpToDate = false;
 	}
 
 	private void OnValidate()

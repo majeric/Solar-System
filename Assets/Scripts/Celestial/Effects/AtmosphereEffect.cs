@@ -23,8 +23,10 @@ public class AtmosphereEffect
 		generator.body.shading.atmosphereSettings.SetProperties(material, generator.BodyScale);
 
 		material.SetVector("planetCentre", generator.transform.position);
+		material.SetFloat("bodyRadius", generator.BodyScale);
 		//material.SetFloat ("atmosphereRadius", (1 + 0.5f) * generator.BodyScale);
-		material.SetFloat("oceanRadius", generator.GetOceanRadius());
+		var atmosphere = generator.body.shading.atmosphereSettings;
+		material.SetFloat("oceanRadius", atmosphere.floorRadius > 0 ? atmosphere.floorRadius * generator.BodyScale : generator.GetOceanRadius());
 
 		if (light)
 		{

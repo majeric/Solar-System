@@ -66,7 +66,67 @@ public class PlanetWorkshopEditor : Editor
 		EditorGUILayout.Space();
 		DrawCloudColours(workshop);
 		EditorGUILayout.Space();
+		DrawAtmosphere(workshop);
+		EditorGUILayout.Space();
 		DrawSettings(workshop);
+	}
+
+	// The atmosphere's scattering: its colours (wavelengths), strength and extent
+	private void DrawAtmosphere(PlanetWorkshop workshop)
+	{
+		var shading = workshop.Current?.settings ? workshop.Current.settings.shading : null;
+		if (!shading || !shading.hasAtmosphere || !shading.atmosphereSettings)
+		{
+			return;
+		}
+
+		var atmosphere = shading.atmosphereSettings;
+		EditorGUILayout.LabelField("Atmosphere", EditorStyles.boldLabel);
+		using (new EditorGUI.IndentLevelScope())
+		using (var check = new EditorGUI.ChangeCheckScope())
+		{
+			EditorGUILayout.LabelField("Scattering wavelengths (nm): shorter scatters more, so it tints the glow", EditorStyles.miniLabel);
+			var red = EditorGUILayout.Slider("Red", atmosphere.wavelengths.x, 380, 900);
+			var green = EditorGUILayout.Slider("Green", atmosphere.wavelengths.y, 380, 900);
+			var blue = EditorGUILayout.Slider("Blue", atmosphere.wavelengths.z, 380, 900);
+			var strength = EditorGUILayout.Slider("Scattering Strength", atmosphere.scatteringStrength, 0, 100);
+			var intensity = EditorGUILayout.Slider("Intensity", atmosphere.intensity, 0, 5);
+			var falloff = EditorGUILayout.Slider("Density Falloff", atmosphere.densityFalloff, 0, 20);
+			var top = EditorGUILayout.Slider("Radius (R)", atmosphere.AtmosphereRadius01, atmosphere.baseRadius + 0.01f, 3);
+			var baseRadius = EditorGUILayout.Slider("Base (R)", atmosphere.baseRadius, 0.1f, 1);
+			var floor = EditorGUILayout.Slider("Floor (R)", atmosphere.floorRadius, 0, 1.5f);
+			if (check.changed)
+			{
+				Undo.RecordObject(atmosphere, "Atmosphere");
+				atmosphere.wavelengths = new Vector3(red, green, blue);
+				atmosphere.scatteringStrength = strength;
+				atmosphere.intensity = intensity;
+				atmosphere.densityFalloff = falloff;
+				atmosphere.baseRadius = baseRadius;
+				atmosphere.atmosphereScale = Mathf.Max(0.01f, top / baseRadius - 1);
+				atmosphere.floorRadius = floor;
+				atmosphere.MarkChanged();
+				EditorUtility.SetDirty(atmosphere);
+				Repaint(workshop);
+			}
+
+			// How much each cloud layer's sunlight is coloured by the atmosphere
+			var layers = shading.CloudLayers;
+			foreach (var layer in layers)
+			{
+				using (var layerCheck = new EditorGUI.ChangeCheckScope())
+				{
+					var influence = EditorGUILayout.Slider($"Tints {layer.name}", layer.atmosphereInfluence, 0, 1);
+					if (layerCheck.changed)
+					{
+						Undo.RecordObject(layer, "Atmosphere influence");
+						layer.atmosphereInfluence = influence;
+						EditorUtility.SetDirty(layer);
+						Repaint(workshop);
+					}
+				}
+			}
+		}
 	}
 
 	// A gas giant's liquid core: its size, colours and how murky and dark it gets with depth

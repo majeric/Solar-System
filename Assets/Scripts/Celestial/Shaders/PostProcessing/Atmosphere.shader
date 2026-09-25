@@ -79,6 +79,7 @@
 			sampler2D _CloudTex;
 			sampler2D _CloudDepth;
 			float cloudDepthEnabled;
+			float bodyRadius; // the cloud distance is in body radii (the atmosphere's own base may be lower)
 
 			
 			float densityAtPoint(float3 densitySamplePoint) {
@@ -175,7 +176,7 @@
 				float dstToSurface = min(sceneDepth, dstToOcean);
 				if (cloudDepthEnabled > 0) {
 					float cloudOpacity = 1 - tex2Dlod(_CloudTex, float4(i.uv, 0, 0)).a;
-					float dstToCloud = tex2Dlod(_CloudDepth, float4(i.uv, 0, 0)).r * planetRadius;
+					float dstToCloud = tex2Dlod(_CloudDepth, float4(i.uv, 0, 0)).a * bodyRadius;
 					// One ray per pixel: for see-through cloud, stop part way, in proportion to how much it hides
 					dstToSurface = lerp(dstToSurface, min(dstToSurface, dstToCloud), cloudOpacity * cloudOpacity);
 				}

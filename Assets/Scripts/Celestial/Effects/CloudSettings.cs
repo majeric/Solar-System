@@ -63,7 +63,7 @@ public class CloudSettings : ScriptableObject
 	[Range(0.01f, 1)] public float topFade = 0.6f;
 
 	[Header("Haze")]
-	[Tooltip("Colour of the thin haze filling the layer between the clouds")]
+	[Tooltip("The colour the haze scatters, like a sky's blue: thin haze glows in it, and light passing through the haze loses it")]
 	public Color hazeColour = new(0.45f, 0.25f, 0.15f);
 	[Tooltip("How thick the haze is: its optical depth straight down through the layer (0 = clear air between the clouds)")]
 	[Range(0, 10)] public float hazeOpticalDepth;
@@ -131,11 +131,12 @@ public class CloudSettings : ScriptableObject
 		layerColour = new Vector4(c.r, c.g, c.b, flowWarp);
 		variety = new Vector4(weatherScale, coverageVariation, smallCloudRatio, sizeVariation);
 		motion = new Vector4(windSpeed, flowSpeed, stormClouds, (int)flowGuide);
-		// Density at the bottom of the layer that gives the requested optical depth straight through it, with the haze
-		// thinning exponentially with height (the integral of exp(-f h) over the layer is (1 - exp(-f)) / f)
-		var h = hazeColour * brightness;
+		// The haze scatters its colour: per-channel scattering, strongest channel 1. Density at the bottom of the layer
+		// gives the requested optical depth (in the strongest channel) straight through it, with the haze thinning
+		// exponentially with height (the integral of exp(-f h) over the layer is (1 - exp(-f)) / f)
+		var peak = Mathf.Max(0.001f, Mathf.Max(hazeColour.r, Mathf.Max(hazeColour.g, hazeColour.b)));
 		var profile = hazeFalloff > 0.001f ? (1 - Mathf.Exp(-hazeFalloff)) / hazeFalloff : 1;
-		haze = new Vector4(h.r, h.g, h.b, hazeOpticalDepth / Mathf.Max(0.001f, thickness * units * Mathf.Max(absorption, 0.001f) * profile));
+		haze = new Vector4(hazeColour.r / peak, hazeColour.g / peak, hazeColour.b / peak, hazeOpticalDepth / Mathf.Max(0.001f, thickness * units * profile));
 		hazeProfile = new Vector4(hazeFalloff, flowOffset * Mathf.Deg2Rad, 0, 0);
 	}
 }
