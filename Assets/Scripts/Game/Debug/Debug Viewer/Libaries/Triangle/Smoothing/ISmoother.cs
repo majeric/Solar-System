@@ -6,14 +6,14 @@
 
 namespace TriangleNet.Smoothing
 {
-    using TriangleNet.Meshing;
+	using Meshing;
 
-    /// <summary>
-    /// Interface for mesh smoothers.
-    /// </summary>
-    public interface ISmoother
-    {
-        void Smooth(IMesh mesh);
-        void Smooth(IMesh mesh, int limit);
-    }
+	/// <summary>
+	/// Interface for mesh smoothers.
+	/// </summary>
+	public interface ISmoother
+	{
+		void Smooth(IMesh mesh);
+		void Smooth(IMesh mesh, int limit);
+	}
 }

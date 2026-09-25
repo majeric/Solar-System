@@ -1,35 +1,43 @@
 ﻿using UnityEngine;
 
-public class OceanEffect {
+public class OceanEffect
+{
 	private Light light;
 	protected Material material;
 
-	public void UpdateSettings (CelestialBodyGenerator generator, Shader shader) {
-		if (material == null || material.shader != shader) {
-			material = new Material (shader);
+	public void UpdateSettings(CelestialBodyGenerator generator, Shader shader)
+	{
+		if (material == null || material.shader != shader)
+		{
+			material = new Material(shader);
 		}
 
-		if (light == null) {
-			light = GameObject.FindObjectOfType<SunShadowCaster> ()?.GetComponent<Light> ();
+		if (light == null)
+		{
+			light = Object.FindObjectOfType<SunShadowCaster>()?.GetComponent<Light>();
 		}
 
-		Vector3 centre = generator.transform.position;
-		float radius = generator.GetOceanRadius ();
-		material.SetVector ("oceanCentre", centre);
-		material.SetFloat ("oceanRadius", radius);
+		var centre = generator.transform.position;
+		var radius = generator.GetOceanRadius();
+		material.SetVector("oceanCentre", centre);
+		material.SetFloat("oceanRadius", radius);
 
-		material.SetFloat ("planetScale", generator.BodyScale);
-		if (light) {
-			material.SetVector ("dirToSun", -light.transform.forward);
-		} else {
-			material.SetVector ("dirToSun", Vector3.up);
-			Debug.Log ("No SunShadowCaster found");
+		material.SetFloat("planetScale", generator.BodyScale);
+		if (light)
+		{
+			material.SetVector("dirToSun", -light.transform.forward);
 		}
-		generator.body.shading.SetOceanProperties (material);
+		else
+		{
+			material.SetVector("dirToSun", Vector3.up);
+			Debug.Log("No SunShadowCaster found");
+		}
+
+		generator.body.shading.SetOceanProperties(material);
 	}
 
-	public Material GetMaterial () {
+	public Material GetMaterial()
+	{
 		return material;
 	}
-
 }

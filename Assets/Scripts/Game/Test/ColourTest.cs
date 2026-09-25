@@ -1,8 +1,8 @@
 ﻿using UnityEngine;
 
 [ExecuteInEditMode]
-public class ColourTest : MonoBehaviour {
-
+public class ColourTest : MonoBehaviour
+{
 	public MeshRenderer[] renderers;
 
 	public Vector2 saturationMinMax;
@@ -10,26 +10,33 @@ public class ColourTest : MonoBehaviour {
 	public int seed;
 	private Material[] materials;
 
-	private void Update () {
-		Process ();
+	private void Update()
+	{
+		Process();
 	}
 
-	public void Random () {
-		seed = UnityEngine.Random.Range (-1000, 1000);
-		Process ();
+	public void Random()
+	{
+		seed = UnityEngine.Random.Range(-1000, 1000);
+		Process();
 	}
 
-	private void Process () {
-		if (materials == null || materials.Length != renderers.Length) {
+	private void Process()
+	{
+		if (materials == null || materials.Length != renderers.Length)
+		{
 			materials = new Material[renderers.Length];
 		}
 
-		var random = new PRNG (seed);
-		for (int i = 0; i < renderers.Length; i++) {
-			if (materials[i] == null) {
-				materials[i] = new Material (Shader.Find ("Unlit/Color"));
+		var random = new PRNG(seed);
+		for (var i = 0; i < renderers.Length; i++)
+		{
+			if (materials[i] == null)
+			{
+				materials[i] = new Material(Shader.Find("Unlit/Color"));
 			}
-			var col = ColourHelper.Random (random, saturationMinMax.x, saturationMinMax.y, valueMinMax.x, valueMinMax.y);
+
+			var col = ColourHelper.Random(random, saturationMinMax.x, saturationMinMax.y, valueMinMax.x, valueMinMax.y);
 			materials[i].color = col;
 			renderers[i].sharedMaterial = materials[i];
 		}

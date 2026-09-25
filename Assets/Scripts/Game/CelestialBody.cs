@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System;
+using UnityEngine;
 
 [ExecuteInEditMode]
 [RequireComponent(typeof(Rigidbody))]
@@ -16,46 +17,46 @@ public class CelestialBody : GravityObject
 	public float surfaceGravity;
 	public Vector3 initialVelocity;
 	public string bodyName = "Unnamed";
-	private Transform meshHolder;
 
-	public Vector3 velocity { get; private set; }
-	public float mass { get; private set; }
-	private Rigidbody rb;
+	private Transform _meshHolder;
+	private Rigidbody _rb;
 
-	private void Awake()
+	// The simulation state is kept in double precision: at solar-system scale, float positions far from the
+	// origin can't represent the small per-step movement, which slowly corrupts orbits
+	public Vector3d SimPosition { get; private set; }
+	public Vector3d SimVelocity { get; private set; }
+	public Vector3 Velocity => SimVelocity.ToVector3();
+	public float Mass { get; private set; }
+
+	public Rigidbody Rigidbody
 	{
-		rb = GetComponent<Rigidbody>();
-		velocity = initialVelocity;
-		RecalculateMass();
-	}
-
-	public void UpdateVelocity(CelestialBody[] allBodies, float timeStep)
-	{
-		foreach (var otherBody in allBodies)
+		get
 		{
-			if (otherBody != this)
+			if (!_rb)
 			{
-				float sqrDst = (otherBody.rb.position - rb.position).sqrMagnitude;
-				Vector3 forceDir = (otherBody.rb.position - rb.position).normalized;
-
-				Vector3 acceleration = forceDir * Universe.gravitationalConstant * otherBody.mass / sqrDst;
-				velocity += acceleration * timeStep;
+				_rb = GetComponent<Rigidbody>();
 			}
+
+			return _rb;
 		}
 	}
 
-	public void UpdateVelocity(Vector3 acceleration, float timeStep)
+	public Vector3 Position => _rb.position;
+
+	private void Awake()
 	{
-		velocity += acceleration * timeStep;
+
+		_rb = GetComponent<Rigidbody>();
+		SimPosition = new Vector3d(transform.position);
+		SimVelocity = new Vector3d(initialVelocity);
+		RecalculateMass();
 	}
 
-	public void UpdatePosition(float timeStep)
-	{
-		rb.MovePosition(rb.position + velocity * timeStep);
-	}
+
 
 	private void OnValidate()
 	{
+
 		RecalculateMass();
 		if (GetComponentInChildren<CelestialBodyGenerator>())
 		{
@@ -65,24 +66,26 @@ public class CelestialBody : GravityObject
 		gameObject.name = bodyName;
 	}
 
+	public void UpdateVelocity(Vector3d acceleration, double timeStep)
+	{
+		SimVelocity += acceleration * timeStep;
+	}
+
+	public void UpdatePosition(double timeStep)
+	{
+		SimPosition += SimVelocity * timeStep;
+		_rb.MovePosition(SimPosition.ToVector3());
+	}
+
+	// Called by the floating origin; the offset is applied in double precision so no error accumulates
+	public void ShiftOrigin(Vector3 offset)
+	{
+		SimPosition -= new Vector3d(offset);
+	}
+
 	public void RecalculateMass()
 	{
-		mass = surfaceGravity * radius * radius / Universe.gravitationalConstant;
-		Rigidbody.mass = mass;
+		Mass = surfaceGravity * radius * radius / Universe.gravitationalConstant;
+		Rigidbody.mass = Mass;
 	}
-
-	public Rigidbody Rigidbody
-	{
-		get
-		{
-			if (!rb)
-			{
-				rb = GetComponent<Rigidbody>();
-			}
-
-			return rb;
-		}
-	}
-
-	public Vector3 Position => rb.position;
 }

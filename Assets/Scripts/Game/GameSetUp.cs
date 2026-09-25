@@ -1,27 +1,111 @@
-﻿using UnityEngine;
+using System.Collections;
+using UnityEngine;
 
-public class GameSetUp : MonoBehaviour {
-	public enum StartCondition { InShip, OnBody }
+public class GameSetUp : MonoBehaviour
+{
+	public enum StartCondition
+	{
+		InShip,
+		OnBody,
+		InOrbit
+	}
 
 	public StartCondition startCondition;
 	public CelestialBody startBody;
 
-	private void Start () {
-		Ship ship = FindObjectOfType<Ship> ();
-		PlayerController player = FindObjectOfType<PlayerController> ();
+	private IEnumerator Start()
+	{
+		// Planets generate their meshes and colliders in their own Start, so wait a frame before looking for ground
+		yield return null;
 
-		if (startCondition == StartCondition.InShip) {
-			ship.PilotShip ();
-			ship.flightControls.ForcePlayerInInteractionZone ();
-		} else if (startCondition == StartCondition.OnBody) {
-			if (startBody) {
-				Vector3 pointAbovePlanet = startBody.transform.position + Vector3.right * startBody.radius * 1.1f;
-				player.transform.position = pointAbovePlanet;
-				player.SetVelocity (startBody.initialVelocity);
-				ship.transform.position = pointAbovePlanet + Vector3.right * 20;
-				ship.SetVelocity (startBody.initialVelocity);
-				ship.ToggleHatch ();
+		var ship = FindObjectOfType<Ship>();
+		var player = FindObjectOfType<PlayerController>();
+
+		if (startCondition == StartCondition.InShip)
+		{
+			ship.PilotShip();
+			ship.flightControls.ForcePlayerInInteractionZone();
+		}
+		else if (startCondition == StartCondition.InOrbit)
+		{
+			// In the pilot seat, already in a stable orbit around the start body
+			ship.PilotShip();
+			ship.flightControls.ForcePlayerInInteractionZone();
+			var orbitTeleport = ship.GetComponent<OrbitTeleport>();
+			if (startBody && orbitTeleport)
+			{
+				orbitTeleport.TeleportToOrbitAround(startBody);
 			}
 		}
+		else if (startCondition == StartCondition.OnBody)
+		{
+			if (startBody)
+			{
+				var centre = startBody.transform.position;
+				var ground = FindLandingSpot(out var up);
+
+				// Move the rigidbodies as well as the transforms: both are interpolated, and interpolation would
+				// otherwise write their old physics positions back over the transforms before the next physics step
+				Place(player.transform, player.Rigidbody, ground + up * 2);
+				player.transform.rotation = Quaternion.FromToRotation(player.transform.up, up) * player.transform.rotation;
+				player.SetVelocity(startBody.Velocity);
+
+				var side = Vector3.Cross(up, Vector3.forward).normalized;
+				var shipGround = centre + (ground + side * 25 - centre).normalized * (ground - centre).magnitude;
+				Place(ship.transform, ship.Rigidbody, shipGround + up * 6);
+				ship.transform.rotation = Quaternion.FromToRotation(ship.transform.up, up) * ship.transform.rotation;
+				ship.Rigidbody.rotation = ship.transform.rotation;
+				ship.SetVelocity(startBody.Velocity);
+				ship.ToggleHatch();
+				Physics.SyncTransforms();
+			}
+		}
+	}
+
+	// A point on dry land on the sunlit side of the start body: rays are cast down onto the terrain from above,
+	// sweeping out from just off the subsolar point, and the first hit above sea level wins. Outputs local "up".
+	private Vector3 FindLandingSpot(out Vector3 up)
+	{
+		var centre = startBody.transform.position;
+		var toSun = Vector3.right;
+		foreach (var body in FindObjectsOfType<CelestialBody>())
+		{
+			if (body.bodyType == CelestialBody.BodyType.Sun && body != startBody)
+			{
+				toSun = (body.transform.position - centre).normalized;
+			}
+		}
+
+		var generator = startBody.GetComponentInChildren<CelestialBodyGenerator>();
+		var seaLevel = generator ? generator.GetOceanRadius() : 0;
+		var tangentA = Vector3.Cross(toSun, Vector3.forward).normalized;
+		var tangentB = Vector3.Cross(toSun, tangentA);
+		var rayStart = startBody.radius * 2;
+
+		// Rings of candidates around the subsolar point, starting a little off it so the sun is above the horizon
+		for (var ring = 1; ring <= 8; ring++)
+		{
+			var tilt = ring * 8 * Mathf.Deg2Rad;
+			for (var i = 0; i < 12; i++)
+			{
+				var around = i / 12f * Mathf.PI * 2;
+				var dir = (toSun * Mathf.Cos(tilt) + (tangentA * Mathf.Cos(around) + tangentB * Mathf.Sin(around)) * Mathf.Sin(tilt)).normalized;
+				if (Physics.Raycast(centre + dir * rayStart, -dir, out var hit, rayStart) && (hit.point - centre).magnitude > seaLevel + 2)
+				{
+					up = dir;
+					return hit.point;
+				}
+			}
+		}
+
+		// No land found (or no collider yet): fall back to just above the surface
+		up = (toSun + tangentA * 0.8f).normalized;
+		return centre + up * startBody.radius * 1.05f;
+	}
+
+	private static void Place(Transform t, Rigidbody rb, Vector3 position)
+	{
+		t.position = position;
+		rb.position = position;
 	}
 }

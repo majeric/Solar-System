@@ -1,50 +1,86 @@
 ﻿using UnityEngine;
 
-public class NBodySimulation : MonoBehaviour {
-    private CelestialBody[] bodies;
-    private static NBodySimulation instance;
+public class NBodySimulation : MonoBehaviour
+{
+	private CelestialBody[] bodies;
+	private static NBodySimulation instance;
 
-    private void Awake () {
+	private void Awake()
+	{
+		bodies = FindObjectsOfType<CelestialBody>();
+		Time.fixedDeltaTime = Universe.physicsTimeStep;
+		Debug.Log("Setting fixedDeltaTime to: " + Universe.physicsTimeStep);
+	}
 
-        bodies = FindObjectsOfType<CelestialBody> ();
-        Time.fixedDeltaTime = Universe.physicsTimeStep;
-        Debug.Log ("Setting fixedDeltaTime to: " + Universe.physicsTimeStep);
-    }
+	private void FixedUpdate()
+	{
+		for (var i = 0; i < bodies.Length; i++)
+		{
+			bodies[i].UpdateVelocity(CalculateBodyAcceleration(i), Universe.physicsTimeStep);
+		}
 
-    private void FixedUpdate () {
-        for (int i = 0; i < bodies.Length; i++) {
-            Vector3 acceleration = CalculateAcceleration (bodies[i].Position, bodies[i]);
-            bodies[i].UpdateVelocity (acceleration, Universe.physicsTimeStep);
-            //bodies[i].UpdateVelocity (bodies, Universe.physicsTimeStep);
-        }
+		for (var i = 0; i < bodies.Length; i++)
+		{
+			bodies[i].UpdatePosition(Universe.physicsTimeStep);
+		}
+	}
 
-        for (int i = 0; i < bodies.Length; i++) {
-            bodies[i].UpdatePosition (Universe.physicsTimeStep);
-        }
+	// Body-to-body gravity in double precision, from the simulation state rather than the float rigidbody positions
+	private Vector3d CalculateBodyAcceleration(int index)
+	{
+		var acceleration = new Vector3d();
+		var position = bodies[index].SimPosition;
+		for (var j = 0; j < bodies.Length; j++)
+		{
+			if (j == index)
+			{
+				continue;
+			}
 
-    }
+			var offset = bodies[j].SimPosition - position;
+			var sqrDst = offset.SqrMagnitude;
+			acceleration += offset * (Universe.gravitationalConstant * (double)bodies[j].Mass / (sqrDst * System.Math.Sqrt(sqrDst)));
+		}
 
-    public static Vector3 CalculateAcceleration (Vector3 point, CelestialBody ignoreBody = null) {
-        Vector3 acceleration = Vector3.zero;
-        foreach (var body in Instance.bodies) {
-            if (body != ignoreBody) {
-                float sqrDst = (body.Position - point).sqrMagnitude;
-                Vector3 forceDir = (body.Position - point).normalized;
-                acceleration += forceDir * Universe.gravitationalConstant * body.mass / sqrDst;
-            }
-        }
+		return acceleration;
+	}
 
-        return acceleration;
-    }
+	public static void ShiftOrigin(Vector3 offset)
+	{
+		foreach (var body in Instance.bodies)
+		{
+			body.ShiftOrigin(offset);
+		}
+	}
 
-    public static CelestialBody[] Bodies => Instance.bodies;
+	public static Vector3 CalculateAcceleration(Vector3 point, CelestialBody ignoreBody = null)
+	{
+		var acceleration = Vector3.zero;
+		foreach (var body in Instance.bodies)
+		{
+			if (body != ignoreBody)
+			{
+				var sqrDst = (body.Position - point).sqrMagnitude;
+				var forceDir = (body.Position - point).normalized;
+				acceleration += forceDir * Universe.gravitationalConstant * body.Mass / sqrDst;
+			}
+		}
 
-    private static NBodySimulation Instance {
-        get {
-            if (instance == null) {
-                instance = FindObjectOfType<NBodySimulation> ();
-            }
-            return instance;
-        }
-    }
+		return acceleration;
+	}
+
+	public static CelestialBody[] Bodies => Instance.bodies;
+
+	private static NBodySimulation Instance
+	{
+		get
+		{
+			if (instance == null)
+			{
+				instance = FindObjectOfType<NBodySimulation>();
+			}
+
+			return instance;
+		}
+	}
 }

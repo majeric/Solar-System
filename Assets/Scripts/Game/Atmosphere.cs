@@ -1,11 +1,11 @@
 ﻿using UnityEngine;
 
-[ExecuteInEditMode, ImageEffectAllowedInSceneView]
-public class Atmosphere : CustomImageEffect {
-
+[ExecuteInEditMode]
+[ImageEffectAllowedInSceneView]
+public class Atmosphere : CustomImageEffect
+{
 	public CelestialBodyGenerator planet;
-	[Range (0, 1)]
-	public float atmosphereScale = 0.2f;
+	[Range(0, 1)] public float atmosphereScale = 0.2f;
 
 	public Color color;
 	public Vector4 testParams;
@@ -16,48 +16,47 @@ public class Atmosphere : CustomImageEffect {
 	public int numSteps = 10;
 	public Texture2D blueNoise;
 
-	public struct Sphere {
+	public struct Sphere
+	{
 		public Vector3 centre;
 		public float radius;
 		public float waterRadius;
 
-		public static int Size => sizeof (float) * 5;
+		public static int Size => sizeof(float) * 5;
 	}
 
-	public override Material GetMaterial () {
-
+	public override Material GetMaterial()
+	{
 		// Validate inputs
-		if (material == null || material.shader != shader) {
-			if (shader == null) {
-				shader = Shader.Find ("Unlit/Texture");
+		if (material == null || material.shader != shader)
+		{
+			if (shader == null)
+			{
+				shader = Shader.Find("Unlit/Texture");
 			}
-			material = new Material (shader);
+
+			material = new Material(shader);
 		}
 
 		// Set
-		Sphere sphere = new Sphere () {
-			centre = planet.transform.position,
-			radius = (1 + atmosphereScale) * planet.BodyScale,
-			waterRadius = planet.GetOceanRadius()
-		};
+		var sphere = new Sphere() { centre = planet.transform.position, radius = (1 + atmosphereScale) * planet.BodyScale, waterRadius = planet.GetOceanRadius() };
 
-		buffer = new ComputeBuffer (1, Sphere.Size);
-		buffer.SetData (new Sphere[] { sphere });
-		material.SetBuffer ("spheres", buffer);
-		material.SetVector ("params", testParams);
-		material.SetColor ("_Color", color);
-		material.SetFloat ("planetRadius", planet.BodyScale);
+		buffer = new ComputeBuffer(1, Sphere.Size);
+		buffer.SetData(new Sphere[] { sphere });
+		material.SetBuffer("spheres", buffer);
+		material.SetVector("params", testParams);
+		material.SetColor("_Color", color);
+		material.SetFloat("planetRadius", planet.BodyScale);
 
-		CelestialBodyShading.TextureFromGradient (ref falloffTex, gradientRes, falloff);
-		material.SetTexture ("_Falloff", falloffTex);
-		material.SetTexture ("_BlueNoise", blueNoise);
-		material.SetInt ("numSteps", numSteps);
+		CelestialBodyShading.TextureFromGradient(ref falloffTex, gradientRes, falloff);
+		material.SetTexture("_Falloff", falloffTex);
+		material.SetTexture("_BlueNoise", blueNoise);
+		material.SetInt("numSteps", numSteps);
 		return material;
 	}
 
-	public override void Release () {
-		buffer.Release ();
+	public override void Release()
+	{
+		buffer.Release();
 	}
-
-
 }

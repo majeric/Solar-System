@@ -6,81 +6,81 @@
 
 namespace TriangleNet.Geometry
 {
-    using System;
+	using System;
 
-    /// <summary>
-    /// Represents a straight line segment in 2D space.
-    /// </summary>
-    public class Segment : ISegment
-    {
-        private Vertex v0;
-        private Vertex v1;
+	/// <summary>
+	/// Represents a straight line segment in 2D space.
+	/// </summary>
+	public class Segment : ISegment
+	{
+		private Vertex v0;
+		private Vertex v1;
 
-        private int label;
+		private int label;
 
-        /// <summary>
-        /// Gets or sets the segments boundary mark.
-        /// </summary>
-        public int Label
-        {
-            get => label;
-            set => label = value;
-        }
-        /// <summary>
-        /// Gets the first endpoints index.
-        /// </summary>
-        public int P0 => v0.id;
+		/// <summary>
+		/// Gets or sets the segments boundary mark.
+		/// </summary>
+		public int Label
+		{
+			get => label;
+			set => label = value;
+		}
 
-        /// <summary>
-        /// Gets the second endpoints index.
-        /// </summary>
-        public int P1 => v1.id;
+		/// <summary>
+		/// Gets the first endpoints index.
+		/// </summary>
+		public int P0 => v0.id;
 
-        /// <summary>
-        /// Initializes a new instance of the <see cref="Segment" /> class.
-        /// </summary>
-        public Segment(Vertex v0, Vertex v1)
-            : this (v0, v1, 0)
-        {
-        }
+		/// <summary>
+		/// Gets the second endpoints index.
+		/// </summary>
+		public int P1 => v1.id;
 
-        /// <summary>
-        /// Initializes a new instance of the <see cref="Segment" /> class.
-        /// </summary>
-        public Segment(Vertex v0, Vertex v1, int label)
-        {
-            this.v0 = v0;
-            this.v1 = v1;
+		/// <summary>
+		/// Initializes a new instance of the <see cref="Segment" /> class.
+		/// </summary>
+		public Segment(Vertex v0, Vertex v1) : this(v0, v1, 0)
+		{
+		}
 
-            this.label = label;
-        }
+		/// <summary>
+		/// Initializes a new instance of the <see cref="Segment" /> class.
+		/// </summary>
+		public Segment(Vertex v0, Vertex v1, int label)
+		{
+			this.v0 = v0;
+			this.v1 = v1;
 
-        /// <summary>
-        /// Gets the specified segment endpoint.
-        /// </summary>
-        /// <param name="index">The endpoint index (0 or 1).</param>
-        /// <returns></returns>
-        public Vertex GetVertex(int index)
-        {
-            if (index == 0)
-            {
-                return v0;
-            }
+			this.label = label;
+		}
 
-            if (index == 1)
-            {
-                return v1;
-            }
+		/// <summary>
+		/// Gets the specified segment endpoint.
+		/// </summary>
+		/// <param name="index">The endpoint index (0 or 1).</param>
+		/// <returns></returns>
+		public Vertex GetVertex(int index)
+		{
+			if (index == 0)
+			{
+				return v0;
+			}
 
-            throw new IndexOutOfRangeException();
-        }
+			if (index == 1)
+			{
+				return v1;
+			}
 
-        /// <summary>
-        /// WARNING: not implemented.
-        /// </summary>
-        public ITriangle GetTriangle(int index)
-        {
-            throw new NotImplementedException();
-        }
-    }
+			throw new IndexOutOfRangeException();
+		}
+
+		/// <summary>
+		/// WARNING: not implemented.
+		/// </summary>
+		public ITriangle GetTriangle(int index)
+		{
+			throw new NotImplementedException();
+		}
+	}
 }

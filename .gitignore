@@ -58,3 +58,9 @@ sysinfo.txt
 # Crashlytics generated file
 crashlytics-build.properties
 
+
+# Editor-local files
+.idea/
+/[Uu]serSettings/
+/[Aa]ssets/_Recovery/
+/[Aa]ssets/_Recovery.meta

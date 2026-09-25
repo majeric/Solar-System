@@ -1,16 +1,17 @@
 ﻿using UnityEngine;
 
-public class TextureCombiner : MonoBehaviour {
-    public Texture2D red;
-    public Texture2D green;
-    public Texture2D blue;
-    public Texture2D alpha;
+public class TextureCombiner : MonoBehaviour
+{
+	public Texture2D red;
+	public Texture2D green;
+	public Texture2D blue;
+	public Texture2D alpha;
 
-    private void Update () {
+	private void Update()
+	{
+	}
 
-    }
-
-    public void SaveTexture (string path) {
-
-    }
+	public void SaveTexture(string path)
+	{
+	}
 }

@@ -1,0 +1,68 @@
+using UnityEngine;
+
+/// Head-mounted flashlight for the player, toggled with T. The light is created at runtime on the player's
+/// camera so it follows where the player looks. It switches off while piloting (the player object is
+/// disabled then) and comes back on when the player gets out, if it was on before.
+[RequireComponent(typeof(PlayerController))]
+public class Flashlight : MonoBehaviour
+{
+	public KeyCode toggleKey = KeyCode.T;
+	public bool startOn;
+
+	[Header("Light")] public Color colour = new(1f, 0.95f, 0.85f);
+	public float intensity = 2.5f;
+	public float range = 80;
+	[Range(1, 179)] public float spotAngle = 55;
+	[Range(0, 179)] public float innerSpotAngle = 25;
+	public LightShadows shadows = LightShadows.Soft;
+
+	private Light _light;
+	private bool _on;
+
+	private void Awake()
+	{
+		_on = startOn;
+	}
+
+	private void Start()
+	{
+		var cam = GetComponent<PlayerController>().Camera;
+		var holder = new GameObject("Flashlight");
+		holder.transform.SetParent(cam.transform, false);
+		// Slightly below and to the side of the eyes, like a helmet lamp, so shadows are visible
+		holder.transform.localPosition = new Vector3(0.15f, -0.1f, 0);
+
+		_light = holder.AddComponent<Light>();
+		_light.type = LightType.Spot;
+		_light.color = colour;
+		_light.intensity = intensity;
+		_light.range = range;
+		_light.spotAngle = spotAngle;
+		_light.innerSpotAngle = innerSpotAngle;
+		_light.shadows = shadows;
+		_light.renderMode = LightRenderMode.ForcePixel;
+		_light.enabled = _on;
+	}
+
+	private void Update()
+	{
+		if (Input.GetKeyDown(toggleKey) && Time.timeScale > 0)
+		{
+			_on = !_on;
+		}
+
+		if (_light)
+		{
+			_light.enabled = _on;
+		}
+	}
+
+	private void OnDisable()
+	{
+		// The camera (and the light with it) moves to the ship while piloting, so don't light the cockpit
+		if (_light)
+		{
+			_light.enabled = false;
+		}
+	}
+}

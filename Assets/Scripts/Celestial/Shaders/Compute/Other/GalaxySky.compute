@@ -1,0 +1,141 @@
+#pragma kernel CSMain
+
+// Paints the diffuse Milky Way into an equirectangular texture in galactic coordinates
+// (u = galactic longitude, v = galactic latitude): a faint sky tint, the glowing band of unresolved stars
+// (brighter and thicker at the galactic bulge, broken into star clouds) and dark, filamentary dust lanes.
+// Noise is sampled on the unit sphere, so there are no seams or pole pinching.
+
+RWTexture2D<float4> Result;
+uint width;
+uint height;
+float seed;
+
+float centreLongitude; // degrees
+float bandWidth;       // degrees, standard deviation of the glow's latitude
+float bulgeStrength;
+float bulgeWidth;      // degrees
+float brightness;
+
+float cloudScale;
+float cloudContrast;
+
+float dustStrength;
+float dustWidth;       // degrees
+float dustScale;
+
+float4 skyColour;
+float4 edgeColour;
+float4 bandColour;
+float4 coreColour;
+
+static const float PI = 3.14159265;
+
+// Hash and value noise after Inigo Quilez's value-noise shaders on Shadertoy (shadertoy.com/user/iq,
+// see also https://iquilezles.org/articles/morenoise/)
+float hash(float3 p)
+{
+    p = frac(p * 0.3183099 + 0.1 + seed * 0.013);
+    p *= 17.0;
+    return frac(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+
+float noise(float3 x)
+{
+    float3 i = floor(x);
+    float3 f = frac(x);
+    f = f * f * (3.0 - 2.0 * f);
+    return lerp(lerp(lerp(hash(i + float3(0, 0, 0)), hash(i + float3(1, 0, 0)), f.x),
+                     lerp(hash(i + float3(0, 1, 0)), hash(i + float3(1, 1, 0)), f.x), f.y),
+                lerp(lerp(hash(i + float3(0, 0, 1)), hash(i + float3(1, 0, 1)), f.x),
+                     lerp(hash(i + float3(0, 1, 1)), hash(i + float3(1, 1, 1)), f.x), f.y), f.z);
+}
+
+float fbm(float3 p, int octaves)
+{
+    float sum = 0;
+    float amplitude = 0.5;
+    for (int i = 0; i < octaves; i++)
+    {
+        sum += noise(p) * amplitude;
+        p = p * 2.03 + 17.1;
+        amplitude *= 0.5;
+    }
+    return sum;
+}
+
+// Thin bright filaments where the noise crosses its midpoint; used for dust lanes
+float ridged(float3 p, int octaves)
+{
+    float sum = 0;
+    float amplitude = 0.5;
+    for (int i = 0; i < octaves; i++)
+    {
+        float n = 1 - abs(noise(p) * 2 - 1);
+        sum += n * n * amplitude;
+        p = p * 2.1 + 31.7;
+        amplitude *= 0.55;
+    }
+    return sum;
+}
+
+float gaussian(float x, float sigma)
+{
+    return exp(-x * x / (2 * sigma * sigma));
+}
+
+[numthreads(8,8,1)]
+void CSMain(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= width || id.y >= height)
+    {
+        return;
+    }
+
+    float lon = ((id.x + 0.5) / width - 0.5) * 360;
+    float lat = ((id.y + 0.5) / height - 0.5) * 180;
+    float lonRad = lon * PI / 180;
+    float latRad = lat * PI / 180;
+    float3 dir = float3(cos(latRad) * sin(lonRad), sin(latRad), cos(latRad) * cos(lonRad));
+
+    float fromCentre = abs(lon - centreLongitude);
+    fromCentre = min(fromCentre, 360 - fromCentre);
+    float bulge = gaussian(fromCentre, bulgeWidth);
+
+    // Domain-warped cloud noise gives the clumpy, streaky star clouds; a large-scale layer sets where the
+    // bright clouds are, a fine layer gives them texture
+    float3 warp = float3(fbm(dir * cloudScale * 0.4, 3), fbm(dir * cloudScale * 0.4 + 5.2, 3), fbm(dir * cloudScale * 0.4 + 9.7, 3)) - 0.5;
+    float largeClouds = fbm(dir * cloudScale * 0.5 + warp, 4);
+    float fineClouds = fbm(dir * cloudScale * 2.5 + warp * 2, 6);
+    float clouds = saturate((largeClouds * 0.55 + fineClouds * 0.45 - 0.5) * cloudContrast + 0.5);
+    // Grain of unresolved stars
+    float grain = noise(dir * 140 + 3.3) * 0.5 + noise(dir * 300 + 7.7) * 0.5;
+
+    // The glow: thicker and brighter at the bulge, broken up by the clouds
+    float bandSigma = bandWidth * (1 + bulge * 0.8);
+    float band = gaussian(lat + warp.x * bandWidth * 0.8, bandSigma);
+    float glow = band * (0.25 + clouds * 1.4) * (1 + bulgeStrength * bulge) * (0.75 + grain * 0.5);
+    // A wider, fainter halo so the band fades softly into the sky
+    glow += gaussian(lat, bandSigma * 3) * 0.1 * (0.5 + clouds);
+
+    // Dust: fine filaments concentrated along the mid-plane, plus a broad dark rift down its centre
+    float3 dustWarp = warp * 1.2;
+    float filaments = ridged(dir * dustScale + dustWarp, 6);
+    float dustBlobs = fbm(dir * dustScale * 0.3 + 2.3, 4);
+    float dustBand = gaussian(lat + (dustBlobs - 0.5) * dustWidth * 2.5, dustWidth * (1 + bulge * 0.6));
+    float rift = gaussian(lat + (dustBlobs - 0.5) * dustWidth * 1.5, dustWidth * 0.45) * saturate(dustBlobs * 2.2 - 0.5);
+    // The rift is broken up by the filaments so it reads as ragged dust, not a solid stripe
+    rift *= saturate(filaments * 1.4 - 0.1);
+    float dust = (saturate(filaments * 1.9 - 0.55) * saturate(dustBlobs * 2 - 0.4) * dustBand + rift * 0.55) * dustStrength;
+    glow *= 1 - saturate(dust);
+
+    // Colour: blue at the band's edges, lavender through the band, warm white in the brightest core
+    float t = saturate(glow * 0.9);
+    float3 colour = lerp(edgeColour.rgb, bandColour.rgb, saturate(t * 1.6));
+    colour = lerp(colour, coreColour.rgb, saturate((t - 0.55) * 2.2) * (0.4 + bulge * 0.6));
+
+    // Faint, slightly mottled sky so empty space isn't pure black
+    float skyNoise = fbm(dir * 2.0 + 40, 4);
+    float3 sky = skyColour.rgb * (0.6 + skyNoise * 0.8);
+
+    Result[id.xy] = float4(sky + colour * glow * brightness, 1);
+}

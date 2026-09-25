@@ -1,8 +1,7 @@
-﻿
-namespace TriangleNet.Tools
+﻿namespace TriangleNet.Tools
 {
-    public static class Interpolation
-    {
+	public static class Interpolation
+	{
 #if USE_ATTRIBS
         /// <summary>
         /// Linear interpolation of vertex attributes.
@@ -99,5 +98,5 @@ namespace TriangleNet.Tools
             p.z = org.z + xi * (dest.z - org.z) + eta * (apex.z - org.z);
         }
 #endif
-    }
+	}
 }

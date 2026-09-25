@@ -6,73 +6,71 @@
 
 namespace TriangleNet.Geometry
 {
-    using System;
-    using System.Diagnostics;
+	using System;
+	using System.Diagnostics;
 
-    /// <summary>
-    /// Represents a 2D point.
-    /// </summary>
+	/// <summary>
+	/// Represents a 2D point.
+	/// </summary>
 #if USE_Z
     [DebuggerDisplay("ID {ID} [{X}, {Y}, {Z}]")]
 #else
-    [DebuggerDisplay("ID {ID} [{X}, {Y}]")]
+	[DebuggerDisplay("ID {ID} [{X}, {Y}]")]
 #endif
-    public class Point : IComparable<Point>, IEquatable<Point>
-    {
-        internal int id;
-        internal int label;
+	public class Point : IComparable<Point>, IEquatable<Point>
+	{
+		internal int id;
+		internal int label;
 
-        internal double x;
-        internal double y;
+		internal double x;
+		internal double y;
 #if USE_Z
         internal double z;
 #endif
 
-        public Point()
-            : this(0.0, 0.0, 0)
-        {
-        }
+		public Point() : this(0.0, 0.0, 0)
+		{
+		}
 
-        public Point(double x, double y)
-            : this(x, y, 0)
-        {
-        }
+		public Point(double x, double y) : this(x, y, 0)
+		{
+		}
 
-        public Point(double x, double y, int label)
-        {
-            this.x = x;
-            this.y = y;
-            this.label = label;
-        }
+		public Point(double x, double y, int label)
+		{
+			this.x = x;
+			this.y = y;
+			this.label = label;
+		}
 
-        #region Public properties
+		#region Public properties
 
-        /// <summary>
-        /// Gets or sets the vertex id.
-        /// </summary>
-        public int ID
-        {
-            get => this.id;
-            set => this.id = value;
-        }
+		/// <summary>
+		/// Gets or sets the vertex id.
+		/// </summary>
+		public int ID
+		{
+			get => id;
+			set => id = value;
+		}
 
-        /// <summary>
-        /// Gets or sets the vertex x coordinate.
-        /// </summary>
-        public double X
-        {
-            get => this.x;
-            set => this.x = value;
-        }
+		/// <summary>
+		/// Gets or sets the vertex x coordinate.
+		/// </summary>
+		public double X
+		{
+			get => x;
+			set => x = value;
+		}
 
-        /// <summary>
-        /// Gets or sets the vertex y coordinate.
-        /// </summary>
-        public double Y
-        {
-            get => this.y;
-            set => this.y = value;
-        }
+		/// <summary>
+		/// Gets or sets the vertex y coordinate.
+		/// </summary>
+		public double Y
+		{
+			get => y;
+			set => y = value;
+		}
 
 #if USE_Z
         /// <summary>
@@ -85,96 +83,96 @@ namespace TriangleNet.Geometry
         }
 #endif
 
-        /// <summary>
-        /// Gets or sets a general-purpose label.
-        /// </summary>
-        /// <remarks>
-        /// This is used for the vertex boundary mark.
-        /// </remarks>
-        public int Label
-        {
-            get => this.label;
-            set => this.label = value;
-        }
+		/// <summary>
+		/// Gets or sets a general-purpose label.
+		/// </summary>
+		/// <remarks>
+		/// This is used for the vertex boundary mark.
+		/// </remarks>
+		public int Label
+		{
+			get => label;
+			set => label = value;
+		}
 
-        #endregion
+		#endregion
 
-        #region Operator overloading / overriding Equals
+		#region Operator overloading / overriding Equals
 
-        // Compare "Guidelines for Overriding Equals() and Operator =="
-        // http://msdn.microsoft.com/en-us/library/ms173147.aspx
+		// Compare "Guidelines for Overriding Equals() and Operator =="
+		// http://msdn.microsoft.com/en-us/library/ms173147.aspx
 
-        public static bool operator ==(Point a, Point b)
-        {
-            // If both are null, or both are same instance, return true.
-            if (Object.ReferenceEquals(a, b))
-            {
-                return true;
-            }
+		public static bool operator ==(Point a, Point b)
+		{
+			// If both are null, or both are same instance, return true.
+			if (ReferenceEquals(a, b))
+			{
+				return true;
+			}
 
-            // If one is null, but not both, return false.
-            if (((object)a == null) || ((object)b == null))
-            {
-                return false;
-            }
+			// If one is null, but not both, return false.
+			if ((object)a == null || (object)b == null)
+			{
+				return false;
+			}
 
-            return a.Equals(b);
-        }
+			return a.Equals(b);
+		}
 
-        public static bool operator !=(Point a, Point b)
-        {
-            return !(a == b);
-        }
+		public static bool operator !=(Point a, Point b)
+		{
+			return !(a == b);
+		}
 
-        public override bool Equals(object obj)
-        {
-            // If parameter is null return false.
-            if (obj == null)
-            {
-                return false;
-            }
+		public override bool Equals(object obj)
+		{
+			// If parameter is null return false.
+			if (obj == null)
+			{
+				return false;
+			}
 
-            Point p = obj as Point;
+			var p = obj as Point;
 
-            if ((object)p == null)
-            {
-                return false;
-            }
+			if ((object)p == null)
+			{
+				return false;
+			}
 
-            return (x == p.x) && (y == p.y);
-        }
+			return x == p.x && y == p.y;
+		}
 
-        public bool Equals(Point p)
-        {
-            // If vertex is null return false.
-            if ((object)p == null)
-            {
-                return false;
-            }
+		public bool Equals(Point p)
+		{
+			// If vertex is null return false.
+			if ((object)p == null)
+			{
+				return false;
+			}
 
-            // Return true if the fields match:
-            return (x == p.x) && (y == p.y);
-        }
+			// Return true if the fields match:
+			return x == p.x && y == p.y;
+		}
 
-        #endregion
+		#endregion
 
-        public int CompareTo(Point other)
-        {
-            if (x == other.x && y == other.y)
-            {
-                return 0;
-            }
+		public int CompareTo(Point other)
+		{
+			if (x == other.x && y == other.y)
+			{
+				return 0;
+			}
 
-            return (x < other.x || (x == other.x && y < other.y)) ? -1 : 1;
-        }
+			return x < other.x || (x == other.x && y < other.y) ? -1 : 1;
+		}
 
-        public override int GetHashCode()
-        {
-            int hash = 19;
-            hash = hash * 31 + x.GetHashCode();
-            hash = hash * 31 + y.GetHashCode();
+		public override int GetHashCode()
+		{
+			var hash = 19;
+			hash = hash * 31 + x.GetHashCode();
+			hash = hash * 31 + y.GetHashCode();
 
-            return hash;
-        }
-    }
+			return hash;
+		}
+	}
 }

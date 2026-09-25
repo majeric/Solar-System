@@ -1,0 +1,78 @@
+#pragma kernel CSMain
+
+// Bakes tileable 3D fractal value noise into a volume texture, so the gas giant shader can sample
+// swirl and detail noise with a few texture fetches instead of evaluating fbm per raymarch step.
+// Channels: R, G = low-frequency noise (used for domain warping), B = mid frequency, A = high frequency.
+
+RWTexture3D<float4> Result;
+uint size;
+uint seed;
+
+// Integer hash: lattice coordinates are combined with the spatial-hash primes from Teschner et al.,
+// "Optimized Spatial Hashing for Collision Detection of Deformable Objects" (2003), then scrambled with the PCG hash
+// from Jarzynski & Olano, "Hash Functions for GPU Rendering", JCGT 9(3), 2020 (https://jcgt.org/published/0009/03/02/)
+uint hash(uint3 p, uint channel)
+{
+    uint h = p.x * 73856093u ^ p.y * 19349663u ^ p.z * 83492791u ^ (seed + channel * 2654435761u);
+    h = h * 747796405u + 2891336453u;
+    h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u;
+    return (h >> 22u) ^ h;
+}
+
+float lattice(int3 p, int period, uint channel)
+{
+    uint3 wrapped = (uint3)(((p % period) + period) % period);
+    return hash(wrapped, channel) / 4294967295.0;
+}
+
+// Value noise that tiles with the given integer period over the unit cube
+float tiledNoise(float3 p, int period, uint channel)
+{
+    float3 x = p * period;
+    int3 i = (int3)floor(x);
+    float3 f = x - i;
+    float3 u = f * f * f * (f * (f * 6 - 15) + 10);
+
+    float a = lattice(i + int3(0, 0, 0), period, channel);
+    float b = lattice(i + int3(1, 0, 0), period, channel);
+    float c = lattice(i + int3(0, 1, 0), period, channel);
+    float d = lattice(i + int3(1, 1, 0), period, channel);
+    float e = lattice(i + int3(0, 0, 1), period, channel);
+    float g = lattice(i + int3(1, 0, 1), period, channel);
+    float h = lattice(i + int3(0, 1, 1), period, channel);
+    float k = lattice(i + int3(1, 1, 1), period, channel);
+
+    return lerp(lerp(lerp(a, b, u.x), lerp(c, d, u.x), u.y), lerp(lerp(e, g, u.x), lerp(h, k, u.x), u.y), u.z);
+}
+
+float tiledFbm(float3 p, int basePeriod, uint channel)
+{
+    float sum = 0;
+    float amplitude = 0.5;
+    float total = 0;
+    int period = basePeriod;
+    for (int i = 0; i < 5; i++)
+    {
+        sum += tiledNoise(p, period, channel * 8 + i) * amplitude;
+        total += amplitude;
+        amplitude *= 0.5;
+        period *= 2;
+    }
+    return sum / total;
+}
+
+[numthreads(8,8,8)]
+void CSMain(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id >= size))
+    {
+        return;
+    }
+
+    float3 p = (id + 0.5) / size;
+    Result[id] = float4(
+        tiledFbm(p, 2, 0),
+        tiledFbm(p, 2, 1),
+        tiledFbm(p, 4, 2),
+        tiledFbm(p, 8, 3));
+}

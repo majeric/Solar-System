@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 832da32d4d5ae03478f8d88e8348e812, type: 3}
+  m_Name: Shading
+  m_EditorClassIdentifier: Assembly-CSharp::GasGiantShading
+  randomize: 0
+  seed: 0
+  terrainMaterial: {fileID: 2100000, guid: 75c9a22849854984d8eaff663ea2fd3d, type: 2}
+  hasAtmosphere: 0
+  atmosphereSettings: {fileID: 0}
+  cloudSettings: {fileID: 11400000, guid: 75fe2965211258a48a8981d0cf6d2264, type: 2}
+  hasOcean: 1
+  oceanLevel: 1
+  oceanSettings: {fileID: 11400000, guid: d897f6ae419d4104889a14c8a127d9dc, type: 2}
+  shadingDataCompute: {fileID: 0}
+  gasSettings: {fileID: 11400000, guid: 671bdc1445057e942b16cf20efee8d5f, type: 2}

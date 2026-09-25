@@ -2,74 +2,98 @@
 using UnityEngine;
 
 [ExecuteInEditMode]
-public class OceanMaskRenderer : MonoBehaviour {
-
+public class OceanMaskRenderer : MonoBehaviour
+{
 	public Shader oceanMaskShader;
 
-	[HideInInspector]
-	public RenderTexture oceanMaskTexture;
+	[HideInInspector] public RenderTexture oceanMaskTexture;
 
 	private CelestialBodyGenerator[] oceanBodies;
 	private RenderTexture prev;
+	private Material maskMaterial;
 
-	private void Update () {
-		Init ();
+	private void Update()
+	{
+		Init();
 	}
 
-	private void Init () {
-		if (!Application.isPlaying || oceanBodies == null) {
-			var allBodies = FindObjectsOfType<CelestialBodyGenerator> ();
-			var oceanBodiesList = new List<CelestialBodyGenerator> ();
-			for (int i = 0; i < allBodies.Length; i++) {
-				if (allBodies[i].body.shading.hasOcean && allBodies[i].body.shading.oceanSettings != null) {
-					oceanBodiesList.Add (allBodies[i]);
+	private void Init()
+	{
+		if (!Application.isPlaying || oceanBodies == null)
+		{
+			var allBodies = FindObjectsOfType<CelestialBodyGenerator>();
+			var oceanBodiesList = new List<CelestialBodyGenerator>();
+			for (var i = 0; i < allBodies.Length; i++)
+			{
+				if (allBodies[i].body.shading.hasOcean && allBodies[i].body.shading.oceanSettings != null)
+				{
+					oceanBodiesList.Add(allBodies[i]);
 				}
 			}
-			oceanBodies = oceanBodiesList.ToArray ();
-			FindObjectOfType<CustomPostProcessing> ().onPostProcessingBegin -= RenderOceanMask;
-			FindObjectOfType<CustomPostProcessing> ().onPostProcessingBegin += RenderOceanMask;
-		}
 
+			oceanBodies = oceanBodiesList.ToArray();
+			FindObjectOfType<CustomPostProcessing>().onPostProcessingBegin -= RenderOceanMask;
+			FindObjectOfType<CustomPostProcessing>().onPostProcessingBegin += RenderOceanMask;
+		}
 	}
 
-	private void RenderOceanMask (RenderTexture screenTex) {
+	private void RenderOceanMask(RenderTexture screenTex)
+	{
+		Init();
 
-		Init ();
-
-		if (prev != null) {
-			prev.Release ();
+		if (prev != null)
+		{
+			prev.Release();
 			prev = null;
 		}
 
-		if (oceanMaskTexture == null || oceanMaskTexture.width != screenTex.width || oceanMaskTexture.height != screenTex.height) {
-			if (oceanMaskTexture != null) {
+		if (oceanMaskTexture == null || oceanMaskTexture.width != screenTex.width || oceanMaskTexture.height != screenTex.height)
+		{
+			if (oceanMaskTexture != null)
+			{
 				prev = oceanMaskTexture;
 			}
-			oceanMaskTexture = new RenderTexture (screenTex);
+
+			oceanMaskTexture = new RenderTexture(screenTex);
 		}
 
-		oceanMaskTexture.Create ();
-		if (oceanBodies != null && oceanBodies.Length > 0) {
-			var mat = new Material (oceanMaskShader);
-
-			Vector4[] oceanSpheres = new Vector4[oceanBodies.Length];
-			for (int i = 0; i < oceanBodies.Length; i++) {
-				Vector3 pos = oceanBodies[i].transform.position;
-				float oceanRadius = oceanBodies[i].GetOceanRadius ();
-				oceanSpheres[i] = new Vector4 (pos.x, pos.y, pos.z, oceanRadius);
+		oceanMaskTexture.Create();
+		if (oceanBodies != null && oceanBodies.Length > 0)
+		{
+			// Reuse one material: creating one per frame leaked a Material object every frame
+			if (maskMaterial == null || maskMaterial.shader != oceanMaskShader)
+			{
+				maskMaterial = new Material(oceanMaskShader) { hideFlags = HideFlags.DontSave };
 			}
-			mat.SetInt ("numSpheres", oceanSpheres.Length);
-			mat.SetVectorArray ("spheres", oceanSpheres);
+
+			var mat = maskMaterial;
+
+			var oceanSpheres = new Vector4[oceanBodies.Length];
+			for (var i = 0; i < oceanBodies.Length; i++)
+			{
+				var pos = oceanBodies[i].transform.position;
+				var oceanRadius = oceanBodies[i].GetOceanRadius();
+				oceanSpheres[i] = new Vector4(pos.x, pos.y, pos.z, oceanRadius);
+			}
+
+			mat.SetInt("numSpheres", oceanSpheres.Length);
+			mat.SetVectorArray("spheres", oceanSpheres);
 			//ComputeHelper.Run (oceanMaskCompute, width, height);
 
-			Graphics.Blit (screenTex, oceanMaskTexture, mat);
+			Graphics.Blit(screenTex, oceanMaskTexture, mat);
 		}
-
 	}
 
-	private void OnDestroy () {
-		if (oceanMaskTexture != null) {
-			oceanMaskTexture.Release ();
+	private void OnDestroy()
+	{
+		if (oceanMaskTexture != null)
+		{
+			oceanMaskTexture.Release();
+		}
+
+		if (maskMaterial != null)
+		{
+			DestroyImmediate(maskMaterial);
 		}
 	}
 }

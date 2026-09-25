@@ -1,0 +1,19 @@
+#pragma kernel CSMain
+
+// A gas giant has no terrain: the mesh is just a smooth core deep beneath the liquid surface
+
+StructuredBuffer<float3> vertices;
+RWStructuredBuffer<float> heights;
+uint numVertices;
+float coreHeight;
+
+[numthreads(512,1,1)]
+void CSMain(uint id : SV_DispatchThreadID)
+{
+    if (id >= numVertices)
+    {
+        return;
+    }
+
+    heights[id] = coreHeight;
+}

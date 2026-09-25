@@ -1,7 +1,7 @@
 ﻿using UnityEngine;
 
-public class Ship : GravityObject {
-
+public class Ship : GravityObject
+{
 	public InputSettings inputSettings;
 	public Transform hatch;
 	public float hatchAngle;
@@ -10,14 +10,19 @@ public class Ship : GravityObject {
 	public LayerMask groundedMask;
 	public GameObject window;
 
-	[Header ("Handling")]
-	public float thrustStrength = 20;
+	[Header("Handling")] public float thrustStrength = 20;
 	public float rotSpeed = 5;
 	public float rollSpeed = 30;
 	public float rotSmoothSpeed = 10;
 
-	[Header ("Interact")]
-	public Interactable flightControls;
+	[Header("Cruise drive")] public KeyCode cruiseKey = KeyCode.C;
+	[Tooltip("Thrust multiplier in deep space")] public float cruiseMaxMultiplier = 100;
+	[Tooltip("Distance from the nearest surface over which the boost ramps up (1x at the surface)")]
+	public float cruiseRampDistance = 5000;
+	[Tooltip("Fraction of the remaining distance at which auto-braking kicks in")]
+	[Range(0.1f, 1)] public float cruiseBrakeMargin = 0.6f;
+
+	[Header("Interact")] public Interactable flightControls;
 
 	private Rigidbody _rb;
 	private Quaternion _targetRot;
@@ -28,6 +33,10 @@ public class Ship : GravityObject {
 	private bool _shipIsPiloted;
 	private int _numCollisionTouches;
 	private bool _hatchOpen;
+	private bool _cruiseEngaged;
+	private float _cruiseMultiplier = 1;
+	private bool _cruiseBraking;
+	private float _brakeLabelHoldUntil;
 
 	private readonly KeyCode _ascendKey = KeyCode.Space;
 	private readonly KeyCode _descendKey = KeyCode.LeftShift;
@@ -38,96 +47,237 @@ public class Ship : GravityObject {
 	private readonly KeyCode _leftKey = KeyCode.A;
 	private readonly KeyCode _rightKey = KeyCode.D;
 
-	private void Awake () {
-		InitRigidbody ();
+	private void Awake()
+	{
+		InitRigidbody();
 		_targetRot = transform.rotation;
 		_smoothedRot = transform.rotation;
-		inputSettings.Begin ();
+		inputSettings.Begin();
 	}
 
-	private void Update () {
-		if (_shipIsPiloted) {
-			HandleMovement ();
+	private void Update()
+	{
+		if (_shipIsPiloted)
+		{
+			HandleMovement();
+			if (Input.GetKeyDown(cruiseKey) && Time.timeScale > 0)
+			{
+				_cruiseEngaged = !_cruiseEngaged;
+			}
+		}
+		else
+		{
+			_cruiseEngaged = false;
 		}
 
 		// Animate hatch
-		float hatchTargetAngle = (_hatchOpen) ? hatchAngle : 0;
-		hatch.localEulerAngles = Vector3.right * Mathf.LerpAngle (hatch.localEulerAngles.x, hatchTargetAngle, Time.deltaTime);
+		var hatchTargetAngle = _hatchOpen ? hatchAngle : 0;
+		hatch.localEulerAngles = Vector3.right * Mathf.LerpAngle(hatch.localEulerAngles.x, hatchTargetAngle, Time.deltaTime);
 
-		HandleCheats ();
+		HandleCheats();
 	}
 
-	private void HandleMovement () {
+	private void HandleMovement()
+	{
 		// Thruster input
-		int thrustInputX = GetInputAxis (_leftKey, _rightKey);
-		int thrustInputY = GetInputAxis (_descendKey, _ascendKey);
-		int thrustInputZ = GetInputAxis (_backwardKey, _forwardKey);
-		_thrusterInput = new Vector3 (thrustInputX, thrustInputY, thrustInputZ);
+		var thrustInputX = GetInputAxis(_leftKey, _rightKey);
+		var thrustInputY = GetInputAxis(_descendKey, _ascendKey);
+		var thrustInputZ = GetInputAxis(_backwardKey, _forwardKey);
+		_thrusterInput = new Vector3(thrustInputX, thrustInputY, thrustInputZ);
 
 		// Rotation input
-		float yawInput = Input.GetAxisRaw ("Mouse X") * rotSpeed * inputSettings.mouseSensitivity / 100f;
-		float pitchInput = Input.GetAxisRaw ("Mouse Y") * rotSpeed * inputSettings.mouseSensitivity / 100f;
-		float rollInput = GetInputAxis (_rollCounterKey, _rollClockwiseKey) * rollSpeed * Time.deltaTime;
+		var yawInput = Input.GetAxisRaw("Mouse X") * rotSpeed * inputSettings.mouseSensitivity / 100f;
+		var pitchInput = Input.GetAxisRaw("Mouse Y") * rotSpeed * inputSettings.mouseSensitivity / 100f;
+		var rollInput = GetInputAxis(_rollCounterKey, _rollClockwiseKey) * rollSpeed * Time.deltaTime;
 
 		// Calculate rotation
-		if (_numCollisionTouches == 0) {
-			var yaw = Quaternion.AngleAxis (yawInput, transform.up);
-			var pitch = Quaternion.AngleAxis (-pitchInput, transform.right);
-			var roll = Quaternion.AngleAxis (-rollInput, transform.forward);
+		if (_numCollisionTouches == 0)
+		{
+			var yaw = Quaternion.AngleAxis(yawInput, transform.up);
+			var pitch = Quaternion.AngleAxis(-pitchInput, transform.right);
+			var roll = Quaternion.AngleAxis(-rollInput, transform.forward);
 
 			_targetRot = yaw * pitch * roll * _targetRot;
 
-			_smoothedRot = Quaternion.Slerp (transform.rotation, _targetRot, Time.deltaTime * rotSmoothSpeed);
-		} else {
+			_smoothedRot = Quaternion.Slerp(transform.rotation, _targetRot, Time.deltaTime * rotSmoothSpeed);
+		}
+		else
+		{
 			_targetRot = transform.rotation;
 			_smoothedRot = transform.rotation;
 		}
 	}
 
-	private void FixedUpdate () {
+	private void FixedUpdate()
+	{
 		// Gravity
-		Vector3 gravity = NBodySimulation.CalculateAcceleration (_rb.position);
-		_rb.AddForce (gravity, ForceMode.Acceleration);
+		var gravity = NBodySimulation.CalculateAcceleration(_rb.position);
+		_rb.AddForce(gravity, ForceMode.Acceleration);
+		_rb.AddForce(LiquidBody.CalculateAcceleration(_rb.position, _rb.linearVelocity), ForceMode.Acceleration);
 
 		// Thrusters
-		Vector3 thrustDir = transform.TransformVector (_thrusterInput);
-		_rb.AddForce (thrustDir * thrustStrength, ForceMode.Acceleration);
+		var thrustDir = transform.TransformVector(_thrusterInput);
+		var thrust = thrustDir * thrustStrength;
+		_cruiseMultiplier = 1;
+		if (_cruiseEngaged)
+		{
+			thrust = ApplyCruise(thrust);
+		}
+		else
+		{
+			_cruiseBraking = false;
+		}
 
-		if (_numCollisionTouches == 0) {
-			_rb.MoveRotation (_smoothedRot);
+		_rb.AddForce(thrust, ForceMode.Acceleration);
+
+		if (_numCollisionTouches == 0)
+		{
+			_rb.MoveRotation(_smoothedRot);
 		}
 	}
 
-	private void TeleportToBody (CelestialBody body) {
-		_rb.velocity = body.velocity;
-		var normalized = (transform.position - body.transform.position).normalized;
-		_rb.MovePosition (body.transform.position + normalized * (body.radius * 2));
+	// Boosts thrust with distance from the nearest surface, and brakes automatically when the ship is closing on
+	// that body faster than it could stop with the (shrinking) thrust available on the way in
+	/// Body whose surface is closest to a point, and the distance to that surface
+	public static CelestialBody NearestSurface(Vector3 position, out float surfaceDistance)
+	{
+		CelestialBody nearest = null;
+		surfaceDistance = float.MaxValue;
+		foreach (var body in NBodySimulation.Bodies)
+		{
+			var dst = (body.Position - position).magnitude - body.radius;
+			if (dst < surfaceDistance)
+			{
+				surfaceDistance = dst;
+				nearest = body;
+			}
+		}
+
+		return nearest;
 	}
 
-	private int GetInputAxis (KeyCode negativeAxis, KeyCode positiveAxis) {
-		int axis = 0;
-		if (Input.GetKey (positiveAxis)) {
+	/// Cruise thrust multiplier at a point: 1 near a surface, ramping up to the maximum in deep space
+	public float CruiseMultiplierAt(Vector3 position)
+	{
+		NearestSurface(position, out var surfaceDistance);
+		return Mathf.Clamp(surfaceDistance / cruiseRampDistance, 1, cruiseMaxMultiplier);
+	}
+
+	private Vector3 ApplyCruise(Vector3 thrust)
+	{
+		var nearest = NearestSurface(_rb.position, out var nearestSurfaceDst);
+		if (nearest == null)
+		{
+			return thrust;
+		}
+
+		_cruiseMultiplier = Mathf.Clamp(nearestSurfaceDst / cruiseRampDistance, 1, cruiseMaxMultiplier);
+
+		var relativeVelocity = _rb.linearVelocity - nearest.Velocity;
+		var dirToBody = (nearest.Position - _rb.position).normalized;
+		var closingSpeed = Vector3.Dot(relativeVelocity, dirToBody);
+		var available = thrustStrength * _cruiseMultiplier;
+
+		// Deceleration needed to stop within the safe fraction of the remaining distance
+		var stoppingDistance = Mathf.Max(1, nearestSurfaceDst * cruiseBrakeMargin);
+		var required = closingSpeed > 0 ? closingSpeed * closingSpeed / (2 * stoppingDistance) : 0;
+
+		// Hysteresis: start braking at half the available thrust (the boost shrinks on the way in),
+		// only release once the approach is nearly neutralised, so braking does not chatter on and off
+		if (!_cruiseBraking && required > available * 0.5f)
+		{
+			_cruiseBraking = true;
+		}
+		else if (_cruiseBraking && required < available * 0.05f)
+		{
+			_cruiseBraking = false;
+		}
+
+		if (_cruiseBraking)
+		{
+			// Brake proportionally, with a little headroom, rather than slamming on full thrust
+			var braking = Mathf.Min(required * 1.2f, available);
+			return -relativeVelocity.normalized * braking;
+		}
+
+		return thrust * _cruiseMultiplier;
+	}
+
+	private void OnGUI()
+	{
+		if (!_cruiseEngaged || !_shipIsPiloted)
+		{
+			return;
+		}
+
+		if (_cruiseBraking)
+		{
+			_brakeLabelHoldUntil = Time.unscaledTime + 0.75f;
+		}
+
+		var showBraking = Time.unscaledTime < _brakeLabelHoldUntil;
+		var text = showBraking ? $"CRUISE  ×{_cruiseMultiplier:F0}  AUTO-BRAKING" : $"CRUISE  ×{_cruiseMultiplier:F0}";
+		var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter, fontSize = 18, fontStyle = FontStyle.Bold };
+		style.normal.textColor = showBraking ? new Color(1f, 0.6f, 0.2f) : new Color(0.5f, 0.9f, 1f);
+		GUI.Label(new Rect(0, 20, Screen.width, 30), text, style);
+	}
+
+	/// Moves the ship instantly: rigidbody and transform together (so the physics step doesn't restore the old
+	/// transform), with the given velocity and orientation. Cruise is switched off.
+	public void TeleportTo(Vector3 position, Vector3 velocity, Quaternion rotation)
+	{
+		_rb.position = position;
+		_rb.rotation = rotation;
+		transform.SetPositionAndRotation(position, rotation);
+		Physics.SyncTransforms();
+		_rb.linearVelocity = velocity;
+		_rb.angularVelocity = Vector3.zero;
+		_targetRot = rotation;
+		_smoothedRot = rotation;
+		_cruiseEngaged = false;
+	}
+
+	private void TeleportToBody(CelestialBody body)
+	{
+		_rb.linearVelocity = body.Velocity;
+		var normalized = (transform.position - body.transform.position).normalized;
+		_rb.MovePosition(body.transform.position + normalized * (body.radius * 2));
+	}
+
+	private int GetInputAxis(KeyCode negativeAxis, KeyCode positiveAxis)
+	{
+		var axis = 0;
+		if (Input.GetKey(positiveAxis))
+		{
 			axis++;
 		}
-		if (Input.GetKey (negativeAxis)) {
+
+		if (Input.GetKey(negativeAxis))
+		{
 			axis--;
 		}
+
 		return axis;
 	}
 
-	private void HandleCheats () {
-		if (Universe.cheatsEnabled) {
-			if (Input.GetKeyDown (KeyCode.Return) && IsPiloted && Time.timeScale != 0) {
-				var shipHud = FindObjectOfType<ShipHUD> ();
-				if (shipHud.LockedBody) {
-					TeleportToBody (shipHud.LockedBody);
+	private void HandleCheats()
+	{
+		if (Universe.cheatsEnabled)
+		{
+			if (Input.GetKeyDown(KeyCode.Return) && IsPiloted && Time.timeScale != 0)
+			{
+				var shipHud = FindObjectOfType<ShipHUD>();
+				if (shipHud.LockedBody)
+				{
+					TeleportToBody(shipHud.LockedBody);
 				}
 			}
 		}
 	}
 
-	private void InitRigidbody () {
-		_rb = GetComponent<Rigidbody> ();
+	private void InitRigidbody()
+	{
+		_rb = GetComponent<Rigidbody>();
 		_rb.interpolation = RigidbodyInterpolation.Interpolate;
 		_rb.useGravity = false;
 		_rb.isKinematic = false;
@@ -135,54 +285,65 @@ public class Ship : GravityObject {
 		_rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
 	}
 
-	public void ToggleHatch () {
+	public void ToggleHatch()
+	{
 		_hatchOpen = !_hatchOpen;
 	}
 
-	public void TogglePiloting () {
-		if (_shipIsPiloted) {
-			StopPilotingShip ();
-		} else {
-			PilotShip ();
+	public void TogglePiloting()
+	{
+		if (_shipIsPiloted)
+		{
+			StopPilotingShip();
+		}
+		else
+		{
+			PilotShip();
 		}
 	}
 
-	public void PilotShip () {
-		_pilot = FindObjectOfType<PlayerController> ();
+	public void PilotShip()
+	{
+		_pilot = FindObjectOfType<PlayerController>();
 		_shipIsPiloted = true;
 		_pilot.Camera.transform.parent = camViewPoint;
 		_pilot.Camera.transform.localPosition = Vector3.zero;
 		_pilot.Camera.transform.localRotation = Quaternion.identity;
-		_pilot.gameObject.SetActive (false);
+		_pilot.gameObject.SetActive(false);
 		_hatchOpen = false;
-		window.SetActive (false);
-
+		window.SetActive(false);
 	}
 
-	private void StopPilotingShip () {
+	private void StopPilotingShip()
+	{
 		_shipIsPiloted = false;
 		_pilot.transform.position = pilotSeatPoint.position;
 		_pilot.transform.rotation = pilotSeatPoint.rotation;
-		_pilot.Rigidbody.velocity = _rb.velocity;
-		_pilot.gameObject.SetActive (true);
-		window.SetActive (true);
-		_pilot.ExitFromSpaceship ();
+		_pilot.Rigidbody.linearVelocity = _rb.linearVelocity;
+		_pilot.gameObject.SetActive(true);
+		window.SetActive(true);
+		_pilot.ExitFromSpaceship();
 	}
 
-	private void OnCollisionEnter (Collision other) {
-		if (groundedMask == (groundedMask | (1 << other.gameObject.layer))) {
+	private void OnCollisionEnter(Collision other)
+	{
+		if (groundedMask == (groundedMask | (1 << other.gameObject.layer)))
+		{
 			_numCollisionTouches++;
 		}
 	}
 
-	private void OnCollisionExit (Collision other) {
-		if (groundedMask == (groundedMask | (1 << other.gameObject.layer))) {
+	private void OnCollisionExit(Collision other)
+	{
+		if (groundedMask == (groundedMask | (1 << other.gameObject.layer)))
+		{
 			_numCollisionTouches--;
 		}
 	}
 
-	public void SetVelocity (Vector3 velocity) {
-		_rb.velocity = velocity;
+	public void SetVelocity(Vector3 velocity)
+	{
+		_rb.linearVelocity = velocity;
 	}
 
 	public bool ShowHUD => _shipIsPiloted;
@@ -190,6 +351,19 @@ public class Ship : GravityObject {
 	public bool HatchOpen => _hatchOpen;
 
 	public bool IsPiloted => _shipIsPiloted;
+
+	public bool HasThrustInput => _thrusterInput != Vector3.zero;
+
+	// For the autopilot: steer the ship's orientation, and hand the drive over from the cruise controls
+	public void SetTargetRotation(Quaternion rotation)
+	{
+		_targetRot = rotation;
+	}
+
+	public void DisengageCruise()
+	{
+		_cruiseEngaged = false;
+	}
 
 	public Rigidbody Rigidbody => _rb;
 }

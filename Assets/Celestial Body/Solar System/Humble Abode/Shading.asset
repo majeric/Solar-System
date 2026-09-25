@@ -17,6 +17,7 @@ MonoBehaviour:
   terrainMaterial: {fileID: 2100000, guid: 6b6d3f5beddd942d18a71a6456de5da5, type: 2}
   hasAtmosphere: 1
   atmosphereSettings: {fileID: 11400000, guid: 828f0f31423494b5d9315f79af16274d, type: 2}
+  cloudSettings: {fileID: 11400000, guid: aaca5151dd0c69a4eb27cca6c4aadc79, type: 2}
   hasOcean: 1
   oceanLevel: 1
   oceanSettings: {fileID: 11400000, guid: 2dda04ece1bc5461c9c060d959433048, type: 2}

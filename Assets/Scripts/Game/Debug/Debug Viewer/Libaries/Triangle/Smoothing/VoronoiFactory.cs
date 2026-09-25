@@ -1,198 +1,197 @@
-﻿
-namespace TriangleNet.Smoothing
+﻿namespace TriangleNet.Smoothing
 {
-    using System;
-    using TriangleNet.Topology.DCEL;
-    using TriangleNet.Voronoi;
+	using System;
+	using Topology.DCEL;
+	using Voronoi;
 
-    /// <summary>
-    /// Factory which re-uses objects in the smoothing loop to enhance performance.
-    /// </summary>
-    /// <remarks>
-    /// See <see cref="SimpleSmoother"/>.
-    /// </remarks>
-    internal class VoronoiFactory : IVoronoiFactory
-    {
-        private ObjectPool<Vertex> vertices;
-        private ObjectPool<HalfEdge> edges;
-        private ObjectPool<Face> faces;
+	/// <summary>
+	/// Factory which re-uses objects in the smoothing loop to enhance performance.
+	/// </summary>
+	/// <remarks>
+	/// See <see cref="SimpleSmoother"/>.
+	/// </remarks>
+	internal class VoronoiFactory : IVoronoiFactory
+	{
+		private ObjectPool<Vertex> vertices;
+		private ObjectPool<HalfEdge> edges;
+		private ObjectPool<Face> faces;
 
-        public VoronoiFactory()
-        {
-            vertices = new ObjectPool<Vertex>();
-            edges = new ObjectPool<HalfEdge>();
-            faces = new ObjectPool<Face>();
-        }
+		public VoronoiFactory()
+		{
+			vertices = new ObjectPool<Vertex>();
+			edges = new ObjectPool<HalfEdge>();
+			faces = new ObjectPool<Face>();
+		}
 
-        public void Initialize(int vertexCount, int edgeCount, int faceCount)
-        {
-            vertices.Capacity = vertexCount;
-            edges.Capacity = edgeCount;
-            faces.Capacity = faceCount;
+		public void Initialize(int vertexCount, int edgeCount, int faceCount)
+		{
+			vertices.Capacity = vertexCount;
+			edges.Capacity = edgeCount;
+			faces.Capacity = faceCount;
 
-            for (int i = vertices.Count; i < vertexCount; i++)
-            {
-                vertices.Put(new Vertex(0, 0));
-            }
-
-
-            for (int i = edges.Count; i < edgeCount; i++)
-            {
-                edges.Put(new HalfEdge(null));
-            }
-
-            for (int i = faces.Count; i < faceCount; i++)
-            {
-                faces.Put(new Face(null));
-            }
-
-            Reset();
-        }
-
-        public void Reset()
-        {
-            vertices.Release();
-            edges.Release();
-            faces.Release();
-        }
-
-        public Vertex CreateVertex(double x, double y)
-        {
-            Vertex vertex;
-
-            if (vertices.TryGet(out vertex))
-            {
-                vertex.x = x;
-                vertex.y = y;
-                vertex.leaving = null;
-
-                return vertex;
-            }
-
-            vertex = new Vertex(x, y);
-
-            vertices.Put(vertex);
-
-            return vertex;
-        }
-
-        public HalfEdge CreateHalfEdge(Vertex origin, Face face)
-        {
-            HalfEdge edge;
-
-            if (edges.TryGet(out edge))
-            {
-                edge.origin = origin;
-                edge.face = face;
-                edge.next = null;
-                edge.twin = null;
-
-                if (face != null && face.edge == null)
-                {
-                    face.edge = edge;
-                }
-
-                return edge;
-            }
-
-            edge = new HalfEdge(origin, face);
-
-            edges.Put(edge);
-
-            return edge;
-        }
-
-        public Face CreateFace(Geometry.Vertex vertex)
-        {
-            Face face;
-
-            if (faces.TryGet(out face))
-            {
-                face.id = vertex.id;
-                face.generator = vertex;
-                face.edge = null;
-
-                return face;
-            }
-
-            face = new Face(vertex);
-
-            faces.Put(face);
-
-            return face;
-        }
-
-        private class ObjectPool<T> where T : class
-        {
-            private int index, count;
-
-            private T[] pool;
-
-            public int Count => count;
+			for (var i = vertices.Count; i < vertexCount; i++)
+			{
+				vertices.Put(new Vertex(0, 0));
+			}
 
 
-            public int Capacity
-            {
-                get => this.pool.Length;
-                set => Resize(value);
-            }
+			for (var i = edges.Count; i < edgeCount; i++)
+			{
+				edges.Put(new HalfEdge(null));
+			}
 
-            public ObjectPool(int capacity = 3)
-            {
-                this.index = 0;
-                this.count = 0;
+			for (var i = faces.Count; i < faceCount; i++)
+			{
+				faces.Put(new Face(null));
+			}
 
-                this.pool = new T[capacity];
-            }
+			Reset();
+		}
 
-            public ObjectPool(T[] pool)
-            {
-                this.index = 0;
-                this.count = 0;
+		public void Reset()
+		{
+			vertices.Release();
+			edges.Release();
+			faces.Release();
+		}
 
-                this.pool = pool;
-            }
+		public Vertex CreateVertex(double x, double y)
+		{
+			Vertex vertex;
 
-            public bool TryGet(out T obj)
-            {
-                if (this.index < this.count)
-                {
-                    obj = this.pool[this.index++];
+			if (vertices.TryGet(out vertex))
+			{
+				vertex.x = x;
+				vertex.y = y;
+				vertex.leaving = null;
 
-                    return true;
-                }
+				return vertex;
+			}
 
-                obj = null;
+			vertex = new Vertex(x, y);
 
-                return false;
-            }
+			vertices.Put(vertex);
 
-            public void Put(T obj)
-            {
-                var capacity = this.pool.Length;
+			return vertex;
+		}
 
-                if (capacity <= this.count)
-                {
-                    Resize(2 * capacity);
-                }
+		public HalfEdge CreateHalfEdge(Vertex origin, Face face)
+		{
+			HalfEdge edge;
 
-                this.pool[this.count++] = obj;
+			if (edges.TryGet(out edge))
+			{
+				edge.origin = origin;
+				edge.face = face;
+				edge.next = null;
+				edge.twin = null;
 
-                this.index++;
-            }
+				if (face != null && face.edge == null)
+				{
+					face.edge = edge;
+				}
 
-            public void Release()
-            {
-                this.index = 0;
-            }
+				return edge;
+			}
 
-            private void Resize(int size)
-            {
-                if (size > this.count)
-                {
-                    Array.Resize(ref this.pool, size);
-                }
-            }
-        }
-    }
+			edge = new HalfEdge(origin, face);
+
+			edges.Put(edge);
+
+			return edge;
+		}
+
+		public Face CreateFace(Geometry.Vertex vertex)
+		{
+			Face face;
+
+			if (faces.TryGet(out face))
+			{
+				face.id = vertex.id;
+				face.generator = vertex;
+				face.edge = null;
+
+				return face;
+			}
+
+			face = new Face(vertex);
+
+			faces.Put(face);
+
+			return face;
+		}
+
+		private class ObjectPool<T> where T : class
+		{
+			private int index, count;
+
+			private T[] pool;
+
+			public int Count => count;
+
+
+			public int Capacity
+			{
+				get => pool.Length;
+				set => Resize(value);
+			}
+
+			public ObjectPool(int capacity = 3)
+			{
+				index = 0;
+				count = 0;
+
+				pool = new T[capacity];
+			}
+
+			public ObjectPool(T[] pool)
+			{
+				index = 0;
+				count = 0;
+
+				this.pool = pool;
+			}
+
+			public bool TryGet(out T obj)
+			{
+				if (index < count)
+				{
+					obj = pool[index++];
+
+					return true;
+				}
+
+				obj = null;
+
+				return false;
+			}
+
+			public void Put(T obj)
+			{
+				var capacity = pool.Length;
+
+				if (capacity <= count)
+				{
+					Resize(2 * capacity);
+				}
+
+				pool[count++] = obj;
+
+				index++;
+			}
+
+			public void Release()
+			{
+				index = 0;
+			}
+
+			private void Resize(int size)
+			{
+				if (size > count)
+				{
+					Array.Resize(ref pool, size);
+				}
+			}
+		}
+	}
 }

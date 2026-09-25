@@ -6,90 +6,90 @@
 
 namespace TriangleNet.Meshing.Iterators
 {
-    using System.Collections.Generic;
-    using TriangleNet.Topology;
-    using TriangleNet.Geometry;
+	using System.Collections.Generic;
+	using Topology;
+	using Geometry;
 
-    /// <summary>
-    /// Enumerates the edges of a triangulation.
-    /// </summary>
-    public class EdgeIterator : IEnumerator<Edge>
-    {
-        private IEnumerator<Triangle> triangles;
-        private Otri tri = default(Otri);
-        private Otri neighbor = default(Otri);
-        private Osub sub = default(Osub);
-        private Edge current;
-        private Vertex p1, p2;
+	/// <summary>
+	/// Enumerates the edges of a triangulation.
+	/// </summary>
+	public class EdgeIterator : IEnumerator<Edge>
+	{
+		private IEnumerator<Triangle> triangles;
+		private Otri tri = default;
+		private Otri neighbor = default;
+		private Osub sub = default;
+		private Edge current;
+		private Vertex p1, p2;
 
-        /// <summary>
-        /// Initializes a new instance of the <see cref="EdgeIterator" /> class.
-        /// </summary>
-        public EdgeIterator(Mesh mesh)
-        {
-            triangles = mesh.triangles.GetEnumerator();
-            triangles.MoveNext();
+		/// <summary>
+		/// Initializes a new instance of the <see cref="EdgeIterator" /> class.
+		/// </summary>
+		public EdgeIterator(Mesh mesh)
+		{
+			triangles = mesh.triangles.GetEnumerator();
+			triangles.MoveNext();
 
-            tri.tri = triangles.Current;
-            tri.orient = 0;
-        }
+			tri.tri = triangles.Current;
+			tri.orient = 0;
+		}
 
-        public Edge Current => current;
+		public Edge Current => current;
 
-        public void Dispose()
-        {
-            this.triangles.Dispose();
-        }
+		public void Dispose()
+		{
+			triangles.Dispose();
+		}
 
-        object System.Collections.IEnumerator.Current => current;
+		object System.Collections.IEnumerator.Current => current;
 
-        public bool MoveNext()
-        {
-            if (tri.tri == null)
-            {
-                return false;
-            }
+		public bool MoveNext()
+		{
+			if (tri.tri == null)
+			{
+				return false;
+			}
 
-            current = null;
+			current = null;
 
-            while (current == null)
-            {
-                if (tri.orient == 3)
-                {
-                    if (triangles.MoveNext())
-                    {
-                        tri.tri = triangles.Current;
-                        tri.orient = 0;
-                    }
-                    else
-                    {
-                        // Finally no more triangles
-                        return false;
-                    }
-                }
+			while (current == null)
+			{
+				if (tri.orient == 3)
+				{
+					if (triangles.MoveNext())
+					{
+						tri.tri = triangles.Current;
+						tri.orient = 0;
+					}
+					else
+					{
+						// Finally no more triangles
+						return false;
+					}
+				}
 
-                tri.Sym(ref neighbor);
+				tri.Sym(ref neighbor);
 
-                if ((tri.tri.id < neighbor.tri.id) || (neighbor.tri.id == Mesh.DUMMY))
-                {
-                    p1 = tri.Org();
-                    p2 = tri.Dest();
+				if (tri.tri.id < neighbor.tri.id || neighbor.tri.id == Mesh.DUMMY)
+				{
+					p1 = tri.Org();
+					p2 = tri.Dest();
 
-                    tri.Pivot(ref sub);
+					tri.Pivot(ref sub);
 
-                    // Boundary mark of dummysub is 0, so we don't need to worry about that.
-                    current = new Edge(p1.id, p2.id, sub.seg.boundary);
-                }
+					// Boundary mark of dummysub is 0, so we don't need to worry about that.
+					current = new Edge(p1.id, p2.id, sub.seg.boundary);
+				}
 
-                tri.orient++;
-            }
+				tri.orient++;
+			}
 
-            return true;
-        }
+			return true;
+		}
 
-        public void Reset()
-        {
-            this.triangles.Reset();
-        }
-    }
+		public void Reset()
+		{
+			triangles.Reset();
+		}
+	}
 }

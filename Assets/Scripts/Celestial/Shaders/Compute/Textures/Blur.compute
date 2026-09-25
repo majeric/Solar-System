@@ -6,7 +6,8 @@ RWTexture2D<float4> Result;
 uint textureSize;
 int blurSize;
 
-uint2 Wrap(int x, int y) {
+uint2 Wrap(int x, int y)
+{
     x = (x < 0) ? textureSize + x : x;
     x = (x >= (int)textureSize) ? x - textureSize : x;
     y = (y < 0) ? textureSize + y : y;
@@ -15,21 +16,24 @@ uint2 Wrap(int x, int y) {
 }
 
 [numthreads(8,8,1)]
-void CSMain (uint3 id : SV_DispatchThreadID)
+void CSMain(uint3 id : SV_DispatchThreadID)
 {
-    if (id.x >= textureSize || id.y >= textureSize) {
+    if (id.x >= textureSize || id.y >= textureSize)
+    {
         return;
     }
 
     float4 sum = 0;
-    for (int offsetX = -blurSize; offsetX <= blurSize; offsetX ++) {
-        for (int offsetY = -blurSize; offsetY <= blurSize; offsetY ++) {
+    for (int offsetX = -blurSize; offsetX <= blurSize; offsetX ++)
+    {
+        for (int offsetY = -blurSize; offsetY <= blurSize; offsetY ++)
+        {
             uint2 sampleCoord = Wrap(id.x + offsetX, id.y + offsetY);
             float4 sample = SourceTex[sampleCoord];
             sum += sample;
         }
     }
-    
+
     int numSamples = (blurSize * 2 + 1) * (blurSize * 2 + 1);
     float4 result = sum / numSamples;
 

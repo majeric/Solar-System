@@ -1,114 +1,141 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
 
-[ExecuteInEditMode, ImageEffectAllowedInSceneView]
-public class CustomPostProcessing : MonoBehaviour {
-
+[ExecuteInEditMode]
+[ImageEffectAllowedInSceneView]
+public class CustomPostProcessing : MonoBehaviour
+{
 	public PostProcessingEffect[] effects;
 	private Shader defaultShader;
 	private Material defaultMat;
-	private List<RenderTexture> temporaryTextures = new List<RenderTexture> ();
+	private List<RenderTexture> temporaryTextures = new();
 	public bool debugOceanMask;
 
 	public event System.Action<RenderTexture> onPostProcessingComplete;
 	public event System.Action<RenderTexture> onPostProcessingBegin;
 
-	private void Init () {
-		if (defaultShader == null) {
-			defaultShader = Shader.Find ("Unlit/Texture");
+	private void Init()
+	{
+		if (defaultShader == null)
+		{
+			defaultShader = Shader.Find("Unlit/Texture");
 		}
-		defaultMat = new Material (defaultShader);
+
+		defaultMat = new Material(defaultShader);
 	}
 
 	[ImageEffectOpaque]
-	private void OnRenderImage (RenderTexture intialSource, RenderTexture finalDestination) {
-		if (onPostProcessingBegin != null) {
-			onPostProcessingBegin (finalDestination);
+	private void OnRenderImage(RenderTexture intialSource, RenderTexture finalDestination)
+	{
+		if (onPostProcessingBegin != null)
+		{
+			onPostProcessingBegin(finalDestination);
 		}
-		Init ();
 
-		temporaryTextures.Clear ();
+		Init();
 
-		RenderTexture currentSource = intialSource;
+		temporaryTextures.Clear();
+
+		var currentSource = intialSource;
 		RenderTexture currentDestination = null;
 
-		if (effects != null) {
-			for (int i = 0; i < effects.Length; i++) {
-				PostProcessingEffect effect = effects[i];
-				if (effect != null) {
-					if (i == effects.Length - 1) {
+		if (effects != null)
+		{
+			for (var i = 0; i < effects.Length; i++)
+			{
+				var effect = effects[i];
+				if (effect != null)
+				{
+					if (i == effects.Length - 1)
+					{
 						// Final effect, so render into final destination texture
 						currentDestination = finalDestination;
-					} else {
+					}
+					else
+					{
 						// Get temporary texture to render this effect into
-						currentDestination = TemporaryRenderTexture (finalDestination);
-						temporaryTextures.Add (currentDestination); //
+						currentDestination = TemporaryRenderTexture(finalDestination);
+						temporaryTextures.Add(currentDestination); //
 					}
 
-					effect.Render (currentSource, currentDestination); // render the effect
+					effect.Render(currentSource, currentDestination); // render the effect
 					currentSource = currentDestination; // output texture of this effect becomes input for next effect
 				}
 			}
 		}
 
 		// In case dest texture was not rendered into (due to being provided a null effect), copy current src to dest
-		if (currentDestination != finalDestination) {
-			Graphics.Blit (currentSource, finalDestination, defaultMat);
+		if (currentDestination != finalDestination)
+		{
+			Graphics.Blit(currentSource, finalDestination, defaultMat);
 		}
 
 		// Release temporary textures
-		for (int i = 0; i < temporaryTextures.Count; i++) {
-			RenderTexture.ReleaseTemporary (temporaryTextures[i]);
+		for (var i = 0; i < temporaryTextures.Count; i++)
+		{
+			RenderTexture.ReleaseTemporary(temporaryTextures[i]);
 		}
 
-		if (debugOceanMask) {
-			Graphics.Blit (FindObjectOfType<OceanMaskRenderer> ().oceanMaskTexture, finalDestination, defaultMat);
+		if (debugOceanMask)
+		{
+			Graphics.Blit(FindObjectOfType<OceanMaskRenderer>().oceanMaskTexture, finalDestination, defaultMat);
 		}
 
 		// Trigger post processing complete event
-		if (onPostProcessingComplete != null) {
-			onPostProcessingComplete (finalDestination);
+		if (onPostProcessingComplete != null)
+		{
+			onPostProcessingComplete(finalDestination);
 		}
-
 	}
 
 	// Helper function for blitting a list of materials
-	public static void RenderMaterials (RenderTexture source, RenderTexture destination, List<Material> materials) {
-		List<RenderTexture> temporaryTextures = new List<RenderTexture> ();
+	public static void RenderMaterials(RenderTexture source, RenderTexture destination, List<Material> materials)
+	{
+		var temporaryTextures = new List<RenderTexture>();
 
-		RenderTexture currentSource = source;
+		var currentSource = source;
 		RenderTexture currentDestination = null;
 
-		if (materials != null) {
-			for (int i = 0; i < materials.Count; i++) {
-				Material material = materials[i];
-				if (material != null) {
-
-					if (i == materials.Count - 1) { // last material
+		if (materials != null)
+		{
+			for (var i = 0; i < materials.Count; i++)
+			{
+				var material = materials[i];
+				if (material != null)
+				{
+					if (i == materials.Count - 1)
+					{
+						// last material
 						currentDestination = destination;
-					} else {
-						// get temporary texture to render this effect into
-						currentDestination = TemporaryRenderTexture (destination);
-						temporaryTextures.Add (currentDestination);
 					}
-					Graphics.Blit (currentSource, currentDestination, material);
+					else
+					{
+						// get temporary texture to render this effect into
+						currentDestination = TemporaryRenderTexture(destination);
+						temporaryTextures.Add(currentDestination);
+					}
+
+					Graphics.Blit(currentSource, currentDestination, material);
 					currentSource = currentDestination;
 				}
 			}
 		}
 
 		// In case dest texture was not rendered into (due to being provided a null material), copy current src to dest
-		if (currentDestination != destination) {
-			Graphics.Blit (currentSource, destination, new Material (Shader.Find ("Unlit/Texture")));
+		if (currentDestination != destination)
+		{
+			Graphics.Blit(currentSource, destination, new Material(Shader.Find("Unlit/Texture")));
 		}
+
 		// Release temporary textures
-		for (int i = 0; i < temporaryTextures.Count; i++) {
-			RenderTexture.ReleaseTemporary (temporaryTextures[i]);
+		for (var i = 0; i < temporaryTextures.Count; i++)
+		{
+			RenderTexture.ReleaseTemporary(temporaryTextures[i]);
 		}
 	}
 
-	public static RenderTexture TemporaryRenderTexture (RenderTexture template) {
-		return RenderTexture.GetTemporary (template.descriptor);
+	public static RenderTexture TemporaryRenderTexture(RenderTexture template)
+	{
+		return RenderTexture.GetTemporary(template.descriptor);
 	}
-
 }

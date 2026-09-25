@@ -1,8 +1,8 @@
 ﻿using UnityEngine;
 
-[CreateAssetMenu (menuName = "Settings/Input")]
-
-public class InputSettings : ScriptableObject {
+[CreateAssetMenu(menuName = "Settings/Input")]
+public class InputSettings : ScriptableObject
+{
 	private const float defaultMouseSensitivity = 100;
 	private const float defaultMouseSmoothing = 0.2f;
 
@@ -11,25 +11,27 @@ public class InputSettings : ScriptableObject {
 	public bool lockCursor = true;
 
 	// TODO: find better place to call this from
-	public void Begin () {
-		LoadSettings ();
+	public void Begin()
+	{
+		LoadSettings();
 
-		if (lockCursor) {
+		if (lockCursor)
+		{
 			Cursor.visible = false;
 			Cursor.lockState = CursorLockMode.Locked;
 		}
 	}
 
-	public void LoadSettings () {
-		PlayerPrefs.GetFloat (nameof (mouseSensitivity), defaultMouseSensitivity);
-		PlayerPrefs.GetFloat (nameof (mouseSmoothing), defaultMouseSmoothing);
-
+	public void LoadSettings()
+	{
+		PlayerPrefs.GetFloat(nameof(mouseSensitivity), defaultMouseSensitivity);
+		PlayerPrefs.GetFloat(nameof(mouseSmoothing), defaultMouseSmoothing);
 	}
 
-	public void SaveSettings () {
-		PlayerPrefs.SetFloat (nameof (mouseSensitivity), mouseSensitivity);
-		PlayerPrefs.SetFloat (nameof (mouseSmoothing), mouseSmoothing);
-		PlayerPrefs.Save ();
+	public void SaveSettings()
+	{
+		PlayerPrefs.SetFloat(nameof(mouseSensitivity), mouseSensitivity);
+		PlayerPrefs.SetFloat(nameof(mouseSmoothing), mouseSmoothing);
+		PlayerPrefs.Save();
 	}
-
 }

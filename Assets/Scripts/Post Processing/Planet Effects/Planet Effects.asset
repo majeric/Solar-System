@@ -16,3 +16,14 @@ MonoBehaviour:
   atmosphereShader: {fileID: 4800000, guid: e5c9adc680af74e8fb0b8d63fb518c0a, type: 3}
   displayOceans: 1
   displayAtmospheres: 1
+  displayGasGiants: 1
+  displayClouds: 1
+  cloudShader: {fileID: 4800000, guid: 358fd69f354bdea41ab6c09b3c07038b, type: 3}
+  cloudCompositeShader: {fileID: 4800000, guid: e127b0b55b2fffe4ebca728aebf4418b,
+    type: 3}
+  cloudNoiseCompute: {fileID: 7200000, guid: 51ebd645c3b99b94ebad95d8b849bb5e, type: 3}
+  cloudBlueNoise: {fileID: 2800000, guid: 8886a14b14a1b44089f789c0b8c05643, type: 3}
+  cloudResolutionDivisor: 2
+  cloudMinPixelSize: 6
+  cullEffects: 1
+  minPixelSize: 1.5

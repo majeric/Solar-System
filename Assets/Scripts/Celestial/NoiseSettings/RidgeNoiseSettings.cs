@@ -1,7 +1,8 @@
 ﻿using UnityEngine;
 
 [System.Serializable]
-public class RidgeNoiseSettings {
+public class RidgeNoiseSettings
+{
 	public int numLayers = 5;
 	public float lacunarity = 2;
 	public float persistence = 0.5f;
@@ -14,32 +15,26 @@ public class RidgeNoiseSettings {
 	public Vector3 offset;
 
 	// Set values using exposed settings
-	public void SetComputeValues (ComputeShader cs, PRNG prng, string varSuffix) {
-		SetComputeValues (cs, prng, varSuffix, scale, elevation, power);
+	public void SetComputeValues(ComputeShader cs, PRNG prng, string varSuffix)
+	{
+		SetComputeValues(cs, prng, varSuffix, scale, elevation, power);
 	}
 
 	// Set values using custom scale and elevation
-	public void SetComputeValues (ComputeShader cs, PRNG prng, string varSuffix, float scale, float elevation, float power) {
-		Vector3 seededOffset = new Vector3 (prng.Value (), prng.Value (), prng.Value ()) * prng.Value () * 10000;
+	public void SetComputeValues(ComputeShader cs, PRNG prng, string varSuffix, float scale, float elevation, float power)
+	{
+		var seededOffset = new Vector3(prng.Value(), prng.Value(), prng.Value()) * prng.Value() * 10000;
 
-		float[] noiseParams = {
+		float[] noiseParams =
+		{
 			// [0]
-			seededOffset.x + offset.x,
-			seededOffset.y + offset.y,
-			seededOffset.z + offset.z,
-			numLayers,
+			seededOffset.x + offset.x, seededOffset.y + offset.y, seededOffset.z + offset.z, numLayers,
 			// [1]
-			persistence,
-			lacunarity,
-			scale,
-			elevation,
+			persistence, lacunarity, scale, elevation,
 			// [2]
-			power,
-			gain,
-			verticalShift,
-			peakSmoothing
+			power, gain, verticalShift, peakSmoothing
 		};
 
-		cs.SetFloats ("noiseParams" + varSuffix, noiseParams);
+		cs.SetFloats("noiseParams" + varSuffix, noiseParams);
 	}
 }
