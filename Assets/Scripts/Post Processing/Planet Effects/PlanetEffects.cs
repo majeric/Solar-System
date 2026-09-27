@@ -144,6 +144,8 @@ public class PlanetEffects : PostProcessingEffect
 				// Per-planet switches (Planet Workshop); planets without them show everything
 				var layers = effectHolder.generator.GetComponentInParent<PlanetRenderLayers>();
 				var showLayers = layers && layers.enabled;
+				// The gas envelope is hidden when the gas giant is made of cloud layers, or switched off in the Planet Workshop
+				var gasHidden = (effectHolder.gasGiantSettings != null && !effectHolder.gasGiantSettings.renderEnvelope) || (showLayers && !layers.gas);
 
 				Material underwaterMaterial = null;
 				// Oceans
@@ -151,7 +153,7 @@ public class PlanetEffects : PostProcessingEffect
 				{
 					if (effectHolder.oceanEffect != null)
 					{
-						effectHolder.oceanEffect.UpdateSettings(effectHolder.generator, oceanShader, showLayers && !layers.gas);
+						effectHolder.oceanEffect.UpdateSettings(effectHolder.generator, oceanShader, gasHidden);
 
 						var camDstFromCentre = (camPos - effectHolder.generator.transform.position).magnitude;
 						if (camDstFromCentre < effectHolder.generator.GetOceanRadius())
@@ -166,7 +168,7 @@ public class PlanetEffects : PostProcessingEffect
 				}
 
 				// Gas giant envelopes (drawn over the liquid surface, like an atmosphere)
-				if (displayGasGiants && (!showLayers || layers.gas))
+				if (displayGasGiants && !gasHidden)
 				{
 					if (effectHolder.gasGiantEffect != null)
 					{
@@ -190,7 +192,7 @@ public class PlanetEffects : PostProcessingEffect
 
 					if (visibleCloudLayers.Count > 0)
 					{
-						postProcessingMaterials.Add(effectHolder.cloudEffect.Render(effectHolder.generator, visibleCloudLayers, this, cam, effectHolder.gasGiantSettings, showLayers && !layers.liquid, showLayers && !layers.gas));
+						postProcessingMaterials.Add(effectHolder.cloudEffect.Render(effectHolder.generator, visibleCloudLayers, this, cam, effectHolder.gasGiantSettings, showLayers && !layers.liquid, gasHidden));
 						cloudsDrawn = true;
 					}
 				}
@@ -212,11 +214,40 @@ public class PlanetEffects : PostProcessingEffect
 
 						postProcessingMaterials.Add(atmosphereMaterial);
 					}
+
+					// The aurora glows in the atmosphere, so it is drawn with it (it needs the atmosphere's settings)
+					if (effectHolder.auroraEffect != null && pixelSize >= minPixelSize && (!showLayers || layers.atmosphere))
+					{
+						var shading = effectHolder.generator.body.shading;
+						effectHolder.auroraEffect.UpdateSettings(effectHolder.generator, shading.auroraSettings, shading.atmosphereSettings);
+						postProcessingMaterials.Add(effectHolder.auroraEffect.GetMaterial());
+					}
 				}
 
 				if (underwaterMaterial != null)
 				{
 					postProcessingMaterials.Add(underwaterMaterial);
+				}
+			}
+		}
+
+		// The air inside spinning habitats (after the planets: a habitat in view is nearer than any planet behind it)
+		if (displayAtmospheres && Application.isPlaying)
+		{
+			var cam = Camera.current;
+			if (cam != null && !cam.orthographic)
+			{
+				GeometryUtility.CalculateFrustumPlanes(cam, frustumPlanes);
+				foreach (var habitat in HabitatAtmosphere.All)
+				{
+					if (habitat.IsVisible(frustumPlanes))
+					{
+						var material = habitat.GetMaterial();
+						if (material)
+						{
+							postProcessingMaterials.Add(material);
+						}
+					}
 				}
 			}
 		}
@@ -261,6 +292,7 @@ public class PlanetEffects : PostProcessingEffect
 		public CelestialBodyGenerator generator;
 		public OceanEffect oceanEffect;
 		public AtmosphereEffect atmosphereEffect;
+		public AuroraEffect auroraEffect;
 		public GasGiantEffect gasGiantEffect;
 		public GasGiantSettings gasGiantSettings;
 		public CloudEffect cloudEffect;
@@ -280,6 +312,10 @@ public class PlanetEffects : PostProcessingEffect
 			if (generator.body.shading.hasAtmosphere && generator.body.shading.atmosphereSettings)
 			{
 				atmosphereEffect = new AtmosphereEffect();
+				if (HasAurora(generator.body.shading))
+				{
+					auroraEffect = new AuroraEffect();
+				}
 			}
 
 			var layers = generator.body.shading.CloudLayers;
@@ -294,6 +330,11 @@ public class PlanetEffects : PostProcessingEffect
 				gasGiantSettings = gasShading.gasSettings;
 				gasGiantEffect = new GasGiantEffect();
 			}
+		}
+
+		private static bool HasAurora(CelestialBodyShading shading)
+		{
+			return shading.auroraSettings && shading.auroraSettings.enabled && shading.auroraSettings.shader;
 		}
 
 		// Whether this holder was built for the generator's current settings
@@ -311,6 +352,7 @@ public class PlanetEffects : PostProcessingEffect
 			return shading == this.shading
 				&& (oceanEffect != null) == (shading.hasOcean && shading.oceanSettings)
 				&& (atmosphereEffect != null) == (shading.hasAtmosphere && shading.atmosphereSettings)
+				&& (auroraEffect != null) == (shading.hasAtmosphere && shading.atmosphereSettings && HasAurora(shading))
 				&& sameClouds
 				&& gas == gasGiantSettings;
 		}

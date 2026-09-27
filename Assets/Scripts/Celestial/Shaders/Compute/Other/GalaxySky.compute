@@ -118,8 +118,12 @@ void CSMain(uint3 id : SV_DispatchThreadID)
     glow += gaussian(lat, bandSigma * 3) * 0.1 * (0.5 + clouds);
 
     // Dust: fine filaments concentrated along the mid-plane, plus a broad dark rift down its centre
-    float3 dustWarp = warp * 1.2;
-    float filaments = ridged(dir * dustScale + dustWarp, 6);
+    // The noise is stretched along the band (sampled more coarsely around it than across it) and only warped across
+    // it, so the ridges run as long lanes parallel to the plane. Unstretched and warped in every direction, the
+    // ridges closed into small curls and loops that looked like handwriting.
+    float3 dustStretch = float3(0.55, 1.35, 0.55);
+    float3 dustWarp = warp * float3(0.35, 0.8, 0.35);
+    float filaments = ridged(dir * dustScale * dustStretch + dustWarp, 6);
     float dustBlobs = fbm(dir * dustScale * 0.3 + 2.3, 4);
     float dustBand = gaussian(lat + (dustBlobs - 0.5) * dustWidth * 2.5, dustWidth * (1 + bulge * 0.6));
     float rift = gaussian(lat + (dustBlobs - 0.5) * dustWidth * 1.5, dustWidth * 0.45) * saturate(dustBlobs * 2.2 - 0.5);

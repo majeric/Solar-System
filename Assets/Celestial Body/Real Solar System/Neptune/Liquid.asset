@@ -13,14 +13,15 @@ MonoBehaviour:
   m_Name: Liquid
   m_EditorClassIdentifier: 
   depthMultiplier: 15
-  alphaMultiplier: 70
-  colA: {r: 0.05, g: 0.12, b: 0.4, a: 1}
-  colB: {r: 0.2875, g: 0.34, b: 0.55, a: 1}
-  specularCol: {r: 0.9669199, g: 1, b: 0.8820755, a: 1}
+  alphaMultiplier: 23.6
+  colA: {r: 0.08, g: 0.13, b: 0.45, a: 1}
+  colB: {r: 0.01, g: 0.02, b: 0.1, a: 1}
+  specularCol: {r: 0, g: 0, b: 0, a: 1}
   waveNormalA: {fileID: 2800000, guid: 22ce6bfd05a7041529cf1bc4de37ed57, type: 3}
   waveNormalB: {fileID: 2800000, guid: 2735e2726ca46411398278a9fa8a26d4, type: 3}
-  waveStrength: 0.759
+  waveStrength: 0
   waveScale: 20
   waveSpeed: 0.5
-  smoothness: 0.882
+  smoothness: 0
+  depthDarkening: 5.3
   testParams: {x: 0, y: 50, z: 20, w: 9.4}

@@ -1,4 +1,4 @@
-Shader "Celestial/Sun Corona"
+﻿Shader "Celestial/Sun Corona"
 {
 	// Stylised corona on a camera-facing quad centred on the sun: fine rays streaming out from the limb
 	// (noise around the circle, so there is no seam, drifting outwards over time) over a soft warm halo.
@@ -19,7 +19,10 @@ Shader "Celestial/Sun Corona"
 	}
 	SubShader
 	{
-		Tags { "Queue" = "Transparent" "RenderType" = "Transparent" "IgnoreProjector" = "True" }
+		// Drawn at the end of the opaque queue rather than with the transparents: the planet effects (oceans, clouds, gas
+		// envelopes, atmospheres) run as an opaque image effect, between the two, so only things drawn before them are
+		// hidden behind a planet. As a transparent the corona was drawn over them and shone through planets.
+		Tags { "Queue" = "AlphaTest+50" "RenderType" = "Transparent" "IgnoreProjector" = "True" }
 		ZWrite Off
 		Cull Off
 		Blend One One

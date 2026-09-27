@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 /// Press G while piloting to fly to the body locked in the HUD and park in orbit around it (or at its Lagrange
 /// point, for bodies with no stable orbit), using the same arrival as the number-key teleports.
@@ -20,7 +20,6 @@ public class Autopilot : MonoBehaviour
 
 	private Ship ship;
 	private OrbitTeleport orbitTeleport;
-	private ShipHUD hud;
 	private CelestialBody target;
 	private float distance;
 	private float speed;
@@ -28,6 +27,12 @@ public class Autopilot : MonoBehaviour
 	private float manualInputTime;
 
 	public bool Engaged => target != null;
+
+	// For the HUD
+	public CelestialBody Target => target;
+	public float Distance => distance;
+	public float Speed => speed;
+	public float Eta => speed > 1 ? distance / speed : 0;
 
 	private void Awake()
 	{
@@ -51,8 +56,7 @@ public class Autopilot : MonoBehaviour
 			}
 			else
 			{
-				hud ??= FindObjectOfType<ShipHUD>();
-				var locked = hud ? hud.LockedBody : null;
+				var locked = Hud.Instance ? Hud.Instance.LockedBody : null;
 				if (locked == null)
 				{
 					orbitTeleport.ShowMessage("Autopilot: lock a target first (click a planet)");
@@ -173,20 +177,6 @@ public class Autopilot : MonoBehaviour
 	{
 		target = null;
 		orbitTeleport.ShowMessage(message);
-	}
-
-	private void OnGUI()
-	{
-		if (!Engaged)
-		{
-			return;
-		}
-
-		var eta = speed > 1 ? distance / Mathf.Max(speed, 1) : 0;
-		var text = $"AUTOPILOT → {target.bodyName}    {FormatDistance(distance)}    {speed:N0} u/s    ETA ~{eta:N0} s    (G or thrust to cancel)";
-		var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter, fontSize = 16, fontStyle = FontStyle.Bold };
-		style.normal.textColor = new Color(0.6f, 1f, 0.75f);
-		GUI.Label(new Rect(0, 110, Screen.width, 30), text, style);
 	}
 
 	private static string FormatDistance(float d)

@@ -1,0 +1,919 @@
+<title>Painting the Milky Way</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+  /* Dark-first: the page is about a night sky */
+  :root {
+    color-scheme: dark;
+    --bg: #0b0d1a;
+    --surface: #131731;
+    --surface-2: #1a1f40;
+    --ink: #e7e4f4;
+    --muted: #a19dc0;
+    --faint: #6d6993;
+    --line: #2a2f55;
+    --accent: #a99cff;
+    --accent-ink: #0b0d1a;
+    --core: #ffe3d9;
+    --code-bg: #0f1227;
+    --code-ink: #d8d4f0;
+    --code-comment: #7f7aa8;
+    --callout: #171b39;
+    --diagram-fill: #1a1f40;
+    --good: #7fdcb5;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      color-scheme: light;
+      --bg: #f5f3fb;
+      --surface: #ffffff;
+      --surface-2: #ece9f7;
+      --ink: #1b1930;
+      --muted: #55507a;
+      --faint: #8a86ad;
+      --line: #d9d5ec;
+      --accent: #5a48d4;
+      --accent-ink: #ffffff;
+      --core: #a4532e;
+      --code-bg: #1a1d36;
+      --code-ink: #e3e0f5;
+      --code-comment: #8e89b8;
+      --callout: #ece9f9;
+      --diagram-fill: #ffffff;
+      --good: #1f8a60;
+    }
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #f5f3fb;
+    --surface: #ffffff;
+    --surface-2: #ece9f7;
+    --ink: #1b1930;
+    --muted: #55507a;
+    --faint: #8a86ad;
+    --line: #d9d5ec;
+    --accent: #5a48d4;
+    --accent-ink: #ffffff;
+    --core: #a4532e;
+    --code-bg: #1a1d36;
+    --code-ink: #e3e0f5;
+    --code-comment: #8e89b8;
+    --callout: #ece9f9;
+    --diagram-fill: #ffffff;
+    --good: #1f8a60;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0b0d1a;
+    --surface: #131731;
+    --surface-2: #1a1f40;
+    --ink: #e7e4f4;
+    --muted: #a19dc0;
+    --faint: #6d6993;
+    --line: #2a2f55;
+    --accent: #a99cff;
+    --accent-ink: #0b0d1a;
+    --core: #ffe3d9;
+    --code-bg: #0f1227;
+    --code-ink: #d8d4f0;
+    --code-comment: #7f7aa8;
+    --callout: #171b39;
+    --diagram-fill: #1a1f40;
+    --good: #7fdcb5;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 17px;
+    line-height: 1.65;
+    padding-inline: 20px;
+    padding-block: 0 80px;
+  }
+  .page { max-width: 1040px; margin: 0 auto; }
+  .col { max-width: 680px; margin: 0 auto; }
+
+  h1, h2, h3 {
+    font-family: "Bricolage Grotesque", "IBM Plex Sans", system-ui, sans-serif;
+    text-wrap: balance;
+    line-height: 1.1;
+    margin: 0;
+  }
+  h1 { font-size: clamp(2.6rem, 7vw, 4.6rem); font-weight: 800; letter-spacing: -0.02em; }
+  h2 { font-size: clamp(1.6rem, 3.6vw, 2.2rem); font-weight: 700; margin-top: 3.2rem; margin-bottom: 0.9rem; }
+  h3 { font-size: 1.2rem; font-weight: 700; margin-top: 2rem; margin-bottom: 0.5rem; }
+  p { margin: 0 0 1.05rem; }
+  a { color: var(--accent); }
+  strong { font-weight: 600; }
+  code {
+    font-family: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    font-size: 0.86em;
+    background: var(--surface-2);
+    padding: 0.08em 0.35em;
+    border-radius: 4px;
+  }
+
+  /* Hero */
+  .hero { position: relative; margin-inline: -20px; margin-bottom: 2.4rem; }
+  .hero img { display: block; width: 100%; height: clamp(260px, 46vw, 520px); object-fit: cover; }
+  .hero-text {
+    position: relative;
+    max-width: 1040px;
+    margin: -120px auto 0;
+    padding-inline: 20px;
+  }
+  .eyebrow {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 0.78rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.6rem;
+  }
+  .hero h1 { color: #f4f1ff; text-shadow: 0 2px 30px rgba(5, 6, 20, 0.85); }
+  .dek { max-width: 620px; font-size: 1.15rem; color: var(--muted); margin-top: 1.4rem; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 0.85rem; color: var(--faint); margin-top: 1rem; }
+
+  /* Figures */
+  figure { margin: 2rem 0; }
+  figure img { display: block; width: 100%; border-radius: 10px; border: 1px solid var(--line); }
+  figcaption { font-size: 0.88rem; color: var(--muted); margin-top: 0.6rem; }
+  .wide { max-width: 1040px; margin-inline: auto; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .grid-2 figure { margin: 0; }
+  .stage-label {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 0.75rem;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* Code */
+  pre {
+    background: var(--code-bg);
+    color: var(--code-ink);
+    font-family: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    font-size: 0.8rem;
+    line-height: 1.6;
+    padding: 16px 18px;
+    border-radius: 10px;
+    overflow-x: auto;
+    margin: 1.2rem 0 1.4rem;
+    border: 1px solid var(--line);
+  }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  .cm { color: var(--code-comment); }
+  .file {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 0.74rem;
+    color: var(--faint);
+    margin-bottom: -0.9rem;
+    margin-top: 1.4rem;
+  }
+
+  /* Callouts */
+  .aside {
+    background: var(--callout);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin: 1.6rem 0;
+    font-size: 0.95rem;
+  }
+  .aside .tag {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    display: block;
+    margin-bottom: 0.3rem;
+  }
+  .aside p:last-child { margin-bottom: 0; }
+
+  /* Steps */
+  .step-num {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 0.8rem;
+    color: var(--accent);
+    display: block;
+    margin-bottom: 0.2rem;
+    letter-spacing: 0.06em;
+  }
+
+  /* Diagrams */
+  .diagram { overflow-x: auto; margin: 1.6rem 0; }
+  .diagram svg { display: block; min-width: 560px; width: 100%; height: auto; }
+  svg text { font-family: "IBM Plex Sans", system-ui, sans-serif; fill: var(--ink); }
+  svg .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+  svg .muted { fill: var(--muted); }
+  svg .box { fill: var(--diagram-fill); stroke: var(--line); stroke-width: 1.5; }
+  svg .box-accent { fill: var(--diagram-fill); stroke: var(--accent); stroke-width: 2; }
+  svg .arrow { stroke: var(--muted); stroke-width: 1.8; fill: none; }
+  svg .arrowhead { fill: var(--muted); }
+  svg .axis { stroke: var(--faint); stroke-width: 1; }
+  svg .curve { stroke: var(--accent); stroke-width: 2.5; fill: none; }
+  svg .curve-2 { stroke: var(--core); stroke-width: 2; fill: none; stroke-dasharray: 5 4; }
+  svg .grid-line { stroke: var(--line); stroke-width: 1; }
+
+  /* Lab (interactive demo) */
+  .lab {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px;
+    margin: 2rem 0;
+  }
+  .lab h3 { margin-top: 0; }
+  .lab canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 2 / 1;
+    border-radius: 8px;
+    background: #05060f;
+    image-rendering: auto;
+  }
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px 22px; margin-top: 16px; }
+  .control { display: grid; gap: 4px; }
+  .control label { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--muted); }
+  .control output { font-family: "JetBrains Mono", ui-monospace, monospace; color: var(--ink); font-variant-numeric: tabular-nums; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .lab-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; font-size: 0.85rem; color: var(--faint); }
+  button {
+    font: inherit;
+    font-size: 0.85rem;
+    background: var(--accent);
+    color: var(--accent-ink);
+    border: 0;
+    border-radius: 8px;
+    padding: 7px 14px;
+    cursor: pointer;
+  }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .noise-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 8px; }
+  .noise-strip figure { margin: 0; }
+  .noise-strip canvas { width: 100%; aspect-ratio: 1; border-radius: 8px; display: block; background: #000; }
+
+  ol.recap { padding-left: 1.2rem; }
+  ol.recap li { margin-bottom: 0.4rem; }
+  .footer { color: var(--faint); font-size: 0.85rem; margin-top: 3rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+
+  @media (max-width: 520px) {
+    body { font-size: 16px; }
+    .hero-text { margin-top: -80px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { scroll-behavior: auto; }
+  }
+</style>
+
+<div class="page">
+  <header class="hero">
+    <img src="img/sky_core.jpg" alt="The finished Milky Way in the game: a lavender band of star clouds crossing the sky, split by a dark dust lane">
+    <div class="hero-text">
+      <div class="eyebrow">Unity · compute shaders · a tutorial</div>
+      <h1>Painting the Milky Way</h1>
+      <p class="dek">How the starscape in our solar system project gets its galaxy: a glowing band of star clouds with dark dust lanes, generated once on the GPU and wrapped around the sky. Written for C# developers who have been nodding politely whenever someone says "fragment shader".</p>
+      <div class="meta"><span>Project: Majeric Solar System (built on Sebastian Lague's Solar System)</span><span>Files: GalaxySky.compute · Galaxy.shader · StarTest.cs</span></div>
+    </div>
+  </header>
+
+  <div class="col">
+    <p>Look up on a dark night far from a city and you'll see it: a faint river of light arching across the sky, clumpy in places, torn by dark rifts, brightest toward Sagittarius. That's our own galaxy seen edge-on from the inside. Our game had stars, but the sky felt like a screensaver. Space needed that river.</p>
+    <p>This article walks through exactly how we built it, step by step, with the real code from the project. You don't need to know shaders already. If you can write a <code>for</code> loop in C# and you've dragged a material onto a mesh in Unity, you have everything you need.</p>
+
+    <h2>The plan, in one picture</h2>
+    <p>The galaxy is two separate jobs, and it's worth being clear about which is which:</p>
+    <ol class="recap">
+      <li><strong>Paint it once.</strong> A compute shader draws the whole galaxy into a big texture, a flat map of the sky. This runs once when the scene loads (or when you change a setting), so it can afford to be expensive.</li>
+      <li><strong>Show it every frame.</strong> A tiny shader on a sphere around the camera looks up the right spot in that texture for each pixel on screen. This is cheap, because it only reads a texture.</li>
+    </ol>
+    <p>The stars are a third, separate piece: little sprites scattered on the same sphere, with more of them packed into the band. We'll get to those at the end.</p>
+  </div>
+
+  <div class="diagram wide" role="img" aria-label="Pipeline: StarTest.cs dispatches GalaxySky.compute, which writes a RenderTexture sky map; Galaxy.shader on a sky sphere reads it every frame and draws the Milky Way behind the stars and planets.">
+    <svg viewBox="0 0 1000 250" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" class="arrowhead"/>
+        </marker>
+      </defs>
+      <text x="20" y="26" class="muted" font-size="13">Once, on load or when a setting changes</text>
+      <text x="610" y="26" class="muted" font-size="13">Every frame</text>
+      <line x1="590" y1="12" x2="590" y2="240" class="grid-line" stroke-dasharray="4 5"/>
+
+      <rect x="20" y="48" width="160" height="80" rx="10" class="box"/>
+      <text x="100" y="82" text-anchor="middle" font-size="15" font-weight="600">StarTest.cs</text>
+      <text x="100" y="104" text-anchor="middle" class="muted" font-size="12">sets parameters,</text>
+      <text x="100" y="119" text-anchor="middle" class="muted" font-size="12">calls Dispatch()</text>
+
+      <rect x="220" y="48" width="160" height="80" rx="10" class="box-accent"/>
+      <text x="300" y="82" text-anchor="middle" font-size="15" font-weight="600">GalaxySky.compute</text>
+      <text x="300" y="104" text-anchor="middle" class="muted" font-size="12">runs once per pixel</text>
+      <text x="300" y="119" text-anchor="middle" class="muted" font-size="12">of the sky map</text>
+
+      <rect x="420" y="48" width="150" height="80" rx="10" class="box"/>
+      <text x="495" y="82" text-anchor="middle" font-size="15" font-weight="600">RenderTexture</text>
+      <text x="495" y="104" text-anchor="middle" class="muted" font-size="12">3072 × 1536 sky map</text>
+      <text x="495" y="119" text-anchor="middle" class="muted" font-size="12">(lon × lat)</text>
+
+      <rect x="620" y="48" width="160" height="80" rx="10" class="box-accent"/>
+      <text x="700" y="82" text-anchor="middle" font-size="15" font-weight="600">Galaxy.shader</text>
+      <text x="700" y="104" text-anchor="middle" class="muted" font-size="12">on a sphere around</text>
+      <text x="700" y="119" text-anchor="middle" class="muted" font-size="12">the camera</text>
+
+      <rect x="820" y="48" width="160" height="80" rx="10" class="box"/>
+      <text x="900" y="82" text-anchor="middle" font-size="15" font-weight="600">Screen</text>
+      <text x="900" y="104" text-anchor="middle" class="muted" font-size="12">stars and planets</text>
+      <text x="900" y="119" text-anchor="middle" class="muted" font-size="12">draw on top</text>
+
+      <path d="M180 88 H 216" class="arrow" marker-end="url(#ah)"/>
+      <path d="M380 88 H 416" class="arrow" marker-end="url(#ah)"/>
+      <path d="M570 88 H 616" class="arrow" marker-end="url(#ah)"/>
+      <path d="M780 88 H 816" class="arrow" marker-end="url(#ah)"/>
+
+      <text x="300" y="170" text-anchor="middle" font-size="13" class="muted">Expensive: noise, dust, colour.</text>
+      <text x="300" y="188" text-anchor="middle" font-size="13" class="muted">About 4.7 million pixels, once.</text>
+      <text x="700" y="170" text-anchor="middle" font-size="13" class="muted">Cheap: one texture read</text>
+      <text x="700" y="188" text-anchor="middle" font-size="13" class="muted">per pixel on screen.</text>
+    </svg>
+  </div>
+
+  <div class="col">
+    <h2>Shaders for people who write C#</h2>
+    <p>Here's the mental model that makes compute shaders click. Imagine you wanted to fill a <code>Texture2D</code> pixel by pixel on the CPU. You'd write a nested loop:</p>
+    <div class="file">What you'd write on the CPU</div>
+<pre><code>for (int y = 0; y &lt; height; y++)
+{
+    for (int x = 0; x &lt; width; x++)
+    {
+        texture.SetPixel(x, y, GalaxyColourAt(x, y));
+    }
+}</code></pre>
+    <p>A compute shader is <em>just the body of that loop</em>. You write the function that colours one pixel, and the GPU runs millions of copies of it at the same time. Instead of <code>x</code> and <code>y</code> loop counters, each copy is handed its own coordinates in a variable called <code>id</code>:</p>
+    <div class="file">GalaxySky.compute</div>
+<pre><code>RWTexture2D&lt;float4&gt; Result;   <span class="cm">// the texture we write into ("RW" = read/write)</span>
+uint width;
+uint height;
+
+[numthreads(8,8,1)]          <span class="cm">// run in little 8×8 tiles of pixels</span>
+void CSMain(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x &gt;= width || id.y &gt;= height)
+    {
+        return;              <span class="cm">// tiles at the edge can hang off the texture</span>
+    }
+
+    Result[id.xy] = float4(GalaxyColourAt(id.xy), 1);
+}</code></pre>
+    <p>A few things look odd at first. <code>float4</code> is just a <code>Vector4</code>; <code>float3</code> is a <code>Vector3</code>. There's no <code>new</code>, no garbage collector, no classes, and a function can't call itself. <code>[numthreads(8,8,1)]</code> says the GPU should work in tiles of 8×8 pixels, which is why the C# side later divides the width by 8 when it asks for the work to start.</p>
+    <div class="aside">
+      <span class="tag">The one rule that matters</span>
+      <p>Every pixel is computed on its own, in parallel, with no idea what its neighbours are doing. You can't say "make this pixel a bit brighter than the one to its left". So everything we paint has to be a <strong>formula of position</strong>: give it a spot on the sky, and it tells you the colour there. The rest of this article is building up that formula.</p>
+    </div>
+
+    <h2><span class="step-num">Step 1</span>Flatten the sky into a rectangle</h2>
+    <p>Our texture is a flat rectangle, but the sky is a sphere. We need a way to fold one onto the other, and the classic answer is the same one used for world maps: the <strong>equirectangular projection</strong>. Across the texture is longitude, from −180° to +180°. Up the texture is latitude, from −90° at the bottom to +90° at the top.</p>
+    <p>The trick is to set this up in <em>galactic</em> coordinates, so the galaxy's disc lies exactly along latitude 0°, the horizontal middle of the image. Then "the band" is just "the middle stripe of the texture", which is very easy to paint. We'll tilt the whole thing into place later.</p>
+  </div>
+
+  <div class="diagram wide" role="img" aria-label="A sphere with longitude and latitude lines unrolls into a rectangle: horizontal axis longitude −180 to 180 degrees, vertical axis latitude −90 to 90 degrees; the galactic plane is the horizontal centre line.">
+    <svg viewBox="0 0 1000 300" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" class="arrowhead"/>
+        </marker>
+      </defs>
+      <!-- sphere -->
+      <circle cx="160" cy="150" r="110" class="box"/>
+      <ellipse cx="160" cy="150" rx="110" ry="24" fill="none" stroke="var(--accent)" stroke-width="3"/>
+      <ellipse cx="160" cy="150" rx="110" ry="70" fill="none" class="grid-line"/>
+      <ellipse cx="160" cy="150" rx="40" ry="110" fill="none" class="grid-line"/>
+      <ellipse cx="160" cy="150" rx="80" ry="110" fill="none" class="grid-line"/>
+      <line x1="160" y1="40" x2="160" y2="260" class="grid-line"/>
+      <text x="160" y="286" text-anchor="middle" class="muted" font-size="13">the sky, a sphere around you</text>
+      <text x="282" y="146" class="mono" font-size="12" fill="var(--accent)">galactic plane</text>
+
+      <path d="M320 150 H 400" class="arrow" marker-end="url(#ah2)"/>
+      <text x="360" y="136" text-anchor="middle" class="muted" font-size="12">unroll</text>
+
+      <!-- rectangle -->
+      <rect x="420" y="40" width="440" height="220" class="box"/>
+      <line x1="420" y1="95" x2="860" y2="95" class="grid-line"/>
+      <line x1="420" y1="205" x2="860" y2="205" class="grid-line"/>
+      <line x1="530" y1="40" x2="530" y2="260" class="grid-line"/>
+      <line x1="640" y1="40" x2="640" y2="260" class="grid-line"/>
+      <line x1="750" y1="40" x2="750" y2="260" class="grid-line"/>
+      <line x1="420" y1="150" x2="860" y2="150" stroke="var(--accent)" stroke-width="3"/>
+      <text x="420" y="278" class="mono muted" font-size="12">−180°</text>
+      <text x="640" y="278" text-anchor="middle" class="mono muted" font-size="12">0°  longitude</text>
+      <text x="860" y="278" text-anchor="end" class="mono muted" font-size="12">+180°</text>
+      <text x="872" y="44" class="mono muted" font-size="12">+90°</text>
+      <text x="872" y="154" class="mono muted" font-size="12">0° latitude</text>
+      <text x="872" y="262" class="mono muted" font-size="12">−90°</text>
+      <text x="640" y="30" text-anchor="middle" class="muted" font-size="13">the texture: 2 pixels wide for every 1 tall</text>
+    </svg>
+  </div>
+
+  <div class="col">
+    <p>For each pixel we turn its position into longitude and latitude, and then into a 3D direction: the unit vector pointing at that spot on the sky. We'll need that direction for the noise later, because noise sampled on the sphere has no seams and doesn't pinch at the poles.</p>
+    <div class="file">GalaxySky.compute</div>
+<pre><code>float lon = ((id.x + 0.5) / width  - 0.5) * 360;   <span class="cm">// -180..180 degrees</span>
+float lat = ((id.y + 0.5) / height - 0.5) * 180;   <span class="cm">//  -90..90 degrees</span>
+float lonRad = lon * PI / 180;
+float latRad = lat * PI / 180;
+
+<span class="cm">// The same maths as Quaternion.Euler would do for you: a point on a unit sphere</span>
+float3 dir = float3(cos(latRad) * sin(lonRad), sin(latRad), cos(latRad) * cos(lonRad));</code></pre>
+    <p>The <code>+ 0.5</code> samples the centre of each pixel rather than its corner, a small thing that keeps the left and right edges of the texture from doubling up when they wrap around.</p>
+
+    <h2><span class="step-num">Step 2</span>A band of light</h2>
+    <p>The simplest possible galaxy is a glowing stripe that is brightest at latitude 0° and fades away above and below. The perfect curve for "bright in the middle, fading smoothly to nothing" is the bell curve, a <strong>Gaussian</strong>:</p>
+<pre><code>float gaussian(float x, float sigma)
+{
+    return exp(-x * x / (2 * sigma * sigma));   <span class="cm">// 1 at x = 0, falls smoothly towards 0</span>
+}
+
+float band = gaussian(lat, bandWidth);        <span class="cm">// bandWidth = 8 degrees</span></code></pre>
+  </div>
+
+  <div class="diagram col" role="img" aria-label="Plot of brightness against latitude: a narrow bell curve peaking at 0 degrees for the band, and a lower, three times wider curve for the halo.">
+    <svg viewBox="0 0 680 250" xmlns="http://www.w3.org/2000/svg">
+      <line x1="60" y1="200" x2="640" y2="200" class="axis"/>
+      <line x1="350" y1="30" x2="350" y2="200" class="axis"/>
+      <text x="60" y="222" class="mono muted" font-size="12">−45°</text>
+      <text x="350" y="222" text-anchor="middle" class="mono muted" font-size="12">0° (galactic plane)</text>
+      <text x="640" y="222" text-anchor="end" class="mono muted" font-size="12">+45°</text>
+      <text x="360" y="42" class="muted" font-size="12">brightness 1</text>
+      <path id="bandCurve" class="curve" d=""/>
+      <path id="haloCurve" class="curve-2" d=""/>
+      <text x="440" y="96" font-size="13" fill="var(--accent)">band: gaussian(lat, 8°)</text>
+      <text x="470" y="176" font-size="13" fill="var(--core)">halo: gaussian(lat, 24°) × 0.1, drawn 4× taller</text>
+    </svg>
+  </div>
+
+  <div class="col">
+    <p>A Gaussian's <code>sigma</code> is its width: about two thirds of the curve's area sits within one sigma of the centre. So <code>bandWidth = 8</code> means "most of the glow within 8° of the plane". In the real shader a second, three-times-wider and much fainter Gaussian is added as a halo, so the band doesn't stop abruptly at its edges. That's the dashed curve in the plot.</p>
+    <figure>
+      <img src="img/stage1_band.jpg" alt="The generated sky map with only the band: a smooth horizontal stripe of lavender light across a dark blue sky.">
+      <figcaption>The sky map after step 2: one Gaussian stripe. It's a start, but it looks like a neon tube.</figcaption>
+    </figure>
+
+    <h2><span class="step-num">Step 3</span>The bulge in the middle</h2>
+    <p>Our galaxy isn't the same all the way round. Looking toward its centre, you look through far more stars, so that part of the band is brighter and thicker. We model that with a second Gaussian, this time along longitude, centred on the galactic centre:</p>
+<pre><code>float fromCentre = abs(lon - centreLongitude);
+fromCentre = min(fromCentre, 360 - fromCentre);   <span class="cm">// shortest way round the circle</span>
+float bulge = gaussian(fromCentre, bulgeWidth);   <span class="cm">// 1 at the centre, 0 far away</span>
+
+float bandSigma = bandWidth * (1 + bulge * 0.8);  <span class="cm">// thicker near the centre</span>
+float band = gaussian(lat, bandSigma);
+float glow = band * (1 + bulgeStrength * bulge);  <span class="cm">// and brighter</span></code></pre>
+    <p>That <code>min(fromCentre, 360 - fromCentre)</code> line is a lovely little bug-preventer. Longitudes wrap: 170° and −170° are only 20° apart, not 340°. Without it, the bulge would be cut in half wherever it crossed the edge of the texture.</p>
+    <figure>
+      <img src="img/stage2_bulge.jpg" alt="The sky map with a bulge: the stripe swells into a bright, thick oval at one longitude.">
+      <figcaption>After step 3: the band swells toward the galactic centre.</figcaption>
+    </figure>
+
+    <h2><span class="step-num">Step 4</span>Noise, the secret ingredient</h2>
+    <p>Everything so far is smooth and perfect, and the real Milky Way is anything but. It's broken into bright <em>star clouds</em>, with streaks and clumps. The tool for "natural-looking randomness that still varies smoothly" is <strong>noise</strong>, and it's worth understanding the three flavours we use, because you'll reach for them in every shader you ever write.</p>
+    <h3>Value noise</h3>
+    <p>Put a random number at every point of a 3D grid, then smoothly blend between them. That's <code>noise(p)</code>: give it any position and you get a value between 0 and 1 that changes gently as you move. It's random, but it isn't jittery.</p>
+    <h3>Fractal noise (fbm)</h3>
+    <p>One layer of noise looks like soft blobs. Real clouds have big shapes <em>and</em> small detail, so we stack several layers, called <em>octaves</em>. Each octave is twice the frequency (smaller features) and half the strength of the one before. This is called fractal Brownian motion, or fbm, and it's a C# <code>for</code> loop you could have written yourself:</p>
+<pre><code>float fbm(float3 p, int octaves)
+{
+    float sum = 0;
+    float amplitude = 0.5;
+    for (int i = 0; i &lt; octaves; i++)
+    {
+        sum += noise(p) * amplitude;
+        p = p * 2.03 + 17.1;     <span class="cm">// zoom in (and shift, so octaves don't line up)</span>
+        amplitude *= 0.5;        <span class="cm">// each finer layer counts half as much</span>
+    }
+    return sum;
+}</code></pre>
+    <h3>Domain warping</h3>
+    <p>This is the move that makes noise look like gas instead of cotton wool. Before sampling the noise at <code>p</code>, nudge <code>p</code> by <em>another</em> noise. Straight edges become swirls and streaks. It sounds like a hack, and it is, but it's the most useful hack in procedural graphics.</p>
+  </div>
+
+  <div class="lab col" aria-label="Noise gallery">
+    <h3>The three flavours, live</h3>
+    <p style="font-size:0.92rem;color:var(--muted);margin-bottom:0.6rem">These are drawn in your browser with the same functions as the shader, ported to JavaScript.</p>
+    <div class="noise-strip">
+      <figure><canvas id="noiseValue" width="160" height="160"></canvas><figcaption>Value noise: soft blobs</figcaption></figure>
+      <figure><canvas id="noiseFbm" width="160" height="160"></canvas><figcaption>fbm, 6 octaves: big shapes and fine detail</figcaption></figure>
+      <figure><canvas id="noiseWarp" width="160" height="160"></canvas><figcaption>fbm with domain warping: gassy streaks</figcaption></figure>
+      <figure><canvas id="noiseRidged" width="160" height="160"></canvas><figcaption>Ridged noise: thin filaments (for dust)</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="col">
+    <p>Here's how the galaxy uses them. A warp vector, then two layers of warped fbm (a large one deciding where the bright clouds are, and a fine one giving them texture), then a sprinkle of fine grain for the unresolved stars:</p>
+    <div class="file">GalaxySky.compute</div>
+<pre><code><span class="cm">// Three fbm values make a 3D nudge for domain warping</span>
+float3 warp = float3(fbm(dir * cloudScale * 0.4, 3),
+                     fbm(dir * cloudScale * 0.4 + 5.2, 3),
+                     fbm(dir * cloudScale * 0.4 + 9.7, 3)) - 0.5;
+
+float largeClouds = fbm(dir * cloudScale * 0.5 + warp, 4);
+float fineClouds  = fbm(dir * cloudScale * 2.5 + warp * 2, 6);
+float clouds = saturate((largeClouds * 0.55 + fineClouds * 0.45 - 0.5) * cloudContrast + 0.5);
+
+<span class="cm">// Grain of unresolved stars</span>
+float grain = noise(dir * 140 + 3.3) * 0.5 + noise(dir * 300 + 7.7) * 0.5;
+
+<span class="cm">// The band's edge wobbles too, so it isn't a perfect straight line</span>
+float band = gaussian(lat + warp.x * bandWidth * 0.8, bandSigma);
+float glow = band * (0.25 + clouds * 1.4) * (1 + bulgeStrength * bulge) * (0.75 + grain * 0.5);</code></pre>
+    <p>Notice we sample the noise with <code>dir</code>, the 3D direction, rather than with the pixel's x and y. If we used x and y, the noise would stretch horribly near the poles (just like Greenland on a world map) and have a visible seam where the left edge meets the right. On the sphere there's no edge at all.</p>
+    <div class="aside">
+      <span class="tag">About saturate()</span>
+      <p><code>saturate(x)</code> is shader-speak for <code>Mathf.Clamp01(x)</code>. The line computing <code>clouds</code> is a contrast control: subtract the middle value (0.5), scale it, add the middle back, and clamp. It's the same thing the contrast slider in an image editor does.</p>
+    </div>
+    <figure>
+      <img src="img/stage3_clouds.jpg" alt="The sky map with star clouds: the band is broken into mottled, clumpy clouds of light with ragged edges.">
+      <figcaption>After step 4: the band breaks into star clouds with ragged, wobbling edges. Now it starts to look like something.</figcaption>
+    </figure>
+
+    <h2><span class="step-num">Step 5</span>Dust lanes</h2>
+    <p>The most striking thing about the real Milky Way is the <em>dark</em> stuff: lanes of dust along the plane that block the light behind them. Dust is thin and stringy, and for stringy shapes we use <strong>ridged noise</strong>. Take ordinary noise, fold it so the middle value becomes a sharp crest, and square it:</p>
+<pre><code>float ridged(float3 p, int octaves)
+{
+    float sum = 0;
+    float amplitude = 0.5;
+    for (int i = 0; i &lt; octaves; i++)
+    {
+        float n = 1 - abs(noise(p) * 2 - 1);   <span class="cm">// a sharp ridge where the noise crosses 0.5</span>
+        sum += n * n * amplitude;
+        p = p * 2.1 + 31.7;
+        amplitude *= 0.55;
+    }
+    return sum;
+}</code></pre>
+    <p>Then the dust is built from three parts: thin filaments from the ridged noise, big soft patches from fbm (so the dust comes and goes along the band), and a darker rift down the middle. The important part is the last line. Dust doesn't add colour; it <strong>subtracts light</strong>:</p>
+<pre><code>float filaments = ridged(dir * dustScale + warp * 1.2, 6);
+float dustBlobs = fbm(dir * dustScale * 0.3 + 2.3, 4);
+float dustBand  = gaussian(lat + (dustBlobs - 0.5) * dustWidth * 2.5, dustWidth * (1 + bulge * 0.6));
+
+float dust = saturate(filaments * 1.9 - 0.55) * saturate(dustBlobs * 2 - 0.4) * dustBand * dustStrength;
+glow *= 1 - saturate(dust);    <span class="cm">// where there's dust, less light gets through</span></code></pre>
+    <figure>
+      <img src="img/stage4_dust.jpg" alt="The sky map with dust: dark, tangled lanes cut through the bright star clouds along the middle of the band.">
+      <figcaption>After step 5: dark lanes cut through the band. Look closely and you'll see our current dust has a flaw: some lanes curl into loops that look a bit like handwriting. That's the ridged noise's crests closing into circles. Stretching the dust noise along the band (scaling its longitude more than its latitude) is the next fix on our list.</figcaption>
+    </figure>
+
+    <h2><span class="step-num">Step 6</span>Colour</h2>
+    <p>So far <code>glow</code> is just a brightness. To colour it, we blend between three colours by how bright each spot is: blue at the faint edges, lavender through the band, and a warm white in the brightest part of the core. That's the look of long-exposure galaxy photos, and it happens to be pretty.</p>
+<pre><code>float t = saturate(glow * 0.9);
+float3 colour = lerp(edgeColour.rgb, bandColour.rgb, saturate(t * 1.6));
+colour = lerp(colour, coreColour.rgb, saturate((t - 0.55) * 2.2) * (0.4 + bulge * 0.6));
+
+<span class="cm">// A faint, mottled sky so empty space isn't pure black</span>
+float3 sky = skyColour.rgb * (0.6 + fbm(dir * 2.0 + 40, 4) * 0.8);
+
+Result[id.xy] = float4(sky + colour * glow * brightness, 1);</code></pre>
+    <p><code>lerp</code> is <code>Color.Lerp</code>, with the same arguments. The <code>(0.4 + bulge * 0.6)</code> at the end only lets the warm core colour appear near the galactic centre, so a random bright cloud far out in the band stays lavender.</p>
+  </div>
+
+  <div class="lab col" id="lab">
+    <h3>Try it: the whole galaxy generator in your browser</h3>
+    <p style="font-size:0.92rem;color:var(--muted);margin-bottom:0.8rem">This is a JavaScript port of <code>GalaxySky.compute</code>, the same functions and numbers, running on your CPU at a fraction of the resolution. Drag a slider and it repaints. It's the best way to build an intuition for what each term in the formula is doing.</p>
+    <canvas id="galaxyCanvas" width="400" height="200" aria-label="Generated galaxy sky map"></canvas>
+    <div class="controls">
+      <div class="control">
+        <label for="bandWidth">Band width (sigma) <output id="bandWidthOut">8°</output></label>
+        <input type="range" id="bandWidth" min="2" max="30" step="1" value="8">
+      </div>
+      <div class="control">
+        <label for="bulgeStrength">Bulge strength <output id="bulgeStrengthOut">1.5</output></label>
+        <input type="range" id="bulgeStrength" min="0" max="4" step="0.1" value="1.5">
+      </div>
+      <div class="control">
+        <label for="cloudContrast">Star cloud contrast <output id="cloudContrastOut">1.6</output></label>
+        <input type="range" id="cloudContrast" min="0" max="4" step="0.1" value="1.6">
+      </div>
+      <div class="control">
+        <label for="cloudScale">Star cloud scale <output id="cloudScaleOut">7</output></label>
+        <input type="range" id="cloudScale" min="1" max="14" step="0.5" value="7">
+      </div>
+      <div class="control">
+        <label for="dustStrength">Dust strength <output id="dustStrengthOut">1.3</output></label>
+        <input type="range" id="dustStrength" min="0" max="2" step="0.05" value="1.3">
+      </div>
+      <div class="control">
+        <label for="brightness">Brightness <output id="brightnessOut">0.55</output></label>
+        <input type="range" id="brightness" min="0.1" max="1.5" step="0.05" value="0.55">
+      </div>
+    </div>
+    <div class="lab-row">
+      <button type="button" id="reseed">New seed</button>
+      <span id="labStatus" aria-live="polite">Rendering…</span>
+    </div>
+  </div>
+
+  <div class="col">
+    <h2><span class="step-num">Step 7</span>Running it from C#</h2>
+    <p>Back on familiar ground. The C# side needs a <code>RenderTexture</code> the shader is allowed to write into, the parameters, and one call to <code>Dispatch</code>. Here's the essential part of <code>StarTest.GenerateGalaxyTexture()</code>:</p>
+    <div class="file">StarTest.cs</div>
+<pre><code>var width = galaxyResolution;          <span class="cm">// 3072</span>
+var height = width / 2;                <span class="cm">// 360° across, 180° up</span>
+
+galaxyTexture = new RenderTexture(width, height, 0, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear)
+{
+    enableRandomWrite = true,          <span class="cm">// lets the compute shader write to it</span>
+    wrapModeU = TextureWrapMode.Repeat,  <span class="cm">// longitude wraps around...</span>
+    wrapModeV = TextureWrapMode.Clamp,   <span class="cm">// ...latitude doesn't</span>
+    filterMode = FilterMode.Bilinear
+};
+galaxyTexture.Create();
+
+galaxyCompute.SetTexture(0, "Result", galaxyTexture);
+galaxyCompute.SetInt("width", width);
+galaxyCompute.SetInt("height", height);
+galaxyCompute.SetFloat("bandWidth", bandWidth);
+galaxyCompute.SetFloat("bulgeStrength", bulgeStrength);
+<span class="cm">// ...and so on for every parameter...</span>
+galaxyCompute.SetVector("bandColour", bandColour.linear);   <span class="cm">// note: .linear!</span>
+
+<span class="cm">// numthreads is 8×8, so we need width/8 × height/8 groups (rounded up)</span>
+galaxyCompute.Dispatch(0, Mathf.CeilToInt(width / 8f), Mathf.CeilToInt(height / 8f), 1);</code></pre>
+    <p>Three details are worth pausing on:</p>
+    <ul>
+      <li><strong><code>ARGBHalf</code></strong> stores 16-bit floats instead of 8-bit bytes. The galaxy is faint, and 8 bits would give visible banding in the dark gradients. Half floats also let the bright core go above 1.0, which the camera's HDR can use.</li>
+      <li><strong><code>.linear</code> on the colours</strong>. Colours you pick in the Inspector are in gamma (sRGB) space, but shaders do their maths in linear space. Forget this and every colour comes out washed out or too dark, and you'll spend an evening wondering why.</li>
+      <li><strong>The parameter names are strings</strong>. <code>SetFloat("bandWidth", ...)</code> must match the shader's variable exactly. A typo doesn't give an error, the value is just quietly zero. Welcome to shaders.</li>
+    </ul>
+
+    <h2><span class="step-num">Step 8</span>Wrapping it around the sky</h2>
+    <p>Now the every-frame part. <code>StarTest</code> builds a sphere mesh around the camera and gives it <code>Galaxy.shader</code>. For each pixel of the sphere on screen, the shader works backwards through step 1: take the direction we're looking, turn it into longitude and latitude, and read the texture there.</p>
+    <div class="file">Galaxy.shader (fragment function)</div>
+<pre><code>float4 frag(v2f i) : SV_Target
+{
+    <span class="cm">// Rotate the view direction into galactic coordinates (the tilt of the galaxy)</span>
+    float3 d = normalize(mul((float3x3)worldToGalactic, normalize(i.dir)));
+
+    float lon = atan2(d.x, d.z);           <span class="cm">// -PI..PI</span>
+    float lat = asin(clamp(d.y, -1, 1));   <span class="cm">// -PI/2..PI/2</span>
+    float2 uv = float2(lon / (2 * PI) + 0.5, lat / PI + 0.5);
+
+    float3 galaxy = tex2Dlod(_GalaxyTex, float4(uv, 0, 0)).rgb * galaxyIntensity;
+    return float4(galaxy, 1);
+}</code></pre>
+    <p>The <code>worldToGalactic</code> matrix is how the galaxy gets tilted relative to our solar system. It's made in C# from an ordinary Euler angle, <code>Matrix4x4.Rotate(Quaternion.Inverse(Quaternion.Euler(galacticPlaneEuler)))</code>, so you can swing the Milky Way around the sky from the Inspector.</p>
+    <div class="aside">
+      <span class="tag">The seam that shouldn't be there</span>
+      <p>Why <code>tex2Dlod(..., 0)</code> instead of the usual <code>tex2D</code>? Because of a bug that bites everyone once. GPUs pick a texture's mip level by looking at how fast the UV changes between neighbouring pixels. At the exact line where longitude jumps from +180° back to −180°, the UV leaps from 1 to 0 in a single pixel. The GPU concludes "wow, this texture is tiny on screen" and samples the blurriest mip, drawing a thin, ugly line across the sky. <code>tex2Dlod</code> says "just use mip 0, don't guess", and the line vanishes.</p>
+    </div>
+    <p>And a few settings in the shader's header make it behave like a sky rather than an object:</p>
+<pre><code>Tags { "Queue" = "Background" }   <span class="cm">// drawn before everything else</span>
+ZWrite Off                        <span class="cm">// never hides anything drawn later</span>
+Cull Off                          <span class="cm">// we're inside the sphere, so draw its inside faces</span>
+Blend One One                     <span class="cm">// add light, like real starlight</span></code></pre>
+    <p>The sky sphere also follows the camera everywhere. <code>StarTest</code> hooks <code>Camera.onPreCull</code> and moves the sphere to the camera's position right before it renders. The sky is effectively infinitely far away, so you can fly for millions of units and never reach it.</p>
+
+    <h2><span class="step-num">Step 9</span>Stars in the band</h2>
+    <p>The glow is the unresolved light of billions of stars. On top of it we scatter individually visible ones, and the nice touch is that a share of them are placed <em>in the band too</em>, weighted toward the centre and thinned out along the dust lane. That's done on the CPU with good old rejection sampling: pick a random spot, and keep it only if a random number says the band is dense enough there.</p>
+    <div class="file">StarTest.cs</div>
+<pre><code>var longitude = Random.Range(-180f, 180f);
+var fromCentre = Mathf.DeltaAngle(longitude, galacticCentreLongitude);
+var bulge = 1 + bulgeStrength * Mathf.Exp(-fromCentre * fromCentre / (2 * bulgeWidth * bulgeWidth));
+if (Random.value * (1 + bulgeStrength) &gt; bulge)
+{
+    continue;   <span class="cm">// rejected: try again (the centre accepts far more often)</span>
+}
+
+var latitude = GaussianRandom() * bandWidth;   <span class="cm">// Box-Muller: a bell-curve random number</span></code></pre>
+    <p>Each star is a tiny camera-facing quad, sized in screen pixels by its shader, so stars stay crisp dots at any resolution instead of shrinking to nothing and shimmering.</p>
+    <figure>
+      <img src="img/sky_band.jpg" alt="In-game view looking along the galactic band away from the centre: fainter, bluer star clouds with the dust lane running through them, and scattered stars.">
+      <figcaption>In the game, looking 110° away from the galactic centre: the band is fainter and bluer out here, just as the bulge Gaussian says it should be.</figcaption>
+    </figure>
+
+    <h2>Two bugs worth learning from</h2>
+    <h3>The flickering stars</h3>
+    <p>Stars should fade out against a bright background: you can't see stars in the daytime, or right next to a sunlit planet. So each star's shader samples last frame's image around itself and dims if the surroundings are bright. The first version <em>averaged</em> eight samples in a ring around the star. And the stars flickered.</p>
+    <p>The cause: last frame's image contains the <em>other stars</em>. When a neighbour happened to sit under one sample, it dimmed this star; that changed this star's pixels, which changed the neighbour's samples next frame, and round it went, a feedback loop. The fix was to take the <strong>minimum</strong> of the eight samples instead of the average. A genuinely bright sky is bright in every direction, so the minimum still catches it, but a single star under one sample can no longer drag its neighbours around. The galaxy shader uses the same idea, and it also subtracts the galaxy's own brightness, so the Milky Way doesn't mistake itself for daylight.</p>
+    <h3>The dark blob in the Scene view</h3>
+    <p>That fade uses the Game camera's image. The Scene view shares the same materials, so it was reading the <em>Game</em> view's image at its own screen positions, and hiding its stars in the exact shape of wherever the planet happened to sit in the Game view. The fix is a global shader value set in <code>Camera.onPreCull</code>: 1 for the camera the image comes from, 0 for everything else. It's a good reminder that one material can be drawn by several cameras in the same frame.</p>
+    <figure>
+      <img src="img/planet_sky.jpg" alt="A banded gas giant, half in shadow, with the lavender Milky Way rising behind it in the lower right corner.">
+      <figcaption>The payoff: a gas giant with the Milky Way rising behind it.</figcaption>
+    </figure>
+
+    <h2>Recap</h2>
+    <ol class="recap">
+      <li>A compute shader is the body of a per-pixel loop. Everything is a formula of position.</li>
+      <li>Map the sky to a rectangle in galactic coordinates, so the band is simply the middle stripe.</li>
+      <li>A Gaussian of latitude makes the band; a Gaussian of longitude makes the bulge.</li>
+      <li>Warped fractal noise breaks it into star clouds; ridged noise makes stringy dust, which subtracts light.</li>
+      <li>Colour by brightness, and pass colours to shaders with <code>.linear</code>.</li>
+      <li>Draw it every frame on a camera-following sphere with one texture read, using <code>tex2Dlod</code> to dodge the seam.</li>
+    </ol>
+    <p>If you want a next project, try the dust fix mentioned in step 5 (stretch the dust noise along the band), or add a second, faint galaxy far away: a small elliptical smudge is just another Gaussian, in two dimensions this time.</p>
+
+    <div class="footer">
+      <p>Built on Sebastian Lague's Solar System project. Value noise after Inigo Quilez. The in-game screenshots are from the Majeric Solar System project; the step images were rendered directly from <code>GalaxySky.compute</code> with parts of the formula switched off.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  // ---- Noise functions: a straight port of GalaxySky.compute --------------------------------------------
+  var seed = 0;
+  function frac(x) { return x - Math.floor(x); }
+  function hash(x, y, z) {
+    var s = seed * 0.013;
+    x = frac(x * 0.3183099 + 0.1 + s) * 17;
+    y = frac(y * 0.3183099 + 0.1 + s) * 17;
+    z = frac(z * 0.3183099 + 0.1 + s) * 17;
+    return frac(x * y * z * (x + y + z));
+  }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function noise(x, y, z) {
+    var ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+    var fx = x - ix, fy = y - iy, fz = z - iz;
+    fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); fz = fz * fz * (3 - 2 * fz);
+    return lerp(
+      lerp(lerp(hash(ix, iy, iz), hash(ix + 1, iy, iz), fx), lerp(hash(ix, iy + 1, iz), hash(ix + 1, iy + 1, iz), fx), fy),
+      lerp(lerp(hash(ix, iy, iz + 1), hash(ix + 1, iy, iz + 1), fx), lerp(hash(ix, iy + 1, iz + 1), hash(ix + 1, iy + 1, iz + 1), fx), fy),
+      fz);
+  }
+  function fbm(x, y, z, octaves) {
+    var sum = 0, a = 0.5;
+    for (var i = 0; i < octaves; i++) {
+      sum += noise(x, y, z) * a;
+      x = x * 2.03 + 17.1; y = y * 2.03 + 17.1; z = z * 2.03 + 17.1;
+      a *= 0.5;
+    }
+    return sum;
+  }
+  function ridged(x, y, z, octaves) {
+    var sum = 0, a = 0.5;
+    for (var i = 0; i < octaves; i++) {
+      var n = 1 - Math.abs(noise(x, y, z) * 2 - 1);
+      sum += n * n * a;
+      x = x * 2.1 + 31.7; y = y * 2.1 + 31.7; z = z * 2.1 + 31.7;
+      a *= 0.55;
+    }
+    return sum;
+  }
+  function gaussian(x, sigma) { return Math.exp(-x * x / (2 * sigma * sigma)); }
+  function sat(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+
+  // ---- Plot curves for the Gaussian diagram ---------------------------------------------------------------
+  function plot(id, sigma, scale) {
+    var path = document.getElementById(id);
+    if (!path) return;
+    var d = '';
+    for (var i = 0; i <= 120; i++) {
+      var lat = -45 + i * 0.75;
+      var x = 60 + (lat + 45) / 90 * 580;
+      var y = 200 - gaussian(lat, sigma) * scale * 160;
+      d += (i ? ' L' : 'M') + x.toFixed(1) + ',' + y.toFixed(1);
+    }
+    path.setAttribute('d', d);
+  }
+  plot('bandCurve', 8, 1);
+  plot('haloCurve', 24, 0.1 * 4);
+
+  // ---- Noise gallery -------------------------------------------------------------------------------------
+  function drawNoise(id, fn) {
+    var c = document.getElementById(id);
+    if (!c) return;
+    var ctx = c.getContext('2d');
+    var img = ctx.createImageData(c.width, c.height);
+    for (var y = 0; y < c.height; y++) {
+      for (var x = 0; x < c.width; x++) {
+        var v = sat(fn(x / c.width * 4, y / c.height * 4));
+        var k = (y * c.width + x) * 4;
+        img.data[k] = 60 + v * 190; img.data[k + 1] = 50 + v * 180; img.data[k + 2] = 90 + v * 165; img.data[k + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+  drawNoise('noiseValue', function (x, y) { return noise(x * 1.5, y * 1.5, 0.5); });
+  drawNoise('noiseFbm', function (x, y) { return fbm(x, y, 0.5, 6) * 1.3 - 0.15; });
+  drawNoise('noiseWarp', function (x, y) {
+    var wx = fbm(x * 0.8, y * 0.8, 1.3, 3) - 0.5, wy = fbm(x * 0.8 + 5.2, y * 0.8, 2.1, 3) - 0.5;
+    return (fbm(x + wx * 3, y + wy * 3, 0.5, 6) - 0.5) * 2.2 + 0.5;
+  });
+  drawNoise('noiseRidged', function (x, y) { return ridged(x * 1.2, y * 1.2, 0.5, 6) * 1.9 - 0.55; });
+
+  // ---- The galaxy lab ------------------------------------------------------------------------------------
+  var canvas = document.getElementById('galaxyCanvas');
+  var ctx = canvas.getContext('2d');
+  var W = canvas.width, H = canvas.height;
+  var image = ctx.createImageData(W, H);
+  var status = document.getElementById('labStatus');
+
+  function srgbToLinear(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+  function lin(r, g, b) { return [srgbToLinear(r), srgbToLinear(g), srgbToLinear(b)]; }
+  var skyColour = lin(0.006, 0.009, 0.03), edgeColour = lin(0.18, 0.25, 0.65);
+  var bandColour = lin(0.5, 0.45, 0.85), coreColour = lin(1, 0.88, 0.85);
+  var centreLongitude = 40, bulgeWidth = 35, dustWidth = 5, dustScale = 12;
+
+  var ids = ['bandWidth', 'bulgeStrength', 'cloudContrast', 'cloudScale', 'dustStrength', 'brightness'];
+  var params = {};
+  function readParams() {
+    ids.forEach(function (id) {
+      var el = document.getElementById(id);
+      params[id] = parseFloat(el.value);
+      document.getElementById(id + 'Out').textContent = id === 'bandWidth' ? el.value + '°' : el.value;
+    });
+  }
+
+  function pixel(px, py) {
+    var lon = ((px + 0.5) / W - 0.5) * 360;
+    var lat = (0.5 - (py + 0.5) / H) * 180;
+    var lonR = lon * Math.PI / 180, latR = lat * Math.PI / 180;
+    var dx = Math.cos(latR) * Math.sin(lonR), dy = Math.sin(latR), dz = Math.cos(latR) * Math.cos(lonR);
+
+    var fromCentre = Math.abs(lon - centreLongitude);
+    fromCentre = Math.min(fromCentre, 360 - fromCentre);
+    var bulge = gaussian(fromCentre, bulgeWidth);
+
+    var cs = params.cloudScale;
+    var s = cs * 0.4;
+    var wx = fbm(dx * s, dy * s, dz * s, 3) - 0.5;
+    var wy = fbm(dx * s + 5.2, dy * s + 5.2, dz * s + 5.2, 3) - 0.5;
+    var wz = fbm(dx * s + 9.7, dy * s + 9.7, dz * s + 9.7, 3) - 0.5;
+    var large = fbm(dx * cs * 0.5 + wx, dy * cs * 0.5 + wy, dz * cs * 0.5 + wz, 4);
+    var fine = fbm(dx * cs * 2.5 + wx * 2, dy * cs * 2.5 + wy * 2, dz * cs * 2.5 + wz * 2, 5);
+    var clouds = sat((large * 0.55 + fine * 0.45 - 0.5) * params.cloudContrast + 0.5);
+    var grain = noise(dx * 140 + 3.3, dy * 140 + 3.3, dz * 140 + 3.3);
+
+    var bw = params.bandWidth;
+    var bandSigma = bw * (1 + bulge * 0.8);
+    var band = gaussian(lat + wx * bw * 0.8, bandSigma);
+    var glow = band * (0.25 + clouds * 1.4) * (1 + params.bulgeStrength * bulge) * (0.75 + grain * 0.5);
+    glow += gaussian(lat, bandSigma * 3) * 0.1 * (0.5 + clouds);
+
+    if (params.dustStrength > 0) {
+      var filaments = ridged(dx * dustScale + wx * 1.2, dy * dustScale + wy * 1.2, dz * dustScale + wz * 1.2, 5);
+      var blobs = fbm(dx * dustScale * 0.3 + 2.3, dy * dustScale * 0.3 + 2.3, dz * dustScale * 0.3 + 2.3, 4);
+      var dustBand = gaussian(lat + (blobs - 0.5) * dustWidth * 2.5, dustWidth * (1 + bulge * 0.6));
+      var rift = gaussian(lat + (blobs - 0.5) * dustWidth * 1.5, dustWidth * 0.45) * sat(blobs * 2.2 - 0.5);
+      rift *= sat(filaments * 1.4 - 0.1);
+      var dust = (sat(filaments * 1.9 - 0.55) * sat(blobs * 2 - 0.4) * dustBand + rift * 0.55) * params.dustStrength;
+      glow *= 1 - sat(dust);
+    }
+
+    var t = sat(glow * 0.9);
+    var a = sat(t * 1.6), b = sat((t - 0.55) * 2.2) * (0.4 + bulge * 0.6);
+    var sky = 0.6 + fbm(dx * 2 + 40, dy * 2 + 40, dz * 2 + 40, 3) * 0.8;
+    var out = [];
+    for (var c = 0; c < 3; c++) {
+      var col = lerp(lerp(edgeColour[c], bandColour[c], a), coreColour[c], b);
+      var v = skyColour[c] * sky + col * glow * params.brightness;
+      v = 1 - Math.exp(-v * 2.2);              // gentle tone map for display
+      out.push(Math.round(Math.pow(sat(v), 1 / 2.2) * 255));
+    }
+    return out;
+  }
+
+  var job = 0;
+  function render() {
+    readParams();
+    var myJob = ++job;
+    var row = 0;
+    var started = performance.now();
+    status.textContent = 'Rendering…';
+    function chunk() {
+      if (myJob !== job) return;           // a newer render has started
+      var end = Math.min(H, row + 12);
+      for (; row < end; row++) {
+        for (var x = 0; x < W; x++) {
+          var c = pixel(x, row);
+          var k = (row * W + x) * 4;
+          image.data[k] = c[0]; image.data[k + 1] = c[1]; image.data[k + 2] = c[2]; image.data[k + 3] = 255;
+        }
+      }
+      ctx.putImageData(image, 0, 0);
+      if (row < H) {
+        requestAnimationFrame(chunk);
+      } else {
+        status.textContent = 'Painted ' + (W * H).toLocaleString() + ' pixels in ' + Math.round(performance.now() - started) + ' ms. The GPU does 4.7 million in a few milliseconds.';
+      }
+    }
+    chunk();
+  }
+
+  var timer = 0;
+  ids.forEach(function (id) {
+    document.getElementById(id).addEventListener('input', function () {
+      readParams();
+      clearTimeout(timer);
+      timer = setTimeout(render, 120);
+    });
+  });
+  document.getElementById('reseed').addEventListener('click', function () {
+    seed = Math.floor(Math.random() * 1000);
+    render();
+  });
+  render();
+})();
+</script>

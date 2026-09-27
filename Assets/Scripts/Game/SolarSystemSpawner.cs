@@ -31,7 +31,13 @@ public class SolarSystemSpawner : MonoBehaviour
 				continue;
 			}
 
+			// Bodies with a hand-made model (e.g. a space station) have no placeholder to generate from
 			var placeholder = body.gameObject.GetComponentInChildren<BodyPlaceholder>();
+			if (!placeholder)
+			{
+				continue;
+			}
+
 			var template = placeholder.bodySettings;
 
 			Destroy(placeholder.gameObject);

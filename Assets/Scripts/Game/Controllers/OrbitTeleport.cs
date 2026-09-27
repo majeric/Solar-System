@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 /// Number keys teleport the piloted ship into a circular orbit, one key per planetary system in solar-system
@@ -303,22 +303,8 @@ public class OrbitTeleport : MonoBehaviour
 		velocity /= mass;
 	}
 
-	private void OnGUI()
-	{
-		if (stationGroup != null)
-		{
-			var stationStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter, fontSize = 16, fontStyle = FontStyle.Bold };
-			stationStyle.normal.textColor = new Color(1f, 0.85f, 0.4f);
-			GUI.Label(new Rect(0, 80, Screen.width, 30), $"STATION-KEEPING at {stationName} L{stationPoint}  (thrust to take control)", stationStyle);
-		}
-
-		if (Time.unscaledTime > messageUntil || string.IsNullOrEmpty(message))
-		{
-			return;
-		}
-
-		var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter, fontSize = 18, fontStyle = FontStyle.Bold };
-		style.normal.textColor = new Color(0.8f, 1f, 0.7f);
-		GUI.Label(new Rect(0, 50, Screen.width, 30), message, style);
-	}
+	// For the HUD
+	public bool StationKeeping => stationGroup != null;
+	public string StationKeepingText => stationGroup != null ? $"Station-keeping at {stationName} L{stationPoint}  (thrust to take control)" : null;
+	public string Message => Time.unscaledTime <= messageUntil && !string.IsNullOrEmpty(message) ? message : null;
 }

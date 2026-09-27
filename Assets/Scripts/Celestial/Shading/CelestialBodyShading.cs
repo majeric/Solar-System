@@ -15,6 +15,8 @@ public abstract class CelestialBodyShading : ScriptableObject
 	public Material terrainMaterial = null;
 	public bool hasAtmosphere;
 	public AtmosphereSettings atmosphereSettings;
+	[Tooltip("Optional aurora around the magnetic poles (needs the atmosphere)")]
+	public AuroraSettings auroraSettings;
 	[Tooltip("Optional volumetric cloud layer (works on any body type)")]
 	public CloudSettings cloudSettings;
 	[Tooltip("More cloud layers above or below the first, each with its own height, colour and character (up to 4 in all)")]

@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using UnityEngine;
 
 public class GameSetUp : MonoBehaviour
@@ -39,7 +39,11 @@ public class GameSetUp : MonoBehaviour
 		}
 		else if (startCondition == StartCondition.OnBody)
 		{
-			if (startBody)
+			if (startBody && startBody.TryGetComponent(out SpinHabitat habitat))
+			{
+				StartInHabitat(habitat, player, ship);
+			}
+			else if (startBody)
 			{
 				var centre = startBody.transform.position;
 				var ground = FindLandingSpot(out var up);
@@ -101,6 +105,41 @@ public class GameSetUp : MonoBehaviour
 		// No land found (or no collider yet): fall back to just above the surface
 		up = (toSun + tangentA * 0.8f).normalized;
 		return centre + up * startBody.radius * 1.05f;
+	}
+
+	// On the floor of a spinning habitat, beside its landing pad, with the ship parked on the pad. Both start moving with
+	// the floor (orbital velocity plus spin), and the ship turning with it, so they are at rest on the floor.
+	private static void StartInHabitat(SpinHabitat habitat, PlayerController player, Ship ship)
+	{
+		var marker = FindChild(habitat.transform, "LandingPadMarker");
+		var pad = habitat.PhysicsPosition(marker ? marker : habitat.transform);
+		habitat.TryGetUp(pad, out var up, out _);
+		var along = habitat.Axis;
+		var spinward = Vector3.Cross(habitat.Axis, -up).normalized;
+
+		var shipPos = pad + up * 7;
+		ship.TeleportTo(shipPos, habitat.Body.VelocityAt(shipPos), Quaternion.LookRotation(spinward, up));
+		ship.Rigidbody.angularVelocity = habitat.AngularVelocity;
+		ship.ToggleHatch();
+
+		var playerPos = pad + along * 45 + up * 2;
+		Place(player.transform, player.Rigidbody, playerPos);
+		player.transform.rotation = Quaternion.LookRotation(-along, up);
+		player.SetVelocity(habitat.Body.VelocityAt(playerPos));
+		Physics.SyncTransforms();
+	}
+
+	private static Transform FindChild(Transform root, string name)
+	{
+		foreach (var t in root.GetComponentsInChildren<Transform>(true))
+		{
+			if (t.name == name)
+			{
+				return t;
+			}
+		}
+
+		return null;
 	}
 
 	private static void Place(Transform t, Rigidbody rb, Vector3 position)

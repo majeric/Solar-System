@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c95599498fb5d24cb01e159ed92e328, type: 3}
+  m_Name: Aurora
+  m_EditorClassIdentifier: Assembly-CSharp::AuroraSettings
+  enabled: 1
+  shader: {fileID: 4800000, guid: 1c17907a4d282454396f4e4edb5b9756, type: 3}
+  magneticTilt: 11
+  magneticTiltDirection: 30
+  ovalLatitude: 68
+  ovalWidth: 5
+  curtainThickness: 0.9
+  altitudeRange: {x: 0.12, y: 0.95}
+  green: {r: 0.25, g: 1, b: 0.45, a: 1}
+  red: {r: 0.7, g: 0.08, b: 0.14, a: 1}
+  violet: {r: 0.55, g: 0.25, b: 1, a: 1}
+  intensity: 9
+  daySideDimming: 0.7
+  speed: 1
+  steps: 56

@@ -61,6 +61,14 @@ public class ShipHUD : MonoBehaviour
 	{
 		Init();
 
+		// The new HUD (Hud) draws the cockpit display and owns the target lock now
+		if (Hud.Instance)
+		{
+			SetHudActive(false);
+			centreDot.enabled = false;
+			return;
+		}
+
 		centreDot.rectTransform.localScale = Vector3.one * dotSize;
 
 		if (ship.ShowHUD)
@@ -125,7 +133,7 @@ public class ShipHUD : MonoBehaviour
 		vertical *= Mathf.Sign(Vector3.Dot(vertical, camT.up));
 
 		// Calculate relative velocity
-		var relativeVelocityWorldSpace = ship.Rigidbody.linearVelocity - planet.Velocity;
+		var relativeVelocityWorldSpace = ship.Rigidbody.linearVelocity - planet.VelocityAt(ship.Rigidbody.position);
 		//Debug.Log(relativeVelocityWorldSpace +"   player: " + player.velocity + "  planet: " + planet.Velocity);
 		var vx = -Vector3.Dot(relativeVelocityWorldSpace, horizontal);
 		var vy = -Vector3.Dot(relativeVelocityWorldSpace, vertical);

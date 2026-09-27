@@ -4,6 +4,9 @@ using UnityEngine;
 public class GasGiantSettings : ScriptableObject
 {
 	public bool enabled = true;
+	[Tooltip("Draw the gas envelope. Off for gas giants made of cloud layers: the flow bake still drives the clouds, " +
+		"but the gas itself isn't drawn and doesn't dim the clouds or the liquid.")]
+	public bool renderEnvelope = true;
 	public Shader gasShader;
 	public ComputeShader noiseCompute;
 	public Texture2D blueNoise;

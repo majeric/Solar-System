@@ -34,6 +34,12 @@ public class Ship : GravityObject
 	private int _numCollisionTouches;
 	private bool _hatchOpen;
 	private bool _cruiseEngaged;
+	private bool _parked;
+	// Set by OnCollisionStay during a physics step, read (and cleared) in the next FixedUpdate. Unlike the touch
+	// counter it can't be left over from a contact whose exit never arrived (e.g. after a teleport)
+	private bool _touchingGround;
+	private Vector3 _parkedLocalPos;
+	private Quaternion _parkedLocalRot;
 	private float _cruiseMultiplier = 1;
 	private bool _cruiseBraking;
 	private float _brakeLabelHoldUntil;
@@ -130,6 +136,41 @@ public class Ship : GravityObject
 
 		_rb.AddForce(thrust, ForceMode.Acceleration);
 
+		// Inside a spinning habitat the ship's steering is relative to the turning floor, so its target orientation
+		// turns with the habitat (otherwise a parked or hovering ship would hold still while the floor turns under it)
+		var habitat = SpinHabitat.Containing(_rb.position, out _, out _);
+		if (habitat)
+		{
+			var w = habitat.AngularVelocity;
+			var turn = Quaternion.AngleAxis(w.magnitude * Mathf.Rad2Deg * Time.fixedDeltaTime, w);
+			_targetRot = turn * _targetRot;
+			_smoothedRot = turn * _smoothedRot;
+
+			// Parked on the floor with no thrust, stay put on it. Friction against a floor moving this fast lets the
+			// ship slide a few metres a minute, so its spot and heading are remembered in the habitat's own frame and
+			// it is held there (the corrections are a millimetre or so a step)
+			if (_touchingGround && _thrusterInput == Vector3.zero)
+			{
+				if (!_parked)
+				{
+					_parkedLocalPos = habitat.ToLocal(_rb.position);
+					_parkedLocalRot = Quaternion.Inverse(habitat.PhysicsRotation) * _rb.rotation;
+					_parked = true;
+				}
+
+				_rb.MovePosition(habitat.ToWorld(_parkedLocalPos));
+				_rb.MoveRotation(habitat.PhysicsRotation * _parkedLocalRot);
+				// Move with the floor, so the velocity is honest (for the HUD, and for a smooth take-off)
+				_rb.linearVelocity = habitat.VelocityAt(_rb.position);
+				_rb.angularVelocity = habitat.AngularVelocity;
+				_touchingGround = false;
+				return;
+			}
+		}
+
+		_parked = false;
+		_touchingGround = false;
+
 		if (_numCollisionTouches == 0)
 		{
 			_rb.MoveRotation(_smoothedRot);
@@ -195,6 +236,7 @@ public class Ship : GravityObject
 
 		if (_cruiseBraking)
 		{
+			_brakeLabelHoldUntil = Time.unscaledTime + 0.75f;
 			// Brake proportionally, with a little headroom, rather than slamming on full thrust
 			var braking = Mathf.Min(required * 1.2f, available);
 			return -relativeVelocity.normalized * braking;
@@ -203,24 +245,11 @@ public class Ship : GravityObject
 		return thrust * _cruiseMultiplier;
 	}
 
-	private void OnGUI()
-	{
-		if (!_cruiseEngaged || !_shipIsPiloted)
-		{
-			return;
-		}
-
-		if (_cruiseBraking)
-		{
-			_brakeLabelHoldUntil = Time.unscaledTime + 0.75f;
-		}
-
-		var showBraking = Time.unscaledTime < _brakeLabelHoldUntil;
-		var text = showBraking ? $"CRUISE  ×{_cruiseMultiplier:F0}  AUTO-BRAKING" : $"CRUISE  ×{_cruiseMultiplier:F0}";
-		var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperCenter, fontSize = 18, fontStyle = FontStyle.Bold };
-		style.normal.textColor = showBraking ? new Color(1f, 0.6f, 0.2f) : new Color(0.5f, 0.9f, 1f);
-		GUI.Label(new Rect(0, 20, Screen.width, 30), text, style);
-	}
+	// For the HUD
+	public bool CruiseEngaged => _cruiseEngaged && _shipIsPiloted;
+	public float CruiseMultiplier => _cruiseMultiplier;
+	public bool CruiseBraking => _cruiseBraking || Time.unscaledTime < _brakeLabelHoldUntil;
+	public Vector3 ThrusterInput => _thrusterInput;
 
 	/// Moves the ship instantly: rigidbody and transform together (so the physics step doesn't restore the old
 	/// transform), with the given velocity and orientation. Cruise is switched off.
@@ -266,10 +295,10 @@ public class Ship : GravityObject
 		{
 			if (Input.GetKeyDown(KeyCode.Return) && IsPiloted && Time.timeScale != 0)
 			{
-				var shipHud = FindObjectOfType<ShipHUD>();
-				if (shipHud.LockedBody)
+				var locked = Hud.Instance ? Hud.Instance.LockedBody : null;
+				if (locked)
 				{
-					TeleportToBody(shipHud.LockedBody);
+					TeleportToBody(locked);
 				}
 			}
 		}
@@ -317,10 +346,18 @@ public class Ship : GravityObject
 	private void StopPilotingShip()
 	{
 		_shipIsPiloted = false;
-		_pilot.transform.position = pilotSeatPoint.position;
-		_pilot.transform.rotation = pilotSeatPoint.rotation;
-		_pilot.Rigidbody.linearVelocity = _rb.linearVelocity;
+		// Place the astronaut from the ship's physics pose, not its transform. The transform is interpolated and trails
+		// the physics pose by up to one physics step, which at the ship's speed through the solar system is further
+		// than the length of the cabin, so the astronaut appeared outside the ship.
+		var seatLocalPos = transform.InverseTransformPoint(pilotSeatPoint.position);
+		var seatLocalRot = Quaternion.Inverse(transform.rotation) * pilotSeatPoint.rotation;
+		var seatPos = _rb.position + _rb.rotation * Vector3.Scale(seatLocalPos, transform.lossyScale);
+		var seatRot = _rb.rotation * seatLocalRot;
+		_pilot.transform.SetPositionAndRotation(seatPos, seatRot);
 		_pilot.gameObject.SetActive(true);
+		_pilot.Rigidbody.position = seatPos;
+		_pilot.Rigidbody.rotation = seatRot;
+		_pilot.Rigidbody.linearVelocity = _rb.linearVelocity;
 		window.SetActive(true);
 		_pilot.ExitFromSpaceship();
 	}
@@ -330,6 +367,25 @@ public class Ship : GravityObject
 		if (groundedMask == (groundedMask | (1 << other.gameObject.layer)))
 		{
 			_numCollisionTouches++;
+		}
+	}
+
+	private void OnCollisionStay(Collision other)
+	{
+		if (groundedMask != (groundedMask | (1 << other.gameObject.layer)))
+		{
+			return;
+		}
+
+		// Only real contact counts. With speculative collision detection the physics engine also reports contacts
+		// that the ship could reach within one step at its current speed, which near a fast-moving station is metres
+		for (var i = 0; i < other.contactCount; i++)
+		{
+			if (other.GetContact(i).separation < 0.05f)
+			{
+				_touchingGround = true;
+				return;
+			}
 		}
 	}
 

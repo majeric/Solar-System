@@ -15,6 +15,20 @@ public class PlayerController : GravityObject
 	public float jetpackRefuelTime = 2;
 	public float jetpackRefuelDelay = 2;
 
+	[Header("Floating in space")]
+	[Tooltip("Degrees per second of roll with Q and E while floating free")]
+	public float rollSpeed = 60;
+	[Tooltip("Height above the nearest surface beyond which the astronaut floats free: no auto-righting, and Q/E roll")]
+	public float freeFloatHeight = 50;
+	[Tooltip("How quickly the astronaut turns upright again when coming back near a surface")]
+	public float uprightSpeed = 2;
+
+	[Header("Swimming")]
+	[Tooltip("Swimming speed, in metres per second")]
+	public float swimSpeed = 4;
+	[Tooltip("Depth below the water's surface (measured at the player's origin) beyond which the astronaut swims rather than walks")]
+	public float swimDepth = 1.2f;
+
 	[Header("Mouse settings")] public float mouseSensitivityMultiplier = 1;
 	public float maxMouseSmoothTime = 0.3f;
 	public Vector2 pitchMinMax = new(-40, 85);
@@ -44,6 +58,10 @@ public class PlayerController : GravityObject
 	private Vector3 _smoothVRef;
 
 	private bool _isGrounded;
+	private bool _anchored;
+	private Vector3 _anchorLocal;
+	private bool _floatingFree;
+	private bool _swimming;
 
 	// Jetpack
 	private bool _usingJetpack;
@@ -115,6 +133,17 @@ public class PlayerController : GravityObject
 		// Movement input
 		_isGrounded = IsGrounded();
 		var input = new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical"));
+		_swimming = LiquidBody.DepthAt(_rb.position, out _) > swimDepth;
+		if (_swimming)
+		{
+			// Swim where you're looking (so you can dive by looking down), Space to rise and left Ctrl to sink.
+			// Floating and slowing down come from the water itself (LiquidBody).
+			var vertical = (Input.GetKey(KeyCode.Space) ? 1 : 0) - (Input.GetKey(KeyCode.LeftControl) ? 1 : 0);
+			_targetVelocity = (_cam.transform.TransformDirection(input.normalized) + transform.up * vertical * 0.8f) * swimSpeed;
+			_smoothVelocity = Vector3.SmoothDamp(_smoothVelocity, _targetVelocity, ref _smoothVRef, vSmoothTime);
+			return;
+		}
+
 		var running = Input.GetKey(KeyCode.LeftShift);
 		_targetVelocity = transform.TransformDirection(input.normalized) * (running ? runSpeed : walkSpeed);
 		_smoothVelocity = Vector3.SmoothDamp(_smoothVelocity, _targetVelocity, ref _smoothVRef, _isGrounded ? vSmoothTime : airSmoothTime);
@@ -126,9 +155,26 @@ public class PlayerController : GravityObject
 		{
 			_cam.transform.localEulerAngles = Vector3.right * _smoothPitch;
 			transform.Rotate(Vector3.up * Mathf.DeltaAngle(_smoothYawOld, _smoothYaw), Space.Self);
+
+			// Roll (Q/E) around the view direction while floating free
+			if (_floatingFree)
+			{
+				var roll = (Input.GetKey(KeyCode.Q) ? 1 : 0) - (Input.GetKey(KeyCode.E) ? 1 : 0);
+				if (roll != 0)
+				{
+					var rotation = Quaternion.AngleAxis(roll * rollSpeed * Time.fixedDeltaTime, _cam.transform.forward);
+					transform.rotation = rotation * transform.rotation;
+				}
+			}
 		}
 
-		//bool inWater = referenceBody
+		if (_swimming)
+		{
+			// No jumping, jetpack or sticking to the ground while swimming (Space swims up instead)
+			_usingJetpack = false;
+			return;
+		}
+
 		if (_isGrounded)
 		{
 			if (Input.GetKeyDown(KeyCode.Space))
@@ -173,9 +219,9 @@ public class PlayerController : GravityObject
 
 		if (_referenceBody)
 		{
-			var relativeVelocity = _rb.linearVelocity - _referenceBody.Velocity;
+			var relativeVelocity = _rb.linearVelocity - _referenceBody.VelocityAt(_rb.position);
 			// Don't cast ray down if player is jumping up from surface
-			if (relativeVelocity.y <= jumpForce * .5f)
+			if (Vector3.Dot(relativeVelocity, transform.up) <= jumpForce * .5f)
 			{
 				RaycastHit hit;
 				var offsetToFeet = feet.position - transform.position;
@@ -223,12 +269,54 @@ public class PlayerController : GravityObject
 
 		_rb.AddForce(LiquidBody.CalculateAcceleration(_rb.position, _rb.linearVelocity), ForceMode.Acceleration);
 
-		// Rotate to align with gravity up
-		var gravityUp = -gravityOfNearestBody.normalized;
-		transform.rotation = Quaternion.FromToRotation(transform.up, gravityUp) * transform.rotation;
+		// Inside a spinning habitat's ring, "down" is outwards from the spin axis, towards the floor. There is no extra
+		// force for it: the floor carries the astronaut round and pushes back on them (see SpinHabitat)
+		var habitat = SpinHabitat.Containing(_rb.position, out var spinUp, out var spinHeight);
+		// Standing still on a spinning habitat's floor, stay put on it. Friction against a floor moving this fast lets the
+		// astronaut creep a few metres a minute, so the spot on the floor is remembered in the habitat's own frame and
+		// any drift from it is folded into this step's move (a millimetre or so)
+		var anchorCorrection = Vector3.zero;
+		if (habitat)
+		{
+			gravityOfNearestBody = -spinUp;
+			nearestSurfaceDst = spinHeight;
+			_referenceBody = habitat.Body;
+
+			var idle = _isGrounded && _targetVelocity.sqrMagnitude < 1e-4f && _smoothVelocity.sqrMagnitude < 0.01f;
+			if (idle)
+			{
+				if (!_anchored)
+				{
+					_anchorLocal = habitat.ToLocal(_rb.position);
+					_anchored = true;
+				}
+
+				anchorCorrection = habitat.ToWorld(_anchorLocal) - _rb.position;
+				anchorCorrection -= spinUp * Vector3.Dot(anchorCorrection, spinUp);   // height is the floor's business
+			}
+			else
+			{
+				_anchored = false;
+			}
+		}
+		else
+		{
+			_anchored = false;
+		}
+
+		// Rotate to align with gravity up, unless floating free well above any surface (then the astronaut keeps whatever
+		// orientation it has, and can roll). Coming back near a surface, it turns upright smoothly rather than snapping.
+		_floatingFree = !_isGrounded && !_swimming && nearestSurfaceDst > freeFloatHeight;
+		if (!_floatingFree)
+		{
+			var gravityUp = -gravityOfNearestBody.normalized;
+			var upright = Quaternion.FromToRotation(transform.up, gravityUp) * transform.rotation;
+			var nearSurface = _isGrounded || nearestSurfaceDst < freeFloatHeight * 0.5f;
+			transform.rotation = nearSurface ? upright : Quaternion.Slerp(transform.rotation, upright, Time.fixedDeltaTime * uprightSpeed);
+		}
 
 		// Move
-		_rb.MovePosition(_rb.position + _smoothVelocity * Time.fixedDeltaTime);
+		_rb.MovePosition(_rb.position + _smoothVelocity * Time.fixedDeltaTime + anchorCorrection);
 	}
 
 	private void HandleEditorInput()
@@ -259,6 +347,10 @@ public class PlayerController : GravityObject
 	}
 
 	public Camera Camera => _cam;
+
+	/// Jetpack fuel, 0..1
+	public float JetpackFuel => _jetpackFuelPercent;
+
 
 	public Rigidbody Rigidbody => _rb;
 }

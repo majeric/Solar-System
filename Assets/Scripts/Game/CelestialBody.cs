@@ -9,7 +9,8 @@ public class CelestialBody : GravityObject
 	{
 		Planet,
 		Moon,
-		Sun
+		Sun,
+		Station
 	}
 
 	public BodyType bodyType;
@@ -20,6 +21,7 @@ public class CelestialBody : GravityObject
 
 	private Transform _meshHolder;
 	private Rigidbody _rb;
+	private SpinHabitat _spin;
 
 	// The simulation state is kept in double precision: at solar-system scale, float positions far from the
 	// origin can't represent the small per-step movement, which slowly corrupts orbits
@@ -42,6 +44,17 @@ public class CelestialBody : GravityObject
 	}
 
 	public Vector3 Position => _rb.position;
+
+	/// Velocity of the body's surface at a point: its orbital velocity, plus the spin for a rotating habitat
+	public Vector3 VelocityAt(Vector3 point)
+	{
+		if (!_spin)
+		{
+			_spin = GetComponent<SpinHabitat>();
+		}
+
+		return _spin ? _spin.VelocityAt(point) : Velocity;
+	}
 
 	private void Awake()
 	{

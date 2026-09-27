@@ -2,8 +2,9 @@ Shader "Celestial/Planet Rings"
 {
 	// Flat ring system around a planet. Radial bands come from layered 1D noise over the ring's radius (with a
 	// Cassini-style gap), lit from either side by the sun, and darkened where the planet blocks the sunlight.
-	// Mesh UV x = radius from the inner (0) to the outer (1) edge. The ring writes depth (alpha tested) so the gas
-	// giant's envelope, drawn afterwards from the depth texture, stops at the ring instead of painting over it.
+	// Mesh UV x = radius from the inner (0) to the outer (1) edge. The ring is drawn in the transparent queue, after the
+	// planet effects (which run after opaque geometry), and blends over them. It stays out of the depth buffer, so the
+	// planet effects never stop at it, and hides itself where it passes behind the planet's sphere.
 	Properties
 	{
 		_Color ("Orbit line colour", Color) = (0.9, 0.8, 0.6, 1)
@@ -17,7 +18,7 @@ Shader "Celestial/Planet Rings"
 	}
 	SubShader
 	{
-		Tags { "Queue" = "AlphaTest" "RenderType" = "TransparentCutout" "IgnoreProjector" = "True" }
+		Tags { "Queue" = "Transparent" "RenderType" = "Transparent" "IgnoreProjector" = "True" }
 
 		CGINCLUDE
 		#include "UnityCG.cginc"
@@ -54,7 +55,7 @@ Shader "Celestial/Planet Rings"
 		{
 			Tags { "LightMode" = "ForwardBase" }
 			Cull Off
-			ZWrite On
+			ZWrite Off
 			Blend SrcAlpha OneMinusSrcAlpha
 
 			CGPROGRAM
@@ -88,6 +89,19 @@ Shader "Celestial/Planet Rings"
 				float density = ringDensity(i.uv.x);
 				clip(density - 0.02);
 
+				// Behind the planet: the planet itself is drawn by the post effects and isn't in the depth buffer, so
+				// test the view ray against its sphere. Soft over the outer few percent, where the cloud tops thin out.
+				float3 toFrag = i.worldPos - _WorldSpaceCameraPos;
+				float fragDst = length(toFrag);
+				float3 viewDir = toFrag / fragDst;
+				float3 camToCentre = planetCentre - _WorldSpaceCameraPos;
+				float centreAlong = dot(camToCentre, viewDir);
+				float missDst = length(camToCentre - viewDir * centreAlong);
+				float entryDst = centreAlong - sqrt(max(0, planetRadius * planetRadius - missDst * missDst));
+				float behindPlanet = entryDst < fragDst && centreAlong > 0 ? 1 - smoothstep(planetRadius * 0.96, planetRadius * 1.005, missDst) : 0;
+				density *= 1 - behindPlanet;
+				clip(density - 0.02);
+
 				float3 colour = lerp(_InnerColour.rgb, _OuterColour.rgb, i.uv.x);
 				colour *= 0.75 + noise1(i.uv.x * 90 + 7) * 0.5;
 
@@ -103,40 +117,6 @@ Shader "Celestial/Planet Rings"
 				light *= lerp(0.06, 1, shadow);
 
 				return float4(colour * light * _Brightness, saturate(density));
-			}
-			ENDCG
-		}
-
-		// Depth (and shadows) for the alpha-tested ring, so post effects see it in the depth texture
-		Pass
-		{
-			Tags { "LightMode" = "ShadowCaster" }
-			Cull Off
-			ZWrite On
-
-			CGPROGRAM
-			#pragma vertex vert
-			#pragma fragment frag
-			#pragma multi_compile_shadowcaster
-
-			struct v2f
-			{
-				V2F_SHADOW_CASTER;
-				float2 uv : TEXCOORD1;
-			};
-
-			v2f vert(appdata_base v)
-			{
-				v2f o;
-				TRANSFER_SHADOW_CASTER_NORMALOFFSET(o)
-				o.uv = v.texcoord.xy;
-				return o;
-			}
-
-			float4 frag(v2f i) : SV_Target
-			{
-				clip(ringDensity(i.uv.x) - 0.3);
-				SHADOW_CASTER_FRAGMENT(i)
 			}
 			ENDCG
 		}

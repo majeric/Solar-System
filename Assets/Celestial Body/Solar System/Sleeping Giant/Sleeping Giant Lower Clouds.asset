@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 86e03ae1c11f77e4196ded87cc199c4a, type: 3}
+  m_Name: Sleeping Giant Lower Clouds
+  m_EditorClassIdentifier: Assembly-CSharp::CloudSettings
+  enabled: 1
+  shellRadius: {x: 0.8, y: 0.9}
+  cloudScale: 2
+  coverage: -0.8
+  densityMultiplier: 11.1
+  shapeNoiseWeights: {x: 1, y: 0.5, z: 0.1, w: 0}
+  detailNoiseScale: 8.57
+  detailNoiseWeight: 8
+  detailNoiseWeights: {x: 0.95, y: 0.42, z: 0.51}
+  weatherScale: 0.12
+  coverageVariation: 6
+  smallCloudRatio: 3
+  sizeVariation: 0.35
+  flowGuide: 0
+  flowSpeed: 1
+  flowOffset: 137
+  flowWarp: 1
+  stormClouds: 3
+  bottomFade: 0.01
+  topFade: 0.686
+  hazeColour: {r: 0.592, g: 0.46, b: 0.772, a: 1}
+  hazeOpticalDepth: 0.57
+  hazeFalloff: 3
+  colour: {r: 0.32, g: 0.1, b: 0.62, a: 1}
+  brightness: 1
+  atmosphereInfluence: 1
+  ambientStrength: 0.1
+  surfaceTint: 0
+  lightAbsorptionThroughCloud: 0.48
+  lightAbsorptionTowardSun: 0.25
+  darknessThreshold: 0.527
+  forwardScattering: 0.6
+  backScattering: 0.2
+  baseBrightness: 0.34
+  phaseFactor: 0.595
+  windSpeed: 0.005
+  numStepsMain: 32
+  numStepsLight: 5
+  rayOffsetStrength: 1

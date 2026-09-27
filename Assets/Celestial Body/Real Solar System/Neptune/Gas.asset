@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Gas
   m_EditorClassIdentifier: Assembly-CSharp::GasGiantSettings
   enabled: 1
+  renderEnvelope: 0
   gasShader: {fileID: 4800000, guid: 140396e62ca18ab45994da6108bee9f0, type: 3}
   noiseCompute: {fileID: 7200000, guid: ba677241f53ca9d4da5a01cdf9f1527c, type: 3}
   blueNoise: {fileID: 2800000, guid: 8886a14b14a1b44089f789c0b8c05643, type: 3}
@@ -30,6 +31,29 @@ MonoBehaviour:
   rotationSpeed: 0.004
   jetSpeed: 0.006
   flowCycle: 90
+  useFlowBake: 1
+  flowCompute: {fileID: 7200000, guid: dea343ef65488b0458b39f79be1abaa4, type: 3}
+  flowResolution: 1024
+  flowSeed: 5
+  flowSteps: 300
+  flowSupersample: 1
+  flowDuration: 1
+  flowJetStrength: 1.4
+  turbulenceStrength: 0.45
+  turbulenceScale: 3
+  turbulenceOctaves: 3
+  turbulenceEvolution: 1.2
+  vortexCount: 8
+  vortexSize: {x: 0.03, y: 0.1}
+  vortexSpin: 2.5
+  greatSpot: 1
+  colourNoise: 0.1
+  cloudHistory: 0.15
+  cloudSeedScale: 5
+  fineFlowTexels: 4
+  fineFlowStrength: 0
+  fineFlowOctaves: 4
+  fineFlowSpeed: 0.02
   colours:
     serializedVersion: 2
     key0: {r: 0.1, g: 0.2, b: 0.6, a: 1}
@@ -65,3 +89,5 @@ MonoBehaviour:
   sunIntensity: 1.2
   ambient: 0.04
   forwardScattering: 0.35
+  multipleScattering: 0.2
+  murkDepth: 4

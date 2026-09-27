@@ -15,7 +15,7 @@ MonoBehaviour:
   randomize: 0
   seed: 0
   terrainMaterial: {fileID: 2100000, guid: 75c9a22849854984d8eaff663ea2fd3d, type: 2}
-  hasAtmosphere: 1
+  hasAtmosphere: 0
   atmosphereSettings: {fileID: 11400000, guid: 4d34161235e81744c82b941dae23c7c7, type: 2}
   cloudSettings: {fileID: 11400000, guid: 302e78bc199b40b46bc9d206b99fb905, type: 2}
   extraCloudLayers:

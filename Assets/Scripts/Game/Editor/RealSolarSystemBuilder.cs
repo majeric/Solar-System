@@ -300,7 +300,10 @@ public static class RealSolarSystemBuilder
 		AssetDatabase.CreateAsset(shading, $"{dir}/Shading.asset");
 
 		// The core shape is the same for every gas giant
-		return SettingsHolder(dir, spec.name, source.shape, shading);
+		var holder = SettingsHolder(dir, spec.name, source.shape, shading);
+		// Cloud layers over a liquid core, in the planet's own colours (see LayeredGasGiantDesign)
+		LayeredGasGiantDesign.Apply(holder, dir, spec.name);
+		return holder;
 	}
 
 	// Cloud presets (Assets/Celestial Body/Clouds) for the bodies that have them; Earth's come with its shading
