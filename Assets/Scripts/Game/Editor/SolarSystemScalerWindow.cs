@@ -172,7 +172,6 @@ public class SolarSystemScalerWindow : EditorWindow
 				player.transform.position = ScaleCraftPosition(player.transform.position, originalPositions, originalRadii);
 				// Jump height stays the same when launch speed grows with sqrt(g)
 				player.jumpForce *= Mathf.Sqrt(gravityScale);
-				player.stickToGroundForce *= Mathf.Sqrt(gravityScale);
 				player.jetpackForce *= gravityScale;
 			}
 		}

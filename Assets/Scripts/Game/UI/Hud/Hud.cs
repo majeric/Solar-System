@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
@@ -183,9 +183,10 @@ public class Hud : MonoBehaviour
 			var toSun = (_sun.Position - position).normalized;
 			var elevation = Mathf.Asin(Mathf.Clamp(Vector3.Dot(toSun, up), -1, 1)) * Mathf.Rad2Deg;
 			lines.Add(($"Sun  {elevation:F0}° {(elevation > 0 ? "above" : "below")} horizon", false));
-			if (habitat)
+			var turning = habitat ? habitat : RotatingFrame.Of(body) as IRotatingFrame;
+			if (turning != null)
 			{
-				var next = NextSunCrossing(habitat, up, toSun, elevation > 0);
+				var next = NextSunCrossing(turning, up, toSun, elevation > 0);
 				if (next >= 0)
 				{
 					lines.Add(($"{(elevation > 0 ? "Sunset" : "Sunrise")}  in {FormatTime(next)}", false));
@@ -376,7 +377,7 @@ public class Hud : MonoBehaviour
 		// Reference for speeds: the locked body, else a habitat we're in, else the nearest surface
 		var habitat = SpinHabitat.Containing(position, out _, out _);
 		var reference = LockedBody ? LockedBody : habitat ? habitat.Body : Ship.NearestSurface(position, out _);
-		var relative = rb.linearVelocity - (reference ? reference.VelocityAt(position) : Vector3.zero);
+		var relative = _ship.Velocity - (reference ? reference.VelocityAt(position) : Vector3.zero);
 
 		// ---- markers on every body in view: the locked one amber, the aimed one brighter, the rest dim (nearest first)
 		if (LockedBody)
@@ -444,7 +445,7 @@ public class Hud : MonoBehaviour
 		// ---- target panel (right)
 		if (LockedBody)
 		{
-			DrawTargetPanel(LockedBody, position, rb.linearVelocity, size);
+			DrawTargetPanel(LockedBody, position, _ship.Velocity, size);
 		}
 
 		// ---- status bars (top) and message bar (bottom)
@@ -524,7 +525,19 @@ public class Hud : MonoBehaviour
 			}
 		}
 
-		rows.Add(($"Surface gravity  {body.surfaceGravity:F1} m/s²", false));
+		if (body.TryGetComponent(out SpinHabitat spin))
+		{
+			rows.Add(($"Spin gravity  {spin.spinGravity / 9.81f:F2} g", false));
+		}
+		else
+		{
+			rows.Add(($"Surface gravity  {body.surfaceGravity:F1} m/s²", false));
+		}
+
+		if (body.TryGetComponent(out PlanetRotation rotation) && !float.IsInfinity(rotation.Period))
+		{
+			rows.Add(($"Day length  {FormatTime(Mathf.Abs(rotation.Period))}", false));
+		}
 		DrawPanel(new Vector2(size.x - PanelInset - PanelWidth, size.y * 0.5f + 190), $"Target  {body.bodyName}", rows);
 	}
 
@@ -599,10 +612,10 @@ public class Hud : MonoBehaviour
 		return Mathf.Exp(-h01 * atmosphere.densityFalloff) * (1 - h01);
 	}
 
-	/// Seconds until the sun crosses the local horizon in a spinning habitat (the floor turns with the spin)
-	private static float NextSunCrossing(SpinHabitat habitat, Vector3 up, Vector3 toSun, bool sunIsUp)
+	/// Seconds until the sun crosses the local horizon on turning ground (a rotating planet or a spinning habitat)
+	private static float NextSunCrossing(IRotatingFrame ground, Vector3 up, Vector3 toSun, bool sunIsUp)
 	{
-		var omega = habitat.AngularVelocity;
+		var omega = ground.AngularVelocity;
 		var rate = omega.magnitude;
 		if (rate < 1e-5f)
 		{

@@ -21,6 +21,102 @@ HUB_R, HUB_Z = 110.0, (-320.0, 160.0)
 SPOKES = 6
 PAD_Z = -100.0      # landing pad across the floor: on the -z half, away from the sunlit rim's wall shadow
 SEED = 3
+VILLAS_AND_TREES = False   # the old box villas and cone trees; the gardens are now planted in Unity from CC0 models
+
+# ---------------------------------------------------------------- rolling hills
+# The lawns roll: gentle overlapping hills (gaussian bumps), flat along the canal paths and the street lamps, rising
+# towards the walls so the canal runs down a shallow valley. Settlements stand on level terraces cut into the hills;
+# each is marked in the model by an empty "Site_<name>_r<radius>" for the Unity tools (FairWeatherBuildings.cs), which
+# also keep the gardens off them.
+HILLS = True
+# The floor (lawns, paths, canal) is now generated in Unity by the Fair Weather generator (Terrain nodes; see
+# docs/fair-weather/procedural-plan.md): the build leaves the floor open and keeps the walls, hull and hub
+FLOOR_IN_UNITY = True
+HILL_SEED = 11
+HILL_COUNT = 70
+TERRAIN_STEPS_T = 8        # terrain subdivisions per ring facet (about 12 m)
+TERRAIN_STEP_Z = 10.0      # and across the ring, metres
+# Sites, in Unity's angle round the ring (degrees; the landing pad is at 180) and axial offset (m), terrace radius (m)
+SITES = [
+    ("PortVillage", 187, -92, 50),
+    ("Fernside", 15, 150, 45),
+    ("OrchardFarm", 45, -72, 40),
+    ("Millbrook", 88, -108, 45),
+    ("CircleGreen", 114, 140, 40),
+    ("RidgeHall", 129, 112, 42),
+    ("Hollowmere", 150, -108, 45),
+    ("Highfield", 205, 88, 45),
+    ("Windhill", 245, 142, 45),
+    ("Bankside", 275, -90, 42),
+    ("LongmeadowFarm", 322, -145, 42),
+    ("Seaview", 356, 96, 42),
+]
+
+
+def unity_deg_to_th(deg):
+    """Unity's ring angle (x = cos, z = sin in Fair Weather's local space) to the build's th: the FBX export turns
+    Blender (x, y, z) into Unity (-x, z, -y), so Unity's angle is th + 180 degrees"""
+    return math.radians(deg - 180.0)
+
+
+def smoothstep(e0, e1, x):
+    t = max(0.0, min(1.0, (x - e0) / (e1 - e0)))
+    return t * t * (3 - 2 * t)
+
+
+def _ang_dist(th0, th1):
+    d = (th0 - th1) % (2 * math.pi)
+    return min(d, 2 * math.pi - d) * R
+
+
+_hills = None
+
+
+def _hill_list():
+    global _hills
+    if _hills is None:
+        rng = random.Random(HILL_SEED)
+        _hills = []
+        for _ in range(HILL_COUNT):
+            side = rng.choice((1, -1))
+            _hills.append((rng.uniform(0, 2 * math.pi), side * rng.uniform(75, 205), rng.uniform(40, 110), rng.uniform(5, 18)))
+    return _hills
+
+
+def raw_height(th, z):
+    """Hill height above the flat floor (metres, towards the axis) before the terraces"""
+    if not HILLS:
+        return 0.0
+    h = 0.0
+    for th_i, z_i, sigma, height in _hill_list():
+        d2 = _ang_dist(th, th_i) ** 2 + (z - z_i) ** 2
+        if d2 < (3 * sigma) ** 2:
+            h += height * math.exp(-d2 / (2 * sigma * sigma))
+    return min(h, 26.0) * smoothstep(52, 88, abs(z))
+
+
+def _terraces():
+    out = [(0.0, PAD_Z, 75.0, 0.0)]   # the landing pad and its approach stay level with the paths
+    for name, deg, z, radius in SITES:
+        th = unity_deg_to_th(deg)
+        out.append((th, z, radius, raw_height(th, z)))
+    return out
+
+
+_terrace_list = None
+
+
+def terrain_height(th, z):
+    """Height of the lawn above the flat floor, with the terraces levelled"""
+    global _terrace_list
+    if _terrace_list is None:
+        _terrace_list = _terraces()
+    h = raw_height(th, z)
+    for th_i, z_i, radius, level in _terrace_list:
+        d = math.hypot(_ang_dist(th, th_i), z - z_i)
+        w = 1.0 - smoothstep(radius, radius * 1.7, d)
+        h = h + (level - h) * w
+    return h
 
 PALETTE = {
     "Hull":      ("E9E7E1", 0.5, 0.0),
@@ -76,6 +172,15 @@ def frame(th):
     return (Vector((-math.sin(th), math.cos(th), 0)), Vector((0, 0, 1)), Vector((-math.cos(th), -math.sin(th), 0)))
 
 
+def floor_r_at(th):
+    """Radius of the flat facet's surface under angle th, with facets between the loft's segment corners (which
+    sit at R)"""
+    step = 2 * math.pi / SEGS
+    k = math.floor(th / step)
+    d = th - (k + 0.5) * step
+    return R * math.cos(step / 2) / math.cos(d)
+
+
 def floor_r(th):
     """Radius of the flat floor facet under angle th."""
     step = 2 * math.pi / SEGS
@@ -88,6 +193,7 @@ class Builder:
     def __init__(self, name):
         self.name = name
         self.bm = bmesh.new()
+        self.terrain_faces = []
 
     def box(self, c, size, mat, axes, taper=1.0):
         """Oriented box; axes = (x, y, z) unit vectors, taper scales the +z end."""
@@ -135,11 +241,45 @@ class Builder:
         for s in range(first, last):
             a, b = rings[s], rings[s + 1]
             for e in range(n if closed else n - 1):
+                mat = mat_fn(s, e)
+                if mat is None:
+                    continue   # left open, for the terrain to fill
                 f = self.bm.faces.new((a[e], a[(e + 1) % n], b[(e + 1) % n], b[e]))
-                f.material_index = MAT[mat_fn(s, e)]
+                f.material_index = MAT[mat]
+
+    def terrain(self, th0, th1, bands):
+        """Hilly lawn between two ring angles, over the given (z0, z1) bands, in triangles (flat-shaded facets)"""
+        steps_t = TERRAIN_STEPS_T
+        for z0, z1 in bands:
+            steps_z = max(1, int(round(abs(z1 - z0) / TERRAIN_STEP_Z)))
+            grid = []
+            for i in range(steps_t + 1):
+                th = th0 + (th1 - th0) * i / steps_t
+                row = []
+                for j in range(steps_z + 1):
+                    z = z0 + (z1 - z0) * j / steps_z
+                    row.append(self.bm.verts.new(polar(floor_r_at(th) - terrain_height(th, z), th, z)))
+                grid.append(row)
+            for i in range(steps_t):
+                for j in range(steps_z):
+                    a, b, c, d = grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]
+                    zc = abs(z0 + (z1 - z0) * (j + 0.5) / steps_z)
+                    mat = MAT["GrassDark" if zc > 170 else "Grass"]
+                    for tri in ((a, b, c), (a, c, d)):
+                        f = self.bm.faces.new(tri)
+                        f.material_index = mat
+                        self.terrain_faces.append(f)
 
     def finish(self, mats, collection):
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces[:])
+        # The terrain is a loose sheet, and with the flat lawns left out of the loft the canal and paths are a loose
+        # strip too, so the recalculation can't tell which side is up: face all the floor towards the axis
+        floor = {MAT[n] for n in ("Grass", "GrassDark", "Path", "Water")}
+        for f in self.bm.faces:
+            if f.material_index in floor:
+                c = f.calc_center_median()
+                if f.normal.dot(Vector((-c.x, -c.y, 0))) < 0:
+                    f.normal_flip()
         for f in self.bm.faces:
             f.smooth = False
         me = bpy.data.meshes.new(self.name)
@@ -182,7 +322,12 @@ def build():
         if e == 4:
             return "Wall"                                # inner wall face (-z)
         if 5 <= e < 5 + len(strips):
-            return strips[e - 5][2]
+            name = strips[e - 5][2]
+            if FLOOR_IN_UNITY:
+                return None                              # the Unity terrain is the floor
+            if HILLS and name.startswith("Grass"):
+                return None                              # the terrain covers the lawns
+            return name
         if e == 5 + len(strips):
             return "Wall"                                # inner wall face (+z)
         return "Hull"                                    # wall top (+z)
@@ -191,6 +336,9 @@ def build():
     for c in range(CHUNKS):
         ring = Builder(f"Ring_{c:02d}")
         ring.loft(section, SEGS, ring_mat, span=(c * per, (c + 1) * per))
+        if HILLS and not FLOOR_IN_UNITY:
+            th0, th1 = 2 * math.pi * c * per / SEGS, 2 * math.pi * (c + 1) * per / SEGS
+            ring.terrain(th0, th1, [(40, HALF_W), (-HALF_W, -40)])
         chunk_obs.append(ring.finish(mats, col))
 
     # ---------------------------------------------------------------- hull ribs + wall-top light strips (visual)
@@ -232,7 +380,7 @@ def build():
     for s in range(SEGS):
         th0 = 2 * math.pi * s / SEGS
         town, trees = towns[s * CHUNKS // SEGS], tree_bs[s * CHUNKS // SEGS]
-        if s in landing_segs:
+        if s in landing_segs or not VILLAS_AND_TREES:
             continue
         for side in (1, -1):
             if rng.random() < 0.55:
@@ -333,6 +481,13 @@ def build():
     col.objects.link(marker)
     marker.location = polar(floor_r(0.0), 0.0, PAD_Z)
     marker.parent = root
+    # settlement terraces, for the Unity tools
+    for name, deg, z, radius in SITES:
+        th = unity_deg_to_th(deg)
+        site = bpy.data.objects.new(f"Site_{name}_r{radius}", None)
+        col.objects.link(site)
+        site.location = polar(floor_r_at(th) - terrain_height(th, z), th, z)
+        site.parent = root
     return root
 
 

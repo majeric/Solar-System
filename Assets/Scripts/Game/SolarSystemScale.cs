@@ -94,7 +94,6 @@ public class SolarSystemScale : MonoBehaviour
 		{
 			KeepCraftOnSurface(player.transform, player.GetComponent<Rigidbody>(), originalPositions, originalVelocities, originalRadii);
 			player.jetpackForce *= gravityScale;
-			player.stickToGroundForce *= gravityScale;
 			if (gravityScale > 1f)
 			{
 				player.jumpForce *= Mathf.Sqrt(gravityScale);

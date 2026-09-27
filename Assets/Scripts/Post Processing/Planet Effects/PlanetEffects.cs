@@ -238,6 +238,19 @@ public class PlanetEffects : PostProcessingEffect
 			if (cam != null && !cam.orthographic)
 			{
 				GeometryUtility.CalculateFrustumPlanes(cam, frustumPlanes);
+				// The water first, so the air in front of it hazes it
+				foreach (var water in HabitatWater.All)
+				{
+					if (water.IsVisible(frustumPlanes))
+					{
+						var material = water.GetMaterial();
+						if (material)
+						{
+							postProcessingMaterials.Add(material);
+						}
+					}
+				}
+
 				foreach (var habitat in HabitatAtmosphere.All)
 				{
 					if (habitat.IsVisible(frustumPlanes))

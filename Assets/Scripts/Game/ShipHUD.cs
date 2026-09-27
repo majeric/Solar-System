@@ -133,7 +133,7 @@ public class ShipHUD : MonoBehaviour
 		vertical *= Mathf.Sign(Vector3.Dot(vertical, camT.up));
 
 		// Calculate relative velocity
-		var relativeVelocityWorldSpace = ship.Rigidbody.linearVelocity - planet.VelocityAt(ship.Rigidbody.position);
+		var relativeVelocityWorldSpace = ship.Velocity - planet.VelocityAt(ship.Rigidbody.position);
 		//Debug.Log(relativeVelocityWorldSpace +"   player: " + player.velocity + "  planet: " + planet.Velocity);
 		var vx = -Vector3.Dot(relativeVelocityWorldSpace, horizontal);
 		var vy = -Vector3.Dot(relativeVelocityWorldSpace, vertical);
@@ -247,7 +247,7 @@ public class ShipHUD : MonoBehaviour
 	private Vector3 CalculateRelativeVelocity(CelestialBody body)
 	{
 		var dirToBody = (body.transform.position - camT.position).normalized;
-		var relativeVelocityWorldSpace = ship.Rigidbody.linearVelocity - body.Velocity;
+		var relativeVelocityWorldSpace = ship.Velocity - body.Velocity;
 
 		// Calculate horizontal/vertical axes relative to direction toward planet
 		var horizontal = Vector3.Cross(dirToBody, camT.up).normalized;

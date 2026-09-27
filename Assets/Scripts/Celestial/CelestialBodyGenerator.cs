@@ -466,6 +466,39 @@ public class CelestialBodyGenerator : MonoBehaviour
 	private void OnDestroy()
 	{
 		ReleaseAllBuffers();
+
+		// Generated meshes and materials are marked DontSave, which also means Unity never frees them by itself: without
+		// this every play session leaked the planets' meshes (hundreds of MB) until the editor ran out of memory
+		if (lodMeshes != null)
+		{
+			foreach (var mesh in lodMeshes)
+			{
+				DestroyGenerated(mesh);
+			}
+
+			lodMeshes = null;
+		}
+
+		DestroyGenerated(collisionMesh);
+		DestroyGenerated(previewMesh);
+		DestroyGenerated(terrainMatInstance);
+	}
+
+	private static void DestroyGenerated(Object generated)
+	{
+		if (generated == null)
+		{
+			return;
+		}
+
+		if (Application.isPlaying)
+		{
+			Destroy(generated);
+		}
+		else
+		{
+			DestroyImmediate(generated);
+		}
 	}
 
 	private bool CanGenerateMesh()

@@ -46,29 +46,63 @@ public class GameSetUp : MonoBehaviour
 			else if (startBody)
 			{
 				var centre = startBody.transform.position;
-				var ground = FindLandingSpot(out var up);
+				var ground = FindLandingSpot(startBody, out var up);
 
 				// Move the rigidbodies as well as the transforms: both are interpolated, and interpolation would
 				// otherwise write their old physics positions back over the transforms before the next physics step
 				Place(player.transform, player.Rigidbody, ground + up * 2);
 				player.transform.rotation = Quaternion.FromToRotation(player.transform.up, up) * player.transform.rotation;
-				player.SetVelocity(startBody.Velocity);
+				player.SetVelocity(startBody.VelocityAt(player.Rigidbody.position));
 
 				var side = Vector3.Cross(up, Vector3.forward).normalized;
 				var shipGround = centre + (ground + side * 25 - centre).normalized * (ground - centre).magnitude;
 				Place(ship.transform, ship.Rigidbody, shipGround + up * 6);
 				ship.transform.rotation = Quaternion.FromToRotation(ship.transform.up, up) * ship.transform.rotation;
 				ship.Rigidbody.rotation = ship.transform.rotation;
-				ship.SetVelocity(startBody.Velocity);
+				ship.SetVelocity(startBody.VelocityAt(ship.Rigidbody.position));
 				ship.ToggleHatch();
 				Physics.SyncTransforms();
 			}
 		}
 	}
 
-	// A point on dry land on the sunlit side of the start body: rays are cast down onto the terrain from above,
-	// sweeping out from just off the subsolar point, and the first hit above sea level wins. Outputs local "up".
-	private Vector3 FindLandingSpot(out Vector3 up)
+	/// Debug: stand the astronaut on a body's surface, on dry land on its sunlit side (or on a habitat's floor beside
+	/// its landing pad), moving with the ground. Returns false if it has no surface to stand on (the sun).
+	public static bool PlacePlayerOnSurface(CelestialBody body, PlayerController player)
+	{
+		if (body.bodyType == CelestialBody.BodyType.Sun)
+		{
+			return false;
+		}
+
+		Vector3 position;
+		Quaternion rotation;
+		if (body.TryGetComponent(out SpinHabitat habitat))
+		{
+			var marker = FindChild(habitat.transform, "LandingPadMarker");
+			var pad = habitat.PhysicsPosition(marker ? marker : habitat.transform);
+			habitat.TryGetUp(pad, out var floorUp, out _);
+			position = pad + habitat.Axis * 45 + floorUp * 2;
+			rotation = Quaternion.LookRotation(-habitat.Axis, floorUp);
+		}
+		else
+		{
+			var ground = FindLandingSpot(body, out var up);
+			position = ground + up * 2;
+			rotation = Quaternion.FromToRotation(player.transform.up, up) * player.transform.rotation;
+		}
+
+		Place(player.transform, player.Rigidbody, position);
+		player.transform.rotation = rotation;
+		player.Rigidbody.rotation = rotation;
+		player.SetVelocity(body.VelocityAt(position));
+		Physics.SyncTransforms();
+		return true;
+	}
+
+	// A point on dry land on the sunlit side of a body: rays are cast down onto the terrain from above, sweeping out
+	// from just off the subsolar point, and the first hit above sea level wins. Outputs local "up".
+	private static Vector3 FindLandingSpot(CelestialBody startBody, out Vector3 up)
 	{
 		var centre = startBody.transform.position;
 		var toSun = Vector3.right;

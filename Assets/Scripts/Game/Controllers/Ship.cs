@@ -38,6 +38,9 @@ public class Ship : GravityObject
 	// Set by OnCollisionStay during a physics step, read (and cleared) in the next FixedUpdate. Unlike the touch
 	// counter it can't be left over from a contact whose exit never arrived (e.g. after a teleport)
 	private bool _touchingGround;
+	private CelestialBody _groundBody;
+	private float _settledFor;
+	private IRotatingFrame _parkedOn;
 	private Vector3 _parkedLocalPos;
 	private Quaternion _parkedLocalRot;
 	private float _cruiseMultiplier = 1;
@@ -146,29 +149,60 @@ public class Ship : GravityObject
 			_targetRot = turn * _targetRot;
 			_smoothedRot = turn * _smoothedRot;
 
-			// Parked on the floor with no thrust, stay put on it. Friction against a floor moving this fast lets the
-			// ship slide a few metres a minute, so its spot and heading are remembered in the habitat's own frame and
-			// it is held there (the corrections are a millimetre or so a step)
-			if (_touchingGround && _thrusterInput == Vector3.zero)
-			{
-				if (!_parked)
-				{
-					_parkedLocalPos = habitat.ToLocal(_rb.position);
-					_parkedLocalRot = Quaternion.Inverse(habitat.PhysicsRotation) * _rb.rotation;
-					_parked = true;
-				}
-
-				_rb.MovePosition(habitat.ToWorld(_parkedLocalPos));
-				_rb.MoveRotation(habitat.PhysicsRotation * _parkedLocalRot);
-				// Move with the floor, so the velocity is honest (for the HUD, and for a smooth take-off)
-				_rb.linearVelocity = habitat.VelocityAt(_rb.position);
-				_rb.angularVelocity = habitat.AngularVelocity;
-				_touchingGround = false;
-				return;
-			}
 		}
 
-		_parked = false;
+		// Parked on turning ground (a habitat's floor, a rotating planet) with no thrust, stay put on it. Friction
+		// against ground moving this fast lets the ship slide a few metres a minute, so its spot and heading are
+		// remembered in the ground's own frame and it is held there (the corrections are a millimetre or so a step)
+		var ground = _touchingGround ? RotatingFrame.Of(_groundBody) : null;
+
+		// Only park once the ship has settled on its skis: resting on the ground, neither sliding nor rocking relative
+		// to it, for a moment. Locking at the first touch froze it mid-tip, balanced on one ski
+		if (ground != null && _thrusterInput == Vector3.zero && !_parked)
+		{
+			var slide = (_rb.linearVelocity - ground.VelocityAt(_rb.worldCenterOfMass)).magnitude;
+			var rock = (_rb.angularVelocity - ground.AngularVelocity).magnitude;
+			_settledFor = slide < 0.3f && rock < 0.05f ? _settledFor + Time.fixedDeltaTime : 0;
+		}
+		else if (ground == null || _thrusterInput != Vector3.zero)
+		{
+			_settledFor = 0;
+		}
+
+		// Parked, the ship becomes kinematic and is carried round with the ground. Kept dynamic and put back in place
+		// each step, its hull jumped a little every step as far as the physics engine could tell, and shoved anyone
+		// walking inside it (up the sloped hull and out). Moved kinematically, like the habitat itself, the engine knows
+		// how its surfaces move. Thrust (or a teleport) makes it dynamic again.
+		if (!_parked && ground != null && _thrusterInput == Vector3.zero && _settledFor > 0.5f && !WalkProbe.DisableShipParking)
+		{
+			_parkedOn = ground;
+			_parkedLocalPos = ground.ToLocal(_rb.position);
+			_parkedLocalRot = Quaternion.Inverse(ground.PhysicsRotation) * _rb.rotation;
+			_parked = true;
+			_rb.isKinematic = true;
+		}
+
+		if (_parked && _thrusterInput != Vector3.zero)
+		{
+			Unpark();
+		}
+
+		if (_parked)
+		{
+			// A kinematic target is where the body will be at the end of this step, so aim for where the ground will be
+			// then (the ground's pose here is its pose at the start of the step; at orbital speed, metres behind)
+			var dt = Time.fixedDeltaTime;
+			var now = _parkedOn.ToWorld(_parkedLocalPos);
+			var w = _parkedOn.AngularVelocity;
+			var turn = Quaternion.AngleAxis(w.magnitude * Mathf.Rad2Deg * dt, w);
+			_rb.MovePosition(now + _parkedOn.VelocityAt(now) * dt);
+			_rb.MoveRotation(turn * _parkedOn.PhysicsRotation * _parkedLocalRot);
+			_targetRot = _rb.rotation;
+			_smoothedRot = _rb.rotation;
+			_touchingGround = false;
+			return;
+		}
+
 		_touchingGround = false;
 
 		if (_numCollisionTouches == 0)
@@ -251,10 +285,36 @@ public class Ship : GravityObject
 	public bool CruiseBraking => _cruiseBraking || Time.unscaledTime < _brakeLabelHoldUntil;
 	public Vector3 ThrusterInput => _thrusterInput;
 
+	/// Back to a free (dynamic) body, moving with the ground it was parked on
+	public void Unpark()
+	{
+		if (!_parked)
+		{
+			return;
+		}
+
+		_parked = false;
+		_settledFor = 0;
+		_rb.isKinematic = false;
+		_rb.linearVelocity = _parkedOn.VelocityAt(_rb.worldCenterOfMass);
+		_rb.angularVelocity = _parkedOn.AngularVelocity;
+	}
+
+	/// Velocity of the ship's hull at a point: carried round by the ground while parked (a kinematic rigidbody doesn't
+	/// report the velocity it is moved with), else the rigidbody's own
+	public Vector3 VelocityAt(Vector3 point)
+	{
+		return _parked ? _parkedOn.VelocityAt(point) : _rb.GetPointVelocity(point);
+	}
+
+	/// Velocity of the ship as a whole (its centre of mass)
+	public Vector3 Velocity => VelocityAt(_rb.worldCenterOfMass);
+
 	/// Moves the ship instantly: rigidbody and transform together (so the physics step doesn't restore the old
 	/// transform), with the given velocity and orientation. Cruise is switched off.
 	public void TeleportTo(Vector3 position, Vector3 velocity, Quaternion rotation)
 	{
+		Unpark();
 		_rb.position = position;
 		_rb.rotation = rotation;
 		transform.SetPositionAndRotation(position, rotation);
@@ -268,6 +328,7 @@ public class Ship : GravityObject
 
 	private void TeleportToBody(CelestialBody body)
 	{
+		Unpark();
 		_rb.linearVelocity = body.Velocity;
 		var normalized = (transform.position - body.transform.position).normalized;
 		_rb.MovePosition(body.transform.position + normalized * (body.radius * 2));
@@ -353,11 +414,30 @@ public class Ship : GravityObject
 		var seatLocalRot = Quaternion.Inverse(transform.rotation) * pilotSeatPoint.rotation;
 		var seatPos = _rb.position + _rb.rotation * Vector3.Scale(seatLocalPos, transform.lossyScale);
 		var seatRot = _rb.rotation * seatLocalRot;
+
+		// The seat is tucked into the console, so standing up there would put the astronaut inside it (and the physics
+		// engine would shove them into a corner). Step back from the seat to the first spot the capsule fits, facing
+		// forward. Checked before the astronaut is switched on, so their own collider isn't in the way.
+		var up = _rb.rotation * Vector3.up;
+		var back = _rb.rotation * Vector3.back;
+		var capsule = _pilot.GetComponent<CapsuleCollider>();
+		var halfLine = Mathf.Max(0, capsule.height * 0.5f - capsule.radius);
+		for (var step = 0f; step <= 4f; step += 0.1f)
+		{
+			var centre = seatPos + back * step;
+			if (!Physics.CheckCapsule(centre + up * halfLine, centre - up * halfLine, capsule.radius, ~0, QueryTriggerInteraction.Ignore))
+			{
+				seatPos = centre;
+				break;
+			}
+		}
+
+		seatRot = Quaternion.LookRotation(_rb.rotation * Vector3.forward, up);
 		_pilot.transform.SetPositionAndRotation(seatPos, seatRot);
 		_pilot.gameObject.SetActive(true);
 		_pilot.Rigidbody.position = seatPos;
 		_pilot.Rigidbody.rotation = seatRot;
-		_pilot.Rigidbody.linearVelocity = _rb.linearVelocity;
+		_pilot.Rigidbody.linearVelocity = VelocityAt(seatPos);
 		window.SetActive(true);
 		_pilot.ExitFromSpaceship();
 	}
@@ -384,6 +464,7 @@ public class Ship : GravityObject
 			if (other.GetContact(i).separation < 0.05f)
 			{
 				_touchingGround = true;
+				_groundBody = other.collider.GetComponentInParent<CelestialBody>();
 				return;
 			}
 		}
@@ -399,6 +480,7 @@ public class Ship : GravityObject
 
 	public void SetVelocity(Vector3 velocity)
 	{
+		Unpark();
 		_rb.linearVelocity = velocity;
 	}
 

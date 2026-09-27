@@ -1,0 +1,200 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace FairWeather
+{
+	/// Fair Weather's ground, built when the scene loads from the generator's grids (height and colour, a few MB)
+	/// rather than stored as meshes (hundreds of MB). One object per ring chunk, each with four levels of detail and a
+	/// collider. The generator calls Rebuild for just the chunks it changed.
+	[ExecuteAlways]
+	public class FairWeatherTerrain : MonoBehaviour
+	{
+		public TextAsset heightGrid;
+		public TextAsset colourGrid;
+		public Material material;
+		[Tooltip("Grid step per level of detail, in grid cells (a cell is about 2 m)")]
+		public int[] lodStrides = { 1, 2, 4, 8 };
+		[Tooltip("Screen height below which each level of detail hands over to the next")]
+		public float[] lodHeights = { 0.5f, 0.2f, 0.07f, 0f };
+		[Tooltip("Which level of detail the collider uses")]
+		public int colliderLod = 1;
+		[Tooltip("Depth of the skirts along each chunk's ends, hiding cracks between different levels of detail")]
+		public float skirtDepth = 3;
+
+		private RingGrid _height, _colour;
+		private readonly GameObject[] _chunks = new GameObject[RingSpace.Chunks];
+		private readonly List<Mesh> _meshes = new();
+
+		private void OnEnable()
+		{
+			Load();
+			for (var c = 0; c < RingSpace.Chunks; c++) Build(c);
+		}
+
+		private void OnDisable()
+		{
+			for (var c = 0; c < RingSpace.Chunks; c++)
+			{
+				if (_chunks[c]) DestroyImmediate(_chunks[c]);
+				_chunks[c] = null;
+			}
+
+			// Generated meshes aren't saved with anything, so they must be freed by hand
+			foreach (var mesh in _meshes)
+			{
+				if (mesh) DestroyImmediate(mesh);
+			}
+
+			_meshes.Clear();
+		}
+
+		private void Load()
+		{
+			_height = heightGrid ? RingGrid.Load(heightGrid.bytes) : null;
+			_colour = colourGrid ? RingGrid.Load(colourGrid.bytes) : null;
+		}
+
+		/// Reload the grids and rebuild some chunks (null: all)
+		public void Rebuild(IEnumerable<int> chunks = null)
+		{
+			Load();
+			if (chunks == null)
+			{
+				OnDisable();
+				for (var c = 0; c < RingSpace.Chunks; c++) Build(c);
+				return;
+			}
+
+			foreach (var c in chunks)
+			{
+				if (_chunks[c])
+				{
+					foreach (var filter in _chunks[c].GetComponentsInChildren<MeshFilter>())
+					{
+						_meshes.Remove(filter.sharedMesh);
+						DestroyImmediate(filter.sharedMesh);
+					}
+
+					DestroyImmediate(_chunks[c]);
+				}
+
+				Build(c);
+			}
+		}
+
+		/// Height of the ground at a ring-space point (the generator's grid)
+		public float Height(float s, float a) => _height?.Sample(s, a) ?? 0;
+
+		private void Build(int chunk)
+		{
+			if (_height == null || _colour == null) return;
+
+			var chunkObject = new GameObject($"Terrain_{chunk:00}") { hideFlags = HideFlags.DontSave | HideFlags.NotEditable, layer = gameObject.layer };
+			chunkObject.transform.SetParent(transform, false);
+			var lods = new LOD[lodStrides.Length];
+			for (var lod = 0; lod < lodStrides.Length; lod++)
+			{
+				var mesh = BuildMesh(chunk, lodStrides[lod], lod == colliderLod);
+				var lodObject = new GameObject($"LOD{lod}") { hideFlags = HideFlags.DontSave | HideFlags.NotEditable, layer = gameObject.layer };
+				lodObject.transform.SetParent(chunkObject.transform, false);
+				lodObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+				var meshRenderer = lodObject.AddComponent<MeshRenderer>();
+				meshRenderer.sharedMaterial = material;
+				meshRenderer.shadowCastingMode = lod <= 1 ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+				lods[lod] = new LOD(lodHeights[Mathf.Min(lod, lodHeights.Length - 1)], new Renderer[] { meshRenderer });
+				if (lod == colliderLod)
+				{
+					chunkObject.AddComponent<MeshCollider>().sharedMesh = mesh;
+				}
+			}
+
+			var group = chunkObject.AddComponent<LODGroup>();
+			group.SetLODs(lods);
+			group.RecalculateBounds();
+			_chunks[chunk] = chunkObject;
+		}
+
+		/// The ground's normal from the height grid itself (not per mesh), so neighbouring chunks shade seamlessly
+		private Vector3 Normal(float s, float a)
+		{
+			const float d = 1.5f;
+			var along = RingSpace.ToLocal(s + d, a, _height.Sample(s + d, a)) - RingSpace.ToLocal(s - d, a, _height.Sample(s - d, a));
+			var across = RingSpace.ToLocal(s, a + d, _height.Sample(s, a + d)) - RingSpace.ToLocal(s, a - d, _height.Sample(s, a - d));
+			var n = Vector3.Cross(along, across).normalized;
+			return Vector3.Dot(n, RingSpace.Up(s)) < 0 ? -n : n;
+		}
+
+		private Mesh BuildMesh(int chunk, int stride, bool forCollision)
+		{
+			var nAlong = RingGrid.CellsAlong / stride + 1;
+			var nAcross = RingGrid.CellsAcross / stride + 1;
+			var skirts = skirtDepth > 0 && !forCollision;
+			var count = nAlong * nAcross + (skirts ? 2 * nAcross : 0);
+			var vertices = new Vector3[count];
+			var normals = new Vector3[count];
+			var colours = new Color32[count];
+			for (var i = 0; i < nAlong; i++)
+			{
+				var gi = i * stride;
+				var s = RingGrid.S(chunk, gi);
+				for (var j = 0; j < nAcross; j++)
+				{
+					var gj = j * stride;
+					var a = RingGrid.A(gj);
+					vertices[i * nAcross + j] = RingSpace.ToLocal(s, a, _height.Get(chunk, gi, gj));
+					normals[i * nAcross + j] = Normal(s, a);
+					colours[i * nAcross + j] = RingGrid.UnpackColour(_colour.Get(chunk, gi, gj));
+				}
+			}
+
+			var triangles = new List<int>((nAlong - 1) * (nAcross - 1) * 6 + (skirts ? 4 * 6 * nAcross : 0));
+			// Faces towards the spin axis (Unity's faces are clockwise: axial then along winds towards the axis)
+			for (var i = 0; i < nAlong - 1; i++)
+			{
+				for (var j = 0; j < nAcross - 1; j++)
+				{
+					int k00 = i * nAcross + j, k01 = k00 + 1, k10 = k00 + nAcross, k11 = k10 + 1;
+					triangles.Add(k00); triangles.Add(k11); triangles.Add(k01);
+					triangles.Add(k00); triangles.Add(k10); triangles.Add(k11);
+				}
+			}
+
+			if (skirts)
+			{
+				var baseIndex = nAlong * nAcross;
+				for (var e = 0; e < 2; e++)
+				{
+					var i = e == 0 ? 0 : nAlong - 1;
+					var down = -RingSpace.Up(RingGrid.S(chunk, i * stride)) * skirtDepth;
+					for (var j = 0; j < nAcross; j++)
+					{
+						vertices[baseIndex + e * nAcross + j] = vertices[i * nAcross + j] + down;
+						normals[baseIndex + e * nAcross + j] = normals[i * nAcross + j];
+						colours[baseIndex + e * nAcross + j] = colours[i * nAcross + j];
+					}
+
+					for (var j = 0; j < nAcross - 1; j++)
+					{
+						int top0 = i * nAcross + j, top1 = top0 + 1;
+						int bot0 = baseIndex + e * nAcross + j, bot1 = bot0 + 1;
+						// Both sides, so the skirt shows from either neighbour
+						triangles.Add(top0); triangles.Add(top1); triangles.Add(bot1);
+						triangles.Add(top0); triangles.Add(bot1); triangles.Add(bot0);
+						triangles.Add(top1); triangles.Add(top0); triangles.Add(bot0);
+						triangles.Add(top1); triangles.Add(bot0); triangles.Add(bot1);
+					}
+				}
+			}
+
+			var mesh = new Mesh { name = $"Terrain_{chunk:00}_x{stride}", hideFlags = HideFlags.DontSave };
+			mesh.indexFormat = count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
+			mesh.vertices = vertices;
+			mesh.colors32 = colours;
+			mesh.normals = normals;
+			mesh.SetTriangles(triangles, 0);
+			mesh.RecalculateBounds();
+			_meshes.Add(mesh);
+			return mesh;
+		}
+	}
+}

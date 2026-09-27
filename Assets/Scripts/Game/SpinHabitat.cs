@@ -13,7 +13,7 @@ using UnityEngine;
 /// turns into and out of it once per spin, and the hub is never between the floor and the sun at noon.
 [RequireComponent(typeof(CelestialBody))]
 [DefaultExecutionOrder(-900)]
-public class SpinHabitat : MonoBehaviour
+public class SpinHabitat : MonoBehaviour, IRotatingFrame
 {
 	[Tooltip("Radius of the ring's floor in metres; spin gravity is measured here")]
 	public float floorRadius = 1500;

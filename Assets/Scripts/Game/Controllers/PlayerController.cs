@@ -8,7 +8,14 @@ public class PlayerController : GravityObject
 	public float jumpForce = 20;
 	public float vSmoothTime = 0.1f;
 	public float airSmoothTime = 0.5f;
-	public float stickToGroundForce = 8;
+	[Tooltip("Speed, in m/s, at which a walking astronaut is pressed onto the ground, so walking down slopes and over crests doesn't launch them")]
+	public float groundPush = 0.5f;
+	[Tooltip("Steepest slope, in degrees, that counts as ground. Anything steeper is a wall: walking into it stops, it can't be climbed")]
+	public float maxSlopeAngle = 50;
+	[Tooltip("Highest ledge, in metres above the feet, that walking steps up onto (a kerb, the landing pad's lip)")]
+	public float stepHeight = 0.6f;
+	[Tooltip("How quickly the astronaut can change speed while in the air or swimming, in m/s²")]
+	public float airAcceleration = 10;
 
 	public float jetpackForce = 10;
 	public float jetpackDuration = 2;
@@ -58,6 +65,26 @@ public class PlayerController : GravityObject
 	private Vector3 _smoothVRef;
 
 	private bool _isGrounded;
+	private Vector3 _groundNormal = Vector3.up;
+	private float _lastFootContactTime = -1;
+	private Vector3 _footContactNormal;
+	private Rigidbody _footContactBody;
+	private CapsuleCollider _capsule;
+	private bool _wasGrounded;
+	private float _lastJumpTime = -1;
+
+	// Steep surfaces touched in the last physics step (walls, and ledges low enough to step onto), from the collision
+	// callbacks; used and cleared by the next FixedUpdate
+	private const int MaxWallContacts = 16;
+	private readonly Vector3[] _wallNormals = new Vector3[MaxWallContacts];
+	private int _wallCount;
+	// Temporary, for WalkProbe: what the last Move saw
+	[System.NonSerialized] public int debugWalls;
+	[System.NonSerialized] public bool debugStepping;
+	[System.NonSerialized] public string debugMode;
+	[System.NonSerialized] public string debugWallInfo = "";
+	[System.NonSerialized] public Vector3 debugPreRelative;
+	private readonly System.Text.StringBuilder _debugWallBuilder = new();
 	private bool _anchored;
 	private Vector3 _anchorLocal;
 	private bool _floatingFree;
@@ -65,6 +92,7 @@ public class PlayerController : GravityObject
 
 	// Jetpack
 	private bool _usingJetpack;
+	private bool _spacePressed;   // latched in Update: GetKeyDown in FixedUpdate misses presses when frames outpace physics
 	private float _jetpackFuelPercent = 1;
 	private float _lastJetpackUseTime;
 
@@ -93,6 +121,17 @@ public class PlayerController : GravityObject
 		_rb.useGravity = false;
 		_rb.isKinematic = false;
 		_rb.mass = mass;
+
+		// Frictionless: the controller sets the walking velocity itself, and friction would only make the capsule cling
+		// to walls it brushes against
+		_capsule = GetComponent<CapsuleCollider>();
+		_capsule.material = new PhysicsMaterial("Astronaut")
+		{
+			dynamicFriction = 0,
+			staticFriction = 0,
+			frictionCombine = PhysicsMaterialCombine.Minimum,
+			bounceCombine = PhysicsMaterialCombine.Minimum
+		};
 	}
 
 	private void Update()
@@ -103,6 +142,7 @@ public class PlayerController : GravityObject
 		}
 
 		HandleInput();
+		_spacePressed |= Input.GetKeyDown(KeyCode.Space);
 
 		// Refuel jetpack
 		if (Time.time - _lastJetpackUseTime > jetpackRefuelDelay)
@@ -168,6 +208,9 @@ public class PlayerController : GravityObject
 			}
 		}
 
+		var spacePressed = _spacePressed;
+		_spacePressed = false;
+
 		if (_swimming)
 		{
 			// No jumping, jetpack or sticking to the ground while swimming (Space swims up instead)
@@ -177,21 +220,17 @@ public class PlayerController : GravityObject
 
 		if (_isGrounded)
 		{
-			if (Input.GetKeyDown(KeyCode.Space))
+			if (spacePressed)
 			{
 				_rb.AddForce(transform.up * jumpForce, ForceMode.VelocityChange);
 				_isGrounded = false;
-			}
-			else
-			{
-				// Apply small downward force to prevent player from bouncing when going down slopes
-				_rb.AddForce(-transform.up * stickToGroundForce, ForceMode.VelocityChange);
+				_lastJumpTime = Time.time;
 			}
 		}
 		else
 		{
 			// Press (and hold) spacebar while above ground to engage jetpack
-			if (Input.GetKeyDown(KeyCode.Space))
+			if (spacePressed)
 			{
 				_usingJetpack = true;
 			}
@@ -224,11 +263,23 @@ public class PlayerController : GravityObject
 			if (Vector3.Dot(relativeVelocity, transform.up) <= jumpForce * .5f)
 			{
 				RaycastHit hit;
-				var offsetToFeet = feet.position - transform.position;
-				var rayOrigin = _rb.position + offsetToFeet + transform.up * rayRadius;
+				var rayOrigin = Bottom + transform.up * rayRadius;
 				var rayDir = -transform.up;
 
-				grounded = Physics.SphereCast(rayOrigin, rayRadius, rayDir, out hit, groundedRayDst, walkableMask);
+				var minUp = Mathf.Cos(maxSlopeAngle * Mathf.Deg2Rad);
+				if (Physics.SphereCast(rayOrigin, rayRadius, rayDir, out hit, groundedRayDst, walkableMask, QueryTriggerInteraction.Ignore) &&
+				    Vector3.Dot(hit.normal, transform.up) >= minUp)
+				{
+					grounded = true;
+					_groundNormal = hit.normal;
+				}
+				// Also standing if touching a flat enough surface underneath: perched on an edge (the ship's console), the
+				// probe under the centre misses while the edge holds the side of the capsule up
+				else if (Time.time - _lastFootContactTime < 0.1f)
+				{
+					grounded = true;
+					_groundNormal = _footContactNormal;
+				}
 			}
 		}
 
@@ -272,36 +323,11 @@ public class PlayerController : GravityObject
 		// Inside a spinning habitat's ring, "down" is outwards from the spin axis, towards the floor. There is no extra
 		// force for it: the floor carries the astronaut round and pushes back on them (see SpinHabitat)
 		var habitat = SpinHabitat.Containing(_rb.position, out var spinUp, out var spinHeight);
-		// Standing still on a spinning habitat's floor, stay put on it. Friction against a floor moving this fast lets the
-		// astronaut creep a few metres a minute, so the spot on the floor is remembered in the habitat's own frame and
-		// any drift from it is folded into this step's move (a millimetre or so)
-		var anchorCorrection = Vector3.zero;
 		if (habitat)
 		{
 			gravityOfNearestBody = -spinUp;
 			nearestSurfaceDst = spinHeight;
 			_referenceBody = habitat.Body;
-
-			var idle = _isGrounded && _targetVelocity.sqrMagnitude < 1e-4f && _smoothVelocity.sqrMagnitude < 0.01f;
-			if (idle)
-			{
-				if (!_anchored)
-				{
-					_anchorLocal = habitat.ToLocal(_rb.position);
-					_anchored = true;
-				}
-
-				anchorCorrection = habitat.ToWorld(_anchorLocal) - _rb.position;
-				anchorCorrection -= spinUp * Vector3.Dot(anchorCorrection, spinUp);   // height is the floor's business
-			}
-			else
-			{
-				_anchored = false;
-			}
-		}
-		else
-		{
-			_anchored = false;
 		}
 
 		// Rotate to align with gravity up, unless floating free well above any surface (then the astronaut keeps whatever
@@ -315,8 +341,232 @@ public class PlayerController : GravityObject
 			transform.rotation = nearSurface ? upright : Quaternion.Slerp(transform.rotation, upright, Time.fixedDeltaTime * uprightSpeed);
 		}
 
-		// Move
-		_rb.MovePosition(_rb.position + _smoothVelocity * Time.fixedDeltaTime + anchorCorrection);
+		debugWallInfo = _debugWallBuilder.ToString();
+		_debugWallBuilder.Clear();
+		Move(habitat ? habitat : RotatingFrame.Of(_referenceBody) as IRotatingFrame);
+		_wallCount = 0;
+	}
+
+	/// Walking is done with velocity, never by moving the body's position: the physics engine then stops the capsule at
+	/// walls, rather than it being teleported into them and pushed back out (sometimes through the far side, or up and
+	/// over a steep face). Speeds are relative to the ground underfoot: a turning planet or habitat, or the ship.
+	private void Move(IRotatingFrame turningGround)
+	{
+		var up = transform.up;
+		var dt = Time.fixedDeltaTime;
+
+		// The ground's velocity under us: a planet or habitat knows its own (its kinematic rigidbody may report none);
+		// anything else, like the ship, from its rigidbody
+		var touching = _footContactBody && Time.time - _lastFootContactTime < 0.1f ? _footContactBody : null;
+		var body = touching ? touching.GetComponent<CelestialBody>() : _referenceBody;
+		var under = body ? body.VelocityAt(_rb.position)
+			: touching && touching.TryGetComponent(out Ship ship) ? ship.VelocityAt(_rb.position)
+			: touching ? touching.GetPointVelocity(_rb.position) : Vector3.zero;
+		var relative = _rb.linearVelocity - under;
+		debugPreRelative = relative;
+
+		// Where the player wants to go, with any push into a wall taken out: pushed into a steep face, the engine
+		// deflects the capsule along it, and that is how it climbed. A low ledge ahead with room above is stepped onto.
+		var wish = _smoothVelocity;
+		var stepping = false;
+		debugWalls = _wallCount;
+		var minUp = Mathf.Cos(maxSlopeAngle * Mathf.Deg2Rad);
+		wish = ClipAgainstWalls(wish, up, _isGrounded && !_swimming, ref stepping);
+
+		if (_swimming || !_isGrounded)
+		{
+			// Swimming or in the air: steer by accelerating towards the wished-for velocity, without killing momentum
+			// (a jump keeps its run-up, the water's drag slows a swimmer)
+			var wishSpeed = wish.magnitude;
+			if (wishSpeed > 1e-3f)
+			{
+				var direction = wish / wishSpeed;
+				var along = Vector3.Dot(relative, direction);
+				if (along < wishSpeed)
+				{
+					_rb.linearVelocity += direction * Mathf.Min(airAcceleration * dt, wishSpeed - along);
+				}
+			}
+
+			// Nor keep moving into a wall: the engine would turn that into sliding up a sloped face. Only the part into
+			// the wall is taken out; the velocity isn't rebuilt from the ground's, which on a spinning habitat would
+			// quietly cancel the spin gravity and leave the astronaut floating
+			var noStep = false;
+			relative = _rb.linearVelocity - under;
+			var horizontal = relative - up * Vector3.Dot(relative, up);
+			_rb.linearVelocity += ClipAgainstWalls(horizontal, up, false, ref noStep) - horizontal;
+
+			// Just walked off the top of a slope (not jumped): stay on the ground if it's right below, rather than
+			// being launched by the speed that was carrying us up it
+			if (_wasGrounded && !_swimming && Time.time - _lastJumpTime > 0.3f && Vector3.Dot(relative, up) > 0 &&
+			    Physics.SphereCast(Bottom + up * 0.3f, 0.3f, -up, out var below, 0.3f + 0.6f, walkableMask, QueryTriggerInteraction.Ignore) &&
+			    Vector3.Dot(below.normal, up) >= minUp)
+			{
+				_rb.linearVelocity -= up * (Vector3.Dot(relative, up) + groundPush);
+			}
+
+			_wasGrounded = false;
+
+			_anchored = false;
+			debugStepping = false;
+			debugMode = _swimming ? "swim" : "air";
+			return;
+		}
+
+		debugStepping = stepping;
+		debugMode = "ground";
+		_wasGrounded = true;
+
+		// On the ground: move along it at the wished-for speed (up and down walkable slopes too), and never away from
+		// it except by jumping (added separately, as a force)
+		var normal = Vector3.Dot(_groundNormal, up) >= minUp ? _groundNormal : up;
+		var alongGround = Vector3.zero;
+		if (wish.sqrMagnitude > 1e-6f)
+		{
+			alongGround = Vector3.ProjectOnPlane(wish, normal).normalized * wish.magnitude;
+		}
+
+		var velocity = under + alongGround - normal * groundPush;
+		if (stepping)
+		{
+			// Lift over the ledge: enough upward speed to clear it
+			var rise = Vector3.Dot(velocity - under, up);
+			velocity += up * Mathf.Max(0, Mathf.Sqrt(2 * 10 * stepHeight) - rise);
+		}
+
+		// Standing still on turning ground (a habitat's floor, a rotating planet), hold the spot in the ground's own
+		// frame, so rounding errors don't let the astronaut creep
+		var idle = _targetVelocity.sqrMagnitude < 1e-4f && _smoothVelocity.sqrMagnitude < 0.01f;
+		if (turningGround != null && idle && !WalkProbe.DisablePlayerAnchor)
+		{
+			if (!_anchored)
+			{
+				_anchorLocal = turningGround.ToLocal(_rb.position);
+				_anchored = true;
+			}
+
+			var drift = turningGround.ToWorld(_anchorLocal) - _rb.position;
+			drift -= up * Vector3.Dot(drift, up);   // height is the ground's business
+			// Creep is millimetres; anything bigger means the anchor is stale (e.g. a teleport), so re-anchor here
+			if (drift.sqrMagnitude > 0.1f * 0.1f)
+			{
+				_anchorLocal = turningGround.ToLocal(_rb.position);
+			}
+			else
+			{
+				velocity += drift / dt;
+			}
+		}
+		else
+		{
+			_anchored = false;
+		}
+
+		_rb.linearVelocity = velocity;
+	}
+
+	/// A horizontal velocity with any part into the walls touched taken out (a ledge low enough to step onto isn't a
+	/// wall, if allowed). Repeated for the worst wall each time: in a corner, sliding off one wall can push into another.
+	private Vector3 ClipAgainstWalls(Vector3 v, Vector3 up, bool allowSteps, ref bool stepping)
+	{
+		for (var pass = 0; pass < 4; pass++)
+		{
+			var worst = 0f;
+			var worstAcross = Vector3.zero;
+			for (var i = 0; i < _wallCount; i++)
+			{
+				var across = Vector3.ProjectOnPlane(_wallNormals[i], up);
+				if (across.sqrMagnitude < 1e-4f)
+				{
+					continue;
+				}
+
+				across.Normalize();
+				var into = Vector3.Dot(v, across);
+				if (into >= 0)
+				{
+					continue;
+				}
+
+				if (allowSteps && IsStep(across, up))
+				{
+					stepping = true;
+					continue;
+				}
+
+				if (into < worst)
+				{
+					worst = into;
+					worstAcross = across;
+				}
+			}
+
+			if (worst >= -1e-4f)
+			{
+				return v;
+			}
+
+			v -= worstAcross * worst;
+		}
+
+		return Vector3.zero;   // boxed in by walls that can't all be slid along
+	}
+
+	/// The bottom of the capsule, at the physics position (the feet marker isn't reliably placed on every prefab)
+	private Vector3 Bottom => _rb.position + transform.rotation * (_capsule.center - Vector3.up * (_capsule.height * 0.5f));
+
+	/// Whether the wall facing across is a ledge low enough to step onto: something there just above the feet, and room
+	/// above the step height for the capsule to go forward. Tested with rays rather than the contact point, which on
+	/// fast-moving ground (a spinning habitat's floor moves ~100 m/s) is reported where the ground was a step ago.
+	private bool IsStep(Vector3 across, Vector3 up)
+	{
+		var reach = _capsule.radius + 0.3f;
+		var low = Physics.Raycast(Bottom + up * 0.05f, -across, reach, ~0, QueryTriggerInteraction.Ignore);
+		var high = Physics.Raycast(Bottom + up * (stepHeight + 0.05f), -across, reach, ~0, QueryTriggerInteraction.Ignore);
+		return low && !high;
+	}
+
+	private void OnCollisionEnter(Collision collision)
+	{
+		RecordContacts(collision);
+	}
+
+	private void OnCollisionStay(Collision collision)
+	{
+		RecordContacts(collision);
+	}
+
+	private void RecordContacts(Collision collision)
+	{
+		var up = transform.up;
+		var minUp = Mathf.Cos(maxSlopeAngle * Mathf.Deg2Rad);
+		var walkable = (walkableMask.value & (1 << collision.gameObject.layer)) != 0;
+		for (var i = 0; i < collision.contactCount; i++)
+		{
+			var contact = collision.GetContact(i);
+			// Only real touches: speculative contacts are reported ahead of time, some far from the capsule (a big
+			// moving mesh like the ring reports its side walls, 200 m away), and they'd stop the astronaut dead
+			if (contact.separation > 0.05f)
+			{
+				continue;
+			}
+
+			if (Vector3.Dot(contact.normal, up) >= minUp)
+			{
+				if (walkable)
+				{
+					_lastFootContactTime = Time.time;
+					_footContactNormal = contact.normal;
+					_footContactBody = collision.rigidbody;
+				}
+			}
+			else if (_wallCount < MaxWallContacts)
+			{
+				_wallNormals[_wallCount] = contact.normal;
+				_wallCount++;
+				_debugWallBuilder.Append($"{collision.collider.name}:{Vector3.Dot(contact.normal, up):F2}/{contact.separation:F2} ");
+			}
+		}
 	}
 
 	private void HandleEditorInput()
@@ -331,19 +581,33 @@ public class PlayerController : GravityObject
 		}
 	}
 
+	/// Used when teleporting the astronaut: also forgets what it was standing on, whose velocity far from here (on
+	/// a spinning habitat, its spin times the distance) would otherwise be applied for a step
 	public void SetVelocity(Vector3 velocity)
 	{
+		ForgetGround();
 		_rb.linearVelocity = velocity;
 	}
 
 	public void ExitFromSpaceship()
 	{
+		// Forget where we were standing before boarding
+		ForgetGround();
 		_cam.transform.parent = transform;
 		_cam.transform.localPosition = _cameraLocalPos;
 		_smoothYaw = 0;
 		_yaw = 0;
 		_smoothPitch = _cam.transform.localEulerAngles.x;
 		_pitch = _smoothPitch;
+	}
+
+	private void ForgetGround()
+	{
+		_anchored = false;
+		_footContactBody = null;
+		_lastFootContactTime = -1;
+		_wallCount = 0;
+		_wasGrounded = false;
 	}
 
 	public Camera Camera => _cam;

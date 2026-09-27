@@ -219,6 +219,7 @@ Transform:
   - {fileID: 1795151860}
   - {fileID: 1375152486}
   - {fileID: 728819710}
+  - {fileID: 941322594}
   m_Father: {fileID: 1695862377}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!54 &103358166
@@ -594,6 +595,7 @@ GameObject:
   - component: {fileID: 151700938}
   - component: {fileID: 151700940}
   - component: {fileID: 151700939}
+  - component: {fileID: 151700941}
   m_Layer: 10
   m_Name: Fiery Twin
   m_TagString: Untagged
@@ -662,6 +664,22 @@ MonoBehaviour:
   surfaceGravity: 15
   initialVelocity: {x: -38.9959, y: 413.936, z: 0}
   bodyName: Fiery Twin
+--- !u!114 &151700941
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 151700937}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90b8738f1f149c24fa388ba5db57fe1a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlanetRotation
+  rotationPeriod: 0
+  axialTilt: 0
+  tiltDirection: 0
+  tidallyLocked: 1
 --- !u!1 &153456500
 GameObject:
   m_ObjectHideFlags: 0
@@ -714,6 +732,43 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!84 &156181596
+RenderTexture:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_ImageContentsHash:
+    serializedVersion: 2
+    Hash: 00000000000000000000000000000000
+  m_IsAlphaChannelOptional: 0
+  serializedVersion: 6
+  m_Width: 776
+  m_Height: 485
+  m_AntiAliasing: 1
+  m_MipCount: -1
+  m_DepthStencilFormat: 0
+  m_ColorFormat: 48
+  m_MipMap: 0
+  m_GenerateMips: 1
+  m_SRGB: 0
+  m_UseDynamicScale: 0
+  m_UseDynamicScaleExplicit: 0
+  m_BindMS: 0
+  m_EnableCompatibleFormat: 1
+  m_EnableRandomWrite: 0
+  m_TextureSettings:
+    serializedVersion: 2
+    m_FilterMode: 1
+    m_Aniso: 1
+    m_MipBias: 0
+    m_WrapU: 1
+    m_WrapV: 1
+    m_WrapW: 1
+  m_Dimension: 2
+  m_VolumeDepth: 1
+  m_ShadowSamplingMode: 2
 --- !u!1 &182735581
 GameObject:
   m_ObjectHideFlags: 0
@@ -725,6 +780,7 @@ GameObject:
   - component: {fileID: 182735582}
   - component: {fileID: 182735584}
   - component: {fileID: 182735583}
+  - component: {fileID: 182735585}
   m_Layer: 10
   m_Name: Cyclops
   m_TagString: Untagged
@@ -793,6 +849,22 @@ MonoBehaviour:
   surfaceGravity: 21
   initialVelocity: {x: 4.911554, y: 282.44357, z: 0}
   bodyName: Cyclops
+--- !u!114 &182735585
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 182735581}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90b8738f1f149c24fa388ba5db57fe1a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlanetRotation
+  rotationPeriod: 1200
+  axialTilt: 8
+  tiltDirection: 0
+  tidallyLocked: 0
 --- !u!1 &187637078
 GameObject:
   m_ObjectHideFlags: 0
@@ -4672,6 +4744,7 @@ GameObject:
   - component: {fileID: 417234705}
   - component: {fileID: 417234707}
   - component: {fileID: 417234706}
+  - component: {fileID: 417234708}
   m_Layer: 10
   m_Name: Constant Companion
   m_TagString: Untagged
@@ -4740,6 +4813,22 @@ MonoBehaviour:
   surfaceGravity: 4.5
   initialVelocity: {x: 4.951537, y: 264.47025, z: 0}
   bodyName: Constant Companion
+--- !u!114 &417234708
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 417234704}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90b8738f1f149c24fa388ba5db57fe1a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlanetRotation
+  rotationPeriod: 0
+  axialTilt: 0
+  tiltDirection: 0
+  tidallyLocked: 1
 --- !u!1 &427954057
 GameObject:
   m_ObjectHideFlags: 0
@@ -4788,6 +4877,7 @@ GameObject:
   - component: {fileID: 428955215}
   - component: {fileID: 428955217}
   - component: {fileID: 428955216}
+  - component: {fileID: 428955218}
   m_Layer: 10
   m_Name: Humble Abode
   m_TagString: Untagged
@@ -4856,6 +4946,22 @@ MonoBehaviour:
   surfaceGravity: 12
   initialVelocity: {x: 4.951537, y: 397.4552, z: 0}
   bodyName: Humble Abode
+--- !u!114 &428955218
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 428955214}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90b8738f1f149c24fa388ba5db57fe1a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlanetRotation
+  rotationPeriod: 600
+  axialTilt: 23
+  tiltDirection: 0
+  tidallyLocked: 0
 --- !u!1 &447365694
 GameObject:
   m_ObjectHideFlags: 0
@@ -5457,6 +5563,7 @@ GameObject:
   - component: {fileID: 545721916}
   - component: {fileID: 545721918}
   - component: {fileID: 545721917}
+  - component: {fileID: 545721919}
   m_Layer: 10
   m_Name: Pillow
   m_TagString: Untagged
@@ -5525,6 +5632,22 @@ MonoBehaviour:
   surfaceGravity: 2.5
   initialVelocity: {x: -253.15283, y: -41.107086, z: 0}
   bodyName: Pillow
+--- !u!114 &545721919
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 545721915}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90b8738f1f149c24fa388ba5db57fe1a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlanetRotation
+  rotationPeriod: 0
+  axialTilt: 0
+  tiltDirection: 0
+  tidallyLocked: 1
 --- !u!1 &561034971
 GameObject:
   m_ObjectHideFlags: 0
@@ -12467,6 +12590,7 @@ GameObject:
   - component: {fileID: 816850172}
   - component: {fileID: 816850174}
   - component: {fileID: 816850173}
+  - component: {fileID: 816850175}
   m_Layer: 10
   m_Name: Icey Twin
   m_TagString: Untagged
@@ -12535,6 +12659,22 @@ MonoBehaviour:
   surfaceGravity: 15
   initialVelocity: {x: 26.744022, y: 690.8445, z: 0}
   bodyName: Icey Twin
+--- !u!114 &816850175
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 816850171}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90b8738f1f149c24fa388ba5db57fe1a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlanetRotation
+  rotationPeriod: 0
+  axialTilt: 0
+  tiltDirection: 0
+  tidallyLocked: 1
 --- !u!1 &888083292
 GameObject:
   m_ObjectHideFlags: 0
@@ -12697,43 +12837,118 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 892210754}
   m_CullTransparentMesh: 0
---- !u!84 &934948561
-RenderTexture:
+--- !u!1 &941322593
+GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: 
-  m_ImageContentsHash:
-    serializedVersion: 2
-    Hash: 00000000000000000000000000000000
-  m_IsAlphaChannelOptional: 0
   serializedVersion: 6
-  m_Width: 1443
-  m_Height: 902
-  m_AntiAliasing: 1
-  m_MipCount: -1
-  m_DepthStencilFormat: 0
-  m_ColorFormat: 48
-  m_MipMap: 0
-  m_GenerateMips: 1
-  m_SRGB: 0
-  m_UseDynamicScale: 0
-  m_UseDynamicScaleExplicit: 0
-  m_BindMS: 0
-  m_EnableCompatibleFormat: 1
-  m_EnableRandomWrite: 0
-  m_TextureSettings:
+  m_Component:
+  - component: {fileID: 941322594}
+  - component: {fileID: 941322597}
+  - component: {fileID: 941322596}
+  - component: {fileID: 941322595}
+  m_Layer: 0
+  m_Name: The Unexplained Domino
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &941322594
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 941322593}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.18301274, y: 0.6830127, z: -0.68301266, w: -0.18301274}
+  m_LocalPosition: {x: 700000.2, y: 1212435.5, z: -30000}
+  m_LocalScale: {x: 120, y: 270, z: 30}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 103358165}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &941322595
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 941322593}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 54269783e7d7c8f4cbaebbb2402fd0a2, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!65 &941322596
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 941322593}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
     serializedVersion: 2
-    m_FilterMode: 1
-    m_Aniso: 1
-    m_MipBias: 0
-    m_WrapU: 1
-    m_WrapV: 1
-    m_WrapW: 1
-  m_Dimension: 2
-  m_VolumeDepth: 1
-  m_ShadowSamplingMode: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 1, z: 1}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!33 &941322597
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 941322593}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &946388433
 GameObject:
   m_ObjectHideFlags: 0
@@ -15885,6 +16100,7 @@ GameObject:
   - component: {fileID: 960416310}
   - component: {fileID: 960416312}
   - component: {fileID: 960416311}
+  - component: {fileID: 960416313}
   m_Layer: 10
   m_Name: Tumbling Bean
   m_TagString: Untagged
@@ -15953,6 +16169,22 @@ MonoBehaviour:
   surfaceGravity: 3
   initialVelocity: {x: 4.911554, y: 14.105489, z: 0}
   bodyName: Tumbling Bean
+--- !u!114 &960416313
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 960416309}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90b8738f1f149c24fa388ba5db57fe1a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlanetRotation
+  rotationPeriod: 90
+  axialTilt: 70
+  tiltDirection: 0
+  tidallyLocked: 0
 --- !u!1 &972688343
 GameObject:
   m_ObjectHideFlags: 0
@@ -19452,6 +19684,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 820172706665060551, guid: 0d3d76d44b00245c891519f3ca57b87d,
         type: 3}
+      propertyPath: hatchAngle
+      value: -30
+      objectReference: {fileID: 0}
+    - target: {fileID: 820172706665060551, guid: 0d3d76d44b00245c891519f3ca57b87d,
+        type: 3}
       propertyPath: thrustStrength
       value: 33
       objectReference: {fileID: 0}
@@ -22756,6 +22993,7 @@ GameObject:
   - component: {fileID: 1111793497}
   - component: {fileID: 1111793499}
   - component: {fileID: 1111793498}
+  - component: {fileID: 1111793500}
   m_Layer: 10
   m_Name: Watchful Eye
   m_TagString: Untagged
@@ -22824,6 +23062,22 @@ MonoBehaviour:
   surfaceGravity: 6.75
   initialVelocity: {x: 4.911554, y: 94.46165, z: 0}
   bodyName: Watchful Eye
+--- !u!114 &1111793500
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1111793496}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90b8738f1f149c24fa388ba5db57fe1a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlanetRotation
+  rotationPeriod: 0
+  axialTilt: 0
+  tiltDirection: 0
+  tidallyLocked: 1
 --- !u!1 &1163843150
 GameObject:
   m_ObjectHideFlags: 0
@@ -22885,6 +23139,7 @@ GameObject:
   - component: {fileID: 1173656710}
   - component: {fileID: 1173656712}
   - component: {fileID: 1173656711}
+  - component: {fileID: 1173656713}
   m_Layer: 10
   m_Name: Nightcap
   m_TagString: Untagged
@@ -22953,6 +23208,22 @@ MonoBehaviour:
   surfaceGravity: 5
   initialVelocity: {x: 66.15073, y: 12.8199005, z: 0}
   bodyName: Nightcap
+--- !u!114 &1173656713
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1173656709}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90b8738f1f149c24fa388ba5db57fe1a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlanetRotation
+  rotationPeriod: 0
+  axialTilt: 0
+  tiltDirection: 0
+  tidallyLocked: 1
 --- !u!1 &1204009800
 GameObject:
   m_ObjectHideFlags: 0
@@ -26868,6 +27139,7 @@ GameObject:
   - component: {fileID: 1393566467}
   - component: {fileID: 1393566469}
   - component: {fileID: 1393566468}
+  - component: {fileID: 1393566470}
   m_Layer: 10
   m_Name: Lullaby
   m_TagString: Untagged
@@ -26936,6 +27208,22 @@ MonoBehaviour:
   surfaceGravity: 4
   initialVelocity: {x: -108.321075, y: -392.11987, z: 0}
   bodyName: Lullaby
+--- !u!114 &1393566470
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1393566466}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90b8738f1f149c24fa388ba5db57fe1a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlanetRotation
+  rotationPeriod: 0
+  axialTilt: 0
+  tiltDirection: 0
+  tidallyLocked: 1
 --- !u!1 &1404984650
 GameObject:
   m_ObjectHideFlags: 0
@@ -30324,6 +30612,7 @@ MonoBehaviour:
   text: {r: 0.62, g: 0.95, b: 0.82, a: 1}
   dim: {r: 0.36, g: 0.85, b: 0.7, a: 0.35}
   warning: {r: 0.95, g: 0.62, b: 0.15, a: 1}
+  cycleKey: 9
 --- !u!4 &1539143410
 Transform:
   m_ObjectHideFlags: 0
@@ -42194,6 +42483,7 @@ GameObject:
   - component: {fileID: 2047516172}
   - component: {fileID: 2047516171}
   - component: {fileID: 2047516170}
+  - component: {fileID: 2047516173}
   m_Layer: 10
   m_Name: Sleeping Giant
   m_TagString: Untagged
@@ -42278,6 +42568,22 @@ MonoBehaviour:
   surfaceGravity: 8
   initialVelocity: {x: -108.321075, y: -108.82497, z: 0}
   bodyName: Sleeping Giant
+--- !u!114 &2047516173
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2047516168}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90b8738f1f149c24fa388ba5db57fe1a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlanetRotation
+  rotationPeriod: 480
+  axialTilt: 3
+  tiltDirection: 0
+  tidallyLocked: 0
 --- !u!1 &2064654049
 GameObject:
   m_ObjectHideFlags: 0
@@ -45637,6 +45943,11 @@ PrefabInstance:
         type: 3}
       propertyPath: jumpForce
       value: 9.797959
+      objectReference: {fileID: 0}
+    - target: {fileID: 5406502976704646175, guid: 30d1ef01b1bfd4cce849c5888b9c1de4,
+        type: 3}
+      propertyPath: stepHeight
+      value: 0.6
       objectReference: {fileID: 0}
     - target: {fileID: 5406502976704646175, guid: 30d1ef01b1bfd4cce849c5888b9c1de4,
         type: 3}

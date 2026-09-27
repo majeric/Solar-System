@@ -8,6 +8,7 @@ using UnityEngine;
 /// Lagrange points - L1 (sunward) for the main body, L2 (beyond it) for its binary partner - and an autopilot
 /// holds it there with small corrections, since both points are unstable.
 /// Any thrust input hands control back to the pilot.
+/// On foot, Shift and a number key stand the astronaut on the surface of the same body instead (debug).
 [RequireComponent(typeof(Ship))]
 public class OrbitTeleport : MonoBehaviour
 {
@@ -69,38 +70,74 @@ public class OrbitTeleport : MonoBehaviour
 
 	private void Update()
 	{
-		if (!ship.IsPiloted || Time.timeScale == 0)
+		if (Time.timeScale == 0)
 		{
 			return;
 		}
 
+		var shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
 		for (var i = 0; i < keys.Length; i++)
 		{
 			if (Input.GetKeyDown(keys[i]) || Input.GetKeyDown(KeyCode.Keypad1 + i))
 			{
 				var member = i == lastSystem ? lastMember + 1 : 0;
-				TeleportToOrbit(i, member);
+				if (ship.IsPiloted && !shift)
+				{
+					TeleportToOrbit(i, member);
+				}
+				else if (!ship.IsPiloted && shift)
+				{
+					PlacePlayerOnSurface(i, member);
+				}
 			}
 		}
 	}
 
-	public void TeleportToOrbit(int systemIndex, int memberIndex = 0)
+	/// Debug: stand the astronaut on the surface of a system's body (cycling through its moons like the orbit keys)
+	private void PlacePlayerOnSurface(int systemIndex, int memberIndex)
 	{
-		var bodies = NBodySimulation.Bodies;
-		GetState(bodies, out var masses, out var positions, out var velocities, out var radii);
-
-		// The hierarchy doesn't change during play, so the systems are worked out once
-		systems ??= OrbitHierarchy.Systems(masses, positions);
-		if (systemIndex >= systems.Count)
+		var player = FindAnyObjectByType<PlayerController>();
+		if (!player || !TryGetSystemMember(systemIndex, ref memberIndex, out var target))
 		{
 			return;
+		}
+
+		var body = NBodySimulation.Bodies[target];
+		Debug.Log(GameSetUp.PlacePlayerOnSurface(body, player)
+			? $"{systemIndex + 1}: standing on {body.bodyName}"
+			: $"{systemIndex + 1}: {body.bodyName} has no surface to stand on");
+	}
+
+	/// The body for a number key: the system's main body, or one of its moons on repeated presses
+	private bool TryGetSystemMember(int systemIndex, ref int memberIndex, out int target)
+	{
+		GetState(NBodySimulation.Bodies, out var masses, out var positions, out _, out _);
+		// The hierarchy doesn't change during play, so the systems are worked out once
+		systems ??= OrbitHierarchy.Systems(masses, positions);
+		target = -1;
+		if (systemIndex >= systems.Count)
+		{
+			return false;
 		}
 
 		var system = systems[systemIndex];
 		memberIndex %= system.Count;
 		lastSystem = systemIndex;
 		lastMember = memberIndex;
-		var target = system[memberIndex];
+		target = system[memberIndex];
+		return true;
+	}
+
+	public void TeleportToOrbit(int systemIndex, int memberIndex = 0)
+	{
+		var bodies = NBodySimulation.Bodies;
+		GetState(bodies, out var masses, out var positions, out var velocities, out var radii);
+		if (!TryGetSystemMember(systemIndex, ref memberIndex, out var target))
+		{
+			return;
+		}
+
+		var system = systems[systemIndex];
 		var orbiting = CalculateOrbit(target, masses, positions, velocities, radii, orbitRadiusMultiplier, maxHillFraction, minRadiusMultiplier,
 			out var orbitPosition, out var orbitVelocity, out var up, out var group, out var stationPointDistance, out var lagrangePoint);
 

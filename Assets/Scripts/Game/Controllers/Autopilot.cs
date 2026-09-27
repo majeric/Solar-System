@@ -88,6 +88,7 @@ public class Autopilot : MonoBehaviour
 			return;
 		}
 
+		ship.Unpark();   // the autopilot flies a free ship
 		var rb = ship.Rigidbody;
 		var position = rb.position;
 		var velocity = rb.linearVelocity;

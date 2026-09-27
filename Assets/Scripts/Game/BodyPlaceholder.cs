@@ -84,4 +84,20 @@ public class BodyPlaceholder : MonoBehaviour
 	{
 		settingsChanged = true;
 	}
+
+	// The mesh is marked DontSave, so Unity never frees it by itself
+	private void OnDestroy()
+	{
+		if (mesh != null)
+		{
+			if (Application.isPlaying)
+			{
+				Destroy(mesh);
+			}
+			else
+			{
+				DestroyImmediate(mesh);
+			}
+		}
+	}
 }

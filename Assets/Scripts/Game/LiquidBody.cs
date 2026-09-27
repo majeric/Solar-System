@@ -127,7 +127,7 @@ public class LiquidBody : MonoBehaviour
 			var immersion = Mathf.Clamp01(depth / liquid.immersionDepth);
 			var gravity = Universe.gravitationalConstant * liquid.body.Mass / (distance * distance);
 			acceleration += offset / distance * (gravity * liquid.buoyancy * immersion);
-			acceleration -= (velocity - liquid.body.Velocity) * (liquid.drag * immersion);
+			acceleration -= (velocity - liquid.body.VelocityAt(position)) * (liquid.drag * immersion);
 		}
 
 		return acceleration;
