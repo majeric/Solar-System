@@ -53,6 +53,12 @@ public class EndlessManager : MonoBehaviour
 		}
 	}
 
+	/// Something created at runtime that must move with the floating origin (a monorail car)
+	public void AddPhysicsObject(Transform t)
+	{
+		if (physicsObjects != null && !physicsObjects.Contains(t)) physicsObjects.Add(t);
+	}
+
 	private bool UpdateFloatingOrigin()
 	{
 		var originOffset = playerCamera.transform.position;

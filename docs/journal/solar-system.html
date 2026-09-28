@@ -1,0 +1,149 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A Bigger Solar System</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>The solar system</span>
+</nav>
+
+<header class="hero">
+  <img src="img/system/hero.jpg" alt="The gas giant Sleeping Giant as a thin crescent against the Milky Way">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; The solar system</div>
+    <h1>A Bigger Solar System</h1>
+    <p class="dek">Bigger worlds on stable orbits, a gas giant with three moons, our own solar system in miniature, and the drives, autopilot and tools for getting around it all.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>&times;3</b><span>body radii, sun included</span></div>
+      <div><b>&times;4</b><span>distances</span></div>
+      <div><b>16</b><span>bodies in the Real Solar System</span></div>
+      <div><b>100&times;</b><span>cruise drive thrust</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Scenes/LargeSolarSystem.unity</code> &middot; <code>Scenes/RealSolarSystem.unity</code> &middot; <code>Editor/RealSolarSystemBuilder.cs</code> &middot; <code>Controllers/Ship.cs</code> &middot; <code>Controllers/Autopilot.cs</code> &middot; <code>Controllers/OrbitTeleport.cs</code> &middot; <code>Controllers/GrapplingHook.cs</code> &middot; <code>Controllers/Flashlight.cs</code></p>
+
+    <h2>Where it started</h2>
+    <p>This whole project began with a failed attempt. Majeric had asked another AI to make Lague's solar system bigger, and left its result in the project as a scene that didn't work. So the first session started from a fresh copy, with Lague's three video transcripts for context and a brief: bigger bodies including the sun, more space between them, &ldquo;stable orbits (very important)&rdquo;, more detail on bigger surfaces, atmospheres to match, and a faster ship to cope with stronger gravity. &ldquo;It's a very delicate balance.&rdquo;</p>
+    <p>How that balance was found (scaling everything together, rebuilding the starting velocities because the original scene wasn't stable either, double precision, the floating-origin stutter at &times;10) is told in <a href="physics.html">Standing on Moving Things</a>. Here's the rule that made it possible, because it's the kind of thing you can check yourself.</p>
+
+    <h2>Scaling without breaking orbits</h2>
+    <p>Lague's planets store a radius and a surface gravity; mass follows, <code>M = gR&sup2;/G</code>. The speed of a circular orbit at distance <code>d</code> is <code>v = &radic;(GM/d)</code>, which is <code>&radic;(gR&sup2;/d)</code>. So if you scale the radii by <code>a</code>, the distances by <code>b</code> and the gravity by <code>c</code>, every orbital speed scales by the same factor, <code>&radic;(c&middot;a&sup2;/b)</code>, and every orbit keeps its shape. Nothing else has to be re-tuned.</p>
+  </div>
+
+  <section class="demo wide" aria-labelledby="scale-title">
+    <h3 id="scale-title">Try it: scale a solar system</h3>
+    <p>The project used radii &times;3, distances &times;4, surface gravity &times;1.5. The inner circle is Humble Abode's orbit before, the outer after, with the planet drawn to the same scale factor.</p>
+    <canvas id="scale" width="900" height="300" aria-label="Two orbits, before and after scaling, with the resulting factors for mass, speed and period"></canvas>
+    <div class="controls">
+      <label for="s-a">Radii &times; <output id="s-a-out"></output><input id="s-a" type="range" min="1" max="10" step="0.5" value="3"></label>
+      <label for="s-b">Distances &times; <output id="s-b-out"></output><input id="s-b" type="range" min="1" max="10" step="0.5" value="4"></label>
+      <label for="s-c">Surface gravity &times; <output id="s-c-out"></output><input id="s-c" type="range" min="0.5" max="3" step="0.1" value="1.5"></label>
+    </div>
+    <div class="readout" id="s-readout"></div>
+  </section>
+
+  <div class="col">
+    <h2>The Sleeping Giant</h2>
+    <p>Majeric had tried a gas giant before, in an older copy of the project: &ldquo;I hand wrote one but was never really satisfied with it. It looked cool but was never quite right.&rdquo; Its name and its purple palette came across; its code didn't. It had changed Lague's shared atmosphere shader, its noise was very expensive, and its swirls were tied to world position. The new one was written from scratch, and its long road to &ldquo;clouds all the way down&rdquo; has <a href="gas-giants.html">its own entry</a>.</p>
+    <p>Where to put it was physics, not taste. The planets here are heavy for their sun: Cyclops alone is about 3% of the sun's mass, where Jupiter is 0.1% of ours. So each planet's gravity reaches far, and the giant ended up at 6.5 million units, about the closest it could orbit without pulling Cyclops's moons away. &ldquo;Oh, it's way out there. I had to zoom out. Leave it where it is.&rdquo;</p>
+    <p>Then: &ldquo;Can we give the gas giant three rocky moons?&rdquo; Lullaby, Nightcap and Pillow, named for sleep, each spaced to avoid simple resonances, and all simulated through one full orbit of the giant round the sun, 74 hours of game time, holding within &plusmn;5%.</p>
+  </div>
+
+  <div class="pair wide">
+    <figure><img src="img/system/giant_orbit.jpg" alt="The ship in orbit close to the Sleeping Giant, swirling purple bands below"><figcaption>In orbit round the Sleeping Giant.</figcaption></figure>
+    <figure><img src="img/system/nightcap.jpg" alt="The moon Nightcap: tan and rust rock with one big crater and bright ejecta rays"><figcaption>Nightcap: one big crater and its rays.</figcaption></figure>
+  </div>
+
+  <div class="col">
+    <h2>Getting around</h2>
+    <p>A bigger system has a cost: at the ship's normal thrust, the giant was a 15-minute flight. The fixes came one request at a time.</p>
+    <ul>
+      <li><strong>Cruise drive (C).</strong> Up to 100&times; thrust in deep space, fading back to normal within a few thousand units of any surface, with an auto-brake that takes over if you're closing faster than you could stop. Its first version flickered between braking and not braking several times a second; it now applies only the deceleration needed, and holds once it starts. The giant became a 90-second trip.</li>
+      <li><strong>Orbit teleport (1&ndash;9).</strong> One key per planetary system; press again to cycle its moons. Every orbit is checked in simulation before it's offered, and the twins, which have no stable orbit, get a Lagrange point instead (see <a href="physics.html">the physics entry</a>).</li>
+      <li><strong>Autopilot (G).</strong> After the Real Solar System arrived: &ldquo;I think you need to add afterburners or something. 4,000 km at 1,000 m/s will take me a very long time to travel to Saturn.&rdquo; The answer was already there (cruise), but the better idea was hands-free travel: lock a body in the HUD, press G, and the ship flies there on the cruise profile, re-planning every physics step as the target moves, steering round anything in the way, and parking in the same orbit the number keys use. Earth to Saturn: about four minutes. Orbit insertion was still unreliable when Majeric called it: &ldquo;Skip the autopilot for now. It works well enough.&rdquo;</li>
+    </ul>
+
+    <h2>Our own solar system, for fun</h2>
+    <div class="said">
+      <p>&ldquo;Can you create another scene, just for fun, that mirrors our own solar system's planets and moons? You don't need to stick to distance and scale. Just the planetary body count.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>Sixteen bodies: the Sun, the eight planets, the Moon, Jupiter's four big moons, Titan and Triton. It's built by an editor tool, <code>Tools &gt; Build Real Solar System Scene</code>, so it can be rebuilt after changes. Earth reuses Humble Abode's terrain; Venus and Titan get thick atmospheres; Saturn got the first ring shader, with bands, the Cassini gap and the planet's shadow on the rings.</p>
+    <p>Distances were free, but stability wasn't. Jupiter took two tries: first its four moons were packed so tightly they collided, then Callisto was flung out and crashed through the inner planets. The version that held is a heavier Jupiter with lighter, spread-out moons, so walking on Io is floaty.</p>
+  </div>
+
+  <figure class="wide"><img src="img/system/real_sheet.jpg" alt="Contact sheet of the Real Solar System: the start on Earth, Mercury, Venus, Earth, Mars, Jupiter, Io, Europa, Saturn with rings, Titan, Uranus, Neptune and Triton"><figcaption>Every body in the Real Solar System, from the first build.</figcaption></figure>
+
+  <div class="col">
+    <h2>Tools for the astronaut</h2>
+    <ul>
+      <li><strong>A flashlight (T):</strong> a helmet spotlight on the camera that casts soft shadows.</li>
+      <li><strong>Roll (Q, E) and free floating:</strong> &ldquo;It has no roll. Just WASD.&rdquo; More than 50 m from any surface, the astronaut keeps whatever orientation it has and can roll; coming back down, it turns upright smoothly.</li>
+      <li><strong>A grappling hook (right mouse):</strong> &ldquo;It fires out a line that attaches to the first thing it hits and then draws the player to it.&rdquo; The hook point stays attached to whatever it caught, so it follows an orbiting moon or a flying ship, and the pull is measured against that object's own velocity.</li>
+      <li><strong>Swimming:</strong> oceans became water you can float in. That, and the dive into Saturn that led to it, is in <a href="physics.html">the physics entry</a>.</li>
+    </ul>
+
+    <h2>Something silly</h2>
+    <div class="said">
+      <p>&ldquo;I want you to do something simple and silly. Place the monolith (don't call it that, name it something mysterious and slightly silly) somewhere in the solar system. Black. Tall. Floating in space.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>It's called <strong>The Unexplained Domino</strong>: a black slab in the classic 1:4:9 proportions, 120 m by 270 m by 30 m, holding still relative to the sun 1,400 km out, 30 km above the planets' plane so no orbit runs through it. It isn't a celestial body, so it isn't in the HUD's list. You have to fly out and find it. From its dark side you mostly notice it by the stars it hides.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>Scale radius, distance and gravity together and orbits keep their shape; speeds scale by &radic;(gravity &times; radius&sup2; / distance).</li>
+      <li>Check the original is stable before you scale it.</li>
+      <li>Heavy planets need wide spacing; where a body can go is physics.</li>
+      <li>Big distances need a drive that knows when to brake, and eventually a pilot that does it for you.</li>
+      <li>Build scenes with a tool, so they can be rebuilt.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="physics.html"><small>Also read</small>Standing on Moving Things</a>
+      <a class="next" href="gas-giants.html"><small>Next</small>Clouds All the Way Down</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Screenshots from the sessions. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>
+<script>
+(function () {
+  // v = sqrt(G M / d) with M = g R^2 / G, so v = sqrt(g R^2 / d); scaling R by a, d by b, g by c scales v by
+  // sqrt(c a^2 / b), mass by c a^2, and the period (2 pi d / v) by b / that.
+  var cv = document.getElementById("scale"), ctx = cv.getContext("2d");
+  var A = document.getElementById("s-a"), B = document.getElementById("s-b"), Cc = document.getElementById("s-c");
+  function css(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  function draw() {
+    var a = +A.value, b = +B.value, c = +Cc.value;
+    document.getElementById("s-a-out").textContent = a; document.getElementById("s-b-out").textContent = b; document.getElementById("s-c-out").textContent = c.toFixed(1);
+    var mass = c * a * a, speed = Math.sqrt(c * a * a / b), period = b / speed;
+    var W = cv.width, H = cv.height, cx = W / 2, cy = H / 2;
+    ctx.fillStyle = css("--code-bg"); ctx.fillRect(0, 0, W, H);
+    // the scaled orbit fills the canvas; the original sits inside it at the true ratio of distances
+    var rOut = Math.min(W / 2 - 24, (H / 2 - 14) / 0.38), rIn = rOut / b, sq = 0.38;
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = css("--faint"); ctx.beginPath(); ctx.ellipse(cx, cy, rIn, rIn * sq, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = css("--accent"); ctx.beginPath(); ctx.ellipse(cx, cy, rOut, rOut * sq, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = "#ffcf6a"; ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.fill();
+    var t = performance.now() / 1000, p0 = t * 0.8, p1 = t * 0.8 / period;
+    ctx.fillStyle = css("--muted"); ctx.beginPath(); ctx.arc(cx + Math.cos(p0) * rIn, cy + Math.sin(p0) * rIn * sq, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#7fbf6a"; ctx.beginPath(); ctx.arc(cx + Math.cos(p1) * rOut, cy + Math.sin(p1) * rOut * sq, Math.min(16, 3 * a), 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = css("--muted"); ctx.font = "13px 'JetBrains Mono', monospace";
+    ctx.fillText("grey: before   green: after (both move at their real relative speeds)", 14, 22);
+    document.getElementById("s-readout").innerHTML = "<span>mass <b>&times;" + mass.toFixed(1) + "</b></span><span>orbital speed <b>&times;" + speed.toFixed(2) + "</b></span><span>orbital period <b>&times;" + period.toFixed(2) + "</b></span>";
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+})();
+</script>

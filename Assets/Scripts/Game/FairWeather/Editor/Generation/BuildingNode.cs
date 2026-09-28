@@ -1,0 +1,447 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using Form = FairWeather.Buildings.Form;
+using Kind = FairWeather.Parcels.Kind;
+using Random = System.Random;
+
+namespace FairWeather.Generation
+{
+	/// Level 5: the buildings on the plots, by use. Chooses each one's form and size (floors by where it stands:
+	/// taller against the wall, lower by the canal; domes on drums; a needle per city), the ground it stands on, and
+	/// a bridge to the skywalk where one passes. The shapes themselves come from the building grammar (TownGrammar)
+	/// when the scene loads. Writes buildings.json and the built grid (footprints, for the ecology).
+	public class BuildingNode : GenNode
+	{
+		public override string Id => "Buildings.Shapes";
+		public override int Level => 5;
+		public override string Description => "Buildings by plot: towers, domes, needles, blocks, villas, farms, huts, hangars";
+		public override string[] Inputs => new[] { "Parcels.Plots", "Terrain.Height", "Networks.Routes" };
+
+		public const string JsonPath = GenStore.Root + "/buildings.json";
+		public const string BuiltGrid = "built";
+		private const int Layer = 10;
+
+		public override string Fingerprint(GenContext context) => context.Plan.seed + JsonUtility.ToJson(context.Settings.buildings);
+
+		public override void Run(GenContext context, GenScope scope)
+		{
+			var parcels = ParcelNode.Load() ?? throw new InvalidOperationException("Run Parcels.Plots first");
+			var networks = NetworkNode.Load();
+			var height = context.Store.Grid("height");
+			var settings = context.Settings.buildings;
+			var result = new Buildings();
+			var land = LandUseNode.Load();
+			foreach (var parcel in parcels.parcels)
+			{
+				var rng = new Random(context.Seed(Id, "parcel" + parcel.id));
+				var core = Core(land, parcel, settings);
+				foreach (var building in Design(parcel, rng, settings, core))
+				{
+					building.parcel = parcel.id;
+					building.seed = rng.Next();
+					Ground(building, height);
+					if (parcel.skywalk && networks != null) Link(building, parcel, networks);
+					result.buildings.Add(building);
+				}
+			}
+
+			Assign(result, parcels, settings);
+
+			// Run the grammar once here to learn where plants belong on each building
+			foreach (var building in result.buildings)
+			{
+				var grammar = new TownGrammar(new MeshKit());
+				grammar.Build(building);
+				result.plantings.AddRange(grammar.Plantings);
+			}
+
+			File.WriteAllText(JsonPath, result.ToJson());
+			AssetDatabase.ImportAsset(JsonPath, ImportAssetOptions.ForceUpdate);
+			Rasterise(context, result);
+			Ensure();
+			var counts = result.buildings.GroupBy(b => b.form).OrderBy(g => g.Key).Select(g => $"{g.Count()} {g.Key}");
+			context.Log.Add($"{result.buildings.Count} buildings ({string.Join(", ", counts)})");
+			context.Log.Add($"{result.plantings.Count} planting spots on buildings");
+			context.Log.Add("census: " + string.Join("; ", result.census.Select(c => $"{c.town} {c.residents:N0} residents, {c.jobs:N0} jobs (planned {c.planned:N0})")));
+		}
+
+		private static float Range(Random rng, float a, float b) => a + (float)rng.NextDouble() * (b - a);
+		private static float Range(Random rng, Vector2 r) => Range(rng, r.x, r.y);
+
+		private static Buildings.Building On(Parcels.Parcel p, Form form, float x, float y, float length, float depth, float yawTurn = 0) => new()
+		{
+			form = form,
+			s = p.Point(x, y).x,
+			a = p.Point(x, y).y,
+			yaw = p.yaw + yawTurn,
+			length = length,
+			depth = depth,
+		};
+
+		/// How close a plot is to its city's heart (1 at the station, falling to 0 at the city's edge): the core is
+		/// tallest and densest, the edges step down to mid-rise and gardens
+		public static float Core(LandUse land, Parcels.Parcel p, GenerationSettings.BuildingSettings set)
+		{
+			var cell = land.cells[p.cell];
+			if (cell.city < 0) return 0;
+			var station = land.cities[cell.city].s;
+			return 1 - Mathf.Clamp01(Mathf.Abs(RingSpace.Delta(station, p.s)) / set.coreReach);
+		}
+
+		/// What stands on a plot
+		private static IEnumerable<Buildings.Building> Design(Parcels.Parcel p, Random rng, GenerationSettings.BuildingSettings set, float core)
+		{
+			var taper = Mathf.Lerp(set.edgeHeight, 1, core);
+			var length = p.halfLength * 2;
+			var depth = p.halfDepth * 2;
+			var wallSide = Mathf.Abs(p.a) > 115;
+			Buildings.Building b;
+			switch (p.kind)
+			{
+				case Kind.TerracedTower:
+					b = On(p, Form.TerracedTower, 0, 0, length - 3, depth - 3);
+					b.floors = Mathf.Max(4, Mathf.RoundToInt(Range(rng, wallSide ? set.wallSideFloors : set.canalSideFloors) * taper));
+					yield return b;
+					break;
+				case Kind.GlassTower:
+					b = On(p, Form.GlassTower, 0, 0, length - 3, depth - 3);
+					b.floors = Mathf.Max(5, Mathf.RoundToInt(Range(rng, wallSide ? set.wallSideFloors : set.canalSideFloors) * 1.1f * taper));
+					yield return b;
+					break;
+				case Kind.NeedleTower:
+					b = On(p, Form.Needle, 0, 0, 14, 14);
+					b.height = Range(rng, set.needleHeight);
+					yield return b;
+					break;
+				case Kind.Dome:
+					b = On(p, Form.Dome, 0, 0, length - 4, length - 4);
+					b.floors = rng.Next(1, 3);
+					yield return b;
+					break;
+				case Kind.MidRise:
+					b = On(p, Form.MidRise, 0, 0, length - 2, Mathf.Min(depth - 4, 14));
+					b.floors = rng.Next(set.midRiseFloors.x, set.midRiseFloors.y + 1);
+					b.curve = Range(rng, -1, 1) * Mathf.Min(depth - b.depth - 1, 7);
+					yield return b;
+					break;
+				case Kind.CityGarden:
+				case Kind.StationSquare:
+					if (p.kind == Kind.StationSquare || rng.NextDouble() < 0.5)
+					{
+						yield return On(p, Form.Fountain, 0, p.kind == Kind.StationSquare ? -4 : 0, 9, 9);
+					}
+
+					break;
+				case Kind.Villa:
+				{
+					var l = length * Range(rng, 0.5f, 0.68f);
+					var d = depth * Range(rng, 0.45f, 0.6f);
+					b = On(p, Form.Villa, Range(rng, -1, 1) * (length - l) / 3, p.halfDepth - d / 2 - set.frontGarden, l, d);
+					b.floors = rng.Next(2, 4);
+					yield return b;
+					break;
+				}
+				case Kind.Terrace:
+				{
+					var d = Mathf.Min(depth - 5, Range(rng, 9, 11));
+					b = On(p, Form.TerraceRow, 0, p.halfDepth - d / 2 - 2, length - 1, d);
+					b.floors = rng.Next(2, 4);
+					b.units = p.units;
+					yield return b;
+					break;
+				}
+				case Kind.Crescent:
+					b = On(p, Form.Crescent, 0, 0, length, 10);
+					b.floors = 3;
+					b.curve = -Mathf.Min(depth - 11, 6);
+					b.units = p.units;
+					yield return b;
+					break;
+				case Kind.Homestead:
+				{
+					b = On(p, Form.Farmhouse, -p.halfLength + 8, p.halfDepth - 7, 12, 8);
+					yield return b;
+					yield return On(p, Form.Barn, p.halfLength - 9, -p.halfDepth + 7, 16, 10, 90);
+					if (rng.NextDouble() < 0.6) yield return On(p, Form.Shed, -p.halfLength + 5, -p.halfDepth + 4, 6, 4);
+					break;
+				}
+				case Kind.Farmyard:
+				{
+					yield return On(p, Form.Barn, -p.halfLength + 11, -p.halfDepth + 7.5f, 20, 12);
+					var silo = On(p, Form.Silo, p.halfLength - 5, -p.halfDepth + 5, 6, 6);
+					silo.height = Range(rng, 10, 14);
+					yield return silo;
+					if (rng.NextDouble() < 0.7)
+					{
+						var second = On(p, Form.Silo, p.halfLength - 12, -p.halfDepth + 5, 6, 6);
+						second.height = silo.height * Range(rng, 0.8f, 1);
+						yield return second;
+					}
+
+					yield return On(p, Form.Greenhouse, 0, p.halfDepth - 6, Mathf.Min(length - 6, 20), 8);
+					break;
+				}
+				case Kind.Boathouse:
+					b = On(p, Form.Boathouse, 0, -1, 9, 7);
+					b.jetty = Range(rng, 10, 16);
+					yield return b;
+					break;
+				case Kind.Pavilion:
+					yield return On(p, Form.Pavilion, 0, 0, 10, 10);
+					break;
+				case Kind.PicnicShelter:
+					yield return On(p, Form.Shelter, 0, 0, 6, 4);
+					break;
+				case Kind.SummitHut:
+					yield return On(p, Form.SummitHut, 0, 0, 6, 5);
+					break;
+				case Kind.Hangar:
+					b = On(p, Form.Hangar, 0, 0, length - 4, depth - 2);
+					b.height = Range(rng, 10, 13);
+					yield return b;
+					break;
+				case Kind.Depot:
+					yield return On(p, Form.Depot, 0, 0, length - 4, depth - 4);
+					break;
+				case Kind.Terminal:
+					b = On(p, Form.Terminal, 0, 0, length - 6, depth - 8);
+					b.floors = 2;
+					yield return b;
+					break;
+				case Kind.Civic:
+					b = On(p, Form.CivicHall, 0, -2, length - 4, depth - 6);
+					b.floors = 2;
+					yield return b;
+					break;
+				case Kind.School:
+					yield return On(p, Form.School, 0, 0, length - 4, depth - 4);
+					break;
+				case Kind.SportsField:
+					yield return On(p, Form.Stand, 0, 0, length, depth);
+					break;
+				case Kind.Sculpture:
+					yield return On(p, Form.Sculpture, 0, 0, length - 2, length - 2);
+					break;
+				case Kind.GreenhouseComplex:
+				{
+					for (var k = 0; k < 3; k++) yield return On(p, Form.Greenhouse, -p.halfLength + 10, -p.halfDepth + 5 + k * 10, 18, 7.5f);
+					yield return On(p, Form.Lab, p.halfLength - 10, 2, 16, 9);
+					var silo = On(p, Form.Silo, p.halfLength - 5, -p.halfDepth + 5, 6, 6);
+					silo.height = Range(rng, 9, 12);
+					yield return silo;
+					break;
+				}
+				case Kind.Lookout:
+					b = On(p, Form.Lookout, 0, 0, length, length);
+					b.height = Range(rng, 14, 19);
+					yield return b;
+					break;
+				case Kind.Observatory:
+					yield return On(p, Form.Observatory, 0, 0, length - 4, length - 4);
+					break;
+				case Kind.Playground:
+					yield return On(p, Form.Playground, 0, 0, length - 2, depth - 2);
+					break;
+				case Kind.Hatch:
+					yield return On(p, Form.Hatch, 0, 0, length - 1, length - 1);
+					break;
+				case Kind.Processor:
+					yield return On(p, Form.Processor, 0, 0, length - 4, length - 4);
+					break;
+				case Kind.Vent:
+					yield return On(p, Form.Vent, 0, 0, length - 2, depth - 1);
+					break;
+				case Kind.TransitEntrance:
+					yield return On(p, Form.TransitEntrance, 0, 0, length, depth);
+					break;
+				case Kind.Pylon:
+					yield return On(p, Form.Pylon, 0, 0, length, depth);
+					break;
+				case Kind.Monitor:
+					yield return On(p, Form.Monitor, 0, 0, 2, 2);
+					break;
+			}
+		}
+
+		/// What each building is for, town by town. Houses are homes, farms and hangars workplaces. In the city,
+		/// glass towers and domes are offices and halls; terraced towers become flats (the wall side first, their
+		/// terraces balconies and gardens) and mid-rise blocks shops with flats above, until the town's planned
+		/// people have homes, keeping at least a job's worth of workplace for every working person. Then counts
+		/// the people and jobs the town actually has.
+		private static void Assign(Buildings result, Parcels parcels, GenerationSettings.BuildingSettings set)
+		{
+			var land = LandUseNode.Load();
+			int CityOf(Buildings.Building b) => land.cells[parcels.parcels[b.parcel].cell].city;
+			foreach (var b in result.buildings)
+			{
+				b.purpose = b.form switch
+				{
+					Form.Villa or Form.TerraceRow or Form.Crescent or Form.Farmhouse => Buildings.Purpose.Homes,
+					Form.TerracedTower or Form.GlassTower or Form.Dome or Form.MidRise or Form.Barn or Form.Greenhouse
+						or Form.Hangar or Form.Depot or Form.Terminal or Form.Needle or Form.Boathouse
+						or Form.CivicHall or Form.School or Form.Lab or Form.Observatory => Buildings.Purpose.Work,
+					_ => Buildings.Purpose.None,
+				};
+			}
+
+			for (var k = 0; k < land.cities.Count; k++)
+			{
+				var city = land.cities[k];
+				var mine = result.buildings.Where(b => CityOf(b) == k).ToList();
+				float Residents() => mine.Sum(b => b.purpose switch
+				{
+					Buildings.Purpose.Homes => b.FloorArea,
+					Buildings.Purpose.Mixed => b.FloorArea * (b.floors - 1) / b.floors,
+					_ => 0,
+				}) / set.homeArea;
+				float Jobs() => mine.Sum(b => b.purpose switch
+				{
+					Buildings.Purpose.Work => b.FloorArea,
+					Buildings.Purpose.Mixed => b.FloorArea / b.floors,
+					_ => 0,
+				}) / set.jobArea;
+
+				var candidates = mine.Where(b => b.form == Form.TerracedTower).OrderByDescending(b => Mathf.Abs(b.a))
+					.Concat(mine.Where(b => b.form == Form.MidRise)).ToList();
+				foreach (var b in candidates)
+				{
+					if (Residents() >= city.population) break;
+					var before = b.purpose;
+					b.purpose = b.form == Form.MidRise ? Buildings.Purpose.Mixed : Buildings.Purpose.Homes;
+					if (Jobs() < Residents() * set.workingShare)
+					{
+						b.purpose = before;
+						break;
+					}
+				}
+
+				result.census.Add(new Buildings.Census { town = city.name, planned = city.population, residents = Residents(), jobs = Jobs() });
+			}
+		}
+
+		/// The floor a building stands on: the highest ground under it; its plinth reaches down to the lowest
+		private static void Ground(Buildings.Building b, RingGrid height)
+		{
+			var yaw = b.yaw * Mathf.Deg2Rad;
+			var along = new Vector2(Mathf.Cos(yaw), Mathf.Sin(yaw));
+			var front = new Vector2(-Mathf.Sin(yaw), Mathf.Cos(yaw));
+			float max = float.MinValue, min = float.MaxValue;
+			for (var i = -2; i <= 2; i++)
+			{
+				for (var j = -2; j <= 2; j++)
+				{
+					var p = along * (b.length / 2 * i / 2) + front * (b.depth / 2 * j / 2);
+					var h = height.Sample(b.s + p.x, b.a + p.y);
+					max = Mathf.Max(max, h);
+					min = Mathf.Min(min, h);
+				}
+			}
+
+			// Boathouses stand at the shore, not on the hill behind
+			if (b.form == Form.Boathouse) max = Mathf.Max(height.Sample(b.s, b.a), RingSpace.WaterLevel + 0.9f);
+			b.ground = max;
+			b.plinth = min;
+		}
+
+		/// A bridge across from the building's face to the skywalk, if the building rises above the skywalk
+		private static void Link(Buildings.Building b, Parcels.Parcel p, Networks networks)
+		{
+			var top = b.form switch
+			{
+				Form.Dome => (b.floors * Buildings.FloorHeight) + b.length * 0.35f,
+				_ => b.floors * Buildings.FloorHeight,
+			};
+
+			var sky = networks.routes.Where(r => r.kind == Networks.Kind.Skywalk && !r.stairs)
+				.SelectMany(r => r.points).OrderBy(q => RingSpace.Distance(q.x, q.y, p.skywalkAt.x, p.skywalkAt.y)).FirstOrDefault();
+			if (sky == default || b.ground + top < sky.z + 3) return;
+
+			var dir = new Vector2(RingSpace.Delta(b.s, p.skywalkAt.x), p.skywalkAt.y - b.a);
+			var distance = dir.magnitude;
+			if (distance < 1) return;
+			dir /= distance;
+			var yaw = b.yaw * Mathf.Deg2Rad;
+			var dx = Mathf.Abs(Vector2.Dot(dir, new Vector2(Mathf.Cos(yaw), Mathf.Sin(yaw))));
+			var dy = Mathf.Abs(Vector2.Dot(dir, new Vector2(-Mathf.Sin(yaw), Mathf.Cos(yaw))));
+			var edge = b.form == Form.Dome ? b.length / 2 : Mathf.Min(b.length / 2 / Mathf.Max(dx, 1e-3f), b.depth / 2 / Mathf.Max(dy, 1e-3f));
+			if (distance - edge < 1.5f || distance - edge > 16) return;
+			b.link = true;
+			b.linkFrom = new Vector2(RingSpace.Wrap(b.s + dir.x * (edge - 0.5f)), b.a + dir.y * (edge - 0.5f));
+			b.linkTo = p.skywalkAt;
+			b.linkHeight = sky.z;
+		}
+
+		private static void Rasterise(GenContext context, Buildings buildings)
+		{
+			var grid = context.Store.Grid(BuiltGrid);
+			for (var c = 0; c < RingSpace.Chunks; c++) Array.Clear(grid.Chunk(c), 0, grid.Chunk(c).Length);
+			var total = RingSpace.Chunks * RingGrid.CellsAlong;
+			foreach (var b in buildings.buildings)
+			{
+				var yaw = b.yaw * Mathf.Deg2Rad;
+				var along = new Vector2(Mathf.Cos(yaw), Mathf.Sin(yaw));
+				var front = new Vector2(-Mathf.Sin(yaw), Mathf.Cos(yaw));
+				var hx = b.length / 2 + 1.5f;
+				var hy = b.depth / 2 + 1.5f + b.jetty;
+				var reach = Mathf.Sqrt(hx * hx + hy * hy);
+				var gi0 = Mathf.FloorToInt((b.s - reach) / RingGrid.CellAlong);
+				var gi1 = Mathf.CeilToInt((b.s + reach) / RingGrid.CellAlong);
+				var j0 = Mathf.Max(0, Mathf.FloorToInt((b.a - reach + RingSpace.HalfWidth) / RingGrid.CellAcross));
+				var j1 = Mathf.Min(RingGrid.VertsAcross - 1, Mathf.CeilToInt((b.a + reach + RingSpace.HalfWidth) / RingGrid.CellAcross));
+				for (var gi = gi0; gi <= gi1; gi++)
+				{
+					var g = ((gi % total) + total) % total;
+					var chunk = g / RingGrid.CellsAlong;
+					var i = g % RingGrid.CellsAlong;
+					var s = RingGrid.S(chunk, i);
+					for (var j = j0; j <= j1; j++)
+					{
+						var d = new Vector2(RingSpace.Delta(b.s, s), RingGrid.A(j) - b.a);
+						if (Mathf.Abs(Vector2.Dot(d, along)) > hx || Mathf.Abs(Vector2.Dot(d, front)) > hy) continue;
+						grid.Set(chunk, i, j, 1);
+						if (i == 0) grid.Set((chunk + RingSpace.Chunks - 1) % RingSpace.Chunks, RingGrid.CellsAlong, j, 1);
+					}
+				}
+			}
+
+			context.Store.SaveGrid(BuiltGrid);
+		}
+
+		/// The Town object in the Fair Weather prefab, pointing at the buildings (set up once), rebuilt where loaded
+		private static void Ensure()
+		{
+			var buildings = AssetDatabase.LoadAssetAtPath<TextAsset>(JsonPath);
+			var land = AssetDatabase.LoadAssetAtPath<TextAsset>(LandUseNode.JsonPath);
+			var material = StructuresSetup.Material();
+			var root = PrefabUtility.LoadPrefabContents(TerrainSurfaceNode.PrefabPath);
+			try
+			{
+				var holder = root.transform.Find("Town");
+				if (!holder)
+				{
+					holder = new GameObject("Town") { layer = Layer }.transform;
+					holder.SetParent(root.transform, false);
+				}
+
+				var town = holder.GetComponent<FairWeatherTown>() ?? holder.gameObject.AddComponent<FairWeatherTown>();
+				if (town.buildings != buildings || town.material != material || town.landUse != land)
+				{
+					town.landUse = land;
+					town.buildings = buildings;
+					town.material = material;
+					PrefabUtility.SaveAsPrefabAsset(root, TerrainSurfaceNode.PrefabPath);
+				}
+			}
+			finally
+			{
+				PrefabUtility.UnloadPrefabContents(root);
+			}
+
+			foreach (var town in UnityEngine.Object.FindObjectsByType<FairWeatherTown>(FindObjectsSortMode.None)) town.Build();
+		}
+	}
+}

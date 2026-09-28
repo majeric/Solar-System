@@ -11,6 +11,7 @@ Shader "FairWeather/Instanced"
 		_Color ("Colour", Color) = (1, 1, 1, 1)
 		_MainTex ("Albedo", 2D) = "white" {}
 		_Glossiness ("Smoothness", Range(0, 1)) = 0.12
+		_Occlusion ("Light from the surroundings reaching in (canopies shade themselves)", Range(0, 1)) = 0.4
 		_UseVertexColour ("Use vertex colour", Float) = 0
 	}
 	SubShader
@@ -21,10 +22,11 @@ Shader "FairWeather/Instanced"
 		#pragma surface surf Standard fullforwardshadows vertex:vert addshadow
 		#pragma multi_compile_instancing
 		#pragma target 3.5
+		#include "FairWeatherBounce.cginc"
 
 		sampler2D _MainTex;
 		fixed4 _Color;
-		half _Glossiness;
+		half _Glossiness, _Occlusion;
 		float _UseVertexColour;
 		float4x4 _HabitatToWorld;
 
@@ -32,6 +34,8 @@ Shader "FairWeather/Instanced"
 		{
 			float2 uv_MainTex;
 			float4 color : COLOR;
+			float3 worldPos;
+			float3 worldNormal;
 		};
 
 		void vert(inout appdata_full v)
@@ -53,6 +57,7 @@ Shader "FairWeather/Instanced"
 			o.Albedo = c.rgb;
 			o.Smoothness = _Glossiness;
 			o.Metallic = 0;
+			o.Emission = FairWeatherBounceLight(IN.worldPos, IN.worldNormal, o.Albedo) * _Occlusion;
 		}
 		ENDCG
 	}

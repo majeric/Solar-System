@@ -1,0 +1,213 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Monorail</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .tt { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 640px) { .tt { grid-template-columns: 1fr; } }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Fair Weather &middot; the monorail</span>
+</nav>
+
+<header class="hero">
+  <img src="img/monorail/hero.jpg" alt="Looking along Fair Weather's canal from above: the monorail beam running down its middle on arches, a station deck ahead, groves and meadows either side">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Fair Weather</div>
+    <h1>The Monorail</h1>
+    <p class="dek">Eight stations round the ring, eight trains, and a timetable that is a function of time. Then a landing pad on every station's roof, and trains you can ride.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>8</b><span>stations, one every 45&deg;</span></div>
+      <div><b>8</b><span>trains of three cars</span></div>
+      <div><b>15 s</b><span>at every stop</span></div>
+      <div><b>25 m/s</b><span>between them</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>FairWeather/MonorailTrain.cs</code> &middot; <code>FairWeatherStructures.cs</code> &middot; <code>Networks.cs</code> &middot; <code>Editor/Generation/NetworkNode.cs</code> &middot; <code>Editor/Generation/LandUseNode.cs</code></p>
+
+    <h2>Down the middle</h2>
+    <p>The monorail was one of Majeric's early to-do items (&ldquo;a mag-lev low poly train that you can travel on in the station&rdquo;) and it arrived with the procedural town. The concept image had a transit line looping through the city, and the first reading of it put loops in the plan. Majeric corrected that twice:</p>
+    <div class="said">
+      <p>&ldquo;Specifically the monorail should be above the river. Imagine a bridge travels up to the monorail station and the monorail travels above the river for the entire loop, stopping along the way. You can either get in the monorail or you can cross the bridge to the other side.&rdquo; &hellip; &ldquo;Remember the monorail just runs down the centre over the river. I think what you're seeing in the image is overhead walkways.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>So the beam runs dead straight down the canal's centre line, 14 m up, all the way round: 9.4 km, on white arches from quay to quay every 50 m. The curving loops in the concept became the skywalks, and they implied walkways on the ground too. Every station is a deck across the canal with a ramp from each bank, rising 1 in 12, so every stop is also a crossing.</p>
+  </div>
+
+  <figure class="wide"><img src="img/monorail/track.jpg" alt="Standing by the canal: the monorail's arches marching away along the water towards a station"><figcaption>The beam on its arches, running away along the canal to the next station.</figcaption></figure>
+
+  <div class="col">
+    <h2>A train for every station</h2>
+    <p>The next note was about rhythm:</p>
+    <div class="said">
+      <p>&ldquo;I wanted a regular spacing for them. Also there should be as many trains as stations, equally spaced apart. They should stop at stations for 15 seconds.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>Regular spacing moved the stations, and the towns with them: a station every 45&deg;, starting from the ship's pad at 180&deg;, with the four towns centred on alternate stations and quiet country halts between. That gives eight stations 1,178 m apart. Eight trains, equally spaced, one per station.</p>
+    <p>There's a nice consequence. With stations evenly spaced and trains evenly spaced, the same distance apart, every train is doing exactly the same thing at the same moment. All eight pull into their stations together, wait 15 seconds together, and leave together. Stand on any platform and a train is always just arriving, dwelling, or a known number of seconds away.</p>
+
+    <h2>A timetable that is a function of time</h2>
+    <p>The trains aren't simulated. Nothing pushes them or integrates their speed. A train's position is worked out from the clock: how far round its current leg it is, given 15 s dwelling, then speeding up at 1 m/s&sup2; to 25 m/s, cruising, and braking to a stop. Each train is the same timetable offset by its share of the cycle.</p>
+<pre><code><span class="c">// MonorailTrain.cs</span>
+<span class="c">/// Where a train's head is at a time</span>
+private float Head(float time)
+{
+    var t = Mathf.Repeat(time, _cycle);
+    foreach (var (from, distance, travel) in _legs)
+    {
+        if (t &lt; dwell) return from;
+        t -= dwell;
+        if (t &lt; travel) return from + Covered(distance, t);
+        t -= travel;
+    }
+
+    return _stops[0];
+}
+
+<span class="c">// ... and each car, every physics step:</span>
+var head = Head(time + car.train * _cycle / trains);
+var s = RingSpace.Wrap(head - car.index * (carLength + 0.8f));</code></pre>
+    <p>That makes them deterministic. They never drift out of step, never need saving, and look the same after a reload or a pause. The same position at the same moment, always. A leg of 1,178 m takes 72 s; with the stop, a train goes round the ring every 11 minutes 37 seconds.</p>
+  </div>
+
+  <section class="demo wide" aria-labelledby="tt-title">
+    <h3 id="tt-title">Try it: the timetable</h3>
+    <p>The real <code>Head</code>, <code>Covered</code> and <code>Travel</code> functions, ported line for line. Left: the ring from above, with its eight stations and trains. Right: one train's speed through a leg.</p>
+    <div class="tt">
+      <canvas id="ring" width="420" height="420" aria-label="The ring from above with eight stations and eight trains moving round it"></canvas>
+      <canvas id="speed" width="420" height="420" aria-label="A graph of one train's speed over one leg: dwell, accelerate, cruise, brake"></canvas>
+    </div>
+    <div class="controls">
+      <label for="tt-speed">Playback speed <output id="tt-speed-out"></output><input id="tt-speed" type="range" min="1" max="40" step="1" value="12"></label>
+      <label for="tt-trains">Trains <output id="tt-trains-out"></output><input id="tt-trains" type="range" min="1" max="8" step="1" value="8"></label>
+    </div>
+    <div class="readout" id="tt-readout"></div>
+  </section>
+
+  <div class="col">
+    <p>Try fewer trains than stations: they still space themselves evenly round the cycle, but they no longer arrive together.</p>
+
+    <h2>Pads on the roofs</h2>
+    <p>Landing pads came from the same conversation: &ldquo;Maybe the tram stations should have landing pads extending off of them.&rdquo; The first version put an elevated pad beside each station over the south bank, 45 m back, joined by a bridge. It worked, and it took space from a bank only 160 m deep. A little later:</p>
+    <div class="said">
+      <p>&ldquo;I was thinking that the landing pads should be on top of the roof of the tram station, so that the landing pads aren't taking up more room.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>So each station's roof is now a pad, 28 m across, at 21 m, over the platforms at 15 m, with stairs down. In a town it's the town's spaceport; in the country, a depot. The ship starts the game parked on Linford Central's roof, and you walk down the stairs to catch a train.</p>
+  </div>
+
+  <figure class="wide"><img src="img/monorail/pad.jpg" alt="Linford Central from above: a round landing pad with a cyan ring on the station roof over the canal, bridges to both banks, towers and domes behind"><figcaption>Linford Central: the pad on the station's roof, the ramps to both banks, the city behind.</figcaption></figure>
+
+  <div class="col">
+    <p>The stations also got light (&ldquo;tram stations should have lighting&rdquo;): light strips along the platform canopies, columns up to the pad, light panels in the pad's deck and lanterns round its rim. All of them real light sources, lit at night.</p>
+
+    <h2>Riding it</h2>
+    <p>&ldquo;Trams should be ridable.&rdquo; The cars were rebuilt hollow, with a door each side and a floor level with the platforms, and became kinematic rigidbodies that carry you. What that took (a moving floor inside a moving floor, execution order, aiming at the end of the physics step, the floating origin, a doorway that brushed the platform) is its own story in <a href="physics.html">Standing on Moving Things</a>. One bug belongs here, though.</p>
+    <p>The first time the cars sat at a platform, they clipped into it. A station deck had been built as straight segments between its ends, but the ring curves: over an 80 m station, a straight chord cuts 1.3 m inside the curve the train follows. The deck was bulging into the cars. Station decks now follow the curve with a point every 5 m.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>Read the concept for intent, not literally: the loops were walkways.</li>
+      <li>Evenly spaced stations and evenly spaced trains make one shared rhythm.</li>
+      <li>Compute moving scenery from the clock, and it never drifts and never needs saving.</li>
+      <li>On a narrow world, stack things: a pad on the roof, a crossing in every station.</li>
+      <li>On a curved world, a straight line between two points is inside the curve.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="buildings.html"><small>Previous</small>Solarpunk by Rule</a>
+      <a class="next" href="texturing.html"><small>Next</small>One Visual Language</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>
+<script>
+(function () {
+  // MonorailTrain's timetable, ported: cruise 25 m/s, acceleration 1 m/s², dwell 15 s, 8 stations 1178 m apart on a
+  // 9425 m ring.
+  var cruise = 25, acceleration = 1, dwell = 15, C = 9424.78, stations = 8, leg = C / stations;
+  function Travel(d) { var run = cruise * cruise / acceleration; return d >= run ? d / cruise + cruise / acceleration : 2 * Math.sqrt(d / acceleration); }
+  function Covered(d, t) {
+    var total = Travel(d), ramp = Math.min(cruise / acceleration, total / 2), top = acceleration * ramp;
+    if (t <= ramp) return 0.5 * acceleration * t * t;
+    if (t >= total - ramp) { var left = total - t; return d - 0.5 * acceleration * left * left; }
+    return 0.5 * acceleration * ramp * ramp + top * (t - ramp);
+  }
+  var travel = Travel(leg), cycle = stations * (dwell + travel);
+  function Head(time) {
+    var t = ((time % cycle) + cycle) % cycle;
+    for (var i = 0; i < stations; i++) {
+      var from = i * leg;
+      if (t < dwell) return from;
+      t -= dwell;
+      if (t < travel) return from + Covered(leg, t);
+      t -= travel;
+    }
+    return 0;
+  }
+  var ring = document.getElementById("ring"), sp = document.getElementById("speed");
+  var speedIn = document.getElementById("tt-speed"), trainsIn = document.getElementById("tt-trains");
+  var clock = 0, last = performance.now();
+  function css(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  function frame(now) {
+    var dt = Math.min(0.1, (now - last) / 1000); last = now;
+    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduce) clock += dt * +speedIn.value;
+    var trains = +trainsIn.value;
+    document.getElementById("tt-speed-out").textContent = speedIn.value + "×";
+    document.getElementById("tt-trains-out").textContent = trains;
+
+    var ctx = ring.getContext("2d"), W = ring.width, H = ring.height, cx = W / 2, cy = H / 2, R = W * 0.38;
+    ctx.fillStyle = css("--code-bg"); ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = "#3b7fc4"; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = "#e9e7f0"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+    for (var s = 0; s < stations; s++) {
+      var a = s / stations * Math.PI * 2 - Math.PI / 2;
+      ctx.fillStyle = "#f2ede0"; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * R, cy + Math.sin(a) * R, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = s % 2 === 0 ? "#f0b46a" : "#6f7489"; ctx.lineWidth = 3; ctx.stroke();
+    }
+    var atStations = 0;
+    for (var k = 0; k < trains; k++) {
+      var head = Head(clock + k * cycle / trains), a2 = head / C * Math.PI * 2 - Math.PI / 2;
+      var still = Math.abs(head / leg - Math.round(head / leg)) < 1e-6;
+      if (still) atStations++;
+      ctx.fillStyle = still ? "#8fdc9a" : "#7fd8c9";
+      ctx.beginPath(); ctx.arc(cx + Math.cos(a2) * (R - 22), cy + Math.sin(a2) * (R - 22), 7, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = css("--muted"); ctx.font = "13px 'JetBrains Mono', monospace";
+    ctx.fillText("stations (towns in orange)", 12, 22);
+
+    // one leg's speed, and where train 0 is on it now
+    var c2 = sp.getContext("2d"), W2 = sp.width, H2 = sp.height, pad = 36, legT = dwell + travel;
+    c2.fillStyle = css("--code-bg"); c2.fillRect(0, 0, W2, H2);
+    function X(t) { return pad + t / legT * (W2 - pad - 12); } function Y(v) { return H2 - pad - v / 28 * (H2 - 2 * pad); }
+    c2.strokeStyle = css("--line"); c2.lineWidth = 1; c2.beginPath(); c2.moveTo(pad, Y(0)); c2.lineTo(W2 - 10, Y(0)); c2.moveTo(pad, Y(0)); c2.lineTo(pad, Y(28)); c2.stroke();
+    c2.strokeStyle = css("--accent"); c2.lineWidth = 3; c2.beginPath();
+    for (var i = 0; i <= 300; i++) {
+      var t = i / 300 * legT, v = t < dwell ? 0 : (Covered(leg, Math.min(travel, t - dwell + 0.05)) - Covered(leg, Math.max(0, t - dwell - 0.05))) / 0.1;
+      if (i === 0) c2.moveTo(X(t), Y(v)); else c2.lineTo(X(t), Y(v));
+    }
+    c2.stroke();
+    var tn = ((clock % legT) + legT) % legT;
+    c2.strokeStyle = "#f0b46a"; c2.lineWidth = 2; c2.beginPath(); c2.moveTo(X(tn), Y(0)); c2.lineTo(X(tn), Y(28)); c2.stroke();
+    c2.fillStyle = css("--muted"); c2.fillText("speed (m/s) through one leg", 12, 22);
+    c2.fillText("25", 8, Y(25) + 4); c2.fillText("dwell 15 s", X(1), Y(0) - 8); c2.fillText(travel.toFixed(0) + " s moving", X(dwell + 20), Y(25) - 10);
+
+    document.getElementById("tt-readout").innerHTML = "<span>trains at a station now: <b>" + atStations + " of " + trains + "</b></span><span>one lap: <b>" + Math.floor(cycle / 60) + " min " + Math.round(cycle % 60) + " s</b></span>";
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>

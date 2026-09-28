@@ -18,6 +18,11 @@ namespace FairWeather
 		public float nearDistance = 320;
 		[Tooltip("Nothing is drawn beyond this distance (m); the ring is 3 km across")]
 		public float farDistance = 3400;
+		[Tooltip("Small things (under smallHeight metres: bushes, rocks) are not drawn beyond this distance (m)")]
+		public float smallFarDistance = 700;
+		public float smallHeight = 3;
+		[Tooltip("In the chunks near the camera, small things are drawn within this distance (m), and not at all beyond")]
+		public float smallNearDistance = 110;
 		[Tooltip("Instances cast shadows within this distance (m)")]
 		public float shadowDistance = 160;
 		[Tooltip("Colliders are kept for chunks within this distance (m) of the player or ship")]
@@ -37,6 +42,13 @@ namespace FairWeather
 		private List<Instance>[] _instances;
 		private MaterialPropertyBlock _block;
 		private readonly Dictionary<int, GameObject> _colliderChunks = new();
+		private readonly List<Matrix4x4> _shadowList = new(), _nearList = new(), _farList = new();
+
+		// HLOD: per chunk, every tree (and every small thing) merged into one mesh of little canopies, in the
+		// habitat's frame, drawn in one call with an identity matrix when the chunk is far away
+		private Mesh[] _hlodTrees, _hlodSmall;
+		private Material _hlodMaterial;
+		private static readonly Matrix4x4[] Identity = { Matrix4x4.identity };
 		private float _nextColliderCheck;
 		private Transform _player, _ship;
 
@@ -51,6 +63,116 @@ namespace FairWeather
 		{
 			Camera.onPreCull -= Draw;
 			ClearColliders();
+			ClearHlod();
+		}
+
+		private void ClearHlod()
+		{
+			foreach (var meshes in new[] { _hlodTrees, _hlodSmall })
+			{
+				if (meshes == null) continue;
+				foreach (var mesh in meshes)
+				{
+					if (mesh) DestroyImmediate(mesh);
+				}
+			}
+
+			_hlodTrees = _hlodSmall = null;
+		}
+
+		/// A tree far away: a canopy of six points (a top, a ring of four, a bottom) in its leaves' colour
+		private static void Canopy(List<Vector3> vertices, List<Vector3> normals, List<Color> colours, List<int> triangles,
+			Matrix4x4 m, float height, float radius, float ringAt, float bottomAt, Color colour)
+		{
+			var k = vertices.Count;
+			var centre = m.MultiplyPoint3x4(new Vector3(0, height * (ringAt + 1) / 2, 0));
+			void Add(Vector3 local)
+			{
+				var p = m.MultiplyPoint3x4(local);
+				vertices.Add(p);
+				normals.Add((p - centre).normalized);
+				colours.Add(colour);
+			}
+
+			Add(new Vector3(0, height, 0));
+			for (var i = 0; i < 4; i++)
+			{
+				var angle = i * Mathf.PI / 2 + 0.4f;
+				Add(new Vector3(Mathf.Cos(angle) * radius, height * ringAt, Mathf.Sin(angle) * radius));
+			}
+
+			Add(new Vector3(0, height * bottomAt, 0));
+			for (var i = 0; i < 4; i++)
+			{
+				var a = k + 1 + i;
+				var b = k + 1 + (i + 1) % 4;
+				triangles.Add(k); triangles.Add(b); triangles.Add(a);
+				triangles.Add(k + 5); triangles.Add(a); triangles.Add(b);
+			}
+		}
+
+		private void BuildHlod()
+		{
+			ClearHlod();
+			_hlodTrees = new Mesh[RingSpace.Chunks];
+			_hlodSmall = new Mesh[RingSpace.Chunks];
+			_hlodMaterial = null;
+			var leaf = new Color[prototypes.prototypes.Count];
+			var radius = new float[prototypes.prototypes.Count];
+			for (var p = 0; p < prototypes.prototypes.Count; p++)
+			{
+				var far = prototypes.prototypes[p].far;
+				if (far.Count == 0 || !far[0].mesh) continue;
+				_hlodMaterial ??= far[0].material;
+				// The stand-in's topmost vertex colour is its leaves'; its widest point its canopy
+				var mesh = far[0].mesh;
+				var vs = mesh.vertices;
+				var cs = mesh.colors;
+				var top = 0;
+				for (var i = 1; i < vs.Length; i++)
+				{
+					if (vs[i].y > vs[top].y) top = i;
+					radius[p] = Mathf.Max(radius[p], new Vector2(vs[i].x, vs[i].z).magnitude);
+				}
+
+				leaf[p] = cs.Length > top ? cs[top] : Color.green;
+			}
+
+			for (var c = 0; c < RingSpace.Chunks; c++)
+			{
+				foreach (var small in new[] { false, true })
+				{
+					var vertices = new List<Vector3>();
+					var normals = new List<Vector3>();
+					var colours = new List<Color>();
+					var triangles = new List<int>();
+					for (var p = 0; p < _buckets[c].Length; p++)
+					{
+						var bucket = _buckets[c][p];
+						if (bucket == null) continue;
+						var prototype = prototypes.prototypes[p];
+						if (prototype.height * 1.5f < smallHeight != small) continue;
+						// The model matrix maps the model into the instance: scale the canopy in model units
+						var h = prototype.height / Mathf.Max(1e-3f, prototype.model.lossyScale.y);
+						var r = radius[p];
+						var cone = prototype.far.Count > 0 && prototype.far[0].mesh && prototype.name.StartsWith("Pine");
+						foreach (var m in bucket.matrices)
+						{
+							Canopy(vertices, normals, colours, triangles, m, h, r, cone ? 0.2f : 0.55f, cone ? 0.15f : 0.3f, leaf[p]);
+						}
+					}
+
+					if (vertices.Count == 0) continue;
+					var merged = new Mesh { name = $"HLOD_{c:00}{(small ? "_small" : "")}", hideFlags = HideFlags.DontSave };
+					merged.indexFormat = vertices.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16;
+					merged.SetVertices(vertices);
+					merged.SetNormals(normals);
+					merged.SetColors(colours);
+					merged.SetTriangles(triangles, 0);
+					merged.RecalculateBounds();
+					(small ? _hlodSmall : _hlodTrees)[c] = merged;
+				}
+			}
 		}
 
 		private void ClearColliders()
@@ -112,6 +234,8 @@ namespace FairWeather
 
 				_chunkBounds[c].Expand(12);
 			}
+
+			BuildHlod();
 		}
 
 		private void Update()
@@ -140,32 +264,75 @@ namespace FairWeather
 				if (distance > farDistance) continue;
 				var worldBounds = TransformBounds(toWorld, bounds);
 				if (!GeometryUtility.TestPlanesAABB(planes, worldBounds)) continue;
-				var near = distance < nearDistance;
+				var nearChunk = distance < nearDistance;
 				var shadows = distance < shadowDistance;
+
+				// Far away: the chunk's merged canopies, in one call (the small things only within their reach)
+				if (!nearChunk && _hlodMaterial)
+				{
+					var rp = new RenderParams(_hlodMaterial)
+					{
+						worldBounds = worldBounds,
+						matProps = _block,
+						shadowCastingMode = ShadowCastingMode.Off,
+						receiveShadows = true,
+						layer = gameObject.layer,
+						camera = cam,
+					};
+					if (_hlodTrees[c]) Graphics.RenderMeshInstanced(rp, _hlodTrees[c], 0, Identity, 1);
+					if (_hlodSmall[c] && distance < smallFarDistance) Graphics.RenderMeshInstanced(rp, _hlodSmall[c], 0, Identity, 1);
+					continue;
+				}
 
 				for (var p = 0; p < _buckets[c].Length; p++)
 				{
 					var bucket = _buckets[c][p];
 					if (bucket == null) continue;
 					var prototype = prototypes.prototypes[p];
-					var parts = near ? prototype.near : prototype.far;
-					foreach (var part in parts)
+					if (!nearChunk) continue;
+
+					// A chunk within reach: near or far, tree by tree
+					// (shadows tree by tree too: every cascade draws its casters again)
+					_shadowList.Clear();
+					_nearList.Clear();
+					_farList.Clear();
+					// Small things (bushes, rocks) only close by: past smallNearDistance they are not drawn at all
+					var small = prototype.height * 1.5f < smallHeight;
+					var nearSq = small ? smallNearDistance * smallNearDistance : nearDistance * nearDistance;
+					// Only trees cast shadows (every cascade draws its casters again); bushes and rocks don't
+					var shadowSq = shadows && prototype.castShadows && prototype.height * 1.5f >= smallHeight ? shadowDistance * shadowDistance : -1;
+					foreach (var m in bucket.matrices)
 					{
-						if (!part.mesh || !part.material) continue;
-						var rp = new RenderParams(part.material)
-						{
-							worldBounds = worldBounds,
-							matProps = _block,
-							shadowCastingMode = shadows && prototype.castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off,
-							receiveShadows = true,
-							layer = gameObject.layer,
-							camera = cam,
-						};
-						for (var start = 0; start < bucket.matrices.Length; start += Batch)
-						{
-							Graphics.RenderMeshInstanced(rp, part.mesh, part.submesh, bucket.matrices, Mathf.Min(Batch, bucket.matrices.Length - start), start);
-						}
+						var d = (camLocal - (Vector3)m.GetColumn(3)).sqrMagnitude;
+						(d < shadowSq ? _shadowList : d < nearSq ? _nearList : _farList).Add(m);
 					}
+
+					if (_shadowList.Count > 0) Submit(cam, worldBounds, prototype.near, _shadowList, true);
+					if (_nearList.Count > 0) Submit(cam, worldBounds, prototype.near, _nearList, false);
+					if (_farList.Count > 0 && !small) Submit(cam, worldBounds, prototype.far, _farList, false);
+				}
+			}
+		}
+
+		private void Submit(Camera cam, Bounds worldBounds, List<InstancePrototypes.Part> parts, IList<Matrix4x4> matrices, bool shadows)
+		{
+			foreach (var part in parts)
+			{
+				if (!part.mesh || !part.material) continue;
+				var rp = new RenderParams(part.material)
+				{
+					worldBounds = worldBounds,
+					matProps = _block,
+					shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off,
+					receiveShadows = true,
+					layer = gameObject.layer,
+					camera = cam,
+				};
+				for (var start = 0; start < matrices.Count; start += Batch)
+				{
+					var count = Mathf.Min(Batch, matrices.Count - start);
+					if (matrices is Matrix4x4[] array) Graphics.RenderMeshInstanced(rp, part.mesh, part.submesh, array, count, start);
+					else Graphics.RenderMeshInstanced(rp, part.mesh, part.submesh, (List<Matrix4x4>)matrices, count, start);
 				}
 			}
 		}

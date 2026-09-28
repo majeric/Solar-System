@@ -1,5 +1,55 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &114999198422045809
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 996394087152523120}
+  - component: {fileID: 6927280863490109527}
+  m_Layer: 10
+  m_Name: Town
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &996394087152523120
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 114999198422045809}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8686087710988859355}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6927280863490109527
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 114999198422045809}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d9991e6f332e3e45946f7f1962184cb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FairWeather.FairWeatherTown
+  buildings: {fileID: 4900000, guid: a897ca5c94d31e44194ef86891127937, type: 3}
+  props: {fileID: 4900000, guid: 638277474bdaf924eafcc45f6f07c776, type: 3}
+  landUse: {fileID: 4900000, guid: 3c830384db9da194ca35b859bda82b1b, type: 3}
+  material: {fileID: 2100000, guid: ac9a27296a85b0d41a28ce080f173b23, type: 2}
+  bounce: {r: 0.34, g: 0.38, b: 0.3, a: 1}
+  sky: {r: 0.62, g: 0.66, b: 0.74, a: 1}
 --- !u!1 &1575000334909516209
 GameObject:
   m_ObjectHideFlags: 0
@@ -39,6 +89,9 @@ Transform:
   - {fileID: 3060141439213634763}
   - {fileID: 3958746487021204112}
   - {fileID: 5476443739551394947}
+  - {fileID: 5532968177979766916}
+  - {fileID: 996394087152523120}
+  - {fileID: 134966326259024427}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!54 &6683802732952368036
@@ -171,6 +224,60 @@ MonoBehaviour:
   waterLevel: -1
   depthScale: 60
   wallThickness: 20
+--- !u!1 &1686958779780471762
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 134966326259024427}
+  - component: {fileID: 4664568441451624326}
+  m_Layer: 0
+  m_Name: Monorail Trains
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &134966326259024427
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1686958779780471762}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8686087710988859355}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4664568441451624326
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1686958779780471762}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0db29f5181ee74b45bfd125a5682b212, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FairWeather.MonorailTrain
+  networks: {fileID: 4900000, guid: f0169e6a8494e1e469a9eb4651c6b5a2, type: 3}
+  material: {fileID: 2100000, guid: ac9a27296a85b0d41a28ce080f173b23, type: 2}
+  trains: 0
+  cars: 3
+  carLength: 12
+  cruise: 25
+  acceleration: 1
+  dwell: 15
+  floorLift: 0.1
+  layer: 10
 --- !u!1 &2258773321083804930
 GameObject:
   m_ObjectHideFlags: 0
@@ -217,7 +324,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FairWeather.FairWeatherTerrain
   heightGrid: {fileID: 4900000, guid: 000629d2bd001764cab550551bcb83f0, type: 3}
   colourGrid: {fileID: 4900000, guid: af85a8f6b8f109241b5198f2f010216e, type: 3}
+  groundGrid: {fileID: 4900000, guid: 20554e8a79bd54248b997c553927e4dd, type: 3}
   material: {fileID: 2100000, guid: 4c67449c9536c3b4ebb8e28175d0362c, type: 2}
+  palette: {fileID: 11400000, guid: 14d46b34a29044212ba2b6855e8e2fdd, type: 2}
   lodStrides: 01000000020000000400000008000000
   lodHeights:
   - 0.5
@@ -274,10 +383,65 @@ MonoBehaviour:
   layers:
   - {fileID: 4900000, guid: 1e373f5f36c565144a9fea1d8d6edef2, type: 3}
   - {fileID: 4900000, guid: 5740372a139a5a4478732b7c9aad4cf7, type: 3}
-  nearDistance: 320
+  nearDistance: 160
   farDistance: 3400
-  shadowDistance: 160
+  smallFarDistance: 700
+  smallHeight: 3
+  smallNearDistance: 110
+  shadowDistance: 60
   colliderDistance: 110
+--- !u!1 &7903384554512682940
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5532968177979766916}
+  - component: {fileID: 3172035876203154305}
+  m_Layer: 10
+  m_Name: Structures
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5532968177979766916
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7903384554512682940}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8686087710988859355}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3172035876203154305
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7903384554512682940}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af6750ede425e6647a416898ba3de8a2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FairWeather.FairWeatherStructures
+  networks: {fileID: 4900000, guid: f0169e6a8494e1e469a9eb4651c6b5a2, type: 3}
+  heightGrid: {fileID: 4900000, guid: 000629d2bd001764cab550551bcb83f0, type: 3}
+  material: {fileID: 2100000, guid: ac9a27296a85b0d41a28ce080f173b23, type: 2}
+  concrete: {r: 0.93, g: 0.92, b: 0.89, a: 1}
+  track: {r: 0.72, g: 0.74, b: 0.78, a: 1}
+  deck: {r: 0.84, g: 0.82, b: 0.78, a: 1}
+  railing: {r: 0.62, g: 0.78, b: 0.86, a: 0}
+  metal: {r: 0.35, g: 0.37, b: 0.4, a: 1}
 --- !u!1 &8663428769499004042
 GameObject:
   m_ObjectHideFlags: 0
@@ -3731,6 +3895,21 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 10
       objectReference: {fileID: 0}
+    - target: {fileID: -5911824071052310405, guid: 1f615290ad2c63d49bd0061d96657c78,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -1479
+      objectReference: {fileID: 0}
+    - target: {fileID: -5911824071052310405, guid: 1f615290ad2c63d49bd0061d96657c78,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -5911824071052310405, guid: 1f615290ad2c63d49bd0061d96657c78,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.00012929829
+      objectReference: {fileID: 0}
     - target: {fileID: -5685536842315474532, guid: 1f615290ad2c63d49bd0061d96657c78,
         type: 3}
       propertyPath: m_Layer
@@ -3925,6 +4104,11 @@ PrefabInstance:
         type: 3}
       propertyPath: m_Layer
       value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: -3055023779717427761, guid: 1f615290ad2c63d49bd0061d96657c78,
+        type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -2896782051767862867, guid: 1f615290ad2c63d49bd0061d96657c78,
         type: 3}

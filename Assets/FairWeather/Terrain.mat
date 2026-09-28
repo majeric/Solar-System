@@ -22,10 +22,68 @@ Material:
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs: []
+    m_TexEnvs:
+    - _NoiseTex:
+        m_Texture: {fileID: 2800000, guid: f5c8f5ca9c4e64acd865c37e279ec79a, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _BiomeRepeats: 7
+    - _Circumference: 9424.778
+    - _FlatColBlend: 1.5
+    - _FlatColBlendNoise: 0.3
+    - _FlatToSteepBlend: 0.051
+    - _FlatToSteepNoise: 0.026
     - _Glossiness: 0.05
-    m_Colors: []
+    - _GreenLift: 12
+    - _HeightRange: 80
+    - _MaxFlatHeight: 0.52
+    - _NoiseRepeats: 60
+    - _NoiseRepeats2: 300
+    - _NoiseRepeats3: 2000
+    - _ShoreBlend: 0.089
+    - _ShoreHeight: 0.058
+    - _ShoreTop: 0.6
+    - _SteepBandStrength: 0.5
+    - _SteepBands: 8
+    - _SteepnessThreshold: 0.5
+    - _WaterLevel: -1
+    m_Colors:
+    - _CropFruit0: {r: 0.95, g: 0.85, b: 0.5, a: 1}
+    - _CropFruit1: {r: 0.95, g: 0.52, b: 0.1, a: 1}
+    - _CropFruit2: {r: 0.62, g: 0.82, b: 0.36, a: 1}
+    - _CropFruit3: {r: 0.86, g: 0.16, b: 0.1, a: 1}
+    - _CropFruit4: {r: 0.56, g: 0.42, b: 0.78, a: 1}
+    - _CropFruit5: {r: 1, g: 0.82, b: 0.1, a: 1}
+    - _CropFruit6: {r: 0.42, g: 0.56, b: 0.52, a: 1}
+    - _CropFruit7: {r: 0.52, g: 0.4, b: 0.28, a: 1}
+    - _CropLeaf0: {r: 0.84, g: 0.72, b: 0.36, a: 1}
+    - _CropLeaf1: {r: 0.3, g: 0.5, b: 0.2, a: 1}
+    - _CropLeaf2: {r: 0.5, g: 0.74, b: 0.28, a: 1}
+    - _CropLeaf3: {r: 0.24, g: 0.44, b: 0.18, a: 1}
+    - _CropLeaf4: {r: 0.44, g: 0.5, b: 0.4, a: 1}
+    - _CropLeaf5: {r: 0.3, g: 0.5, b: 0.2, a: 1}
+    - _CropLeaf6: {r: 0.3, g: 0.48, b: 0.42, a: 1}
+    - _CropLeaf7: {r: 0.46, g: 0.35, b: 0.24, a: 1}
+    - _CropRows0: {r: 0.8, g: 0.85, b: 0.3, a: 0}
+    - _CropRows1: {r: 2.2, g: 0.7, b: 0.35, a: 0}
+    - _CropRows2: {r: 1, g: 0.55, b: 0.2, a: 0}
+    - _CropRows3: {r: 1.6, g: 0.55, b: 0.25, a: 0}
+    - _CropRows4: {r: 1.5, g: 0.6, b: 0.6, a: 0}
+    - _CropRows5: {r: 1.2, g: 0.6, b: 0.45, a: 0}
+    - _CropRows6: {r: 1.1, g: 0.65, b: 0.3, a: 0}
+    - _CropRows7: {r: 0.9, g: 0.5, b: 0.2, a: 0}
+    - _FlatHighA: {r: 0.19, g: 0.46, b: 0, a: 1}
+    - _FlatHighB: {r: 0.19, g: 0.46, b: 0, a: 1}
+    - _FlatLowA: {r: 0.79, g: 0.86, b: 0, a: 1}
+    - _FlatLowB: {r: 0.58, g: 0.86, b: 0, a: 1}
+    - _PathBrown: {r: 0.56, g: 0.45, b: 0.32, a: 1}
+    - _PathGrey: {r: 0.66, g: 0.64, b: 0.6, a: 1}
+    - _ShoreHigh: {r: 0.95, g: 0.91, b: 0.38, a: 1}
+    - _ShoreLow: {r: 0.98, g: 1, b: 0.67, a: 1}
+    - _Soil: {r: 0.4, g: 0.3, b: 0.2, a: 1}
+    - _SteepHigh: {r: 0.15, g: 0.07, b: 0, a: 1}
+    - _SteepLow: {r: 0.53, g: 0.49, b: 0.19, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

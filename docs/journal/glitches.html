@@ -1,0 +1,284 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Ghosts in the Frame</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .compare.free img { aspect-ratio: auto; }
+  .case { font-family: "JetBrains Mono", monospace; font-size: 0.74rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--warm); margin: 3.2rem 0 0.4rem; }
+  .case + h2 { margin-top: 0; }
+  .verdict { border-left: 3px solid var(--good); padding: 4px 0 4px 14px; margin: 1.2rem 0; }
+  .verdict b { color: var(--good); font-family: "JetBrains Mono", monospace; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; display: block; }
+  .verdict.open { border-color: var(--warm); }
+  .verdict.open b { color: var(--warm); }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Graphics glitches</span>
+</nav>
+
+<header class="hero">
+  <img src="img/glitches/far_shimmer.jpg" alt="Earth large in the foreground; far away, a tiny Jupiter marked by the HUD, a shimmering speck">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Graphics glitches</div>
+    <h1>Ghosts in the Frame</h1>
+    <p class="dek">Stars that vanished, clouds in slices, a sun shining through a planet, rings that erased what they circled. Every rendering bug we met, how each one was noticed, and what was really going on.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>12</b><span>glitches in this entry</span></div>
+      <div><b>391 &rarr; 0</b><span>flickering stars, one fix</span></div>
+      <div><b>42 &rarr; 2.1</b><span>MB, one scene file</span></div>
+      <div><b>3</b><span>still open</span></div>
+    </div>
+
+    <h2>Why these are hard</h2>
+    <p>There's an imbalance built into this collaboration. Majeric plays the game and sees it in motion. Claude sees what it renders: single frames, captured on request. Most of the glitches below live between frames, or only in one camera, or only at one distance, so the first answer to a report was often &ldquo;I can't reproduce it.&rdquo; Nearly every fix started with building a way to see the problem: a probe that logs every frame, a hotkey that snapshots the moment, a debug view that switches layers off one at a time.</p>
+    <div class="said">
+      <p>&ldquo;That's one thing you're missing in your ability to analyse scenes: the ability to detect states across frames by watching video or something live.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+
+    <p class="case">Case 1 &middot; Day one</p>
+    <h2>The stars that went out</h2>
+    <p>The first day was about scale: a bigger solar system. Flying through it, Majeric noticed the sky was wrong: &ldquo;The starscape is too subtle, and when I move it effectively disappears.&rdquo; Fly for a few seconds and the stars faded away to nothing.</p>
+    <p>Measured over a long flight, the visible star count fell to zero after about 15 seconds. There turned out to be four separate faults stacked on each other. The big one: the stars drew straight from the shared <code>Star.mat</code> asset, with their settings applied once at the start of play. When Unity reloaded that asset during play (something the test screenshots themselves triggered), the brightness reset to 0 and every star went black. Behind it: each star was a polygon only one or two pixels wide, which drops out as it crosses pixel boundaries; stars dimmed themselves (more on that next); and the star sphere followed the camera a frame late.</p>
+    <div class="verdict"><b>Fixed</b>Stars get their own runtime copy of the material, with settings re-applied every frame; each is a soft glow of fixed on-screen size, 1.3 to 3.2 px; the sphere snaps to the camera just before rendering. Travelling at 50,000 units/s for 40 seconds, the visible count held at exactly 1,247.</div>
+
+    <p class="case">Case 2 &middot; The next night</p>
+    <h2>Stars that argued with each other</h2>
+    <p>With the stars back, a subtler problem showed. Majeric sent a screenshot of the sun over the Milky Way (&ldquo;ignore the dialog, it's not relevant to the bug&rdquo;) and said they were flickering and shimmering. Then, helpfully: &ldquo;The game is currently running in that exact state.&rdquo; So the evidence was live, and a measurement could be taken on the same frozen view: 391 stars were changing brightness by more than 30% between frames while nothing moved.</p>
+  </div>
+
+  <figure class="wide"><img src="img/glitches/stars.jpg" alt="The sun and the Milky Way with a small dialog box in the middle of the screen"><figcaption><span class="label bug">Bug</span>The view that shimmered. Nothing in it is moving except the twins.</figcaption></figure>
+
+  <div class="col">
+    <p>Lague's stars fade themselves out against a bright sky, so they don't show in daylight. To know how bright the sky is behind it, each star samples the previous frame around its own position. But the previous frame has the other stars in it. A neighbour under a sample point makes a star think the sky is bright, so it dims. Next frame, that dimmer star changes its neighbour's samples, which changes its own. With 60,000 stars, the whole sky became a feedback loop.</p>
+    <p>The fix is to take the <strong>minimum</strong> of eight samples on a ring just outside the star, instead of the average. A daylight sky is bright in every direction, so the minimum still catches it; a single neighbour under one sample can't.</p>
+  </div>
+
+  <section class="demo wide" aria-labelledby="stars-title">
+    <h3 id="stars-title">Try it: the stars' feedback loop</h3>
+    <p>Each star reads last frame's pixels on a ring around itself to decide how bright the sky is, and fades if it looks bright. Switch between the original average and the minimum.</p>
+    <canvas id="stars" width="480" height="240" aria-label="A field of stars, some flickering because they read each other as bright sky"></canvas>
+    <div class="controls">
+      <label for="stars-mode">Sky brightness from <select id="stars-mode"><option value="avg">the average of the samples (Lague's)</option><option value="min">the minimum of the samples (the fix)</option></select></label>
+      <label for="stars-density">Stars <output id="stars-density-out"></output><input id="stars-density" type="range" min="100" max="1400" step="50" value="1200"></label>
+    </div>
+    <div class="readout" id="stars-readout"></div>
+  </section>
+
+  <div class="col">
+    <div class="verdict"><b>Fixed</b>391 flickering stars to 0 in the same view. The 278 &ldquo;flickers&rdquo; left over were all in one spot, where the twins orbiting each other keep covering and uncovering the sun's corona. That one's real. The fix works in Lague's original too, so it's <a href="lague-fixes.html#f9">in the fixes list</a>.</div>
+
+    <p class="case">Case 3 &middot; Inside Earth's clouds</p>
+    <h2>Clouds in slices</h2>
+    <p>Lague's planets had atmospheres; we'd added volumetric clouds, ported from his Terraforming project. From orbit they looked right. Then Majeric flew down into them: &ldquo;When I'm in the atmosphere, the clouds are weirdly layered.&rdquo;</p>
+  </div>
+
+  <figure class="col"><img src="img/glitches/clouds_sliced.jpg" alt="Inside the cloud layer: cloud shapes repeated in stacked translucent sheets" style="max-width:320px;margin:0 auto"><figcaption style="text-align:center"><span class="label bug">Bug</span>Stacked copies of the same clouds.</figcaption></figure>
+
+  <div class="col">
+    <p>Clouds are drawn by <strong>ray marching</strong>: for each pixel, step along the view ray through the cloud layer, sampling density at each step. It took a fixed 32 steps. From space, a ray crosses the layer quickly, so the steps are small. From inside the layer, a ray can run thousands of units sideways, so each step was a huge slab, and each slab showed as its own copy of the clouds. The random offset meant to hide the slicing was a fixed one unit, which does nothing at that step size.</p>
+    <div class="verdict"><b>Fixed</b>Long paths get up to twice the steps, packed close near the camera and spread out with distance, and each pixel offsets its samples by a random fraction of a <em>step</em>, so leftover slicing becomes fine noise instead of bands. Views from space cost the same as before.</div>
+
+    <p class="case">Case 4 &middot; Diving into Jupiter</p>
+    <h2>The texture wall, and the grain</h2>
+    <p>Jupiter got a flow simulation baked into a texture: bands, filaments, storms. From a distance Majeric loved it. Then:</p>
+    <div class="said">
+      <p>&ldquo;When I zoom in to here, it loses the immersion for me because I feel like I am hitting a texture wall. The planet at a distance looks amazing.&rdquo; &hellip; &ldquo;The goal is to feel like I'm flying into a gas giant.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+  </div>
+
+  <div class="pair wide">
+    <figure><img src="img/glitches/texture_wall.jpg" alt="Close to Jupiter: smeared, soft bands of brown and cream with no fine detail"><figcaption><span class="label bug">Bug</span>Close up: the texture wall.</figcaption></figure>
+    <figure><img src="img/glitches/jupiter_far_good.jpg" alt="Jupiter from a distance: swirling bands and storms"><figcaption><span class="label result">Result</span>&ldquo;The planet at a distance looks amazing.&rdquo;</figcaption></figure>
+  </div>
+
+  <div class="col">
+    <p>A texture only holds detail down to its texel size; each texel of the bake was 20 to 57 units across the planet. Up close there was nothing left in it, and no depth behind it. So the bake stopped being the picture and became a guide for volumetric cloud layers, which have detail at any distance. That story, with all its failures, is <a href="gas-giants.html">Clouds All the Way Down</a>.</p>
+    <p>The part that belongs here is what happened next. Change followed change, judged from a few stills, and each introduced its own grain or layering. Majeric called it:</p>
+    <div class="said">
+      <p>&ldquo;I feel like we're just making things worse with the clouds and the graininess, and Jupiter is looking worse and worse.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>That was right. The captures weren't showing what the game showed, and each fix was being declared from them. So we reset Jupiter to the version that had worked, kept only the fixes that stood on their own, and from then on changed one thing at a time. The reset itself found the grain. Rays start exactly on a cloud layer's outer boundary, and floating-point rounding put some a hair outside it. The march treated those as clear air and jumped straight across the layer, leaving random holes in every cloud, on every planet.</p>
+  </div>
+
+  <div class="wide">
+    <div class="compare free" data-left="Before" data-right="After">
+      <img src="img/glitches/speckle_after.jpg" alt="Jupiter's clouds after the fix: whole, smooth cloud shapes">
+      <div class="over"><img src="img/glitches/speckle_before.jpg" alt="Jupiter's clouds before the fix: peppered with small holes"></div>
+    </div>
+    <p class="files" style="text-align:center">Drag across: the holes, and the clouds with a small tolerance on the boundary test.</p>
+  </div>
+
+  <div class="col">
+    <p class="case">Case 5 &middot; The Planet Workshop</p>
+    <h2>&ldquo;Something is very wrong with rendering&rdquo;</h2>
+    <p>We'd built a Planet Workshop scene for tuning one planet at a time. One morning Majeric opened it to a Scene view full of speckled garbage.</p>
+  </div>
+
+  <figure class="wide"><img src="img/glitches/ortho.jpg" alt="The Unity editor: the Scene view shows a speckled, broken planet while the Game view below is fine"><figcaption><span class="label bug">Bug</span>The Scene view (top) against the Game view (bottom left). Note the &ldquo;Iso&rdquo; label under the axis gizmo.</figcaption></figure>
+
+  <div class="col">
+    <p>Nothing was broken. The Scene view had been flipped to orthographic. Every planet effect (Lague's oceans and atmospheres included) traces a ray from the camera's position out through each pixel, and an orthographic camera has no single position: its rays are parallel. On top of that, the camera had pulled back 51 million units to frame the view, with a near clip of 256,000, so depth turned to noise.</p>
+    <div class="verdict"><b>Fixed</b>Planet effects now skip orthographic cameras, so Iso mode shows the plain meshes instead of garbage. A per-frame material leak turned up on the way and went too. (Also <a href="lague-fixes.html#f11">in the fixes list</a>.)</div>
+
+    <p class="case">Case 6 &middot; Same morning</p>
+    <h2>The grey ball and the dark blob</h2>
+    <p>Half an hour later: &ldquo;What is wrong with the scene rendering? The game frame looks fine.&rdquo; The Scene view showed a bare grey sphere with a black band, and then, in the next screenshot, a dark starless blob sitting in the middle of the sky.</p>
+  </div>
+
+  <div class="pair wide">
+    <figure><img src="img/glitches/scene_grey.jpg" alt="The Scene view showing Jupiter as a bare grey sphere crossed by a black band"><figcaption><span class="label bug">Bug</span>Jupiter's core, with nothing drawn over it.</figcaption></figure>
+    <figure><img src="img/glitches/scene_blob.jpg" alt="The editor with a dark starless patch in the middle of the Scene view's sky"><figcaption><span class="label bug">Bug</span>A hole in the stars that moved when the game camera moved.</figcaption></figure>
+  </div>
+
+  <div class="col">
+    <p>They were two things. The grey ball was Jupiter's core mesh, the only real geometry, caught in a stale frame just after a reset rebuilt the planet; the Scene view wasn't set to redraw continuously. The blob was real and had been there all along. Stars fade behind bright objects using a mask made from the <em>Game</em> camera's image. The Scene view reused that mask at its own screen positions, so its stars were cut out in the shape of whatever planet sat in the middle of the Game view.</p>
+    <div class="verdict"><b>Fixed</b>The fade only applies to the camera the mask comes from. <a href="lague-fixes.html#f10">This one is in the fixes list</a> as well.</div>
+
+    <p class="case">Case 7 &middot; That afternoon</p>
+    <h2>Why does the Scene view look better?</h2>
+    <p>Tuning Jupiter's atmosphere, Majeric noticed something odd: &ldquo;The scene view looks better than the game view.&rdquo; And then, sensibly: &ldquo;But why does the scene view look so good?&rdquo;</p>
+  </div>
+
+  <div class="pair wide">
+    <figure><img src="img/glitches/scene_vs_game.jpg" alt="Jupiter in the Scene view above and the Game view below; the Game view has a thick hazy band at the edge"><figcaption>Scene view above, Game view below.</figcaption></figure>
+    <figure><img src="img/glitches/rim.jpg" alt="Close on Jupiter's edge: a hard bright ring where the atmosphere meets the clouds, with a dark band outside"><figcaption><span class="label bug">Bug</span>&ldquo;I think that rim is the problem with layering the atmosphere on top of the cloud layers.&rdquo;</figcaption></figure>
+  </div>
+
+  <div class="col">
+    <p>The Scene view was cheating by accident. Its far clipping plane was 64,000 units and Jupiter's centre 65,520 away, so every ray stopped short and it only drew the front of the atmosphere. What looked better was simply a thinner atmosphere. Chasing that led to the rim: laying Lague's atmosphere over soft cloud layers needs a solid floor under it, which leaves a hard edge where rays go from hitting the floor to missing it, and a dark band outside where long paths dim the stars. You can't tune that away; it's built into the approach.</p>
+    <div class="verdict"><b>Fixed</b>by changing the design: the haze inside each cloud layer now scatters light itself, per colour channel, the way air does. No separate shell, no floor, no rim.</div>
+
+    <p class="case">Case 8 &middot; Real Solar System</p>
+    <h2>Saturn's rings erase Saturn</h2>
+    <p>The Real Solar System scene gave the gas giant design to Saturn. Majeric: &ldquo;There is also a weird bug that somehow the rings of Saturn erase the rendering of the gas giant.&rdquo;</p>
+    <p>The ring shader wrote depth, left over from when the planet had a visible gas surface to stop at. But the planet is drawn as a full-screen effect that runs before transparent objects and reads the depth buffer to know where to stop marching. It found the ring, stopped there, and everything behind the ring's plane vanished.</p>
+  </div>
+
+  <div class="wide">
+    <div class="compare free" data-left="Before" data-right="After">
+      <img src="img/glitches/rings_after.jpg" alt="Saturn with its rings after the fix, passing in front of and behind the planet">
+      <div class="over"><img src="img/glitches/rings_before.jpg" alt="Saturn before the fix: the top of the planet cut away above the rings"></div>
+    </div>
+    <p class="files" style="text-align:center">Drag across: the planet cut off above the rings, and fixed.</p>
+  </div>
+
+  <div class="col">
+    <div class="verdict"><b>Fixed</b>The rings moved to the transparent queue without writing depth, so they draw after the planet and blend over it; the parts that pass behind the planet are hidden by a soft test against its sphere.</div>
+
+    <p class="case">Case 9 &middot; Behind the Sleeping Giant</p>
+    <h2>The sun that shone through a planet</h2>
+    <p>Flying past the Sleeping Giant with the sun behind it, Majeric saw the sun shining straight through the planet: &ldquo;The sun shines through the gas giant. Shader issue?&rdquo;</p>
+  </div>
+
+  <figure class="col"><img src="img/glitches/sun_through.jpg" alt="A dark gas giant with a bright ring of the sun's corona showing through its middle" style="max-width:420px;margin:0 auto"><figcaption style="text-align:center"><span class="label bug">Bug</span>The corona drawn on top of the planet in front of it.</figcaption></figure>
+
+  <div class="col">
+    <p>It wouldn't reproduce. Placed behind the planet at 4, 1.6 and 1.2 radii, lined up with the sun, the test camera saw the planet hide it every time. So instead of guessing, we added a hotkey: press F9 when you see it, and the game saves a screenshot plus where the camera is relative to every body and every atmosphere, cloud shell and ocean. Majeric flew into position (&ldquo;place the ship behind the gas giant so it's sun, gas giant, ship&rdquo;), saw it, and pressed F9.</p>
+    <p>The snapshot ruled out the first suspect (the planet had no atmosphere at all) and pointed at <strong>draw order</strong>. The planet effects run as an &ldquo;opaque&rdquo; image effect: after solid objects, before transparent ones. The sun's disc is solid, so the planet covered it. The corona is a transparent quad, so it was drawn after the planet effects, on top of the planet.</p>
+    <div class="verdict"><b>Fixed</b>One line in <code>SunCorona.shader</code>: the corona draws at the end of the solid pass. &ldquo;Works.&rdquo;</div>
+
+    <p class="case">Case 10 &middot; Fair Weather</p>
+    <h2>The flicker that stills couldn't see</h2>
+    <p>On the spinning station, single frames dropped into shadow. It took a frame-by-frame brightness probe and a table of experiments to find: Unity's Stable Fit shadow projection. The full story is in <a href="spin-gravity.html">A World That Spins</a>.</p>
+
+    <p class="case">Case 11 &middot; The editor itself</p>
+    <h2>Running out of resource IDs, then out of memory</h2>
+    <p>Twice, the editor itself gave up. First the console filled with <code>Resource ID out of range in GetResource</code>: Unity had run out of handles for GPU resources. Lague's post-processing created a new material every rendered frame, for every camera, and the Planet Workshop's &ldquo;animate in edit mode&rdquo; kept both views redrawing constantly. Render textures were released but never destroyed whenever the view changed size. Later, Unity crashed out of memory: every play session had leaked all the planets' meshes. They were created with <code>HideFlags.DontSave</code>, which keeps them out of the scene file but also stops Unity freeing them, and nothing destroyed them. Dozens of test runs had pushed the editor past 25 GB.</p>
+    <p>The same flag had a happier side. Without it, generated meshes were being written into the scene files: <code>RealSolarSystem</code> was 42 MB and became 2.1 MB once they were marked <code>DontSave</code>, which is where the numbers at the top come from.</p>
+    <div class="verdict"><b>Fixed</b>Materials created once, textures destroyed as well as released, generated meshes destroyed when their owner goes. Four of these are <a href="lague-fixes.html#f1">in the fixes list</a>.</div>
+
+    <p class="case">Case 12 &middot; Still open</p>
+    <h2>The ones we haven't caught</h2>
+    <p>Not every ghost has been caught. These are on the list:</p>
+    <ul>
+      <li><strong>A shadow that follows the player and the ship,</strong> mostly by day, on Fair Weather. It appeared after the switch to Close Fit shadows, which refits the shadow map to the camera every frame and is the prime suspect. It hasn't shown up in any capture yet.</li>
+      <li><strong>Humble Abode's ground, gone orange-brown.</strong> Seen once from orbit, blotchy and wrong; green again the next time. Cause unknown.</li>
+      <li><strong>Jupiter as a shimmering speck.</strong> At a distance the planet covers about 25 pixels, but its clouds are still marched through noise far finer than a pixel, so each frame samples different detail and it sparkles. The plan is a lit disc that keeps the gradient into shadow and fades into the full render as you approach. Designed, not built.</li>
+    </ul>
+
+    <h2>What these taught us</h2>
+    <ol>
+      <li>Build a way to see the bug first: a per-frame probe, a snapshot hotkey, layer toggles.</li>
+      <li>A still can't show a bug that lives in time. Measure it across frames.</li>
+      <li>When fixes are judged from captures, check that the captures show what the player sees.</li>
+      <li>When things get worse, stop and go back to what worked. Then change one thing at a time.</li>
+      <li>Draw order is a design decision. Screen effects that run &ldquo;between&rdquo; opaque and transparent objects decide what can cover what.</li>
+      <li>Samples that can see themselves make feedback loops. Take the minimum, or don't sample yourself.</li>
+      <li>In the editor, everything you create per frame, you must destroy.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="physics.html"><small>Previous</small>Standing on Moving Things</a>
+      <a class="next" href="hud.html"><small>Next</small>The Heads-Up Display</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Screenshots marked as bugs are the ones Majeric sent while reporting them. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>
+<script>
+(function () {
+  // The stars' feedback loop, the way Star.shader did it: each star reads the previous frame on a ring of points
+  // just outside itself, treats that as the sky's brightness, and fades if the sky looks bright.
+  var cv = document.getElementById("stars"), ctx = cv.getContext("2d", { willReadFrequently: true });
+  var modeIn = document.getElementById("stars-mode"), densIn = document.getElementById("stars-density");
+  var W = cv.width, H = cv.height, stars = [], prev = null, flicker = 0;
+  function seed() {
+    var n = +densIn.value; stars = [];
+    var r = 1; function rnd() { r = (r * 16807) % 2147483647; return r / 2147483647; }
+    for (var i = 0; i < n; i++) stars.push({ x: rnd() * W, y: rnd() * H, base: 0.55 + 0.45 * rnd(), size: 1 + rnd() * 1.4, b: 1, last: 1 });
+    document.getElementById("stars-density-out").textContent = n;
+    prev = null;
+  }
+  function frame() {
+    var useMin = modeIn.value === "min", count = 0;
+    if (prev) {
+      for (var i = 0; i < stars.length; i++) {
+        var s = stars[i], k = useMin ? 8 : 4, rad = s.size + 2, sky = useMin ? 1 : 0;
+        for (var j = 0; j < k; j++) {
+          var a = j * Math.PI * 2 / k, px = Math.round(s.x + Math.cos(a) * rad), py = Math.round(s.y + Math.sin(a) * rad);
+          var v = 0;
+          if (px >= 0 && py >= 0 && px < W && py < H) v = prev[(py * W + px) * 4] / 255;
+          sky = useMin ? Math.min(sky, v) : sky + v / k;
+        }
+        s.last = s.b;
+        s.b = s.base * Math.max(0, 1 - sky * 6);
+        if (Math.abs(s.b - s.last) > 0.3 * s.base) count++;
+      }
+    }
+    ctx.fillStyle = "#070912"; ctx.fillRect(0, 0, W, H);
+    for (var m = 0; m < stars.length; m++) {
+      var t = stars[m], g = Math.round(255 * t.b);
+      ctx.fillStyle = "rgb(" + g + "," + g + "," + Math.min(255, g + 10) + ")";
+      ctx.beginPath(); ctx.arc(t.x, t.y, t.size, 0, Math.PI * 2); ctx.fill();
+    }
+    prev = ctx.getImageData(0, 0, W, H).data;
+    flicker = flicker * 0.8 + count * 0.2;
+    document.getElementById("stars-readout").innerHTML = "<span>stars changing by more than 30% this frame: <b>" + Math.round(flicker) + "</b></span>";
+  }
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var lastT = 0;
+  function loop(now) {
+    if (!reduce && now - lastT > 60) { frame(); lastT = now; }   // about 16 frames a second, so the flicker is visible
+    requestAnimationFrame(loop);
+  }
+  modeIn.addEventListener("change", function () { flicker = 0; if (reduce) for (var i = 0; i < 20; i++) frame(); });
+  densIn.addEventListener("input", function () { seed(); if (reduce) for (var i = 0; i < 20; i++) frame(); });
+  seed();
+  for (var i = 0; i < 20; i++) frame();
+  requestAnimationFrame(loop);
+})();
+</script>

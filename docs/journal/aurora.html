@@ -1,0 +1,170 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Northern Lights</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .checks { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 10px; font-size: 0.88rem; color: var(--muted); }
+  .checks label { display: flex; gap: 6px; align-items: center; }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>The solar system &middot; aurorae</span>
+</nav>
+
+<header class="hero">
+  <img src="img/aurora/orbit.jpg" alt="Humble Abode from orbit at night: green curtains with red above ringing its pole, clouds lit beneath">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; The solar system</div>
+    <h1>Northern Lights</h1>
+    <p class="dek">Aurorae built on the same machinery as Lague's atmosphere, with one change of physics: the air doesn't scatter this light, it makes it.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>3</b><span>emission lines: green, red, violet</span></div>
+      <div><b>68&deg;</b><span>magnetic latitude of the oval</span></div>
+      <div><b>11&deg;</b><span>magnetic axis off the spin</span></div>
+      <div><b>56</b><span>ray-march steps</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Celestial/Shaders/PostProcessing/Aurora.shader</code> &middot; <code>Celestial/Effects/AuroraSettings.cs</code> &middot; <code>Celestial Body/Solar System/Humble Abode/Aurora.asset</code></p>
+
+    <h2>Twenty ideas, and one of them</h2>
+    <p>One evening, with the station built and flying, Majeric asked for &ldquo;interesting science fiction elements or real space elements&rdquo; to add, twenty of them. The list ran from comets and ring-plane flight to O'Neill cylinders and life in the gas giant. Three got picked: a space elevator, a binary star, and this:</p>
+    <div class="said">
+      <p>&ldquo;In the way that we modelled the atmosphere light scattering&hellip; can you model the aurorae?&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+
+    <h2>Scattering versus emitting</h2>
+    <p>Lague's atmosphere shader answers one question for every pixel: march along the view ray through the air, and at each step ask how much sunlight bounces towards the camera from here, minus what's lost on the way. That's <strong>scattering</strong>: the air is lit.</p>
+    <p>An aurora is different physics. Charged particles from the sun, steered down the planet's magnetic field lines near the poles, hit the upper air and make it glow. The air is the light source. So the aurora shader marches the same kind of ray through a shell of the atmosphere, and at each step adds light the air <strong>emits</strong> there, dimmed by the air between it and the camera. That dimming reuses the atmosphere's own optical-depth table, so an aurora low on the horizon fades into the haze exactly as the sky does.</p>
+    <p>Because it's added light, the sky's brightness decides whether you can see it. On the day side it drowns; on the night side it's vivid. Nothing in the shader had to say so.</p>
+
+    <h2>Where the curtains hang</h2>
+    <p>Real aurorae form an oval round each <em>magnetic</em> pole, not the geographic one, at about 65&ndash;75&deg; magnetic latitude. Humble Abode's magnetic axis leans 11&deg; off its spin axis, so as the planet turns, the ovals wobble across the ground. The oval sits a little lower and brighter on the midnight side, because the aurora is driven from the planet's night side.</p>
+    <p>Within the oval, the light hangs in thin curtains that follow the field lines. The shader makes two folded sheets that wander either side of the oval and slowly change shape, bright vertical rays that flicker along them, and patches that fade in and out along the oval.</p>
+<pre><code><span class="c">// Aurora.shader: curtains, two folded sheets wandering about the oval</span>
+float fold1 = ovalNoise(angle, 3, t * 0.05) * 0.7 + ovalNoise(angle, 9, t * 0.11) * 0.3;
+float c1 = oval + (fold1 - 0.5) * 2 * ovalWidth;
+<span class="c">// The field lines lean a little, so a curtain's top sits slightly poleward of its base</span>
+float lean = h01 * curtainThickness * 1.5;
+float sheet1 = exp(-pow((latitude - c1 - lean) / curtainThickness, 2));</code></pre>
+
+    <h2>Colour by height</h2>
+    <p>The colours come from which gas glows at which height. Oxygen atoms give the familiar green at 557.7 nm, strongest low in the glowing layer. Higher up, where the air is thinnest, oxygen gives a faint red at 630 nm. Along the sharp lower edge, where the particles reach deepest, nitrogen molecules add a thin violet fringe. The shader writes that down as three height profiles, where <code>h01</code> runs from the bottom of the glowing layer (0) to its top (1):</p>
+<pre><code><span class="c">// Colour by height: a sharp violet lower edge, green fading upwards, faint red high up</span>
+float bottomEdge = smoothstep(0, 0.04, h01);
+float greenProfile = bottomEdge * exp(-h01 * 3.5);
+float violetProfile = exp(-pow((h01 - 0.015) / 0.03, 2)) * 0.6;
+float redProfile = exp(-pow((h01 - 0.7) / 0.25, 2)) * 0.35;</code></pre>
+  </div>
+
+  <section class="demo wide" aria-labelledby="aur-title">
+    <h3 id="aur-title">Try it: curtains overhead</h3>
+    <p>Looking along the oval from the ground. The curtains fold, the rays flicker, and each column is coloured by the three profiles above. Switch lines off to see what each gas adds, and put the sky in daylight to see why aurorae vanish by day.</p>
+    <canvas id="aur" width="900" height="360" aria-label="Aurora curtains: green bands with red above and a violet lower edge, folding and flickering over a dark sky"></canvas>
+    <div class="controls">
+      <label for="aur-act">Activity <output id="aur-act-out"></output><input id="aur-act" type="range" min="0.2" max="2" step="0.05" value="1"></label>
+      <label for="aur-sky">Sky <output id="aur-sky-out"></output><input id="aur-sky" type="range" min="0" max="1" step="0.01" value="0"></label>
+    </div>
+    <div class="checks">
+      <label><input type="checkbox" id="aur-g" checked> Green, oxygen 557.7 nm</label>
+      <label><input type="checkbox" id="aur-r" checked> Red, oxygen 630 nm</label>
+      <label><input type="checkbox" id="aur-v" checked> Violet, nitrogen</label>
+    </div>
+  </section>
+
+  <div class="col">
+    <h2>How it went</h2>
+    <p>This was one of the quick ones: asked for just after midnight, and on screen twelve minutes later. The first screenshot was from orbit, the folded green oval round Humble Abode's pole with rays streaking up out of it and a faint red crown. It came with an honest caveat, that nobody had looked at it from the ground yet.</p>
+    <p>It turned out to be a good test object for other work. The next thing built was the HUD, and the first cockpit screenshots had the aurora in the middle of them.</p>
+  </div>
+
+  <figure class="wide"><img src="img/aurora/cockpit.jpg" alt="The ship's cockpit HUD over Humble Abode at night, the aurora ringing the planet below the panels"><figcaption>The cockpit HUD's first screenshot, with Humble Abode's aurora below.</figcaption></figure>
+
+  <div class="col">
+    <p>Any planet with an atmosphere can have one: give it an <code>AuroraSettings</code> asset with its oval, colours, intensity and speed, and <code>PlanetEffects</code> draws it just after that planet's atmosphere. So far, only Humble Abode does.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>Scattering lights the air; emission is the air lighting itself. Same ray march, different question.</li>
+      <li>Additive light needs no day/night logic: a bright sky hides it on its own.</li>
+      <li>Reuse the atmosphere's transmittance, and the aurora sits in the same haze as the sky.</li>
+      <li>Magnetic poles aren't spin poles; the tilt makes the ovals wobble as the planet turns.</li>
+      <li>Colour by height comes from the gases: violet edge, green body, red crown.</li>
+    </ol>
+    <p>Still to do: look at it from the ground on Humble Abode's night side, and give the other atmospheres their own.</p>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="gas-giants.html"><small>Previous</small>Clouds All the Way Down</a>
+      <a class="next" href="index.html"><small>Back to</small>All entries</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System and his atmosphere shader. Emission lines: atomic oxygen at 557.7 nm and 630 nm, molecular nitrogen. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>
+<script>
+(function () {
+  // Aurora.shader's colour-by-height profiles and curtain shape, drawn as a view along the oval from below.
+  var cv = document.getElementById("aur"), ctx = cv.getContext("2d");
+  var W = cv.width, H = cv.height, img = ctx.createImageData(W, H), d = img.data;
+  var act = document.getElementById("aur-act"), sky = document.getElementById("aur-sky");
+  var G = [0.25, 1.0, 0.45], R = [0.7, 0.08, 0.14], V = [0.55, 0.25, 1.0];   // Humble Abode's Aurora.asset
+  function hash(i) { var h = i * 374761393; h = (h ^ (h >> 13)) * 1274126177; return ((h ^ (h >> 16)) >>> 0) / 4294967295; }
+  function noise1(x) { var i = Math.floor(x), f = x - i; f = f * f * (3 - 2 * f); return hash(i) + (hash(i + 1) - hash(i)) * f; }
+  function ovalNoise(a, freq, t) { return noise1(a * freq + t * 7.3) * 0.6 + noise1(a * freq * 2.1 + 31 + t * 5.1) * 0.4; }
+  var t0 = performance.now();
+  function frame(now) {
+    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var t = reduce ? 20 : (now - t0) / 1000 * 2.2;
+    var a = +act.value, s = +sky.value;
+    var useG = document.getElementById("aur-g").checked, useR = document.getElementById("aur-r").checked, useV = document.getElementById("aur-v").checked;
+    document.getElementById("aur-act-out").textContent = a.toFixed(2);
+    document.getElementById("aur-sky-out").textContent = s < 0.1 ? "night" : s > 0.8 ? "day" : "twilight";
+    var skyTop = [0.02 + 0.33 * s, 0.03 + 0.5 * s, 0.08 + 0.85 * s], skyBot = [0.04 + 0.6 * s, 0.05 + 0.72 * s, 0.1 + 0.9 * s];
+    for (var x = 0; x < W; x++) {
+      var ang = x / W;
+      // the curtain's base wanders up and down as it folds; rays flicker along it; patches come and go
+      var fold = ovalNoise(ang, 3, t * 0.05) * 0.7 + ovalNoise(ang, 9, t * 0.11) * 0.3;
+      var base = H * 0.72 + (fold - 0.5) * H * 0.35;
+      var rays = ovalNoise(ang, 180, t * 0.6); rays = 0.3 + 0.7 * rays * rays + 0.4 * Math.pow(ovalNoise(ang, 600, t * 1.3), 4);
+      var patch = Math.min(1, Math.max(0, ovalNoise(ang, 5, 20 + t * 0.03) * 1.6 - 0.25));
+      var span = H * 0.62;
+      for (var y = 0; y < H; y++) {
+        var i = (y * W + x) * 4, k = y / H;
+        var c = [skyTop[0] + (skyBot[0] - skyTop[0]) * k, skyTop[1] + (skyBot[1] - skyTop[1]) * k, skyTop[2] + (skyBot[2] - skyTop[2]) * k];
+        var h01 = (base - y) / span;
+        if (h01 > -0.01 && h01 < 1) {
+          var bottomEdge = Math.min(1, Math.max(0, h01 / 0.04)); bottomEdge = bottomEdge * bottomEdge * (3 - 2 * bottomEdge);
+          var g = useG ? bottomEdge * Math.exp(-h01 * 3.5) : 0;
+          var v = useV ? Math.exp(-Math.pow((h01 - 0.015) / 0.03, 2)) * 0.6 : 0;
+          var r = useR ? Math.exp(-Math.pow((h01 - 0.7) / 0.25, 2)) * 0.35 : 0;
+          var e = rays * (0.35 + 0.65 * patch) * a * 2.4;   // Humble Abode's intensity is high (9); scaled for a screen with no bloom
+          c[0] += (G[0] * g + V[0] * v + R[0] * r) * e; c[1] += (G[1] * g + V[1] * v + R[1] * r) * e; c[2] += (G[2] * g + V[2] * v + R[2] * r) * e;
+        }
+        d[i] = Math.min(255, c[0] * 255); d[i + 1] = Math.min(255, c[1] * 255); d[i + 2] = Math.min(255, c[2] * 255); d[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    // a dark ridge of ground
+    ctx.fillStyle = "#050806"; ctx.beginPath(); ctx.moveTo(0, H);
+    for (var gx = 0; gx <= W; gx += 20) ctx.lineTo(gx, H - 18 - 10 * Math.sin(gx / 90) - 6 * Math.sin(gx / 23));
+    ctx.lineTo(W, H); ctx.fill();
+    if (!reduce) requestAnimationFrame(frame);
+  }
+  ["aur-act", "aur-sky", "aur-g", "aur-r", "aur-v"].forEach(function (id) {
+    var el = document.getElementById(id);
+    el.addEventListener("input", function () { if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) frame(performance.now()); });
+    el.addEventListener("change", function () { if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) frame(performance.now()); });
+  });
+  requestAnimationFrame(frame);
+})();
+</script>

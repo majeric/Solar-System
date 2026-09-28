@@ -1,0 +1,150 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Heads-Up Display</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Under the hood &middot; the HUD</span>
+</nav>
+
+<header class="hero">
+  <img src="img/hud/helmet.jpg" alt="The helmet HUD on Fair Weather: teal visor brackets, a compass tape, an environment panel and a suit panel over the ring's floor">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Under the hood</div>
+    <h1>The Heads-Up Display</h1>
+    <p class="dek">A glowing teal HUD for the helmet and the cockpit, drawn fresh every frame, reading everything it shows straight from the simulation.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>2</b><span>views: helmet and cockpit</span></div>
+      <div><b>1920&times;1080</b><span>reference canvas</span></div>
+      <div><b>7 px</b><span>glow radius, no post-processing</span></div>
+      <div><b>H</b><span>hides it</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Game/UI/Hud/Hud.cs</code> &middot; <code>HudCanvas.cs</code> &middot; <code>HudLayer.cs</code> &middot; <code>FairWeather/FairWeatherTown.cs</code> (region names)</p>
+
+    <h2>Feedback about the environment</h2>
+    <p>Until this point the game's only on-screen information was a few plain text labels and Lague's lock-on display for choosing a planet. You could land on the spinning station, or dive into a gas giant, without the game telling you what gravity you were in or whether there was air.</p>
+    <div class="said">
+      <p>&ldquo;I also need a HUD. Both for the player and the ship. Something semi-transparent, like a futuristic HUD that you'd see in Iron Man. Something to give me feedback about the environment. Transplant the celestial body selection to the HUD.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>&ldquo;HUD first,&rdquo; ahead of the space elevator. Then, while the design was being described, one more note: &ldquo;Can you add a little bloom to the HUD?&rdquo;</p>
+
+    <h2>Bloom without the bloom</h2>
+    <p>The game already has a bloom post-effect, but the HUD draws on top of the finished frame, after post-processing, so the bloom never reaches it. Pushing the HUD back into the scene would blur its text and make it depend on whatever is behind it. So the HUD makes its own glow. Every line is drawn twice: a crisp core, and underneath it a wide, soft stroke added as light. Text glows through TextMeshPro's own glow in the same teal.</p>
+<pre><code><span class="c">/// HudCanvas.cs: immediate-mode drawing for the HUD. Each frame the HUD calls Begin, draws lines, panels and</span>
+<span class="c">/// text in canvas coordinates (a 1920x1080 reference screen, origin bottom-left), then End. Lines are drawn twice:</span>
+<span class="c">/// a crisp core and, underneath it, a wide soft glow added as light, so the HUD blooms on its own.</span>
+[Tooltip("How far the glow spreads either side of a line, in reference pixels")]
+public float glowRadius = 7;
+[Tooltip("Brightness of the glow relative to the line")]
+[Range(0, 2)] public float glowStrength = 0.55f;</code></pre>
+    <p>It's <strong>immediate mode</strong>: instead of building a tree of UI objects and updating them, the HUD redraws everything every frame from the simulation's current state, the way you'd write <code>OnGUI</code>. For a display that changes every frame anyway, that's simpler, and nothing can go stale.</p>
+  </div>
+
+  <section class="demo wide" aria-labelledby="glow-title">
+    <h3 id="glow-title">Try it: the HUD's glow</h3>
+    <p>A crisp line, and under it a wider soft stroke added as light. The defaults are the game's.</p>
+    <canvas id="glow" width="900" height="320" aria-label="HUD elements drawn in teal with a soft glow: brackets, a compass tape and a panel"></canvas>
+    <div class="controls">
+      <label for="g-radius">Glow radius <output id="g-radius-out"></output><input id="g-radius" type="range" min="0" max="20" step="0.5" value="7"></label>
+      <label for="g-strength">Glow strength <output id="g-strength-out"></output><input id="g-strength" type="range" min="0" max="2" step="0.05" value="0.55"></label>
+    </div>
+  </section>
+
+  <div class="col">
+    <h2>The helmet</h2>
+    <p>On foot you get a visor frame, a compass tape along the top (on a planet, north is the planet's axis; on the station, the spin axis) and two panels. <strong>Environment</strong>: the body you're on and the region you're in, gravity (labelled &ldquo;spin&rdquo; on the station), air, altitude, the sun's height, and on the station a live countdown to sunrise or sunset. <strong>Suit</strong>: speed, vertical speed, jetpack fuel, and the distance and bearing to your ship. Bodies in view get brackets and names.</p>
+    <p>On Fair Weather the region line comes from the landscape generator: walk into a new region and the HUD shows its name, and once, its line of story (&ldquo;Corwood: Ivybridge's weekend woods, laced with trails&rdquo;).</p>
+
+    <h2>The cockpit</h2>
+    <p>Piloting, the HUD becomes a flight display. A <strong>body list</strong>, nearest first: Tab cycles the lock, a click locks whatever you're aiming at, and the autopilot and the orbit teleport both use the lock. That's the selection transplanted from Lague's lock-on display. A <strong>target panel</strong> shows the surface distance, your closing speed, and your orbit round the target: its low and high points, or &ldquo;escape trajectory&rdquo;, or, in amber, &ldquo;intersects the surface&rdquo;. A <strong>flight panel</strong> shows speed relative to the target, thrust and local gravity. A nose reticle, a marker for where you're actually heading, and status bars for cruise, the autopilot and station-keeping.</p>
+  </div>
+
+  <div class="pair wide">
+    <figure><img src="img/hud/cockpit.jpg" alt="The cockpit HUD over Humble Abode: a body list on the left, a target panel on the right, the aurora below"><figcaption>The cockpit, locked on Humble Abode.</figcaption></figure>
+    <figure><img src="img/hud/landing.jpg" alt="Landing on Fair Weather's pad through the cockpit HUD, the ring curving up behind"><figcaption>Landing on the pad through the HUD (from the day the ship parked on one ski).</figcaption></figure>
+  </div>
+
+  <div class="col">
+    <h2>How it went</h2>
+    <p>The HUD went in on the first try and has since shown up in most of Majeric's bug reports, which is its own kind of success. A few rough edges were noted at the time and are still worth saying:</p>
+    <ul>
+      <li>The station's target panel first read &ldquo;surface gravity 0.0&rdquo;, because a ring has no surface gravity, only spin. It now shows the spin gravity.</li>
+      <li>The helmet's bearing to the ship didn't match where the ship sat on the compass.</li>
+      <li>The cockpit's autopilot and station-keeping states were first checked from forced screenshots, not real flights.</li>
+    </ul>
+
+    <h2>What's next</h2>
+    <p>Two ideas from Majeric are on the list. The first splits the HUD by who's using it: &ldquo;The player HUD should only have the ship location. The ship HUD can have the celestial body location.&rdquo; An astronaut in a helmet shouldn't know where every planet is. The second makes finding planets part of the game:</p>
+    <div class="said">
+      <p>&ldquo;I also maybe want to add a telescope to the ship. The idea is that you have to look around for celestial bodies and mark them before you can travel to them.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>So the body list would start empty, and fill as you find things.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>A HUD drawn after post-processing has to make its own bloom: a crisp line over a soft additive one.</li>
+      <li>Immediate mode suits a display that changes every frame.</li>
+      <li>Read everything from the simulation, and label what's unusual (&ldquo;spin&rdquo; gravity).</li>
+      <li>What the HUD knows is a design decision: a helmet and a cockpit shouldn't know the same things.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="glitches.html"><small>Previous</small>Ghosts in the Frame</a>
+      <a class="next" href="index.html"><small>Back to</small>All entries</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>
+<script>
+(function () {
+  // HudCanvas's two-pass line: a wide soft stroke added as light, then the crisp core. Colours from Hud.cs.
+  var cv = document.getElementById("glow"), ctx = cv.getContext("2d");
+  var rIn = document.getElementById("g-radius"), sIn = document.getElementById("g-strength");
+  var LINE = "rgba(92,217,179,0.9)", TEXT = "rgb(158,242,209)";
+  function strokes(paths, width, colour, alpha) {
+    ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.lineCap = "round";
+    paths.forEach(function (p) { ctx.beginPath(); ctx.moveTo(p[0][0], p[0][1]); for (var i = 1; i < p.length; i++) ctx.lineTo(p[i][0], p[i][1]); ctx.stroke(); });
+    ctx.restore();
+  }
+  function draw() {
+    var r = +rIn.value, s = +sIn.value, W = cv.width, H = cv.height;
+    document.getElementById("g-radius-out").textContent = r + " px";
+    document.getElementById("g-strength-out").textContent = s.toFixed(2);
+    var bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#0a1220"); bg.addColorStop(1, "#16302a");
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    var paths = [
+      [[30, 70], [30, 30], [70, 30]], [[W - 70, 30], [W - 30, 30], [W - 30, 70]],
+      [[30, H - 70], [30, H - 30], [70, H - 30]], [[W - 70, H - 30], [W - 30, H - 30], [W - 30, H - 70]],
+      [[W / 2 - 200, 60], [W / 2 + 200, 60]], [[W / 2 - 14, H / 2], [W / 2 + 14, H / 2]], [[W / 2, H / 2 - 14], [W / 2, H / 2 + 14]],
+      [[90, 120], [330, 120], [330, 250], [90, 250], [90, 120]]
+    ];
+    for (var k = -4; k <= 4; k++) paths.push([[W / 2 + k * 45, 60], [W / 2 + k * 45, k % 2 === 0 ? 72 : 66]]);
+    // glow: several widening passes, added as light, approximating the soft stroke
+    ctx.globalCompositeOperation = "lighter";
+    if (r > 0 && s > 0) for (var p = 1; p <= 4; p++) strokes(paths, 2 + r * 2 * p / 4, LINE, s * 0.22 / p);
+    strokes(paths, 2, LINE, 1);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.font = "15px 'IBM Plex Sans', sans-serif"; ctx.fillStyle = TEXT;
+    ctx.shadowColor = LINE; ctx.shadowBlur = r * s * 1.2;
+    ["Environment", "Fair Weather  ·  Linford", "Gravity  1.02 g (spin)", "Air  breathable", "Sunset  in 37 s"].forEach(function (line, i) { ctx.fillText(line, 104, 146 + i * 22); });
+    ctx.fillText("180°", W / 2 - 14, 48);
+    ctx.shadowBlur = 0;
+  }
+  rIn.addEventListener("input", draw); sIn.addEventListener("input", draw);
+  draw();
+})();
+</script>

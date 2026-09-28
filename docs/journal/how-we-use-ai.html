@@ -1,0 +1,129 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>How We Use AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>About the project</span>
+</nav>
+
+<main class="page">
+  <div class="col" style="padding-top:2.4rem">
+    <div class="eyebrow">Journal &middot; About the project</div>
+    <h1>How We Use AI</h1>
+    <p class="dek">AI writes the code. People made the art. Here is where we drew that line, why, and the one place it gets fuzzy.</p>
+
+    <div class="glance">
+      <div><b>249</b><span>prompts from Majeric, Sept 24&ndash;27</span></div>
+      <div><b>3</b><span>long working sessions</span></div>
+      <div><b>0</b><span>AI-generated assets shipped</span></div>
+      <div><b>5</b><span>CC0 art packs in the project</span></div>
+    </div>
+
+    <h2>Who does what</h2>
+    <p>This journal is written as &ldquo;we&rdquo; because the work was shared: Majeric and Claude, Anthropic's AI model, working in Claude Code against a live Unity editor. It's worth being plain about the split.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Majeric</th><th>Claude</th></tr></thead>
+        <tbody>
+          <tr><td>Decides what the game should be, and what it should feel like</td><td>Writes the C#, the shaders and the Blender scripts</td></tr>
+          <tr><td>Supplies targets: reference images, concepts, the solarpunk brief</td><td>Researches approaches and lays out options with trade-offs</td></tr>
+          <tr><td>Plays it, and reports what feels wrong</td><td>Measures: renders, frame-by-frame probes, play-mode tests</td></tr>
+          <tr><td>Makes the calls, and sets the rules</td><td>Keeps the to-do list, and follows the rules</td></tr>
+          <tr><td>Verifies before anything is committed</td><td>Writes the docs, including this one</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Most of the prompts were short. That isn't laziness: when the collaborator has read the code and knows the project, &ldquo;fix the flickering first, watching it is starting to damage my calm&rdquo; is a complete instruction. The long prompts were the ones that set direction, like the Fair Weather brief or the rules below.</p>
+
+    <h2>The line: code yes, static art no</h2>
+    <div class="said">
+      <p>&ldquo;I am trying to use AI for code but decided to focus on CC0 art for static art. I suppose there's a fuzzy ground of AI code creating art.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>So the rule is:</p>
+    <ul>
+      <li><strong>Static art</strong> (models of trees, crops, props) comes from human artists who released their work as <strong>CC0</strong>, public domain, free to use without conditions. They're credited below anyway.</li>
+      <li><strong>Code</strong> is written with AI, including code that <em>generates</em> things: terrain, buildings, the layout of a whole city.</li>
+      <li><strong>AI images</strong> may be used as targets to aim at, never as assets in the game.</li>
+    </ul>
+
+    <h2>The fuzzy ground: code that makes things</h2>
+    <p>The clearest example is Fair Weather itself. The station was modelled in Blender, but nobody sculpted it, human or AI. Claude wrote a Python script, <code>build_elysium.py</code>, that Blender runs to build the whole thing: the ring in 96 facets, the 160 m walls, the hull, the hub and its six spokes, the street lamp, and the export to Unity. It's 539 lines, and its top reads like a spec sheet:</p>
+<pre><code><span class="c"># build_elysium.py: run inside Blender; exports Elysium.fbx next to the Unity assets</span>
+R = 1500.0          <span class="c"># floor radius (spin gravity measured here)</span>
+HALF_W = 200.0      <span class="c"># half the floor width, along the axis</span>
+WALL_H = 160.0      <span class="c"># wall height above the floor, towards the axis</span>
+SEGS = 96           <span class="c"># facets around the ring</span>
+CHUNKS = 96         <span class="c"># floor meshes split round the ring, so each is lit by only</span>
+                    <span class="c"># the few street lamps near it (4 extra lights per object at most)</span>
+SPOKES = 6</code></pre>
+    <p>So that's AI writing code, and the code making the art. Change a number, run it again, and there's a new station. When Majeric asked how tall the wall was, the answer came from reading <code>WALL_H</code>, then measuring the model to be sure.</p>
+    <p>The rest of Fair Weather's look is made the same way, in C# inside Unity. Its buildings are made by code: a grammar that stacks white discs, bullnose rims, blue glass and planted terraces into towers, villas and greenhouses. Its forests, fields and paths are placed by a generator. That code was written with AI, so is its output AI art?</p>
+    <p>Our answer is that it's closer to a tool than a picture. Every rule in the generator is one we can read, argue about and change: &ldquo;human planting follows geometry, it lines a path, it circles a clearing&rdquo; became code because Majeric said it. Nothing in it was trained on anyone's artwork. The trees it places are still Quaternius's trees.</p>
+
+    <h2>Targets, not assets</h2>
+    <p>For Fair Weather, Majeric generated concept images with ChatGPT to show what the ring should feel like. They were never going to be in the game. They were something to measure against, and to argue about scale with: &ldquo;the river in the actual model is about the size of a six-lane road.&rdquo;</p>
+  </div>
+
+  <div class="wide">
+    <div class="compare" data-left="Concept" data-right="In the game">
+      <img src="img/ai/result_linford.jpg" alt="The game today: Linford's towers and parkland beside the canal, the ring curving up behind">
+      <div class="over"><img src="img/ai/concept_target.jpg" alt="The ChatGPT concept: a dense solarpunk city of white towers along a river, curving up the ring"></div>
+    </div>
+    <p class="files" style="text-align:center">Drag across: Majeric's ChatGPT concept, and Linford in the game now.</p>
+  </div>
+
+  <div class="pair wide">
+    <figure><img src="img/ai/concept_scale.jpg" alt="Another ChatGPT concept of the ring, with a tall central tower and a river of light"><figcaption><span class="label target">Target</span>A second concept, used to argue about building scale.</figcaption></figure>
+    <figure><img src="img/ai/solarpunk_reference.jpg" alt="Reference image of solarpunk architecture: stacked white discs, blue glass, planted crowns and domes"><figcaption><span class="label target">Target</span>The solarpunk building reference: &ldquo;clean, solarpunk, integrated foliage, curved shapes.&rdquo;</figcaption></figure>
+  </div>
+
+  <div class="col">
+    <p>We also once took a design suggestion from ChatGPT, for making clouds respond to a planet's atmosphere. It was a text proposal, and the job was to evaluate it against what we'd actually built, keep what fit and drop the rest. That's the same treatment any idea gets.</p>
+
+    <h2>How the collaboration works</h2>
+    <p>A few rules grew out of the sessions. They're how the project runs now.</p>
+    <ul>
+      <li><strong>Only real light.</strong> No glow or fill light that doesn't come from a real source.</li>
+      <li><strong>Nothing is committed until Majeric has checked it.</strong></li>
+      <li><strong>Suggestions go on the to-do list.</strong> Work continues on the top item; Majeric reorders the list.</li>
+      <li><strong>Physics changes run the test suite.</strong> Built after a change quietly broke leaving the pilot's seat in space.</li>
+      <li><strong>Shared changes get checked everywhere they're used,</strong> not just in the place being worked on.</li>
+      <li><strong>Organic surfaces share one language:</strong> the dappled texturing from Lague's terrain shader, on planets and on Fair Weather alike.</li>
+      <li><strong>Short answers in discussion.</strong> &ldquo;Stop writing essays during this conversation.&rdquo;</li>
+    </ul>
+
+    <h2>Credits</h2>
+    <p>Everything in the game that wasn't written for this project, and who made it.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Work</th><th>By</th><th>Licence</th><th>Used for</th></tr></thead>
+        <tbody>
+          <tr><td>Solar System (the base project)</td><td><a href="https://github.com/SebLague/Solar-System">Sebastian Lague</a></td><td>MIT</td><td>Everything this builds on: n-body gravity, planet generation, atmospheres, the ship and the player controller</td></tr>
+          <tr><td>PlayerController jitter fix</td><td>HoveringGoat (a fork of the project)</td><td>MIT</td><td>Smooth first-person movement</td></tr>
+          <tr><td>Ultimate Nature Pack</td><td><a href="https://quaternius.com">Quaternius</a></td><td>CC0</td><td>Fair Weather's trees, bushes, rocks and plants</td></tr>
+          <tr><td>Nature Crops Pack</td><td><a href="https://quaternius.com">Quaternius</a></td><td>CC0</td><td>Orchard and farm plants</td></tr>
+          <tr><td>Sci-Fi Essentials Kit</td><td><a href="https://quaternius.com">Quaternius</a></td><td>CC0</td><td>In the project, not used yet</td></tr>
+          <tr><td>KayKit Space Base Bits</td><td><a href="https://www.kaylousberg.com">Kay Lousberg</a></td><td>CC0</td><td>Fair Weather's first hand-drawn settlements, since replaced by the generator</td></tr>
+          <tr><td>Molten Maps Sci-Fi Asset Pack</td><td><a href="https://www.moltenbolt.com">Moltenbolt</a></td><td>CC0</td><td>In the project, not used yet</td></tr>
+          <tr><td>Sci-Fi Lab &amp; Medical Props</td><td>not named in the pack</td><td>CC0</td><td>In the project, not used yet</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>If you use this project, please support these artists: Quaternius and Kay Lousberg are funded through Patreon, and Moltenbolt through Patreon and itch.io.</p>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="index.html"><small>Back to</small>All entries</a>
+      <a class="next" href="spin-gravity.html"><small>Also read</small>A World That Spins</a>
+    </nav>
+    <p class="credit">Written by Majeric and Claude. The concept and reference images were supplied by Majeric as targets; everything else is captured from the game.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>

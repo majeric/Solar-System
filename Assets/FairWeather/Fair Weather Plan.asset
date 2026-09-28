@@ -13,173 +13,21 @@ MonoBehaviour:
   m_Name: Fair Weather Plan
   m_EditorClassIdentifier: Assembly-CSharp::FairWeather.FairWeatherPlan
   seed: 1
-  regions:
-  - name: Port City
-    type: 1
-    bank: 0
-    fromDegrees: 165
-    toDegrees: 215
-    hills: 0.3
-  - name: The Big Wood
-    type: 2
-    bank: 0
-    fromDegrees: 215
-    toDegrees: 250
-    hills: 1
-  - name: The Mountain
-    type: 3
-    bank: 0
-    fromDegrees: 250
-    toDegrees: 285
-    hills: 1
-  - name: Lakeside
-    type: 1
-    bank: 0
-    fromDegrees: 285
-    toDegrees: 330
-    hills: 0.4
-  - name: Farmland
-    type: 5
-    bank: 0
-    fromDegrees: 330
-    toDegrees: 20
-    hills: 0.6
-  - name: The Lakes
-    type: 4
-    bank: 0
-    fromDegrees: 20
-    toDegrees: 60
-    hills: 0.8
-  - name: Second Mountain
-    type: 3
-    bank: 0
-    fromDegrees: 60
-    toDegrees: 100
-    hills: 1
-  - name: Garden Town
-    type: 1
-    bank: 0
-    fromDegrees: 100
-    toDegrees: 150
-    hills: 0.4
-  - name: The Park
-    type: 0
-    bank: 0
-    fromDegrees: 150
-    toDegrees: 165
-    hills: 0.8
-  anchors:
-  - name: The Mountain
-    kind: 0
-    degrees: 267
-    axial: 150
-    radius: 110
-    height: 75
-  - name: Mountain Lake
-    kind: 1
-    degrees: 262
-    axial: -110
-    radius: 55
-    height: 7
-  - name: Second Mountain
-    kind: 0
-    degrees: 80
-    axial: -150
-    radius: 90
-    height: 50
-  - name: Lakeside Lake
-    kind: 1
-    degrees: 305
-    axial: 100
-    radius: 60
-    height: 6
-  - name: Upper Lake
-    kind: 1
-    degrees: 30
-    axial: 110
-    radius: 45
-    height: 5
-  - name: Reed Lake
-    kind: 1
-    degrees: 44
-    axial: -95
-    radius: 40
-    height: 4
-  - name: Willow Pond
-    kind: 1
-    degrees: 52
-    axial: 135
-    radius: 28
-    height: 3
-  - name: Port City
-    kind: 2
-    degrees: 190
-    axial: 0
-    radius: 330
-    height: 0
-  - name: Lakeside
-    kind: 2
-    degrees: 312
-    axial: 0
-    radius: 260
-    height: 0
-  - name: Garden Town
-    kind: 2
-    degrees: 125
-    axial: 0
-    radius: 280
-    height: 0
-  - name: Port Station
-    kind: 3
-    degrees: 192
-    axial: 0
-    radius: 0
-    height: 14
-  - name: Big Wood Halt
-    kind: 3
-    degrees: 232
-    axial: 0
-    radius: 0
-    height: 14
-  - name: Mountain Station
-    kind: 3
-    degrees: 262
-    axial: 0
-    radius: 0
-    height: 14
-  - name: Lakeside Station
-    kind: 3
-    degrees: 310
-    axial: 0
-    radius: 0
-    height: 14
-  - name: Farm Halt
-    kind: 3
-    degrees: 355
-    axial: 0
-    radius: 0
-    height: 14
-  - name: Lakes Station
-    kind: 3
-    degrees: 40
-    axial: 0
-    radius: 0
-    height: 14
-  - name: Garden Town Station
-    kind: 3
-    degrees: 125
-    axial: 0
-    radius: 0
-    height: 14
-  - name: Park Halt
-    kind: 3
-    degrees: 157
-    axial: 0
-    radius: 0
-    height: 14
-  - name: Needle Tower
-    kind: 4
-    degrees: 197
-    axial: 80
-    radius: 20
-    height: 120
+  landUse:
+    cells: 84
+    cityPopulations:
+    - 3500
+    - 2000
+    - 1500
+    - 1200
+    padSpacing: 45
+    mountains: 2
+    peoplePerCityCell: 1100
+    suburbsPerThousand: 1.45
+    farmsPerThousand: 1.1
+    ruralPerCity: 2
+    parklandPerCity: 2
+    lakesPerCity: 1
+    mountainLakes: 1
+    woodsPerCity: 1
+    pins: []

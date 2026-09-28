@@ -1,0 +1,20 @@
+#!/bin/bash
+# Runs the physics regression tests (Assets/Scripts/Game/Debug/PhysicsTests.cs) in the open Unity Editor, in play
+# mode in the open scene. usage: tools/physics-tests.sh [name filter]
+cd "$(dirname "$0")/.."
+unity command editor_stop --no-banner >/dev/null 2>&1
+sleep 3
+unity command editor_play --no-banner >/dev/null 2>&1
+for i in $(seq 1 60); do
+	r=$(timeout 10 unity command eval --no-banner --code "return PhysicsTests.Run(\"$1\");" 2>&1 | grep -o '"result":"started"')
+	[ -n "$r" ] && break; sleep 2
+done
+for i in $(seq 1 300); do
+	s=$(timeout 10 unity command eval --no-banner --code 'return PhysicsTests.Status;' 2>&1 | grep -o '"result":"[^"]*"')
+	case "$s" in *passed*|*failed*) break;; esac
+	sleep 2
+done
+timeout 10 unity command eval --no-banner --format json --code 'return PhysicsTests.Report;' 2>&1 | python -c "import sys,json; d=json.load(sys.stdin); print(d['data']['result']['result'])" 2>/dev/null
+echo "$s"
+unity command editor_stop --no-banner >/dev/null 2>&1
+case "$s" in *passed*) exit 0;; *) exit 1;; esac

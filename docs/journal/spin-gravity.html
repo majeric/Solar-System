@@ -1,0 +1,311 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A World That Spins</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Fair Weather &middot; spin gravity</span>
+</nav>
+
+<header class="hero">
+  <img src="img/spin/hero.jpg" alt="Inside Fair Weather: the ring's floor of green parkland, towers and a blue canal curving up and over the horizon into the sky">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Fair Weather</div>
+    <h1>A World That Spins</h1>
+    <p class="dek">How we built a ring station you can land a ship inside and walk around on, with gravity that comes from nothing but its own spin.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>1.5 km</b><span>floor radius</span></div>
+      <div><b>77 s</b><span>one turn, and one day</span></div>
+      <div><b>10 m/s&sup2;</b><span>felt on the floor</span></div>
+      <div><b>122 m/s</b><span>speed of the floor</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>SpinHabitat.cs</code> &middot; <code>IRotatingFrame.cs</code> &middot; <code>HabitatAtmosphere.cs</code> &middot; <code>StreetLamps.cs</code> &middot; <code>PlayerController.cs</code> &middot; <code>Ship.cs</code> &middot; <code>Debug/PhysicsTests.cs</code></p>
+
+    <h2>The ask</h2>
+    <div class="said">
+      <p>&ldquo;Can you create a model of it in Blender that fits into the low poly solar system? Something that's large enough that I can actually land the spaceship inside of&hellip; I want to make it so that it has spin gravity. Figure out the local physics necessary for the player and the ship to land in the inside curve. I'm going to walk away from this project until the morning.&rdquo;</p>
+      <cite>Majeric, on the Elysium station from the film</cite>
+    </div>
+    <p>Sebastian Lague's solar system has gravity between bodies and nothing else. Planets pull; that's it. A ring station breaks that model: the thing holding you to the floor isn't a pull at all. So this entry is mostly about frames of reference, and about all the places where a game quietly assumes the ground isn't moving.</p>
+
+    <h2>What one night produced</h2>
+    <p>Nobody modelled it by hand. Claude wrote a Python script, <code>build_elysium.py</code>, and Blender ran it: every facet of the ring, the walls, the hull, the hub and spokes, then an export straight into the Unity project. The station is a few hundred lines of code with its dimensions at the top, so reshaping it means changing a number and running the script again. That's how the floor later got split into lamp-sized chunks, and how the hills came and went.</p>
+<pre><code><span class="c"># build_elysium.py</span>
+R = 1500.0          <span class="c"># floor radius (spin gravity measured here)</span>
+HALF_W = 200.0      <span class="c"># half the floor width, along the axis</span>
+WALL_H = 160.0      <span class="c"># wall height above the floor, towards the axis</span>
+SEGS = 96           <span class="c"># facets around the ring</span>
+SPOKES = 6</code></pre>
+    <p>That first night's version was a 1.5 km ring, 400 m wide, with a U-shaped channel open to the axis: lawns, a canal, a hundred white villas, a landing pad, and a hub on six spokes. About 24,000 triangles, flat colours to match the planets. In Unity it was assembled into a prefab and put into orbit.</p>
+  </div>
+
+  <div class="pair wide">
+    <figure><img src="img/spin/first_outside.jpg" alt="The first Fair Weather from outside: a white ring with a lit hub and spokes"><figcaption>The first night, from outside. The name came later: it started as &ldquo;Lazy Susan&rdquo;.</figcaption></figure>
+    <figure><img src="img/spin/first_inside.jpg" alt="The first Fair Weather's floor: green lawns, a blue canal, white villas, curving away"><figcaption>And inside: the canal, the villas, the floor curving up to meet itself.</figcaption></figure>
+  </div>
+
+  <div class="col">
+    <h2>Spin gravity, for people who write C#</h2>
+    <p>The tempting way to fake it is a force: every <code>FixedUpdate</code>, push everything outwards from the axis. We didn't, because a fake force breaks everything else. Jumps come straight back down, a dropped wrench lands on your foot, and the ship sitting on the floor has to be told about it separately.</p>
+    <p>Instead the ring really turns. It is a kinematic rigidbody rotated with <code>MoveRotation</code> every physics step, so its floor has a real surface velocity. Stand on it and the contact carries you round; the floor keeps turning your path into a circle, and the push it takes to do that is your weight. That push is <strong>centripetal acceleration</strong>, <code>&omega;&sup2;r</code>, where <code>&omega;</code> is the spin in radians per second and <code>r</code> the floor's radius.</p>
+    <div class="callout"><p><strong>The one rule that matters:</strong> the floor isn't still. Anything that asks &ldquo;how fast am I going?&rdquo; has to ask &ldquo;compared with what?&rdquo; On Fair Weather the floor is doing 122 m/s.</p></div>
+  </div>
+
+  <section class="demo wide" aria-labelledby="calc-title">
+    <h3 id="calc-title">Try it: how fast must it spin?</h3>
+    <p>This is the formula <code>SpinHabitat</code> uses: <code>AngularSpeed =&gt; Mathf.Sqrt(spinGravity / floorRadius)</code>. Slow the spin and you lose gravity with its square.</p>
+    <div class="controls">
+      <label for="calc-g">Gravity on the floor <output id="calc-g-out"></output><input id="calc-g" type="range" min="1" max="20" step="0.1" value="10"></label>
+      <label for="calc-r">Floor radius <output id="calc-r-out"></output><input id="calc-r" type="range" min="200" max="30000" step="100" value="1500"></label>
+    </div>
+    <div class="readout" id="calc-readout"></div>
+  </section>
+
+  <div class="col">
+    <p>A Fair Weather day is the spin, so the gravity setting and the length of a day are one and the same decision. When we talked it through: one-third g would mean a turn every 133 s; keeping 1 g with a two-minute day would need a ring 3.6 km across.</p>
+
+    <h2>Step 1: make it really turn</h2>
+    <p>The spin is accumulated in double precision and the whole orientation rebuilt from it each step, so it never drifts. Then anything that needs to know how fast the floor is moving at a point asks the habitat, not the rigidbody: a kinematic body moved by <code>MoveRotation</code> doesn't always report the velocity its surface actually has.</p>
+<pre><code><span class="c">// SpinHabitat.cs</span>
+private void FixedUpdate()
+{
+    _angle += AngularSpeed * Time.fixedDeltaTime;
+    var next = Orientation(_rb.position, _sun ? _sun.Position : _rb.position, out _axis);
+    _rb.MoveRotation(next);
+    <span class="c">// ...</span>
+}
+
+<span class="c">/// Velocity of the station's material (floor, walls, air) at a point: its orbital velocity plus the spin</span>
+public Vector3 VelocityAt(Vector3 point)
+{
+    return _body.Velocity + Vector3.Cross(AngularVelocity, point - Centre);
+}</code></pre>
+    <p><code>Vector3.Cross(&omega;, r)</code> is the textbook velocity of a point on a turning body. Added to the station's orbital velocity, it's the answer to &ldquo;compared with what?&rdquo; everywhere in the game: the player, the ship, the monorail and the tests all use it.</p>
+
+    <h2>Step 2: drop something</h2>
+    <p>Because nothing pushes a falling object, it flies in a straight line while the floor turns under it. It lands a little behind where it was dropped. Nobody wrote that behaviour; it falls out of doing the physics honestly. Drop it from a tower and the drift gets large.</p>
+  </div>
+
+  <section class="demo wide" aria-labelledby="drop-title">
+    <h3 id="drop-title">Try it: drop a ball inside the ring</h3>
+    <canvas id="drop" width="900" height="420" aria-label="A ring seen end-on with a tower on its floor; a ball dropped from the tower flies straight while the ring turns"></canvas>
+    <div class="controls">
+      <label for="drop-h">Drop height <output id="drop-h-out"></output><input id="drop-h" type="range" min="2" max="600" step="1" value="160"></label>
+      <label for="drop-frame">View <select id="drop-frame"><option value="rot">Standing on the ring</option><option value="in">From space, not turning</option></select></label>
+    </div>
+    <div class="readout" id="drop-readout"></div>
+    <p style="margin:10px 0 0"><button id="drop-go" type="button">Drop</button></p>
+  </section>
+
+  <div class="col">
+    <p>From a 2 m shelf the ball lands 7 cm behind the spot under it. From the top of the 160 m wall it's about 50 m. Seen from space the ball goes straight and the ring does the turning; standing on the ring, the ball seems to swerve.</p>
+
+    <h2>Step 3: air that turns with the floor</h2>
+    <p>A ship arriving from space isn't moving with the floor. Real habitats hold their air in with the spin and tall walls, and that air turns with the floor. So we modelled it: between the walls, anything loose is dragged towards the floor's velocity. That drag is what lets a ship slow into the ring's frame and settle on the pad.</p>
+<pre><code><span class="c">// SpinHabitat.cs: co-rotating air</span>
+foreach (var rb in _passengers)
+{
+    if (rb &amp;&amp; rb.gameObject.activeInHierarchy &amp;&amp; !rb.isKinematic &amp;&amp; InAir(rb.position))
+    {
+        var relative = rb.linearVelocity - VelocityAt(rb.position);
+        rb.AddForce(-relative * airDrag, ForceMode.Acceleration);
+    }
+}</code></pre>
+    <p>Above the walls there's no air. Cut your thrust up there and you coast back into the floor at speed; the first test landing hit at 170 m/s and ended on its side. That's real spin-habitat physics too, and we kept it.</p>
+
+    <h2>Step 4: an orbit that doesn't crash</h2>
+    <p>The station has its own orbit round the sun, with barely enough mass to be simulated. The first orbit we picked hit Cyclops within two laps; the inner system turned out to be chaotic. Unity's editor stops main-thread work after 5 seconds, so we exported the bodies' starting states and searched candidate orbits offline in Python, simulating the whole system for each one. The one that survived 36 game hours without coming within 198 km of anything was steep: 660 km from the sun, tilted 70&deg;. (It has moved since, as the system grew.)</p>
+
+    <h2>Step 5: day and night, with only real light</h2>
+    <p>A ring in the plane of its orbit would have the far side eclipse the sun. So the spin axis leans 25&deg; towards the sun and follows it round the orbit, the way a real habitat would steer itself. Sunlight comes in over one rim; each patch of floor turns into it and out of it once per spin. That's a 77-second day.</p>
+    <p>The first build added two cheats to keep the night side visible: every material glowed a little, and a warm lamp at the hub lit the whole floor. They went the moment they were noticed.</p>
+    <div class="said">
+      <p>&ldquo;The authentic lighting is what makes the simulation interesting.&rdquo;</p>
+      <cite>Majeric, when asked about the fake fill light</cite>
+    </div>
+    <p>That became a standing rule for the whole project: no glow or fill that doesn't come from a real source.</p>
+
+    <h2>Step 6: street lamps that follow the night</h2>
+    <p>The fun part: lamps along both canal paths that switch on as their patch of floor turns away from the sun. Each lamp checks whether the sun is above its local horizon, with a small random delay, so they ripple on in a wave as the night side comes round.</p>
+    <p>There was a catch. Unity's built-in forward renderer lights each object with at most four extra lights, and the floor was one mesh the size of the ring. So the Blender script split the floor into 96 chunks, one per 3.75&deg; of ring, and each lamp lights its own patch. Only lamps within 700 m of you cast real light; the rest show their glowing heads.</p>
+  </div>
+
+  <figure class="wide"><img src="img/spin/lamps_night.jpg" alt="Night on the ring: two lines of warm lamps running away along the canal paths under the stars"><figcaption>Night on the first Fair Weather: 192 lamps along the canal paths, switching on as the floor turns out of the sun.</figcaption></figure>
+
+  <div class="col">
+    <h2>Step 7: air you can see</h2>
+    <p>Lague's atmosphere shader marches each view ray through a sphere of air and adds the sunlight scattered towards you. We left it alone and wrote a sibling, <code>HabitatAtmosphere.shader</code>, shaped for a ring: the air fills the U-shaped channel from floor to rim and nothing else. It uses real sea-level air coefficients at three times their strength. A few metres of air is invisible and kilometres of it goes blue, so the far side hazes over while your surroundings stay crisp. Each sample also checks whether sunlight actually reaches it over the rim, so the night half's air is dark too.</p>
+  </div>
+
+  <div class="wide">
+    <div class="compare" data-left="Air off" data-right="Air on">
+      <img src="img/spin/air_on.jpg" alt="Looking along the ring with the habitat's air on: the far floor hazes blue">
+      <div class="over"><img src="img/spin/air_off.jpg" alt="The same view with the air off: the far floor is as sharp as the near"></div>
+    </div>
+    <p class="files" style="text-align:center">Drag across to compare the air off and on.</p>
+  </div>
+
+  <div class="col">
+    <h2>How it went</h2>
+    <p>This is the part the finished screenshots hide.</p>
+    <p><strong>The morning after.</strong> The overnight build had been tested by script, and the very first test had gone badly: the astronaut fell straight through the floor, the ship tumbled end over end, and the log filled with errors. Even the first screenshots came out wrong: the camera wasn't set to draw the station's layer at all. By morning it all worked, and the astronaut stood on the lawn. But left alone, they crept: a few metres a minute, slowly sliding across a floor moving at 122 m/s. Friction isn't precise enough at that speed. So a standing astronaut now remembers their spot in the ring's own frame and holds it, correcting a millimetre or so each step. That little anchor went on to have adventures of its own in <a href="physics.html">Standing on Moving Things</a>.</p>
+
+    <p><strong>The flicker.</strong> The afternoon the lamps went in, Majeric reported a flicker near the landing pad: &ldquo;like a shadow.&rdquo; Single frames where the whole screen dropped into shade. The obvious suspect was shadow acne, the crawling bands you get when sunlight skims a big flat floor, and the station's spin keeps the sun angle changing. We raised the shadow near-plane offset from 3 to 2000 and asked whether it was gone.</p>
+    <div class="said">
+      <p>&ldquo;Nope, sadly the flicker is still there. That's one thing you're missing in your ability to analyse scenes: the ability to detect states across frames by watching video or something live.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>Fair: a handful of stills can't catch a one-frame event. And a little later, &ldquo;Fix the flickering first. Watching it is starting to damage my calm,&rdquo; along with a question about Cursor's debug mode, which works by listing hypotheses, adding logging and running experiments before touching a fix. So that's how we ran it. A probe logged the average brightness of every rendered frame, and the flicker became numbers: 5 to 12% of daylight frames went dark. Then one experiment per suspect, each run for a full 77-second spin so every run saw the same dawn, noon and dusk:</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Experiment</th><th>Result</th></tr></thead>
+        <tbody>
+          <tr><td>Floating-origin shifts, physics-step timing</td><td>no link: 0 of 39 origin shifts made a dark frame</td></tr>
+          <tr><td>Remove the astronaut, the ship, the station, the sun or the planets as shadow casters</td><td>still flickers, whichever one goes</td></tr>
+          <tr><td>Remove every caster, or turn sun shadows off</td><td>flicker gone</td></tr>
+          <tr><td>Shadow projection from Stable Fit to Close Fit</td><td>0 dark frames over a full spin; switching back brings it straight back</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>It was never the station's geometry. Unity's Stable Fit shadow mode was intermittently putting the whole screen in shadow, most likely losing precision at this game's distances. We proved which setting caused it, not exactly why. The lesson stuck: when a bug lives in time, measure it in time.</p>
+  </div>
+
+  <div class="pair wide">
+    <figure><img src="img/spin/bug_hover_flicker.jpg" alt="The ship hovering above the landing pad on the ring's floor"><figcaption><span class="label bug">Bug</span>The screenshot that came with &ldquo;the flicker is still there&rdquo;, and, almost in passing, &ldquo;the ship is hovering above the ground.&rdquo;</figcaption></figure>
+    <figure><img src="img/spin/bug_wall.jpg" alt="Standing near the ship, looking up at Fair Weather's inner wall, a plain grey face filling the top of the view"><figcaption>&ldquo;This wall is not 45&ndash;50 storeys.&rdquo;</figcaption></figure>
+  </div>
+
+  <div class="col">
+    <p><strong>The hovering ship</strong> in that screenshot has its story in <a href="physics.html">the physics entry</a>, along with parking on one ski and the day leaving the pilot's seat started flinging the astronaut round the cabin.</p>
+
+    <p><strong>The wall.</strong> Planning buildings for the ring, Majeric asked how many storeys tall the wall was. The build script said 160 m, about 45 to 50 storeys. The reply was a screenshot: &ldquo;This wall is not 45&ndash;50 storeys.&rdquo; Rather than argue from the script, we measured the model: the wall top was exactly 160 m above the floor. The screenshot explained the rest. Standing on the pad, about 150 m from the wall, a 160 m face fills the top of your view the way a tower does from across a small park. But the inside of the wall was one flat grey panel hazed by the air, with no windows, floors or balconies. With nothing to count, your eye reads it as a low fence or an endless cliff. It was a scale problem, not a size problem, and it's one reason the ring's later rebuild puts so much at human scale.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>Make the floor really move, and gravity, Coriolis drift and landing all come from the contact.</li>
+      <li>Keep one question in every system: how fast, compared with what?</li>
+      <li>Co-rotating air is what lets a ship catch up with the floor.</li>
+      <li>Steer the spin axis towards the sun and the spin becomes the day.</li>
+      <li>Only real light sources; split big meshes so lamps can light them.</li>
+      <li>Measure bugs that live in time, frame by frame.</li>
+      <li>Every physics change runs the test suite.</li>
+    </ol>
+    <p>Since then the ring has been rebuilt from the ground up by a procedural generator, with towns, forests, lakes and a monorail. That's its own entry.</p>
+  </div>
+
+  <div class="col">
+    <nav class="pager" aria-label="More entries">
+      <a href="index.html"><small>Back to</small>All entries</a>
+      <a class="next" href="physics.html"><small>Next</small>Standing on Moving Things</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Images are in-game captures from the sessions, and screenshots Majeric sent while testing. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>
+<script>
+(function () {
+  // Spin calculator: the same formula as SpinHabitat.AngularSpeed
+  var g = document.getElementById("calc-g"), r = document.getElementById("calc-r");
+  function calc() {
+    var G = +g.value, R = +r.value, w = Math.sqrt(G / R);
+    var period = 2 * Math.PI / w, speed = w * R, rpm = 60 / period;
+    document.getElementById("calc-g-out").textContent = G.toFixed(1) + " m/s² (" + (G / 9.81).toFixed(2) + " g)";
+    document.getElementById("calc-r-out").textContent = R >= 1000 ? (R / 1000).toFixed(1) + " km" : R + " m";
+    var mins = period >= 120 ? (period / 60).toFixed(1) + " min" : period.toFixed(0) + " s";
+    document.getElementById("calc-readout").innerHTML =
+      "<span>one turn (one day) <b>" + mins + "</b></span><span>floor speed <b>" + speed.toFixed(0) + " m/s</b></span><span><b>" + rpm.toFixed(2) + "</b> rpm</span>";
+  }
+  g.addEventListener("input", calc); r.addEventListener("input", calc); calc();
+
+  // The drop: a ball released at height h above the floor keeps the tangential speed it had and flies straight.
+  // Everything is in Fair Weather's real numbers (R = 1500 m, 10 m/s²); only the drawing is scaled.
+  var cv = document.getElementById("drop"), ctx = cv.getContext("2d");
+  var hIn = document.getElementById("drop-h"), frame = document.getElementById("drop-frame");
+  var R = 1500, w = Math.sqrt(10 / R);
+  var t0 = null, spin = 0, last = performance.now();
+  function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  function flight(h) {
+    var r0 = R - h, t = Math.sqrt(R * R - r0 * r0) / (w * r0);
+    var drift = R * (w * t - Math.atan(w * t));
+    return { r0: r0, t: t, drift: drift };
+  }
+  function readout() {
+    var f = flight(+hIn.value);
+    document.getElementById("drop-h-out").textContent = hIn.value + " m";
+    document.getElementById("drop-readout").innerHTML =
+      "<span>falls for <b>" + f.t.toFixed(1) + " s</b></span><span>lands <b>" + (f.drift < 1 ? (f.drift * 100).toFixed(0) + " cm" : f.drift.toFixed(1) + " m") + "</b> behind the spot below</span>";
+  }
+  hIn.addEventListener("input", function () { readout(); t0 = null; });
+  document.getElementById("drop-go").addEventListener("click", function () { t0 = performance.now(); });
+  readout();
+
+  function draw(now) {
+    var dt = Math.min(0.05, (now - last) / 1000); last = now;
+    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var speedUp = 6;                         // the demo runs at 6x, so a turn takes about 13 s
+    if (!reduce) spin += w * dt * speedUp;
+    var W = cv.width, H = cv.height, cx = W / 2, cy = H / 2, s = (H * 0.44) / R;
+    var rotating = frame.value === "rot";
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = css("--code-bg"); ctx.fillRect(0, 0, W, H);
+
+    var h = +hIn.value, f = flight(h);
+    var t = t0 === null ? 0 : Math.min(f.t, (now - t0) / 1000 * speedUp);
+    // The release point sits at the bottom of the ring (angle -90°) at the moment of release. Its angle then grows
+    // with the spin. theta0 is the ring's turn at release; in the rotating view the ring is held still.
+    var ringAngle = rotating ? 0 : spin;
+    var release = -Math.PI / 2 + (rotating ? 0 : spin - (t0 === null ? 0 : w * t));
+
+    // The ring
+    ctx.strokeStyle = css("--accent"); ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.arc(cx, cy, R * s, 0, Math.PI * 2); ctx.stroke();
+    // Spokes, to show the turning
+    ctx.strokeStyle = css("--line"); ctx.lineWidth = 2;
+    for (var k = 0; k < 6; k++) {
+      var a = ringAngle + k * Math.PI / 3;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * R * s, cy - Math.sin(a) * R * s); ctx.stroke();
+    }
+    // The tower, standing on the floor at the release point's current angle
+    var towerAngle = rotating ? -Math.PI / 2 : -Math.PI / 2 + spin;
+    var tx = Math.cos(towerAngle), ty = Math.sin(towerAngle);
+    ctx.strokeStyle = css("--warm"); ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(cx + tx * R * s, cy - ty * R * s); ctx.lineTo(cx + tx * (R - h) * s, cy - ty * (R - h) * s); ctx.stroke();
+
+    // The ball: straight line in space, from p0 with velocity w*r0 along the direction of spin
+    var bx, by;
+    if (t0 === null) { bx = tx * (R - h); by = ty * (R - h); }
+    else {
+      // In space: released at angle release0 = towerAngle at release
+      var a0 = -Math.PI / 2 + (rotating ? 0 : spin - w * t);
+      var px = Math.cos(a0) * f.r0, py = Math.sin(a0) * f.r0;
+      var vx = -Math.sin(a0) * w * f.r0, vy = Math.cos(a0) * w * f.r0;
+      bx = px + vx * t; by = py + vy * t;
+      if (rotating) {              // hold the ring still: turn the ball back by the spin since release
+        var c = Math.cos(-w * t), sn = Math.sin(-w * t);
+        var rx = bx * c - by * sn, ry = bx * sn + by * c; bx = rx; by = ry;
+      } else {                     // once landed, the ball rides round with the floor
+        var since = Math.max(0, (now - t0) / 1000 * speedUp - f.t) * w;
+        var c2 = Math.cos(since), s2 = Math.sin(since);
+        var lx = bx * c2 - by * s2, ly = bx * s2 + by * c2; bx = lx; by = ly;
+      }
+    }
+    ctx.fillStyle = css("--ink");
+    ctx.beginPath(); ctx.arc(cx + bx * s, cy - by * s, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = css("--muted"); ctx.font = "14px 'JetBrains Mono', monospace";
+    ctx.fillText(rotating ? "standing on the ring: it holds still, the ball swerves" : "from space: the ring turns, the ball flies straight", 16, 26);
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+})();
+</script>

@@ -80,6 +80,7 @@ public class SpinHabitat : MonoBehaviour, IRotatingFrame
 		var start = Orientation(transform.position, _sun ? _sun.transform.position : transform.position, out _axis);
 		transform.rotation = start;
 		_rb.rotation = start;
+		TargetRotation = start;
 		_angularVelocity = _axis * AngularSpeed;
 	}
 
@@ -130,6 +131,7 @@ public class SpinHabitat : MonoBehaviour, IRotatingFrame
 		_angle += AngularSpeed * Time.fixedDeltaTime;
 		var next = Orientation(_rb.position, _sun ? _sun.Position : _rb.position, out _axis);
 		_rb.MoveRotation(next);
+		TargetRotation = next;
 
 		// Angular velocity: the spin about the axis, plus the steering, which turns with the orbit round the sun
 		var steering = Vector3.zero;
@@ -183,6 +185,13 @@ public class SpinHabitat : MonoBehaviour, IRotatingFrame
 
 	/// The habitat's current physics orientation
 	public Quaternion PhysicsRotation => _rb.rotation;
+
+	/// Where the habitat will be at the end of this physics step (its kinematic targets): for things carried with it,
+	/// like the monorail's cars, which must aim there too or trail by a step
+	public Quaternion TargetRotation { get; private set; }
+	/// (the position is predicted from this step's start and the body's velocity, so it holds whichever side of the
+	/// n-body step it is asked from; gravity's change to the velocity over one step moves it about a millimetre)
+	public Vector3 TargetPosition => _body ? _rb.position + _body.Velocity * Time.fixedDeltaTime : _rb.position;
 
 	/// Velocity of the station's material (floor, walls, air) at a point: its orbital velocity plus the spin
 	public Vector3 VelocityAt(Vector3 point)

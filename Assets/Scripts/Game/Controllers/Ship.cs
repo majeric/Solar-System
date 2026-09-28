@@ -439,7 +439,7 @@ public class Ship : GravityObject
 		_pilot.Rigidbody.rotation = seatRot;
 		_pilot.Rigidbody.linearVelocity = VelocityAt(seatPos);
 		window.SetActive(true);
-		_pilot.ExitFromSpaceship();
+		_pilot.ExitFromSpaceship(_rb);
 	}
 
 	private void OnCollisionEnter(Collision other)

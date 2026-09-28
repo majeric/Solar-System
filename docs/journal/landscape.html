@@ -1,0 +1,315 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Growing a Landscape</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .levels { list-style: none; padding: 0; margin: 1.4rem 0; display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .levels li { display: grid; grid-template-columns: 3.2em 1fr; gap: 12px; background: var(--surface); padding: 10px 14px; margin: 0; }
+  .levels b { font-family: "JetBrains Mono", monospace; color: var(--accent); font-weight: 600; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 0.82rem; color: var(--muted); }
+  .legend span::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+  #land { cursor: crosshair; image-rendering: auto; }
+  .map img { cursor: zoom-in; }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Fair Weather &middot; the generator</span>
+</nav>
+
+<header class="hero">
+  <img src="img/land/hero.jpg" alt="Linford from above: white towers, glass domes and parkland along the canal, forests and farmland beyond, the ring curving up into space">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Fair Weather</div>
+    <h1>Growing a Landscape</h1>
+    <p class="dek">A generator in eight levels that lays out a whole ring world, from where the cities go down to where the hedges stand, and knows why every place exists.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>84</b><span>Voronoi cells round the ring</span></div>
+      <div><b>8</b><span>levels, macro to micro</span></div>
+      <div><b>4</b><span>towns, each with a story</span></div>
+      <div><b>45 s</b><span>to regenerate the whole ring</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>FairWeather/LandUse.cs</code> &middot; <code>Editor/Generation/LandUseNode.cs</code> &middot; <code>TerrainNodes.cs</code> &middot; <code>NetworkNode.cs</code> &middot; <code>ParcelNode.cs</code> &middot; <code>BuildingNode.cs</code> &middot; <code>EcologyNode.cs</code> &middot; <code>PropNode.cs</code> &middot; <code>docs/fair-weather/procedural-plan.md</code></p>
+
+    <h2>An empty ring</h2>
+    <p>Fair Weather's first floor was a lawn with a canal down the middle and a hundred white villas scattered along it. Then came a redecoration with real art: CC0 trees planted by hand-written rules as gardens and little woods, and settlements laid out from small hand-drawn maps using Kay Lousberg's space-base kit. It looked better. It still looked empty.</p>
+    <div class="said">
+      <p>&ldquo;The problem I have with the current layout of content is that it's very sparsely populated. It doesn't feel lived in.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>With it came a target: a concept image of the ring as a dense solarpunk city, white terraced towers and glass domes along a river, a monorail, forests and lakes. And a direction: &ldquo;Cities should be separated by forests and lakes and maybe even a mountain or two.&rdquo; Then the real ask: &ldquo;Do a bunch of research on how to procedurally populate terrain, procedurally generate buildings, procedurally generate forests. I think it's going to be a hierarchy of procedural generation. Division of responsibility.&rdquo;</p>
+  </div>
+
+  <div class="wide">
+    <div class="compare" data-left="Concept" data-right="Generated">
+      <img src="img/ai/result_linford.jpg" alt="Linford as generated: towers, domes and parkland by the canal">
+      <div class="over"><img src="img/ai/concept_target.jpg" alt="The concept: a dense city of white towers along a river, curving up the ring"></div>
+    </div>
+    <p class="files" style="text-align:center">Drag across: the concept Majeric made with ChatGPT as a target, and what the generator builds.</p>
+  </div>
+
+  <div class="col">
+    <h2>Scale first</h2>
+    <p>Before any code, the concept got measured against the ring, and it didn't fit. Its buildings were toy-sized. Majeric caught it too: &ldquo;The scale of the buildings in that conceptual model is too small. The river in the actual model is about the size of a six-lane road.&rdquo; The floor is 400 m between the walls. Take out the 44 m canal and its paths, and each bank is 160 m deep: about two city blocks. Width is the scarce dimension. Cities can only be strips along the canal; mountains have to lean on the walls; lakes are 60 to 150 m. Real towers here are 10 to 25 storeys and loom over the canal like buildings over a wide avenue.</p>
+    <p>And one correction to the concept's layout: &ldquo;The monorail should be above the river. You can either get in the monorail or you can cross the bridge to the other side.&rdquo; Every station would be a crossing too.</p>
+
+    <h2>Every region has a reason</h2>
+    <p>Research turned up how others do it (Parish and Müller's procedural cities, Far Cry 5's generated landscapes, Horizon Zero Dawn's placement, CGA shape grammars for buildings) and a sketch hierarchy. Majeric's response reshaped it:</p>
+    <div class="said">
+      <p>&ldquo;I would break up Fair Weather's terrain into Voronoi regions that represent use. Then populate those sections according to use&hellip; Rationalise why a region exists by a narrative. People who work in city X live in the suburb, they explore the forest or mountains or play in the lake nearby, they get their food from this farmland.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>That became the first rule of the generator: land use isn't noise. A city is where people work; its suburb is where they live; its farmland feeds them; its forest, lake and mountain are where they play. The generator hands out land by meeting each town's needs, and it writes down the story.</p>
+    <p>The plan was written up as a document first, <code>procedural-plan.md</code>, partly as a handoff: the conversation was getting long, and Majeric asked whether a fresh session with a written plan would work better. It did. The plan is still the record of what each level does.</p>
+
+    <h2>The hierarchy</h2>
+    <p>Each level reads only the levels above it and writes plain data (cells, polylines, rectangles, grids), never GameObjects. Whatever a level places clears space for the ones below it, the way Far Cry 5's roads clear its forests. Every level has its own seed and every item a stable id, so changing a mountain regenerates everything below around it, and any level can be rerun over part of the ring without rebuilding the rest.</p>
+    <ol class="levels">
+      <li><b>1</b><span><strong>Land use.</strong> A Voronoi partition of the floor, each cell given a use, a name and a story.</span></li>
+      <li><b>2</b><span><strong>Terrain and water.</strong> Height as a sum of fields owned by each use: hills, mountains, lake basins, falls.</span></li>
+      <li><b>3</b><span><strong>Networks.</strong> The monorail, stations, bridges, promenades, paths, skywalks, trails.</span></li>
+      <li><b>4</b><span><strong>Parcels.</strong> Plots between the paths: blocks, villas, farmyards, squares.</span></li>
+      <li><b>5</b><span><strong>Buildings.</strong> A form, size and floor count for each plot; a grammar builds the meshes (its own entry: <a href="buildings.html">Solarpunk by Rule</a>).</span></li>
+      <li><b>6</b><span><strong>Vegetation.</strong> Groves and meadows; trees planted by people along paths and round clearings.</span></li>
+      <li><b>7</b><span><strong>Props.</strong> Lamps, benches, boats, kiosks, falls, the trains.</span></li>
+      <li><b>8</b><span><strong>Runtime.</strong> Everything built into meshes when the scene loads, with levels of detail.</span></li>
+    </ol>
+
+    <h2>Level 1: cells with stories</h2>
+    <p>84 sites are scattered on a jittered grid, about one row per bank, then relaxed three times (<strong>Lloyd relaxation</strong>: move each site to the middle of its cell, and repeat, so the cells even out). Distances wrap round the ring. Because the rows sit either side of the canal, the canal is usually a cell border, so each bank has its own land.</p>
+    <p>Then the uses are handed out in order. A city goes on the canal round its monorail station: the cell there, the one facing it across the water, more if it's big. Suburbs grow outward from the city through the cells' neighbours, then two parks for its green edge, then farms, then homesteads beside the farms, a lake within three cells, a weekend wood. Growth is round-robin between the towns, a cell at a time, nearest first, so neighbours share fairly. Mountains go midway between stations, against a wall. Everything left over is deep forest, which is what separates the towns.</p>
+  </div>
+
+  <section class="demo wide" aria-labelledby="land-title">
+    <h3 id="land-title">Try it: grow a stretch of ring</h3>
+    <p>A quarter of the ring, 2.4 km of it, with one town at the station in the middle. The same rules in miniature: relaxed Voronoi cells, then city, suburbs, parks, farms, homesteads, a lake and a weekend wood grown outward in order of distance, and deep forest in what's left. Point at a cell to read its story.</p>
+    <canvas id="land" width="960" height="180" aria-label="A strip of ring floor divided into Voronoi cells coloured by land use, with the canal along the middle"></canvas>
+    <div class="legend" aria-hidden="true">
+      <span style="--c:#f2ede0">City</span><span style="--c:#edb88c">Suburb</span><span style="--c:#99d973">Parkland</span><span style="--c:#edd959">Farmland</span><span style="--c:#bfad61">Rural</span><span style="--c:#4c99e6">Lake</span><span style="--c:#297338">Forest</span>
+    </div>
+    <div class="controls">
+      <label for="land-pop">People in the town <output id="land-pop-out"></output><input id="land-pop" type="range" min="1000" max="16000" step="500" value="3500"></label>
+      <label for="land-seed">Seed <output id="land-seed-out"></output><input id="land-seed" type="range" min="1" max="60" step="1" value="7"></label>
+    </div>
+    <div class="readout" id="land-readout"></div>
+  </section>
+
+  <div class="col">
+    <p>The real thing, all 9.4 km of it, in four rows of 90&deg;. The generator draws these maps after every run so a change can be checked by eye:</p>
+  </div>
+  <figure class="wide map"><img src="img/land/landuse_map.png" alt="The ring's land use in four rows: towns in cream and salmon along the canal, forests in dark green between them, farms in yellow, lakes in blue, grey mountains against the walls"><figcaption>Level 1 for the whole ring. Four towns centred on alternate stations (the dots on the canal), each with its suburbs, parks, farms and lake, separated by forest and by two mountain massifs.</figcaption></figure>
+
+  <div class="col">
+    <p>Each cell gets a name built from roots and endings, never repeated, and a line of story from its relationships. The HUD shows the name as you walk into a region, and the story once:</p>
+    <ul>
+      <li><em>Valemouth: home to 1,200 people, round Valemouth Central; its spaceport is Valemouth Spaceport.</em></li>
+      <li><em>Upper Ivybridge Heights: where Ivybridge's workers live, a five-minute walk from the monorail.</em></li>
+      <li><em>Eskbrook Farms grow the wheat and oranges that feed Ivybridge.</em></li>
+      <li><em>Lower Holly Edge: the mountain Ivybridge and Valemouth climb on long weekends; it stands between them.</em></li>
+      <li><em>Woldbymere: under Holly Edge, fed by its falls; where the people of Valemouth swim and sail.</em></li>
+    </ul>
+
+    <h2>Levels 2 and 3: ground, then ways</h2>
+    <p>Height is a sum of fields, each owned by a use. Ninety gentle hills are scaled by the cell they fall in (full height in forest, almost flat in a city) and blended across cell borders over 30 m so no edge shows. Mountains are three summits along their wall, the highest winning, with ridged crags on the upper faces and a gully for the falls down to a lake at their foot. Lakes are basins dug below the single water level, which sits a metre under the floor everywhere: dig anywhere, and water fills it.</p>
+    <p>The networks come next. The monorail runs straight down the canal at 14 m. A station every 45&deg;, each a deck across the canal with ramps from both banks. Promenades, paths between blocks, closes with turning circles in the suburbs, farm tracks along the hedges. Trails through the wild stretches are found by <strong>A*</strong> search over the slope field, where grades steeper than 1 in 7 cost dearly and a little noise makes them wander; mountain trails switch back at 1 in 5. And in the cities, skywalks at 8 m, because the concept had them.</p>
+  </div>
+  <figure class="wide map"><img src="img/land/networks_map.png" alt="The ring's networks over its land use: the monorail and stations along the canal, avenues and paths through the towns, loops round lakes and parks, trails wandering through the forests"><figcaption>Level 3. Loops round the lakes and parks, trails through the forests, grids of paths in the towns, cyan skywalk loops in the city centres.</figcaption></figure>
+
+  <div class="col">
+    <h2>Levels 4 and 5: plots and buildings</h2>
+    <p>Plots are rectangles or circles with a kind: city blocks in two bands on each bank, a station square, a needle tower's round plaza, villas and terraces along the suburban paths, farmyards, boathouses on each lake, a hut near each summit, a hangar and depot by each landing pad. Towers taper away from the station, to half height at 280 m, so each town has a centre you can see from across the ring.</p>
+    <p>Then two questions Majeric asked that changed the numbers. &ldquo;Are the buildings to scale of the player?&rdquo; And: &ldquo;I don't need to enter the buildings, but would their hypothetical floor area make sense for their use?&rdquo; So every building now has a purpose and a floor area (&ldquo;some towers could be apartment buildings&rdquo;), and the generator takes a census. The planned populations came down to what the land actually holds: 3,500 in Linford, 2,000, 1,500 and 1,200 in the others.</p>
+  </div>
+  <figure class="wide"><img src="img/land/suburb.jpg" alt="A suburb by the wall: curved white villas with planted roofs among trees and paths, the city's towers beyond"><figcaption>Upper Linford Park: curved villas with roof gardens, paths and hedges, the city's towers behind.</figcaption></figure>
+
+  <div class="col">
+    <h2>Level 6: fewer trees, on purpose</h2>
+    <p>The first forests were generated the usual way: a density per use, and trees scattered on a jittered grid. There were 20,400 of them.</p>
+    <div class="said">
+      <p>&ldquo;The sheer volume of trees makes it look cluttered. This is an engineered space; it's meant to look intentional. I think we could cut back on trees by half by creating larger meadows. Larger lakes. Larger mountains.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>Halving the density helped, but scattered trees still looked scattered. The fix came from two observations about how real plants are placed:</p>
+    <div class="said">
+      <p>&ldquo;When foliage seeds itself, it comes up together in patches. When humans plant foliage, it follows geometry. Rarely should we be using random scatter on foliage.&rdquo; &hellip; &ldquo;Human patterns aren't just grids. They line a path. They circle a clearing. Grids are generally reserved for orchards.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>So there are two kinds of planting now. <strong>Natural</strong> woodland grows in groves round seeds on a loose grid: each grove dominated by one species (willows by water, pines up high), dense in the middle, ragged at the edge, a few seedlings beyond, bushes round the rim. Meadows are left open. <strong>Planted</strong> trees follow geometry: in rows along the streets, lining the park circuits, in rings round clearings and sculptures, willows along the lake shores, trees evenly spaced along the hedgerows, orchards in grids, a tree in each garden's back corners. 14,800 trees, and they look placed.</p>
+  </div>
+  <div class="pair wide">
+    <figure><img src="img/land/forest.jpg" alt="From above: groves of pines and broadleaf trees separated by open meadows along the canal"><figcaption>Groves and meadows: each grove mostly one species, the ground between left open.</figcaption></figure>
+    <figure><img src="img/land/farms.jpg" alt="Farmland beside the canal: crop strips in rows, a farmyard, and an orchard in a grid"><figcaption>People's planting: an orchard in a grid, hedgerow trees along the field blocks.</figcaption></figure>
+  </div>
+
+  <div class="col">
+    <h2>Levels 7 and 8: life, and drawing it all</h2>
+    <p>Props come last because everything else decides where they can go: lamps along every way in the same modern design (&ldquo;I like that uniformity in the visual language of lights&rdquo;), benches and bins along the walks, boats at the quays, kiosk pods in the squares, falls down each gully, and one train per station.</p>
+    <p>Then everything has to draw. The far side of the ring is overhead, three kilometres away and always in view, so nothing can simply be culled for distance. The ground is 96 chunks with four levels of detail each. Plants are GPU-instanced, decided per camera: near trees choose their own detail and only nearby trees cast shadows; far chunks merge their plants into one mesh of simple canopies. The budget is 1,500 draw calls, and the busiest spot, the ship's pad in Linford with the whole solar system in view, averages about 1,480 at 8 ms a frame.</p>
+
+    <h2>How it went</h2>
+    <p>The generator is the biggest thing in the project, and it grew in a long run of review renders: build a level, render every kind of region, look, adjust. A few turns stand out.</p>
+    <ul>
+      <li><strong>&ldquo;Can you give me a screenshot of every Voronoi region type?&rdquo;</strong> A render of one of each use became the standard check after every run.</li>
+      <li><strong>The solarpunk brief.</strong> Midway, Majeric brought a long design brief (&ldquo;a hard-SF megastructure containing a soft, optimistic solarpunk civilization&rdquo;) and a building reference. It changed paths (&ldquo;no roads&rdquo;: people and small carts only), furniture (lamps, benches, kiosks; no people, no bicycles), and the buildings entirely.</li>
+      <li><strong>&ldquo;Maybe the tram stations should have landing pads.&rdquo;</strong> Pads first went beside the stations, then, on reflection, onto the stations' roofs, &ldquo;so that the landing pads aren't taking up more room.&rdquo; The ship now starts on Linford Central's roof.</li>
+      <li><strong>Mountains that top the walls.</strong> &ldquo;I don't mind the idea that mountains actually exceed the height of the wall.&rdquo; The tallest summits are 190 m, 30 m above the rim.</li>
+    </ul>
+  </div>
+  <figure class="wide"><img src="img/land/mountain.jpg" alt="A brown mountain rising against the wall, the ring curving away above it"><figcaption>Mount Harting, 165 m, beside the 160 m wall.</figcaption></figure>
+
+  <div class="col">
+    <h2>Recap</h2>
+    <ol>
+      <li>Measure the target against the real space before building anything.</li>
+      <li>Give every region a reason. Land handed out by need reads as a world; noise reads as noise.</li>
+      <li>Macro to micro: each level writes plain data and clears space for the next.</li>
+      <li>Seeds and stable ids per level, so any part can be regenerated without reshuffling the rest.</li>
+      <li>Nature grows in patches; people plant along lines and round places. Almost never scatter.</li>
+      <li>Check every run by eye: maps of the whole ring, and a render of each kind of place.</li>
+    </ol>
+    <p>Still to do: validation after each run (slopes along paths, every town reachable on foot), paths built as decks rather than painted, and a look-and-feel pass on each district.</p>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="spin-gravity.html"><small>Previous</small>A World That Spins</a>
+      <a class="next" href="buildings.html"><small>Next</small>Solarpunk by Rule</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Trees and crops by Quaternius (CC0). Techniques after Parish and Müller, Müller et al. (CGA shape), and GDC talks on Far Cry 5 and Horizon Zero Dawn. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>
+<script>
+(function () {
+  // A quarter of the ring (2356 m along, 400 m across), one town at the station in the middle. The same rules as
+  // LandUseNode in miniature: jittered sites, one row per bank, Lloyd-relaxed; the town takes the station's cell and
+  // the one facing it across the canal (more if big); then suburbs, parks, farms, homesteads, a lake and a weekend
+  // wood grow outward, nearest first; everything left is deep forest.
+  var cv = document.getElementById("land"), ctx = cv.getContext("2d");
+  var popIn = document.getElementById("land-pop"), seedIn = document.getElementById("land-seed");
+  var L = 2356, A = 400, W = cv.width, H = cv.height, G = 4;     // raster: one cell every 4 px
+  var GW = Math.ceil(W / G), GH = Math.ceil(H / G);
+  var COL = { city: "#f2ede0", suburb: "#edb88c", park: "#99d973", farm: "#edd959", rural: "#bfad61", lake: "#4c99e6", wood: "#3c8a4a", forest: "#297338" };
+  var STORY = {
+    city: "where the town's people work, round its station",
+    suburb: "where the town's workers live, a short walk from the monorail",
+    park: "the town's green edge: meadows, a circuit path, a pavilion",
+    farm: "fields and orchards that feed the town",
+    rural: "homesteads of the people who work the farms",
+    lake: "where the town swims and sails",
+    wood: "the town's weekend woods, laced with trails",
+    forest: "deep woodland between towns"
+  };
+  var cells = [], owner = null, hover = -1;
+  function rng(seed) { var s = seed * 9301 + 49297; return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
+  function toPx(s, a) { return [s / L * W, (a + A / 2) / A * H]; }
+  function build() {
+    var r = rng(+seedIn.value), per = 11, step = L / per;
+    cells = [];
+    [-1, 1].forEach(function (bank) {
+      for (var i = 0; i < per; i++) cells.push({ s: (i + 0.2 + 0.6 * r()) * step, a: bank * (60 + 90 * r()) });
+    });
+    for (var it = 0; it < 3; it++) { assign(); relax(); }
+    assign();
+    // neighbours from the raster
+    cells.forEach(function (c) { c.nb = {}; c.use = null; });
+    for (var y = 0; y < GH; y++) for (var x = 0; x < GW; x++) {
+      var o = owner[y * GW + x];
+      if (x + 1 < GW && owner[y * GW + x + 1] !== o) { cells[o].nb[owner[y * GW + x + 1]] = 1; cells[owner[y * GW + x + 1]].nb[o] = 1; }
+      if (y + 1 < GH && owner[(y + 1) * GW + x] !== o) { cells[o].nb[owner[(y + 1) * GW + x]] = 1; cells[owner[(y + 1) * GW + x]].nb[o] = 1; }
+    }
+    // the town: the station's cell on each bank, plus one more along the canal per 4,500 people beyond the first
+    var pop = +popIn.value, station = L / 2;
+    function nearest(s, a, filter) { var b = -1, bd = 1e9; cells.forEach(function (c, i) { if (filter && !filter(c)) return; var d = Math.hypot(c.s - s, c.a - a); if (d < bd) { bd = d; b = i; } }); return b; }
+    cells[nearest(station, 60)].use = "city"; cells[nearest(station, -60)].use = "city";
+    var extra = Math.max(0, Math.round(pop / 4500) - 1);
+    // grow a use outward from what's already claimed, n cells, nearest the station first
+    function grow(use, n, from) {
+      for (var k = 0; k < n; k++) {
+        var best = -1, bd = 1e9;
+        cells.forEach(function (c, i) {
+          if (c.use) return;
+          var touches = Object.keys(c.nb).some(function (j) { return from.indexOf(cells[j].use) >= 0; });
+          if (!touches) return;
+          var d = Math.hypot(c.s - station, c.a * 0.5);
+          if (d < bd) { bd = d; best = i; }
+        });
+        if (best < 0) return;
+        cells[best].use = use;
+      }
+    }
+    grow("city", extra, ["city"]);
+    grow("suburb", Math.round(pop / 1000 * 0.35 * 2), ["city", "suburb"]);   // (a quarter ring holds a town and its hinterland)
+    grow("park", 2, ["suburb", "city"]);
+    grow("farm", Math.max(1, Math.round(pop / 1000 * 0.25 * 2)), ["suburb", "park", "farm"]);
+    grow("rural", 2, ["farm"]);
+    grow("lake", 1, ["suburb", "park", "farm", "rural"]);
+    grow("wood", 1, ["suburb", "park", "farm", "rural", "lake"]);
+    cells.forEach(function (c) { if (!c.use) c.use = "forest"; });
+    draw(); readout();
+  }
+  function assign() {
+    owner = new Int32Array(GW * GH);
+    for (var y = 0; y < GH; y++) for (var x = 0; x < GW; x++) {
+      var s = (x + 0.5) * G / W * L, a = (y + 0.5) * G / H * A - A / 2, b = 0, bd = 1e18;
+      for (var i = 0; i < cells.length; i++) { var ds = cells[i].s - s, da = (cells[i].a - a); var d = ds * ds + da * da * 1.0; if (d < bd) { bd = d; b = i; } }
+      owner[y * GW + x] = b;
+    }
+  }
+  function relax() {
+    var sum = cells.map(function () { return [0, 0, 0]; });
+    for (var y = 0; y < GH; y++) for (var x = 0; x < GW; x++) {
+      var o = owner[y * GW + x], s = (x + 0.5) * G / W * L, a = (y + 0.5) * G / H * A - A / 2;
+      sum[o][0] += s; sum[o][1] += a; sum[o][2]++;
+    }
+    cells.forEach(function (c, i) { if (sum[i][2]) { c.s = sum[i][0] / sum[i][2]; c.a = sum[i][1] / sum[i][2]; } });
+  }
+  function css(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  function draw() {
+    for (var y = 0; y < GH; y++) for (var x = 0; x < GW; x++) {
+      var o = owner[y * GW + x], c = cells[o];
+      ctx.fillStyle = COL[c.use];
+      ctx.fillRect(x * G, y * G, G, G);
+      if (o === hover) { ctx.fillStyle = "rgba(255,255,255,0.25)"; ctx.fillRect(x * G, y * G, G, G); }
+    }
+    // cell borders
+    ctx.fillStyle = "rgba(0,0,0,0.25)";
+    for (var y2 = 0; y2 < GH; y2++) for (var x2 = 0; x2 < GW; x2++) {
+      var o2 = owner[y2 * GW + x2];
+      if ((x2 + 1 < GW && owner[y2 * GW + x2 + 1] !== o2) || (y2 + 1 < GH && owner[(y2 + 1) * GW + x2] !== o2)) ctx.fillRect(x2 * G + G - 1, y2 * G + G - 1, 1, 1);
+    }
+    // the canal and its paths, the monorail station
+    var top = toPx(0, -40)[1], bot = toPx(0, 40)[1];
+    ctx.fillStyle = "#e6dcc3"; ctx.fillRect(0, top, W, bot - top);
+    ctx.fillStyle = "#3b7fc4"; ctx.fillRect(0, toPx(0, -22)[1], W, toPx(0, 22)[1] - toPx(0, -22)[1]);
+    ctx.fillStyle = "#c0392b"; ctx.fillRect(0, H / 2 - 1, W, 2);
+    ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(W / 2, H / 2, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#c0392b"; ctx.lineWidth = 2; ctx.stroke();
+  }
+  function readout() {
+    var n = {}; cells.forEach(function (c) { n[c.use] = (n[c.use] || 0) + 1; });
+    document.getElementById("land-pop-out").textContent = (+popIn.value).toLocaleString();
+    document.getElementById("land-seed-out").textContent = seedIn.value;
+    var h = hover >= 0 ? cells[hover] : null;
+    document.getElementById("land-readout").innerHTML = h
+      ? "<span><b>" + h.use + "</b>: " + STORY[h.use] + "</span>"
+      : "<span>city <b>" + (n.city || 0) + "</b></span><span>suburb <b>" + (n.suburb || 0) + "</b></span><span>park <b>" + (n.park || 0) + "</b></span><span>farm <b>" + (n.farm || 0) + "</b></span><span>forest <b>" + ((n.forest || 0) + (n.wood || 0)) + "</b></span><span>point at a cell for its story</span>";
+  }
+  cv.addEventListener("pointermove", function (e) {
+    var r = cv.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * W / G), y = Math.floor((e.clientY - r.top) / r.height * H / G);
+    var o = (x >= 0 && y >= 0 && x < GW && y < GH) ? owner[y * GW + x] : -1;
+    if (o !== hover) { hover = o; draw(); readout(); }
+  });
+  cv.addEventListener("pointerleave", function () { hover = -1; draw(); readout(); });
+  popIn.addEventListener("input", build); seedIn.addEventListener("input", build);
+  build();
+})();
+</script>

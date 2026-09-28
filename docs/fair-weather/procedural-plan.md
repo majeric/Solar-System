@@ -61,192 +61,273 @@ Width is the scarce dimension. Cities are strips at most two blocks deep either 
 the walls; lakes are 60-150 m. The concept art's buildings are toy-scale by comparison: real towers here are 10-25
 storeys (35-90 m) and will loom over the canal like buildings over a wide avenue.
 
-## Level 1: macro layout, Voronoi land use
+## Level 1: macro layout, Voronoi land use (`Macro.LandUse`, built)
 
 The macro layout *is* a Voronoi partition of the floor, each cell labelled with a use.
 
 ### Cells
 
-- About 60-90 sites over the ring (average cell about 250 x 250 m), jittered then relaxed (two or three Lloyd
-  iterations) so the cells are even. Distances wrap round the ring. Cells may cross the canal.
-- Rasterised into a cell-id grid in ring space for fast lookup, with the cell adjacency graph.
+- 84 sites by default (cells about 220 m across), on a jittered grid of about two rows (one per bank), then relaxed
+  three times (Lloyd). Distances wrap round the ring. Pins are sites that don't move.
+- Measured on a 5 m raster: each cell's area, centroid, neighbours, and whether it touches the canal or a wall.
+- Rows fall either side of the canal, so the canal is usually a cell border: each bank has its own land, and a city
+  claims the cells facing each other across the water.
+- Output: `landuse.json` (cells, cities, stations, spaceports, peaks, lakes, falls) and the `cell` grid. `CellLookup`
+  (in `LandUse.cs`) finds a point's cell fast, and gives soft Voronoi weights for blending across borders.
 
 ### Uses
 
-| Use | What it is | Placed where |
+| Use | What it is | How it is placed |
 |---|---|---|
-| **City** | Where people work: towers, domes, the station, the spaceport | On the canal, round its monorail station |
-| **Suburb** | Where they live: villas, terraces, crescents, gardens | The ring of cells round a city, sized to its population |
-| **Farmland** | Where their food comes from: fields, orchards, farmyards | Within reach of the suburbs, on flat ground, sized to the population |
-| **Rural** | Homesteads of the people who work the land | Between farmland and forest |
-| **Forest** | Where people walk and explore; the buffers between towns | Unclaimed cells, and each city's nearby "weekend woods" |
-| **Lake** | Where they swim and sail | At least one within reach of each city; hollows in the terrain |
-| **Mountain** | Where they climb | One or two massifs, against the walls, away from cities |
-| **Parkland** | Greens and meadows on a town's edge | Between suburbs and the wild |
-| **Spaceport** (overlay) | A landing pad and its depot | At regular intervals round the ring (for example every 45 degrees): inside a city it is the city's spaceport; in the country a depot with a lane to the nearest town |
+| **City** | Where people work: towers, domes, the station, the spaceport | On the canal round its station: the centre cell, the cell facing it across the canal, and a cell or two more along the canal if large (one per 4,500 people) |
+| **Suburb** | Where they live: villas, terraces, crescents | Grown outwards from the city through the adjacency graph, 0.35 cells per thousand people |
+| **Parkland** | Greens and meadows on a town's edge | Grown from the suburbs, 2 per city (before the farms, so every town has its green edge) |
+| **Farmland** | Where their food comes from: fields, orchards, farmyards | Grown from the suburbs and parks, 0.25 cells per thousand people |
+| **Rural** | Homesteads of the people who work the land | Beside each city's farmland, 2 per city |
+| **Forest** | Weekend woods, and the deep woods that separate towns | One weekend wood per city beside its edge; every unclaimed cell is deep woodland |
+| **Lake** | Where they swim and sail | One within three cells of each city's streets (shared where near enough); one at the foot of each mountain, along the ring from it. 42-62 m across (the bank's width caps it) and 1.8-3 times that along the ring |
+| **Mountain** | Where they climb | In the widest gaps between cities, midway between two stations (never on one), against a wall, two cells a massif; 110-190 m high (the tallest top the 160 m walls), 115-135 m across and 1.5-2.2 times that along the ring; they serve the cities either side and separate them |
+| **Stations and pads** (overlay) | A monorail station, and a landing pad off it | A station every 45 degrees from 180 (the ship's), exactly: the cities are centred on alternate stations, country halts between. Off each station, an elevated pad (radius 28 m, at platform height) over the south bank, 45 m back from the crossing, joined to the deck by a bridge; in a city it is the city's spaceport, in the country a depot. The ship starts on the 180-degree station's pad |
 
-### Communities (the narrative)
+Growth is round-robin between the cities, a cell at a time, nearest the city's centre first, so neighbouring cities
+share fairly. With the defaults: four cities (14,000, 9,000, 7,000 and 5,000 people), 28 forest cells, 12 suburb, 9
+city, 9 farm, 8 rural, 8 parkland, 6 lake, 4 mountain (two massifs).
 
-The assignment works by communities, not noise:
+### Names and stories
 
-1. **Cities**: a few city centres (3-4), spaced round the ring with jitter, each with a population. The ship's pad
-   at 180 degrees is inside the first city (its spaceport). The city claims its centre cell and, if large, a
-   neighbour or two.
-2. **Suburbs**: each city grows suburb cells outwards through the adjacency graph, as many as its population needs.
-3. **Farmland**: each city claims flat cells within a few steps of its suburbs, as many as its population needs to
-   eat. Farm cells get rural homesteads at their edges.
-4. **Recreation**: each city needs a lake and a forest within reach (shared where two cities are close), and the
-   mountain massifs are placed where they serve one or two cities but separate them.
-5. **The wild**: every cell nobody claimed becomes forest (deep woodland), with parkland between suburbs and the wild.
-6. **Spaceports**: landing pads at regular intervals, avoiding lakes and mountains.
-7. **Names and stories**: every cell gets a name from its use and its community ("Ashgrove", "Ashgrove Heights",
-   "Millbrook Farms", "Keld Fell", "Lake Serin") and a one-line narrative from its relationships:
-   - *Ashgrove Heights: where Ashgrove's workers live, a ten-minute walk from the monorail.*
-   - *Millbrook Farms grow the grain and apples that feed Ashgrove.*
-   - *Fernwood: Ashgrove's weekend woods, laced with trails.*
-   - *Keld Fell: the mountain Ashgrove and Port Serin climb on long weekends.*
+Every cell is named from its use and community (roots and endings, never repeated: "Linford", "Linford Heights",
+"Ashbrook Farms", "Mount Keld", "Thornmere", "Dal Falls") and given a line of story from its relationships:
 
-   These drive signs, the HUD line shown when you enter a region, and a debug overlay map.
+- *Linford: where 14,000 people work, round Linford Central; its spaceport is Linford Spaceport.*
+- *Linford Heights: where Linford's workers live, a five-minute walk from the monorail.*
+- *Ashbrook Farms grow the oats, potatoes and plums that feed Linford.*
+- *Mar Forest: Linford's weekend woods, laced with trails.*
+- *Dal Crag: the mountain Ivybridge and Valemouth climb on long weekends; it stands between them.*
+- *Marshing Tarn: under Dal Crag, fed by its falls; where the people of Valemouth swim and sail.*
 
-**Authored inputs** (all a user sets): the seed, the number of cells and cities, city sizes, the pad spacing, the
-balance of forest, farm and lake, and optional pins ("a city here", "a lake here", "a mountain here").
+Stations ("Linford Central", "Holly Halt") and spaceports ("Linford Spaceport", "Holly Depot") get names and stories
+too. The HUD shows the region's name, and its story when you walk into it.
 
-**Output** (`LandUse` data): cells (site, use, name, community, relationships, narrative), the cell-id grid, city
-centres, station positions (one per city, plus halts at country spaceports), spaceports, mountain peaks, lake centres.
+**Authored inputs** (`Fair Weather Plan.asset`): the seed, the cell count, the cities' populations, the pad spacing,
+the mountain count, the balances (people per city cell, suburbs and farms per thousand, rural, parkland, lakes and
+weekend woods per city, mountain lakes) and pins (a use forced at a place, optionally named). The hand-written region
+list is gone.
 
-## Level 2: terrain and water, shaped by use
+## Level 2: terrain and water, shaped by use (`Terrain.Height`, `Terrain.Fields`, `Terrain.Surface`, built)
 
-Height is a sum of fields, each owned by a cell's use, blended softly across cell borders (soft Voronoi weights):
+Height is a sum of fields owned by the land use:
 
-| Use | Ground |
+| Field | Rule |
 |---|---|
-| City | Levelled terraces, gentle ramps between |
-| Suburb | Gentle undulation |
-| Farmland | Nearly flat |
-| Rural, Parkland | Low rolling hills |
-| Forest | Rolling hills |
-| Lake | A basin dug below the water level, shallow margins, maybe an island |
-| Mountain | A peak leaning on the wall: ridged, rocky upper faces, walkable lower flanks; a waterfall where a mountain meets a lake |
-| Spaceport | A level clearing |
+| Rolling hills | 90 gaussian hills, scaled by each cell's use (forest and mountain 1, rural 0.55, parkland 0.5, lake 0.45, suburb 0.3, farmland 0.12, city 0.08), blended across cell borders over 30 m |
+| Mountains | Each massif is three summits along its wall (the peak and two lower, 0.45-0.7 of it), the highest of them wins; ridged crags on the upper faces |
+| Falls | A gully 7 m wide, 3 m deep, down the flank from high on the mountain to the lake at its foot |
+| Lakes | Basins dug below the water level with wandering shores (radius 0.8-1.2 of nominal with the angle), shallow margins, and an island in most large lakes |
+| Fixed frame | The canal bed and quays, the flat paths, never below the floor at the walls |
+| Clearings | Level ground round every landing pad (75 m at the ship's, 45 m at the others) |
 
-Always: the canal bed (6 m channel, quay edges), the paths flat along the canal and the lamps, never below the floor at
-the walls.
+**Water** is one level everywhere (a cylinder 1 m below the floor), so the canal and every lake fill themselves.
 
-**Water** is one level everywhere, a cylinder just below the floor; wherever the ground dips below it there is water,
-so the canal and every lake fill themselves. Drawn with the planets' ocean shading on a ray-cylinder test
-(`HabitatWater.shader`), before the station's air so the air hazes it. Swimming: `LiquidBody` to get the same shape.
+**Fields**: slope, water depth, `use` (per vertex). **Surface** colours: grass, lawn in towns, meadow in parks and the
+country, farmland strips (wheat, young crops, vegetables, tilth; 16 m strips in 80 m hedged blocks, orchards on grass),
+dark grass by the walls, shore sand, rock on steep slopes, and on top of those the ways (stone, gravel, earth, footpath)
+and the plots (plazas paved, farmyards gravelled, aprons concrete, playgrounds sand).
 
-**Derived fields** (grids, about 2 m cells): slope, water depth, cell id and use. **Surface** colours per vertex:
-grass, dark grass by the walls, rock on steep slopes, shore sand, paths, canal bed.
+## Level 3: networks (`Networks.Routes`, built)
 
-## Level 3: networks
+Output: `networks.json` (routes: polylines in ring space with a kind and width; elevated ones carry their deck height)
+and two grids, `paving` (the kind of way on the ground) and `clear` (distance to the nearest way, capped at 12 m).
+Everything but a pad's own road bends round the landing pads.
 
 | Network | Rule |
 |---|---|
-| **Monorail** | Above the canal centre (a = 0) at about 14 m for the whole loop, on arches spanning the canal every 40-60 m (keeping the water clear for boats) |
-| **Stations** | One per city (at its centre), halts at country spaceports: a platform deck over the canal |
-| **Station bridges** | Rising from both banks to each station deck at about 1 in 12: every stop is also a crossing, so you either board or walk across. About 150-180 m each |
-| **Footbridges** | Low arched crossings, frequent in cities (every 200-400 m), rare in the country |
-| **City streets** | A main street parallel to the canal on each bank, cross streets every block (60-90 m) |
-| **Suburban streets** | Curving streets and closes off the main street |
-| **Country lanes and farm tracks** | Between farms, homesteads and towns; straight between fields |
-| **Paths** | Through forests and parks and up mountains, routed over the slope field (A* with a slope cost) |
-| **Spaceport roads** | From every pad to the nearest street or lane |
+| **Monorail** | Straight down the canal's centre (a = 0) at 14 m for the whole loop, on arches from quay to quay every 50 m (none under the stations) |
+| **Stations** | A deck 20 m wide over the canal at each city's centre (80 m long) and each country spaceport (a halt, 50 m); platforms at 13 m, a canopy on columns |
+| **Station bridges** | From each bank a ramp along the bank (a = ±52) rising 1 in 12 (about 150 m), turning at the top to cross the promenade onto the deck; the north one climbs with the ring, the south against it, so the two landings meet in one straight crossing: every stop is also a crossing |
+| **Footbridges** | Low arches (apex 4.5 m) between the monorail's arches: every 250 m in cities, 400 m in suburbs, 900 m in the country, 1500 m in the wild |
+| **Main streets** | Down the middle of each bank (a = ±115): 10 m wide and straight through the cities, 7 m and gently wandering through the suburbs ("... Avenue"), becoming a 4.5 m lane through the country; they step round lakes |
+| **Cross streets** | Every 80-115 m through the cities, from the promenade to the wall |
+| **Walkways** | On the ground, for the people on foot the skywalks imply: a mid-block passage through each city block from the promenade to the main street and on to a garden by the wall; in the suburbs, walks from the avenue down to the canal every 200 m or so |
+| **Skywalks** | Overhead walkways at 8 m in each city: a loop on each bank, one leg above the garden strip by the promenade (a = ±46), the other along the main street's verge (a = ±107), so the canal-side towers and domes stand between them and bridge across; joined to the station bridge where its ramp passes 8 m; stairs down every 110-160 m |
+| **Closes** | Off the suburban avenues every 70-95 m, alternately towards the canal and the wall, 38-55 m long with a turning circle |
+| **Farm tracks** | Along the hedges between field blocks, from the canal path to the wall |
+| **Trails** | Through each wild stretch of each bank, from the lane or street before it to the one after, found by A* over the slope field (grades over 1 in 7 cost dearly) with a little noise so they wander; up each mountain from the flank away from its falls (switchbacks, grade 1 in 5) |
+| **Loops** | Round each lake's shore, each park ("... Circuit") and each weekend wood ("... Trail") |
+| **Pad roads** | From each pad to the nearest street, lane or track on its bank |
 
-Output: splines with a width and a type, plus a clearance mask for the levels below.
+## Level 4: parcels (`Parcels.Plots`, built)
 
-## Level 4: parcels
+Plots are oriented rectangles (or round plots) with a kind; `parcels.json` and the `plot` grid.
 
-Blocks are the areas the networks enclose within each cell; parcels divide them by use (after Vanegas et al.):
-
-| Use | Parcels |
+| Use | Plots |
 |---|---|
-| City | Small, dense plots on the street frontage; plazas; the station square; the needle tower's plot |
-| Suburb | Street-fronted lots with gardens; greens |
-| Rural | Large homestead plots |
-| Farmland | Field strips, orchard blocks, farmyards |
-| Parkland | Greens, meadows, playgrounds |
-| Spaceport | Pad, apron, depot yard |
+| City | Blocks between cross streets, in two bands: the canal side (between the skywalk's legs) and the wall side (from the main street to the wall). A station square by each station; one needle tower's round plaza per city near its station; domes (30-42 m), terraced towers, glass towers, curved mid-rise blocks and small gardens, one across a band or two back to back, slid along until clear of the walkways. Towers beside a skywalk get a bridge to it |
+| Suburb | Villas (18-24 x 20-26 m, 6 m front gardens) and terraces (3-5 houses) along both sides of the avenues and closes; round each turning circle a crescent or three villas |
+| Rural | 1-3 homesteads per cell beside its lanes and tracks, facing them, 90 m apart |
+| Farmland | A farmyard per farm cell by a lane or the canal path |
+| Recreation | A boathouse on each lake (on the shore nearest the canal, facing the water); a hut near each summit; a pavilion and playground on each park circuit; a picnic shelter in each weekend wood |
+| Spaceport | A hangar beside each pad, doors to the pad; a depot (a terminal in a city) beside it |
 
-## Level 5: buildings, by use
+## Level 5: buildings (`Buildings.Shapes`, built)
 
-A shape grammar per use and style (after CGA shape, Müller et al. 2006): footprint (rounded, chamfered, crescent)
-> mass (extrude, set back every few floors) > floors (3.5 m) > bays (slab edge, glass band, balcony) > roof (garden,
-dome, mast).
+The node decides each building's form, size, floors, ground and seed (`buildings.json`, and the `built` grid of
+footprints); the grammar (`TownGrammar.cs`, after CGA shape) makes the meshes when the scene loads: footprint (rounded
+rectangle, circle, curved band) > mass (floors, set back every few) > floors (a white slab edge standing proud, a white
+spandrel, a band of glass set in) > roof (garden with parapet and hedges, dome, mast, spire).
 
-| Use | Buildings |
+| Form | Rules |
 |---|---|
-| **City** | Terraced towers (10-25 storeys) with setback gardens, slender glass towers, the needle tower, geodesic glass domes, curved mid-rise blocks, the station |
-| **Suburb** | Villas, terraced rows, low crescents (2-4 storeys) with gardens |
-| **Rural** | Farmhouses, barns, sheds: the KayKit Space Base Bits fit here |
-| **Farmland** | Silos, greenhouses, stores |
-| **Spaceport** | Pad, hangar, depot (KayKit landing pads, cargo, trucks) |
+| Terraced tower | 9-16 floors by the canal, 13-24 against the wall; tiers of 3-5 floors, each set back 2-3 m from the front and sides, its terrace a roof garden; a mast or a small glass pavilion with a dome on top |
+| Glass tower | Glass all the way with thin white slab lines, a dark glass crown, a white cap, a spire |
+| Needle | 80-105 m: a glass lobby, a white shaft with a ring half way, a saucer at 78% with a glass band, its roof, a spire |
+| Dome | A geodesic glass dome (flat facets, white ribs) on a white drum with a glass band |
+| Mid-rise | Curved blocks, 4-6 floors, bowing up to 7 m, roof gardens |
+| Villa | A glazed ground floor, one or two cantilevered white floors above, a roof garden |
+| Terrace, crescent | Rows of houses a floor more or less than their neighbours; crescents curve round the turning circle |
+| Farmhouse, barn, shed, hut | Walls and a pitched roof (terracotta, slate), windows on the farmhouse |
+| Silo, greenhouse | Metal cylinders with domed caps; glass boxes with glass roofs |
+| Boathouse | Wooden, pitched roof, a jetty out over the water on posts |
+| Hangar | A barrel vault, alternate metal and white bands, a framed door facing the pad |
+| Depot, terminal | A box with a window band and metal roof; a glass terminal with a canopy |
+| Pavilion, shelter, fountain | A domed colonnade; a roof on posts over a table; a basin with a bowl |
 
-Built from a **kit of parts** (slab rings, glass bands, balcony rings, dome segments, roof-garden trays, bridge spans,
-monorail track and arches) generated by a Blender script and exported once: every building is unique, but only a few
-dozen meshes exist, so everything is instanced. Each building also outputs collision boxes, window slots for night
-lighting and roof-garden areas.
+Every building stands on the highest ground under it with a stone plinth down to the lowest. Glass (vertex alpha 0)
+lights up at night: night is worked out per pixel from the sun and the ring (the far side of the ring has its own
+day), and each window's own random decides whether it is lit (55%).
 
-## Level 6: vegetation, by use
+## Level 6: vegetation (`Ecology.Plants`, built)
 
-Plants from **recipes** (after Far Cry 5): each use has a community (a density and a species mix) and the fields push
-the choice at each spot (willows by water, pines on high ground and under the walls).
+**Meadows** (user, 2026-09-27: "an engineered space, meant to look intentional"): a broad groves-and-meadows pattern
+(230 m scale, about half the country open) with crisp grove edges, and lower base densities, halve the trees (about
+19,900), and the meadows keep only a sparse few bushes and stones (12% of the groves' undergrowth). Communities by use (`GenerationSettings.ecology.communities`): deep forest 0.85 (weekend woods 75% of that, for
+glades), mountain pines to the treeline, lakes' birches and willows, parkland specimen trees, rural groves with apple
+trees, suburban gardens (common, blossom, birch, apple), city blossom. Farmland: orchards in rows, hedgerow trees only
+along the field blocks' ends. **Blossom** is the CC0 common tree with its leaves recoloured pink (`Species.leafTint`).
+Nothing grows on the ways (`clear` under 2.5 m for trees), plazas, yards or building footprints (`built`); gardens
+keep their trees. **Street trees** stand in rows 12 m apart along both sides of city and suburb streets and walkways.
 
-| Use | Plants |
+## Level 7: props and life (`Props.Street`, built)
+
+| Prop | Rule |
 |---|---|
-| Forest | Dense mixed woodland (200-400 trees per hectare), undergrowth of bushes, rocks, stumps, logs |
-| Mountain | Pines to the treeline, then rock |
-| Lake | Willows and shore plants |
-| City | Street trees, roof and terrace gardens, blossom trees in the squares |
-| Suburb | Garden trees, hedges, flower beds |
-| Farmland | Orchards in rows, crop strips (the Quaternius crops pack), hedgerows |
-| Rural, Parkland | Specimen trees, groves, meadows |
+| Lamps | Alternating sides along the ways: 22 m in cities, 30 m in suburbs, 70 m on lanes, 40 m round the parks and lakes; lanterns glow at night |
+| Benches, bins | Along the walkways (45 m) and park and lake paths (50 m), a bin by every third; on the promenade facing the canal every 36 m in towns, planters between them in the cities |
+| Fingerposts | Where each trail begins and ends |
+| Boats | Moored along the city and suburb quays every 35-120 m (clear of the bridges and arches), a third of them sailing boats; rowing boats at the boathouses' jetties; three sailing boats out on each lake |
+| Falls | A ribbon of water down each gully and foam where it meets the lake |
+| Monorail trains | One train of three cars per station, equally spaced round the loop on top of the beam (with the stations evenly spaced, every train stands at a station at the same moment), 25 m/s, accelerating and braking at 1 m/s², 15 s at each stop; their place is a function of time (`MonorailTrain`) |
 
-Positions come from a jittered grid keyed by ring position (seamless, and any chunk regenerates alone), thresholded
-against density with low-frequency clumping for groves and glades. Pink blossom trees need a recoloured CC0 tree (none
-in the packs).
-
-## Level 7: props and life
-
-- Lamps (dense in cities, sparse in the country), benches, bins, signs, fences, hedges, gates, sheds.
-- Boats moored at quays and on the lakes; the monorail train running station to station.
-- Lit windows at night (emissive window slots, a varying share per building).
-- Later: people (a CC0 character pack).
+To come: people (a CC0 character pack), boats that move, sounds.
 
 ## Level 8: runtime and LOD
 
-The far side of the ring is overhead, up to 3 km away and always visible, so everything needs a cheap far form, not
-just culling.
+The far side of the ring is overhead, up to 3 km away and always visible.
 
-- **Chunks**: data per ring chunk (96 x 98 m).
-- **Drawing**: GPU instancing (`Graphics.RenderMeshInstanced`) per chunk, decided per camera in `Camera.onPreCull`.
-  Instance matrices stay in the habitat's frame; the shader applies the habitat's current transform (it spins, orbits
-  and moves with the floating origin), so no instance is ever rewritten.
-- **LOD tiers**: full meshes near (under about 320 m), generated stand-ins beyond, nothing past about 3.4 km; later,
-  merged per-chunk meshes (HLOD) for city buildings far away, and impostors if needed. Terrain chunks have four LODs.
-- **Colliders**: instanced things have no GameObjects, so trunk (and later building) colliders are spawned only in
-  the chunks near the player and the ship. The terrain has a collider per chunk.
-- **Budgets**: draw calls under 1500, triangles in view under 3 million, the ring under 6 ms a frame, instance data
-  under 200 MB.
+- **Ground**: 96 chunks x 4 LODs with colliders, built at load from `height.bytes` and `colour.bytes`.
+- **Structures and town**: built at load from `networks.json`, `buildings.json` and `props.json`: one mesh per chunk
+  each (about 0.5 M and 0.7 M triangles in all), with colliders, in one vertex-coloured material
+  (`FairWeather/Structure`).
+- **Plants**: GPU instancing per chunk, decided per camera in `Camera.onPreCull`. Near chunks: each tree decides alone
+  (full mesh within 220 m, casting shadows within 90 m if it is a tree, a stand-in beyond). Far chunks: **HLOD**, the
+  chunk's plants merged into one mesh of six-point canopies in their leaves' colours (291 k triangles for the whole
+  ring), one call per chunk; bushes and rocks drop out beyond 700 m.
+- **Measured** (the player at the ship's pad, the whole solar system in view): 4.6 M triangles, 1,476 batches, about
+  7.5 ms render. Of that, shadow cascades were the big cost (every caster is drawn again per cascade).
+- **Budgets**: draw calls under 1500, triangles in view under 3 million for the ring, the ring under 6 ms a frame.
 
 ## Partial regeneration
 
 - **Nodes** with declared inputs; each a pure function of (settings, seed, inputs, scope).
-- **Scope**: the whole ring, a range of degrees, around the Scene view camera, or (later) one item: a city, a cell, a
-  parcel, a building.
-- **Output per chunk**, so a run over a few chunks replaces only those.
-- **Run a node, or it and everything downstream**, within the scope.
-- **Stale tracking**: a node's fingerprint (its settings) and the time it last ran on each chunk; a node is stale where
-  its settings changed or an input ran after it.
-- **Stable ids and seeds** per item, so one item regenerated alone matches a whole-ring run, and changing one doesn't
-  reshuffle its neighbours.
+- **Scope**: the whole ring, a range of degrees, or around the Scene view camera. Grid-writing nodes (terrain,
+  ecology) honour it chunk by chunk; the layout nodes (land use, networks, parcels, buildings, props) are global and
+  cheap (2-7 s each), so they always compute the whole ring.
+- **Run a node, or it and everything downstream**, within the scope. The whole chain from `Macro.LandUse` down runs
+  in about 45 s.
+- **Stale tracking**: a node's fingerprint (its settings) and the time it last ran on each chunk.
+- **Stable ids and seeds** per item.
 
 ## Tooling
 
-- **Tools > Fair Weather > Generator**: the node tree with stale counts, the scope picker, *Run* and *Run ↓* per node,
-  the authored inputs and all settings.
-- To come: Scene view overlays (cells coloured by use with their names, density heat maps, splines, parcels);
-  validation after runs (slopes along paths, clearances, every town reachable on foot, draw-call counts).
+- **Tools > Fair Weather > Generator**: the node tree with stale counts, the scope picker, *Run* and *Run ↓* per
+  node, the plan and all settings.
+- **Tools > Fair Weather > Land-use overlay**: cell names coloured by use, and the networks, in the Scene view.
+- **Maps**: `landuse.png`, `networks.png`, `parcels.png` in `Assets/Generated/FairWeather`, the ring in four rows of
+  90 degrees (0 at the top left), for checking a run by eye.
+- **Review renders**: `FairWeatherReview.Capture(degrees, axial, eye, yaw, pitch, path, sunFromNoon)` in play mode
+  turns the ring so the spot is in daylight (or night: sunFromNoon over 90), renders a copy of the main camera, and puts
+  everything back.
+- To come: validation after runs (slopes along paths, every town reachable on foot, plots that failed to fit).
+
+## Phase 2: one coherent, inhabited world
+
+The user's design brief (2026-09-27): **a hard-SF megastructure containing a soft, optimistic solarpunk
+civilization.** The station's engineering stays large, angular and structural; everything made for people is
+**white, curved, terraced, green, comfortable, human**. The goal is *places rather than biomes*: every human-built
+thing plainly by the same civilization, districts recognisable by function, and later layers visibly responding to
+earlier ones. Phase 2 works through the brief's priorities in order, one at a time, each reviewed in renders before
+the next.
+
+### Architectural signature
+
+Warm white and off-white structure, pale stone and concrete, **dark glazing**, muted wood, abundant planting; cyan
+(the megastructure's accent) only on transit, lighting, signs, railings and interfaces. Curves shape the silhouette
+itself (not rounded corners on boxes): ellipses, capsules, arcs, crescents, discs, curved slabs. Upper floors recede,
+offset, turn a little and open into planted terraces, with **controlled asymmetry** (never concentric "Jetsons"
+stacks). No pitched roofs, no generic greebling, no car-dominated streets.
+
+### What changes where
+
+| Brief | Level | Change |
+|---|---|---|
+| P1 Architectural kit | 5 | A family of curved primitives (ellipse, superellipse slab, capsule, arc, crescent, disc) stacked, scaled, offset and turned; building families (residential, mid-rise, tower, civic, farm, utility) all from it; barrel-vaulted barns and greenhouses instead of gables; dark glazing, white slab bands, cyan railings |
+| P4 Vegetation as architecture | 5 > 6 | The grammar emits **planting spots** (terrace edges, roofs, courtyards, podiums); the ecology plants small trees and shrubs there. The forest moves upward: planting on buildings rises as ground planting falls with density |
+| P2 Transitions | 1-2, 4-6 | Density gradients: city core > mid-rise > low-rise > residential > scattered > parkland > woodland > forest (floors and plot kinds by distance from the station and the city's edge); forest density falling to sparse woodland and meadow at edges, with clearings; lake margins (shore, wetland meadow, sparse trees); mountain footprints (foothills, scattered rocks, formations, exposed rock) |
+| P3 Connectivity | 3 | **No roads** (user, 2026-09-27): every way on the ground is a path for people and small, slow transport (bicycles, golf-cart-like shuttles), sized for that: the main "streets" become broad tree-lined promenades, lanes and closes narrow shared paths. Tiers: the monorail; broad paths between towns; local paths; footpaths, trails, waterfront paths and skywalks; routes that cross district boundaries |
+| P5 Landmarks | 4-5 | One per district at some probability: civic crescent, cultural hall, transit hub; school, community centre; sculpture, sports field; greenhouse complex, research building; lookout, observatory |
+| P6 Human-scale detail | 7 | **Lamp posts stay** (user): the same posts in the same layout, for a uniform lighting language, but redesigned modern (slim, white, with the cyan accent and a modern luminaire). Foliage, buildings and landscape furniture only: benches, bins, planters, signs, transit stops, cafés' tables, playgrounds, sports fields. **No people, no bicycles** |
+| P7 The machine beneath | 4, 7 | Rare exposed engineering: maintenance hatches, atmospheric processors, ventilation structures, transit entrances going down, structural pylons, conduits, monitoring stations |
+
+### Building reference
+
+The user's reference for the buildings' visual language, `reference-solarpunk-buildings.webp` (beside this plan):
+clean, solarpunk, integrated foliage, curved shapes. Read as: stacks of broad white discs with thick rounded
+(bullnose) rims and **blue** glass set deep between them, the discs swelling and narrowing; dense foliage crowns and
+planted rims spilling over; blue geodesic domes with white ribs; curving white paths with lawn strips and clipped hedge
+rows; small round white pods.
+
+### As built (phase 2, first pass)
+
+- **P1 kit** (`TownGrammar.cs`): superellipse, capsule, band, vault primitives; bullnose rims on every slab; blue
+  glazing; terraced towers in tiers that shrink 12-18%, drift back and turn; **disc towers** (three in four of the
+  slim towers) after the reference; crescent mid-rise with stepped planted terraces and courtyard trees; curved villas
+  with a turned, cantilevered upper volume and a disc canopy; curved terrace rows with fins; vaulted barns, sheds,
+  huts and boathouses (no gables); ribbed glass greenhouse vaults; white silos with a cyan band.
+- **P4 plants on buildings**: the grammar reports planting spots (terrace edges, rims, crowns, courtyards; about
+  1,900); the ecology plants small trees and shrubs there (`terraceTrees`, `terraceShrubs`).
+- **Bounce light** (`FairWeatherBounce.cginc`): the sunlit floor lights walls and undersides in the ring's own
+  shaders, only where that part of the ring is in daylight; the planets keep their true darkness.
+- **Populations** now plan for what the land holds (3,500 / 2,000 / 1,500 / 1,200); the stories say "home to N
+  people"; the census in the log compares.
+- **P3 paths, no roads**: promenades 6 m, avenues 4.5 m, cross walks 4 m, closes and lanes 3.5 m, tracks 3 m,
+  service paths to the pads 4 m; warmer path colours; clipped hedge rows along the town paths.
+- **P2 transitions**: towers taper from the station (to half height at 280 m); the city's edges favour mid-rise and
+  gardens; suburbs tighter near town, looser outward; vegetation communities blended over 45 m (forest thins through
+  woodland to meadow); clearings in the deep woods; lake margins (wetland colour, reeds, trees drawing back, willows
+  staying); mountain foothills and rocks gathering towards their feet.
+- **P5 landmarks**: a civic crescent hall per city (sweeping roof over a planted terrace), a school with a sports
+  field per town, sculptures and some sports fields in the parks, a research station (greenhouse vaults, lab, silo)
+  per town's farms, lookout towers in the deep woods, an observatory on the first summit.
+- **P6 furniture**: the lamp posts keep their layout with a modern design (slim white shaft, cyan band, glowing halo
+  luminaire); café tables in the squares and gardens, shuttle stops on the promenades and avenues, picnic tables in
+  the parks and woods, playground frames.
+- **P7 the machine beneath** (rare, per cell): maintenance hatches in meadows and fields, atmospheric processors
+  rising above the forest canopy, ventilation structures and structural pylons at the walls, a service entrance going
+  underground by each station, monitoring masts.
+
+Built since: kiosk pods (station squares, city gardens, promenades every 160 m), a curving planted canopy in each
+station square, plazas patterned with a lawn ring cut by four paths. Next in phase 2: planted rims on more building
+types, a second pass on each district's look in renders.
+
 
 ## Handoff
 
@@ -254,56 +335,56 @@ just culling.
 
 | Piece | Files | Notes |
 |---|---|---|
-| Ring space | `RingSpace.cs` | Coordinates, facets, chunks, conversions |
-| Grids | `RingGrid.cs` | Per-chunk fields, 49 x 201 vertices per chunk (about 2 m), binary `.bytes` |
-| Generator framework | `Editor/Generation/GenCore.cs`, `GeneratorWindow.cs` | `GenNode`, `GenScope`, `GenContext` (seeds), `GenStore` (grids, stale state in `Assets/Generated/FairWeather/state.json`), `GenGraph` (nodes found by reflection, run with downstream) |
-| Settings | `Editor/Generation/GenerationSettings.cs` | One section per node; asset `Assets/FairWeather/Generation Settings.asset` |
-| Level 1 (to be replaced) | `FairWeatherPlan.cs` | A hand-written region list and anchors (`Assets/FairWeather/Fair Weather Plan.asset`). **Superseded by the Voronoi land use above** |
-| Level 2 terrain | `Editor/Generation/TerrainNodes.cs` (`Terrain.Height`, `Terrain.Fields`, `Terrain.Surface`), `FairWeatherTerrain.cs`, `FairWeatherTerrain.shader` | Height from hills, peaks, lakes, canal bed, pad clearing; the ground is built at load from `height.bytes` and `colour.bytes` into 96 chunks x 4 LODs with colliders |
-| Water | `Game/HabitatWater.cs`, `Celestial/Shaders/PostProcessing/HabitatWater.shader`, hook in `PlanetEffects.cs` | Uses Humble Abode's `OceanSettings`; `depthScale` 60 m |
-| Level 8 renderer | `InstancePrototypes.cs`, `InstanceData.cs`, `FairWeatherInstances.cs`, `FairWeatherInstanced.shader` | Per chunk, per camera, near / far stand-ins, colliders near player and ship |
-| Level 6 ecology | `Editor/Generation/EcologyNode.cs` (`Ecology.Plants`, `PrototypeBaker`, `InstancesSetup`) | About 30,000 trees and 17,000 undergrowth; communities per region type; orchards on farmland |
-| Station build | `Assets/Graphics/Models/SpaceStation/Editor~/build_elysium.py` | `FLOOR_IN_UNITY = True`: the Blender build is now walls, hull, hub, lights only; run in the Blender open on `Elysium.blend` with `build()`, `build_lamp()`, `export()` |
+| Ring space, grids | `RingSpace.cs`, `RingGrid.cs` | Coordinates, facets, chunks; per-chunk fields, binary `.bytes` |
+| Generator framework | `Editor/Generation/GenCore.cs`, `GeneratorWindow.cs`, `GenerationSettings.cs` | Nodes, scopes, seeds, stale state; one settings section per node |
+| Level 1 | `FairWeatherPlan.cs` (inputs), `LandUse.cs` (data, `CellLookup`), `Editor/Generation/LandUseNode.cs` | `landuse.json`, `cell` grid, `landuse.png` |
+| Level 2 | `Editor/Generation/TerrainNodes.cs` (`TerrainShape`, `Farm`), `FairWeatherTerrain.cs` | `height`, `slope`, `water`, `use`, `colour` grids |
+| Level 3 | `Networks.cs`, `Editor/Generation/NetworkNode.cs` (with A*), `FairWeatherStructures.cs`, `MeshKit.cs`, `Editor/Generation/StructuresSetup.cs` | `networks.json`, `paving`, `clear` grids, `networks.png` |
+| Level 4 | `Parcels.cs`, `Editor/Generation/ParcelNode.cs` | `parcels.json`, `plot` grid, `parcels.png` |
+| Level 5 | `Buildings.cs`, `TownGrammar.cs`, `FairWeatherTown.cs`, `Editor/Generation/BuildingNode.cs`, `Graphics/Materials/FairWeatherStructure.shader` | `buildings.json`, `built` grid |
+| Level 6 | `Editor/Generation/EcologyNode.cs` | Communities by use, street trees, blossom |
+| Level 7 | `Props.cs`, `Editor/Generation/PropNode.cs`, `MonorailTrain.cs` | `props.json` |
+| Level 8 | `FairWeatherInstances.cs` (HLOD, per-tree LOD and shadows) | |
+| HUD | `Game/UI/Hud/Hud.cs`, `FairWeatherTown.RegionAt` | Region name, story on entering |
+| Tools | `Editor/Generation/LandUseOverlay.cs`, `Editor/FairWeatherReview.cs` | |
 
-Generated data lives in `Assets/Generated/FairWeather/` (grids, instance layers, the prototype library and its
-materials); authored inputs in `Assets/FairWeather/`. The Fair Weather prefab (`Assets/Prefabs/Fair Weather.prefab`)
-holds a `Terrain` child (`FairWeatherTerrain`), an `Instances` child (`FairWeatherInstances`) and the `HabitatWater`
-component. The old `FairWeatherGardens.cs` and `FairWeatherBuildings.cs` tools are superseded (their outputs were
-removed from the prefab); they remain as reference for the KayKit settlement maps.
+The Fair Weather prefab holds `Terrain`, `Instances`, `Structures`, `Town` and `Monorail Trains` children and the
+`HabitatWater` component; the nodes set them up.
 
 ### Next steps
 
-1. **Level 1 rework**: a `Macro.LandUse` node: Voronoi cells, communities (city, suburb, farmland, rural,
-   recreation, wild), spaceports at regular intervals, names and narratives; output the cell data and a cell-id grid.
-   Replace `FairWeatherPlan`'s region list with the authored inputs (seed, counts, balances, pins).
-2. Switch `Terrain.Height` to fields by cell use with soft blending; switch `Ecology.Plants` communities to cell uses.
-3. A Scene view overlay of the cells (colour by use, names) and a HUD line with the region's name and narrative.
-4. Level 3: monorail, stations, station bridges, streets, lanes, paths.
-5. Levels 4-5: parcels and the building grammar and kit; a city vertical slice by the ship's pad.
-6. Level 7; HLOD; performance pass.
+1. **Phase 2** (above), priority by priority, starting with the architectural kit.
+2. **Validation** after runs: slopes along paths, every town reachable on foot, plots that failed to fit, counts.
+3. **More life**: people, moving boats, the train's sound, fountains' water.
+4. **Interiors and access**: doors, lobbies, the stations' stairs and lifts to the platforms, the skywalks' landings
+   inside the towers.
+5. **Performance**: an HLOD for the town's far chunks (drop glass bands and slabs to plain boxes beyond 1 km) and a
+   budget check at the busiest spots (a city centre at night).
 
 ### Traps already found
 
 - **The station is beyond the physics world bounds in edit mode** (about 660 km from the origin): raycasts and
-  collider queries against it find nothing. Move it to the origin while measuring (`FairWeatherGardens.TerrainProbe`),
-  or better, sample the generator's grids instead of raycasting.
-- **CC0 colours are linear values imported as display colours**: several shades too dark. Convert with `.gamma` and
-  lift slightly (`PrototypeBaker.Lift`). The project is in gamma colour space.
-- **The project serialises assets as text**: generated meshes stored as assets came to 705 MB. Store compact binary
-  grids and instance lists; build meshes at load.
-- **Instanced drawing must be decided per camera** (`Camera.onPreCull`), or other cameras (Scene view, test cameras)
-  get the main camera's LODs and culling.
-- **Generated meshes marked `DontSave` must be destroyed by hand** (an earlier leak ran Unity out of memory at 25 GB).
-- **Contact points on the spinning ring are one step stale** (the floor moves about 120 m/s): use contact normals, and
-  rays for positions. Speculative contacts are reported far away: ignore contacts with separation over 0.05.
-- **Kinematic targets are the end of the step**: a body parked on the ring must aim for where the ring will be, not
-  where it is (`Ship` parking), or it trails by metres.
-- **Loose mesh sheets get their normals flipped** by Blender's recalculation: force floor faces to face the axis.
+  collider queries against it find nothing. Sample the generator's grids instead of raycasting.
+- **CC0 colours are linear values imported as display colours**: convert with `.gamma` and lift (`PrototypeBaker.Lift`).
+- **The project serialises assets as text**: store compact binary grids and JSON; build meshes at load.
+- **Instanced drawing must be decided per camera** (`Camera.onPreCull`).
+- **Generated meshes marked `DontSave` must be destroyed by hand** (every builder here frees its own).
+- **Contact points on the spinning ring are one step stale**; **kinematic targets are the end of the step**.
+- **Loose mesh sheets get their normals flipped** by Blender's recalculation.
 - **The Unity CLI's `eval` times out after 5 seconds**, but long runs finish in the background: check the console for
-  the generator's summary line ("Fair Weather generation over ...").
-- **Reviewing the look**: render from a temporary copy of the main camera in play mode (the scripts used in the
-  session put it at chosen ring positions near local noon, where the ring is lit). The daylit part of the ring moves
-  as the station spins and orbits.
+  "Fair Weather generation over ...". An exception inside `eval` is only in the eval's own result, not the console:
+  wrap runs in try/catch and log. `EditorApplication.delayCall` doesn't fire while the Editor is unfocused.
+- **Shadow cascades multiply casters**: every shadow-casting instance is drawn again per cascade (4). Decide shadows
+  per instance, and let only trees cast them.
+- **Glass is vertex alpha 0** in the structure shader (plain surfaces alpha 1, Unity's default), so a colour made
+  without an alpha is never glass by mistake.
+- **`Mathf.Pow` of a tiny negative is NaN** (`sin(pi)` comes out just below zero): clamp first. A rounded rectangle
+  with zero segments divided 0 by 0 the same way.
+- **Ways must bend round the landing pads**: the ship lands there; `ClearOfPads` in the network builder.
+- **Changing a settings list's key** (communities keyed by region, now by use) leaves the saved asset's entries with
+  the default key: reset the list from the defaults after such a change.
+- **Reviewing the look**: `FairWeatherReview.Capture` in play mode; the daylit part of the ring moves as the station
+  spins (a turn every 78 s) and orbits.
 
 ## References
 

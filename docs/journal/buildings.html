@@ -1,0 +1,265 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Solarpunk by Rule</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .towerdemo { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; }
+  @media (max-width: 640px) { .towerdemo { grid-template-columns: 1fr; } }
+  .brief { font-family: "Bricolage Grotesque", sans-serif; font-size: clamp(1.3rem, 3vw, 1.7rem); font-weight: 700; line-height: 1.25; margin: 1.6rem 0; text-wrap: balance; }
+  .brief small { display: block; font-family: "JetBrains Mono", monospace; font-size: 0.74rem; font-weight: 400; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-top: 8px; }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Fair Weather &middot; buildings</span>
+</nav>
+
+<header class="hero">
+  <img src="img/buildings/hero.jpg" alt="Fair Weather's city by day: stacked white disc towers with blue glass, domes and a needle tower beside the canal">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Fair Weather</div>
+    <h1>Solarpunk by Rule</h1>
+    <p class="dek">A shape grammar that builds every tower, villa, dome and greenhouse on the ring from white discs, blue glass and planted rims, and decides whose window is lit at night.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>444</b><span>buildings on the ring</span></div>
+      <div><b>35</b><span>building forms</span></div>
+      <div><b>0</b><span>modelled by hand</span></div>
+      <div><b>3.5 m</b><span>one floor</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>FairWeather/TownGrammar.cs</code> &middot; <code>Buildings.cs</code> &middot; <code>MeshKit.cs</code> &middot; <code>FairWeatherTown.cs</code> &middot; <code>Editor/Generation/BuildingNode.cs</code> &middot; <code>Graphics/Materials/FairWeatherStructure.shader</code></p>
+
+    <h2>A brief and a picture</h2>
+    <p>The first generated town had the right shape and the wrong voice. The generator placed terraced towers, glass towers, domes and mid-rise blocks where they belonged, and a grammar built them: a footprint, floors stacked on it with white slab edges and glass between, a roof garden. Farmhouses had pitched terracotta roofs. It read as a sensible modern town, which was the problem. It could have been anywhere.</p>
+    <p>Then Majeric brought a design brief, several pages long, for the whole station. One line in it set the direction for everything since:</p>
+    <p class="brief">A hard-SF megastructure containing a soft, optimistic solarpunk civilization.<small>From Majeric's design brief</small></p>
+    <p>The station's engineering stays large, angular and structural. Everything made for people should be &ldquo;white, curved, terraced, planted&rdquo;: curved floor plans, crescents, capsules, rounded slabs, sweeping overhangs, stepped terraces, controlled asymmetry. And a list of things to avoid: rectangular towers, conventional suburban houses, pitched roofs, perfectly stacked forms, generic sci-fi greebling. &ldquo;Use your best judgement in interpreting the recommendations.&rdquo;</p>
+    <p>A day later came the picture:</p>
+  </div>
+
+  <div class="pair wide">
+    <figure><img src="img/ai/solarpunk_reference.jpg" alt="Reference: stacks of white discs with thick rounded rims and blue glass between them, dense foliage on every rim, blue geodesic domes, curving white paths"><figcaption><span class="label target">Target</span>&ldquo;This is the visual language I want from buildings. Clean, solarpunk, integrated foliage. Curved shapes.&rdquo;</figcaption></figure>
+    <figure><img src="img/buildings/towers.jpg" alt="In the game: white disc towers with blue glass bands and planted rims among trees and hedged paths"><figcaption><span class="label result">Result</span>Disc towers in Ivybridge, from the grammar.</figcaption></figure>
+  </div>
+
+  <div class="col">
+    <p>Reading the reference closely gave a vocabulary: stacks of broad white discs with thick rounded rims, <strong>blue</strong> glass set deep between them, the discs swelling and narrowing as they rise; foliage spilling over the rims; blue geodesic domes with white ribs; curving white paths edged with lawn and clipped hedges; small round white pods.</p>
+
+    <h2>A grammar, not a model</h2>
+    <p>No building on the ring is a model. Each is described by the generator as data (a form, a footprint, a number of floors, a purpose, a seed), and when the scene loads, <code>TownGrammar</code> turns that into a mesh. It works like the <strong>CGA shape grammar</strong> from procedural city research: a building is a sequence of rules, each replacing a shape with more detailed shapes. Footprint, then mass, then floors, then rims and glass, then terraces and roofs, then a crown. The same seed always gives the same building.</p>
+    <p>The brief's &ldquo;curves should affect the actual silhouette, not just round the corners of rectangles&rdquo; meant the kit needed curved footprints from the start. The workhorse is the <strong>superellipse</strong>, <code>|x/a|<sup>n</sup> + |y/b|<sup>n</sup> = 1</code>. At <code>n = 2</code> it's an ellipse. As <code>n</code> grows it squares off towards a rounded rectangle, but with no straight edges anywhere, which is exactly the soft-cornered disc in the reference.</p>
+<pre><code><span class="c">// TownGrammar.cs</span>
+public static List&lt;Vector2&gt; Superellipse(float hx, float hy, float n, int segments, ...)
+{
+    for (var k = 0; k &lt; segments; k++)
+    {
+        var t = 2 * Mathf.PI * k / segments;
+        var c = Mathf.Cos(t);
+        var s = Mathf.Sin(t);
+        var x = hx * Mathf.Sign(c) * Mathf.Pow(Mathf.Abs(c), 2 / n);
+        var y = hy * Mathf.Sign(s) * Mathf.Pow(Mathf.Abs(s), 2 / n);
+        <span class="c">// ... turned and offset, then added</span>
+    }
+}</code></pre>
+    <p>That <code>Mathf.Pow</code> hid a trap. <code>Mathf.Sin(Mathf.PI)</code> comes out as a tiny negative number, not zero, and a fractional power of a negative number is <code>NaN</code>. One point of one footprint became NaN, and the building vanished. Hence the <code>Abs</code>, with the sign put back afterwards.</p>
+
+    <h2>The disc tower</h2>
+    <p>Three in four of the slim towers are disc towers, after the reference. Each disc is a superellipse with a white bullnose rim standing up to 1.8 m proud, and a band of blue glass set in behind it. The discs' size follows one line of code: a slow swell (a sine along the height), minus a taper towards the top. Every few discs, the rim is planted. The brief warned against &ldquo;perfectly concentric stacks, which quickly produce a retro Jetsons appearance&rdquo;, so each tower gets its own swell, waves, phase and taper from its seed.</p>
+<pre><code><span class="c">// TownGrammar.cs, DiscTower</span>
+var t = (float)done / Mathf.Max(1, b.floors);
+var scale = Mathf.Clamp(0.82f + bulge * Mathf.Sin(t * Mathf.PI * waves + phase) - taper * t, 0.5f, 0.98f);
+disc = Superellipse(hx * scale, hy * scale, exponent, 32);</code></pre>
+  </div>
+
+  <section class="demo wide" aria-labelledby="tower-title">
+    <h3 id="tower-title">Try it: grow a disc tower</h3>
+    <p>The same formula and ranges as <code>DiscTower</code>. Every third disc gets a planted rim. The plan on the right is the footprint's superellipse.</p>
+    <div class="towerdemo">
+      <canvas id="tower" width="560" height="420" aria-label="A disc tower drawn from the side: white rimmed discs with blue glass between, swelling and tapering"></canvas>
+      <canvas id="plan" width="280" height="420" aria-label="The tower's footprint, a superellipse, seen from above"></canvas>
+    </div>
+    <div class="controls">
+      <label for="t-floors">Floors <output id="t-floors-out"></output><input id="t-floors" type="range" min="6" max="30" step="1" value="16"></label>
+      <label for="t-bulge">Swell (bulge) <output id="t-bulge-out"></output><input id="t-bulge" type="range" min="0" max="0.16" step="0.01" value="0.12"></label>
+      <label for="t-waves">Waves <output id="t-waves-out"></output><input id="t-waves" type="range" min="0.8" max="1.8" step="0.05" value="1.3"></label>
+      <label for="t-taper">Taper <output id="t-taper-out"></output><input id="t-taper" type="range" min="0" max="0.3" step="0.01" value="0.22"></label>
+      <label for="t-exp">Footprint exponent n <output id="t-exp-out"></output><input id="t-exp" type="range" min="2" max="8" step="0.1" value="2.2"></label>
+    </div>
+    <p style="margin:10px 0 0"><button id="t-seed" type="button">New seed</button></p>
+  </section>
+
+  <div class="col">
+    <h2>The family</h2>
+    <p>Everything else comes from the same kit of curves: capsules, curved bands, barrel vaults, bullnose rims.</p>
+    <ul>
+      <li><strong>Terraced towers:</strong> tiers that shrink 12&ndash;18% as they rise, each drifting back and turning a little, each setback a planted terrace.</li>
+      <li><strong>Crescent mid-rise:</strong> curved slabs with stepped planted terraces and a courtyard tree.</li>
+      <li><strong>Villas:</strong> a curved ground floor with a cantilevered upper volume turned on top of it, and a disc canopy.</li>
+      <li><strong>Domes:</strong> geodesic glass on a white drum, ribbed white along every facet edge.</li>
+      <li><strong>No pitched roofs:</strong> barns, sheds, huts and boathouses became barrel vaults; greenhouses, ribbed glass vaults.</li>
+      <li><strong>Landmarks:</strong> a civic hall per city under a sweeping planted roof, a school with its sports field, lookouts in the deep woods, an observatory on a summit.</li>
+      <li><strong>The machine beneath:</strong> rarely, the station shows through. Maintenance hatches in the meadows, atmospheric processors above the forest canopy, vents and structural pylons at the walls.</li>
+      <li><strong>Street furniture:</strong> kiosk pods (a glass drum under a white rim, a little dome on top), low curving canopies with planted tops, the same modern lamp post everywhere.</li>
+    </ul>
+  </div>
+
+  <div class="pair wide">
+    <figure><img src="img/buildings/civic.jpg" alt="A civic hall with a long flat planted roof on slender columns over a glazed front"><figcaption>A civic hall: a sweeping planted roof over the glass.</figcaption></figure>
+    <figure><img src="img/buildings/square.jpg" alt="A station square from above: two kiosk pods, a lawn ring cut by four paths, trees round the edge"><figcaption>A station square: kiosk pods, and a lawn ring cut by four paths.</figcaption></figure>
+  </div>
+
+  <div class="col">
+    <h2>Buildings that make sense</h2>
+    <p>Two questions from Majeric, a few minutes apart, gave the buildings a second job. &ldquo;Are the buildings to scale of the player?&rdquo; They were: a floor is 3.5 m, a door 2.5 m tall and 1.8 m wide. Then: &ldquo;I don't need to enter the buildings, but would their hypothetical floor area make sense for their use?&rdquo; That one needed work. Each building now has a purpose (homes, work, or both, with shops below and flats above; &ldquo;some towers could be apartment buildings&rdquo;), and the generator adds up the floor area into a census. The towns' planned populations came down to what their buildings could actually house.</p>
+
+    <h2>Vegetation as architecture</h2>
+    <p>The brief asked for plants built in, not placed beside: planted terraces, roof gardens, trees through openings, foliage spilling over rims. So the grammar doesn't only make meshes; as it builds, it reports <strong>planting spots</strong>: terrace edges, rims, crowns, courtyards, about 1,900 of them. The vegetation level plants small trees and shrubs there with the same CC0 models as the forests. The more built-up a place is, the more its green moves up onto the buildings.</p>
+
+    <h2>Night</h2>
+    <p>At first every window on the ring lit the same bright yellow at night, and so did the terraces. Majeric's note:</p>
+    <div class="said">
+      <p>&ldquo;Terraces on buildings shouldn't be lit. Just the windows. Like someone left the light on. Vary the lighting of the window panels so that they aren't all just bright yellow. A building might use a more subtle blue light, or a warm yellow, or even white. Give it some variance that makes sense.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>&ldquo;That makes sense&rdquo; is the interesting part. Now each building chooses its light from what it is. Homes are mostly warm yellow, sometimes amber, occasionally white, with a third to two-thirds of their windows lit. Offices are white or cool blue, sometimes warm, with far fewer lit late at night. Civic buildings are white. Greenhouses are entirely lit, in warm yellow, because a greenhouse runs full-spectrum growing lights all night:</p>
+<pre><code><span class="c">// TownGrammar.cs, ChooseLight: (colour, share of windows lit)</span>
+Form.Greenhouse =&gt; (0.1f, 1.01f),
+Form.CivicHall or Form.School or Form.Lab or Form.Terminal =&gt; (0.6f, 0.5f + share * 0.2f),
+_ =&gt; b.purpose switch
+{
+    Buildings.Purpose.Homes =&gt; (t &lt; 0.6f ? 0.1f : t &lt; 0.9f ? 0.35f : 0.6f, 0.35f + share * 0.3f),
+    Buildings.Purpose.Work =&gt; (t &lt; 0.5f ? 0.6f : t &lt; 0.85f ? 0.85f : 0.1f, 0.12f + share * 0.28f),
+    <span class="c">// ...</span>
+}</code></pre>
+    <p>The colour travels to the shader in a spare texture coordinate, <code>0.1</code> warm, <code>0.35</code> amber, <code>0.6</code> white, <code>0.85</code> blue, and each window carries its own random number in the other, so &ldquo;is this window lit?&rdquo; is a comparison per pixel. Night itself is worked out per pixel from the sun and the ring, because the far side of the ring has its own day. Railings, parapets and terrace edges are marked never to light.</p>
+  </div>
+
+  <div class="pair wide">
+    <figure><img src="img/buildings/night.jpg" alt="Night in the city: towers with scattered lit windows and a glowing dome"><figcaption>Night in Ivybridge: a share of windows lit per building, the dome glowing.</figcaption></figure>
+    <figure><img src="img/buildings/greenhouse_night.jpg" alt="A research station at night: three ribbed greenhouse vaults glowing warm yellow, a lab with white light"><figcaption>&ldquo;Greenhouses should be completely lit, as greenhouses are all glass.&rdquo; Warm yellow for full-spectrum light.</figcaption></figure>
+  </div>
+
+  <div class="col">
+    <p>By day, the same greenhouses show the other half of that request: &ldquo;ribbed like domes along their geometry edges.&rdquo;</p>
+  </div>
+  <figure class="wide"><img src="img/buildings/greenhouse.jpg" alt="Three glass greenhouse vaults with white ribs, a silo and a lab beside crop strips"><figcaption>A farm's research station by day: ribbed glass vaults, a silo, a lab, crops in rows.</figcaption></figure>
+
+  <div class="col">
+    <h2>Doors</h2>
+    <p>&ldquo;Give buildings a door shape. They don't have to be enterable. But they should give the suggestion that they could be.&rdquo; Every building now has a framed door with a canopy on its real footprint, facing its path: one per house in a terrace, shop doors along mixed blocks, three on the civic halls. The first disc-tower doors floated a metre and a half out in front of the building, because they were placed on the tower's widest disc; they now sit in a ground-floor vestibule just inside the first rim.</p>
+
+    <h2>How it went</h2>
+    <ul>
+      <li><strong>Blue, not black.</strong> The brief said &ldquo;dark glazing&rdquo;; the reference showed blue. The reference won, and the glass is a deep blue with the cyan accent kept for railings, transit and lights.</li>
+      <li><strong>Which alpha is glass.</strong> Glass was first marked as vertex alpha 1, and every surface built without an explicit alpha (Unity's default is 1) quietly turned into glass. Now glass is alpha 0, so nothing becomes glass by accident.</li>
+      <li><strong>Light from the floor.</strong> Walls in shadow looked black, because the scene has no ambient light, on purpose (&ldquo;only real light&rdquo;). But the ring's sunlit floor is a huge green reflector. The ring's own shaders now add light bounced off the floor, only where that part of the ring is in daylight; planets keep their true darkness.</li>
+      <li><strong>Still grey.</strong> The white still reads grey in most renders. It's on the list: &ldquo;make the buildings' grey more white&rdquo;.</li>
+    </ul>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>Find the one sentence in a brief that decides everything, and a reference image to hold it to.</li>
+      <li>Describe buildings as data and grow them with rules. The same seed, the same building.</li>
+      <li>Curves in the footprint, not on the corners: the superellipse does both ellipse and soft rectangle.</li>
+      <li>Asymmetry per seed avoids the Jetsons.</li>
+      <li>Let the grammar report where plants go.</li>
+      <li>Light that &ldquo;makes sense&rdquo; comes from what the building is for.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="landscape.html"><small>Previous</small>Growing a Landscape</a>
+      <a class="next" href="monorail.html"><small>Next</small>The Monorail</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. After Müller, Wonka et al., <em>Procedural Modeling of Buildings</em> (CGA shape), SIGGRAPH 2006. The reference image and the brief are Majeric's. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>
+<script>
+(function () {
+  // DiscTower's profile: scale = clamp(0.82 + bulge * sin(t * PI * waves + phase) - taper * t, 0.5, 0.98),
+  // one or two floors per disc (3.5 m a floor), a white rim 0.8-1.1 m standing 1.0-1.8 m proud, blue glass between,
+  // a planted rim every third disc. Seeded like the game's rng.
+  var tw = document.getElementById("tower"), pl = document.getElementById("plan");
+  var ids = ["t-floors", "t-bulge", "t-waves", "t-taper", "t-exp"], seed = 3;
+  function el(id) { return document.getElementById(id); }
+  function css(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  function rng(s) { return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
+  function draw() {
+    var floors = +el("t-floors").value, bulge = +el("t-bulge").value, waves = +el("t-waves").value, taper = +el("t-taper").value, n = +el("t-exp").value;
+    el("t-floors-out").textContent = floors + " (" + (floors * 3.5).toFixed(0) + " m)";
+    el("t-bulge-out").textContent = bulge.toFixed(2); el("t-waves-out").textContent = waves.toFixed(2);
+    el("t-taper-out").textContent = taper.toFixed(2); el("t-exp-out").textContent = n.toFixed(1) + (n < 2.15 ? " (ellipse)" : n > 5 ? " (soft rectangle)" : "");
+    var r = rng(seed * 7919 + 1), phase = r() * Math.PI * 2, hx = 16;
+    var ctx = tw.getContext("2d"), W = tw.width, H = tw.height;
+    var sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, "#9cc3e8"); sky.addColorStop(1, "#dcecf6");
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#7db34e"; ctx.fillRect(0, H - 24, W, 24);
+    var total = floors * 3.5 + 6, px = Math.min((H - 50) / total, 7), cx = W / 2, ground = H - 24;
+    function Y(z) { return ground - z * px; }
+    var done = 0, k = 0, z = 0, last = 0.82;
+    var discs = [];
+    while (done < floors) {
+      var f = Math.min(1 + Math.floor(r() * 2), floors - done), t = done / Math.max(1, floors);
+      var scale = Math.min(0.98, Math.max(0.5, 0.82 + bulge * Math.sin(t * Math.PI * waves + phase) - taper * t));
+      var rim = 0.8 + r() * 0.3, proud = 1.0 + r() * 0.8;
+      discs.push({ z: z, f: f, scale: scale, rim: rim, proud: proud, planted: k % 3 === 2 });
+      z += f * 3.5; done += f; k++; last = scale;
+    }
+    discs.forEach(function (d) {
+      var half = hx * d.scale;
+      // glass band set in behind the rim
+      ctx.fillStyle = "#2f6fa8";
+      ctx.fillRect(cx - (half - 0.6) * px, Y(d.z + d.f * 3.5), (half - 0.6) * 2 * px, (d.f * 3.5 - d.rim) * px);
+      // mullions
+      ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = 1;
+      for (var m = -half + 2; m < half - 1; m += 2.4) { ctx.beginPath(); ctx.moveTo(cx + m * px, Y(d.z + d.rim)); ctx.lineTo(cx + m * px, Y(d.z + d.f * 3.5)); ctx.stroke(); }
+      // the white bullnose rim, standing proud
+      var rw = (half + d.proud) * px, rh = d.rim * px, ry = Y(d.z + d.rim);
+      ctx.fillStyle = "#f4f2ea"; ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(cx - rw, ry, rw * 2, rh, rh / 2); else ctx.rect(cx - rw, ry, rw * 2, rh);
+      ctx.fill();
+      if (d.planted) {
+        for (var p = -half; p <= half; p += 3) {
+          ctx.fillStyle = (Math.round(p) % 2 === 0) ? "#3f7d3a" : "#5a9a44";
+          ctx.beginPath(); ctx.arc(cx + p * px, ry - 1.3 * px, (1.1 + Math.abs(Math.sin(p)) * 0.8) * px, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    });
+    // top rim and crown
+    var top = hx * last, tz = z;
+    ctx.fillStyle = "#f4f2ea"; ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(cx - (top + 1.4) * px, Y(tz + 1), (top + 1.4) * 2 * px, 1 * px, 0.5 * px); else ctx.rect(cx - (top + 1.4) * px, Y(tz + 1), (top + 1.4) * 2 * px, px);
+    ctx.fill();
+    for (var q = -top * 0.7; q <= top * 0.7; q += 2.5) { ctx.fillStyle = "#3f7d3a"; ctx.beginPath(); ctx.arc(cx + q * px, Y(tz + 2.4), 1.6 * px, 0, Math.PI * 2); ctx.fill(); }
+
+    // plan: the footprint superellipse, with the first and last discs
+    var p2 = pl.getContext("2d"), PW = pl.width, PH = pl.height, s = PW * 0.4 / hx;
+    p2.fillStyle = css("--code-bg"); p2.fillRect(0, 0, PW, PH);
+    function shape(sc, fill, stroke) {
+      p2.beginPath();
+      for (var i = 0; i <= 64; i++) {
+        var a = 2 * Math.PI * i / 64, c = Math.cos(a), sn = Math.sin(a);
+        var x = hx * sc * Math.sign(c) * Math.pow(Math.abs(c), 2 / n), y = hx * 0.8 * sc * Math.sign(sn) * Math.pow(Math.abs(sn), 2 / n);
+        if (i === 0) p2.moveTo(PW / 2 + x * s, PH / 2 + y * s); else p2.lineTo(PW / 2 + x * s, PH / 2 + y * s);
+      }
+      if (fill) { p2.fillStyle = fill; p2.fill(); }
+      if (stroke) { p2.strokeStyle = stroke; p2.lineWidth = 2; p2.stroke(); }
+    }
+    discs.forEach(function (d) { shape(d.scale, null, "rgba(127,216,201,0.35)"); });
+    shape(discs[0].scale, "rgba(244,242,234,0.9)", "#ffffff");
+    p2.fillStyle = css("--muted"); p2.font = "13px 'JetBrains Mono', monospace"; p2.fillText("plan: n = " + n.toFixed(1), 12, 22);
+  }
+  ids.forEach(function (id) { el(id).addEventListener("input", draw); });
+  el("t-seed").addEventListener("click", function () { seed++; draw(); });
+  draw();
+})();
+</script>

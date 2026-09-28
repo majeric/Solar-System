@@ -100,6 +100,8 @@ public class Hud : MonoBehaviour
 		}
 	}
 
+	private int _region = -1;
+
 	/// Show a short message on the HUD's message bar
 	public void ShowEvent(string message, float seconds = 3)
 	{
@@ -167,6 +169,18 @@ public class Hud : MonoBehaviour
 			var inAir = habitat.InAir(position);
 			lines.Add((inAir ? "Air  breathable" : "Air  none: vacuum", !inAir));
 			lines.Add(($"Altitude  {FormatDistance(GroundHeight(position, up, habitatHeight))}", false));
+
+			// Where on the ring: the region's name, and its story when you walk into it
+			var region = FairWeather.FairWeatherTown.RegionAt(position);
+			if (region != null)
+			{
+				lines.Insert(1, (region.name, false));
+				if (region.id != _region)
+				{
+					_region = region.id;
+					ShowEvent(region.narrative, 8);
+				}
+			}
 		}
 		else if (body)
 		{

@@ -1,0 +1,216 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>One Visual Language</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Fair Weather &middot; texturing</span>
+</nav>
+
+<header class="hero">
+  <img src="img/texture/hero.jpg" alt="A lake on Fair Weather: a pale sand beach, dappled green grass, willows and sailing boats">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Fair Weather</div>
+    <h1>One Visual Language</h1>
+    <p class="dek">Bringing Humble Abode's terrain shader to the ring, so a planet and a station look like they belong to the same game. Then paths dappled like the grass, and crops in rows.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>1</b><span>palette, shared live with the planet</span></div>
+      <div><b>2</b><span>wrong turns before it looked right</span></div>
+      <div><b>8</b><span>crops, each with its colour</span></div>
+      <div><b>0</b><span>texture files added</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Graphics/Materials/FairWeatherTerrain.shader</code> &middot; <code>FairWeather/FairWeatherTerrain.cs</code> &middot; <code>Editor/Generation/TerrainNodes.cs</code> &middot; Lague's <code>Celestial/Shaders/Surface/Earth.shader</code> and <code>EarthShading.cs</code></p>
+
+    <h2>Two worlds, two languages</h2>
+    <p>Sebastian Lague's planets have a look: flat-shaded low-poly terrain, coloured by a shader that blends two greens by height, lays pale sand along the shore, bands the cliffs in brown, and dapples all of it with a noise texture so the grass reads as grass from orbit and up close. Fair Weather's ground was coloured differently: the generator painted a flat colour per vertex, lawn here, meadow there, a path in cream. Side by side, the station looked like it came from another game.</p>
+    <div class="said">
+      <p>&ldquo;Apply the terrain texturing of Humble Abode to Fair Weather in general. We should keep a common language.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+  </div>
+
+  <figure class="wide"><img src="img/texture/before_painted.jpg" alt="Fair Weather before: flat green and pale painted ground with soft-edged patches of colour"><figcaption>Before: the generator's flat painted colours.</figcaption></figure>
+
+  <div class="col">
+    <h2>Borrowing the rules, not the shader</h2>
+    <p>Humble Abode's <code>Earth.shader</code> works in the planet's own space: height is the distance from the planet's centre, steepness is how far the surface turns from the sphere's outward direction. The ring is inside out. Its &ldquo;up&rdquo; points towards the spin axis, and its height is measured from a floor. So we didn't reuse the shader. We kept its rules and rewrote the measurements for the ring:</p>
+    <ul>
+      <li><strong>Height</strong> comes from the generator, passed in the mesh as a texture coordinate, in metres above the floor.</li>
+      <li><strong>Steepness</strong> is the angle between the surface and the ring's up, towards the spin axis at that point.</li>
+      <li><strong>The noise</strong> is Lague's own <code>Earth Noise</code> texture, laid flat on the ring a whole number of times round it, so it meets itself seamlessly at the join.</li>
+      <li><strong>The palette</strong> isn't copied. The terrain reads it from Humble Abode's shading settings when the scene loads, so change the planet's greens and the ring's change with them.</li>
+    </ul>
+    <p>What people made stays painted. The generator marks each spot's &ldquo;naturalness&rdquo; in the vertex colour's alpha: 1 on grass and rock, 0 on paths, plazas, yards and the canal. The shader blends between the painted colour and the Earth colour by that value.</p>
+<pre><code><span class="c">// FairWeatherTerrain.shader</span>
+void surf(Input IN, inout SurfaceOutputStandard o)
+{
+    float natural = IN.color.a;
+    float3 painted = IN.color.rgb;
+    <span class="c">// ... paths and crops textured here (below)</span>
+    o.Albedo = natural &gt; 0.001 ? lerp(painted, EarthColour(IN), natural) : painted;
+}</code></pre>
+
+    <h2>Wrong turn one: everything was coast</h2>
+    <p>The first render came out lime-yellow from end to end. Humble Abode's rules ramp the grass from a pale yellow-green at low ground to a deep green high up. On a planet, &ldquo;low&rdquo; means the coast. Fair Weather's floor sits a metre above its water everywhere, so the entire ring was, by those rules, coastline.</p>
+  </div>
+
+  <div class="wide">
+    <div class="compare" data-left="First try" data-right="Fixed">
+      <img src="img/texture/after_city.jpg" alt="Linford with the final greens">
+      <div class="over"><img src="img/texture/try1_city.jpg" alt="Linford on the first try: the grass a flat pale yellow-green"></div>
+    </div>
+    <p class="files" style="text-align:center">Drag across: the first try, and the fix.</p>
+  </div>
+
+  <div class="col">
+    <p>The fix is to admit the floor isn't coast. The greens are lifted 12 m, so the ring's floor sits partway up the ramp, in the mid-greens, and its hills climb into the deep ones. Sand and rock still use the true height.</p>
+
+    <h2>Wrong turn two: everything was beach</h2>
+    <p>With the greens lifted, the next close-up was worse: the ground was bright yellow. That wasn't grass. It was sand. Lague's shore is a band of the height ramp, about 6% of it, which on a planet is a narrow beach. With the ring's floor only a metre above the water, the whole floor was inside the band. The shore is now measured in metres: sand only where ground slopes down into the water, below the floor.</p>
+  </div>
+
+  <div class="wide">
+    <div class="compare" data-left="Beach" data-right="Grass">
+      <img src="img/texture/after_ground.jpg" alt="A park with dappled green grass">
+      <div class="over"><img src="img/texture/try2_ground.jpg" alt="The same park with the ground bright yellow"></div>
+    </div>
+    <p class="files" style="text-align:center">Drag across: the whole park as beach, and as grass.</p>
+  </div>
+
+  <div class="col">
+    <p>After that, the lakes got proper beaches and the mountains Humble Abode's banded brown rock. Now the ring and the planet match.</p>
+  </div>
+
+  <section class="demo wide" aria-labelledby="terrain-title">
+    <h3 id="terrain-title">Try it: the Earth rules on a patch of ring</h3>
+    <p>A small generated heightmap coloured by the same rules as the shader: two greens by height and noise, sand at the water, banded rock on steep and high ground. The noise here is generated in the page, standing in for Lague's texture. Undo the two fixes to see the wrong turns.</p>
+    <canvas id="terrain" width="640" height="320" aria-label="A patch of terrain seen from above, coloured green, sand and brown by height and steepness, with a lake"></canvas>
+    <div class="controls">
+      <label for="tx-lift">Green lift (m) <output id="tx-lift-out"></output><input id="tx-lift" type="range" min="0" max="20" step="1" value="12"></label>
+      <label for="tx-shore">Shore <select id="tx-shore"><option value="m">in metres (the fix)</option><option value="band">a band of the ramp (Lague's)</option></select></label>
+      <label for="tx-mode">Colouring <select id="tx-mode"><option value="earth">Humble Abode's rules</option><option value="flat">flat painted, as before</option></select></label>
+    </div>
+  </section>
+
+  <div class="col">
+    <h2>Paths and crops</h2>
+    <p>With the grass right, the painted parts stood out. Majeric's next note:</p>
+    <div class="said">
+      <p>&ldquo;Can you use the field grass technique on those paths, like it's brown and grey dappling, and texture the crops in rows with the same kind of dappling, with a suggestion of different plant colours representing those crops. Like orange for pumpkins.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>The generator now writes a second grid: for each spot, how much is path, how much is crop, and which crop. The shader does the rest.</p>
+    <ul>
+      <li><strong>Paths</strong> blend between a grey and a brown by two scales of the same noise, the way the grass blends its greens. City walkways get it more lightly, so they stay pale.</li>
+      <li><strong>Crops</strong> are rows along their strips: dappled leaves over bare soil, and here and there, where a fine noise peaks, a glimpse of the crop itself. There are eight: wheat, pumpkins (orange), lettuce, tomatoes (red), lavender (purple), sunflowers (yellow), kale, and bare tilth.</li>
+      <li><strong>Far away,</strong> rows finer than a pixel would shimmer, so each crop fades to its rows' average colour as they shrink on screen.</li>
+    </ul>
+    <p>One snag was about data, not colour. Neighbouring crop strips share mesh vertices, so the crop number would blend across the boundary and paint a thin band of whichever crop number fell between them. Real farms leave a grass margin between strips; so does this one, and the crop number only changes where nothing is planted.</p>
+  </div>
+
+  <div class="pair wide">
+    <figure><img src="img/texture/crops_far.jpg" alt="Farmland from above: strips of crops in rows in different colours, grass verges between"><figcaption>Lindenby Acres: eight crops in strips, grass verges between.</figcaption></figure>
+    <figure><img src="img/texture/crops_close.jpg" alt="Close to a sunflower strip: green rows flecked with yellow over brown soil"><figcaption>Sunflowers up close: yellow among the leaves.</figcaption></figure>
+  </div>
+  <figure class="wide"><img src="img/texture/track.jpg" alt="A farm track dappled grey and brown between crop fields and a line of trees"><figcaption>A farm track, dappled grey and brown like the grass is dappled green.</figcaption></figure>
+
+  <div class="col">
+    <p>That became a rule for the project: any organic surface we generate gets this dappled texturing, in Humble Abode's palette.</p>
+
+    <h2>What's next</h2>
+    <p>The same shader already has what the next item on the list needs. Lague's Earth shader has a snowy-poles option that Humble Abode doesn't use; Majeric wants an Earth-like tilt for Humble Abode and ice at the poles of any planet cold enough. And the mountains, all brown rock from 40 m up, might want a grey band near their tops.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>A shared look is a shared set of rules, not a shared file.</li>
+      <li>Read the palette from the source at load, and the two can't drift apart.</li>
+      <li>Rules written for one geometry carry assumptions: on a planet, low means coast.</li>
+      <li>Measure bands in real units where the world's proportions differ.</li>
+      <li>Mark what's natural and what's made, and texture them differently.</li>
+      <li>Things that interpolate between vertices need a neutral zone where they change.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="monorail.html"><small>Previous</small>The Monorail</a>
+      <a class="next" href="index.html"><small>Back to</small>All entries</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System; the colouring rules and noise texture are from his Earth shader. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>
+<script>
+(function () {
+  // The rules of FairWeatherTerrain.shader's EarthColour, on a generated heightmap. Units are metres; water at -1.
+  // Humble Abode's palette (its Shading asset's customised colours).
+  var cv = document.getElementById("terrain"), ctx = cv.getContext("2d");
+  var liftIn = document.getElementById("tx-lift"), shoreIn = document.getElementById("tx-shore"), modeIn = document.getElementById("tx-mode");
+  var W = cv.width, H = cv.height, water = -1, range = 80, maxFlat = 0.52;
+  var shoreLow = [0.98, 1, 0.67], shoreHigh = [0.95, 0.91, 0.38], lowA = [0.79, 0.86, 0], highA = [0.19, 0.46, 0], lowB = [0.58, 0.86, 0], highB = [0.19, 0.46, 0];
+  var steepLow = [0.53, 0.49, 0.19], steepHigh = [0.15, 0.07, 0];
+  // value noise
+  function hash(x, y) { var h = x * 374761393 + y * 668265263; h = (h ^ (h >> 13)) * 1274126177; return ((h ^ (h >> 16)) >>> 0) / 4294967295; }
+  function smooth(t) { return t * t * (3 - 2 * t); }
+  function noise(x, y) {
+    var xi = Math.floor(x), yi = Math.floor(y), xf = smooth(x - xi), yf = smooth(y - yi);
+    var a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
+    return a + (b - a) * xf + (c - a) * yf + (a - b - c + d) * xf * yf;
+  }
+  function fbm(x, y) { var v = 0, amp = 0.5, f = 1; for (var i = 0; i < 4; i++) { v += amp * noise(x * f, y * f); amp *= 0.5; f *= 2; } return v; }
+  // the height field: gentle hills, a lake basin, a mountain in one corner (metres)
+  var hgt = new Float32Array(W * H);
+  for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+    var h = Math.max(0, 1 + (fbm(x / 70, y / 70) - 0.5) * 14);   // the floor, never below 0 except in the lake
+    var lk = Math.hypot((x - 200) / 70, (y - 190) / 50); if (lk < 1.2) h -= (1.2 - lk) * 8;
+    var mt = Math.hypot((x - 540) / 90, (y - 70) / 80); if (mt < 1) h += Math.pow(1 - mt, 1.6) * 110 * (0.8 + 0.4 * fbm(x / 20, y / 20));
+    hgt[y * W + x] = h;
+  }
+  function blend(start, dst, v) { var e0 = start - dst / 2, e1 = start + dst / 2; var t = Math.min(1, Math.max(0, (v - e0) / (e1 - e0))); return t * t * (3 - 2 * t); }
+  function remap(v, a, b) { return Math.min(1, Math.max(0, (v - a) / (b - a))); }
+  function lerp(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+  function draw() {
+    var lift = +liftIn.value, metres = shoreIn.value === "m", flat = modeIn.value === "flat";
+    document.getElementById("tx-lift-out").textContent = lift;
+    var img = ctx.createImageData(W, H), d = img.data;
+    for (var y = 1; y < H - 1; y++) for (var x = 1; x < W - 1; x++) {
+      var i = y * W + x, h = hgt[i], c;
+      var gx = (hgt[i + 1] - hgt[i - 1]) / 2, gy = (hgt[i + W] - hgt[i - W]) / 2;   // a pixel is a metre
+      var steep = remap(1 - 1 / Math.sqrt(1 + gx * gx + gy * gy), 0, 0.65);
+      if (h < water) { c = [0.2, 0.45, 0.75]; }
+      else if (flat) { c = steep > 0.4 ? [0.55, 0.55, 0.52] : h < water + 0.9 ? [0.8, 0.74, 0.58] : [0.44, 0.66, 0.29]; }
+      else {
+        var n1 = fbm(x / 9, y / 9), n2 = fbm(x / 2.2 + 50, y / 2.2 + 50), n3 = fbm(x / 60 + 9, y / 60);
+        var above01 = remap(h, water, water + range), green01 = remap(remap(h + lift, water, water + range), 0, maxFlat);
+        var w = blend(0, 1.5, (green01 - 0.5) + (n1 - 0.5) * 0.3);
+        var A = lerp(lowA, highA, w); A = lerp(A, lerp(lowA, highA, 0.5), n2 * 0.6);
+        var B = lerp(lowB, highB, w); B = lerp(B, lerp(lowB, highB, 0.5), n2 * 0.6);
+        var col = lerp(A, B, n3 > 0.5 ? 1 : 0);
+        var shore = metres ? 1 - blend(0.6 + (n1 - 0.5) * 0.5, 0.5, h - water) : 1 - blend(0.058, 0.089, remap(above01, 0, maxFlat));
+        col = lerp(col, lerp(shoreLow, shoreHigh, remap(h - water, 0, 0.6)), shore);
+        var band = Math.floor(((gx * 0.5 / (Math.hypot(gx, gy) + 1e-5)) * 0.5 + 0.5) * 9) / 8;
+        band = (Math.abs(band - 0.5) * 2 - 0.5) * 0.5;
+        var steepCol = lerp(steepLow, steepHigh, Math.min(1, Math.max(0, above01 + band)));
+        var fs = 1 - blend(0.5 + (n2 - 0.5) * 0.026, 0.051, steep);
+        fs *= 1 - blend(maxFlat, 0.051, above01);
+        c = lerp(steepCol, col, fs);
+      }
+      // simple light from the top left, like the flat-shaded game
+      var shade = Math.max(0.55, Math.min(1.15, 0.9 - (gx + gy) * 0.08));
+      d[i * 4] = Math.min(255, c[0] * 255 * shade); d[i * 4 + 1] = Math.min(255, c[1] * 255 * shade); d[i * 4 + 2] = Math.min(255, c[2] * 255 * shade); d[i * 4 + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+  [liftIn, shoreIn, modeIn].forEach(function (e) { e.addEventListener("input", draw); e.addEventListener("change", draw); });
+  draw();
+})();
+</script>

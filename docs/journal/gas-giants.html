@@ -1,0 +1,689 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Clouds All the Way Down</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #110d0b;
+    --surface: #1b1512;
+    --surface-2: #251c17;
+    --ink: #efe6dd;
+    --muted: #b5a695;
+    --faint: #7c6d60;
+    --line: #3a2d25;
+    --accent: #e58c55;
+    --accent-ink: #1a0f08;
+    --lime: #aede62;
+    --code-bg: #150f0c;
+    --code-ink: #ece0d4;
+    --code-comment: #8c7b6c;
+    --callout: #1f1713;
+    --fail: #ef7b6a;
+    --win: #aede62;
+    --diagram-fill: #221a15;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      color-scheme: light;
+      --bg: #faf6f1;
+      --surface: #ffffff;
+      --surface-2: #f1e9e0;
+      --ink: #231911;
+      --muted: #6b5747;
+      --faint: #9a8676;
+      --line: #e3d7ca;
+      --accent: #b3561e;
+      --accent-ink: #ffffff;
+      --lime: #4e8a10;
+      --code-bg: #1d1511;
+      --code-ink: #efe4d8;
+      --code-comment: #9b8878;
+      --callout: #f3ece3;
+      --fail: #b8402f;
+      --win: #4e8a10;
+      --diagram-fill: #ffffff;
+    }
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #faf6f1;
+    --surface: #ffffff;
+    --surface-2: #f1e9e0;
+    --ink: #231911;
+    --muted: #6b5747;
+    --faint: #9a8676;
+    --line: #e3d7ca;
+    --accent: #b3561e;
+    --accent-ink: #ffffff;
+    --lime: #4e8a10;
+    --code-bg: #1d1511;
+    --code-ink: #efe4d8;
+    --code-comment: #9b8878;
+    --callout: #f3ece3;
+    --fail: #b8402f;
+    --win: #4e8a10;
+    --diagram-fill: #ffffff;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #110d0b;
+    --surface: #1b1512;
+    --surface-2: #251c17;
+    --ink: #efe6dd;
+    --muted: #b5a695;
+    --faint: #7c6d60;
+    --line: #3a2d25;
+    --accent: #e58c55;
+    --accent-ink: #1a0f08;
+    --lime: #aede62;
+    --code-bg: #150f0c;
+    --code-ink: #ece0d4;
+    --code-comment: #8c7b6c;
+    --callout: #1f1713;
+    --fail: #ef7b6a;
+    --win: #aede62;
+    --diagram-fill: #221a15;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 18px;
+    line-height: 1.62;
+    padding-inline: 20px;
+    padding-block: 0 80px;
+  }
+  .col { max-width: 690px; margin: 0 auto; }
+  .wide { max-width: 1060px; margin-inline: auto; }
+  h1, h2, h3 { font-family: "Syne", "Source Sans 3", system-ui, sans-serif; line-height: 1.08; text-wrap: balance; margin: 0; }
+  h1 { font-size: clamp(2.6rem, 7.4vw, 5rem); font-weight: 800; letter-spacing: -0.02em; }
+  h2 { font-size: clamp(1.55rem, 3.5vw, 2.2rem); font-weight: 700; margin-top: 3.4rem; margin-bottom: 0.9rem; }
+  h3 { font-size: 1.2rem; font-weight: 700; margin-top: 2rem; margin-bottom: 0.45rem; }
+  p { margin: 0 0 1.05rem; }
+  a { color: var(--accent); }
+  strong { font-weight: 700; }
+  code { font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; font-size: 0.82em; background: var(--surface-2); padding: 0.08em 0.35em; border-radius: 4px; }
+
+  .hero { margin-inline: -20px; position: relative; }
+  .hero img { display: block; width: 100%; height: clamp(260px, 44vw, 520px); object-fit: cover; object-position: 60% 50%; }
+  .hero-text { max-width: 1060px; margin: -130px auto 0; padding-inline: 20px; position: relative; }
+  .hero h1 { color: #fbf1e6; text-shadow: 0 2px 30px rgba(10, 6, 4, 0.85); }
+  .eyebrow { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.76rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin-bottom: 0.6rem; }
+  .dek { max-width: 640px; font-size: 1.18rem; color: var(--muted); margin-top: 1.3rem; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.86rem; color: var(--faint); margin-top: 0.9rem; }
+
+  figure { margin: 2rem 0; }
+  figure img { display: block; width: 100%; border-radius: 10px; border: 1px solid var(--line); }
+  figcaption { font-size: 0.9rem; color: var(--muted); margin-top: 0.55rem; }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .pair figure { margin: 0; }
+
+  pre { background: var(--code-bg); color: var(--code-ink); font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; font-size: 0.78rem; line-height: 1.6; padding: 16px 18px; border-radius: 10px; overflow-x: auto; margin: 1.2rem 0 1.4rem; border: 1px solid var(--line); }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  .cm { color: var(--code-comment); }
+  .file { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.72rem; color: var(--faint); margin-top: 1.4rem; margin-bottom: -0.9rem; }
+
+  .aside { background: var(--callout); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; margin: 1.6rem 0; font-size: 0.97rem; }
+  .aside .tag { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); display: block; margin-bottom: 0.3rem; }
+  .aside p:last-child { margin-bottom: 0; }
+  .part { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.8rem; color: var(--accent); display: block; margin-bottom: 0.25rem; letter-spacing: 0.06em; }
+
+  .diagram { overflow-x: auto; margin: 1.6rem 0; }
+  .diagram svg { display: block; min-width: 540px; width: 100%; height: auto; }
+  svg text { font-family: "Source Sans 3", system-ui, sans-serif; fill: var(--ink); }
+  svg .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+  svg .muted { fill: var(--muted); }
+  svg .box { fill: var(--diagram-fill); stroke: var(--line); stroke-width: 1.5; }
+  svg .arrow { stroke: var(--muted); stroke-width: 1.8; fill: none; }
+  svg .arrowhead { fill: var(--muted); }
+
+  /* Failures timeline */
+  .failures { margin: 2rem 0; display: grid; gap: 28px; }
+  .failure { display: grid; grid-template-columns: 56px 1fr; gap: 0 16px; }
+  .failure .n { font-family: "Syne", system-ui, sans-serif; font-weight: 800; font-size: 1.9rem; color: var(--fail); line-height: 1; padding-top: 4px; }
+  .failure h3 { margin-top: 0; }
+  .failure figure { margin: 0.8rem 0; }
+  .verdict { display: inline-block; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; margin-bottom: 0.5rem; }
+  .verdict.fixed { color: var(--win); }
+  .verdict.dropped { color: var(--fail); }
+  .lesson { font-size: 0.95rem; color: var(--muted); border-left: 2px solid var(--line); padding-left: 12px; }
+  @media (max-width: 520px) {
+    .failure { grid-template-columns: 1fr; }
+    .failure .n { font-size: 1.4rem; margin-bottom: 0.3rem; }
+  }
+
+  /* Lab */
+  .lab { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin: 2rem 0; }
+  .lab h3 { margin-top: 0; }
+  .lab canvas { display: block; width: 100%; aspect-ratio: 2 / 1; border-radius: 8px; background: #1a120d; }
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 22px; margin-top: 16px; }
+  .control { display: grid; gap: 4px; }
+  .control label { display: flex; justify-content: space-between; font-size: 0.86rem; color: var(--muted); }
+  .control output { font-family: "JetBrains Mono", ui-monospace, monospace; color: var(--ink); font-variant-numeric: tabular-nums; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .lab-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; font-size: 0.86rem; color: var(--faint); }
+  button { font: inherit; font-size: 0.86rem; background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  ol.recap { padding-left: 1.2rem; }
+  ol.recap li { margin-bottom: 0.4rem; }
+  .footer { color: var(--faint); font-size: 0.86rem; margin-top: 3rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+  @media (max-width: 520px) { body { font-size: 16.5px; } .hero-text { margin-top: -90px; } }
+</style>
+<nav style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;max-width:1040px;margin:0 auto;padding-block:18px;font:0.78rem 'JetBrains Mono',ui-monospace,monospace;letter-spacing:0.08em;text-transform:uppercase" aria-label="Journal">
+  <a href="index.html" style="text-decoration:none">&larr; Development journal</a>
+  <span style="opacity:0.7">Gas giants</span>
+</nav>
+
+
+<header class="hero">
+  <img src="img/gas/two_layers.jpg" alt="A gas giant made of two cloud layers: swirling copper clouds over a lime-green layer showing through the gaps">
+  <div class="hero-text">
+    <div class="eyebrow">Unity · volumetric clouds · a tutorial and a confession</div>
+    <h1>Clouds All the Way Down</h1>
+    <p class="dek">How our gas giants became stacks of swirling, glowing cloud layers you can actually fly into, and the long trail of good ideas we tried and threw away on the way there.</p>
+    <div class="meta"><span>Project: Majeric Solar System</span><span>Files: GasFlowBake.compute · Clouds.shader · CloudSettings.cs · LayeredGasGiantDesign.cs</span></div>
+  </div>
+</header>
+
+<div class="col">
+  <p>This started with one sentence: <strong>"I want to feel like I'm flying into a gas giant."</strong> Not orbiting one. Not admiring a pretty ball from a distance. Diving in, through layer after layer of cloud, until the light runs out.</p>
+  <p>We got there, but not in a straight line. Along the way we built a fluid-flow simulator, a painted gas envelope, a texture-based cloud deck, four stacked cloud decks, a quarter-of-the-planet-deep atmosphere and a borrowed sky shader, and we threw most of them away. This article explains the design we ended up with, step by step, and then walks through the graveyard, because the failures are where most of the learning happened.</p>
+  <p>It's written for C# and Unity developers who are newer to shaders. If you've read our <em>Painting the Milky Way</em> tutorial, some ideas (noise, compute shaders, "everything is a formula of position") will already be familiar.</p>
+  <div class="aside">
+    <span class="tag">A caricature, not a simulation</span>
+    <p>Our solar system is a caricature: small planets with exaggerated features. So the gas giants don't need to be accurate. They need to <em>feel</em> right, especially up close. That permission shaped every decision below.</p>
+  </div>
+
+  <h2>The recipe, at a glance</h2>
+  <p>Our finished gas giant has no solid surface and no painted texture you can bump your nose on. It's four things stacked inside each other:</p>
+</div>
+
+<div class="diagram col" role="img" aria-label="Cross-section of the gas giant: a murky liquid core from 0 to 0.8 of the radius, a lower cloud layer from 0.8 to 0.9, an upper cloud layer from 0.9 to 1.0, each with a haze that thins with height; a flow bake steers the swirls of both layers.">
+  <svg viewBox="0 0 690 330" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="coreGrad" cx="50%" cy="100%" r="100%">
+        <stop offset="0%" stop-color="#1a0a14"/>
+        <stop offset="100%" stop-color="#7a2a6e"/>
+      </radialGradient>
+    </defs>
+    <!-- quarter-circle cross-section from the centre (bottom left) -->
+    <path d="M 60 300 L 60 0 A 300 300 0 0 1 360 300 Z" fill="#c07a48" opacity="0.9"/>
+    <path d="M 60 300 L 60 30 A 270 270 0 0 1 330 300 Z" fill="#8cc64a" opacity="0.9"/>
+    <path d="M 60 300 L 60 60 A 240 240 0 0 1 300 300 Z" fill="url(#coreGrad)"/>
+    <text x="100" y="250" font-size="15" font-weight="700" fill="#f4dcef">Core</text>
+    <text x="100" y="270" font-size="13" fill="#e9c9e2">murky liquid, 0–0.8 R</text>
+    <text x="400" y="70" font-size="15" font-weight="700">Upper cloud layer</text>
+    <text x="400" y="90" font-size="13" class="muted">0.9–1.0 R, copper clouds + lighter haze</text>
+    <line x1="395" y1="78" x2="300" y2="78" class="arrow"/>
+    <text x="400" y="140" font-size="15" font-weight="700">Lower cloud layer</text>
+    <text x="400" y="160" font-size="13" class="muted">0.8–0.9 R, lime clouds + lighter haze</text>
+    <line x1="395" y1="148" x2="305" y2="148" class="arrow"/>
+    <text x="400" y="215" font-size="15" font-weight="700">Flow bake</text>
+    <text x="400" y="235" font-size="13" class="muted">a simulated wind map that bends</text>
+    <text x="400" y="253" font-size="13" class="muted">both layers into bands and storms</text>
+    <text x="60" y="322" class="mono muted" font-size="12">centre</text>
+    <text x="300" y="322" text-anchor="middle" class="mono muted" font-size="12">0.8</text>
+    <text x="330" y="322" text-anchor="middle" class="mono muted" font-size="12">0.9</text>
+    <text x="362" y="322" text-anchor="middle" class="mono muted" font-size="12">1.0 R</text>
+  </svg>
+</div>
+
+<div class="col">
+  <ol class="recap">
+    <li><strong>A flow bake.</strong> A simulated wind field, traced once on the GPU into a map of where every bit of gas has been. It gives the planet its bands, filaments and storms.</li>
+    <li><strong>Volumetric cloud layers.</strong> Real 3D clouds, raymarched through noise, stacked in shells. The flow bake steers them, but the shapes up close come from 3D noise, so there's no texture to run into.</li>
+    <li><strong>Haze that scatters light.</strong> Each layer is filled with a thin haze that behaves like a little sky: it glows in its own colour and filters the light passing through it.</li>
+    <li><strong>A murky core.</strong> The deepest part is a liquid sphere that gets darker the further you sink, so the dive has an ending.</li>
+  </ol>
+
+  <h2><span class="part">Part 1</span>A wind map: the flow bake</h2>
+  <p>Real gas giants look the way they do because of weather. Winds race east and west in alternating bands, the shear between them drags colours out into thin filaments, and storms wind everything into spirals. You can't get that look with noise alone; noise looks like noise. We needed something that <em>remembers</em> where the gas has been.</p>
+  <h3>Trace it backwards</h3>
+  <p>The obvious approach is to simulate the gas forward: take a coloured texture and push it around a little bit every frame. That blurs, because every step resamples the texture and smudges it a tiny bit, and after a few hundred steps everything is mush.</p>
+  <p>So we do it backwards. For each pixel of the planet we ask: <em>"where was the gas that's here now, a while ago?"</em> We start at the pixel and walk backwards through the wind field in small steps. When we arrive at the starting time, we look up what colour the gas had there. Nothing is ever resampled, so the filaments stay razor sharp.</p>
+</div>
+
+<div class="diagram col" role="img" aria-label="Backward tracing: a point on today's planet is traced backwards through the wind field, against the flow, to where it was at the start; it takes the colour of the band it started in.">
+  <svg viewBox="0 0 690 250" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ah1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker>
+    </defs>
+    <rect x="20" y="20" width="650" height="46" fill="#d9a06a"/>
+    <rect x="20" y="66" width="650" height="46" fill="#7a4a2c"/>
+    <rect x="20" y="112" width="650" height="46" fill="#ecd3b0"/>
+    <rect x="20" y="158" width="650" height="46" fill="#9a5a34"/>
+    <text x="28" y="40" font-size="12" fill="#2a1a10" class="mono">start: plain bands</text>
+    <path d="M 560 180 C 520 150, 470 170, 430 140 S 330 80, 280 95 S 190 120, 150 88" stroke="var(--ink)" stroke-width="2.5" fill="none" stroke-dasharray="6 5" marker-end="url(#ah1)"/>
+    <circle cx="560" cy="180" r="7" fill="var(--accent)" stroke="var(--ink)" stroke-width="2"/>
+    <circle cx="150" cy="88" r="7" fill="#7a4a2c" stroke="var(--ink)" stroke-width="2"/>
+    <text x="572" y="200" font-size="13" font-weight="700" fill="#1a0f08">this pixel, now</text>
+    <text x="100" y="80" font-size="13" font-weight="700" fill="#fbf1e6">where its gas started</text>
+    <text x="345" y="236" text-anchor="middle" font-size="13" class="muted">walk backwards through the wind, then take the colour of the band you land in</text>
+  </svg>
+</div>
+
+<div class="col">
+  <p>The wind field is made of three ingredients, all simple formulas of position:</p>
+  <ul>
+    <li><strong>Jets:</strong> east–west winds that flip direction from band to band. The shear between them makes the filaments.</li>
+    <li><strong>Turbulence:</strong> swirly "curl noise", which is noise differentiated in a way that makes the flow neither pile up nor spread out, like a real fluid.</li>
+    <li><strong>Storms:</strong> a handful of spinning vortices, each a little bump in a "stream function", with one very large one like the Great Red Spot.</li>
+  </ul>
+  <div class="file">GasFlowBake.compute</div>
+<pre><code>float3 velocity(float3 p, float t)
+{
+    <span class="cm">// Jets: east-west flow alternating from band to band</span>
+    float3 east = cross(float3(0, 1, 0), p);
+    float3 v = east * cos(p.y * bandCount * PI) * jetStrength;
+
+    <span class="cm">// Stream function gradient: turbulence plus storms. velocity = n x grad(psi)</span>
+    <span class="cm">// swirls around, never piling up or thinning out (divergence-free)</span>
+    float3 gradPsi = 0;
+    <span class="cm">// ... curl-noise octaves and vortex bumps add into gradPsi ...</span>
+    return v + cross(p, gradPsi);
+}
+
+<span class="cm">// Backward step (midpoint method, so the storms don't spiral outwards numerically)</span>
+float3 traceBack(float3 p, float t, float dt)
+{
+    float3 mid = normalize(p - velocity(p, t) * dt * 0.5);
+    return normalize(p - velocity(mid, t - dt * 0.5) * dt);
+}</code></pre>
+  <p>We run 300 of those steps per texel of a 6-sided cube map (1024 × 1024 per side), store the colour where each trace lands, and we're done. It takes a second or two on the GPU and only happens when you change a setting.</p>
+</div>
+
+<div class="lab col" id="lab">
+  <h3>Try it: wind a planet up</h3>
+  <p style="font-size:0.94rem;color:var(--muted);margin-bottom:0.8rem">A small 2D version of the same idea, running in your browser. Every pixel is traced backwards through jets, turbulence and three storms, then coloured by the band it started in. Drag <strong>History</strong> from 0 to see plain bands wind themselves into filaments and spirals.</p>
+  <canvas id="flowCanvas" width="360" height="180" aria-label="Simulated gas giant pattern"></canvas>
+  <div class="controls">
+    <div class="control"><label for="history">History <output id="historyOut">1.0</output></label><input type="range" id="history" min="0" max="3" step="0.1" value="1"></div>
+    <div class="control"><label for="jets">Jet strength <output id="jetsOut">1.0</output></label><input type="range" id="jets" min="0" max="2.5" step="0.1" value="1"></div>
+    <div class="control"><label for="turb">Turbulence <output id="turbOut">0.6</output></label><input type="range" id="turb" min="0" max="2" step="0.1" value="0.6"></div>
+    <div class="control"><label for="storms">Storm spin <output id="stormsOut">1.5</output></label><input type="range" id="storms" min="0" max="5" step="0.1" value="1.5"></div>
+  </div>
+  <div class="lab-row"><button type="button" id="reseed">New storms</button><span id="labStatus" aria-live="polite">Rendering…</span></div>
+</div>
+
+<div class="col">
+  <figure>
+    <img src="img/gas/flow_fixed.jpg" alt="Jupiter's flow bake, gas only: bands full of filaments, curls and storms, and a close-up of the swirls">
+    <figcaption>The flow bake on Jupiter, painted directly onto the gas, from orbit and up close.</figcaption>
+  </figure>
+  <p>In the finished design, the bake isn't painted onto anything anymore. It's a <strong>guide</strong> for the clouds: which way each bit of cloud has been bent, where the storms are, and which parts are bright zones or dark belts. We'll see why in the failures section. Spoiler: textures don't survive close-ups.</p>
+
+  <h2><span class="part">Part 2</span>Cloud layers you can fly through</h2>
+  <p>The clouds are volumetric: for every pixel, the shader walks along the view ray through a shell around the planet, asking at each step "how much cloud is here?", and adds up how much light that cloud scatters toward the camera. This part is adapted from Sebastian Lague's clouds in his Terraforming project (MIT licensed): 3D Worley noise, a second little march toward the sun for self-shadowing, and a phase function that makes clouds glow when you look toward the sun.</p>
+  <p>Two things make them gas-giant clouds:</p>
+  <h3>The flow bends the noise</h3>
+  <p>Instead of sampling the 3D noise at the point itself, each layer samples it <em>where the gas came from</em>, a short while back in the flow bake. Puffy noise comes out sheared along the jets and wound around the storms.</p>
+</div>
+
+<div class="wide">
+  <figure>
+    <img src="img/gas/clouds_warp.jpg" alt="Left: clouds from plain noise, puffy blobs. Right: the same clouds bent by the flow, swept into curved streaks that wrap around storms.">
+    <figcaption>Left: the clouds ignore the flow and are puffy blobs. Right: the same noise read through the flow bake, swept into streaks and curled around the storms.</figcaption>
+  </figure>
+</div>
+
+<div class="col">
+  <h3>Several layers, one march</h3>
+  <p>A planet can have up to four layers, each its own <code>CloudSettings</code> asset with its own height, colour, coverage and speed. They're all marched together in a single pass, so an upper layer hides and shadows a lower one correctly, and the gaps show the colour underneath. The march is also layer-aware: in the clear air between layers it jumps straight to the next layer's boundary, and inside a layer it takes a fixed number of steps across its thickness. Every layer gets enough samples, and none are wasted on empty space.</p>
+  <div class="file">Clouds.shader</div>
+<pre><code>float thickness = layerThicknessAt(length(rayPos));
+if (thickness &lt;= 0)
+{
+    <span class="cm">// Clear air: jump to where the next layer starts</span>
+    t += distanceToNextBoundary(rayPos, rayDir) + 0.01;
+    continue;
+}
+
+<span class="cm">// Inside a layer: a fraction of its thickness, growing gently with distance</span>
+float stepSize = thickness / stepsPerLayer * (1 + distanceFromCamera / (UNITS * 1.5));</code></pre>
+
+  <h2><span class="part">Part 3</span>Haze that behaves like a sky</h2>
+  <p>With just clouds, the gaps between them are empty, and you see straight through to whatever is below, or to black. So each layer is filled with a thin haze. The fun part is <em>how</em> the haze behaves: it scatters light like Earth's sky scatters blue.</p>
+  <ul>
+    <li><strong>The haze colour is the colour it scatters.</strong> Thin haze glows in that colour.</li>
+    <li><strong>Light passing through loses that colour.</strong> So sunlight reaching deeper layers is filtered, like a sunset, and whatever you see <em>through</em> the haze is tinted the opposite way.</li>
+    <li><strong>It gets thinner with height</strong>, densest at the base of each layer.</li>
+  </ul>
+  <p>To make that work, light has to be tracked separately for red, green and blue. Transmittance (how much of what's behind still gets through) becomes a colour instead of a single number:</p>
+  <div class="file">Clouds.shader, inside the march</div>
+<pre><code><span class="cm">// Light scattered towards the camera per unit length: clouds (grey scattering, tinted</span>
+<span class="cm">// by their colour) and haze (scattering its own colour, with the sky's phase function)</span>
+float3 source = cloud * cloudColour * (sun * phaseVal + skyColour)
+              + hazeExtinction * (sun * hazePhase + skyColour);
+
+float3 extinction = cloud * lightAbsorptionThroughCloud + hazeExtinction;
+float3 stepTransmittance = exp(-extinction * stepSize);   <span class="cm">// per colour channel</span>
+
+<span class="cm">// Exact over the step for a constant medium</span>
+lightEnergy += transmittance * source * (1 - stepTransmittance) / max(extinction, 1e-5);
+transmittance *= stepTransmittance;</code></pre>
+  <div class="aside">
+    <span class="tag">Why divide by extinction?</span>
+    <p>The simple version, <code>energy += source * stepSize</code>, assumes nothing blocks light within a single step. With thick haze and big steps, that overshoots and things glow too brightly. The formula above is the exact answer for a step of uniform fog, and it gracefully becomes <code>source * stepSize</code> when the fog is thin. It's a one-line change that removes a whole class of "why is this so bright?" bugs.</p>
+  </div>
+  <p>The cloud pass writes two images: the scattered light, and the per-channel transmittance. The final composite multiplies what's behind by that transmittance before adding the light, which is how the core seen through lilac haze comes out tinted.</p>
+  <div class="pair">
+    <figure><img src="img/gas/haze.jpg" alt="Copper clouds with a pale haze filling the gaps and glowing at the edge of the planet"><figcaption>One layer with haze: the gaps fill with a soft glow instead of black.</figcaption></figure>
+    <figure><img src="img/gas/scatter.jpg" alt="Six views: from orbit, the terminator, close up, inside the copper layer, inside the lime layer looking up, and deep at dusk"><figcaption>Scattering haze from orbit down into the layers.</figcaption></figure>
+  </div>
+
+  <h2><span class="part">Part 4</span>A floor you can sink into</h2>
+  <p>The dive needs an ending. Below the lowest layer sits a liquid core, reusing the ocean shader from Sebastian's project: its colour darkens with how far you're looking into it, from a surface colour to a deep colour. We switched off everything that made it look like water (waves, specular highlights) and added one thing: the deeper the <em>camera</em> goes below the surface, the darker everything gets. Less light, as you'd expect a mile down.</p>
+<pre><code><span class="cm">// OceanEffect.shader: below the surface, less light reaches the deeper the camera goes</span>
+finalCol.rgb *= exp(min(0, dstAboveWater) / planetScale * depthDarkening);</code></pre>
+  <figure>
+    <img src="img/gas/core.jpg" alt="The gas giant with copper clouds over lime, the dark core visible through the gaps">
+    <figcaption>Copper over lime over the core. The core blocks the view through the middle, so the night side is properly dark.</figcaption>
+  </figure>
+
+  <h2><span class="part">Part 5</span>One design, a family of planets</h2>
+  <p>Once Jupiter worked, the design went into an editor tool, <code>LayeredGasGiantDesign</code>, that applies it to any gas giant: two layers made from Jupiter's, a core, the flow bake switched on, and the gas envelope hidden. Each planet keeps its own colours and a flow style that suits it: many calm bands for Saturn, almost none for Uranus, a big dark spot for Neptune.</p>
+  <figure>
+    <img src="img/gas/family.jpg" alt="Five gas giants from orbit and close up: gold Saturn with rings, cyan Uranus, blue Neptune, lavender Sleeping Giant, copper and lime Jupiter">
+    <figcaption>Saturn, Uranus, Neptune, the Sleeping Giant and Jupiter, from orbit and up close.</figcaption>
+  </figure>
+
+  <h2>A history of our failures</h2>
+  <p>Here's the honest part. The design above is roughly the tenth thing we tried. Each of these looked promising, most of them looked good in a still screenshot, and each taught us something. They're in the order we hit them.</p>
+
+  <div class="failures">
+    <div class="failure">
+      <div class="n">01</div>
+      <div>
+        <span class="verdict dropped">dropped</span>
+        <h3>White flecks on a painted planet</h3>
+        <p>Our first gas giant was a gas envelope: a raymarched haze with bands of colour painted in by noise, with Earth-style white clouds sprinkled on top. The clouds looked like dandruff: white flecks sitting <em>on</em> the planet rather than being part of it.</p>
+        <figure><img src="img/gas/fail_flecks.jpg" alt="Contact sheet of planets with clouds; on the gas giants, the clouds are small white flecks"></figure>
+        <p class="lesson">Clouds on a gas giant should share its colours and live inside its gas, not on top of it.</p>
+      </div>
+    </div>
+
+    <div class="failure">
+      <div class="n">02</div>
+      <div>
+        <span class="verdict fixed">fixed</span>
+        <h3>The radial smear</h3>
+        <p>The first flow bake came out with streaks radiating from the centre of the screen, as if the planet were a zoom-blurred photo. The gas is a thick see-through shell, and each step along a view ray read the 2D bake at a slightly different spot, smearing it along the ray.</p>
+        <figure><img src="img/gas/fail_radial.jpg" alt="The first flow bake: the pattern is smeared into streaks radiating from the middle of the view"></figure>
+        <p class="lesson">A flat map painted into a thick volume needs to be read once per pixel, where the ray meets the visible surface, not at every step.</p>
+      </div>
+    </div>
+
+    <div class="failure">
+      <div class="n">03</div>
+      <div>
+        <span class="verdict fixed">fixed</span>
+        <h3>Contour lines everywhere</h3>
+        <p>Next, every filament had a fringe of false colour, like a topographic map. We were storing a <em>position on the colour gradient</em> in the bake, not a colour. Where a cream filament sat next to a dark brown one, the GPU's texture filtering blended the two positions and landed on the rust colour in between, drawing an outline that never existed.</p>
+        <figure><img src="img/gas/fail_contours.jpg" alt="Gas pattern with stepped, outlined filaments and a hairy fringe around the planet"></figure>
+        <p class="lesson">Never interpolate an index into a palette. Bake the colours themselves.</p>
+      </div>
+    </div>
+
+    <div class="failure">
+      <div class="n">04</div>
+      <div>
+        <span class="verdict fixed">fixed</span>
+        <h3>Black holes on the terminator</h3>
+        <p>Along the day–night line, clouds turned into pitch-black blobs. Clouds were drawn <em>over</em> the finished gas image, so an unlit cloud also hid the sunlit gas in front of it. We spent a while debugging the lighting maths before realising the maths was fine and the drawing order was the problem.</p>
+        <figure><img src="img/gas/fail_holes.jpg" alt="Close-up of a planet's edge with black, cloud-shaped holes"></figure>
+        <p class="lesson">When two see-through effects are drawn one after another, each one can wrongly hide the other. Watch the order.</p>
+      </div>
+    </div>
+
+    <div class="failure">
+      <div class="n">05</div>
+      <div>
+        <span class="verdict dropped">dropped</span>
+        <h3>The texture wall</h3>
+        <p>This is the big one. From orbit, the flow-baked planet looked fantastic. Up close, it was a texture: smooth smears of colour with a knitted grain, like pressing your face against a painted backdrop. Each texel covered 20 to 57 units of planet, and there was simply no more detail in it.</p>
+        <div class="pair">
+          <figure><img src="img/gas/flow_distance.jpg" alt="The flow-baked gas giant from a distance, full of swirling storms"><figcaption>From a distance: gorgeous.</figcaption></figure>
+          <figure><img src="img/gas/fail_texture_wall.jpg" alt="Up close, the same planet is smooth smears with a knitted texture"><figcaption>Up close: a painted wall.</figcaption></figure>
+        </div>
+        <p class="lesson">A texture will look great from a distance, but it will never work flying into it. Anything you want to fly into has to be a volume with detail at every scale.</p>
+      </div>
+    </div>
+
+    <div class="failure">
+      <div class="n">06</div>
+      <div>
+        <span class="verdict dropped">dropped</span>
+        <h3>Finer turbulence, traced per pixel</h3>
+        <p>Our attempt to rescue the texture: continue the simulation at finer scales for every pixel, adding small eddies below the texel size. Every octave of eddies ignored which way the gas was actually flowing, so instead of fine filaments we got crunchy, wiggly camouflage.</p>
+        <figure><img src="img/gas/fail_camo.jpg" alt="Three columns comparing no extra detail, moderate and strong fine turbulence; the turbulent versions look like camouflage"></figure>
+        <p class="lesson">Detail that doesn't know about the big picture destroys the big picture. We stopped polishing the texture and changed direction.</p>
+      </div>
+    </div>
+
+    <div class="failure">
+      <div class="n">07</div>
+      <div>
+        <span class="verdict fixed">fixed</span>
+        <h3>Falling through the floor</h3>
+        <p>Diving below the visible deck, the whole screen snapped to one flat brown. Inside the deck's sphere, every view ray "met" it at the camera itself, so every pixel read the same texel. We fixed it, and added murk: the pattern blends into one colour with depth, and the light fades.</p>
+        <div class="pair">
+          <figure><img src="img/gas/fail_descent.jpg" alt="Descent sequence before the fix: a sudden switch to flat grey below the deck"><figcaption>Before: a hard switch to flat grey.</figcaption></figure>
+          <figure><img src="img/gas/descent_murk.jpg" alt="Descent sequence after the fix: the bands blur into a thickening fog"><figcaption>After: a gradual murk.</figcaption></figure>
+        </div>
+        <p class="lesson">We kept this idea. The core in the final design gets darker with depth in the same way.</p>
+      </div>
+    </div>
+
+    <div class="failure">
+      <div class="n">08</div>
+      <div>
+        <span class="verdict dropped">dropped</span>
+        <h3>Four decks, like the real Jupiter</h3>
+        <p>Real Jupiter has cloud decks at different heights: white ammonia on top, rust in the middle, blue-grey water clouds below. We built exactly that, four layers, and it was blown out, overexposed and pastel. The stacked layers piled up far too much scattered light, and they sat on top of a painted gas envelope that still dominated the view from orbit.</p>
+        <figure><img src="img/gas/fail_decks.jpg" alt="A gas giant with four cloud layers, overexposed white with rust and blue patches"></figure>
+        <p class="lesson">The layered-cloud system was right; hanging it on top of the old gas envelope was wrong. Keep the machinery, drop the scaffolding.</p>
+      </div>
+    </div>
+
+    <div class="failure">
+      <div class="n">09</div>
+      <div>
+        <span class="verdict dropped">dropped</span>
+        <h3>Layers a quarter of the planet deep</h3>
+        <p>For a longer, more dramatic dive, we made each of four layers a quarter of the planet's radius thick. The planet turned into a hairy ball, and inside the layers everything smeared into vertical columns. Everything guiding the clouds was a 2D map with no idea of height, and in a layer that deep, the 2D pattern gets extruded straight down through thousands of units.</p>
+        <figure><img src="img/gas/fail_deep.jpg" alt="Eight views of the deep-layer experiment: a fuzzy, hairy planet and vertical streaks inside the layers"></figure>
+        <p class="lesson">2D guidance only works in thin 3D. Deep volumes need their shape to vary with height too.</p>
+      </div>
+    </div>
+
+    <div class="failure">
+      <div class="n">10</div>
+      <div>
+        <span class="verdict fixed">fixed</span>
+        <h3>The speckle</h3>
+        <p>For a while, every cloud was peppered with tiny holes, and we kept blaming "grain" and adding blur. It was a floating-point bug. Rays start exactly on a layer's outer sphere; rounding put some a hair outside, the march decided they were in clear air, and it jumped them straight across the layer.</p>
+        <figure><img src="img/gas/fail_speckle.jpg" alt="Before and after: clouds peppered with dark specks, then clean"></figure>
+        <p class="lesson">When a random-looking artefact survives every smoothing trick, suspect a precision bug at a boundary.</p>
+      </div>
+    </div>
+
+    <div class="failure">
+      <div class="n">11</div>
+      <div>
+        <span class="verdict dropped">dropped</span>
+        <h3>A real atmosphere on top</h3>
+        <p>To give the layers depth and a glowing edge, we wrapped them in Sebastian's actual atmospheric scattering shader. It left a hard rim where the atmosphere's "ground" met the soft clouds, and a dark band beyond it. Tinting it to match the planet made it worse: a warm-coloured sky filters the sunlight <em>through</em> it the opposite way, so the clouds went blue-green.</p>
+        <div class="pair">
+          <figure><img src="img/gas/fail_rim.jpg" alt="The layered planet inside a thick blue atmosphere band"><figcaption>A thick blue band around the planet.</figcaption></figure>
+          <figure><img src="img/gas/fail_rim_scene.jpg" alt="Close-up of the edge: a hard ring and a dark band between the clouds and the atmosphere's glow"><figcaption>The hard rim where a solid "ground" meets soft clouds.</figcaption></figure>
+        </div>
+        <p class="lesson">A separate shell on top of soft layers always leaves a seam. We moved the scattering <em>into</em> the layers' own haze instead, which is Part 3.</p>
+      </div>
+    </div>
+  </div>
+
+  <h2>Why we chose clouds all the way down</h2>
+  <p>Put the failures side by side and a pattern appears. Everything that broke was a <strong>surface pretending to be a volume</strong>: a painted envelope, a baked texture, a flat map extruded into depth, an atmosphere with a solid floor. They all looked good from orbit and fell apart when you got close, which is exactly where our goal lived.</p>
+  <p>So the design flips the roles:</p>
+  <ul>
+    <li><strong>The volume is the picture.</strong> Everything you see is 3D cloud and haze with detail at every distance.</li>
+    <li><strong>The bake is only a guide.</strong> Large-scale things (which way the wind blew, where the storms are) stay smooth however close you get, so there's no texel to hit.</li>
+    <li><strong>Colour and depth come from stacking.</strong> Two layers of different colours, with haze between, give colour variety and parallax from one mechanism, the way looking down through gaps in real clouds does.</li>
+    <li><strong>No shells, no floors.</strong> Scattering happens inside the haze, so there's no seam anywhere.</li>
+  </ul>
+  <p>And, since it's a caricature, we could make choices a real planet wouldn't: copper over lime green, a lilac haze, a magenta core. It doesn't have to be right. It has to feel like diving into something enormous.</p>
+
+  <h2>Recap</h2>
+  <ol class="recap">
+    <li>Trace a wind field <em>backwards</em> to get sharp filaments and storms without numerical blur.</li>
+    <li>Use that bake to guide volumetric cloud layers, not as a texture to look at.</li>
+    <li>March all layers in one pass, jumping through clear air, so layers occlude and shadow each other.</li>
+    <li>Fill each layer with haze that scatters its own colour, tracking light per colour channel.</li>
+    <li>End the dive in a murky core that darkens with depth.</li>
+    <li>When a screenshot looks great but the experience doesn't, trust the experience.</li>
+  </ol>
+  <p>Still on our list: the new planets come out a little pastel, Neptune's dark spot is too subtle, and we haven't measured the performance cost of all this marching yet. Next time.</p>
+
+  <div class="footer">
+    <p>Built on Sebastian Lague's Solar System project; volumetric clouds adapted from his Terraforming project (MIT License). The backward-tracing flow bake follows the idea behind Stephen Cameron's Gaseous Giganticus. All screenshots are from the Majeric Solar System project, including the broken ones.</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  // A 2D periodic domain [0, 2) x [0, 1]: x wraps, y is latitude (0 = south pole, 1 = north)
+  var canvas = document.getElementById('flowCanvas');
+  var ctx = canvas.getContext('2d');
+  var W = canvas.width, H = canvas.height;
+  var image = ctx.createImageData(W, H);
+  var status = document.getElementById('labStatus');
+  var BANDS = 7;
+  var storms = [];
+  function makeStorms() {
+    storms = [];
+    for (var i = 0; i < 4; i++) {
+      var big = i === 0;
+      storms.push({
+        x: Math.random() * 2,
+        y: 0.2 + Math.random() * 0.6,
+        r: big ? 0.09 : 0.03 + Math.random() * 0.04,
+        s: (Math.random() < 0.5 ? -1 : 1)
+      });
+    }
+  }
+  makeStorms();
+
+  // Colour ramp: dark belts and cream zones, with a copper accent
+  var ramp = [[0.36, 0.2, 0.11], [0.76, 0.5, 0.3], [0.95, 0.86, 0.7], [0.62, 0.32, 0.17], [0.98, 0.93, 0.84]];
+  function rampColour(t) {
+    t = Math.max(0, Math.min(1, t)) * (ramp.length - 1);
+    var i = Math.min(ramp.length - 2, Math.floor(t)), f = t - i;
+    return [0, 1, 2].map(function (c) { return ramp[i][c] + (ramp[i + 1][c] - ramp[i][c]) * f; });
+  }
+
+  var p = {};
+  function read() {
+    ['history', 'jets', 'turb', 'storms'].forEach(function (id) {
+      p[id] = parseFloat(document.getElementById(id).value);
+      document.getElementById(id + 'Out').textContent = p[id].toFixed(1);
+    });
+  }
+
+  // Velocity: jets + turbulence (from a stream function of travelling sine waves) + storms
+  function vel(x, y, t) {
+    var u = Math.cos(y * BANDS * Math.PI) * p.jets * 0.6 * Math.sin(y * Math.PI);
+    var v = 0;
+    // Stream function psi = sum a sin(kx x + ky y + w t); velocity = (dpsi/dy, -dpsi/dx)
+    var waves = [[3, 5, 0.7, 1.0], [5, 3, 1.3, 2.1], [7, 9, 0.9, 4.3], [11, 6, 1.7, 0.4]];
+    for (var i = 0; i < waves.length; i++) {
+      var kx = waves[i][0] * Math.PI, ky = waves[i][1] * Math.PI, w = waves[i][2], ph = waves[i][3];
+      var a = p.turb * 0.05 / (1 + i * 0.6);
+      var c = Math.cos(kx * x + ky * y + w * t + ph);
+      u += a * ky * c;
+      v -= a * kx * c;
+    }
+    for (var s = 0; s < storms.length; s++) {
+      var st = storms[s];
+      var dx = x - st.x; dx -= Math.round(dx / 2) * 2;
+      var dy = y - st.y;
+      var r2 = st.r * st.r;
+      var e = Math.exp(-(dx * dx + dy * dy) / r2);
+      var strength = st.s * p.storms * st.r * 0.9;
+      // psi = strength * e: dpsi/dy = strength * e * (-2 dy / r2), dpsi/dx = strength * e * (-2 dx / r2)
+      u += strength * e * (-2 * dy / r2);
+      v -= strength * e * (-2 * dx / r2);
+    }
+    return [u, v];
+  }
+
+  function colourAt(px, py) {
+    var x = (px + 0.5) / W * 2, y = 1 - (py + 0.5) / H;
+    var total = p.history;
+    var steps = Math.max(1, Math.round(total * 40));
+    var dt = total / steps;
+    var t = total;
+    for (var i = 0; i < steps; i++) {
+      var k1 = vel(x, y, t);
+      var mx = x - k1[0] * dt * 0.5, my = y - k1[1] * dt * 0.5;
+      var k2 = vel(mx, my, t - dt * 0.5);
+      x -= k2[0] * dt; y -= k2[1] * dt;
+      y = Math.max(0, Math.min(1, y));
+      t -= dt;
+    }
+    var band = Math.sin(y * BANDS * Math.PI) * 0.5 + 0.5;
+    var stormDye = 0;
+    for (var s = 0; s < storms.length; s++) {
+      var dx = x - storms[s].x; dx -= Math.round(dx / 2) * 2;
+      var dy = y - storms[s].y;
+      stormDye = Math.max(stormDye, Math.exp(-(dx * dx + dy * dy) / (storms[s].r * storms[s].r * 0.4)));
+    }
+    var coord = band * 0.85 + Math.sin(x * 9 + y * 13) * 0.05 + 0.05;
+    coord = coord + (0.62 - coord) * stormDye * 0.9;
+    var c = rampColour(coord);
+    // Shade toward the poles
+    var shade = 0.55 + 0.45 * Math.sin(Math.max(0.02, Math.min(0.98, 1 - (py + 0.5) / H)) * Math.PI);
+    return [c[0] * shade * 255, c[1] * shade * 255, c[2] * shade * 255];
+  }
+
+  var job = 0;
+  function render() {
+    read();
+    var myJob = ++job, row = 0, started = performance.now();
+    status.textContent = 'Rendering…';
+    function chunk() {
+      if (myJob !== job) return;
+      var end = Math.min(H, row + 10);
+      for (; row < end; row++) {
+        for (var x = 0; x < W; x++) {
+          var c = colourAt(x, row), k = (row * W + x) * 4;
+          image.data[k] = c[0]; image.data[k + 1] = c[1]; image.data[k + 2] = c[2]; image.data[k + 3] = 255;
+        }
+      }
+      ctx.putImageData(image, 0, 0);
+      if (row < H) {
+        requestAnimationFrame(chunk);
+      } else {
+        status.textContent = 'Traced ' + (W * H).toLocaleString() + ' pixels backwards in ' + Math.round(performance.now() - started) + ' ms.';
+      }
+    }
+    chunk();
+  }
+
+  var timer = 0;
+  ['history', 'jets', 'turb', 'storms'].forEach(function (id) {
+    document.getElementById(id).addEventListener('input', function () {
+      read();
+      clearTimeout(timer);
+      timer = setTimeout(render, 120);
+    });
+  });
+  document.getElementById('reseed').addEventListener('click', function () { makeStorms(); render(); });
+  render();
+})();
+</script>

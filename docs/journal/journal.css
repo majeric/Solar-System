@@ -1,0 +1,273 @@
+/* The development journal's shared look. Same family as docs/galaxy (Bricolage Grotesque, IBM Plex Sans,
+   JetBrains Mono, dark-first), with the journal's own accent: the cyan of Fair Weather's glass and HUD. */
+:root {
+  color-scheme: dark;
+  --bg: #0b0e14;
+  --surface: #121724;
+  --surface-2: #1a2031;
+  --ink: #e9e7f0;
+  --muted: #a3a6bb;
+  --faint: #6f7489;
+  --line: #262c3f;
+  --accent: #7fd8c9;
+  --accent-ink: #0b0e14;
+  --warm: #f0b46a;
+  --bad: #f08a7a;
+  --good: #8fdc9a;
+  --code-bg: #0e121c;
+  --code-ink: #d9dcea;
+  --code-comment: #7c8199;
+  --callout: #141b28;
+  --shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg: #f4f5f8;
+    --surface: #ffffff;
+    --surface-2: #e9ecf2;
+    --ink: #171a24;
+    --muted: #545a70;
+    --faint: #858aa0;
+    --line: #d8dbe5;
+    --accent: #0f7a6d;
+    --accent-ink: #ffffff;
+    --warm: #a8621c;
+    --bad: #b43d2c;
+    --good: #2d7d3c;
+    --code-bg: #171b28;
+    --code-ink: #e1e4f0;
+    --code-comment: #8d93ad;
+    --callout: #e8f2f0;
+    --shadow: 0 10px 30px rgba(20, 30, 50, 0.12);
+  }
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f5f8;
+  --surface: #ffffff;
+  --surface-2: #e9ecf2;
+  --ink: #171a24;
+  --muted: #545a70;
+  --faint: #858aa0;
+  --line: #d8dbe5;
+  --accent: #0f7a6d;
+  --accent-ink: #ffffff;
+  --warm: #a8621c;
+  --bad: #b43d2c;
+  --good: #2d7d3c;
+  --code-bg: #171b28;
+  --code-ink: #e1e4f0;
+  --code-comment: #8d93ad;
+  --callout: #e8f2f0;
+  --shadow: 0 10px 30px rgba(20, 30, 50, 0.12);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b0e14;
+  --surface: #121724;
+  --surface-2: #1a2031;
+  --ink: #e9e7f0;
+  --muted: #a3a6bb;
+  --faint: #6f7489;
+  --line: #262c3f;
+  --accent: #7fd8c9;
+  --accent-ink: #0b0e14;
+  --warm: #f0b46a;
+  --bad: #f08a7a;
+  --good: #8fdc9a;
+  --code-bg: #0e121c;
+  --code-ink: #d9dcea;
+  --code-comment: #7c8199;
+  --callout: #141b28;
+  --shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 17px;
+  line-height: 1.65;
+  padding-inline: 20px;
+  padding-block: 0 80px;
+}
+.page { max-width: 1080px; margin: 0 auto; }
+.col { max-width: 690px; margin: 0 auto; }
+.wide { max-width: 1000px; margin-inline: auto; }
+
+h1, h2, h3 {
+  font-family: "Bricolage Grotesque", "IBM Plex Sans", system-ui, sans-serif;
+  text-wrap: balance;
+  line-height: 1.1;
+  margin: 0;
+}
+h1 { font-size: clamp(2.4rem, 6.5vw, 4.2rem); font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: clamp(1.55rem, 3.4vw, 2.1rem); font-weight: 700; margin-top: 3.2rem; margin-bottom: 0.9rem; }
+h3 { font-size: 1.18rem; font-weight: 700; margin-top: 2rem; margin-bottom: 0.5rem; }
+p { margin: 0 0 1.05rem; }
+a { color: var(--accent); text-underline-offset: 0.18em; }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+strong { font-weight: 600; }
+ul, ol { padding-left: 1.3rem; margin: 0 0 1.05rem; }
+li { margin-bottom: 0.35rem; }
+code {
+  font-family: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  font-size: 0.85em;
+  background: var(--surface-2);
+  padding: 0.08em 0.35em;
+  border-radius: 4px;
+}
+hr { border: 0; border-top: 1px solid var(--line); margin: 3rem 0; }
+
+/* The journal's running header */
+.topbar {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+  max-width: 1080px; margin: 0 auto; padding-block: 18px;
+  font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--faint);
+}
+.topbar a { color: var(--muted); text-decoration: none; }
+.topbar a:hover { color: var(--accent); }
+
+.eyebrow {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--accent); margin-bottom: 0.7rem;
+}
+
+/* Entry hero: the finished result, full bleed, with the title set over its foot */
+.hero { position: relative; margin-inline: -20px; margin-bottom: 2.2rem; }
+.hero img { display: block; width: 100%; height: clamp(240px, 44vw, 500px); object-fit: cover; }
+.hero::after {
+  content: ""; position: absolute; inset: auto 0 0 0; height: 60%;
+  background: linear-gradient(to bottom, transparent, var(--bg));
+  pointer-events: none;
+}
+.hero-text { position: relative; z-index: 1; max-width: 1080px; margin: -110px auto 0; padding-inline: 20px; }
+.hero h1 { text-shadow: 0 2px 24px rgba(5, 6, 12, 0.35); }
+.hero .eyebrow { display: inline-block; background: var(--bg); padding: 4px 9px; border-radius: 5px; }
+.dek { max-width: 640px; font-size: 1.15rem; color: var(--muted); margin-top: 1.2rem; }
+
+/* At a glance: the entry's real numbers */
+.glance {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px;
+  background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+  margin: 1.8rem 0 0.5rem;
+}
+.glance div { background: var(--surface); padding: 14px 16px; }
+.glance b {
+  display: block; font-family: "Bricolage Grotesque", sans-serif; font-size: 1.5rem; font-weight: 700;
+  font-variant-numeric: tabular-nums; color: var(--ink); line-height: 1.15;
+}
+.glance span { font-size: 0.82rem; color: var(--muted); }
+
+.files { font-size: 0.86rem; color: var(--muted); margin-top: 1rem; }
+.files code { font-size: 0.8rem; }
+
+/* Figures */
+figure { margin: 2rem 0; }
+figure img { display: block; width: 100%; border-radius: 8px; background: var(--surface-2); cursor: zoom-in; }
+figcaption { font-size: 0.88rem; color: var(--muted); margin-top: 0.6rem; font-style: italic; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-block: 2rem; }
+.pair figure { margin: 0; }
+.label {
+  display: inline-block; font-family: "JetBrains Mono", monospace; font-size: 0.7rem; font-style: normal;
+  letter-spacing: 0.12em; text-transform: uppercase; padding: 2px 7px; border-radius: 4px; margin-right: 6px;
+  vertical-align: 1px;
+}
+.label.target { background: var(--warm); color: var(--accent-ink); }
+.label.result { background: var(--accent); color: var(--accent-ink); }
+.label.bug { background: var(--bad); color: var(--accent-ink); }
+
+/* Target against result: drag the handle across */
+.compare { position: relative; overflow: hidden; border-radius: 8px; background: var(--surface-2); user-select: none; touch-action: pan-y; }
+.compare img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; cursor: ew-resize; border-radius: 0; }
+.compare .over { position: absolute; inset: 0; clip-path: inset(0 50% 0 0); }
+.compare .over img { height: 100%; }
+.compare .handle { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: var(--ink); pointer-events: none; }
+.compare .handle::after {
+  content: "\2194"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--ink); color: var(--bg); font-size: 18px;
+}
+.compare .tag { position: absolute; top: 10px; font-family: "JetBrains Mono", monospace; font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; padding: 3px 8px; border-radius: 4px; }
+.compare .tag.l { left: 10px; background: var(--warm); color: var(--accent-ink); }
+.compare .tag.r { right: 10px; background: var(--accent); color: var(--accent-ink); }
+
+/* How it went: the working process, attempt by attempt */
+.process { list-style: none; padding: 0; margin: 1.4rem 0 2rem; position: relative; }
+.process::before { content: ""; position: absolute; left: 9px; top: 6px; bottom: 6px; width: 2px; background: var(--line); }
+.process li { position: relative; padding-left: 34px; margin-bottom: 1.1rem; }
+.process li::before {
+  content: ""; position: absolute; left: 3px; top: 7px; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--bg); border: 2px solid var(--faint);
+}
+.process li.tried::before { border-color: var(--warm); }
+.process li.broke::before { border-color: var(--bad); background: var(--bad); }
+.process li.fixed::before { border-color: var(--good); background: var(--good); }
+.process li.ask::before { border-color: var(--accent); background: var(--accent); }
+.process .state {
+  font-family: "JetBrains Mono", monospace; font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; margin-right: 8px;
+}
+.process li.tried .state { color: var(--warm); }
+.process li.broke .state { color: var(--bad); }
+.process li.fixed .state { color: var(--good); }
+.process li.ask .state { color: var(--accent); }
+
+/* A quote from the conversation that steered the work */
+.said {
+  margin: 1.6rem 0; padding: 14px 18px; border-left: 3px solid var(--warm); background: var(--callout); border-radius: 0 8px 8px 0;
+}
+.said p { margin: 0; font-size: 1.02rem; }
+.said cite { display: block; margin-top: 6px; font-size: 0.8rem; color: var(--muted); font-style: normal; font-family: "JetBrains Mono", monospace; letter-spacing: 0.05em; }
+
+.callout { background: var(--callout); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; margin: 1.6rem 0; }
+.callout p:last-child { margin-bottom: 0; }
+
+pre {
+  background: var(--code-bg); color: var(--code-ink); border-radius: 10px; padding: 16px 18px; overflow-x: auto;
+  font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; font-size: 0.82rem; line-height: 1.55; margin: 1.4rem 0;
+}
+pre code { background: none; padding: 0; font-size: inherit; color: inherit; }
+pre .c { color: var(--code-comment); }
+
+/* Live demos */
+.demo { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin: 2rem 0; box-shadow: var(--shadow); }
+.demo h3 { margin-top: 0; }
+.demo canvas { display: block; width: 100%; max-width: 100%; border-radius: 8px; background: var(--code-bg); }
+.controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 22px; margin-top: 14px; }
+.controls label { display: grid; gap: 4px; font-size: 0.86rem; color: var(--muted); }
+.controls output { font-family: "JetBrains Mono", monospace; color: var(--ink); font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.readout { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 12px; font-family: "JetBrains Mono", monospace; font-size: 0.86rem; }
+.readout b { color: var(--accent); font-weight: 600; }
+
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+.table-wrap { overflow-x: auto; margin: 1.4rem 0; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: "JetBrains Mono", monospace; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+td { font-variant-numeric: tabular-nums; }
+
+/* Next and previous entries */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 3rem; }
+.pager a { display: block; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; text-decoration: none; color: var(--ink); background: var(--surface); }
+.pager a:hover { border-color: var(--accent); }
+.pager small { display: block; color: var(--faint); font-family: "JetBrains Mono", monospace; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; }
+.pager .next { text-align: right; }
+.credit { font-size: 0.86rem; color: var(--muted); font-style: italic; margin-top: 2.4rem; }
+
+/* Enlarged image */
+.lightbox { position: fixed; inset: 0; background: rgba(4, 6, 10, 0.92); display: grid; place-items: center; z-index: 50; padding: 20px; cursor: zoom-out; }
+.lightbox img { max-width: 100%; max-height: 100%; border-radius: 6px; }
+
+@media (max-width: 560px) {
+  body { font-size: 16px; }
+  .pager { grid-template-columns: 1fr; }
+  .pager .next { text-align: left; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

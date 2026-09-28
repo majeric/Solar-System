@@ -12,6 +12,22 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0c16cb6259141fb49b04c92c36d8ffd1, type: 3}
   m_Name: Generation Settings
   m_EditorClassIdentifier: Assembly-CSharp-Editor::FairWeather.Generation.GenerationSettings
+  landUse:
+    lloydIterations: 3
+    jitter: 0.8
+    rasterStep: 5
+    cityJitter: 0.12
+    lakeReach: 3
+    cellsPerMassif: 2
+    peakHeight: {x: 110, y: 190}
+    peakRadius: {x: 115, y: 135}
+    peakFromWall: 32
+    peakStretch: {x: 1.5, y: 2.2}
+    lakeRadius: {x: 42, y: 62}
+    lakeStretch: {x: 1.8, y: 3}
+    padRadius: 28
+    lakeDepth: {x: 4, y: 8}
+    walkSpeed: 80
   terrain:
     hillCount: 90
     hillHeight: {x: 4, y: 16}
@@ -21,10 +37,111 @@ MonoBehaviour:
     rollFrom: 88
     cragScale: 45
     cragStrength: 0.35
+    foothills: 0.16
+    wallTop: 150
     canalDepth: 6
     quayDrop: 1.6
+    roll:
+    - use: 0
+      roll: 1
+    - use: 1
+      roll: 0.08
+    - use: 2
+      roll: 0.3
+    - use: 3
+      roll: 0.12
+    - use: 4
+      roll: 0.55
+    - use: 5
+      roll: 0.45
+    - use: 6
+      roll: 1
+    - use: 7
+      roll: 0.5
+    blendWidth: 30
+    gullyWidth: 7
+    gullyDepth: 3
+    islandChance: 0.6
     padClearing: 75
-    townFlattening: 0.6
+    depotClearing: 45
+  networks:
+    archSpacing: 50
+    deckLength: 80
+    haltDeckLength: 80
+    deckWidth: 20
+    rampA: 52
+    rampRun: 12
+    rampWidth: 5
+    footbridgeCity: 250
+    footbridgeSuburb: 400
+    footbridgeCountry: 900
+    footbridgeWild: 1500
+    footbridgeWidth: 6
+    mainStreetA: 115
+    cityStreetWidth: 6
+    suburbStreetWidth: 4.5
+    crossStreetWidth: 4
+    blockLength: {x: 80, y: 115}
+    walkwayWidth: 3
+    skywalkWidth: 4
+    skywalkInner: 46
+    skywalkOuter: 107
+    skywalkWander: 2
+    stairWidth: 2.5
+    suburbWander: 9
+    laneWander: 16
+    closeSpacing: {x: 70, y: 95}
+    closeLength: {x: 38, y: 55}
+    closeWidth: 3.5
+    closeCircle: 8
+    laneWidth: 3.5
+    trackWidth: 3
+    padRoadWidth: 4
+    pathWidth: 2.5
+    trailGrade: 0.15
+    mountainGrade: 0.2
+    trailWander: 0.6
+  parcels:
+    plotGap: {x: 4, y: 9}
+    wayMargin: 2
+    villaLength: {x: 18, y: 24}
+    villaDepth: {x: 20, y: 26}
+    frontGarden: 6
+    terraceShare: 0.3
+    crescentShare: 0.35
+    homesteadsPerCell: {x: 1, y: 3}
+    homesteadSpacing: 90
+    hatchChance: 0.45
+    processorChance: 0.25
+    ventChance: 0.2
+    pylonChance: 0.12
+    monitorChance: 0.2
+  buildings:
+    canalSideFloors: {x: 9, y: 16}
+    wallSideFloors: {x: 13, y: 24}
+    midRiseFloors: {x: 4, y: 6}
+    needleHeight: {x: 80, y: 105}
+    edgeHeight: 0.5
+    coreReach: 280
+    frontGarden: 4
+    homeArea: 40
+    jobArea: 18
+    workingShare: 0.5
+  props:
+    cityLamps: 22
+    suburbLamps: 30
+    laneLamps: 70
+    parkLamps: 40
+    walkBenches: 45
+    parkBenches: 50
+    promenadeBenches: 36
+    mooringSpacing: {x: 35, y: 120}
+    sailShare: 0.35
+    sailsPerLake: 3
+    fallWidth: 4
+    shuttleStops: 350
+    picnicTables: 90
+    hedgeSpacing: 6.5
   surface:
     grass: {r: 0.435, g: 0.659, b: 0.29, a: 1}
     darkGrass: {r: 0.306, g: 0.541, b: 0.227, a: 1}
@@ -32,7 +149,358 @@ MonoBehaviour:
     canalBed: {r: 0.55, g: 0.5, b: 0.38, a: 1}
     shore: {r: 0.8, g: 0.74, b: 0.58, a: 1}
     rock: {r: 0.55, g: 0.55, b: 0.52, a: 1}
+    wetland: {r: 0.56, g: 0.62, b: 0.33, a: 1}
+    lawn: {r: 0.47, g: 0.69, b: 0.31, a: 1}
+    meadow: {r: 0.53, g: 0.69, b: 0.3, a: 1}
+    stone: {r: 0.84, g: 0.8, b: 0.71, a: 1}
+    gravel: {r: 0.76, g: 0.71, b: 0.6, a: 1}
+    earth: {r: 0.6, g: 0.5, b: 0.37, a: 1}
+    footpath: {r: 0.8, g: 0.74, b: 0.6, a: 1}
+    apron: {r: 0.7, g: 0.7, b: 0.68, a: 1}
+    sand: {r: 0.88, g: 0.8, b: 0.6, a: 1}
+    pitch: {r: 0.34, g: 0.62, b: 0.25, a: 1}
+    crops:
+    - {r: 0.86, g: 0.76, b: 0.38, a: 1}
+    - {r: 0.52, g: 0.71, b: 0.27, a: 1}
+    - {r: 0.36, g: 0.56, b: 0.22, a: 1}
+    - {r: 0.62, g: 0.5, b: 0.33, a: 1}
+    - {r: 0.78, g: 0.8, b: 0.36, a: 1}
     rockFrom: 28
     rockFull: 40
     variation: 0.06
     flatShaded: 1
+  ecology:
+    treeCell: 5
+    shrubCell: 3
+    maxTreeSlope: 38
+    meadowScale: 230
+    meadowThreshold: 0.47
+    meadowEdge: 0.05
+    meadowShrubs: 0.12
+    transitionWidth: 45
+    clearingScale: 110
+    clearingThreshold: 0.7
+    lakeMargin: 0.45
+    marginPlants: 0.25
+    footRocks: 0.12
+    weekendThinning: 0.75
+    clumpScale: 70
+    clumpStrength: 0.65
+    treeline: 70
+    pineAbove: 40
+    willowByWater: 0.7
+    orchardSpacing: 9
+    padClearing: 60
+    treeClearance: 2.5
+    shrubClearance: 0.8
+    streetTreeSpacing: 12
+    terraceTrees:
+    - name: Blossom
+      weight: 3
+    - name: Common
+      weight: 2
+    - name: Birch
+      weight: 1
+    terraceShrubs:
+    - name: Bush
+      weight: 3
+    - name: BerryBush
+      weight: 1
+    - name: Plant
+      weight: 2
+    streetTreeOffset: 2.5
+    depotClearing: 40
+    species:
+    - name: Common
+      models:
+      - Assets/CC0Assets/FBX/CommonTree_1.fbx
+      - Assets/CC0Assets/FBX/CommonTree_2.fbx
+      - Assets/CC0Assets/FBX/CommonTree_3.fbx
+      height: {x: 10, y: 14}
+      trunkRadius: 0.035
+      sink: 0.2
+      shape: Blob
+      leafTint: {r: 0, g: 0, b: 0, a: 0}
+    - name: CommonAutumn
+      models:
+      - Assets/CC0Assets/FBX/CommonTree_Autumn_1.fbx
+      - Assets/CC0Assets/FBX/CommonTree_Autumn_2.fbx
+      - Assets/CC0Assets/FBX/CommonTree_Autumn_3.fbx
+      height: {x: 10, y: 14}
+      trunkRadius: 0.035
+      sink: 0.2
+      shape: Blob
+      leafTint: {r: 0, g: 0, b: 0, a: 0}
+    - name: Birch
+      models:
+      - Assets/CC0Assets/FBX/BirchTree_1.fbx
+      - Assets/CC0Assets/FBX/BirchTree_2.fbx
+      - Assets/CC0Assets/FBX/BirchTree_3.fbx
+      height: {x: 12, y: 17}
+      trunkRadius: 0.022
+      sink: 0.2
+      shape: Blob
+      leafTint: {r: 0, g: 0, b: 0, a: 0}
+    - name: BirchAutumn
+      models:
+      - Assets/CC0Assets/FBX/BirchTree_Autumn_1.fbx
+      - Assets/CC0Assets/FBX/BirchTree_Autumn_2.fbx
+      - Assets/CC0Assets/FBX/BirchTree_Autumn_3.fbx
+      height: {x: 12, y: 17}
+      trunkRadius: 0.022
+      sink: 0.2
+      shape: Blob
+      leafTint: {r: 0, g: 0, b: 0, a: 0}
+    - name: Pine
+      models:
+      - Assets/CC0Assets/FBX/PineTree_1.fbx
+      - Assets/CC0Assets/FBX/PineTree_2.fbx
+      - Assets/CC0Assets/FBX/PineTree_3.fbx
+      height: {x: 13, y: 20}
+      trunkRadius: 0.03
+      sink: 0.2
+      shape: Cone
+      leafTint: {r: 0, g: 0, b: 0, a: 0}
+    - name: Willow
+      models:
+      - Assets/CC0Assets/FBX/Willow_1.fbx
+      - Assets/CC0Assets/FBX/Willow_2.fbx
+      - Assets/CC0Assets/FBX/Willow_3.fbx
+      height: {x: 9, y: 13}
+      trunkRadius: 0.045
+      sink: 0.2
+      shape: Blob
+      leafTint: {r: 0, g: 0, b: 0, a: 0}
+    - name: Blossom
+      models:
+      - Assets/CC0Assets/FBX/CommonTree_1.fbx
+      - Assets/CC0Assets/FBX/CommonTree_2.fbx
+      - Assets/CC0Assets/FBX/CommonTree_3.fbx
+      height: {x: 7, y: 10}
+      trunkRadius: 0.035
+      sink: 0.2
+      shape: Blob
+      leafTint: {r: 0.96, g: 0.66, b: 0.78, a: 1}
+    - name: Apple
+      models:
+      - Assets/CC0Assets/Nature Crops Pack - Jan 2020/FBX/Apple_4.fbx
+      height: {x: 5, y: 7}
+      trunkRadius: 0.04
+      sink: 0.2
+      shape: Blob
+      leafTint: {r: 0, g: 0, b: 0, a: 0}
+    - name: Orange
+      models:
+      - Assets/CC0Assets/Nature Crops Pack - Jan 2020/FBX/Orange_4.fbx
+      height: {x: 5, y: 7}
+      trunkRadius: 0.04
+      sink: 0.2
+      shape: Blob
+      leafTint: {r: 0, g: 0, b: 0, a: 0}
+    - name: Bush
+      models:
+      - Assets/CC0Assets/FBX/Bush_1.fbx
+      - Assets/CC0Assets/FBX/Bush_2.fbx
+      height: {x: 1.2, y: 2.4}
+      trunkRadius: 0
+      sink: 0.2
+      shape: Rock
+      leafTint: {r: 0, g: 0, b: 0, a: 0}
+    - name: BerryBush
+      models:
+      - Assets/CC0Assets/FBX/BushBerries_1.fbx
+      - Assets/CC0Assets/FBX/BushBerries_2.fbx
+      height: {x: 1.2, y: 2.2}
+      trunkRadius: 0
+      sink: 0.2
+      shape: Rock
+      leafTint: {r: 0, g: 0, b: 0, a: 0}
+    - name: Rock
+      models:
+      - Assets/CC0Assets/FBX/Rock_1.fbx
+      - Assets/CC0Assets/FBX/Rock_2.fbx
+      - Assets/CC0Assets/FBX/Rock_3.fbx
+      height: {x: 0.8, y: 2.8}
+      trunkRadius: 0.3
+      sink: 0.3
+      shape: Rock
+      leafTint: {r: 0, g: 0, b: 0, a: 0}
+    - name: MossRock
+      models:
+      - Assets/CC0Assets/FBX/Rock_Moss_1.fbx
+      - Assets/CC0Assets/FBX/Rock_Moss_2.fbx
+      - Assets/CC0Assets/FBX/Rock_Moss_3.fbx
+      height: {x: 0.8, y: 2.4}
+      trunkRadius: 0.3
+      sink: 0.3
+      shape: Rock
+      leafTint: {r: 0, g: 0, b: 0, a: 0}
+    - name: Stump
+      models:
+      - Assets/CC0Assets/FBX/TreeStump.fbx
+      height: {x: 0.6, y: 1}
+      trunkRadius: 0.4
+      sink: 0.2
+      shape: Rock
+      leafTint: {r: 0, g: 0, b: 0, a: 0}
+    - name: Log
+      models:
+      - Assets/CC0Assets/FBX/WoodLog_Moss.fbx
+      height: {x: 0.6, y: 0.9}
+      trunkRadius: 0
+      sink: 0.1
+      shape: Rock
+      leafTint: {r: 0, g: 0, b: 0, a: 0}
+    - name: Plant
+      models:
+      - Assets/CC0Assets/FBX/Plant_1.fbx
+      - Assets/CC0Assets/FBX/Plant_2.fbx
+      - Assets/CC0Assets/FBX/Plant_3.fbx
+      height: {x: 0.6, y: 1.4}
+      trunkRadius: 0
+      sink: 0.05
+      shape: Rock
+      leafTint: {r: 0, g: 0, b: 0, a: 0}
+    communities:
+    - use: 0
+      density: 0.75
+      undergrowth: 0.12
+      treeMix:
+      - name: Common
+        weight: 4
+      - name: Birch
+        weight: 2
+      - name: Pine
+        weight: 1
+      - name: CommonAutumn
+        weight: 0.5
+      undergrowthMix:
+      - name: Bush
+        weight: 3
+      - name: BerryBush
+        weight: 1
+      - name: MossRock
+        weight: 1
+      - name: Stump
+        weight: 1
+      - name: Log
+        weight: 1
+      - name: Plant
+        weight: 1
+    - use: 1
+      density: 0.05
+      undergrowth: 0.02
+      treeMix:
+      - name: Blossom
+        weight: 3
+      - name: Common
+        weight: 1
+      - name: Birch
+        weight: 1
+      undergrowthMix:
+      - name: Bush
+        weight: 1
+      - name: Plant
+        weight: 1
+    - use: 2
+      density: 0.12
+      undergrowth: 0.05
+      treeMix:
+      - name: Common
+        weight: 2
+      - name: Blossom
+        weight: 2
+      - name: Birch
+        weight: 1
+      - name: Apple
+        weight: 1
+      undergrowthMix:
+      - name: Bush
+        weight: 2
+      - name: BerryBush
+        weight: 1
+      - name: Plant
+        weight: 2
+    - use: 3
+      density: 0.03
+      undergrowth: 0.02
+      treeMix:
+      - name: Common
+        weight: 1
+      - name: Willow
+        weight: 0.5
+      undergrowthMix:
+      - name: Bush
+        weight: 3
+    - use: 4
+      density: 0.1
+      undergrowth: 0.04
+      treeMix:
+      - name: Common
+        weight: 2
+      - name: Birch
+        weight: 1
+      - name: Apple
+        weight: 1
+      - name: CommonAutumn
+        weight: 1
+      undergrowthMix:
+      - name: Bush
+        weight: 2
+      - name: BerryBush
+        weight: 1
+      - name: Rock
+        weight: 1
+    - use: 5
+      density: 0.2
+      undergrowth: 0.06
+      treeMix:
+      - name: Birch
+        weight: 3
+      - name: Common
+        weight: 2
+      - name: Willow
+        weight: 2
+      - name: BirchAutumn
+        weight: 0.5
+      undergrowthMix:
+      - name: Bush
+        weight: 2
+      - name: Plant
+        weight: 2
+      - name: MossRock
+        weight: 1
+    - use: 6
+      density: 0.55
+      undergrowth: 0.1
+      treeMix:
+      - name: Pine
+        weight: 5
+      - name: Birch
+        weight: 1
+      undergrowthMix:
+      - name: Rock
+        weight: 2
+      - name: MossRock
+        weight: 2
+      - name: Bush
+        weight: 1
+    - use: 7
+      density: 0.06
+      undergrowth: 0.03
+      treeMix:
+      - name: Common
+        weight: 3
+      - name: Birch
+        weight: 1
+      - name: Blossom
+        weight: 1
+      - name: CommonAutumn
+        weight: 1
+      - name: BirchAutumn
+        weight: 0.5
+      undergrowthMix:
+      - name: Bush
+        weight: 3
+      - name: Plant
+        weight: 2

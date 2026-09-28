@@ -26,17 +26,26 @@ Material:
     m_Ints: []
     m_Floats:
     - _Balance: 0.42
+    - _Churn: 0.06
     - _Contrast: 1.9
-    - _GranuleScale: 16
-    - _Intensity: 1.6
+    - _Faculae: 0.35
+    - _FaculaeScale: 5
+    - _GranuleContrast: 0.07
+    - _GranuleScale: 38
+    - _Intensity: 1.35
+    - _LimbDarkening: 0.75
     - _NoiseScale: 4.5
     - _RimIntensity: 5
     - _RimPower: 4.5
     - _Speed: 0.05
+    - _SpotScale: 3.2
+    - _Spots: 1
     m_Colors:
+    - _CentreColour: {r: 1, g: 0.88, b: 0.6, a: 1}
     - _Color: {r: 1, g: 0.8, b: 0.3, a: 1}
     - _CoolColour: {r: 1, g: 0.18, b: 0.62, a: 1}
     - _HotColour: {r: 1, g: 0.85, b: 0.22, a: 1}
+    - _LimbColour: {r: 0.95, g: 0.36, b: 0.07, a: 1}
     - _MidColour: {r: 1, g: 0.48, b: 0.1, a: 1}
     - _RimColour: {r: 1, g: 0.97, b: 0.9, a: 1}
   m_BuildTextureStacks: []

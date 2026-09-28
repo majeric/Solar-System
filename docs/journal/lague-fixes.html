@@ -1,0 +1,417 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Fixes to Lague's Baseline</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .fixes { max-width: 760px; margin: 0 auto; padding-top: 2.4rem; }
+  .lede { font-size: 1.15rem; color: var(--muted); margin-top: 1.2rem; }
+  .index { list-style: none; padding: 0; margin: 1.6rem 0 2rem; border-top: 1px solid var(--line); }
+  .index li { display: grid; grid-template-columns: 2.4em 1fr auto; gap: 4px 12px; align-items: baseline; padding: 9px 0; border-bottom: 1px solid var(--line); margin: 0; }
+  .index .n { font-family: "JetBrains Mono", monospace; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .index .sev { font-family: "JetBrains Mono", monospace; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--warm); }
+  .fix { margin-top: 3rem; }
+  .fix-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 1rem; }
+  .fix-head h3 { margin: 0; }
+  .fix-head .file { font-family: "JetBrains Mono", monospace; font-size: 0.78rem; color: var(--muted); }
+  .symptom { background: var(--callout); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin: 0 0 1rem; }
+  .symptom b { display: block; font-family: "JetBrains Mono", monospace; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--bad); font-weight: 600; }
+  .diff { display: grid; gap: 10px; margin: 1rem 0; }
+  .diff pre { margin: 0; }
+  .diff .label { display: block; font-family: "JetBrains Mono", monospace; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; margin: 0 0 4px; padding: 0; background: none; }
+  .before .label { color: var(--bad); }
+  .after .label { color: var(--good); }
+  .before pre { border-left: 3px solid var(--bad); }
+  .after pre { border-left: 3px solid var(--good); }
+  .note { color: var(--muted); font-size: 0.95rem; }
+  .stat { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 1.2rem 0; }
+  .stat div { font-family: "JetBrains Mono", monospace; font-size: 0.82rem; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+  .stat strong { display: block; font-family: "Bricolage Grotesque", sans-serif; font-size: 1.7rem; color: var(--ink); }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Lague's baseline</span>
+</nav>
+<main class="fixes">
+<div class="eyebrow">Journal &middot; Lague's baseline</div>
+<h1>Fixes to Lague's Baseline</h1>
+<p class="lede">Bug fixes that have nothing to do with our new features. Each one would work in Sebastian Lague's original project if he adopted nothing else from ours.</p>
+
+<p>Most of the Majeric fork is new work: layered gas giants, the galaxy sky, the Planet Workshop. Along the way we kept hitting problems that turned out to be in the base project. Some cause editor errors that look unrelated, some make things stutter, and one makes the scene file thirteen times bigger than it needs to be. The oldest one, the walking jitter, came from another fork of the project before this one began.</p>
+
+<p>These are those fixes, pulled out so they can be applied to <a href="https://github.com/SebLague/Solar-System">the original repository</a>. The "before" code is from the Development branch after the Unity 2021 upgrade. The "after" code is written in Sebastian's brace style so you can paste it straight in.</p>
+
+<ol class="index">
+  <li><span class="n">1</span><a href="#f1">Post-processing creates a material every frame</a><span class="sev">Leak</span></li>
+  <li><span class="n">2</span><a href="#f2">The fallback copy creates a material every frame</a><span class="sev">Leak</span></li>
+  <li><span class="n">3</span><a href="#f3">The ocean mask leaks a material and textures</a><span class="sev">Leak</span></li>
+  <li><span class="n">4</span><a href="#f4">Planet effects rebuild every frame in edit mode</a><span class="sev">Leak</span></li>
+  <li><span class="n">5</span><a href="#f5">Generated meshes are saved into the scene</a><span class="sev">Scene size</span></li>
+  <li><span class="n">6</span><a href="#f6">The floating origin fights rigidbody interpolation</a><span class="sev">Stutter</span></li>
+  <li><span class="n">7</span><a href="#f7">Start on a body doesn't always place the player</a><span class="sev">Spawn</span></li>
+  <li><span class="n">8</span><a href="#f8">Mouse look jitters against the physics step</a><span class="sev">Stutter</span></li>
+  <li><span class="n">9</span><a href="#f9">Stars dim themselves and flicker</a><span class="sev">Flicker</span></li>
+  <li><span class="n">10</span><a href="#f10">The Scene view hides stars behind game-view planets</a><span class="sev">Editor</span></li>
+  <li><span class="n">11</span><a href="#f11">An orthographic Scene view fills with garbage</a><span class="sev">Editor</span></li>
+  <li><span class="n">12</span><a href="#f12">Gravity is unbounded inside a body</a><span class="sev">Optional</span></li>
+</ol>
+
+<h2>Leaks</h2>
+<p>The first four fixes share a pattern. The project runs its post-processing with <code>[ExecuteInEditMode]</code> and <code>[ImageEffectAllowedInSceneView]</code>, so <code>OnRenderImage</code> runs for the Game view <em>and</em> the Scene view, every frame, even when you aren't in play mode. Any <code>new Material(...)</code> or <code>new RenderTexture(...)</code> in that path runs thousands of times a minute. Unity doesn't garbage-collect these objects, so they pile up.</p>
+<p>On a short session nothing seems wrong. Leave the editor open for an hour and the console fills with this:</p>
+<pre><code>Resource ID out of range in GetResource: 1048576 (max is 1048575)</code></pre>
+<p>That's Unity's table of native resource handles running out. Restarting the editor clears it. The fixes below stop it filling up.</p>
+
+<section class="fix" id="f1">
+  <div class="fix-head"><h3>1 · Post-processing creates a material every frame</h3><span class="file">CustomPostProcessing.cs · Init()</span></div>
+  <p><code>Init()</code> is called at the top of every <code>OnRenderImage</code>, and it creates the default material every time.</p>
+  <div class="diff">
+    <div class="before"><div class="label">Before</div><pre><code>void Init () {
+	if (defaultShader == null) {
+		defaultShader = Shader.Find ("Unlit/Texture");
+	}
+	defaultMat = new Material (defaultShader);
+}</code></pre></div>
+    <div class="after"><div class="label">After</div><pre><code>void Init () {
+	if (defaultShader == null) {
+		defaultShader = Shader.Find ("Unlit/Texture");
+	}
+	// Create once: a new material every frame leaks one per frame per camera
+	if (defaultMat == null) {
+		defaultMat = new Material (defaultShader) { hideFlags = HideFlags.DontSave };
+	}
+}</code></pre></div>
+  </div>
+  <p class="note"><code>DontSave</code> stops the material from being serialised into the scene or reported as a leak when scripts reload.</p>
+</section>
+
+<section class="fix" id="f2">
+  <div class="fix-head"><h3>2 · The fallback copy creates a material every frame</h3><span class="file">CustomPostProcessing.cs · RenderMaterials()</span></div>
+  <p>When no material wrote to the final destination (for example, nothing on screen has an ocean or atmosphere), <code>RenderMaterials</code> copies the source across using a brand-new material.</p>
+  <div class="diff">
+    <div class="before"><div class="label">Before</div><pre><code>if (currentDestination != destination) {
+	Graphics.Blit (currentSource, destination, new Material (Shader.Find ("Unlit/Texture")));
+}</code></pre></div>
+    <div class="after"><div class="label">After</div><pre><code>if (currentDestination != destination) {
+	// A plain copy needs no material
+	Graphics.Blit (currentSource, destination);
+}</code></pre></div>
+  </div>
+  <p class="note">This one is easy to miss because it only leaks when the effect list draws nothing, which is exactly the case in empty test scenes.</p>
+</section>
+
+<section class="fix" id="f3">
+  <div class="fix-head"><h3>3 · The ocean mask leaks a material and textures</h3><span class="file">OceanMaskRenderer.cs · RenderOceanMask()</span></div>
+  <p>There are two leaks here. The mask material is created every frame, and when the screen size changes, the old render texture is <code>Release()</code>d but never destroyed. <code>Release()</code> frees the GPU memory but leaves the <code>RenderTexture</code> object alive. Resizing the Game view or docking a window leaves one behind each time.</p>
+  <div class="diff">
+    <div class="before"><div class="label">Before</div><pre><code>if (prev != null) {
+	prev.Release ();
+	prev = null;
+}
+...
+var mat = new Material (oceanMaskShader);</code></pre></div>
+    <div class="after"><div class="label">After</div><pre><code>Material maskMaterial;   // new field
+...
+if (prev != null) {
+	prev.Release ();
+	DestroyImmediate (prev);
+	prev = null;
+}
+...
+if (maskMaterial == null || maskMaterial.shader != oceanMaskShader) {
+	maskMaterial = new Material (oceanMaskShader) { hideFlags = HideFlags.DontSave };
+}
+var mat = maskMaterial;</code></pre></div>
+  </div>
+</section>
+
+<section class="fix" id="f4">
+  <div class="fix-head"><h3>4 · Planet effects rebuild every frame in edit mode</h3><span class="file">PlanetEffects.cs · Init()</span></div>
+  <p>This one looks deliberate. In edit mode the effect holders are rebuilt every frame, so settings changes in the inspector appear immediately:</p>
+  <pre><code>if (effectHolders == null || effectHolders.Count == 0 || !Application.isPlaying) {
+	var generators = FindObjectsOfType&lt;CelestialBodyGenerator&gt; ();
+	effectHolders = new List&lt;EffectHolder&gt; (generators.Length);
+	...</code></pre>
+  <p>A new <code>EffectHolder</code> means a new <code>OceanEffect</code> and <code>AtmosphereEffect</code>, and each of those creates its material the first time it's asked for one. So every edit-mode frame creates a fresh material per planet per effect, for each camera that renders.</p>
+  <p>The fix keeps the refresh behaviour but reuses a holder when its planet's settings haven't been swapped out. The effects already push the current settings values into their materials on every <code>UpdateSettings</code> call, so reusing them doesn't make edits show up any later.</p>
+  <div class="diff">
+    <div class="after"><div class="label">After</div><pre><code>void Init () {
+	if (effectHolders == null || effectHolders.Count == 0 || !Application.isPlaying) {
+		// Reuse holders whose settings objects haven't changed rather than
+		// recreating their materials every frame
+		var previous = effectHolders;
+		var generators = FindObjectsOfType&lt;CelestialBodyGenerator&gt; ();
+		effectHolders = new List&lt;EffectHolder&gt; (generators.Length);
+		for (int i = 0; i &lt; generators.Length; i++) {
+			var reused = previous?.Find (h =&gt; h.generator == generators[i] &amp;&amp; h.Matches (generators[i]));
+			effectHolders.Add (reused ?? new EffectHolder (generators[i]));
+		}
+	}
+	...
+}
+
+// In EffectHolder
+public bool Matches (CelestialBodyGenerator g) {
+	var shading = g.body.shading;
+	return (oceanEffect != null) == (shading.hasOcean &amp;&amp; shading.oceanSettings)
+		&amp;&amp; (atmosphereEffect != null) == (shading.hasAtmosphere &amp;&amp; shading.atmosphereSettings);
+}</code></pre></div>
+  </div>
+  <p class="note">If you toggle <code>hasOcean</code> or <code>hasAtmosphere</code>, <code>Matches</code> fails and a new holder is built, so that edit still shows up at once. If your version of the effects hold render textures, add a <code>Release()</code> that destroys them and call it on any old holder that isn't reused.</p>
+</section>
+
+<h2>Scene size</h2>
+<section class="fix" id="f5">
+  <div class="fix-head"><h3>5 · Generated meshes are saved into the scene</h3><span class="file">CelestialBodyGenerator.cs · BodyPlaceholder.cs · StarTest.cs</span></div>
+  <p>The planets, their placeholders and the star field all generate their meshes with <code>new Mesh()</code> in edit mode. The <code>MeshFilter</code> references each mesh, and it isn't saved as an asset, so Unity writes the whole mesh (every vertex, normal and index) into the <code>.unity</code> file. The meshes are rebuilt from settings on load anyway, so that data is never used.</p>
+  <div class="stat">
+    <div><strong>14.4 MB</strong>Solar System.unity, as shipped</div>
+    <div><strong>≈1.1 MB</strong>after the fix and a re-save</div>
+  </div>
+  <p>A scene file this size is slow to open and save, makes every git diff unreadable, and changes on every save even when you didn't touch anything.</p>
+  <div class="diff">
+    <div class="before"><div class="label">Before</div><pre><code>mesh = new Mesh ();</code></pre></div>
+    <div class="after"><div class="label">After</div><pre><code>// Rebuilt from settings on load, so never write it into the scene file
+mesh = new Mesh { hideFlags = HideFlags.DontSave };</code></pre></div>
+  </div>
+  <p>Apply it everywhere a mesh is generated. In the vanilla project that's <code>CelestialBodyGenerator</code> (the terrain meshes), <code>BodyPlaceholder</code> and <code>StarTest</code>. Then open the scene, make any change, and save. The embedded meshes drop out.</p>
+  <p class="note">Because <code>DontSave</code> objects aren't cleaned up when their owner goes away, destroy the old mesh yourself before replacing it (<code>DestroyImmediate(mesh)</code> in edit mode), as the generators mostly already do.</p>
+</section>
+
+<h2>Physics</h2>
+<section class="fix" id="f6">
+  <div class="fix-head"><h3>6 · The floating origin fights rigidbody interpolation</h3><span class="file">EndlessManager.cs</span></div>
+  <div class="symptom"><b>Symptom</b>Every time the world recentres, the ship, player and nearby planets jump or shudder for a few frames. It's most visible standing next to the ship on a moving planet.</div>
+  <p>The floating origin keeps everything near <span class="num">(0, 0, 0)</span> so floats stay precise. When the camera gets more than <code>distanceThreshold</code> from the origin, everything shifts back. The original does that in <code>LateUpdate</code> by moving transforms:</p>
+  <pre><code>void LateUpdate () {
+	UpdateFloatingOrigin ();
+	...
+}
+
+void UpdateFloatingOrigin () {
+	Vector3 originOffset = playerCamera.transform.position;
+	if (originOffset.magnitude &gt; distanceThreshold) {
+		foreach (Transform t in physicsObjects) {
+			t.position -= originOffset;
+		}
+	}
+}</code></pre>
+  <p>With interpolation on, a rigidbody's transform is a blend Unity computes each frame between its previous and current physics poses. Moving the transform in <code>LateUpdate</code> doesn't move those poses. On the next frame the interpolation writes the transform back from the old, unshifted poses, so the body snaps back to where it was and then catches up once physics runs. That's the stutter.</p>
+  <p>The fix moves the shift into the physics step and applies it to the rigidbody poses:</p>
+  <div class="diff">
+    <div class="after"><div class="label">After</div><pre><code>// Before NBodySimulation and the controllers, so the shift lands before
+// this step's gravity and MovePosition calls
+[DefaultExecutionOrder (-1000)]
+public class EndlessManager : MonoBehaviour {
+	...
+	bool shiftedThisFrame;
+
+	void FixedUpdate () {
+		// The camera transform only reflects a shift after the next render frame,
+		// so a second physics step in the same frame would shift again
+		if (!shiftedThisFrame) {
+			shiftedThisFrame = UpdateFloatingOrigin ();
+		}
+	}
+
+	void LateUpdate () {
+		shiftedThisFrame = false;
+		PostFloatingOriginUpdate?.Invoke ();
+	}
+
+	bool UpdateFloatingOrigin () {
+		Vector3 originOffset = playerCamera.transform.position;
+		if (originOffset.magnitude &gt; distanceThreshold) {
+			// Apply transform moves made since the last step (spawning, leaving
+			// the ship) to the rigidbodies first, or the shift lands on stale poses
+			Physics.SyncTransforms ();
+			foreach (Transform t in physicsObjects) {
+				// Inactive objects (the player while piloting) aren't simulated
+				if (t.gameObject.activeInHierarchy &amp;&amp; t.TryGetComponent (out Rigidbody rb)) {
+					rb.position -= originOffset;
+				} else {
+					t.position -= originOffset;
+				}
+			}
+			return true;
+		}
+		return false;
+	}
+}</code></pre></div>
+  </div>
+  <p>Three details matter here:</p>
+  <ul>
+    <li><strong><code>rb.position</code> rather than <code>transform.position</code>.</strong> Setting <code>rb.position</code> teleports the body, and interpolation carries on from the new pose.</li>
+    <li><strong><code>Physics.SyncTransforms()</code> first.</strong> Other scripts sometimes move transforms directly. Without the sync, the rigidbody still holds its old position and the shift is applied to that.</li>
+    <li><strong>One shift per frame.</strong> At low frame rates several physics steps run per frame, but the camera transform isn't re-interpolated between them. It still reads "far from origin", so without the guard the world would shift two or three times.</li>
+  </ul>
+  <p class="note">If you store positions separately from the rigidbodies (in the fork, the N-body simulation keeps its own double-precision positions), shift those by the same offset in the same place.</p>
+</section>
+
+<section class="fix" id="f7">
+  <div class="fix-head"><h3>7 · Start on a body doesn't always place the player</h3><span class="file">GameSetUp.cs · Start()</span></div>
+  <div class="symptom"><b>Symptom</b>With <code>StartCondition.OnBody</code>, the player sometimes starts somewhere else or drops into the planet on the first frame.</div>
+  <p>This is the same interpolation problem as fix 6. <code>GameSetUp</code> sets only <code>player.transform.position</code>. The interpolated rigidbody still has its old pose, and the next physics step can write the transform back from it.</p>
+  <div class="diff">
+    <div class="before"><div class="label">Before</div><pre><code>player.transform.position = pointAbovePlanet;
+...
+ship.transform.position = pointAbovePlanet + Vector3.right * 20;</code></pre></div>
+    <div class="after"><div class="label">After</div><pre><code>static void Place (Component c, Vector3 position) {
+	c.transform.position = position;
+	if (c.TryGetComponent (out Rigidbody rb)) {
+		rb.position = position;
+	}
+}
+...
+Place (player, pointAbovePlanet);
+Place (ship, pointAbovePlanet + Vector3.right * 20);</code></pre></div>
+  </div>
+  <p class="note">The general rule for both fixes: for an interpolated rigidbody, set <code>rb.position</code> and treat the transform as read-only.</p>
+</section>
+
+<section class="fix" id="f8">
+  <div class="fix-head"><h3>8 · Mouse look jitters against the physics step</h3><span class="file">PlayerController.cs</span></div>
+  <div class="symptom"><b>Symptom</b>Walking on a planet while turning the mouse, the world shakes and judders.</div>
+  <p>The astronaut is an interpolated rigidbody moved in <code>FixedUpdate</code>, but the original turns it with the mouse in <code>Update</code>, every rendered frame, and aligns it to gravity by writing <code>rb.rotation</code>. Two clocks drive one body: rendering turns the transform, physics moves and re-orients the rigidbody, and interpolation blends between physics poses that never saw the mouse's turns. The camera, parented to the astronaut, shows every disagreement.</p>
+  <p>This fix isn't ours. It comes from <strong>HoveringGoat</strong>'s fork of the project, which Majeric applied in December 2022 before any of the work in this journal. Read input every frame; apply it on the physics clock:</p>
+  <div class="diff">
+    <div class="before"><div class="label">Before</div><pre><code>void Update () {
+	HandleMovement ();   // reads input, turns the body, moves it
+}
+
+void FixedUpdate () {
+	...
+	rb.rotation = Quaternion.FromToRotation (transform.up, gravityUp) * rb.rotation;
+	rb.MovePosition (rb.position + smoothVelocity * Time.fixedDeltaTime);
+}</code></pre></div>
+    <div class="after"><div class="label">After</div><pre><code>void Update () {
+	HandleInput ();      // mouse and keys, smoothed: nothing moves yet
+	...
+}
+
+void FixedUpdate () {
+	HandleMovement ();   // the look rotation, jumping, the jetpack
+	...
+	transform.rotation = Quaternion.FromToRotation (transform.up, gravityUp) * transform.rotation;
+	rb.MovePosition (rb.position + smoothVelocity * Time.fixedDeltaTime);
+}
+
+void HandleMovement () {
+	cam.transform.localEulerAngles = Vector3.right * smoothPitch;
+	transform.Rotate (Vector3.up * Mathf.DeltaAngle (smoothYawOld, smoothYaw), Space.Self);
+	...
+}</code></pre></div>
+  </div>
+  <p class="note">The general rule: an interpolated rigidbody has one clock, the physics step. Collect input whenever you like, but turn and move the body only in <code>FixedUpdate</code>. (Later in this project the controller was rewritten to walk by setting velocity instead of <code>MovePosition</code>, for walls and moving ground; that change is bigger and belongs to our entries, not this list.)</p>
+</section>
+
+<h2>Sky</h2>
+<section class="fix" id="f9">
+  <div class="fix-head"><h3>9 · Stars dim themselves and flicker</h3><span class="file">Star.shader</span></div>
+  <div class="symptom"><b>Symptom</b>At night, stars twinkle in an irregular, jittery way that gets worse where stars are dense.</div>
+  <p>Stars fade out against a bright sky, so you don't see them in daylight. To decide how bright the sky is, the vertex shader samples <code>_MainTex</code> at the star's own screen position:</p>
+  <pre><code>float4 screenPos = ComputeScreenPos (o.vertex);
+float2 screenSpaceUV = screenPos.xy / screenPos.w;
+float4 backgroundCol = tex2Dlod (_MainTex, float4 (screenSpaceUV.xy, 0, 0));
+float backgroundBrightness = saturate (dot (backgroundCol.rgb, 1) / 3 * daytimeFade);</code></pre>
+  <p>But <code>_MainTex</code> is the previous frame, and the previous frame already has this star drawn in it. A bright star reads itself as bright sky and dims. Next frame it reads a dimmer pixel and brightens again. Neighbouring stars also land in each other's samples, so they all push each other around. The result is a feedback loop that shows up as flicker.</p>
+  <p>The fix samples a ring just <em>outside</em> the star and takes the <em>minimum</em>:</p>
+  <div class="diff">
+    <div class="after"><div class="label">After</div><pre><code>// Minimum of eight samples on a ring outside the star. A daytime sky is
+// bright in every direction, so the minimum still catches it, but a single
+// neighbouring star under one sample can't dim this one
+float backgroundBrightness (float2 uv, float radiusPixels) {
+	float2 o = radiusPixels / _ScreenParams.xy;
+	float m = 1e5;
+	[unroll] for (int k = 0; k &lt; 8; k++) {
+		float a = k * 0.785398;
+		float3 c = tex2Dlod (_MainTex, float4 (uv + float2 (cos (a), sin (a)) * o, 0, 0)).rgb;
+		m = min (m, dot (c, 1) / 3);
+	}
+	return m;
+}</code></pre></div>
+  </div>
+  <p>Pick a radius a couple of pixels larger than your biggest star. An average instead of a minimum doesn't fix it: one bright neighbour under one sample still pulls the average up.</p>
+</section>
+
+<section class="fix" id="f10">
+  <div class="fix-head"><h3>10 · The Scene view hides stars behind game-view planets</h3><span class="file">StarTest.cs · Star.shader</span></div>
+  <div class="symptom"><b>Symptom</b>In the Scene view, a dark patch with no stars sits in the middle of the sky and moves when the <em>game</em> camera moves.</div>
+  <p><code>StarTest</code> passes the game camera's image and ocean mask to the star material, and the star shader fades stars wherever those images are bright or covered. The Scene view renders the same material, but it reads those textures at <em>its own</em> screen positions. Wherever a planet sits in the Game view, the Scene view loses its stars at the same screen position.</p>
+  <p>The fix sets a global before each camera renders, so the fade only applies to the camera whose image it came from:</p>
+  <div class="diff">
+    <div class="after"><div class="label">After</div><pre><code>// StarTest.cs
+void OnEnable () {
+	Camera.onPreCull -= BeforeCameraRenders;
+	Camera.onPreCull += BeforeCameraRenders;
+}
+
+void OnDisable () {
+	Camera.onPreCull -= BeforeCameraRenders;
+}
+
+void BeforeCameraRenders (Camera camera) {
+	bool isGameCamera = camera == cam &amp;&amp; cam != null;
+	Shader.SetGlobalFloat ("_SkyMaskStrength", isGameCamera ? 1 : 0);
+	if (isGameCamera) {
+		// Follow the camera after all movement and origin shifts this frame
+		transform.position = cam.transform.position;
+	}
+}
+
+// Star.shader
+float _SkyMaskStrength;
+...
+float fade = lerp (1, starBrightness, _SkyMaskStrength);</code></pre></div>
+  </div>
+  <p class="note">Moving the sky in <code>onPreCull</code> also fixes a smaller issue: the original recentres the sky in <code>Set</code>, which runs from <code>onPostProcessingComplete</code> after the game camera has already drawn. So the sky is always a frame behind, and you can see it slip against a fast ship.</p>
+</section>
+
+<section class="fix" id="f11">
+  <div class="fix-head"><h3>11 · An orthographic Scene view fills with garbage</h3><span class="file">PlanetEffects.cs · GetMaterials()</span></div>
+  <div class="symptom"><b>Symptom</b>Clicking the Scene view gizmo into Iso mode (or pressing an axis view) smears oceans and atmospheres across the whole view.</div>
+  <p>The ocean and atmosphere shaders march rays out from the camera's position through each pixel. An orthographic camera has parallel rays and no single origin, so the reconstructed rays are nonsense. Skipping those effects there is the simplest fix:</p>
+  <div class="diff">
+    <div class="after"><div class="label">After</div><pre><code>Camera cam = Camera.current;
+// Planet effects trace rays from the camera position, which an orthographic
+// camera doesn't have; show the plain scene rather than garbage
+if (cam == null || cam.orthographic) {
+	return postProcessingMaterials;   // empty
+}</code></pre></div>
+  </div>
+  <p class="note">This also covers a null <code>Camera.current</code>, which the original would have thrown on.</p>
+</section>
+
+<h2>Optional</h2>
+<section class="fix" id="f12">
+  <div class="fix-head"><h3>12 · Gravity is unbounded inside a body</h3><span class="file">NBodySimulation.cs · CalculateAcceleration()</span></div>
+  <p>Gravity is computed for point masses, <code>G·m / r²</code>, at every distance. Nothing in the vanilla game goes deep inside a planet, so this doesn't normally matter. If you add anything that does (a gas giant you can fly into, a tunnel, a ship that clips through terrain), gravity gets enormous near the centre and throws it out at huge speed.</p>
+  <p>For a uniform sphere, only the mass beneath you pulls, and gravity falls linearly to zero at the centre:</p>
+  <div class="diff">
+    <div class="after"><div class="label">After</div><pre><code>float sqrDst = (body.Position - point).sqrMagnitude;
+Vector3 forceDir = (body.Position - point).normalized;
+float r = body.radius;
+if (sqrDst &lt; r * r) {
+	// Inside: only the mass below pulls (uniform sphere)
+	acceleration += forceDir * Universe.gravitationalConstant * body.mass * Mathf.Sqrt (sqrDst) / (r * r * r);
+} else {
+	acceleration += forceDir * Universe.gravitationalConstant * body.mass / sqrDst;
+}</code></pre></div>
+  </div>
+  <p class="note">Both formulas give the same value at the surface (<code>r = radius</code>), so there's no jump when you cross it.</p>
+</section>
+
+<nav class="pager" aria-label="More entries">
+  <a href="index.html"><small>Back to</small>All entries</a>
+  <a class="next" href="how-we-use-ai.html"><small>Also read</small>How we use AI</a>
+</nav>
+<footer class="credit">
+  <p>From the <strong>Majeric Solar System</strong> fork of Sebastian Lague's <a href="https://github.com/SebLague/Solar-System">Solar-System</a> (MIT). Fixes are listed against the Development branch after the Unity 2021 update. Line-level details may differ on other branches.</p>
+</footer>
+</main>
+
+<script src="journal.js"></script>

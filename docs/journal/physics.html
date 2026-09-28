@@ -1,0 +1,324 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Standing on Moving Things</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Physics</span>
+</nav>
+
+<header class="hero">
+  <img src="img/physics/l1.jpg" alt="The ship holding station at the twins' first Lagrange point, both twins lit by the sun behind it">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Physics</div>
+    <h1>Standing on Moving Things</h1>
+    <p class="dek">Everything in this game moves: planets orbit and spin, the station turns, the ship flies, the tram runs. Here is every physics problem that caused, in one place, and what we learned fixing each.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>6</b><span>kinds of moving ground</span></div>
+      <div><b>0.02 s</b><span>one physics step</span></div>
+      <div><b>105 &rarr; 0.04</b><span>m/s in the cabin, before and after</span></div>
+      <div><b>5</b><span>tests guarding it all</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>NBodySimulation.cs</code> &middot; <code>EndlessManager.cs</code> &middot; <code>OrbitTeleport.cs</code> &middot; <code>IRotatingFrame.cs</code> &middot; <code>PlanetRotation.cs</code> &middot; <code>SpinHabitat.cs</code> &middot; <code>PlayerController.cs</code> &middot; <code>Ship.cs</code> &middot; <code>LiquidBody.cs</code> &middot; <code>FairWeather/MonorailTrain.cs</code> &middot; <code>Debug/PhysicsTests.cs</code></p>
+
+    <h2>The two ideas under everything</h2>
+    <p>Lague's solar system is a real n-body simulation. Every body pulls on every other, and the ship and astronaut fall around the planets like everything else. That part was never the problem. Every story below comes back to one of two quieter things.</p>
+    <p><strong>A velocity only means something against a frame.</strong> Standing still on Humble Abode's equator, you're moving at 63 m/s with the ground, plus the planet's orbit. On Fair Weather's floor it's 122 m/s plus the station's orbit. Almost every bug here was a piece of code comparing a speed with the wrong thing.</p>
+    <p><strong>A rigidbody has two poses.</strong> Physics runs on its own clock, every 0.02 s. With interpolation on, the <code>Transform</code> you see is a blend between the last two physics poses, drawn up to a step behind. At orbital speed, a step is metres. Read or write the wrong one and things appear outside the ship, or snap back to where they were.</p>
+    <div class="callout"><p><strong>The two rules:</strong> ask &ldquo;how fast, compared with what?&rdquo; every time. And for an interpolated rigidbody, read and write <code>rb.position</code>; treat the transform as something to look at, not something to set.</p></div>
+
+    <h2>1. Making it bigger without breaking it</h2>
+    <p>The project started with a failed attempt. Majeric had asked another AI to make Lague's solar system larger, and the result fell apart, so this began from a fresh copy with a precise brief:</p>
+    <div class="said">
+      <p>&ldquo;&lsquo;Larger&rsquo; means bigger bodies, including the sun. More space between them&hellip; stable orbits (very important). I also expect an increase in mass of everything, and then increasing the velocity of the ship to compensate for larger gravity. It's a very delicate balance.&rdquo;</p>
+      <cite>Majeric, on day one</cite>
+    </div>
+    <p>It is delicate, but there's a trick. Scale sizes, distances and gravity together and each orbit keeps its shape, just slower: radii &times;3, distances &times;4, surface gravity &times;1.5, which makes masses &times;13.5 and orbital speeds &times;1.84. Before trusting that, we simulated the <em>original</em> scene forward in time, the same way the game does, and found it wasn't stable either. Within a few hours of game time the twins tore each other apart, and the home planet's moon swung between 0.3&times; and 1.8&times; its starting distance. Scaling a broken system would only have made a bigger broken system. So a tool now works out every starting velocity for a clean circular orbit: planets round the sun, moons round their planet, each twin round the other.</p>
+    <p>That held. Then Majeric pushed the scale further, to &times;10, and came back with &ldquo;it got all stuttery.&rdquo; Two things were going on. Floats can't hold small movements accurately millions of units from the origin, so the orbits were quietly drifting; the simulation moved to double precision. And the stutter itself came from the <strong>floating origin</strong>, the system that shifts the whole world back to (0, 0, 0) whenever you get far from it, to keep numbers small. At &times;10 you travel further between shifts, so it happened every 2.5 s instead of every 14, and each shift made the nearby planet jump by up to 110 px. It was moving transforms in <code>LateUpdate</code>, and interpolation then wrote the old physics poses back over them. Moving the shift into the physics step, onto the rigidbodies, took the jump to 0 px. That fix is general enough that it's in <a href="lague-fixes.html#f6">Fixes to Lague's Baseline</a>.</p>
+
+    <h2>2. Parking where no orbit exists</h2>
+    <p>With a bigger system, flying between bodies took a while, and testing anything meant a long trip first.</p>
+    <div class="said">
+      <p>&ldquo;Let's use the number keys to teleport the player's ship to a stable orbit around a body. One number for each.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>An orbit is easy to compute: a circle at 1.6&times; the body's radius, moving at the right speed on its sunlit side. The catch is small moons. Put a ship too far from one and its planet steals it. The limit has a name, the <strong>Hill radius</strong>: the distance within which a body's own gravity beats the tidal pull of whatever it orbits. So each orbit is capped at 0.35 of it. We simulated every key's orbit for three full revolutions, with every body pulling, before trying any of them in play. Seven held their height within &plusmn;8%.</p>
+    <p>Two didn't, and couldn't. The twins orbit each other so closely that no orbit round either one, or round the pair, survives the sun's pull. There was no stable orbit to put the ship in. But this is a real gravity simulation, so the twins have <strong>Lagrange points</strong>: spots where their gravity and the sun's balance, so an object there keeps pace with them. L1 sits between the pair and the sun, L2 beyond them. Their distance from the pair is the Hill radius again, <code>r &asymp; a&middot;&#8731;(m / 3M)</code>. Keys 2 and 3 park the ship there.</p>
+  </div>
+
+  <div class="pair wide">
+    <figure><img src="img/physics/l1.jpg" alt="Station-keeping at L1: both twins lit by the sun behind the ship"><figcaption>Key 2: parked at L1, the sun behind the ship lighting both twins.</figcaption></figure>
+    <figure><img src="img/physics/l2.jpg" alt="Station-keeping at L2: the twins backlit, dark discs against the sun"><figcaption>Key 3: parked at L2, the twins backlit.</figcaption></figure>
+  </div>
+
+  <div class="col">
+    <p>There's a catch. L1 and L2 are balance points on a ridge, not in a valley: nudge the ship and it drifts away, slowly at first. So the ship has to balance itself, the way you'd balance a broom on your hand. The answer is the textbook <strong>damped harmonic oscillator</strong>: a spring pulling the ship towards the point, plus a damper resisting its speed relative to the point. Tune the damper to exactly <code>2&radic;k</code> for a spring of stiffness <code>k</code>, and the system is <strong>critically damped</strong>: it returns as fast as it can without overshooting.</p>
+<pre><code><span class="c">// OrbitTeleport.cs</span>
+<span class="c">/// Critically damped correction towards the station. At L1/L2 gravity already supplies the co-rotating</span>
+<span class="c">/// motion, so the autopilot only has to counter the slow drift away from the point.</span>
+public static Vector3 StationAcceleration(Vector3 target, Vector3 targetVelocity, Vector3 position, Vector3 velocity, float stiffness)
+{
+    var damping = 2 * Mathf.Sqrt(stiffness);
+    return (target - position) * stiffness + (targetVelocity - velocity) * damping;
+}</code></pre>
+    <p>The point it chases isn't still: it circles the sun with the twins, so the controller aims at a moving position with a moving velocity. Gravity does almost all the work of carrying the ship round; the spring only fights the drift. With <code>stationStiffness = 0.01</code>, a 10,000-second simulation against the full n-body system held the ship within about 10 units of the point, using 0.2% of its thrust. Touch the controls and it hands them back.</p>
+  </div>
+
+  <section class="demo wide" aria-labelledby="damp-title">
+    <h3 id="damp-title">Try it: the balancing spring</h3>
+    <p>The ship starts 100 units off the point. Change the damping and watch it come back. At 1.0, critical damping, it arrives fastest without overshooting.</p>
+    <canvas id="damp" width="900" height="300" aria-label="A graph of the ship's distance from the Lagrange point over time for the chosen damping"></canvas>
+    <div class="controls">
+      <label for="damp-z">Damping, as a share of critical <output id="damp-z-out"></output><input id="damp-z" type="range" min="0.1" max="3" step="0.05" value="1"></label>
+      <label for="damp-k">Stiffness k <output id="damp-k-out"></output><input id="damp-k" type="range" min="0.002" max="0.05" step="0.001" value="0.01"></label>
+    </div>
+    <div class="readout" id="damp-readout"></div>
+  </section>
+
+  <div class="col">
+    <h2>3. Planets that turn</h2>
+    <p>Lague's planets don't spin. Majeric had tried to add it years before and given up:</p>
+    <div class="said">
+      <p>&ldquo;Once upon a time I tried adding a rotational spin on my planets and physics DID NOT LIKE THAT. I could never land on a planet like Earth. Was there an approach I was missing?&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>There was. Rotating a planet's transform each frame teleports its collider. The physics engine never learns that the ground is moving, so there's no contact velocity and nothing carries you along; the ground slides out from under you, and at speed you clip through it. The fix is to turn the planet as a kinematic rigidbody with <code>MoveRotation</code>, so the engine knows the surface's velocity, and then to move the player relative to the planet.</p>
+    <p>It came back as a real need when we started planning a space elevator. An elevator's top has to hang in a <strong>geostationary orbit</strong>, one that circles in exactly a day and so stays above the same spot. A planet that doesn't turn has no such orbit. &ldquo;We have to solve the spin problem for planets.&rdquo;</p>
+    <p>By then Fair Weather had already needed exactly this, so it became an interface any turning body can implement: the station, every planet, and later the tram's cars.</p>
+<pre><code><span class="c">// IRotatingFrame.cs</span>
+public interface IRotatingFrame
+{
+    CelestialBody Body { get; }
+    Vector3 AngularVelocity { get; }      <span class="c">// rad/s, right-handed about the axis</span>
+    Quaternion PhysicsRotation { get; }
+
+    <span class="c">/// Velocity of the body's material (ground, air) at a point: its orbital velocity plus the rotation</span>
+    Vector3 VelocityAt(Vector3 point);
+
+    <span class="c">/// A world point in the body's own turning frame, and back, using the physics pose</span>
+    Vector3 ToLocal(Vector3 point);
+    Vector3 ToWorld(Vector3 local);
+}</code></pre>
+    <p>Humble Abode now has a 10-minute day on a 23&deg; tilt, so it has seasons, and its geostationary orbit is 9.8 km up. The twins are locked face to face, the small moons are tidally locked, and Tumbling Bean tumbles.</p>
+    <p>Standing still on a turning planet, friction alone lets you creep, so the astronaut remembers their spot in the ground's frame with <code>ToLocal</code> and holds it. That anchor had a story of its own within the hour. Majeric landed on the newly spinning Humble Abode, pressed F to leave the ship, and was standing outside it. The anchor still remembered where they'd stood before boarding, and the moment they got out it pulled them straight back there. Now leaving the ship clears it, and any correction bigger than half a metre re-anchors instead of jumping.</p>
+  </div>
+
+  <figure class="wide"><img src="img/physics/scene_tilt.jpg" alt="The astronaut on a hillside at sunset in the Scene view, appearing to lean"><figcaption>&ldquo;I don't feel like I'm pointed in the direction of the gravitational centre.&rdquo; Measured live, the astronaut was upright to within 0.1&deg;. The lean was the Scene view camera, which always treats world Y as up; on a round planet, up is different everywhere.</figcaption></figure>
+
+  <div class="col">
+    <h2>4. Sliding out of the ship</h2>
+    <p>This one took a whole morning. The ship was parked on Fair Weather's pad, and Majeric walked in to sit down.</p>
+    <div class="said">
+      <p>&ldquo;There is something weird going on. I enter the ship, and if I accidentally climb up onto the console at the front, I slide sideways and out of the ship involuntarily.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>Out of the ship, through its solid hull. A recorder logged every physics step near the ship, and the first theory was a gap: perched on the console's edge, the astronaut didn't count as standing, drifted at 2 m/s with nothing slowing them, and the station's spin curved that drift sideways. So we patched what the recording seemed to show.</p>
+    <ol class="process">
+      <li class="tried"><span class="state">Tried</span>Two invisible walls inside the cabin, down each side. &ldquo;Nope. Still fell out of the ship.&rdquo;</li>
+      <li class="tried"><span class="state">Tried</span>Taller walls. The next recording showed the astronaut passing straight through a 1.5 m wall without slowing at all. &ldquo;Maybe you need to explore other options than the collision wall.&rdquo;</li>
+      <li class="tried"><span class="state">Tried</span>A clamp that stopped the astronaut moving more than 1.95 m from the cabin's centre line, in the ship's frame. &ldquo;Still came out of the ship.&rdquo;</li>
+      <li class="ask"><span class="state">Asked</span>&ldquo;Are you just creating a solution for the ship and not solving the underlying problem? Then I'm going to have this problem in any situation where there's a steep surface. Planets have steep surfaces. You can't patch every problem. Come up with a solution that doesn't use MovePosition.&rdquo;</li>
+    </ol>
+    <p>That was the right question. Lague's controller walks with <code>rb.MovePosition</code>: each step it teleports the capsule a little. Nothing blocks a teleport. The engine only notices afterwards that the capsule is inside something, and pushes it back out along that surface's normal. Against a sloped surface the normal points partly up, so every step lifts you a little. The recordings showed a steady climb of 0.3&ndash;0.5 m/s while pressed against the console, the sloped hull and the window. You weren't falling out of the ship; you were walking up its inside walls and over the top. A wall was no help, because the push-out went straight through it.</p>
+    <p>So walking now sets a velocity, relative to whatever is underfoot. Anything steeper than 50&deg; is a wall: the part of your walk that goes into it is removed before the physics sees it, so there's nothing left to deflect upwards. A ledge under 0.6 m with clear space above gets a small lift, which also fixed the lip of the landing pad.</p>
+  </div>
+
+  <section class="demo wide" aria-labelledby="walk-title">
+    <h3 id="walk-title">Try it: walk into a slope</h3>
+    <p>The astronaut walks right into a slope. Teleporting and being pushed back out climbs anything; walking by velocity treats anything over 50&deg; as a wall.</p>
+    <canvas id="walk" width="900" height="320" aria-label="A capsule walking into a slope, climbing it or stopping at it depending on the method"></canvas>
+    <div class="controls">
+      <label for="walk-slope">Slope <output id="walk-slope-out"></output><input id="walk-slope" type="range" min="15" max="80" step="1" value="62"></label>
+      <label for="walk-mode">How walking works <select id="walk-mode"><option value="move">MovePosition (teleport, push out)</option><option value="vel">Velocity, walls clipped</option></select></label>
+    </div>
+    <div class="readout" id="walk-readout"></div>
+    <p style="margin:10px 0 0"><button id="walk-go" type="button">Walk again</button></p>
+  </section>
+
+  <div class="col">
+    <p>The rewrite was right in principle and, the first time Majeric played it, &ldquo;there's some really weird walking problems.&rdquo; Each weirdness turned out to live somewhere else, hidden until now because teleport-walking had skipped around it:</p>
+    <ul>
+      <li><strong>The ship's floor glued you in place.</strong> Its physics material had friction 2000 with the combine mode <em>Maximum</em>, which overrode the astronaut's frictionless capsule. Teleports ignore friction, so nobody had ever noticed. Changed to <em>Multiply</em>.</li>
+      <li><strong>The parked ship shoved you.</strong> It was an ordinary physics body snapped back into its parking spot every step, so to the engine its walls jumped into you, every step. A parked ship is now kinematic, moved like the ring itself, and aimed at where the ring will be at the <em>end</em> of the step; otherwise it trailed its spot by 5 m.</li>
+      <li><strong>Contacts from a moving floor lie.</strong> Contact points on the ring are reported where the floor was a step ago, and speculative contacts arrived from 200 m away. Only real touches count now, and the step-up test uses rays.</li>
+      <li><strong>An 80 km/s launch.</strong> In testing, a teleport reused the old ground's velocity for one step. Teleports now forget the ground.</li>
+      <li><strong>&ldquo;Jetpack doesn't work.&rdquo;</strong> Space was checked in <code>FixedUpdate</code>, which runs less often than frames at high frame rates, so most presses were never seen. Presses are now latched in <code>Update</code> and picked up by the next physics step.</li>
+    </ul>
+
+    <h2>5. Parking a ship on a spinning floor</h2>
+    <p>Landing on the ring means touching down on a floor moving at 122 m/s, and then staying put while it carries you round. Parking took three tries, spread across two days.</p>
+    <p>The first time it showed up was the same afternoon we were hunting a shadow flicker. Majeric mentioned it almost in passing: &ldquo;Also the ship is hovering above the ground.&rdquo; It was parked 2.5 m in mid-air, locked in place and reporting that it was touching the pad every step. The cause was <strong>speculative contacts</strong>: to avoid fast objects tunnelling through things, Unity reports contacts a body <em>could</em> make within the next step. At orbital speed that's metres. The ship &ldquo;touched&rdquo; the pad from 2.5 m away, and the parking lock believed it. Now a contact only counts within 5 cm.</p>
+    <p>The second version locked the ship dead still the instant it touched. Majeric landed a little crooked, and:</p>
+  </div>
+
+  <figure class="wide"><img src="img/physics/one_ski.jpg" alt="The ship frozen tilted on one ski on Fair Weather's pad"><figcaption><span class="label bug">Bug</span>&ldquo;Your dead stop solution seems to have resulted in the ship stopping on a sled ski.&rdquo;</figcaption></figure>
+
+  <div class="col">
+    <p>Now the lock waits until the ship has stopped sliding and rocking relative to the ground for half a second, so physics gets to settle it first. Dropped at a 25&deg; roll onto one ski in the test, it tipped flat, then parked.</p>
+
+    <h2>6. Diving into Saturn</h2>
+    <p>This one started with an accident in the Real Solar System scene.</p>
+    <div class="said">
+      <p>&ldquo;So I flew into Saturn by accident and hit something in the center. Why?&rdquo; &hellip; &ldquo;Didn't we get rid of the solid core?&rdquo; &hellip; &ldquo;There is no buoyancy modelling in this game.&rdquo;</p>
+      <cite>Majeric, three messages in a row</cite>
+    </div>
+    <p>There was, and nobody had said so clearly. Along with the layered gas giants we'd added <code>LiquidBody</code>: below a liquid surface at 0.8 of the radius it pushes you outward at 1.4&times; the local gravity and damps your speed relative to the planet, ramping in over the first few metres so you bob instead of hitting a wall. It's a rule of thumb, not fluid dynamics. Majeric had come in fast enough to cross the whole liquid layer before the drag could stop the ship, and hit the planet's collider, still sitting invisibly at half the radius under the murk. The drag doesn't grow with depth, which is still on the list.</p>
+    <p>The conversation turned into a feature: &ldquo;Can we do buoyancy for water on terrestrial bodies of water?&rdquo; The same component now appears on every planet with an ocean, with water's settings, buoyancy 1.2 and drag 3, so the astronaut floats with their head just out of the water. Deeper than 1.2 m you swim: WASD towards where you look, Space up, Ctrl down.</p>
+
+    <h2>7. A tram you can ride</h2>
+    <p>Fair Weather's monorail started as scenery: trains gliding round the canal, stopping at stations. Then: &ldquo;Trams should be ridable.&rdquo; That meant standing inside a car that runs round a ring that is itself spinning and orbiting the sun, in a world that periodically shifts back to the origin.</p>
+    <p>Each car became a kinematic rigidbody, moved with <code>MovePosition</code> and <code>MoveRotation</code> so the engine knows its velocity, and each one implements <code>IRotatingFrame</code>, so to the astronaut a car is just another piece of turning ground. The first ride test found the problems in order.</p>
+    <ul>
+      <li><strong>The cars trailed the floor.</strong> Everything happens within one physics step, in some order. The habitat moves first (<code>DefaultExecutionOrder(-900)</code>), then the trains (<code>-800</code>), then everything that stands on them. Even then, a car placed relative to where the ring <em>is</em> ends up a step behind where the ring <em>will be</em>. The trains now aim at the ring's end-of-step pose: its <code>TargetRotation</code>, and a <code>TargetPosition</code> predicted from its velocity.</li>
+      <li><strong>An origin shift left them in space.</strong> Cars are created at runtime, so the floating origin didn't know to move them. They register with <code>EndlessManager</code> now.</li>
+      <li><strong>The rider slid down the car.</strong> Standing still, the astronaut held their place in the <em>ring's</em> frame, not the car's, so every time the car accelerated they slid towards the back. The car is now the frame to hold your place in.</li>
+      <li><strong>The doorway.</strong> This one only surfaced when the test suite rode a car for 25 seconds. Pulling into a station at 5 m/s, a foot brushed the platform through the open door. The platform belongs to the ring, so for a tenth of a second the rider moved with the ring, not the car, and slid half a metre. Within one physics step, a vehicle's floor now wins.</li>
+    </ul>
+  </div>
+
+  <figure class="wide"><img src="img/physics/tram.jpg" alt="Linford station bridging the canal, with the monorail running away along the ring"><figcaption>Linford station. Trains stop for 15 s and run at up to 25 m/s relative to a floor that is itself doing 122 m/s.</figcaption></figure>
+
+  <div class="col">
+    <h2>8. Getting out of the chair</h2>
+    <p>Leaving the pilot's seat is one keypress, and it broke three times in three different ways.</p>
+    <p>The first came right after the solar system got bigger: &ldquo;When I leave my chair in the ship, it teleports me outside.&rdquo; The code placed you at the seat using the ship's <em>transform</em>, which trails its physics pose by up to a step. At interplanetary speed, that step is longer than the cabin. It also set your velocity while your body was still switched off, where the value can be lost, so the ship flew on without you. Now the seat's position comes from the ship's physics pose, and your body is switched on before it's given a speed.</p>
+    <p>The second was on the station, after the walking rewrite: &ldquo;When I landed back at the station, I tried exiting the ship and got stuck in the front of the ship.&rdquo; The seat point sits inside the console's collider. Stand up there and you're inside the console, and the physics shoves you out sideways into a corner, wedged between four surfaces. Now leaving the seat steps back to the first spot where your capsule fits.</p>
+    <p>The third was in space, after a day of Fair Weather work that never touched the ship: &ldquo;Leaving the pilot's chair in space is all kinds of bad now. I bounce around the cabin.&rdquo; Floating in the cabin, you aren't touching anything, so the controller measured your speed against the nearest planet. From a ship in orbit, that's hundreds of metres per second. Each time you brushed a cabin wall, the code &ldquo;corrected&rdquo; that enormous speed along the wall's normal and threw you across the cabin at up to 105 m/s. Now, off the floor, speed is measured against the vehicle you last touched, and each wall against its own velocity: 0.04 m/s.</p>
+
+    <h2>9. A rule, and a test suite</h2>
+    <p>Every story above was found by playing, often long after the change that caused it. The cabin bounce was the last straw.</p>
+    <div class="said">
+      <p>&ldquo;Whenever you change the rules of how the player or ship or physics works, you need to build up a test suite to determine if you've broken something.&rdquo;</p>
+      <cite>Majeric, after the cabin bounce</cite>
+    </div>
+    <p>So <code>tools/physics-tests.sh</code> now enters Play mode in the real scene and runs scenarios in order, each measuring against the right frame. It was written before the fix and run against the broken code first, to prove it could catch the bug. It caught one more that nobody had reported: the doorway slide.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Test</th><th>Measures</th><th>Before the fixes</th><th>After</th></tr></thead>
+        <tbody>
+          <tr><td>Stand still on Fair Weather's pad</td><td>drift in the ring's frame</td><td>0.000 m</td><td>0.000 m</td></tr>
+          <tr><td>Leave the pilot's seat on the pad</td><td>speed against the ship</td><td>0.60 m/s</td><td>0.11 m/s</td></tr>
+          <tr><td>Ride a monorail car for 25 s</td><td>slide along the car</td><td>0.55 m</td><td>0.01 m</td></tr>
+          <tr><td>Leave the pilot's seat in orbit</td><td>speed against the ship</td><td>104.88 m/s</td><td>0.04 m/s</td></tr>
+          <tr><td>Stand still on Humble Abode</td><td>drift in the planet's frame</td><td>not yet written</td><td>0.001 m</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>Every velocity needs its frame. Most physics bugs here were a speed compared with the wrong thing.</li>
+      <li>Interpolated rigidbodies: read and write <code>rb.position</code>, not the transform.</li>
+      <li>Turn and move ground with kinematic <code>MoveRotation</code> and <code>MovePosition</code>, so the engine knows its velocity, and aim at the end of the step.</li>
+      <li>Walk by velocity. Teleport-and-push-out climbs anything.</li>
+      <li>Speculative contacts at orbital speed are metres away. Define &ldquo;touching&rdquo;.</li>
+      <li>Where no orbit exists, balance at a Lagrange point with a critically damped spring.</li>
+      <li>Measure against the vehicle you're in, and let its floor win.</li>
+      <li>When a patch doesn't hold, ask what it's patching.</li>
+      <li>Write the test first, watch it fail, then fix.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="spin-gravity.html"><small>Previous</small>A World That Spins</a>
+      <a class="next" href="glitches.html"><small>Next</small>Ghosts in the Frame</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Lagrange points, Hill spheres and critical damping are standard orbital mechanics and control theory; the numbers are from the project's own tests. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>
+<script>
+(function () {
+  function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+  // ---- Critical damping: x'' = -k x - c x', c = zeta * 2 sqrt(k), from x = 100 at rest (the same law as
+  // OrbitTeleport.StationAcceleration, with the target held still)
+  var dz = document.getElementById("damp-z"), dk = document.getElementById("damp-k"), dc = document.getElementById("damp");
+  function drawDamp() {
+    var z = +dz.value, k = +dk.value, c = z * 2 * Math.sqrt(k);
+    document.getElementById("damp-z-out").textContent = z.toFixed(2) + (Math.abs(z - 1) < 0.03 ? " (critical)" : z < 1 ? " (overshoots)" : " (sluggish)");
+    document.getElementById("damp-k-out").textContent = k.toFixed(3);
+    var ctx = dc.getContext("2d"), W = dc.width, H = dc.height, pad = 36;
+    ctx.fillStyle = css("--code-bg"); ctx.fillRect(0, 0, W, H);
+    var T = 12 / Math.sqrt(k), dt = T / 2000, x = 100, v = 0, settle = null, overshoot = 0;
+    function py(val) { return pad + (1 - (val + 60) / 170) * (H - 2 * pad); }
+    ctx.strokeStyle = css("--line"); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(pad, py(0)); ctx.lineTo(W - 10, py(0)); ctx.stroke();
+    ctx.fillStyle = css("--muted"); ctx.font = "13px 'JetBrains Mono', monospace";
+    ctx.fillText("the point", W - 90, py(0) - 6); ctx.fillText("100 units off", pad + 4, py(100) - 8);
+    ctx.strokeStyle = css("--accent"); ctx.lineWidth = 3; ctx.beginPath();
+    for (var i = 0; i <= 2000; i++) {
+      var t = i * dt, px = pad + (t / T) * (W - pad - 10);
+      if (i === 0) ctx.moveTo(px, py(x)); else ctx.lineTo(px, py(x));
+      var a = -k * x - c * v; v += a * dt; x += v * dt;
+      overshoot = Math.max(overshoot, -x);
+      if (settle === null && Math.abs(x) < 2 && Math.abs(v) < 0.2) settle = t;
+    }
+    ctx.stroke();
+    document.getElementById("damp-readout").innerHTML =
+      "<span>settles within 2 units after <b>" + (settle === null ? "&gt; " + T.toFixed(0) : settle.toFixed(0)) + " s</b></span><span>overshoot <b>" + overshoot.toFixed(1) + "</b> units</span>";
+  }
+  dz.addEventListener("input", drawDamp); dk.addEventListener("input", drawDamp); drawDamp();
+
+  // ---- Walking into a slope. Units are metres; the capsule is drawn as a circle of radius 0.4.
+  var wc = document.getElementById("walk"), slopeIn = document.getElementById("walk-slope"), modeIn = document.getElementById("walk-mode");
+  var R = 0.4, speed = 4, dt = 0.02, state;
+  function reset() { state = { x: -3, y: R, vy: 0, t: 0, climbed: 0 }; }
+  function step() {
+    var deg = +slopeIn.value, ang = deg * Math.PI / 180, s = state;
+    var n = { x: -Math.sin(ang), y: Math.cos(ang) };          // the slope's normal
+    function gap() { return s.x * n.x + s.y * n.y - R; }        // how far the capsule is from the slope's plane
+    function touching() { return s.x > -R && gap() <= 0.001; }
+    if (modeIn.value === "move") {
+      // MovePosition: teleport forward, then the engine pushes the capsule out of the slope along its normal
+      s.x += speed * dt;
+    } else {
+      // Velocity: walkable ground is followed; a wall (over 50 degrees) takes out the part of the walk going into it,
+      // which for a level walk into a wall is all of it
+      if (touching()) {
+        if (deg > 50) { /* nothing left to move */ }
+        else { s.x += speed * Math.cos(ang) * dt; s.y += speed * Math.sin(ang) * dt; }
+      } else s.x += speed * dt;
+    }
+    // Gravity, then depenetration from the slope and the flat ground
+    s.vy -= 10 * dt; s.y += s.vy * dt;
+    if (s.x > -R && gap() < 0) { var g = -gap(); s.x += n.x * g; s.y += n.y * g; s.vy = Math.max(0, s.vy); }
+    if (s.y < R) { s.y = R; s.vy = 0; }
+    s.t += dt; s.climbed = Math.max(s.climbed, s.y - R);
+  }
+  function drawWalk() {
+    var ang = +slopeIn.value * Math.PI / 180, ctx = wc.getContext("2d"), W = wc.width, H = wc.height;
+    var sc = 50, ox = 280, oy = H - 40;
+    function X(x) { return ox + x * sc; } function Y(y) { return oy - y * sc; }
+    ctx.fillStyle = css("--code-bg"); ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = css("--surface-2"); ctx.beginPath();
+    ctx.moveTo(0, Y(0)); ctx.lineTo(X(0), Y(0)); var top = Math.min(20, 5 / Math.max(0.05, Math.tan(ang)));
+    ctx.lineTo(X(top), Y(top * Math.tan(ang))); ctx.lineTo(W, Y(top * Math.tan(ang))); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = css("--faint"); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, Y(0)); ctx.lineTo(X(0), Y(0)); ctx.lineTo(X(top), Y(top * Math.tan(ang))); ctx.stroke();
+    ctx.fillStyle = css("--warm"); ctx.beginPath(); ctx.arc(X(state.x), Y(state.y), R * sc, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = css("--muted"); ctx.font = "13px 'JetBrains Mono', monospace";
+    ctx.fillText(slopeIn.value + "° " + (+slopeIn.value > 50 ? "(a wall: steeper than 50°)" : "(walkable ground)"), 16, 24);
+    document.getElementById("walk-slope-out").textContent = slopeIn.value + "°";
+    document.getElementById("walk-readout").innerHTML = "<span>climbed <b>" + state.climbed.toFixed(2) + " m</b> in " + state.t.toFixed(1) + " s</span>";
+  }
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function loop() {
+    if (state.t < 3) { step(); step(); }
+    drawWalk(); requestAnimationFrame(loop);
+  }
+  function restart() { reset(); if (reduce) { while (state.t < 3) step(); } }
+  slopeIn.addEventListener("input", restart); modeIn.addEventListener("change", restart);
+  document.getElementById("walk-go").addEventListener("click", restart);
+  restart(); requestAnimationFrame(loop);
+})();
+</script>

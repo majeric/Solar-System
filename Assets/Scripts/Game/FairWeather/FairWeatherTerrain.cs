@@ -11,7 +11,11 @@ namespace FairWeather
 	{
 		public TextAsset heightGrid;
 		public TextAsset colourGrid;
+		[Tooltip("What the painted ground is, for the shader: path weight, crop weight, crop index")]
+		public TextAsset groundGrid;
 		public Material material;
+		[Tooltip("The planet whose terrain colours Fair Weather shares (Humble Abode's): one visual language")]
+		public EarthShading palette;
 		[Tooltip("Grid step per level of detail, in grid cells (a cell is about 2 m)")]
 		public int[] lodStrides = { 1, 2, 4, 8 };
 		[Tooltip("Screen height below which each level of detail hands over to the next")]
@@ -21,9 +25,34 @@ namespace FairWeather
 		[Tooltip("Depth of the skirts along each chunk's ends, hiding cracks between different levels of detail")]
 		public float skirtDepth = 3;
 
-		private RingGrid _height, _colour;
+		private RingGrid _height, _colour, _ground;
 		private readonly GameObject[] _chunks = new GameObject[RingSpace.Chunks];
 		private readonly List<Mesh> _meshes = new();
+		private Material _material;
+
+		/// The material with the shared palette applied (a copy, so the asset isn't changed)
+		private Material Material
+		{
+			get
+			{
+				if (_material || !material) return _material ? _material : material;
+				_material = new Material(material) { name = material.name + " (palette)", hideFlags = HideFlags.DontSave };
+				if (palette)
+				{
+					var c = palette.customizedCols;
+					_material.SetColor("_ShoreLow", c.shoreColLow);
+					_material.SetColor("_ShoreHigh", c.shoreColHigh);
+					_material.SetColor("_FlatLowA", c.flatColLowA);
+					_material.SetColor("_FlatHighA", c.flatColHighA);
+					_material.SetColor("_FlatLowB", c.flatColLowB);
+					_material.SetColor("_FlatHighB", c.flatColHighB);
+					_material.SetColor("_SteepLow", c.steepLow);
+					_material.SetColor("_SteepHigh", c.steepHigh);
+				}
+
+				return _material;
+			}
+		}
 
 		private void OnEnable()
 		{
@@ -46,12 +75,15 @@ namespace FairWeather
 			}
 
 			_meshes.Clear();
+			if (_material) DestroyImmediate(_material);
+			_material = null;
 		}
 
 		private void Load()
 		{
 			_height = heightGrid ? RingGrid.Load(heightGrid.bytes) : null;
 			_colour = colourGrid ? RingGrid.Load(colourGrid.bytes) : null;
+			_ground = groundGrid ? RingGrid.Load(groundGrid.bytes) : null;
 		}
 
 		/// Reload the grids and rebuild some chunks (null: all)
@@ -99,7 +131,7 @@ namespace FairWeather
 				lodObject.transform.SetParent(chunkObject.transform, false);
 				lodObject.AddComponent<MeshFilter>().sharedMesh = mesh;
 				var meshRenderer = lodObject.AddComponent<MeshRenderer>();
-				meshRenderer.sharedMaterial = material;
+				meshRenderer.sharedMaterial = Material;
 				meshRenderer.shadowCastingMode = lod <= 1 ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
 				lods[lod] = new LOD(lodHeights[Mathf.Min(lod, lodHeights.Length - 1)], new Renderer[] { meshRenderer });
 				if (lod == colliderLod)
@@ -133,6 +165,8 @@ namespace FairWeather
 			var vertices = new Vector3[count];
 			var normals = new Vector3[count];
 			var colours = new Color32[count];
+			var ring = new Vector3[count];   // s, a, h: for the shader's natural colouring
+			var kind = new Vector3[count];   // path weight, crop weight, crop index
 			for (var i = 0; i < nAlong; i++)
 			{
 				var gi = i * stride;
@@ -144,6 +178,12 @@ namespace FairWeather
 					vertices[i * nAcross + j] = RingSpace.ToLocal(s, a, _height.Get(chunk, gi, gj));
 					normals[i * nAcross + j] = Normal(s, a);
 					colours[i * nAcross + j] = RingGrid.UnpackColour(_colour.Get(chunk, gi, gj));
+					ring[i * nAcross + j] = new Vector3(s, a, _height.Get(chunk, gi, gj));
+					if (_ground != null)
+					{
+						var g = RingGrid.UnpackColour(_ground.Get(chunk, gi, gj));
+						kind[i * nAcross + j] = new Vector3(g.r / 255f, g.g / 255f, g.b);
+					}
 				}
 			}
 
@@ -171,6 +211,8 @@ namespace FairWeather
 						vertices[baseIndex + e * nAcross + j] = vertices[i * nAcross + j] + down;
 						normals[baseIndex + e * nAcross + j] = normals[i * nAcross + j];
 						colours[baseIndex + e * nAcross + j] = colours[i * nAcross + j];
+						ring[baseIndex + e * nAcross + j] = ring[i * nAcross + j];
+						kind[baseIndex + e * nAcross + j] = kind[i * nAcross + j];
 					}
 
 					for (var j = 0; j < nAcross - 1; j++)
@@ -191,6 +233,8 @@ namespace FairWeather
 			mesh.vertices = vertices;
 			mesh.colors32 = colours;
 			mesh.normals = normals;
+			mesh.SetUVs(0, ring);
+			mesh.SetUVs(1, kind);
 			mesh.SetTriangles(triangles, 0);
 			mesh.RecalculateBounds();
 			_meshes.Add(mesh);

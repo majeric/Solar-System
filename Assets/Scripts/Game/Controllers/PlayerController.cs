@@ -77,6 +77,11 @@ public class PlayerController : GravityObject
 	// callbacks; used and cleared by the next FixedUpdate
 	private const int MaxWallContacts = 16;
 	private readonly Vector3[] _wallNormals = new Vector3[MaxWallContacts];
+	private readonly Vector3[] _wallVelocities = new Vector3[MaxWallContacts];   // each wall's own velocity where touched
+	// The vehicle last touched (the ship, a monorail car): floating in its cabin, speeds are measured against it, not
+	// against the planet below, which moves at hundreds of metres a second relative to a ship in orbit
+	private Rigidbody _vehicle;
+	private float _footVehicleTime = -1;   // when a vehicle's floor was last among the feet's contacts
 	private int _wallCount;
 	// Temporary, for WalkProbe: what the last Move saw
 	[System.NonSerialized] public int debugWalls;
@@ -84,6 +89,7 @@ public class PlayerController : GravityObject
 	[System.NonSerialized] public string debugMode;
 	[System.NonSerialized] public string debugWallInfo = "";
 	[System.NonSerialized] public Vector3 debugPreRelative;
+	[System.NonSerialized] public string debugGround;
 	private readonly System.Text.StringBuilder _debugWallBuilder = new();
 	private bool _anchored;
 	private Vector3 _anchorLocal;
@@ -358,12 +364,16 @@ public class PlayerController : GravityObject
 		// The ground's velocity under us: a planet or habitat knows its own (its kinematic rigidbody may report none);
 		// anything else, like the ship, from its rigidbody
 		var touching = _footContactBody && Time.time - _lastFootContactTime < 0.1f ? _footContactBody : null;
-		var body = touching ? touching.GetComponent<CelestialBody>() : _referenceBody;
-		var under = body ? body.VelocityAt(_rb.position)
-			: touching && touching.TryGetComponent(out Ship ship) ? ship.VelocityAt(_rb.position)
-			: touching ? touching.GetPointVelocity(_rb.position) : Vector3.zero;
+
+		// Standing in a monorail car: it is the ground, and the frame to hold our place in, not the ring outside it
+		if (touching && touching.TryGetComponent(out FairWeather.MonorailCar ridden)) turningGround = ridden;
+		var inVehicle = !touching && _vehicle && (_vehicle.position - _rb.position).sqrMagnitude < VehicleReach * VehicleReach;
+		var under = touching ? VelocityOf(touching, _rb.position)
+			: inVehicle ? VelocityOf(_vehicle, _rb.position)
+			: _referenceBody ? _referenceBody.VelocityAt(_rb.position) : Vector3.zero;
 		var relative = _rb.linearVelocity - under;
 		debugPreRelative = relative;
+		debugGround = touching ? touching.name : inVehicle ? "vehicle " + _vehicle.name : "reference " + (_referenceBody ? _referenceBody.name : "none");
 
 		// Where the player wants to go, with any push into a wall taken out: pushed into a steep face, the engine
 		// deflects the capsule along it, and that is how it climbed. A low ledge ahead with room above is stepped onto.
@@ -389,12 +399,11 @@ public class PlayerController : GravityObject
 			}
 
 			// Nor keep moving into a wall: the engine would turn that into sliding up a sloped face. Only the part into
-			// the wall is taken out; the velocity isn't rebuilt from the ground's, which on a spinning habitat would
-			// quietly cancel the spin gravity and leave the astronaut floating
-			var noStep = false;
+			// the wall is taken out, measured against the wall's own velocity (a ship's cabin wall moves with the ship,
+			// not with the planet below); the velocity isn't rebuilt from the ground's, which on a spinning habitat
+			// would quietly cancel the spin gravity and leave the astronaut floating
+			_rb.linearVelocity = ClipAgainstMovingWalls(_rb.linearVelocity, up);
 			relative = _rb.linearVelocity - under;
-			var horizontal = relative - up * Vector3.Dot(relative, up);
-			_rb.linearVelocity += ClipAgainstWalls(horizontal, up, false, ref noStep) - horizontal;
 
 			// Just walked off the top of a slope (not jumped): stay on the ground if it's right below, rather than
 			// being launched by the speed that was carrying us up it
@@ -512,6 +521,40 @@ public class PlayerController : GravityObject
 		return Vector3.zero;   // boxed in by walls that can't all be slid along
 	}
 
+	/// A velocity with any part into the walls touched taken out, each measured against that wall's own velocity
+	private Vector3 ClipAgainstMovingWalls(Vector3 v, Vector3 up)
+	{
+		for (var i = 0; i < _wallCount; i++)
+		{
+			var across = Vector3.ProjectOnPlane(_wallNormals[i], up);
+			if (across.sqrMagnitude < 1e-4f)
+			{
+				continue;
+			}
+
+			across.Normalize();
+			var into = Vector3.Dot(v - _wallVelocities[i], across);
+			if (into < 0)
+			{
+				v -= across * into;
+			}
+		}
+
+		return v;
+	}
+
+	private const float VehicleReach = 30;
+
+	/// The velocity of something at a point on it: a planet or habitat, the ship and the monorail's cars know their
+	/// own (their kinematic or parked rigidbodies may report none); anything else from its rigidbody
+	private Vector3 VelocityOf(Rigidbody body, Vector3 point)
+	{
+		if (body.TryGetComponent(out CelestialBody celestial)) return celestial.VelocityAt(point);
+		if (body.TryGetComponent(out Ship ship)) return ship.VelocityAt(point);
+		if (body.TryGetComponent(out FairWeather.MonorailCar car)) return car.VelocityAt(point);
+		return body.GetPointVelocity(point);
+	}
+
 	/// The bottom of the capsule, at the physics position (the feet marker isn't reliably placed on every prefab)
 	private Vector3 Bottom => _rb.position + transform.rotation * (_capsule.center - Vector3.up * (_capsule.height * 0.5f));
 
@@ -551,9 +594,27 @@ public class PlayerController : GravityObject
 				continue;
 			}
 
+			var vehicle = collision.rigidbody && (collision.rigidbody.GetComponent<Ship>() || collision.rigidbody.GetComponent<FairWeather.MonorailCar>());
+			if (vehicle)
+			{
+				_vehicle = collision.rigidbody;
+			}
+
 			if (Vector3.Dot(contact.normal, up) >= minUp)
 			{
-				if (walkable)
+				// Standing in a vehicle, its floor is the ground, even when a foot also brushes something outside it (a
+				// station's platform edge through a monorail car's doorway, moving past at the car's speed)
+				if (!vehicle && _footVehicleTime == Time.time)
+				{
+					continue;
+				}
+
+				if (vehicle)
+				{
+					_footVehicleTime = Time.time;
+				}
+
+				if (walkable || vehicle)
 				{
 					_lastFootContactTime = Time.time;
 					_footContactNormal = contact.normal;
@@ -563,6 +624,8 @@ public class PlayerController : GravityObject
 			else if (_wallCount < MaxWallContacts)
 			{
 				_wallNormals[_wallCount] = contact.normal;
+				_wallVelocities[_wallCount] = collision.rigidbody ? VelocityOf(collision.rigidbody, contact.point)
+					: _referenceBody ? _referenceBody.VelocityAt(contact.point) : Vector3.zero;
 				_wallCount++;
 				_debugWallBuilder.Append($"{collision.collider.name}:{Vector3.Dot(contact.normal, up):F2}/{contact.separation:F2} ");
 			}
@@ -589,10 +652,11 @@ public class PlayerController : GravityObject
 		_rb.linearVelocity = velocity;
 	}
 
-	public void ExitFromSpaceship()
+	public void ExitFromSpaceship(Rigidbody ship = null)
 	{
-		// Forget where we were standing before boarding
+		// Forget where we were standing before boarding; we're in the ship's cabin now
 		ForgetGround();
+		_vehicle = ship;
 		_cam.transform.parent = transform;
 		_cam.transform.localPosition = _cameraLocalPos;
 		_smoothYaw = 0;
@@ -605,6 +669,7 @@ public class PlayerController : GravityObject
 	{
 		_anchored = false;
 		_footContactBody = null;
+		_vehicle = null;
 		_lastFootContactTime = -1;
 		_wallCount = 0;
 		_wasGrounded = false;

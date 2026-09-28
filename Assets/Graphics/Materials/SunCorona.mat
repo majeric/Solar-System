@@ -26,15 +26,19 @@ Material:
     m_Ints: []
     m_Floats:
     - _Extent: 3.2
-    - _HaloFalloff: 2.8
-    - _HaloIntensity: 2.2
+    - _HaloFalloff: 5.5
+    - _HaloIntensity: 2.4
     - _RayDetail: 90
     - _RayIntensity: 2.4
     - _RayLength: 6.5
-    - _Speed: 0.08
+    - _Speed: 0.01
+    - _StreamerCount: 5
+    - _StreamerFalloff: 1.6
+    - _StreamerIntensity: 0.35
     m_Colors:
     - _Color: {r: 1, g: 0.8, b: 0.3, a: 1}
     - _Colour: {r: 1, g: 0.78, b: 0.5, a: 1}
-    - _HaloColour: {r: 1, g: 0.6, b: 0.3, a: 1}
+    - _HaloColour: {r: 1, g: 0.72, b: 0.42, a: 1}
+    - _StreamerColour: {r: 1, g: 0.8, b: 0.6, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

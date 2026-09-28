@@ -82,7 +82,7 @@ public class GameSetUp : MonoBehaviour
 			var marker = FindChild(habitat.transform, "LandingPadMarker");
 			var pad = habitat.PhysicsPosition(marker ? marker : habitat.transform);
 			habitat.TryGetUp(pad, out var floorUp, out _);
-			position = pad + habitat.Axis * 45 + floorUp * 2;
+			position = pad + habitat.Axis * 18 + floorUp * 2;   // on the pad's deck (a station roof), beside the ship
 			rotation = Quaternion.LookRotation(-habitat.Axis, floorUp);
 		}
 		else
@@ -156,7 +156,8 @@ public class GameSetUp : MonoBehaviour
 		ship.Rigidbody.angularVelocity = habitat.AngularVelocity;
 		ship.ToggleHatch();
 
-		var playerPos = pad + along * 45 + up * 2;
+		// Beside the ship on the pad's deck (the pads are the monorail stations' roofs, so there is no ground there)
+		var playerPos = pad + along * 18 + up * 2;
 		Place(player.transform, player.Rigidbody, playerPos);
 		player.transform.rotation = Quaternion.LookRotation(-along, up);
 		player.SetVelocity(habitat.Body.VelocityAt(playerPos));

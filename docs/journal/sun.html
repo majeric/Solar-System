@@ -1,0 +1,163 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Sun, Twice</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>The solar system &middot; the sun</span>
+</nav>
+
+<header class="hero">
+  <img src="img/sun/hero.jpg" alt="The sun: a yellow-white disc darkening to orange at its edge, faint granulation and a few small sunspots, a soft glow around it">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; The solar system</div>
+    <h1>The Sun, Twice</h1>
+    <p class="dek">A stylised sun built to a target image, then, three days later, rebuilt the other way: from how the real one looks.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>2</b><span>suns: stylised, then real</span></div>
+      <div><b>0</b><span>magenta in the new one</span></div>
+      <div><b>38</b><span>granule scale, cells per radius</span></div>
+      <div><b>0.75</b><span>limb darkening</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Graphics/Materials/SunSurface.shader</code> &middot; <code>SunCorona.shader</code> &middot; <code>Game/SunCorona.cs</code> &middot; <code>Editor/SceneCapture.cs</code></p>
+
+    <h2>The first sun: to a target</h2>
+    <p>On the first day, alongside a photo of the Milky Way for the sky, Majeric sent a picture of a sun: &ldquo;This is also my sun visual target. I want a slightly stylised sun.&rdquo; It was a boiling ball of magenta, orange and yellow with a blazing rim and a corona of fine streaming rays.</p>
+  </div>
+
+  <div class="pair wide">
+    <figure><img src="img/sun/target.jpg" alt="The target image: a fiery sun of magenta, orange and yellow with a white rim and streaming rays"><figcaption><span class="label target">Target</span>The first target: &ldquo;slightly stylised&rdquo;.</figcaption></figure>
+    <figure><img src="img/sun/before.jpg" alt="The first sun in the game: magenta and yellow blotches, a white limb, hair-like rays all round"><figcaption><span class="label result">Result</span>The first sun, from the same distance as the renders below.</figcaption></figure>
+  </div>
+
+  <div class="col">
+    <p>The build matched it: a churning surface of domain-warped noise mapped through a hot palette, magenta in the lanes and yellow in the cells, a white limb, and a corona drawn on a quad that always faces the camera, with hundreds of fine rays curling outward over a warm halo. Everything in HDR, so the game's bloom made it glow. Then two rounds of notes: &ldquo;Shorten the sun flares,&rdquo; and &ldquo;Does it animate? Like the flares flare up and fall off?&rdquo; (They drifted, but no single flare grew and died.)</p>
+
+    <h2>Three days later</h2>
+    <p>After a lot of flying round it, the verdict changed:</p>
+    <div class="said">
+      <p>&ldquo;We need to work on the sun again. It's a bit too patchy looking. I also don't like the flares bit. It's a bit too stylistic.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>A render confirmed both. The noise was too large and too contrasty, so the surface was blotches, and magenta isn't a colour the sun has. The rays were a noise pattern of hair. And the limb blazed white, which is backwards: a real sun is darker and redder at its edge. The plan that came back was a list of how the real sun looks, and it was approved: &ldquo;After you do the walking fix, fix the sun the way that you describe.&rdquo;</p>
+    <p>Then the walking fix took the morning, the ring's redecoration took the day, and the sun fell off the list. It turned up again while writing this journal, when the transcript showed the approval and no work after it. It went back on the list, and was done next.</p>
+
+    <h2>What the real sun does</h2>
+    <p><strong>Granulation.</strong> The sun's surface is covered in convection cells, each a rising column of hot gas about 1,000 km across, bright in the middle, with darker, cooler lanes where the gas sinks back. They last minutes. In the shader they're <strong>cellular noise</strong> (Worley noise): scatter one point per cell of a 3D grid, and for each pixel find the nearest two points. The difference between those two distances is 0 on the lane between two cells and grows towards a cell's heart. The contrast is low, 7%, so from a distance the disc reads as smooth.</p>
+<pre><code><span class="c">// SunSurface.shader: 0 in the lanes, rising to 1 in a cell's heart</span>
+float3 centre = c + 0.15 + 0.7 * hash3(c + seed * 13.1);
+float d = length(p - centre);
+if (d &lt; f1) { f2 = f1; f1 = d; } else if (d &lt; f2) { f2 = d; }
+<span class="c">// ...</span>
+return saturate((f2 - f1) * 2.2);</code></pre>
+    <p>Real granules don't slide around; they appear and fade. So the shader keeps two generations of cells, each with its own seed, and cross-fades from one to the next. And because a pattern of cells smaller than a pixel just sparkles, the granulation fades out as the cells shrink on screen, measured with <code>fwidth</code>, the per-pixel rate of change.</p>
+    <p><strong>Limb darkening.</strong> Looking at the middle of the disc you see deep into hot gas; looking at the edge you're seeing through cooler, higher layers at a grazing angle. So the edge is dimmer and redder. The shader uses the cosine of the viewing angle, <code>mu</code>: 1 at the centre of the disc, 0 at the edge.</p>
+<pre><code>float darkening = 1 - _LimbDarkening * (1 - pow(mu, 0.55));
+float3 colour = lerp(_LimbColour.rgb, _CentreColour.rgb, pow(mu, 0.45));</code></pre>
+    <p><strong>Faculae and sunspots.</strong> A faint network of brighter patches, visible mostly near the limb where the darkening sets them off. And a few small sunspots, each a dark core (the umbra) in a lighter surround (the penumbra).</p>
+    <p><strong>The corona.</strong> The rays went. What's left is a smooth glow that falls off within a fraction of a radius, leaving the bloom to do the rest, plus a few very faint, broad streamers turning slowly.</p>
+  </div>
+
+  <section class="demo wide" aria-labelledby="sun-title">
+    <h3 id="sun-title">Try it: limb darkening and granulation</h3>
+    <p>The same formulas as the shader, on a flat disc: cellular granules, the limb darkening curve and the temperature colour ramp.</p>
+    <canvas id="sun" width="900" height="380" aria-label="A sun disc with granulation and limb darkening"></canvas>
+    <div class="controls">
+      <label for="sun-dark">Limb darkening <output id="sun-dark-out"></output><input id="sun-dark" type="range" min="0" max="1" step="0.01" value="0.75"></label>
+      <label for="sun-contrast">Granule contrast <output id="sun-contrast-out"></output><input id="sun-contrast" type="range" min="0" max="0.5" step="0.01" value="0.07"></label>
+      <label for="sun-scale">Granule size <output id="sun-scale-out"></output><input id="sun-scale" type="range" min="10" max="60" step="1" value="38"></label>
+    </div>
+  </section>
+
+  <div class="col">
+    <h2>Checking it</h2>
+    <p>The first render of the new sun was a featureless white ball. The old shader ran at intensity 3 because its colours were dark enough to survive it; the new colours clipped straight to white, taking the granules and the darkening with them. The disc's centre now sits just under full brightness and the halo carries the glow.</p>
+  </div>
+
+  <div class="wide">
+    <div class="compare" data-left="Before" data-right="After">
+      <img src="img/sun/after.jpg" alt="The new sun">
+      <div class="over"><img src="img/sun/before.jpg" alt="The old sun"></div>
+    </div>
+    <p class="files" style="text-align:center">Drag across: the first sun, and the second, from the same place.</p>
+  </div>
+
+  <div class="pair wide">
+    <figure><img src="img/sun/close.jpg" alt="Close to the sun's surface: a field of bright cells with thin darker lanes, orange towards the edges"><figcaption>Up close: granules, and the colour warming towards the limb.</figcaption></figure>
+    <figure><img src="img/sun/real.jpg" alt="The sun in the Real Solar System scene, the same yellow-white disc and glow"><figcaption>The same materials in the Real Solar System scene, checked because they're shared.</figcaption></figure>
+  </div>
+
+  <div class="col">
+    <p>That last check is a project rule now: a change to something shared gets looked at everywhere it's used. The sun's materials are used by two scenes, so both were rendered. It needed a small tool: <code>SceneCapture.CaptureBody</code> renders any body from a copy of the game camera, so the sun can be reviewed without flying to it.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>A target image is where you start, not where you have to stay. Taste moves once you've lived with something.</li>
+      <li>Approved work can fall off a list. Write it down when it's approved.</li>
+      <li>Real surfaces have structure at the right scale: cells for granulation, and fade them out below a pixel.</li>
+      <li>Limb darkening is what makes a disc read as a ball of gas.</li>
+      <li>HDR values that clip lose their detail; keep what must be seen under 1 and let the glow carry the brightness.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="solar-system.html"><small>Previous</small>A Bigger Solar System</a>
+      <a class="next" href="aurora.html"><small>Next</small>Northern Lights</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Noise after Inigo Quilez; cellular noise after Steven Worley (1996). The first target image is Majeric's. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>
+<script>
+(function () {
+  // SunSurface.shader's limb darkening, temperature ramp and cellular granules, on a flat disc
+  var cv = document.getElementById("sun"), ctx = cv.getContext("2d");
+  var dIn = document.getElementById("sun-dark"), cIn = document.getElementById("sun-contrast"), sIn = document.getElementById("sun-scale");
+  var centre = [1, 0.88, 0.6], limb = [0.95, 0.36, 0.07], intensity = 1.35;
+  function hash(x, y) { var h = x * 374761393 + y * 668265263; h = (h ^ (h >> 13)) * 1274126177; return ((h ^ (h >> 16)) >>> 0) / 4294967295; }
+  function granule(x, y) {
+    var cx = Math.floor(x), cy = Math.floor(y), f1 = 8, f2 = 8;
+    for (var i = -1; i <= 1; i++) for (var j = -1; j <= 1; j++) {
+      var gx = cx + i, gy = cy + j, px = gx + 0.15 + 0.7 * hash(gx, gy), py = gy + 0.15 + 0.7 * hash(gx + 17, gy + 41);
+      var d = Math.hypot(x - px, y - py);
+      if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) f2 = d;
+    }
+    return Math.min(1, Math.max(0, (f2 - f1) * 2.2));
+  }
+  function draw() {
+    var u = +dIn.value, contrast = +cIn.value, scale = +sIn.value;
+    document.getElementById("sun-dark-out").textContent = u.toFixed(2);
+    document.getElementById("sun-contrast-out").textContent = contrast.toFixed(2);
+    document.getElementById("sun-scale-out").textContent = scale;
+    var W = cv.width, H = cv.height, R = H * 0.44, cx = W / 2, cy = H / 2;
+    var img = ctx.createImageData(W, H), d = img.data;
+    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) {
+      var i = (y * W + x) * 4, dx = (x - cx) / R, dy = (y - cy) / R, rr = dx * dx + dy * dy;
+      var c;
+      if (rr > 1) { var h = Math.sqrt(rr) - 1; var g = Math.exp(-h * 5.5) * 0.55; c = [g, g * 0.72, g * 0.42]; }
+      else {
+        var mu = Math.sqrt(1 - rr);
+        // granules on the sphere, projected: cells squash towards the limb like the real thing
+        var gx = dx / (0.35 + 0.65 * mu) * scale / 6, gy = dy * scale / 6;
+        var s = 1 + (granule(gx * 3, gy * 3) - 0.5) * 2 * contrast;
+        var dark = 1 - u * (1 - Math.pow(mu, 0.55)), t = Math.pow(mu, 0.45);
+        c = [(limb[0] + (centre[0] - limb[0]) * t) * s * dark * intensity, (limb[1] + (centre[1] - limb[1]) * t) * s * dark * intensity, (limb[2] + (centre[2] - limb[2]) * t) * s * dark * intensity];
+      }
+      d[i] = Math.min(255, c[0] * 255); d[i + 1] = Math.min(255, c[1] * 255); d[i + 2] = Math.min(255, c[2] * 255); d[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+  [dIn, cIn, sIn].forEach(function (e) { e.addEventListener("input", draw); });
+  draw();
+})();
+</script>

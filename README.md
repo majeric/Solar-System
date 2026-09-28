@@ -14,6 +14,10 @@ Notes: If you're looking for the code from a specific episode, you can find it i
 
 Tutorials for features added on top of Sebastian Lague's project:
 
+- **[Development journal](docs/journal/index.html)**: everything we've added since Lague's baseline, told by subject (spin gravity, the procedural landscape, the physics of moving ground, graphics glitches, the monorail and more), with the targets we aimed at, the failures along the way and live demos. Written for the same audience as Lague's videos. Open it in a browser (download the `docs/journal` folder, or serve `docs` with GitHub Pages), since GitHub shows HTML as source. It includes [Fixes to Lague's Baseline](docs/journal/lague-fixes.html), twelve fixes that work in the original project on their own, and [How We Use AI](docs/journal/how-we-use-ai.html).
+
+[![Fair Weather in the journal](docs/journal/img/hub/hero.jpg)](docs/journal/index.html)
+
 - **[Painting the Milky Way](docs/galaxy/README.md)**: how the procedural galaxy on the starscape is generated with a compute shader and wrapped around the sky, step by step, for C# developers new to shaders.
 
 [![The Milky Way in the game](docs/galaxy/img/sky_core.jpg)](docs/galaxy/README.md)

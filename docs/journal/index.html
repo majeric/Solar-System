@@ -1,0 +1,133 @@
+<meta charset="utf-8">
+<title>Majeric Solar System Journal</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .intro { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px 48px; align-items: start; margin-bottom: 1rem; }
+  .intro p { margin: 0 0 1rem; }
+  .about { display: grid; gap: 12px; }
+  .about a {
+    display: block; text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line);
+    border-radius: 10px; padding: 14px 16px;
+  }
+  .about a:hover { border-color: var(--accent); }
+  .about b { font-family: "Bricolage Grotesque", sans-serif; font-size: 1.15rem; display: block; }
+  .about span { font-size: 0.9rem; color: var(--muted); }
+  .band { margin-top: 3rem; }
+  .band h2 { margin: 0 0 0.3rem; }
+  .band > p { color: var(--muted); margin: 0 0 1.2rem; max-width: 640px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px; }
+  .card { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; color: var(--ink); text-decoration: none; }
+  a.card:hover { border-color: var(--accent); }
+  a.card:hover img { transform: scale(1.03); }
+  .card .pic { aspect-ratio: 16 / 9; overflow: hidden; background: var(--surface-2); }
+  .card img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s ease; }
+  .card .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .card h3 { margin: 0; font-size: 1.2rem; }
+  .card p { margin: 0; font-size: 0.92rem; color: var(--muted); line-height: 1.5; }
+  .card .state { margin-top: auto; padding-top: 6px; font-family: "JetBrains Mono", monospace; font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+  .card.soon { opacity: 0.72; }
+  .card.soon .state { color: var(--faint); }
+  @media (max-width: 760px) { .intro { grid-template-columns: 1fr; } }
+</style>
+
+<header class="hero">
+  <img src="img/hub/hero.jpg" alt="Fair Weather from above: white towers, glass domes and parkland along a blue canal, with the monorail station and the ring curving up into space">
+  <div class="hero-text">
+    <div class="eyebrow">Majeric Solar System &middot; Development journal</div>
+    <h1>What We Built on Lague's Solar System</h1>
+  </div>
+</header>
+
+<main class="page">
+  <section class="intro">
+    <div>
+      <p class="dek" style="margin-top:0">Sebastian Lague's <a href="https://github.com/SebLague/Solar-System">Solar System</a> gave us gravity, procedural planets and atmospheres you can watch the sun set through. This journal is everything we've added since, told by subject: what we wanted, what we tried, what broke, and how we fixed it.</p>
+      <p>It's written for the same people who watch Lague's videos: comfortable with C# and Unity, curious about shaders, physics and procedural generation, and happy to see the failures along with the results. Each entry uses the real code, the target images we aimed at, and screenshots from the sessions where the work happened.</p>
+    </div>
+    <div class="about">
+      <a href="lague-fixes.html"><b>Fixes to Lague's Baseline</b><span>Twelve bug fixes that would work in the original project on their own: leaks, stutters, a 14 MB scene file, flickering stars.</span></a>
+      <a href="how-we-use-ai.html"><b>How We Use AI</b><span>AI writes the code; human artists made the art. Where we drew that line, and the credits.</span></a>
+    </div>
+  </section>
+
+  <section class="band" aria-labelledby="band-fw">
+    <h2 id="band-fw">Fair Weather</h2>
+    <p>A ring station in its own orbit, with gravity from its spin and a solarpunk civilisation on its floor.</p>
+    <div class="cards">
+      <a class="card" href="spin-gravity.html">
+        <div class="pic"><img src="img/hub/spin.jpg" alt="The first Fair Weather ring from above: lawns and a canal inside a white ring"></div>
+        <div class="body"><h3>A World That Spins</h3><p>Spin gravity with no fake forces, air that turns with the floor, lamps that follow the night.</p><span class="state">Read</span></div>
+      </a>
+      <a class="card" href="landscape.html">
+        <div class="pic"><img src="img/hub/landscape.jpg" alt="Fair Weather's farmland: crop strips in rows beside the canal, a farmyard and an orchard"></div>
+        <div class="body"><h3>Growing a Landscape</h3><p>A generator in eight levels, from Voronoi land use down to hedges: towns, forests, lakes and fields, each with a reason to exist.</p><span class="state">Read</span></div>
+      </a>
+      <a class="card" href="buildings.html">
+        <div class="pic"><img src="img/hub/buildings.jpg" alt="A station square from above: kiosk pods, a planted canopy, a lawn ring cut by paths"></div>
+        <div class="body"><h3>Solarpunk by Rule</h3><p>A shape grammar for white discs, blue glass and planted rims, and window light that makes sense.</p><span class="state">Read</span></div>
+      </a>
+      <a class="card" href="monorail.html">
+        <div class="pic"><img src="img/hub/tram.jpg" alt="The monorail station bridging the canal, its roof a landing pad"></div>
+        <div class="body"><h3>The Monorail</h3><p>Eight stations, eight trains and a timetable that is a function of time, with a landing pad on every station's roof.</p><span class="state">Read</span></div>
+      </a>
+      <a class="card" href="texturing.html">
+        <div class="pic"><img src="img/hub/texture.jpg" alt="A lake on Fair Weather with a sandy beach and dappled green grass"></div>
+        <div class="body"><h3>One Visual Language</h3><p>Humble Abode's terrain rules brought to the ring, two wrong turns, then dappled paths and crops in rows.</p><span class="state">Read</span></div>
+      </a>
+    </div>
+  </section>
+
+  <section class="band" aria-labelledby="band-sky">
+    <h2 id="band-sky">The solar system</h2>
+    <p>Bigger worlds, stable orbits, and the things you see in the sky.</p>
+    <div class="cards">
+      <a class="card" href="gas-giants.html">
+        <div class="pic"><img src="img/hub/gas.jpg" alt="The family of gas giants rendered with layered clouds"></div>
+        <div class="body"><h3>Clouds All the Way Down</h3><p>Gas giants you can fly into: layers of cloud and haze, and a history of our failures.</p><span class="state">Read</span></div>
+      </a>
+      <a class="card" href="galaxy.html">
+        <div class="pic"><img src="img/hub/galaxy.jpg" alt="The Milky Way's core painted across the game's sky"></div>
+        <div class="body"><h3>Painting the Milky Way</h3><p>A procedural galaxy on the starscape, built with a compute shader, for C# developers new to shaders.</p><span class="state">Read</span></div>
+      </a>
+      <a class="card" href="solar-system.html">
+        <div class="pic"><img src="img/hub/system.jpg" alt="The ship in orbit round the gas giant Sleeping Giant"></div>
+        <div class="body"><h3>A Bigger Solar System</h3><p>Scaling without breaking orbits, the Sleeping Giant and its moons, our own solar system in miniature, and getting around it all.</p><span class="state">Read</span></div>
+      </a>
+      <a class="card" href="sun.html">
+        <div class="pic"><img src="img/hub/sun.jpg" alt="The sun: a yellow-white disc darkening to orange at the edge, with a soft glow"></div>
+        <div class="body"><h3>The Sun, Twice</h3><p>A stylised sun built to a target, then rebuilt from how the real one looks: granulation, limb darkening, sunspots.</p><span class="state">Read</span></div>
+      </a>
+      <a class="card" href="aurora.html">
+        <div class="pic"><img src="img/hub/aurora.jpg" alt="Green and red aurorae ringing Humble Abode's pole, seen from orbit"></div>
+        <div class="body"><h3>Northern Lights</h3><p>Aurorae on the atmosphere's machinery: light the air emits, coloured by the gas that glows at each height.</p><span class="state">Read</span></div>
+      </a>
+    </div>
+  </section>
+
+  <section class="band" aria-labelledby="band-player">
+    <h2 id="band-player">Under the hood</h2>
+    <p>The problems that cut across everything: physics on moving ground, the rendering glitches, and knowing where you are.</p>
+    <div class="cards">
+      <a class="card" href="physics.html">
+        <div class="pic"><img src="img/hub/walking.jpg" alt="The astronaut on a planet at sunset, with the debug view of its capsule"></div>
+        <div class="body"><h3>Standing on Moving Things</h3><p>Every physics problem in one place: spinning planets, walking without teleporting, parking on a spinning floor, riding the tram, balancing at a Lagrange point.</p><span class="state">Read</span></div>
+      </a>
+      <a class="card" href="glitches.html">
+        <div class="pic"><img src="img/hub/glitches.jpg" alt="Saturn with its rings, after the fix that stopped them erasing the planet"></div>
+        <div class="body"><h3>Ghosts in the Frame</h3><p>Every graphics glitch: stars that argued with each other, clouds in slices, a sun shining through a planet, rings that erased Saturn.</p><span class="state">Read</span></div>
+      </a>
+      <a class="card" href="hud.html">
+        <div class="pic"><img src="img/hub/hud.jpg" alt="The helmet HUD on Fair Weather: environment and suit panels, a compass and body markers"></div>
+        <div class="body"><h3>The Heads-Up Display</h3><p>A glowing teal HUD for the helmet and the cockpit that makes its own bloom and reads everything from the simulation.</p><span class="state">Read</span></div>
+      </a>
+    </div>
+  </section>
+
+  <p class="credit">By Majeric and Claude. Built on Sebastian Lague's Solar System (MIT). Art by Quaternius and other CC0 artists, credited in <a href="how-we-use-ai.html">How we use AI</a>.</p>
+</main>
+
+<script src="journal.js"></script>
