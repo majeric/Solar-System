@@ -173,12 +173,16 @@
           "status": "todo",
           "requestedBy": "Majeric",
           "date": "2026-09-27",
-          "updated": "2026-09-28",
+          "updated": "2026-09-29",
           "body": "Idea. Like the Planet Workshop, each procedural element (buildings and the town grammar, trees and foliage, the solar array, paths and structures, terrain texturing, clouds) gets its own scene with tuning controls, so it can be iterated on alone without loading the solar system.",
           "notes": [
             {
               "date": "2026-09-28",
               "text": "*First one done (2026-09-28):* the Building Workshop (`BuildingWorkshop.cs`, scene Assets/Scenes/BuildingWorkshop.unity, Tools > Fair Weather > Building Workshop): any form, size, floors, seed, turn and day or night, rebuilt live, with markers where the grammar asks for plants. Next in the same pattern: trees and foliage, the solar array, paths and structures, terrain texturing (clouds already have the Planet Workshop)."
+            },
+            {
+              "date": "2026-09-29",
+              "text": "2026-09-29: second workshop done: the Solar Array Workshop (SolarArrayWorkshop.cs, scene Assets/Scenes/SolarArrayWorkshop.unity, Tools > Fair Weather > Solar Array Workshop): the flower head, boom and elbow rebuilt live from petals, radii, cup and boom length, facing the scene's sun, starting from Fair Weather's own numbers and materials. SolarArray's mesh builders are now static so both use them. Next: trees and foliage (the ecology's layout rather than shapes, since the trees are CC0 models), paths and structures, terrain texturing, clouds."
             }
           ],
           "files": [

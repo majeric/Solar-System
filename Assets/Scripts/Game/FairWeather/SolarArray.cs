@@ -44,9 +44,9 @@ namespace FairWeather
 
 			var root = new GameObject("Solar Array").transform;
 			root.SetParent(transform, false);
-			Part("Mast", root, BuildMast());
-			_elbow = Part("Elbow", root, BuildElbow());
-			_head = Part("Flower Head", root, BuildHead());
+			Part("Mast", root, BuildMast(mastStart, mastTip, mastRadius));
+			_elbow = Part("Elbow", root, BuildElbow(mastRadius));
+			_head = Part("Flower Head", root, BuildHead(boomLength, petals, innerRadius, outerRadius, cup));
 			LateUpdate();
 		}
 
@@ -167,7 +167,7 @@ namespace FairWeather
 		}
 
 		/// The mast, in station space: a spindle down the spin axis with collars along it
-		private Mesh BuildMast()
+		public static Mesh BuildMast(float mastStart, float mastTip, float mastRadius)
 		{
 			var b = new Builder();
 			var length = mastStart - mastTip;
@@ -182,7 +182,7 @@ namespace FairWeather
 		}
 
 		/// The despun elbow, about the mast's tip: a drum on the mast, and a fork holding the boom's hinge
-		private Mesh BuildElbow()
+		public static Mesh BuildElbow(float mastRadius)
 		{
 			var b = new Builder();
 			b.Cylinder(new Vector3(0, 30, 0), Vector3.down, mastRadius * 2.6f, 60, 16);
@@ -195,7 +195,7 @@ namespace FairWeather
 		}
 
 		/// The flower head, in its own space: facing +z (the sun), the boom reaching back from its centre to the elbow
-		private Mesh BuildHead()
+		public static Mesh BuildHead(float boomLength, int petals, float innerRadius, float outerRadius, float cup)
 		{
 			var b = new Builder();
 			// The boom: from the head's back to the elbow, which is boomLength behind it along -z

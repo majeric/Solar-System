@@ -79,6 +79,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
    Assets/Scenes/BuildingWorkshop.unity, Tools > Fair Weather > Building Workshop): any form, size, floors, seed, turn
    and day or night, rebuilt live, with markers where the grammar asks for plants. Next in the same pattern: trees and
    foliage, the solar array, paths and structures, terrain texturing (clouds already have the Planet Workshop).
+   2026-09-29: second workshop done: the Solar Array Workshop (SolarArrayWorkshop.cs, scene
+   Assets/Scenes/SolarArrayWorkshop.unity, Tools > Fair Weather > Solar Array Workshop): the flower head, boom and
+   elbow rebuilt live from petals, radii, cup and boom length, facing the scene's sun, starting from Fair Weather's
+   own numbers and materials. SolarArray's mesh builders are now static so both use them. Next: trees and foliage (the
+   ecology's layout rather than shapes, since the trees are CC0 models), paths and structures, terrain texturing,
+   clouds.
 
 5. **Ride the space elevator** (Majeric, 2026-09-28): today the dock is only somewhere to land, and the climbers are
    scenery. Make a climber rideable between the base and the dock, like the monorail cars (kinematic, an
