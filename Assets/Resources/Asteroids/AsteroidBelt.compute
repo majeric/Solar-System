@@ -1,0 +1,216 @@
+// Places the asteroid belt's rocks every frame (AsteroidBelt.cs). Each rock follows a fixed Kepler orbit round the sun:
+// its place is worked out here from its orbit and the time, relative to the sun's current position, then it's sorted by
+// how big it looks from the camera into a pile: the detailed mesh of its shape, the coarse mesh, or a dot.
+//
+// Two stages. PlaceRocks and PlaceGravel write every rock (and stone) into _Placed at its own index, with the pile it
+// belongs in (or NONE: hidden, too far, out of view, too faint) in _PileOf. Then Gather runs once per pile, appending
+// that pile's rocks to the pile's own append buffer, and the CPU copies each buffer's count into the indirect draw
+// arguments (GraphicsBuffer.CopyCount): Unity's standard, portable way to feed indirect draws. (The first version counted
+// straight into a raw indirect-arguments buffer with atomic adds; on D3D11 the counts stayed at zero.)
+
+#pragma kernel PlaceRocks
+#pragma kernel PlaceGravel
+#pragma kernel Gather
+
+#define THREADS 64
+#define NONE 0xFFFFFFFFu
+
+struct Orbit
+{
+	float4 pA;        // towards periapsis (xyz), semi-major axis (w)
+	float4 qE;        // 90 degrees on in the orbit (xyz), eccentricity (w)
+	float4 spin;      // spin axis (xyz), rate (w)
+	float4 shape;     // proportions (xyz), radius (w)
+	float4 baseRot;   // quaternion
+	float4 tint;
+	float4 misc;      // mean motion, mesh variant
+};
+
+struct Rock
+{
+	float4 positionRadius;
+	float4 rotation;
+	float4 stretch;
+	float4 colour;
+};
+
+StructuredBuffer<Orbit> _Orbits;
+StructuredBuffer<float2> _Phases;   // mean anomaly and spin angle at the epoch (rebased on the CPU in double precision)
+StructuredBuffer<uint> _Hidden;
+RWStructuredBuffer<Rock> _Placed;   // the rocks, then the gravel
+RWStructuredBuffer<uint> _PileOf;
+StructuredBuffer<Rock> _PlacedIn;   // the same two buffers, read by Gather
+StructuredBuffer<uint> _PileOfIn;
+AppendStructuredBuffer<Rock> _Out;  // the pile being gathered
+
+uint _RockCount;
+uint _GravelCount;
+uint _Variants;
+uint _Pile;
+
+float _Dt;                // time since the epoch (s)
+float4 _SunWorld;
+float4 _CameraWorld;
+float _PixelsPerRadian;
+float _DetailPixels;
+float _ImpostorPixels;
+float _ImpostorMinPixels;
+float _MinCoverage;
+float _MaxDistance;
+float _Cull;
+float4 _Planes[4];
+
+float _GravelCell;
+float _GravelDensity;
+float4 _GravelOffset;
+float4 _GravelRadius;
+float _GravelTime;
+
+float4 QuaternionMultiply(float4 a, float4 b)
+{
+	return float4(a.w * b.xyz + b.w * a.xyz + cross(a.xyz, b.xyz), a.w * b.w - dot(a.xyz, b.xyz));
+}
+
+float4 AxisAngle(float3 axis, float angle)
+{
+	float s, c;
+	sincos(angle * 0.5, s, c);
+	return float4(axis * s, c);
+}
+
+bool Visible(float3 centre, float radius)
+{
+	if (_Cull < 0.5) return true;
+	[unroll]
+	for (int k = 0; k < 4; k++)
+	{
+		if (dot(_Planes[k].xyz, centre) + _Planes[k].w < -radius) return false;
+	}
+
+	return true;
+}
+
+// Kepler's equation for the eccentric anomaly: the orbits are nearly circular, so three Newton steps from M are plenty
+float SolveKepler(float M, float e)
+{
+	float E = M + e * sin(M);
+	[unroll]
+	for (int k = 0; k < 3; k++)
+	{
+		E -= (E - e * sin(E) - M) / (1 - e * cos(E));
+	}
+
+	return E;
+}
+
+[numthreads(THREADS, 1, 1)]
+void PlaceRocks(uint3 thread : SV_DispatchThreadID)
+{
+	uint id = thread.x;
+	if (id >= _RockCount) return;
+
+	uint pile = NONE;
+	Rock rock = (Rock)0;
+	if (_Hidden[id] == 0)
+	{
+		Orbit o = _Orbits[id];
+		float2 phase = _Phases[id];
+
+		float a = o.pA.w;
+		float e = o.qE.w;
+		float E = SolveKepler(phase.x + o.misc.x * _Dt, e);
+		float sinE, cosE;
+		sincos(E, sinE, cosE);
+		float3 relative = o.pA.xyz * (a * (cosE - e)) + o.qE.xyz * (a * sqrt(1 - e * e) * sinE);
+		float3 world = _SunWorld.xyz + relative;
+
+		float radius = o.shape.w;
+		float dist = length(world - _CameraWorld.xyz);
+		rock.positionRadius = float4(world, radius);
+		rock.rotation = QuaternionMultiply(AxisAngle(o.spin.xyz, phase.y + o.spin.w * _Dt), o.baseRot);
+		rock.stretch = float4(o.shape.xyz, dist);   // w: the distance, for DebugDump
+		rock.colour = o.tint;
+
+		if (dist <= _MaxDistance && Visible(world, radius * 1.2))
+		{
+			uint variant = (uint)o.misc.y;
+			float pixels = radius / max(dist, 1) * _PixelsPerRadian;
+			if (pixels < _ImpostorPixels)
+			{
+				// A dot: too small for a mesh. Smaller than the smallest dot it fades rather than shrinks (a dot under a
+				// pixel flickers as it crosses pixel centres); too faint to see, it's not drawn at all
+				float coverage = saturate(pixels / _ImpostorMinPixels);
+				if (coverage * coverage >= _MinCoverage) pile = _Variants * 2;
+			}
+			else
+			{
+				pile = (pixels >= _DetailPixels ? 0 : _Variants) + variant;
+			}
+		}
+	}
+
+	_PileOf[id] = pile;
+	_Placed[id] = rock;
+}
+
+float Hash(uint n)
+{
+	n = (n << 13) ^ n;
+	n = n * (n * n * 15731u + 789221u) + 1376312589u;
+	return (n & 0x00ffffffu) / 16777216.0;
+}
+
+float3 Hash3(uint n)
+{
+	return float3(Hash(n * 3u + 101u), Hash(n * 3u + 211u), Hash(n * 3u + 307u));
+}
+
+// The gravel: a cube of small stones round the camera, wrapping as it moves (see AsteroidBelt.UpdateGravel). Where the
+// belt thins out, fewer of them are drawn; outside it, none (every stone still writes its slot, as NONE).
+[numthreads(THREADS, 1, 1)]
+void PlaceGravel(uint3 thread : SV_DispatchThreadID)
+{
+	uint id = thread.x;
+	if (id >= _GravelCount) return;
+	uint slot = _RockCount + id;
+
+	uint pile = NONE;
+	Rock rock = (Rock)0;
+	if (Hash(id * 7u + 13u) < _GravelDensity)
+	{
+		float cell = _GravelCell;
+		float3 p = frac(Hash3(id) + _GravelOffset.xyz / cell) * cell - 0.5 * cell;
+		float fade = saturate((0.5 * cell - length(p)) / (0.25 * cell));
+
+		// Sizes on a power law: mostly pebbles, a few boulders; they shrink away towards the cube's edge
+		float u = Hash(id * 7u + 29u);
+		float ratio = _GravelRadius.x / _GravelRadius.y;
+		float radius = _GravelRadius.x * pow(1 - u * (1 - ratio * ratio), -0.5) * fade;
+		float3 world = _CameraWorld.xyz + p;
+		float pixels = radius / max(length(p), 0.1) * _PixelsPerRadian;
+		if (fade > 0 && pixels >= 0.4 && Visible(world, radius))
+		{
+			float3 axis = normalize(Hash3(id + 5000u) - 0.5 + 1e-4);
+			float4 pose = normalize(float4(Hash3(id + 9000u) - 0.5, Hash(id * 7u + 41u) - 0.5) + 1e-4);
+			float rate = (Hash(id * 7u + 53u) - 0.5) * 0.6;
+			rock.positionRadius = float4(world, radius);
+			rock.rotation = QuaternionMultiply(AxisAngle(axis, _GravelTime * rate), pose);
+			rock.stretch = float4(1, 0.6 + 0.4 * Hash(id * 7u + 67u), 0.45 + 0.5 * Hash(id * 7u + 79u), length(p));
+			// The colour of some rock in the belt, so the gravel is made of the same stuff
+			rock.colour = _Orbits[(id * 7919u) % _RockCount].tint;
+			pile = _Variants + id % _Variants;   // the coarse meshes
+		}
+	}
+
+	_PileOf[slot] = pile;
+	_Placed[slot] = rock;
+}
+
+// One pile's rocks, out of everything placed, into its append buffer (run once per pile)
+[numthreads(THREADS, 1, 1)]
+void Gather(uint3 thread : SV_DispatchThreadID)
+{
+	uint id = thread.x;
+	if (id >= _RockCount + _GravelCount) return;
+	if (_PileOfIn[id] == _Pile) _Out.Append(_PlacedIn[id]);
+}
