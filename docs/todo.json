@@ -472,10 +472,17 @@
         {
           "id": "19",
           "title": "Snapshot key for feedback while playing",
-          "status": "todo",
+          "status": "look",
           "requestedBy": "Majeric",
           "date": "2026-09-29",
-          "body": "A key that saves where the player is for Claude to read: position, the body and frame it's relative to, velocity, camera direction and FOV, ship state, what's targeted, plus a screenshot, written to a file under Temp. So a report like 'this looks wrong' comes with the exact spot to reproduce it from. Make it only when Majeric isn't playing (saving a script recompiles the running game)."
+          "updated": "2026-09-29",
+          "body": "A key that saves where the player is for Claude to read: position, the body and frame it's relative to, velocity, camera direction and FOV, ship state, what's targeted, plus a screenshot, written to a file under Temp. So a report like 'this looks wrong' comes with the exact spot to reproduce it from. Make it only when Majeric isn't playing (saving a script recompiles the running game).",
+          "notes": [
+            {
+              "date": "2026-09-29",
+              "text": "Done (2026-09-29): F8 while playing in the editor saves Snapshots/<date_time>.txt (position against the nearest body, Fair Weather ring coordinates, velocity, camera, ship state, target) and a .png of the game view. The Snapshots folder is outside Assets and ignored by git."
+            }
+          ]
         },
         {
           "id": "20",

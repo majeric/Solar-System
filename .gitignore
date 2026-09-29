@@ -71,3 +71,6 @@ crashlytics-build.properties
 /[Aa]ssets/Temp/
 /[Aa]ssets/Temp.meta
 __pycache__/
+
+# Feedback snapshots (F8 in play)
+/Snapshots/

@@ -240,11 +240,13 @@ top. Order is by priority (the user can move anything up). Done items move to th
     (build_ship.py). Majeric (2026-09-29): space the stations out more evenly in the cabin (rebuild the ship model),
     rather than changing how aiming picks one.
 
-19. **Snapshot key for feedback while playing** (Majeric, 2026-09-29): A key that saves where the player is for Claude
-    to read: position, the body and frame it's relative to, velocity, camera direction and FOV, ship state, what's
-    targeted, plus a screenshot, written to a file under Temp. So a report like 'this looks wrong' comes with the
-    exact spot to reproduce it from. Make it only when Majeric isn't playing (saving a script recompiles the running
-    game).
+19. **Snapshot key for feedback while playing** [look] (Majeric, 2026-09-29): A key that saves where the player is for
+    Claude to read: position, the body and frame it's relative to, velocity, camera direction and FOV, ship state,
+    what's targeted, plus a screenshot, written to a file under Temp. So a report like 'this looks wrong' comes with
+    the exact spot to reproduce it from. Make it only when Majeric isn't playing (saving a script recompiles the
+    running game). Done (2026-09-29): F8 while playing in the editor saves Snapshots/<date_time>.txt (position against
+    the nearest body, Fair Weather ring coordinates, velocity, camera, ship state, target) and a .png of the game
+    view. The Snapshots folder is outside Assets and ignored by git.
 
 20. **Group the belt hills in the target list, like moons** (Majeric, 2026-09-29): The belt hills crowd the Targets
     list. Group them the way moons are grouped under their planet: one 'Asteroid belt' entry that opens to its hills,
