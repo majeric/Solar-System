@@ -7,9 +7,10 @@ using UnityEngine;
 public static class SceneCapture
 {
 	/// bodyName "Sun" finds the sun whatever it's called; distance is in the body's radii from its centre; angle turns
-	/// the viewpoint round the body from the side facing the camera's current position
+	/// the viewpoint round the body from the side facing the camera's current position; elevation lifts it towards
+	/// the body's own north (its spin axis), in degrees
 	public static string CaptureBody(string bodyName, float distance, float angle, string path, float fov = 50,
-		int width = 1600, int height = 900)
+		int width = 1600, int height = 900, float elevation = 0, bool singleCamera = false)
 	{
 		if (!Application.isPlaying) return "Enter play mode first";
 		var main = Camera.main;
@@ -35,15 +36,82 @@ public static class SceneCapture
 			var from = (main.transform.position - centre).normalized;
 			if (from.sqrMagnitude < 0.5f) from = Vector3.forward;
 			from = Quaternion.AngleAxis(angle, Vector3.up) * from;
+			var north = body.transform.up;
+			var level = Vector3.ProjectOnPlane(from, north);
+			if (elevation != 0 && level.sqrMagnitude > 1e-4f)
+			{
+				from = Quaternion.AngleAxis(elevation, Vector3.Cross(level, north).normalized) * level.normalized;
+			}
 			var camera = copy.GetComponent<Camera>();
 			camera.fieldOfView = fov;
 			copy.transform.SetParent(null);
 			copy.transform.position = centre + from * body.radius * distance;
-			copy.transform.rotation = Quaternion.LookRotation(centre - copy.transform.position, Vector3.up);
+			copy.transform.rotation = Quaternion.LookRotation(centre - copy.transform.position, elevation != 0 ? north : Vector3.up);
 
 			var texture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
 			camera.targetTexture = texture;
-			camera.Render();
+			var split = copy.GetComponent<CameraSplit>();
+			if (singleCamera && split)
+			{
+				// One camera over the whole range, as before the split (for comparing)
+				Object.DestroyImmediate(copy.transform.Find("Far Camera").gameObject);
+				Object.DestroyImmediate(split);
+				split = null;
+				camera.farClipPlane = CameraSplit.FarDistance;
+				camera.clearFlags = CameraClearFlags.SolidColor;
+				Shader.SetGlobalFloat("_CameraSplit", 0);
+			}
+
+			if (split)
+			{
+				split.RenderInto(texture);
+			}
+			else camera.Render();
+			RenderTexture.active = texture;
+			var image = new Texture2D(width, height, TextureFormat.RGB24, false);
+			image.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+			image.Apply();
+			RenderTexture.active = null;
+			camera.targetTexture = null;
+			Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+			File.WriteAllBytes(path, image.EncodeToPNG());
+			Object.DestroyImmediate(image);
+			texture.Release();
+			Object.DestroyImmediate(texture);
+			if (singleCamera) Shader.SetGlobalFloat("_CameraSplit", CameraSplit.Active ? 1 : 0);
+			return $"Saved {path}";
+		}
+		finally
+		{
+			Object.DestroyImmediate(copy);
+		}
+	}
+
+	/// A review render from any viewpoint (world space), e.g. inside the ship
+	public static string CaptureFrom(Vector3 position, Quaternion rotation, string path, float fov = 70, int width = 1600,
+		int height = 900)
+	{
+		if (!Application.isPlaying) return "Enter play mode first";
+		var main = Camera.main;
+		if (!main) return "No main camera";
+		var copy = Object.Instantiate(main.gameObject);
+		try
+		{
+			foreach (var listener in copy.GetComponentsInChildren<AudioListener>()) listener.enabled = false;
+			foreach (var behaviour in copy.GetComponentsInChildren<MonoBehaviour>())
+			{
+				if (behaviour.GetType().Namespace == null && behaviour.GetType().Name.Contains("Controller")) behaviour.enabled = false;
+			}
+
+			var camera = copy.GetComponent<Camera>();
+			camera.fieldOfView = fov;
+			copy.transform.SetParent(null);
+			copy.transform.SetPositionAndRotation(position, rotation);
+			var texture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
+			camera.targetTexture = texture;
+			var split = copy.GetComponent<CameraSplit>();
+			if (split) split.RenderInto(texture);
+			else camera.Render();
 			RenderTexture.active = texture;
 			var image = new Texture2D(width, height, TextureFormat.RGB24, false);
 			image.ReadPixels(new Rect(0, 0, width, height), 0, 0);

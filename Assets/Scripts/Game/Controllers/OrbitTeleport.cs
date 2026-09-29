@@ -70,7 +70,7 @@ public class OrbitTeleport : MonoBehaviour
 
 	private void Update()
 	{
-		if (Time.timeScale == 0)
+		if (Time.timeScale == 0 || !DebugTools.Enabled)   // the number keys are a debug tool (Settings)
 		{
 			return;
 		}
@@ -213,6 +213,7 @@ public class OrbitTeleport : MonoBehaviour
 	{
 		message = text;
 		messageUntil = Time.unscaledTime + 3;
+		GameSounds.Notice();
 	}
 
 	/// Circular, prograde orbit around a body on its sunlit side. Pure maths on the given state, so it can be

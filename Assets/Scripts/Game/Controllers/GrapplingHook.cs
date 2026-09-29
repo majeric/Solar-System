@@ -112,6 +112,7 @@ public class GrapplingHook : MonoBehaviour
 			{
 				_hookTravel = _targetDistance;
 				_state = _anchorTransform ? State.Attached : State.Retracting;
+				if (_state == State.Attached) GameSounds.GrappleAttached(_player);
 			}
 			else if (_state == State.Retracting && _hookTravel <= 0)
 			{
@@ -219,6 +220,7 @@ public class GrapplingHook : MonoBehaviour
 		}
 
 		_state = State.Flying;
+		GameSounds.GrappleFired(_player);
 	}
 
 	private void Release()

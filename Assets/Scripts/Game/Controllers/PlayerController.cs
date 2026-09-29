@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 public class PlayerController : GravityObject
 {
@@ -83,14 +83,14 @@ public class PlayerController : GravityObject
 	private Rigidbody _vehicle;
 	private float _footVehicleTime = -1;   // when a vehicle's floor was last among the feet's contacts
 	private int _wallCount;
-	// Temporary, for WalkProbe: what the last Move saw
-	[System.NonSerialized] public int debugWalls;
-	[System.NonSerialized] public bool debugStepping;
+	// For the physics tests' reports: whether the last step was on the ground, in the air or swimming, and what it
+	// measured its speed against
 	[System.NonSerialized] public string debugMode;
-	[System.NonSerialized] public string debugWallInfo = "";
-	[System.NonSerialized] public Vector3 debugPreRelative;
-	[System.NonSerialized] public string debugGround;
-	private readonly System.Text.StringBuilder _debugWallBuilder = new();
+	/// For the physics tests: a world-space direction to walk in, used instead of the keys while it is set
+	[System.NonSerialized] public Vector3 scriptedWalk;
+	private UnityEngine.Object _debugGround;
+	private string _debugGroundKind;
+	public string debugGround => _debugGround ? _debugGroundKind + _debugGround.name : _debugGroundKind + "none";
 	private bool _anchored;
 	private Vector3 _anchorLocal;
 	private bool _floatingFree;
@@ -179,6 +179,12 @@ public class PlayerController : GravityObject
 		// Movement input
 		_isGrounded = IsGrounded();
 		var input = new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical"));
+		if (scriptedWalk != Vector3.zero)
+		{
+			input = transform.InverseTransformDirection(scriptedWalk);
+			input.y = 0;
+		}
+
 		_swimming = LiquidBody.DepthAt(_rb.position, out _) > swimDepth;
 		if (_swimming)
 		{
@@ -347,8 +353,6 @@ public class PlayerController : GravityObject
 			transform.rotation = nearSurface ? upright : Quaternion.Slerp(transform.rotation, upright, Time.fixedDeltaTime * uprightSpeed);
 		}
 
-		debugWallInfo = _debugWallBuilder.ToString();
-		_debugWallBuilder.Clear();
 		Move(habitat ? habitat : RotatingFrame.Of(_referenceBody) as IRotatingFrame);
 		_wallCount = 0;
 	}
@@ -372,14 +376,13 @@ public class PlayerController : GravityObject
 			: inVehicle ? VelocityOf(_vehicle, _rb.position)
 			: _referenceBody ? _referenceBody.VelocityAt(_rb.position) : Vector3.zero;
 		var relative = _rb.linearVelocity - under;
-		debugPreRelative = relative;
-		debugGround = touching ? touching.name : inVehicle ? "vehicle " + _vehicle.name : "reference " + (_referenceBody ? _referenceBody.name : "none");
+		_debugGround = touching ? touching : inVehicle ? (UnityEngine.Object)_vehicle : _referenceBody;
+		_debugGroundKind = touching ? "" : inVehicle ? "vehicle " : "reference ";
 
 		// Where the player wants to go, with any push into a wall taken out: pushed into a steep face, the engine
 		// deflects the capsule along it, and that is how it climbed. A low ledge ahead with room above is stepped onto.
 		var wish = _smoothVelocity;
 		var stepping = false;
-		debugWalls = _wallCount;
 		var minUp = Mathf.Cos(maxSlopeAngle * Mathf.Deg2Rad);
 		wish = ClipAgainstWalls(wish, up, _isGrounded && !_swimming, ref stepping);
 
@@ -417,12 +420,10 @@ public class PlayerController : GravityObject
 			_wasGrounded = false;
 
 			_anchored = false;
-			debugStepping = false;
 			debugMode = _swimming ? "swim" : "air";
 			return;
 		}
 
-		debugStepping = stepping;
 		debugMode = "ground";
 		_wasGrounded = true;
 
@@ -446,7 +447,7 @@ public class PlayerController : GravityObject
 		// Standing still on turning ground (a habitat's floor, a rotating planet), hold the spot in the ground's own
 		// frame, so rounding errors don't let the astronaut creep
 		var idle = _targetVelocity.sqrMagnitude < 1e-4f && _smoothVelocity.sqrMagnitude < 0.01f;
-		if (turningGround != null && idle && !WalkProbe.DisablePlayerAnchor)
+		if (turningGround != null && idle)
 		{
 			if (!_anchored)
 			{
@@ -545,13 +546,14 @@ public class PlayerController : GravityObject
 
 	private const float VehicleReach = 30;
 
-	/// The velocity of something at a point on it: a planet or habitat, the ship and the monorail's cars know their
-	/// own (their kinematic or parked rigidbodies may report none); anything else from its rigidbody
+	/// The velocity of something at a point on it: a planet or habitat, the ship, the monorail's cars and the asteroid
+	/// belt's rocks know their own (their kinematic or parked rigidbodies may report none); anything else from its rigidbody
 	private Vector3 VelocityOf(Rigidbody body, Vector3 point)
 	{
 		if (body.TryGetComponent(out CelestialBody celestial)) return celestial.VelocityAt(point);
 		if (body.TryGetComponent(out Ship ship)) return ship.VelocityAt(point);
 		if (body.TryGetComponent(out FairWeather.MonorailCar car)) return car.VelocityAt(point);
+		if (body.TryGetComponent(out Asteroids.AsteroidProxy rock)) return rock.VelocityAt(point);
 		return body.GetPointVelocity(point);
 	}
 
@@ -627,14 +629,13 @@ public class PlayerController : GravityObject
 				_wallVelocities[_wallCount] = collision.rigidbody ? VelocityOf(collision.rigidbody, contact.point)
 					: _referenceBody ? _referenceBody.VelocityAt(contact.point) : Vector3.zero;
 				_wallCount++;
-				_debugWallBuilder.Append($"{collision.collider.name}:{Vector3.Dot(contact.normal, up):F2}/{contact.separation:F2} ");
 			}
 		}
 	}
 
 	private void HandleEditorInput()
 	{
-		if (Application.isEditor)
+		if (Application.isEditor && DebugTools.Enabled)
 		{
 			if (Input.GetKeyDown(KeyCode.O))
 			{
@@ -679,6 +680,12 @@ public class PlayerController : GravityObject
 
 	/// Jetpack fuel, 0..1
 	public float JetpackFuel => _jetpackFuelPercent;
+
+	// For the suit's sounds (PlayerSounds): the jetpack firing, and footsteps by the walk's own speed over the ground
+	public bool UsingJetpack => _usingJetpack;
+	public bool Grounded => _isGrounded;
+	public bool Swimming => _swimming;
+	public Vector3 WalkVelocity => _smoothVelocity;
 
 
 	public Rigidbody Rigidbody => _rb;
