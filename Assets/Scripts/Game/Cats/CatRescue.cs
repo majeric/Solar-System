@@ -21,10 +21,13 @@ public class CatRescue : MonoBehaviour
 		public float lat, lon;      // planets and moons
 		public float s, a;          // Fair Weather
 		public string hint;         // for the log
+		public bool byShip;         // beside the ship, wherever it is when the game starts (the first, easy cat)
 	}
 
 	private static readonly Spot[] Spots =
 	{
+		// The first cat waits beside the ship, so the first one is easy to find
+		new() { id = "by-the-ship", body = "Fair Weather", byShip = true, hint = "beside the ship" },
 		// Fair Weather: the town round the spawn, a lake, the orchards and the mountain
 		new() { id = "fw-linford-roof", body = "Fair Weather", s = 4600, a = 100, hint = "a rooftop in Linford" },
 		new() { id = "fw-station-canopy", body = "Fair Weather", s = 4735, a = -60, hint = "Linford's station square" },
@@ -55,7 +58,10 @@ public class CatRescue : MonoBehaviour
 	};
 
 	private const string SaveKey = "CatsRescued";
-	private const float RescueDistance = 3f;
+	// A cat is picked up by looking at it and clicking, from within arm's reach (walking up to it used to be enough)
+	private const float RescueDistance = 3.5f;
+	private const float AimAngle = 12f;
+	private bool _prompting;
 	/// The model is about 4.3 units from nose to tail; a cat is about half a metre
 	private const float Scale = 0.11f;
 
@@ -108,7 +114,18 @@ public class CatRescue : MonoBehaviour
 
 		Vector3 above, down, up;
 		var habitat = body.GetComponent<SpinHabitat>();
-		if (habitat)
+		if (spot.byShip && _ship)
+		{
+			// A few metres off the ship's right side, looking down onto whatever it stands on
+			var s = _ship.transform;
+			up = s.up;
+			down = -up;
+			above = s.position + s.right * 7 + up * 10;
+			var ground = Physics.RaycastAll(above, down, 60).Where(h => !h.collider.isTrigger && !h.collider.transform.IsChildOf(s)).OrderBy(h => h.distance).FirstOrDefault();
+			var standOn = ground.collider ? ground.collider.GetComponentInParent<CelestialBody>() : null;
+			if (standOn) body = standOn;
+		}
+		else if (habitat)
 		{
 			var t = habitat.transform;
 			above = t.TransformPoint(FairWeather.RingSpace.ToLocal(spot.s, spot.a, 150));
@@ -187,13 +204,37 @@ public class CatRescue : MonoBehaviour
 
 	private void Update()
 	{
-		if (!_player || !_player.gameObject.activeInHierarchy || _wild.Count == 0) return;
-		var at = _player.transform.position;
-		foreach (var (id, cat) in _wild.ToList())
+		var aimed = AimedCat();
+		if (aimed.cat && !_prompting) GameUI.DisplayInteractionInfo("Click to pick up the cat");
+		if (!aimed.cat && _prompting) GameUI.CancelInteractionDisplay();
+		_prompting = aimed.cat;
+		if (!aimed.cat || !Input.GetMouseButtonDown(0)) return;
+		GameUI.CancelInteractionDisplay();
+		_prompting = false;
+		Rescue(aimed.id, aimed.cat);
+	}
+
+	/// The wild cat within reach nearest the middle of the view, if one is close enough to it
+	private (string id, Transform cat) AimedCat()
+	{
+		if (!_player || !_player.gameObject.activeInHierarchy || _wild.Count == 0 || !_player.Camera) return (null, null);
+		var eye = _player.Camera.transform;
+		(string id, Transform cat) best = (null, null);
+		var bestAngle = AimAngle;
+		foreach (var (id, cat) in _wild)
 		{
-			if (!cat || (cat.position - at).sqrMagnitude > RescueDistance * RescueDistance) continue;
-			Rescue(id, cat);
+			if (!cat) continue;
+			var to = cat.position - eye.position;
+			if (to.sqrMagnitude > RescueDistance * RescueDistance) continue;
+			var angle = Vector3.Angle(eye.forward, to);
+			if (angle < bestAngle)
+			{
+				bestAngle = angle;
+				best = (id, cat);
+			}
 		}
+
+		return best;
 	}
 
 	private void Rescue(string id, Transform cat)
