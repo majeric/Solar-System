@@ -1579,6 +1579,9 @@ namespace FairWeather
 		/// A glass-sided bridge from the skywalk beside the building across to a door in its real facade: the link is
 		/// traced from the skywalk towards the building's axis at door height, against the building's own faces, and
 		/// ends where it first meets them (a curved tower's glass, a dome's drum, a tier's edge)
+		/// How deep the landing in front of a skywalk link's door is
+		private const float LandingDepth = 2.4f;
+
 		private void SkywalkLink(Buildings.Building b)
 		{
 			var z = b.linkHeight - b.ground;
@@ -1597,6 +1600,22 @@ namespace FairWeather
 				var at = new Vector2(Vector3.Dot(local, _x), Vector3.Dot(local, _y));
 				var outward = -new Vector2(Vector3.Dot(dir, _x), Vector3.Dot(dir, _y)).normalized;
 				Door(at - outward * 0.1f, outward, z, 1.8f, 2.4f);
+
+				// A landing in front of the door: a deck wider than the bridge, railed in glass at its sides and at the
+				// front either side of the bridge, so the way arrives somewhere rather than at a wall. The bridge stops
+				// at the landing's front edge
+				var side = Vector3.Cross(_z, dir).normalized;
+				var deckCentre = end - dir * LandingDepth / 2 - _z * 0.25f;
+				_kit.Box(deckCentre, side * 2.3f, _z * 0.25f, dir * (LandingDepth / 2), WarmWhite);
+				foreach (var sign in new[] { -1f, 1f })
+				{
+					var rail = end - dir * LandingDepth / 2 + side * sign * 2.25f + _z * 0.55f;
+					_kit.Box(rail, side * 0.05f, _z * 0.55f, dir * (LandingDepth / 2), Glass);
+					var front = end - dir * (LandingDepth - 0.05f) + side * sign * 1.9f + _z * 0.55f;
+					_kit.Box(front, side * 0.4f, _z * 0.55f, dir * 0.05f, Glass);
+				}
+
+				end -= dir * LandingDepth;
 			}
 			else
 			{

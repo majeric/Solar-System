@@ -52,7 +52,8 @@ top. Order is by priority (the user can move anything up). Done items move to th
      station bridge's top to the ground on both banks (16 flights, as steep as the pads' stairs, their feet joined to
      the paths); before, the only way down was the 1 in 12 ramp, about 180 m. Still to do: lifts (a moving platform
      the astronaut rides, like the monorail cars, with a physics test) and landings where the skywalks' link bridges
-     meet the towers.
+     meet the towers. Landings done (2026-09-29): each skywalk link bridge now ends on a 4.6 m wide, 2.4 m deep
+     landing in front of the tower's door, railed in glass. Left: lifts.
    - **1h. Performance** (next step 5): simpler far chunks of the town (glass bands and slabs as plain boxes beyond 1
      km) and a budget check at the busiest spot, a city centre at night.
 
