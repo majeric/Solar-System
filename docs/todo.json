@@ -809,10 +809,17 @@
         {
           "id": "bug-trees-grow-through-walkways",
           "title": "Trees grow through walkways",
-          "status": "bug",
+          "status": "fixed",
           "requestedBy": "Majeric",
           "date": "2026-09-29",
-          "body": "Some trees intersect the walkways (raised skywalks and paths): the ecology doesn't keep its trees clear of the ways' decks and their width, or of the raised ways overhead."
+          "updated": "2026-09-29",
+          "body": "Some trees intersect the walkways (raised skywalks and paths): the ecology doesn't keep its trees clear of the ways' decks and their width, or of the raised ways overhead.",
+          "notes": [
+            {
+              "date": "2026-09-29",
+              "text": "Fixed (2026-09-29): raised ways more than 6 m up (station ramps, footbridges) didn't clear the ground under them, and none cleared beyond their own width, so tall trees grew up through their decks. Every raised way now clears the ground under it plus 3 m either side for canopies. Majeric to check."
+            }
+          ]
         },
         {
           "id": "bug-poles-rocks-and-street-lamps",

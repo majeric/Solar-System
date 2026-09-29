@@ -400,8 +400,11 @@ Majeric's direction for what the game becomes. Not yet broken into tasks; each n
   platform, Majeric got out of the ship and jumped by accident, which sent them floating away (the pull there is
   weak). Firing the grappling hook at the platform didn't pull them back; they kept drifting away. Expected: the hook
   catches the platform and reels them in.
-- **Trees grow through walkways** [bug] (Majeric, 2026-09-29): Some trees intersect the walkways (raised skywalks and
-  paths): the ecology doesn't keep its trees clear of the ways' decks and their width, or of the raised ways overhead.
+- **Trees grow through walkways** [fixed] (Majeric, 2026-09-29): Some trees intersect the walkways (raised skywalks
+  and paths): the ecology doesn't keep its trees clear of the ways' decks and their width, or of the raised ways
+  overhead. Fixed (2026-09-29): raised ways more than 6 m up (station ramps, footbridges) didn't clear the ground
+  under them, and none cleared beyond their own width, so tall trees grew up through their decks. Every raised way now
+  clears the ground under it plus 3 m either side for canopies. Majeric to check.
 - **Poles, rocks and street lamps in the middle of walkways** [bug] (Majeric, 2026-09-29): Some poles, rocks and
   street lamps stand in the middle of walkways. The props and scatter need to keep clear of every way's width,
   including the paths added later (station stairs' feet, joined trails).

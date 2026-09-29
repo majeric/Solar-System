@@ -116,6 +116,9 @@ namespace FairWeather.Generation
 		// ---------------------------------------------------------------------------------------------------------
 		// Paving and clearance
 
+		/// How far beyond a raised way's edges the ground is kept clear, for trees' canopies
+		private const float RaisedCanopyMargin = 3;
+
 		private static void Rasterise(GenContext context, Networks networks)
 		{
 			var paving = context.Store.Grid(PavingGrid);
@@ -132,14 +135,14 @@ namespace FairWeather.Generation
 			{
 				if (route.kind is Kind.Monorail or Kind.StationDeck) continue;
 				var paved = !route.elevated && Networks.Paved(route.kind);
-				var half = route.width / 2;
+				// A raised way clears the ground under it and a canopy's reach either side, so no tree grows up through
+				// its deck (it used to clear only where it came down below 6 m, and trees stand taller than that)
+				var half = route.width / 2 + (route.elevated ? RaisedCanopyMargin : 0);
 				var count = route.loop ? route.points.Count + 1 : route.points.Count;
 				for (var k = 1; k < count; k++)
 				{
 					var p0 = route.points[k - 1];
 					var p1 = route.points[k % route.points.Count];
-					// Elevated ways clear only where they come down (piers and landings under about 6 m)
-					if (route.elevated && Mathf.Min(p0.z, p1.z) > 6 && route.kind != Kind.Skywalk) continue;
 					var s0 = p0.x;
 					var s1 = s0 + RingSpace.Delta(p0.x, p1.x);
 					var margin = half + ClearCap;
