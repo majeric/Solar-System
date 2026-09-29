@@ -26,21 +26,22 @@
             {
               "id": "1a",
               "title": "District identity",
-              "status": "blocked",
+              "status": "decided",
               "blockedOn": "Direction on what makes each district its own place (purpose, palette, height, facade rhythm).",
-              "body": "(*needs Majeric's direction*): what makes each district its own place: purpose (civic core, residential, farms and depots, research), a palette per district (accent colours, glass tint, planting species), height and density, facade rhythm, an older core near the first station."
+              "updated": "2026-09-29",
+              "body": "(*needs Majeric's direction*): what makes each district its own place: purpose (civic core, residential, farms and depots, research), a palette per district (accent colours, glass tint, planting species), height and density, facade rhythm, an older core near the first station.",
+              "notes": [
+                {
+                  "date": "2026-09-29",
+                  "text": "Majeric (2026-09-29): all four: purpose (civic core, residential, farms and depots, research), a palette per district, height and density (dense core, lower villages out), and age (older denser core near the first station)."
+                }
+              ]
             },
             {
               "id": "1b",
               "title": "Planted rims on more building types",
               "status": "todo",
               "body": "towers' crowns, mid-rise terraces, villas, civic halls, farm buildings (domes and depots are done), feeding more planting spots to the ecology."
-            },
-            {
-              "id": "1c",
-              "title": "Whiter buildings",
-              "status": "todo",
-              "body": "the white still reads grey in most renders (journal, Solarpunk by Rule); check the structure shader's albedo and the bounce light against the reference."
             },
             {
               "id": "1d",
@@ -51,7 +52,7 @@
             {
               "id": "1e",
               "title": "Gaps in the skywalk's railing",
-              "status": "look",
+              "status": "checked",
               "updated": "2026-09-29",
               "body": "The skywalk's glass railing has no gap where a link from a building meets it.",
               "notes": [
@@ -64,9 +65,16 @@
             {
               "id": "1f",
               "title": "More life",
-              "status": "todo",
+              "status": "decided",
               "blockedOn": "Whether there are people (the plan says \"people\"; the brief says \"no people, no bicycles\").",
-              "body": "(plan's next step 3): boats moving on the lakes and canal, water in the fountains, the monorail's sound (the audio system can carry it now). The plan also says \"people\", against the brief's \"no people, no bicycles\": *Majeric to decide*."
+              "updated": "2026-09-29",
+              "body": "(plan's next step 3): boats moving on the lakes and canal, water in the fountains, the monorail's sound (the audio system can carry it now). The plan also says \"people\", against the brief's \"no people, no bicycles\": *Majeric to decide*.",
+              "notes": [
+                {
+                  "date": "2026-09-29",
+                  "text": "Majeric (2026-09-29): traces of people. No figures, but signs they left in a hurry: belongings, open doors, a café table set for two."
+                }
+              ]
             },
             {
               "id": "1g",
@@ -85,13 +93,18 @@
         {
           "id": "2",
           "title": "Earth-like axial tilt for Humble Abode, and ice at the poles",
-          "status": "look",
+          "status": "checked",
           "requestedBy": "Majeric",
           "date": "2026-09-27",
+          "updated": "2026-09-29",
           "body": "terrain texturing that adds snow and ice to the poles, for every terrestrial planet likely to have ice.",
           "notes": [
             {
               "text": "*Done, awaiting the user's look:* the tilt was already 23°. New \"Polar ice\" settings on every body's shading (`PolarIce.cginc`): caps poleward of the ice line, snow on the peaks with a snow line that falls towards the poles, and sea ice in the ocean effect. On for Humble Abode (66°, snow line 0.8) and Mars (75°, no equatorial frost; not yet seen in the Real Solar System scene)."
+            },
+            {
+              "date": "2026-09-29",
+              "text": "Majeric (2026-09-29): the frozen poles look cool."
             }
           ],
           "files": [
@@ -150,7 +163,24 @@
           "status": "todo",
           "requestedBy": "Majeric",
           "date": "2026-09-28",
-          "body": "today the dock is only somewhere to land, and the climbers are scenery. Make a climber rideable between the base and the dock, like the monorail cars (kinematic, an `IRotatingFrame`), with a place to board at the base, so you can park the ship at the dock and ride down."
+          "updated": "2026-09-29",
+          "body": "today the dock is only somewhere to land, and the climbers are scenery. Make a climber rideable between the base and the dock, like the monorail cars (kinematic, an `IRotatingFrame`), with a place to board at the base, so you can park the ship at the dock and ride down.",
+          "notes": [
+            {
+              "date": "2026-09-29",
+              "text": "Majeric (2026-09-29): the car should be mostly glass, with seats, so riders can look around at the view on the way. Cars run along one side of the tether, so two cars passing each other don't collide. The top station is an interior station that the car enters from below."
+            }
+          ],
+          "children": [
+            {
+              "id": "5a",
+              "title": "Airlock docking at the elevator station",
+              "status": "todo",
+              "requestedBy": "Majeric",
+              "date": "2026-09-29",
+              "body": "The airlock mechanic starts here (Fair Weather's control centre later). Docking is a piloting alignment: switch to docking cameras and use the controls to line the ship up with the airlock. Once aligned, the airlock extends and locks onto the ship's iris door, the ship is anchored, and a green light turns on."
+            }
+          ]
         },
         {
           "id": "6",
@@ -163,13 +193,18 @@
         {
           "id": "7",
           "title": "Ember emits light and has an inside",
-          "status": "look",
+          "status": "checked",
           "requestedBy": "Majeric",
           "date": "2026-09-28",
+          "updated": "2026-09-29",
           "body": "Still to do: Ember's light should reach the planets properly (today a faint shadowless directional light that the atmospheres, oceans and clouds ignore), and flying into it should show the same glowing-ocean interior as the sun (`SunInterior`, red-dwarf colours).",
           "notes": [
             {
               "text": "*Inside done, awaiting the user's look:* flying into Ember shows the sun's glowing-ocean interior in red-dwarf colours (`SunInterior.cs` now works for any star)."
+            },
+            {
+              "date": "2026-09-29",
+              "text": "Majeric (2026-09-29): Ember's insides look fine."
             }
           ],
           "files": [
@@ -187,13 +222,18 @@
         {
           "id": "9",
           "title": "Solar system editor tool",
-          "status": "look",
+          "status": "checked",
           "requestedBy": "Majeric",
           "date": "2026-09-28",
+          "updated": "2026-09-29",
           "body": "Original request: a window separate from the Scene view that shows the whole system and every body's orbital path, where each body's orbital properties can be edited (with the stability checks the orbits already rely on).",
           "notes": [
             {
               "text": "*Built, awaiting the user's look:* Tools > Solar System > Orbit Map (`SolarSystemWindow.cs`): a top-down map with predicted n-body paths, pan and zoom, a relative-to body, click a body for its orbit (parent, period, eccentricity, Hill radius, warnings) and edit it (distance, phase, eccentricity, size; undoable), validate by simulation."
+            },
+            {
+              "date": "2026-09-29",
+              "text": "Majeric (2026-09-29): the solar system editing tool is cool."
             }
           ],
           "files": [
@@ -203,9 +243,10 @@
         {
           "id": "10",
           "title": "A frontend",
-          "status": "look",
+          "status": "checked",
           "requestedBy": "Majeric",
           "date": "2026-09-28",
+          "updated": "2026-09-29",
           "body": "Original request: splash screen; home screen; settings screen (with a checkbox for the debug tools, e.g. the 1-9 teleport keys); pause menu (partly exists); a confirmation dialog that can show over any screen; a loading screen that hides the blank screen while the world loads; and saving the game's state to return to it (cats, charts and more are in PlayerPrefs today; the ship, the player and the time are not saved).",
           "notes": [
             {
@@ -226,7 +267,7 @@
         {
           "id": "11",
           "title": "An asteroid belt",
-          "status": "look",
+          "status": "checked",
           "requestedBy": "Majeric",
           "date": "2026-09-28",
           "updated": "2026-09-29",
@@ -248,6 +289,14 @@
             {
               "date": "2026-09-29",
               "text": "Glow band in (2026-09-29, AsteroidBeltGlow.shader): a sun-lit, ray-marched dusty band following the belt's profile and gaps, depth-aware, split at the 95 km seam, fading inside the belt; softer, lit dots that grow when bright; placement per camera so review captures show the belt. glowStrength 0.05. Reads as a band edge-on and from Humble Abode, a faint ring from above."
+            },
+            {
+              "date": "2026-09-29",
+              "text": "Majeric (2026-09-29): the belt is cool; the band gives a sense of the solar plane the game was missing. Too many 'Belt hill' targets."
+            },
+            {
+              "date": "2026-09-29",
+              "text": "Majeric (2026-09-29): fewer hills to target, generated the same way as Tumbling Bean (a real small body). The rest of the belt's rocks should always be smaller than the ship: window dressing. Later, with ship damage: local physics for the decorative rocks near the ship, dropped once you leave the area."
             }
           ],
           "files": [
@@ -258,9 +307,10 @@
         {
           "id": "12",
           "title": "Air in the ship, and what's outside",
-          "status": "look",
+          "status": "checked",
           "requestedBy": "Majeric",
           "date": "2026-09-28",
+          "updated": "2026-09-29",
           "body": "Original request: The ship's readout says it has air when the ramp is closed; with the ramp open it says what's outside: no air in space or on an airless body, the planet's air when on or in a planet with an atmosphere. Show the atmosphere's composition in the readout (per body, set in its settings). Show surface temperatures: the ship's hull and the astronaut's suit (from the sun's distance, day or night side, in an atmosphere or in shadow). Bonus: when the ship is under water (or inside the sun, or another liquid) and the hatch is open, the cabin is filled and shaded with that liquid (the ocean effect, the sun's interior glow).",
           "notes": [
             {
@@ -276,10 +326,10 @@
         {
           "id": "13",
           "title": "A to-do window in the Editor",
-          "status": "look",
+          "status": "checked",
           "requestedBy": "Majeric",
           "date": "2026-09-28",
-          "updated": "2026-09-28",
+          "updated": "2026-09-29",
           "body": "the hierarchy of to-do items and what we're working on now, read from this file.",
           "notes": [
             {
@@ -297,9 +347,10 @@
         {
           "id": "14",
           "title": "Everything to UI Toolkit, no uGUI",
-          "status": "look",
+          "status": "checked",
           "requestedBy": "Majeric",
           "date": "2026-09-28",
+          "updated": "2026-09-29",
           "body": "Left: delete the old uGUI objects from the LargeSolarSystem scene (Overlay Canvas and children, Ship HUD, SettingsMenu; they now show \"missing script\" warnings), and the same Canvas in TestSol, Solar System and RealSolarSystem; then SettingsMenu.cs and the frontend's RetireOldMenu.",
           "notes": [
             {
@@ -307,6 +358,10 @@
             },
             {
               "text": "Earlier step: `GameOverlay.cs` (UI Toolkit, `Assets/UI/Game/Resources/Game/`) draws the interaction prompts as a key cap and an action (\"[F] Fly\"), fading in and out; GameUI routes its messages there; Lague's old ship HUD (aim dot, planet name, velocity arrows) is switched off at load, replaced by the new HUD. Left: the Tab gravity readout and the FPS counter (debug, behind the debug-tools switch), the old settings menu (off at load; remove from the scene when the scene can be saved), and the main HUD itself (uGUI + TextMeshPro, immediate mode; could move to UI Toolkit's Painter2D)."
+            },
+            {
+              "date": "2026-09-29",
+              "text": "Majeric (2026-09-29): the UI looks great."
             }
           ],
           "files": [
@@ -343,7 +398,7 @@
         {
           "id": "16",
           "title": "Targetable places, starting with the elevator dock",
-          "status": "look",
+          "status": "checked",
           "requestedBy": "Majeric",
           "date": "2026-09-28",
           "updated": "2026-09-29",
@@ -358,7 +413,7 @@
         {
           "id": "17",
           "title": "The to-do list as JSON",
-          "status": "look",
+          "status": "checked",
           "requestedBy": "Majeric",
           "date": "2026-09-28",
           "updated": "2026-09-29",
@@ -369,6 +424,61 @@
               "text": "*Built, awaiting the look:* JSON, schema, tool and journal page in the repo; the Unity window reading the JSON is staged (Unity was open) in scratchpad/agents/todo."
             }
           ]
+        },
+        {
+          "id": "18",
+          "title": "Stations too close to pick the one you mean",
+          "status": "decided",
+          "requestedBy": "Majeric",
+          "date": "2026-09-29",
+          "updated": "2026-09-29",
+          "body": "The cabin's layout puts the stations close enough together that aiming at one can pick up another by accident. Options: tighter interaction cone and range, prefer the station you're facing most directly, or space the stations apart in the ship model (build_ship.py).",
+          "notes": [
+            {
+              "date": "2026-09-29",
+              "text": "Majeric (2026-09-29): space the stations out more evenly in the cabin (rebuild the ship model), rather than changing how aiming picks one."
+            }
+          ]
+        },
+        {
+          "id": "19",
+          "title": "Snapshot key for feedback while playing",
+          "status": "todo",
+          "requestedBy": "Majeric",
+          "date": "2026-09-29",
+          "body": "A key that saves where the player is for Claude to read: position, the body and frame it's relative to, velocity, camera direction and FOV, ship state, what's targeted, plus a screenshot, written to a file under Temp. So a report like 'this looks wrong' comes with the exact spot to reproduce it from. Make it only when Majeric isn't playing (saving a script recompiles the running game)."
+        },
+        {
+          "id": "20",
+          "title": "Group the belt hills in the target list, like moons",
+          "status": "todo",
+          "requestedBy": "Majeric",
+          "date": "2026-09-29",
+          "body": "The belt hills crowd the Targets list. Group them the way moons are grouped under their planet: one 'Asteroid belt' entry that opens to its hills, and fewer hills overall."
+        },
+        {
+          "id": "21",
+          "title": "Debug jump: J to the targeted body",
+          "status": "todo",
+          "requestedBy": "Majeric",
+          "date": "2026-09-29",
+          "body": "Replace the number keys that jump to planets with: target a body, press J to jump to it (debug only)."
+        },
+        {
+          "id": "22",
+          "title": "Hull temperature inside the sun",
+          "status": "todo",
+          "requestedBy": "Majeric",
+          "date": "2026-09-29",
+          "body": "Inside the sun, the Flight panel's hull temperature should climb to 10,000 and then read something silly instead, like \"OMG! It's REALLY HOT OUT THERE!\""
+        },
+        {
+          "id": "23",
+          "title": "Extend or retract the gangplank yourself",
+          "status": "todo",
+          "requestedBy": "Majeric",
+          "date": "2026-09-29",
+          "body": "Add an action (a key or a button by the door) to extend or retract the gangplank, instead of it only moving on its own when the ship parks."
         }
       ]
     },
@@ -490,6 +600,14 @@
           "title": "Cyclops's domed city",
           "status": "idea",
           "body": "One big dome you can enter through an airlock (a puzzle), with another puzzle inside."
+        },
+        {
+          "id": "design-ground-telescope-at-the-starting",
+          "title": "Ground telescope at the starting location",
+          "status": "idea",
+          "requestedBy": "Majeric",
+          "date": "2026-09-29",
+          "body": "When the starting location is made, give it a ground-based telescope the players can use to target (chart) some of the closer celestial bodies before they fly: an early taste of the ship telescope's charting, limited in reach."
         }
       ]
     },
@@ -507,13 +625,22 @@
         {
           "id": "bug-array-glint",
           "title": "The solar array's glint looked bigger than the sun from far away",
-          "status": "look",
+          "status": "bug",
           "requestedBy": "Majeric",
           "date": "2026-09-28",
+          "updated": "2026-09-29",
           "body": "Seen near Ember. Unity's sun has no size, so a glossy highlight has no upper limit; a sub-pixel glint became one enormous HDR pixel and the bloom spread it wider than the sun.",
           "notes": [
             {
               "text": "*Fix in, awaiting the user's look:* `SolarPanel.shader` caps the light leaving a panel at 0.7 (the sun's disc is about 1.35), a setting on `SolarPanel.mat`. Not reproduced in a capture (at 20 Mm the array covers a tenth of a pixel); the user will report where if seen again."
+            },
+            {
+              "date": "2026-09-29",
+              "text": "Majeric (2026-09-29): seen again from Ember through the telescope (FOV 8.6 deg, 17.2 Mm): a bright orange dot about 20 px across with a vertical streak about 170 px long. Measured in play: all of Fair Weather is 3 px across, the flower head 1.4 px, so what shows is a glow effect, not the geometry. To find: turn off the array, the aurora and the habitat atmosphere one at a time."
+            },
+            {
+              "date": "2026-09-29",
+              "text": "Majeric (2026-09-29): also seen without the telescope at 7.9 Mm: a white square with an orange halo, well apart from the sun. Likely suspect: the hub's own materials on Unity's Standard shader (Elysium_Solar smoothness 0.8, metallic 0.5; Elysium_Glass 0.85), which have the same unbounded sun highlight the array's cap fixed."
             }
           ],
           "files": [
@@ -524,10 +651,10 @@
         {
           "id": "bug-banded-ground",
           "title": "Planet ground brown and banded, like a shiny contour map",
-          "status": "look",
+          "status": "checked",
           "requestedBy": "Majeric",
           "date": "2026-09-27",
-          "updated": "2026-09-28",
+          "updated": "2026-09-29",
           "body": "Humble Abode, then every terrestrial planet.",
           "notes": [
             {
@@ -546,17 +673,19 @@
         {
           "id": "bug-dock-marker",
           "title": "The \"Elevator dock\" marker was always on the HUD",
-          "status": "look",
+          "status": "checked",
           "requestedBy": "Majeric",
           "date": "2026-09-28",
+          "updated": "2026-09-29",
           "body": "*Fixed, awaiting the user's look:* now only when Humble Abode is the locked body or the dock is within 100 km."
         },
         {
           "id": "bug-corona-band",
           "title": "The sun's glow showed a bright band with straight edges close to the sun",
-          "status": "look",
+          "status": "checked",
           "requestedBy": "Majeric",
           "date": "2026-09-28",
+          "updated": "2026-09-29",
           "body": "Seen from 27 km.",
           "notes": [
             {
@@ -593,6 +722,44 @@
           "requestedBy": "Claude",
           "date": "2026-09-29",
           "body": "Run alone, 'Dock at the space elevator' parks in about 10 s and the gangplank deploys (7.5 m at 30 deg, foot 0.00 m). In the full suite, after the earlier tests, the ship stays unparked for 20 s, sliding 0.09 m/s with 0.2 deg tilt (both within the parking limits), so some state carries over (suspect: angular velocity or input left by the travelling test; not the open door, checked). The test notes it and still passes."
+        },
+        {
+          "id": "bug-walkout-test-depends-on-test",
+          "title": "Walk-out test depends on test order",
+          "status": "bug",
+          "date": "2026-09-29",
+          "body": "The 'Walk out through the door and down the gangplank' physics test passes in the full suite (10/10) but fails every time when run alone: the astronaut walks 0.85 m through the shut iris door. Once in the full suite it also failed at the end, standing in 'air' 1.1 m below the plank's foot. Something the earlier tests set up (where the player starts, the ship's pose or the door's blocker) isn't set up by the test itself."
+        },
+        {
+          "id": "bug-hud-text-runs-past-its",
+          "title": "HUD text runs past its panel",
+          "status": "bug",
+          "requestedBy": "Majeric",
+          "date": "2026-09-29",
+          "body": "Some text is wider than the panel box around it, e.g. 'Elevator dock (Humble Abode)  20.93 Mm' in the Targets list. Panels should grow to fit, or long names wrap or shorten."
+        },
+        {
+          "id": "bug-hardlanding-test-depends-on-test",
+          "title": "Hard-landing test depends on test order",
+          "status": "bug",
+          "date": "2026-09-29",
+          "body": "'Land hard on a roof pad' fails every time run alone (comes to rest 1.1-1.7 m below the parked height), also on the committed code; once in the full suite it came to rest tilted 15 deg. Like the walk-out test, it relies on what earlier tests set up."
+        },
+        {
+          "id": "bug-fair-weathers-orbit-crosses-the",
+          "title": "Fair Weather's orbit crosses the twins' orbit",
+          "status": "bug",
+          "requestedBy": "Majeric",
+          "date": "2026-09-29",
+          "body": "In the Orbit Map, Fair Weather's tilted, eccentric orbit (green) cuts across the twins' orbit (blue) twice. Move or reshape Fair Weather's orbit so the paths don't cross."
+        },
+        {
+          "id": "bug-grappling-hook-doesnt-pull-you",
+          "title": "Grappling hook doesn't pull you back to the platform",
+          "status": "bug",
+          "requestedBy": "Majeric",
+          "date": "2026-09-29",
+          "body": "On the elevator's dock platform, Majeric got out of the ship and jumped by accident, which sent them floating away (the pull there is weak). Firing the grappling hook at the platform didn't pull them back; they kept drifting away. Expected: the hook catches the platform and reels them in."
         }
       ]
     },
@@ -600,6 +767,20 @@
       "id": "done",
       "title": "Done",
       "items": [
+        {
+          "id": "1c",
+          "title": "Whiter buildings",
+          "status": "done",
+          "updated": "2026-09-29",
+          "completed": "2026-09-29",
+          "body": "the white still reads grey in most renders (journal, Solarpunk by Rule); check the structure shader's albedo and the bounce light against the reference.",
+          "notes": [
+            {
+              "date": "2026-09-29",
+              "text": "Done 2026-09-29: Majeric (2026-09-29): the earlier lighting adjustments look good; done."
+            }
+          ]
+        },
         {
           "id": "done-2026-09-28-inside-the-sun",
           "title": "Inside the sun",

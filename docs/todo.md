@@ -16,34 +16,35 @@ top. Order is by priority (the user can move anything up). Done items move to th
 1. **Fair Weather: finishing phase 2** (the solarpunk pass; plan in docs/fair-weather/procedural-plan.md). Done so
    far: the building kit, plants on buildings, bounce light, paths not roads, transitions, landmarks, furniture, the
    machine beneath, kiosks and canopies, skylight on the terrain, planted rims on domes and depots, validation. Left:
-   - **1a. District identity** [blocked] (*needs Majeric's direction*): what makes each district its own place:
+   - **1a. District identity** [decided] (*needs Majeric's direction*): what makes each district its own place:
      purpose (civic core, residential, farms and depots, research), a palette per district (accent colours, glass
-     tint, planting species), height and density, facade rhythm, an older core near the first station.
+     tint, planting species), height and density, facade rhythm, an older core near the first station. Majeric
+     (2026-09-29): all four: purpose (civic core, residential, farms and depots, research), a palette per district,
+     height and density (dense core, lower villages out), and age (older denser core near the first station).
    - **1b. Planted rims on more building types**: towers' crowns, mid-rise terraces, villas, civic halls, farm
      buildings (domes and depots are done), feeding more planting spots to the ecology.
-   - **1c. Whiter buildings**: the white still reads grey in most renders (journal, Solarpunk by Rule); check the
-     structure shader's albedo and the bounce light against the reference.
    - **1d. Validation follow-ups** (validation.txt): 39 paths steeper than 1 in 8 (the worst, two mountain trails,
      need switchbacks or stairs); 4 small walkways cut off from the network (two mountain trails, an orchard track, a
      footbridge); 1,107 plots that didn't fit, mostly villas and hangars (plan fewer, or fit them better).
-   - **1e. Gaps in the skywalk's railing** [look]: The skywalk's glass railing has no gap where a link from a building
-     meets it. Fixed (2026-09-29): FairWeatherStructures.Way sweeps a skywalk's railings along a copy of the way with
-     points at each link join's gap ends (3.1 m) and leaves the gap out on the building's side; checked at two of the
-     18 links.
-   - **1f. More life** (plan's next step 3): boats moving on the lakes and canal, water in the fountains, the
-     monorail's sound (the audio system can carry it now). The plan also says "people", against the brief's "no
-     people, no bicycles": *Majeric to decide*.
+   - **1e. Gaps in the skywalk's railing** [checked]: The skywalk's glass railing has no gap where a link from a
+     building meets it. Fixed (2026-09-29): FairWeatherStructures.Way sweeps a skywalk's railings along a copy of the
+     way with points at each link join's gap ends (3.1 m) and leaves the gap out on the building's side; checked at
+     two of the 18 links.
+   - **1f. More life** [decided] (plan's next step 3): boats moving on the lakes and canal, water in the fountains,
+     the monorail's sound (the audio system can carry it now). The plan also says "people", against the brief's "no
+     people, no bicycles": *Majeric to decide*. Majeric (2026-09-29): traces of people. No figures, but signs they
+     left in a hurry: belongings, open doors, a café table set for two.
    - **1g. Interiors and access** (next step 4): lobbies behind the doors, stairs and lifts from the station
      platforms, landings where the skywalks enter the towers.
    - **1h. Performance** (next step 5): simpler far chunks of the town (glass bands and slabs as plain boxes beyond 1
      km) and a budget check at the busiest spot, a city centre at night.
 
-2. **Earth-like axial tilt for Humble Abode, and ice at the poles** [look] (Majeric, 2026-09-27): terrain texturing
+2. **Earth-like axial tilt for Humble Abode, and ice at the poles** [checked] (Majeric, 2026-09-27): terrain texturing
    that adds snow and ice to the poles, for every terrestrial planet likely to have ice. *Done, awaiting the user's
    look:* the tilt was already 23°. New "Polar ice" settings on every body's shading (`PolarIce.cginc`): caps poleward
    of the ice line, snow on the peaks with a snow line that falls towards the poles, and sea ice in the ocean effect.
    On for Humble Abode (66°, snow line 0.8) and Mars (75°, no equatorial frost; not yet seen in the Real Solar System
-   scene).
+   scene). Majeric (2026-09-29): the frozen poles look cool.
 
 3. **Multiplayer networking** [blocked] (Majeric, 2026-09-27): First decide which networking framework suits this kind
    of physics simulation (n-body orbits, a spinning habitat, floating origin, rideable vehicles), then add it. *Plan
@@ -63,7 +64,14 @@ top. Order is by priority (the user can move anything up). Done items move to th
 
 5. **Ride the space elevator** (Majeric, 2026-09-28): today the dock is only somewhere to land, and the climbers are
    scenery. Make a climber rideable between the base and the dock, like the monorail cars (kinematic, an
-   `IRotatingFrame`), with a place to board at the base, so you can park the ship at the dock and ride down.
+   `IRotatingFrame`), with a place to board at the base, so you can park the ship at the dock and ride down. Majeric
+   (2026-09-29): the car should be mostly glass, with seats, so riders can look around at the view on the way. Cars
+   run along one side of the tether, so two cars passing each other don't collide. The top station is an interior
+   station that the car enters from below.
+   - **5a. Airlock docking at the elevator station** (Majeric, 2026-09-29): The airlock mechanic starts here (Fair
+     Weather's control centre later). Docking is a piloting alignment: switch to docking cameras and use the controls
+     to line the ship up with the airlock. Once aligned, the airlock extends and locks onto the ship's iris door, the
+     ship is anchored, and a green light turns on.
 
 6. **Decoration pass on Humble Abode, like Fair Weather's** (Majeric, 2026-09-28): towns, forests, fields, paths and
    props on the planet's surface, reusing Fair Weather's generator (the eight levels: land use, ground, ways, plots,
@@ -72,38 +80,38 @@ top. Order is by priority (the user can move anything up). Done items move to th
    heights and slopes from the planet's own shape, the sea level as the coast, and levels of detail and streaming for
    a whole planet rather than one ring.
 
-7. **Ember emits light and has an inside** [look] (Majeric, 2026-09-28): Still to do: Ember's light should reach the
-   planets properly (today a faint shadowless directional light that the atmospheres, oceans and clouds ignore), and
-   flying into it should show the same glowing-ocean interior as the sun (`SunInterior`, red-dwarf colours). *Inside
-   done, awaiting the user's look:* flying into Ember shows the sun's glowing-ocean interior in red-dwarf colours
-   (`SunInterior.cs` now works for any star).
+7. **Ember emits light and has an inside** [checked] (Majeric, 2026-09-28): Still to do: Ember's light should reach
+   the planets properly (today a faint shadowless directional light that the atmospheres, oceans and clouds ignore),
+   and flying into it should show the same glowing-ocean interior as the sun (`SunInterior`, red-dwarf colours).
+   *Inside done, awaiting the user's look:* flying into Ember shows the sun's glowing-ocean interior in red-dwarf
+   colours (`SunInterior.cs` now works for any star). Majeric (2026-09-29): Ember's insides look fine.
 
 8. **Fair Weather's control station** (Majeric, 2026-09-28): the hub at the centre becomes the station's control
    station, with a docking port for the ship, and an elevator up one of the spindles from the ring floor to it.
 
-9. **Solar system editor tool** [look] (Majeric, 2026-09-28): Original request: a window separate from the Scene view
-   that shows the whole system and every body's orbital path, where each body's orbital properties can be edited (with
-   the stability checks the orbits already rely on). *Built, awaiting the user's look:* Tools > Solar System > Orbit
-   Map (`SolarSystemWindow.cs`): a top-down map with predicted n-body paths, pan and zoom, a relative-to body, click a
-   body for its orbit (parent, period, eccentricity, Hill radius, warnings) and edit it (distance, phase,
-   eccentricity, size; undoable), validate by simulation.
+9. **Solar system editor tool** [checked] (Majeric, 2026-09-28): Original request: a window separate from the Scene
+   view that shows the whole system and every body's orbital path, where each body's orbital properties can be edited
+   (with the stability checks the orbits already rely on). *Built, awaiting the user's look:* Tools > Solar System >
+   Orbit Map (`SolarSystemWindow.cs`): a top-down map with predicted n-body paths, pan and zoom, a relative-to body,
+   click a body for its orbit (parent, period, eccentricity, Hill radius, warnings) and edit it (distance, phase,
+   eccentricity, size; undoable), validate by simulation. Majeric (2026-09-29): the solar system editing tool is cool.
 
-10. **A frontend** [look] (Majeric, 2026-09-28): Original request: splash screen; home screen; settings screen (with a
-    checkbox for the debug tools, e.g. the 1-9 teleport keys); pause menu (partly exists); a confirmation dialog that
-    can show over any screen; a loading screen that hides the blank screen while the world loads; and saving the
-    game's state to return to it (cats, charts and more are in PlayerPrefs today; the ship, the player and the time
-    are not saved). *Second pass in, awaiting the user's look:* its own launch scene (`Assets/Scenes/Frontend.unity`,
-    build index 0; LargeSolarSystem is 1): splash and home over crossfading screenshots
-    (`Resources/Frontend/Backgrounds`), New game / Continue load the solar system behind the loading screen; Quit to
-    home returns to the menu scene; playing LargeSolarSystem directly skips the menus. Tested in play: game, Quit to
-    home, home, New game, loading, game. First pass: `Assets/Scripts/Game/UI/Frontend/` and
+10. **A frontend** [checked] (Majeric, 2026-09-28): Original request: splash screen; home screen; settings screen
+    (with a checkbox for the debug tools, e.g. the 1-9 teleport keys); pause menu (partly exists); a confirmation
+    dialog that can show over any screen; a loading screen that hides the blank screen while the world loads; and
+    saving the game's state to return to it (cats, charts and more are in PlayerPrefs today; the ship, the player and
+    the time are not saved). *Second pass in, awaiting the user's look:* its own launch scene
+    (`Assets/Scenes/Frontend.unity`, build index 0; LargeSolarSystem is 1): splash and home over crossfading
+    screenshots (`Resources/Frontend/Backgrounds`), New game / Continue load the solar system behind the loading
+    screen; Quit to home returns to the menu scene; playing LargeSolarSystem directly skips the menus. Tested in play:
+    game, Quit to home, home, New game, loading, game. First pass: `Assets/Scripts/Game/UI/Frontend/` and
     `Assets/UI/Frontend/Resources/Frontend/` (UXML screens, one USS). Splash, a loading screen that builds the planets
     one per frame with a progress bar, home (Continue, New game, Settings, Quit) over the paused world, pause (Esc),
     settings (incl. the debug-tools switch, `DebugTools.cs`), a confirmation dialog, save and load (`save.json`,
     frame-relative). Seen working to the home screen; save and load, settings and pause not yet tried in play. Known:
     menu text small; "UI Toolkit notes" in the agent's README (scratchpad/agents/frontend).
 
-11. **An asteroid belt** [look] (Majeric, 2026-09-28): Performance is the open question. Original plan: Plan: the
+11. **An asteroid belt** [checked] (Majeric, 2026-09-28): Performance is the open question. Original plan: Plan: the
     asteroids aren't n-body bodies. Each follows a fixed Kepler orbit (a function of time, like the monorail), so
     thousands cost no physics. A compute shader places them each frame and they're drawn with GPU instancing
     (`RenderMeshIndirect`): a few procedural rock meshes, points or tiny billboards in the far camera. Only the
@@ -129,28 +137,31 @@ top. Order is by priority (the user can move anything up). Done items move to th
     AsteroidBeltGlow.shader): a sun-lit, ray-marched dusty band following the belt's profile and gaps, depth-aware,
     split at the 95 km seam, fading inside the belt; softer, lit dots that grow when bright; placement per camera so
     review captures show the belt. glowStrength 0.05. Reads as a band edge-on and from Humble Abode, a faint ring from
-    above.
+    above. Majeric (2026-09-29): the belt is cool; the band gives a sense of the solar plane the game was missing. Too
+    many 'Belt hill' targets. Majeric (2026-09-29): fewer hills to target, generated the same way as Tumbling Bean (a
+    real small body). The rest of the belt's rocks should always be smaller than the ship: window dressing. Later,
+    with ship damage: local physics for the decorative rocks near the ship, dropped once you leave the area.
 
-12. **Air in the ship, and what's outside** [look] (Majeric, 2026-09-28): Original request: The ship's readout says it
-    has air when the ramp is closed; with the ramp open it says what's outside: no air in space or on an airless body,
-    the planet's air when on or in a planet with an atmosphere. Show the atmosphere's composition in the readout (per
-    body, set in its settings). Show surface temperatures: the ship's hull and the astronaut's suit (from the sun's
-    distance, day or night side, in an atmosphere or in shadow). Bonus: when the ship is under water (or inside the
-    sun, or another liquid) and the hatch is open, the cabin is filled and shaded with that liquid (the ocean effect,
-    the sun's interior glow). *Built, awaiting the user's look:* `Surroundings.cs` (medium, pressure, temperature,
-    gases, breathable, sunlit as the share of the sun's disc in view; also `Hear()` for audio), `SurroundingsTable.cs`
-    (gases per body; editable asset optional), `ShipCabin.cs` (sealed = hatch shut; open takes the outside medium),
-    `CabinFlood` (liquid, gas or plasma fills an open cabin), HUD lines in the helmet and cockpit.
-    `SurroundingsTests.Run()` passes 12/12 (eclipses, day/night, orbit hull temperatures, under the sea, gas giant,
-    habitat, cabin).
+12. **Air in the ship, and what's outside** [checked] (Majeric, 2026-09-28): Original request: The ship's readout says
+    it has air when the ramp is closed; with the ramp open it says what's outside: no air in space or on an airless
+    body, the planet's air when on or in a planet with an atmosphere. Show the atmosphere's composition in the readout
+    (per body, set in its settings). Show surface temperatures: the ship's hull and the astronaut's suit (from the
+    sun's distance, day or night side, in an atmosphere or in shadow). Bonus: when the ship is under water (or inside
+    the sun, or another liquid) and the hatch is open, the cabin is filled and shaded with that liquid (the ocean
+    effect, the sun's interior glow). *Built, awaiting the user's look:* `Surroundings.cs` (medium, pressure,
+    temperature, gases, breathable, sunlit as the share of the sun's disc in view; also `Hear()` for audio),
+    `SurroundingsTable.cs` (gases per body; editable asset optional), `ShipCabin.cs` (sealed = hatch shut; open takes
+    the outside medium), `CabinFlood` (liquid, gas or plasma fills an open cabin), HUD lines in the helmet and
+    cockpit. `SurroundingsTests.Run()` passes 12/12 (eclipses, day/night, orbit hull temperatures, under the sea, gas
+    giant, habitat, cabin).
 
-13. **A to-do window in the Editor** [look] (Majeric, 2026-09-28): the hierarchy of to-do items and what we're working
-    on now, read from this file. *Built, awaiting the user's look:* Tools > To-do (`TodoWindow.cs`, UI Toolkit), a
-    dockable tab: sections and items with status tags read from each item's words, the "Now" section on top, details
-    and a search, re-read whenever the file changes. *2026-09-28:* Now reads `docs/todo.json` instead of guessing from
-    the markdown (item 17; staged).
+13. **A to-do window in the Editor** [checked] (Majeric, 2026-09-28): the hierarchy of to-do items and what we're
+    working on now, read from this file. *Built, awaiting the user's look:* Tools > To-do (`TodoWindow.cs`, UI
+    Toolkit), a dockable tab: sections and items with status tags read from each item's words, the "Now" section on
+    top, details and a search, re-read whenever the file changes. *2026-09-28:* Now reads `docs/todo.json` instead of
+    guessing from the markdown (item 17; staged).
 
-14. **Everything to UI Toolkit, no uGUI** [look] (Majeric, 2026-09-28): Left: delete the old uGUI objects from the
+14. **Everything to UI Toolkit, no uGUI** [checked] (Majeric, 2026-09-28): Left: delete the old uGUI objects from the
     LargeSolarSystem scene (Overlay Canvas and children, Ship HUD, SettingsMenu; they now show "missing script"
     warnings), and the same Canvas in TestSol, Solar System and RealSolarSystem; then SettingsMenu.cs and the
     frontend's RetireOldMenu. *Done in code, awaiting the user's look:* the HUD (`HudCanvas` on Painter2D + pooled
@@ -162,7 +173,7 @@ top. Order is by priority (the user can move anything up). Done items move to th
     name, velocity arrows) is switched off at load, replaced by the new HUD. Left: the Tab gravity readout and the FPS
     counter (debug, behind the debug-tools switch), the old settings menu (off at load; remove from the scene when the
     scene can be saved), and the main HUD itself (uGUI + TextMeshPro, immediate mode; could move to UI Toolkit's
-    Painter2D).
+    Painter2D). Majeric (2026-09-29): the UI looks great.
 
 15. **Audio** [now] (Majeric, 2026-09-28): The game is silent. Candidate packs (user's list): Kenney Sci-Fi Sounds
     (CC0), 60 CC0 Sci-Fi SFX (CC0), Space Flight Sound Effects (CC0), Spaceship Cockpit Ambience (CC0, Freesound),
@@ -189,21 +200,46 @@ top. Order is by priority (the user can move anything up). Done items move to th
     your suit or the hull (breathing, thrusters as a rumble through the frame, radio); in air, everything, muffled by
     the helmet. It gives the atmosphere a real job and ties into item 12's air readout.
 
-16. **Targetable places, starting with the elevator dock** [look] (Majeric, 2026-09-28): Majeric: "The elevator dock
-    should be targetable like the bodies in the solar system." A general target type (not only CelestialBody) for the
-    HUD list, lock, markers, telescope/charts and the autopilot: the dock first (the autopilot holds 200 m off the
+16. **Targetable places, starting with the elevator dock** [checked] (Majeric, 2026-09-28): Majeric: "The elevator
+    dock should be targetable like the bodies in the solar system." A general target type (not only CelestialBody) for
+    the HUD list, lock, markers, telescope/charts and the autopilot: the dock first (the autopilot holds 200 m off the
     pad, matching its turn with the planet; landing stays manual); designed so the asteroid belt's 14 big rocks can
     follow (Majeric asked whether they could be targeted by the telescope). *2026-09-29:* Built and installed
     (NavTarget.cs, Hud, Charts, Autopilot, SpaceElevator): the dock is a target like a body, charted with Humble
     Abode; G holds 200 m off the pad (30 m aside of the ribbon) until the pilot thrusts. Belt hills behind
     NavTargets.BeltHills (off). New physics test: Autopilot to the elevator dock holds off the pad.
 
-17. **The to-do list as JSON** [look] (Majeric, 2026-09-28): Majeric: "Can we formalize this in some way... like as
+17. **The to-do list as JSON** [checked] (Majeric, 2026-09-28): Majeric: "Can we formalize this in some way... like as
     json... and then add a journal page for the TODO work that takes the JSON and populates it as well?" The list
     lives in `docs/todo.json` (rules in `docs/todo.schema.json`), changed only with `tools/todo.py` (add, set, note,
     done, move, now; `docs/todo.md` is regenerated on every change); the journal page `docs/journal/todo.html` and the
     Unity window (item 13) read it. *2026-09-28:* *Built, awaiting the look:* JSON, schema, tool and journal page in
     the repo; the Unity window reading the JSON is staged (Unity was open) in scratchpad/agents/todo.
+
+18. **Stations too close to pick the one you mean** [decided] (Majeric, 2026-09-29): The cabin's layout puts the
+    stations close enough together that aiming at one can pick up another by accident. Options: tighter interaction
+    cone and range, prefer the station you're facing most directly, or space the stations apart in the ship model
+    (build_ship.py). Majeric (2026-09-29): space the stations out more evenly in the cabin (rebuild the ship model),
+    rather than changing how aiming picks one.
+
+19. **Snapshot key for feedback while playing** (Majeric, 2026-09-29): A key that saves where the player is for Claude
+    to read: position, the body and frame it's relative to, velocity, camera direction and FOV, ship state, what's
+    targeted, plus a screenshot, written to a file under Temp. So a report like 'this looks wrong' comes with the
+    exact spot to reproduce it from. Make it only when Majeric isn't playing (saving a script recompiles the running
+    game).
+
+20. **Group the belt hills in the target list, like moons** (Majeric, 2026-09-29): The belt hills crowd the Targets
+    list. Group them the way moons are grouped under their planet: one 'Asteroid belt' entry that opens to its hills,
+    and fewer hills overall.
+
+21. **Debug jump: J to the targeted body** (Majeric, 2026-09-29): Replace the number keys that jump to planets with:
+    target a body, press J to jump to it (debug only).
+
+22. **Hull temperature inside the sun** (Majeric, 2026-09-29): Inside the sun, the Flight panel's hull temperature
+    should climb to 10,000 and then read something silly instead, like "OMG! It's REALLY HOT OUT THERE!"
+
+23. **Extend or retract the gangplank yourself** (Majeric, 2026-09-29): Add an action (a key or a button by the door)
+    to extend or retract the gangplank, instead of it only moving on its own when the ship parks.
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
@@ -267,6 +303,9 @@ Majeric's direction for what the game becomes. Not yet broken into tasks; each n
 - **Inside a gas giant**: One place inside a gas giant's atmosphere where winds shake the ship and push it around,
   making it hard to fly.
 - **Cyclops's domed city**: One big dome you can enter through an airlock (a puzzle), with another puzzle inside.
+- **Ground telescope at the starting location** (Majeric, 2026-09-29): When the starting location is made, give it a
+  ground-based telescope the players can use to target (chart) some of the closer celestial bodies before they fly: an
+  early taste of the ship telescope's charting, limited in reach.
 
 ## Open bugs
 
@@ -274,25 +313,32 @@ Majeric's direction for what the game becomes. Not yet broken into tasks; each n
   measurement, not the ship. A parked ship is kinematic and its reported velocity is stale; the dock's own velocity
   changes by 0.16 m/s every second (the planet's pull towards the sun). Now measured as movement in the planet's frame
   over a second: 0.00 m/s.
-- **The solar array's glint looked bigger than the sun from far away** [look] (Majeric, 2026-09-28): Seen near Ember.
+- **The solar array's glint looked bigger than the sun from far away** [bug] (Majeric, 2026-09-28): Seen near Ember.
   Unity's sun has no size, so a glossy highlight has no upper limit; a sub-pixel glint became one enormous HDR pixel
   and the bloom spread it wider than the sun. *Fix in, awaiting the user's look:* `SolarPanel.shader` caps the light
   leaving a panel at 0.7 (the sun's disc is about 1.35), a setting on `SolarPanel.mat`. Not reproduced in a capture
-  (at 20 Mm the array covers a tenth of a pixel); the user will report where if seen again.
-- **Planet ground brown and banded, like a shiny contour map** [look] (Majeric, 2026-09-27): Humble Abode, then every
-  terrestrial planet. *Fixed, awaiting the user's look.* The terrain materials' height range, sea level and scale are
-  set from code but weren't declared in the shaders' Properties, and a material drops undeclared values whenever its
-  shader reloads (any shader import during play did it). With heights at 0 the shader read all ground as high, steep
-  rock, banded. Declared (hidden) in Earth, MoonA, MoonB and Alien, with the polar ice values; the values now survive
-  a forced reimport.
+  (at 20 Mm the array covers a tenth of a pixel); the user will report where if seen again. Majeric (2026-09-29): seen
+  again from Ember through the telescope (FOV 8.6 deg, 17.2 Mm): a bright orange dot about 20 px across with a
+  vertical streak about 170 px long. Measured in play: all of Fair Weather is 3 px across, the flower head 1.4 px, so
+  what shows is a glow effect, not the geometry. To find: turn off the array, the aurora and the habitat atmosphere
+  one at a time. Majeric (2026-09-29): also seen without the telescope at 7.9 Mm: a white square with an orange halo,
+  well apart from the sun. Likely suspect: the hub's own materials on Unity's Standard shader (Elysium_Solar
+  smoothness 0.8, metallic 0.5; Elysium_Glass 0.85), which have the same unbounded sun highlight the array's cap
+  fixed.
+- **Planet ground brown and banded, like a shiny contour map** [checked] (Majeric, 2026-09-27): Humble Abode, then
+  every terrestrial planet. *Fixed, awaiting the user's look.* The terrain materials' height range, sea level and
+  scale are set from code but weren't declared in the shaders' Properties, and a material drops undeclared values
+  whenever its shader reloads (any shader import during play did it). With heights at 0 the shader read all ground as
+  high, steep rock, banded. Declared (hidden) in Earth, MoonA, MoonB and Alien, with the polar ice values; the values
+  now survive a forced reimport.
 - **Could Humble Abode's moon hit the elevator?** [checked] (Majeric, 2026-09-28): *Checked: no.* Simulated 8 hours
   from the live state (sun, Ember, the twins, Cyclops, Watchful Eye): Constant Companion's centre stays 24.2-25.2 km
   from Humble Abode's, steady, so its surface comes no closer than 22.7 km; the counterweight's tip is at 21.3 km: 1.4
   km clear. Tight; if anything moves the moon in, shorten the counterweight (`counterweightBeyond`, 0.35).
-- **The "Elevator dock" marker was always on the HUD** [look] (Majeric, 2026-09-28): *Fixed, awaiting the user's
+- **The "Elevator dock" marker was always on the HUD** [checked] (Majeric, 2026-09-28): *Fixed, awaiting the user's
   look:* now only when Humble Abode is the locked body or the dock is within 100 km.
-- **The sun's glow showed a bright band with straight edges close to the sun** [look] (Majeric, 2026-09-28): Seen from
-  27 km. *Fixed, awaiting the user's look.* The corona is a quad through the sun's centre; within about 100 km it
+- **The sun's glow showed a bright band with straight edges close to the sun** [checked] (Majeric, 2026-09-28): Seen
+  from 27 km. *Fixed, awaiting the user's look.* The corona is a quad through the sun's centre; within about 100 km it
   crossed the 90-100 km strip both split cameras draw, and being additive it was drawn twice there. Now the two
   cameras share it at one seam, 95 km (`SunCorona.shader`, with `_CameraSplitDistance` set by `CameraSplit`): no band,
   no gap.
@@ -305,9 +351,30 @@ Majeric's direction for what the game becomes. Not yet broken into tasks; each n
   foot 0.00 m). In the full suite, after the earlier tests, the ship stays unparked for 20 s, sliding 0.09 m/s with
   0.2 deg tilt (both within the parking limits), so some state carries over (suspect: angular velocity or input left
   by the travelling test; not the open door, checked). The test notes it and still passes.
+- **Walk-out test depends on test order** [bug] (2026-09-29): The 'Walk out through the door and down the gangplank'
+  physics test passes in the full suite (10/10) but fails every time when run alone: the astronaut walks 0.85 m
+  through the shut iris door. Once in the full suite it also failed at the end, standing in 'air' 1.1 m below the
+  plank's foot. Something the earlier tests set up (where the player starts, the ship's pose or the door's blocker)
+  isn't set up by the test itself.
+- **HUD text runs past its panel** [bug] (Majeric, 2026-09-29): Some text is wider than the panel box around it, e.g.
+  'Elevator dock (Humble Abode)  20.93 Mm' in the Targets list. Panels should grow to fit, or long names wrap or
+  shorten.
+- **Hard-landing test depends on test order** [bug] (2026-09-29): 'Land hard on a roof pad' fails every time run alone
+  (comes to rest 1.1-1.7 m below the parked height), also on the committed code; once in the full suite it came to
+  rest tilted 15 deg. Like the walk-out test, it relies on what earlier tests set up.
+- **Fair Weather's orbit crosses the twins' orbit** [bug] (Majeric, 2026-09-29): In the Orbit Map, Fair Weather's
+  tilted, eccentric orbit (green) cuts across the twins' orbit (blue) twice. Move or reshape Fair Weather's orbit so
+  the paths don't cross.
+- **Grappling hook doesn't pull you back to the platform** [bug] (Majeric, 2026-09-29): On the elevator's dock
+  platform, Majeric got out of the ship and jumped by accident, which sent them floating away (the pull there is
+  weak). Firing the grappling hook at the platform didn't pull them back; they kept drifting away. Expected: the hook
+  catches the platform and reels them in.
 
 ## Done
 
+- 2026-09-29: **Whiter buildings**: the white still reads grey in most renders (journal, Solarpunk by Rule); check the
+  structure shader's albedo and the bounce light against the reference. Done 2026-09-29: Majeric (2026-09-29): the
+  earlier lighting adjustments look good; done.
 - 2026-09-28: **inside the sun** (awaiting the user's look). `SunInterior.cs` on the main camera (added at load) and
   the SunInterior shader: while the camera is inside the sun, a glowing ocean of hot gas: the view fades within about
   3 km into the gas's own glow (amber deep down, orange towards the surface), marched in 8 steps with slow rolling
