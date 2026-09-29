@@ -358,7 +358,7 @@ Majeric's direction for what the game becomes. Not yet broken into tasks; each n
   measurement, not the ship. A parked ship is kinematic and its reported velocity is stale; the dock's own velocity
   changes by 0.16 m/s every second (the planet's pull towards the sun). Now measured as movement in the planet's frame
   over a second: 0.00 m/s.
-- **The solar array's glint looked bigger than the sun from far away** [bug] (Majeric, 2026-09-28): Seen near Ember.
+- **The solar array's glint looked bigger than the sun from far away** [fixed] (Majeric, 2026-09-28): Seen near Ember.
   Unity's sun has no size, so a glossy highlight has no upper limit; a sub-pixel glint became one enormous HDR pixel
   and the bloom spread it wider than the sun. *Fix in, awaiting the user's look:* `SolarPanel.shader` caps the light
   leaving a panel at 0.7 (the sun's disc is about 1.35), a setting on `SolarPanel.mat`. Not reproduced in a capture
@@ -369,7 +369,11 @@ Majeric's direction for what the game becomes. Not yet broken into tasks; each n
   one at a time. Majeric (2026-09-29): also seen without the telescope at 7.9 Mm: a white square with an orange halo,
   well apart from the sun. Likely suspect: the hub's own materials on Unity's Standard shader (Elysium_Solar
   smoothness 0.8, metallic 0.5; Elysium_Glass 0.85), which have the same unbounded sun highlight the array's cap
-  fixed.
+  fixed. 2026-09-29: the hub's own glossy materials (Elysium_Solar, smoothness 0.8, metallic 0.5; Elysium_Glass 0.85)
+  were on Unity's Standard shader with no cap; both now use the capped FairWeather/Solar Panel shader (only the hub
+  model uses them; close up it looks the same). Not reproduced from afar: Majeric to check, and send an F8 snapshot if
+  the bright square or the streak remains. Next suspect for the vertical streak: the spoke lamps (Elysium_Light,
+  emission about 3x white), which from millions of km are sub-pixel HDR points the bloom spreads.
 - **Planet ground brown and banded, like a shiny contour map** [checked] (Majeric, 2026-09-27): Humble Abode, then
   every terrestrial planet. *Fixed, awaiting the user's look.* The terrain materials' height range, sea level and
   scale are set from code but weren't declared in the shaders' Properties, and a material drops undeclared values

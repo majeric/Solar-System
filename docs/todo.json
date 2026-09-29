@@ -713,7 +713,7 @@
         {
           "id": "bug-array-glint",
           "title": "The solar array's glint looked bigger than the sun from far away",
-          "status": "bug",
+          "status": "fixed",
           "requestedBy": "Majeric",
           "date": "2026-09-28",
           "updated": "2026-09-29",
@@ -729,6 +729,10 @@
             {
               "date": "2026-09-29",
               "text": "Majeric (2026-09-29): also seen without the telescope at 7.9 Mm: a white square with an orange halo, well apart from the sun. Likely suspect: the hub's own materials on Unity's Standard shader (Elysium_Solar smoothness 0.8, metallic 0.5; Elysium_Glass 0.85), which have the same unbounded sun highlight the array's cap fixed."
+            },
+            {
+              "date": "2026-09-29",
+              "text": "2026-09-29: the hub's own glossy materials (Elysium_Solar, smoothness 0.8, metallic 0.5; Elysium_Glass 0.85) were on Unity's Standard shader with no cap; both now use the capped FairWeather/Solar Panel shader (only the hub model uses them; close up it looks the same). Not reproduced from afar: Majeric to check, and send an F8 snapshot if the bright square or the streak remains. Next suspect for the vertical streak: the spoke lamps (Elysium_Light, emission about 3x white), which from millions of km are sub-pixel HDR points the bloom spreads."
             }
           ],
           "files": [
