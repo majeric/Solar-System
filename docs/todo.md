@@ -104,10 +104,18 @@ top. Order is by priority (the user can move anything up). Done items move to th
    stations, with mouse-look. A round glass station house at the base (on the base's roof, with a ramp) and one on the
    dock that the car rises into from below; the dock is hollow for the shaft. The old climbers and the base spire are
    gone. Not yet: saving while in a car, the airlock (5a).
-   - **5a. Airlock docking at the elevator station** (Majeric, 2026-09-29): The airlock mechanic starts here (Fair
-     Weather's control centre later). Docking is a piloting alignment: switch to docking cameras and use the controls
-     to line the ship up with the airlock. Once aligned, the airlock extends and locks onto the ship's iris door, the
-     ship is anchored, and a green light turns on.
+   - **5a. Airlock docking at the elevator station** [look] (Majeric, 2026-09-29): The airlock mechanic starts here
+     (Fair Weather's control centre later). Docking is a piloting alignment: switch to docking cameras and use the
+     controls to line the ship up with the airlock. Once aligned, the airlock extends and locks onto the ship's iris
+     door, the ship is anchored, and a green light turns on. 2026-09-29 (agent-built, installed, NOT committed until
+     Majeric tries it): V near a port for the docking camera (looks aft from the tail; controls follow the camera,
+     thrust at 5%) with an alignment ring and a Docking panel; latches within 2 m, 0.3 m, 2 degrees, 0.2 m/s with
+     thrusters off; ship anchored, the collar extends 3 s and locks onto the iris; lamp red, amber, green; K (or
+     thrust) undocks. A glass vestibule north of the top station house, with a ramp up to the collar's level; station
+     air inside (PressurisedVolumes), so the cabin reads 'Cabin open: Station air'. Test 'Dock through the airlock'
+     passes alone. Questions: doors on the house's open east/west archways, or only the vestibule pressurised? The
+     test notes a 4.96 m offset as the collar starts out: check the ship doesn't jump when drawn square. Saves don't
+     record docking.
 
 6. **Decoration pass on Humble Abode, like Fair Weather's** (Majeric, 2026-09-28): towns, forests, fields, paths and
    props on the planet's surface, reusing Fair Weather's generator (the eight levels: land use, ground, ways, plots,
@@ -485,6 +493,20 @@ Majeric's direction for what the game becomes. Not yet broken into tasks; each n
   1,600,000 m, intensity 1, mask 1847; 'Sun Shadow Caster' directional, intensity 1. Suspects: the point light's
   falloff at Humble Abode's 980 km (Fair Weather at 660 km is lit), or shadows from the ribbon's anchor or the planet
   in the directional light's cascades. Check the dock's older structures in the same light for comparison.
+- **Elevator rider gets shoved as the car arrives at the top** [bug] (Claude's suggestion, 2026-09-29): The 'Ride the
+  space elevator' test passed on its first full-suite run (0.00 m moved in the car), then failed three runs in a row:
+  at about 8,018 m up, 7 m below the top stop, as the car slows to 2.4 m/s into the top station, the rider suddenly
+  has 17-18 m/s against the car and leaves the floor for a moment, ending 1-3 m from their spot. Not the airlock
+  (fails the same with BuildAirlock switched off), not a convex collider (the dock's and the station's are mesh
+  colliders on the planet's kinematic body). Next: log which collider the rider touches at that moment
+  (PlayerController contacts), and check the car's own door and screen colliders and the shaft opening's size against
+  the car.
+- **Airlock and station tests fail after the elevator ride in the full suite** [bug] (Claude's suggestion,
+  2026-09-29): In the full suite (13 tests), 'Dock through the airlock' fails ('didn't reach the foot of the
+  vestibule's ramp in 15 s, 8.8 m short') and 'Sit at and leave each station' throws a NullReferenceException, while
+  the airlock test passes alone. Likely state left by earlier tests (the astronaut left in the elevator car or seat
+  after the ride's failure; the ship left anchored or in the docking view after the airlock test). Make both tests set
+  up their own start: stand up from any elevator seat, release any anchor, switch the docking view off.
 
 ## Done
 
