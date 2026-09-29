@@ -47,7 +47,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
      people, no bicycles": *Majeric to decide*. Majeric (2026-09-29): traces of people. No figures, but signs they
      left in a hurry: belongings, open doors, a café table set for two.
    - **1g. Interiors and access** (next step 4): lobbies behind the doors, stairs and lifts from the station
-     platforms, landings where the skywalks enter the towers.
+     platforms, landings where the skywalks enter the towers. Majeric (2026-09-29): stations only for this pass:
+     stairs and lifts from the platforms and the skywalk landings; no building interiors yet. Done: stairs from each
+     station bridge's top to the ground on both banks (16 flights, as steep as the pads' stairs, their feet joined to
+     the paths); before, the only way down was the 1 in 12 ramp, about 180 m. Still to do: lifts (a moving platform
+     the astronaut rides, like the monorail cars, with a physics test) and landings where the skywalks' link bridges
+     meet the towers.
    - **1h. Performance** (next step 5): simpler far chunks of the town (glass bands and slabs as plain boxes beyond 1
      km) and a budget check at the busiest spot, a city centre at night.
 

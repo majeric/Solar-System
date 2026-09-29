@@ -1,8 +1,9 @@
-Fair Weather validation, 2026-09-29 10:00
+Fair Weather validation, 2026-09-29 13:19
 
-SLOPES: 38 paths have stretches steeper than 1 in 8 (1357 m of 33.4 km checked)
+SLOPES: 41 paths have stretches steeper than 1 in 8 (1429 m of 33.7 km checked)
   1 in 0.3  Holly Edge Path  at s 1797, a -157
   1 in 1.6  Woldbymere Shore Path  at s 1638, a -163
+  1 in 1.8  Sorrel Halt North Stairs Path  at s 3562, a 74
   1 in 2.4  Hartwood Way  at s 2086, a -62
   1 in 2.8  Marsh Meadows Bridge Path  at s 2050, a -56
   1 in 3.1  Penden Acres Lane  at s 8613, a 116
@@ -14,6 +15,7 @@ SLOPES: 38 paths have stretches steeper than 1 in 8 (1357 m of 33.4 km checked)
   1 in 4.1  Sorrel Halt North Bridge Path  at s 3333, a 74
   1 in 4.1  Marsh Meadows Lane  at s 2008, a 112
   1 in 4.3  Valemouth Gardens Walk  at s 2381, a 69
+  1 in 4.4  Sedgegate Halt South Stairs Path  at s 1150, a -74
   1 in 4.4  Fern Common Lane  at s 2024, a -119
   1 in 4.5  Valemouth Hill Walk  at s 2338, a -70
   1 in 4.5  Fern Common Circuit  at s 2077, a -79
@@ -24,23 +26,20 @@ SLOPES: 38 paths have stretches steeper than 1 in 8 (1357 m of 33.4 km checked)
   1 in 5.6  Terraces Court  at s 7078, a -150
   1 in 6.1  Marsh Meadows Circuit  at s 2126, a 76
   1 in 6.1  Linford Heights Walk  at s 5094, a -68
-  1 in 6.4  Rowan Row  at s 2446, a -71
-  1 in 6.6  Valemouth South Promenade  at s 2477, a -115
 
-REACHABILITY: 7 separate networks on foot alone; with the monorail joining the stations, 4, the main one 49.0 km of 49.2 km (what follows is with the monorail)
+REACHABILITY: 7 separate networks on foot alone; with the monorail joining the stations, 4, the main one 49.5 km of 49.7 km (what follows is with the monorail)
   every station is on the main network
   cut off: 1 ways, 74 m, e.g. Thorndenley Orchards Track at s 6706, a 116
   cut off: 1 ways, 60 m, e.g. Nesswood Bridge at s 6350, a -30
 
-PLOTS: 128 wanted but didn't fit (no free, level spot); 408 placed
-  Villa: 92
-  Farmyard: 10
-  Playground: 7
+PLOTS: 129 wanted but didn't fit (no free, level spot); 406 placed
+  Villa: 98
+  Playground: 6
   Hangar: 5
   Civic: 5
+  Farmyard: 5
   SportsField: 4
+  Pavilion: 3
   TransitEntrance: 1
-  Homestead: 1
-  Pavilion: 1
   Sculpture: 1
-  Hatch: 1
+  Pylon: 1

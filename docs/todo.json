@@ -98,7 +98,14 @@
               "id": "1g",
               "title": "Interiors and access",
               "status": "todo",
-              "body": "(next step 4): lobbies behind the doors, stairs and lifts from the station platforms, landings where the skywalks enter the towers."
+              "updated": "2026-09-29",
+              "body": "(next step 4): lobbies behind the doors, stairs and lifts from the station platforms, landings where the skywalks enter the towers.",
+              "notes": [
+                {
+                  "date": "2026-09-29",
+                  "text": "Majeric (2026-09-29): stations only for this pass: stairs and lifts from the platforms and the skywalk landings; no building interiors yet. Done: stairs from each station bridge's top to the ground on both banks (16 flights, as steep as the pads' stairs, their feet joined to the paths); before, the only way down was the 1 in 12 ramp, about 180 m. Still to do: lifts (a moving platform the astronaut rides, like the monorail cars, with a physics test) and landings where the skywalks' link bridges meet the towers."
+                }
+              ]
             },
             {
               "id": "1h",
