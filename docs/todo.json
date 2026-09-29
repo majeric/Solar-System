@@ -487,10 +487,17 @@
         {
           "id": "20",
           "title": "Group the belt hills in the target list, like moons",
-          "status": "todo",
+          "status": "look",
           "requestedBy": "Majeric",
           "date": "2026-09-29",
-          "body": "The belt hills crowd the Targets list. Group them the way moons are grouped under their planet: one 'Asteroid belt' entry that opens to its hills, and fewer hills overall."
+          "updated": "2026-09-29",
+          "body": "The belt hills crowd the Targets list. Group them the way moons are grouped under their planet: one 'Asteroid belt' entry that opens to its hills, and fewer hills overall.",
+          "notes": [
+            {
+              "date": "2026-09-29",
+              "text": "Done (2026-09-29): the target list shows one 'Asteroid belt' entry at the nearest hill's distance with the count of hills; a locked hill is listed under it. Tab treats the belt as one stop (its nearest hill); aim and click to lock another. Fewer hills, built like Tumbling Bean, stays on item 11."
+            }
+          ]
         },
         {
           "id": "21",

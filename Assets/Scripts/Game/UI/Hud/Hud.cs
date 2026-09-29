@@ -117,8 +117,10 @@ public class Hud : MonoBehaviour
 
 			if (Input.GetKeyDown(cycleKey) && _byDistance.Count > 0)
 			{
-				var index = LockedTarget != null ? _byDistance.IndexOf(LockedTarget) : -1;
-				LockedTarget = _byDistance[(index + 1) % _byDistance.Count];
+				// The belt's hills are one stop, like one entry in the list: its nearest hill (aim and click for another)
+				var stops = TabStops();
+				var index = LockedTarget == null ? -1 : LockedTarget.Kind == NavTargetKind.Rock ? stops.FindIndex(s => s.Kind == NavTargetKind.Rock) : stops.IndexOf(LockedTarget);
+				LockedTarget = stops[(index + 1) % stops.Count];
 			}
 		}
 		else if (_telescope)
@@ -357,6 +359,25 @@ public class Hud : MonoBehaviour
 	private const float PanelWidth = 290;
 	private const float RowHeight = 24;
 
+	/// What Tab steps through: every charted target nearest first, the belt's hills as one stop (its nearest hill)
+	private List<NavTarget> TabStops()
+	{
+		var stops = new List<NavTarget>();
+		var belt = false;
+		foreach (var t in _byDistance)
+		{
+			if (t.Kind == NavTargetKind.Rock)
+			{
+				if (belt) continue;
+				belt = true;
+			}
+
+			stops.Add(t);
+		}
+
+		return stops;
+	}
+
 	/// A titled panel of rows, its top-left at topLeft, as tall as its rows need and at least PanelWidth wide, wider
 	/// if a row needs it (a long target name ran past the edge); a right-hand panel grows leftwards. Returns its rectangle
 	private Rect DrawPanel(Vector2 topLeft, string title, List<(string text, bool warn)> rows, bool alignRight = false)
@@ -514,11 +535,27 @@ public class Hud : MonoBehaviour
 			_canvas.Text(centre + new Vector2(-150, 60), charting, 16, text);
 		}
 
-		// ---- target list (left): the charted bodies and places, nearest first
+		// ---- target list (left): the charted bodies and places, nearest first. The belt's hills are grouped into one
+		// entry at the nearest hill's distance (there are many of them), with a locked hill shown under it
 		var list = new List<(string, bool)>();
-		for (var i = 0; i < Mathf.Min(9, _byDistance.Count); i++)
+		var beltListed = false;
+		var entries = 0;
+		foreach (var t in _byDistance)
 		{
-			var t = _byDistance[i];
+			if (entries >= 9) break;
+			if (t.Kind == NavTargetKind.Rock)
+			{
+				if (beltListed) continue;
+				beltListed = true;
+				entries++;
+				var hills = _byDistance.Count(r => r.Kind == NavTargetKind.Rock);
+				var beltLocked = LockedTarget != null && LockedTarget.Kind == NavTargetKind.Rock;
+				list.Add(($"{(beltLocked ? "> " : "  ")}Asteroid belt  {FormatDistance(t.SurfaceDistance(position))}  ({hills} hills)", beltLocked));
+				if (beltLocked) list.Add(($"      {LockedTarget.Name}  {FormatDistance(LockedTarget.SurfaceDistance(position))}", true));
+				continue;
+			}
+
+			entries++;
 			var mark = t == LockedTarget ? "> " : "  ";
 			list.Add(($"{mark}{t.Name}  {FormatDistance(t.SurfaceDistance(position))}", t == LockedTarget));
 		}

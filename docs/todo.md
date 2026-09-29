@@ -248,9 +248,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
     the nearest body, Fair Weather ring coordinates, velocity, camera, ship state, target) and a .png of the game
     view. The Snapshots folder is outside Assets and ignored by git.
 
-20. **Group the belt hills in the target list, like moons** (Majeric, 2026-09-29): The belt hills crowd the Targets
-    list. Group them the way moons are grouped under their planet: one 'Asteroid belt' entry that opens to its hills,
-    and fewer hills overall.
+20. **Group the belt hills in the target list, like moons** [look] (Majeric, 2026-09-29): The belt hills crowd the
+    Targets list. Group them the way moons are grouped under their planet: one 'Asteroid belt' entry that opens to its
+    hills, and fewer hills overall. Done (2026-09-29): the target list shows one 'Asteroid belt' entry at the nearest
+    hill's distance with the count of hills; a locked hill is listed under it. Tab treats the belt as one stop (its
+    nearest hill); aim and click to lock another. Fewer hills, built like Tumbling Bean, stays on item 11.
 
 21. **Debug jump: J to the targeted body** [look] (Majeric, 2026-09-29): Replace the number keys that jump to planets
     with: target a body, press J to jump to it (debug only). *2026-09-29:* Done: lock a body (Tab or click), then J
