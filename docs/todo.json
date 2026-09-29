@@ -551,6 +551,14 @@
           "requestedBy": "Majeric",
           "date": "2026-09-29",
           "body": "Majeric wants the procedural generation modular, with a clear hierarchy of dependencies. Today (2026-09-29): Fair Weather's generator is already a graph of nodes, each with its level and what it depends on (land use, then terrain height and fields, networks, parcels, terrain surface, buildings, ecology, street props, validation), re-run from any node downstream and over any part of the ring. But inside, some nodes are large single classes: NetworkNode's builder does the monorail, stations, pads, bridges, streets, lanes, tracks, trails, loops and skywalks in one class, and TownGrammar holds every building form. Split those into smaller modules (one per network kind, one per building family) with their own dependencies, and apply the same pattern to Humble Abode's decoration pass (item 6)."
+        },
+        {
+          "id": "25",
+          "title": "Orbit Map: side view or tilt shading",
+          "status": "idea",
+          "requestedBy": "Claude",
+          "date": "2026-09-29",
+          "body": "The Orbit Map draws orbits from above, so a steeply tilted orbit (Fair Weather's, about 75 degrees) looks as if it crosses others it never comes near. A side view toggle, or shading each orbit by height above or below the plane, and a closest-approach readout between two picked bodies, would make that clear."
         }
       ]
     },
@@ -846,10 +854,17 @@
         {
           "id": "bug-fair-weathers-orbit-crosses-the",
           "title": "Fair Weather's orbit crosses the twins' orbit",
-          "status": "bug",
+          "status": "checked",
           "requestedBy": "Majeric",
           "date": "2026-09-29",
-          "body": "In the Orbit Map, Fair Weather's tilted, eccentric orbit (green) cuts across the twins' orbit (blue) twice. Move or reshape Fair Weather's orbit so the paths don't cross."
+          "updated": "2026-09-29",
+          "body": "In the Orbit Map, Fair Weather's tilted, eccentric orbit (green) cuts across the twins' orbit (blue) twice. Move or reshape Fair Weather's orbit so the paths don't cross.",
+          "notes": [
+            {
+              "date": "2026-09-29",
+              "text": "Not a crossing (2026-09-29): Fair Weather's orbit is a circle 660 km from the sun tilted about 75 degrees out of the planets' plane; the twins circle at 467-496 km. The Orbit Map draws from above, which squashes the tilted circle into an ellipse that seems to cut across theirs. A 10-orbit n-body simulation from the scene's starting state: Fair Weather's ring never comes within 199 km of either twin's surface; its distance from the sun wanders 611-751 km."
+            }
+          ]
         },
         {
           "id": "bug-grappling-hook-doesnt-pull-you",

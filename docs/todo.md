@@ -278,6 +278,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
     building family) with their own dependencies, and apply the same pattern to Humble Abode's decoration pass (item
     6).
 
+25. **Orbit Map: side view or tilt shading** (Claude's suggestion, 2026-09-29): The Orbit Map draws orbits from above,
+    so a steeply tilted orbit (Fair Weather's, about 75 degrees) looks as if it crosses others it never comes near. A
+    side view toggle, or shading each orbit by height above or below the plane, and a closest-approach readout between
+    two picked bodies, would make that clear.
+
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
 Majeric's direction for what the game becomes. Not yet broken into tasks; each needs a design pass with Majeric first.
@@ -406,9 +411,13 @@ Majeric's direction for what the game becomes. Not yet broken into tasks; each n
 - **Hard-landing test depends on test order** [bug] (2026-09-29): 'Land hard on a roof pad' fails every time run alone
   (comes to rest 1.1-1.7 m below the parked height), also on the committed code; once in the full suite it came to
   rest tilted 15 deg. Like the walk-out test, it relies on what earlier tests set up.
-- **Fair Weather's orbit crosses the twins' orbit** [bug] (Majeric, 2026-09-29): In the Orbit Map, Fair Weather's
+- **Fair Weather's orbit crosses the twins' orbit** [checked] (Majeric, 2026-09-29): In the Orbit Map, Fair Weather's
   tilted, eccentric orbit (green) cuts across the twins' orbit (blue) twice. Move or reshape Fair Weather's orbit so
-  the paths don't cross.
+  the paths don't cross. Not a crossing (2026-09-29): Fair Weather's orbit is a circle 660 km from the sun tilted
+  about 75 degrees out of the planets' plane; the twins circle at 467-496 km. The Orbit Map draws from above, which
+  squashes the tilted circle into an ellipse that seems to cut across theirs. A 10-orbit n-body simulation from the
+  scene's starting state: Fair Weather's ring never comes within 199 km of either twin's surface; its distance from
+  the sun wanders 611-751 km.
 - **Grappling hook doesn't pull you back to the platform** [fixed] (Majeric, 2026-09-29): On the elevator's dock
   platform, Majeric got out of the ship and jumped by accident, which sent them floating away (the pull there is
   weak). Firing the grappling hook at the platform didn't pull them back; they kept drifting away. Expected: the hook
