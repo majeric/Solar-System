@@ -42,6 +42,12 @@ public class Gangplank : MonoBehaviour
 	/// Out and resting on the ground
 	public bool Deployed => _phase == Phase.Deployed;
 
+	/// Whether the plank should come out when the ship parks. P at a door button toggles it: it retracts at once, and
+	/// comes back out (if the ship is parked) when it's wanted again
+	public bool Wanted { get; private set; } = true;
+
+	public void Toggle() => Wanted = !Wanted;
+
 	/// Fully stowed in the recess
 	public bool Stowed => _phase == Phase.Stowed;
 
@@ -73,7 +79,7 @@ public class Gangplank : MonoBehaviour
 
 	private void Update()
 	{
-		var parked = _ship.IsParked;
+		var parked = _ship.IsParked && Wanted;
 		switch (_phase)
 		{
 			case Phase.Stowed:

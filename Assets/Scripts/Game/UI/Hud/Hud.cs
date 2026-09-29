@@ -822,6 +822,8 @@ public class Hud : MonoBehaviour
 	/// "+121 °C  sunlit": in vacuum, whether the sun is on it is what makes a surface hot or cold, so say which
 	private static string SurfaceTemperature(Surroundings.Conditions c)
 	{
+		// Deep in a star the number climbs past any meaning; past 10,000 °C the gauge gives up (Majeric's wording)
+		if (c.surfaceTemperature - 273.15f > 10000) return "OMG! It's REALLY HOT OUT THERE!";
 		var temperature = Surroundings.FormatTemperature(c.surfaceTemperature);
 		return c.medium == Medium.Vacuum && !c.inCabin ? $"{temperature}  {(c.sunlit ? "sunlit" : "in shadow")}" : temperature;
 	}

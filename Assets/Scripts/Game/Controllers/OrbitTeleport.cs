@@ -1,14 +1,13 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
 
-/// Number keys teleport the piloted ship into a circular orbit, one key per planetary system in solar-system
-/// order (1 = the sun, then each planet by distance; see OrbitHierarchy.Systems). Pressing the same key again
-/// cycles through that system's moons (or a binary partner).
+/// Debug jump: J teleports the piloted ship into a circular orbit round the body locked on the HUD (it replaced one
+/// number key per planetary system, which meant remembering which number was which).
 /// Where no stable orbit exists (e.g. around one of two close twins) the ship is parked at one of the group's
 /// Lagrange points - L1 (sunward) for the main body, L2 (beyond it) for its binary partner - and an autopilot
 /// holds it there with small corrections, since both points are unstable.
 /// Any thrust input hands control back to the pilot.
-/// On foot, Shift and a number key stand the astronaut on the surface of the same body instead (debug).
+/// On foot, Shift and J stand the astronaut on the surface of the locked body instead.
 [RequireComponent(typeof(Ship))]
 public class OrbitTeleport : MonoBehaviour
 {
@@ -36,11 +35,7 @@ public class OrbitTeleport : MonoBehaviour
 	private string message;
 	private float messageUntil;
 
-	private static readonly KeyCode[] keys =
-	{
-		KeyCode.Alpha1, KeyCode.Alpha2, KeyCode.Alpha3, KeyCode.Alpha4, KeyCode.Alpha5,
-		KeyCode.Alpha6, KeyCode.Alpha7, KeyCode.Alpha8, KeyCode.Alpha9
-	};
+	private const KeyCode JumpKey = KeyCode.J;
 
 	private void Awake()
 	{
@@ -70,45 +65,31 @@ public class OrbitTeleport : MonoBehaviour
 
 	private void Update()
 	{
-		if (Time.timeScale == 0 || !DebugTools.Enabled)   // the number keys are a debug tool (Settings)
+		if (Time.timeScale == 0 || !DebugTools.Enabled || !Input.GetKeyDown(JumpKey))   // a debug tool (Settings)
 		{
 			return;
 		}
 
 		var shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-		for (var i = 0; i < keys.Length; i++)
+		var body = Hud.Instance ? Hud.Instance.LockedBody : null;
+		if (!body)
 		{
-			if (Input.GetKeyDown(keys[i]) || Input.GetKeyDown(KeyCode.Keypad1 + i))
-			{
-				var member = i == lastSystem ? lastMember + 1 : 0;
-				if (ship.IsPiloted && !shift)
-				{
-					TeleportToOrbit(i, member);
-				}
-				else if (!ship.IsPiloted && shift)
-				{
-					PlacePlayerOnSurface(i, member);
-				}
-			}
-		}
-	}
-
-	/// Debug: stand the astronaut on the surface of a system's body (cycling through its moons like the orbit keys)
-	private void PlacePlayerOnSurface(int systemIndex, int memberIndex)
-	{
-		var player = FindAnyObjectByType<PlayerController>();
-		if (!player || !TryGetSystemMember(systemIndex, ref memberIndex, out var target))
-		{
+			ShowMessage("Lock a body first (Tab or click), then J to jump to it");
 			return;
 		}
 
-		var body = NBodySimulation.Bodies[target];
-		Debug.Log(GameSetUp.PlacePlayerOnSurface(body, player)
-			? $"{systemIndex + 1}: standing on {body.bodyName}"
-			: $"{systemIndex + 1}: {body.bodyName} has no surface to stand on");
+		if (ship.IsPiloted && !shift)
+		{
+			TeleportToOrbitAround(body);
+		}
+		else if (!ship.IsPiloted && shift)
+		{
+			var player = FindAnyObjectByType<PlayerController>();
+			if (player) ShowMessage(GameSetUp.PlacePlayerOnSurface(body, player) ? $"Standing on {body.bodyName}" : $"{body.bodyName} has no surface to stand on");
+		}
 	}
 
-	/// The body for a number key: the system's main body, or one of its moons on repeated presses
+	/// A system's member: its main body, or one of its moons
 	private bool TryGetSystemMember(int systemIndex, ref int memberIndex, out int target)
 	{
 		GetState(NBodySimulation.Bodies, out var masses, out var positions, out _, out _);
@@ -157,12 +138,8 @@ public class OrbitTeleport : MonoBehaviour
 
 		var altitude = (orbitPosition - positions[target]).magnitude - radii[target];
 		message = orbiting
-			? $"{systemIndex + 1}: orbiting {bodies[target].bodyName}  (altitude {altitude:N0})"
-			: $"{systemIndex + 1}: {bodies[target].bodyName} has no stable orbit - parked at L{lagrangePoint} (distance {altitude:N0})";
-		if (system.Count > 1)
-		{
-			message += $"   [{memberIndex + 1}/{system.Count} - press {systemIndex + 1} again for {bodies[system[(memberIndex + 1) % system.Count]].bodyName}]";
-		}
+			? $"Orbiting {bodies[target].bodyName}  (altitude {altitude:N0})"
+			: $"{bodies[target].bodyName} has no stable orbit - parked at L{lagrangePoint} (distance {altitude:N0})";
 		messageUntil = Time.unscaledTime + 3;
 	}
 

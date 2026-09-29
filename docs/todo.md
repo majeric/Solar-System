@@ -252,14 +252,19 @@ top. Order is by priority (the user can move anything up). Done items move to th
     list. Group them the way moons are grouped under their planet: one 'Asteroid belt' entry that opens to its hills,
     and fewer hills overall.
 
-21. **Debug jump: J to the targeted body** (Majeric, 2026-09-29): Replace the number keys that jump to planets with:
-    target a body, press J to jump to it (debug only).
+21. **Debug jump: J to the targeted body** [look] (Majeric, 2026-09-29): Replace the number keys that jump to planets
+    with: target a body, press J to jump to it (debug only). *2026-09-29:* Done: lock a body (Tab or click), then J
+    jumps the piloted ship into orbit round it; Shift+J on foot stands you on its surface. The number keys no longer
+    teleport. Debug tools must be on (Settings).
 
-22. **Hull temperature inside the sun** (Majeric, 2026-09-29): Inside the sun, the Flight panel's hull temperature
-    should climb to 10,000 and then read something silly instead, like "OMG! It's REALLY HOT OUT THERE!"
+22. **Hull temperature inside the sun** [look] (Majeric, 2026-09-29): Inside the sun, the Flight panel's hull
+    temperature should climb to 10,000 and then read something silly instead, like "OMG! It's REALLY HOT OUT THERE!"
+    *2026-09-29:* Done: past 10,000 °C the hull (and suit) reading says "OMG! It's REALLY HOT OUT THERE!"
 
-23. **Extend or retract the gangplank yourself** (Majeric, 2026-09-29): Add an action (a key or a button by the door)
-    to extend or retract the gangplank, instead of it only moving on its own when the ship parks.
+23. **Extend or retract the gangplank yourself** [look] (Majeric, 2026-09-29): Add an action (a key or a button by the
+    door) to extend or retract the gangplank, instead of it only moving on its own when the ship parks. *2026-09-29:*
+    Done: at any door button, P stows the gangplank or puts it back out (it only comes out while the ship is parked).
+    The door prompt shows which.
 
 24. **Modular procedural generation, with a hierarchy of dependencies** (Majeric, 2026-09-29): Majeric wants the
     procedural generation modular, with a clear hierarchy of dependencies. Today (2026-09-29): Fair Weather's
@@ -388,7 +393,8 @@ Majeric's direction for what the game becomes. Not yet broken into tasks; each n
   physics test passes in the full suite (10/10) but fails every time when run alone: the astronaut walks 0.85 m
   through the shut iris door. Once in the full suite it also failed at the end, standing in 'air' 1.1 m below the
   plank's foot. Something the earlier tests set up (where the player starts, the ship's pose or the door's blocker)
-  isn't set up by the test itself.
+  isn't set up by the test itself. 2026-09-29: also failed once in the full suite (1.3 m short of the ground past the
+  plank's foot), then passed on the rerun: intermittent as well as order-dependent.
 - **HUD text runs past its panel** [bug] (Majeric, 2026-09-29): Some text is wider than the panel box around it, e.g.
   'Elevator dock (Humble Abode)  20.93 Mm' in the Targets list. Panels should grow to fit, or long names wrap or
   shorten.
