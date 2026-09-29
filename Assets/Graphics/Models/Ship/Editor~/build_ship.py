@@ -809,9 +809,11 @@ INNER = [(2.24, 3.85), (2.64, 4.30), (3.12, 6.77), (2.23, 8.37), (0.0, 9.15)]
 SEAT_EYE = 1.17                            # the seated camera's height over the floor (the pilot's seat point today)
 
 STATIONS = {
-    # name: (side, y centre, console length): the seat faces the console, which stands against the side wall
-    "Telescope": (-1, -5.2, 2.0),
-    "Comms": (+1, -3.3, 2.0),
+    # name: (side, y centre, console length): the seat faces the console, which stands against the side wall.
+    # Spaced about 3 m apart down the cabin (pilot about -6.4, then -3.4, -0.3, 3.3): packed at the front, the
+    # telescope's zone overlapped the pilot's seat and the comms station's, and aiming at one picked up another
+    "Telescope": (-1, -3.4, 2.0),
+    "Comms": (+1, -0.3, 2.0),
     "Engineering": (+1, 3.3, 2.0),
 }
 

@@ -240,11 +240,15 @@ top. Order is by priority (the user can move anything up). Done items move to th
     Unity window (item 13) read it. *2026-09-28:* *Built, awaiting the look:* JSON, schema, tool and journal page in
     the repo; the Unity window reading the JSON is staged (Unity was open) in scratchpad/agents/todo.
 
-18. **Stations too close to pick the one you mean** [decided] (Majeric, 2026-09-29): The cabin's layout puts the
-    stations close enough together that aiming at one can pick up another by accident. Options: tighter interaction
-    cone and range, prefer the station you're facing most directly, or space the stations apart in the ship model
+18. **Stations too close to pick the one you mean** [look] (Majeric, 2026-09-29): The cabin's layout puts the stations
+    close enough together that aiming at one can pick up another by accident. Options: tighter interaction cone and
+    range, prefer the station you're facing most directly, or space the stations apart in the ship model
     (build_ship.py). Majeric (2026-09-29): space the stations out more evenly in the cabin (rebuild the ship model),
-    rather than changing how aiming picks one.
+    rather than changing how aiming picks one. Done (2026-09-29): the side stations moved so the four seats are about
+    3 m apart down the cabin (pilot about -6.4, telescope -3.4 port, comms -0.3 starboard, engineering 3.3 starboard;
+    ship metres, nose -Y). Before, the telescope sat 0.35 m behind the pilot's seat back with comms close by. Rebuilt
+    in Blender (build_ship.py step2), re-exported, prefab rebuilt; physics suite 11/11, one zone in reach at each
+    seat.
 
 19. **Snapshot key for feedback while playing** [look] (Majeric, 2026-09-29): A key that saves where the player is for
     Claude to read: position, the body and frame it's relative to, velocity, camera direction and FOV, ship state,

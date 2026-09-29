@@ -461,7 +461,7 @@
         {
           "id": "18",
           "title": "Stations too close to pick the one you mean",
-          "status": "decided",
+          "status": "look",
           "requestedBy": "Majeric",
           "date": "2026-09-29",
           "updated": "2026-09-29",
@@ -470,6 +470,10 @@
             {
               "date": "2026-09-29",
               "text": "Majeric (2026-09-29): space the stations out more evenly in the cabin (rebuild the ship model), rather than changing how aiming picks one."
+            },
+            {
+              "date": "2026-09-29",
+              "text": "Done (2026-09-29): the side stations moved so the four seats are about 3 m apart down the cabin (pilot about -6.4, telescope -3.4 port, comms -0.3 starboard, engineering 3.3 starboard; ship metres, nose -Y). Before, the telescope sat 0.35 m behind the pilot's seat back with comms close by. Rebuilt in Blender (build_ship.py step2), re-exported, prefab rebuilt; physics suite 11/11, one zone in reach at each seat."
             }
           ]
         },
