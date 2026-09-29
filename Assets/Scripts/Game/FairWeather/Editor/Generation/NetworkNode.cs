@@ -453,12 +453,15 @@ namespace FairWeather.Generation
 						// Stairs straight down from the bridge's top, the other way along the bank from the ramp: the ramp
 						// is a 1 in 12 walk of well over a hundred metres, the stairs a quick way down, as steep as the
 						// pads' stairs. Their foot joins the nearest path (JoinFeet)
+						// Its top against the side of the bridge's crossing, 2 m in from the corner, where a gap opens in the
+						// crossing's railing for it (FairWeatherStructures.LinkGaps)
 						var stairTop = RingSpace.Wrap(station.s + side * (_set.rampWidth / 2 - 0.1f));
-						var stairRun = (Networks.PlatformHeight - Mathf.Max(0, Ground(stairTop + side * 24, a))) * 1.6f;
+						var stairA = a - side * 2.5f;
+						var stairRun = (Networks.PlatformHeight - Mathf.Max(0, Ground(stairTop + side * 24, stairA))) * 1.6f;
 						var flight = AddElevated(Kind.Skywalk, $"{station.name} {(side > 0 ? "North" : "South")} Stairs", _set.stairWidth, new[]
 						{
-							new Vector3(stairTop, a, Networks.PlatformHeight),
-							new Vector3(RingSpace.Wrap(stairTop + side * stairRun), a, Ground(stairTop + side * stairRun, a)),
+							new Vector3(stairTop, stairA, Networks.PlatformHeight),
+							new Vector3(RingSpace.Wrap(stairTop + side * stairRun), stairA, Ground(stairTop + side * stairRun, stairA)),
 						});
 						flight.stairs = true;
 					}

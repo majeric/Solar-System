@@ -1,9 +1,9 @@
-Fair Weather validation, 2026-09-29 13:21
+Fair Weather validation, 2026-09-29 14:10
 
-SLOPES: 41 paths have stretches steeper than 1 in 8 (1429 m of 33.7 km checked)
+SLOPES: 41 paths have stretches steeper than 1 in 8 (1428 m of 33.7 km checked)
   1 in 0.3  Holly Edge Path  at s 1797, a -157
   1 in 1.6  Woldbymere Shore Path  at s 1638, a -163
-  1 in 1.8  Sorrel Halt North Stairs Path  at s 3562, a 74
+  1 in 1.8  Sorrel Halt North Stairs Path  at s 3562, a 75
   1 in 2.4  Hartwood Way  at s 2086, a -62
   1 in 2.8  Marsh Meadows Bridge Path  at s 2050, a -56
   1 in 3.1  Penden Acres Lane  at s 8613, a 116
@@ -15,7 +15,7 @@ SLOPES: 41 paths have stretches steeper than 1 in 8 (1429 m of 33.7 km checked)
   1 in 4.1  Sorrel Halt North Bridge Path  at s 3333, a 74
   1 in 4.1  Marsh Meadows Lane  at s 2008, a 112
   1 in 4.3  Valemouth Gardens Walk  at s 2381, a 69
-  1 in 4.4  Sedgegate Halt South Stairs Path  at s 1150, a -74
+  1 in 4.4  Sedgegate Halt South Stairs Path  at s 1150, a -73
   1 in 4.4  Fern Common Lane  at s 2024, a -119
   1 in 4.5  Valemouth Hill Walk  at s 2338, a -70
   1 in 4.5  Fern Common Circuit  at s 2077, a -79

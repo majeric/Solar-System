@@ -101,6 +101,10 @@ namespace FairWeather
 				}
 			}
 
+			// Stairs whose top lands on the side of another raised way: that way's railing opens for them
+			_stairTops = data.routes.Where(r => r.stairs && r.points.Count >= 2)
+				.Select(r => (new Vector2(r.points[0].x, r.points[0].y), new Vector2(r.points[1].x, r.points[1].y), r.width / 2 + 0.1f)).ToList();
+
 			var kits = new MeshKit[RingSpace.Chunks];
 			MeshKit Kit(float s) => kits[RingSpace.ChunkOf(s)] ??= new MeshKit();
 
@@ -184,7 +188,7 @@ namespace FairWeather
 			var railPoints = route.points;
 			var gapsLeft = new HashSet<int>();
 			var gapsRight = new HashSet<int>();
-			if (route.kind == Kind.Skywalk) railPoints = LinkGaps(route, gapsLeft, gapsRight);
+			if (route.kind is Kind.Skywalk or Kind.StationBridge) railPoints = LinkGaps(route, gapsLeft, gapsRight);
 			var rail = new Networks.Route { kind = route.kind, width = route.width, loop = route.loop, points = railPoints };
 			var lit = route.kind is Kind.StationBridge or Kind.Skywalk or Kind.Footbridge;
 			Pieces(rail, kit, (k, from, to) =>
@@ -260,6 +264,9 @@ namespace FairWeather
 		/// The buildings' link bridges (from the paths' copy of the buildings), loaded once per build
 		private List<Buildings.Building> _links;
 
+		/// Every flight of stairs' top, the way it goes down (its next point), and its half width
+		private List<(Vector2 top, Vector2 below, float half)> _stairTops = new();
+
 		/// A copy of a skywalk's points with two added round each link bridge that joins it (the ends of its gap), and the
 		/// gap's segments (index k: from point k to k + 1) on each side: left is the sweep's -x side, right its +x side
 		private List<Vector3> LinkGaps(Networks.Route route, HashSet<int> left, HashSet<int> right)
@@ -272,7 +279,19 @@ namespace FairWeather
 			}
 
 			var points = new List<Vector3>(route.points);
-			var joins = new List<(float arc, bool onRight)>();
+			var joins = new List<(float arc, bool onRight, float half)>();
+			// A flight of stairs that starts at this way's side (not at one of its ends, where it simply carries on)
+			foreach (var (top, below, half) in _stairTops)
+			{
+				if (!NearestOnWay(points, route.loop, top, out var arc, out var at, out var tangent)) continue;
+				var offset = new Vector2(RingSpace.Delta(at.x, top.x), top.y - at.y);
+				if (offset.magnitude > route.width / 2 + 1 || offset.magnitude < route.width / 2 - 1.5f) continue;
+				var here = RingSpace.ToLocal(at.x, at.y, at.z);
+				var toStairs = RingSpace.ToLocal(top.x, top.y, at.z) - here;
+				var rightDir = Vector3.Cross(RingSpace.Up(at.x), tangent);
+				joins.Add((arc, Vector3.Dot(rightDir, toStairs) > 0, half));
+			}
+
 			foreach (var b in _links)
 			{
 				// Where the link meets this skywalk: the point of the way nearest the link's skywalk end
@@ -283,13 +302,13 @@ namespace FairWeather
 				var here = RingSpace.ToLocal(at.x, at.y, at.z);
 				var toBuilding = RingSpace.ToLocal(b.linkFrom.x, b.linkFrom.y, at.z) - here;
 				var rightDir = Vector3.Cross(RingSpace.Up(at.x), tangent);
-				joins.Add((arc, Vector3.Dot(rightDir, toBuilding) > 0));
+				joins.Add((arc, Vector3.Dot(rightDir, toBuilding) > 0, LinkGapHalf));
 			}
 
-			foreach (var (arc, onRight) in joins)
+			foreach (var (arc, onRight, half) in joins)
 			{
-				var start = Insert(points, route.loop, arc - LinkGapHalf, left, right);
-				var end = Insert(points, route.loop, arc + LinkGapHalf, left, right);
+				var start = Insert(points, route.loop, arc - half, left, right);
+				var end = Insert(points, route.loop, arc + half, left, right);
 				if (start < 0 || end < 0 || end <= start) continue;
 				var gaps = onRight ? right : left;
 				for (var k = start; k < end; k++) gaps.Add(k);
