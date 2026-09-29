@@ -391,10 +391,13 @@ Majeric's direction for what the game becomes. Not yet broken into tasks; each n
   crossed the 90-100 km strip both split cameras draw, and being additive it was drawn twice there. Now the two
   cameras share it at one seam, 95 km (`SunCorona.shader`, with `_CameraSplitDistance` set by `CameraSplit`): no band,
   no gap.
-- **Orbit-teleport station-keeping gives NaN forces near Fair Weather** [bug].
-- **Debug tools still in the project, pending removal** [bug]: DebugSnapshot (F9), WalkProbe.
-- **The player slides out of the ship sideways over the console** [bug] (interior side walls added, awaiting test).
-  Possibly the same cause as the cabin bounce fixed 2026-09-27; retest.
+- **Orbit-teleport station-keeping gives NaN forces near Fair Weather** [checked]. Not reproduced (2026-09-29):
+  jumping to Fair Weather (J / TeleportToOrbitAround) parks the ship at its L1 point, 2.5 km from the centre, and
+  station-keeping holds it there (1.8 m/s drift after 12 s), no NaN. Reopen with an F8 snapshot if it happens again.
+- **The player slides out of the ship sideways over the console** [look] (interior side walls added, awaiting test).
+  Possibly the same cause as the cabin bounce fixed 2026-09-27; retest. 2026-09-29: this was on Lague's old cabin,
+  which the new ship replaced; the physics suite's cabin tests (leave the pilot's seat parked, in orbit, travelling;
+  sit at each station) pass. Majeric to say whether it still happens.
 - **The ship doesn't park at the elevator dock when earlier physics tests have run** [bug] (Claude's suggestion,
   2026-09-29): Run alone, 'Dock at the space elevator' parks in about 10 s and the gangplank deploys (7.5 m at 30 deg,
   foot 0.00 m). In the full suite, after the earlier tests, the ship stays unparked for 20 s, sliding 0.09 m/s with
@@ -440,6 +443,8 @@ Majeric's direction for what the game becomes. Not yet broken into tasks; each n
 
 ## Done
 
+- 2026-09-29: **Debug tools still in the project, pending removal**: DebugSnapshot (F9), WalkProbe. Done 2026-09-29:
+  Both removed 2026-09-29 (DebugSnapshot.cs, WalkProbe.cs); F8 now saves a feedback snapshot instead.
 - 2026-09-29: **Whiter buildings**: the white still reads grey in most renders (journal, Solarpunk by Rule); check the
   structure shader's albedo and the bounce light against the reference. Done 2026-09-29: Majeric (2026-09-29): the
   earlier lighting adjustments look good; done.

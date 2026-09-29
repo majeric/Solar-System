@@ -791,21 +791,29 @@
         {
           "id": "bug-station-keeping-nan",
           "title": "Orbit-teleport station-keeping gives NaN forces near Fair Weather",
-          "status": "bug",
-          "body": "Orbit-teleport station-keeping gives NaN forces near Fair Weather."
-        },
-        {
-          "id": "bug-debug-tools",
-          "title": "Debug tools still in the project, pending removal",
-          "status": "bug",
-          "body": "Debug tools still in the project, pending removal: DebugSnapshot (F9), WalkProbe."
+          "status": "checked",
+          "updated": "2026-09-29",
+          "body": "Orbit-teleport station-keeping gives NaN forces near Fair Weather.",
+          "notes": [
+            {
+              "date": "2026-09-29",
+              "text": "Not reproduced (2026-09-29): jumping to Fair Weather (J / TeleportToOrbitAround) parks the ship at its L1 point, 2.5 km from the centre, and station-keeping holds it there (1.8 m/s drift after 12 s), no NaN. Reopen with an F8 snapshot if it happens again."
+            }
+          ]
         },
         {
           "id": "bug-ship-slide",
           "title": "The player slides out of the ship sideways over the console",
-          "status": "bug",
+          "status": "look",
           "date": "2026-09-27",
-          "body": "The player slides out of the ship sideways over the console (interior side walls added, awaiting test). Possibly the same cause as the cabin bounce fixed 2026-09-27; retest."
+          "updated": "2026-09-29",
+          "body": "The player slides out of the ship sideways over the console (interior side walls added, awaiting test). Possibly the same cause as the cabin bounce fixed 2026-09-27; retest.",
+          "notes": [
+            {
+              "date": "2026-09-29",
+              "text": "2026-09-29: this was on Lague's old cabin, which the new ship replaced; the physics suite's cabin tests (leave the pilot's seat parked, in orbit, travelling; sit at each station) pass. Majeric to say whether it still happens."
+            }
+          ]
         },
         {
           "id": "bug-the-ship-doesnt-park-at",
@@ -914,6 +922,20 @@
       "id": "done",
       "title": "Done",
       "items": [
+        {
+          "id": "bug-debug-tools",
+          "title": "Debug tools still in the project, pending removal",
+          "status": "done",
+          "updated": "2026-09-29",
+          "completed": "2026-09-29",
+          "body": "Debug tools still in the project, pending removal: DebugSnapshot (F9), WalkProbe.",
+          "notes": [
+            {
+              "date": "2026-09-29",
+              "text": "Done 2026-09-29: Both removed 2026-09-29 (DebugSnapshot.cs, WalkProbe.cs); F8 now saves a feedback snapshot instead."
+            }
+          ]
+        },
         {
           "id": "1c",
           "title": "Whiter buildings",
