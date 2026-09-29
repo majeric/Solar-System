@@ -251,13 +251,12 @@ public class GrapplingHook : MonoBehaviour
 		return _anchorTransform.TransformPoint(_anchorLocal);
 	}
 
+	/// The velocity of the anchor point itself, spin included. (It used to be a body's orbital velocity alone: hooked
+	/// onto the space elevator's dock, 8 km up and swinging round with Humble Abode's spin, the reel held the astronaut
+	/// still against the planet's centre while the dock moved away from them)
 	private Vector3 AnchorVelocity(Vector3 anchor)
 	{
-		if (_anchorBody)
-		{
-			return _anchorBody.Velocity;
-		}
-
-		return _anchorRigidbody && !_anchorRigidbody.isKinematic ? _anchorRigidbody.GetPointVelocity(anchor) : Vector3.zero;
+		if (_anchorRigidbody) return PlayerController.VelocityOf(_anchorRigidbody, anchor);
+		return _anchorBody ? _anchorBody.VelocityAt(anchor) : Vector3.zero;
 	}
 }

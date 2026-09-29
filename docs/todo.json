@@ -850,10 +850,17 @@
         {
           "id": "bug-grappling-hook-doesnt-pull-you",
           "title": "Grappling hook doesn't pull you back to the platform",
-          "status": "bug",
+          "status": "fixed",
           "requestedBy": "Majeric",
           "date": "2026-09-29",
-          "body": "On the elevator's dock platform, Majeric got out of the ship and jumped by accident, which sent them floating away (the pull there is weak). Firing the grappling hook at the platform didn't pull them back; they kept drifting away. Expected: the hook catches the platform and reels them in."
+          "updated": "2026-09-29",
+          "body": "On the elevator's dock platform, Majeric got out of the ship and jumped by accident, which sent them floating away (the pull there is weak). Firing the grappling hook at the platform didn't pull them back; they kept drifting away. Expected: the hook catches the platform and reels them in.",
+          "notes": [
+            {
+              "date": "2026-09-29",
+              "text": "Fixed (2026-09-29): the reel matched the anchor body's orbital velocity and ignored its spin; on the dock, 8 km up and swinging round with Humble Abode, that held the astronaut still against the planet's centre while the dock moved away. It now uses the anchor point's own velocity (spin included; kinematic ships, cars and rocks too). Majeric to check on the dock."
+            }
+          ]
         },
         {
           "id": "bug-trees-grow-through-walkways",

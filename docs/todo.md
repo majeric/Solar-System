@@ -407,10 +407,13 @@ Majeric's direction for what the game becomes. Not yet broken into tasks; each n
 - **Fair Weather's orbit crosses the twins' orbit** [bug] (Majeric, 2026-09-29): In the Orbit Map, Fair Weather's
   tilted, eccentric orbit (green) cuts across the twins' orbit (blue) twice. Move or reshape Fair Weather's orbit so
   the paths don't cross.
-- **Grappling hook doesn't pull you back to the platform** [bug] (Majeric, 2026-09-29): On the elevator's dock
+- **Grappling hook doesn't pull you back to the platform** [fixed] (Majeric, 2026-09-29): On the elevator's dock
   platform, Majeric got out of the ship and jumped by accident, which sent them floating away (the pull there is
   weak). Firing the grappling hook at the platform didn't pull them back; they kept drifting away. Expected: the hook
-  catches the platform and reels them in.
+  catches the platform and reels them in. Fixed (2026-09-29): the reel matched the anchor body's orbital velocity and
+  ignored its spin; on the dock, 8 km up and swinging round with Humble Abode, that held the astronaut still against
+  the planet's centre while the dock moved away. It now uses the anchor point's own velocity (spin included; kinematic
+  ships, cars and rocks too). Majeric to check on the dock.
 - **Trees grow through walkways** [fixed] (Majeric, 2026-09-29): Some trees intersect the walkways (raised skywalks
   and paths): the ecology doesn't keep its trees clear of the ways' decks and their width, or of the raised ways
   overhead. Fixed (2026-09-29): raised ways more than 6 m up (station ramps, footbridges) didn't clear the ground

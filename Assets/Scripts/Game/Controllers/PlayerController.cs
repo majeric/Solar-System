@@ -548,7 +548,7 @@ public class PlayerController : GravityObject
 
 	/// The velocity of something at a point on it: a planet or habitat, the ship, the monorail's cars and the asteroid
 	/// belt's rocks know their own (their kinematic or parked rigidbodies may report none); anything else from its rigidbody
-	private Vector3 VelocityOf(Rigidbody body, Vector3 point)
+	public static Vector3 VelocityOf(Rigidbody body, Vector3 point)
 	{
 		if (body.TryGetComponent(out CelestialBody celestial)) return celestial.VelocityAt(point);
 		if (body.TryGetComponent(out Ship ship)) return ship.VelocityAt(point);
