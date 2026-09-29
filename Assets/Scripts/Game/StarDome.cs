@@ -16,7 +16,7 @@ public class StarDome : MonoBehaviour
 		//var sw = System.Diagnostics.Stopwatch.StartNew ();
 		if (cam)
 		{
-			var starDst = cam.farClipPlane - radiusMinMax.y;
+			var starDst = (CameraSplit.Active ? CameraSplit.FarDistance : cam.farClipPlane) - radiusMinMax.y;
 			var scale = starDst / calibrationDst;
 
 			for (var i = 0; i < count; i++)

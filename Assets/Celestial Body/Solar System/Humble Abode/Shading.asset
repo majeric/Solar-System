@@ -20,6 +20,10 @@ MonoBehaviour:
   auroraSettings: {fileID: 11400000, guid: 26f2bf6e7bebc4d4aa05c0e09d332961, type: 2}
   cloudSettings: {fileID: 11400000, guid: aaca5151dd0c69a4eb27cca6c4aadc79, type: 2}
   extraCloudLayers: []
+  polarIce: 1
+  iceLatitude: 66
+  snowLine: 0.8
+  iceColour: {r: 0.92, g: 0.95, b: 1, a: 1}
   hasOcean: 1
   oceanLevel: 1
   oceanSettings: {fileID: 11400000, guid: 2dda04ece1bc5461c9c060d959433048, type: 2}

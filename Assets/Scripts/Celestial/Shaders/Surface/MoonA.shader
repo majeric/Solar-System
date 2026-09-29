@@ -2,6 +2,16 @@
 {
 	Properties
 	{
+		// Set from code (the body's Shading). Declared so a shader reload keeps them: a material drops any value its
+		// shader doesn't declare, which left every planet's heights at 0 (all steep rock, banded like a contour map)
+		[HideInInspector] heightMinMax ("Height min and max", Vector) = (0, 1, 0, 0)
+		[HideInInspector] bodyScale ("Body scale", Float) = 1
+		[HideInInspector] _AvgBiomeNoiseDst ("Average biome noise distance", Float) = 0
+		[HideInInspector] _PolarIce ("Polar ice", Float) = 0
+		[HideInInspector] _IceLatitude ("Ice latitude (sine)", Float) = 1
+		[HideInInspector] _SnowLine ("Snow line", Float) = 2
+		[HideInInspector] _IceColour ("Ice colour", Color) = (0.92, 0.95, 1, 1)
+
 		[Header(Colours)]
 		_PrimaryColA ("Primary A", Color) = (1,1,1,1)
 		_SecondaryColA ("Secondary A", Color) = (1,1,1,1)
@@ -53,6 +63,7 @@
 
 		#include "../Includes/Triplanar.cginc"
 		#include "../Includes/Math.cginc"
+		#include "../Includes/PolarIce.cginc"
 
 		sampler2D _MainTex;
 		sampler2D _CraterRay;
@@ -184,6 +195,9 @@
 			float craterAlpha = IN.craterUV.z < 1;
 			craterAlpha = abs(IN.terrainData.y) < 0.5;
 			float3 compositeCol = lerp(biomeCol, _EjectaCol, saturate(ejecta * 1.5) * craterAlpha * _UseEjecta);
+			// Polar ice caps and frost on the peaks, about the spin axis (Mars)
+			float ice = PolarIceWeight(IN.vertPos, height01, steepness, texNoise.b - 0.5);
+			compositeCol = lerp(compositeCol, _IceColour.rgb * (1 - texNoise.g * 0.08), ice);
 			compositeCol = lerp(compositeCol, _FresnelCol, IN.fresnel);
 			o.Albedo = compositeCol;
 			
@@ -191,7 +205,7 @@
 			o.Metallic = lerp(_MetallicA, _MetallicB, biomeWeight);;
 			float smoothness = lerp(_SmoothnessA, _SmoothnessB, biomeWeight);
 			smoothness = lerp(smoothness, _SmoothnessEjecta, saturate(ejecta * 1.5) * craterAlpha);
-			o.Smoothness = smoothness;
+			o.Smoothness = lerp(smoothness, 0.3, ice);
 
 		}
 		ENDCG

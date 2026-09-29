@@ -100,6 +100,7 @@ public class CelestialBodyGenerator : MonoBehaviour
 			terrainMatInstance = new Material(body.shading.terrainMaterial);
 			body.shading.Initialize(body.shape);
 			body.shading.SetTerrainProperties(terrainMatInstance, heightMinMax, BodyScale);
+			body.shading.SetPolarIceProperties(terrainMatInstance);
 			var terrainHolder = GetOrCreateMeshObject("Terrain Mesh", null, terrainMatInstance);
 			terrainMeshFilter = terrainHolder.GetComponent<MeshFilter>();
 
@@ -180,6 +181,7 @@ public class CelestialBodyGenerator : MonoBehaviour
 			// Set material properties
 			body.shading.Initialize(body.shape);
 			body.shading.SetTerrainProperties(body.shading.terrainMaterial, heightMinMax, BodyScale);
+			body.shading.SetPolarIceProperties(body.shading.terrainMaterial);
 		}
 
 		ReleaseAllBuffers(); //

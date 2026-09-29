@@ -135,14 +135,31 @@ public class StarTest : MonoBehaviour
 	// shift this frame, so the sky never lags behind a fast-moving camera
 	private void FollowCamera(Camera camera)
 	{
+		// With the view split (CameraSplit) the far camera, a child of the main one at the same spot, draws the sky and
+		// the near camera must not: it is drawn over the far camera's picture, so the sky would be added on top of
+		// the sun and the distant planets instead of behind them
+		// A near camera is one carrying a split (the main camera, or a copy of it for a review render); its far camera is
+		// its child
+		var near = camera.GetComponent<CameraSplit>() != null;
+		var farOfNear = camera.transform.parent != null && camera.transform.parent.GetComponent<CameraSplit>() != null;
+		var main = cam != null && (camera == cam || near || farOfNear);
+
 		// The stars and galaxy fade behind bright things using the image of the camera that feeds them (see Set).
 		// Other cameras (e.g. the Scene view) would read that image at their own screen positions and hide their
 		// stars behind wherever the planet happens to be in the game view, so the fade only applies to that camera.
-		Shader.SetGlobalFloat("_SkyMaskStrength", camera == cam && cam != null ? 1 : 0);
+		// (Only the game's own cameras: a copy for a review render looks elsewhere.)
+		var game = cam != null && (camera == cam || camera.transform.parent == cam.transform);
+		Shader.SetGlobalFloat("_SkyMaskStrength", game ? 1 : 0);
 
-		if (camera == cam && cam != null)
+		var skyRenderer = GetComponent<MeshRenderer>();
+		if (skyRenderer)
 		{
-			transform.position = cam.transform.position;
+			skyRenderer.enabled = !(CameraSplit.Active && near);
+		}
+
+		if (main)
+		{
+			transform.position = camera.transform.position;
 		}
 	}
 
@@ -281,6 +298,12 @@ public class StarTest : MonoBehaviour
 			DestroyImmediate(mesh);
 		}
 
+		// With the view split, the sky belongs to the far camera, which starts 90 km out along its view direction: a sky
+		// at 100 km was clipped away round the edges of the view, leaving a disc of sky in the middle. Out at half the
+		// far camera's range it is always inside it (it is drawn first and behind everything, so its distance only
+		// has to be in range)
+		var radius = CameraSplit.Active ? CameraSplit.FarDistance * 0.5f : dst;
+
 		// Rebuilt whenever the scene loads, so never write it into the scene file (it is tens of megabytes)
 		mesh = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32, hideFlags = HideFlags.DontSave };
 		var verts = new List<Vector3>();
@@ -298,7 +321,7 @@ public class StarTest : MonoBehaviour
 			var size01 = Mathf.Lerp(Random.value, 0, faintness);
 			var brightness = Mathf.Lerp(Mathf.Lerp(minBrightness, maxBrightness, Mathf.Pow(Random.value, brightnessFalloff)), minBrightness, faintness);
 			var pixelSize = Mathf.Lerp(pixelSizeMinMax.x, pixelSizeMinMax.y, size01 * size01);
-			AddStar(dir * dst, new Vector2(brightness, Random.value), pixelSize, verts, uvs, corners, sizes, starTriangles);
+			AddStar(dir * radius, new Vector2(brightness, Random.value), pixelSize, verts, uvs, corners, sizes, starTriangles);
 		}
 
 		// Galaxy glow: a sphere just outside the stars, as submesh 0 (drawn first, behind the stars)
@@ -306,7 +329,7 @@ public class StarTest : MonoBehaviour
 		var sphereStart = verts.Count;
 		foreach (var v in sphere.Vertices)
 		{
-			verts.Add(v * dst * 1.02f);
+			verts.Add(v * radius * 1.02f);
 			uvs.Add(Vector2.zero);
 			corners.Add(Vector2.zero);
 			sizes.Add(Vector2.zero);
@@ -334,7 +357,7 @@ public class StarTest : MonoBehaviour
 		}
 
 		// The vertices of a pixel-sized star all sit at its centre, so give the mesh generous bounds
-		mesh.bounds = new Bounds(Vector3.zero, Vector3.one * dst * 2.2f);
+		mesh.bounds = new Bounds(Vector3.zero, Vector3.one * radius * 2.2f);
 
 		var meshRenderer = GetComponent<MeshRenderer>();
 		GetComponent<MeshFilter>().sharedMesh = mesh;

@@ -21,6 +21,7 @@ Shader "Hidden/HabitatAtmosphere"
 			#pragma vertex vert
 			#pragma fragment frag
 			#include "UnityCG.cginc"
+			#include "../Includes/SceneDepth.cginc"
 
 			struct appdata
 			{
@@ -46,7 +47,6 @@ Shader "Hidden/HabitatAtmosphere"
 			}
 
 			sampler2D _MainTex;
-			sampler2D _CameraDepthTexture;
 			sampler2D _BlueNoise;
 
 			float3 centre;          // ring centre (world)
@@ -165,7 +165,7 @@ Shader "Hidden/HabitatAtmosphere"
 			float4 frag(v2f i) : SV_Target
 			{
 				float4 col = tex2D(_MainTex, i.uv);
-				float sceneDepth = LinearEyeDepth(SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, i.uv)) * length(i.viewVector);
+				float sceneDepth = SceneEyeDepth(i.uv) * length(i.viewVector);
 				float3 origin = _WorldSpaceCameraPos;
 				float3 dir = normalize(i.viewVector);
 

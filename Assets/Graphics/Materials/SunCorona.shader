@@ -43,10 +43,12 @@ Shader "Celestial/Sun Corona"
 			{
 				float4 vertex : SV_POSITION;
 				float2 uv : TEXCOORD0;
+				float eyeDepth : TEXCOORD1;
 			};
 
 			float4 _HaloColour, _StreamerColour;
 			float _Extent, _HaloIntensity, _HaloFalloff, _StreamerIntensity, _StreamerFalloff, _StreamerCount, _Speed;
+			float _CameraSplitDistance;   // CameraSplit: where the near camera hands over to the far one (0: no split)
 
 			// Value noise round the circle, after Inigo Quilez (shadertoy.com/user/iq)
 			float hash(float n) { return frac(sin(n) * 43758.5453); }
@@ -64,11 +66,26 @@ Shader "Celestial/Sun Corona"
 				v2f o;
 				o.vertex = UnityObjectToClipPos(v.vertex);
 				o.uv = v.uv * 2 - 1;
+				o.eyeDepth = -UnityObjectToViewPos(v.vertex).z;
 				return o;
 			}
 
 			float4 frag(v2f i) : SV_Target
 			{
+				// With the view split between two cameras (CameraSplit), both draw the strip where they overlap (90-100 km).
+				// Close to the sun the quad reaches through that strip, and drawn twice this additive glow showed as a bright
+				// band with straight edges. So the two cameras share it out at one seam inside the overlap, 95 km: the near
+				// camera (its far plane is the split) draws the glow in front of the seam, the far camera (its near plane is
+				// out past half the split) behind it. Both test the same view depth, so the halves meet with no gap. Any
+				// other camera (the Scene view) draws all of it.
+				if (_CameraSplitDistance > 0)
+				{
+					float seam = _CameraSplitDistance * 0.95;
+					bool nearCamera = abs(_ProjectionParams.z - _CameraSplitDistance) < 1;
+					bool farCamera = _ProjectionParams.y > _CameraSplitDistance * 0.5;
+					if ((nearCamera && i.eyeDepth >= seam) || (farCamera && i.eyeDepth < seam)) discard;
+				}
+
 				float r = length(i.uv) * _Extent;   // distance from the centre in sun radii
 				float height = max(0, r - 1);        // above the limb
 				float edgeFade = saturate((_Extent - r) * 1.5) * saturate(r - 0.95);

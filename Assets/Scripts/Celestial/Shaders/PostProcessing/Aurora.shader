@@ -22,6 +22,7 @@ Shader "Hidden/Aurora"
 			#pragma vertex vert
 			#pragma fragment frag
 			#include "UnityCG.cginc"
+			#include "../Includes/SceneDepth.cginc"
 			#include "../Includes/Math.cginc"
 			#include "../Includes/AtmosphereCommon.cginc"
 
@@ -49,7 +50,6 @@ Shader "Hidden/Aurora"
 			}
 
 			sampler2D _MainTex;
-			sampler2D _CameraDepthTexture;
 			sampler2D _BlueNoise;
 
 			float3 planetCentre;
@@ -179,7 +179,7 @@ Shader "Hidden/Aurora"
 				float4 col = tex2D(_MainTex, i.uv);
 				float3 origin = _WorldSpaceCameraPos;
 				float3 dir = normalize(i.viewVector);
-				float sceneDepth = LinearEyeDepth(SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, i.uv)) * length(i.viewVector);
+				float sceneDepth = SceneEyeDepth(i.uv) * length(i.viewVector);
 
 				// The part of the ray inside the glowing layer (between auroraBottom and auroraTop), before anything solid
 				float2 outer = raySphere(planetCentre, auroraTop, origin, dir);

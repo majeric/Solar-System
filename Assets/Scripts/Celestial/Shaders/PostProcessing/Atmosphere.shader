@@ -16,6 +16,7 @@
 			#pragma fragment frag
 
 			#include "UnityCG.cginc"
+			#include "../Includes/SceneDepth.cginc"
 			#include "../Includes/Math.cginc"
 			#include "../Includes/AtmosphereCommon.cginc"
 			//
@@ -56,7 +57,6 @@
 
 			sampler2D _BlueNoise;
 			sampler2D _MainTex;
-			sampler2D _CameraDepthTexture;
 			float4 params;
 
 			float3 dirToSun;
@@ -166,8 +166,8 @@
 			float4 frag (v2f i) : SV_Target
 			{
 				float4 originalCol = tex2D(_MainTex, i.uv);
-				float sceneDepthNonLinear = SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, i.uv);
-				float sceneDepth = LinearEyeDepth(sceneDepthNonLinear) * length(i.viewVector);
+				
+				float sceneDepth = SceneEyeDepth(i.uv) * length(i.viewVector);
 											
 				float3 rayOrigin = _WorldSpaceCameraPos;
 				float3 rayDir = normalize(i.viewVector);

@@ -22,6 +22,7 @@ Shader "Hidden/HabitatWater"
 			#pragma fragment frag
 
 			#include "UnityCG.cginc"
+			#include "../Includes/SceneDepth.cginc"
 			#include "../Includes/Triplanar.cginc"
 
 			struct appdata
@@ -48,7 +49,6 @@ Shader "Hidden/HabitatWater"
 			}
 
 			sampler2D _MainTex;
-			sampler2D _CameraDepthTexture;
 
 			float3 centre;
 			float3 axis;
@@ -121,7 +121,7 @@ Shader "Hidden/HabitatWater"
 				float3 rayPos = _WorldSpaceCameraPos;
 				float viewLength = length(i.viewVector);
 				float3 rayDir = i.viewVector / viewLength;
-				float sceneDepth = LinearEyeDepth(SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, i.uv)) * viewLength;
+				float sceneDepth = SceneEyeDepth(i.uv) * viewLength;
 
 				// Where the view ray is in the water: beyond the surface cylinder (r > waterRadius)
 				float3 q = rayPos - centre;

@@ -35,6 +35,9 @@ public class OceanEffect
 		}
 
 		generator.body.shading.SetOceanProperties(material);
+		// Sea ice round the poles: the body's up is its spin axis
+		generator.body.shading.SetPolarIceProperties(material);
+		material.SetVector("spinAxis", generator.transform.up);
 
 		// A liquid under a gas giant's envelope only gets the sunlight that makes it through the gas
 		var gas = generator.body.shading is GasGiantShading gasShading && gasShading.gasSettings && gasShading.gasSettings.enabled ? gasShading.gasSettings : null;

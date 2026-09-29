@@ -16,6 +16,7 @@
 			#pragma fragment frag
 
 			#include "UnityCG.cginc"
+			#include "../Includes/SceneDepth.cginc"
 			#include "../Includes/Math.cginc"
 			#include "../Includes/Triplanar.cginc"
 
@@ -56,7 +57,6 @@
 			float waveSpeed;
 
 			sampler2D _MainTex;
-			sampler2D _CameraDepthTexture;
 			float4 params;
 
 			float planetScale;
@@ -64,6 +64,31 @@
 			float oceanRadius;
 			float3 dirToSun;
 			float depthDarkening; // light fading with the camera's depth below the surface (per planet radius)
+
+			// Sea ice (see PolarIce.cginc for the terrain's caps)
+			float _PolarIce;
+			float _IceLatitude;
+			float4 _IceColour;
+			float3 spinAxis;
+
+			float iceHash(float3 p)
+			{
+				p = frac(p * 0.3183099 + 0.1);
+				p *= 17.0;
+				return frac(p.x * p.y * p.z * (p.x + p.y + p.z));
+			}
+
+			// Value noise, after Inigo Quilez (shadertoy.com/user/iq)
+			float iceNoise(float3 x)
+			{
+				float3 i = floor(x);
+				float3 f = frac(x);
+				f = f * f * (3.0 - 2.0 * f);
+				return lerp(lerp(lerp(iceHash(i), iceHash(i + float3(1, 0, 0)), f.x),
+				                 lerp(iceHash(i + float3(0, 1, 0)), iceHash(i + float3(1, 1, 0)), f.x), f.y),
+				            lerp(lerp(iceHash(i + float3(0, 0, 1)), iceHash(i + float3(1, 0, 1)), f.x),
+				                 lerp(iceHash(i + float3(0, 1, 1)), iceHash(i + float3(1, 1, 1)), f.x), f.y), f.z);
+			}
 
 			// Gas giants: the envelope above the liquid (top radius in body radii, 0 if none)
 			float gasTop01;
@@ -82,8 +107,8 @@
 				float viewLength = length(i.viewVector);
 				float3 rayDir = i.viewVector / viewLength;
 
-				float nonlin_depth = SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, i.uv);
-            float sceneDepth = LinearEyeDepth(nonlin_depth) * viewLength;
+				
+            float sceneDepth = SceneEyeDepth(i.uv) * viewLength;
 
 				float2 hitInfo = raySphere(oceanCentre, oceanRadius, rayPos, rayDir);
 				float dstToOcean = hitInfo.x;
@@ -140,6 +165,18 @@
 					
 					//return float4(oceanSphereNormal,1);
 					float4 finalCol =  originalCol * (1-alpha) + oceanCol * alpha;
+
+					// Sea ice: poleward of the ice line the sea is frozen, an opaque matte sheet whose edge breaks up
+					// into floes
+					if (_PolarIce > 0 && dstAboveWater > 0)
+					{
+						float lat = abs(dot(oceanSphereNormal, normalize(spinAxis)));
+						float floes = iceNoise(oceanSphereNormal * 60) * 0.6 + iceNoise(oceanSphereNormal * 240) * 0.4;
+						float ice = smoothstep(_IceLatitude - 0.03, _IceLatitude + 0.005, lat + (floes - 0.5) * 0.04);
+						ice = saturate(ice * 1.6 - (1 - floes) * 0.6 * (1 - ice));
+						float3 iceCol = _IceColour.rgb * (0.9 + 0.1 * floes) * diffuseLighting;
+						finalCol.rgb = lerp(finalCol.rgb, iceCol, saturate(ice));
+					}
 					// Below the surface, less light reaches the deeper the camera goes
 					finalCol.rgb *= exp(min(0, dstAboveWater) / planetScale * depthDarkening);
 					return float4(finalCol.xyz, params.x);

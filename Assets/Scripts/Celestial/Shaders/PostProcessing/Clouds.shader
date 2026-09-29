@@ -42,6 +42,7 @@ Shader "Hidden/PlanetClouds"
 			#pragma vertex vert
 			#pragma fragment frag
 			#include "UnityCG.cginc"
+			#include "../Includes/SceneDepth.cginc"
 			#include "../Includes/AtmosphereCommon.cginc"
 			#include "../Includes/GasFlowCommon.cginc"
 
@@ -76,7 +77,6 @@ Shader "Hidden/PlanetClouds"
 			SamplerState samplerNoiseTex;
 			SamplerState samplerDetailNoiseTex;
 			SamplerState samplerBlueNoise;
-			sampler2D _CameraDepthTexture;
 
 			float4x4 worldToPlanet;
 			float planetRadius;   // world units
@@ -566,7 +566,7 @@ Shader "Hidden/PlanetClouds"
 				float toCloudUnits = UNITS / planetRadius;
 
 				// Scene depth (terrain etc.) and the ocean sphere, which is not in the depth buffer
-				float sceneDepth = LinearEyeDepth(SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, i.uv)) * length(i.viewVector) * toCloudUnits;
+				float sceneDepth = SceneEyeDepth(i.uv) * length(i.viewVector) * toCloudUnits;
 				float oceanDepth = oceanRadius01 > 0 ? raySphere(oceanRadius01 * UNITS, camPos, rayDir).x : 3.402823466e+38;
 				float depth = min(sceneDepth, oceanDepth);
 

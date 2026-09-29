@@ -81,6 +81,15 @@ public class NBodySimulation : MonoBehaviour
 
 	public static CelestialBody[] Bodies => Instance.bodies;
 
+	/// Adds a body made while running (a companion star)
+	public static void Add(CelestialBody body)
+	{
+		var list = new System.Collections.Generic.List<CelestialBody>(Instance.bodies);
+		if (list.Contains(body)) return;
+		list.Add(body);
+		Instance.bodies = list.ToArray();
+	}
+
 	private static NBodySimulation Instance
 	{
 		get

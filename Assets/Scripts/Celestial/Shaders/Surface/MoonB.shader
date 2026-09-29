@@ -4,6 +4,13 @@ Shader "Celestial/MoonB"
 {
 	Properties
 	{
+		// Set from code (the body's Shading). Declared so a shader reload keeps them: a material drops any value its
+		// shader doesn't declare, which left every planet's heights at 0 (all steep rock, banded like a contour map)
+		[HideInInspector] heightMinMax ("Height min and max", Vector) = (0, 1, 0, 0)
+		[HideInInspector] bodyScale ("Body scale", Float) = 1
+		[HideInInspector] _AvgBiomeNoiseDst ("Average biome noise distance", Float) = 0
+		[HideInInspector] _SteepCol ("Steep colour", Color) = (0, 0, 0, 1)
+
 		[Header(Colours)]
 		_PrimaryColA ("Primary A", Color) = (1,1,1,1)
 		_SecondaryColA ("Secondary A", Color) = (1,1,1,1)

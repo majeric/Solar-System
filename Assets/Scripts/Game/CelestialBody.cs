@@ -10,7 +10,9 @@ public class CelestialBody : GravityObject
 		Planet,
 		Moon,
 		Sun,
-		Station
+		Station,
+		/// A companion star (BinaryStar): a sun, but not the sun the planets circle and are lit by
+		Star
 	}
 
 	public BodyType bodyType;
@@ -97,6 +99,17 @@ public class CelestialBody : GravityObject
 	public void ShiftOrigin(Vector3 offset)
 	{
 		SimPosition -= new Vector3d(offset);
+	}
+
+	/// Starts the body afresh at a position and velocity (for a body added while running, e.g. a companion star)
+	public void Launch(Vector3 position, Vector3 velocity)
+	{
+		RecalculateMass();
+		transform.position = position;
+		Rigidbody.position = position;
+		SimPosition = new Vector3d(position);
+		SimVelocity = new Vector3d(velocity);
+		initialVelocity = velocity;
 	}
 
 	public void RecalculateMass()

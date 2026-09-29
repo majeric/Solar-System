@@ -129,7 +129,7 @@ public class PlanetEffects : PostProcessingEffect
 			var camPos = cam.transform.position;
 
 			SortFarToNear(camPos);
-			GeometryUtility.CalculateFrustumPlanes(cam, frustumPlanes);
+			CalculateViewPlanes(cam);
 
 			for (var i = 0; i < effectHolders.Count; i++)
 			{
@@ -237,7 +237,7 @@ public class PlanetEffects : PostProcessingEffect
 			var cam = Camera.current;
 			if (cam != null && !cam.orthographic)
 			{
-				GeometryUtility.CalculateFrustumPlanes(cam, frustumPlanes);
+				CalculateViewPlanes(cam);
 				// The water first, so the air in front of it hazes it
 				foreach (var water in HabitatWater.All)
 				{
@@ -290,6 +290,16 @@ public class PlanetEffects : PostProcessingEffect
 		var angularDiameter = 2 * Mathf.Asin(Mathf.Clamp01(radius / dst));
 		pixelSize = angularDiameter * cam.pixelHeight / (cam.fieldOfView * Mathf.Deg2Rad);
 		return true;
+	}
+
+	/// The camera's view planes, with the far one pushed out of the way: with the view split between two cameras
+	/// (CameraSplit) the effects run on the near one, whose far plane is only the split, but planets beyond it still
+	/// need their atmospheres and oceans
+	private void CalculateViewPlanes(Camera cam)
+	{
+		GeometryUtility.CalculateFrustumPlanes(cam, frustumPlanes);
+		var forward = cam.transform.forward;
+		frustumPlanes[5] = new Plane(-forward, cam.transform.position + forward * 1e10f);
 	}
 
 	private float CalculateMaxClippingDst(Camera cam)

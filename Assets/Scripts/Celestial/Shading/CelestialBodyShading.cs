@@ -22,6 +22,26 @@ public abstract class CelestialBodyShading : ScriptableObject
 	[Tooltip("More cloud layers above or below the first, each with its own height, colour and character (up to 4 in all)")]
 	public CloudSettings[] extraCloudLayers;
 
+	[Header("Polar ice")]
+	[Tooltip("Ice caps round the poles (about the spin axis), sea ice on the ocean there, and snow on high ground: for " +
+	         "worlds cold enough to keep ice")]
+	public bool polarIce;
+	[Tooltip("Latitude where the ice caps begin, in degrees")]
+	[Range(30, 90)] public float iceLatitude = 68;
+	[Tooltip("Height above the shore (0 at the shore, 1 at the highest peaks) where snow lies at the equator; the snow " +
+	         "line comes down towards the poles and meets the shore at the caps' edge. Above 1, no snow at the equator")]
+	[Range(0, 1.5f)] public float snowLine = 0.85f;
+	public Color iceColour = new(0.92f, 0.95f, 1f);
+
+	/// Polar ice on a terrain or ocean material (see PolarIce.cginc)
+	public void SetPolarIceProperties(Material material)
+	{
+		material.SetFloat("_PolarIce", polarIce ? 1 : 0);
+		material.SetFloat("_IceLatitude", Mathf.Sin(iceLatitude * Mathf.Deg2Rad));
+		material.SetFloat("_SnowLine", snowLine);
+		material.SetColor("_IceColour", iceColour);
+	}
+
 	/// The enabled cloud layers, first layer first (it also sets the lighting shared by all of them)
 	public CloudSettings[] CloudLayers
 	{

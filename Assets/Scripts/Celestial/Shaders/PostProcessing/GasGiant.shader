@@ -32,6 +32,7 @@ Shader "Hidden/GasGiant"
 			#pragma fragment frag
 
 			#include "UnityCG.cginc"
+			#include "../Includes/SceneDepth.cginc"
 			#include "../Includes/Math.cginc"
 			#include "../Includes/GasFlowCommon.cginc"
 			#include "../Includes/SimplexNoise.cginc"
@@ -60,7 +61,6 @@ Shader "Hidden/GasGiant"
 			}
 
 			sampler2D _MainTex;
-			sampler2D _CameraDepthTexture;
 			sampler2D _BlueNoise;
 			float4 _BlueNoise_TexelSize;
 			sampler2D _ColourRamp;
@@ -226,7 +226,7 @@ Shader "Hidden/GasGiant"
 					return originalCol;
 				}
 
-				float sceneDepth = LinearEyeDepth(SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, i.uv)) * length(i.viewVector) / planetRadius;
+				float sceneDepth = SceneEyeDepth(i.uv) * length(i.viewVector) / planetRadius;
 				float dstToLiquid = raySphere(0, liquidRadius01, rayOrigin, rayDir).x;
 				float rayStart = gasHit.x;
 				float rayEnd = min(min(gasHit.x + gasHit.y, dstToLiquid), sceneDepth);

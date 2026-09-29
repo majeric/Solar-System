@@ -2,6 +2,14 @@
 {
 	Properties
 	{
+		// Set from code (the body's Shading). Declared so a shader reload keeps them: a material drops any value its
+		// shader doesn't declare, which left every planet's heights at 0 (all steep rock, banded like a contour map)
+		[HideInInspector] heightMinMax ("Height min and max", Vector) = (0, 1, 0, 0)
+		[HideInInspector] bodyScale ("Body scale", Float) = 1
+		[HideInInspector] oceanLevel ("Ocean level", Float) = 0
+		[HideInInspector] _FlatColA2 ("Flat colour A2", Color) = (0, 0, 0, 1)
+		[HideInInspector] _FlatColB2 ("Flat colour B2", Color) = (0, 0, 0, 1)
+
 		[Header(Flat Terrain)]
 		_ShoreCol("Shore Colour", Color) = (0,0,0,1)
 		_FlatColA("Flat Colour A", Color) = (0,0,0,1)

@@ -17,7 +17,13 @@ MonoBehaviour:
   terrainMaterial: {fileID: 2100000, guid: 9d4176e24d3764c798792cdbed1a224c, type: 2}
   hasAtmosphere: 1
   atmosphereSettings: {fileID: 11400000, guid: 0a1c887038b3a8e499d620ffc3eb5f81, type: 2}
+  auroraSettings: {fileID: 0}
   cloudSettings: {fileID: 11400000, guid: 1db997d2f0e90bf438da1e2501be5748, type: 2}
+  extraCloudLayers: []
+  polarIce: 1
+  iceLatitude: 75
+  snowLine: 1.5
+  iceColour: {r: 0.95, g: 0.93, b: 0.9, a: 1}
   hasOcean: 0
   oceanLevel: 0
   oceanSettings: {fileID: 11400000, guid: 2dda04ece1bc5461c9c060d959433048, type: 2}

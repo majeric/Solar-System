@@ -50,7 +50,7 @@ public class LiquidBody : MonoBehaviour
 	{
 		foreach (var celestialBody in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
 		{
-			if (celestialBody.bodyType != CelestialBody.BodyType.Sun && celestialBody.bodyType != CelestialBody.BodyType.Station && !celestialBody.GetComponent<LiquidBody>())
+			if (celestialBody.bodyType != CelestialBody.BodyType.Sun && celestialBody.bodyType != CelestialBody.BodyType.Station && celestialBody.bodyType != CelestialBody.BodyType.Star && !celestialBody.GetComponent<LiquidBody>())
 			{
 				var liquid = celestialBody.gameObject.AddComponent<LiquidBody>();
 				liquid.buoyancy = WaterBuoyancy;

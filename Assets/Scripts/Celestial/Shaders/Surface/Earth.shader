@@ -3,6 +3,16 @@ Shader "Celestial/Earth"
 {
 	Properties
 	{
+		// Set from code (the body's Shading). Declared so a shader reload keeps them: a material drops any value its
+		// shader doesn't declare, which left every planet's heights at 0 (all steep rock, banded like a contour map)
+		[HideInInspector] heightMinMax ("Height min and max", Vector) = (0, 1, 0, 0)
+		[HideInInspector] bodyScale ("Body scale", Float) = 1
+		[HideInInspector] oceanLevel ("Ocean level", Float) = 0
+		[HideInInspector] _PolarIce ("Polar ice", Float) = 0
+		[HideInInspector] _IceLatitude ("Ice latitude (sine)", Float) = 1
+		[HideInInspector] _SnowLine ("Snow line", Float) = 2
+		[HideInInspector] _IceColour ("Ice colour", Color) = (0.92, 0.95, 1, 1)
+
 		[Header(Flat Terrain)]
 		_ShoreLow("Shore Low", Color) = (0,0,0,1)
 		_ShoreHigh("Shore High", Color) = (0,0,0,1)
@@ -71,6 +81,7 @@ Shader "Celestial/Earth"
 
 		#include "../Includes/Triplanar.cginc"
 		#include "../Includes/Math.cginc"
+		#include "../Includes/PolarIce.cginc"
 
 		float4 _TestParams;
 		float4 _FresnelCol;
@@ -227,6 +238,11 @@ Shader "Celestial/Earth"
 			float snowSpeckle = 1 - texNoise2.g * 0.5 * 0.1;
 			snowCol = _SnowCol * lerp (1, _SnowHighlight, aboveShoreHeight01 + banding) * snowSpeckle;
 
+			// Polar ice caps and snow on the peaks, about the spin axis
+			float ice = PolarIceWeight(IN.vertPos, aboveShoreHeight01, steepness, texNoise.b - 0.5);
+			snowCol = lerp(snowCol, _IceColour.rgb * lerp(1, _SnowHighlight, aboveShoreHeight01 + banding) * snowSpeckle, ice);
+			snowWeight = max(snowWeight, ice);
+
 			// Set surface colour
 			float3 compositeCol = lerp(steepTerrainCol, flatTerrainCol, flatStrength);
 			compositeCol = lerp(compositeCol, snowCol, snowWeight);
@@ -235,7 +251,7 @@ Shader "Celestial/Earth"
 
 			// Glossiness
 			float glossiness = dot(o.Albedo, 1) / 3 * _Glossiness;
-			glossiness = max(glossiness, snowWeight * _SnowSpecular);
+			glossiness = max(glossiness, snowWeight * lerp(_SnowSpecular, 0.35, ice));
 			o.Smoothness = glossiness;
 			o.Metallic = _Metallic;
 		}
