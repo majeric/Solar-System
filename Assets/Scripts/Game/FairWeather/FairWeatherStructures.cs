@@ -476,10 +476,27 @@ namespace FairWeather
 				}
 			}
 
-			kit.Sweep(ring, -0.1f, 1.2f, -1.2f, 0.5f, concrete, true);
+			// The rim, open where a flight of stairs leaves the deck
+			var gaps = new HashSet<int>();
+			foreach (var (top, _, half) in _stairTops)
+			{
+				var d = new Vector2(RingSpace.Delta(c.x, top.x), top.y - c.y);
+				if (Mathf.Abs(d.magnitude - r) > 1.5f) continue;
+				var angle = Mathf.Repeat(Mathf.Atan2(d.y, d.x), 2 * Mathf.PI);
+				var spread = (half + 0.3f) / r;
+				for (var k = 0; k < n; k++)
+				{
+					var a0 = 2 * Mathf.PI * k / n;
+					var a1 = 2 * Mathf.PI * (k + 1) / n;
+					if (Mathf.Abs(Mathf.DeltaAngle(angle * Mathf.Rad2Deg, (a0 + a1) * 0.5f * Mathf.Rad2Deg)) * Mathf.Deg2Rad < spread + Mathf.PI / n) gaps.Add(k);
+				}
+			}
+
+			SweepRuns(kit, ring, -0.1f, 1.2f, -1.2f, 0.5f, concrete, true, 0, -1, gaps, 1);
 			kit.Sweep(mark, -0.6f, 0.6f, 0, 0.03f, TownGrammar.Accent, true);
 			for (var k = 0; k < n; k += 4)
 			{
+				if (gaps.Contains(k) || gaps.Contains((k + n - 1) % n)) continue;
 				var p = ring[k];
 				kit.Post(p.x, p.y, p.z + 0.5f, p.z + 0.8f, 0.5f, TownGrammar.Lantern, 0);
 			}

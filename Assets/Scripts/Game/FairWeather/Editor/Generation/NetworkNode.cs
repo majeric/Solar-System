@@ -402,7 +402,9 @@ namespace FairWeather.Generation
 					});
 					var rise = port.height - Networks.PlatformHeight;
 					var run = rise * 1.6f;
-					var inset = port.radius - 3;
+					// The stairs start just outside the deck's edge, through a gap in its rim (they used to start 3 m in, and
+				// at their slope cut down through the deck and the rim)
+				var inset = port.radius + 0.1f;
 					foreach (var (end, side) in new[] { (1, 1), (-1, -1) })
 					{
 						var a = side * (_set.deckWidth / 2 - 2.5f);
