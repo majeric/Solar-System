@@ -14,8 +14,10 @@ namespace Asteroids
 	/// system, and the Scene view each see the rocks sized and culled for themselves. Behind the rocks, a faint sunlit
 	/// glow is ray-marched through the belt's volume (AsteroidBeltGlow.shader), so from afar the belt reads as a band
 	/// across the sky, not as more stars. Round the camera, inside the belt, a cube of gravel drifts with the rocks'
-	/// local flow. Only the handful of rocks near the ship or the astronaut become real objects with colliders
-	/// (AsteroidProxies), from the same orbits, so they can be bumped into and landed on.
+	/// local flow. The rocks are window dressing, all smaller than the ship; only the handful near the ship or the
+	/// astronaut become real objects with colliders (AsteroidProxies), from the same orbits, so they can be bumped into.
+	/// The few hills, one at the heart of each of the first families, are proper small bodies built the way Tumbling
+	/// Bean is, carried along their orbits the same way (AsteroidHills): they're what's landed on and flown to.
 	///
 	/// Everything is worked out relative to the sun's current position, never cached in world space, so the floating
 	/// origin (EndlessManager) can move the world under it at any time. The belt isn't a CelestialBody: the HUD and the
@@ -39,6 +41,7 @@ namespace Asteroids
 		public AsteroidOrbit[] Orbits { get; private set; }
 		public AsteroidMeshes.Rock[] RockMeshes { get; private set; }
 		public AsteroidProxies Proxies { get; private set; }
+		public AsteroidHills Hills { get; private set; }
 		public CelestialBody Sun => _sun;
 
 		/// Where the gaps are (semi-major axes, m), from the resonances with the planet outside the belt
@@ -210,6 +213,7 @@ namespace Asteroids
 			CreateGpuState(rockShader, dotShader, nearShader);
 			_albedo = MeanColour();
 			Proxies = new AsteroidProxies(this, _proxyMaterial);
+			Hills = new AsteroidHills(this);
 			_ready = true;
 		}
 
@@ -306,7 +310,8 @@ namespace Asteroids
 		/// Lays out every rock's orbit. Two kinds: loose rocks, each on its own orbit, and families (clumps). A family's
 		/// rocks all share one semi-major axis, so one period, and differ only in eccentricity, tilt and place: relative
 		/// to the family's centre each then circles on a small epicycle once an orbit, so a clump holds together for ever
-		/// instead of shearing out along the orbit. The first few families have a hill at their heart.
+		/// instead of shearing out along the orbit. The first few families have a hill at their heart: the first rocks
+		/// laid out, which AsteroidHills then builds as bodies.
 		private void Generate()
 		{
 			var s = settings;
@@ -770,6 +775,7 @@ namespace Asteroids
 			// The sun is where the n-body simulation has just put it for the end of this step: the kinematic rocks are
 			// moved to where they'll be then too
 			Proxies.Step(SimTime, _sun.SimPosition, _sun.SimVelocity);
+			Hills.Step(SimTime, _sun.SimPosition, _sun.SimVelocity);
 		}
 
 		/// The frame's shared state: the time the frame shows, the sun, the drawing settings and the gravel's drift. The
@@ -805,6 +811,7 @@ namespace Asteroids
 			var main = Camera.main;
 			if (main) DriftGravel(main.transform.position, _sunWorld, RenderTime - previous);
 			else _framesWithoutCamera++;
+			Hills.UpdateDetail(main);
 			_frameReady = true;
 		}
 
@@ -1094,7 +1101,7 @@ namespace Asteroids
 			for (var b = 0; b < _variants; b++) detailed += args[b].instanceCount;
 			for (var b = _variants; b < _variants * 2; b++) coarse += args[b].instanceCount;
 			text.Append($"for '{_lastCamera}': rocks {Orbits.Length}, detailed {detailed}, coarse {coarse} (with gravel), dots {args[_buckets - 1].instanceCount}, ");
-			text.Append($"real {Proxies.ActiveCount}, gaps at {string.Join(", ", Array.ConvertAll(Gaps, g => (g / 1000).ToString("N0")))} km. ");
+			text.Append($"real {Proxies.ActiveCount}, hills {Hills.Count}, gaps at {string.Join(", ", Array.ConvertAll(Gaps, g => (g / 1000).ToString("N0")))} km. ");
 			text.Append(Clearance);
 			return text.ToString();
 		}
@@ -1161,6 +1168,7 @@ namespace Asteroids
 		private void OnDestroy()
 		{
 			if (Instance == this) Instance = null;
+			Hills?.Dispose();
 			_orbitBuffer?.Release();
 			_phaseBuffer?.Release();
 			_hiddenBuffer?.Release();

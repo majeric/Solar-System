@@ -129,7 +129,7 @@ top. Order is by priority (the user can move anything up). Done items move to th
     frame-relative). Seen working to the home screen; save and load, settings and pause not yet tried in play. Known:
     menu text small; "UI Toolkit notes" in the agent's README (scratchpad/agents/frontend).
 
-11. **An asteroid belt** [checked] (Majeric, 2026-09-28): Performance is the open question. Original plan: Plan: the
+11. **An asteroid belt** [look] (Majeric, 2026-09-28): Performance is the open question. Original plan: Plan: the
     asteroids aren't n-body bodies. Each follows a fixed Kepler orbit (a function of time, like the monorail), so
     thousands cost no physics. A compute shader places them each frame and they're drawn with GPU instancing
     (`RenderMeshIndirect`): a few procedural rock meshes, points or tiny billboards in the far camera. Only the
@@ -159,6 +159,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
     many 'Belt hill' targets. Majeric (2026-09-29): fewer hills to target, generated the same way as Tumbling Bean (a
     real small body). The rest of the belt's rocks should always be smaller than the ship: window dressing. Later,
     with ship damage: local physics for the decorative rocks near the ship, dropped once you leave the area.
+    2026-09-29 (agent-built, installed and checked in play): 5 hills instead of 14, each a procedural body made with
+    Tumbling Bean's generator and settings (own seed each), moving on its family's fixed orbit as a kinematic body
+    with a collider, still a target; not an n-body body, since Cyclops would scatter it. Every other rock is now 1-6 m
+    in radius (at most 12 m across, under the 15 m ship); proxies within 600 m. To check in play: landing and walking
+    on a hill, the hold point off it, the band's look with the smaller rocks (glowStrength if faint), the load hitch,
+    and whether the hills' Tumbling Bean colours clash with the grey-brown rubble.
 
 12. **Air in the ship, and what's outside** [checked] (Majeric, 2026-09-28): Original request: The ship's readout says
     it has air when the ramp is closed; with the ramp open it says what's outside: no air in space or on an airless

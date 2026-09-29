@@ -9,8 +9,9 @@ namespace Asteroids
 	/// of the 40,000 before any orbit is worked out. Each rock found takes a body from a small pool: a kinematic
 	/// rigidbody with a convex collider and the rock's detailed mesh, moved every physics step to where its orbit puts it
 	/// at the end of the step (the same double-precision orbit the GPU draws in float, so the handover doesn't show), and
-	/// hidden from the GPU's drawing while it's real. A rock also pulls gently on the ship and the astronaut, with the
-	/// gravity of a rock as dense as Humble Abode, so a ship set down on it stays down.
+	/// hidden from the GPU's drawing while it's real. The hills aren't among them: they're bodies all the time
+	/// (AsteroidHills). Every rock and hill pulls gently on the ship and the astronaut, with the gravity of a rock as
+	/// dense as Humble Abode, so a ship set down on a hill stays down.
 	public class AsteroidProxies
 	{
 		private readonly AsteroidBelt _belt;
@@ -84,7 +85,7 @@ namespace Asteroids
 				proxy.Rigidbody.MoveRotation(orbit.Rotation(time));
 				proxy.Velocity = (sunVelocity + velocity).ToVector3();
 				proxy.AngularVelocity = orbit.AngularVelocity;
-				Pull(proxy, world);
+				Pull(world, proxy.MeanRadius);
 			}
 		}
 
@@ -102,6 +103,10 @@ namespace Asteroids
 		{
 			var settings = _belt.settings;
 			var orbits = _belt.Orbits;
+			// The hills made as bodies (the first rocks) are real all the time, so they're never looked for
+			var first = _belt.Hills?.Count ?? 0;
+			// The largest rock looked for: an ordinary rock, or a hill that stayed a rock (no template to build it from)
+			var largest = first > 0 || settings.hills <= 0 ? settings.maxRadius : Mathf.Max(settings.maxRadius, settings.hillRadius.y);
 			_candidateCount = 0;
 
 			for (var f = 0; f < _focusCount; f++)
@@ -110,14 +115,14 @@ namespace Asteroids
 				var relative = new Vector3d(focus) - sunPosition;
 				_belt.ToBeltPlane(relative, out var r, out var height, out var longitude);
 				// Nowhere near the belt: nothing to look for (the outermost rock's orbit reaches a*(1+e))
-				var outer = settings.outerRadius * (1 + settings.maxEccentricity) + settings.edgeWidth * 2 + settings.hillRadius.y + settings.proxyRange;
-				var inner = settings.innerRadius * (1 - settings.maxEccentricity) - settings.edgeWidth * 2 - settings.hillRadius.y - settings.proxyRange;
+				var outer = settings.outerRadius * (1 + settings.maxEccentricity) + settings.edgeWidth * 2 + largest + settings.proxyRange;
+				var inner = settings.innerRadius * (1 - settings.maxEccentricity) - settings.edgeWidth * 2 - largest - settings.proxyRange;
 				if (r > outer || r < inner) continue;
 				// Moving fast (cruise), look further, so a rock can't slip in between two scans
 				var speed = (_focus[f].linearVelocity - _belt.FlowVelocity(relative).ToVector3()).magnitude;
 				var range = settings.proxyRange + speed * settings.scanInterval * 2;
 
-				for (var i = 0; i < orbits.Length; i++)
+				for (var i = first; i < orbits.Length; i++)
 				{
 					ref var o = ref orbits[i];
 					var reach = range + o.radius;
@@ -226,13 +231,13 @@ namespace Asteroids
 			ActiveCount--;
 		}
 
-		/// The rock's own gravity on the ship and the astronaut (a body that's parked, so kinematic, is left alone). Only
-		/// the rock pulls: the rocks don't feel the planets, and the ship does, but in the belt the planets' pull differs
-		/// from the sun's by a hundredth of a m/s² or so, which a rock of a few tens of metres or more outweighs.
-		private void Pull(AsteroidProxy proxy, Vector3 centre)
+		/// A rock's or a hill's own gravity on the ship and the astronaut (a body that's parked, so kinematic, is left
+		/// alone), from its centre and mean radius. Only the rock pulls: the rocks don't feel the planets, and the ship
+		/// does, but in the belt the planets' pull differs from the sun's by a hundredth of a m/s² or so, which a hill
+		/// outweighs hundreds of times over. (A small rock's pull is about as slight, but nothing lands on those.)
+		internal void Pull(Vector3 centre, float radius)
 		{
 			var settings = _belt.settings;
-			var radius = proxy.MeanRadius;
 			var surfaceGravity = settings.gravityPerMetre * radius;
 			for (var f = 0; f < _focusCount; f++)
 			{

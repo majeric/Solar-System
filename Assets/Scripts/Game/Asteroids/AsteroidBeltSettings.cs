@@ -44,14 +44,24 @@ namespace Asteroids
 		[Range(0, 1)] public float clumpShare = 0.45f;
 		[Tooltip("A clump's size (m): its rocks wander this far from its centre, radially and in height; twice as far along the orbit")]
 		public Vector2 clumpRadius = new(1_500, 5_000);
-		[Tooltip("The smallest and largest ordinary rocks (radius, m)")]
-		public float minRadius = 12;
-		public float maxRadius = 1_800;
-		[Tooltip("Power-law slope of the sizes: lower means more big rocks (the real belt is about 2.5; stylised flatter)")]
-		public float sizeSlope = 1.5f;
-		[Tooltip("A few hills, each at the heart of a clump (radius range, m)")]
-		public int hills = 14;
+		// The rocks are window dressing and always smaller than the ship (about 15 m long): a rock's radius is its largest
+		// extent, so the biggest is 12 m across. The hills are the only things in the belt bigger than the ship
+		[Tooltip("The smallest and largest ordinary rocks (radius, m: the largest extent from the centre). Keep the largest " +
+		         "under half the ship's length")]
+		public float minRadius = 1;
+		public float maxRadius = 6;
+		[Tooltip("Power-law slope of the sizes: lower means more big rocks (the real belt is about 2.5; stylised flatter). " +
+		         "At 1.2 over 1-6 m, half the rocks are under 1.6 m and about one in twelve over 4 m")]
+		public float sizeSlope = 1.2f;
+		[Tooltip("A few hills, each at the heart of a clump: proper small bodies, built like Tumbling Bean (AsteroidHills), " +
+		         "that can be landed on and flown to (radius before the terrain is built, m)")]
+		public int hills = 5;
 		public Vector2 hillRadius = new(2_500, 4_500);
+		[Tooltip("The body whose shape and shading the hills copy, each with its own seed")]
+		public string hillTemplate = "Tumbling Bean";
+		[Tooltip("The hills' mesh resolutions (as a body's generator has them): lower than Tumbling Bean's, since they're " +
+		         "several and built at load")]
+		public CelestialBodyGenerator.ResolutionSettings hillResolution = new() { lod0 = 300, lod1 = 100, lod2 = 50, collider = 150 };
 		[Tooltip("How many different rock shapes (meshes)")]
 		[Range(1, 8)] public int meshVariants = 5;
 		[Tooltip("The rocks' colours (a clump shares one: a family is made of the same stuff)")]
@@ -124,7 +134,7 @@ namespace Asteroids
 
 		[Header("Near the ship (real rocks)")]
 		[Tooltip("Rocks whose surface comes within this of the ship or the astronaut become real objects with colliders (m)")]
-		public float proxyRange = 3_000;
+		public float proxyRange = 600;
 		[Range(4, 128)] public int maxProxies = 40;
 		[Tooltip("How often the belt looks for rocks coming near (s)")]
 		public float scanInterval = 0.2f;

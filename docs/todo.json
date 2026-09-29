@@ -296,7 +296,7 @@
         {
           "id": "11",
           "title": "An asteroid belt",
-          "status": "checked",
+          "status": "look",
           "requestedBy": "Majeric",
           "date": "2026-09-28",
           "updated": "2026-09-29",
@@ -326,6 +326,10 @@
             {
               "date": "2026-09-29",
               "text": "Majeric (2026-09-29): fewer hills to target, generated the same way as Tumbling Bean (a real small body). The rest of the belt's rocks should always be smaller than the ship: window dressing. Later, with ship damage: local physics for the decorative rocks near the ship, dropped once you leave the area."
+            },
+            {
+              "date": "2026-09-29",
+              "text": "2026-09-29 (agent-built, installed and checked in play): 5 hills instead of 14, each a procedural body made with Tumbling Bean's generator and settings (own seed each), moving on its family's fixed orbit as a kinematic body with a collider, still a target; not an n-body body, since Cyclops would scatter it. Every other rock is now 1-6 m in radius (at most 12 m across, under the 15 m ship); proxies within 600 m. To check in play: landing and walking on a hill, the hold point off it, the band's look with the smaller rocks (glowStrength if faint), the load hitch, and whether the hills' Tumbling Bean colours clash with the grey-brown rubble."
             }
           ],
           "files": [
