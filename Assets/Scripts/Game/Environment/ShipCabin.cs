@@ -1,0 +1,196 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// The ship's cabin as a space of its own. Shut, it holds the life support's air, whatever is outside. Open, it takes
+/// whatever is outside the hatch: vacuum in space or on an airless body, the planet's air, and a liquid or a star's
+/// plasma pours in and fills it (a few seconds to fill; once shut again, the pumps clear it). Surroundings.At asks
+/// here for any point inside the cabin; CabinFlood draws the liquid filling it.
+/// Added to the ship when a scene loads.
+[RequireComponent(typeof(Ship))]
+public class ShipCabin : MonoBehaviour
+{
+	public static ShipCabin Instance { get; private set; }
+
+	[Tooltip("Seconds for a liquid (or plasma) to fill the cabin through the open hatch")]
+	public float fillTime = 3;
+	[Tooltip("Seconds for the pumps to clear it once the hatch is shut")]
+	public float drainTime = 8;
+
+	private Ship _ship;
+	private readonly List<Collider> _hull = new();
+	private Bounds _localBounds;
+	private float _reach;
+	private float _flood;
+	private Surroundings.Conditions _floodedWith;
+	private Surroundings.Conditions _conditions;
+
+	// The last containment test, as the HUD, the flood effect and sound may ask about the same point in a frame
+	private int _testFrame = -1;
+	private Vector3 _testPoint;
+	private bool _testInside;
+
+	private static readonly Vector3[] Axes = { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back };
+
+	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+	private static void Install()
+	{
+		UnityEngine.SceneManagement.SceneManager.sceneLoaded -= OnSceneLoaded;
+		UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
+		AddToShip();
+	}
+
+	private static void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
+	{
+		AddToShip();
+	}
+
+	private static void AddToShip()
+	{
+		var ship = FindFirstObjectByType<Ship>();
+		if (ship && !ship.GetComponent<ShipCabin>()) ship.gameObject.AddComponent<ShipCabin>();
+	}
+
+	/// Whether the cabin is closed to the outside. The hatch decides it for now; when the iris-door airlock replaces
+	/// the hatch, this is the one place to change
+	public bool Sealed => !_ship.HatchOpen;
+
+	public Ship Ship => _ship;
+
+	/// What the cabin is full of now
+	public Surroundings.Conditions Conditions => _conditions;
+
+	/// How full of liquid (or plasma) the cabin is, 0..1, and with what
+	public float Flood => _flood;
+	public Surroundings.Conditions FloodedWith => _floodedWith;
+
+	/// Where the outside gets in: the door
+	public Vector3 HatchPoint => _ship.DoorTransform ? _ship.DoorTransform.position : transform.position;
+
+	private void OnEnable()
+	{
+		Instance = this;
+	}
+
+	private void OnDisable()
+	{
+		if (Instance == this) Instance = null;
+	}
+
+	private void Awake()
+	{
+		_ship = GetComponent<Ship>();
+	}
+
+	private void Start()
+	{
+
+		// The hull: the ship's own solid colliders (its triggers are the interactables)
+		var body = _ship.Rigidbody;
+		var min = Vector3.one * float.MaxValue;
+		var max = Vector3.one * float.MinValue;
+		foreach (var collider in GetComponentsInChildren<Collider>(true))
+		{
+			if (collider.isTrigger || (body && collider.attachedRigidbody && collider.attachedRigidbody != body)) continue;
+			_hull.Add(collider);
+
+			// Its extent in the ship's own frame, from the corners of its world box (a loose fit, only a first check)
+			var bounds = collider.bounds;
+			if (bounds.size == Vector3.zero) continue;
+			for (var i = 0; i < 8; i++)
+			{
+				var corner = bounds.center + Vector3.Scale(bounds.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+				var local = transform.InverseTransformPoint(corner);
+				min = Vector3.Min(min, local);
+				max = Vector3.Max(max, local);
+			}
+		}
+
+		if (min.x <= max.x)
+		{
+			_localBounds.SetMinMax(min, max);
+			_reach = _localBounds.size.magnitude;
+		}
+
+		_conditions = Surroundings.SealedCabin(transform.position);
+	}
+
+	private void Update()
+	{
+		if (!_ship) return;
+
+		// A liquid, a gas giant's gas or a star's plasma at the open hatch pours in; shut, the pumps clear it
+		var outside = Surroundings.Outside(HatchPoint);
+		var pouring = !Sealed && outside.Fills;
+		if (pouring) _floodedWith = outside;
+		_flood = Mathf.MoveTowards(_flood, pouring ? 1 : 0, Time.deltaTime / Mathf.Max(0.01f, pouring ? fillTime : drainTime));
+
+		if (!Sealed)
+		{
+			// Open: the outside's conditions, though in vacuum the cabin's walls keep the life support's warmth for a while
+			_conditions = outside;
+			if (outside.medium == Medium.Vacuum) _conditions.surfaceTemperature = Surroundings.CabinTemperature;
+		}
+		else if (_flood > 0.5f)
+		{
+			_conditions = _floodedWith;
+		}
+		else
+		{
+			_conditions = Surroundings.SealedCabin(transform.position);
+		}
+
+		_conditions.inCabin = true;
+		_conditions.cabinSealed = Sealed;
+	}
+
+	/// Whether a physics position (a rigidbody's) is inside the cabin: within the hull on at least five of the six
+	/// sides, measured along the ship's own axes. The sixth side allows for the open hatch (or the windscreen, which is
+	/// switched off while piloting). Only the ship's colliders count, so the ground under a parked ship doesn't.
+	public bool Contains(Vector3 point)
+	{
+		if (!_ship || _hull.Count == 0) return false;
+		if (_testFrame == Time.frameCount && _testPoint == point) return _testInside;
+
+		var rb = _ship.Rigidbody;
+		var position = rb ? rb.position : transform.position;
+		var rotation = rb ? rb.rotation : transform.rotation;
+		var inside = false;
+		var local = Quaternion.Inverse(rotation) * (point - position);
+		var scale = transform.lossyScale;
+		local = new Vector3(local.x / scale.x, local.y / scale.y, local.z / scale.z);
+		if (_localBounds.Contains(local))
+		{
+			var enclosed = 0;
+			foreach (var axis in Axes)
+			{
+				var ray = new Ray(point, rotation * axis);
+				foreach (var collider in _hull)
+				{
+					if (collider && collider.enabled && collider.gameObject.activeInHierarchy && collider.Raycast(ray, out _, _reach))
+					{
+						enclosed++;
+						break;
+					}
+				}
+			}
+
+			inside = enclosed >= 5;
+		}
+
+		_testFrame = Time.frameCount;
+		_testPoint = point;
+		_testInside = inside;
+		return inside;
+	}
+
+	/// Contains, for a rendered position (the camera's): the rendered ship trails its physics pose by up to a step,
+	/// which at orbital speeds is more than the cabin's length, so the point is carried from the one to the other
+	public bool ContainsRendered(Vector3 point)
+	{
+		if (!_ship) return false;
+		var rb = _ship.Rigidbody;
+		if (!rb) return Contains(point);
+		var local = Quaternion.Inverse(transform.rotation) * (point - transform.position);
+		return Contains(rb.position + rb.rotation * local);
+	}
+}
