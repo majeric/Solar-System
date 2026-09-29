@@ -395,9 +395,10 @@ Majeric's direction for what the game becomes. Not yet broken into tasks; each n
   plank's foot. Something the earlier tests set up (where the player starts, the ship's pose or the door's blocker)
   isn't set up by the test itself. 2026-09-29: also failed once in the full suite (1.3 m short of the ground past the
   plank's foot), then passed on the rerun: intermittent as well as order-dependent.
-- **HUD text runs past its panel** [bug] (Majeric, 2026-09-29): Some text is wider than the panel box around it, e.g.
-  'Elevator dock (Humble Abode)  20.93 Mm' in the Targets list. Panels should grow to fit, or long names wrap or
-  shorten.
+- **HUD text runs past its panel** [fixed] (Majeric, 2026-09-29): Some text is wider than the panel box around it,
+  e.g. 'Elevator dock (Humble Abode)  20.93 Mm' in the Targets list. Panels should grow to fit, or long names wrap or
+  shorten. Fixed (2026-09-29): HUD panels are at least 290 px wide and grow to their longest line; the right-hand
+  panels (Suit, Target) grow leftwards.
 - **Hard-landing test depends on test order** [bug] (2026-09-29): 'Land hard on a roof pad' fails every time run alone
   (comes to rest 1.1-1.7 m below the parked height), also on the committed code; once in the full suite it came to
   rest tilted 15 deg. Like the walk-out test, it relies on what earlier tests set up.

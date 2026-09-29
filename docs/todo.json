@@ -813,10 +813,17 @@
         {
           "id": "bug-hud-text-runs-past-its",
           "title": "HUD text runs past its panel",
-          "status": "bug",
+          "status": "fixed",
           "requestedBy": "Majeric",
           "date": "2026-09-29",
-          "body": "Some text is wider than the panel box around it, e.g. 'Elevator dock (Humble Abode)  20.93 Mm' in the Targets list. Panels should grow to fit, or long names wrap or shorten."
+          "updated": "2026-09-29",
+          "body": "Some text is wider than the panel box around it, e.g. 'Elevator dock (Humble Abode)  20.93 Mm' in the Targets list. Panels should grow to fit, or long names wrap or shorten.",
+          "notes": [
+            {
+              "date": "2026-09-29",
+              "text": "Fixed (2026-09-29): HUD panels are at least 290 px wide and grow to their longest line; the right-hand panels (Suit, Target) grow leftwards."
+            }
+          ]
         },
         {
           "id": "bug-hardlanding-test-depends-on-test",

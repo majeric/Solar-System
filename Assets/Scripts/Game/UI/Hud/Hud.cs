@@ -267,7 +267,7 @@ public class Hud : MonoBehaviour
 		suit.Add(($"Cats rescued  {CatRescue.Rescued}/{CatRescue.Total}", false));
 		if (Time.time - CatRescue.LastRescueTime < 5) suit.Add(($"Rescued a cat from {CatRescue.LastRescue}", false));
 
-		var suitRect = DrawPanel(new Vector2(size.x - PanelInset - PanelWidth, size.y * 0.5f + 110), "Suit", suit);
+		var suitRect = DrawPanel(new Vector2(size.x - PanelInset - PanelWidth, size.y * 0.5f + 110), "Suit", suit, true);
 		// Jetpack fuel bar, on the third row
 		var bar = new Rect(suitRect.xMin + 110, RowTop(suitRect, 2) - 14, 140, 8);
 		_canvas.Box(bar, dim, 1);
@@ -357,11 +357,16 @@ public class Hud : MonoBehaviour
 	private const float PanelWidth = 290;
 	private const float RowHeight = 24;
 
-	/// A titled panel of rows, its top-left at topLeft, as tall as its rows need; returns its rectangle
-	private Rect DrawPanel(Vector2 topLeft, string title, List<(string text, bool warn)> rows)
+	/// A titled panel of rows, its top-left at topLeft, as tall as its rows need and at least PanelWidth wide, wider
+	/// if a row needs it (a long target name ran past the edge); a right-hand panel grows leftwards. Returns its rectangle
+	private Rect DrawPanel(Vector2 topLeft, string title, List<(string text, bool warn)> rows, bool alignRight = false)
 	{
 		var height = 40 + rows.Count * RowHeight + 8;
-		var rect = new Rect(topLeft.x, topLeft.y - height, PanelWidth, height);
+		var width = PanelWidth;
+		width = Mathf.Max(width, TextWidth(title, 16) + 28);
+		foreach (var (label, _) in rows) width = Mathf.Max(width, TextWidth(label, 15) + 28);
+		var left = alignRight ? topLeft.x + PanelWidth - width : topLeft.x;
+		var rect = new Rect(left, topLeft.y - height, width, height);
 		_canvas.Panel(rect, line);
 		var x = rect.xMin + 14;
 		var y = rect.yMax - 12;
@@ -375,6 +380,9 @@ public class Hud : MonoBehaviour
 
 		return rect;
 	}
+
+	/// Roughly how wide a line of the HUD's text is: IBM Plex Sans averages a little over half an em per character
+	private static float TextWidth(string s, float size) => string.IsNullOrEmpty(s) ? 0 : s.Length * size * 0.56f;
 
 	/// Top of a panel row (0 = first row under the title)
 	private static float RowTop(Rect panel, int row)
@@ -664,7 +672,7 @@ public class Hud : MonoBehaviour
 		{
 			rows.Add(($"Day length  {FormatTime(Mathf.Abs(rotation.Period))}", false));
 		}
-		DrawPanel(new Vector2(size.x - PanelInset - PanelWidth, size.y * 0.5f + 190), $"Target  {body.bodyName}", rows);
+		DrawPanel(new Vector2(size.x - PanelInset - PanelWidth, size.y * 0.5f + 190), $"Target  {body.bodyName}", rows, true);
 	}
 
 	/// A place that isn't a body (the elevator dock, a belt hill): how far, and how fast we're closing on it, measured
@@ -697,7 +705,7 @@ public class Hud : MonoBehaviour
 			rows.Add(($"Size  {FormatDistance(place.Radius * 2)} across", false));
 		}
 
-		DrawPanel(new Vector2(size.x - PanelInset - PanelWidth, size.y * 0.5f + 190), $"Target  {place.Name}", rows);
+		DrawPanel(new Vector2(size.x - PanelInset - PanelWidth, size.y * 0.5f + 190), $"Target  {place.Name}", rows, true);
 	}
 
 	private void DrawBar(Vector2 centre, string message, bool warn)
