@@ -33,7 +33,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
      corner kept. Mount Harting Path is joined and no longer among the steep paths; cut-off ways 4 -> 2 (an orchard
      track and a footbridge, 74 m and 60 m); main network 48.4 -> 49.0 km of 49.2. Holly Edge Path is joined but its
      peak is steeper than walkable from every side (200 m up over about 100 m): it needs stairs. Plots that don't fit
-     (1,107) still to do.
+     (1,107) still to do. Plots (2026-09-29): the 1,107 were mostly search attempts (villas tried every 6 m along
+     streets, hangars at up to 36 spots per pad), each counted as a failure even when the next spot fitted. Now only
+     unmet demand counts: 128 (92 optional villas round close ends, 10 farmyards, 7 playgrounds, 5 civic halls, 5 pads
+     with no hangar, 4 sports fields). Left for 1d: stairs for Holly Edge, the two short cut-off ways, and room for
+     the 5 hangars and the farmyards.
    - **1e. Gaps in the skywalk's railing** [checked]: The skywalk's glass railing has no gap where a link from a
      building meets it. Fixed (2026-09-29): FairWeatherStructures.Way sweeps a skywalk's railings along a copy of the
      way with points at each link join's gap ends (3.1 m) and leaves the gap out on the building's side; checked at

@@ -289,8 +289,11 @@ namespace FairWeather.Generation
 				return p;
 			}
 
-			/// Try a plot, then smaller versions of it; place the first that is free
-			private Parcels.Parcel TryPlace(Parcels.Parcel p, float margin, float gap, string name = null, float shrink = 0.8f, int tries = 3, float maxSlope = 14)
+			/// Try a plot, then smaller versions of it; place the first that is free. record: count it as a plot that
+			/// didn't fit if none is free (false when trying one spot of many, where the next spot may do: a search
+			/// records its own failure once, if it ends with nothing placed)
+			private Parcels.Parcel TryPlace(Parcels.Parcel p, float margin, float gap, string name = null, float shrink = 0.8f, int tries = 3, float maxSlope = 14,
+				bool record = true)
 			{
 				for (var k = 0; k < tries; k++)
 				{
@@ -300,7 +303,7 @@ namespace FairWeather.Generation
 					if (p.round) p.halfDepth = p.halfLength;
 				}
 
-				_out.failed.Add(new Vector3(p.s, p.a, (int)p.kind));
+				if (record) _out.failed.Add(new Vector3(p.s, p.a, (int)p.kind));
 				return null;
 			}
 
@@ -370,10 +373,12 @@ namespace FairWeather.Generation
 						{
 							var needle = Plot(Kind.NeedleTower, station.s + offset, side * (frontNear + frontFar) / 2, 34, 34, yaw, true);
 							if (!Within(needle.s, s0 + 20, s1 - 20)) continue;
-							if (TryPlace(needle, 2, 4, _land.cities[city].name + " Needle", 0.85f, 2) == null) continue;
+							if (TryPlace(needle, 2, 4, _land.cities[city].name + " Needle", 0.85f, 2, record: false) == null) continue;
 							needles.Add(city);
 							break;
 						}
+
+						if (!needles.Contains(city)) _out.failed.Add(new Vector3(station.s, side * (frontNear + frontFar) / 2, (int)Kind.NeedleTower));
 					}
 
 					var frontA = new Vector2(_ways.skywalkInner + _ways.skywalkWander + _ways.skywalkWidth / 2 + 2,
@@ -434,7 +439,7 @@ namespace FairWeather.Generation
 
 			private Parcels.Parcel TryCity(Parcels.Parcel p)
 			{
-				var placed = TryPlace(p, _set.wayMargin, _set.plotGap.x, null, 0.8f, 3, 10);
+				var placed = TryPlace(p, _set.wayMargin, _set.plotGap.x, null, 0.8f, 3, 10, false);
 				if (placed != null && placed.kind is Kind.TerracedTower or Kind.GlassTower or Kind.MidRise or Kind.Dome) LinkSkywalk(placed);
 				return placed;
 			}
@@ -531,7 +536,7 @@ namespace FairWeather.Generation
 								var yaw = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + (sideOf > 0 ? 180 : 0);
 								var lot = Plot(terrace ? Kind.Terrace : Kind.Villa, centre.x, centre.y, lotLength, lotDepth, yaw);
 								lot.units = units;
-								if (CellAt(lot.s, lot.a).use == Use.Suburb && TryPlace(lot, 1.5f, 3, null, 0.85f, 2) != null)
+								if (CellAt(lot.s, lot.a).use == Use.Suburb && TryPlace(lot, 1.5f, 3, null, 0.85f, 2, record: false) != null)
 								{
 									travelled += lotLength + Range(3, 7) * (1 + 1.5f * fromTown);
 								}
@@ -557,7 +562,7 @@ namespace FairWeather.Generation
 						var centre = new Vector2(end.x, end.y) + outDir * (route.endCircle + _set.frontGarden + 8);
 						var crescent = Plot(Kind.Crescent, centre.x, centre.y, Range(34, 46), 16, baseYaw - 90 + 180);
 						crescent.units = _rng.Next(5, 9);
-						if (TryPlace(crescent, 1.5f, 3, null, 0.85f, 2) != null) continue;
+						if (TryPlace(crescent, 1.5f, 3, null, 0.85f, 2, record: false) != null) continue;
 					}
 
 					foreach (var turn in new[] { -70f, 0f, 70f })
@@ -635,8 +640,10 @@ namespace FairWeather.Generation
 						var r = TerrainShape.Shore(lake, ds, da, k);
 						var yaw = angle * Mathf.Rad2Deg + 90;   // front towards the lake's centre
 						var boathouse = Plot(Kind.Boathouse, lake.s + ds * (r * lake.stretch + 6), lake.a + da * (r + 6), 12, 9, yaw);
-						if (TryPlace(boathouse, 0.5f, 3, lake.name + " Boathouse", 1, 1) != null) break;
+						if (TryPlace(boathouse, 0.5f, 3, lake.name + " Boathouse", 1, 1, record: false) != null) break;
 					}
+
+					if (!_out.parcels.Exists(p => p.name == lake.name + " Boathouse")) _out.failed.Add(new Vector3(lake.s, lake.a, (int)Kind.Boathouse));
 				}
 
 				// A hut near each summit, where its path ends
@@ -658,13 +665,20 @@ namespace FairWeather.Generation
 					foreach (var kind in kinds)
 					{
 						var size = kind switch { Kind.Pavilion => new Vector2(12, 12), Kind.Playground => new Vector2(22, 18), _ => new Vector2(8, 8) };
+						var placedOne = false;
 						foreach (var p in loop.OrderBy(_ => _rng.Next()).Take(12))
 						{
 							var toCentre = new Vector2(RingSpace.Delta(p.x, cell.s), cell.a - p.y).normalized;
 							var centre = new Vector2(p.x, p.y) + toCentre * (_ways.pathWidth / 2 + 3 + size.y / 2);
 							var yaw = Mathf.Atan2(toCentre.y, toCentre.x) * Mathf.Rad2Deg - 90 + 180;
-							if (TryPlace(Plot(kind, centre.x, centre.y, size.x, size.y, yaw), 1, 4, null, 1, 1) != null) break;
+							if (TryPlace(Plot(kind, centre.x, centre.y, size.x, size.y, yaw), 1, 4, null, 1, 1, record: false) != null)
+							{
+								placedOne = true;
+								break;
+							}
 						}
+
+						if (!placedOne) _out.failed.Add(new Vector3(cell.s, cell.a, (int)kind));
 					}
 				}
 			}
@@ -851,13 +865,13 @@ namespace FairWeather.Generation
 						var centre = new Vector2(port.s, port.a) + dir * (port.radius + gap + 12);
 						var yaw = Mathf.Atan2(-dir.y, -dir.x) * Mathf.Rad2Deg - 90;   // its front (doors) facing the pad
 						var hangar = Plot(Kind.Hangar, centre.x, centre.y, 34, 24, yaw);
-						if (TryPlace(hangar, 1, 4, port.name + " Hangar", 0.9f, 2, 8) == null) continue;
+						if (TryPlace(hangar, 1, 4, port.name + " Hangar", 0.9f, 2, 8, false) == null) continue;
 						hangarDone = true;
 						var sideways = new Vector2(-dir.y, dir.x);
 						var next = centre + sideways * (17 + 6 + 10);
 						var kind = port.inCity ? Kind.Terminal : Kind.Depot;
 						var size = port.inCity ? new Vector2(30, 20) : new Vector2(20, 16);
-						if (TryPlace(Plot(kind, next.x, next.y, size.x, size.y, yaw), 1, 4, port.name + (port.inCity ? " Terminal" : ""), 0.9f, 2, 8) == null)
+						if (TryPlace(Plot(kind, next.x, next.y, size.x, size.y, yaw), 1, 4, port.name + (port.inCity ? " Terminal" : ""), 0.9f, 2, 8, false) == null)
 						{
 							next = centre - sideways * (17 + 6 + 10);
 							TryPlace(Plot(kind, next.x, next.y, size.x, size.y, yaw), 1, 4, port.name + (port.inCity ? " Terminal" : ""), 0.9f, 2, 8);
@@ -866,7 +880,11 @@ namespace FairWeather.Generation
 						break;
 					}
 
-					if (!hangarDone) Debug.LogWarning($"Fair Weather parcels: no room for {port.name}'s hangar");
+					if (!hangarDone)
+					{
+						Debug.LogWarning($"Fair Weather parcels: no room for {port.name}'s hangar");
+						_out.failed.Add(new Vector3(port.s, port.a, (int)Kind.Hangar));
+					}
 				}
 			}
 		}

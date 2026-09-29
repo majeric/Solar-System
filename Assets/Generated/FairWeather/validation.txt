@@ -1,4 +1,4 @@
-Fair Weather validation, 2026-09-29 09:37
+Fair Weather validation, 2026-09-29 10:00
 
 SLOPES: 38 paths have stretches steeper than 1 in 8 (1357 m of 33.4 km checked)
   1 in 0.3  Holly Edge Path  at s 1797, a -157
@@ -32,25 +32,15 @@ REACHABILITY: 7 separate networks on foot alone; with the monorail joining the s
   cut off: 1 ways, 74 m, e.g. Thorndenley Orchards Track at s 6706, a 116
   cut off: 1 ways, 60 m, e.g. Nesswood Bridge at s 6350, a -30
 
-PLOTS: 1107 wanted but didn't fit (no free, level spot); 408 placed
-  Villa: 474
-  Hangar: 231
-  Playground: 84
-  Terrace: 58
-  TerracedTower: 52
-  MidRise: 51
-  CityGarden: 46
-  Pavilion: 26
-  GlassTower: 23
-  Dome: 23
+PLOTS: 128 wanted but didn't fit (no free, level spot); 408 placed
+  Villa: 92
   Farmyard: 10
-  Crescent: 6
+  Playground: 7
+  Hangar: 5
   Civic: 5
-  PicnicShelter: 5
-  Boathouse: 4
   SportsField: 4
   TransitEntrance: 1
-  NeedleTower: 1
   Homestead: 1
+  Pavilion: 1
   Sculpture: 1
   Hatch: 1
