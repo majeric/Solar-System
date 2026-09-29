@@ -370,6 +370,14 @@ Majeric's direction for what the game becomes. Not yet broken into tasks; each n
 - **Petting cats** is a necessary game mechanic. To figure out: how you pet one (hold a button while looking at it?),
   how the cat responds (purring from the cat sounds, leaning in, a slow blink, rolling over), and whether it matters
   to anything (a rescued cat's trust, ship morale in cozy mode).
+- **Solar array opens and closes: a puzzle to power up Fair Weather** (Majeric, 2026-09-29): An open and close
+  animation for Fair Weather's solar array (the petals folding in along the mast, and unfolding into the flower facing
+  the sun), as a puzzle: restoring it powers the station up. Fits the gameplan's 'Restoring the solar array unfolds
+  the panels and powers the station'. The Solar Array Workshop is the place to build and tune the fold. 2026-09-29:
+  the animation is built: SolarFlower folds the head like a fan, each petal turning edge-on then swinging forward into
+  a bud towards the sun (swung back, the 650 m petals would reach the mast); opening reverses it; the truss and stays
+  show only fully open. SolarArray.openness (0 bud, 1 open) and SolarArray.Fold(open) over foldTime (40 s); the Solar
+  Array Workshop has an openness slider and a play-the-fold toggle. The puzzle that drives it is still to design.
 
 ## Open bugs
 

@@ -16,14 +16,21 @@ public class SolarArrayWorkshop : MonoBehaviour
 	public float outerRadius = 720;
 	[Tooltip("How far the petal tips curl forward, towards the sun")]
 	public float cup = 70;
+	[Tooltip("0 folded shut into a bud, 1 open to the sun")]
+	[Range(0, 1)] public float openness = 1;
+	[Tooltip("Play the fold: close and open again, over and over (seconds each way)")]
+	public bool playFold;
+	public float foldTime = 6;
 	[Tooltip("The sun's light, which the head turns to face")]
 	public Light sun;
 	public Material panel;
 	public Material frame;
 
 	private Transform _elbow, _head;
-	private Mesh _elbowMesh, _headMesh;
+	private Mesh _elbowMesh;
+	private SolarFlower _flower;
 	private bool _dirty = true;
+	private float _foldTarget;
 
 	private void OnValidate() => _dirty = true;
 
@@ -35,6 +42,13 @@ public class SolarArrayWorkshop : MonoBehaviour
 	{
 		if (_dirty) Rebuild();
 		if (!_head) return;
+		if (playFold)
+		{
+			if (Mathf.Approximately(openness, _foldTarget)) _foldTarget = _foldTarget > 0.5f ? 0 : 1;
+			openness = Mathf.MoveTowards(openness, _foldTarget, Time.deltaTime / Mathf.Max(0.1f, foldTime));
+		}
+
+		_flower.SetOpenness(openness);
 		// The head looks at the sun: against the light's direction
 		var toSun = sun ? -sun.transform.forward : Vector3.forward;
 		_elbow.SetPositionAndRotation(transform.position, Quaternion.LookRotation(Vector3.ProjectOnPlane(toSun, Vector3.up).normalized, Vector3.up));
@@ -46,9 +60,10 @@ public class SolarArrayWorkshop : MonoBehaviour
 		_dirty = false;
 		Clear();
 		_elbowMesh = SolarArray.BuildElbow(mastRadius);
-		_headMesh = SolarArray.BuildHead(boomLength, petals, innerRadius, Mathf.Max(innerRadius + 10, outerRadius), cup);
 		_elbow = Part("Elbow", _elbowMesh);
-		_head = Part("Flower Head", _headMesh);
+		_flower = new SolarFlower(transform, "Flower Head", boomLength, petals, innerRadius, Mathf.Max(innerRadius + 10, outerRadius), cup,
+			frame, panel, HideFlags.DontSave);
+		_head = _flower.Head;
 	}
 
 	private Transform Part(string name, Mesh mesh)
@@ -62,16 +77,20 @@ public class SolarArrayWorkshop : MonoBehaviour
 
 	private void Clear()
 	{
+		var meshes = new System.Collections.Generic.HashSet<Mesh> { _elbowMesh };
 		foreach (var t in new[] { _elbow, _head })
 		{
-			if (t) DestroyImmediate(t.gameObject);
+			if (!t) continue;
+			foreach (var f in t.GetComponentsInChildren<MeshFilter>(true)) meshes.Add(f.sharedMesh);
+			DestroyImmediate(t.gameObject);
 		}
 
-		foreach (var m in new[] { _elbowMesh, _headMesh })
+		foreach (var m in meshes)
 		{
 			if (m) DestroyImmediate(m);
 		}
 
 		_elbow = _head = null;
+		_flower = null;
 	}
 }

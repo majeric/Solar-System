@@ -29,7 +29,14 @@ namespace FairWeather
 		[Tooltip("The white frames, spines, mast and boom")]
 		public Material frame;
 
+		[Tooltip("How far the flower is open: 0 folded shut into a bud, 1 open to the sun. Restoring it is to be a puzzle")]
+		[Range(0, 1)] public float openness = 1;
+		[Tooltip("How long a full open or close takes, seconds")]
+		public float foldTime = 40;
+
 		private SpinHabitat _habitat;
+		private SolarFlower _flower;
+		private float _target = -1;
 		private Transform _sun;
 		private Transform _elbow;
 		private Transform _head;
@@ -46,7 +53,9 @@ namespace FairWeather
 			root.SetParent(transform, false);
 			Part("Mast", root, BuildMast(mastStart, mastTip, mastRadius));
 			_elbow = Part("Elbow", root, BuildElbow(mastRadius));
-			_head = Part("Flower Head", root, BuildHead(boomLength, petals, innerRadius, outerRadius, cup));
+			_flower = new SolarFlower(root, "Flower Head", boomLength, petals, innerRadius, outerRadius, cup, frame, panel);
+			_head = _flower.Head;
+			_flower.SetOpenness(openness);
 			LateUpdate();
 		}
 
@@ -59,9 +68,18 @@ namespace FairWeather
 			return go.transform;
 		}
 
+		/// Starts the flower opening (true) or closing, over foldTime
+		public void Fold(bool open) => _target = open ? 1 : 0;
+
 		/// Turn the elbow against the spin and point the flower head at the sun
 		private void LateUpdate()
 		{
+			if (_flower != null)
+			{
+				if (_target >= 0) openness = Mathf.MoveTowards(openness, _target, Time.deltaTime / Mathf.Max(0.1f, foldTime));
+				_flower.SetOpenness(openness);
+			}
+
 			if (!_sun || !_head) return;
 			var axis = transform.up;
 			var tip = transform.TransformPoint(0, mastTip, 0);
@@ -194,69 +212,86 @@ namespace FairWeather
 			return b.Mesh("Solar Elbow");
 		}
 
-		/// The flower head, in its own space: facing +z (the sun), the boom reaching back from its centre to the elbow
-		public static Mesh BuildHead(float boomLength, int petals, float innerRadius, float outerRadius, float cup)
+		/// The petals' curl forward towards the sun, at a distance from the head's centre
+		private static float Cup(float r, float innerRadius, float outerRadius, float cup) =>
+			cup * Mathf.Pow(Mathf.InverseLerp(innerRadius, outerRadius, r), 2);
+
+		/// The flower head's hub, in its own space: facing +z (the sun), the boom reaching back from its centre to the
+		/// elbow, and the drum the petals are hinged on
+		public static Mesh BuildHub(float boomLength, float innerRadius)
 		{
 			var b = new Builder();
-			// The boom: from the head's back to the elbow, which is boomLength behind it along -z
 			b.Beam(new Vector3(0, 0, -30), new Vector3(0, 0, -boomLength + 20), 14, 14, Vector3.right);
-			// Centre drum
 			b.Cylinder(new Vector3(0, 0, -30), Vector3.forward, innerRadius * 0.7f, 36, 16);
+			return b.Mesh("Solar Hub");
+		}
 
+		/// One petal, in its own space: hinged at its root (the origin), reaching out along +x, facing +z. Every petal is
+		/// this mesh, placed and turned by SolarFlower, so they can fold
+		public static Mesh BuildPetal(int petals, float innerRadius, float outerRadius, float cup)
+		{
+			var b = new Builder();
 			const int steps = 10;
-			float Z(float r) => cup * Mathf.Pow(Mathf.InverseLerp(innerRadius, outerRadius, r), 2);
 			var slice = 2 * Mathf.PI / petals;
-			for (var p = 0; p < petals; p++)
+			var dir = Vector3.right;
+			var side = Vector3.up;
+			var root = dir * innerRadius;
+			// Half-width along the petal: narrow at the root, widest two-thirds out, a rounded point at the tip
+			float Half(float t) => Mathf.Lerp(8, outerRadius * slice * 0.42f, Mathf.Sin(Mathf.Min(1, t * 1.35f) * Mathf.PI / 2))
+			                       * (t > 0.8f ? Mathf.Cos((t - 0.8f) / 0.2f * Mathf.PI / 2 * 0.85f) : 1);
+			for (var s = 0; s < steps; s++)
 			{
-				var angle = p * slice;
-				var dir = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0);
-				var side = new Vector3(-dir.y, dir.x, 0);
-				// Half-width along the petal: narrow at the root, widest two-thirds out, a rounded point at the tip
-				float Half(float t) => Mathf.Lerp(8, outerRadius * slice * 0.42f, Mathf.Sin(Mathf.Min(1, t * 1.35f) * Mathf.PI / 2))
-				                       * (t > 0.8f ? Mathf.Cos((t - 0.8f) / 0.2f * Mathf.PI / 2 * 0.85f) : 1);
-				for (var s = 0; s < steps; s++)
-				{
-					var t0 = (float)s / steps;
-					var t1 = (float)(s + 1) / steps;
-					var r0 = Mathf.Lerp(innerRadius, outerRadius, t0);
-					var r1 = Mathf.Lerp(innerRadius, outerRadius, t1);
-					var h0 = Half(t0);
-					var h1 = Half(t1);
-					var c0 = dir * r0 + Vector3.forward * Z(r0);
-					var c1 = dir * r1 + Vector3.forward * Z(r1);
-					// Cells: UVs in metres over 10 m cells, so the texture tiles the same on every panel
-					var cells = 1 / 10f;
-					var front = new[] { c0 - side * h0, c0 + side * h0, c1 + side * h1, c1 - side * h1 };
-					b.Quad(front[3], front[2], front[1], front[0], Vector3.forward, 1,
-						new Vector2(-h1, r1) * cells, new Vector2(h1, r1) * cells, new Vector2(h0, r0) * cells, new Vector2(-h0, r0) * cells);
-					// The white back, a little behind, and the petal's rim
-					var back = Vector3.back * 2.5f;
-					b.Quad(front[0] + back, front[1] + back, front[2] + back, front[3] + back, Vector3.back, 0);
-					b.Quad(front[0], front[0] + back, front[3] + back, front[3], -side, 0);
-					b.Quad(front[2], front[2] + back, front[1] + back, front[1], side, 0);
-					// A white spine down the middle of the petal, like a leaf's vein, and a rib across every other step
-					b.Beam(c0 + Vector3.forward * 0.8f, c1 + Vector3.forward * 0.8f, 3.5f, 2, side);
-					if (s % 2 == 1) b.Beam(front[3] + Vector3.forward * 0.6f, front[2] + Vector3.forward * 0.6f, 1.6f, 1.4f, dir);
-				}
-
-				// A stay from the boom behind the head out to the petal's middle, under tension
-				var mid = Mathf.Lerp(innerRadius, outerRadius, 0.55f);
-				if (p % 3 == 0) b.Beam(new Vector3(0, 0, -150), dir * mid + Vector3.forward * (Z(mid) - 3), 2.5f, 2.5f, side);
+				var t0 = (float)s / steps;
+				var t1 = (float)(s + 1) / steps;
+				var r0 = Mathf.Lerp(innerRadius, outerRadius, t0);
+				var r1 = Mathf.Lerp(innerRadius, outerRadius, t1);
+				var h0 = Half(t0);
+				var h1 = Half(t1);
+				var c0 = dir * r0 + Vector3.forward * Cup(r0, innerRadius, outerRadius, cup) - root;
+				var c1 = dir * r1 + Vector3.forward * Cup(r1, innerRadius, outerRadius, cup) - root;
+				// Cells: UVs in metres over 10 m cells, so the texture tiles the same on every panel
+				var cells = 1 / 10f;
+				var front = new[] { c0 - side * h0, c0 + side * h0, c1 + side * h1, c1 - side * h1 };
+				b.Quad(front[3], front[2], front[1], front[0], Vector3.forward, 1,
+					new Vector2(-h1, r1) * cells, new Vector2(h1, r1) * cells, new Vector2(h0, r0) * cells, new Vector2(-h0, r0) * cells);
+				// The white back, a little behind, and the petal's rim
+				var back = Vector3.back * 2.5f;
+				b.Quad(front[0] + back, front[1] + back, front[2] + back, front[3] + back, Vector3.back, 0);
+				b.Quad(front[0], front[0] + back, front[3] + back, front[3], -side, 0);
+				b.Quad(front[2], front[2] + back, front[1] + back, front[1], side, 0);
+				// A white spine down the middle of the petal, like a leaf's vein, and a rib across every other step
+				b.Beam(c0 + Vector3.forward * 0.8f, c1 + Vector3.forward * 0.8f, 3.5f, 2, side);
+				if (s % 2 == 1) b.Beam(front[3] + Vector3.forward * 0.6f, front[2] + Vector3.forward * 0.6f, 1.6f, 1.4f, dir);
 			}
 
-			// A thin ring truss joining the petal tips
+			return b.Mesh("Solar Petal");
+		}
+
+		/// What only holds together with the flower fully open, in the head's space: the ring truss joining the petal tips
+		/// and the stays from the boom out to every third petal
+		public static Mesh BuildTruss(int petals, float innerRadius, float outerRadius, float cup)
+		{
+			var b = new Builder();
+			var slice = 2 * Mathf.PI / petals;
+			var mid = Mathf.Lerp(innerRadius, outerRadius, 0.55f);
+			for (var p = 0; p < petals; p += 3)
+			{
+				var dir = new Vector3(Mathf.Cos(p * slice), Mathf.Sin(p * slice), 0);
+				b.Beam(new Vector3(0, 0, -150), dir * mid + Vector3.forward * (Cup(mid, innerRadius, outerRadius, cup) - 3), 2.5f, 2.5f, new Vector3(-dir.y, dir.x, 0));
+			}
+
 			const int around = 96;
 			for (var k = 0; k < around; k++)
 			{
 				var a0 = 2 * Mathf.PI * k / around;
 				var a1 = 2 * Mathf.PI * (k + 1) / around;
 				var r = outerRadius * 0.93f;
-				var z = Z(r) - 1.5f;
+				var z = Cup(r, innerRadius, outerRadius, cup) - 1.5f;
 				b.Beam(new Vector3(Mathf.Cos(a0) * r, Mathf.Sin(a0) * r, z), new Vector3(Mathf.Cos(a1) * r, Mathf.Sin(a1) * r, z), 3, 3,
 					Vector3.forward);
 			}
 
-			return b.Mesh("Solar Flower Head");
+			return b.Mesh("Solar Truss");
 		}
 	}
 }
