@@ -239,7 +239,61 @@ namespace FairWeather.Generation
 				Trails();
 				Loops();
 				Skywalks();
+				JoinFeet();
 				return _net;
+			}
+
+			/// Every stair's, ramp's and footbridge's foot joins the ground's ways: where a foot lands away from any path, a short path
+			/// runs on from it, the way the stair or ramp was going, to the nearest point on a street, lane, track,
+			/// walkway or path
+			private void JoinFeet()
+			{
+				var ground = _net.routes.Where(r => !r.elevated && Networks.Paved(r.kind)).ToList();
+				var feet = new List<(Vector3 foot, Vector3 from, string name)>();
+				foreach (var route in _net.routes.Where(r => r.elevated && r.points.Count >= 2))
+				{
+					if (route.kind == Kind.Skywalk && route.stairs) feet.Add((route.points[^1], route.points[^2], route.name));
+					else if (route.kind == Kind.StationBridge) feet.Add((route.points[0], route.points[1], route.name));
+					else if (route.kind == Kind.Footbridge)
+					{
+						// Both ends of a low footbridge come down beside the canal
+						feet.Add((route.points[0], route.points[1], route.name));
+						feet.Add((route.points[^1], route.points[^2], route.name));
+					}
+				}
+
+				foreach (var (foot, from, name) in feet)
+				{
+					if (foot.z - Ground(foot.x, foot.y) > 1) continue;   // lands on a platform, not the ground
+					var dir = new Vector2(RingSpace.Delta(from.x, foot.x), foot.y - from.y).normalized;
+					var start = new Vector2(foot.x, foot.y) + dir * 1.5f;
+					var best = float.MaxValue;
+					var nearest = Vector2.zero;
+					Networks.Route onto = null;
+					foreach (var route in ground)
+					{
+						var count = route.loop ? route.points.Count : route.points.Count - 1;
+						for (var k = 0; k < count; k++)
+						{
+							var p0 = route.points[k];
+							var p1 = route.points[(k + 1) % route.points.Count];
+							var seg = new Vector2(RingSpace.Delta(p0.x, p1.x), p1.y - p0.y);
+							var rel = new Vector2(RingSpace.Delta(p0.x, start.x), start.y - p0.y);
+							var t = seg.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(rel, seg) / seg.sqrMagnitude) : 0;
+							var d = (rel - seg * t).magnitude - route.width / 2;
+							if (d >= best) continue;
+							best = d;
+							nearest = new Vector2(p0.x + seg.x * t, p0.y + seg.y * t);
+							onto = route;
+						}
+					}
+
+					if (onto == null || best < 0.5f || best > 60) continue;   // already on a way, or nothing near
+					var points = new List<Vector2> { new(foot.x, foot.y), start };
+					if (Wet(nearest.x, nearest.y) || Wet((start.x + nearest.x) / 2, (start.y + nearest.y) / 2)) continue;
+					points.Add(new Vector2(start.x + RingSpace.Delta(start.x, nearest.x), nearest.y));
+					Add(Kind.Path, name + " Path", _set.pathWidth, points);
+				}
 			}
 
 			/// The landing pads stand on the stations' roofs now, so nothing on the ground has to bend round them

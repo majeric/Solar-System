@@ -62,7 +62,7 @@ namespace FairWeather
 		private bool _dark;
 
 		/// Each building's own light: homes mostly warm, offices white or a cool blue, civic buildings white,
-		/// greenhouses all lit, warm (full-spectrum growing light). From its own random, so its shape doesn't change.
+		/// greenhouses and domes all lit, warm (full-spectrum growing light). From its own random, so its shape doesn't change.
 		private void ChooseLight(Buildings.Building b)
 		{
 			var rng = new System.Random(b.seed ^ 0x5bd1e995);
@@ -70,10 +70,9 @@ namespace FairWeather
 			var share = (float)rng.NextDouble();
 			(float tint, float lit) choice = b.form switch
 			{
-				Form.Greenhouse => (0.1f, 1.01f),
+				Form.Greenhouse or Form.Dome => (0.1f, 1.01f),
 				Form.CivicHall or Form.School or Form.Lab or Form.Terminal => (0.6f, 0.5f + share * 0.2f),
 				Form.Needle => (0.6f, 0.75f),
-				Form.Dome => (t < 0.5f ? 0.1f : 0.6f, 0.8f),
 				_ => b.purpose switch
 				{
 					Buildings.Purpose.Homes => (t < 0.6f ? 0.1f : t < 0.9f ? 0.35f : 0.6f, 0.35f + share * 0.3f),
@@ -98,6 +97,7 @@ namespace FairWeather
 			_rng = new System.Random(b.seed);
 			_faceSeed = b.seed;
 			_b = b;
+			_triangleStart = _kit.Triangles.Count;
 			ChooseLight(b);
 			var hx = b.length / 2;
 			var hy = b.depth / 2;
@@ -541,6 +541,14 @@ namespace FairWeather
 
 		private void Door(Vector2 at, Vector2 normal, float z0, float width = 1.8f, float height = 2.5f)
 		{
+			// Report doors at the ground, so paths can be run to them
+			if (z0 < 1.2f)
+			{
+				var door = RingSpace.FromLocal(P(at, 0));
+				var step = RingSpace.FromLocal(P(at + normal * 3, 0));
+				Doors.Add(new Vector4(RingSpace.Wrap(door.x), door.y, door.x + RingSpace.Delta(door.x, step.x), step.y));
+			}
+
 			var n = Dir(normal);
 			var t = Dir(new Vector2(-normal.y, normal.x));
 			var foot = P(at + normal * 0.12f, z0);
@@ -562,6 +570,13 @@ namespace FairWeather
 
 		/// Spots for plants on the buildings: x = s, y = a, z = h (ring space), w = size (1 shrub, 2 small tree, 3 tree)
 		public readonly List<Vector4> Plantings = new();
+
+		/// Doors on the ground: x, y = the door (s, a); z, w = a point 3 m out in front of it (s may run past the
+		/// circumference). Reported for the paths that run to them.
+		public readonly List<Vector4> Doors = new();
+
+		/// Where this building's triangles start in the kit, so it can be tested alone (the skywalk link's door)
+		private int _triangleStart;
 
 		private void Plant(Vector2 xy, float z, float size)
 		{
@@ -786,6 +801,14 @@ namespace FairWeather
 			Frustum(r - 0.2f, r - 0.2f, 0.6f, drumHeight, 28, Glass);
 			Frustum(r + 0.5f, r + 0.5f, drumHeight, drumHeight + 0.8f, 28, tint, tint);
 			FacetDome(r * 0.97f, r * Range(0.62f, 0.8f), drumHeight + 0.8f, 20, 6, LightGlass, tint);
+
+			// A planted rim: shrubs round the white band at the dome's foot, like the terraces' edges
+			var shrubs = Mathf.Max(8, Mathf.RoundToInt(2 * Mathf.PI * r / 5));
+			for (var k = 0; k < shrubs; k++)
+			{
+				var angle = 2 * Mathf.PI * (k + 0.5f) / shrubs;
+				Plant(new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * (r + 0.2f), drumHeight + 0.8f, 1);
+			}
 		}
 
 		/// Curved blocks: a crescent of floors, each drifting back from the one below so every level opens onto a
@@ -1027,6 +1050,12 @@ namespace FairWeather
 			Prism(Inset(poly, -0.05f), 3.0f, 4.0f, DarkGlass);
 			Prism(poly, 4.0f, 4.6f, WarmWhite, Garden);
 			Prism(RoundedRect(hx * 0.3f, 0.1f, 0.01f, 0, 0, hy), 0, 3.0f, Dark);
+
+			// Shrubs along the green roof's edges
+			for (var x = -hx + 3; x <= hx - 3; x += 6)
+			{
+				foreach (var y in new[] { -hy + 1.5f, hy - 1.5f }) Plant(new Vector2(x, y), 4.6f, 1);
+			}
 		}
 
 		private void Pavilion(Buildings.Building b, float r)
@@ -1494,17 +1523,74 @@ namespace FairWeather
 			Frustum(fall.width * 0.9f, fall.width * 0.6f, -0.1f, 0.25f, 10, foam, foam);
 		}
 
-		/// A glass-sided bridge from the building across to the skywalk beside it
+		/// A glass-sided bridge from the skywalk beside the building across to a door in its real facade: the link is
+		/// traced from the skywalk towards the building's axis at door height, against the building's own faces, and
+		/// ends where it first meets them (a curved tower's glass, a dome's drum, a tier's edge)
 		private void SkywalkLink(Buildings.Building b)
 		{
+			var z = b.linkHeight - b.ground;
+			var from = RingSpace.ToLocal(b.linkTo.x, b.linkTo.y, b.linkHeight);
+			var origin = from + _z * 1.3f;
+			var toward = P(0, 0, z + 1.3f) - origin;
+			toward -= _z * Vector3.Dot(toward, _z);
+			var reach = toward.magnitude;
+			var dir = toward / Mathf.Max(reach, 1e-3f);
+			var hit = Trace(origin, dir, reach);
+			Vector3 end;
+			if (hit < reach)
+			{
+				end = from + dir * hit;
+				var local = end - _origin;
+				var at = new Vector2(Vector3.Dot(local, _x), Vector3.Dot(local, _y));
+				var outward = -new Vector2(Vector3.Dot(dir, _x), Vector3.Dot(dir, _y)).normalized;
+				Door(at - outward * 0.1f, outward, z, 1.8f, 2.4f);
+			}
+			else
+			{
+				end = RingSpace.ToLocal(b.linkFrom.x, b.linkFrom.y, b.linkHeight);
+			}
+
+			var ring = RingSpace.FromLocal(end);
+			// From the skywalk's edge, not its middle, so the link's railings don't run across the skywalk
+			var start = RingSpace.FromLocal(from + dir * 2.05f);
 			var points = new List<Vector3>
 			{
-				new(b.linkFrom.x, b.linkFrom.y, b.linkHeight),
-				new(b.linkFrom.x + RingSpace.Delta(b.linkFrom.x, b.linkTo.x), b.linkTo.y, b.linkHeight),
+				new(start.x, start.y, b.linkHeight),
+				new(start.x + RingSpace.Delta(start.x, ring.x), ring.y, b.linkHeight),
 			};
 			_kit.Sweep(points, -1.5f, 1.5f, -0.5f, 0, WarmWhite, false);
 			_kit.Sweep(points, -1.5f, -1.4f, 0, 1.1f, Glass, false);
 			_kit.Sweep(points, 1.4f, 1.5f, 0, 1.1f, Glass, false);
+		}
+
+		/// Distance along a ray to this building's first face that faces it (Möller-Trumbore), or infinity
+		private float Trace(Vector3 origin, Vector3 dir, float maxDistance)
+		{
+			var best = float.PositiveInfinity;
+			var v = _kit.Vertices;
+			var t = _kit.Triangles;
+			for (var k = _triangleStart; k + 2 < t.Count; k += 3)
+			{
+				var a = v[t[k]];
+				var e1 = v[t[k + 1]] - a;
+				var e2 = v[t[k + 2]] - a;
+				var normal = Vector3.Cross(e1, e2);
+				if (normal.sqrMagnitude < 1e-8f) continue;
+				var p = Vector3.Cross(dir, e2);
+				var det = Vector3.Dot(e1, p);
+				if (Mathf.Abs(det) < 1e-8f) continue;
+				var inv = 1 / det;
+				var o = origin - a;
+				var u = Vector3.Dot(o, p) * inv;
+				if (u < 0 || u > 1) continue;
+				var q = Vector3.Cross(o, e1);
+				var w = Vector3.Dot(dir, q) * inv;
+				if (w < 0 || u + w > 1) continue;
+				var d = Vector3.Dot(e2, q) * inv;
+				if (d > 0.3f && d < best && d < maxDistance) best = d;
+			}
+
+			return best;
 		}
 	}
 }

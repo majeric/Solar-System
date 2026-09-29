@@ -65,6 +65,7 @@ GameObject:
   - component: {fileID: 1419061634316516298}
   - component: {fileID: 7088856388840507421}
   - component: {fileID: 3575679393140393268}
+  - component: {fileID: 2454049845339242463}
   m_Layer: 10
   m_Name: Fair Weather
   m_TagString: Untagged
@@ -224,6 +225,28 @@ MonoBehaviour:
   waterLevel: -1
   depthScale: 60
   wallThickness: 20
+--- !u!114 &2454049845339242463
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1575000334909516209}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 473b15a6299145c43b5c0a1300c1f7ee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FairWeather.SolarArray
+  mastStart: -440
+  mastTip: -1400
+  mastRadius: 9
+  boomLength: 360
+  petals: 24
+  innerRadius: 70
+  outerRadius: 720
+  cup: 70
+  panel: {fileID: 2100000, guid: 2c47abd5cf08150429c245bcb136a38c, type: 2}
+  frame: {fileID: 2100000, guid: d05299cc25b31fd469109c8e19ff6b22, type: 2}
 --- !u!1 &1686958779780471762
 GameObject:
   m_ObjectHideFlags: 0
@@ -288,6 +311,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3958746487021204112}
   - component: {fileID: 8901992138601125009}
+  - component: {fileID: 2691744260362699328}
   m_Layer: 10
   m_Name: Terrain
   m_TagString: Untagged
@@ -335,6 +359,23 @@ MonoBehaviour:
   - 0
   colliderLod: 1
   skirtDepth: 3
+--- !u!114 &2691744260362699328
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2258773321083804930}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d71842683c31e6a4d9d1c7491cbff8c5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FairWeather.FairWeatherPaths
+  networks: {fileID: 4900000, guid: f0169e6a8494e1e469a9eb4651c6b5a2, type: 3}
+  buildings: {fileID: 4900000, guid: a897ca5c94d31e44194ef86891127937, type: 3}
+  deckHeight: 0.1
+  bevel: 0.25
+  step: 1.5
 --- !u!1 &6961121876849663560
 GameObject:
   m_ObjectHideFlags: 0

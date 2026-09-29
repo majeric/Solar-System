@@ -1,0 +1,262 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace FairWeather
+{
+	/// Fair Weather's giant solar array: a sunflower of photovoltaic petals on a long mast off the hub's shaded end.
+	/// The mast spins with the station; at its tip a despun elbow (a platform turning against the spin, as real
+	/// spinning spacecraft carry their antennas) holds a boom out towards the sun, and the flower head on the boom's
+	/// end always faces the sun. The boom meets the back of the head, so the mast never crosses the petals, and the
+	/// head sits beyond the hub's end where its shadow falls away from the ring. Built in code; visual only (no
+	/// colliders), so it changes nothing about the station's physics.
+	[RequireComponent(typeof(SpinHabitat))]
+	public class SolarArray : MonoBehaviour
+	{
+		[Tooltip("Where the mast leaves the hub, along the spin axis (m, station space)")]
+		public float mastStart = -440;
+		[Tooltip("The mast's tip, along the spin axis (m, station space)")]
+		public float mastTip = -1400;
+		public float mastRadius = 9;
+		[Tooltip("From the elbow on the mast's tip out to the back of the flower head, towards the sun")]
+		public float boomLength = 360;
+		public int petals = 24;
+		public float innerRadius = 70;
+		public float outerRadius = 720;
+		[Tooltip("How far the petal tips curl forward, towards the sun, like a sunflower's cup")]
+		public float cup = 70;
+		[Tooltip("Photovoltaic cells: deep blue glass")]
+		public Material panel;
+		[Tooltip("The white frames, spines, mast and boom")]
+		public Material frame;
+
+		private SpinHabitat _habitat;
+		private Transform _sun;
+		private Transform _elbow;
+		private Transform _head;
+
+		private void Start()
+		{
+			_habitat = GetComponent<SpinHabitat>();
+			foreach (var body in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+			{
+				if (body.bodyType == CelestialBody.BodyType.Sun) _sun = body.transform;
+			}
+
+			var root = new GameObject("Solar Array").transform;
+			root.SetParent(transform, false);
+			Part("Mast", root, BuildMast());
+			_elbow = Part("Elbow", root, BuildElbow());
+			_head = Part("Flower Head", root, BuildHead());
+			LateUpdate();
+		}
+
+		private Transform Part(string name, Transform parent, Mesh mesh)
+		{
+			var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+			go.transform.SetParent(parent, false);
+			go.GetComponent<MeshFilter>().sharedMesh = mesh;
+			go.GetComponent<MeshRenderer>().sharedMaterials = new[] { frame, panel };
+			return go.transform;
+		}
+
+		/// Turn the elbow against the spin and point the flower head at the sun
+		private void LateUpdate()
+		{
+			if (!_sun || !_head) return;
+			var axis = transform.up;
+			var tip = transform.TransformPoint(0, mastTip, 0);
+			var toSun = (_sun.position - tip).normalized;
+			var level = Vector3.ProjectOnPlane(toSun, axis);
+			if (level.sqrMagnitude < 1e-6f) level = Vector3.ProjectOnPlane(transform.forward, axis);
+
+			// The elbow turns only about the axis: its forward is the sun's bearing round the axis
+			_elbow.SetPositionAndRotation(tip, Quaternion.LookRotation(level.normalized, axis));
+			// The head faces the sun (its +z), hinged on the elbow's level line so it never rolls
+			_head.SetPositionAndRotation(tip + toSun * boomLength, Quaternion.LookRotation(toSun, axis));
+		}
+
+		// -------------------------------------------------------------------------------------------------------
+		// Meshes. Submesh 0 is the white frame, submesh 1 the photovoltaic glass.
+
+		private class Builder
+		{
+			private readonly List<Vector3> _v = new();
+			private readonly List<Vector3> _n = new();
+			private readonly List<Vector2> _uv = new();
+			private readonly List<int>[] _t = { new(), new() };
+
+			/// A quad, turned to face outward
+			public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 outward, int sub, Vector2 uva = default,
+				Vector2 uvb = default, Vector2 uvc = default, Vector2 uvd = default)
+			{
+				var normal = Vector3.Cross(b - a, c - a);
+				if (normal.sqrMagnitude < 1e-12f) normal = Vector3.Cross(c - a, d - a);
+				normal.Normalize();
+				var flip = Vector3.Dot(normal, outward) < 0;
+				if (flip) normal = -normal;
+				var i = _v.Count;
+				_v.AddRange(new[] { a, b, c, d });
+				_n.AddRange(new[] { normal, normal, normal, normal });
+				_uv.AddRange(new[] { uva, uvb, uvc, uvd });
+				_t[sub].AddRange(flip ? new[] { i, i + 2, i + 1, i, i + 3, i + 2 } : new[] { i, i + 1, i + 2, i, i + 2, i + 3 });
+			}
+
+			public void Tri(Vector3 a, Vector3 b, Vector3 c, Vector3 outward, int sub)
+			{
+				var normal = Vector3.Cross(b - a, c - a).normalized;
+				var flip = Vector3.Dot(normal, outward) < 0;
+				if (flip) normal = -normal;
+				var i = _v.Count;
+				_v.AddRange(new[] { a, b, c });
+				_n.AddRange(new[] { normal, normal, normal });
+				_uv.AddRange(new[] { Vector2.zero, Vector2.zero, Vector2.zero });
+				_t[sub].AddRange(flip ? new[] { i, i + 2, i + 1 } : new[] { i, i + 1, i + 2 });
+			}
+
+			/// A box from a to b, w wide along side and h thick along up
+			public void Beam(Vector3 a, Vector3 b, float w, float h, Vector3 side, int sub = 0)
+			{
+				var along = (b - a).normalized;
+				side = Vector3.ProjectOnPlane(side, along).normalized;
+				var up = Vector3.Cross(along, side);
+				var s = side * (w / 2);
+				var u = up * (h / 2);
+				Vector3[] c0 = { a - s - u, a + s - u, a + s + u, a - s + u };
+				Vector3[] c1 = { b - s - u, b + s - u, b + s + u, b - s + u };
+				var centre = (a + b) / 2;
+				for (var k = 0; k < 4; k++)
+				{
+					var n = (k + 1) % 4;
+					Quad(c0[k], c0[n], c1[n], c1[k], (c0[k] + c1[n]) / 2 - centre, sub);
+				}
+
+				Quad(c0[0], c0[1], c0[2], c0[3], -along, sub);
+				Quad(c1[0], c1[1], c1[2], c1[3], along, sub);
+			}
+
+			/// A faceted cylinder along axis from basePoint, radius r, length h, capped
+			public void Cylinder(Vector3 basePoint, Vector3 axis, float r, float h, int sides, int sub = 0)
+			{
+				var t = Vector3.Cross(axis, Mathf.Abs(axis.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
+				var b = Vector3.Cross(axis, t);
+				var top = basePoint + axis * h;
+				for (var k = 0; k < sides; k++)
+				{
+					var a0 = 2 * Mathf.PI * k / sides;
+					var a1 = 2 * Mathf.PI * (k + 1) / sides;
+					var d0 = (t * Mathf.Cos(a0) + b * Mathf.Sin(a0)) * r;
+					var d1 = (t * Mathf.Cos(a1) + b * Mathf.Sin(a1)) * r;
+					Quad(basePoint + d0, top + d0, top + d1, basePoint + d1, d0 + d1, sub);
+					Tri(basePoint, basePoint + d0, basePoint + d1, -axis, sub);
+					Tri(top, top + d0, top + d1, axis, sub);
+				}
+			}
+
+			public Mesh Mesh(string name)
+			{
+				var mesh = new Mesh { name = name, subMeshCount = 2 };
+				mesh.indexFormat = _v.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
+				mesh.SetVertices(_v);
+				mesh.SetNormals(_n);
+				mesh.SetUVs(0, _uv);
+				mesh.SetTriangles(_t[0], 0);
+				mesh.SetTriangles(_t[1], 1);
+				mesh.RecalculateBounds();
+				return mesh;
+			}
+		}
+
+		/// The mast, in station space: a spindle down the spin axis with collars along it
+		private Mesh BuildMast()
+		{
+			var b = new Builder();
+			var length = mastStart - mastTip;
+			b.Cylinder(new Vector3(0, mastStart + 20, 0), Vector3.down, mastRadius, length - 20, 12);
+			b.Cylinder(new Vector3(0, mastStart + 20, 0), Vector3.down, mastRadius * 2.4f, 40, 12);
+			for (var k = 1; k <= 6; k++)
+			{
+				b.Cylinder(new Vector3(0, mastStart - length * k / 7 + 4, 0), Vector3.down, mastRadius * 1.6f, 8, 12);
+			}
+
+			return b.Mesh("Solar Mast");
+		}
+
+		/// The despun elbow, about the mast's tip: a drum on the mast, and a fork holding the boom's hinge
+		private Mesh BuildElbow()
+		{
+			var b = new Builder();
+			b.Cylinder(new Vector3(0, 30, 0), Vector3.down, mastRadius * 2.6f, 60, 16);
+			foreach (var side in new[] { -1f, 1f })
+			{
+				b.Beam(new Vector3(side * 20, 0, 0), new Vector3(side * 20, 0, 40), 6, 20, Vector3.right);
+			}
+
+			return b.Mesh("Solar Elbow");
+		}
+
+		/// The flower head, in its own space: facing +z (the sun), the boom reaching back from its centre to the elbow
+		private Mesh BuildHead()
+		{
+			var b = new Builder();
+			// The boom: from the head's back to the elbow, which is boomLength behind it along -z
+			b.Beam(new Vector3(0, 0, -30), new Vector3(0, 0, -boomLength + 20), 14, 14, Vector3.right);
+			// Centre drum
+			b.Cylinder(new Vector3(0, 0, -30), Vector3.forward, innerRadius * 0.7f, 36, 16);
+
+			const int steps = 10;
+			float Z(float r) => cup * Mathf.Pow(Mathf.InverseLerp(innerRadius, outerRadius, r), 2);
+			var slice = 2 * Mathf.PI / petals;
+			for (var p = 0; p < petals; p++)
+			{
+				var angle = p * slice;
+				var dir = new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0);
+				var side = new Vector3(-dir.y, dir.x, 0);
+				// Half-width along the petal: narrow at the root, widest two-thirds out, a rounded point at the tip
+				float Half(float t) => Mathf.Lerp(8, outerRadius * slice * 0.42f, Mathf.Sin(Mathf.Min(1, t * 1.35f) * Mathf.PI / 2))
+				                       * (t > 0.8f ? Mathf.Cos((t - 0.8f) / 0.2f * Mathf.PI / 2 * 0.85f) : 1);
+				for (var s = 0; s < steps; s++)
+				{
+					var t0 = (float)s / steps;
+					var t1 = (float)(s + 1) / steps;
+					var r0 = Mathf.Lerp(innerRadius, outerRadius, t0);
+					var r1 = Mathf.Lerp(innerRadius, outerRadius, t1);
+					var h0 = Half(t0);
+					var h1 = Half(t1);
+					var c0 = dir * r0 + Vector3.forward * Z(r0);
+					var c1 = dir * r1 + Vector3.forward * Z(r1);
+					// Cells: UVs in metres over 10 m cells, so the texture tiles the same on every panel
+					var cells = 1 / 10f;
+					var front = new[] { c0 - side * h0, c0 + side * h0, c1 + side * h1, c1 - side * h1 };
+					b.Quad(front[3], front[2], front[1], front[0], Vector3.forward, 1,
+						new Vector2(-h1, r1) * cells, new Vector2(h1, r1) * cells, new Vector2(h0, r0) * cells, new Vector2(-h0, r0) * cells);
+					// The white back, a little behind, and the petal's rim
+					var back = Vector3.back * 2.5f;
+					b.Quad(front[0] + back, front[1] + back, front[2] + back, front[3] + back, Vector3.back, 0);
+					b.Quad(front[0], front[0] + back, front[3] + back, front[3], -side, 0);
+					b.Quad(front[2], front[2] + back, front[1] + back, front[1], side, 0);
+					// A white spine down the middle of the petal, like a leaf's vein, and a rib across every other step
+					b.Beam(c0 + Vector3.forward * 0.8f, c1 + Vector3.forward * 0.8f, 3.5f, 2, side);
+					if (s % 2 == 1) b.Beam(front[3] + Vector3.forward * 0.6f, front[2] + Vector3.forward * 0.6f, 1.6f, 1.4f, dir);
+				}
+
+				// A stay from the boom behind the head out to the petal's middle, under tension
+				var mid = Mathf.Lerp(innerRadius, outerRadius, 0.55f);
+				if (p % 3 == 0) b.Beam(new Vector3(0, 0, -150), dir * mid + Vector3.forward * (Z(mid) - 3), 2.5f, 2.5f, side);
+			}
+
+			// A thin ring truss joining the petal tips
+			const int around = 96;
+			for (var k = 0; k < around; k++)
+			{
+				var a0 = 2 * Mathf.PI * k / around;
+				var a1 = 2 * Mathf.PI * (k + 1) / around;
+				var r = outerRadius * 0.93f;
+				var z = Z(r) - 1.5f;
+				b.Beam(new Vector3(Mathf.Cos(a0) * r, Mathf.Sin(a0) * r, z), new Vector3(Mathf.Cos(a1) * r, Mathf.Sin(a1) * r, z), 3, 3,
+					Vector3.forward);
+			}
+
+			return b.Mesh("Solar Flower Head");
+		}
+	}
+}

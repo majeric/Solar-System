@@ -51,13 +51,17 @@ namespace FairWeather.Generation
 
 			Assign(result, parcels, settings);
 
-			// Run the grammar once here to learn where plants belong on each building
+			// Run the grammar once here to learn where plants belong on each building, and where its doors are
+			var doors = new List<(Vector4 door, Buildings.Building building)>();
 			foreach (var building in result.buildings)
 			{
 				var grammar = new TownGrammar(new MeshKit());
 				grammar.Build(building);
 				result.plantings.AddRange(grammar.Plantings);
+				doors.AddRange(grammar.Doors.Select(d => (d, building)));
 			}
+
+			if (networks != null) DoorPaths(result, doors, networks, height);
 
 			File.WriteAllText(JsonPath, result.ToJson());
 			AssetDatabase.ImportAsset(JsonPath, ImportAssetOptions.ForceUpdate);
@@ -373,6 +377,64 @@ namespace FairWeather.Generation
 			b.linkFrom = new Vector2(RingSpace.Wrap(b.s + dir.x * (edge - 0.5f)), b.a + dir.y * (edge - 0.5f));
 			b.linkTo = p.skywalkAt;
 			b.linkHeight = sky.z;
+		}
+
+		/// A short path from each ground door out to the nearest street, walkway, lane, track or path, unless the door
+		/// already opens onto one, the way is far off, or the path would cross another building
+		private static void DoorPaths(Buildings result, List<(Vector4 door, Buildings.Building building)> doors, Networks networks, RingGrid height)
+		{
+			var ways = networks.routes.Where(r => !r.elevated && Networks.Paved(r.kind)).ToList();
+			foreach (var (door, owner) in doors)
+			{
+				var start = new Vector2(door.z, door.w);
+				var best = float.MaxValue;
+				var nearest = Vector2.zero;
+				foreach (var route in ways)
+				{
+					var count = route.loop ? route.points.Count : route.points.Count - 1;
+					for (var k = 0; k < count; k++)
+					{
+						var p0 = route.points[k];
+						var p1 = route.points[(k + 1) % route.points.Count];
+						if (Mathf.Abs(RingSpace.Delta(p0.x, start.x)) > 400) continue;
+						var seg = new Vector2(RingSpace.Delta(p0.x, p1.x), p1.y - p0.y);
+						var rel = new Vector2(RingSpace.Delta(p0.x, start.x), start.y - p0.y);
+						var t = seg.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(rel, seg) / seg.sqrMagnitude) : 0;
+						var d = (rel - seg * t).magnitude - route.width / 2;
+						if (d >= best) continue;
+						best = d;
+						nearest = new Vector2(start.x + RingSpace.Delta(start.x, p0.x + seg.x * t), p0.y + seg.y * t);
+					}
+				}
+
+				if (best < 0.3f || best > 30) continue;
+				var doorAt = new Vector2(start.x + RingSpace.Delta(start.x, door.x), door.y);
+				if (Crosses(result, owner, start, nearest)) continue;
+				var spur = new Networks.Route { kind = Networks.Kind.Path, name = "Door Path", width = 1.8f };
+				foreach (var q in new[] { doorAt, start, nearest }) spur.points.Add(new Vector3(q.x, q.y, height.Sample(q.x, q.y)));
+				result.paths.Add(spur);
+			}
+		}
+
+		/// Whether a straight path would pass through a building (other than the one it leaves)
+		private static bool Crosses(Buildings result, Buildings.Building owner, Vector2 from, Vector2 to)
+		{
+			var length = new Vector2(RingSpace.Delta(from.x, to.x), to.y - from.y).magnitude;
+			foreach (var b in result.buildings)
+			{
+				if (b == owner || Mathf.Abs(RingSpace.Delta(b.s, from.x)) > length + 60) continue;
+				var yaw = b.yaw * Mathf.Deg2Rad;
+				var along = new Vector2(Mathf.Cos(yaw), Mathf.Sin(yaw));
+				var front = new Vector2(-Mathf.Sin(yaw), Mathf.Cos(yaw));
+				for (var d = 0f; d <= length; d += 1)
+				{
+					var t = length > 0 ? d / length : 0;
+					var rel = new Vector2(RingSpace.Delta(b.s, from.x + RingSpace.Delta(from.x, to.x) * t), Mathf.Lerp(from.y, to.y, t) - b.a);
+					if (Mathf.Abs(Vector2.Dot(rel, along)) < b.length / 2 + 0.5f && Mathf.Abs(Vector2.Dot(rel, front)) < b.depth / 2 + 0.5f) return true;
+				}
+			}
+
+			return false;
 		}
 
 		private static void Rasterise(GenContext context, Buildings buildings)

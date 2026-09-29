@@ -13,7 +13,7 @@ namespace FairWeather
 		/// degrees round the ring, axial offset, eye height above the ground; yaw 0 looks along the ring (increasing
 		/// s), 90 across towards +a; pitch down in degrees; sunFromNoon: how far the sun has moved past noon
 		public static string Capture(float degrees, float axial, float eye, float yaw, float pitch, string path,
-			float sunFromNoon = 35, float fov = 60, int width = 1600, int height = 900)
+			float sunFromNoon = 35, float fov = 60, int width = 1600, int height = 900, bool singleCamera = false)
 		{
 			if (!Application.isPlaying) return "Enter play mode first";
 			var habitat = Object.FindFirstObjectByType<SpinHabitat>();
@@ -57,7 +57,19 @@ namespace FairWeather
 
 				var texture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
 				camera.targetTexture = texture;
-				camera.Render();
+				var split = copy.GetComponent<CameraSplit>();
+				if (singleCamera && split)
+				{
+					Object.DestroyImmediate(copy.transform.Find("Far Camera").gameObject);
+					Object.DestroyImmediate(split);
+					split = null;
+					camera.farClipPlane = CameraSplit.FarDistance;
+					camera.clearFlags = CameraClearFlags.SolidColor;
+					Shader.SetGlobalFloat("_CameraSplit", 0);
+				}
+
+				if (split) split.RenderInto(texture);
+				else camera.Render();
 				RenderTexture.active = texture;
 				var image = new Texture2D(width, height, TextureFormat.RGB24, false);
 				image.ReadPixels(new Rect(0, 0, width, height), 0, 0);
@@ -69,6 +81,7 @@ namespace FairWeather
 				Object.DestroyImmediate(image);
 				texture.Release();
 				Object.DestroyImmediate(texture);
+				if (singleCamera) Shader.SetGlobalFloat("_CameraSplit", CameraSplit.Active ? 1 : 0);
 				return $"Saved {path} (ground {ground:F1} m)";
 			}
 			finally

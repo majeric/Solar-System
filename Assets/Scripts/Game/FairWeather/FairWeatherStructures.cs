@@ -26,6 +26,14 @@ namespace FairWeather
 		private readonly List<Mesh> _meshes = new();
 		private RingGrid _height;
 
+		/// Solid colliders for the landing pads, by chunk: one convex wedge per slice of the deck, its top exactly the
+		/// deck's. The chunk's own collider is a surface, and a hollow slab only a metre thick: a skid landing hard could
+		/// be pushed out through its underside and wedge the ship half into the pad. Solid wedges push it back up.
+		private readonly Dictionary<int, List<Mesh>> _padSolids = new();
+
+		/// Off only to show what the pads did without their solids (the physics tests)
+		public static bool SolidPads = true;
+
 		private void OnEnable() => Build();
 		private void OnDisable() => Clear();
 
@@ -43,16 +51,55 @@ namespace FairWeather
 
 			_chunks.Clear();
 			_meshes.Clear();
+			_padSolids.Clear();
 		}
 
 		private float Ground(float s, float a) => _height?.Sample(s, a) ?? 0;
 
+		/// The ground's ways (streets, walkways, lanes, tracks, paths), by chunk, so piers can keep off them
+		private List<Networks.Route>[] _groundWays;
+
+		private bool OnGroundWay(float s, float a, float clearance)
+		{
+			if (_groundWays == null) return false;
+			var chunk = RingSpace.ChunkOf(s);
+			for (var c = chunk - 1; c <= chunk + 1; c++)
+			{
+				var list = _groundWays[(c + RingSpace.Chunks) % RingSpace.Chunks];
+				if (list == null) continue;
+				foreach (var route in list)
+				{
+					var count = route.loop ? route.points.Count : route.points.Count - 1;
+					for (var k = 0; k < count; k++)
+					{
+						var p0 = route.points[k];
+						var p1 = route.points[(k + 1) % route.points.Count];
+						var seg = new Vector2(RingSpace.Delta(p0.x, p1.x), p1.y - p0.y);
+						var rel = new Vector2(RingSpace.Delta(p0.x, s), a - p0.y);
+						var t = seg.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(rel, seg) / seg.sqrMagnitude) : 0;
+						if ((rel - seg * t).magnitude < route.width / 2 + clearance) return true;
+					}
+				}
+			}
+
+			return false;
+		}
+
 		public void Build()
 		{
 			Clear();
+			_links = null;
 			var data = networks ? Networks.FromJson(networks.text) : null;
 			if (data == null || !material) return;
 			_height = heightGrid ? RingGrid.Load(heightGrid.bytes) : null;
+			_groundWays = new List<Networks.Route>[RingSpace.Chunks];
+			foreach (var route in data.routes.Where(r => !r.elevated && Networks.Paved(r.kind)))
+			{
+				foreach (var c in route.points.Select(p => RingSpace.ChunkOf(p.x)).Distinct())
+				{
+					(_groundWays[c] ??= new List<Networks.Route>()).Add(route);
+				}
+			}
 
 			var kits = new MeshKit[RingSpace.Chunks];
 			MeshKit Kit(float s) => kits[RingSpace.ChunkOf(s)] ??= new MeshKit();
@@ -80,6 +127,7 @@ namespace FairWeather
 			}
 
 			foreach (var s in data.arches) Arch(s, Kit(s));
+			Junctions(data.routes.Where(r => r.elevated && r.kind is Kind.Skywalk or Kind.StationBridge or Kind.Footbridge).ToList(), Kit);
 
 			for (var c = 0; c < RingSpace.Chunks; c++)
 			{
@@ -91,6 +139,16 @@ namespace FairWeather
 				chunk.AddComponent<MeshFilter>().sharedMesh = mesh;
 				chunk.AddComponent<MeshRenderer>().sharedMaterial = material;
 				chunk.AddComponent<MeshCollider>().sharedMesh = mesh;
+				if (SolidPads && _padSolids.TryGetValue(c, out var solids))
+				{
+					foreach (var solid in solids)
+					{
+						var wedge = chunk.AddComponent<MeshCollider>();
+						wedge.convex = true;
+						wedge.sharedMesh = solid;
+					}
+				}
+
 				_chunks.Add(chunk);
 			}
 		}
@@ -118,16 +176,44 @@ namespace FairWeather
 			Pieces(route, kit, (k, from, to) =>
 			{
 				k.Sweep(route.points, -half, half, -0.5f, 0, deck, route.loop, true, null, from, to);
-				k.Sweep(route.points, -half, -half + 0.08f, 0, 1.1f, railing, route.loop, true, null, from, to);
-				k.Sweep(route.points, half - 0.08f, half, 0, 1.1f, railing, route.loop, true, null, from, to);
-				k.Sweep(route.points, -half - 0.05f, -half + 0.1f, 1.1f, 1.18f, metal, route.loop, true, null, from, to);
-				k.Sweep(route.points, half - 0.1f, half + 0.05f, 1.1f, 1.18f, metal, route.loop, true, null, from, to);
-				if (route.kind is Kind.StationBridge or Kind.Skywalk or Kind.Footbridge)
+			});
+
+			// The railings, with a gap wherever a building's link bridge joins a skywalk (the link used to meet a closed
+			// wall of glass). The gaps need points of their own, so the railings are swept along a copy of the way with
+			// points added at each gap's ends, in runs that leave out the gap's segments on that side
+			var railPoints = route.points;
+			var gapsLeft = new HashSet<int>();
+			var gapsRight = new HashSet<int>();
+			if (route.kind == Kind.Skywalk) railPoints = LinkGaps(route, gapsLeft, gapsRight);
+			var rail = new Networks.Route { kind = route.kind, width = route.width, loop = route.loop, points = railPoints };
+			var lit = route.kind is Kind.StationBridge or Kind.Skywalk or Kind.Footbridge;
+			Pieces(rail, kit, (k, from, to) =>
+			{
+				SweepRuns(k, railPoints, -half, -half + 0.08f, 0, 1.1f, railing, route.loop, from, to, gapsLeft, 1);
+				SweepRuns(k, railPoints, half - 0.08f, half, 0, 1.1f, railing, route.loop, from, to, gapsRight, 1);
+				SweepRuns(k, railPoints, -half - 0.05f, -half + 0.1f, 1.1f, 1.18f, metal, route.loop, from, to, gapsLeft, 1);
+				SweepRuns(k, railPoints, half - 0.1f, half + 0.05f, 1.1f, 1.18f, metal, route.loop, from, to, gapsRight, 1);
+				if (lit)
 				{
-					k.Sweep(route.points, -half + 0.1f, -half + 0.16f, 1.02f, 1.1f, TownGrammar.Lantern, route.loop, true, null, from, to, 0);
-					k.Sweep(route.points, half - 0.16f, half - 0.1f, 1.02f, 1.1f, TownGrammar.Lantern, route.loop, true, null, from, to, 0);
+					SweepRuns(k, railPoints, -half + 0.1f, -half + 0.16f, 1.02f, 1.1f, TownGrammar.Lantern, route.loop, from, to, gapsLeft, 0);
+					SweepRuns(k, railPoints, half - 0.16f, half - 0.1f, 1.02f, 1.1f, TownGrammar.Lantern, route.loop, from, to, gapsRight, 0);
 				}
 			});
+
+			// Round landings where the way turns sharply: swept as a mitre, the deck folded over itself at the corner
+			var n = route.points.Count;
+			for (var k = route.loop ? 0 : 1; k < (route.loop ? n : n - 1); k++)
+			{
+				var prev = route.points[(k - 1 + n) % n];
+				var here = route.points[k];
+				var next = route.points[(k + 1) % n];
+				var d0 = new Vector2(RingSpace.Delta(prev.x, here.x), here.y - prev.y);
+				var d1 = new Vector2(RingSpace.Delta(here.x, next.x), next.y - here.y);
+				if (d0.sqrMagnitude > 1e-4f && d1.sqrMagnitude > 1e-4f && Vector2.Angle(d0, d1) > 45)
+				{
+					Landing(kit(here.x), here, route.width * 0.8f);
+				}
+			}
 
 			if (route.kind == Kind.Footbridge) return;
 
@@ -149,13 +235,160 @@ namespace FairWeather
 					var ground = Ground(s, a);
 					if (h - ground > 2 && Mathf.Abs(a) > RingSpace.CanalHalfWidth + 1)
 					{
-						kit(s).Post(s, a, ground - 0.5f, h - 0.5f, route.kind == Kind.Skywalk ? 0.7f : 0.8f, concrete);
+						// Keep off the paths below: slide the pier along the way a little, or leave it out
+						foreach (var shift in new[] { 0f, 2f, -2f, 4f, -4f })
+						{
+							var tt = Mathf.Clamp01(t + shift / length);
+							var ss = p0.x + RingSpace.Delta(p0.x, p1.x) * tt;
+							var aa = Mathf.Lerp(p0.y, p1.y, tt);
+							if (OnGroundWay(ss, aa, 0.6f)) continue;
+							kit(ss).Post(ss, aa, Ground(ss, aa) - 0.5f, Mathf.Lerp(p0.z, p1.z, tt) - 0.5f, route.kind == Kind.Skywalk ? 0.7f : 0.8f, concrete);
+							break;
+						}
 					}
 
 					travelled += spacing;
 				}
 
 				travelled -= length;
+			}
+		}
+
+		/// Half the width of the opening left in a skywalk's railing where a link bridge (3 m wide) joins it
+		private const float LinkGapHalf = 1.55f;
+
+		/// The buildings' link bridges (from the paths' copy of the buildings), loaded once per build
+		private List<Buildings.Building> _links;
+
+		/// A copy of a skywalk's points with two added round each link bridge that joins it (the ends of its gap), and the
+		/// gap's segments (index k: from point k to k + 1) on each side: left is the sweep's -x side, right its +x side
+		private List<Vector3> LinkGaps(Networks.Route route, HashSet<int> left, HashSet<int> right)
+		{
+			if (_links == null)
+			{
+				var paths = transform.root.GetComponentInChildren<FairWeatherPaths>(true);
+				var built = paths && paths.buildings ? Buildings.FromJson(paths.buildings.text) : null;
+				_links = built != null ? built.buildings.Where(b => b.link).ToList() : new List<Buildings.Building>();
+			}
+
+			var points = new List<Vector3>(route.points);
+			var joins = new List<(float arc, bool onRight)>();
+			foreach (var b in _links)
+			{
+				// Where the link meets this skywalk: the point of the way nearest the link's skywalk end
+				if (!NearestOnWay(points, route.loop, b.linkTo, out var arc, out var at, out var tangent)) continue;
+				var offset = new Vector2(RingSpace.Delta(at.x, b.linkTo.x), b.linkTo.y - at.y);
+				if (offset.magnitude > route.width / 2 + 1) continue;
+				// Which side the building lies: towards its end of the link, against the way's right as MeshKit.Sweep takes it
+				var here = RingSpace.ToLocal(at.x, at.y, at.z);
+				var toBuilding = RingSpace.ToLocal(b.linkFrom.x, b.linkFrom.y, at.z) - here;
+				var rightDir = Vector3.Cross(RingSpace.Up(at.x), tangent);
+				joins.Add((arc, Vector3.Dot(rightDir, toBuilding) > 0));
+			}
+
+			foreach (var (arc, onRight) in joins)
+			{
+				var start = Insert(points, route.loop, arc - LinkGapHalf, left, right);
+				var end = Insert(points, route.loop, arc + LinkGapHalf, left, right);
+				if (start < 0 || end < 0 || end <= start) continue;
+				var gaps = onRight ? right : left;
+				for (var k = start; k < end; k++) gaps.Add(k);
+			}
+
+			return points;
+		}
+
+		/// Adds a point at a distance along the way and returns its index (or the index of a point already within 5 cm),
+		/// shifting the gap segments recorded so far to match; -1 if the distance is off the way's ends
+		private static int Insert(List<Vector3> points, bool loop, float arc, HashSet<int> left, HashSet<int> right)
+		{
+			var n = points.Count;
+			var segments = loop ? n : n - 1;
+			var travelled = 0f;
+			for (var k = 0; k < segments; k++)
+			{
+				var p0 = points[k];
+				var p1 = points[(k + 1) % n];
+				var d = new Vector2(RingSpace.Delta(p0.x, p1.x), p1.y - p0.y);
+				var length = d.magnitude;
+				if (arc <= travelled + length)
+				{
+					var t = Mathf.Clamp01((arc - travelled) / Mathf.Max(length, 1e-4f));
+					if (t * length < 0.05f) return k;
+					if ((1 - t) * length < 0.05f) return k + 1;
+					points.Insert(k + 1, new Vector3(RingSpace.Wrap(p0.x + d.x * t), p0.y + d.y * t, Mathf.Lerp(p0.z, p1.z, t)));
+					// Segment k is now two (k and k + 1); a gap that covered it covers both, and later ones move up one
+					Shift(left, k);
+					Shift(right, k);
+					return k + 1;
+				}
+
+				travelled += length;
+			}
+
+			return -1;
+		}
+
+		private static void Shift(HashSet<int> gaps, int split)
+		{
+			var moved = gaps.Select(g => g > split ? g + 1 : g).ToList();
+			if (gaps.Contains(split)) moved.Add(split + 1);
+			gaps.Clear();
+			foreach (var g in moved) gaps.Add(g);
+		}
+
+		/// The point of a way nearest a ring-space position: its distance along the way (arc), the point and the way's
+		/// direction there (local space)
+		private static bool NearestOnWay(List<Vector3> points, bool loop, Vector2 target, out float arc, out Vector3 at, out Vector3 tangent)
+		{
+			arc = 0;
+			at = default;
+			tangent = default;
+			var best = float.MaxValue;
+			var travelled = 0f;
+			var n = points.Count;
+			var segments = loop ? n : n - 1;
+			for (var k = 0; k < segments; k++)
+			{
+				var p0 = points[k];
+				var p1 = points[(k + 1) % n];
+				var d = new Vector2(RingSpace.Delta(p0.x, p1.x), p1.y - p0.y);
+				var length = d.magnitude;
+				if (length < 1e-4f) continue;
+				var rel = new Vector2(RingSpace.Delta(p0.x, target.x), target.y - p0.y);
+				var t = Mathf.Clamp01(Vector2.Dot(rel, d) / (length * length));
+				var dist = (rel - d * t).magnitude;
+				if (dist < best)
+				{
+					best = dist;
+					arc = travelled + length * t;
+					at = new Vector3(RingSpace.Wrap(p0.x + d.x * t), p0.y + d.y * t, Mathf.Lerp(p0.z, p1.z, t));
+					tangent = (RingSpace.ToLocal(p1.x, p1.y, p1.z) - RingSpace.ToLocal(p0.x, p0.y, p0.z)).normalized;
+				}
+
+				travelled += length;
+			}
+
+			return best < float.MaxValue;
+		}
+
+		/// A sweep over segments [from, to) of a way, leaving out the segments listed (a railing with gaps)
+		private static void SweepRuns(MeshKit k, List<Vector3> points, float x0, float x1, float y0, float y1, Color colour,
+			bool loop, int from, int to, HashSet<int> skip, float lit)
+		{
+			var last = to < 0 ? (loop ? points.Count : points.Count - 1) : to;
+			if (skip.Count == 0)
+			{
+				k.Sweep(points, x0, x1, y0, y1, colour, loop, true, null, from, to, lit);
+				return;
+			}
+
+			var runStart = from;
+			for (var i = from; i <= last; i++)
+			{
+				if (i < last && !skip.Contains(i)) continue;
+				if (i > runStart) k.Sweep(points, x0, x1, y0, y1, colour, loop, true, null, runStart, i, lit);
+				runStart = i + 1;
 			}
 		}
 
@@ -211,6 +444,7 @@ namespace FairWeather
 				var p1 = ring[(k + 1) % n];
 				kit.Triangle(centre, RingSpace.ToLocal(p0.x, p0.y, p0.z), RingSpace.ToLocal(p1.x, p1.y, p1.z), up, deck);
 				kit.Triangle(below, RingSpace.ToLocal(p0.x, p0.y, p0.z - 1.2f), RingSpace.ToLocal(p1.x, p1.y, p1.z - 1.2f), -up, concrete);
+				PadSolid(RingSpace.ChunkOf(c.x), centre, RingSpace.ToLocal(p0.x, p0.y, p0.z), RingSpace.ToLocal(p1.x, p1.y, p1.z), up * 1.2f);
 				// Light panels under the deck, lighting the platform below
 				if (k % 2 == 0)
 				{
@@ -240,6 +474,75 @@ namespace FairWeather
 				var s = c.x + Mathf.Cos(angle) * rr;
 				var a = c.y + Mathf.Sin(angle) * rr;
 				kit.Post(s, a, Ground(s, a) - 0.5f, c.z - 1.2f, 1.4f, concrete);
+			}
+		}
+
+		/// One solid wedge of a pad: the deck's triangle, and the same triangle a slab's depth below
+		private void PadSolid(int chunk, Vector3 a, Vector3 b, Vector3 c, Vector3 depth)
+		{
+			var mesh = new Mesh { name = "Pad Solid", hideFlags = HideFlags.DontSave };
+			mesh.SetVertices(new List<Vector3> { a, b, c, a - depth, b - depth, c - depth });
+			mesh.SetTriangles(new[] { 0, 1, 2, 3, 5, 4, 0, 3, 4, 0, 4, 1, 1, 4, 5, 1, 5, 2, 2, 5, 3, 2, 3, 0 }, 0);
+			mesh.RecalculateBounds();
+			_meshes.Add(mesh);
+			if (!_padSolids.TryGetValue(chunk, out var list)) _padSolids[chunk] = list = new List<Mesh>();
+			list.Add(mesh);
+		}
+
+		/// A round landing on a raised way, in the station pads' language: a disc of deck with a thick white rim and a
+		/// slim underside, where the way turns sharply or meets another at one height
+		private void Landing(MeshKit kit, Vector3 c, float r)
+		{
+			const int n = 20;
+			var ring = new List<Vector3>();
+			for (var k = 0; k < n; k++)
+			{
+				var angle = 2 * Mathf.PI * k / n;
+				ring.Add(new Vector3(c.x + Mathf.Cos(angle) * r, c.y + Mathf.Sin(angle) * r, c.z));
+			}
+
+			// A hair above the ways' decks, so the landing reads as one surface where they meet
+			var centre = RingSpace.ToLocal(c.x, c.y, c.z + 0.01f);
+			var below = RingSpace.ToLocal(c.x, c.y, c.z - 0.5f);
+			var up = RingSpace.Up(c.x);
+			for (var k = 0; k < n; k++)
+			{
+				var p0 = ring[k];
+				var p1 = ring[(k + 1) % n];
+				kit.Triangle(centre, RingSpace.ToLocal(p0.x, p0.y, p0.z + 0.01f), RingSpace.ToLocal(p1.x, p1.y, p1.z + 0.01f), up, deck);
+				kit.Triangle(below, RingSpace.ToLocal(p0.x, p0.y, p0.z - 0.5f), RingSpace.ToLocal(p1.x, p1.y, p1.z - 0.5f), -up, concrete);
+			}
+
+			kit.Sweep(ring, -0.05f, 0.25f, -0.5f, 0.01f, concrete, true);
+		}
+
+		/// Where one raised way ends on another, a landing takes the join (instead of two decks meeting at an angle)
+		private void Junctions(List<Networks.Route> raised, System.Func<float, MeshKit> kit)
+		{
+			foreach (var route in raised.Where(r => !r.loop && !r.stairs && r.points.Count >= 2))
+			{
+				foreach (var end in new[] { route.points[0], route.points[^1] })
+				{
+					foreach (var other in raised.Where(o => o != route && !o.stairs))
+					{
+						var count = other.loop ? other.points.Count : other.points.Count - 1;
+						var met = false;
+						for (var k = 0; k < count && !met; k++)
+						{
+							var p0 = other.points[k];
+							var p1 = other.points[(k + 1) % other.points.Count];
+							var seg = new Vector2(RingSpace.Delta(p0.x, p1.x), p1.y - p0.y);
+							var rel = new Vector2(RingSpace.Delta(p0.x, end.x), end.y - p0.y);
+							var t = seg.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(rel, seg) / seg.sqrMagnitude) : 0;
+							var h = Mathf.Lerp(p0.z, p1.z, t);
+							met = (rel - seg * t).magnitude < other.width / 2 + 1 && Mathf.Abs(h - end.z) < 1.5f;
+						}
+
+						if (!met) continue;
+						Landing(kit(end.x), end, Mathf.Max(route.width, other.width) * 0.85f);
+						break;
+					}
+				}
 			}
 		}
 

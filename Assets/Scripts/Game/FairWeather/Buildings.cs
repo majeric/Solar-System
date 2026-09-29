@@ -114,6 +114,9 @@ namespace FairWeather
 
 		public List<Building> buildings = new();
 
+		/// Short paths from the buildings' ground doors to the nearest ground way, built as decks like the other paths
+		public List<Networks.Route> paths = new();
+
 		public static Buildings FromJson(string json) => string.IsNullOrEmpty(json) ? null : JsonUtility.FromJson<Buildings>(json);
 		public string ToJson() => JsonUtility.ToJson(this);
 

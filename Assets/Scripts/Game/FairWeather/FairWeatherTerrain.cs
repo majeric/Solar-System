@@ -117,6 +117,23 @@ namespace FairWeather
 		/// Height of the ground at a ring-space point (the generator's grid)
 		public float Height(float s, float a) => _height?.Sample(s, a) ?? 0;
 
+		/// The ground's colour at a ring-space point, from the nearest grid vertex (packed colours don't interpolate)
+		public Color32 Colour(float s, float a)
+		{
+			if (_colour == null) return new Color32(200, 200, 200, 0);
+			s = RingSpace.Wrap(s);
+			var chunk = RingSpace.ChunkOf(s);
+			var i = Mathf.Clamp(Mathf.RoundToInt((s - RingSpace.ChunkStart(chunk)) / RingGrid.CellAlong), 0, RingGrid.CellsAlong);
+			var j = Mathf.Clamp(Mathf.RoundToInt((a + RingSpace.HalfWidth) / RingGrid.CellAcross), 0, RingGrid.CellsAcross);
+			return RingGrid.UnpackColour(_colour.Get(chunk, i, j));
+		}
+
+		/// The terrain's material, with the shared palette (for things laid on the ground in its language)
+		public Material GroundMaterial => Material;
+
+		/// Screen height below which the full-detail levels hand over (for things that must sit on the finer ground)
+		public float DetailHeight => lodHeights.Length > 1 ? lodHeights[1] : 0.2f;
+
 		private void Build(int chunk)
 		{
 			if (_height == null || _colour == null) return;

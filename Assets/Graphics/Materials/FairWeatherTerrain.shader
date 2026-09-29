@@ -244,6 +244,9 @@ Shader "FairWeather/Terrain"
 			o.Albedo = natural > 0.001 ? lerp(painted, EarthColour(IN), natural) : painted;
 			o.Smoothness = _Glossiness;
 			o.Metallic = 0;
+			// The sky's light and the floor's bounce, as the buildings get, but a third as strong (grass is darker to
+			// skylight than white walls, and at full strength it washed out the sunlit fields): ground in shade was near black
+			o.Emission = FairWeatherBounceLight(IN.worldPos, IN.worldNormal, o.Albedo) * 0.35;
 		}
 		ENDCG
 	}

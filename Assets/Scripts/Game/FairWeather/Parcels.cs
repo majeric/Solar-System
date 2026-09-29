@@ -97,6 +97,9 @@ namespace FairWeather
 
 		public List<Parcel> parcels = new();
 
+		/// Plots the generator wanted but couldn't fit (no free, level spot): x = s, y = a, z = the kind (as a number)
+		public List<Vector3> failed = new();
+
 		public static Parcels FromJson(string json) => string.IsNullOrEmpty(json) ? null : JsonUtility.FromJson<Parcels>(json);
 		public string ToJson() => JsonUtility.ToJson(this);
 	}

@@ -1,0 +1,58 @@
+Fair Weather validation, 2026-09-28 00:30
+
+SLOPES: 39 paths have stretches steeper than 1 in 8 (1811 m of 34.0 km checked)
+  1 in 0.4  Mount Harting Path  at s 6507, a -184
+  1 in 0.4  Holly Edge Path  at s 1813, a -170
+  1 in 1.6  Woldbymere Shore Path  at s 1638, a -163
+  1 in 2.4  Hartwood Way  at s 2086, a -62
+  1 in 2.8  Marsh Meadows Bridge Path  at s 2050, a -56
+  1 in 3.1  Penden Acres Lane  at s 8613, a 116
+  1 in 3.2  Dornby Water Shore Path  at s 6667, a -145
+  1 in 3.5  Gardens Row  at s 2426, a 69
+  1 in 3.6  Valemouth Central North Bridge Path  at s 2152, a 72
+  1 in 3.8  Valemouth Hill Avenue  at s 2243, a -107
+  1 in 3.8  Sedgegate Halt North Bridge Path  at s 977, a 74
+  1 in 4.1  Sorrel Halt North Bridge Path  at s 3333, a 74
+  1 in 4.1  Marsh Meadows Lane  at s 2008, a 112
+  1 in 4.3  Valemouth Gardens Walk  at s 2381, a 69
+  1 in 4.4  Fern Common Lane  at s 2024, a -119
+  1 in 4.5  Valemouth Hill Walk  at s 2338, a -70
+  1 in 4.5  Fern Common Circuit  at s 2077, a -79
+  1 in 4.7  Avenwood Trail  at s 5651, a 72
+  1 in 4.8  Nor Common Lane  at s 5579, a 119
+  1 in 4.8  Lower Wrenstead Terraces Walk  at s 7077, a -71
+  1 in 5.5  Corwood Trail  at s 461, a -73
+  1 in 5.6  Terraces Court  at s 7078, a -150
+  1 in 6.1  Marsh Meadows Circuit  at s 2126, a 76
+  1 in 6.1  Linford Heights Walk  at s 5094, a -68
+  1 in 6.4  Rowan Row  at s 2446, a -71
+
+REACHABILITY: 9 separate networks on foot alone; with the monorail joining the stations, 6, the main one 48.4 km of 49.8 km (what follows is with the monorail)
+  every station is on the main network
+  cut off: 1 ways, 634 m, e.g. Mount Harting Path at s 6253, a -90
+  cut off: 1 ways, 619 m, e.g. Holly Edge Path at s 2008, a -90
+  cut off: 1 ways, 74 m, e.g. Thorndenley Orchards Track at s 6706, a 116
+  cut off: 1 ways, 60 m, e.g. Nesswood Bridge at s 6350, a -30
+
+PLOTS: 1107 wanted but didn't fit (no free, level spot); 408 placed
+  Villa: 474
+  Hangar: 231
+  Playground: 84
+  Terrace: 58
+  TerracedTower: 52
+  MidRise: 51
+  CityGarden: 46
+  Pavilion: 26
+  GlassTower: 23
+  Dome: 23
+  Farmyard: 10
+  Crescent: 6
+  Civic: 5
+  PicnicShelter: 5
+  Boathouse: 4
+  SportsField: 4
+  TransitEntrance: 1
+  NeedleTower: 1
+  Homestead: 1
+  Sculpture: 1
+  Hatch: 1

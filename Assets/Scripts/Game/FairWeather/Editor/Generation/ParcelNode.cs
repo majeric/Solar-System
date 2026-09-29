@@ -300,6 +300,7 @@ namespace FairWeather.Generation
 					if (p.round) p.halfDepth = p.halfLength;
 				}
 
+				_out.failed.Add(new Vector3(p.s, p.a, (int)p.kind));
 				return null;
 			}
 
@@ -688,6 +689,7 @@ namespace FairWeather.Generation
 					}
 				}
 
+				_out.failed.Add(new Vector3(s, a, (int)kind));
 				return null;
 			}
 
