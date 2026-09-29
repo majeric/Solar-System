@@ -222,7 +222,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
     to find (the candidates were rejected):* UI hover, UI click, UI confirm, cockpit ambience loop. *Decided (user,
     2026-09-28): realistic sound:* nothing reaches you through vacuum; in vacuum you hear only what travels through
     your suit or the hull (breathing, thrusters as a rumble through the frame, radio); in air, everything, muffled by
-    the helmet. It gives the atmosphere a real job and ties into item 12's air readout.
+    the helmet. It gives the atmosphere a real job and ties into item 12's air readout. 2026-09-29: synthesised
+    options for the four open roles (3 each: UI hover, UI click, UI confirm, cockpit ambience 20 s seamless loops) at
+    D:\Github\Heliopause-Audio\synth, pickable at http://localhost:8766/synth/index.html (audio-catalogue server);
+    picks save to catalogue/picks.json like the rest. Waiting on Majeric's picks.
 
 16. **Targetable places, starting with the elevator dock** [checked] (Majeric, 2026-09-28): Majeric: "The elevator
     dock should be targetable like the bodies in the solar system." A general target type (not only CelestialBody) for

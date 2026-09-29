@@ -409,6 +409,7 @@
           "status": "now",
           "requestedBy": "Majeric",
           "date": "2026-09-28",
+          "updated": "2026-09-29",
           "body": "The game is silent. Candidate packs (user's list): Kenney Sci-Fi Sounds (CC0), 60 CC0 Sci-Fi SFX (CC0), Space Flight Sound Effects (CC0), Spaceship Cockpit Ambience (CC0, Freesound), Owlish Media Sound Effects Pack (CC0), Sci-Fi Ship Voices (CC0, itch.io), JC Sounds Sci-Fi Vol. 1 (CC BY 4.0), Little Robot Electric SFX (CC BY 3.0), 12 Ambient Machine Sounds (CC BY 3.0), UI Sound Effects Pack (CC BY 3.0), Ambient Sound Effects (CC BY 4.0). CC BY packs need credits (journal's credits page). Then: an audio manager with mixer groups (ambience, ship, suit, UI, voice), ship engine and thrusters, cockpit ambience, footsteps by surface, UI sounds on the UI Toolkit screens, the ship computer's voice.",
           "notes": [
             {
@@ -422,6 +423,10 @@
             {
               "date": "2026-09-28",
               "text": "*Decided (user, 2026-09-28): realistic sound:* nothing reaches you through vacuum; in vacuum you hear only what travels through your suit or the hull (breathing, thrusters as a rumble through the frame, radio); in air, everything, muffled by the helmet. It gives the atmosphere a real job and ties into item 12's air readout."
+            },
+            {
+              "date": "2026-09-29",
+              "text": "2026-09-29: synthesised options for the four open roles (3 each: UI hover, UI click, UI confirm, cockpit ambience 20 s seamless loops) at D:\\Github\\Heliopause-Audio\\synth, pickable at http://localhost:8766/synth/index.html (audio-catalogue server); picks save to catalogue/picks.json like the rest. Waiting on Majeric's picks."
             }
           ],
           "files": [
