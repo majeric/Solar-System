@@ -190,9 +190,8 @@ public class RockTarget : NavTarget
 /// compared by reference (the HUD's lock, the aimed target and the list are all the same objects).
 public static class NavTargets
 {
-	/// Let the asteroid belt's hills be targets (marked, charted through the telescope, flown to). Off by default:
-	/// set it from the console or a debug tool to try it
-	public static bool BeltHills = false;
+	/// Let the asteroid belt's hills be targets (marked, charted through the telescope, flown to)
+	public static bool BeltHills = true;
 
 	private static readonly Dictionary<CelestialBody, BodyTarget> _bodies = new();
 	private static readonly List<NavTarget> _all = new();

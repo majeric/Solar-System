@@ -665,7 +665,6 @@ public partial class Frontend : MonoBehaviour
 	private void PrepareWorld()
 	{
 		FindWorld();
-		RetireOldMenu();
 		GameSettings.ApplySaved(_inputs);
 
 		_frozen.Clear();
@@ -714,19 +713,6 @@ public partial class Frontend : MonoBehaviour
 		if (_player && _player.inputSettings && !_inputs.Contains(_player.inputSettings))
 		{
 			_inputs.Add(_player.inputSettings);
-		}
-	}
-
-	/// The scene's old pause menu (Escape or P, sensitivity and smoothing) is replaced by the frontend
-	private static void RetireOldMenu()
-	{
-		foreach (var menu in FindObjectsByType<SettingsMenu>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-		{
-			menu.enabled = false;
-			if (menu.menuPanel)
-			{
-				menu.menuPanel.SetActive(false);
-			}
 		}
 	}
 
