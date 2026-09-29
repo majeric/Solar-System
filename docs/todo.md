@@ -54,8 +54,13 @@ top. Order is by priority (the user can move anything up). Done items move to th
      the astronaut rides, like the monorail cars, with a physics test) and landings where the skywalks' link bridges
      meet the towers. Landings done (2026-09-29): each skywalk link bridge now ends on a 4.6 m wide, 2.4 m deep
      landing in front of the tower's door, railed in glass. Left: lifts.
-   - **1h. Performance** (next step 5): simpler far chunks of the town (glass bands and slabs as plain boxes beyond 1
-     km) and a budget check at the busiest spot, a city centre at night.
+   - **1h. Performance** [look] (next step 5): simpler far chunks of the town (glass bands and slabs as plain boxes
+     beyond 1 km) and a budget check at the busiest spot, a city centre at night. 2026-09-29 (agent-built, installed):
+     a far level of detail for the town's chunks and the raised ways, swapped per camera beyond 1 km (back inside 900
+     m); same shapes, fewer faces, lit windows kept; colliders stay on the full mesh. Town 689k triangles in full,
+     182k far; the busiest chunk 39,900 to 9,568. From the ground it looks the same.
+     FairWeatherBudget.Report()/Busiest()/At()/Table() for the budget check (whole frame at the spawn: 5.7M triangles,
+     about 1,760 draw calls, mostly trees and props: the next place to save). Loading builds the town twice.
 
 2. **Earth-like axial tilt for Humble Abode, and ice at the poles** [checked] (Majeric, 2026-09-27): terrain texturing
    that adds snow and ice to the poles, for every terrestrial planet likely to have ice. *Done, awaiting the user's
@@ -86,12 +91,19 @@ top. Order is by priority (the user can move anything up). Done items move to th
    ecology's layout rather than shapes, since the trees are CC0 models), paths and structures, terrain texturing,
    clouds.
 
-5. **Ride the space elevator** (Majeric, 2026-09-28): today the dock is only somewhere to land, and the climbers are
-   scenery. Make a climber rideable between the base and the dock, like the monorail cars (kinematic, an
+5. **Ride the space elevator** [look] (Majeric, 2026-09-28): today the dock is only somewhere to land, and the
+   climbers are scenery. Make a climber rideable between the base and the dock, like the monorail cars (kinematic, an
    `IRotatingFrame`), with a place to board at the base, so you can park the ship at the dock and ride down. Majeric
    (2026-09-29): the car should be mostly glass, with seats, so riders can look around at the view on the way. Cars
    run along one side of the tether, so two cars passing each other don't collide. The top station is an interior
-   station that the car enters from below.
+   station that the car enters from below. 2026-09-29 (agent-built, installed; physics suite: 'Ride the space
+   elevator' passes: 8,025 m in 175 s, up to 130 m/s, rider moved 0.00 m in the car): two glass cars (white frame,
+   clear glass, two seats facing out, a lit ride panel, sliding door), one on each face of the ribbon so they pass;
+   kinematic, moved by time up the tether turning with the planet; braking into the top gently for the weak pull. F at
+   the ride panel sends the car after 8 s; F at the call post by each platform door calls it. Seats like ship
+   stations, with mouse-look. A round glass station house at the base (on the base's roof, with a ramp) and one on the
+   dock that the car rises into from below; the dock is hollow for the shaft. The old climbers and the base spire are
+   gone. Not yet: saving while in a car, the airlock (5a).
    - **5a. Airlock docking at the elevator station** (Majeric, 2026-09-29): The airlock mechanic starts here (Fair
      Weather's control centre later). Docking is a piloting alignment: switch to docking cameras and use the controls
      to line the ship up with the airlock. Once aligned, the airlock extends and locks onto the ship's iris door, the

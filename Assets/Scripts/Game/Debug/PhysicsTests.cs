@@ -31,6 +31,7 @@ public class PhysicsTests : MonoBehaviour
 		("Leave the pilot's seat while travelling", t => t.LeavePilotSeatTravelling()),
 		("Stand still on a planet", t => t.StandStillOnPlanet()),
 		("Dock at the space elevator", t => t.DockAtElevator()),
+		("Ride the space elevator", t => t.RideElevator()),
 		("Autopilot to the elevator dock holds off the pad", t => t.AutopilotToDock()),
 		("Sit at and leave each station", t => t.SitAtStations()),
 	};
@@ -417,6 +418,149 @@ public class PhysicsTests : MonoBehaviour
 		Check(drift < 0.3f, $"still moving {drift:F2} m/s against the dock");
 		if (!_failed) yield return PlankDeploys(ship, "the dock");
 		ship.TogglePiloting();
+	}
+
+	/// Boards the space elevator's east car at the base, presses its ride panel and stands through the whole ride up to
+	/// the station on the dock (8 km of ribbon, braking gently into the top where the pull is weak): the astronaut rides
+	/// with the car, never sliding in it. At the top they sit in a seat and stand up again, then walk out through the
+	/// car's door and the platform door onto the station's floor.
+	private IEnumerator RideElevator()
+	{
+		var elevator = SpaceElevator.Instance;
+		for (var t0 = Time.time; elevator && !elevator.Built && Time.time - t0 < 10;) yield return null;
+		Check(elevator && elevator.Built && elevator.Cars.Count > 0, "no space elevator cars");
+		if (_failed) yield break;
+		var car = elevator.Cars[0];
+		var player = Player;
+		var ship = Ship;
+		var rb = player.Rigidbody;
+
+		// On foot: out of any seat
+		if (ElevatorSeat.Occupied) ElevatorSeat.Occupied.StandUp();
+		if (ship.SeatedAt) ship.LeaveSeat();
+		if (ship.IsPiloted) ship.TogglePiloting();
+		yield return Seconds(0.5f);
+
+		// The car waiting at the base (called down if it's at the top), its doors open
+		var wait = Time.time;
+		while (!car.WaitingAt(0) && Time.time - wait < 2 * (car.RideTime + ElevatorCar.DepartDelay) + 30)
+		{
+			if (car.WaitingAt(1)) car.Call(0);
+			yield return new WaitForFixedUpdate();
+		}
+
+		Check(car.WaitingAt(0), "the car never came down to the base");
+		for (var t0 = Time.time; car.DoorOpen < 0.99f && Time.time - t0 < 5;) yield return new WaitForFixedUpdate();
+		if (_failed) yield break;
+
+		// Stand the astronaut in the car, facing out through the door
+		var up = car.Body.rotation * Vector3.up;
+		var p = car.ToWorld(new Vector3(0, 1.05f, 0.4f));
+		player.transform.SetPositionAndRotation(p, Quaternion.LookRotation(car.Body.rotation * Vector3.forward, up));
+		rb.position = p;
+		rb.rotation = player.transform.rotation;
+		player.SetVelocity(car.VelocityAt(p));
+		Physics.SyncTransforms();
+		yield return Seconds(2);
+		Note($"boarded: {player.debugMode} on {player.debugGround}");
+		Check(player.debugMode == "ground" && player.debugGround == car.name, $"not standing in the car ({player.debugMode} on {player.debugGround})");
+		if (_failed) yield break;
+
+		// Ride to the top
+		Vector3 Local() => car.ToLocal(rb.position);
+		var start = Local();
+		car.Panel.Press();
+		Check(car.Now == ElevatorCar.Phase.Closing, "the ride panel didn't send the car");
+		if (_failed) yield break;
+		float worst = 0, furthest = 0, fastest = 0;
+		var log = new StringBuilder();
+		var lastSlide = 0f;
+		var t1 = Time.time;
+		while (!car.WaitingAt(1) && Time.time - t1 < ElevatorCar.DepartDelay + car.RideTime + 10)
+		{
+			yield return new WaitForFixedUpdate();
+			var speed = (rb.linearVelocity - car.VelocityAt(rb.position)).magnitude;
+			var slide = (Local() - start).magnitude;
+			if (speed > 0.5f || slide - lastSlide > 0.05f)
+			{
+				log.Append($"[{Time.time - t1:F1}s up {car.Altitude:F0} m at {car.Climb:F1} m/s: rel {speed:F2} slide {slide:F2} mode {player.debugMode} on {player.debugGround}] ");
+				lastSlide = slide;
+			}
+
+			worst = Mathf.Max(worst, speed);
+			furthest = Mathf.Max(furthest, slide);
+			fastest = Mathf.Max(fastest, Mathf.Abs(car.Climb));
+		}
+
+		if (log.Length > 0) Note(log.ToString(0, Mathf.Min(log.Length, 1500)));
+		Note($"rode {car.Altitude:F0} m in {Time.time - t1:F0} s (ride {car.RideTime:F0} s), up to {fastest:F0} m/s; fastest against the car {worst:F2} m/s, moved {furthest:F2} m in it");
+		Check(car.WaitingAt(1), "the car never reached the top");
+		Check(furthest < 0.5f, $"moved {furthest:F2} m in the car");
+		Check(worst < 0.5f, $"moved against the car at up to {worst:F2} m/s");
+		Check(player.debugMode == "ground", "not standing in the car at the top: " + player.debugMode);
+		if (_failed) yield break;
+
+		// Sit in a seat for a moment and stand up again, still in the car
+		var seat = car.Seats[0];
+		seat.Press();
+		yield return Seconds(1);
+		Check(ElevatorSeat.Occupied == seat && !player.gameObject.activeInHierarchy, "F at a seat didn't seat the astronaut");
+		seat.Press();
+		yield return Seconds(1.5f);
+		var stood = Local();
+		Note($"stood up from the seat at {stood:F2} in the car, {player.debugMode} on {player.debugGround}");
+		Check(!ElevatorSeat.Occupied && player.gameObject.activeInHierarchy, "F in the seat didn't stand the astronaut up");
+		Check(Mathf.Abs(stood.x) < ElevatorCar.Width / 2 && Mathf.Abs(stood.z) < ElevatorCar.Depth / 2 && stood.y > 0.5f && stood.y < 2,
+			"stood up outside the car");
+		if (_failed) yield break;
+
+		// Out through the doors onto the station's floor
+		for (var t0 = Time.time; car.DoorOpen < 0.99f && Time.time - t0 < 5;) yield return new WaitForFixedUpdate();
+		Vector3 CarUp() => car.Body.rotation * Vector3.up;
+		yield return WalkOn(player, () => car.ToWorld(new Vector3(0, 1.05f, 0.8f)), CarUp, 8, "the middle of the car, in front of its door");
+		if (_failed) yield break;
+		yield return WalkOn(player, () => car.ToWorld(new Vector3(0, 1.05f, ElevatorCar.Depth / 2 + 1.2f)), CarUp, 10, "the platform outside the car's door");
+		if (_failed) yield break;
+		Vector3 Floor()
+		{
+			elevator.TryGetStationFloor(1, 8.5f, out var point, out _);
+			return point;
+		}
+
+		yield return WalkOn(player, Floor, CarUp, 10, "the station's floor");
+		yield return Seconds(1);
+		var height = float.NaN;
+		foreach (var hit in Physics.RaycastAll(rb.position, -CarUp(), 3, ~0, QueryTriggerInteraction.Ignore))
+		{
+			if (hit.collider.name == "Dock") height = hit.distance;
+		}
+
+		Note($"on the station's floor: {height:F2} m above the deck, {player.debugMode} on {player.debugGround}");
+		Check(player.debugMode == "ground", "not standing on the station's floor: " + player.debugMode);
+		Check(!float.IsNaN(height) && height < 1.5f, "not on the dock's deck (the station's floor)");
+		Check(player.debugGround == elevator.Body.name, $"standing on {player.debugGround}, not the planet's station");
+	}
+
+	/// Walks the astronaut towards a point (level with them, up being up()) until within 0.6 m of it or the time is up;
+	/// fails if a name is given and it wasn't reached
+	private IEnumerator WalkOn(PlayerController player, Func<Vector3> target, Func<Vector3> up, float seconds, string name)
+	{
+		var reached = false;
+		for (var end = Time.time + seconds; Time.time < end;)
+		{
+			var to = Vector3.ProjectOnPlane(target() - player.Rigidbody.position, up());
+			if (to.magnitude < 0.6f)
+			{
+				reached = true;
+				break;
+			}
+
+			player.scriptedWalk = to.normalized;
+			yield return new WaitForFixedUpdate();
+		}
+
+		player.scriptedWalk = Vector3.zero;
+		if (name != null) Check(reached, $"didn't reach {name} in {seconds:F0} s ({Vector3.ProjectOnPlane(target() - player.Rigidbody.position, up()).magnitude:F1} m short)");
 	}
 
 	/// Sent to the space elevator's dock from a few kilometres off, the autopilot comes to a hold 200 m out from the pad

@@ -39,7 +39,18 @@ namespace FairWeather
 		private System.Random _rng;
 		private int _faceSeed;
 
-		public TownGrammar(MeshKit kit) => _kit = kit;
+		/// The far level of detail (FairWeatherTown's chunks over a kilometre from the camera; see ChunkLod): the same
+		/// buildings, from the same randoms, in fewer faces. Outlines keep every other point; each floor is one white
+		/// slab band (its rim and spandrel as one, standing proud) and one band of glass, so the banding and the lit
+		/// windows stay; glass railings, ribs, door frames, undersides and street furniture are left out. Only the
+		/// faces change, never the randoms drawn, so each building keeps its shape, its plantings and its doors.
+		public readonly bool Far;
+
+		public TownGrammar(MeshKit kit, bool far = false)
+		{
+			_kit = kit;
+			Far = far;
+		}
 
 		private float Range(float a, float b) => a + (float)_rng.NextDouble() * (b - a);
 
@@ -237,10 +248,39 @@ namespace FairWeather
 		// ---------------------------------------------------------------------------------------------------------
 		// Masses
 
+		/// Far: an outline with every other point (from 12 points up). A strip (a band: outer points, then inner
+		/// reversed) keeps the same points on both sides, so its cap still pairs them, and keeps both its ends.
+		private static List<Vector2> Coarse(List<Vector2> poly, bool strip)
+		{
+			var n = poly.Count;
+			if (n < 12) return poly;
+			var result = new List<Vector2>(n / 2 + 2);
+			if (!strip)
+			{
+				for (var k = 0; k < n; k += 2) result.Add(poly[k]);
+				return result;
+			}
+
+			var half = n / 2;
+			var keep = new List<int>();
+			for (var k = 0; k < half; k += 2) keep.Add(k);
+			if (keep[^1] != half - 1) keep.Add(half - 1);
+			foreach (var k in keep) result.Add(poly[k]);
+			for (var i = keep.Count - 1; i >= 0; i--) result.Add(poly[n - 1 - keep[i]]);
+			return result;
+		}
+
 		/// Walls of a counter-clockwise footprint from z0 to z1, with a top (and a bottom) if given colours.
 		/// strip: the footprint is a band (outer then inner), capped as a strip rather than a fan.
+		/// Far: a coarser outline and no bottom (seen from over a kilometre across the curve, every underside faces away)
 		private void Prism(List<Vector2> poly, float z0, float z1, Color wall, Color? top = null, Color? bottom = null, bool strip = false)
 		{
+			if (Far)
+			{
+				poly = Coarse(poly, strip);
+				bottom = null;
+			}
+
 			var n = poly.Count;
 			for (var k = 0; k < n; k++)
 			{
@@ -282,6 +322,13 @@ namespace FairWeather
 		/// A rounded slab edge (a bullnose): three bands, the middle standing proudest, so the rim reads as soft
 		private void Rim(List<Vector2> poly, float z, float thickness, float proud, Color colour, bool bottom, bool strip = false)
 		{
+			if (Far)
+			{
+				// One band at the rim's full reach
+				Prism(Inset(poly, -proud), z, z + thickness, colour, colour, null, strip);
+				return;
+			}
+
 			var bevel = Mathf.Min(0.25f, thickness * 0.3f);
 			var soft = Mathf.Min(proud, 0.2f);
 			Prism(Inset(poly, -proud + soft), z, z + bevel, colour, null, bottom ? colour : null, strip);
@@ -303,6 +350,22 @@ namespace FairWeather
 			var outer = Inset(poly, -proud);
 			var wall = Inset(poly, 0.05f);
 			var inner = Inset(poly, 0.2f);
+			if (Far)
+			{
+				// Each floor: the slab and its spandrel as one white band standing proud, then the glass (the
+				// balconies' glass railings left out)
+				for (var f = 0; f < floors; f++)
+				{
+					var z = z0 + f * Buildings.FloorHeight;
+					Prism(outer, z, z + slabDepth + spandrel, slab, slab, null, strip);
+					Prism(inner, z + slabDepth + spandrel, z + Buildings.FloorHeight, glass, null, null, strip);
+				}
+
+				var top = z0 + floors * Buildings.FloorHeight;
+				Prism(outer, top, top + slabDepth, slab, slab, null, strip);
+				return;
+			}
+
 			for (var f = 0; f < floors; f++)
 			{
 				var z = z0 + f * Buildings.FloorHeight;
@@ -338,11 +401,13 @@ namespace FairWeather
 		{
 			var drop = b.ground - b.plinth;
 			if (drop < 0.05f) return;
-			Prism(Inset(poly, -0.4f), -drop - 0.3f, 0.05f, Stone, Stone);
+			Prism(Inset(poly, -0.4f), -drop - 0.3f, 0.05f, Stone, Far ? (Color?)null : Stone);
 		}
 
 		private void Frustum(float r0, float r1, float z0, float z1, int n, Color colour, Color? top = null, float cx = 0, float cy = 0)
 		{
+			// Far: half the sides, and slender posts square
+			if (Far) n = Mathf.Max(r0, r1) < 0.3f ? Mathf.Min(n, 4) : n >= 12 ? n / 2 : n;
 			for (var k = 0; k < n; k++)
 			{
 				var a0 = 2 * Mathf.PI * k / n;
@@ -360,6 +425,12 @@ namespace FairWeather
 		/// A dome of flat facets (a geodesic look), radius r, rising h, from z0
 		private void FacetDome(float r, float h, float z0, int around, int up, Color facet, Color rib, float cx = 0, float cy = 0)
 		{
+			if (Far)
+			{
+				around = Mathf.Max(6, around / 2);
+				up = Mathf.Max(2, (up + 1) / 2);
+			}
+
 			for (var j = 0; j < up; j++)
 			{
 				var t0 = (float)j / up * Mathf.PI / 2;
@@ -475,6 +546,8 @@ namespace FairWeather
 		private void Vault(float hx, float hy, float rise, float z0, Color shell, Color? ends = null, Color? ribs = null, int segments = 12,
 			float cx = 0, float cy = 0)
 		{
+			// Far: half the segments, the outside only, no ribs
+			if (Far) segments = Mathf.Max(4, segments / 2);
 			for (var k = 0; k < segments; k++)
 			{
 				var t0 = Mathf.PI * k / segments;
@@ -485,14 +558,14 @@ namespace FairWeather
 				var z1k = z0 + rise * Mathf.Sin(t1);
 				var outward = _x * -Mathf.Cos((t0 + t1) / 2) * rise + _z * Mathf.Sin((t0 + t1) / 2) * hx;
 				_kit.Quad(P(x0, cy - hy, z0k), P(x1, cy - hy, z1k), P(x1, cy + hy, z1k), P(x0, cy + hy, z0k), outward, shell, Lit());
-				_kit.Quad(P(x0, cy - hy, z0k), P(x1, cy - hy, z1k), P(x1, cy + hy, z1k), P(x0, cy + hy, z0k), -outward, shell, Lit());
+				if (!Far) _kit.Quad(P(x0, cy - hy, z0k), P(x1, cy - hy, z1k), P(x1, cy + hy, z1k), P(x0, cy + hy, z0k), -outward, shell, Lit());
 				if (ends.HasValue)
 				{
 					_kit.Triangle(P(x0, cy + hy, z0k), P(x1, cy + hy, z1k), P(cx, cy + hy, z0), _y, ends.Value, Lit());
 					_kit.Triangle(P(x0, cy - hy, z0k), P(x1, cy - hy, z1k), P(cx, cy - hy, z0), -_y, ends.Value, Lit());
 				}
 
-				if (!ribs.HasValue) continue;
+				if (!ribs.HasValue || Far) continue;
 				// Along the vault's length at each segment's edge (the geometry's edges), and across it at intervals
 				Rib(P(x0, cy - hy, z0k), P(x0, cy + hy, z0k), outward, ribs.Value);
 				if (k == segments - 1) Rib(P(x1, cy - hy, z1k), P(x1, cy + hy, z1k), outward, ribs.Value);
@@ -509,6 +582,7 @@ namespace FairWeather
 		/// A slim white rib along an edge, standing just proud of the surface
 		private void Rib(Vector3 from, Vector3 to, Vector3 outward, Color colour, float width = 0.14f)
 		{
+			if (Far) return;
 			var n = outward.normalized;
 			var side = Vector3.Cross(to - from, n).normalized * width / 2;
 			var lift = n * 0.05f;
@@ -555,6 +629,13 @@ namespace FairWeather
 			var dark = _dark;
 			_dark = false;
 			_kit.Quad(foot - t * width / 2, foot + t * width / 2, foot + t * width / 2 + _z * height, foot - t * width / 2 + _z * height, n, DarkGlass, Lit());
+			if (Far)
+			{
+				// Far: the glass door alone (it lights at night), no frame or canopy
+				_dark = dark;
+				return;
+			}
+
 			_dark = true;
 			_kit.Box(foot - t * (width / 2 + 0.1f) + _z * height / 2 + n * 0.05f, t * 0.1f, _z * (height / 2), n * 0.1f, White, false);
 			_kit.Box(foot + t * (width / 2 + 0.1f) + _z * height / 2 + n * 0.05f, t * 0.1f, _z * (height / 2), n * 0.1f, White, false);
@@ -612,9 +693,13 @@ namespace FairWeather
 		private void Terrace(List<Vector2> poly, List<Vector2> above, float z, Color tint, float spacing = 4.2f)
 		{
 			Prism(Inset(poly, 0.3f), z, z + 0.3f, tint, Garden);
-			_dark = true;
-			Prism(Inset(poly, -0.1f), z, z + 1.05f, Railing);
-			_dark = false;
+			if (!Far)
+			{
+				_dark = true;
+				Prism(Inset(poly, -0.1f), z, z + 1.05f, Railing);
+				_dark = false;
+			}
+
 			var edge = Inset(poly, 1.6f);
 			var travelled = spacing * 0.5f;
 			var big = true;
@@ -1063,7 +1148,7 @@ namespace FairWeather
 		{
 			Plinth(b, RoundedRect(hx, hy, 0.01f, 0));
 			Vault(hx, hy, b.height, 0, White, null, Metal, 14);
-			const int n = 14;
+			var n = Far ? 7 : 14;
 			for (var k = 0; k < n; k++)
 			{
 				var t0 = Mathf.PI * k / n;
@@ -1410,6 +1495,10 @@ namespace FairWeather
 			_kit.Tint = 0.1f;
 			_share = 0.4f;
 			_dark = false;
+			// Far: street furniture is left out (under a pixel from a kilometre); lamps too, whose glowing discs face
+			// down, away from anyone that far across the curve
+			if (Far && prop.kind is Props.Kind.Lamp or Props.Kind.Bench or Props.Kind.Bin or Props.Kind.Fingerpost
+				    or Props.Kind.Planter or Props.Kind.CafeTable or Props.Kind.PicnicTable or Props.Kind.ShuttleStop) return;
 			switch (prop.kind)
 			{
 				case Props.Kind.Lamp:
@@ -1479,7 +1568,8 @@ namespace FairWeather
 					break;
 				}
 				case Props.Kind.Hedge:
-					Prism(RoundedRect(2.9f, 0.45f, 0.35f, 2), 0, 0.95f, Hedge, Hedge);
+					// Far: a plain box
+					Prism(RoundedRect(2.9f, 0.45f, 0.35f, Far ? 0 : 2), 0, 0.95f, Hedge, Hedge);
 					break;
 				case Props.Kind.PicnicTable:
 					Prism(RoundedRect(0.9f, 0.4f, 0.1f, 1), 0.72f, 0.78f, Wood, Wood, Wood);

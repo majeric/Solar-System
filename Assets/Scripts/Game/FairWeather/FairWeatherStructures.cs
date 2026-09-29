@@ -8,7 +8,8 @@ namespace FairWeather
 	/// Fair Weather's raised ways, built when the scene loads from the generator's networks (a small JSON file): the
 	/// monorail's beam and its arches over the canal, the station decks with their canopies, the station bridges, the
 	/// footbridges, and the cities' skywalks with their stairs. One mesh per ring chunk, with a collider, all in one
-	/// vertex-coloured material.
+	/// vertex-coloured material; and beside it a far version without railings, lantern strips, undersides or single
+	/// steps, drawn instead over a kilometre from the camera (ChunkLod; the colliders stay on the full mesh).
 	[ExecuteAlways]
 	public class FairWeatherStructures : MonoBehaviour
 	{
@@ -34,8 +35,33 @@ namespace FairWeather
 		/// Off only to show what the pads did without their solids (the physics tests)
 		public static bool SolidPads = true;
 
-		private void OnEnable() => Build();
-		private void OnDisable() => Clear();
+		private static readonly List<FairWeatherStructures> Instances = new();
+
+		/// Every structures builder loaded (for FairWeatherBudget)
+		public static IReadOnlyList<FairWeatherStructures> All => Instances;
+
+		/// The chunks' levels of detail: full near the camera, the far version beyond a kilometre
+		public ChunkLod Lod { get; private set; }
+
+		/// Building the far version: railings and lantern strips left out, stairs a plain ramp, landings coarser
+		private bool _far;
+
+		private void OnEnable()
+		{
+			Instances.Add(this);
+			Build();
+			Camera.onPreCull -= ApplyLod;
+			Camera.onPreCull += ApplyLod;
+		}
+
+		private void OnDisable()
+		{
+			Camera.onPreCull -= ApplyLod;
+			Instances.Remove(this);
+			Clear();
+		}
+
+		private void ApplyLod(Camera cam) => Lod?.Apply(cam);
 
 		private void Clear()
 		{
@@ -52,6 +78,7 @@ namespace FairWeather
 			_chunks.Clear();
 			_meshes.Clear();
 			_padSolids.Clear();
+			Lod?.Clear();
 		}
 
 		private float Ground(float s, float a) => _height?.Sample(s, a) ?? 0;
@@ -105,8 +132,50 @@ namespace FairWeather
 			_stairTops = data.routes.Where(r => r.stairs && r.points.Count >= 2)
 				.Select(r => (new Vector2(r.points[0].x, r.points[0].y), new Vector2(r.points[1].x, r.points[1].y), r.width / 2 + 0.1f)).ToList();
 
+			var kits = BuildKits(data, false);
+			var farKits = BuildKits(data, true);
+
+			Lod ??= new ChunkLod(transform);
+			for (var c = 0; c < RingSpace.Chunks; c++)
+			{
+				if (kits[c] == null || kits[c].Count == 0) continue;
+				var mesh = kits[c].ToMesh($"Structures_{c:00}");
+				_meshes.Add(mesh);
+				var chunk = new GameObject($"Structures_{c:00}") { hideFlags = HideFlags.DontSave | HideFlags.NotEditable, layer = gameObject.layer };
+				chunk.transform.SetParent(transform, false);
+				chunk.AddComponent<MeshFilter>().sharedMesh = mesh;
+				var renderer = chunk.AddComponent<MeshRenderer>();
+				renderer.sharedMaterial = material;
+				chunk.AddComponent<MeshCollider>().sharedMesh = mesh;
+				if (SolidPads && _padSolids.TryGetValue(c, out var solids))
+				{
+					foreach (var solid in solids)
+					{
+						var wedge = chunk.AddComponent<MeshCollider>();
+						wedge.convex = true;
+						wedge.sharedMesh = solid;
+					}
+				}
+
+				MeshRenderer farRenderer = null;
+				if (farKits[c] != null && farKits[c].Count > 0)
+				{
+					var farMesh = farKits[c].ToMesh($"Structures_{c:00}_Far");
+					_meshes.Add(farMesh);
+					farRenderer = ChunkLod.MakeFar(chunk, farMesh, material);
+				}
+
+				Lod.Add(c, renderer, farRenderer);
+				_chunks.Add(chunk);
+			}
+		}
+
+		/// Every raised way into per-chunk kits, in full or (far) the far version
+		private MeshKit[] BuildKits(Networks data, bool far)
+		{
+			_far = far;
 			var kits = new MeshKit[RingSpace.Chunks];
-			MeshKit Kit(float s) => kits[RingSpace.ChunkOf(s)] ??= new MeshKit();
+			MeshKit Kit(float s) => kits[RingSpace.ChunkOf(s)] ??= new MeshKit { Far = far };
 
 			foreach (var route in data.routes.Where(r => r.elevated))
 			{
@@ -132,29 +201,8 @@ namespace FairWeather
 
 			foreach (var s in data.arches) Arch(s, Kit(s));
 			Junctions(data.routes.Where(r => r.elevated && r.kind is Kind.Skywalk or Kind.StationBridge or Kind.Footbridge).ToList(), Kit);
-
-			for (var c = 0; c < RingSpace.Chunks; c++)
-			{
-				if (kits[c] == null || kits[c].Count == 0) continue;
-				var mesh = kits[c].ToMesh($"Structures_{c:00}");
-				_meshes.Add(mesh);
-				var chunk = new GameObject($"Structures_{c:00}") { hideFlags = HideFlags.DontSave | HideFlags.NotEditable, layer = gameObject.layer };
-				chunk.transform.SetParent(transform, false);
-				chunk.AddComponent<MeshFilter>().sharedMesh = mesh;
-				chunk.AddComponent<MeshRenderer>().sharedMaterial = material;
-				chunk.AddComponent<MeshCollider>().sharedMesh = mesh;
-				if (SolidPads && _padSolids.TryGetValue(c, out var solids))
-				{
-					foreach (var solid in solids)
-					{
-						var wedge = chunk.AddComponent<MeshCollider>();
-						wedge.convex = true;
-						wedge.sharedMesh = solid;
-					}
-				}
-
-				_chunks.Add(chunk);
-			}
+			_far = false;
+			return kits;
 		}
 
 		/// Splits a route's segments among the chunks they start in
@@ -182,6 +230,15 @@ namespace FairWeather
 				k.Sweep(route.points, -half, half, -0.5f, 0, deck, route.loop, true, null, from, to);
 			});
 
+			// Far: the deck alone (and its piers); railings and lantern strips are under a pixel from a kilometre
+			if (!_far) Railings(route, kit, half);
+			Landings(route, kit);
+			if (route.kind == Kind.Footbridge) return;
+			Piers(route, kit);
+		}
+
+		private void Railings(Networks.Route route, System.Func<float, MeshKit> kit, float half)
+		{
 			// The railings, with a gap wherever a building's link bridge joins a skywalk (the link used to meet a closed
 			// wall of glass). The gaps need points of their own, so the railings are swept along a copy of the way with
 			// points added at each gap's ends, in runs that leave out the gap's segments on that side
@@ -203,7 +260,10 @@ namespace FairWeather
 					SweepRuns(k, railPoints, half - 0.16f, half - 0.1f, 1.02f, 1.1f, TownGrammar.Lantern, route.loop, from, to, gapsRight, 0);
 				}
 			});
+		}
 
+		private void Landings(Networks.Route route, System.Func<float, MeshKit> kit)
+		{
 			// Round landings where the way turns sharply: swept as a mitre, the deck folded over itself at the corner
 			var n = route.points.Count;
 			for (var k = route.loop ? 0 : 1; k < (route.loop ? n : n - 1); k++)
@@ -218,9 +278,10 @@ namespace FairWeather
 					Landing(kit(here.x), here, route.width * 0.8f);
 				}
 			}
+		}
 
-			if (route.kind == Kind.Footbridge) return;
-
+		private void Piers(Networks.Route route, System.Func<float, MeshKit> kit)
+		{
 			// Piers every dozen metres or so, where the deck stands clear of the ground (not over the canal)
 			var spacing = route.kind == Kind.Skywalk ? 15f : 12f;
 			var travelled = spacing / 2;
@@ -419,8 +480,13 @@ namespace FairWeather
 			var half = route.width / 2;
 			var points = route.points;
 			kit.Sweep(points, -half, half, -0.8f, 0, deck, false);
-			kit.Sweep(points, -half, -half + 0.1f, 0, 1.2f, railing, false);
-			kit.Sweep(points, half - 0.1f, half, 0, 1.2f, railing, false);
+			// Far: the glass screens left out; the platform's lit strips stay (they light at night)
+			if (!_far)
+			{
+				kit.Sweep(points, -half, -half + 0.1f, 0, 1.2f, railing, false);
+				kit.Sweep(points, half - 0.1f, half, 0, 1.2f, railing, false);
+			}
+
 			kit.Sweep(points, -half + 0.1f, -half + 0.35f, 0, 0.06f, TownGrammar.Lantern, false, true, null, 0, -1, 0);
 			kit.Sweep(points, half - 0.35f, half - 0.1f, 0, 0.06f, TownGrammar.Lantern, false, true, null, 0, -1, 0);
 			kit.Sweep(points, -half - 0.05f, -half + 0.15f, 1.1f, 1.2f, TownGrammar.Lantern, false, true, null, 0, -1, 0);
@@ -463,7 +529,7 @@ namespace FairWeather
 				var p1 = ring[(k + 1) % n];
 				kit.Triangle(centre, RingSpace.ToLocal(p0.x, p0.y, p0.z), RingSpace.ToLocal(p1.x, p1.y, p1.z), up, deck);
 				kit.Triangle(below, RingSpace.ToLocal(p0.x, p0.y, p0.z - 1.2f), RingSpace.ToLocal(p1.x, p1.y, p1.z - 1.2f), -up, concrete);
-				PadSolid(RingSpace.ChunkOf(c.x), centre, RingSpace.ToLocal(p0.x, p0.y, p0.z), RingSpace.ToLocal(p1.x, p1.y, p1.z), up * 1.2f);
+				if (!_far) PadSolid(RingSpace.ChunkOf(c.x), centre, RingSpace.ToLocal(p0.x, p0.y, p0.z), RingSpace.ToLocal(p1.x, p1.y, p1.z), up * 1.2f);
 				// Light panels under the deck, lighting the platform below
 				if (k % 2 == 0)
 				{
@@ -529,7 +595,7 @@ namespace FairWeather
 		/// slim underside, where the way turns sharply or meets another at one height
 		private void Landing(MeshKit kit, Vector3 c, float r)
 		{
-			const int n = 20;
+			var n = _far ? 10 : 20;
 			var ring = new List<Vector3>();
 			for (var k = 0; k < n; k++)
 			{
@@ -590,7 +656,9 @@ namespace FairWeather
 			var rise = top.z - foot.z;
 			var steps = Mathf.Max(2, Mathf.CeilToInt(rise / 0.18f));
 			var half = route.width / 2;
-			for (var k = 0; k < steps; k++)
+			// Far: one sloping deck instead of the steps
+			if (_far) kit.Sweep(route.points, -half, half, -0.12f, 0.06f, deck, false);
+			for (var k = 0; k < (_far ? 0 : steps); k++)
 			{
 				var t0 = (float)k / steps;
 				var t1 = (float)(k + 1) / steps;
@@ -613,13 +681,18 @@ namespace FairWeather
 			const float span = RingSpace.CanalHalfWidth + 1.5f;
 			var crown = Networks.MonorailHeight - 1.8f;
 			var points = new List<Vector3>();
-			for (var k = 0; k <= 20; k++)
+			var steps = _far ? 10 : 20;
+			for (var k = 0; k <= steps; k++)
 			{
-				var theta = Mathf.PI * k / 20;
+				var theta = Mathf.PI * k / steps;
 				points.Add(new Vector3(s, -span * Mathf.Cos(theta), crown * Mathf.Pow(Mathf.Max(0, Mathf.Sin(theta)), 0.6f)));
 			}
 
+			// All four faces even far away: across the canal the sweep's "underside" may be the arch's outer face
+			var far = kit.Far;
+			kit.Far = false;
 			kit.Sweep(points, -0.6f, 0.6f, -1.0f, 0, concrete, false, true, RingSpace.Along(s));
+			kit.Far = far;
 		}
 	}
 }

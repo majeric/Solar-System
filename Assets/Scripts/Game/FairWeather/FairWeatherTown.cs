@@ -5,7 +5,8 @@ namespace FairWeather
 {
 	/// Fair Weather's buildings, made when the scene loads from the generator's list of buildings (a small JSON
 	/// file) by the building grammar: one mesh per ring chunk with a collider, in the structures' vertex-coloured
-	/// material (whose glass lights up at night)
+	/// material (whose glass lights up at night), and beside it the grammar's far version of the chunk, drawn
+	/// instead over a kilometre from the camera (ChunkLod; the collider stays on the full mesh)
 	[ExecuteAlways]
 	public class FairWeatherTown : MonoBehaviour
 	{
@@ -33,18 +34,29 @@ namespace FairWeather
 		private static readonly List<FairWeatherTown> Towns = new();
 		private LandUse _land;
 
+		/// Every town loaded (for FairWeatherBudget)
+		public static IReadOnlyList<FairWeatherTown> All => Towns;
+
+		/// The chunks' levels of detail: full near the camera, the grammar's far version beyond a kilometre
+		public ChunkLod Lod { get; private set; }
+
 		private void OnEnable()
 		{
 			Towns.Add(this);
 			_land = landUse ? LandUse.FromJson(landUse.text) : null;
 			Build();
+			Camera.onPreCull -= ApplyLod;
+			Camera.onPreCull += ApplyLod;
 		}
 
 		private void OnDisable()
 		{
+			Camera.onPreCull -= ApplyLod;
 			Towns.Remove(this);
 			Clear();
 		}
+
+		private void ApplyLod(Camera cam) => Lod?.Apply(cam);
 
 		/// The region (land-use cell) under a world position on any Fair Weather ring, or null
 		public static LandUse.Cell RegionAt(Vector3 world)
@@ -94,6 +106,7 @@ namespace FairWeather
 
 			_chunks.Clear();
 			_meshes.Clear();
+			Lod?.Clear();
 		}
 
 		public void Build()
@@ -102,11 +115,20 @@ namespace FairWeather
 			var data = buildings ? Buildings.FromJson(buildings.text) : null;
 			if (data == null || !material) return;
 
+			// Each thing is built twice by the grammar: in full, and its far version (same randoms, fewer faces)
 			var kits = new MeshKit[RingSpace.Chunks];
+			var farKits = new MeshKit[RingSpace.Chunks];
+			(MeshKit near, MeshKit far) Kits(float s)
+			{
+				var c = RingSpace.ChunkOf(s);
+				return (kits[c] ??= new MeshKit(), farKits[c] ??= new MeshKit { Far = true });
+			}
+
 			foreach (var building in data.buildings)
 			{
-				var kit = kits[RingSpace.ChunkOf(building.s)] ??= new MeshKit();
-				new TownGrammar(kit).Build(building);
+				var (near, far) = Kits(building.s);
+				new TownGrammar(near).Build(building);
+				new TownGrammar(far, true).Build(building);
 			}
 
 			var small = props ? Props.FromJson(props.text) : null;
@@ -114,17 +136,20 @@ namespace FairWeather
 			{
 				foreach (var prop in small.props)
 				{
-					var kit = kits[RingSpace.ChunkOf(prop.s)] ??= new MeshKit();
-					new TownGrammar(kit).Build(prop);
+					var (near, far) = Kits(prop.s);
+					new TownGrammar(near).Build(prop);
+					new TownGrammar(far, true).Build(prop);
 				}
 
 				foreach (var fall in small.falls)
 				{
-					var kit = kits[RingSpace.ChunkOf(fall.points[0].x)] ??= new MeshKit();
-					new TownGrammar(kit).Build(fall);
+					var (near, far) = Kits(fall.points[0].x);
+					new TownGrammar(near).Build(fall);
+					new TownGrammar(far, true).Build(fall);
 				}
 			}
 
+			Lod ??= new ChunkLod(transform);
 			for (var c = 0; c < RingSpace.Chunks; c++)
 			{
 				if (kits[c] == null || kits[c].Count == 0) continue;
@@ -133,8 +158,18 @@ namespace FairWeather
 				var chunk = new GameObject($"Town_{c:00}") { hideFlags = HideFlags.DontSave | HideFlags.NotEditable, layer = gameObject.layer };
 				chunk.transform.SetParent(transform, false);
 				chunk.AddComponent<MeshFilter>().sharedMesh = mesh;
-				chunk.AddComponent<MeshRenderer>().sharedMaterial = material;
+				var renderer = chunk.AddComponent<MeshRenderer>();
+				renderer.sharedMaterial = material;
 				chunk.AddComponent<MeshCollider>().sharedMesh = mesh;
+				MeshRenderer farRenderer = null;
+				if (farKits[c] != null && farKits[c].Count > 0)
+				{
+					var farMesh = farKits[c].ToMesh($"Town_{c:00}_Far");
+					_meshes.Add(farMesh);
+					farRenderer = ChunkLod.MakeFar(chunk, farMesh, material);
+				}
+
+				Lod.Add(c, renderer, farRenderer);
 				_chunks.Add(chunk);
 			}
 		}

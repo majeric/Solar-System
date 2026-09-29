@@ -114,8 +114,15 @@
             {
               "id": "1h",
               "title": "Performance",
-              "status": "todo",
-              "body": "(next step 5): simpler far chunks of the town (glass bands and slabs as plain boxes beyond 1 km) and a budget check at the busiest spot, a city centre at night."
+              "status": "look",
+              "updated": "2026-09-29",
+              "body": "(next step 5): simpler far chunks of the town (glass bands and slabs as plain boxes beyond 1 km) and a budget check at the busiest spot, a city centre at night.",
+              "notes": [
+                {
+                  "date": "2026-09-29",
+                  "text": "2026-09-29 (agent-built, installed): a far level of detail for the town's chunks and the raised ways, swapped per camera beyond 1 km (back inside 900 m); same shapes, fewer faces, lit windows kept; colliders stay on the full mesh. Town 689k triangles in full, 182k far; the busiest chunk 39,900 to 9,568. From the ground it looks the same. FairWeatherBudget.Report()/Busiest()/At()/Table() for the budget check (whole frame at the spawn: 5.7M triangles, about 1,760 draw calls, mostly trees and props: the next place to save). Loading builds the town twice."
+                }
+              ]
             }
           ]
         },
@@ -193,7 +200,7 @@
         {
           "id": "5",
           "title": "Ride the space elevator",
-          "status": "todo",
+          "status": "look",
           "requestedBy": "Majeric",
           "date": "2026-09-28",
           "updated": "2026-09-29",
@@ -202,6 +209,10 @@
             {
               "date": "2026-09-29",
               "text": "Majeric (2026-09-29): the car should be mostly glass, with seats, so riders can look around at the view on the way. Cars run along one side of the tether, so two cars passing each other don't collide. The top station is an interior station that the car enters from below."
+            },
+            {
+              "date": "2026-09-29",
+              "text": "2026-09-29 (agent-built, installed; physics suite: 'Ride the space elevator' passes: 8,025 m in 175 s, up to 130 m/s, rider moved 0.00 m in the car): two glass cars (white frame, clear glass, two seats facing out, a lit ride panel, sliding door), one on each face of the ribbon so they pass; kinematic, moved by time up the tether turning with the planet; braking into the top gently for the weak pull. F at the ride panel sends the car after 8 s; F at the call post by each platform door calls it. Seats like ship stations, with mouse-look. A round glass station house at the base (on the base's roof, with a ramp) and one on the dock that the car rises into from below; the dock is hollow for the shaft. The old climbers and the base spire are gone. Not yet: saving while in a car, the airlock (5a)."
             }
           ],
           "children": [

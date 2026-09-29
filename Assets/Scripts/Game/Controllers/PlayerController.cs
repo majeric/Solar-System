@@ -270,7 +270,15 @@ public class PlayerController : GravityObject
 
 		if (_referenceBody)
 		{
-			var relativeVelocity = _rb.linearVelocity - _referenceBody.VelocityAt(_rb.position);
+			// Standing in a space elevator car, measured against the car: it climbs the ribbon at over a hundred metres a
+			// second, which against the planet reads as a jump and would never let a rider stand
+			var ground = _referenceBody.VelocityAt(_rb.position);
+			if (_footContactBody && Time.time - _lastFootContactTime < 0.1f && _footContactBody.TryGetComponent(out ElevatorCar lift))
+			{
+				ground = lift.VelocityAt(_rb.position);
+			}
+
+			var relativeVelocity = _rb.linearVelocity - ground;
 			// Don't cast ray down if player is jumping up from surface
 			if (Vector3.Dot(relativeVelocity, transform.up) <= jumpForce * .5f)
 			{
@@ -369,8 +377,10 @@ public class PlayerController : GravityObject
 		// anything else, like the ship, from its rigidbody
 		var touching = _footContactBody && Time.time - _lastFootContactTime < 0.1f ? _footContactBody : null;
 
-		// Standing in a monorail car: it is the ground, and the frame to hold our place in, not the ring outside it
+		// Standing in a monorail car or a space elevator car: it is the ground, and the frame to hold our place in, not
+		// the ring or the planet outside it
 		if (touching && touching.TryGetComponent(out FairWeather.MonorailCar ridden)) turningGround = ridden;
+		else if (touching && touching.TryGetComponent(out ElevatorCar lift)) turningGround = lift;
 		var inVehicle = !touching && _vehicle && (_vehicle.position - _rb.position).sqrMagnitude < VehicleReach * VehicleReach;
 		var under = touching ? VelocityOf(touching, _rb.position)
 			: inVehicle ? VelocityOf(_vehicle, _rb.position)
@@ -553,6 +563,7 @@ public class PlayerController : GravityObject
 		if (body.TryGetComponent(out CelestialBody celestial)) return celestial.VelocityAt(point);
 		if (body.TryGetComponent(out Ship ship)) return ship.VelocityAt(point);
 		if (body.TryGetComponent(out FairWeather.MonorailCar car)) return car.VelocityAt(point);
+		if (body.TryGetComponent(out ElevatorCar lift)) return lift.VelocityAt(point);
 		if (body.TryGetComponent(out Asteroids.AsteroidProxy rock)) return rock.VelocityAt(point);
 		return body.GetPointVelocity(point);
 	}
@@ -596,7 +607,8 @@ public class PlayerController : GravityObject
 				continue;
 			}
 
-			var vehicle = collision.rigidbody && (collision.rigidbody.GetComponent<Ship>() || collision.rigidbody.GetComponent<FairWeather.MonorailCar>());
+			var vehicle = collision.rigidbody && (collision.rigidbody.GetComponent<Ship>() || collision.rigidbody.GetComponent<FairWeather.MonorailCar>() ||
+			                                         collision.rigidbody.GetComponent<ElevatorCar>());
 			if (vehicle)
 			{
 				_vehicle = collision.rigidbody;
@@ -689,4 +701,4 @@ public class PlayerController : GravityObject
 
 
 	public Rigidbody Rigidbody => _rb;
-}
+}

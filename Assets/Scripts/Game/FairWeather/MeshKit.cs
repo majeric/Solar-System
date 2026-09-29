@@ -18,6 +18,10 @@ namespace FairWeather
 		/// The window light's tint for the faces added now (uv.y): 0 warm yellow, 0.35 amber, 0.6 white, 0.85 cool blue
 		public float Tint;
 
+		/// A far level of detail (see ChunkLod): sweeps leave out their undersides, which face away from anyone more
+		/// than a kilometre off across the ring's curve (they look down on everything from there)
+		public bool Far;
+
 		/// A face p0 p1 p2 p3 (in order round it), turned to face outward
 		public void Quad(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, Vector3 outward, Color colour, float lit = 1)
 		{
@@ -125,7 +129,7 @@ namespace FairWeather
 				var r = (right[k] + right[m]).normalized;
 				var u = (upward[k] + upward[m]).normalized;
 				Quad(C(k, x0, y1), C(k, x1, y1), C(m, x1, y1), C(m, x0, y1), u, colour, lit);
-				Quad(C(k, x0, y0), C(k, x1, y0), C(m, x1, y0), C(m, x0, y0), -u, colour, lit);
+				if (!Far) Quad(C(k, x0, y0), C(k, x1, y0), C(m, x1, y0), C(m, x0, y0), -u, colour, lit);
 				Quad(C(k, x1, y0), C(k, x1, y1), C(m, x1, y1), C(m, x1, y0), r, colour, lit);
 				Quad(C(k, x0, y0), C(k, x0, y1), C(m, x0, y1), C(m, x0, y0), -r, colour, lit);
 			}
