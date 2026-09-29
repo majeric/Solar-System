@@ -4,8 +4,24 @@
     {
       "name": "docs",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8765", "--directory", "docs"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8765",
+        "--directory",
+        "docs"
+      ],
       "port": 8765
+    },
+    {
+      "name": "audio-catalogue",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "tools/audio_catalogue_server.py",
+        "8766",
+        "D:/Github/Heliopause-Audio"
+      ],
+      "port": 8766
     }
   ]
 }

@@ -64,3 +64,10 @@ crashlytics-build.properties
 /[Uu]serSettings/
 /[Aa]ssets/_Recovery/
 /[Aa]ssets/_Recovery.meta
+
+# Downloaded packs (extracted into Assets/CC0Assets), Blender backups, screenshot scratch, Python caches
+/*.zip
+*.blend1
+/[Aa]ssets/Temp/
+/[Aa]ssets/Temp.meta
+__pycache__/

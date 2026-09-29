@@ -1,0 +1,491 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using System.Text.RegularExpressions;
+using UnityEditor;
+using UnityEditor.UIElements;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+/// The project's to-do list (docs/todo.json) as a tree in the Editor: the "Now" lines on top, then each section with
+/// its items and their sub-items, each tagged with the item's status. Select an item for its full text, what Majeric
+/// is asked (if anything) and its history; it re-reads the file whenever it changes on disk. The list is changed with
+/// tools/todo.py (Claude) and read here, by the journal page docs/journal/todo.html, and rendered to docs/todo.md.
+/// Written in UI Toolkit (layout in code, styling in TodoWindow.uss).
+public class TodoWindow : EditorWindow
+{
+	private const string StylePath = "Assets/Scripts/Game/Editor/Todo/TodoWindow.uss";
+
+	// ---- the file's shape (docs/todo.schema.json); JsonUtility needs plain [Serializable] classes and lists
+
+	[Serializable]
+	public class TodoFile
+	{
+		public string updated;
+		public string intro;
+		public List<NowLine> now = new();
+		public List<Section> sections = new();
+	}
+
+	[Serializable]
+	public class NowLine
+	{
+		public string text;
+		public string item;
+	}
+
+	[Serializable]
+	public class Section
+	{
+		public string id;
+		public string title;
+		public string requestedBy;
+		public string date;
+		public string intro;
+		public List<Item> items = new();
+	}
+
+	[Serializable]
+	public class Note
+	{
+		public string date;
+		public string text;
+	}
+
+	[Serializable]
+	public class Link
+	{
+		public string label;
+		public string url;
+	}
+
+	/// An item's own fields; sub-items are just these (one level deep, so the type isn't recursive)
+	[Serializable]
+	public class ItemFields
+	{
+		public string id;
+		public string title;
+		public string status;
+		public string blockedOn;
+		public string requestedBy;
+		public string date;
+		public string updated;
+		public string completed;
+		public string body;
+		public List<Note> notes = new();
+		public List<string> files = new();
+		public List<Link> links = new();
+	}
+
+	[Serializable]
+	public class Item : ItemFields
+	{
+		public List<ItemFields> children = new();
+	}
+
+	// ---- the tree's rows
+
+	private class Entry
+	{
+		public string id;       // item id, or null for sections and Now lines
+		public string title;
+		public string status;   // todo, now, look... (also the tag's style class), or null
+		public ItemFields item; // the item itself, for the detail pane
+		public string text;     // for sections and Now lines: their text
+		public string refId;    // a Now line's item
+		public string search;   // everything searchable, lower case
+		public bool isSection;
+		public int count;       // for sections: items inside
+		public readonly List<Entry> children = new();
+	}
+
+	private static readonly Dictionary<string, string> Labels = new()
+	{
+		{ "todo", "To do" }, { "now", "Now" }, { "look", "Look" }, { "blocked", "Blocked" }, { "decided", "Decided" },
+		{ "idea", "Idea" }, { "bug", "Bug" }, { "fixed", "Fixed" }, { "checked", "Checked" }, { "done", "Done" },
+	};
+
+	private TreeView _tree;
+	private Label _detailTitle;
+	private Label _detailTag;
+	private Label _detailMeta;
+	private Label _detailBlocked;
+	private Label _detailText;
+	private VisualElement _detailNotes;
+	private Label _detailFiles;
+	private Button _openButton;
+	private ToolbarSearchField _search;
+	private Label _status;
+	private Entry _selected;
+	private DateTime _lastWrite;
+	private string[] _jsonLines = Array.Empty<string>();
+	private readonly List<Entry> _sections = new();
+
+	private static string TodoPath => Path.Combine(Directory.GetParent(Application.dataPath)!.FullName, "docs", "todo.json");
+
+	/// Opens as a tab beside the Scene view (drag the tab anywhere to dock it elsewhere)
+	[MenuItem("Tools/To-do")]
+	private static void Open()
+	{
+		var window = GetWindow<TodoWindow>("To-do", true, typeof(SceneView));
+		window.titleContent = new GUIContent("To-do");
+	}
+
+	private void CreateGUI()
+	{
+		var root = rootVisualElement;
+		var style = AssetDatabase.LoadAssetAtPath<StyleSheet>(StylePath);
+		if (style) root.styleSheets.Add(style);
+		root.AddToClassList("todo");
+
+		var toolbar = new Toolbar();
+		_search = new ToolbarSearchField();
+		_search.AddToClassList("todo-search");
+		_search.RegisterValueChangedCallback(_ => Rebuild());
+		toolbar.Add(_search);
+		toolbar.Add(new ToolbarSpacer { flex = true });
+		_status = new Label();
+		_status.AddToClassList("todo-status");
+		toolbar.Add(_status);
+		toolbar.Add(new ToolbarButton(() => OpenFile(1)) { text = "Open file" });
+		root.Add(toolbar);
+
+		// The list on the left, the chosen item on the right (a plain row: a TwoPaneSplitView kept the tiny width it
+		// was first laid out at when the window opened small)
+		var split = new VisualElement();
+		split.AddToClassList("todo-split");
+		root.Add(split);
+
+		_tree = new TreeView { fixedItemHeight = 22, selectionType = SelectionType.Single };
+		_tree.AddToClassList("todo-tree");
+		_tree.style.minWidth = 220;
+		_tree.makeItem = MakeRow;
+		_tree.bindItem = (element, index) => BindRow(element, _tree.GetItemDataForIndex<Entry>(index));
+		_tree.selectionChanged += selection =>
+		{
+			foreach (var item in selection)
+			{
+				ShowDetail(item as Entry);
+				return;
+			}
+
+			ShowDetail(null);
+		};
+		split.Add(_tree);
+
+		var detail = new ScrollView();
+		detail.AddToClassList("todo-detail");
+		var header = new VisualElement();
+		header.AddToClassList("todo-detail-header");
+		_detailTag = new Label();
+		_detailTag.AddToClassList("tag");
+		header.Add(_detailTag);
+		_detailTitle = new Label();
+		_detailTitle.AddToClassList("todo-detail-title");
+		header.Add(_detailTitle);
+		detail.Add(header);
+		_detailMeta = new Label();
+		_detailMeta.AddToClassList("todo-detail-meta");
+		detail.Add(_detailMeta);
+		_detailBlocked = new Label();
+		_detailBlocked.AddToClassList("todo-detail-blocked");
+		detail.Add(_detailBlocked);
+		_detailText = new Label();
+		_detailText.AddToClassList("todo-detail-text");
+		detail.Add(_detailText);
+		_detailNotes = new VisualElement();
+		_detailNotes.AddToClassList("todo-detail-notes");
+		detail.Add(_detailNotes);
+		_detailFiles = new Label();
+		_detailFiles.AddToClassList("todo-detail-files");
+		detail.Add(_detailFiles);
+		_openButton = new Button(() => OpenFile(LineOf(_selected?.id ?? _selected?.refId))) { text = "Open at this item" };
+		_openButton.AddToClassList("todo-open");
+		detail.Add(_openButton);
+		split.Add(detail);
+
+		Load();
+		ShowDetail(null);
+		// Re-read when the file changes (tools/todo.py writes it outside Unity)
+		root.schedule.Execute(() =>
+		{
+			if (File.Exists(TodoPath) && File.GetLastWriteTimeUtc(TodoPath) != _lastWrite) Load();
+		}).Every(1000);
+	}
+
+	private static VisualElement MakeRow()
+	{
+		var row = new VisualElement();
+		row.AddToClassList("todo-row");
+		var tag = new Label { name = "tag" };
+		tag.AddToClassList("tag");
+		row.Add(tag);
+		var id = new Label { name = "id" };
+		id.AddToClassList("todo-id");
+		row.Add(id);
+		var title = new Label { name = "title" };
+		title.AddToClassList("todo-title");
+		row.Add(title);
+		var count = new Label { name = "count" };
+		count.AddToClassList("todo-count");
+		row.Add(count);
+		return row;
+	}
+
+	private static void BindRow(VisualElement row, Entry entry)
+	{
+		row.EnableInClassList("todo-row--section", entry.isSection);
+		row.EnableInClassList("todo-row--now", entry.status == "now");
+		SetTag(row.Q<Label>("tag"), entry.status);
+		// Numbered items show their number ("12", "1a"); slug ids stay out of the way
+		var id = row.Q<Label>("id");
+		id.text = entry.id != null && char.IsDigit(entry.id[0]) ? entry.id : "";
+		id.style.display = id.text.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+		row.Q<Label>("title").text = entry.title;
+		row.Q<Label>("count").text = entry.isSection ? entry.count.ToString() : "";
+	}
+
+	private static void SetTag(Label tag, string status)
+	{
+		foreach (var name in new List<string>(tag.GetClasses()))
+		{
+			if (name.StartsWith("tag--")) tag.RemoveFromClassList(name);
+		}
+
+		var has = !string.IsNullOrEmpty(status);
+		tag.text = has ? (Labels.TryGetValue(status, out var label) ? label : status) : "";
+		tag.style.display = has ? DisplayStyle.Flex : DisplayStyle.None;
+		if (has) tag.AddToClassList("tag--" + status);
+	}
+
+	private void ShowDetail(Entry entry)
+	{
+		_selected = entry;
+		_detailNotes.Clear();
+		Show(_detailMeta, null);
+		Show(_detailBlocked, null);
+		Show(_detailFiles, null);
+		if (entry == null)
+		{
+			SetTag(_detailTag, null);
+			_detailTitle.text = "Select an item";
+			_detailText.text = "";
+			_openButton.SetEnabled(false);
+			return;
+		}
+
+		SetTag(_detailTag, entry.status);
+		_detailTitle.text = entry.item != null && char.IsDigit(entry.item.id[0]) ? $"{entry.item.id}. {entry.title}" : entry.title;
+		_openButton.SetEnabled(entry.id != null || entry.refId != null);
+		var it = entry.item;
+		if (it == null)
+		{
+			_detailText.text = Rich(entry.text ?? "");
+			if (entry.refId != null) Show(_detailMeta, $"About item {entry.refId}");
+			return;
+		}
+
+		var meta = new List<string> { it.id };
+		if (!string.IsNullOrEmpty(it.requestedBy)) meta.Add(it.requestedBy == "Claude" ? "Claude's suggestion" : "asked by " + it.requestedBy);
+		if (!string.IsNullOrEmpty(it.date)) meta.Add(it.date);
+		if (!string.IsNullOrEmpty(it.completed)) meta.Add("done " + it.completed);
+		else if (!string.IsNullOrEmpty(it.updated) && it.updated != it.date) meta.Add("updated " + it.updated);
+		Show(_detailMeta, string.Join("  ·  ", meta));
+		Show(_detailBlocked, string.IsNullOrEmpty(it.blockedOn) ? null : "<b>Waiting on Majeric:</b> " + Rich(it.blockedOn));
+		_detailText.text = Rich(it.body ?? "");
+		if (it.notes is { Count: > 0 })
+		{
+			var head = new Label($"History ({it.notes.Count})");
+			head.AddToClassList("todo-notes-head");
+			_detailNotes.Add(head);
+			foreach (var note in it.notes)
+			{
+				var label = new Label((string.IsNullOrEmpty(note.date) ? "" : $"<b>{note.date}</b>  ") + Rich(note.text));
+				label.AddToClassList("todo-note");
+				_detailNotes.Add(label);
+			}
+		}
+
+		var files = new List<string>();
+		if (it.files != null) files.AddRange(it.files);
+		if (it.links != null) foreach (var link in it.links) files.Add(link.url);
+		Show(_detailFiles, files.Count > 0 ? string.Join("\n", files) : null);
+	}
+
+	private static void Show(Label label, string text)
+	{
+		label.text = text ?? "";
+		label.style.display = string.IsNullOrEmpty(text) ? DisplayStyle.None : DisplayStyle.Flex;
+	}
+
+	/// The list's small markdown as Unity rich text: **bold**, *italic*, `code` (marks dropped)
+	private static string Rich(string text)
+	{
+		text = text.Replace("<", "<noparse><</noparse>");
+		text = Regex.Replace(text, @"\*\*(.+?)\*\*", "<b>$1</b>");
+		text = Regex.Replace(text, @"(?<!\*)\*(?!\*)([^*]+?)\*(?!\*)", "<i>$1</i>");
+		text = Regex.Replace(text, @"\[([^\]]+)\]\(([^)]+)\)", "$1 ($2)");
+		return text.Replace("`", "");
+	}
+
+	private static string Plain(string text) => text == null ? "" : text.Replace("*", "").Replace("`", "");
+
+	/// The 1-based line of an item's "id" in todo.json, for opening the file there
+	private int LineOf(string id)
+	{
+		if (string.IsNullOrEmpty(id)) return 1;
+		var needle = $"\"id\": \"{id}\"";
+		for (var i = 0; i < _jsonLines.Length; i++)
+		{
+			if (_jsonLines[i].Contains(needle)) return i + 1;
+		}
+
+		return 1;
+	}
+
+	private static void OpenFile(int line)
+	{
+		UnityEditorInternal.InternalEditorUtility.OpenFileAtLineExternal(TodoPath, line);
+	}
+
+	// ---- reading the file
+
+	private void Load()
+	{
+		if (!File.Exists(TodoPath))
+		{
+			_sections.Clear();
+			_status.text = "docs/todo.json not found";
+			Rebuild();
+			return;
+		}
+
+		var stamp = File.GetLastWriteTimeUtc(TodoPath);
+		TodoFile file;
+		try
+		{
+			var json = File.ReadAllText(TodoPath);
+			_jsonLines = json.Split('\n');
+			file = JsonUtility.FromJson<TodoFile>(json);
+		}
+		catch (Exception e)
+		{
+			// Mid-write, or hand-edited into bad JSON: keep what's shown and say so
+			_status.text = "can't read todo.json: " + e.Message;
+			return;
+		}
+
+		_lastWrite = stamp;   // only once read, so a half-written file is tried again next second
+		_sections.Clear();
+
+		if (file == null)
+		{
+			_status.text = "todo.json is empty";
+			Rebuild();
+			return;
+		}
+
+		if (file.now is { Count: > 0 })
+		{
+			var now = new Entry { title = "Now", status = "now", isSection = true, text = "What's happening now, and what's waiting on Majeric." };
+			foreach (var line in file.now)
+			{
+				now.children.Add(new Entry { title = Plain(line.text), text = line.text, refId = string.IsNullOrEmpty(line.item) ? null : line.item, status = null, search = (line.text ?? "").ToLowerInvariant() });
+			}
+
+			now.count = now.children.Count;
+			_sections.Add(now);
+		}
+
+		foreach (var section in file.sections)
+		{
+			var entry = new Entry { title = section.title, isSection = true, text = section.intro, count = section.items.Count };
+			foreach (var item in section.items)
+			{
+				var e = EntryFor(item);
+				if (item.children != null)
+				{
+					foreach (var child in item.children) e.children.Add(EntryFor(child));
+				}
+
+				entry.children.Add(e);
+			}
+
+			_sections.Add(entry);
+		}
+
+		_status.text = $"read {DateTime.Now:HH:mm:ss}" + (string.IsNullOrEmpty(file.updated) ? "" : $" · changed {file.updated}");
+		Rebuild();
+		// Keep the detail pane on the same item after a re-read
+		if (_selected?.id != null) ShowDetail(Find(_selected.id));
+	}
+
+	private static Entry EntryFor(ItemFields item)
+	{
+		var search = new StringBuilder();
+		search.Append(item.id).Append(' ').Append(item.title).Append(' ').Append(item.body).Append(' ').Append(item.blockedOn);
+		if (item.notes != null) foreach (var n in item.notes) search.Append(' ').Append(n.text);
+		return new Entry { id = item.id, title = Plain(item.title), status = item.status, item = item, search = search.ToString().ToLowerInvariant() };
+	}
+
+	private Entry Find(string id)
+	{
+		foreach (var section in _sections)
+		{
+			foreach (var item in section.children)
+			{
+				if (item.id == id) return item;
+				foreach (var child in item.children)
+				{
+					if (child.id == id) return child;
+				}
+			}
+		}
+
+		return null;
+	}
+
+	private void Rebuild()
+	{
+		if (_tree == null) return;
+		var filter = _search != null ? _search.value.Trim().ToLowerInvariant() : "";
+		bool Matches(Entry e) => string.IsNullOrEmpty(filter) || (e.search ?? "").Contains(filter);
+		var roots = new List<TreeViewItemData<Entry>>();
+		var id = 0;
+		foreach (var section in _sections)
+		{
+			var children = new List<TreeViewItemData<Entry>>();
+			foreach (var item in section.children)
+			{
+				id++;
+				var itemId = id;
+				var subs = new List<TreeViewItemData<Entry>>();
+				foreach (var child in item.children)
+				{
+					id++;
+					if (Matches(child)) subs.Add(new TreeViewItemData<Entry>(id, child));
+				}
+
+				if (!Matches(item) && subs.Count == 0) continue;
+				children.Add(new TreeViewItemData<Entry>(itemId, item, subs));
+			}
+
+			id++;
+			if (!string.IsNullOrEmpty(filter) && children.Count == 0) continue;
+			roots.Add(new TreeViewItemData<Entry>(-id, section, children));
+		}
+
+		_tree.SetRootItems(roots);
+		_tree.Rebuild();
+		_tree.ExpandAll();
+		// The done list is long: keep it folded unless searching
+		if (string.IsNullOrEmpty(filter))
+		{
+			foreach (var root in roots)
+			{
+				if (root.data.title.StartsWith("Done")) _tree.CollapseItem(root.id);
+			}
+		}
+	}
+}

@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "todo.schema.json",
+  "title": "Heliopause to-do list",
+  "description": "docs/todo.json: the project's working list. Maintained with tools/todo.py; read by the Unity window (Tools > To-do) and the journal page docs/journal/todo.html. docs/todo.md is generated from it.",
+  "type": "object",
+  "required": ["updated", "now", "sections"],
+  "additionalProperties": false,
+  "properties": {
+    "updated": { "$ref": "#/$defs/date", "description": "The day the list last changed." },
+    "intro": { "type": "string", "description": "How the list works, shown at its top." },
+    "now": {
+      "type": "array",
+      "description": "What's happening right now, and what's waiting on Majeric.",
+      "items": {
+        "type": "object",
+        "required": ["text"],
+        "additionalProperties": false,
+        "properties": {
+          "text": { "type": "string", "minLength": 1 },
+          "item": { "$ref": "#/$defs/id", "description": "The item this line is about, if one." }
+        }
+      }
+    },
+    "sections": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/section" }
+    }
+  },
+  "$defs": {
+    "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "Stable and human-readable; never reused. Next items are numbers (\"12\"), their sub-items number + letter (\"1a\"), others a prefixed slug (\"bug-dock-drift\", \"design-premise\", \"done-2026-09-28-inside-the-sun\"). Unique across the whole file."
+    },
+    "status": {
+      "enum": ["todo", "now", "look", "blocked", "decided", "idea", "bug", "fixed", "checked", "done"],
+      "description": "todo: not started. now: being worked on. look: built, awaiting Majeric's look. blocked: needs Majeric (see blockedOn). decided: a decision made, work to follow. idea: a design idea, not yet a task. bug: an open bug. fixed: fixed and confirmed. checked: looked into, nothing to fix. done: finished (lives in the Done section)."
+    },
+    "section": {
+      "type": "object",
+      "required": ["id", "title", "items"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "enum": ["next", "design", "bugs", "done"] },
+        "title": { "type": "string" },
+        "requestedBy": { "type": "string" },
+        "date": { "$ref": "#/$defs/date" },
+        "intro": { "type": "string" },
+        "items": { "type": "array", "items": { "$ref": "#/$defs/item" } }
+      }
+    },
+    "note": {
+      "type": "object",
+      "required": ["text"],
+      "additionalProperties": false,
+      "properties": {
+        "date": { "$ref": "#/$defs/date" },
+        "text": { "type": "string", "minLength": 1, "description": "Markdown: `code`, **bold**, *italic*, [label](url)." }
+      }
+    },
+    "itemFields": {
+      "type": "object",
+      "required": ["id", "title", "status", "body"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "title": { "type": "string", "minLength": 1, "description": "A short name." },
+        "status": { "$ref": "#/$defs/status" },
+        "blockedOn": { "type": "string", "description": "What Majeric needs to decide or approve." },
+        "requestedBy": { "type": "string", "description": "\"Majeric\", \"Claude\" (a suggestion), or another name." },
+        "date": { "$ref": "#/$defs/date", "description": "When it was first asked for or written down." },
+        "updated": { "$ref": "#/$defs/date", "description": "When it last changed." },
+        "completed": { "$ref": "#/$defs/date", "description": "When it moved to Done." },
+        "body": { "type": "string", "minLength": 1, "description": "What's wanted, in full. Markdown: `code`, **bold**, *italic*, [label](url)." },
+        "notes": { "type": "array", "items": { "$ref": "#/$defs/note" }, "description": "The item's history, oldest first." },
+        "files": { "type": "array", "items": { "type": "string" }, "description": "Files it touches or is about (project-relative, or names)." },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["url"],
+            "additionalProperties": false,
+            "properties": { "label": { "type": "string" }, "url": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "item": {
+      "allOf": [{ "$ref": "#/$defs/itemFields" }],
+      "properties": {
+        "id": true, "title": true, "status": true, "blockedOn": true, "requestedBy": true, "date": true, "updated": true,
+        "completed": true, "body": true, "notes": true, "files": true, "links": true,
+        "children": {
+          "type": "array",
+          "description": "Sub-items, one level only.",
+          "items": { "$ref": "#/$defs/subItem" }
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "subItem": {
+      "allOf": [{ "$ref": "#/$defs/itemFields" }],
+      "properties": {
+        "id": true, "title": true, "status": true, "blockedOn": true, "requestedBy": true, "date": true, "updated": true,
+        "completed": true, "body": true, "notes": true, "files": true, "links": true
+      },
+      "unevaluatedProperties": false
+    }
+  }
+}

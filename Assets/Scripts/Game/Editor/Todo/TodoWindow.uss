@@ -1,0 +1,165 @@
+/* The to-do window (TodoWindow.cs). Tag colours echo the HUD's teal for "now"; the journal page (docs/journal/todo.html)
+   uses the same family. One tag class per status in docs/todo.schema.json. */
+
+.todo {
+    --tag-now: rgb(38, 150, 128);
+    --tag-look: rgb(196, 140, 40);
+    --tag-blocked: rgb(170, 70, 70);
+    --tag-bug: rgb(150, 60, 90);
+    --tag-todo: rgb(80, 90, 110);
+    --tag-idea: rgb(100, 80, 150);
+    --tag-done: rgb(70, 110, 70);
+}
+
+.todo-split {
+    flex-grow: 1;
+    flex-direction: row;
+}
+
+.todo-tree {
+    width: 55%;
+    border-right-width: 1px;
+    border-right-color: rgb(30, 30, 30);
+}
+
+.todo-detail {
+    flex-grow: 1;
+    flex-basis: 0;
+}
+
+.todo-search {
+    width: 240px;
+}
+
+.todo-status {
+    color: rgb(140, 140, 140);
+    -unity-text-align: middle-right;
+    margin-right: 6px;
+    font-size: 10px;
+}
+
+.todo-row {
+    flex-direction: row;
+    align-items: center;
+    flex-grow: 1;
+    padding-right: 6px;
+}
+
+.todo-row--section .todo-title {
+    -unity-font-style: bold;
+}
+
+.todo-row--now {
+    background-color: rgba(38, 150, 128, 0.14);
+}
+
+.todo-title {
+    flex-grow: 1;
+    flex-shrink: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.todo-id {
+    min-width: 22px;
+    margin-right: 4px;
+    color: rgb(140, 140, 140);
+    font-size: 10px;
+    -unity-text-align: middle-right;
+}
+
+.todo-count {
+    color: rgb(140, 140, 140);
+    font-size: 10px;
+}
+
+.tag {
+    min-width: 50px;
+    height: 16px;
+    margin-right: 6px;
+    padding-left: 4px;
+    padding-right: 4px;
+    border-radius: 3px;
+    font-size: 10px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: rgb(240, 240, 240);
+    background-color: var(--tag-todo);
+}
+
+.tag--now { background-color: var(--tag-now); }
+.tag--look { background-color: var(--tag-look); }
+.tag--blocked { background-color: var(--tag-blocked); }
+.tag--bug { background-color: var(--tag-bug); }
+.tag--idea { background-color: var(--tag-idea); }
+.tag--todo { background-color: var(--tag-todo); }
+.tag--done, .tag--checked, .tag--decided, .tag--fixed { background-color: var(--tag-done); }
+
+.todo-detail {
+    padding: 10px 12px;
+}
+
+.todo-detail-header {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.todo-detail-title {
+    font-size: 15px;
+    -unity-font-style: bold;
+    white-space: normal;
+    flex-shrink: 1;
+}
+
+.todo-detail-text {
+    white-space: normal;
+    font-size: 12px;
+}
+
+.todo-open {
+    align-self: flex-start;
+    margin-top: 12px;
+}
+
+.todo-detail-meta {
+    color: rgb(140, 140, 140);
+    font-size: 11px;
+    margin-bottom: 8px;
+}
+
+.todo-detail-blocked {
+    white-space: normal;
+    font-size: 12px;
+    margin-bottom: 8px;
+    padding: 6px 8px;
+    border-radius: 4px;
+    border-left-width: 3px;
+    border-left-color: var(--tag-blocked);
+    background-color: rgba(170, 70, 70, 0.18);
+}
+
+.todo-notes-head {
+    margin-top: 12px;
+    margin-bottom: 4px;
+    -unity-font-style: bold;
+    color: rgb(170, 170, 170);
+    font-size: 11px;
+}
+
+.todo-note {
+    white-space: normal;
+    font-size: 11px;
+    margin-bottom: 6px;
+    padding-left: 8px;
+    border-left-width: 2px;
+    border-left-color: rgb(70, 70, 70);
+}
+
+.todo-detail-files {
+    white-space: normal;
+    margin-top: 10px;
+    font-size: 10px;
+    color: rgb(150, 150, 150);
+}

@@ -1,0 +1,831 @@
+{
+  "updated": "2026-09-29",
+  "intro": "The working list. New suggestions are added here rather than done at once; work always continues on the item at the top. Order is by priority (the user can move anything up). Done items move to the bottom with the date.",
+  "now": [
+    {
+      "text": "Waiting on the user: a look at tonight's work, then a commit; permission to delete the old uGUI objects from the LargeSolarSystem scene; the multiplayer go-ahead (stage 0 needs no downloads)."
+    },
+    {
+      "text": "Tonight's order (user, 2026-09-28): the list from easy to effortful."
+    }
+  ],
+  "sections": [
+    {
+      "id": "next",
+      "title": "Next",
+      "items": [
+        {
+          "id": "1",
+          "title": "Fair Weather: finishing phase 2",
+          "status": "todo",
+          "body": "(the solarpunk pass; plan in docs/fair-weather/procedural-plan.md). Done so far: the building kit, plants on buildings, bounce light, paths not roads, transitions, landmarks, furniture, the machine beneath, kiosks and canopies, skylight on the terrain, planted rims on domes and depots, validation. Left:",
+          "files": [
+            "docs/fair-weather/procedural-plan.md"
+          ],
+          "children": [
+            {
+              "id": "1a",
+              "title": "District identity",
+              "status": "blocked",
+              "blockedOn": "Direction on what makes each district its own place (purpose, palette, height, facade rhythm).",
+              "body": "(*needs Majeric's direction*): what makes each district its own place: purpose (civic core, residential, farms and depots, research), a palette per district (accent colours, glass tint, planting species), height and density, facade rhythm, an older core near the first station."
+            },
+            {
+              "id": "1b",
+              "title": "Planted rims on more building types",
+              "status": "todo",
+              "body": "towers' crowns, mid-rise terraces, villas, civic halls, farm buildings (domes and depots are done), feeding more planting spots to the ecology."
+            },
+            {
+              "id": "1c",
+              "title": "Whiter buildings",
+              "status": "todo",
+              "body": "the white still reads grey in most renders (journal, Solarpunk by Rule); check the structure shader's albedo and the bounce light against the reference."
+            },
+            {
+              "id": "1d",
+              "title": "Validation follow-ups",
+              "status": "todo",
+              "body": "(validation.txt): 39 paths steeper than 1 in 8 (the worst, two mountain trails, need switchbacks or stairs); 4 small walkways cut off from the network (two mountain trails, an orchard track, a footbridge); 1,107 plots that didn't fit, mostly villas and hangars (plan fewer, or fit them better)."
+            },
+            {
+              "id": "1e",
+              "title": "Gaps in the skywalk's railing",
+              "status": "look",
+              "updated": "2026-09-29",
+              "body": "The skywalk's glass railing has no gap where a link from a building meets it.",
+              "notes": [
+                {
+                  "date": "2026-09-29",
+                  "text": "Fixed (2026-09-29): FairWeatherStructures.Way sweeps a skywalk's railings along a copy of the way with points at each link join's gap ends (3.1 m) and leaves the gap out on the building's side; checked at two of the 18 links."
+                }
+              ]
+            },
+            {
+              "id": "1f",
+              "title": "More life",
+              "status": "todo",
+              "blockedOn": "Whether there are people (the plan says \"people\"; the brief says \"no people, no bicycles\").",
+              "body": "(plan's next step 3): boats moving on the lakes and canal, water in the fountains, the monorail's sound (the audio system can carry it now). The plan also says \"people\", against the brief's \"no people, no bicycles\": *Majeric to decide*."
+            },
+            {
+              "id": "1g",
+              "title": "Interiors and access",
+              "status": "todo",
+              "body": "(next step 4): lobbies behind the doors, stairs and lifts from the station platforms, landings where the skywalks enter the towers."
+            },
+            {
+              "id": "1h",
+              "title": "Performance",
+              "status": "todo",
+              "body": "(next step 5): simpler far chunks of the town (glass bands and slabs as plain boxes beyond 1 km) and a budget check at the busiest spot, a city centre at night."
+            }
+          ]
+        },
+        {
+          "id": "2",
+          "title": "Earth-like axial tilt for Humble Abode, and ice at the poles",
+          "status": "look",
+          "requestedBy": "Majeric",
+          "date": "2026-09-27",
+          "body": "terrain texturing that adds snow and ice to the poles, for every terrestrial planet likely to have ice.",
+          "notes": [
+            {
+              "text": "*Done, awaiting the user's look:* the tilt was already 23°. New \"Polar ice\" settings on every body's shading (`PolarIce.cginc`): caps poleward of the ice line, snow on the peaks with a snow line that falls towards the poles, and sea ice in the ocean effect. On for Humble Abode (66°, snow line 0.8) and Mars (75°, no equatorial frost; not yet seen in the Real Solar System scene)."
+            }
+          ],
+          "files": [
+            "PolarIce.cginc"
+          ]
+        },
+        {
+          "id": "3",
+          "title": "Multiplayer networking",
+          "status": "blocked",
+          "blockedOn": "The go-ahead to download the networking packages (Netcode for GameObjects, Unity Transport, Relay) before stage 1.",
+          "requestedBy": "Majeric",
+          "date": "2026-09-27",
+          "updated": "2026-09-28",
+          "body": "First decide which networking framework suits this kind of physics simulation (n-body orbits, a spinning habitat, floating origin, rideable vehicles), then add it.",
+          "notes": [
+            {
+              "date": "2026-09-28",
+              "text": "*Plan reviewed by Fable 2026-09-28 (docs/multiplayer-plan.md): host-owned body snapshots, a step clock, frame-relative states only, a package-free stage 0 first; scoped by Fable (docs/multiplayer-scope.md): about 37-56 working days (stage 0 alone 11-15), ~30 files; not started.*"
+            },
+            {
+              "date": "2026-09-28",
+              "text": "*Decided (2026-09-28, docs/multiplayer-plan.md):* Netcode for GameObjects with Unity Transport and Relay, each player owning their own astronaut and ship, states sent in a body's turning frame, one shared clock."
+            },
+            {
+              "text": "*Waiting on the user's go-ahead to download the packages* before stage 1."
+            }
+          ],
+          "files": [
+            "docs/multiplayer-plan.md",
+            "docs/multiplayer-scope.md"
+          ]
+        },
+        {
+          "id": "4",
+          "title": "Builder scenes for procedural elements",
+          "status": "todo",
+          "requestedBy": "Majeric",
+          "date": "2026-09-27",
+          "updated": "2026-09-28",
+          "body": "Idea. Like the Planet Workshop, each procedural element (buildings and the town grammar, trees and foliage, the solar array, paths and structures, terrain texturing, clouds) gets its own scene with tuning controls, so it can be iterated on alone without loading the solar system.",
+          "notes": [
+            {
+              "date": "2026-09-28",
+              "text": "*First one done (2026-09-28):* the Building Workshop (`BuildingWorkshop.cs`, scene Assets/Scenes/BuildingWorkshop.unity, Tools > Fair Weather > Building Workshop): any form, size, floors, seed, turn and day or night, rebuilt live, with markers where the grammar asks for plants. Next in the same pattern: trees and foliage, the solar array, paths and structures, terrain texturing (clouds already have the Planet Workshop)."
+            }
+          ],
+          "files": [
+            "BuildingWorkshop.cs",
+            "Assets/Scenes/BuildingWorkshop.unity"
+          ]
+        },
+        {
+          "id": "5",
+          "title": "Ride the space elevator",
+          "status": "todo",
+          "requestedBy": "Majeric",
+          "date": "2026-09-28",
+          "body": "today the dock is only somewhere to land, and the climbers are scenery. Make a climber rideable between the base and the dock, like the monorail cars (kinematic, an `IRotatingFrame`), with a place to board at the base, so you can park the ship at the dock and ride down."
+        },
+        {
+          "id": "6",
+          "title": "Decoration pass on Humble Abode, like Fair Weather's",
+          "status": "todo",
+          "requestedBy": "Majeric",
+          "date": "2026-09-28",
+          "body": "towns, forests, fields, paths and props on the planet's surface, reusing Fair Weather's generator (the eight levels: land use, ground, ways, plots, buildings, trees, life, drawing) and its building grammar. Humble Abode only (confirmed by the user). The main work is swapping the generator's ring space (`RingSpace`) for a sphere's: lat/long cells on a curved surface, terrain heights and slopes from the planet's own shape, the sea level as the coast, and levels of detail and streaming for a whole planet rather than one ring."
+        },
+        {
+          "id": "7",
+          "title": "Ember emits light and has an inside",
+          "status": "look",
+          "requestedBy": "Majeric",
+          "date": "2026-09-28",
+          "body": "Still to do: Ember's light should reach the planets properly (today a faint shadowless directional light that the atmospheres, oceans and clouds ignore), and flying into it should show the same glowing-ocean interior as the sun (`SunInterior`, red-dwarf colours).",
+          "notes": [
+            {
+              "text": "*Inside done, awaiting the user's look:* flying into Ember shows the sun's glowing-ocean interior in red-dwarf colours (`SunInterior.cs` now works for any star)."
+            }
+          ],
+          "files": [
+            "SunInterior.cs"
+          ]
+        },
+        {
+          "id": "8",
+          "title": "Fair Weather's control station",
+          "status": "todo",
+          "requestedBy": "Majeric",
+          "date": "2026-09-28",
+          "body": "the hub at the centre becomes the station's control station, with a docking port for the ship, and an elevator up one of the spindles from the ring floor to it."
+        },
+        {
+          "id": "9",
+          "title": "Solar system editor tool",
+          "status": "look",
+          "requestedBy": "Majeric",
+          "date": "2026-09-28",
+          "body": "Original request: a window separate from the Scene view that shows the whole system and every body's orbital path, where each body's orbital properties can be edited (with the stability checks the orbits already rely on).",
+          "notes": [
+            {
+              "text": "*Built, awaiting the user's look:* Tools > Solar System > Orbit Map (`SolarSystemWindow.cs`): a top-down map with predicted n-body paths, pan and zoom, a relative-to body, click a body for its orbit (parent, period, eccentricity, Hill radius, warnings) and edit it (distance, phase, eccentricity, size; undoable), validate by simulation."
+            }
+          ],
+          "files": [
+            "SolarSystemWindow.cs"
+          ]
+        },
+        {
+          "id": "10",
+          "title": "A frontend",
+          "status": "look",
+          "requestedBy": "Majeric",
+          "date": "2026-09-28",
+          "body": "Original request: splash screen; home screen; settings screen (with a checkbox for the debug tools, e.g. the 1-9 teleport keys); pause menu (partly exists); a confirmation dialog that can show over any screen; a loading screen that hides the blank screen while the world loads; and saving the game's state to return to it (cats, charts and more are in PlayerPrefs today; the ship, the player and the time are not saved).",
+          "notes": [
+            {
+              "text": "*Second pass in, awaiting the user's look:* its own launch scene (`Assets/Scenes/Frontend.unity`, build index 0; LargeSolarSystem is 1): splash and home over crossfading screenshots (`Resources/Frontend/Backgrounds`), New game / Continue load the solar system behind the loading screen; Quit to home returns to the menu scene; playing LargeSolarSystem directly skips the menus. Tested in play: game, Quit to home, home, New game, loading, game."
+            },
+            {
+              "text": "First pass: `Assets/Scripts/Game/UI/Frontend/` and `Assets/UI/Frontend/Resources/Frontend/` (UXML screens, one USS). Splash, a loading screen that builds the planets one per frame with a progress bar, home (Continue, New game, Settings, Quit) over the paused world, pause (Esc), settings (incl. the debug-tools switch, `DebugTools.cs`), a confirmation dialog, save and load (`save.json`, frame-relative). Seen working to the home screen; save and load, settings and pause not yet tried in play. Known: menu text small; \"UI Toolkit notes\" in the agent's README (scratchpad/agents/frontend)."
+            }
+          ],
+          "files": [
+            "Assets/Scenes/Frontend.unity",
+            "Assets/Scripts/Game/UI/Frontend/",
+            "Assets/UI/Frontend/Resources/Frontend/",
+            "DebugTools.cs",
+            "save.json"
+          ]
+        },
+        {
+          "id": "11",
+          "title": "An asteroid belt",
+          "status": "look",
+          "requestedBy": "Majeric",
+          "date": "2026-09-28",
+          "updated": "2026-09-29",
+          "body": "Performance is the open question. Original plan: Plan: the asteroids aren't n-body bodies. Each follows a fixed Kepler orbit (a function of time, like the monorail), so thousands cost no physics. A compute shader places them each frame and they're drawn with GPU instancing (`RenderMeshIndirect`): a few procedural rock meshes, points or tiny billboards in the far camera. Only the handful within a few km of the ship become real objects with colliders, made from the same orbits, so they can be landed on. A few big ones could be real n-body bodies. Placement: the gap between Humble Abode (980 km) and Watchful Eye (1,860 km), clear of both planets' Hill spheres, checked with the orbit tools for stability. Look: stylised like the rest of the system, not realistic (user: real planets aren't this tiny either). Dense enough to read as a band from anywhere, with clumps, gaps and a mix of sizes from gravel to hills, so flying through it feels like being in it.",
+          "notes": [
+            {
+              "text": "*First pass in (helper agent):* `Assets/Scripts/Game/Asteroids/*`, `Assets/Resources/Asteroids/*`: 40,000 rocks on fixed Kepler orbits between 1,286 and 1,534 km from the sun (families checked clear of Humble Abode's and Cyclops's reach; Cyclops's 2:1 gap at 1,418 km), a compute shader sorting them into mesh / coarse / dot piles drawn with RenderMeshIndirect, gravel round the camera, up to 40 real rocks with colliders and gravity near the ship, 14 hills of 2.5-4.5 km. Works: the real rocks (landed beside one, lit by the sun) and the GPU draw."
+            },
+            {
+              "text": "*Next:* it looks far too sparse (a few faint dots): tune density, dot brightness and gravel so it reads as a band; the astronaut doesn't stand upright on a rock, the ship can't park on one (IRotatingFrame needs a CelestialBody); a \"land on an asteroid\" physics test."
+            },
+            {
+              "text": "Majeric asked whether the big rocks can be targeted by the telescope: needs a general target type in the HUD/charts/autopilot (not only CelestialBody)."
+            },
+            {
+              "date": "2026-09-29",
+              "text": "Tuning pass (2026-09-29): 150,000 rocks, faint ones drawn (min coverage 0.004), dots twice as bright, 12,000 gravel stones: from inside, 2,055 dots and 133 meshes drawn, but 1-2 px dots read as more stars, not a band. Next: a soft glow along the belt (a zodiacal-light-like band, lit by the sun) under the dots so it reads from afar; bigger soft dots up close. Note: the compute sorts rocks for the main camera only, so review captures from elsewhere show nothing (make it per camera, or give SceneCapture a hook)."
+            },
+            {
+              "date": "2026-09-29",
+              "text": "Glow band in (2026-09-29, AsteroidBeltGlow.shader): a sun-lit, ray-marched dusty band following the belt's profile and gaps, depth-aware, split at the 95 km seam, fading inside the belt; softer, lit dots that grow when bright; placement per camera so review captures show the belt. glowStrength 0.05. Reads as a band edge-on and from Humble Abode, a faint ring from above."
+            }
+          ],
+          "files": [
+            "Assets/Scripts/Game/Asteroids/*",
+            "Assets/Resources/Asteroids/*"
+          ]
+        },
+        {
+          "id": "12",
+          "title": "Air in the ship, and what's outside",
+          "status": "look",
+          "requestedBy": "Majeric",
+          "date": "2026-09-28",
+          "body": "Original request: The ship's readout says it has air when the ramp is closed; with the ramp open it says what's outside: no air in space or on an airless body, the planet's air when on or in a planet with an atmosphere. Show the atmosphere's composition in the readout (per body, set in its settings). Show surface temperatures: the ship's hull and the astronaut's suit (from the sun's distance, day or night side, in an atmosphere or in shadow). Bonus: when the ship is under water (or inside the sun, or another liquid) and the hatch is open, the cabin is filled and shaded with that liquid (the ocean effect, the sun's interior glow).",
+          "notes": [
+            {
+              "text": "*Built, awaiting the user's look:* `Surroundings.cs` (medium, pressure, temperature, gases, breathable, sunlit as the share of the sun's disc in view; also `Hear()` for audio), `SurroundingsTable.cs` (gases per body; editable asset optional), `ShipCabin.cs` (sealed = hatch shut; open takes the outside medium), `CabinFlood` (liquid, gas or plasma fills an open cabin), HUD lines in the helmet and cockpit. `SurroundingsTests.Run()` passes 12/12 (eclipses, day/night, orbit hull temperatures, under the sea, gas giant, habitat, cabin)."
+            }
+          ],
+          "files": [
+            "Surroundings.cs",
+            "SurroundingsTable.cs",
+            "ShipCabin.cs"
+          ]
+        },
+        {
+          "id": "13",
+          "title": "A to-do window in the Editor",
+          "status": "look",
+          "requestedBy": "Majeric",
+          "date": "2026-09-28",
+          "updated": "2026-09-28",
+          "body": "the hierarchy of to-do items and what we're working on now, read from this file.",
+          "notes": [
+            {
+              "text": "*Built, awaiting the user's look:* Tools > To-do (`TodoWindow.cs`, UI Toolkit), a dockable tab: sections and items with status tags read from each item's words, the \"Now\" section on top, details and a search, re-read whenever the file changes."
+            },
+            {
+              "date": "2026-09-28",
+              "text": "Now reads `docs/todo.json` instead of guessing from the markdown (item 17; staged)."
+            }
+          ],
+          "files": [
+            "TodoWindow.cs"
+          ]
+        },
+        {
+          "id": "14",
+          "title": "Everything to UI Toolkit, no uGUI",
+          "status": "look",
+          "requestedBy": "Majeric",
+          "date": "2026-09-28",
+          "body": "Left: delete the old uGUI objects from the LargeSolarSystem scene (Overlay Canvas and children, Ship HUD, SettingsMenu; they now show \"missing script\" warnings), and the same Canvas in TestSol, Solar System and RealSolarSystem; then SettingsMenu.cs and the frontend's RetireOldMenu.",
+          "notes": [
+            {
+              "text": "*Done in code, awaiting the user's look:* the HUD (`HudCanvas` on Painter2D + pooled labels, `HudSurface`, `Hud.uss`), prompts (`GameOverlay`), debug readouts (`DebugOverlay`: Tab gravity, F3 frame rate, behind the debug switch), shared panel setup (`GamePanels`); old uGUI switched off at load (`LegacyUi`); HudLayer, ShipHUD, LockOnUI, GravityDebugUI, FPSTest and HudLine.shader deleted. Physics suite 8/8."
+            },
+            {
+              "text": "Earlier step: `GameOverlay.cs` (UI Toolkit, `Assets/UI/Game/Resources/Game/`) draws the interaction prompts as a key cap and an action (\"[F] Fly\"), fading in and out; GameUI routes its messages there; Lague's old ship HUD (aim dot, planet name, velocity arrows) is switched off at load, replaced by the new HUD. Left: the Tab gravity readout and the FPS counter (debug, behind the debug-tools switch), the old settings menu (off at load; remove from the scene when the scene can be saved), and the main HUD itself (uGUI + TextMeshPro, immediate mode; could move to UI Toolkit's Painter2D)."
+            }
+          ],
+          "files": [
+            "Hud.uss",
+            "GameOverlay.cs",
+            "Assets/UI/Game/Resources/Game/"
+          ]
+        },
+        {
+          "id": "15",
+          "title": "Audio",
+          "status": "now",
+          "requestedBy": "Majeric",
+          "date": "2026-09-28",
+          "body": "The game is silent. Candidate packs (user's list): Kenney Sci-Fi Sounds (CC0), 60 CC0 Sci-Fi SFX (CC0), Space Flight Sound Effects (CC0), Spaceship Cockpit Ambience (CC0, Freesound), Owlish Media Sound Effects Pack (CC0), Sci-Fi Ship Voices (CC0, itch.io), JC Sounds Sci-Fi Vol. 1 (CC BY 4.0), Little Robot Electric SFX (CC BY 3.0), 12 Ambient Machine Sounds (CC BY 3.0), UI Sound Effects Pack (CC BY 3.0), Ambient Sound Effects (CC BY 4.0). CC BY packs need credits (journal's credits page). Then: an audio manager with mixer groups (ambience, ship, suit, UI, voice), ship engine and thrusters, cockpit ambience, footsteps by surface, UI sounds on the UI Toolkit screens, the ship computer's voice.",
+          "notes": [
+            {
+              "date": "2026-09-28",
+              "text": "*Downloaded 2026-09-28 (user's OK)* to `D:\\Github\\Heliopause-Audio` (outside the project, so Unity doesn't import 780 MB of raw WAVs; copy in only what's used, compressed): Kenney Sci-Fi Sounds (73, CC0), 60 CC0 Sci-Fi SFX (60, CC0), Space Flight Sound Effects (15 long WAVs, 590 MB, CC0), Owlish Media Sound Effects Pack (161, CC0), JC Sounds Sci-Fi Pack Vol 1 (47, CC BY 4.0: credit \"JC Sounds\" on the journal's credits page when used). Spaceship Cockpit Ambience is on Freesound (needs a signed-in download; the user can fetch it). Music (user's pick, all CC0, downloaded 2026-09-28, in `Assets/Audio/Music`): Exploration Theme (Cleyton Kauffman), Magic Space (CodeManu), Safe Space (Tsorthan Grove), Claimed by the Void (vitalezzz, loop), Dark Sci-Fi Audio Pack (SRG774: airy, sector, pulse, title, transmission, urgent, hover, victory)."
+            },
+            {
+              "date": "2026-09-28",
+              "text": "*In progress:* an audio manager with music and SFX volumes in Settings (helper agent); *done:* a catalogue of all 356 SFX with labels, stats and spectrograms (`D:\\Github\\Heliopause-Audio\\catalogue\\catalogue.html`, served by the \"audio-catalogue\" launch config on port 8766) and a shortlist of 2-3 candidates for 20 roles; *picked by Majeric (2026-09-28), 17 of 21 roles,* copied to `Assets/Audio/Resources/Sounds/{Ship,Suit,UI}` and being wired in (helper agent). JC Sounds (CC BY 4.0) supplies cruise engage/disengage, door open/close and telescope zoom: credit \"JC Sounds\" in the journal's credits. *Still to find (the candidates were rejected):* UI hover, UI click, UI confirm, cockpit ambience loop."
+            },
+            {
+              "date": "2026-09-28",
+              "text": "*Decided (user, 2026-09-28): realistic sound:* nothing reaches you through vacuum; in vacuum you hear only what travels through your suit or the hull (breathing, thrusters as a rumble through the frame, radio); in air, everything, muffled by the helmet. It gives the atmosphere a real job and ties into item 12's air readout."
+            }
+          ],
+          "files": [
+            "D:\\Github\\Heliopause-Audio\\catalogue\\catalogue.html"
+          ]
+        },
+        {
+          "id": "16",
+          "title": "Targetable places, starting with the elevator dock",
+          "status": "look",
+          "requestedBy": "Majeric",
+          "date": "2026-09-28",
+          "updated": "2026-09-29",
+          "body": "Majeric: \"The elevator dock should be targetable like the bodies in the solar system.\" A general target type (not only CelestialBody) for the HUD list, lock, markers, telescope/charts and the autopilot: the dock first (the autopilot holds 200 m off the pad, matching its turn with the planet; landing stays manual); designed so the asteroid belt's 14 big rocks can follow (Majeric asked whether they could be targeted by the telescope).",
+          "notes": [
+            {
+              "date": "2026-09-29",
+              "text": "Built and installed (NavTarget.cs, Hud, Charts, Autopilot, SpaceElevator): the dock is a target like a body, charted with Humble Abode; G holds 200 m off the pad (30 m aside of the ribbon) until the pilot thrusts. Belt hills behind NavTargets.BeltHills (off). New physics test: Autopilot to the elevator dock holds off the pad."
+            }
+          ]
+        },
+        {
+          "id": "17",
+          "title": "The to-do list as JSON",
+          "status": "look",
+          "requestedBy": "Majeric",
+          "date": "2026-09-28",
+          "updated": "2026-09-29",
+          "body": "Majeric: \"Can we formalize this in some way... like as json... and then add a journal page for the TODO work that takes the JSON and populates it as well?\" The list lives in `docs/todo.json` (rules in `docs/todo.schema.json`), changed only with `tools/todo.py` (add, set, note, done, move, now; `docs/todo.md` is regenerated on every change); the journal page `docs/journal/todo.html` and the Unity window (item 13) read it.",
+          "notes": [
+            {
+              "date": "2026-09-28",
+              "text": "*Built, awaiting the look:* JSON, schema, tool and journal page in the repo; the Unity window reading the JSON is staged (Unity was open) in scratchpad/agents/todo."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "design",
+      "title": "Game design: an escape solar system",
+      "requestedBy": "Majeric",
+      "date": "2026-09-28",
+      "intro": "Majeric's direction for what the game becomes. Not yet broken into tasks; each needs a design pass with Majeric first.",
+      "items": [
+        {
+          "id": "design-premise",
+          "title": "The premise",
+          "status": "idea",
+          "body": "Civilisation has fled the solar system ahead of an invading force, and you were left behind by accident (asleep, or something equally silly). You escape through a wormhole, like Interstellar's, and destroy it so the invaders can't follow. Not a combat game: if a gun exists at all, it gets you past one puzzle and shorts out the moment it has done its one job."
+        },
+        {
+          "id": "design-modes",
+          "title": "Two modes",
+          "status": "idea",
+          "body": "The invasion is a time pressure; a cozy mode has no clock, just the puzzles and the escape."
+        },
+        {
+          "id": "design-structure",
+          "title": "Structure",
+          "status": "idea",
+          "body": "An \"escape room\" the size of a solar system: its length is how many bodies lead to the end. Fair Weather is a big one, with many puzzles."
+        },
+        {
+          "id": "design-wormhole",
+          "title": "The wormhole",
+          "status": "idea",
+          "body": "Far out, not chartable with the telescope. Maybe it doesn't exist yet: a small station makes it."
+        },
+        {
+          "id": "design-puzzles",
+          "title": "Puzzle examples",
+          "status": "idea",
+          "body": "Turn on Fair Weather's solar array (it unfolds and powers the station). Turn on the space elevator. Find the ship (parked at the top of the elevator). Find things with the telescope. Upgrade the ship with a telescope. Communications. Cyclops's airlock."
+        },
+        {
+          "id": "design-animals",
+          "title": "Animals left behind",
+          "status": "idea",
+          "updated": "2026-09-29",
+          "body": "Finding them is the second thread (the cats already work this way), each with a cute, funny story that's revealed, possibly part of the puzzles. The communications array could detect them: a proximity beeper that gets louder as you close in. A portable handheld version could be recovered to find them on foot.",
+          "notes": [
+            {
+              "date": "2026-09-29",
+              "text": "Cats got simple coats (2026-09-29, CatCoat.cs): six plain coats (ginger, black, grey, white, brown tortoiseshell, cream with dark points), chosen from each cat's spot so a rescued cat keeps its coat in the ship."
+            },
+            {
+              "date": "2026-09-29",
+              "text": "Dappled coats (2026-09-29): Resources/Cats/CatCoat.shader paints each coat as overlapping soft dots whose colours come from a coarse pattern (patches, tabby stripes, white belly, dark points), on the rest pose stored in UV3; eight coats (ginger tabby, grey tabby, tortoiseshell, calico, tuxedo, points, cream, black). The cat model is now imported readable."
+            },
+            {
+              "date": "2026-09-29",
+              "text": "Coats now use the grass's own dappling (2026-09-29, Majeric: 'I want that same thing for the cats'): Lague's Earth Noise texture sampled on the cat's rest pose (triplanar), the coat blending between a light and a dark tone by its cloudy channel and each crisp circle pulling towards the midway colour, exactly as the terrain does with its two greens. The dots are round in true proportions (they were stretched along the body at first)."
+            },
+            {
+              "date": "2026-09-29",
+              "text": "All coat patterns now come from the noise texture too (Majeric: 'Should all come from the texture'): patches are its big cloudy blobs cut at a level, the calico's third colour the same blobs from elsewhere, tabby stripes the cloudy channel stretched along the body; only where the white belly and dark points fall is placed by the body, with ragged texture edges."
+            }
+          ]
+        },
+        {
+          "id": "design-ship-stations",
+          "title": "Ship stations (for multiplayer)",
+          "status": "now",
+          "date": "2026-09-28",
+          "updated": "2026-09-29",
+          "body": "Pilot, telescope, communications array, and a fourth, repair: the ship can take damage, and simple puzzles fix the engine, the communications array or the telescope.",
+          "notes": [
+            {
+              "date": "2026-09-28",
+              "text": "*Assessed by Fable 2026-09-28 (docs/ship-stations-assessment.md): ~70% confident via Blender scripting, 6-8 sessions. Majeric: \"The ship should feel cramped with 4 players\": about the current size, stations packed round one small cabin (aisles ~1.2 m for the capsule). Also (Majeric): no ramp; an iris door at the back that can act as an airlock, with a gangplank that extends when landed on a surface; build on Lague's original ship model rather than from scratch; modular, with hardpoints so upgrades can be added.*"
+            },
+            {
+              "date": "2026-09-29",
+              "text": "Majeric chose (2026-09-29): the top-mounted tanks under covers (variant B's raised housing on the tail roof); the gangplank tucks under the ship's belly (no pod intruding into the cabin, so no raised threshold); the iris enlarged to 2.6 m clear (walkable upright with 0.45 m headroom). Renders in the scratchpad's ship folder; plan in docs/ship-stations-assessment.md."
+            },
+            {
+              "date": "2026-09-29",
+              "text": "Majeric (2026-09-29): remove the big pipe inside the cabin and replace it with a shelf or netting where the cats can sleep."
+            },
+            {
+              "date": "2026-09-29",
+              "text": "Step 1c (Fable, 2026-09-29): variant D = Majeric's picks: B's covered tank housing on the roof, the 2.6 m iris in a flat transom (the ring needs the full end face), the gangplank stowed in an open recess under the belly (slides aft, lifts to the threshold, hinges down, telescopes 2.9-10.7 m; 7.7 m at 30 deg on a flat pad), no engine bells, nothing intruding into the cabin. Open: a fairing over the recess, the housing's 1.24 m overhang, folding hand rails, tank size, clearing variants A/C from the file before the interior (step 2)."
+            },
+            {
+              "date": "2026-09-29",
+              "text": "Fable started steps 2-4 (2026-09-29): interior with four stations and a cat shelf/netting in place of the pipe, export, and integration into the game (iris door, gangplank, seats, cat beds, physics tests)."
+            },
+            {
+              "date": "2026-09-29",
+              "text": "Steps 2-4 built 2026-09-29: interior (four stations, cat shelves with netting replacing the big pipe, lockers, overhead), FBX export, prefab rebuilt in place by ShipStationsBuilder (old prefab kept as \"Space Ship (Lague)\"), IrisDoor, Gangplank (fit by rays, 7.0 m at 30 deg on the pad), ShipStation seats, cats on Bed_ empties, ShipModules scaffold (startWithAllModules). Defaults chosen: belly recess left open, housing overhang kept, kick rails only, tanks as rendered. Left: the stations do nothing yet; airlock cycle (step 5) and module gating (step 7) not started."
+            }
+          ],
+          "files": [
+            "docs/ship-stations-assessment.md"
+          ]
+        },
+        {
+          "id": "design-ship-upgrades",
+          "title": "Ship upgrades as puzzle rewards",
+          "status": "idea",
+          "requestedBy": "Majeric",
+          "date": "2026-09-28",
+          "body": "The ship starts basic and earns its systems: the cruise drive's top speed (an upgrade raises it, so how far and how fast you can travel grows with progress: early on the outer planets are a long trip), the autopilot (fly-to-target and orbit parking are an upgrade, not a given; the telescope already gates targets behind charting), communications (the array, and later the handheld animal detector). Today all three exist from the start (Ship.cs cruise, Autopilot.cs, the HUD); they'd become unlocked capabilities saved with the game (and shared host state in multiplayer)."
+        },
+        {
+          "id": "design-gas-giant",
+          "title": "Inside a gas giant",
+          "status": "idea",
+          "body": "One place inside a gas giant's atmosphere where winds shake the ship and push it around, making it hard to fly."
+        },
+        {
+          "id": "design-cyclops-dome",
+          "title": "Cyclops's domed city",
+          "status": "idea",
+          "body": "One big dome you can enter through an airlock (a puzzle), with another puzzle inside."
+        }
+      ]
+    },
+    {
+      "id": "bugs",
+      "title": "Open bugs",
+      "items": [
+        {
+          "id": "bug-dock-drift",
+          "title": "The parked ship read 0.26-0.38 m/s against the elevator dock",
+          "status": "fixed",
+          "date": "2026-09-28",
+          "body": "*Fixed:* the test's measurement, not the ship. A parked ship is kinematic and its reported velocity is stale; the dock's own velocity changes by 0.16 m/s every second (the planet's pull towards the sun). Now measured as movement in the planet's frame over a second: 0.00 m/s."
+        },
+        {
+          "id": "bug-array-glint",
+          "title": "The solar array's glint looked bigger than the sun from far away",
+          "status": "look",
+          "requestedBy": "Majeric",
+          "date": "2026-09-28",
+          "body": "Seen near Ember. Unity's sun has no size, so a glossy highlight has no upper limit; a sub-pixel glint became one enormous HDR pixel and the bloom spread it wider than the sun.",
+          "notes": [
+            {
+              "text": "*Fix in, awaiting the user's look:* `SolarPanel.shader` caps the light leaving a panel at 0.7 (the sun's disc is about 1.35), a setting on `SolarPanel.mat`. Not reproduced in a capture (at 20 Mm the array covers a tenth of a pixel); the user will report where if seen again."
+            }
+          ],
+          "files": [
+            "SolarPanel.shader",
+            "SolarPanel.mat"
+          ]
+        },
+        {
+          "id": "bug-banded-ground",
+          "title": "Planet ground brown and banded, like a shiny contour map",
+          "status": "look",
+          "requestedBy": "Majeric",
+          "date": "2026-09-27",
+          "updated": "2026-09-28",
+          "body": "Humble Abode, then every terrestrial planet.",
+          "notes": [
+            {
+              "text": "*Fixed, awaiting the user's look.* The terrain materials' height range, sea level and scale are set from code but weren't declared in the shaders' Properties, and a material drops undeclared values whenever its shader reloads (any shader import during play did it). With heights at 0 the shader read all ground as high, steep rock, banded. Declared (hidden) in Earth, MoonA, MoonB and Alien, with the polar ice values; the values now survive a forced reimport."
+            }
+          ]
+        },
+        {
+          "id": "bug-moon-elevator",
+          "title": "Could Humble Abode's moon hit the elevator?",
+          "status": "checked",
+          "requestedBy": "Majeric",
+          "date": "2026-09-28",
+          "body": "*Checked: no.* Simulated 8 hours from the live state (sun, Ember, the twins, Cyclops, Watchful Eye): Constant Companion's centre stays 24.2-25.2 km from Humble Abode's, steady, so its surface comes no closer than 22.7 km; the counterweight's tip is at 21.3 km: 1.4 km clear. Tight; if anything moves the moon in, shorten the counterweight (`counterweightBeyond`, 0.35)."
+        },
+        {
+          "id": "bug-dock-marker",
+          "title": "The \"Elevator dock\" marker was always on the HUD",
+          "status": "look",
+          "requestedBy": "Majeric",
+          "date": "2026-09-28",
+          "body": "*Fixed, awaiting the user's look:* now only when Humble Abode is the locked body or the dock is within 100 km."
+        },
+        {
+          "id": "bug-corona-band",
+          "title": "The sun's glow showed a bright band with straight edges close to the sun",
+          "status": "look",
+          "requestedBy": "Majeric",
+          "date": "2026-09-28",
+          "body": "Seen from 27 km.",
+          "notes": [
+            {
+              "text": "*Fixed, awaiting the user's look.* The corona is a quad through the sun's centre; within about 100 km it crossed the 90-100 km strip both split cameras draw, and being additive it was drawn twice there. Now the two cameras share it at one seam, 95 km (`SunCorona.shader`, with `_CameraSplitDistance` set by `CameraSplit`): no band, no gap."
+            }
+          ],
+          "files": [
+            "SunCorona.shader"
+          ]
+        },
+        {
+          "id": "bug-station-keeping-nan",
+          "title": "Orbit-teleport station-keeping gives NaN forces near Fair Weather",
+          "status": "bug",
+          "body": "Orbit-teleport station-keeping gives NaN forces near Fair Weather."
+        },
+        {
+          "id": "bug-debug-tools",
+          "title": "Debug tools still in the project, pending removal",
+          "status": "bug",
+          "body": "Debug tools still in the project, pending removal: DebugSnapshot (F9), WalkProbe."
+        },
+        {
+          "id": "bug-ship-slide",
+          "title": "The player slides out of the ship sideways over the console",
+          "status": "bug",
+          "date": "2026-09-27",
+          "body": "The player slides out of the ship sideways over the console (interior side walls added, awaiting test). Possibly the same cause as the cabin bounce fixed 2026-09-27; retest."
+        },
+        {
+          "id": "bug-the-ship-doesnt-park-at",
+          "title": "The ship doesn't park at the elevator dock when earlier physics tests have run",
+          "status": "bug",
+          "requestedBy": "Claude",
+          "date": "2026-09-29",
+          "body": "Run alone, 'Dock at the space elevator' parks in about 10 s and the gangplank deploys (7.5 m at 30 deg, foot 0.00 m). In the full suite, after the earlier tests, the ship stays unparked for 20 s, sliding 0.09 m/s with 0.2 deg tilt (both within the parking limits), so some state carries over (suspect: angular velocity or input left by the travelling test; not the open door, checked). The test notes it and still passes."
+        }
+      ]
+    },
+    {
+      "id": "done",
+      "title": "Done",
+      "items": [
+        {
+          "id": "done-2026-09-28-inside-the-sun",
+          "title": "Inside the sun",
+          "status": "done",
+          "date": "2026-09-28",
+          "completed": "2026-09-28",
+          "body": "inside the sun (awaiting the user's look). `SunInterior.cs` on the main camera (added at load) and the SunInterior shader: while the camera is inside the sun, a glowing ocean of hot gas: the view fades within about 3 km into the gas's own glow (amber deep down, orange towards the surface), marched in 8 steps with slow rolling currents and brighter shafts falling from the surface; just under the surface the sky shows faintly through an orange ceiling. Visual only.",
+          "files": [
+            "SunInterior.cs"
+          ]
+        },
+        {
+          "id": "done-2026-09-28-binary-star",
+          "title": "Binary star",
+          "status": "done",
+          "date": "2026-09-28",
+          "completed": "2026-09-28",
+          "body": "binary star (awaiting the user's look). `BinaryStar.cs` (at load) adds Ember, a red dwarf 40 km across with 8% of the pair's mass, on a 20,000 km orbit round the sun (90.8 m/s, about 16 days round) in the planets' plane: an S-type binary, far enough out (Holman and Wiegert: stable within ~0.44 of the separation) that the planets keep circling the sun; its tug on the Sleeping Giant is under 1% of the sun's. A copy of the sun, red, in the n-body simulation (new `BodyType.Star`, `NBodySimulation.Add`, `CelestialBody.Launch`), with its own faint red light (no shadows). The far camera now reaches 40,000 km. Charted from the start. Left: the planet effects (atmospheres, oceans, clouds) still see only the sun's light. Physics suite passes.",
+          "files": [
+            "BinaryStar.cs"
+          ]
+        },
+        {
+          "id": "done-2026-09-28-space-elevator-on-humble",
+          "title": "Space elevator on Humble Abode",
+          "status": "done",
+          "date": "2026-09-28",
+          "completed": "2026-09-28",
+          "body": "space elevator on Humble Abode (awaiting the user's look). `SpaceElevator.cs` (built at load, part of the planet's own turning body): a base station on the flattest high land on the equator, a 6 m ribbon with lights every 250 m up to a counterweight 35% past geostationary height (15.8 km radius: (gR^2/w^2)^(1/3)), three climbers riding it, and a dock whose 140 m pad faces out into space 1.5 km below geostationary height, where the planet's pull beats the turning by 0.54 m/s^2 and holds a ship on the pad (at geostationary height, or on a pad facing the planet, a ship drifts away). The cockpit marks \"Elevator dock\" once Humble Abode is charted. The ship now parks only once level with the ground (in weak pulls it righted itself so slowly it looked settled). New physics test \"Dock at the space elevator\"; all 7 pass. The dock's glass habitat ring has no interior yet.",
+          "files": [
+            "SpaceElevator.cs"
+          ]
+        },
+        {
+          "id": "done-2026-09-28-hud-split-and-the",
+          "title": "HUD split and the ship's telescope",
+          "status": "done",
+          "date": "2026-09-28",
+          "completed": "2026-09-28",
+          "body": "HUD split and the ship's telescope (awaiting the user's look). The suit's HUD no longer marks planets and moons, only the ship: brackets when it's in view, a chevron at the visor's edge pointing the way when it isn't. The cockpit marks, lists and locks only charted bodies (`Charts.cs`, saved between sessions; the sun and the body the voyage starts at are known). T raises the telescope (7x zoom, a ring round the view); an unknown body held in its crosshair for 2.5 s is charted (\"Charted Sleeping Giant\"). The autopilot and the Enter jump use the locked body, so they need a chart too; the 1-9 orbit-teleport keys (a debug shortcut) still reach everything. `Charts.Forget()` resets. Physics suite passes.",
+          "files": [
+            "Charts.cs"
+          ]
+        },
+        {
+          "id": "done-2026-09-28-checks-after-every-generator",
+          "title": "Checks after every generator run",
+          "status": "done",
+          "date": "2026-09-28",
+          "completed": "2026-09-28",
+          "body": "checks after every generator run (`ValidationNode.cs`, level 8, writes Assets/Generated/FairWeather/validation.txt): paths steeper than 1 in 8 (39, worst the two mountain trails at 1 in 0.4), walking networks (the ground's ways, door paths and raised ways grouped where they meet at matching heights; with the monorail joining the stations, 97% of the ways are one network and every station is on it; 4 small pieces left: two mountain trails, an orchard track, a footbridge), and plots that didn't fit (now recorded by the parcel level: 1,107, mostly villas and hangars the block-filling tried and skipped). Fixes found by it: footbridge ends now get path spurs, and door paths carry the ground's height.",
+          "files": [
+            "ValidationNode.cs",
+            "Assets/Generated/FairWeather/validation.txt"
+          ]
+        },
+        {
+          "id": "done-2026-09-28-walkways-and-buildings-joined",
+          "title": "Walkways and buildings joined up",
+          "status": "done",
+          "date": "2026-09-28",
+          "completed": "2026-09-28",
+          "body": "walkways and buildings joined up (awaiting the user's look; audit in docs/fair-weather/walkways-audit.md). Ground paths are decks (`FairWeatherPaths.cs`); every stair and ramp foot has a path (36 spurs); piers keep off the paths; 428 ground doors have a path out to the nearest way; skywalk links are traced to a framed door in the real facade and start at the skywalk's edge; round landings (a disc of deck with a white skirt, flush so nobody trips) at every raised turn over 45 degrees and wherever one raised way ends on another. Physics suite passes. Left: the skywalk's glass railing has no gap where a link meets it.",
+          "files": [
+            "FairWeatherPaths.cs",
+            "docs/fair-weather/walkways-audit.md"
+          ]
+        },
+        {
+          "id": "done-2026-09-28-cats-to-rescue",
+          "title": "Cats to rescue",
+          "status": "done",
+          "date": "2026-09-28",
+          "completed": "2026-09-28",
+          "body": "cats to rescue (awaiting the user's look). `CatRescue.cs` (installed at load, no scene edits) hides 12 cats round the solar system: five on Fair Weather (Linford's station square, a rooftop, a Valemouth lakeshore, an orchard, the mountain), two on Humble Abode (a meadow, the northern ice), Constant Companion, Icey Twin, Watchful Eye, Pillow and Nightcap; each stands on whatever surface is found looking down at its spot (planet spots below sea level move to dry land), awake with its Idle animation. Walking within 3 m rescues it: it moves into the ship and sleeps in its own spot along the cabin's walls. The sleeping pose is made from the skeleton in code (`CatPose.cs`: a loaf, paws tucked, head turned to the tail, tail curled round, breathing). HUD: \"Cats rescued n/12\" on the Suit panel and a note naming where the last one was found. Rescues are saved (PlayerPrefs; `CatRescue.ForgetRescues()` resets). Model: Quaternius Animal Pack Vol.2 cat (CC0), prefab `Assets/Cats/Resources/Cat.prefab`. Visual only.",
+          "files": [
+            "CatRescue.cs",
+            "CatPose.cs",
+            "Assets/Cats/Resources/Cat.prefab"
+          ]
+        },
+        {
+          "id": "done-2026-09-27-camera-split",
+          "title": "Camera split",
+          "status": "done",
+          "date": "2026-09-27",
+          "completed": "2026-09-27",
+          "body": "camera split (awaiting the user's look). The shadow that followed the player (a grey deck with a lit wedge by day at the spawn) came from the main camera reaching 12,000 km. `CameraSplit.cs` (added to the main camera at load) cuts it to 100 km, with shadows and all image effects, and adds a far camera behind it (90 km to 12,000 km, drawn first, no shadows) that keeps its depth for the planet effects: `SceneDepth.cginc` in the seven effect shaders uses the near depth, or the far camera's where the near camera drew nothing (tested on the raw depth; as eye depth an empty pixel read 95 km). Also: the effects' culling ignores the near far plane, the star dome and the sky sphere sit out in the far camera's range and only it draws the sky (the near camera was adding the galaxy over the sun and far planets), and review renders (SceneCapture, FairWeatherReview) render both cameras (with a single-camera option for comparing). Checked: sunlit deck with skid shadows at the spawn; Humble Abode at 180 km, the gas giant at 300 km, the sun at 630 km and the sky from the ring all match the single camera; physics suite passes. Shadow projection left on Close Fit; Stable Fit (and whether the old flicker is gone) not retried.",
+          "files": [
+            "CameraSplit.cs",
+            "SceneDepth.cginc"
+          ]
+        },
+        {
+          "id": "done-2026-09-27-awkward-parking",
+          "title": "Awkward parking",
+          "status": "done",
+          "date": "2026-09-27",
+          "completed": "2026-09-27",
+          "body": "awkward parking (user's screenshot: the ship parked tilted on a roof pad, a ski in the air). A ship set down tail-first rested on its engine bell and front skis, a stable tripod, and the parking lock (0.5 s under 0.05 rad/s, loose enough in 0.33 g spin gravity to catch a slow tip) froze it there. Now the ship levels itself on the ground with no thrust (a critically damped turn towards its upward-facing contact normals, so it sits square to a slope), parks only after a full second nearly still, and the roof pads have solid wedge colliders under the deck. New physics test \"Land hard on a roof pad\" (four landings: rolled, tail-first, fast, drifting); all 6 pass."
+        },
+        {
+          "id": "done-2026-09-27-giant-solar-array-on",
+          "title": "Giant solar array on Fair Weather",
+          "status": "done",
+          "date": "2026-09-27",
+          "completed": "2026-09-27",
+          "body": "giant solar array on Fair Weather (approved by the user): `SolarArray.cs` on the Fair Weather prefab builds a sunflower head (24 photovoltaic petals, 1.4 km across, `SolarPanel.mat` with code-made cells) on a 1 km mast off the hub's shaded end; a despun elbow turns against the spin and a 360 m boom holds the head facing the sun. Visual only, no colliders.",
+          "files": [
+            "SolarArray.cs",
+            "SolarPanel.mat"
+          ]
+        },
+        {
+          "id": "done-2026-09-27-development-journal",
+          "title": "Development journal",
+          "status": "done",
+          "date": "2026-09-27",
+          "completed": "2026-09-27",
+          "body": "development journal (awaiting the user's look): hub and 16 pages in `docs/journal`, by subject, with the user's targets and bug screenshots, stories with setup, live demos; special pages on fixes to Lague's baseline and how we use AI (with CC0 credits). Published at https://claude.ai/artifact/CjExLBUPbjjuSLBkfHZjvG, linked from README.",
+          "links": [
+            {
+              "label": "https://claude.ai/artifact/CjExLBUPbjjuSLBkfHZjvG,",
+              "url": "https://claude.ai/artifact/CjExLBUPbjjuSLBkfHZjvG,"
+            }
+          ]
+        },
+        {
+          "id": "done-2026-09-27-the-sun-reworked",
+          "title": "The sun reworked",
+          "status": "done",
+          "date": "2026-09-27",
+          "completed": "2026-09-27",
+          "body": "the sun reworked (awaiting the user's look): SunSurface.shader now has cellular granulation (two generations cross-faded so cells come and go, faded out as they shrink towards a pixel), colour by temperature and limb darkening (yellow-white centre to orange edge, no magenta), faculae near the limb, a few small sunspots; SunCorona.shader is a smooth fast-falling halo with faint broad streamers, no rays. Checked in LargeSolarSystem and RealSolarSystem (the two scenes that use the materials). New editor helper SceneCapture.CaptureBody for review renders of any body."
+        },
+        {
+          "id": "done-2026-09-27-painted-ground-textured-like",
+          "title": "Painted ground textured like the grass",
+          "status": "done",
+          "date": "2026-09-27",
+          "completed": "2026-09-27",
+          "body": "painted ground textured like the grass (awaiting the user's look): paths and tracks dappled grey and brown (stone walkways more lightly); crops grown in rows along their strips, dappled leaves over bare soil with glimpses of the crop (wheat, pumpkins, lettuce, tomatoes, lavender, sunflowers, kale, tilth), grass verges between the strips, fading to the rows' average colour far off so they don't shimmer. New \"ground\" grid (path weight, crop weight, crop) feeds the shader."
+        },
+        {
+          "id": "done-2026-09-27-humble-abodes-terrain-texturing",
+          "title": "Humble Abode's terrain texturing on Fair Weather",
+          "status": "done",
+          "date": "2026-09-27",
+          "completed": "2026-09-27",
+          "body": "Humble Abode's terrain texturing on Fair Weather (awaiting the user's look). The ring's terrain shader now follows Lague's Celestial/Earth rules in ring space (two flat greens blended by height and noise, sand at the water's edge, banded rock on steep and high ground) with Humble Abode's own palette, read from its Shading asset at load so the two stay in step, and the same noise texture. Paths, plazas, yards, crops and the canal keep their painted colours (the vertex alpha marks natural ground). Ring-specific: the greens are lifted (the floor is inland, a metre above the water) and the shore is measured in metres."
+        },
+        {
+          "id": "done-2026-09-27-bouncing-round-the-ships",
+          "title": "Bouncing round the ship's cabin after leaving the pilot's seat in space",
+          "status": "done",
+          "date": "2026-09-27",
+          "completed": "2026-09-27",
+          "body": "bouncing round the ship's cabin after leaving the pilot's seat in space: in the air, the astronaut's speed was measured against the planet below (hundreds of m/s off a ship in orbit), and walls took that out. Now measured against the vehicle last touched, and each wall against its own velocity. Also a monorail rider briefly carried by the platform edge through the doorway (vehicle floors now win). Physics regression suite added: tools/physics-tests.sh (Assets/Scripts/Game/Debug/PhysicsTests.cs), 5 tests, run after any player, ship or physics change.",
+          "files": [
+            "tools/physics-tests.sh",
+            "Assets/Scripts/Game/Debug/PhysicsTests.cs"
+          ]
+        },
+        {
+          "id": "done-2026-09-27-doors-and-window-light",
+          "title": "Doors and window light",
+          "status": "done",
+          "date": "2026-09-27",
+          "completed": "2026-09-27",
+          "body": "doors and window light: a framed door with a canopy on every building's front (on the real footprint; one per house in terraces, shop doors along mixed blocks, three on the civic halls); each building its own window light (homes warm yellow or amber, offices white or cool blue, civic white) and its own share of lit windows; railings, parapets and balconies never lit; greenhouses all lit warm yellow and ribbed along their vaults' edges; glass domes ribbed white along every facet edge."
+        },
+        {
+          "id": "done-2026-09-27-intentional-foliage",
+          "title": "Intentional foliage",
+          "status": "done",
+          "date": "2026-09-27",
+          "completed": "2026-09-27",
+          "body": "intentional foliage (14,800 trees, from 20,400). Natural: groves round seeds on a loose grid, each dominated by one species, a dense core, a ragged edge and a few seedlings beyond; bushes round the groves' edges, rocks in clusters on slopes and at the mountains' feet, reeds in patches by the water; the meadows open. Planted: street trees along the paths, trees lining the park circuits, rings round pavilions, sculptures and shelters, willows along the shore paths, hedgerow trees along the fields, orchards in grids, garden trees in the lots' back corners, rows behind homesteads, rings in the city gardens. No uniform scatter."
+        },
+        {
+          "id": "done-2026-09-27-performance-at-the-start",
+          "title": "Performance at the start pad",
+          "status": "done",
+          "date": "2026-09-27",
+          "completed": "2026-09-27",
+          "body": "performance at the start pad (in Linford): 1,479 batches on average over a day-night cycle (budget 1,500), 8.2 ms render, from 2,105 and 11 ms: trees' full detail within 160 m, shadows within 60 m; three variants of each tree, rock and plant instead of five to seven; small undergrowth near only (110 m), none beyond in near chunks."
+        },
+        {
+          "id": "done-2026-09-27-rideable-trams",
+          "title": "Rideable trams",
+          "status": "done",
+          "date": "2026-09-27",
+          "completed": "2026-09-27",
+          "body": "rideable trams: hollow cars with a door each side, their floors level with the platforms (raised to 15 m; roof pads to 21 m); kinematic rigidbodies moved to the ring's end-of-step pose each physics step, after the habitat and before the astronaut; the car is the ground's velocity and the frame a standing passenger holds their place in; shifted with the floating origin. Tested: board at a station, ride through departure, cruise, a floating-origin shift and several stops without slipping. Station decks now follow the ring's curve (a straight deck bulged a metre up into the trains)."
+        },
+        {
+          "id": "done-2026-09-27-landing-pads-on-the",
+          "title": "Landing pads on the tram stations' roofs",
+          "status": "done",
+          "date": "2026-09-27",
+          "completed": "2026-09-27",
+          "body": "landing pads on the tram stations' roofs (21 m, over the canal, stairs from the platform; nothing on the ground avoids them any more); station lighting (platform edge strips, rail lights, panels under the pad, lit handrails on the bridges, skywalks and footbridges)."
+        },
+        {
+          "id": "done-2026-09-27-fair-weather-generator-levels",
+          "title": "Fair Weather generator levels 1-8; phase 2 first pass",
+          "status": "done",
+          "date": "2026-09-27",
+          "completed": "2026-09-27",
+          "body": "Fair Weather generator levels 1-8; phase 2 first pass (architectural kit after the reference, paths not roads, transitions, landmarks, furniture, the machine beneath); meadows (half the trees); larger lakes and mountains; regular stations with pads; a train per station, 15 s stops."
+        },
+        {
+          "id": "done-2026-09-27-kiosk-pods",
+          "title": "Kiosk pods",
+          "status": "done",
+          "date": "2026-09-27",
+          "completed": "2026-09-27",
+          "body": "Kiosk pods (glass drum, white bullnose rim, small dome, door) in station squares, city gardens and along the city promenades; a low curving planted canopy on slender columns at the back of each station square; plazas patterned with a lawn ring cut by four paths."
+        },
+        {
+          "id": "done-earlier",
+          "title": "Earlier",
+          "status": "done",
+          "body": "Earlier: aurorae, the HUD, planet rotation, undergrowth."
+        }
+      ]
+    }
+  ]
+}
