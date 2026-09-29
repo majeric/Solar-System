@@ -24,7 +24,6 @@ public class PhysicsTests : MonoBehaviour
 	{
 		("Stand still on the habitat's pad", t => t.StandStillOnPad()),
 		("Leave the pilot's seat parked on the pad", t => t.LeavePilotSeatOnPad()),
-		("Sit at and leave each station", t => t.SitAtStations()),
 		("Walk out through the door and down the gangplank", t => t.WalkOutDownThePlank()),
 		("Land hard on a roof pad", t => t.LandHardOnPad()),
 		("Ride a monorail car", t => t.RideMonorail()),
@@ -33,6 +32,7 @@ public class PhysicsTests : MonoBehaviour
 		("Stand still on a planet", t => t.StandStillOnPlanet()),
 		("Dock at the space elevator", t => t.DockAtElevator()),
 		("Autopilot to the elevator dock holds off the pad", t => t.AutopilotToDock()),
+		("Sit at and leave each station", t => t.SitAtStations()),
 	};
 
 	/// Runs the tests whose names contain filter (all of them if it's empty)
@@ -174,8 +174,10 @@ public class PhysicsTests : MonoBehaviour
 		var stations = ship.GetComponentsInChildren<ShipStation>();
 		Check(stations.Length > 0, "the ship has no stations");
 		var rb = ship.Rigidbody;
-		// Start in the cabin: sit in the pilot's seat and stand up from it
-		ship.PilotShip();
+		// Start in the cabin: sit in the pilot's seat (unless an earlier test left someone flying) and stand up from it
+		if (ship.SeatedAt) ship.LeaveSeat();
+		yield return Seconds(0.5f);
+		if (!ship.IsPiloted) ship.PilotShip();
 		yield return Seconds(1);
 		ship.TogglePiloting();
 		yield return Seconds(1);

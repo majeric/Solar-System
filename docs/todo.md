@@ -396,7 +396,9 @@ Majeric's direction for what the game becomes. Not yet broken into tasks; each n
   through the shut iris door. Once in the full suite it also failed at the end, standing in 'air' 1.1 m below the
   plank's foot. Something the earlier tests set up (where the player starts, the ship's pose or the door's blocker)
   isn't set up by the test itself. 2026-09-29: also failed once in the full suite (1.3 m short of the ground past the
-  plank's foot), then passed on the rerun: intermittent as well as order-dependent.
+  plank's foot), then passed on the rerun: intermittent as well as order-dependent. 2026-09-29 later: failed once more
+  in the suite, 'no gangplank to walk down (ship parked: False)'. The hard-landing test stopped failing once the new
+  station test moved to the end of the suite.
 - **HUD text runs past its panel** [fixed] (Majeric, 2026-09-29): Some text is wider than the panel box around it,
   e.g. 'Elevator dock (Humble Abode)  20.93 Mm' in the Targets list. Panels should grow to fit, or long names wrap or
   shorten. Fixed (2026-09-29): HUD panels are at least 290 px wide and grow to their longest line; the right-hand

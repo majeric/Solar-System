@@ -814,6 +814,10 @@
             {
               "date": "2026-09-29",
               "text": "2026-09-29: also failed once in the full suite (1.3 m short of the ground past the plank's foot), then passed on the rerun: intermittent as well as order-dependent."
+            },
+            {
+              "date": "2026-09-29",
+              "text": "2026-09-29 later: failed once more in the suite, 'no gangplank to walk down (ship parked: False)'. The hard-landing test stopped failing once the new station test moved to the end of the suite."
             }
           ]
         },
