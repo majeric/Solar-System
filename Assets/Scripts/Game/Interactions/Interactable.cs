@@ -16,12 +16,17 @@ public class Interactable : MonoBehaviour
 
 	protected virtual void Update()
 	{
-		if (playerInInteractionZone && Input.GetKeyDown(KeyCode.F))
-		{
-			GameUI.CancelInteractionDisplay();
-			Interact();
-		}
+		if (playerInInteractionZone && Input.GetKeyDown(KeyCode.F)) Press();
 	}
+
+	/// What pressing F in the zone does (the tests press it this way)
+	public void Press()
+	{
+		GameUI.CancelInteractionDisplay();
+		Interact();
+	}
+
+	public bool PlayerInZone => playerInInteractionZone;
 
 	protected virtual void OnTriggerEnter(Collider c)
 	{
@@ -49,5 +54,12 @@ public class Interactable : MonoBehaviour
 	public void ForcePlayerInInteractionZone()
 	{
 		playerInInteractionZone = true;
+	}
+
+	/// Forgets the astronaut was in the zone. A zone isn't told when the astronaut is switched off (to sit at a seat), so
+	/// its flag would stay set; switched back on inside a zone, the physics engine tells it again
+	public void ForgetPlayer()
+	{
+		playerInInteractionZone = false;
 	}
 }

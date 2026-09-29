@@ -24,6 +24,7 @@ public class PhysicsTests : MonoBehaviour
 	{
 		("Stand still on the habitat's pad", t => t.StandStillOnPad()),
 		("Leave the pilot's seat parked on the pad", t => t.LeavePilotSeatOnPad()),
+		("Sit at and leave each station", t => t.SitAtStations()),
 		("Walk out through the door and down the gangplank", t => t.WalkOutDownThePlank()),
 		("Land hard on a roof pad", t => t.LandHardOnPad()),
 		("Ride a monorail car", t => t.RideMonorail()),
@@ -161,6 +162,58 @@ public class PhysicsTests : MonoBehaviour
 		yield return Seconds(1);
 		ship.TogglePiloting();
 		yield return CabinStays(ship, 6, 0.6f, 1.5f);
+	}
+
+	/// Walks to each of the cabin's stations and presses F to sit, then F to stand, the way the keyboard does it: every
+	/// zone that thinks the astronaut is in it gets the press, in either order. Each press must change exactly one seat:
+	/// the stations' zones overlap, and one press used to stand the astronaut up and sit them at the next station
+	private IEnumerator SitAtStations()
+	{
+		var ship = Ship;
+		var player = Player;
+		var stations = ship.GetComponentsInChildren<ShipStation>();
+		Check(stations.Length > 0, "the ship has no stations");
+		var rb = ship.Rigidbody;
+		// Start in the cabin: sit in the pilot's seat and stand up from it
+		ship.PilotShip();
+		yield return Seconds(1);
+		ship.TogglePiloting();
+		yield return Seconds(1);
+		for (var i = 0; i < stations.Length && !_failed; i++)
+		{
+			var station = stations[i];
+			var local = Quaternion.Inverse(rb.rotation) * (station.transform.position - rb.position);
+			yield return WalkTo(player, ship, () => rb.position + rb.rotation * local, 10, null);
+			yield return Seconds(0.3f);
+			Check(station.PlayerInZone, $"walked to the {station.Name} station but not into its zone");
+			if (_failed) yield break;
+
+			// Alternate the order the zones hear the press in
+			PressF(i % 2 == 1);
+			yield return Seconds(0.5f);
+			Note($"{station.Name}: pressed F with {ZonesIn()} zone(s) in reach, seated at {(ship.SeatedAt ? ship.SeatedAt.Name : "nothing")}, piloting {ship.IsPiloted}");
+			Check(ship.SeatedAt == station && !ship.IsPiloted, $"F at the {station.Name} station didn't seat the astronaut there");
+			if (_failed) yield break;
+
+			// A zone isn't told the astronaut left it when they're switched off to sit, so one walked through on the way
+			// here could still think they're in it: make the next station's zone think so. F must still only stand
+			// them up (it used to sit them at that station, and back again on the next press)
+			stations[(i + 1) % stations.Length].ForcePlayerInInteractionZone();
+			PressF(i % 2 == 0);
+			yield return Seconds(0.5f);
+			Check(!ship.SeatedAt && !ship.IsPiloted && player.gameObject.activeInHierarchy, $"F at the {station.Name} station didn't stand the astronaut up (seated at {(ship.SeatedAt ? ship.SeatedAt.Name : "nothing")}, piloting {ship.IsPiloted})");
+			yield return Seconds(1);
+		}
+	}
+
+	private static int ZonesIn() => FindObjectsByType<Interactable>(FindObjectsSortMode.None).Count(z => z.PlayerInZone);
+
+	/// Presses F in every zone the astronaut is in, as Interactable.Update does on the key
+	private static void PressF(bool reversed)
+	{
+		var zones = FindObjectsByType<Interactable>(FindObjectsSortMode.InstanceID).Where(z => z.PlayerInZone).ToList();
+		if (reversed) zones.Reverse();
+		foreach (var z in zones) z.Press();
 	}
 
 	/// Coming down hard and a little rolled onto a station's roof pad: the ship settles upright on the deck, at the height

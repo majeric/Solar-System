@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 ﻿using UnityEngine;
 
 public class Ship : GravityObject
@@ -40,7 +41,18 @@ public class Ship : GravityObject
 	private bool _shipIsPiloted;
 	// The station the astronaut sits at when not piloting (the telescope, communications or engineering seat)
 	private ShipStation _station;
-	private int _numCollisionTouches;
+	// The frame the astronaut last sat down or stood up. One F press reaches every seat whose zone thinks the astronaut
+	// is in it (a zone isn't told when the astronaut is switched off to sit, and the stations' zones overlap), so
+	// without this one press stood the astronaut up and sat them straight down at the next station or the controls
+	private int _seatChangedFrame = -1;
+	private bool SeatChangedThisFrame => _seatChangedFrame == Time.frameCount;
+	// What the ship is touching (ground-mask colliders, each with how many of the ship's colliders touch it). A plain
+	// enter/exit count leaked: a collider switched off, destroyed or moved away without an exit event left it above
+	// zero for good, and steering (which waits for no touches) stopped working in open space. Entries whose collider
+	// is gone, off or out of reach are dropped each physics step
+	private readonly Dictionary<Collider, int> _touching = new();
+	private readonly List<Collider> _untouched = new();
+	private float _reach;
 	private bool _hatchOpen;
 	private bool _cruiseEngaged;
 	private bool _parked;
@@ -79,6 +91,13 @@ public class Ship : GravityObject
 		_targetRot = transform.rotation;
 		_smoothedRot = transform.rotation;
 		inputSettings.Begin();
+		// How far a touched collider's bounds can be from the ship's centre and still touch it
+		foreach (var c in GetComponentsInChildren<Collider>(true))
+		{
+			if (!c.isTrigger) _reach = Mathf.Max(_reach, (c.bounds.center - transform.position).magnitude + c.bounds.extents.magnitude);
+		}
+
+		_reach += 2;
 	}
 
 	private void Update()
@@ -124,7 +143,7 @@ public class Ship : GravityObject
 		var rollInput = GetInputAxis(_rollCounterKey, _rollClockwiseKey) * rollSpeed * Time.deltaTime;
 
 		// Calculate rotation
-		if (_numCollisionTouches == 0)
+		if (_touching.Count == 0)
 		{
 			var yaw = Quaternion.AngleAxis(yawInput, transform.up);
 			var pitch = Quaternion.AngleAxis(-pitchInput, transform.right);
@@ -143,6 +162,7 @@ public class Ship : GravityObject
 
 	private void FixedUpdate()
 	{
+		ForgetStaleTouches();
 		// Gravity
 		var gravity = NBodySimulation.CalculateAcceleration(_rb.position);
 		_rb.AddForce(gravity, ForceMode.Acceleration);
@@ -268,7 +288,7 @@ public class Ship : GravityObject
 
 		_touchingGround = false;
 
-		if (_numCollisionTouches == 0)
+		if (_touching.Count == 0)
 		{
 			_rb.MoveRotation(_smoothedRot);
 		}
@@ -446,6 +466,7 @@ public class Ship : GravityObject
 
 	public void TogglePiloting()
 	{
+		if (SeatChangedThisFrame) return;
 		if (_shipIsPiloted)
 		{
 			StopPilotingShip();
@@ -458,18 +479,23 @@ public class Ship : GravityObject
 
 	public void PilotShip()
 	{
+		if (_station) return;
+		_seatChangedFrame = Time.frameCount;
 		_pilot = FindObjectOfType<PlayerController>();
 		_shipIsPiloted = true;
 		_pilot.Camera.transform.parent = camViewPoint;
 		_pilot.Camera.transform.localPosition = Vector3.zero;
 		_pilot.Camera.transform.localRotation = Quaternion.identity;
 		_pilot.gameObject.SetActive(false);
+		// Only the flight controls' zone (which stands the pilot up) still hears F
+		ForgetZones(z => z is ShipStation or DoorButton);
 		_hatchOpen = false;
 		window.SetActive(false);
 	}
 
 	private void StopPilotingShip()
 	{
+		_seatChangedFrame = Time.frameCount;
 		_shipIsPiloted = false;
 		StandUp(pilotSeatPoint, false);
 		window.SetActive(true);
@@ -479,13 +505,16 @@ public class Ship : GravityObject
 	/// astronaut is switched off, as when piloting; the ship is not flown from there
 	public void SitAt(ShipStation station)
 	{
-		if (_shipIsPiloted || _station || !station || !station.seatPoint) return;
+		if (_shipIsPiloted || _station || !station || !station.seatPoint || SeatChangedThisFrame) return;
+		_seatChangedFrame = Time.frameCount;
 		_pilot = FindObjectOfType<PlayerController>();
 		_station = station;
 		_pilot.Camera.transform.parent = station.seatPoint;
 		_pilot.Camera.transform.localPosition = Vector3.zero;
 		_pilot.Camera.transform.localRotation = Quaternion.identity;
 		_pilot.gameObject.SetActive(false);
+		// Only this seat's zone (which stands the astronaut up) still hears F
+		ForgetZones(z => z != station);
 		station.ForcePlayerInInteractionZone();
 	}
 
@@ -493,9 +522,19 @@ public class Ship : GravityObject
 	public void LeaveSeat()
 	{
 		if (!_station) return;
+		_seatChangedFrame = Time.frameCount;
 		var station = _station;
 		_station = null;
 		StandUp(station.seatPoint, true);
+	}
+
+	/// Clears the cabin's zones' belief that the astronaut is in them (see Interactable.ForgetPlayer)
+	private void ForgetZones(System.Func<Interactable, bool> which)
+	{
+		foreach (var zone in GetComponentsInChildren<Interactable>(true))
+		{
+			if (which(zone)) zone.ForgetPlayer();
+		}
 	}
 
 	/// The station the astronaut is seated at, if any (not the pilot's seat)
@@ -533,6 +572,7 @@ public class Ship : GravityObject
 
 		seatRot = Quaternion.LookRotation(forward, up);
 		_pilot.transform.SetPositionAndRotation(seatPos, seatRot);
+		ForgetZones(_ => true);
 		_pilot.gameObject.SetActive(true);
 		_pilot.Rigidbody.position = seatPos;
 		_pilot.Rigidbody.rotation = seatRot;
@@ -544,7 +584,9 @@ public class Ship : GravityObject
 	{
 		if (groundedMask == (groundedMask | (1 << other.gameObject.layer)))
 		{
-			_numCollisionTouches++;
+			if (!other.collider) return;
+			_touching.TryGetValue(other.collider, out var n);
+			_touching[other.collider] = n + 1;
 		}
 	}
 
@@ -578,8 +620,24 @@ public class Ship : GravityObject
 	{
 		if (groundedMask == (groundedMask | (1 << other.gameObject.layer)))
 		{
-			_numCollisionTouches--;
+			if (other.collider && _touching.TryGetValue(other.collider, out var n))
+			{
+				if (n <= 1) _touching.Remove(other.collider);
+				else _touching[other.collider] = n - 1;
+			}
 		}
+	}
+
+	private void ForgetStaleTouches()
+	{
+		if (_touching.Count == 0) return;
+		_untouched.Clear();
+		foreach (var c in _touching.Keys)
+		{
+			if (!c || !c.enabled || !c.gameObject.activeInHierarchy || c.bounds.SqrDistance(_rb.position) > _reach * _reach) _untouched.Add(c);
+		}
+
+		foreach (var c in _untouched) _touching.Remove(c);
 	}
 
 	public void SetVelocity(Vector3 velocity)
