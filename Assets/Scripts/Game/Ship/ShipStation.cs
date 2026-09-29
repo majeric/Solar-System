@@ -1,0 +1,39 @@
+using UnityEngine;
+
+/// A seat in the ship's cabin other than the pilot's: the telescope, communications and engineering stations. Its
+/// trigger zone offers the seat; sitting puts the camera at the seat point (facing the console) and switches the
+/// astronaut off, as piloting does; F again stands up behind the seat. What each station does comes later (the
+/// upgrades are puzzle rewards); for now they are seats with a view of their consoles.
+public class ShipStation : Interactable
+{
+	public enum Kind { Telescope, Communications, Engineering }
+
+	public Kind kind;
+	[Tooltip("The seated camera's position and facing")]
+	public Transform seatPoint;
+	public Ship ship;
+
+	public string Name => kind == Kind.Communications ? "communications" : kind.ToString().ToLower();
+
+	private void Awake()
+	{
+		if (!ship) ship = GetComponentInParent<Ship>();
+	}
+
+	protected override void ShowInteractMessage()
+	{
+		GameUI.DisplayInteractionInfo(ship.SeatedAt == this ? "Press F to leave the seat" : $"Press F to sit at the {Name} station");
+	}
+
+	protected override void Interact()
+	{
+		base.Interact();
+		if (ship.SeatedAt == this) ship.LeaveSeat();
+		else if (!ship.IsPiloted && !ship.SeatedAt) ship.SitAt(this);
+	}
+
+	private void OnValidate()
+	{
+		interactMessage = "#set from script#";
+	}
+}

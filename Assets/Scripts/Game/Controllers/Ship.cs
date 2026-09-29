@@ -3,14 +3,21 @@
 public class Ship : GravityObject
 {
 	public InputSettings inputSettings;
+	[Tooltip("The old ship's ramp hatch (rotated open); unused when the ship has an iris door")]
 	public Transform hatch;
 	public float hatchAngle;
+	[Tooltip("The iris door at the tail; ToggleHatch/HatchOpen drive it")]
+	public IrisDoor door;
 	public Transform camViewPoint;
 	public Transform pilotSeatPoint;
 	public LayerMask groundedMask;
 	public GameObject window;
 
 	[Header("Handling")] public float thrustStrength = 20;
+	[Tooltip("How firmly the ship levels itself on the ground (rad/s² per radian of tilt)")]
+	public float levelStiffness = 4;
+	[Tooltip("The most angular acceleration the levelling uses (rad/s²)")]
+	public float levelMaxAcceleration = 3;
 	public float rotSpeed = 5;
 	public float rollSpeed = 30;
 	public float rotSmoothSpeed = 10;
@@ -31,6 +38,8 @@ public class Ship : GravityObject
 	private Vector3 _thrusterInput;
 	private PlayerController _pilot;
 	private bool _shipIsPiloted;
+	// The station the astronaut sits at when not piloting (the telescope, communications or engineering seat)
+	private ShipStation _station;
 	private int _numCollisionTouches;
 	private bool _hatchOpen;
 	private bool _cruiseEngaged;
@@ -39,7 +48,15 @@ public class Ship : GravityObject
 	// counter it can't be left over from a contact whose exit never arrived (e.g. after a teleport)
 	private bool _touchingGround;
 	private CelestialBody _groundBody;
+	// The contact normals of the ground under the ship this step, summed (for levelling it on its skis)
+	private Vector3 _groundNormalSum;
+	// How far off level with the ground under it the ship is (radians), for parking only once level
+	private float _offLevel;
 	private float _settledFor;
+	// Quiet but reading off level, and the reading not improving (standing across a pad's facets)
+	private float _stuckFor;
+	private float _quietOffLevel;
+	private float _offLevelSmooth;
 	private IRotatingFrame _parkedOn;
 	private Vector3 _parkedLocalPos;
 	private Quaternion _parkedLocalRot;
@@ -79,9 +96,16 @@ public class Ship : GravityObject
 			_cruiseEngaged = false;
 		}
 
-		// Animate hatch
-		var hatchTargetAngle = _hatchOpen ? hatchAngle : 0;
-		hatch.localEulerAngles = Vector3.right * Mathf.LerpAngle(hatch.localEulerAngles.x, hatchTargetAngle, Time.deltaTime);
+		// Animate the door: the iris (which animates itself), or the old ship's ramp hatch
+		if (door)
+		{
+			door.Open = _hatchOpen;
+		}
+		else if (hatch)
+		{
+			var hatchTargetAngle = _hatchOpen ? hatchAngle : 0;
+			hatch.localEulerAngles = Vector3.right * Mathf.LerpAngle(hatch.localEulerAngles.x, hatchTargetAngle, Time.deltaTime);
+		}
 
 		HandleCheats();
 	}
@@ -156,24 +180,63 @@ public class Ship : GravityObject
 		// remembered in the ground's own frame and it is held there (the corrections are a millimetre or so a step)
 		var ground = _touchingGround ? RotatingFrame.Of(_groundBody) : null;
 
+		// On the ground with no thrust, the ship levels itself on its skis, like a lander trimming with its thrusters:
+		// a critically damped turn towards the ground under it (the mean of its contact normals, so on a slope it sits
+		// square to the slope). Without it, a ship set down tail-first rested on its engine bell and front skis, a
+		// stable tripod, and parked there at 15 degrees
+		if (ground != null && _thrusterInput == Vector3.zero && !_parked && _groundNormalSum.sqrMagnitude > 1e-6f)
+		{
+			var level = _groundNormalSum.normalized;
+			var axis = Vector3.Cross(transform.up, level);
+			var angle = Mathf.Asin(Mathf.Clamp(axis.magnitude, 0, 1));
+			_offLevel = angle;
+			if (angle > 1 * Mathf.Deg2Rad)
+			{
+				var relative = _rb.angularVelocity - ground.AngularVelocity;
+				var righting = axis.normalized * (angle * levelStiffness) - relative * (2 * Mathf.Sqrt(levelStiffness));
+				_rb.AddTorque(Vector3.ClampMagnitude(righting, levelMaxAcceleration), ForceMode.Acceleration);
+			}
+		}
+
+		else if (ground == null)
+		{
+			_offLevel = 0;
+		}
+
+		_groundNormalSum = Vector3.zero;
+
 		// Only park once the ship has settled on its skis: resting on the ground, neither sliding nor rocking relative
-		// to it, for a moment. Locking at the first touch froze it mid-tip, balanced on one ski
+		// to it, for a full second. Locking at the first touch froze it mid-tip, balanced on one ski; and in a habitat's
+		// low spin gravity a ship leaning on one end starts to tip so slowly that half a second under 0.05 rad/s still
+		// caught it just as it began to fall, and parked it at 15 degrees with a ski in the air
 		if (ground != null && _thrusterInput == Vector3.zero && !_parked)
 		{
 			var slide = (_rb.linearVelocity - ground.VelocityAt(_rb.worldCenterOfMass)).magnitude;
 			var rock = (_rb.angularVelocity - ground.AngularVelocity).magnitude;
-			_settledFor = slide < 0.3f && rock < 0.05f ? _settledFor + Time.fixedDeltaTime : 0;
+			// ... and level: in weak pulls (the space elevator's dock) it rights itself so slowly it looks settled
+			// while still leaning
+			var quiet = slide < 0.15f && rock < 0.02f;
+			_settledFor = quiet && _offLevel < 2 * Mathf.Deg2Rad ? _settledFor + Time.fixedDeltaTime : 0;
+			// A pad that isn't one plane (Fair Weather's roof pads follow the ring in two facets meeting under the
+			// ship) reports one facet's normal as "level" while the ship stands square on all four skids across
+			// both, so it never reads as level and never parks. Quiet for three seconds with the reading not
+			// improving, it is standing on geometry, not righting itself: parked.
+			// (the reading itself flickers a few tenths of a degree with the contacts, so a smoothed one is compared)
+			_offLevelSmooth = Mathf.Lerp(_offLevelSmooth, _offLevel, Time.fixedDeltaTime / 0.5f);
+			_stuckFor = quiet && _offLevel < 6 * Mathf.Deg2Rad && _offLevelSmooth > _quietOffLevel - 0.5f * Mathf.Deg2Rad ? _stuckFor + Time.fixedDeltaTime : 0;
+			if (_stuckFor == 0) _quietOffLevel = _offLevelSmooth;
 		}
 		else if (ground == null || _thrusterInput != Vector3.zero)
 		{
 			_settledFor = 0;
+			_stuckFor = 0;
 		}
 
 		// Parked, the ship becomes kinematic and is carried round with the ground. Kept dynamic and put back in place
 		// each step, its hull jumped a little every step as far as the physics engine could tell, and shoved anyone
 		// walking inside it (up the sloped hull and out). Moved kinematically, like the habitat itself, the engine knows
 		// how its surfaces move. Thrust (or a teleport) makes it dynamic again.
-		if (!_parked && ground != null && _thrusterInput == Vector3.zero && _settledFor > 0.5f && !WalkProbe.DisableShipParking)
+		if (!_parked && ground != null && _thrusterInput == Vector3.zero && (_settledFor > 1f || _stuckFor > 3f))
 		{
 			_parkedOn = ground;
 			_parkedLocalPos = ground.ToLocal(_rb.position);
@@ -295,6 +358,7 @@ public class Ship : GravityObject
 
 		_parked = false;
 		_settledFor = 0;
+		_stuckFor = 0;
 		_rb.isKinematic = false;
 		_rb.linearVelocity = _parkedOn.VelocityAt(_rb.worldCenterOfMass);
 		_rb.angularVelocity = _parkedOn.AngularVelocity;
@@ -352,7 +416,7 @@ public class Ship : GravityObject
 
 	private void HandleCheats()
 	{
-		if (Universe.cheatsEnabled)
+		if (Universe.cheatsEnabled && DebugTools.Enabled)
 		{
 			if (Input.GetKeyDown(KeyCode.Return) && IsPiloted && Time.timeScale != 0)
 			{
@@ -407,11 +471,45 @@ public class Ship : GravityObject
 	private void StopPilotingShip()
 	{
 		_shipIsPiloted = false;
+		StandUp(pilotSeatPoint, false);
+		window.SetActive(true);
+	}
+
+	/// Sits the astronaut at one of the other stations: the camera goes to the seat point (facing the console) and the
+	/// astronaut is switched off, as when piloting; the ship is not flown from there
+	public void SitAt(ShipStation station)
+	{
+		if (_shipIsPiloted || _station || !station || !station.seatPoint) return;
+		_pilot = FindObjectOfType<PlayerController>();
+		_station = station;
+		_pilot.Camera.transform.parent = station.seatPoint;
+		_pilot.Camera.transform.localPosition = Vector3.zero;
+		_pilot.Camera.transform.localRotation = Quaternion.identity;
+		_pilot.gameObject.SetActive(false);
+		station.ForcePlayerInInteractionZone();
+	}
+
+	/// Stands the astronaut up from a station's seat, behind it
+	public void LeaveSeat()
+	{
+		if (!_station) return;
+		var station = _station;
+		_station = null;
+		StandUp(station.seatPoint, true);
+	}
+
+	/// The station the astronaut is seated at, if any (not the pilot's seat)
+	public ShipStation SeatedAt => _station;
+
+	/// Puts the astronaut back on their feet behind a seat. Facing the seat's way if alongSeat (a side station's seat
+	/// faces its console, so behind it is the aisle), else the ship's (the pilot's seat).
+	private void StandUp(Transform seat, bool alongSeat)
+	{
 		// Place the astronaut from the ship's physics pose, not its transform. The transform is interpolated and trails
 		// the physics pose by up to one physics step, which at the ship's speed through the solar system is further
 		// than the length of the cabin, so the astronaut appeared outside the ship.
-		var seatLocalPos = transform.InverseTransformPoint(pilotSeatPoint.position);
-		var seatLocalRot = Quaternion.Inverse(transform.rotation) * pilotSeatPoint.rotation;
+		var seatLocalPos = transform.InverseTransformPoint(seat.position);
+		var seatLocalRot = Quaternion.Inverse(transform.rotation) * seat.rotation;
 		var seatPos = _rb.position + _rb.rotation * Vector3.Scale(seatLocalPos, transform.lossyScale);
 		var seatRot = _rb.rotation * seatLocalRot;
 
@@ -419,7 +517,8 @@ public class Ship : GravityObject
 		// engine would shove them into a corner). Step back from the seat to the first spot the capsule fits, facing
 		// forward. Checked before the astronaut is switched on, so their own collider isn't in the way.
 		var up = _rb.rotation * Vector3.up;
-		var back = _rb.rotation * Vector3.back;
+		var forward = alongSeat ? Vector3.ProjectOnPlane(seatRot * Vector3.forward, up).normalized : _rb.rotation * Vector3.forward;
+		var back = -forward;
 		var capsule = _pilot.GetComponent<CapsuleCollider>();
 		var halfLine = Mathf.Max(0, capsule.height * 0.5f - capsule.radius);
 		for (var step = 0f; step <= 4f; step += 0.1f)
@@ -432,13 +531,12 @@ public class Ship : GravityObject
 			}
 		}
 
-		seatRot = Quaternion.LookRotation(_rb.rotation * Vector3.forward, up);
+		seatRot = Quaternion.LookRotation(forward, up);
 		_pilot.transform.SetPositionAndRotation(seatPos, seatRot);
 		_pilot.gameObject.SetActive(true);
 		_pilot.Rigidbody.position = seatPos;
 		_pilot.Rigidbody.rotation = seatRot;
 		_pilot.Rigidbody.linearVelocity = VelocityAt(seatPos);
-		window.SetActive(true);
 		_pilot.ExitFromSpaceship(_rb);
 	}
 
@@ -465,6 +563,12 @@ public class Ship : GravityObject
 			{
 				_touchingGround = true;
 				_groundBody = other.collider.GetComponentInParent<CelestialBody>();
+				// Only contacts roughly facing up count as ground to level on, not a pad's rim, a wall or a person
+				for (var k = 0; k < other.contactCount; k++)
+				{
+					var normal = other.GetContact(k).normal;
+					if (Vector3.Dot(normal, transform.up) > 0.6f) _groundNormalSum += normal;
+				}
 				return;
 			}
 		}
@@ -487,6 +591,12 @@ public class Ship : GravityObject
 	public bool ShowHUD => _shipIsPiloted;
 
 	public bool HatchOpen => _hatchOpen;
+
+	/// Where the outside gets in: the iris door, or the old ship's hatch
+	public Transform DoorTransform => door ? door.transform : hatch;
+
+	/// Settled on its skids and carried by the ground (kinematic); the gangplank only comes out then
+	public bool IsParked => _parked;
 
 	public bool IsPiloted => _shipIsPiloted;
 
