@@ -1,0 +1,124 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Cats to Rescue</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>The solar system &middot; cats</span>
+</nav>
+
+<header class="hero">
+  <img src="img/cats/ship.jpg" alt="The ship's cabin, dim, looking forward to the cockpit window: small white cats curled asleep along both sides, Fair Weather's canal and towns through the glass">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; The solar system</div>
+    <h1>Cats to Rescue</h1>
+    <p class="dek">Twelve cats hidden round the solar system. Find one and it moves into your ship and goes to sleep, in a pose its model never came with.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>12</b><span>cats hidden</span></div>
+      <div><b>3 m</b><span>close enough to rescue</span></div>
+      <div><b>2</b><span>animations in the pack, neither asleep</span></div>
+      <div><b>22</b><span>breaths a minute, asleep</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Game/Cats/CatRescue.cs</code> &middot; <code>Game/Cats/CatPose.cs</code> &middot; <code>Game/UI/Hud/Hud.cs</code> (the suit panel) &middot; <code>Cats/Resources/Cat.prefab</code> (Quaternius, Animal Pack Vol.2, CC0)</p>
+
+    <h2>A request marked high priority</h2>
+    <p>Most of what's in this journal is physics and shaders. This one came in marked high priority anyway: &ldquo;CC0 animated low poly cats, they are hidden around the solar system in various locations to be found.&rdquo; Majeric had a pack of rigged, animated cats in the project's CC0 folder, from Quaternius.</p>
+    <p>The first plan hid one on the ship too. That got a quick correction:</p>
+    <div class="said">
+      <p>&ldquo;Nono, not on the ship. And I want it to be &lsquo;cats rescued&rsquo; with cats occupying the ship. Hopefully they have a sleep pose or something so they are just sleeping in the ship in various locations.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>So the ship isn't a hiding place. It's where the cats end up. The more you find, the fuller it gets.</p>
+
+    <h2>Where they hide</h2>
+    <p>There are twelve. Five are on Fair Weather: a rooftop in Linford, Linford's station square, a lakeshore near Valemouth, an orchard between the towns, and high on the mountain. Two are on Humble Abode, in a meadow and out on the northern ice. The rest are one each on Constant Companion, Icey Twin, Watchful Eye, and the Sleeping Giant's moons Pillow and Nightcap.</p>
+    <p>Each hiding place is written down the simplest way for its world. On a planet it's a latitude and longitude, about the planet's own axis, so it turns with the ground. On Fair Weather it's a distance along the ring and across it.</p>
+<pre><code><span class="c">// CatRescue.cs</span>
+new() { id = "fw-linford-roof", body = "Fair Weather", s = 4600, a = 100, hint = "a rooftop in Linford" },
+new() { id = "ha-north", body = "Humble Abode", lat = 71, lon = 200, hint = "the ice of Humble Abode's north" },
+new() { id = "nightcap", body = "Nightcap", lat = 50, lon = 300, hint = "Nightcap, by the Sleeping Giant" },</code></pre>
+    <p>None of those say how high the cat stands. That's found at load: two seconds in, once the planets have built their terrain and the town its meshes, a ray is fired straight down at each spot from well above it, and the cat stands on the first thing it hits. A roof, a canopy, the ground. The ray skips triggers and anything loose, so a cat can't end up standing on the astronaut.</p>
+    <p>Oceans needed one more step. Lague's oceans are drawn by an image effect, not made of anything solid, so a ray over the sea sails straight through and lands the cat on the seabed. So on a planet with an ocean, a spot whose ground is below sea level tries again nearby, up to 40 times, within 25&deg; of latitude and 40&deg; of longitude, until it finds dry land.</p>
+    <p>The cats have no colliders. They're only seen, never touched, so they can't change anything about walking or flying. The model is about 4.3 units from nose to tail; scaled by 0.11, a cat is about half a metre long.</p>
+  </div>
+
+  <div class="pair wide">
+    <figure><img src="img/cats/station.jpg" alt="A small grey cat standing on dark ground at night, tail up, looking away, with canopies, tables and trees behind"><figcaption>Awake, with the pack's Idle animation, by night in Linford.</figcaption></figure>
+    <figure><img src="img/cats/roof.jpg" alt="A grey cat standing by a low green hedge at night, tail up, with trees, white pillars and blue buildings behind"><figcaption>Another, among Linford's hedges.</figcaption></figure>
+  </div>
+
+  <div class="col">
+    <h2>Rescued</h2>
+    <p>Walk within 3 m of a cat and it's rescued. It vanishes from where it was, and the suit panel in your helmet counts it: &ldquo;Cats rescued 3/12&rdquo;. For five seconds a second line says where that one was found. Rescues are saved between sessions, and for testing, one call forgets them all and sends the cats back to their hiding places.</p>
+  </div>
+
+  <figure class="wide"><img src="img/cats/hud.jpg" alt="The helmet HUD at night in Linford Arcades: the suit panel on the right reads 'Cats rescued 1/12', the ship marked 67.5 m away"><figcaption>After the first rescue: &ldquo;Cats rescued 1/12&rdquo;. An early HUD; planets were still marked on the visor then (they aren't now, see <a href="telescope.html">Charting the Sky</a>).</figcaption></figure>
+
+  <div class="col">
+    <p>The first test of this failed in a way worth knowing about. It teleported the astronaut next to a cat, and nothing happened. The walking controller was still anchored to the ground the astronaut had been standing on before the teleport, and it pulled them straight back there, out of range. The ship's teleports had needed the same fix before (<a href="physics.html">Standing on Moving Things</a>): a teleport now tells the controller to forget its ground.</p>
+
+    <h2>A sleep pose from a skeleton</h2>
+    <p>Majeric had hoped for a sleep pose. The pack has two animations for its cat, Idle and Walking, and neither is asleep. So the pose is made in code, from the cat's skeleton.</p>
+    <p>The target is a <strong>loaf</strong>: the body lowered to the floor, front paws tucked forward under the chest, back legs folded underneath, head down on the paws and turned towards the tail, and the tail curled flat round the side.</p>
+    <p>The catch is that we don't know which way each bone's own axes point. A bone's rotation only means something in its own local space, and the model doesn't say what that is. What we <em>do</em> know is where every bone sits. So instead of setting angles, each bone is turned until the next bone in the chain points at a target, given in the model's own space:</p>
+<pre><code><span class="c">// CatPose.cs: turns bone so its child (the next bone in the chain) points at target, in model space</span>
+private void Aim(string bone, string child, Vector3 target)
+{
+    var b = Bone(bone);
+    var c = Bone(child);
+    if (!b || !c) return;
+    var from = c.position - b.position;
+    var to = _model.TransformPoint(target) - b.position;
+    b.rotation = Quaternion.FromToRotation(from, to) * b.rotation;
+}</code></pre>
+    <p>Working down each chain from the root, that's enough to place everything. The animator is switched off, the hips drop about as far as the legs are long, and then three calls settle the chest and bend the neck down, three tuck each front leg, three fold each back leg, and four curl the tail round towards the paws.</p>
+<pre><code><span class="c">// Tail curled round the side along the ground towards the paws</span>
+Aim("Bone.004", "Bone.005", new Vector3(2.05f, 0.18f, 0.55f));
+Aim("Bone.005", "Bone.006", new Vector3(1.5f, 0.1f, 1.15f));
+Aim("Bone.006", "Bone.007", new Vector3(0.6f, 0.1f, 1.3f));
+Aim("Bone.007", "Bone.007_end", new Vector3(-0.3f, 0.1f, 1.2f));</code></pre>
+    <p>Last, the breathing. The chest bone's scale swells by 3.5% and back, 22 times a minute, each cat starting at a random point in the breath so they don't all breathe together.</p>
+  </div>
+
+  <figure class="wide"><img src="img/cats/pose.jpg" alt="Two cats on a white deck under the ship's black skids: one standing, tail up; the other lying low with its tail curled round"><figcaption>Testing the pose under the ship's skids: awake on the left, asleep on the right.</figcaption></figure>
+
+  <div class="col">
+    <h2>Twelve beds</h2>
+    <p>A rescued cat goes to the next free bed in the ship. There are twelve, one per cat, along both walls of the cabin between the hatch and the steps up to the cockpit, with two more by the steps. They keep out of the middle, so you can still walk to your seat. Each cat is turned up to 15&deg; either way from its bed's direction, so the rows don't look lined up.</p>
+  </div>
+
+  <figure class="wide"><img src="img/cats/console.jpg" alt="Inside the dim cabin: small white cats asleep on the fittings along the side, Fair Weather's domes and towers bright through the window"><figcaption>A test with the cabin filling up.</figcaption></figure>
+
+  <div class="col">
+    <h2>Where it's going</h2>
+    <p>Since the cats went in, Majeric has set a direction for the whole game, in <a href="gameplan.html">Escape the Solar System</a>: the world has been abandoned, and animals were left behind. Finding them is one of its two threads, each with a story of its own, and the cats are the first of them that works.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>Write a hiding place in the world's own terms (latitude and longitude on a planet, along and across on the ring), and find the height at load.</li>
+      <li>An ocean drawn by an image effect isn't there for a ray. Look for dry land.</li>
+      <li>Things only to be looked at need no colliders, and then can't break anything.</li>
+      <li>A teleport must tell the walking controller to forget its ground.</li>
+      <li>No animation? Pose the skeleton: aim each bone at where its child should be, and you never need to know its axes.</li>
+      <li>A slow scale on the chest is enough to make a cat breathe.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="ember.html"><small>Previous</small>A Second Sun</a>
+      <a class="next" href="ship.html"><small>Next</small>A Ship for Four</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Cat model by Quaternius (Animal Pack Vol.2, CC0). Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>

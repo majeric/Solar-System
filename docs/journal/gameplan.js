@@ -1,0 +1,50 @@
+(() => {
+  'use strict';
+  const stops = [
+    ['The elevator','Wake up. Get something moving.','The space elevator is the first route to the waiting ship.','Restore its power, ride it, and establish a reliable place to park.','Reach the ship at the top. Learn that repairing infrastructure opens the world.'],
+    ['Fair Weather','Bring a sleeping station online.','A substantial puzzle chapter spans the ring, spindle and central hub.','Unfold and activate the solar array. Ride the spindle elevator to the control station and its docking port.','A functioning station, with further clues and capabilities to be designed.'],
+    ['Follow the clues','Give curiosity an instrument.','The next useful place is not simply handed to us.','Upgrade the ship with a telescope and use observation to find things in the solar system. Use communications for signals.','New destinations, and a way to search for forgotten animals. The wormhole remains unchartable.'],
+    ['Cyclops','There is a city under that dome.','One large dome protects an explorable city.','Solve the airlock puzzle to enter; discover what another interior puzzle might unlock.','A new chapter of the escape. Its precise clue or reward remains open.'],
+    ['Into the clouds','Fly into the weather.','A puzzle location sits inside the gas giant atmosphere.','Fight gentle wind forces on approach; keep the ship working if systems take damage.','A distinctive flight-and-repair chapter. Its place in the clue chain remains a proposal.'],
+    ['The last door','Make the exit. Then erase it.','A distant small station may create a wormhole that does not exist yet.','Find the station through clues, bring its generator online, and cross to another solar system.','Destroy or close the connection behind the crew and rescued animals. The pursuers lose the route.']
+  ];
+  function fillDetail(target, title, paragraphs) {
+    const heading = document.createElement('h4'); heading.textContent = title;
+    target.replaceChildren(heading);
+    paragraphs.forEach(([label,text]) => { const p=document.createElement('p'); const b=document.createElement('strong'); b.textContent=label+' '; p.append(b,document.createTextNode(text));target.append(p); });
+  }
+  function choices(container, rows, target, render) {
+    rows.forEach((row,i) => {const b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',String(i===0));
+      if(container.id==='route'){const n=document.createElement('span');n.className='number';n.textContent=String(i+1).padStart(2,'0');b.append(n);}
+      b.append(document.createTextNode(row[0]));b.addEventListener('click',()=>{container.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render(target,row);});container.append(b);
+    });render(target,rows[0]);
+  }
+  choices(document.getElementById('route'),stops,document.getElementById('route-detail'),(el,r)=>fillDetail(el,r[1],[['Obstacle',r[2]],['Action',r[3]],['Payoff',r[4]]]));
+  const modes={pressure:'Under pressure: the invading force makes delay matter. The clock or milestone rules are still open; observation, repair and rescue remain the core activities.',cozy:'Cozy escape: remove the invasion time pressure. Take time to solve the same puzzles, explore the same places and bring the forgotten animals home.'};
+  document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));document.getElementById('mode-copy').textContent=modes[b.dataset.mode];}));
+  document.getElementById('mode-copy').textContent=modes.pressure;
+  const crew=[['Pilot','Keep the home in one piece.','Fly, approach and dock. In the gas giant, counter the winds while other crew help the ship stay functional.','An engineer restores a damaged engine while the pilot holds a safe approach.'],['Telescope','Turn a distant speck into a destination.','Operate the ship’s telescope upgrade to find things across the solar system. The wormhole itself cannot be charted.','An observer identifies the next useful location, then passes the destination to the pilot.'],['Communications','Listen for whoever is still out there.','Operate the communications array; explore proximity signals as a way to locate abandoned animals.','A signal leads the crew to a destination; the handheld continues the search after landing.'],['Engineering','Repair is a puzzle, not a health bar chore.','Fix the engine, communications array or telescope through simple repair puzzles when the ship takes damage.','Restore a failed receiver so the communications station can pick up a rescue signal again.']];
+  choices(document.getElementById('stations'),crew,document.getElementById('station-detail'),(el,r)=>fillDetail(el,r[1],[['Role',r[2]],['Proposed teamwork',r[3]]]));
+  const distance=document.getElementById('distance');
+  function signal(){const d=Number(distance.value),strength=1-d/1000;document.getElementById('distance-out').textContent=d+' m';document.getElementById('signal-fill').style.width=(strength*100)+'%';document.getElementById('signal-copy').textContent=d===0?'Beacon reached. Now find the passenger.':`${Math.round(strength*100)}% signal · suggested beep interval ${(2.4-strength*2.1).toFixed(1)} s · ${d>300?'Ship array: narrow down the destination.':'Handheld: search the immediate surroundings.'}`;}
+  distance.addEventListener('input',signal);signal();
+  const groups=[
+    ['1 · Trust the world',[
+      ['glitch','Reproduce and fix the returning, increasingly frequent graphical glitch.'],['ember-light','Make Ember emit light.'],['ember-volume','Give Ember the Sun’s under-surface volume treatment.'],['orbit-tool','Build a solar-system and orbital-path Editor tool separate from Scene view.'],['orbit-edit','Edit planetary orbital properties through that tool.'],['moon','Verify moon clearance from the elevator dock and structure over a documented simulation horizon.']]],
+    ['2 · Prove the first playable chain',[
+      ['elevator','Make the space elevator ridable, with reliable parking.'],['marker','Keep the space elevator marker permanently visible in the HUD.'],['ship','Activate the elevator and find the ship at its top.'],['hub','Put Fair Weather’s control station and a docking port at its centre.'],['spindle','Add an elevator through a spindle to the control station.'],['array','Make unfolding and powering Fair Weather’s solar array a puzzle.'],['fairweather','Give Fair Weather a substantial sequence of puzzles.']]],
+    ['3 · Make it a game we can return to',[
+      ['splash','Add a splash screen.'],['home','Add a home screen.'],['settings','Add a settings screen.'],['pause','Complete and integrate the existing pause menu.'],['confirm','Support a confirmation dialog over any screen.'],['loading','Hide the blank world-loading period with a loading screen.'],['save','Save game state and restore the journey.'],['debug','Add a settings checkbox for debug tools, including number-key teleports.']]],
+    ['4 · Build discovery, rescue and cooperation',[
+      ['telescope','Use telescope discoveries as puzzles; add a ship telescope upgrade.'],['comms','Develop communications as a puzzle capability.'],['crew','Expand the cramped ship for pilot, telescope, communications and engineering stations.'],['damage','Add ship damage and simple engine, communications and telescope repair puzzles.'],['animals','Rescue animals left behind, each with a cute, funny story.'],['beacon','Explore louder and faster proximity beeps through the communications array.'],['handheld','Make recovering a portable communicator a secondary puzzle for nearby searches.']]],
+    ['5 · Grow the escape',[
+      ['length','Set escape length through the number of celestial-body chapters.'],['cyclops','Build one explorable domed city on Cyclops, with an airlock puzzle and possible interior puzzle.'],['gas','Place a puzzle room inside a gas giant, with ship shake and wind forces affecting flight.'],['wormhole','Place a distant, telescope-unchartable wormhole, possibly created by a small station.'],['exit','Reach another solar system and destroy or close the passage behind us.'],['premise','Develop the evacuated-civilisation premise and the silly reason the player was left behind.'],['pressure','Use invasion as time pressure; provide a cozy mode without that pressure.'],['combat','Protect the non-combat focus; any gun is at most a one-puzzle device that immediately shorts out.']]]
+  ];
+  const key='majeric-gameplan-reading-v1';let saved={};let storageOK=true;
+  try{const value=JSON.parse(localStorage.getItem(key)||'{}');if(value&&typeof value==='object'&&!Array.isArray(value))saved=value;}catch{storageOK=false;}
+  const checklist=document.getElementById('checklist');
+  function count(){const inputs=[...checklist.querySelectorAll('input')];document.getElementById('review-count').textContent=`${inputs.filter(i=>i.checked).length} of ${inputs.length} planning items reviewed`;document.getElementById('storage-note').textContent=storageOK?'Reading marks are saved only in this browser. They do not change the game or project todo status.':'Browser storage is unavailable. Reading marks will last only for this page session.';}
+  function save(){try{localStorage.setItem(key,JSON.stringify(saved));}catch{storageOK=false;}count();}
+  groups.forEach(([title,items])=>{const section=document.createElement('div');section.className='check-group';const h=document.createElement('h4');h.textContent=title;section.append(h);items.forEach(([id,text])=>{const label=document.createElement('label');label.className='check-row';const input=document.createElement('input');input.type='checkbox';input.checked=saved[id]===true;input.addEventListener('change',()=>{saved[id]=input.checked;save();});const span=document.createElement('span');span.textContent=text;label.append(input,span);section.append(label);});checklist.append(section);});
+  document.getElementById('clear-review').addEventListener('click',()=>{saved={};checklist.querySelectorAll('input').forEach(i=>i.checked=false);save();});count();
+})();

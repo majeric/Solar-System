@@ -1,0 +1,103 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A Second Sun</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>The solar system &middot; Ember</span>
+</nav>
+
+<header class="hero">
+  <img src="img/ember/ember.jpg" alt="Ember: an orange-red disc with a soft red glow, beside the band of the Milky Way">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; The solar system</div>
+    <h1>A Second Sun</h1>
+    <p class="dek">Ember, a red dwarf on a wide orbit round the sun, makes the system a binary star. Placing it was orbital mechanics. Launching it broke twice.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>8%</b><span>of the pair's mass</span></div>
+      <div><b>20,000 km</b><span>from the sun</span></div>
+      <div><b>90.8 m/s</b><span>about 16 days round</span></div>
+      <div><b>40 km</b><span>across</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Game/BinaryStar.cs</code> &middot; <code>NBodySimulation.cs</code> (<code>Add</code>) &middot; <code>Game/CelestialBody.cs</code> (<code>Launch</code>, <code>BodyType.Star</code>) &middot; <code>Game/CameraSplit.cs</code> &middot; <code>Game/UI/Hud/Charts.cs</code></p>
+
+    <h2>One of twenty ideas</h2>
+    <p>One evening Majeric asked for twenty science-fiction or real space ideas the game could have. Three were picked: <a href="aurora.html">aurorae</a>, a <a href="space-elevator.html">space elevator</a>, and a binary star. Many real stars have a companion. This system would too.</p>
+
+    <h2>Where a second star can go</h2>
+    <p>There are two ways planets can live in a binary. They can circle both stars at once, far outside the pair. Or they can circle one star, with the other far enough away not to pull them loose. That second kind is called <strong>S-type</strong>, and it's the one that leaves the existing solar system alone.</p>
+    <p>How far is far enough has been worked out by simulation. Holman and Wiegert (1999) found that when the companion has 8% of the pair's mass, planets round the main star stay stable within about 0.44 of the distance between the stars. The outermost bodies here orbit at 6,600 km, so the companion has to be at least 15,000 km out. Ember orbits at 20,000 km, with room to spare. At that distance its tug on the Sleeping Giant is under 1% of the sun's.</p>
+    <p>Its speed is the ordinary circular orbit speed, using the mass of both stars:</p>
+<pre><code><span class="c">// BinaryStar.cs</span>
+var mass = sunMass * massShare / (1 - massShare);
+var speed = Mathf.Sqrt((float)(Universe.gravitationalConstant * (sunMass + mass) / separation));
+var position = sun.Position + outward * separation;
+var velocity = sun.Velocity + Vector3.Cross(normal, outward) * speed;</code></pre>
+    <p>That comes to 90.8 m/s: once round the sun every 16 days or so. It orbits in the planets' own plane, found from the biggest planet's orbit.</p>
+
+    <h2>A copy of the sun</h2>
+    <p>Rather than build a star from scratch, Ember is made at load from a copy of the sun. The copy loses the sun's lights and its other children, keeping only its sphere. It becomes a new kind of body, <code>BodyType.Star</code>, 40 km across, with a surface gravity to match its mass. The sun's surface shader takes it the rest of the way: its centre and edge colours become orange and deep red, and its glow red. Then it's launched with its position and velocity and added to the n-body simulation, where it pulls on everything and everything pulls on it.</p>
+    <p>A red dwarf this far away isn't a second daylight. It's a bright red star in the sky. So its light is faint, 0.06, red, and casts no shadows. It's a directional light that turns every frame to shine from Ember towards the camera.</p>
+    <p>Two other systems had to learn about it. The camera: the view had just been <a href="camera-split.html">split in two</a>, and the far camera stopped at 12,000 km, which would hide a star 20,000 km from the sun from most of the system. It now reaches 40,000 km. And the charts: in the ship you have to <a href="telescope.html">find bodies with a telescope</a> before you can travel to them, but stars are known from the start. You can't miss a star.</p>
+
+    <h2>First launch: every orbit at once</h2>
+    <p>The first time Ember was added, every orbit in the system turned into NaN, &ldquo;not a number&rdquo;, within a frame. Every planet and every moon. One bad number in an n-body simulation spreads to everything in a single step, because everything pulls on everything.</p>
+    <p>The bad number came from choosing a direction for Ember to start in. It needed any direction lying in the planets' plane, and the code made one with a cross product of the orbit's normal and the sun's forward axis. A cross product of two vectors is at right angles to both, unless they're parallel, when it's zero. In this scene, the sun's forward axis and the orbit's normal were the same vector. So the direction was zero, and normalising it divided by zero.</p>
+    <p>The fix is a standard trick: start from whichever world axis lies furthest from the normal, and project it into the plane. It can never be parallel.</p>
+<pre><code><span class="c">// Any direction in that plane (whichever world axis lies furthest from its normal, so it never vanishes)</span>
+var axis = Mathf.Abs(normal.x) &lt; 0.6f ? Vector3.right : Vector3.up;
+var outward = Vector3.ProjectOnPlane(axis, normal).normalized;</code></pre>
+
+    <h2>Second launch: a black star</h2>
+    <p>Ember arrived, in the right place, going the right way, and it was a black hole: a red glow round a disc with no surface, stars showing through it.</p>
+  </div>
+
+  <div class="wide">
+    <div class="compare" data-left="Before" data-right="After">
+      <img src="img/ember/ember.jpg" alt="After: Ember as an orange disc with a red glow">
+      <div class="over"><img src="img/ember/black.jpg" alt="Before: a black disc with a red halo, stars visible through its middle"></div>
+    </div>
+    <p class="files" style="text-align:center">Drag across: the black star, and Ember with a surface. The same view.</p>
+  </div>
+
+  <div class="col">
+    <p>The glow is drawn by the corona, which was copied fine. The disc is the sun's sphere, and the sun doesn't have one when the game starts. It's generated at runtime, a frame or two in. Ember was copied before that, so it copied an empty mesh. Now Ember keeps an eye on the sun, and borrows its sphere the moment it exists:</p>
+<pre><code><span class="c">// BinaryStar.cs</span>
+private void LateUpdate()
+{
+    if (_starFilter &amp;&amp; !_starFilter.sharedMesh &amp;&amp; _sunFilter &amp;&amp; _sunFilter.sharedMesh) _starFilter.sharedMesh = _sunFilter.sharedMesh;
+    <span class="c">// ...</span>
+}</code></pre>
+    <p>After both fixes, the physics suite passed, so a second star in the simulation hadn't disturbed anything that stands, walks or parks.</p>
+
+    <h2>What's left</h2>
+    <p>Ember is there to be seen, and not much more yet. Its light is a faint directional light that Lague's atmospheres, oceans and clouds don't know about: they still only see the sun. And unlike <a href="sun.html">the sun</a>, flying into it shows nothing. Both are on the list: Ember's light should reach the planets properly, and inside it should be the same glowing ocean as the sun, in red-dwarf colours.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>A companion star leaves the planets alone if they stay well inside its orbit: within about 0.44 of the separation, for a companion of 8%.</li>
+      <li>Circular orbit speed uses the mass of both stars.</li>
+      <li>One NaN in an n-body simulation is every NaN. Guard the maths that can divide by zero.</li>
+      <li>For a direction perpendicular to a vector, start from the axis furthest from it.</li>
+      <li>A copy made too early copies what isn't there yet. Anything built at runtime has to be shared after it's built.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="space-elevator.html"><small>Previous</small>The Space Elevator</a>
+      <a class="next" href="cats.html"><small>Next</small>Cats to Rescue</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Stability limit from M. J. Holman and P. A. Wiegert, &ldquo;Long-term stability of planets in binary systems&rdquo; (1999). Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>

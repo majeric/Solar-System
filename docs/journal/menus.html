@@ -1,0 +1,195 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Menus in UI Toolkit</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Under the hood &middot; menus</span>
+</nav>
+
+<header class="hero">
+  <img src="img/menus/hero.jpg" alt="The home screen: HELIOPAUSE in wide, glowing teal capitals over the subtitle ESCAPE THE SOLAR SYSTEM, a menu of Continue, New game, Settings and Quit, over a screenshot of Fair Weather's towers, canal and parkland">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Under the hood</div>
+    <h1>Menus in UI Toolkit</h1>
+    <p class="dek">A splash, a home screen, settings, a loading screen, pause, saving, and the HUD, all moved to Unity's newer UI framework. It was partly an experiment, so here's how the framework did, including the title it couldn't spell.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>7</b><span>screens in UXML</span></div>
+      <div><b>1</b><span>stylesheet, 718 lines, for the whole look</span></div>
+      <div><b>1</b><span>label per letter of the title</span></div>
+      <div><b>0</b><span>scripts left using uGUI or TextMesh Pro</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Game/UI/Frontend/Frontend.cs</code> &middot; <code>Frontend.Screens.cs</code> &middot; <code>Frontend.Backdrop.cs</code> &middot; <code>GameSave.cs</code> &middot; <code>GameSettings.cs</code> &middot; <code>StarField.cs</code> &middot; <code>UI/Frontend/Resources/Frontend/*.uxml</code>, <code>Frontend.uss</code> &middot; <code>Game/UI/Hud/HudCanvas.cs</code>, <code>HudSurface.cs</code> &middot; <code>Game/UI/GameOverlay.cs</code> &middot; <code>Game/UI/GamePanels.cs</code> &middot; <code>Game/UI/LegacyUi.cs</code> &middot; <code>Game/Editor/Todo/TodoWindow.cs</code></p>
+
+    <h2>A game with no front door</h2>
+    <p>Until now, pressing Play dropped you straight into the solar system. There was no title, no way to save, and a black screen while the planets were built. Lague's project had a small settings panel, opened with Escape or P, made with Unity's older UI system, uGUI, and TextMesh Pro for its text.</p>
+    <p>Majeric asked for the lot: a splash screen, a home screen, settings (with a switch for the debug keys, like the number keys that teleport you round the system), a pause menu, a confirmation dialog that could appear over any of them, a loading screen, and saving. And one condition on how:</p>
+    <div class="said">
+      <p>&ldquo;I would like you to write the UI in UI Toolkit. I would like to explore how effective the new framework is.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>UI Toolkit is Unity's newer way to build interfaces, and it works like a web page. Layout goes in UXML, which reads like HTML. The look goes in USS, which is nearly CSS. C# finds elements by name and hooks up what they do. uGUI, by contrast, builds a menu out of GameObjects in the scene, each button a prefab with components. So the menus were also a test of the framework, and this article is partly the report.</p>
+
+    <h2>The first pass</h2>
+    <p>The first version was built by a helper agent working in its own folder, then copied in. Each screen is a UXML file: Root, Splash, Home, Settings, Loading, Pause and ConfirmDialog. All of their look is one stylesheet, <code>Frontend.uss</code>, using variables for the colours, in the same glowing teal as the <a href="hud.html">HUD</a>. The C# side is a stack of screens: open one, and it fades and slides in on top; close it, and the one below takes focus again.</p>
+    <p>The confirmation dialog is one template, used everywhere: &ldquo;Overwrite your save?&rdquo;, &ldquo;Load your save?&rdquo;, &ldquo;Quit to home?&rdquo;. While it's up, <code>SetEnabled(false)</code> on the screen beneath dims it and keeps keyboard focus out of it, in one call. The settings screen has sliders for the volumes and the mouse, toggles, and dropdowns for resolution and quality, and wiring each one up is a single line:</p>
+<pre><code><span class="c">// Frontend.Screens.cs: each setting is bound in one line</span>
+BindSlider(s, "sensitivity", GameSettings.MouseSensitivity(_inputs), v =&gt; GameSettings.SetMouseSensitivity(_inputs, v), v =&gt; $"{v:0}");
+BindToggle(s, "fullscreen", GameSettings.Fullscreen, on =&gt; GameSettings.Fullscreen = on);
+BindDropdown(s, "quality", new List&lt;string&gt;(QualitySettings.names), GameSettings.Quality, i =&gt; GameSettings.Quality = i);
+BindToggle(s, "debug-tools", DebugTools.Enabled, on =&gt; DebugTools.Enabled = on);</code></pre>
+    <p>Saving writes <code>save.json</code>: the state of every body in the simulation, the ship and the astronaut (stored relative to the turning body they're near, so they come back in the right place on a spinning planet), whether you're piloting, the hatch, and the rescued cats and charted bodies.</p>
+    <p>That first pass showed the home screen over the paused game world, with a star field drawn in code as a backdrop. It worked, and the text was too small to read.</p>
+  </div>
+
+  <figure class="wide"><img src="img/menus/majeric.jpg" alt="An early home screen: MAJERIC and SOLAR SYSTEM in teal capitals, with New game, Settings and Quit, over the dark, dimmed game world with the ship's underside and a tower"><figcaption>The first pass: the home screen over the paused world, before the game had a name.</figcaption></figure>
+
+  <div class="col">
+    <h2>A scene of its own</h2>
+    <p>Majeric wanted the menus to stand apart from the world.</p>
+    <div class="said">
+      <p>&ldquo;load the scene after the &lsquo;new&rsquo; or &lsquo;continue&rsquo; is selected. It may require another launch scene for the UI specifically. Use the best screenshots as background images for the frontend screens.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>So there's now a Frontend scene, first in the build, holding nothing but a black camera. It opens with the splash for 3.2 seconds (any key skips it), then the home screen. New game or Continue loads the solar system; Quit to home comes back. Play the solar system scene directly in the editor, as the physics tests do, and the menus are skipped.</p>
+    <p>Behind the menus is a slideshow of eight of the best screenshots from the game: Fair Weather, a gas giant, the ring, the sun, a lake, the gas giant's layers, the galaxy, greenhouses at night. Each fades in over 1.8 seconds and drifts slowly, growing to 106% and panning about 28 pixels over 11 seconds, the way a documentary lingers on a photograph. A new one comes every 9 seconds. It's all done with USS transitions: C# only swaps the classes.</p>
+<pre><code><span class="c">/* Frontend.uss: the drift is a transition between two classes */</span>
+.fe-bg--shown { opacity: 1; }
+.fe-bg--drift-left { scale: 1.06 1.06; translate: -28px -14px; }
+.fe-root .fe-bg--reset { transition-duration: 0s; scale: 1 1; translate: 0 0; }</code></pre>
+    <p>The last rule is the awkward bit. A class added in the same frame as the picture doesn't animate, and there's no way to say &ldquo;start this transition again from the beginning&rdquo;. So each new picture first gets the reset class, which snaps it back with a zero-second transition while it's invisible, and 40 ms later the reset is swapped for the drift. USS has no gradients either, so the darkening round the screen's edges and behind the menu are small textures made in code.</p>
+
+    <h2>A name</h2>
+    <p>A title screen needs a title. The first pass had put &ldquo;Majeric Solar System&rdquo; there.</p>
+    <div class="said">
+      <p>&ldquo;We should give this project a name&hellip;&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>Majeric asked for something drawn from the solar system itself. Claude suggested a handful (Aphelion, Hill Sphere, Oort, Barycentre, Syzygy, and Heliopause, the edge where the sun's reach ends, which fits a story about escaping it), and Majeric chose:</p>
+    <div class="said">
+      <p>&ldquo;Heliopause it is.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>The heliopause is where the sun's wind finally gives way to interstellar space: the edge of the solar system. It suits a game called, underneath, &ldquo;Escape the Solar System&rdquo; (see <a href="gameplan.html">the gameplan</a>), and that became the subtitle.</p>
+
+    <h2>HELIOPAU SE</h2>
+    <p>The title is set in wide-spaced capitals, 150 px on the splash with 42 px between the letters. The first time it appeared, it read &ldquo;H E L I O PAU S E&rdquo;.</p>
+    <p>Most of the letters had their spacing. P, A and U were jammed together. It looked like a layout bug, a missing margin or a stray element. It wasn't. <strong>Kerning</strong> is the font's list of letter pairs that look better nudged together or apart: A tucks under a V, P over an A. UI Toolkit's text engine, when a pair of letters has a kerning entry, drops the letter-spacing between them. &ldquo;PA&rdquo; and &ldquo;AU&rdquo; are kerning pairs in this font, so the 42 px vanished there, and everywhere else it stayed.</p>
+  </div>
+
+  <div class="wide">
+    <div class="compare" data-left="Before" data-right="After">
+      <img src="img/menus/fixed.jpg" alt="After: the splash screen reading HELIOPAUSE with even spacing between every letter, over lit greenhouses at night">
+      <div class="over"><img src="img/menus/bug.jpg" alt="Before: the same splash screen reading H E L I O PAU S E, with P, A and U squeezed together"></div>
+    </div>
+    <p class="files" style="text-align:center">Drag across: the splash with one label for the title, and with one label per letter.</p>
+  </div>
+
+  <div class="col">
+    <p>There's no setting to turn kerning off. But kerning only happens between letters in the same piece of text. So the title isn't one label any more. At load, each title is split into one label per letter, spaced by margins, and a single letter has nobody to kern with:</p>
+<pre><code><span class="c">// Frontend.Screens.cs: letter-spacing is dropped between kerning pairs, so give every letter its own label</span>
+title.text = "";
+title.AddToClassList("fe-title--spaced");
+for (var i = 0; i &lt; text.Length; i++)
+{
+    var letter = new Label(text[i].ToString()) { pickingMode = PickingMode.Ignore };
+    letter.AddToClassList("fe-letter");                 <span class="c">/* margin-right: 42px, letter-spacing: 0 */</span>
+    if (i == text.Length - 1) letter.AddToClassList("fe-letter--last");
+    title.Add(letter);
+}</code></pre>
+    <p>The UXML still says <code>text="HELIOPAUSE"</code>, so the layout reads as it should, and the split happens in code.</p>
+
+    <h2>Building the world behind a curtain</h2>
+    <p>The loading screen had a harder job than it looks. Lague's planets are generated in their <code>Start</code>, all in the scene's first frame, before anything has been drawn. A loading screen can't show progress in a frame that never reaches the screen.</p>
+    <p>So the frontend holds the planet generators back before their <code>Start</code> runs, and lets one through each frame. Each planet builds under a label drawn the frame before: &ldquo;Building Cyclops&rdquo;, &ldquo;Building Humble Abode&rdquo;. Then three frames to settle, then 2.5 seconds of game time with the world running behind the curtain, so the astronaut lands on the ground and the cats and the space elevator (which wait a moment before placing themselves) are in place. If there's a save, it's applied, and half a second more. Then the curtain lifts over 0.8 seconds.</p>
+  </div>
+
+  <div class="pair wide">
+    <figure><img src="img/menus/building.jpg" alt="An early loading screen: MAJERIC over a star field, a progress bar at 45% labelled Building Cyclops"><figcaption>The planets build one a frame, each named as it goes. (An early version, still called Majeric.)</figcaption></figure>
+    <figure><img src="img/menus/loading.jpg" alt="The loading screen: the title small at the top, a glass panel low down reading Loading the solar system, with a bar at 25% and a hint about the telescope, over Humble Abode"><figcaption>The loading screen now, over Humble Abode, with a hint while you wait.</figcaption></figure>
+  </div>
+
+  <div class="col">
+    <p>Moving the world into a second scene broke something quieter. Many of the game's systems install themselves with Unity's <code>RuntimeInitializeOnLoadMethod</code>, set to run after the scene loads: the prompt overlay, the camera split, the sun's interior effect. But Unity only runs those for the first scene. Launch from the menu, and the solar system is the second scene, so none of them ran. The frontend now runs them itself when the game scene arrives, and makes sure no scene gets them twice. The prompt overlay learnt the same lesson on its own: it now reinstalls on every scene load, because after a New game its prompts had simply gone.</p>
+
+    <h2>A pause menu that stopped the tests</h2>
+    <p>Lague's settings panel opened on Escape <em>or</em> P, and it stopped time. That was fine in play. It wasn't fine for the <a href="physics.html">physics tests</a>, which run inside the editor's Game view and wait on game time: a key pressed while that view had focus opened the menu, time stopped, and the test run sat waiting forever, with nothing on screen to say why.</p>
+    <p>The test runner now puts time back to normal before every step. With the new frontend, pause (Escape only) is the one place time stops, and leaving the world by any route (quitting to home, loading a save) sets it running again before the scene changes.</p>
+
+    <h2>Everything, not just the menus</h2>
+    <p>The menus were in UI Toolkit, but the HUD, the prompts and the debug readouts were still uGUI. Majeric settled it:</p>
+    <div class="said">
+      <p>&ldquo;Change everything to UI Toolkit and get rid of any UGUI content.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>The HUD was the interesting one, because it isn't a menu. It's drawn fresh every frame: lines, arcs, brackets, panels, and text placed wherever a body happens to be on screen. The old version built its own quads with a custom line shader, and a second layer of wide, soft quads for the glow.</p>
+    <p>UI Toolkit has <strong>Painter2D</strong>, a vector drawing API much like a web page's canvas. <code>HudCanvas</code> kept its public API, so <code>Hud.cs</code>, which decides what to draw, changed by only a few lines. Underneath, it queues every line and arc and paints them in one go: two wide, faint strokes for the glow, then the crisp lines on top. Lines of the same colour and width share one path, and a line that starts where the last one ended continues it, so the corners of brackets are joined instead of capped. The custom shader was deleted. So was the glow material for the text: a USS <code>text-shadow</code> does it now.</p>
+<pre><code><span class="c">// HudCanvas.cs: the glow is just wider, fainter strokes under the lines</span>
+StrokePass(painter, glowRadius * 2, glowStrength * 0.16f, false);
+StrokePass(painter, glowRadius, glowStrength * 0.3f, false);
+StrokePass(painter, 0, 1, true);   <span class="c">// the fills and crisp lines, in the order they were drawn</span></code></pre>
+    <p>Painter2D can't draw text, though. There's no immediate-mode text in UI Toolkit at all. So the HUD keeps a pool of labels, positions them absolutely each frame, and only writes a style when it changes, to avoid restyling hundreds of labels a frame. The HUD also works with y pointing up, as uGUI did, and UI Toolkit's y points down, so everything is flipped at the boundary.</p>
+    <p>The prompts (&ldquo;Press F to fly&rdquo;) became a key cap and an action at the foot of the screen. The gravity and frame-rate readouts became a debug overlay, only with the debug tools switched on. Five uGUI scripts and the HUD's line shader were deleted; until the old objects are cleared out of the scene, a small <code>LegacyUi</code> switches them off at load. No script in the game uses uGUI or TextMesh Pro now.</p>
+  </div>
+
+  <div class="pair wide">
+    <figure><img src="img/menus/helmet.jpg" alt="The helmet HUD under the parked ship on Fair Weather: a compass tape at the top, Environment and Suit panels with teal borders and glowing text"><figcaption>The helmet HUD, now drawn with Painter2D. It looks as it did, which was the point.</figcaption></figure>
+    <figure><img src="img/menus/prompt.jpg" alt="The same scene with a small key cap at the bottom of the screen reading F, and the word Fly beside it"><figcaption>A prompt: a key cap and an action.</figcaption></figure>
+  </div>
+
+  <figure class="wide"><img src="img/menus/orbit.jpg" alt="The cockpit HUD in orbit over Humble Abode's blue and green globe: a Bodies panel listing the Sun, Fair Weather and Ember with distances, and a Flight panel"><figcaption>The cockpit HUD over Humble Abode.</figcaption></figure>
+
+  <div class="col">
+    <h2>And one in the editor</h2>
+    <p>UI Toolkit also builds editor windows, so the project's <a href="todo.html">to-do list</a> got one: a tree of every item with a coloured status chip, and the chosen item's full text beside it, re-read whenever the file changes on disk. It's built in code with a USS file for the look.</p>
+    <p>The obvious control for a list beside a detail pane is <code>TwoPaneSplitView</code>, a split with a draggable divider. It kept the width it was first laid out at. Open the window small, and the list was stuck tiny however big the window grew. It's a plain row now, and the list has a minimum width.</p>
+  </div>
+
+  <figure class="wide"><img src="img/menus/todo.jpg" alt="The To-do window docked in the Unity editor: a tree of items on the left, each with a small coloured chip such as Now, To do or Look, and an empty detail pane on the right reading Select an item"><figcaption>The to-do list as an editor window.</figcaption></figure>
+
+  <div class="col">
+    <h2>So, how effective is it?</h2>
+    <p>That was the question Majeric asked. Here's the honest answer after building a full frontend, a HUD and an editor window in it.</p>
+    <p><strong>What was pleasant.</strong> The split between UXML, USS and C# is clean. The screens are pure layout, the whole look is one stylesheet with variables, and the C# is finding elements and hooking up callbacks. Transitions do most of the motion for free: fades, slide-ins, hover and focus glows, the curtain and the whole drifting slideshow are class changes. The built-in controls come with keyboard and gamepad navigation and focus. Templates are cheap, so one dialog serves everywhere. Painter2D is a real vector API with joins, caps and antialiasing, which let the HUD delete its custom shader. And the scaling mapped exactly onto the old setup, 1920&times;1080 matched on height, so not one HUD coordinate changed.</p>
+    <p><strong>What was awkward.</strong></p>
+    <ul>
+      <li>Text: kerning that eats letter-spacing, and no way to draw text with Painter2D.</li>
+      <li>USS is not quite CSS. No gradients and no box shadows (the vignettes are textures made in code). No <code>:focus-within</code>, so the settings rows light up through focus callbacks. No looping animations, so the spinner and the &ldquo;press any key&rdquo; pulse are driven from C#.</li>
+      <li>Restarting a transition needs the reset-then-swap dance above.</li>
+      <li>No blend modes on runtime panels, so the HUD's glow is alpha-blended rather than additive, and a touch softer.</li>
+      <li>Restyling the built-in controls means learning their internal <code>unity-*</code> class names and outranking the default theme, and a dropdown's popup lives outside your own tree.</li>
+      <li>Input is murky alongside the old Input Manager: one Escape can arrive as a UI event, a key event and <code>Input.GetKeyDown</code>, so each press has to be handled once per frame.</li>
+      <li>A UI document rebuilds its whole tree whenever it's re-enabled, so any element you kept a reference to is stale.</li>
+    </ul>
+    <p>The verdict: for menus, it's better than uGUI. The layout and style live in text files you can read, diff and change in one place, and motion costs almost nothing. For a HUD drawn every frame it's workable, and Painter2D is a real improvement on hand-built quads, but the missing immediate-mode text means a pool of labels to manage. The rough edges are mostly in text and in the parts of CSS that aren't there yet. Nothing forced a step back to uGUI.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>UXML for layout, one USS for the look, C# for behaviour: screens stay small and the look stays in one place.</li>
+      <li>Let transitions do the motion. To restart one, snap back with a zero-second transition, then swap classes a moment later.</li>
+      <li>If letter-spacing disappears between some letters, it's kerning. One label per letter has nothing to kern.</li>
+      <li>A loading screen can only show progress if the work is spread across frames. Hold the generators back and let one through each frame.</li>
+      <li>Unity's after-scene-load installers only run for the first scene. Run them yourself for the next.</li>
+      <li>Anything that can stop time can freeze a test run. Tests should put time back.</li>
+      <li>Painter2D can replace a custom line shader; text still needs a pool of labels.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="air.html"><small>Previous</small>What's Outside</a>
+      <a class="next" href="index.html"><small>Back to</small>All entries</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. The menu backgrounds are screenshots from the game. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>

@@ -1,0 +1,373 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Choosing Sounds Without Ears</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .demo button { font: inherit; font-size: 0.86rem; background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  .demo button:hover { border-color: var(--accent); }
+  .demo button.play { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .demo select { font: inherit; font-size: 0.9rem; background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+  .checks { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 12px; font-size: 0.9rem; color: var(--muted); }
+  .checks label { display: flex; gap: 6px; align-items: center; }
+  .checks input { accent-color: var(--accent); }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Under the hood &middot; sound</span>
+</nav>
+
+<header class="hero">
+  <img src="img/audio/hero.jpg" alt="A grid of twenty spectrograms in purple, orange and pale yellow: the sounds Majeric picked, with a few others from the catalogue">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Under the hood</div>
+    <h1>Choosing Sounds Without Ears</h1>
+    <p class="dek">The game was silent. We had 356 free sound effects to choose from, and one of us can't hear. So the machine measured every sound and drew pictures of them, and the human listened and chose.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>356</b><span>sound effects in five packs</span></div>
+      <div><b>116</b><span>with no names worth reading</span></div>
+      <div><b>124</b><span>labels marked &ldquo;?&rdquo;, a guess</span></div>
+      <div><b>17 / 21</b><span>roles Majeric filled by ear</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Game/Environment/Surroundings.cs</code> (<code>Hear</code>) &middot; <code>Game/Audio/GameAudio.cs</code> &middot; <code>Game/Audio/AudioEmitter.cs</code> &middot; <code>Game/Audio/MusicDirector.cs</code> &middot; <code>Game/Audio/CatVoice.cs</code> &middot; <code>Game/Audio/UiSounds.cs</code> &middot; <code>Game/Audio/SoundChannel.cs</code> &middot; <code>tools/audio_catalogue_server.py</code> &middot; the catalogue itself lives outside the repository</p>
+
+    <h2>A silent game</h2>
+    <p>Until now, Heliopause made no sound at all. You could fire the engines, land on a moon, rescue a cat, and hear nothing. Majeric brought a list of candidate sound packs, every one either CC0 (public domain) or CC BY (free, if you credit the author).</p>
+    <p>Before anything was downloaded, there was a question to settle. The game already has a rule for light: <a href="how-we-use-ai.html">only real light</a>, nothing glows unless something makes it glow. Should sound follow the same kind of rule? Then nothing would reach you through vacuum. Out in space, you'd hear only what travels through your suit or the ship's hull. In air you'd hear everything, a little muffled by the helmet.</p>
+    <div class="said">
+      <p>&ldquo;Yeah, that would give atmosphere a legitimate thing to do.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>That's the point of it. The HUD already reads out the air around you, its pressure and its gases. Now the air does something you can notice without reading anything: it carries sound. Step out of the hatch on an airless moon and the world goes quiet.</p>
+
+    <h2>Nothing crosses vacuum</h2>
+    <p>The game already knew what surrounds any point: <code>Surroundings.At</code> says whether it's vacuum, air, water, a gas giant's deep gas or a star's plasma, and whether it's inside the ship's cabin with the hatch shut. So hearing became one more question for the same model. <code>Hear</code> takes where a sound starts and where your ear is, and returns two numbers: how loud (0 to 1 of what it would be in open air), and how muffled, as the cut-off of a low-pass filter in hertz.</p>
+<pre><code><span class="c">// Surroundings.cs, Hear (trimmed)</span>
+if (here.CarriesSound &amp;&amp; there.CarriesSound)
+{
+    var gain = here.medium == Medium.Air ? Mathf.Clamp(Mathf.Sqrt(here.pressure), 0.1f, 1) : 1;
+    var cutoff = here.medium == Medium.Liquid ? 2000 : OpenCutoff;   <span class="c">// 22,000 Hz</span>
+
+    <span class="c">// One in the cabin and one outside: an open hatch lets the sound through, a shut one muffles it</span>
+    if (here.inCabin != there.inCabin)
+    {
+        if (cabin.cabinSealed) { gain *= 0.25f; cutoff = Mathf.Min(cutoff, 400); }
+        else gain *= 0.7f;
+    }
+}
+
+<span class="c">// Through something solid both touch: the hull, or the suit itself</span>
+if (sourceSolid &amp;&amp; sourceSolid == listenerSolid &amp;&amp; hearing.gain &lt; 0.5f)
+{
+    hearing.gain = 0.5f;
+    hearing.cutoff = Mathf.Max(hearing.cutoff, 600);
+}
+
+if (helmet &amp;&amp; hearing.Audible) { hearing.gain *= 0.8f; hearing.cutoff = Mathf.Min(hearing.cutoff, 5000); }</code></pre>
+    <p>Thin air is quieter: loudness goes with the square root of the pressure, never below a tenth. Water lets sound through at full strength but cuts everything above 2 kHz. A shut hatch leaves a quarter of the sound and nothing above 400 Hz, the dull thud of someone knocking on a door.</p>
+    <p>The solid is how the engines stay audible in space. Every sound in the world can name a rigidbody it travels through. The ship's engines name the ship; your ear touches the ship while you're in the pilot's seat or standing in the cabin. Share a solid and the sound gets through vacuum anyway, at half loudness and dull. The suit's own sounds name the astronaut, which your ear always touches. And the helmet, which never comes off yet, takes a fifth off everything and anything above 5 kHz.</p>
+    <p>None of this is decided once. <code>GameAudio</code> asks again every frame while a sound plays, and <code>AudioEmitter</code> every few frames for loops, and the loudness slides to its new value in about a quarter of a second rather than snapping. Open the hatch onto vacuum with the engines running and the world outside goes silent as it happens, while the engines' rumble through the floor carries on.</p>
+  </div>
+
+  <section class="demo wide" aria-labelledby="ear-title">
+    <h3 id="ear-title">Try it: what reaches your ear</h3>
+    <p>The same rules as <code>Surroundings.Hear</code>, with the helmet on as it always is in the game. Pick a scene or set it up yourself. The curve on the right is what's left of a sound after the loudness and the low-pass filter. Press Listen for two seconds of engine-like noise through the same settings.</p>
+    <div class="presets">
+      <button type="button" data-preset="pilot">Engines, from the pilot's seat, in space</button>
+      <button type="button" data-preset="moon">A cat on an airless moon</button>
+      <button type="button" data-preset="ring">A cat on Fair Weather</button>
+      <button type="button" data-preset="knock">Outside, through the shut hatch</button>
+      <button type="button" data-preset="sea">Under the sea</button>
+    </div>
+    <canvas id="ear" width="900" height="300" aria-label="A sketch of the ship's cabin, the listener and the sound, with a graph of how loud and how muffled the sound arrives"></canvas>
+    <div class="controls">
+      <label for="ear-medium">Outside the ship <select id="ear-medium"><option value="vacuum">Vacuum</option><option value="air" selected>Air</option><option value="water">Water</option></select></label>
+      <label for="ear-pressure">Air pressure <output id="ear-pressure-out"></output><input id="ear-pressure" type="range" min="0.01" max="2" step="0.01" value="1"></label>
+    </div>
+    <div class="checks">
+      <label><input type="checkbox" id="ear-you-in"> You're in the cabin</label>
+      <label><input type="checkbox" id="ear-src-in"> The sound is in the cabin</label>
+      <label><input type="checkbox" id="ear-hatch" checked> Hatch shut</label>
+      <label><input type="checkbox" id="ear-solid"> You both touch the same solid (hull or suit)</label>
+      <button type="button" class="play" id="ear-play">Listen</button>
+    </div>
+    <div class="readout" id="ear-readout"></div>
+  </section>
+
+  <div class="col">
+    <h2>Five packs, nearly a gigabyte</h2>
+    <p>With that settled, five packs from Majeric's list were downloaded, each with Majeric's OK first (downloads always get a yes before they happen):</p>
+    <ul>
+      <li><strong>Kenney, Sci-Fi Sounds</strong>: 73 sounds, CC0.</li>
+      <li><strong>60 CC0 Sci-Fi SFX</strong>, by rubberduck: 60 sounds, CC0.</li>
+      <li><strong>Space Flight Sound Effects</strong>, by Bret Bernhoft: 15 long WAVs, 590 MB of them, CC0.</li>
+      <li><strong>Owlish Media, Sound Effects Pack</strong>: 161 sounds, CC0.</li>
+      <li><strong>JC Sounds, Sci-Fi Pack Vol 1</strong>: 47 sounds, CC BY 4.0.</li>
+    </ul>
+    <p>That's 356 sounds and nearly a gigabyte of raw audio. It went into a folder next to the project, not inside it. Unity imports everything under <code>Assets</code>, and would have spent a long time converting sounds we'd never use. Only the chosen ones get copied in.</p>
+
+    <h2>A third of them had no names</h2>
+    <p>Majeric was first to notice the next problem: many of the files had no labels. Kenney names things well (<code>thrusterFire_000</code>, <code>doorOpen_002</code>), and so does JC Sounds. The others often don't. All 60 of the second pack are <code>sfx_01a</code> to <code>sfx_22b</code>. The Space Flight files are <code>spaceflight3</code> to <code>spaceflight17</code>. Owlish's interface sounds are <code>UI_001</code> to <code>UI_040</code>. In all, 116 of the 356 had no name that said anything, and none of the pack pages described them either.</p>
+    <p>Normally that's a small nuisance: you play them all and write down what you hear. Here it was the whole problem.</p>
+
+    <h2>Can you hear them?</h2>
+    <div class="said">
+      <p>&ldquo;Are you capable of recognising sounds effects by playing them?&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>No. Claude can't listen to a sound. But a sound file is only numbers, and numbers can be measured. How long it is. How loud, at its peak and on average (in dBFS, decibels below the loudest a file can hold). How fast it reaches full volume, which separates a click from a swell. Whether its loudness holds steady from end to end, which makes a candidate for a loop. How its energy splits between low (below 250 Hz), middle and high (above 2 kHz).</p>
+    <p>And one more thing Claude <em>can</em> do is look at a picture. So each sound also got a <strong>spectrogram</strong>: a picture of the sound's pitch over time.</p>
+  </div>
+
+  <figure class="wide"><img src="img/audio/reading.png" alt="A spectrogram of a bell chime drawn large, with pitch marked up the side from 30 Hz to 10 kHz on a log scale, time running left to right, and a colour bar from dark purple (80 dB below the loudest) to pale yellow (the loudest). Bright horizontal lines near 1 kHz, 3 kHz and higher start at once on the left and fade out towards the right"><figcaption>Time runs left to right, pitch bottom to top, brightness is loudness. A bell is a set of pure tones, so it draws as horizontal lines (the partials), all struck at once and fading together. The blocky bands at the bottom are the method, not the sound: each frequency slice is 43 Hz wide, and the log scale spreads the lowest few slices over many rows.</figcaption></figure>
+
+  <div class="col">
+    <p>A helper agent did the analysis, file by file. <code>ffmpeg</code> decoded each sound to plain samples. The usual Python tools for this, numpy and scipy, weren't installed, so the Fourier transform that turns samples into frequencies was written out in plain Python: a 512-sample window, 256 columns per file, the whole file squeezed into them however long it was. PIL drew the pictures, 256 by 96 pixels, pitch on a log scale from 30 Hz to 11 kHz, each picture scaled to its own loudest moment.</p>
+    <p>Then came the labels. Each one was written from the file's name where it had one, the pack's page, the numbers and the picture: &ldquo;Bell chime ~1 kHz with bright attack, 1.4 s&rdquo;. Where a label was a guess, it ended in a question mark, and 124 of them did. Every sound went into a group (engines, doors, footsteps, UI, impacts and so on), and the lot became a web page: a card for each sound, with its label, its numbers, its spectrogram and a player.</p>
+    <p>Looking at 356 pictures turned up things a quick listen might not.</p>
+  </div>
+
+  <figure class="wide"><img src="img/audio/contact.png" alt="Six labelled spectrograms. Kenney doorOpen_000 and doorClose_000 are mirror images of each other, left to right. Space Flight spaceflight10 is bright only along the bottom for its whole 120 seconds. Kenney thrusterFire_000 is a steady band of bright noise across the low and middle rows. Owlish UI_003 is a row of short separate blips. Owlish grassy-footstep2 is one soft smear near the start"><figcaption>Top: Kenney's door opening and closing are the same sound, reversed. Middle: the 590 MB Space Flight pack is nearly all rumble at the very bottom; the main thruster loop Majeric chose, steady for 5 s. Bottom: the radio's blips, and a grass footstep, which looks healthy only because each picture is scaled to its own loudest moment. It peaks 25 dB below full scale.</figcaption></figure>
+
+  <div class="col">
+    <p>Kenney's <code>doorOpen</code> files are exact reverses of the matching <code>doorClose</code> files: the same length to the millisecond, the same loudness, the picture mirrored. That's no fault, it's a neat trick, but worth knowing before choosing both as if they were two different sounds.</p>
+    <p>The Space Flight pack, by far the biggest at 590 MB, is fifteen two-minute rumbles with nearly all their energy below 250 Hz; the labels put their strongest pitch between 6 and 35 Hz. That's felt more than heard. Laptop speakers barely play it at all, and in some files a large share is below 20 Hz, the bottom of human hearing. The files are also very hot, peaking at full scale.</p>
+    <p>At the other end, some of Owlish's recordings are very quiet: the grass footsteps peak between 24 and 31 dB below full scale. Chosen as they are, they'd vanish under everything else, so they'll need raising.</p>
+
+    <h2>The machine shortlists, the human listens</h2>
+    <p>The game had 21 jobs for sound effects: the main thruster, the cruise drive's engage and disengage, the hatch, the jetpack, footsteps on metal and on ground, the interface's clicks, the telescope's zoom, a chime for charting a new body, one for rescuing a cat, and more. For each, the top of the page offered a shortlist of three candidates, best guess first.</p>
+    <p>The plan was for Majeric to listen and then tell Claude the choices in chat. Majeric had a better idea:</p>
+    <div class="said">
+      <p>&ldquo;Can I select the audio in the webpage you generated for me?&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>So the page grew a picker. Each card got a &ldquo;Pick for&hellip;&rdquo; button, and a panel at the top kept the picks, each with a button to hear it again. A web page on its own can't write files, so a tiny server of 45 lines, <code>tools/audio_catalogue_server.py</code>, serves the catalogue and accepts one thing: a POST of the picks, which it writes to <code>picks.json</code>. Claude reads that file. Nobody has to copy file names out of a chat.</p>
+  </div>
+
+  <figure class="wide"><img src="img/audio/catalogue.jpg" alt="The catalogue web page: a dark panel at the top titled 'Your picks' listing roles such as cruise engage, main thruster loop, footsteps metal and body charted, each with its chosen sound's label and play and clear buttons; cockpit ambience loop, UI hover, UI click and UI confirm are empty. Below it the page title, a summary of the five packs, a filter box, links to sixteen groups, and the shortlist for cruise engage: three cards, each with a spectrogram, label, numbers, a player and a 'Pick for cruise engage' button, the first card outlined as picked"><figcaption>The catalogue with Majeric's picks in the panel at the top. The four empty roles are the ones where every candidate was turned down.</figcaption></figure>
+
+  <div class="col">
+    <p>One question showed a small flaw in the page. Majeric asked why there was a separate &ldquo;Ship engine/thrusters&rdquo; section when the shortlist already had engine sounds. It was the browsing catalogue, all 36 sounds of that group, not more choices to make. The page never said so. A page where you both browse and choose needs to say plainly which part is which.</p>
+    <p>Majeric picked 17 of the 21. Seven of those came from files with no name and a question mark on their label: the RCS puff, the interface's back and error sounds, the chime for charting a body, the sparkle for a rescued cat, the grapple's zip and the radio's blips. So the guesses were useful, even the uncertain ones. They got a sound in front of an ear. About the four left empty:</p>
+    <div class="said">
+      <p>&ldquo;Ones I didn't pick were because they sucked.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>That's a real answer, and it's one the numbers couldn't give. The interface's hover, click and confirm, and the cockpit's ambient hum, stay silent until better ones turn up. The code doesn't mind: it loads sounds by path, and a missing one is silence and one warning, so a sound can be chosen later than the code that plays it.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Role</th><th>Majeric's pick</th><th>From</th></tr></thead>
+        <tbody>
+          <tr><td>Cruise engage, disengage</td><td>Boost power-up and power-down, 1 s each</td><td>JC Sounds</td></tr>
+          <tr><td>Main thruster loop</td><td><code>thrusterFire_000</code>, a low roar, 5 s</td><td>Kenney</td></tr>
+          <tr><td>Jetpack loop</td><td><code>thrusterFire_004</code>, brighter and crackly</td><td>Kenney</td></tr>
+          <tr><td>RCS puff</td><td>A short noisy burst, 0.33 s</td><td>60 CC0 Sci-Fi SFX</td></tr>
+          <tr><td>Hatch open, close</td><td>Mechanical door, unlatching and closing with a thunk</td><td>JC Sounds</td></tr>
+          <tr><td>Footsteps, metal</td><td>A heel on a hard floor, with a room's reverb</td><td>Owlish Media</td></tr>
+          <tr><td>Footsteps, ground</td><td>A step on grass</td><td>Owlish Media</td></tr>
+          <tr><td>Telescope zoom</td><td>Rotating mechanism, a short whirr</td><td>JC Sounds</td></tr>
+          <tr><td>Body charted</td><td>A bell chime near 1 kHz</td><td>Owlish Media</td></tr>
+          <tr><td>Cat rescued</td><td>A bright sparkle</td><td>60 CC0 Sci-Fi SFX</td></tr>
+          <tr><td>Ship landing</td><td>A low boom</td><td>Kenney</td></tr>
+          <tr><td>Grapple</td><td>A zip falling from bright to about 200 Hz</td><td>60 CC0 Sci-Fi SFX</td></tr>
+          <tr><td>Radio</td><td>A run of blips</td><td>Owlish Media</td></tr>
+          <tr><td>Interface back, error</td><td>A tiny falling blip; a chirp then a buzz</td><td>60 CC0 Sci-Fi SFX</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Music, and cats</h2>
+    <p>Music was a different job, because it isn't in the world. Vacuum doesn't touch it, and it can't be picked by the numbers anyway. Majeric chose five CC0 pieces directly: Exploration Theme by Cleyton Kauffman, Magic Space by CodeManu, Safe Space by Tsorthan Grove, Claimed by the Void by vitalezzz, and SRG774's Dark Sci-Fi Audio Pack.</p>
+    <p><code>MusicDirector</code> plays them by mood. The menu has the pack's title theme, then the exploration theme. On foot, exploring, you might hear the exploration theme, Magic Space or two of the dark pieces. In the ship it's Safe Space; with the cruise drive on or out in deep space, Claimed by the Void or one of the dark pieces. Two decks crossfade over 3 seconds. A new mood has to hold for 5 seconds before the music follows it, so stepping in and out of the hatch doesn't flip the music back and forth. And outside the menu every track is followed by 20 to 60 seconds of silence, so the music comes and goes instead of playing wall to wall.</p>
+    <p>The <a href="cats.html">cats</a> needed voices. They come from Kerzoven's &ldquo;Cat Purr &amp; Meow&rdquo; and &ldquo;Cat Flapping Ears&rdquo;, both CC0. A wild cat waiting to be found meows softly every 12 to 35 seconds, and flaps its ears now and then. Both are world sounds, so a cat on an airless moon is silent, however close you stand. A rescued cat asleep in the cabin purrs, audible only within 4 m, each at a slightly different pitch and out of step with the others.</p>
+    <p>Not every source worked out. Two recordings on Majeric's lists were on Freesound, a spaceship cockpit ambience and a cat's meow and purr, and Freesound only allows downloads when signed in, which is Majeric's to do, not Claude's. A suggested &ldquo;CC0 Sounds Library&rdquo; turned out to be a 2012 collection page linking about 50 fantasy packs, with no cats in it.</p>
+
+    <h2>Five sliders</h2>
+    <p>Every sound belongs to a channel, and the Settings screen has a slider for five of them: Music, Effects, Ambience, UI and Voice, under the master volume. The ship, the suit and the animals are finer groups that follow the Effects slider for now, kept apart so they can have sliders of their own later. There's no Unity AudioMixer asset: <code>GameAudio</code> sets every source's volume from its channel each frame. Music starts at 70%, to sit behind the world rather than over it.</p>
+    <p>All seventeen picks are now wired to their moments: the thruster loop follows the thrust, the footsteps change with the surface underfoot, the hatch sounds with the hatch, and charting a body or rescuing a cat gets its chime. The ship's sounds travel through its hull and the suit's through the suit, so in vacuum you still hear your own engines and footsteps, and nothing else. The volumes are first guesses, waiting for Majeric's ears.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>Give sound a rule, like light: nothing crosses vacuum. Then the air has a job you can hear.</li>
+      <li>Hearing is two numbers, loudness and a low-pass cut-off, asked of the same model that knows the air, and asked again while the sound plays.</li>
+      <li>A solid you share with a sound carries it through vacuum: engines through the hull, breathing through the suit.</li>
+      <li>Keep raw packs outside the Unity project. Copy in only the sounds you use.</li>
+      <li>When you can't listen, measure: length, loudness, attack, steadiness, the split between low and high. Draw a spectrogram and look at it.</li>
+      <li>Mark guesses as guesses. Seven of the seventeen picks were guesses.</li>
+      <li>The machine shortlists, the human chooses. Let them choose where they're listening, and save the choice to a file.</li>
+      <li>On a page where people both browse and choose, say which part is which.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="telescope.html"><small>Previous</small>Charting the Sky</a>
+      <a class="next" href="air.html"><small>Next</small>What's Outside</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Sound effects by Kenney, rubberduck, Bret Bernhoft, Owlish Media and JC Sounds (CC BY 4.0); music by Cleyton Kauffman, CodeManu, Tsorthan Grove, vitalezzz and SRG774; cats by Kerzoven. Full credits in <a href="how-we-use-ai.html">How We Use AI</a>. The spectrograms are drawn from the sound files by the project's own analysis. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>
+<script>
+(function () {
+  // Surroundings.Hear's rules, for one sound and one ear. The cabin, shut, has its own air (1 atm); open, it has the
+  // outside's. Helmet on, as it always is in the game (GameAudio.Helmet).
+  function css(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  var $ = function (id) { return document.getElementById(id); };
+  var medium = $("ear-medium"), pressure = $("ear-pressure"), youIn = $("ear-you-in"), srcIn = $("ear-src-in"),
+      hatch = $("ear-hatch"), solid = $("ear-solid"), cv = $("ear");
+  var OPEN = 22000;
+
+  function conditions(inCabin) {
+    var sealed = hatch.checked;
+    if (inCabin && sealed) return { medium: "air", pressure: 1, inCabin: true, sealed: true };
+    var m = medium.value;
+    return { medium: m, pressure: m === "air" ? +pressure.value : 0, inCabin: inCabin, sealed: sealed };
+  }
+
+  function hear() {
+    var here = conditions(youIn.checked), there = conditions(srcIn.checked);
+    var gain = 0, cutoff = 0;   // Hearing's defaults: nothing, and no cut-off to widen
+    if (here.medium !== "vacuum" && there.medium !== "vacuum") {
+      gain = here.medium === "air" ? Math.min(1, Math.max(0.1, Math.sqrt(here.pressure))) : 1;
+      cutoff = here.medium === "water" ? 2000 : OPEN;
+      if (here.inCabin !== there.inCabin) {
+        if (hatch.checked) { gain *= 0.25; cutoff = Math.min(cutoff, 400); }
+        else gain *= 0.7;
+      }
+    }
+    var viaSolid = false;
+    if (solid.checked && gain < 0.5) { gain = 0.5; cutoff = Math.max(cutoff, 600); viaSolid = true; }
+    if (gain > 0.001) { gain *= 0.8; cutoff = Math.min(cutoff, 5000); }
+    return { gain: gain, cutoff: cutoff, here: here, there: there, viaSolid: viaSolid };
+  }
+
+  // A second-order low-pass's response (Unity's AudioLowPassFilter defaults to a resonance Q of 1)
+  function response(f, fc) {
+    var r = f / fc, q = 1;
+    return 1 / Math.sqrt((1 - r * r) * (1 - r * r) + (r / q) * (r / q));
+  }
+
+  function tint(m) {
+    return m === "vacuum" ? "#05060b" : m === "water" ? "#0b2a45" : "#1b3350";
+  }
+
+  function draw() {
+    var h = hear(), ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+    $("ear-pressure-out").textContent = (+pressure.value).toFixed(2) + " atm";
+    pressure.disabled = medium.value !== "air";
+
+    // ---- left: the scene
+    var SW = 380;
+    ctx.fillStyle = tint(medium.value); ctx.fillRect(0, 0, SW, H);
+    if (medium.value === "vacuum") {
+      ctx.fillStyle = "rgba(255,255,255,0.6)";
+      for (var i = 0; i < 40; i++) { var sx = (i * 97) % SW, sy = (i * 53) % H; ctx.fillRect(sx, sy, 1.5, 1.5); }
+    }
+    ctx.font = "13px 'JetBrains Mono', monospace";
+    ctx.fillStyle = "rgba(233,231,240,0.75)";
+    ctx.fillText(medium.value === "vacuum" ? "vacuum" : medium.value === "water" ? "water" : "air, " + (+pressure.value).toFixed(2) + " atm", 12, 22);
+    // the cabin
+    var cx = 40, cy = 80, cw = 190, ch = 150;
+    ctx.fillStyle = hatch.checked ? "#1b3350" : tint(medium.value);
+    ctx.fillRect(cx, cy, cw, ch);
+    ctx.strokeStyle = "#c9cede"; ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(cx + cw, cy + 45); ctx.lineTo(cx + cw, cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy + ch); ctx.lineTo(cx + cw, cy + ch); ctx.lineTo(cx + cw, cy + 105);
+    ctx.stroke();
+    // the hatch: shut across the gap, or swung open
+    ctx.strokeStyle = css("--warm"); ctx.beginPath();
+    if (hatch.checked) { ctx.moveTo(cx + cw, cy + 45); ctx.lineTo(cx + cw, cy + 105); }
+    else { ctx.moveTo(cx + cw, cy + 105); ctx.lineTo(cx + cw + 50, cy + 120); }
+    ctx.stroke();
+    ctx.fillStyle = "rgba(233,231,240,0.75)";
+    ctx.fillText(hatch.checked ? "cabin: its own air" : "cabin: open", cx + 8, cy + 18);
+    ctx.fillText("hatch", cx + cw + 8, cy + 40);
+    // where each is
+    var you = youIn.checked ? { x: cx + 60, y: cy + 95 } : { x: 320, y: cy + 95 };
+    var src = srcIn.checked ? { x: cx + 130, y: cy + 60 } : { x: 320, y: cy + 180 };
+    if (youIn.checked === srcIn.checked) src = youIn.checked ? { x: cx + 145, y: cy + 60 } : { x: 330, y: 50 };
+    // waves, as bright as the sound is loud
+    ctx.strokeStyle = "rgba(127,216,201," + (0.15 + 0.85 * h.gain).toFixed(2) + ")"; ctx.lineWidth = 2;
+    for (var k = 1; k <= 3; k++) { ctx.beginPath(); ctx.arc(src.x, src.y, 9 + k * 9, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.fillStyle = css("--warm"); ctx.beginPath(); ctx.arc(src.x, src.y, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#e9e7f0"; ctx.fillText("sound", src.x - 20, src.y - 42 < 12 ? src.y + 46 : src.y - 42);
+    ctx.fillStyle = "#e9e7f0"; ctx.beginPath(); ctx.arc(you.x, you.y, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#0b0e14"; ctx.fillRect(you.x - 6, you.y - 4, 12, 6);
+    ctx.fillStyle = "#e9e7f0"; ctx.fillText("you", you.x - 12, you.y + 30);
+    if (h.viaSolid) { ctx.fillStyle = css("--accent"); ctx.fillText("through the solid", 12, H - 14); }
+
+    // ---- right: what's left of the sound, 20 Hz to 20 kHz
+    var L = SW + 60, R = W - 20, T = 24, B = H - 40;
+    ctx.fillStyle = css("--code-bg"); ctx.fillRect(SW, 0, W - SW, H);
+    function X(f) { return L + Math.log(f / 20) / Math.log(1000) * (R - L); }
+    function Y(v) { return B - Math.min(1.1, v) / 1.1 * (B - T); }
+    ctx.strokeStyle = "#262c3f"; ctx.lineWidth = 1;
+    [20, 100, 1000, 10000, 20000].forEach(function (f) { ctx.beginPath(); ctx.moveTo(X(f), T); ctx.lineTo(X(f), B); ctx.stroke(); });
+    ctx.beginPath(); ctx.moveTo(L, Y(1)); ctx.lineTo(R, Y(1)); ctx.stroke();
+    ctx.fillStyle = "#a3a6bb";
+    [[20, "20 Hz"], [100, "100"], [1000, "1 kHz"], [10000, "10k"]].forEach(function (p) { ctx.fillText(p[1], X(p[0]) - 8, H - 18); });
+    ctx.fillText("open air", L - 56, Y(1) + 4);
+    ctx.fillText("0", L - 14, B + 4);
+    ctx.strokeStyle = "#7fd8c9"; ctx.lineWidth = 3; ctx.beginPath();
+    for (var j = 0; j <= 300; j++) {
+      var f = 20 * Math.pow(1000, j / 300), v = h.gain * Math.min(1.1, response(f, h.cutoff));
+      if (j) ctx.lineTo(X(f), Y(v)); else ctx.moveTo(X(f), Y(v));
+    }
+    ctx.stroke();
+    if (h.gain <= 0.001) { ctx.fillStyle = "#f08a7a"; ctx.font = "16px 'JetBrains Mono', monospace"; ctx.fillText("silence", (L + R) / 2 - 30, (T + B) / 2); }
+
+    $("ear-readout").innerHTML = h.gain <= 0.001
+      ? "<span>heard: <b>nothing</b></span><span>no medium on one side, and no shared solid</span>"
+      : "<span>loudness <b>" + Math.round(h.gain * 100) + "%</b> of open air</span><span>low-pass <b>" +
+        (h.cutoff >= 1000 ? (h.cutoff / 1000).toFixed(h.cutoff % 1000 ? 1 : 0) + " kHz" : h.cutoff + " Hz") + "</b></span>";
+  }
+
+  var presets = {
+    pilot: { medium: "vacuum", you: true, src: false, hatch: true, solid: true },
+    moon: { medium: "vacuum", you: false, src: false, hatch: true, solid: false },
+    ring: { medium: "air", pressure: 1, you: false, src: false, hatch: true, solid: false },
+    knock: { medium: "air", pressure: 1, you: true, src: false, hatch: true, solid: false },
+    sea: { medium: "water", you: false, src: false, hatch: true, solid: false }
+  };
+  document.querySelectorAll("[data-preset]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var p = presets[b.dataset.preset];
+      medium.value = p.medium; if (p.pressure) pressure.value = p.pressure;
+      youIn.checked = p.you; srcIn.checked = p.src; hatch.checked = p.hatch; solid.checked = p.solid;
+      draw();
+    });
+  });
+  [medium, pressure, youIn, srcIn, hatch, solid].forEach(function (el) { el.addEventListener("input", draw); el.addEventListener("change", draw); });
+
+  // Listen: two seconds of low, rumbling noise through the same loudness and filter
+  var audio;
+  $("ear-play").addEventListener("click", function () {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      var h = hear(), sr = audio.sampleRate, n = sr * 2, buf = audio.createBuffer(1, n, sr), d = buf.getChannelData(0), last = 0;
+      for (var i = 0; i < n; i++) {
+        last = 0.97 * last + 0.03 * (Math.random() * 2 - 1);   // brown-ish noise: an engine's rumble
+        var env = Math.min(1, i / (sr * 0.2), (n - i) / (sr * 0.3));
+        d[i] = (last * 6 + (Math.random() * 2 - 1) * 0.15) * env;
+      }
+      var s = audio.createBufferSource(); s.buffer = buf;
+      var lp = audio.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = Math.min(h.cutoff, sr / 2 - 100); lp.Q.value = 1;
+      var g = audio.createGain(); g.gain.value = 0.5 * h.gain;
+      s.connect(lp); lp.connect(g); g.connect(audio.destination); s.start();
+    } catch (e) { /* no Web Audio: the picture still says it */ }
+  });
+
+  draw();
+})();
+</script>

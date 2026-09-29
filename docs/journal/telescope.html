@@ -1,0 +1,109 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Charting the Sky</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Under the hood &middot; the telescope</span>
+</nav>
+
+<header class="hero">
+  <img src="img/telescope/charted.jpg" alt="The telescope view from the cockpit: a large teal ring marking the field, and in the crosshair the purple Sleeping Giant, bracketed and labelled 6.82 Mm">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Under the hood</div>
+    <h1>Charting the Sky</h1>
+    <p class="dek">The HUD used to know where everything was. Now the helmet only knows your ship, and the cockpit only knows what you've found through its telescope.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>1</b><span>thing the helmet marks: the ship</span></div>
+      <div><b>7&times;</b><span>telescope zoom</span></div>
+      <div><b>2.5 s</b><span>in the crosshair to chart a body</span></div>
+      <div><b>11</b><span>uncharted, seen from Fair Weather</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Game/UI/Hud/Hud.cs</code> &middot; <code>Game/UI/Hud/Charts.cs</code></p>
+
+    <h2>A HUD that knew too much</h2>
+    <p><a href="hud.html">The Heads-Up Display</a> was built to tell you everything. On foot or in the cockpit, every planet and moon in view got brackets and a name. Two of Majeric's ideas changed what each HUD is allowed to know.</p>
+
+    <h2>The helmet knows your ship</h2>
+    <p>The first split the two HUDs by who's using them:</p>
+    <div class="said">
+      <p>&ldquo;The player HUD should only have the ship location. The ship HUD can have the celestial body location.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>An astronaut in a helmet shouldn't know where every planet is. What they do need to know is how to get back. So the helmet now marks one thing, the ship. When it's in view, it gets brackets and a distance. When it isn't, a chevron at the edge of the visor points the way to turn.</p>
+    <p>The chevron takes the ship's direction in the camera's own space and keeps only its sideways and up-down parts: that's which way to turn your head. A ship directly behind you still gives an answer, pointing the way its mirror image would be.</p>
+<pre><code><span class="c">// Hud.cs: which way to turn, the ship's direction in the view's own plane (behind counts as its mirror)</span>
+var local = _cam.transform.InverseTransformDirection(_ship.transform.position - _cam.transform.position);
+var dir = new Vector2(local.x, -local.y);
+if (dir.sqrMagnitude &lt; 1e-6f) dir = Vector2.down;
+dir.Normalize();</code></pre>
+    <p>The suit panel gained one line at the same time, for a different kind of search: how many <a href="cats.html">cats</a> you've rescued.</p>
+  </div>
+
+  <figure class="wide"><img src="img/telescope/helmet.jpg" alt="The helmet HUD at night on a raised walkway in Linford: only the ship is marked, 43.7 m ahead, and the suit panel reads 'Cats rescued 0/12'"><figcaption>The helmet at night. The ship is the only marker.</figcaption></figure>
+
+  <div class="col">
+    <h2>The cockpit knows what you've found</h2>
+    <p>The second idea made finding planets part of the game:</p>
+    <div class="said">
+      <p>&ldquo;I also maybe want to add a telescope to the ship. The idea is that you have to look around for celestial bodies and mark them before you can travel to them.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>So the cockpit's body list now starts nearly empty. It knows where the voyage begins: the body nearest you when the game starts, and the ground under the astronaut. It knows the stars, the sun and <a href="ember.html">Ember</a>, because you can't miss a star. And it ends with a count of everything else: &ldquo;11 uncharted (T: telescope)&rdquo;.</p>
+    <p>Press T in the pilot's seat and the view zooms in seven times, with a ring marking the telescope's field. Aim at something unknown and the HUD says &ldquo;Charting unknown body&rdquo;, with a percentage. Hold it in the crosshair for 2.5 s and it's charted: &ldquo;Charted Sleeping Giant&rdquo;. It joins the list, gets its marker, and can be locked.</p>
+<pre><code><span class="c">// Hud.cs: holding an unknown body in the telescope's crosshair charts it</span>
+_chartingFor += Time.unscaledDeltaTime;
+if (_chartingFor &gt;= chartingTime)
+{
+    Charts.Chart(_aimed);
+    ShowEvent($"Charted {_aimed.bodyName}", 4);
+    _charting = null;
+    _chartingFor = 0;
+}</code></pre>
+    <p>The zoom also makes the aiming seven times stricter. Without the telescope, a body counts as aimed at if its edge is within 6&deg; of the crosshair, which is forgiving enough to click on a planet. With it, the limit is 6&deg; divided by the zoom, under 1&deg;. You have to actually find the thing. Look away from it and the count starts again.</p>
+  </div>
+
+  <div class="pair wide">
+    <figure><img src="img/telescope/start.jpg" alt="The telescope view from Fair Weather's pad: a large ring and a crosshair on empty sky; the body list shows Fair Weather, the Sun and '11 uncharted'"><figcaption>From Fair Weather's pad: the station, the sun, and eleven bodies still to find.</figcaption></figure>
+    <figure><img src="img/telescope/charted.jpg" alt="The telescope on the Sleeping Giant: the planet bracketed in the crosshair, and the body list now showing it, with '10 uncharted'"><figcaption>The Sleeping Giant, 6.82 Mm away, charted. Ten to go.</figcaption></figure>
+  </div>
+
+  <div class="col">
+    <h2>What a chart unlocks</h2>
+    <p>Everything that takes you somewhere works from the locked body: the autopilot, and the Enter jump. And only charted bodies can be locked. So a chart is what makes a place reachable. The same goes for smaller things: the <a href="space-elevator.html">space elevator's</a> dock is only marked once Humble Abode is charted.</p>
+    <p>Charts are kept in a small static class and saved between sessions, as a list of names:</p>
+<pre><code><span class="c">// Charts.cs</span>
+public static bool IsCharted(CelestialBody body) =&gt; body &amp;&amp; (body.bodyType is CelestialBody.BodyType.Sun or CelestialBody.BodyType.Star || Charted.Contains(body.bodyName));</code></pre>
+    <p>For testing, one call forgets every chart, and the debug keys 1&ndash;9 still teleport the ship into orbit anywhere, charted or not.</p>
+
+    <h2>Where it's going</h2>
+    <p>In <a href="gameplan.html">Escape the Solar System</a>, Majeric's plan for the game, the telescope grows up. Finding things with it is a kind of puzzle, the ship could be upgraded with it, and it could be one of the ship's stations in multiplayer. And the way out, a wormhole far beyond the planets, is the one thing it can't chart.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>What a HUD knows is a design decision. A helmet and a cockpit shouldn't know the same things.</li>
+      <li>On foot, the one thing you must never lose is your ship. Point to it even when it's behind you.</li>
+      <li>Hiding information turns it into something to find.</li>
+      <li>A zoom that narrows the view should narrow the aim too.</li>
+      <li>Gate travel on the chart, and every system that travels inherits the rule for free.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="hud.html"><small>Previous</small>The Heads-Up Display</a>
+      <a class="next" href="audio.html"><small>Next</small>Choosing Sounds Without Ears</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>

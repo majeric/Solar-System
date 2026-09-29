@@ -100,6 +100,16 @@ float3 colour = lerp(_LimbColour.rgb, _CentreColour.rgb, pow(mu, 0.45));</code><
   <div class="col">
     <p>That last check is a project rule now: a change to something shared gets looked at everywhere it's used. The sun's materials are used by two scenes, so both were rendered. It needed a small tool: <code>SceneCapture.CaptureBody</code> renders any body from a copy of the game camera, so the sun can be reviewed without flying to it.</p>
 
+    <h2>Inside</h2>
+    <p>The sun has no collider, so you can fly into it. Until now, doing so showed the inside of a hollow shell: its back faces, and the stars through the gaps. Majeric wanted it to be somewhere:</p>
+    <div class="said">
+      <p>&ldquo;Add an ocean-like immersive quality to the sun so that if you go into the sun, you're surrounded by a glowing ocean.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>Looking through deep water, the view fades with distance into the water's own colour. Inside a star it's the same, except the medium glows. <code>SunInterior</code> is an image effect that runs only while the camera is inside. It marches eight samples along each view ray and adds up the gas's glow, with each sample hiding what's behind it, so the view fades out within about 3 km. The gas is white-yellow deep down and orange near the surface. Two layers of slowly drifting noise make rolling currents of brighter and dimmer gas, the convection that shows on the surface as granules. Columns of brighter light reach down from the surface like sunlight under water, in reverse. The effect fades in over the last 1% of the radius, so crossing the surface isn't a hard cut.</p>
+  </div>
+  <figure class="wide"><img src="img/sun/inside.jpg" alt="The cockpit view just inside the sun: an orange glow brightening towards the bottom of the frame, with faint stars still showing above"><figcaption>Just under the surface, at 0.97 of the radius: stars still show faintly through the thin gas overhead.</figcaption></figure>
+  <div class="col">
     <h2>Recap</h2>
     <ol>
       <li>A target image is where you start, not where you have to stay. Taste moves once you've lived with something.</li>
@@ -107,6 +117,7 @@ float3 colour = lerp(_LimbColour.rgb, _CentreColour.rgb, pow(mu, 0.45));</code><
       <li>Real surfaces have structure at the right scale: cells for granulation, and fade them out below a pixel.</li>
       <li>Limb darkening is what makes a disc read as a ball of gas.</li>
       <li>HDR values that clip lose their detail; keep what must be seen under 1 and let the glow carry the brightness.</li>
+      <li>Inside a glowing medium, the view fades into the medium's own light, not into black.</li>
     </ol>
 
     <nav class="pager" aria-label="More entries">

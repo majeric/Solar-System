@@ -27,7 +27,7 @@
       <div><b>6</b><span>kinds of moving ground</span></div>
       <div><b>0.02 s</b><span>one physics step</span></div>
       <div><b>105 &rarr; 0.04</b><span>m/s in the cabin, before and after</span></div>
-      <div><b>5</b><span>tests guarding it all</span></div>
+      <div><b>7</b><span>tests guarding it all</span></div>
     </div>
     <p class="files"><strong>Files:</strong> <code>NBodySimulation.cs</code> &middot; <code>EndlessManager.cs</code> &middot; <code>OrbitTeleport.cs</code> &middot; <code>IRotatingFrame.cs</code> &middot; <code>PlanetRotation.cs</code> &middot; <code>SpinHabitat.cs</code> &middot; <code>PlayerController.cs</code> &middot; <code>Ship.cs</code> &middot; <code>LiquidBody.cs</code> &middot; <code>FairWeather/MonorailTrain.cs</code> &middot; <code>Debug/PhysicsTests.cs</code></p>
 
@@ -93,7 +93,7 @@ public static Vector3 StationAcceleration(Vector3 target, Vector3 targetVelocity
       <cite>Majeric</cite>
     </div>
     <p>There was. Rotating a planet's transform each frame teleports its collider. The physics engine never learns that the ground is moving, so there's no contact velocity and nothing carries you along; the ground slides out from under you, and at speed you clip through it. The fix is to turn the planet as a kinematic rigidbody with <code>MoveRotation</code>, so the engine knows the surface's velocity, and then to move the player relative to the planet.</p>
-    <p>It came back as a real need when we started planning a space elevator. An elevator's top has to hang in a <strong>geostationary orbit</strong>, one that circles in exactly a day and so stays above the same spot. A planet that doesn't turn has no such orbit. &ldquo;We have to solve the spin problem for planets.&rdquo;</p>
+    <p>It came back as a real need when we started planning a <a href="space-elevator.html">space elevator</a>. An elevator's top has to hang in a <strong>geostationary orbit</strong>, one that circles in exactly a day and so stays above the same spot. A planet that doesn't turn has no such orbit. &ldquo;We have to solve the spin problem for planets.&rdquo;</p>
     <p>By then Fair Weather had already needed exactly this, so it became an interface any turning body can implement: the station, every planet, and later the tram's cars.</p>
 <pre><code><span class="c">// IRotatingFrame.cs</span>
 public interface IRotatingFrame
@@ -165,6 +165,9 @@ public interface IRotatingFrame
 
   <div class="col">
     <p>Now the lock waits until the ship has stopped sliding and rocking relative to the ground for half a second, so physics gets to settle it first. Dropped at a 25&deg; roll onto one ski in the test, it tipped flat, then parked.</p>
+    <p>The third time, Majeric sent a screenshot with one line: &ldquo;parking got awkward.&rdquo; The ship was parked at the spawn tilted 27&deg;. The first suspect was the pad itself. For physics, the station's roof pads were a thin hollow slab, a top face and a bottom face 1.2 m apart, so a skid coming down hard could get past the top face and be pushed out through the bottom, wedging the ship half into the deck. Each pad got a solid collider, 32 wedges whose tops match the deck, and a new test to go with it.</p>
+    <p>The test passed, and it also passed with the solid pads switched off, so it wasn't hard enough to catch the real landing. Made harsher (steeper, tail first, drifting sideways), it failed, and frame by frame showed why. Coming down tail first, the ship rested on its rear thruster bell and its front skids: a steady three-point stance. The ship only steered its attitude while airborne, so nothing levelled it, and in the station's third of a g it came to rest there, still, and the parking lock froze it.</p>
+    <p>So the ship now levels itself on the ground, like a lander trimming with its thrusters: a critically damped torque turns it square to the surface under it. It takes its cue only from contacts that face up (within about 53&deg;), so a pad rim, a wall or the astronaut can't tip it. It only parks when level to within 2&deg; and nearly still for a full second. The first version of the levelling broke &ldquo;stand still on a planet&rdquo;, the test suite's reason for existing, and was tuned until all of them passed.</p>
 
     <h2>6. Diving into Saturn</h2>
     <p>This one started with an accident in the Real Solar System scene.</p>
@@ -211,9 +214,12 @@ public interface IRotatingFrame
           <tr><td>Ride a monorail car for 25 s</td><td>slide along the car</td><td>0.55 m</td><td>0.01 m</td></tr>
           <tr><td>Leave the pilot's seat in orbit</td><td>speed against the ship</td><td>104.88 m/s</td><td>0.04 m/s</td></tr>
           <tr><td>Stand still on Humble Abode</td><td>drift in the planet's frame</td><td>not yet written</td><td>0.001 m</td></tr>
+          <tr><td>Land hard on a roof pad</td><td>tilt when parked, four landings</td><td>parked at 10&deg;</td><td>levels and parks</td></tr>
+          <tr><td>Dock at the space elevator</td><td>skids on the deck, in the planet's frame</td><td>new</td><td>skids 0.07 m, tilt 0.9&deg;</td></tr>
         </tbody>
       </table>
     </div>
+    <p>The docking test had troubles of its own, all in the measuring; that story is in <a href="space-elevator.html">The Space Elevator</a>.</p>
 
     <h2>Recap</h2>
     <ol>
@@ -225,7 +231,7 @@ public interface IRotatingFrame
       <li>Where no orbit exists, balance at a Lagrange point with a critically damped spring.</li>
       <li>Measure against the vehicle you're in, and let its floor win.</li>
       <li>When a patch doesn't hold, ask what it's patching.</li>
-      <li>Write the test first, watch it fail, then fix.</li>
+      <li>Write the test first, watch it fail, then fix. If it passes on the broken code, it isn't a test yet.</li>
     </ol>
 
     <nav class="pager" aria-label="More entries">

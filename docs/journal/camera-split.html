@@ -1,0 +1,223 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Two Cameras</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Under the hood &middot; the camera split</span>
+</nav>
+
+<header class="hero">
+  <img src="img/camera/after.jpg" alt="The ship parked on Fair Weather's pad by day, its skids casting sharp shadows on the white deck, blue towers behind, the helmet HUD over the view">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Under the hood</div>
+    <h1>Two Cameras</h1>
+    <p class="dek">A shadow that followed the astronaut around for weeks turned out to be the camera's far plane. The fix split the view in two, and then everything that reads depth had to learn which camera drew each pixel.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>12,000 km</b><span>one camera's reach, before</span></div>
+      <div><b>100 km</b><span>the near camera, with shadows</span></div>
+      <div><b>40,000 km</b><span>the far camera, without</span></div>
+      <div><b>95 km</b><span>what &ldquo;nothing here&rdquo; read as</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Game/CameraSplit.cs</code> &middot; <code>Celestial/Shaders/Includes/SceneDepth.cginc</code> &middot; <code>PostProcessing/FarEyeDepth.shader</code> &middot; <code>Graphics/Materials/SunCorona.shader</code> &middot; the planet effect shaders (<code>Atmosphere</code>, <code>Aurora</code>, <code>Clouds</code>, <code>GasGiant</code>, <code>OceanEffect</code>, <code>HabitatAtmosphere</code>, <code>HabitatWater</code>)</p>
+
+    <h2>A smudge that wouldn't hold still</h2>
+    <p>For weeks, a dark smudge trailed the astronaut and the ship around Fair Weather by day. Majeric saw it in play; it never showed up in a capture. So it sat on the open list in <a href="glitches.html">Ghosts in the Frame</a>, waiting for a way to see it.</p>
+    <p>Then Majeric found one:</p>
+    <div class="said">
+      <p>&ldquo;You can see the shadow in the day when you spawn near the ship.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>That was the breakthrough. A bug you can see every time is a bug you can test. At the spawn, the deck around the ship went grey, with one lit wedge cut out of it that swung round as the sun moved. The ship's own shadow was lost in it.</p>
+  </div>
+
+  <div class="wide">
+    <div class="compare" data-left="Before" data-right="After">
+      <img src="img/camera/after.jpg" alt="After: the deck by the ship is white and sunlit, with the skids' shadows sharp beneath them">
+      <div class="over"><img src="img/camera/before.jpg" alt="Before: the deck by the ship is flat grey, with a bright white wedge in the lower right corner"></div>
+    </div>
+    <p class="files" style="text-align:center">Drag across: the spawn with one camera (sun 58&deg; up), and with two (sun 38&deg; up). Same place, same ship.</p>
+  </div>
+
+  <div class="col">
+    <h2>Ruling things out</h2>
+    <p>With a repeatable view, the suspects could go one at a time. Turning off every shadow caster in the scene changed nothing. Turning off the shadow receivers changed nothing either. So nothing was casting a wrong shadow. The shadow <em>map</em> itself was wrong.</p>
+    <p>Unity's Close Fit mode fits the shadow map to what the camera can see. And this camera could see a very long way. Its far plane was 12 million metres, so that the whole solar system fits in one view. Fitting a shadow map around a view twelve thousand kilometres deep leaves almost no resolution near the eye, and the fit wobbles as the camera turns.</p>
+    <p>That was a theory, so it got a test: change only the far plane and look at the spawn again. At 100 km the deck was clean. At 1,000 km it was still clean. At 3,000 km the grey came back.</p>
+    <div class="callout"><p><strong>The lesson:</strong> a camera's far plane isn't only about what you can see. It's also a shadow setting.</p></div>
+
+    <h2>Two cameras</h2>
+    <p>The planets need the far plane. The shadows don't. So the view is now drawn by two cameras.</p>
+    <p>The <strong>near camera</strong> is the game's main camera, cut down to 100 km. It draws the shadows and runs every image effect. The <strong>far camera</strong> sits on the same spot, is drawn first, and covers 90 km out to 40,000 km. It never draws shadows. The 10 km overlap means nothing can fall into a gap between them. (The far camera first stopped at 12,000 km, like the old one. When the <a href="ember.html">second sun</a> arrived 20,000 km from the first, it was pushed out to 40,000 km, so Ember is in view from anywhere in the system.)</p>
+    <p>Both cameras must see exactly the same picture, or their depths won't line up. So every frame, before either renders, the far camera copies the near one's field of view, aspect, viewport and culling mask. To keep shadows off the far camera, it turns Unity's shadow distance to zero just before it renders, and puts it back afterwards:</p>
+<pre><code><span class="c">// CameraSplit.cs: the far camera's own work</span>
+private void OnPreCull()
+{
+    _shadowDistance = QualitySettings.shadowDistance;
+    QualitySettings.shadowDistance = 0;
+}
+
+private void OnPostRender()
+{
+    QualitySettings.shadowDistance = _shadowDistance;
+}</code></pre>
+    <p>It's installed at load onto whatever the main camera is, so no scene had to change. A small scene, whose camera doesn't reach past 150 km anyway, gets no split at all.</p>
+
+    <h2>What the split broke</h2>
+    <p>The shadow was gone. Then the rest of the game had to catch up. Lague's planet effects (atmospheres, oceans, clouds) are image effects: they run after the scene is drawn, and read its depth to know where each ray should stop. Every one of them had assumed a single camera.</p>
+    <p><strong>First, the atmospheres, oceans and clouds vanished.</strong> They read the camera's depth texture, and only the far camera had one. With one camera, the depth texture came along for free, because the sun's shadows need it. The near camera, looking out into space, often draws nothing that casts a shadow, so Unity never made one. The near camera now asks for its depth texture outright.</p>
+    <p>The effects also need the far camera's depth, for planets beyond 100 km. So at the end of its render, the far camera copies its depth, as a distance in metres, into a texture of its own and hands it to every shader as <code>_FarEyeDepth</code>.</p>
+    <p><strong>Second, they still vanished beyond 100 km.</strong> This was the subtle one. Where the near camera has drawn nothing, its depth buffer still holds the value it was cleared to: &ldquo;far plane&rdquo;. The first version asked whether a pixel was empty by converting that to a distance and comparing it with 100 km. But a depth buffer stores distance with less and less precision the further out you go, and an empty pixel converted to 95 km, not 100. So every empty pixel looked like a wall 95 km away, and every planet beyond it was cut off there.</p>
+    <p>The fix is to ask the question before converting: test the raw value in the buffer, which is exact. All the planet effects now get their depth through one function:</p>
+<pre><code><span class="c">// SceneDepth.cginc</span>
+float SceneEyeDepth(float2 uv)
+{
+    float raw = SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, uv);
+    <span class="c">// Nothing drawn by the near camera: its depth is still the cleared value. Tested on the raw depth,</span>
+    <span class="c">// because as eye depth even an empty pixel read 95 km on a 100 km camera</span>
+    #if defined(UNITY_REVERSED_Z)
+    bool empty = raw &lt; 1.5e-7;
+    #else
+    bool empty = raw &gt; 1 - 1.5e-7;
+    #endif
+    if (_CameraSplit &gt; 0.5 &amp;&amp; empty)
+    {
+        return tex2D(_FarEyeDepth, uv).r;
+    }
+    return LinearEyeDepth(raw);
+}</code></pre>
+    <p>One more piece of the same bug: the code that skips effects for planets outside the view treated the near camera's 100 km as the edge of the world. It now ignores the near far plane.</p>
+  </div>
+
+  <section class="demo wide" aria-labelledby="depth-title">
+    <h3 id="depth-title">Try it: which depth does an effect read?</h3>
+    <p>Majeric asked for this problem to be explained interactively. Move the nearest surface along one pixel's ray, and pick how the view is drawn. The 95 km is the value we measured for an empty pixel.</p>
+    <canvas id="depth" width="900" height="300" aria-label="A log-scale distance axis with the near and far cameras' ranges, the true surface, and where the planet effect thinks the surface is"></canvas>
+    <div class="controls">
+      <label for="depth-d">Nearest surface on this ray <output id="depth-d-out"></output><input id="depth-d" type="range" min="0" max="100" step="0.5" value="62"></label>
+      <label for="depth-mode">The view <select id="depth-mode"><option value="one">One camera, 12,000 km</option><option value="eye">Two cameras, &ldquo;empty&rdquo; tested on eye depth</option><option value="raw" selected>Two cameras, &ldquo;empty&rdquo; tested on raw depth (the fix)</option></select></label>
+    </div>
+    <div class="readout" id="depth-readout"></div>
+  </section>
+
+  <div class="col">
+    <p><strong>Third, the stars were drawn over the sun and the planets.</strong> Both cameras drew the sky. The far camera drew the stars and then the planets over them, correctly; then the near camera, clearing only depth, drew the galaxy again over the top of everything. Now the star dome and the sky sphere sit out in the far camera's range, and only it draws the sky.</p>
+    <p><strong>Fourth, a day later, a band round the sun.</strong> Seen from 27 km, the sun's glow had a bright band across it with straight edges. The glow is drawn on a flat quad through the sun's centre, and it's added as light. Within about 100 km of the sun, that quad crossed the 90&ndash;100 km strip that both cameras draw, so the glow was added twice there. Now the two cameras share the glow at one seam, at 95 km: each discards its half.</p>
+<pre><code><span class="c">// SunCorona.shader: the near camera draws the glow up to the seam, the far camera beyond it</span>
+float seam = _CameraSplitDistance * 0.95;
+bool nearCamera = abs(_ProjectionParams.z - _CameraSplitDistance) &lt; 1;
+bool farCamera = _ProjectionParams.y &gt; _CameraSplitDistance * 0.5;
+if ((nearCamera &amp;&amp; i.eyeDepth &gt;= seam) || (farCamera &amp;&amp; i.eyeDepth &lt; seam)) discard;</code></pre>
+    <p>That one is fixed and waiting for Majeric's look.</p>
+
+    <h2>Checking it</h2>
+    <p>A change to the camera is a change to everything, so it was checked against the old camera, not by eye alone. The review tools that render stills (<code>SceneCapture</code>, <code>FairWeatherReview</code>) now render through both cameras, and keep a single-camera option, so the same view can be taken both ways. Humble Abode from 180 km, the gas giant from 300 km, the sun from 630 km and the sky from the ring all matched. The physics suite passed too.</p>
+  </div>
+
+  <div class="pair wide">
+    <div class="compare" data-left="One" data-right="Two">
+      <img src="img/camera/ha_split.jpg" alt="Humble Abode from space drawn with two cameras: clouds, oceans, a blue atmosphere rim and green and red aurora at the pole">
+      <div class="over"><img src="img/camera/ha_single.jpg" alt="The same view of Humble Abode drawn with one camera"></div>
+    </div>
+    <div class="compare" data-left="One" data-right="Two">
+      <img src="img/camera/giant_split.jpg" alt="The Sleeping Giant, a purple gas giant, drawn with two cameras, a small moon to its left">
+      <div class="over"><img src="img/camera/giant_single.jpg" alt="The same view of the Sleeping Giant drawn with one camera"></div>
+    </div>
+  </div>
+  <div class="col">
+    <p class="files" style="text-align:center">Drag across: one camera and two. The clouds drift between the two renders; the atmospheres, oceans and aurora all stop where they should.</p>
+
+    <p>One thing wasn't tried again. The flicker on the station, told in <a href="spin-gravity.html">A World That Spins</a>, was fixed by switching the shadows from Stable Fit to Close Fit; the best guess then was that Stable Fit lost precision at this game's distances. With the shadowed view now only 100 km deep, Stable Fit might work again, and whether the old flicker is gone for good is an open question. That's still to test.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>A bug that won't show in a capture needs a view that shows it every time. Then it's a bug you can test.</li>
+      <li>Switch things off one at a time. When nothing you turn off changes the picture, look underneath it.</li>
+      <li>A camera's far plane is also a shadow setting. Give shadows a camera of their own.</li>
+      <li>Two cameras must share everything but their range, or their depths won't line up.</li>
+      <li>Ask &ldquo;is anything here?&rdquo; of the raw depth. Converted to a distance, empty can look like 95 km.</li>
+      <li>Anything both cameras draw is drawn twice. Give it one seam.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="glitches.html"><small>Previous</small>Ghosts in the Frame</a>
+      <a class="next" href="hud.html"><small>Next</small>The Heads-Up Display</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System and his planet effects. The &ldquo;before&rdquo; screenshot is from the investigation. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>
+<script>
+(function () {
+  // SceneDepth.cginc in one pixel: the near camera covers 0.1 m to 100 km, the far one 90 km to 40,000 km. Where the
+  // near camera drew nothing, the effect should read the far camera's depth. Tested on eye depth, an empty pixel read
+  // 95 km (measured in the game), so the effect saw a wall there.
+  function css(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  var cv = document.getElementById("depth"), dIn = document.getElementById("depth-d"), mIn = document.getElementById("depth-mode");
+  var MIN = 0, MAX = Math.log10(4e7) + 0.4;          // axis: 1 m to beyond 40,000 km
+  var NEAR = 1e5, FAR_START = 9e4, FAR_END = 4e7, ONE = 1.2e7, EMPTY_READ = 9.5e4;
+  function fmt(m) {
+    if (m < 1000) return m.toFixed(0) + " m";
+    return (m / 1000).toLocaleString("en-GB", { maximumFractionDigits: m < 1e4 ? 1 : 0 }) + " km";
+  }
+  function draw() {
+    var v = +dIn.value, nothing = v >= 100;
+    var d = nothing ? Infinity : Math.pow(10, 1 + v / 100 * (Math.log10(4e7) - 1));
+    document.getElementById("depth-d-out").textContent = nothing ? "nothing (empty sky)" : fmt(d);
+    var mode = mIn.value, seen, who;
+    if (mode === "one") {
+      seen = d <= ONE ? d : Infinity; who = "the one camera";
+    } else if (d < NEAR) {
+      seen = d; who = "the near camera";
+    } else if (mode === "eye") {
+      seen = EMPTY_READ; who = "the near camera (empty, but read as a distance)";
+    } else {
+      seen = d <= FAR_END ? d : Infinity; who = "the far camera, through _FarEyeDepth";
+    }
+    var right = (seen === d) || (seen === Infinity && (d === Infinity || (mode === "one" && d > ONE) || d > FAR_END));
+
+    var ctx = cv.getContext("2d"), W = cv.width, H = cv.height, L = 30, R = W - 20;
+    function X(m) { return L + (Math.log10(Math.max(1, m)) - MIN) / (MAX - MIN) * (R - L); }
+    ctx.fillStyle = css("--code-bg"); ctx.fillRect(0, 0, W, H);
+    ctx.font = "13px 'JetBrains Mono', monospace";
+    // the cameras' ranges
+    function bar(y, a, b, colour, label) {
+      ctx.fillStyle = colour; ctx.globalAlpha = 0.35; ctx.fillRect(X(a), y, X(b) - X(a), 26); ctx.globalAlpha = 1;
+      ctx.fillStyle = css("--muted"); ctx.fillText(label, X(a) + 6, y + 18);
+    }
+    if (mode === "one") bar(40, 1, ONE, css("--accent"), "one camera: shadows and effects, to 12,000 km");
+    else { bar(40, 1, NEAR, css("--accent"), "near camera: shadows, effects"); bar(76, FAR_START, FAR_END, css("--warm"), "far camera: no shadows"); }
+    // axis
+    ctx.strokeStyle = css("--line"); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L, 150); ctx.lineTo(R, 150); ctx.stroke();
+    ctx.fillStyle = css("--muted");
+    [[1, "1 m"], [1e3, "1 km"], [1e5, "100 km"], [1e7, "10,000 km"]].forEach(function (t) {
+      var x = X(t[0]); ctx.beginPath(); ctx.moveTo(x, 146); ctx.lineTo(x, 154); ctx.stroke(); ctx.fillText(t[1], x - 14, 172);
+    });
+    ctx.fillText("the camera", L - 4, 136);
+    // the ray, the real surface and what the effect sees
+    var end = d === Infinity ? R : X(d);
+    ctx.strokeStyle = css("--faint"); ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(L, 210); ctx.lineTo(R, 210); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = css("--muted"); ctx.fillText("this pixel's ray", L, 200);
+    if (d !== Infinity) { ctx.fillStyle = css("--warm"); ctx.fillRect(end - 3, 196, 6, 28); ctx.fillText("surface", end - 24, 240); }
+    var sx = seen === Infinity ? R : X(seen);
+    ctx.strokeStyle = right ? css("--good") : css("--bad"); ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(L, 262); ctx.lineTo(sx, 262); ctx.stroke();
+    ctx.fillStyle = right ? css("--good") : css("--bad");
+    ctx.fillText(seen === Infinity ? "the effect marches on: nothing here" : "the effect stops at " + fmt(seen), Math.max(L, Math.min(sx - 120, R - 320)), 288);
+    document.getElementById("depth-readout").innerHTML =
+      "<span>depth from <b>" + who + "</b></span><span>effect stops at <b>" + (seen === Infinity ? "nothing" : fmt(seen)) + "</b></span><span><b>" + (right ? "right" : "wrong: cut off") + "</b></span>";
+  }
+  dIn.addEventListener("input", draw); mIn.addEventListener("change", draw); draw();
+})();
+</script>

@@ -1,0 +1,164 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Space Elevator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>The solar system &middot; the space elevator</span>
+</nav>
+
+<header class="hero">
+  <img src="img/elevator/dock.jpg" alt="The ship parked on the space elevator's dock at night, lit by its own lamp, the dock's teal landing rings round it and the ribbon rising behind">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; The solar system</div>
+    <h1>The Space Elevator</h1>
+    <p class="dek">A ribbon from Humble Abode's equator up past geostationary height, and a dock where a ship can park. The obvious place for the dock turned out to be the one place a ship won't stay.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>15.8 km</b><span>geostationary radius, 9.8 km up</span></div>
+      <div><b>1.5 km</b><span>the dock sits below it</span></div>
+      <div><b>0.54 m/s&sup2;</b><span>what holds a ship on the pad</span></div>
+      <div><b>1.4 km</b><span>between the counterweight and the moon</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Game/SpaceElevator.cs</code> &middot; <code>PlanetRotation.cs</code> &middot; <code>Controllers/Ship.cs</code> (parking) &middot; <code>Game/UI/Hud/Hud.cs</code> (the dock marker) &middot; <code>Debug/PhysicsTests.cs</code></p>
+
+    <h2>Why the planets had to turn first</h2>
+    <p>One evening Majeric asked for twenty science-fiction or real space ideas to add. Three got picked: <a href="aurora.html">aurorae</a>, a <a href="ember.html">binary star</a>, and a space elevator.</p>
+    <p>A space elevator is a cable from the ground to orbit. Its top has to hang in a <strong>geostationary orbit</strong>: one that goes round in exactly one day, so it stays over the same spot while the planet turns beneath it. And Lague's planets didn't turn. A planet that doesn't spin has no geostationary orbit at all. So before anything could be built:</p>
+    <div class="said">
+      <p>&ldquo;We have to solve the spin problem for planets.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>That story is in <a href="physics.html">Standing on Moving Things</a>. It ended with Humble Abode turning once every 10 minutes on a 23&deg; tilt, as a kinematic body the physics engine knows is moving. Now there was an orbit to reach.</p>
+
+    <h2>Where geostationary is</h2>
+    <p>Stand on something turning with the planet and two things act on you. Gravity pulls you in, weaker the further out you are. The turning flings you outward, stronger the further out you are. Somewhere they cancel exactly, and that's geostationary height. Set the two equal and solve for the radius:</p>
+<pre><code><span class="c">// SpaceElevator.cs. Geostationary radius: r = (GM / w^2)^(1/3), with GM = g R^2</span>
+<span class="c">// (Humble Abode: g 12, R 6 km, a 600 s day: 15.8 km)</span>
+var mu = _body.surfaceGravity * _body.radius * _body.radius;
+_geo = Mathf.Pow(mu / (rotation.AngularSpeed * rotation.AngularSpeed), 1f / 3f);
+_top = _geo * (1 + counterweightBeyond);
+_dock = _geo - dockBelow;</code></pre>
+    <p>For Humble Abode that's 15.8 km from the centre, 9.8 km above the ground. The ribbon runs past it to a counterweight 35% further out, at 21.3 km, the way a real elevator's cable has to, so the weight beyond holds the cable taut.</p>
+
+    <h2>The obvious dock floats</h2>
+    <p>The elevator was also meant to be somewhere to park. The obvious place for a dock is at geostationary height itself: the top of the elevator, where an orbit and the ground agree.</p>
+    <p>But that's exactly the height where gravity and the turning cancel. A ship set down on a pad there weighs nothing. Nothing holds it on; the smallest nudge and it drifts off. And either side of that height, the leftover pull points <em>away</em> from it: below, towards the planet; above, out to space.</p>
+    <p>So the dock sits 1.5 km below geostationary height, and its pad faces out into space, the side a ship arrives from. There, gravity still wins by 0.54 m/s&sup2;, pulling a ship down onto the deck. It's a light touch, about a twentieth of the surface's gravity. A pad on the other side, facing the planet, would have its ship fall off it.</p>
+  </div>
+
+  <section class="demo wide" aria-labelledby="pull-title">
+    <h3 id="pull-title">Try it: where to put the dock</h3>
+    <p>The pull on something standing still on the elevator, gravity less the turning, from the ground up to the counterweight. Move the dock and see what holds a ship on it. Round numbers: g 12, a 6 km radius, a 600 s day (the game measures 0.54 m/s&sup2; at 1.5 km).</p>
+    <canvas id="pull" width="900" height="320" aria-label="A graph of the net pull towards the planet against height, crossing zero at geostationary height, with the dock marked"></canvas>
+    <div class="controls">
+      <label for="pull-below">Dock below geostationary height <output id="pull-below-out"></output><input id="pull-below" type="range" min="0" max="6000" step="100" value="1500"></label>
+    </div>
+    <div class="readout" id="pull-readout"></div>
+  </section>
+
+  <div class="col">
+    <h2>Building it</h2>
+    <p>There's only one line on a planet a cable can hang straight up from: the equator. Anywhere else, the turning would swing it towards the equator. So the builder looks around the equator for a site, firing a ray down every 5&deg; (72 of them) and keeping the best: land at least 20 m above the sea, nearly flat, and scored by height times flatness.</p>
+    <p>Everything is then made in code at load, as part of the planet's own turning body. That's what keeps the dock hanging still over the base: it isn't in orbit, it's attached.</p>
+    <ul>
+      <li><strong>The base</strong>, a broad white drum 180 m across with a band of glass, stepping up to the ribbon's anchor.</li>
+      <li><strong>The ribbon</strong>, a flat band 6 m wide, edge on to the turning, with lights on both faces every 250 m.</li>
+      <li><strong>The dock</strong>, a hub on the ribbon with a round deck 140 m across, rimmed with 24 lights, a landing ring laid on it, and a glass habitat ring below. (The habitat has no inside yet.)</li>
+      <li><strong>The counterweight</strong>, a dark mass at the ribbon's end.</li>
+      <li><strong>Three climbers</strong>, boxy lit cars clasping the ribbon, riding up and down between the base and the dock at 90 m/s, easing in and out at each end.</li>
+    </ul>
+  </div>
+
+  <div class="pair wide">
+    <figure><img src="img/elevator/base.jpg" alt="From the ground at night: a green hill in the corner, and a thin dark line rising straight up through the stars, marked by two small lights"><figcaption>From near the base at night: the ribbon is a dark line against the stars, found by its lights.</figcaption></figure>
+    <figure><img src="img/elevator/dock_outside.jpg" alt="The dock seen from out in space: a dark disc with small teal lights round its rim, a teal-lit deck, and the ribbon rising from its middle"><figcaption>The dock from space, the ribbon through its middle.</figcaption></figure>
+  </div>
+
+  <div class="col">
+    <h2>Docking, and the test that measured wrong</h2>
+    <p>A ship on the dock parks the way it parks on any turning ground: once it's stopped sliding and rocking, the parking lock holds it in the planet's frame. The dock found one gap in that. In a pull this weak, a slightly crooked ship righted itself so slowly that it looked settled, and the lock could take it for parked before it was level. Now a ship parks only once it's level with the ground under it.</p>
+    <p>Physics changes get a test in this project, so docking got one: &ldquo;Dock at the space elevator&rdquo;, the suite's seventh. Set the ship down on the deck, wait, and measure how far its skids are from the deck, and its tilt, in the planet's frame.</p>
+    <p>The test failed at first, and the ship was fine. The bugs were both in the measuring. The first version checked the ship's <em>pivot</em> against the deck, and the pivot sits well above the skids, so a perfectly parked ship looked like it was hovering. The second measured the tilt against &ldquo;up&rdquo; as it was before the wait. But Humble Abode turns 8.4&deg; in that time, and the dock with it, so a perfectly parked ship looked tilted by the planet's own turning. The test now measures the skids, against up as it is at the end. Skids 0.07 m from the deck, tilt 0.9&deg;. All seven tests pass.</p>
+    <p>One more thing turned up once Majeric flew it. The cockpit marks &ldquo;Elevator dock&rdquo; once Humble Abode is <a href="telescope.html">charted</a>, and at first that marker was on the HUD all the time, from anywhere in the system. Now it only shows with Humble Abode locked, or within 100 km of the dock.</p>
+
+    <h2>Could the moon hit it?</h2>
+    <p>Humble Abode has a moon, Constant Companion, and the counterweight reaches 21.3 km out. Majeric asked the natural question: could they collide?</p>
+    <p>It was checked, not guessed. Eight hours were simulated forward from the live game state, with the sun, Ember, the twins, Cyclops and Watchful Eye all pulling. The moon's centre stayed between 24.2 and 25.2 km from the planet's, steady, so its surface never comes closer than 22.7 km. The counterweight's tip is at 21.3 km. That's 1.4 km clear.</p>
+    <p>Tight, but clear. If anything ever moves the moon in, the counterweight gets shorter: it's one setting, <code>counterweightBeyond</code>, 0.35 today.</p>
+  </div>
+
+  <figure class="wide"><img src="img/elevator/planet.jpg" alt="Humble Abode from high above: a dark globe with pale clouds, a blue atmosphere rim and faint aurora at its edges, against the stars"><figcaption>Humble Abode from out along the elevator. At this distance the ribbon is too thin to see.</figcaption></figure>
+
+  <div class="col">
+    <h2>What's next</h2>
+    <p>Today the dock is only somewhere to land, and the climbers are scenery. The next step is to make a climber rideable, like the <a href="monorail.html">monorail</a> cars: a kinematic body that's also a turning frame you can stand in, with a place to board at the base. Then you could park at the dock and ride down. In <a href="gameplan.html">the new gameplan</a>, turning the elevator on is one of the puzzles, and the ship is waiting at the top.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>A geostationary orbit needs a planet that turns. Solve spin first.</li>
+      <li>Geostationary radius: set gravity equal to the turning, <code>r = &#8731;(gR&sup2;/&omega;&sup2;)</code>.</li>
+      <li>At that height nothing weighs anything. Dock just below it, with the pad facing out, where gravity still wins a little.</li>
+      <li>A cable hangs straight only from the equator. Build it as part of the turning planet and it stays put.</li>
+      <li>When a test fails, check the measuring before the thing measured: which point, and which &ldquo;up&rdquo;, and when.</li>
+      <li>&ldquo;Could it collide?&rdquo; is a simulation, not a guess.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="solar-system.html"><small>Previous</small>A Bigger Solar System</a>
+      <a class="next" href="ember.html"><small>Next</small>A Second Sun</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Geostationary orbits are standard orbital mechanics; the numbers are from the project's own tests and simulations. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>
+<script>
+(function () {
+  // Net pull towards the planet on something turning with it: g R^2 / r^2 - w^2 r (SpaceElevator.DockPull, with the
+  // pad 26 m above the dock's centre). Round numbers from SpaceElevator.cs's comment: g 12, R 6 km, a 600 s day.
+  function css(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  var g = 12, R = 6000, w = 2 * Math.PI / 600, mu = g * R * R, geo = Math.cbrt(mu / (w * w)), top = geo * 1.35;
+  var cv = document.getElementById("pull"), bIn = document.getElementById("pull-below");
+  function net(r) { return mu / (r * r) - w * w * r; }
+  function draw() {
+    var below = +bIn.value, pad = geo - below + 26, a = net(pad);
+    document.getElementById("pull-below-out").textContent = (below / 1000).toFixed(1) + " km";
+    var ctx = cv.getContext("2d"), W = cv.width, H = cv.height, L = 60, Rr = W - 20, T = 20, B = H - 40;
+    function X(r) { return L + (r - R) / (top - R) * (Rr - L); }
+    var ymax = 3, ymin = -1;
+    function Y(v) { return T + (ymax - Math.max(ymin, Math.min(ymax, v))) / (ymax - ymin) * (B - T); }
+    ctx.fillStyle = css("--code-bg"); ctx.fillRect(0, 0, W, H);
+    ctx.font = "13px 'JetBrains Mono', monospace";
+    ctx.strokeStyle = css("--line"); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(L, Y(0)); ctx.lineTo(Rr, Y(0)); ctx.stroke();
+    ctx.fillStyle = css("--muted");
+    ctx.fillText("towards the planet", L + 4, T + 12); ctx.fillText("out to space", L + 4, B - 4);
+    ctx.fillText("0", L - 18, Y(0) + 4);
+    [0, 5, 10, 15].forEach(function (km) { var x = X(R + km * 1000); ctx.fillText(km + " km up", x - 20, H - 14); });
+    // the curve
+    ctx.strokeStyle = css("--accent"); ctx.lineWidth = 3; ctx.beginPath();
+    for (var i = 0; i <= 300; i++) { var r = R + (top - R) * i / 300, x = X(r), y = Y(net(r)); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+    ctx.stroke();
+    // geostationary and the dock
+    ctx.strokeStyle = css("--faint"); ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(X(geo), T); ctx.lineTo(X(geo), B); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = css("--muted"); ctx.fillText("geostationary", X(geo) + 6, T + 30);
+    ctx.fillStyle = css("--warm"); ctx.beginPath(); ctx.arc(X(pad), Y(a), 7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillText("dock", X(pad) - 44, Y(a) - 10);
+    var drop = a > 0.001 ? Math.sqrt(2 / a) : Infinity;
+    document.getElementById("pull-readout").innerHTML =
+      "<span>pull on the pad <b>" + a.toFixed(2) + " m/s&sup2;</b></span><span><b>" + (a / g * 100).toFixed(1) + "%</b> of the surface's gravity</span>" +
+      "<span>a ship 1 m up lands in <b>" + (drop === Infinity ? "never: it floats" : drop.toFixed(1) + " s") + "</b></span>";
+  }
+  bIn.addEventListener("input", draw); draw();
+})();
+</script>

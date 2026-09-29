@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escape the Solar System · The Gameplan</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<link rel="stylesheet" href="gameplan.css">
+</head>
+<body>
+<nav class="topbar" aria-label="Journal"><a href="index.html">← Development journal</a><span>28 September 2026 · A plan for what comes next</span></nav>
+<header class="hero">
+  <img src="img/hub/hero.jpg" alt="Fair Weather’s gardens and towers curve up into the sky inside the ring station">
+  <div class="hero-text"><div class="eyebrow">The gameplan · Working design</div><h1>Escape the Solar System</h1><p class="dek">Everybody left. You slept through it. There are animals to find, a ship to fix, and one last way out.</p></div>
+</header>
+<main class="page">
+<div class="col">
+  <p class="dek">The solar system is becoming an escape room. Its locks are broken infrastructure, its clues are scattered across worlds, and its final door is a wormhole we have to open ourselves.</p>
+  <div class="said"><p>“I'm beginning to think that this is a game where you escape an invading force by solving puzzles to exit to the wormhole (and destroying it so the invading force can't find you).”</p><cite>Majeric · the idea that ties the list together</cite></div>
+  <p>There is a pleasingly silly beginning here: civilisation evacuated, and somehow we were left asleep. The exact mishap is still open. What matters is waking up to places built for people who are no longer there, then learning how to make those places work again.</p>
+  <p>This entry captures the new plan, not a record of finished features. The route and examples below are a <strong>proposed arrangement</strong> of the ideas. The opening story, puzzle order, invasion rules and final wormhole mechanism are still design decisions.</p>
+  <nav class="contents" aria-label="In this article"><a href="#journey">The journey</a><a href="#crew">The crew</a><a href="#animals">The stragglers</a><a href="#worlds">The worlds</a><a href="#foundation">The foundations</a><a href="#build">The build order</a></nav>
+  <h2 id="journey">01 / A whole system of locked doors</h2>
+  <p>Progress is measured in places understood. Bring a dormant system back to life, gain a new capability, and use it to reach the next mystery. The length of the escape is the number of celestial bodies in that chain. Fair Weather gets to be a substantial chapter, with several puzzles of its own.</p>
+</div>
+<section class="demo wide" aria-labelledby="route-title">
+  <div class="eyebrow">Explore the proposed route</div><h3 id="route-title">From a silent elevator to the last door</h3>
+  <p>Select a stop to see its obstacle, action and payoff. This is a narrative diagram, not an orbital chart or a fixed puzzle order.</p>
+  <div id="route" class="route" aria-label="Journey stops"></div>
+  <div id="route-detail" class="detail" aria-live="polite"></div>
+  <div class="mode-row"><span id="mode-label">The same adventure, two moods</span><div role="group" aria-labelledby="mode-label"><button type="button" data-mode="pressure" aria-pressed="true">Under pressure</button> <button type="button" data-mode="cozy" aria-pressed="false">Cozy escape</button></div></div>
+  <p id="mode-copy" class="mode-copy" aria-live="polite"></p>
+</section>
+<div class="col">
+  <h3>Pressure comes from pursuit</h3>
+  <p>The invading force supplies urgency. It does not turn the game into a combat simulator. In cozy mode, the same puzzles and escape remain, without that time pressure. Whether pursuit advances continuously or at milestones—and what happens if it catches up—needs a deliberate decision before balancing the journey.</p>
+  <p>A gun, if one appears at all, belongs to a single puzzle: it defeats the one thing blocking the way, then immediately shorts out. That is an optional idea, not the start of an arsenal or a combat progression.</p>
+  <h3>The last door must disappear behind us</h3>
+  <p>Far beyond the familiar routes lies a small station. Perhaps there is no wormhole until we make one. The destination is another solar system; the visual ambition is the strange, spherical passage of <em>Interstellar</em>. The wormhole itself must not be chartable with the telescope.</p>
+  <p>A useful proposed distinction: clues or communications can lead to the generator station, while the telescope never registers the passage as a celestial body. Once everyone is through, the connection must be destroyed or sealed so the pursuers cannot follow. How to trigger that safely from the far side is one of the finale’s unresolved puzzles.</p>
+</div>
+<figure class="wide"><img loading="lazy" src="img/system/elevator.jpg" alt="Existing space elevator in the solar system"><figcaption>The elevator already gives the journey a physical direction: up. The plan adds the ride, a place to park, and a ship waiting at the top. Existing project image; planned interactions are not demonstrated here.</figcaption></figure>
+<div class="col">
+  <h2 id="crew">02 / A ship with room for people</h2>
+  <p>Multiplayer changes the shape of the ship. A cramped cockpit has to become a shared working space, with room to move between four stations. Each role should contribute something understandable to the escape.</p>
+</div>
+<section class="demo wide" aria-labelledby="crew-title"><div class="eyebrow">Explore the crew stations</div><h3 id="crew-title">Four ways to help us get home</h3><div class="station-buttons" id="stations" aria-label="Ship stations"></div><div class="detail" id="station-detail" aria-live="polite"></div><p class="footnote">Proposed solo rule: one player can move between all stations. Puzzle timing should not silently require four people.</p></section>
+<div class="col">
+  <p>Damage gives the fourth station a purpose. An engine failure, a broken telescope or a communications outage becomes a small repair puzzle. We are maintaining a vulnerable home, not servicing a warship. The failure and recovery rules should keep repairs interesting without leaving a solo player permanently stranded.</p>
+  <h2 id="animals">03 / Nobody gets left behind twice</h2>
+  <p>The animals are the second thread through the journey. Each one was missed for a cute, funny reason, revealed when we find it. Their stories can become clues, and their rescues can be part of the puzzles rather than a separate collection exercise.</p>
+  <p>The ship’s communications array could detect their proximity signals. A stronger, faster beep leads us towards the destination; a recoverable handheld communicator then takes the search from the ship to the ground. That gives the handheld its own small unlock puzzle.</p>
+</div>
+<section class="demo wide" aria-labelledby="signal-title"><div class="eyebrow">An interaction sketch · invented distances</div><h3 id="signal-title">From a signal to a small passenger</h3><p>Move closer to see how proximity could be communicated visually as well as through louder, faster beeps. This sketch is silent.</p><label for="distance">Distance to the animal’s beacon: <output id="distance-out">600 m</output></label><input id="distance" type="range" min="0" max="1000" value="600" step="10"><div class="signal-track"><div id="signal-fill"></div></div><p id="signal-copy" aria-live="polite"></p><details><summary>One possible rescue story</summary><p>A small passenger slept in a warm equipment locker during the evacuation. An intermittent maintenance transmission hides its beacon. Restore communications, isolate the signal, then use the handheld to find the correct locker. This is an illustrative puzzle, not established story.</p></details></section>
+<div class="col">
+  <p>One decision remains: are all rescues required to escape, or can we leave with an incomplete passenger list? That choice affects the ending, the pressure mode and how forgiving the whole adventure feels.</p>
+  <h2 id="worlds">04 / Places that earn their place</h2>
+  <h3>Fair Weather: the big chapter</h3>
+  <p>The centre becomes the control station, with a docking port. An elevator in a spindle carries us to it. Restoring the solar array unfolds the panels and powers the station: a puzzle whose reward is visible across the whole structure. Docking, travel through the station and access to the controls should form a coherent route.</p>
+  <h3>Cyclops: one city, under one dome</h3>
+  <p>One large, explorable domed city is enough. Enter through an airlock that is itself a puzzle. Once inside, there may be another puzzle; its purpose and reward are still open. The dome gives the arrival a clear promise: there is a place in there, and we can get inside it.</p>
+  <h3>The gas giant: a room in the weather</h3>
+  <p>At least one escape-room location sits inside a gas giant’s atmosphere. Wind should push the ship around and make approach harder. A little ship shake sells the weather, while actual forces make the pilot work. A proposed comfort setting can reduce camera shake without removing the flight challenge.</p>
+  <h3>Ember: light outside, volume inside</h3>
+  <p>Ember should emit light and have the same kind of under-surface volume as the Sun. That means two distinct checks: nearby objects receive its light, and crossing the surface reveals a convincing interior. “Same volume” is interpreted here as matching the Sun’s interior treatment; exact scale and visual tuning remain to be settled.</p>
+  <h2 id="foundation">05 / Make the world dependable</h2>
+  <p>The larger story rests on some very practical work. A journey built around observation cannot afford a recurring graphical glitch. A puzzle built around travel needs an elevator we can actually ride and park on.</p>
+  <div class="callout"><p><strong>The graphical glitch is back, and more frequent.</strong> First capture a repeatable case with camera position, body, lighting and load state. Compare it with the <a href="glitches.html">existing glitch journal</a>, but do not assume the old cause has returned. Completion means reproducing the failure, fixing it, and checking that same case again.</p></div>
+  <h3>A dedicated orbital workbench</h3>
+  <p>Build an Editor tool separate from the Scene view: a readable solar-system overview with orbital paths and editable planetary orbital properties. It should make relationships easy to inspect without fighting the ordinary scene camera. Proposed safeguards include an explicit preview, undoable edits and closest-approach checks before committing a change.</p>
+  <details><summary>Could the moon hit the elevator dock?</summary><p><strong>Unverified.</strong> This article does not establish whether the current trajectories intersect. The check must use the actual moon and dock motion, their collision extents, and the whole elevator structure—not just two orbit lines in a still image.</p><p>Proposed validation: sweep relative motion over a stated simulation horizon, measure minimum surface clearance and relative speed, then repeat around close approaches with smaller time steps. Record the tested horizon and safety margin. A positive result over that window is evidence for that window, not a guarantee for all time.</p></details>
+  <h3>The elevator needs to stay findable</h3>
+  <p>Its HUD marker should be permanent. Riding, parking, leaving and returning should all work while the platform and world move. The ship at the top gives the first ascent a memorable payoff.</p>
+  <h2>06 / Give the adventure a front door</h2>
+  <p>A frontend turns a scene we run into a game we can return to. It needs a splash screen, home screen, settings, the partly existing pause menu, a loading screen and a shared confirmation dialog that can appear over any screen.</p>
+</div>
+<section class="demo wide" aria-labelledby="screens-title"><h3 id="screens-title">The proposed screen flow</h3><ol class="screen-flow"><li><b>Splash</b><span>Introduce the game.</span></li><li><b>Home</b><span>Start, continue, or open settings.</span></li><li><b>Loading</b><span>Cover the blank world-initialisation period.</span></li><li><b>Playing ↔ Pause</b><span>Resume, adjust settings, or return home.</span></li></ol><p><strong>Across the flow:</strong> Settings includes a checkbox for debug tools, including number-key planetary teleports. Confirmation appears above the current screen, receives input first, and returns focus when dismissed.</p><p><strong>Returning matters:</strong> Save the world state and restore the journey—puzzle progress, ship position and damage, upgrades, passengers, mode and, if applicable, pursuit progress. These are proposed save requirements to verify together, not just a saved player coordinate.</p></section>
+<div class="col"><h2 id="build">07 / Build one escape before building all of it</h2><p>The order below is a suggested implementation sequence, not a schedule. First make the world trustworthy. Then prove a small playable chain: restore the elevator, reach the ship, solve a station puzzle, rescue an animal, save and return. Expand the journey once that loop holds together.</p><p>Use the checklist to mark what you have reviewed in this plan. These are <strong>reading marks, not implementation status</strong>. They stay in this browser when storage is available.</p></div>
+<section class="demo wide" aria-labelledby="check-title"><h3 id="check-title">The complete planning checklist</h3><p id="review-count" aria-live="polite"></p><div id="checklist"></div><button type="button" id="clear-review">Clear reading marks</button><p id="storage-note" class="footnote"></p></section>
+<div class="col"><h2>The feeling to protect</h2><p>We wake up late, learn how the abandoned world works, and gather its forgotten passengers. The ship becomes a place we care for together. Every repaired machine opens another possibility. At the end, we take everyone we can through one impossible door, and close it behind us.</p><div class="said"><p>“An ‘escape solar system’.”</p><cite>The design in four words</cite></div><nav class="pager"><a href="solar-system.html"><small>The world so far</small>A Bigger Solar System</a><a href="index.html" class="next"><small>Back to</small>The development journal</a></nav><p class="credit">Game direction and ideas by Majeric. Article arrangement and interactive sketches prepared with Codex. Images from the existing development journal. This is a working plan, dated 28 September 2026.</p></div>
+</main>
+<script src="journal.js"></script><script src="gameplan.js"></script>
+</body></html>

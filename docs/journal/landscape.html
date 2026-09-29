@@ -167,6 +167,13 @@
   <figure class="wide"><img src="img/land/mountain.jpg" alt="A brown mountain rising against the wall, the ring curving away above it"><figcaption>Mount Harting, 165 m, beside the 160 m wall.</figcaption></figure>
 
   <div class="col">
+    <h2>Checking every run</h2>
+    <p>A generator this size can break something far from where you're looking. So a ninth node now runs after the others and writes a report, <code>validation.txt</code>. It checks three things: paths steeper than 1 in 8, whether every town can be reached on foot (or by monorail), and which planned plots failed to fit.</p>
+    <p>Its first run found two walkway networks cut off from the rest. Footbridges and stairs ended at their feet without joining a path, so a whole neighbourhood could only be reached by jumping. Every stair, bridge and footbridge end now grows a short path spur to the nearest way. The latest run: 97% of the walkways are one network, and every station is on it. It also lists 39 paths steeper than 1 in 8, the worst two on mountain trails, and 1,107 plots that didn't fit, mostly villas and hangars. Those are for the district pass to decide on.</p>
+    <p>Paths are now built as decks rather than painted on, and every building door gets a path of its own to the nearest way. Where a raised walkway turns sharply or two meet, a round landing replaces the corner, which also gave the ship one less thing to snag on (<a href="physics.html">the physics entry</a>).</p>
+  </div>
+  <figure class="wide"><img src="img/land/landings.jpg" alt="Raised white walkways crossing the canal on piers, meeting at a round landing, over a park with a fountain and café umbrellas"><figcaption>Raised walkways over the canal, with a round landing where two meet.</figcaption></figure>
+  <div class="col">
     <h2>Recap</h2>
     <ol>
       <li>Measure the target against the real space before building anything.</li>
@@ -176,7 +183,7 @@
       <li>Nature grows in patches; people plant along lines and round places. Almost never scatter.</li>
       <li>Check every run by eye: maps of the whole ring, and a render of each kind of place.</li>
     </ol>
-    <p>Still to do: validation after each run (slopes along paths, every town reachable on foot), paths built as decks rather than painted, and a look-and-feel pass on each district.</p>
+    <p>Still to do: a look-and-feel pass on each district.</p>
 
     <nav class="pager" aria-label="More entries">
       <a href="spin-gravity.html"><small>Previous</small>A World That Spins</a>

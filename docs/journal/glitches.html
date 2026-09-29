@@ -33,10 +33,10 @@
 <main class="page">
   <div class="col">
     <div class="glance">
-      <div><b>12</b><span>glitches in this entry</span></div>
+      <div><b>14</b><span>glitches in this entry</span></div>
       <div><b>391 &rarr; 0</b><span>flickering stars, one fix</span></div>
       <div><b>42 &rarr; 2.1</b><span>MB, one scene file</span></div>
-      <div><b>3</b><span>still open</span></div>
+      <div><b>2</b><span>still open</span></div>
     </div>
 
     <h2>Why these are hard</h2>
@@ -200,11 +200,18 @@
     <p>The same flag had a happier side. Without it, generated meshes were being written into the scene files: <code>RealSolarSystem</code> was 42 MB and became 2.1 MB once they were marked <code>DontSave</code>, which is where the numbers at the top come from.</p>
     <div class="verdict"><b>Fixed</b>Materials created once, textures destroyed as well as released, generated meshes destroyed when their owner goes. Four of these are <a href="lague-fixes.html#f1">in the fixes list</a>.</div>
 
-    <p class="case">Case 12 &middot; Still open</p>
+    <p class="case">Case 12 &middot; Fair Weather</p>
+    <h2>The shadow that followed you</h2>
+    <p>For weeks, a dark smudge trailed the astronaut and the ship around Fair Weather by day, and never showed up in a capture. Once Majeric found a view that showed it every time, the cause turned out to be the camera's far plane: 12,000 km deep, so the shadow map had almost no resolution near the eye. The fix split the view between two cameras, and then every effect that reads depth had to learn which camera drew each pixel. That story, with an interactive demo, is <a href="camera-split.html">Two Cameras</a>.</p>
+
+    <p class="case">Case 13 &middot; A second sun</p>
+    <h2>The black star</h2>
+    <p>The companion star Ember broke twice on the way in: its first launch turned every orbit into NaN through a cross product of two parallel vectors, and its second showed a glow round a star with no surface, because it was copied from the sun before the sun's mesh existed. Both are told in <a href="ember.html">A Second Sun</a>.</p>
+
+    <p class="case">Case 14 &middot; Still open</p>
     <h2>The ones we haven't caught</h2>
     <p>Not every ghost has been caught. These are on the list:</p>
     <ul>
-      <li><strong>A shadow that follows the player and the ship,</strong> mostly by day, on Fair Weather. It appeared after the switch to Close Fit shadows, which refits the shadow map to the camera every frame and is the prime suspect. It hasn't shown up in any capture yet.</li>
       <li><strong>Humble Abode's ground, gone orange-brown.</strong> Seen once from orbit, blotchy and wrong; green again the next time. Cause unknown.</li>
       <li><strong>Jupiter as a shimmering speck.</strong> At a distance the planet covers about 25 pixels, but its clouds are still marched through noise far finer than a pixel, so each frame samples different detail and it sparkles. The plan is a lit disc that keeps the gradient into shadow and fades into the full render as you approach. Designed, not built.</li>
     </ul>
@@ -218,11 +225,12 @@
       <li>Draw order is a design decision. Screen effects that run &ldquo;between&rdquo; opaque and transparent objects decide what can cover what.</li>
       <li>Samples that can see themselves make feedback loops. Take the minimum, or don't sample yourself.</li>
       <li>In the editor, everything you create per frame, you must destroy.</li>
+      <li>A camera's far plane is also a shadow setting. Give shadows their own camera.</li>
     </ol>
 
     <nav class="pager" aria-label="More entries">
       <a href="physics.html"><small>Previous</small>Standing on Moving Things</a>
-      <a class="next" href="hud.html"><small>Next</small>The Heads-Up Display</a>
+      <a class="next" href="camera-split.html"><small>Next</small>Two Cameras</a>
     </nav>
     <p class="credit">Built on Sebastian Lague's Solar System. Screenshots marked as bugs are the ones Majeric sent while reporting them. Written by Majeric and Claude.</p>
   </div>

@@ -1,5 +1,5 @@
 <meta charset="utf-8">
-<title>Majeric Solar System Journal</title>
+<title>Heliopause Journal</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -37,7 +37,7 @@
 <header class="hero">
   <img src="img/hub/hero.jpg" alt="Fair Weather from above: white towers, glass domes and parkland along a blue canal, with the monorail station and the ring curving up into space">
   <div class="hero-text">
-    <div class="eyebrow">Majeric Solar System &middot; Development journal</div>
+    <div class="eyebrow">Heliopause &middot; Development journal</div>
     <h1>What We Built on Lague's Solar System</h1>
   </div>
 </header>
@@ -49,6 +49,7 @@
       <p>It's written for the same people who watch Lague's videos: comfortable with C# and Unity, curious about shaders, physics and procedural generation, and happy to see the failures along with the results. Each entry uses the real code, the target images we aimed at, and screenshots from the sessions where the work happened.</p>
     </div>
     <div class="about">
+      <a href="gameplan.html"><b>Escape the Solar System</b><span>The new gameplan: an interactive route through puzzles, forgotten animals, a shared ship, and one last way out.</span></a>
       <a href="lague-fixes.html"><b>Fixes to Lague's Baseline</b><span>Twelve bug fixes that would work in the original project on their own: leaks, stutters, a 14 MB scene file, flickering stars.</span></a>
       <a href="how-we-use-ai.html"><b>How We Use AI</b><span>AI writes the code; human artists made the art. Where we drew that line, and the credits.</span></a>
     </div>
@@ -95,11 +96,27 @@
       </a>
       <a class="card" href="solar-system.html">
         <div class="pic"><img src="img/hub/system.jpg" alt="The ship in orbit round the gas giant Sleeping Giant"></div>
-        <div class="body"><h3>A Bigger Solar System</h3><p>Scaling without breaking orbits, the Sleeping Giant and its moons, our own solar system in miniature, and getting around it all.</p><span class="state">Read</span></div>
+        <div class="body"><h3>A Bigger Solar System</h3><p>Scaling without breaking orbits, the Sleeping Giant and its moons, our own solar system in miniature, and ways to get around it all.</p><span class="state">Read</span></div>
+      </a>
+      <a class="card" href="space-elevator.html">
+        <div class="pic"><img src="img/hub/elevator.jpg" alt="The ship parked on the space elevator's dock at night, teal landing rings round it"></div>
+        <div class="body"><h3>The Space Elevator</h3><p>A ribbon from Humble Abode's equator past geostationary height, and why the dock sits 1.5 km below it.</p><span class="state">Read</span></div>
+      </a>
+      <a class="card" href="ember.html">
+        <div class="pic"><img src="img/hub/ember.jpg" alt="Ember, an orange-red star with a red glow, beside the Milky Way"></div>
+        <div class="body"><h3>A Second Sun</h3><p>Ember, a red dwarf companion on a stable orbit, and the two launches that went wrong: every orbit NaN, then a black star.</p><span class="state">Read</span></div>
+      </a>
+      <a class="card" href="cats.html">
+        <div class="pic"><img src="img/hub/cats.jpg" alt="The ship's cabin with small white cats asleep along its sides"></div>
+        <div class="body"><h3>Cats to Rescue</h3><p>Twelve cats hidden round the system, and a sleeping pose built from a skeleton that never had one.</p><span class="state">Read</span></div>
+      </a>
+      <a class="card" href="ship.html">
+        <div class="pic"><img src="img/hub/ship.jpg" alt="The ship parked on Fair Weather's pad, its iris door open and gangplank down"></div>
+        <div class="body"><h3>A Ship for Four</h3><p>Lague's ship rebuilt by a Blender script: four stations, an iris door you can walk through, a gangplank under the belly, and a pad that wouldn't let it park.</p><span class="state">Read</span></div>
       </a>
       <a class="card" href="sun.html">
         <div class="pic"><img src="img/hub/sun.jpg" alt="The sun: a yellow-white disc darkening to orange at the edge, with a soft glow"></div>
-        <div class="body"><h3>The Sun, Twice</h3><p>A stylised sun built to a target, then rebuilt from how the real one looks: granulation, limb darkening, sunspots.</p><span class="state">Read</span></div>
+        <div class="body"><h3>The Sun, Twice</h3><p>A stylised sun built to a target, then rebuilt from how the real one looks: granulation, limb darkening, sunspots, and a glowing ocean inside.</p><span class="state">Read</span></div>
       </a>
       <a class="card" href="aurora.html">
         <div class="pic"><img src="img/hub/aurora.jpg" alt="Green and red aurorae ringing Humble Abode's pole, seen from orbit"></div>
@@ -110,7 +127,7 @@
 
   <section class="band" aria-labelledby="band-player">
     <h2 id="band-player">Under the hood</h2>
-    <p>The problems that cut across everything: physics on moving ground, the rendering glitches, and knowing where you are.</p>
+    <p>The problems that cut across everything: physics on moving ground, the rendering glitches, the cameras, knowing where you are, and sound.</p>
     <div class="cards">
       <a class="card" href="physics.html">
         <div class="pic"><img src="img/hub/walking.jpg" alt="The astronaut on a planet at sunset, with the debug view of its capsule"></div>
@@ -118,11 +135,35 @@
       </a>
       <a class="card" href="glitches.html">
         <div class="pic"><img src="img/hub/glitches.jpg" alt="Saturn with its rings, after the fix that stopped them erasing the planet"></div>
-        <div class="body"><h3>Ghosts in the Frame</h3><p>Every graphics glitch: stars that argued with each other, clouds in slices, a sun shining through a planet, rings that erased Saturn.</p><span class="state">Read</span></div>
+        <div class="body"><h3>Ghosts in the Frame</h3><p>Every graphics glitch: stars that argued with each other, clouds in slices, a sun shining through a planet, rings that erased Saturn, a shadow that followed you.</p><span class="state">Read</span></div>
+      </a>
+      <a class="card" href="camera-split.html">
+        <div class="pic"><img src="img/hub/camera.jpg" alt="The ship on Fair Weather's pad by day, its skids' shadows sharp on the deck"></div>
+        <div class="body"><h3>Two Cameras</h3><p>A shadow that followed you, traced to a 12,000 km far plane, and everything that broke when the view was split in two.</p><span class="state">Read</span></div>
       </a>
       <a class="card" href="hud.html">
         <div class="pic"><img src="img/hub/hud.jpg" alt="The helmet HUD on Fair Weather: environment and suit panels, a compass and body markers"></div>
         <div class="body"><h3>The Heads-Up Display</h3><p>A glowing teal HUD for the helmet and the cockpit that makes its own bloom and reads everything from the simulation.</p><span class="state">Read</span></div>
+      </a>
+      <a class="card" href="telescope.html">
+        <div class="pic"><img src="img/hub/telescope.jpg" alt="The telescope's crosshair on the Sleeping Giant, bracketed and charted"></div>
+        <div class="body"><h3>Charting the Sky</h3><p>A helmet that only knows your ship, and a cockpit that only knows what you've found through its telescope.</p><span class="state">Read</span></div>
+      </a>
+      <a class="card" href="todo.html">
+        <div class="pic"><img src="img/hub/todo.jpg" alt="Rows of the to-do list, each with a coloured status chip: to do, blocked, look, now, idea, checked, bug"></div>
+        <div class="body"><h3>The To-do List</h3><p>What's asked for, what's being built and what's waiting on Majeric, read live from the JSON file the work runs on.</p><span class="state">Live</span></div>
+      </a>
+      <a class="card" href="audio.html">
+        <div class="pic"><img src="img/hub/audio.jpg" alt="A grid of spectrograms in purple, orange and pale yellow, from the sounds Majeric picked"></div>
+        <div class="body"><h3>Choosing Sounds Without Ears</h3><p>Sound that can't cross vacuum, 356 sound effects measured and drawn by a machine that can't hear, and picked by a human who can.</p><span class="state">Read</span></div>
+      </a>
+      <a class="card" href="air.html">
+        <div class="pic"><img src="img/hub/air.jpg" alt="The cockpit HUD on Fair Weather reading the cabin's air, the outside air's gases and the hull's temperature"></div>
+        <div class="body"><h3>What's Outside</h3><p>Air, water, vacuum, deep gas or plasma at any point, what it's made of and how hot a hull gets, and a sunny day that read &minus;225 &deg;C.</p><span class="state">Read</span></div>
+      </a>
+      <a class="card" href="menus.html">
+        <div class="pic"><img src="img/hub/menus.jpg" alt="The home screen: HELIOPAUSE in teal capitals over a screenshot of Fair Weather"></div>
+        <div class="body"><h3>Menus in UI Toolkit</h3><p>A frontend, saving and the HUD moved to Unity's newer UI framework, a title it couldn't spell, and a fair verdict on the framework.</p><span class="state">Read</span></div>
       </a>
     </div>
   </section>

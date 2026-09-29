@@ -1,0 +1,303 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The To-do List</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  /* Status colours, matching the Unity window's tags (TodoWindow.uss) */
+  :root {
+    --st-now: #7fd8c9; --st-look: #f0b46a; --st-blocked: #f08a7a; --st-bug: #e280be; --st-idea: #b096ec;
+    --st-done: #8fdc9a; --st-todo: #8a93aa;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      --st-now: #0f7a6d; --st-look: #a8621c; --st-blocked: #b43d2c; --st-bug: #a8327a; --st-idea: #6a4bb8;
+      --st-done: #2d7d3c; --st-todo: #5b647c;
+    }
+  }
+  :root[data-theme="light"] {
+    --st-now: #0f7a6d; --st-look: #a8621c; --st-blocked: #b43d2c; --st-bug: #a8327a; --st-idea: #6a4bb8;
+    --st-done: #2d7d3c; --st-todo: #5b647c;
+  }
+  .list { max-width: 820px; margin: 0 auto; }
+  .notice { background: var(--callout); border: 1px solid var(--line); border-left: 3px solid var(--warm); border-radius: 0 10px 10px 0; padding: 14px 18px; margin: 1.6rem 0; }
+  .notice p:last-child { margin-bottom: 0; }
+  .now { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; margin: 2rem 0 1rem; }
+  .now h2 { margin: 0 0 0.6rem; font-size: 1.3rem; }
+  .now ul { margin: 0; }
+  .now li { margin-bottom: 0.4rem; }
+  .now a { font-family: "JetBrains Mono", monospace; font-size: 0.8rem; }
+
+  .tools { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 12px 0; margin-top: 1.4rem; border-bottom: 1px solid var(--line); }
+  .tools input[type="search"] {
+    width: 100%; font: inherit; font-size: 0.95rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line);
+    border-radius: 8px; padding: 8px 12px;
+  }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .filters button {
+    font-family: "JetBrains Mono", monospace; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase;
+    background: var(--surface); color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; cursor: pointer;
+  }
+  .filters button b { font-weight: 600; color: var(--ink); margin-left: 4px; }
+  .filters button[aria-pressed="true"] { border-color: var(--c, var(--accent)); color: var(--c, var(--accent)); background: color-mix(in srgb, var(--c, var(--accent)) 14%, var(--surface)); }
+  .shown { font-size: 0.82rem; color: var(--faint); margin-top: 8px; }
+
+  .sec h2 { display: flex; align-items: baseline; gap: 10px; }
+  .sec h2 small { font-family: "JetBrains Mono", monospace; font-size: 0.8rem; font-weight: 400; color: var(--faint); }
+  .sec > .intro { color: var(--muted); }
+  .item { scroll-margin-top: 170px; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 14px 18px 12px; margin: 0 0 12px; }
+  .item .item { background: var(--bg); margin: 12px 0 0; padding: 12px 14px 8px; }
+  .item header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
+  .item h3 { margin: 0; font-size: 1.12rem; flex: 1 1 260px; }
+  .item .id { font-family: "JetBrains Mono", monospace; font-size: 0.78rem; color: var(--faint); min-width: 1.6em; }
+  .item .meta { font-size: 0.8rem; color: var(--faint); width: 100%; }
+  .item .body { margin-top: 8px; font-size: 0.96rem; }
+  .item .body p { margin-bottom: 0.6rem; }
+  .chip {
+    --c: var(--st-todo);
+    display: inline-block; font-family: "JetBrains Mono", monospace; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.1em;
+    text-transform: uppercase; padding: 2px 8px; border-radius: 5px; color: var(--c); border: 1px solid var(--c);
+    background: color-mix(in srgb, var(--c) 14%, transparent); white-space: nowrap; align-self: center;
+  }
+  [data-st="now"] { --c: var(--st-now); }
+  [data-st="look"] { --c: var(--st-look); }
+  [data-st="blocked"] { --c: var(--st-blocked); }
+  [data-st="bug"] { --c: var(--st-bug); }
+  [data-st="idea"] { --c: var(--st-idea); }
+  [data-st="done"], [data-st="decided"], [data-st="checked"], [data-st="fixed"] { --c: var(--st-done); }
+  [data-st="todo"] { --c: var(--st-todo); }
+  .item[data-st] { border-left: 3px solid var(--c); }
+  .waiting { margin: 8px 0; padding: 8px 12px; border-radius: 8px; font-size: 0.92rem; background: color-mix(in srgb, var(--st-blocked) 12%, transparent); border: 1px solid color-mix(in srgb, var(--st-blocked) 45%, transparent); }
+  .waiting b { color: var(--st-blocked); }
+  details.notes { margin-top: 6px; font-size: 0.9rem; }
+  details.notes summary { cursor: pointer; color: var(--muted); font-family: "JetBrains Mono", monospace; font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase; }
+  details.notes ol { list-style: none; padding: 0; margin: 8px 0 4px; border-left: 2px solid var(--line); }
+  details.notes li { padding-left: 14px; margin-bottom: 0.6rem; }
+  details.notes time { display: block; font-family: "JetBrains Mono", monospace; font-size: 0.72rem; color: var(--faint); }
+  .item .files { margin: 6px 0 0; font-size: 0.8rem; }
+  details.done-list > summary { cursor: pointer; list-style: none; }
+  details.done-list > summary::-webkit-details-marker { display: none; }
+  details.done-list > summary h2::before { content: "\25B8"; font-size: 0.8em; color: var(--faint); margin-right: 4px; }
+  details.done-list[open] > summary h2::before { content: "\25BE"; }
+  .empty { color: var(--faint); font-style: italic; }
+  /* A parent shown only because one of its sub-items matches the filter */
+  .item.context > header, .item.context > .body, .item.context > .waiting, .item.context > .notes, .item.context > .files { opacity: 0.55; }
+  mark { background: color-mix(in srgb, var(--warm) 35%, transparent); color: inherit; border-radius: 2px; }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Under the hood &middot; to-do</span>
+</nav>
+
+<header class="hero">
+  <img src="img/todo/hero.jpg" alt="Rows of the to-do list on a dark card, each with a coloured status chip: to do, blocked, look, now, idea, checked, bug">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Under the hood</div>
+    <h1>The To-do List</h1>
+    <p class="dek">Everything that's been asked for, what's being worked on, and what's waiting for Majeric, read live from the file the work is steered by.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance" id="glance" aria-live="polite">
+      <div><b>&ndash;</b><span>open items</span></div>
+      <div><b>&ndash;</b><span>built, awaiting a look</span></div>
+      <div><b>&ndash;</b><span>waiting on Majeric</span></div>
+      <div><b>&ndash;</b><span>done</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>docs/todo.json</code> (the list) &middot; <code>docs/todo.schema.json</code> (its rules) &middot; <code>tools/todo.py</code> (how it changes) &middot; <code>Game/Editor/Todo/TodoWindow.cs</code> (Tools &gt; To-do in Unity) &middot; <code>docs/todo.md</code> (generated)</p>
+
+    <h2>How the list works</h2>
+    <p>Ideas arrive faster than they can be built. Early on, each new request was simply started, and half-finished work piled up behind whatever came next. So the rule became: a suggestion, Majeric's or Claude's, goes on the list instead of being done at once, and the work always continues from the top. Order is priority, and Majeric can move anything up.</p>
+    <p>Finished work isn't finished until Majeric has seen it. Built items wait with the status <em>look</em>, and nothing is committed until he has looked. Things only he can decide, a download, a design direction, a deletion, are marked <em>blocked</em> with the question spelled out.</p>
+    <p>For a while the list was a markdown file edited by hand, and a Unity window guessed each item's status from its wording. Majeric asked for something firmer:</p>
+    <div class="said">
+      <p>&ldquo;I think you're updating the todo list manually? Can we formalize this in some way... like as json... and then add a journal page for the TODO work that takes the JSON and populates it as well?&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>Now the list is <code>docs/todo.json</code>, and Claude changes it only through a small tool (<code>python tools/todo.py add / set / note / done</code>), which keeps ids stable (&ldquo;item 12&rdquo; stays item 12), dates every change, and regenerates the old markdown view. This page, and the To-do tab in the Unity editor, read the same file.</p>
+  </div>
+
+  <div class="list">
+    <div id="notice"></div>
+    <section class="now" id="now" hidden>
+      <h2>Now</h2>
+      <ul></ul>
+    </section>
+
+    <div class="tools" id="tools" hidden>
+      <input type="search" id="search" placeholder="Search the list (title, text, notes, id)" aria-label="Search the list">
+      <div class="filters" id="filters" role="group" aria-label="Filter by status"></div>
+      <div class="shown" id="shown"></div>
+    </div>
+
+    <div id="sections"></div>
+  </div>
+
+  <div class="col">
+    <p class="credit">Written by Majeric and Claude. <span id="updated"></span></p>
+  </div>
+</main>
+
+<script src="journal.js"></script>
+<script>
+(function () {
+  var LABEL = { todo: "To do", now: "Now", look: "Look", blocked: "Blocked", decided: "Decided", idea: "Idea", bug: "Bug",
+                fixed: "Fixed", checked: "Checked", done: "Done" };
+  var ORDER = ["now", "look", "blocked", "todo", "idea", "bug", "decided", "fixed", "checked", "done"];
+  var state = { data: null, status: {}, query: "" };
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; });
+  }
+  // The small markdown the list uses: `code`, **bold**, *italic*, [label](url), bare links
+  function md(s) {
+    var codes = [];
+    s = esc(s).replace(/`([^`]+)`/g, function (_, c) { codes.push(c); return "\u0000" + (codes.length - 1) + "\u0000"; });
+    s = s.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2">$1</a>')
+         .replace(/(^|[\s(])(https?:\/\/[^\s)<]+)/g, '$1<a href="$2">$2</a>')
+         .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+         .replace(/(^|[^*])\*([^*]+?)\*(?!\*)/g, "$1<em>$2</em>");
+    return s.replace(/\u0000(\d+)\u0000/g, function (_, i) { return "<code>" + codes[+i] + "</code>"; });
+  }
+  function highlight(html) {
+    if (!state.query) return html;
+    var q = state.query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    // only in text, not inside tags
+    return html.replace(/(^|>)([^<]+)/g, function (_, a, t) { return a + t.replace(new RegExp("(" + q + ")", "gi"), "<mark>$1</mark>"); });
+  }
+  function textOf(it) {
+    return [it.id, it.title, it.body, it.blockedOn || ""].concat((it.notes || []).map(function (n) { return n.text; })).join(" ").toLowerCase();
+  }
+  function anyStatus() { return Object.keys(state.status).some(function (k) { return state.status[k]; }); }
+  function passes(it) {
+    var okS = !anyStatus() || state.status[it.status];
+    var okQ = !state.query || textOf(it).indexOf(state.query.toLowerCase()) >= 0;
+    return okS && okQ;
+  }
+  function passesId(id) { return !!state.byId[id] && passes(state.byId[id]); }
+  function who(it) {
+    var bits = [];
+    if (it.requestedBy) bits.push(it.requestedBy === "Claude" ? "Claude's suggestion" : "Asked by " + esc(it.requestedBy));
+    if (it.date) bits.push(it.date);
+    if (it.completed) bits.push("done " + it.completed);
+    else if (it.updated && it.updated !== it.date) bits.push("updated " + it.updated);
+    return bits.join(" &middot; ");
+  }
+  function renderItem(it, showKids) {
+    var kids = (it.children || []).filter(passes);
+    var self = passes(it);
+    if (!self && !kids.length) return "";
+    var h = '<article class="item' + (self ? "" : " context") + '" data-st="' + esc(it.status) + '" id="item-' + esc(it.id) + '">';
+    h += '<header><span class="id">' + (/^\d/.test(it.id) ? esc(it.id) : "") + '</span><h3>' + highlight(md(it.title)) + '</h3>' +
+         '<span class="chip" data-st="' + esc(it.status) + '">' + (LABEL[it.status] || esc(it.status)) + '</span>' +
+         '<div class="meta">' + who(it) + '</div></header>';
+    h += '<div class="body"><p>' + highlight(md(it.body)) + '</p></div>';
+    if (it.blockedOn) h += '<p class="waiting"><b>Waiting on Majeric:</b> ' + highlight(md(it.blockedOn)) + '</p>';
+    if (it.notes && it.notes.length) {
+      h += '<details class="notes"' + (state.query ? " open" : "") + '><summary>History (' + it.notes.length + ')</summary><ol>';
+      it.notes.forEach(function (n) {
+        h += "<li>" + (n.date ? "<time>" + esc(n.date) + "</time>" : "") + highlight(md(n.text)) + "</li>";
+      });
+      h += "</ol></details>";
+    }
+    if (it.files && it.files.length) {
+      h += '<p class="files">' + it.files.map(function (f) { return "<code>" + esc(f) + "</code>"; }).join(" ") + "</p>";
+    }
+    (showKids === false ? [] : kids).forEach(function (k) { h += renderItem(k); });
+    return h + "</article>";
+  }
+  function countAll(sec) {
+    var n = 0;
+    sec.items.forEach(function (it) { n += 1 + (it.children || []).length; });
+    return n;
+  }
+  function render() {
+    var d = state.data, out = "", shown = 0, total = 0;
+    d.sections.forEach(function (s) {
+      var body = "", n = 0;
+      s.items.forEach(function (it) {
+        var h = renderItem(it);
+        if (h) { body += h; n++; }
+      });
+      shown += n; total += s.items.length;
+      var head = '<h2>' + esc(s.title) + ' <small>' + (n === s.items.length ? n : n + " of " + s.items.length) + '</small></h2>';
+      var intro = s.intro ? '<p class="intro">' + md(s.intro) + "</p>" : "";
+      if (!body) body = '<p class="empty">Nothing here matches.</p>';
+      if (s.id === "done") {
+        out += '<section class="sec"><details class="done-list"' + (state.query || anyStatus() ? " open" : "") + '><summary>' + head + "</summary>" + intro + body + "</details></section>";
+      } else {
+        out += '<section class="sec" id="sec-' + esc(s.id) + '">' + head + intro + body + "</section>";
+      }
+    });
+    document.getElementById("sections").innerHTML = out;
+    // Count what's on the page, sub-items included; items shown only as a matching sub-item's parent aren't counted
+    shown = Array.prototype.filter.call(document.querySelectorAll("#sections .item"), function (el) {
+      return passesId(el.id.slice(5));
+    }).length;
+    total = state.all.length;
+    document.getElementById("shown").textContent = shown === total ? total + " items" : "Showing " + shown + " of " + total + " items";
+  }
+  function setup(d) {
+    state.data = d;
+    var all = [];
+    d.sections.forEach(function (s) { s.items.forEach(function (it) { all.push(it); (it.children || []).forEach(function (c) { all.push(c); }); }); });
+    state.all = all;
+    state.byId = {};
+    all.forEach(function (it) { state.byId[it.id] = it; });
+    var count = function (f) { return all.filter(f).length; };
+    var g = document.querySelectorAll("#glance b");
+    g[0].textContent = count(function (i) { return ["done", "fixed", "checked"].indexOf(i.status) < 0; });
+    g[1].textContent = count(function (i) { return i.status === "look"; });
+    g[2].textContent = count(function (i) { return i.status === "blocked" || !!i.blockedOn; });
+    g[3].textContent = count(function (i) { return i.status === "done"; });
+
+    var now = document.getElementById("now");
+    if (d.now && d.now.length) {
+      now.hidden = false;
+      now.querySelector("ul").innerHTML = d.now.map(function (n) {
+        return "<li>" + md(n.text) + (n.item ? ' <a href="#item-' + esc(n.item) + '">item ' + esc(n.item) + "</a>" : "") + "</li>";
+      }).join("");
+    }
+
+    var filters = document.getElementById("filters");
+    ORDER.forEach(function (st) {
+      var n = count(function (i) { return i.status === st; });
+      if (!n) return;
+      var b = document.createElement("button");
+      b.type = "button";
+      b.dataset.st = st;
+      b.setAttribute("aria-pressed", "false");
+      b.innerHTML = LABEL[st] + "<b>" + n + "</b>";
+      b.addEventListener("click", function () {
+        state.status[st] = !state.status[st];
+        b.setAttribute("aria-pressed", String(state.status[st]));
+        render();
+      });
+      filters.appendChild(b);
+    });
+    document.getElementById("search").addEventListener("input", function (e) { state.query = e.target.value.trim(); render(); });
+    document.getElementById("tools").hidden = false;
+    document.getElementById("updated").textContent = "The list was last changed " + d.updated + ".";
+    render();
+    if (location.hash) { var el = document.querySelector(location.hash); if (el) el.scrollIntoView(); }
+  }
+  function notice(html) {
+    document.getElementById("notice").innerHTML = '<div class="notice">' + html + "</div>";
+  }
+  var serve = "<p>Serve the docs folder and open the page from there:</p><pre><code>python -m http.server 8765 --directory docs</code></pre><p>then <a href=\"http://localhost:8765/journal/todo.html\">localhost:8765/journal/todo.html</a>.</p>";
+  if (location.protocol === "file:") {
+    notice("<p><strong>This page reads the live list from <code>docs/todo.json</code>, and browsers don't let a page opened as a file read other files.</strong></p>" + serve);
+    return;
+  }
+  fetch("../todo.json", { cache: "no-store" })
+    .then(function (r) { if (!r.ok) throw new Error(r.status + " " + r.statusText); return r.json(); })
+    .then(setup)
+    .catch(function (e) { notice("<p><strong>Couldn't read <code>../todo.json</code> (" + esc(e.message) + ").</strong></p>" + serve); });
+})();
+</script>

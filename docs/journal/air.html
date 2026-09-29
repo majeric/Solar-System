@@ -1,0 +1,195 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>What's Outside</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+  .presets button { font: inherit; font-size: 0.86rem; background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  .presets button:hover { border-color: var(--accent); }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Under the hood &middot; air, heat and eclipses</span>
+</nav>
+
+<header class="hero">
+  <img src="img/air/cockpit.jpg" alt="The view from the cockpit on Fair Weather's pad: the ring's green land and white towers curving up ahead, and the HUD's Flight panel reading Cabin sealed 1.00 atm, Outside Air 1.00 atm breathable, N2 76% O2 23% Ar 1%, Hull +21 °C">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Under the hood</div>
+    <h1>What's Outside</h1>
+    <p class="dek">One question, asked of any point in the solar system: what are you standing in? Air, water, vacuum, a gas giant's depths or a star. Its first answer said a sunny afternoon was &minus;225 &deg;C and in shadow, and it was half right.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>5</b><span>things to be in: vacuum, air, liquid, deep gas, plasma</span></div>
+      <div><b>+121 &deg;C</b><span>a hull in full sun, in vacuum at home</span></div>
+      <div><b>16%</b><span>of the sun Icey Twin hides as it passes</span></div>
+      <div><b>12 / 12</b><span>checks passing</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Game/Environment/Surroundings.cs</code> &middot; <code>Game/Environment/SurroundingsTable.cs</code> &middot; <code>Game/Environment/ShipCabin.cs</code> &middot; <code>Game/Environment/CabinFlood.cs</code> &middot; <code>Celestial/Shaders/PostProcessing/CabinFlood.shader</code> &middot; <code>Game/UI/Hud/Hud.cs</code> &middot; <code>Game/Debug/SurroundingsTests.cs</code></p>
+
+    <h2>A readout that didn't know the ship</h2>
+    <p>The helmet's HUD already said something about the air: a percentage of the planet's atmosphere density, or &ldquo;breathable&rdquo; on Fair Weather. It knew nothing about the ship. Shut in the cabin or standing outside it, you were told the same thing.</p>
+    <div class="said">
+      <p>&ldquo;The ship should read that it has an atmosphere when the ramp is closed. It should read no-atmosphere if the ramp is open in space or on a planet with a void&hellip; It should read that it has an atmosphere if it's on or in a planet with an atmosphere. Bonus points if the inside of the ship is underwater and you open the hatch, then inside should be shaded with the same filler (water, sun, other liquid etc).&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>Then, while that was being planned, two more ideas.</p>
+    <div class="said">
+      <p>&ldquo;It might be fun to have the read out display the composition of the atmosphere.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <div class="said">
+      <p>&ldquo;Surface temperature of the ship might be cool too.&rdquo; &hellip; &ldquo;or surface temperature of the astronauts suit.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>So this became bigger than a fix to one line of the HUD. It became a model of what surrounds any point in the world, that the HUD, the ship's cabin and, as it turned out, <a href="audio.html">the sound</a> could all ask.</p>
+
+    <h2>One question for the whole system</h2>
+    <p><code>Surroundings.At(point)</code> answers with the <strong>medium</strong> the point is in, and what it's like: the pressure in atmospheres, the temperature, what it's made of, whether you could breathe it, whether the sun is shining on it, and how hot or cold a suit or a hull would get there.</p>
+    <p>There are five media. <em>Vacuum</em>. <em>Air</em>, a planet's atmosphere, Fair Weather's, or the cabin's own. <em>Liquid</em>, a sea of water, brine, lava or liquid methane. <em>Envelope</em>, the deep gas of a gas giant below its cloud tops. And <em>plasma</em>, inside a star. To find which, the model tries each in turn: inside a star, then Fair Weather's water and air, then a sea, then a gas giant's envelope, then a planet's atmosphere. If it's none of those, it's vacuum.</p>
+    <p>The aim was a model that's simple enough to explain, not a simulation. Warmth comes from starlight. Humble Abode, the home planet, sits where sunshine alone would give Earth's average of 255 K; everywhere else scales from that by the inverse square of the distance to the sun. A planet's air adds a greenhouse warming, swings between day and night (less under thick air, and less again over a sea), and gets a third colder towards the top of the atmosphere. A sea takes the average warmth of the air above it, never below freezing at the top, settling to 4 &deg;C deep down, and its pressure grows with the weight of the water. A gas giant's envelope gets denser and hotter towards its liquid layer, reaching thousands of kelvin. The sun's plasma runs from 5,800 K at the surface to 15 million K at the core.</p>
+    <p>Breathable means between 0.4 and 3 atmospheres, with oxygen at 0.1 to 0.5 atm of that and carbon dioxide under 0.01 atm. Those limits are more generous than a doctor's would be, because the game's atmospheres are only a few kilometres deep and thin quickly.</p>
+
+    <h2>What the air is made of</h2>
+    <p>The gases come from a table, keyed by the body's name. Humble Abode has Earth's air: nitrogen 78%, oxygen 21%, argon 1%. Fair Weather's is a little richer in oxygen, 76/23/1. Cyclops, a murky world with a sea, got a guess from its looks: 60% carbon dioxide, 38% nitrogen and 2% sulphur dioxide at 2.5 atm, which you can't breathe. The twins are airless, but Fiery Twin has a sea of lava and Icey Twin one of brine. In the real solar system scene, Venus, Mars, Titan and the giants have their real gases, and Titan's sea is liquid methane. A body nobody has described gets a thin, unbreathable air by default. The table can be edited as an asset in Unity without touching the code.</p>
+
+    <h2>How hot is a suit?</h2>
+    <p>In air, a suit or a hull sits at about the air's temperature. In vacuum there's no air temperature at all; a surface is heated only by the light on it. A dark plate facing the sun at Humble Abode's distance reaches 394 K, about +121 &deg;C. In shadow it falls to 123 K, &minus;150 &deg;C, keeping only a little of its own heat. Between the two, a surface blends from the vacuum value to the air's as the pressure rises to 0.1 atm, so Mars's thin air still gives you the extremes of sun and shade.</p>
+    <p>The helmet shows it as &ldquo;Suit surface&rdquo; and the cockpit as &ldquo;Hull&rdquo;, turning amber beyond about &minus;170 &deg;C or +150 &deg;C.</p>
+  </div>
+
+  <figure class="wide"><img src="img/air/helmet.jpg" alt="The helmet HUD under the parked ship on Fair Weather. The Environment panel reads Fair Weather, Linford, Gravity 0.33 g (spin), Air 1.00 atm breathable, N2 76% O2 23% Ar 1%, Altitude 0.0 m, Sun 13° above horizon. The Suit panel reads Speed 0.0 m/s, Jetpack, Suit surface +21 °C, Ship 17.2 m, Cats rescued 0/12"><figcaption>The helmet on Fair Weather: the air's pressure, whether it's breathable and what it's made of, and the suit's surface temperature.</figcaption></figure>
+
+  <div class="col">
+    <h2>The ship keeps its own air</h2>
+    <p><code>ShipCabin</code> answers two questions: is this point inside the cabin, and what is the cabin full of?</p>
+    <p>Inside is found with the ship's own colliders. A point is in the cabin if it's within the ship's box and a ray along each of the ship's six directions (forward, back, up, down, left, right) hits the ship's own walls in at least five of them. The spare one allows for the open door, or the windscreen, which is switched off while you fly. Only the ship's colliders count, so the ground under a parked ship doesn't make the outside look like an inside.</p>
+    <p>With the door shut, the cabin holds its own air: 1 atm, 21 &deg;C, breathable. Open it, and the cabin takes whatever is outside the door. In space, that's vacuum, and the helmet shows &ldquo;Cabin open: vacuum&rdquo; in amber. The walls still shield you from the sun, so the suit stays at 21 &deg;C.</p>
+    <p>Majeric's bonus points were for the water. If what's outside the open door is a liquid, a gas giant's gas or plasma, it pours in over 3 seconds, and when the door shuts again the pumps clear it over 8. The world's effects already knew about the sea: the ocean effect treats a camera below the sea's surface as underwater. But it fades over distances sized for a sea, so across the 5 m of the cabin it added almost nothing, and a flooded cabin looked dry. So <code>CabinFlood</code> is a separate image effect that fades over metres instead: 4 m to lose the view in water, 3 m in a gas giant's gas, 1.2 m in plasma. It borrows its colours from the sea's own, the gas giant's murk or the star's surface, and anything above 900 K glows.</p>
+    <p>The cabin's &ldquo;sealed&rdquo; is one property, the hatch being shut. When Lague's ramp became an iris door (<a href="ship.html">A Ship for Four</a>), the door kept the hatch's name, so the cabin's air followed the new door with almost no change.</p>
+
+    <h2>A sunny day at &minus;225 &deg;C</h2>
+    <p>The model came with a set of checks, run in the game with one call. Deep space should be vacuum. Halfway into the sun, plasma over a million kelvin. On Humble Abode's day side, 20 m above the sea, breathable air. Its night side colder. A hull in orbit hot in the sun and cold in the planet's shadow. And so on through the sea, a gas giant, Fair Weather and the cabin.</p>
+    <p>The first run failed on the easiest one. Humble Abode's day side, in the middle of the afternoon, read &minus;225 &deg;C, and in shadow.</p>
+    <p>It looked like the shadow test was broken, so that's where the search started. The shadow test was right. The home planet's moon, Constant Companion, starts the game sitting exactly on the line from Humble Abode to the sun: the planet's centre is at x = &minus;979,760 and the moon's at &minus;954,760, with the sun at 0. The check had picked the point right under the sun. At the start of every game, that point is in a real, total eclipse.</p>
+    <p>So the eclipse was true. The &minus;225 &deg;C was not. The air was taking its temperature from the light falling on that exact point, and in an eclipse that's none, so the air went as cold as bare rock in space. But air doesn't do that. It's warmed by the sunshine over the whole planet, day after day, and it holds that heat through a few minutes of shadow. So the model now tracks two kinds of light. <strong>Light</strong> is what falls on this very point, shadows and all, and heats a bare surface. <strong>Warmth</strong> is the same sunshine ignoring shadows, and it's what the air, the seas and a gas giant's gas take their temperatures from.</p>
+    <p>The checks changed too. The day and night points moved 45&deg; off the sun line, out of the moon's shadow, and a new check was added right under the sun: eclipsed or not, the air there must stay above 0 &deg;C.</p>
+
+    <h2>Transit, not eclipse</h2>
+    <p>The second run fixed the temperature. The day side still said &ldquo;shaded&rdquo;.</p>
+    <p>This time it was a different body. Icey Twin, 9 km in radius and about 480 km away, sits very nearly on Humble Abode's line to the sun: its centre is only about 6 km off it. The shadow test treated the sun as a point, and asked whether any body crossed the line to it. Icey Twin did, so the day side counted as fully in shadow.</p>
+    <p>But the sun isn't a point. It's a disc, and from Humble Abode, Icey Twin looks less than half the sun's width across. When it passes in front, most of the sun still shines past it. That's a transit, like Venus crossing our sun, not an eclipse. The moon is different: from 25 km off, it looks bigger than the sun, and can hide all of it.</p>
+    <p>So the question changed from &ldquo;is the sun blocked?&rdquo; to &ldquo;how much of the sun's disc can you see?&rdquo; For each body nearer than the sun, the model compares how big the sun looks, how big the body looks, and how far apart their centres are in the sky:</p>
+<pre><code><span class="c">// Surroundings.cs, Visible: how much of a star's disc is in view, 0..1 (trimmed)</span>
+var apart = Mathf.Atan2(Vector3.Cross(towards, dir).magnitude, Vector3.Dot(towards, dir));
+var bodySize = Mathf.Asin(radius / bodyDistance);
+if (apart &gt;= starSize + bodySize) continue;               <span class="c">// not touching the sun's disc</span>
+
+var ratio = bodySize / starSize;
+var fullCover = Mathf.Min(1, ratio * ratio);              <span class="c">// all of it, or the body's share of its area</span>
+var inner = Mathf.Abs(starSize - bodySize);
+var covered = apart &lt;= inner ? fullCover                  <span class="c">// one disc wholly inside the other</span>
+    : fullCover * (starSize + bodySize - apart) / (starSize + bodySize - inner);   <span class="c">// edges crossing</span>
+visible *= 1 - covered;</code></pre>
+    <p>If the discs don't touch, nothing is covered. If the smaller one sits wholly inside the larger, the cover is the smaller one's share of the area: all of the sun, if the body looks bigger; otherwise the square of the ratio of their sizes. In between, as the edges cross, it's a straight line from one to the other. It's not the exact geometry of two overlapping circles, but it moves smoothly and it's never wrong by much.</p>
+    <p>Seen from Humble Abode, Icey Twin now hides about 16% of the sun, and the moon still hides all of it. The starlight on a point is scaled by how much of the sun it can see, and a point counts as sunlit while more than half the disc shows. One nice side effect: the planet's own edge is a body crossing the sun too, so sunsets now fade instead of switching off. All 12 checks pass.</p>
+  </div>
+
+  <section class="demo wide" aria-labelledby="disc-title">
+    <h3 id="disc-title">Try it: how much sun gets through</h3>
+    <p>The same rule as <code>Surroundings.Visible</code>, for the sun and one body in front of it. Set how big the body looks next to the sun, and how far apart their centres are, in the sun's radius.</p>
+    <div class="presets">
+      <button type="button" data-size="0.4" data-apart="0.25">Icey Twin crosses the sun</button>
+      <button type="button" data-size="1.3" data-apart="0">The moon at the start of the game</button>
+      <button type="button" data-size="1.3" data-apart="1.6">The moon, moving off</button>
+    </div>
+    <canvas id="disc" width="900" height="300" aria-label="The sun's disc with a dark body in front of it, and how much of the sun is still in view"></canvas>
+    <div class="controls">
+      <label for="disc-size">Body's size next to the sun's <output id="disc-size-out"></output><input id="disc-size" type="range" min="0.05" max="2" step="0.01" value="0.4"></label>
+      <label for="disc-apart">Centres apart, in sun radii <output id="disc-apart-out"></output><input id="disc-apart" type="range" min="0" max="3.2" step="0.01" value="0.25"></label>
+    </div>
+    <div class="readout" id="disc-readout"></div>
+  </section>
+
+  <div class="col">
+    <h2>What it's for</h2>
+    <p>The readouts are the visible part. The helmet shows the medium, its pressure and whether it's breathable, amber when it isn't, then the gases. The cockpit shows the cabin (&ldquo;Cabin sealed 1.00 atm&rdquo;), what's outside, and the hull's temperature. A ship parked on Humble Abode's night side reads a cooler hull than one in the afternoon; one orbiting behind the planet reads &minus;150 &deg;C.</p>
+    <p>The less visible part is sound. Once the model existed, it was the obvious thing for hearing to ask. <code>Surroundings.Hear</code> uses the same media: nothing crosses vacuum, thin air is quieter, water muffles, and a shut door between the cabin and outside leaves only a dull thud. That story is in <a href="audio.html">Choosing Sounds Without Ears</a>. The door you open to let the sea in is the same door that lets the world's sounds in.</p>
+    <p>Still to come is the airlock. At the moment the door is either shut, with cabin air, or open, with whatever is outside. Cycling it, with the air readout falling as the pumps run, is one of the next steps for the <a href="ship.html">new ship</a>.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>Ask one model what surrounds a point, and let everything else (the HUD, the cabin, the sound) ask it too.</li>
+      <li>Keep the model simple enough to explain: starlight by distance, greenhouse, a day swing, cooling with height.</li>
+      <li>A test that fails may be telling the truth. The moon really was eclipsing the sun.</li>
+      <li>Air holds its heat. Warm it with the sunshine ignoring shadows; heat bare surfaces with the light that actually reaches them.</li>
+      <li>The sun is a disc, not a point. Ask how much of it is in view, and small bodies make transits, big ones eclipses, and sunsets fade.</li>
+      <li>An effect sized for a sea is invisible across a cabin. Give the flooded cabin an effect sized in metres.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="audio.html"><small>Previous</small>Choosing Sounds Without Ears</a>
+      <a class="next" href="menus.html"><small>Next</small>Menus in UI Toolkit</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Screenshots from the game. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>
+<script>
+(function () {
+  // Surroundings.Visible for one body: sizes in units of the sun's angular radius
+  function css(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  var size = document.getElementById("disc-size"), apart = document.getElementById("disc-apart"), cv = document.getElementById("disc");
+  function visible(b, d) {
+    var s = 1;
+    if (d >= s + b) return 1;
+    var ratio = b / s, full = Math.min(1, ratio * ratio), inner = Math.abs(s - b);
+    var covered = d <= inner ? full : full * (s + b - d) / (s + b - inner);
+    return 1 - covered;
+  }
+  function draw() {
+    var b = +size.value, d = +apart.value, v = visible(b, d);
+    document.getElementById("disc-size-out").textContent = b.toFixed(2) + "×";
+    document.getElementById("disc-apart-out").textContent = d.toFixed(2);
+    var ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+    ctx.fillStyle = "#05060b"; ctx.fillRect(0, 0, W, H);
+    var R = 80, cx = 330, cy = H / 2;
+    // the sun, dimmed by what's hidden
+    var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+    g.addColorStop(0, "#fff6d8"); g.addColorStop(0.8, "#ffd27a"); g.addColorStop(1, "#e59a3a");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+    // the body
+    ctx.fillStyle = "#11131c"; ctx.beginPath(); ctx.arc(cx + d * R, cy, b * R, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(233,231,240,0.25)"; ctx.lineWidth = 1; ctx.stroke();
+    // the bar
+    var bx = 620, bw = 240, by = 120;
+    ctx.font = "14px 'JetBrains Mono', monospace";
+    ctx.fillStyle = "rgba(233,231,240,0.75)";
+    ctx.fillText("sun in view", bx, by - 12);
+    ctx.fillStyle = "#1b2233"; ctx.fillRect(bx, by, bw, 18);
+    ctx.fillStyle = css("--accent") || "#7fd8c9"; ctx.fillRect(bx, by, bw * v, 18);
+    ctx.fillStyle = "rgba(233,231,240,0.5)"; ctx.fillRect(bx + bw * 0.5, by - 4, 1, 26);
+    ctx.fillText("sunlit above half", bx + bw * 0.5 - 60, by + 44);
+    var kind = v >= 1 ? "clear" : v <= 0 ? "total eclipse" : (d <= Math.abs(1 - b) && b < 1) ? "transit" : "partial";
+    document.getElementById("disc-readout").innerHTML =
+      "<span>In view <b>" + Math.round(v * 100) + "%</b></span>" +
+      "<span>Hidden <b>" + Math.round((1 - v) * 100) + "%</b></span>" +
+      "<span>" + (v > 0.5 ? "Sunlit" : "Shaded") + "</span><span>" + kind + "</span>";
+  }
+  size.addEventListener("input", draw); apart.addEventListener("input", draw);
+  document.querySelectorAll(".presets button").forEach(function (btn) {
+    btn.addEventListener("click", function () { size.value = btn.dataset.size; apart.value = btn.dataset.apart; draw(); });
+  });
+  draw();
+})();
+</script>

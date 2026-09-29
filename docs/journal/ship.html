@@ -1,0 +1,210 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A Ship for Four</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>The solar system &middot; the ship</span>
+</nav>
+
+<header class="hero">
+  <img src="img/ship/hero.jpg" alt="The ship parked on a white landing pad on Fair Weather by day, seen from behind: the round iris door open in its tail, a grey gangplank running down to the pad, the tanks' hexagonal cover on the roof, towers and the green ring curving up behind">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; The solar system</div>
+    <h1>A Ship for Four</h1>
+    <p class="dek">Lague's ship had one seat and a floor that tipped down into a ramp. It now has four stations, an iris door you can walk through, a gangplank that tucks under the belly, and shelves for the cats. Every part of it was modelled by code.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>1,184</b><span>lines of Blender Python, no hand modelling</span></div>
+      <div><b>2.6 m</b><span>the iris door, up from 1.6 m</span></div>
+      <div><b>10.7 m</b><span>the gangplank, fully out</span></div>
+      <div><b>10 / 10</b><span>physics tests, one of them new</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Graphics/Models/Ship/Editor~/build_ship.py</code> &middot; <code>Game/Ship/IrisDoor.cs</code> &middot; <code>Game/Ship/Gangplank.cs</code> &middot; <code>Game/Ship/ShipStation.cs</code> &middot; <code>Game/Ship/DoorButton.cs</code> &middot; <code>Game/Ship/ShipModules.cs</code> &middot; <code>Game/Editor/ShipStationsBuilder.cs</code> &middot; <code>Game/Controllers/Ship.cs</code> (parking) &middot; <code>Game/Debug/PhysicsTests.cs</code> &middot; <code>docs/ship-stations-assessment.md</code></p>
+
+    <h2>How confident are you?</h2>
+    <p>The <a href="gameplan.html">gameplan</a> puts up to four players in one ship. So the ship needs somewhere for four people to sit and something for each of them to do: a pilot, someone at the telescope, someone on communications, and an engineer. Lague's ship had one seat.</p>
+    <p>Before anything was built, Majeric asked a question rather than giving an order: how confident was Claude that it could build a version of the ship in Blender with those four stations? The answer was an assessment, written by Fable, the Claude model Majeric picks for hard problems. It came out at about 70%: fairly sure of the modelling and the export, less sure of fitting it into the physics, and least sure that code-made geometry would look like it belonged in the game.</p>
+    <p>Majeric read it and made four decisions. The first was about size.</p>
+    <div class="said">
+      <p>&ldquo;The ship should feel cramped with 4 players.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>The second replaced Lague's ramp.</p>
+    <div class="said">
+      <p>&ldquo;Instead of a ramp that comes down, I want an iris door that acts as an optional airlock. If the ship lands on a surface, it extends an additional gangplank but the iris door is at the back.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>The third and fourth set the limits of the job.</p>
+    <div class="said">
+      <p>&ldquo;It can use the original model as a foundation for the work so it doesn't have to revisit everything. I do want to make it somewhat modular so that &lsquo;upgrades&rsquo; can be added to the ship.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>Keeping Lague's hull took most of the worry about looks away. The ship's silhouette already belonged in the game; what was new would be hardware bolted onto it, and scripts are good at hardware. The door and gangplank added a new risk, though, because they would sit right next to the parking code, the touchiest code in the project. The revised figure was about 75%, over eight steps.</p>
+    <p>The rule for art in this project is that nothing comes from an AI model generator; code-made geometry is fine (<a href="how-we-use-ai.html">How We Use AI</a>). So the whole ship is one Python script, <code>build_ship.py</code>, run inside Blender through its connection to Claude. Claude wrote and ran the script and rendered the results. Majeric chose from the renders.</p>
+
+    <h2>Opening Lague's ship</h2>
+    <p>The first job was to find out what was in Lague's model. The script appends every object from his 2022 file into a fresh one, so the original is never written to, and lists what it finds.</p>
+    <p>The news was mostly good. The ship is 60 separate objects under one parent, about 9,500 faces, with 24 materials (one of them named &ldquo;xtinguisher red&rdquo;). Separate objects meant the insides could be replaced without touching the hull. It's 15.8 m from the windscreen to the tail, and the cabin floor sits 3.7 m above the ground, so a gangplank would be a real piece of engineering, not a step.</p>
+    <p>Some of it was a surprise. The ramp wasn't a ramp: it was the whole rear 8.4 m of the cabin floor, hinged in the middle, which the game tilted down 27&deg; to make a slope. The tail was a solid plate with no opening in it, and the two big tanks were strapped across it, exactly where a door would go. There was no main engine at all, only the four clusters of small thrusters on the flanks. And standing beside the tail was a plain cylinder called <code>Player Height</code>, 2.07 m tall: Lague's own measuring stick for a person.</p>
+  </div>
+
+  <div class="pair wide">
+    <figure><img src="img/ship/lague_rear.jpg" alt="Lague's ship from behind in Blender: a grey seven-sided tail plate with two white tanks strapped across it, thruster clusters on each side, a dish on top, and a short white cylinder standing on the ground below"><figcaption>Lague's tail: a solid plate, with the tanks right where a door would go. The white cylinder below is his 2.07 m &ldquo;Player Height&rdquo;.</figcaption></figure>
+    <figure><img src="img/ship/lague.jpg" alt="Lague's ship from the rear quarter: a grey hull banded in dark grey, the glass nose, four black skids, the tanks at the back"><figcaption>The rest of it stays: hull, nose, skids, thrusters and dish.</figcaption></figure>
+  </div>
+
+  <div class="col">
+    <h2>Three tails, and a door too small</h2>
+    <p>The tail needed a hole for the door. Cutting holes in a mesh you didn't make can leave a mess, so the plan was never to cut. The script hides Lague's tail plate and tanks and builds a new tail over the end of the hull.</p>
+    <p>The iris is made of blades that each turn about a pivot on a ring, like a camera shutter. The first one had eight blades and a 1.6 m opening. Two things went wrong with it straight away, and both were found by looking at the renders. With eight blades, small gaps were left at the rim between them when the door was shut. And the stack of closed blades read as a blank grey disc, not a door. So the script got a numerical check that samples points across the opening and proves every one is covered when shut and clear when open, and each blade got a black lip along its edge so you can see the spiral.</p>
+    <p>Three tails were rendered, each from behind and from the quarter. <strong>A</strong> kept Lague's flat tail with the tanks standing either side of the door. <strong>B</strong> laid the tanks in a raised, hexagonal cover on the roof. <strong>C</strong> tapered the tail into a short cone with the door in its end. Claude recommended C.</p>
+  </div>
+
+  <div class="pair wide">
+    <figure><img src="img/ship/tail_a.jpg" alt="Tail A from behind: the flat grey tail with a small round iris door low in the middle, the two white tanks standing either side above it, black engine nozzles"><figcaption>A: Lague's flat tail, the tanks either side of a small door.</figcaption></figure>
+    <figure><img src="img/ship/tail_b.jpg" alt="Tail B from the rear quarter: a raised hexagonal cover on the roof with two white tank domes showing at its open back, a small iris door half open in the tail below"><figcaption>B: the tanks under a cover on the roof. This is the 1.6 m door, half open.</figcaption></figure>
+  </div>
+
+  <div class="col">
+    <p>Majeric looked at the sheet and asked the question that mattered.</p>
+    <div class="said">
+      <p>&ldquo;Is the iris door large enough to walk out of?&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>It wasn't. The astronaut is a capsule 2 m tall and 1 m wide, and it can't crouch. A 1.6 m door was a porthole. It had been sized for a person with a bit of a stoop, and the game has no stoop.</p>
+    <p>The door grew to a 2.6 m opening, with its lowest point at the cabin floor. A flat threshold fills the bottom of the circle, a step of 0.15 m. Above it there's 2.45 m of headroom, so the capsule passes standing up, even 0.4 m off centre. A bigger opening needs a bigger ring of blades to close it: twelve blades now, and a ring 3.92 m across, the smallest that passes the coverage check. The script also drew the capsule into the doorway, so the size could be judged by eye as well as by numbers.</p>
+  </div>
+
+  <figure class="wide"><img src="img/ship/door_figure.jpg" alt="Looking into the open iris door from behind: an orange capsule the size of the astronaut stands on the threshold inside the round opening, with room above its head and at its sides"><figcaption>The 2 m astronaut capsule in the 2.6 m doorway.</figcaption></figure>
+
+  <div class="col">
+    <h2>Majeric's picks</h2>
+    <p>The door size settled, Majeric chose a tail, and not the one recommended.</p>
+    <div class="said">
+      <p>&ldquo;I like the top mounted tanks with the covers.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>That was B's roof cover. And it turned out to suit the bigger door better than the cone did. A ring 3.92 m across needs the hull's whole end face; C's cone had a smaller end, so it had to be widened until it wasn't much of a taper any more. Back on the flat tail, the door plane sits 1.6 m further forward, which also shortens the gangplank on every slope. The engine bells went: squeezed between the ring's rim and the cover's corners, they crowded the tail. An empty hardpoint stays there for whatever the cruise drive turns out to be.</p>
+    <p>Then the gangplank. The first design stowed it inside, in a box across the cabin floor by the door.</p>
+    <div class="said">
+      <p>&ldquo;The gangplank should tuck under the ship.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>That was harder than it sounds, because of the door. The bottom quarter of the iris ring is solid and hangs 0.44 m below the hull, and a plank can't slide out through it. So the plank now lives in an open-bottomed recess under the tail, between the rear skid struts, and it takes three moves to get out. It slides 0.95 m back, out of the recess and under the ring. A cradle lifts it 0.89 m on two rails up to the threshold. Then it hinges down and telescopes out.</p>
+    <p>It's four sections, each 2.9 m long and 1.2 m wide, stacked under each other with 8 cm kick rails along the edges. Fully out it's 10.7 m long. The script finds how long it needs to be: the shortest length whose foot rests on the ground at 30&deg; or less; failing that, the full length, steepened until the foot is down, up to the 50&deg; the astronaut can walk. On a flat pad that's 7.7 m at 30&deg;.</p>
+  </div>
+
+  <figure class="wide"><img src="img/ship/d_quarter.jpg" alt="The chosen ship, variant D, from the rear quarter: the hexagonal cover on the roof with two tank domes showing, the big twelve-bladed iris door closed in the flat tail, a small lift frame below it"><figcaption>The chosen tail: B's cover on the roof, the 2.6 m iris in Lague's flat tail, no engine bells.</figcaption></figure>
+
+  <div class="pair wide">
+    <figure><img src="img/ship/plank_flat.jpg" alt="Side view of the ship on flat ground with the gangplank running down from the tail to the ground at a shallow angle"><figcaption>On flat ground: 7.7 m at 30&deg;.</figcaption></figure>
+    <figure><img src="img/ship/plank_slope.jpg" alt="Side view of the ship with the ground falling away behind it, the gangplank longer and reaching further down the slope"><figcaption>Ground dropping 10&deg; behind the skids: the full 10.7 m, at 30.1&deg;.</figcaption></figure>
+  </div>
+
+  <figure class="wide"><img src="img/ship/below.jpg" alt="The ship from below and behind: the telescoped gangplank stack stowed in an open recess under the tail, between the rear skid struts"><figcaption>Stowed: the plank's stack in its recess under the tail. The recess is left open for now, so you can see it from below.</figcaption></figure>
+
+  <div class="col">
+    <h2>Four stations in a small tube</h2>
+    <p>The inside had to be cramped without being awkward. The cabin is about 4.8 m wide and 6.5 m long. Cramped should come from four people sharing it, not from corners the astronaut's capsule catches on. So every edge is either a wall, a step under 0.6 m, or flush, and every station needs clear floor behind its seat to stand up into.</p>
+    <p>The pilot stays forward in Lague's seat. Just behind, the telescope desk is on the starboard wall and communications on the port wall, each with a seat facing its console and a sloped screen. The telescope has an eyepiece column; communications has a radio rack with dials and a headset hook. The engineer sits at the back, 1.5 m from the door, facing a wall of pipes with valve wheels and gauges, so the engineer is the one who works the door. Lockers run along the other side at the back. Between the backs of the side seats the aisle is 1.28 m wide.</p>
+    <p>Lague's cabin had one more thing in it: a big pipe along the starboard wall, with clamps. Looking at the interior renders, Majeric had a better use for the space.</p>
+    <div class="said">
+      <p>&ldquo;Maybe we should remove the big pipe inside and replace it with a shelf or netting or something where cats can sleep.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>The pipe went. In its place is a shelf 0.5 m deep at 1.92 m, with a 0.3 m lattice of thin bars along its edge as netting, so a sleeping cat can't roll off. A second shelf runs along the top of the lockers opposite. Six beds on each: the twelve <a href="cats.html">rescued cats</a> now sleep overhead, where you can see them and can't walk through them.</p>
+  </div>
+
+  <div class="pair wide">
+    <figure><img src="img/ship/pipe.jpg" alt="Inside Lague's cabin: a thick dark grey pipe with clamps running along a pink wall"><figcaption>Lague's big pipe, along the starboard wall.</figcaption></figure>
+    <figure><img src="img/ship/shelf.jpg" alt="The new cabin: a grey shelf high on the pink wall with a white lattice rail along its edge and small beds on it, a console and seat below"><figcaption>The cat shelf that replaced it, with its netting.</figcaption></figure>
+  </div>
+
+  <div class="pair wide">
+    <figure><img src="img/ship/int_fwd.jpg" alt="The cabin in Blender, from the door looking forward: consoles and seats on the left, tall grey lockers on the right, shelves above both, overhead ducts and ribs, the pilot's terminal and the glass nose at the far end"><figcaption>From the door, looking forward. Lockers on the right, stations on the left.</figcaption></figure>
+    <figure><img src="img/ship/int_aft.jpg" alt="The cabin from the pilot's seat looking back: the side consoles and seats in the foreground, lockers and shelves down both sides, the round door at the far end"><figcaption>From the pilot's seat, looking aft to the door.</figcaption></figure>
+  </div>
+
+  <div class="col">
+    <p>The interior came with its own colliders: 42 simple convex shapes named <code>COL_*</code>, for the floor, every desk, seat and shelf, the plank's sections, and the doorway. The doorway is a ring of eight boxes set tangent to the circle, so it's round to walk through. The model also carries empties for everything the game needs to find: each seat's camera point, each station's interaction zone, the door buttons, the plank's two hinge positions, the twelve cat beds, and the hardpoints for upgrades.</p>
+
+    <h2>Into Unity</h2>
+    <p>The script exports one FBX of 173 objects, and an editor tool, <code>ShipStationsBuilder</code>, turns it into the ship. It edits the ship's prefab in place, so the scene's ship and every reference to it survive. It copies the old prefab first, as &ldquo;Space Ship (Lague)&rdquo;, so the old ship can be swapped back in. Then it removes Lague's model and the colliders shaped for his interior, turns each <code>COL_</code> mesh into a convex collider with the ship's physics material and hides it, and adds the new parts.</p>
+    <p>The first import put the door 7 m up in the air. Unity imports the model with its root turned 90&deg; about X, and the builder had thrown that rotation away. It keeps it now.</p>
+    <p>The same kind of problem came up with the moving parts. Blender and Unity don't agree about handedness, so the importer mirrors the model, and after that nobody can say for sure which way a blade has to turn to open. Rather than guess, <code>IrisDoor</code> finds out when it wakes: it turns the first blade both ways and keeps the direction that carries it clear of the doorway.</p>
+<pre><code><span class="c">// IrisDoor.cs: which way round the swing opens depends on how the import mirrored the model, so try both</span>
+foreach (var sign in new[] { 1f, -1f })
+{
+    pivots[0].localRotation = _closed[0] * Quaternion.AngleAxis(sign * openAngle, _axis);
+    var clearance = Clearance(pivots[0]);   <span class="c">// the blade's nearest point to the door's axis</span>
+    if (clearance &gt; best) { best = clearance; _sign = sign; }
+}</code></pre>
+    <p>The door opens in 1.5 s, and a solid disc across it switches off at half open, so a shut door is a wall and an open one is a hole. The game still calls it the hatch: <code>Ship.ToggleHatch</code> and <code>Ship.HatchOpen</code> kept their names and now drive the iris, so the HUD, the saves and the air model didn't need to change. There are three buttons for it: inside by the engineer's desk, outside under the tail, and one that rides on the foot of the plank.</p>
+    <p>The gangplank does in Unity what the script worked out in Blender. It waits for the ship to park, then slides (1 s), lifts (1 s), and hinges down and extends (2.5 s). It finds its length with rays: from the hinge down at 30&deg;, then shallower for ground that rises, then steeper, to 50&deg;, for ground that falls away. The first ray to meet ground between 2.9 and 11.1 m wins. Fire the thrusters and its colliders switch off at once and it folds away in 1.5 s. On Fair Weather's roof pad it came out at 7.0 m and 30&deg;.</p>
+    <p>The three new seats work like the pilot's: press F in the zone and the camera moves to the seat, facing the console. They don't do anything yet.</p>
+
+    <h2>The ship that wouldn't park</h2>
+    <p>Then the new ship landed on a pad on Fair Weather and never parked.</p>
+    <p>Parking is how a ship stays put on ground that moves (the story is in <a href="physics.html">Standing on Moving Things</a>). Once the ship has settled on its skids, it stops being a free body and is carried along with the ground. &ldquo;Settled&rdquo; had three parts: not sliding, not rocking, and level with the ground under it, within 2&deg;, for a full second. The last part was added for the <a href="space-elevator.html">space elevator's</a> dock, where the pull is so weak that a crooked ship rights itself slowly enough to look settled.</p>
+    <p>The new ship sat on the pad, still and square, and the test never passed. The reason was in the pad, not the ship. Fair Weather is a ring, and its roof pads follow the ring's curve in two flat facets that meet in a shallow crease right under the ship. Each facet is 1.9&deg; off level. The ship was standing properly across both, on all four skids. But &ldquo;level&rdquo; comes from the contact normals the physics engine reports, and for three of the skids it was reporting contacts with the edges of the pad, nearly horizontal, which the code throws away. What was left was one facet's tilt, about 2&deg;. The ship could never read as level. Lague's old ship had simply been luckier with its contacts.</p>
+    <p>The fix doesn't argue with the geometry. A ship that is quiet for three seconds, reads less than 6&deg; off level, and isn't getting any more level is standing on something, not still righting itself. So it parks.</p>
+<pre><code><span class="c">// Ship.cs: quiet for three seconds, under 6 degrees and not improving: standing on geometry, not righting itself</span>
+_offLevelSmooth = Mathf.Lerp(_offLevelSmooth, _offLevel, Time.fixedDeltaTime / 0.5f);
+_stuckFor = quiet &amp;&amp; _offLevel &lt; 6 * Mathf.Deg2Rad &amp;&amp; _offLevelSmooth &gt; _quietOffLevel - 0.5f * Mathf.Deg2Rad
+    ? _stuckFor + Time.fixedDeltaTime : 0;
+if (_stuckFor == 0) _quietOffLevel = _offLevelSmooth;</code></pre>
+    <p>The smoothing is there because of a second surprise. The raw reading flickers by a few tenths of a degree as contacts come and go, and every flicker reset the three seconds. The first ship to park with the new rule took 20 to 40 seconds to do it.</p>
+  </div>
+
+  <figure class="wide"><img src="img/ship/side.jpg" alt="The ship parked on Fair Weather's white roof pad, seen from the side, its gangplank running down from the tail to the pad's teal ring, towers behind"><figcaption>Parked across the crease in Fair Weather's roof pad, the plank down.</figcaption></figure>
+
+  <div class="col">
+    <h2>Walking out</h2>
+    <p>Physics changes in this project come with tests. The suite had nine; the ship added a tenth, &ldquo;Walk out through the door and down the gangplank&rdquo;. It waits for the plank. It walks the astronaut aft with the door shut, and they must stop inside the door. Then it opens the door and walks them out onto the porch, down the plank and onto the pad, where they must end up on the ground by the plank's foot. The hard landing and dock tests also check the plank now.</p>
+    <p>Three runs of the suite found three more problems. The plank's rays were cast from where the ship was drawn, not where the physics had it, which differ between frames; one run gave a 3 m plank ending 2 m in the air. The walking test remembered its targets in world coordinates, and when the floating origin shifted mid-walk (the world recentres on the player now and then), the targets were suddenly somewhere else; they're kept in the ship's own space now. And there was the flickering reading above.</p>
+    <p>Then all ten passed. The plank came out at 7.1 m on Fair Weather's pad, its foot 0.00 m above the ground. The shut door stopped the astronaut 0.62 m inside it. The hard landings ended within 1.3&deg; of level, settled in 6 to 7 seconds. One thing stays open: at the space elevator's dock the ship settles within 0.01 m of the deck but doesn't park within 20 s. It didn't with the old ship either, so the plank check there is skipped until that's solved.</p>
+  </div>
+
+  <figure class="wide"><img src="img/ship/game_cabin.jpg" alt="The new cabin in the game, very dim: lockers on the right, consoles and green seats on the left, shelves above, the window at the far end bright with Fair Weather's lights"><figcaption>In the game, looking forward. Lague's single light strip is still the only light in the cabin, so the consoles read dark.</figcaption></figure>
+
+  <div class="col">
+    <h2>Not done yet</h2>
+    <p>This is a ship you can land, walk out of and walk back into, with four seats. It's not yet a ship for four.</p>
+    <ul>
+      <li><strong>The stations do nothing.</strong> They're seats with a view of their consoles. What each one does is the next big step.</li>
+      <li><strong>The airlock.</strong> The door only opens and shuts. Cycling it, pumping the air down first, is still to come. The air readout already follows the door (see <a href="air.html">What's Outside</a>).</li>
+      <li><strong>Upgrades.</strong> <code>ShipModules</code> exists: it can fit a module to a hardpoint, replace a lower tier, add its mass and reset the ship's inertia. But everything starts unlocked, and nothing is saved.</li>
+      <li><strong>Light.</strong> The cabin needs its own lamps; the consoles are too dark to read.</li>
+    </ul>
+    <p>The assessment's plan had eight steps. Steps 1 to 4 are done; the stations, the airlock and the upgrades are steps 5 to 7.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>Before a big job, ask how confident the builder is, and let the answer change as decisions come in.</li>
+      <li>Keep what already works. Lague's hull kept the ship's look; everything new is hardware added to it.</li>
+      <li>Don't cut a mesh you didn't make. Hide the part and build a new one over it.</li>
+      <li>Check a door with numbers (every point covered shut, clear open) and with a figure the size of the player standing in it.</li>
+      <li>When an import may have mirrored things, let the code try both ways and keep the one that works.</li>
+      <li>A &ldquo;level&rdquo; read from contact normals can be wrong on ground made of facets. Quiet, nearly level and not improving means parked.</li>
+      <li>Cast rays from the physics pose, and keep test targets in the ship's own space.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="cats.html"><small>Previous</small>Cats to Rescue</a>
+      <a class="next" href="gas-giants.html"><small>Next</small>Clouds All the Way Down</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System; the hull, nose, skids and thrusters are his model. Everything new was modelled by <code>build_ship.py</code>. Renders from Blender and screenshots from the game. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>
