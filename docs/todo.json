@@ -40,14 +40,28 @@
             {
               "id": "1b",
               "title": "Planted rims on more building types",
-              "status": "todo",
-              "body": "towers' crowns, mid-rise terraces, villas, civic halls, farm buildings (domes and depots are done), feeding more planting spots to the ecology."
+              "status": "look",
+              "updated": "2026-09-29",
+              "body": "towers' crowns, mid-rise terraces, villas, civic halls, farm buildings (domes and depots are done), feeding more planting spots to the ecology.",
+              "notes": [
+                {
+                  "date": "2026-09-29",
+                  "text": "Planted rims added (2026-09-29): tower ring crowns, mid-rise and crescent roofs, villa roofs, civic hall roofs; planted beds round barns, sheds, summit huts, greenhouses and silos. Planting spots on buildings 2,011 -> 4,311. Buildings and everything downstream regenerated."
+                }
+              ]
             },
             {
               "id": "1d",
               "title": "Validation follow-ups",
               "status": "todo",
-              "body": "(validation.txt): 39 paths steeper than 1 in 8 (the worst, two mountain trails, need switchbacks or stairs); 4 small walkways cut off from the network (two mountain trails, an orchard track, a footbridge); 1,107 plots that didn't fit, mostly villas and hangars (plan fewer, or fit them better)."
+              "updated": "2026-09-29",
+              "body": "(validation.txt): 39 paths steeper than 1 in 8 (the worst, two mountain trails, need switchbacks or stairs); 4 small walkways cut off from the network (two mountain trails, an orchard track, a footbridge); 1,107 plots that didn't fit, mostly villas and hangars (plan fewer, or fit them better).",
+              "notes": [
+                {
+                  "date": "2026-09-29",
+                  "text": "Progress (2026-09-29): mountain paths now start from the nearest way (both were cut off) and search wider with every corner kept. Mount Harting Path is joined and no longer among the steep paths; cut-off ways 4 -> 2 (an orchard track and a footbridge, 74 m and 60 m); main network 48.4 -> 49.0 km of 49.2. Holly Edge Path is joined but its peak is steeper than walkable from every side (200 m up over about 100 m): it needs stairs. Plots that don't fit (1,107) still to do."
+                }
+              ]
             },
             {
               "id": "1e",
@@ -479,6 +493,14 @@
           "requestedBy": "Majeric",
           "date": "2026-09-29",
           "body": "Add an action (a key or a button by the door) to extend or retract the gangplank, instead of it only moving on its own when the ship parks."
+        },
+        {
+          "id": "24",
+          "title": "Modular procedural generation, with a hierarchy of dependencies",
+          "status": "todo",
+          "requestedBy": "Majeric",
+          "date": "2026-09-29",
+          "body": "Majeric wants the procedural generation modular, with a clear hierarchy of dependencies. Today (2026-09-29): Fair Weather's generator is already a graph of nodes, each with its level and what it depends on (land use, then terrain height and fields, networks, parcels, terrain surface, buildings, ecology, street props, validation), re-run from any node downstream and over any part of the ring. But inside, some nodes are large single classes: NetworkNode's builder does the monorail, stations, pads, bridges, streets, lanes, tracks, trails, loops and skywalks in one class, and TownGrammar holds every building form. Split those into smaller modules (one per network kind, one per building family) with their own dependencies, and apply the same pattern to Humble Abode's decoration pass (item 6)."
         }
       ]
     },
@@ -608,6 +630,14 @@
           "requestedBy": "Majeric",
           "date": "2026-09-29",
           "body": "When the starting location is made, give it a ground-based telescope the players can use to target (chart) some of the closer celestial bodies before they fly: an early taste of the ship telescope's charting, limited in reach."
+        },
+        {
+          "id": "design-petting-cats",
+          "title": "Petting cats",
+          "status": "idea",
+          "requestedBy": "Majeric",
+          "date": "2026-09-29",
+          "body": "Petting cats is a necessary game mechanic. To figure out: how you pet one (hold a button while looking at it?), how the cat responds (purring from the cat sounds, leaning in, a slow blink, rolling over), and whether it matters to anything (a rescued cat's trust, ship morale in cozy mode)."
         }
       ]
     },

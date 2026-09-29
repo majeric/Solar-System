@@ -1,0 +1,125 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A Belt of Rocks</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Under the hood &middot; the asteroid belt</span>
+</nav>
+
+<header class="hero">
+  <img src="img/belt/band.jpg" alt="The asteroid belt seen edge-on: a soft, dusty band of sunlit light running straight across the sky, crossing the diagonal blue sweep of the galaxy">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Under the hood</div>
+    <h1>A Belt of Rocks</h1>
+    <p class="dek">150,000 rocks on their own orbits round the sun, drawn by the graphics card in eleven calls, and only a few dozen of them real. It worked on the first try, except that the graphics card drew none of them.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>150,000</b><span>rocks, each on a fixed orbit</span></div>
+      <div><b>11</b><span>draw calls for all of them</span></div>
+      <div><b>40</b><span>rocks at most made real, near you</span></div>
+      <div><b>1</b><span>gap, where Cyclops's pull would clear it</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Game/Asteroids/AsteroidBelt.cs</code> &middot; <code>Game/Asteroids/AsteroidOrbit.cs</code> &middot; <code>Game/Asteroids/AsteroidMeshes.cs</code> &middot; <code>Game/Asteroids/AsteroidProxies.cs</code> &middot; <code>Game/Asteroids/AsteroidBeltSettings.cs</code> &middot; <code>Resources/Asteroids/AsteroidBelt.compute</code> &middot; <code>Resources/Asteroids/AsteroidBeltGlow.shader</code></p>
+
+    <h2>How do you make that fast?</h2>
+    <p>The request came with its own doubt.</p>
+    <div class="said">
+      <p>&ldquo;I think I also want to try and add an asteroid belt. Although I'm not sure how we'll make that performant.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>It's a fair worry. Everything else in the solar system is a real physics body: the n-body simulation moves about fifteen of them, and each one pulls on all the others. A belt of thousands done the same way would cost the square of thousands, every physics step.</p>
+    <p>The answer is that almost none of the rocks need to be physics at all. The monorail's cars already worked this way: a car isn't pushed around, it's placed where the timetable says it is, as a function of time. A rock can be the same. Give it a fixed Kepler orbit round the sun, an ellipse it follows for ever, and its position at any moment is a sum, not a simulation. Then only the rocks near you need to be solid.</p>
+    <p>There was a second note a minute later, about looks.</p>
+    <div class="said">
+      <p>&ldquo;Obviously I want something aesthetically pleasing. I mean real solar system planets aren't as tiny as this one.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>A real asteroid belt is almost empty. Stand in one and you might never see a rock go by. But this solar system is scaled for looks, with planets a few kilometres across a few hundred kilometres apart, so the belt could be scaled for looks too: dense enough to read as a band from anywhere, with clumps and gaps, and rocks from gravel up to small hills.</p>
+
+    <h2>Where to put it</h2>
+    <p>The obvious gap was between Humble Abode, the home planet, and the next planet out. Measuring it turned up two surprises. The next bodies out, Watchful Eye and Tumbling Bean, aren't planets at all: they're moons of Cyclops, the big murky world beyond. And none of the orbits round the sun are circles. The scene starts each planet at the speed for a circle round a sun that stays still, but the sun is pulled around too, so every orbit comes out a little stretched.</p>
+    <p>Humble Abode swings between 980 and about 1,166 km from the sun, and its own pull rules another 96 km round it. Cyclops swings between 1,992 and 2,510 km, and rules 434 km round it. The belt sits between those reaches, from about 1,277 to 1,542 km, and checks the clearance again from the live positions every time the game starts.</p>
+    <p>That check caught something on its first run: it said the twins crashed through the belt. They don't. The twins orbit each other, and checked one at a time, each twin's quick loop round its partner looked like a wildly stretched orbit round the sun. The check now takes each planet with everything that orbits it, moons and partners, as one family at their shared centre, and the false alarm went away.</p>
+    <p>A real belt would not last here. Cyclops weighs 3% as much as the sun, and would scatter real rocks in a few days of game time. That's one more reason the rocks don't feel the planets: fixed orbits are stable because they're fixed. But the belt still shows Cyclops's hand. In the real solar system, Jupiter has swept clean the orbits whose periods are simple fractions of its own, because a rock there gets the same tug at the same place every lap. Those are the Kirkwood gaps. This belt has one, put in by hand where Cyclops's 2:1 resonance would be, at about 1,418 km, splitting it into two bands.</p>
+
+    <h2>Clumps that hold together</h2>
+    <p>Rocks scattered at random look like noise. Real belts have families: the pieces of one broken body, still travelling together. So many of the rocks come in families, 300 of them. The trick that keeps a family from smearing out along its orbit is to give all its rocks exactly the same period. They then differ only in how stretched and tilted their orbits are and where they started, and seen from the family's centre each rock traces a small loop once an orbit. The clump breathes, but it never drifts apart. At the heart of the first fourteen families is a hill, 2.5 to 4.5 km across, with the rubble kept clear of it.</p>
+    <p>The rocks' shapes are made in code: an icosphere pushed in and out by noise, dented with craters, and sliced by a few flat planes so it reads as a broken boulder rather than a potato. Each face gets its own shade, for the game's low-poly look. There are five shapes, each in a detailed and a coarse version whose outlines match.</p>
+  </div>
+
+  <figure class="wide"><img src="img/belt/rock.jpg" alt="A close view of two flat-shaded grey rocks drifting past, with the galaxy's blue band behind them"><figcaption>Up close: the rocks are flat-shaded broken boulders, lit only by the sun.</figcaption></figure>
+
+  <div class="col">
+    <h2>A belt the graphics card drew empty</h2>
+    <p>The plan for drawing was to let the graphics card do all of it. Every frame, a compute shader works out where each rock is, from its orbit and the time, and how big it looks from the camera. Then it sorts each rock into a pile: a detailed mesh if it's close, a coarse one further off, a lit dot beyond that, or nothing if it's off screen. Each pile is drawn with one indirect call, where the graphics card itself supplies the count of how many to draw, so the CPU never has to read the list back.</p>
+    <p>The whole belt was written by a helper agent working in a staging folder, without Unity running. It came in, compiled cleanly, and drew nothing.</p>
+    <p>Nothing at all, from anywhere. The rocks were there on the CPU side: the orbits were filled, the times were sane. But every pile's count came back zero. So the agent wrote a dump that read back, stage by stage, what the graphics card had done, with a table of which stage had failed for each pattern of results. And the likeliest culprit was the counting itself. Each rock added one to its pile's count with an atomic add straight into the buffer that the draw calls read their counts from. On this graphics API, Unity may simply not allow that buffer to be written that way, and the adds went nowhere.</p>
+    <p>The fix was to stop being clever. Placing and counting became separate steps, done the standard way: the rocks write where they are and which pile they're in, then each pile gathers its rocks into its own append buffer, and Unity copies each buffer's count into the draw arguments. It's eleven small dispatches instead of one, and it works. The first run after it found 230 rocks in view from the ship.</p>
+
+    <h2>Every camera sees its own belt</h2>
+    <p>Then the review pictures came out empty.</p>
+    <p>To check the belt from outside, from above or edge-on, we render from a copy of the game camera placed anywhere in the system. Those renders showed stars and no rocks. The placing was done once a frame, for the game's camera: the rocks were sized, sorted and culled for where the player stood. A camera 500 km away was drawing a list made for somebody else, and almost everything in it was off its screen.</p>
+    <p>So the placing moved into <code>Camera.onPreCull</code>, run for each camera just before it draws. The game camera and its split far camera stand in the same spot, so they share one placing; the review camera and the Scene view each get their own.</p>
+
+    <h2>It looked like more stars</h2>
+    <p>With 150,000 rocks drawing, the belt was there, and nobody could tell. From Humble Abode or from above, the distant rocks were lit dots, and a sky full of lit dots is just more stars.</p>
+  </div>
+
+  <div class="pair wide">
+    <figure><img src="img/belt/before.jpg" alt="The belt edge-on before the glow was strengthened: a very faint grey smear across the sky, easy to miss among the stars, with a small purple planet on the left"><figcaption>Before: scattered dots and a smear you have to look for.</figcaption></figure>
+    <figure><img src="img/belt/after.jpg" alt="The same view after: a clear, soft band of sunlit dust running across the sky past the small purple planet"><figcaption>After: the glow under the dots makes it a band.</figcaption></figure>
+  </div>
+
+  <div class="col">
+    <p>What makes a real belt or a planet's rings read from afar isn't the rocks you can see. It's the light scattered by all the ones you can't. So behind the rocks there's now a glow, ray-marched through the belt's volume: along each line of sight, it adds up how crowded the belt is at each point and how brightly the sun lights it there. Edge-on, you look through a long stretch of belt, and it's a bright band. From above, you look through a thin one, and it's a faint ring round the sun. The gap shows in it. It's kept faint, a twentieth of the strength it could have, because the band should be there when you look for it, not shout.</p>
+    <p>The near rocks got better too. Close enough to have a shape but too small for a mesh, a rock is drawn as a little lit ball, bright on the side facing the sun with a crescent terminator, the way the moon is. And inside the belt, a 1.6 km cube of gravel, 12,000 stones, drifts round the camera with the belt's local flow, so flying through it you see things going by.</p>
+  </div>
+
+  <div class="pair wide">
+    <figure><img src="img/belt/inside.jpg" alt="Inside the belt: a few lit rocks and crescents scattered in the foreground, with the band running away into the distance"><figcaption>Inside: rocks drifting by, and the band ahead.</figcaption></figure>
+    <figure><img src="img/belt/above.jpg" alt="The belt from above: a faint dark ring round the small bright sun"><figcaption>From above: a faint ring round the sun.</figcaption></figure>
+  </div>
+
+  <div class="col">
+    <h2>Only a few are real</h2>
+    <p>You can land on a rock. Every few tenths of a second, the belt looks for rocks whose surface has come within 3 km of the ship or the astronaut. It does that cheaply: a rock can only be near if its distance from the sun, its height out of the plane and its place round the orbit could all put it there, and those three quick tests throw out almost everything before any orbit is worked out. Each rock found borrows a body from a pool of 40: a solid, kinematic rigidbody with the rock's own collider, moved along its orbit every physics step and hidden from the graphics card's drawing while it's real. It even pulls you gently, with the gravity of a rock as dense as Humble Abode, so a ship set down on one stays down.</p>
+    <p>Two things had to line up for that handover to be invisible. The solid rock is placed from the same orbit in double precision that the graphics card draws in single, and single precision isn't enough on its own: an hour's worth of motion round the orbit, added up in single-precision floats, is out by a couple of metres at the belt's distance. So every 20 seconds the CPU recomputes each rock's angle round its orbit in double precision, and the graphics card only adds the few seconds since. And the rocks are drawn at the same moment the ship is: the ship's drawn pose is smoothed between its last two physics steps, and a rock drawn at the step's time instead would shake against it by a step's worth of its orbital speed, 3 m at 340 m/s.</p>
+
+    <h2>What Majeric thought</h2>
+    <div class="said">
+      <p>&ldquo;The asteroid belt is cool. It's actually a bit insane in terms of the number of particles and geometry. The band looks really cool and gives a sense of the solar plane which has been missing from the game.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>That last part was a surprise. The belt was meant as a place, and it turned into a reference: from anywhere in the system, the band across the sky now shows which way is &ldquo;flat&rdquo;.</p>
+    <p>Not everything landed. The hills became targets you can lock and fly to, and there were too many of them crowding the list. The next pass makes fewer hills, each built the way the small world Tumbling Bean is, as a real body, grouped in the target list the way moons are. And every other rock gets smaller than the ship. They're window dressing. How solid they should be is a question for later, when the ship can take damage: perhaps the rocks round you get real physics that's thrown away the moment you leave.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>Most things in a crowd don't need physics. Put them on a timetable, and make real only the few that are near.</li>
+      <li>Fixed orbits are stable because they're fixed. Put the gaps in by hand where a real planet would have made them.</li>
+      <li>Give a family one period and it holds together for ever.</li>
+      <li>When the graphics card returns zero, read back each stage. Then do the counting the standard way.</li>
+      <li>Culling is per camera. Place for each camera just before it draws.</li>
+      <li>A belt reads by the light of the rocks you can't see. Draw that.</li>
+      <li>Floats drift over long times. Rebase the growing angles in double, and let the graphics card add only the time since.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="menus.html"><small>Previous</small>Menus in UI Toolkit</a>
+      <a class="next" href="contacts.html"><small>Next</small>Ghost Contacts</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Screenshots from the game. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>

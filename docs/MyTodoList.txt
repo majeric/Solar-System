@@ -1,0 +1,25 @@
+
+
+Ember should emit light
+Ember should have the same under the surface volume as the sun
+The space elevactor should be ridable so that you can park 
+The center of Fairweather should be the control station and it should a docking port
+A spindle of fairweather should have an elevator that takes you to the control station.
+
+The graphical glitch is back and it shows up more often
+
+We should have a editor tool that shows the solar system and it's orbital paths that's seperate from the Editor Scene view
+
+We should be able ot edit the orbital properties of these planets 
+the space elevator marker is permanent in the HUD
+We should throw a Frontend on this.
+
+Is there a risk of the moon hitting the elevator dock?
+
+
+Spash Screen
+Home Screen
+Settings Screen
+Pause menu (which kind of exists)
+Confirmation dialog that shows up over top of any of the screens
+Loading Screen that hides the big blank screen as the world is loading.

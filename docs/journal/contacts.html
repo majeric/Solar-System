@@ -1,0 +1,95 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Ghost Contacts</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Under the hood &middot; two bugs with one shape</span>
+</nav>
+
+<header class="hero">
+  <img src="img/contacts/hero.jpg" alt="Inside the ship's cabin, looking forward past the engineering desk and lockers to the pilot's seat and the round forward window, with the telescope and communications desks either side of the aisle">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Under the hood</div>
+    <h1>Ghost Contacts</h1>
+    <p class="dek">A ship that believed it was touching 28 things in empty space, and a seat you couldn't get out of. Two bugs from one afternoon of play, and both were the same mistake.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>28</b><span>things the ship thought it was touching, in open space</span></div>
+      <div><b>548 m/s</b><span>its speed at the time</span></div>
+      <div><b>2</b><span>stations one F press could sit you at</span></div>
+      <div><b>1</b><span>shared cause: an ending nobody heard</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Game/Controllers/Ship.cs</code> &middot; <code>Game/Interactions/Interactable.cs</code> &middot; <code>Game/Ship/ShipStation.cs</code> &middot; <code>Game/Debug/PhysicsTests.cs</code></p>
+
+    <h2>&ldquo;I don't seem to be able to steer&rdquo;</h2>
+    <p>Majeric was flying and playing, sending notes as they came. One of them was short.</p>
+    <div class="said">
+      <p>&ldquo;Minor problem.. I don't seem to be able to steer.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>The game was still running, so everything could be read without touching it. The ship was piloted, the mouse was locked to the window, time ran at normal speed, the autopilot was off, and the mouse sensitivity was fine. Nothing that should stop steering was stopping it.</p>
+    <p>The steering code had one more condition. Lague's ship doesn't turn while it's touching something: if you're sitting on the ground, mouse movement shouldn't twist the ship into the dirt. It keeps a count. Each time a collision starts, the count goes up; each time one ends, it goes down. Steering only happens at zero.</p>
+    <p>The count was 28. The ship was doing 548 m/s through open space, with nothing within 12 m of it.</p>
+
+    <h2>Enter without exit</h2>
+    <p>Unity tells a body when a collision starts and when it ends. But not always when it ends. If the thing you're touching is switched off, destroyed or teleported away, there's often no end message at all; as far as the counter knows, you're still touching it.</p>
+    <p>For most of Lague's game that never happened: the ground was a planet, and planets don't vanish. This solar system has grown things that do. The asteroid belt hands its few solid rocks from a pool, switching colliders on and off as you fly past. The ship's own new gangplank folds away. Fair Weather's town builds and swaps its pieces. Each of those was a start with no end, and each one left the counter one higher. After an afternoon's flying it had reached 28, and it would never come down.</p>
+    <p>So the ship stopped counting and started keeping a list: which colliders it's touching, and how many of its own colliders touch each one. Every physics step it throws out any that have been destroyed, switched off, or are simply too far away to touch it, and the ship steers when the list is empty.</p>
+<pre><code><span class="c">// Ship.cs: the contacts the ship keeps, pruned every physics step (trimmed)</span>
+foreach (var c in _touching.Keys)
+{
+    if (!c || !c.enabled || !c.gameObject.activeInHierarchy
+        || c.bounds.SqrDistance(_rb.position) &gt; _reach * _reach) _untouched.Add(c);
+}
+foreach (var c in _untouched) _touching.Remove(c);</code></pre>
+    <p><code>_reach</code> is how far a collider's box can be from the ship's centre and still touch it, worked out once from the ship's own colliders, plus 2 m. The steering came back.</p>
+
+    <h2>&ldquo;I am unable to leave one of the stations&rdquo;</h2>
+    <p>An hour later, the second note was less minor.</p>
+    <div class="said">
+      <p>&ldquo;I am unable to leave one of the stations. That need to be fixed before I can continue testing.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>The new ship has four seats: the pilot's, and the telescope, communications and engineering stations along the cabin's walls. Each has a zone round it, an invisible trigger. Walk into it and the game says &ldquo;Press F to sit&rdquo;; press F, and you sit. Press F again, and you stand up behind the seat.</p>
+    <p>Earlier that day, Majeric had also reported that the stations were so close together you could pick up the wrong one. That was the clue. The zones overlap.</p>
+    <p>Sitting down switches the astronaut off, the same way piloting does: the camera moves to the seat and the body is put away. And a zone is told when someone walks into it and when they walk out, but not when they're switched off. So if you walked through the engineering station's zone on the way to the telescope, engineering still thinks you're standing in it. It never heard you leave.</p>
+    <p>Now press F to stand up. The key press goes to every zone that thinks you're inside. The telescope stands you up. Engineering, a moment later in the same frame, sees an empty seat and a person in its zone, and sits you down. Press F again, and the same thing happens in reverse. You bounce between two stations for ever, and from the chair it looks exactly like the seat won't let you go.</p>
+
+    <h2>Watching it fail first</h2>
+    <p>The fix came with a test, and the first version of the test passed before the fix went in, which proved nothing. It walked straight to each station, pressed F, and stood up again, and only ever had one zone in reach. So the test was changed to make a neighbouring zone believe you were still in it, exactly as walking through it would. With the fix switched off, that test failed the way Majeric's game had: pressing F at communications sat the astronaut down at engineering.</p>
+    <p>The fix has two parts. When you sit, every other zone in the ship forgets you, and only the seat you're in keeps listening. When you stand up, all of them forget you, and as the astronaut is switched back on, the physics engine tells each zone you're really standing in, afresh. And to be safe, one key press can now change only one seat: the ship remembers the frame in which someone last sat or stood, and refuses a second change in the same frame.</p>
+    <p>The pilot's seat needed care. Its zone is what stands you up from flying, so taking the controls clears the stations' zones and the door buttons, but not its own.</p>
+
+    <h2>One shape</h2>
+    <p>Both bugs were the same mistake: keeping track of something by its start and its end, and trusting that the end would always be reported. Colliders that vanish don't report it, and nor do people who are switched off. In both cases the fix was to stop believing a stored flag and to check what's actually there: throw out contacts that can't be real, and let the zones hear afresh who's standing in them.</p>
+    <p>It also left a lesson about working together. The seat fix took twenty minutes, most of them spent chasing two other tests that turned out to depend on the order the tests run in. Neither blocked the fix. Majeric's note on that became a rule: a side bug found while fixing something goes on the to-do list, and the fix stays small.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>&ldquo;Started&rdquo; and &ldquo;ended&rdquo; events don't always come in pairs. Things that are switched off or destroyed don't say goodbye.</li>
+      <li>A count can drift for ever. Keep the list instead, and prune what can't be real.</li>
+      <li>Overlapping zones plus a stale flag make one key press do two things. Allow one seat change per press.</li>
+      <li>When the astronaut comes back, let the physics engine re-announce where they are.</li>
+      <li>Watch a test fail before believing it passes.</li>
+      <li>Side bugs go on the list. Keep the fix small.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="belt.html"><small>Previous</small>A Belt of Rocks</a>
+      <a class="next" href="multiplayer.html"><small>Next</small>Planning for Four</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Screenshots from the game. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>

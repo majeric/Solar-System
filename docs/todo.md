@@ -21,11 +21,19 @@ top. Order is by priority (the user can move anything up). Done items move to th
      tint, planting species), height and density, facade rhythm, an older core near the first station. Majeric
      (2026-09-29): all four: purpose (civic core, residential, farms and depots, research), a palette per district,
      height and density (dense core, lower villages out), and age (older denser core near the first station).
-   - **1b. Planted rims on more building types**: towers' crowns, mid-rise terraces, villas, civic halls, farm
-     buildings (domes and depots are done), feeding more planting spots to the ecology.
+   - **1b. Planted rims on more building types** [look]: towers' crowns, mid-rise terraces, villas, civic halls, farm
+     buildings (domes and depots are done), feeding more planting spots to the ecology. Planted rims added
+     (2026-09-29): tower ring crowns, mid-rise and crescent roofs, villa roofs, civic hall roofs; planted beds round
+     barns, sheds, summit huts, greenhouses and silos. Planting spots on buildings 2,011 -> 4,311. Buildings and
+     everything downstream regenerated.
    - **1d. Validation follow-ups** (validation.txt): 39 paths steeper than 1 in 8 (the worst, two mountain trails,
      need switchbacks or stairs); 4 small walkways cut off from the network (two mountain trails, an orchard track, a
-     footbridge); 1,107 plots that didn't fit, mostly villas and hangars (plan fewer, or fit them better).
+     footbridge); 1,107 plots that didn't fit, mostly villas and hangars (plan fewer, or fit them better). Progress
+     (2026-09-29): mountain paths now start from the nearest way (both were cut off) and search wider with every
+     corner kept. Mount Harting Path is joined and no longer among the steep paths; cut-off ways 4 -> 2 (an orchard
+     track and a footbridge, 74 m and 60 m); main network 48.4 -> 49.0 km of 49.2. Holly Edge Path is joined but its
+     peak is steeper than walkable from every side (200 m up over about 100 m): it needs stairs. Plots that don't fit
+     (1,107) still to do.
    - **1e. Gaps in the skywalk's railing** [checked]: The skywalk's glass railing has no gap where a link from a
      building meets it. Fixed (2026-09-29): FairWeatherStructures.Way sweeps a skywalk's railings along a copy of the
      way with points at each link join's gap ends (3.1 m) and leaves the gap out on the building's side; checked at
@@ -241,6 +249,16 @@ top. Order is by priority (the user can move anything up). Done items move to th
 23. **Extend or retract the gangplank yourself** (Majeric, 2026-09-29): Add an action (a key or a button by the door)
     to extend or retract the gangplank, instead of it only moving on its own when the ship parks.
 
+24. **Modular procedural generation, with a hierarchy of dependencies** (Majeric, 2026-09-29): Majeric wants the
+    procedural generation modular, with a clear hierarchy of dependencies. Today (2026-09-29): Fair Weather's
+    generator is already a graph of nodes, each with its level and what it depends on (land use, then terrain height
+    and fields, networks, parcels, terrain surface, buildings, ecology, street props, validation), re-run from any
+    node downstream and over any part of the ring. But inside, some nodes are large single classes: NetworkNode's
+    builder does the monorail, stations, pads, bridges, streets, lanes, tracks, trails, loops and skywalks in one
+    class, and TownGrammar holds every building form. Split those into smaller modules (one per network kind, one per
+    building family) with their own dependencies, and apply the same pattern to Humble Abode's decoration pass (item
+    6).
+
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
 Majeric's direction for what the game becomes. Not yet broken into tasks; each needs a design pass with Majeric first.
@@ -306,6 +324,9 @@ Majeric's direction for what the game becomes. Not yet broken into tasks; each n
 - **Ground telescope at the starting location** (Majeric, 2026-09-29): When the starting location is made, give it a
   ground-based telescope the players can use to target (chart) some of the closer celestial bodies before they fly: an
   early taste of the ship telescope's charting, limited in reach.
+- **Petting cats** is a necessary game mechanic. To figure out: how you pet one (hold a button while looking at it?),
+  how the cat responds (purring from the cat sounds, leaning in, a slow blink, rolling over), and whether it matters
+  to anything (a rescued cat's trust, ship morale in cozy mode).
 
 ## Open bugs
 

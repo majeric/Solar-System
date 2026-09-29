@@ -1,0 +1,108 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Planning for Four</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>About the project &middot; multiplayer, planned</span>
+</nav>
+
+<header class="hero">
+  <img src="img/multiplayer/hero.jpg" alt="The new ship from behind and to one side: the round iris door in its flat tail, the covered tanks on the roof, a dish on top and the landing skids below">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; About the project</div>
+    <h1>Planning for Four</h1>
+    <p class="dek">Four friends in one small ship, flying through a solar system where everything moves. Nothing is networked yet. This is the plan, the review that found it wrong in the ways that matter, and what it will cost.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>0</b><span>lines of networking written so far</span></div>
+      <div><b>12</b><span>places that assume one ship or one astronaut</span></div>
+      <div><b>32&ndash;49</b><span>agent sessions for stages 0&ndash;4</span></div>
+      <div><b>22&ndash;37 h</b><span>of Majeric's time across them</span></div>
+    </div>
+    <p class="files"><strong>Documents:</strong> <code>docs/multiplayer-plan.md</code> &middot; <code>docs/multiplayer-scope.md</code> &middot; <code>docs/ship-stations-assessment.md</code></p>
+
+    <h2>A game for a crew</h2>
+    <p>The ship was always meant for more than one. It has four seats now: a pilot, and stations for the telescope, communications and engineering (<a href="ship.html">A Ship for Four</a>). The idea is a crew, each with a job, shoulder to shoulder in a cabin Majeric wanted to feel cramped with four in it. For that, the game has to run on four computers at once and agree about what's happening.</p>
+    <p>Most games that do this have one thing in their favour that this one doesn't: a world that stands still.</p>
+
+    <h2>Why this game is hard to network</h2>
+    <p>In a shooter, the level is fixed and only the players move. Here, nothing is fixed. The planets orbit the sun under real gravity. They spin. Fair Weather, the ring station, spins too, and you stand on its inside, held down by that spin. The monorail runs along it. And every player's world is quietly shifted now and then to keep them near the origin, because floating-point numbers lose precision far from zero, so &ldquo;where&rdquo; means something different on each machine.</p>
+    <p>A position in Unity's world space is therefore nearly meaningless to send. Send &ldquo;this astronaut is at (x, y, z)&rdquo;, and by the time it arrives the ring has turned, the other machine's world has been shifted by a kilometre, and the astronaut appears to slide off the ring. What does mean the same thing everywhere is a position in a body's own frame: &ldquo;this far from Fair Weather's centre, in its turning frame&rdquo;. The game already has those frames; the parking fixes and the monorail were built on them.</p>
+    <p>And the physics belongs to whoever's playing it. The astronaut's walking, the jetpack, the ship's flight, parking and levelling are all tuned rigidbody physics running on the player's own machine. A design where a server runs everyone's physics would throw all of that away.</p>
+
+    <h2>The first plan</h2>
+    <p>The first draft chose Unity's own Netcode for GameObjects, with each player in charge of their own astronaut and any ship they fly, and everyone else seeing a kinematic copy moved to where it should be, the way the monorail cars are moved. States would be sent in a body's frame.</p>
+    <p>It also said something that sounded clever: the celestial bodies needn't be sent at all. Every machine runs the same n-body simulation from the same start, so share the clock and they'll agree.</p>
+
+    <h2>The review</h2>
+    <p>Before any work started, Majeric asked for a second look.</p>
+    <div class="said">
+      <p>&ldquo;Get Fable to review the plan and update it with any additional recommendations for the unique nature of this project as it is physics driven. Don't start the work yet.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>Fable is Anthropic's model for hard problems, and Majeric had set a rule: use it only for those, and ask first. This counted. Fable read the plan against the real code, and the clever part didn't survive. Three things in the code make two machines disagree about the planets:</p>
+    <ul>
+      <li>The simulation stores positions in each machine's own shifted frame, so two machines round the numbers differently.</li>
+      <li>A slow frame on one machine can drop physics steps there and nowhere else.</li>
+      <li>The companion star, Ember, is launched from the sun's position a frame or two after the scene loads, which is a few physics steps at a different moment on each machine. Its orbit starts metres apart.</li>
+    </ul>
+    <p>Any one of those would do. So the host owns the bodies and sends their states a few times a second. There are only about fifteen of them, a few hundred bytes. The clients keep simulating between updates for smoothness, and snap to each update rather than blending towards it: anything standing on a body moves with the body, so a snap of a centimetre is invisible, while a slow blend would leave the body's speed wrong for seconds.</p>
+    <p>The review added a clock that counts physics steps instead of reading Unity's time, so that every spin and every train is a function of the same count on every machine. It forbade Unity's ready-made networked transforms and rigidbodies, which work in world space and would fight the shifted origin. And it moved the first stage to one that needs no networking package at all.</p>
+
+    <h2>Stage 0: a ghost in one editor</h2>
+    <p>The riskiest idea in the plan is that sending states in a body's frame really works on this physics: that a copy of the astronaut stays put on a spinning ring, rides the monorail and walks into the ship without popping. That can be tested without a network. Stage 0 adds the step clock, removes the twelve places that assume there is only one ship and one astronaut, and puts a <em>ghost</em> in the scene: a second astronaut driven only by the states the real one would send. If the ghost holds still on the ring, the idea works.</p>
+    <p>The stages after it add the networking package and remote astronauts, then the shared ship, then shared progress and saving, then play over the internet, then the stations themselves.</p>
+
+    <h2>What it will cost, and who does it</h2>
+    <p>Majeric then asked for the scope: every file that changes and why. It came back in human working days, 37 to 56 of them for stages 0 to 4. Then:</p>
+    <div class="said">
+      <p>&ldquo;Fable needs to update the scope based on <em>it</em> doing the work.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>The re-estimate is the most honest part of the documents. An agent writes code quickly, so the refactoring and the typing mostly disappear. What doesn't disappear is everything that happens in the one Unity editor: compile, enter play mode, wait for the planets to build, run the physics suite for three to five minutes, and nothing else can use the editor meanwhile. A second player means a second process, a build of 5 to 15 minutes after every change. Timing bugs, like a copy that drifts 0.4 m once in five runs, have to be caught in logs over repeated runs. And only Majeric can judge how it feels to ride in a ship someone else is flying.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th></th><th>Human estimate</th><th>Agent estimate</th></tr></thead>
+        <tbody>
+          <tr><td>Stages 0&ndash;4</td><td>37&ndash;56 working days (7&ndash;11 weeks)</td><td>32&ndash;49 sessions, 5&ndash;8 weeks</td></tr>
+          <tr><td>Stage 0 alone</td><td>11&ndash;15 days</td><td>6&ndash;9 sessions, 3&ndash;5 days</td></tr>
+          <tr><td>Majeric's part</td><td>all of it</td><td>22&ndash;37 hours: decisions, setup, playtests, approvals</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>So the agent saves less than the amount of code suggests. The floor is set by the editor, the builds and the review cadence, not by typing.</p>
+    <p>The scope also named the five riskiest pieces. The biggest is the shared ship: today the ship assumes it's flown by the machine it's on. On everyone else's machine it has to become a moving room that other people walk around in, and handing the controls from one player to another has to rebuild a flying body without a hiccup. The next is the ghost's own job, keeping a copy steady as it moves from the ring to a train car to the ship's cabin, and across an origin shift.</p>
+
+    <h2>Now or later?</h2>
+    <p>The question was whether to start. The answer was to do stage 0 soon and hold the rest. Every new system that assumes one player, reads Unity's time or freezes time to pause adds to the bill, and that evening alone added a frontend with pause, saving and a new HUD. Stage 0 needs no download and changes nothing about single play; its step clock and its cleanup help the game either way. But the networking itself is five to eight weeks of plumbing, and it's better spent once the game is known to be fun with one player, when the ship's stations do something and there's at least one puzzle to share.</p>
+    <p>Meanwhile, new features are built with a crew in mind. The belt's rocks already take their time from one clock that a step counter can replace, and the ship's seats already know which station each one is.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>In a world where everything moves, send positions in a body's own frame, never in world space.</li>
+      <li>Two machines running the same simulation won't agree. Let the host own the bodies, and snap to its updates.</li>
+      <li>Count physics steps for the clock, not seconds.</li>
+      <li>Prove the riskiest idea first, with no network: a ghost in one editor.</li>
+      <li>An agent removes the typing, not the editor time, the builds or the feel.</li>
+      <li>Do the groundwork early. Hold the plumbing until the game is fun alone.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="contacts.html"><small>Previous</small>Ghost Contacts</a>
+      <a class="next" href="index.html"><small>Back to</small>All entries</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Render from Blender. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>
