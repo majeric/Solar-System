@@ -479,6 +479,12 @@ Majeric's direction for what the game becomes. Not yet broken into tasks; each n
 - **Poles, rocks and street lamps in the middle of walkways** [bug] (Majeric, 2026-09-29): Some poles, rocks and
   street lamps stand in the middle of walkways. The props and scatter need to keep clear of every way's width,
   including the paths added later (station stairs' feet, joined trails).
+- **Elevator stations look unlit in daylight** [bug] (Claude's suggestion, 2026-09-29): In daylight at Humble Abode
+  (sun 30+ degrees up, blue sky, the terrain lit green), the space elevator's new glass station houses and cars (Unity
+  Standard materials, white 0.93) render dark brown, as if unlit. The lights: 'Point Light (Sun)' point, range
+  1,600,000 m, intensity 1, mask 1847; 'Sun Shadow Caster' directional, intensity 1. Suspects: the point light's
+  falloff at Humble Abode's 980 km (Fair Weather at 660 km is lit), or shadows from the ribbon's anchor or the planet
+  in the directional light's cascades. Check the dock's older structures in the same light for comparison.
 
 ## Done
 
