@@ -1,51 +1,26 @@
-﻿using UnityEngine;
+using UnityEngine;
 
+/// Interaction prompts ("Press F to fly"), shown by GameOverlay in UI Toolkit. The component itself holds nothing: it
+/// stays in the game scenes as the marker GameOverlay installs itself beside. (Its TextMeshPro prompt is gone.)
 public class GameUI : MonoBehaviour
 {
-	public TMPro.TMP_Text interactionInfo;
-	private float interactionInfoDisplayTimeRemaining;
-	private static GameUI instance;
-
-	private void Update()
-	{
-		if (interactionInfo)
-		{
-			interactionInfoDisplayTimeRemaining -= Time.deltaTime;
-			interactionInfo.enabled = interactionInfoDisplayTimeRemaining > 0;
-		}
-	}
-
 	public static void DisplayInteractionInfo(string info)
 	{
-		if (Instance)
+		if (GameOverlay.Instance)
 		{
-			Instance.interactionInfo.text = info;
-			Instance.interactionInfoDisplayTimeRemaining = 3;
+			GameOverlay.Instance.ShowPrompt(info);
 		}
 		else
 		{
-			Debug.Log($"{info} (no UI instance found)");
+			Debug.Log($"{info} (no game overlay)");
 		}
 	}
 
 	public static void CancelInteractionDisplay()
 	{
-		if (Instance)
+		if (GameOverlay.Instance)
 		{
-			Instance.interactionInfoDisplayTimeRemaining = 0;
-		}
-	}
-
-	private static GameUI Instance
-	{
-		get
-		{
-			if (instance == null)
-			{
-				instance = FindObjectOfType<GameUI>();
-			}
-
-			return instance;
+			GameOverlay.Instance.HidePrompt();
 		}
 	}
 }

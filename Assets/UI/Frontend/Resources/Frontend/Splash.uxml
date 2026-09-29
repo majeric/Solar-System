@@ -1,0 +1,15 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Frontend.uss" />
+    <ui:VisualElement name="splash" class="fe-fill fe-splash" picking-mode="Ignore">
+        <ui:VisualElement class="fe-title-block" picking-mode="Ignore">
+            <ui:Label text="HELIOPAUSE" class="fe-title" picking-mode="Ignore" />
+            <ui:VisualElement class="fe-title-rule" picking-mode="Ignore" />
+            <ui:Label text="ESCAPE THE SOLAR SYSTEM" class="fe-subtitle" picking-mode="Ignore" />
+            <ui:VisualElement class="fe-bracket fe-bracket--tl" picking-mode="Ignore" />
+            <ui:VisualElement class="fe-bracket fe-bracket--tr" picking-mode="Ignore" />
+            <ui:VisualElement class="fe-bracket fe-bracket--bl" picking-mode="Ignore" />
+            <ui:VisualElement class="fe-bracket fe-bracket--br" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:Label name="hint" text="Press any key" class="fe-hint fe-splash__hint" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

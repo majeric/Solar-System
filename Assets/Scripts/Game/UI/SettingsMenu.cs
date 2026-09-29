@@ -1,67 +1,18 @@
-﻿using TMPro;
 using UnityEngine;
 
+/// Retired: Lague's uGUI pause menu, replaced by the frontend (Frontend/), which keeps the mouse settings itself
+/// (GameSettings). All that is left is the panel reference Frontend.RetireOldMenu still switches off; delete this file
+/// with the scene's "User Interface/SettingsMenu" object once that call is gone.
 public class SettingsMenu : MonoBehaviour
 {
-	private bool inMenu;
 	public GameObject menuPanel;
-	public InputSettings inputSettings;
-	public TMP_InputField mouseSensitivity;
-	public UnityEngine.UI.Slider mouseSmoothingSlider;
 
 	private void Awake()
 	{
-		menuPanel.SetActive(false);
-	}
-
-	private void Update()
-	{
-		if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P))
+		enabled = false;
+		if (menuPanel)
 		{
-			if (inMenu)
-			{
-				CloseMenu();
-			}
-			else
-			{
-				OpenMenu();
-			}
-		}
-	}
-
-	public void OpenMenu()
-	{
-		inMenu = true;
-		Time.timeScale = 0;
-		menuPanel.SetActive(true);
-
-		mouseSensitivity.text = inputSettings.mouseSensitivity + "";
-		mouseSmoothingSlider.value = inputSettings.mouseSmoothing;
-
-		Cursor.visible = true;
-		Cursor.lockState = CursorLockMode.None;
-	}
-
-	public void CloseMenu()
-	{
-		inMenu = false;
-		Time.timeScale = 1;
-		menuPanel.SetActive(false);
-
-		int sensitivity;
-		if (int.TryParse(mouseSensitivity.text, out sensitivity))
-		{
-			inputSettings.mouseSensitivity = sensitivity;
-		}
-
-		inputSettings.mouseSmoothing = mouseSmoothingSlider.value;
-
-		inputSettings.SaveSettings();
-
-		if (inputSettings.lockCursor)
-		{
-			Cursor.visible = false;
-			Cursor.lockState = CursorLockMode.Locked;
+			menuPanel.SetActive(false);
 		}
 	}
 }

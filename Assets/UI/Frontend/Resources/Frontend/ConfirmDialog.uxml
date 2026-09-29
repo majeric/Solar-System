@@ -1,0 +1,18 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Frontend.uss" />
+    <!-- The modal backdrop takes every pointer event, so nothing under the dialog can be clicked -->
+    <ui:VisualElement name="modal" class="fe-fill fe-modal">
+        <ui:VisualElement class="fe-panel fe-dialog" picking-mode="Ignore">
+            <ui:Label name="title" text="Are you sure?" class="fe-dialog__title" picking-mode="Ignore" />
+            <ui:Label name="message" text="" class="fe-dialog__message" picking-mode="Ignore" />
+            <ui:VisualElement class="fe-dialog__buttons" picking-mode="Ignore">
+                <ui:Button name="confirm" text="Confirm" class="fe-button fe-button--compact fe-button--warning" />
+                <ui:Button name="cancel" text="Cancel" class="fe-button fe-button--compact" />
+            </ui:VisualElement>
+            <ui:VisualElement class="fe-bracket fe-bracket--tl fe-bracket--warning" picking-mode="Ignore" />
+            <ui:VisualElement class="fe-bracket fe-bracket--tr fe-bracket--warning" picking-mode="Ignore" />
+            <ui:VisualElement class="fe-bracket fe-bracket--bl fe-bracket--warning" picking-mode="Ignore" />
+            <ui:VisualElement class="fe-bracket fe-bracket--br fe-bracket--warning" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

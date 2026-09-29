@@ -1,0 +1,9 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="GameOverlay.uss" />
+    <ui:VisualElement name="overlay" class="go-root" picking-mode="Ignore">
+        <ui:VisualElement name="prompt" class="go-prompt" picking-mode="Ignore">
+            <ui:Label name="prompt-key" text="F" class="go-key" picking-mode="Ignore" />
+            <ui:Label name="prompt-action" text="Fly" class="go-action" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

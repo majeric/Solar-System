@@ -1,0 +1,61 @@
+/* In-game prompts (GameOverlay.cs), in the frontend's HUD palette (Frontend.uss) */
+
+.go-root {
+    --go-line: rgba(92, 217, 179, 0.9);
+    --go-line-soft: rgba(92, 217, 179, 0.45);
+    --go-tint: rgba(92, 217, 179, 0.16);
+    --go-text: rgb(158, 242, 209);
+    --go-glass: rgba(5, 13, 15, 0.72);
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: flex-end;
+    padding-bottom: 210px;
+}
+
+.go-prompt {
+    flex-direction: row;
+    align-items: center;
+    padding: 8px 18px 8px 10px;
+    background-color: var(--go-glass);
+    border-width: 1px;
+    border-color: var(--go-line-soft);
+    border-radius: 3px;
+    opacity: 0;
+    translate: 0 10px;
+    transition-property: opacity, translate;
+    transition-duration: 0.25s, 0.25s;
+    transition-timing-function: ease-out-cubic;
+}
+
+.go-prompt--shown {
+    opacity: 1;
+    translate: 0 0;
+}
+
+.go-key {
+    min-width: 34px;
+    height: 34px;
+    margin-right: 12px;
+    padding: 0 8px;
+    border-width: 1px;
+    border-bottom-width: 3px;
+    border-color: var(--go-line);
+    border-radius: 4px;
+    background-color: var(--go-tint);
+    color: var(--go-text);
+    font-size: 18px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    text-shadow: 0 0 6px rgba(92, 217, 179, 0.8);
+}
+
+.go-action {
+    color: var(--go-text);
+    font-size: 22px;
+    letter-spacing: 1px;
+    text-shadow: 0 0 6px rgba(92, 217, 179, 0.6);
+}

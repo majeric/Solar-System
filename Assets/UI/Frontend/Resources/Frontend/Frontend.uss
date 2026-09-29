@@ -1,0 +1,718 @@
+/* The frontend's look: the HUD's visual language (see Hud.cs / HudCanvas.cs) - smoked-glass panels, thin teal lines
+   with corner brackets, pale teal text with a soft glow, amber for anything that asks for care.
+   Colours are the HUD's: line (0.36, 0.85, 0.7, 0.9), text (0.62, 0.95, 0.82), dim (0.36, 0.85, 0.7, 0.35),
+   warning (0.95, 0.62, 0.15). Built-in controls are restyled through their unity-* classes. */
+
+:root, .fe-root {
+    --fe-line: rgba(92, 217, 179, 0.9);
+    --fe-line-soft: rgba(92, 217, 179, 0.45);
+    --fe-dim: rgba(92, 217, 179, 0.35);
+    --fe-tint: rgba(92, 217, 179, 0.1);
+    --fe-tint-strong: rgba(92, 217, 179, 0.22);
+    --fe-text: rgb(158, 242, 209);
+    --fe-text-soft: rgba(158, 242, 209, 0.72);
+    --fe-text-faint: rgba(158, 242, 209, 0.42);
+    --fe-warning: rgb(242, 158, 38);
+    --fe-warning-soft: rgba(242, 158, 38, 0.5);
+    --fe-glass: rgba(5, 13, 15, 0.8);
+    --fe-space: rgb(1, 3, 6);
+}
+
+/* ------------------------------------------------------------------ layers */
+.fe-root {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    color: var(--fe-text);
+    font-size: 20px;
+}
+
+.fe-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.fe-root .fe-hidden {
+    opacity: 0;
+}
+
+/* The curtain: the menus' and loading screen's backdrop (screenshots over a star field), opaque over the world while it
+   builds; fading it reveals the world */
+.fe-curtain {
+    background-color: var(--fe-space);
+    overflow: hidden;
+    transition-property: opacity;
+    transition-duration: 0.8s;
+    transition-timing-function: ease-in-out;
+}
+
+/* Background pictures: two stacked layers taking turns (Frontend.Backdrop.cs). Each fades in and drifts slowly closer
+   while it shows; fe-bg--reset snaps a layer back to the start, unseen, before its next picture */
+.fe-bg {
+    -unity-background-scale-mode: scale-and-crop;
+    opacity: 0;
+    scale: 1 1;
+    translate: 0 0;
+    transition-property: opacity, scale, translate;
+    transition-duration: 1.8s, 11s, 11s;
+    transition-timing-function: ease-in-out, linear, linear;
+}
+
+.fe-bg--shown {
+    opacity: 1;
+}
+
+.fe-bg--drift-left {
+    scale: 1.06 1.06;
+    translate: -28px -14px;
+}
+
+.fe-bg--drift-right {
+    scale: 1.06 1.06;
+    translate: 26px 12px;
+}
+
+.fe-root .fe-bg--reset {
+    transition-duration: 0s;
+    scale: 1 1;
+    translate: 0 0;
+}
+
+/* Darkening overlays (textures made in code): round the edges always; down the left and along the foot in the menus */
+.fe-vignette {
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.fe-vignette--menu {
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.6s;
+}
+
+.fe-curtain--menu .fe-vignette--menu {
+    opacity: 1;
+}
+
+/* The shade: dims the paused world under the menus */
+.fe-shade {
+    background-color: rgba(0, 4, 7, 0.6);
+    transition-property: opacity;
+    transition-duration: 0.4s;
+    transition-timing-function: ease-out;
+}
+
+/* Every screen fades and rises in: added with fe-enter, which comes off a moment later */
+.fe-screen {
+    transition-property: opacity, translate;
+    transition-duration: 0.35s, 0.35s;
+    transition-timing-function: ease-out, ease-out;
+}
+
+.fe-enter {
+    opacity: 0;
+    translate: 0 14px;
+}
+
+.fe-centre {
+    align-items: center;
+    justify-content: center;
+}
+
+/* ------------------------------------------------------------------ type */
+.fe-title-block {
+    align-items: center;
+    padding: 34px 70px;
+}
+
+.fe-title {
+    font-size: 150px;
+    letter-spacing: 42px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: var(--fe-text);
+    text-shadow: 0 0 18px rgba(102, 255, 217, 0.55);
+    margin: 0;
+    padding: 0 0 0 42px;   /* letter-spacing trails the last letter; this balances it */
+}
+
+.fe-subtitle {
+    font-size: 38px;
+    letter-spacing: 26px;
+    -unity-text-align: middle-center;
+    color: var(--fe-text-soft);
+    text-shadow: 0 0 10px rgba(102, 255, 217, 0.4);
+    margin: 0;
+    padding: 0 0 0 26px;
+}
+
+.fe-title-rule {
+    height: 1px;
+    width: 720px;
+    margin: 10px 0 14px 0;
+    background-color: var(--fe-line);
+}
+
+.fe-hint {
+    font-size: 18px;
+    color: var(--fe-text-faint);
+    white-space: normal;
+    margin: 0;
+    padding: 0;
+}
+
+.fe-hint--warning {
+    color: var(--fe-warning);
+}
+
+.fe-keys {
+    position: absolute;
+    bottom: 60px;
+    right: 90px;
+}
+
+/* ------------------------------------------------------------------ corner brackets (the HUD's Brackets) */
+.fe-bracket {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    border-color: var(--fe-line);
+}
+
+.fe-bracket--tl { left: -1px; top: -1px; border-left-width: 2px; border-top-width: 2px; }
+.fe-bracket--tr { right: -1px; top: -1px; border-right-width: 2px; border-top-width: 2px; }
+.fe-bracket--bl { left: -1px; bottom: -1px; border-left-width: 2px; border-bottom-width: 2px; }
+.fe-bracket--br { right: -1px; bottom: -1px; border-right-width: 2px; border-bottom-width: 2px; }
+
+.fe-bracket--large {
+    width: 48px;
+    height: 48px;
+}
+
+.fe-bracket--warning {
+    border-color: var(--fe-warning);
+}
+
+/* The visor frame round the screen, as on the HUD */
+.fe-frame {
+    position: absolute;
+    left: 36px;
+    top: 36px;
+    right: 36px;
+    bottom: 36px;
+}
+
+/* ------------------------------------------------------------------ panels */
+.fe-panel {
+    background-color: var(--fe-glass);
+    border-width: 1px;
+    border-color: var(--fe-line-soft);
+    padding: 30px 38px 30px 38px;
+}
+
+.fe-panel__title {
+    font-size: 34px;
+    letter-spacing: 12px;
+    -unity-font-style: bold;
+    color: var(--fe-line);
+    text-shadow: 0 0 10px rgba(102, 255, 217, 0.5);
+    margin: 0 0 4px 0;
+    padding: 0;
+}
+
+.fe-panel__subtitle {
+    margin-bottom: 18px;
+}
+
+.fe-section {
+    font-size: 17px;
+    letter-spacing: 5px;
+    color: var(--fe-dim);
+    margin: 18px 0 4px 0;
+    padding: 0 0 4px 0;
+    border-bottom-width: 1px;
+    border-color: var(--fe-tint-strong);
+}
+
+/* ------------------------------------------------------------------ buttons */
+.fe-menu {
+    margin: 10px 0;
+}
+
+.fe-root .fe-button {
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    border-left-width: 2px;
+    border-color: rgba(92, 217, 179, 0);
+    border-radius: 0;
+    margin: 3px 0;
+    padding: 10px 24px 10px 22px;
+    min-width: 460px;
+    font-size: 30px;
+    color: var(--fe-text-soft);
+    -unity-text-align: middle-left;
+    translate: 0 0;
+    transition-property: background-color, border-color, color, translate;
+    transition-duration: 0.15s, 0.15s, 0.15s, 0.2s;
+    transition-timing-function: ease-out, ease-out, ease-out, ease-out;
+}
+
+.fe-root .fe-button:hover,
+.fe-root .fe-button:focus {
+    background-color: var(--fe-tint);
+    border-color: var(--fe-line);
+    color: var(--fe-text);
+    translate: 8px 0;
+    text-shadow: 0 0 8px rgba(102, 255, 217, 0.6);
+}
+
+.fe-root .fe-button:active {
+    background-color: var(--fe-tint-strong);
+}
+
+.fe-root .fe-button:disabled {
+    color: var(--fe-text-faint);
+    background-color: rgba(0, 0, 0, 0);
+    border-color: rgba(92, 217, 179, 0);
+    translate: 0 0;
+}
+
+.fe-button--two-line {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.fe-button__text {
+    font-size: 30px;
+    color: var(--fe-text-soft);
+    margin: 0;
+    padding: 0;
+}
+
+.fe-button__note {
+    font-size: 17px;
+    color: var(--fe-text-faint);
+    margin: 2px 0 0 0;
+    padding: 0;
+}
+
+.fe-root .fe-button:hover .fe-button__text,
+.fe-root .fe-button:focus .fe-button__text {
+    color: var(--fe-text);
+    text-shadow: 0 0 8px rgba(102, 255, 217, 0.6);
+}
+
+.fe-root .fe-button:disabled .fe-button__text {
+    color: var(--fe-text-faint);
+}
+
+.fe-root .fe-button--compact {
+    min-width: 180px;
+    font-size: 26px;
+    -unity-text-align: middle-center;
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-color: var(--fe-dim);
+    margin: 0 0 0 14px;
+}
+
+.fe-root .fe-button--compact:hover,
+.fe-root .fe-button--compact:focus {
+    translate: 0 0;
+}
+
+.fe-root .fe-button--warning {
+    color: var(--fe-warning);
+    border-color: var(--fe-warning-soft);
+}
+
+.fe-root .fe-button--warning:hover,
+.fe-root .fe-button--warning:focus {
+    color: var(--fe-warning);
+    border-color: var(--fe-warning);
+    background-color: rgba(242, 158, 38, 0.12);
+    text-shadow: 0 0 8px rgba(255, 170, 60, 0.6);
+}
+
+/* ------------------------------------------------------------------ splash */
+.fe-splash {
+    align-items: center;
+    justify-content: center;
+}
+
+/* Smoked glass behind the title, so it reads over the brightest picture (the sun) */
+.fe-splash .fe-title-block {
+    background-color: rgba(2, 7, 9, 0.55);
+}
+
+.fe-splash .fe-title-block {
+    opacity: 0;
+    scale: 0.96 0.96;
+    transition-property: opacity, scale;
+    transition-duration: 1.6s, 2.4s;
+    transition-timing-function: ease-in-out, ease-out;
+}
+
+.fe-splash .fe-title-rule {
+    width: 0;
+    transition-property: width;
+    transition-duration: 1.8s;
+    transition-delay: 0.3s;
+    transition-timing-function: ease-in-out;
+}
+
+.fe-splash--shown .fe-title-block {
+    opacity: 1;
+    scale: 1 1;
+}
+
+.fe-splash--shown .fe-title-rule {
+    width: 720px;
+}
+
+.fe-splash__hint {
+    position: absolute;
+    bottom: 90px;
+    font-size: 20px;
+    letter-spacing: 4px;
+    transition-property: opacity;
+    transition-duration: 0.8s;
+}
+
+.fe-faded {
+    opacity: 0.2;
+}
+
+/* ------------------------------------------------------------------ loading */
+.fe-loading {
+    align-items: center;
+    justify-content: space-between;
+    padding: 70px 0 110px 0;
+}
+
+/* The title, small and quiet at the top; the picture is the loading screen's subject */
+.fe-title-block--quiet {
+    opacity: 0.6;
+    scale: 0.55 0.55;
+}
+
+/* Status, progress and a tip on a glass panel low on the screen, readable over any picture */
+.fe-loading__panel {
+    width: 760px;
+    background-color: var(--fe-glass);
+    border-width: 1px;
+    border-color: var(--fe-line-soft);
+    padding: 22px 30px 24px 30px;
+}
+
+.fe-loading__status-row {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.fe-loading__status {
+    font-size: 24px;
+    color: var(--fe-text);
+    text-shadow: 0 0 8px rgba(102, 255, 217, 0.45);
+    margin: 0 0 0 12px;
+    padding: 0;
+}
+
+/* A ring with one lit quarter, turned from code */
+.fe-spinner {
+    width: 20px;
+    height: 20px;
+    border-radius: 10px;
+    border-width: 2px;
+    border-color: var(--fe-tint-strong);
+    border-top-color: var(--fe-line);
+}
+
+.fe-loading__tip {
+    margin-top: 22px;
+    -unity-text-align: upper-left;
+}
+
+.fe-root .fe-progress {
+    margin: 0;
+    min-height: 8px;
+}
+
+.fe-root .fe-progress .unity-progress-bar__background {
+    background-color: var(--fe-tint);
+    border-width: 1px;
+    border-color: var(--fe-dim);
+    border-radius: 0;
+    min-height: 8px;
+    height: 8px;
+}
+
+.fe-root .fe-progress .unity-progress-bar__progress {
+    background-color: var(--fe-line);
+    border-radius: 0;
+}
+
+.fe-root .fe-progress .unity-progress-bar__title-container {
+    position: absolute;
+    right: 0;
+    top: -36px;   /* the percentage sits at the right of the status line, above the bar */
+}
+
+.fe-root .fe-progress .unity-progress-bar__title {
+    color: var(--fe-text-soft);
+    font-size: 18px;
+    -unity-text-align: middle-right;
+}
+
+/* ------------------------------------------------------------------ home */
+.fe-home__column {
+    position: absolute;
+    left: 150px;
+    top: 0;
+    bottom: 0;
+    justify-content: center;
+}
+
+.fe-title-block--left {
+    align-items: flex-start;
+    padding: 0 0 30px 0;
+}
+
+.fe-title-block--left .fe-title {
+    font-size: 128px;
+    letter-spacing: 36px;
+    -unity-text-align: middle-left;
+    padding: 0;
+}
+
+.fe-title-block--left .fe-subtitle {
+    font-size: 34px;
+    letter-spacing: 22px;
+    -unity-text-align: middle-left;
+    padding: 0;
+}
+
+.fe-title-block--left .fe-title-rule {
+    width: 620px;
+}
+
+.fe-home__progress {
+    margin-top: 26px;
+    letter-spacing: 1px;
+}
+
+/* ------------------------------------------------------------------ pause */
+.fe-pause {
+    min-width: 560px;
+}
+
+/* ------------------------------------------------------------------ settings */
+.fe-settings {
+    width: 900px;
+}
+
+.fe-row {
+    flex-direction: row;
+    align-items: center;
+    min-height: 46px;
+    padding: 2px 10px;
+    border-left-width: 2px;
+    border-color: rgba(92, 217, 179, 0);
+    transition-property: background-color, border-color;
+    transition-duration: 0.15s, 0.15s;
+}
+
+.fe-row:hover,
+.fe-row--focused {
+    background-color: var(--fe-tint);
+    border-color: var(--fe-line);
+}
+
+.fe-root .fe-field {
+    flex-grow: 1;
+    margin: 0;
+}
+
+.fe-root .fe-field .unity-base-field__label {
+    min-width: 320px;
+    font-size: 24px;
+    color: var(--fe-text-soft);
+}
+
+.fe-root .fe-row--focused .unity-base-field__label,
+.fe-root .fe-row:hover .unity-base-field__label {
+    color: var(--fe-text);
+    text-shadow: 0 0 8px rgba(102, 255, 217, 0.5);
+}
+
+/* Two settings side by side (the sound levels): each half its own row, with a shorter label */
+.fe-row-pair {
+    flex-direction: row;
+}
+
+.fe-row--half {
+    flex-grow: 1;
+    flex-basis: 0;
+}
+
+.fe-root .fe-row--half .fe-field .unity-base-field__label {
+    min-width: 150px;
+}
+
+.fe-readout {
+    min-width: 70px;
+    font-size: 22px;
+    color: var(--fe-text);
+    -unity-text-align: middle-right;
+    margin: 0;
+    padding: 0;
+}
+
+/* Slider: a thin teal track and a small square dragger */
+.fe-root .fe-field .unity-base-slider__tracker {
+    background-color: var(--fe-tint-strong);
+    border-color: var(--fe-dim);
+    border-radius: 0;
+}
+
+.fe-root .fe-field .unity-base-slider__dragger {
+    background-color: var(--fe-line);
+    border-color: var(--fe-text);
+    border-radius: 0;
+}
+
+.fe-root .fe-field .unity-base-slider__dragger-border {
+    border-color: rgba(102, 255, 217, 0.4);
+    border-radius: 0;
+}
+
+/* Toggle: a hollow box, lit when on */
+.fe-root .fe-field .unity-toggle__checkmark {
+    background-color: rgba(0, 0, 0, 0.3);
+    border-color: var(--fe-line-soft);
+    border-radius: 0;
+    -unity-background-image-tint-color: var(--fe-text);
+}
+
+.fe-root .fe-field:checked .unity-toggle__checkmark {
+    background-color: var(--fe-tint-strong);
+    border-color: var(--fe-line);
+}
+
+/* Dropdown: the closed field (its open list is drawn outside this tree, in the default theme) */
+.fe-root .fe-field .unity-base-popup-field__input {
+    background-color: rgba(0, 0, 0, 0.3);
+    border-color: var(--fe-line-soft);
+    border-radius: 0;
+    color: var(--fe-text);
+}
+
+.fe-root .fe-field .unity-base-popup-field__text {
+    color: var(--fe-text);
+    font-size: 22px;
+}
+
+.fe-root .fe-field .unity-base-popup-field__arrow {
+    -unity-background-image-tint-color: var(--fe-line);
+}
+
+.fe-settings__note {
+    margin: 6px 12px 0 12px;
+    font-size: 16px;
+}
+
+.fe-settings__footer {
+    flex-direction: row;
+    justify-content: flex-end;
+    margin-top: 24px;
+}
+
+/* ------------------------------------------------------------------ confirmation dialog */
+.fe-modal {
+    background-color: rgba(0, 3, 6, 0.62);
+    align-items: center;
+    justify-content: center;
+}
+
+.fe-dialog {
+    width: 660px;
+    border-color: var(--fe-warning-soft);
+    background-color: rgba(8, 12, 12, 0.94);
+}
+
+.fe-dialog__title {
+    font-size: 28px;
+    letter-spacing: 6px;
+    -unity-font-style: bold;
+    color: var(--fe-warning);
+    text-shadow: 0 0 10px rgba(255, 170, 60, 0.45);
+    margin: 0 0 12px 0;
+    padding: 0;
+}
+
+.fe-dialog__message {
+    font-size: 24px;
+    color: var(--fe-text);
+    white-space: normal;
+    margin: 0 0 26px 0;
+    padding: 0;
+}
+
+.fe-dialog__buttons {
+    flex-direction: row;
+    justify-content: flex-end;
+}
+
+/* ------------------------------------------------------------------ notice */
+.fe-notice {
+    position: absolute;
+    bottom: 110px;
+    left: 0;
+    right: 0;
+    -unity-text-align: middle-center;
+    font-size: 22px;
+    color: var(--fe-text);
+    text-shadow: 0 0 8px rgba(102, 255, 217, 0.5);
+    transition-property: opacity;
+    transition-duration: 0.4s;
+}
+
+.fe-notice--warning {
+    color: var(--fe-warning);
+    text-shadow: 0 0 8px rgba(255, 170, 60, 0.5);
+}
+
+/* The title spelled out one label per letter (Frontend.SpaceLetters): letter-spacing is lost between kerning pairs,
+   so the spacing is a margin on each letter instead */
+.fe-title--spaced {
+    flex-direction: row;
+    justify-content: center;
+    padding: 0;
+    letter-spacing: 0;
+}
+
+.fe-title-block--left .fe-title--spaced {
+    justify-content: flex-start;
+}
+
+.fe-letter {
+    margin: 0 42px 0 0;
+    padding: 0;
+    letter-spacing: 0;
+}
+
+.fe-title-block--left .fe-letter {
+    margin-right: 36px;
+}
+
+.fe-letter--last,
+.fe-title-block--left .fe-letter--last {
+    margin-right: 0;
+}

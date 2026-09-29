@@ -1,0 +1,29 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Frontend.uss" />
+    <ui:VisualElement name="home" class="fe-fill fe-home" picking-mode="Ignore">
+        <ui:VisualElement class="fe-frame" picking-mode="Ignore">
+            <ui:VisualElement class="fe-bracket fe-bracket--large fe-bracket--tl" picking-mode="Ignore" />
+            <ui:VisualElement class="fe-bracket fe-bracket--large fe-bracket--tr" picking-mode="Ignore" />
+            <ui:VisualElement class="fe-bracket fe-bracket--large fe-bracket--bl" picking-mode="Ignore" />
+            <ui:VisualElement class="fe-bracket fe-bracket--large fe-bracket--br" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement class="fe-home__column" picking-mode="Ignore">
+            <ui:VisualElement class="fe-title-block fe-title-block--left" picking-mode="Ignore">
+                <ui:Label text="HELIOPAUSE" class="fe-title" picking-mode="Ignore" />
+                <ui:VisualElement class="fe-title-rule" picking-mode="Ignore" />
+                <ui:Label text="ESCAPE THE SOLAR SYSTEM" class="fe-subtitle" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement class="fe-menu" picking-mode="Ignore">
+                <ui:Button name="continue" class="fe-button fe-button--two-line">
+                    <ui:Label text="Continue" class="fe-button__text" picking-mode="Ignore" />
+                    <ui:Label name="continue-note" class="fe-button__note" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:Button name="new-game" text="New game" class="fe-button" />
+                <ui:Button name="settings" text="Settings" class="fe-button" />
+                <ui:Button name="quit" text="Quit" class="fe-button" />
+            </ui:VisualElement>
+            <ui:Label name="progress" class="fe-hint fe-home__progress" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:Label text="Arrow keys or mouse to choose    Enter to select    Esc to go back" class="fe-hint fe-keys" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

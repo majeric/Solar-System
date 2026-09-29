@@ -1,0 +1,77 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Frontend.uss" />
+    <ui:VisualElement name="settings-screen" class="fe-fill fe-centre" picking-mode="Ignore">
+        <ui:VisualElement class="fe-panel fe-settings" picking-mode="Ignore">
+            <ui:Label text="SETTINGS" class="fe-panel__title" picking-mode="Ignore" />
+
+            <ui:Label text="Sound" class="fe-section" picking-mode="Ignore" />
+            <!-- Sound: two sliders to a row, so the six fit without the panel outgrowing the screen -->
+            <ui:VisualElement class="fe-row-pair" picking-mode="Ignore">
+                <ui:VisualElement class="fe-row fe-row--half">
+                    <ui:Slider name="volume" label="Master" low-value="0" high-value="100" class="fe-field" />
+                    <ui:Label name="volume-value" class="fe-readout" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="fe-row fe-row--half">
+                    <ui:Slider name="music-volume" label="Music" low-value="0" high-value="100" class="fe-field" />
+                    <ui:Label name="music-volume-value" class="fe-readout" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="fe-row-pair" picking-mode="Ignore">
+                <ui:VisualElement class="fe-row fe-row--half">
+                    <ui:Slider name="effects-volume" label="Effects" low-value="0" high-value="100" class="fe-field" />
+                    <ui:Label name="effects-volume-value" class="fe-readout" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="fe-row fe-row--half">
+                    <ui:Slider name="ambience-volume" label="Ambience" low-value="0" high-value="100" class="fe-field" />
+                    <ui:Label name="ambience-volume-value" class="fe-readout" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="fe-row-pair" picking-mode="Ignore">
+                <ui:VisualElement class="fe-row fe-row--half">
+                    <ui:Slider name="ui-volume" label="Interface" low-value="0" high-value="100" class="fe-field" />
+                    <ui:Label name="ui-volume-value" class="fe-readout" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="fe-row fe-row--half">
+                    <ui:Slider name="voice-volume" label="Voice" low-value="0" high-value="100" class="fe-field" />
+                    <ui:Label name="voice-volume-value" class="fe-readout" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:Label text="Controls" class="fe-section" picking-mode="Ignore" />
+            <ui:VisualElement class="fe-row">
+                <ui:Slider name="sensitivity" label="Mouse sensitivity" low-value="10" high-value="400" class="fe-field" />
+                <ui:Label name="sensitivity-value" class="fe-readout" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement class="fe-row">
+                <ui:Slider name="smoothing" label="Mouse smoothing" low-value="0" high-value="100" class="fe-field" />
+                <ui:Label name="smoothing-value" class="fe-readout" picking-mode="Ignore" />
+            </ui:VisualElement>
+
+            <ui:Label text="Display" class="fe-section" picking-mode="Ignore" />
+            <ui:VisualElement class="fe-row">
+                <ui:Toggle name="fullscreen" label="Fullscreen" class="fe-field" />
+            </ui:VisualElement>
+            <ui:VisualElement class="fe-row">
+                <ui:DropdownField name="resolution" label="Resolution" class="fe-field" />
+            </ui:VisualElement>
+            <ui:VisualElement class="fe-row">
+                <ui:DropdownField name="quality" label="Graphics quality" class="fe-field" />
+            </ui:VisualElement>
+
+            <ui:Label text="Development" class="fe-section" picking-mode="Ignore" />
+            <ui:VisualElement class="fe-row">
+                <ui:Toggle name="debug-tools" label="Debug tools" class="fe-field" />
+            </ui:VisualElement>
+            <ui:Label text="Number keys 1-9 put the ship in orbit round each planet (Shift + number stands you on it), Enter jumps to the locked body, Tab shows the gravity readout, O freezes the astronaut (editor)." class="fe-hint fe-settings__note" picking-mode="Ignore" />
+
+            <ui:VisualElement class="fe-settings__footer" picking-mode="Ignore">
+                <ui:Button name="back" text="Back" class="fe-button fe-button--compact" />
+            </ui:VisualElement>
+            <ui:VisualElement class="fe-bracket fe-bracket--tl" picking-mode="Ignore" />
+            <ui:VisualElement class="fe-bracket fe-bracket--tr" picking-mode="Ignore" />
+            <ui:VisualElement class="fe-bracket fe-bracket--bl" picking-mode="Ignore" />
+            <ui:VisualElement class="fe-bracket fe-bracket--br" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:Label text="Up and down to choose    Left and right to adjust    Esc to go back" class="fe-hint fe-keys" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

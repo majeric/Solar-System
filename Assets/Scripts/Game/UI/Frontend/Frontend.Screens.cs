@@ -1,0 +1,558 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+/// The frontend's UI, in UI Toolkit: layout in UXML, look in USS (Resources/Frontend/), behaviour here.
+/// One UIDocument holds a fixed root (Root.uxml): the curtain (the backdrop of screenshots, see Frontend.Backdrop.cs,
+/// that hides the world while it loads), a shade (dims the paused world under the pause menu), the screen layer, the dialog layer and a notice line.
+/// Screens are UXML templates instantiated into the screen layer: one base screen (splash, loading, home or pause),
+/// with settings pushed over home or pause. The confirmation dialog is a template instantiated over whatever is open;
+/// its backdrop takes the pointer, and the screen under it is disabled so focus can't wander there.
+public partial class Frontend
+{
+	private const string UiFolder = "Frontend/";
+
+	private static readonly string[] Tips =
+	{
+		"In the cockpit, Tab or a click locks onto a charted body; G flies the autopilot there",
+		"Hold an unknown body in the telescope (T) to chart it",
+		"C engages the cruise drive; it brakes by itself on the way in",
+		"F works the ship's controls and its hatch",
+		"The right mouse button fires the grappling hook",
+		"H hides the HUD",
+		"Twelve cats are hiding round the solar system. Walk up to one to take it home"
+	};
+
+	private UIDocument _document;
+	private VisualElement _root;
+	private VisualElement _curtain;
+	private VisualElement _shade;
+	private VisualElement _screens;
+	private VisualElement _dialogs;
+	private Label _notice;
+	private IVisualElementScheduledItem _noticeTimer;
+	private readonly Dictionary<string, VisualTreeAsset> _templates = new();
+
+	private VisualElement _base;          // splash, loading, home or pause
+	private VisualElement _settings;      // pushed over home or pause
+	private VisualElement _dialog;
+	private VisualElement _focusBeforeDialog;
+	private VisualElement _focusBeforeSettings;
+
+	// Loading screen parts
+	private VisualElement _spinner;
+	private ProgressBar _progress;
+	private Label _loadingStatus;
+
+	private bool DialogOpen => _dialog != null;
+	private bool SettingsOpen => _settings != null;
+	private VisualElement TopScreen => _settings ?? _base;
+
+	// =================================================================== setup
+	private void BuildUI()
+	{
+		// Panel settings are normally an asset; made here so the frontend needs nothing in the scene
+		var panelSettings = ScriptableObject.CreateInstance<PanelSettings>();
+		panelSettings.name = "Frontend Panel Settings";
+		panelSettings.themeStyleSheet = Resources.Load<ThemeStyleSheet>(UiFolder + "FrontendTheme");
+		if (!panelSettings.themeStyleSheet)
+		{
+			Debug.LogWarning("Frontend: no runtime theme at Resources/" + UiFolder + "FrontendTheme; built-in controls will be unstyled");
+		}
+
+		panelSettings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+		panelSettings.referenceResolution = new Vector2Int(1920, 1080);
+		panelSettings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
+		panelSettings.match = 1;          // scale with the height, like the HUD
+		panelSettings.sortingOrder = 100; // over the HUD and the game's own canvases
+
+		var go = new GameObject("Frontend UI");
+		go.transform.SetParent(transform, false);
+		go.SetActive(false);
+		_document = go.AddComponent<UIDocument>();
+		_document.panelSettings = panelSettings;
+		_document.visualTreeAsset = Template("Root");
+		go.SetActive(true);
+
+		_root = _document.rootVisualElement.Q("frontend");
+		if (_root == null)
+		{
+			Debug.LogError("Frontend: Resources/" + UiFolder + "Root.uxml is missing; no menus or loading screen");
+			return;
+		}
+
+		_curtain = _root.Q("curtain");
+		_shade = _root.Q("shade");
+		_screens = _root.Q("screens");
+		_dialogs = _root.Q("dialogs");
+		_notice = _root.Q<Label>("notice");
+		BuildBackdrop();
+
+		// Escape (or a gamepad's cancel) backs out of whatever is open; Escape is also polled in Update for when
+		// nothing has focus, and Escape() takes one press only once
+		_root.RegisterCallback<NavigationCancelEvent>(evt =>
+		{
+			Escape();
+			evt.StopPropagation();
+		});
+		_root.RegisterCallback<KeyDownEvent>(evt =>
+		{
+			if (evt.keyCode == KeyCode.Escape)
+			{
+				Escape();
+				evt.StopPropagation();
+			}
+		});
+	}
+
+	private VisualTreeAsset Template(string name)
+	{
+		if (!_templates.TryGetValue(name, out var template))
+		{
+			template = Resources.Load<VisualTreeAsset>(UiFolder + name);
+			if (!template)
+			{
+				Debug.LogError("Frontend: missing Resources/" + UiFolder + name + ".uxml");
+			}
+
+			_templates[name] = template;
+		}
+
+		return template;
+	}
+
+	/// The title in widely spaced capitals, one label per letter. UI Toolkit's text engine drops letter-spacing between
+	/// letters that have a kerning pair, so "HELIOPAUSE" set as one label came out as "H E L I O PAU S E"; single-letter
+	/// labels spaced by margins (see .fe-letter in Frontend.uss) have no pairs to kern
+	private static void SpaceLetters(VisualElement screen)
+	{
+		foreach (var title in screen.Query<Label>(className: "fe-title").ToList())
+		{
+			var text = title.text;
+			if (string.IsNullOrEmpty(text) || title.childCount > 0) continue;
+			title.text = "";
+			title.AddToClassList("fe-title--spaced");
+			for (var i = 0; i < text.Length; i++)
+			{
+				var letter = new Label(text[i].ToString()) { pickingMode = PickingMode.Ignore };
+				letter.AddToClassList("fe-letter");
+				if (i == text.Length - 1) letter.AddToClassList("fe-letter--last");
+				title.Add(letter);
+			}
+		}
+	}
+
+	/// A screen from its template, added to a layer; it fades and slides in (see .fe-enter in Frontend.uss)
+	private VisualElement Open(string template, VisualElement layer)
+	{
+		var tree = Template(template);
+		if (!tree || layer == null)
+		{
+			return null;
+		}
+
+		var screen = tree.Instantiate();
+		SpaceLetters(screen);
+		screen.name = template;
+		screen.pickingMode = PickingMode.Ignore;
+		screen.AddToClassList("fe-fill");
+		screen.AddToClassList("fe-screen");
+		screen.AddToClassList("fe-enter");
+		layer.Add(screen);
+		UiSounds.Hook(screen);
+		// A class change only animates once the element has been styled, so it comes off a moment later
+		screen.schedule.Execute(() => screen.RemoveFromClassList("fe-enter")).StartingIn(30);
+		return screen;
+	}
+
+	private void ClearScreens()
+	{
+		CloseDialog();
+		_screens?.Clear();
+		_base = null;
+		_settings = null;
+		_spinner = null;
+		_progress = null;
+		_loadingStatus = null;
+	}
+
+	/// The shade dims the paused world under the menus
+	private void SetShade(bool shown)
+	{
+		_shade?.EnableInClassList("fe-hidden", !shown);
+	}
+
+	// =================================================================== splash
+	private void ShowSplash()
+	{
+		ClearScreens();
+		_base = Open("Splash", _screens);
+		if (_base == null)
+		{
+			return;
+		}
+
+		var splash = _base.Q("splash");
+		splash?.schedule.Execute(() => splash.AddToClassList("fe-splash--shown")).StartingIn(80);
+		var hint = _base.Q<Label>("hint");
+		hint?.schedule.Execute(() => hint.ToggleInClassList("fe-faded")).StartingIn(1400).Every(900);
+	}
+
+	// =================================================================== loading
+	private void ShowLoading()
+	{
+		ClearScreens();
+		_base = Open("Loading", _screens);
+		if (_base == null)
+		{
+			return;
+		}
+
+		_spinner = _base.Q("spinner");
+		_progress = _base.Q<ProgressBar>("progress");
+		_loadingStatus = _base.Q<Label>("status");
+		var tip = _base.Q<Label>("tip");
+		if (tip != null)
+		{
+			tip.text = Tips[UnityEngine.Random.Range(0, Tips.Length)];
+		}
+	}
+
+	private void UpdateLoadingScreen(float progress, string status)
+	{
+		if (_progress != null)
+		{
+			_progress.value = progress * 100;
+			_progress.title = $"{progress * 100:0}%";
+		}
+
+		if (_loadingStatus != null && _loadingStatus.text != status)
+		{
+			_loadingStatus.text = status;
+		}
+
+		if (_spinner != null)
+		{
+			_spinner.style.rotate = new Rotate(new Angle(Time.unscaledTime * 320 % 360, AngleUnit.Degree));
+		}
+	}
+
+	// =================================================================== home
+	private void ShowHome()
+	{
+		ClearScreens();
+		_base = Open("Home", _screens);
+		if (_base == null)
+		{
+			return;
+		}
+
+		var save = GameSave.Exists ? GameSave.Read(out _) : null;
+		var continueButton = _base.Q<Button>("continue");
+		continueButton.SetEnabled(save != null);
+		continueButton.clicked += Continue;
+		SetText(_base, "continue-note", save != null ? GameSave.Describe(save) : "No saved game");
+
+		var newGame = _base.Q<Button>("new-game");
+		newGame.clicked += NewGame;
+		_base.Q<Button>("settings").clicked += OpenSettings;
+		_base.Q<Button>("quit").clicked += ConfirmQuitGame;
+
+		// Read from the saved progress: in the menu scene there's no world to ask
+		var cats = PlayerPrefs.GetString(GameSave.CatsKey, "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Length;
+		var charted = PlayerPrefs.GetString(GameSave.ChartsKey, "").Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries).Length;
+		SetText(_base, "progress", $"Cats rescued  {cats} / {CatRescue.Total}        Bodies charted  {charted}");
+
+		FocusSoon(save != null ? continueButton : newGame);
+	}
+
+	// =================================================================== pause
+	private void ShowPause()
+	{
+		ClearScreens();
+		_base = Open("Pause", _screens);
+		if (_base == null)
+		{
+			return;
+		}
+
+		var resume = _base.Q<Button>("resume");
+		resume.clicked += EnterPlaying;
+		_base.Q<Button>("save").clicked += SaveGame;
+		_base.Q<Button>("load").clicked += LoadSave;
+		_base.Q<Button>("settings").clicked += OpenSettings;
+		_base.Q<Button>("quit-home").clicked += QuitToHome;
+		_base.Q<Button>("quit-game").clicked += ConfirmQuitGame;
+		SetText(_base, "debug-note", DebugTools.Enabled ? "Debug tools on" : "");
+		RefreshPause();
+		FocusSoon(resume);
+	}
+
+	/// The save line and the load button follow whether there's a save
+	private void RefreshPause()
+	{
+		if (_base == null || _page != Page.Paused)
+		{
+			return;
+		}
+
+		var save = GameSave.Exists ? GameSave.Read(out _) : null;
+		_base.Q<Button>("load")?.SetEnabled(save != null);
+		SetText(_base, "save-note", save != null ? "Last saved  " + GameSave.Describe(save) : "Not saved yet");
+	}
+
+	// =================================================================== settings
+	private void OpenSettings()
+	{
+		if (_settings != null || _screens == null)
+		{
+			return;
+		}
+
+		_focusBeforeSettings = FocusedElement();
+		_settings = Open("Settings", _screens);
+		if (_settings == null)
+		{
+			return;
+		}
+
+		if (_base != null)
+		{
+			_base.style.display = DisplayStyle.None;
+		}
+
+		var s = _settings;
+		BindSlider(s, "volume", GameSettings.Volume * 100, v => GameSettings.Volume = v / 100, v => $"{v:0}%");
+		// Each channel's level, heard at once (GameAudio reads them every frame)
+		foreach (var (sliderName, channel) in VolumeSliders)
+		{
+			BindSlider(s, sliderName, GameSettings.ChannelVolume(channel) * 100, v => GameSettings.SetChannelVolume(channel, v / 100), v => $"{v:0}%");
+		}
+
+		BindSlider(s, "sensitivity", GameSettings.MouseSensitivity(_inputs), v => GameSettings.SetMouseSensitivity(_inputs, v), v => $"{v:0}");
+		BindSlider(s, "smoothing", GameSettings.MouseSmoothing(_inputs) * 100, v => GameSettings.SetMouseSmoothing(_inputs, v / 100), v => $"{v:0}%");
+
+		BindToggle(s, "fullscreen", GameSettings.Fullscreen, on => GameSettings.Fullscreen = on);
+
+		var resolutions = GameSettings.Resolutions(out var currentResolution);
+		var resolutionNames = resolutions.ConvertAll(r => $"{r.x} x {r.y}");
+		BindDropdown(s, "resolution", resolutionNames, currentResolution, i => GameSettings.SetResolution(resolutions[i]));
+		BindDropdown(s, "quality", new List<string>(QualitySettings.names), GameSettings.Quality, i => GameSettings.Quality = i);
+
+		BindToggle(s, "debug-tools", DebugTools.Enabled, on => DebugTools.Enabled = on);
+
+		s.Q<Button>("back").clicked += CloseSettings;
+
+		// A row lights up while its control has focus (USS can't select a parent by its child's focus)
+		s.Query(className: "fe-row").ForEach(row =>
+		{
+			row.RegisterCallback<FocusInEvent>(_ => row.AddToClassList("fe-row--focused"));
+			row.RegisterCallback<FocusOutEvent>(_ => row.RemoveFromClassList("fe-row--focused"));
+		});
+
+		FocusSoon(s.Q("volume"));
+	}
+
+	private void CloseSettings()
+	{
+		if (_settings == null)
+		{
+			return;
+		}
+
+		GameSettings.Save(_inputs);
+		_settings.RemoveFromHierarchy();
+		_settings = null;
+		if (_base != null)
+		{
+			_base.style.display = DisplayStyle.Flex;
+			FocusSoon(_focusBeforeSettings != null && _base.Contains(_focusBeforeSettings) ? _focusBeforeSettings : FirstFocusable(_base));
+		}
+	}
+
+	/// The sound channels with a slider of their own in Settings.uxml (Ship, Suit and Animals follow Effects)
+	private static readonly (string name, SoundChannel channel)[] VolumeSliders =
+	{
+		("music-volume", SoundChannel.Music),
+		("effects-volume", SoundChannel.Effects),
+		("ambience-volume", SoundChannel.Ambience),
+		("ui-volume", SoundChannel.Ui),
+		("voice-volume", SoundChannel.Voice),
+	};
+
+	private static void BindSlider(VisualElement screen, string name, float value, Action<float> apply, Func<float, string> format)
+	{
+		var slider = screen.Q<Slider>(name);
+		if (slider == null)
+		{
+			return;
+		}
+
+		var readout = screen.Q<Label>(name + "-value");
+		slider.SetValueWithoutNotify(value);
+		if (readout != null)
+		{
+			readout.text = format(value);
+		}
+
+		slider.RegisterValueChangedCallback(evt =>
+		{
+			apply(evt.newValue);
+			if (readout != null)
+			{
+				readout.text = format(evt.newValue);
+			}
+		});
+	}
+
+	private static void BindToggle(VisualElement screen, string name, bool value, Action<bool> apply)
+	{
+		var toggle = screen.Q<Toggle>(name);
+		if (toggle == null)
+		{
+			return;
+		}
+
+		toggle.SetValueWithoutNotify(value);
+		toggle.RegisterValueChangedCallback(evt => apply(evt.newValue));
+	}
+
+	private static void BindDropdown(VisualElement screen, string name, List<string> choices, int index, Action<int> apply)
+	{
+		var dropdown = screen.Q<DropdownField>(name);
+		if (dropdown == null || choices.Count == 0)
+		{
+			return;
+		}
+
+		dropdown.choices = choices;
+		dropdown.SetValueWithoutNotify(choices[Mathf.Clamp(index, 0, choices.Count - 1)]);
+		dropdown.RegisterValueChangedCallback(_ =>
+		{
+			if (dropdown.index >= 0)
+			{
+				apply(dropdown.index);
+			}
+		});
+	}
+
+	// =================================================================== confirmation dialog
+	/// Asks before doing something that can't be undone. Opens over whatever is showing; Cancel has the focus
+	private void Confirm(string title, string message, string confirmText, Action onConfirm)
+	{
+		CloseDialog();
+		_focusBeforeDialog = FocusedElement();
+		_dialog = Open("ConfirmDialog", _dialogs);
+		if (_dialog == null)
+		{
+			return;   // never confirm by default
+		}
+
+		SetText(_dialog, "title", title);
+		SetText(_dialog, "message", message);
+		var confirm = _dialog.Q<Button>("confirm");
+		confirm.text = confirmText;
+		confirm.clicked += () =>
+		{
+			CloseDialog();
+			onConfirm();
+		};
+		var cancel = _dialog.Q<Button>("cancel");
+		cancel.clicked += CloseDialog;
+
+		TopScreen?.SetEnabled(false);
+		FocusSoon(cancel);
+	}
+
+	private void CloseDialog()
+	{
+		if (_dialog == null)
+		{
+			return;
+		}
+
+		_dialog.RemoveFromHierarchy();
+		_dialog = null;
+		var top = TopScreen;
+		if (top != null)
+		{
+			top.SetEnabled(true);
+			FocusSoon(_focusBeforeDialog != null && top.Contains(_focusBeforeDialog) ? _focusBeforeDialog : FirstFocusable(top));
+		}
+	}
+
+	// =================================================================== notice
+	/// A short message at the foot of the screen ("Game saved")
+	private void Notice(string text, bool warning = false)
+	{
+		if (_notice == null)
+		{
+			Debug.Log(text);
+			return;
+		}
+
+		_notice.text = text;
+		_notice.EnableInClassList("fe-notice--warning", warning);
+		_notice.RemoveFromClassList("fe-hidden");
+		_noticeTimer?.Pause();
+		_noticeTimer = _notice.schedule.Execute(() => _notice.AddToClassList("fe-hidden")).StartingIn(2800);
+	}
+
+	// =================================================================== focus
+	private VisualElement FocusedElement()
+	{
+		return _root?.panel?.focusController?.focusedElement as VisualElement;
+	}
+
+	/// Focus once the element is on the panel and styled (focusing in the same frame it's added can be lost)
+	private static void FocusSoon(VisualElement element)
+	{
+		element?.schedule.Execute(() =>
+		{
+			if (element.panel != null && element.enabledInHierarchy)
+			{
+				element.Focus();
+			}
+		}).StartingIn(40);
+	}
+
+	private static VisualElement FirstFocusable(VisualElement container)
+	{
+		return container?.Query<VisualElement>().Where(e => e.focusable && e.canGrabFocus && e.enabledInHierarchy).First();
+	}
+
+	/// A click on empty space drops the focus, and the keyboard would then do nothing: a navigation key brings it back
+	private void KeepFocus()
+	{
+		if (_root == null || FocusedElement() != null)
+		{
+			return;
+		}
+
+		if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.LeftArrow) ||
+		    Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.Return) ||
+		    Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.S))
+		{
+			var container = _dialog ?? TopScreen;
+			var target = _dialog != null ? _dialog.Q("cancel") : FirstFocusable(container);
+			target?.Focus();
+		}
+	}
+
+	/// A dropdown's list is open (it lives outside the frontend's tree, and takes Escape itself)
+	private bool PopupOpen()
+	{
+		var focused = FocusedElement();
+		return focused != null && _root != null && !_root.Contains(focused) && focused != _root;
+	}
+
+	private static void SetText(VisualElement screen, string name, string text)
+	{
+		var label = screen.Q<Label>(name);
+		if (label != null)
+		{
+			label.text = text;
+		}
+	}
+}

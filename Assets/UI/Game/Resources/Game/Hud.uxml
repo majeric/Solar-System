@@ -1,0 +1,6 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Hud.uss" />
+    <!-- The HUD (HudCanvas.cs): lines and panels painted by HudSurface, text in pooled labels over them -->
+    <HudSurface name="hud-lines" picking-mode="Ignore" />
+    <ui:VisualElement name="hud-text" class="hud-text" picking-mode="Ignore" />
+</ui:UXML>

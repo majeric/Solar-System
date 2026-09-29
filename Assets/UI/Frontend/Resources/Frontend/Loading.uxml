@@ -1,0 +1,18 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Frontend.uss" />
+    <ui:VisualElement name="loading" class="fe-fill fe-loading" picking-mode="Ignore">
+        <ui:VisualElement class="fe-title-block fe-title-block--quiet" picking-mode="Ignore">
+            <ui:Label text="HELIOPAUSE" class="fe-title" picking-mode="Ignore" />
+            <ui:VisualElement class="fe-title-rule" picking-mode="Ignore" />
+            <ui:Label text="ESCAPE THE SOLAR SYSTEM" class="fe-subtitle" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement class="fe-loading__panel" picking-mode="Ignore">
+            <ui:VisualElement class="fe-loading__status-row" picking-mode="Ignore">
+                <ui:VisualElement name="spinner" class="fe-spinner" picking-mode="Ignore" />
+                <ui:Label name="status" text="Loading" class="fe-loading__status" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:ProgressBar name="progress" low-value="0" high-value="100" value="0" title="0%" class="fe-progress" picking-mode="Ignore" />
+            <ui:Label name="tip" class="fe-hint fe-loading__tip" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

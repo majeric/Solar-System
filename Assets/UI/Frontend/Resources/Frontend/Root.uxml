@@ -1,0 +1,16 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Frontend.uss" />
+    <ui:VisualElement name="frontend" class="fe-root" picking-mode="Ignore">
+        <!-- The curtain: the menus' and loading screen's backdrop. A star field is added under the pictures from code -->
+        <ui:VisualElement name="curtain" class="fe-fill fe-curtain" picking-mode="Ignore">
+            <ui:VisualElement name="bg-a" class="fe-fill fe-bg" picking-mode="Ignore" />
+            <ui:VisualElement name="bg-b" class="fe-fill fe-bg" picking-mode="Ignore" />
+            <ui:VisualElement name="vignette-edge" class="fe-fill fe-vignette" picking-mode="Ignore" />
+            <ui:VisualElement name="vignette-menu" class="fe-fill fe-vignette fe-vignette--menu" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement name="shade" class="fe-fill fe-shade fe-hidden" picking-mode="Ignore" />
+        <ui:VisualElement name="screens" class="fe-fill" picking-mode="Ignore" />
+        <ui:VisualElement name="dialogs" class="fe-fill" picking-mode="Ignore" />
+        <ui:Label name="notice" class="fe-notice fe-hidden" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

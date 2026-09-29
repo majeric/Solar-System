@@ -1,105 +1,176 @@
 using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.UIElements;
 
-/// Immediate-mode drawing for the HUD: each frame the HUD calls Begin, draws lines, panels and text in canvas
-/// coordinates (a 1920x1080 reference screen, origin bottom-left), then End. Lines are drawn twice: a crisp core and,
-/// underneath it, a wide soft glow added as light, so the HUD blooms on its own (it is drawn after the game's
-/// post-processing, which never reaches it). Text glows the same way through TextMeshPro's glow.
+/// Immediate-mode drawing for the HUD, on a UI Toolkit panel: each frame the HUD calls Begin, draws lines, panels and
+/// text in canvas coordinates (a 1920x1080 reference screen scaled to the screen's height, origin bottom-left, y up),
+/// then End. The lines and panels are queued and painted in one pass by a HudSurface (Painter2D); the text is a pool
+/// of absolutely positioned Labels, reused from frame to frame and hidden when not needed.
+///
+/// Every line is stroked three times: two wide, faint strokes for the glow and a crisp one on top, so the HUD blooms
+/// on its own (it is drawn after the game's post-processing, which never reaches it). Text glows with a USS
+/// text-shadow (Hud.uss).
 public class HudCanvas : MonoBehaviour
 {
-	public const float ReferenceHeight = 1080;
-
-	public Shader lineShader;
+	public const float ReferenceHeight = GamePanels.ReferenceHeight;
+	private const string UxmlResource = "Game/Hud";
+	private const int SortingOrder = 10;   // under the prompts (50) and the frontend (100)
 
 	[Header("Glow (the HUD's bloom)")]
 	[Tooltip("How far the glow spreads either side of a line, in reference pixels")]
 	public float glowRadius = 7;
 	[Tooltip("Brightness of the glow relative to the line")]
 	[Range(0, 2)] public float glowStrength = 0.55f;
-	[Tooltip("Glow around text")]
-	[Range(0, 1)] public float textGlow = 0.35f;
 
-	private readonly List<HudSegment> _segments = new();
-	private readonly List<TextMeshProUGUI> _texts = new();
-	private int _textsUsed;
-	private Canvas _canvas;
-	private HudLayer _glowLayer;
-	private HudLayer _coreLayer;
-	private RectTransform _textRoot;
-	private Material _textMaterial;
-
-	/// Canvas units per screen pixel is 1 / ScaleFactor; screen positions divide by it to get canvas positions
-	public float ScaleFactor => _canvas ? _canvas.scaleFactor : 1;
-
-	public Vector2 Size => new(Screen.width / ScaleFactor, Screen.height / ScaleFactor);
-
-	private void Awake()
+	private enum Kind : byte
 	{
-		_canvas = gameObject.AddComponent<Canvas>();
-		_canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-		_canvas.sortingOrder = 50;
-		var scaler = gameObject.AddComponent<CanvasScaler>();
-		scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-		scaler.referenceResolution = new Vector2(1920, ReferenceHeight);
-		scaler.matchWidthOrHeight = 1;
-
-		var shader = lineShader ? lineShader : Shader.Find("UI/Hud Line");
-		var glowMaterial = new Material(shader) { hideFlags = HideFlags.DontSave };
-		glowMaterial.SetFloat("_Mode", 1);
-		glowMaterial.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.One);
-		glowMaterial.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
-		var coreMaterial = new Material(shader) { hideFlags = HideFlags.DontSave };
-
-		_glowLayer = MakeLayer("Glow", glowMaterial, true);
-		_coreLayer = MakeLayer("Lines", coreMaterial, false);
-		_textRoot = new GameObject("Text", typeof(RectTransform)).GetComponent<RectTransform>();
-		Stretch(_textRoot);
+		Line,
+		Fill,
+		Arc
 	}
 
-	private HudLayer MakeLayer(string layerName, Material material, bool glow)
+	/// One queued primitive. Line: a to b. Fill: a rectangle with corners a and b. Arc: centre a, radius b.x
+	private struct Primitive
 	{
-		var go = new GameObject(layerName, typeof(RectTransform), typeof(CanvasRenderer));
-		Stretch(go.GetComponent<RectTransform>());
-		var layer = go.AddComponent<HudLayer>();
-		layer.material = material;
-		layer.raycastTarget = false;
-		layer.segments = _segments;
-		layer.glow = glow;
-		return layer;
+		public Kind kind;
+		public Vector2 a, b;
+		public Color colour;
+		public float width;
+		public float from, to;   // arc angles, degrees, anticlockwise in canvas space
+		public int segments;
 	}
 
-	private void Stretch(RectTransform rt)
+	/// A pooled label and what it shows now, so a style is only written when it changes
+	private sealed class HudLabel
 	{
-		rt.SetParent(transform, false);
-		rt.anchorMin = Vector2.zero;
-		rt.anchorMax = Vector2.zero;
-		rt.pivot = Vector2.zero;
-		rt.anchoredPosition = Vector2.zero;
-		rt.sizeDelta = Vector2.zero;
+		public Label label;
+		public bool shown;
+		public string text;
+		public float size = -1;
+		public Color colour = Color.clear;
+		public TextAnchor anchor = (TextAnchor)(-1);
+		public Vector2 position = new(float.NaN, float.NaN);
+	}
+
+	private readonly List<Primitive> _primitives = new();
+	private readonly List<HudLabel> _labels = new();
+	private int _labelsUsed;
+	private int _paintedLast;
+	private UIDocument _document;
+	private HudSurface _surface;
+	private VisualElement _textLayer;
+	private float _height = ReferenceHeight;
+	private bool _live;
+
+	/// The HUD's canvas object, "HUD Canvas" (the frontend hides the HUD by deactivating it), under the given parent
+	public static HudCanvas Create(Transform parent)
+	{
+		var go = new GameObject("HUD Canvas");
+		go.SetActive(false);
+		go.transform.SetParent(parent, false);
+		var canvas = go.AddComponent<HudCanvas>();
+		canvas._document = GamePanels.AddDocument(go, GamePanels.Create("HUD Panel Settings", SortingOrder), UxmlResource);
+		go.SetActive(true);
+		return canvas;
+	}
+
+	/// Screen pixels per canvas unit; screen positions divide by it to get canvas positions
+	public float ScaleFactor => Screen.height / Size.y;
+
+	/// The canvas in reference pixels: the panel's own size once laid out, else what the panel's scaling will give
+	public Vector2 Size
+	{
+		get
+		{
+			var panel = _surface != null ? _surface.panel : null;
+			if (panel != null)
+			{
+				var size = panel.visualTree.layout.size;
+				if (size.x > 0 && size.y > 0)
+				{
+					return size;
+				}
+			}
+
+			var scale = Mathf.Max(Screen.height, 1) / ReferenceHeight;
+			return new Vector2(Screen.width / scale, Screen.height / scale);
+		}
 	}
 
 	// ---------------------------------------------------------------- frame
 	public void Begin()
 	{
-		_segments.Clear();
-		_textsUsed = 0;
+		_primitives.Clear();
+		_labelsUsed = 0;
+		_live = isActiveAndEnabled && Bind();
+		_height = Size.y;
 	}
 
 	public void End()
 	{
-		_glowLayer.glowRadius = glowRadius;
-		_glowLayer.glowStrength = glowStrength;
-		_glowLayer.SetVerticesDirty();
-		_coreLayer.SetVerticesDirty();
-		for (var i = _textsUsed; i < _texts.Count; i++)
+		if (!_live)
 		{
-			if (_texts[i].enabled)
+			return;
+		}
+
+		// Repaint when there is something to draw, or something drawn last frame to clear
+		if (_primitives.Count > 0 || _paintedLast > 0)
+		{
+			_surface.MarkDirtyRepaint();
+		}
+
+		_paintedLast = _primitives.Count;
+		for (var i = _labelsUsed; i < _labels.Count; i++)
+		{
+			var l = _labels[i];
+			if (l.shown)
 			{
-				_texts[i].enabled = false;
+				l.shown = false;
+				l.label.style.display = DisplayStyle.None;
 			}
 		}
+	}
+
+	/// Finds the surface and the text layer in the document, again whenever the document has rebuilt its tree (a
+	/// UIDocument rebuilds it each time it is enabled, e.g. when the frontend shows the HUD again)
+	private bool Bind()
+	{
+		if (_surface != null && _surface.panel != null)
+		{
+			return true;
+		}
+
+		var root = _document ? _document.rootVisualElement : null;
+		if (root == null || root.panel == null)
+		{
+			return false;
+		}
+
+		root.pickingMode = PickingMode.Ignore;
+		_surface = root.Q<HudSurface>();
+		if (_surface == null)
+		{
+			_surface = new HudSurface();
+			root.Insert(0, _surface);
+		}
+
+		_surface.source = this;
+
+		_textLayer = root.Q("hud-text");
+		if (_textLayer == null)
+		{
+			_textLayer = new VisualElement { name = "hud-text", pickingMode = PickingMode.Ignore };
+			root.Add(_textLayer);
+		}
+
+		_textLayer.style.position = Position.Absolute;
+		_textLayer.style.left = 0;
+		_textLayer.style.top = 0;
+		_textLayer.style.right = 0;
+		_textLayer.style.bottom = 0;
+		_labels.Clear();   // any from before belonged to the old tree
+		_paintedLast = 1;  // clear whatever the new surface might show
+		return true;
 	}
 
 	/// World point to canvas position; false if behind the camera
@@ -113,12 +184,12 @@ public class HudCanvas : MonoBehaviour
 	// ---------------------------------------------------------------- primitives
 	public void Line(Vector2 a, Vector2 b, Color colour, float width = 1.5f)
 	{
-		_segments.Add(new HudSegment { a = a, b = b, colour = colour, width = width });
+		_primitives.Add(new Primitive { kind = Kind.Line, a = a, b = b, colour = colour, width = width });
 	}
 
 	public void Fill(Rect r, Color colour)
 	{
-		_segments.Add(new HudSegment { a = r.min, b = r.max, colour = colour, fill = true });
+		_primitives.Add(new Primitive { kind = Kind.Fill, a = r.min, b = r.max, colour = colour });
 	}
 
 	public void Box(Rect r, Color colour, float width = 1.2f)
@@ -154,18 +225,11 @@ public class HudCanvas : MonoBehaviour
 
 	public void Arc(Vector2 centre, float radius, float fromDegrees, float toDegrees, Color colour, float width = 1.5f, int segments = 32)
 	{
-		var previous = Vector2.zero;
-		for (var i = 0; i <= segments; i++)
+		_primitives.Add(new Primitive
 		{
-			var a = Mathf.Lerp(fromDegrees, toDegrees, i / (float)segments) * Mathf.Deg2Rad;
-			var p = centre + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius;
-			if (i > 0)
-			{
-				Line(previous, p, colour, width);
-			}
-
-			previous = p;
-		}
+			kind = Kind.Arc, a = centre, b = new Vector2(radius, 0), from = fromDegrees, to = toDegrees, colour = colour,
+			width = width, segments = Mathf.Max(1, segments)
+		});
 	}
 
 	public void Circle(Vector2 centre, float radius, Color colour, float width = 1.5f)
@@ -173,63 +237,204 @@ public class HudCanvas : MonoBehaviour
 		Arc(centre, radius, 0, 360, colour, width, Mathf.Clamp((int)(radius * 0.8f), 12, 64));
 	}
 
-	/// Text at a canvas position; alignment says which point of the text sits there
-	public void Text(Vector2 position, string text, float size, Color colour, TextAlignmentOptions alignment = TextAlignmentOptions.BottomLeft)
+	/// Text at a canvas position; the anchor says which point of the text sits there
+	public void Text(Vector2 position, string text, float size, Color colour, TextAnchor anchor = TextAnchor.LowerLeft)
 	{
-		var label = NextText();
-		label.text = text;
-		label.fontSize = size;
-		label.color = colour;
-		label.alignment = alignment;
-		var rt = label.rectTransform;
-		rt.pivot = alignment switch
+		if (!_live)
 		{
-			TextAlignmentOptions.Bottom => new Vector2(0.5f, 0),
-			TextAlignmentOptions.BottomRight => new Vector2(1, 0),
-			TextAlignmentOptions.Center => new Vector2(0.5f, 0.5f),
-			TextAlignmentOptions.Left => new Vector2(0, 0.5f),
-			TextAlignmentOptions.Right => new Vector2(1, 0.5f),
-			TextAlignmentOptions.Top => new Vector2(0.5f, 1),
-			TextAlignmentOptions.TopLeft => new Vector2(0, 1),
-			TextAlignmentOptions.TopRight => new Vector2(1, 1),
-			_ => Vector2.zero
-		};
-		rt.anchoredPosition = position;
-	}
-
-	private TextMeshProUGUI NextText()
-	{
-		if (_textsUsed == _texts.Count)
-		{
-			var go = new GameObject("Label", typeof(RectTransform));
-			go.transform.SetParent(_textRoot, false);
-			var t = go.AddComponent<TextMeshProUGUI>();
-			t.raycastTarget = false;
-			t.enableWordWrapping = false;
-			t.overflowMode = TextOverflowModes.Overflow;
-			t.rectTransform.anchorMin = Vector2.zero;
-			t.rectTransform.anchorMax = Vector2.zero;
-			t.rectTransform.sizeDelta = new Vector2(10, 10);
-			if (_textMaterial == null && t.font)
-			{
-				// The font's own material with TextMeshPro's glow switched on
-				_textMaterial = new Material(t.font.material) { hideFlags = HideFlags.DontSave };
-				_textMaterial.EnableKeyword("GLOW_ON");
-				_textMaterial.SetColor("_GlowColor", new Color(0.4f, 1f, 0.85f, textGlow));
-				_textMaterial.SetFloat("_GlowOuter", 0.5f);
-				_textMaterial.SetFloat("_GlowPower", 0.8f);
-			}
-
-			if (_textMaterial)
-			{
-				t.fontSharedMaterial = _textMaterial;
-			}
-
-			_texts.Add(t);
+			return;
 		}
 
-		var label = _texts[_textsUsed++];
-		label.enabled = true;
-		return label;
+		var l = NextLabel();
+		var style = l.label.style;
+		if (!l.shown)
+		{
+			l.shown = true;
+			style.display = DisplayStyle.Flex;
+		}
+
+		if (!string.Equals(l.text, text))
+		{
+			l.text = text;
+			l.label.text = text;
+		}
+
+		if (!Mathf.Approximately(l.size, size))
+		{
+			l.size = size;
+			style.fontSize = size;
+		}
+
+		if (l.colour != colour)
+		{
+			l.colour = colour;
+			style.color = colour;
+		}
+
+		if (l.anchor != anchor)
+		{
+			// Which point of the label sits at the position: shift it by a fraction of its own size
+			l.anchor = anchor;
+			var column = (int)anchor % 3;   // left, centre, right
+			var row = (int)anchor / 3;      // upper, middle, lower
+			style.translate = new Translate(Length.Percent(-50 * column), Length.Percent(-50 * row));
+			style.unityTextAlign = anchor;
+		}
+
+		// Canvas y runs up from the bottom; the panel's runs down from the top
+		var at = new Vector2(position.x, _height - position.y);
+		if (l.position != at)
+		{
+			l.position = at;
+			style.left = at.x;
+			style.top = at.y;
+		}
+	}
+
+	private HudLabel NextLabel()
+	{
+		if (_labelsUsed == _labels.Count)
+		{
+			var label = new Label { pickingMode = PickingMode.Ignore };
+			label.AddToClassList("hud-label");
+			label.style.position = Position.Absolute;
+			label.style.whiteSpace = WhiteSpace.NoWrap;
+			_textLayer.Add(label);
+			_labels.Add(new HudLabel { label = label, shown = true });
+		}
+
+		return _labels[_labelsUsed++];
+	}
+
+	// ---------------------------------------------------------------- painting (called by HudSurface)
+	internal void Paint(Painter2D painter)
+	{
+		if (_primitives.Count == 0)
+		{
+			return;
+		}
+
+		painter.lineJoin = LineJoin.Round;
+		painter.lineCap = LineCap.Round;
+
+		// The glow: two faint, wide strokes under every line, the wider fainter
+		if (glowStrength > 0 && glowRadius > 0)
+		{
+			StrokePass(painter, glowRadius * 2, glowStrength * 0.16f, false);
+			StrokePass(painter, glowRadius, glowStrength * 0.3f, false);
+		}
+
+		// Then the panels' fills and the crisp lines, in the order they were drawn
+		StrokePass(painter, 0, 1, true);
+	}
+
+	/// Strokes every line and arc, widened and faded for the glow. Consecutive primitives of one colour and width go in
+	/// one path, and a line starting where the last ended continues it (so a bracket's corner is joined, not capped).
+	/// The core pass also fills the panels, in order.
+	private void StrokePass(Painter2D painter, float extraWidth, float alphaScale, bool core)
+	{
+		var open = false;
+		var colour = Color.clear;
+		var width = 0f;
+		var last = new Vector2(float.NaN, float.NaN);
+		for (var i = 0; i < _primitives.Count; i++)
+		{
+			var p = _primitives[i];
+			if (p.kind == Kind.Fill)
+			{
+				if (!core)
+				{
+					continue;
+				}
+
+				if (open)
+				{
+					painter.Stroke();
+					open = false;
+				}
+
+				FillRect(painter, p);
+				continue;
+			}
+
+			if (p.kind == Kind.Line && (p.b - p.a).sqrMagnitude < 1e-6f)
+			{
+				continue;
+			}
+
+			var c = p.colour;
+			c.a *= alphaScale;
+			var w = p.width + extraWidth;
+			if (!open || c != colour || !Mathf.Approximately(w, width))
+			{
+				if (open)
+				{
+					painter.Stroke();
+				}
+
+				painter.strokeColor = c;
+				painter.lineWidth = w;
+				painter.BeginPath();
+				open = true;
+				colour = c;
+				width = w;
+				last = new Vector2(float.NaN, float.NaN);
+			}
+
+			if (p.kind == Kind.Line)
+			{
+				var a = Flip(p.a);
+				if (a != last)
+				{
+					painter.MoveTo(a);
+				}
+
+				last = Flip(p.b);
+				painter.LineTo(last);
+			}
+			else
+			{
+				for (var s = 0; s <= p.segments; s++)
+				{
+					var angle = Mathf.Lerp(p.from, p.to, s / (float)p.segments) * Mathf.Deg2Rad;
+					var point = Flip(p.a + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * p.b.x);
+					if (s == 0 && point != last)
+					{
+						painter.MoveTo(point);
+					}
+					else
+					{
+						painter.LineTo(point);
+					}
+
+					last = point;
+				}
+			}
+		}
+
+		if (open)
+		{
+			painter.Stroke();
+		}
+	}
+
+	private void FillRect(Painter2D painter, Primitive p)
+	{
+		var min = Flip(p.a);
+		var max = Flip(p.b);
+		painter.fillColor = p.colour;
+		painter.BeginPath();
+		painter.MoveTo(min);
+		painter.LineTo(new Vector2(max.x, min.y));
+		painter.LineTo(max);
+		painter.LineTo(new Vector2(min.x, max.y));
+		painter.ClosePath();
+		painter.Fill();
+	}
+
+	/// Canvas (y up from the bottom) to panel (y down from the top)
+	private Vector2 Flip(Vector2 p)
+	{
+		return new Vector2(p.x, _height - p.y);
 	}
 }

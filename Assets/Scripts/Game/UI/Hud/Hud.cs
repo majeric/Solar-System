@@ -1,5 +1,5 @@
+using System.Linq;
 ﻿using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
 
 /// The heads-up display: a helmet visor on foot, a cockpit display while piloting. Semi-transparent teal lines with
@@ -10,7 +10,6 @@ public class Hud : MonoBehaviour
 {
 	public static Hud Instance { get; private set; }
 
-	public Shader lineShader;
 	public KeyCode toggleKey = KeyCode.H;
 
 	[Header("Colours")]
@@ -27,29 +26,45 @@ public class Hud : MonoBehaviour
 	private bool _visible = true;
 	private Autopilot _autopilot;
 	private OrbitTeleport _orbitTeleport;
-	private CelestialBody _aimed;
-	private readonly List<CelestialBody> _byDistance = new();
+	private NavTarget _aimed;
+	private readonly List<NavTarget> _byDistance = new();
 	private string _event;
 	private float _eventUntil;
 	private bool _wasInAir;
 	private readonly List<Rect> _labels = new();
 
 	[Header("Target lock")]
-	[Tooltip("Tab cycles the lock through the bodies, nearest first")]
+	[Tooltip("Tab cycles the lock through the charted bodies and places, nearest first")]
 	public KeyCode cycleKey = KeyCode.Tab;
+	[Tooltip("The ship's telescope: zooms the cockpit view in, and charts an unknown body held in the crosshair")]
+	public KeyCode telescopeKey = KeyCode.T;
+	[Tooltip("How many times the telescope magnifies")]
+	public float telescopeZoom = 7;
+	[Tooltip("Seconds an unknown body must stay in the telescope's crosshair to be charted")]
+	public float chartingTime = 2.5f;
+	[Tooltip("Places (the elevator dock) are marked only this close (m), or with their body locked, so they don't crowd the view from afar")]
+	public float placeMarkerRange = 1e5f;
+	[Tooltip("How near the crosshair (degrees) a small place must be to be aimed at in preference to the body behind it")]
+	public float placeAimAngle = 2;
 
-	/// The body the ship's display is locked on (click it, or Tab through the list); the autopilot flies to it
-	public CelestialBody LockedBody { get; private set; }
+	private bool _telescope;
+	private float _baseFov;
+	private NavTarget _charting;
+	private float _chartingFor;
+	private bool _startCharted;
+
+	/// What the ship's display is locked on (click it, or Tab through the list): a body or a place (the elevator dock);
+	/// the autopilot flies to it
+	public NavTarget LockedTarget { get; private set; }
+
+	/// The celestial body of the locked target, for code that needs one: the body itself, the planet a place is on,
+	/// or null (nothing locked, or a belt hill, which isn't on a body)
+	public CelestialBody LockedBody => LockedTarget != null && LockedTarget.Exists ? LockedTarget.Body : null;
 
 	private void Awake()
 	{
 		Instance = this;
-		var canvasObject = new GameObject("HUD Canvas");
-		canvasObject.transform.SetParent(transform, false);
-		canvasObject.SetActive(false);
-		_canvas = canvasObject.AddComponent<HudCanvas>();
-		_canvas.lineShader = lineShader;
-		canvasObject.SetActive(true);
+		_canvas = HudCanvas.Create(transform);
 	}
 
 	private void Start()
@@ -84,20 +99,42 @@ public class Hud : MonoBehaviour
 			_visible = !_visible;
 		}
 
-		// Target lock, while piloting: click the aimed body to lock or unlock it, Tab to step through the list
+		// A place can go (the belt switched off): let go of it
+		if (LockedTarget != null && !LockedTarget.Exists)
+		{
+			LockedTarget = null;
+		}
+
+		// Target lock, while piloting: click the aimed target to lock or unlock it, Tab to step through the list
 		if (_ship && _ship.IsPiloted && Time.timeScale > 0)
 		{
-			if (Input.GetMouseButtonDown(0) && _aimed)
+			if (Input.GetMouseButtonDown(0) && _aimed != null && Charts.IsCharted(_aimed))
 			{
-				LockedBody = LockedBody == _aimed ? null : _aimed;
+				LockedTarget = LockedTarget == _aimed ? null : _aimed;
 			}
+
+			if (Input.GetKeyDown(telescopeKey)) SetTelescope(!_telescope);
 
 			if (Input.GetKeyDown(cycleKey) && _byDistance.Count > 0)
 			{
-				var index = LockedBody ? _byDistance.IndexOf(LockedBody) : -1;
-				LockedBody = _byDistance[(index + 1) % _byDistance.Count];
+				var index = LockedTarget != null ? _byDistance.IndexOf(LockedTarget) : -1;
+				LockedTarget = _byDistance[(index + 1) % _byDistance.Count];
 			}
 		}
+		else if (_telescope)
+		{
+			SetTelescope(false);
+		}
+	}
+
+	/// The telescope narrows the cockpit's view to magnify distant bodies
+	private void SetTelescope(bool on)
+	{
+		if (!_cam || on == _telescope) return;
+		if (on) _baseFov = _cam.fieldOfView;
+		_cam.fieldOfView = on ? _baseFov / telescopeZoom : _baseFov;
+		_telescope = on;
+		GameSounds.Telescope();
 	}
 
 	private int _region = -1;
@@ -107,6 +144,7 @@ public class Hud : MonoBehaviour
 	{
 		_event = message;
 		_eventUntil = Time.unscaledTime + seconds;
+		GameSounds.Notice();
 	}
 
 	private void Draw()
@@ -156,6 +194,8 @@ public class Hud : MonoBehaviour
 		DrawCompass(size, heading);
 
 		// ---- environment panel (left)
+		// What's around the suit: the cabin's air when aboard the ship, else the world's
+		var here = Surroundings.At(position);
 		var lines = new List<(string, bool)>();
 		if (body)
 		{
@@ -166,8 +206,7 @@ public class Hud : MonoBehaviour
 		{
 			var g = habitat.spinGravity * Mathf.Clamp01((habitat.floorRadius - habitatHeight) / habitat.floorRadius);
 			lines.Add(($"Gravity  {g / 9.81f:F2} g  (spin)", false));
-			var inAir = habitat.InAir(position);
-			lines.Add((inAir ? "Air  breathable" : "Air  none: vacuum", !inAir));
+			AddMediumRows(lines, here);
 			lines.Add(($"Altitude  {FormatDistance(GroundHeight(position, up, habitatHeight))}", false));
 
 			// Where on the ring: the region's name, and its story when you walk into it
@@ -187,8 +226,7 @@ public class Hud : MonoBehaviour
 			var r = (position - body.Position).magnitude;
 			var g = Universe.gravitationalConstant * body.Mass / (r * r);
 			lines.Add(($"Gravity  {g / 9.81f:F2} g  ({g:F1} m/s²)", false));
-			var air = AirDensity(body, r);
-			lines.Add((air > 0.001f ? $"Air  {air * 100:F0}% density" : "Air  none: vacuum", air <= 0.001f));
+			AddMediumRows(lines, here);
 			lines.Add(($"Altitude  {FormatDistance(GroundHeight(position, up, r - body.radius))}", false));
 		}
 
@@ -218,6 +256,7 @@ public class Hud : MonoBehaviour
 		suit.Add(($"Speed  {(relative - up * vertical).magnitude:F1} m/s", false));
 		suit.Add(($"Vertical  {vertical:+0.0;-0.0} m/s", false));
 		suit.Add(("Jetpack", _player.JetpackFuel < 0.2f));
+		suit.Add(($"Suit surface  {SurfaceTemperature(here)}", SurfaceTooHarsh(here.surfaceTemperature)));
 		if (_ship)
 		{
 			var toShip = _ship.transform.position - position;
@@ -225,30 +264,42 @@ public class Hud : MonoBehaviour
 			suit.Add(($"Ship  {FormatDistance(toShip.magnitude)}  bearing {bearing:000}°", false));
 		}
 
+		suit.Add(($"Cats rescued  {CatRescue.Rescued}/{CatRescue.Total}", false));
+		if (Time.time - CatRescue.LastRescueTime < 5) suit.Add(($"Rescued a cat from {CatRescue.LastRescue}", false));
+
 		var suitRect = DrawPanel(new Vector2(size.x - PanelInset - PanelWidth, size.y * 0.5f + 110), "Suit", suit);
 		// Jetpack fuel bar, on the third row
 		var bar = new Rect(suitRect.xMin + 110, RowTop(suitRect, 2) - 14, 140, 8);
 		_canvas.Box(bar, dim, 1);
 		_canvas.Fill(new Rect(bar.x, bar.y, bar.width * _player.JetpackFuel, bar.height), _player.JetpackFuel < 0.2f ? warning : line);
 
-		// ---- markers: other bodies in view, the sun, and the ship
-		foreach (var other in NBodySimulation.Bodies)
-		{
-			if (other == body)
-			{
-				continue;
-			}
-
-			DrawBodyMarker(other, other == _sun ? warning : text);
-		}
-
-		if (_ship && _canvas.WorldToCanvas(_cam, _ship.transform.position, out var shipPos) && OnScreen(shipPos, size))
+		// ---- the ship: the suit tracks only the ship (the planets and moons are the ship's business, in the cockpit).
+		// In view, brackets round it; out of view, a chevron at the edge of the visor pointing the way
+		if (_ship)
 		{
 			var d = (_ship.transform.position - position).magnitude;
 			if (d > 20)
 			{
-				_canvas.Brackets(new Rect(shipPos - new Vector2(12, 12), new Vector2(24, 24)), 6, line);
-				_canvas.Text(shipPos + new Vector2(16, 4), $"Ship  {FormatDistance(d)}", 15, text);
+				if (_canvas.WorldToCanvas(_cam, _ship.transform.position, out var shipPos) && OnScreen(shipPos, size))
+				{
+					_canvas.Brackets(new Rect(shipPos - new Vector2(12, 12), new Vector2(24, 24)), 6, line);
+					_canvas.Text(shipPos + new Vector2(16, 4), $"Ship  {FormatDistance(d)}", 15, text);
+				}
+				else
+				{
+					// Which way to turn: the ship's direction in the view's own plane (behind counts as its mirror)
+					var local = _cam.transform.InverseTransformDirection(_ship.transform.position - _cam.transform.position);
+					var dir = new Vector2(local.x, -local.y);
+					if (dir.sqrMagnitude < 1e-6f) dir = Vector2.down;
+					dir.Normalize();
+					var centreOfView = size * 0.5f;
+					var reach = Mathf.Min(size.x * 0.5f - 90, size.y * 0.5f - 90) / Mathf.Max(Mathf.Abs(dir.x), Mathf.Abs(dir.y), 1e-3f);
+					var tip = centreOfView + dir * Mathf.Min(reach, (size.x * 0.5f - 90) / Mathf.Max(Mathf.Abs(dir.x), 1e-3f), (size.y * 0.5f - 90) / Mathf.Max(Mathf.Abs(dir.y), 1e-3f));
+					var side = new Vector2(-dir.y, dir.x);
+					_canvas.Line(tip, tip - dir * 16 + side * 10, line, 2);
+					_canvas.Line(tip, tip - dir * 16 - side * 10, line, 2);
+					_canvas.Text(tip - dir * 30 + new Vector2(-30, 4), $"Ship  {FormatDistance(d)}", 14, text);
+				}
 			}
 		}
 
@@ -292,14 +343,14 @@ public class Hud : MonoBehaviour
 			if (major)
 			{
 				var label = h switch { 0 => "N", 90 => "E", 180 => "S", 270 => "W", _ => $"{h:0}" };
-				_canvas.Text(new Vector2(x, y - 16), label, 14, text, TextAlignmentOptions.Top);
+				_canvas.Text(new Vector2(x, y - 16), label, 14, text, TextAnchor.UpperCenter);
 			}
 		}
 
 		// Pointer and the heading itself
 		_canvas.Line(new Vector2(centreX - 6, y + 10), new Vector2(centreX, y + 2), line);
 		_canvas.Line(new Vector2(centreX + 6, y + 10), new Vector2(centreX, y + 2), line);
-		_canvas.Text(new Vector2(centreX, y + 12), $"{Mathf.Repeat(heading, 360):000}°", 16, text, TextAlignmentOptions.Bottom);
+		_canvas.Text(new Vector2(centreX, y + 12), $"{Mathf.Repeat(heading, 360):000}°", 16, text, TextAnchor.LowerCenter);
 	}
 
 	private const float PanelInset = 130;
@@ -314,11 +365,11 @@ public class Hud : MonoBehaviour
 		_canvas.Panel(rect, line);
 		var x = rect.xMin + 14;
 		var y = rect.yMax - 12;
-		_canvas.Text(new Vector2(x, y), title, 16, line, TextAlignmentOptions.TopLeft);
+		_canvas.Text(new Vector2(x, y), title, 16, line, TextAnchor.UpperLeft);
 		y -= 28;
 		foreach (var (label, warn) in rows)
 		{
-			_canvas.Text(new Vector2(x, y), label, 15, warn ? warning : text, TextAlignmentOptions.TopLeft);
+			_canvas.Text(new Vector2(x, y), label, 15, warn ? warning : text, TextAnchor.UpperLeft);
 			y -= RowHeight;
 		}
 
@@ -331,17 +382,17 @@ public class Hud : MonoBehaviour
 		return panel.yMax - 40 - row * RowHeight;
 	}
 
-	private void DrawBodyMarker(CelestialBody other, Color colour)
+	private void DrawTargetMarker(NavTarget other, Color colour)
 	{
-		var toBody = other.Position - _cam.transform.position;
-		var distance = toBody.magnitude;
-		if (!_canvas.WorldToCanvas(_cam, other.Position, out var centre) || !OnScreen(centre, _canvas.Size))
+		var markerAt = other.Position;
+		var distance = (markerAt - _cam.transform.position).magnitude;
+		if (!_canvas.WorldToCanvas(_cam, markerAt, out var centre) || !OnScreen(centre, _canvas.Size))
 		{
 			return;
 		}
 
-		// Brackets around the body's disc (never smaller than a small box)
-		var angularRadius = Mathf.Asin(Mathf.Clamp01(other.radius / distance));
+		// Brackets around the body's disc, or round a place (never smaller than a small box)
+		var angularRadius = Mathf.Asin(Mathf.Clamp01(other.Radius / distance));
 		var pixelRadius = angularRadius / (_cam.fieldOfView * Mathf.Deg2Rad * 0.5f) * _canvas.Size.y * 0.5f;
 		var half = Mathf.Max(pixelRadius * 1.15f, 10);
 		if (half > _canvas.Size.y * 0.4f)
@@ -351,10 +402,10 @@ public class Hud : MonoBehaviour
 
 		// Distant bodies often line up: skip any whose label would overlap one already drawn, except the ones
 		// we're locked on or aiming at, which always show
-		var label = $"{other.bodyName}  {FormatDistance(distance - other.radius)}";
+		var label = $"{other.Name}  {FormatDistance(other.SurfaceDistance(_cam.transform.position))}";
 		var at = centre + new Vector2(half + 6, half * 0.3f);
 		var box = new Rect(centre.x - half, at.y - 4, half * 2 + label.Length * 8 + 14, 24);
-		var important = other == LockedBody || other == _aimed;
+		var important = other == LockedTarget || other == _aimed;
 		if (!important)
 		{
 			foreach (var taken in _labels)
@@ -382,34 +433,49 @@ public class Hud : MonoBehaviour
 		// Frame
 		_canvas.Brackets(new Rect(36, 36, size.x - 72, size.y - 72), 40, line, 2);
 
-		// The bodies, nearest surface first (for the list and Tab), and the one we're aiming at
+		// The bodies and places, nearest surface first (for the list and Tab), and the one we're aiming at
+		if (LockedTarget != null && !LockedTarget.Exists) LockedTarget = null;
 		_byDistance.Clear();
-		_byDistance.AddRange(NBodySimulation.Bodies);
-		_byDistance.Sort((a, b) => ((a.Position - position).magnitude - a.radius).CompareTo((b.Position - position).magnitude - b.radius));
-		_aimed = FindAimedBody();
+		_byDistance.AddRange(NavTargets.All);
+		_byDistance.Sort((a, b) => a.SurfaceDistance(position).CompareTo(b.SurfaceDistance(position)));
+		_aimed = FindAimedTarget();
 
-		// Reference for speeds: the locked body, else a habitat we're in, else the nearest surface
+		// Where the voyage starts is known; everything else must be found through the telescope and charted. (The
+		// nearest body by surface, as before: the list can now start with a place)
+		if (!_startCharted && _byDistance.Count > 0)
+		{
+			Charts.Chart(_byDistance.First(t => t.Kind == NavTargetKind.Body).Body);
+			if (_player) Charts.Chart(Ship.NearestSurface(_player.transform.position, out _));
+			_startCharted = true;
+		}
+
+		ChartAimed();
+		_byDistance.RemoveAll(t => !Charts.IsCharted(t));
+
+		// Reference for speeds: the locked target's body, else a habitat we're in, else the nearest surface; a locked
+		// place with no body of its own (a belt hill) is the reference itself
 		var habitat = SpinHabitat.Containing(position, out _, out _);
 		var reference = LockedBody ? LockedBody : habitat ? habitat.Body : Ship.NearestSurface(position, out _);
-		var relative = _ship.Velocity - (reference ? reference.VelocityAt(position) : Vector3.zero);
+		var placeReference = LockedTarget != null && !LockedTarget.Body ? LockedTarget : null;
+		var relative = _ship.Velocity - (placeReference != null ? placeReference.VelocityAt(position) : reference ? reference.VelocityAt(position) : Vector3.zero);
 
-		// ---- markers on every body in view: the locked one amber, the aimed one brighter, the rest dim (nearest first)
-		if (LockedBody)
+		// ---- markers on everything in view: the locked one amber, the aimed one brighter, the rest dim (nearest first).
+		// Places (the elevator dock) only when near, or with their body locked, as the dock's own marker always was
+		if (LockedTarget != null)
 		{
-			DrawBodyMarker(LockedBody, warning);
+			DrawTargetMarker(LockedTarget, warning);
 		}
 
-		if (_aimed && _aimed != LockedBody)
+		if (_aimed != null && _aimed != LockedTarget && Charts.IsCharted(_aimed))
 		{
-			DrawBodyMarker(_aimed, text);
+			DrawTargetMarker(_aimed, text);
 		}
 
-		foreach (var body in _byDistance)
+		foreach (var target in _byDistance)
 		{
-			if (body != LockedBody && body != _aimed)
-			{
-				DrawBodyMarker(body, dim);
-			}
+			if (target == LockedTarget || target == _aimed) continue;
+			if (target.Kind != NavTargetKind.Body && target.SurfaceDistance(position) > placeMarkerRange && (!target.Body || target.Body != LockedBody)) continue;
+			DrawTargetMarker(target, dim);
 		}
 
 		// ---- flight-path marker: where we're heading relative to the reference body
@@ -429,17 +495,31 @@ public class Hud : MonoBehaviour
 		_canvas.Line(centre + new Vector2(14, 0), centre + new Vector2(40, 0), line);
 		_canvas.Circle(centre, 3, line, 1.2f);
 
-		// ---- body list (left)
+		// ---- the telescope: a ring round the view while it's up, and charting progress on an unknown body
+		if (_telescope) _canvas.Circle(centre, size.y * 0.42f, dim, 1.2f);
+		if (_aimed != null && !Charts.IsCharted(_aimed))
+		{
+			var what = _aimed.Kind == NavTargetKind.Body ? "body" : "object";
+			var charting = _telescope
+				? $"Charting unknown {what}  {Mathf.Clamp01(_chartingFor / chartingTime):P0}"
+				: $"Unknown {what}  (T: telescope to chart it)";
+			_canvas.Text(centre + new Vector2(-150, 60), charting, 16, text);
+		}
+
+		// ---- target list (left): the charted bodies and places, nearest first
 		var list = new List<(string, bool)>();
 		for (var i = 0; i < Mathf.Min(9, _byDistance.Count); i++)
 		{
-			var b = _byDistance[i];
-			var mark = b == LockedBody ? "> " : "  ";
-			list.Add(($"{mark}{b.bodyName}  {FormatDistance((b.Position - position).magnitude - b.radius)}", b == LockedBody));
+			var t = _byDistance[i];
+			var mark = t == LockedTarget ? "> " : "  ";
+			list.Add(($"{mark}{t.Name}  {FormatDistance(t.SurfaceDistance(position))}", t == LockedTarget));
 		}
 
+		// (Only what the telescope can chart on its own: a place on a body comes with the body)
+		var unknown = NavTargets.All.Count(t => Charts.ChartedOnItsOwn(t) && !Charts.IsCharted(t));
+		if (unknown > 0) list.Add(($"{unknown} uncharted  (T: telescope)", false));
 		list.Add(("Tab or click to lock", false));
-		DrawPanel(new Vector2(PanelInset, size.y * 0.5f + 190), "Bodies", list);
+		DrawPanel(new Vector2(PanelInset, size.y * 0.5f + 190), "Targets", list);
 
 		// ---- flight data (left, lower)
 		var gravity = NBodySimulation.CalculateAcceleration(position).magnitude;
@@ -449,17 +529,45 @@ public class Hud : MonoBehaviour
 			($"Thrust  {(_ship.ThrusterInput == Vector3.zero ? "idle" : "firing")}", false),
 			($"Gravity  {gravity:F2} m/s²", false)
 		};
-		if (reference)
+		if (placeReference != null)
+		{
+			flight.Insert(0, ($"Relative to  {placeReference.Name}", false));
+		}
+		else if (reference)
 		{
 			flight.Insert(0, ($"Relative to  {reference.bodyName}", false));
 		}
 
+		// The cabin's air, what's outside the hull, and how hot or cold the hull's skin is
+		var cabin = ShipCabin.Instance;
+		if (cabin)
+		{
+			var inside = cabin.Conditions;
+			flight.Add((Surroundings.Headline(inside), !inside.breathable));
+		}
+
+		var outside = Surroundings.Outside(position);
+		flight.Add(($"Outside  {Surroundings.Headline(outside)}", false));
+		if (outside.medium == Medium.Air || outside.medium == Medium.Envelope)
+		{
+			flight.Add(($"  {Surroundings.FormatGases(outside.gases)}", false));
+		}
+
+		flight.Add(($"Hull  {SurfaceTemperature(outside)}", SurfaceTooHarsh(outside.surfaceTemperature)));
+
 		DrawPanel(new Vector2(PanelInset, size.y * 0.5f - 130), "Flight", flight);
 
 		// ---- target panel (right)
-		if (LockedBody)
+		if (LockedTarget != null)
 		{
-			DrawTargetPanel(LockedBody, position, _ship.Velocity, size);
+			if (LockedTarget.Kind == NavTargetKind.Body)
+			{
+				DrawTargetPanel(LockedTarget.Body, position, _ship.Velocity, size);
+			}
+			else
+			{
+				DrawPlacePanel(LockedTarget, position, _ship.Velocity, size);
+			}
 		}
 
 		// ---- status bars (top) and message bar (bottom)
@@ -469,9 +577,13 @@ public class Hud : MonoBehaviour
 			status.Add(($"Cruise  x{_ship.CruiseMultiplier:F0}{(_ship.CruiseBraking ? "  auto-braking" : "")}", _ship.CruiseBraking));
 		}
 
-		if (_autopilot && _autopilot.Engaged && _autopilot.Target)
+		if (_autopilot && _autopilot.Holding)
 		{
-			status.Add(($"Autopilot to {_autopilot.Target.bodyName}  {FormatDistance(_autopilot.Distance)}  ETA {FormatTime(_autopilot.Eta)}  (G or thrust cancels)", false));
+			status.Add(($"{_autopilot.Target.HoldMessage}  (thrust to take control)", true));
+		}
+		else if (_autopilot && _autopilot.Engaged && _autopilot.Target != null)
+		{
+			status.Add(($"Autopilot to {_autopilot.Target.Name}  {FormatDistance(_autopilot.Distance)}  ETA {FormatTime(_autopilot.Eta)}  (G or thrust cancels)", false));
 		}
 
 		if (_orbitTeleport && _orbitTeleport.StationKeeping)
@@ -555,31 +667,123 @@ public class Hud : MonoBehaviour
 		DrawPanel(new Vector2(size.x - PanelInset - PanelWidth, size.y * 0.5f + 190), $"Target  {body.bodyName}", rows);
 	}
 
+	/// A place that isn't a body (the elevator dock, a belt hill): how far, and how fast we're closing on it, measured
+	/// against the place itself (the dock turns with its planet, so against the dock's own motion, not the planet's
+	/// centre's), and how to come in. No orbit, gravity or day length: those belong to its body, which has its own panel
+	private void DrawPlacePanel(NavTarget place, Vector3 position, Vector3 velocity, Vector2 size)
+	{
+		var r = position - place.Position;
+		var v = velocity - place.VelocityAt(position);
+		var gap = place.SurfaceDistance(position);
+		var closing = -Vector3.Dot(v, r.normalized);
+		var rows = new List<(string, bool)>
+		{
+			($"{(place.Kind == NavTargetKind.Dock ? "Pad" : "Surface")}  {FormatDistance(gap)}", false),
+			($"Closing  {closing:+0.0;-0.0} m/s", closing > 0 && gap / Mathf.Max(closing, 0.1f) < 20),
+			($"Drift  {Vector3.ProjectOnPlane(v, r.normalized).magnitude:F1} m/s across", false)
+		};
+
+		if (place is DockTarget dock && dock.Elevator.TryGetPad(out var pad, out var up, out _))
+		{
+			// Height over the pad's deck, and how far off its middle (the ribbon runs up through it)
+			var height = Vector3.Dot(position - pad, up);
+			var aside = Vector3.ProjectOnPlane(position - pad, up).magnitude;
+			rows.Add(($"Over the pad  {FormatDistance(height)}  off centre {FormatDistance(aside)}", height < 0));
+			rows.Add(($"Approach  hold {DockTarget.HoldHeight:F0} m off the pad", false));
+			rows.Add(($"Pull on the pad  {dock.Elevator.DockPull / 9.81f:F2} g  ({dock.Elevator.DockPull:F2} m/s²)", false));
+		}
+		else
+		{
+			rows.Add(($"Size  {FormatDistance(place.Radius * 2)} across", false));
+		}
+
+		DrawPanel(new Vector2(size.x - PanelInset - PanelWidth, size.y * 0.5f + 190), $"Target  {place.Name}", rows);
+	}
+
 	private void DrawBar(Vector2 centre, string message, bool warn)
 	{
 		var width = Mathf.Max(260, message.Length * 8.5f + 40);
 		var rect = new Rect(centre.x - width * 0.5f, centre.y - 13, width, 26);
 		_canvas.Panel(rect, warn ? warning : line);
-		_canvas.Text(centre, message, 15, warn ? warning : text, TextAlignmentOptions.Center);
+		_canvas.Text(centre, message, 15, warn ? warning : text, TextAnchor.MiddleCenter);
 	}
 
-	private CelestialBody FindAimedBody()
+	/// Holding an unknown body (or a place with no body: a belt hill) in the telescope's crosshair charts it; the places
+	/// on a body (the elevator dock) are charted with it
+	private void ChartAimed()
 	{
-		// The body under the reticle, else the one nearest to it within a few degrees
+		if (!_telescope || _aimed == null || Charts.IsCharted(_aimed))
+		{
+			_charting = null;
+			_chartingFor = 0;
+			return;
+		}
+
+		if (_aimed != _charting)
+		{
+			_charting = _aimed;
+			_chartingFor = 0;
+		}
+
+		_chartingFor += Time.unscaledDeltaTime;
+		if (_chartingFor >= chartingTime)
+		{
+			Charts.Chart(_aimed);
+			GameSounds.BodyCharted();
+			var with = "";
+			foreach (var place in NavTargets.Places)
+			{
+				if (place.Body && place.Body == _aimed.Body) with += $", and its {place.Name}";
+			}
+
+			ShowEvent($"Charted {_aimed.Name}{with}", 4);
+			_charting = null;
+			_chartingFor = 0;
+		}
+	}
+
+	private readonly List<NavTarget> _aimBodies = new();
+
+	private NavTarget FindAimedTarget()
+	{
+		// A place right under the reticle first: it's small and sits on (or in front of) a big body, whose disc would
+		// otherwise always win. A place on an uncharted body can't be picked out yet (it's charted with its body)
 		var origin = _cam.transform.position;
 		var forward = _cam.transform.forward;
-		CelestialBody best = null;
-		var bestScore = float.MaxValue;
+		var zoom = _telescope ? telescopeZoom : 1;
+		var place = Nearest(NavTargets.Places, origin, forward, placeAimAngle / zoom, true);
+		if (place != null)
+		{
+			return place;
+		}
+
+		// Else the body under the reticle, or the one nearest to it within a few degrees
+		_aimBodies.Clear();
 		foreach (var body in NBodySimulation.Bodies)
 		{
-			var to = body.Position - origin;
+			if (body) _aimBodies.Add(NavTargets.Of(body));
+		}
+
+		return Nearest(_aimBodies, origin, forward, 6 / zoom, false);
+	}
+
+	/// The target nearest the line of sight, measured from the edge of its disc, within an angle (degrees). Places on
+	/// uncharted bodies are passed over when asked (they're charted with the body, not on their own)
+	private static NavTarget Nearest(List<NavTarget> targets, Vector3 origin, Vector3 forward, float within, bool skipUnchartedBodies)
+	{
+		NavTarget best = null;
+		var bestScore = float.MaxValue;
+		foreach (var target in targets)
+		{
+			if (skipUnchartedBodies && target.Body && !Charts.IsCharted(target.Body)) continue;
+			var to = target.Position - origin;
 			var angle = Vector3.Angle(forward, to);
-			var angularRadius = Mathf.Asin(Mathf.Clamp01(body.radius / to.magnitude)) * Mathf.Rad2Deg;
+			var angularRadius = Mathf.Asin(Mathf.Clamp01(target.Radius / to.magnitude)) * Mathf.Rad2Deg;
 			var score = angle - angularRadius;
-			if (score < 6 && score < bestScore)
+			if (score < within && score < bestScore)
 			{
 				bestScore = score;
-				best = body;
+				best = target;
 			}
 		}
 
@@ -603,6 +807,29 @@ public class Hud : MonoBehaviour
 		return Physics.Raycast(feet + up * 0.5f, -up, out var hit, 5000, _player.walkableMask, QueryTriggerInteraction.Ignore)
 			? Mathf.Max(0, hit.distance - 0.5f)
 			: fallback;
+	}
+
+	/// The medium around the suit and its pressure, amber when it can't be breathed; and in a gas, what it's made of
+	private static void AddMediumRows(List<(string, bool)> lines, Surroundings.Conditions here)
+	{
+		lines.Add((Surroundings.Headline(here), !here.breathable));
+		if (here.medium == Medium.Air || here.medium == Medium.Envelope)
+		{
+			lines.Add(($"  {Surroundings.FormatGases(here.gases)}", false));
+		}
+	}
+
+	/// "+121 °C  sunlit": in vacuum, whether the sun is on it is what makes a surface hot or cold, so say which
+	private static string SurfaceTemperature(Surroundings.Conditions c)
+	{
+		var temperature = Surroundings.FormatTemperature(c.surfaceTemperature);
+		return c.medium == Medium.Vacuum && !c.inCabin ? $"{temperature}  {(c.sunlit ? "sunlit" : "in shadow")}" : temperature;
+	}
+
+	/// Beyond what a suit or hull is built for (roughly -170 °C to +150 °C)
+	private static bool SurfaceTooHarsh(float kelvin)
+	{
+		return kelvin < 100 || kelvin > 425;
 	}
 
 	/// Air density relative to sea level (0..1) at a distance from a body's centre, from its atmosphere settings
