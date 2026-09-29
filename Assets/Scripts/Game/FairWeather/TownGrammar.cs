@@ -586,6 +586,27 @@ namespace FairWeather
 			Plantings.Add(new Vector4(RingSpace.Wrap(_b.s + ds), _b.a + da, _b.ground + z, size));
 		}
 
+		/// A planted rim: shrubs and small trees at even spacing along the edge of a roof (or a bed round a building's
+		/// foot), inset from the outline. The ecology plants them, so the rim spills over as the terraces' edges do
+		private void PlantRim(List<Vector2> poly, float z, float inset, float spacing, float bigShare = 0.3f)
+		{
+			var edge = Inset(poly, inset);
+			var travelled = spacing * 0.5f;
+			for (var k = 0; k < edge.Count; k++)
+			{
+				var p0 = edge[k];
+				var p1 = edge[(k + 1) % edge.Count];
+				var length = (p1 - p0).magnitude;
+				while (travelled < length)
+				{
+					Plant(Vector2.Lerp(p0, p1, travelled / length), z, _rng.NextDouble() < bigShare ? 2 : 1);
+					travelled += spacing;
+				}
+
+				travelled -= length;
+			}
+		}
+
 		/// A planted terrace on top of a tier: a green tray, a glass parapet, and plants along its edge wherever the
 		/// tier above leaves room
 		private void Terrace(List<Vector2> poly, List<Vector2> above, float z, Color tint, float spacing = 4.2f)
@@ -693,6 +714,8 @@ namespace FairWeather
 					{
 						var ring2 = Superellipse(r, r * 0.8f, 2.3f, 20, centre.x, centre.y - i * 0.6f, i * 12);
 						Prism(ring2, h, h + 1.4f, i % 2 == 0 ? tint : DarkGlass, tint);
+						// The ring the next one steps back from is a planted ledge
+						if (i < 2) PlantRim(ring2, h + 1.4f, 0.8f, 4.5f);
 						h += 1.4f;
 						r *= 0.72f;
 					}
@@ -848,6 +871,7 @@ namespace FairWeather
 			}
 
 			RoofGarden(poly, z + 0.5f, tint, true);
+			PlantRim(poly, z + 0.75f, 0.9f, 5.5f);
 
 			// Doors along the front: shop doors every 12 m where there are shops, a door to each house otherwise
 			var doorSpacing = b.purpose == Buildings.Purpose.Mixed ? 12f : city ? 18f : 8f;
@@ -895,6 +919,8 @@ namespace FairWeather
 			}
 
 			Plant(Vector2.zero + new Vector2(Range(-1, 1), Range(-1, 1)), z, 1);
+			// A planted rim round the top roof
+			PlantRim(top, z, 0.8f, 3.5f, 0.2f);
 
 			// A covered terrace: a thin white disc on two slender posts off one side
 			var side = _rng.NextDouble() < 0.5 ? -1 : 1;
@@ -960,6 +986,30 @@ namespace FairWeather
 			Prism(poly, 0, wall, walls);
 			Vault(hx, hy, rise, wall, shell, ends, null, 12);
 			Prism(RoundedRect(hx * 0.35f, 0.1f, 0.01f, 0, 0, hy), 0, wall + rise * 0.55f, Dark);
+			FootBed(poly, hx * 0.4f);
+		}
+
+		/// A planted bed along a building's foot: shrubs a pace out from its walls, leaving the doorway at the front
+		/// (+y) clear for doorClear either side of the middle
+		private void FootBed(List<Vector2> poly, float doorClear)
+		{
+			var edge = Inset(poly, -1.2f);
+			var travelled = 2f;
+			for (var k = 0; k < edge.Count; k++)
+			{
+				var p0 = edge[k];
+				var p1 = edge[(k + 1) % edge.Count];
+				var length = (p1 - p0).magnitude;
+				while (travelled < length)
+				{
+					var p = Vector2.Lerp(p0, p1, travelled / length);
+					travelled += 4;
+					if (p.y > 0 && Mathf.Abs(p.x) < doorClear + 1.5f) continue;
+					Plant(p, 0, 1);
+				}
+
+				travelled -= length;
+			}
 		}
 
 		private void Boathouse(Buildings.Building b, float hx, float hy)
@@ -989,6 +1039,7 @@ namespace FairWeather
 			Frustum(r, r, 0, b.height, 14, White);
 			Frustum(r + 0.05f, r + 0.05f, b.height * 0.5f, b.height * 0.5f + 0.4f, 14, Accent);
 			FacetDome(r, r * 0.6f, b.height, 14, 3, White, WarmWhite);
+			PlantRim(Circle(r, 12), 0, -1.3f, 3.5f, 0);
 		}
 
 		/// Greenhouses: glass barrel vaults ribbed in white, on a low white wall
@@ -1004,6 +1055,7 @@ namespace FairWeather
 			Vault(hy, hx, 3.2f, 0.8f, LightGlass, LightGlass, White, 12);
 			_y = _x;
 			_x = yaw;
+			FootBed(poly, hx * 0.3f);
 		}
 
 		/// A hangar: a barrel vault over the floor, its doors facing the pad
@@ -1129,6 +1181,7 @@ namespace FairWeather
 			// The sweeping roof: wider and deeper than the hall, overhanging the terrace, on slender columns
 			var roof = Offset(Band(hx * 1.12f, depth * 1.7f, sag, n), 0, depth * 0.35f);
 			Prism(roof, top + 1.2f, top + 2.0f, tint, Garden, tint, true);
+			PlantRim(roof, top + 2.0f, 1.2f, 6, 0.4f);
 			for (var x = -hx; x <= hx; x += 8)
 			{
 				var t = x / hx;

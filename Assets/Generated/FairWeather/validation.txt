@@ -1,8 +1,7 @@
-Fair Weather validation, 2026-09-28 00:30
+Fair Weather validation, 2026-09-29 09:37
 
-SLOPES: 39 paths have stretches steeper than 1 in 8 (1811 m of 34.0 km checked)
-  1 in 0.4  Mount Harting Path  at s 6507, a -184
-  1 in 0.4  Holly Edge Path  at s 1813, a -170
+SLOPES: 38 paths have stretches steeper than 1 in 8 (1357 m of 33.4 km checked)
+  1 in 0.3  Holly Edge Path  at s 1797, a -157
   1 in 1.6  Woldbymere Shore Path  at s 1638, a -163
   1 in 2.4  Hartwood Way  at s 2086, a -62
   1 in 2.8  Marsh Meadows Bridge Path  at s 2050, a -56
@@ -26,11 +25,10 @@ SLOPES: 39 paths have stretches steeper than 1 in 8 (1811 m of 34.0 km checked)
   1 in 6.1  Marsh Meadows Circuit  at s 2126, a 76
   1 in 6.1  Linford Heights Walk  at s 5094, a -68
   1 in 6.4  Rowan Row  at s 2446, a -71
+  1 in 6.6  Valemouth South Promenade  at s 2477, a -115
 
-REACHABILITY: 9 separate networks on foot alone; with the monorail joining the stations, 6, the main one 48.4 km of 49.8 km (what follows is with the monorail)
+REACHABILITY: 7 separate networks on foot alone; with the monorail joining the stations, 4, the main one 49.0 km of 49.2 km (what follows is with the monorail)
   every station is on the main network
-  cut off: 1 ways, 634 m, e.g. Mount Harting Path at s 6253, a -90
-  cut off: 1 ways, 619 m, e.g. Holly Edge Path at s 2008, a -90
   cut off: 1 ways, 74 m, e.g. Thorndenley Orchards Track at s 6706, a 116
   cut off: 1 ways, 60 m, e.g. Nesswood Bridge at s 6350, a -30
 

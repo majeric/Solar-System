@@ -296,6 +296,32 @@ namespace FairWeather.Generation
 				}
 			}
 
+			/// The distance from a point to the nearest ground way (a paved street, lane, track, walkway or path), and the
+			/// point on it; float.MaxValue if there are none
+			private float NearestWay(Vector2 p, out Vector2 nearest)
+			{
+				var best = float.MaxValue;
+				nearest = p;
+				foreach (var route in _net.routes.Where(r => !r.elevated && Networks.Paved(r.kind)))
+				{
+					var count = route.loop ? route.points.Count : route.points.Count - 1;
+					for (var k = 0; k < count; k++)
+					{
+						var p0 = route.points[k];
+						var p1 = route.points[(k + 1) % route.points.Count];
+						var seg = new Vector2(RingSpace.Delta(p0.x, p1.x), p1.y - p0.y);
+						var rel = new Vector2(RingSpace.Delta(p0.x, p.x), p.y - p0.y);
+						var t = seg.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(rel, seg) / seg.sqrMagnitude) : 0;
+						var d = (rel - seg * t).magnitude;
+						if (d >= best || Wet(p0.x + seg.x * t, p0.y + seg.y * t)) continue;
+						best = d;
+						nearest = new Vector2(RingSpace.Wrap(p0.x + seg.x * t), p0.y + seg.y * t);
+					}
+				}
+
+				return best;
+			}
+
 			/// The landing pads stand on the stations' roofs now, so nothing on the ground has to bend round them
 			private Vector2 ClearOfPads(Vector2 p, float width, Kind kind)
 			{
@@ -713,7 +739,12 @@ namespace FairWeather.Generation
 					var foot = new Vector2(RingSpace.Wrap(peak.s + away * peak.radius * peak.stretch * 1.05f), side * 90);
 					if (Wet(foot.x, foot.y)) foot.y = side * 70;
 					var summit = new Vector2(peak.s, peak.a + side * -6);
-					var path = _finder.Find(foot, summit, _set.mountainGrade, 0.2f, _context.Seed("Networks.Routes", "peak" + k));
+					// Start from the nearest way below, so the path isn't cut off from the rest of the network
+					if (NearestWay(foot, out var onWay) < 250) foot = onWay;
+					// A wide search, so the path can swing across the flank in switchbacks, and every corner kept (thinning
+					// the points cut the corners off, and a cut corner runs straight up the slope)
+					var margin = peak.radius * peak.stretch + 80;
+					var path = _finder.Find(foot, summit, _set.mountainGrade, 0.2f, _context.Seed("Networks.Routes", "peak" + k), margin, false);
 					if (path != null) Add(Kind.Path, peak.name + " Path", _set.pathWidth, path, peak.cell);
 				}
 			}
@@ -928,11 +959,11 @@ namespace FairWeather.Generation
 
 			/// The easiest way from one point to another: distance, plus a penalty for grades over maxGrade, plus some
 			/// wandering (noise) so trails don't run dead straight. Null if there's no way.
-			public List<Vector2> Find(Vector2 from, Vector2 to, float maxGrade, float wander, int seed)
+			public List<Vector2> Find(Vector2 from, Vector2 to, float maxGrade, float wander, int seed, float margin = 80, bool thin = true)
 			{
 				var toS = from.x + RingSpace.Delta(from.x, to.x);
-				var sMin = Mathf.Min(from.x, toS) - 80;
-				var ns = Mathf.CeilToInt((Mathf.Max(from.x, toS) + 80 - sMin) / Step) + 1;
+				var sMin = Mathf.Min(from.x, toS) - margin;
+				var ns = Mathf.CeilToInt((Mathf.Max(from.x, toS) + margin - sMin) / Step) + 1;
 				var na = Mathf.CeilToInt(2 * RingSpace.HalfWidth / Step) + 1;
 				float S(int i) => sMin + i * Step;
 				float A(int j) => -RingSpace.HalfWidth + j * Step;
@@ -1014,7 +1045,7 @@ namespace FairWeather.Generation
 				// Unwrap, smooth, wrap
 				for (var k = 1; k < path.Count; k++) path[k] = new Vector2(path[k - 1].x + RingSpace.Delta(path[k - 1].x, path[k].x), path[k].y);
 				path = Builder.Smooth(path);
-				return path.Where((p, k) => k % 2 == 0 || k == path.Count - 1).Select(p => new Vector2(RingSpace.Wrap(p.x), p.y)).ToList();
+				return path.Where((p, k) => !thin || k % 2 == 0 || k == path.Count - 1).Select(p => new Vector2(RingSpace.Wrap(p.x), p.y)).ToList();
 			}
 
 			private class Heap
