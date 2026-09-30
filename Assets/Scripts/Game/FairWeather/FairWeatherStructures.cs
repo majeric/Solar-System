@@ -86,6 +86,36 @@ namespace FairWeather
 		/// The ground's ways (streets, walkways, lanes, tracks, paths), by chunk, so piers can keep off them
 		private List<Networks.Route>[] _groundWays;
 
+		/// Whether a pier standing at a point, up to a height, would come up through another raised way's deck (a flight
+		/// of stairs, a bridge or a walkway passing lower under this one): piers used to stand in the middle of stairs
+		private bool UnderRaisedWay(float s, float a, float top, Networks.Route self, float clearance)
+		{
+			if (_raisedWays == null) return false;
+			var chunk = RingSpace.ChunkOf(s);
+			for (var c = chunk - 1; c <= chunk + 1; c++)
+			{
+				var list = _raisedWays[(c + RingSpace.Chunks) % RingSpace.Chunks];
+				if (list == null) continue;
+				foreach (var route in list)
+				{
+					if (route == self) continue;
+					var count = route.loop ? route.points.Count : route.points.Count - 1;
+					for (var k = 0; k < count; k++)
+					{
+						var p0 = route.points[k];
+						var p1 = route.points[(k + 1) % route.points.Count];
+						var seg = new Vector2(RingSpace.Delta(p0.x, p1.x), p1.y - p0.y);
+						var rel = new Vector2(RingSpace.Delta(p0.x, s), a - p0.y);
+						var t = seg.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(rel, seg) / seg.sqrMagnitude) : 0;
+						if ((rel - seg * t).magnitude >= route.width / 2 + clearance) continue;
+						if (Mathf.Lerp(p0.z, p1.z, t) < top - 0.5f) return true;
+					}
+				}
+			}
+
+			return false;
+		}
+
 		private bool OnGroundWay(float s, float a, float clearance)
 		{
 			if (_groundWays == null) return false;
@@ -129,6 +159,15 @@ namespace FairWeather
 			}
 
 			// Stairs whose top lands on the side of another raised way: that way's railing opens for them
+			_raisedWays = new List<Networks.Route>[RingSpace.Chunks];
+			foreach (var route in data.routes.Where(r => r.elevated && r.kind is not (Kind.Monorail or Kind.PadDeck)))
+			{
+				foreach (var c in route.points.Select(p => RingSpace.ChunkOf(p.x)).Distinct())
+				{
+					(_raisedWays[c] ??= new List<Networks.Route>()).Add(route);
+				}
+			}
+
 			_stairTops = data.routes.Where(r => r.stairs && r.points.Count >= 2)
 				.Select(r => (new Vector2(r.points[0].x, r.points[0].y), new Vector2(r.points[1].x, r.points[1].y), r.width / 2 + 0.1f)).ToList();
 
@@ -306,7 +345,7 @@ namespace FairWeather
 							var tt = Mathf.Clamp01(t + shift / length);
 							var ss = p0.x + RingSpace.Delta(p0.x, p1.x) * tt;
 							var aa = Mathf.Lerp(p0.y, p1.y, tt);
-							if (OnGroundWay(ss, aa, 0.6f)) continue;
+							if (OnGroundWay(ss, aa, 0.6f) || UnderRaisedWay(ss, aa, Mathf.Lerp(p0.z, p1.z, tt) - 0.5f, route, 0.6f)) continue;
 							kit(ss).Post(ss, aa, Ground(ss, aa) - 0.5f, Mathf.Lerp(p0.z, p1.z, tt) - 0.5f, route.kind == Kind.Skywalk ? 0.7f : 0.8f, concrete);
 							break;
 						}
@@ -324,6 +363,9 @@ namespace FairWeather
 
 		/// The buildings' link bridges (from the paths' copy of the buildings), loaded once per build
 		private List<Buildings.Building> _links;
+
+		/// The raised ways (not the monorail's beam or the pads), by the chunks they pass through, for keeping piers off them
+		private List<Networks.Route>[] _raisedWays;
 
 		/// Every flight of stairs' top, the way it goes down (its next point), and its half width
 		private List<(Vector2 top, Vector2 below, float half)> _stairTops = new();

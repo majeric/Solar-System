@@ -71,10 +71,26 @@ public class OrbitTeleport : MonoBehaviour
 		}
 
 		var shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-		var body = Hud.Instance ? Hud.Instance.LockedBody : null;
+		var target = Hud.Instance ? Hud.Instance.LockedTarget : null;
+		var body = target != null && target.Kind == NavTargetKind.Body ? target.Body : null;
+		if (target == null || !target.Exists)
+		{
+			ShowMessage("Lock a target first (Tab or click), then J to jump to it");
+			return;
+		}
+
+		// A place that isn't a body (a belt hill, the dock): to the hold point the autopilot would wait at
 		if (!body)
 		{
-			ShowMessage("Lock a body first (Tab or click), then J to jump to it");
+			if (!ship.IsPiloted || shift) return;
+			if (!target.TryGetHold(out var hold, out var holdVelocity, out _, out var holdUp))
+			{
+				ShowMessage($"No place to jump to off {target.Name}");
+				return;
+			}
+
+			ship.TeleportTo(hold, holdVelocity, Quaternion.LookRotation(target.Position - hold, holdUp));
+			ShowMessage($"Off {target.Name}  ({target.SurfaceDistance(hold):N0} m)");
 			return;
 		}
 

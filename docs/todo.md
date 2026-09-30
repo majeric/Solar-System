@@ -486,7 +486,10 @@ Majeric's direction for what the game becomes. Not yet broken into tasks; each n
   clears the ground under it plus 3 m either side for canopies. Majeric to check.
 - **Poles, rocks and street lamps in the middle of walkways** [bug] (Majeric, 2026-09-29): Some poles, rocks and
   street lamps stand in the middle of walkways. The props and scatter need to keep clear of every way's width,
-  including the paths added later (station stairs' feet, joined trails).
+  including the paths added later (station stairs' feet, joined trails). 2026-09-29: one cause found and fixed from
+  Majeric's screenshot (a pole in the middle of the Linford Arcades stairs): the raised walkways' piers avoided the
+  ground paths but not other raised ways, so a pier could stand inside a flight of stairs. Piers now also keep clear
+  of any raised way whose deck passes below their top. Rocks and lamps: still need a snapshot (F8) of one.
 - **Elevator stations look unlit in daylight** [bug] (Claude's suggestion, 2026-09-29): In daylight at Humble Abode
   (sun 30+ degrees up, blue sky, the terrain lit green), the space elevator's new glass station houses and cars (Unity
   Standard materials, white 0.93) render dark brown, as if unlit. The lights: 'Point Light (Sun)' point, range
@@ -500,13 +503,29 @@ Majeric's direction for what the game becomes. Not yet broken into tasks; each n
   (fails the same with BuildAirlock switched off), not a convex collider (the dock's and the station's are mesh
   colliders on the planet's kinematic body). Next: log which collider the rider touches at that moment
   (PlayerController contacts), and check the car's own door and screen colliders and the shaft opening's size against
-  the car.
+  the car. 2026-09-29, more: the ride test now logs what the rider's capsule overlaps. At the shove (169.5 s, 8,018 m,
+  and again at 170.8 s, 8,021 m) the rider touches only the car itself (then nothing, airborne), with 11-18 m/s
+  against the car and drifting 10-18 cm a step: so it is the car's own motion (or the controller's handling of it),
+  not the station. The car's placement aims at the planet's end-of-step pose as the parking code does; the floating
+  origin shifts every 1,000 m (about eight times a ride) and earlier shifts pass cleanly. Next: log the car's actual
+  step (Body.position change / dt against its reported VelocityAt) near the top; check the profile's last seconds
+  (Evaluate near Duration) for a jump in s; check PlayerController's vehicle anchor when the car decelerates.
+  *2026-09-29:* Ruled out too: braking into the top more gently (comfort 0.5, least braking 0.1 m/s2, rider keeping
+  over half their weight) fails the same way (3.1 m, 17 m/s), so it isn't near-weightlessness. Reverted.
 - **Airlock and station tests fail after the elevator ride in the full suite** [bug] (Claude's suggestion,
   2026-09-29): In the full suite (13 tests), 'Dock through the airlock' fails ('didn't reach the foot of the
   vestibule's ramp in 15 s, 8.8 m short') and 'Sit at and leave each station' throws a NullReferenceException, while
   the airlock test passes alone. Likely state left by earlier tests (the astronaut left in the elevator car or seat
   after the ride's failure; the ship left anchored or in the docking view after the airlock test). Make both tests set
   up their own start: stand up from any elevator seat, release any anchor, switch the docking view off.
+- **HUD bar text sits off centre in its box** [fixed] (Majeric, 2026-09-29): The top status bars ('Autopilot to Belt
+  hill 5 ... (G or thrust cancels)') draw their text right of the box's centre. Cause: each HUD label is placed by its
+  left edge and pulled back by half its own width, but an absolutely placed label near the middle is squeezed to the
+  room left before the screen's edge, so a long line is pulled back by half the squeezed width. Fix prepared (labels a
+  fixed wide box, text aligned within it); to apply once Majeric stops playing.
+- **J can't jump to a belt hill** [fixed] (Majeric, 2026-09-29): The debug jump (J) only worked for celestial bodies;
+  a belt hill (or the dock) isn't one. Fix prepared: a place jumps the ship to the autopilot's hold point off it,
+  matching its motion and facing it; to apply once Majeric stops playing.
 
 ## Done
 

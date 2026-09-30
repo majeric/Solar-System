@@ -237,6 +237,9 @@ public class HudCanvas : MonoBehaviour
 		Arc(centre, radius, 0, 360, colour, width, Mathf.Clamp((int)(radius * 0.8f), 12, 64));
 	}
 
+	/// How wide every label's box is (wider than any line the HUD writes)
+	private const float LabelBox = 2400;
+
 	/// Text at a canvas position; the anchor says which point of the text sits there
 	public void Text(Vector2 position, string text, float size, Color colour, TextAnchor anchor = TextAnchor.LowerLeft)
 	{
@@ -271,18 +274,22 @@ public class HudCanvas : MonoBehaviour
 			style.color = colour;
 		}
 
+		// Which point of the text sits at the position. Across: the label is a fixed box LabelBox wide, placed so the
+		// position is its left edge, middle or right edge, and the text aligned within it (a box sized to its text and
+		// pulled back by half its width was squeezed by the screen's edge, so a long centred line sat off centre).
+		// Up and down: shifted by a fraction of its own height
+		var column = (int)anchor % 3;   // left, centre, right
 		if (l.anchor != anchor)
 		{
-			// Which point of the label sits at the position: shift it by a fraction of its own size
 			l.anchor = anchor;
-			var column = (int)anchor % 3;   // left, centre, right
 			var row = (int)anchor / 3;      // upper, middle, lower
-			style.translate = new Translate(Length.Percent(-50 * column), Length.Percent(-50 * row));
+			style.width = LabelBox;
+			style.translate = new Translate(0, Length.Percent(-50 * row));
 			style.unityTextAlign = anchor;
 		}
 
 		// Canvas y runs up from the bottom; the panel's runs down from the top
-		var at = new Vector2(position.x, _height - position.y);
+		var at = new Vector2(position.x - column * LabelBox * 0.5f, _height - position.y);
 		if (l.position != at)
 		{
 			l.position = at;
