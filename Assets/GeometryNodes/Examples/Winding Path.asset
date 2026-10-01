@@ -1,0 +1,622 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Winding Path
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: -4200, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 0, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Input/Index
+    position: {x: -3900, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 4
+    type: Utility/Math
+    position: {x: -3900, y: 190}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: C
+      kind: 0
+      x: -5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 5
+    type: Utility/Math
+    position: {x: -3900, y: 380}
+    label: 
+    settings:
+    - name: Operation
+      value: Modulo
+    defaults:
+    - port: B
+      kind: 0
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 6
+    type: Utility/Math
+    position: {x: -3600, y: 0}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 2.4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: C
+      kind: 0
+      x: -1.2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 7
+    type: Utility/Combine XYZ
+    position: {x: -3300, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 8
+    type: Mesh/Points
+    position: {x: -3000, y: 0}
+    label: Zig-zag corners
+    settings: []
+    defaults:
+    - port: Count
+      kind: 1
+      x: 6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 9
+    type: Curve/Points to Curve
+    position: {x: -2700, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 10
+    type: Curve/Fillet Curve
+    position: {x: -2400, y: 0}
+    label: Round the bends
+    settings: []
+    defaults:
+    - port: Count
+      kind: 1
+      x: 8
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 11
+    type: Curve/Curve Line
+    position: {x: -3900, y: 570}
+    label: Flat profile
+    settings: []
+    defaults:
+    - port: Start
+      kind: 3
+      x: -0.9
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: End
+      kind: 3
+      x: 0.9
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 12
+    type: Curve/Curve to Mesh
+    position: {x: -2100, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 13
+    type: Geometry/Transform
+    position: {x: -1800, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 0.02
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 14
+    type: Mesh/Set Color
+    position: {x: -1500, y: 0}
+    label: Stone
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.62
+      y: 0.6
+      z: 0.56
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 15
+    type: Curve/Offset Curve
+    position: {x: -2100, y: 190}
+    label: Left edge
+    settings: []
+    defaults:
+    - port: Offset
+      kind: 0
+      x: -1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 16
+    type: Curve/Offset Curve
+    position: {x: -2100, y: 380}
+    label: Right edge
+    settings: []
+    defaults:
+    - port: Offset
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 17
+    type: Geometry/Join Geometry
+    position: {x: -1800, y: 190}
+    label: 
+    settings: []
+    defaults: []
+  - id: 18
+    type: Geometry/Transform
+    position: {x: -1500, y: 190}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 0.1
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 19
+    type: Curve/Curve Circle
+    position: {x: -3900, y: 760}
+    label: 
+    settings:
+    - name: Plane
+      value: XY
+    defaults:
+    - port: Resolution
+      kind: 1
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Radius
+      kind: 0
+      x: 0.1414
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 20
+    type: Geometry/Transform
+    position: {x: -3900, y: 950}
+    label: Square kerb profile
+    settings: []
+    defaults:
+    - port: Rotation
+      kind: 3
+      x: 0
+      y: 0
+      z: 45
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 21
+    type: Curve/Curve to Mesh
+    position: {x: -1200, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Fill Caps
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 22
+    type: Mesh/Set Color
+    position: {x: -900, y: 0}
+    label: White kerbs
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.93
+      y: 0.93
+      z: 0.91
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 23
+    type: Curve/Offset Curve
+    position: {x: -2100, y: 570}
+    label: Lamp line
+    settings: []
+    defaults:
+    - port: Offset
+      kind: 0
+      x: 1.2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 24
+    type: Input/Index
+    position: {x: -3900, y: 1140}
+    label: 
+    settings: []
+    defaults: []
+  - id: 25
+    type: Utility/Math
+    position: {x: -3900, y: 1330}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply Add
+    defaults:
+    - port: C
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 26
+    type: Curve/Sample Curve
+    position: {x: -1800, y: 380}
+    label: 
+    settings:
+    - name: Mode
+      value: Length
+    defaults: []
+  - id: 27
+    type: Mesh/Points
+    position: {x: -1500, y: 380}
+    label: Lamp positions
+    settings: []
+    defaults:
+    - port: Count
+      kind: 1
+      x: 5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 28
+    type: Mesh/Cylinder
+    position: {x: -3900, y: 1520}
+    label: 
+    settings: []
+    defaults:
+    - port: Vertices
+      kind: 1
+      x: 8
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Radius
+      kind: 0
+      x: 0.06
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Depth
+      kind: 0
+      x: 2.4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 29
+    type: Geometry/Transform
+    position: {x: -3900, y: 1710}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 1.2
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 30
+    type: Mesh/Set Color
+    position: {x: -3600, y: 190}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.45
+      y: 0.32
+      z: 0.2
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 31
+    type: Point/Instance on Points
+    position: {x: -1200, y: 190}
+    label: 
+    settings: []
+    defaults: []
+  - id: 32
+    type: Point/Realize Instances
+    position: {x: -900, y: 190}
+    label: 
+    settings: []
+    defaults: []
+  - id: 33
+    type: Geometry/Join Geometry
+    position: {x: -600, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  links:
+  - fromNode: 3
+    fromPort: Index
+    toNode: 4
+    toPort: A
+  - fromNode: 3
+    fromPort: Index
+    toNode: 5
+    toPort: A
+  - fromNode: 5
+    fromPort: Value
+    toNode: 6
+    toPort: A
+  - fromNode: 4
+    fromPort: Value
+    toNode: 7
+    toPort: X
+  - fromNode: 6
+    fromPort: Value
+    toNode: 7
+    toPort: Z
+  - fromNode: 7
+    fromPort: Vector
+    toNode: 8
+    toPort: Position
+  - fromNode: 8
+    fromPort: Points
+    toNode: 9
+    toPort: Points
+  - fromNode: 9
+    fromPort: Curve
+    toNode: 10
+    toPort: Curve
+  - fromNode: 1
+    fromPort: Bend Radius
+    toNode: 10
+    toPort: Radius
+  - fromNode: 10
+    fromPort: Curve
+    toNode: 12
+    toPort: Curve
+  - fromNode: 11
+    fromPort: Curve
+    toNode: 12
+    toPort: Profile Curve
+  - fromNode: 12
+    fromPort: Mesh
+    toNode: 13
+    toPort: Geometry
+  - fromNode: 13
+    fromPort: Geometry
+    toNode: 14
+    toPort: Geometry
+  - fromNode: 10
+    fromPort: Curve
+    toNode: 15
+    toPort: Curve
+  - fromNode: 10
+    fromPort: Curve
+    toNode: 16
+    toPort: Curve
+  - fromNode: 15
+    fromPort: Curve
+    toNode: 17
+    toPort: Geometry 1
+  - fromNode: 16
+    fromPort: Curve
+    toNode: 17
+    toPort: Geometry 2
+  - fromNode: 17
+    fromPort: Geometry
+    toNode: 18
+    toPort: Geometry
+  - fromNode: 19
+    fromPort: Curve
+    toNode: 20
+    toPort: Geometry
+  - fromNode: 18
+    fromPort: Geometry
+    toNode: 21
+    toPort: Curve
+  - fromNode: 20
+    fromPort: Geometry
+    toNode: 21
+    toPort: Profile Curve
+  - fromNode: 21
+    fromPort: Mesh
+    toNode: 22
+    toPort: Geometry
+  - fromNode: 10
+    fromPort: Curve
+    toNode: 23
+    toPort: Curve
+  - fromNode: 24
+    fromPort: Index
+    toNode: 25
+    toPort: A
+  - fromNode: 1
+    fromPort: Lamp Spacing
+    toNode: 25
+    toPort: B
+  - fromNode: 23
+    fromPort: Curve
+    toNode: 26
+    toPort: Curves
+  - fromNode: 25
+    fromPort: Value
+    toNode: 26
+    toPort: Length
+  - fromNode: 26
+    fromPort: Position
+    toNode: 27
+    toPort: Position
+  - fromNode: 28
+    fromPort: Mesh
+    toNode: 29
+    toPort: Geometry
+  - fromNode: 29
+    fromPort: Geometry
+    toNode: 30
+    toPort: Geometry
+  - fromNode: 27
+    fromPort: Points
+    toNode: 31
+    toPort: Points
+  - fromNode: 30
+    fromPort: Geometry
+    toNode: 31
+    toPort: Instance
+  - fromNode: 31
+    fromPort: Instances
+    toNode: 32
+    toPort: Geometry
+  - fromNode: 14
+    fromPort: Geometry
+    toNode: 33
+    toPort: Geometry 1
+  - fromNode: 22
+    fromPort: Geometry
+    toNode: 33
+    toPort: Geometry 2
+  - fromNode: 32
+    fromPort: Geometry
+    toNode: 33
+    toPort: Geometry 3
+  - fromNode: 33
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Bend Radius
+    kind: 0
+    defaultValue:
+      port: Bend Radius
+      kind: 0
+      x: 1.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 4
+    hasRange: 1
+  - name: Lamp Spacing
+    kind: 0
+    defaultValue:
+      port: Lamp Spacing
+      kind: 0
+      x: 2.6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 1
+    max: 6
+    hasRange: 1
+  outputs: []
+  nextId: 34
+  notes: 

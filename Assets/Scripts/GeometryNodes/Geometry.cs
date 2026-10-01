@@ -1,0 +1,601 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace GeometryNodes
+{
+	/// The domains an attribute can live on, as in Blender: mesh points, faces and face corners, curve splines
+	/// (their points share the Point domain), and instances.
+	public enum Domain { Point, Face, Corner, Curve, Instance }
+
+	/// A geometry flowing along a link: any of a polygon mesh, a point cloud, poly curves and instances, plus box
+	/// colliders for the game's physics. Each part is optional; Join merges them part by part.
+	public sealed class Geometry
+	{
+		public MeshData Mesh;
+		public PointCloud Points;
+		public CurveData Curves;
+		public InstanceData Instances;
+		public readonly List<IColliderData> Colliders = new();
+		/// Real lamps (the game allows no fake glows), carried like colliders and built as Light components
+		public readonly List<PointLightData> Lights = new();
+
+		public static Geometry Empty => new();
+
+		public bool IsEmpty => (Mesh == null || Mesh.PointCount == 0) && (Points == null || Points.Count == 0)
+			&& (Curves == null || Curves.PointCount == 0) && (Instances == null || Instances.Count == 0) && Colliders.Count == 0
+			&& Lights.Count == 0;
+
+		public MeshData MeshOrNew() => Mesh ??= new MeshData();
+		public PointCloud PointsOrNew() => Points ??= new PointCloud();
+		public CurveData CurvesOrNew() => Curves ??= new CurveData();
+		public InstanceData InstancesOrNew() => Instances ??= new InstanceData();
+
+		public Geometry Clone()
+		{
+			var g = new Geometry
+			{
+				Mesh = Mesh?.Clone(), Points = Points?.Clone(), Curves = Curves?.Clone(), Instances = Instances?.Clone(),
+			};
+			g.Colliders.AddRange(Colliders);
+			g.Lights.AddRange(Lights);
+			return g;
+		}
+
+		public static Geometry Join(IEnumerable<Geometry> parts)
+		{
+			var g = new Geometry();
+			foreach (var p in parts)
+			{
+				if (p == null) continue;
+				if (p.Mesh != null && p.Mesh.PointCount > 0) g.MeshOrNew().Append(p.Mesh);
+				if (p.Points != null && p.Points.Count > 0) g.PointsOrNew().Append(p.Points);
+				if (p.Curves != null && p.Curves.PointCount > 0) g.CurvesOrNew().Append(p.Curves);
+				if (p.Instances != null && p.Instances.Count > 0) g.InstancesOrNew().Append(p.Instances);
+				g.Colliders.AddRange(p.Colliders);
+				g.Lights.AddRange(p.Lights);
+			}
+
+			return g;
+		}
+
+		public void Transform(Matrix4x4 m)
+		{
+			Mesh?.Transform(m);
+			Points?.Transform(m);
+			Curves?.Transform(m);
+			Instances?.Transform(m);
+			for (var i = 0; i < Colliders.Count; i++) Colliders[i] = Colliders[i].Transformed(m);
+			for (var i = 0; i < Lights.Count; i++) Lights[i] = Lights[i].Transformed(m);
+		}
+
+		/// Every light in the geometry, its own and those its instances carry (placed by each instance's transform),
+		/// in the space of m. Realising can lose instanced lights, so outputs gather them from the unrealised geometry.
+		public void CollectLights(List<PointLightData> into, Matrix4x4 m, int depth = 0)
+		{
+			foreach (var l in Lights) into.Add(l.Transformed(m));
+			if (Instances == null || depth > 8) return;
+			for (var i = 0; i < Instances.Count; i++)
+			{
+				var r = Instances.Refs[Instances.RefIndex[i]];
+				r.Geometry?.CollectLights(into, m * Instances.Transforms[i], depth + 1);
+			}
+		}
+
+		public List<PointLightData> AllLights()
+		{
+			var list = new List<PointLightData>();
+			CollectLights(list, Matrix4x4.identity);
+			return list;
+		}
+
+		/// The number of elements in a domain (0 when the part is missing)
+		public int Count(Domain domain)
+		{
+			switch (domain)
+			{
+				case Domain.Point: return Mesh?.PointCount ?? Points?.Count ?? Curves?.PointCount ?? 0;
+				case Domain.Face: return Mesh?.FaceCount ?? 0;
+				case Domain.Corner: return Mesh?.CornerCount ?? 0;
+				case Domain.Curve: return Curves?.SplineCount ?? 0;
+				case Domain.Instance: return Instances?.Count ?? 0;
+			}
+
+			return 0;
+		}
+
+		/// The attributes of a domain, on whichever part owns it (the mesh's points before a point cloud's)
+		public AttributeSet Attributes(Domain domain)
+		{
+			switch (domain)
+			{
+				case Domain.Point:
+					if (Mesh != null && Mesh.PointCount > 0) return Mesh.PointAttrs;
+					if (Points != null && Points.Count > 0) return Points.Attrs;
+					if (Curves != null && Curves.PointCount > 0) return Curves.PointAttrs;
+					return Mesh?.PointAttrs ?? Points?.Attrs ?? Curves?.PointAttrs;
+				case Domain.Face: return Mesh?.FaceAttrs;
+				case Domain.Corner: return Mesh?.CornerAttrs;
+				case Domain.Curve: return Curves?.SplineAttrs;
+				case Domain.Instance: return Instances?.Attrs;
+			}
+
+			return null;
+		}
+
+		/// Every point position of a domain: points as they are, faces by centroid, corners by their vertex, splines
+		/// by their mean, instances by their translation
+		public Vector3[] Positions(Domain domain)
+		{
+			switch (domain)
+			{
+				case Domain.Point:
+					if (Mesh != null && Mesh.PointCount > 0) return Mesh.Positions.ToArray();
+					if (Points != null && Points.Count > 0) return Points.Positions.ToArray();
+					if (Curves != null && Curves.PointCount > 0) return Curves.Positions.ToArray();
+					return Array.Empty<Vector3>();
+				case Domain.Face:
+				{
+					if (Mesh == null) return Array.Empty<Vector3>();
+					var r = new Vector3[Mesh.FaceCount];
+					for (var f = 0; f < r.Length; f++) r[f] = Mesh.FaceCentre(f);
+					return r;
+				}
+				case Domain.Corner:
+				{
+					if (Mesh == null) return Array.Empty<Vector3>();
+					var r = new Vector3[Mesh.CornerCount];
+					for (var c = 0; c < r.Length; c++) r[c] = Mesh.Positions[Mesh.Corners[c]];
+					return r;
+				}
+				case Domain.Curve:
+				{
+					if (Curves == null) return Array.Empty<Vector3>();
+					var r = new Vector3[Curves.SplineCount];
+					for (var s = 0; s < r.Length; s++)
+					{
+						var sum = Vector3.zero;
+						var n = Curves.SplineSize[s];
+						for (var i = 0; i < n; i++) sum += Curves.Positions[Curves.SplineStart[s] + i];
+						r[s] = n > 0 ? sum / n : Vector3.zero;
+					}
+
+					return r;
+				}
+				case Domain.Instance:
+				{
+					if (Instances == null) return Array.Empty<Vector3>();
+					var r = new Vector3[Instances.Count];
+					for (var i = 0; i < r.Length; i++) r[i] = Instances.Transforms[i].GetColumn(3);
+					return r;
+				}
+			}
+
+			return Array.Empty<Vector3>();
+		}
+
+		public Bounds Bounds()
+		{
+			var any = false;
+			var b = new Bounds();
+			void Add(Vector3 p)
+			{
+				if (!any) { b = new Bounds(p, Vector3.zero); any = true; }
+				else b.Encapsulate(p);
+			}
+
+			if (Mesh != null) foreach (var p in Mesh.Positions) Add(p);
+			if (Points != null) foreach (var p in Points.Positions) Add(p);
+			if (Curves != null) foreach (var p in Curves.Positions) Add(p);
+			if (Instances != null)
+			{
+				for (var i = 0; i < Instances.Count; i++)
+				{
+					var rb = Instances.Refs[Instances.RefIndex[i]].Bounds();
+					var m = Instances.Transforms[i];
+					for (var c = 0; c < 8; c++)
+					{
+						var corner = new Vector3((c & 1) == 0 ? rb.min.x : rb.max.x, (c & 2) == 0 ? rb.min.y : rb.max.y, (c & 4) == 0 ? rb.min.z : rb.max.z);
+						Add(m.MultiplyPoint3x4(corner));
+					}
+				}
+			}
+
+			return b;
+		}
+	}
+
+	/// A point light for GeometryOutput to build as a real Light: where it is, its colour, range and intensity
+	public readonly struct PointLightData
+	{
+		public readonly Vector3 Position;
+		public readonly Color Color;
+		public readonly float Range;
+		public readonly float Intensity;
+		public readonly bool Shadows;
+
+		public PointLightData(Vector3 position, Color color, float range, float intensity, bool shadows)
+		{
+			Position = position;
+			Color = color;
+			Range = range;
+			Intensity = intensity;
+			Shadows = shadows;
+		}
+
+		/// Moved by m; the range grows with m's mean scale so a scaled-up lamp still lights its surroundings
+		public PointLightData Transformed(Matrix4x4 m)
+		{
+			var scale = Mathf.Pow(Mathf.Abs(m.determinant), 1f / 3f);
+			return new PointLightData(m.MultiplyPoint3x4(Position), Color, Range * scale, Intensity, Shadows);
+		}
+	}
+
+	/// A polygon mesh: points, and faces as runs of corners into the point list. Faces can be any polygon (fans are
+	/// made on output), which keeps extrude, inset and subdivide simple.
+	public sealed class MeshData
+	{
+		public readonly List<Vector3> Positions = new();
+		public readonly List<int> Corners = new();
+		public readonly List<int> FaceStart = new();
+		public readonly List<int> FaceSize = new();
+		public readonly AttributeSet PointAttrs = new();
+		public readonly AttributeSet FaceAttrs = new();
+		public readonly AttributeSet CornerAttrs = new();
+
+		public int PointCount => Positions.Count;
+		public int FaceCount => FaceStart.Count;
+		public int CornerCount => Corners.Count;
+
+		public int AddPoint(Vector3 p)
+		{
+			Positions.Add(p);
+			PointAttrs.Grow(1);
+			return Positions.Count - 1;
+		}
+
+		public int AddFace(params int[] corners) => AddFace((IList<int>)corners);
+
+		public int AddFace(IList<int> corners)
+		{
+			FaceStart.Add(Corners.Count);
+			FaceSize.Add(corners.Count);
+			for (var i = 0; i < corners.Count; i++) Corners.Add(corners[i]);
+			FaceAttrs.Grow(1);
+			CornerAttrs.Grow(corners.Count);
+			return FaceStart.Count - 1;
+		}
+
+		public int Corner(int face, int i) => Corners[FaceStart[face] + i];
+
+		public Vector3 FaceCentre(int f)
+		{
+			var sum = Vector3.zero;
+			var n = FaceSize[f];
+			for (var i = 0; i < n; i++) sum += Positions[Corners[FaceStart[f] + i]];
+			return n > 0 ? sum / n : Vector3.zero;
+		}
+
+		/// Newell's method, so bent polygons still get a sensible normal
+		public Vector3 FaceNormal(int f)
+		{
+			var n = FaceSize[f];
+			var s = FaceStart[f];
+			var normal = Vector3.zero;
+			for (var i = 0; i < n; i++)
+			{
+				var a = Positions[Corners[s + i]];
+				var b = Positions[Corners[s + (i + 1) % n]];
+				normal.x += (a.y - b.y) * (a.z + b.z);
+				normal.y += (a.z - b.z) * (a.x + b.x);
+				normal.z += (a.x - b.x) * (a.y + b.y);
+			}
+
+			return normal.sqrMagnitude > 1e-20f ? normal.normalized : Vector3.up;
+		}
+
+		public float FaceArea(int f)
+		{
+			var n = FaceSize[f];
+			var s = FaceStart[f];
+			var sum = Vector3.zero;
+			for (var i = 0; i < n; i++)
+			{
+				sum += Vector3.Cross(Positions[Corners[s + i]], Positions[Corners[s + (i + 1) % n]]);
+			}
+
+			return sum.magnitude * 0.5f;
+		}
+
+		/// Smooth normals at points, the area-weighted mean of the faces round them
+		public Vector3[] PointNormals()
+		{
+			var normals = new Vector3[PointCount];
+			for (var f = 0; f < FaceCount; f++)
+			{
+				var n = FaceNormal(f) * FaceArea(f);
+				for (var i = 0; i < FaceSize[f]; i++) normals[Corners[FaceStart[f] + i]] += n;
+			}
+
+			for (var i = 0; i < normals.Length; i++)
+			{
+				normals[i] = normals[i].sqrMagnitude > 1e-20f ? normals[i].normalized : Vector3.up;
+			}
+
+			return normals;
+		}
+
+		public void Transform(Matrix4x4 m)
+		{
+			for (var i = 0; i < Positions.Count; i++) Positions[i] = m.MultiplyPoint3x4(Positions[i]);
+			// A mirroring transform turns the faces inside out
+			if (m.determinant < 0) FlipAll();
+		}
+
+		public void FlipAll()
+		{
+			for (var f = 0; f < FaceCount; f++) Flip(f);
+		}
+
+		public void Flip(int f)
+		{
+			var s = FaceStart[f];
+			var n = FaceSize[f];
+			for (var i = 1; i < (n + 1) / 2; i++)
+			{
+				(Corners[s + i], Corners[s + n - i]) = (Corners[s + n - i], Corners[s + i]);
+			}
+		}
+
+		public void Append(MeshData other)
+		{
+			var pointOffset = PointCount;
+			var cornerOffset = CornerCount;
+			Positions.AddRange(other.Positions);
+			for (var i = 0; i < other.Corners.Count; i++) Corners.Add(other.Corners[i] + pointOffset);
+			for (var f = 0; f < other.FaceCount; f++)
+			{
+				FaceStart.Add(other.FaceStart[f] + cornerOffset);
+				FaceSize.Add(other.FaceSize[f]);
+			}
+
+			PointAttrs.Append(other.PointAttrs, other.PointCount);
+			FaceAttrs.Append(other.FaceAttrs, other.FaceCount);
+			CornerAttrs.Append(other.CornerAttrs, other.CornerCount);
+		}
+
+		public MeshData Clone()
+		{
+			var m = new MeshData();
+			m.Append(this);
+			return m;
+		}
+
+		/// The mesh with only the faces in keep (in order); points nobody uses any more are dropped
+		public MeshData KeepFaces(bool[] keep)
+		{
+			var m = new MeshData();
+			var map = new int[PointCount];
+			for (var i = 0; i < map.Length; i++) map[i] = -1;
+			var keptPoints = new List<int>();
+			var keptFaces = new List<int>();
+			var keptCorners = new List<int>();
+			for (var f = 0; f < FaceCount; f++)
+			{
+				if (!keep[f]) continue;
+				keptFaces.Add(f);
+				var corners = new int[FaceSize[f]];
+				for (var i = 0; i < corners.Length; i++)
+				{
+					var p = Corners[FaceStart[f] + i];
+					keptCorners.Add(FaceStart[f] + i);
+					if (map[p] < 0)
+					{
+						map[p] = keptPoints.Count;
+						keptPoints.Add(p);
+					}
+
+					corners[i] = map[p];
+				}
+
+				m.FaceStart.Add(m.Corners.Count);
+				m.FaceSize.Add(corners.Length);
+				m.Corners.AddRange(corners);
+			}
+
+			foreach (var p in keptPoints) m.Positions.Add(Positions[p]);
+			m.PointAttrs.CopyFrom(PointAttrs, keptPoints);
+			m.FaceAttrs.CopyFrom(FaceAttrs, keptFaces);
+			m.CornerAttrs.CopyFrom(CornerAttrs, keptCorners);
+			return m;
+		}
+
+		/// Edges as pairs (a < b) with the faces on each side; used by region extrusion and merging
+		public Dictionary<(int, int), List<int>> Edges()
+		{
+			var edges = new Dictionary<(int, int), List<int>>();
+			for (var f = 0; f < FaceCount; f++)
+			{
+				var n = FaceSize[f];
+				for (var i = 0; i < n; i++)
+				{
+					var a = Corner(f, i);
+					var b = Corner(f, (i + 1) % n);
+					var key = a < b ? (a, b) : (b, a);
+					if (!edges.TryGetValue(key, out var list)) edges[key] = list = new List<int>();
+					list.Add(f);
+				}
+			}
+
+			return edges;
+		}
+	}
+
+	public sealed class PointCloud
+	{
+		public readonly List<Vector3> Positions = new();
+		public readonly AttributeSet Attrs = new();
+		public int Count => Positions.Count;
+
+		public int Add(Vector3 p)
+		{
+			Positions.Add(p);
+			Attrs.Grow(1);
+			return Positions.Count - 1;
+		}
+
+		public void Transform(Matrix4x4 m)
+		{
+			for (var i = 0; i < Positions.Count; i++) Positions[i] = m.MultiplyPoint3x4(Positions[i]);
+		}
+
+		public void Append(PointCloud other)
+		{
+			Positions.AddRange(other.Positions);
+			Attrs.Append(other.Attrs, other.Count);
+		}
+
+		public PointCloud Clone()
+		{
+			var p = new PointCloud();
+			p.Append(this);
+			return p;
+		}
+	}
+
+	/// Poly curves: splines as runs of points, each open or cyclic. Radius and tilt are ordinary point attributes.
+	public sealed class CurveData
+	{
+		public readonly List<Vector3> Positions = new();
+		public readonly List<int> SplineStart = new();
+		public readonly List<int> SplineSize = new();
+		public readonly List<bool> Cyclic = new();
+		public readonly AttributeSet PointAttrs = new();
+		public readonly AttributeSet SplineAttrs = new();
+
+		public int PointCount => Positions.Count;
+		public int SplineCount => SplineStart.Count;
+
+		public int AddSpline(IList<Vector3> points, bool cyclic)
+		{
+			SplineStart.Add(Positions.Count);
+			SplineSize.Add(points.Count);
+			Cyclic.Add(cyclic);
+			Positions.AddRange(points);
+			PointAttrs.Grow(points.Count);
+			SplineAttrs.Grow(1);
+			return SplineStart.Count - 1;
+		}
+
+		public Vector3 Point(int spline, int i) => Positions[SplineStart[spline] + i];
+
+		public float Length(int spline)
+		{
+			var n = SplineSize[spline];
+			var len = 0f;
+			for (var i = 0; i + 1 < n; i++) len += Vector3.Distance(Point(spline, i), Point(spline, i + 1));
+			if (Cyclic[spline] && n > 1) len += Vector3.Distance(Point(spline, n - 1), Point(spline, 0));
+			return len;
+		}
+
+		public void Transform(Matrix4x4 m)
+		{
+			for (var i = 0; i < Positions.Count; i++) Positions[i] = m.MultiplyPoint3x4(Positions[i]);
+		}
+
+		public void Append(CurveData other)
+		{
+			var offset = Positions.Count;
+			Positions.AddRange(other.Positions);
+			for (var s = 0; s < other.SplineCount; s++)
+			{
+				SplineStart.Add(other.SplineStart[s] + offset);
+				SplineSize.Add(other.SplineSize[s]);
+				Cyclic.Add(other.Cyclic[s]);
+			}
+
+			PointAttrs.Append(other.PointAttrs, other.PointCount);
+			SplineAttrs.Append(other.SplineAttrs, other.SplineCount);
+		}
+
+		public CurveData Clone()
+		{
+			var c = new CurveData();
+			c.Append(this);
+			return c;
+		}
+	}
+
+	/// What an instance points at: geometry made in the graph, a project mesh, or a prefab (left for the renderer
+	/// to instantiate; it can't be realised into a mesh)
+	public sealed class InstanceRef
+	{
+		public Geometry Geometry;
+		public Mesh Mesh;
+		public GameObject Prefab;
+
+		public Bounds Bounds()
+		{
+			if (Geometry != null) return Geometry.Bounds();
+			if (Mesh != null) return Mesh.bounds;
+			if (Prefab != null)
+			{
+				var r = Prefab.GetComponentInChildren<Renderer>();
+				if (r != null) return r.localBounds;
+			}
+
+			return new Bounds(Vector3.zero, Vector3.one);
+		}
+
+		public bool SameAs(InstanceRef o) => Geometry == o.Geometry && Mesh == o.Mesh && Prefab == o.Prefab;
+	}
+
+	public sealed class InstanceData
+	{
+		public readonly List<Matrix4x4> Transforms = new();
+		public readonly List<int> RefIndex = new();
+		public readonly List<InstanceRef> Refs = new();
+		public readonly AttributeSet Attrs = new();
+		public int Count => Transforms.Count;
+
+		public int AddRef(InstanceRef r)
+		{
+			for (var i = 0; i < Refs.Count; i++) if (Refs[i].SameAs(r)) return i;
+			Refs.Add(r);
+			return Refs.Count - 1;
+		}
+
+		public int Add(int refIndex, Matrix4x4 transform)
+		{
+			RefIndex.Add(refIndex);
+			Transforms.Add(transform);
+			Attrs.Grow(1);
+			return Transforms.Count - 1;
+		}
+
+		public void Transform(Matrix4x4 m)
+		{
+			for (var i = 0; i < Transforms.Count; i++) Transforms[i] = m * Transforms[i];
+		}
+
+		public void Append(InstanceData other)
+		{
+			var map = new int[other.Refs.Count];
+			for (var i = 0; i < map.Length; i++) map[i] = AddRef(other.Refs[i]);
+			for (var i = 0; i < other.Count; i++)
+			{
+				RefIndex.Add(map[other.RefIndex[i]]);
+				Transforms.Add(other.Transforms[i]);
+			}
+
+			Attrs.Append(other.Attrs, other.Count);
+		}
+
+		public InstanceData Clone()
+		{
+			var d = new InstanceData();
+			d.Append(this);
+			return d;
+		}
+	}
+}

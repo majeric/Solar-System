@@ -1,0 +1,406 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Regions
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: -3000, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 0, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Input/Random Value
+    position: {x: -2700, y: 0}
+    label: 
+    settings:
+    - name: Type
+      value: Vector
+    defaults:
+    - port: Min Vector
+      kind: 3
+      x: -9
+      y: 0
+      z: -9
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max Vector
+      kind: 3
+      x: 9
+      y: 0
+      z: 9
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 4
+    type: Mesh/Points
+    position: {x: -2400, y: 0}
+    label: Scattered seeds
+    settings: []
+    defaults: []
+  - id: 5
+    type: Region/Voronoi Regions
+    position: {x: -2100, y: 0}
+    label: Lots with paths between
+    settings: []
+    defaults:
+    - port: Boundary Size
+      kind: 3
+      x: 20
+      y: 0
+      z: 20
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 6
+    type: Mesh/Extrude Faces
+    position: {x: -1800, y: 0}
+    label: Raise the beds
+    settings:
+    - name: Individual
+      value: true
+    defaults: []
+  - id: 7
+    type: Mesh/Set Color
+    position: {x: -1500, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.62
+      y: 0.6
+      z: 0.56
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 8
+    type: Input/Named Attribute
+    position: {x: -2700, y: 190}
+    label: 
+    settings:
+    - name: Type
+      value: Int
+    defaults:
+    - port: Name
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: region
+      obj: {fileID: 0}
+  - id: 9
+    type: Input/Random Value
+    position: {x: -2700, y: 380}
+    label: Per region
+    settings: []
+    defaults:
+    - port: Min
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Seed
+      kind: 1
+      x: 3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 10
+    type: Utility/Mix
+    position: {x: -2400, y: 190}
+    label: 
+    settings:
+    - name: Type
+      value: Color
+    defaults:
+    - port: A
+      kind: 4
+      x: 0.36
+      y: 0.55
+      z: 0.28
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: B
+      kind: 4
+      x: 0.3
+      y: 0.6
+      z: 0.3
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 11
+    type: Mesh/Set Color
+    position: {x: -1200, y: 0}
+    label: Planted tops
+    settings: []
+    defaults: []
+  - id: 12
+    type: Input/Random Value
+    position: {x: -2700, y: 570}
+    label: 
+    settings:
+    - name: Type
+      value: Bool
+    defaults:
+    - port: Probability
+      kind: 0
+      x: 0.25
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Seed
+      kind: 1
+      x: 9
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 13
+    type: Mesh/Set Color
+    position: {x: -900, y: 0}
+    label: Paved lots
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.62
+      y: 0.6
+      z: 0.56
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 14
+    type: Mesh/Grid
+    position: {x: -2700, y: 760}
+    label: 
+    settings: []
+    defaults:
+    - port: Size X
+      kind: 0
+      x: 20
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Size Y
+      kind: 0
+      x: 20
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Vertices X
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Vertices Y
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 15
+    type: Mesh/Set Color
+    position: {x: -2700, y: 950}
+    label: Paths
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.42
+      y: 0.41
+      z: 0.4
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 16
+    type: Geometry/Join Geometry
+    position: {x: -600, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  links:
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 3
+    toPort: Seed
+  - fromNode: 1
+    fromPort: Seeds
+    toNode: 4
+    toPort: Count
+  - fromNode: 3
+    fromPort: Value
+    toNode: 4
+    toPort: Position
+  - fromNode: 4
+    fromPort: Points
+    toNode: 5
+    toPort: Points
+  - fromNode: 1
+    fromPort: Path Width
+    toNode: 5
+    toPort: Gap
+  - fromNode: 5
+    fromPort: Regions
+    toNode: 6
+    toPort: Mesh
+  - fromNode: 1
+    fromPort: Bed Height
+    toNode: 6
+    toPort: Offset Scale
+  - fromNode: 6
+    fromPort: Mesh
+    toNode: 7
+    toPort: Geometry
+  - fromNode: 8
+    fromPort: Attribute
+    toNode: 9
+    toPort: ID
+  - fromNode: 9
+    fromPort: Value
+    toNode: 10
+    toPort: Factor
+  - fromNode: 7
+    fromPort: Geometry
+    toNode: 11
+    toPort: Geometry
+  - fromNode: 6
+    fromPort: Top
+    toNode: 11
+    toPort: Selection
+  - fromNode: 10
+    fromPort: Result
+    toNode: 11
+    toPort: Color
+  - fromNode: 8
+    fromPort: Attribute
+    toNode: 12
+    toPort: ID
+  - fromNode: 11
+    fromPort: Geometry
+    toNode: 13
+    toPort: Geometry
+  - fromNode: 12
+    fromPort: Value
+    toNode: 13
+    toPort: Selection
+  - fromNode: 14
+    fromPort: Mesh
+    toNode: 15
+    toPort: Geometry
+  - fromNode: 15
+    fromPort: Geometry
+    toNode: 16
+    toPort: Geometry 1
+  - fromNode: 13
+    fromPort: Geometry
+    toNode: 16
+    toPort: Geometry 2
+  - fromNode: 16
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Seeds
+    kind: 1
+    defaultValue:
+      port: Seeds
+      kind: 1
+      x: 12
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 2
+    max: 60
+    hasRange: 1
+  - name: Path Width
+    kind: 0
+    defaultValue:
+      port: Path Width
+      kind: 0
+      x: 0.8
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 3
+    hasRange: 1
+  - name: Bed Height
+    kind: 0
+    defaultValue:
+      port: Bed Height
+      kind: 0
+      x: 0.3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0.05
+    max: 2
+    hasRange: 1
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 7
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+  outputs: []
+  nextId: 17
+  notes: 

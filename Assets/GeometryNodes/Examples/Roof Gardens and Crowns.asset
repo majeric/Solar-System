@@ -1,0 +1,752 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Roof Gardens and Crowns
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: -2700, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 0, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Geometry/Join Geometry
+    position: {x: -600, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 4
+    type: Geometry/Join Geometry
+    position: {x: -1200, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 5
+    type: Building/Footprint
+    position: {x: -2400, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Width
+      kind: 0
+      x: 12
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Depth
+      kind: 0
+      x: 10
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 6
+    type: Geometry/Transform
+    position: {x: -2400, y: 190}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: -15
+      y: 0
+      z: -11
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 7
+    type: Building/Foundation
+    position: {x: -2100, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 8
+    type: Building/Floors
+    position: {x: -1800, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Floors
+      kind: 1
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Balconies
+      kind: 2
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 9
+    type: Building/Crown
+    position: {x: -1500, y: 0}
+    label: Disc
+    settings:
+    - name: Kind
+      value: Disc
+    defaults:
+    - port: Seed
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 10
+    type: Geometry/Join Geometry
+    position: {x: -1200, y: 190}
+    label: 
+    settings: []
+    defaults: []
+  - id: 11
+    type: Building/Footprint
+    position: {x: -2400, y: 380}
+    label: 
+    settings:
+    - name: Shape
+      value: Circle
+    defaults:
+    - port: Width
+      kind: 0
+      x: 10
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Depth
+      kind: 0
+      x: 10
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 12
+    type: Geometry/Transform
+    position: {x: -2400, y: 570}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 0
+      z: -11
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 13
+    type: Building/Foundation
+    position: {x: -2100, y: 190}
+    label: 
+    settings: []
+    defaults: []
+  - id: 14
+    type: Building/Floors
+    position: {x: -1800, y: 190}
+    label: 
+    settings: []
+    defaults:
+    - port: Floors
+      kind: 1
+      x: 6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Balconies
+      kind: 2
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 15
+    type: Building/Crown
+    position: {x: -1500, y: 190}
+    label: Rings
+    settings:
+    - name: Kind
+      value: Rings
+    defaults:
+    - port: Seed
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 16
+    type: Geometry/Join Geometry
+    position: {x: -1200, y: 380}
+    label: 
+    settings: []
+    defaults: []
+  - id: 17
+    type: Building/Footprint
+    position: {x: -2400, y: 760}
+    label: 
+    settings:
+    - name: Shape
+      value: Superellipse
+    defaults:
+    - port: Width
+      kind: 0
+      x: 12
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Depth
+      kind: 0
+      x: 12
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 18
+    type: Geometry/Transform
+    position: {x: -2400, y: 950}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 15
+      y: 0
+      z: -11
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 19
+    type: Building/Foundation
+    position: {x: -2100, y: 380}
+    label: 
+    settings: []
+    defaults: []
+  - id: 20
+    type: Building/Floors
+    position: {x: -1800, y: 380}
+    label: 
+    settings: []
+    defaults:
+    - port: Floors
+      kind: 1
+      x: 3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Balconies
+      kind: 2
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 21
+    type: Building/Crown
+    position: {x: -1500, y: 380}
+    label: Planted
+    settings:
+    - name: Kind
+      value: Planted
+    defaults:
+    - port: Seed
+      kind: 1
+      x: 3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 22
+    type: Geometry/Join Geometry
+    position: {x: -1200, y: 570}
+    label: 
+    settings: []
+    defaults: []
+  - id: 23
+    type: Building/Footprint
+    position: {x: -2400, y: 1140}
+    label: 
+    settings:
+    - name: Shape
+      value: Capsule
+    defaults:
+    - port: Width
+      kind: 0
+      x: 15
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Depth
+      kind: 0
+      x: 8
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 24
+    type: Geometry/Transform
+    position: {x: -2400, y: 1330}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: -9
+      y: 0
+      z: 11
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 25
+    type: Building/Foundation
+    position: {x: -2100, y: 570}
+    label: 
+    settings: []
+    defaults: []
+  - id: 26
+    type: Building/Floors
+    position: {x: -1800, y: 570}
+    label: 
+    settings: []
+    defaults:
+    - port: Floors
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Balconies
+      kind: 2
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 27
+    type: Building/Roof Garden
+    position: {x: -1500, y: 570}
+    label: Garden
+    settings:
+    - name: Style
+      value: Garden
+    defaults:
+    - port: Seed
+      kind: 1
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 28
+    type: Geometry/Join Geometry
+    position: {x: -1200, y: 760}
+    label: 
+    settings: []
+    defaults: []
+  - id: 29
+    type: Building/Footprint
+    position: {x: -2400, y: 1520}
+    label: 
+    settings: []
+    defaults:
+    - port: Width
+      kind: 0
+      x: 11
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Depth
+      kind: 0
+      x: 11
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 30
+    type: Geometry/Transform
+    position: {x: -2400, y: 1710}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 10
+      y: 0
+      z: 11
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 31
+    type: Building/Foundation
+    position: {x: -2100, y: 760}
+    label: 
+    settings: []
+    defaults: []
+  - id: 32
+    type: Building/Floors
+    position: {x: -1800, y: 760}
+    label: 
+    settings: []
+    defaults:
+    - port: Floors
+      kind: 1
+      x: 3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Balconies
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 33
+    type: Building/Roof Garden
+    position: {x: -1500, y: 760}
+    label: Terrace
+    settings:
+    - name: Style
+      value: Terrace
+    defaults:
+    - port: Seed
+      kind: 1
+      x: 5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 34
+    type: Geometry/Join Geometry
+    position: {x: -1200, y: 950}
+    label: 
+    settings: []
+    defaults: []
+  - id: 35
+    type: Mesh/Set Color
+    position: {x: -2100, y: 950}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.27
+      y: 0.48
+      z: 0.2
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 36
+    type: Geometry/Transform
+    position: {x: -2400, y: 1900}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 0.5
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 37
+    type: Mesh/Ico Sphere
+    position: {x: -2400, y: 2090}
+    label: 
+    settings: []
+    defaults:
+    - port: Radius
+      kind: 0
+      x: 0.7
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 38
+    type: Point/Instance on Points
+    position: {x: -900, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  links:
+  - fromNode: 5
+    fromPort: Curve
+    toNode: 6
+    toPort: Geometry
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 7
+    toPort: Footprint
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 8
+    toPort: Footprint
+  - fromNode: 7
+    fromPort: Base Height
+    toNode: 8
+    toPort: Base Height
+  - fromNode: 8
+    fromPort: Roof
+    toNode: 9
+    toPort: Roof
+  - fromNode: 7
+    fromPort: Mesh
+    toNode: 10
+    toPort: Geometry 1
+  - fromNode: 8
+    fromPort: Mesh
+    toNode: 10
+    toPort: Geometry 2
+  - fromNode: 9
+    fromPort: Mesh
+    toNode: 10
+    toPort: Geometry 3
+  - fromNode: 10
+    fromPort: Geometry
+    toNode: 3
+    toPort: Geometry 1
+  - fromNode: 9
+    fromPort: Plants
+    toNode: 4
+    toPort: Geometry 1
+  - fromNode: 11
+    fromPort: Curve
+    toNode: 12
+    toPort: Geometry
+  - fromNode: 12
+    fromPort: Geometry
+    toNode: 13
+    toPort: Footprint
+  - fromNode: 12
+    fromPort: Geometry
+    toNode: 14
+    toPort: Footprint
+  - fromNode: 13
+    fromPort: Base Height
+    toNode: 14
+    toPort: Base Height
+  - fromNode: 14
+    fromPort: Roof
+    toNode: 15
+    toPort: Roof
+  - fromNode: 13
+    fromPort: Mesh
+    toNode: 16
+    toPort: Geometry 1
+  - fromNode: 14
+    fromPort: Mesh
+    toNode: 16
+    toPort: Geometry 2
+  - fromNode: 15
+    fromPort: Mesh
+    toNode: 16
+    toPort: Geometry 3
+  - fromNode: 16
+    fromPort: Geometry
+    toNode: 3
+    toPort: Geometry 2
+  - fromNode: 15
+    fromPort: Plants
+    toNode: 4
+    toPort: Geometry 2
+  - fromNode: 17
+    fromPort: Curve
+    toNode: 18
+    toPort: Geometry
+  - fromNode: 18
+    fromPort: Geometry
+    toNode: 19
+    toPort: Footprint
+  - fromNode: 18
+    fromPort: Geometry
+    toNode: 20
+    toPort: Footprint
+  - fromNode: 19
+    fromPort: Base Height
+    toNode: 20
+    toPort: Base Height
+  - fromNode: 20
+    fromPort: Roof
+    toNode: 21
+    toPort: Roof
+  - fromNode: 19
+    fromPort: Mesh
+    toNode: 22
+    toPort: Geometry 1
+  - fromNode: 20
+    fromPort: Mesh
+    toNode: 22
+    toPort: Geometry 2
+  - fromNode: 21
+    fromPort: Mesh
+    toNode: 22
+    toPort: Geometry 3
+  - fromNode: 22
+    fromPort: Geometry
+    toNode: 3
+    toPort: Geometry 3
+  - fromNode: 21
+    fromPort: Plants
+    toNode: 4
+    toPort: Geometry 3
+  - fromNode: 23
+    fromPort: Curve
+    toNode: 24
+    toPort: Geometry
+  - fromNode: 24
+    fromPort: Geometry
+    toNode: 25
+    toPort: Footprint
+  - fromNode: 24
+    fromPort: Geometry
+    toNode: 26
+    toPort: Footprint
+  - fromNode: 25
+    fromPort: Base Height
+    toNode: 26
+    toPort: Base Height
+  - fromNode: 26
+    fromPort: Roof
+    toNode: 27
+    toPort: Roof
+  - fromNode: 25
+    fromPort: Mesh
+    toNode: 28
+    toPort: Geometry 1
+  - fromNode: 26
+    fromPort: Mesh
+    toNode: 28
+    toPort: Geometry 2
+  - fromNode: 27
+    fromPort: Mesh
+    toNode: 28
+    toPort: Geometry 3
+  - fromNode: 28
+    fromPort: Geometry
+    toNode: 3
+    toPort: Geometry 4
+  - fromNode: 27
+    fromPort: Plants
+    toNode: 4
+    toPort: Geometry 4
+  - fromNode: 29
+    fromPort: Curve
+    toNode: 30
+    toPort: Geometry
+  - fromNode: 30
+    fromPort: Geometry
+    toNode: 31
+    toPort: Footprint
+  - fromNode: 30
+    fromPort: Geometry
+    toNode: 32
+    toPort: Footprint
+  - fromNode: 31
+    fromPort: Base Height
+    toNode: 32
+    toPort: Base Height
+  - fromNode: 32
+    fromPort: Roof
+    toNode: 33
+    toPort: Roof
+  - fromNode: 31
+    fromPort: Mesh
+    toNode: 34
+    toPort: Geometry 1
+  - fromNode: 32
+    fromPort: Mesh
+    toNode: 34
+    toPort: Geometry 2
+  - fromNode: 33
+    fromPort: Mesh
+    toNode: 34
+    toPort: Geometry 3
+  - fromNode: 34
+    fromPort: Geometry
+    toNode: 3
+    toPort: Geometry 5
+  - fromNode: 33
+    fromPort: Plants
+    toNode: 4
+    toPort: Geometry 5
+  - fromNode: 37
+    fromPort: Mesh
+    toNode: 36
+    toPort: Geometry
+  - fromNode: 36
+    fromPort: Geometry
+    toNode: 35
+    toPort: Geometry
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 38
+    toPort: Points
+  - fromNode: 35
+    fromPort: Geometry
+    toNode: 38
+    toPort: Instance
+  - fromNode: 38
+    fromPort: Instances
+    toNode: 3
+    toPort: Geometry 6
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs: []
+  outputs: []
+  nextId: 39
+  notes: 

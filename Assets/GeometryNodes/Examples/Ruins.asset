@@ -1,0 +1,372 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Ruins
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: -2100, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 0, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Geometry/Transform
+    position: {x: -1800, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: -8
+      y: 0
+      z: 6
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 4
+    type: Building/Footprint
+    position: {x: -1800, y: 190}
+    label: 
+    settings: []
+    defaults:
+    - port: Width
+      kind: 0
+      x: 12
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Depth
+      kind: 0
+      x: 8
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Corner Radius
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 5
+    type: Town/Ruin Wall
+    position: {x: -1500, y: 0}
+    label: Foundation walls
+    settings: []
+    defaults:
+    - port: Thickness
+      kind: 0
+      x: 0.6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max Height
+      kind: 0
+      x: 1.6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Gap
+      kind: 0
+      x: 0.15
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Seed
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 6
+    type: Curve/Curve From Points
+    position: {x: -1800, y: 380}
+    label: Long wall
+    settings: []
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: -20,0,-6; 0,0,-10; 14,0,-8
+      obj: {fileID: 0}
+  - id: 7
+    type: Town/Ruin Wall
+    position: {x: -1800, y: 570}
+    label: 
+    settings: []
+    defaults:
+    - port: Max Height
+      kind: 0
+      x: 2.6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Gap
+      kind: 0
+      x: 0.2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Seed
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 8
+    type: Geometry/Transform
+    position: {x: -1800, y: 760}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 12
+      y: 0
+      z: 8
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 9
+    type: Curve/Curve Circle
+    position: {x: -1800, y: 950}
+    label: 
+    settings: []
+    defaults:
+    - port: Resolution
+      kind: 1
+      x: 12
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Radius
+      kind: 0
+      x: 3.4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 10
+    type: Town/Ruin Wall
+    position: {x: -1500, y: 190}
+    label: Tower stump
+    settings:
+    - name: Break
+      value: Tower
+    defaults:
+    - port: Thickness
+      kind: 0
+      x: 0.9
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max Height
+      kind: 0
+      x: 7
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Seed
+      kind: 1
+      x: 3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 11
+    type: Geometry/Join Geometry
+    position: {x: -1200, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 12
+    type: Mesh/Set Color
+    position: {x: -1800, y: 1140}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.5
+      y: 0.49
+      z: 0.45
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 13
+    type: Mesh/Cube
+    position: {x: -1800, y: 1330}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 0.7
+      y: 0.4
+      z: 0.5
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 14
+    type: Input/Random Value
+    position: {x: -1800, y: 1520}
+    label: 
+    settings:
+    - name: Type
+      value: Vector
+    defaults:
+    - port: Min Vector
+      kind: 3
+      x: -20
+      y: 0
+      z: -20
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max Vector
+      kind: 3
+      x: 20
+      y: 360
+      z: 20
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Seed
+      kind: 1
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 15
+    type: Point/Instance on Points
+    position: {x: -900, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 16
+    type: Geometry/Join Geometry
+    position: {x: -600, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  links:
+  - fromNode: 4
+    fromPort: Curve
+    toNode: 3
+    toPort: Geometry
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 5
+    toPort: Curve
+  - fromNode: 6
+    fromPort: Curve
+    toNode: 7
+    toPort: Curve
+  - fromNode: 9
+    fromPort: Curve
+    toNode: 8
+    toPort: Geometry
+  - fromNode: 8
+    fromPort: Geometry
+    toNode: 10
+    toPort: Curve
+  - fromNode: 5
+    fromPort: Rubble
+    toNode: 11
+    toPort: Geometry 1
+  - fromNode: 7
+    fromPort: Rubble
+    toNode: 11
+    toPort: Geometry 2
+  - fromNode: 10
+    fromPort: Rubble
+    toNode: 11
+    toPort: Geometry 3
+  - fromNode: 13
+    fromPort: Mesh
+    toNode: 12
+    toPort: Geometry
+  - fromNode: 11
+    fromPort: Geometry
+    toNode: 15
+    toPort: Points
+  - fromNode: 12
+    fromPort: Geometry
+    toNode: 15
+    toPort: Instance
+  - fromNode: 14
+    fromPort: Value
+    toNode: 15
+    toPort: Rotation
+  - fromNode: 5
+    fromPort: Mesh
+    toNode: 16
+    toPort: Geometry 1
+  - fromNode: 7
+    fromPort: Mesh
+    toNode: 16
+    toPort: Geometry 2
+  - fromNode: 10
+    fromPort: Mesh
+    toNode: 16
+    toPort: Geometry 3
+  - fromNode: 15
+    fromPort: Instances
+    toNode: 16
+    toPort: Geometry 4
+  - fromNode: 16
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs: []
+  outputs: []
+  nextId: 17
+  notes: 

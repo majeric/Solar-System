@@ -1,0 +1,23 @@
+0: Ruined Wall
+1: Fence
+2: Rocks
+3: Tower
+4: Garden City
+5: Regions
+6: Scatter on Hills
+7: Winding Path
+8: Terraced Lamps
+9: Ruin and Walkways
+10: Terraced Tower
+11: Buildings on a Slope
+12: Ship
+13: Ways
+14: Along a Way
+15: Roof Gardens and Crowns
+16: Doors
+17: Grammar Forms
+18: Stairs
+19: Plots Along a Way
+20: Abandoned Lane
+21: Ruins
+22: Hill Town

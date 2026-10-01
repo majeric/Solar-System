@@ -1,0 +1,116 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Stairs
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: -1200, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 0, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Curve/Curve From Points
+    position: {x: -900, y: 0}
+    label: Skywalk
+    settings: []
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: -22,0,0; 0,0,0
+      obj: {fileID: 0}
+  - id: 4
+    type: Town/Way
+    position: {x: -900, y: 190}
+    label: 
+    settings:
+    - name: Mode
+      value: Raised
+    defaults:
+    - port: Width
+      kind: 0
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Height
+      kind: 0
+      x: 6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 5
+    type: Curve/Curve From Points
+    position: {x: -900, y: 380}
+    label: Flight, landing, flight
+    settings: []
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 0,6,0; 5.5,3,0; 8,3,0; 13.5,0,0
+      obj: {fileID: 0}
+  - id: 6
+    type: Town/Stairs
+    position: {x: -900, y: 570}
+    label: 
+    settings: []
+    defaults: []
+  - id: 7
+    type: Geometry/Join Geometry
+    position: {x: -600, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  links:
+  - fromNode: 3
+    fromPort: Curve
+    toNode: 4
+    toPort: Curve
+  - fromNode: 5
+    fromPort: Curve
+    toNode: 6
+    toPort: Curve
+  - fromNode: 4
+    fromPort: Mesh
+    toNode: 7
+    toPort: Geometry 1
+  - fromNode: 6
+    fromPort: Mesh
+    toNode: 7
+    toPort: Geometry 2
+  - fromNode: 7
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs: []
+  outputs: []
+  nextId: 8
+  notes: 

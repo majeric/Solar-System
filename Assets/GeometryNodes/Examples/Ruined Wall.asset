@@ -1,0 +1,688 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Ruined Wall
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: -3000, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 0, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Mesh/Grid
+    position: {x: -2700, y: 0}
+    label: Footprint
+    settings: []
+    defaults:
+    - port: Vertices X
+      kind: 1
+      x: 17
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Vertices Y
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 4
+    type: Mesh/Extrude Faces
+    position: {x: -2400, y: 0}
+    label: Raise the wall
+    settings: []
+    defaults: []
+  - id: 5
+    type: Input/Position
+    position: {x: -2700, y: 190}
+    label: 
+    settings: []
+    defaults: []
+  - id: 6
+    type: Utility/Separate XYZ
+    position: {x: -2700, y: 380}
+    label: 
+    settings: []
+    defaults: []
+  - id: 7
+    type: Utility/Compare
+    position: {x: -2400, y: 190}
+    label: Top points
+    settings:
+    - name: Operation
+      value: Greater Than
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.01
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 8
+    type: Input/Random Value
+    position: {x: -2700, y: 570}
+    label: Per point
+    settings: []
+    defaults:
+    - port: Min
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 9
+    type: Utility/Math
+    position: {x: -2700, y: 760}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults: []
+  - id: 10
+    type: Utility/Math
+    position: {x: -2400, y: 380}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults: []
+  - id: 11
+    type: Utility/Math
+    position: {x: -2100, y: 0}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: -1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 12
+    type: Utility/Combine XYZ
+    position: {x: -1800, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 13
+    type: Geometry/Set Position
+    position: {x: -1500, y: 0}
+    label: Break the top
+    settings: []
+    defaults: []
+  - id: 14
+    type: Input/Noise Texture
+    position: {x: -2700, y: 950}
+    label: 
+    settings: []
+    defaults:
+    - port: Scale
+      kind: 0
+      x: 1.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Detail
+      kind: 0
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 15
+    type: Utility/Mix
+    position: {x: -2700, y: 1140}
+    label: 
+    settings:
+    - name: Type
+      value: Color
+    defaults:
+    - port: A
+      kind: 4
+      x: 0.62
+      y: 0.6
+      z: 0.56
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: B
+      kind: 4
+      x: 0.42
+      y: 0.41
+      z: 0.4
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 16
+    type: Mesh/Set Color
+    position: {x: -1200, y: 0}
+    label: Stone colour
+    settings: []
+    defaults: []
+  - id: 17
+    type: Geometry/Box Collider
+    position: {x: -900, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 18
+    type: Utility/Math
+    position: {x: -2700, y: 1330}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 19
+    type: Utility/Math
+    position: {x: -2700, y: 1520}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 20
+    type: Mesh/Grid
+    position: {x: -2400, y: 570}
+    label: Rubble area
+    settings: []
+    defaults:
+    - port: Vertices X
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Vertices Y
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 21
+    type: Utility/Math
+    position: {x: -2700, y: 1710}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 22
+    type: Point/Distribute Points on Faces
+    position: {x: -2100, y: 190}
+    label: Scatter rubble
+    settings:
+    - name: Mode
+      value: Poisson Disk
+    defaults:
+    - port: Distance Min
+      kind: 0
+      x: 0.35
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Density Factor
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 23
+    type: Mesh/Ico Sphere
+    position: {x: -2700, y: 1900}
+    label: 
+    settings: []
+    defaults:
+    - port: Radius
+      kind: 0
+      x: 0.16
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Subdivisions
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 24
+    type: Input/Random Value
+    position: {x: -2700, y: 2090}
+    label: 
+    settings:
+    - name: Type
+      value: Vector
+    defaults:
+    - port: Min Vector
+      kind: 3
+      x: -0.05
+      y: -0.05
+      z: -0.05
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max Vector
+      kind: 3
+      x: 0.05
+      y: 0.05
+      z: 0.05
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Seed
+      kind: 1
+      x: 7
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 25
+    type: Geometry/Set Position
+    position: {x: -2700, y: 2280}
+    label: Lumpy pebble
+    settings: []
+    defaults: []
+  - id: 26
+    type: Mesh/Set Color
+    position: {x: -2400, y: 760}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.55
+      y: 0.52
+      z: 0.48
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 27
+    type: Input/Random Value
+    position: {x: -2700, y: 2470}
+    label: 
+    settings:
+    - name: Type
+      value: Vector
+    defaults:
+    - port: Min Vector
+      kind: 3
+      x: 0.5
+      y: 0.4
+      z: 0.5
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max Vector
+      kind: 3
+      x: 1.6
+      y: 1
+      z: 1.6
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Seed
+      kind: 1
+      x: 3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 28
+    type: Input/Random Value
+    position: {x: -2700, y: 2660}
+    label: 
+    settings:
+    - name: Type
+      value: Vector
+    defaults:
+    - port: Min Vector
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max Vector
+      kind: 3
+      x: 360
+      y: 360
+      z: 360
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Seed
+      kind: 1
+      x: 5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 29
+    type: Point/Instance on Points
+    position: {x: -1800, y: 190}
+    label: 
+    settings: []
+    defaults: []
+  - id: 30
+    type: Point/Realize Instances
+    position: {x: -1500, y: 190}
+    label: 
+    settings: []
+    defaults: []
+  - id: 31
+    type: Geometry/Join Geometry
+    position: {x: -600, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  links:
+  - fromNode: 1
+    fromPort: Length
+    toNode: 3
+    toPort: Size X
+  - fromNode: 1
+    fromPort: Thickness
+    toNode: 3
+    toPort: Size Y
+  - fromNode: 3
+    fromPort: Mesh
+    toNode: 4
+    toPort: Mesh
+  - fromNode: 1
+    fromPort: Height
+    toNode: 4
+    toPort: Offset Scale
+  - fromNode: 5
+    fromPort: Position
+    toNode: 6
+    toPort: Vector
+  - fromNode: 6
+    fromPort: Y
+    toNode: 7
+    toPort: A
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 8
+    toPort: Seed
+  - fromNode: 1
+    fromPort: Ruin
+    toNode: 9
+    toPort: A
+  - fromNode: 1
+    fromPort: Height
+    toNode: 9
+    toPort: B
+  - fromNode: 8
+    fromPort: Value
+    toNode: 10
+    toPort: A
+  - fromNode: 9
+    fromPort: Value
+    toNode: 10
+    toPort: B
+  - fromNode: 10
+    fromPort: Value
+    toNode: 11
+    toPort: A
+  - fromNode: 11
+    fromPort: Value
+    toNode: 12
+    toPort: Y
+  - fromNode: 4
+    fromPort: Mesh
+    toNode: 13
+    toPort: Geometry
+  - fromNode: 7
+    fromPort: Result
+    toNode: 13
+    toPort: Selection
+  - fromNode: 12
+    fromPort: Vector
+    toNode: 13
+    toPort: Offset
+  - fromNode: 14
+    fromPort: Fac
+    toNode: 15
+    toPort: Factor
+  - fromNode: 13
+    fromPort: Geometry
+    toNode: 16
+    toPort: Geometry
+  - fromNode: 15
+    fromPort: Result
+    toNode: 16
+    toPort: Color
+  - fromNode: 16
+    fromPort: Geometry
+    toNode: 17
+    toPort: Geometry
+  - fromNode: 1
+    fromPort: Length
+    toNode: 18
+    toPort: A
+  - fromNode: 1
+    fromPort: Thickness
+    toNode: 19
+    toPort: A
+  - fromNode: 18
+    fromPort: Value
+    toNode: 20
+    toPort: Size X
+  - fromNode: 19
+    fromPort: Value
+    toNode: 20
+    toPort: Size Y
+  - fromNode: 1
+    fromPort: Ruin
+    toNode: 21
+    toPort: A
+  - fromNode: 20
+    fromPort: Mesh
+    toNode: 22
+    toPort: Mesh
+  - fromNode: 21
+    fromPort: Value
+    toNode: 22
+    toPort: Density Max
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 22
+    toPort: Seed
+  - fromNode: 23
+    fromPort: Mesh
+    toNode: 25
+    toPort: Geometry
+  - fromNode: 24
+    fromPort: Value
+    toNode: 25
+    toPort: Offset
+  - fromNode: 25
+    fromPort: Geometry
+    toNode: 26
+    toPort: Geometry
+  - fromNode: 22
+    fromPort: Points
+    toNode: 29
+    toPort: Points
+  - fromNode: 26
+    fromPort: Geometry
+    toNode: 29
+    toPort: Instance
+  - fromNode: 27
+    fromPort: Value
+    toNode: 29
+    toPort: Scale
+  - fromNode: 28
+    fromPort: Value
+    toNode: 29
+    toPort: Rotation
+  - fromNode: 29
+    fromPort: Instances
+    toNode: 30
+    toPort: Geometry
+  - fromNode: 17
+    fromPort: Geometry
+    toNode: 31
+    toPort: Geometry 1
+  - fromNode: 30
+    fromPort: Geometry
+    toNode: 31
+    toPort: Geometry 2
+  - fromNode: 31
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Length
+    kind: 0
+    defaultValue:
+      port: Length
+      kind: 0
+      x: 8
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 2
+    max: 30
+    hasRange: 1
+  - name: Height
+    kind: 0
+    defaultValue:
+      port: Height
+      kind: 0
+      x: 2.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0.5
+    max: 6
+    hasRange: 1
+  - name: Thickness
+    kind: 0
+    defaultValue:
+      port: Thickness
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0.2
+    max: 2
+    hasRange: 1
+  - name: Ruin
+    kind: 0
+    defaultValue:
+      port: Ruin
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 1
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+  outputs: []
+  nextId: 32
+  notes: 

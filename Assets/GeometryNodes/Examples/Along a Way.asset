@@ -1,0 +1,888 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Along a Way
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: -2400, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 0, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Curve/Curve From Points
+    position: {x: -2100, y: 0}
+    label: Walkway
+    settings: []
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: -23,0,-3; -8,0,4; 8,0,-4; 23,0,3
+      obj: {fileID: 0}
+  - id: 4
+    type: Curve/Curve From Points
+    position: {x: -2100, y: 190}
+    label: Crossing path
+    settings: []
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 2,0,-23; 2,0,23
+      obj: {fileID: 0}
+  - id: 5
+    type: Geometry/Join Geometry
+    position: {x: -2100, y: 380}
+    label: 
+    settings: []
+    defaults: []
+  - id: 6
+    type: Town/Way
+    position: {x: -1800, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Width
+      kind: 0
+      x: 3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 7
+    type: Mesh/Cylinder
+    position: {x: -2100, y: 570}
+    label: 
+    settings: []
+    defaults:
+    - port: Vertices
+      kind: 1
+      x: 8
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Radius
+      kind: 0
+      x: 0.07
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Depth
+      kind: 0
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 8
+    type: Geometry/Transform
+    position: {x: -2100, y: 760}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 2
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 9
+    type: Mesh/Cube
+    position: {x: -2100, y: 950}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 0.35
+      y: 0.25
+      z: 0.35
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 10
+    type: Geometry/Transform
+    position: {x: -2100, y: 1140}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 4.1
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 11
+    type: Mesh/Set Color
+    position: {x: -1500, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.93
+      y: 0.93
+      z: 0.91
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 12
+    type: Geometry/Join Geometry
+    position: {x: -1800, y: 190}
+    label: 
+    settings: []
+    defaults: []
+  - id: 13
+    type: Geometry/Point Light
+    position: {x: -1200, y: 0}
+    label: A real lamp
+    settings: []
+    defaults:
+    - port: Position
+      kind: 3
+      x: 0
+      y: 3.8
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Color
+      kind: 4
+      x: 1
+      y: 0.85
+      z: 0.6
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Range
+      kind: 0
+      x: 12
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Intensity
+      kind: 0
+      x: 1.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 14
+    type: Town/Along Way
+    position: {x: -1800, y: 380}
+    label: Lamps every 22 m
+    settings: []
+    defaults:
+    - port: Spacing
+      kind: 0
+      x: 22
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Offset
+      kind: 0
+      x: 0.8
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Clearance
+      kind: 0
+      x: 2.1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 15
+    type: Point/Instance on Points
+    position: {x: -900, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 16
+    type: Mesh/Cube
+    position: {x: -2100, y: 1330}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 1.8
+      y: 0.1
+      z: 0.5
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 17
+    type: Geometry/Transform
+    position: {x: -2100, y: 1520}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 0.45
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 18
+    type: Mesh/Cube
+    position: {x: -2100, y: 1710}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 1.8
+      y: 0.45
+      z: 0.08
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 19
+    type: Geometry/Transform
+    position: {x: -2100, y: 1900}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 0.75
+      z: -0.25
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 20
+    type: Mesh/Cube
+    position: {x: -2100, y: 2090}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 1.5
+      y: 0.4
+      z: 0.4
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 21
+    type: Geometry/Transform
+    position: {x: -2100, y: 2280}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 0.2
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 22
+    type: Mesh/Set Color
+    position: {x: -1500, y: 190}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.62
+      y: 0.47
+      z: 0.3
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 23
+    type: Geometry/Join Geometry
+    position: {x: -1800, y: 570}
+    label: 
+    settings: []
+    defaults: []
+  - id: 24
+    type: Mesh/Cylinder
+    position: {x: -2100, y: 2470}
+    label: 
+    settings: []
+    defaults:
+    - port: Vertices
+      kind: 1
+      x: 8
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Radius
+      kind: 0
+      x: 0.25
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Depth
+      kind: 0
+      x: 0.8
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 25
+    type: Mesh/Set Color
+    position: {x: -1800, y: 760}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.93
+      y: 0.93
+      z: 0.91
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 26
+    type: Geometry/Transform
+    position: {x: -2100, y: 2660}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 1.6
+      y: 0.4
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 27
+    type: Geometry/Join Geometry
+    position: {x: -1200, y: 190}
+    label: 
+    settings: []
+    defaults: []
+  - id: 28
+    type: Town/Along Way
+    position: {x: -1800, y: 950}
+    label: Benches every 45 m
+    settings:
+    - name: Sides
+      value: Right
+    defaults:
+    - port: Spacing
+      kind: 0
+      x: 45
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Offset
+      kind: 0
+      x: 1.2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Clearance
+      kind: 0
+      x: 2.1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 29
+    type: Point/Instance on Points
+    position: {x: -900, y: 190}
+    label: 
+    settings: []
+    defaults: []
+  - id: 30
+    type: Mesh/Set Color
+    position: {x: -1800, y: 1140}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.3
+      y: 0.6
+      z: 0.3
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 31
+    type: Geometry/Transform
+    position: {x: -2100, y: 2850}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 0.45
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 32
+    type: Mesh/Cube
+    position: {x: -2100, y: 3040}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 5.6
+      y: 0.9
+      z: 0.8
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 33
+    type: Town/Along Way
+    position: {x: -2100, y: 3230}
+    label: Hedges
+    settings:
+    - name: Sides
+      value: Both
+    defaults:
+    - port: Spacing
+      kind: 0
+      x: 6.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Offset
+      kind: 0
+      x: 1.6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Skip Every
+      kind: 1
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Clearance
+      kind: 0
+      x: 4.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 34
+    type: Point/Instance on Points
+    position: {x: -1500, y: 380}
+    label: 
+    settings: []
+    defaults: []
+  - id: 35
+    type: Mesh/Set Color
+    position: {x: -1800, y: 1330}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.45
+      y: 0.32
+      z: 0.2
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 36
+    type: Geometry/Transform
+    position: {x: -2100, y: 3420}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 1.2
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 37
+    type: Mesh/Cylinder
+    position: {x: -2100, y: 3610}
+    label: 
+    settings: []
+    defaults:
+    - port: Vertices
+      kind: 1
+      x: 6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Radius
+      kind: 0
+      x: 0.15
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Depth
+      kind: 0
+      x: 2.4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 38
+    type: Mesh/Set Color
+    position: {x: -1800, y: 1520}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.4
+      y: 0.63
+      z: 0.29
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 39
+    type: Geometry/Transform
+    position: {x: -2100, y: 3800}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 3.6
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 40
+    type: Mesh/Ico Sphere
+    position: {x: -2100, y: 3990}
+    label: 
+    settings: []
+    defaults:
+    - port: Radius
+      kind: 0
+      x: 1.6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 41
+    type: Geometry/Join Geometry
+    position: {x: -1500, y: 570}
+    label: 
+    settings: []
+    defaults: []
+  - id: 42
+    type: Town/Along Way
+    position: {x: -2100, y: 4180}
+    label: Street trees
+    settings: []
+    defaults:
+    - port: Spacing
+      kind: 0
+      x: 13
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Offset
+      kind: 0
+      x: 3.4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Clearance
+      kind: 0
+      x: 5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 43
+    type: Point/Instance on Points
+    position: {x: -1200, y: 380}
+    label: 
+    settings: []
+    defaults: []
+  - id: 44
+    type: Geometry/Join Geometry
+    position: {x: -600, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  links:
+  - fromNode: 3
+    fromPort: Curve
+    toNode: 5
+    toPort: Geometry 1
+  - fromNode: 4
+    fromPort: Curve
+    toNode: 5
+    toPort: Geometry 2
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 6
+    toPort: Curve
+  - fromNode: 7
+    fromPort: Mesh
+    toNode: 8
+    toPort: Geometry
+  - fromNode: 9
+    fromPort: Mesh
+    toNode: 10
+    toPort: Geometry
+  - fromNode: 8
+    fromPort: Geometry
+    toNode: 12
+    toPort: Geometry 1
+  - fromNode: 10
+    fromPort: Geometry
+    toNode: 12
+    toPort: Geometry 2
+  - fromNode: 12
+    fromPort: Geometry
+    toNode: 11
+    toPort: Geometry
+  - fromNode: 11
+    fromPort: Geometry
+    toNode: 13
+    toPort: Geometry
+  - fromNode: 3
+    fromPort: Curve
+    toNode: 14
+    toPort: Curve
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 14
+    toPort: Keep Clear
+  - fromNode: 14
+    fromPort: Points
+    toNode: 15
+    toPort: Points
+  - fromNode: 13
+    fromPort: Geometry
+    toNode: 15
+    toPort: Instance
+  - fromNode: 16
+    fromPort: Mesh
+    toNode: 17
+    toPort: Geometry
+  - fromNode: 18
+    fromPort: Mesh
+    toNode: 19
+    toPort: Geometry
+  - fromNode: 20
+    fromPort: Mesh
+    toNode: 21
+    toPort: Geometry
+  - fromNode: 17
+    fromPort: Geometry
+    toNode: 23
+    toPort: Geometry 1
+  - fromNode: 19
+    fromPort: Geometry
+    toNode: 23
+    toPort: Geometry 2
+  - fromNode: 21
+    fromPort: Geometry
+    toNode: 23
+    toPort: Geometry 3
+  - fromNode: 23
+    fromPort: Geometry
+    toNode: 22
+    toPort: Geometry
+  - fromNode: 24
+    fromPort: Mesh
+    toNode: 26
+    toPort: Geometry
+  - fromNode: 26
+    fromPort: Geometry
+    toNode: 25
+    toPort: Geometry
+  - fromNode: 22
+    fromPort: Geometry
+    toNode: 27
+    toPort: Geometry 1
+  - fromNode: 25
+    fromPort: Geometry
+    toNode: 27
+    toPort: Geometry 2
+  - fromNode: 3
+    fromPort: Curve
+    toNode: 28
+    toPort: Curve
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 28
+    toPort: Keep Clear
+  - fromNode: 28
+    fromPort: Points
+    toNode: 29
+    toPort: Points
+  - fromNode: 27
+    fromPort: Geometry
+    toNode: 29
+    toPort: Instance
+  - fromNode: 32
+    fromPort: Mesh
+    toNode: 31
+    toPort: Geometry
+  - fromNode: 31
+    fromPort: Geometry
+    toNode: 30
+    toPort: Geometry
+  - fromNode: 3
+    fromPort: Curve
+    toNode: 33
+    toPort: Curve
+  - fromNode: 4
+    fromPort: Curve
+    toNode: 33
+    toPort: Keep Clear
+  - fromNode: 33
+    fromPort: Points
+    toNode: 34
+    toPort: Points
+  - fromNode: 30
+    fromPort: Geometry
+    toNode: 34
+    toPort: Instance
+  - fromNode: 37
+    fromPort: Mesh
+    toNode: 36
+    toPort: Geometry
+  - fromNode: 36
+    fromPort: Geometry
+    toNode: 35
+    toPort: Geometry
+  - fromNode: 40
+    fromPort: Mesh
+    toNode: 39
+    toPort: Geometry
+  - fromNode: 39
+    fromPort: Geometry
+    toNode: 38
+    toPort: Geometry
+  - fromNode: 35
+    fromPort: Geometry
+    toNode: 41
+    toPort: Geometry 1
+  - fromNode: 38
+    fromPort: Geometry
+    toNode: 41
+    toPort: Geometry 2
+  - fromNode: 3
+    fromPort: Curve
+    toNode: 42
+    toPort: Curve
+  - fromNode: 4
+    fromPort: Curve
+    toNode: 42
+    toPort: Keep Clear
+  - fromNode: 42
+    fromPort: Points
+    toNode: 43
+    toPort: Points
+  - fromNode: 41
+    fromPort: Geometry
+    toNode: 43
+    toPort: Instance
+  - fromNode: 6
+    fromPort: Mesh
+    toNode: 44
+    toPort: Geometry 1
+  - fromNode: 15
+    fromPort: Instances
+    toNode: 44
+    toPort: Geometry 2
+  - fromNode: 29
+    fromPort: Instances
+    toNode: 44
+    toPort: Geometry 3
+  - fromNode: 34
+    fromPort: Instances
+    toNode: 44
+    toPort: Geometry 4
+  - fromNode: 43
+    fromPort: Instances
+    toNode: 44
+    toPort: Geometry 5
+  - fromNode: 44
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs: []
+  outputs: []
+  nextId: 45
+  notes: 

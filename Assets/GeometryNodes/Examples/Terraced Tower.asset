@@ -1,0 +1,556 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Terraced Tower
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: -900, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 0, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Group/Repeat
+    position: {x: -600, y: 0}
+    label: Stack the tiers
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 6182880370853576422}
+  links:
+  - fromNode: 1
+    fromPort: Tiers
+    toNode: 3
+    toPort: Iterations
+  - fromNode: 1
+    fromPort: Floors per Tier
+    toNode: 3
+    toPort: Floors
+  - fromNode: 1
+    fromPort: Width
+    toNode: 3
+    toPort: Width
+  - fromNode: 1
+    fromPort: Depth
+    toNode: 3
+    toPort: Depth
+  - fromNode: 1
+    fromPort: Shrink
+    toNode: 3
+    toPort: Shrink
+  - fromNode: 1
+    fromPort: Turn
+    toNode: 3
+    toPort: Turn
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Tiers
+    kind: 1
+    defaultValue:
+      port: Tiers
+      kind: 1
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 1
+    max: 8
+    hasRange: 1
+  - name: Floors per Tier
+    kind: 1
+    defaultValue:
+      port: Floors per Tier
+      kind: 1
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 2
+    max: 6
+    hasRange: 1
+  - name: Width
+    kind: 0
+    defaultValue:
+      port: Width
+      kind: 0
+      x: 22
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 10
+    max: 40
+    hasRange: 1
+  - name: Depth
+    kind: 0
+    defaultValue:
+      port: Depth
+      kind: 0
+      x: 16
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 8
+    max: 30
+    hasRange: 1
+  - name: Shrink
+    kind: 0
+    defaultValue:
+      port: Shrink
+      kind: 0
+      x: 0.85
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0.6
+    max: 0.95
+    hasRange: 1
+  - name: Turn
+    kind: 0
+    defaultValue:
+      port: Turn
+      kind: 0
+      x: 6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: -10
+    max: 10
+    hasRange: 1
+  outputs: []
+  nextId: 4
+  notes: 
+--- !u!114 &6182880370853576422
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Tower Tier
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: -3000, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 0, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Building/Footprint
+    position: {x: -2700, y: 0}
+    label: 
+    settings:
+    - name: Shape
+      value: Superellipse
+    defaults:
+    - port: Resolution
+      kind: 1
+      x: 32
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 4
+    type: Utility/Math
+    position: {x: -2700, y: 190}
+    label: Shrink per tier
+    settings:
+    - name: Operation
+      value: Power
+    defaults: []
+  - id: 5
+    type: Utility/Combine XYZ
+    position: {x: -2400, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Y
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 6
+    type: Utility/Math
+    position: {x: -2700, y: 380}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults: []
+  - id: 7
+    type: Utility/Combine XYZ
+    position: {x: -2400, y: 190}
+    label: 
+    settings: []
+    defaults: []
+  - id: 8
+    type: Utility/Math
+    position: {x: -2700, y: 570}
+    label: Drift back
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: -1.8
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 9
+    type: Utility/Combine XYZ
+    position: {x: -2400, y: 380}
+    label: 
+    settings: []
+    defaults: []
+  - id: 10
+    type: Geometry/Transform
+    position: {x: -2100, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 11
+    type: Utility/Math
+    position: {x: -2700, y: 760}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply Add
+    defaults:
+    - port: C
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: B
+      kind: 0
+      x: 3.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 12
+    type: Utility/Math
+    position: {x: -2400, y: 570}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults: []
+  - id: 13
+    type: Building/Floors
+    position: {x: -1800, y: 0}
+    label: The tier's floors
+    settings: []
+    defaults: []
+  - id: 14
+    type: Curve/Fill Curve
+    position: {x: -1500, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 15
+    type: Geometry/Transform
+    position: {x: -1200, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 0.05
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 16
+    type: Mesh/Set Color
+    position: {x: -900, y: 0}
+    label: Planted terrace
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.4
+      y: 0.63
+      z: 0.29
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 17
+    type: Geometry/Join Geometry
+    position: {x: -600, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  links:
+  - fromNode: 1
+    fromPort: Width
+    toNode: 3
+    toPort: Width
+  - fromNode: 1
+    fromPort: Depth
+    toNode: 3
+    toPort: Depth
+  - fromNode: 1
+    fromPort: Shrink
+    toNode: 4
+    toPort: A
+  - fromNode: 1
+    fromPort: Iteration
+    toNode: 4
+    toPort: B
+  - fromNode: 4
+    fromPort: Value
+    toNode: 5
+    toPort: X
+  - fromNode: 4
+    fromPort: Value
+    toNode: 5
+    toPort: Z
+  - fromNode: 1
+    fromPort: Iteration
+    toNode: 6
+    toPort: A
+  - fromNode: 1
+    fromPort: Turn
+    toNode: 6
+    toPort: B
+  - fromNode: 6
+    fromPort: Value
+    toNode: 7
+    toPort: Y
+  - fromNode: 1
+    fromPort: Iteration
+    toNode: 8
+    toPort: A
+  - fromNode: 8
+    fromPort: Value
+    toNode: 9
+    toPort: Z
+  - fromNode: 3
+    fromPort: Curve
+    toNode: 10
+    toPort: Geometry
+  - fromNode: 9
+    fromPort: Vector
+    toNode: 10
+    toPort: Translation
+  - fromNode: 7
+    fromPort: Vector
+    toNode: 10
+    toPort: Rotation
+  - fromNode: 5
+    fromPort: Vector
+    toNode: 10
+    toPort: Scale
+  - fromNode: 1
+    fromPort: Floors
+    toNode: 11
+    toPort: A
+  - fromNode: 1
+    fromPort: Iteration
+    toNode: 12
+    toPort: A
+  - fromNode: 11
+    fromPort: Value
+    toNode: 12
+    toPort: B
+  - fromNode: 10
+    fromPort: Geometry
+    toNode: 13
+    toPort: Footprint
+  - fromNode: 1
+    fromPort: Floors
+    toNode: 13
+    toPort: Floors
+  - fromNode: 12
+    fromPort: Value
+    toNode: 13
+    toPort: Base Height
+  - fromNode: 13
+    fromPort: Roof
+    toNode: 14
+    toPort: Curve
+  - fromNode: 14
+    fromPort: Mesh
+    toNode: 15
+    toPort: Geometry
+  - fromNode: 15
+    fromPort: Geometry
+    toNode: 16
+    toPort: Geometry
+  - fromNode: 1
+    fromPort: Geometry
+    toNode: 17
+    toPort: Geometry 1
+  - fromNode: 13
+    fromPort: Mesh
+    toNode: 17
+    toPort: Geometry 2
+  - fromNode: 16
+    fromPort: Geometry
+    toNode: 17
+    toPort: Geometry 3
+  - fromNode: 17
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Geometry
+    kind: 6
+    defaultValue:
+      port: Geometry
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+  - name: Iteration
+    kind: 1
+    defaultValue:
+      port: Iteration
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+  - name: Floors
+    kind: 1
+    defaultValue:
+      port: Floors
+      kind: 1
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+  - name: Width
+    kind: 0
+    defaultValue:
+      port: Width
+      kind: 0
+      x: 22
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+  - name: Depth
+    kind: 0
+    defaultValue:
+      port: Depth
+      kind: 0
+      x: 16
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+  - name: Shrink
+    kind: 0
+    defaultValue:
+      port: Shrink
+      kind: 0
+      x: 0.85
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+  - name: Turn
+    kind: 0
+    defaultValue:
+      port: Turn
+      kind: 0
+      x: 6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+  outputs: []
+  nextId: 18
+  notes: 

@@ -1,0 +1,112 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace GeometryNodes
+{
+	/// A way paved in slabs and left to the grass, as Humble Abode's abandoned towns are (SettlementBuild.Paving):
+	/// slabs Slab Length long, split across the width into two strips (three over 4 m), each clean, mossy or gone
+	/// by noise, the edge strips wearing first; Wear adds to it (0 as the towns, 0.3 long gone). A slab's top stands
+	/// 0.08 m over the ground, its sides go 0.3 m down into it. Tufts: points where the paving has cracked (a quarter
+	/// of the slab rows), for grass.
+	[GeoNode("Town/Worn Paving")]
+	public class WornPavingNode : GeoNode
+	{
+		public static readonly Color Paved = new(0.80f, 0.78f, 0.72f);
+		public static readonly Color Moss = new(0.52f, 0.60f, 0.38f);
+		public static readonly Color Grass = new(0.38f, 0.52f, 0.26f);
+
+		public override void Define()
+		{
+			InGeometry("Curve");
+			InGeometry("Ground");
+			InFloat("Width", 4);
+			InFloat("Slab Length", 2);
+			InFloat("Wear");
+			InInt("Seed");
+			OutGeometry("Mesh");
+			OutGeometry("Tufts");
+		}
+
+		public override void Run(NodeContext ctx)
+		{
+			var half = Mathf.Max(0.2f, ctx.Float("Width") / 2);
+			var slab = Mathf.Max(0.25f, ctx.Float("Slab Length"));
+			var wear = ctx.Float("Wear");
+			var seed = ctx.Int("Seed");
+			var ground = new WayNode.GroundSampler(ctx);
+			var w = new PrismWriter();
+			var tufts = new PointCloud();
+			var strips = half > 2 ? 3 : 2;
+			var draw = 0;
+			var curves = ctx.GeometryRead("Curve").Curves;
+			for (var s = 0; curves != null && s < curves.SplineCount; s++)
+			{
+				var n = curves.SplineSize[s];
+				var count = curves.Cyclic[s] ? n : n - 1;
+				for (var i = 0; i < count; i++)
+				{
+					var a3 = curves.Point(s, i);
+					var b3 = curves.Point(s, (i + 1) % n);
+					var a = new Vector2(a3.x, a3.z);
+					var b = new Vector2(b3.x, b3.z);
+					var length = (b - a).magnitude;
+					if (length < 1e-3f) continue;
+					var along = (b - a) / length;
+					var across = new Vector2(-along.y, along.x);
+					var pieces = Mathf.Max(1, Mathf.RoundToInt(length / slab));
+					for (var k = 0; k < pieces; k++)
+					{
+						var p = a + (b - a) * ((float)k / pieces);
+						var q = a + (b - a) * ((float)(k + 1) / pieces);
+						var fallback = Mathf.Lerp(a3.y, b3.y, (k + 0.5f) / pieces);
+						for (var t = 0; t < strips; t++)
+						{
+							var w0 = -half + 2 * half * t / strips;
+							var w1 = -half + 2 * half * (t + 1) / strips;
+							var edge = t == 0 || t == strips - 1 ? 0.12f : 0;
+							var centre = (p + q) / 2 + across * ((w0 + w1) / 2);
+							if (!Worn(centre, GeoRandom.Value(draw++, seed, 11), edge + wear, out var colour)) continue;
+							Slab(w, ground, fallback, p + across * w0, p + across * w1, q + across * w1, q + across * w0, colour);
+						}
+
+						// Tufts where the paving has cracked
+						if (GeoRandom.Value(draw++, seed, 12) < 0.25f)
+						{
+							var at = (p + q) / 2 + across * GeoRandom.Range(draw++, seed, -half, half, 13);
+							tufts.Add(new Vector3(at.x, ground.Height(at, fallback), at.y));
+						}
+					}
+				}
+			}
+
+			ctx.Set("Mesh", new Geometry { Mesh = w.Finish(null) });
+			ctx.Set("Tufts", new Geometry { Points = tufts });
+		}
+
+		/// Clean paving, mossy, or (where the grass has taken it) no slab at all
+		public static bool Worn(Vector2 at, float random, float extra, out Color colour)
+		{
+			var noise = Noise.Perlin(new Vector3(at.x * 0.09f + 311, at.y * 0.09f + 97, 0)) * 0.5f + 0.5f;
+			var n = noise * 0.75f + random * 0.25f + extra;
+			colour = n < 0.55f ? Paved : n < 0.7f ? Color.Lerp(Paved, Moss, (n - 0.55f) / 0.15f) : Color.Lerp(Moss, Grass, Mathf.Clamp01((n - 0.7f) / 0.1f));
+			return n < 0.8f;
+		}
+
+		/// A slab: its top 0.08 m over the ground at each corner, its four sides 0.3 m down into it
+		private static void Slab(PrismWriter w, WayNode.GroundSampler ground, float fallback, Vector2 p0, Vector2 p1, Vector2 p2, Vector2 p3, Color colour)
+		{
+			var corners = new[] { p0, p1, p2, p3 };
+			var top = new Vector3[4];
+			for (var i = 0; i < 4; i++) top[i] = new Vector3(corners[i].x, ground.Height(corners[i], fallback) + 0.08f, corners[i].y);
+			w.Polygon(top, Vector3.up, colour);
+			var centre = (p0 + p1 + p2 + p3) / 4;
+			for (var i = 0; i < 4; i++)
+			{
+				var a = top[i];
+				var b = top[(i + 1) % 4];
+				var mid = (corners[i] + corners[(i + 1) % 4]) / 2 - centre;
+				w.Polygon(new[] { a, b, b + Vector3.down * 0.3f, a + Vector3.down * 0.3f }, new Vector3(mid.x, 0, mid.y), colour);
+			}
+		}
+	}
+}

@@ -1,0 +1,1312 @@
+using System.Collections.Generic;
+using System.Diagnostics;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+namespace GeometryNodes.Editor
+{
+	/// Tests of the ship graph (ShipGraph) against the modelled ship (Ship.fbx and build_ship.py's numbers), and
+	/// of the shape nodes it brought: Curve From Points, Quadrilateral, Mirror
+	public partial class GeometryNodesTests
+	{
+		private const string ShipModelPath = "Assets/Graphics/Models/Ship/Ship.fbx";
+		private const float ShipDoorZ = -(ShipGraph.TailY + 0.15f);        // the transom slab's middle
+		private const float ShipDoorY = ShipGraph.FloorZ + ShipGraph.Aperture;
+
+		/// Evaluates a fresh ship graph with parameters, then frees the graph and its inner graphs
+		private static GraphResult ShipEvaluate(Dictionary<string, object> parameters = null, System.Action<long> ms = null)
+		{
+			var b = GraphBuilder.New("Ship");
+			ShipGraph.Build(b);
+			try
+			{
+				var watch = Stopwatch.StartNew();
+				var r = b.Graph.Evaluate(parameters);
+				ms?.Invoke(watch.ElapsedMilliseconds);
+				Assert.IsTrue(r.Ok, string.Join("; ", r.Errors));
+				return r;
+			}
+			finally
+			{
+				var inner = new HashSet<GeometryGraph>();
+				ShipInnerGraphs(b.Graph, inner);
+				foreach (var g in inner) Object.DestroyImmediate(g);
+				Object.DestroyImmediate(b.Graph);
+			}
+		}
+
+		private static void ShipInnerGraphs(GeometryGraph graph, HashSet<GeometryGraph> into)
+		{
+			foreach (var n in graph.nodes)
+			foreach (var d in n.defaults)
+			{
+				if (d.obj is GeometryGraph g && g != graph && into.Add(g)) ShipInnerGraphs(g, into);
+			}
+		}
+
+		/// The modelled ship's bounds in its root's frame (the model's y up, +z nose), skipping the COL_ meshes and
+		/// the parts the graph has redesigned
+		private static Bounds ShipModelBounds()
+		{
+			var model = AssetDatabase.LoadAssetAtPath<GameObject>(ShipModelPath);
+			Assert.IsNotNull(model, "no ship model at " + ShipModelPath);
+			var any = false;
+			var bounds = new Bounds();
+			foreach (var mf in model.GetComponentsInChildren<MeshFilter>(true))
+			{
+				if (mf.name.StartsWith("COL_") || mf.sharedMesh == null) continue;
+				// Parts Majeric redesigned in the graph (2026-09-30): the RCS thrusters (four smaller clusters on the
+				// skids) and the dorsal housing with its tanks (the tanks now hang under the hull)
+				if (mf.name.StartsWith("Thruster") || mf.name.StartsWith("Dorsal_") || mf.name.StartsWith("Tank_")) continue;
+				foreach (var v in mf.sharedMesh.vertices)
+				{
+					var w = mf.transform.TransformPoint(v);
+					if (!any) { bounds = new Bounds(w, Vector3.zero); any = true; }
+					else bounds.Encapsulate(w);
+				}
+			}
+
+			Assert.IsTrue(any, "the ship model has no meshes");
+			return bounds;
+		}
+
+		private static Vector3 ShipModelPoint(string name)
+		{
+			var model = AssetDatabase.LoadAssetAtPath<GameObject>(ShipModelPath);
+			foreach (var t in model.GetComponentsInChildren<Transform>(true)) if (t.name == name) return t.position;
+			Assert.Fail("no " + name + " in the ship model");
+			return Vector3.zero;
+		}
+
+		/// Faces in the transom's slab (a thin band of z), by the distance of their centre from the door's centre;
+		/// the threshold step under the door (which fills the circle's bottom segment, as in the model) is left out
+		private static List<float> ShipTransomRadii(MeshData m, float doorZ, float doorY)
+		{
+			var radii = new List<float>();
+			for (var f = 0; f < m.FaceCount; f++)
+			{
+				var c = m.FaceCentre(f);
+				if (Mathf.Abs(c.z - doorZ) > 0.12f) continue;
+				if (c.y < ShipGraph.ThreshZ + 0.02f && Mathf.Abs(c.x) < 0.7f) continue;
+				radii.Add(new Vector2(c.x, c.y - doorY).magnitude);
+			}
+
+			return radii;
+		}
+
+		/// The bounds of the points low on one side (x > 4.2, y < 1.7: a skid rail, its strut feet and its curled ends)
+		/// within a band of z, in the ship's frame
+		private static Bounds ShipRailBounds(IEnumerable<Vector3> points, float zMin, float zMax)
+		{
+			var any = false;
+			var bounds = new Bounds();
+			foreach (var p in points)
+			{
+				if (p.x < 4.2f || p.y > 1.7f || p.z < zMin || p.z > zMax) continue;
+				if (!any) { bounds = new Bounds(p, Vector3.zero); any = true; }
+				else bounds.Encapsulate(p);
+			}
+
+			Assert.IsTrue(any, "no skid rail points");
+			return bounds;
+		}
+
+		[Test]
+		public void ShipSkidRailsCurlUpLikeTheModels()
+		{
+			var model = AssetDatabase.LoadAssetAtPath<GameObject>(ShipModelPath);
+			var graph = ShipEvaluate().Geometry.Mesh.Positions;
+			foreach (var (part, zMin, zMax) in new[] { ("Skids.001", 0f, 12f), ("Skids.002", -12f, 0f) })
+			{
+				var points = new List<Vector3>();
+				foreach (var mf in model.GetComponentsInChildren<MeshFilter>(true))
+				{
+					if (mf.name != part) continue;
+					foreach (var v in mf.sharedMesh.vertices) points.Add(mf.transform.TransformPoint(v));
+				}
+
+				var real = ShipRailBounds(points, zMin, zMax);
+				var built = ShipRailBounds(graph, zMin, zMax);
+				// Length, the rail's width, how high the front curls and where it tucks in: within 15 cm of the model
+				for (var axis = 0; axis < 3; axis++)
+				{
+					Assert.AreEqual(real.min[axis], built.min[axis], 0.15f, $"{part} min {"xyz"[axis]}");
+					Assert.AreEqual(real.max[axis], built.max[axis], 0.15f, $"{part} max {"xyz"[axis]}");
+				}
+			}
+
+			// The front curls up to about 1.6 m over its last metre; the back end lifts less, to about 0.8 m
+			var front = ShipRailBounds(graph, 8.3f, 12f);
+			var back = ShipRailBounds(graph, 2.5f, 2.9f);
+			// The flat run is one long segment: sample its end ring, 2 m behind the front skid's middle
+			var middle = ShipRailBounds(graph, 3.6f, 4.1f);
+			Assert.Greater(front.max.y, 1.45f);
+			Assert.AreEqual(0.68f, middle.max.y, 0.05f, "the flat run is 0.68 m tall");
+			Assert.AreEqual(0f, middle.min.y, 0.03f, "and sits on the ground");
+			Assert.Greater(back.min.y, 0.25f, "the back tip lifts off the ground (the model's: 0.37 to 0.56 m up)");
+			Assert.Less(back.max.y, front.max.y - 0.5f, "less than the front");
+			// The tips taper: the front's last 0.4 m and the back's last 0.3 m are thinner than the 0.74 m run
+			var tip = ShipRailBounds(graph, 8.75f, 12f);
+			Assert.Less(tip.size.x, 0.6f, "the front tip narrows");
+			var tail = ShipRailBounds(graph, 2.5f, 2.75f);
+			Assert.Less(tail.size.y, 0.45f, "the back tip narrows");
+		}
+
+		private static double RevolveVolume(MeshData m)
+		{
+			double v = 0;
+			for (var f = 0; f < m.FaceCount; f++)
+			{
+				var p0 = m.Positions[m.Corner(f, 0)];
+				for (var i = 1; i + 1 < m.FaceSize[f]; i++)
+					v += Vector3.Dot(p0, Vector3.Cross(m.Positions[m.Corner(f, i)], m.Positions[m.Corner(f, i + 1)])) / 6.0;
+			}
+
+			return v;
+		}
+
+		[Test]
+		public void RevolveTurnsAProfileIntoClosedOutwardSolids()
+		{
+			// A closed rectangle 1 m out and 2 m along z: a 32-sided tube wall... drawn either way round
+			foreach (var points in new[] { "1,0,0; 1,0,2; 0.5,0,2; 0.5,0,0", "0.5,0,0; 0.5,0,2; 1,0,2; 1,0,0" })
+			{
+				var r = Run(b => b.Output(b.Node("Mesh/Revolve").From(b.Node("Curve/Curve From Points").Setting("Cyclic", true).Set("Points", points), "Curve", "Profile"), "Mesh"));
+				var m = r.Geometry.Mesh;
+				var ring = 32 / 2f * Mathf.Sin(2 * Mathf.PI / 32);
+				Assert.AreEqual(ring * (1 - 0.25f) * 2, RevolveVolume(m), 1e-3, "a tube wall, facing out");
+				Assert.AreEqual(4 * 32, m.FaceCount);
+				Assert.AreEqual(4 * 32, m.PointCount, "points shared round the seam");
+			}
+
+			// An open profile ending on the axis: a closed dome of fans at the pole, facing away from the axis
+			var dome = Run(b => b.Output(b.Node("Mesh/Revolve").Setting("Axis", "Y").Set("Segments", 16)
+				.From(b.Node("Curve/Curve From Points").Set("Points", "0,0,0; 1,0,0; 1,1,0; 0,1.5,0"), "Curve", "Profile"), "Mesh"));
+			var d = dome.Geometry.Mesh;
+			Assert.AreEqual(16 * 3, d.FaceCount);
+			Assert.AreEqual(2 + 16 * 2, d.PointCount, "one point at each pole");
+			Assert.Greater(RevolveVolume(d), 0, "closed at both poles and facing out");
+			for (var f = 0; f < d.FaceCount; f++) Assert.GreaterOrEqual(d.FaceSize[f], 3);
+
+			// Half a turn is open at its ends
+			var half = Run(b => b.Output(b.Node("Mesh/Revolve").Set("Angle", 180f).Set("Segments", 8)
+				.From(b.Node("Curve/Curve From Points").Set("Points", "1,0,0; 1,0,1"), "Curve", "Profile"), "Mesh"));
+			Assert.AreEqual(9 * 2, half.Geometry.Mesh.PointCount);
+			Assert.AreEqual(0f, half.Geometry.Bounds().min.y, 1e-4f, "half a turn from +x round to -x");
+		}
+
+		[Test]
+		public void SetShadeSmoothRoundsCurvesAndKeepsEdges()
+		{
+			// A capped cylinder: its side smooth all round, its caps and their edges still sharp at 90 degrees
+			var r = Run(b =>
+			{
+				var profile = b.Node("Curve/Curve From Points").Set("Points", "0,0,0; 1,0,0; 1,0,2; 0,0,2");
+				var tube = b.Node("Mesh/Revolve").Set("Segments", 24).From(profile, "Curve", "Profile");
+				b.Output(b.Node("Mesh/Set Shade Smooth").From(tube, "Mesh", "Geometry"));
+			});
+			var parts = GeometryOutput.ToMeshes(r.Geometry.Mesh);
+			try
+			{
+				var mesh = parts[0].Mesh;
+				var verts = mesh.vertices;
+				var normals = mesh.normals;
+				var side = 0;
+				for (var i = 0; i < verts.Length; i++)
+				{
+					var radial = new Vector3(verts[i].x, verts[i].y, 0);
+					if (Mathf.Abs(normals[i].z) > 0.99f) continue;
+					side++;
+					// A smooth side's normal points straight out from the axis at every corner, not at its face's middle
+					Assert.Greater(Vector3.Dot(normals[i], radial.normalized), 0.9999f);
+				}
+
+				Assert.AreEqual(24 * 4, side, "every side corner smooth");
+				var flat = Run(b => b.Output(b.Node("Mesh/Revolve").Set("Segments", 24)
+					.From(b.Node("Curve/Curve From Points").Set("Points", "0,0,0; 1,0,0; 1,0,2; 0,0,2"), "Curve", "Profile"), "Mesh"));
+				Assert.IsNull(GeometryOutput.SmoothNormals(flat.Geometry.Mesh), "unmarked faces stay flat");
+			}
+			finally
+			{
+				foreach (var part in parts) Object.DestroyImmediate(part.Mesh);
+			}
+		}
+
+		[Test]
+		public void ShipWindowAndCoverAreTurnedLikeTheModelsAndTheGlassIsSeparate()
+		{
+			var model = AssetDatabase.LoadAssetAtPath<GameObject>(ShipModelPath);
+			var r = ShipEvaluate();
+			var m = r.Geometry.Mesh;
+			var materials = m.FaceAttrs.Get("material").Ints();
+			var smooth = m.FaceAttrs.Get(SetShadeSmoothNode.Smooth).Bools();
+			var outer = 0;
+			var inner = 0;
+			for (var f = 0; f < m.FaceCount; f++)
+			{
+				if (materials[f] == ShipGraph.WindowMaterial) outer++;
+				if (materials[f] == ShipGraph.WindowInsideMaterial) inner++;
+				if (materials[f] != 0) Assert.IsTrue(smooth[f], "the glass is shaded smooth");
+			}
+
+			Assert.AreEqual(9 * 32, outer, "the window's outer skin in the Window slot");
+			Assert.AreEqual(7 * 32, inner, "its inner skin in the Window Inside slot");
+
+			// Each full ring of the model's window and cover (32 points at one z) has the graph's radius at that z, on
+			// average (the window's front third is a little oval, 9-13 cm taller than wide; the graph's round profile
+			// takes each ring's mean), within 3 cm
+			foreach (var part in new[] { "Front Window", "Front Cover" })
+			{
+				var mf = System.Array.Find(model.GetComponentsInChildren<MeshFilter>(true), x => x.name == part);
+				var squash = part == "Front Cover" ? 1.022f : 1;
+				float Radius(Vector3 q) => new Vector2(q.x, (q.y - ShipGraph.NoseAxisY) / squash).magnitude;
+				var graphRadii = new List<Vector2>();
+				for (var p = 0; p < m.PointCount; p++)
+				{
+					var q = m.Positions[p];
+					if (q.z > 5.4f && q.y > 1) graphRadii.Add(new Vector2(q.z, Radius(q)));
+				}
+
+				var checkedRings = 0;
+				var rings = new Dictionary<int, List<Vector3>>();
+				foreach (var v in mf.sharedMesh.vertices)
+				{
+					var w = mf.transform.TransformPoint(v);
+					var key = Mathf.RoundToInt(w.z * 1000);
+					if (!rings.TryGetValue(key, out var list)) rings[key] = list = new List<Vector3>();
+					list.Add(w);
+				}
+
+				foreach (var ring in rings.Values)
+				{
+					if (ring.Count != 32) continue;
+					var z = ring[0].z;
+					var mean = 0f;
+					foreach (var q in ring) mean += Radius(q) / ring.Count;
+					var best = float.MaxValue;
+					foreach (var g in graphRadii) if (Mathf.Abs(g.x - z) < 0.002f) best = Mathf.Min(best, Mathf.Abs(g.y - mean));
+					if (best == float.MaxValue) continue;
+					Assert.Less(best, 0.03f, $"{part} ring at z {z:0.000}, mean radius {mean:0.000}");
+					checkedRings++;
+				}
+
+				Assert.Greater(checkedRings, 5, part + ": enough rings compared");
+			}
+		}
+
+		[Test]
+		public void ShipDishIsTurnedAndTiltedLikeTheModelsWithItsFeedAndArm()
+		{
+			var model = AssetDatabase.LoadAssetAtPath<GameObject>(ShipModelPath);
+			var m = ShipEvaluate().Geometry.Mesh;
+			var axis = Quaternion.Euler(ShipGraph.DishTilt, 0, 0) * Vector3.up;
+			Vector2 InDish(Vector3 q)
+			{
+				var d = q - ShipGraph.DishCentre;
+				var h = Vector3.Dot(d, axis);
+				return new Vector2(h, (d - h * axis).magnitude);
+			}
+
+			var graph = new List<Vector2>();
+			foreach (var q in m.Positions)
+			{
+				var hr = InDish(q);
+				if (Mathf.Abs(hr.x) < 0.35f && hr.y > 0.25f && hr.y < 2.7f) graph.Add(hr);
+			}
+
+			// Every 32-point ring of the model's bowl sits on the graph's bowl: same height along the tilted axis
+			// (within 4 mm), same radius (within 2 cm)
+			MeshFilter Part(string name) => System.Array.Find(model.GetComponentsInChildren<MeshFilter>(true), x => x.name == name);
+			var bowl = Part("Circle");
+			var rings = new Dictionary<int, List<Vector2>>();
+			foreach (var v in bowl.sharedMesh.vertices)
+			{
+				var hr = InDish(bowl.transform.TransformPoint(v));
+				var key = Mathf.RoundToInt(hr.x * 200);
+				if (!rings.TryGetValue(key, out var list)) rings[key] = list = new List<Vector2>();
+				list.Add(hr);
+			}
+
+			var compared = 0;
+			foreach (var ring in rings.Values)
+			{
+				if (ring.Count != 32) continue;
+				var h = 0f;
+				var r = 0f;
+				foreach (var hr in ring) { h += hr.x / 32; r += hr.y / 32; }
+				Assert.Less(Mathf.Abs(ring[0].y - ring[31].y), 0.005f, "the model's ring is round about the tilted axis");
+				var best = float.MaxValue;
+				foreach (var g in graph) if (Mathf.Abs(g.x - h) < 0.004f) best = Mathf.Min(best, Mathf.Abs(g.y - r));
+				Assert.Less(best, 0.02f, $"bowl ring at h {h:0.000}, r {r:0.000}");
+				compared++;
+			}
+
+			Assert.AreEqual(16, compared, "all of the bowl's rings");
+
+			// The feed's head and the arm's beam reach where the model's do (the feed within 3 cm, the beam's ends
+			// within 5 cm)
+			Bounds Of(MeshFilter mf)
+			{
+				var b = new Bounds(mf.transform.TransformPoint(mf.sharedMesh.vertices[0]), Vector3.zero);
+				foreach (var v in mf.sharedMesh.vertices) b.Encapsulate(mf.transform.TransformPoint(v));
+				return b;
+			}
+
+			var feed = Of(Part("Circle.001"));
+			var top = float.MinValue;
+			foreach (var q in m.Positions) if (Mathf.Abs(q.x) < 0.4f && Mathf.Abs(q.z - feed.center.z) < 0.6f) top = Mathf.Max(top, q.y);
+			Assert.AreEqual(feed.max.y, top, 0.03f, "the feed's head");
+			var arm = Of(Part("Cube.001"));
+			var front = float.MinValue;
+			var back = float.MaxValue;
+			foreach (var q in m.Positions)
+			{
+				// The beam's own sides, 0.243 m either side of the middle (the hull's roof and the collar share its height)
+				if (Mathf.Abs(Mathf.Abs(q.x) - 0.243f) > 0.002f || q.y < 9.2f || q.y > 9.5f) continue;
+				front = Mathf.Max(front, q.z);
+				back = Mathf.Min(back, q.z);
+			}
+
+			Assert.AreEqual(arm.max.z, front, 0.05f, "the beam's front end");
+			Assert.AreEqual(arm.min.z, back, 0.05f, "the beam's back end");
+		}
+
+		[Test]
+		public void ShipTanksHangUnderTheHullBetweenTheSkids()
+		{
+			var r = ShipEvaluate();
+			var m = r.Geometry.Mesh;
+			var colours = m.FaceAttrs.Get("color").Colors();
+			var tank = new Bounds();
+			var straps = 0;
+			var any = false;
+			for (var f = 0; f < m.FaceCount; f++)
+			{
+				if (colours[f] == ShipGraph.Straps && m.FaceCentre(f).y < 3.7f) straps++;      // the tanks' (the cat shelves' share the colour)
+				if (colours[f] != ShipGraph.Tanks) continue;
+				for (var i = 0; i < m.FaceSize[f]; i++)
+				{
+					var q = m.Positions[m.Corner(f, i)];
+					if (!any) { tank = new Bounds(q, Vector3.zero); any = true; }
+					else tank.Encapsulate(q);
+				}
+			}
+
+			Assert.IsTrue(any, "orange tank faces");
+			Assert.AreEqual(2 * 2 * 4 * 32, straps, "two straps on each tank, each a closed band of 4 sides x 32");
+			// Lague's tank, 3.24 m long, 0.66 m in radius; two side by side, 0.95 m either side of the middle
+			Assert.AreEqual(3.24f, tank.size.z, 0.01f);
+			Assert.AreEqual(0.95f + 0.664f, tank.max.x, 0.01f);
+			Assert.AreEqual(-(0.95f + 0.664f), tank.min.x, 0.01f);
+			// Hung against the hull's flat bottom (the straps touch it), clear of the skid struts (from x 2.87) and
+			// between the front skids (from z 2.65) and the rear ones (to z -2.0)
+			Assert.LessOrEqual(tank.max.y, ShipGraph.Clearance - 0.04f + 1e-3f, "the tank itself stays under the straps");
+			Assert.Greater(tank.min.y, 2f, "well off the ground");
+			Assert.Less(tank.max.x, 2.8f);
+			Assert.Greater(tank.min.z, -2f);
+			Assert.Less(tank.max.z, 2.65f);
+			Assert.Less(tank.max.z, 1.6f, "and short of the belly");
+
+			// The hexagonal housing on the tail is gone: nothing stands above the hull's roof (9.4 m) aft of the dish
+			// but the two upper engines
+			var engine = ShipGraph.PodCentres[1];
+			foreach (var q in m.Positions)
+			{
+				if (q.z > -4f || q.z < -8.5f) continue;
+				var inEngine = new Vector2(Mathf.Abs(q.x) - engine.x, q.y - engine.y).magnitude < ShipGraph.PodRadius + 0.01f;
+				if (!inEngine) Assert.Less(q.y, 9.5f, $"something above the tail at {q}");     // the rear hull band's top is 9.48 (the housing reached 10.4)
+			}
+		}
+
+		[Test]
+		public void ShipHasFourRcsClustersWhereTheSkidsMeetTheHull()
+		{
+			var m = ShipEvaluate().Geometry.Mesh;
+			var colours = m.FaceAttrs.Get("color").Colors();
+			// The clusters' blocks (cube and flange), by quarter of the ship
+			var blocks = new Dictionary<int, Bounds>();
+			var discs = 0;
+			var nozzleNearMiddle = false;
+			var discRadius = 0.31f * ShipGraph.RcsScale;
+			var discArea = 16 / 2f * Mathf.Sin(2 * Mathf.PI / 16) * discRadius * discRadius;   // 16-sided at this size
+			for (var f = 0; f < m.FaceCount; f++)
+			{
+				if (colours[f] == ShipGraph.Black && Mathf.Abs(m.FaceArea(f) - discArea) < 0.002f) discs++;
+				if (colours[f] == ShipGraph.Thruster && Mathf.Abs(m.FaceCentre(f).z) < 2f) nozzleNearMiddle = true;
+				if (colours[f] != ShipGraph.ThrusterHolder) continue;
+				var c = m.FaceCentre(f);
+				var key = (c.x > 0 ? 1 : 0) + (c.z > 0 ? 2 : 0);
+				for (var i = 0; i < m.FaceSize[f]; i++)
+				{
+					var q = m.Positions[m.Corner(f, i)];
+					if (blocks.TryGetValue(key, out var b)) { b.Encapsulate(q); blocks[key] = b; }
+					else blocks[key] = new Bounds(q, Vector3.zero);
+				}
+			}
+
+			// The rear clusters, nozzles included, stay clear of all four engines (each pod's box: 0.55 m round its
+			// axis, from its tail cone to its nose)
+			var rcs = new Bounds();
+			var anyRcs = false;
+			for (var f = 0; f < m.FaceCount; f++)
+			{
+				var c = m.FaceCentre(f);
+				// The rear clusters only: more than 2.9 m out (the engines' nozzles and the cabin's black pedestals are inboard)
+				if (c.z > -2.5f || Mathf.Abs(c.x) < 2.9f) continue;
+				if (colours[f] != ShipGraph.Thruster && colours[f] != ShipGraph.ThrusterHolder && colours[f] != ShipGraph.Black) continue;
+				for (var i = 0; i < m.FaceSize[f]; i++)
+				{
+					var q = m.Positions[m.Corner(f, i)];
+					q.x = Mathf.Abs(q.x);
+					if (anyRcs) rcs.Encapsulate(q); else { rcs = new Bounds(q, Vector3.zero); anyRcs = true; }
+				}
+			}
+
+			Assert.IsTrue(anyRcs);
+			// Each engine sits 2 cm into the hull: the lower one against its flat bottom (the clearance), under it
+			// (not beyond its 2.35 m half width); the upper one on the roof's slope (8.84 m up at x 1.6)
+			var lower = ShipGraph.PodCentres[0];
+			var upper = ShipGraph.PodCentres[1];
+			Assert.AreEqual(ShipGraph.Clearance + 0.02f, lower.y + ShipGraph.PodRadius, 1e-4f);
+			Assert.Less(lower.x, 2.35f, "under the flat bottom");
+			Assert.AreEqual(8.844f - 0.02f, upper.y - ShipGraph.PodRadius, 1e-4f);
+			foreach (var centre in ShipGraph.PodCentres)
+			{
+				var pod = new Bounds(centre + new Vector3(0, 0, 0.3f), new Vector3(2 * ShipGraph.PodRadius, 2 * ShipGraph.PodRadius, 3.9f));
+				Assert.IsFalse(pod.Intersects(rcs), $"the engine at {centre} clear of the rear RCS cluster");
+			}
+
+			Assert.AreEqual(4, blocks.Count, "a cluster at each corner, one per skid");
+			Assert.AreEqual(4 * 5, discs, "five nozzles on each, each with its black disc");
+			Assert.IsFalse(nozzleNearMiddle, "Lague's mid-ship pair are gone");
+			foreach (var kv in blocks)
+			{
+				var side = (kv.Key & 1) == 1 ? 1 : -1;
+				var skidZ = (kv.Key & 2) == 2 ? 5.85f : -5.05f;
+				var b = kv.Value;
+				// At 60% of Lague's: the cube 0.96 m, the flange 1.43 m across its flats and 0.18 m deep, on the hull at x 3.0
+				var k = ShipGraph.RcsScale;
+				Assert.AreEqual(ShipGraph.RcsX * side, b.center.x + side * 0.15f * k, 0.02f, "cluster " + kv.Key + ": cube centred RcsX out, the flange inboard of it");
+				Assert.AreEqual(2.38f * k, b.size.z, 0.02f, "flange across its flats");
+				Assert.AreEqual(3.0f, Mathf.Abs(side > 0 ? b.min.x : b.max.x), 0.01f, "the flange against the hull");
+				// Standing on its skid's struts: both strut tops (2.87 m out, 0.55 m above the clearance) touch it
+				foreach (var dz in new[] { 0.22f, -0.75f })
+				{
+					var top = new Vector3(2.87f * side, ShipGraph.Clearance + 0.55f, skidZ + dz);
+					Assert.Less(Mathf.Sqrt(b.SqrDistance(top)), 0.2f, $"cluster {kv.Key} meets the strut at {top}");
+				}
+			}
+		}
+
+		[Test]
+		public void ShipJointStrapClosesTheGapBetweenCollarAndHull()
+		{
+			var m = ShipEvaluate().Geometry.Mesh;
+			var colours = m.FaceAttrs.Get("color").Colors();
+			// The strap's outer skin: dark faces round the joint, facing away from the nose's axis
+			var inner = float.MaxValue;
+			var zMin = float.MaxValue;
+			var zMax = float.MinValue;
+			for (var f = 0; f < m.FaceCount; f++)
+			{
+				var c = m.FaceCentre(f);
+				if (colours[f] != ShipGraph.Dark || c.z < 4.6f || c.z > 5.6f) continue;
+				var radial = new Vector3(c.x, c.y - ShipGraph.NoseAxisY, 0);
+				if (radial.magnitude < 3.4f || Vector3.Dot(m.FaceNormal(f), radial.normalized) < 0.9f) continue;
+				inner = Mathf.Min(inner, radial.magnitude);
+				for (var i = 0; i < m.FaceSize[f]; i++)
+				{
+					var z = m.Positions[m.Corner(f, i)].z;
+					zMin = Mathf.Min(zMin, z);
+					zMax = Mathf.Max(zMax, z);
+				}
+			}
+
+			Assert.Less(inner, float.MaxValue, "the strap's outer skin");
+			// Every corner of the hull's section, and the collar's back edge, lies inside the strap's skin: no gap
+			var corners = ShipGraph.HullSection.Split(';');
+			foreach (var corner in corners)
+			{
+				var xy = corner.Split(',');
+				var r = new Vector2(float.Parse(xy[0], System.Globalization.CultureInfo.InvariantCulture),
+					float.Parse(xy[1], System.Globalization.CultureInfo.InvariantCulture) + ShipGraph.SectionCentre - ShipGraph.NoseAxisY).magnitude;
+				Assert.Less(r, inner, $"hull corner {corner.Trim()} inside the strap");
+			}
+
+			Assert.Less(3.453f * 1.022f, inner + 0.01f, "the collar's back edge inside the strap");
+			// And it spans the joint (the hull starts and the collar ends at z 5.43)
+			Assert.Less(zMin, 5.43f);
+			Assert.Greater(zMax, 5.43f);
+		}
+
+		/// The iris blades' faces (dark or black, within the ring's depth, facing along the ship) projected onto the
+		/// door's plane, about the door's centre
+		private static List<Vector2[]> ShipBladeTriangles(MeshData m, float doorHeight)
+		{
+			var colours = m.FaceAttrs.Get("color").Colors();
+			var tris = new List<Vector2[]>();
+			for (var f = 0; f < m.FaceCount; f++)
+			{
+				var c = m.FaceCentre(f);
+				// Within 2 m of the door's centre (the lower engines' nozzles sit at this depth further out)
+				if (c.z > -ShipGraph.DoorY + 0.001f || c.z < -ShipGraph.DoorY - 0.4f || new Vector2(c.x, c.y - doorHeight).magnitude > 2f) continue;
+				if (colours[f] != ShipGraph.Dark && colours[f] != ShipGraph.Black) continue;
+				if (Mathf.Abs(m.FaceNormal(f).z) < 0.99f) continue;
+				Vector2 P(int i) { var q = m.Positions[m.Corner(f, i)]; return new Vector2(q.x, q.y - doorHeight); }
+				for (var i = 1; i + 1 < m.FaceSize[f]; i++) tris.Add(new[] { P(0), P(i), P(i + 1) });
+			}
+
+			return tris;
+		}
+
+		private static bool ShipInTriangle(Vector2 p, Vector2[] t)
+		{
+			float S(Vector2 a, Vector2 b, Vector2 c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+			var d1 = S(t[0], t[1], p);
+			var d2 = S(t[1], t[2], p);
+			var d3 = S(t[2], t[0], p);
+			return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+		}
+
+		[Test]
+		public void ShipIrisBladesMatchTheModelsCoverTheDoorAndOpen()
+		{
+			var model = AssetDatabase.LoadAssetAtPath<GameObject>(ShipModelPath);
+			var m = ShipEvaluate().Geometry.Mesh;
+			var doorHeight = ShipGraph.FloorZ + ShipGraph.Aperture;
+			// Each model blade (at its pivot's depth) has the graph's blade over it: the same bounds within 3 cm
+			for (var i = 0; i < 12; i++)
+			{
+				var mf = System.Array.Find(model.GetComponentsInChildren<MeshFilter>(true), x => x.name == "IrisBlade_D_" + i);
+				var real = new Bounds(mf.transform.TransformPoint(mf.sharedMesh.vertices[0]), Vector3.zero);
+				foreach (var v in mf.sharedMesh.vertices) real.Encapsulate(mf.transform.TransformPoint(v));
+				var built = new Bounds();
+				var any = false;
+				foreach (var q in m.Positions)
+				{
+					if (q.z > real.max.z + 0.002f || q.z < real.min.z - 0.002f || new Vector2(q.x, q.y - doorHeight).magnitude > 2f) continue;
+					if (!any) { built = new Bounds(q, Vector3.zero); any = true; }
+					else built.Encapsulate(q);
+				}
+
+				Assert.IsTrue(any, "blade " + i);
+				for (var axis = 0; axis < 2; axis++)
+				{
+					Assert.AreEqual(real.min[axis], built.min[axis], 0.03f, $"blade {i} min {"xy"[axis]}");
+					Assert.AreEqual(real.max[axis], built.max[axis], 0.03f, $"blade {i} max {"xy"[axis]}");
+				}
+			}
+
+			// Shut, the blades cover the whole opening (every point within 1.25 m of the centre)
+			var shut = ShipBladeTriangles(m, doorHeight);
+			for (var x = -1.25f; x <= 1.25f; x += 0.1f)
+			for (var y = -1.25f; y <= 1.25f; y += 0.1f)
+			{
+				var p = new Vector2(x, y);
+				if (p.magnitude > 1.25f) continue;
+				Assert.IsTrue(shut.Exists(t => ShipInTriangle(p, t)), $"the shut iris covers {p}");
+			}
+
+			// Open, they swing clear of the opening: nothing within a metre of the centre
+			var open = ShipBladeTriangles(ShipEvaluate(new Dictionary<string, object> { ["Iris Open"] = 1f }).Geometry.Mesh, doorHeight);
+			for (var a = 0; a < 360; a += 10)
+			for (var r = 0f; r <= 1f; r += 0.1f)
+			{
+				var p = new Vector2(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad)) * r;
+				Assert.IsFalse(open.Exists(t => ShipInTriangle(p, t)), $"the open iris clears {p}");
+			}
+		}
+
+		[Test]
+		public void ShipLadderReachesTheGroundOrStows()
+		{
+			float Foot(float down)
+			{
+				var m = ShipEvaluate(new Dictionary<string, object> { ["Ladder Down"] = down }).Geometry.Mesh;
+				var low = float.MaxValue;
+				foreach (var q in m.Positions)
+					if (Mathf.Abs(q.x) < 0.4f && Mathf.Abs(q.z - ShipGraph.LadderTopZ) < 0.12f && q.y < ShipGraph.LadderTopY) low = Mathf.Min(low, q.y);
+				return low;
+			}
+
+			// Down: its foot bar stops about 0.4 m off the ground (the game's foot clearance); up: one section long
+			Assert.AreEqual(0.36f, Foot(1), 0.03f);
+			Assert.AreEqual(ShipGraph.LadderTopY - ShipGraph.LadderSection - 0.04f, Foot(0), 0.03f);
+		}
+
+		[Test]
+		public void ShipConsoleFitsInsideTheWindscreenAndFacesTheSeat()
+		{
+			var m = ShipEvaluate().Geometry.Mesh;
+			var colours = m.FaceAttrs.Get("color").Colors();
+			// The window's inner skin: its radius from the nose's axis at each z (the profile, linearly between points)
+			var profile = new List<Vector2>();
+			foreach (var point in ShipGraph.WindowInner.Split(';'))
+			{
+				var v = point.Split(',');
+				profile.Add(new Vector2(float.Parse(v[2], System.Globalization.CultureInfo.InvariantCulture), float.Parse(v[0], System.Globalization.CultureInfo.InvariantCulture)));
+			}
+
+			float GlassRadius(float z)
+			{
+				if (z <= profile[0].x) return 99;
+				for (var i = 0; i + 1 < profile.Count; i++)
+				{
+					if (z < profile[i].x || z > profile[i + 1].x) continue;
+					return Mathf.Lerp(profile[i].y, profile[i + 1].y, (z - profile[i].x) / Mathf.Max(1e-5f, profile[i + 1].x - profile[i].x));
+				}
+
+				return 0;
+			}
+
+			var consoleFaces = 0;
+			var slopeArea = 0f;
+			for (var f = 0; f < m.FaceCount; f++)
+			{
+				if (colours[f] != ShipGraph.Terminal) continue;
+				var c = m.FaceCentre(f);
+				if (c.z < 7.5f) continue;                  // the front console, not the stations'
+				consoleFaces++;
+				for (var i = 0; i < m.FaceSize[f]; i++)
+				{
+					var q = m.Positions[m.Corner(f, i)];
+					var r = new Vector2(q.x, q.y - ShipGraph.NoseAxisY).magnitude;
+					Assert.Less(r, GlassRadius(q.z) - 0.01f, $"console point {q} inside the glass");
+				}
+
+				// The face towards the seat leans back to face the pilot's eyes (up and aft)
+				var n = m.FaceNormal(f);
+				if (n.y > 0.75f && n.z < -0.45f) slopeArea += m.FaceArea(f);      // the original's face: 33.7 degrees from level, towards the seat
+			}
+
+			Assert.Greater(consoleFaces, 5);
+			Assert.Greater(slopeArea, 2.5f, "a sloped face across most of the console's width");
+		}
+
+		[Test]
+		public void ShipFloorIsEvenAndMeetsTheWallsAllTheWay()
+		{
+			var m = ShipEvaluate().Geometry.Mesh;
+			var colours = m.FaceAttrs.Get("color").Colors();
+			// The floor's top faces, projected onto the floor (x, z)
+			var tops = new List<Vector2[]>();
+			for (var f = 0; f < m.FaceCount; f++)
+			{
+				if (colours[f] != ShipGraph.Floor || m.FaceNormal(f).y < 0.99f) continue;
+				Assert.AreEqual(ShipGraph.FloorTop, m.FaceCentre(f).y, 1e-3f, "one level floor");
+				Vector2 P(int i) { var q = m.Positions[m.Corner(f, i)]; return new Vector2(q.x, q.z); }
+				for (var i = 1; i + 1 < m.FaceSize[f]; i++) tops.Add(new[] { P(0), P(i), P(i + 1) });
+			}
+
+			// The width of the inside at floor height: the hull's inner section aft of the nose, the nose's inside
+			// (the collar's and window's inner skins, 3 cm in) forward of it
+			var dy = ShipGraph.NoseAxisY - ShipGraph.FloorTop;
+			float NoseHalfWidth(float z, float radiusFactor = 1)
+			{
+				var points = ShipGraph.CabinNoseProfile.Split(';');
+				for (var i = 1; i + 1 < points.Length; i++)
+				{
+					float V(string p, int k) => float.Parse(p.Split(',')[k], System.Globalization.CultureInfo.InvariantCulture);
+					float z0 = V(points[i], 2), z1 = V(points[i + 1], 2);
+					if (z < z0 || z > z1 || z1 <= z0) continue;
+					var r = Mathf.Lerp(V(points[i], 0), V(points[i + 1], 0), (z - z0) / (z1 - z0)) * radiusFactor;
+					return r > dy ? Mathf.Sqrt(r * r - dy * dy) : 0;
+				}
+
+				return 0;
+			}
+
+			// Wall to wall: points 6 cm in from the walls, all along the cabin and into the nose, are on the floor
+			var covered = 0;
+			for (var z = -6.2f; z < 8.6f; z += 0.25f)
+			{
+				// (the nose's solid has 16 flat sides, each up to 2% inside the round profile)
+				var half = z < ShipGraph.NoseFloorStart ? 2.2f : NoseHalfWidth(z, Mathf.Cos(Mathf.PI / 16)) - 0.06f;
+				if (half < 0.3f) continue;
+				foreach (var x in new[] { -half, 0, half })
+				{
+					var p = new Vector2(x, z);
+					Assert.IsTrue(tops.Exists(t => ShipInTriangle(p, t)), $"floor under {p}");
+					covered++;
+				}
+			}
+
+			Assert.Greater(covered, 150);
+			// And none of it pokes out through the nose's walls
+			for (var f = 0; f < m.FaceCount; f++)
+			{
+				if (colours[f] != ShipGraph.Floor) continue;
+				for (var i = 0; i < m.FaceSize[f]; i++)
+				{
+					var q = m.Positions[m.Corner(f, i)];
+					if (q.z > ShipGraph.NoseFloorStart + 0.2f) Assert.LessOrEqual(Mathf.Abs(q.x), NoseHalfWidth(q.z) + 0.02f, $"floor point {q} inside the nose");
+				}
+			}
+		}
+
+		[Test]
+		public void ShipBellyAndHeadlightMatchTheModels()
+		{
+			var model = AssetDatabase.LoadAssetAtPath<GameObject>(ShipModelPath);
+			var m = ShipEvaluate().Geometry.Mesh;
+			var colours = m.FaceAttrs.Get("color").Colors();
+			Bounds Model(string name)
+			{
+				var mf = System.Array.Find(model.GetComponentsInChildren<MeshFilter>(true), x => x.name == name);
+				var b = new Bounds(mf.transform.TransformPoint(mf.sharedMesh.vertices[0]), Vector3.zero);
+				foreach (var v in mf.sharedMesh.vertices) b.Encapsulate(mf.transform.TransformPoint(v));
+				return b;
+			}
+
+			Bounds Graph(System.Func<Color, Vector3, bool> which)
+			{
+				var any = false;
+				var b = new Bounds();
+				// Point by point: a face of another part can reach into the region from outside it
+				for (var f = 0; f < m.FaceCount; f++)
+				{
+					for (var i = 0; i < m.FaceSize[f]; i++)
+					{
+						var q = m.Positions[m.Corner(f, i)];
+						if (!which(colours[f], q)) continue;
+						if (!any) { b = new Bounds(q, Vector3.zero); any = true; }
+						else b.Encapsulate(q);
+					}
+				}
+
+				Assert.IsTrue(any);
+				return b;
+			}
+
+			void Same(Bounds real, Bounds built, float tolerance, string what)
+			{
+				for (var axis = 0; axis < 3; axis++)
+				{
+					Assert.AreEqual(real.min[axis], built.min[axis], tolerance, $"{what} min {"xyz"[axis]}");
+					Assert.AreEqual(real.max[axis], built.max[axis], tolerance, $"{what} max {"xyz"[axis]}");
+				}
+			}
+
+			Same(Model("Belly"), Graph((c, p) => c == ShipGraph.Dark && p.z > 1.55f && p.z < 4.745f && p.y < 3.95f && Mathf.Abs(p.x) < 2.7f && p.y > 2.4f), 0.03f, "belly");
+			Same(Model("Cube"), Graph((c, p) => c == ShipGraph.HeadlightCase), 0.03f, "headlight case");
+			// The pilot seat: pedestal, cushion and leaning back within 6 cm of the model's (the cushion's soft edges)
+			Same(Model("Cube.013"), Graph((c, p) => c == ShipGraph.Seat && p.z > 5.4f && p.z < 7.3f && Mathf.Abs(p.x) < 0.8f), 0.06f, "pilot seat");
+			var cushion = Graph((c, p) => c == ShipGraph.Seat && p.z > 5.4f && p.z < 7.3f && Mathf.Abs(p.x) < 0.8f && p.y > 4.6f && p.y < 4.75f);
+			Assert.AreEqual(1.38f, cushion.size.x, 0.05f, "the cushion wider than the pedestal");
+			var backTop = Graph((c, p) => c == ShipGraph.Seat && p.z > 5.4f && p.z < 6f && Mathf.Abs(p.x) < 0.8f && p.y > 5.75f);
+			Assert.AreEqual(5.55f, backTop.min.z, 0.06f, "the back leans back");
+			Same(Model("Circle.002"), Graph((c, p) => c == ShipGraph.HeadlightRim || c == ShipGraph.HeadlightLens), 0.03f, "headlight rim and lens");
+			// The belly's underside slopes up at its back: 3.0 m up at z 1.65, 2.5 m from z 3.3 forward
+			var aft = Graph((c, p) => c == ShipGraph.Dark && p.z > 1.55f && p.z < 1.7f && Mathf.Abs(p.x) < 2.7f && p.y > 2.4f && p.y < 3.95f);
+			Assert.AreEqual(3.009f, aft.min.y, 0.03f);
+		}
+
+		[Test]
+		public void ShipCeilingLightsAndWallFittingMatchTheModels()
+		{
+			var model = AssetDatabase.LoadAssetAtPath<GameObject>(ShipModelPath);
+			var r = ShipEvaluate();
+			var m = r.Geometry.Mesh;
+			var colours = m.FaceAttrs.Get("color").Colors();
+			Bounds Model(string name)
+			{
+				var mf = System.Array.Find(model.GetComponentsInChildren<MeshFilter>(true), x => x.name == name);
+				var b = new Bounds(mf.transform.TransformPoint(mf.sharedMesh.vertices[0]), Vector3.zero);
+				foreach (var v in mf.sharedMesh.vertices) b.Encapsulate(mf.transform.TransformPoint(v));
+				return b;
+			}
+
+			Bounds Of(System.Func<Color, Vector3, bool> which)
+			{
+				var any = false;
+				var b = new Bounds();
+				for (var f = 0; f < m.FaceCount; f++)
+				for (var i = 0; i < m.FaceSize[f]; i++)
+				{
+					var q = m.Positions[m.Corner(f, i)];
+					if (!which(colours[f], q)) continue;
+					if (!any) { b = new Bounds(q, Vector3.zero); any = true; }
+					else b.Encapsulate(q);
+				}
+
+				Assert.IsTrue(any);
+				return b;
+			}
+
+			// The panels span the model's light strip (within 5 cm), and every run has a real lamp under it
+			var strip = Model("Hull.003");
+			var panels = Of((c, q) => c == ShipGraph.CeilingPanel);
+			for (var axis = 0; axis < 3; axis++)
+			{
+				Assert.AreEqual(strip.min[axis], panels.min[axis], 0.05f, "ceiling panels min " + "xyz"[axis]);
+				Assert.AreEqual(strip.max[axis], panels.max[axis], 0.05f, "ceiling panels max " + "xyz"[axis]);
+			}
+
+			var lamps = GeometryOutput.From(r).Lights.FindAll(l => l.Position.y > 8f && l.Position.y < 9f);
+			Assert.AreEqual(ShipGraph.CeilingRuns.Length, lamps.Count, "a real lamp under each run of panels");
+			// The wall fitting: the model's cabinet (Hull.006, which starts inside the wall) and its round top
+			var cabinet = Model("Hull.006");
+			var built = Of((c, q) => q.x < -1.8f && q.x > -2.8f && q.y > 3.8f && q.y < 5f && q.z > 3.1f && q.z < 4f && (c == ShipGraph.Hull || c == ShipGraph.White));
+			Assert.AreEqual(cabinet.max.x, built.max.x, 0.03f, "the cabinet reaches into the cabin as far as the model's");
+			Assert.AreEqual(cabinet.min.z, built.min.z, 0.03f);
+			Assert.AreEqual(cabinet.max.z, built.max.z, 0.03f);
+			Assert.AreEqual(Model("Circle.004").max.y, built.max.y, 0.02f, "the disc on top");
+		}
+
+		[Test]
+		public void ShipStationsHaveTheModelsScreenAndOverheadCabinet()
+		{
+			var model = AssetDatabase.LoadAssetAtPath<GameObject>(ShipModelPath);
+			var mf = System.Array.Find(model.GetComponentsInChildren<MeshFilter>(true), x => x.name == "Console_Comms");
+			var names = mf.GetComponent<MeshRenderer>().sharedMaterials;
+			var verts = mf.sharedMesh.vertices;
+			Bounds Sub(string material)
+			{
+				var s = System.Array.FindIndex(names, x => x.name == material);
+				var idx = mf.sharedMesh.GetIndices(s);
+				var b = new Bounds(mf.transform.TransformPoint(verts[idx[0]]), Vector3.zero);
+				foreach (var i in idx) b.Encapsulate(mf.transform.TransformPoint(verts[i]));
+				return b;
+			}
+
+			var m = ShipEvaluate().Geometry.Mesh;
+			var colours = m.FaceAttrs.Get("color").Colors();
+			Bounds Built(System.Func<Color, Vector3, bool> which)
+			{
+				var any = false;
+				var b = new Bounds();
+				for (var f = 0; f < m.FaceCount; f++)
+				for (var i = 0; i < m.FaceSize[f]; i++)
+				{
+					var q = m.Positions[m.Corner(f, i)];
+					if (!which(colours[f], q)) continue;
+					if (!any) { b = new Bounds(q, Vector3.zero); any = true; }
+					else b.Encapsulate(q);
+				}
+
+				Assert.IsTrue(any);
+				return b;
+			}
+
+			// The comms station (port, z -0.7 to 1.3): its screen and its overhead cabinet where the model's are
+			var near = new System.Func<Vector3, bool>(q => q.x < -1.3f && q.z > -0.8f && q.z < 1.4f);
+			var screen = Built((c, q) => c == ShipGraph.Screen && near(q));
+			var cabinet = Built((c, q) => c == ShipGraph.Hull && near(q) && q.y > 5.6f && q.x > -2.9f);
+			foreach (var (real, built, what, tolerance) in new[] { (Sub("Screen"), screen, "screen", 0.06f), (Sub("Hull"), cabinet, "cabinet", 0.03f) })
+			for (var axis = 0; axis < 3; axis++)
+			{
+				Assert.AreEqual(real.min[axis], built.min[axis], tolerance, $"{what} min {"xyz"[axis]}");
+				Assert.AreEqual(real.max[axis], built.max[axis], tolerance, $"{what} max {"xyz"[axis]}");
+			}
+		}
+
+		[Test]
+		public void ShipInteriorPiecesAreWhereTheModelsAre()
+		{
+			var m = ShipEvaluate().Geometry.Mesh;
+			// Every piece of the model's lockers, cat shelves, ducts, hangers and starboard fittings has graph geometry
+			// filling the same box (within 3 cm): the graph's points inside the piece's box, grown 2 cm, span it
+			var checkedPieces = 0;
+			foreach (var part in new[] { "Lockers", "CatShelf_P", "CatShelf_S", "Overhead", "Cube.012" })
+			{
+				foreach (var piece in ModelPieces.Split(ShipModelPath, part))
+				{
+					// The ribs are swept round the inner skin rather than copied plate by plate (checked below)
+					if (part == "Overhead" && piece.Bounds.size.z > 0.1f && piece.Bounds.size.z < 0.2f) continue;
+					var grown = piece.Bounds;
+					grown.Expand(0.04f);
+					var any = false;
+					var built = new Bounds();
+					foreach (var q in m.Positions)
+					{
+						if (!grown.Contains(q)) continue;
+						if (!any) { built = new Bounds(q, Vector3.zero); any = true; }
+						else built.Encapsulate(q);
+					}
+
+					Assert.IsTrue(any, $"{part} piece at {piece.Bounds.center} ({piece.Material})");
+					for (var axis = 0; axis < 3; axis++)
+					{
+						Assert.AreEqual(piece.Bounds.min[axis], built.min[axis], 0.03f, $"{part} piece at {piece.Bounds.center} min {"xyz"[axis]}");
+						Assert.AreEqual(piece.Bounds.max[axis], built.max[axis], 0.03f, $"{part} piece at {piece.Bounds.center} max {"xyz"[axis]}");
+					}
+
+					checkedPieces++;
+				}
+			}
+
+			// Lockers 14, starboard shelf 38, port shelf 63, overhead 8 (its 18 rib plates aside), wall fittings 4
+			Assert.AreEqual(127, checkedPieces);
+			// The ribs: dark frames at each of the model's rib positions, reaching right round the cabin
+			var colours = m.FaceAttrs.Get("color").Colors();
+			foreach (var z in ShipGraph.RibZ)
+			{
+				var rib = new Bounds();
+				var any = false;
+				for (var f = 0; f < m.FaceCount; f++)
+				{
+					if (colours[f] != ShipGraph.Dark) continue;
+					for (var i = 0; i < m.FaceSize[f]; i++)
+					{
+						var q = m.Positions[m.Corner(f, i)];
+						if (Mathf.Abs(q.z - z) > 0.08f || Mathf.Abs(q.x) > 3.4f) continue;
+						if (!any) { rib = new Bounds(q, Vector3.zero); any = true; }
+						else rib.Encapsulate(q);
+					}
+				}
+
+				Assert.IsTrue(any, "rib at " + z);
+				Assert.Greater(rib.size.x, 5.5f, "the rib reaches both walls");
+				Assert.Greater(rib.max.y, 8.9f, "and over the ceiling");
+			}
+		}
+
+		[Test]
+		public void ShipHullBandsAreWhereTheModelsAre()
+		{
+			var m = ShipEvaluate().Geometry.Mesh;
+			var colours = m.FaceAttrs.Get("color").Colors();
+			Bounds? Built(Bounds within, Color colour)
+			{
+				within.Expand(0.04f);
+				Bounds? b = null;
+				for (var f = 0; f < m.FaceCount; f++)
+				{
+					if (colours[f] != colour) continue;
+					for (var i = 0; i < m.FaceSize[f]; i++)
+					{
+						var q = m.Positions[m.Corner(f, i)];
+						if (!within.Contains(q)) continue;
+						if (b == null) b = new Bounds(q, Vector3.zero);
+						else { var g = b.Value; g.Encapsulate(q); b = g; }
+					}
+				}
+
+				return b;
+			}
+
+			// The three bands round the hull: each piece of the model's Hull.002 and Hull.004 has a band filling it
+			var bands = 0;
+			foreach (var part in new[] { "Hull.002", "Hull.004" })
+			foreach (var piece in ModelPieces.Split(ShipModelPath, part))
+			{
+				var built = Built(piece.Bounds, ShipGraph.HullSupport);
+				Assert.IsTrue(built.HasValue, $"a band at z {piece.Bounds.center.z:0.00}");
+				for (var axis = 0; axis < 3; axis++)
+				{
+					Assert.AreEqual(piece.Bounds.min[axis], built.Value.min[axis], 0.05f, $"band at z {piece.Bounds.center.z:0.00} min {"xyz"[axis]}");
+					Assert.AreEqual(piece.Bounds.max[axis], built.Value.max[axis], 0.05f, $"band at z {piece.Bounds.center.z:0.00} max {"xyz"[axis]}");
+				}
+
+				bands++;
+			}
+
+			Assert.AreEqual(3, bands);
+		}
+
+		[Test]
+		public void ShipStationConsolesMatchTheModelsPieceByPiece()
+		{
+			var m = ShipEvaluate().Geometry.Mesh;
+			var compared = 0;
+			foreach (var part in new[] { "Console_Comms", "Console_Telescope", "Console_Engineering" })
+			{
+				foreach (var piece in ModelPieces.Split(ShipModelPath, part))
+				{
+					// The black base hidden under the desk, and the comms console's tiny bracket, aren't built
+					if (piece.Bounds.size.y < 0.11f && piece.Bounds.size.x > 0.8f || piece.Material.StartsWith("Hull Support") && piece.Bounds.size.y < 0.1f) continue;
+					var grown = piece.Bounds;
+					grown.Expand(0.04f);
+					var any = false;
+					var built = new Bounds();
+					foreach (var q in m.Positions)
+					{
+						if (!grown.Contains(q)) continue;
+						if (!any) { built = new Bounds(q, Vector3.zero); any = true; }
+						else built.Encapsulate(q);
+					}
+
+					Assert.IsTrue(any, $"{part}: {piece.Material} at {piece.Bounds.center}");
+					for (var axis = 0; axis < 3; axis++)
+					{
+						Assert.AreEqual(piece.Bounds.min[axis], built.min[axis], 0.04f, $"{part}: {piece.Material} at {piece.Bounds.center} min {"xyz"[axis]}");
+						Assert.AreEqual(piece.Bounds.max[axis], built.max[axis], 0.04f, $"{part}: {piece.Material} at {piece.Bounds.center} max {"xyz"[axis]}");
+					}
+
+					compared++;
+				}
+			}
+
+			Assert.Greater(compared, 30);
+		}
+
+		[Test]
+		public void ShipCockpitControlsExtinguisherAndSeamsAreWhereTheModelsAre()
+		{
+			var model = AssetDatabase.LoadAssetAtPath<GameObject>(ShipModelPath);
+			var m = ShipEvaluate().Geometry.Mesh;
+			// Each control on the pilot's console, the extinguisher as a whole and the floor's seams: graph geometry
+			// filling the model's box for each (within 6 cm: dials, balls and the hose are approximated)
+			var parts = new List<string> { "Cube.002", "Cube.003", "Cube.004", "Cube.005", "Cube.006", "Cube.007", "Cube.008", "Cube.009", "Cube.010", "Cube.011",
+				"Cylinder.002", "Cylinder.003", "Cylinder.004", "Cylinder.005", "Cylinder.006", "Icosphere", "Sphere.002", "Sphere.003", "Fire extinguisher" };
+			var boxes = new List<(string, Bounds)>();
+			foreach (var part in parts)
+			{
+				var mf = System.Array.Find(model.GetComponentsInChildren<MeshFilter>(true), x => x.name == part);
+				var b = new Bounds(mf.transform.TransformPoint(mf.sharedMesh.vertices[0]), Vector3.zero);
+				foreach (var v in mf.sharedMesh.vertices) b.Encapsulate(mf.transform.TransformPoint(v));
+				boxes.Add((part, b));
+			}
+
+			foreach (var piece in ModelPieces.Split(ShipModelPath, "CabinFloor"))
+				if (piece.Material == "Dark") boxes.Add(("floor seam", piece.Bounds));
+			Assert.AreEqual(parts.Count + 9, boxes.Count, "nine floor seams");
+			foreach (var (name, box) in boxes)
+			{
+				var grown = box;
+				grown.Expand(0.06f);
+				var any = false;
+				var built = new Bounds();
+				foreach (var q in m.Positions)
+				{
+					if (!grown.Contains(q)) continue;
+					if (!any) { built = new Bounds(q, Vector3.zero); any = true; }
+					else built.Encapsulate(q);
+				}
+
+				Assert.IsTrue(any, $"{name} at {box.center}");
+				for (var axis = 0; axis < 3; axis++)
+				{
+					Assert.AreEqual(box.min[axis], built.min[axis], 0.06f, $"{name} min {"xyz"[axis]}");
+					Assert.AreEqual(box.max[axis], built.max[axis], 0.06f, $"{name} max {"xyz"[axis]}");
+				}
+			}
+		}
+
+		[Test]
+		public void ShipPlatesAndProfilesAreSolidFromBothSides()
+		{
+			var m = ShipEvaluate().Geometry.Mesh;
+			var colours = m.FaceAttrs.Get("color").Colors();
+			// The shut iris has faces towards the cabin too (it once showed the outside through it from within), and the
+			// belly has both its side faces (a side profile is filled, thickened, and closed on its first side)
+			var bladeInward = 0;
+			var bellyPort = 0;
+			var bellyStarboard = 0;
+			var doorHeight = ShipGraph.FloorZ + ShipGraph.Aperture;
+			for (var f = 0; f < m.FaceCount; f++)
+			{
+				var c = m.FaceCentre(f);
+				var n = m.FaceNormal(f);
+				if (colours[f] == ShipGraph.Dark && c.z < -ShipGraph.DoorY && c.z > -ShipGraph.DoorY - 0.4f && new Vector2(c.x, c.y - doorHeight).magnitude < 1.5f && n.z > 0.99f) bladeInward++;
+				if (colours[f] == ShipGraph.Dark && c.z > 1.7f && c.z < 4.7f && c.y > 2.6f && c.y < 3.8f)
+				{
+					if (n.x < -0.99f && c.x < -2.5f) bellyPort++;
+					if (n.x > 0.99f && c.x > 2.5f) bellyStarboard++;
+				}
+			}
+
+			Assert.GreaterOrEqual(bladeInward, 12, "each blade has a face towards the cabin");
+			Assert.Greater(bellyPort, 0, "the belly's port side");
+			Assert.Greater(bellyStarboard, 0, "the belly's starboard side");
+		}
+
+		[Test]
+		public void ShipMatchesTheModelsBounds()
+		{
+			// The graph's ship should fill the same box as Ship.fbx: skids to dish, nose to tail, thruster to thruster
+			var model = ShipModelBounds();
+			var ship = ShipEvaluate().Geometry.Bounds();
+			const float tolerance = 0.35f;
+			var report = $"model {model.min:F2} {model.max:F2}, graph {ship.min:F2} {ship.max:F2}";
+			for (var axis = 0; axis < 3; axis++)
+			{
+				Assert.AreEqual(model.min[axis], ship.min[axis], tolerance, "min " + axis + ": " + report);
+				Assert.AreEqual(model.max[axis], ship.max[axis], tolerance, "max " + axis + ": " + report);
+			}
+		}
+
+		[Test]
+		public void ShipDoorOpeningIsClearFor2_6Metres()
+		{
+			// Nothing of the transom inside the 1.3 m aperture, and the opening's wall right on it
+			var m = ShipEvaluate().Geometry.Mesh;
+			var radii = ShipTransomRadii(m, ShipDoorZ, ShipDoorY);
+			Assert.Greater(radii.Count, 20, "faces in the transom band");
+			var wall = 0;
+			foreach (var r in radii)
+			{
+				Assert.Greater(r, ShipGraph.Aperture - 0.05f, "a transom face intrudes into the door opening");
+				if (r < ShipGraph.Aperture + 0.05f) wall++;
+			}
+
+			Assert.GreaterOrEqual(wall, 12, "the opening's wall (a 24-gon cylinder cut) is missing");
+		}
+
+		[Test]
+		public void ShipDoorRadiusInputResizesTheOpening()
+		{
+			var m = ShipEvaluate(new Dictionary<string, object> { ["Door Radius"] = 1.0f }).Geometry.Mesh;
+			var radii = ShipTransomRadii(m, ShipDoorZ, ShipGraph.FloorZ + 1.0f);
+			var wall = 0;
+			foreach (var r in radii)
+			{
+				Assert.Greater(r, 0.95f, "a transom face intrudes into the smaller opening");
+				if (r < 1.05f) wall++;
+			}
+
+			Assert.GreaterOrEqual(wall, 12, "the smaller opening's wall is missing");
+		}
+
+		[Test]
+		public void ShipHullLengthInputStretchesTheTail()
+		{
+			var standard = ShipEvaluate().Geometry.Bounds();
+			var longer = ShipEvaluate(new Dictionary<string, object> { ["Hull Length"] = ShipGraph.HullLength + 2.17f }).Geometry;
+			var bounds = longer.Bounds();
+			Assert.AreEqual(standard.max.z, bounds.max.z, 0.01f, "the nose stays put");
+			Assert.AreEqual(standard.min.z - 2.17f, bounds.min.z, 0.05f, "the rear skids move back with the tail");
+			// The door opening moved back with the transom: its wall is at the new plane and gone from the old
+			int Wall(float z)
+			{
+				var n = 0;
+				foreach (var r in ShipTransomRadii(longer.Mesh, z, ShipDoorY)) if (Mathf.Abs(r - ShipGraph.Aperture) < 0.05f) n++;
+				return n;
+			}
+
+			Assert.GreaterOrEqual(Wall(ShipDoorZ - 2.17f), 12, "the door opening is at the new tail");
+			Assert.AreEqual(0, Wall(ShipDoorZ), "no door opening left at the old transom plane");
+		}
+
+		[Test]
+		public void ShipGroundClearanceInputLiftsTheBodyOnItsLegs()
+		{
+			var standard = ShipEvaluate().Geometry.Bounds();
+			var lifted = ShipEvaluate(new Dictionary<string, object> { ["Ground Clearance"] = ShipGraph.Clearance + 1.4f }).Geometry.Bounds();
+			Assert.AreEqual(standard.min.y, lifted.min.y, 0.01f, "the skids stay on the ground");
+			Assert.AreEqual(standard.max.y + 1.4f, lifted.max.y, 0.01f, "the body rises by the extra clearance");
+		}
+
+		[Test]
+		public void ShipSeatsSitWhereTheModelsAre()
+		{
+			// Each station's seat pan top lies under the model's Seat_*_Point (the seated eye, 1.17 m over the floor)
+			var m = ShipEvaluate().Geometry.Mesh;
+			foreach (var name in new[] { "Telescope", "Comms", "Engineering" })
+			{
+				var eye = ShipModelPoint("Seat_" + name + "_Point");
+				var want = new Vector3(eye.x, ShipGraph.FloorZ + 0.5f, eye.z);
+				var best = float.MaxValue;
+				for (var f = 0; f < m.FaceCount; f++)
+				{
+					if (m.FaceNormal(f).y < 0.99f) continue;
+					best = Mathf.Min(best, (m.FaceCentre(f) - want).magnitude);
+				}
+
+				Assert.Less(best, 0.1f, $"{name}: no seat pan top near {want:F2} (nearest {best:F2} m)");
+			}
+		}
+
+		[Test]
+		public void ShipEvaluatesWithinItsSafetyNet()
+		{
+			// Majeric (2026-09-30): "don't worry about build time... we'll optimize later". Until the caching item is
+			// done this is only a safety net against something going badly wrong (it was 50, then 60 ms; the ship
+			// builds in about 70 ms now)
+			long best = long.MaxValue;
+			var faces = 0;
+			for (var i = 0; i < 3; i++) faces = ShipEvaluate(null, ms => best = System.Math.Min(best, ms)).Geometry.Mesh.FaceCount;
+			Assert.Less(best, 250, $"ship evaluation took {best} ms for {faces} faces");
+		}
+
+		[Test]
+		public void ShipHullTubeAndNoseAreClosedAndFaceOut()
+		{
+			// The nose loft (per-point radii along a Curve From Points spine, capped) is a closed solid facing out
+			var r = Run(b =>
+			{
+				var section = b.Node("Curve/Curve From Points").Setting("Cyclic", true).Set("Points", ShipGraph.HullSection);
+				var spine = b.Node("Curve/Curve From Points").Set("Points", "0,6.5,5.43,1; 0,6.5,5.6,1.08; 0,6.5,8.2,0.95; 0,6.5,8.9,0.72; 0,6.5,9.18,0.35");
+				b.Output(b.Node("Curve/Curve to Mesh").Set("Fill Caps", true).From(spine, "Curve", "Curve").From(section, "Curve", "Profile Curve"), "Mesh");
+			});
+			var m = r.Geometry.Mesh;
+			ModellingAssertClosed(m);
+			Assert.Greater(ModellingVolume(m), 100, "the nose has volume");
+			for (var f = 0; f < m.FaceCount; f++)
+			{
+				var c = m.FaceCentre(f);
+				var axis = new Vector3(0, ShipGraph.SectionCentre, Mathf.Clamp(c.z, 5.5f, 9.1f));
+				Assert.Greater(Vector3.Dot(m.FaceNormal(f), c - axis), 0, "face " + f + " at " + c + " points in");
+			}
+		}
+
+		[Test]
+		public void CurveFromPointsReadsPointsAndRadii()
+		{
+			var r = Run(b => b.Output(b.Node("Curve/Curve From Points").Setting("Cyclic", true).Set("Points", "0,0; 2,0,0; 2,1,0,0.5;\n 0,1,0"), "Curve"));
+			var c = r.Geometry.Curves;
+			Assert.AreEqual(1, c.SplineCount);
+			Assert.AreEqual(4, c.PointCount);
+			Assert.IsTrue(c.Cyclic[0]);
+			Assert.AreEqual(new Vector3(2, 1, 0), c.Point(0, 2));
+			var radius = c.PointAttrs.Get("radius").Floats();
+			Assert.AreEqual(1f, radius[0], "points without a radius get 1");
+			Assert.AreEqual(0.5f, radius[2]);
+		}
+
+		[Test]
+		public void QuadrilateralSweptRoundACircleMakesARingFacingOut()
+		{
+			var r = Run(b =>
+			{
+				var circle = b.Node("Curve/Curve Circle").Set("Resolution", 16).Set("Radius", 2f);
+				var profile = b.Node("Curve/Quadrilateral").Set("Width", 0.5f).Set("Height", 0.3f);
+				b.Output(b.Node("Curve/Curve to Mesh").From(circle, "Curve", "Curve").From(profile, "Curve", "Profile Curve"), "Mesh");
+			});
+			var m = r.Geometry.Mesh;
+			Assert.AreEqual(64, m.FaceCount);
+			ModellingAssertClosed(m);
+			var bounds = r.Geometry.Bounds();
+			Assert.AreEqual(2.25f, bounds.max.x, 1e-4f, "outer radius");
+			Assert.AreEqual(0.15f, bounds.max.y, 1e-4f, "half the section height");
+			for (var f = 0; f < m.FaceCount; f++)
+			{
+				var c = m.FaceCentre(f);
+				var ring = new Vector3(c.x, 0, c.z).normalized * 2;
+				Assert.Greater(Vector3.Dot(m.FaceNormal(f), c - ring), 0, "face " + f + " at " + c + " points into the ring's tube");
+			}
+		}
+
+		[Test]
+		public void MirrorKeepsBothSidesFacingOutAndMovesColliders()
+		{
+			var r = Run(b =>
+			{
+				var box = ModellingBox(b, Vector3.one, new Vector3(2, 0, 0), Color.white);
+				var collider = b.Node("Geometry/Box Collider").From(box, "Geometry", "Geometry");
+				b.Output(b.Node("Mesh/Mirror").From(collider, "Geometry", "Geometry"));
+			});
+			var m = r.Geometry.Mesh;
+			Assert.AreEqual(12, m.FaceCount);
+			for (var f = 0; f < m.FaceCount; f++)
+			{
+				var c = m.FaceCentre(f);
+				var centre = new Vector3(c.x > 0 ? 2 : -2, 0, 0);
+				Assert.Greater(Vector3.Dot(m.FaceNormal(f), c - centre), 0, "face " + f + " at " + c + " points in");
+			}
+
+			Assert.AreEqual(2, r.Geometry.Colliders.Count);
+			var xs = new List<float>();
+			foreach (var c in r.Geometry.Colliders)
+			{
+				var box = (BoxColliderData)c;
+				xs.Add(box.Transform.MultiplyPoint3x4(box.Centre).x);
+			}
+
+			xs.Sort();
+			Assert.AreEqual(-2f, xs[0], 1e-4f);
+			Assert.AreEqual(2f, xs[1], 1e-4f);
+		}
+	}
+}
