@@ -2,6 +2,8 @@
 # Runs the physics regression tests (Assets/Scripts/Game/Debug/PhysicsTests.cs) in the open Unity Editor, in play
 # mode in the open scene. usage: tools/physics-tests.sh [name filter]
 cd "$(dirname "$0")/.."
+# Hold the shared editor for the whole run (tools/unity.py's lock); others wait in line
+[ -z "$EDITOR_LOCK_HELD" ] && exec python tools/unity.py locked "physics tests" -- bash "tools/physics-tests.sh" "$@"
 unity command editor_stop --no-banner >/dev/null 2>&1
 sleep 3
 unity command editor_play --no-banner >/dev/null 2>&1
