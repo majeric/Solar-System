@@ -1,0 +1,58 @@
+---
+name: solar-system-facts
+description: Quick reference numbers for Heliopause's solar system (LargeSolarSystem.unity) - bodies' radii and distances, moons, gravity, day lengths, the asteroid belt, the space elevator, Fair Weather's ring, the ship. Use when answering Majeric's questions about sizes, distances or scale, or sanity-checking a number.
+---
+
+# Solar system facts
+
+Measured in play on 2026-09-29 (centre to centre; orbits aren't perfect circles, so distances drift). Check live with
+eval if precision matters.
+
+## Bodies (radius; distance from the sun)
+
+| Body | Radius | From the sun |
+|---|---|---|
+| Sun | 45 km | 0 |
+| Icey Twin, Fiery Twin (orbit each other) | 9 km each | 468 km, 496 km |
+| Fair Weather (ring habitat) | 1.54 km | 660 km |
+| Humble Abode (home) | 6 km | 979 km |
+| Cyclops | 15 km | 1,992 km |
+| Sleeping Giant | 30 km | 6,502 km |
+| Ember | 40 km | 20,001 km |
+
+Moons: Constant Companion (1.5 km) 25 km from Humble Abode; Tumbling Bean (1.2 km) 66 km and Watchful Eye (2.7 km)
+136 km from Cyclops; Lullaby (2.4 km) 90 km, Nightcap (3.4 km) 160 km, Pillow (1.6 km) 280 km from Sleeping Giant.
+
+From Humble Abode the sun is 5.3 degrees across, Constant Companion 3.4, Cyclops 1.7 at its closest: the system is
+compact for its sizes.
+
+## Humble Abode
+
+Sea at exactly 6,000 m; ground near the elevator 6,220-6,302 m; gravity 12 m/s²; day 600 s; tilt 15°; ice caps from
+66°; surface 452 km²; horizon 155 m standing, 1.1 km from 100 m up.
+
+## Fair Weather
+
+Ring radius 1,500 m, floor 400 m wide (canal 44 m, banks to the walls), 96 chunks of about 98 m, circumference
+9.4 km, spin gravity.
+
+## The asteroid belt
+
+1.33-1.48 Mm from the sun, 250,000 rocks (1-9 m, 2% boulders 15-20 m), 75% in 300 clumps, 5 hills built like Tumbling
+Bean, gravel round the camera.
+
+## The space elevator
+
+On Humble Abode's equator; the cars ride 8 km in about 175 s at up to 130 m/s; two glass cars on opposite faces of the
+ribbon; stations at the base (on the base's roof, reached by a 109 m ramp) and at the top dock just below
+geostationary height, with an airlock.
+
+## The ship
+
+About 12 x 15 x 19 m; four stations (pilot, telescope, comms, engineering); a 2.6 m iris door; the ladder reaches
+about 3.5-4 m.
+
+## Physics
+
+n-body step 0.01 s (Universe.physicsTimeStep), semi-implicit Euler; speeding the game up by more steps keeps orbits
+stable but costs CPU; bigger steps destabilise the tightest moons first.
