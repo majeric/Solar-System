@@ -13,6 +13,8 @@
     python tools/unity.py gn-examples              # refresh, compile, then Geometry Nodes: Create Examples, as a job
     python tools/unity.py locked "what" -- CMD...  # run any commands holding the editor lock (see below)
     python tools/unity.py lock-status              # who holds the editor lock, doing what, for how long
+    python tools/unity.py players                  # Multiplayer Play Mode's players and their states
+    python tools/unity.py players on 2             # launch virtual Player 2 (a second editor); "off 2 3" stops them
 
 Every command that changes the editor checks play mode first and stops if someone else is playing (pass --mine
 if you entered play mode yourself). Exit code 0 on success, 1 on failure, so it chains in shell scripts.
@@ -362,6 +364,43 @@ def main():
         r = ev(f"return TestSites.Place(\"{rest[0]}\") + \" \" + TestSites.Report;")
         print(r)
         return 0 if r and r.startswith("True") else 1
+
+    if cmd == "players":
+        # Multiplayer Play Mode has no public switch for its virtual players: its own window's (internal) one, by
+        # reflection. Players are numbered as in its window (1 is this editor)
+        find = ('var a = System.Array.Find(System.AppDomain.CurrentDomain.GetAssemblies(), x => x.GetName().Name == "UnityEditor.MultiplayerModule"); '
+                'var all = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic; '
+                'var players = (System.Array)a.GetType("Unity.Multiplayer.PlayMode.Editor.MultiplayerPlaymode").GetProperty("Players", all).GetValue(null); ')
+        listing = find + ('var sb = new System.Text.StringBuilder(); for (var i = 0; i < players.Length; i++) { var p = players.GetValue(i); '
+                          'sb.Append((i + 1) + " " + p.GetType().GetProperty("Name").GetValue(p) + ": " + p.GetType().GetProperty("PlayerState").GetValue(p) + "; "); } '
+                          'return sb.ToString();')
+        if not rest:
+            print(ev(listing))
+            return 0
+        if rest[0] not in ("on", "off") or len(rest) < 2:
+            sys.exit("usage: python tools/unity.py players [on|off N...]")
+        # Starting or stopping a player while someone plays would change their game under them
+        require_not_playing(mine)
+        on = rest[0] == "on"
+        for n in rest[1:]:
+            method = "Activate" if on else "Deactivate"
+            arguments = "new object[] { null, new System.Collections.Generic.List<string>() }" if on else "new object[] { null }"
+            r = ev(find + f'var p = players.GetValue({int(n) - 1}); var args = {arguments}; '
+                   f'var ok = (bool)p.GetType().GetMethod("{method}", all).Invoke(p, args); '
+                   'return ok ? "ok" : "refused: " + args[0];')
+            print(f"player {n} {rest[0]}: {r}")
+            if r != "ok":
+                return 1
+        # Launching takes a while (a second editor opening): wait for it, then show where everyone is
+        want = "Launched" if on else "NotLaunched"
+        for _ in range(60):
+            r = ev(listing, quiet=True) or ""
+            states = dict(e.split(" ", 1)[0:1] + [e.rsplit(": ", 1)[-1]] for e in r.rstrip("; ").split("; ") if ": " in e)
+            if all(states.get(n) == want for n in rest[1:]):
+                break
+            time.sleep(3)
+        print(r)
+        return 0
 
     sun_at_ship = """
 var ship = UnityEngine.Object.FindFirstObjectByType<Ship>(); var p = ship.transform.position;

@@ -13,6 +13,13 @@ for i in $(seq 1 60); do
 	r=$(timeout 10 unity command eval --no-banner --code "return PhysicsTests.Run(\"$1\");" 2>&1 | grep -o '"result":"started"')
 	[ -n "$r" ] && break; sleep 2
 done
+# Never started (the world didn't load, or every try timed out): say why and stop, rather than wait an hour for a result
+if [ -z "$r" ]; then
+	echo "physics tests didn't start; the last answer was:"
+	timeout 10 unity command eval --no-banner --code "return PhysicsTests.Run(\"$1\");" 2>&1 | tail -3
+	unity command editor_stop --no-banner >/dev/null 2>&1
+	exit 1
+fi
 for i in $(seq 1 300); do
 	s=$(timeout 10 unity command eval --no-banner --code 'return PhysicsTests.Status;' 2>&1 | grep -o '"result":"[^"]*"')
 	case "$s" in *passed*|*failed*) break;; esac

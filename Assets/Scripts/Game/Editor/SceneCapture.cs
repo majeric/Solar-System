@@ -107,7 +107,10 @@ public static class SceneCapture
 			camera.fieldOfView = fov;
 			copy.transform.SetParent(null);
 			copy.transform.SetPositionAndRotation(position, rotation);
-			var texture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
+			// Antialiased and in HDR as the game's view is, when its camera allows them (a plain texture has neither: thin
+			// details shimmered, and nothing was bright enough for the bloom, so a glow in the game didn't show here)
+			var texture = new RenderTexture(width, height, 24, camera.allowHDR ? RenderTextureFormat.DefaultHDR : RenderTextureFormat.ARGB32)
+				{ antiAliasing = camera.allowMSAA ? Mathf.Max(1, QualitySettings.antiAliasing) : 1 };
 			camera.targetTexture = texture;
 			var split = copy.GetComponent<CameraSplit>();
 			if (split) split.RenderInto(texture);
