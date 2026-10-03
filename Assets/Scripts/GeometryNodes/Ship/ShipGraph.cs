@@ -472,7 +472,9 @@ namespace GeometryNodes
 		/// The model's panels glow; here each run has a real warm Point Light under it (real light sources only)
 		public static readonly Vector2[] CeilingRuns = { new(-3.69f, -0.59f), new(0.45f, 2.08f) };
 		public static readonly Color CeilingPanel = new(1f, 0.95f, 0.82f);
-		public static readonly Color CabinLight = new(0.66f, 0.58f, 0.22f);
+		// Warm white: the old olive (0.66, 0.58, 0.22) at intensity 1 and a 6 m range left the cabin murky (Majeric,
+	// 2026-10-02). The lamps hang 3 m over the floor, so a range of about four times that reaches it (see real-lighting)
+	public static readonly Color CabinLight = new(1f, 0.9f, 0.75f);
 
 		private static GraphBuilder.NodeRef CeilingLights(GraphBuilder b)
 		{
@@ -490,7 +492,7 @@ namespace GeometryNodes
 				}
 
 				parts.Add(b.Node("Geometry/Point Light").Set("Position", new Vector3(0, 8.4f, (run.x + run.y) / 2)).Set("Color", CabinLight)
-					.Set("Range", 6f).Set("Intensity", 1f).Label("Ceiling lamp"));
+					.Set("Range", 11f).Set("Intensity", 1.8f).Label("Ceiling lamp"));
 			}
 
 			return Join(b, parts.ToArray()).Label("Ceiling lights");
@@ -709,6 +711,10 @@ namespace GeometryNodes
 		/// The stations' ergonomics: the desk's top, the screen's middle height and its tilt from upright (its top
 		/// leaning away from the seat so it faces the seated eye at 5.0 m)
 		public const float StationDeskTop = 4.6f;
+		/// A station seat pan's top over the floor: the Universal Animation Library's Sitting clip sits at about this
+		/// height (its hips bone 0.40 m over the feet), so a crewmate sits on the cushion with their feet on the floor
+		/// (Majeric, 2026-10-03: "fix the seat to accommodate the model"; it was 0.5 m)
+		public const float StationSeatTop = 0.34f;
 		public const float StationScreenY = 4.95f;
 		public const float StationScreenTilt = 10f;
 		public static readonly Color CommsAmber = new(0.95f, 0.62f, 0.15f);
@@ -1113,11 +1119,11 @@ namespace GeometryNodes
 			var panelRotation = b.Node("Utility/Combine XYZ").From(panelTilt, "Value", "Z");
 			var panel = Part(panelSize, At(X(1.92f), StationScreenY), Dark, panelRotation).Label("Screen panel");
 			var panSize = b.Node("Utility/Combine XYZ").Set("X", 0.56f).Set("Y", 0.06f).Set("Z", 0.56f);
-			var pan = Collide(b, Part(panSize, At(X(0.99f), FloorZ + 0.47f), "Seat Colour").Label("Seat pan"));
+			var pan = Collide(b, Part(panSize, At(X(0.99f), FloorZ + StationSeatTop - 0.03f), "Seat Colour").Label("Seat pan"));
 			var backSize = b.Node("Utility/Combine XYZ").Set("X", 0.08f).Set("Y", 0.6f).Set("Z", 0.54f);
-			var back = Collide(b, Part(backSize, At(X(0.67f), FloorZ + 0.8f), "Seat Colour").Label("Seat back"));
-			var pedestal = b.Node("Mesh/Cylinder").Set("Vertices", 8).Set("Radius", 0.1f).Set("Depth", 0.44f);
-			var pedestalMoved = b.Node("Geometry/Transform").From(pedestal, "Mesh", "Geometry").From(At(X(0.99f), FloorZ + 0.22f), "Vector", "Translation");
+			var back = Collide(b, Part(backSize, At(X(0.67f), FloorZ + StationSeatTop + 0.3f), "Seat Colour").Label("Seat back"));
+			var pedestal = b.Node("Mesh/Cylinder").Set("Vertices", 8).Set("Radius", 0.1f).Set("Depth", StationSeatTop - 0.06f);
+			var pedestalMoved = b.Node("Geometry/Transform").From(pedestal, "Mesh", "Geometry").From(At(X(0.99f), FloorZ + (StationSeatTop - 0.06f) / 2), "Vector", "Translation");
 			var pedestalColour = Paint(b, pedestalMoved, "Geometry", Black);
 
 			// The screen on the panel's face towards the seat
