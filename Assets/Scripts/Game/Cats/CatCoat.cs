@@ -4,8 +4,8 @@ using UnityEngine;
 /// Each cat's coat, painted in overlapping dapples by the Cat Coat shader (Resources/Cats/CatCoat.shader): a few
 /// classic coats (ginger tabby, grey tabby, tortoiseshell, calico, tuxedo, Siamese-like points...), chosen from the
 /// cat's spot so the same cat keeps its coat when it's rescued and moves into the ship. The model's three materials
-/// were all the same flat grey: its White and Grey parts (the coat) get the dappled shader, the Pink parts (nose,
-/// ears) stay pink. The pattern needs the cat's rest pose, which the mesh gets in its third UV channel, once.
+/// NewCat's grey fur and tail get the dappled shader; its white paws, eyes, whiskers and pink details keep the
+/// artist's materials. The pattern needs the cat's rest pose in the mesh's third UV channel.
 public static class CatCoat
 {
 	private struct Coat
@@ -56,9 +56,12 @@ public static class CatCoat
 			for (var i = 0; i < materials.Length; i++)
 			{
 				var m = materials[i];
-				if (m.name.StartsWith("Pink") || !_shader || bounds.size == Vector3.zero)
+				var fur = m.name.StartsWith("Material.001") || m.name.StartsWith("Default-Material") ||
+				          m.name.StartsWith("Grey") || m.name.StartsWith("White");
+				if (!fur) continue;
+				if (!_shader || bounds.size == Vector3.zero)
 				{
-					m.color = m.name.StartsWith("Pink") ? Nose : m.name.StartsWith("Grey") ? coat.b : coat.a;
+					m.color = m.name.StartsWith("Grey") ? coat.b : coat.a;
 					continue;
 				}
 

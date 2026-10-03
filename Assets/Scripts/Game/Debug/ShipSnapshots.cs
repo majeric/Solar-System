@@ -47,7 +47,7 @@ public static class ShipSnapshots
 		var player = Object.FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include);
 		var local = player ? ship.transform.InverseTransformPoint(player.Rigidbody.position) : Vector3.zero;
 		var foot = ladder ? ship.transform.InverseTransformPoint(ladder.Foot) : Vector3.zero;
-		var cats = ship.GetComponentsInChildren<CatPose>().Length;
+		var cats = ship.GetComponentsInChildren<CatVoice>().Count(cat => cat.asleep);
 		return $"parked {ship.IsParked}, piloted {ship.IsPiloted}, door open {ship.HatchOpen} fraction {(ship.door ? ship.door.Fraction : -1):F2}, " +
 		       $"ladder deployed {(ladder && ladder.Deployed)} stowed {(ladder && ladder.Stowed)} {(ladder ? ladder.Length : 0):F1} m foot {foot:F2}, " +
 		       $"astronaut {(player && player.gameObject.activeInHierarchy ? "active" : "off")} at {local:F2} {(player ? player.debugMode : "")}, cats aboard {cats}, " +

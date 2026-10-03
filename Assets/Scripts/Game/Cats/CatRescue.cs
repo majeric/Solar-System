@@ -8,7 +8,8 @@ using UnityEngine;
 /// curled up in its own spot along the cabin's walls, so the ship fills with sleeping cats as they're found. Which
 /// cats are rescued is remembered between sessions. The cats are only seen, never touched (no colliders), so they
 /// change nothing about walking or flying. They're heard, though (CatVoice): the wild ones meow now and then, and the
-/// sleeping ones purr. Model: Quaternius, Animal Pack Vol.2 (CC0).
+/// sleeping ones purr. Model: byzmod3d's cat, from the Low Poly Animal Pack (WIP)
+/// (CC0, https://opengameart.org/content/low-poly-animal-pack-wip), animated on the mesh2motion fox rig (CC0).
 public class CatRescue : MonoBehaviour
 {
 	/// Where a cat hides: on a body, at a latitude and longitude (degrees, about the body's own axis), or for Fair
@@ -62,10 +63,33 @@ public class CatRescue : MonoBehaviour
 	private const float RescueDistance = 3.5f;
 	private const float AimAngle = 12f;
 	private bool _prompting;
-	/// The model is about 4.3 units from nose to tail; a cat is about half a metre
-	private const float Scale = 0.11f;
+	/// The new model is about 2 units from nose to tail; a cat is about half a metre
+	private const float Scale = 0.24f;
 
 	public static int Total => Spots.Length;
+
+	/// A cat was rescued by this player (multiplayer passes it on: CrewWorld)
+	public static event System.Action<string> CatRescued;
+
+	/// The ids of every cat rescued
+	public static IEnumerable<string> RescuedIds => _rescued;
+
+	/// A cat rescued by another player: gone from where it hid, asleep in the ship (nothing is sent back)
+	public static void RescueFromNetwork(string id)
+	{
+		if (_rescued.Contains(id) || Spots.All(s => s.id != id)) return;
+		var rescue = FindFirstObjectByType<CatRescue>();
+		if (rescue && rescue._wild.TryGetValue(id, out var cat) && cat)
+		{
+			rescue.Rescue(id, cat, false);
+			return;
+		}
+
+		_rescued.Add(id);
+		PlayerPrefs.SetString(SaveKey, string.Join(",", _rescued));
+		PlayerPrefs.Save();
+		if (rescue) rescue.PutToBed(id);
+	}
 	public static int Rescued => _rescued.Count;
 	/// The last cat rescued, and when (for the HUD)
 	public static string LastRescue { get; private set; }
@@ -196,7 +220,8 @@ public class CatRescue : MonoBehaviour
 		}
 
 		cat.name = "Sleeping Cat";
-		cat.AddComponent<CatPose>();
+		var animator = cat.GetComponentInChildren<Animator>();
+		if (animator) animator.Play("Sleep", 0, Random.value);
 		cat.AddComponent<CatVoice>().asleep = true;
 		CatCoat.Apply(cat, id);
 		_sleeping.Add(cat.transform);
@@ -237,7 +262,7 @@ public class CatRescue : MonoBehaviour
 		return best;
 	}
 
-	private void Rescue(string id, Transform cat)
+	private void Rescue(string id, Transform cat, bool here = true)
 	{
 		_wild.Remove(id);
 		CatVoice.Rescued(cat);
@@ -248,6 +273,7 @@ public class CatRescue : MonoBehaviour
 		LastRescue = Spots.First(s => s.id == id).hint;
 		LastRescueTime = Time.time;
 		PutToBed(id);
+		if (here) CatRescued?.Invoke(id);
 	}
 
 	/// For testing: forget every rescue (the cats go back to their hiding places on the next run)
