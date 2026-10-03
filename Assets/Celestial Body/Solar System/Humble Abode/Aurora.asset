@@ -19,7 +19,7 @@ MonoBehaviour:
   ovalLatitude: 68
   ovalWidth: 5
   curtainThickness: 0.9
-  altitudeRange: {x: 0.12, y: 0.95}
+  altitudeRange: {x: 0.5175983, y: 0.7763975}
   green: {r: 0.25, g: 1, b: 0.45, a: 1}
   red: {r: 0.7, g: 0.08, b: 0.14, a: 1}
   violet: {r: 0.55, g: 0.25, b: 1, a: 1}

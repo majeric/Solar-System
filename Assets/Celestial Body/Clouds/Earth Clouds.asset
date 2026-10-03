@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Earth Clouds
   m_EditorClassIdentifier: Assembly-CSharp::CloudSettings
   enabled: 1
-  shellRadius: {x: 1.03, y: 1.09}
+  shellRadius: {x: 1.0833334, y: 1.1666666}
   cloudScale: 1.16
   coverage: 1.41
   densityMultiplier: 6
