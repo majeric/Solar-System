@@ -21,6 +21,12 @@ namespace GeometryNodes.Editor
 		private ObjectField _field;
 		private IMGUIContainer _side;
 		private bool _sideOpen = true;
+		/// The window's own evaluation (for the status bar and the nodes' errors), on a worker, and what it keeps
+		private GraphJob _job;
+		private readonly GraphCache _cache = new();
+		private ProgressBar _progress;
+		/// The context names the graph reads that it doesn't set (Get Context), shown above its inputs
+		private string _reads = "";
 
 		[OnOpenAsset]
 		public static bool OnOpen(int instanceId, int line)
@@ -48,7 +54,12 @@ namespace GeometryNodes.Editor
 			if (_graph != null) Load(_graph);
 		}
 
-		private void OnDisable() => Undo.undoRedoPerformed -= OnUndo;
+		private void OnDisable()
+		{
+			Undo.undoRedoPerformed -= OnUndo;
+			_job?.Cancel();
+			_job = null;
+		}
 
 		private void OnUndo()
 		{
@@ -69,7 +80,15 @@ namespace GeometryNodes.Editor
 			toolbar.Add(new ToolbarButton(() => { if (_graph) { _graph.NotifyChanged(); Evaluate(); } }) { text = "Re-evaluate" });
 			toolbar.Add(new ToolbarButton(() => { _sideOpen = !_sideOpen; _side.style.display = _sideOpen ? DisplayStyle.Flex : DisplayStyle.None; }) { text = "Parameters" });
 			toolbar.Add(new ToolbarButton(() => _view?.FrameAll()) { text = "Frame all" });
+			toolbar.Add(new ToolbarButton(() => _view?.LayoutNodes()) { text = "Layout", tooltip = "Lay the nodes out cleanly: columns left to right, fewer crossing links, no overlaps (the selected nodes only, if two or more are selected)" });
+			// Bakes every prefab and open-scene object that uses this graph
+			toolbar.Add(new ToolbarButton(() => { if (_graph) Debug.Log($"Geometry Nodes: baked {GeometryBaking.BakeGraph(_graph)} renderers using {_graph.name}"); }) { text = "Bake", tooltip = "Bake every prefab and open-scene object that uses this graph" });
 			toolbar.Add(new ToolbarSpacer { flex = true });
+			// How far an evaluation has got; click to cancel it
+			_progress = new ProgressBar { lowValue = 0, highValue = 1, style = { width = 260, display = DisplayStyle.None }, tooltip = "Evaluating on a worker: click to cancel" };
+			_progress.RegisterCallback<ClickEvent>(_ => { _job?.Cancel(); _job = null; _status.text = "Cancelled"; });
+			toolbar.Add(_progress);
+			rootVisualElement.schedule.Execute(ShowProgress).Every(100);
 			_status = new Label("") { style = { unityTextAlign = TextAnchor.MiddleRight, paddingRight = 6 } };
 			toolbar.Add(_status);
 			rootVisualElement.Add(toolbar);
@@ -108,26 +127,59 @@ namespace GeometryNodes.Editor
 			if (_graph != null) Undo.RecordObject(_graph, what);
 		}
 
+		/// Evaluates the graph with its defaults on a worker (a newer edit cancels the one in flight), then shows the
+		/// counts and the nodes' errors
 		private void Evaluate()
 		{
+			_job?.Cancel();
+			_job = null;
 			if (_graph == null)
 			{
-				_status.text = "";
+				if (_status != null) _status.text = "";
 				return;
 			}
 
+			var reads = GraphContext.ReadsOf(_graph);
+			_reads = reads.Count > 0 ? "Reads context: " + string.Join(", ", reads) : "";
+
 			try
 			{
-				var result = _graph.Evaluate();
-				var g = result.Geometry;
-				_status.text = $"{g.Count(Domain.Point)} points, {g.Count(Domain.Face)} faces, {g.Count(Domain.Instance)} instances, {result.Milliseconds:0.0} ms"
-					+ (result.Errors.Count > 0 ? $"  |  {result.Errors.Count} error(s)" : "");
-				_view.ShowErrors(result.Errors);
+				_job = GraphJob.Start(_graph, null, Matrix4x4.identity, _cache, completed: Evaluated);
 			}
 			catch (Exception e)
 			{
-				_status.text = "Failed: " + e.Message;
+				if (_status != null) _status.text = "Failed: " + e.Message;
 			}
+		}
+
+		private void Evaluated(GraphJob job)
+		{
+			if (job != _job) return;
+			_job = null;
+			ShowProgress();
+			if (_status == null || _view == null) return;
+			if (job.Failure != null || job.Result == null)
+			{
+				_status.text = "Failed: " + job.Failure?.Message;
+				return;
+			}
+
+			var result = job.Result;
+			var g = result.Geometry;
+			_status.text = $"{g.Count(Domain.Point)} points, {g.Count(Domain.Face)} faces, {g.Count(Domain.Instance)} instances, {result.Milliseconds:0.0} ms"
+				+ (result.NodesReused > 0 ? $" ({result.NodesReused} nodes kept)" : "")
+				+ (result.Errors.Count > 0 ? $"  |  {result.Errors.Count} error(s)" : "");
+			_view.ShowErrors(result.Errors);
+		}
+
+		private void ShowProgress()
+		{
+			if (_progress == null) return;
+			var job = _job;
+			_progress.style.display = job != null ? DisplayStyle.Flex : DisplayStyle.None;
+			if (job == null) return;
+			_progress.value = job.Progress.Fraction;
+			_progress.title = job.Progress.ToString();
 		}
 
 		// ---- the side panel: the graph's inputs (exposed parameters) and outputs
@@ -143,6 +195,8 @@ namespace GeometryNodes.Editor
 			}
 
 			_scroll = GUILayout.BeginScrollView(_scroll);
+			// Set by a Set Context above wherever this graph is run (Get Context's Default otherwise)
+			if (!string.IsNullOrEmpty(_reads)) EditorGUILayout.HelpBox(_reads, MessageType.None);
 			GUILayout.Label("Inputs (exposed parameters)", EditorStyles.boldLabel);
 			ParameterList(_graph.inputs, true);
 			GUILayout.Space(8);
@@ -206,6 +260,14 @@ namespace GeometryNodes.Editor
 					var hasRange = p.hasRange;
 					var min = p.min;
 					var max = p.max;
+					// Live: changes while the game runs, so a bake keeps what it moves as pieces
+					var live = EditorGUILayout.ToggleLeft(new GUIContent("Live", "Changes while the game runs: the bake freezes everything else and keeps what this moves as pieces"), p.live);
+					// A sentence on what it does, shown when hovering over it in the renderer's inspector
+					var tip = EditorGUILayout.TextField(new GUIContent("Tooltip", "What this input does, in a sentence: shown when hovering over it in the renderer's inspector"), p.tooltip ?? "");
+					// A graph input: the interface the graphs passed in share, so bodies linked from it get their ports
+					var body = p.kind == ValueKind.Object
+						? (GeometryGraph)EditorGUILayout.ObjectField(new GUIContent("Body interface", "For an input taking a body graph: a graph whose inputs and outputs the graphs passed here share, so a For Each Region, Repeat or Node Group whose Graph is linked from this input gets those ports"), p.bodyInterface, typeof(GeometryGraph), false)
+						: p.bodyInterface;
 					if (p.kind == ValueKind.Float || p.kind == ValueKind.Int)
 					{
 						EditorGUILayout.BeginHorizontal();
@@ -223,10 +285,15 @@ namespace GeometryNodes.Editor
 					{
 						RecordUndo("Edit parameter default");
 						p.defaultValue.Value = value;
+						p.live = live;
+						p.tooltip = tip;
 						p.hasRange = hasRange;
 						p.min = min;
 						p.max = max;
-						Changed("Edit parameter default", false);
+						var ports = body != p.bodyInterface;
+						p.bodyInterface = body;
+						// A new interface changes the ports of the nodes linked from it
+						Changed("Edit parameter default", ports);
 					}
 				}
 
@@ -257,7 +324,10 @@ namespace GeometryNodes.Editor
 		}
 
 		/// An IMGUI field for a port value of its kind
-		public static object ValueField(string label, PortValue v)
+		public static object ValueField(string label, PortValue v) => ValueField(new GUIContent(label), v);
+
+		/// A field for a value of the port's kind, labelled (with its tooltip)
+		public static object ValueField(GUIContent label, PortValue v)
 		{
 			switch (v.kind)
 			{
@@ -308,6 +378,21 @@ namespace GeometryNodes.Editor
 			serializeGraphElements = elements => GeometryGraphClipboard.Copy(_graph, elements.OfType<GeometryNodeView>().Select(n => n.Data.id));
 			canPasteSerializedData = data => _graph != null && GeometryGraphClipboard.CanPaste(data);
 			unserializeAndPaste = PasteNodes;
+			// Double-clicking a wire puts a Reroute dot on it there
+			RegisterCallback<MouseDownEvent>(e =>
+			{
+				if (e.clickCount != 2 || e.button != 0 || _graph == null) return;
+				var target = e.target as VisualElement;
+				var link = LinkOf(target as Edge ?? target?.GetFirstAncestorOfType<Edge>());
+				if (link == null) return;
+				var node = GeometryGraphInsertion.InsertReroute(_graph, link, contentViewContainer.WorldToLocal(e.mousePosition) - new Vector2(12, 12));
+				if (node == null) return;
+				Reload();
+				ClearSelection();
+				if (_nodes.TryGetValue(node.id, out var view)) AddToSelection(view);
+				_window.Changed("Insert reroute", false);
+				e.StopPropagation();
+			}, TrickleDown.TrickleDown);
 			RegisterCallback<KeyDownEvent>(e =>
 			{
 				if (e.keyCode != KeyCode.G || !e.ctrlKey) return;
@@ -394,10 +479,7 @@ namespace GeometryNodes.Editor
 					});
 				evt.menu.AppendAction("Open Group", _ => GeometryGraphWindow.Open(group));
 			}
-			var edge = element as Edge ?? element?.GetFirstAncestorOfType<Edge>();
-			if (edge?.output?.node is not GeometryNodeView from || edge.input?.node is not GeometryNodeView to) return;
-			var link = _graph?.links.Find(l => l.fromNode == from.Data.id && l.fromPort == edge.output.portName
-				&& l.toNode == to.Data.id && l.toPort == edge.input.portName);
+			var link = LinkOf(element as Edge ?? element?.GetFirstAncestorOfType<Edge>());
 			if (link == null) return;
 			var graphPosition = contentViewContainer.WorldToLocal(evt.mousePosition);
 			evt.menu.AppendAction("Insert Node...", _ =>
@@ -406,6 +488,14 @@ namespace GeometryNodes.Editor
 				_search.InsertPosition = graphPosition;
 				SearchWindow.Open(new SearchWindowContext(screenPosition), _search);
 			});
+		}
+
+		/// The graph's link an edge on the canvas draws, or null
+		private LinkData LinkOf(Edge edge)
+		{
+			if (edge?.output?.node is not GeometryNodeView from || edge.input?.node is not GeometryNodeView to) return null;
+			return _graph?.links.Find(l => l.fromNode == from.Data.id && l.fromPort == edge.output.portName
+				&& l.toNode == to.Data.id && l.toPort == edge.input.portName);
 		}
 
 		/// The selected nodes (plus the right-clicked one) that can go into a group
@@ -465,7 +555,7 @@ namespace GeometryNodes.Editor
 			{
 				if (p == start || p.node == start.node || p.direction == start.direction) return;
 				var kind = ((PortDef)p.userData).Kind;
-				if (!GeometryGraphInsertion.Compatible(startKind, kind)) return;
+				if (!GeometryGraphInsertion.Compatible(startKind, kind) && !UnwiredReroute(p) && !UnwiredReroute(start)) return;
 				result.Add(p);
 			});
 			return result;
@@ -510,6 +600,11 @@ namespace GeometryNodes.Editor
 					if (from == null || to == null) continue;
 					_graph.Link(from.Data.id, edge.output.portName, to.Data.id, edge.input.portName);
 					to.OnConnected(edge.input.portName, true);
+					if (to.Data.type == RerouteNode.Path)
+					{
+						to.Data.SetSetting("Type", ((PortDef)edge.output.userData).Kind.ToString());
+						structural = true;
+					}
 				}
 			}
 
@@ -529,6 +624,13 @@ namespace GeometryNodes.Editor
 			return change;
 		}
 
+		/// A Reroute's input with nothing wired to it yet: it takes any kind, then becomes that kind
+		private bool UnwiredReroute(Port port)
+		{
+			return port.direction == Direction.Input && port.node is GeometryNodeView view && view.Data.type == RerouteNode.Path
+				&& !_graph.links.Exists(l => l.toNode == view.Data.id);
+		}
+
 		public void AddNodeAt(string type, Vector2 screenPosition)
 		{
 			if (_graph == null) return;
@@ -538,6 +640,19 @@ namespace GeometryNodes.Editor
 		}
 
 		public void NodeChanged(bool structural) => _window.Changed("Edit node", structural);
+
+		/// Lays out the graph, or the selected nodes if two or more are selected, by their sizes on the canvas; undoable
+		public void LayoutNodes()
+		{
+			if (_graph == null) return;
+			var selected = selection.OfType<GeometryNodeView>().Select(n => n.Data.id).ToList();
+			var sizes = _nodes.ToDictionary(kv => kv.Key, kv => kv.Value.GetPosition().size);
+			_window.RecordUndo("Layout");
+			GeometryGraphLayout.Layout(_graph, selected.Count >= 2 ? selected : null, sizes);
+			EditorUtility.SetDirty(_graph);
+			Reload();
+			if (selected.Count < 2) FrameAll();
+		}
 		public void RecordUndo(string what) => _window.RecordUndo(what);
 	}
 

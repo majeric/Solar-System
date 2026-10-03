@@ -1,0 +1,232 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Tower
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 210.77777}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 2010, y: 121}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Building/Footprint
+    position: {x: 290, y: 134.33333}
+    label: 
+    settings:
+    - name: Shape
+      value: Superellipse
+    defaults:
+    - port: Exponent
+      kind: 0
+      x: 2.6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Plot Margin
+      kind: 0
+      x: 0.6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 4
+    type: Building/Foundation
+    position: {x: 580, y: 129}
+    label: 
+    settings: []
+    defaults:
+    - port: Margin
+      kind: 0
+      x: 1.2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 5
+    type: Building/Floors
+    position: {x: 960, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Balconies
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 6
+    type: Building/Crown
+    position: {x: 1340, y: 65}
+    label: 
+    settings:
+    - name: Kind
+      value: Rings
+    defaults: []
+  - id: 7
+    type: Building/Doors
+    position: {x: 1340, y: 265}
+    label: 
+    settings: []
+    defaults:
+    - port: Offset
+      kind: 0
+      x: 0.25
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 8
+    type: Geometry/Join Geometry
+    position: {x: 1720, y: 44}
+    label: 
+    settings: []
+    defaults: []
+  links:
+  - fromNode: 1
+    fromPort: Region
+    toNode: 3
+    toPort: Plot
+  - fromNode: 3
+    fromPort: Curve
+    toNode: 4
+    toPort: Footprint
+  - fromNode: 1
+    fromPort: Floors
+    toNode: 5
+    toPort: Floors
+  - fromNode: 3
+    fromPort: Curve
+    toNode: 5
+    toPort: Footprint
+  - fromNode: 4
+    fromPort: Base Height
+    toNode: 5
+    toPort: Base Height
+  - fromNode: 5
+    fromPort: Roof
+    toNode: 6
+    toPort: Roof
+  - fromNode: 3
+    fromPort: Curve
+    toNode: 7
+    toPort: Footprint
+  - fromNode: 4
+    fromPort: Base Height
+    toNode: 7
+    toPort: Base Height
+  - fromNode: 1
+    fromPort: Paths
+    toNode: 7
+    toPort: Face Towards
+  - fromNode: 4
+    fromPort: Mesh
+    toNode: 8
+    toPort: Geometry 1
+  - fromNode: 5
+    fromPort: Mesh
+    toNode: 8
+    toPort: Geometry 2
+  - fromNode: 6
+    fromPort: Mesh
+    toNode: 8
+    toPort: Geometry 3
+  - fromNode: 7
+    fromPort: Mesh
+    toNode: 8
+    toPort: Geometry 4
+  - fromNode: 8
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Region
+    kind: 6
+    defaultValue:
+      port: Region
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+  - name: Paths
+    kind: 6
+    defaultValue:
+      port: Paths
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+  - name: Floors
+    kind: 1
+    defaultValue:
+      port: Floors
+      kind: 1
+      x: 10
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The tower's storeys
+  outputs: []
+  nextId: 9
+  notes: 

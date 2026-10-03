@@ -41,6 +41,10 @@ namespace GeometryNodes
 			var pointRotation = !rotConnected ? points.Attributes(domain)?.Get("rotation")?.Vectors() : null;
 			var sourceAttrs = points.Attributes(domain);
 
+			// What the copies are called and which graph makes them, for finding them in the built scene
+			var (shape, source) = obj != null ? (obj.name, ctx.Evaluator?.Graph) : ShapeOf(ctx.Evaluator, ctx.Node.Data?.id ?? -1, "Instance");
+			var place = ctx.Evaluator?.Place;
+			string Placed(string name) => string.IsNullOrEmpty(place) ? name : place + "/" + name;
 			var refIndex = -1;
 			if (!pick)
 			{
@@ -48,7 +52,24 @@ namespace GeometryNodes
 				if (obj is Mesh mesh) r = new InstanceRef { Mesh = mesh };
 				else if (obj is GameObject go) r = new InstanceRef { Prefab = go };
 				else if (!instance.IsEmpty) r = new InstanceRef { Geometry = instance };
-				if (r != null) refIndex = result.AddRef(r);
+				if (r != null)
+				{
+					r.Name = Placed(shape);
+					r.Source = source;
+					refIndex = result.AddRef(r);
+				}
+			}
+
+			// Picked things are named here, where they're placed: by their own name, else their mesh's or prefab's,
+			// else the shape's with their number
+			var picked = new Dictionary<int, int>();
+			int PickedRef(int k)
+			{
+				var srcRef = instance.Instances.RefIndex[k];
+				if (picked.TryGetValue(srcRef, out var done)) return done;
+				var r = instance.Instances.Refs[srcRef];
+				var own = !string.IsNullOrEmpty(r.Name) ? Leaf(r.Name) : r.Mesh != null ? r.Mesh.name : r.Prefab != null ? r.Prefab.name : shape + " " + (srcRef + 1);
+				return picked[srcRef] = result.AddRef(r.Named(Placed(own), r.Source != null ? r.Source : source));
 			}
 
 			var kept = new List<int>();
@@ -62,8 +83,7 @@ namespace GeometryNodes
 				{
 					var src = instance.Instances;
 					var k = ((index[i] % src.Count) + src.Count) % src.Count;
-					var r = result.AddRef(src.Refs[src.RefIndex[k]]);
-					result.Add(r, m * src.Transforms[k]);
+					result.Add(PickedRef(k), m * src.Transforms[k]);
 				}
 				else if (refIndex >= 0)
 				{
@@ -76,6 +96,53 @@ namespace GeometryNodes
 
 			if (sourceAttrs != null) result.Attrs.CopyFrom(sourceAttrs, kept);
 			ctx.Set("Instances", new Geometry { Instances = result });
+		}
+
+		private static string Leaf(string path)
+		{
+			var slash = path.LastIndexOf('/');
+			return slash < 0 ? path : path.Substring(slash + 1);
+		}
+
+		/// The name and graph of the shape linked into a node's port, found by walking up its geometry links: the
+		/// first label met names it, the first Node Group met gives its graph (and its name, if nothing was labelled on
+		/// the way), so Node Group "Barn" -> Set Material -> Instance is "Barn", made by the barn's graph. With neither,
+		/// the node's type names it ("Cube") and the graph placing it made it.
+		public static (string Name, GeometryGraph Source) ShapeOf(GraphEvaluator evaluator, int nodeId, string port)
+		{
+			var graph = evaluator?.Graph;
+			if (graph == null) return ("Copy", null);
+			string name = null, fallback = null;
+			var link = graph.LinkTo(nodeId, port);
+			for (var step = 0; link != null && step < 32; step++)
+			{
+				var data = graph.Node(link.fromNode);
+				if (data == null) break;
+				if (data.type == GroupInputNode.Path) return (name ?? link.fromPort, graph);
+				var group = data.type == NodeGroupNode.Path ? data.GetDefault("Graph")?.obj as GeometryGraph : null;
+				if (name == null && !string.IsNullOrEmpty(data.label)) name = data.label;
+				if (group != null) return (name ?? group.name, group);
+				// Unlabelled all the way, the shape is named for where the chain starts (Cube, not Set Color)
+				var slash = data.type.LastIndexOf('/');
+				fallback = slash < 0 ? data.type : data.type.Substring(slash + 1);
+
+				// On up the first linked geometry input (Transform's Geometry, Set Material's, Join's first)
+				var node = NodeRegistry.Create(data);
+				LinkData next = null;
+				if (node != null)
+				{
+					foreach (var input in node.Inputs)
+					{
+						if (input.Kind != ValueKind.Geometry) continue;
+						next = graph.LinkTo(data.id, input.Name);
+						if (next != null) break;
+					}
+				}
+
+				link = next;
+			}
+
+			return (name ?? fallback ?? "Copy", graph);
 		}
 	}
 }

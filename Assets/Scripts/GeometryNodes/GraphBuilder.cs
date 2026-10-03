@@ -38,25 +38,53 @@ namespace GeometryNodes
 			return new NodeRef(this, n);
 		}
 
-		public GraphBuilder Parameter(string name, ValueKind kind, object defaultValue, float min = 0, float max = 1, bool hasRange = false)
+		public GraphBuilder Parameter(string name, ValueKind kind, object defaultValue, float min = 0, float max = 1, bool hasRange = false, string tooltip = "")
 		{
 			var p = Graph.AddInput(name, kind, defaultValue);
 			p.min = min;
 			p.max = max;
 			p.hasRange = hasRange;
+			p.tooltip = tooltip;
+			return this;
+		}
+
+		/// Declares the interface a graph-typed input expects (GraphParameter.bodyInterface): a For Each Region, Repeat or
+		/// Node Group whose Graph is linked from it gets body's inputs and outputs as ports. Declare it before linking.
+		public GraphBuilder Interface(string parameter, GeometryGraph body)
+		{
+			var p = Graph.Input(parameter) ?? throw new System.ArgumentException($"The graph has no input \"{parameter}\" to give an interface");
+			p.bodyInterface = body;
 			return this;
 		}
 
 		public GraphBuilder Output(NodeRef from, string port = "Geometry", string outputPort = "Geometry")
 		{
+			CheckPort(from.Data, port, true);
 			Graph.Link(from.Data.id, port, OutputNode.Data.id, outputPort);
 			return this;
 		}
 
 		public GraphBuilder Link(NodeRef from, string fromPort, NodeRef to, string toPort)
 		{
+			CheckPort(from.Data, fromPort, true);
+			CheckPort(to.Data, toPort, false);
 			Graph.Link(from.Data.id, fromPort, to.Data.id, toPort);
 			return this;
+		}
+
+		/// A link to a port a node doesn't have connects nothing, silently, and loses a part (Boolean's output is
+		/// "Mesh"; Join Geometry has eight inputs): refuse it, naming the ports the node does have. The group's own
+		/// Input and Output are left alone (code-built groups declare their inputs after linking to them).
+		public static void CheckPort(NodeData data, string port, bool output)
+		{
+			if (data.type == GroupInputNode.Path || data.type == GroupOutputNode.Path) return;
+			var node = NodeRegistry.Create(data);
+			if (node == null) return;
+			var ports = output ? node.Outputs : node.Inputs;
+			if (ports.Exists(p => p.Name == port)) return;
+			var names = new System.Collections.Generic.List<string>();
+			foreach (var p in ports) names.Add(p.Name);
+			throw new System.ArgumentException($"{data.type} (node {data.id}{(string.IsNullOrEmpty(data.label) ? "" : " \"" + data.label + "\"")}) has no {(output ? "output" : "input")} \"{port}\"; it has: {string.Join(", ", names)}");
 		}
 
 		public readonly struct NodeRef
@@ -101,6 +129,8 @@ namespace GeometryNodes
 			/// Connects from's output port to this node's input port
 			public NodeRef From(NodeRef from, string fromPort, string toPort)
 			{
+				CheckPort(from.Data, fromPort, true);
+				CheckPort(Data, toPort, false);
 				Builder.Graph.Link(from.Data.id, fromPort, Data.id, toPort);
 				return this;
 			}
@@ -108,13 +138,15 @@ namespace GeometryNodes
 			/// Connects a graph parameter to this node's input port
 			public NodeRef FromInput(string parameter, string toPort)
 			{
+				CheckPort(Data, toPort, false);
 				Builder.Graph.Link(Builder.Input.Data.id, parameter, Data.id, toPort);
 				return this;
 			}
 
+			/// Sets the value, replacing one set before (EnsureDefault keeps an existing value of the same kind)
 			private NodeRef Store(string port, ValueKind kind, object v)
 			{
-				Data.EnsureDefault(port, kind, v);
+				Data.EnsureDefault(port, kind, v).Value = v;
 				return this;
 			}
 		}

@@ -1,0 +1,135 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Facet Dome
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 23}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 960, y: 45}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Curve/Curve From Points
+    position: {x: 0, y: 155}
+    label: Quarter circle, four rows
+    settings: []
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 1,0,0; 0.9239,0.3827,0; 0.7071,0.7071,0; 0.3827,0.9239,0; 0,1,0
+      obj: {fileID: 0}
+  - id: 4
+    type: Mesh/Revolve
+    position: {x: 290, y: 0}
+    label: 
+    settings:
+    - name: Axis
+      value: Y
+    defaults: []
+  - id: 5
+    type: Mesh/Set Color
+    position: {x: 580, y: 11}
+    label: 
+    settings: []
+    defaults: []
+  links:
+  - fromNode: 3
+    fromPort: Curve
+    toNode: 4
+    toPort: Profile
+  - fromNode: 1
+    fromPort: Around
+    toNode: 4
+    toPort: Segments
+  - fromNode: 1
+    fromPort: Angle
+    toNode: 4
+    toPort: Angle
+  - fromNode: 4
+    fromPort: Mesh
+    toNode: 5
+    toPort: Geometry
+  - fromNode: 1
+    fromPort: Colour
+    toNode: 5
+    toPort: Color
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Around
+    kind: 1
+    defaultValue:
+      port: Around
+      kind: 1
+      x: 16
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 3
+    max: 48
+    hasRange: 1
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Angle
+    kind: 0
+    defaultValue:
+      port: Angle
+      kind: 0
+      x: 360
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 1
+    max: 360
+    hasRange: 1
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Colour
+    kind: 4
+    defaultValue:
+      port: Colour
+      kind: 4
+      x: 0.97
+      y: 0.97
+      z: 0.96
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 6
+  notes: 

@@ -1,0 +1,3027 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Town Terrace
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 226.30952}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 7570, y: 77}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Building/Plot Frame
+    position: {x: 290, y: 248.32408}
+    label: The plot, facing its path
+    settings: []
+    defaults: []
+  - id: 4
+    type: Input/Random Value
+    position: {x: 580, y: 72.703705}
+    label: Bow
+    settings:
+    - name: Type
+      value: Float
+    defaults:
+    - port: Min
+      kind: 0
+      x: 0.6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 1.6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 5
+    type: Input/Integer
+    position: {x: 290, y: 150.7037}
+    label: 
+    settings: []
+    defaults:
+    - port: Value
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 6
+    type: Utility/Math
+    position: {x: 580, y: 316.7037}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults:
+    - port: B
+      kind: 0
+      x: 4.4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 7
+    type: Utility/Math
+    position: {x: 960, y: 105.703705}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults: []
+  - id: 8
+    type: Input/Random Value
+    position: {x: 960, y: 283.7037}
+    label: 
+    settings:
+    - name: Type
+      value: Float
+    defaults:
+    - port: Min
+      kind: 0
+      x: 8.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 10
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 9
+    type: Input/Integer
+    position: {x: 580, y: 494.7037}
+    label: 
+    settings: []
+    defaults:
+    - port: Value
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 10
+    type: Utility/Math
+    position: {x: 1340, y: 105.703705}
+    label: Row depth
+    settings:
+    - name: Operation
+      value: Minimum
+    defaults: []
+  - id: 11
+    type: Utility/Math
+    position: {x: 1630, y: 120.44445}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults: []
+  - id: 12
+    type: Utility/Math
+    position: {x: 1340, y: 298.44446}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults:
+    - port: B
+      kind: 0
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 13
+    type: Utility/Math
+    position: {x: 1630, y: 298.44446}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 14
+    type: Utility/Math
+    position: {x: 1920, y: 120.44445}
+    label: 
+    settings:
+    - name: Operation
+      value: Divide
+    defaults: []
+  - id: 15
+    type: Utility/Math
+    position: {x: 2210, y: 298.44446}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults:
+    - port: B
+      kind: 0
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 16
+    type: Utility/Math
+    position: {x: 2210, y: 120.44445}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 17
+    type: Utility/Math
+    position: {x: 2500, y: 120.44445}
+    label: Row width
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults: []
+  - id: 18
+    type: Utility/Float to Integer
+    position: {x: 3750, y: 197.66667}
+    label: Houses
+    settings:
+    - name: Mode
+      value: Round
+    defaults: []
+  - id: 19
+    type: Input/Random Value
+    position: {x: 2500, y: 298.44446}
+    label: 
+    settings:
+    - name: Type
+      value: Float
+    defaults:
+    - port: Min
+      kind: 0
+      x: 5.4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 7
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 20
+    type: Input/Integer
+    position: {x: 2210, y: 476.44446}
+    label: 
+    settings: []
+    defaults:
+    - port: Value
+      kind: 1
+      x: 3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 21
+    type: Utility/Math
+    position: {x: 2880, y: 164.66667}
+    label: 
+    settings:
+    - name: Operation
+      value: Divide
+    defaults: []
+  - id: 22
+    type: Utility/Math
+    position: {x: 3170, y: 164.66667}
+    label: 
+    settings:
+    - name: Operation
+      value: Maximum
+    defaults:
+    - port: B
+      kind: 0
+      x: 3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 23
+    type: Utility/Math
+    position: {x: 3460, y: 164.66667}
+    label: 
+    settings:
+    - name: Operation
+      value: Minimum
+    defaults:
+    - port: B
+      kind: 0
+      x: 5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 24
+    type: Building/Row Units
+    position: {x: 4040, y: 66.66667}
+    label: Cut into houses
+    settings: []
+    defaults:
+    - port: Floors Min
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Floors Max
+      kind: 1
+      x: 3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Floor Height
+      kind: 0
+      x: 4.2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Fin Above
+      kind: 0
+      x: 0.9
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 25
+    type: Group/For Each Region
+    position: {x: 5560, y: 10}
+    label: Each house
+    settings:
+    - name: Name Each Run
+      value: false
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 5601477782468113855}
+  - id: 26
+    type: Utility/Math
+    position: {x: 5180, y: 32}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 27
+    type: Geometry/Transform
+    position: {x: 5560, y: 232}
+    label: Fins at the joins
+    settings: []
+    defaults: []
+  - id: 28
+    type: Geometry/Join Geometry
+    position: {x: 5940, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 29
+    type: Geometry/Transform
+    position: {x: 4420, y: 254}
+    label: 
+    settings: []
+    defaults: []
+  - id: 30
+    type: Geometry/Transform
+    position: {x: 4800, y: 254}
+    label: 
+    settings: []
+    defaults: []
+  - id: 31
+    type: Building/Foundation
+    position: {x: 5180, y: 210}
+    label: Foundation
+    settings: []
+    defaults:
+    - port: Margin
+      kind: 0
+      x: 0.4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Color
+      kind: 4
+      x: 0.66
+      y: 0.6
+      z: 0.5
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 32
+    type: Utility/Separate XYZ
+    position: {x: 5180, y: 452}
+    label: 
+    settings: []
+    defaults: []
+  - id: 33
+    type: Utility/Math
+    position: {x: 5560, y: 386}
+    label: Ground height
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults: []
+  - id: 34
+    type: Geometry/Transform
+    position: {x: 6230, y: 44}
+    label: 
+    settings: []
+    defaults: []
+  - id: 35
+    type: Utility/Combine XYZ
+    position: {x: 5940, y: 242}
+    label: 
+    settings: []
+    defaults:
+    - port: X
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Z
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 36
+    type: Geometry/Transform
+    position: {x: 6610, y: 44}
+    label: On the plot
+    settings: []
+    defaults: []
+  - id: 37
+    type: Geometry/Join Geometry
+    position: {x: 6990, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 38
+    type: Building/Settle on Ground
+    position: {x: 7280, y: 10}
+    label: Down to the ground
+    settings:
+    - name: Mode
+      value: Reach Down
+    defaults: []
+  links:
+  - fromNode: 1
+    fromPort: Region
+    toNode: 3
+    toPort: Plot
+  - fromNode: 1
+    fromPort: Paths
+    toNode: 3
+    toPort: Face Towards
+  - fromNode: 5
+    fromPort: Value
+    toNode: 4
+    toPort: ID
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 4
+    toPort: Seed
+  - fromNode: 3
+    fromPort: Depth
+    toNode: 6
+    toPort: A
+  - fromNode: 6
+    fromPort: Value
+    toNode: 7
+    toPort: A
+  - fromNode: 4
+    fromPort: Value
+    toNode: 7
+    toPort: B
+  - fromNode: 9
+    fromPort: Value
+    toNode: 8
+    toPort: ID
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 8
+    toPort: Seed
+  - fromNode: 7
+    fromPort: Value
+    toNode: 10
+    toPort: A
+  - fromNode: 8
+    fromPort: Value
+    toNode: 10
+    toPort: B
+  - fromNode: 10
+    fromPort: Value
+    toNode: 11
+    toPort: A
+  - fromNode: 4
+    fromPort: Value
+    toNode: 11
+    toPort: B
+  - fromNode: 3
+    fromPort: Width
+    toNode: 12
+    toPort: A
+  - fromNode: 12
+    fromPort: Value
+    toNode: 13
+    toPort: A
+  - fromNode: 11
+    fromPort: Value
+    toNode: 14
+    toPort: A
+  - fromNode: 13
+    fromPort: Value
+    toNode: 14
+    toPort: B
+  - fromNode: 3
+    fromPort: Width
+    toNode: 15
+    toPort: A
+  - fromNode: 14
+    fromPort: Value
+    toNode: 16
+    toPort: A
+  - fromNode: 15
+    fromPort: Value
+    toNode: 17
+    toPort: A
+  - fromNode: 16
+    fromPort: Value
+    toNode: 17
+    toPort: B
+  - fromNode: 20
+    fromPort: Value
+    toNode: 19
+    toPort: ID
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 19
+    toPort: Seed
+  - fromNode: 17
+    fromPort: Value
+    toNode: 21
+    toPort: A
+  - fromNode: 19
+    fromPort: Value
+    toNode: 21
+    toPort: B
+  - fromNode: 21
+    fromPort: Value
+    toNode: 22
+    toPort: A
+  - fromNode: 22
+    fromPort: Value
+    toNode: 23
+    toPort: A
+  - fromNode: 23
+    fromPort: Value
+    toNode: 18
+    toPort: Float
+  - fromNode: 17
+    fromPort: Value
+    toNode: 24
+    toPort: Width
+  - fromNode: 10
+    fromPort: Value
+    toNode: 24
+    toPort: Depth
+  - fromNode: 4
+    fromPort: Value
+    toNode: 24
+    toPort: Sag
+  - fromNode: 18
+    fromPort: Integer
+    toNode: 24
+    toPort: Units
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 24
+    toPort: Seed
+  - fromNode: 24
+    fromPort: Units
+    toNode: 25
+    toPort: Regions
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 25
+    toPort: Row Seed
+  - fromNode: 4
+    fromPort: Value
+    toNode: 25
+    toPort: Sag
+  - fromNode: 17
+    fromPort: Value
+    toNode: 26
+    toPort: A
+  - fromNode: 26
+    fromPort: Value
+    toNode: 25
+    toPort: Half Width
+  - fromNode: 10
+    fromPort: Value
+    toNode: 25
+    toPort: Depth
+  - fromNode: 24
+    fromPort: Fins
+    toNode: 27
+    toPort: Geometry
+  - fromNode: 25
+    fromPort: Geometry
+    toNode: 28
+    toPort: Geometry 1
+  - fromNode: 27
+    fromPort: Geometry
+    toNode: 28
+    toPort: Geometry 2
+  - fromNode: 24
+    fromPort: Outline
+    toNode: 29
+    toPort: Geometry
+  - fromNode: 29
+    fromPort: Geometry
+    toNode: 30
+    toPort: Geometry
+  - fromNode: 3
+    fromPort: Centre
+    toNode: 30
+    toPort: Translation
+  - fromNode: 3
+    fromPort: Rotation
+    toNode: 30
+    toPort: Rotation
+  - fromNode: 30
+    fromPort: Geometry
+    toNode: 31
+    toPort: Footprint
+  - fromNode: 3
+    fromPort: Centre
+    toNode: 32
+    toPort: Vector
+  - fromNode: 31
+    fromPort: Base Height
+    toNode: 33
+    toPort: A
+  - fromNode: 32
+    fromPort: Y
+    toNode: 33
+    toPort: B
+  - fromNode: 28
+    fromPort: Geometry
+    toNode: 34
+    toPort: Geometry
+  - fromNode: 33
+    fromPort: Value
+    toNode: 35
+    toPort: Y
+  - fromNode: 35
+    fromPort: Vector
+    toNode: 34
+    toPort: Translation
+  - fromNode: 34
+    fromPort: Geometry
+    toNode: 36
+    toPort: Geometry
+  - fromNode: 3
+    fromPort: Centre
+    toNode: 36
+    toPort: Translation
+  - fromNode: 3
+    fromPort: Rotation
+    toNode: 36
+    toPort: Rotation
+  - fromNode: 31
+    fromPort: Mesh
+    toNode: 37
+    toPort: Geometry 1
+  - fromNode: 36
+    fromPort: Geometry
+    toNode: 37
+    toPort: Geometry 2
+  - fromNode: 37
+    fromPort: Geometry
+    toNode: 38
+    toPort: Geometry
+  - fromNode: 38
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Region
+    kind: 6
+    defaultValue:
+      port: Region
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Paths
+    kind: 6
+    defaultValue:
+      port: Paths
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 39
+  notes: 
+--- !u!114 &5601477782468113855
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Town House
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 2823.1797}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 5650, y: 77}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Utility/Attribute Statistic
+    position: {x: 2120, y: 6181}
+    label: This house's storeys
+    settings:
+    - name: Domain
+      value: Face
+    defaults: []
+  - id: 4
+    type: Input/Named Attribute
+    position: {x: 1830, y: 6214}
+    label: 
+    settings:
+    - name: Type
+      value: Int
+    defaults:
+    - port: Name
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: floors
+      obj: {fileID: 0}
+  - id: 5
+    type: Utility/Math
+    position: {x: 2410, y: 6192}
+    label: White floors
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults:
+    - port: B
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 6
+    type: Geometry/Bounding Box
+    position: {x: 290, y: 4707.2144}
+    label: 
+    settings: []
+    defaults: []
+  - id: 7
+    type: Utility/Separate XYZ
+    position: {x: 580, y: 4641.2144}
+    label: 
+    settings: []
+    defaults: []
+  - id: 8
+    type: Utility/Separate XYZ
+    position: {x: 580, y: 4773.2144}
+    label: 
+    settings: []
+    defaults: []
+  - id: 9
+    type: Utility/Math
+    position: {x: 2410, y: 5592}
+    label: House width
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults: []
+  - id: 10
+    type: Utility/Math
+    position: {x: 960, y: 3644.4285}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults: []
+  - id: 11
+    type: Utility/Math
+    position: {x: 1250, y: 3644.4285}
+    label: House centre
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 12
+    type: Utility/Math
+    position: {x: 1540, y: 5770}
+    label: 
+    settings:
+    - name: Operation
+      value: Divide
+    defaults: []
+  - id: 13
+    type: Utility/Math
+    position: {x: 1830, y: 5770}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults: []
+  - id: 14
+    type: Utility/Math
+    position: {x: 2120, y: 5770}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults:
+    - port: A
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 15
+    type: Utility/Math
+    position: {x: 2410, y: 5770}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults: []
+  - id: 16
+    type: Utility/Math
+    position: {x: 2410, y: 5414}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 17
+    type: Utility/Math
+    position: {x: 2790, y: 5414}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults: []
+  - id: 18
+    type: Utility/Math
+    position: {x: 2790, y: 4880}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 19
+    type: Utility/Math
+    position: {x: 3170, y: 4880}
+    label: Front
+    settings:
+    - name: Operation
+      value: Add
+    defaults: []
+  - id: 20
+    type: Utility/Switch
+    position: {x: 2790, y: 5948}
+    label: Door side
+    settings: []
+    defaults:
+    - port: False
+      kind: 0
+      x: -1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: True
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 21
+    type: Input/Random Value
+    position: {x: 2410, y: 5948}
+    label: 
+    settings:
+    - name: Type
+      value: Bool
+    defaults:
+    - port: Probability
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 22
+    type: Utility/Math
+    position: {x: 2120, y: 5981}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 31
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: C
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 23
+    type: Input/Random Value
+    position: {x: 3550, y: 160}
+    label: 
+    settings: []
+    defaults:
+    - port: Min
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 24
+    type: Utility/Math
+    position: {x: 3170, y: 193}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 31
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: C
+      kind: 0
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 25
+    type: Utility/Mix
+    position: {x: 3930, y: 204}
+    label: Earth colour
+    settings:
+    - name: Type
+      value: Color
+    defaults:
+    - port: A
+      kind: 4
+      x: 0.84
+      y: 0.68
+      z: 0.46
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: B
+      kind: 4
+      x: 0.89
+      y: 0.76
+      z: 0.56
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 26
+    type: Utility/Mix
+    position: {x: 2790, y: 4426}
+    label: Tint
+    settings:
+    - name: Type
+      value: Color
+    defaults:
+    - port: A
+      kind: 4
+      x: 0.97
+      y: 0.97
+      z: 0.96
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: B
+      kind: 4
+      x: 0.95
+      y: 0.92
+      z: 0.86
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 27
+    type: Input/Random Value
+    position: {x: 2410, y: 4382}
+    label: 
+    settings: []
+    defaults:
+    - port: Min
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 0.8
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 28
+    type: Utility/Math
+    position: {x: 2120, y: 4415}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 31
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: C
+      kind: 0
+      x: 3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 29
+    type: Group/Node Group
+    position: {x: 4690, y: 32}
+    label: Earth Storey
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 8576c8a25e049364dacf3bf7e4eafa30, type: 2}
+  - id: 30
+    type: Building/Floors
+    position: {x: 3170, y: 4306}
+    label: White floors
+    settings: []
+    defaults:
+    - port: Base Height
+      kind: 0
+      x: 4.2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Glass Color
+      kind: 4
+      x: 0.2
+      y: 0.42
+      z: 0.68
+      w: 0
+      s: 
+      obj: {fileID: 0}
+    - port: Spandrel
+      kind: 0
+      x: 1.1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Window Width
+      kind: 0
+      x: 1.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Pier Width
+      kind: 0
+      x: 1.3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Head
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 31
+    type: Group/Node Group
+    position: {x: 4690, y: 210}
+    label: Town Roof
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: a448614d7084dc644861b01c63dd6e1f, type: 2}
+  - id: 32
+    type: Utility/Math
+    position: {x: 2790, y: 5058}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.25
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 33
+    type: Utility/Math
+    position: {x: 3170, y: 5058}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults: []
+  - id: 34
+    type: Utility/Math
+    position: {x: 3550, y: 2882}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults: []
+  - id: 35
+    type: Group/Node Group
+    position: {x: 4310, y: 376}
+    label: Arched Door
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: ef8003f461a85bf448a36f9943499ff5, type: 2}
+  - id: 36
+    type: Utility/Combine XYZ
+    position: {x: 4310, y: 1696}
+    label: 
+    settings: []
+    defaults:
+    - port: Y
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 37
+    type: Geometry/Transform
+    position: {x: 4690, y: 366}
+    label: Arched Door
+    settings: []
+    defaults: []
+  - id: 38
+    type: Utility/Math
+    position: {x: 3930, y: 1751}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.36
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 39
+    type: Group/Node Group
+    position: {x: 4310, y: 1496}
+    label: Shopfront
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: e698c71d1e2aaa544bd7c1909d8c3d2e, type: 2}
+    - port: Height
+      kind: 0
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Sill
+      kind: 0
+      x: 0.9
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Bays
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 40
+    type: Utility/Math
+    position: {x: 3170, y: 4702}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.18
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 41
+    type: Utility/Math
+    position: {x: 3550, y: 4484}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults: []
+  - id: 42
+    type: Utility/Math
+    position: {x: 3930, y: 2605}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults: []
+  - id: 43
+    type: Utility/Combine XYZ
+    position: {x: 4310, y: 1828}
+    label: 
+    settings: []
+    defaults:
+    - port: Y
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 44
+    type: Geometry/Transform
+    position: {x: 4690, y: 520}
+    label: Shopfront
+    settings: []
+    defaults: []
+  - id: 45
+    type: Utility/Math
+    position: {x: 2790, y: 5236}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.12
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 46
+    type: Utility/Math
+    position: {x: 3170, y: 5236}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults: []
+  - id: 47
+    type: Utility/Math
+    position: {x: 3550, y: 3238}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults: []
+  - id: 48
+    type: Group/Node Group
+    position: {x: 3930, y: 2315}
+    label: Timber Balcony
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: b2c5f11b0142f514dbe7298d9f04a188, type: 2}
+    - port: Depth
+      kind: 0
+      x: 1.2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 49
+    type: Utility/Math
+    position: {x: 3550, y: 2526}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 50
+    type: Utility/Math
+    position: {x: 3550, y: 4840}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 51
+    type: Utility/Combine XYZ
+    position: {x: 3930, y: 3047}
+    label: 
+    settings: []
+    defaults:
+    - port: Y
+      kind: 0
+      x: 4.7
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 52
+    type: Geometry/Transform
+    position: {x: 4310, y: 2268}
+    label: Timber Balcony
+    settings: []
+    defaults: []
+  - id: 53
+    type: Group/Node Group
+    position: {x: 3930, y: 1937}
+    label: Square Pergola
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: a87710dddd036aa43b958da9af2bc00e, type: 2}
+    - port: Depth
+      kind: 0
+      x: 2.4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Height
+      kind: 0
+      x: 2.4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 54
+    type: Utility/Math
+    position: {x: 3550, y: 2348}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.55
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 55
+    type: Utility/Math
+    position: {x: 3550, y: 3060}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.15
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 56
+    type: Utility/Math
+    position: {x: 3550, y: 4662}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults:
+    - port: B
+      kind: 0
+      x: 2.3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 57
+    type: Utility/Combine XYZ
+    position: {x: 3930, y: 2783}
+    label: 
+    settings: []
+    defaults: []
+  - id: 58
+    type: Geometry/Transform
+    position: {x: 4310, y: 1960}
+    label: Square Pergola
+    settings: []
+    defaults: []
+  - id: 59
+    type: Utility/Switch
+    position: {x: 4690, y: 674}
+    label: Balcony or roof pergola
+    settings:
+    - name: Type
+      value: Geometry
+    defaults: []
+  - id: 60
+    type: Input/Random Value
+    position: {x: 4310, y: 630}
+    label: 
+    settings:
+    - name: Type
+      value: Bool
+    defaults:
+    - port: Probability
+      kind: 0
+      x: 0.55
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 61
+    type: Utility/Math
+    position: {x: 3930, y: 663}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 31
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: C
+      kind: 0
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 62
+    type: Group/Node Group
+    position: {x: 3930, y: 2471}
+    label: Window Box
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 9756814886f5a264ba4b24b0dc667082, type: 2}
+  - id: 63
+    type: Utility/Math
+    position: {x: 3550, y: 2704}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.22
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 64
+    type: Utility/Math
+    position: {x: 2790, y: 6104}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults:
+    - port: B
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 65
+    type: Utility/Math
+    position: {x: 3170, y: 5770}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 4.2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 66
+    type: Utility/Math
+    position: {x: 3550, y: 5196}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 5.5199995
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 67
+    type: Utility/Math
+    position: {x: 3550, y: 5018}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.05
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 68
+    type: Utility/Combine XYZ
+    position: {x: 3930, y: 3311}
+    label: 
+    settings: []
+    defaults: []
+  - id: 69
+    type: Geometry/Transform
+    position: {x: 4310, y: 2422}
+    label: Window Box
+    settings: []
+    defaults: []
+  - id: 70
+    type: Group/Node Group
+    position: {x: 3930, y: 2137}
+    label: Wind Tower
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 5d79785554cd87444875be619408f19f, type: 2}
+    - port: Radius
+      kind: 0
+      x: 0.75
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Color
+      kind: 4
+      x: 0.95
+      y: 0.93
+      z: 0.88
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 71
+    type: Input/Random Value
+    position: {x: 3550, y: 2104}
+    label: 
+    settings: []
+    defaults:
+    - port: Min
+      kind: 0
+      x: 2.4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 3.2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 72
+    type: Utility/Math
+    position: {x: 3170, y: 2137}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 31
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: C
+      kind: 0
+      x: 5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 73
+    type: Utility/Math
+    position: {x: 2790, y: 5592}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 74
+    type: Utility/Math
+    position: {x: 3170, y: 5414}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults: []
+  - id: 75
+    type: Utility/Math
+    position: {x: 3550, y: 3950}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults: []
+  - id: 76
+    type: Utility/Math
+    position: {x: 3550, y: 3594}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 77
+    type: Utility/Math
+    position: {x: 3170, y: 3416}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.75
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 78
+    type: Utility/Math
+    position: {x: 3550, y: 3416}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults: []
+  - id: 79
+    type: Utility/Combine XYZ
+    position: {x: 3930, y: 2915}
+    label: 
+    settings: []
+    defaults: []
+  - id: 80
+    type: Geometry/Transform
+    position: {x: 4310, y: 2114}
+    label: Wind Tower
+    settings: []
+    defaults: []
+  - id: 81
+    type: Group/Node Group
+    position: {x: 3930, y: 3443}
+    label: Solar Panel
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 93d459c4306595d4b89f21722d7dadda, type: 2}
+  - id: 82
+    type: Utility/Math
+    position: {x: 2790, y: 5770}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.15
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 83
+    type: Utility/Math
+    position: {x: 3170, y: 5592}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults: []
+  - id: 84
+    type: Utility/Math
+    position: {x: 3550, y: 4306}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults: []
+  - id: 85
+    type: Utility/Math
+    position: {x: 3550, y: 3772}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.15
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 86
+    type: Utility/Math
+    position: {x: 3170, y: 4128}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.55
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 87
+    type: Utility/Math
+    position: {x: 3550, y: 4128}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults: []
+  - id: 88
+    type: Utility/Combine XYZ
+    position: {x: 3930, y: 3179}
+    label: 
+    settings: []
+    defaults: []
+  - id: 89
+    type: Geometry/Transform
+    position: {x: 4310, y: 2576}
+    label: Solar Panel
+    settings: []
+    defaults: []
+  - id: 90
+    type: Utility/Switch
+    position: {x: 4690, y: 830}
+    label: 
+    settings:
+    - name: Type
+      value: Geometry
+    defaults: []
+  - id: 91
+    type: Input/Random Value
+    position: {x: 4310, y: 874}
+    label: 
+    settings:
+    - name: Type
+      value: Bool
+    defaults:
+    - port: Probability
+      kind: 0
+      x: 0.65
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 92
+    type: Utility/Math
+    position: {x: 3930, y: 907}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 31
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: C
+      kind: 0
+      x: 6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 93
+    type: Utility/Compare
+    position: {x: 3930, y: 1351}
+    label: 
+    settings:
+    - name: Operation
+      value: Greater Than
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 94
+    type: Utility/Math
+    position: {x: 3550, y: 1340}
+    label: 
+    settings:
+    - name: Operation
+      value: Modulo
+    defaults:
+    - port: B
+      kind: 0
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 95
+    type: Utility/Boolean Math
+    position: {x: 4310, y: 1362}
+    label: Wind tower here?
+    settings: []
+    defaults: []
+  - id: 96
+    type: Input/Random Value
+    position: {x: 3930, y: 1507}
+    label: 
+    settings:
+    - name: Type
+      value: Bool
+    defaults:
+    - port: Probability
+      kind: 0
+      x: 0.6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 97
+    type: Utility/Math
+    position: {x: 3550, y: 1540}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 31
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: C
+      kind: 0
+      x: 7
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 98
+    type: Utility/Switch
+    position: {x: 4690, y: 986}
+    label: 
+    settings:
+    - name: Type
+      value: Geometry
+    defaults: []
+  - id: 99
+    type: Utility/Switch
+    position: {x: 4690, y: 1142}
+    label: 
+    settings:
+    - name: Type
+      value: Geometry
+    defaults: []
+  - id: 100
+    type: Input/Random Value
+    position: {x: 4310, y: 1118}
+    label: 
+    settings:
+    - name: Type
+      value: Bool
+    defaults:
+    - port: Probability
+      kind: 0
+      x: 0.4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 101
+    type: Utility/Math
+    position: {x: 3930, y: 1151}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 31
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: C
+      kind: 0
+      x: 8
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 102
+    type: Geometry/Join Geometry
+    position: {x: 5070, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 103
+    type: Geometry/Join Geometry
+    position: {x: 5070, y: 242}
+    label: 
+    settings: []
+    defaults: []
+  - id: 104
+    type: Geometry/Join Geometry
+    position: {x: 5360, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  links:
+  - fromNode: 1
+    fromPort: Region
+    toNode: 3
+    toPort: Geometry
+  - fromNode: 4
+    fromPort: Attribute
+    toNode: 3
+    toPort: Attribute
+  - fromNode: 3
+    fromPort: Max
+    toNode: 5
+    toPort: A
+  - fromNode: 1
+    fromPort: Region
+    toNode: 6
+    toPort: Geometry
+  - fromNode: 6
+    fromPort: Min
+    toNode: 7
+    toPort: Vector
+  - fromNode: 6
+    fromPort: Max
+    toNode: 8
+    toPort: Vector
+  - fromNode: 8
+    fromPort: X
+    toNode: 9
+    toPort: A
+  - fromNode: 7
+    fromPort: X
+    toNode: 9
+    toPort: B
+  - fromNode: 8
+    fromPort: X
+    toNode: 10
+    toPort: A
+  - fromNode: 7
+    fromPort: X
+    toNode: 10
+    toPort: B
+  - fromNode: 10
+    fromPort: Value
+    toNode: 11
+    toPort: A
+  - fromNode: 11
+    fromPort: Value
+    toNode: 12
+    toPort: A
+  - fromNode: 1
+    fromPort: Half Width
+    toNode: 12
+    toPort: B
+  - fromNode: 12
+    fromPort: Value
+    toNode: 13
+    toPort: A
+  - fromNode: 12
+    fromPort: Value
+    toNode: 13
+    toPort: B
+  - fromNode: 13
+    fromPort: Value
+    toNode: 14
+    toPort: B
+  - fromNode: 1
+    fromPort: Sag
+    toNode: 15
+    toPort: A
+  - fromNode: 14
+    fromPort: Value
+    toNode: 15
+    toPort: B
+  - fromNode: 1
+    fromPort: Sag
+    toNode: 16
+    toPort: A
+  - fromNode: 15
+    fromPort: Value
+    toNode: 17
+    toPort: A
+  - fromNode: 16
+    fromPort: Value
+    toNode: 17
+    toPort: B
+  - fromNode: 1
+    fromPort: Depth
+    toNode: 18
+    toPort: A
+  - fromNode: 17
+    fromPort: Value
+    toNode: 19
+    toPort: A
+  - fromNode: 18
+    fromPort: Value
+    toNode: 19
+    toPort: B
+  - fromNode: 1
+    fromPort: Region Index
+    toNode: 22
+    toPort: A
+  - fromNode: 22
+    fromPort: Value
+    toNode: 21
+    toPort: ID
+  - fromNode: 1
+    fromPort: Row Seed
+    toNode: 21
+    toPort: Seed
+  - fromNode: 21
+    fromPort: Value
+    toNode: 20
+    toPort: Switch
+  - fromNode: 1
+    fromPort: Region Index
+    toNode: 24
+    toPort: A
+  - fromNode: 24
+    fromPort: Value
+    toNode: 23
+    toPort: ID
+  - fromNode: 1
+    fromPort: Row Seed
+    toNode: 23
+    toPort: Seed
+  - fromNode: 23
+    fromPort: Value
+    toNode: 25
+    toPort: Factor
+  - fromNode: 1
+    fromPort: Region Index
+    toNode: 28
+    toPort: A
+  - fromNode: 28
+    fromPort: Value
+    toNode: 27
+    toPort: ID
+  - fromNode: 1
+    fromPort: Row Seed
+    toNode: 27
+    toPort: Seed
+  - fromNode: 27
+    fromPort: Value
+    toNode: 26
+    toPort: Factor
+  - fromNode: 1
+    fromPort: Region
+    toNode: 29
+    toPort: Footprint
+  - fromNode: 25
+    fromPort: Result
+    toNode: 29
+    toPort: Color
+  - fromNode: 1
+    fromPort: Region
+    toNode: 30
+    toPort: Footprint
+  - fromNode: 5
+    fromPort: Value
+    toNode: 30
+    toPort: Floors
+  - fromNode: 26
+    fromPort: Result
+    toNode: 30
+    toPort: Slab Color
+  - fromNode: 30
+    fromPort: Roof
+    toNode: 31
+    toPort: Roof
+  - fromNode: 1
+    fromPort: Region Index
+    toNode: 31
+    toPort: Seed
+  - fromNode: 9
+    fromPort: Value
+    toNode: 32
+    toPort: A
+  - fromNode: 32
+    fromPort: Value
+    toNode: 33
+    toPort: A
+  - fromNode: 20
+    fromPort: Output
+    toNode: 33
+    toPort: B
+  - fromNode: 11
+    fromPort: Value
+    toNode: 34
+    toPort: A
+  - fromNode: 33
+    fromPort: Value
+    toNode: 34
+    toPort: B
+  - fromNode: 25
+    fromPort: Result
+    toNode: 35
+    toPort: Color
+  - fromNode: 34
+    fromPort: Value
+    toNode: 36
+    toPort: X
+  - fromNode: 19
+    fromPort: Value
+    toNode: 36
+    toPort: Z
+  - fromNode: 35
+    fromPort: Geometry
+    toNode: 37
+    toPort: Geometry
+  - fromNode: 36
+    fromPort: Vector
+    toNode: 37
+    toPort: Translation
+  - fromNode: 9
+    fromPort: Value
+    toNode: 38
+    toPort: A
+  - fromNode: 38
+    fromPort: Value
+    toNode: 39
+    toPort: Width
+  - fromNode: 9
+    fromPort: Value
+    toNode: 40
+    toPort: A
+  - fromNode: 40
+    fromPort: Value
+    toNode: 41
+    toPort: A
+  - fromNode: 20
+    fromPort: Output
+    toNode: 41
+    toPort: B
+  - fromNode: 11
+    fromPort: Value
+    toNode: 42
+    toPort: A
+  - fromNode: 41
+    fromPort: Value
+    toNode: 42
+    toPort: B
+  - fromNode: 42
+    fromPort: Value
+    toNode: 43
+    toPort: X
+  - fromNode: 19
+    fromPort: Value
+    toNode: 43
+    toPort: Z
+  - fromNode: 39
+    fromPort: Geometry
+    toNode: 44
+    toPort: Geometry
+  - fromNode: 43
+    fromPort: Vector
+    toNode: 44
+    toPort: Translation
+  - fromNode: 9
+    fromPort: Value
+    toNode: 45
+    toPort: A
+  - fromNode: 45
+    fromPort: Value
+    toNode: 46
+    toPort: A
+  - fromNode: 20
+    fromPort: Output
+    toNode: 46
+    toPort: B
+  - fromNode: 11
+    fromPort: Value
+    toNode: 47
+    toPort: A
+  - fromNode: 46
+    fromPort: Value
+    toNode: 47
+    toPort: B
+  - fromNode: 9
+    fromPort: Value
+    toNode: 49
+    toPort: A
+  - fromNode: 49
+    fromPort: Value
+    toNode: 48
+    toPort: Width
+  - fromNode: 19
+    fromPort: Value
+    toNode: 50
+    toPort: A
+  - fromNode: 47
+    fromPort: Value
+    toNode: 51
+    toPort: X
+  - fromNode: 50
+    fromPort: Value
+    toNode: 51
+    toPort: Z
+  - fromNode: 48
+    fromPort: Geometry
+    toNode: 52
+    toPort: Geometry
+  - fromNode: 51
+    fromPort: Vector
+    toNode: 52
+    toPort: Translation
+  - fromNode: 9
+    fromPort: Value
+    toNode: 54
+    toPort: A
+  - fromNode: 54
+    fromPort: Value
+    toNode: 53
+    toPort: Width
+  - fromNode: 1
+    fromPort: Region Index
+    toNode: 53
+    toPort: Seed
+  - fromNode: 30
+    fromPort: Top
+    toNode: 55
+    toPort: A
+  - fromNode: 19
+    fromPort: Value
+    toNode: 56
+    toPort: A
+  - fromNode: 11
+    fromPort: Value
+    toNode: 57
+    toPort: X
+  - fromNode: 55
+    fromPort: Value
+    toNode: 57
+    toPort: Y
+  - fromNode: 56
+    fromPort: Value
+    toNode: 57
+    toPort: Z
+  - fromNode: 53
+    fromPort: Geometry
+    toNode: 58
+    toPort: Geometry
+  - fromNode: 57
+    fromPort: Vector
+    toNode: 58
+    toPort: Translation
+  - fromNode: 1
+    fromPort: Region Index
+    toNode: 61
+    toPort: A
+  - fromNode: 61
+    fromPort: Value
+    toNode: 60
+    toPort: ID
+  - fromNode: 1
+    fromPort: Row Seed
+    toNode: 60
+    toPort: Seed
+  - fromNode: 60
+    fromPort: Value
+    toNode: 59
+    toPort: Switch
+  - fromNode: 52
+    fromPort: Geometry
+    toNode: 59
+    toPort: True
+  - fromNode: 58
+    fromPort: Geometry
+    toNode: 59
+    toPort: False
+  - fromNode: 9
+    fromPort: Value
+    toNode: 63
+    toPort: A
+  - fromNode: 63
+    fromPort: Value
+    toNode: 62
+    toPort: Width
+  - fromNode: 5
+    fromPort: Value
+    toNode: 64
+    toPort: A
+  - fromNode: 64
+    fromPort: Value
+    toNode: 65
+    toPort: A
+  - fromNode: 65
+    fromPort: Value
+    toNode: 66
+    toPort: A
+  - fromNode: 19
+    fromPort: Value
+    toNode: 67
+    toPort: A
+  - fromNode: 34
+    fromPort: Value
+    toNode: 68
+    toPort: X
+  - fromNode: 66
+    fromPort: Value
+    toNode: 68
+    toPort: Y
+  - fromNode: 67
+    fromPort: Value
+    toNode: 68
+    toPort: Z
+  - fromNode: 62
+    fromPort: Geometry
+    toNode: 69
+    toPort: Geometry
+  - fromNode: 68
+    fromPort: Vector
+    toNode: 69
+    toPort: Translation
+  - fromNode: 1
+    fromPort: Region Index
+    toNode: 72
+    toPort: A
+  - fromNode: 72
+    fromPort: Value
+    toNode: 71
+    toPort: ID
+  - fromNode: 1
+    fromPort: Row Seed
+    toNode: 71
+    toPort: Seed
+  - fromNode: 71
+    fromPort: Value
+    toNode: 70
+    toPort: Height
+  - fromNode: 9
+    fromPort: Value
+    toNode: 73
+    toPort: A
+  - fromNode: 73
+    fromPort: Value
+    toNode: 74
+    toPort: A
+  - fromNode: 20
+    fromPort: Output
+    toNode: 74
+    toPort: B
+  - fromNode: 11
+    fromPort: Value
+    toNode: 75
+    toPort: A
+  - fromNode: 74
+    fromPort: Value
+    toNode: 75
+    toPort: B
+  - fromNode: 30
+    fromPort: Top
+    toNode: 76
+    toPort: A
+  - fromNode: 1
+    fromPort: Depth
+    toNode: 77
+    toPort: A
+  - fromNode: 19
+    fromPort: Value
+    toNode: 78
+    toPort: A
+  - fromNode: 77
+    fromPort: Value
+    toNode: 78
+    toPort: B
+  - fromNode: 75
+    fromPort: Value
+    toNode: 79
+    toPort: X
+  - fromNode: 76
+    fromPort: Value
+    toNode: 79
+    toPort: Y
+  - fromNode: 78
+    fromPort: Value
+    toNode: 79
+    toPort: Z
+  - fromNode: 70
+    fromPort: Geometry
+    toNode: 80
+    toPort: Geometry
+  - fromNode: 79
+    fromPort: Vector
+    toNode: 80
+    toPort: Translation
+  - fromNode: 9
+    fromPort: Value
+    toNode: 82
+    toPort: A
+  - fromNode: 82
+    fromPort: Value
+    toNode: 83
+    toPort: A
+  - fromNode: 20
+    fromPort: Output
+    toNode: 83
+    toPort: B
+  - fromNode: 11
+    fromPort: Value
+    toNode: 84
+    toPort: A
+  - fromNode: 83
+    fromPort: Value
+    toNode: 84
+    toPort: B
+  - fromNode: 30
+    fromPort: Top
+    toNode: 85
+    toPort: A
+  - fromNode: 1
+    fromPort: Depth
+    toNode: 86
+    toPort: A
+  - fromNode: 19
+    fromPort: Value
+    toNode: 87
+    toPort: A
+  - fromNode: 86
+    fromPort: Value
+    toNode: 87
+    toPort: B
+  - fromNode: 84
+    fromPort: Value
+    toNode: 88
+    toPort: X
+  - fromNode: 85
+    fromPort: Value
+    toNode: 88
+    toPort: Y
+  - fromNode: 87
+    fromPort: Value
+    toNode: 88
+    toPort: Z
+  - fromNode: 81
+    fromPort: Geometry
+    toNode: 89
+    toPort: Geometry
+  - fromNode: 88
+    fromPort: Vector
+    toNode: 89
+    toPort: Translation
+  - fromNode: 1
+    fromPort: Region Index
+    toNode: 92
+    toPort: A
+  - fromNode: 92
+    fromPort: Value
+    toNode: 91
+    toPort: ID
+  - fromNode: 1
+    fromPort: Row Seed
+    toNode: 91
+    toPort: Seed
+  - fromNode: 91
+    fromPort: Value
+    toNode: 90
+    toPort: Switch
+  - fromNode: 69
+    fromPort: Geometry
+    toNode: 90
+    toPort: True
+  - fromNode: 1
+    fromPort: Region Index
+    toNode: 94
+    toPort: A
+  - fromNode: 94
+    fromPort: Value
+    toNode: 93
+    toPort: A
+  - fromNode: 93
+    fromPort: Result
+    toNode: 95
+    toPort: A
+  - fromNode: 1
+    fromPort: Region Index
+    toNode: 97
+    toPort: A
+  - fromNode: 97
+    fromPort: Value
+    toNode: 96
+    toPort: ID
+  - fromNode: 1
+    fromPort: Row Seed
+    toNode: 96
+    toPort: Seed
+  - fromNode: 96
+    fromPort: Value
+    toNode: 95
+    toPort: B
+  - fromNode: 95
+    fromPort: Result
+    toNode: 98
+    toPort: Switch
+  - fromNode: 80
+    fromPort: Geometry
+    toNode: 98
+    toPort: True
+  - fromNode: 1
+    fromPort: Region Index
+    toNode: 101
+    toPort: A
+  - fromNode: 101
+    fromPort: Value
+    toNode: 100
+    toPort: ID
+  - fromNode: 1
+    fromPort: Row Seed
+    toNode: 100
+    toPort: Seed
+  - fromNode: 100
+    fromPort: Value
+    toNode: 99
+    toPort: Switch
+  - fromNode: 89
+    fromPort: Geometry
+    toNode: 99
+    toPort: True
+  - fromNode: 29
+    fromPort: Geometry
+    toNode: 102
+    toPort: Geometry 1
+  - fromNode: 30
+    fromPort: Mesh
+    toNode: 102
+    toPort: Geometry 2
+  - fromNode: 31
+    fromPort: Geometry
+    toNode: 102
+    toPort: Geometry 3
+  - fromNode: 37
+    fromPort: Geometry
+    toNode: 102
+    toPort: Geometry 4
+  - fromNode: 44
+    fromPort: Geometry
+    toNode: 102
+    toPort: Geometry 5
+  - fromNode: 59
+    fromPort: Output
+    toNode: 102
+    toPort: Geometry 6
+  - fromNode: 90
+    fromPort: Output
+    toNode: 102
+    toPort: Geometry 7
+  - fromNode: 98
+    fromPort: Output
+    toNode: 102
+    toPort: Geometry 8
+  - fromNode: 99
+    fromPort: Output
+    toNode: 103
+    toPort: Geometry 1
+  - fromNode: 102
+    fromPort: Geometry
+    toNode: 104
+    toPort: Geometry 1
+  - fromNode: 103
+    fromPort: Geometry
+    toNode: 104
+    toPort: Geometry 2
+  - fromNode: 104
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Region
+    kind: 6
+    defaultValue:
+      port: Region
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Region Index
+    kind: 1
+    defaultValue:
+      port: Region Index
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Row Seed
+    kind: 1
+    defaultValue:
+      port: Row Seed
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Sag
+    kind: 0
+    defaultValue:
+      port: Sag
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Half Width
+    kind: 0
+    defaultValue:
+      port: Half Width
+      kind: 0
+      x: 12
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Depth
+    kind: 0
+    defaultValue:
+      port: Depth
+      kind: 0
+      x: 9
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 105
+  notes: 

@@ -1,0 +1,382 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Hedge
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 192.33333}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 2860, y: 78}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Mesh/Subdivide Mesh
+    position: {x: 670, y: 266}
+    label: 
+    settings: []
+    defaults:
+    - port: Level
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 4
+    type: Mesh/Cube
+    position: {x: 290, y: 277}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 6
+      y: 1
+      z: 0.9
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 5
+    type: Geometry/Transform
+    position: {x: 1050, y: 244}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 0.5
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 6
+    type: Utility/Vector Math
+    position: {x: 1050, y: 398}
+    label: 
+    settings:
+    - name: Operation
+      value: Scale
+    defaults: []
+  - id: 7
+    type: Input/Normal
+    position: {x: 670, y: 752}
+    label: 
+    settings: []
+    defaults: []
+  - id: 8
+    type: Input/Random Value
+    position: {x: 670, y: 376}
+    label: 
+    settings: []
+    defaults:
+    - port: Min
+      kind: 0
+      x: -0.04
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 0.05
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 9
+    type: Utility/Math
+    position: {x: 290, y: 409}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 63352
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 10
+    type: Utility/Compare
+    position: {x: 1050, y: 576}
+    label: 
+    settings:
+    - name: Operation
+      value: Greater Than
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.01
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 11
+    type: Input/Position
+    position: {x: 290, y: 642}
+    label: 
+    settings: []
+    defaults: []
+  - id: 12
+    type: Utility/Separate XYZ
+    position: {x: 670, y: 620}
+    label: 
+    settings: []
+    defaults: []
+  - id: 13
+    type: Geometry/Set Position
+    position: {x: 1430, y: 188}
+    label: Clipped, a little lumpy
+    settings: []
+    defaults: []
+  - id: 14
+    type: Input/Random Value
+    position: {x: 1050, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Min
+      kind: 0
+      x: 0.85
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 1.1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 15
+    type: Utility/Math
+    position: {x: 670, y: 33}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 71271
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 16
+    type: Utility/Combine XYZ
+    position: {x: 1430, y: 56}
+    label: 
+    settings: []
+    defaults:
+    - port: X
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Y
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Z
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 17
+    type: Geometry/Transform
+    position: {x: 1810, y: 45}
+    label: Height by seed
+    settings: []
+    defaults: []
+  - id: 18
+    type: Mesh/Set Color
+    position: {x: 2190, y: 44}
+    label: 
+    settings: []
+    defaults: []
+  - id: 19
+    type: Mesh/Set Material
+    position: {x: 2570, y: 56}
+    label: 
+    settings: []
+    defaults:
+    - port: Material Index
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  links:
+  - fromNode: 4
+    fromPort: Mesh
+    toNode: 3
+    toPort: Mesh
+  - fromNode: 3
+    fromPort: Mesh
+    toNode: 5
+    toPort: Geometry
+  - fromNode: 7
+    fromPort: Normal
+    toNode: 6
+    toPort: A
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 9
+    toPort: A
+  - fromNode: 9
+    fromPort: Value
+    toNode: 8
+    toPort: Seed
+  - fromNode: 8
+    fromPort: Value
+    toNode: 6
+    toPort: Scale
+  - fromNode: 11
+    fromPort: Position
+    toNode: 12
+    toPort: Vector
+  - fromNode: 12
+    fromPort: Y
+    toNode: 10
+    toPort: A
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 13
+    toPort: Geometry
+  - fromNode: 10
+    fromPort: Result
+    toNode: 13
+    toPort: Selection
+  - fromNode: 6
+    fromPort: Vector
+    toNode: 13
+    toPort: Offset
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 15
+    toPort: A
+  - fromNode: 15
+    fromPort: Value
+    toNode: 14
+    toPort: Seed
+  - fromNode: 14
+    fromPort: Value
+    toNode: 16
+    toPort: Y
+  - fromNode: 13
+    fromPort: Geometry
+    toNode: 17
+    toPort: Geometry
+  - fromNode: 16
+    fromPort: Vector
+    toNode: 17
+    toPort: Scale
+  - fromNode: 17
+    fromPort: Geometry
+    toNode: 18
+    toPort: Geometry
+  - fromNode: 1
+    fromPort: Colour
+    toNode: 18
+    toPort: Color
+  - fromNode: 18
+    fromPort: Geometry
+    toNode: 19
+    toPort: Geometry
+  - fromNode: 19
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 100
+    hasRange: 1
+    live: 0
+    tooltip: Makes a different one
+  - name: Colour
+    kind: 4
+    defaultValue:
+      port: Colour
+      kind: 4
+      x: 0.27
+      y: 0.48
+      z: 0.2
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 'The main colour: the hedge''s green'
+  outputs: []
+  nextId: 20
+  notes: 

@@ -3,6 +3,9 @@ using UnityEngine;
 
 namespace GeometryNodes
 {
+	/// A random value per element, hashed from its ID and the Seed. A connected ID is each element's ID; unconnected,
+	/// each element's own id (or index) is used, salted by an ID set on the node, so two Random Values with
+	/// different IDs draw different numbers (a set ID was ignored: every draw of a plot moved together).
 	[GeoNode("Input/Random Value")]
 	public class RandomValueNode : GeoNode
 	{
@@ -30,6 +33,8 @@ namespace GeometryNodes
 			var type = ctx.Setting("Type");
 			var idConnected = ctx.IsConnected("ID");
 			var idField = ctx.Field("ID");
+			// The editor stores 0 for an untouched ID, so 0 is no salt: graphs that never set one are unchanged
+			var salt = idConnected ? 0 : idField.Int();
 			var seedField = ctx.Field("Seed");
 			var min = ctx.Field("Min");
 			var max = ctx.Field("Max");
@@ -40,9 +45,15 @@ namespace GeometryNodes
 			{
 				if (idConnected) return idField.Ints(c);
 				var a = c.Geometry?.Attributes(c.Domain)?.Get("id");
-				if (a != null && a.Count == c.Count) return a.Ints();
+				var own = a != null && a.Count == c.Count ? a.Ints() : null;
+				if (own != null && salt == 0) return own;
 				var r = new int[c.Count];
-				for (var i = 0; i < r.Length; i++) r[i] = i;
+				for (var i = 0; i < r.Length; i++)
+				{
+					r[i] = own != null ? own[i] : i;
+					if (salt != 0) r[i] = unchecked((int)GeoRandom.Hash(r[i], salt));
+				}
+
 				return r;
 			}
 

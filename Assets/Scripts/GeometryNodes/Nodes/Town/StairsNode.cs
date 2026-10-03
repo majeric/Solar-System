@@ -17,6 +17,7 @@ namespace GeometryNodes
 			InFloat("Tread Depth", 0.18f);
 			InColor("Tread Color", WayNode.Paving);
 			InColor("Stringer Color", WayNode.Concrete);
+			InBool("Colliders", true);
 			OutGeometry("Mesh");
 		}
 
@@ -28,6 +29,8 @@ namespace GeometryNodes
 			var tread = ctx.Color("Tread Color");
 			var stringer = ctx.Color("Stringer Color");
 			var w = new PrismWriter();
+			var withColliders = ctx.Bool("Colliders");
+			var colliders = new System.Collections.Generic.List<IColliderData>();
 			var curves = ctx.GeometryRead("Curve").Curves;
 			for (var s = 0; curves != null && s < curves.SplineCount; s++)
 			{
@@ -59,10 +62,28 @@ namespace GeometryNodes
 						var x1 = side < 0 ? -half : half + 0.12f;
 						SlopedBox(w, new Vector2(a.x, a.z), new Vector2(b.x, b.z), right, x0, x1, a.y, b.y, -0.3f, 1.0f, stringer);
 					}
+
+					if (withColliders) FlightColliders(a, b, half, colliders);
 				}
 			}
 
-			ctx.Set("Mesh", new Geometry { Mesh = w.Finish(null) });
+			var result = new Geometry { Mesh = w.Finish(null) };
+			result.Colliders.AddRange(colliders);
+			ctx.Set("Mesh", result);
+		}
+
+		/// A flight's colliders (box colliders on what's walked on): a ramp under the treads, its top along the line of
+		/// their fronts so feet climb smoothly instead of catching on each step, and the two stringer walls beside it
+		private static void FlightColliders(Vector3 a, Vector3 b, float half, System.Collections.Generic.List<IColliderData> into)
+		{
+			var along = b - a;
+			var length = along.magnitude;
+			if (length < 1e-3f) return;
+			var rotation = Quaternion.LookRotation(along / length, Vector3.up);
+			var middle = (a + b) / 2;
+			into.Add(new BoxColliderData { Centre = middle + rotation * new Vector3(0, -0.15f, 0), Rotation = rotation, Size = new Vector3(half * 2, 0.3f, length) });
+			foreach (var side in new[] { -1f, 1f })
+				into.Add(new BoxColliderData { Centre = middle + rotation * new Vector3(side * (half + 0.06f), 0.35f, 0), Rotation = rotation, Size = new Vector3(0.12f, 1.3f, length) });
 		}
 
 		private static System.Collections.Generic.List<Vector2> Rect(Vector2 p0, Vector2 p1, Vector2 right, float x0, float x1)

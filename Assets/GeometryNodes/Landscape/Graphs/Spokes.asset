@@ -1,0 +1,455 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Spokes
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 22}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 960, y: 77}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Group/Repeat
+    position: {x: 290, y: 0}
+    label: A spoke each turn
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 1017161752608213292}
+  - id: 4
+    type: Geometry/Transform
+    position: {x: 580, y: 44}
+    label: 
+    settings: []
+    defaults: []
+  links:
+  - fromNode: 1
+    fromPort: Count
+    toNode: 3
+    toPort: Iterations
+  - fromNode: 1
+    fromPort: Count
+    toNode: 3
+    toPort: Count
+  - fromNode: 1
+    fromPort: Inner
+    toNode: 3
+    toPort: Inner
+  - fromNode: 1
+    fromPort: Outer
+    toNode: 3
+    toPort: Outer
+  - fromNode: 1
+    fromPort: Bend
+    toNode: 3
+    toPort: Bend
+  - fromNode: 1
+    fromPort: Phase
+    toNode: 3
+    toPort: Phase
+  - fromNode: 1
+    fromPort: Centre
+    toNode: 4
+    toPort: Translation
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 4
+    toPort: Geometry
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Count
+    kind: 1
+    defaultValue:
+      port: Count
+      kind: 1
+      x: 6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: How many spokes
+    bodyInterface: {fileID: 0}
+  - name: Inner
+    kind: 0
+    defaultValue:
+      port: Inner
+      kind: 0
+      x: 20
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: Where they start, from the centre (m)
+    bodyInterface: {fileID: 0}
+  - name: Outer
+    kind: 0
+    defaultValue:
+      port: Outer
+      kind: 0
+      x: 200
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: Where they end (m)
+    bodyInterface: {fileID: 0}
+  - name: Bend
+    kind: 0
+    defaultValue:
+      port: Bend
+      kind: 0
+      x: 0.05
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: How far each swings round over its length (turns)
+    bodyInterface: {fileID: 0}
+  - name: Phase
+    kind: 0
+    defaultValue:
+      port: Phase
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The first spoke's direction (degrees)
+    bodyInterface: {fileID: 0}
+  - name: Centre
+    kind: 3
+    defaultValue:
+      port: Centre
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 5
+  notes: 
+--- !u!114 &1017161752608213292
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Spoke
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 81.71429}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 1830, y: 77}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Curve/Curve Spiral
+    position: {x: 870, y: 22}
+    label: One spoke
+    settings: []
+    defaults:
+    - port: Resolution
+      kind: 1
+      x: 9
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Height
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 4
+    type: Utility/Math
+    position: {x: 290, y: 197}
+    label: 
+    settings:
+    - name: Operation
+      value: Divide
+    defaults:
+    - port: A
+      kind: 0
+      x: 360
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 5
+    type: Utility/Math
+    position: {x: 580, y: 197}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply Add
+    defaults: []
+  - id: 6
+    type: Geometry/Transform
+    position: {x: 1160, y: 44}
+    label: Turned to its place
+    settings: []
+    defaults: []
+  - id: 7
+    type: Utility/Combine XYZ
+    position: {x: 870, y: 220}
+    label: 
+    settings: []
+    defaults: []
+  - id: 8
+    type: Geometry/Join Geometry
+    position: {x: 1540, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  links:
+  - fromNode: 1
+    fromPort: Bend
+    toNode: 3
+    toPort: Rotations
+  - fromNode: 1
+    fromPort: Inner
+    toNode: 3
+    toPort: Start Radius
+  - fromNode: 1
+    fromPort: Outer
+    toNode: 3
+    toPort: End Radius
+  - fromNode: 1
+    fromPort: Count
+    toNode: 4
+    toPort: B
+  - fromNode: 1
+    fromPort: Iteration
+    toNode: 5
+    toPort: A
+  - fromNode: 4
+    fromPort: Value
+    toNode: 5
+    toPort: B
+  - fromNode: 1
+    fromPort: Phase
+    toNode: 5
+    toPort: C
+  - fromNode: 3
+    fromPort: Curve
+    toNode: 6
+    toPort: Geometry
+  - fromNode: 5
+    fromPort: Value
+    toNode: 7
+    toPort: Y
+  - fromNode: 7
+    fromPort: Vector
+    toNode: 6
+    toPort: Rotation
+  - fromNode: 1
+    fromPort: Geometry
+    toNode: 8
+    toPort: Geometry 1
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 8
+    toPort: Geometry 2
+  - fromNode: 8
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Geometry
+    kind: 6
+    defaultValue:
+      port: Geometry
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Iteration
+    kind: 1
+    defaultValue:
+      port: Iteration
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Count
+    kind: 1
+    defaultValue:
+      port: Count
+      kind: 1
+      x: 6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Inner
+    kind: 0
+    defaultValue:
+      port: Inner
+      kind: 0
+      x: 20
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Outer
+    kind: 0
+    defaultValue:
+      port: Outer
+      kind: 0
+      x: 200
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Bend
+    kind: 0
+    defaultValue:
+      port: Bend
+      kind: 0
+      x: 0.05
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Phase
+    kind: 0
+    defaultValue:
+      port: Phase
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 9
+  notes: 

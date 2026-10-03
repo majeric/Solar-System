@@ -8,6 +8,10 @@ namespace GeometryNodes
 	/// towards Front. Along Front: a door every Spacing along the runs of the outline that face Front (shops 12 m,
 	/// city 18 m, houses 8 m). With Face Towards connected (curves: the paths), Front is the way from each footprint's
 	/// middle to the nearest of them. Doors outputs a point at each door's foot, facing out, for paths to run to.
+	/// Stoop: on falling ground a stone step under each threshold, from the wall out past the door and down into the
+	/// ground (read as Foundation reads it: the Ground mesh, else the scene's colliders), so no door hangs in the air.
+	/// Only for doors built where they stand: a building made at the origin and moved after would read the ground
+	/// at the origin.
 	[GeoNode("Building/Doors")]
 	public class DoorsNode : GeoNode
 	{
@@ -21,11 +25,13 @@ namespace GeometryNodes
 			InVector("Front", Vector3.forward);
 			InGeometry("Face Towards");
 			InFloat("Width", 1.8f);
-			InFloat("Height", 2.5f);
+			InFloat("Height", 2.8f);
 			InFloat("Spacing", 12);
 			InFloat("Offset", 0.4f);
 			InColor("Frame Color", FloorsNode.White);
 			InColor("Glass Color", DarkGlass);
+			InBool("Stoop", false);
+			InGeometry("Ground");
 			OutGeometry("Mesh");
 			OutGeometry("Doors");
 		}
@@ -46,13 +52,16 @@ namespace GeometryNodes
 			var doors = new PointCloud();
 			var rotations = new List<Vector3>();
 			var towards = ctx.GeometryRead("Face Towards").Curves;
+			var stoop = ctx.Bool("Stoop") ? new Stoops(ctx) : null;
+			var offset = ctx.Float("Offset");
 			foreach (var footprint in BuildingOps.Outlines(ctx.GeometryRead("Footprint")))
 			{
-				var poly = BuildingOps.Inset(footprint, -ctx.Float("Offset"));
+				var poly = BuildingOps.Inset(footprint, -offset);
 				if (towards != null && towards.PointCount > 1) front = Towards(towards, RoofOps.Centre(footprint), front);
 				foreach (var (at, normal) in along ? AlongFront(poly, front, spacing) : new List<(Vector2, Vector2)> { FrontMost(poly, front) })
 				{
 					Door(w, at, normal, y0, width, height, frame, glass);
+					stoop?.Add(w, at, normal, y0, width + 0.6f, offset);
 					doors.Add(new Vector3(at.x, y0, at.y));
 					rotations.Add(new Vector3(0, Mathf.Atan2(normal.x, normal.y) * Mathf.Rad2Deg, 0));
 				}
@@ -61,6 +70,47 @@ namespace GeometryNodes
 			doors.Attrs.Set("rotation", rotations.ToArray());
 			ctx.Set("Mesh", new Geometry { Mesh = w.Finish(null) });
 			ctx.Set("Doors", new Geometry { Points = doors });
+		}
+
+		/// Stone steps under thresholds over falling ground
+		private sealed class Stoops
+		{
+			private readonly ProximityTree _tree;
+			private readonly Matrix4x4 _toWorld;
+			private readonly Matrix4x4 _toLocal;
+
+			public Stoops(NodeContext ctx)
+			{
+				var ground = ctx.GeometryRead("Ground");
+				if (ground.Mesh != null && ground.Mesh.FaceCount > 0)
+				{
+					var prims = new ProximityPrimitives();
+					prims.AddFaces(ground.Mesh);
+					_tree = new ProximityTree(prims);
+				}
+
+				_toWorld = ctx.Evaluator?.LocalToWorld ?? Matrix4x4.identity;
+				_toLocal = _toWorld.inverse;
+			}
+
+			/// A block from the wall (offset back from the door) to 0.8 m in front of it, wide across, its top just under
+			/// the threshold, down to 0.3 m below the lowest ground under it; none where the ground doesn't fall away
+			public void Add(PrismWriter w, Vector2 at, Vector2 normal, float y0, float wide, float offset)
+			{
+				var across = new Vector2(normal.y, -normal.x) * wide / 2;
+				var back = at - normal * offset;
+				var front = at + normal * 0.8f;
+				var outline = new List<Vector2> { back - across, front - across, front + across, back + across };
+				if (BuildingOps.SignedArea(outline) < 0) outline.Reverse();
+				var low = float.MaxValue;
+				foreach (var p in outline)
+				{
+					if (FoundationNode.Ground(p, y0 + 100, _tree, _toWorld, _toLocal, -1, out var y)) low = Mathf.Min(low, y);
+				}
+
+				if (low == float.MaxValue || low > y0 - 0.05f) return;
+				w.Prism(outline, low - 0.3f, y0 - 0.01f, FoundationNode.Stone, FoundationNode.Stone, FoundationNode.Stone);
+			}
 		}
 
 		/// The direction in plan from p to the nearest point of the curves (fallback when p is on them)

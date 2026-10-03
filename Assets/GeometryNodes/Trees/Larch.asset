@@ -1,0 +1,378 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Larch
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 420.33334}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 2210, y: 67}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Input/Integer
+    position: {x: 290, y: 387}
+    label: 
+    settings: []
+    defaults:
+    - port: Value
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 4
+    type: Utility/Math
+    position: {x: 290, y: 475}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 101
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 5
+    type: Input/Random Value
+    position: {x: 580, y: 309}
+    label: 
+    settings:
+    - name: Type
+      value: Int
+    defaults:
+    - port: Min
+      kind: 0
+      x: 6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 7
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 6
+    type: Group/Node Group
+    position: {x: 960, y: 0}
+    label: Trunk
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 2b46f512e44edbc48b148e902b4632a0, type: 2}
+    - port: Top
+      kind: 3
+      x: 0
+      y: 0.9
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Base Radius
+      kind: 0
+      x: 0.034
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Top Radius
+      kind: 0
+      x: 0.008
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Sides
+      kind: 1
+      x: 6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Flare
+      kind: 0
+      x: 0.3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Bark
+      kind: 4
+      x: 0.42
+      y: 0.3
+      z: 0.22
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 7
+    type: Group/Repeat
+    position: {x: 960, y: 266}
+    label: Tiers
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: c8c860adad3f8fa48b4b4095bf64294e, type: 2}
+    - port: Bottom Radius
+      kind: 0
+      x: 0.27
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Top Radius
+      kind: 0
+      x: 0.05
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Droop
+      kind: 0
+      x: 0.25
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Notch
+      kind: 0
+      x: 0.35
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Points
+      kind: 1
+      x: 8
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Tier Height
+      kind: 0
+      x: 0.11
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 8
+    type: Geometry/Join Geometry
+    position: {x: 1340, y: 12}
+    label: Wood
+    settings: []
+    defaults: []
+  - id: 9
+    type: Geometry/Join Geometry
+    position: {x: 1340, y: 254}
+    label: Leaves
+    settings: []
+    defaults: []
+  - id: 10
+    type: Geometry/Join Geometry
+    position: {x: 1630, y: 12}
+    label: 
+    settings: []
+    defaults: []
+  - id: 11
+    type: Group/Node Group
+    position: {x: 1920, y: 44}
+    label: Unit Height
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 55eca65a13bcbbc40913aaa40733be97, type: 2}
+  links:
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 4
+    toPort: A
+  - fromNode: 3
+    fromPort: Value
+    toNode: 5
+    toPort: ID
+  - fromNode: 4
+    fromPort: Value
+    toNode: 5
+    toPort: Seed
+  - fromNode: 5
+    fromPort: Value
+    toNode: 7
+    toPort: Iterations
+  - fromNode: 5
+    fromPort: Value
+    toNode: 7
+    toPort: Tiers
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 7
+    toPort: Seed
+  - fromNode: 1
+    fromPort: Colour
+    toNode: 7
+    toPort: Colour
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 8
+    toPort: Geometry 1
+  - fromNode: 7
+    fromPort: Geometry
+    toNode: 9
+    toPort: Geometry 1
+  - fromNode: 8
+    fromPort: Geometry
+    toNode: 10
+    toPort: Geometry 1
+  - fromNode: 9
+    fromPort: Geometry
+    toNode: 10
+    toPort: Geometry 2
+  - fromNode: 10
+    fromPort: Geometry
+    toNode: 11
+    toPort: Geometry
+  - fromNode: 8
+    fromPort: Geometry
+    toNode: 11
+    toPort: Wood
+  - fromNode: 9
+    fromPort: Geometry
+    toNode: 11
+    toPort: Leaves
+  - fromNode: 11
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  - fromNode: 11
+    fromPort: Wood
+    toNode: 2
+    toPort: Wood
+  - fromNode: 11
+    fromPort: Leaves
+    toNode: 2
+    toPort: Leaves
+  inputs:
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 100
+    hasRange: 1
+    live: 0
+    tooltip: Grows a different individual
+    bodyInterface: {fileID: 0}
+  - name: Colour
+    kind: 4
+    defaultValue:
+      port: Colour
+      kind: 4
+      x: 0.8
+      y: 0.62
+      z: 0.2
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The leaves' main colour; lighter and darker greens are made from it
+    bodyInterface: {fileID: 0}
+  outputs:
+  - name: Wood
+    kind: 6
+    defaultValue:
+      port: Wood
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Leaves
+    kind: 6
+    defaultValue:
+      port: Leaves
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  nextId: 12
+  notes: 

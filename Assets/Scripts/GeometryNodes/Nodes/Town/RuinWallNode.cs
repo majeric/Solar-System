@@ -7,7 +7,9 @@ namespace GeometryNodes
 	/// a closed block from 0.5 m under the ground up to a top that wanders between low and Max Height, a piece
 	/// missing now and then (Gap), the tops mossed. On a footprint's outline it is a building's foundation; on a
 	/// circle with Tower, a round tower's stump broken off high on one side and low on the other, with a doorway.
-	/// Rubble: points for fallen blocks, beside the gaps and on a tower's low side.
+	/// Rubble: points for fallen blocks, beside the gaps and on a tower's low side. Colliders: a turned box per piece up
+	/// to its lower end's top, as LandmarkRuins had. Layer Mask limits which scene colliders count as the ground (the
+	/// terrain's layer, not trees or buildings standing on it).
 	[GeoNode("Town/Ruin Wall")]
 	public class RuinWallNode : GeoNode
 	{
@@ -26,6 +28,8 @@ namespace GeometryNodes
 			InFloat("Gap", 0.2f);
 			InFloat("Piece Length", 1.6f);
 			InInt("Seed");
+			InInt("Layer Mask", -1);
+			InBool("Colliders", true);
 			OutGeometry("Mesh");
 			OutGeometry("Rubble");
 		}
@@ -38,7 +42,8 @@ namespace GeometryNodes
 			var gap = Mathf.Clamp01(ctx.Float("Gap"));
 			var pieceLength = Mathf.Max(0.3f, ctx.Float("Piece Length"));
 			var seed = ctx.Int("Seed");
-			var ground = new WayNode.GroundSampler(ctx);
+			var ground = new Sampler(ctx);
+			var colliders = ctx.Bool("Colliders") ? new List<IColliderData>() : null;
 			var w = new PrismWriter();
 			var rubble = new PointCloud();
 			var draw = 0;
@@ -103,6 +108,7 @@ namespace GeometryNodes
 						}
 
 						Piece(w, p0, p1, thick, Mathf.Min(g0, g1) - 0.5f, top0, top1, Shade(stone, R(0.92f, 1.05f)), Mossed(stone, R(0, 1)));
+						colliders?.Add(Box(p0, p1, thick, Mathf.Min(g0, g1) - 0.5f, Mathf.Min(top0, top1)));
 						joined = true;
 						lastTop = top1;
 					}
@@ -118,7 +124,9 @@ namespace GeometryNodes
 				}
 			}
 
-			ctx.Set("Mesh", new Geometry { Mesh = w.Finish(null) });
+			var mesh = new Geometry { Mesh = w.Finish(null) };
+			if (colliders != null) mesh.Colliders.AddRange(colliders);
+			ctx.Set("Mesh", mesh);
 			ctx.Set("Rubble", new Geometry { Points = rubble });
 		}
 
@@ -129,7 +137,55 @@ namespace GeometryNodes
 			return Mathf.Lerp(0.4f, hMax, Mathf.Pow(0.5f + 0.5f * cos, 1.5f));
 		}
 
-		private static Vector3 Ground(WayNode.GroundSampler ground, Vector2 p, float fallback) => new(p.x, ground.Height(p, fallback), p.y);
+		private static Vector3 Ground(Sampler ground, Vector2 p, float fallback) => new(p.x, ground.Height(p, fallback), p.y);
+
+		/// A piece's collider: a box turned along it, from its foot to the lower of its ends' tops
+		private static BoxColliderData Box(Vector2 p0, Vector2 p1, float thick, float foot, float top)
+		{
+			var mid = (p0 + p1) / 2;
+			var dir = p1 - p0;
+			return new BoxColliderData
+			{
+				Centre = new Vector3(mid.x, (foot + top) / 2, mid.y), Rotation = Quaternion.LookRotation(new Vector3(dir.x, 0, dir.y)),
+				Size = new Vector3(thick, Mathf.Max(0.1f, top - foot), dir.magnitude),
+			};
+		}
+
+		/// The ground's height, as Way's GroundSampler reads it (the Ground mesh, else the scene's colliders along the
+		/// graph's down, else the curve's own height), but only colliders on Layer Mask's layers
+		private sealed class Sampler
+		{
+			private readonly ProximityTree _tree;
+			private readonly bool _scene;
+			private readonly Matrix4x4 _toWorld;
+			private readonly Matrix4x4 _toLocal;
+			private readonly int _mask;
+			private readonly GraphEvaluator _evaluator;
+
+			public Sampler(NodeContext ctx)
+			{
+				_evaluator = ctx.Evaluator;
+				_mask = ctx.Int("Layer Mask");
+				var ground = ctx.GeometryRead("Ground");
+				if (ground.Mesh != null && ground.Mesh.FaceCount > 0)
+				{
+					var prims = new ProximityPrimitives();
+					prims.AddFaces(ground.Mesh);
+					_tree = new ProximityTree(prims);
+				}
+
+				_scene = _tree == null && !ctx.IsConnected("Ground");
+				_toWorld = ctx.Evaluator?.LocalToWorld ?? Matrix4x4.identity;
+				_toLocal = _toWorld.inverse;
+			}
+
+			public float Height(Vector2 p, float fallback)
+			{
+				if (_tree == null && !_scene) return fallback;
+				_evaluator?.CheckBudget();
+				return FoundationNode.Ground(p, 500, _tree, _toWorld, _toLocal, _mask, out var y) ? y : fallback;
+			}
+		}
 
 		private static Color Shade(Color c, float f) => new(c.r * f, c.g * f, c.b * f);
 

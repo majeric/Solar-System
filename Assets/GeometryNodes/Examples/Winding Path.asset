@@ -15,25 +15,25 @@ MonoBehaviour:
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: -4200, y: 0}
+    position: {x: 0, y: 546.875}
     label: 
     settings: []
     defaults: []
   - id: 2
     type: Group/Group Output
-    position: {x: 0, y: 0}
+    position: {x: 4220, y: 77}
     label: 
     settings: []
     defaults: []
   - id: 3
     type: Input/Index
-    position: {x: -3900, y: 0}
+    position: {x: 0, y: 428.75}
     label: 
     settings: []
     defaults: []
   - id: 4
     type: Utility/Math
-    position: {x: -3900, y: 190}
+    position: {x: 580, y: 294.75}
     label: 
     settings:
     - name: Operation
@@ -57,7 +57,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 5
     type: Utility/Math
-    position: {x: -3900, y: 380}
+    position: {x: 290, y: 472.75}
     label: 
     settings:
     - name: Operation
@@ -73,7 +73,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 6
     type: Utility/Math
-    position: {x: -3600, y: 0}
+    position: {x: 580, y: 472.75}
     label: 
     settings:
     - name: Operation
@@ -97,13 +97,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 7
     type: Utility/Combine XYZ
-    position: {x: -3300, y: 0}
+    position: {x: 870, y: 317.75}
     label: 
     settings: []
     defaults: []
   - id: 8
     type: Mesh/Points
-    position: {x: -3000, y: 0}
+    position: {x: 1160, y: 328.75}
     label: Zig-zag corners
     settings: []
     defaults:
@@ -117,13 +117,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 9
     type: Curve/Points to Curve
-    position: {x: -2700, y: 0}
+    position: {x: 1540, y: 328.75}
     label: 
     settings: []
     defaults: []
   - id: 10
     type: Curve/Fillet Curve
-    position: {x: -2400, y: 0}
+    position: {x: 1830, y: 306.75}
     label: Round the bends
     settings: []
     defaults:
@@ -137,7 +137,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 11
     type: Curve/Curve Line
-    position: {x: -3900, y: 570}
+    position: {x: 2410, y: 55}
     label: Flat profile
     settings: []
     defaults:
@@ -159,13 +159,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 12
     type: Curve/Curve to Mesh
-    position: {x: -2100, y: 0}
+    position: {x: 2790, y: 55}
     label: 
     settings: []
     defaults: []
   - id: 13
     type: Geometry/Transform
-    position: {x: -1800, y: 0}
+    position: {x: 3170, y: 44}
     label: 
     settings: []
     defaults:
@@ -179,7 +179,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 14
     type: Mesh/Set Color
-    position: {x: -1500, y: 0}
+    position: {x: 3550, y: 43}
     label: Stone
     settings: []
     defaults:
@@ -193,7 +193,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 15
     type: Curve/Offset Curve
-    position: {x: -2100, y: 190}
+    position: {x: 2120, y: 241}
     label: Left edge
     settings: []
     defaults:
@@ -207,7 +207,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 16
     type: Curve/Offset Curve
-    position: {x: -2100, y: 380}
+    position: {x: 2120, y: 375}
     label: Right edge
     settings: []
     defaults:
@@ -221,13 +221,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 17
     type: Geometry/Join Geometry
-    position: {x: -1800, y: 190}
+    position: {x: 2410, y: 187}
     label: 
     settings: []
     defaults: []
   - id: 18
     type: Geometry/Transform
-    position: {x: -1500, y: 190}
+    position: {x: 2790, y: 200}
     label: 
     settings: []
     defaults:
@@ -241,7 +241,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 19
     type: Curve/Curve Circle
-    position: {x: -3900, y: 760}
+    position: {x: 2410, y: 429}
     label: 
     settings:
     - name: Plane
@@ -265,7 +265,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 20
     type: Geometry/Transform
-    position: {x: -3900, y: 950}
+    position: {x: 2790, y: 354}
     label: Square kerb profile
     settings: []
     defaults:
@@ -279,7 +279,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 21
     type: Curve/Curve to Mesh
-    position: {x: -1200, y: 0}
+    position: {x: 3170, y: 211}
     label: 
     settings: []
     defaults:
@@ -293,7 +293,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 22
     type: Mesh/Set Color
-    position: {x: -900, y: 0}
+    position: {x: 3550, y: 199}
     label: White kerbs
     settings: []
     defaults:
@@ -307,7 +307,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 23
     type: Curve/Offset Curve
-    position: {x: -2100, y: 570}
+    position: {x: 2120, y: 597}
     label: Lamp line
     settings: []
     defaults:
@@ -321,13 +321,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 24
     type: Input/Index
-    position: {x: -3900, y: 1140}
+    position: {x: 1830, y: 776}
     label: 
     settings: []
     defaults: []
   - id: 25
     type: Utility/Math
-    position: {x: -3900, y: 1330}
+    position: {x: 2120, y: 731}
     label: 
     settings:
     - name: Operation
@@ -343,7 +343,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 26
     type: Curve/Sample Curve
-    position: {x: -1800, y: 380}
+    position: {x: 2410, y: 563}
     label: 
     settings:
     - name: Mode
@@ -351,7 +351,7 @@ MonoBehaviour:
     defaults: []
   - id: 27
     type: Mesh/Points
-    position: {x: -1500, y: 380}
+    position: {x: 2790, y: 508}
     label: Lamp positions
     settings: []
     defaults:
@@ -365,7 +365,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 28
     type: Mesh/Cylinder
-    position: {x: -3900, y: 1520}
+    position: {x: 2120, y: 909}
     label: 
     settings: []
     defaults:
@@ -395,7 +395,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 29
     type: Geometry/Transform
-    position: {x: -3900, y: 1710}
+    position: {x: 2410, y: 765}
     label: 
     settings: []
     defaults:
@@ -409,7 +409,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 30
     type: Mesh/Set Color
-    position: {x: -3600, y: 190}
+    position: {x: 2790, y: 618}
     label: 
     settings: []
     defaults:
@@ -423,19 +423,19 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 31
     type: Point/Instance on Points
-    position: {x: -1200, y: 190}
+    position: {x: 3170, y: 343}
     label: 
     settings: []
     defaults: []
   - id: 32
     type: Point/Realize Instances
-    position: {x: -900, y: 190}
+    position: {x: 3550, y: 355}
     label: 
     settings: []
     defaults: []
   - id: 33
     type: Geometry/Join Geometry
-    position: {x: -600, y: 0}
+    position: {x: 3930, y: 0}
     label: 
     settings: []
     defaults: []
@@ -603,6 +603,9 @@ MonoBehaviour:
     min: 0
     max: 4
     hasRange: 1
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
   - name: Lamp Spacing
     kind: 0
     defaultValue:
@@ -617,6 +620,9 @@ MonoBehaviour:
     min: 1
     max: 6
     hasRange: 1
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
   outputs: []
   nextId: 34
   notes: 

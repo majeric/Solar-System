@@ -40,10 +40,18 @@ namespace GeometryNodes.Editor
 		private static GraphResult Run(System.Action<GraphBuilder> build, Dictionary<string, object> parameters = null)
 		{
 			var b = GraphBuilder.New();
-			build(b);
-			var r = b.Graph.Evaluate(parameters);
-			Assert.IsTrue(r.Ok, string.Join("; ", r.Errors));
-			return r;
+			try
+			{
+				build(b);
+				var r = b.Graph.Evaluate(parameters);
+				Assert.IsTrue(r.Ok, string.Join("; ", r.Errors));
+				return r;
+			}
+			finally
+			{
+				// The result doesn't need the graph; left alive, test graphs pile up and slow the editor
+				GeometryGraph.Free(b.Graph);
+			}
 		}
 
 		[Test]
@@ -190,6 +198,33 @@ namespace GeometryNodes.Editor
 				b.Output(b.Node("Curve/Curve to Mesh").Set("Fill Caps", true).From(line, "Curve", "Curve").From(profile, "Curve", "Profile Curve"), "Mesh");
 			});
 			Assert.AreEqual(4 * 6 + 2, r.Geometry.Mesh.FaceCount);
+		}
+
+		[Test]
+		public void CurveToMeshFacesOutWhicheverWayTheProfileRuns()
+		{
+			// A Curve Circle runs anticlockwise and used to sweep an inside-out tube (Majeric saw it on the ship's
+			// struts); a clockwise outline was fine. Both must face out: a positive signed volume, caps included
+			foreach (var profileType in new[] { "circle", "clockwise", "anticlockwise" })
+			{
+				var r = Run(b =>
+				{
+					var line = b.Node("Curve/Curve Line").Set("Start", new Vector3(1, 2, 3)).Set("End", new Vector3(2, 5, 1));
+					var profile = profileType == "circle" ? b.Node("Curve/Curve Circle").Setting("Plane", "XY").Set("Resolution", 6)
+						: b.Node("Curve/Curve From Points").Setting("Cyclic", true).Set("Points", profileType == "clockwise" ? "-1,-1; -1,1; 1,1; 1,-1" : "-1,-1; 1,-1; 1,1; -1,1");
+					b.Output(b.Node("Curve/Curve to Mesh").Set("Fill Caps", true).From(line, "Curve", "Curve").From(profile, "Curve", "Profile Curve"), "Mesh");
+				});
+				var m = r.Geometry.Mesh;
+				var volume = 0f;
+				for (var f = 0; f < m.FaceCount; f++)
+				{
+					var a = m.Positions[m.Corner(f, 0)];
+					for (var i = 1; i + 1 < m.FaceSize[f]; i++)
+						volume += Vector3.Dot(a, Vector3.Cross(m.Positions[m.Corner(f, i)], m.Positions[m.Corner(f, i + 1)])) / 6f;
+				}
+
+				Assert.Greater(volume, 0.1f, profileType + " profile");
+			}
 		}
 
 		[Test]

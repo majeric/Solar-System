@@ -1,0 +1,164 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Ruins
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 183}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 1050, y: 56}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Group/Node Group
+    position: {x: 670, y: 0}
+    label: 'Ruin site (hero: the broken towers)'
+    settings:
+    - name: Own Object
+      value: true
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: f46dc6702279f0748b8dbfa38c616762, type: 2}
+    - port: Yaw
+      kind: 0
+      x: 12
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Size
+      kind: 0
+      x: 80
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Seed
+      kind: 1
+      x: 5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 4
+    type: Geometry/Transform
+    position: {x: 290, y: 266}
+    label: 
+    settings: []
+    defaults: []
+  - id: 5
+    type: Curve/Curve Circle
+    position: {x: 0, y: 276}
+    label: 
+    settings: []
+    defaults:
+    - port: Radius
+      kind: 0
+      x: 36
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Resolution
+      kind: 1
+      x: 24
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 6
+    type: Geometry/Join Geometry
+    position: {x: 670, y: 222}
+    label: Keep clear
+    settings: []
+    defaults: []
+  links:
+  - fromNode: 1
+    fromPort: Centre
+    toNode: 3
+    toPort: Site
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  - fromNode: 1
+    fromPort: Centre
+    toNode: 4
+    toPort: Translation
+  - fromNode: 5
+    fromPort: Curve
+    toNode: 4
+    toPort: Geometry
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 6
+    toPort: Geometry 1
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 2
+    toPort: Keep Clear
+  inputs:
+  - name: Centre
+    kind: 3
+    defaultValue:
+      port: Centre
+      kind: 3
+      x: 760
+      y: 0
+      z: 650
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: Where the place stands (map metres, x and z)
+    bodyInterface: {fileID: 0}
+  outputs:
+  - name: Keep Clear
+    kind: 6
+    defaultValue:
+      port: Keep Clear
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  nextId: 7
+  notes: 

@@ -40,6 +40,8 @@ namespace GeometryNodes
 			var toLocal = toWorld.inverse;
 			var memo = new WorldFields.Memo<Hits>(c =>
 			{
+				// Physics on the main thread only: off it, the node reading this field runs again there
+				MainThread.Require();
 				var o = WorldFields.Positions(c, src, srcConnected);
 				var d = dir.Vectors(c);
 				var l = len.Floats(c);

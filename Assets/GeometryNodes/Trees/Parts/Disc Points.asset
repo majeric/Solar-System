@@ -1,0 +1,532 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Disc Points
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 483.25}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 3460, y: 45}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Input/Index
+    position: {x: 0, y: 395.25}
+    label: 
+    settings: []
+    defaults: []
+  - id: 4
+    type: Utility/Math
+    position: {x: 290, y: 133.5}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 5
+    type: Utility/Math
+    position: {x: 580, y: 133.5}
+    label: 
+    settings:
+    - name: Operation
+      value: Divide
+    defaults: []
+  - id: 6
+    type: Utility/Math
+    position: {x: 870, y: 133.5}
+    label: 
+    settings:
+    - name: Operation
+      value: Square Root
+    defaults: []
+  - id: 7
+    type: Utility/Math
+    position: {x: 1160, y: 133.5}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults: []
+  - id: 8
+    type: Input/Integer
+    position: {x: 870, y: 612}
+    label: 
+    settings: []
+    defaults:
+    - port: Value
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 9
+    type: Utility/Math
+    position: {x: 870, y: 700}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 101
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 10
+    type: Input/Random Value
+    position: {x: 1160, y: 534}
+    label: 
+    settings:
+    - name: Type
+      value: Float
+    defaults:
+    - port: Min
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 360
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 11
+    type: Utility/Math
+    position: {x: 1540, y: 567}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 137.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 12
+    type: Utility/Math
+    position: {x: 1830, y: 567}
+    label: 
+    settings:
+    - name: Operation
+      value: To Radians
+    defaults: []
+  - id: 13
+    type: Utility/Math
+    position: {x: 1540, y: 0}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults: []
+  - id: 14
+    type: Utility/Math
+    position: {x: 1830, y: 0}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults: []
+  - id: 15
+    type: Utility/Math
+    position: {x: 2120, y: 0}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults: []
+  - id: 16
+    type: Utility/Math
+    position: {x: 1830, y: 211}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: -1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 17
+    type: Input/Index
+    position: {x: 1830, y: 745}
+    label: 
+    settings: []
+    defaults: []
+  - id: 18
+    type: Utility/Math
+    position: {x: 1830, y: 389}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 202
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 19
+    type: Input/Random Value
+    position: {x: 2120, y: 178}
+    label: 
+    settings:
+    - name: Type
+      value: Float
+    defaults: []
+  - id: 20
+    type: Utility/Math
+    position: {x: 2500, y: 0}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults: []
+  - id: 21
+    type: Utility/Math
+    position: {x: 2120, y: 422}
+    label: 
+    settings:
+    - name: Operation
+      value: Cosine
+    defaults: []
+  - id: 22
+    type: Utility/Math
+    position: {x: 2500, y: 178}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults: []
+  - id: 23
+    type: Utility/Math
+    position: {x: 2120, y: 600}
+    label: 
+    settings:
+    - name: Operation
+      value: Sine
+    defaults: []
+  - id: 24
+    type: Utility/Math
+    position: {x: 2500, y: 356}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults: []
+  - id: 25
+    type: Utility/Combine XYZ
+    position: {x: 2790, y: 23}
+    label: 
+    settings: []
+    defaults: []
+  - id: 26
+    type: Mesh/Points
+    position: {x: 3080, y: 34}
+    label: 
+    settings: []
+    defaults: []
+  links:
+  - fromNode: 3
+    fromPort: Index
+    toNode: 4
+    toPort: A
+  - fromNode: 4
+    fromPort: Value
+    toNode: 5
+    toPort: A
+  - fromNode: 1
+    fromPort: Count
+    toNode: 5
+    toPort: B
+  - fromNode: 5
+    fromPort: Value
+    toNode: 6
+    toPort: A
+  - fromNode: 6
+    fromPort: Value
+    toNode: 7
+    toPort: A
+  - fromNode: 1
+    fromPort: Radius
+    toNode: 7
+    toPort: B
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 9
+    toPort: A
+  - fromNode: 8
+    fromPort: Value
+    toNode: 10
+    toPort: ID
+  - fromNode: 9
+    fromPort: Value
+    toNode: 10
+    toPort: Seed
+  - fromNode: 3
+    fromPort: Index
+    toNode: 11
+    toPort: A
+  - fromNode: 10
+    fromPort: Value
+    toNode: 11
+    toPort: C
+  - fromNode: 11
+    fromPort: Value
+    toNode: 12
+    toPort: A
+  - fromNode: 7
+    fromPort: Value
+    toNode: 13
+    toPort: A
+  - fromNode: 7
+    fromPort: Value
+    toNode: 13
+    toPort: B
+  - fromNode: 1
+    fromPort: Sag
+    toNode: 14
+    toPort: A
+  - fromNode: 13
+    fromPort: Value
+    toNode: 14
+    toPort: B
+  - fromNode: 1
+    fromPort: Height
+    toNode: 15
+    toPort: A
+  - fromNode: 14
+    fromPort: Value
+    toNode: 15
+    toPort: B
+  - fromNode: 1
+    fromPort: Jitter
+    toNode: 16
+    toPort: A
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 18
+    toPort: A
+  - fromNode: 16
+    fromPort: Value
+    toNode: 19
+    toPort: Min
+  - fromNode: 1
+    fromPort: Jitter
+    toNode: 19
+    toPort: Max
+  - fromNode: 17
+    fromPort: Index
+    toNode: 19
+    toPort: ID
+  - fromNode: 18
+    fromPort: Value
+    toNode: 19
+    toPort: Seed
+  - fromNode: 15
+    fromPort: Value
+    toNode: 20
+    toPort: A
+  - fromNode: 19
+    fromPort: Value
+    toNode: 20
+    toPort: B
+  - fromNode: 12
+    fromPort: Value
+    toNode: 21
+    toPort: A
+  - fromNode: 21
+    fromPort: Value
+    toNode: 22
+    toPort: A
+  - fromNode: 7
+    fromPort: Value
+    toNode: 22
+    toPort: B
+  - fromNode: 12
+    fromPort: Value
+    toNode: 23
+    toPort: A
+  - fromNode: 23
+    fromPort: Value
+    toNode: 24
+    toPort: A
+  - fromNode: 7
+    fromPort: Value
+    toNode: 24
+    toPort: B
+  - fromNode: 22
+    fromPort: Value
+    toNode: 25
+    toPort: X
+  - fromNode: 20
+    fromPort: Value
+    toNode: 25
+    toPort: Y
+  - fromNode: 24
+    fromPort: Value
+    toNode: 25
+    toPort: Z
+  - fromNode: 1
+    fromPort: Count
+    toNode: 26
+    toPort: Count
+  - fromNode: 25
+    fromPort: Vector
+    toNode: 26
+    toPort: Position
+  - fromNode: 26
+    fromPort: Points
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Count
+    kind: 1
+    defaultValue:
+      port: Count
+      kind: 1
+      x: 10
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Radius
+    kind: 0
+    defaultValue:
+      port: Radius
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Height
+    kind: 0
+    defaultValue:
+      port: Height
+      kind: 0
+      x: 0.8
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Sag
+    kind: 0
+    defaultValue:
+      port: Sag
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Jitter
+    kind: 0
+    defaultValue:
+      port: Jitter
+      kind: 0
+      x: 0.015
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 27
+  notes: 

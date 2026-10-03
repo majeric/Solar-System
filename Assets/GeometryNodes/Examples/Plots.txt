@@ -21,3 +21,19 @@
 20: Abandoned Lane
 21: Ruins
 22: Hill Town
+23: Kerr Forest
+24: Levels of Detail
+25: Abandoned Town
+26: Land Use
+27: Homes
+28: Mid-Rise
+29: Disc Tower
+30: Farm
+31: Civic Hall
+32: School
+33: Park
+34: Town Style
+35: Village
+36: Stewardship Post
+37: Landing Pad
+38: Solar Flower Array

@@ -1,0 +1,254 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Tower Stump
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 106.8}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 1540, y: 89}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Geometry/Transform
+    position: {x: 580, y: 67}
+    label: 
+    settings: []
+    defaults: []
+  - id: 4
+    type: Curve/Curve Circle
+    position: {x: 290, y: 77}
+    label: 
+    settings: []
+    defaults:
+    - port: Resolution
+      kind: 1
+      x: 12
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 5
+    type: Town/Ruin Wall
+    position: {x: 960, y: 0}
+    label: Stump, broken to one side
+    settings:
+    - name: Break
+      value: Tower
+    defaults:
+    - port: Thickness
+      kind: 0
+      x: 0.9
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 6
+    type: Input/Random Value
+    position: {x: 580, y: 221}
+    label: 
+    settings:
+    - name: Type
+      value: Float
+    defaults:
+    - port: Min
+      kind: 0
+      x: 3.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 9
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 7
+    type: Input/Integer
+    position: {x: 290, y: 299}
+    label: 
+    settings: []
+    defaults:
+    - port: Value
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 8
+    type: Mesh/Set Material
+    position: {x: 1250, y: 78}
+    label: 
+    settings: []
+    defaults:
+    - port: Material Index
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  links:
+  - fromNode: 1
+    fromPort: Position
+    toNode: 3
+    toPort: Translation
+  - fromNode: 1
+    fromPort: Radius
+    toNode: 4
+    toPort: Radius
+  - fromNode: 4
+    fromPort: Curve
+    toNode: 3
+    toPort: Geometry
+  - fromNode: 1
+    fromPort: Ground Layers
+    toNode: 5
+    toPort: Layer Mask
+  - fromNode: 7
+    fromPort: Value
+    toNode: 6
+    toPort: ID
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 6
+    toPort: Seed
+  - fromNode: 6
+    fromPort: Value
+    toNode: 5
+    toPort: Max Height
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 5
+    toPort: Seed
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 5
+    toPort: Curve
+  - fromNode: 5
+    fromPort: Mesh
+    toNode: 8
+    toPort: Geometry
+  - fromNode: 8
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  - fromNode: 5
+    fromPort: Rubble
+    toNode: 2
+    toPort: Rubble
+  inputs:
+  - name: Position
+    kind: 3
+    defaultValue:
+      port: Position
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Radius
+    kind: 0
+    defaultValue:
+      port: Radius
+      kind: 0
+      x: 3.4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 2
+    max: 6
+    hasRange: 1
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Ground Layers
+    kind: 1
+    defaultValue:
+      port: Ground Layers
+      kind: 1
+      x: -1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 'Layer mask of the colliders the ruins stand on (-1: every layer); give
+      the terrain''s layer to skip trees and buildings'
+    bodyInterface: {fileID: 0}
+  outputs:
+  - name: Rubble
+    kind: 6
+    defaultValue:
+      port: Rubble
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  nextId: 9
+  notes: 

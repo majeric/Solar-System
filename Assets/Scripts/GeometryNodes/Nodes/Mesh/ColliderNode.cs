@@ -9,6 +9,9 @@ namespace GeometryNodes
 		{
 			InGeometry();
 			DefineCollider();
+			// The collider's own object: a name the game can find it by, and whether it's a trigger zone
+			InString("Name");
+			InBool("Is Trigger");
 			OutGeometry();
 		}
 		protected abstract void DefineCollider();
@@ -17,7 +20,12 @@ namespace GeometryNodes
 		{
 			var geometry = ctx.Geometry();
 			var collider = CreateCollider(ctx, geometry);
-			if (collider != null) geometry.Colliders.Add(collider);
+			if (collider != null)
+			{
+				collider.Name = ctx.String("Name");
+				collider.Trigger = ctx.Bool("Is Trigger");
+				geometry.Colliders.Add(collider);
+			}
 			ctx.Set("Geometry", geometry);
 		}
 	}

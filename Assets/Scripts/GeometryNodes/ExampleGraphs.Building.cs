@@ -44,7 +44,7 @@ namespace GeometryNodes
 				.From(turnY, "Vector", "Rotation").From(scaleXZ, "Vector", "Scale");
 
 			// Each tier stands on the last one's roof rim: floors x 3.5 m plus the 0.5 m rim
-			var tierHeight = b.Node("Utility/Math").Setting("Operation", "Multiply Add").Set("C", 0.5f).FromInput("Floors", "A").Set("B", 3.5f);
+			var tierHeight = b.Node("Utility/Math").Setting("Operation", "Multiply Add").Set("C", 0.5f).FromInput("Floors", "A").Set("B", FloorsNode.FloorHeight);
 			var baseHeight = b.Node("Utility/Math").Setting("Operation", "Multiply").FromInput("Iteration", "A").From(tierHeight, "Value", "B");
 			var floors = b.Node("Building/Floors").From(shaped, "Geometry", "Footprint").FromInput("Floors", "Floors")
 				.From(baseHeight, "Value", "Base Height").Label("The tier's floors");

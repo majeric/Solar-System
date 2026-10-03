@@ -1,0 +1,1645 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: School
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 1092.2291}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 7930, y: 77}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Building/Plot Frame
+    position: {x: 2770, y: 675.375}
+    label: The plot, facing its path
+    settings: []
+    defaults: []
+  - id: 4
+    type: Input/Random Value
+    position: {x: 290, y: 476.1875}
+    label: Curve of the crescent
+    settings: []
+    defaults:
+    - port: Min
+      kind: 0
+      x: 4.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 7
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 5
+    type: Input/Integer
+    position: {x: 0, y: 554.1875}
+    label: 
+    settings: []
+    defaults:
+    - port: Value
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 6
+    type: Utility/Switch
+    position: {x: 1050, y: 254.1875}
+    label: White or warm white
+    settings:
+    - name: Type
+      value: Color
+    defaults:
+    - port: False
+      kind: 4
+      x: 0.97
+      y: 0.97
+      z: 0.96
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: True
+      kind: 4
+      x: 0.95
+      y: 0.92
+      z: 0.86
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 7
+    type: Input/Random Value
+    position: {x: 670, y: 210.1875}
+    label: 
+    settings:
+    - name: Type
+      value: Bool
+    defaults:
+    - port: Probability
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 8
+    type: Input/Integer
+    position: {x: 290, y: 288.1875}
+    label: 
+    settings: []
+    defaults:
+    - port: Value
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 9
+    type: Building/Footprint
+    position: {x: 670, y: 454.1875}
+    label: 
+    settings:
+    - name: Shape
+      value: Band
+    defaults:
+    - port: Width
+      kind: 0
+      x: 32
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Depth
+      kind: 0
+      x: 9
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Resolution
+      kind: 1
+      x: 32
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 10
+    type: Geometry/Transform
+    position: {x: 1050, y: 410.1875}
+    label: Wing footprint
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 0
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 11
+    type: Building/Floors
+    position: {x: 1430, y: 134.1875}
+    label: Wing, two floors
+    settings: []
+    defaults:
+    - port: Floors
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Spandrel
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Balconies
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Glass Color
+      kind: 4
+      x: 0.2
+      y: 0.42
+      z: 0.68
+      w: 0
+      s: 
+      obj: {fileID: 0}
+    - port: Railing Color
+      kind: 4
+      x: 0.45
+      y: 0.86
+      z: 0.95
+      w: 0
+      s: 
+      obj: {fileID: 0}
+  - id: 12
+    type: Building/Roof Garden
+    position: {x: 1810, y: 232.1875}
+    label: Roof garden
+    settings: []
+    defaults: []
+  - id: 13
+    type: Building/Doors
+    position: {x: 1810, y: 432.1875}
+    label: Door
+    settings: []
+    defaults:
+    - port: Width
+      kind: 0
+      x: 2.4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Height
+      kind: 0
+      x: 2.9
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Glass Color
+      kind: 4
+      x: 0.12
+      y: 0.26
+      z: 0.44
+      w: 0
+      s: 
+      obj: {fileID: 0}
+  - id: 14
+    type: Mesh/Cone
+    position: {x: 670, y: 819.1875}
+    label: 
+    settings: []
+    defaults:
+    - port: Vertices
+      kind: 1
+      x: 20
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Radius Bottom
+      kind: 0
+      x: 6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Radius Top
+      kind: 0
+      x: 6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Depth
+      kind: 0
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 15
+    type: Geometry/Transform
+    position: {x: 1050, y: 830.1875}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 2
+      z: -8.5
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 16
+    type: Mesh/Set Color
+    position: {x: 1430, y: 829.1875}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.2
+      y: 0.42
+      z: 0.68
+      w: 0
+      s: 
+      obj: {fileID: 0}
+  - id: 17
+    type: Curve/Curve From Points
+    position: {x: 290, y: 1494.1875}
+    label: 
+    settings:
+    - name: Cyclic
+      value: true
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 5.9,4,0; 6.5,4,0; 6.5,4.35,0; 5.9,4.35,0
+      obj: {fileID: 0}
+  - id: 18
+    type: Mesh/Revolve
+    position: {x: 670, y: 1461.1875}
+    label: 
+    settings:
+    - name: Axis
+      value: Y
+    defaults:
+    - port: Segments
+      kind: 1
+      x: 20
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 19
+    type: Geometry/Transform
+    position: {x: 1050, y: 1438.1875}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 0
+      z: -8.5
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 20
+    type: Mesh/Set Color
+    position: {x: 1430, y: 985.1875}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.97
+      y: 0.97
+      z: 0.96
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 21
+    type: Group/Node Group
+    position: {x: 1050, y: 1592.1875}
+    label: Facet Dome
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 32ed4289d7a01ad46a11c89cd3a36637, type: 2}
+    - port: Around
+      kind: 1
+      x: 16
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Colour
+      kind: 4
+      x: 0.38
+      y: 0.62
+      z: 0.86
+      w: 0
+      s: 
+      obj: {fileID: 0}
+  - id: 22
+    type: Geometry/Transform
+    position: {x: 1430, y: 1141.1875}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 4.35
+      z: -8.5
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale
+      kind: 3
+      x: 6.3
+      y: 3.5
+      z: 6.3
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 23
+    type: Geometry/Join Geometry
+    position: {x: 1810, y: 786.1875}
+    label: 'Hall: drum and dome'
+    settings: []
+    defaults: []
+  - id: 24
+    type: Input/Random Value
+    position: {x: 290, y: 1250.1875}
+    label: 
+    settings: []
+    defaults:
+    - port: Min
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 1.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 25
+    type: Input/Integer
+    position: {x: 0, y: 1328.1875}
+    label: 
+    settings: []
+    defaults:
+    - port: Value
+      kind: 1
+      x: -1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 26
+    type: Utility/Math
+    position: {x: 670, y: 1283.1875}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 5.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 27
+    type: Group/Node Group
+    position: {x: 1050, y: 1902.1875}
+    label: Park Tree
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 78f76ce0fa6b0694496205d2d09ed074, type: 2}
+  - id: 28
+    type: Utility/Combine XYZ
+    position: {x: 1050, y: 1306.1875}
+    label: 
+    settings: []
+    defaults: []
+  - id: 29
+    type: Geometry/Transform
+    position: {x: 1430, y: 1295.1875}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: -11
+      y: 0
+      z: 12.3
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 30
+    type: Input/Random Value
+    position: {x: 290, y: 1714.1875}
+    label: 
+    settings: []
+    defaults:
+    - port: Min
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 1.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 31
+    type: Input/Integer
+    position: {x: 0, y: 1792.1875}
+    label: 
+    settings: []
+    defaults:
+    - port: Value
+      kind: 1
+      x: 5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 32
+    type: Utility/Math
+    position: {x: 670, y: 1747.1875}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 5.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 33
+    type: Group/Node Group
+    position: {x: 1050, y: 2300.1875}
+    label: Park Tree
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 78f76ce0fa6b0694496205d2d09ed074, type: 2}
+  - id: 34
+    type: Utility/Combine XYZ
+    position: {x: 1050, y: 1770.1875}
+    label: 
+    settings: []
+    defaults: []
+  - id: 35
+    type: Geometry/Transform
+    position: {x: 1430, y: 1449.1875}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: -5.5
+      y: 0
+      z: 12.3
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 36
+    type: Input/Random Value
+    position: {x: 290, y: 1980.1875}
+    label: 
+    settings: []
+    defaults:
+    - port: Min
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 1.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 37
+    type: Input/Integer
+    position: {x: 0, y: 2058.1875}
+    label: 
+    settings: []
+    defaults:
+    - port: Value
+      kind: 1
+      x: 15
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 38
+    type: Utility/Math
+    position: {x: 670, y: 2013.1875}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 5.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 39
+    type: Group/Node Group
+    position: {x: 1050, y: 2434.1875}
+    label: Park Tree
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 78f76ce0fa6b0694496205d2d09ed074, type: 2}
+  - id: 40
+    type: Utility/Combine XYZ
+    position: {x: 1050, y: 2036.1875}
+    label: 
+    settings: []
+    defaults: []
+  - id: 41
+    type: Geometry/Transform
+    position: {x: 1430, y: 1603.1875}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 5.5
+      y: 0
+      z: 12.3
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 42
+    type: Input/Random Value
+    position: {x: 290, y: 2224.1875}
+    label: 
+    settings: []
+    defaults:
+    - port: Min
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 1.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 43
+    type: Input/Integer
+    position: {x: 0, y: 2302.1875}
+    label: 
+    settings: []
+    defaults:
+    - port: Value
+      kind: 1
+      x: 21
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 44
+    type: Utility/Math
+    position: {x: 670, y: 2191.1875}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 5.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 45
+    type: Group/Node Group
+    position: {x: 1050, y: 2568.1875}
+    label: Park Tree
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 78f76ce0fa6b0694496205d2d09ed074, type: 2}
+  - id: 46
+    type: Utility/Combine XYZ
+    position: {x: 1050, y: 2168.1875}
+    label: 
+    settings: []
+    defaults: []
+  - id: 47
+    type: Geometry/Transform
+    position: {x: 1430, y: 1757.1875}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 11
+      y: 0
+      z: 12.3
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 48
+    type: Geometry/Join Geometry
+    position: {x: 1810, y: 1028.1875}
+    label: Courtyard trees
+    settings: []
+    defaults: []
+  - id: 49
+    type: Building/Footprint
+    position: {x: 3730, y: 655.375}
+    label: 
+    settings:
+    - name: Shape
+      value: Rounded Rect
+    defaults:
+    - port: Width
+      kind: 0
+      x: 35
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Depth
+      kind: 0
+      x: 30
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Corner Radius
+      kind: 0
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 50
+    type: Geometry/Transform
+    position: {x: 4020, y: 408.375}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 0
+      z: -0.5
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 51
+    type: Geometry/Join Geometry
+    position: {x: 2190, y: 211.1875}
+    label: 
+    settings: []
+    defaults: []
+  - id: 52
+    type: Geometry/Bounding Box
+    position: {x: 2480, y: 477.375}
+    label: Size before fitting
+    settings: []
+    defaults: []
+  - id: 53
+    type: Utility/Separate XYZ
+    position: {x: 2770, y: 411.375}
+    label: 
+    settings: []
+    defaults: []
+  - id: 54
+    type: Utility/Separate XYZ
+    position: {x: 2770, y: 543.375}
+    label: 
+    settings: []
+    defaults: []
+  - id: 55
+    type: Utility/Math
+    position: {x: 3150, y: 833.375}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults:
+    - port: B
+      kind: 0
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 56
+    type: Utility/Math
+    position: {x: 3150, y: 477.375}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults: []
+  - id: 57
+    type: Utility/Math
+    position: {x: 3440, y: 477.375}
+    label: 
+    settings:
+    - name: Operation
+      value: Divide
+    defaults: []
+  - id: 58
+    type: Utility/Math
+    position: {x: 3150, y: 1011.375}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults:
+    - port: B
+      kind: 0
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 59
+    type: Utility/Math
+    position: {x: 3150, y: 655.375}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults: []
+  - id: 60
+    type: Utility/Math
+    position: {x: 3440, y: 655.375}
+    label: 
+    settings:
+    - name: Operation
+      value: Divide
+    defaults: []
+  - id: 61
+    type: Utility/Clamp
+    position: {x: 4020, y: 276.375}
+    label: Fit the plot
+    settings: []
+    defaults:
+    - port: Min
+      kind: 0
+      x: 0.75
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 62
+    type: Utility/Math
+    position: {x: 3730, y: 477.375}
+    label: 
+    settings:
+    - name: Operation
+      value: Minimum
+    defaults: []
+  - id: 63
+    type: Utility/Combine XYZ
+    position: {x: 4400, y: 90.75}
+    label: 
+    settings: []
+    defaults:
+    - port: Y
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 64
+    type: Utility/Math
+    position: {x: 3440, y: 121.375}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults: []
+  - id: 65
+    type: Utility/Math
+    position: {x: 3730, y: 121.375}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: -0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 66
+    type: Utility/Math
+    position: {x: 3440, y: 299.375}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults: []
+  - id: 67
+    type: Utility/Math
+    position: {x: 3730, y: 299.375}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: -0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 68
+    type: Utility/Combine XYZ
+    position: {x: 4020, y: 144.375}
+    label: Centre on the plot
+    settings: []
+    defaults:
+    - port: Y
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 69
+    type: Geometry/Transform
+    position: {x: 4400, y: 222.75}
+    label: 
+    settings: []
+    defaults: []
+  - id: 70
+    type: Geometry/Transform
+    position: {x: 4780, y: 115.5}
+    label: 
+    settings: []
+    defaults: []
+  - id: 71
+    type: Geometry/Transform
+    position: {x: 5160, y: 115.5}
+    label: Footprint on the plot
+    settings: []
+    defaults: []
+  - id: 72
+    type: Building/Foundation
+    position: {x: 5540, y: 71.5}
+    label: 
+    settings: []
+    defaults:
+    - port: Margin
+      kind: 0
+      x: 0.4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 73
+    type: Utility/Separate XYZ
+    position: {x: 5540, y: 313.5}
+    label: 
+    settings: []
+    defaults: []
+  - id: 74
+    type: Utility/Math
+    position: {x: 5920, y: 175}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults: []
+  - id: 75
+    type: Geometry/Transform
+    position: {x: 6210, y: 44}
+    label: 
+    settings: []
+    defaults: []
+  - id: 76
+    type: Utility/Combine XYZ
+    position: {x: 6210, y: 198}
+    label: 
+    settings: []
+    defaults:
+    - port: X
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Z
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 77
+    type: Geometry/Transform
+    position: {x: 6590, y: 44}
+    label: Fitted, on the ground
+    settings: []
+    defaults: []
+  - id: 78
+    type: Geometry/Transform
+    position: {x: 6970, y: 44}
+    label: On its plot
+    settings: []
+    defaults: []
+  - id: 79
+    type: Geometry/Join Geometry
+    position: {x: 7350, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 80
+    type: Building/Settle on Ground
+    position: {x: 7640, y: 10}
+    label: Down to the ground
+    settings:
+    - name: Mode
+      value: Reach Down
+    defaults: []
+  links:
+  - fromNode: 1
+    fromPort: Region
+    toNode: 3
+    toPort: Plot
+  - fromNode: 1
+    fromPort: Paths
+    toNode: 3
+    toPort: Face Towards
+  - fromNode: 5
+    fromPort: Value
+    toNode: 4
+    toPort: ID
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 4
+    toPort: Seed
+  - fromNode: 8
+    fromPort: Value
+    toNode: 7
+    toPort: ID
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 7
+    toPort: Seed
+  - fromNode: 7
+    fromPort: Value
+    toNode: 6
+    toPort: Switch
+  - fromNode: 4
+    fromPort: Value
+    toNode: 9
+    toPort: Sag
+  - fromNode: 9
+    fromPort: Curve
+    toNode: 10
+    toPort: Geometry
+  - fromNode: 6
+    fromPort: Output
+    toNode: 11
+    toPort: Slab Color
+  - fromNode: 10
+    fromPort: Geometry
+    toNode: 11
+    toPort: Footprint
+  - fromNode: 11
+    fromPort: Roof
+    toNode: 12
+    toPort: Roof
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 12
+    toPort: Seed
+  - fromNode: 6
+    fromPort: Output
+    toNode: 12
+    toPort: Color
+  - fromNode: 10
+    fromPort: Geometry
+    toNode: 13
+    toPort: Footprint
+  - fromNode: 14
+    fromPort: Mesh
+    toNode: 15
+    toPort: Geometry
+  - fromNode: 15
+    fromPort: Geometry
+    toNode: 16
+    toPort: Geometry
+  - fromNode: 17
+    fromPort: Curve
+    toNode: 18
+    toPort: Profile
+  - fromNode: 18
+    fromPort: Mesh
+    toNode: 19
+    toPort: Geometry
+  - fromNode: 19
+    fromPort: Geometry
+    toNode: 20
+    toPort: Geometry
+  - fromNode: 21
+    fromPort: Geometry
+    toNode: 22
+    toPort: Geometry
+  - fromNode: 16
+    fromPort: Geometry
+    toNode: 23
+    toPort: Geometry 1
+  - fromNode: 20
+    fromPort: Geometry
+    toNode: 23
+    toPort: Geometry 2
+  - fromNode: 22
+    fromPort: Geometry
+    toNode: 23
+    toPort: Geometry 3
+  - fromNode: 25
+    fromPort: Value
+    toNode: 24
+    toPort: ID
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 24
+    toPort: Seed
+  - fromNode: 24
+    fromPort: Value
+    toNode: 26
+    toPort: A
+  - fromNode: 26
+    fromPort: Value
+    toNode: 28
+    toPort: X
+  - fromNode: 26
+    fromPort: Value
+    toNode: 28
+    toPort: Y
+  - fromNode: 26
+    fromPort: Value
+    toNode: 28
+    toPort: Z
+  - fromNode: 27
+    fromPort: Geometry
+    toNode: 29
+    toPort: Geometry
+  - fromNode: 28
+    fromPort: Vector
+    toNode: 29
+    toPort: Scale
+  - fromNode: 31
+    fromPort: Value
+    toNode: 30
+    toPort: ID
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 30
+    toPort: Seed
+  - fromNode: 30
+    fromPort: Value
+    toNode: 32
+    toPort: A
+  - fromNode: 32
+    fromPort: Value
+    toNode: 34
+    toPort: X
+  - fromNode: 32
+    fromPort: Value
+    toNode: 34
+    toPort: Y
+  - fromNode: 32
+    fromPort: Value
+    toNode: 34
+    toPort: Z
+  - fromNode: 33
+    fromPort: Geometry
+    toNode: 35
+    toPort: Geometry
+  - fromNode: 34
+    fromPort: Vector
+    toNode: 35
+    toPort: Scale
+  - fromNode: 37
+    fromPort: Value
+    toNode: 36
+    toPort: ID
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 36
+    toPort: Seed
+  - fromNode: 36
+    fromPort: Value
+    toNode: 38
+    toPort: A
+  - fromNode: 38
+    fromPort: Value
+    toNode: 40
+    toPort: X
+  - fromNode: 38
+    fromPort: Value
+    toNode: 40
+    toPort: Y
+  - fromNode: 38
+    fromPort: Value
+    toNode: 40
+    toPort: Z
+  - fromNode: 39
+    fromPort: Geometry
+    toNode: 41
+    toPort: Geometry
+  - fromNode: 40
+    fromPort: Vector
+    toNode: 41
+    toPort: Scale
+  - fromNode: 43
+    fromPort: Value
+    toNode: 42
+    toPort: ID
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 42
+    toPort: Seed
+  - fromNode: 42
+    fromPort: Value
+    toNode: 44
+    toPort: A
+  - fromNode: 44
+    fromPort: Value
+    toNode: 46
+    toPort: X
+  - fromNode: 44
+    fromPort: Value
+    toNode: 46
+    toPort: Y
+  - fromNode: 44
+    fromPort: Value
+    toNode: 46
+    toPort: Z
+  - fromNode: 45
+    fromPort: Geometry
+    toNode: 47
+    toPort: Geometry
+  - fromNode: 46
+    fromPort: Vector
+    toNode: 47
+    toPort: Scale
+  - fromNode: 29
+    fromPort: Geometry
+    toNode: 48
+    toPort: Geometry 1
+  - fromNode: 35
+    fromPort: Geometry
+    toNode: 48
+    toPort: Geometry 2
+  - fromNode: 41
+    fromPort: Geometry
+    toNode: 48
+    toPort: Geometry 3
+  - fromNode: 47
+    fromPort: Geometry
+    toNode: 48
+    toPort: Geometry 4
+  - fromNode: 49
+    fromPort: Curve
+    toNode: 50
+    toPort: Geometry
+  - fromNode: 11
+    fromPort: Mesh
+    toNode: 51
+    toPort: Geometry 1
+  - fromNode: 12
+    fromPort: Mesh
+    toNode: 51
+    toPort: Geometry 2
+  - fromNode: 13
+    fromPort: Mesh
+    toNode: 51
+    toPort: Geometry 3
+  - fromNode: 23
+    fromPort: Geometry
+    toNode: 51
+    toPort: Geometry 4
+  - fromNode: 48
+    fromPort: Geometry
+    toNode: 51
+    toPort: Geometry 5
+  - fromNode: 51
+    fromPort: Geometry
+    toNode: 52
+    toPort: Geometry
+  - fromNode: 52
+    fromPort: Min
+    toNode: 53
+    toPort: Vector
+  - fromNode: 52
+    fromPort: Max
+    toNode: 54
+    toPort: Vector
+  - fromNode: 3
+    fromPort: Width
+    toNode: 55
+    toPort: A
+  - fromNode: 54
+    fromPort: X
+    toNode: 56
+    toPort: A
+  - fromNode: 53
+    fromPort: X
+    toNode: 56
+    toPort: B
+  - fromNode: 55
+    fromPort: Value
+    toNode: 57
+    toPort: A
+  - fromNode: 56
+    fromPort: Value
+    toNode: 57
+    toPort: B
+  - fromNode: 3
+    fromPort: Depth
+    toNode: 58
+    toPort: A
+  - fromNode: 54
+    fromPort: Z
+    toNode: 59
+    toPort: A
+  - fromNode: 53
+    fromPort: Z
+    toNode: 59
+    toPort: B
+  - fromNode: 58
+    fromPort: Value
+    toNode: 60
+    toPort: A
+  - fromNode: 59
+    fromPort: Value
+    toNode: 60
+    toPort: B
+  - fromNode: 57
+    fromPort: Value
+    toNode: 62
+    toPort: A
+  - fromNode: 60
+    fromPort: Value
+    toNode: 62
+    toPort: B
+  - fromNode: 62
+    fromPort: Value
+    toNode: 61
+    toPort: Value
+  - fromNode: 61
+    fromPort: Result
+    toNode: 63
+    toPort: X
+  - fromNode: 61
+    fromPort: Result
+    toNode: 63
+    toPort: Z
+  - fromNode: 53
+    fromPort: X
+    toNode: 64
+    toPort: A
+  - fromNode: 54
+    fromPort: X
+    toNode: 64
+    toPort: B
+  - fromNode: 64
+    fromPort: Value
+    toNode: 65
+    toPort: A
+  - fromNode: 53
+    fromPort: Z
+    toNode: 66
+    toPort: A
+  - fromNode: 54
+    fromPort: Z
+    toNode: 66
+    toPort: B
+  - fromNode: 66
+    fromPort: Value
+    toNode: 67
+    toPort: A
+  - fromNode: 65
+    fromPort: Value
+    toNode: 68
+    toPort: X
+  - fromNode: 67
+    fromPort: Value
+    toNode: 68
+    toPort: Z
+  - fromNode: 50
+    fromPort: Geometry
+    toNode: 69
+    toPort: Geometry
+  - fromNode: 68
+    fromPort: Vector
+    toNode: 69
+    toPort: Translation
+  - fromNode: 69
+    fromPort: Geometry
+    toNode: 70
+    toPort: Geometry
+  - fromNode: 63
+    fromPort: Vector
+    toNode: 70
+    toPort: Scale
+  - fromNode: 70
+    fromPort: Geometry
+    toNode: 71
+    toPort: Geometry
+  - fromNode: 3
+    fromPort: Centre
+    toNode: 71
+    toPort: Translation
+  - fromNode: 3
+    fromPort: Rotation
+    toNode: 71
+    toPort: Rotation
+  - fromNode: 71
+    fromPort: Geometry
+    toNode: 72
+    toPort: Footprint
+  - fromNode: 3
+    fromPort: Centre
+    toNode: 73
+    toPort: Vector
+  - fromNode: 72
+    fromPort: Base Height
+    toNode: 74
+    toPort: A
+  - fromNode: 73
+    fromPort: Y
+    toNode: 74
+    toPort: B
+  - fromNode: 51
+    fromPort: Geometry
+    toNode: 75
+    toPort: Geometry
+  - fromNode: 68
+    fromPort: Vector
+    toNode: 75
+    toPort: Translation
+  - fromNode: 74
+    fromPort: Value
+    toNode: 76
+    toPort: Y
+  - fromNode: 75
+    fromPort: Geometry
+    toNode: 77
+    toPort: Geometry
+  - fromNode: 76
+    fromPort: Vector
+    toNode: 77
+    toPort: Translation
+  - fromNode: 63
+    fromPort: Vector
+    toNode: 77
+    toPort: Scale
+  - fromNode: 77
+    fromPort: Geometry
+    toNode: 78
+    toPort: Geometry
+  - fromNode: 3
+    fromPort: Centre
+    toNode: 78
+    toPort: Translation
+  - fromNode: 3
+    fromPort: Rotation
+    toNode: 78
+    toPort: Rotation
+  - fromNode: 72
+    fromPort: Mesh
+    toNode: 79
+    toPort: Geometry 1
+  - fromNode: 78
+    fromPort: Geometry
+    toNode: 79
+    toPort: Geometry 2
+  - fromNode: 79
+    fromPort: Geometry
+    toNode: 80
+    toPort: Geometry
+  - fromNode: 80
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Region
+    kind: 6
+    defaultValue:
+      port: Region
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Paths
+    kind: 6
+    defaultValue:
+      port: Paths
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 81
+  notes: 

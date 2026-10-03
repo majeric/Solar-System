@@ -18,26 +18,40 @@ namespace GeometryNodes
 		public override void Run(NodeContext ctx)
 		{
 			var g = ctx.GeometryRead("Curve");
-			var r = new Geometry { Mesh = g.Mesh?.Clone(), Points = g.Points?.Clone(), Instances = g.Instances?.Clone() };
-			if (g.Curves != null)
+			if (g.Curves == null)
 			{
-				var byLength = ctx.Setting("Mode") == "Length";
-				var count = Mathf.Max(2, ctx.Int("Count"));
-				var length = Mathf.Max(1e-4f, ctx.Float("Length"));
-				var c = new CurveData();
-				for (var s = 0; s < g.Curves.SplineCount; s++)
-				{
-					var total = g.Curves.Length(s);
-					var n = byLength ? Mathf.Max(2, Mathf.RoundToInt(total / length) + 1) : count;
-					var samples = Sample(g.Curves, s, n);
-					c.AddSpline(samples, g.Curves.Cyclic[s]);
-				}
-
-				c.SplineAttrs.CopyAll(g.Curves.SplineAttrs);
-				r.Curves = c;
+				ctx.Set("Curve", g.Clone());
+				return;
 			}
 
-			ctx.Set("Curve", r);
+			// Each new point blends the attributes (radius, colour...) of the two points it lies between, as Trim and
+			// Fillet do (it used to drop them)
+			var byLength = ctx.Setting("Mode") == "Length";
+			var count = Mathf.Max(2, ctx.Int("Count"));
+			var length = Mathf.Max(1e-4f, ctx.Float("Length"));
+			var curves = g.Curves;
+			var writer = new CurveWriter(curves);
+			for (var s = 0; s < curves.SplineCount; s++)
+			{
+				var size = curves.SplineSize[s];
+				if (size == 0) continue;
+				var cyclic = curves.Cyclic[s];
+				var cum = CurveEditOps.Cumulative(curves, s);
+				var total = cum[cum.Length - 1];
+				var n = byLength ? Mathf.Max(2, Mathf.RoundToInt(total / length) + 1) : count;
+				var steps = cyclic ? n : n - 1;
+				for (var i = 0; i < n; i++)
+				{
+					CurveEditOps.Locate(cum, steps > 0 ? total * i / steps : 0, out var seg, out var t);
+					var a = curves.SplineStart[s] + seg;
+					var b = curves.SplineStart[s] + (seg + 1) % size;
+					writer.Add(Vector3.Lerp(curves.Positions[a], curves.Positions[b], t), a, b, t);
+				}
+
+				writer.EndSpline(s, cyclic);
+			}
+
+			ctx.Set("Curve", CurveEditOps.WithCurves(g, writer.Finish()));
 		}
 
 		/// n points evenly spaced by arc length (a cyclic spline gets n points round it, none repeated)

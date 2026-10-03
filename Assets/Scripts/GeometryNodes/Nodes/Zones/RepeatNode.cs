@@ -29,8 +29,10 @@ namespace GeometryNodes
 				var shared = PassThrough(ctx, graph);
 				for (var i = 0; i < iterations; i++)
 				{
+					ctx.CheckBudget();
 					var parameters = new Dictionary<string, object>(shared) { ["Geometry"] = geometry, ["Iteration"] = i };
 					geometry = RunBody(ctx, graph, parameters, $"Iteration {i}");
+					ctx.ReportProgress((i + 1f) / iterations);
 				}
 			}
 

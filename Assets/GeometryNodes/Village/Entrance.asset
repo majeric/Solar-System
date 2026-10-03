@@ -1,0 +1,329 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Entrance
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 77}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 2190, y: 77}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Mesh/Cube
+    position: {x: 0, y: 165}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 1.9
+      y: 3.75
+      z: 1.2
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 4
+    type: Geometry/Transform
+    position: {x: 380, y: 44}
+    label: 
+    settings: []
+    defaults:
+    - port: Scale
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 1.275
+      z: -0.6
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 5
+    type: Mesh/Set Color
+    position: {x: 760, y: 43}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.84
+      y: 0.68
+      z: 0.46
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 6
+    type: Mesh/Set Material
+    position: {x: 1520, y: 55}
+    label: 
+    settings: []
+    defaults:
+    - port: Material Index
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 7
+    type: Mesh/Set Color
+    position: {x: 1140, y: 43}
+    label: 
+    settings: []
+    defaults: []
+  - id: 8
+    type: Curve/Fill Curve
+    position: {x: 1140, y: 221}
+    label: 
+    settings: []
+    defaults: []
+  - id: 9
+    type: Curve/Curve From Points
+    position: {x: 760, y: 209}
+    label: 
+    settings:
+    - name: Cyclic
+      value: true
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: -0.68,0,0.01; 0.68,0,0.01; 0.68,1.9,0.01; 0.589,2.24,0.01; 0.34,2.489,0.01;
+        0,2.58,0.01; -0.34,2.489,0.01; -0.589,2.24,0.01; -0.68,1.9,0.01
+      obj: {fileID: 0}
+  - id: 10
+    type: Mesh/Set Color
+    position: {x: 1520, y: 187}
+    label: Door frame
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.33
+      y: 0.23
+      z: 0.15
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 11
+    type: Curve/Fill Curve
+    position: {x: 1140, y: 377}
+    label: 
+    settings: []
+    defaults: []
+  - id: 12
+    type: Curve/Curve From Points
+    position: {x: 760, y: 365}
+    label: 
+    settings:
+    - name: Cyclic
+      value: true
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: -0.55,0,0.025; 0.55,0,0.025; 0.55,1.9,0.025; 0.476,2.175,0.025; 0.275,2.376,0.025;
+        0,2.45,0.025; -0.275,2.376,0.025; -0.476,2.175,0.025; -0.55,1.9,0.025
+      obj: {fileID: 0}
+  - id: 13
+    type: Mesh/Set Color
+    position: {x: 1520, y: 343}
+    label: Arched door
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.52
+      y: 0.32
+      z: 0.17
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 14
+    type: Mesh/Cube
+    position: {x: 760, y: 533}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 1.5
+      y: 0.52
+      z: 0.56
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 15
+    type: Geometry/Transform
+    position: {x: 1140, y: 500}
+    label: 
+    settings: []
+    defaults:
+    - port: Scale
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Translation
+      kind: 3
+      x: 0
+      y: -0.14
+      z: 0.28
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 16
+    type: Mesh/Set Color
+    position: {x: 1520, y: 499}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.66
+      y: 0.6
+      z: 0.5
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 17
+    type: Geometry/Join Geometry
+    position: {x: 1900, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  links:
+  - fromNode: 3
+    fromPort: Mesh
+    toNode: 4
+    toPort: Geometry
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 5
+    toPort: Geometry
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 7
+    toPort: Geometry
+  - fromNode: 1
+    fromPort: Color
+    toNode: 7
+    toPort: Color
+  - fromNode: 7
+    fromPort: Geometry
+    toNode: 6
+    toPort: Geometry
+  - fromNode: 9
+    fromPort: Curve
+    toNode: 8
+    toPort: Curve
+  - fromNode: 8
+    fromPort: Mesh
+    toNode: 10
+    toPort: Geometry
+  - fromNode: 12
+    fromPort: Curve
+    toNode: 11
+    toPort: Curve
+  - fromNode: 11
+    fromPort: Mesh
+    toNode: 13
+    toPort: Geometry
+  - fromNode: 14
+    fromPort: Mesh
+    toNode: 15
+    toPort: Geometry
+  - fromNode: 15
+    fromPort: Geometry
+    toNode: 16
+    toPort: Geometry
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 17
+    toPort: Geometry 1
+  - fromNode: 10
+    fromPort: Geometry
+    toNode: 17
+    toPort: Geometry 2
+  - fromNode: 13
+    fromPort: Geometry
+    toNode: 17
+    toPort: Geometry 3
+  - fromNode: 16
+    fromPort: Geometry
+    toNode: 17
+    toPort: Geometry 4
+  - fromNode: 17
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Color
+    kind: 4
+    defaultValue:
+      port: Color
+      kind: 4
+      x: 0.84
+      y: 0.68
+      z: 0.46
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 18
+  notes: 

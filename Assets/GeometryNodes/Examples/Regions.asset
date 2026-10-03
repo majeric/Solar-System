@@ -15,19 +15,19 @@ MonoBehaviour:
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: -3000, y: 0}
+    position: {x: 0, y: 45}
     label: 
     settings: []
     defaults: []
   - id: 2
     type: Group/Group Output
-    position: {x: 0, y: 0}
+    position: {x: 3240, y: 78}
     label: 
     settings: []
     defaults: []
   - id: 3
     type: Input/Random Value
-    position: {x: -2700, y: 0}
+    position: {x: 290, y: 0}
     label: 
     settings:
     - name: Type
@@ -51,13 +51,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 4
     type: Mesh/Points
-    position: {x: -2400, y: 0}
+    position: {x: 670, y: 67}
     label: Scattered seeds
     settings: []
     defaults: []
   - id: 5
     type: Region/Voronoi Regions
-    position: {x: -2100, y: 0}
+    position: {x: 1050, y: 45}
     label: Lots with paths between
     settings: []
     defaults:
@@ -71,7 +71,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 6
     type: Mesh/Extrude Faces
-    position: {x: -1800, y: 0}
+    position: {x: 1430, y: 33}
     label: Raise the beds
     settings:
     - name: Individual
@@ -79,7 +79,7 @@ MonoBehaviour:
     defaults: []
   - id: 7
     type: Mesh/Set Color
-    position: {x: -1500, y: 0}
+    position: {x: 1810, y: 44}
     label: 
     settings: []
     defaults:
@@ -93,7 +93,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 8
     type: Input/Named Attribute
-    position: {x: -2700, y: 190}
+    position: {x: 1050, y: 260.5}
     label: 
     settings:
     - name: Type
@@ -109,7 +109,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 9
     type: Input/Random Value
-    position: {x: -2700, y: 380}
+    position: {x: 1430, y: 211}
     label: Per region
     settings: []
     defaults:
@@ -139,7 +139,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 10
     type: Utility/Mix
-    position: {x: -2400, y: 190}
+    position: {x: 1810, y: 200}
     label: 
     settings:
     - name: Type
@@ -163,13 +163,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 11
     type: Mesh/Set Color
-    position: {x: -1200, y: 0}
+    position: {x: 2190, y: 44}
     label: Planted tops
     settings: []
     defaults: []
   - id: 12
     type: Input/Random Value
-    position: {x: -2700, y: 570}
+    position: {x: 2190, y: 200}
     label: 
     settings:
     - name: Type
@@ -193,7 +193,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 13
     type: Mesh/Set Color
-    position: {x: -900, y: 0}
+    position: {x: 2570, y: 44}
     label: Paved lots
     settings: []
     defaults:
@@ -207,7 +207,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 14
     type: Mesh/Grid
-    position: {x: -2700, y: 760}
+    position: {x: 2190, y: 444}
     label: 
     settings: []
     defaults:
@@ -245,7 +245,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 15
     type: Mesh/Set Color
-    position: {x: -2700, y: 950}
+    position: {x: 2570, y: 200}
     label: Paths
     settings: []
     defaults:
@@ -259,7 +259,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 16
     type: Geometry/Join Geometry
-    position: {x: -600, y: 0}
+    position: {x: 2950, y: 1}
     label: 
     settings: []
     defaults: []
@@ -359,6 +359,9 @@ MonoBehaviour:
     min: 2
     max: 60
     hasRange: 1
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
   - name: Path Width
     kind: 0
     defaultValue:
@@ -373,6 +376,9 @@ MonoBehaviour:
     min: 0
     max: 3
     hasRange: 1
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
   - name: Bed Height
     kind: 0
     defaultValue:
@@ -387,6 +393,9 @@ MonoBehaviour:
     min: 0.05
     max: 2
     hasRange: 1
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
   - name: Seed
     kind: 1
     defaultValue:
@@ -401,6 +410,9 @@ MonoBehaviour:
     min: 0
     max: 1
     hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
   outputs: []
   nextId: 17
   notes: 

@@ -28,9 +28,12 @@ namespace GeometryNodes
 		{
 			var g = ctx.Geometry();
 			var shadows = ctx.SettingBool("Shadows");
+			var label = string.IsNullOrEmpty(Data?.label) ? "Light" : Data.label;
+			var place = ctx.Evaluator?.Place;
+			var group = string.IsNullOrEmpty(place) ? label : place + "/" + label;
 			if (ctx.Setting("Mode") != "At Points")
 			{
-				g.Lights.Add(new PointLightData(ctx.Vector("Position"), ctx.Color("Color"), ctx.Float("Range"), ctx.Float("Intensity"), shadows));
+				g.Lights.Add(new PointLightData(ctx.Vector("Position"), ctx.Color("Color"), ctx.Float("Range"), ctx.Float("Intensity"), shadows, group));
 				ctx.Set("Geometry", g);
 				return;
 			}
@@ -47,7 +50,7 @@ namespace GeometryNodes
 			for (var i = 0; i < positions.Length; i++)
 			{
 				if (!sel[i]) continue;
-				g.Lights.Add(new PointLightData(positions[i] + offset[i], colour[i], range[i], intensity[i], shadows));
+				g.Lights.Add(new PointLightData(positions[i] + offset[i], colour[i], range[i], intensity[i], shadows, group));
 			}
 
 			ctx.Set("Geometry", g);

@@ -5,7 +5,8 @@ namespace GeometryNodes
 {
 	/// Stands a building on uneven ground, the way Fair Weather's generator does: samples the ground under the
 	/// footprint (its outline, points along its edges and a grid inside), puts the building's base on the highest
-	/// point and fills a stone plinth from just below the lowest point up to it. The ground is a mesh in the graph
+	/// point and fills a stone plinth from just below the lowest point up to it. The low point is read under the
+	/// plinth's own outline (Margin out from the footprint), so on a slope its outer edge doesn't float either. The ground is a mesh in the graph
 	/// (Ground connected) or, with nothing connected, the scene's colliders (a Unity Terrain, a planet), cast along
 	/// the graph's own down: the renderer's, which on a planet points at its centre.
 	[GeoNode("Building/Foundation")]
@@ -46,6 +47,7 @@ namespace GeometryNodes
 			var toWorld = ctx.Evaluator?.LocalToWorld ?? Matrix4x4.identity;
 			var toLocal = toWorld.inverse;
 			var mask = ctx.Int("Layer Mask");
+			var margin = Mathf.Max(0, ctx.Float("Margin"));
 			var high = float.MinValue;
 			var low = float.MaxValue;
 			var hits = 0;
@@ -58,6 +60,18 @@ namespace GeometryNodes
 					high = Mathf.Max(high, y);
 					low = Mathf.Min(low, y);
 				}
+
+				// The plinth stands Margin out: its outline's ground counts for the low point only
+				if (hits == 0 || margin <= 0) continue;
+				var outer = BuildingOps.Inset(poly, -margin);
+				for (var i = 0; i < outer.Count; i++)
+				{
+					var a = outer[i];
+					var b = outer[(i + 1) % outer.Count];
+					var steps = Mathf.Max(1, Mathf.CeilToInt((b - a).magnitude / spacing));
+					for (var k = 0; k < steps; k++)
+						if (Ground(Vector2.Lerp(a, b, k / (float)steps), rayHeight, tree, toWorld, toLocal, mask, out var y)) low = Mathf.Min(low, y);
+				}
 			}
 
 			var w = new PrismWriter();
@@ -69,10 +83,10 @@ namespace GeometryNodes
 			else
 			{
 				var colour = ctx.Color("Color");
-				var margin = ctx.Float("Margin");
 				var bottom = low - Mathf.Max(0, ctx.Float("Below"));
-				// The plinth's top sits a little above the base, hidden inside the first floor's rim
-				foreach (var poly in outlines) w.Prism(BuildingOps.Inset(poly, -margin), bottom, high + 0.05f, colour, colour);
+				// The plinth's top sits a little above the base, hidden inside the first floor's rim; closed underneath too,
+				// so it is a solid (for a Boolean, and for the tests that look down through it)
+				foreach (var poly in outlines) w.Prism(BuildingOps.Inset(poly, -margin), bottom, high + 0.05f, colour, colour, colour);
 			}
 
 			ctx.Set("Mesh", new Geometry { Mesh = w.Finish(null) });
@@ -121,6 +135,8 @@ namespace GeometryNodes
 				return true;
 			}
 
+			// The scene's colliders: on the main thread only (a worker's evaluation runs this node there)
+			MainThread.Require();
 			var worldOrigin = toWorld.MultiplyPoint3x4(origin);
 			var worldRay = toWorld.MultiplyVector(Vector3.down * rayHeight * 2);
 			if (!Physics.Raycast(worldOrigin, worldRay.normalized, out var world, worldRay.magnitude, mask, QueryTriggerInteraction.Ignore)) return false;

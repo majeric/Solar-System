@@ -18,7 +18,9 @@ namespace GeometryNodes
 			GraphBuilder.NodeRef Join(params GraphBuilder.NodeRef[] parts)
 			{
 				var join = b.Node("Geometry/Join Geometry");
-				for (var i = 0; i < parts.Length; i++) join.From(parts[i], "Geometry", "Geometry " + (i + 1));
+				// Each part from its own geometry output (a Boolean's is "Mesh": joined as "Geometry", the ruin went missing)
+				for (var i = 0; i < parts.Length; i++)
+					join.From(parts[i], NodeRegistry.Create(parts[i].Data.type, parts[i].Data).Outputs.Find(p => p.Kind == ValueKind.Geometry).Name, "Geometry " + (i + 1));
 				return join;
 			}
 

@@ -15,19 +15,19 @@ MonoBehaviour:
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: -1800, y: 0}
+    position: {x: 0, y: 154}
     label: 
     settings: []
     defaults: []
   - id: 2
     type: Group/Group Output
-    position: {x: 0, y: 0}
+    position: {x: 1720, y: 154}
     label: 
     settings: []
     defaults: []
   - id: 3
     type: Building/Footprint
-    position: {x: -1500, y: 0}
+    position: {x: 0, y: 220}
     label: 
     settings: []
     defaults:
@@ -49,7 +49,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 4
     type: Geometry/Transform
-    position: {x: -1500, y: 190}
+    position: {x: 290, y: 121}
     label: 
     settings: []
     defaults:
@@ -63,13 +63,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 5
     type: Building/Foundation
-    position: {x: -1200, y: 0}
+    position: {x: 670, y: 77}
     label: Hall foundation
     settings: []
     defaults: []
   - id: 6
     type: Building/Floors
-    position: {x: -900, y: 0}
+    position: {x: 1050, y: 0}
     label: 
     settings: []
     defaults:
@@ -83,7 +83,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 7
     type: Building/Footprint
-    position: {x: -1500, y: 380}
+    position: {x: 0, y: 508}
     label: 
     settings:
     - name: Shape
@@ -115,7 +115,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 8
     type: Geometry/Transform
-    position: {x: -1500, y: 570}
+    position: {x: 290, y: 440}
     label: 
     settings: []
     defaults:
@@ -129,13 +129,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 9
     type: Building/Foundation
-    position: {x: -1200, y: 190}
+    position: {x: 670, y: 319}
     label: Villa foundation
     settings: []
     defaults: []
   - id: 10
     type: Building/Floors
-    position: {x: -900, y: 190}
+    position: {x: 1050, y: 396}
     label: 
     settings: []
     defaults:
@@ -157,7 +157,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 11
     type: Geometry/Join Geometry
-    position: {x: -600, y: 0}
+    position: {x: 1430, y: 77}
     label: 
     settings: []
     defaults: []

@@ -1,162 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &11400000
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Terraced Tower
-  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: -900, y: 0}
-    label: 
-    settings: []
-    defaults: []
-  - id: 2
-    type: Group/Group Output
-    position: {x: 0, y: 0}
-    label: 
-    settings: []
-    defaults: []
-  - id: 3
-    type: Group/Repeat
-    position: {x: -600, y: 0}
-    label: Stack the tiers
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 6182880370853576422}
-  links:
-  - fromNode: 1
-    fromPort: Tiers
-    toNode: 3
-    toPort: Iterations
-  - fromNode: 1
-    fromPort: Floors per Tier
-    toNode: 3
-    toPort: Floors
-  - fromNode: 1
-    fromPort: Width
-    toNode: 3
-    toPort: Width
-  - fromNode: 1
-    fromPort: Depth
-    toNode: 3
-    toPort: Depth
-  - fromNode: 1
-    fromPort: Shrink
-    toNode: 3
-    toPort: Shrink
-  - fromNode: 1
-    fromPort: Turn
-    toNode: 3
-    toPort: Turn
-  - fromNode: 3
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs:
-  - name: Tiers
-    kind: 1
-    defaultValue:
-      port: Tiers
-      kind: 1
-      x: 4
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 1
-    max: 8
-    hasRange: 1
-  - name: Floors per Tier
-    kind: 1
-    defaultValue:
-      port: Floors per Tier
-      kind: 1
-      x: 4
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 2
-    max: 6
-    hasRange: 1
-  - name: Width
-    kind: 0
-    defaultValue:
-      port: Width
-      kind: 0
-      x: 22
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 10
-    max: 40
-    hasRange: 1
-  - name: Depth
-    kind: 0
-    defaultValue:
-      port: Depth
-      kind: 0
-      x: 16
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 8
-    max: 30
-    hasRange: 1
-  - name: Shrink
-    kind: 0
-    defaultValue:
-      port: Shrink
-      kind: 0
-      x: 0.85
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0.6
-    max: 0.95
-    hasRange: 1
-  - name: Turn
-    kind: 0
-    defaultValue:
-      port: Turn
-      kind: 0
-      x: 6
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: -10
-    max: 10
-    hasRange: 1
-  outputs: []
-  nextId: 4
-  notes: 
---- !u!114 &6182880370853576422
+--- !u!114 &-2231254050358814294
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -171,19 +15,19 @@ MonoBehaviour:
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: -3000, y: 0}
+    position: {x: 0, y: 396.45456}
     label: 
     settings: []
     defaults: []
   - id: 2
     type: Group/Group Output
-    position: {x: 0, y: 0}
+    position: {x: 2970, y: 154}
     label: 
     settings: []
     defaults: []
   - id: 3
     type: Building/Footprint
-    position: {x: -2700, y: 0}
+    position: {x: 580, y: 287}
     label: 
     settings:
     - name: Shape
@@ -199,7 +43,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 4
     type: Utility/Math
-    position: {x: -2700, y: 190}
+    position: {x: 290, y: 552}
     label: Shrink per tier
     settings:
     - name: Operation
@@ -207,7 +51,7 @@ MonoBehaviour:
     defaults: []
   - id: 5
     type: Utility/Combine XYZ
-    position: {x: -2400, y: 0}
+    position: {x: 580, y: 575}
     label: 
     settings: []
     defaults:
@@ -221,7 +65,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 6
     type: Utility/Math
-    position: {x: -2700, y: 380}
+    position: {x: 290, y: 730}
     label: 
     settings:
     - name: Operation
@@ -229,13 +73,13 @@ MonoBehaviour:
     defaults: []
   - id: 7
     type: Utility/Combine XYZ
-    position: {x: -2400, y: 190}
+    position: {x: 580, y: 707}
     label: 
     settings: []
     defaults: []
   - id: 8
     type: Utility/Math
-    position: {x: -2700, y: 570}
+    position: {x: 290, y: 908}
     label: Drift back
     settings:
     - name: Operation
@@ -251,19 +95,19 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 9
     type: Utility/Combine XYZ
-    position: {x: -2400, y: 380}
+    position: {x: 580, y: 839}
     label: 
     settings: []
     defaults: []
   - id: 10
     type: Geometry/Transform
-    position: {x: -2100, y: 0}
+    position: {x: 870, y: 287}
     label: 
     settings: []
     defaults: []
   - id: 11
     type: Utility/Math
-    position: {x: -2700, y: 760}
+    position: {x: 580, y: 109}
     label: 
     settings:
     - name: Operation
@@ -279,7 +123,7 @@ MonoBehaviour:
       obj: {fileID: 0}
     - port: B
       kind: 0
-      x: 3.5
+      x: 4.2
       y: 0
       z: 0
       w: 1
@@ -287,7 +131,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 12
     type: Utility/Math
-    position: {x: -2400, y: 570}
+    position: {x: 870, y: 109}
     label: 
     settings:
     - name: Operation
@@ -295,19 +139,19 @@ MonoBehaviour:
     defaults: []
   - id: 13
     type: Building/Floors
-    position: {x: -1800, y: 0}
+    position: {x: 1250, y: 0}
     label: The tier's floors
     settings: []
     defaults: []
   - id: 14
     type: Curve/Fill Curve
-    position: {x: -1500, y: 0}
+    position: {x: 1630, y: 154}
     label: 
     settings: []
     defaults: []
   - id: 15
     type: Geometry/Transform
-    position: {x: -1200, y: 0}
+    position: {x: 1920, y: 121}
     label: 
     settings: []
     defaults:
@@ -321,7 +165,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 16
     type: Mesh/Set Color
-    position: {x: -900, y: 0}
+    position: {x: 2300, y: 120}
     label: Planted terrace
     settings: []
     defaults:
@@ -335,7 +179,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 17
     type: Geometry/Join Geometry
-    position: {x: -600, y: 0}
+    position: {x: 2680, y: 77}
     label: 
     settings: []
     defaults: []
@@ -467,6 +311,9 @@ MonoBehaviour:
     min: 0
     max: 1
     hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
   - name: Iteration
     kind: 1
     defaultValue:
@@ -481,6 +328,9 @@ MonoBehaviour:
     min: 0
     max: 1
     hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
   - name: Floors
     kind: 1
     defaultValue:
@@ -495,6 +345,9 @@ MonoBehaviour:
     min: 0
     max: 1
     hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
   - name: Width
     kind: 0
     defaultValue:
@@ -509,6 +362,9 @@ MonoBehaviour:
     min: 0
     max: 1
     hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
   - name: Depth
     kind: 0
     defaultValue:
@@ -523,6 +379,9 @@ MonoBehaviour:
     min: 0
     max: 1
     hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
   - name: Shrink
     kind: 0
     defaultValue:
@@ -537,6 +396,9 @@ MonoBehaviour:
     min: 0
     max: 1
     hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
   - name: Turn
     kind: 0
     defaultValue:
@@ -551,6 +413,183 @@ MonoBehaviour:
     min: 0
     max: 1
     hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
   outputs: []
   nextId: 18
+  notes: 
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Terraced Tower
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 22}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 580, y: 77}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Group/Repeat
+    position: {x: 290, y: 0}
+    label: Stack the tiers
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: -2231254050358814294}
+  links:
+  - fromNode: 1
+    fromPort: Tiers
+    toNode: 3
+    toPort: Iterations
+  - fromNode: 1
+    fromPort: Floors per Tier
+    toNode: 3
+    toPort: Floors
+  - fromNode: 1
+    fromPort: Width
+    toNode: 3
+    toPort: Width
+  - fromNode: 1
+    fromPort: Depth
+    toNode: 3
+    toPort: Depth
+  - fromNode: 1
+    fromPort: Shrink
+    toNode: 3
+    toPort: Shrink
+  - fromNode: 1
+    fromPort: Turn
+    toNode: 3
+    toPort: Turn
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Tiers
+    kind: 1
+    defaultValue:
+      port: Tiers
+      kind: 1
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 1
+    max: 8
+    hasRange: 1
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Floors per Tier
+    kind: 1
+    defaultValue:
+      port: Floors per Tier
+      kind: 1
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 2
+    max: 6
+    hasRange: 1
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Width
+    kind: 0
+    defaultValue:
+      port: Width
+      kind: 0
+      x: 22
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 10
+    max: 40
+    hasRange: 1
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Depth
+    kind: 0
+    defaultValue:
+      port: Depth
+      kind: 0
+      x: 16
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 8
+    max: 30
+    hasRange: 1
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Shrink
+    kind: 0
+    defaultValue:
+      port: Shrink
+      kind: 0
+      x: 0.85
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0.6
+    max: 0.95
+    hasRange: 1
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Turn
+    kind: 0
+    defaultValue:
+      port: Turn
+      kind: 0
+      x: 6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: -10
+    max: 10
+    hasRange: 1
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 4
   notes: 

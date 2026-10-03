@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -110,6 +111,50 @@ namespace GeometryNodes.Editor
 
 			Assert.IsTrue(any, "no skid rail points");
 			return bounds;
+		}
+
+		[Test]
+		public void ShipHasTheModelsNamedPartsAnchorsAndDoorColliders()
+		{
+			// The game finds the ship's parts by name: every empty it uses is an anchor where the model has it, turned
+			// the same way; the door's colliders match the model's COL_ shapes; the windscreen is its own object
+			var model = AssetDatabase.LoadAssetAtPath<GameObject>(ShipModelPath);
+			var real = model.GetComponentsInChildren<Transform>(true).ToDictionary(t => t.name);
+			var result = ShipEvaluate();
+			var output = GeometryOutput.From(result);
+			var anchors = output.Anchors.ToDictionary(a => a.Name);
+			foreach (var (name, _, _) in ShipGraph.CabinAnchors.Concat(ShipGraph.TailAnchors))
+			{
+				Assert.IsTrue(anchors.ContainsKey(name), "no anchor " + name);
+				Assert.IsTrue(real.ContainsKey(name), name + " isn't in the model");
+				var a = anchors[name].Matrix;
+				Assert.Less(((Vector3)a.GetColumn(3) - real[name].position).magnitude, 0.002f, name + " position");
+				Assert.Less(Quaternion.Angle(a.rotation, real[name].rotation), 0.1f, name + " rotation");
+			}
+
+			Assert.AreEqual("Front Window", output.Objects.Single().Name);
+			var parent = new GameObject("Ship colliders");
+			try
+			{
+				output.Build(parent.transform, null);
+				Physics.SyncTransforms();
+				var built = parent.GetComponentsInChildren<Collider>().Where(c => c.name.StartsWith("COL_")).ToDictionary(c => c.name);
+				foreach (var name in new[] { "COL_Door", "COL_Transom_L", "COL_Transom_R", "COL_Transom_T", "COL_Transom_B" }.Concat(Enumerable.Range(0, 8).Select(k => "COL_DoorFrame_" + k)))
+				{
+					Assert.IsTrue(built.ContainsKey(name), "no collider " + name);
+					var mesh = real[name].GetComponent<MeshFilter>().sharedMesh;
+					var want = new Bounds(real[name].TransformPoint(mesh.vertices[0]), Vector3.zero);
+					foreach (var v in mesh.vertices) want.Encapsulate(real[name].TransformPoint(v));
+					var got = built[name].bounds;
+					Assert.Less((got.center - want.center).magnitude, 0.01f, name + " centre");
+					Assert.Less((got.size - want.size).magnitude, 0.03f, name + " size");
+				}
+
+				foreach (var name in new[] { "COL_Floor", "COL_Terminal", "COL_PilotSeat", "COL_PilotSeatBack", "COL_Lockers", "COL_Threshold", "COL_Porch", "COL_CatShelf_P", "COL_CatShelf_S" })
+					Assert.IsTrue(built.ContainsKey(name), "no collider " + name);
+				Assert.IsTrue(built["COL_Door"] is MeshCollider { convex: true });
+			}
+			finally { Object.DestroyImmediate(parent); }
 		}
 
 		[Test]
@@ -855,7 +900,7 @@ namespace GeometryNodes.Editor
 		}
 
 		[Test]
-		public void ShipStationsHaveTheModelsScreenAndOverheadCabinet()
+		public void ShipCommsStationKeepsTheModelsOverheadCabinet()
 		{
 			var model = AssetDatabase.LoadAssetAtPath<GameObject>(ShipModelPath);
 			var mf = System.Array.Find(model.GetComponentsInChildren<MeshFilter>(true), x => x.name == "Console_Comms");
@@ -889,11 +934,11 @@ namespace GeometryNodes.Editor
 				return b;
 			}
 
-			// The comms station (port, z -0.7 to 1.3): its screen and its overhead cabinet where the model's are
+			// The comms station (port, z -0.7 to 1.3): its overhead cabinet where the model's is (the desk and screen
+			// were moved for the seated crew: ShipStationsFitTheSeatedCrew)
 			var near = new System.Func<Vector3, bool>(q => q.x < -1.3f && q.z > -0.8f && q.z < 1.4f);
-			var screen = Built((c, q) => c == ShipGraph.Screen && near(q));
 			var cabinet = Built((c, q) => c == ShipGraph.Hull && near(q) && q.y > 5.6f && q.x > -2.9f);
-			foreach (var (real, built, what, tolerance) in new[] { (Sub("Screen"), screen, "screen", 0.06f), (Sub("Hull"), cabinet, "cabinet", 0.03f) })
+			foreach (var (real, built, what, tolerance) in new[] { (Sub("Hull"), cabinet, "cabinet", 0.03f) })
 			for (var axis = 0; axis < 3; axis++)
 			{
 				Assert.AreEqual(real.min[axis], built.min[axis], tolerance, $"{what} min {"xyz"[axis]}");
@@ -958,6 +1003,13 @@ namespace GeometryNodes.Editor
 
 				Assert.IsTrue(any, "rib at " + z);
 				Assert.Greater(rib.size.x, 5.5f, "the rib reaches both walls");
+				// but stops at the floor, as the original's do: nothing of it across the aisle
+				for (var f = 0; f < m.FaceCount; f++)
+				{
+					var c = m.FaceCentre(f);
+					if (colours[f] == ShipGraph.Dark && Mathf.Abs(c.z - z) < 0.08f && Mathf.Abs(c.x) < 2f && c.y > ShipGraph.FloorTop + 0.02f && c.y < ShipGraph.FloorTop + 0.5f)
+						Assert.Fail($"rib at {z} crosses the floor at {c:F2}");
+				}
 				Assert.Greater(rib.max.y, 8.9f, "and over the ceiling");
 			}
 		}
@@ -1014,8 +1066,11 @@ namespace GeometryNodes.Editor
 			{
 				foreach (var piece in ModelPieces.Split(ShipModelPath, part))
 				{
-					// The black base hidden under the desk, and the comms console's tiny bracket, aren't built
-					if (piece.Bounds.size.y < 0.11f && piece.Bounds.size.x > 0.8f || piece.Material.StartsWith("Hull Support") && piece.Bounds.size.y < 0.1f) continue;
+					// Only what stays on the wall (the cabinet, gauges, pipe and the telescope's column): the desks, screens,
+					// trays and knobs were moved for the seated crew (ShipStationsFitTheSeatedCrew)
+					if (Mathf.Abs(piece.Bounds.center.x) < 2.35f && piece.Bounds.size.y < 2f) continue;
+					// and the comms console's tiny bracket isn't built
+					if (piece.Material.StartsWith("Hull Support") && piece.Bounds.size.y < 0.1f) continue;
 					var grown = piece.Bounds;
 					grown.Expand(0.04f);
 					var any = false;
@@ -1038,7 +1093,91 @@ namespace GeometryNodes.Editor
 				}
 			}
 
-			Assert.Greater(compared, 30);
+			Assert.Greater(compared, 12);
+		}
+
+		[Test]
+		public void ShipStationsFitTheSeatedCrew()
+		{
+			// From each station's seated eye (the model's Seat_*_Point): the screen just below the eye, 0.6 to 1 m away
+			// and turned to face it; knee room under the desk; the desk 0.2 to 0.4 m over the seat; knobs in reach
+			var m = ShipEvaluate().Geometry.Mesh;
+			var colours = m.FaceAttrs.Get("color").Colors();
+			var seatTop = ShipGraph.FloorZ + 0.5f;
+			foreach (var name in new[] { "Telescope", "Comms", "Engineering" })
+			{
+				var eye = ShipModelPoint("Seat_" + name + "_Point");
+				var side = Mathf.Sign(eye.x);
+				var screenArea = 0f;
+				var screenCentre = Vector3.zero;
+				var screenNormal = Vector3.zero;
+				var deskTop = float.MinValue;
+				var deskFront = float.MaxValue;
+				var knob = float.MaxValue;
+				var knees = new Bounds(new Vector3(side * (Mathf.Abs(eye.x) + 0.68f), (ShipGraph.FloorTop + 0.1f + 4.5f) / 2, eye.z), new Vector3(0.44f, 4.5f - ShipGraph.FloorTop - 0.1f, 0.6f));
+				for (var f = 0; f < m.FaceCount; f++)
+				{
+					var c = m.FaceCentre(f);
+					var n = m.FaceNormal(f);
+					if (Mathf.Abs(c.z - eye.z) > 1.1f || c.x * side < 1f) continue;
+					if (colours[f] == ShipGraph.Screen && Vector3.Dot(n, eye - c) > 0)
+					{
+						var area = m.FaceArea(f);
+						screenArea += area;
+						screenCentre += c * area;
+						screenNormal += n * area;
+					}
+
+					if (colours[f] == ShipGraph.Terminal && n.y > 0.99f && c.y < 4.8f && c.x * side < 2.4f)
+					{
+						deskTop = Mathf.Max(deskTop, c.y);
+						for (var i = 0; i < m.FaceSize[f]; i++)
+							deskFront = Mathf.Min(deskFront, m.Positions[m.Corner(f, i)].x * side);
+					}
+
+					if ((colours[f] == ShipGraph.White || colours[f] == ShipGraph.Black) && c.y < 4.75f)
+						knob = Mathf.Min(knob, (c - eye).magnitude);
+					var faceBounds = new Bounds(m.Positions[m.Corner(f, 0)], Vector3.zero);
+					for (var i = 1; i < m.FaceSize[f]; i++) faceBounds.Encapsulate(m.Positions[m.Corner(f, i)]);
+					Assert.IsFalse(knees.Intersects(faceBounds), $"{name}: something at {c:F2} in the knee room");
+				}
+
+				Assert.Greater(screenArea, 0.3f, name + ": a screen");
+				screenCentre /= screenArea;
+				var toEye = eye - screenCentre;
+				Assert.That(toEye.magnitude, Is.InRange(0.6f, 1f), $"{name}: the screen's distance from the eye");
+				Assert.That(screenCentre.y - eye.y, Is.InRange(-0.3f, 0.05f), $"{name}: the screen just below the eye");
+				Assert.Less(Vector3.Angle(screenNormal, toEye), 20f, $"{name}: the screen faces the eye");
+				Assert.That(deskTop - seatTop, Is.InRange(0.2f, 0.4f), $"{name}: the desk over the seat");
+				Assert.Less(deskFront - Mathf.Abs(eye.x), 0.5f, $"{name}: the desk's front edge within reach");
+				Assert.Less(knob, 0.8f, $"{name}: knobs within reach");
+			}
+		}
+
+		[Test]
+		public void ShipPilotHasControlsAtHand()
+		{
+			// The pilot's console is 2 m from the seat: a joystick (right) and throttle (left) on the armrests, whose
+			// tops are 0.15 to 0.3 m over the cushion
+			var m = ShipEvaluate().Geometry.Mesh;
+			var colours = m.FaceAttrs.Get("color").Colors();
+			var cushionTop = 4.8f;
+			foreach (var side in new[] { -1f, 1f })
+			{
+				var x = ShipGraph.PilotSeatX + side * 0.76f;
+				var armTop = float.MinValue;
+				var control = float.MinValue;
+				for (var f = 0; f < m.FaceCount; f++)
+				{
+					var c = m.FaceCentre(f);
+					if (Mathf.Abs(c.x - x) > 0.08f || c.z < 6f || c.z > 6.95f || c.y > 5.5f) continue;
+					if (colours[f] == ShipGraph.Black && c.y > 5.05f) control = Mathf.Max(control, c.y);
+					else if (colours[f] != ShipGraph.Black && colours[f] != ShipGraph.Dark && m.FaceNormal(f).y > 0.99f && c.y > cushionTop) armTop = Mathf.Max(armTop, c.y);
+				}
+
+				Assert.That(armTop - cushionTop, Is.InRange(0.15f, 0.3f), $"armrest {side}");
+				Assert.That(control - armTop, Is.InRange(0.1f, 0.4f), $"a grip over armrest {side}");
+			}
 		}
 
 		[Test]

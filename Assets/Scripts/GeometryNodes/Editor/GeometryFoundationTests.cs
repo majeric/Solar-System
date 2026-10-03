@@ -36,13 +36,15 @@ namespace GeometryNodes.Editor
 			{
 				var r = b.Graph.Evaluate();
 				Assert.IsTrue(r.Ok, string.Join("; ", r.Errors));
-				// The ground rises tan 10 deg per metre along x: the square's edges at x = +-5 are its high and low
+				// The ground rises tan 10 deg per metre along x: the square's edges at x = +-5 are its high point, and
+				// the plinth's outer edge 0.4 m beyond them its low point
 				var rise = 5 * Mathf.Tan(10 * Mathf.Deg2Rad);
+				var fall = 5.4f * Mathf.Tan(10 * Mathf.Deg2Rad);
 				Assert.AreEqual(true, r.Outputs["Hit"]);
 				Assert.AreEqual(rise, (float)r.Outputs["Base"], 1e-3f);
-				Assert.AreEqual(-rise, (float)r.Outputs["Low"], 1e-3f);
+				Assert.AreEqual(-fall, (float)r.Outputs["Low"], 1e-3f);
 				var bounds = r.Geometry.Bounds();
-				Assert.AreEqual(-rise - 0.3f, bounds.min.y, 1e-3f, "the plinth goes 0.3 m below the low point");
+				Assert.AreEqual(-fall - 0.3f, bounds.min.y, 1e-3f, "the plinth goes 0.3 m below the low point");
 				Assert.AreEqual(rise + 0.05f, bounds.max.y, 1e-3f, "and up to just above the base");
 				Assert.AreEqual(5.4f, bounds.extents.x, 1e-3f, "standing 0.4 m out from the walls");
 			}
@@ -69,7 +71,7 @@ namespace GeometryNodes.Editor
 				Assert.IsTrue(r.Ok, string.Join("; ", r.Errors));
 				Assert.AreEqual(true, r.Outputs["Hit"]);
 				Assert.AreEqual(1f, (float)r.Outputs["Base"], 0.02f);
-				Assert.AreEqual(-1f, (float)r.Outputs["Low"], 0.02f);
+				Assert.AreEqual(-1.08f, (float)r.Outputs["Low"], 0.02f, "under the plinth's edge, 0.4 m out");
 			}
 			finally
 			{
@@ -95,9 +97,10 @@ namespace GeometryNodes.Editor
 				Physics.SyncTransforms();
 				var r = b.Graph.Evaluate(null, place);
 				Assert.IsTrue(r.Ok, string.Join("; ", r.Errors));
-				// The middle of the square touches the sphere; its corners, 7.07 m out, drop 100 - sqrt(100^2 - 50)
+				// The middle of the square touches the sphere; the plinth's corners, 5.4 m out each way, drop
+				// 100 - sqrt(100^2 - 2 x 5.4^2)
 				Assert.AreEqual(0f, (float)r.Outputs["Base"], 0.01f);
-				Assert.AreEqual(Mathf.Sqrt(10000 - 50) - 100, (float)r.Outputs["Low"], 0.01f);
+				Assert.AreEqual(Mathf.Sqrt(10000 - 2 * 5.4f * 5.4f) - 100, (float)r.Outputs["Low"], 0.01f);
 
 				// Physics Raycast in the same place: a point 5 m up the graph's y lands on the surface below it
 				var point = probe.Node("Mesh/Grid").Set("Size X", 0.01f).Set("Size Y", 0.01f).Set("Vertices X", 2).Set("Vertices Y", 2);

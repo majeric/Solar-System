@@ -1,0 +1,710 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Levels of Detail
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 170.75}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 4000, y: 77}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Plant/Tree
+    position: {x: 290, y: 294}
+    label: Oak
+    settings:
+    - name: Species
+      value: Oak
+    defaults:
+    - port: Height
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 4
+    type: Input/Position
+    position: {x: 1340, y: 77}
+    label: 
+    settings: []
+    defaults: []
+  - id: 5
+    type: Utility/Vector Math
+    position: {x: 1720, y: 32}
+    label: 
+    settings:
+    - name: Operation
+      value: Snap
+    defaults:
+    - port: B
+      kind: 3
+      x: 0.12
+      y: 0.12
+      z: 0.12
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 6
+    type: Utility/Vector Math
+    position: {x: 2100, y: 32}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 3
+      x: 0.06
+      y: 0.06
+      z: 0.06
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 7
+    type: Geometry/Set Position
+    position: {x: 2480, y: 44}
+    label: Snap to a grid
+    settings: []
+    defaults: []
+  - id: 8
+    type: Geometry/Merge by Distance
+    position: {x: 2860, y: 55}
+    label: Simplified
+    settings: []
+    defaults:
+    - port: Distance
+      kind: 0
+      x: 0.03
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 9
+    type: Geometry/Bounding Box
+    position: {x: 670, y: 841}
+    label: 
+    settings: []
+    defaults: []
+  - id: 10
+    type: Utility/Vector Math
+    position: {x: 960, y: 729}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults: []
+  - id: 11
+    type: Mesh/Ico Sphere
+    position: {x: 1720, y: 1174}
+    label: 
+    settings: []
+    defaults:
+    - port: Radius
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Subdivisions
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 12
+    type: Utility/Vector Math
+    position: {x: 1340, y: 818}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 3
+      x: 0.5
+      y: 0.64
+      z: 0.5
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 13
+    type: Utility/Vector Math
+    position: {x: 1720, y: 818}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults: []
+  - id: 14
+    type: Utility/Vector Math
+    position: {x: 1720, y: 462}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 3
+      x: 0.9
+      y: 0.64
+      z: 0.9
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 15
+    type: Geometry/Transform
+    position: {x: 2100, y: 474}
+    label: 
+    settings: []
+    defaults: []
+  - id: 16
+    type: Mesh/Set Color
+    position: {x: 2480, y: 473}
+    label: Crown
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.4
+      y: 0.58
+      z: 0.18
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 17
+    type: Mesh/Cylinder
+    position: {x: 1720, y: 1284}
+    label: 
+    settings: []
+    defaults:
+    - port: Vertices
+      kind: 1
+      x: 5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Radius
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Depth
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 18
+    type: Utility/Vector Math
+    position: {x: 1340, y: 996}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 3
+      x: 0.5
+      y: 0.2
+      z: 0.5
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 19
+    type: Utility/Vector Math
+    position: {x: 1720, y: 996}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults: []
+  - id: 20
+    type: Utility/Vector Math
+    position: {x: 1720, y: 640}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 3
+      x: 0.08
+      y: 0.4
+      z: 0.08
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 21
+    type: Geometry/Transform
+    position: {x: 2100, y: 630}
+    label: 
+    settings: []
+    defaults: []
+  - id: 22
+    type: Mesh/Set Color
+    position: {x: 2480, y: 629}
+    label: Trunk
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.4
+      y: 0.27
+      z: 0.17
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 23
+    type: Geometry/Join Geometry
+    position: {x: 2860, y: 430}
+    label: Stand-in
+    settings: []
+    defaults: []
+  - id: 24
+    type: Geometry/Level of Detail
+    position: {x: 3240, y: 11}
+    label: 
+    settings: []
+    defaults: []
+  - id: 25
+    type: Mesh/Grid
+    position: {x: 2860, y: 276}
+    label: 
+    settings: []
+    defaults:
+    - port: Vertices X
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Vertices Y
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 26
+    type: Point/Distribute Points on Faces
+    position: {x: 3240, y: 231}
+    label: 
+    settings:
+    - name: Mode
+      value: Poisson Disk
+    defaults:
+    - port: Density Max
+      kind: 0
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Density Factor
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 27
+    type: Input/Random Value
+    position: {x: 2860, y: 672}
+    label: 
+    settings: []
+    defaults:
+    - port: Min
+      kind: 0
+      x: 5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 8
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Seed
+      kind: 1
+      x: 3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 28
+    type: Utility/Combine XYZ
+    position: {x: 3240, y: 475}
+    label: 
+    settings: []
+    defaults: []
+  - id: 29
+    type: Input/Random Value
+    position: {x: 3240, y: 607}
+    label: 
+    settings:
+    - name: Type
+      value: Vector
+    defaults:
+    - port: Min Vector
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max Vector
+      kind: 3
+      x: 0
+      y: 360
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Seed
+      kind: 1
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 30
+    type: Point/Instance on Points
+    position: {x: 3620, y: 0}
+    label: Oak
+    settings: []
+    defaults: []
+  links:
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 3
+    toPort: Seed
+  - fromNode: 4
+    fromPort: Position
+    toNode: 5
+    toPort: A
+  - fromNode: 5
+    fromPort: Vector
+    toNode: 6
+    toPort: A
+  - fromNode: 3
+    fromPort: Mesh
+    toNode: 7
+    toPort: Geometry
+  - fromNode: 6
+    fromPort: Vector
+    toNode: 7
+    toPort: Position
+  - fromNode: 7
+    fromPort: Geometry
+    toNode: 8
+    toPort: Geometry
+  - fromNode: 3
+    fromPort: Mesh
+    toNode: 9
+    toPort: Geometry
+  - fromNode: 9
+    fromPort: Max
+    toNode: 10
+    toPort: A
+  - fromNode: 9
+    fromPort: Min
+    toNode: 10
+    toPort: B
+  - fromNode: 10
+    fromPort: Vector
+    toNode: 12
+    toPort: A
+  - fromNode: 9
+    fromPort: Min
+    toNode: 13
+    toPort: A
+  - fromNode: 12
+    fromPort: Vector
+    toNode: 13
+    toPort: B
+  - fromNode: 10
+    fromPort: Vector
+    toNode: 14
+    toPort: A
+  - fromNode: 11
+    fromPort: Mesh
+    toNode: 15
+    toPort: Geometry
+  - fromNode: 13
+    fromPort: Vector
+    toNode: 15
+    toPort: Translation
+  - fromNode: 14
+    fromPort: Vector
+    toNode: 15
+    toPort: Scale
+  - fromNode: 15
+    fromPort: Geometry
+    toNode: 16
+    toPort: Geometry
+  - fromNode: 10
+    fromPort: Vector
+    toNode: 18
+    toPort: A
+  - fromNode: 9
+    fromPort: Min
+    toNode: 19
+    toPort: A
+  - fromNode: 18
+    fromPort: Vector
+    toNode: 19
+    toPort: B
+  - fromNode: 10
+    fromPort: Vector
+    toNode: 20
+    toPort: A
+  - fromNode: 17
+    fromPort: Mesh
+    toNode: 21
+    toPort: Geometry
+  - fromNode: 19
+    fromPort: Vector
+    toNode: 21
+    toPort: Translation
+  - fromNode: 20
+    fromPort: Vector
+    toNode: 21
+    toPort: Scale
+  - fromNode: 21
+    fromPort: Geometry
+    toNode: 22
+    toPort: Geometry
+  - fromNode: 16
+    fromPort: Geometry
+    toNode: 23
+    toPort: Geometry 1
+  - fromNode: 22
+    fromPort: Geometry
+    toNode: 23
+    toPort: Geometry 2
+  - fromNode: 3
+    fromPort: Mesh
+    toNode: 24
+    toPort: Near
+  - fromNode: 8
+    fromPort: Geometry
+    toNode: 24
+    toPort: Middle
+  - fromNode: 23
+    fromPort: Geometry
+    toNode: 24
+    toPort: Far
+  - fromNode: 1
+    fromPort: Middle Distance
+    toNode: 24
+    toPort: Middle Distance
+  - fromNode: 1
+    fromPort: Far Distance
+    toNode: 24
+    toPort: Far Distance
+  - fromNode: 1
+    fromPort: Cull Distance
+    toNode: 24
+    toPort: Cull Distance
+  - fromNode: 1
+    fromPort: Area
+    toNode: 25
+    toPort: Size X
+  - fromNode: 1
+    fromPort: Area
+    toNode: 25
+    toPort: Size Y
+  - fromNode: 25
+    fromPort: Mesh
+    toNode: 26
+    toPort: Mesh
+  - fromNode: 1
+    fromPort: Spacing
+    toNode: 26
+    toPort: Distance Min
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 26
+    toPort: Seed
+  - fromNode: 27
+    fromPort: Value
+    toNode: 28
+    toPort: X
+  - fromNode: 27
+    fromPort: Value
+    toNode: 28
+    toPort: Y
+  - fromNode: 27
+    fromPort: Value
+    toNode: 28
+    toPort: Z
+  - fromNode: 26
+    fromPort: Points
+    toNode: 30
+    toPort: Points
+  - fromNode: 24
+    fromPort: Geometry
+    toNode: 30
+    toPort: Instance
+  - fromNode: 28
+    fromPort: Vector
+    toNode: 30
+    toPort: Scale
+  - fromNode: 29
+    fromPort: Value
+    toNode: 30
+    toPort: Rotation
+  - fromNode: 30
+    fromPort: Instances
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Area
+    kind: 0
+    defaultValue:
+      port: Area
+      kind: 0
+      x: 46
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 10
+    max: 200
+    hasRange: 1
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Spacing
+    kind: 0
+    defaultValue:
+      port: Spacing
+      kind: 0
+      x: 5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 2
+    max: 20
+    hasRange: 1
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Middle Distance
+    kind: 0
+    defaultValue:
+      port: Middle Distance
+      kind: 0
+      x: 25
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 500
+    hasRange: 1
+    live: 0
+    tooltip: Metres from the camera where the simplified tree takes over
+    bodyInterface: {fileID: 0}
+  - name: Far Distance
+    kind: 0
+    defaultValue:
+      port: Far Distance
+      kind: 0
+      x: 50
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1000
+    hasRange: 1
+    live: 0
+    tooltip: Metres from the camera where the stand-in takes over
+    bodyInterface: {fileID: 0}
+  - name: Cull Distance
+    kind: 0
+    defaultValue:
+      port: Cull Distance
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 2000
+    hasRange: 1
+    live: 0
+    tooltip: 'Metres from the camera past which nothing is drawn (0: never)'
+    bodyInterface: {fileID: 0}
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 31
+  notes: 

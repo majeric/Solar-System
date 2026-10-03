@@ -19,8 +19,60 @@ namespace GeometryNodes
 		public readonly List<IColliderData> Colliders = new();
 		/// Real lamps (the game allows no fake glows), carried like colliders and built as Light components
 		public readonly List<PointLightData> Lights = new();
+		/// While baking: the pieces a Live input moves (their mesh faces carry PieceAttribute), each with the
+		/// transform that places it. Null in an ordinary evaluation.
+		public Dictionary<int, Matrix4x4> Pieces;
+		/// While baking: one piece arrived twice with different transforms (a Mirror of a moving part, say)
+		public bool PieceConflict;
+		public const string PieceAttribute = "_piece";
+		/// Named points the game finds its parts by (a seat, a zone, the ladder's top): built as empty objects
+		public readonly List<AnchorData> Anchors = new();
+		/// Faces marked as their own named object (face attribute ObjectAttribute holds the key into this)
+		public Dictionary<int, string> ObjectNames;
+		/// The graph that made each named object (by its key), for finding it again from the scene (GraphSource)
+		public Dictionary<int, GeometryGraph> ObjectSources;
+		public const string ObjectAttribute = "_object";
+		/// Levels of detail (the Level of Detail node): each face's level (0 near, 1 middle, 2 far) in LevelAttribute and
+		/// the key of its distances in LevelSetAttribute (0: no levels); the distances by key here. Face attributes, so
+		/// they survive Transform, Join, instancing and realising as colours do.
+		public Dictionary<int, LodDistances> LodSets;
+		public const string LevelAttribute = "_lod";
+		public const string LevelSetAttribute = "_lodset";
+
+		/// Makes the mesh's faces that aren't in a named object yet into one, called name ("City/Core/Villa 12":
+		/// slashes nest it in the built hierarchy), made by source. Named Object, For Each Region (each run) and
+		/// Node Group (Own Object) use it, so what a graph builds can be found and traced in the scene.
+		public void NameUnnamedFaces(string name, GeometryGraph source)
+		{
+			if (Mesh == null || Mesh.FaceCount == 0 || string.IsNullOrEmpty(name)) return;
+			var had = Mesh.FaceAttrs.Get(ObjectAttribute)?.Ints();
+			var key = PieceTracking.StableId("object:" + name);
+			var keys = new int[Mesh.FaceCount];
+			var any = false;
+			for (var f = 0; f < keys.Length; f++)
+			{
+				var k = had != null && f < had.Length ? had[f] : 0;
+				if (k == 0 || ObjectNames == null || !ObjectNames.ContainsKey(k))
+				{
+					k = key;
+					any = true;
+				}
+
+				keys[f] = k;
+			}
+
+			if (!any) return;
+			Mesh = Mesh.Clone();
+			Mesh.FaceAttrs.Set(ObjectAttribute, keys);
+			ObjectNames ??= new Dictionary<int, string>();
+			ObjectNames[key] = name;
+			if (source == null) return;
+			ObjectSources ??= new Dictionary<int, GeometryGraph>();
+			ObjectSources[key] = source;
+		}
 
 		public static Geometry Empty => new();
+		public bool HasPieces => Pieces != null && Pieces.Count > 0;
 
 		public bool IsEmpty => (Mesh == null || Mesh.PointCount == 0) && (Points == null || Points.Count == 0)
 			&& (Curves == null || Curves.PointCount == 0) && (Instances == null || Instances.Count == 0) && Colliders.Count == 0
@@ -39,23 +91,62 @@ namespace GeometryNodes
 			};
 			g.Colliders.AddRange(Colliders);
 			g.Lights.AddRange(Lights);
+			if (Pieces != null) g.Pieces = new Dictionary<int, Matrix4x4>(Pieces);
+			g.Anchors.AddRange(Anchors);
+			if (ObjectNames != null) g.ObjectNames = new Dictionary<int, string>(ObjectNames);
+			if (ObjectSources != null) g.ObjectSources = new Dictionary<int, GeometryGraph>(ObjectSources);
+			if (LodSets != null) g.LodSets = new Dictionary<int, LodDistances>(LodSets);
+			g.PieceConflict = PieceConflict;
 			return g;
 		}
 
 		public static Geometry Join(IEnumerable<Geometry> parts)
 		{
 			var g = new Geometry();
+			// Meshes and point clouds are joined in one pass at the end (one by one, the attributes were re-copied
+			// for every part)
+			var meshes = new List<MeshData>();
+			var clouds = new List<PointCloud>();
 			foreach (var p in parts)
 			{
 				if (p == null) continue;
-				if (p.Mesh != null && p.Mesh.PointCount > 0) g.MeshOrNew().Append(p.Mesh);
-				if (p.Points != null && p.Points.Count > 0) g.PointsOrNew().Append(p.Points);
+				if (p.Mesh != null && p.Mesh.PointCount > 0) meshes.Add(p.Mesh);
+				if (p.Points != null && p.Points.Count > 0) clouds.Add(p.Points);
 				if (p.Curves != null && p.Curves.PointCount > 0) g.CurvesOrNew().Append(p.Curves);
 				if (p.Instances != null && p.Instances.Count > 0) g.InstancesOrNew().Append(p.Instances);
 				g.Colliders.AddRange(p.Colliders);
 				g.Lights.AddRange(p.Lights);
+				g.PieceConflict |= p.PieceConflict;
+				g.Anchors.AddRange(p.Anchors);
+				if (p.ObjectNames != null)
+				{
+					g.ObjectNames ??= new Dictionary<int, string>();
+					foreach (var kv in p.ObjectNames) g.ObjectNames[kv.Key] = kv.Value;
+				}
+
+				if (p.ObjectSources != null)
+				{
+					g.ObjectSources ??= new Dictionary<int, GeometryGraph>();
+					foreach (var kv in p.ObjectSources) g.ObjectSources[kv.Key] = kv.Value;
+				}
+
+				if (p.LodSets != null)
+				{
+					g.LodSets ??= new Dictionary<int, LodDistances>();
+					foreach (var kv in p.LodSets) g.LodSets[kv.Key] = kv.Value;
+				}
+
+				if (p.Pieces == null) continue;
+				g.Pieces ??= new Dictionary<int, Matrix4x4>();
+				foreach (var kv in p.Pieces)
+				{
+					if (g.Pieces.TryGetValue(kv.Key, out var had) && had != kv.Value) g.PieceConflict = true;
+					g.Pieces[kv.Key] = kv.Value;
+				}
 			}
 
+			if (meshes.Count > 0) g.Mesh = MeshData.Concat(meshes);
+			if (clouds.Count > 0) g.Points = PointCloud.Concat(clouds);
 			return g;
 		}
 
@@ -67,6 +158,9 @@ namespace GeometryNodes
 			Instances?.Transform(m);
 			for (var i = 0; i < Colliders.Count; i++) Colliders[i] = Colliders[i].Transformed(m);
 			for (var i = 0; i < Lights.Count; i++) Lights[i] = Lights[i].Transformed(m);
+			for (var i = 0; i < Anchors.Count; i++) Anchors[i] = Anchors[i].Transformed(m);
+			if (Pieces == null) return;
+			foreach (var id in new List<int>(Pieces.Keys)) Pieces[id] = m * Pieces[id];
 		}
 
 		/// Every light in the geometry, its own and those its instances carry (placed by each instance's transform),
@@ -205,6 +299,66 @@ namespace GeometryNodes
 		}
 	}
 
+	/// How far from the camera (metres) a Level of Detail node's levels take over: Middle from middle, Far from far,
+	/// nothing from cull; 0 means never (a level the node wasn't given has 0). World metres, not scaled with the shape:
+	/// a tree scaled to 20 m switches at the same distances as one of 8 m.
+	[Serializable]
+	public struct LodDistances : IEquatable<LodDistances>
+	{
+		public float middle;
+		public float far;
+		public float cull;
+
+		public LodDistances(float middle, float far, float cull)
+		{
+			this.middle = middle;
+			this.far = far;
+			this.cull = cull;
+		}
+
+		/// Whether there are levels at all (or a cull distance)
+		public bool Has => middle > 0 || far > 0 || cull > 0;
+
+		/// The level drawn at a distance: 0 near, 1 middle, 2 far, -1 culled
+		public int LevelAt(float distance)
+		{
+			if (cull > 0 && distance >= cull) return -1;
+			if (far > 0 && distance >= far) return 2;
+			if (middle > 0 && distance >= middle) return 1;
+			return 0;
+		}
+
+		/// Where a level starts (0 for Near; 0 too for a level there isn't)
+		public float Start(int level) => level == 1 ? middle : level == 2 ? far : 0;
+
+		/// The key Level of Detail nodes file these distances under: the same distances, the same key
+		public int Key => PieceTracking.StableId(FormattableString.Invariant($"lod:{middle:R}:{far:R}:{cull:R}"));
+
+		public bool Equals(LodDistances o) => middle == o.middle && far == o.far && cull == o.cull;
+		public override bool Equals(object obj) => obj is LodDistances o && Equals(o);
+		public override int GetHashCode() => Key;
+		public override string ToString() => FormattableString.Invariant($"middle {middle} m, far {far} m, cull {cull} m");
+	}
+
+	/// A named point and its orientation, carried with the geometry like a collider
+	public readonly struct AnchorData
+	{
+		public readonly string Name;
+		public readonly Matrix4x4 Matrix;
+		/// While baking: the moving piece it rides on (0 for the frozen part)
+		public readonly int Piece;
+
+		public AnchorData(string name, Matrix4x4 matrix, int piece = 0)
+		{
+			Name = name;
+			Matrix = matrix;
+			Piece = piece;
+		}
+
+		public AnchorData Transformed(Matrix4x4 m) => new(Name, m * Matrix, Piece);
+		public AnchorData OnPiece(int piece) => new(Name, Matrix, piece);
+	}
+
 	/// A point light for GeometryOutput to build as a real Light: where it is, its colour, range and intensity
 	public readonly struct PointLightData
 	{
@@ -214,20 +368,25 @@ namespace GeometryNodes
 		public readonly float Intensity;
 		public readonly bool Shadows;
 
-		public PointLightData(Vector3 position, Color color, float range, float intensity, bool shadows)
+		/// What made it, readable: the groups it was made in and the light node's label ("City/Core/Lamp"), so the
+		/// built lights can be named and grouped by place (Majeric: never "Light 9")
+		public readonly string Group;
+
+		public PointLightData(Vector3 position, Color color, float range, float intensity, bool shadows, string group = null)
 		{
 			Position = position;
 			Color = color;
 			Range = range;
 			Intensity = intensity;
 			Shadows = shadows;
+			Group = group;
 		}
 
 		/// Moved by m; the range grows with m's mean scale so a scaled-up lamp still lights its surroundings
 		public PointLightData Transformed(Matrix4x4 m)
 		{
 			var scale = Mathf.Pow(Mathf.Abs(m.determinant), 1f / 3f);
-			return new PointLightData(m.MultiplyPoint3x4(Position), Color, Range * scale, Intensity, Shadows);
+			return new PointLightData(m.MultiplyPoint3x4(Position), Color, Range * scale, Intensity, Shadows, Group);
 		}
 	}
 
@@ -371,6 +530,48 @@ namespace GeometryNodes
 			return m;
 		}
 
+		/// Many meshes one after another, in one pass: the same result as appending them in turn to an empty mesh
+		public static MeshData Concat(IList<MeshData> parts)
+		{
+			var m = new MeshData();
+			int points = 0, corners = 0, faces = 0;
+			foreach (var p in parts)
+			{
+				points += p.PointCount;
+				corners += p.CornerCount;
+				faces += p.FaceCount;
+			}
+
+			m.Positions.Capacity = points;
+			m.Corners.Capacity = corners;
+			m.FaceStart.Capacity = faces;
+			m.FaceSize.Capacity = faces;
+			var pointSets = new List<(AttributeSet, int)>(parts.Count);
+			var faceSets = new List<(AttributeSet, int)>(parts.Count);
+			var cornerSets = new List<(AttributeSet, int)>(parts.Count);
+			foreach (var p in parts)
+			{
+				var pointOffset = m.PointCount;
+				var cornerOffset = m.CornerCount;
+				m.Positions.AddRange(p.Positions);
+				for (var i = 0; i < p.Corners.Count; i++) m.Corners.Add(p.Corners[i] + pointOffset);
+				for (var f = 0; f < p.FaceCount; f++)
+				{
+					m.FaceStart.Add(p.FaceStart[f] + cornerOffset);
+					m.FaceSize.Add(p.FaceSize[f]);
+				}
+
+				pointSets.Add((p.PointAttrs, p.PointCount));
+				faceSets.Add((p.FaceAttrs, p.FaceCount));
+				cornerSets.Add((p.CornerAttrs, p.CornerCount));
+			}
+
+			m.PointAttrs.Concat(pointSets);
+			m.FaceAttrs.Concat(faceSets);
+			m.CornerAttrs.Concat(cornerSets);
+			return m;
+		}
+
 		/// The mesh with only the faces in keep (in order); points nobody uses any more are dropped
 		public MeshData KeepFaces(bool[] keep)
 		{
@@ -461,6 +662,21 @@ namespace GeometryNodes
 			p.Append(this);
 			return p;
 		}
+
+		/// Many clouds one after another, in one pass
+		public static PointCloud Concat(IList<PointCloud> parts)
+		{
+			var c = new PointCloud();
+			var sets = new List<(AttributeSet, int)>(parts.Count);
+			foreach (var p in parts)
+			{
+				c.Positions.AddRange(p.Positions);
+				sets.Add((p.Attrs, p.Count));
+			}
+
+			c.Attrs.Concat(sets);
+			return c;
+		}
 	}
 
 	/// Poly curves: splines as runs of points, each open or cyclic. Radius and tilt are ordinary point attributes.
@@ -534,6 +750,18 @@ namespace GeometryNodes
 		public Mesh Mesh;
 		public GameObject Prefab;
 
+		/// Where the copies were placed and what they are, readably: the place of the node that placed them and the
+		/// shape's name ("Farmland/Barns/Barn"), so built copies can be named and grouped by place (Majeric: "nice to
+		/// know where an object came from"). Null for copies made without a name.
+		public string Name;
+
+		/// The graph that makes the shape (the Node Group's graph feeding Instance on Points, else the graph placing
+		/// it), for opening it from the scene (GraphSource, InstancedCopies)
+		public GeometryGraph Source;
+
+		/// The same thing under another name and source (Pick Instance names what it picks where it places it)
+		public InstanceRef Named(string name, GeometryGraph source) => new() { Geometry = Geometry, Mesh = Mesh, Prefab = Prefab, Name = name, Source = source };
+
 		public Bounds Bounds()
 		{
 			if (Geometry != null) return Geometry.Bounds();
@@ -547,7 +775,7 @@ namespace GeometryNodes
 			return new Bounds(Vector3.zero, Vector3.one);
 		}
 
-		public bool SameAs(InstanceRef o) => Geometry == o.Geometry && Mesh == o.Mesh && Prefab == o.Prefab;
+		public bool SameAs(InstanceRef o) => Geometry == o.Geometry && Mesh == o.Mesh && Prefab == o.Prefab && Name == o.Name && Source == o.Source;
 	}
 
 	public sealed class InstanceData

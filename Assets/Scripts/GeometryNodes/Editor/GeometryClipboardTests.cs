@@ -64,9 +64,9 @@ namespace GeometryNodes.Editor
 				var text = GeometryGraphClipboard.Copy(b.Graph, new[] { cube.Data.id, collider.Data.id });
 				var nodes = b.Graph.nodes.Count;
 				var links = b.Graph.links.Count;
-				Undo.IncrementCurrentGroup();
+				var group = UndoTests.Begin();
 				GeometryGraphClipboard.Paste(b.Graph, text, Vector2.one * 30);
-				Undo.FlushUndoRecordObjects();
+				UndoTests.End(group);
 				Undo.PerformUndo();
 				Assert.AreEqual(nodes, b.Graph.nodes.Count);
 				Assert.AreEqual(links, b.Graph.links.Count);

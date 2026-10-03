@@ -23,18 +23,31 @@ namespace GeometryNodes
 			var parts = new List<Geometry> { new() { Mesh = g.Mesh?.Clone(), Points = g.Points?.Clone(), Curves = g.Curves?.Clone() } };
 			parts[0].Colliders.AddRange(g.Colliders);
 			parts[0].Lights.AddRange(g.Lights);
+			parts[0].Anchors.AddRange(g.Anchors);
+			if (g.ObjectNames != null) parts[0].ObjectNames = new Dictionary<int, string>(g.ObjectNames);
+			if (g.ObjectSources != null) parts[0].ObjectSources = new Dictionary<int, GeometryGraph>(g.ObjectSources);
+			if (g.LodSets != null) parts[0].LodSets = new Dictionary<int, LodDistances>(g.LodSets);
 			var leftover = new InstanceData();
 			if (g.Instances != null)
 			{
 				var colours = g.Instances.Attrs.Get("color")?.Colors();
 				var ids = g.Instances.Attrs.Get("id")?.Ints();
+				// Each thing instanced is realised once, then copied for each instance (it was realised again for every
+				// copy: 1,400 trees, 1,400 times)
+				var realised = new Dictionary<int, Geometry>();
 				for (var i = 0; i < g.Instances.Count; i++)
 				{
-					var r = g.Instances.Refs[g.Instances.RefIndex[i]];
+					var refIndex = g.Instances.RefIndex[i];
+					var r = g.Instances.Refs[refIndex];
 					var m = g.Instances.Transforms[i];
-					Geometry part = null;
-					if (r.Geometry != null) part = depth < 8 ? Realize(r.Geometry, depth + 1) : r.Geometry.Clone();
-					else if (r.Mesh != null) part = new Geometry { Mesh = ObjectInfoNode.FromMesh(r.Mesh, Matrix4x4.identity) };
+					if (!realised.TryGetValue(refIndex, out var source))
+					{
+						if (r.Geometry != null) source = depth < 8 ? Realize(r.Geometry, depth + 1) : r.Geometry;
+						else if (r.Mesh != null) source = new Geometry { Mesh = ObjectInfoNode.FromMesh(r.Mesh, Matrix4x4.identity) };
+						realised[refIndex] = source;
+					}
+
+					var part = source?.Clone();
 					if (part == null)
 					{
 						var k = leftover.AddRef(r);

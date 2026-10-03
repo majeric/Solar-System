@@ -13,7 +13,8 @@ namespace GeometryNodes
 
 		public override void Configure()
 		{
-			var graph = Data?.GetDefault("Graph")?.obj as GeometryGraph;
+			// The body's own inputs, or the interface declared by the graph input its Graph is linked from
+			var graph = NodeGroupNode.Interface(Data);
 			if (graph == null) return;
 			foreach (var p in graph.inputs)
 			{
@@ -39,8 +40,8 @@ namespace GeometryNodes
 		/// Runs the body once; its errors become this node's, prefixed with which run it was
 		protected static Geometry RunBody(NodeContext ctx, GeometryGraph graph, Dictionary<string, object> parameters, string run)
 		{
-			var result = NodeGroupNode.RunNested(ctx, graph, parameters);
-			if (!result.Ok) throw new Exception($"{run} in \"{graph.name}\": {string.Join("; ", result.Errors)}");
+			var result = NodeGroupNode.RunNested(ctx, graph, parameters, run);
+			if (!result.Ok) throw new Exception($"{run} in \"{graph.Name}\": {string.Join("; ", result.Errors)}");
 			return result.Geometry;
 		}
 	}

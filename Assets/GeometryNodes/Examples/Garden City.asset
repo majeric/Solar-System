@@ -1,244 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &11400000
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Garden City
-  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: -2100, y: 0}
-    label: 
-    settings: []
-    defaults: []
-  - id: 2
-    type: Group/Group Output
-    position: {x: 0, y: 0}
-    label: 
-    settings: []
-    defaults: []
-  - id: 3
-    type: Utility/Combine XYZ
-    position: {x: -1800, y: 0}
-    label: 
-    settings: []
-    defaults: []
-  - id: 4
-    type: Mesh/Grid
-    position: {x: -1800, y: 190}
-    label: The land
-    settings: []
-    defaults: []
-  - id: 5
-    type: Point/Distribute Points on Faces
-    position: {x: -1500, y: 0}
-    label: District centres
-    settings:
-    - name: Mode
-      value: Poisson Disk
-    defaults:
-    - port: Density Max
-      kind: 0
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-  - id: 6
-    type: Region/Voronoi Regions
-    position: {x: -1200, y: 0}
-    label: Districts, paths between
-    settings: []
-    defaults: []
-  - id: 7
-    type: Region/Split Lots
-    position: {x: -900, y: 0}
-    label: Cut into lots
-    settings: []
-    defaults:
-    - port: Max Depth
-      kind: 1
-      x: 3
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Jitter
-      kind: 0
-      x: 0.4
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Gap
-      kind: 0
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-  - id: 8
-    type: Group/For Each Region
-    position: {x: -600, y: 0}
-    label: Build each lot
-    settings: []
-    defaults:
-    - port: Graph
-      kind: 7
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 33714532376781716}
-  links:
-  - fromNode: 1
-    fromPort: Size
-    toNode: 3
-    toPort: X
-  - fromNode: 1
-    fromPort: Size
-    toNode: 3
-    toPort: Z
-  - fromNode: 1
-    fromPort: Size
-    toNode: 4
-    toPort: Size X
-  - fromNode: 1
-    fromPort: Size
-    toNode: 4
-    toPort: Size Y
-  - fromNode: 1
-    fromPort: District Spacing
-    toNode: 5
-    toPort: Distance Min
-  - fromNode: 1
-    fromPort: Seed
-    toNode: 5
-    toPort: Seed
-  - fromNode: 4
-    fromPort: Mesh
-    toNode: 5
-    toPort: Mesh
-  - fromNode: 5
-    fromPort: Points
-    toNode: 6
-    toPort: Points
-  - fromNode: 3
-    fromPort: Vector
-    toNode: 6
-    toPort: Boundary Size
-  - fromNode: 1
-    fromPort: Path Width
-    toNode: 6
-    toPort: Gap
-  - fromNode: 1
-    fromPort: Lot Size
-    toNode: 7
-    toPort: Min Size
-  - fromNode: 1
-    fromPort: Seed
-    toNode: 7
-    toPort: Seed
-  - fromNode: 6
-    fromPort: Regions
-    toNode: 7
-    toPort: Regions
-  - fromNode: 7
-    fromPort: Regions
-    toNode: 8
-    toPort: Regions
-  - fromNode: 8
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs:
-  - name: Size
-    kind: 0
-    defaultValue:
-      port: Size
-      kind: 0
-      x: 40
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 20
-    max: 80
-    hasRange: 1
-  - name: District Spacing
-    kind: 0
-    defaultValue:
-      port: District Spacing
-      kind: 0
-      x: 11
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 6
-    max: 20
-    hasRange: 1
-  - name: Path Width
-    kind: 0
-    defaultValue:
-      port: Path Width
-      kind: 0
-      x: 2.5
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 1
-    max: 5
-    hasRange: 1
-  - name: Lot Size
-    kind: 0
-    defaultValue:
-      port: Lot Size
-      kind: 0
-      x: 12
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 5
-    max: 20
-    hasRange: 1
-  - name: Seed
-    kind: 1
-    defaultValue:
-      port: Seed
-      kind: 1
-      x: 3
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-  outputs: []
-  nextId: 9
-  notes: 
---- !u!114 &33714532376781716
+--- !u!114 &-4587087140469251654
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -253,19 +15,19 @@ MonoBehaviour:
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: -2100, y: 0}
+    position: {x: 0, y: 472}
     label: 
     settings: []
     defaults: []
   - id: 2
     type: Group/Group Output
-    position: {x: 0, y: 0}
+    position: {x: 2100, y: 77}
     label: 
     settings: []
     defaults: []
   - id: 3
     type: Geometry/Transform
-    position: {x: -1800, y: 0}
+    position: {x: 1050, y: 44}
     label: 
     settings: []
     defaults:
@@ -279,7 +41,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 4
     type: Mesh/Set Color
-    position: {x: -1500, y: 0}
+    position: {x: 1430, y: 43}
     label: Lawn
     settings: []
     defaults:
@@ -293,7 +55,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 5
     type: Mesh/Scale Faces
-    position: {x: -1800, y: 190}
+    position: {x: 290, y: 809}
     label: Building footprint
     settings: []
     defaults:
@@ -307,7 +69,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 6
     type: Input/Random Value
-    position: {x: -1800, y: 380}
+    position: {x: 290, y: 565}
     label: 
     settings: []
     defaults:
@@ -329,13 +91,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 7
     type: Mesh/Extrude Faces
-    position: {x: -1500, y: 190}
+    position: {x: 670, y: 598}
     label: 
     settings: []
     defaults: []
   - id: 8
     type: Mesh/Set Color
-    position: {x: -1200, y: 0}
+    position: {x: 1050, y: 542}
     label: 
     settings: []
     defaults:
@@ -349,7 +111,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 9
     type: Mesh/Set Color
-    position: {x: -900, y: 0}
+    position: {x: 1430, y: 199}
     label: Roof garden
     settings: []
     defaults:
@@ -363,7 +125,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 10
     type: Point/Distribute Points on Faces
-    position: {x: -1800, y: 570}
+    position: {x: 670, y: 354}
     label: 
     settings: []
     defaults:
@@ -377,7 +139,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 11
     type: Region/Footprint Exclusion
-    position: {x: -1500, y: 380}
+    position: {x: 1050, y: 410}
     label: Keep clear of the building
     settings: []
     defaults:
@@ -391,7 +153,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 12
     type: Mesh/Cone
-    position: {x: -1800, y: 760}
+    position: {x: 0, y: 930}
     label: 
     settings: []
     defaults:
@@ -421,7 +183,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 13
     type: Geometry/Transform
-    position: {x: -1800, y: 950}
+    position: {x: 290, y: 941}
     label: 
     settings: []
     defaults:
@@ -435,7 +197,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 14
     type: Mesh/Set Color
-    position: {x: -1500, y: 570}
+    position: {x: 670, y: 776}
     label: 
     settings: []
     defaults:
@@ -449,7 +211,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 15
     type: Mesh/Cylinder
-    position: {x: -1800, y: 1140}
+    position: {x: 0, y: 1106}
     label: 
     settings: []
     defaults:
@@ -479,7 +241,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 16
     type: Geometry/Transform
-    position: {x: -1800, y: 1330}
+    position: {x: 290, y: 1095}
     label: 
     settings: []
     defaults:
@@ -493,7 +255,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 17
     type: Mesh/Set Color
-    position: {x: -1500, y: 760}
+    position: {x: 670, y: 932}
     label: 
     settings: []
     defaults:
@@ -507,25 +269,25 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 18
     type: Geometry/Join Geometry
-    position: {x: -1200, y: 190}
+    position: {x: 1050, y: 698}
     label: 
     settings: []
     defaults: []
   - id: 19
     type: Input/Vector
-    position: {x: -1800, y: 1520}
+    position: {x: 1050, y: 940}
     label: 
     settings: []
     defaults: []
   - id: 20
     type: Point/Instance on Points
-    position: {x: -900, y: 190}
+    position: {x: 1430, y: 355}
     label: Trees
     settings: []
     defaults: []
   - id: 21
     type: Geometry/Join Geometry
-    position: {x: -600, y: 0}
+    position: {x: 1810, y: 0}
     label: 
     settings: []
     defaults: []
@@ -649,6 +411,9 @@ MonoBehaviour:
     min: 0
     max: 1
     hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
   - name: Seed
     kind: 1
     defaultValue:
@@ -663,6 +428,262 @@ MonoBehaviour:
     min: 0
     max: 1
     hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
   outputs: []
   nextId: 22
+  notes: 
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Garden City
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 94.55556}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 1830, y: 55}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Utility/Combine XYZ
+    position: {x: 580, y: 33}
+    label: 
+    settings: []
+    defaults: []
+  - id: 4
+    type: Mesh/Grid
+    position: {x: 290, y: 210}
+    label: The land
+    settings: []
+    defaults: []
+  - id: 5
+    type: Point/Distribute Points on Faces
+    position: {x: 580, y: 165}
+    label: District centres
+    settings:
+    - name: Mode
+      value: Poisson Disk
+    defaults:
+    - port: Density Max
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 6
+    type: Region/Voronoi Regions
+    position: {x: 870, y: 22}
+    label: Districts, paths between
+    settings: []
+    defaults: []
+  - id: 7
+    type: Region/Split Lots
+    position: {x: 1250, y: 0}
+    label: Cut into lots
+    settings: []
+    defaults:
+    - port: Max Depth
+      kind: 1
+      x: 3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Jitter
+      kind: 0
+      x: 0.4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Gap
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 8
+    type: Group/For Each Region
+    position: {x: 1540, y: 32}
+    label: Build each lot
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: -4587087140469251654}
+  links:
+  - fromNode: 1
+    fromPort: Size
+    toNode: 3
+    toPort: X
+  - fromNode: 1
+    fromPort: Size
+    toNode: 3
+    toPort: Z
+  - fromNode: 1
+    fromPort: Size
+    toNode: 4
+    toPort: Size X
+  - fromNode: 1
+    fromPort: Size
+    toNode: 4
+    toPort: Size Y
+  - fromNode: 1
+    fromPort: District Spacing
+    toNode: 5
+    toPort: Distance Min
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 5
+    toPort: Seed
+  - fromNode: 4
+    fromPort: Mesh
+    toNode: 5
+    toPort: Mesh
+  - fromNode: 5
+    fromPort: Points
+    toNode: 6
+    toPort: Points
+  - fromNode: 3
+    fromPort: Vector
+    toNode: 6
+    toPort: Boundary Size
+  - fromNode: 1
+    fromPort: Path Width
+    toNode: 6
+    toPort: Gap
+  - fromNode: 1
+    fromPort: Lot Size
+    toNode: 7
+    toPort: Min Size
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 7
+    toPort: Seed
+  - fromNode: 6
+    fromPort: Regions
+    toNode: 7
+    toPort: Regions
+  - fromNode: 7
+    fromPort: Regions
+    toNode: 8
+    toPort: Regions
+  - fromNode: 8
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Size
+    kind: 0
+    defaultValue:
+      port: Size
+      kind: 0
+      x: 40
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 20
+    max: 80
+    hasRange: 1
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: District Spacing
+    kind: 0
+    defaultValue:
+      port: District Spacing
+      kind: 0
+      x: 11
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 6
+    max: 20
+    hasRange: 1
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Path Width
+    kind: 0
+    defaultValue:
+      port: Path Width
+      kind: 0
+      x: 2.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 1
+    max: 5
+    hasRange: 1
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Lot Size
+    kind: 0
+    defaultValue:
+      port: Lot Size
+      kind: 0
+      x: 12
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 5
+    max: 20
+    hasRange: 1
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 9
   notes: 

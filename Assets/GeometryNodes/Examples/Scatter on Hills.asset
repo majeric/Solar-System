@@ -15,19 +15,19 @@ MonoBehaviour:
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: -3000, y: 0}
+    position: {x: 0, y: 77}
     label: 
     settings: []
     defaults: []
   - id: 2
     type: Group/Group Output
-    position: {x: 0, y: 0}
+    position: {x: 3150, y: 77}
     label: 
     settings: []
     defaults: []
   - id: 3
     type: Mesh/Grid
-    position: {x: -2700, y: 0}
+    position: {x: 670, y: 582.5}
     label: 
     settings: []
     defaults:
@@ -65,7 +65,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 4
     type: Input/Noise Texture
-    position: {x: -2700, y: 190}
+    position: {x: 0, y: 714.5}
     label: 
     settings: []
     defaults:
@@ -87,7 +87,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 5
     type: Utility/Math
-    position: {x: -2700, y: 380}
+    position: {x: 380, y: 713.5}
     label: 
     settings:
     - name: Operation
@@ -111,19 +111,19 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 6
     type: Utility/Combine XYZ
-    position: {x: -2400, y: 0}
+    position: {x: 670, y: 736.5}
     label: 
     settings: []
     defaults: []
   - id: 7
     type: Geometry/Set Position
-    position: {x: -2100, y: 0}
+    position: {x: 1050, y: 582.5}
     label: Hills
     settings: []
     defaults: []
   - id: 8
     type: Mesh/Set Color
-    position: {x: -1800, y: 0}
+    position: {x: 2190, y: 43}
     label: 
     settings: []
     defaults:
@@ -137,7 +137,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 9
     type: Curve/Curve Line
-    position: {x: -2700, y: 570}
+    position: {x: 1050, y: 254}
     label: 
     settings: []
     defaults:
@@ -167,7 +167,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 10
     type: Curve/Curve to Points
-    position: {x: -2700, y: 760}
+    position: {x: 1430, y: 231}
     label: 
     settings:
     - name: Mode
@@ -175,19 +175,19 @@ MonoBehaviour:
     defaults: []
   - id: 11
     type: Sample/Raycast
-    position: {x: -1800, y: 190}
+    position: {x: 1430, y: 409}
     label: Down onto the ground
     settings: []
     defaults: []
   - id: 12
     type: Geometry/Set Position
-    position: {x: -1500, y: 0}
+    position: {x: 1810, y: 243}
     label: 
     settings: []
     defaults: []
   - id: 13
     type: Mesh/Cube
-    position: {x: -2700, y: 950}
+    position: {x: 1050, y: 959}
     label: 
     settings: []
     defaults:
@@ -201,7 +201,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 14
     type: Geometry/Transform
-    position: {x: -2700, y: 1140}
+    position: {x: 1430, y: 926}
     label: 
     settings: []
     defaults:
@@ -215,7 +215,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 15
     type: Mesh/Set Color
-    position: {x: -2400, y: 190}
+    position: {x: 1810, y: 485}
     label: 
     settings: []
     defaults:
@@ -229,7 +229,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 16
     type: Input/Vector
-    position: {x: -2700, y: 1330}
+    position: {x: 1810, y: 397}
     label: 
     settings: []
     defaults:
@@ -243,13 +243,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 17
     type: Point/Instance on Points
-    position: {x: -1200, y: 0}
+    position: {x: 2190, y: 199}
     label: 
     settings: []
     defaults: []
   - id: 18
     type: Curve/Quadratic Bezier
-    position: {x: -2700, y: 1520}
+    position: {x: 670, y: 1399.5}
     label: Path
     settings: []
     defaults:
@@ -287,7 +287,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 19
     type: Curve/Curve to Points
-    position: {x: -2700, y: 1710}
+    position: {x: 1430, y: 1304}
     label: 
     settings:
     - name: Mode
@@ -303,13 +303,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 20
     type: Input/Position
-    position: {x: -2700, y: 1900}
+    position: {x: 670, y: 1148}
     label: 
     settings: []
     defaults: []
   - id: 21
     type: Utility/Vector Math
-    position: {x: -2700, y: 2090}
+    position: {x: 1050, y: 1103}
     label: 
     settings:
     - name: Operation
@@ -325,7 +325,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 22
     type: Sample/Raycast
-    position: {x: -1800, y: 380}
+    position: {x: 1430, y: 1080}
     label: 
     settings: []
     defaults:
@@ -339,13 +339,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 23
     type: Geometry/Set Position
-    position: {x: -1500, y: 190}
+    position: {x: 1810, y: 871}
     label: 
     settings: []
     defaults: []
   - id: 24
     type: Mesh/Cube
-    position: {x: -2700, y: 2280}
+    position: {x: 1430, y: 1638}
     label: 
     settings: []
     defaults:
@@ -359,7 +359,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 25
     type: Mesh/Set Color
-    position: {x: -2700, y: 2470}
+    position: {x: 1810, y: 1269}
     label: 
     settings: []
     defaults:
@@ -373,13 +373,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 26
     type: Point/Instance on Points
-    position: {x: -1200, y: 190}
+    position: {x: 2190, y: 441}
     label: Slabs (turned along the path)
     settings: []
     defaults: []
   - id: 27
     type: Point/Distribute Points on Faces
-    position: {x: -1800, y: 570}
+    position: {x: 1430, y: 682}
     label: 
     settings:
     - name: Mode
@@ -411,7 +411,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 28
     type: Sample/Geometry Proximity
-    position: {x: -2700, y: 2660}
+    position: {x: 1050, y: 1470}
     label: 
     settings:
     - name: Target Element
@@ -421,7 +421,7 @@ MonoBehaviour:
     defaults: []
   - id: 29
     type: Utility/Compare
-    position: {x: -2400, y: 380}
+    position: {x: 1430, y: 1482}
     label: 
     settings:
     - name: Operation
@@ -437,7 +437,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 30
     type: Geometry/Delete Geometry
-    position: {x: -1500, y: 380}
+    position: {x: 1810, y: 737}
     label: Keep the path clear
     settings:
     - name: Domain
@@ -445,7 +445,7 @@ MonoBehaviour:
     defaults: []
   - id: 31
     type: Mesh/Ico Sphere
-    position: {x: -2700, y: 2850}
+    position: {x: 1430, y: 1726}
     label: 
     settings: []
     defaults:
@@ -467,7 +467,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 32
     type: Mesh/Set Color
-    position: {x: -2700, y: 3040}
+    position: {x: 1810, y: 1425}
     label: 
     settings: []
     defaults:
@@ -481,7 +481,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 33
     type: Input/Random Value
-    position: {x: -2700, y: 3230}
+    position: {x: 1810, y: 1025}
     label: 
     settings:
     - name: Type
@@ -513,7 +513,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 34
     type: Input/Random Value
-    position: {x: -2700, y: 3420}
+    position: {x: 1810, y: 1581}
     label: 
     settings:
     - name: Type
@@ -545,19 +545,19 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 35
     type: Point/Instance on Points
-    position: {x: -1200, y: 380}
+    position: {x: 2190, y: 683}
     label: 
     settings: []
     defaults: []
   - id: 36
     type: Geometry/Join Geometry
-    position: {x: -900, y: 0}
+    position: {x: 2570, y: 0}
     label: 
     settings: []
     defaults: []
   - id: 37
     type: Point/Realize Instances
-    position: {x: -600, y: 0}
+    position: {x: 2860, y: 77}
     label: 
     settings: []
     defaults: []

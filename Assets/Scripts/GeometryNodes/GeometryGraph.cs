@@ -69,6 +69,9 @@ namespace GeometryNodes
 		public string label;
 		public List<Setting> settings = new();
 		public List<PortValue> defaults = new();
+		/// The graph this node is in (not saved; set when the graph loads, adds the node or is evaluated), so a node
+		/// whose ports depend on its links can find them (a body linked from a graph input with an interface)
+		[NonSerialized] public GeometryGraph owner;
 
 		public string GetSetting(string name, string fallback = "")
 		{
@@ -135,6 +138,16 @@ namespace GeometryNodes
 		public PortValue defaultValue = new();
 		public float min, max = 1;
 		public bool hasRange;
+		/// Changes while the game runs (an iris opening, a ladder coming down): the bake keeps what it moves as
+		/// separate pieces and freezes everything else. Other inputs are fixed when the graph is baked.
+		public bool live;
+		/// What it does, in a sentence: shown when hovering over it in the renderer's inspector
+		[TextArea] public string tooltip = "";
+		/// For a graph input of kind Object that takes a body graph (For Each Region's, Repeat's, a Node Group's): a graph
+		/// whose inputs and outputs the graphs passed in share, so a node whose Graph is linked from this input gets
+		/// those ports (the graph passed in may lack some: they read its defaults)
+		[Tooltip("For a graph input: a graph whose inputs and outputs the graphs passed here share, so the nodes it's linked into get those ports")]
+		public GeometryGraph bodyInterface;
 	}
 
 	/// A geometry node graph, saved as an asset. Evaluate it from code with Evaluate(parameters); the editor
@@ -165,9 +178,55 @@ namespace GeometryNodes
 			return null;
 		}
 
+		private void OnEnable() => Own();
+
+		/// Points every node at this graph (NodeData.owner)
+		public void Own()
+		{
+			foreach (var n in nodes) n.owner = this;
+		}
+
+		[NonSerialized] private string _name;
+
+		/// The graph's name, readable off the main thread (Object.name isn't): the last one read on the main thread, which
+		/// Prepare reads for every graph a job will run
+		public string Name
+		{
+			get
+			{
+				if (MainThread.IsMain) _name = name;
+				return _name ?? "";
+			}
+		}
+
+		/// Reads on the main thread what a worker can't: the names of graph, the graphs inside it and the graphs among
+		/// the parameters, and sets the nodes' owners
+		public static void Prepare(GeometryGraph graph, IDictionary<string, object> parameters = null)
+		{
+			var seen = new HashSet<GeometryGraph>();
+			void Visit(GeometryGraph g)
+			{
+				if (g == null || !seen.Add(g)) return;
+				_ = g.Name;
+				g.Own();
+				foreach (var n in g.nodes)
+				foreach (var d in n.defaults)
+					Visit(d.obj as GeometryGraph);
+				foreach (var p in g.inputs)
+				{
+					Visit(p.defaultValue?.obj as GeometryGraph);
+					Visit(p.bodyInterface);
+				}
+			}
+
+			Visit(graph);
+			if (parameters == null) return;
+			foreach (var v in parameters.Values) Visit(v as GeometryGraph);
+		}
+
 		public NodeData AddNode(string type, Vector2 position)
 		{
-			var n = new NodeData { id = nextId++, type = type, position = position };
+			var n = new NodeData { id = nextId++, type = type, position = position, owner = this };
 			nodes.Add(n);
 			return n;
 		}
@@ -214,6 +273,31 @@ namespace GeometryNodes
 		}
 
 		/// Evaluates the graph. Parameters are the group inputs by name (missing ones use their defaults).
+		/// Destroys a graph made in code and the in-memory groups inside it (the DontSave ones code-built groups are
+		/// made as; anything shared or saved is left alone). Throwing a code-built graph away without this leaves its
+		/// groups behind: thousands piled up in the editor and slowed every evaluation (2026-10-01).
+		public static void Free(GeometryGraph graph)
+		{
+			if (graph == null) return;
+			var inner = new HashSet<GeometryGraph>();
+			void Collect(GeometryGraph g)
+			{
+				foreach (var n in g.nodes)
+				foreach (var d in n.defaults)
+					if (d.obj is GeometryGraph child && child != graph && (child.hideFlags & HideFlags.DontSave) != 0 && inner.Add(child)) Collect(child);
+			}
+
+			Collect(graph);
+			foreach (var g in inner) Destroy(g);
+			Destroy(graph);
+
+			static void Destroy(UnityEngine.Object o)
+			{
+				if (Application.isPlaying) UnityEngine.Object.Destroy(o);
+				else UnityEngine.Object.DestroyImmediate(o);
+			}
+		}
+
 		public GraphResult Evaluate(IDictionary<string, object> parameters = null)
 		{
 			return new GraphEvaluator().Run(this, parameters);
@@ -224,6 +308,12 @@ namespace GeometryNodes
 		public GraphResult Evaluate(IDictionary<string, object> parameters, Matrix4x4 localToWorld)
 		{
 			return new GraphEvaluator { LocalToWorld = localToWorld }.Run(this, parameters);
+		}
+
+		/// Evaluates the graph, reusing what cache kept from the last evaluation that a parameter change doesn't reach
+		public GraphResult Evaluate(IDictionary<string, object> parameters, Matrix4x4 localToWorld, GraphCache cache)
+		{
+			return new GraphEvaluator { LocalToWorld = localToWorld, Cache = cache }.Run(this, parameters);
 		}
 
 		/// Evaluates and converts to Unity meshes and instances, ready to build

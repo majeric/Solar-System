@@ -15,19 +15,19 @@ MonoBehaviour:
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: -1500, y: 0}
+    position: {x: 0, y: 233}
     label: 
     settings: []
     defaults: []
   - id: 2
     type: Group/Group Output
-    position: {x: 0, y: 0}
+    position: {x: 1250, y: 233}
     label: 
     settings: []
     defaults: []
   - id: 3
     type: Curve/Curve From Points
-    position: {x: -1200, y: 0}
+    position: {x: 0, y: 498}
     label: Walkway
     settings: []
     defaults:
@@ -41,7 +41,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 4
     type: Curve/Curve From Points
-    position: {x: -1200, y: 190}
+    position: {x: 0, y: 610}
     label: Path
     settings: []
     defaults:
@@ -55,13 +55,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 5
     type: Geometry/Join Geometry
-    position: {x: -1200, y: 380}
+    position: {x: 290, y: 433}
     label: 
     settings: []
     defaults: []
   - id: 6
     type: Town/Way
-    position: {x: -900, y: 0}
+    position: {x: 580, y: 0}
     label: Ground ways
     settings: []
     defaults:
@@ -75,7 +75,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 7
     type: Curve/Curve From Points
-    position: {x: -1200, y: 570}
+    position: {x: 0, y: 775}
     label: Skywalk
     settings: []
     defaults:
@@ -89,7 +89,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 8
     type: Curve/Curve From Points
-    position: {x: -1200, y: 760}
+    position: {x: 0, y: 887}
     label: Branch
     settings: []
     defaults:
@@ -103,13 +103,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 9
     type: Geometry/Join Geometry
-    position: {x: -1200, y: 950}
+    position: {x: 290, y: 710}
     label: 
     settings: []
     defaults: []
   - id: 10
     type: Town/Way
-    position: {x: -900, y: 190}
+    position: {x: 580, y: 554}
     label: Skywalks
     settings:
     - name: Mode
@@ -141,7 +141,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 11
     type: Geometry/Join Geometry
-    position: {x: -600, y: 0}
+    position: {x: 960, y: 156}
     label: 
     settings: []
     defaults: []

@@ -52,6 +52,22 @@ namespace GeometryNodes.Editor
 			}
 
 			titleContainer.style.backgroundColor = TitleColour(data.type);
+			if (_node is RerouteNode)
+			{
+				// A Reroute is just a dot on the wire: no title, settings or port names
+				titleContainer.style.display = DisplayStyle.None;
+				foreach (var p in _node.Inputs) AddInput(p);
+				foreach (var p in _node.Outputs) AddOutput(p);
+				foreach (var port in new[] { _inputs["Input"], _outputs["Output"] })
+				{
+					var name = port.Q<Label>();
+					if (name != null) name.style.display = DisplayStyle.None;
+				}
+
+				RefreshPorts();
+				return;
+			}
+
 			foreach (var s in _node.Settings) extensionContainer.Add(SettingField(s));
 			foreach (var p in _node.Inputs) AddInput(p);
 			foreach (var p in _node.Outputs) AddOutput(p);

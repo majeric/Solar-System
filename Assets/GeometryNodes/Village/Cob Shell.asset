@@ -1,0 +1,202 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Cob Shell
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 62}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 1920, y: 34}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Geometry/Transform
+    position: {x: 580, y: 1}
+    label: Wall profile
+    settings: []
+    defaults: []
+  - id: 4
+    type: Curve/Curve From Points
+    position: {x: 290, y: 22}
+    label: 
+    settings:
+    - name: Cyclic
+      value: false
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 0,0,0; 0.04,0.17,0; 0.30,0.62,0; 0.64,0.89,0; 1,1,0
+      obj: {fileID: 0}
+  - id: 5
+    type: Utility/Combine XYZ
+    position: {x: 290, y: 134}
+    label: 
+    settings: []
+    defaults:
+    - port: Z
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 6
+    type: Building/Inset Sweep
+    position: {x: 960, y: 23}
+    label: 
+    settings: []
+    defaults: []
+  - id: 7
+    type: Mesh/Set Material
+    position: {x: 1630, y: 12}
+    label: 
+    settings: []
+    defaults:
+    - port: Material Index
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 8
+    type: Mesh/Set Color
+    position: {x: 1250, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  links:
+  - fromNode: 4
+    fromPort: Curve
+    toNode: 3
+    toPort: Geometry
+  - fromNode: 1
+    fromPort: Batter
+    toNode: 5
+    toPort: X
+  - fromNode: 1
+    fromPort: Height
+    toNode: 5
+    toPort: Y
+  - fromNode: 5
+    fromPort: Vector
+    toNode: 3
+    toPort: Scale
+  - fromNode: 1
+    fromPort: Footprint
+    toNode: 6
+    toPort: Footprint
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 6
+    toPort: Profile
+  - fromNode: 6
+    fromPort: Mesh
+    toNode: 8
+    toPort: Geometry
+  - fromNode: 1
+    fromPort: Color
+    toNode: 8
+    toPort: Color
+  - fromNode: 8
+    fromPort: Geometry
+    toNode: 7
+    toPort: Geometry
+  - fromNode: 7
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Footprint
+    kind: 6
+    defaultValue:
+      port: Footprint
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Height
+    kind: 0
+    defaultValue:
+      port: Height
+      kind: 0
+      x: 3.2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Batter
+    kind: 0
+    defaultValue:
+      port: Batter
+      kind: 0
+      x: 1.3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Color
+    kind: 4
+    defaultValue:
+      port: Color
+      kind: 4
+      x: 0.84
+      y: 0.68
+      z: 0.46
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 9
+  notes: 

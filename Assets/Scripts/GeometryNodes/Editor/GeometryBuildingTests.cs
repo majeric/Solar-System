@@ -67,15 +67,15 @@ namespace GeometryNodes.Editor
 				b.Graph.AddOutput("Top", ValueKind.Float);
 				b.Link(floors, "Top", b.OutputNode, "Top");
 			});
-			// Three 3.5 m floors on a 2 m base, then the 0.5 m roof rim
-			Assert.AreEqual(2f + 3 * 3.5f + 0.5f, (float)r.Outputs["Top"], 1e-4f);
+			// Three floors (FloorsNode.FloorHeight) on a 2 m base, then the 0.5 m roof rim
+			Assert.AreEqual(2f + 3 * FloorsNode.FloorHeight + 0.5f, (float)r.Outputs["Top"], 1e-4f);
 			var glassBounds = r.Geometry.Bounds();
 			Assert.Greater(r.Geometry.Count(Domain.Face), 0);
 			// The glass is set 0.2 m in from the 10 m footprint, between each spandrel's top and the next slab
 			Assert.AreEqual(4.8f, glassBounds.extents.x, 1e-3f);
 			Assert.AreEqual(4.8f, glassBounds.extents.z, 1e-3f);
 			Assert.AreEqual(2f + 0.5f + 0.8f, glassBounds.min.y, 1e-3f);
-			Assert.AreEqual(2f + 3 * 3.5f, glassBounds.max.y, 1e-3f);
+			Assert.AreEqual(2f + 3 * FloorsNode.FloorHeight, glassBounds.max.y, 1e-3f);
 
 			var whole = Run(b =>
 			{
@@ -85,7 +85,7 @@ namespace GeometryNodes.Editor
 			var bounds = whole.Geometry.Bounds();
 			Assert.AreEqual(5.3f, bounds.extents.x, 1e-3f, "slab rims stand 0.3 m proud");
 			Assert.AreEqual(0f, bounds.min.y, 1e-4f);
-			Assert.AreEqual(11f, bounds.max.y, 1e-4f);
+			Assert.AreEqual(3 * FloorsNode.FloorHeight + 0.5f, bounds.max.y, 1e-4f);
 			var colours = whole.Geometry.Mesh.FaceAttrs.Get("color").Colors();
 			var white = 0;
 			var glassy = 0;
@@ -194,12 +194,12 @@ namespace GeometryNodes.Editor
 			var r = Run(ExampleGraphs.TerracedTower);
 			var ms = watch.Elapsed.TotalMilliseconds;
 			var bounds = r.Geometry.Bounds();
-			// Four tiers of four 3.5 m floors, each on the last one's 0.5 m roof rim, plus the top rim and terrace
-			Assert.AreEqual(4 * (4 * 3.5f + 0.5f) + 0.05f, bounds.max.y, 0.01f);
+			// Four tiers of four floors, each on the last one's 0.5 m roof rim, plus the top rim and terrace
+			Assert.AreEqual(4 * (4 * FloorsNode.FloorHeight + 0.5f) + 0.05f, bounds.max.y, 0.01f);
 			Assert.AreEqual(0f, bounds.min.y, 1e-3f);
 			Assert.LessOrEqual(bounds.size.x, 22f + 0.6f + 0.01f, "no tier wider than the first");
 			var fewer = Run(ExampleGraphs.TerracedTower, new Dictionary<string, object> { ["Tiers"] = 2 });
-			Assert.AreEqual(2 * (4 * 3.5f + 0.5f) + 0.05f, fewer.Geometry.Bounds().max.y, 0.01f);
+			Assert.AreEqual(2 * (4 * FloorsNode.FloorHeight + 0.5f) + 0.05f, fewer.Geometry.Bounds().max.y, 0.01f);
 			Assert.Less(ms, 200, "a tower builds fast enough to change live");
 		}
 	}

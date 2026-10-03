@@ -1,0 +1,906 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Roof Planting
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 343.25}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 2680, y: 78}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Group/Node Group
+    position: {x: 670, y: 1060}
+    label: Shrub
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 91f7652b882db5944a71c23d745dc8cf, type: 2}
+    - port: Colour
+      kind: 4
+      x: 0.4
+      y: 0.63
+      z: 0.29
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 4
+    type: Group/Node Group
+    position: {x: 670, y: 1590}
+    label: Flowering Shrub
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 2394075417905019810}
+  - id: 5
+    type: Group/Node Group
+    position: {x: 290, y: 905}
+    label: Small Tree
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 539cde4f5481a7844b78eb47cb656446, type: 2}
+  - id: 6
+    type: Geometry/Transform
+    position: {x: 670, y: 906}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale
+      kind: 3
+      x: 3.4
+      y: 3.4
+      z: 3.4
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 7
+    type: Point/Instance on Points
+    position: {x: 1050, y: 620}
+    label: 
+    settings: []
+    defaults: []
+  - id: 8
+    type: Mesh/Points
+    position: {x: 670, y: 1194}
+    label: 
+    settings: []
+    defaults:
+    - port: Count
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 9
+    type: Input/Vector
+    position: {x: 670, y: 1304}
+    label: 
+    settings: []
+    defaults: []
+  - id: 10
+    type: Point/Instance on Points
+    position: {x: 1050, y: 1104}
+    label: 
+    settings: []
+    defaults: []
+  - id: 11
+    type: Mesh/Points
+    position: {x: 670, y: 1702}
+    label: 
+    settings: []
+    defaults:
+    - port: Count
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 12
+    type: Input/Vector
+    position: {x: 670, y: 1812}
+    label: 
+    settings: []
+    defaults: []
+  - id: 13
+    type: Point/Instance on Points
+    position: {x: 1050, y: 862}
+    label: 
+    settings: []
+    defaults: []
+  - id: 14
+    type: Mesh/Points
+    position: {x: 670, y: 1392}
+    label: 
+    settings: []
+    defaults:
+    - port: Count
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 15
+    type: Input/Vector
+    position: {x: 670, y: 1502}
+    label: 
+    settings: []
+    defaults: []
+  - id: 16
+    type: Geometry/Join Geometry
+    position: {x: 1430, y: 432}
+    label: 'By size: shrub, flowering shrub, small tree'
+    settings: []
+    defaults: []
+  - id: 17
+    type: Input/Named Attribute
+    position: {x: 290, y: 487}
+    label: 
+    settings: []
+    defaults:
+    - port: Name
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: size
+      obj: {fileID: 0}
+  - id: 18
+    type: Utility/Clamp
+    position: {x: 1050, y: 488}
+    label: 
+    settings: []
+    defaults:
+    - port: Min
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 19
+    type: Utility/Math
+    position: {x: 670, y: 465}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults:
+    - port: B
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 20
+    type: Input/Random Value
+    position: {x: 1050, y: 244}
+    label: 
+    settings: []
+    defaults:
+    - port: Min
+      kind: 0
+      x: 0.85
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 1.15
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 21
+    type: Utility/Math
+    position: {x: 670, y: 277}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 7919
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 22
+    type: Point/Instance on Points
+    position: {x: 1720, y: 1}
+    label: Planting
+    settings: []
+    defaults:
+    - port: Pick Instance
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 23
+    type: Utility/Float to Integer
+    position: {x: 1430, y: 320}
+    label: 
+    settings:
+    - name: Mode
+      value: Floor
+    defaults: []
+  - id: 24
+    type: Input/Random Value
+    position: {x: 1050, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Min
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 360
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 25
+    type: Utility/Math
+    position: {x: 670, y: 33}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 15838
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 26
+    type: Utility/Combine XYZ
+    position: {x: 1430, y: 56}
+    label: 
+    settings: []
+    defaults: []
+  - id: 27
+    type: Utility/Combine XYZ
+    position: {x: 1430, y: 188}
+    label: 
+    settings: []
+    defaults: []
+  - id: 28
+    type: Point/Realize Instances
+    position: {x: 2100, y: 78}
+    label: 
+    settings: []
+    defaults: []
+  - id: 29
+    type: Mesh/Set Material
+    position: {x: 2390, y: 56}
+    label: 
+    settings: []
+    defaults:
+    - port: Material Index
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  links:
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 5
+    toPort: Seed
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 6
+    toPort: Geometry
+  - fromNode: 8
+    fromPort: Points
+    toNode: 7
+    toPort: Points
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 7
+    toPort: Instance
+  - fromNode: 9
+    fromPort: Value
+    toNode: 7
+    toPort: Rotation
+  - fromNode: 11
+    fromPort: Points
+    toNode: 10
+    toPort: Points
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 10
+    toPort: Instance
+  - fromNode: 12
+    fromPort: Value
+    toNode: 10
+    toPort: Rotation
+  - fromNode: 14
+    fromPort: Points
+    toNode: 13
+    toPort: Points
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 13
+    toPort: Instance
+  - fromNode: 15
+    fromPort: Value
+    toNode: 13
+    toPort: Rotation
+  - fromNode: 7
+    fromPort: Instances
+    toNode: 16
+    toPort: Geometry 1
+  - fromNode: 10
+    fromPort: Instances
+    toNode: 16
+    toPort: Geometry 2
+  - fromNode: 13
+    fromPort: Instances
+    toNode: 16
+    toPort: Geometry 3
+  - fromNode: 17
+    fromPort: Attribute
+    toNode: 19
+    toPort: A
+  - fromNode: 19
+    fromPort: Value
+    toNode: 18
+    toPort: Value
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 21
+    toPort: A
+  - fromNode: 21
+    fromPort: Value
+    toNode: 20
+    toPort: Seed
+  - fromNode: 1
+    fromPort: Plants
+    toNode: 22
+    toPort: Points
+  - fromNode: 16
+    fromPort: Geometry
+    toNode: 22
+    toPort: Instance
+  - fromNode: 18
+    fromPort: Result
+    toNode: 23
+    toPort: Float
+  - fromNode: 23
+    fromPort: Integer
+    toNode: 22
+    toPort: Instance Index
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 25
+    toPort: A
+  - fromNode: 25
+    fromPort: Value
+    toNode: 24
+    toPort: Seed
+  - fromNode: 24
+    fromPort: Value
+    toNode: 26
+    toPort: Y
+  - fromNode: 26
+    fromPort: Vector
+    toNode: 22
+    toPort: Rotation
+  - fromNode: 20
+    fromPort: Value
+    toNode: 27
+    toPort: X
+  - fromNode: 20
+    fromPort: Value
+    toNode: 27
+    toPort: Y
+  - fromNode: 20
+    fromPort: Value
+    toNode: 27
+    toPort: Z
+  - fromNode: 27
+    fromPort: Vector
+    toNode: 22
+    toPort: Scale
+  - fromNode: 22
+    fromPort: Instances
+    toNode: 28
+    toPort: Geometry
+  - fromNode: 28
+    fromPort: Geometry
+    toNode: 29
+    toPort: Geometry
+  - fromNode: 29
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Plants
+    kind: 6
+    defaultValue:
+      port: Plants
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 'Planting spots: points with a size, 1 small to 3 a tree'
+    bodyInterface: {fileID: 0}
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 100
+    hasRange: 1
+    live: 0
+    tooltip: Makes a different one
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 30
+  notes: 
+--- !u!114 &2394075417905019810
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Flowering Shrub
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 77}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 2100, y: 77}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Group/Node Group
+    position: {x: 1050, y: 54}
+    label: 
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 91f7652b882db5944a71c23d745dc8cf, type: 2}
+    - port: Colour
+      kind: 4
+      x: 0.27
+      y: 0.48
+      z: 0.2
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 4
+    type: Geometry/Transform
+    position: {x: 1430, y: 44}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale
+      kind: 3
+      x: 1.6
+      y: 1.6
+      z: 1.6
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 5
+    type: Mesh/Ico Sphere
+    position: {x: 0, y: 254}
+    label: 
+    settings: []
+    defaults:
+    - port: Radius
+      kind: 0
+      x: 0.12
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Subdivisions
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 6
+    type: Geometry/Transform
+    position: {x: 290, y: 232}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0.35
+      y: 0.95
+      z: 0.2
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 7
+    type: Mesh/Set Color
+    position: {x: 670, y: 231}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.95
+      y: 0.66
+      z: 0.78
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 8
+    type: Mesh/Ico Sphere
+    position: {x: 0, y: 410}
+    label: 
+    settings: []
+    defaults:
+    - port: Radius
+      kind: 0
+      x: 0.12
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Subdivisions
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 9
+    type: Geometry/Transform
+    position: {x: 290, y: 388}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: -0.3
+      y: 0.85
+      z: -0.25
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 10
+    type: Mesh/Set Color
+    position: {x: 670, y: 387}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.95
+      y: 0.82
+      z: 0.25
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 11
+    type: Mesh/Ico Sphere
+    position: {x: 0, y: 566}
+    label: 
+    settings: []
+    defaults:
+    - port: Radius
+      kind: 0
+      x: 0.12
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Subdivisions
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 12
+    type: Geometry/Transform
+    position: {x: 290, y: 544}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0.05
+      y: 1.05
+      z: -0.1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 13
+    type: Mesh/Set Color
+    position: {x: 670, y: 543}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.97
+      y: 0.95
+      z: 0.93
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 14
+    type: Geometry/Join Geometry
+    position: {x: 1050, y: 188}
+    label: 
+    settings: []
+    defaults: []
+  - id: 15
+    type: Mesh/Set Material
+    position: {x: 1430, y: 198}
+    label: Flowers
+    settings: []
+    defaults:
+    - port: Material Index
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 16
+    type: Geometry/Join Geometry
+    position: {x: 1810, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  links:
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 4
+    toPort: Geometry
+  - fromNode: 5
+    fromPort: Mesh
+    toNode: 6
+    toPort: Geometry
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 7
+    toPort: Geometry
+  - fromNode: 8
+    fromPort: Mesh
+    toNode: 9
+    toPort: Geometry
+  - fromNode: 9
+    fromPort: Geometry
+    toNode: 10
+    toPort: Geometry
+  - fromNode: 11
+    fromPort: Mesh
+    toNode: 12
+    toPort: Geometry
+  - fromNode: 12
+    fromPort: Geometry
+    toNode: 13
+    toPort: Geometry
+  - fromNode: 7
+    fromPort: Geometry
+    toNode: 14
+    toPort: Geometry 1
+  - fromNode: 10
+    fromPort: Geometry
+    toNode: 14
+    toPort: Geometry 2
+  - fromNode: 13
+    fromPort: Geometry
+    toNode: 14
+    toPort: Geometry 3
+  - fromNode: 14
+    fromPort: Geometry
+    toNode: 15
+    toPort: Geometry
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 16
+    toPort: Geometry 1
+  - fromNode: 15
+    fromPort: Geometry
+    toNode: 16
+    toPort: Geometry 2
+  - fromNode: 16
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs: []
+  outputs: []
+  nextId: 17
+  notes: 

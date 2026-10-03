@@ -1,0 +1,656 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Shore Pebbles
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 606.7084}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 4110, y: 78}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Curve/Quadratic Bezier
+    position: {x: 580, y: 891.6667}
+    label: Default curve
+    settings: []
+    defaults:
+    - port: Resolution
+      kind: 1
+      x: 16
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Start
+      kind: 3
+      x: -20
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Middle
+      kind: 3
+      x: 0
+      y: 0
+      z: 12
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: End
+      kind: 3
+      x: 20
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 4
+    type: Input/Domain Size
+    position: {x: 290, y: 1046.6667}
+    label: 
+    settings: []
+    defaults: []
+  - id: 5
+    type: Utility/Compare
+    position: {x: 580, y: 1045.6667}
+    label: 
+    settings:
+    - name: Operation
+      value: Greater Than
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 6
+    type: Utility/Switch
+    position: {x: 960, y: 890.6667}
+    label: The curve, or a default one
+    settings:
+    - name: Type
+      value: Geometry
+    defaults: []
+  - id: 7
+    type: Curve/Curve to Points
+    position: {x: 1250, y: 879.6667}
+    label: 
+    settings:
+    - name: Mode
+      value: Length
+    defaults: []
+  - id: 8
+    type: Utility/Vector Math
+    position: {x: 1630, y: 912.6667}
+    label: Across the shore
+    settings:
+    - name: Operation
+      value: Cross Product
+    defaults: []
+  - id: 9
+    type: Utility/Vector Math
+    position: {x: 2010, y: 476}
+    label: 
+    settings:
+    - name: Operation
+      value: Scale
+    defaults: []
+  - id: 10
+    type: Input/Random Value
+    position: {x: 1250, y: 443}
+    label: 
+    settings: []
+    defaults:
+    - port: Min
+      kind: 0
+      x: -0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 11
+    type: Utility/Math
+    position: {x: 960, y: 476}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 7919
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 12
+    type: Utility/Math
+    position: {x: 1630, y: 476}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults: []
+  - id: 13
+    type: Geometry/Set Position
+    position: {x: 2390, y: 488}
+    label: Scattered across
+    settings: []
+    defaults: []
+  - id: 14
+    type: Mesh/UV Sphere
+    position: {x: 2010, y: 1010}
+    label: 
+    settings: []
+    defaults:
+    - port: Segments
+      kind: 1
+      x: 5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rings
+      kind: 1
+      x: 3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Radius
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 15
+    type: Input/Random Value
+    position: {x: 1630, y: 668.6667}
+    label: 
+    settings: []
+    defaults:
+    - port: Min
+      kind: 0
+      x: 0.07
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 0.28
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 16
+    type: Utility/Math
+    position: {x: 1250, y: 701.6667}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 15838
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 17
+    type: Geometry/Transform
+    position: {x: 2390, y: 774}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 0.25
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 18
+    type: Input/Random Value
+    position: {x: 2390, y: 244}
+    label: 
+    settings:
+    - name: Type
+      value: Vector
+    defaults:
+    - port: Min Vector
+      kind: 3
+      x: -8
+      y: 0
+      z: -8
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max Vector
+      kind: 3
+      x: 8
+      y: 360
+      z: 8
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 19
+    type: Utility/Math
+    position: {x: 2010, y: 277}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 23757
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 20
+    type: Utility/Math
+    position: {x: 2010, y: 654}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.45
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 21
+    type: Utility/Math
+    position: {x: 2010, y: 832}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.75
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 22
+    type: Utility/Combine XYZ
+    position: {x: 2390, y: 642}
+    label: 
+    settings: []
+    defaults: []
+  - id: 23
+    type: Point/Instance on Points
+    position: {x: 2770, y: 200}
+    label: 
+    settings: []
+    defaults: []
+  - id: 24
+    type: Utility/Mix
+    position: {x: 2770, y: 44}
+    label: 
+    settings:
+    - name: Type
+      value: Color
+    defaults:
+    - port: A
+      kind: 4
+      x: 0.62
+      y: 0.6
+      z: 0.56
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: B
+      kind: 4
+      x: 0.66
+      y: 0.56
+      z: 0.46
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 25
+    type: Input/Random Value
+    position: {x: 2390, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Min
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 26
+    type: Utility/Math
+    position: {x: 2010, y: 33}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 31676
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 27
+    type: Mesh/Set Color
+    position: {x: 3150, y: 44}
+    label: Pebbles
+    settings:
+    - name: Domain
+      value: Instance
+    defaults: []
+  - id: 28
+    type: Point/Realize Instances
+    position: {x: 3530, y: 78}
+    label: 
+    settings: []
+    defaults: []
+  - id: 29
+    type: Mesh/Set Material
+    position: {x: 3820, y: 56}
+    label: 
+    settings: []
+    defaults:
+    - port: Material Index
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  links:
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 4
+    toPort: Geometry
+  - fromNode: 4
+    fromPort: Spline Count
+    toNode: 5
+    toPort: A
+  - fromNode: 5
+    fromPort: Result
+    toNode: 6
+    toPort: Switch
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 6
+    toPort: True
+  - fromNode: 3
+    fromPort: Curve
+    toNode: 6
+    toPort: False
+  - fromNode: 6
+    fromPort: Output
+    toNode: 7
+    toPort: Curve
+  - fromNode: 1
+    fromPort: Spacing
+    toNode: 7
+    toPort: Length
+  - fromNode: 7
+    fromPort: Tangent
+    toNode: 8
+    toPort: A
+  - fromNode: 7
+    fromPort: Normal
+    toNode: 8
+    toPort: B
+  - fromNode: 8
+    fromPort: Vector
+    toNode: 9
+    toPort: A
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 11
+    toPort: A
+  - fromNode: 11
+    fromPort: Value
+    toNode: 10
+    toPort: Seed
+  - fromNode: 1
+    fromPort: Width
+    toNode: 12
+    toPort: A
+  - fromNode: 10
+    fromPort: Value
+    toNode: 12
+    toPort: B
+  - fromNode: 12
+    fromPort: Value
+    toNode: 9
+    toPort: Scale
+  - fromNode: 7
+    fromPort: Points
+    toNode: 13
+    toPort: Geometry
+  - fromNode: 9
+    fromPort: Vector
+    toNode: 13
+    toPort: Offset
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 16
+    toPort: A
+  - fromNode: 16
+    fromPort: Value
+    toNode: 15
+    toPort: Seed
+  - fromNode: 14
+    fromPort: Mesh
+    toNode: 17
+    toPort: Geometry
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 19
+    toPort: A
+  - fromNode: 19
+    fromPort: Value
+    toNode: 18
+    toPort: Seed
+  - fromNode: 15
+    fromPort: Value
+    toNode: 20
+    toPort: A
+  - fromNode: 15
+    fromPort: Value
+    toNode: 21
+    toPort: A
+  - fromNode: 15
+    fromPort: Value
+    toNode: 22
+    toPort: X
+  - fromNode: 20
+    fromPort: Value
+    toNode: 22
+    toPort: Y
+  - fromNode: 21
+    fromPort: Value
+    toNode: 22
+    toPort: Z
+  - fromNode: 13
+    fromPort: Geometry
+    toNode: 23
+    toPort: Points
+  - fromNode: 17
+    fromPort: Geometry
+    toNode: 23
+    toPort: Instance
+  - fromNode: 18
+    fromPort: Value
+    toNode: 23
+    toPort: Rotation
+  - fromNode: 22
+    fromPort: Vector
+    toNode: 23
+    toPort: Scale
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 26
+    toPort: A
+  - fromNode: 26
+    fromPort: Value
+    toNode: 25
+    toPort: Seed
+  - fromNode: 25
+    fromPort: Value
+    toNode: 24
+    toPort: Factor
+  - fromNode: 23
+    fromPort: Instances
+    toNode: 27
+    toPort: Geometry
+  - fromNode: 24
+    fromPort: Result
+    toNode: 27
+    toPort: Color
+  - fromNode: 27
+    fromPort: Geometry
+    toNode: 28
+    toPort: Geometry
+  - fromNode: 28
+    fromPort: Geometry
+    toNode: 29
+    toPort: Geometry
+  - fromNode: 29
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 100
+    hasRange: 1
+    live: 0
+    tooltip: Makes a different one
+    bodyInterface: {fileID: 0}
+  - name: Curve
+    kind: 6
+    defaultValue:
+      port: Curve
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The curve to follow (a default curve when none)
+    bodyInterface: {fileID: 0}
+  - name: Width
+    kind: 0
+    defaultValue:
+      port: Width
+      kind: 0
+      x: 3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0.5
+    max: 20
+    hasRange: 1
+    live: 0
+    tooltip: The strip's width (m)
+    bodyInterface: {fileID: 0}
+  - name: Spacing
+    kind: 0
+    defaultValue:
+      port: Spacing
+      kind: 0
+      x: 0.3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0.05
+    max: 5
+    hasRange: 1
+    live: 0
+    tooltip: One pebble every this far along the shore (m)
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 30
+  notes: 

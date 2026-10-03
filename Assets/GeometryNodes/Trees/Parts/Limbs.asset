@@ -1,0 +1,444 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Limbs
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 443}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 2860, y: 77}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Mesh/Cone
+    position: {x: 1050, y: 722}
+    label: 
+    settings: []
+    defaults:
+    - port: Radius Bottom
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Depth
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Fill Caps
+      kind: 2
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 4
+    type: Geometry/Transform
+    position: {x: 1430, y: 474}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 0.5
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 5
+    type: Input/Position
+    position: {x: 670, y: 221}
+    label: 
+    settings: []
+    defaults: []
+  - id: 6
+    type: Attribute/Store Named Attribute
+    position: {x: 1050, y: 164}
+    label: 
+    settings:
+    - name: Type
+      value: Vector
+    - name: Domain
+      value: Point
+    defaults:
+    - port: Name
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: target
+      obj: {fileID: 0}
+  - id: 7
+    type: Input/Position
+    position: {x: 670, y: 589}
+    label: 
+    settings: []
+    defaults: []
+  - id: 8
+    type: Utility/Vector Math
+    position: {x: 1050, y: 544}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply Add
+    defaults: []
+  - id: 9
+    type: Geometry/Set Position
+    position: {x: 1430, y: 188}
+    label: 
+    settings: []
+    defaults: []
+  - id: 10
+    type: Input/Named Attribute
+    position: {x: 0, y: 221}
+    label: 
+    settings:
+    - name: Type
+      value: Vector
+    defaults:
+    - port: Name
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: target
+      obj: {fileID: 0}
+  - id: 11
+    type: Input/Position
+    position: {x: 0, y: 355}
+    label: 
+    settings: []
+    defaults: []
+  - id: 12
+    type: Utility/Vector Math
+    position: {x: 290, y: 199}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults: []
+  - id: 13
+    type: Utility/Vector Math
+    position: {x: 670, y: 366}
+    label: 
+    settings:
+    - name: Operation
+      value: Length
+    defaults: []
+  - id: 14
+    type: Utility/Math
+    position: {x: 1050, y: 366}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults: []
+  - id: 15
+    type: Utility/Align Rotation to Vector
+    position: {x: 1430, y: 54}
+    label: 
+    settings:
+    - name: Axis
+      value: Y
+    defaults: []
+  - id: 16
+    type: Utility/Combine XYZ
+    position: {x: 1430, y: 342}
+    label: 
+    settings: []
+    defaults: []
+  - id: 17
+    type: Point/Instance on Points
+    position: {x: 1810, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  - id: 18
+    type: Point/Realize Instances
+    position: {x: 2190, y: 77}
+    label: 
+    settings: []
+    defaults: []
+  - id: 19
+    type: Mesh/Set Color
+    position: {x: 2480, y: 43}
+    label: 
+    settings:
+    - name: Domain
+      value: Face
+    defaults: []
+  links:
+  - fromNode: 1
+    fromPort: Sides
+    toNode: 3
+    toPort: Vertices
+  - fromNode: 1
+    fromPort: Taper
+    toNode: 3
+    toPort: Radius Top
+  - fromNode: 3
+    fromPort: Mesh
+    toNode: 4
+    toPort: Geometry
+  - fromNode: 1
+    fromPort: Points
+    toNode: 6
+    toPort: Geometry
+  - fromNode: 5
+    fromPort: Position
+    toNode: 6
+    toPort: Value
+  - fromNode: 7
+    fromPort: Position
+    toNode: 8
+    toPort: A
+  - fromNode: 1
+    fromPort: Root Scale
+    toNode: 8
+    toPort: B
+  - fromNode: 1
+    fromPort: From
+    toNode: 8
+    toPort: C
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 9
+    toPort: Geometry
+  - fromNode: 8
+    fromPort: Vector
+    toNode: 9
+    toPort: Position
+  - fromNode: 10
+    fromPort: Attribute
+    toNode: 12
+    toPort: A
+  - fromNode: 11
+    fromPort: Position
+    toNode: 12
+    toPort: B
+  - fromNode: 12
+    fromPort: Vector
+    toNode: 13
+    toPort: A
+  - fromNode: 13
+    fromPort: Value
+    toNode: 14
+    toPort: A
+  - fromNode: 1
+    fromPort: Reach
+    toNode: 14
+    toPort: B
+  - fromNode: 12
+    fromPort: Vector
+    toNode: 15
+    toPort: Vector
+  - fromNode: 1
+    fromPort: Radius
+    toNode: 16
+    toPort: X
+  - fromNode: 14
+    fromPort: Value
+    toNode: 16
+    toPort: Y
+  - fromNode: 1
+    fromPort: Radius
+    toNode: 16
+    toPort: Z
+  - fromNode: 9
+    fromPort: Geometry
+    toNode: 17
+    toPort: Points
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 17
+    toPort: Instance
+  - fromNode: 15
+    fromPort: Rotation
+    toNode: 17
+    toPort: Rotation
+  - fromNode: 16
+    fromPort: Vector
+    toNode: 17
+    toPort: Scale
+  - fromNode: 17
+    fromPort: Instances
+    toNode: 18
+    toPort: Geometry
+  - fromNode: 18
+    fromPort: Geometry
+    toNode: 19
+    toPort: Geometry
+  - fromNode: 1
+    fromPort: Bark
+    toNode: 19
+    toPort: Color
+  - fromNode: 19
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Points
+    kind: 6
+    defaultValue:
+      port: Points
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: From
+    kind: 3
+    defaultValue:
+      port: From
+      kind: 3
+      x: 0
+      y: 0.3
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Root Scale
+    kind: 3
+    defaultValue:
+      port: Root Scale
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Radius
+    kind: 0
+    defaultValue:
+      port: Radius
+      kind: 0
+      x: 0.02
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Reach
+    kind: 0
+    defaultValue:
+      port: Reach
+      kind: 0
+      x: 0.85
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Taper
+    kind: 0
+    defaultValue:
+      port: Taper
+      kind: 0
+      x: 0.45
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Sides
+    kind: 1
+    defaultValue:
+      port: Sides
+      kind: 1
+      x: 5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Bark
+    kind: 4
+    defaultValue:
+      port: Bark
+      kind: 4
+      x: 0.4
+      y: 0.27
+      z: 0.17
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 20
+  notes: 

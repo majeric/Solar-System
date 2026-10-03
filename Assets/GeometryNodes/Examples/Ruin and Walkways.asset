@@ -15,19 +15,19 @@ MonoBehaviour:
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: -2400, y: 0}
+    position: {x: 0, y: 77}
     label: 
     settings: []
     defaults: []
   - id: 2
     type: Group/Group Output
-    position: {x: 0, y: 0}
+    position: {x: 2570, y: 77}
     label: 
     settings: []
     defaults: []
   - id: 3
     type: Mesh/Cube
-    position: {x: -2100, y: 0}
+    position: {x: 760, y: 77}
     label: 
     settings: []
     defaults:
@@ -41,7 +41,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 4
     type: Geometry/Transform
-    position: {x: -2100, y: 190}
+    position: {x: 1140, y: 44}
     label: 
     settings: []
     defaults:
@@ -55,7 +55,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 5
     type: Mesh/Cube
-    position: {x: -2100, y: 380}
+    position: {x: 380, y: 275}
     label: 
     settings: []
     defaults:
@@ -69,7 +69,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 6
     type: Geometry/Transform
-    position: {x: -2100, y: 570}
+    position: {x: 760, y: 242}
     label: 
     settings: []
     defaults:
@@ -83,7 +83,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 7
     type: Mesh/Cube
-    position: {x: -2100, y: 760}
+    position: {x: 380, y: 429}
     label: 
     settings: []
     defaults:
@@ -97,7 +97,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 8
     type: Geometry/Transform
-    position: {x: -2100, y: 950}
+    position: {x: 760, y: 396}
     label: 
     settings: []
     defaults:
@@ -111,7 +111,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 9
     type: Mesh/Cube
-    position: {x: -2100, y: 1140}
+    position: {x: 380, y: 902}
     label: 
     settings: []
     defaults:
@@ -125,7 +125,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 10
     type: Geometry/Transform
-    position: {x: -2100, y: 1330}
+    position: {x: 760, y: 550}
     label: 
     settings: []
     defaults:
@@ -139,7 +139,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 11
     type: Mesh/Cube
-    position: {x: -2100, y: 1520}
+    position: {x: 380, y: 1144}
     label: 
     settings: []
     defaults:
@@ -153,7 +153,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 12
     type: Geometry/Transform
-    position: {x: -2100, y: 1710}
+    position: {x: 760, y: 946}
     label: 
     settings: []
     defaults:
@@ -167,13 +167,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 13
     type: Geometry/Join Geometry
-    position: {x: -1800, y: 0}
+    position: {x: 1140, y: 198}
     label: Deck, posts
     settings: []
     defaults: []
   - id: 14
     type: Mesh/Boolean
-    position: {x: -1500, y: 0}
+    position: {x: 1520, y: 54}
     label: Merge the walkways
     settings:
     - name: Operation
@@ -181,7 +181,7 @@ MonoBehaviour:
     defaults: []
   - id: 15
     type: Mesh/Set Color
-    position: {x: -1200, y: 0}
+    position: {x: 1900, y: 43}
     label: 
     settings: []
     defaults:
@@ -195,7 +195,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 16
     type: Mesh/Cube
-    position: {x: -2100, y: 1900}
+    position: {x: 380, y: 1496}
     label: 
     settings: []
     defaults:
@@ -209,7 +209,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 17
     type: Geometry/Transform
-    position: {x: -2100, y: 2090}
+    position: {x: 760, y: 1100}
     label: 
     settings: []
     defaults:
@@ -223,7 +223,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 18
     type: Mesh/Set Color
-    position: {x: -1800, y: 190}
+    position: {x: 1140, y: 596}
     label: 
     settings: []
     defaults:
@@ -237,7 +237,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 19
     type: Mesh/Cube
-    position: {x: -2100, y: 2280}
+    position: {x: 0, y: 781}
     label: 
     settings: []
     defaults:
@@ -251,7 +251,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 20
     type: Geometry/Transform
-    position: {x: -2100, y: 2470}
+    position: {x: 380, y: 748}
     label: 
     settings: []
     defaults:
@@ -265,7 +265,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 21
     type: Mesh/Cube
-    position: {x: -2100, y: 2660}
+    position: {x: 0, y: 1023}
     label: 
     settings: []
     defaults:
@@ -279,7 +279,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 22
     type: Geometry/Transform
-    position: {x: -2100, y: 2850}
+    position: {x: 380, y: 990}
     label: 
     settings: []
     defaults:
@@ -293,7 +293,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 23
     type: Mesh/Cube
-    position: {x: -2100, y: 3040}
+    position: {x: 0, y: 1265}
     label: 
     settings: []
     defaults:
@@ -307,7 +307,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 24
     type: Geometry/Transform
-    position: {x: -2100, y: 3230}
+    position: {x: 380, y: 1232}
     label: 
     settings: []
     defaults:
@@ -321,7 +321,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 25
     type: Mesh/Set Color
-    position: {x: -1500, y: 190}
+    position: {x: 1140, y: 440}
     label: Windows and door
     settings: []
     defaults:
@@ -335,13 +335,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 26
     type: Geometry/Join Geometry
-    position: {x: -1800, y: 380}
+    position: {x: 760, y: 704}
     label: 
     settings: []
     defaults: []
   - id: 27
     type: Mesh/Boolean
-    position: {x: -1200, y: 190}
+    position: {x: 1520, y: 199}
     label: Cut the openings
     settings:
     - name: Operation
@@ -349,7 +349,7 @@ MonoBehaviour:
     defaults: []
   - id: 28
     type: Mesh/Cube
-    position: {x: -2100, y: 3420}
+    position: {x: 0, y: 1397}
     label: 
     settings: []
     defaults:
@@ -363,7 +363,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 29
     type: Mesh/Subdivide Mesh
-    position: {x: -2100, y: 3610}
+    position: {x: 380, y: 1386}
     label: 
     settings: []
     defaults:
@@ -377,7 +377,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 30
     type: Input/Random Value
-    position: {x: -2100, y: 3800}
+    position: {x: 380, y: 1584}
     label: 
     settings:
     - name: Type
@@ -409,13 +409,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 31
     type: Geometry/Set Position
-    position: {x: -1800, y: 570}
+    position: {x: 760, y: 1254}
     label: Jagged break
     settings: []
     defaults: []
   - id: 32
     type: Geometry/Transform
-    position: {x: -1500, y: 380}
+    position: {x: 1140, y: 752}
     label: 
     settings: []
     defaults:
@@ -437,7 +437,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 33
     type: Mesh/Set Color
-    position: {x: -1200, y: 380}
+    position: {x: 1520, y: 333}
     label: 
     settings: []
     defaults:
@@ -451,7 +451,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 34
     type: Mesh/Boolean
-    position: {x: -900, y: 0}
+    position: {x: 1900, y: 199}
     label: Break the top
     settings:
     - name: Operation
@@ -459,7 +459,7 @@ MonoBehaviour:
     defaults: []
   - id: 35
     type: Mesh/Cube
-    position: {x: -2100, y: 3990}
+    position: {x: 380, y: 1828}
     label: 
     settings: []
     defaults:
@@ -473,7 +473,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 36
     type: Mesh/Bevel
-    position: {x: -2100, y: 4180}
+    position: {x: 760, y: 1408}
     label: Chamfer
     settings: []
     defaults:
@@ -495,7 +495,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 37
     type: Geometry/Transform
-    position: {x: -1800, y: 760}
+    position: {x: 1140, y: 906}
     label: 
     settings: []
     defaults:
@@ -509,7 +509,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 38
     type: Mesh/Cube
-    position: {x: -2100, y: 4370}
+    position: {x: 380, y: 1916}
     label: 
     settings: []
     defaults:
@@ -523,7 +523,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 39
     type: Mesh/Bevel
-    position: {x: -2100, y: 4560}
+    position: {x: 760, y: 1540}
     label: Rounded
     settings: []
     defaults:
@@ -545,7 +545,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 40
     type: Geometry/Transform
-    position: {x: -1800, y: 950}
+    position: {x: 1140, y: 1060}
     label: 
     settings: []
     defaults:
@@ -559,7 +559,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 41
     type: Mesh/Set Color
-    position: {x: -1200, y: 570}
+    position: {x: 1900, y: 333}
     label: 
     settings: []
     defaults:
@@ -573,13 +573,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 42
     type: Geometry/Join Geometry
-    position: {x: -1500, y: 570}
+    position: {x: 1520, y: 489}
     label: 
     settings: []
     defaults: []
   - id: 43
     type: Geometry/Join Geometry
-    position: {x: -600, y: 0}
+    position: {x: 2280, y: 0}
     label: 
     settings: []
     defaults: []
@@ -737,7 +737,7 @@ MonoBehaviour:
     toNode: 43
     toPort: Geometry 1
   - fromNode: 34
-    fromPort: Geometry
+    fromPort: Mesh
     toNode: 43
     toPort: Geometry 2
   - fromNode: 41

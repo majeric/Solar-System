@@ -6,9 +6,11 @@ namespace GeometryNodes
 	/// Fair Weather's ways swept along curves (FairWeatherPaths and FairWeatherStructures' numbers). Ground: a low
 	/// deck following the ground, 0.1 m proud with a bevel down into it and round ends. Raised: a 0.5 m deck Height
 	/// above the curve, glass railings with a cap rail, round landings where it turns sharply or where an end meets
-	/// another of its ways, and piers down to the ground every Pier Spacing, slid up to 4 m to keep off Keep Clear's
-	/// ways. Union makes the decks and landings one solid and opens the railings wherever another way's walking
-	/// space crosses them, so a way joining from the side meets an opening, not a wall of glass.
+	/// another of its ways, and piers down to the ground every Pier Spacing, slid up to 4 m to keep Clearance off
+	/// Keep Clear's ways (off their edges, where they carry a width: WidthAttribute). Union makes the decks and landings one solid and opens the railings wherever another way's walking
+	/// space crosses them, so a way joining from the side meets an opening, not a wall of glass. Openings: curves at
+	/// their own heights (a Stairs flight's curve, whose top meets the deck) that open the railings where they arrive,
+	/// Opening Width wide (0: the way's width).
 	[GeoNode("Town/Way")]
 	public class WayNode : GeoNode
 	{
@@ -42,6 +44,9 @@ namespace GeometryNodes
 			InColor("Deck Color", Paving);
 			InColor("Railing Color", Railing);
 			InColor("Structure Color", Concrete);
+			InBool("Colliders", true);
+			InGeometry("Openings");
+			InFloat("Opening Width", 0);
 			OutGeometry("Mesh");
 		}
 
@@ -68,6 +73,8 @@ namespace GeometryNodes
 			var railColour = ctx.Color("Railing Color");
 			var structure = ctx.Color("Structure Color");
 			var ground = new GroundSampler(ctx);
+			var colliders = new List<IColliderData>();
+			var withColliders = ctx.Bool("Colliders");
 
 			var lines = new List<Line>();
 			var curves = ctx.GeometryRead("Curve").Curves;
@@ -125,7 +132,8 @@ namespace GeometryNodes
 				var cutter = new PrismWriter();
 				cutters.Add(cutter);
 				Sweep(cutter, line, Rect(-half + 0.1f, half - 0.1f, -0.1f, railHeight + 1), Deck, Color.white, true);
-				Landings(deckWriter, line, lines, half, height, depth, ctx.Float("Landing Angle"), union, deckColour, structure);
+				Landings(deckWriter, line, lines, half, height, depth, ctx.Float("Landing Angle"), union, deckColour, structure, withColliders ? colliders : null);
+				if (withColliders) DeckColliders(line, half, height, depth, colliders);
 				Piers(piers, line, height, depth, ctx, ground, structure);
 			}
 
@@ -134,6 +142,8 @@ namespace GeometryNodes
 			{
 				var part = d.Finish(null);
 				if (part.FaceCount == 0) continue;
+				// Each union is a Boolean on everything so far, so a city's paths grow slow fast: check the budget
+				if (union) ctx.CheckBudget();
 				mesh = union ? Csg.Apply(mesh.FaceCount > 0 ? mesh : null, part, Csg.Operation.Union) : Append(mesh, part);
 			}
 
@@ -146,12 +156,47 @@ namespace GeometryNodes
 				}
 			}
 
+			if (raised && railMesh.FaceCount > 0) railMesh = Open(railMesh, ctx, half, railHeight);
 			mesh.Append(railMesh);
 			mesh.Append(piers.Finish(null));
-			ctx.Set("Mesh", new Geometry { Mesh = mesh });
+			var result = new Geometry { Mesh = mesh };
+			result.Colliders.AddRange(colliders);
+			ctx.Set("Mesh", result);
 		}
 
 		private static Vector2 Plan(Vector3 v) => new(v.x, v.z);
+
+		/// The railings with a gap cut wherever an Openings curve arrives: its walking space swept along it at its own
+		/// heights, run on half a metre past both ends so it passes right through the glass
+		private static MeshData Open(MeshData rails, NodeContext ctx, float half, float railHeight)
+		{
+			var openings = ctx.GeometryRead("Openings").Curves;
+			if (openings == null) return rails;
+			var width = ctx.Float("Opening Width");
+			var openHalf = width > 0 ? width / 2 : half;
+			for (var s = 0; s < openings.SplineCount; s++)
+			{
+				var pts = new List<Vector3>();
+				for (var i = 0; i < openings.SplineSize[s]; i++)
+				{
+					var p = openings.Point(s, i);
+					if (pts.Count == 0 || Plan(pts[pts.Count - 1] - p).sqrMagnitude > 1e-6f) pts.Add(p);
+				}
+
+				if (pts.Count < 2) continue;
+				var first = Plan(pts[0] - pts[1]).normalized * 0.5f;
+				var last = Plan(pts[pts.Count - 1] - pts[pts.Count - 2]).normalized * 0.5f;
+				pts[0] += new Vector3(first.x, 0, first.y);
+				pts[pts.Count - 1] += new Vector3(last.x, 0, last.y);
+				var line = Frame(pts, false);
+				var cutter = new PrismWriter();
+				Sweep(cutter, line, Rect(-openHalf, openHalf, -0.1f, railHeight + 1), (k, p) => line.Points[k].y, Color.white, true);
+				var solid = cutter.Finish(null);
+				if (solid.FaceCount > 0) rails = Csg.Apply(rails, solid, Csg.Operation.Difference);
+			}
+
+			return rails;
+		}
 
 		private static MeshData Append(MeshData a, MeshData b)
 		{
@@ -279,7 +324,32 @@ namespace GeometryNodes
 		}
 
 		/// Round landings where the way turns more than the angle, and where an open end meets another of the ways
-		private static void Landings(PrismWriter w, Line line, List<Line> all, float half, float height, float depth, float angle, bool union, Color top, Color structure)
+		/// A raised deck's colliders (Majeric's house style: box colliders on what's walked on): a box along each segment,
+		/// sloped with it, run on past interior points by half the width so bends leave no gap. Railings get none: ways
+		/// open their railings where they join, and a solid rail would close those openings.
+		private static void DeckColliders(Line line, float half, float height, float depth, List<IColliderData> into)
+		{
+			var pts = line.Points;
+			var n = pts.Count;
+			var segments = line.Loop ? n : n - 1;
+			for (var k = 0; k < segments; k++)
+			{
+				var a = pts[k] + Vector3.up * height;
+				var b = pts[(k + 1) % n] + Vector3.up * height;
+				var along = b - a;
+				var length = along.magnitude;
+				if (length < 1e-3f) continue;
+				var dir = along / length;
+				var before = line.Loop || k > 0 ? half : 0;
+				var after = line.Loop || k < segments - 1 ? half : 0;
+				var rotation = Quaternion.LookRotation(dir, Vector3.up);
+				var middle = (a + b) / 2 + dir * ((after - before) / 2) + rotation * new Vector3(0, -depth / 2, 0);
+				into.Add(new BoxColliderData { Centre = middle, Rotation = rotation, Size = new Vector3(half * 2, depth, length + before + after) });
+			}
+		}
+
+		private static void Landings(PrismWriter w, Line line, List<Line> all, float half, float height, float depth, float angle, bool union, Color top, Color structure,
+			List<IColliderData> colliders)
 		{
 			var pts = line.Points;
 			var n = pts.Count;
@@ -290,6 +360,11 @@ namespace GeometryNodes
 				for (var i = 0; i < disc.Count; i++) disc[i] += new Vector2(c.x, c.z);
 				var y = c.y + height;
 				w.Prism(disc, y - depth, y + lift, structure, top, structure);
+				if (colliders == null) return;
+				// A round landing: a convex cylinder, its top level with the deck
+				var cylinder = ConeNode.Build(16, r, r, depth, true);
+				cylinder.Transform(Matrix4x4.Translate(new Vector3(c.x, y - depth / 2, c.z)));
+				colliders.Add(new MeshColliderData { Mesh = cylinder, Convex = true });
 			}
 
 			for (var k = line.Loop ? 0 : 1; k < (line.Loop ? n : n - 1); k++)
@@ -356,7 +431,7 @@ namespace GeometryNodes
 						var deck = at.y + height - depth;
 						var floor = ground.Height(p, at.y);
 						if (deck - floor < 2 - depth) break;
-						if (clear != null && Distance(clear, p) < clearance) continue;
+						if (clear != null && EdgeDistance(clear, p) < clearance) continue;
 						var side = new Vector2(dir.y, -dir.x) * size / 2;
 						var along = dir * size / 2;
 						var square = new List<Vector2> { p + along + side, p + along - side, p - along - side, p - along + side };
@@ -371,6 +446,47 @@ namespace GeometryNodes
 
 				travelled -= length;
 			}
+		}
+
+		/// A place's way network: every way (paths, tram lines, cycle lanes, skywalks) as curves, each carrying its
+		/// own width (a Curve-domain float, Store Named Attribute) and kind, so what's placed beside them (plots,
+		/// trees, lamps) keeps clear of all of them at their own widths
+		public const string WidthAttribute = "way width", KindAttribute = "way kind";
+
+		/// The way kinds (the KindAttribute's values)
+		public const int PathKind = 0, TramKind = 1, CycleKind = 2, SkywalkKind = 3;
+
+		/// Each curve's own width (WidthAttribute), or fallback where it has none (or 0)
+		public static float[] Widths(CurveData c, float fallback)
+		{
+			var widths = new float[c?.SplineCount ?? 0];
+			var given = c?.SplineAttrs.Get(WidthAttribute)?.Floats();
+			for (var s = 0; s < widths.Length; s++) widths[s] = given != null && s < given.Length && given[s] > 0 ? given[s] : fallback;
+			return widths;
+		}
+
+		/// The distance in plan from p to the nearest way's edge: its centre line less half its own width (fallback
+		/// where the curves carry none: 0 measures to the centre line). except: a curve to leave out (the one p was
+		/// placed along)
+		public static float EdgeDistance(CurveData c, Vector2 p, float fallback = 0, int except = -1)
+		{
+			var best = float.MaxValue;
+			var widths = Widths(c, fallback);
+			for (var s = 0; s < c.SplineCount; s++)
+			{
+				if (s == except) continue;
+				var n = c.SplineSize[s];
+				var count = c.Cyclic[s] ? n : n - 1;
+				for (var k = 0; k < count; k++)
+				{
+					var a = Plan(c.Point(s, k));
+					var seg = Plan(c.Point(s, (k + 1) % n)) - a;
+					var t = seg.sqrMagnitude > 1e-8f ? Mathf.Clamp01(Vector2.Dot(p - a, seg) / seg.sqrMagnitude) : 0;
+					best = Mathf.Min(best, (p - a - seg * t).magnitude - widths[s] / 2);
+				}
+			}
+
+			return best;
 		}
 
 		/// The distance in plan from p to the nearest segment of the curves
@@ -401,9 +517,11 @@ namespace GeometryNodes
 			private readonly bool _scene;
 			private readonly Matrix4x4 _toWorld;
 			private readonly Matrix4x4 _toLocal;
+			private readonly GraphEvaluator _evaluator;
 
 			public GroundSampler(NodeContext ctx)
 			{
+				_evaluator = ctx.Evaluator;
 				var ground = ctx.GeometryRead("Ground");
 				if (ground.Mesh != null && ground.Mesh.FaceCount > 0)
 				{
@@ -421,6 +539,8 @@ namespace GeometryNodes
 			{
 				if (_tree != null) return _tree.Raycast(new Vector3(p.x, 500, p.y), Vector3.down, 1000, out var hit) ? hit.Point.y : fallback;
 				if (!_scene) return fallback;
+				// A scene ray per sample can be slow (a city's paths cast thousands): the budget is checked on each
+				_evaluator?.CheckBudget();
 				return FoundationNode.Ground(p, 500, _tree, _toWorld, _toLocal, -1, out var y) ? y : fallback;
 			}
 		}

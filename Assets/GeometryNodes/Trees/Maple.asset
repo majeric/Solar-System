@@ -1,0 +1,774 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Maple
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 615}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 3350, y: 78}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Input/Integer
+    position: {x: 1340, y: 1465}
+    label: 
+    settings: []
+    defaults:
+    - port: Value
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 4
+    type: Utility/Math
+    position: {x: 1340, y: 931}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 101
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 5
+    type: Input/Random Value
+    position: {x: 1720, y: 831}
+    label: 
+    settings:
+    - name: Type
+      value: Vector
+    defaults:
+    - port: Min Vector
+      kind: 3
+      x: -0.015
+      y: 0.26
+      z: -0.015
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max Vector
+      kind: 3
+      x: 0.015
+      y: 0.3
+      z: 0.015
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 6
+    type: Input/Integer
+    position: {x: 1340, y: 665}
+    label: 
+    settings: []
+    defaults:
+    - port: Value
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 7
+    type: Utility/Math
+    position: {x: 1340, y: 753}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 202
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 8
+    type: Input/Random Value
+    position: {x: 1720, y: 587}
+    label: 
+    settings:
+    - name: Type
+      value: Vector
+    defaults:
+    - port: Min Vector
+      kind: 3
+      x: -0.01
+      y: 0
+      z: -0.01
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max Vector
+      kind: 3
+      x: 0.01
+      y: 0
+      z: 0.01
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 9
+    type: Group/Node Group
+    position: {x: 2100, y: 576}
+    label: Trunk
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 2b46f512e44edbc48b148e902b4632a0, type: 2}
+    - port: Base Radius
+      kind: 0
+      x: 0.05
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Top Radius
+      kind: 0
+      x: 0.038
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Sides
+      kind: 1
+      x: 6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Flare
+      kind: 0
+      x: 0.35
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Bark
+      kind: 4
+      x: 0.4
+      y: 0.27
+      z: 0.17
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 10
+    type: Input/Integer
+    position: {x: 290, y: 699}
+    label: 
+    settings: []
+    defaults:
+    - port: Value
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 11
+    type: Utility/Math
+    position: {x: 290, y: 787}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 303
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 12
+    type: Input/Random Value
+    position: {x: 580, y: 621}
+    label: 
+    settings:
+    - name: Type
+      value: Float
+    defaults:
+    - port: Min
+      kind: 0
+      x: 0.93
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 1.07
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 13
+    type: Utility/Vector Math
+    position: {x: 960, y: 654}
+    label: 
+    settings:
+    - name: Operation
+      value: Scale
+    defaults:
+    - port: A
+      kind: 3
+      x: 0.3
+      y: 0.4
+      z: 0.3
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 14
+    type: Group/Node Group
+    position: {x: 1720, y: 166}
+    label: Crown
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: b243f9345c22264408dc3ab496e919d0, type: 2}
+    - port: Count
+      kind: 1
+      x: 15
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Centre
+      kind: 3
+      x: 0
+      y: 0.6
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Lowest
+      kind: 0
+      x: -0.75
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Depth
+      kind: 0
+      x: 0.1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 15
+    type: Group/Node Group
+    position: {x: 2100, y: 288}
+    label: Twigs
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: bd7b39ae721f78244804dda79ab592e0, type: 2}
+    - port: Radius
+      kind: 0
+      x: 0.01
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Reach
+      kind: 0
+      x: 0.85
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Sides
+      kind: 1
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Bark
+      kind: 4
+      x: 0.4
+      y: 0.27
+      z: 0.17
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 16
+    type: Group/Node Group
+    position: {x: 2100, y: 0}
+    label: Leaves
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 72ae71b69a6f1714ebeb5a073c951a6e, type: 2}
+    - port: Size
+      kind: 3
+      x: 0.14
+      y: 0.14
+      z: 0.14
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Detail
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Lumpiness
+      kind: 0
+      x: 0.1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 17
+    type: Utility/Vector Math
+    position: {x: 1340, y: 1109}
+    label: 
+    settings:
+    - name: Operation
+      value: Scale
+    defaults:
+    - port: Scale
+      kind: 0
+      x: 0.55
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 18
+    type: Utility/Math
+    position: {x: 1340, y: 1287}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 19
+    type: Group/Node Group
+    position: {x: 1720, y: 1075}
+    label: Limb ends
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: b243f9345c22264408dc3ab496e919d0, type: 2}
+    - port: Count
+      kind: 1
+      x: 3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Centre
+      kind: 3
+      x: 0
+      y: 0.6
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Lowest
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Depth
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 20
+    type: Group/Node Group
+    position: {x: 2100, y: 842}
+    label: Limbs
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: bd7b39ae721f78244804dda79ab592e0, type: 2}
+    - port: Radius
+      kind: 0
+      x: 0.03
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Reach
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Taper
+      kind: 0
+      x: 0.4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Sides
+      kind: 1
+      x: 5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Bark
+      kind: 4
+      x: 0.4
+      y: 0.27
+      z: 0.17
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 21
+    type: Geometry/Join Geometry
+    position: {x: 2480, y: 265}
+    label: Wood
+    settings: []
+    defaults: []
+  - id: 22
+    type: Geometry/Join Geometry
+    position: {x: 2480, y: 23}
+    label: Leaves
+    settings: []
+    defaults: []
+  - id: 23
+    type: Geometry/Join Geometry
+    position: {x: 2770, y: 23}
+    label: 
+    settings: []
+    defaults: []
+  - id: 24
+    type: Group/Node Group
+    position: {x: 3060, y: 55}
+    label: Unit Height
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 55eca65a13bcbbc40913aaa40733be97, type: 2}
+  links:
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 4
+    toPort: A
+  - fromNode: 3
+    fromPort: Value
+    toNode: 5
+    toPort: ID
+  - fromNode: 4
+    fromPort: Value
+    toNode: 5
+    toPort: Seed
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 7
+    toPort: A
+  - fromNode: 6
+    fromPort: Value
+    toNode: 8
+    toPort: ID
+  - fromNode: 7
+    fromPort: Value
+    toNode: 8
+    toPort: Seed
+  - fromNode: 5
+    fromPort: Value
+    toNode: 9
+    toPort: Top
+  - fromNode: 8
+    fromPort: Value
+    toNode: 9
+    toPort: Bow
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 11
+    toPort: A
+  - fromNode: 10
+    fromPort: Value
+    toNode: 12
+    toPort: ID
+  - fromNode: 11
+    fromPort: Value
+    toNode: 12
+    toPort: Seed
+  - fromNode: 12
+    fromPort: Value
+    toNode: 13
+    toPort: Scale
+  - fromNode: 13
+    fromPort: Vector
+    toNode: 14
+    toPort: Radii
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 14
+    toPort: Seed
+  - fromNode: 14
+    fromPort: Geometry
+    toNode: 15
+    toPort: Points
+  - fromNode: 5
+    fromPort: Value
+    toNode: 15
+    toPort: From
+  - fromNode: 14
+    fromPort: Geometry
+    toNode: 16
+    toPort: Points
+  - fromNode: 1
+    fromPort: Colour
+    toNode: 16
+    toPort: Colour
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 16
+    toPort: Seed
+  - fromNode: 13
+    fromPort: Vector
+    toNode: 17
+    toPort: A
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 18
+    toPort: A
+  - fromNode: 17
+    fromPort: Vector
+    toNode: 19
+    toPort: Radii
+  - fromNode: 18
+    fromPort: Value
+    toNode: 19
+    toPort: Seed
+  - fromNode: 19
+    fromPort: Geometry
+    toNode: 20
+    toPort: Points
+  - fromNode: 5
+    fromPort: Value
+    toNode: 20
+    toPort: From
+  - fromNode: 9
+    fromPort: Geometry
+    toNode: 21
+    toPort: Geometry 1
+  - fromNode: 20
+    fromPort: Geometry
+    toNode: 21
+    toPort: Geometry 2
+  - fromNode: 15
+    fromPort: Geometry
+    toNode: 22
+    toPort: Geometry 1
+  - fromNode: 16
+    fromPort: Geometry
+    toNode: 22
+    toPort: Geometry 2
+  - fromNode: 21
+    fromPort: Geometry
+    toNode: 23
+    toPort: Geometry 1
+  - fromNode: 22
+    fromPort: Geometry
+    toNode: 23
+    toPort: Geometry 2
+  - fromNode: 23
+    fromPort: Geometry
+    toNode: 24
+    toPort: Geometry
+  - fromNode: 21
+    fromPort: Geometry
+    toNode: 24
+    toPort: Wood
+  - fromNode: 22
+    fromPort: Geometry
+    toNode: 24
+    toPort: Leaves
+  - fromNode: 24
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  - fromNode: 24
+    fromPort: Wood
+    toNode: 2
+    toPort: Wood
+  - fromNode: 24
+    fromPort: Leaves
+    toNode: 2
+    toPort: Leaves
+  inputs:
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 100
+    hasRange: 1
+    live: 0
+    tooltip: Grows a different individual
+    bodyInterface: {fileID: 0}
+  - name: Colour
+    kind: 4
+    defaultValue:
+      port: Colour
+      kind: 4
+      x: 0.44
+      y: 0.62
+      z: 0.2
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The leaves' main colour; lighter and darker greens are made from it
+    bodyInterface: {fileID: 0}
+  outputs:
+  - name: Wood
+    kind: 6
+    defaultValue:
+      port: Wood
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Leaves
+    kind: 6
+    defaultValue:
+      port: Leaves
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  nextId: 25
+  notes: 

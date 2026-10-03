@@ -108,6 +108,46 @@ namespace GeometryNodes
 			}
 		}
 
+		/// Many sets' elements one after another, in one pass (each attribute's array made once at its full size). Append
+		/// is fine for two, but joining hundreds one by one re-copied everything gathered so far each time: the
+		/// Kerr Forest's 1,400 trees took 2.4 s to realise. Attributes only some parts have are padded as Append pads.
+		public void Concat(IList<(AttributeSet Set, int Count)> parts)
+		{
+			_attrs.Clear();
+			Count = 0;
+			foreach (var (_, count) in parts) Count += count;
+			var kinds = new Dictionary<string, ValueKind>();
+			var order = new List<string>();
+			foreach (var (set, _) in parts)
+			{
+				foreach (var kv in set._attrs)
+				{
+					if (kinds.ContainsKey(kv.Key)) continue;
+					kinds[kv.Key] = kv.Value.Kind;
+					order.Add(kv.Key);
+				}
+			}
+
+			foreach (var name in order)
+			{
+				var kind = kinds[name];
+				var result = Attribute.Blank(kind, Count);
+				var offset = 0;
+				foreach (var (set, count) in parts)
+				{
+					if (set._attrs.TryGetValue(name, out var theirs))
+					{
+						var src = theirs.Kind == kind ? theirs.Data : Conv.To(kind, theirs.Data);
+						Array.Copy(src, 0, result.Data, offset, Math.Min(count, src.Length));
+					}
+
+					offset += count;
+				}
+
+				_attrs[name] = result;
+			}
+		}
+
 		/// Replaces the contents with other's elements at the given indices (in that order)
 		public void CopyFrom(AttributeSet other, IList<int> indices)
 		{

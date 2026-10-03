@@ -30,9 +30,9 @@ namespace GeometryNodes.Editor
 			var forward = Quaternion.Euler(doors.Attrs.Get("rotation").Vectors()[0]) * Vector3.forward;
 			Assert.AreEqual(1f, forward.z, 1e-4f);
 			var bounds = r.Geometry.Bounds();
-			// A 1.8 x 2.5 m door; the canopy 2.8 m wide on top, reaching 1.25 m out from the leaf
+			// A 1.8 x 2.8 m door; the canopy 2.8 m wide on top, reaching 1.25 m out from the leaf
 			Assert.AreEqual(2.8f, bounds.size.x, 1e-3f);
-			Assert.AreEqual(2f + 2.5f + 0.43f, bounds.max.y, 1e-3f);
+			Assert.AreEqual(2f + 2.8f + 0.43f, bounds.max.y, 1e-3f);
 			Assert.AreEqual(2f, bounds.min.y, 1e-4f);
 			Assert.AreEqual(7.4f + 0.12f + 0.6f + 0.65f, bounds.max.z, 1e-3f);
 			var glass = 0;

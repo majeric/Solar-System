@@ -1,0 +1,879 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Sunflower Head
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 77}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 2390, y: 77}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Curve/Curve From Points
+    position: {x: 0, y: 871}
+    label: 
+    settings: []
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 0.77,0,0,0.088; 1.8425,0.0173,0,0.469; 2.915,0.0693,0,0.8118; 4.345,0.1925,0,1.1509;
+        5.775,0.3773,0,1.3017; 6.49,0.4928,0,1.3063; 7.205,0.6237,0,1.0258; 7.92,0.77,0,0.3049
+      obj: {fileID: 0}
+  - id: 4
+    type: Curve/Quadrilateral
+    position: {x: 0, y: 983}
+    label: 
+    settings: []
+    defaults:
+    - port: Width
+      kind: 0
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Height
+      kind: 0
+      x: 0.03
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 5
+    type: Mesh/Set Color
+    position: {x: 580, y: 849}
+    label: Petal back
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.97
+      y: 0.97
+      z: 0.96
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 6
+    type: Curve/Curve to Mesh
+    position: {x: 290, y: 861}
+    label: 
+    settings: []
+    defaults:
+    - port: Fill Caps
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 7
+    type: Curve/Curve From Points
+    position: {x: 0, y: 1161}
+    label: 
+    settings: []
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 0.77,0.025,0,0.0792; 1.8425,0.0423,0,0.4221; 2.915,0.0943,0,0.7306; 4.345,0.2175,0,1.0358;
+        5.775,0.4023,0,1.1716; 6.49,0.5178,0,1.1756; 7.205,0.6487,0,0.9233; 7.92,0.795,0,0.2744
+      obj: {fileID: 0}
+  - id: 8
+    type: Curve/Quadrilateral
+    position: {x: 0, y: 1273}
+    label: 
+    settings: []
+    defaults:
+    - port: Width
+      kind: 0
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Height
+      kind: 0
+      x: 0.02
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 9
+    type: Mesh/Set Color
+    position: {x: 580, y: 1005}
+    label: Panel
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.14
+      y: 0.2
+      z: 0.38
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 10
+    type: Curve/Curve to Mesh
+    position: {x: 290, y: 1017}
+    label: 
+    settings: []
+    defaults:
+    - port: Fill Caps
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 11
+    type: Curve/Curve From Points
+    position: {x: 0, y: 1451}
+    label: 
+    settings: []
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 0.77,0.05,0; 1.8425,0.0673,0; 2.915,0.1193,0; 4.345,0.2425,0; 5.775,0.4273,0;
+        6.49,0.5428,0; 7.205,0.6737,0; 7.92,0.82,0
+      obj: {fileID: 0}
+  - id: 12
+    type: Curve/Curve Circle
+    position: {x: 0, y: 1563}
+    label: 
+    settings:
+    - name: Plane
+      value: XY
+    defaults:
+    - port: Resolution
+      kind: 1
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Radius
+      kind: 0
+      x: 0.035
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 13
+    type: Mesh/Set Color
+    position: {x: 580, y: 1161}
+    label: Spine
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.97
+      y: 0.97
+      z: 0.96
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 14
+    type: Curve/Curve to Mesh
+    position: {x: 290, y: 1173}
+    label: 
+    settings: []
+    defaults:
+    - port: Fill Caps
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 15
+    type: Geometry/Join Geometry
+    position: {x: 960, y: 806}
+    label: 
+    settings: []
+    defaults: []
+  - id: 16
+    type: Point/Instance on Points
+    position: {x: 1340, y: 355}
+    label: Sixteen petals
+    settings: []
+    defaults: []
+  - id: 17
+    type: Mesh/Points
+    position: {x: 960, y: 696}
+    label: 
+    settings: []
+    defaults:
+    - port: Count
+      kind: 1
+      x: 16
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 18
+    type: Input/Index
+    position: {x: 290, y: 432}
+    label: 
+    settings: []
+    defaults: []
+  - id: 19
+    type: Utility/Math
+    position: {x: 580, y: 387}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 22.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 20
+    type: Utility/Combine XYZ
+    position: {x: 960, y: 410}
+    label: 
+    settings: []
+    defaults:
+    - port: X
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Z
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 21
+    type: Mesh/Cylinder
+    position: {x: 580, y: 44}
+    label: 
+    settings: []
+    defaults:
+    - port: Vertices
+      kind: 1
+      x: 16
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Radius
+      kind: 0
+      x: 0.539
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Depth
+      kind: 0
+      x: 0.18
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Fill Caps
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 22
+    type: Geometry/Transform
+    position: {x: 960, y: 44}
+    label: 
+    settings: []
+    defaults:
+    - port: Scale
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 23
+    type: Mesh/Set Color
+    position: {x: 1340, y: 43}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.97
+      y: 0.97
+      z: 0.96
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 24
+    type: Mesh/Cylinder
+    position: {x: 580, y: 565}
+    label: 
+    settings: []
+    defaults:
+    - port: Vertices
+      kind: 1
+      x: 8
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Radius
+      kind: 0
+      x: 0.15
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Depth
+      kind: 0
+      x: 1.2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Fill Caps
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 25
+    type: Geometry/Transform
+    position: {x: 960, y: 542}
+    label: 
+    settings: []
+    defaults:
+    - port: Scale
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Rotation
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Translation
+      kind: 3
+      x: 0
+      y: -0.6
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 26
+    type: Mesh/Set Color
+    position: {x: 1340, y: 199}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.97
+      y: 0.97
+      z: 0.96
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 27
+    type: Geometry/Join Geometry
+    position: {x: 1720, y: 0}
+    label: Hub and boom
+    settings: []
+    defaults: []
+  - id: 28
+    type: Geometry/Transform
+    position: {x: 1720, y: 330}
+    label: Ring truss
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 0.63922024
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 29
+    type: Curve/Curve Circle
+    position: {x: 580, y: 1317}
+    label: 
+    settings: []
+    defaults:
+    - port: Resolution
+      kind: 1
+      x: 48
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Radius
+      kind: 0
+      x: 7.3656
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 30
+    type: Curve/Curve Circle
+    position: {x: 580, y: 1451}
+    label: 
+    settings:
+    - name: Plane
+      value: XY
+    defaults:
+    - port: Resolution
+      kind: 1
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Radius
+      kind: 0
+      x: 0.03
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 31
+    type: Mesh/Set Color
+    position: {x: 1340, y: 597}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.97
+      y: 0.97
+      z: 0.96
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 32
+    type: Curve/Curve to Mesh
+    position: {x: 960, y: 1182}
+    label: 
+    settings: []
+    defaults:
+    - port: Fill Caps
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 33
+    type: Point/Realize Instances
+    position: {x: 1720, y: 242}
+    label: 
+    settings: []
+    defaults: []
+  - id: 34
+    type: Curve/Curve From Points
+    position: {x: 580, y: 1585}
+    label: 
+    settings: []
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 0,-1.2,0; 4.7025,0.2029,0
+      obj: {fileID: 0}
+  - id: 35
+    type: Curve/Curve From Points
+    position: {x: 580, y: 1697}
+    label: 
+    settings: []
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 0,-1.2,0; 1.7996,0.2029,-4.3445
+      obj: {fileID: 0}
+  - id: 36
+    type: Curve/Curve From Points
+    position: {x: 580, y: 1809}
+    label: 
+    settings: []
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 0,-1.2,0; -3.3252,0.2029,-3.3252
+      obj: {fileID: 0}
+  - id: 37
+    type: Curve/Curve From Points
+    position: {x: 580, y: 1921}
+    label: 
+    settings: []
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 0,-1.2,0; -4.3445,0.2029,1.7996
+      obj: {fileID: 0}
+  - id: 38
+    type: Curve/Curve From Points
+    position: {x: 580, y: 2033}
+    label: 
+    settings: []
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 0,-1.2,0; 0,0.2029,4.7025
+      obj: {fileID: 0}
+  - id: 39
+    type: Curve/Curve From Points
+    position: {x: 580, y: 2145}
+    label: 
+    settings: []
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 0,-1.2,0; 4.3445,0.2029,1.7996
+      obj: {fileID: 0}
+  - id: 40
+    type: Geometry/Join Geometry
+    position: {x: 960, y: 1314}
+    label: 
+    settings: []
+    defaults: []
+  - id: 41
+    type: Curve/Curve Circle
+    position: {x: 960, y: 1048}
+    label: 
+    settings:
+    - name: Plane
+      value: XY
+    defaults:
+    - port: Resolution
+      kind: 1
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Radius
+      kind: 0
+      x: 0.025
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 42
+    type: Mesh/Set Color
+    position: {x: 1720, y: 484}
+    label: Stays
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.97
+      y: 0.97
+      z: 0.96
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 43
+    type: Curve/Curve to Mesh
+    position: {x: 1340, y: 753}
+    label: 
+    settings: []
+    defaults:
+    - port: Fill Caps
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 44
+    type: Geometry/Join Geometry
+    position: {x: 2100, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  links:
+  - fromNode: 3
+    fromPort: Curve
+    toNode: 6
+    toPort: Curve
+  - fromNode: 4
+    fromPort: Curve
+    toNode: 6
+    toPort: Profile Curve
+  - fromNode: 6
+    fromPort: Mesh
+    toNode: 5
+    toPort: Geometry
+  - fromNode: 7
+    fromPort: Curve
+    toNode: 10
+    toPort: Curve
+  - fromNode: 8
+    fromPort: Curve
+    toNode: 10
+    toPort: Profile Curve
+  - fromNode: 10
+    fromPort: Mesh
+    toNode: 9
+    toPort: Geometry
+  - fromNode: 11
+    fromPort: Curve
+    toNode: 14
+    toPort: Curve
+  - fromNode: 12
+    fromPort: Curve
+    toNode: 14
+    toPort: Profile Curve
+  - fromNode: 14
+    fromPort: Mesh
+    toNode: 13
+    toPort: Geometry
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 15
+    toPort: Geometry 1
+  - fromNode: 9
+    fromPort: Geometry
+    toNode: 15
+    toPort: Geometry 2
+  - fromNode: 13
+    fromPort: Geometry
+    toNode: 15
+    toPort: Geometry 3
+  - fromNode: 17
+    fromPort: Points
+    toNode: 16
+    toPort: Points
+  - fromNode: 15
+    fromPort: Geometry
+    toNode: 16
+    toPort: Instance
+  - fromNode: 18
+    fromPort: Index
+    toNode: 19
+    toPort: A
+  - fromNode: 19
+    fromPort: Value
+    toNode: 20
+    toPort: Y
+  - fromNode: 20
+    fromPort: Vector
+    toNode: 16
+    toPort: Rotation
+  - fromNode: 21
+    fromPort: Mesh
+    toNode: 22
+    toPort: Geometry
+  - fromNode: 22
+    fromPort: Geometry
+    toNode: 23
+    toPort: Geometry
+  - fromNode: 24
+    fromPort: Mesh
+    toNode: 25
+    toPort: Geometry
+  - fromNode: 25
+    fromPort: Geometry
+    toNode: 26
+    toPort: Geometry
+  - fromNode: 23
+    fromPort: Geometry
+    toNode: 27
+    toPort: Geometry 1
+  - fromNode: 26
+    fromPort: Geometry
+    toNode: 27
+    toPort: Geometry 2
+  - fromNode: 29
+    fromPort: Curve
+    toNode: 32
+    toPort: Curve
+  - fromNode: 30
+    fromPort: Curve
+    toNode: 32
+    toPort: Profile Curve
+  - fromNode: 32
+    fromPort: Mesh
+    toNode: 31
+    toPort: Geometry
+  - fromNode: 31
+    fromPort: Geometry
+    toNode: 28
+    toPort: Geometry
+  - fromNode: 16
+    fromPort: Instances
+    toNode: 33
+    toPort: Geometry
+  - fromNode: 34
+    fromPort: Curve
+    toNode: 40
+    toPort: Geometry 1
+  - fromNode: 35
+    fromPort: Curve
+    toNode: 40
+    toPort: Geometry 2
+  - fromNode: 36
+    fromPort: Curve
+    toNode: 40
+    toPort: Geometry 3
+  - fromNode: 37
+    fromPort: Curve
+    toNode: 40
+    toPort: Geometry 4
+  - fromNode: 38
+    fromPort: Curve
+    toNode: 40
+    toPort: Geometry 5
+  - fromNode: 39
+    fromPort: Curve
+    toNode: 40
+    toPort: Geometry 6
+  - fromNode: 40
+    fromPort: Geometry
+    toNode: 43
+    toPort: Curve
+  - fromNode: 41
+    fromPort: Curve
+    toNode: 43
+    toPort: Profile Curve
+  - fromNode: 43
+    fromPort: Mesh
+    toNode: 42
+    toPort: Geometry
+  - fromNode: 33
+    fromPort: Geometry
+    toNode: 44
+    toPort: Geometry 1
+  - fromNode: 27
+    fromPort: Geometry
+    toNode: 44
+    toPort: Geometry 2
+  - fromNode: 28
+    fromPort: Geometry
+    toNode: 44
+    toPort: Geometry 3
+  - fromNode: 42
+    fromPort: Geometry
+    toNode: 44
+    toPort: Geometry 4
+  - fromNode: 44
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs: []
+  outputs: []
+  nextId: 45
+  notes: 

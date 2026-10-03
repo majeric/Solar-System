@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace GeometryNodes
@@ -7,7 +8,9 @@ namespace GeometryNodes
 	/// each curve on one side or both, from a random 2-12 m in, a Length x Depth plot Setback beyond the way's edge,
 	/// its front facing the way; after each plot a random Gap. A plot is refused, and the walk moves on 5 m, where the
 	/// ground rises more than Max Rise across it (with a metre round it), where it overlaps a plot already placed, or
-	/// where any of the ways (these and Keep Clear's) comes within its half width and 1.5 m of it. Plots come out as
+	/// where any of the ways (these and Keep Clear's) comes within its half width and 1.5 m of it; a way's width is
+	/// its own where it carries one (a way network's, WayNode.WidthAttribute), else Width. A plot that meets another
+	/// way first steps back from its own, a metre at a time up to Push Back. Plots come out as
 	/// regions (plan faces with a "region" id, for For Each Region) at the ground's height at their centres, and as
 	/// Centres: points facing the way, for Instance on Points. With Area connected (faces in plan), plots must lie
 	/// wholly inside it (a town's bounds, a settlement's own ground).
@@ -28,6 +31,7 @@ namespace GeometryNodes
 			InFloat("Gap Min", 2);
 			InFloat("Gap Max", 6);
 			InFloat("Max Rise", 4.5f);
+			InFloat("Push Back", 0);
 			InInt("Seed");
 			OutGeometry("Plots");
 			OutGeometry("Centres");
@@ -47,11 +51,16 @@ namespace GeometryNodes
 			var gapMin = ctx.Float("Gap Min");
 			var gapMax = Mathf.Max(gapMin, ctx.Float("Gap Max"));
 			var maxRise = ctx.Float("Max Rise");
+			var pushBack = Mathf.Max(0, ctx.Float("Push Back"));
 			var seed = ctx.Int("Seed");
 			var ground = new WayNode.GroundSampler(ctx);
-			var lines = Lines(ctx.GeometryRead("Curve").Curves);
+			// Each way at its own width (a way network's, WayNode.WidthAttribute), else Width: plots set back from its
+			// edge, and keep clear of every way, these and Keep Clear's
+			var lines = Lines(ctx.GeometryRead("Curve").Curves, halfWidth * 2, out var ownWidths);
 			var clear = new List<List<Vector3>>(lines);
-			clear.AddRange(Lines(ctx.GeometryRead("Keep Clear").Curves));
+			var reaches = ownWidths.Select(w => w / 2).ToList();
+			clear.AddRange(Lines(ctx.GeometryRead("Keep Clear").Curves, halfWidth * 2, out var widths));
+			reaches.AddRange(widths.Select(w => w / 2));
 			var area = new List<List<Vector2>>();
 			var areaMesh = ctx.GeometryRead("Area").Mesh;
 			for (var f = 0; areaMesh != null && f < areaMesh.FaceCount; f++)
@@ -64,8 +73,10 @@ namespace GeometryNodes
 			var plots = new List<Plot>();
 			var heights = new List<float>();
 			var draw = 0;
-			foreach (var line in lines)
+			for (var l = 0; l < lines.Count; l++)
 			{
+				var line = lines[l];
+				var lineHalf = ownWidths[l] / 2;
 				var length = 0f;
 				for (var k = 0; k + 1 < line.Count; k++) length += Plan(line[k + 1] - line[k]).magnitude;
 				foreach (var side in sides)
@@ -73,12 +84,22 @@ namespace GeometryNodes
 					var s = GeoRandom.Range(draw++, seed, 2, 12);
 					while (s < length)
 					{
+						ctx.CheckBudget();
 						var mid = s + half.x;
 						if (mid > length - 2) break;
 						At(line, mid, out var point, out var tangent);
 						var normal = new Vector2(-tangent.y, tangent.x) * side;
-						var plot = new Plot { Centre = Plan(point) + normal * (halfWidth + setback + half.y), Front = -normal, Half = half };
-						if (Inside(plot, area) && Fits(plot, plots, clear, halfWidth, maxRise, ground, point.y, out var y))
+						// Stepped back a metre at a time, up to Push Back, until it clears the other ways
+						var plot = new Plot { Front = -normal, Half = half };
+						var y = 0f;
+						var fits = false;
+						for (var back = 0f; back <= pushBack && !fits; back += 1)
+						{
+							plot.Centre = Plan(point) + normal * (lineHalf + setback + back + half.y);
+							fits = Inside(plot, area) && Fits(plot, plots, clear, reaches, maxRise, ground, point.y, out y);
+						}
+
+						if (fits)
 						{
 							plots.Add(plot);
 							heights.Add(y);
@@ -117,7 +138,8 @@ namespace GeometryNodes
 		}
 
 		/// On gentle ground, clear of the other plots and of every way; y is the ground at the plot's centre
-		private static bool Fits(Plot plot, List<Plot> placed, List<List<Vector3>> ways, float halfWidth, float maxRise, WayNode.GroundSampler ground, float fallback, out float y)
+		private static bool Fits(Plot plot, List<Plot> placed, List<List<Vector3>> ways, List<float> halfWidths, float maxRise, WayNode.GroundSampler ground, float fallback,
+			out float y)
 		{
 			y = ground.Height(plot.Centre, fallback);
 			var side = new Vector2(plot.Front.y, -plot.Front.x);
@@ -140,9 +162,10 @@ namespace GeometryNodes
 				if (Overlap(plot, other)) return false;
 			}
 
-			var reach = halfWidth + 1.5f;
-			foreach (var way in ways)
+			for (var w = 0; w < ways.Count; w++)
 			{
+				var way = ways[w];
+				var reach = halfWidths[w] + 1.5f;
 				for (var k = 0; k + 1 < way.Count; k++)
 				{
 					var a = Plan(way[k]);
@@ -211,15 +234,22 @@ namespace GeometryNodes
 
 		private static Vector2 Plan(Vector3 v) => new(v.x, v.z);
 
-		private static List<List<Vector3>> Lines(CurveData c)
+		/// The curves as polylines (a cyclic one closed), and each one's width (WayNode.Widths: its own, else fallback)
+		private static List<List<Vector3>> Lines(CurveData c, float fallback, out List<float> widths)
 		{
 			var list = new List<List<Vector3>>();
+			widths = new List<float>();
+			var given = WayNode.Widths(c, fallback);
 			for (var s = 0; c != null && s < c.SplineCount; s++)
 			{
 				var line = new List<Vector3>();
 				for (var i = 0; i < c.SplineSize[s]; i++) line.Add(c.Point(s, i));
 				if (c.Cyclic[s] && line.Count > 2) line.Add(line[0]);
-				if (line.Count > 1) list.Add(line);
+				if (line.Count > 1)
+				{
+					list.Add(line);
+					widths.Add(given[s]);
+				}
 			}
 
 			return list;

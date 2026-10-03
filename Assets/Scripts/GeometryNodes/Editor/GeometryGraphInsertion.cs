@@ -42,6 +42,22 @@ namespace GeometryNodes.Editor
 			return true;
 		}
 
+		/// Puts a Reroute on the edge at position, typed like the wire's value (double-clicking a wire does this)
+		public static NodeData InsertReroute(GeometryGraph graph, LinkData edge, Vector2 position)
+		{
+			if (graph == null || edge == null || !graph.links.Contains(edge)) return null;
+			var from = Configured(graph, graph.Node(edge.fromNode))?.Output(edge.fromPort);
+			if (from == null) return null;
+			Undo.RegisterCompleteObjectUndo(graph, "Insert reroute");
+			var node = graph.AddNode(RerouteNode.Path, position);
+			node.SetSetting("Type", from.Kind.ToString());
+			graph.links.Remove(edge);
+			graph.Link(edge.fromNode, edge.fromPort, node.id, "Input");
+			graph.Link(node.id, "Output", edge.toNode, edge.toPort);
+			EditorUtility.SetDirty(graph);
+			return node;
+		}
+
 		public static NodeData Insert(GeometryGraph graph, LinkData edge, string type, Vector2 position)
 		{
 			if (!Ports(graph, edge, type, out var input, out var output)) return null;

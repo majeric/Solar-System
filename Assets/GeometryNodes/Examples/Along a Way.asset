@@ -15,19 +15,19 @@ MonoBehaviour:
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: -2400, y: 0}
+    position: {x: 0, y: 79}
     label: 
     settings: []
     defaults: []
   - id: 2
     type: Group/Group Output
-    position: {x: 0, y: 0}
+    position: {x: 2570, y: 79}
     label: 
     settings: []
     defaults: []
   - id: 3
     type: Curve/Curve From Points
-    position: {x: -2100, y: 0}
+    position: {x: 760, y: 1711.8}
     label: Walkway
     settings: []
     defaults:
@@ -41,7 +41,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 4
     type: Curve/Curve From Points
-    position: {x: -2100, y: 190}
+    position: {x: 760, y: 1937}
     label: Crossing path
     settings: []
     defaults:
@@ -55,13 +55,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 5
     type: Geometry/Join Geometry
-    position: {x: -2100, y: 380}
+    position: {x: 1140, y: 1508}
     label: 
     settings: []
     defaults: []
   - id: 6
     type: Town/Way
-    position: {x: -1800, y: 0}
+    position: {x: 1900, y: 244}
     label: 
     settings: []
     defaults:
@@ -75,7 +75,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 7
     type: Mesh/Cylinder
-    position: {x: -2100, y: 570}
+    position: {x: 0, y: 145}
     label: 
     settings: []
     defaults:
@@ -105,7 +105,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 8
     type: Geometry/Transform
-    position: {x: -2100, y: 760}
+    position: {x: 380, y: 46}
     label: 
     settings: []
     defaults:
@@ -119,7 +119,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 9
     type: Mesh/Cube
-    position: {x: -2100, y: 950}
+    position: {x: 0, y: 299}
     label: 
     settings: []
     defaults:
@@ -133,7 +133,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 10
     type: Geometry/Transform
-    position: {x: -2100, y: 1140}
+    position: {x: 380, y: 200}
     label: 
     settings: []
     defaults:
@@ -147,7 +147,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 11
     type: Mesh/Set Color
-    position: {x: -1500, y: 0}
+    position: {x: 1140, y: 45}
     label: 
     settings: []
     defaults:
@@ -161,13 +161,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 12
     type: Geometry/Join Geometry
-    position: {x: -1800, y: 190}
+    position: {x: 760, y: 2}
     label: 
     settings: []
     defaults: []
   - id: 13
     type: Geometry/Point Light
-    position: {x: -1200, y: 0}
+    position: {x: 1520, y: 0}
     label: A real lamp
     settings: []
     defaults:
@@ -205,7 +205,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 14
     type: Town/Along Way
-    position: {x: -1800, y: 380}
+    position: {x: 1520, y: 997}
     label: Lamps every 22 m
     settings: []
     defaults:
@@ -235,13 +235,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 15
     type: Point/Instance on Points
-    position: {x: -900, y: 0}
+    position: {x: 1900, y: 2}
     label: 
     settings: []
     defaults: []
   - id: 16
     type: Mesh/Cube
-    position: {x: -2100, y: 1330}
+    position: {x: 0, y: 1386}
     label: 
     settings: []
     defaults:
@@ -255,7 +255,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 17
     type: Geometry/Transform
-    position: {x: -2100, y: 1520}
+    position: {x: 380, y: 1353}
     label: 
     settings: []
     defaults:
@@ -269,7 +269,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 18
     type: Mesh/Cube
-    position: {x: -2100, y: 1710}
+    position: {x: 0, y: 1540}
     label: 
     settings: []
     defaults:
@@ -283,7 +283,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 19
     type: Geometry/Transform
-    position: {x: -2100, y: 1900}
+    position: {x: 380, y: 1507}
     label: 
     settings: []
     defaults:
@@ -297,7 +297,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 20
     type: Mesh/Cube
-    position: {x: -2100, y: 2090}
+    position: {x: 0, y: 1694}
     label: 
     settings: []
     defaults:
@@ -311,7 +311,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 21
     type: Geometry/Transform
-    position: {x: -2100, y: 2280}
+    position: {x: 380, y: 1661}
     label: 
     settings: []
     defaults:
@@ -325,7 +325,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 22
     type: Mesh/Set Color
-    position: {x: -1500, y: 190}
+    position: {x: 1140, y: 1352}
     label: 
     settings: []
     defaults:
@@ -339,13 +339,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 23
     type: Geometry/Join Geometry
-    position: {x: -1800, y: 570}
+    position: {x: 760, y: 1309}
     label: 
     settings: []
     defaults: []
   - id: 24
     type: Mesh/Cylinder
-    position: {x: -2100, y: 2470}
+    position: {x: 380, y: 2049}
     label: 
     settings: []
     defaults:
@@ -375,7 +375,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 25
     type: Mesh/Set Color
-    position: {x: -1800, y: 760}
+    position: {x: 1140, y: 1750}
     label: 
     settings: []
     defaults:
@@ -389,7 +389,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 26
     type: Geometry/Transform
-    position: {x: -2100, y: 2660}
+    position: {x: 760, y: 2049}
     label: 
     settings: []
     defaults:
@@ -403,13 +403,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 27
     type: Geometry/Join Geometry
-    position: {x: -1200, y: 190}
+    position: {x: 1520, y: 1309}
     label: 
     settings: []
     defaults: []
   - id: 28
     type: Town/Along Way
-    position: {x: -1800, y: 950}
+    position: {x: 1520, y: 1551}
     label: Benches every 45 m
     settings:
     - name: Sides
@@ -441,13 +441,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 29
     type: Point/Instance on Points
-    position: {x: -900, y: 190}
+    position: {x: 1900, y: 1040}
     label: 
     settings: []
     defaults: []
   - id: 30
     type: Mesh/Set Color
-    position: {x: -1800, y: 1140}
+    position: {x: 1520, y: 841}
     label: 
     settings: []
     defaults:
@@ -461,7 +461,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 31
     type: Geometry/Transform
-    position: {x: -2100, y: 2850}
+    position: {x: 1140, y: 842}
     label: 
     settings: []
     defaults:
@@ -475,7 +475,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 32
     type: Mesh/Cube
-    position: {x: -2100, y: 3040}
+    position: {x: 760, y: 875}
     label: 
     settings: []
     defaults:
@@ -489,7 +489,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 33
     type: Town/Along Way
-    position: {x: -2100, y: 3230}
+    position: {x: 1520, y: 1863}
     label: Hedges
     settings:
     - name: Sides
@@ -529,13 +529,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 34
     type: Point/Instance on Points
-    position: {x: -1500, y: 380}
+    position: {x: 1900, y: 798}
     label: 
     settings: []
     defaults: []
   - id: 35
     type: Mesh/Set Color
-    position: {x: -1800, y: 1330}
+    position: {x: 1140, y: 2530}
     label: 
     settings: []
     defaults:
@@ -549,7 +549,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 36
     type: Geometry/Transform
-    position: {x: -2100, y: 3420}
+    position: {x: 760, y: 2531}
     label: 
     settings: []
     defaults:
@@ -563,7 +563,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 37
     type: Mesh/Cylinder
-    position: {x: -2100, y: 3610}
+    position: {x: 380, y: 2531}
     label: 
     settings: []
     defaults:
@@ -593,7 +593,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 38
     type: Mesh/Set Color
-    position: {x: -1800, y: 1520}
+    position: {x: 1140, y: 2686}
     label: 
     settings: []
     defaults:
@@ -607,7 +607,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 39
     type: Geometry/Transform
-    position: {x: -2100, y: 3800}
+    position: {x: 760, y: 2687}
     label: 
     settings: []
     defaults:
@@ -621,7 +621,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 40
     type: Mesh/Ico Sphere
-    position: {x: -2100, y: 3990}
+    position: {x: 380, y: 2709}
     label: 
     settings: []
     defaults:
@@ -635,13 +635,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 41
     type: Geometry/Join Geometry
-    position: {x: -1500, y: 570}
+    position: {x: 1520, y: 2487}
     label: 
     settings: []
     defaults: []
   - id: 42
     type: Town/Along Way
-    position: {x: -2100, y: 4180}
+    position: {x: 1520, y: 2175}
     label: Street trees
     settings: []
     defaults:
@@ -671,13 +671,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 43
     type: Point/Instance on Points
-    position: {x: -1200, y: 380}
+    position: {x: 1900, y: 1282}
     label: 
     settings: []
     defaults: []
   - id: 44
     type: Geometry/Join Geometry
-    position: {x: -600, y: 0}
+    position: {x: 2280, y: 2}
     label: 
     settings: []
     defaults: []

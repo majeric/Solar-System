@@ -6,6 +6,9 @@ namespace GeometryNodes
 	public abstract class ColliderData<TCollider> : IColliderData where TCollider : Collider
 	{
 		public Matrix4x4 Transform = Matrix4x4.identity;
+		public string Name { get; set; } = "";
+		public bool Trigger { get; set; }
+		public int Piece { get; set; }
 		protected abstract Bounds LocalBounds { get; }
 		protected abstract void Configure(TCollider collider);
 
@@ -28,8 +31,16 @@ namespace GeometryNodes
 			target.transform.localRotation = forward.sqrMagnitude > 0 && up.sqrMagnitude > 0
 				? Quaternion.LookRotation(forward, up) : Quaternion.identity;
 			target.transform.localScale = scale;
+			if (!string.IsNullOrEmpty(Name)) target.name = Name;
 			var collider = target.AddComponent<TCollider>();
 			Configure(collider);
+			if (Trigger)
+			{
+				// Unity only lets convex mesh colliders be triggers
+				if (collider is MeshCollider mesh) mesh.convex = true;
+				collider.isTrigger = true;
+			}
+
 			return collider;
 		}
 

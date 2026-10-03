@@ -5,7 +5,10 @@ namespace GeometryNodes.Editor
 {
 	public partial class GeometryNodesTests
 	{
-		/// A two-floor 12 x 10 block (roof at 7.5 m) with a roof node on its Roof; outputs Mesh (block and roof),
+		/// Two floors and the 0.5 m roof rim: the roof the roof tests build on
+		private const float Roof = 2 * FloorsNode.FloorHeight + 0.5f;
+
+		/// A two-floor 12 x 10 block (roof at Roof) with a roof node on its Roof; outputs Mesh (block and roof),
 		/// the roof node's Mesh, Plants and Top
 		private static GraphResult RoofOn(string node, string setting, string value, string shape = "Rounded Rect")
 		{
@@ -28,7 +31,7 @@ namespace GeometryNodes.Editor
 		{
 			var outline = BuildingOps.RoundedRect(6, 5, 3, 3);
 			var garden = RoofOn("Building/Roof Garden", "Style", "Garden");
-			Assert.AreEqual(7.75f, (float)garden.Outputs["Top"], 1e-4f, "a 0.25 m tray on the 7.5 m roof");
+			Assert.AreEqual((Roof + 0.25f), (float)garden.Outputs["Top"], 1e-4f, "a 0.25 m tray on the roof");
 			var m = ((Geometry)garden.Outputs["Roof Mesh"]).Mesh;
 			var colours = m.FaceAttrs.Get("color").Colors();
 			var green = 0f;
@@ -39,18 +42,18 @@ namespace GeometryNodes.Editor
 
 			// The tray fills the roof 0.4 m in from its edge, the parapet's width
 			Assert.AreEqual(BuildingOps.SignedArea(BuildingOps.Inset(outline, 0.4f)), green, 0.5f);
-			Assert.AreEqual(7.75f + 0.95f, ((Geometry)garden.Outputs["Roof Mesh"]).Bounds().max.y, 1e-3f, "a clipped hedge in the middle");
+			Assert.AreEqual((Roof + 0.25f) + 0.95f, ((Geometry)garden.Outputs["Roof Mesh"]).Bounds().max.y, 1e-3f, "a clipped hedge in the middle");
 
 			var terrace = RoofOn("Building/Roof Garden", "Style", "Terrace");
-			Assert.AreEqual(7.5f + 1.05f, (float)terrace.Outputs["Top"], 1e-4f, "a 1.05 m glass railing");
+			Assert.AreEqual(Roof + 1.05f, (float)terrace.Outputs["Top"], 1e-4f, "a 1.05 m glass railing");
 			var plants = ((Geometry)terrace.Outputs["Plants"]).Points;
 			var edge = BuildingOps.Inset(outline, 1.6f);
 			var perimeter = 0f;
 			for (var i = 0; i < edge.Count; i++) perimeter += (edge[(i + 1) % edge.Count] - edge[i]).magnitude;
 			Assert.AreEqual(Mathf.FloorToInt((perimeter - 2.1f) / 4.2f) + 1, plants.Count, "a plant every 4.2 m round the edge, 1.6 m in");
-			foreach (var p in plants.Positions) Assert.AreEqual(7.8f, p.y, 1e-4f, "on the tray");
+			foreach (var p in plants.Positions) Assert.AreEqual(Roof + 0.3f, p.y, 1e-4f, "on the tray");
 			// Seen from anywhere, nothing shows the inside: the railing has two faces and a top
-			Assert.AreEqual(0, BuildingBackFaceHits(terrace.Geometry.Mesh, 0.02f, 7.75f), "targets inside, up to just under the tray");
+			Assert.AreEqual(0, BuildingBackFaceHits(terrace.Geometry.Mesh, 0.02f, (Roof + 0.25f)), "targets inside, up to just under the tray");
 		}
 
 		[Test]
@@ -58,17 +61,17 @@ namespace GeometryNodes.Editor
 		{
 			var disc = RoofOn("Building/Crown", "Kind", "Disc", "Circle");
 			// A glass drum 3.2 m, the 0.5 m disc, then a terrace with its 1.05 m railing
-			Assert.AreEqual(7.5f + 3.7f + 1.05f, (float)disc.Outputs["Top"], 1e-4f);
+			Assert.AreEqual(Roof + 3.7f + 1.05f, (float)disc.Outputs["Top"], 1e-4f);
 			Assert.Greater(((Geometry)disc.Outputs["Roof Mesh"]).Bounds().size.x, 12f, "the disc sweeps out beyond the roof");
 
 			var planted = RoofOn("Building/Crown", "Kind", "Planted", "Circle");
-			Assert.AreEqual(7.5f + 3.75f, (float)planted.Outputs["Top"], 1e-4f, "the pergola ring");
+			Assert.AreEqual(Roof + 3.75f, (float)planted.Outputs["Top"], 1e-4f, "the pergola ring");
 			Assert.GreaterOrEqual(((Geometry)planted.Outputs["Plants"]).Points.Count, 5, "a tree in the middle and four round it");
 
 			var rings = RoofOn("Building/Crown", "Kind", "Rings", "Circle");
 			var top = (float)rings.Outputs["Top"];
-			Assert.GreaterOrEqual(top, 7.5f + 3 * 1.4f + 5);
-			Assert.LessOrEqual(top, 7.5f + 3 * 1.4f + 10);
+			Assert.GreaterOrEqual(top, Roof + 3 * 1.4f + 5);
+			Assert.LessOrEqual(top, Roof + 3 * 1.4f + 10);
 			Assert.AreEqual(top, rings.Geometry.Bounds().max.y, 1e-3f, "the spire is the top");
 			Assert.Greater(((Geometry)rings.Outputs["Plants"]).Points.Count, 0, "planted ledges");
 			Assert.AreEqual(top, (float)RoofOn("Building/Crown", "Kind", "Rings", "Circle").Outputs["Top"], "the same seed, the same spire");

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -73,8 +74,17 @@ namespace GeometryNodes.Editor
 					if (colours[f] == FoundationNode.Stone && m.FaceNormal(f).y > 0.99f) tops.Add(f);
 				}
 
-				Assert.AreEqual(plots.FaceCount, tops.Count, "every foundation found the terrain");
-				foreach (var f in tops)
+				// A curved block's plinth top is concave, so several faces: one plinth per plot, its highest top face
+				var plinths = new List<int>();
+				for (var p = 0; p < plots.FaceCount; p++)
+				{
+					var plot = RegionOps.FacePolygon(plots, p);
+					var mine = tops.FindAll(f => RegionOps.Contains(plot, new Vector2(m.FaceCentre(f).x, m.FaceCentre(f).z)));
+					Assert.Greater(mine.Count, 0, "plot " + p + "'s foundation found the terrain");
+					plinths.Add(mine.Find(f => m.FaceArea(f) == mine.ConvertAll(m.FaceArea).Max()));
+				}
+
+				foreach (var f in plinths)
 				{
 					var y = m.FaceCentre(f).y;
 					var min = new Vector2(float.MaxValue, float.MaxValue);

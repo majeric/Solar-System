@@ -1,5 +1,110 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-1077422570072073128
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Abandoned House
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 154}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 1340, y: 154}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Building/Foundation
+    position: {x: 290, y: 77}
+    label: 
+    settings: []
+    defaults: []
+  - id: 4
+    type: Building/Floors
+    position: {x: 670, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Floors
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Glass Color
+      kind: 4
+      x: 0.13
+      y: 0.27
+      z: 0.45
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 5
+    type: Geometry/Join Geometry
+    position: {x: 1050, y: 77}
+    label: 
+    settings: []
+    defaults: []
+  links:
+  - fromNode: 1
+    fromPort: Region
+    toNode: 3
+    toPort: Footprint
+  - fromNode: 1
+    fromPort: Region
+    toNode: 4
+    toPort: Footprint
+  - fromNode: 3
+    fromPort: Base Height
+    toNode: 4
+    toPort: Base Height
+  - fromNode: 3
+    fromPort: Mesh
+    toNode: 5
+    toPort: Geometry 1
+  - fromNode: 4
+    fromPort: Mesh
+    toNode: 5
+    toPort: Geometry 2
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Region
+    kind: 6
+    defaultValue:
+      port: Region
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 6
+  notes: 
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -15,19 +120,19 @@ MonoBehaviour:
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: -2100, y: 0}
+    position: {x: 0, y: 77}
     label: 
     settings: []
     defaults: []
   - id: 2
     type: Group/Group Output
-    position: {x: 0, y: 0}
+    position: {x: 2100, y: 77}
     label: 
     settings: []
     defaults: []
   - id: 3
     type: Curve/Curve From Points
-    position: {x: -1800, y: 0}
+    position: {x: 290, y: 794.3333}
     label: Lane
     settings: []
     defaults:
@@ -41,7 +146,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 4
     type: Town/Worn Paving
-    position: {x: -1800, y: 190}
+    position: {x: 1050, y: 486}
     label: 
     settings: []
     defaults:
@@ -63,7 +168,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 5
     type: Mesh/Set Color
-    position: {x: -1500, y: 0}
+    position: {x: 1050, y: 43}
     label: 
     settings: []
     defaults:
@@ -77,7 +182,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 6
     type: Geometry/Transform
-    position: {x: -1800, y: 380}
+    position: {x: 670, y: 44}
     label: 
     settings: []
     defaults:
@@ -91,7 +196,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 7
     type: Mesh/Cone
-    position: {x: -1800, y: 570}
+    position: {x: 290, y: 33}
     label: 
     settings: []
     defaults:
@@ -121,13 +226,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 8
     type: Point/Instance on Points
-    position: {x: -1200, y: 0}
+    position: {x: 1430, y: 0}
     label: 
     settings: []
     defaults: []
   - id: 9
     type: Town/Plots Along Way
-    position: {x: -1800, y: 760}
+    position: {x: 1050, y: 684}
     label: 
     settings: []
     defaults:
@@ -173,7 +278,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 10
     type: Group/For Each Region
-    position: {x: -1500, y: 190}
+    position: {x: 1430, y: 726}
     label: Empty houses
     settings: []
     defaults:
@@ -184,10 +289,10 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: 7571600527170723885}
+      obj: {fileID: -1077422570072073128}
   - id: 11
     type: Mesh/Set Color
-    position: {x: -1500, y: 380}
+    position: {x: 670, y: 406}
     label: 
     settings: []
     defaults:
@@ -201,7 +306,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 12
     type: Geometry/Transform
-    position: {x: -1800, y: 950}
+    position: {x: 290, y: 407}
     label: 
     settings: []
     defaults:
@@ -215,7 +320,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 13
     type: Mesh/Cylinder
-    position: {x: -1800, y: 1140}
+    position: {x: 0, y: 407}
     label: 
     settings: []
     defaults:
@@ -245,7 +350,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 14
     type: Geometry/Point Light
-    position: {x: -1200, y: 190}
+    position: {x: 1050, y: 240}
     label: Still working
     settings: []
     defaults:
@@ -275,7 +380,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 15
     type: Town/Along Way
-    position: {x: -1800, y: 1330}
+    position: {x: 670, y: 949}
     label: 
     settings: []
     defaults:
@@ -297,7 +402,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 16
     type: Input/Random Value
-    position: {x: -1800, y: 1520}
+    position: {x: 670, y: 1261}
     label: 
     settings:
     - name: Type
@@ -321,7 +426,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 17
     type: Geometry/Separate Geometry
-    position: {x: -1500, y: 570}
+    position: {x: 1050, y: 1038}
     label: 
     settings:
     - name: Domain
@@ -329,19 +434,19 @@ MonoBehaviour:
     defaults: []
   - id: 18
     type: Point/Instance on Points
-    position: {x: -900, y: 0}
+    position: {x: 1430, y: 242}
     label: 
     settings: []
     defaults: []
   - id: 19
     type: Point/Instance on Points
-    position: {x: -1200, y: 380}
+    position: {x: 1430, y: 484}
     label: 
     settings: []
     defaults: []
   - id: 20
     type: Geometry/Join Geometry
-    position: {x: -600, y: 0}
+    position: {x: 1810, y: 0}
     label: 
     settings: []
     defaults: []
@@ -441,106 +546,4 @@ MonoBehaviour:
   inputs: []
   outputs: []
   nextId: 21
-  notes: 
---- !u!114 &7571600527170723885
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Abandoned House
-  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: -1500, y: 0}
-    label: 
-    settings: []
-    defaults: []
-  - id: 2
-    type: Group/Group Output
-    position: {x: 0, y: 0}
-    label: 
-    settings: []
-    defaults: []
-  - id: 3
-    type: Building/Foundation
-    position: {x: -1200, y: 0}
-    label: 
-    settings: []
-    defaults: []
-  - id: 4
-    type: Building/Floors
-    position: {x: -900, y: 0}
-    label: 
-    settings: []
-    defaults:
-    - port: Floors
-      kind: 1
-      x: 2
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Glass Color
-      kind: 4
-      x: 0.13
-      y: 0.27
-      z: 0.45
-      w: 1
-      s: 
-      obj: {fileID: 0}
-  - id: 5
-    type: Geometry/Join Geometry
-    position: {x: -600, y: 0}
-    label: 
-    settings: []
-    defaults: []
-  links:
-  - fromNode: 1
-    fromPort: Region
-    toNode: 3
-    toPort: Footprint
-  - fromNode: 1
-    fromPort: Region
-    toNode: 4
-    toPort: Footprint
-  - fromNode: 3
-    fromPort: Base Height
-    toNode: 4
-    toPort: Base Height
-  - fromNode: 3
-    fromPort: Mesh
-    toNode: 5
-    toPort: Geometry 1
-  - fromNode: 4
-    fromPort: Mesh
-    toNode: 5
-    toPort: Geometry 2
-  - fromNode: 5
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs:
-  - name: Region
-    kind: 6
-    defaultValue:
-      port: Region
-      kind: 6
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-  outputs: []
-  nextId: 6
   notes: 

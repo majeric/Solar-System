@@ -15,6 +15,8 @@ namespace GeometryNodes
 
 		public override void Define()
 		{
+			// Each run's mesh its own object ("City/Core/Villa 12"), found and traced in the scene (GraphSource)
+			SettingToggle("Name Each Run", true);
 			InGeometry("Regions");
 			InObject("Graph");
 			OutGeometry();
@@ -34,8 +36,11 @@ namespace GeometryNodes
 			var wantsRegion = graph.Input("Region") != null;
 			var ids = mesh.FaceAttrs.Get("region")?.Ints();
 			var parts = new List<Geometry>(mesh.FaceCount);
+			var naming = ctx.SettingBool("Name Each Run");
+			var place = ctx.Evaluator?.Place;
 			for (var f = 0; f < mesh.FaceCount; f++)
 			{
+				ctx.CheckBudget();
 				var id = ids != null ? ids[f] : f;
 				var parameters = new Dictionary<string, object>(shared)
 				{
@@ -46,7 +51,17 @@ namespace GeometryNodes
 					["Seed"] = Seed(id),
 				};
 				if (wantsRegion) parameters["Region"] = Region(mesh, f);
-				parts.Add(RunBody(ctx, graph, parameters, $"Region {f}"));
+				var run = RunBody(ctx, graph, parameters, $"Region {f}");
+				if (naming)
+				{
+					// A body that hands back a shared input would otherwise name the caller's (perhaps kept) geometry
+					foreach (var v in shared.Values)
+						if (ReferenceEquals(v, run)) run = run.Clone();
+					run.NameUnnamedFaces((string.IsNullOrEmpty(place) ? "" : place + "/") + graph.Name + " " + id, graph);
+				}
+
+				parts.Add(run);
+				ctx.ReportProgress((f + 1f) / mesh.FaceCount);
 			}
 
 			ctx.Set("Geometry", Geometry.Join(parts));

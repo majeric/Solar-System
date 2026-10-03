@@ -3,6 +3,8 @@ using UnityEngine;
 
 namespace GeometryNodes
 {
+	/// Moves the selected faces by Offset x Offset Scale, building side walls. Offset left at zero (unconnected) means
+	/// each face's own normal, as Blender's does; a value typed on the node or a link replaces the normals.
 	[GeoNode("Mesh/Extrude Faces")]
 	public class ExtrudeFacesNode : GeoNode
 	{
@@ -27,7 +29,8 @@ namespace GeometryNodes
 				var fc = new FieldContext(g, Domain.Face);
 				var sel = ctx.Field("Selection").Bools(fc);
 				var scale = ctx.Field("Offset Scale").Floats(fc);
-				var offset = ctx.IsConnected("Offset") ? ctx.Field("Offset").Vectors(fc) : MeshOps.Normals(g, Domain.Face);
+				var set = ctx.IsConnected("Offset") || ctx.Vector("Offset") != Vector3.zero;
+				var offset = set ? ctx.Field("Offset").Vectors(fc) : MeshOps.Normals(g, Domain.Face);
 				var full = new Vector3[m.FaceCount];
 				for (var f = 0; f < full.Length; f++) full[f] = offset[f] * scale[f];
 				MeshOps.ExtrudeFaces(m, sel, full, ctx.SettingBool("Individual"), out var top, out var side);

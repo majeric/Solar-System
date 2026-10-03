@@ -1,0 +1,179 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Ruins
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 72.75}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 1340, y: 67}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Building/Plot Frame
+    position: {x: 290, y: 111.5}
+    label: The region, facing its path
+    settings: []
+    defaults: []
+  - id: 4
+    type: Utility/Separate XYZ
+    position: {x: 580, y: 45}
+    label: 
+    settings: []
+    defaults: []
+  - id: 5
+    type: Utility/Math
+    position: {x: 580, y: 177}
+    label: 
+    settings:
+    - name: Operation
+      value: Minimum
+    defaults: []
+  - id: 6
+    type: Group/Node Group
+    position: {x: 960, y: 0}
+    label: Ruin site
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: f46dc6702279f0748b8dbfa38c616762, type: 2}
+  links:
+  - fromNode: 1
+    fromPort: Region
+    toNode: 3
+    toPort: Plot
+  - fromNode: 1
+    fromPort: Paths
+    toNode: 3
+    toPort: Face Towards
+  - fromNode: 3
+    fromPort: Rotation
+    toNode: 4
+    toPort: Vector
+  - fromNode: 3
+    fromPort: Width
+    toNode: 5
+    toPort: A
+  - fromNode: 3
+    fromPort: Depth
+    toNode: 5
+    toPort: B
+  - fromNode: 3
+    fromPort: Centre
+    toNode: 6
+    toPort: Site
+  - fromNode: 4
+    fromPort: Y
+    toNode: 6
+    toPort: Yaw
+  - fromNode: 5
+    fromPort: Value
+    toNode: 6
+    toPort: Size
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 6
+    toPort: Seed
+  - fromNode: 1
+    fromPort: Ground Layers
+    toNode: 6
+    toPort: Ground Layers
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Region
+    kind: 6
+    defaultValue:
+      port: Region
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Paths
+    kind: 6
+    defaultValue:
+      port: Paths
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Ground Layers
+    kind: 1
+    defaultValue:
+      port: Ground Layers
+      kind: 1
+      x: -1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 'Layer mask of the colliders the ruins stand on (-1: every layer); give
+      the terrain''s layer to skip trees and buildings'
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 7
+  notes: 

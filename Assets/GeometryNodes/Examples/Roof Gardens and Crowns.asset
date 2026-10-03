@@ -15,31 +15,31 @@ MonoBehaviour:
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: -2700, y: 0}
+    position: {x: 0, y: 77}
     label: 
     settings: []
     defaults: []
   - id: 2
     type: Group/Group Output
-    position: {x: 0, y: 0}
+    position: {x: 2860, y: 77}
     label: 
     settings: []
     defaults: []
   - id: 3
     type: Geometry/Join Geometry
-    position: {x: -600, y: 0}
+    position: {x: 2570, y: 0}
     label: 
     settings: []
     defaults: []
   - id: 4
     type: Geometry/Join Geometry
-    position: {x: -1200, y: 0}
+    position: {x: 1810, y: 199}
     label: 
     settings: []
     defaults: []
   - id: 5
     type: Building/Footprint
-    position: {x: -2400, y: 0}
+    position: {x: 0, y: 227.25}
     label: 
     settings: []
     defaults:
@@ -61,7 +61,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 6
     type: Geometry/Transform
-    position: {x: -2400, y: 190}
+    position: {x: 290, y: 294.25}
     label: 
     settings: []
     defaults:
@@ -75,13 +75,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 7
     type: Building/Foundation
-    position: {x: -2100, y: 0}
+    position: {x: 670, y: 247.5}
     label: 
     settings: []
     defaults: []
   - id: 8
     type: Building/Floors
-    position: {x: -1800, y: 0}
+    position: {x: 1050, y: 176}
     label: 
     settings: []
     defaults:
@@ -103,7 +103,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 9
     type: Building/Crown
-    position: {x: -1500, y: 0}
+    position: {x: 1430, y: 230.5}
     label: Disc
     settings:
     - name: Kind
@@ -119,13 +119,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 10
     type: Geometry/Join Geometry
-    position: {x: -1200, y: 190}
+    position: {x: 2190, y: 242}
     label: 
     settings: []
     defaults: []
   - id: 11
     type: Building/Footprint
-    position: {x: -2400, y: 380}
+    position: {x: 0, y: 584.75}
     label: 
     settings:
     - name: Shape
@@ -149,7 +149,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 12
     type: Geometry/Transform
-    position: {x: -2400, y: 570}
+    position: {x: 290, y: 651.75}
     label: 
     settings: []
     defaults:
@@ -163,13 +163,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 13
     type: Building/Foundation
-    position: {x: -2100, y: 190}
+    position: {x: 670, y: 566.5}
     label: 
     settings: []
     defaults: []
   - id: 14
     type: Building/Floors
-    position: {x: -1800, y: 190}
+    position: {x: 1050, y: 572}
     label: 
     settings: []
     defaults:
@@ -191,7 +191,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 15
     type: Building/Crown
-    position: {x: -1500, y: 190}
+    position: {x: 1430, y: 452.5}
     label: Rings
     settings:
     - name: Kind
@@ -207,13 +207,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 16
     type: Geometry/Join Geometry
-    position: {x: -1200, y: 380}
+    position: {x: 2190, y: 484}
     label: 
     settings: []
     defaults: []
   - id: 17
     type: Building/Footprint
-    position: {x: -2400, y: 760}
+    position: {x: 0, y: 942.25}
     label: 
     settings:
     - name: Shape
@@ -237,7 +237,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 18
     type: Geometry/Transform
-    position: {x: -2400, y: 950}
+    position: {x: 290, y: 1009.25}
     label: 
     settings: []
     defaults:
@@ -251,13 +251,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 19
     type: Building/Foundation
-    position: {x: -2100, y: 380}
+    position: {x: 670, y: 885.5}
     label: 
     settings: []
     defaults: []
   - id: 20
     type: Building/Floors
-    position: {x: -1800, y: 380}
+    position: {x: 1050, y: 968}
     label: 
     settings: []
     defaults:
@@ -279,7 +279,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 21
     type: Building/Crown
-    position: {x: -1500, y: 380}
+    position: {x: 1430, y: 674.5}
     label: Planted
     settings:
     - name: Kind
@@ -295,13 +295,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 22
     type: Geometry/Join Geometry
-    position: {x: -1200, y: 570}
+    position: {x: 2190, y: 726}
     label: 
     settings: []
     defaults: []
   - id: 23
     type: Building/Footprint
-    position: {x: -2400, y: 1140}
+    position: {x: 0, y: 1299.75}
     label: 
     settings:
     - name: Shape
@@ -325,7 +325,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 24
     type: Geometry/Transform
-    position: {x: -2400, y: 1330}
+    position: {x: 290, y: 1366.75}
     label: 
     settings: []
     defaults:
@@ -339,13 +339,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 25
     type: Building/Foundation
-    position: {x: -2100, y: 570}
+    position: {x: 670, y: 1204.5}
     label: 
     settings: []
     defaults: []
   - id: 26
     type: Building/Floors
-    position: {x: -1800, y: 570}
+    position: {x: 1050, y: 1364}
     label: 
     settings: []
     defaults:
@@ -367,7 +367,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 27
     type: Building/Roof Garden
-    position: {x: -1500, y: 570}
+    position: {x: 1430, y: 896.5}
     label: Garden
     settings:
     - name: Style
@@ -383,13 +383,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 28
     type: Geometry/Join Geometry
-    position: {x: -1200, y: 760}
+    position: {x: 2190, y: 968}
     label: 
     settings: []
     defaults: []
   - id: 29
     type: Building/Footprint
-    position: {x: -2400, y: 1520}
+    position: {x: 0, y: 1657.25}
     label: 
     settings: []
     defaults:
@@ -411,7 +411,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 30
     type: Geometry/Transform
-    position: {x: -2400, y: 1710}
+    position: {x: 290, y: 1724.25}
     label: 
     settings: []
     defaults:
@@ -425,13 +425,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 31
     type: Building/Foundation
-    position: {x: -2100, y: 760}
+    position: {x: 670, y: 1523.5}
     label: 
     settings: []
     defaults: []
   - id: 32
     type: Building/Floors
-    position: {x: -1800, y: 760}
+    position: {x: 1050, y: 1760}
     label: 
     settings: []
     defaults:
@@ -453,7 +453,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 33
     type: Building/Roof Garden
-    position: {x: -1500, y: 760}
+    position: {x: 1430, y: 1096.5}
     label: Terrace
     settings:
     - name: Style
@@ -469,13 +469,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 34
     type: Geometry/Join Geometry
-    position: {x: -1200, y: 950}
+    position: {x: 2190, y: 1210}
     label: 
     settings: []
     defaults: []
   - id: 35
     type: Mesh/Set Color
-    position: {x: -2100, y: 950}
+    position: {x: 1810, y: 43}
     label: 
     settings: []
     defaults:
@@ -489,7 +489,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 36
     type: Geometry/Transform
-    position: {x: -2400, y: 1900}
+    position: {x: 1430, y: 44}
     label: 
     settings: []
     defaults:
@@ -503,7 +503,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 37
     type: Mesh/Ico Sphere
-    position: {x: -2400, y: 2090}
+    position: {x: 1050, y: 66}
     label: 
     settings: []
     defaults:
@@ -517,7 +517,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 38
     type: Point/Instance on Points
-    position: {x: -900, y: 0}
+    position: {x: 2190, y: 0}
     label: 
     settings: []
     defaults: []

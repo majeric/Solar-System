@@ -15,19 +15,19 @@ MonoBehaviour:
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: -3300, y: 0}
+    position: {x: 0, y: 670.5}
     label: 
     settings: []
     defaults: []
   - id: 2
     type: Group/Group Output
-    position: {x: 0, y: 0}
+    position: {x: 3530, y: 77}
     label: 
     settings: []
     defaults: []
   - id: 3
     type: Mesh/Cylinder
-    position: {x: -3000, y: 0}
+    position: {x: 290, y: 1264}
     label: Floor (unit radius)
     settings: []
     defaults:
@@ -49,7 +49,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 4
     type: Mesh/Set Color
-    position: {x: -2700, y: 0}
+    position: {x: 580, y: 1263}
     label: 
     settings: []
     defaults:
@@ -63,7 +63,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 5
     type: Mesh/Inset Faces
-    position: {x: -2400, y: 0}
+    position: {x: 960, y: 1264}
     label: Window band
     settings: []
     defaults:
@@ -85,7 +85,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 6
     type: Mesh/Set Color
-    position: {x: -2100, y: 0}
+    position: {x: 1340, y: 1092}
     label: 
     settings: []
     defaults:
@@ -99,7 +99,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 7
     type: Utility/Math
-    position: {x: -3000, y: 190}
+    position: {x: 290, y: 391}
     label: 
     settings:
     - name: Operation
@@ -115,7 +115,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 8
     type: Mesh/Cylinder
-    position: {x: -2700, y: 190}
+    position: {x: 580, y: 403}
     label: 
     settings: []
     defaults:
@@ -137,7 +137,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 9
     type: Mesh/Set Color
-    position: {x: -2400, y: 190}
+    position: {x: 960, y: 574}
     label: 
     settings: []
     defaults:
@@ -151,7 +151,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 10
     type: Mesh/Set Color
-    position: {x: -2100, y: 190}
+    position: {x: 1340, y: 230}
     label: Planted terrace
     settings: []
     defaults:
@@ -165,7 +165,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 11
     type: Utility/Math
-    position: {x: -3000, y: 380}
+    position: {x: 960, y: 730}
     label: 
     settings:
     - name: Operation
@@ -181,7 +181,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 12
     type: Utility/Combine XYZ
-    position: {x: -3000, y: 570}
+    position: {x: 1340, y: 584}
     label: 
     settings: []
     defaults:
@@ -195,31 +195,31 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 13
     type: Geometry/Transform
-    position: {x: -1800, y: 0}
+    position: {x: 1720, y: 231}
     label: 
     settings: []
     defaults: []
   - id: 14
     type: Utility/Combine XYZ
-    position: {x: -2700, y: 380}
+    position: {x: 1340, y: 716}
     label: 
     settings: []
     defaults: []
   - id: 15
     type: Geometry/Transform
-    position: {x: -1800, y: 190}
+    position: {x: 1720, y: 385}
     label: 
     settings: []
     defaults: []
   - id: 16
     type: Geometry/Join Geometry
-    position: {x: -1500, y: 0}
+    position: {x: 2100, y: 187}
     label: One floor
     settings: []
     defaults: []
   - id: 17
     type: Utility/Math
-    position: {x: -3000, y: 760}
+    position: {x: 960, y: 908}
     label: 
     settings:
     - name: Operation
@@ -227,13 +227,13 @@ MonoBehaviour:
     defaults: []
   - id: 18
     type: Utility/Combine XYZ
-    position: {x: -2700, y: 570}
+    position: {x: 1340, y: 848}
     label: 
     settings: []
     defaults: []
   - id: 19
     type: Utility/Math
-    position: {x: -3000, y: 950}
+    position: {x: 960, y: 1086}
     label: 
     settings:
     - name: Operation
@@ -249,13 +249,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 20
     type: Utility/Float to Integer
-    position: {x: -2700, y: 760}
+    position: {x: 1340, y: 980}
     label: 
     settings: []
     defaults: []
   - id: 21
     type: Curve/Curve Line
-    position: {x: -2400, y: 380}
+    position: {x: 1720, y: 539}
     label: Spine
     settings: []
     defaults:
@@ -269,7 +269,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 22
     type: Curve/Curve to Points
-    position: {x: -2100, y: 380}
+    position: {x: 2100, y: 429}
     label: 
     settings:
     - name: Mode
@@ -277,13 +277,13 @@ MonoBehaviour:
     defaults: []
   - id: 23
     type: Input/Index
-    position: {x: -3000, y: 1140}
+    position: {x: 960, y: 1418}
     label: 
     settings: []
     defaults: []
   - id: 24
     type: Utility/Compare
-    position: {x: -3000, y: 1330}
+    position: {x: 2100, y: 607}
     label: All but the roof point
     settings:
     - name: Operation
@@ -291,7 +291,7 @@ MonoBehaviour:
     defaults: []
   - id: 25
     type: Utility/Map Range
-    position: {x: -2700, y: 950}
+    position: {x: 1340, y: 386}
     label: 
     settings: []
     defaults:
@@ -305,7 +305,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 26
     type: Utility/Math
-    position: {x: -3000, y: 1520}
+    position: {x: 960, y: 396}
     label: 
     settings:
     - name: Operation
@@ -321,7 +321,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 27
     type: Utility/Math
-    position: {x: -2400, y: 570}
+    position: {x: 1720, y: 32}
     label: 
     settings:
     - name: Operation
@@ -329,7 +329,7 @@ MonoBehaviour:
     defaults: []
   - id: 28
     type: Utility/Combine XYZ
-    position: {x: -2100, y: 570}
+    position: {x: 2100, y: 55}
     label: 
     settings: []
     defaults:
@@ -343,7 +343,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 29
     type: Input/Vector
-    position: {x: -3000, y: 1710}
+    position: {x: 2100, y: 763}
     label: No turn (the spine's own rotation would tip the floors)
     settings: []
     defaults:
@@ -357,19 +357,19 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 30
     type: Point/Instance on Points
-    position: {x: -1200, y: 0}
+    position: {x: 2480, y: 0}
     label: Stack the floors
     settings: []
     defaults: []
   - id: 31
     type: Point/Realize Instances
-    position: {x: -900, y: 0}
+    position: {x: 2860, y: 77}
     label: 
     settings: []
     defaults: []
   - id: 32
     type: Geometry/Box Collider
-    position: {x: -600, y: 0}
+    position: {x: 3150, y: 44}
     label: 
     settings: []
     defaults: []
@@ -569,6 +569,9 @@ MonoBehaviour:
     min: 1
     max: 20
     hasRange: 1
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
   - name: Radius
     kind: 0
     defaultValue:
@@ -583,6 +586,9 @@ MonoBehaviour:
     min: 1
     max: 12
     hasRange: 1
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
   - name: Floor Height
     kind: 0
     defaultValue:
@@ -597,6 +603,9 @@ MonoBehaviour:
     min: 2
     max: 5
     hasRange: 1
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
   - name: Taper
     kind: 0
     defaultValue:
@@ -611,6 +620,9 @@ MonoBehaviour:
     min: 0
     max: 0.8
     hasRange: 1
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
   - name: Terrace
     kind: 0
     defaultValue:
@@ -625,6 +637,9 @@ MonoBehaviour:
     min: 0
     max: 3
     hasRange: 1
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
   outputs: []
   nextId: 33
   notes: 

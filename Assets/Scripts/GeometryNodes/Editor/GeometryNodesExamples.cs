@@ -9,12 +9,12 @@ namespace GeometryNodes.Editor
 {
 	/// Makes the example graph assets and a scene showing them (Assets/GeometryNodes/Examples). Re-running
 	/// overwrites the graphs with the code's version, so hand edits to them are lost: copy one to keep it.
-	public static class GeometryNodesExamples
+	public static partial class GeometryNodesExamples
 	{
 		public const string Folder = "Assets/GeometryNodes/Examples";
 		public const string ScenePath = Folder + "/GeometryNodesExamples.unity";
 
-		public static readonly (string name, Action<GraphBuilder> build)[] All =
+		public static readonly (string name, Action<GraphBuilder> build)[] All = WithBuildings(new (string name, Action<GraphBuilder> build)[]
 		{
 			("Ruined Wall", ExampleGraphs.RuinedWall),
 			("Fence", ExampleGraphs.Fence),
@@ -38,8 +38,12 @@ namespace GeometryNodes.Editor
 			("Abandoned Lane", ExampleGraphs.AbandonedLane),
 			("Ruins", ExampleGraphs.Ruins),
 			("Hill Town", ExampleGraphs.HillTown),
+			("Kerr Forest", ExampleGraphs.KerrForest),
+			("Levels of Detail", ExampleGraphs.LevelsOfDetail),
 			("Ship", ShipGraph.Build),
-		};
+			("Abandoned Town", ExampleGraphs.AbandonedTown),
+			("Land Use", ExampleGraphs.LandUse),
+		});
 
 		[MenuItem("Tools/Geometry Nodes/Create Examples")]
 		public static void Create()
@@ -51,10 +55,28 @@ namespace GeometryNodes.Editor
 			CreateScene();
 		}
 
-		public static GeometryGraph CreateGraph(string name, Action<GraphBuilder> build)
+		public static GeometryGraph CreateGraph(string name, Action<GraphBuilder> build) => CreateGraphAt($"{Folder}/{name}.asset", build);
+
+		/// How many graphs CreateGraphAt wrote, and how many it left as they were (their content unchanged)
+		public static int GraphsWritten, GraphsUnchanged;
+
+		/// A code-built graph saved (or rebuilt in place, keeping its asset id) at path, its inner graphs inside it.
+		/// Built in memory first: when its content is what's saved already, the asset is left untouched (no write, no
+		/// import), which is most of a landscape rebuild's graphs (Majeric, 2026-10-02: only rebuild what changed).
+		public static GeometryGraph CreateGraphAt(string path, Action<GraphBuilder> build)
 		{
-			var path = $"{Folder}/{name}.asset";
 			var graph = AssetDatabase.LoadAssetAtPath<GeometryGraph>(path);
+			var fresh = ScriptableObject.CreateInstance<GeometryGraph>();
+			fresh.name = Path.GetFileNameWithoutExtension(path);
+			build(new GraphBuilder(fresh));
+			if (graph != null && GraphContentPrint.Of(fresh, null) == GraphContentPrint.Of(graph, path))
+			{
+				// Only the shell: an in-memory group inside it may be shared with another graph built in the same run
+				UnityEngine.Object.DestroyImmediate(fresh);
+				GraphsUnchanged++;
+				return graph;
+			}
+
 			if (graph == null)
 			{
 				graph = ScriptableObject.CreateInstance<GeometryGraph>();
@@ -71,11 +93,19 @@ namespace GeometryNodes.Editor
 			graph.links.Clear();
 			graph.inputs.Clear();
 			graph.outputs.Clear();
-			graph.nextId = 1;
-			build(new GraphBuilder(graph));
+			graph.nodes.AddRange(fresh.nodes);
+			graph.links.AddRange(fresh.links);
+			graph.inputs.AddRange(fresh.inputs);
+			graph.outputs.AddRange(fresh.outputs);
+			graph.nextId = fresh.nextId;
+			graph.notes = fresh.notes;
+			graph.Own();
+			// The fresh graph's inner graphs now belong to graph (KeepInnerGraphs saves them inside it): only the shell goes
+			UnityEngine.Object.DestroyImmediate(fresh);
 			Layout(graph);
 			KeepInnerGraphs(graph, graph);
 			EditorUtility.SetDirty(graph);
+			GraphsWritten++;
 			return graph;
 		}
 
@@ -95,8 +125,11 @@ namespace GeometryNodes.Editor
 			}
 		}
 
-		/// Lays the nodes out by depth from the output (a column per depth) so a code-built graph is readable
-		public static void Layout(GeometryGraph graph)
+		/// Lays a code-built graph out so it's readable (GeometryGraphLayout)
+		public static void Layout(GeometryGraph graph) => GeometryGraphLayout.Layout(graph);
+
+		/// The old layout: a column per depth from the output, rows in node order
+		public static void LayoutByDepth(GeometryGraph graph)
 		{
 			var depth = new System.Collections.Generic.Dictionary<int, int>();
 			int Depth(int id)
@@ -199,6 +232,13 @@ namespace GeometryNodes.Editor
 				r.graph = graph;
 				r.SyncParameters();
 				renderers.Add(r);
+				// The forest's trees drawn by GPU instancing: one tree mesh, a transform per tree
+				if (name == "Kerr Forest" || name == "Levels of Detail")
+				{
+					r.realiseInstances = false;
+					r.gpuInstancing = true;
+				}
+
 				if (name == "Ship")
 				{
 					// Slot 0 the default vertex-colour material; the window's glass in its own slots, as in the model
@@ -342,13 +382,20 @@ namespace GeometryNodes.Editor
 			return layer;
 		}
 
-		/// Renders the examples scene (opened additively, closed after) from a viewpoint, without play mode
-		public static string Render(string path, Vector3 eye, Vector3 lookAt, int width = 1600, int height = 900, float fov = 50)
+		/// Renders the examples scene (opened additively, closed after) from a viewpoint, without play mode. set, if
+		/// given, sets each example's parameters before it's built (by the renderer's name: ("Ship", "Iris Open", 1f))
+		public static string Render(string path, Vector3 eye, Vector3 lookAt, int width = 1600, int height = 900, float fov = 50,
+			params (string example, string parameter, object value)[] set)
 		{
 			var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
 			try
 			{
-				foreach (var r in UnityEngine.Object.FindObjectsByType<GeometryGraphRenderer>(FindObjectsSortMode.None)) r.Rebuild();
+				foreach (var r in UnityEngine.Object.FindObjectsByType<GeometryGraphRenderer>(FindObjectsSortMode.None))
+				{
+					foreach (var (example, parameter, value) in set)
+						if (r.name == example) r.SetParameter(parameter, value);
+					r.Rebuild();
+				}
 				var go = new GameObject("Render Camera");
 				var cam = go.AddComponent<Camera>();
 				cam.transform.position = eye;

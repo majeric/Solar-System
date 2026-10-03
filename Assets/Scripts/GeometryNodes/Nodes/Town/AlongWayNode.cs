@@ -36,7 +36,7 @@ namespace GeometryNodes
 			var sides = ctx.Setting("Sides");
 			var height = ctx.Float("Height");
 			var spacing = Mathf.Max(0.25f, ctx.Float("Spacing"));
-			var across = ctx.Float("Width") / 2 + ctx.Float("Offset");
+			var offset = ctx.Float("Offset");
 			var skip = ctx.Int("Skip Every");
 			var clearance = ctx.Float("Clearance");
 			var clear = ctx.GeometryRead("Keep Clear").Curves;
@@ -46,10 +46,13 @@ namespace GeometryNodes
 			var sideList = new List<int>();
 			var indices = new List<int>();
 			var curves = ctx.GeometryRead("Curve").Curves;
+			// Each way's own width (a way network's, WayNode.WidthAttribute), else Width
+			var widths = WayNode.Widths(curves, ctx.Float("Width"));
 			for (var s = 0; curves != null && s < curves.SplineCount; s++)
 			{
 				var n = curves.SplineSize[s];
 				var count = curves.Cyclic[s] ? n : n - 1;
+				var across = widths[s] / 2 + offset;
 				var travelled = spacing / 2;
 				var k = 0;
 				for (var i = 0; i < count; i++)
@@ -69,7 +72,9 @@ namespace GeometryNodes
 							foreach (var side in Sides(sides, k))
 							{
 								var p = new Vector2(at.x, at.z) - left * side * across;
-								if (clear != null && clearance > 0 && WayNode.Distance(clear, p) < clearance) continue;
+								if (clear != null && clearance > 0 && WayNode.EdgeDistance(clear, p) < clearance) continue;
+								// Nor where another of these ways crosses or joins (a hedge across a side path)
+								if (clearance > 0 && curves.SplineCount > 1 && WayNode.EdgeDistance(curves, p, ctx.Float("Width"), s) < clearance) continue;
 								var y = raised ? at.y + height : ground.Height(p, at.y);
 								points.Add(new Vector3(p.x, y, p.y));
 								// Facing the way: from the point back towards the curve

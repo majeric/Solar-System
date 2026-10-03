@@ -1,0 +1,837 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Village
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 66}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 1630, y: 66}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Curve/Curve From Points
+    position: {x: 670, y: 690.25}
+    label: Row 1's path
+    settings: []
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: -22.5,0,-11.5; 22.5,0,-11.5
+      obj: {fileID: 0}
+  - id: 4
+    type: Town/Way
+    position: {x: 960, y: 597}
+    label: 
+    settings: []
+    defaults:
+    - port: Width
+      kind: 0
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 5
+    type: Mesh/Grid
+    position: {x: 0, y: 165}
+    label: 
+    settings: []
+    defaults:
+    - port: Size X
+      kind: 0
+      x: 13
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Size Y
+      kind: 0
+      x: 10
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Vertices X
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Vertices Y
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 6
+    type: Geometry/Transform
+    position: {x: 290, y: 165}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: -14
+      y: 0
+      z: -5
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 7
+    type: Attribute/Store Named Attribute
+    position: {x: 670, y: 141}
+    label: Earth House's plot (its seed)
+    settings:
+    - name: Type
+      value: Int
+    - name: Domain
+      value: Face
+    defaults:
+    - port: Name
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: region
+      obj: {fileID: 0}
+    - port: Value
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 8
+    type: Group/For Each Region
+    position: {x: 960, y: 285}
+    label: Earth House
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: f0be941c131da8e488eca3147afbed37, type: 2}
+  - id: 9
+    type: Mesh/Grid
+    position: {x: 0, y: 367}
+    label: 
+    settings: []
+    defaults:
+    - port: Size X
+      kind: 0
+      x: 13
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Size Y
+      kind: 0
+      x: 10
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Vertices X
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Vertices Y
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 10
+    type: Geometry/Transform
+    position: {x: 290, y: 367}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 0
+      z: -5
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 11
+    type: Attribute/Store Named Attribute
+    position: {x: 670, y: 343}
+    label: Earth House's plot (its seed)
+    settings:
+    - name: Type
+      value: Int
+    - name: Domain
+      value: Face
+    defaults:
+    - port: Name
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: region
+      obj: {fileID: 0}
+    - port: Value
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 12
+    type: Group/For Each Region
+    position: {x: 960, y: 441}
+    label: Earth House
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: f0be941c131da8e488eca3147afbed37, type: 2}
+  - id: 13
+    type: Mesh/Grid
+    position: {x: 0, y: 826.25}
+    label: 
+    settings: []
+    defaults:
+    - port: Size X
+      kind: 0
+      x: 13
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Size Y
+      kind: 0
+      x: 10
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Vertices X
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Vertices Y
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 14
+    type: Geometry/Transform
+    position: {x: 290, y: 826.25}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 14
+      y: 0
+      z: -5
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 15
+    type: Attribute/Store Named Attribute
+    position: {x: 670, y: 802.25}
+    label: Earth House's plot (its seed)
+    settings:
+    - name: Type
+      value: Int
+    - name: Domain
+      value: Face
+    defaults:
+    - port: Name
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: region
+      obj: {fileID: 0}
+    - port: Value
+      kind: 1
+      x: 3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 16
+    type: Group/For Each Region
+    position: {x: 960, y: 1151}
+    label: Earth House
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: f0be941c131da8e488eca3147afbed37, type: 2}
+  - id: 17
+    type: Curve/Curve From Points
+    position: {x: 670, y: 1612.75}
+    label: Row 2's path
+    settings: []
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: -22.5,0,1.5; 22.5,0,1.5
+      obj: {fileID: 0}
+  - id: 18
+    type: Town/Way
+    position: {x: 960, y: 1775}
+    label: 
+    settings: []
+    defaults:
+    - port: Width
+      kind: 0
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 19
+    type: Mesh/Grid
+    position: {x: 0, y: 1028.25}
+    label: 
+    settings: []
+    defaults:
+    - port: Size X
+      kind: 0
+      x: 13
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Size Y
+      kind: 0
+      x: 10
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Vertices X
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Vertices Y
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 20
+    type: Geometry/Transform
+    position: {x: 290, y: 1028.25}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: -14
+      y: 0
+      z: 8
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 21
+    type: Attribute/Store Named Attribute
+    position: {x: 670, y: 1004.25}
+    label: Earth House's plot (its seed)
+    settings:
+    - name: Type
+      value: Int
+    - name: Domain
+      value: Face
+    defaults:
+    - port: Name
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: region
+      obj: {fileID: 0}
+    - port: Value
+      kind: 1
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 22
+    type: Group/For Each Region
+    position: {x: 960, y: 1307}
+    label: Earth House
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: f0be941c131da8e488eca3147afbed37, type: 2}
+  - id: 23
+    type: Mesh/Grid
+    position: {x: 0, y: 1230.25}
+    label: 
+    settings: []
+    defaults:
+    - port: Size X
+      kind: 0
+      x: 13
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Size Y
+      kind: 0
+      x: 10
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Vertices X
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Vertices Y
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 24
+    type: Geometry/Transform
+    position: {x: 290, y: 1230.25}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 0
+      z: 8
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 25
+    type: Attribute/Store Named Attribute
+    position: {x: 670, y: 1206.25}
+    label: Earth House's plot (its seed)
+    settings:
+    - name: Type
+      value: Int
+    - name: Domain
+      value: Face
+    defaults:
+    - port: Name
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: region
+      obj: {fileID: 0}
+    - port: Value
+      kind: 1
+      x: 5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 26
+    type: Group/For Each Region
+    position: {x: 960, y: 1463}
+    label: Earth House
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: f0be941c131da8e488eca3147afbed37, type: 2}
+  - id: 27
+    type: Mesh/Grid
+    position: {x: 0, y: 1432.25}
+    label: 
+    settings: []
+    defaults:
+    - port: Size X
+      kind: 0
+      x: 13
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Size Y
+      kind: 0
+      x: 10
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Vertices X
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Vertices Y
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 28
+    type: Geometry/Transform
+    position: {x: 290, y: 1432.25}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 14
+      y: 0
+      z: 8
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 29
+    type: Attribute/Store Named Attribute
+    position: {x: 670, y: 1408.25}
+    label: Earth House's plot (its seed)
+    settings:
+    - name: Type
+      value: Int
+    - name: Domain
+      value: Face
+    defaults:
+    - port: Name
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: region
+      obj: {fileID: 0}
+    - port: Value
+      kind: 1
+      x: 6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 30
+    type: Group/For Each Region
+    position: {x: 960, y: 1619}
+    label: Earth House
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: f0be941c131da8e488eca3147afbed37, type: 2}
+  - id: 31
+    type: Geometry/Join Geometry
+    position: {x: 1340, y: 242}
+    label: 
+    settings: []
+    defaults: []
+  - id: 32
+    type: Geometry/Join Geometry
+    position: {x: 1340, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  links:
+  - fromNode: 3
+    fromPort: Curve
+    toNode: 4
+    toPort: Curve
+  - fromNode: 5
+    fromPort: Mesh
+    toNode: 6
+    toPort: Geometry
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 7
+    toPort: Geometry
+  - fromNode: 7
+    fromPort: Geometry
+    toNode: 8
+    toPort: Regions
+  - fromNode: 3
+    fromPort: Curve
+    toNode: 8
+    toPort: Paths
+  - fromNode: 9
+    fromPort: Mesh
+    toNode: 10
+    toPort: Geometry
+  - fromNode: 10
+    fromPort: Geometry
+    toNode: 11
+    toPort: Geometry
+  - fromNode: 11
+    fromPort: Geometry
+    toNode: 12
+    toPort: Regions
+  - fromNode: 3
+    fromPort: Curve
+    toNode: 12
+    toPort: Paths
+  - fromNode: 13
+    fromPort: Mesh
+    toNode: 14
+    toPort: Geometry
+  - fromNode: 14
+    fromPort: Geometry
+    toNode: 15
+    toPort: Geometry
+  - fromNode: 15
+    fromPort: Geometry
+    toNode: 16
+    toPort: Regions
+  - fromNode: 3
+    fromPort: Curve
+    toNode: 16
+    toPort: Paths
+  - fromNode: 17
+    fromPort: Curve
+    toNode: 18
+    toPort: Curve
+  - fromNode: 19
+    fromPort: Mesh
+    toNode: 20
+    toPort: Geometry
+  - fromNode: 20
+    fromPort: Geometry
+    toNode: 21
+    toPort: Geometry
+  - fromNode: 21
+    fromPort: Geometry
+    toNode: 22
+    toPort: Regions
+  - fromNode: 17
+    fromPort: Curve
+    toNode: 22
+    toPort: Paths
+  - fromNode: 23
+    fromPort: Mesh
+    toNode: 24
+    toPort: Geometry
+  - fromNode: 24
+    fromPort: Geometry
+    toNode: 25
+    toPort: Geometry
+  - fromNode: 25
+    fromPort: Geometry
+    toNode: 26
+    toPort: Regions
+  - fromNode: 17
+    fromPort: Curve
+    toNode: 26
+    toPort: Paths
+  - fromNode: 27
+    fromPort: Mesh
+    toNode: 28
+    toPort: Geometry
+  - fromNode: 28
+    fromPort: Geometry
+    toNode: 29
+    toPort: Geometry
+  - fromNode: 29
+    fromPort: Geometry
+    toNode: 30
+    toPort: Regions
+  - fromNode: 17
+    fromPort: Curve
+    toNode: 30
+    toPort: Paths
+  - fromNode: 4
+    fromPort: Mesh
+    toNode: 31
+    toPort: Geometry 1
+  - fromNode: 8
+    fromPort: Geometry
+    toNode: 31
+    toPort: Geometry 2
+  - fromNode: 12
+    fromPort: Geometry
+    toNode: 31
+    toPort: Geometry 3
+  - fromNode: 16
+    fromPort: Geometry
+    toNode: 31
+    toPort: Geometry 4
+  - fromNode: 18
+    fromPort: Mesh
+    toNode: 31
+    toPort: Geometry 5
+  - fromNode: 22
+    fromPort: Geometry
+    toNode: 31
+    toPort: Geometry 6
+  - fromNode: 26
+    fromPort: Geometry
+    toNode: 31
+    toPort: Geometry 7
+  - fromNode: 30
+    fromPort: Geometry
+    toNode: 31
+    toPort: Geometry 8
+  - fromNode: 31
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  - fromNode: 7
+    fromPort: Geometry
+    toNode: 32
+    toPort: Geometry 1
+  - fromNode: 11
+    fromPort: Geometry
+    toNode: 32
+    toPort: Geometry 2
+  - fromNode: 15
+    fromPort: Geometry
+    toNode: 32
+    toPort: Geometry 3
+  - fromNode: 21
+    fromPort: Geometry
+    toNode: 32
+    toPort: Geometry 4
+  - fromNode: 25
+    fromPort: Geometry
+    toNode: 32
+    toPort: Geometry 5
+  - fromNode: 29
+    fromPort: Geometry
+    toNode: 32
+    toPort: Geometry 6
+  - fromNode: 32
+    fromPort: Geometry
+    toNode: 2
+    toPort: Plots
+  inputs: []
+  outputs:
+  - name: Plots
+    kind: 6
+    defaultValue:
+      port: Plots
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  nextId: 33
+  notes: 

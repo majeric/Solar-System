@@ -19,13 +19,13 @@ namespace GeometryNodes.Editor
 				Assert.AreEqual("Geometry", input);
 				Assert.AreEqual("Geometry", output);
 				var count = b.Graph.nodes.Count;
-				Undo.IncrementCurrentGroup();
+				var group = UndoTests.Begin();
 				var node = GeometryGraphInsertion.Insert(b.Graph, edge, "Geometry/Transform", new Vector2(100, 200));
 				Assert.AreEqual(cube.Data.id, b.Graph.LinkTo(node.id, "Geometry").fromNode);
 				Assert.AreEqual(node.id, b.Graph.LinkTo(b.OutputNode.Data.id, "Geometry").fromNode);
 				Assert.AreEqual(2, b.Graph.links.Count);
 				Assert.AreEqual(6, b.Graph.Evaluate().Geometry.Mesh.FaceCount);
-				Undo.FlushUndoRecordObjects();
+				UndoTests.End(group);
 				Undo.PerformUndo();
 				Assert.AreEqual(count, b.Graph.nodes.Count);
 				Assert.AreEqual(1, b.Graph.links.Count);
@@ -33,6 +33,41 @@ namespace GeometryNodes.Editor
 				Undo.PerformRedo();
 				Assert.AreEqual(count + 1, b.Graph.nodes.Count);
 				Assert.AreEqual(2, b.Graph.links.Count);
+			}
+			finally { Undo.ClearUndo(b.Graph); Object.DestroyImmediate(b.Graph); }
+		}
+
+		[Test]
+		public void RerouteOnAWirePassesItsValueThroughAsTheWiresKind()
+		{
+			var b = GraphBuilder.New();
+			try
+			{
+				// A geometry wire (Cube to Transform) and a value wire (Math to the Transform's scale)
+				var cube = b.Node("Mesh/Cube");
+				var size = b.Node("Utility/Math").Setting("Operation", "Add").Set("A", 1f).Set("B", 2f);
+				var scale = b.Node("Utility/Combine XYZ").From(size, "Value", "X").From(size, "Value", "Y").From(size, "Value", "Z");
+				var moved = b.Node("Geometry/Transform").From(cube, "Mesh", "Geometry").From(scale, "Vector", "Scale");
+				b.Output(moved);
+				var before = b.Graph.Evaluate().Geometry.Bounds();
+				var geometryWire = b.Graph.LinkTo(moved.Data.id, "Geometry");
+				var valueWire = b.Graph.LinkTo(scale.Data.id, "X");
+				var a = GeometryGraphInsertion.InsertReroute(b.Graph, geometryWire, new Vector2(10, 20));
+				var c = GeometryGraphInsertion.InsertReroute(b.Graph, valueWire, Vector2.zero);
+				Assert.AreEqual("Geometry", a.GetSetting("Type", ""));
+				Assert.AreEqual("Float", c.GetSetting("Type", ""));
+				Assert.AreEqual(new Vector2(10, 20), a.position);
+				Assert.AreEqual(cube.Data.id, b.Graph.LinkTo(a.id, "Input").fromNode);
+				Assert.AreEqual(a.id, b.Graph.LinkTo(moved.Data.id, "Geometry").fromNode);
+				Assert.AreEqual(c.id, b.Graph.LinkTo(scale.Data.id, "X").fromNode);
+				var result = b.Graph.Evaluate();
+				Assert.AreEqual(0, result.Errors.Count);
+				Assert.AreEqual(before, result.Geometry.Bounds(), "the same cube, scaled 3 times, either way");
+				// A second reroute on the rerouted wire chains
+				var d = GeometryGraphInsertion.InsertReroute(b.Graph, b.Graph.LinkTo(moved.Data.id, "Geometry"), Vector2.zero);
+				Assert.AreEqual("Geometry", d.GetSetting("Type", ""));
+				Assert.AreEqual(before, b.Graph.Evaluate().Geometry.Bounds());
+				Assert.IsNull(GeometryGraphInsertion.InsertReroute(b.Graph, new LinkData(), Vector2.zero), "not a wire of this graph");
 			}
 			finally { Undo.ClearUndo(b.Graph); Object.DestroyImmediate(b.Graph); }
 		}

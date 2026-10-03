@@ -7,7 +7,7 @@ namespace GeometryNodes.Editor
 	public partial class GeometryNodesTests
 	{
 		/// Plots along a 60 m way on x, on a 100 m grid whose ground is height(x, z)
-		private static (MeshData plots, PointCloud centres) PlotsAlong(System.Func<float, float, float> height, string keepClear = null)
+		private static (MeshData plots, PointCloud centres) PlotsAlong(System.Func<float, float, float> height, string keepClear = null, float keepClearWidth = 0, float pushBack = 0)
 		{
 			// The ground: a 100 m grid of 2 m quads at the given heights, passed in as a graph input
 			var mesh = new MeshData();
@@ -29,8 +29,16 @@ namespace GeometryNodes.Editor
 			{
 				b.Parameter("Ground", ValueKind.Geometry, null);
 				var way = b.Node("Curve/Curve From Points").Set("Points", "-30,0,0; 30,0,0");
-				var plots = b.Node("Town/Plots Along Way").From(way, "Curve", "Curve").FromInput("Ground", "Ground");
-				if (keepClear != null) plots.From(b.Node("Curve/Curve From Points").Set("Points", keepClear), "Curve", "Keep Clear");
+				var plots = b.Node("Town/Plots Along Way").From(way, "Curve", "Curve").FromInput("Ground", "Ground").Set("Push Back", pushBack);
+				if (keepClear != null)
+				{
+					var other = b.Node("Curve/Curve From Points").Set("Points", keepClear);
+					// A way network's own width for it (WayNode.WidthAttribute), when given
+					if (keepClearWidth > 0)
+						other = b.Node("Attribute/Store Named Attribute").Setting("Domain", "Curve").Set("Name", WayNode.WidthAttribute).Set("Value", keepClearWidth)
+							.From(other, "Curve", "Geometry");
+					plots.From(other, keepClearWidth > 0 ? "Geometry" : "Curve", "Keep Clear");
+				}
 				b.Output(plots, "Plots");
 				b.Graph.AddOutput("Centres", ValueKind.Geometry);
 				b.Link(plots, "Centres", b.OutputNode, "Centres");
@@ -80,6 +88,44 @@ namespace GeometryNodes.Editor
 			// A way crossing at x = 0: plots keep its half width and 1.5 m clear
 			var (_, crossed) = PlotsAlong((x, z) => 0, "0,0,-30; 0,0,30");
 			foreach (var p in crossed.Positions) Assert.GreaterOrEqual(Mathf.Abs(p.x), 5 + 2.25f + 1.5f - 1e-3f);
+		}
+
+		[Test]
+		public void PlotsKeepClearOfOtherWaysAtTheirOwnWidths()
+		{
+			// A tram line 18 m off the lane: at the lane's own width it leaves room for the plots between; 12 m wide
+			// (WayNode.WidthAttribute), it takes that side's plots, and leaves the other side's
+			var (narrow, _) = PlotsAlong((x, z) => 0, "-30,0,18; 30,0,18");
+			var (wide, _) = PlotsAlong((x, z) => 0, "-30,0,18; 30,0,18", 12);
+			int Near(MeshData m)
+			{
+				var n = 0;
+				for (var i = 0; i < m.PointCount; i++) if (m.Positions[i].z > 0) n++;
+				return n;
+			}
+
+			Assert.Greater(Near(narrow), 0, "plots between the lane and a way of the lane's width");
+			Assert.AreEqual(0, Near(wide), "no plots within a wide way's half width (and 1.5 m) of it");
+			Assert.Greater(wide.PointCount, 0, "the far side's plots stand");
+		}
+
+		[Test]
+		public void PlotsStepBackFromAWayBesideTheirOwn()
+		{
+			// A skywalk's corridor (3 m wide) 4 m off the lane, between it and its plots: they're refused, unless they may
+			// step back from the lane far enough to clear it (its edge and 1.5 m)
+			var (refused, _) = PlotsAlong((x, z) => 0, "-30,0,4; 30,0,4", 3);
+			var (stepped, _) = PlotsAlong((x, z) => 0, "-30,0,4; 30,0,4", 3, 4);
+			float Nearest(MeshData m)
+			{
+				var near = float.MaxValue;
+				for (var i = 0; i < m.PointCount; i++) if (m.Positions[i].z > 0) near = Mathf.Min(near, m.Positions[i].z);
+				return near;
+			}
+
+			Assert.AreEqual(float.MaxValue, Nearest(refused), "no plots on the corridor's side without Push Back");
+			Assert.Less(Nearest(stepped), 20, "plots on that side, stepped back");
+			Assert.GreaterOrEqual(Nearest(stepped), 4 + 1.5f + 1.5f - 0.01f, "clear of the corridor's edge and 1.5 m");
 		}
 
 		[Test]

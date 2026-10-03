@@ -1,0 +1,799 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Landscape
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 796.7692}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 2300, y: 77}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Group/Node Group
+    position: {x: 670, y: 127}
+    label: City
+    settings:
+    - name: Own Object
+      value: true
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: fbd2940253f537f478176c521b7a06cf, type: 2}
+  - id: 4
+    type: Group/Node Group
+    position: {x: 670, y: 261}
+    label: Town
+    settings:
+    - name: Own Object
+      value: true
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: b2acc3487560222479db36bfb2861cba, type: 2}
+  - id: 5
+    type: Group/Node Group
+    position: {x: 670, y: 395}
+    label: Village
+    settings:
+    - name: Own Object
+      value: true
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: f943e1090bc3aa941a6915c69045811b, type: 2}
+  - id: 6
+    type: Group/Node Group
+    position: {x: 670, y: 529}
+    label: Ruins
+    settings:
+    - name: Own Object
+      value: true
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 9d7b2ee4ef8ae034d81254680141f69e, type: 2}
+  - id: 7
+    type: Group/Node Group
+    position: {x: 670, y: 663}
+    label: Stewardship
+    settings:
+    - name: Own Object
+      value: true
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 0cf91b945e060594288147ddff382608, type: 2}
+  - id: 8
+    type: Curve/Quadratic Bezier
+    position: {x: 290, y: 841}
+    label: City to Town
+    settings: []
+    defaults:
+    - port: Resolution
+      kind: 1
+      x: 32
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Middle
+      kind: 3
+      x: 670
+      y: 0
+      z: 380
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 9
+    type: Curve/Quadratic Bezier
+    position: {x: 290, y: 995}
+    label: City to Village
+    settings: []
+    defaults:
+    - port: Resolution
+      kind: 1
+      x: 32
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Middle
+      kind: 3
+      x: 240
+      y: 0
+      z: 270
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 10
+    type: Curve/Quadratic Bezier
+    position: {x: 290, y: 1149}
+    label: City to Stewardship
+    settings: []
+    defaults:
+    - port: Resolution
+      kind: 1
+      x: 32
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Middle
+      kind: 3
+      x: 430
+      y: 0
+      z: 480
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 11
+    type: Curve/Quadratic Bezier
+    position: {x: 290, y: 1303}
+    label: Town to Ruins
+    settings: []
+    defaults:
+    - port: Resolution
+      kind: 1
+      x: 32
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Middle
+      kind: 3
+      x: 810
+      y: 0
+      z: 560
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 12
+    type: Geometry/Join Geometry
+    position: {x: 670, y: 797}
+    label: Trails
+    settings: []
+    defaults: []
+  - id: 13
+    type: Geometry/Named Object
+    position: {x: 1720, y: 66}
+    label: 
+    settings: []
+    defaults:
+    - port: Name
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: Trails
+      obj: {fileID: 0}
+  - id: 14
+    type: Town/Way
+    position: {x: 1340, y: 358}
+    label: 
+    settings:
+    - name: Union
+      value: false
+    defaults:
+    - port: Width
+      kind: 0
+      x: 2.6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Deck Height
+      kind: 0
+      x: 0.08
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Colliders
+      kind: 2
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 15
+    type: Geometry/Join Geometry
+    position: {x: 1050, y: 146}
+    label: 'Keep clear: paths and plots'
+    settings: []
+    defaults: []
+  - id: 16
+    type: Group/Node Group
+    position: {x: 290, y: 1457}
+    label: Forest
+    settings:
+    - name: Own Object
+      value: true
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 07ac0083c0a3db1468929b3cf185068d, type: 2}
+  - id: 17
+    type: Group/Node Group
+    position: {x: 290, y: 1569}
+    label: Grassland
+    settings:
+    - name: Own Object
+      value: true
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 9f13b99cb87fc144db3f993ed4870f7c, type: 2}
+  - id: 18
+    type: Group/Node Group
+    position: {x: 290, y: 1681}
+    label: Meadow
+    settings:
+    - name: Own Object
+      value: true
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 5e44e048d34902646980364b9676b784, type: 2}
+  - id: 19
+    type: Group/Node Group
+    position: {x: 290, y: 1793}
+    label: Scrub
+    settings:
+    - name: Own Object
+      value: true
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: c15cd4466569050419d25479e839b411, type: 2}
+  - id: 20
+    type: Group/Node Group
+    position: {x: 290, y: 1905}
+    label: Orchard
+    settings:
+    - name: Own Object
+      value: true
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 8e07258a490c25449aa92cfd5d43496c, type: 2}
+  - id: 21
+    type: Group/Node Group
+    position: {x: 290, y: 2017}
+    label: Farmland
+    settings:
+    - name: Own Object
+      value: true
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 1fa81c0862c659449bb767b1c381499f, type: 2}
+  - id: 22
+    type: Group/Node Group
+    position: {x: 290, y: 2129}
+    label: Marsh
+    settings:
+    - name: Own Object
+      value: true
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: ea3b0d7be90545e42924695e6f56e42c, type: 2}
+  - id: 23
+    type: Group/Node Group
+    position: {x: 290, y: 2241}
+    label: Beach
+    settings:
+    - name: Own Object
+      value: true
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 9543bfa7ec62cbf4e9f3f57d11a2d8e7, type: 2}
+  - id: 24
+    type: Group/Node Group
+    position: {x: 290, y: 2353}
+    label: Mountain
+    settings:
+    - name: Own Object
+      value: true
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: d12d0d12a7613404fbc6e6ef88119bb4, type: 2}
+  - id: 25
+    type: Group/Node Group
+    position: {x: 290, y: 2465}
+    label: Tundra
+    settings:
+    - name: Own Object
+      value: true
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: f090052e50cb445499a21ff592133c72, type: 2}
+  - id: 26
+    type: Group/Node Group
+    position: {x: 290, y: 2577}
+    label: Ice
+    settings:
+    - name: Own Object
+      value: true
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: ce49962ae0cf6fa4cb67e5b696475d45, type: 2}
+  - id: 27
+    type: Group/Node Group
+    position: {x: 290, y: 2689}
+    label: Waters
+    settings:
+    - name: Own Object
+      value: true
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 1f05f9f6092ddc145975aa36c94fa9a8, type: 2}
+  - id: 28
+    type: Geometry/Join Geometry
+    position: {x: 670, y: 1039}
+    label: 
+    settings: []
+    defaults: []
+  - id: 29
+    type: Geometry/Join Geometry
+    position: {x: 670, y: 1281}
+    label: 
+    settings: []
+    defaults: []
+  - id: 30
+    type: Geometry/Join Geometry
+    position: {x: 1050, y: 388}
+    label: The wild
+    settings: []
+    defaults: []
+  - id: 31
+    type: Group/Set Context
+    position: {x: 1340, y: 176}
+    label: Keep Clear (in scope)
+    settings:
+    - name: Type
+      value: Geometry
+    - name: Dependency
+      value: Footprint
+    defaults:
+    - port: Name
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: Keep Clear
+      obj: {fileID: 0}
+  - id: 32
+    type: Group/Set Context
+    position: {x: 1720, y: 176}
+    label: Trails (in scope)
+    settings:
+    - name: Type
+      value: Geometry
+    - name: Dependency
+      value: Footprint
+    defaults:
+    - port: Name
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: Trails
+      obj: {fileID: 0}
+  - id: 33
+    type: Geometry/Join Geometry
+    position: {x: 2010, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  links:
+  - fromNode: 1
+    fromPort: City Centre
+    toNode: 3
+    toPort: Centre
+  - fromNode: 1
+    fromPort: Town Centre
+    toNode: 4
+    toPort: Centre
+  - fromNode: 1
+    fromPort: Village Centre
+    toNode: 5
+    toPort: Centre
+  - fromNode: 1
+    fromPort: Ruins Centre
+    toNode: 6
+    toPort: Centre
+  - fromNode: 1
+    fromPort: Stewardship Centre
+    toNode: 7
+    toPort: Centre
+  - fromNode: 1
+    fromPort: City Centre
+    toNode: 8
+    toPort: Start
+  - fromNode: 1
+    fromPort: Town Centre
+    toNode: 8
+    toPort: End
+  - fromNode: 1
+    fromPort: City Centre
+    toNode: 9
+    toPort: Start
+  - fromNode: 1
+    fromPort: Village Centre
+    toNode: 9
+    toPort: End
+  - fromNode: 1
+    fromPort: City Centre
+    toNode: 10
+    toPort: Start
+  - fromNode: 1
+    fromPort: Stewardship Centre
+    toNode: 10
+    toPort: End
+  - fromNode: 1
+    fromPort: Town Centre
+    toNode: 11
+    toPort: Start
+  - fromNode: 1
+    fromPort: Ruins Centre
+    toNode: 11
+    toPort: End
+  - fromNode: 8
+    fromPort: Curve
+    toNode: 12
+    toPort: Geometry 1
+  - fromNode: 9
+    fromPort: Curve
+    toNode: 12
+    toPort: Geometry 2
+  - fromNode: 10
+    fromPort: Curve
+    toNode: 12
+    toPort: Geometry 3
+  - fromNode: 11
+    fromPort: Curve
+    toNode: 12
+    toPort: Geometry 4
+  - fromNode: 12
+    fromPort: Geometry
+    toNode: 14
+    toPort: Curve
+  - fromNode: 14
+    fromPort: Mesh
+    toNode: 13
+    toPort: Geometry
+  - fromNode: 3
+    fromPort: Keep Clear
+    toNode: 15
+    toPort: Geometry 1
+  - fromNode: 4
+    fromPort: Keep Clear
+    toNode: 15
+    toPort: Geometry 2
+  - fromNode: 5
+    fromPort: Keep Clear
+    toNode: 15
+    toPort: Geometry 3
+  - fromNode: 6
+    fromPort: Keep Clear
+    toNode: 15
+    toPort: Geometry 4
+  - fromNode: 7
+    fromPort: Keep Clear
+    toNode: 15
+    toPort: Geometry 5
+  - fromNode: 12
+    fromPort: Geometry
+    toNode: 15
+    toPort: Geometry 6
+  - fromNode: 16
+    fromPort: Geometry
+    toNode: 28
+    toPort: Geometry 1
+  - fromNode: 17
+    fromPort: Geometry
+    toNode: 28
+    toPort: Geometry 2
+  - fromNode: 18
+    fromPort: Geometry
+    toNode: 28
+    toPort: Geometry 3
+  - fromNode: 19
+    fromPort: Geometry
+    toNode: 28
+    toPort: Geometry 4
+  - fromNode: 20
+    fromPort: Geometry
+    toNode: 28
+    toPort: Geometry 5
+  - fromNode: 21
+    fromPort: Geometry
+    toNode: 28
+    toPort: Geometry 6
+  - fromNode: 22
+    fromPort: Geometry
+    toNode: 28
+    toPort: Geometry 7
+  - fromNode: 23
+    fromPort: Geometry
+    toNode: 28
+    toPort: Geometry 8
+  - fromNode: 24
+    fromPort: Geometry
+    toNode: 29
+    toPort: Geometry 1
+  - fromNode: 25
+    fromPort: Geometry
+    toNode: 29
+    toPort: Geometry 2
+  - fromNode: 26
+    fromPort: Geometry
+    toNode: 29
+    toPort: Geometry 3
+  - fromNode: 27
+    fromPort: Geometry
+    toNode: 29
+    toPort: Geometry 4
+  - fromNode: 28
+    fromPort: Geometry
+    toNode: 30
+    toPort: Geometry 1
+  - fromNode: 29
+    fromPort: Geometry
+    toNode: 30
+    toPort: Geometry 2
+  - fromNode: 15
+    fromPort: Geometry
+    toNode: 31
+    toPort: Value
+  - fromNode: 30
+    fromPort: Geometry
+    toNode: 31
+    toPort: Geometry
+  - fromNode: 12
+    fromPort: Geometry
+    toNode: 32
+    toPort: Value
+  - fromNode: 31
+    fromPort: Geometry
+    toNode: 32
+    toPort: Geometry
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 33
+    toPort: Geometry 1
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 33
+    toPort: Geometry 2
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 33
+    toPort: Geometry 3
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 33
+    toPort: Geometry 4
+  - fromNode: 7
+    fromPort: Geometry
+    toNode: 33
+    toPort: Geometry 5
+  - fromNode: 32
+    fromPort: Geometry
+    toNode: 33
+    toPort: Geometry 6
+  - fromNode: 13
+    fromPort: Geometry
+    toNode: 33
+    toPort: Geometry 7
+  - fromNode: 33
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: City Centre
+    kind: 3
+    defaultValue:
+      port: City Centre
+      kind: 3
+      x: 520
+      y: 0
+      z: 330
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: Where the city stands (map metres)
+    bodyInterface: {fileID: 0}
+  - name: Town Centre
+    kind: 3
+    defaultValue:
+      port: Town Centre
+      kind: 3
+      x: 820
+      y: 0
+      z: 470
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: Where the town stands (map metres)
+    bodyInterface: {fileID: 0}
+  - name: Village Centre
+    kind: 3
+    defaultValue:
+      port: Village Centre
+      kind: 3
+      x: 70
+      y: 0
+      z: 500
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: Where the village stands (map metres)
+    bodyInterface: {fileID: 0}
+  - name: Ruins Centre
+    kind: 3
+    defaultValue:
+      port: Ruins Centre
+      kind: 3
+      x: 760
+      y: 0
+      z: 650
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: Where the ruins stands (map metres)
+    bodyInterface: {fileID: 0}
+  - name: Stewardship Centre
+    kind: 3
+    defaultValue:
+      port: Stewardship Centre
+      kind: 3
+      x: 380
+      y: 0
+      z: 600
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: Where the stewardship stands (map metres)
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 34
+  notes: 

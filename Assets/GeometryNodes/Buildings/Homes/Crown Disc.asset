@@ -1,0 +1,334 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Crown Disc
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 138.5}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 1720, y: 77}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Building/Crown
+    position: {x: 290, y: 82.5}
+    label: 'Crown: Disc'
+    settings:
+    - name: Kind
+      value: Disc
+    defaults:
+    - port: Glass Color
+      kind: 4
+      x: 0.2
+      y: 0.42
+      z: 0.68
+      w: 0
+      s: 
+      obj: {fileID: 0}
+    - port: Ring Glass Color
+      kind: 4
+      x: 0.14
+      y: 0.28
+      z: 0.46
+      w: 0
+      s: 
+      obj: {fileID: 0}
+    - port: Railing Color
+      kind: 4
+      x: 0.45
+      y: 0.86
+      z: 0.95
+      w: 0
+      s: 
+      obj: {fileID: 0}
+  - id: 4
+    type: Utility/Compare
+    position: {x: 290, y: 304.5}
+    label: 
+    settings:
+    - name: Operation
+      value: Greater Than
+    defaults:
+    - port: B
+      kind: 0
+      x: 2.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 5
+    type: Input/Named Attribute
+    position: {x: 0, y: 315.5}
+    label: 
+    settings: []
+    defaults:
+    - port: Name
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: size
+      obj: {fileID: 0}
+  - id: 6
+    type: Geometry/Separate Geometry
+    position: {x: 670, y: 199}
+    label: Trees or shrubs
+    settings:
+    - name: Domain
+      value: Point
+    defaults: []
+  - id: 7
+    type: Group/Node Group
+    position: {x: 670, y: 43}
+    label: 
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: c7f0e8f29cb27c94ebc9f2cb293bb358, type: 2}
+    - port: Seed
+      kind: 1
+      x: 3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 8
+    type: Point/Instance on Points
+    position: {x: 1050, y: 0}
+    label: Trees
+    settings: []
+    defaults:
+    - port: Scale
+      kind: 3
+      x: 4.5
+      y: 4.5
+      z: 4.5
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 9
+    type: Input/Vector
+    position: {x: 670, y: 333}
+    label: 
+    settings: []
+    defaults: []
+  - id: 10
+    type: Input/Named Attribute
+    position: {x: 0, y: 482.5}
+    label: 
+    settings: []
+    defaults:
+    - port: Name
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: size
+      obj: {fileID: 0}
+  - id: 11
+    type: Utility/Math
+    position: {x: 290, y: 460.5}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.45
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: C
+      kind: 0
+      x: 0.6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 12
+    type: Point/Instance on Points
+    position: {x: 1050, y: 242}
+    label: Shrubs
+    settings: []
+    defaults: []
+  - id: 13
+    type: Group/Node Group
+    position: {x: 670, y: 553}
+    label: 
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 678ebc48dd01efb438f26504fb65c8dc, type: 2}
+  - id: 14
+    type: Utility/Combine XYZ
+    position: {x: 670, y: 421}
+    label: 
+    settings: []
+    defaults: []
+  - id: 15
+    type: Input/Vector
+    position: {x: 670, y: 665}
+    label: 
+    settings: []
+    defaults: []
+  - id: 16
+    type: Geometry/Join Geometry
+    position: {x: 1430, y: 0}
+    label: 
+    settings: []
+    defaults: []
+  links:
+  - fromNode: 1
+    fromPort: Roof
+    toNode: 3
+    toPort: Roof
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 3
+    toPort: Seed
+  - fromNode: 5
+    fromPort: Attribute
+    toNode: 4
+    toPort: A
+  - fromNode: 3
+    fromPort: Plants
+    toNode: 6
+    toPort: Geometry
+  - fromNode: 4
+    fromPort: Result
+    toNode: 6
+    toPort: Selection
+  - fromNode: 6
+    fromPort: Selection
+    toNode: 8
+    toPort: Points
+  - fromNode: 7
+    fromPort: Geometry
+    toNode: 8
+    toPort: Instance
+  - fromNode: 9
+    fromPort: Value
+    toNode: 8
+    toPort: Rotation
+  - fromNode: 10
+    fromPort: Attribute
+    toNode: 11
+    toPort: A
+  - fromNode: 6
+    fromPort: Inverted
+    toNode: 12
+    toPort: Points
+  - fromNode: 13
+    fromPort: Geometry
+    toNode: 12
+    toPort: Instance
+  - fromNode: 11
+    fromPort: Value
+    toNode: 14
+    toPort: X
+  - fromNode: 11
+    fromPort: Value
+    toNode: 14
+    toPort: Y
+  - fromNode: 11
+    fromPort: Value
+    toNode: 14
+    toPort: Z
+  - fromNode: 14
+    fromPort: Vector
+    toNode: 12
+    toPort: Scale
+  - fromNode: 15
+    fromPort: Value
+    toNode: 12
+    toPort: Rotation
+  - fromNode: 3
+    fromPort: Mesh
+    toNode: 16
+    toPort: Geometry 1
+  - fromNode: 8
+    fromPort: Instances
+    toNode: 16
+    toPort: Geometry 2
+  - fromNode: 12
+    fromPort: Instances
+    toNode: 16
+    toPort: Geometry 3
+  - fromNode: 16
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Roof
+    kind: 6
+    defaultValue:
+      port: Roof
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 17
+  notes: 

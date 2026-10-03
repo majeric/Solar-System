@@ -124,6 +124,51 @@ namespace GeometryNodes
 		public readonly Dictionary<string, object> InputValues = new();
 		public readonly Dictionary<string, object> OutputValues = new();
 		public readonly Dictionary<string, bool> Connected = new();
+		/// While baking: the inputs whose value depends on a Live graph input
+		public readonly Dictionary<string, bool> Live = new();
+
+		/// Throws once the evaluation's time budget has run out (or it was cancelled); long loops call it now and then
+		public void CheckBudget() => Evaluator?.CheckBudget();
+
+		/// A long node's progress through its own work (0 to 1), for the progress bar
+		public void ReportProgress(float fraction) => Evaluator?.ReportProgress(fraction);
+
+		/// The node running on this thread (MainThread.Require marks it)
+		[ThreadStatic] public static NodeContext Current;
+
+		/// Whether the node read the world (the scene, physics) while it ran: a cache doesn't keep what it made
+		public bool TouchedWorld { get; private set; }
+
+		/// Marks the node, and the group nodes it runs inside, as reading the world
+		public void TouchWorld()
+		{
+			for (var c = this; c != null && !c.TouchedWorld; c = c.Evaluator?.ParentContext) c.TouchedWorld = true;
+		}
+
+		/// The context names this node's value depends on (its own Get Context reads, its inputs' and those of the
+		/// graphs it ran), each with where it was set when read (null: not set); null when none
+		public Dictionary<string, GraphContext> Reads;
+
+		public void NoteRead(string name, GraphContext binding)
+		{
+			Reads ??= new Dictionary<string, GraphContext>();
+			Reads[name] = binding;
+		}
+
+		public void NoteReads(Dictionary<string, GraphContext> reads)
+		{
+			if (reads == null) return;
+			foreach (var kv in reads) NoteRead(kv.Key, kv.Value);
+		}
+
+		/// A context value set above this node (Set Context), noting that the node depends on it
+		public object ReadContext(string name, out bool set)
+		{
+			var binding = GraphContext.Find(Evaluator?.Context, name);
+			NoteRead(name, binding);
+			set = binding != null;
+			return binding?.Value;
+		}
 
 		public NodeContext(GeoNode node, GraphEvaluator evaluator)
 		{
@@ -132,6 +177,7 @@ namespace GeometryNodes
 		}
 
 		public bool IsConnected(string port) => Connected.TryGetValue(port, out var c) && c;
+		public bool IsLive(string port) => Live.TryGetValue(port, out var l) && l;
 
 		public object Raw(string port) => InputValues.TryGetValue(port, out var v) ? v : null;
 
@@ -199,13 +245,16 @@ namespace GeometryNodes
 
 		private static void Scan()
 		{
-			_types = new Dictionary<string, Type>();
+			// Filled before it's shared: a worker evaluating at the same time mustn't see it half made
+			var types = new Dictionary<string, Type>();
 			foreach (var t in typeof(GeoNode).Assembly.GetTypes())
 			{
 				if (t.IsAbstract || !typeof(GeoNode).IsAssignableFrom(t)) continue;
 				var a = t.GetCustomAttribute<GeoNodeAttribute>();
-				if (a != null) _types[a.Path] = t;
+				if (a != null) types[a.Path] = t;
 			}
+
+			_types = types;
 		}
 
 		/// A node instance configured for its data (or a bare prototype when data is null)

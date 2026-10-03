@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &-6865064666502234034
+--- !u!114 &-8300604970164097850
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -15,19 +15,19 @@ MonoBehaviour:
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: -4200, y: 0}
+    position: {x: 0, y: 298.5}
     label: 
     settings: []
     defaults: []
   - id: 2
     type: Group/Group Output
-    position: {x: 0, y: 0}
+    position: {x: 4310, y: 77}
     label: 
     settings: []
     defaults: []
   - id: 3
     type: Utility/Math
-    position: {x: -3900, y: 0}
+    position: {x: 290, y: 175.5}
     label: 
     settings:
     - name: Operation
@@ -43,7 +43,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 4
     type: Utility/Math
-    position: {x: -3600, y: 0}
+    position: {x: 580, y: 175.5}
     label: Tier width
     settings:
     - name: Operation
@@ -59,7 +59,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 5
     type: Utility/Math
-    position: {x: -3900, y: 190}
+    position: {x: 580, y: 586}
     label: 
     settings:
     - name: Operation
@@ -75,7 +75,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 6
     type: Utility/Math
-    position: {x: -3600, y: 190}
+    position: {x: 870, y: 586}
     label: 
     settings:
     - name: Operation
@@ -91,7 +91,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 7
     type: Utility/Combine XYZ
-    position: {x: -3300, y: 0}
+    position: {x: 2590, y: 55}
     label: 
     settings: []
     defaults:
@@ -105,25 +105,25 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 8
     type: Mesh/Cube
-    position: {x: -3000, y: 0}
+    position: {x: 2880, y: 77}
     label: 
     settings: []
     defaults: []
   - id: 9
     type: Utility/Combine XYZ
-    position: {x: -3300, y: 190}
+    position: {x: 2880, y: 396}
     label: 
     settings: []
     defaults: []
   - id: 10
     type: Geometry/Transform
-    position: {x: -2700, y: 0}
+    position: {x: 3260, y: 44}
     label: 
     settings: []
     defaults: []
   - id: 11
     type: Mesh/Set Color
-    position: {x: -2400, y: 0}
+    position: {x: 3640, y: 43}
     label: White tier
     settings: []
     defaults:
@@ -137,7 +137,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 12
     type: Utility/Math
-    position: {x: -3300, y: 380}
+    position: {x: 870, y: 230}
     label: 
     settings:
     - name: Operation
@@ -153,7 +153,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 13
     type: Utility/Combine XYZ
-    position: {x: -3000, y: 190}
+    position: {x: 1160, y: 253}
     label: 
     settings: []
     defaults:
@@ -175,13 +175,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 14
     type: Mesh/Cube
-    position: {x: -2700, y: 190}
+    position: {x: 1450, y: 275}
     label: 
     settings: []
     defaults: []
   - id: 15
     type: Utility/Math
-    position: {x: -3300, y: 570}
+    position: {x: 870, y: 408}
     label: 
     settings:
     - name: Operation
@@ -197,7 +197,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 16
     type: Utility/Math
-    position: {x: -3000, y: 380}
+    position: {x: 1160, y: 385}
     label: 
     settings:
     - name: Operation
@@ -213,7 +213,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 17
     type: Utility/Math
-    position: {x: -3300, y: 760}
+    position: {x: 1160, y: 563}
     label: 
     settings:
     - name: Operation
@@ -229,19 +229,19 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 18
     type: Utility/Combine XYZ
-    position: {x: -2700, y: 380}
+    position: {x: 1450, y: 363}
     label: 
     settings: []
     defaults: []
   - id: 19
     type: Geometry/Transform
-    position: {x: -2400, y: 190}
+    position: {x: 1830, y: 242}
     label: 
     settings: []
     defaults: []
   - id: 20
     type: Geometry/Transform
-    position: {x: -2100, y: 0}
+    position: {x: 2210, y: 242}
     label: 
     settings: []
     defaults:
@@ -255,13 +255,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 21
     type: Geometry/Join Geometry
-    position: {x: -1800, y: 0}
+    position: {x: 2590, y: 198}
     label: 
     settings: []
     defaults: []
   - id: 22
     type: Geometry/Transform
-    position: {x: -1500, y: 0}
+    position: {x: 2880, y: 242}
     label: 
     settings: []
     defaults:
@@ -275,13 +275,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 23
     type: Geometry/Join Geometry
-    position: {x: -1200, y: 0}
+    position: {x: 3260, y: 198}
     label: 
     settings: []
     defaults: []
   - id: 24
     type: Mesh/Set Color
-    position: {x: -900, y: 0}
+    position: {x: 3640, y: 199}
     label: Planting boxes
     settings: []
     defaults:
@@ -295,7 +295,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 25
     type: Geometry/Join Geometry
-    position: {x: -600, y: 0}
+    position: {x: 4020, y: 0}
     label: 
     settings: []
     defaults: []
@@ -443,6 +443,9 @@ MonoBehaviour:
     min: 0
     max: 1
     hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
   - name: Iteration
     kind: 1
     defaultValue:
@@ -457,6 +460,9 @@ MonoBehaviour:
     min: 0
     max: 1
     hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
   outputs: []
   nextId: 26
   notes: 
@@ -475,19 +481,19 @@ MonoBehaviour:
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: -2400, y: 0}
+    position: {x: 0, y: 77}
     label: 
     settings: []
     defaults: []
   - id: 2
     type: Group/Group Output
-    position: {x: 0, y: 0}
+    position: {x: 2480, y: 77}
     label: 
     settings: []
     defaults: []
   - id: 3
     type: Group/Repeat
-    position: {x: -2100, y: 0}
+    position: {x: 1810, y: 55}
     label: Stack the tiers
     settings: []
     defaults:
@@ -498,10 +504,10 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: -6865064666502234034}
+      obj: {fileID: -8300604970164097850}
   - id: 4
     type: Mesh/Cylinder
-    position: {x: -2100, y: 190}
+    position: {x: 0, y: 231}
     label: 
     settings: []
     defaults:
@@ -531,7 +537,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 5
     type: Geometry/Transform
-    position: {x: -2100, y: 380}
+    position: {x: 380, y: 231}
     label: 
     settings: []
     defaults:
@@ -545,7 +551,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 6
     type: Mesh/Set Color
-    position: {x: -1800, y: 0}
+    position: {x: 760, y: 230}
     label: 
     settings: []
     defaults:
@@ -559,7 +565,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 7
     type: Mesh/Cube
-    position: {x: -2100, y: 570}
+    position: {x: 0, y: 420}
     label: 
     settings: []
     defaults:
@@ -573,7 +579,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 8
     type: Geometry/Transform
-    position: {x: -2100, y: 760}
+    position: {x: 380, y: 387}
     label: 
     settings: []
     defaults:
@@ -587,7 +593,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 9
     type: Mesh/Set Color
-    position: {x: -1800, y: 190}
+    position: {x: 760, y: 386}
     label: 
     settings: []
     defaults:
@@ -601,13 +607,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 10
     type: Geometry/Join Geometry
-    position: {x: -1500, y: 0}
+    position: {x: 1140, y: 187}
     label: 
     settings: []
     defaults: []
   - id: 11
     type: Geometry/Point Light
-    position: {x: -1200, y: 0}
+    position: {x: 1430, y: 185}
     label: A real lamp
     settings: []
     defaults:
@@ -645,7 +651,7 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 12
     type: Curve/Curve Circle
-    position: {x: -2100, y: 950}
+    position: {x: 1430, y: 431}
     label: Round the base
     settings: []
     defaults:
@@ -667,13 +673,13 @@ MonoBehaviour:
       obj: {fileID: 0}
   - id: 13
     type: Point/Instance on Points
-    position: {x: -900, y: 0}
+    position: {x: 1810, y: 187}
     label: 
     settings: []
     defaults: []
   - id: 14
     type: Geometry/Join Geometry
-    position: {x: -600, y: 0}
+    position: {x: 2190, y: 0}
     label: 
     settings: []
     defaults: []
@@ -745,6 +751,9 @@ MonoBehaviour:
     min: 1
     max: 4
     hasRange: 1
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
   outputs: []
   nextId: 15
   notes: 

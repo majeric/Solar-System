@@ -1,0 +1,373 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Mid-Rise
+  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 222}
+    label: 
+    settings: []
+    defaults: []
+  - id: 2
+    type: Group/Group Output
+    position: {x: 1630, y: 222}
+    label: 
+    settings: []
+    defaults: []
+  - id: 3
+    type: Curve/Curve From Points
+    position: {x: 670, y: 398.5}
+    label: Row 1's path
+    settings: []
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: -24,0,-23.5; 24,0,-23.5
+      obj: {fileID: 0}
+  - id: 4
+    type: Town/Way
+    position: {x: 960, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Width
+      kind: 0
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 5
+    type: Mesh/Grid
+    position: {x: 0, y: 534.5}
+    label: 
+    settings: []
+    defaults:
+    - port: Size X
+      kind: 0
+      x: 44
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Size Y
+      kind: 0
+      x: 34
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Vertices X
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Vertices Y
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 6
+    type: Geometry/Transform
+    position: {x: 290, y: 534.5}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 0
+      z: -5
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 7
+    type: Attribute/Store Named Attribute
+    position: {x: 670, y: 510.5}
+    label: Mid-Rise's plot (its seed)
+    settings:
+    - name: Type
+      value: Int
+    - name: Domain
+      value: Face
+    defaults:
+    - port: Name
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: region
+      obj: {fileID: 0}
+    - port: Value
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 8
+    type: Group/For Each Region
+    position: {x: 960, y: 554}
+    label: Mid-Rise
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 30b17e2ac1848c24d8c0dc7cd39cb94a, type: 2}
+  - id: 9
+    type: Curve/Curve From Points
+    position: {x: 670, y: 914.5}
+    label: Row 2's path
+    settings: []
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: -7,0,13.5; 7,0,13.5
+      obj: {fileID: 0}
+  - id: 10
+    type: Town/Way
+    position: {x: 960, y: 866}
+    label: 
+    settings: []
+    defaults:
+    - port: Width
+      kind: 0
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 11
+    type: Mesh/Grid
+    position: {x: 0, y: 736.5}
+    label: 
+    settings: []
+    defaults:
+    - port: Size X
+      kind: 0
+      x: 10
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Size Y
+      kind: 0
+      x: 10
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Vertices X
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Vertices Y
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 12
+    type: Geometry/Transform
+    position: {x: 290, y: 736.5}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 0
+      z: 20
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 13
+    type: Attribute/Store Named Attribute
+    position: {x: 670, y: 712.5}
+    label: Silo's plot (its seed)
+    settings:
+    - name: Type
+      value: Int
+    - name: Domain
+      value: Face
+    defaults:
+    - port: Name
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: region
+      obj: {fileID: 0}
+    - port: Value
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+  - id: 14
+    type: Group/For Each Region
+    position: {x: 960, y: 710}
+    label: Silo
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: f7f95c554f51ccc4c80e0f49f60b77af, type: 2}
+  - id: 15
+    type: Geometry/Join Geometry
+    position: {x: 1340, y: 156}
+    label: 
+    settings: []
+    defaults: []
+  - id: 16
+    type: Geometry/Join Geometry
+    position: {x: 1340, y: 398}
+    label: 
+    settings: []
+    defaults: []
+  links:
+  - fromNode: 3
+    fromPort: Curve
+    toNode: 4
+    toPort: Curve
+  - fromNode: 5
+    fromPort: Mesh
+    toNode: 6
+    toPort: Geometry
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 7
+    toPort: Geometry
+  - fromNode: 7
+    fromPort: Geometry
+    toNode: 8
+    toPort: Regions
+  - fromNode: 3
+    fromPort: Curve
+    toNode: 8
+    toPort: Paths
+  - fromNode: 9
+    fromPort: Curve
+    toNode: 10
+    toPort: Curve
+  - fromNode: 11
+    fromPort: Mesh
+    toNode: 12
+    toPort: Geometry
+  - fromNode: 12
+    fromPort: Geometry
+    toNode: 13
+    toPort: Geometry
+  - fromNode: 13
+    fromPort: Geometry
+    toNode: 14
+    toPort: Regions
+  - fromNode: 9
+    fromPort: Curve
+    toNode: 14
+    toPort: Paths
+  - fromNode: 4
+    fromPort: Mesh
+    toNode: 15
+    toPort: Geometry 1
+  - fromNode: 8
+    fromPort: Geometry
+    toNode: 15
+    toPort: Geometry 2
+  - fromNode: 10
+    fromPort: Mesh
+    toNode: 15
+    toPort: Geometry 3
+  - fromNode: 14
+    fromPort: Geometry
+    toNode: 15
+    toPort: Geometry 4
+  - fromNode: 15
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  - fromNode: 7
+    fromPort: Geometry
+    toNode: 16
+    toPort: Geometry 1
+  - fromNode: 13
+    fromPort: Geometry
+    toNode: 16
+    toPort: Geometry 2
+  - fromNode: 16
+    fromPort: Geometry
+    toNode: 2
+    toPort: Plots
+  inputs: []
+  outputs:
+  - name: Plots
+    kind: 6
+    defaultValue:
+      port: Plots
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  nextId: 17
+  notes: 
