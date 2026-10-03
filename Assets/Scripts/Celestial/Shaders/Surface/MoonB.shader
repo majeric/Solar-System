@@ -50,7 +50,7 @@ Shader "Celestial/MoonB"
 		LOD 200
 
 		CGPROGRAM
-		#pragma surface surf Standard fullforwardshadows vertex:vert
+		#pragma surface surf Standard fullforwardshadows vertex:vert noambient
 		#pragma target 3.5
 
 		#include "../Includes/Triplanar.cginc"

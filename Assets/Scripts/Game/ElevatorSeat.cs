@@ -26,6 +26,8 @@ public class ElevatorSeat : Interactable
 		_changedFrame = -1;
 	}
 
+	protected override bool Holds => Occupied == this;
+
 	protected override void ShowInteractMessage()
 	{
 		GameUI.DisplayInteractionInfo(Occupied == this ? "Press F to stand up" : "Press F to sit");

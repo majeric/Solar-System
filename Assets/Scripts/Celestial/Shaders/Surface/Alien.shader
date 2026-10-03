@@ -56,7 +56,7 @@
 		CGPROGRAM
 
 		// Physically based Standard lighting model, and enable shadows on all light types
-		#pragma surface surf Standard fullforwardshadows vertex:vert
+		#pragma surface surf Standard fullforwardshadows vertex:vert noambient
 		#pragma target 3.5
 
 		#include "../Includes/Triplanar.cginc"

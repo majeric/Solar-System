@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using Unity.Jobs;
 using UnityEngine;
 
 [ExecuteInEditMode]
@@ -58,6 +59,16 @@ public class CelestialBodyGenerator : MonoBehaviour
 			HandleEditModeGeneration();
 		}
 
+		if (cutting != null && cutting.IsCompleted)
+		{
+			FinishCut();
+		}
+
+		if (bakingCollider && colliderBake.IsCompleted)
+		{
+			FinishColliderBake(true);
+		}
+
 		if (Input.GetKeyDown(KeyCode.O))
 		{
 			//body.shading.atmosphereSettings.useOptimVersion = !body.shading.atmosphereSettings.useOptimVersion;
@@ -115,6 +126,11 @@ public class CelestialBodyGenerator : MonoBehaviour
 			MeshBaker.BakeMeshImmediate(collisionMesh);
 			collider.sharedMesh = collisionMesh;
 			LogTimer(collisionBakeTimer, "Mesh collider");
+
+			// Opt-in holes where finer ground takes over (none on most planets, which are then left as they are)
+			TerrainHoles.Changed -= OnHolesChanged;
+			TerrainHoles.Changed += OnHolesChanged;
+			ApplyHoles();
 		}
 		else
 		{
@@ -465,8 +481,179 @@ public class CelestialBodyGenerator : MonoBehaviour
 		}
 	}
 
+	/// The near mesh (LOD0) and the collider's mesh, as generated (in the generator's unit space), for ground that
+	/// has to meet them at a hole's edge. Null until generated in play.
+	public Mesh NearMesh => lodMeshes != null && lodMeshes.Length > 0 ? lodMeshes[0] : null;
+
+	public Mesh ColliderMesh => collisionMesh;
+
+	/// The terrain's material instance (for ground that must shade exactly like the planet's)
+	public Material TerrainMaterial => terrainMatInstance;
+
+	/// The near mesh's triangles before any hole was cut, kept once the first hole is cut
+	private int[] uncutNear;
+
+	/// The near mesh's and the collider's whole triangle lists, holes or not (the generated collider mesh is never cut:
+	/// the collider takes a cut copy of it)
+	public int[] UncutNearTriangles => uncutNear ?? NearMesh?.triangles;
+
+	public int[] UncutColliderTriangles => collisionMesh?.triangles;
+
+	/// The collider's cut copy while it bakes on a job, and the one in use once it's done. Baking the whole planet's
+	/// collider on the main thread held the game up for a quarter of a second
+	private Mesh bakingCollider, cutCollider;
+
+	private JobHandle colliderBake;
+
+	private void OnHolesChanged(CelestialBody changed)
+	{
+		if (changed && changed == GetComponentInParent<CelestialBody>()) ApplyHoles();
+	}
+
+	/// The near mesh's and the collider's vertices and the collider's triangles as generated, read once when the first
+	/// hole is cut: the cut runs on a worker thread from these. Reading them from the meshes each time cost more than
+	/// the cut itself
+	private Vector3[] nearVertices, colliderVertices;
+	private int[] colliderTriangles;
+
+	/// The cut running on a worker thread (the near mesh's triangles, the collider's), and whether the holes changed
+	/// again while it ran
+	private System.Threading.Tasks.Task<(int[] near, int[] collider)> cutting;
+	private bool cutAgain;
+	private System.Diagnostics.Stopwatch cutTimer;
+
+	/// Leave out the triangles of the near mesh and the collider whose centres fall inside a registered hole
+	/// (TerrainHoles). The far meshes (LOD1, LOD2) keep theirs: from that far the finer ground is under a pixel.
+	/// Does nothing on a body that has never had a hole. The cut runs on a worker thread (it took over 100 ms on the
+	/// main thread, a hitch each time a settlement came into reach) and is put in by FinishCut, from Update.
+	private void ApplyHoles()
+	{
+		var holes = TerrainHoles.For(GetComponentInParent<CelestialBody>());
+		if (holes.Count == 0 && uncutNear == null) return;
+		if (NearMesh == null || collisionMesh == null) return;
+		if (cutting != null)
+		{
+			cutAgain = true;
+			return;
+		}
+
+		cutTimer = System.Diagnostics.Stopwatch.StartNew();
+		var cuts = new TerrainHoles.Hole[holes.Count];
+		for (var i = 0; i < cuts.Length; i++)
+		{
+			cuts[i] = holes[i];
+		}
+
+		uncutNear ??= NearMesh.triangles;
+		nearVertices ??= NearMesh.vertices;
+		colliderVertices ??= collisionMesh.vertices;
+		colliderTriangles ??= collisionMesh.triangles;
+		var near = nearVertices;
+		var nearTriangles = uncutNear;
+		var collider = colliderVertices;
+		var triangles = colliderTriangles;
+		cutting = System.Threading.Tasks.Task.Run(() => (CutHoles(near, nearTriangles, cuts), CutHoles(collider, triangles, cuts)));
+	}
+
+	/// Put a finished cut in: the near mesh's triangles now, the collider's cut copy once it has baked on a job
+	/// (FinishColliderBake). Then cut again if the holes changed meanwhile
+	private void FinishCut()
+	{
+		var task = cutting;
+		cutting = null;
+		if (task.IsFaulted)
+		{
+			Debug.LogException(task.Exception);
+		}
+		else if (NearMesh != null && collisionMesh != null)
+		{
+			var (near, collider) = task.Result;
+			var timer = System.Diagnostics.Stopwatch.StartNew();
+			NearMesh.SetTriangles(near, 0, true);
+
+			// The collider keeps its old mesh until the cut copy has baked (FinishColliderBake, from Update)
+			FinishColliderBake(false);
+			bakingCollider = new Mesh { name = collisionMesh.name + " (holes)", hideFlags = collisionMesh.hideFlags, indexFormat = collisionMesh.indexFormat };
+			bakingCollider.vertices = colliderVertices;
+			bakingCollider.triangles = collider;
+			colliderBake = new BakeJob(bakingCollider.GetInstanceID()).Schedule();
+			LogTimer(timer, "Terrain holes (main thread)");
+			if (cutTimer != null) LogTimer(cutTimer, "Terrain holes (in all)");
+		}
+
+		if (cutAgain)
+		{
+			cutAgain = false;
+			ApplyHoles();
+		}
+	}
+
+	/// Puts the collider's cut copy in once its bake is done, or (use false) throws away one still baking
+	private void FinishColliderBake(bool use)
+	{
+		if (!bakingCollider)
+		{
+			return;
+		}
+
+		colliderBake.Complete();
+		if (!use)
+		{
+			DestroyGenerated(bakingCollider);
+			bakingCollider = null;
+			return;
+		}
+
+		var terrain = transform.Find("Terrain Mesh");
+		if (terrain && terrain.TryGetComponent(out MeshCollider meshCollider))
+		{
+			meshCollider.sharedMesh = bakingCollider;
+		}
+
+		DestroyGenerated(cutCollider);
+		cutCollider = bakingCollider;
+		bakingCollider = null;
+	}
+
+	/// The same test as TerrainHoles.Hole.Contains, written out in floats: it runs for every one of the near mesh's
+	/// three million triangles, where the vector maths took half a second. The triangle's centre needs no normalising,
+	/// as the test is the same for any length of the direction
+	private static int[] CutHoles(Vector3[] vertices, int[] triangles, TerrainHoles.Hole[] holes)
+	{
+		var kept = new int[triangles.Length];
+		var count = 0;
+		for (var t = 0; t < triangles.Length; t += 3)
+		{
+			int a = triangles[t], b = triangles[t + 1], c = triangles[t + 2];
+			Vector3 va = vertices[a], vb = vertices[b], vc = vertices[c];
+			float x = va.x + vb.x + vc.x, y = va.y + vb.y + vc.y, z = va.z + vb.z + vc.z;
+			var inside = false;
+			for (var h = 0; h < holes.Length && !inside; h++)
+			{
+				var hole = holes[h];
+				var along = x * hole.centre.x + y * hole.centre.y + z * hole.centre.z;
+				if (along <= 0) continue;
+				var u = (x * hole.east.x + y * hole.east.y + z * hole.east.z) / along;
+				var v = (x * hole.north.x + y * hole.north.y + z * hole.north.z) / along;
+				inside = u >= hole.x.x && u <= hole.x.y && v >= hole.y.x && v <= hole.y.y;
+			}
+
+			if (inside) continue;
+			kept[count++] = a;
+			kept[count++] = b;
+			kept[count++] = c;
+		}
+
+		System.Array.Resize(ref kept, count);
+		return kept;
+	}
+
 	private void OnDestroy()
 	{
+		TerrainHoles.Changed -= OnHolesChanged;
+		cutting = null;
+		FinishColliderBake(false);
+		DestroyGenerated(cutCollider);
 		ReleaseAllBuffers();
 
 		// Generated meshes and materials are marked DontSave, which also means Unity never frees them by itself: without

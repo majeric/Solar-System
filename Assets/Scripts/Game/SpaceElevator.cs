@@ -2,19 +2,26 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// A space elevator on Humble Abode's equator: a ribbon from a base station on the ground up past geostationary height
-/// to a counterweight, with a dock just below geostationary height where the ship can land. The whole thing turns
-/// with the planet (it's part of the planet's own kinematic body), so the dock hangs still over the base. In the
-/// turning frame the planet's pull and the turning cancel exactly at geostationary height, and either side of it the
-/// net pull points away from that height: so the dock sits below it, its pad facing out into space, where what's left
-/// is a gentle pull towards the planet (about 0.05 g), which holds a ship on the pad. A ship set down there parks like
-/// on any turning ground. Built in code at load.
+/// to a counterweight, with a dock just below geostationary height where the ship docks. The whole thing turns with
+/// the planet (it's part of the planet's own kinematic body), so the dock hangs still over the base. In the turning
+/// frame the planet's pull and the turning cancel exactly at geostationary height, and either side of it the net pull
+/// points away from that height: so at the dock, below it, what's left is a gentle pull towards the planet (about
+/// 0.05 g), which a ship hanging beside the station feels as a slow fall away from it unless it is held. Built in code
+/// at load.
 ///
 /// Two glass cars ride the ribbon, one on each face of it (so they pass each other without meeting), between a
-/// station on the base's roof and a station on the dock's pad. Each station is a round glass house round the ribbon;
+/// station on the base's roof and the station at the top. Each station is a round glass house round the ribbon;
 /// inside it, a glass screen with a door for each car closes off the cars' shaft. At the top the cars come up into
-/// the house from below, through a shaft in the dock; at the base they sit on the roof and leave through the house's
-/// roof. The cars are kinematic, moved every physics step with the planet (see ElevatorCar), so a rider stands in
-/// one like on any turning ground. A ramp on the base's east side leads up from the ground.
+/// the house from below, through a shaft in the hub the house stands on; at the base they sit on the roof and leave
+/// through the house's roof. The cars are kinematic, moved every physics step with the planet (see ElevatorCar), so a
+/// rider stands in one like on any turning ground. A ramp on the base's east side leads up from the ground.
+///
+/// The top station is compact: a white hub on the ribbon with the house on top, and no landing pad. Ships dock at the
+/// airlock that sticks out from the house's north side: a short glass chamber at the house's floor level with a round
+/// port in its end wall, whose collar reaches out, takes hold of a ship lined up tail-first with it and draws it in
+/// until its iris door seats on the collar (see AirlockPort). The ship hangs there in space beside the station, with
+/// nothing under its skids, and the astronaut walks through the collar into the station. The house and the chamber
+/// hold air; the collar's cap seals the chamber while no ship is on it.
 ///
 /// Geostationary radius: r = (GM / w^2)^(1/3), with GM = g R^2 (Humble Abode: g 12, R 6 km, a 600 s day: 15.8 km).
 public class SpaceElevator : MonoBehaviour
@@ -23,7 +30,7 @@ public class SpaceElevator : MonoBehaviour
 	[Tooltip("How far past geostationary height the counterweight hangs, as a fraction of the geostationary radius")]
 	public float counterweightBeyond = 0.35f;
 	public float ribbonWidth = 6;
-	[Tooltip("How far below geostationary height the dock's pad sits (m): the further, the stronger the pull holding a ship on it")]
+	[Tooltip("How far below geostationary height the dock sits (m): the further, the stronger the pull there towards the planet")]
 	public float dockBelow = 1500;
 
 	[Header("Cars")]
@@ -42,41 +49,60 @@ public class SpaceElevator : MonoBehaviour
 	private readonly PlatformDoor[,] _platformDoors = new PlatformDoor[2, 2];   // [stop, side (0 east, 1 west)]
 	private readonly ElevatorPanel[,] _callPanels = new ElevatorPanel[2, 2];
 
-	/// The base's roof (the lower station's floor) above the ground, and the pad's deck (the upper station's floor)
-	/// above the dock's centre
+	/// The base's roof (the lower station's floor) above the ground, and the top station's floor above the dock's
+	/// centre (the hub's middle, on the ribbon)
 	public const float BaseRoof = 20;
-	public const float PadTop = 26;
+	public const float FloorAbove = 26;
 
 	/// The stations' round glass houses
 	public const float HouseRadius = 11;
 	public const float HouseHeight = 5;
 
+	/// How far the top station reaches from the ribbon (the airlock chamber's end): for the HUD's brackets and the
+	/// autopilot's clearance round it
+	public const float StationRadius = 16;
+
+	/// The hub under the top station: its radius, and how far it reaches below the dock's centre
+	public const float HubRadius = 8;
+	public const float HubBottom = 18;
+
+	/// The top station's airlock chamber, north of the house (distances from the ribbon, heights over the floor): from
+	/// the house's wall out to its end wall, where the port is; its half width and height. The port's line is as far
+	/// over the floor as the collar's floor is below it, so the collar's floor and the station's are one
+	public const float AirlockNear = 10.5f;
+	public const float AirlockFar = 15;
+	public const float AirlockHalf = 2.3f;
+	public const float AirlockTop = 3.6f;
+	public const float AirlockAxis = AirlockPort.FloorBelowAxis;
+
 	/// Half the cars' shaft (their two footprints and the ribbon between them) along the equator and across it
 	public const float ShaftEast = ElevatorCar.Inner + ElevatorCar.Depth + 0.15f;
 	public const float ShaftNorth = ElevatorCar.Width / 2 + 0.15f;
 
-	/// The dock's pad centre in the planet's own space (for the HUD)
+	/// The top station's floor centre, from the drawn transform (for the HUD)
 	public static SpaceElevator Instance { get; private set; }
-	public Vector3 DockWorld => _body ? _body.transform.TransformPoint(_radial * (_dock + 30)) : Vector3.zero;
+	public Vector3 DockWorld => _body ? _body.transform.TransformPoint(_radial * (_dock + FloorAbove)) : Vector3.zero;
 
-	/// The pull holding things on the dock's pad, m/s^2 towards the planet (gravity less the turning)
+	/// The pull at the top station, m/s^2 towards the planet (gravity less the turning): what a ship hanging beside it
+	/// has to hold against
 	public float DockPull { get; private set; }
 	public CelestialBody Body => _body;
 
 	/// The two cars: [0] on the ribbon's east face, starting at the base; [1] on its west face, starting at the top
 	public IReadOnlyList<ElevatorCar> Cars => _cars;
 
-	/// The radius of the dock's round pad (m): the HUD's brackets and the autopilot's clearance round it
-	public const float PadRadius = 70;
+	/// The top station's airlock port
+	public AirlockPort Port { get; private set; }
 
 	/// Whether it stands yet: it's built a second after load, once the terrain has a collider to find a site on (and
 	/// never, if no site is found)
 	public bool Built { get; private set; }
 
-	/// The pad's deck centre, its outward direction and its east (along the equator, across the ribbon's thin side), in
-	/// the planet's physics pose: where the ship's physics sees it. (DockWorld follows the drawn transform, which is
-	/// fine for the HUD but can be a step behind the physics.) The ribbon runs up through the pad's centre.
-	public bool TryGetPad(out Vector3 centre, out Vector3 up, out Vector3 east)
+	/// The top station's floor centre, its outward direction (up, along the ribbon) and its east (along the equator,
+	/// across the ribbon's thin side), in the planet's physics pose: where the ship's physics sees it. (DockWorld
+	/// follows the drawn transform, which is fine for the HUD but can be a step behind the physics.) The ribbon runs up
+	/// through the centre.
+	public bool TryGetStation(out Vector3 centre, out Vector3 up, out Vector3 east)
 	{
 		var frame = Built ? RotatingFrame.Of(_body) : null;
 		if (frame == null)
@@ -85,7 +111,7 @@ public class SpaceElevator : MonoBehaviour
 			return false;
 		}
 
-		centre = frame.ToWorld(_radial * (_dock + PadTop));
+		centre = frame.ToWorld(_radial * (_dock + FloorAbove));
 		up = frame.PhysicsRotation * _radial;
 		east = frame.PhysicsRotation * Vector3.Cross(Vector3.up, _radial).normalized;
 		return true;
@@ -108,8 +134,26 @@ public class SpaceElevator : MonoBehaviour
 		return true;
 	}
 
+	/// A point in or by a station, eastOffset metres east of the ribbon, northOffset north and height over its floor,
+	/// in the planet's physics pose
+	public bool TryGetStationPoint(int stop, float eastOffset, float northOffset, float height, out Vector3 point, out Vector3 up)
+	{
+		var frame = Built ? RotatingFrame.Of(_body) : null;
+		if (frame == null)
+		{
+			point = up = Vector3.zero;
+			return false;
+		}
+
+		var east = Vector3.Cross(Vector3.up, _radial).normalized;
+		var north = Vector3.Cross(_radial, east);
+		point = frame.ToWorld(_radial * (StopFloor(stop) + height) + east * eastOffset + north * northOffset);
+		up = frame.PhysicsRotation * _radial;
+		return true;
+	}
+
 	/// A station's floor, as a radius from the planet's centre
-	private float StopFloor(int stop) => stop == 0 ? _ground + BaseRoof : _dock + PadTop;
+	private float StopFloor(int stop) => stop == 0 ? _ground + BaseRoof : _dock + FloorAbove;
 
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 	private static void Install()
@@ -140,8 +184,8 @@ public class SpaceElevator : MonoBehaviour
 		_geo = Mathf.Pow(mu / (rotation.AngularSpeed * rotation.AngularSpeed), 1f / 3f);
 		_top = _geo * (1 + counterweightBeyond);
 		_dock = _geo - dockBelow;
-		var padRadius = _dock + PadTop;
-		DockPull = mu / (padRadius * padRadius) - rotation.AngularSpeed * rotation.AngularSpeed * padRadius;
+		var floorRadius = _dock + FloorAbove;
+		DockPull = mu / (floorRadius * floorRadius) - rotation.AngularSpeed * rotation.AngularSpeed * floorRadius;
 		if (!FindSite()) yield break;
 
 		transform.SetParent(_body.transform, false);
@@ -355,6 +399,16 @@ public class SpaceElevator : MonoBehaviour
 		return go;
 	}
 
+	/// A box collider (collision only), oriented by its half extents
+	private void SolidBox(string name, Vector3 centre, Vector3 x, Vector3 y, Vector3 z)
+	{
+		var go = new GameObject(name) { layer = gameObject.layer };
+		go.transform.SetParent(transform, false);
+		go.transform.localPosition = centre;
+		go.transform.localRotation = Quaternion.LookRotation(z, y);
+		go.AddComponent<BoxCollider>().size = new Vector3(x.magnitude * 2, y.magnitude * 2, z.magnitude * 2);
+	}
+
 	/// Collision only, not drawn (walls whose drawn parts are split between white frame and glass)
 	private void Solid(string name, Kit kit)
 	{
@@ -402,50 +456,32 @@ public class SpaceElevator : MonoBehaviour
 		anchor.Box(baseCentre + up * (BaseRoof + 0.6f), north * (half + 0.1f), east * 0.7f, up * 0.6f);
 		Part("Ribbon Anchor", anchor, _dark, false);
 
-		// The dock at geostationary height: a hub on the ribbon, a round pad facing away from the planet (the side a
-		// ship arrives from), rimmed with lights, and a glass ring of habitat round the hub. The cars' shaft runs up
-		// through the hub and the pad into the upper station's house.
+		// The dock below geostationary height: a white hub on the ribbon, a drum flaring in at its foot, carrying the
+		// top station's floor (a disc just wider than the house, its own slab) on its top. No landing pad: a ship docks
+		// at the airlock and hangs in space beside the station. The cars' shaft runs up through the hub into the house.
 		var hub = new Kit();
-		var deckTop = dock + up * PadTop;
-		var deckBottom = dock + up * 20;
-		hub.HoledDisc(deckTop, east, north, ShaftEast, ShaftNorth, PadRadius, 40, up);                  // the pad's deck
-		hub.Ring(deckBottom, east, north, 26, PadRadius, 40, -up);
-		hub.Frustum(deckBottom, deckTop, PadRadius, PadRadius, 40, north, false);
-		hub.Frustum(dock - up * 40, deckBottom, 26, 26, 24, north, false);
-		hub.Frustum(dock - up * 40, dock - up * 52, 26, 10, 24, north, false);
-		hub.HoledDisc(dock - up * 52, east, north, ShaftEast, ShaftNorth, 10, 24, -up);
-		hub.RectTube(dock - up * 52, deckTop, east, north, ShaftEast, ShaftNorth, true);
+		var floorTop = dock + up * FloorAbove;
+		var slab = floorTop - up * 0.6f;
+		var rim = HouseRadius + 0.3f;
+		BuildFloor(hub, floorTop, slab, up, east, north, rim);   // the station's floor, and the airlock chamber's
+		hub.Frustum(dock - up * (HubBottom - 8), slab, HubRadius, HubRadius, 24, north, false);
+		hub.Frustum(dock - up * HubBottom, dock - up * (HubBottom - 8), 6.5f, HubRadius, 24, north, false);
+		hub.HoledDisc(dock - up * HubBottom, east, north, ShaftEast, ShaftNorth, 6.5f, 24, -up);
+		hub.RectTube(dock - up * HubBottom, floorTop, east, north, ShaftEast, ShaftNorth, true);
 		Part("Dock", hub, _white, true);
-		var ring = new Kit();
-		ring.Frustum(dock - up * 25, dock - up * 5, 55, 55, 40, north);
-		Part("Dock Habitat", ring, _glass, false);
-		var spokes = new Kit();
-		for (var k = 0; k < 6; k++)
+		// A glass band round the hub's middle, like the base's
+		var band = new Kit();
+		band.Frustum(dock - up * 4, dock + up * 4, HubRadius + 0.05f, HubRadius + 0.05f, 24, north);
+		Part("Dock Glass", band, _glass, false);
+		// Marker lights round the floor's rim, so the station reads from a way off
+		var beacons = new Kit();
+		for (var k = 0; k < 12; k++)
 		{
-			var d = Quaternion.AngleAxis(k * 60, up) * north;
-			spokes.Box(dock - up * 15 + d * 40, d * 15, Vector3.Cross(up, d) * 2, up * 2);
+			var d = Quaternion.AngleAxis(k * 30 + 15, up) * north;
+			beacons.Box(slab + up * 0.3f + d * (rim + 0.05f), d * 0.08f, Vector3.Cross(up, d) * 0.5f, up * 0.15f);
 		}
 
-		Part("Dock Spokes", spokes, _white, false);
-		var padLights = new Kit();
-		for (var k = 0; k < 24; k++)
-		{
-			var d = Quaternion.AngleAxis(k * 15, up) * north;
-			padLights.Box(dock + up * 26.4f + d * 66, d * 1.2f, Vector3.Cross(up, d) * 1.2f, up * 0.4f);
-		}
-
-		// A landing ring laid on the deck, and a small circle round the station's house at its heart
-		for (var k = 0; k < 40; k++)
-		{
-			var d0 = Quaternion.AngleAxis(k * 9, up) * north;
-			var d1 = Quaternion.AngleAxis((k + 1) * 9, up) * north;
-			foreach (var (inner, outer) in new[] { (42f, 45f), (HouseRadius + 2, HouseRadius + 4) })
-			{
-				padLights.Quad(dock + up * 26.05f + d0 * inner, dock + up * 26.05f + d0 * outer, dock + up * 26.05f + d1 * outer,
-					dock + up * 26.05f + d1 * inner, up);
-			}
-		}
-		Part("Dock Lights", padLights, _accent, false);
+		Part("Dock Lights", beacons, _accent, false);
 
 		// The counterweight: a dark mass at the ribbon's end
 		var weight = new Kit();
@@ -457,6 +493,188 @@ public class SpaceElevator : MonoBehaviour
 		// and only the ribbon goes on up through its roof
 		BuildStation(0, "Base", up * StopFloor(0), up, east, north, ShaftEast + 0.1f, ShaftNorth + 0.1f);
 		BuildStation(1, "Top", up * StopFloor(1), up, east, north, 0.6f, half + 0.2f);
+		BuildAirlock(up * StopFloor(1), up, east, north);
+	}
+
+	/// The top station's floor slab: a disc just wider than the house with a tongue out under the airlock chamber, as
+	/// one piece with one top face. It's one piece for the astronaut's sake: a floor made of a disc and a separate
+	/// chamber slab left the disc's rim face buried inside the slab with its top edge at floor height, and a capsule
+	/// sunk a few millimetres into the floor there took a sideways contact from that hidden face, which the walking
+	/// controller reads as a wall, and stuck at the seam. So the outline goes round the rim and out round the chamber,
+	/// with the top, the underside and the edge built from that one outline
+	private static void BuildFloor(Kit kit, Vector3 top, Vector3 bottom, Vector3 up, Vector3 east, Vector3 north, float rim)
+	{
+		const int sides = 24;
+		const float half = AirlockHalf + 0.1f;      // the chamber's walls stand on the tongue's edges
+		const float end = AirlockFar + 0.1f;        // its end wall too
+		var angles = new List<float>();
+		for (var k = 0; k < sides; k++) angles.Add(2 * Mathf.PI * k / sides);
+		// The outline's corners: where the tongue's sides leave the rim, and the tongue's far corners
+		var leave = Mathf.Sqrt(rim * rim - half * half);
+		foreach (var x in new[] { half, -half })
+		{
+			angles.Add(Mathf.Atan2(leave, x));
+			angles.Add(Mathf.Atan2(end, x));
+		}
+
+		angles.Sort();
+		// The outline: the rim, except where a ray from the centre leaves through the tongue's end or sides first
+		Vector3 Outer(float a)
+		{
+			var c = Mathf.Cos(a);
+			var s = Mathf.Sin(a);
+			var r = rim;
+			if (s > 1e-5f)
+			{
+				var atEnd = end / s;
+				if (Mathf.Abs(c) * atEnd <= half + 1e-4f) r = Mathf.Max(r, atEnd);
+				else if (Mathf.Abs(c) > 1e-5f)
+				{
+					var atSide = half / Mathf.Abs(c);
+					if (s * atSide >= leave - 1e-4f) r = Mathf.Max(r, atSide);
+				}
+			}
+
+			return (east * c + north * s) * r;
+		}
+
+		Vector3 Hole(float a)
+		{
+			var c = Mathf.Cos(a);
+			var s = Mathf.Sin(a);
+			var t = Mathf.Min(Mathf.Abs(c) > 1e-5f ? ShaftEast / Mathf.Abs(c) : float.MaxValue, Mathf.Abs(s) > 1e-5f ? ShaftNorth / Mathf.Abs(s) : float.MaxValue);
+			return (east * c + north * s) * t;
+		}
+
+		// The shaft's corners keep the hole's edges straight
+		var corner = Mathf.Atan2(ShaftNorth, ShaftEast);
+		var withHole = new List<float>(angles) { corner, Mathf.PI - corner, Mathf.PI + corner, 2 * Mathf.PI - corner };
+		withHole.Sort();
+		for (var k = 0; k < withHole.Count; k++)
+		{
+			var a0 = withHole[k];
+			var a1 = k + 1 < withHole.Count ? withHole[k + 1] : withHole[0] + 2 * Mathf.PI;
+			if (a1 - a0 < 1e-5f) continue;
+			kit.Quad(top + Hole(a0), top + Outer(a0), top + Outer(a1), top + Hole(a1), up);
+		}
+
+		for (var k = 0; k < angles.Count; k++)
+		{
+			var a0 = angles[k];
+			var a1 = k + 1 < angles.Count ? angles[k + 1] : angles[0] + 2 * Mathf.PI;
+			if (a1 - a0 < 1e-5f) continue;
+			var o0 = Outer(a0);
+			var o1 = Outer(a1);
+			var mid = Vector3.ProjectOnPlane(o0 + o1, up);
+			kit.Quad(bottom + o0, top + o0, top + o1, bottom + o1, mid);   // the edge
+			var d0 = (east * Mathf.Cos(a0) + north * Mathf.Sin(a0)) * HubRadius;
+			var d1 = (east * Mathf.Cos(a1) + north * Mathf.Sin(a1)) * HubRadius;
+			kit.Quad(bottom + d0, bottom + o0, bottom + o1, bottom + d1, -up);   // the underside, out from the hub
+		}
+	}
+
+	/// The top station's airlock: a short glass chamber sticking out from the house's north doorway, past the floor's
+	/// rim into space, at the house's floor level, with the port in its end wall. The collar's floor is level with the
+	/// chamber's, so a docked ship's iris door stands 1 m over the floor, and the ship hangs out beyond the end wall
+	/// with nothing under it. The chamber's floor is the station's own slab (see BuildFloor)
+	private void BuildAirlock(Vector3 floor, Vector3 up, Vector3 east, Vector3 north)
+	{
+		var white = new Kit();
+		var glass = new Kit();
+		var solid = new Kit();
+		const float half = AirlockHalf;
+		const float top = AirlockTop;
+		const float near = AirlockNear;
+		const float far = AirlockFar;
+		const float length = far - near;
+		const float midN = (near + far) / 2;
+		Vector3 At(float e, float n, float h) => floor + east * e + north * n + up * h;
+
+		// The side walls: white below and above a band of glass, like the house's, with white posts along them
+		foreach (var s in new[] { 1f, -1f })
+		{
+			var x = s * half;
+			white.Box(At(x, midN, 0.4f), north * length / 2, up * 0.4f, east * 0.1f);
+			glass.Box(At(x, midN, (0.8f + top - 0.6f) / 2), north * length / 2, up * (top - 0.6f - 0.8f) / 2, east * 0.05f);
+			white.Box(At(x, midN, top - 0.3f), north * length / 2, up * 0.3f, east * 0.1f);
+			solid.Box(At(x, midN, top / 2), north * length / 2, up * top / 2, east * 0.1f);
+			for (var n = near + 2.25f; n < far - 0.5f; n += 2.25f) white.Box(At(x, n, top / 2), north * 0.08f, up * top / 2, east * 0.12f);
+		}
+
+		// The roof. The chamber's inner end is the house's own wall, with its north doorway; its floor is the station's
+		// slab, which reaches out under it
+		foreach (var kit in new[] { white, solid })
+		{
+			kit.Box(At(0, midN, top + 0.2f), east * (half + 0.1f), up * 0.2f, north * (length / 2 + 0.1f));
+		}
+
+		// The end wall, with the round opening the collar slides out through
+		RoundHoledWall(white, At(0, far, AirlockAxis), east, up, north, half, AirlockAxis, top - AirlockAxis, AirlockPort.OpeningRadius, 0.1f);
+		RoundHoledWall(solid, At(0, far, AirlockAxis), east, up, north, half, AirlockAxis, top - AirlockAxis, AirlockPort.OpeningRadius, 0.1f);
+
+		Part("Top Airlock", white, _white, false);
+		Part("Top Airlock Glass", glass, _clear, false);
+		Solid("Top Airlock Walls", solid);
+
+		// The port, facing out along the chamber (north), its floor level with the station's
+		var local = At(0, far, AirlockAxis);
+		var facing = Quaternion.LookRotation(north, up);
+		var go = new GameObject("Top Airlock Port") { layer = gameObject.layer };
+		go.transform.SetParent(transform, false);
+		go.transform.localPosition = local;
+		go.transform.localRotation = facing;
+		Port = go.AddComponent<AirlockPort>();
+		Port.portName = "Elevator airlock";
+		Port.Setup(RotatingFrame.Of(_body), local, facing, _white, _glass, _dark);
+		// The station's air: the chamber and the house
+		Port.AddInteriorBox(At(0, midN, top / 2), facing, new Vector3(half, top / 2, length / 2));
+		Port.AddInteriorCylinder(floor, up, HouseRadius, HouseHeight);
+	}
+
+	/// A slab of wall (half width halfE along e, from below under the centre to above over it, thick along n) with a
+	/// round hole of radius r at its centre, the hole lined
+	private static void RoundHoledWall(Kit kit, Vector3 centre, Vector3 e, Vector3 u, Vector3 n, float halfE, float below, float above, float r, float thick)
+	{
+		const int sides = 24;
+		var angles = new List<float>();
+		for (var k = 0; k < sides; k++) angles.Add(2 * Mathf.PI * k / sides);
+		foreach (var (x, y) in new[] { (halfE, above), (-halfE, above), (-halfE, -below), (halfE, -below) })
+		{
+			var a = Mathf.Atan2(y, x);
+			angles.Add(a < 0 ? a + 2 * Mathf.PI : a);
+		}
+
+		angles.Sort();
+		Vector3 Edge(float a)
+		{
+			var c = Mathf.Cos(a);
+			var s = Mathf.Sin(a);
+			var t = Mathf.Min(c > 1e-5f ? halfE / c : c < -1e-5f ? halfE / -c : float.MaxValue, s > 1e-5f ? above / s : s < -1e-5f ? below / -s : float.MaxValue);
+			return (e * c + u * s) * t;
+		}
+
+		Vector3 Rim(float a) => (e * Mathf.Cos(a) + u * Mathf.Sin(a)) * r;
+		foreach (var side in new[] { 1f, -1f })
+		{
+			var face = centre + n * (side * thick);
+			for (var k = 0; k < angles.Count; k++)
+			{
+				var a0 = angles[k];
+				var a1 = k + 1 < angles.Count ? angles[k + 1] : angles[0] + 2 * Mathf.PI;
+				if (a1 - a0 < 1e-5f) continue;
+				kit.Quad(face + Rim(a0), face + Edge(a0), face + Edge(a1), face + Rim(a1), n * side);
+			}
+		}
+
+		// The hole's lining, facing in
+		for (var k = 0; k < angles.Count; k++)
+		{
+			var a0 = angles[k];
+			var a1 = k + 1 < angles.Count ? angles[k + 1] : angles[0] + 2 * Mathf.PI;
+			if (a1 - a0 < 1e-5f) continue;
+			var d = Rim((a0 + a1) / 2);
+			kit.Quad(centre + n * thick + Rim(a0), centre - n * thick + Rim(a0), centre - n * thick + Rim(a1), centre + n * thick + Rim(a1), -d);
+		}
 	}
 
 	/// A ramp on the base's east side from the ground up to the top of its drum (8 m up), as long as it needs to be to
@@ -498,10 +716,30 @@ public class SpaceElevator : MonoBehaviour
 		Part("Base Ramp", ramp, _white, true);
 	}
 
-	/// A station: a round glass house round the ribbon with doorways east and west, and inside it a glass screen round
-	/// the cars' shaft with a sliding door for each car, and beside each door a panel to call the car
+	/// A station: a round glass house round the ribbon with doorways east and west (and north at the top, into the
+	/// airlock's chamber), and inside it a glass screen round the cars' shaft with a sliding door for each car, and
+	/// beside each door a panel to call the car
+	/// The stations' and cars' lamps: a cool white like their lit strips, no shadows
+	private static readonly Color LampColour = new(0.86f, 0.95f, 1f);
+
+	/// A real light at a lamp: a point light, local to its parent
+	private void Lamp(string name, Transform parent, Vector3 localPosition, float range, float intensity)
+	{
+		var go = new GameObject(name) { layer = gameObject.layer };
+		go.transform.SetParent(parent, false);
+		go.transform.localPosition = localPosition;
+		var light = go.AddComponent<Light>();
+		light.type = LightType.Point;
+		light.color = LampColour;
+		light.range = range;
+		light.intensity = intensity;
+		light.shadows = LightShadows.None;
+	}
+
 	private void BuildStation(int stop, string name, Vector3 floor, Vector3 up, Vector3 east, Vector3 north, float roofHoleEast, float roofHoleNorth)
 	{
+		// The top station's north panel is a doorway too, into its airlock's chamber
+		var northDoor = stop == 1;
 		var white = new Kit();
 		var glass = new Kit();
 		var solid = new Kit();
@@ -521,7 +759,7 @@ public class SpaceElevator : MonoBehaviour
 			var mid = (p0 + p1) / 2;
 			var along = (p1 - p0) / 2 * 1.03f;
 			var thick = (d0 + d1).normalized * 0.1f;
-			if (k == 0 || k == panels / 2)
+			if (k == 0 || k == panels / 2 || (northDoor && k == panels / 4))
 			{
 				white.Box(mid + up * (doorHeight + h) / 2, along, up * (h - doorHeight) / 2, thick);
 				solid.Box(mid + up * (doorHeight + h) / 2, along, up * (h - doorHeight) / 2, thick);
@@ -554,7 +792,12 @@ public class SpaceElevator : MonoBehaviour
 			white.Box(foot + up * (y0 + 0.08f), alongHalf, up * 0.08f, thickHalf);
 			screens.Box(foot + up * (y0 + 0.16f + y1 - 0.3f) / 2, alongHalf, up * (y1 - 0.3f - y0 - 0.16f) / 2, thickHalf * 0.6f);
 			white.Box(foot + up * (y1 - 0.15f), alongHalf, up * 0.15f, thickHalf);
-			solid.Box(foot + up * (y0 + y1) / 2, alongHalf, up * (y1 - y0) / 2, thickHalf);
+			// A box collider, not a piece of the walls' mesh: the cars come up the shaft past these at speed, with a
+			// rider whose head passes within a metre or two of their feet, and against a triangle mesh on a body
+			// moving several metres a physics step PhysX's speculative sweep handed back bogus contacts with the
+			// rider's capsule buried metres deep in a screen still five metres above them, and shoved them off the
+			// car's floor at up to 18 m/s; a convex box gets a proper swept test
+			SolidBox($"{name} Station Screen", foot + up * (y0 + y1) / 2, alongHalf, up * (y1 - y0) / 2, thickHalf);
 		}
 
 		const float doorHalf = 0.9f;
@@ -572,6 +815,18 @@ public class SpaceElevator : MonoBehaviour
 			Screen(floor + east * s * ex, north * doorHalf, east * 0.05f, ElevatorCar.DoorHeight, h);   // over the doorway
 		}
 
+		// Lamps under the roof: a ring of round fittings, four of them with a real light, so the house is lit at night
+		// (the day side gets the sky's light besides)
+		var fittings = new Kit();
+		for (var k = 0; k < 8; k++)
+		{
+			var d = Dir(k * 45 + 22.5f);
+			var at = floor + d * 6.5f + up * (h - 0.04f);
+			fittings.Frustum(at, at + up * 0.04f, 0.35f, 0.35f, 12, north);
+			if (k % 2 == 0) Lamp($"{name} Station Light", transform, at - up * 0.25f, 18, 1.6f);
+		}
+
+		Part($"{name} Station Lamps", fittings, _light, false);
 		Part($"{name} Station", white, _white, false);
 		Part($"{name} Station Glass", glass, _clear, false);
 		Part($"{name} Station Screens", screens, _clear, false);
@@ -706,8 +961,12 @@ public class SpaceElevator : MonoBehaviour
 		B(frame, new Vector3(0, h - 0.05f, -(d - 0.05f)), new Vector3(w, 0.05f, 0.05f));
 		B(glass, new Vector3(0, (1 + h - 0.1f) / 2, -(d - 0.05f)), new Vector3(w - 0.15f, (h - 0.1f - 1) / 2, 0.02f));
 
-		// Lamps along the roof's rim (emissive strips only: no light is cast)
-		foreach (var s in new[] { 1f, -1f }) B(lamp, new Vector3(0, h - 0.02f, s * (d - 0.35f)), new Vector3(w - 0.6f, 0.02f, 0.05f));
+		// Lamps along the roof's rim, each strip with a real light under it (so a car rising through the night is lit)
+		foreach (var s in new[] { 1f, -1f })
+		{
+			B(lamp, new Vector3(0, h - 0.02f, s * (d - 0.35f)), new Vector3(w - 0.6f, 0.02f, 0.05f));
+			Lamp("Car Light", go.transform, new Vector3(0, h - 0.3f, s * (d - 0.5f)), 8, 1.2f);
+		}
 
 		// The ride panel: a white console on the ribbon side with a lit screen
 		B(frame, new Vector3(0, 0.55f, -(d - 0.25f)), new Vector3(0.4f, 0.55f, 0.15f));

@@ -1,0 +1,1692 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Growing a Forest</title>
+<meta name="description" content="How to grow low-poly trees from a dozen numbers, plant them where a forest would put them, and draw ten thousand of them in real time in Unity. A tutorial with live demos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f4f6ef;
+    --surface: #ffffff;
+    --surface-2: #e8eedf;
+    --ink: #1c2418;
+    --muted: #55634b;
+    --faint: #86927c;
+    --line: #d3dcc7;
+    --accent: #2f7d32;
+    --accent-ink: #ffffff;
+    --warm: #a4532e;
+    --code-bg: #1b2419;
+    --code-ink: #e6ecdd;
+    --code-comment: #8fa384;
+    --callout: #eaf1e0;
+    --diagram-fill: #ffffff;
+    --sky-top: #a9cdea;
+    --sky-bottom: #e3eef5;
+    --ground: #8fb46a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #0f1410;
+      --surface: #161d17;
+      --surface-2: #1f2a20;
+      --ink: #e6ecdd;
+      --muted: #a4b39a;
+      --faint: #6f7d68;
+      --line: #2a372b;
+      --accent: #8fd18a;
+      --accent-ink: #0f1410;
+      --warm: #f0b98f;
+      --code-bg: #0b100c;
+      --code-ink: #dbe4d0;
+      --code-comment: #7d907a;
+      --callout: #18211a;
+      --diagram-fill: #1f2a20;
+      --sky-top: #16283a;
+      --sky-bottom: #2b4055;
+      --ground: #3f6b3a;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0f1410; --surface: #161d17; --surface-2: #1f2a20; --ink: #e6ecdd; --muted: #a4b39a; --faint: #6f7d68;
+    --line: #2a372b; --accent: #8fd18a; --accent-ink: #0f1410; --warm: #f0b98f; --code-bg: #0b100c; --code-ink: #dbe4d0;
+    --code-comment: #7d907a; --callout: #18211a; --diagram-fill: #1f2a20; --sky-top: #16283a; --sky-bottom: #2b4055; --ground: #3f6b3a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 17px;
+    line-height: 1.65;
+    padding-inline: 16px;
+    padding-block: 0 80px;
+  }
+  .page { max-width: 1040px; margin: 0 auto; }
+  .col { max-width: 680px; margin: 0 auto; }
+  h1, h2, h3 { font-family: "Bricolage Grotesque", "IBM Plex Sans", system-ui, sans-serif; text-wrap: balance; line-height: 1.1; margin: 0; }
+  h1 { font-size: clamp(2.6rem, 7vw, 4.6rem); font-weight: 800; letter-spacing: -0.02em; }
+  h2 { font-size: clamp(1.6rem, 3.6vw, 2.2rem); font-weight: 700; margin-top: 3.2rem; margin-bottom: 0.9rem; }
+  h3 { font-size: 1.2rem; font-weight: 700; margin-top: 2rem; margin-bottom: 0.5rem; }
+  p { margin: 0 0 1.05rem; }
+  a { color: var(--accent); }
+  strong { font-weight: 600; }
+  code { font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; font-size: 0.86em; background: var(--surface-2); padding: 0.08em 0.35em; border-radius: 4px; }
+  ul, ol { padding-left: 1.3rem; }
+  li { margin-bottom: 0.35rem; }
+
+  .hero { position: relative; margin-inline: -16px; margin-bottom: 2.4rem; }
+  .hero img { display: block; width: 100%; height: clamp(260px, 46vw, 520px); object-fit: cover; }
+  .hero-text { position: relative; max-width: 1040px; margin: -120px auto 0; padding-inline: 16px; }
+  .eyebrow { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin-bottom: 0.6rem; }
+  .hero h1 { color: #f6f8f0; text-shadow: 0 2px 30px rgba(5, 10, 5, 0.85); }
+  .dek { max-width: 640px; font-size: 1.15rem; color: var(--muted); margin-top: 1.4rem; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 0.85rem; color: var(--faint); margin-top: 1rem; }
+
+  figure { margin: 2rem 0; }
+  figure img { display: block; width: 100%; border-radius: 10px; border: 1px solid var(--line); }
+  figcaption { font-size: 0.88rem; color: var(--muted); margin-top: 0.6rem; }
+  .wide { max-width: 1040px; margin-inline: auto; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .grid-2 figure { margin: 0; }
+
+  pre { background: var(--code-bg); color: var(--code-ink); font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; font-size: 0.79rem; line-height: 1.6; padding: 16px 18px; border-radius: 10px; overflow-x: auto; margin: 1.2rem 0 1.4rem; border: 1px solid var(--line); tab-size: 4; }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  .cm { color: var(--code-comment); }
+  .file { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.74rem; color: var(--faint); margin-bottom: -0.9rem; margin-top: 1.4rem; }
+
+  .aside { background: var(--callout); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; margin: 1.6rem 0; font-size: 0.95rem; }
+  .aside .tag { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); display: block; margin-bottom: 0.3rem; }
+  .aside p:last-child { margin-bottom: 0; }
+  .said { border-left: 3px solid var(--accent); padding: 0.2rem 0 0.2rem 1rem; margin: 1.4rem 0; color: var(--muted); font-style: italic; }
+  .said cite { display: block; font-style: normal; font-size: 0.85rem; margin-top: 0.3rem; color: var(--faint); }
+  .step-num { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.8rem; color: var(--accent); display: block; margin-bottom: 0.2rem; letter-spacing: 0.06em; }
+
+  .diagram { overflow-x: auto; margin: 1.6rem 0; }
+  .diagram svg { display: block; min-width: 560px; width: 100%; height: auto; }
+  svg text { font-family: "IBM Plex Sans", system-ui, sans-serif; fill: var(--ink); }
+  svg .muted { fill: var(--muted); }
+  svg .box { fill: var(--diagram-fill); stroke: var(--line); stroke-width: 1.5; }
+  svg .box-accent { fill: var(--diagram-fill); stroke: var(--accent); stroke-width: 2; }
+  svg .arrow { stroke: var(--muted); stroke-width: 1.8; fill: none; }
+  svg .arrowhead { fill: var(--muted); }
+  svg .wood { stroke: var(--warm); stroke-linecap: round; fill: none; }
+  svg .grid-line { stroke: var(--line); stroke-width: 1; }
+  svg .leaf { fill: var(--accent); opacity: 0.55; }
+
+  .lab { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin: 2rem 0; }
+  .lab h3 { margin-top: 0; }
+  .lab canvas { display: block; width: 100%; aspect-ratio: 2 / 1; border-radius: 8px; background: var(--sky-bottom); touch-action: none; }
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 22px; margin-top: 16px; }
+  .control { display: grid; gap: 4px; }
+  .control label { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--muted); }
+  .control output { font-family: "JetBrains Mono", ui-monospace, monospace; color: var(--ink); font-variant-numeric: tabular-nums; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .lab-row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-top: 14px; font-size: 0.85rem; color: var(--faint); }
+  .lab-row label { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); cursor: pointer; }
+  .lab-row .stat { font-family: "JetBrains Mono", ui-monospace, monospace; color: var(--ink); font-variant-numeric: tabular-nums; }
+  button { font: inherit; font-size: 0.85rem; background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+  button.ghost { background: var(--surface-2); color: var(--ink); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { border-radius: 0; background: var(--surface-2); color: var(--ink); padding: 6px 11px; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  table { border-collapse: collapse; font-size: 0.9rem; margin: 1rem 0 1.4rem; width: 100%; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.82rem; }
+  ol.recap { padding-left: 1.2rem; }
+  ol.recap li { margin-bottom: 0.4rem; }
+  .refs { font-size: 0.88rem; color: var(--muted); }
+  .refs li { margin-bottom: 0.5rem; }
+  .footer { color: var(--faint); font-size: 0.85rem; margin-top: 3rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+  @media (max-width: 520px) { body { font-size: 16px; } .hero-text { margin-top: -80px; } .diagram svg { min-width: 480px; } }
+
+  /* Figure mode (?fig=name): one demo, fixed size, for the article's still images */
+  body.fig { padding: 0; background: #fff; }
+  body.fig .page > *:not(.lab.fig-target) { display: none !important; }
+  body.fig .lab.fig-target { position: fixed; left: 0; top: 0; width: 960px; height: 480px; margin: 0; padding: 0; border: 0; border-radius: 0; }
+  body.fig .lab.fig-target > *:not(canvas) { display: none !important; }
+  body.fig .lab.fig-target canvas { width: 960px; height: 480px; border-radius: 0; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="hero">
+    <img src="img/hero.jpg" alt="Fair Weather from above: groves of pines and broadleaf trees separated by open meadows, the canal alongside">
+    <div class="hero-text">
+      <div class="eyebrow">Unity · procedural meshes · a tutorial</div>
+      <h1>Growing a Forest</h1>
+      <p class="dek">How to grow low-poly trees from a dozen numbers, plant them where a forest would put them, and draw ten thousand of them without the frame rate noticing. Written for Unity developers who have built a mesh by hand at least once and would rather not build fifteen thousand.</p>
+      <div class="meta"><span>Project: Heliopause (built on Sebastian Lague's Solar System)</span><span>Companion code: unity/LowPolyTree.cs · SpaceColonisation.cs · ForestPlacement.cs · LowPolyTreeWind.shader</span></div>
+    </div>
+  </header>
+
+  <div class="col">
+    <p>Fair Weather, our ring habitat, got its first forest the usual way: pick a density for each kind of land, scatter trees on a jittered grid, done. There were 20,400 of them. Majeric looked at it and said what everyone says about their first procedural forest:</p>
+    <div class="said"><p>&ldquo;The sheer volume of trees makes it look cluttered. This is an engineered space; it's meant to look intentional.&rdquo;</p><cite>Majeric</cite></div>
+    <p>Halving the density didn't fix it. Scattered trees look scattered at any density. What fixed it was noticing that a forest is three separate problems wearing one coat: <strong>what one tree looks like</strong>, <strong>where the trees stand</strong>, and <strong>how you draw all of them</strong>. Each has a small, well-understood answer. This article gives you all three, with the code we use, a set of companion scripts you can drop into a Unity project, and live versions of every algorithm so you can push the numbers around yourself.</p>
+    <p>It leans on the literature where the literature is good: Weber and Penn's parametric trees (1995), Runions's space colonisation (2007), Bridson's Poisson-disc sampling (2007), Deussen's plant ecosystems (1998), Wesley Kerr's forest seeding, and the Crysis vegetation chapter of <em>GPU Gems 3</em>. The references are at the end. Nothing here needs a shader you haven't written before, and the tree code is plain C# with a <code>List&lt;Vector3&gt;</code>.</p>
+
+    <h2>The plan, in one picture</h2>
+    <p>Everything splits into work done <strong>once</strong> (or once per chunk of world) and work done <strong>every frame</strong>. Keep them apart and the frame budget takes care of itself.</p>
+    <ol class="recap">
+      <li><strong>One tree.</strong> Numbers describe a species; a recursion grows a skeleton of sticks; a mesh builder wraps the sticks in five-sided tubes and hangs a blob of leaves on every twig. Two or three seeds per species is a whole forest's worth of variety.</li>
+      <li><strong>The forest.</strong> A placement algorithm decides where trunks stand: evenly spaced, in groves, in rows, seeded outwards from a few old trees. Rules from the ground (slope, water, what people built) thin it.</li>
+      <li><strong>Drawing it.</strong> The positions become matrices. Instancing draws the full mesh near the camera, a 60-triangle stand-in further out, and one merged mesh of little canopies per chunk beyond that. Shadows and colliders exist only where anyone can tell.</li>
+    </ol>
+  </div>
+
+  <div class="diagram wide" role="img" aria-label="Pipeline: species numbers feed a skeleton grower and a mesh builder once; a placement algorithm plus ground rules produce positions once per chunk; every frame an instanced renderer sorts positions into near, far and merged tiers and draws them.">
+    <svg viewBox="0 0 1000 260" xmlns="http://www.w3.org/2000/svg">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker></defs>
+      <text x="20" y="26" class="muted" font-size="13">Once per species</text>
+      <text x="360" y="26" class="muted" font-size="13">Once per chunk of world</text>
+      <text x="720" y="26" class="muted" font-size="13">Every frame, per camera</text>
+      <line x1="340" y1="12" x2="340" y2="250" class="grid-line" stroke-dasharray="4 5"/>
+      <line x1="700" y1="12" x2="700" y2="250" class="grid-line" stroke-dasharray="4 5"/>
+
+      <rect x="20" y="48" width="140" height="70" rx="10" class="box"/>
+      <text x="90" y="78" text-anchor="middle" font-size="14" font-weight="600">TreeSettings</text>
+      <text x="90" y="98" text-anchor="middle" class="muted" font-size="12">a dozen numbers</text>
+      <rect x="180" y="48" width="140" height="70" rx="10" class="box-accent"/>
+      <text x="250" y="78" text-anchor="middle" font-size="14" font-weight="600">TreeSkeleton</text>
+      <text x="250" y="98" text-anchor="middle" class="muted" font-size="12">Grow(): sticks</text>
+      <rect x="100" y="160" width="140" height="70" rx="10" class="box-accent"/>
+      <text x="170" y="190" text-anchor="middle" font-size="14" font-weight="600">TreeMesh</text>
+      <text x="170" y="210" text-anchor="middle" class="muted" font-size="12">tubes + blobs, ~1,300 tris</text>
+      <path d="M160,83 L180,83" class="arrow" marker-end="url(#ah)"/>
+      <path d="M250,118 L250,140 L170,140 L170,160" class="arrow" marker-end="url(#ah)"/>
+
+      <rect x="360" y="48" width="150" height="70" rx="10" class="box-accent"/>
+      <text x="435" y="78" text-anchor="middle" font-size="14" font-weight="600">Placement</text>
+      <text x="435" y="98" text-anchor="middle" class="muted" font-size="12">grid · Poisson · groves · seeding</text>
+      <rect x="530" y="48" width="150" height="70" rx="10" class="box"/>
+      <text x="605" y="78" text-anchor="middle" font-size="14" font-weight="600">Ground rules</text>
+      <text x="605" y="98" text-anchor="middle" class="muted" font-size="12">slope, water, paths, climate</text>
+      <rect x="445" y="160" width="150" height="70" rx="10" class="box"/>
+      <text x="520" y="190" text-anchor="middle" font-size="14" font-weight="600">Instances</text>
+      <text x="520" y="210" text-anchor="middle" class="muted" font-size="12">prototype, position, yaw, scale</text>
+      <path d="M435,118 L435,140 L520,140 L520,160" class="arrow" marker-end="url(#ah)"/>
+      <path d="M605,118 L605,140 L520,140" class="arrow"/>
+
+      <rect x="720" y="48" width="260" height="70" rx="10" class="box-accent"/>
+      <text x="850" y="72" text-anchor="middle" font-size="14" font-weight="600">Instanced renderer</text>
+      <text x="850" y="92" text-anchor="middle" class="muted" font-size="12">cull chunks · sort by distance</text>
+      <text x="850" y="108" text-anchor="middle" class="muted" font-size="12">near mesh · stand-in · merged canopies</text>
+      <rect x="720" y="160" width="120" height="70" rx="10" class="box"/>
+      <text x="780" y="190" text-anchor="middle" font-size="14" font-weight="600">Shadows</text>
+      <text x="780" y="210" text-anchor="middle" class="muted" font-size="12">near trees only</text>
+      <rect x="860" y="160" width="120" height="70" rx="10" class="box"/>
+      <text x="920" y="190" text-anchor="middle" font-size="14" font-weight="600">Colliders</text>
+      <text x="920" y="210" text-anchor="middle" class="muted" font-size="12">trunks near the player</text>
+      <path d="M595,195 L610,195 L610,140 L850,140 L850,118" class="arrow" marker-end="url(#ah)"/>
+      <path d="M240,195 L445,195" class="arrow" marker-end="url(#ah)"/>
+      <text x="342" y="188" text-anchor="middle" class="muted" font-size="11">one mesh per prototype</text>
+    </svg>
+  </div>
+
+  <div class="col">
+    <h2>Trees, for people who build meshes</h2>
+    <p>You don't need botany to make a convincing tree, but five facts from it save a lot of fiddling with sliders. They come from the plant-modelling literature (the td-grafik talk in the references is a good compact source) and every good tree generator encodes them somewhere.</p>
+    <ul>
+      <li><strong>A tree grows from buds.</strong> The <strong>apical</strong> bud at the end of a stem carries it on; <strong>lateral</strong> buds along it start side branches. The points where side branches leave are <strong>nodes</strong>; the stretches between are <strong>internodes</strong>. In code: a stick has children hung along it at fractions of its length.</li>
+      <li><strong>Two habits.</strong> <strong>Monopodial</strong> trees keep a dominant trunk with weaker side branches (pines, firs: cones). <strong>Sympodial</strong> trees let the branches take over, so the trunk dissolves into the crown (oaks, maples: domes). The parametric generator below does monopodial by default; the space-colonisation one comes out sympodial.</li>
+      <li><strong>Da Vinci's rule.</strong> Leonardo observed that the cross-section of a branch equals the sum of its children's: <code>d² = d₁² + d₂²</code>. Eloy (2011) showed why: it makes every branch equally likely to snap in the wind. Trees are <em>not</em> fractals once thickness counts, and a generator that ignores this gives you twigs as fat as branches.</li>
+      <li><strong>The golden angle.</strong> Successive branches and leaves round a stem turn by about 137.5°, the angle that never lines up with itself, so each new one shades the ones below as little as possible. Use it for the turn between children and you get a spiral that never looks like a spoke wheel.</li>
+      <li><strong>Tropism.</strong> Growth bends towards light (up) and away from weight (down), and with a prevailing wind, sideways. One vector nudging every segment's direction does it.</li>
+    </ul>
+  </div>
+
+  <div class="diagram wide" role="img" aria-label="Three sketches: a stem with apical and lateral buds, nodes and internodes; a monopodial cone beside a sympodial dome; and a fork where the parent's area equals the sum of the children's.">
+    <svg viewBox="0 0 1000 250" xmlns="http://www.w3.org/2000/svg">
+      <text x="120" y="24" text-anchor="middle" class="muted" font-size="13">Buds, nodes, internodes</text>
+      <path d="M120,235 L120,60" class="wood" stroke-width="6"/>
+      <circle cx="120" cy="56" r="6" fill="var(--accent)"/>
+      <text x="134" y="60" font-size="12">apical bud</text>
+      <path d="M120,190 L70,150" class="wood" stroke-width="4"/>
+      <path d="M120,150 L170,115" class="wood" stroke-width="4"/>
+      <path d="M120,110 L80,85" class="wood" stroke-width="3.5"/>
+      <circle cx="120" cy="190" r="4" fill="var(--warm)"/><circle cx="120" cy="150" r="4" fill="var(--warm)"/><circle cx="120" cy="110" r="4" fill="var(--warm)"/>
+      <text x="130" y="176" font-size="12" class="muted">node</text>
+      <text x="130" y="133" font-size="12" class="muted">internode</text>
+      <circle cx="70" cy="150" r="5" fill="var(--accent)"/><circle cx="170" cy="115" r="5" fill="var(--accent)"/>
+      <text x="20" y="145" font-size="12">lateral bud</text>
+
+      <text x="470" y="24" text-anchor="middle" class="muted" font-size="13">Monopodial (cone) · sympodial (dome)</text>
+      <path d="M380,235 L380,60" class="wood" stroke-width="6"/>
+      <path d="M380,200 L325,170 M380,200 L435,170 M380,160 L340,140 M380,160 L420,140 M380,120 L352,108 M380,120 L408,108 M380,90 L364,82 M380,90 L396,82" class="wood" stroke-width="3"/>
+      <path d="M330,175 L440,175 L380,60 Z" class="leaf"/>
+      <path d="M560,235 L560,170 L520,120 L495,90 M560,170 L600,125 L630,95 M520,120 L500,105 M600,125 L615,95 M560,170 L560,110 L545,80" class="wood" stroke-width="5"/>
+      <ellipse cx="560" cy="105" rx="80" ry="55" class="leaf"/>
+
+      <text x="820" y="24" text-anchor="middle" class="muted" font-size="13">Da Vinci: d² = d₁² + d₂²</text>
+      <path d="M820,235 L820,150" class="wood" stroke-width="20"/>
+      <path d="M820,150 L770,80" class="wood" stroke-width="15"/>
+      <path d="M820,150 L880,85" class="wood" stroke-width="13"/>
+      <circle cx="920" cy="200" r="20" fill="none" stroke="var(--warm)" stroke-width="2"/>
+      <circle cx="960" cy="180" r="15" fill="none" stroke="var(--warm)" stroke-width="2"/>
+      <circle cx="960" cy="222" r="13" fill="none" stroke="var(--warm)" stroke-width="2"/>
+      <text x="920" y="245" text-anchor="middle" font-size="11" class="muted">area = area + area</text>
+    </svg>
+  </div>
+
+  <div class="col">
+    <div class="aside"><span class="tag">The one rule that matters</span><p>A tree is <strong>one recursion</strong>. A branch is a smaller trunk with a different set of numbers; a twig is a smaller branch. Write the code that grows one stick and hangs children on it, give each level its own numbers, and every species is a different table of values, not a different program.</p></div>
+
+    <h2><span class="step-num">Step 1</span>A skeleton from numbers</h2>
+    <p>Weber and Penn's 1995 paper describes a tree entirely by numbers, level by level: how long each level's stems are as a share of their parent, how many children a stem has, the angle they leave at, how much a stem curves. Blender's Sapling add-on is this model; so is Arbaro; so, with fewer parameters, is <code>TreeSkeleton</code> in the companion code. The output is not a mesh yet. It is a list of <code>Bone</code>s: a start, an end, a radius at each, and a level. Keeping the skeleton separate from the mesh is what lets you test it, draw it as lines, and skin it three different ways for three levels of detail.</p>
+    <p class="file">unity/LowPolyTree.cs</p>
+    <pre><code>public struct Bone
+{
+	public Vector3 Start, End;
+	public float RadiusStart, RadiusEnd;
+	public int Level;      <span class="cm">// 0 trunk, 1 branches, 2 twigs</span>
+	public int Parent;
+	public bool Tip;       <span class="cm">// a twig's last piece: a canopy blob hangs here</span>
+}
+
+<span class="cm">// One stick of one level, as a run of straight segments, with its children hung along it.</span>
+private static void GrowStick(List&lt;Bone&gt; bones, TreeSettings s, System.Random rng, int level, int parent,
+	Vector3 start, Vector3 direction, float length, float radius, float parentLength)
+{
+	var lastLevel = level == s.levels - 1;
+	var segmentLength = length / s.segments;
+	var bendPerSegment = Get(s.curve, level) / s.segments;
+	var childCount = lastLevel ? 0 : Get(s.branches, level + 1);
+	var childRatio = Get(s.lengthRatio, level + 1);
+	var childRadius = radius * Mathf.Pow(childRatio, s.ratioPower);   <span class="cm">// step 2</span>
+	var bare = level == 0 ? s.baseSize : 0.1f;                         <span class="cm">// no branches on the lowest part</span>
+	var rotation = (float)rng.NextDouble() * 360;
+	var side = Vector3.Cross(direction, Mathf.Abs(direction.y) &lt; 0.9f ? Vector3.up : Vector3.right).normalized;
+
+	for (var k = 0; k &lt; s.segments; k++)
+	{
+		<span class="cm">// Bend: a little each segment, round a random sideways axis, then a pull along the tropism</span>
+		var bendAxis = Quaternion.AngleAxis((float)rng.NextDouble() * 360, direction) * side;
+		direction = Quaternion.AngleAxis(bendPerSegment, bendAxis) * direction;
+		direction = (direction + s.tropism).normalized;
+
+		var end = start + direction * segmentLength;
+		bones.Add(new Bone { Start = start, End = end, Level = level, Parent = parent, /* radii... */ });
+		var index = bones.Count - 1;
+
+		<span class="cm">// Children: the stick's share of them, spread along this segment above the bare part</span>
+		for (var c = 0; c &lt; childCount; c++)
+		{
+			var along = bare + (1 - bare) * (c + 0.5f) / childCount;
+			if (along &lt; t0 || along &gt;= t1) continue;
+			var at = Vector3.Lerp(start, end, Mathf.InverseLerp(t0, t1, along));
+			rotation += s.rotate;                                       <span class="cm">// 137.5°, the golden angle</span>
+			var down = Get(s.downAngle, level + 1) + ((float)rng.NextDouble() - 0.5f) * 2 * s.downAngleVariation;
+			var around = Quaternion.AngleAxis(rotation, direction) * side;
+			var childDirection = Quaternion.AngleAxis(down, Vector3.Cross(direction, around)) * direction;
+			<span class="cm">// Children near the tip are shorter, so the level's silhouette tapers</span>
+			var childLength = length * childRatio * Mathf.Lerp(1, 0.5f, Mathf.InverseLerp(bare, 1, along));
+			GrowStick(bones, s, rng, level + 1, index, at, childDirection, childLength, childRadius, length);
+		}
+
+		start = end;
+		parent = index;
+	}
+}</code></pre>
+    <p>Three lines carry most of the look. <code>rotation += s.rotate</code> with the golden angle spreads children round the stem so no two shade each other. <code>childLength</code> shrinking towards the tip is what turns a bottle brush into a cone or a dome; Weber and Penn call this the <em>shape</em> and give it a table of curves, but one <code>Lerp</code> gets you most of the way. And the tropism vector added to <code>direction</code> every segment is the difference between a tree and a coat stand: <code>(0, 0.15, 0)</code> lifts the branch tips towards the light, <code>(0, -0.3, 0)</code> makes a willow.</p>
+    <p>The random numbers all come from one <code>System.Random</code> seeded from <code>settings.seed</code>. Same seed, same tree, on any machine, forever. That matters later, when the forest expects prototype 3 to still be prototype 3 after you rebuild.</p>
+  </div>
+
+  <section class="lab wide" id="lab-tree" aria-labelledby="tree-title">
+    <h3 id="tree-title">Try it: grow a tree from numbers</h3>
+    <p style="color:var(--muted);font-size:0.95rem">The same recursion as the C#, ported line for line (the constants match). Drag to turn it. <em>Skeleton</em> shows the bones; <em>Mesh</em> skins them as steps 2 and 3 do. The triangle count is what Unity would draw.</p>
+    <canvas id="tree" width="960" height="480" aria-label="A low-poly tree, turning slowly"></canvas>
+    <div class="lab-row">
+      <span class="seg" role="group" aria-label="View">
+        <button id="tree-skel" aria-pressed="false">Skeleton</button><button id="tree-mesh" aria-pressed="true">Mesh</button>
+      </span>
+      <span class="seg" role="group" aria-label="Detail">
+        <button id="tree-full" aria-pressed="true">Full</button><button id="tree-coarse" aria-pressed="false">Coarser</button>
+      </span>
+      <label><input type="checkbox" id="tree-wind"> Wind (step 8)</label>
+      <label><input type="checkbox" id="tree-spin" checked> Turn</label>
+      <button class="ghost" id="tree-reseed">New seed</button>
+      <span>Triangles: <span class="stat" id="tree-tris">0</span></span>
+      <span>Bones: <span class="stat" id="tree-bones">0</span></span>
+    </div>
+    <div class="controls" id="tree-controls"></div>
+  </section>
+
+  <div class="col">
+    <figure><img src="img/step1_skeleton.png" alt="A tree skeleton drawn as coloured sticks: a thick trunk, six branches, and twigs in a spiral round each"><figcaption><em>After step 1:</em> the skeleton alone. Three levels, six branches on the trunk, four twigs on each branch, the golden angle between them. It already reads as a tree, which is the point of doing the skeleton first.</figcaption></figure>
+
+    <h2><span class="step-num">Step 2</span>Thickness, and five-sided tubes</h2>
+    <p>The radius of each child is its parent's radius times <code>(child length / parent length)</code> to the power <code>ratioPower</code>. That is Weber and Penn's <em>RatioPower</em>, and it is da Vinci's rule in disguise: with children of equal length and power 1, the cross-sections add up; higher powers thin the twigs faster. We use 1.2. A tree with power 2 looks like it was drawn by a child, all trunk; power 0.8 looks like coral.</p>
+    <p>Then the mesh. Every bone becomes a tapered tube with <code>sides</code> faces, and every face gets its <em>own four vertices</em>. Sharing vertices between faces would make Unity average the normals and shade the tube smooth, which is the look you are trying not to have. Five sides read as round under flat shading; twigs get three, because at their size nobody can count.</p>
+    <p class="file">unity/LowPolyTree.cs</p>
+    <pre><code><span class="cm">/// A tapered tube round a bone: sides quads, each with its own four vertices and a flat normal</span>
+private static void Tube(Bone bone, int sides, Color colour)
+{
+	var axis = bone.Direction;
+	var side = Vector3.Cross(axis, Mathf.Abs(axis.y) &lt; 0.9f ? Vector3.up : Vector3.right).normalized;
+	var other = Vector3.Cross(axis, side);
+	for (var k = 0; k &lt; sides; k++)
+	{
+		var a0 = 2 * Mathf.PI * k / sides;
+		var a1 = 2 * Mathf.PI * (k + 1) / sides;
+		var d0 = side * Mathf.Cos(a0) + other * Mathf.Sin(a0);
+		var d1 = side * Mathf.Cos(a1) + other * Mathf.Sin(a1);
+		Quad(bone.Start + d0 * bone.RadiusStart, bone.Start + d1 * bone.RadiusStart,
+			bone.End + d1 * bone.RadiusEnd, bone.End + d0 * bone.RadiusEnd, (d0 + d1).normalized, colour);
+	}
+}</code></pre>
+    <p>Colour goes in the vertex colour, not a texture. One material, no UV unwrapping, and a species recolour is a number. Fair Weather's far stand-ins and merged canopies use exactly this (the instanced shader multiplies by vertex colour when <code>_UseVertexColour</code> is on).</p>
+    <p>The budget, per tree, with the default settings:</p>
+    <table>
+      <tr><th>Part</th><th>Count</th><th>Sides</th><th class="num">Triangles</th></tr>
+      <tr><td>Trunk</td><td>4 segments</td><td>5</td><td class="num">40</td></tr>
+      <tr><td>Branches</td><td>6 × 4 segments</td><td>5</td><td class="num">240</td></tr>
+      <tr><td>Twigs</td><td>24 × 4 segments</td><td>3</td><td class="num">576</td></tr>
+      <tr><td>Canopy blobs (step 3)</td><td>24 icosahedra</td><td>20 faces</td><td class="num">480</td></tr>
+      <tr><td><strong>One tree</strong></td><td></td><td></td><td class="num"><strong>1,336</strong></td></tr>
+      <tr><td>Far stand-in (step 7)</td><td>hexagonal trunk + canopy</td><td>6</td><td class="num">~60</td></tr>
+      <tr><td>Merged canopy (step 7)</td><td>one 6-vertex diamond</td><td></td><td class="num">8</td></tr>
+    </table>
+    <p>Quaternius's CC0 trees, which Fair Weather actually uses, are 400 to 1,500 triangles each, so a generated tree at 1,300 is in the same class. Where the budget goes is the twigs: three quarters of it. If you need to cut, cut twig segments first (two instead of four halves them and nobody will see), then merge twig blobs into one bigger blob per branch.</p>
+
+    <figure><img src="img/step2_tubes.png" alt="The same tree skinned as flat-shaded tubes, brown, without leaves"><figcaption><em>After step 2:</em> the bare tree. Flat shading and five sides are what make it read as low-poly rather than as a cheap smooth tree.</figcaption></figure>
+
+    <h2><span class="step-num">Step 3</span>Leaves as blobs, and the pillow normals</h2>
+    <p>Leaves are the part where realism and low-poly part ways. A real crown is a hundred thousand surfaces. The td-grafik talk makes the observation that unlocks everything: past a few metres, foliage is not seen as countable leaves but as a <em>pattern with a coverage and a light distribution</em>. Keep the coverage and the shading and you can throw away the leaves. So the low-poly canopy is a handful of blobs: an icosahedron on the end of every twig, squashed and turned at random.</p>
+    <p>The blobs alone look like a bag of polygons, each facet lit on its own. The fix is a trick every foliage artist knows: point the normals not along each face but <em>away from the crown's centre</em>, as if the crown were one soft ball. The lighting then rolls across the whole canopy, bright on the sun side and dark underneath, while the polygons keep their crisp edges. Blender artists do this by transferring normals from a sphere; we compute it. <code>canopySoftness</code> blends between the two.</p>
+    <p class="file">unity/LowPolyTree.cs</p>
+    <pre><code><span class="cm">/// A canopy blob: an icosahedron squashed and turned at random, its faces flat. softness blends each face's</span>
+<span class="cm">/// own normal towards the direction out from the crown's centre (the "pillow" normals foliage is usually</span>
+<span class="cm">/// given), so the crown lights as one rounded mass instead of a bag of separately lit facets.</span>
+private static void Blob(Vector3 centre, float radius, Vector3 crown, float softness, Color colour, System.Random rng)
+{
+	var turn = Quaternion.Euler((float)rng.NextDouble() * 360, (float)rng.NextDouble() * 360, (float)rng.NextDouble() * 360);
+	var squash = new Vector3(1 + (float)rng.NextDouble() * 0.3f, 0.75f + (float)rng.NextDouble() * 0.3f, 1 + (float)rng.NextDouble() * 0.3f);
+	var points = new Vector3[12];
+	for (var k = 0; k &lt; 12; k++) points[k] = centre + turn * Vector3.Scale(Ico[k], squash) * radius;
+	for (var f = 0; f &lt; IcoFaces.Length; f += 3)
+	{
+		var p0 = points[IcoFaces[f]];
+		var p1 = points[IcoFaces[f + 1]];
+		var p2 = points[IcoFaces[f + 2]];
+		var faceNormal = Vector3.Cross(p1 - p0, p2 - p0).normalized;
+		var outward = ((p0 + p1 + p2) / 3 - crown).normalized;
+		var normal = Vector3.Slerp(faceNormal, outward, softness);
+		<span class="cm">// Faces turned down are in the crown's own shade: a touch darker, which is what sells the volume</span>
+		var shade = Color.Lerp(colour * 0.8f, colour, Mathf.InverseLerp(-1, 1, faceNormal.y));
+		shade.a = 1;
+		Triangle(p0, p1, p2, normal, shade);
+	}
+}</code></pre>
+    <p>The <code>shade</code> line bakes a little ambient occlusion into the vertex colour: faces that point down are darker. It costs nothing at runtime and does more for the read of the tree than any real-time trick. Fair Weather's far canopies go further and use only six vertices per tree with normals from the canopy's centre:</p>
+    <p class="file">Assets/Scripts/Game/FairWeather/FairWeatherInstances.cs</p>
+    <pre><code><span class="cm">/// A tree far away: a canopy of six points (a top, a ring of four, a bottom) in its leaves' colour</span>
+private static void Canopy(List&lt;Vector3&gt; vertices, List&lt;Vector3&gt; normals, List&lt;Color&gt; colours, List&lt;int&gt; triangles,
+	Matrix4x4 m, float height, float radius, float ringAt, float bottomAt, Color colour)
+{
+	var k = vertices.Count;
+	var centre = m.MultiplyPoint3x4(new Vector3(0, height * (ringAt + 1) / 2, 0));
+	void Add(Vector3 local)
+	{
+		var p = m.MultiplyPoint3x4(local);
+		vertices.Add(p);
+		normals.Add((p - centre).normalized);   <span class="cm">// the pillow normal, at its simplest</span>
+		colours.Add(colour);
+	}
+
+	Add(new Vector3(0, height, 0));
+	for (var i = 0; i &lt; 4; i++)
+	{
+		var angle = i * Mathf.PI / 2 + 0.4f;
+		Add(new Vector3(Mathf.Cos(angle) * radius, height * ringAt, Mathf.Sin(angle) * radius));
+	}
+
+	Add(new Vector3(0, height * bottomAt, 0));
+	<span class="cm">// ...eight triangles between the top, the ring and the bottom</span>
+}</code></pre>
+  </div>
+
+  <div class="wide grid-2">
+    <figure><img src="img/step3_canopy_hard.png" alt="The tree with leaf blobs whose faces are each lit separately, a patchwork of light and dark facets"><figcaption><em>Softness 0:</em> every facet lit on its own. Busy, and the crown has no shape.</figcaption></figure>
+    <figure><img src="img/step3_canopy_soft.png" alt="The same tree with normals pointing out from the crown's centre: one rounded mass, bright above and shaded below"><figcaption><em>Softness 1:</em> the same polygons, normals from the crown's centre. One tree.</figcaption></figure>
+  </div>
+
+  <div class="col">
+    <h2><span class="step-num">Step 4</span>The other way: let the crown grow into a shape</h2>
+    <p>The parametric tree is fast and predictable, and its weakness is that you describe the <em>branches</em> and hope for a crown. Sometimes you want it the other way round: this dome, this cone, this lopsided thing leaning out over the water. Runions, Lane and Prusinkiewicz's <strong>space colonisation</strong> (2007) does that. You fill the envelope you want with a few hundred points of "light". Each step, every point pulls on the nearest branch tip within its <em>influence</em> radius; every tip that was pulled grows one <em>step</em> towards the average of its pulls; any point with a tip inside its <em>kill</em> distance is used up. When no point can reach a tip, it stops. The tree has grown to fill the shape, and it forks wherever the points disagree, which is exactly where a real tree forks.</p>
+    <p class="file">unity/SpaceColonisation.cs</p>
+    <pre><code>for (var step = 0; step &lt; c.maxSteps &amp;&amp; points.Count &gt; 0; step++)
+{
+	<span class="cm">// Each point votes for its nearest tip</span>
+	foreach (var p in points)
+	{
+		var best = -1;
+		var bestSq = influenceSq;
+		for (var n = 0; n &lt; nodes.Count; n++)
+		{
+			var d = (p - nodes[n].Position).sqrMagnitude;
+			if (d &gt;= bestSq) continue;
+			bestSq = d;
+			best = n;
+		}
+
+		if (best &lt; 0) continue;
+		var node = nodes[best];
+		node.Pull += (p - node.Position).normalized;
+		node.Votes++;
+		nodes[best] = node;
+	}
+
+	<span class="cm">// Every tip with votes grows one step towards the average pull</span>
+	var count = nodes.Count;
+	for (var n = 0; n &lt; count; n++)
+	{
+		if (nodes[n].Votes == 0) continue;
+		var direction = (nodes[n].Pull / nodes[n].Votes + noise).normalized;
+		nodes.Add(new Node { Position = nodes[n].Position + direction * c.step, Parent = n });
+	}
+
+	<span class="cm">// Points a new tip has reached are used up</span>
+	points.RemoveAll(p =&gt; NearANewNode(p, count));
+}</code></pre>
+    <p>Thickness here can't come top-down, because there is no "parent length": the tree has no levels. Instead it comes bottom-up by the <strong>pipe model</strong>, which is da Vinci's rule run in reverse: every twig starts at <code>twigRadius</code>, and a parent's radius to the power <code>n</code> is the sum of its children's. Nodes are appended after their parents, so a single pass backwards through the list does it. With <code>n = 2</code> you get Leonardo exactly; we use 2.2 for a slightly sturdier trunk, which is inside the range field measurements find (Minamino and Tateno, 2014).</p>
+    <p class="file">unity/SpaceColonisation.cs</p>
+    <pre><code>var childPower = new float[nodes.Count];
+for (var n = nodes.Count - 1; n &gt;= 0; n--)
+{
+	var node = nodes[n];
+	node.Radius = childPower[n] &gt; 0 ? Mathf.Pow(childPower[n], 1 / c.pipeExponent) : c.twigRadius;
+	nodes[n] = node;
+	if (node.Parent &gt;= 0) childPower[node.Parent] += Mathf.Pow(node.Radius, c.pipeExponent);
+}</code></pre>
+    <p>Which should you use? For low-poly games, <strong>the parametric one for most trees</strong>: it is cheaper by an order of magnitude, its parameters mean something to an artist ("six branches, leaving at 55°"), and conifers, poplars and palms are all monopodial anyway. <strong>Space colonisation for the hero broadleaf</strong>, the oak in the square and the willow on the shore, where the crown's shape is the whole point. Both produce the same <code>List&lt;Bone&gt;</code>, so the mesh builder, the instancing and the levels of detail are shared.</p>
+  </div>
+
+  <section class="lab wide" id="lab-colonise" aria-labelledby="colonise-title">
+    <h3 id="colonise-title">Try it: colonise a crown</h3>
+    <p style="color:var(--muted);font-size:0.95rem">Green dots are the attraction points inside an ellipsoid. Watch the branches grow towards them a step per frame, then get skinned with the pipe model. Kill distance smaller than influence, always; try kill 0.3 with influence 5 for a wild, straggly crown.</p>
+    <canvas id="colonise" width="960" height="480" aria-label="Branches growing upward into a cloud of points, step by step"></canvas>
+    <div class="lab-row">
+      <button id="col-restart">Grow again</button>
+      <label><input type="checkbox" id="col-skin" checked> Skin it when done</label>
+      <label><input type="checkbox" id="col-spin" checked> Turn</label>
+      <span>Step <span class="stat" id="col-step">0</span></span>
+      <span>Points left <span class="stat" id="col-points">0</span></span>
+      <span>Bones <span class="stat" id="col-bones">0</span></span>
+    </div>
+    <div class="controls" id="col-controls"></div>
+  </section>
+
+  <div class="col">
+    <figure><img src="img/step4_colonise.png" alt="A broad-crowned tree grown by space colonisation, its branches forking upward and outward into a dome of leaf blobs"><figcaption><em>After step 4:</em> the same mesh builder, a different grower. Sympodial for free: the trunk splits early and the crown is a dome because the envelope was one.</figcaption></figure>
+
+    <h2><span class="step-num">Step 5</span>Variety without more meshes</h2>
+    <p>A forest of ten thousand trees does not need ten thousand meshes. The td-grafik talk gives the number from film work: one to four representatives per species, with variation of size and rotation, and nobody notices. Games have confirmed it for twenty years. Humble Abode's wild scatter caps it at <code>variantsPerPlant</code> prototypes per plant, and each placed tree gets a height from the species' range and a random yaw. That is the whole recipe:</p>
+    <p class="file">Assets/Scripts/Game/HumbleAbode/WildScatter.cs</p>
+    <pre><code>var height = Mathf.Lerp(plant.height.x, plant.height.y, pickHeight);   <span class="cm">// e.g. 8 to 12 m</span>
+<span class="cm">// ...</span>
+var index = variants[Mathf.Min(variants.Length - 1, (int)(pickVariant * variants.Length))];
+var proto = _protos[index];
+var scale = height / proto.height;
+var up = plant.followGround ? normal : radial;
+var rotation = Quaternion.AngleAxis(yaw, up) * Quaternion.FromToRotation(Vector3.up, up);
+<span class="cm">// Sunk a little, more on a slope so the downhill side of the base doesn't show daylight</span>
+var sink = plant.sink + Mathf.Tan(Mathf.Min(slope, 60) * Mathf.Deg2Rad) * Mathf.Min(0.6f, height * 0.05f);
+var position = point - radial * sink;
+var matrix = Matrix4x4.TRS(position, rotation, Vector3.one * scale) * prototypes.prototypes[index].model;</code></pre>
+    <p>Two details there are worth stealing. Trees stand <strong>upright along the planet's radial</strong>, not along the ground normal; only rocks and logs <code>followGround</code>. And every tree is <strong>sunk</strong> a little, more on slopes, because the collider the trees are placed on is coarser than the drawn ground and a floating root is the first thing a player sees.</p>
+    <p>Colour is the other free variable. Fair Weather's generator makes a "Blossom" species out of the same Quaternius mesh by tinting its leaf material, and it lifts every CC0 colour a little on import, for a reason we'll come back to in the bugs:</p>
+    <p class="file">Assets/Scripts/Game/FairWeather/Editor/Generation/EcologyNode.cs</p>
+    <pre><code><span class="cm">/// The CC0 colours are linear values read as display colours (several shades too dark); converted back and</span>
+<span class="cm">/// lifted a little, as for the first gardens</span>
+private static Color Lift(Color c)
+{
+	c = c.gamma;
+	Color.RGBToHSV(c, out var h, out var s, out var v);
+	return Color.HSVToRGB(h, Mathf.Clamp01(s * 1.1f), Mathf.Clamp01(v * 1.3f));
+}</code></pre>
+
+    <h2><span class="step-num">Step 6</span>Where the trees go</h2>
+    <p>This is the step that decides whether the forest looks like a forest. Four algorithms, cheapest first; the live demo below runs all of them on the same 200 by 100 metre field.</p>
+    <h3>A jittered grid</h3>
+    <p>One candidate per grid cell, moved a random share of the cell from its centre. Coverage is even, no two trunks touch, and, the property we care most about, <strong>every cell has its own random stream</strong>, so any patch of the world can be regenerated alone without reshuffling its neighbours. Both our worlds use it: Fair Weather's <code>treeCell</code> and Humble Abode's <code>treeJitter</code>.</p>
+    <p class="file">unity/ForestPlacement.cs</p>
+    <pre><code>for (var j = 0; j * cell &lt; depth; j++)
+{
+	for (var i = 0; i * cell &lt; width; i++)
+	{
+		<span class="cm">// Each cell's own random stream: the same cell gives the same tree whichever run asks</span>
+		var rng = new System.Random(seed ^ (i * 73856093) ^ (j * 19349663));
+		var x = (i + 0.5f + ((float)rng.NextDouble() - 0.5f) * jitter) * cell;
+		var y = (j + 0.5f + ((float)rng.NextDouble() - 0.5f) * jitter) * cell;
+		points.Add(new Vector2(x, y));
+	}
+}</code></pre>
+    <p>Its flaw: with jitter near 1 two neighbours can still land close together, and with jitter near 0 the grid shows. Fair Weather uses 0.7 and lives with it.</p>
+    <h3>Poisson-disc sampling</h3>
+    <p>Points at least <code>r</code> apart and as many as will fit: the "blue noise" that looks like where trees stand in an old wood, because old trees have killed everything within a crown of them. Bridson's 2007 algorithm makes it fast. A grid with cells of side <code>r / √2</code> can hold at most one point per cell, so the "is anything within r?" test looks at a 5 by 5 block of cells instead of every point. New points are tried in the ring between <code>r</code> and <code>2r</code> round an active point, <code>k = 30</code> times; a point that fails all 30 is retired.</p>
+    <p class="file">unity/ForestPlacement.cs</p>
+    <pre><code>Accept(new Vector2((float)rng.NextDouble() * width, (float)rng.NextDouble() * depth));
+while (active.Count &gt; 0)
+{
+	var slot = rng.Next(active.Count);
+	var from = points[active[slot]];
+	var placed = false;
+	for (var tries = 0; tries &lt; k; tries++)
+	{
+		var angle = (float)rng.NextDouble() * Mathf.PI * 2;
+		var distance = r * (1 + (float)rng.NextDouble());
+		var candidate = from + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * distance;
+		if (!Fits(candidate)) continue;   <span class="cm">// inside the field, and nothing within r in the 5×5 cells round it</span>
+		Accept(candidate);
+		placed = true;
+		break;
+	}
+
+	if (!placed)
+	{
+		active[slot] = active[^1];
+		active.RemoveAt(active.Count - 1);
+	}
+}</code></pre>
+    <p>Poisson disc's flaw is the opposite of the grid's: it is <em>too</em> even. A real wood has stands and gaps. Which brings us to the two algorithms that make patches.</p>
+    <h3>Groves round seeds</h3>
+    <p>This is what Fair Weather does now, after Majeric's two observations: &ldquo;When foliage seeds itself, it comes up together in patches. When humans plant foliage, it follows geometry. Rarely should we be using random scatter on foliage.&rdquo; Grove seeds sit on a loose grid; each has a radius, a dominant species and a density; the jittered-grid candidates are then kept with a chance that is 1 in a grove's core, falls off smoothly to its ragged edge, and gives a few seedlings just beyond. The meadows between are left open by a low-frequency noise.</p>
+    <p class="file">Assets/Scripts/Game/FairWeather/Editor/Generation/EcologyNode.cs</p>
+    <pre><code><span class="cm">/// The grove whose core a spot is most in, and how strongly (1 in a core, falling to a ragged edge, a</span>
+<span class="cm">/// little beyond it for the seedlings), and where in the grove it is (0 centre, 1 edge)</span>
+(Grove? grove, float weight, float along) GroveOver(float s, float a)
+{
+	var gi = Mathf.FloorToInt(s / groveSpacing);
+	var gj = Mathf.FloorToInt(a / groveSpacing);
+	Grove? best = null;
+	float bestWeight = 0, bestAlong = 2;
+	for (var di = -2; di &lt;= 2; di++)
+	{
+		for (var dj = -2; dj &lt;= 2; dj++)
+		{
+			var g = GroveAt(gi + di, gj + dj);
+			if (g == null) continue;
+			var d = RingSpace.Distance(s, a, g.Value.s, g.Value.a) / g.Value.radius;
+			var w = d &lt; 1 ? 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.55f, 1, d)) : d &lt; 1.35f ? settings.seedlings : 0;
+			if (w &gt; bestWeight) { bestWeight = w; best = g; bestAlong = d; }
+		}
+	}
+
+	return (best, bestWeight, bestAlong);
+}
+
+<span class="cm">// ...for each jittered-grid candidate:</span>
+var (grove, weight, _) = GroveOver(s, a);
+if (grove == null) continue;
+var density = weight * grove.Value.density;
+density *= 1 - LakeMargin(s, a) * 0.9f;                <span class="cm">// trees draw back from the water</span>
+if (rng.Next() &gt; density) continue;
+var species = rng.Next() &lt; settings.groveDominance ? grove.Value.species : PickSpecies(...);</code></pre>
+    <p>Bushes go round the groves' <em>edges</em> (<code>along</code> between 0.75 and 1.15), which is where a real wood's shrub layer is, because that is where the light reaches the ground. Deussen's 1998 ecosystem paper simulates that competition properly, plants as growing circles where the smaller dies when they overlap unless its species is shade-tolerant, and gets succession out of it: fast, light-hungry pioneers first, slow shade-tolerant trees taking over. We fake the outcome with the edge band; the demo below fakes it the same way.</p>
+    <h3>Seeding: growing a forest from a few trees</h3>
+    <p>Wesley Kerr's algorithm, from a 2004 swarm-surveillance simulator and written up in 2014, is the one in your reference folder, and it is the most <em>forest-like</em> of the four. A grid of cells; a few trees to start; then rounds. Each round the seed lying on every cell decays by <code>ds</code>; empty cells sprout with a probability equal to the seed lying there; then every tree drops <code>Ss</code> seed on the cells within <code>Rs</code> of it. Where canopies overlap the seed piles up, so stands fill in from their edges and close over; where a stand is isolated it stays a stand. Stop at the cover you want.</p>
+    <p class="file">unity/ForestPlacement.cs</p>
+    <pre><code><span class="cm">/// One round of growth. Returns false once the cover is reached.</span>
+public bool Step(float seedRadius, float seedStrength, float decay, float targetCover)
+{
+	if (Cover &gt;= targetCover) return false;
+
+	<span class="cm">// Decay, then sprouting: the chance is the seed lying in the cell, capped at one</span>
+	for (var j = 0; j &lt; Rows; j++)
+	for (var i = 0; i &lt; Cols; i++)
+	{
+		Seeds[i, j] *= decay;
+		if (!Trees[i, j] &amp;&amp; _rng.NextDouble() &lt; Seeds[i, j]) Plant(i, j);
+	}
+
+	<span class="cm">// Seeding: every tree drops seed on the cells under its canopy, less towards the edge</span>
+	var reach = Mathf.CeilToInt(seedRadius);
+	for (var j = 0; j &lt; Rows; j++)
+	for (var i = 0; i &lt; Cols; i++)
+	{
+		if (!Trees[i, j]) continue;
+		for (var dj = -reach; dj &lt;= reach; dj++)
+		for (var di = -reach; di &lt;= reach; di++)
+		{
+			var d = Mathf.Sqrt(di * di + dj * dj) / seedRadius;
+			if (d &lt;= 1 &amp;&amp; InBounds(i + di, j + dj)) Seeds[i + di, j + dj] += seedStrength * (1 - d);
+		}
+	}
+
+	return true;
+}</code></pre>
+    <p>Kerr's own intuitions for the parameters hold up: the initial count <code>nf</code> sets how many <em>stands</em> you get; a small <code>Rs</code> gives tight clumps and a large one a looser wood with light through it; a high <code>Ss</code> fills every seeded cell and gives you perfect round blobs; a high decay gives many small patches. Ecologists call the falloff a <em>dispersal kernel</em> and measure fat tails on real ones (Clark et al., 1999); the linear <code>(1 - d)</code> here is the cheapest kernel that works. The result is a grid, so finish with a jitter within each cell, or use the tree cells as the density for a Poisson pass.</p>
+    <h3>Planted by people</h3>
+    <p>The last kind is not an algorithm but a rule: trees people planted follow geometry. Rows along streets, set out from the edge; rings round a pavilion; willows on the lake side of a shore path only; a tree in each garden's back corners; orchards in grids, and only orchards. Fair Weather's ecology has a dozen of these, all variations on one <code>Line()</code> that walks a route and plants at a fixed spacing on both sides. It is the cheapest step in this article and it changed the look more than any other.</p>
+  </div>
+
+  <figure class="wide"><img src="img/planted.jpg" alt="Farmland beside the canal on Fair Weather: crop strips in rows, a farmyard, an orchard in a grid and hedgerow trees along the field blocks"><figcaption>People's planting on Fair Weather: an orchard in a grid, hedgerow trees at even spacing along the field blocks, a farmyard's own trees. None of it scattered.</figcaption></figure>
+
+  <section class="lab wide" id="lab-forest" aria-labelledby="forest-title">
+    <h3 id="forest-title">Try it: plant a field five ways</h3>
+    <p style="color:var(--muted);font-size:0.95rem">A 200 × 100 m field from above; each disc is a crown. Uniform random is the control everyone starts with. Watch the <em>touching</em> count: pairs closer than 60% of the spacing, the ones that would grow through each other. Seeding animates; Kerr's parameters are the sliders that appear.</p>
+    <canvas id="forest" width="960" height="480" aria-label="Tree crowns from above, arranged by the chosen algorithm"></canvas>
+    <div class="lab-row">
+      <span class="seg" role="group" aria-label="Algorithm" id="forest-mode">
+        <button data-mode="random" aria-pressed="false">Random</button><button data-mode="grid" aria-pressed="false">Jittered grid</button><button data-mode="poisson" aria-pressed="false">Poisson disc</button><button data-mode="groves" aria-pressed="true">Groves</button><button data-mode="kerr" aria-pressed="false">Seeding</button>
+      </span>
+      <button class="ghost" id="forest-reseed">New seed</button>
+      <button class="ghost" id="forest-step" hidden>Step</button>
+      <span>Trees <span class="stat" id="forest-count">0</span></span>
+      <span>Touching <span class="stat" id="forest-touch">0</span></span>
+      <span id="forest-cover-wrap">Cover <span class="stat" id="forest-cover">0%</span></span>
+    </div>
+    <div class="controls" id="forest-controls"></div>
+  </section>
+
+  <div class="wide grid-2">
+    <figure><img src="img/step6_random.png" alt="Tree crowns scattered uniformly at random: clumps and bare patches with no structure"><figcaption><em>Uniform random.</em> Clumps where trees overlap, bald patches beside them. This is what "cluttered" looks like from above.</figcaption></figure>
+    <figure><img src="img/step6_poisson.png" alt="Tree crowns spaced evenly with no two touching, blue-noise pattern"><figcaption><em>Poisson disc.</em> Nothing touches. Even, and a little too even.</figcaption></figure>
+    <figure><img src="img/step6_groves.png" alt="Tree crowns in round groves of one species each, with open meadow between and bushes at the groves' edges"><figcaption><em>Groves.</em> Stands of one species, a shrub ring at each edge, meadow between. Fair Weather's method.</figcaption></figure>
+    <figure><img src="img/step6_kerr.png" alt="A forest grown by seeding: irregular stands that have filled in and joined, with clear ground between"><figcaption><em>Seeding.</em> Kerr's algorithm after it reaches 40% cover. Stands that grew, joined and left gaps.</figcaption></figure>
+  </div>
+
+  <div class="col">
+    <h3>Ground rules</h3>
+    <p>Whatever puts the candidates down, the ground has the last word, and the cheapest test goes first. Humble Abode's scatter tests a candidate in this order: the climate band at that latitude and height; a wood-or-clearing noise; the land-use region's pull; room to grow against the trees already placed; and only then, because it costs a raycast, the ground itself, for height, slope and the sea. Every test that rejects the candidate before the raycast is a raycast saved.</p>
+    <p class="file">Assets/Scripts/Game/HumbleAbode/WildScatter.cs</p>
+    <pre><code><span class="cm">// Draw every random number up front, so a candidate turned down doesn't shift the ones after it</span>
+var u = rng.Next();
+var v = rng.Next();
+var pickBand = rng.Next();
+var keep = rng.Next();
+var pickPlant = rng.Next();
+var pickVariant = rng.Next();
+var pickHeight = rng.Next();
+var yaw = rng.Next() * 360;
+var iceRoll = rng.Next();
+<span class="cm">// ...</span>
+var cover = ClimateNoise.Fbm(dir * (_sea / Mathf.Max(1, settings.woodScale)), settings.seed + 21, 3) + 0.5f;
+var threshold = 1 - Mathf.Clamp01(band.woodland + (here.wetness - 0.5f) * 0.4f);
+var wood = SmoothStep(threshold - 0.06f, threshold + 0.06f, cover);
+wood = Mathf.Lerp(wood, land.wood, land.pull);         <span class="cm">// the land-use map pulls towards its own character</span>
+var density = kind switch
+{
+	WildKind.Tree =&gt; Mathf.Lerp(band.openTrees, band.trees, wood),   <span class="cm">// 4 per hectare in the open, 60 in the woods</span>
+	WildKind.Bush =&gt; band.bushes * (1 - 0.6f * wood) * land.bushes,
+	WildKind.Rock =&gt; band.rocks * land.rocks,
+	_ =&gt; band.ground * (0.4f + 0.6f * wood) * land.ground,
+};
+if (keep * most &gt;= density) return;
+
+<span class="cm">// Room to grow, before the ground is looked up (the cheap test first)</span>
+if (!Clear(dir, reach, isTree)) return;
+
+<span class="cm">// On the ground: not under the sea, not too steep, not where something else has the land</span>
+if (!Ground(dir, toWorld, toLocal, out var point, out var normal)) return;
+if (_hasSea &amp;&amp; point.magnitude - _sea &lt; plant.minAboveSea) return;
+var slope = Vector3.Angle(normal, radial);
+if (slope &gt; plant.maxSlope) return;</code></pre>
+    <p>The first comment is a lesson that cost us an afternoon. If you draw random numbers <em>as you need them</em>, a candidate rejected early consumes fewer than one accepted, and every later candidate in the cell shifts. Change one rule and the whole cell reshuffles. Drawing them all up front makes each candidate's fate independent of its neighbours', and a tweak to the slope limit changes only the trees on slopes.</p>
+
+    <h2><span class="step-num">Step 7</span>Drawing ten thousand of them</h2>
+    <p>Fair Weather has 14,800 trees and the far side of its ring is overhead, three kilometres away and always in view, so nothing can simply be culled for distance. The budget is 1,500 draw calls. The busiest spot, the ship's pad in Linford with the whole solar system behind it, averages about 1,480 at 8 ms a frame. Here is how.</p>
+    <h3>Instancing, not GameObjects</h3>
+    <p>Fifteen thousand GameObjects with MeshRenderers would cost more in transforms and culling than in pixels. Instead the positions live in arrays of matrices and are drawn with <code>Graphics.RenderMeshInstanced</code>: one call per mesh per 1,023 instances (511 unless the shader says <code>assumeuniformscaling</code>; ours have uniform scale, so that is a free doubling we should take). There are no GameObjects, so there are no colliders either; we make those separately.</p>
+    <p class="file">Assets/Scripts/Game/FairWeather/FairWeatherInstances.cs</p>
+    <pre><code>private const int Batch = 1023;
+
+private void Submit(Camera cam, Bounds worldBounds, List&lt;InstancePrototypes.Part&gt; parts, IList&lt;Matrix4x4&gt; matrices, bool shadows)
+{
+	foreach (var part in parts)
+	{
+		var rp = new RenderParams(part.material)
+		{
+			worldBounds = worldBounds,
+			matProps = _block,
+			shadowCastingMode = shadows ? ShadowCastingMode.On : ShadowCastingMode.Off,
+			receiveShadows = true,
+			layer = gameObject.layer,
+			camera = cam,
+		};
+		for (var start = 0; start &lt; matrices.Count; start += Batch)
+		{
+			var count = Mathf.Min(Batch, matrices.Count - start);
+			Graphics.RenderMeshInstanced(rp, part.mesh, part.submesh, (List&lt;Matrix4x4&gt;)matrices, count, start);
+		}
+	}
+}</code></pre>
+    <h3>Matrices in the world's own frame</h3>
+    <p>Fair Weather spins, orbits, and gets moved by the floating origin. Rewriting fifteen thousand matrices every frame would cost more than drawing them. So the matrices stay in the habitat's frame forever, and the shader carries each vertex into the world with one extra matrix, set once per frame:</p>
+    <p class="file">Assets/Graphics/Materials/FairWeatherInstanced.shader</p>
+    <pre><code>float4x4 _HabitatToWorld;
+
+void vert(inout appdata_full v)
+{
+	<span class="cm">// The instance matrix places the vertex in the habitat's frame; take it on into the world, then back into</span>
+	<span class="cm">// "object" space, so the standard object-to-clip transform lands it in the right place</span>
+	float4 habitat = mul(unity_ObjectToWorld, v.vertex);
+	float4 world = mul(_HabitatToWorld, habitat);
+	v.vertex = mul(unity_WorldToObject, world);
+	float3 habitatNormal = mul((float3x3)unity_ObjectToWorld, v.normal);
+	float3 worldNormal = mul((float3x3)_HabitatToWorld, habitatNormal);
+	v.normal = normalize(mul((float3x3)unity_WorldToObject, worldNormal));
+}</code></pre>
+    <p>The same trick serves a turning planet: Humble Abode's wild passes the planet's transform in the same property, and the planet's rotation costs nothing.</p>
+    <h3>Three tiers, decided per camera</h3>
+    <p>Just before each camera renders (<code>Camera.onPreCull</code>), the renderer walks the chunks. A chunk beyond <code>farDistance</code> is skipped; one outside the frustum is skipped; a chunk beyond <code>nearDistance</code> (320 m) is drawn as <em>one</em> merged mesh of six-vertex canopies, built once at load, one draw call; a near chunk is sorted tree by tree into three lists: casts a shadow (within 160 m), full mesh, or 60-triangle stand-in.</p>
+    <p class="file">Assets/Scripts/Game/FairWeather/FairWeatherInstances.cs</p>
+    <pre><code>for (var c = 0; c &lt; RingSpace.Chunks; c++)
+{
+	var bounds = _chunkBounds[c];
+	var distance = Mathf.Sqrt(bounds.SqrDistance(camLocal));
+	if (distance &gt; farDistance) continue;
+	var worldBounds = TransformBounds(toWorld, bounds);
+	if (!GeometryUtility.TestPlanesAABB(planes, worldBounds)) continue;
+	var nearChunk = distance &lt; nearDistance;
+	var shadows = distance &lt; shadowDistance;
+
+	<span class="cm">// Far away: the chunk's merged canopies, in one call (the small things only within their reach)</span>
+	if (!nearChunk &amp;&amp; _hlodMaterial)
+	{
+		if (_hlodTrees[c]) Graphics.RenderMeshInstanced(rp, _hlodTrees[c], 0, Identity, 1);
+		if (_hlodSmall[c] &amp;&amp; distance &lt; smallFarDistance) Graphics.RenderMeshInstanced(rp, _hlodSmall[c], 0, Identity, 1);
+		continue;
+	}
+
+	for (var p = 0; p &lt; _buckets[c].Length; p++)
+	{
+		<span class="cm">// A chunk within reach: near or far, tree by tree</span>
+		<span class="cm">// (shadows tree by tree too: every cascade draws its casters again)</span>
+		var small = prototype.height * 1.5f &lt; smallHeight;
+		var nearSq = small ? smallNearDistance * smallNearDistance : nearDistance * nearDistance;
+		var shadowSq = shadows &amp;&amp; prototype.castShadows &amp;&amp; !small ? shadowDistance * shadowDistance : -1;
+		foreach (var m in bucket.matrices)
+		{
+			var d = (camLocal - (Vector3)m.GetColumn(3)).sqrMagnitude;
+			(d &lt; shadowSq ? _shadowList : d &lt; nearSq ? _nearList : _farList).Add(m);
+		}
+
+		if (_shadowList.Count &gt; 0) Submit(cam, worldBounds, prototype.near, _shadowList, true);
+		if (_nearList.Count &gt; 0) Submit(cam, worldBounds, prototype.near, _nearList, false);
+		if (_farList.Count &gt; 0 &amp;&amp; !small) Submit(cam, worldBounds, prototype.far, _farList, false);
+	}
+}</code></pre>
+    <p>The comment about cascades is the reason shadows are their own list. A shadow caster is drawn once per cascade <em>plus</em> once for the camera, so a tree that casts costs up to five draws. Bushes and rocks never cast; trees only within 160 m. Small things also stop being drawn at all past 110 m in near chunks and 700 m otherwise: a bush at 200 m is two pixels, and two pixels of green are already in the ground texture.</p>
+    <p>Notice what is <em>not</em> here: Unity's <code>LODGroup</code>. It works per GameObject, and there are none. The tiers are the same idea done by hand, with one big advantage: the far tier of a whole chunk is <strong>one mesh</strong>, which is what the industry calls HLOD (hierarchical level of detail). Thousands of far trees become one draw call, and the six-vertex canopy at 500 m is indistinguishable from the real mesh.</p>
+  </div>
+
+  <section class="lab wide" id="lab-budget" aria-labelledby="budget-title">
+    <h3 id="budget-title">Try it: the draw budget</h3>
+    <p style="color:var(--muted);font-size:0.95rem">A camera turning on a 2 × 1 km field of trees, at Fair Weather's distances. Inside the near ring trees draw with their full mesh (the closest with shadows too); between near and far, the stand-in; beyond far, the chunks' merged canopies. The bars are triangles and draw calls this frame. Push <em>near</em> out and watch the triangles climb; switch the merged tier off and watch the calls.</p>
+    <canvas id="budget" width="960" height="480" aria-label="A top-down field of trees with rings for the levels of detail and a bar chart of the cost"></canvas>
+    <div class="lab-row">
+      <label><input type="checkbox" id="bud-hlod" checked> Merged canopies beyond far</label>
+      <label><input type="checkbox" id="bud-spin" checked> Turn</label>
+      <span>Trees in view <span class="stat" id="bud-inview">0</span></span>
+      <span>Triangles <span class="stat" id="bud-tris">0</span></span>
+      <span>Draw calls <span class="stat" id="bud-calls">0</span></span>
+    </div>
+    <div class="controls" id="bud-controls"></div>
+  </section>
+
+  <div class="col">
+    <figure><img src="img/step7_budget.png" alt="Top-down: a field of tree dots coloured by tier inside a camera's view cone, with rings for the near and far distances and bars for triangles per tier"><figcaption><em>Step 7 in numbers:</em> most of the trees in view are beyond the far ring and cost eight triangles and one call per chunk. The near ring holds a few hundred at full cost. This is the shape of every good vegetation budget.</figcaption></figure>
+
+    <h3>Colliders only where the player is</h3>
+    <p>With no GameObjects there are no colliders, and you don't want fifteen thousand. Every quarter second the renderer finds the chunks within 110 m of the player or the ship and gives each tree there a capsule the height of half its trunk. Chunks that fall out of reach lose theirs. A player never finds out.</p>
+    <p class="file">Assets/Scripts/Game/FairWeather/FairWeatherInstances.cs</p>
+    <pre><code>var capsule = trunk.AddComponent&lt;CapsuleCollider&gt;();
+capsule.radius = Mathf.Max(0.2f, prototype.trunkRadius * height);
+capsule.height = height * 0.5f;
+capsule.center = Vector3.up * height * 0.25f;</code></pre>
+
+
+    <h2>Levels of detail: where the savings are</h2>
+    <p>Step 7 used three tiers because that is what Fair Weather has today. The subject deserves its own section, because for vegetation the level-of-detail plan <em>is</em> the performance plan: a forest is the one thing in a scene where ninety-five percent of what you draw is more than a hundred metres away. Here is the whole menu, from the measure that decides everything to the tricks we have not built yet.</p>
+
+    <h3>Measure in pixels, not metres</h3>
+    <p>Every LOD threshold in this article is quoted in metres because that is how the code stores it, but the quantity that matters is how tall the tree is <em>on screen</em>. A 10 m tree at 300 m is 31 pixels high at 1080p with a 60° vertical field of view; at 4K it is 62, and through a 20° telescope lens it is about 100. The formula is one line:</p>
+    <pre><code><span class="cm">// Height of a thing on screen, in pixels, for a camera with a vertical field of view</span>
+float PixelHeight(float height, float distance, float fovDegrees, int screenHeight) =&gt;
+	height * screenHeight / (2 * distance * Mathf.Tan(fovDegrees * Mathf.Deg2Rad / 2));</code></pre>
+    <p>Unity's <code>LODGroup</code> works this way (its thresholds are a share of screen height), and a hand-rolled renderer should too: turn each tier's distance into a pixel size at design time, then derive the distance from the actual camera each frame. Our rule of thumb for a low-poly tree:</p>
+    <table>
+      <tr><th>On screen</th><th>Draw</th><th class="num">Triangles</th><th>10 m tree, 1080p, 60°</th></tr>
+      <tr><td>over 60 px</td><td>full mesh, shadows if close</td><td class="num">1,336</td><td>under 155 m</td></tr>
+      <tr><td>60 to 25 px</td><td>coarser mesh from the same skeleton</td><td class="num">~330</td><td>155 to 375 m</td></tr>
+      <tr><td>25 to 8 px</td><td>stand-in or impostor</td><td class="num">~60 / 2</td><td>375 m to 1.2 km</td></tr>
+      <tr><td>8 to 2 px</td><td>merged canopies, one mesh per chunk</td><td class="num">8</td><td>1.2 to 4.7 km</td></tr>
+      <tr><td>under 2 px</td><td>nothing: the forest's colour is painted into the ground</td><td class="num">0</td><td>beyond 4.7 km</td></tr>
+    </table>
+    <p>Fair Weather's 320 m switch from full mesh to stand-in is at 29 pixels, which is on the safe side; its far tier at 3.4 km is under 3 pixels, which is where a 6-vertex canopy is exactly as good as anything.</p>
+  </div>
+
+  <section class="lab wide" id="lab-pixels" aria-labelledby="pixels-title">
+    <h3 id="pixels-title">Try it: how big is a tree on screen?</h3>
+    <p style="color:var(--muted);font-size:0.95rem">The frame is the screen, to scale. The tree is drawn at its true pixel height for the distance, lens and resolution you choose, and the label says which tier that height calls for.</p>
+    <canvas id="pixels" width="960" height="480" aria-label="A screen-shaped frame with a tree silhouette at its on-screen size"></canvas>
+    <div class="lab-row"><span>On screen: <span class="stat" id="px-out">0 px</span></span><span>Tier: <span class="stat" id="px-tier"></span></span></div>
+    <div class="controls" id="px-controls"></div>
+  </section>
+
+  <div class="col">
+    <h3>A coarser mesh from the same skeleton</h3>
+    <p>The first saving is the biggest and the cheapest to build, and it is the payoff for keeping the skeleton and the mesh apart in step 1. A coarser tree is not a new model: it is the same grower with other numbers. Drop the twig level, put one bigger blob on the end of each branch instead of four small ones, and use a segment fewer per stick. The silhouette, height and colour stay the same, which is what stops the switch from showing; three quarters of the triangles go, because three quarters of them were twigs.</p>
+    <p class="file">unity/LowPolyTree.cs</p>
+    <pre><code><span class="cm">/// The same species one level of detail coarser: no twigs, one bigger blob on each branch's end, a segment</span>
+<span class="cm">/// fewer per stick. About a quarter of the triangles, the same silhouette and colour, and past 150 m nobody</span>
+<span class="cm">/// can tell. Because the skeleton and the mesh are separate, a level of detail is just other numbers.</span>
+public TreeSettings Coarser()
+{
+	var c = (TreeSettings)MemberwiseClone();
+	c.levels = Mathf.Max(1, levels - 1);
+	c.segments = Mathf.Max(2, segments - 1);
+	c.canopyRadius = canopyRadius * 1.9f;
+	c.canopyVariation = canopyVariation * 0.5f;
+	return c;
+}</code></pre>
+    <p>Same seed, so the branches are the same branches; the blob on each is where its twigs were. The tree demo in step 1 has a <em>Detail</em> switch for it. The same idea goes one further: <code>levels = 1</code> with one blob the size of the whole crown is a 60-triangle tree that is a better stand-in than the generic one, because it keeps this species' proportions.</p>
+  </div>
+
+  <div class="wide grid-2">
+    <figure><img src="img/lod_full.png" alt="The full tree: trunk, branches, twigs and 24 leaf blobs"><figcaption><em>Full detail:</em> 1,336 triangles.</figcaption></figure>
+    <figure><img src="img/lod_coarse.png" alt="The same tree from the same seed with no twigs and six larger blobs"><figcaption><em>Coarser:</em> the same seed, about 330 triangles. From 150 m the two are the same tree.</figcaption></figure>
+  </div>
+
+  <div class="col">
+    <h3>Fewer leaves, bigger leaves</h3>
+    <p>The td-grafik talk's rule for foliage applies to every tier: what the eye keeps from a distant crown is its <em>coverage</em> and its light, not its leaf count. So when you remove leaves (or blobs) for a lower tier, scale the survivors up so the crown covers the same silhouette. Two cautions from that work: scaling to conserve area exactly comes out too sparse, so overshoot a little; and the order of removal matters, spread it evenly through the crown with no periodicity, or the crown thins on one side. <code>Coarser()</code> gets both for free because it removes whole twig groups and re-grows one blob where they were.</p>
+
+    <h3>Impostors: a photograph of the tree</h3>
+    <p>Below about 25 pixels the cheapest mesh is no mesh. An <strong>impostor</strong> is a picture of the tree on a quad: two triangles. The old form is the crossed pair of billboards; the modern one is Ryan Brucks's <strong>octahedral impostor</strong> (2018), where you render the tree from a lattice of directions over a hemisphere into one atlas, and at runtime the shader picks the three nearest views and blends them, with the depth of each view stored so they parallax correctly. Unity's SpeedTree and Terrain trees switch to a billboard this way; Amplify Impostors bakes octahedral ones for any mesh. The costs to know about: baking per prototype, alpha-tested pixels that shadow and light like a card, and a lighting model that has to match your mesh tier or the switch flashes. For a low-poly forest with flat colours, the bake is easy and the lighting is only a normal per texel, so impostors suit this style unusually well.</p>
+    <p>Impostors are the answer to the flyover. Our stand-ins were built for eye level, where the far tier is mostly hidden behind the near one. From the air every tree is visible at once, most of them between 25 and 8 pixels, exactly the impostor's range. Item 27 on the to-do list is to bake them from the Quaternius prototypes.</p>
+
+    <h3>Merged canopies, and the painted tier</h3>
+    <p>Step 7's HLOD tier, one mesh of little canopies per chunk, is the third saving, and its real value is in <em>draw calls</em> rather than triangles: thousands of instances become one call. Two refinements are open. First, the merged mesh can be built per tier too: eight triangles per tree from 8 pixels down, a single quad per tree below that. Second, the last tier of all is not geometry: below two or three pixels, paint the forest's colour and roughness into the ground's own shading (a canopy mask sampled by the terrain shader), so woods still read from orbit and the transition to the merged mesh is a change of texture, not the arrival of ten thousand things. Humble Abode's pale-mint bug is this tier done by accident: the stand-ins are there, but their colour does not match what the ground behind them says a forest looks like.</p>
+
+    <h3>Making the switch invisible</h3>
+    <ul>
+      <li><strong>Hysteresis.</strong> Switch up at one distance and down at a slightly shorter one, or a tree on the boundary flickers between tiers every frame as the camera breathes.</li>
+      <li><strong>Cross-fade.</strong> A pop is visible; a dithered fade is not. Draw both tiers for a few metres of overlap and discard pixels by a screen-door pattern weighted by the fade, the way <code>LODGroup</code>'s cross-fade does. With instancing the fade is one float per instance in a buffer.</li>
+      <li><strong>Match the colour.</strong> A tier switch that changes the average colour by a few percent is visible across a whole forest at once. Bake each tier's colour from the tier above it (the merged canopy's leaf colour comes from the stand-in's top vertex in <code>BuildHlod()</code> for this reason).</li>
+      <li><strong>Per camera, not per frame.</strong> A mirror, a map view and a telescope each need their own tiers. <code>Camera.onPreCull</code> gives every camera its own sort.</li>
+      <li><strong>Time-slice the sort.</strong> Sorting fifteen thousand trees into tiers each frame is cheap but not free. A chunk's tier only changes when the camera has moved a few metres; sort a few chunks per frame and keep the rest.</li>
+    </ul>
+
+    <h3>Shadows and colliders have tiers too</h3>
+    <p>A shadow map does not need twigs. Cast shadows from the coarser mesh, and only within the distance where a tree's shadow covers more than a few texels of the cascade; beyond that the ground's ambient occlusion does the same job for nothing. Colliders are the same story one step further: a capsule for the trunk, only near the player, and none for the canopy. Nobody has ever missed a collision with a leaf.</p>
+
+    <h3>The Unity toolbox</h3>
+    <ul>
+      <li><strong><code>LODGroup</code></strong>: per GameObject, thresholds as a share of screen height, optional cross-fade. Right for hero trees you place by hand; wrong for a forest, because the GameObjects are the cost.</li>
+      <li><strong><code>Graphics.RenderMeshInstanced</code></strong> with your own tiers, as here. Full control, no GameObjects, a few hundred lines.</li>
+      <li><strong>GPU Resident Drawer</strong> (Unity 6, URP and HDRP): a <code>BatchRendererGroup</code> under the renderers you already have, with GPU culling and LOD selection, no 1,023 ceiling, and optional GPU occlusion culling. The right next step if the project moves to a scriptable pipeline; it will not help a built-in-pipeline project.</li>
+      <li><strong>Terrain trees and SpeedTree</strong>: Unity's terrain system draws its own tree prototypes with mesh tiers and a billboard, and handles the switch. It expects a heightmap terrain, which neither a ring nor a sphere is.</li>
+    </ul>
+
+    <h3>Our opportunities, in order</h3>
+    <ol class="recap">
+      <li>Cast shadows from the stand-in mesh instead of the full one: the shadow list is a fifth of the near tier's draws and most of its triangles.</li>
+      <li>Add the coarser tier between full mesh and stand-in on both worlds; the numbers above say it can start at 155 m.</li>
+      <li>Bake octahedral impostors from the prototypes for the flyover, and cross-fade into them.</li>
+      <li>Paint a canopy layer into Humble Abode's terrain shading, which also fixes the pale mint.</li>
+      <li>Fill the instancing batches (<code>assumeuniformscaling</code>) and, on a scriptable pipeline, try the GPU Resident Drawer.</li>
+    </ol>
+
+    <h2><span class="step-num">Step 8</span>Wind, the cheap way</h2>
+    <p>Jason Weber's 2008 paper simulates trees as chains of rods on angular springs with a semi-implicit solver, collisions included, at about two microseconds per segment. It is beautiful work and it is for one hero tree, not ten thousand. For a forest, the Crysis chapter of <em>GPU Gems 3</em> (Sousa, 2007) is still the recipe every engine uses: bend the whole tree in the vertex shader by a curve of its height, so the root is stiff and the crown loose, and add a small high-frequency shiver on the leaves, out of phase per tree so the forest doesn't march. Crysis stores the weights in vertex colours; our mesh builder writes them to the UVs (<code>uv.x</code> is 1 on leaves, <code>uv.y</code> is height up the tree), so the shader needs nothing else.</p>
+    <p class="file">unity/LowPolyTreeWind.shader</p>
+    <pre><code>void vert(inout appdata_full v)
+{
+	<span class="cm">// Every tree gets its own phase from where it stands, so a forest doesn't sway in step</span>
+	float3 origin = mul(unity_ObjectToWorld, float4(0, 0, 0, 1)).xyz;
+	float phase = dot(origin.xz, float2(0.37, 0.61));
+	float height = saturate(v.texcoord.y);
+	float leaf = v.texcoord.x;
+
+	<span class="cm">// Main bending: a slow gust, squared height so the trunk hardly moves and the crown does</span>
+	float gust = 0.5 + 0.5 * sin(_Time.y * 1.3 + phase);
+	float bend = _Wind.w * gust * height * height * _Sway;
+	v.vertex.xz += normalize(_Wind.xz + 1e-4) * bend;
+
+	<span class="cm">// Detail bending: the leaves shiver, each blob a little out of step with its neighbours</span>
+	float shiver = sin(_Time.y * 6 + v.vertex.x * 3 + v.vertex.z * 2 + phase);
+	v.vertex.xyz += v.normal * (leaf * _Flutter * _Wind.w * shiver);
+}</code></pre>
+    <p>Tick <em>Wind</em> in the tree demo above to see the same two terms applied on the CPU. Two cautions. Bending in <code>xz</code> stretches the tree slightly; Crysis renormalises the vertex to its original distance from the root, which you should add if the sway is large. And the shadow pass must run the same vertex function (<code>addshadow</code> does that for a surface shader), or the shadow stands still while the tree moves. Neither of our worlds has wind switched on yet: Fair Weather is inside a habitat with no weather, and the wild on Humble Abode is still being reviewed. The shader is here for the next step.</p>
+
+    <h2><span class="step-num">Step 9</span>Streaming a planet's worth</h2>
+    <p>Fair Weather's trees are baked to a file by the generator, because the ring is 9.4 km round and finite. Humble Abode is a planet, and nothing can be baked. Its wild grows <em>at runtime</em>, round the camera, in cells of about 100 m; each cell is filled from its own seed, so it grows the same plants every time you come back, and nothing is stored beyond the cells in reach. The filling is budgeted: so many milliseconds per frame, nearest cells first.</p>
+    <p class="file">Assets/Scripts/Game/HumbleAbode/WildScatter.cs</p>
+    <pre><code>var moved = (camLocal - _lastFillFrom).sqrMagnitude &gt; settings.cellSize * settings.cellSize / 16;
+if (moved || Time.time &gt;= _nextFill)
+{
+	_nextFill = Time.time + 1;
+	_lastFillFrom = camLocal;
+	FindWanted(camLocal);     <span class="cm">// a flood fill outwards from the cell under the camera; drops cells out of reach</span>
+}
+
+<span class="cm">// Fill the nearest missing cells, as many as the frame's budget allows</span>
+_clock.Restart();
+while (_queue.Count &gt; 0 &amp;&amp; _clock.Elapsed.TotalMilliseconds &lt; settings.buildBudgetMs)
+{
+	var next = _queue[^1];
+	_queue.RemoveAt(_queue.Count - 1);
+	if (_cells.ContainsKey(next.cell) || !_wanted.Contains(next.cell)) continue;
+	_cells[next.cell] = Fill(next.cell);
+}</code></pre>
+    <p>Heights come from raycasts against the planet's own collider, not from the terrain's compute shader: the collider is what the player walks on, a raycast is answered at once with no GPU read-back stall, it gives the slope for free, and a hole cut in the collider (a town's own ground) simply grows nothing. A cell whose centre and four corners are all under the sea grows nothing either, which skips most of the planet.</p>
+    <p>On a sphere, distance culling has a second, better test: the horizon. A cell whose tallest tree is below the curve of the sea from where the camera stands cannot be seen, however close it is:</p>
+    <p class="file">Assets/Scripts/Game/HumbleAbode/WildScatter.cs</p>
+    <pre><code><span class="cm">// The sea's curve hides whatever is past the horizon (land above the sea only hides more)</span>
+var camHorizon = Mathf.Acos(Mathf.Clamp(_sea / Mathf.Max(camRadius, _sea), -1, 1));
+<span class="cm">// ...per cell: the tallest thing in the cell against the sea's curve</span>
+var top = cell.bounds.max.magnitude;
+var topHorizon = Mathf.Acos(Mathf.Clamp(_sea / Mathf.Max(top, _sea), -1, 1));
+var apart = Mathf.Acos(Mathf.Clamp(Vector3.Dot(cell.centre.normalized, camDir), -1, 1)) - cell.angularRadius;
+if (apart &gt; camHorizon + topHorizon) continue;</code></pre>
+
+    <h2>Three bugs worth learning from</h2>
+    <p><strong>The forest that looked like noise.</strong> The first Fair Weather forest was correct by every measure in this article's step 6 except the one that mattered: it had no <em>pattern</em>. 20,400 trees on a jittered grid, thinned by land use, and it read as clutter. Halving it to a sparser jittered grid read as sparser clutter. The cause was not density but the absence of the two structures a viewer's eye looks for: stands (nature) and lines (people). Groves and planted rows fixed it at 14,800 trees, more than the halved version had. The lesson: a forest generator's most important parameter is not density but <em>what the density is a function of</em>. If it is a function of nothing but noise, no value of it will look right.</p>
+    <p><strong>Trees through the walkways.</strong> Fair Weather's ways clear the ground beneath them before the ecology runs, and the trees respected the clearing. Then Majeric found trees growing up through the decks of the raised skywalks. Two causes, both in the clearing, not the planting: raised ways more than 6 m up (station ramps, footbridges) did not clear the ground under them at all, on the reasoning that nothing walks there; and no way cleared beyond its own width, so a tree beside a path had its canopy over the path. Every raised way now clears the ground under it plus 3 m either side for canopies. The lesson: exclusion zones need the size of the thing being excluded, not the thing doing the excluding. A 12 m tree needs a 12 m-aware clearing.</p>
+    <p><strong>Colours several shades too dark.</strong> The CC0 trees imported with leaf colours that looked muddy, and no light fixed it, which by our own rules meant the light was not the problem. The material colours in the FBX were linear values, and Unity read them as sRGB display colours, which is the same mistake as forgetting <code>.linear</code> in the galaxy tutorial run backwards. <code>Lift()</code> converts them back with <code>.gamma</code> and raises value and saturation a little to taste. The lesson is the same one every time colour crosses a file boundary: know which space the numbers are in. Green is the colour most sensitive to it, because it is the one your eye is best at.</p>
+    <p>One more, still open: from a few hundred metres Humble Abode's wild reads pale mint instead of green. The stand-in material was tuned for the hazy inside of the ring, and the planet has a much stronger atmosphere in front of it. It is on the list, with a bigger question behind it, the flyover: our tiers were designed for eye level, and from the air the stand-ins are visibly stand-ins. The answers there are octahedral impostors (Brucks, 2018), a cross-fade between tiers instead of a pop, and painting the forest's colour into the planet's own shading so woods still read from orbit.</p>
+
+    <h2>Recap</h2>
+    <ol class="recap">
+      <li>A tree is one recursion. Describe each level with numbers (length ratio, count, angles, curve), and every species is a table.</li>
+      <li>Thickness follows da Vinci: top-down by <code>ratioPower</code>, or bottom-up by the pipe model when there are no levels.</li>
+      <li>Skin the skeleton in flat-shaded five-sided tubes with vertex colours. About 1,300 triangles; three quarters of it twigs.</li>
+      <li>Leaves are blobs with pillow normals: an icosahedron per twig, normals pointing away from the crown's centre, a little baked shade underneath.</li>
+      <li>Space colonisation grows a crown to fill a shape you draw. Use it for hero trees; the parametric grower for the forest.</li>
+      <li>One to four meshes per species, plus scale, yaw and tint, is all the variety a forest needs.</li>
+      <li>Placement decides everything. Jittered grid for cheap and regenerable, Poisson disc for even, groves or seeding for patches, geometry for anything people planted. Never uniform random.</li>
+      <li>Draw with instancing from matrices in the world's own frame. Three tiers per camera: full mesh, stand-in, one merged canopy mesh per chunk. Shadows and colliders only near.</li>
+      <li>Wind is two sine terms in the vertex shader, weighted by height and a leaf mask, phased per tree.</li>
+      <li>On a planet, grow cells at runtime from their own seeds, on a budget, and cull by the horizon.</li>
+    </ol>
+    <p>Next projects: take the free doubling of the instancing batch (<code>assumeuniformscaling</code>); try Unity 6's GPU Resident Drawer, which does the batching and culling on the GPU with no 1,023 ceiling; and build the flyover tier, impostors or a painted canopy layer, which is item 27 on the to-do list.</p>
+
+    <h2>References</h2>
+    <ul class="refs">
+      <li>J. Weber and J. Penn, <a href="https://dl.acm.org/doi/10.1145/218380.218427">Creation and Rendering of Realistic Trees</a>, SIGGRAPH 1995. The parametric model; Blender's Sapling and Arbaro implement it.</li>
+      <li>A. Runions, B. Lane and P. Prusinkiewicz, <a href="https://algorithmicbotany.org/papers/colonization.egwnp2007.large.pdf">Modeling Trees with a Space Colonization Algorithm</a>, Eurographics Workshop on Natural Phenomena 2007.</li>
+      <li>R. Bridson, <a href="https://www.cs.ubc.ca/~rbridson/docs/bridson-siggraph07-poissondisk.pdf">Fast Poisson Disk Sampling in Arbitrary Dimensions</a>, SIGGRAPH 2007 sketches. Mike Bostock's <a href="https://bost.ocks.org/mike/algorithms/">Visualizing Algorithms</a> animates it.</li>
+      <li>O. Deussen, P. Hanrahan, B. Lintermann, R. Měch, M. Pharr and P. Prusinkiewicz, <a href="https://algorithmicbotany.org/papers/ecosys.sig98.pdf">Realistic Modeling and Rendering of Plant Ecosystems</a>, SIGGRAPH 1998. Plant competition, succession, density to points by half-toning. Also B. Lane and P. Prusinkiewicz, <a href="https://algorithmicbotany.org/papers/eco.gi2002.html">Generating Spatial Distributions for Multilevel Models of Plant Communities</a>, Graphics Interface 2002.</li>
+      <li>W. Kerr, <em>Procedural Forest Generation</em>, 2014 (the seeding algorithm; in the project's Reference folder). Its relatives in the literature: the Bak, Chen and Tang forest-fire model (1990) and seed dispersal kernels (Clark et al., <em>Seed dispersal near and far</em>, Ecology 1999).</li>
+      <li>P. Prusinkiewicz and A. Lindenmayer, <a href="http://algorithmicbotany.org/papers/#abop">The Algorithmic Beauty of Plants</a>, Springer 1990, free online. L-systems, which this article skips: Charlie Hewitt's 2017 Cambridge dissertation (in the Reference folder) built both an L-system and a Weber and Penn generator and found the parametric one faster to design for and better rated, which is why we use it.</li>
+      <li>C. Eloy, <a href="https://arxiv.org/abs/1105.2591">Leonardo's Rule, Self-Similarity and Wind-Induced Stresses in Trees</a>, Physical Review Letters 2011; Y. Minamino and M. Tateno, <a href="https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0093535">Tree Branching: Leonardo da Vinci's Rule versus Biomechanical Models</a>, PLoS ONE 2014.</li>
+      <li>T. Sousa, <a href="https://developer.nvidia.com/gpugems/gpugems3/part-iii-rendering/chapter-16-vegetation-procedural-animation-and-shading-crysis">Vegetation Procedural Animation and Shading in Crysis</a>, GPU Gems 3 chapter 16, 2007. J. P. Weber, <em>Fast Simulation of Realistic Trees</em>, IEEE CG&amp;A 2008 (in the Reference folder): the springs-and-solver approach for a hero tree.</li>
+      <li>R. Brucks, <a href="https://shaderbits.com/blog/octahedral-impostors">Octahedral Impostors</a>, 2018; <a href="https://amplify.pt/unity/amplify-impostors/">Amplify Impostors</a> for Unity.</li>
+      <li>Unity: <a href="https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Graphics.RenderMeshInstanced.html">Graphics.RenderMeshInstanced</a>, <a href="https://docs.unity3d.com/6000.0/Documentation/Manual/GPUInstancing.html">GPU instancing</a>, <a href="https://docs.unity3d.com/6000.0/Documentation/Manual/urp/gpu-resident-drawer.html">GPU Resident Drawer</a>, <a href="https://docs.unity3d.com/6000.0/Documentation/Manual/batch-renderer-group.html">BatchRendererGroup</a>.</li>
+      <li>Art: <a href="https://quaternius.com">Quaternius</a> (check the licence per pack: newer packs use the Quaternius Asset License rather than CC0) and <a href="https://kenney.nl/assets/nature-kit">Kenney's Nature Kit</a> (CC0), for the look the generated trees are matched to. F. Okura, <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8987840/">3D modeling and reconstruction of plants and trees: a cross-cutting review</a>, Breeding Science 2022, surveys the field.</li>
+    </ul>
+
+    <p class="footer">Written by Majeric with Claude. Built on <a href="https://github.com/SebLague/Solar-System">Sebastian Lague's Solar System</a>. The tree grower, space colonisation and placement code in <code>unity/</code> are the tutorial's companions, written for it and type-checked against the project; the excerpts from <code>Assets/</code> are the game's own. The still images were captured from the demos on this page; the hero and the last photograph are renders from the game.</p>
+  </div>
+</div>
+
+<script>
+(function () {
+"use strict";
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const params = new URLSearchParams(location.search);
+const FIG = params.get("fig");
+// Figure mode (?fig=name): one demo, fixed at 960 × 480, drawn once, for the article's still images
+if (FIG) {
+	document.body.classList.add("fig");
+	const lab = FIG.startsWith("forest-") ? "lab-forest" : FIG === "colonise" ? "lab-colonise" : FIG === "budget" ? "lab-budget" : FIG === "pixels" ? "lab-pixels" : "lab-tree";
+	document.getElementById(lab).classList.add("fig-target");
+}
+
+// ---------- small maths ----------
+function Rng(seed) {                       // mulberry32: a small, good, seedable generator
+	let a = (seed >>> 0) || 1;
+	return function () {
+		a |= 0; a = a + 0x6D2B79F5 | 0;
+		let t = Math.imul(a ^ a >>> 15, 1 | a);
+		t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+		return ((t ^ t >>> 14) >>> 0) / 4294967296;
+	};
+}
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const len = a => Math.hypot(a[0], a[1], a[2]);
+const norm = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const lerp = (a, b, t) => a + (b - a) * t;
+const lerp3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const invLerp = (a, b, x) => clamp01((x - a) / (b - a));
+const smoothstep = (a, b, x) => { const t = invLerp(a, b, x); return t * t * (3 - 2 * t); };
+function rot(v, axis, deg) {              // Quaternion.AngleAxis(deg, axis) * v, by Rodrigues
+	const t = deg * Math.PI / 180, c = Math.cos(t), s = Math.sin(t), k = axis;
+	const kd = dot(k, v), kc = cross(k, v);
+	return [v[0] * c + kc[0] * s + k[0] * kd * (1 - c), v[1] * c + kc[1] * s + k[1] * kd * (1 - c), v[2] * c + kc[2] * s + k[2] * kd * (1 - c)];
+}
+const perp = d => norm(cross(d, Math.abs(d[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]));
+function slerp(a, b, t) { const d = Math.max(-1, Math.min(1, dot(a, b))); const th = Math.acos(d) * t; const r = norm(sub(b, mul(a, d))); return add(mul(a, Math.cos(th)), mul(r, Math.sin(th))); }
+const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+// ---------- the tree grower: TreeSkeleton.Grow, ported ----------
+const get = (arr, i) => arr[Math.min(i, arr.length - 1)];
+function growTree(s) {
+	const bones = [], rng = Rng(s.seed);
+	growStick(bones, s, rng, 0, -1, [0, 0, 0], [0, 1, 0], s.length, s.length * s.radiusRatio);
+	return bones;
+}
+function growStick(bones, s, rng, level, parent, start, dir, length, radius) {
+	const last = level === s.levels - 1;
+	const segLen = length / s.segments, bendPer = get(s.curve, level) / s.segments;
+	const radiusEnd = last ? radius * 0.2 : radius * 0.6;
+	const childCount = last ? 0 : get(s.branches, level + 1);
+	const childRatio = get(s.lengthRatio, level + 1);
+	const childRadius = radius * Math.pow(childRatio, s.ratioPower);
+	const bare = level === 0 ? s.baseSize : 0.1;
+	let rotation = rng() * 360;
+	const side = perp(dir);
+	for (let k = 0; k < s.segments; k++) {
+		const bendAxis = rot(side, dir, rng() * 360);
+		dir = rot(dir, bendAxis, bendPer);
+		dir = norm(add(dir, s.tropism));
+		const end = add(start, mul(dir, segLen));
+		const t0 = k / s.segments, t1 = (k + 1) / s.segments;
+		bones.push({ start, end, r0: lerp(radius, radiusEnd, t0), r1: lerp(radius, radiusEnd, t1), level, parent, tip: last && k === s.segments - 1 });
+		const index = bones.length - 1;
+		for (let c = 0; c < childCount; c++) {
+			const along = bare + (1 - bare) * (c + 0.5) / childCount;
+			if (along < t0 || along >= t1) continue;
+			const at = lerp3(start, end, (along - t0) / (t1 - t0));
+			rotation += s.rotate;
+			const down = get(s.downAngle, level + 1) + (rng() - 0.5) * 2 * s.downAngleVariation;
+			const around = rot(side, dir, rotation);
+			const childDir = rot(dir, norm(cross(dir, around)), down);
+			const childLength = length * childRatio * lerp(1, 0.5, invLerp(bare, 1, along));
+			growStick(bones, s, rng, level + 1, index, at, childDir, childLength, childRadius);
+		}
+		start = end; parent = index;
+	}
+}
+
+// ---------- the mesh builder: TreeMesh.Build, ported ----------
+const T = (1 + Math.sqrt(5)) / 2;
+const ICO = [[-1, T, 0], [1, T, 0], [-1, -T, 0], [1, -T, 0], [0, -1, T], [0, 1, T], [0, -1, -T], [0, 1, -T], [T, 0, -1], [T, 0, 1], [-T, 0, -1], [-T, 0, 1]].map(norm);
+const ICO_FACES = [0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1];
+const WOOD = [0.42, 0.30, 0.20], LEAF = [0.36, 0.62, 0.26];
+function buildMesh(bones, s, opts) {
+	opts = opts || {};
+	const tris = [], rng = Rng(s.seed * 7919 + 1);
+	const pushTri = (p0, p1, p2, n, c, leaf, phase) => {
+		if (dot(cross(sub(p1, p0), sub(p2, p0)), n) < 0) { const t = p1; p1 = p2; p2 = t; }
+		tris.push({ p: [p0, p1, p2], n, c, leaf: leaf || 0, phase: phase || 0 });
+	};
+	const quad = (p0, p1, p2, p3, n, c) => { pushTri(p0, p1, p2, n, c); pushTri(p0, p2, p3, n, c); };
+	for (const b of bones) {
+		const sides = b.level >= 2 ? Math.min(3, s.sides) : s.sides;
+		const axis = norm(sub(b.end, b.start)), side = perp(axis), other = cross(axis, side);
+		for (let k = 0; k < sides; k++) {
+			const a0 = 2 * Math.PI * k / sides, a1 = 2 * Math.PI * (k + 1) / sides;
+			const d0 = add(mul(side, Math.cos(a0)), mul(other, Math.sin(a0)));
+			const d1 = add(mul(side, Math.cos(a1)), mul(other, Math.sin(a1)));
+			quad(add(b.start, mul(d0, b.r0)), add(b.start, mul(d1, b.r0)), add(b.end, mul(d1, b.r1)), add(b.end, mul(d0, b.r1)), norm(add(d0, d1)), WOOD);
+		}
+	}
+	if (opts.noCanopy) return tris;
+	let crown = [0, 0, 0], tips = 0;
+	for (const b of bones) if (b.tip) { crown = add(crown, b.end); tips++; }
+	if (tips) crown = mul(crown, 1 / tips);
+	for (const b of bones) {
+		if (!b.tip) continue;
+		const radius = s.canopyRadius * (1 + (rng() - 0.5) * 2 * s.canopyVariation);
+		blob(tris, pushTri, b.end, radius, crown, s.canopySoftness, LEAF, rng);
+	}
+	return tris;
+}
+function blob(tris, pushTri, centre, radius, crown, softness, colour, rng) {
+	const ex = rng() * 360, ey = rng() * 360, ez = rng() * 360;
+	const squash = [1 + rng() * 0.3, 0.75 + rng() * 0.3, 1 + rng() * 0.3];
+	const phase = rng() * 6.283;
+	const pts = ICO.map(v => {
+		let p = [v[0] * squash[0], v[1] * squash[1], v[2] * squash[2]];
+		p = rot(p, [0, 0, 1], ez); p = rot(p, [1, 0, 0], ex); p = rot(p, [0, 1, 0], ey);   // Quaternion.Euler order
+		return add(centre, mul(p, radius));
+	});
+	for (let f = 0; f < ICO_FACES.length; f += 3) {
+		const p0 = pts[ICO_FACES[f]], p1 = pts[ICO_FACES[f + 1]], p2 = pts[ICO_FACES[f + 2]];
+		const fn = norm(cross(sub(p1, p0), sub(p2, p0)));
+		const outward = norm(sub(mul(add(add(p0, p1), p2), 1 / 3), crown));
+		const n = slerp(fn, outward, softness);
+		const k = invLerp(-1, 1, fn[1]);
+		const shade = colour.map(c => lerp(c * 0.8, c, k));
+		pushTri(p0, p1, p2, n, shade, 1, phase);
+	}
+}
+
+// ---------- a tiny software renderer ----------
+class View {
+	constructor(canvas) {
+		this.canvas = canvas; this.ctx = canvas.getContext("2d");
+		this.yaw = 0.55; this.pitch = 0.22; this.dist = 22; this.target = [0, 4.5, 0]; this.fov = 1.15;
+		this.light = norm([0.45, 0.8, 0.35]); this.spin = !reduced && !FIG; this.time = 0;
+		let drag = null;
+		canvas.addEventListener("pointerdown", e => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
+		canvas.addEventListener("pointermove", e => { if (!drag) return; this.yaw += (e.clientX - drag[0]) * 0.008; this.pitch = Math.max(-0.4, Math.min(1.2, this.pitch + (e.clientY - drag[1]) * 0.006)); drag = [e.clientX, e.clientY]; this.dirty = true; });
+		canvas.addEventListener("pointerup", () => drag = null);
+		canvas.addEventListener("wheel", e => { e.preventDefault(); this.dist = Math.max(6, Math.min(80, this.dist * (1 + e.deltaY * 0.001))); this.dirty = true; }, { passive: false });
+	}
+	project(p) {
+		const v = sub(p, this.target), cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+		const x = v[0] * cy - v[2] * sy, z1 = v[0] * sy + v[2] * cy;
+		const y = v[1] * cp + z1 * sp, z = z1 * cp - v[1] * sp;
+		const depth = z + this.dist;
+		const f = this.canvas.height * this.fov;
+		return [this.canvas.width / 2 + x / depth * f, this.canvas.height * 0.52 - y / depth * f, depth];
+	}
+	sky() {
+		const { ctx, canvas } = this;
+		const g = ctx.createLinearGradient(0, 0, 0, canvas.height);
+		g.addColorStop(0, cssVar("--sky-top") || "#a9cdea"); g.addColorStop(1, cssVar("--sky-bottom") || "#e3eef5");
+		ctx.fillStyle = g; ctx.fillRect(0, 0, canvas.width, canvas.height);
+		// The ground: a disc under the tree, small enough to stay in front of the camera
+		const R = this.dist * 0.55, rim = [];
+		for (let k = 0; k < 48; k++) { const a = k * Math.PI / 24; rim.push(this.project([Math.cos(a) * R, 0, Math.sin(a) * R])); }
+		if (rim.every(c => c[2] > 0.5)) {
+			ctx.fillStyle = cssVar("--ground") || "#8fb46a"; ctx.beginPath();
+			rim.forEach((c, i) => i ? ctx.lineTo(c[0], c[1]) : ctx.moveTo(c[0], c[1])); ctx.closePath(); ctx.fill();
+		}
+	}
+	shade(c, n) {
+		const l = Math.max(0, dot(n, this.light)), k = 0.42 + 0.58 * l;
+		return `rgb(${Math.min(255, c[0] * k * 255) | 0},${Math.min(255, c[1] * k * 255) | 0},${Math.min(255, c[2] * k * 255) | 0})`;
+	}
+	drawTris(tris, wind) {
+		const ctx = this.ctx, out = [];
+		const t = this.time, H = wind ? wind.height : 1;
+		for (const tri of tris) {
+			const q = [];
+			let depth = 0;
+			for (let i = 0; i < 3; i++) {
+				let p = tri.p[i];
+				if (wind) {
+					const h = clamp01(p[1] / H), gust = 0.5 + 0.5 * Math.sin(t * 1.3), bend = wind.strength * gust * h * h * H * 0.09;
+					p = [p[0] + wind.dir[0] * bend, p[1], p[2] + wind.dir[1] * bend];
+					if (tri.leaf) { const shiver = Math.sin(t * 6 + p[0] * 3 + p[2] * 2 + tri.phase); p = add(p, mul(tri.n, 0.06 * wind.strength * shiver)); }
+				}
+				const s = this.project(p); q.push(s); depth += s[2];
+			}
+			if (q[0][2] < 0.3 || q[1][2] < 0.3 || q[2][2] < 0.3) continue;
+			out.push({ q, depth, fill: this.shade(tri.c, tri.n) });
+		}
+		out.sort((a, b) => b.depth - a.depth);
+		for (const o of out) {
+			ctx.fillStyle = o.fill; ctx.strokeStyle = o.fill; ctx.lineWidth = 0.6;
+			ctx.beginPath(); ctx.moveTo(o.q[0][0], o.q[0][1]); ctx.lineTo(o.q[1][0], o.q[1][1]); ctx.lineTo(o.q[2][0], o.q[2][1]); ctx.closePath(); ctx.fill(); ctx.stroke();
+		}
+	}
+	drawBones(bones, colours) {
+		const ctx = this.ctx, f = this.canvas.height * this.fov;
+		const segs = bones.map(b => { const a = this.project(b.start), c = this.project(b.end); return { a, c, depth: (a[2] + c[2]) / 2, w: Math.max(1, b.r0 * 2 * f / a[2]), level: b.level }; });
+		segs.sort((x, y) => y.depth - x.depth);
+		ctx.lineCap = "round";
+		for (const s of segs) { ctx.strokeStyle = colours[Math.min(s.level, colours.length - 1)]; ctx.lineWidth = s.w; ctx.beginPath(); ctx.moveTo(s.a[0], s.a[1]); ctx.lineTo(s.c[0], s.c[1]); ctx.stroke(); }
+	}
+	drawPoints(points, colour, r) { const ctx = this.ctx; ctx.fillStyle = colour; for (const p of points) { const s = this.project(p); if (s[2] < 0.3) continue; ctx.beginPath(); ctx.arc(s[0], s[1], r, 0, 6.283); ctx.fill(); } }
+}
+
+// ---------- slider helpers ----------
+function sliders(host, defs, onChange) {
+	const values = {};
+	for (const d of defs) {
+		values[d.key] = d.value;
+		const wrap = document.createElement("div"); wrap.className = "control";
+		const id = host.id + "-" + d.key;
+		wrap.innerHTML = `<label for="${id}"><span>${d.label}</span><output id="${id}-out">${fmt(d.value, d.step)}</output></label><input id="${id}" type="range" min="${d.min}" max="${d.max}" step="${d.step}" value="${d.value}">`;
+		host.appendChild(wrap);
+		const input = wrap.querySelector("input"), out = wrap.querySelector("output");
+		input.addEventListener("input", () => { values[d.key] = parseFloat(input.value); out.textContent = fmt(values[d.key], d.step); onChange(d.key); });
+		d.set = v => { values[d.key] = v; input.value = v; out.textContent = fmt(v, d.step); };
+	}
+	values.set = (key, v) => defs.find(d => d.key === key).set(v);
+	return values;
+}
+const fmt = (v, step) => step >= 1 ? String(Math.round(v)) : step >= 0.1 ? v.toFixed(1) : v.toFixed(2);
+const pressed = (group, active) => { for (const b of group) b.setAttribute("aria-pressed", String(b === active)); };
+// In figure mode each demo draws once and stops, so a headless browser can take the still
+function loop(fn) { if (FIG) { fn(0); return; } let last = performance.now(); const tick = now => { fn(Math.min(0.1, (now - last) / 1000)); last = now; requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
+const visible = el => { const r = el.getBoundingClientRect(); return r.bottom > -200 && r.top < innerHeight + 200; };
+
+// ================= Demo 1: the tree =================
+(function () {
+	const canvas = document.getElementById("tree"); if (!canvas) return;
+	const view = new View(canvas);
+	const s = { seed: 1, levels: 3, length: 7, lengthRatio: [1, 0.55, 0.5, 0.45], branches: [1, 6, 4, 3], downAngle: [0, 55, 45, 40], downAngleVariation: 12, rotate: 137.5, curve: [8, 25, 35, 40], segments: 4, baseSize: 0.35, radiusRatio: 0.035, ratioPower: 1.2, tropism: [0, 0.15, 0], sides: 5, canopyRadius: 1.1, canopyVariation: 0.35, canopySoftness: 0.6 };
+	let mode = "mesh", bones, tris, dirty = true, wind = false, windOn = false, coarse = false;
+	// TreeSettings.Coarser(), ported: the same species one level coarser
+	const coarser = b => Object.assign({}, b, { levels: Math.max(1, b.levels - 1), segments: Math.max(2, b.segments - 1), canopyRadius: b.canopyRadius * 1.9, canopyVariation: b.canopyVariation * 0.5 });
+	const host = document.getElementById("tree-controls");
+	const v = sliders(host, [
+		{ key: "levels", label: "Levels", min: 1, max: 4, step: 1, value: 3 },
+		{ key: "branches", label: "Branches on the trunk", min: 1, max: 12, step: 1, value: 6 },
+		{ key: "twigs", label: "Twigs per branch", min: 1, max: 8, step: 1, value: 4 },
+		{ key: "lengthRatio", label: "Branch length ÷ trunk", min: 0.2, max: 0.9, step: 0.05, value: 0.55 },
+		{ key: "downAngle", label: "Branch angle °", min: 10, max: 100, step: 1, value: 55 },
+		{ key: "rotate", label: "Turn between children °", min: 60, max: 180, step: 0.5, value: 137.5 },
+		{ key: "curve", label: "Branch curve °", min: 0, max: 90, step: 1, value: 25 },
+		{ key: "tropism", label: "Tropism (up +, down −)", min: -0.4, max: 0.4, step: 0.05, value: 0.15 },
+		{ key: "ratioPower", label: "Da Vinci power", min: 0.6, max: 2.2, step: 0.05, value: 1.2 },
+		{ key: "sides", label: "Tube sides", min: 3, max: 8, step: 1, value: 5 },
+		{ key: "canopyRadius", label: "Canopy blob radius m", min: 0, max: 2.5, step: 0.05, value: 1.1 },
+		{ key: "canopySoftness", label: "Canopy softness", min: 0, max: 1, step: 0.05, value: 0.6 },
+	], () => rebuild());
+	function apply() {
+		s.levels = v.levels; s.branches = [1, v.branches, v.twigs, 3]; s.lengthRatio = [1, v.lengthRatio, 0.5, 0.45];
+		s.downAngle = [0, v.downAngle, 45, 40]; s.rotate = v.rotate; s.curve = [8, v.curve, v.curve + 10, 40];
+		s.tropism = [0, v.tropism, 0]; s.ratioPower = v.ratioPower; s.sides = v.sides; s.canopyRadius = v.canopyRadius; s.canopySoftness = v.canopySoftness;
+	}
+	function rebuild() {
+		apply(); const used = coarse ? coarser(s) : s; bones = growTree(used); tris = buildMesh(bones, used, { noCanopy: used.canopyRadius <= 0 });
+		document.getElementById("tree-tris").textContent = tris.length.toLocaleString();
+		document.getElementById("tree-bones").textContent = bones.length.toLocaleString();
+		let top = 0; for (const b of bones) top = Math.max(top, b.end[1]); wind = { height: top + s.canopyRadius, strength: 1, dir: [1, 0.3] };
+		view.target = [0, top * 0.5, 0]; view.dist = Math.max(10, (top + s.canopyRadius) * 1.75);
+		dirty = true;
+	}
+	const skelBtn = document.getElementById("tree-skel"), meshBtn = document.getElementById("tree-mesh");
+	skelBtn.onclick = () => { mode = "skeleton"; pressed([skelBtn, meshBtn], skelBtn); dirty = true; };
+	meshBtn.onclick = () => { mode = "mesh"; pressed([skelBtn, meshBtn], meshBtn); dirty = true; };
+	document.getElementById("tree-reseed").onclick = () => { s.seed = (s.seed * 31 + 7) % 10007; rebuild(); };
+	const fullBtn = document.getElementById("tree-full"), coarseBtn = document.getElementById("tree-coarse");
+	fullBtn.onclick = () => { coarse = false; pressed([fullBtn, coarseBtn], fullBtn); rebuild(); };
+	coarseBtn.onclick = () => { coarse = true; pressed([fullBtn, coarseBtn], coarseBtn); rebuild(); };
+	if (FIG === "lod1") { coarse = true; }
+	document.getElementById("tree-wind").onchange = e => { windOn = e.target.checked; dirty = true; };
+	const spin = document.getElementById("tree-spin"); spin.checked = view.spin; spin.onchange = e => view.spin = e.target.checked;
+	if (FIG === "skeleton") { mode = "skeleton"; }
+	if (FIG === "tubes") { v.set("canopyRadius", 0); }
+	if (FIG === "canopy-hard") { v.set("canopySoftness", 0); }
+	if (FIG === "canopy-soft") { v.set("canopySoftness", 1); }
+	rebuild();
+	const skelColours = ["#7a4b2a", "#b0703d", "#3e8f3a"];
+	loop(dt => {
+		if (!visible(canvas)) return;
+		if (view.spin) { view.yaw += dt * 0.25; dirty = true; }
+		if (windOn) { view.time += dt; dirty = true; }
+		if (!dirty) return; dirty = false;
+		view.sky();
+		if (mode === "skeleton") view.drawBones(bones, skelColours); else view.drawTris(tris, windOn ? wind : null);
+	});
+})();
+
+// ================= Demo 2: space colonisation =================
+(function () {
+	const canvas = document.getElementById("colonise"); if (!canvas) return;
+	const view = new View(canvas); view.target = [0, 4.2, 0]; view.dist = 24;
+	const host = document.getElementById("col-controls");
+	let c, points, nodes, step, done, tris, seed = 3, skin = true, accumulate = 0;
+	const v = sliders(host, [
+		{ key: "attractors", label: "Attraction points", min: 100, max: 1200, step: 50, value: 400 },
+		{ key: "influence", label: "Influence radius m", min: 1, max: 6, step: 0.1, value: 3 },
+		{ key: "kill", label: "Kill distance m", min: 0.2, max: 2, step: 0.05, value: 0.6 },
+		{ key: "step", label: "Step m", min: 0.15, max: 0.8, step: 0.05, value: 0.35 },
+		{ key: "crownRadius", label: "Crown radius m", min: 1.5, max: 5, step: 0.1, value: 3.2 },
+		{ key: "crownHeight", label: "Crown height m", min: 2, max: 7, step: 0.1, value: 4.5 },
+		{ key: "pipeExponent", label: "Pipe exponent n", min: 1.5, max: 3, step: 0.1, value: 2.2 },
+	], () => restart());
+	function restart() {
+		c = { crownRadius: v.crownRadius, crownHeight: v.crownHeight, crownBottom: 3, attractors: v.attractors, influence: v.influence, kill: v.kill, step: v.step, twigRadius: 0.025, pipeExponent: v.pipeExponent, maxSteps: 200 };
+		const rng = Rng(seed); points = [];
+		while (points.length < c.attractors) {
+			const p = [rng() * 2 - 1, rng() * 2 - 1, rng() * 2 - 1];
+			if (dot(p, p) > 1) continue;
+			points.push([p[0] * c.crownRadius, c.crownBottom + c.crownHeight / 2 + p[1] * c.crownHeight / 2, p[2] * c.crownRadius]);
+		}
+		nodes = []; const trunkSteps = Math.max(1, Math.ceil(c.crownBottom / c.step));
+		for (let k = 0; k <= trunkSteps; k++) nodes.push({ p: [0, c.crownBottom * k / trunkSteps, 0], parent: k - 1, pull: [0, 0, 0], votes: 0, r: 0 });
+		step = 0; done = false; tris = null; view.time = 0; noise = Rng(seed + 99);
+		view.target = [0, (c.crownBottom + c.crownHeight) * 0.5, 0]; view.dist = (c.crownBottom + c.crownHeight) * 1.9;
+	}
+	let noise;
+	function grow() {                                   // one step of SpaceColonisation.Grow
+		for (const n of nodes) { n.pull = [0, 0, 0]; n.votes = 0; }
+		const inf = c.influence * c.influence, kill = c.kill * c.kill;
+		for (const p of points) {
+			let best = -1, bestSq = inf;
+			for (let i = 0; i < nodes.length; i++) { const d = sub(p, nodes[i].p); const dd = dot(d, d); if (dd < bestSq) { bestSq = dd; best = i; } }
+			if (best < 0) continue;
+			nodes[best].pull = add(nodes[best].pull, norm(sub(p, nodes[best].p))); nodes[best].votes++;
+		}
+		const count = nodes.length; let grew = false;
+		for (let i = 0; i < count; i++) {
+			if (!nodes[i].votes) continue;
+			const dir = norm(add(mul(nodes[i].pull, 1 / nodes[i].votes), mul([noise() * 2 - 1, noise() * 2 - 1, noise() * 2 - 1], 0.15)));
+			nodes.push({ p: add(nodes[i].p, mul(dir, c.step)), parent: i, pull: [0, 0, 0], votes: 0, r: 0 }); grew = true;
+		}
+		points = points.filter(p => { for (let i = count; i < nodes.length; i++) { const d = sub(p, nodes[i].p); if (dot(d, d) < kill) return false; } return true; });
+		step++;
+		if (!grew || !points.length || step >= c.maxSteps) finish();
+	}
+	function radii() {                                  // the pipe model, backwards through the list
+		const power = new Float64Array(nodes.length);
+		for (let i = nodes.length - 1; i >= 0; i--) { nodes[i].r = power[i] > 0 ? Math.pow(power[i], 1 / c.pipeExponent) : c.twigRadius; if (nodes[i].parent >= 0) power[nodes[i].parent] += Math.pow(nodes[i].r, c.pipeExponent); }
+		return power;
+	}
+	function toBones() {
+		const power = radii(), bones = [];
+		for (let i = 1; i < nodes.length; i++) { const par = nodes[nodes[i].parent]; bones.push({ start: par.p, end: nodes[i].p, r0: par.r, r1: nodes[i].r, level: nodes[i].r > c.twigRadius * 3 ? 0 : 2, parent: nodes[i].parent - 1, tip: power[i] === 0 }); }
+		return bones;
+	}
+	function finish() {
+		done = true; const bones = toBones();
+		document.getElementById("col-bones").textContent = bones.length.toLocaleString();
+		if (skin) tris = buildMesh(bones, { seed, sides: 5, canopyRadius: 0.7, canopyVariation: 0.3, canopySoftness: 0.7 });
+	}
+	document.getElementById("col-restart").onclick = () => { seed = (seed * 17 + 3) % 10007; restart(); };
+	document.getElementById("col-skin").onchange = e => { skin = e.target.checked; if (done) finish(); };
+	const spin = document.getElementById("col-spin"); spin.checked = view.spin; spin.onchange = e => view.spin = e.target.checked;
+	restart();
+	if (FIG === "colonise") { while (!done) grow(); }
+	const skelColours = ["#7a4b2a", "#8a5a34", "#3e8f3a"];
+	loop(dt => {
+		if (!visible(canvas)) return;
+		if (view.spin) view.yaw += dt * 0.25;
+		if (!done) { accumulate += dt; if (accumulate > 0.05) { accumulate = 0; grow(); } }
+		document.getElementById("col-step").textContent = step; document.getElementById("col-points").textContent = points.length;
+		view.sky();
+		view.drawPoints(points, "rgba(60,150,60,0.75)", 2.2);
+		if (done && tris) view.drawTris(tris); else { radii(); view.drawBones(toBones(), skelColours); }
+	});
+})();
+
+// ================= Demo 3: placement =================
+(function () {
+	const canvas = document.getElementById("forest"); if (!canvas) return;
+	const ctx = canvas.getContext("2d"), W = 200, D = 100, PX = canvas.width / W;
+	const host = document.getElementById("forest-controls");
+	let mode = "groves", seed = 11, trees = [], kerr = null, playing = false, acc = 0;
+	const species = [["#3f8f3a", 1], ["#2c6e3a", 0.9], ["#6aa84f", 1.1], ["#8fb04a", 0.8]];
+	const v = sliders(host, [
+		{ key: "spacing", label: "Spacing m", min: 3, max: 12, step: 0.5, value: 6 },
+		{ key: "density", label: "Density (share kept)", min: 0.1, max: 1, step: 0.05, value: 0.85 },
+		{ key: "jitter", label: "Grid jitter", min: 0, max: 1, step: 0.05, value: 0.7 },
+		{ key: "groveRadius", label: "Grove radius m", min: 6, max: 30, step: 1, value: 14 },
+		{ key: "nf", label: "Seeding: first trees nf", min: 1, max: 40, step: 1, value: 6 },
+		{ key: "rs", label: "Seed radius Rs (cells)", min: 1.5, max: 8, step: 0.5, value: 3 },
+		{ key: "ss", label: "Seed strength Ss", min: 0.02, max: 0.6, step: 0.01, value: 0.12 },
+		{ key: "ds", label: "Seed decay ds", min: 0.3, max: 0.99, step: 0.01, value: 0.7 },
+		{ key: "cover", label: "Target cover", min: 0.1, max: 0.8, step: 0.05, value: 0.4 },
+	], key => { if (mode === "kerr" && ["nf", "cover"].includes(key)) startKerr(); else if (mode !== "kerr") place(); });
+	function place() {
+		const rng = Rng(seed), s = v.spacing; trees = [];
+		if (mode === "random") {
+			const n = Math.round(W * D / (s * s) * v.density);
+			for (let i = 0; i < n; i++) trees.push({ x: rng() * W, y: rng() * D, sp: (rng() * species.length) | 0, r: s * 0.45 });
+		} else if (mode === "grid") {
+			for (let j = 0; j * s < D; j++) for (let i = 0; i * s < W; i++) {
+				const r = Rng(seed ^ (i * 73856093) ^ (j * 19349663));
+				if (r() > v.density) continue;
+				trees.push({ x: (i + 0.5 + (r() - 0.5) * v.jitter) * s, y: (j + 0.5 + (r() - 0.5) * v.jitter) * s, sp: (r() * species.length) | 0, r: s * 0.45 });
+			}
+		} else if (mode === "poisson") {
+			for (const p of poisson(W, D, s * 0.85, rng)) if (rng() <= v.density) trees.push({ x: p[0], y: p[1], sp: (rng() * species.length) | 0, r: s * 0.45 });
+		} else if (mode === "groves") {
+			// Grove seeds on a loose grid; candidates on a jittered grid kept by the grove's weight (EcologyNode.GroveOver)
+			const gs = v.groveRadius * 2.2, groves = [];
+			for (let gj = -1; gj * gs < D + gs; gj++) for (let gi = -1; gi * gs < W + gs; gi++) {
+				const r = Rng(seed ^ (gi * 92837111) ^ (gj * 689287499) ^ 7);
+				if (r() > 0.62) continue;
+				groves.push({ x: (gi + 0.2 + 0.6 * r()) * gs, y: (gj + 0.2 + 0.6 * r()) * gs, radius: v.groveRadius * (0.7 + 0.6 * r()), sp: (r() * species.length) | 0 });
+			}
+			for (let j = 0; j * s < D; j++) for (let i = 0; i * s < W; i++) {
+				const r = Rng(seed ^ (i * 73856093) ^ (j * 19349663) ^ 1);
+				const x = (i + 0.15 + 0.7 * r()) * s, y = (j + 0.15 + 0.7 * r()) * s;
+				let best = null, weight = 0, along = 2;
+				for (const g of groves) {
+					const d = Math.hypot(x - g.x, y - g.y) / g.radius;
+					const w = d < 1 ? 1 - smoothstep(0.55, 1, d) : d < 1.35 ? 0.15 : 0;
+					if (w > weight) { weight = w; best = g; along = d; }
+				}
+				if (!best) continue;
+				if (r() > weight * v.density) {
+					// Bushes round the grove's edge, where the light reaches the ground
+					if (along > 0.75 && along < 1.15 && r() < 0.5) trees.push({ x, y, sp: -1, r: s * 0.2 });
+					continue;
+				}
+				trees.push({ x, y, sp: r() < 0.85 ? best.sp : (r() * species.length) | 0, r: s * 0.45 });
+			}
+		}
+		stats();
+	}
+	function poisson(width, depth, r, rng, k = 30) {   // ForestPlacement.PoissonDisc, ported
+		const cell = r / Math.SQRT2, cols = Math.ceil(width / cell), rows = Math.ceil(depth / cell);
+		const grid = new Int32Array(cols * rows).fill(-1), points = [], active = [];
+		const accept = p => { grid[((p[1] / cell) | 0) * cols + ((p[0] / cell) | 0)] = points.length; active.push(points.length); points.push(p); };
+		const fits = p => {
+			if (p[0] < 0 || p[1] < 0 || p[0] >= width || p[1] >= depth) return false;
+			const ci = (p[0] / cell) | 0, cj = (p[1] / cell) | 0;
+			for (let j = Math.max(0, cj - 2); j <= Math.min(rows - 1, cj + 2); j++) for (let i = Math.max(0, ci - 2); i <= Math.min(cols - 1, ci + 2); i++) {
+				const o = grid[j * cols + i]; if (o >= 0 && Math.hypot(points[o][0] - p[0], points[o][1] - p[1]) < r) return false;
+			}
+			return true;
+		};
+		accept([rng() * width, rng() * depth]);
+		while (active.length) {
+			const slot = (rng() * active.length) | 0, from = points[active[slot]]; let placed = false;
+			for (let t = 0; t < k; t++) {
+				const a = rng() * Math.PI * 2, d = r * (1 + rng()), cand = [from[0] + Math.cos(a) * d, from[1] + Math.sin(a) * d];
+				if (!fits(cand)) continue; accept(cand); placed = true; break;
+			}
+			if (!placed) { active[slot] = active[active.length - 1]; active.pop(); }
+		}
+		return points;
+	}
+	// Kerr's seeding on a grid of 2 m cells
+	const KC = 2, KW = W / KC, KD = D / KC;
+	function startKerr() {
+		const rng = Rng(seed + 5);
+		kerr = { trees: new Uint8Array(KW * KD), seeds: new Float32Array(KW * KD), count: 0, rng, rounds: 0 };
+		for (let k = 0; k < v.nf; k++) plantK((rng() * KW) | 0, (rng() * KD) | 0);
+		playing = !FIG; kerrToTrees();
+	}
+	function plantK(i, j) { const k = j * KW + i; if (kerr.trees[k]) return; kerr.trees[k] = 1; kerr.count++; }
+	function kerrStep() {                              // ForestPlacement.Seeder.Step, ported
+		if (kerr.count / (KW * KD) >= v.cover || kerr.rounds > 400) { playing = false; return false; }
+		const { trees, seeds, rng } = kerr;
+		for (let k = 0; k < seeds.length; k++) { seeds[k] *= v.ds; if (!trees[k] && rng() < seeds[k]) plantK(k % KW, (k / KW) | 0); }
+		const reach = Math.ceil(v.rs);
+		for (let j = 0; j < KD; j++) for (let i = 0; i < KW; i++) {
+			if (!trees[j * KW + i]) continue;
+			for (let dj = -reach; dj <= reach; dj++) for (let di = -reach; di <= reach; di++) {
+				const x = i + di, y = j + dj; if (x < 0 || y < 0 || x >= KW || y >= KD) continue;
+				const d = Math.hypot(di, dj) / v.rs; if (d <= 1) seeds[y * KW + x] += v.ss * (1 - d);
+			}
+		}
+		kerr.rounds++; return true;
+	}
+	function kerrToTrees() {
+		trees = [];
+		for (let j = 0; j < KD; j++) for (let i = 0; i < KW; i++) if (kerr.trees[j * KW + i]) {
+			const r = Rng((i * 73856093) ^ (j * 19349663) ^ seed);
+			trees.push({ x: (i + 0.2 + 0.6 * r()) * KC, y: (j + 0.2 + 0.6 * r()) * KC, sp: (r() * species.length) | 0, r: KC * 0.62 });
+		}
+		stats();
+		document.getElementById("forest-cover").textContent = Math.round(kerr.count / (KW * KD) * 100) + "%";
+	}
+	function stats() {
+		const canopy = trees.filter(t => t.sp >= 0), limit = (mode === "kerr" ? KC * 1.3 : v.spacing) * 0.6;
+		let touching = 0;
+		const cell = limit, cols = Math.ceil(W / cell) + 1, buckets = new Map();
+		for (const t of canopy) { const k = ((t.y / cell) | 0) * cols + ((t.x / cell) | 0); (buckets.get(k) || buckets.set(k, []).get(k)).push(t); }
+		for (const t of canopy) {
+			const ci = (t.x / cell) | 0, cj = (t.y / cell) | 0;
+			for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) {
+				const b = buckets.get(j * cols + i); if (!b) continue;
+				for (const o of b) if (o !== t && o.x > t.x - 1e-9 && (o.x > t.x || o.y > t.y) && Math.hypot(o.x - t.x, o.y - t.y) < limit) touching++;
+			}
+		}
+		document.getElementById("forest-count").textContent = canopy.length.toLocaleString();
+		document.getElementById("forest-touch").textContent = touching.toLocaleString();
+	}
+	function draw() {
+		ctx.fillStyle = "#c9d9a5"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+		if (mode === "kerr" && kerr) {                    // the seed on the ground, faintly
+			for (let j = 0; j < KD; j++) for (let i = 0; i < KW; i++) { const sd = kerr.seeds[j * KW + i]; if (sd > 0.02) { ctx.fillStyle = `rgba(90,120,40,${Math.min(0.5, sd)})`; ctx.fillRect(i * KC * PX, j * KC * PX, KC * PX, KC * PX); } }
+		}
+		for (const t of trees) {
+			ctx.fillStyle = t.sp < 0 ? "#7fa15a" : species[t.sp][0];
+			const r = t.r * (t.sp < 0 ? 1 : species[t.sp][1]) * PX;
+			ctx.beginPath(); ctx.arc(t.x * PX, t.y * PX, r, 0, 6.283); ctx.fill();
+			if (t.sp >= 0) { ctx.fillStyle = "rgba(255,255,255,0.18)"; ctx.beginPath(); ctx.arc(t.x * PX - r * 0.25, t.y * PX - r * 0.25, r * 0.45, 0, 6.283); ctx.fill(); }
+		}
+	}
+	const buttons = [...document.querySelectorAll("#forest-mode button")];
+	function setMode(m) {
+		mode = m; pressed(buttons, buttons.find(b => b.dataset.mode === m));
+		document.getElementById("forest-step").hidden = m !== "kerr"; document.getElementById("forest-cover-wrap").style.visibility = m === "kerr" ? "visible" : "hidden";
+		for (const key of ["jitter"]) host.querySelector(`#forest-controls-${key}`).closest(".control").style.display = m === "grid" || m === "groves" ? "" : "none";
+		host.querySelector("#forest-controls-groveRadius").closest(".control").style.display = m === "groves" ? "" : "none";
+		for (const key of ["nf", "rs", "ss", "ds", "cover"]) host.querySelector(`#forest-controls-${key}`).closest(".control").style.display = m === "kerr" ? "" : "none";
+		for (const key of ["spacing", "density"]) host.querySelector(`#forest-controls-${key}`).closest(".control").style.display = m === "kerr" ? "none" : "";
+		if (m === "kerr") startKerr(); else place();
+	}
+	for (const b of buttons) b.onclick = () => setMode(b.dataset.mode);
+	document.getElementById("forest-reseed").onclick = () => { seed = (seed * 13 + 5) % 10007; if (mode === "kerr") startKerr(); else place(); };
+	document.getElementById("forest-step").onclick = () => { playing = false; kerrStep(); kerrToTrees(); };
+	if (FIG && FIG.startsWith("forest-")) { setMode(FIG.slice(7)); if (mode === "kerr") { while (kerrStep()) {} kerrToTrees(); } } else setMode("groves");
+	loop(dt => {
+		if (!visible(canvas)) return;
+		if (mode === "kerr" && playing) { acc += dt; if (acc > 0.12) { acc = 0; if (kerrStep()) kerrToTrees(); } }
+		draw();
+	});
+})();
+
+// ================= Demo 4: the budget =================
+(function () {
+	const canvas = document.getElementById("budget"); if (!canvas) return;
+	const ctx = canvas.getContext("2d"), host = document.getElementById("bud-controls");
+	const FW = 2000, FD = 1000, PXm = 0.62 * canvas.width / FW;   // field on the left two thirds
+	let trees = [], yaw = FIG ? -0.62 : -Math.PI / 2, hlod = true, spin = !reduced && !FIG;   // the still looks towards a corner, so every tier has trees
+	const v = sliders(host, [
+		{ key: "density", label: "Trees per hectare", min: 10, max: 120, step: 5, value: 60 },
+		{ key: "near", label: "Near distance m", min: 50, max: 500, step: 10, value: 320 },
+		{ key: "far", label: "Far distance m", min: 300, max: 1500, step: 25, value: 700 },
+		{ key: "shadow", label: "Shadow distance m", min: 0, max: 300, step: 10, value: 160 },
+		{ key: "tris", label: "Triangles per tree", min: 200, max: 3000, step: 50, value: 1336 },
+		{ key: "protos", label: "Prototypes (meshes)", min: 1, max: 12, step: 1, value: 4 },
+		{ key: "fov", label: "Field of view °", min: 40, max: 110, step: 5, value: 70 },
+	], key => { if (key === "density" || key === "protos") scatter(); });
+	function scatter() {
+		const rng = Rng(42), n = Math.round(FW * FD / 10000 * v.density), s = Math.sqrt(10000 / v.density), cols = Math.ceil(FW / s);
+		trees = [];
+		for (let i = 0; trees.length < n && i < cols * Math.ceil(FD / s); i++) {
+			const x = (i % cols + 0.15 + 0.7 * rng()) * s, y = ((i / cols | 0) + 0.15 + 0.7 * rng()) * s;
+			if (x < FW && y < FD) trees.push({ x, y, proto: (rng() * v.protos) | 0 });
+		}
+	}
+	scatter();
+	document.getElementById("bud-hlod").onchange = e => hlod = e.target.checked;
+	const spinBox = document.getElementById("bud-spin"); spinBox.checked = spin; spinBox.onchange = e => spin = e.target.checked;
+	const CHUNK = 100;
+	loop(dt => {
+		if (!visible(canvas)) return;
+		if (spin) yaw += dt * 0.18;
+		const cam = [FW / 2, FD / 2], half = v.fov * Math.PI / 360;
+		const tiers = { shadow: 0, near: 0, far: 0, hlod: 0 }, protoCounts = { shadow: {}, near: {}, far: {} }, chunks = new Set();
+		const ox = canvas.width * 0.04, oy = (canvas.height - FD * PXm) / 2;
+		ctx.fillStyle = cssVar("--surface-2") || "#e8eedf"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+		ctx.fillStyle = "#cfdcb0"; ctx.fillRect(ox, oy, FW * PXm, FD * PXm);
+		// The view cone
+		ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.beginPath(); ctx.moveTo(ox + cam[0] * PXm, oy + cam[1] * PXm);
+		ctx.arc(ox + cam[0] * PXm, oy + cam[1] * PXm, 4000 * PXm, yaw - half, yaw + half); ctx.closePath(); ctx.fill();
+		for (const t of trees) {
+			const dx = t.x - cam[0], dy = t.y - cam[1], d = Math.hypot(dx, dy);
+			let a = Math.atan2(dy, dx) - yaw; a = Math.atan2(Math.sin(a), Math.cos(a));
+			const inView = Math.abs(a) < half || d < 5;
+			let tier = null;
+			if (inView) {
+				if (d < v.shadow) tier = "shadow"; else if (d < v.near) tier = "near"; else if (d < v.far) tier = "far"; else if (hlod) tier = "hlod";
+				if (tier) { tiers[tier]++; if (tier === "hlod") chunks.add(((t.x / CHUNK) | 0) + "," + ((t.y / CHUNK) | 0)); else protoCounts[tier][t.proto] = (protoCounts[tier][t.proto] || 0) + 1; }
+			}
+			ctx.fillStyle = tier === "shadow" ? "#1f4d1f" : tier === "near" ? "#2f7d32" : tier === "far" ? "#7fb069" : tier === "hlod" ? "#b9cf8a" : "rgba(60,80,50,0.18)";
+			ctx.beginPath(); ctx.arc(ox + t.x * PXm, oy + t.y * PXm, tier ? 1.6 : 1.0, 0, 6.283); ctx.fill();
+		}
+		// Rings
+		for (const [r, col] of [[v.shadow, "#1f4d1f"], [v.near, "#2f7d32"], [v.far, "#7fb069"]]) { ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.arc(ox + cam[0] * PXm, oy + cam[1] * PXm, r * PXm, 0, 6.283); ctx.stroke(); }
+		ctx.setLineDash([]);
+		ctx.fillStyle = "#222"; ctx.beginPath(); ctx.arc(ox + cam[0] * PXm, oy + cam[1] * PXm, 4, 0, 6.283); ctx.fill();
+		// The cost: full mesh for shadow casters (times 1 + 3 cascades) and near trees; ~60 for stand-ins; 8 for merged canopies
+		const cost = { shadow: tiers.shadow * v.tris * 4, near: tiers.near * v.tris, far: tiers.far * 60, hlod: tiers.hlod * 8 };
+		const calls = t => Object.values(protoCounts[t]).reduce((s, n) => s + Math.ceil(n / 1023), 0);
+		const callsBy = { shadow: calls("shadow") * 4, near: calls("near"), far: calls("far"), hlod: chunks.size };
+		const totalTris = cost.shadow + cost.near + cost.far + cost.hlod, totalCalls = callsBy.shadow + callsBy.near + callsBy.far + callsBy.hlod;
+		document.getElementById("bud-inview").textContent = (tiers.shadow + tiers.near + tiers.far + tiers.hlod).toLocaleString();
+		document.getElementById("bud-tris").textContent = totalTris.toLocaleString();
+		document.getElementById("bud-calls").textContent = totalCalls.toLocaleString();
+		// Bars
+		const bx = canvas.width * 0.70, bw = canvas.width * 0.21, rows = [["Shadow casters", "shadow", "#1f4d1f"], ["Near: full mesh", "near", "#2f7d32"], ["Far: stand-in", "far", "#7fb069"], ["Beyond: merged canopies", "hlod", "#b9cf8a"]];
+		const maxT = Math.max(1, ...rows.map(r => cost[r[1]]));
+		ctx.font = "13px IBM Plex Sans, system-ui, sans-serif"; ctx.textBaseline = "middle";
+		ctx.fillStyle = cssVar("--ink") || "#222"; ctx.fillText("Triangles this frame, by tier", bx, 28);
+		rows.forEach((r, i) => {
+			const y = 60 + i * 78;
+			ctx.fillStyle = cssVar("--muted") || "#555"; ctx.fillText(`${r[0]}: ${tiers[r[1]].toLocaleString()} trees, ${callsBy[r[1]]} calls`, bx, y);
+			ctx.fillStyle = r[2]; ctx.fillRect(bx, y + 12, Math.max(2, bw * cost[r[1]] / maxT), 18);
+			ctx.fillStyle = cssVar("--ink") || "#222"; ctx.fillText(cost[r[1]].toLocaleString(), bx + Math.max(2, bw * cost[r[1]] / maxT) + 6, y + 21);
+		});
+		ctx.fillStyle = cssVar("--muted") || "#555"; ctx.fillText(`Total ${totalTris.toLocaleString()} triangles · ${totalCalls} draw calls`, bx, 60 + 4 * 78 - 10);
+	});
+})();
+
+
+// ================= Demo 5: how big is a tree on screen =================
+(function () {
+	const canvas = document.getElementById("pixels"); if (!canvas) return;
+	const ctx = canvas.getContext("2d"), host = document.getElementById("px-controls");
+	const v = sliders(host, [
+		{ key: "height", label: "Tree height m", min: 2, max: 30, step: 0.5, value: 10 },
+		{ key: "distance", label: "Distance m", min: 10, max: 4000, step: 10, value: 300 },
+		{ key: "fov", label: "Vertical field of view °", min: 10, max: 110, step: 1, value: 60 },
+		{ key: "screen", label: "Screen height px", min: 720, max: 2160, step: 360, value: 1080 },
+	], () => draw());
+	function draw() {
+		const px = v.height * v.screen / (2 * v.distance * Math.tan(v.fov * Math.PI / 360));
+		const tier = px > 60 ? "full mesh" : px > 25 ? "coarser mesh" : px > 8 ? "stand-in or impostor" : px > 2 ? "merged canopies" : "painted into the ground";
+		document.getElementById("px-out").textContent = px.toFixed(px < 10 ? 1 : 0) + " px";
+		document.getElementById("px-tier").textContent = tier;
+		const W = canvas.width, H = canvas.height, scale = (H - 40) * 0.82 / v.screen;   // the screen, drawn to scale
+		const fw = v.screen * 16 / 9 * scale, fh = v.screen * scale, fx = 16, fy = (H - fh) / 2;
+		ctx.fillStyle = cssVar("--surface-2") || "#e8eedf"; ctx.fillRect(0, 0, W, H);
+		const g = ctx.createLinearGradient(0, fy, 0, fy + fh); g.addColorStop(0, "#a9cdea"); g.addColorStop(1, "#dfe9e0");
+		ctx.fillStyle = g; ctx.fillRect(fx, fy, fw, fh);
+		ctx.fillStyle = "#8fb46a"; ctx.fillRect(fx, fy + fh * 0.72, fw, fh * 0.28);
+		// The tree at its true pixel height, standing on the horizon line
+		const h = px * scale, base = fy + fh * 0.72, cx = fx + fw / 2;
+		ctx.fillStyle = "#5a3d28"; ctx.fillRect(cx - Math.max(0.5, h * 0.03), base - h * 0.45, Math.max(1, h * 0.06), h * 0.45);
+		ctx.fillStyle = "#3f8f3a"; ctx.beginPath(); ctx.ellipse(cx, base - h * 0.62, Math.max(0.6, h * 0.28), Math.max(0.6, h * 0.38), 0, 0, 6.283); ctx.fill();
+		ctx.strokeStyle = cssVar("--ink") || "#222"; ctx.lineWidth = 1; ctx.strokeRect(fx, fy, fw, fh);
+		ctx.font = "13px IBM Plex Sans, system-ui, sans-serif"; ctx.fillStyle = cssVar("--muted") || "#555"; ctx.textBaseline = "top";
+		ctx.fillText(`${v.screen} px screen, ${v.fov}° lens: a ${v.height} m tree at ${v.distance} m is ${px.toFixed(px < 10 ? 1 : 0)} px (${tier})`, fx + 10, fy + 8);
+		// Tier thresholds as ticks beside the frame
+		const ticks = [[60, "full mesh above"], [25, "coarser mesh"], [8, "stand-in or impostor"], [2, "merged canopies"]];
+		ctx.strokeStyle = cssVar("--faint") || "#888"; ctx.lineWidth = 1;
+		ticks.forEach(([th, label], i) => {
+			const y = base - th * scale, ly = base - 80 + i * 22;   // the tick at its true height, the label in a column
+			ctx.beginPath(); ctx.moveTo(fx + fw, y); ctx.lineTo(fx + fw + 14, y); ctx.lineTo(fx + fw + 26, ly + 7); ctx.lineTo(fx + fw + 34, ly + 7); ctx.stroke();
+			ctx.fillStyle = th >= px || i === ticks.length - 1 && px <= 2 ? (cssVar("--faint") || "#888") : (cssVar("--ink") || "#222");
+			ctx.fillText(`${th} px: ${label}`, fx + fw + 40, ly);
+		});
+	}
+	draw();
+})();
+})();
+</script>
+</body>
+</html>

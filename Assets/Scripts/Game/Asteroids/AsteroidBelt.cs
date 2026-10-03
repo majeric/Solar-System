@@ -513,10 +513,15 @@ namespace Asteroids
 			return (s.innerRadius + s.outerRadius) * 0.5;
 		}
 
-		/// Sizes on a power law, many small and few large (N(>r) falls as r^-slope)
+		/// Sizes on a power law, many small and few large (N(>r) falls as r^-slope); a few boulders twice the ship's size
 		private float SampleRadius(System.Random random)
 		{
 			var s = settings;
+			if (random.NextDouble() < s.boulderShare)
+			{
+				return Mathf.Lerp(s.boulderRadius.x, s.boulderRadius.y, (float)random.NextDouble());
+			}
+
 			var ratio = Math.Pow(s.minRadius / s.maxRadius, s.sizeSlope);
 			var u = random.NextDouble();
 			return (float)(s.minRadius * Math.Pow(1 - u * (1 - ratio), -1 / s.sizeSlope));

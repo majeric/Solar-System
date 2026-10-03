@@ -137,9 +137,14 @@
 					waveNormal = normalize(lerp(oceanSphereNormal, waveNormal, waveStrength));
 					//return float4(oceanNormal * .5 + .5,1);
 					float diffuseLighting = saturate(dot(oceanSphereNormal, dirToSun));
-					float specularAngle = acos(dot(normalize(dirToSun - rayDir), waveNormal));
+					// With the sun straight behind the planet the half vector is the difference of two nearly equal
+					// directions (zero, and its normalize NaN, when they meet) and rounding took the dot past 1 (acos NaN):
+					// NaN pixels the bloom spread into black blotches. The glint also needs the sun above the sea's horizon
+					float3 halfVector = dirToSun - rayDir;
+					halfVector *= rsqrt(max(dot(halfVector, halfVector), 1e-12));
+					float specularAngle = acos(clamp(dot(halfVector, waveNormal), -1, 1));
 					float specularExponent = specularAngle / (1 - smoothness);
-					float specularHighlight = exp(-specularExponent * specularExponent);
+					float specularHighlight = exp(-specularExponent * specularExponent) * saturate(dot(oceanSphereNormal, dirToSun) * 20);
 				
 					if (gasTop01 > 0)
 					{

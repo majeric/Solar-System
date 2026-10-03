@@ -150,6 +150,13 @@ public static class Surroundings
 		var light = Starlight(point, bodies, out var sunlit, out var sun, out var warmth);
 		var c = new Conditions { sunlit = sunlit, temperature = float.NaN };
 
+		// A station's rooms, or an airlock's collar: their own air, whatever is outside the walls
+		if (PressurisedVolumes.Contains(point))
+		{
+			FillStationAir(ref c, NearestSurface(point, bodies));
+			return c;
+		}
+
 		// Inside a star
 		foreach (var body in bodies)
 		{
@@ -217,6 +224,29 @@ public static class Surroundings
 			inCabin = true,
 			cabinSealed = true
 		};
+	}
+
+	/// The air of a pressurised station (its rooms, an airlock's collar): kept like the ship's cabin, breathable and at
+	/// room temperature. Not the cabin's own: inCabin stays false
+	public static Conditions StationAir(Vector3 point)
+	{
+		var bodies = Bodies;
+		Starlight(point, bodies, out var sunlit, out _, out _);
+		var c = new Conditions { sunlit = sunlit, temperature = float.NaN };
+		FillStationAir(ref c, NearestSurface(point, bodies));
+		return c;
+	}
+
+	private static void FillStationAir(ref Conditions c, CelestialBody nearest)
+	{
+		c.medium = Medium.Air;
+		c.name = "Station air";
+		c.pressure = 1;
+		c.temperature = CabinTemperature;
+		c.surfaceTemperature = CabinTemperature;
+		c.gases = Table.cabinAir;
+		c.breathable = true;
+		c.body = nearest;
 	}
 
 	// =================================================================== the media

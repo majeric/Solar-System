@@ -73,8 +73,15 @@ Shader "Celestial/Galaxy"
 					float2 offset = float2(k == 0 ? o.x : k == 1 ? -o.x : 0, k == 2 ? o.y : k == 3 ? -o.y : 0);
 					previous = min(previous, dot(tex2Dlod(_MainTex, float4(screenUV + offset, 0, 0)).rgb, 1) / 3);
 				}
-				float background = max(0, previous - dot(galaxy, 1) / 3);
-				float visibility = 1 - saturate(background * daytimeFade) * _SkyMaskStrength;
+				float own = dot(galaxy, 1) / 3;
+				float background = max(0, previous - own);
+				// Last frame's picture holds last frame's faded galaxy, so the fade feeds back on itself with a gain of
+				// about daytimeFade times the galaxy's brightness: over 1 it flipped every frame in the sampling's 5 px
+				// pattern, a flickering crosshatch wherever a glow lit the sky behind a bright part of the galaxy.
+				// Scaling the fade down where the galaxy is bright keeps that gain under 1, so it settles instead
+				// (a bright part of the galaxy needs a slightly brighter sky to hide it)
+				float fade = daytimeFade / (1 + daytimeFade * own);
+				float visibility = 1 - saturate(background * fade) * _SkyMaskStrength;
 
 				return float4(galaxy * visibility, 1);
 			}

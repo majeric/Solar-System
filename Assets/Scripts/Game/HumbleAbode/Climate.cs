@@ -1,0 +1,192 @@
+using UnityEngine;
+
+namespace HumbleAbode
+{
+	/// The five climate bands, equator to pole. Every node on the planet (the wild, corridor planting, farms, the
+	/// building grammar) reads the same bands, so a place's plants, crops and houses agree.
+	public enum ClimateBand
+	{
+		Tropical,
+		Warm,
+		Temperate,
+		Boreal,
+		Polar,
+	}
+
+	/// The climate at one place: the bands it belongs to (blended at their edges), how wet it is, and whether it's
+	/// under the polar ice
+	public struct ClimateSample
+	{
+		public const int Bands = 5;
+
+		/// True latitude from the spin axis, degrees (0 at the equator, 90 at either pole)
+		public float latitude;
+		/// Latitude as the plants feel it: the true latitude, moved colder by height and wobbled by noise, degrees
+		public float coldness;
+		/// Band weights, summing to 1: nearly always one band, two across a blended edge
+		public float tropical, warm, temperate, boreal, polar;
+		/// 0 dry .. 1 wet: near the sea is wetter
+		public float wetness;
+		/// 0 .. 1: under the polar ice cap (nothing grows there)
+		public float ice;
+
+		public float this[ClimateBand band] => this[(int)band];
+
+		public float this[int band] => band switch
+		{
+			0 => tropical,
+			1 => warm,
+			2 => temperate,
+			3 => boreal,
+			_ => polar,
+		};
+
+		/// The band with the most weight
+		public ClimateBand Dominant
+		{
+			get
+			{
+				var best = 0;
+				for (var b = 1; b < Bands; b++)
+				{
+					if (this[b] > this[best]) best = b;
+				}
+
+				return (ClimateBand)best;
+			}
+		}
+
+		/// One band, picked with the weights as odds: across a blended edge, neighbouring places pick differently,
+		/// so the bands mingle instead of meeting at a line
+		public ClimateBand Pick(float random01)
+		{
+			for (var b = 0; b < Bands - 1; b++)
+			{
+				random01 -= this[b];
+				if (random01 < 0) return (ClimateBand)b;
+			}
+
+			return ClimateBand.Polar;
+		}
+	}
+
+	/// The shared climate table: latitude from the planet's spin axis, made colder by height, wetter near the sea,
+	/// with the band edges wandering by a smooth noise. Directions are in the planet's own frame, where PlanetRotation
+	/// has turned the body so its local up is the spin axis (the polar ice shader reads latitude the same way).
+	public static class Climate
+	{
+		/// Latitude in degrees (0..90, either hemisphere) of a direction in the planet's frame
+		public static float Latitude(Vector3 localDirection)
+		{
+			var d = localDirection.normalized;
+			return Mathf.Asin(Mathf.Clamp(Mathf.Abs(d.y), 0, 1)) * Mathf.Rad2Deg;
+		}
+
+		/// The climate at a direction in the planet's frame (need not be normalised), at a height above the sea (m),
+		/// with an estimate of the distance to the sea (m; negative if not known)
+		public static ClimateSample Sample(Vector3 localDirection, float heightAboveSea, float seaDistance, ClimateSettings settings)
+		{
+			var d = localDirection.normalized;
+			var sample = new ClimateSample { latitude = Latitude(d) };
+
+			// Colder with height, and the edges wander by noise (in metres over the ground, so scale by the radius)
+			var p = d * (settings.planetRadius / Mathf.Max(1, settings.edgeNoiseScale));
+			var wobble = ClimateNoise.Fbm(p, settings.seed, 2) * settings.edgeNoise;
+			var cold = sample.latitude + Mathf.Max(0, heightAboveSea) / 100f * settings.lapse + wobble;
+			sample.coldness = cold;
+
+			// Each band's weight: rising across its lower edge, falling across its upper one, the same smoothstep on
+			// both sides of an edge so neighbours sum to 1
+			var edges = settings.bandEdges;
+			var blend = Mathf.Max(0.01f, settings.edgeBlend);
+			float Rise(float edge) => Mathf.SmoothStep(0, 1, Mathf.InverseLerp(edge - blend, edge + blend, cold));
+			var e0 = Rise(edges.x);
+			var e1 = Rise(edges.y);
+			var e2 = Rise(edges.z);
+			var e3 = Rise(edges.w);
+			sample.tropical = 1 - e0;
+			sample.warm = e0 * (1 - e1);
+			sample.temperate = e1 * (1 - e2);
+			sample.boreal = e2 * (1 - e3);
+			sample.polar = e3;
+			var sum = sample.tropical + sample.warm + sample.temperate + sample.boreal + sample.polar;
+			if (sum > 0)
+			{
+				sample.tropical /= sum;
+				sample.warm /= sum;
+				sample.temperate /= sum;
+				sample.boreal /= sum;
+				sample.polar /= sum;
+			}
+
+			// Wet by the sea, drying inland, with a noise so a band has damp and dry country both
+			var coast = seaDistance < 0 ? 0.5f : Mathf.Exp(-seaDistance / Mathf.Max(1, settings.coastReach));
+			var damp = ClimateNoise.Fbm(p * 1.7f + new Vector3(31.7f, 0, 0), settings.seed + 7, 2) * settings.wetNoise;
+			sample.wetness = Mathf.Clamp01(Mathf.Lerp(settings.inlandWetness, 1, coast) + damp);
+
+			// The ice cap, where the polar ice shader lays it (true latitude, not height: snow on peaks is the shader's)
+			var iceEdge = settings.iceLatitude + ClimateNoise.Value(p * 3, settings.seed + 13) * settings.iceNoise;
+			sample.ice = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(iceEdge - settings.iceMargin, iceEdge, sample.latitude));
+			return sample;
+		}
+	}
+
+	/// A smooth, deterministic 3D value noise (quintic fade, hashed lattice), -0.5 .. 0.5. Used for the band edges,
+	/// the wetness and the wild's patches of forest; cheap enough to sample per plant.
+	public static class ClimateNoise
+	{
+		public static float Value(Vector3 p, int seed)
+		{
+			var ix = Mathf.FloorToInt(p.x);
+			var iy = Mathf.FloorToInt(p.y);
+			var iz = Mathf.FloorToInt(p.z);
+			var fx = Fade(p.x - ix);
+			var fy = Fade(p.y - iy);
+			var fz = Fade(p.z - iz);
+			float L(int x, int y, int z) => Hash01(x, y, z, seed);
+			var x00 = Mathf.Lerp(L(ix, iy, iz), L(ix + 1, iy, iz), fx);
+			var x10 = Mathf.Lerp(L(ix, iy + 1, iz), L(ix + 1, iy + 1, iz), fx);
+			var x01 = Mathf.Lerp(L(ix, iy, iz + 1), L(ix + 1, iy, iz + 1), fx);
+			var x11 = Mathf.Lerp(L(ix, iy + 1, iz + 1), L(ix + 1, iy + 1, iz + 1), fx);
+			return Mathf.Lerp(Mathf.Lerp(x00, x10, fy), Mathf.Lerp(x01, x11, fy), fz) - 0.5f;
+		}
+
+		/// A few octaves, each twice as fine and half as strong, rescaled to about -0.5 .. 0.5
+		public static float Fbm(Vector3 p, int seed, int octaves)
+		{
+			var sum = 0f;
+			var amplitude = 1f;
+			var norm = 0f;
+			for (var o = 0; o < octaves; o++)
+			{
+				sum += Value(p, seed + o * 101) * amplitude;
+				norm += amplitude;
+				amplitude *= 0.5f;
+				p = p * 2.03f + new Vector3(17.1f, 5.3f, 9.7f);
+			}
+
+			return sum / norm;
+		}
+
+		private static float Fade(float t) => t * t * t * (t * (t * 6 - 15) + 10);
+
+		private static float Hash01(int x, int y, int z, int seed)
+		{
+			unchecked
+			{
+				var h = (uint)seed * 0x9E3779B1u;
+				h ^= (uint)x * 0x85EBCA77u;
+				h = (h << 13) | (h >> 19);
+				h ^= (uint)y * 0xC2B2AE3Du;
+				h = (h << 13) | (h >> 19);
+				h ^= (uint)z * 0x27D4EB2Fu;
+				h ^= h >> 15;
+				h *= 0x2C1B3C6Du;
+				h ^= h >> 12;
+				h *= 0x297A2D39u;
+				h ^= h >> 15;
+				return (h & 0xFFFFFF) / 16777216f;
+			}
+		}
+	}
+}

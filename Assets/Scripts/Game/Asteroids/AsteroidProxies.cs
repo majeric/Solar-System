@@ -106,7 +106,8 @@ namespace Asteroids
 			// The hills made as bodies (the first rocks) are real all the time, so they're never looked for
 			var first = _belt.Hills?.Count ?? 0;
 			// The largest rock looked for: an ordinary rock, or a hill that stayed a rock (no template to build it from)
-			var largest = first > 0 || settings.hills <= 0 ? settings.maxRadius : Mathf.Max(settings.maxRadius, settings.hillRadius.y);
+			var rocks = settings.boulderShare > 0 ? Mathf.Max(settings.maxRadius, settings.boulderRadius.y) : settings.maxRadius;
+			var largest = first > 0 || settings.hills <= 0 ? rocks : Mathf.Max(rocks, settings.hillRadius.y);
 			_candidateCount = 0;
 
 			for (var f = 0; f < _focusCount; f++)

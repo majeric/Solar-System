@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// One of the space elevator's glass cars, riding one face of the ribbon between the station on the base's roof (stop
-/// 0) and the station on the dock's pad (stop 1). It waits at a stop with its doors open until sent (the ride panel
+/// 0) and the station at the top of the ribbon (stop 1). It waits at a stop with its doors open until sent (the ride panel
 /// inside) or called (the panel beside its platform door at the other stop); then its doors shut, it rides the ribbon
 /// and opens them again at the far end. The two cars ride opposite faces of the ribbon, so they pass without meeting.
 ///
@@ -257,7 +257,7 @@ public class PlatformDoor
 
 /// How far up the ribbon a car is, t seconds after setting off from the base, and how fast it's climbing. It speeds up
 /// at the car's acceleration to its cruising speed, and brakes into the top station no harder than a share of the pull
-/// there, which near geostationary height is very weak (about 0.05 g at the pad): braking harder would lift a rider
+/// there, which near geostationary height is very weak (about 0.05 g at the top station): braking harder would lift a rider
 /// off the floor. The ride down is the ride up run backwards (setting off gently from the top, braking into the base
 /// at the full acceleration). Worked out once by stepping through the ride, and kept as a table.
 public class ElevatorProfile

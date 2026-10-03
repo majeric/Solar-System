@@ -38,21 +38,26 @@ namespace Asteroids
 		[Header("Rocks")]
 		public int seed = 280926;
 		[Tooltip("How many rocks orbit in the belt (each costs nothing on the CPU; the GPU places them all every frame)")]
-		public int rockCount = 150_000;
+		public int rockCount = 250_000;
 		[Tooltip("Families of rocks sharing an orbit: they stay together for ever (same period), as clumps")]
 		public int clumpCount = 300;
-		[Range(0, 1)] public float clumpShare = 0.45f;
+		[Range(0, 1)] public float clumpShare = 0.75f;
 		[Tooltip("A clump's size (m): its rocks wander this far from its centre, radially and in height; twice as far along the orbit")]
 		public Vector2 clumpRadius = new(1_500, 5_000);
-		// The rocks are window dressing and always smaller than the ship (about 15 m long): a rock's radius is its largest
-		// extent, so the biggest is 12 m across. The hills are the only things in the belt bigger than the ship
+		// The rocks are window dressing, nearly all smaller than the ship (about 19 m long): a rock's radius is its largest
+		// extent, so the biggest ordinary rock is 18 m across. A few boulders are about twice the ship's size. The hills
+		// are the only bodies in the belt
 		[Tooltip("The smallest and largest ordinary rocks (radius, m: the largest extent from the centre). Keep the largest " +
 		         "under half the ship's length")]
 		public float minRadius = 1;
-		public float maxRadius = 6;
+		public float maxRadius = 9;
 		[Tooltip("Power-law slope of the sizes: lower means more big rocks (the real belt is about 2.5; stylised flatter). " +
-		         "At 1.2 over 1-6 m, half the rocks are under 1.6 m and about one in twelve over 4 m")]
+		         "At 1.2 over 1-9 m, half the rocks are under 1.7 m and about one in eight over 4 m")]
 		public float sizeSlope = 1.2f;
+		[Tooltip("Share of the rocks that are boulders, about twice the ship's size")]
+		[Range(0, 0.2f)] public float boulderShare = 0.02f;
+		[Tooltip("The boulders' sizes (radius, m)")]
+		public Vector2 boulderRadius = new(15, 20);
 		[Tooltip("A few hills, each at the heart of a clump: proper small bodies, built like Tumbling Bean (AsteroidHills), " +
 		         "that can be landed on and flown to (radius before the terrain is built, m)")]
 		public int hills = 5;
@@ -84,7 +89,7 @@ namespace Asteroids
 		[Tooltip("The smallest a dot is drawn (radius, pixels): smaller rocks fade instead of shrinking, so they don't flicker")]
 		public float impostorMinPixels = 1.1f;
 		[Tooltip("Dots fainter than this (their share of a full dot) aren't drawn")]
-		[Range(0, 1)] public float minCoverage = 0.004f;
+		[Range(0, 1)] public float minCoverage = 0.001f;
 		[Tooltip("Brightness of the dots relative to the lit meshes")]
 		public float impostorBrightness = 2f;
 		[Tooltip("How much bigger a bright, near dot is drawn (a dot about to become a mesh, fully lit, is this much wider again); " +
@@ -127,7 +132,7 @@ namespace Asteroids
 
 		[Header("Gravel round the camera")]
 		[Tooltip("Small stones drifting round the camera inside the belt, so flying through it feels like being in it")]
-		public int gravelCount = 12_000;
+		public int gravelCount = 24_000;
 		[Tooltip("Size of the cube they fill round the camera (m); they fade out towards its edge")]
 		public float gravelCell = 1_600;
 		public Vector2 gravelRadius = new(0.2f, 5);
