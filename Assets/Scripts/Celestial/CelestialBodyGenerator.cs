@@ -333,6 +333,18 @@ public class CelestialBodyGenerator : MonoBehaviour
 
 	private void GenerateCollisionMesh(int resolution)
 	{
+		// At the near mesh's resolution, the collider is the near mesh itself (its perturbed vertices, its triangles):
+		// made separately, at Humble Abode's 200 against 300, the ground walked on lay up to 2-3 m from the ground
+		// drawn, and crewmates, trees and players' feet sank into it or floated over it
+		if (resolution == resolutionSettings.lod0 && lodMeshes != null && lodMeshes[0])
+		{
+			var near = lodMeshes[0];
+			CreateMesh(ref collisionMesh, near.vertexCount);
+			collisionMesh.vertices = near.vertices;
+			collisionMesh.triangles = near.triangles;
+			return;
+		}
+
 		var (vertices, triangles) = CreateSphereVertsAndTris(resolution);
 		ComputeHelper.CreateStructuredBuffer(ref vertexBuffer, vertices);
 

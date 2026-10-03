@@ -11,6 +11,10 @@ public class SolarSystemSpawner : MonoBehaviour
 	public float referenceRadius = 200;
 	public int maxResolution = 600;
 	public int maxColliderResolution = 290;
+	[Tooltip("Bodies walked on most, whose collider is their near mesh itself: the ground walked on is exactly the ground " +
+	         "drawn (at 290 against 500 they were up to 2-3 m apart, and players sank into it), for a slower collider " +
+	         "bake (about 0.7 s instead of 0.2 s)")]
+	public string[] colliderIsNearMesh = { "Humble Abode" };
 
 	private void Awake()
 	{
@@ -49,7 +53,12 @@ public class SolarSystemSpawner : MonoBehaviour
 			generator.transform.localRotation = Quaternion.identity;
 			generator.transform.localPosition = Vector3.zero;
 			generator.transform.localScale = Vector3.one * body.radius;
-			generator.resolutionSettings = GetResolutionSettings(body.radius);
+			var resolution = GetResolutionSettings(body.radius);
+			// The generator makes the collider from the near mesh when their resolutions match (a copy: unscaled, the
+			// settings are the spawner's own, shared by every body)
+			if (System.Array.IndexOf(colliderIsNearMesh, body.bodyName) >= 0)
+				resolution = new CelestialBodyGenerator.ResolutionSettings { lod0 = resolution.lod0, lod1 = resolution.lod1, lod2 = resolution.lod2, collider = resolution.lod0 };
+			generator.resolutionSettings = resolution;
 
 			generator.body = template;
 		}
