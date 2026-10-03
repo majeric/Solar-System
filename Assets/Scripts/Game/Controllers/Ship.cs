@@ -15,6 +15,12 @@ public class Ship : GravityObject
 	public GameObject window;
 
 	[Header("Handling")] public float thrustStrength = 20;
+	[Tooltip("Air drag: how fast the ship's speed over the ground fades in air of one atmosphere (per second; it scales " +
+	         "with the air's pressure, so thin air barely slows it and space not at all). A damper rather than real drag, " +
+	         "so the ship can't carry the speed of a long climb out of the air and into space (Majeric, 2026-10-03)")]
+	public float airDamping = 0.5f;
+	[Tooltip("The most the air drag damps the ship, per second, however thick the air")]
+	public float maxAirDamping = 2;
 	[Tooltip("How firmly the ship levels itself on the ground (rad/s² per radian of tilt)")]
 	public float levelStiffness = 4;
 	[Tooltip("The most angular acceleration the levelling uses (rad/s²)")]
@@ -85,6 +91,12 @@ public class Ship : GravityObject
 	private float _brakeLabelHoldUntil;
 	// Held by an airlock's collar: parked (kinematic, carried in the station's frame) until released or thrust
 	private bool _anchored;
+	// Following another player's ship (multiplayer): the hold's own velocity in its frame, added to the hull's
+	/// Set by the menus in a multiplayer game: no flying while a menu is open
+	public static bool InputBlocked;
+
+	private bool _following;
+	private Vector3 _followVelocity, _followSpin;
 	// The docking view: the pilot's camera at the tail, looking aft through the iris at an airlock port
 	private bool _aftView;
 	private Transform _aftViewPoint;
@@ -115,7 +127,15 @@ public class Ship : GravityObject
 
 	private void Update()
 	{
-		if (_shipIsPiloted)
+		// A followed ship is flown on the pilot's machine: here its seat is only a seat. A menu open in a multiplayer
+		// game (where the world runs on) blocks the controls instead of switching the ship off
+		if (InputBlocked) _thrusterInput = Vector3.zero;
+		if ((_shipIsPiloted || _station) && !InputBlocked && Time.timeScale > 0)
+		{
+			for (var seat = 0; seat < 4; seat++)
+				if (Input.GetKeyDown(KeyCode.Alpha1 + seat)) MoveToSeat(seat);
+		}
+		if (_shipIsPiloted && !_following && !InputBlocked)
 		{
 			HandleMovement();
 			if (Input.GetKeyDown(cruiseKey) && Time.timeScale > 0)
@@ -190,6 +210,7 @@ public class Ship : GravityObject
 		var gravity = NBodySimulation.CalculateAcceleration(_rb.position);
 		_rb.AddForce(gravity, ForceMode.Acceleration);
 		_rb.AddForce(LiquidBody.CalculateAcceleration(_rb.position, _rb.linearVelocity), ForceMode.Acceleration);
+		_rb.AddForce(AirDrag(), ForceMode.Acceleration);
 
 		// Thrusters
 		var thrustDir = transform.TransformVector(_thrusterInput);
@@ -319,7 +340,8 @@ public class Ship : GravityObject
 
 		if (_parked)
 		{
-			HoldPose();
+			// Following, CrewShip moves the hold each step (Follow); this step re-issuing the last one could undo it
+			if (!_following) HoldPose();
 			_touchingGround = false;
 			return;
 		}
@@ -415,8 +437,12 @@ public class Ship : GravityObject
 		var now = _parkedOn.ToWorld(_parkedLocalPos);
 		var w = _parkedOn.AngularVelocity;
 		var turn = Quaternion.AngleAxis(w.magnitude * Mathf.Rad2Deg * dt, w);
-		_rb.MovePosition(now + _parkedOn.VelocityAt(now) * dt);
-		_rb.MoveRotation(turn * _parkedOn.PhysicsRotation * _parkedLocalRot);
+		// Following, the hold moves on in its frame too (the pilot's velocity); parked or anchored, it doesn't
+		var own = _following ? _parkedOn.PhysicsRotation * _followVelocity : Vector3.zero;
+		HoldTarget = now + (_parkedOn.VelocityAt(now) + own) * dt;
+		_rb.MovePosition(HoldTarget);
+		HoldTargetRotation = turn * _parkedOn.PhysicsRotation * _parkedLocalRot;
+		_rb.MoveRotation(HoldTargetRotation);
 		_targetRot = _rb.rotation;
 		_smoothedRot = _rb.rotation;
 	}
@@ -431,6 +457,7 @@ public class Ship : GravityObject
 
 		_parked = false;
 		_anchored = false;
+		_following = false;
 		_settledFor = 0;
 		_stuckFor = 0;
 		_rb.isKinematic = false;
@@ -473,7 +500,64 @@ public class Ship : GravityObject
 	}
 
 	/// Held by an airlock's collar (see Anchor)
-	public bool IsAnchored => _anchored && _parked;
+	public bool IsAnchored => _anchored && _parked && !_following;
+
+	/// Multiplayer: this copy of the ship follows the pilot's, sent from their machine (CrewShip). It's held in a
+	/// frame (the body it's near), kinematic, exactly as parking holds it, at the pilot's pose each step and moving
+	/// with the pilot's velocity in that frame, so astronauts stand and walk on it as on a parked ship. The flight
+	/// controls do nothing here
+	public bool IsFollowing => _following;
+
+	/// Where the hold moves the hull by the end of this physics step (for carrying a crewmate aboard rigidly: CrewShip)
+	public Vector3 HoldTarget { get; private set; }
+
+	public Quaternion HoldTargetRotation { get; private set; }
+
+	/// Puts the hold at the pilot's pose for this step: position, rotation and velocity in the frame's own space.
+	/// True when that was too far from where the ship was to glide there (the first follow, from this machine's own
+	/// orbit, or a correction of more than 3 m): it jumped, and anyone standing in it must be carried (CrewShip does)
+	public bool Follow(IRotatingFrame frame, Vector3 localPosition, Quaternion localRotation, Vector3 localVelocity, Vector3 localSpin = default)
+	{
+		if (frame == null) return false;
+		var target = frame.ToWorld(localPosition);
+		var jumped = !_following || _parkedOn != frame || (target - _rb.position).magnitude > 3;
+		if (!_following || _parkedOn != frame)
+		{
+			_cruiseEngaged = false;
+			_thrusterInput = Vector3.zero;
+			_parkedOn = frame;
+			_parked = true;
+			_anchored = true;
+			_following = true;
+			_rb.isKinematic = true;
+		}
+
+		_parkedLocalPos = localPosition;
+		_parkedLocalRot = localRotation;
+		_followVelocity = localVelocity;
+		_followSpin = jumped ? Vector3.zero : localSpin;
+		if (jumped)
+		{
+			var rotation = frame.PhysicsRotation * localRotation;
+			_rb.position = target;
+			_rb.rotation = rotation;
+			transform.SetPositionAndRotation(target, rotation);
+			Physics.SyncTransforms();
+		}
+
+		HoldPose();
+		return jumped;
+	}
+
+	/// Flying free again (the pilot left): coasting on with the velocity it was following at
+	public void StopFollowing()
+	{
+		if (!_following) return;
+		var velocity = Velocity;
+		_following = false;
+		Unpark();
+		_rb.linearVelocity = velocity;
+	}
 
 	/// The frame the anchored (or parked) ship is held in
 	public IRotatingFrame ParkedOn => _parked ? _parkedOn : null;
@@ -523,7 +607,11 @@ public class Ship : GravityObject
 	/// report the velocity it is moved with), else the rigidbody's own
 	public Vector3 VelocityAt(Vector3 point)
 	{
-		return _parked ? _parkedOn.VelocityAt(point) : _rb.GetPointVelocity(point);
+		if (!_parked) return _rb.GetPointVelocity(point);
+		var carried = _parkedOn.VelocityAt(point);
+		if (!_following) return carried;
+		// The pilot turning the ship sweeps the cabin's walls round its centre: that's motion too
+		return carried + _parkedOn.PhysicsRotation * (_followVelocity + Vector3.Cross(_followSpin, Quaternion.Inverse(_parkedOn.PhysicsRotation) * (point - _rb.position)));
 	}
 
 	/// Velocity of the ship as a whole (its centre of mass)
@@ -614,9 +702,10 @@ public class Ship : GravityObject
 
 	public void PilotShip()
 	{
-		if (_station) return;
+		// One player at a time in the pilot's seat (multiplayer)
+		if (_station || CrewSync.SeatHolder(0) != null) return;
 		_seatChangedFrame = Time.frameCount;
-		_pilot = FindObjectOfType<PlayerController>();
+		if (!_pilot) _pilot = FindObjectOfType<PlayerController>();
 		_shipIsPiloted = true;
 		_pilot.Camera.transform.parent = camViewPoint;
 		_pilot.Camera.transform.localPosition = Vector3.zero;
@@ -645,7 +734,7 @@ public class Ship : GravityObject
 	{
 		if (_shipIsPiloted || _station || !station || !station.seatPoint || SeatChangedThisFrame) return;
 		_seatChangedFrame = Time.frameCount;
-		_pilot = FindObjectOfType<PlayerController>();
+		if (!_pilot) _pilot = FindObjectOfType<PlayerController>();
 		_station = station;
 		_pilot.Camera.transform.parent = station.seatPoint;
 		_pilot.Camera.transform.localPosition = Vector3.zero;
@@ -654,6 +743,54 @@ public class Ship : GravityObject
 		// Only this seat's zone (which stands the astronaut up) still hears F
 		ForgetZones(z => z != station);
 		station.ForcePlayerInInteractionZone();
+	}
+
+	/// The air's pull towards the ground's speed (airDamping): none while held kinematic (parked, anchored, following)
+	private Vector3 AirDrag()
+	{
+		if (_rb.isKinematic || airDamping <= 0) return Vector3.zero;
+		var pressure = Surroundings.AirPressure(_rb.position, out var ground);
+		if (pressure <= 0) return Vector3.zero;
+		return -(_rb.linearVelocity - ground) * Mathf.Min(airDamping * pressure, maxAirDamping);
+	}
+
+	/// Seated or flying, keys 1-4 move the astronaut straight to another seat, without standing up: the pilot's (1), the
+	/// telescope (2), communications (3) or engineering (4), so one player can work every station (Majeric, 2026-10-03).
+	/// A seat another player holds isn't taken
+	public void MoveToSeat(int seat)
+	{
+		if (SeatChangedThisFrame || !(_shipIsPiloted || _station)) return;
+		var station = seat > 0 ? System.Array.Find(GetComponentsInChildren<ShipStation>(true), s => CrewSync.SeatOf(s) == seat) : null;
+		if (seat > 0 && !station) return;
+		if (seat == 0 ? _shipIsPiloted : _station == station) return;
+		var holder = CrewSync.SeatHolder(seat);
+		if (holder != null)
+		{
+			GameUI.DisplayInteractionInfo($"{holder} is in that seat");
+			return;
+		}
+
+		// Out of the old seat without standing up (the astronaut stays switched off), then into the new one
+		if (_shipIsPiloted)
+		{
+			SetAftView(false);
+			SteerFrame = null;
+			_shipIsPiloted = false;
+			if (window) window.SetActive(true);
+		}
+
+		_station = null;
+		_seatChangedFrame = -1;
+		if (seat == 0)
+		{
+			PilotShip();
+			// Its zone stands the pilot up with F: the astronaut never walked into it
+			if (flightControls) flightControls.ForcePlayerInInteractionZone();
+		}
+		else
+		{
+			SitAt(station);
+		}
 	}
 
 	/// Stands the astronaut up from a station's seat, behind it

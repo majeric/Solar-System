@@ -94,7 +94,7 @@ namespace FairWeather
 		private void Place(bool teleport)
 		{
 			var dt = Time.fixedDeltaTime;
-			var time = Time.fixedTime + dt;
+			var time = CrewClock.WorldFixedTime + dt;   // the shared step clock in a multiplayer game
 			var ringPosition = _habitat.TargetPosition;
 			var ringRotation = _habitat.TargetRotation;
 			var jump = _habitat.Body ? _habitat.Body.Velocity.magnitude * dt * 3 + 50 : 200;

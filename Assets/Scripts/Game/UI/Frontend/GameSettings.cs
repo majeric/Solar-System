@@ -10,6 +10,7 @@ public static class GameSettings
 	/// Each channel's level is kept under this and the channel's name ("Settings.Volume.Music")
 	private const string ChannelVolumeKey = "Settings.Volume.";
 	private const string QualityKey = "Settings.QualityLevel";
+	private const string MicrophoneKey = "Settings.Microphone";
 	// InputSettings.SaveSettings writes these; its LoadSettings reads them without keeping the result, so they are
 	// applied here at startup instead
 	private const string SensitivityKey = "mouseSensitivity";
@@ -126,6 +127,14 @@ public static class GameSettings
 		{
 			input.mouseSmoothing = Mathf.Clamp01(value);
 		}
+	}
+
+	/// The microphone voice chat records from, by its device name; empty for the system's default. (There is no
+	/// speaker setting: Unity plays through the system's default output device and can't pick another)
+	public static string MicrophoneDevice
+	{
+		get => PlayerPrefs.GetString(MicrophoneKey, "");
+		set => PlayerPrefs.SetString(MicrophoneKey, value ?? "");
 	}
 
 	public static bool Fullscreen

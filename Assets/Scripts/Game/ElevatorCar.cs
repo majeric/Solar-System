@@ -102,11 +102,32 @@ public class ElevatorCar : MonoBehaviour, IRotatingFrame
 	}
 
 	/// The ride panel: set off for the other stop (after DepartDelay)
-	public void Send()
+	public void Send() => Send(true);
+
+	/// Sent by another player's panel (multiplayer): sets off here too, without telling anyone
+	public void SendFromNetwork() => Send(false);
+
+	/// A car set off from a panel here (multiplayer passes it on: CrewWorld)
+	public static event System.Action<ElevatorCar> Sent;
+
+	/// The car's path in the hierarchy: the same on every machine, which build it alike
+	public string Key
+	{
+		get
+		{
+			var t = transform;
+			var path = t.name;
+			while (t.parent) { t = t.parent; path = t.name + "/" + path; }
+			return path;
+		}
+	}
+
+	private void Send(bool here)
 	{
 		if (Now != Phase.Waiting) return;
 		Now = Phase.Closing;
 		_departAt = Time.fixedTime + DepartDelay;
+		if (here) Sent?.Invoke(this);
 	}
 
 	/// A call panel at a stop: come to it, if waiting at the other one

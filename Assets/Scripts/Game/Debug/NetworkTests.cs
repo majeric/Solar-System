@@ -1,0 +1,511 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using UnityEngine;
+
+/// The networking tests (docs/multiplayer-physics-strategy.md, "How it's tested"): this editor hosts, and bots
+/// (NetworkBot: more FishNet clients in the same editor, over FishNet's latency simulator) are the other players.
+/// One session, in order: the lobby in the Frontend scene, then the launch into the multiplayer scene and the tests
+/// in the game, ending with a bot leaving. Run in play mode in the Frontend scene, with Multiplayer Play Mode's
+/// virtual players switched off: NetworkTests.Run() (or tools/network-tests.sh), then read Status and Report.
+public class NetworkTests : MonoBehaviour
+{
+	public static string Status = "idle";
+	public static string Report = "";
+
+	private readonly StringBuilder _report = new();
+	private bool _failed;
+	private string _failure;
+	private NetworkBot _pilot, _crew;
+
+	// The pilot flies over a bad network: 100 ms each way, 5% of messages lost, 5% out of order
+	private const long BadLatency = 100;
+	private const double BadLoss = 0.05, BadReorder = 0.05;
+
+	private static readonly (string name, Func<NetworkTests, IEnumerator> test)[] Tests =
+	{
+		("Lobby: bots join with names of their own", t => t.Join()),
+		("Lobby: one player to a role", t => t.Roles()),
+		("Lobby: launch waits for everyone to be ready", t => t.ReadyGate()),
+		("Lobby: a line reaches the board", t => t.Board()),
+		("Launch: the worlds start together", t => t.Launch()),
+		("Clock: the host's step count reaches everyone", t => t.Clock()),
+		("Crewmate: a bot at a station shows there", t => t.SeatedCrewmate()),
+		("Door: two presses at once end the same everywhere", t => t.DoorRace()),
+		("Follow: a passenger stays aboard while the pilot flies hard over a bad network", t => t.Follow()),
+		("Follow: the pilot goes quiet for 3 s and the passenger stays aboard", t => t.Stall()),
+		("Leave: a bot that goes leaves the room and the cabin", t => t.LeaveRoom()),
+	};
+
+	public static string Run(string filter = "")
+	{
+		if (!Application.isPlaying) return "Enter play mode first";
+		var existing = FindFirstObjectByType<NetworkTests>();
+		if (existing) Destroy(existing.gameObject);
+		var runner = new GameObject("Network Tests").AddComponent<NetworkTests>();
+		DontDestroyOnLoad(runner.gameObject);
+		runner.StartCoroutine(runner.RunAll(filter ?? ""));
+		return "started";
+	}
+
+	private IEnumerator RunAll(string filter)
+	{
+		Status = "running";
+		Report = "";
+		Frontend.QuickStartSuppressed = true;
+		// Only the bots come in: a Multiplayer Play Mode player still on (its quick start joining) is turned away
+		Lobby.Admit = name => name.StartsWith("Bot");
+		// Multiplayer Play Mode's virtual players read the same switch: off, so their quick start doesn't join
+		var quickStart = UnityEditor.EditorPrefs.GetBool(Frontend.QuickStartKey, true);
+		UnityEditor.EditorPrefs.SetBool(Frontend.QuickStartKey, false);
+		var passed = 0;
+		var failed = 0;
+
+		// The main menu first
+		var until = Time.unscaledTime + 30;
+		while ((!Frontend.Instance || Frontend.Instance.CurrentPage != Frontend.Page.Home || !Lobby.Instance) && Time.unscaledTime < until) yield return null;
+		if (!Lobby.Instance || !Frontend.Instance || Frontend.Instance.CurrentPage != Frontend.Page.Home)
+		{
+			UnityEditor.EditorPrefs.SetBool(Frontend.QuickStartKey, quickStart);
+			Status = "failed: not on the main menu (run in the Frontend scene)";
+			yield break;
+		}
+
+		var wanted = (filter ?? "").Split('|').Select(f => f.Trim()).Where(f => f.Length > 0).ToArray();
+		bool Picked(string name) => wanted.Length == 0 || wanted.Any(w => name.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0);
+		// The session runs through: a test not picked still runs (the later ones stand on it), but isn't reported
+		foreach (var (name, test) in Tests)
+		{
+			var picked = Picked(name);
+			Status = "running " + name;
+			_failed = false;
+			_failure = null;
+			var t0 = Time.unscaledTime;
+			var routine = test(this);
+			while (true)
+			{
+				object current;
+				try
+				{
+					if (!routine.MoveNext()) break;
+					current = routine.Current;
+				}
+				catch (Exception e)
+				{
+					Fail("threw " + e.GetType().Name + ": " + e.Message);
+					break;
+				}
+
+				if (_failed) break;
+				yield return current;
+			}
+
+			if (picked)
+			{
+				var line = (_failed ? "FAIL " : "PASS ") + name + $" ({Time.unscaledTime - t0:F0} s)" + (_failed ? ": " + _failure : "");
+				_report.AppendLine(line);
+				Debug.Log("NETTEST " + line);
+				if (_failed) failed++;
+				else passed++;
+				Report = _report.ToString();
+			}
+
+			// A failed step the rest stands on ends the run
+			if (_failed && Array.IndexOf(Tests.Select(t => t.name).ToArray(), name) < 5)
+			{
+				_report.AppendLine("    (the session can't go on without it: the rest weren't run)");
+				break;
+			}
+		}
+
+		_pilot?.Leave();
+		_crew?.Leave();
+		if (Lobby.Instance) Lobby.Instance.Leave();
+		Frontend.QuickStartSuppressed = false;
+		Lobby.Admit = null;
+		UnityEditor.EditorPrefs.SetBool(Frontend.QuickStartKey, quickStart);
+		Report = _report.ToString();
+		Status = failed == 0 ? $"passed {passed}" : $"failed {failed} of {passed + failed}";
+		Debug.Log("NETTEST " + Status);
+	}
+
+	private void Fail(string message)
+	{
+		if (_failed) return;
+		_failed = true;
+		_failure = message;
+	}
+
+	private void Check(bool condition, string message)
+	{
+		if (!condition) Fail(message);
+	}
+
+	private void Note(string text) => _report.AppendLine("    " + text);
+
+	private static Lobby Host => Lobby.Instance;
+
+	/// Waits until condition holds or seconds pass (real time: the game's may be slewed)
+	private static IEnumerator Until(Func<bool> condition, float seconds)
+	{
+		var end = Time.unscaledTime + seconds;
+		while (!condition() && Time.unscaledTime < end) yield return null;
+	}
+
+	private static IEnumerator Seconds(float seconds)
+	{
+		var end = Time.unscaledTime + seconds;
+		while (Time.unscaledTime < end) yield return null;
+	}
+
+	// ---------------------------------------------------------------- the lobby
+
+	private IEnumerator Join()
+	{
+		Host.Host();
+		yield return Until(() => Host.Now == Lobby.State.InLobby && Host.Players.Count == 1, 10);
+		Check(Host.Now == Lobby.State.InLobby && Host.Players.Count == 1, $"hosting didn't start ({Host.Now}, {Host.Status})");
+		if (_failed) yield break;
+		// Two bots with the same name; the pilot over the bad network
+		_pilot = NetworkBot.Join("Bot", BadLatency, BadLoss, BadReorder);
+		_crew = NetworkBot.Join("Bot");
+		bool In(NetworkBot bot) => bot.Connected && Host.Players.Any(p => p.Id == bot.Id);
+		yield return Until(() => In(_pilot) && In(_crew) && _pilot.Roster.Count == Host.Players.Count && _crew.Roster.Count == Host.Players.Count, 15);
+		Check(In(_pilot), "the pilot bot (over the bad network) isn't in the room");
+		Check(In(_crew), "the crew bot isn't in the room");
+		Check(Host.Players.Count == 3, $"the host's room has {Host.Players.Count} players, not 3");
+		Check(_pilot.Roster.Count == 3 && _crew.Roster.Count == 3, $"the bots see {_pilot.Roster.Count} and {_crew.Roster.Count} players");
+		var names = Host.Players.Select(p => p.Name).ToList();
+		Note("players: " + string.Join(", ", names));
+		Check(names.Distinct().Count() == names.Count, "two players share a name: " + string.Join(", ", names));
+	}
+
+	private IEnumerator Roles()
+	{
+		Host.ChooseRole(1);   // the telescope: this editor follows the bot pilot later
+		_pilot.Role(0);
+		// The pilot's request crosses the bad network: once the host has given it the seat, the other bot asks too
+		yield return Until(() => Host.Players.Any(p => p.Id == _pilot.Id && p.Role == 0), 5);
+		_crew.Role(0);        // asked for second: refused
+		yield return Until(() => _pilot.Me().Role == 0 && Host.MyRole == 1, 5);
+		yield return Seconds(1);
+		Check(Host.Players.Count(p => p.Role == 0) == 1, "the pilot's seat went to " + Host.Players.Count(p => p.Role == 0) + " players");
+		Check(_pilot.Me().Role == 0, $"the bot that asked first isn't the pilot (role {_pilot.Me().Role})");
+		Check(_crew.Me().Role == -1, $"the bot that asked second got a role anyway ({_crew.Me().Role})");
+		_crew.Role(3);
+		yield return Until(() => _crew.Me().Role == 3, 5);
+		Check(_crew.Me().Role == 3, "the second bot couldn't take the free engineering station");
+		Check(Host.MyRole == 1, $"the host isn't at the telescope (role {Host.MyRole})");
+	}
+
+	private IEnumerator ReadyGate()
+	{
+		Host.SetReady(true);
+		_pilot.Ready(true);
+		yield return Until(() => _pilot.Me().Ready && Host.MeReady, 5);
+		yield return Seconds(0.5f);
+		Check(!Host.AllReady, "everyone reads as ready with one bot not");
+		Host.Launch();
+		yield return Seconds(1);
+		Check(!_pilot.Launched && !_crew.Launched, "launched with a player not ready");
+		_crew.Ready(true);
+		yield return Until(() => Host.AllReady, 5);
+		Check(Host.AllReady, "not everyone reads as ready after all were");
+	}
+
+	private IEnumerator Board()
+	{
+		_crew.Say("hello crew");
+		yield return Until(() => Host.Board.Any(l => l.Text == "hello crew") && _pilot.Lines.Any(l => l.Text == "hello crew"), 5);
+		Check(Host.Board.Any(l => l.Text == "hello crew" && l.Name.StartsWith("Bot")), "the line didn't reach the host's board");
+		Check(_pilot.Lines.Any(l => l.Text == "hello crew"), "the line didn't reach the other bot");
+	}
+
+	// ---------------------------------------------------------------- into the game
+
+	private IEnumerator Launch()
+	{
+		Host.Launch();
+		yield return Until(() => _pilot.Launched && _crew.Launched, 5);
+		Check(_pilot.Launched && _crew.Launched, "the launch didn't reach both bots");
+		if (_failed) yield break;
+		// The host's world loads and waits for the crew; the bots hold off reporting in until it's waiting
+		yield return Until(() => LoadedCount() >= 1 || Host.WorldReleased, 120);
+		Check(LoadedCount() >= 1, "the host's own world never reported in");
+		yield return Seconds(2);
+		Check(!Host.WorldReleased, "the host's world started before the bots had loaded");
+		_pilot.Loaded();
+		yield return Seconds(1);
+		Check(!Host.WorldReleased, "the host's world started with one bot still loading");
+		_crew.Loaded();
+		yield return Until(() => Host.WorldReleased && _pilot.Go && _crew.Go, 5);
+		Check(Host.WorldReleased && _pilot.Go && _crew.Go, $"go didn't reach everyone (host {Host.WorldReleased}, bots {_pilot.Go} {_crew.Go})");
+		yield return Until(() => Frontend.Instance.CurrentPage == Frontend.Page.Playing, 30);
+		Check(Frontend.Instance.CurrentPage == Frontend.Page.Playing, "the game didn't start playing");
+	}
+
+	private int LoadedCount()
+	{
+		var field = typeof(Lobby).GetField("_loaded", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+		return field?.GetValue(Host) is HashSet<int> set ? set.Count : -1;
+	}
+
+	private IEnumerator Clock()
+	{
+		var before = _pilot.Clocks;
+		yield return Until(() => _pilot.Clocks >= before + 3 && _crew.Clocks >= 3, 5);
+		Check(_pilot.Clocks >= before + 3, "the pilot (over the bad network) heard the clock only " + (_pilot.Clocks - before) + " times");
+		Check(_crew.LastBodies == NBodySimulation.Bodies.Length, $"the clock carries {_crew.LastBodies} bodies, not {NBodySimulation.Bodies.Length}");
+		Check(Math.Abs(_crew.LastStep - CrewClock.Step) < 60, $"the bot's last step {_crew.LastStep} is far from the host's {CrewClock.Step}");
+		Note($"host step {CrewClock.Step}, bots heard {_pilot.LastStep} and {_crew.LastStep}");
+	}
+
+	// ---------------------------------------------------------------- in the game
+
+	private static Ship Ship => FindFirstObjectByType<Ship>();
+	private static PlayerController Player => FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include);
+
+	private IEnumerator SeatedCrewmate()
+	{
+		// The crew bot sits at the engineering station (seat 3)
+		Transform crewmate = null;
+		var end = Time.unscaledTime + 4;
+		while (Time.unscaledTime < end)
+		{
+			_crew.Pose(new CrewPose { Seat = 3, Rotation = Quaternion.identity, Grounded = true });
+			crewmate = GameObject.Find("Crewmate Bot (2)")?.transform ?? GameObject.Find("Crewmate Bot")?.transform;
+			if (crewmate && Time.unscaledTime > end - 2) break;
+			yield return Seconds(1f / 15);
+		}
+
+		Check(crewmate, "no crewmate appeared for the bot");
+		if (_failed) yield break;
+		var station = Ship.GetComponentsInChildren<ShipStation>(true).First(s => s.kind == ShipStation.Kind.Engineering);
+		var distance = (crewmate.position - station.seatPoint.position).magnitude;
+		Note($"the crewmate is {distance:F2} m from the engineering seat's view point");
+		Check(distance < 1.2f, $"the seated crewmate is {distance:F2} m from its seat");
+		var animator = crewmate.GetComponentInChildren<Animator>();
+		Check(animator && animator.GetInteger("Seat") == 1, "the seated crewmate isn't sitting");
+	}
+
+	private IEnumerator DoorRace()
+	{
+		// Both bots press within the same frame: one opens, one shuts
+		_pilot.PressDoor(true, true);
+		_crew.PressDoor(false, true);
+		yield return Seconds(2);
+		var ship = Ship;
+		Check(_pilot.Door.HasValue && _crew.Door.HasValue, "a bot heard no door state");
+		if (_failed) yield break;
+		Note($"host {(ship.HatchOpen ? "open" : "shut")}, bots heard {(_pilot.Door.Value.Open ? "open" : "shut")} and {(_crew.Door.Value.Open ? "open" : "shut")}");
+		Check(_pilot.Door.Value.Open == ship.HatchOpen && _crew.Door.Value.Open == ship.HatchOpen, "the door ended differently on different machines");
+	}
+
+	// The bot pilot's flight. Flown relative to the planet's centre in a frame that doesn't turn (so origin shifts
+	// don't touch it), under the planet's real gravity, as a pilot's ship in orbit falls (a flight without it went
+	// straight while the passenger, in orbit, fell several metres a second towards the planet); sent in the frame
+	// the follower uses, the planet's turning one
+	private IRotatingFrame _frame;
+	private CelestialBody _planet;
+	private string _body;
+	private Vector3 _flightRel, _flightVel;          // from the planet's centre, and relative to the planet (m, m/s)
+	private Quaternion _flightRot;                   // in the world's axes
+	private readonly List<(double time, Vector3 local)> _truth = new();
+	private double _lastFlightTime;
+	private Vector3 _lastFlightVelocity;
+	// The hull: the box round the ship's solid colliders, in its own space (beyond it, the passenger has left the ship)
+	private Bounds _hullBox;
+	private int _leftShip;
+	// What's watched during a flight
+	private float _maxSlip, _maxError, _farthest, _flightTime;
+	private int _outside;
+	private string _firstOutside = "";
+	private readonly List<(float slip, float error)> _perSecond = new();
+	// The first steps of a flight, step by step (where the passenger is in the ship's space, how fast against it, their
+	// controller's mode and ground): for finding what throws them
+	private readonly List<string> _trace = new();
+	private Vector3 _traceHull, _tracePlayer;
+
+	/// The bot pilot's ship takes over from this ship's current state (it's been coasting since launch)
+	private void StartFlight()
+	{
+		var ship = Ship;
+		_planet = global::Ship.NearestSurface(ship.Rigidbody.position, out _);
+		_frame = CrewFrames.Of(_planet);
+		_body = _planet.bodyName;
+		_flightRel = ship.Rigidbody.position - _planet.Position;
+		_flightVel = ship.Velocity - _planet.Velocity;
+		_flightRot = ship.Rigidbody.rotation;
+		_truth.Clear();
+		_lastFlightTime = 0;
+		var first = true;
+		foreach (var c in ship.GetComponentsInChildren<Collider>(true))
+		{
+			if (c.isTrigger || !c.enabled) continue;
+			var b = c.bounds;
+			for (var i = 0; i < 8; i++)
+			{
+				var corner = new Vector3(i % 2 == 0 ? b.min.x : b.max.x, (i / 2) % 2 == 0 ? b.min.y : b.max.y, i / 4 == 0 ? b.min.z : b.max.z);
+				var local = Quaternion.Inverse(ship.Rigidbody.rotation) * (corner - ship.Rigidbody.position);
+				if (first) { _hullBox = new Bounds(local, Vector3.zero); first = false; }
+				else _hullBox.Encapsulate(local);
+			}
+		}
+	}
+
+	/// One physics step of the bot pilot's flight: a push along the ship's axes (m/s²), a turn (deg/s), and the pull
+	/// of everything less the planet's own fall (the planet's frame falls too)
+	private void Fly(Vector3 thrust, Vector3 turn)
+	{
+		var dt = Time.fixedDeltaTime;
+		var world = _planet.Position + _flightRel;
+		var gravity = NBodySimulation.CalculateAcceleration(world) - NBodySimulation.CalculateAcceleration(_planet.Position, _planet);
+		_flightVel += (gravity + _flightRot * thrust) * dt;
+		_flightRel += _flightVel * dt;
+		_flightRot = _flightRot * Quaternion.Euler(turn * dt);
+		_truth.Add((Time.timeAsDouble, _frame.ToLocal(_planet.Position + _flightRel)));
+		if (_truth.Count > 3000) _truth.RemoveAt(0);
+	}
+
+	private ShipState FlightState()
+	{
+		var world = _planet.Position + _flightRel;
+		var local = _frame.ToLocal(world);
+		var velocity = Quaternion.Inverse(_frame.PhysicsRotation) * (_planet.Velocity + _flightVel - _frame.VelocityAt(world));
+		var acceleration = _lastFlightTime > 0 && Time.timeAsDouble > _lastFlightTime ? (velocity - _lastFlightVelocity) / (float)(Time.timeAsDouble - _lastFlightTime) : Vector3.zero;
+		_lastFlightTime = Time.timeAsDouble;
+		_lastFlightVelocity = velocity;
+		return new ShipState { Body = _body, Local = local, Rotation = Quaternion.Inverse(_frame.PhysicsRotation) * _flightRot, Velocity = velocity, Acceleration = acceleration, Time = Time.timeAsDouble };
+	}
+
+	/// Where the bot's ship was at a moment (its recorded flight, in the planet's turning frame)
+	private Vector3 TruthAt(double time)
+	{
+		for (var i = _truth.Count - 1; i > 0; i--)
+			if (_truth[i - 1].time <= time) return _truth[i - 1].local;
+		return _truth.Count > 0 ? _truth[0].local : Vector3.zero;
+	}
+
+	/// One step of watching the passenger: in the cabin, how fast against the floor, and how far the ship is from
+	/// where the pilot's ship was (a playout delay ago)
+	private void Watch()
+	{
+		var ship = Ship;
+		var player = Player;
+		var cabin = ship.GetComponentInChildren<ShipCabin>();
+		var at = player.Rigidbody.position;
+		var local = Quaternion.Inverse(ship.Rigidbody.rotation) * (at - ship.Rigidbody.position);
+		if (cabin && !cabin.Contains(at))
+		{
+			if (_outside == 0) _firstOutside = $"first outside at {_flightTime:F2} s, at {local.ToString("F2")} in the ship's space, {(player.Rigidbody.linearVelocity - ship.VelocityAt(at)).magnitude:F1} m/s against the hull";
+			_outside++;
+		}
+
+		_farthest = Mathf.Max(_farthest, local.magnitude);
+		if (!_hullBox.Contains(local)) _leftShip++;
+		// Second by second: the worst slip and path error in each
+		var second = Mathf.FloorToInt(_flightTime);
+		while (_perSecond.Count <= second) _perSecond.Add((0, 0));
+		var slip = (player.Rigidbody.linearVelocity - ship.VelocityAt(at)).magnitude;
+		var err = (_frame.ToLocal(ship.Rigidbody.position) - TruthAt(CrewShip.PlayedAt)).magnitude;
+		// The first second is the ship's snap onto the pilot's path (it was coasting on its own): not counted
+		if (_flightTime > 1) _maxError = Mathf.Max(_maxError, err);
+		var hullVelocity = ship.VelocityAt(at);
+		var g = NBodySimulation.CalculateAcceleration(at);
+		if (_trace.Count < 60 && (_flightTime > 0.2f || _trace.Count < 3))
+			_trace.Add($"{_flightTime:F2}: {local.ToString("F2")} {slip:F2} m/s {player.debugMode} {player.debugGround}, hull's acceleration {((hullVelocity - _traceHull) / Time.fixedDeltaTime).ToString("F1")}, passenger's {((player.Rigidbody.linearVelocity - _tracePlayer) / Time.fixedDeltaTime).ToString("F1")}, g {g.ToString("F1")}; up {(Quaternion.Inverse(ship.Rigidbody.rotation) * player.transform.up).ToString("F2")}; touching {player.debugContacts}");
+		_traceHull = hullVelocity;
+		_tracePlayer = player.Rigidbody.linearVelocity;
+		_perSecond[second] = (Mathf.Max(_perSecond[second].slip, slip), Mathf.Max(_perSecond[second].error, err));
+		_maxSlip = Mathf.Max(_maxSlip, (player.Rigidbody.linearVelocity - ship.VelocityAt(at)).magnitude);
+	}
+
+	private IEnumerator Flight(float seconds, Func<float, (Vector3 thrust, Vector3 turn)> plan, Func<float, bool> quiet = null)
+	{
+		var t = 0f;
+		var nextSend = 0f;
+		while (t < seconds)
+		{
+			yield return new WaitForFixedUpdate();
+			t += Time.fixedDeltaTime;
+			_flightTime = t;
+			var (thrust, turn) = plan(t);
+			Fly(thrust, turn);
+			if (t >= nextSend && (quiet == null || !quiet(t)))
+			{
+				nextSend = t + 1f / 20;
+				_pilot.ShipState(FlightState());
+			}
+
+			_crew.Pose(new CrewPose { Seat = 3, Rotation = Quaternion.identity, Grounded = true });
+			Watch();
+		}
+	}
+
+	private IEnumerator Follow()
+	{
+		var ship = Ship;
+		var player = Player;
+		// Stand up from the telescope station, into the cabin
+		if (ship.SeatedAt) ship.LeaveSeat();
+		yield return Seconds(1);
+		Check(player.gameObject.activeInHierarchy, "the astronaut didn't stand up");
+		if (_failed) yield break;
+		StartFlight();
+		_maxSlip = _maxError = _farthest = 0;
+		_outside = _leftShip = 0;
+		_firstOutside = "";
+		_trace.Clear();
+		_perSecond.Clear();
+		// Coasting, then a hard push forward, a fast yaw, a pitch with a sideways push, then braking
+		yield return Flight(13, t =>
+			t < 1 ? (Vector3.zero, Vector3.zero)
+			: t < 4 ? (Vector3.forward * 15, Vector3.zero)
+			: t < 7 ? (Vector3.zero, Vector3.up * 60)
+			: t < 10 ? (Vector3.right * 10, Vector3.right * 45)
+			: (Vector3.back * 15, Vector3.zero));
+		Note($"passenger outside the hull {_leftShip} steps, outside the cabin's air {_outside}, fastest against the floor {_maxSlip:F2} m/s, ship off the pilot's path up to {_maxError:F2} m, farthest {_farthest:F1} m from the ship's centre");
+		if (_outside > 0) Note(_firstOutside);
+		if (_outside > 0 || _maxSlip > 1) Note("first steps: " + string.Join(" | ", _trace));
+		Note("by second (slip m/s, path error m): " + string.Join("  ", _perSecond.Select((v, i) => $"{i}: {v.slip:F1}, {v.error:F1}")));
+		Check(_outside == 0 && _leftShip == 0, $"the passenger left the cabin ({_outside} steps outside its air, {_leftShip} outside the hull)");
+		Check(_maxSlip < 3, $"the passenger slid {_maxSlip:F1} m/s against the hull");
+		Check(_maxError < 5, $"the ship strayed {_maxError:F1} m from the pilot's path");
+		Check(ship.IsFollowing, "the ship isn't following the pilot");
+	}
+
+	private IEnumerator Stall()
+	{
+		_maxSlip = _maxError = _farthest = 0;
+		_outside = _leftShip = 0;
+		_firstOutside = "";
+		_trace.Clear();
+		// The passenger brought to rest in the cabin first: coasting, nothing should move them
+		var player = Player;
+		player.SetVelocity(Ship.VelocityAt(player.Rigidbody.position));
+		// Coasting at the speed the last test left it, quiet from 2 s to 5 s, then on
+		yield return Flight(8, _ => (Vector3.zero, Vector3.zero), t => t > 2 && t < 5);
+		Note($"passenger outside the hull {_leftShip} steps, outside the cabin's air {_outside}, fastest against the floor {_maxSlip:F2} m/s, ship off the pilot's path up to {_maxError:F2} m, farthest {_farthest:F1} m from the ship's centre");
+		if (_outside > 0) Note(_firstOutside);
+		if (_outside > 0 || _maxSlip > 1) Note("first steps: " + string.Join(" | ", _trace));
+		Check(_outside == 0 && _leftShip == 0, $"the passenger left the cabin ({_outside} steps outside its air, {_leftShip} outside the hull)");
+		Check(_maxSlip < 1, $"the passenger, still in a coasting ship, moved at {_maxSlip:F1} m/s against the hull");
+		Check(_maxError < 5, $"the ship strayed {_maxError:F1} m from the pilot's path");
+	}
+
+	private IEnumerator LeaveRoom()
+	{
+		var name = _crew.Me().Name;
+		_crew.Leave();
+		_crew = null;
+		yield return Until(() => Host.Players.Count == 2, 5);
+		Check(Host.Players.Count == 2, $"the room still has {Host.Players.Count} players");
+		Check(Host.Board.Any(l => l.Name == "" && l.Text == name + " left"), "the board doesn't say the bot left");
+		yield return Seconds(4);
+		Check(!GameObject.Find("Crewmate " + name), "the bot's crewmate is still in the cabin");
+	}
+}
+#endif

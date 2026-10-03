@@ -22,16 +22,21 @@ public class ShipStation : Interactable
 
 	protected override bool Holds => ship && ship.SeatedAt == this;
 
+	/// Another player sitting here (multiplayer): then the seat isn't offered
+	private string Holder => ship.SeatedAt == this ? null : CrewSync.SeatHolder(CrewSync.SeatOf(this));
+
 	protected override void ShowInteractMessage()
 	{
-		GameUI.DisplayInteractionInfo(ship.SeatedAt == this ? "Press F to leave the seat" : $"Press F to sit at the {Name} station");
+		var holder = Holder;
+		GameUI.DisplayInteractionInfo(ship.SeatedAt == this ? "Press F to leave the seat"
+			: holder != null ? $"{holder} is at the {Name} station" : $"Press F to sit at the {Name} station");
 	}
 
 	protected override void Interact()
 	{
 		base.Interact();
 		if (ship.SeatedAt == this) ship.LeaveSeat();
-		else if (!ship.IsPiloted && !ship.SeatedAt) ship.SitAt(this);
+		else if (!ship.IsPiloted && !ship.SeatedAt && Holder == null) ship.SitAt(this);
 	}
 
 	private void OnValidate()

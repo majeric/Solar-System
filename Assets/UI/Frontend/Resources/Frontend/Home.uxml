@@ -19,6 +19,7 @@
                     <ui:Label name="continue-note" class="fe-button__note" picking-mode="Ignore" />
                 </ui:Button>
                 <ui:Button name="new-game" text="New game" class="fe-button" />
+                <ui:Button name="multiplayer" text="Multiplayer" class="fe-button" />
                 <ui:Button name="settings" text="Settings" class="fe-button" />
                 <ui:Button name="quit" text="Quit" class="fe-button" />
             </ui:VisualElement>

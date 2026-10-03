@@ -8,7 +8,9 @@ public enum NavTargetKind
 	Body,
 	Dock,
 	Rock,
-	Pad
+	Pad,
+	/// Another player (multiplayer)
+	Crewmate
 }
 
 /// Something the ship can lock onto, mark, chart and fly to: a celestial body, or a place that isn't one (the space
@@ -24,6 +26,10 @@ public abstract class NavTarget
 
 	/// Its centre (a place's reference point: the dock's pad) in world space
 	public abstract Vector3 Position { get; }
+
+	/// Where its marker is drawn: on the rendered view, which the HUD draws over. The same as Position unless that
+	/// comes from a physics pose, which steps while the view is interpolated between steps (a pad's brackets shook)
+	public virtual Vector3 MarkerPosition => Position;
 
 	/// Its size: for the brackets round it, aiming at it, and its surface for distances
 	public abstract float Radius { get; }
@@ -113,6 +119,9 @@ public class DockTarget : NavTarget
 
 	/// The airlock's opening (the station's floor centre until the station stands)
 	public override Vector3 Position => Port ? Port.Position : _elevator.TryGetStation(out var centre, out _, out _) ? centre : _elevator.DockWorld;
+
+	/// The port as drawn, for its marker (its Position is the physics pose)
+	public override Vector3 MarkerPosition => Port ? Port.transform.position : Position;
 
 	public override Vector3 VelocityAt(Vector3 point) => _elevator.Body.VelocityAt(point);
 

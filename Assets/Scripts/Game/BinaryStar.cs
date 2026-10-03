@@ -30,6 +30,8 @@ public class BinaryStar : MonoBehaviour
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 	private static void Install()
 	{
+		var options = SceneOptions.Current;
+		if (options && !options.binaryStar) return;
 		if (FindFirstObjectByType<NBodySimulation>() && !FindFirstObjectByType<BinaryStar>()) new GameObject("Binary Star").AddComponent<BinaryStar>();
 	}
 

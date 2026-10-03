@@ -25,6 +25,9 @@ public partial class Frontend : MonoBehaviour
 	public const string MenuScenePath = "Assets/Scenes/Frontend.unity";
 	public const string GameScene = "LargeSolarSystem";
 	public const string GameScenePath = "Assets/Scenes/LargeSolarSystem.unity";
+	/// The multiplayer game, loaded for everyone when the lobby's host launches
+	public const string NetworkScene = "NetworkTest";
+	public const string NetworkScenePath = "Assets/Scenes/NetworkTest.unity";
 
 	public static Frontend Instance { get; private set; }
 
@@ -68,6 +71,9 @@ public partial class Frontend : MonoBehaviour
 	private readonly List<InputSettings> _inputs = new();
 	private readonly List<Behaviour> _frozen = new();
 	private int _escapeFrame = -1;
+	private bool _reportedLoaded;
+
+	private static bool InMultiplayerGame => Lobby.Instance && Lobby.Instance.InGame;
 	private int _handledScene;   // the scene already set up (sceneLoaded can also arrive for the one we started in)
 
 	private static bool InMenuScene => SceneManager.GetActiveScene().name == MenuScene;
@@ -107,6 +113,7 @@ public partial class Frontend : MonoBehaviour
 		Instance = this;
 		_handledScene = SceneManager.GetActiveScene().handle;
 		SceneManager.sceneLoaded += OnSceneLoaded;
+		ListenToLobby(true);
 		var menu = InMenuScene;
 		if (!menu)
 		{
@@ -142,6 +149,7 @@ public partial class Frontend : MonoBehaviour
 	private void OnDestroy()
 	{
 		SceneManager.sceneLoaded -= OnSceneLoaded;
+		ListenToLobby(false);
 		if (Instance == this)
 		{
 			Instance = null;
@@ -156,6 +164,8 @@ public partial class Frontend : MonoBehaviour
 		{
 			StepLoading();
 		}
+
+		QuickStartTick();
 
 		switch (_page)
 		{
@@ -207,12 +217,19 @@ public partial class Frontend : MonoBehaviour
 		if (DialogOpen)
 		{
 			UiSounds.Back();
+			var onEscape = _dialogOnEscape;
 			CloseDialog();
+			onEscape?.Invoke();
 		}
 		else if (SettingsOpen)
 		{
 			UiSounds.Back();
 			CloseSettings();
+		}
+		else if (MultiplayerOpen)
+		{
+			UiSounds.Back();
+			MultiplayerBack();
 		}
 		else if (_page == Page.Home)
 		{
@@ -257,6 +274,8 @@ public partial class Frontend : MonoBehaviour
 		SetCurtain(true, CurtainMode.Menu);
 		SetShade(false);
 		ShowCursor(true);
+		// An invite accepted while starting up or playing: straight to its lobby
+		JoinPendingInvite();
 	}
 
 	private void EnterLoading(string status)
@@ -273,7 +292,8 @@ public partial class Frontend : MonoBehaviour
 	private void EnterPaused()
 	{
 		SetPage(Page.Paused);
-		Time.timeScale = 0;
+		// In a multiplayer game the world can't stop for one player's menu: only their controls do
+		if (!InMultiplayerGame) Time.timeScale = 0;
 		Freeze(true);
 		ShowPause();
 		SetShade(true);
@@ -290,6 +310,8 @@ public partial class Frontend : MonoBehaviour
 		Time.timeScale = 1;
 		Freeze(false);
 		ShowCursor(false);
+		// The host went while the world was loading: warn now it's showing
+		if (_disconnectedWhy != null) OnDisconnected(_disconnectedWhy);
 	}
 
 	/// Paused: the ship reads the mouse even while paused (and would swing round on resuming), and F would still work
@@ -303,7 +325,11 @@ public partial class Frontend : MonoBehaviour
 				return;
 			}
 
-			if (_ship && _ship.enabled)
+			if (InMultiplayerGame)
+			{
+				Ship.InputBlocked = true;
+			}
+			else if (_ship && _ship.enabled)
 			{
 				_ship.enabled = false;
 				_frozen.Add(_ship);
@@ -320,6 +346,7 @@ public partial class Frontend : MonoBehaviour
 		}
 		else
 		{
+			Ship.InputBlocked = false;
 			foreach (var behaviour in _frozen)
 			{
 				if (behaviour)
@@ -452,7 +479,11 @@ public partial class Frontend : MonoBehaviour
 
 	private void QuitToHome()
 	{
-		Confirm("Quit to home", "Quit to home?\nUnsaved progress will be lost.", "Quit to home", LoadMenu);
+		var session = Lobby.Instance && Lobby.Instance.Now != Lobby.State.None;
+		var message = !session ? "Quit to home?\nUnsaved progress will be lost."
+			: Lobby.Instance.IsHost ? "Quit to home?\nThis ends the multiplayer game: everyone else goes back to the main menu."
+			: "Quit to home?\nYou'll leave the multiplayer game.";
+		Confirm("Quit to home", message, "Quit to home", LoadMenu);
 	}
 
 	private void ConfirmQuitGame()
@@ -471,16 +502,16 @@ public partial class Frontend : MonoBehaviour
 
 	// =================================================================== scene changes
 	/// Loading screen up, then the game scene loads behind it (a save, if any, is applied once the world has settled)
-	private void LoadGame()
+	private void LoadGame(string scene = GameScene, string scenePath = GameScenePath)
 	{
 		// From the menu the curtain is already closed; from the pause menu it closes over the world first
 		var covered = _page is Page.Home or Page.Splash;
 		EnterLoading("Loading the solar system");
 		_stage = LoadStage.LoadingScene;
-		StartCoroutine(LoadGameWhenCovered(covered ? 0 : CurtainSeconds));
+		StartCoroutine(LoadGameWhenCovered(covered ? 0 : CurtainSeconds, scene, scenePath));
 	}
 
-	private System.Collections.IEnumerator LoadGameWhenCovered(float wait)
+	private System.Collections.IEnumerator LoadGameWhenCovered(float wait, string scene, string scenePath)
 	{
 		var until = Time.unscaledTime + wait;
 		while (Time.unscaledTime < until)
@@ -489,10 +520,10 @@ public partial class Frontend : MonoBehaviour
 		}
 
 		LeaveWorld();
-		_sceneLoad = LoadScene(GameScene, GameScenePath);
+		_sceneLoad = LoadScene(scene, scenePath);
 		if (_sceneLoad == null)
 		{
-			Debug.LogError($"Frontend: the {GameScene} scene is missing ({GameScenePath})");
+			Debug.LogError($"Frontend: the {scene} scene is missing ({scenePath})");
 			_stage = LoadStage.None;
 			_pendingSave = null;
 			if (InMenuScene)
@@ -510,6 +541,8 @@ public partial class Frontend : MonoBehaviour
 	/// Back to the Frontend scene, once the curtain has closed over the world
 	private void LoadMenu()
 	{
+		// Out of a multiplayer game too (as the host, this sends the others home)
+		if (Lobby.Instance && Lobby.Instance.Now != Lobby.State.None) Lobby.Instance.Leave();
 		EnterLoading("Returning home");
 		_stage = LoadStage.None;
 		_pendingSave = null;
@@ -771,6 +804,22 @@ public partial class Frontend : MonoBehaviour
 				{
 					return;
 				}
+
+				// A multiplayer game: every world starts together, when the host says go (Lobby.Session)
+				if (Lobby.Instance && Lobby.Instance.InGame && !Lobby.Instance.WorldReleased)
+				{
+					if (!_reportedLoaded)
+					{
+						_reportedLoaded = true;
+						Lobby.Instance.ReportLoaded();
+					}
+
+					_status = "Waiting for the crew";
+					_settleFrames = 1;
+					return;
+				}
+
+				_reportedLoaded = false;
 
 				foreach (var behaviour in _heldBack)
 				{

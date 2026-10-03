@@ -27,6 +27,7 @@ public class Hud : MonoBehaviour
 	private Autopilot _autopilot;
 	private OrbitTeleport _orbitTeleport;
 	private NavTarget _aimed;
+	private const float CrewMarkerFrom = 15;
 	private readonly List<NavTarget> _byDistance = new();
 	private string _event;
 	private float _eventUntil;
@@ -36,10 +37,14 @@ public class Hud : MonoBehaviour
 	[Header("Target lock")]
 	[Tooltip("Tab cycles the lock through the charted bodies and places, nearest first")]
 	public KeyCode cycleKey = KeyCode.Tab;
-	[Tooltip("The ship's telescope: zooms the cockpit view in, and charts an unknown body held in the crosshair")]
+	[Tooltip("The ship's telescope, at the telescope station only: the view goes to the telescope on the hull, the mouse aims it, and an unknown body held in the crosshair is charted")]
 	public KeyCode telescopeKey = KeyCode.T;
-	[Tooltip("How many times the telescope magnifies")]
+	[Tooltip("How many times the telescope magnifies when it comes up")]
 	public float telescopeZoom = 7;
+	[Tooltip("The least and most the mouse wheel zooms the telescope to (times)")]
+	public Vector2 telescopeZoomRange = new(4, 12);
+	[Tooltip("How much one notch of the mouse wheel zooms the telescope (times)")]
+	public float telescopeZoomStep = 1.15f;
 	[Tooltip("Seconds an unknown body must stay in the telescope's crosshair to be charted")]
 	public float chartingTime = 2.5f;
 	[Tooltip("Places (the elevator dock) are marked only this close (m), or with their body locked, so they don't crowd the view from afar")]
@@ -48,10 +53,17 @@ public class Hud : MonoBehaviour
 	public float placeAimAngle = 2;
 
 	private bool _telescope;
+	private float _zoom = 1;
+	// The telescope's mount on top of the hull (made the first time it's raised), and where it's aimed in the ship's
+	// own space (degrees: yaw, pitch)
+	private Transform _mount;
+	private Vector2 _aim;
 	private float _baseFov;
 	private NavTarget _charting;
 	private float _chartingFor;
 	private bool _startCharted;
+	// A pad the ship starts this close to is where the voyage starts, so known (m)
+	private const float StartPadReach = 100;
 
 	/// What the ship's display is locked on (click it, or Tab through the list): a body or a place (the elevator dock);
 	/// the autopilot flies to it
@@ -105,15 +117,38 @@ public class Hud : MonoBehaviour
 			LockedTarget = null;
 		}
 
+		// The telescope, only at the telescope station (Majeric, 2026-10-03): T raises it, the mouse aims it, the wheel
+		// zooms it a little; leaving the seat (or moving to another) lowers it
+		if (AtTelescope && Time.timeScale > 0)
+		{
+			if (Input.GetKeyDown(telescopeKey)) SetTelescope(!_telescope);
+			if (_telescope)
+			{
+				var wheel = Input.mouseScrollDelta.y;
+				if (wheel != 0)
+				{
+					_zoom = Mathf.Clamp(_zoom * Mathf.Pow(telescopeZoomStep, wheel), telescopeZoomRange.x, telescopeZoomRange.y);
+					_cam.fieldOfView = _baseFov / _zoom;
+				}
+
+				// Slower the further it zooms in, so the aim stays fine
+				_aim += new Vector2(Input.GetAxisRaw("Mouse X"), -Input.GetAxisRaw("Mouse Y")) * (2f / _zoom);
+				_aim.y = Mathf.Clamp(_aim.y, -89, 89);
+				_cam.transform.localRotation = Quaternion.Euler(_aim.y, _aim.x, 0);
+			}
+		}
+		else if (_telescope)
+		{
+			SetTelescope(false);
+		}
+
 		// Target lock, while piloting: click the aimed target to lock or unlock it, Tab to step through the list
 		if (_ship && _ship.IsPiloted && Time.timeScale > 0)
 		{
-			if (Input.GetMouseButtonDown(0) && _aimed != null && Charts.IsCharted(_aimed))
+			if (Input.GetMouseButtonDown(0) && _aimed != null && (Charts.IsCharted(_aimed) || DebugTools.Enabled))
 			{
 				LockedTarget = LockedTarget == _aimed ? null : _aimed;
 			}
-
-			if (Input.GetKeyDown(telescopeKey)) SetTelescope(!_telescope);
 
 			if (Input.GetKeyDown(cycleKey) && _byDistance.Count > 0)
 			{
@@ -123,20 +158,63 @@ public class Hud : MonoBehaviour
 				LockedTarget = stops[(index + 1) % stops.Count];
 			}
 		}
-		else if (_telescope)
-		{
-			SetTelescope(false);
-		}
 	}
 
-	/// The telescope narrows the cockpit's view to magnify distant bodies
+	private bool AtTelescope => _ship && _ship.SeatedAt && _ship.SeatedAt.kind == ShipStation.Kind.Telescope;
+
+	/// Raised, the view goes from the seat to the telescope on top of the hull (from a seat in the cabin it would see
+	/// the wall), magnified; lowered, back to the seat. If the seat changed meanwhile (F stood the astronaut up, or 1-4
+	/// moved them), the camera has already gone where it belongs: only the magnification is undone
 	private void SetTelescope(bool on)
 	{
 		if (!_cam || on == _telescope) return;
-		if (on) _baseFov = _cam.fieldOfView;
-		_cam.fieldOfView = on ? _baseFov / telescopeZoom : _baseFov;
+		if (on)
+		{
+			_baseFov = _cam.fieldOfView;
+			_zoom = telescopeZoom;
+			if (!_mount) _mount = MakeMount(_ship);
+			_aim = Vector2.zero;
+			_cam.transform.SetParent(_mount, false);
+			_cam.transform.localPosition = Vector3.zero;
+			_cam.transform.localRotation = Quaternion.identity;
+		}
+		else if (_cam.transform.parent == _mount && _ship.SeatedAt)
+		{
+			_cam.transform.SetParent(_ship.SeatedAt.seatPoint, false);
+			_cam.transform.localPosition = Vector3.zero;
+			_cam.transform.localRotation = Quaternion.identity;
+		}
+
+		_cam.fieldOfView = on ? _baseFov / _zoom : _baseFov;
 		_telescope = on;
 		GameSounds.Telescope();
+	}
+
+	/// The telescope's mount: on top of the hull, over its middle, facing the ship's way
+	private static Transform MakeMount(Ship ship)
+	{
+		var t = ship.transform;
+		var top = float.MinValue;
+		var centre = Vector3.zero;
+		var count = 0;
+		foreach (var r in ship.GetComponentsInChildren<MeshRenderer>())
+		{
+			var b = r.bounds;
+			for (var i = 0; i < 8; i++)
+			{
+				var corner = new Vector3(i % 2 == 0 ? b.min.x : b.max.x, (i / 2) % 2 == 0 ? b.min.y : b.max.y, i / 4 == 0 ? b.min.z : b.max.z);
+				var local = t.InverseTransformPoint(corner);
+				top = Mathf.Max(top, local.y);
+				centre += local;
+				count++;
+			}
+		}
+
+		centre /= Mathf.Max(1, count);
+		var mount = new GameObject("Telescope Mount").transform;
+		mount.SetParent(t, false);
+		mount.localPosition = new Vector3(centre.x, (count > 0 ? top : 0) + 0.5f, centre.z);
+		return mount;
 	}
 
 	private int _region = -1;
@@ -156,7 +234,7 @@ public class Hud : MonoBehaviour
 		_cam = Camera.main;
 		if (_visible && _cam && Time.timeScale > 0)
 		{
-			if (_ship && _ship.IsPiloted)
+			if (_ship && (_ship.IsPiloted || _telescope))
 			{
 				DrawCockpit();
 			}
@@ -413,7 +491,7 @@ public class Hud : MonoBehaviour
 
 	private void DrawTargetMarker(NavTarget other, Color colour)
 	{
-		var markerAt = other.Position;
+		var markerAt = other.MarkerPosition;
 		var distance = (markerAt - _cam.transform.position).magnitude;
 		if (!_canvas.WorldToCanvas(_cam, markerAt, out var centre) || !OnScreen(centre, _canvas.Size))
 		{
@@ -469,17 +547,20 @@ public class Hud : MonoBehaviour
 		_byDistance.Sort((a, b) => a.SurfaceDistance(position).CompareTo(b.SurfaceDistance(position)));
 		_aimed = FindAimedTarget();
 
-		// Where the voyage starts is known; everything else must be found through the telescope and charted. (The
-		// nearest body by surface, as before: the list can now start with a place)
+		// Where the voyage starts is known (the body, and a pad the ship sits on); everything else must be found through
+		// the telescope and charted. (The nearest body by surface: the list can start with a place)
 		if (!_startCharted && _byDistance.Count > 0)
 		{
 			Charts.Chart(_byDistance.First(t => t.Kind == NavTargetKind.Body).Body);
 			if (_player) Charts.Chart(Ship.NearestSurface(_player.transform.position, out _));
+			foreach (var place in NavTargets.Places)
+				if (place.Kind == NavTargetKind.Pad && place.SurfaceDistance(position) < StartPadReach) Charts.Chart(place);
 			_startCharted = true;
 		}
 
 		ChartAimed();
-		_byDistance.RemoveAll(t => !Charts.IsCharted(t));
+		// With the debug tools on, the uncharted stay in the list, for Tab and lock
+		if (!DebugTools.Enabled) _byDistance.RemoveAll(t => !Charts.IsCharted(t));
 
 		// Reference for speeds: the locked target's body, else a habitat we're in, else the nearest surface; a locked
 		// place with no body of its own (a belt hill) is the reference itself
@@ -503,7 +584,11 @@ public class Hud : MonoBehaviour
 		foreach (var target in _byDistance)
 		{
 			if (target == LockedTarget || target == _aimed) continue;
-			if (target.Kind != NavTargetKind.Body && target.SurfaceDistance(position) > placeMarkerRange && (!target.Body || target.Body != LockedBody)) continue;
+			// The uncharted (listed with the debug tools on, for Tab and lock) get no label until they're charted
+			if (!Charts.IsCharted(target)) continue;
+			// Crewmates everywhere, like the bodies, except close by (in the cabin their brackets would only clutter it)
+			if (target.Kind == NavTargetKind.Crewmate ? target.SurfaceDistance(position) < CrewMarkerFrom
+			    : target.Kind != NavTargetKind.Body && target.SurfaceDistance(position) > placeMarkerRange && (!target.Body || target.Body != LockedBody)) continue;
 			DrawTargetMarker(target, dim);
 		}
 
@@ -531,7 +616,7 @@ public class Hud : MonoBehaviour
 			var what = _aimed.Kind == NavTargetKind.Body ? "body" : "object";
 			var charting = _telescope
 				? $"Charting unknown {what}  {Mathf.Clamp01(_chartingFor / chartingTime):P0}"
-				: $"Unknown {what}  (T: telescope to chart it)";
+				: $"Unknown {what}  (chart it from the telescope station: 2, then T)";
 			_canvas.Text(centre + new Vector2(-150, 60), charting, 16, text);
 		}
 
@@ -560,9 +645,9 @@ public class Hud : MonoBehaviour
 			list.Add(($"{mark}{t.Name}  {FormatDistance(t.SurfaceDistance(position))}", t == LockedTarget));
 		}
 
-		// (Only what the telescope can chart on its own: a place on a body comes with the body)
+		// (Everything the telescope can chart: crewmates are always known)
 		var unknown = NavTargets.All.Count(t => Charts.ChartedOnItsOwn(t) && !Charts.IsCharted(t));
-		if (unknown > 0) list.Add(($"{unknown} uncharted  (T: telescope)", false));
+		if (unknown > 0) list.Add(($"{unknown} uncharted  (telescope station)", false));
 		list.Add(("Tab or click to lock", false));
 		DrawPanel(new Vector2(PanelInset, size.y * 0.5f + 190), "Targets", list);
 
@@ -842,8 +927,7 @@ public class Hud : MonoBehaviour
 		_canvas.Text(centre, message, 15, warn ? warning : text, TextAnchor.MiddleCenter);
 	}
 
-	/// Holding an unknown body (or a place with no body: a belt hill) in the telescope's crosshair charts it; the places
-	/// on a body (the elevator dock) are charted with it
+	/// Holding an unknown body or place in the telescope's crosshair charts it (each place on its own)
 	private void ChartAimed()
 	{
 		if (!_telescope || _aimed == null || Charts.IsCharted(_aimed))
@@ -864,13 +948,7 @@ public class Hud : MonoBehaviour
 		{
 			Charts.Chart(_aimed);
 			GameSounds.BodyCharted();
-			var with = "";
-			foreach (var place in NavTargets.Places)
-			{
-				if (place.Body && place.Body == _aimed.Body) with += $", and its {place.Name}";
-			}
-
-			ShowEvent($"Charted {_aimed.Name}{with}", 4);
+			ShowEvent($"Charted {_aimed.Name}", 4);
 			_charting = null;
 			_chartingFor = 0;
 		}
@@ -881,10 +959,10 @@ public class Hud : MonoBehaviour
 	private NavTarget FindAimedTarget()
 	{
 		// A place right under the reticle first: it's small and sits on (or in front of) a big body, whose disc would
-		// otherwise always win. A place on an uncharted body can't be picked out yet (it's charted with its body)
+		// otherwise always win. A place on an uncharted body can't be picked out yet (chart the body first)
 		var origin = _cam.transform.position;
 		var forward = _cam.transform.forward;
-		var zoom = _telescope ? telescopeZoom : 1;
+		var zoom = _telescope ? _zoom : 1;
 		var place = Nearest(NavTargets.Places, origin, forward, placeAimAngle / zoom, true);
 		if (place != null)
 		{
@@ -902,7 +980,7 @@ public class Hud : MonoBehaviour
 	}
 
 	/// The target nearest the line of sight, measured from the edge of its disc, within an angle (degrees). Places on
-	/// uncharted bodies are passed over when asked (they're charted with the body, not on their own)
+	/// uncharted bodies are passed over when asked (the body is charted first)
 	private static NavTarget Nearest(List<NavTarget> targets, Vector3 origin, Vector3 forward, float within, bool skipUnchartedBodies)
 	{
 		NavTarget best = null;

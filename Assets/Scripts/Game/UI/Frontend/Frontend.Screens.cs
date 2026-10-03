@@ -37,6 +37,7 @@ public partial class Frontend
 	private VisualElement _base;          // splash, loading, home or pause
 	private VisualElement _settings;      // pushed over home or pause
 	private VisualElement _dialog;
+	private Action _dialogOnEscape;   // an alert's: Esc does what its button does
 	private VisualElement _focusBeforeDialog;
 	private VisualElement _focusBeforeSettings;
 
@@ -47,7 +48,7 @@ public partial class Frontend
 
 	private bool DialogOpen => _dialog != null;
 	private bool SettingsOpen => _settings != null;
-	private VisualElement TopScreen => _settings ?? _base;
+	private VisualElement TopScreen => _settings ?? _multiplayer ?? _base;
 
 	// =================================================================== setup
 	private void BuildUI()
@@ -172,6 +173,7 @@ public partial class Frontend
 		_screens?.Clear();
 		_base = null;
 		_settings = null;
+		_multiplayer = null;
 		_spinner = null;
 		_progress = null;
 		_loadingStatus = null;
@@ -256,6 +258,7 @@ public partial class Frontend
 
 		var newGame = _base.Q<Button>("new-game");
 		newGame.clicked += NewGame;
+		_base.Q<Button>("multiplayer").clicked += () => OpenMultiplayer(MultiplayerView.Choice);
 		_base.Q<Button>("settings").clicked += OpenSettings;
 		_base.Q<Button>("quit").clicked += ConfirmQuitGame;
 
@@ -329,6 +332,12 @@ public partial class Frontend
 		{
 			BindSlider(s, sliderName, GameSettings.ChannelVolume(channel) * 100, v => GameSettings.SetChannelVolume(channel, v / 100), v => $"{v:0}%");
 		}
+
+		// Voice chat's microphone: the system's default, or one by name (a saved one that's been unplugged reads as the default)
+		var microphones = new List<string> { "System default" };
+		microphones.AddRange(Microphone.devices);
+		BindDropdown(s, "microphone", microphones, Mathf.Max(0, microphones.IndexOf(GameSettings.MicrophoneDevice)),
+			i => GameSettings.MicrophoneDevice = i == 0 ? "" : microphones[i]);
 
 		BindSlider(s, "sensitivity", GameSettings.MouseSensitivity(_inputs), v => GameSettings.SetMouseSensitivity(_inputs, v), v => $"{v:0}");
 		BindSlider(s, "smoothing", GameSettings.MouseSmoothing(_inputs) * 100, v => GameSettings.SetMouseSmoothing(_inputs, v / 100), v => $"{v:0}%");
@@ -465,8 +474,24 @@ public partial class Frontend
 		FocusSoon(cancel);
 	}
 
+	/// A message with one button (no Cancel); Esc presses it too
+	private void Alert(string title, string message, string buttonText, Action onClose)
+	{
+		Confirm(title, message, buttonText, onClose);
+		if (_dialog == null)
+		{
+			onClose();
+			return;
+		}
+
+		_dialog.Q<Button>("cancel").style.display = DisplayStyle.None;
+		_dialogOnEscape = onClose;
+		FocusSoon(_dialog.Q<Button>("confirm"));
+	}
+
 	private void CloseDialog()
 	{
+		_dialogOnEscape = null;
 		if (_dialog == null)
 		{
 			return;

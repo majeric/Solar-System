@@ -24,6 +24,17 @@ public class PlayerController : GravityObject
 	public float jetpackDuration = 2;
 	public float jetpackRefuelTime = 2;
 	public float jetpackRefuelDelay = 2;
+	[Tooltip("Floating free (in space, far from any ground), the jetpack steers up to this speed (m/s)")]
+	public float jetpackSpeed = 5;
+	[Tooltip("... and this fast with Shift")]
+	public float jetpackShiftSpeed = 10;
+	[Tooltip("In the ship's cabin, the jetpack steers up to this speed: the speeds outside threw the astronaut across a " +
+	         "7 m cabin at 10-20 m/s (Majeric, 2026-10-03)")]
+	public float cabinJetpackSpeed = 2;
+	[Tooltip("... and this fast with Shift")]
+	public float cabinJetpackShiftSpeed = 4;
+	[Tooltip("In the cabin, the jetpack's push (and its steering acceleration) is this share of its strength outside")]
+	[Range(0.05f, 1)] public float cabinThrustShare = 0.25f;
 
 	[Header("Floating in space")]
 	[Tooltip("Degrees per second of roll with Q and E while floating free")]
@@ -81,6 +92,10 @@ public class PlayerController : GravityObject
 	private const int MaxWallContacts = 16;
 	private readonly Vector3[] _wallNormals = new Vector3[MaxWallContacts];
 	private readonly Vector3[] _wallVelocities = new Vector3[MaxWallContacts];   // each wall's own velocity where touched
+	// ... and what each wall belongs to, and where on it (in its own space): its velocity is read again when used, since
+	// the one at the contact is a step old (a followed ship's hull changes speed by metres a second between steps)
+	private readonly Rigidbody[] _wallBodies = new Rigidbody[MaxWallContacts];
+	private readonly Vector3[] _wallPoints = new Vector3[MaxWallContacts];
 	// The vehicle last touched (the ship, a monorail car): floating in its cabin, speeds are measured against it, not
 	// against the planet below, which moves at hundreds of metres a second relative to a ship in orbit
 	private Rigidbody _vehicle;
@@ -99,6 +114,15 @@ public class PlayerController : GravityObject
 	private bool _anchored;
 	private Vector3 _anchorLocal;
 	private bool _floatingFree;
+	private bool _running;
+	// The cabin of the vehicle last touched, found once per vehicle
+	private Rigidbody _cabinOf;
+	private ShipCabin _cabin;
+	// Floating free, the mouse turns the whole body about the view's own axes (Majeric, 2026-10-03: walking's yaw and
+	// clamped camera pitch made turning in zero g "nearly impossible", a gimbal lock). Gathered each frame, applied
+	// each physics step
+	private Vector2 _floatLook;
+	private bool _wasFloating;
 	private bool _swimming;
 
 	// On the ship's ladder: held in front of its rails and moved along them by W and S (see ClimbLadder)
@@ -124,6 +148,7 @@ public class PlayerController : GravityObject
 	{
 		_cam = GetComponentInChildren<Camera>();
 		_cameraLocalPos = _cam.transform.localPosition;
+		if (!_cam.GetComponent<SelfieCamera>()) _cam.gameObject.AddComponent<SelfieCamera>();
 		//spaceship = FindObjectOfType<Ship> ();
 		InitRigidbody();
 
@@ -178,9 +203,19 @@ public class PlayerController : GravityObject
 	{
 		HandleEditorInput();
 
-		// Look input
-		_yaw += Input.GetAxisRaw("Mouse X") * inputSettings.mouseSensitivity / 10 * mouseSensitivityMultiplier;
-		_pitch -= Input.GetAxisRaw("Mouse Y") * inputSettings.mouseSensitivity / 10 * mouseSensitivityMultiplier;
+		// Look input: on the ground the body yaws and the camera pitches (limited); floating free the body turns freely
+		var lookX = Input.GetAxisRaw("Mouse X") * inputSettings.mouseSensitivity / 10 * mouseSensitivityMultiplier;
+		var lookY = Input.GetAxisRaw("Mouse Y") * inputSettings.mouseSensitivity / 10 * mouseSensitivityMultiplier;
+		if (_floatingFree)
+		{
+			_floatLook += new Vector2(lookX, lookY);
+		}
+		else
+		{
+			_yaw += lookX;
+			_pitch -= lookY;
+		}
+
 		_pitch = Mathf.Clamp(_pitch, pitchMinMax.x, pitchMinMax.y);
 		var mouseSmoothTime = Mathf.Lerp(0.01f, maxMouseSmoothTime, inputSettings.mouseSmoothing);
 		_smoothPitch = Mathf.SmoothDampAngle(_smoothPitch, _pitch, ref _pitchSmoothV, mouseSmoothTime);
@@ -209,6 +244,7 @@ public class PlayerController : GravityObject
 		}
 
 		var running = Input.GetKey(KeyCode.LeftShift);
+		_running = running;
 		_targetVelocity = transform.TransformDirection(input.normalized) * (running ? runSpeed : walkSpeed);
 		_smoothVelocity = Vector3.SmoothDamp(_smoothVelocity, _targetVelocity, ref _smoothVRef, _isGrounded ? vSmoothTime : airSmoothTime);
 	}
@@ -217,8 +253,22 @@ public class PlayerController : GravityObject
 	{
 		if (!_debugPlayerFrozen && Time.timeScale > 0)
 		{
-			_cam.transform.localEulerAngles = Vector3.right * _smoothPitch;
-			transform.Rotate(Vector3.up * Mathf.DeltaAngle(_smoothYawOld, _smoothYaw), Space.Self);
+			if (_floatingFree)
+			{
+				// The camera's pitch goes into the body when floating starts; then the body turns about its own up and
+				// right (the view's, since the camera is level in it), with no limit either way
+				if (!_wasFloating) StartFloating();
+				var turn = Quaternion.AngleAxis(_floatLook.x, Vector3.up) * Quaternion.AngleAxis(-_floatLook.y, Vector3.right);
+				transform.rotation *= turn;
+				_cam.transform.localRotation = Quaternion.identity;
+			}
+			else
+			{
+				_cam.transform.localEulerAngles = Vector3.right * _smoothPitch;
+				transform.Rotate(Vector3.up * Mathf.DeltaAngle(_smoothYawOld, _smoothYaw), Space.Self);
+			}
+
+			_floatLook = Vector2.zero;
 
 			// Roll (Q/E) around the view direction while floating free
 			if (_floatingFree)
@@ -272,7 +322,7 @@ public class PlayerController : GravityObject
 		{
 			_lastJetpackUseTime = Time.time;
 			_jetpackFuelPercent -= Time.deltaTime / jetpackDuration;
-			_rb.AddForce(transform.up * jetpackForce, ForceMode.Acceleration);
+			_rb.AddForce(transform.up * jetpackForce * CabinShare, ForceMode.Acceleration);
 		}
 		else
 		{
@@ -377,6 +427,7 @@ public class PlayerController : GravityObject
 		// Rotate to align with gravity up, unless floating free well above any surface (then the astronaut keeps whatever
 		// orientation it has, and can roll). Coming back near a surface, it turns upright smoothly rather than snapping.
 		_floatingFree = !_isGrounded && !_swimming && nearestSurfaceDst > freeFloatHeight;
+		if (!_floatingFree && _wasFloating) StopFloating(-gravityOfNearestBody.normalized);
 		if (!_floatingFree)
 		{
 			var gravityUp = -gravityOfNearestBody.normalized;
@@ -526,10 +577,16 @@ public class PlayerController : GravityObject
 			if (wishSpeed > 1e-3f)
 			{
 				var direction = wish / wishSpeed;
+				// Jumping near the ground, the walk's speeds; floating free or in the cabin, the jetpack's (the wish is the
+				// walk's, smoothed: its share of the walk's speed carries over)
+				var share = CabinShare;
+				var jetpack = _swimming ? 0 : share < 1 ? (_running ? cabinJetpackShiftSpeed : cabinJetpackSpeed)
+					: _floatingFree ? (_running ? jetpackShiftSpeed : jetpackSpeed) : 0;
+				if (jetpack > 0) wishSpeed *= jetpack / (_running ? runSpeed : walkSpeed);
 				var along = Vector3.Dot(relative, direction);
 				if (along < wishSpeed)
 				{
-					_rb.linearVelocity += direction * Mathf.Min(airAcceleration * dt, wishSpeed - along);
+					_rb.linearVelocity += direction * Mathf.Min(airAcceleration * share * dt, wishSpeed - along);
 				}
 			}
 
@@ -666,7 +723,9 @@ public class PlayerController : GravityObject
 			}
 
 			across.Normalize();
-			var into = Vector3.Dot(v - _wallVelocities[i], across);
+			var body = _wallBodies[i];
+			var wall = body ? VelocityOf(body, body.position + body.rotation * _wallPoints[i]) : _wallVelocities[i];
+			var into = Vector3.Dot(v - wall, across);
 			if (into < 0)
 			{
 				v -= across * into;
@@ -777,6 +836,8 @@ public class PlayerController : GravityObject
 				_wallNormals[_wallCount] = normal;
 				_wallVelocities[_wallCount] = collision.rigidbody ? VelocityOf(collision.rigidbody, contact.point)
 					: _referenceBody ? _referenceBody.VelocityAt(contact.point) : Vector3.zero;
+				_wallBodies[_wallCount] = collision.rigidbody;
+				_wallPoints[_wallCount] = collision.rigidbody ? Quaternion.Inverse(collision.rigidbody.rotation) * (contact.point - collision.rigidbody.position) : Vector3.zero;
 				_wallCount++;
 			}
 		}
@@ -794,12 +855,46 @@ public class PlayerController : GravityObject
 		}
 	}
 
+	/// A change of velocity from outside (a followed ship's cabin passing on the hull's: CrewShip), keeping what the
+	/// astronaut stands on and holds, unlike SetVelocity
+	public void AddVelocity(Vector3 change)
+	{
+		_rb.linearVelocity += change;
+	}
+
 	/// Used when teleporting the astronaut: also forgets what it was standing on, whose velocity far from here (on
 	/// a spinning habitat, its spin times the distance) would otherwise be applied for a step
 	public void SetVelocity(Vector3 velocity)
 	{
 		ForgetGround();
 		_rb.linearVelocity = velocity;
+	}
+
+	/// Floating free begins: the camera's pitch is folded into the body, so the view doesn't move
+	private void StartFloating()
+	{
+		transform.rotation *= Quaternion.Euler(_smoothPitch, 0, 0);
+		_pitch = _smoothPitch = 0;
+		_pitchSmoothV = 0;
+		_cam.transform.localRotation = Quaternion.identity;
+		_wasFloating = true;
+	}
+
+	/// Back near a surface: still looking the same way, the body stands upright round the view (its roll is lost) and
+	/// the look's height above the horizon goes back to the camera's pitch
+	private void StopFloating(Vector3 up)
+	{
+		_wasFloating = false;
+		if (up.sqrMagnitude < 0.5f) return;
+		var look = _cam.transform.forward;
+		var flat = Vector3.ProjectOnPlane(look, up);
+		// Looking straight up or down: face the way the top of the head was
+		if (flat.sqrMagnitude < 1e-4f) flat = Vector3.ProjectOnPlane(transform.up * -Mathf.Sign(Vector3.Dot(look, up)), up);
+		if (flat.sqrMagnitude < 1e-8f) return;
+		transform.rotation = Quaternion.LookRotation(flat.normalized, up);
+		_pitch = _smoothPitch = Mathf.Clamp(-Mathf.Asin(Mathf.Clamp(Vector3.Dot(look, up), -1, 1)) * Mathf.Rad2Deg, pitchMinMax.x, pitchMinMax.y);
+		_pitchSmoothV = 0;
+		_cam.transform.localEulerAngles = Vector3.right * _smoothPitch;
 	}
 
 	public void ExitFromSpaceship(Rigidbody ship = null)
@@ -813,6 +908,8 @@ public class PlayerController : GravityObject
 		_yaw = 0;
 		_smoothPitch = _cam.transform.localEulerAngles.x;
 		_pitch = _smoothPitch;
+		_floatLook = Vector2.zero;
+		_wasFloating = false;
 	}
 
 	private void ForgetGround()
@@ -828,6 +925,22 @@ public class PlayerController : GravityObject
 	}
 
 	public Camera Camera => _cam;
+
+	/// Inside a ship's cabin (cabinThrustShare), else 1
+	private float CabinShare
+	{
+		get
+		{
+			if (!_vehicle) return 1;
+			if (_cabinOf != _vehicle)
+			{
+				_cabinOf = _vehicle;
+				_cabin = _vehicle.GetComponentInChildren<ShipCabin>();
+			}
+
+			return _cabin && _cabin.Contains(_rb.position) ? cabinThrustShare : 1;
+		}
+	}
 
 	/// Jetpack fuel, 0..1
 	public float JetpackFuel => _jetpackFuelPercent;

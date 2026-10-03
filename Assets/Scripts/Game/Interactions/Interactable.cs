@@ -121,7 +121,9 @@ public class Interactable : MonoBehaviour
 
 	protected virtual void ShowInteractMessage()
 	{
-		GameUI.DisplayInteractionInfo(interactMessage);
+		// The flight controls, with another player in the pilot's seat (multiplayer): not offered
+		var pilot = _ship && _ship.flightControls == this && !_ship.IsPiloted ? CrewSync.SeatHolder(0) : null;
+		GameUI.DisplayInteractionInfo(pilot != null ? $"{pilot} is flying" : interactMessage);
 	}
 
 	public void ForcePlayerInInteractionZone()

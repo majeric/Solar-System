@@ -11,5 +11,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/LargeSolarSystem.unity
     guid: 3c6b5cb1c1dca204ca1e7051c19cd0d5
+  - enabled: 1
+    path: Assets/Scenes/NetworkTest.unity
+    guid: 567a3baa93b7ee745b5be0855b770464
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

@@ -2,14 +2,14 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-/// Which celestial bodies (and places) the ship has charted. A body must be found through the ship's telescope and
-/// charted before the cockpit will mark it, list it or lock onto it (and so before the ship can travel to it); the sun
-/// and wherever the voyage starts are known from the beginning. Remembered between sessions.
+/// Which celestial bodies (and places) the ship has charted. Everything must be found through the ship's telescope and
+/// charted before the cockpit will mark it, list it or lock onto it (and so before the ship can travel to it): the
+/// sun and the stars too. Only where the voyage starts is known from the beginning (Majeric, 2026-10-03). Remembered
+/// between sessions. With the debug tools on, the uncharted are listed and lockable as well (Hud).
 ///
-/// A place on a body (the space elevator's dock) is known as soon as its body is: it's in plain sight on it, and
-/// charting a planet means looking it over. So it's never stored, and a save made before places existed still knows
-/// the dock. A place with no body (a hill of the asteroid belt) is charted through the telescope like a body and
-/// stored in the same list with a "place:" prefix, so saved games (which copy the list) keep it too.
+/// Places (a landing pad, the space elevator's dock, a hill of the asteroid belt) are charted one by one, each on its
+/// own, and stored in the same list with a "place:" prefix, so saved games (which copy the list) keep them too. A place
+/// on a body can only be picked out once its body is charted (Hud).
 public static class Charts
 {
 	private const string SaveKey = "ChartedBodies";
@@ -26,35 +26,51 @@ public static class Charts
 		}
 	}
 
-	public static bool IsCharted(CelestialBody body) => body && (body.bodyType is CelestialBody.BodyType.Sun or CelestialBody.BodyType.Star || Charted.Contains(body.bodyName));
+	public static bool IsCharted(CelestialBody body) => body && Charted.Contains(body.bodyName);
 
 	public static void Chart(CelestialBody body)
 	{
 		if (!body || !Charted.Add(body.bodyName)) return;
 		Save();
+		Added?.Invoke(body.bodyName);
 	}
 
 	public static bool IsCharted(NavTarget target)
 	{
 		if (target == null) return false;
-		if (target.Body) return IsCharted(target.Body);   // a body, or a place on one
+		if (target.Kind == NavTargetKind.Crewmate) return true;   // the crew know where each other are
+		if (target.Kind == NavTargetKind.Body) return IsCharted(target.Body);
 		return Charted.Contains(PlacePrefix + target.Name);
 	}
 
 	public static void Chart(NavTarget target)
 	{
 		if (target == null) return;
-		if (target.Body)
+		if (target.Kind == NavTargetKind.Body)
 		{
 			Chart(target.Body);
 			return;
 		}
 
-		if (Charted.Add(PlacePrefix + target.Name)) Save();
+		if (target.Kind == NavTargetKind.Crewmate || !Charted.Add(PlacePrefix + target.Name)) return;
+		Save();
+		Added?.Invoke(PlacePrefix + target.Name);
 	}
 
-	/// Whether the telescope can chart it by itself: a body, or a place with no body (a place on a body comes with it)
-	public static bool ChartedOnItsOwn(NavTarget target) => target != null && (target.Kind == NavTargetKind.Body || !target.Body);
+	/// Charted by this player: a body's name, or a place's key (multiplayer passes it on: CrewWorld)
+	public static event System.Action<string> Added;
+
+	/// Everything charted, as kept
+	public static IEnumerable<string> Keys => Charted;
+
+	/// Charted by another player (nothing is sent back)
+	public static void ChartFromNetwork(string key)
+	{
+		if (!string.IsNullOrEmpty(key) && Charted.Add(key)) Save();
+	}
+
+	/// Whether the telescope charts it: anything but a crewmate
+	public static bool ChartedOnItsOwn(NavTarget target) => target != null && target.Kind != NavTargetKind.Crewmate;
 
 	private static void Save()
 	{
@@ -64,7 +80,7 @@ public static class Charts
 
 	public static int Count => NBodySimulation.Bodies.Count(b => IsCharted(b));
 
-	/// For testing: forget every chart but the sun
+	/// For testing: forget every chart
 	public static void Forget()
 	{
 		PlayerPrefs.DeleteKey(SaveKey);

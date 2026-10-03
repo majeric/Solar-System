@@ -36,6 +36,10 @@
                     <ui:Label name="voice-volume-value" class="fe-readout" picking-mode="Ignore" />
                 </ui:VisualElement>
             </ui:VisualElement>
+            <ui:VisualElement class="fe-row">
+                <ui:DropdownField name="microphone" label="Microphone" class="fe-field" />
+            </ui:VisualElement>
+            <ui:Label text="Voice chat plays through Windows' default output device: change speakers or headphones there." class="fe-hint fe-settings__note" picking-mode="Ignore" />
 
             <ui:Label text="Controls" class="fe-section" picking-mode="Ignore" />
             <ui:VisualElement class="fe-row">

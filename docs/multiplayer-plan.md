@@ -123,6 +123,12 @@ NGO's own tick/`NetworkTime` for physics; the game's clock is the physics step c
   that only the host can trigger and broadcasts to everyone (all clients stop advancing `Step` together; the step
   clock makes this consistent). For a friends' co-op game "host pauses for all" is fine and is what cozy mode
   wants; the timed mode may forbid it. A client with a menu open simply keeps simulating with no input.
+- **Saves carry the clock** (Majeric, 2026-10-02). Loading means restarting the game from the save, a new session,
+  so without this the clock would begin at zero and every angle that is a function of it (planet spin, the ring,
+  the monorail, the elevator climbers) would jump: the time of day would change across a reload. `GameSave` stores
+  `SimClock.Step`, and loading sets it before anything moves; the per-body spin angles it saves today
+  (`PlanetRotation`/`SpinHabitat._angle`) then become redundant. In a session the host loads, resumes the clock
+  from the save, and joiners take it from the host as usual.
 - **Time warp**, if it's ever added, must be a host-broadcast change of a shared step size, and every kinematic
   object must already be a function of `SimClock.Time` for it to be safe. Don't design for it now; just don't read
   Unity time anywhere that moves the world.

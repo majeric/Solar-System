@@ -230,6 +230,9 @@ namespace HumbleAbode
 			}
 		}
 
+		/// The pad on the planet as drawn, for its marker
+		public override Vector3 MarkerPosition => _body.transform.TransformPoint(_pad.Centre);
+
 		public override Vector3 VelocityAt(Vector3 point) => _body.VelocityAt(point);
 
 		/// The pad is where you land, so the distance is to its top

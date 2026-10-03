@@ -206,6 +206,37 @@ public static class Surroundings
 		return c;
 	}
 
+	/// The air's pressure at a point (atm), cheaply, for the ship's air drag (Ship): a spinning habitat's air, or a
+	/// planet's, thinning with height as its look does (AirConditions); 0 in space. ground: the velocity of the ground
+	/// the air turns with (still air, no wind), which the drag is measured against
+	public static float AirPressure(Vector3 point, out Vector3 ground)
+	{
+		ground = Vector3.zero;
+		var ring = SpinHabitat.Containing(point, out _, out _);
+		if (ring && ring.Body && ring.InAir(point))
+		{
+			ground = ring.VelocityAt(point);
+			return Entry(ring.Body).surfacePressure;
+		}
+
+		foreach (var body in Bodies)
+		{
+			if (!body || body.bodyType == CelestialBody.BodyType.Sun || body.bodyType == CelestialBody.BodyType.Star) continue;
+			var generator = GeneratorOf(body);
+			if (!HasAtmosphere(generator)) continue;
+			var atmosphere = generator.body.shading.atmosphereSettings;
+			var bottom = atmosphere.baseRadius * generator.BodyScale;
+			var top = atmosphere.AtmosphereRadius01 * generator.BodyScale;
+			var r = (point - body.Position).magnitude;
+			if (r >= top || top <= bottom) continue;
+			var h01 = Mathf.Clamp01((r - bottom) / (top - bottom));
+			ground = body.VelocityAt(point);
+			return Entry(body).surfacePressure * Mathf.Exp(-h01 * atmosphere.densityFalloff) * (1 - h01);
+		}
+
+		return 0;
+	}
+
 	/// The air of a sealed cabin: the ship's life support keeps it breathable and at room temperature
 	public static Conditions SealedCabin(Vector3 point)
 	{

@@ -36,6 +36,9 @@ public class GameSetUp : MonoBehaviour
 			{
 				orbitTeleport.TeleportToOrbitAround(startBody);
 			}
+
+			// In a multiplayer game, at this player's role's console instead (Lobby.Roles: the pilot, then the stations)
+			if (Lobby.LaunchedRole > 0) yield return SitAtRole(ship, Lobby.LaunchedRole);
 		}
 		else if (startCondition == StartCondition.OnBody)
 		{
@@ -64,6 +67,28 @@ public class GameSetUp : MonoBehaviour
 				Physics.SyncTransforms();
 			}
 		}
+	}
+
+	/// From the pilot's seat to a station's (role 1 to 3: ShipStation.Kind's order), whole frames apart (the ship won't
+	/// change seats twice in one frame, and a slow loading frame can hold several physics steps), tried again until
+	/// it takes (two seconds at most): left standing, the astronaut was left behind when the ship began to follow
+	private static IEnumerator SitAtRole(Ship ship, int role)
+	{
+		var kind = (ShipStation.Kind)(role - 1);
+		ShipStation station = null;
+		foreach (var s in ship.GetComponentsInChildren<ShipStation>(true))
+			if (s.kind == kind) station = s;
+		if (!station) yield break;
+		var until = Time.unscaledTime + 2;
+		while (ship.SeatedAt != station && Time.unscaledTime < until)
+		{
+			for (var i = 0; i < 3; i++) yield return null;
+			if (ship.IsPiloted) ship.TogglePiloting();
+			for (var i = 0; i < 3; i++) yield return null;
+			if (!ship.IsPiloted && !ship.SeatedAt) ship.SitAt(station);
+		}
+
+		if (ship.SeatedAt != station) Debug.LogWarning($"GameSetUp: couldn't seat the astronaut at the {station.Name} station");
 	}
 
 	/// Debug: stand the astronaut on a body's surface, on dry land on its sunlit side (or on a habitat's floor beside

@@ -35,6 +35,7 @@ public class PhysicsTests : MonoBehaviour
 		("Leave the pilot's seat in orbit", t => t.LeavePilotSeatInOrbit()),
 		("Leave the pilot's seat while travelling", t => t.LeavePilotSeatTravelling()),
 		("Stand still on a planet", t => t.StandStillOnPlanet()),
+		("Air slows a coasting ship over Humble Abode", t => t.AirSlowsTheShip()),
 		("Ride the space elevator", t => t.RideElevator()),
 		("Autopilot to the elevator dock holds in line with the airlock", t => t.AutopilotToDock()),
 		("Dock through the airlock", t => t.DockThroughAirlock()),
@@ -970,6 +971,39 @@ public class PhysicsTests : MonoBehaviour
 		Check(player.debugMode == "ground", "not standing on the ground: " + player.debugMode);
 		Check(drift < 0.1f, $"drifted {drift:F2} m over 5 s");
 		Check(worst < 0.5f, $"moved against the ground at {worst:F2} m/s");
+	}
+
+	/// Over the pilot town, 300 m up and coasting at 150 m/s across the ground with no thrust, the ship slows as the air's
+	/// damper says it should (its pressure there times Ship.airDamping), and not faster
+	private IEnumerator AirSlowsTheShip()
+	{
+		var ship = Ship;
+		for (var end = Time.time + 10; Time.time < end && !TestSites.Place("humble-abode-town");) yield return Seconds(1);
+		Check(TestSites.Report.StartsWith("on "), $"couldn't place the ship: {TestSites.Report}");
+		if (_failed) yield break;
+		var body = FindObjectsByType<CelestialBody>(FindObjectsSortMode.None).First(b => b.bodyName == "Humble Abode");
+		var up = (ship.Rigidbody.position - body.Position).normalized;
+		var across = Vector3.Cross(up, ship.transform.right).normalized;
+		var start = ship.Rigidbody.position + up * 300;
+		ship.TeleportTo(start, body.VelocityAt(start) + across * 150, ship.transform.rotation);
+		yield return new WaitForFixedUpdate();
+		// Across the ground only: falling, gravity adds speed downwards that the damper then works against too
+		Vector3 Across(Vector3 v) => Vector3.ProjectOnPlane(v, up);
+		var p0 = Surroundings.AirPressure(ship.Rigidbody.position, out var ground);
+		var v0 = Across(ship.Rigidbody.linearVelocity - ground).magnitude;
+		const float seconds = 3;
+		yield return Seconds(seconds);
+		var p1 = Surroundings.AirPressure(ship.Rigidbody.position, out ground);
+		var v1 = Across(ship.Rigidbody.linearVelocity - ground).magnitude;
+		// Falling, it sinks into thicker air: the mean of the two pressures
+		var pressure = (p0 + p1) / 2;
+		var expected = v0 * Mathf.Exp(-Mathf.Min(ship.airDamping * pressure, ship.maxAirDamping) * seconds);
+		Note($"air {p0:F2}-{p1:F2} atm: {v0:F0} m/s across the ground, {v1:F0} m/s after {seconds} s (the damper says {expected:F0})");
+		Check(p0 > 0.1f, $"no air at 300 m ({p0:F2} atm)");
+		Check(v1 < v0 * 0.85f, $"hardly slowed: {v0:F0} to {v1:F0} m/s");
+		Check(Mathf.Abs(v1 - expected) < expected * 0.15f, $"slowed to {v1:F0} m/s, the damper says about {expected:F0}");
+		TestSites.Place("fair-weather-pad");
+		yield return Seconds(3);
 	}
 
 	/// Watches the astronaut in the ship's cabin for a while: never faster than maxSpeed against the ship, and no

@@ -45,6 +45,8 @@ public class Ladder : MonoBehaviour
 	private Phase _phase;
 	private float _t;
 	private float _length;
+	// Where the foot button waits while stowed, before the ladder has ever been out (m below the top; it reaches 3.5-4)
+	private const float StowedReach = 3.6f;
 	private float _extend;
 	private float _retractFrom;
 	private float _nextFit;
@@ -169,12 +171,14 @@ public class Ladder : MonoBehaviour
 
 		Pose(_extend);
 		// The foot's door button zone rides with the foot, kept aft enough that its box never overlaps the zone under
-		// the belly (a press in two zones toggles the door twice, which is no toggle at all), and only while the
-		// ladder is down: stowed, its panel hangs out of reach under the porch
+		// the belly (a press in two zones toggles the door twice, which is no toggle at all). Stowed, it stays where the
+		// foot would be, at the ground, so P there puts the ladder back out (its panel hangs out of reach under the
+		// porch, and from the ground nothing could bring it down: Majeric, 2026-10-03); moving, it's off
 		if (footZone)
 		{
-			footZone.position = transform.TransformPoint(0, -_length * _extend + 0.5f, -1.2f);
-			foreach (var c in footZone.GetComponents<Collider>()) c.enabled = Deployed;
+			var reach = Deployed ? _length * _extend : _length > 0 ? _length : StowedReach;
+			footZone.position = transform.TransformPoint(0, -reach + 0.5f, -1.2f);
+			foreach (var c in footZone.GetComponents<Collider>()) c.enabled = Deployed || Stowed;
 		}
 	}
 

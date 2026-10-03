@@ -155,6 +155,8 @@ namespace Asteroids
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 		private static void Install()
 		{
+			var options = SceneOptions.Current;
+			if (options && !options.asteroidBelt) return;
 			if (FindFirstObjectByType<NBodySimulation>() && !FindFirstObjectByType<AsteroidBelt>()) new GameObject("Asteroid Belt").AddComponent<AsteroidBelt>();
 		}
 
