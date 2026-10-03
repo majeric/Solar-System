@@ -17,6 +17,9 @@ public class PlayerController : GravityObject
 	[Tooltip("How quickly the astronaut can change speed while in the air or swimming, in m/s²")]
 	public float airAcceleration = 10;
 
+	[Tooltip("How fast the astronaut climbs the ship's ladder, in m/s")]
+	public float climbSpeed = 2.5f;
+
 	public float jetpackForce = 10;
 	public float jetpackDuration = 2;
 	public float jetpackRefuelTime = 2;
@@ -86,6 +89,8 @@ public class PlayerController : GravityObject
 	// For the physics tests' reports: whether the last step was on the ground, in the air or swimming, and what it
 	// measured its speed against
 	[System.NonSerialized] public string debugMode;
+	/// For the physics tests: the contacts recorded in the last step (collider, its normal against up, separation)
+	[System.NonSerialized] public string debugContacts = "";
 	/// For the physics tests: a world-space direction to walk in, used instead of the keys while it is set
 	[System.NonSerialized] public Vector3 scriptedWalk;
 	private UnityEngine.Object _debugGround;
@@ -95,6 +100,12 @@ public class PlayerController : GravityObject
 	private Vector3 _anchorLocal;
 	private bool _floatingFree;
 	private bool _swimming;
+
+	// On the ship's ladder: held in front of its rails and moved along them by W and S (see ClimbLadder)
+	private Ladder _ladder;
+	private float _climbInput;
+	private bool _mantling;
+	private float _letGoTime = -1;
 
 	// Jetpack
 	private bool _usingJetpack;
@@ -159,7 +170,7 @@ public class PlayerController : GravityObject
 		// Handle animations
 		var currentSpeed = _smoothVelocity.magnitude;
 		var animationSpeedPercent = currentSpeed <= walkSpeed ? currentSpeed / walkSpeed / 2 : currentSpeed / runSpeed;
-		_animator.SetBool("Grounded", _isGrounded);
+		_animator.SetBool("Grounded", _isGrounded || _ladder);
 		_animator.SetFloat("Speed", animationSpeedPercent);
 	}
 
@@ -179,6 +190,7 @@ public class PlayerController : GravityObject
 		// Movement input
 		_isGrounded = IsGrounded();
 		var input = new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical"));
+		_climbInput = input.z;
 		if (scriptedWalk != Vector3.zero)
 		{
 			input = transform.InverseTransformDirection(scriptedWalk);
@@ -227,6 +239,14 @@ public class PlayerController : GravityObject
 		{
 			// No jumping, jetpack or sticking to the ground while swimming (Space swims up instead)
 			_usingJetpack = false;
+			return;
+		}
+
+		if (_ladder)
+		{
+			// Space lets go of the ladder with a hop away from it
+			_usingJetpack = false;
+			if (spacePressed) LetGo(_ladder.VelocityAt(_rb.position) + _ladder.Outward * 2.5f + transform.up * 2);
 			return;
 		}
 
@@ -318,6 +338,7 @@ public class PlayerController : GravityObject
 		var bodies = NBodySimulation.Bodies;
 		var gravityOfNearestBody = Vector3.zero;
 		var nearestSurfaceDst = float.MaxValue;
+		var applied = Vector3.zero;   // the accelerations added this step, for the ladder to hold against
 
 		// Gravity
 		foreach (var body in bodies)
@@ -326,6 +347,7 @@ public class PlayerController : GravityObject
 			var forceDir = (body.Position - _rb.position).normalized;
 			var acceleration = forceDir * Universe.gravitationalConstant * body.Mass / sqrDst;
 			_rb.AddForce(acceleration, ForceMode.Acceleration);
+			applied += acceleration;
 
 			var dstToSurface = Mathf.Sqrt(sqrDst) - body.radius;
 
@@ -338,7 +360,9 @@ public class PlayerController : GravityObject
 			}
 		}
 
-		_rb.AddForce(LiquidBody.CalculateAcceleration(_rb.position, _rb.linearVelocity), ForceMode.Acceleration);
+		var liquid = LiquidBody.CalculateAcceleration(_rb.position, _rb.linearVelocity);
+		_rb.AddForce(liquid, ForceMode.Acceleration);
+		applied += liquid;
 
 		// Inside a spinning habitat's ring, "down" is outwards from the spin axis, towards the floor. There is no extra
 		// force for it: the floor carries the astronaut round and pushes back on them (see SpinHabitat)
@@ -361,9 +385,107 @@ public class PlayerController : GravityObject
 			transform.rotation = nearSurface ? upright : Quaternion.Slerp(transform.rotation, upright, Time.fixedDeltaTime * uprightSpeed);
 		}
 
-		Move(habitat ? habitat : RotatingFrame.Of(_referenceBody) as IRotatingFrame);
+		if (!ClimbLadder(applied)) Move(habitat ? habitat : RotatingFrame.Of(_referenceBody) as IRotatingFrame);
 		_wallCount = 0;
+		debugContacts = "";
 	}
+
+	/// Climbing the ship's ladder. Walking into it (from the ground, or off the porch above it) or being in the air
+	/// beside it takes hold: the astronaut is held a little in front of the rails, moving with the ship, and W and S
+	/// carry them up and down at climbing pace, gravity held off. At the top they go on over the porch's edge at
+	/// walking pace and are let go standing on it; at the bottom they are let go onto the ground (or dropped the
+	/// last bit, if the ladder didn't reach). Space lets go with a hop (HandleMovement). Works in any gravity and
+	/// on turning ground, since every step is measured in the ladder's own frame.
+	private bool ClimbLadder(Vector3 applied)
+	{
+		if (!_ladder)
+		{
+			if (_swimming || Time.time - _letGoTime < 0.5f) return false;
+			var ladder = Ladder.Near(Bottom);
+			if (!ladder) return false;
+			ladder.Local(_rb.position, out _, out _, out var side);
+			var toward = ladder.Outward * (side < 0 ? 1 : -1);
+			if (_isGrounded && Vector3.Dot(_targetVelocity, toward) < 1) return false;
+			_ladder = ladder;
+			_mantling = false;
+			_anchored = false;
+		}
+
+		if (!_ladder.Deployed)
+		{
+			// Pulled in under them (the ship unparked): they fall
+			LetGo(_rb.linearVelocity);
+			return false;
+		}
+
+		var dt = Time.fixedDeltaTime;
+		var l = _ladder;
+		l.Local(_rb.position, out var across, out var along, out var outward);
+		var feetBelow = _capsule.height * 0.5f - _capsule.center.y;
+		var feet = along - feetBelow;
+		// W and S, or a scripted walk: towards the ship is up
+		var climb = _climbInput;
+		if (scriptedWalk != Vector3.zero)
+		{
+			var d = Vector3.Dot(scriptedWalk, -l.Outward);
+			climb = d > 0.2f ? 1 : d < -0.2f ? -1 : 0;
+		}
+
+		var holdOut = _capsule.radius + 0.15f;
+		Vector3 target;
+		if (_mantling)
+		{
+			// Over the top: forward over the porch's edge, feet just clear of it, and let go once standing over it
+			target = new Vector3(0, feetBelow + 0.1f, outward - walkSpeed * 0.5f * dt);
+			if (outward <= -0.3f)
+			{
+				LetGo(l.VelocityAt(_rb.position) - l.Outward * walkSpeed * 0.5f);
+				return true;
+			}
+		}
+		else
+		{
+			var next = feet + climb * climbSpeed * dt;
+			if (climb > 0 && next >= 0.05f)
+			{
+				_mantling = true;
+				next = 0.1f;
+			}
+			else if (climb < 0 && (next <= -l.Length - 0.05f || _isGrounded && feet < -l.Length + 0.6f))
+			{
+				// Off the bottom: onto the ground (which stops the feet a little short of the foot), or the drop that's left
+				LetGo(l.VelocityAt(_rb.position));
+				return true;
+			}
+
+			target = new Vector3(0, next + feetBelow, holdOut);
+		}
+
+		// Hold the line: along the rails at the climb, across and out to it briskly but not in one snap
+		var move = l.Offset(target.x - across, target.y - along, target.z - outward);
+		var up = l.Up;
+		var rise = up * Vector3.Dot(move, up);
+		var hold = Vector3.ClampMagnitude((move - rise) / dt, 4);
+		_rb.linearVelocity = l.VelocityAt(_rb.position) + rise / dt + hold;
+		_rb.AddForce(-applied, ForceMode.Acceleration);
+		_wasGrounded = false;
+		_anchored = false;
+		_debugGround = l;
+		_debugGroundKind = "ladder ";
+		debugMode = "ladder";
+		return true;
+	}
+
+	private void LetGo(Vector3 velocity)
+	{
+		_ladder = null;
+		_mantling = false;
+		_letGoTime = Time.time;
+		_rb.linearVelocity = velocity;
+	}
+
+	/// Climbing the ship's ladder (for the tests and the suit's sounds)
+	public bool OnLadder => _ladder;
 
 	/// Walking is done with velocity, never by moving the body's position: the physics engine then stops the capsule at
 	/// walls, rather than it being teleported into them and pushed back out (sometimes through the far side, or up and
@@ -597,6 +719,9 @@ public class PlayerController : GravityObject
 		var up = transform.up;
 		var minUp = Mathf.Cos(maxSlopeAngle * Mathf.Deg2Rad);
 		var walkable = (walkableMask.value & (1 << collision.gameObject.layer)) != 0;
+		// The capsule's centre and reach, for checking which way a contact's normal points
+		var centre = _rb.position + transform.rotation * _capsule.center;
+		var reach = _capsule.height * 0.5f + 0.2f;
 		for (var i = 0; i < collision.contactCount; i++)
 		{
 			var contact = collision.GetContact(i);
@@ -607,6 +732,18 @@ public class PlayerController : GravityObject
 				continue;
 			}
 
+			// A contact's normal should point from the other collider into the capsule. Unity sometimes hands a body's
+			// contacts back the other way round (seen when the astronaut walked out of a ship docked at the space
+			// elevator, through the airlock's collar, onto the station's floor: from then on every normal of the
+			// planet's pair came back negated, the floor's pointing down, and the astronaut couldn't stand on it). So
+			// the sign is settled here: the collider must lie the way the normal points away from, within the
+			// capsule's reach. (Not from the contact point: on fast-moving ground that is reported a step behind,
+			// metres away at orbital speed.)
+			var normal = contact.normal;
+			var other = collision.collider;
+			if (other && !other.Raycast(new Ray(centre, -normal), out _, reach) && other.Raycast(new Ray(centre, normal), out _, reach)) normal = -normal;
+			debugContacts += $"{collision.collider.name} {Vector3.Dot(normal, up):F2} {contact.separation:F3}; ";
+
 			var vehicle = collision.rigidbody && (collision.rigidbody.GetComponent<Ship>() || collision.rigidbody.GetComponent<FairWeather.MonorailCar>() ||
 			                                         collision.rigidbody.GetComponent<ElevatorCar>());
 			if (vehicle)
@@ -614,7 +751,7 @@ public class PlayerController : GravityObject
 				_vehicle = collision.rigidbody;
 			}
 
-			if (Vector3.Dot(contact.normal, up) >= minUp)
+			if (Vector3.Dot(normal, up) >= minUp)
 			{
 				// Standing in a vehicle, its floor is the ground, even when a foot also brushes something outside it (a
 				// station's platform edge through a monorail car's doorway, moving past at the car's speed)
@@ -631,13 +768,13 @@ public class PlayerController : GravityObject
 				if (walkable || vehicle)
 				{
 					_lastFootContactTime = Time.time;
-					_footContactNormal = contact.normal;
+					_footContactNormal = normal;
 					_footContactBody = collision.rigidbody;
 				}
 			}
 			else if (_wallCount < MaxWallContacts)
 			{
-				_wallNormals[_wallCount] = contact.normal;
+				_wallNormals[_wallCount] = normal;
 				_wallVelocities[_wallCount] = collision.rigidbody ? VelocityOf(collision.rigidbody, contact.point)
 					: _referenceBody ? _referenceBody.VelocityAt(contact.point) : Vector3.zero;
 				_wallCount++;
@@ -681,6 +818,8 @@ public class PlayerController : GravityObject
 	private void ForgetGround()
 	{
 		_anchored = false;
+		_ladder = null;
+		_mantling = false;
 		_footContactBody = null;
 		_vehicle = null;
 		_lastFootContactTime = -1;
@@ -701,4 +840,4 @@ public class PlayerController : GravityObject
 
 
 	public Rigidbody Rigidbody => _rb;
-}
+}

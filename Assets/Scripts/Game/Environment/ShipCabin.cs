@@ -50,8 +50,8 @@ public class ShipCabin : MonoBehaviour
 		if (ship && !ship.GetComponent<ShipCabin>()) ship.gameObject.AddComponent<ShipCabin>();
 	}
 
-	/// Whether the cabin is closed to the outside. The hatch decides it for now; when the iris-door airlock replaces
-	/// the hatch, this is the one place to change
+	/// Whether the cabin is closed to the outside: the door is shut. Docked through an airlock with the door open, the
+	/// cabin is open, but onto the station's air (see OutsideTheDoor), not the vacuum round the ship
 	public bool Sealed => !_ship.HatchOpen;
 
 	public Ship Ship => _ship;
@@ -63,8 +63,25 @@ public class ShipCabin : MonoBehaviour
 	public float Flood => _flood;
 	public Surroundings.Conditions FloodedWith => _floodedWith;
 
-	/// Where the outside gets in: the door
-	public Vector3 HatchPoint => _ship.DoorTransform ? _ship.DoorTransform.position : transform.position;
+	/// Where the outside gets in: the door, in the ship's physics pose (the rendered door trails it by up to a step,
+	/// which docked at a turning station is metres, and an airlock's collar is only a metre or two long)
+	public Vector3 HatchPoint
+	{
+		get
+		{
+			var rb = _ship.Rigidbody;
+			var door = _ship.DoorTransform ? _ship.DoorTransform.position : transform.position;
+			if (!rb) return door;
+			return rb.position + rb.rotation * Vector3.Scale(transform.InverseTransformPoint(door), transform.lossyScale);
+		}
+	}
+
+	/// What waits past the door: an airlock's air when the ship is docked through one, else whatever is out there
+	private Surroundings.Conditions OutsideTheDoor()
+	{
+		var port = AirlockPort.DockedAt(_ship);
+		return port ? port.AirAt(HatchPoint) : Surroundings.Outside(HatchPoint);
+	}
 
 	private void OnEnable()
 	{
@@ -119,7 +136,7 @@ public class ShipCabin : MonoBehaviour
 		if (!_ship) return;
 
 		// A liquid, a gas giant's gas or a star's plasma at the open hatch pours in; shut, the pumps clear it
-		var outside = Surroundings.Outside(HatchPoint);
+		var outside = OutsideTheDoor();
 		var pouring = !Sealed && outside.Fills;
 		if (pouring) _floodedWith = outside;
 		_flood = Mathf.MoveTowards(_flood, pouring ? 1 : 0, Time.deltaTime / Mathf.Max(0.01f, pouring ? fillTime : drainTime));

@@ -20,19 +20,24 @@ public class PhysicsTests : MonoBehaviour
 	private bool _failed;
 	private string _failure;
 
+	/// Slow tests run only when the filter names them (Majeric, 2026-10-01: skip the elevator ride from now on; it
+	/// was three minutes of an eight-minute run)
+	private static readonly string[] Slow = { "Ride the space elevator" };
+
 	private static readonly (string name, Func<PhysicsTests, IEnumerator> test)[] Tests =
 	{
 		("Stand still on the habitat's pad", t => t.StandStillOnPad()),
 		("Leave the pilot's seat parked on the pad", t => t.LeavePilotSeatOnPad()),
-		("Walk out through the door and down the gangplank", t => t.WalkOutDownThePlank()),
+		("Walk out through the door and down the ladder, and climb back up", t => t.WalkOutDownTheLadder()),
+		("Park on Humble Abode's ground and the ladder comes out", t => t.LadderOnPlanetGround()),
 		("Land hard on a roof pad", t => t.LandHardOnPad()),
 		("Ride a monorail car", t => t.RideMonorail()),
 		("Leave the pilot's seat in orbit", t => t.LeavePilotSeatInOrbit()),
 		("Leave the pilot's seat while travelling", t => t.LeavePilotSeatTravelling()),
 		("Stand still on a planet", t => t.StandStillOnPlanet()),
-		("Dock at the space elevator", t => t.DockAtElevator()),
 		("Ride the space elevator", t => t.RideElevator()),
-		("Autopilot to the elevator dock holds off the pad", t => t.AutopilotToDock()),
+		("Autopilot to the elevator dock holds in line with the airlock", t => t.AutopilotToDock()),
+		("Dock through the airlock", t => t.DockThroughAirlock()),
 		("Sit at and leave each station", t => t.SitAtStations()),
 	};
 
@@ -61,7 +66,10 @@ public class PhysicsTests : MonoBehaviour
 			yield return null;
 		}
 
-		foreach (var (name, test) in Tests.Where(t => t.name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0))
+		// The filter may name several tests, "Walk out|Sit at", so one play session runs them all
+		var wanted = (filter ?? "").Split('|').Select(f => f.Trim()).Where(f => f.Length > 0).ToArray();
+		bool Picked(string name) => wanted.Length == 0 || wanted.Any(w => name.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0);
+		foreach (var (name, test) in Tests.Where(t => Picked(t.name) && (!Slow.Contains(t.name) || wanted.Length > 0)))
 		{
 			Status = "running " + name;
 			_failed = false;
@@ -175,7 +183,12 @@ public class PhysicsTests : MonoBehaviour
 		var stations = ship.GetComponentsInChildren<ShipStation>();
 		Check(stations.Length > 0, "the ship has no stations");
 		var rb = ship.Rigidbody;
-		// Start in the cabin: sit in the pilot's seat (unless an earlier test left someone flying) and stand up from it
+		// Start in the cabin: sit in the pilot's seat (unless an earlier test left someone flying) and stand up from it.
+		// Out of anything an earlier test left on: an elevator seat, the docking view, an airlock's anchor
+		if (ElevatorSeat.Occupied) ElevatorSeat.Occupied.StandUp();
+		var docking = ship.GetComponent<ShipDocking>();
+		if (docking) docking.SetView(false);
+		if (ship.IsAnchored) ship.Release();
 		if (ship.SeatedAt) ship.LeaveSeat();
 		yield return Seconds(0.5f);
 		if (!ship.IsPiloted) ship.PilotShip();
@@ -211,12 +224,17 @@ public class PhysicsTests : MonoBehaviour
 
 	private static int ZonesIn() => FindObjectsByType<Interactable>(FindObjectsSortMode.None).Count(z => z.PlayerInZone);
 
-	/// Presses F in every zone the astronaut is in, as Interactable.Update does on the key
+	/// Presses F as the key does: only the aimed zone (Interactable.Aimed) takes it, however many reach the astronaut.
+	/// Asks every zone in reach, in both orders, so a zone that takes a press it shouldn't is caught
 	private static void PressF(bool reversed)
 	{
 		var zones = FindObjectsByType<Interactable>(FindObjectsSortMode.InstanceID).Where(z => z.PlayerInZone).ToList();
 		if (reversed) zones.Reverse();
-		foreach (var z in zones) z.Press();
+		var aimed = Interactable.Aimed;
+		foreach (var z in zones)
+		{
+			if (z == aimed) z.Press();
+		}
 	}
 
 	/// Coming down hard and a little rolled onto a station's roof pad: the ship settles upright on the deck, at the height
@@ -258,57 +276,89 @@ public class PhysicsTests : MonoBehaviour
 			if (_failed) yield break;
 		}
 
-		// Parked on the roof pad, the gangplank comes out and its foot rests on the pad
-		yield return PlankDeploys(ship, "the roof pad");
+		// Parked on the roof pad, the ladder comes out and its foot rests on the pad
+		yield return LadderDeploys(ship, "the roof pad");
 	}
 
-	/// Waits for the ship to park and the gangplank to deploy, then checks its foot is on the ground
-	private IEnumerator PlankDeploys(Ship ship, string where)
+	/// Parked on a planet's real ground (the standard test site by the pilot town), the ship settles and the ladder comes
+	/// out a step above the ground; then back to Fair Weather's pad for the tests after this one. (The elevator-base site
+	/// parks in about 26 s on its own but not straight after this one: a to-do bug)
+	private IEnumerator LadderOnPlanetGround()
 	{
-		var plank = ship.GetComponentInChildren<Gangplank>();
-		if (!plank)
+		var ship = Ship;
+		foreach (var site in new[] { "humble-abode-town" })
 		{
-			Note("no gangplank on this ship");
+			for (var end = Time.time + 10; Time.time < end && !TestSites.Place(site);) yield return Seconds(1);
+			Note($"{site}: {TestSites.Report}");
+			Check(TestSites.Report.StartsWith("on "), $"couldn't place the ship at {site}: {TestSites.Report}");
+			if (_failed) break;
+			// Sloping ground: the ship creeps a while before it parks
+			yield return LadderDeploys(ship, site, 45);
+			Check(ship.GetComponentInChildren<Ladder>().Deployed, $"the ladder didn't come out at {site}");
+			if (_failed) break;
+		}
+
+		TestSites.Place("fair-weather-pad");
+		yield return Seconds(3);
+	}
+
+	/// Waits for the ship to park and the ladder to deploy, then checks its foot is on the ground
+	private IEnumerator LadderDeploys(Ship ship, string where, float seconds = 20)
+	{
+		var ladder = ship.GetComponentInChildren<Ladder>();
+		if (!ladder)
+		{
+			Note("no ladder on this ship");
 			yield break;
 		}
 
-		for (var end = Time.time + 20; Time.time < end && !plank.Deployed;) yield return new WaitForFixedUpdate();
+		for (var end = Time.time + seconds; Time.time < end && !ladder.Deployed;) yield return new WaitForFixedUpdate();
 		if (!ship.IsParked)
 		{
-			// Parking is the ship's business (the dock's weak pull is a known slow settle); the plank is judged only
+			// Parking is the ship's business (the dock's weak pull is a known slow settle); the ladder is judged only
 			// once the ship has parked
-			Note("the ship hadn't parked on " + where + " in 20 s, so no gangplank to judge");
+			Note($"the ship hadn't parked on {where} in {seconds:F0} s, so no ladder to judge");
 			yield break;
 		}
 
-		Check(plank.Deployed, "the gangplank never deployed on " + where + (plank.Stowed ? " (no fit found)" : ""));
-		if (!plank.Deployed) yield break;
+		Check(ladder.Deployed, "the ladder never deployed on " + where + (ladder.Stowed ? " (no ground in reach)" : ""));
+		if (!ladder.Deployed) yield break;
 		yield return new WaitForFixedUpdate();
 		var up = ship.Rigidbody.rotation * Vector3.up;
-		var foot = plank.Foot;
+		var foot = ladder.Foot;
 		var above = float.NaN;
 		foreach (var hit in Physics.RaycastAll(foot + up * 1.5f, -up, 4, ~0, QueryTriggerInteraction.Ignore))
 		{
-			if (hit.rigidbody == ship.Rigidbody) continue;
+			if (hit.rigidbody == ship.Rigidbody || hit.collider.transform.IsChildOf(ship.transform)) continue;
 			above = float.IsNaN(above) ? hit.distance - 1.5f : Mathf.Min(above, hit.distance - 1.5f);
 		}
 
-		Note($"gangplank {plank.Length:F1} m at {plank.Angle:F0} deg on {where}, foot {above:F2} m above the ground");
-		Check(!float.IsNaN(above) && above > -0.5f && above < 0.5f, $"the gangplank's foot is {above:F2} m from the ground");
+		Note($"ladder {ladder.Length:F1} m on {where}, foot {above:F2} m above the ground");
+		Check(!float.IsNaN(above) && above > -0.5f && above < ladder.dropAllowed + 0.1f, $"the ladder's foot is {above:F2} m from the ground");
 	}
 
 	/// Standing in the cabin with the ship parked on the pad: the closed door stops the astronaut walking out; opened,
-	/// they walk through it, down the gangplank and onto the pad
-	private IEnumerator WalkOutDownThePlank()
+	/// they walk through it, over the porch's edge onto the ladder, down it onto the pad, and walk away; then back up
+	/// the ladder (walking into it climbs), over the top lip without help and into the cabin
+	private IEnumerator WalkOutDownTheLadder()
 	{
 		var ship = Ship;
 		var player = Player;
-		var plank = ship.GetComponentInChildren<Gangplank>();
-		Check(ship.door && plank, "the ship has no iris door and gangplank");
-		if (!ship.door || !plank) yield break;
-		yield return PlankDeploys(ship, "the pad");
-		Check(plank.Deployed, "no gangplank to walk down (ship parked: " + ship.IsParked + ")");
+		var ladder = ship.GetComponentInChildren<Ladder>();
+		Check(ship.door && ladder, "the ship has no iris door and ladder");
+		if (!ship.door || !ladder) yield break;
+		yield return LadderDeploys(ship, "the pad");
+		Check(ladder.Deployed, "no ladder to climb down (ship parked: " + ship.IsParked + ")");
 		if (_failed) yield break;
+
+		// Into the cabin the game's own way, through the pilot's seat: run alone, the astronaut starts on the pad, and
+		// walking "to the cabin" from there went under the hull and reached the target's spot from below
+		if (ElevatorSeat.Occupied) ElevatorSeat.Occupied.StandUp();
+		if (ship.SeatedAt) ship.LeaveSeat();
+		if (!ship.IsPiloted) ship.PilotShip();
+		yield return Seconds(1);
+		ship.TogglePiloting();
+		yield return Seconds(1);
 
 		// Piloting shut the door. Walking aft from the middle of the cabin must stop at it
 		if (ship.HatchOpen) ship.ToggleHatch();
@@ -328,31 +378,46 @@ public class PhysicsTests : MonoBehaviour
 		Check(z > doorZ + 0.2f, $"walked through the shut door (to {z - doorZ:F2} m past it)");
 		if (_failed) yield break;
 
-		// Open it and walk out onto the porch, then down the plank to the pad
+		// Open it and walk out onto the porch, then down the ladder to the pad
 		ship.ToggleHatch();
 		var t0 = Time.time;
 		while (!ship.door.IsOpen && Time.time - t0 < 5) yield return null;
 		Check(ship.door.IsOpen, "the door didn't open in 5 s");
 		yield return WalkTo(player, ship, () => World(outside), 10, "the porch outside the door");
 		if (_failed) yield break;
-		var up = rb.rotation * Vector3.up;
-		Vector3 Beyond() => plank.Foot + (rb.rotation * Vector3.back) * 2;
-		yield return WalkTo(player, ship, Beyond, 25, "the ground past the gangplank's foot");
+		var climbed = false;
+		Vector3 Beyond() => ladder.Foot + (rb.rotation * Vector3.back) * 2.5f;
+		yield return WalkTo(player, ship, Beyond, 25, "the ground past the ladder's foot", () => climbed |= player.OnLadder);
 		if (_failed) yield break;
-		var drop = Vector3.Dot(player.Rigidbody.position - plank.Foot, up);
-		Note($"on the pad {drop:F2} m below the plank's foot, {player.debugMode} on {player.debugGround}");
+		var drop = Vector3.Dot(player.Rigidbody.position - ladder.Foot, rb.rotation * Vector3.up);
+		Note($"on the pad {drop:F2} m below the ladder's foot, {player.debugMode} on {player.debugGround}, climbed {climbed}");
+		Check(climbed, "walked off the porch without taking the ladder");
 		Check(player.debugMode == "ground", "not standing on the pad: " + player.debugMode);
-		Check(Mathf.Abs(drop) < 1.5f, $"ended {drop:F2} m below the plank's foot");
+		Check(Mathf.Abs(drop) < 1.5f, $"ended {drop:F2} m below the ladder's foot");
+		if (_failed) yield break;
+
+		// And back: walking at the ladder climbs it, over the lip and onto the porch, then through the door
+		climbed = false;
+		var inside = new Vector3(0, 2, doorZ + 1.5f);
+		yield return WalkTo(player, ship, () => World(inside), 25, "the cabin, back up the ladder", () => climbed |= player.OnLadder);
+		if (_failed) yield break;
+		yield return Seconds(0.5f);
+		var height = Local().y - inside.y;
+		Note($"back inside: {player.debugMode} on {player.debugGround}, {height:F2} m from the cabin's standing height, climbed {climbed}");
+		Check(climbed, "got back in without the ladder");
+		Check(player.debugMode == "ground" && !player.OnLadder, "not standing in the cabin: " + player.debugMode);
+		Check(Mathf.Abs(height) < 0.5f, $"standing {height:F2} m from the cabin's floor height");
 	}
 
 	/// Walks the astronaut towards a point (level with them in the ship's frame) until within 0.6 m of it or the time
-	/// is up; fails if a name is given and it wasn't reached
-	private IEnumerator WalkTo(PlayerController player, Ship ship, Func<Vector3> target, float seconds, string name)
+	/// is up; fails if a name is given and it wasn't reached. eachStep is called every step, for watching the walk
+	private IEnumerator WalkTo(PlayerController player, Ship ship, Func<Vector3> target, float seconds, string name, Action eachStep = null)
 	{
 		var up = ship.Rigidbody.rotation * Vector3.up;
 		var reached = false;
 		for (var end = Time.time + seconds; Time.time < end;)
 		{
+			eachStep?.Invoke();
 			var to = Vector3.ProjectOnPlane(target() - player.Rigidbody.position, up);
 			if (to.magnitude < 0.6f)
 			{
@@ -366,58 +431,6 @@ public class PhysicsTests : MonoBehaviour
 
 		player.scriptedWalk = Vector3.zero;
 		if (name != null) Check(reached, $"didn't reach {name} in {seconds:F0} s ({Vector3.ProjectOnPlane(target() - player.Rigidbody.position, up).magnitude:F1} m short)");
-	}
-
-	/// Setting the ship down on the space elevator's dock, 1.5 km below geostationary height: the weak pull there takes
-	/// it gently onto the pad, where it settles upright and parks, turning with the planet
-	private IEnumerator DockAtElevator()
-	{
-		var elevator = SpaceElevator.Instance;
-		Check(elevator && elevator.Body, "no space elevator");
-		if (!elevator || !elevator.Body) yield break;
-		var ship = Ship;
-		if (!ship.IsPiloted) ship.PilotShip();
-		yield return Seconds(1);
-		var planet = elevator.Body.transform;
-		var up = (elevator.DockWorld - planet.position).normalized;
-		var side = Vector3.Cross(planet.up, up).normalized;
-		var over = elevator.DockWorld + side * 30 + up * 8;
-		var frame = RotatingFrame.Of(elevator.Body);
-		ship.TeleportTo(over, frame.VelocityAt(over), Quaternion.LookRotation(Vector3.Cross(side, up), up));
-		ship.Rigidbody.angularVelocity = frame.AngularVelocity;
-		yield return Seconds(14);
-		// Up again now: the planet has turned about 8 degrees while the ship came down
-		up = (elevator.DockWorld - planet.position).normalized;
-		// The skids' lowest point against the deck straight below the ship
-		var deck = float.NaN;
-		foreach (var hit in Physics.RaycastAll(ship.Rigidbody.position + up * 30, -up, 80))
-		{
-			if (hit.collider.name == "Dock") deck = Vector3.Dot(hit.point - elevator.DockWorld, up);
-		}
-
-		// (the gangplank's sections are on the deck by design; the skids are what is measured)
-		var lowest = float.MaxValue;
-		foreach (var c in ship.GetComponentsInChildren<Collider>())
-		{
-			if (!c.isTrigger && !c.name.StartsWith("COL_Plank")) lowest = Mathf.Min(lowest, Vector3.Dot(c.ClosestPoint(ship.Rigidbody.position - up * 100) - elevator.DockWorld, up));
-		}
-
-		var above = lowest - deck;
-		var tilt = Vector3.Angle(ship.transform.up, up);
-		// Movement against the dock, measured in the planet's turning frame over a second. (Not the rigidbody's
-		// velocity: a parked ship is kinematic, and a kinematic body's reported velocity is left over from before it
-		// parked; the planet's pull towards the sun changes the dock's own velocity by 0.16 m/s every second, so that
-		// stale value read 0.26-0.38 m/s against a ship that wasn't moving at all)
-		var from = frame.ToLocal(ship.Rigidbody.position);
-		yield return Seconds(1);
-		var drift = (frame.ToLocal(ship.Rigidbody.position) - from).magnitude;
-		Note($"pull on the pad {elevator.DockPull:F2} m/s2; skids {above:F2} m above the deck, tilt {tilt:F1} deg, moving {drift:F2} m/s against the dock");
-		Check(!float.IsNaN(deck), "no dock deck under the ship");
-		Check(above > -0.3f && above < 1.2f, $"not resting on the pad (skids {above:F1} m above the deck)");
-		Check(tilt < 5, $"came to rest tilted {tilt:F1} deg");
-		Check(drift < 0.3f, $"still moving {drift:F2} m/s against the dock");
-		if (!_failed) yield return PlankDeploys(ship, "the dock");
-		ship.TogglePiloting();
 	}
 
 	/// Boards the space elevator's east car at the base, presses its ride panel and stands through the whole ride up to
@@ -483,7 +496,14 @@ public class PhysicsTests : MonoBehaviour
 			var slide = (Local() - start).magnitude;
 			if (speed > 0.5f || slide - lastSlide > 0.05f)
 			{
-				log.Append($"[{Time.time - t1:F1}s up {car.Altitude:F0} m at {car.Climb:F1} m/s: rel {speed:F2} slide {slide:F2} mode {player.debugMode} on {player.debugGround}] ");
+				// What the astronaut's capsule overlaps (a little grown), to tell what shoves them
+				var capsule = player.GetComponent<CapsuleCollider>();
+				var upDir = rb.rotation * Vector3.up;
+				var reach = capsule.height / 2 - capsule.radius;
+				var touching = string.Join(",", Physics.OverlapCapsule(rb.position + upDir * reach, rb.position - upDir * reach, capsule.radius + 0.1f, ~0, QueryTriggerInteraction.Ignore)
+					.Where(c => c.attachedRigidbody != rb).Select(c => c.name).Distinct());
+				var carFrame = RotatingFrame.Of(elevator.Body);
+				log.Append($"[{Time.time - t1:F1}s up {car.Altitude:F0} m at {car.Climb:F1} m/s: rel {speed:F2} slide {slide:F2} car-planet {(car.VelocityAt(rb.position) - carFrame.VelocityAt(rb.position)).magnitude:F2} rider-planet {(rb.linearVelocity - carFrame.VelocityAt(rb.position)).magnitude:F2} mode {player.debugMode} on {player.debugGround}; touching {touching}; contacts {player.debugContacts}] ");
 				lastSlide = slide;
 			}
 
@@ -563,14 +583,15 @@ public class PhysicsTests : MonoBehaviour
 		if (name != null) Check(reached, $"didn't reach {name} in {seconds:F0} s ({Vector3.ProjectOnPlane(target() - player.Rigidbody.position, up()).magnitude:F1} m short)");
 	}
 
-	/// Sent to the space elevator's dock from a few kilometres off, the autopilot comes to a hold 200 m out from the pad
-	/// (to one side of the ribbon), keeps station there as the dock turns with the planet, and stays until the pilot
-	/// takes over: it never lands by itself
+	/// Sent to the space elevator's dock from a few kilometres off, the autopilot comes to a hold in line with the
+	/// station's airlock, 60 m out along the collar's line with the ship's tail to the port, keeps station there as
+	/// the dock turns with the planet, and stays until the pilot takes over: it never docks by itself
 	private IEnumerator AutopilotToDock()
 	{
 		var elevator = SpaceElevator.Instance;
-		Check(elevator && elevator.Built, "no space elevator");
-		if (!elevator || !elevator.Built) yield break;
+		for (var t0 = Time.time; elevator && !elevator.Built && Time.time - t0 < 10;) yield return null;
+		Check(elevator && elevator.Built && elevator.Port, "no space elevator");
+		if (_failed) yield break;
 		var dock = NavTargets.Dock;
 		Check(dock != null, "the dock isn't a target");
 		if (dock == null) yield break;
@@ -579,19 +600,19 @@ public class PhysicsTests : MonoBehaviour
 		if (!ship.IsPiloted) ship.PilotShip();
 		yield return Seconds(1);
 
-		// Start 2 km further out than the pad and 2.5 km along the equator, moving with the turning ground (well clear of
-		// the counterweight, which is out along the ribbon at about 21 km from the planet's centre)
+		// Start 2 km further out than the station and 2.5 km along the equator, moving with the turning ground (well
+		// clear of the counterweight, which is out along the ribbon at about 21 km from the planet's centre)
 		var frame = RotatingFrame.Of(elevator.Body);
-		elevator.TryGetPad(out var pad, out var up, out var east);
-		var start = pad + up * 2000 + east * 2500;
+		elevator.TryGetStation(out var station, out var up, out var east);
+		var start = station + up * 2000 + east * 2500;
 		ship.TeleportTo(start, frame.VelocityAt(start), Quaternion.LookRotation(-up, east));
 		ship.Rigidbody.angularVelocity = frame.AngularVelocity;
 		yield return new WaitForFixedUpdate();
 		autopilot.Engage(dock);
 
-		var t0 = Time.time;
-		while (autopilot.Engaged && !autopilot.Holding && Time.time - t0 < 120) yield return new WaitForFixedUpdate();
-		Note($"reached the hold in {Time.time - t0:F0} s");
+		var t1 = Time.time;
+		while (autopilot.Engaged && !autopilot.Holding && Time.time - t1 < 120) yield return new WaitForFixedUpdate();
+		Note($"reached the hold in {Time.time - t1:F0} s");
 		Check(autopilot.Holding, autopilot.Engaged ? "never reached the hold point in 120 s" : "the autopilot gave up");
 		if (_failed)
 		{
@@ -599,34 +620,287 @@ public class PhysicsTests : MonoBehaviour
 			yield break;
 		}
 
-		// Settle, then watch it hold for 10 s: where it sits against the pad and how fast it moves against the dock, both
-		// in the planet's turning frame
+		// Settle, then watch it hold for 10 s: where it sits against the port's line and how fast it moves against the
+		// dock, both in the planet's turning frame
 		yield return Seconds(5);
-		float furthest = 0, fastest = 0, height = 0, aside = 0, tilt = 0;
+		var port = elevator.Port;
+		float furthest = 0, fastest = 0, along = 0, off = 0, tilt = 0, heading = 0;
 		for (var end = Time.time + 10; Time.time < end;)
 		{
 			yield return new WaitForFixedUpdate();
 			var p = ship.Rigidbody.position;
 			dock.TryGetHold(out var hold, out _, out _, out _);
-			elevator.TryGetPad(out pad, out up, out _);
+			var outward = port.Rotation * Vector3.forward;
 			furthest = Mathf.Max(furthest, (p - hold).magnitude);
 			fastest = Mathf.Max(fastest, (ship.Velocity - frame.VelocityAt(p)).magnitude);
-			height = Vector3.Dot(p - pad, up);
-			aside = Vector3.ProjectOnPlane(p - pad, up).magnitude;
-			tilt = Vector3.Angle(ship.transform.up, up);
+			along = Vector3.Dot(p - port.Position, outward);
+			off = Vector3.ProjectOnPlane(p - port.Position, outward).magnitude;
+			tilt = Vector3.Angle(ship.Rigidbody.rotation * Vector3.up, port.Rotation * Vector3.up);
+			heading = Vector3.Angle(ship.Rigidbody.rotation * Vector3.forward, outward);
 		}
 
-		Note($"{height:F1} m over the pad, {aside:F1} m off its centre, up to {furthest:F2} m from the hold point, up to {fastest:F2} m/s against the dock, tilt {tilt:F1} deg");
+		Note($"{along:F1} m out from the airlock, {off:F1} m off its line, up to {furthest:F2} m from the hold point, up to {fastest:F2} m/s against the dock, tilt {tilt:F1} deg, tail {heading:F1} deg off the port's line");
 		Check(autopilot.Holding, "stopped holding");
 		Check(furthest < 5, $"wandered {furthest:F1} m from the hold point");
 		Check(fastest < 0.3f, $"moved against the dock at up to {fastest:F2} m/s");
-		Check(Mathf.Abs(height - DockTarget.HoldHeight) < 5, $"held {height:F0} m over the pad, not {DockTarget.HoldHeight:F0}");
-		Check(tilt < 10, $"held tilted {tilt:F1} deg from the pad's up");
-		// Hand back: the pilot stays in the seat, 200 m over the pad (let go, the pull there would take the ship down onto it)
+		Check(Mathf.Abs(along - DockTarget.HoldOut) < 5 && off < 5, $"held {along:F0} m out and {off:F1} m off the line, not {DockTarget.HoldOut:F0} m out on it");
+		Check(tilt < 10, $"held tilted {tilt:F1} deg from the station's up");
+		Check(heading < 10, $"held with its tail {heading:F1} deg off the port's line");
+		// Hand back: the pilot stays in the seat at the hold (let go, the pull there would take the ship slowly away)
 		autopilot.Disengage("Autopilot off");
 	}
 
-	/// Leaving the pilot's seat in orbit, floating in the cabin: the astronaut drifts gently with the ship, never
+	/// Docking at the space elevator's airlock, the way a pilot does it: from the autopilot's hold point 60 m out in
+	/// line with the port, in the docking view, the ship is flown in tail-first (its velocity against the station set
+	/// each physics step, easing from 1.5 m/s to a slow close, aiming a little off the collar's line and a few degrees
+	/// off square, as a hand approach would end up; the docking keys aren't scripted because this is a test of the
+	/// capture, not of a key-driven controller). Inside the capture window the port takes the ship, draws it in and
+	/// squares it up smoothly (no jump: watched step by step in the planet's turning frame) and latches. Anchored, the
+	/// ship must not move against the dock (under 5 cm in 5 s), the ladder stays in, and there is nothing under the
+	/// ship: it hangs in space beside the station. Then the astronaut stands up, opens the iris (the cabin opens onto
+	/// the station's air, not vacuum), walks out through the collar and the chamber into the station's house, back
+	/// again into the cabin, shuts the door, takes the seat and undocks with K: the collar lets go and sends the ship
+	/// gently out from the port, and with no pad the ship never parks
+	private IEnumerator DockThroughAirlock()
+	{
+		var elevator = SpaceElevator.Instance;
+		for (var t0 = Time.time; elevator && !elevator.Built && Time.time - t0 < 10;) yield return null;
+		Check(elevator && elevator.Built && elevator.Port, "no airlock port at the space elevator");
+		if (_failed) yield break;
+		var port = elevator.Port;
+		var dock = NavTargets.Dock;
+		var ship = Ship;
+		var player = Player;
+		var docking = ship.GetComponent<ShipDocking>();
+		var ladder = ship.GetComponentInChildren<Ladder>();
+		var cabin = ship.GetComponent<ShipCabin>();
+		Check(docking && cabin && ship.door && dock != null, "the ship has no ShipDocking, ShipCabin or iris door, or the dock isn't a target");
+		if (_failed) yield break;
+
+		// In the pilot's seat (the door shuts)
+		if (ElevatorSeat.Occupied) ElevatorSeat.Occupied.StandUp();
+		if (ship.SeatedAt) ship.LeaveSeat();
+		yield return Seconds(0.5f);
+		if (!ship.IsPiloted) ship.PilotShip();
+		yield return Seconds(1);
+
+		// At the hold point, tail to the port, moving with the dock, in the docking view
+		var frame = port.Frame;
+		var rb = ship.Rigidbody;
+		var held = dock.TryGetHold(out var hold, out var holdVelocity, out _, out var holdUp);
+		var facingKnown = dock.TryGetHoldFacing(out var holdFacing);
+		Check(held && facingKnown, "no hold point off the airlock");
+		if (_failed) yield break;
+		ship.TeleportTo(hold, holdVelocity, Quaternion.LookRotation(holdFacing, holdUp));
+		rb.angularVelocity = frame.AngularVelocity;
+		docking.SetView(true);
+		Check(ship.AftView, "V didn't switch to the docking view");
+		yield return new WaitForFixedUpdate();
+		Check(docking.Armed == port, "the docking view didn't arm the port (in range: " + (docking.Nearby ? docking.Nearby.portName : "none") + ")");
+		port.Measure(ship, out var atHold);
+		Note($"at the hold: gap {atHold.gap:F1} m, offset {atHold.offset.magnitude:F2} m, angle {atHold.angle:F1} deg");
+		Check(atHold.facing && atHold.gap > DockTarget.HoldOut - 10, "the hold point isn't out in line with the port");
+		if (_failed) yield break;
+
+		// In along the port's line, aiming to stop 0.8 m short of the collar, half a metre off its line and 5 degrees
+		// off square: inside the window, but not on the line, so the pull-in has something to do
+		const float goalGap = 0.8f;
+		var t1 = Time.time;
+		while (port.Now == AirlockPort.State.Idle && Time.time - t1 < 90)
+		{
+			if (!port.TryGetShipPose(ship, goalGap, out var goal, out var goalRotation)) break;
+			var aside = port.Rotation * new Vector3(0.5f, 0.3f, 0);
+			var skew = Quaternion.AngleAxis(5, port.Rotation * Vector3.up);
+			var p = rb.position;
+			var to = goal + aside - p;
+			rb.linearVelocity = frame.VelocityAt(p) + Vector3.ClampMagnitude(to * 0.4f, 1.5f);
+			ship.SetTargetRotation(skew * goalRotation);
+			yield return new WaitForFixedUpdate();
+		}
+
+		port.Measure(ship, out var atCapture);
+		Note($"captured after {Time.time - t1:F1} s: gap {atCapture.gap:F2} m, offset {atCapture.offset.magnitude:F2} m, closing {atCapture.closing:F2} m/s, angle {atCapture.angle:F1}, roll {atCapture.roll:F1} deg");
+		Check(port.Now == AirlockPort.State.Capturing, $"the port never captured the ship (last gap {atCapture.gap:F2} m, offset {atCapture.offset.magnitude:F2} m, closing {atCapture.closing:F2} m/s, angle {atCapture.angle:F1} deg)");
+		Check(ship.IsAnchored, "captured, but the ship isn't anchored");
+		if (_failed) yield break;
+
+		// Drawn in: watched step by step in the dock's frame for a jump or a rush, and for the ladder
+		var last = frame.ToLocal(rb.position);
+		float biggestStep = 0, fastestPull = 0;
+		var ladderOut = false;
+		for (var t0 = Time.time; !port.Latched && port.Now == AirlockPort.State.Capturing && Time.time - t0 < port.captureTimeMax + 3;)
+		{
+			yield return new WaitForFixedUpdate();
+			var now = frame.ToLocal(rb.position);
+			var step = (now - last).magnitude;
+			biggestStep = Mathf.Max(biggestStep, step);
+			fastestPull = Mathf.Max(fastestPull, step / Time.fixedDeltaTime);
+			last = now;
+			ladderOut |= ladder && !ladder.Stowed;
+		}
+
+		Note($"drawn in: collar out {port.Extension:F2} m, moved up to {fastestPull:F2} m/s against the dock, biggest step {biggestStep:F3} m");
+		Check(port.Latched, "the collar didn't latch (" + port.Now + ")");
+		Check(ship.IsAnchored, "the ship isn't anchored");
+		Check(biggestStep < 0.1f, $"the ship jumped {biggestStep:F2} m in a step while being drawn in");
+		Check(fastestPull < 1.5f, $"the ship was drawn in at up to {fastestPull:F2} m/s");
+		Check(!ladderOut, "the ladder came out while the ship was being drawn in");
+		if (_failed) yield break;
+
+		// Anchored: square on the port, still against the dock, and hanging in space with nothing under it
+		port.Measure(ship, out var latched);
+		var from = frame.ToLocal(rb.position);
+		yield return Seconds(5);
+		var drift = (frame.ToLocal(rb.position) - from).magnitude;
+		var stationUp = port.Rotation * Vector3.up;
+		var under = "";
+		foreach (var hit in Physics.RaycastAll(rb.position, -stationUp, 60, ~0, QueryTriggerInteraction.Ignore))
+		{
+			if (hit.rigidbody != rb && !hit.collider.transform.IsChildOf(ship.transform)) under += hit.collider.name + " ";
+		}
+
+		Note($"latched: collar out {port.Extension:F2} m, iris {latched.offset.magnitude:F3} m off the line, angle {latched.angle:F2} deg; moved {drift:F3} m against the dock in 5 s; under the ship: {(under.Length > 0 ? under : "nothing")}");
+		Check(drift < 0.05f, $"the anchored ship moved {drift:F3} m against the dock in 5 s");
+		Check(latched.offset.magnitude < 0.05f && latched.angle < 0.5f && Mathf.Abs(latched.roll) < 0.5f, "the collar didn't draw the ship square");
+		Check(ship.IsAnchored && port.Latched, "let go while nobody touched it");
+		Check(!ladder || ladder.Stowed, "the ladder came out through the airlock");
+		Check(under.Length == 0, "something under the docked ship: " + under);
+		if (_failed) yield break;
+
+		// Out of the seat, and open the iris: the cabin opens onto the station's air
+		ship.TogglePiloting();
+		yield return Seconds(1);
+		Check(!ship.AftView && player.gameObject.activeInHierarchy, "leaving the seat didn't stand the astronaut up");
+		if (!ship.HatchOpen) ship.ToggleHatch();
+		for (var t0 = Time.time; !ship.door.IsOpen && Time.time - t0 < 5;) yield return null;
+		Check(ship.door.IsOpen, "the iris didn't open in 5 s");
+		yield return null;
+		var air = cabin.Conditions;
+		Note($"door open, cabin: {Surroundings.Headline(air)}");
+		Check(!cabin.Sealed && air.medium == Medium.Air && air.breathable, "the open cabin isn't breathing the station's air: " + Surroundings.Headline(air));
+		Check(ship.IsAnchored && port.Latched, "opening the door let the ship go");
+		if (_failed) yield break;
+
+		// Walk: the middle of the cabin, out through the door into the collar, through it into the chamber, into the
+		// house
+		Vector3 World(Vector3 local) => rb.position + rb.rotation * local;
+		var doorZ = ship.transform.InverseTransformPoint(ship.door.Centre).z;
+		Vector3 ShipUp() => rb.rotation * Vector3.up;
+		string Where() { var l = Quaternion.Inverse(rb.rotation) * (player.Rigidbody.position - rb.position); var v = (player.Rigidbody.linearVelocity - frame.VelocityAt(player.Rigidbody.position)).magnitude; return $"ship ({l.x:F1}, {l.y:F1}, {l.z:F1}) v {v:F2}"; }
+		yield return Walk(player, () => World(new Vector3(0, 2, 1)), ShipUp, 10, "the middle of the cabin", Where);
+		if (_failed) yield break;
+		yield return Walk(player, () => World(new Vector3(0, 2, doorZ - 1.5f)), ShipUp, 10, "the collar outside the door", Where);
+		if (_failed) yield break;
+		Vector3 Up() => port.Rotation * Vector3.up;
+		yield return Walk(player, () => port.ToWorld(new Vector3(0, 0, -0.8f)), Up, 10, "the collar inside the port", Where);
+		if (_failed) yield break;
+		var inCollar = Surroundings.At(player.Rigidbody.position);
+		yield return Walk(player, () => port.ToWorld(new Vector3(0, 0, -3.5f)), Up, 10, "the airlock chamber", Where);
+		if (_failed) yield break;
+		var inChamber = Surroundings.At(player.Rigidbody.position);
+		Vector3 Station(float north)
+		{
+			elevator.TryGetStationPoint(1, 0, north, 1, out var point, out _);
+			return point;
+		}
+
+		yield return Walk(player, () => Station(7), Up, 15, "the station's house", Where);
+		yield return Seconds(1);
+
+		var pos = player.Rigidbody.position;
+		var height = float.NaN;
+		foreach (var hit in Physics.RaycastAll(pos, -Up(), 3, ~0, QueryTriggerInteraction.Ignore))
+		{
+			if (hit.collider.name == "Dock") height = hit.distance;
+		}
+
+		var offMiddle = Vector3.ProjectOnPlane(pos - Station(0), Up()).magnitude;
+		var here = Surroundings.At(pos);
+		Note($"in the house {offMiddle:F1} m from its middle, {height:F2} m over the floor, {player.debugMode} on {player.debugGround}; collar {Surroundings.Headline(inCollar)}, chamber {Surroundings.Headline(inChamber)}, house {Surroundings.Headline(here)}");
+		Check(player.debugMode == "ground", "not standing in the station: " + player.debugMode);
+		Check(!float.IsNaN(height) && height < 1.5f, "not on the station's floor");
+		Check(offMiddle < SpaceElevator.HouseRadius, $"{offMiddle:F1} m from the house's middle: not inside it");
+		Check(player.debugGround == elevator.Body.name, $"standing on {player.debugGround}, not the planet's station");
+		Check(inCollar.breathable && inChamber.breathable && here.breathable, "the collar, the chamber or the house isn't holding air");
+		if (_failed) yield break;
+
+		// And back: through the chamber and the collar into the cabin
+		yield return Walk(player, () => port.ToWorld(new Vector3(0, 0, -3.5f)), Up, 15, "the airlock chamber, going back", Where);
+		if (_failed) yield break;
+		yield return Walk(player, () => port.ToWorld(new Vector3(0, 0, -0.8f)), Up, 10, "the collar, going back", Where);
+		if (_failed) yield break;
+		yield return Walk(player, () => World(new Vector3(0, 2, doorZ + 2)), ShipUp, 12, "the cabin again", Where);
+		if (_failed) yield break;
+		var inside = Quaternion.Inverse(rb.rotation) * (player.Rigidbody.position - rb.position);
+		Note($"back in the cabin {inside.z - doorZ:F2} m inside the door, {player.debugMode} on {player.debugGround}");
+		Check(inside.z > doorZ + 0.5f, "didn't get back into the cabin");
+		Check(ship.IsAnchored && port.Latched, "the walk about let the ship go");
+		if (_failed) yield break;
+
+		// Door shut, back in the seat, and K: let go and sent gently out from the port; not taken again on the spot,
+		// and never parked (there is nothing to park on)
+		if (ship.HatchOpen) ship.ToggleHatch();
+		while (ship.door.Fraction > 0.01f) yield return null;
+		yield return Walk(player, () => World(new Vector3(0, 2, 1)), ShipUp, 10, "the middle of the cabin, to sit down", Where);
+		ship.PilotShip();
+		yield return Seconds(1);
+		Check(ship.IsPiloted, "couldn't take the pilot's seat again");
+		docking.SetView(true);
+		yield return new WaitForFixedUpdate();
+		var before = frame.ToLocal(rb.position);
+		port.Undock();
+		yield return new WaitForFixedUpdate();
+		var away = Vector3.Dot(rb.linearVelocity - frame.VelocityAt(rb.position), port.Rotation * Vector3.forward);
+		yield return Seconds(4);
+		port.Measure(ship, out var released);
+		var moved = Vector3.Dot(frame.ToWorld(frame.ToLocal(rb.position)) - frame.ToWorld(before), port.Rotation * Vector3.forward);
+		Note($"released: sent out at {away:F2} m/s, {moved:F2} m out after 4 s, gap {released.gap:F2} m, collar {port.Now}, port armed {port.Armed}");
+		Check(!ship.IsAnchored && !port.Latched, "K (undock) didn't let the ship go");
+		Check(away > port.releasePush * 0.5f, $"the released ship wasn't sent out from the port ({away:F2} m/s)");
+		Check(moved > 0.3f, $"the released ship only moved {moved:F2} m out in 4 s");
+		Check(port.Now != AirlockPort.State.Capturing && !port.Latched, "the port took the released ship straight back");
+		Check(!ship.IsParked, "the released ship parked, with nothing to park on");
+		docking.SetView(false);
+	}
+
+		/// Walks the astronaut towards a point (level with them, up being up()) until within 0.6 m of it or the time is
+	/// up, noting each second where they are (where()), what they stand on and what they touch, so a walk that stalls
+	/// says why; fails if it wasn't reached
+	private IEnumerator Walk(PlayerController player, Func<Vector3> target, Func<Vector3> up, float seconds, string name, Func<string> where)
+	{
+		var reached = false;
+		var trace = new StringBuilder();
+		var nextNote = Time.time;
+		var rb = player.Rigidbody;
+		var caps = player.GetComponent<CapsuleCollider>();
+		for (var end = Time.time + seconds; Time.time < end;)
+		{
+			var to = Vector3.ProjectOnPlane(target() - rb.position, up());
+			if (to.magnitude < 0.6f)
+			{
+				reached = true;
+				break;
+			}
+
+			player.scriptedWalk = to.normalized;
+			if (Time.time >= nextNote)
+			{
+				nextNote += 1;
+				var u = up();
+				var touching = string.Join(",", Physics.OverlapCapsule(rb.position + u * 0.5f, rb.position - u * 0.5f, caps.radius + 0.05f, ~0, QueryTriggerInteraction.Ignore)
+					.Where(c => c.attachedRigidbody != rb).Select(c => c.name).Distinct());
+				trace.Append($"[{where()} {to.magnitude:F1} m to go, {player.debugMode} on {player.debugGround}; overlapping {touching}; contacts {player.debugContacts}] ");
+			}
+
+			yield return new WaitForFixedUpdate();
+		}
+
+		player.scriptedWalk = Vector3.zero;
+		if (!reached) Note($"walking to {name}: {trace}");
+		Check(reached, $"didn't reach {name} in {seconds:F0} s ({Vector3.ProjectOnPlane(target() - rb.position, up()).magnitude:F1} m short)");
+	}
+
+/// Leaving the pilot's seat in orbit, floating in the cabin: the astronaut drifts gently with the ship, never
 	/// flung about it
 	private IEnumerator LeavePilotSeatInOrbit()
 	{

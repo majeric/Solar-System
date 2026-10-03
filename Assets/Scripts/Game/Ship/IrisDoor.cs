@@ -16,6 +16,8 @@ public class IrisDoor : MonoBehaviour
 	public float openTime = 1.5f;
 	[Tooltip("The collider that makes the closed door solid")]
 	public Collider blocker;
+	[Tooltip("The Geometry Nodes ship, if this door is the graph's: its Iris Open input is set instead of turning pivots")]
+	public GeometryNodes.GeometryGraphRenderer graph;
 
 	private float _fraction;
 	private float _sign = 1;
@@ -43,7 +45,8 @@ public class IrisDoor : MonoBehaviour
 		// The blades pivot about the door's normal, the pivot empty's own Y in the model (Blender's Y, the ship's
 		// aft). Which way round the swing opens depends on how the model's handedness came through the import, so it
 		// is found by trying: the sign that carries the first blade furthest from the door's axis is the open one.
-		if (pivots.Length > 0)
+		// (The graph's door opens its blades itself.)
+		if (!graph && pivots.Length > 0)
 		{
 			var best = float.MinValue;
 			foreach (var sign in new[] { 1f, -1f })
@@ -82,9 +85,11 @@ public class IrisDoor : MonoBehaviour
 		var target = Open ? 1 : 0;
 		if (Mathf.Approximately(_fraction, target) && blocker && blocker.enabled == _fraction < 0.5f) return;
 		_fraction = Mathf.MoveTowards(_fraction, target, Time.deltaTime / Mathf.Max(0.01f, openTime));
-		for (var i = 0; i < pivots.Length; i++)
+		if (graph) graph.SetLive("Iris Open", _fraction);
+		else
 		{
-			pivots[i].localRotation = _closed[i] * Quaternion.AngleAxis(_sign * openAngle * _fraction, _axis);
+			for (var i = 0; i < pivots.Length; i++)
+				pivots[i].localRotation = _closed[i] * Quaternion.AngleAxis(_sign * openAngle * _fraction, _axis);
 		}
 
 		if (blocker) blocker.enabled = _fraction < 0.5f;

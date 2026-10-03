@@ -1,10 +1,73 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using UnityEngine;
 
+/// Something the astronaut presses F at. Its trigger zone is its reach; when several zones reach the astronaut at once
+/// (the cabin's stations and door controls overlap), F goes only to the one they're looking at, so one press can't
+/// fire two things (the old gangplank's zone overlapping the door's toggled the door twice: open, then shut).
 public class Interactable : MonoBehaviour
 {
 	public string interactMessage = "Press F to interact";
 	protected bool playerInInteractionZone;
 	public UnityEngine.Events.UnityEvent interactEvent;
+	[Tooltip("What the astronaut looks at to aim at this (the zone's centre if unset)")]
+	public Transform aimPoint;
+
+	private static readonly List<Interactable> Reachable = new();
+	private static Interactable _aimed, _shown;
+	private static int _aimedFrame = -1;
+
+	/// The one interactable a press goes to this frame: the seat the astronaut is in, or else, of those whose zones
+	/// reach them, the one nearest the middle of their view
+	public static Interactable Aimed
+	{
+		get
+		{
+			if (_aimedFrame == Time.frameCount) return _aimed;
+			_aimedFrame = Time.frameCount;
+			_aimed = null;
+			var camera = Camera.main;
+			var best = float.MaxValue;
+			foreach (var zone in Reachable)
+			{
+				if (!zone || !zone.isActiveAndEnabled || !zone.playerInInteractionZone) continue;
+				if (zone.Holds)
+				{
+					_aimed = zone;
+					break;
+				}
+
+				var angle = camera ? Vector3.Angle(camera.transform.forward, zone.AimPoint - camera.transform.position) : 0;
+				if (angle < best)
+				{
+					best = angle;
+					_aimed = zone;
+				}
+			}
+
+			return _aimed;
+		}
+	}
+
+	/// Whether the astronaut is held here (sitting in this seat, or flying at these controls): then every press comes
+	/// here, to stand them up
+	protected virtual bool Holds => _ship && _ship.IsPiloted && _ship.flightControls == this;
+
+	private Ship _ship;
+
+	/// The point the astronaut aims at
+	public Vector3 AimPoint => aimPoint ? aimPoint.position : TryGetComponent(out Collider zone) ? zone.bounds.center : transform.position;
+
+	protected virtual void OnEnable()
+	{
+		Reachable.Add(this);
+		_ship = GetComponentInParent<Ship>();
+	}
+
+	protected virtual void OnDisable()
+	{
+		Reachable.Remove(this);
+		if (_shown == this) _shown = null;
+	}
 
 	protected virtual void Interact()
 	{
@@ -16,7 +79,15 @@ public class Interactable : MonoBehaviour
 
 	protected virtual void Update()
 	{
-		if (playerInInteractionZone && Input.GetKeyDown(KeyCode.F)) Press();
+		if (!playerInInteractionZone || Aimed != this) return;
+		// The prompt is the aimed one's, not whichever zone was entered last
+		if (_shown != this)
+		{
+			_shown = this;
+			ShowInteractMessage();
+		}
+
+		if (Input.GetKeyDown(KeyCode.F)) Press();
 	}
 
 	/// What pressing F in the zone does (the tests press it this way)
@@ -33,7 +104,7 @@ public class Interactable : MonoBehaviour
 		if (c.tag == "Player")
 		{
 			playerInInteractionZone = true;
-			ShowInteractMessage();
+			_aimedFrame = -1;
 		}
 	}
 
@@ -41,8 +112,10 @@ public class Interactable : MonoBehaviour
 	{
 		if (c.tag == "Player")
 		{
-			GameUI.CancelInteractionDisplay();
 			playerInInteractionZone = false;
+			if (_shown != this) return;
+			_shown = null;
+			GameUI.CancelInteractionDisplay();
 		}
 	}
 

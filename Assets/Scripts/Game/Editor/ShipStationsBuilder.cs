@@ -6,7 +6,7 @@ using UnityEngine;
 
 /// Fits the four-station ship (Assets/Graphics/Models/Ship/Ship.fbx, built by build_ship.py) into the ship prefab:
 /// swaps Lague's model instance for the new one, turns the COL_ meshes into convex colliders on the ship's layer and
-/// physics material, drops the interior colliders the old model needed, and adds the iris door, the gangplank, the
+/// physics material, drops the interior colliders the old model needed, and adds the iris door, the ladder, the
 /// station seats and the door controls. The old prefab is copied to "Space Ship (Lague)" first, so the old ship can
 /// be put back by swapping the scene's instance. Re-run after re-exporting the model: everything it adds is found by
 /// name and rebuilt.
@@ -15,8 +15,8 @@ public static class ShipStationsBuilder
 	private const string PrefabPath = "Assets/Prefabs/Space Ship.prefab";
 	private const string BackupPath = "Assets/Prefabs/Space Ship (Lague).prefab";
 	private const string ModelPath = "Assets/Graphics/Models/Ship/Ship.fbx";
-	private const string MaterialFolder = "Assets/Graphics/Models/Ship Mat";
-	private const string PhysicsMaterialPath = "Assets/Prefabs/Spaceship.physicMaterial";
+	public const string MaterialFolder = "Assets/Graphics/Models/Ship Mat";
+	public const string PhysicsMaterialPath = "Assets/Prefabs/Spaceship.physicMaterial";
 	private const string ModelName = "Ship Model";
 
 	[MenuItem("Tools/Ship/Build four-station ship prefab")]
@@ -46,7 +46,7 @@ public static class ShipStationsBuilder
 			var layer = root.layer;
 
 			// Out with Lague's model instance and the colliders that were shaped for its interior
-			foreach (var name in new[] { "Spaceship", ModelName, "Iris Door" })
+			foreach (var name in new[] { "Spaceship", ModelName, "Iris Door", "Ladder" })
 			{
 				var old = root.transform.Find(name);
 				if (old) Object.DestroyImmediate(old.gameObject);
@@ -93,80 +93,7 @@ public static class ShipStationsBuilder
 
 			log.AppendLine($"{count} COL_ meshes made convex colliders");
 
-			// The iris door, at the centre of its ring (the mean of the blade pivots)
-			var pivots = model.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith("IrisPivot_")).OrderBy(t => int.Parse(t.name.Substring(t.name.LastIndexOf('_') + 1))).ToArray();
-			var tail = Find(model.transform, "Tail_D");
-			var doorObject = new GameObject("Iris Door");
-			doorObject.layer = layer;
-			doorObject.transform.SetParent(tail, false);
-			doorObject.transform.position = pivots.Aggregate(Vector3.zero, (a, p) => a + p.position) / pivots.Length;
-			doorObject.transform.rotation = root.transform.rotation;
-			var door = doorObject.AddComponent<IrisDoor>();
-			door.pivots = pivots;
-			door.blocker = Find(model.transform, "COL_Door").GetComponent<Collider>();
-			ship.door = door;
-			ship.hatch = null;
-			log.AppendLine($"iris door: {pivots.Length} blades, centre {root.transform.InverseTransformPoint(doorObject.transform.position):F2} in ship space");
-
-			// The gangplank
-			var plankObject = new GameObject("Gangplank");
-			plankObject.layer = layer;
-			plankObject.transform.SetParent(tail, false);
-			var plank = plankObject.AddComponent<Gangplank>();
-			plank.pivot = Find(model.transform, "PlankPivot_D");
-			plank.cradle = Find(model.transform, "PlankCradle_D");
-			plank.deployedPoint = Find(model.transform, "PlankDep");
-			plank.stowedPoint = Find(model.transform, "PlankStow");
-			plank.sections = Enumerable.Range(0, 4).Select(k => Find(model.transform, "Plank_D_" + k)).ToArray();
-			log.AppendLine("gangplank: hinge deployed at " + root.transform.InverseTransformPoint(plank.deployedPoint.position).ToString("F2") + ", stowed at " + root.transform.InverseTransformPoint(plank.stowedPoint.position).ToString("F2"));
-
-			// The stations: trigger zones on the model's Zone_ empties, seats on the Seat_ points
-			foreach (var (name, kind) in new[] { ("Telescope", ShipStation.Kind.Telescope), ("Comms", ShipStation.Kind.Communications), ("Engineering", ShipStation.Kind.Engineering) })
-			{
-				var zone = Find(model.transform, "Zone_" + name);
-				var seat = Find(model.transform, "Seat_" + name + "_Point");
-				var box = zone.GetComponent<BoxCollider>();
-				if (!box) box = zone.gameObject.AddComponent<BoxCollider>();
-				box.isTrigger = true;
-				box.size = new Vector3(1.6f, 1.6f, 2.2f);   // the zone's local z is up
-				var station = zone.GetComponent<ShipStation>();
-				if (!station) station = zone.gameObject.AddComponent<ShipStation>();
-				station.kind = kind;
-				// The model's empties keep Blender's axes (Z up, -Y the way they face), so the seat gets a child turned
-				// into Unity's convention: forward at the console, up the ship's up
-				var seatChild = seat.Find("Seat");
-				if (!seatChild)
-				{
-					seatChild = new GameObject("Seat").transform;
-					seatChild.SetParent(seat, false);
-					seatChild.gameObject.layer = layer;
-				}
-
-				seatChild.rotation = Quaternion.LookRotation(-seat.up, seat.forward);
-				station.seatPoint = seatChild;
-				station.ship = ship;
-				station.interactMessage = "#set from script#";
-				var facing = root.transform.InverseTransformDirection(seatChild.forward);
-				log.AppendLine($"{name}: seat at {root.transform.InverseTransformPoint(seat.position):F2}, facing {facing:F2}");
-			}
-
-			// The door's controls: inside by the engineering bench, outside under the tail, and at the plank's foot
-			foreach (var (name, size) in new[] { ("Zone_DoorInside", new Vector3(1.6f, 1.6f, 2.2f)), ("Zone_DoorOutside", new Vector3(3, 3, 2.6f)), ("Zone_DoorPlank", new Vector3(2.5f, 2.5f, 2.5f)) })
-			{
-				var zone = Find(model.transform, name);
-				var box = zone.GetComponent<BoxCollider>();
-				if (!box) box = zone.gameObject.AddComponent<BoxCollider>();
-				box.isTrigger = true;
-				box.size = size;
-				if (!zone.GetComponent<DoorButton>()) zone.gameObject.AddComponent<DoorButton>().interactMessage = "#set from script#";
-			}
-
-			// The windscreen Ship hides while piloting, now the new model's
-			ship.window = Find(model.transform, "Front Window").gameObject;
-			if (!root.GetComponent<ShipModules>()) root.AddComponent<ShipModules>();
-			var beds = model.GetComponentsInChildren<Transform>(true).Count(t => t.name.StartsWith("Bed_"));
-			log.AppendLine($"{beds} cat beds");
-
+			Wire(root.transform, model.transform, ship, layer, log);
 			PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
 			log.AppendLine("saved " + PrefabPath);
 		}
@@ -177,6 +104,108 @@ public static class ShipStationsBuilder
 
 		AssetDatabase.SaveAssets();
 		return log.ToString();
+	}
+
+	/// Wires the game's parts to the model's named empties and colliders under model: the iris door, the ladder, the
+	/// stations' zones and seats, the door's buttons and panels, and the windscreen. Shared with the Geometry Nodes
+	/// ship, whose bake makes the same names (graph: its renderer, which the door and ladder then drive).
+	public static void Wire(Transform root, Transform model, Ship ship, int layer, StringBuilder log, GeometryNodes.GeometryGraphRenderer graph = null)
+	{
+		// The iris door, at the centre of its ring (the mean of the blade pivots)
+		var pivots = model.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith("IrisPivot_")).OrderBy(t => int.Parse(t.name.Substring(t.name.LastIndexOf('_') + 1))).ToArray();
+		var tail = Find(model, "Tail_D");
+		var doorObject = new GameObject("Iris Door");
+		doorObject.layer = layer;
+		doorObject.transform.SetParent(tail, false);
+		doorObject.transform.position = pivots.Aggregate(Vector3.zero, (a, p) => a + p.position) / pivots.Length;
+		doorObject.transform.rotation = root.rotation;
+		var door = doorObject.AddComponent<IrisDoor>();
+		door.pivots = pivots;
+		door.blocker = Find(model, "COL_Door").GetComponent<Collider>();
+		door.graph = graph;
+		ship.door = door;
+		ship.hatch = null;
+		log.AppendLine($"iris door: {pivots.Length} blades, centre {root.InverseTransformPoint(doorObject.transform.position):F2} in ship space");
+
+		// The ladder, hung from the porch's aft edge (the model's LadderTop empty) and built from code in the ship's
+		// own materials; it lives at the ship's root, in the ship's frame
+		var oldLadder = root.Find("Ladder");
+		if (oldLadder) Object.DestroyImmediate(oldLadder.gameObject);
+		var ladderObject = new GameObject("Ladder");
+		ladderObject.layer = layer;
+		ladderObject.transform.SetParent(root.transform, false);
+		var ladder = ladderObject.AddComponent<Ladder>();
+		ladder.graph = graph;
+		ladder.top = Find(model, "LadderTop");
+		ladder.footZone = Find(model, "Zone_DoorLadder");
+		ladderObject.transform.SetPositionAndRotation(ladder.top.position, root.rotation);
+		ladder.railMaterial = AssetDatabase.LoadAssetAtPath<Material>(MaterialFolder + "/Hull Support.mat");
+		ladder.rungMaterial = AssetDatabase.LoadAssetAtPath<Material>(MaterialFolder + "/Dark.mat");
+		log.AppendLine("ladder: hung at " + root.InverseTransformPoint(ladder.top.position).ToString("F2") + ", up to " + ladder.MaxLength.ToString("F1") + " m");
+
+		// The stations: trigger zones on the model's Zone_ empties, seats on the Seat_ points
+		foreach (var (name, kind) in new[] { ("Telescope", ShipStation.Kind.Telescope), ("Comms", ShipStation.Kind.Communications), ("Engineering", ShipStation.Kind.Engineering) })
+		{
+			var zone = Find(model, "Zone_" + name);
+			var seat = Find(model, "Seat_" + name + "_Point");
+			var box = zone.GetComponent<BoxCollider>();
+			if (!box) box = zone.gameObject.AddComponent<BoxCollider>();
+			box.isTrigger = true;
+			box.size = new Vector3(1.6f, 1.6f, 2.2f);   // the zone's local z is up
+			var station = zone.GetComponent<ShipStation>();
+			if (!station) station = zone.gameObject.AddComponent<ShipStation>();
+			station.kind = kind;
+			// The model's empties keep Blender's axes (Z up, -Y the way they face), so the seat gets a child turned
+			// into Unity's convention: forward at the console, up the ship's up
+			var seatChild = seat.Find("Seat");
+			if (!seatChild)
+			{
+				seatChild = new GameObject("Seat").transform;
+				seatChild.SetParent(seat, false);
+				seatChild.gameObject.layer = layer;
+			}
+
+			seatChild.rotation = Quaternion.LookRotation(-seat.up, seat.forward);
+			station.seatPoint = seatChild;
+			station.ship = ship;
+			station.interactMessage = "#set from script#";
+			var facing = root.InverseTransformDirection(seatChild.forward);
+			log.AppendLine($"{name}: seat at {root.InverseTransformPoint(seat.position):F2}, facing {facing:F2}");
+		}
+
+		// The door's controls: inside beside the door, on the porch, under the tail, and at the ladder's foot. The
+		// zones are kept apart by more than the astronaut's width: a press heard in two zones toggles the door twice
+		foreach (var (name, size) in new[] { ("Zone_DoorInside", new Vector3(2, 1.5f, 2.2f)), ("Zone_DoorPorch", new Vector3(2.4f, 1, 2.2f)), ("Zone_DoorOutside", new Vector3(3, 3, 2.6f)), ("Zone_DoorLadder", new Vector3(2.5f, 2.5f, 2.5f)) })
+		{
+			var zone = Find(model, name);
+			var box = zone.GetComponent<BoxCollider>();
+			if (!box) box = zone.gameObject.AddComponent<BoxCollider>();
+			box.isTrigger = true;
+			box.size = size;
+			if (!zone.GetComponent<DoorButton>()) zone.gameObject.AddComponent<DoorButton>().interactMessage = "#set from script#";
+		}
+
+		// Their panels (the ladder's foot panel is the ladder's own): plates with two buttons, on the model's
+		// Panel_ empties, facing the way the empty's name says in the ship's frame
+		var plate = AssetDatabase.LoadAssetAtPath<Material>(MaterialFolder + "/Dark.mat");
+		var button = AssetDatabase.LoadAssetAtPath<Material>(MaterialFolder + "/Hull Support.mat");
+		foreach (var (name, facing) in new[] { ("Panel_DoorInside", Vector3.forward), ("Panel_DoorPorch", Vector3.back) })
+		{
+			var point = Find(model, name);
+			var panelObject = new GameObject("Door Panel");
+			panelObject.layer = layer;
+			panelObject.transform.SetParent(point, false);
+			panelObject.transform.SetPositionAndRotation(point.position, root.rotation * Quaternion.LookRotation(facing, Vector3.up));
+			var panel = panelObject.AddComponent<DoorPanel>();
+			panel.plateMaterial = plate;
+			panel.buttonMaterial = button;
+		}
+
+		// The windscreen Ship hides while piloting, now the new model's
+		ship.window = Find(model, "Front Window").gameObject;
+		if (!root.GetComponent<ShipModules>()) root.gameObject.AddComponent<ShipModules>();
+		var beds = model.GetComponentsInChildren<Transform>(true).Count(t => t.name.StartsWith("Bed_"));
+		log.AppendLine($"{beds} cat beds");
 	}
 
 	/// The materials the interior adds to Lague's set: a console screen and the cat shelves' netting, in the same

@@ -1,11 +1,13 @@
 #!/bin/bash
 # Runs the physics regression tests (Assets/Scripts/Game/Debug/PhysicsTests.cs) in the open Unity Editor, in play
-# mode in the open scene. usage: tools/physics-tests.sh [name filter]
+# mode in the open scene. usage: tools/physics-tests.sh [name filter: part of a name, or several joined by |]
 cd "$(dirname "$0")/.."
 # Hold the shared editor for the whole run (tools/unity.py's lock); others wait in line
 [ -z "$EDITOR_LOCK_HELD" ] && exec python tools/unity.py locked "physics tests" -- bash "tools/physics-tests.sh" "$@"
 unity command editor_stop --no-banner >/dev/null 2>&1
 sleep 3
+# Auto-refresh is off: pick up changed files and compile first (refuses code that does not build)
+python tools/unity.py compile >/dev/null || { python tools/unity.py compile; echo "not running physics tests: the editor did not compile"; exit 1; }
 unity command editor_play --no-banner >/dev/null 2>&1
 for i in $(seq 1 60); do
 	r=$(timeout 10 unity command eval --no-banner --code "return PhysicsTests.Run(\"$1\");" 2>&1 | grep -o '"result":"started"')

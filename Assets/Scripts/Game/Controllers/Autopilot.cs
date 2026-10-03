@@ -221,10 +221,14 @@ public class Autopilot : MonoBehaviour
 		rb.AddForce(thrust, ForceMode.Acceleration);
 
 		// Far off, face the way we're going; close in, sit level over the place, belly to it, keeping the heading
-		// we came in on, so the pilot only has to let the ship down
+		// we came in on (or the heading the place asks for: tail to an airlock), so the pilot only has to finish
 		if (distance > 2000)
 		{
 			ship.SetTargetRotation(Quaternion.LookRotation(aimDirection, transform.up));
+		}
+		else if (target.TryGetHoldFacing(out var facing))
+		{
+			ship.SetTargetRotation(Quaternion.LookRotation(facing, holdUp));
 		}
 		else
 		{

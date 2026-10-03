@@ -32,6 +32,14 @@ public class Ship : GravityObject
 
 	[Header("Interact")] public Interactable flightControls;
 
+	[Header("Docking")]
+	[Tooltip("Thrust in the docking view, as a fraction of the normal thrust: gentle, for lining up with an airlock")]
+	public float dockingThrust = 0.05f;
+	[Tooltip("In the docking view by a station, the thrusters hold the ship against the station's pull, and with the keys up bring it to rest against the station at this rate (per second)")]
+	public float dockingDamping = 0.5f;
+	[Tooltip("Where the docking camera sits, aft of the iris door's centre (m)")]
+	public float aftViewBehindDoor = 0.6f;
+
 	private Rigidbody _rb;
 	private Quaternion _targetRot;
 	private Quaternion _smoothedRot;
@@ -75,6 +83,11 @@ public class Ship : GravityObject
 	private float _cruiseMultiplier = 1;
 	private bool _cruiseBraking;
 	private float _brakeLabelHoldUntil;
+	// Held by an airlock's collar: parked (kinematic, carried in the station's frame) until released or thrust
+	private bool _anchored;
+	// The docking view: the pilot's camera at the tail, looking aft through the iris at an airlock port
+	private bool _aftView;
+	private Transform _aftViewPoint;
 
 	private readonly KeyCode _ascendKey = KeyCode.Space;
 	private readonly KeyCode _descendKey = KeyCode.LeftShift;
@@ -142,6 +155,16 @@ public class Ship : GravityObject
 		var pitchInput = Input.GetAxisRaw("Mouse Y") * rotSpeed * inputSettings.mouseSensitivity / 100f;
 		var rollInput = GetInputAxis(_rollCounterKey, _rollClockwiseKey) * rollSpeed * Time.deltaTime;
 
+		// The docking view looks aft, so the controls follow the view: W moves the way the camera looks (the ship's
+		// tail first), D to the view's right (the ship's left). The camera is the ship turned half round about its up,
+		// so across and along swap sign, and so do pitch and roll (about those axes); yaw, about up, doesn't
+		if (_aftView)
+		{
+			_thrusterInput = new Vector3(-thrustInputX, thrustInputY, -thrustInputZ);
+			pitchInput = -pitchInput;
+			rollInput = -rollInput;
+		}
+
 		// Calculate rotation
 		if (_touching.Count == 0)
 		{
@@ -170,7 +193,7 @@ public class Ship : GravityObject
 
 		// Thrusters
 		var thrustDir = transform.TransformVector(_thrusterInput);
-		var thrust = thrustDir * thrustStrength;
+		var thrust = thrustDir * thrustStrength * (_aftView ? dockingThrust : 1);
 		_cruiseMultiplier = 1;
 		if (_cruiseEngaged)
 		{
@@ -183,6 +206,21 @@ public class Ship : GravityObject
 
 		_rb.AddForce(thrust, ForceMode.Acceleration);
 
+		// Lining up with a station's airlock in the docking view, the thrusters also keep station: they hold the ship
+		// against whatever pull there is where the station is (at the space elevator's dock, a twentieth of a g
+		// towards the planet, which would take a coasting ship away from the port in seconds), and with the keys up
+		// bring it gently to rest against the station, so the pilot works one axis at a time. A docking computer's
+		// job; without it, hand docking in the dock's pull meant juggling the lift key against every other move
+		if (_aftView && SteerFrame != null && !_parked && SteerFrame.Body)
+		{
+			var centre = SteerFrame.Body.Position;
+			var w = SteerFrame.AngularVelocity;
+			var carried = NBodySimulation.CalculateAcceleration(centre, SteerFrame.Body) + Vector3.Cross(w, Vector3.Cross(w, _rb.position - centre));
+			var assist = carried - gravity;
+			if (_thrusterInput == Vector3.zero) assist -= (_rb.linearVelocity - SteerFrame.VelocityAt(_rb.position)) * dockingDamping;
+			_rb.AddForce(Vector3.ClampMagnitude(assist, thrustStrength * dockingThrust), ForceMode.Acceleration);
+		}
+
 		// Inside a spinning habitat the ship's steering is relative to the turning floor, so its target orientation
 		// turns with the habitat (otherwise a parked or hovering ship would hold still while the floor turns under it)
 		var habitat = SpinHabitat.Containing(_rb.position, out _, out _);
@@ -193,6 +231,15 @@ public class Ship : GravityObject
 			_targetRot = turn * _targetRot;
 			_smoothedRot = turn * _smoothedRot;
 
+		}
+		else if (SteerFrame != null)
+		{
+			// Lining up with a station's airlock: its frame turns (a planet's dock half a degree a second), and a
+			// heading held still against the stars would drift off the port's line while the pilot works the thrusters
+			var w = SteerFrame.AngularVelocity;
+			var turn = Quaternion.AngleAxis(w.magnitude * Mathf.Rad2Deg * Time.fixedDeltaTime, w);
+			_targetRot = turn * _targetRot;
+			_smoothedRot = turn * _smoothedRot;
 		}
 
 		// Parked on turning ground (a habitat's floor, a rotating planet) with no thrust, stay put on it. Friction
@@ -272,16 +319,7 @@ public class Ship : GravityObject
 
 		if (_parked)
 		{
-			// A kinematic target is where the body will be at the end of this step, so aim for where the ground will be
-			// then (the ground's pose here is its pose at the start of the step; at orbital speed, metres behind)
-			var dt = Time.fixedDeltaTime;
-			var now = _parkedOn.ToWorld(_parkedLocalPos);
-			var w = _parkedOn.AngularVelocity;
-			var turn = Quaternion.AngleAxis(w.magnitude * Mathf.Rad2Deg * dt, w);
-			_rb.MovePosition(now + _parkedOn.VelocityAt(now) * dt);
-			_rb.MoveRotation(turn * _parkedOn.PhysicsRotation * _parkedLocalRot);
-			_targetRot = _rb.rotation;
-			_smoothedRot = _rb.rotation;
+			HoldPose();
 			_touchingGround = false;
 			return;
 		}
@@ -368,6 +406,21 @@ public class Ship : GravityObject
 	public bool CruiseBraking => _cruiseBraking || Time.unscaledTime < _brakeLabelHoldUntil;
 	public Vector3 ThrusterInput => _thrusterInput;
 
+	/// Moves the parked (kinematic) ship to its held place for this physics step. A kinematic target is where the body
+	/// will be at the end of the step, so it aims for where the ground will be then (the ground's pose here is its
+	/// pose at the start of the step; at orbital speed, metres behind)
+	private void HoldPose()
+	{
+		var dt = Time.fixedDeltaTime;
+		var now = _parkedOn.ToWorld(_parkedLocalPos);
+		var w = _parkedOn.AngularVelocity;
+		var turn = Quaternion.AngleAxis(w.magnitude * Mathf.Rad2Deg * dt, w);
+		_rb.MovePosition(now + _parkedOn.VelocityAt(now) * dt);
+		_rb.MoveRotation(turn * _parkedOn.PhysicsRotation * _parkedLocalRot);
+		_targetRot = _rb.rotation;
+		_smoothedRot = _rb.rotation;
+	}
+
 	/// Back to a free (dynamic) body, moving with the ground it was parked on
 	public void Unpark()
 	{
@@ -377,11 +430,93 @@ public class Ship : GravityObject
 		}
 
 		_parked = false;
+		_anchored = false;
 		_settledFor = 0;
 		_stuckFor = 0;
 		_rb.isKinematic = false;
 		_rb.linearVelocity = _parkedOn.VelocityAt(_rb.worldCenterOfMass);
 		_rb.angularVelocity = _parkedOn.AngularVelocity;
+	}
+
+	/// Held by an airlock's collar: parked where it is in a turning frame (a station's), kinematic and carried round
+	/// with it, exactly as parking on turning ground does, until Release, thrust or a teleport lets go. The ship's
+	/// skids needn't touch anything
+	public void Anchor(IRotatingFrame frame)
+	{
+		if (frame == null) return;
+		_cruiseEngaged = false;
+		_parkedOn = frame;
+		_parkedLocalPos = frame.ToLocal(_rb.position);
+		_parkedLocalRot = Quaternion.Inverse(frame.PhysicsRotation) * _rb.rotation;
+		_parked = true;
+		_anchored = true;
+		_rb.isKinematic = true;
+		// Anchored from another script's physics step, after this one's own: without moving it now, the ship would
+		// sit still for one step while the station went on (metres, at orbital speed) and snap back the next
+		HoldPose();
+	}
+
+	/// Moves the anchored ship's hold, in the frame's own space (the collar drawing the ship in onto the port). The
+	/// move for this step is issued at once, so the hold never trails the collar by a step
+	public void SetAnchorPose(Vector3 localPosition, Quaternion localRotation)
+	{
+		if (!IsAnchored) return;
+		_parkedLocalPos = localPosition;
+		_parkedLocalRot = localRotation;
+		HoldPose();
+	}
+
+	/// Let go by the collar: a free ship again, moving with the station
+	public void Release()
+	{
+		if (IsAnchored) Unpark();
+	}
+
+	/// Held by an airlock's collar (see Anchor)
+	public bool IsAnchored => _anchored && _parked;
+
+	/// The frame the anchored (or parked) ship is held in
+	public IRotatingFrame ParkedOn => _parked ? _parkedOn : null;
+
+	/// A turning frame to steer in (an airlock's station while lining up with it): the ship's held heading turns with
+	/// it. Set by ShipDocking; a spinning habitat the ship is inside takes precedence
+	public IRotatingFrame SteerFrame { get; set; }
+
+	/// The iris door's centre in the ship's own space (unscaled, for the physics pose: rb.position + rb.rotation * it)
+	public bool TryGetDoorLocal(out Vector3 local)
+	{
+		var door = DoorTransform;
+		local = door ? Vector3.Scale(transform.InverseTransformPoint(door.position), transform.lossyScale) : Vector3.zero;
+		return door;
+	}
+
+	/// The docking view: the pilot's camera moves to the tail, just aft of the iris door, looking aft, and the controls
+	/// turn round to match (see HandleMovement) and go gentle. Only while piloting
+	public bool AftView => _aftView;
+
+	public void SetAftView(bool on)
+	{
+		if (!_shipIsPiloted || !_pilot || !camViewPoint) on = false;
+		if (on == _aftView) return;
+		if (on && !AftViewPoint()) return;
+		_aftView = on;
+		if (!_pilot) return;
+		var cam = _pilot.Camera.transform;
+		cam.parent = on ? _aftViewPoint : camViewPoint;
+		cam.localPosition = Vector3.zero;
+		cam.localRotation = Quaternion.identity;
+	}
+
+	private Transform AftViewPoint()
+	{
+		if (_aftViewPoint) return _aftViewPoint;
+		var door = DoorTransform;
+		if (!door) return null;
+		_aftViewPoint = new GameObject("Docking View Point").transform;
+		_aftViewPoint.SetParent(transform, false);
+		_aftViewPoint.localPosition = transform.InverseTransformPoint(door.position) + Vector3.back * aftViewBehindDoor;
+		_aftViewPoint.localRotation = Quaternion.LookRotation(Vector3.back, Vector3.up);
+		return _aftViewPoint;
 	}
 
 	/// Velocity of the ship's hull at a point: carried round by the ground while parked (a kinematic rigidbody doesn't
@@ -490,15 +625,18 @@ public class Ship : GravityObject
 		// Only the flight controls' zone (which stands the pilot up) still hears F
 		ForgetZones(z => z is ShipStation or DoorButton);
 		_hatchOpen = false;
-		window.SetActive(false);
+		if (window) window.SetActive(false);
 	}
 
 	private void StopPilotingShip()
 	{
 		_seatChangedFrame = Time.frameCount;
+		// Back from the docking view first: the camera goes to the astronaut from wherever it is
+		SetAftView(false);
+		SteerFrame = null;
 		_shipIsPiloted = false;
 		StandUp(pilotSeatPoint, false);
-		window.SetActive(true);
+		if (window) window.SetActive(true);
 	}
 
 	/// Sits the astronaut at one of the other stations: the camera goes to the seat point (facing the console) and the
@@ -653,7 +791,7 @@ public class Ship : GravityObject
 	/// Where the outside gets in: the iris door, or the old ship's hatch
 	public Transform DoorTransform => door ? door.transform : hatch;
 
-	/// Settled on its skids and carried by the ground (kinematic); the gangplank only comes out then
+	/// Settled on its skids and carried by the ground (kinematic); the ladder only comes out then
 	public bool IsParked => _parked;
 
 	public bool IsPiloted => _shipIsPiloted;

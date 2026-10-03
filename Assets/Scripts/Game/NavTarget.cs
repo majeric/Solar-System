@@ -7,7 +7,8 @@ public enum NavTargetKind
 {
 	Body,
 	Dock,
-	Rock
+	Rock,
+	Pad
 }
 
 /// Something the ship can lock onto, mark, chart and fly to: a celestial body, or a place that isn't one (the space
@@ -47,6 +48,14 @@ public abstract class NavTarget
 		return false;
 	}
 
+	/// Which way the ship should point at the hold (an airlock's approach is tail-first, so the way out from the port);
+	/// false to keep whatever heading it came in on
+	public virtual bool TryGetHoldFacing(out Vector3 forward)
+	{
+		forward = Vector3.zero;
+		return false;
+	}
+
 	/// Round the place itself, what the autopilot's path must keep clear of on the way to the hold point
 	public virtual float ClearanceRadius => Radius * 1.05f;
 
@@ -73,15 +82,14 @@ public class BodyTarget : NavTarget
 	public override Vector3 VelocityAt(Vector3 point) => _body.VelocityAt(point);
 }
 
-/// The space elevator's dock: its pad faces out into space just below geostationary height and turns with the planet.
-/// The autopilot holds off it, 200 m out from the pad and to one side of the ribbon (which runs up through the pad's
-/// centre to the counterweight), matching the turning, and leaves the landing to the pilot.
+/// The space elevator's dock: the station at the top of the ribbon, just below geostationary height, turning with the
+/// planet, with an airlock port sticking out of its side. The autopilot holds in line with the port, some way out
+/// along the collar's line and tail to it, matching the turning, and leaves the approach through the port's capture
+/// window to the pilot (in the docking view, V).
 public class DockTarget : NavTarget
 {
-	/// How far out from the pad the autopilot holds, and how far to one side of the ribbon (along the equator, where
-	/// the ribbon is edge on), over the pad's landing ring
-	public const float HoldHeight = 200;
-	public const float HoldAside = 30;
+	/// How far out along the port's line the autopilot holds
+	public const float HoldOut = 60;
 
 	private readonly SpaceElevator _elevator;
 
@@ -91,41 +99,54 @@ public class DockTarget : NavTarget
 	}
 
 	public SpaceElevator Elevator => _elevator;
+	public AirlockPort Port => _elevator ? _elevator.Port : null;
 	public override NavTargetKind Kind => NavTargetKind.Dock;
 	public override string Name => $"Elevator dock ({(_elevator && _elevator.Body ? _elevator.Body.bodyName : "")})";
 	public override bool Exists => _elevator && _elevator.Built && _elevator.Body;
-	public override float Radius => SpaceElevator.PadRadius;
+	public override float Radius => SpaceElevator.StationRadius;
 	public override CelestialBody Body => _elevator ? _elevator.Body : null;
 
-	/// Well round the hub and the pad's rim, but inside the hold point (which is about 200 m from the pad's centre)
-	public override float ClearanceRadius => SpaceElevator.PadRadius * 1.6f;
+	/// Well round the station and its airlock, but inside the hold point
+	public override float ClearanceRadius => SpaceElevator.StationRadius * 2.5f;
 
-	public override string HoldMessage => "Holding off the elevator dock - land by hand";
+	public override string HoldMessage => "Holding in line with the elevator airlock - dock by hand (V: docking view)";
 
-	public override Vector3 Position => _elevator.TryGetPad(out var centre, out _, out _) ? centre : _elevator.DockWorld;
+	/// The airlock's opening (the station's floor centre until the station stands)
+	public override Vector3 Position => Port ? Port.Position : _elevator.TryGetStation(out var centre, out _, out _) ? centre : _elevator.DockWorld;
 
 	public override Vector3 VelocityAt(Vector3 point) => _elevator.Body.VelocityAt(point);
 
-	/// The pad is where you land, so the distance to it is to its centre
+	/// The port is where you dock, so the distance to it is to the opening itself
 	public override float SurfaceDistance(Vector3 point) => (Position - point).magnitude;
 
 	public override bool TryGetHold(out Vector3 point, out Vector3 velocity, out Vector3 acceleration, out Vector3 up)
 	{
 		var frame = Exists ? RotatingFrame.Of(_elevator.Body) : null;
-		if (frame == null || !_elevator.TryGetPad(out var centre, out up, out var east))
+		var port = Port;
+		if (frame == null || !port)
 		{
 			point = velocity = acceleration = up = Vector3.zero;
 			return false;
 		}
 
 		var body = _elevator.Body;
-		point = centre + up * HoldHeight + east * HoldAside;
+		var rotation = port.Rotation;
+		up = rotation * Vector3.up;
+		point = port.Position + rotation * Vector3.forward * HoldOut;
 		velocity = frame.VelocityAt(point);
 		// The planet's own fall (round the sun, pulled by its neighbours) plus the turning's centripetal pull on a point
 		// that goes round with it
 		var omega = frame.AngularVelocity;
 		acceleration = NBodySimulation.CalculateAcceleration(body.Position, body) + Vector3.Cross(omega, Vector3.Cross(omega, point - body.Position));
 		return true;
+	}
+
+	/// Tail to the port: the ship's nose out along the collar's line
+	public override bool TryGetHoldFacing(out Vector3 forward)
+	{
+		var port = Port;
+		forward = port ? port.Rotation * Vector3.forward : Vector3.zero;
+		return port;
 	}
 }
 
@@ -199,6 +220,9 @@ public static class NavTargets
 	private static DockTarget _dock;
 	private static RockTarget[] _rocks;
 
+	/// Places registered by the systems that make them (Humble Abode's landing pads), listed after the dock and the belt
+	public static readonly List<NavTarget> Registered = new();
+
 	/// Statics outlive a scene (and play mode, with domain reload off): start clean
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
 	private static void Reset()
@@ -208,6 +232,7 @@ public static class NavTargets
 		_places.Clear();
 		_dock = null;
 		_rocks = null;
+		Registered.Clear();
 	}
 
 	/// The target for a body (the same object every time)
@@ -281,6 +306,14 @@ public static class NavTargets
 							_places.Add(rock);
 						}
 					}
+				}
+			}
+
+			foreach (var place in Registered)
+			{
+				if (place.Exists)
+				{
+					_places.Add(place);
 				}
 			}
 

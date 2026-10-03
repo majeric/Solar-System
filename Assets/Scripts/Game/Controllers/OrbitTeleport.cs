@@ -89,7 +89,8 @@ public class OrbitTeleport : MonoBehaviour
 				return;
 			}
 
-			ship.TeleportTo(hold, holdVelocity, Quaternion.LookRotation(target.Position - hold, holdUp));
+			if (!target.TryGetHoldFacing(out var facing)) facing = target.Position - hold;
+			ship.TeleportTo(hold, holdVelocity, Quaternion.LookRotation(facing, holdUp));
 			ShowMessage($"Off {target.Name}  ({target.SurfaceDistance(hold):N0} m)");
 			return;
 		}

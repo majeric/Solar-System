@@ -1,7 +1,7 @@
 """Four-station ship, step 1: Lague's hull plus three tail variants with the iris door (Blender build script).
 
 Run inside Blender (5.2). Appends the parts of Sebastian Lague's Spaceship.blend (never modified or saved over),
-inventories them, adds a new tail (transom / dorsal housing / cone) with the iris door, the stowed gangplank housing,
+inventories them, adds a new tail (transom / dorsal housing / cone) with the iris door, the door's sill and porch,
 hardpoint empties and placeholder modules, in three variants, renders them and saves the working file as
 ShipStations.blend in this folder.
 
@@ -54,9 +54,10 @@ VARIANTS = {
     "A": ("transom", 0.0, "flat transom kept; iris low centre; tanks stand either side above it; one engine bell top centre"),
     "B": ("dorsal", 0.5, "flat transom; iris low centre; tanks lie inside a raised dorsal housing; two engine bells flank the door"),
     "C": ("cone", 0.0, "tapered tail cone (+1.9 m); iris in the cone's end face; tanks lie along the cone's flanks; one bell above the door"),
-    # step 1c, Majeric's picks: B's dorsal housing and tanks, the 2.6 m iris in the flat transom, no bells, and the
-    # gangplank stowed under the belly (slides aft, lifts on rails to the threshold, hinges down)
-    "D": ("dorsal_belly", 0.0, "flat transom with the 2.6 m iris; tanks inside the dorsal housing; plank stowed under the belly"),
+    # step 1c, Majeric's picks: B's dorsal housing and tanks, the 2.6 m iris in the flat transom, no bells. The
+    # gangplank that stowed under the belly is gone (2026-09-29): a retractable ladder hangs from the porch's aft edge,
+    # built in Unity from code (Ladder.cs) on the LadderTop empty
+    "D": ("dorsal_belly", 0.0, "flat transom with the 2.6 m iris; tanks inside the dorsal housing; ladder under the porch"),
 }
 
 
@@ -433,48 +434,29 @@ def plank_sections(col, pivot, tag):
     return sections
 
 
-def gangplank_belly(col, parent, tag, door_y):
-    """Step 1c: the plank stows under the belly, forward of the door, in an open-bottomed recess between two cheeks
-    (tread 0.56 m below the hull so the stack passes under the ring's chin). To deploy it slides aft clear of the
-    ship, a cradle lifts its root 0.89 m on two rails at the chin's back to the threshold, and it hinges down and
-    telescopes. Threshold plate only inside the door: nothing intrudes into the cabin."""
-    recess_y0, recess_y1 = door_y - 3.3, door_y
-    zb, zt = 2.68, 3.61
-    b = Builder(f"PlankRecess_{tag}", [M_DARK, M_SUPPORT, M_HULL])
-    for sgn in (1, -1):   # cheeks
-        b.box((sgn * 0.82, (recess_y0 + recess_y1) / 2, (zb + zt) / 2), (0.12, recess_y1 - recess_y0, zt - zb), M_DARK)
-    b.box((0, recess_y0 + 0.06, (zb + zt) / 2), (1.76, 0.12, zt - zb), M_DARK)   # front cap
-    # threshold plate inside the door (fills the circle segment under the chord) and a thin porch lip outside the ring
+def ladder_sill(col, parent, tag, door_y):
+    """Step 1c: the threshold plate inside the door (fills the circle segment under the chord) and a thin porch lip
+    outside the ring, which the retractable ladder hangs from (built in Unity; see LadderTop in build_interior).
+    Nothing intrudes into the cabin."""
+    b = Builder(f"Sill_{tag}", [M_DARK, M_SUPPORT])
     b.box((0, door_y - 0.15, (FLOOR_Z + THRESH_Z) / 2), (1.3, 0.28, THRESH_Z - FLOOR_Z), M_DARK)
     b.box((0, door_y - 0.15, THRESH_Z + 0.005), (1.24, 0.28, 0.01), M_SUPPORT)
     porch_y0 = door_y + RING_DEPTH + 0.01
     b.box((0, porch_y0 + 0.08, THRESH_Z - 0.1), (1.5, 0.16, 0.2), M_DARK)
     b.box((0, porch_y0 + 0.08, THRESH_Z + 0.005), (1.3, 0.16, 0.01), M_SUPPORT)
-    # lift rails on the chin's back, and a crossbar
-    rail_y = door_y + 0.9
-    for sgn in (1, -1):
-        b.box((sgn * 0.78, rail_y, (2.9 + 4.05) / 2), (0.1, 0.1, 4.05 - 2.9), M_SUPPORT)
-    b.box((0, rail_y, 4.05), (1.66, 0.1, 0.1), M_SUPPORT)
     b.finish(col, parent)
-    pivot = bpy.data.objects.new(f"PlankPivot_{tag}", None)
-    pivot.empty_display_type = 'ARROWS'
-    pivot.empty_display_size = 0.5
-    col.objects.link(pivot)
-    pivot.parent = parent
-    pivot["dep"] = [0.0, rail_y, THRESH_Z - 0.12]        # deployed: hinge at the rails, tread 4 cm under the sill
-    pivot["stow"] = [0.0, door_y - 0.05, zb + 0.29]      # stowed: root just inside the transom line, tread at 3.05
-    pivot.location = pivot["dep"]
-    c = Builder(f"PlankCradle_{tag}", [M_DARK])
-    c.box((0, 0, -0.01), (1.5, 0.3, 0.14), M_DARK)
-    cradle = c.finish(col, parent)
-    cradle.location = pivot["dep"]
-    return pivot, plank_sections(col, pivot, tag)
+
+
+# Where the ladder's rails hang from: a hand's width aft of the porch's face, their top 2 cm under the sill
+LADDER_TOP = lambda door_y: (0.0, door_y + RING_DEPTH + 0.01 + 0.16 + 0.07, THRESH_Z - 0.02)
 
 
 def set_plank(name, extension, angle_deg, stowed=False):
     """extension: metres beyond the hinge (2.9 .. 10.7); angle: down from the ship's floor plane. A pivot with a
     'stow' location (the belly version) keeps its sections visible when stowed, nested forward of the pivot."""
-    pivot = bpy.data.objects[f"PlankPivot_{name}"]
+    pivot = bpy.data.objects.get(f"PlankPivot_{name}")
+    if pivot is None:   # variant D has a ladder instead (built in Unity)
+        return
     belly = "stow" in pivot.keys()
     pivot.rotation_euler = (-math.radians(angle_deg), 0, 0)
     per = (extension - PLANK_SECTION_L) / (PLANK_SECTIONS - 1) if PLANK_SECTIONS > 1 else 0
@@ -561,10 +543,10 @@ def build_variant(name, style, open_fraction):
     root["door_y"] = door_y
     build_iris(col, root, door_y, (0, IRIS_Z), open_fraction, name)
     if style == "dorsal_belly":
-        gangplank_belly(col, root, name, door_y)
+        ladder_sill(col, root, name, door_y)
     else:
         gangplank(col, root, name, door_y)
-    set_plank(name, PLANK_SECTION_L, 0, stowed=True)
+        set_plank(name, PLANK_SECTION_L, 0, stowed=True)
     # tanks and the tail engine
     if style == "transom":
         for sgn in (1, -1):
@@ -743,9 +725,9 @@ def render(cams, name, views, suffix="", iris=None, plank=None, ground=None, fig
     show("Ground_slope", ground == "slope")
     show("Figure", figure)
     if figure:
-        piv = bpy.data.objects[f"PlankPivot_{name}"]
+        tail = bpy.data.objects[f"Tail_{name}"]
         bpy.context.view_layer.update()
-        bpy.data.objects["Figure"].location = (0, piv.matrix_world.translation.y - 0.9, THRESH_Z + 0.01)
+        bpy.data.objects["Figure"].location = (0, tail["door_y"] - 0.9, THRESH_Z + 0.01)
     out = []
     for v in views:
         sc.camera = cams[v]
@@ -781,16 +763,20 @@ def main(favourite="C", do_render=True, all_variants=False):
             views = ["rear", "quarter"] + (["side"] if name == favourite else [])
             paths += render(cams, name, views)
         paths += render(cams, favourite, ["rear"], "_open", iris=1.0)
-        # step 1b: the door open and the plank out, on a flat pad and on a 10 degree drop behind the ship
+        # step 1b: the door open and the plank out, on a flat pad and on a 10 degree drop behind the ship (the
+        # variants that still have a plank; D's ladder is Unity's)
         set_variant(favourite)
-        fits["flat"] = plank_fit(favourite, 0.0)
-        fits["slope10"] = plank_fit(favourite, 10.0)
-        paths += render(cams, favourite, ["plank_quarter", "plank_side"], "_flat", iris=1.0, plank=fits["flat"][:2], ground="flat")
-        paths += render(cams, favourite, ["plank_side"], "_slope", iris=1.0, plank=fits["slope10"][:2], ground="slope")
-        paths += render(cams, favourite, ["door"], "_figure", iris=1.0, plank=fits["flat"][:2], ground="flat", figure=True)
-        paths += render(cams, favourite, ["rear"], "_stowed", iris=0.0, ground="flat")
-        if "stow" in bpy.data.objects[f"PlankPivot_{favourite}"].keys():
-            paths += render(cams, favourite, ["side", "below"], "_stowed", iris=0.0)
+        if f"PlankPivot_{favourite}" in bpy.data.objects:
+            fits["flat"] = plank_fit(favourite, 0.0)
+            fits["slope10"] = plank_fit(favourite, 10.0)
+            paths += render(cams, favourite, ["plank_quarter", "plank_side"], "_flat", iris=1.0, plank=fits["flat"][:2], ground="flat")
+            paths += render(cams, favourite, ["plank_side"], "_slope", iris=1.0, plank=fits["slope10"][:2], ground="slope")
+            paths += render(cams, favourite, ["door"], "_figure", iris=1.0, plank=fits["flat"][:2], ground="flat", figure=True)
+            paths += render(cams, favourite, ["rear"], "_stowed", iris=0.0, ground="flat")
+            if "stow" in bpy.data.objects[f"PlankPivot_{favourite}"].keys():
+                paths += render(cams, favourite, ["side", "below"], "_stowed", iris=0.0)
+        else:
+            paths += render(cams, favourite, ["door"], "_figure", iris=1.0, ground="flat", figure=True)
     set_variant(favourite)
     bpy.ops.wm.save_as_mainfile(filepath=WORK)
     return {"inventory_objects": len(inv), "iris": checks, "plank": fits, "renders": paths}
@@ -1064,28 +1050,20 @@ def build_interior():
     collider(col, tail, "Door", cyl=((0, door_y + 0.01, tz), (0, 1, 0), APERTURE + 0.15, RING_DEPTH - 0.02, 16))
     collider(col, tail, "Threshold", [((-0.66, door_y - 0.30, FLOOR_Z - 0.02), (0.66, door_y - 0.005, THRESH_Z))])
     collider(col, tail, "Porch", [((-0.75, door_y + RING_DEPTH, THRESH_Z - 0.2), (0.75, door_y + RING_DEPTH + 0.17, THRESH_Z))])
-    collider(col, tail, "Recess_L", [((-0.88, door_y - 3.3, 2.68), (-0.76, door_y, 3.61))])
-    collider(col, tail, "Recess_R", [((0.76, door_y - 3.3, 2.68), (0.88, door_y, 3.61))])
-    collider(col, tail, "Recess_Cap", [((-0.88, door_y - 3.3, 2.68), (0.88, door_y - 3.18, 3.61))])
-    for sgn, nm in ((1, "R"), (-1, "L")):
-        collider(col, tail, f"Rail_{nm}", [((sgn * 0.78 - 0.05, door_y + 0.85, 2.9), (sgn * 0.78 + 0.05, door_y + 0.95, 4.05))])
-    collider(col, tail, "RailBar", [((-0.83, door_y + 0.85, 4.0), (0.83, door_y + 0.95, 4.1))])
     collider(col, tail, "Dorsal", [((-2.5, 3.6, 8.2), (2.5, 7.9, 10.4))])
-    # plank sections: a box each, riding with the section (tread plus kick rails; the toe plate on the last)
-    for k in range(PLANK_SECTIONS):
-        sec = bpy.data.objects[f"Plank_D_{k}"]
-        z_top = 0.08 - 0.08 * k
-        length = PLANK_SECTION_L + (0.4 if k == PLANK_SECTIONS - 1 else 0)
-        collider(col, sec, f"Plank_{k}", [((-PLANK_W / 2, 0, z_top - 0.08), (PLANK_W / 2, length, z_top + 0.12))])
-    # the plank's two hinge positions as empties (Unity reads transforms, not custom properties)
-    piv = bpy.data.objects["PlankPivot_D"]
-    empty(col, tail, "PlankDep", tuple(piv["dep"]), size=0.3)
-    empty(col, tail, "PlankStow", tuple(piv["stow"]), size=0.3)
-    # interaction zones: the door's control inside by the engineering bench, outside under the belly (by the recess),
-    # and at the plank's foot, riding with the last section
-    empty(col, tail, "Zone_DoorInside", (1.0, door_y - 1.0, FLOOR_Z + 1.0), size=0.6, kind='CUBE')
+    # where the ladder hangs from (Unity builds the ladder itself on this empty; it has no collider)
+    empty(col, tail, "LadderTop", LADDER_TOP(door_y), size=0.3)
+    # interaction zones: the door's control inside beside the door, on the porch, outside under the belly, and at the
+    # ladder's foot (Unity keeps this one at the foot as the ladder extends). Inside and porch zones are over a metre
+    # apart, so the capsule is never in both at once (a press in two zones toggles the door twice)
+    empty(col, tail, "Zone_DoorInside", (1.4, door_y - 1.25, FLOOR_Z + 1.0), size=0.6, kind='CUBE')
+    empty(col, tail, "Zone_DoorPorch", (0.8, door_y + 1.05, THRESH_Z + 1.0), size=0.6, kind='CUBE')
     empty(col, tail, "Zone_DoorOutside", (0, door_y - 1.2, 1.6), size=1.2, kind='CUBE')
-    z_toe = empty(col, bpy.data.objects[f"Plank_D_{PLANK_SECTIONS - 1}"], "Zone_DoorPlank", (0, PLANK_SECTION_L + 0.2, 0.6), size=0.8, kind='CUBE')
+    empty(col, tail, "Zone_DoorLadder", (0, door_y + 1.4, 0.8), size=0.8, kind='CUBE')
+    # the door panels (Unity builds them): inside on the transom's cabin face beside the door, outside on the iris
+    # ring's face beside the porch, at waist height
+    empty(col, tail, "Panel_DoorInside", (2.3, TAIL_Y - 0.005, FLOOR_Z + 1.35), size=0.2)
+    empty(col, tail, "Panel_DoorPorch", (1.7, door_y + RING_DEPTH + 0.005, IRIS_Z - 0.3), size=0.2)
     for name, (side, yc, length) in STATIONS.items():
         seat_pt, xs_c = seats[name]
         empty(col, root, f"Zone_{name}", (xs_c, yc, FLOOR_Z + 1.0), size=0.6, kind='CUBE')
@@ -1157,7 +1135,6 @@ def export_fbx(path=FBX):
 def step2(do_render=True, do_export=True):
     os.makedirs(RENDER_DIR, exist_ok=True)
     set_variant("D")
-    set_plank("D", PLANK_SECTION_L, 0, stowed=True)
     set_iris("D", 0.0)
     build_interior()
     cams = interior_rig()

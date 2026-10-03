@@ -20,6 +20,8 @@ public class ShipStation : Interactable
 		if (!ship) ship = GetComponentInParent<Ship>();
 	}
 
+	protected override bool Holds => ship && ship.SeatedAt == this;
+
 	protected override void ShowInteractMessage()
 	{
 		GameUI.DisplayInteractionInfo(ship.SeatedAt == this ? "Press F to leave the seat" : $"Press F to sit at the {Name} station");

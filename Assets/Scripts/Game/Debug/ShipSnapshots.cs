@@ -4,7 +4,7 @@ using System.Linq;
 using UnityEngine;
 
 /// Editor-only helpers for looking at the ship in play mode from the command line: a render from a viewpoint given
-/// in the ship's own space, and a one-line report of the door, the gangplank and the seats.
+/// in the ship's own space, and a one-line report of the door, the ladder and the seats.
 public static class ShipSnapshots
 {
 	/// Renders the scene from a point in the ship's space looking at another, to a PNG (no post-processing: the
@@ -43,13 +43,13 @@ public static class ShipSnapshots
 	{
 		var ship = Object.FindFirstObjectByType<Ship>();
 		if (!ship) return "no ship";
-		var plank = ship.GetComponentInChildren<Gangplank>();
+		var ladder = ship.GetComponentInChildren<Ladder>();
 		var player = Object.FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include);
 		var local = player ? ship.transform.InverseTransformPoint(player.Rigidbody.position) : Vector3.zero;
-		var foot = plank ? ship.transform.InverseTransformPoint(plank.Foot) : Vector3.zero;
+		var foot = ladder ? ship.transform.InverseTransformPoint(ladder.Foot) : Vector3.zero;
 		var cats = ship.GetComponentsInChildren<CatPose>().Length;
 		return $"parked {ship.IsParked}, piloted {ship.IsPiloted}, door open {ship.HatchOpen} fraction {(ship.door ? ship.door.Fraction : -1):F2}, " +
-		       $"plank deployed {(plank && plank.Deployed)} stowed {(plank && plank.Stowed)} {(plank ? plank.Length : 0):F1} m at {(plank ? plank.Angle : 0):F0} deg foot {foot:F2}, " +
+		       $"ladder deployed {(ladder && ladder.Deployed)} stowed {(ladder && ladder.Stowed)} {(ladder ? ladder.Length : 0):F1} m foot {foot:F2}, " +
 		       $"astronaut {(player && player.gameObject.activeInHierarchy ? "active" : "off")} at {local:F2} {(player ? player.debugMode : "")}, cats aboard {cats}, " +
 		       $"seated at {(ship.SeatedAt ? ship.SeatedAt.Name : "none")}";
 	}

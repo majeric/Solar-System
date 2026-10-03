@@ -615,6 +615,9 @@ public class Hud : MonoBehaviour
 			}
 		}
 
+		// ---- the docking view's overlay
+		if (_ship.AftView) DrawDocking(size);
+
 		// ---- status bars (top) and message bar (bottom)
 		var status = new List<(string, bool)>();
 		if (_ship.CruiseEngaged)
@@ -634,6 +637,15 @@ public class Hud : MonoBehaviour
 		if (_orbitTeleport && _orbitTeleport.StationKeeping)
 		{
 			status.Add((_orbitTeleport.StationKeepingText, true));
+		}
+
+		// An airlock port in range, or docked at one: how to get to the docking view, and out
+		var docking = ShipDocking.Instance;
+		if (docking && docking.Nearby && !_ship.AftView)
+		{
+			var port = docking.Nearby;
+			status.Add((port.Latched ? $"Docked at the {port.portName}  (V: docking view, K: undock)"
+				: $"{port.portName} in range  (V: docking camera)", false));
 		}
 
 		var y = size.y - 60;
@@ -723,19 +735,21 @@ public class Hud : MonoBehaviour
 		var closing = -Vector3.Dot(v, r.normalized);
 		var rows = new List<(string, bool)>
 		{
-			($"{(place.Kind == NavTargetKind.Dock ? "Pad" : "Surface")}  {FormatDistance(gap)}", false),
+			($"{(place.Kind == NavTargetKind.Dock ? "Airlock" : "Surface")}  {FormatDistance(gap)}", false),
 			($"Closing  {closing:+0.0;-0.0} m/s", closing > 0 && gap / Mathf.Max(closing, 0.1f) < 20),
 			($"Drift  {Vector3.ProjectOnPlane(v, r.normalized).magnitude:F1} m/s across", false)
 		};
 
-		if (place is DockTarget dock && dock.Elevator.TryGetPad(out var pad, out var up, out _))
+		if (place is DockTarget dock && dock.Port)
 		{
-			// Height over the pad's deck, and how far off its middle (the ribbon runs up through it)
-			var height = Vector3.Dot(position - pad, up);
-			var aside = Vector3.ProjectOnPlane(position - pad, up).magnitude;
-			rows.Add(($"Over the pad  {FormatDistance(height)}  off centre {FormatDistance(aside)}", height < 0));
-			rows.Add(($"Approach  hold {DockTarget.HoldHeight:F0} m off the pad", false));
-			rows.Add(($"Pull on the pad  {dock.Elevator.DockPull / 9.81f:F2} g  ({dock.Elevator.DockPull:F2} m/s²)", false));
+			// How far out along the airlock's line the ship is, and how far off that line (the approach is along it)
+			var port = dock.Port;
+			var outward = port.Rotation * Vector3.forward;
+			var along = Vector3.Dot(position - port.Position, outward);
+			var off = Vector3.ProjectOnPlane(position - port.Position, outward).magnitude;
+			rows.Add(($"Out from the airlock  {FormatDistance(along)}  off its line {FormatDistance(off)}", along < 0));
+			rows.Add(($"Approach  hold {DockTarget.HoldOut:F0} m out, tail to the airlock (V: docking view)", false));
+			rows.Add(($"Pull at the station  {dock.Elevator.DockPull / 9.81f:F2} g  ({dock.Elevator.DockPull:F2} m/s²)", false));
 		}
 		else
 		{
@@ -743,6 +757,81 @@ public class Hud : MonoBehaviour
 		}
 
 		DrawPanel(new Vector2(size.x - PanelInset - PanelWidth, size.y * 0.5f + 190), $"Target  {place.Name}", rows, true);
+	}
+
+	/// The docking view (V): the camera looks aft from the iris door along its line, so the view's centre is the iris.
+	/// The port's collar end is ringed where it is, teal when the ship is lined up closely enough for the collar to
+	/// latch and amber until then, with a tick for the port's up; a line from the centre shows which way to move. The
+	/// panel reads the ship against the port in the station's turning frame
+	private void DrawDocking(Vector2 size)
+	{
+		var docking = ShipDocking.Instance;
+		var port = docking ? docking.Nearby : null;
+		var rows = new List<(string, bool)>();
+		var centre = size * 0.5f;
+		if (!port)
+		{
+			rows.Add(("No airlock port in range", true));
+			rows.Add(("V: back to the cockpit view", false));
+			DrawPanel(new Vector2(size.x - PanelInset - PanelWidth, size.y * 0.5f - 130), "Docking view", rows, true);
+			return;
+		}
+
+		var r = docking.Reading;
+		var aligned = port.Aligned(r);
+		var colour = port.Latched || aligned ? line : warning;
+
+		// The collar's end, ringed at its size, with a tick for the station's up
+		var end = port.RenderedEnd;
+		var distance = (end - _cam.transform.position).magnitude;
+		if (_canvas.WorldToCanvas(_cam, end, out var target))
+		{
+			var pixels = AirlockPort.CollarRadius / Mathf.Max(0.1f, distance) / Mathf.Tan(_cam.fieldOfView * Mathf.Deg2Rad * 0.5f) * size.y * 0.5f;
+			pixels = Mathf.Clamp(pixels, 12, size.y * 0.45f);
+			_canvas.Circle(target, pixels, colour, 1.5f);
+			_canvas.Line(target + new Vector2(-10, 0), target + new Vector2(10, 0), colour);
+			_canvas.Line(target + new Vector2(0, -10), target + new Vector2(0, 10), colour);
+			if (_canvas.WorldToCanvas(_cam, end + port.transform.up * AirlockPort.CollarRadius, out var tick))
+			{
+				var dir = (tick - target).sqrMagnitude > 1 ? (tick - target).normalized : Vector2.up;
+				_canvas.Line(target + dir * pixels, target + dir * (pixels + 16), colour, 2);
+			}
+
+			if ((target - centre).magnitude > 6) _canvas.Line(centre, target, dim);
+		}
+
+		// The iris: a ring round the view's centre, level with the ship
+		_canvas.Circle(centre, 26, line, 1.2f);
+		_canvas.Line(centre + new Vector2(-60, 0), centre + new Vector2(-30, 0), line);
+		_canvas.Line(centre + new Vector2(30, 0), centre + new Vector2(60, 0), line);
+
+		var state = port.Now switch
+		{
+			AirlockPort.State.Capturing => ($"Captured: drawing in  {port.Progress * 100:F0}%", true),
+			AirlockPort.State.Latched => ("Docked: collar latched, ship anchored", false),
+			AirlockPort.State.Retracting => ("Collar retracting", true),
+			_ => !port.Armed ? ("Released: move clear to dock again", true)
+				: aligned ? _ship.HasThrustInput ? ("In the window: thrusters off to be captured", true) : ("In the window: capturing", false)
+				: ("Bring the tail to the collar", true)
+		};
+		rows.Add(state);
+		if (port.Now == AirlockPort.State.Idle)
+		{
+			rows.Add(($"Gap  {r.gap:F2} m", r.gap > port.reach || r.gap < -0.05f));
+			rows.Add(($"Closing  {r.closing:+0.00;-0.00} m/s", Mathf.Abs(r.closing) > port.closingTolerance));
+			rows.Add(($"Offset  {Side(r.offset.x, "right", "left")}  {Side(r.offset.y, "high", "low")}", r.offset.magnitude > port.lateralTolerance));
+			rows.Add(($"Drift  {r.drift.magnitude:F2} m/s", r.drift.magnitude > port.driftTolerance));
+			rows.Add(($"Angle  {r.angle:F1}°   Roll  {r.roll:+0.0;-0.0}°", r.angle > port.angleTolerance || Mathf.Abs(r.roll) > port.angleTolerance));
+			rows.Add(($"Captures within {port.reach:F0} m, {port.lateralTolerance:F1} m, {port.angleTolerance:F0}°, closing under {port.closingTolerance:F1} m/s", false));
+		}
+
+		rows.Add((port.Now == AirlockPort.State.Idle ? "V: cockpit view   WASD, Space, Shift: gentle thrust; keys up holds still" : "V: cockpit view   K: undock", false));
+		DrawPanel(new Vector2(size.x - PanelInset - PanelWidth, size.y * 0.5f - 130), $"Docking  {port.portName}", rows, true);
+	}
+
+	private static string Side(float value, string positive, string negative)
+	{
+		return Mathf.Abs(value) < 0.005f ? $"0.00 m" : $"{Mathf.Abs(value):F2} m {(value > 0 ? positive : negative)}";
 	}
 
 	private void DrawBar(Vector2 centre, string message, bool warn)
