@@ -16,13 +16,16 @@ Usage (python tools/todo.py ...)
 --------------------------------
   list [--status S] [--section SEC]      the tree: id, status, title
   show ID                                one item in full
-  add SECTION --title T --body B [--status S] [--requested-by X] [--parent ID] [--id ID] [--date D]
+  add SECTION --title T --body B [--status S] [--requested-by X] [--parent ID] [--id ID] [--date D] [--project P]
                                          SECTION: next | design | bugs | done. Next items get the next number,
                                          sub-items (--parent 1) the next letter (1i), others a slug id (bug-...)
   set ID --status S [--blocked-on T]     change the status (--blocked-on "" clears what Majeric is asked)
   note ID TEXT                           append a dated note to the item's history
   edit ID [--title T] [--body B]         reword an item
   done ID [--note T]                     move it to Done with today's date (keeps its id and history)
+  project ID P                           file a top-level item (and so its sub-items) under project P ("" clears)
+  newproject P --title T [--intro I]     add a project: a sub-project the list groups items under (Geometry Nodes)
+  projects                               the projects and how many items each has
   move ID (--top | --before OTHER | --after OTHER)
                                          reorder within its list (priority is the order)
   now TEXT...                            replace the Now list; "[12] text" links a line to item 12
@@ -48,15 +51,16 @@ JSON_PATH = ROOT / "docs" / "todo.json"
 SCHEMA_PATH = ROOT / "docs" / "todo.schema.json"
 MD_PATH = ROOT / "docs" / "todo.md"
 
-STATUSES = ["todo", "now", "look", "blocked", "decided", "idea", "bug", "fixed", "checked", "done"]
-SECTIONS = ["next", "design", "bugs", "done"]
-DEFAULT_STATUS = {"next": "todo", "design": "idea", "bugs": "bug", "done": "done"}
+STATUSES = ["todo", "now", "look", "blocked", "decided", "idea", "bug", "fixed", "checked", "done", "wontdo"]
+SECTIONS = ["next", "design", "bugs", "backlog", "done"]
+DEFAULT_STATUS = {"next": "todo", "design": "idea", "bugs": "bug", "backlog": "wontdo", "done": "done"}
 SLUG_PREFIX = {"design": "design-", "bugs": "bug-", "done": "done-"}
 
-TOP_KEYS = ["updated", "intro", "now", "sections"]
+TOP_KEYS = ["updated", "intro", "projects", "now", "sections"]
+PROJECT_KEYS = ["id", "title", "intro"]
 SECTION_KEYS = ["id", "title", "requestedBy", "date", "intro", "items"]
-ITEM_KEYS = ["id", "title", "status", "blockedOn", "requestedBy", "date", "updated", "completed", "body", "notes",
-             "files", "links", "children"]
+ITEM_KEYS = ["id", "title", "status", "project", "blockedOn", "requestedBy", "date", "updated", "completed", "body",
+             "notes", "files", "links", "children"]
 NOTE_KEYS = ["date", "text"]
 NOW_KEYS = ["text", "item"]
 LINK_KEYS = ["label", "url"]
@@ -91,6 +95,8 @@ def normalise_item(it):
 def normalise(data):
     data = dict(data)
     data["now"] = [ordered(n, NOW_KEYS) for n in data.get("now", [])]
+    if data.get("projects"):
+        data["projects"] = [ordered(p, PROJECT_KEYS) for p in data["projects"]]
     secs = []
     for s in data.get("sections", []):
         s = dict(s)
@@ -175,6 +181,15 @@ def validate(data):
         if k not in TOP_KEYS:
             errors.append(f"top: unknown key {k!r}")
     seen = {}
+    projects = set()
+    for p in data.get("projects", []):
+        if not re.match(r"^[a-z0-9][a-z0-9-]*$", str(p.get("id", ""))):
+            errors.append(f"project {p.get('id')!r}: id must be lower-case letters, digits and dashes")
+        if not p.get("title"):
+            errors.append(f"project {p.get('id')!r}: missing 'title'")
+        if p.get("id") in projects:
+            errors.append(f"project {p.get('id')!r} appears twice")
+        projects.add(p.get("id"))
 
     def check_item(it, where, depth):
         name = f"{where} > {it.get('id', '?')}"
@@ -190,6 +205,11 @@ def validate(data):
         seen[iid] = where
         if iid and not re.match(r"^[a-z0-9][a-z0-9-]*$", iid):
             errors.append(f"{name}: id must be lower-case letters, digits and dashes")
+        if "project" in it:
+            if depth > 0:
+                errors.append(f"{name}: a sub-item belongs to its parent's project; give the project to the parent")
+            elif it["project"] not in projects:
+                errors.append(f"{name}: unknown project {it['project']!r} (add it with newproject)")
         if it.get("status") not in statuses:
             errors.append(f"{name}: unknown status {it.get('status')!r} (known: {', '.join(statuses)})")
         for k in ("date", "updated", "completed"):
@@ -245,7 +265,7 @@ def requester_label(who):
 def item_text(it, sub_prefix=None, show_status=True):
     title, body = it["title"], it["body"]
     status = it["status"]
-    tag = f" [{status}]" if show_status and status not in ("todo", "idea", "done") else ""
+    tag = f" [{status}]".replace("wontdo", "won't do") if show_status and status not in ("todo", "idea", "done") else ""
     shown_title = f"{sub_prefix}. {title}" if sub_prefix else title
     paren = ", ".join(x for x in (requester_label(it["requestedBy"]) if it.get("requestedBy") else None,
                                   it.get("date")) if x)
@@ -283,7 +303,25 @@ def render(data):
         out += [f"## {head}" + (f" ({paren})" if paren else ""), ""]
         if s.get("intro"):
             out += [wrap(s["intro"], "", ""), ""]
-        for it in s["items"]:
+        groups = [(None, [it for it in s["items"] if not it.get("project")])]
+        groups += [(p, [it for it in s["items"] if it.get("project") == p["id"]]) for p in data.get("projects", [])]
+        for project, items in groups:
+            if not items:
+                continue
+            if project:
+                if s["id"] != "next" and out[-1] != "":
+                    out.append("")
+                out += [f"### {project['title']}", ""]
+                if project.get("intro"):
+                    out += [wrap(project["intro"], "", ""), ""]
+            render_items(out, s, items)
+        if s["id"] != "next":
+            out.append("")
+    return "\n".join(out).rstrip() + "\n"
+
+
+def render_items(out, s, items):
+        for it in items:
             if s["id"] == "next" and it["id"].isdigit():
                 lead = f"{it['id']}. "
                 out.append(wrap(item_text(it), lead, " " * len(lead)))
@@ -291,6 +329,10 @@ def render(data):
             elif s["id"] == "done":
                 date = it.get("completed") or it.get("date")
                 t = item_text(it, show_status=False)
+                # Fixed work is finished but still waits for Majeric's look; checked has had it
+                mark = {"fixed": "awaiting your look", "checked": "checked"}.get(it.get("status"))
+                if mark:
+                    t = f"[{mark}] {t}"
                 if date:
                     t = f"{date}: {t}"
                 out.append(wrap(t, "- ", "  "))
@@ -302,19 +344,18 @@ def render(data):
                 out.append(wrap(item_text(c, sub_prefix=c["id"]), pad + "- ", pad + "  "))
             if s["id"] == "next":
                 out.append("")
-        if s["id"] != "next":
-            out.append("")
-    return "\n".join(out).rstrip() + "\n"
 
 
 # ---- printing
 
-def print_tree(data, status=None, sec=None):
+def print_tree(data, status=None, sec=None, project=None):
     for s in data["sections"]:
         if sec and s["id"] != sec:
             continue
         rows = []
         for it in s["items"]:
+            if project is not None and it.get("project", "") != project:
+                continue
             kids = [c for c in it.get("children", []) if not status or c["status"] == status]
             if status and it["status"] != status and not kids:
                 continue
@@ -372,6 +413,10 @@ def cmd_add(data, a):
     if iid in ids:
         raise SystemExit(f"id {iid!r} is taken; pass --id")
     it = {"id": iid, "title": a.title, "status": status, "requestedBy": a.requested_by, "date": a.date or today(), "body": a.body}
+    if a.project and not a.parent:
+        if a.project not in [p["id"] for p in data.get("projects", [])]:
+            raise SystemExit(f"no project {a.project!r}: add it with newproject")
+        it["project"] = a.project
     if a.blocked_on:
         it["blockedOn"] = a.blocked_on
     if a.section == "done":
@@ -384,13 +429,35 @@ def touch_item(it):
     it["updated"] = today()
 
 
+# Finished work (fixed, awaiting Majeric's look; checked by Majeric) lives in the Done section with its status shown
+FINISHED = ("fixed", "checked", "done")
+
+
+def to_done(data, s, parent, holder, it):
+    """Moves a finished top-level item into the Done section, keeping its status (a sub-item stays with its parent)"""
+    if s["id"] == "done" or parent is not None:
+        return False
+    holder.remove(it)
+    it.setdefault("completed", today())
+    section(data, "done")["items"].insert(0, it)
+    data["now"] = [n for n in data["now"] if n.get("item") != it["id"]]
+    return True
+
+
 def cmd_set(data, a):
-    _, _, _, it = find(data, a.id)
+    s, parent, holder, it = find(data, a.id)
     it["status"] = a.status
     if a.blocked_on is not None:
         it["blockedOn"] = a.blocked_on
     touch_item(it)
-    print(f"{a.id}: {a.status}")
+    moved = a.status in FINISHED and to_done(data, s, parent, holder, it)
+    print(f"{a.id}: {a.status}" + (" (moved to Done)" if moved else ""))
+
+
+def cmd_tidy(data, a):
+    """Moves every finished (fixed or checked) top-level item into the Done section"""
+    moved = [it["id"] for s, parent, holder, it in list(walk(data)) if it.get("status") in FINISHED and to_done(data, s, parent, holder, it)]
+    print(f"moved {len(moved)} to Done" + (": " + ", ".join(moved) if moved else ""))
 
 
 def cmd_note(data, a):
@@ -430,6 +497,68 @@ def cmd_done(data, a):
     print(f"{a.id}: done")
 
 
+def backlog(data):
+    """The Backlog section (retired items, won't do), made before Done the first time it's needed"""
+    for s in data["sections"]:
+        if s["id"] == "backlog":
+            return s
+    s = {"id": "backlog", "title": "Backlog: retired, won't do",
+         "intro": "Items Majeric retired (the To-do window's Retire button, or `todo.py retire`), kept for the record.",
+         "items": []}
+    at = next((i for i, x in enumerate(data["sections"]) if x["id"] == "done"), len(data["sections"]))
+    data["sections"].insert(at, s)
+    return s
+
+
+def cmd_retire(data, a):
+    """Retires an active item: status wontdo, moved (with its sub-items) to the Backlog section"""
+    s, parent, holder, it = find(data, a.id)
+    if s["id"] in ("done", "backlog"):
+        raise SystemExit(f"{a.id} is already {'retired' if s['id'] == 'backlog' else 'done'}")
+    holder.remove(it)
+    if parent is not None and not parent["children"]:
+        del parent["children"]
+    it["status"] = "wontdo"
+    it.pop("blockedOn", None)
+    note = f"Retired {today()}: won't do" + (f". {a.note}" if a.note else ".")
+    it.setdefault("notes", []).append({"date": today(), "text": note})
+    touch_item(it)
+    backlog(data)["items"].insert(0, it)
+    data["now"] = [n for n in data["now"] if n.get("item") != a.id]
+    print(f"{a.id}: retired (won't do)")
+
+
+def cmd_project(data, a):
+    _, parent, _, it = find(data, a.id)
+    if parent is not None:
+        raise SystemExit(f"{a.id} is a sub-item: it belongs to {parent['id']}'s project; file {parent['id']} instead")
+    if a.project and a.project not in [p["id"] for p in data.get("projects", [])]:
+        raise SystemExit(f"no project {a.project!r}: add it with newproject")
+    if a.project:
+        it["project"] = a.project
+    else:
+        it.pop("project", None)
+    touch_item(it)
+    print(f"{a.id}: project {a.project or '(none)'}")
+
+
+def cmd_newproject(data, a):
+    projects = data.setdefault("projects", [])
+    if any(p["id"] == a.id for p in projects):
+        raise SystemExit(f"project {a.id!r} already exists")
+    projects.append({"id": a.id, "title": a.title, "intro": a.intro})
+    print(f"project {a.id}: added")
+
+
+def cmd_projects(data, a):
+    counts = {}
+    for _, parent, _, it in walk(data):
+        if parent is None and it.get("project"):
+            counts[it["project"]] = counts.get(it["project"], 0) + 1
+    for p in data.get("projects", []):
+        print(f"  {p['id']:<24} {counts.get(p['id'], 0):>4} items  {p['title']}")
+
+
 def cmd_move(data, a):
     _, _, holder, it = find(data, a.id)
     holder.remove(it)
@@ -466,16 +595,23 @@ def main(argv=None):
                                 epilog="See the top of tools/todo.py for the workflow.")
     sub = p.add_subparsers(dest="cmd", required=True)
     q = sub.add_parser("list"); q.add_argument("--status", choices=STATUSES); q.add_argument("--section", choices=SECTIONS)
+    q.add_argument("--project", help="only this project's items (\"\" for those in none)")
     q = sub.add_parser("show"); q.add_argument("id")
     q = sub.add_parser("add")
     q.add_argument("section", choices=SECTIONS); q.add_argument("--title", required=True); q.add_argument("--body", required=True)
     q.add_argument("--status", choices=STATUSES); q.add_argument("--requested-by"); q.add_argument("--parent")
     q.add_argument("--id"); q.add_argument("--blocked-on"); q.add_argument("--date", help="first asked for (default today)")
+    q.add_argument("--project", help="file it under this project (top-level items; sub-items go with their parent)")
     q = sub.add_parser("set"); q.add_argument("id"); q.add_argument("--status", required=True, choices=STATUSES)
     q.add_argument("--blocked-on")
     q = sub.add_parser("note"); q.add_argument("id"); q.add_argument("text", nargs="+")
     q = sub.add_parser("edit"); q.add_argument("id"); q.add_argument("--title"); q.add_argument("--body")
     q = sub.add_parser("done"); q.add_argument("id"); q.add_argument("--note")
+    q = sub.add_parser("retire"); q.add_argument("id"); q.add_argument("--note")
+    sub.add_parser("tidy")
+    q = sub.add_parser("project"); q.add_argument("id"); q.add_argument("project")
+    q = sub.add_parser("newproject"); q.add_argument("id"); q.add_argument("--title", required=True); q.add_argument("--intro")
+    q = sub.add_parser("projects")
     q = sub.add_parser("move"); q.add_argument("id")
     g = q.add_mutually_exclusive_group(required=True)
     g.add_argument("--top", action="store_true"); g.add_argument("--before"); g.add_argument("--after")
@@ -486,7 +622,7 @@ def main(argv=None):
 
     data = load()
     if a.cmd == "list":
-        print_tree(data, a.status, a.section)
+        print_tree(data, a.status, a.section, a.project)
     elif a.cmd == "show":
         s, parent, _, it = find(data, a.id)
         print_item(s, parent, it)
@@ -501,7 +637,8 @@ def main(argv=None):
         n = sum(1 for _ in walk(data))
         print(f"ok: {n} items in {len(data['sections'])} sections, {len(data['now'])} now line(s)")
     else:
-        {"add": cmd_add, "set": cmd_set, "note": cmd_note, "edit": cmd_edit, "done": cmd_done, "move": cmd_move,
+        {"project": cmd_project, "newproject": cmd_newproject, "projects": cmd_projects,
+         "add": cmd_add, "set": cmd_set, "note": cmd_note, "edit": cmd_edit, "done": cmd_done, "retire": cmd_retire, "tidy": cmd_tidy, "move": cmd_move,
          "now": cmd_now}[a.cmd](data, a)
         save(data)
     return 0

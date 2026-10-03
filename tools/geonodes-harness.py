@@ -3,7 +3,7 @@
     python tools/geonodes-harness.py tools/geonodes-harness/example.cs
     python tools/geonodes-harness.py my-check.cs          # any C# file with a static Main (or top-level statements)
 
-It compiles the game's runtime assembly (the same way tools/typecheck.py does), then builds and runs your C# file
+It compiles the game's runtime assemblies (the same way tools/typecheck.py does), then builds and runs your C# file
 against it with the helpers in tools/geonodes-harness/Harness.cs (run a node by its menu path, mesh volume, area,
 closed-mesh check, a box). Output is printed; nothing is written into the project except the Temp/geonodes-harness
 build folder.
@@ -49,9 +49,10 @@ def main():
 
     lib = os.path.join(BUILD, "lib")
     os.makedirs(lib, exist_ok=True)
-    runtime = os.path.join(lib, "Assembly-CSharp.dll")
-    if not typecheck.build("Assembly-CSharp.csproj", False, [], runtime):
-        sys.exit("the runtime assembly doesn't compile (see above)")
+    # The runtime assemblies (GeometryNodes, then the game's), as typecheck.py builds them
+    built = typecheck.build_all(lib, runtime_only=True)
+    if built is None:
+        sys.exit("the runtime assemblies don't compile (see above)")
 
     app = os.path.join(BUILD, "app")
     shutil.rmtree(app, ignore_errors=True)
@@ -65,8 +66,7 @@ def main():
     <LangVersion>latest</LangVersion><ImplicitUsings>disable</ImplicitUsings><NoWarn>CS1701;CS1702;CS8981</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="Assembly-CSharp"><HintPath>{runtime}</HintPath></Reference>
-    <Reference Include="UnityEngine.CoreModule"><HintPath>{unity_core()}</HintPath></Reference>
+{"".join(f'    <Reference Include="{os.path.splitext(os.path.basename(d))[0]}"><HintPath>{d}</HintPath></Reference>{chr(10)}' for d in built)}    <Reference Include="UnityEngine.CoreModule"><HintPath>{unity_core()}</HintPath></Reference>
   </ItemGroup>
 </Project>
 """)

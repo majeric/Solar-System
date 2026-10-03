@@ -1,15 +1,16 @@
 """Type-checks the game's C# outside Unity, so code can be checked while the editor is busy or someone is playing.
 
-    python tools/typecheck.py            # the runtime assembly, then the editor assembly against it
-    python tools/typecheck.py runtime    # just the runtime assembly
+    python tools/typecheck.py            # every assembly: runtime ones first, then the editor ones against them
+    python tools/typecheck.py runtime    # just the runtime assemblies
 
-It compiles Assembly-CSharp (every .cs under Assets/Scripts outside an Editor folder, plus anything the .csproj
-lists) and then Assembly-CSharp-Editor (every .cs in an Editor folder) with the .NET SDK's Roslyn compiler, against
-the references in Unity's generated .csproj files. New files are picked up even before Unity has seen them. Nothing
-is written into the project: the output goes to a temporary folder. It needs the .csproj files (open the project in
-Unity once) and a .NET SDK (dotnet --list-sdks).
+It compiles the project's assemblies with the .NET SDK's Roslyn compiler, against the references in Unity's
+generated .csproj files: each assembly definition (.asmdef) under Assets/Scripts (GeometryNodes, GeometryNodes.Editor)
+takes the .cs files in its folder, and the rest go to Assembly-CSharp, or Assembly-CSharp-Editor when in an Editor
+folder. New files are picked up even before Unity has seen them. Nothing is written into the project: the output goes
+to a temporary folder. It needs the .csproj files (open the project in Unity once) and a .NET SDK (dotnet --list-sdks).
 """
 import glob
+import json
 import os
 import re
 import subprocess
@@ -36,25 +37,38 @@ def is_editor(path):
     return os.sep + "Editor" + os.sep in path
 
 
-def build(project, want_editor, extra_refs, out_dll):
+def asmdefs():
+    """The assembly definitions under Assets/Scripts: (name, folder, editor only, the names it references)"""
+    found = []
+    for path in glob.glob(os.path.join(SCRIPTS, "**", "*.asmdef"), recursive=True):
+        data = json.load(open(path, encoding="utf-8-sig"))
+        found.append((data["name"], os.path.dirname(path), "Editor" in data.get("includePlatforms", []), data.get("references", [])))
+    return found
+
+
+def owner(path, defs):
+    """The assembly a source file belongs to: the deepest asmdef folder holding it, else Assembly-CSharp(-Editor)"""
+    best = None
+    for name, folder, _, _ in defs:
+        if path.startswith(folder + os.sep) and (best is None or len(folder) > len(best[1])):
+            best = (name, folder)
+    if best:
+        return best[0]
+    return "Assembly-CSharp-Editor" if is_editor(path) else "Assembly-CSharp"
+
+
+def build(name, project, sources, extra_refs, out_dll):
+    """Compiles sources as name, with the engine references and defines of Unity's project (a .csproj)"""
     text = open(os.path.join(ROOT, project), encoding="utf-8-sig").read()
     refs = re.findall(r"<HintPath>([^<]+)</HintPath>", text)
-    refs = [r for r in refs if not r.endswith(("Assembly-CSharp.dll", "Assembly-CSharp-Editor.dll"))]
+    ours = ("Assembly-CSharp.dll", "Assembly-CSharp-Editor.dll", "GeometryNodes.dll", "GeometryNodes.Editor.dll")
+    refs = [r for r in refs if not r.endswith(ours)]
     for dll in ["Assembly-CSharp-firstpass.dll", "Assembly-CSharp-Editor-firstpass.dll"]:
         path = os.path.join(ROOT, "Library", "ScriptAssemblies", dll)
         if os.path.exists(path):
             refs.append(path)
     refs += extra_refs
     defines = re.search(r"<DefineConstants>([^<]+)</DefineConstants>", text).group(1)
-    listed = [os.path.join(ROOT, s) for s in re.findall(r'<Compile Include="([^"]+)"', text)]
-    found = [f for f in glob.glob(os.path.join(SCRIPTS, "**", "*.cs"), recursive=True) if is_editor(f) == want_editor]
-    seen, sources = set(), []
-    for s in listed + found:
-        key = os.path.normcase(os.path.abspath(s))
-        if key not in seen and os.path.exists(s):
-            seen.add(key)
-            sources.append(s)
-
     rsp = out_dll.replace(".dll", ".rsp")
     with open(rsp, "w", encoding="utf-8") as f:
         f.write(f"-nologo -noconfig -nostdlib -target:library -langversion:9.0 -nowarn:{NOWARN}\n")
@@ -63,19 +77,52 @@ def build(project, want_editor, extra_refs, out_dll):
         f.writelines(f'"{s}"\n' for s in sources)
     res = subprocess.run(["dotnet", "exec", csc(), "@" + rsp], capture_output=True, text=True)
     errors = [l for l in (res.stdout + res.stderr).splitlines() if "error CS" in l]
-    print(f"{project}: {len(sources)} sources, {len(errors)} errors")
+    print(f"{name}: {len(sources)} sources, {len(errors)} errors")
     for line in errors[:40]:
         print("  " + line.replace(ROOT + os.sep, ""))
     return not errors
 
 
+def build_all(temp, runtime_only=False):
+    """Builds the assemblies into temp, runtime asmdefs first (they can't see Assembly-CSharp), then Assembly-CSharp,
+    editor asmdefs, then Assembly-CSharp-Editor, each against everything built before it. The built dlls, or None
+    when one doesn't compile."""
+    defs = asmdefs()
+    # Every source, by assembly (the .csproj's own list too, for anything outside Assets/Scripts)
+    sources = {}
+    listed = []
+    for project in ["Assembly-CSharp.csproj", "Assembly-CSharp-Editor.csproj"]:
+        text = open(os.path.join(ROOT, project), encoding="utf-8-sig").read()
+        listed += [os.path.join(ROOT, s) for s in re.findall(r'<Compile Include="([^"]+)"', text)]
+    seen = set()
+    for s in listed + glob.glob(os.path.join(SCRIPTS, "**", "*.cs"), recursive=True):
+        s = os.path.abspath(s)
+        key = os.path.normcase(s)
+        if key in seen or not os.path.exists(s):
+            continue
+        seen.add(key)
+        sources.setdefault(owner(s, defs), []).append(s)
+
+    order = [d for d in defs if not d[2]] + [("Assembly-CSharp", None, False, None)] + [d for d in defs if d[2]] + [("Assembly-CSharp-Editor", None, True, None)]
+    built = {}
+    for name, _, editor, references in order:
+        if editor and runtime_only:
+            break
+        if not sources.get(name):
+            continue
+        out = os.path.join(temp, name + ".dll")
+        project = "Assembly-CSharp-Editor.csproj" if editor else "Assembly-CSharp.csproj"
+        # An asmdef sees only what it references (never Assembly-CSharp); Assembly-CSharp(-Editor) sees everything
+        refs = list(built.values()) if references is None else [built[r] for r in references if r in built]
+        if not build(name, project, sources[name], refs, out):
+            return None
+        built[name] = out
+    return list(built.values())
+
+
 def main():
-    temp = tempfile.mkdtemp(prefix="typecheck-")
-    runtime = os.path.join(temp, "Assembly-CSharp.dll")
-    ok = build("Assembly-CSharp.csproj", False, [], runtime)
-    if ok and (len(sys.argv) < 2 or sys.argv[1] != "runtime"):
-        ok = build("Assembly-CSharp-Editor.csproj", True, [runtime], os.path.join(temp, "Assembly-CSharp-Editor.dll"))
-    sys.exit(0 if ok else 1)
+    built = build_all(tempfile.mkdtemp(prefix="typecheck-"), len(sys.argv) > 1 and sys.argv[1] == "runtime")
+    sys.exit(0 if built is not None else 1)
 
 
 if __name__ == "__main__":

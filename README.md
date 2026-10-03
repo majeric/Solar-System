@@ -22,6 +22,10 @@ Tutorials for features added on top of Sebastian Lague's project:
 
 [![The Milky Way in the game](docs/galaxy/img/sky_core.jpg)](docs/galaxy/README.md)
 
+- **[Growing a Forest](docs/procedural-trees/README.md)**: how to grow low-poly trees from a dozen numbers, place them the way a forest or a gardener would, and draw ten thousand of them with instancing and levels of detail, for Unity developers who have built a mesh before. Comes with drop-in C# and an [interactive version](docs/procedural-trees/procedural-trees-tutorial.html) with live demos.
+
+[![Groves and meadows on Fair Weather](docs/procedural-trees/img/hero.jpg)](docs/procedural-trees/README.md)
+
 ![Atmosphere](https://raw.githubusercontent.com/SebLague/Images/master/Atmosphere.png)
 
 ![Procedural Moons and Planets](https://raw.githubusercontent.com/SebLague/Images/master/Procedural%20moons%20and%20planets.png)

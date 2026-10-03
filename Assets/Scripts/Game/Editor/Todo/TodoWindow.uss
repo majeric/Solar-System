@@ -95,6 +95,7 @@
 .tag--idea { background-color: var(--tag-idea); }
 .tag--todo { background-color: var(--tag-todo); }
 .tag--done, .tag--checked, .tag--decided, .tag--fixed { background-color: var(--tag-done); }
+.tag--wontdo { background-color: rgb(95, 95, 95); }
 
 .todo-detail {
     padding: 10px 12px;
@@ -162,4 +163,20 @@
     margin-top: 10px;
     font-size: 10px;
     color: rgb(150, 150, 150);
+}
+
+.todo-retire {
+    align-self: flex-start;
+    margin: 0 0 8px 0;
+    padding: 2px 14px;
+    background-color: rgb(90, 70, 70);
+    color: rgb(240, 230, 230);
+}
+
+.todo-verify {
+    align-self: flex-start;
+    margin: 6px 0 8px 0;
+    padding: 2px 14px;
+    background-color: rgb(46, 110, 60);
+    color: rgb(235, 245, 235);
 }

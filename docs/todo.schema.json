@@ -9,6 +9,20 @@
   "properties": {
     "updated": { "$ref": "#/$defs/date", "description": "The day the list last changed." },
     "intro": { "type": "string", "description": "How the list works, shown at its top." },
+    "projects": {
+      "type": "array",
+      "description": "Sub-projects items can be filed under (an item's 'project'), in the order they're shown.",
+      "items": {
+        "type": "object",
+        "required": ["id", "title"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "title": { "type": "string", "minLength": 1 },
+          "intro": { "type": "string" }
+        }
+      }
+    },
     "now": {
       "type": "array",
       "description": "What's happening right now, and what's waiting on Majeric.",
@@ -35,7 +49,7 @@
       "description": "Stable and human-readable; never reused. Next items are numbers (\"12\"), their sub-items number + letter (\"1a\"), others a prefixed slug (\"bug-dock-drift\", \"design-premise\", \"done-2026-09-28-inside-the-sun\"). Unique across the whole file."
     },
     "status": {
-      "enum": ["todo", "now", "look", "blocked", "decided", "idea", "bug", "fixed", "checked", "done"],
+      "enum": ["todo", "now", "look", "blocked", "decided", "idea", "bug", "fixed", "checked", "done", "wontdo"],
       "description": "todo: not started. now: being worked on. look: built, awaiting Majeric's look. blocked: needs Majeric (see blockedOn). decided: a decision made, work to follow. idea: a design idea, not yet a task. bug: an open bug. fixed: fixed and confirmed. checked: looked into, nothing to fix. done: finished (lives in the Done section)."
     },
     "section": {
@@ -43,7 +57,7 @@
       "required": ["id", "title", "items"],
       "additionalProperties": false,
       "properties": {
-        "id": { "enum": ["next", "design", "bugs", "done"] },
+        "id": { "enum": ["next", "design", "bugs", "backlog", "done"] },
         "title": { "type": "string" },
         "requestedBy": { "type": "string" },
         "date": { "$ref": "#/$defs/date" },
@@ -91,6 +105,7 @@
       "properties": {
         "id": true, "title": true, "status": true, "blockedOn": true, "requestedBy": true, "date": true, "updated": true,
         "completed": true, "body": true, "notes": true, "files": true, "links": true,
+        "project": { "$ref": "#/$defs/id", "description": "The project it's filed under (one of 'projects'); its sub-items go with it." },
         "children": {
           "type": "array",
           "description": "Sub-items, one level only.",

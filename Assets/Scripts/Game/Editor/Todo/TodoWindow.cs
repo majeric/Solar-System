@@ -12,6 +12,8 @@ using UnityEngine.UIElements;
 /// its items and their sub-items, each tagged with the item's status. Select an item for its full text, what Majeric
 /// is asked (if anything) and its history; it re-reads the file whenever it changes on disk. The list is changed with
 /// tools/todo.py (Claude) and read here, by the journal page docs/journal/todo.html, and rendered to docs/todo.md.
+/// "Waiting on me" shows only what's built or fixed and waiting for Majeric's look; Verified marks the selected one
+/// (through tools/todo.py: a fix becomes checked, a built item done) and moves on to the next.
 /// Written in UI Toolkit (layout in code, styling in TodoWindow.uss).
 public class TodoWindow : EditorWindow
 {
@@ -24,8 +26,17 @@ public class TodoWindow : EditorWindow
 	{
 		public string updated;
 		public string intro;
+		public List<Project> projects = new();
 		public List<NowLine> now = new();
 		public List<Section> sections = new();
+	}
+
+	[Serializable]
+	public class Project
+	{
+		public string id;
+		public string title;
+		public string intro;
 	}
 
 	[Serializable]
@@ -67,6 +78,7 @@ public class TodoWindow : EditorWindow
 		public string id;
 		public string title;
 		public string status;
+		public string project;
 		public string blockedOn;
 		public string requestedBy;
 		public string date;
@@ -96,6 +108,8 @@ public class TodoWindow : EditorWindow
 		public string refId;    // a Now line's item
 		public string search;   // everything searchable, lower case
 		public bool isSection;
+		public bool inDone;     // in the Done section (a fix waiting for its check sits there)
+		public bool retired;    // in the Backlog section (won't do)
 		public int count;       // for sections: items inside
 		public readonly List<Entry> children = new();
 	}
@@ -103,7 +117,7 @@ public class TodoWindow : EditorWindow
 	private static readonly Dictionary<string, string> Labels = new()
 	{
 		{ "todo", "To do" }, { "now", "Now" }, { "look", "Look" }, { "blocked", "Blocked" }, { "decided", "Decided" },
-		{ "idea", "Idea" }, { "bug", "Bug" }, { "fixed", "Fixed" }, { "checked", "Checked" }, { "done", "Done" },
+		{ "idea", "Idea" }, { "bug", "Bug" }, { "fixed", "Fixed" }, { "checked", "Checked" }, { "done", "Done" }, { "wontdo", "Won't Do" },
 	};
 
 	private TreeView _tree;
@@ -115,6 +129,11 @@ public class TodoWindow : EditorWindow
 	private VisualElement _detailNotes;
 	private Label _detailFiles;
 	private Button _openButton;
+	private Button _verifyButton;
+	private Button _retireButton;
+	private ToolbarToggle _waiting;
+	private readonly Dictionary<string, int> _treeIds = new();
+	private readonly List<Entry> _shown = new();
 	private ToolbarSearchField _search;
 	private Label _status;
 	private Entry _selected;
@@ -144,6 +163,10 @@ public class TodoWindow : EditorWindow
 		_search.AddToClassList("todo-search");
 		_search.RegisterValueChangedCallback(_ => Rebuild());
 		toolbar.Add(_search);
+		// Only what's waiting for Majeric's look (built, or fixed), to go through with Verified
+		_waiting = new ToolbarToggle { text = "Waiting on me", tooltip = "Show only items built or fixed and waiting for your look; go through them with Verified" };
+		_waiting.RegisterValueChangedCallback(_ => Rebuild());
+		toolbar.Add(_waiting);
 		toolbar.Add(new ToolbarSpacer { flex = true });
 		_status = new Label();
 		_status.AddToClassList("todo-status");
@@ -185,6 +208,12 @@ public class TodoWindow : EditorWindow
 		_detailTitle.AddToClassList("todo-detail-title");
 		header.Add(_detailTitle);
 		detail.Add(header);
+		_verifyButton = new Button(Verify) { text = "Verified", tooltip = "You've looked and it's right: a fix becomes checked, a built item done, with a note. Then on to the next waiting item." };
+		_verifyButton.AddToClassList("todo-verify");
+		detail.Add(_verifyButton);
+		_retireButton = new Button(Retire) { text = "Retire", tooltip = "Won't do: moves the item (with its sub-items) to the Backlog as Won't Do, with a note" };
+		_retireButton.AddToClassList("todo-retire");
+		detail.Add(_retireButton);
 		_detailMeta = new Label();
 		_detailMeta.AddToClassList("todo-detail-meta");
 		detail.Add(_detailMeta);
@@ -269,6 +298,8 @@ public class TodoWindow : EditorWindow
 		if (entry == null)
 		{
 			SetTag(_detailTag, null);
+			_verifyButton.style.display = DisplayStyle.None;
+			_retireButton.style.display = DisplayStyle.None;
 			_detailTitle.text = "Select an item";
 			_detailText.text = "";
 			_openButton.SetEnabled(false);
@@ -276,6 +307,8 @@ public class TodoWindow : EditorWindow
 		}
 
 		SetTag(_detailTag, entry.status);
+		_verifyButton.style.display = Waiting(entry) ? DisplayStyle.Flex : DisplayStyle.None;
+		_retireButton.style.display = Active(entry) ? DisplayStyle.Flex : DisplayStyle.None;
 		_detailTitle.text = entry.item != null && char.IsDigit(entry.item.id[0]) ? $"{entry.item.id}. {entry.title}" : entry.title;
 		_openButton.SetEnabled(entry.id != null || entry.refId != null);
 		var it = entry.item;
@@ -311,6 +344,73 @@ public class TodoWindow : EditorWindow
 		if (it.files != null) files.AddRange(it.files);
 		if (it.links != null) foreach (var link in it.links) files.Add(link.url);
 		Show(_detailFiles, files.Count > 0 ? string.Join("\n", files) : null);
+	}
+
+	/// Built or fixed, and waiting for Majeric's look
+	private static bool Waiting(Entry e) => e?.item != null && (e.status == "look" || e.status == "fixed");
+
+	/// Marks the selected item verified through tools/todo.py (the list's only writer), then selects the next one
+	/// waiting
+	private void Verify()
+	{
+		var entry = _selected;
+		if (!Waiting(entry)) return;
+		var at = _shown.IndexOf(entry);
+		Entry next = null;
+		for (var i = at + 1; i < _shown.Count && next == null; i++)
+			if (Waiting(_shown[i])) next = _shown[i];
+		var note = "Verified by Majeric in the To-do window";
+		// A fix already sits in Done (as "fixed"): it becomes checked. A built item moves to Done.
+		var ok = entry.inDone
+			? RunTodo("set", entry.id, "--status", "checked") && RunTodo("note", entry.id, note)
+			: RunTodo("done", entry.id, "--note", note);
+		if (!ok) return;
+		RunTodo("render");
+		Load();
+		if (next != null && _treeIds.TryGetValue(next.id, out var treeId)) _tree.SetSelectionById(treeId);
+	}
+
+	/// Still to be done: not finished, not waiting for a look, not retired
+	private static bool Active(Entry e) => e?.item != null && !e.inDone && !e.retired && e.status is not ("fixed" or "checked" or "done" or "wontdo");
+
+	/// Retires the selected item through tools/todo.py: Won't Do, in the Backlog section. Then selects the next item.
+	private void Retire()
+	{
+		var entry = _selected;
+		if (!Active(entry)) return;
+		if (!EditorUtility.DisplayDialog("Retire", $"Retire \"{entry.title}\"? It moves to the Backlog as Won't Do.", "Retire", "Cancel")) return;
+		var at = _shown.IndexOf(entry);
+		Entry next = null;
+		for (var i = at + 1; i < _shown.Count && next == null; i++)
+			if (Active(_shown[i]) && !entry.children.Contains(_shown[i])) next = _shown[i];
+		if (!RunTodo("retire", entry.id, "--note", "Retired by Majeric in the To-do window")) return;
+		RunTodo("render");
+		Load();
+		if (next != null && _treeIds.TryGetValue(next.id, out var treeId)) _tree.SetSelectionById(treeId);
+	}
+
+	/// Runs python tools/todo.py with the arguments; false (and the error in the status bar) if it fails
+	private bool RunTodo(params string[] args)
+	{
+		var root = Directory.GetParent(Application.dataPath)!.FullName;
+		var info = new System.Diagnostics.ProcessStartInfo("python") { WorkingDirectory = root, UseShellExecute = false, RedirectStandardError = true, RedirectStandardOutput = true, CreateNoWindow = true };
+		info.ArgumentList.Add(Path.Combine("tools", "todo.py"));
+		foreach (var a in args) info.ArgumentList.Add(a);
+		try
+		{
+			using var process = System.Diagnostics.Process.Start(info);
+			var error = process!.StandardError.ReadToEnd();
+			process.StandardOutput.ReadToEnd();
+			process.WaitForExit(15000);
+			if (process.ExitCode == 0) return true;
+			_status.text = "todo.py failed: " + error.Trim();
+		}
+		catch (Exception e)
+		{
+			_status.text = "couldn't run python tools/todo.py: " + e.Message;
+		}
+
+		return false;
 	}
 
 	private static void Show(Label label, string text)
@@ -401,17 +501,43 @@ public class TodoWindow : EditorWindow
 		foreach (var section in file.sections)
 		{
 			var entry = new Entry { title = section.title, isSection = true, text = section.intro, count = section.items.Count };
+			var inDone = section.id == "done";
+			var retired = section.id == "backlog";
+			// Items filed under a project (tools/todo.py project) gather in a fold of their own, after the rest
+			var folds = new Dictionary<string, Entry>();
 			foreach (var item in section.items)
 			{
-				var e = EntryFor(item);
-				if (item.children != null)
+				var holder = entry;
+				if (!string.IsNullOrEmpty(item.project))
 				{
-					foreach (var child in item.children) e.children.Add(EntryFor(child));
+					if (!folds.TryGetValue(item.project, out holder))
+					{
+						var project = file.projects?.Find(x => x.id == item.project);
+						holder = new Entry { title = project?.title ?? item.project, isSection = true, text = project?.intro };
+						folds[item.project] = holder;
+					}
+
+					holder.count++;
 				}
 
-				entry.children.Add(e);
+				var e = EntryFor(item);
+				e.inDone = inDone;
+				e.retired = retired;
+				if (item.children != null)
+				{
+					foreach (var child in item.children)
+					{
+						var c = EntryFor(child);
+						c.inDone = inDone;
+						c.retired = retired;
+						e.children.Add(c);
+					}
+				}
+
+				holder.children.Add(e);
 			}
 
+			entry.children.AddRange(folds.Values);
 			_sections.Add(entry);
 		}
 
@@ -431,56 +557,68 @@ public class TodoWindow : EditorWindow
 
 	private Entry Find(string id)
 	{
-		foreach (var section in _sections)
+		Entry Search(List<Entry> list)
 		{
-			foreach (var item in section.children)
+			foreach (var e in list)
 			{
-				if (item.id == id) return item;
-				foreach (var child in item.children)
-				{
-					if (child.id == id) return child;
-				}
+				if (e.id == id) return e;
+				var found = Search(e.children);
+				if (found != null) return found;
 			}
+
+			return null;
 		}
 
-		return null;
+		return Search(_sections);
 	}
 
 	private void Rebuild()
 	{
 		if (_tree == null) return;
 		var filter = _search != null ? _search.value.Trim().ToLowerInvariant() : "";
-		bool Matches(Entry e) => string.IsNullOrEmpty(filter) || (e.search ?? "").Contains(filter);
+		var waitingOnly = _waiting != null && _waiting.value;
+		bool Matches(Entry e) => (string.IsNullOrEmpty(filter) || (e.search ?? "").Contains(filter)) && (!waitingOnly || Waiting(e));
+		_treeIds.Clear();
+		_shown.Clear();
 		var roots = new List<TreeViewItemData<Entry>>();
 		var id = 0;
-		foreach (var section in _sections)
-		{
-			var children = new List<TreeViewItemData<Entry>>();
-			foreach (var item in section.children)
-			{
-				id++;
-				var itemId = id;
-				var subs = new List<TreeViewItemData<Entry>>();
-				foreach (var child in item.children)
-				{
-					id++;
-					if (Matches(child)) subs.Add(new TreeViewItemData<Entry>(id, child));
-				}
 
-				if (!Matches(item) && subs.Count == 0) continue;
-				children.Add(new TreeViewItemData<Entry>(itemId, item, subs));
+		// An entry and what's shown under it, or nothing if neither it nor anything under it matches. Folds (sections
+		// and projects) show when anything in them does.
+		TreeViewItemData<Entry>? Build(Entry e)
+		{
+			var mine = ++id;
+			var at = _shown.Count;
+			var kids = new List<TreeViewItemData<Entry>>();
+			foreach (var c in e.children)
+			{
+				var built = Build(c);
+				if (built.HasValue) kids.Add(built.Value);
 			}
 
-			id++;
-			if (!string.IsNullOrEmpty(filter) && children.Count == 0) continue;
-			roots.Add(new TreeViewItemData<Entry>(-id, section, children));
+			if (e.isSection)
+			{
+				if ((!string.IsNullOrEmpty(filter) || waitingOnly) && kids.Count == 0) return null;
+				return new TreeViewItemData<Entry>(-mine, e, kids);
+			}
+
+			if (!Matches(e) && kids.Count == 0) return null;
+			if (e.id != null) _treeIds[e.id] = mine;
+			_shown.Insert(at, e);
+			return new TreeViewItemData<Entry>(mine, e, kids);
+		}
+
+		foreach (var section in _sections)
+		{
+			var built = Build(section);
+			if (built.HasValue) roots.Add(built.Value);
 		}
 
 		_tree.SetRootItems(roots);
 		_tree.Rebuild();
 		_tree.ExpandAll();
-		// The done list is long: keep it folded unless searching
-		if (string.IsNullOrEmpty(filter))
+		// The done list is long: keep it folded unless searching (or going through what's waiting, which is mostly there)
+		if (string.IsNullOrEmpty(filter) && !waitingOnly)
 		{
 			foreach (var root in roots)
 			{

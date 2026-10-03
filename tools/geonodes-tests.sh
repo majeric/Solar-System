@@ -6,6 +6,8 @@ cd "$(dirname "$0")/.."
 # Hold the shared editor for the whole run (tools/unity.py's lock); others wait in line
 [ -z "$EDITOR_LOCK_HELD" ] && exec python tools/unity.py locked "geometry node tests" -- bash "tools/geonodes-tests.sh" "$@"
 python tools/unity.py playing | grep -q True && { echo "the editor is in play mode: not running tests"; exit 1; }
+# Auto-refresh is off: pick up changed files and compile first (refuses code that does not build)
+python tools/unity.py compile >/dev/null || { python tools/unity.py compile; echo "not running tests: the editor did not compile"; exit 1; }
 rm -f Temp/geonodes-tests.txt
 python tools/unity.py eval 'UnityEditor.EditorApplication.CallbackFunction f = null; f = () => { UnityEditor.EditorApplication.update -= f; string r; try { r = GeometryNodes.Editor.GeometryNodesTests.RunAll(); } catch (System.Exception e) { r = "error " + e; } System.IO.File.WriteAllText("Temp/geonodes-tests.txt", r); }; UnityEditor.EditorApplication.update += f; UnityEditor.EditorApplication.QueuePlayerLoopUpdate(); return "queued";' >/dev/null || { echo "eval failed (compile errors? run python tools/unity.py compile)"; exit 1; }
 for i in $(seq 1 60); do

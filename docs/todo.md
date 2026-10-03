@@ -21,11 +21,6 @@ top. Order is by priority (the user can move anything up). Done items move to th
      tint, planting species), height and density, facade rhythm, an older core near the first station. Majeric
      (2026-09-29): all four: purpose (civic core, residential, farms and depots, research), a palette per district,
      height and density (dense core, lower villages out), and age (older denser core near the first station).
-   - **1b. Planted rims on more building types** [look]: towers' crowns, mid-rise terraces, villas, civic halls, farm
-     buildings (domes and depots are done), feeding more planting spots to the ecology. Planted rims added
-     (2026-09-29): tower ring crowns, mid-rise and crescent roofs, villa roofs, civic hall roofs; planted beds round
-     barns, sheds, summit huts, greenhouses and silos. Planting spots on buildings 2,011 -> 4,311. Buildings and
-     everything downstream regenerated.
    - **1d. Validation follow-ups** (validation.txt): 39 paths steeper than 1 in 8 (the worst, two mountain trails,
      need switchbacks or stairs); 4 small walkways cut off from the network (two mountain trails, an orchard track, a
      footbridge); 1,107 plots that didn't fit, mostly villas and hangars (plan fewer, or fit them better). Progress
@@ -54,13 +49,6 @@ top. Order is by priority (the user can move anything up). Done items move to th
      the astronaut rides, like the monorail cars, with a physics test) and landings where the skywalks' link bridges
      meet the towers. Landings done (2026-09-29): each skywalk link bridge now ends on a 4.6 m wide, 2.4 m deep
      landing in front of the tower's door, railed in glass. Left: lifts.
-   - **1h. Performance** [look] (next step 5): simpler far chunks of the town (glass bands and slabs as plain boxes
-     beyond 1 km) and a budget check at the busiest spot, a city centre at night. 2026-09-29 (agent-built, installed):
-     a far level of detail for the town's chunks and the raised ways, swapped per camera beyond 1 km (back inside 900
-     m); same shapes, fewer faces, lit windows kept; colliders stay on the full mesh. Town 689k triangles in full,
-     182k far; the busiest chunk 39,900 to 9,568. From the ground it looks the same.
-     FairWeatherBudget.Report()/Busiest()/At()/Table() for the budget check (whole frame at the spawn: 5.7M triangles,
-     about 1,760 draw calls, mostly trees and props: the next place to save). Loading builds the town twice.
 
 3. **Multiplayer networking** [blocked] (Majeric, 2026-09-27): First decide which networking framework suits this kind
    of physics simulation (n-body orbits, a spinning habitat, floating origin, rideable vehicles), then add it. *Plan
@@ -83,46 +71,6 @@ top. Order is by priority (the user can move anything up). Done items move to th
    own numbers and materials. SolarArray's mesh builders are now static so both use them. Next: trees and foliage (the
    ecology's layout rather than shapes, since the trees are CC0 models), paths and structures, terrain texturing,
    clouds.
-
-5. **Ride the space elevator** [look] (Majeric, 2026-09-28): today the dock is only somewhere to land, and the
-   climbers are scenery. Make a climber rideable between the base and the dock, like the monorail cars (kinematic, an
-   `IRotatingFrame`), with a place to board at the base, so you can park the ship at the dock and ride down. Majeric
-   (2026-09-29): the car should be mostly glass, with seats, so riders can look around at the view on the way. Cars
-   run along one side of the tether, so two cars passing each other don't collide. The top station is an interior
-   station that the car enters from below. 2026-09-29 (agent-built, installed; physics suite: 'Ride the space
-   elevator' passes: 8,025 m in 175 s, up to 130 m/s, rider moved 0.00 m in the car): two glass cars (white frame,
-   clear glass, two seats facing out, a lit ride panel, sliding door), one on each face of the ribbon so they pass;
-   kinematic, moved by time up the tether turning with the planet; braking into the top gently for the weak pull. F at
-   the ride panel sends the car after 8 s; F at the call post by each platform door calls it. Seats like ship
-   stations, with mouse-look. A round glass station house at the base (on the base's roof, with a ramp) and one on the
-   dock that the car rises into from below; the dock is hollow for the shaft. The old climbers and the base spire are
-   gone. Not yet: saving while in a car, the airlock (5a).
-   - **5a. Airlock docking at the elevator station** [look] (Majeric, 2026-09-29): The airlock mechanic starts here
-     (Fair Weather's control centre later). Docking is a piloting alignment: switch to docking cameras and use the
-     controls to line the ship up with the airlock. Once aligned, the airlock extends and locks onto the ship's iris
-     door, the ship is anchored, and a green light turns on. 2026-09-29 (agent-built, installed, NOT committed until
-     Majeric tries it): V near a port for the docking camera (looks aft from the tail; controls follow the camera,
-     thrust at 5%) with an alignment ring and a Docking panel; latches within 2 m, 0.3 m, 2 degrees, 0.2 m/s with
-     thrusters off; ship anchored, the collar extends 3 s and locks onto the iris; lamp red, amber, green; K (or
-     thrust) undocks. A glass vestibule north of the top station house, with a ramp up to the collar's level; station
-     air inside (PressurisedVolumes), so the cabin reads 'Cabin open: Station air'. Test 'Dock through the airlock'
-     passes alone. Questions: doors on the house's open east/west archways, or only the vestibule pressurised? The
-     test notes a 4.96 m offset as the collar starts out: check the ship doesn't jump when drawn square. Saves don't
-     record docking.
-   - **5b. Elevator station lights and arrivals sign** (Majeric, 2026-09-29): Majeric: the space elevator's stations
-     need some lights, and a sign with a countdown to when the next car arrives. Real light sources only (lamps in the
-     station house that light it), and the sign reads the car's schedule. Lights done, awaiting Majeric's look
-     (2026-09-29): both station houses have a ring of eight round lamp fittings under the roof, four with real point
-     lights (cool white, 18 m reach, intensity 1.6), and each car has a real light under each ceiling strip (8 m,
-     1.2). On day and night. Still to do: the arrivals countdown sign. Majeric (2026-09-30): make the arrivals sign
-     one of those cylindrical holographic signs (a glowing, slightly flickering cylinder of text turning above the
-     platform, readable from any side). Still waiting on Majeric's choice: a timetable, or on demand.
-   - **5c. Departure countdown in the car** (Majeric, 2026-09-29): Majeric: the elevator car should show a countdown
-     of how long it's staying at the station before it leaves (on the ride panel or a display inside the car).
-   - **5d. A sister station on the ground to get out at** (Majeric, 2026-09-29): Majeric: a ground station matching
-     the top one, where you ride down to and walk out. No airlock (it's in the air). Today's base station house on the
-     base's roof, with its ramp, is the starting point: make it the same kind of station as the top, and a clear way
-     out to the ground.
 
 6. **Decoration pass on Humble Abode, like Fair Weather's** (Majeric, 2026-09-28): towns, forests, fields, paths and
    props on the planet's surface, reusing Fair Weather's generator (the eight levels: land use, ground, ways, plots,
@@ -151,43 +99,6 @@ top. Order is by priority (the user can move anything up). Done items move to th
 8. **Fair Weather's control station** (Majeric, 2026-09-28): the hub at the centre becomes the station's control
    station, with a docking port for the ship, and an elevator up one of the spindles from the ring floor to it.
 
-11. **An asteroid belt** [look] (Majeric, 2026-09-28): Performance is the open question. Original plan: Plan: the
-    asteroids aren't n-body bodies. Each follows a fixed Kepler orbit (a function of time, like the monorail), so
-    thousands cost no physics. A compute shader places them each frame and they're drawn with GPU instancing
-    (`RenderMeshIndirect`): a few procedural rock meshes, points or tiny billboards in the far camera. Only the
-    handful within a few km of the ship become real objects with colliders, made from the same orbits, so they can be
-    landed on. A few big ones could be real n-body bodies. Placement: the gap between Humble Abode (980 km) and
-    Watchful Eye (1,860 km), clear of both planets' Hill spheres, checked with the orbit tools for stability. Look:
-    stylised like the rest of the system, not realistic (user: real planets aren't this tiny either). Dense enough to
-    read as a band from anywhere, with clumps, gaps and a mix of sizes from gravel to hills, so flying through it
-    feels like being in it. *First pass in (helper agent):* `Assets/Scripts/Game/Asteroids/*`,
-    `Assets/Resources/Asteroids/*`: 40,000 rocks on fixed Kepler orbits between 1,286 and 1,534 km from the sun
-    (families checked clear of Humble Abode's and Cyclops's reach; Cyclops's 2:1 gap at 1,418 km), a compute shader
-    sorting them into mesh / coarse / dot piles drawn with RenderMeshIndirect, gravel round the camera, up to 40 real
-    rocks with colliders and gravity near the ship, 14 hills of 2.5-4.5 km. Works: the real rocks (landed beside one,
-    lit by the sun) and the GPU draw. *Next:* it looks far too sparse (a few faint dots): tune density, dot brightness
-    and gravel so it reads as a band; the astronaut doesn't stand upright on a rock, the ship can't park on one
-    (IRotatingFrame needs a CelestialBody); a "land on an asteroid" physics test. Majeric asked whether the big rocks
-    can be targeted by the telescope: needs a general target type in the HUD/charts/autopilot (not only
-    CelestialBody). Tuning pass (2026-09-29): 150,000 rocks, faint ones drawn (min coverage 0.004), dots twice as
-    bright, 12,000 gravel stones: from inside, 2,055 dots and 133 meshes drawn, but 1-2 px dots read as more stars,
-    not a band. Next: a soft glow along the belt (a zodiacal-light-like band, lit by the sun) under the dots so it
-    reads from afar; bigger soft dots up close. Note: the compute sorts rocks for the main camera only, so review
-    captures from elsewhere show nothing (make it per camera, or give SceneCapture a hook). Glow band in (2026-09-29,
-    AsteroidBeltGlow.shader): a sun-lit, ray-marched dusty band following the belt's profile and gaps, depth-aware,
-    split at the 95 km seam, fading inside the belt; softer, lit dots that grow when bright; placement per camera so
-    review captures show the belt. glowStrength 0.05. Reads as a band edge-on and from Humble Abode, a faint ring from
-    above. Majeric (2026-09-29): the belt is cool; the band gives a sense of the solar plane the game was missing. Too
-    many 'Belt hill' targets. Majeric (2026-09-29): fewer hills to target, generated the same way as Tumbling Bean (a
-    real small body). The rest of the belt's rocks should always be smaller than the ship: window dressing. Later,
-    with ship damage: local physics for the decorative rocks near the ship, dropped once you leave the area.
-    2026-09-29 (agent-built, installed and checked in play): 5 hills instead of 14, each a procedural body made with
-    Tumbling Bean's generator and settings (own seed each), moving on its family's fixed orbit as a kinematic body
-    with a collider, still a target; not an n-body body, since Cyclops would scatter it. Every other rock is now 1-6 m
-    in radius (at most 12 m across, under the 15 m ship); proxies within 600 m. To check in play: landing and walking
-    on a hill, the hold point off it, the band's look with the smaller rocks (glowStrength if faint), the load hitch,
-    and whether the hills' Tumbling Bean colours clash with the grey-brown rubble.
-
 15. **Audio** [now] (Majeric, 2026-09-28): The game is silent. Candidate packs (user's list): Kenney Sci-Fi Sounds
     (CC0), 60 CC0 Sci-Fi SFX (CC0), Space Flight Sound Effects (CC0), Spaceship Cockpit Ambience (CC0, Freesound),
     Owlish Media Sound Effects Pack (CC0), Sci-Fi Ship Voices (CC0, itch.io), JC Sounds Sci-Fi Vol. 1 (CC BY 4.0),
@@ -215,44 +126,6 @@ top. Order is by priority (the user can move anything up). Done items move to th
     options for the four open roles (3 each: UI hover, UI click, UI confirm, cockpit ambience 20 s seamless loops) at
     D:\Github\Heliopause-Audio\synth, pickable at http://localhost:8766/synth/index.html (audio-catalogue server);
     picks save to catalogue/picks.json like the rest. Waiting on Majeric's picks.
-
-18. **Stations too close to pick the one you mean** [look] (Majeric, 2026-09-29): The cabin's layout puts the stations
-    close enough together that aiming at one can pick up another by accident. Options: tighter interaction cone and
-    range, prefer the station you're facing most directly, or space the stations apart in the ship model
-    (build_ship.py). Majeric (2026-09-29): space the stations out more evenly in the cabin (rebuild the ship model),
-    rather than changing how aiming picks one. Done (2026-09-29): the side stations moved so the four seats are about
-    3 m apart down the cabin (pilot about -6.4, telescope -3.4 port, comms -0.3 starboard, engineering 3.3 starboard;
-    ship metres, nose -Y). Before, the telescope sat 0.35 m behind the pilot's seat back with comms close by. Rebuilt
-    in Blender (build_ship.py step2), re-exported, prefab rebuilt; physics suite 11/11, one zone in reach at each
-    seat.
-
-19. **Snapshot key for feedback while playing** [look] (Majeric, 2026-09-29): A key that saves where the player is for
-    Claude to read: position, the body and frame it's relative to, velocity, camera direction and FOV, ship state,
-    what's targeted, plus a screenshot, written to a file under Temp. So a report like 'this looks wrong' comes with
-    the exact spot to reproduce it from. Make it only when Majeric isn't playing (saving a script recompiles the
-    running game). Done (2026-09-29): F8 while playing in the editor saves Snapshots/<date_time>.txt (position against
-    the nearest body, Fair Weather ring coordinates, velocity, camera, ship state, target) and a .png of the game
-    view. The Snapshots folder is outside Assets and ignored by git.
-
-20. **Group the belt hills in the target list, like moons** [look] (Majeric, 2026-09-29): The belt hills crowd the
-    Targets list. Group them the way moons are grouped under their planet: one 'Asteroid belt' entry that opens to its
-    hills, and fewer hills overall. Done (2026-09-29): the target list shows one 'Asteroid belt' entry at the nearest
-    hill's distance with the count of hills; a locked hill is listed under it. Tab treats the belt as one stop (its
-    nearest hill); aim and click to lock another. Fewer hills, built like Tumbling Bean, stays on item 11.
-
-21. **Debug jump: J to the targeted body** [look] (Majeric, 2026-09-29): Replace the number keys that jump to planets
-    with: target a body, press J to jump to it (debug only). *2026-09-29:* Done: lock a body (Tab or click), then J
-    jumps the piloted ship into orbit round it; Shift+J on foot stands you on its surface. The number keys no longer
-    teleport. Debug tools must be on (Settings).
-
-22. **Hull temperature inside the sun** [look] (Majeric, 2026-09-29): Inside the sun, the Flight panel's hull
-    temperature should climb to 10,000 and then read something silly instead, like "OMG! It's REALLY HOT OUT THERE!"
-    *2026-09-29:* Done: past 10,000 °C the hull (and suit) reading says "OMG! It's REALLY HOT OUT THERE!"
-
-23. **Extend or retract the gangplank yourself** [look] (Majeric, 2026-09-29): Add an action (a key or a button by the
-    door) to extend or retract the gangplank, instead of it only moving on its own when the ship parks. *2026-09-29:*
-    Done: at any door button, P stows the gangplank or puts it back out (it only comes out while the ship is parked).
-    The door prompt shows which.
 
 24. **Modular procedural generation, with a hierarchy of dependencies** [now] (Majeric, 2026-09-29): Majeric wants the
     procedural generation modular, with a clear hierarchy of dependencies. Today (2026-09-29): Fair Weather's
@@ -327,7 +200,13 @@ top. Order is by priority (the user can move anything up). Done items move to th
     assumeuniformscaling'. FairWeatherInstanced.shader has no such pragma but FairWeatherInstances.cs and
     WildScatter.cs submit in batches of 1,023, so every batch over 511 is split by Unity. All our instances are
     uniformly scaled (Vector3.one * scale), so the pragma is safe and would halve the instanced draw calls. Add it,
-    then check the draw-call counts (FairWeatherBudget, WildScatter's log) before and after.
+    then check the draw-call counts (FairWeatherBudget, WildScatter's log) before and after. ENGINE (2026-10-02), not
+    done: the pragma isn't safe as the item assumes. WildScatter's matrices are TRS(position, rotation, one * scale)
+    times the prototype's model matrix, and FairWeatherInstances builds model matrices from the prefab's lossyScale
+    (line ~676), which can be non-uniform; assumeuniformscaling would then light those normals wrongly. Needs a check
+    that every prototype's model scale is uniform (or folding non-uniform ones into the mesh) before adding the pragma
+    to FairWeather/Instanced, then the draw-call counts in play. The Geometry Nodes renderer's own batches aren't
+    uniformly scaled (Instance on Points takes a vector scale), so it keeps 1,023 runs without the pragma.
 
 35. **Check Quaternius licences per pack** (Claude's suggestion, 2026-09-30): Found while writing the procedural-trees
     tutorial (2026-09-30): quaternius.com/license.html now shows the Quaternius Asset License (QAL) v1.0, not CC0:
@@ -335,6 +214,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
     own. Older packs and their itch.io pages still say CC0. The project's rule is CC0 only, and the packs live under
     Assets/CC0Assets. Check each pack we use (Ultimate Nature, Animal packs, etc.) against the licence it was
     downloaded under and note it in docs; if any is QAL, decide whether that is acceptable for a public repo.
+
+### Geometry Nodes
+
+The node graph system, the landscape test scene and the decoration it will drive (Fair Weather, Humble Abode).
 
 36. **Geometry Nodes: a Blender-style node graph system for procedural meshes** (Majeric, 2026-09-30): Majeric
     (2026-09-30): 'creating the equivalent of Blender Geometry Nodes in Unity'. Built: GeometryGraph asset
@@ -355,164 +238,34 @@ top. Order is by priority (the user can move anything up). Done items move to th
     become its inputs/outputs; right-click a group node > Share with Project moves it to Assets/GeometryNodes/Groups
     (menu: Shared) or Open Group. Tests in GeometryGroupingTests.cs. Demo: Assets/GeometryNodes/Examples/Fence
     Grouped.asset with the shared 'Fence Post' group. Awaiting Majeric's look.
-    - **36a. Split Geometry Nodes into class files and add collider nodes** [now] (Majeric, 2026-09-30): Majeric
+    - **36a. Split Geometry Nodes into class files and add collider nodes** [fixed] (Majeric, 2026-09-30): Majeric
       requested category folders with one node class per file, plus box, sphere, capsule, convex and non-convex mesh,
       terrain and wheel colliders using shared interfaces and generics where useful. *2026-09-30:* Majeric also
       requested node copy and paste, preserving node settings and connections within the selection. *2026-09-30:*
       Majeric also requested right-click Insert Node on an edge, filtering for compatible ports and connecting the new
-      node on both sides.
-    - **36b. Geometry Nodes: bake a graph into a prefab** (Majeric, 2026-09-30): Majeric (2026-09-30): 'a node that
-      lets us bake geometry into a prefab. I think that would get us the performance we would need.' A bake (a node,
-      or a button on the renderer) that evaluates the graph once in the editor, saves the meshes and box colliders as
-      a prefab asset with its materials, and lets the game instantiate the prefab (GPU instanced, Instance on Points
-      takes prefabs already) instead of re-evaluating. Pair with the spawn-prefab node (Instance on Points with a
-      prefab, Realize can't realise prefabs). Majeric (2026-09-30): when baking, choose which properties stay exposed,
-      e.g. a colour property should still change the prefab's colour. Colours and material-only parameters can stay
-      live cheaply (per-instance tint via a material property block, no mesh change); shape parameters need a re-bake
-      or a set of baked variants.
-    - **36c. Geometry Nodes: Cylinder Collider node** [fixed] (Majeric, 2026-09-30): Majeric (2026-09-30): 'Can we add
-      a Cylinder collider node?' Unity has no cylinder collider primitive: make it a convex MeshCollider from a
-      low-poly cylinder (8-12 sides, radius/height/axis like Capsule Collider), so posts and pipes collide as
-      cylinders cheaply. 2026-09-30: added Geometry/Cylinder Collider (Nodes/Mesh/CylinderColliderNode.cs): a convex
-      mesh collider from a low-poly cylinder; Direction X/Y/Z, Sides (3-64, default 8), Fit Bounds or Radius/Height,
-      Padding, Offset. Test CylinderColliderIsAConvexPrismAlongItsAxis. Awaiting Majeric's look.
-    - **36d. Geometry Nodes: the player's ship as a graph** [fixed] (Majeric, 2026-09-30): Majeric (2026-09-30):
-      'reproduce the Ship model using geometry nodes so that it can actually run in game ... geometry nodes can be
-      used for customization in really interesting ways ... the ship itself is just a lot of basic geometry.' A Fable
-      agent is rebuilding build_ship.py's hull as a graph (Assets/Scripts/GeometryNodes/Ship/ShipGraph.cs) with
-      customization inputs, new shape nodes as needed, tests against Ship.fbx's dimensions. Swapping it into the Space
-      Ship prefab is Majeric's call later. 2026-09-30: Ship example (ShipGraph.cs): 881 faces, 16 box colliders,
-      builds in 15 ms; bounds within 0.35 m of Ship.fbx; door 2.6 m clear; seats within 0.1 m. Inputs: hull length,
-      ground clearance, door radius, five colours. Left out: iris blades, cat shelves, ducts, headlights, console
-      details. A swap into the prefab needs named anchors (a Named Point node) and per-blade iris pivots. Awaiting
-      Majeric's look. Majeric (2026-09-30): the graph ship is a rough sketch of the original, 'but that's cool. Where
-      there's simple geometry, we can refine into a specific feature... and focus on refining that feature.' Approach:
-      one feature at a time as its own group (as Station, Skid and Strut already are), with a test comparing that part
-      to the model's. 2026-09-30: refined with Majeric: skids (curved rails from a point path with tapered tips, 0.5 m
-      hexagonal struts) and the windshield and nose collar (Revolve + Set Shade Smooth, the real Window materials):
-      Majeric happy with both ('You hit the nail on the head with the windshield'). 2026-09-30: comms dish refined:
-      the bowl a measured profile revolved (32 sides, a 4 cm shell with its centre hole, leaning 7.5 degrees to the
-      nose, smooth), the hexagonal feed revolved with 6 sides on three square legs, the roof beam and post; test
-      ShipDishIsTurnedAndTiltedLikeTheModelsWithItsFeedAndArm. Awaiting Majeric's look. 2026-09-30: the graph ship is
-      complete against Ship.fbx (a coverage sweep of every part's pieces): also refined the telescope, pilot seat
-      (headrest), ceiling lights with real lamps, port wall fitting, stations (common desk, tray, knobs; comms cabinet
-      with strip and buttons, telescope eyepiece column, engineering gauges and pipe), lockers' doors, both cat
-      shelves, ribs, ducts and hangers, starboard wall fittings, the hull's three dark bands, the console's controls
-      on the original's 33.7-degree face, the floor's seams and the fire extinguisher. Left out on purpose: Lague's
-      mid-ship RCS (replaced), the dorsal housing (removed), a hidden desk base, a block behind the lockers, two white
-      panels on the white collar. 154 tests pass. Awaiting Majeric's look.
-    - **36e. Ship graph: four RCS thruster clusters where the skids meet the hull** [fixed] (Majeric, 2026-09-30):
-      Majeric (2026-09-30): 'the RCS thrusters are a bit primitive in the GeoNode version... make the cube thing...
-      and on 5 faces add the black cones (obviously they are custom nodes themselves). I want 4 sets instead of two
-      and I want them connected where the skids attach to the body of the ship.' Also: queue Majeric's requests on the
-      list while other work finishes, rather than making him wait. 2026-09-30: RCS Nozzle and RCS Cluster custom nodes
-      (cube, octagonal flange, five revolved bells with black discs), four clusters at 60% size on the skids where the
-      struts meet the hull; tanks slung under the hull (dorsal housing removed); four engines (a pair under the hull
-      inboard of the rear skids, a pair on the roof) with the RCS nozzle as their cones. Tests pass (141). Awaiting
-      Majeric's look.
-    - **36f. Ship graph: iris door that works, and the ladder segments** (Majeric, 2026-09-30): Majeric (2026-09-30):
-      'We need to fix the Iris door now. And add the ladder segments back.' The graph's blades are a flat disc; the
-      model has twelve IrisBlade_D_0..11 on pivots IrisPivot_D_0..11 (IrisDoor.cs rotates them) and a ladder under the
-      porch (Ship/Ladder.cs). 2026-09-30: Twelve blades matching the model's within 3 cm (built once, placed by
-      Repeat), black stripes, pivot pins; an Iris Open input swings them 60 degrees about their pivots (shut they
-      cover the opening, open they clear a metre); the ladder's five telescoping sections from LadderTop with a Ladder
-      Down input (foot 0.4 m off the ground, or stowed). Awaiting Majeric's look.
-    - **36g. Ship graph: front console cut to fit inside the windscreen, its face sloped to the seat** [fixed]
-      (Majeric, 2026-09-30): Majeric (2026-09-30): 'the front console intersects the windscreen. Let's use a boolean
-      node to cut the shape of the console to fit inside. We should slope the front of the console so that the
-      controls better face the seat.' 2026-09-30: The console's seat-facing side cut back 31 degrees by a Boolean
-      difference, then Boolean-intersected with the nose's inside (collar and window inner skins, 3 cm in) so nothing
-      reaches the glass. Awaiting Majeric's look.
-    - **36h. Ship graph: an even cabin floor, a box cut to the hull** [fixed] (Majeric, 2026-09-30): Majeric
-      (2026-09-30): 'We need a floor in the ship. which means taking a box and using the hull to cut out the box... so
-      we have an even floor.' A slab Boolean-intersected with the hull's inner volume so it meets the walls all round,
-      with its collider. 2026-09-30: A slab Boolean-intersected with the hull's inner section (cabin) and the nose's
-      inside (cockpit): one level floor at 3.86 m, wall to wall into the nose, its back following Hull Length.
-      Awaiting Majeric's look.
-    - **36i. GraphBuilder: refuse links to ports a node doesn't have** (Majeric, 2026-09-30): 2026-09-30: twice a
-      code-built graph lost a part silently: a link to a port that doesn't exist (Boolean's output is Mesh, not
-      Geometry; Join Geometry's ninth input) connects nothing. GraphBuilder.From/FromInput/Link could check the port
-      on the node (NodeRegistry.Create(type, data).Input/Output) and throw with the node and port names.
+      node on both sides. 2026-10-02 check: done apart from two files that still hold two node classes each:
+      Nodes/Building/RoofNodes.cs (Roof Garden, Crown) and Nodes/Plants/PlantShapeNodes.cs (Jagged Skirt, Leaflets);
+      splitting them is a move of code for whoever owns those folders. Collider nodes (box, sphere, capsule, cylinder,
+      convex and non-convex mesh, mesh, terrain, wheel) share ColliderNode<TData> and IColliderData; copy and paste
+      (GeometryGraphClipboard) and Insert Node on an edge (GeometryGraphInsertion) are in with tests. 2026-10-02: the
+      last two files holding two node classes are split: RoofGardenNode.cs and CrownNode.cs (from RoofNodes.cs),
+      JaggedSkirtNode.cs and LeafletsNode.cs (from PlantShapeNodes.cs). Awaiting Majeric's look.
 
 37. **Geometry Nodes: reading the world and proximity** (Majeric, 2026-09-30): Category. Majeric (2026-09-30) asked
     for a geometry nodes category with a task per node, built with unit tests and examples in the Geometry Nodes
     examples scene, to reproduce our procedural generation. Nodes that let a graph read ground and nearby geometry.
-    - **37a. Raycast node (onto target geometry)** [fixed] (Majeric, 2026-09-30): Per point: cast along a direction
-      onto a target mesh; outputs Is Hit, Hit Position, Hit Normal, Hit Distance and the hit face's attribute. How
-      graphs find the ground. 2026-09-30: built with unit tests (tools/geonodes-tests.sh, 90 pass); examples in
-      Assets/GeometryNodes/Examples and GeometryNodesExamples.unity. Awaiting Majeric's look.
-    - **37b. Physics Raycast node (scene colliders)** [fixed] (Majeric, 2026-09-30): Same outputs as Raycast but
-      against the scene's physics colliders with a layer mask, for graphs placed on real terrain. 2026-09-30: built
-      with unit tests (tools/geonodes-tests.sh, 90 pass); examples in Assets/GeometryNodes/Examples and
-      GeometryNodesExamples.unity. Awaiting Majeric's look.
-    - **37c. Geometry Proximity node** [fixed] (Majeric, 2026-09-30): Distance and nearest position from each element
-      to a target's points, edges or faces. Keeps props off paths and piers clear of stairs. 2026-09-30: built with
-      unit tests (tools/geonodes-tests.sh, 90 pass); examples in Assets/GeometryNodes/Examples and
-      GeometryNodesExamples.unity. Awaiting Majeric's look.
-    - **37d. Sample Nearest node** [fixed] (Majeric, 2026-09-30): Index of the nearest element of a target geometry
-      for each element. 2026-09-30: built with unit tests (tools/geonodes-tests.sh, 90 pass); examples in
-      Assets/GeometryNodes/Examples and GeometryNodesExamples.unity. Awaiting Majeric's look.
-    - **37e. Sample Index node** [fixed] (Majeric, 2026-09-30): Reads a field on another geometry at a given index
-      (pairs with Sample Nearest to copy attributes across). 2026-09-30: built with unit tests
-      (tools/geonodes-tests.sh, 90 pass); examples in Assets/GeometryNodes/Examples and GeometryNodesExamples.unity.
-      Awaiting Majeric's look.
-    - **37f. Planet Up node** [fixed] (Majeric, 2026-09-30): Radial up from a body centre and a rotation aligning
-      instances to a sphere's surface, for placing on planets. 2026-09-30: built with unit tests
-      (tools/geonodes-tests.sh, 90 pass); examples in Assets/GeometryNodes/Examples and GeometryNodesExamples.unity.
-      Awaiting Majeric's look.
     - **37g. Sample Climate and Land Use (Humble Abode)** (Majeric, 2026-09-30): Read the planet's climate band and
-      land use at a point. Needs a planet in the scene: later, not in the first node run.
+      land use at a point. Needs a planet in the scene: later, not in the first node run. 2026-10-02 check: not done
+      now. The test landscape already has Terrain/Biome At (LandscapeMap). For the planet, HumbleAbode's
+      Climate.Sample(direction, height above sea, sea distance, ClimateSettings) and LandUse exist in game code, so a
+      node can call them, but it needs the planet (its ClimateSettings and a sea-distance source) in the scene where
+      the graph is evaluated: best done with the planet decoration work.
 
 38. **Geometry Nodes: regions** (Majeric, 2026-09-30): Category. Majeric (2026-09-30): 'nodes that define regions that
     contain other procedural generation? Like Voronoi? Like a grid? Like footprint exclusion?' Regions are mesh faces
     with an int face attribute 'region'; For Each Region runs a group once per region.
-    - **38a. Voronoi Regions node** [fixed] (Majeric, 2026-09-30): Voronoi cells of a set of points, clipped to a
-      boundary, as faces with a region id. 2026-09-30: built with unit tests (tools/geonodes-tests.sh, 90 pass);
-      examples in Assets/GeometryNodes/Examples and GeometryNodesExamples.unity. Awaiting Majeric's look.
-    - **38b. Grid Regions node** [fixed] (Majeric, 2026-09-30): A grid of lots with gaps (streets or paths) between
-      them, as faces with a region id. 2026-09-30: built with unit tests (tools/geonodes-tests.sh, 90 pass); examples
-      in Assets/GeometryNodes/Examples and GeometryNodesExamples.unity. Awaiting Majeric's look.
-    - **38c. Split Lots node** [fixed] (Majeric, 2026-09-30): Recursively splits region faces into lots down to a
-      minimum size, the way town parcels are cut. 2026-09-30: built with unit tests (tools/geonodes-tests.sh, 90
-      pass); examples in Assets/GeometryNodes/Examples and GeometryNodesExamples.unity. Awaiting Majeric's look.
-    - **38d. Inside Region field** [fixed] (Majeric, 2026-09-30): For each element, whether it is inside the region
-      faces (in plan) and which region it falls in. 2026-09-30: built with unit tests (tools/geonodes-tests.sh, 90
-      pass); examples in Assets/GeometryNodes/Examples and GeometryNodesExamples.unity. Awaiting Majeric's look.
-    - **38e. Footprint Exclusion node** [fixed] (Majeric, 2026-09-30): Deletes points inside or within a margin of
-      footprint geometry (buildings, paths). 2026-09-30: built with unit tests (tools/geonodes-tests.sh, 90 pass);
-      examples in Assets/GeometryNodes/Examples and GeometryNodesExamples.unity. Awaiting Majeric's look.
-    - **38f. For Each Region node** [fixed] (Majeric, 2026-09-30): Runs a node group once per region face, passing the
-      region's outline and attributes, and joins the results. 2026-09-30: built with unit tests
-      (tools/geonodes-tests.sh, 90 pass); examples in Assets/GeometryNodes/Examples and GeometryNodesExamples.unity.
-      Awaiting Majeric's look.
-    - **38g. Fill Curve: concave outlines** [fixed] (Majeric, 2026-09-30): Fill Curve fans from the first point, so
-      only convex outlines fill. Triangulate properly (ear clipping) for plazas and lots. 2026-09-30: built with unit
-      tests (tools/geonodes-tests.sh, 90 pass); examples in Assets/GeometryNodes/Examples and
-      GeometryNodesExamples.unity. Awaiting Majeric's look.
-    - **38h. Example: garden-city parcels** [fixed] (Majeric, 2026-09-30): Majeric's first example: Fair Weather's
-      garden-city layout, regions with paths between them and buildings inset on lots, in the examples scene.
-      2026-09-30: built with unit tests (tools/geonodes-tests.sh, 90 pass); examples in Assets/GeometryNodes/Examples
-      and GeometryNodesExamples.unity. Awaiting Majeric's look.
 
 42. **Geometry Nodes: curve editing** (Majeric, 2026-09-30): Category. Curve nodes for paths and transit lines.
-    - **42a. Sample Curve node** [fixed] (Majeric, 2026-09-30): Position, tangent and normal at a factor or length
-      along a curve. 2026-09-30: built with unit tests (tools/geonodes-tests.sh, 90 pass); examples in
-      Assets/GeometryNodes/Examples and GeometryNodesExamples.unity. Awaiting Majeric's look.
-    - **42b. Curve Length node** [fixed] (Majeric, 2026-09-30): Total length of the curves. 2026-09-30: built with
-      unit tests (tools/geonodes-tests.sh, 90 pass); examples in Assets/GeometryNodes/Examples and
-      GeometryNodesExamples.unity. Awaiting Majeric's look.
-    - **42c. Offset Curve node** [fixed] (Majeric, 2026-09-30): Offsets a curve sideways in plan by a distance (path
-      edges, kerbs, parallel ways). 2026-09-30: built with unit tests (tools/geonodes-tests.sh, 90 pass); examples in
-      Assets/GeometryNodes/Examples and GeometryNodesExamples.unity. Awaiting Majeric's look.
-    - **42d. Fillet Curve node** [fixed] (Majeric, 2026-09-30): Rounds a curve's corners with a radius. 2026-09-30:
-      built with unit tests (tools/geonodes-tests.sh, 90 pass); examples in Assets/GeometryNodes/Examples and
-      GeometryNodesExamples.unity. Awaiting Majeric's look.
-    - **42e. Trim Curve node** [fixed] (Majeric, 2026-09-30): Keeps a curve between two factors or lengths.
-      2026-09-30: built with unit tests (tools/geonodes-tests.sh, 90 pass); examples in Assets/GeometryNodes/Examples
-      and GeometryNodesExamples.unity. Awaiting Majeric's look.
-    - **42f. Reverse Curve node** [fixed] (Majeric, 2026-09-30): Reverses the direction of curves. 2026-09-30: built
-      with unit tests (tools/geonodes-tests.sh, 90 pass); examples in Assets/GeometryNodes/Examples and
-      GeometryNodesExamples.unity. Awaiting Majeric's look.
 
 43. **Geometry Nodes: town building (Fair Weather and Humble Abode)** (Majeric, 2026-09-30): Category. Majeric
     (2026-09-30): 'continue to build up the city geometry nodes to align with the city building that we're doing in
@@ -520,160 +273,240 @@ top. Order is by priority (the user can move anything up). Done items move to th
     networks, parcels and props, and Humble Abode's settlements, abandonment and ruins. Survey of the generators:
     storey 3.5 m, slab 0.5 m, glass inset 0.2 m, rails 1.05-1.1 m; path widths 2.5-6 m; lamps 0.8 m off the edge every
     22-70 m.
-    - **43a. Footprint node** [fixed] (Majeric, 2026-09-30): Building/Footprint: the grammar's rounded rect, circle,
-      superellipse, capsule and band (crescent) outlines as a cyclic curve. 2026-09-30: built with tests
-      (GeometryBuildingTests.cs); Terraced Tower in the examples scene. Awaiting Majeric's look.
-    - **43b. Floors node** [fixed] (Majeric, 2026-09-30): Building/Floors: per floor a bullnose slab rim standing
-      proud, a spandrel and set-in glass; roof rim; balconies with glass railings; outputs roof height, roof outline
-      and a glass selection. 2026-09-30: built with tests (GeometryBuildingTests.cs); Terraced Tower in the examples
-      scene. Awaiting Majeric's look. Trim fix (2026-09-30, Majeric's screenshot of torn rims from below):
-      PrismWriter.Rim left the ledges between its three bands and every rim's underside open, so you saw into the
-      building. Rims are now closed solids, the spandrel-to-glass sill is closed and balcony railings are two-faced
-      panels standing on the deck. Test RimsAreClosedSolidsAndBuildingsShowNoInside: rays from all angles never meet a
-      back face (the old rims: ~240 of 50k). Awaiting Majeric's look.
-    - **43c. Example: terraced tower** [fixed] (Majeric, 2026-09-30): Tiers of floors on a superellipse, each
-      shrinking, drifting back and turning, with a planted terrace ring (Repeat body). 2026-09-30: built with tests
-      (GeometryBuildingTests.cs); Terraced Tower in the examples scene. Awaiting Majeric's look.
-    - **43d. Roof gardens and tower crowns** [fixed] (Majeric, 2026-09-30): The grammar's roof garden (green tray
-      inset 0.4 m in a white parapet, hedge blocks) and the three tower crowns. *2026-09-30:* Building/Roof Garden
-      (Garden: green tray 0.25 m, 0.4 m in, white parapet, hedge block; Terrace: 0.3 m tray, two-faced 1.05 m glass
-      railing, Plants every 4.2 m 1.6 m in) and Building/Crown (Disc, Planted, Rings with spire), both on Floors'
-      Roof, with Plants points (size 1-3) and Top. Nodes/Building/RoofNodes.cs. Example: Roof Gardens and Crowns plot
-      (five buildings on foundations, shrubs on the planting spots). Tests in GeometryRoofTests.cs. Awaiting Majeric's
-      look.
-    - **43e. Doors** [fixed] (Majeric, 2026-09-30): A 1.8 x 2.5 m glass door under a white frame and canopy on the
-      footprint's front-most point, or every N m along a front (12 m shops, 18 m city, 8 m houses). *2026-09-30:*
-      Building/Doors (Nodes/Building/DoorsNode.cs): a 1.8 x 2.5 m dark glass door (a thin closed leaf) under a white
-      frame and canopy, 0.4 m out from the footprint. Front: at the point furthest towards Front (the middle of a flat
-      front edge); Along Front: every Spacing along the runs of the outline facing Front (12 m shops, 18 m city, 8 m
-      houses). Doors output: a point at each door's foot facing out, for paths. Example: Doors plot (a crescent of
-      shops, a row of houses, a tower). Tests in GeometryDoorsTests.cs. Awaiting Majeric's look.
-    - **43f. The other grammar forms as examples** (Majeric, 2026-09-30): Disc tower, glass tower, needle with saucer,
-      dome on a glass drum, curved block and crescent stepping back per floor with terrace strips, villa with a turned
-      upper volume, terrace row with fins. *2026-09-30:* Partly done: Grammar Forms plot (ExampleGraphs.GrammarForms)
-      builds the needle (0.6 scale), the glass dome on its drum with a door, the villa with a turned upper volume and
-      roof garden, and the crescent stepping back per floor with garden strips, from the building nodes and plain
-      meshes. Still to do: disc tower, glass tower (twisting tiers), terrace row with fins; they want a tier-stacking
-      node rather than hand-made graphs. Test GrammarFormsExampleBuildsTheNeedleDomeVillaAndCrescent.
-    - **43g. Way sweep node** [fixed] (Majeric, 2026-09-30): Ground paths (0.1 m deck, 0.25 m bevel, round ends) and
-      raised ways (0.5 m deck, 1.1 m glass railings, cap rail, round landings at turns over 45 degrees, piers every
-      12-15 m sliding up to 4 m off other ways). *2026-09-30:* Town/Way node (Nodes/Town/WayNode.cs). Ground mode: 0.1
-      m deck with a 0.25 m bevel following the Ground mesh (or the scene's colliders), round ends, a closed solid.
-      Raised mode: 0.5 m deck Height above the curve, 1.1 m glass railings with a metal cap rail, round landings at
-      turns over 45 degrees and where an end meets another way, square piers every Pier Spacing, slid up to 4 m off
-      Keep Clear curves. Union (on by default) makes decks and landings one solid (Mesh/Boolean's Csg) and cuts
-      railings where another way's walking space crosses them, so a joining skywalk meets an opening. Example: Ways
-      plot (rolling ground). Tests in GeometryTownTests.cs. Awaiting Majeric's look.
-    - **43h. Stairs node** [fixed] (Majeric, 2026-09-30): Flights between two heights along a way, 0.18 m risers, 2.5
-      m wide. *2026-09-30:* Town/Stairs (Nodes/Town/StairsNode.cs): along a curve whose points carry the heights; each
-      rising or falling segment is a flight of closed tread slabs with risers of at most 0.18 m, a level segment a
-      landing; 0.12 m concrete stringers from 0.3 m under to 1 m over the pitch line; 2.5 m wide. Example: Stairs plot
-      (a 6 m skywalk ending in two flights and a landing). Tests in GeometryStairsTests.cs. Awaiting Majeric's look.
-    - **43i. Along-way placement node** [fixed] (Majeric, 2026-09-30): Points along a way at a spacing, offset from
-      its edge, alternating sides, skipping every Nth: lamps, benches with bins, hedges, street trees. *2026-09-30:*
-      Town/Along Way node (Nodes/Town/AlongWayNode.cs): points every Spacing (first half a spacing in), Offset beyond
-      the way's edge, Alternate/Both/Left/Right, Skip Every N, kept Clearance off Keep Clear curves; each faces the
-      way (rotation) and carries side and index; Ground or Raised heights like Town/Way. Example: Along a Way plot
-      (lamps with real Point Lights every 22 m, a bench and bin, hedges with gaps, street trees). Tests in
-      GeometryAlongWayTests.cs. Awaiting Majeric's look.
-    - **43j. Plots along a way** [fixed] (Majeric, 2026-09-30): Humble Abode's FillAlong and Fair Weather's suburb
-      lots: plots set back from a way with gaps, rejected on steep ground, overlap or way clearance. *2026-09-30:*
-      Town/Plots Along Way (Nodes/Town/PlotsAlongWayNode.cs): FillAlong's walk: from a random 2-12 m in, Length x
-      Depth plots Setback beyond the way's edge on one side or both, a random Gap after each; refused (walk on 5 m)
-      where the ground rises more than Max Rise (4.5 m) across it, where it overlaps a placed plot, or within a way's
-      half width + 1.5 m (its own ways and Keep Clear). Outputs Plots as regions for For Each Region and Centres
-      facing the way. Example: Plots Along a Way plot (a lane, a steep bank on the south where plots are refused, a
-      two-floor house with roof garden on its foundation on each plot). Tests in GeometryPlotsTests.cs. Awaiting
-      Majeric's look.
-    - **43k. Land-use regions** (Majeric, 2026-09-30): Voronoi with Lloyd relaxation and use tagging (city, suburb,
-      farmland, forest...) by growth through neighbours.
-    - **43l. Abandonment** (Majeric, 2026-09-30): Humble Abode's worn towns: 2 m paving slabs clean, mossy or missing
-      by noise, dark windows, only a few real lights, lawns gone to meadow. *2026-09-30:* Partly done: Town/Worn
-      Paving (Nodes/Town/WornPavingNode.cs): a way in 2 m slabs, two strips (three over 4 m), each clean, mossy or
-      gone by noise as SettlementBuild.Paving, edges first, Wear to age it further; slab tops 0.08 m over the ground;
-      Tufts points in the cracks. Example: Abandoned Lane plot (worn paving, grass tufts, houses with dark glass on
-      plots, lamp posts with about one in four still lit via Random Value + Separate Geometry). Tests in
-      GeometryAbandonedTests.cs. Not done: windows that light at night (the node meshes have no night-lighting
-      channel), lawns gone to meadow. Awaiting Majeric's look.
-    - **43m. Ruins** [fixed] (Majeric, 2026-09-30): Foundations with broken walls, tower stumps broken at uneven
-      heights, colonnades with fallen columns, long walls, rubble, mossed tops. *2026-09-30:* Town/Ruin Wall
-      (Nodes/Town/RuinWallNode.cs), LandmarkRuins' walls: closed stone blocks about 1.6 m long from 0.5 m under the
-      ground, tops wandering up to Max Height, gaps, mossed tops; on a footprint outline a foundation; Break Tower on
-      a 12-sided circle gives a stump broken high on one side, low on the other, with a doorway; Rubble points (beside
-      gaps, on a tower's low side). Example: Ruins plot (foundation, long wall, tower stump, fallen blocks). Tests in
-      GeometryRuinsTests.cs. Not done: the colonnade with fallen columns and paved floors inside foundations. Awaiting
-      Majeric's look.
-    - **43n. Example: stewardship post** (Majeric, 2026-09-30): A single-storey villa with a real lamp over the door
-      and a weather mast, seed dome or sunflower solar heads, in a 25-36 m clearing.
-    - **43o. Far level of detail for building nodes** (Majeric, 2026-09-30): The grammar's far version: every other
-      outline point, one band per rim, no railings or undersides.
-    - **43p. Foundation node** [fixed] (Majeric, 2026-09-30): Majeric (2026-09-30): 'this to work with the planets and
-      the unity terrain ... foundation should go from the high point to the low point.' Building/Foundation samples
-      ground (graph mesh, or scene colliders via the renderer's transform), outputs Base Height and a stone plinth.
-      2026-09-30: built with 4 tests (tilted mesh, a real Unity Terrain, a sphere planet on its side, the example);
-      Buildings on a Slope in the examples scene. Awaiting Majeric's look.
-    - **43q. Named Point node (anchors for game code)** (Majeric, 2026-09-30): From the ship agent: graph output has
-      no named empties, so game code can't find anchors (seats, door zones, ladder top). A node that outputs named
-      transforms, built as child GameObjects, would let the ship graph replace Space Ship.prefab's model.
-    - **43r. Way node: open railings where stairs meet a skywalk** (Majeric, 2026-09-30): From the city agent
-      (2026-09-30): skywalk stairs still meet the skywalk's glass railing unless they start at its open end; Town/Way
-      should open its railing where a Stairs flight joins, as it does for joining ways.
-    - **43s. Way node: colliders so ways can be walked on** (Majeric, 2026-09-30): From the city agent (2026-09-30):
-      Town/Way builds no colliders yet, so decks, landings and stairs can't be walked on; add box colliders per deck
-      segment and landing (the house style).
-    - **43t. Example: Hill Town (a small complete town on deformed terrain)** [fixed] (Majeric, 2026-09-30): Majeric
-      (2026-09-30): 'a small but complete city example that uses a deformed terrain.' ExampleGraphs.HillTown on the
-      Hill Town plot (rolling ground rising 1 in 10 east with a steep knoll): main path and two branches following the
-      ground, unioned; Plots Along Way (new Area input keeps plots inside the 50 m plot) refused on steep ground, so
-      the knoll stays wild; houses fitted in their plots (Footprint's new Plot input) on Foundations that find the
-      Unity Terrain, 1-3 floors, roof garden or planted crown, doors facing the nearest path (Doors' new Face Towards
-      input); lamps with real lights, a bench and street trees along the main path; shrubs dropped onto the terrain,
-      off paths and plots. Test HillTownStandsOnItsTerrainWithNothingOnThePaths on a copy of the plot's terrain
-      (GeometryNodesExamples.PlotTerrainData). Awaiting Majeric's look.
-    - **43u. Hill Town: a mix of building forms** (Majeric, 2026-09-30): Seen in the 2026-09-30 screenshots: all nine
-      Hill Town houses are the same blue-glass rounded tower, so it reads as a cluster of towers. Mix in villas,
-      terrace rows and low curved blocks (the Grammar Forms) by plot size and slope.
 
 39. **Geometry Nodes: zones, collections and lights** (Majeric, 2026-09-30): Category. Loops, picking from sets of
     models, and real lamps.
-    - **39a. Repeat node** [fixed] (Majeric, 2026-09-30): Runs a node group N times feeding its geometry back in, with
-      the iteration index, for terraces and floors. 2026-09-30: built with unit tests (tools/geonodes-tests.sh, 90
-      pass); examples in Assets/GeometryNodes/Examples and GeometryNodesExamples.unity. Awaiting Majeric's look.
-    - **39b. Collection Info node** [fixed] (Majeric, 2026-09-30): A set of objects (CC0 pack models) as instances,
-      for Instance on Points' Pick Instance with a weighted random choice. 2026-09-30: built with unit tests
-      (tools/geonodes-tests.sh, 90 pass); examples in Assets/GeometryNodes/Examples and GeometryNodesExamples.unity.
-      Awaiting Majeric's look.
-    - **39c. Point Light node** [fixed] (Majeric, 2026-09-30): Adds a real point light (colour, range, intensity) to
-      the geometry, built as a Light by GeometryOutput, so lamps from a graph are real light sources. 2026-09-30:
-      built with unit tests (tools/geonodes-tests.sh, 90 pass); examples in Assets/GeometryNodes/Examples and
-      GeometryNodesExamples.unity. Awaiting Majeric's look.
 
 40. **Geometry Nodes: mesh operations** (Majeric, 2026-09-30): Category. Cutting and softening meshes.
-    - **40a. Boolean node** [fixed] (Majeric, 2026-09-30): Union, difference and intersect of meshes. Majeric
-      (2026-09-30): hoping it fixes the skywalk pathing problems (joining overlapping walkways and decks cleanly).
-      Also windows and ruin breaks. 2026-09-30: built with unit tests (tools/geonodes-tests.sh, 90 pass); examples in
-      Assets/GeometryNodes/Examples and GeometryNodesExamples.unity. Awaiting Majeric's look. *2026-09-30:* Boolean is
-      BSP CSG (Nodes/Modelling/Csg.cs): unions of box-like decks come out closed with one merged coplanar top (no
-      z-fighting); keep inputs low-poly (cost grows with faces squared). Not yet applied to Fair Weather's skywalks:
-      that's the next step to test Majeric's pathing hope.
-    - **40b. Bevel node** [fixed] (Majeric, 2026-09-30): Chamfers edges (needs an edge domain) to soften the white
-      curved buildings. 2026-09-30: built with unit tests (tools/geonodes-tests.sh, 90 pass); examples in
-      Assets/GeometryNodes/Examples and GeometryNodesExamples.unity. Awaiting Majeric's look. *2026-09-30:* Bevel
-      bevels every edge (no angle limit or edge selection yet); single width.
 
 41. **Geometry Nodes: performance** (Majeric, 2026-09-30): Category. Not nodes; Majeric chose nodes only for the first
     run (2026-09-30). Bake to prefab is item 36b.
-    - **41a. GPU-instanced output** (Majeric, 2026-09-30): Draw big scatters with GPU instancing instead of a
-      GameObject per instance.
-    - **41b. Levels of detail** (Majeric, 2026-09-30): Lower-detail versions of graph output for distance.
-    - **41c. Evaluate off the main thread** (Majeric, 2026-09-30): Evaluate graphs on a worker thread and build meshes
-      on the main thread, so a big graph doesn't hitch.
-    - **41d. Cache the parts of a graph a slider doesn't change** (Majeric, 2026-09-30): 2026-09-30: the ship graph
-      builds in about 51 ms (Booleans 18 ms: the console cut, the door opening, the nose floor). Moving one slider
-      rebuilds everything. Keep each node's outputs between evaluations while its inputs don't depend on the graph's
-      parameters (and it doesn't read the world: Physics Raycast, Foundation with no Ground, Object Info), cleared
-      when the graph changes; then a slider move rebuilds only what depends on it. The ship's timing test was raised
-      from 50 to 60 ms until this is done.
+
+- **Geometry Nodes: tag the faces each node group makes, and split them into named parts** (Majeric, 2026-09-30):
+  Majeric's wish: identify the mesh made by a particular compound node. Each Node Group stamps a face attribute 'part'
+  with its label; the renderer builds one child GameObject per part, named after it, so a part such as the iris blades
+  or a ladder section can be selected, inspected and animated with transforms instead of re-evaluating the graph every
+  frame.
+
+- **Live colours through a palette (only if colours change in play)** (Majeric, 2026-09-30): Conditional: do this only
+  when something needs a baked model's colours to change while the game runs (player ship customisation, say). Until
+  then every colour input bakes as a constant vertex colour. Design: at bake, each face painted straight from a colour
+  input records its palette slot in a spare vertex channel; the material holds the palette; the HumbleAbode/Structure
+  shader colours slotted faces from the palette; the renderer sets it per instance with a MaterialPropertyBlock (no
+  mesh change, one draw call). The shader is shared, so check Fair Weather, Humble Abode and the ship's cabin after.
+  Colours mixed by nodes before painting can't be slotted and stay baked.
+
+- **Terrain decoration redone in Geometry Nodes: what we would swap out** (Majeric, 2026-10-01): Majeric asked for
+  everything we'd have to swap out and replace to do all terrain decoration in Geometry Nodes. From a survey of the
+  code (2026-10-01). The children list each system (what it does today, where) and the framework pieces the graphs
+  would need first. Couplings to keep: Humble Abode's plants use Fair Weather's prototype library;
+  WildScatter.Exclusions clearings; TerrainHoles; the start-up order (elevator site, PilotTown, settlements and pads,
+  wild); Fair Weather's byte-identical regeneration and append-only Prototypes.asset and LandUse enum; lookups by name
+  or type (LandingPadMarker, Dock colliders, PilotTown.Instance, SettlementStreamer.Instance, FairWeatherTown.RegionAt
+  for the HUD, PadTarget); everything parented to its moving body. Decided (Majeric, 2026-10-01): forests are placed
+  by Kerr's seeding (Terrain/Kerr Seeding, see the Kerr Forest example). Priority pass with Majeric (2026-10-01):
+  rule: each decoration port comes with its edit-mode tests (density, clearings, slopes, budgets, determinism).
+  Constraints folded in from td-fw-dependants: LandingPadMarker in Elysium.fbx (GameSetUp, TestSites); cats' spots on
+  the ring (they land on whatever is there); FairWeatherBudget; Editor/FairWeatherReview renders; PhysicsTests
+  fair-weather-pad landings and pad solids; PlayerSounds picks footsteps by FairWeatherTerrain / Terrain Mesh. And
+  from td-cats-and-sites: Cats land on the first ray hit (roof, canopy or ground) about 2 s after start, so they
+  depend on decoration being built by then; TestSites depends on PilotTown.Instance, SettlementStreamer.Instance,
+  LandingPadMarker and land-use names. Graph decoration must keep these names (anchors) and timings. Majeric's design
+  principle (2026-10-01): every place has a hero item that answers 'why am I here?': an unusual tree in a forest, a
+  stand-out building in a city. Each decoration port picks one on purpose (a Geometry Nodes 'hero' choice: the oldest,
+  highest or most central candidate, given a special asset), e.g. Kerr seeding's first, oldest tree grown into a
+  landmark. Majeric (2026-10-02): replacing Fair Weather's and Humble Abode's decoration with the new landscape
+  generation model is the plan. The Geometry Nodes landscape scene (Assets/GeometryNodes/Landscape,
+  LandscapeGraphs*.cs) is the model to port from: places and biomes as graph hierarchies, building graphs on plots
+  (homes, civic, village, town, landmarks), Kerr-seeded woods with a species per region, keep-clear zones, named and
+  selectable output, levels of detail, bakes. Already built and reusable: every building, prop, plant and tree graph;
+  what's left is mostly the framework items here (streaming per cell, planet and ring frames, holes, colliders at
+  scale).
+  - **td-streaming. Framework: streaming graph evaluation per cell, within a frame budget** (Majeric, 2026-10-01):
+    WildScatter, settlements, pads and landmarks build cells as the player approaches and drop them past a distance,
+    under 1-10 ms per frame. Graphs need: evaluate for one cell (seeded per cell), spread over frames, cancel, drop;
+    the pose plan's flattening may help. Also evaluation on worker threads (settlement layout and grading run off the
+    main thread today): check the evaluator and nodes are thread safe.
+  - **td-planet-frame. Framework: planet and habitat frames, cells and height read-back** (Majeric, 2026-10-01):
+    Decoration works in cube-sphere cells (Humble Abode) and ring coordinates s, a, h (Fair Weather
+    RingSpace/StripSpace), reads heights back from EarthHeight.compute, and raycasts the planet's MeshCollider so
+    holes grow nothing. Nodes: cube-sphere cell points, ring/strip space, planet height and slope fields (GPU
+    read-back), climate and land-use lookups.
+  - **td-holes-exclusions. Framework: terrain holes and clearings as nodes** (Majeric, 2026-10-01): TerrainHoles
+    (gnomonic rectangles; CelestialBodyGenerator drops near-mesh and collider triangles, re-bakes the collider on a
+    job) and WildScatter.Exclusions (clearings from the elevator, settlements, posts). Graph equivalents: a Cut
+    Terrain Hole output and a shared exclusion region the scatter nodes respect.
+  - **td-colliders-at-scale. Framework: colliders at scale** (Majeric, 2026-10-01): Per-chunk MeshColliders baked on
+    jobs, convex pad wedges, trunk capsules only within 70-110 m of the player or ship. Graph colliders today are
+    built eagerly on the main thread. Need: near-only colliders for instances, job-baked mesh colliders, chunked
+    collider output.
+  - **td-data-outputs. Framework: graphs that output data, not only meshes** (Majeric, 2026-10-01): Fair Weather saves
+    its generation as JSON, .bytes grids and instance files that the runtime builders read; Humble Abode's land use is
+    LandUse.json. If graphs replace generators but keep the runtime, they need outputs to these formats (or the
+    runtime moves to baked graph output, see td-fw-runtime). Byte-identical regeneration needs fixed seeds per node
+    and stable ordering.
+  - **td-prototype-library. Shared prototype library out of Fair Weather** (Majeric, 2026-10-01):
+    FairWeatherInstances.prototypes (Generated/FairWeather/Prototypes.asset, baked by PrototypeBaker from the
+    Quaternius CC0 packs) is also used by Humble Abode's WildScatter and SettlementStreamer, found with
+    FindAnyObjectByType<FairWeatherInstances>, so the planet depends on the habitat's prefab. Make it a standalone
+    asset the graphs (and both spaces) reference. Append-only while trees.bytes stores indices. Priority pass with
+    Majeric (2026-10-01): soon.
+  - **td-fw-generator. Fair Weather: the generator (8 nodes) as graphs** (Majeric, 2026-10-01): Editor/Generation
+    (GenGraph): LandUse, Terrain, Network (transit, streets, paths, skywalks), Parcel (places, cities, suburbs,
+    country), Building, Ecology (with PrototypeBaker), Prop, Validation. About 80 s per run; 96 chunks, 2 m cells.
+    Must regenerate byte for byte (shared random stream order inside a node; new work in new layers). Large: the
+    Garden City and Plots examples are a start. Priority pass with Majeric (2026-10-01): Majeric: "I really want to do
+    this. I believe geometry nodes will genuinely add the polish that Fair Weather is lacking."
+  - **td-fw-runtime. Fair Weather: runtime builders from baked graph output** (Majeric, 2026-10-01):
+    FairWeatherTerrain (chunk meshes, 4-level LODGroup, MeshCollider, FairWeather/Terrain shader), FairWeatherPaths
+    (swept decks, no collider), FairWeatherStructures (monorail, stations, bridges, skywalks, pads with convex wedge
+    solids, ChunkLod past 1 km), FairWeatherTown (TownGrammar buildings and props, merged per chunk; also sets the
+    structure shader's night and sun globals; RegionAt for the HUD). Helpers MeshKit, ChunkLod, TownGrammar*.
+  - **td-fw-instances. Fair Weather: trees and undergrowth** (Majeric, 2026-10-01): FairWeatherInstances draws
+    trees.bytes and undergrowth.bytes (per chunk, prototype indices) by GPU instancing: near within 320 m, stand-ins
+    beyond, HLOD canopy per far chunk, none past 3.4 km, shadows within 160 m, trunk capsules within 110 m. Needs
+    td-gpu-instances and td-prototype-library.
+  - **td-fw-lamps. Fair Weather: street lamps** (Majeric, 2026-10-01): StreetLamps.cs: 192 lamps on both canal banks
+    46 m out, StreetLamp.fbx, capsule colliders, photocells, real Lights within 700 m and glow quads beyond
+    (LampGlow.shader). Separate from the generator's emissive prop lamps; Editor/FairWeatherGardens.cs hard-codes the
+    46 m.
+  - **td-ha-landuse. Humble Abode: land use and climate as graph inputs** (Majeric, 2026-10-01): LandUseBaker (editor:
+    GPU heights, about 2,000 Voronoi regions by Fibonacci spiral and Lloyd, labels, place names) writes
+    Resources/HumbleAbode/LandUse.json, read at runtime via LandUseMap.At(dir). Climate.cs: bands at 15/35/55/66
+    degrees, 6 degrees colder per 100 m, wetness from the sea. Nodes to read both (or regenerate them in a graph; the
+    LandUse enum is append-only).
+  - **td-ha-wild. Humble Abode: the wild (trees, bushes, rocks, ground plants)** (Majeric, 2026-10-01): WildScatter,
+    WildCell, WildCatalogue, WildSettings: runtime only, about 100 m cube-sphere cells to 1.3 km at 1.5 ms per frame,
+    raycast candidates, trees on a jittered grid a crown apart, others clear of trunks, by climate, land use and wood
+    noise. Levels: trees 220 m, stand-ins 1.3 km, small things 110/380 m, ground plants 70 m, shadows 150 m, nothing
+    above 1.5 km altitude; about 0.3M triangles and 45 draw calls; capsules within 70 m. Waits for the elevator. Needs
+    td-gpu-instances, td-streaming, td-planet-frame, td-holes-exclusions. Kerr seeding (Majeric's example) is a
+    candidate for its placement. Majeric (2026-10-01): Kerr's seeding is the way to go for forests ('it looks really
+    good'). Use Terrain/Kerr Seeding for the wild's tree placement (stands that grow and join), with the climate,
+    land-use and slope rules as its Can Grow field. Priority pass with Majeric (2026-10-01): the next big piece of
+    decoration work: the wild placed by Kerr seeding, with the planet-frame and streaming nodes it needs
+    (td-planet-frame, td-streaming).
+  - **td-ha-pilot-town. Humble Abode: PilotTown** (Majeric, 2026-10-01): PilotTown, PatchFrame, PatchGround: the
+    hand-made patch beside the elevator base (6 grammar buildings, props, 9 real lamps), heights read back onto a 2 m
+    grid and graded, fine ground mesh and collider, a TerrainHoles cut, blended edge. TestSites humble-abode-town and
+    the ladder test use it; SettlementStreamer waits for it. Known hitch when cutting the hole.
+  - **td-ha-settlements. Humble Abode: villages, towns and cities** (Majeric, 2026-10-01): SettlementStreamer,
+    Settlement, SettlementLayout, SettlementBuild, Appear: one patch per built region seeded from its name; height
+    read-back over frames; layout, grading, TownGrammar buildings, worn paving, plants and pads on a worker; meshes in
+    pieces, colliders baked on jobs, holes cut. Abandoned look (dark windows, few lamps, mossy slabs). Streaming radii
+    1.8-4.5 km; under 10 ms per main-thread step; up to 1.3M triangles for a city; fades in with _Appear. The Hill
+    Town, Abandoned Lane and Garden City examples cover parts.
+  - **td-ha-pads. Humble Abode: landing pads** (Majeric, 2026-10-01): LandingPads: planned on a worker from the coarse
+    mesh, one per place on flat dry ground at its edge, kept 230 m from built regions, 180 m from posts, 200 m from
+    the elevator, 420 m apart, radius 15 m; built as Settlement patches (kit deck and box colliders); PadTarget makes
+    each a HUD target; TestSites pad-<place>.
+  - **td-ha-landmarks. Humble Abode: stewardship posts and ruins** (Majeric, 2026-10-01): LandmarkBuilder,
+    LandmarkPosts, LandmarkRuins, LandmarkShapes, LandmarkGround: posts (a grammar villa with a door lamp, plus a
+    weather mast, seed station or solar flowers) and ruins (foundations, broken towers, columns, walls, rubble; no
+    holes, the wild grows among them). Within 3 km at 1 ms per frame; box colliders. The Ruined Wall and Abandoned
+    Lane examples are a start.
+  - **td-ha-ground-colour. Humble Abode: ground colour and far-view town overlay** (Majeric, 2026-10-01): Ground
+    colour is the planet's Earth shader (EarthShading.compute); the planned climate tint and far-view town overlay
+    aren't built. Decide whether graphs feed them (a baked colour field) or they stay in the shader.
+  - **td-elevator-base. Space elevator base and site** (Majeric, 2026-10-01): SpaceElevator.FindSite (72 equator rays,
+    highest flat dry land) and its code-built base, ramp, stations and ribbon with mesh and box colliders and
+    triggers. Read by WildScatter's clearing, PilotTown, LandingPads, TestSites elevator-base and elevator-dock, and
+    PhysicsTests (Dock colliders by name). Port last, if at all. Priority pass with Majeric (2026-10-01): kept for
+    later.
+  - **td-unused-art. Unused art and prefabs** (Majeric, 2026-10-01): Assets/Prefabs/Tree1, Tree2, Rock1, Rock2 are
+    referenced by nothing; CC0 packs with no code references (Nature pack vol.3, textured_stylized_trees, Molten Maps,
+    scifi_lab). Check with Majeric before removing. Priority pass with Majeric (2026-10-01): keep the unused prefabs
+    and art packs for now.
+
+- **Landscape: soft biome borders** (2026-10-01): The landscape test scene's ground changes biome at hard Voronoi
+  edges (one splat layer per cell, no blend), and plants stop at the same line. Blend the splat over ~10 m and let
+  Biome Cells thin points near a border so neighbouring biomes interleave.
+
+- **Landscape city: reach Majeric's city visual target** (Majeric, 2026-10-01): Majeric's city target
+  (Temp/city-reference.webp, 2026-10-01): white-and-blue curved terraced towers overflowing with planting, a needle
+  and a ribbed glass dome as heroes, a fountain plaza at the heart, red cycle lanes beside the walks, a cyan tram on a
+  ring, skywalks between towers, solar panels and pergolas on roofs, vines down the facades, wind turbines, trees
+  everywhere. Pieces as children.
+  - **land-city-greenery. Planting on and round the buildings** (2026-10-01): Vines down the facades, shrubs and
+    flowers on every terrace edge and roof, blossom trees (pink, white) among the street trees, planters in the
+    plazas; far denser than now. *2026-10-02:* Graphs ready for wiring: City/Facade Vines (Curve = a roof or balcony
+    outline, Height, Offset, Length, Spacing), City/Blossom Tree and White Blossom Tree (Height), City/Roof Planting
+    (Plants points from Roof Garden/Crown).
+  - **land-city-roofs. Solar panels, pergolas and cafes on roofs and terraces** (2026-10-01): Tilted solar arrays on
+    roofs, timber pergolas with tables and umbrellas on terraces and at street level, as in the reference.
+    *2026-10-02:* Graphs ready for wiring: City/Roof Solar Array and City/Roof Cafe (Width, Depth to fit a roof,
+    centred, y = 0 the roof).
+  - **land-city-plaza. A fountain plaza at the city's heart** (2026-10-01): The needle stands in a paved plaza with a
+    round fountain, benches, planters and lamps; the spokes lead into it. *2026-10-02:* Graph ready for wiring:
+    City/Fountain Plaza (Radius; civic Fountain, six benches, planters, four blossom trees, four real lamps). Replaces
+    the city's lone Fountain plot at its heart.
+  - **land-city-transit. Cycle lanes, a tram and skywalks** (2026-10-01): Red cycle lanes alongside the walks; a cyan
+    tram on a ring line (track and stops); glass skywalks between neighbouring towers. Cyan only for transit.
+    *2026-10-02:* Graphs ready for wiring (Assets/GeometryNodes/City, CityGraphs.cs): Tram (2-3 sections by seed,
+    length along z), Tram Track (Curve input; rails' tops CityGraphs.RailTop above it), Tram Stop (16 m platform,
+    track side +z, real lamp), Cycle Lane (Curve, Offset, Width), Skywalk (Start, End, Width, optional Ground). Tests
+    in GeometryCityContentTests.cs. Majeric (2026-10-02): still no skywalks in the city. Cycle lanes and the tram
+    exist; skywalks are the part left, best laid in the shared way network (gn-way-network). 2026-10-02: skywalks
+    built (four, beside alternate spokes from the core over the tram boulevard, stairs at both ends); shuttle stops
+    moved beyond the cycle lane. Awaiting Majeric's look.
+  - **land-city-turbines. Wind turbines on the heights** (2026-10-01): A few tall white wind turbines on the city's
+    edge and on tower roofs. *2026-10-02:* Graph ready for wiring: City/Wind Turbine (Seed sets hub height 32-38 m and
+    turns the rotor; rotor faces +z).
+
+- **Landscape test scene: feature complete against Fair Weather and Humble Abode** (Majeric, 2026-10-01): Audit
+  2026-10-01 of Fair Weather's and Humble Abode's decorative elements against the Geometry Nodes landscape scene
+  (Assets/GeometryNodes/Landscape). The gaps worth doing, as children; the city's visual target is land-city-target,
+  speed is gn-biome-cells-speed. Majeric's mandate (2026-10-01): everything in the landscape scene except the water
+  and the terrain is built with Geometry Nodes. Gaps against it: the path layouts (computed in C# and pasted as point
+  lists), the places' sites (C# constants), field crops (LandscapeMap.Field, shared with the terrain), and possibly
+  the code-heavy nodes (Plant/Tree, Cob House, Wind Tower).
+  - **land-building-planting. Planting on and round buildings** (2026-10-01): Fill the roof and terrace planting spots
+    with small trees and shrubs as both worlds do (now bushes only); gardens gone wild behind houses (shrubs, tufts, a
+    fruit tree or two); blossom trees. *2026-10-02:* Graphs ready for wiring: City/Garden Gone Wild (For Each Region
+    body: Region, Seed), City/Roof Planting (Plants points with size 1-3: shrub, flowering shrub, small tree), Blossom
+    Trees.
+  - **land-water. Water's edge and water features** (2026-10-01): The sea and lake are flat planes: shore treatment, a
+    lake shore path with willows, boats moored and sailing, a boathouse with its jetty, a waterfall from the mountains
+    into the lake, perhaps an island. *2026-10-02:* Graphs ready for wiring (Assets/GeometryNodes/Water,
+    WaterGraphs.cs): Waterfall (Start lip, End landing, Width), Jetty (Length, Width; out along +z from the shore, y =
+    0 the water), Moored Boats (shore Curve, Offset, Spacing), Island (Radius), Shore Pebbles (Curve, Width, Spacing).
+    Tests in GeometryWaterTests.cs.
+  - **land-biome-heroes. A hero item for every biome** (2026-10-01): Places have theirs; the wild doesn't yet, beyond
+    the forests' elder oaks: a summit observatory or lookout for the mountains, a boathouse or island for the lake, a
+    boardwalk in the marsh, a lone great tree on the grassland. *2026-10-02:* Graphs ready for wiring: Water/Marsh
+    Boardwalk (the marsh's hero: Curve, Height, Width; viewing platform at its end), Water/Island (the lake's).
+  - **land-far-detail. Far detail and drawing budget** (2026-10-01): Stand-ins for distant trees (Fair Weather draws
+    full trees to 320 m, stand-ins beyond), far versions of buildings, shadow distance; measure against the
+    performance budgets. *2026-10-02:* Buildings' far versions: LodGraphs.BuildingWithLevels (see 43o); meshes now
+    come in 125 m tiles (gn-chunked-output). Wiring into the landscape is the main session's.
+
+- **One way network decided together (paths, tram, cycle lanes, skywalks)** (Majeric, 2026-10-02): Majeric
+  (2026-10-02): the tram crosses buildings. Ways are laid separately today (spokes and rings, then a tram ring, cycle
+  lanes beside the spokes), and the tram's Keep Clear is only its own track, so plots made from the paths don't know
+  about it. Plan: lay every way of a place into one network first (curves with a kind attribute: path, tram, cycle,
+  skywalk; widths per kind), then derive the plots, keep-clear zones and street furniture from that one network, so
+  nothing is built on any way. Test: no plot face overlaps any way of any kind in the city and town. Majeric
+  (2026-10-02): skywalks must accommodate the tram so they don't intersect it: the network gives each kind its
+  clearance envelope (the tram's height and width), and a skywalk crossing a tram line lifts over it (or the crossing
+  is placed where it can). 2026-10-02, first step: ways carry their own width and kind (WayNode.WidthAttribute 'way
+  width', KindAttribute 'way kind', curve domain; LandscapeGraphs Way() helper). Plots Along Way and Along Way set
+  back from, and keep clear of, every way at its own width (Keep Clear's too). The city's tram now runs down the
+  middle of a 12 m boulevard ring (r 135) with paving either side; districts take the tram line as Ways. Test:
+  PlotsKeepClearOfOtherWaysAtTheirOwnWidths. Still to do: skywalks and cycle lanes as network curves (the Cycle Lane
+  graph offsets internally), the town's ways, and Footprint Exclusion still keeps plants a fixed margin from a way's
+  centre line rather than its edge. 2026-10-02: Majeric saw overlaps (a hedge across a path, a tree and a bench on the
+  cycle lane). Along Way now keeps Clearance off every other curve of its own Curve input (where paths cross or join),
+  and the city's spokes are 9.5 m corridors as ways (path, cycle lane one side, skywalk room the other) so trees,
+  lamps and benches stand beyond the lane. Skywalks: the Skywalk graph (a raised way with stairs at both ends) beside
+  every other spoke from the core out over the tram boulevard, in the network as skywalk ways (plots step back from
+  them: Plots Along Way's new Push Back; piers keep off way edges). Not yet built and looked at (C: full).
+
+- **Junctions and crossings where ways meet** (Majeric, 2026-10-02): Majeric (2026-10-02): where paths intersect, what
+  does it look like? A tram track crossing a path still needs its rails, and the path must be integrated: rails set
+  into the path's paving, the deck continuous, no overlapping decks or z-fighting; path-path junctions merge into one
+  paved patch; cycle lanes stop or cross with markings. Needs the network (gn-way-network) to find crossings
+  (curve-curve intersections with both kinds), then a Junction node that builds each crossing by kinds. Test: at every
+  tram-path crossing there are rails and one deck.
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
@@ -727,7 +560,13 @@ Majeric's direction for what the game becomes. Not yet broken into tasks; each n
   ShipStationsBuilder (old prefab kept as "Space Ship (Lague)"), IrisDoor, Gangplank (fit by rays, 7.0 m at 30 deg on
   the pad), ShipStation seats, cats on Bed_ empties, ShipModules scaffold (startWithAllModules). Defaults chosen:
   belly recess left open, housing overhang kept, kick rails only, tanks as rendered. Left: the stations do nothing
-  yet; airlock cycle (step 5) and module gating (step 7) not started.
+  yet; airlock cycle (step 5) and module gating (step 7) not started. 2026-09-30: Majeric asked for the four stations
+  to be improved: distinct looks and ergonomics in the graph ship now; making them work (screens, buttons, repair
+  puzzles) skipped for now. *2026-09-30:* Graph ship (ShipGraph.cs): the four stations reworked for looks and
+  ergonomics. Desks 0.3 m over the seat with knee room, screens just below the seated eye 0.87 m away and tilted to
+  face it, tray and knobs at the desk's front. Pilot: armrests with a joystick and throttle. Telescope: star chart and
+  an eyepiece arm. Comms: radio stack and a cable to the dish. Engineering: hazard edge and toolbox. Tested by
+  ShipStationsFitTheSeatedCrew and ShipPilotHasControlsAtHand; awaiting Majeric's look.
 - **Ship upgrades as puzzle rewards** (Majeric, 2026-09-28): The ship starts basic and earns its systems: the cruise
   drive's top speed (an upgrade raises it, so how far and how fast you can travel grows with progress: early on the
   outer planets are a long trip), the autopilot (fly-to-target and orbit parking are an upgrade, not a given; the
@@ -752,12 +591,18 @@ Majeric's direction for what the game becomes. Not yet broken into tasks; each n
   show only fully open. SolarArray.openness (0 bud, 1 open) and SolarArray.Fold(open) over foldTime (40 s); the Solar
   Array Workshop has an openness slider and a play-the-fold toggle. The puzzle that drives it is still to design.
 
+### Geometry Nodes
+
+The node graph system, the landscape test scene and the decoration it will drive (Fair Weather, Humble Abode).
+
+- **The astronaut rebuilt with Geometry Nodes** [decided] (Majeric, 2026-09-30): Majeric's idea: rebuild the player's
+  astronaut as a graph, like the ship. Approach: rigid low-poly parts, one per bone of the existing Astronaut_Humanoid
+  skeleton, so the current animations keep working. Needs an output that parents each part to its bone (or writes skin
+  weights for a SkinnedMeshRenderer). Majeric (2026-09-30): rigid parts per bone won't work; not pursuing this
+  approach.
+
 ## Open bugs
 
-- **The player slides out of the ship sideways over the console** [look] (interior side walls added, awaiting test).
-  Possibly the same cause as the cabin bounce fixed 2026-09-27; retest. 2026-09-29: this was on Lague's old cabin,
-  which the new ship replaced; the physics suite's cabin tests (leave the pilot's seat parked, in orbit, travelling;
-  sit at each station) pass. Majeric to say whether it still happens.
 - **The ship doesn't park at the elevator dock when earlier physics tests have run** [bug] (Claude's suggestion,
   2026-09-29): Run alone, 'Dock at the space elevator' parks in about 10 s and the gangplank deploys (7.5 m at 30 deg,
   foot 0.00 m). In the full suite, after the earlier tests, the ship stays unparked for 20 s, sliding 0.09 m/s with
@@ -879,24 +724,746 @@ Majeric's direction for what the game becomes. Not yet broken into tasks; each n
   builds 11 of 13 regions, Orielholm 12 of 16, Sorrelcombe 8 (only one district). The patches of neighbouring regions
   (about 475 m apart) can't all fit with their 50 m edge bands. Merging a city's core and districts into fewer, bigger
   patches would fix it.
-- **Geometry Nodes: Resample Curve drops point attributes** [bug] (2026-09-30): Found 2026-09-30 by the curve-editing
-  agent: Resample Curve loses point attributes such as radius and colour on the points it makes; they should be
-  interpolated like Trim and Fillet do (CurveEditOps).
-- **Geometry Nodes: two undo tests fail now and then** [bug] (2026-09-30): Seen 2026-09-30 with two agents compiling
-  in turn: ClipboardPasteSupportsUndoAndRedo (expected 4 nodes, got 6) and
-  EdgeInsertionConnectsBothSidesAndUndoesTogether (expected 3, got 4) fail on some runs and pass on reruns. They rely
-  on Unity's global undo stack; something else (another agent's editor work, Create Examples) probably leaves undo
-  steps between Undo.IncrementCurrentGroup and PerformUndo. Make them start from Undo.ClearAll or use their own undo
-  group ids.
+- **Physics tests depend on the order they run in** [bug] (2026-10-01): Several physics tests fail in a full run but
+  pass alone, on either ship: walk-out and stations on the graph ship; Humble Abode ladder and hard landing on the
+  real ship. Earlier tests leave the ship docked, parked or moving. Each test should start from its own TestSites site
+  and a reset ship. Priority pass with Majeric (2026-10-01): folded in from phystest-speed: start each physics test
+  from its own TestSites site and a reset ship, so a test's result doesn't depend on the ones before it.
+- **Dock through the airlock: ship drawn in at 1.8 m/s** [bug] (2026-10-01): Fails on the real ship and the graph ship
+  alike (2026-10-01): 'the ship was drawn in at up to 1.81 m/s'. Run alone on the real ship, it got further but the
+  astronaut didn't reach the collar outside the door.
+- **todo.py sometimes fails to write todo.json (OSError 22)** [bug] (2026-10-02): Twice on 2026-10-02 'python
+  tools/todo.py note' (and a Python edit of tools/todo.py) failed with OSError: [Errno 22] Invalid argument opening
+  the file for writing; a retry a moment later worked. Likely another process holding the file at that instant (the
+  To-do window re-reading it every second, an editor or a sync tool). A short retry in save() would hide it; find the
+  holder first.
+- **Way (Raised): cutting stair openings is very slow on long, many-point ways** [bug] (2026-10-02): Found 2026-10-02:
+  the city's skywalks laid on the ground every 3 m (48 points each) took 50 s and made 224k vertices; flat or every 15
+  m they take 0.3 s. Open() cuts each Openings curve out of the whole railing mesh with a Boolean, and the sloped
+  railing faces fragment. Fix: cut only the railing faces near each opening (or build the railings in pieces and leave
+  a gap where an opening arrives). The landscape now samples skywalk lines every 15 m to sidestep it.
+- **ABakeKeepsThePlacesNamesSourcesAndInstancedHolders fails now and then in the full suite** [bug] (2026-10-02):
+  2026-10-02: in a full Geometry Nodes run it failed with Barn 2's baked mesh missing (MeshFilter.sharedMesh null
+  after the prefab bake); run alone, and right after the test before it, it passes. Something earlier in the suite
+  leaves state behind (not found yet). If it fails again, note which tests ran before it.
+
+### Geometry Nodes
+
+The node graph system, the landscape test scene and the decoration it will drive (Fair Weather, Humble Abode).
+
+- **Off-scene renders show a stray pale hill (likely instanced landscape scatter)** [bug] (2026-10-01): The tree
+  lineup render (GeometryNodes.Editor.TreeGraphs.RenderLineup, a temporary additive scene with cam.scene set to it)
+  showed a pale green hill shape behind the trees that isn't in that scene. Likely something drawn with
+  Graphics.DrawMeshInstanced or similar with no camera filter, which shows in every camera. RenderLineup now stands
+  the lineup 20 km out as a workaround (not yet re-rendered). GeometryNodesExamples.Render may have the same problem.
+  Also, the edit-mode lineup looked over-bright (a 0.2 grey ground rendered pale), probably the active scene's
+  ambient; worth checking before judging colours from such renders. ENGINE (2026-10-02): the Geometry Nodes renderer
+  already skips cameras of other scenes (DrawInstances checks cam.scene), and both RenderLineup and
+  GeometryNodesExamples.Render set cam.scene. The likely culprit is FairWeatherInstances (ExecuteAlways, draws its
+  scatter and far tree stand-ins with RenderMeshInstanced into every camera but previews and reflections, with no
+  scene check): a pale green far stand-in fits. Fix for its owner: in FairWeatherInstances.Draw, return when
+  cam.scene.IsValid() && cam.scene != gameObject.scene. Not re-rendered.
+- **Instance on Points reads Unity names, so it runs on the main thread in background evaluations** [bug]
+  (2026-10-02): Found by ENGINE (2026-10-02). Object.name throws off the main thread ('GetName can only be called from
+  the main thread'). InstanceOnPointsNode reads obj.name, r.Mesh.name, r.Prefab.name and group.name, so a worker
+  evaluation catches Unity's exception and runs the node again on the main thread (then always, for that type).
+  Correct but it costs main-thread time on scatter-heavy graphs. Fix: use GeometryGraph.Name for graphs (prepared on
+  the main thread by GraphJob.Start) and read mesh and prefab names through a main-thread snapshot (or
+  MainThread.Require only where a name is needed).
+- **Examples renders show other open scenes** [bug] (2026-10-02): GeometryNodesExamples.Render opens the examples
+  scene additively and renders it with cam.scene set, but whatever another open scene has near the origin (the
+  Landscape scene's city and terrain, 2026-10-02) still draws into the shots, and the open scene's suns light them.
+  The examples agent's render job worked round it by moving the examples scene's roots 40 km off (and switching other
+  scenes' directional lights off) while rendering, then closing the scene without saving; Render could do the same.
+- **Way: GroundSampler has no layer mask** [bug] (2026-10-02): WayNode.GroundSampler casts against every scene
+  collider (mask -1), so ground ways and stairs can land on trees or buildings standing there. RuinWallNode now has
+  its own masked copy (Layer Mask input); GroundSampler (ENGINE's) could read a Layer Mask port the way Ruin Wall
+  does, and Ruin Wall go back to it.
+- **Town Terrace over its triangle budget** [bug] (2026-10-02): TownBuildingsFitTheirPlotsWithinBudgetAndVaryBySeed:
+  Town Terrace seed 3 has 8630 triangles with no windows (budget 8000) and 9078 with the punched windows (2026-10-02).
+  Trim the terrace (its units' outlines, the Row Units band's resolution) or agree a higher budget with Majeric.
 
 ## Done
 
-- 2026-09-30: [awaiting your look] **Geometry Nodes window: the toolbar's graph field keeps the old graph's name**
-  (2026-09-30): Seen 2026-09-30 while grouping: after Load(graph) (double-clicking another asset or opening a group)
-  the ObjectField in the window's toolbar still shows the previously loaded graph (e.g. 'Tower' while editing 'Fence
-  Post'). Load() should set the field's value without notifying. 2026-09-30: Load() now sets the toolbar field without
-  notifying. Awaiting Majeric's look.
-- 2026-09-30: [awaiting your look] **Opening the ship's iris door doesn't always work** (Majeric, 2026-09-29): Majeric
+- 2026-10-02: **Night: window lights and lamp halos** (2026-10-01): Window lights by the default material's uv (lit
+  share, tint), Fair Weather's lamp halo design, a sun that can set to see it. *2026-10-02:* LandscapeDayNight on the
+  sun (Hour slider, optional hours per second in play): the sun's path, colour and the sky's ambient dim with the
+  hour; at night the lamps' real lights switch on and LandscapeStructure.shader (the buildings' material) lights a
+  share of window cells warm, white or cool. Rendered at 19:12 and 21:30. Awaiting Majeric's look. Done 2026-10-02:
+  Verified by Majeric in the To-do window
+- 2026-10-02: **Way node: open railings where stairs meet a skywalk** (Majeric, 2026-09-30): From the city agent
+  (2026-09-30): skywalk stairs still meet the skywalk's glass railing unless they start at its open end; Town/Way
+  should open its railing where a Stairs flight joins, as it does for joining ways. *2026-10-02:* Town/Way has an
+  Openings input: curves at their own heights (a Stairs flight's curve) cut the railing where they arrive, Opening
+  Width wide (0: the way's). Test WayOpensItsRailingWhereStairsArrive. The examples and landscape still need to
+  connect their stairs' curves to it. Awaiting Majeric's look. Done 2026-10-02: Verified by Majeric in the To-do
+  window
+- 2026-10-02: **Ship throws when piloting without a Front Window** (2026-10-01): Found by the ship survey
+  (2026-10-01): Ship.cs called window.SetActive on starting and stopping piloting with no null check, so a ship
+  without a Front Window object threw a null reference. Guarded both. Awaiting Majeric's look. Done 2026-10-02:
+  Verified by Majeric in the To-do window
+- 2026-10-02: **Curve to Mesh swept circle profiles inside-out** (2026-09-30): Majeric saw the ship's struts' normals
+  inverted. Every tube swept from an anticlockwise profile (Curve Circle) faced inward: struts, skid rails, dish legs,
+  anything swept the same way. Curve to Mesh now faces a closed profile outward whichever way it runs (as Blender
+  does). Test CurveToMeshFacesOutWhicheverWayTheProfileRuns. Awaiting Majeric's look. Done 2026-10-02: Verified by
+  Majeric in the To-do window
+- 2026-10-02: **The player slides out of the ship sideways over the console** (interior side walls added, awaiting
+  test). Possibly the same cause as the cabin bounce fixed 2026-09-27; retest. 2026-09-29: this was on Lague's old
+  cabin, which the new ship replaced; the physics suite's cabin tests (leave the pilot's seat parked, in orbit,
+  travelling; sit at each station) pass. Majeric to say whether it still happens. Done 2026-10-02: Verified by Majeric
+  in the To-do window
+- 2026-10-02: **Humble Abode's landmarks** (2026-10-01): Stewardship kits (weather mast with beacon, seed station with
+  dome and silos, sun-tracking solar flower array), landing pads with edge lights, and richer ruins (colonnade with
+  broken and fallen columns, floor slabs, rubble blocks, long walls). *2026-10-02:* Landmarks agent: weather mast,
+  seed station, solar flower array and landing pad at the post; a full ruin site. Awaiting Majeric's look. Done
+  2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Paths between the places** (2026-10-01): Lanes, tracks and trails joining the city, town, village,
+  post and ruins (Fair Weather's way kinds), with footbridges where they cross water and stairs on steep stretches;
+  closes with turning circles. *2026-10-02:* Trails (Quadratic Bezier ways) join the city, town, village, post and
+  ruins, from the Landscape graph's place inputs. Awaiting Majeric's look. Done 2026-10-02: Verified by Majeric in the
+  To-do window
+- 2026-10-02: **Wild ground detail and hedgerows** (2026-10-01): Ferns, stumps, mossy logs and mossy rocks under the
+  woods; reeds along lake margins; rock clusters at mountain feet; treelines and clearings; hedgerows and grass verges
+  between fields; more crops (pumpkins, sunflowers, kale, tomatoes). *2026-10-02:* Ferns, stumps, mossy logs and rocks
+  under the woods, reeds, tussocks, four more crops. Hedgerows and verges between fields still to do. Awaiting
+  Majeric's look. *2026-10-02:* Graph ready for wiring: Water/Hedgerow (Curve = a field edge, Height, Width, Tree
+  Spacing). Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Street furniture and squares** (2026-10-01): Benches with bins, planters, café tables with parasols,
+  kiosks (pods), canopies, shuttle stops, picnic tables, fingerposts, clipped hedges along streets; a paved square
+  with a fountain in the town centre and the city districts (Humble Abode's squares). *2026-10-02:* Halo lamps,
+  benches, hedges, shuttle stops, café tables, market stalls and pergolas; fountain squares in the town and the city.
+  Awaiting Majeric's look. Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **The grammar's other building forms as graphs** (2026-10-01): Missing against Fair Weather/Humble Abode
+  settlements: TerraceRow, MidRise (stepped band), GlassTower/DiscTower, Farmhouse, CivicHall, School, Lab, Pavilion,
+  Fountain, Shelter, Sculpture, Lookout, Observatory, Boathouse, Silo, Shed/SummitHut, Playground, Stand, and the
+  three tower crowns. Build from the examples' method; use them in the districts' mixes as Humble Abode's
+  SettlementLayout picks them. *2026-10-02:* Homes agent: Terrace Row, Mid-Rise, Disc and Glass Towers, Farmhouse,
+  Barn, Shed, Summit Hut, Silo, Greenhouse, three crowns; civic agent: Civic Hall, School, Lab, Pavilion, Fountain,
+  Shelter, Sculpture, Lookout, Observatory, Boathouse, Playground, Sports Stand; all placed in the landscape. Awaiting
+  Majeric's look. Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Walkable: colliders on buildings, paths and props** (2026-10-01): The scene builds with colliders off,
+  so the walker passes through houses and floats over decks. Turn graph colliders on for buildings (boxes), way decks
+  and landmarks; check the walker on stairs and slopes. *2026-10-02:* Mesh colliders on every named object (buildings,
+  landmarks, each place's surfaces, copies built as objects): the renderer's Object Colliders, on for the landscape.
+  Awaiting Majeric's look. Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Fair Weather: remove the old editor tools** (Majeric, 2026-10-01): Tools/Fair Weather/Plant Gardens
+  (FairWeatherGardens.cs) and Build Settlements (FairWeatherBuildings.cs, KayKit Space Base Bits) appear unused:
+  neither result is in the prefab. Remove rather than port (check with Majeric). Priority pass with Majeric
+  (2026-10-01): remove the two old tools (Plant Gardens, Build Settlements). Removed (2026-10-01):
+  Assets/Scripts/Game/Editor/FairWeatherGardens.cs and FairWeatherBuildings.cs (menus Tools/Fair Weather/Plant Gardens
+  and Build Settlements); nothing referenced them. In git if ever wanted back. Done 2026-10-02: Verified by Majeric in
+  the To-do window
+- 2026-10-02: **Cache the parts of a graph a slider doesn't change** (Majeric, 2026-09-30): 2026-09-30: the ship graph
+  builds in about 51 ms (Booleans 18 ms: the console cut, the door opening, the nose floor). Moving one slider
+  rebuilds everything. Keep each node's outputs between evaluations while its inputs don't depend on the graph's
+  parameters (and it doesn't read the world: Physics Raycast, Foundation with no Ground, Object Info), cleared when
+  the graph changes; then a slider move rebuilds only what depends on it. The ship's timing test was raised from 50 to
+  60 ms until this is done. Built (ENGINE, 2026-10-02): GraphCache keeps the outermost graph's node outputs between
+  evaluations (the renderer's in edit mode, and the graph window's). A node is reused when its data (type, settings,
+  values, label, the contents of any graph it runs, hashed) and every linked input are the same objects as last time;
+  the group input hands out last time's object for an unchanged parameter, so what a slider doesn't reach keeps its
+  outputs. Nodes that read the world (Require, or Physics Raycast/Object Info/Biome Cells) and anything below them
+  rerun; moving the renderer clears it; Rebuild clears it. Status shows how many nodes were kept. Tests:
+  AParameterChangeRerunsOnlyWhatItReaches, KeptShipOutputsGiveTheSameShip (same meshes as uncached). The ship's 250 ms
+  safety-net test is unchanged. Awaiting Majeric's look. Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Evaluate off the main thread** (Majeric, 2026-09-30): Evaluate graphs on a worker thread and build
+  meshes on the main thread, so a big graph doesn't hitch. *2026-10-01:* Overlaps gn-threaded-evaluation (Majeric's
+  Unity-safe threading with a progress bar): work it there. *2026-10-02:* Done with gn-threaded-evaluation (GraphJob;
+  meshes built on the main thread, instances realised on the worker). Awaiting Majeric's look. Done 2026-10-02:
+  Verified by Majeric in the To-do window
+- 2026-10-02: **Levels of detail** (Majeric, 2026-09-30): Lower-detail versions of graph output for distance. Priority
+  pass with Majeric (2026-10-01): folded in from td-gpu-instances: levels of detail for GPU-instanced output (near
+  meshes, stand-ins, a merged far canopy, shadows only near, nothing past a distance, cross-fades), as
+  FairWeatherInstances and WildScatter do. Done (2026-10-02): the Geometry/Level of Detail node, LODGroups for
+  objects, per-copy levels for instances, trees with levels in the landscape. Awaiting Majeric's look. Done
+  2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **GPU-instanced output** (Majeric, 2026-09-30): Draw big scatters with GPU instancing instead of a
+  GameObject per instance. Built (2026-10-01): the renderer's GPU Instancing option (with Realise Instances off): mesh
+  instances drawn per camera with Graphics.RenderMeshInstanced in batches of 1,023, saved bakes keep their batches.
+  The Kerr Forest plot uses it. Not yet: levels of detail (41b) and culling per copy. Tests GeometryInstancingTests.
+  Checked 2026-10-02 (output agent): GeometryInstancingTests and the LOD and provenance instancing tests pass; batches
+  of a placement wider than 190 m are now cut by 125 m tile, so culling is per tile (gn-chunked-output). Still for
+  Majeric's look. Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **The other grammar forms as examples** (Majeric, 2026-09-30): Disc tower, glass tower, needle with
+  saucer, dome on a glass drum, curved block and crescent stepping back per floor with terrace strips, villa with a
+  turned upper volume, terrace row with fins. *2026-09-30:* Partly done: Grammar Forms plot
+  (ExampleGraphs.GrammarForms) builds the needle (0.6 scale), the glass dome on its drum with a door, the villa with a
+  turned upper volume and roof garden, and the crescent stepping back per floor with garden strips, from the building
+  nodes and plain meshes. Still to do: disc tower, glass tower (twisting tiers), terrace row with fins; they want a
+  tier-stacking node rather than hand-made graphs. Test GrammarFormsExampleBuildsTheNeedleDomeVillaAndCrescent.
+  *2026-10-02:* Examples now show the saved building graphs, loaded from their assets (not rebuilt) as For Each Region
+  bodies on plots along short paths (ExampleGraphs.BuildingShowcase, lists in
+  Editor/GeometryNodesExamples.Buildings.cs): Homes (Terrace Row with fins, Shed, Glass Tower, Summit Hut), Mid-Rise +
+  Silo, Disc Tower + Greenhouse, Farm, Civic Hall + Lab + Observatory, School + Sports Stand + Playground + Sculpture,
+  Park (Pavilion, Fountain, Shelter, Lookout, Boathouse), Town Style (Town Hall, Shop House, Town Terrace, Corner
+  House), Village (six Earth Houses), Landing Pad, Solar Flower Array. All build without errors in Create Examples;
+  test ShowcasesFitTheirPlotsAndRefuseRowsThatDont. Render Temp/shots/examples-sheet.png. Awaiting Majeric's look.
+  Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Hill Town: a mix of building forms** (Majeric, 2026-09-30): Seen in the 2026-09-30 screenshots: all
+  nine Hill Town houses are the same blue-glass rounded tower, so it reads as a cluster of towers. Mix in villas,
+  terrace rows and low curved blocks (the Grammar Forms) by plot size and slope. *2026-10-02:* Hill Town's houses
+  (ExampleGraphs.HillHouse) are now a mix: a villa (one storey, a smaller room turned 18 degrees on its roof, gardens
+  on both) on plots whose ground rises over 1.5 m, otherwise by chance a low curved block (band, 1-2 floors, garden
+  strip; about half), a tower house or a villa; faces carry 'form' so tests can tell. Plots are all one size in Hill
+  Town (7 x 6.5 m), so size doesn't choose, and terrace rows don't fit such plots. Tests
+  HillTownMixesVillasCurvedBlocksAndTowersWithVillasOnSlopes (all three forms on the flat, villas on a 14 degree
+  slope) and HillTownStandsOnItsTerrainWithNothingOnThePaths (now one plinth per plot, as curved blocks' concave
+  plinth tops are several faces). Render Temp/shots/examples-hill-town.png: the villas still read rather like stepped
+  towers on such small plots. Awaiting Majeric's look. Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Far level of detail for building nodes** (Majeric, 2026-09-30): The grammar's far version: every other
+  outline point, one band per rim, no railings or undersides. *2026-10-02:* Built (output agent) as a generic wrapper
+  rather than in the grammar nodes: LodGraphs.BuildingWithLevels(graph) (saved to Buildings/Levels/<name>.asset;
+  BuildBuildingWithLevels for in-memory) passes the building's inputs and outputs through, Near the building, Middle
+  from 120 m snapped to a 0.5 m grid (railings, planting, trim collapse), Far from 300 m on a 2 m grid, snapped to
+  grid points so it stays on the ground. Farmhouse 1172/260/64 triangles, Shop House 1536/264/96, Mid-Rise
+  12838/7212/3026. Test BuildingsGetASimplerShellAndAMassingBlock. The landscape still has to wire it. Awaiting
+  Majeric's look. Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Example: stewardship post** (Majeric, 2026-09-30): A single-storey villa with a real lamp over the
+  door and a weather mast, seed dome or sunflower solar heads, in a 25-36 m clearing. *2026-10-02:* Example
+  Stewardship Post (ExampleGraphs.StewardshipPost with LandmarkGraphs' saved Weather Mast and Seed Station): a
+  single-storey villa with a turned roof room and roof gardens, a real lamp over its door (Point Light on the Doors
+  points), a footpath in from the south, the 22 m Weather Mast as the hero, the Seed Station (glass seed dome, silos,
+  racks) facing the path, in a 34 m clearing ringed by oaks. Test StewardshipPostHasALitDoorItsKitsAndAClearing.
+  Render Temp/shots/examples-stewardship-post.png. Awaiting Majeric's look. Done 2026-10-02: Verified by Majeric in
+  the To-do window
+- 2026-10-02: **Abandonment** (Majeric, 2026-09-30): Humble Abode's worn towns: 2 m paving slabs clean, mossy or
+  missing by noise, dark windows, only a few real lights, lawns gone to meadow. *2026-09-30:* Partly done: Town/Worn
+  Paving (Nodes/Town/WornPavingNode.cs): a way in 2 m slabs, two strips (three over 4 m), each clean, mossy or gone by
+  noise as SettlementBuild.Paving, edges first, Wear to age it further; slab tops 0.08 m over the ground; Tufts points
+  in the cracks. Example: Abandoned Lane plot (worn paving, grass tufts, houses with dark glass on plots, lamp posts
+  with about one in four still lit via Random Value + Separate Geometry). Tests in GeometryAbandonedTests.cs. Not
+  done: windows that light at night (the node meshes have no night-lighting channel), lawns gone to meadow. Awaiting
+  Majeric's look. *2026-10-02:* Example Abandoned Town (ExampleGraphs.AbandonedTown): a lane and a branch in worn
+  slabs, houses of one or two floors with dark windows and doors to the lanes, every fourth plot a ruin (Ruin Wall on
+  its footprint, rubble), about one lamp in four lit (real lights), lawns gone to meadow (ExampleGraphs.Meadow: tall
+  grass, straw grass, yellow/white/violet flowers off the lanes and plots), and the hero, the old three-floor town
+  hall up the green under a planted crown. Test AbandonedTownHasMeadowRuinsDarkWindowsAndFewLights. Still not done:
+  windows lit at night. Render Temp/shots/examples-abandoned-town.png. Awaiting Majeric's look. Done 2026-10-02:
+  Verified by Majeric in the To-do window
+- 2026-10-02: **Land-use regions** (Majeric, 2026-09-30): Voronoi with Lloyd relaxation and use tagging (city, suburb,
+  farmland, forest...) by growth through neighbours. *2026-10-02:* New nodes Region/Lloyd Relax (points to their
+  Voronoi cells' centroids, N times) and Region/Land Use (uses and shares as text; the first grows from the cell
+  nearest Centre, each next starts on the edge of what's claimed and grows through its own neighbours, Roughness for
+  ragged edges; face attribute 'use' and colours). Example Land Use (70 cells: city blocks, suburb, farmland, forest
+  trees). Tests LloydRelaxSpreadsCellsEvenly (cell-area spread halves), LandUseGrowsJoinedBandsOutFromTheCentre
+  (shares, one joined patch per use, bands further out in turn, neighbours across 1 m paths),
+  LandUseExampleTagsEveryCellAndColoursThem. Awaiting Majeric's look. Done 2026-10-02: Verified by Majeric in the
+  To-do window
+- 2026-10-02: **Ship graph: iris door that works, and the ladder segments** (Majeric, 2026-09-30): Majeric
+  (2026-09-30): 'We need to fix the Iris door now. And add the ladder segments back.' The graph's blades are a flat
+  disc; the model has twelve IrisBlade_D_0..11 on pivots IrisPivot_D_0..11 (IrisDoor.cs rotates them) and a ladder
+  under the porch (Ship/Ladder.cs). 2026-09-30: Twelve blades matching the model's within 3 cm (built once, placed by
+  Repeat), black stripes, pivot pins; an Iris Open input swings them 60 degrees about their pivots (shut they cover
+  the opening, open they clear a metre); the ladder's five telescoping sections from LadderTop with a Ladder Down
+  input (foot 0.4 m off the ground, or stowed). Awaiting Majeric's look. 2026-10-02: checked the game's ship (Space
+  Ship (Geometry) in LargeSolarSystem): its bake had gone stale against the graph, so rebuilt it with Tools/Ship/Build
+  Geometry Nodes ship prefab (17 moving pieces, 41 colliders; door and ladder re-wired to drive Iris Open and Ladder
+  Down). New test ShipPrefabIrisOpensAndLadderComesDown poses the prefab's saved bake as play mode does: shut the
+  blades meet in the middle (under 0.3 m), open they clear over 1 m, the ladder drops over 2 m; passes, and the 33
+  ship graph tests pass. Renders Temp/shots/examples-ship-door-sheet.png (shut/open, rear and quarter). Physics
+  walk-out test NOT run: it needs LargeSolarSystem open in the editor, which has the Landscape scene open for the main
+  session. Awaiting Majeric's look. Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: [checked] **GraphBuilder FromInput links a graph input that doesn't exist, silently** (2026-10-01):
+  NodeRef.FromInput(parameter, port) checks the node's port but not that the graph has an input of that name, so a
+  typo (or a constant string mistaken for an input name) links nothing and the port reads its default. Found in
+  TreeGraphs: Store/Named Attribute 'Name' ports wired as inputs 'target' and 'color' instead of text constants made
+  every limb zero length and the willow strands white, with no error. CheckPort could also check the Group Input's
+  parameters (code-built groups declare inputs after linking, so check at Evaluate or at the end of CreateGraphAt
+  instead). *2026-10-02:* Fixed (ENGINE): checked at evaluation (code-built groups declare inputs after linking): a
+  link from a graph input the graph doesn't have is now an error on the node, naming the input. No existing graph in
+  the suite tripped it. Test: TheBuilderKeepsTheLastValueSetAndRefusesMissingInputs. Awaiting Majeric's look.
+  *2026-10-02:* Verified by Majeric in the To-do window
+- 2026-10-02: **Bevel node** (Majeric, 2026-09-30): Chamfers edges (needs an edge domain) to soften the white curved
+  buildings. 2026-09-30: built with unit tests (tools/geonodes-tests.sh, 90 pass); examples in
+  Assets/GeometryNodes/Examples and GeometryNodesExamples.unity. Awaiting Majeric's look. *2026-09-30:* Bevel bevels
+  every edge (no angle limit or edge selection yet); single width. Done 2026-10-02: Verified by Majeric in the To-do
+  window
+- 2026-10-02: **Boolean node** (Majeric, 2026-09-30): Union, difference and intersect of meshes. Majeric (2026-09-30):
+  hoping it fixes the skywalk pathing problems (joining overlapping walkways and decks cleanly). Also windows and ruin
+  breaks. 2026-09-30: built with unit tests (tools/geonodes-tests.sh, 90 pass); examples in
+  Assets/GeometryNodes/Examples and GeometryNodesExamples.unity. Awaiting Majeric's look. *2026-09-30:* Boolean is BSP
+  CSG (Nodes/Modelling/Csg.cs): unions of box-like decks come out closed with one merged coplanar top (no z-fighting);
+  keep inputs low-poly (cost grows with faces squared). Not yet applied to Fair Weather's skywalks: that's the next
+  step to test Majeric's pathing hope. Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Point Light node** (Majeric, 2026-09-30): Adds a real point light (colour, range, intensity) to the
+  geometry, built as a Light by GeometryOutput, so lamps from a graph are real light sources. 2026-09-30: built with
+  unit tests (tools/geonodes-tests.sh, 90 pass); examples in Assets/GeometryNodes/Examples and
+  GeometryNodesExamples.unity. Awaiting Majeric's look. Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Collection Info node** (Majeric, 2026-09-30): A set of objects (CC0 pack models) as instances, for
+  Instance on Points' Pick Instance with a weighted random choice. 2026-09-30: built with unit tests
+  (tools/geonodes-tests.sh, 90 pass); examples in Assets/GeometryNodes/Examples and GeometryNodesExamples.unity.
+  Awaiting Majeric's look. Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Repeat node** (Majeric, 2026-09-30): Runs a node group N times feeding its geometry back in, with the
+  iteration index, for terraces and floors. 2026-09-30: built with unit tests (tools/geonodes-tests.sh, 90 pass);
+  examples in Assets/GeometryNodes/Examples and GeometryNodesExamples.unity. Awaiting Majeric's look. Done 2026-10-02:
+  Verified by Majeric in the To-do window
+- 2026-10-02: **Town style between the city and the village** (Majeric, 2026-10-02): Earth ground floors with
+  shopfronts, arched doors and arcades; one or two white floors with timber balconies; planted roofs, solar panels,
+  short white wind towers, terracotta accents. Graphs in Assets/GeometryNodes/Buildings/Town (TownGraphs.cs): Shop
+  House, Town Terrace, Corner House, Town Hall (bell tower hero), Market Stall, Square Pergola. Not yet wired into the
+  landscape's town. Awaiting Majeric's look. Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Example: Hill Town (a small complete town on deformed terrain)** (Majeric, 2026-09-30): Majeric
+  (2026-09-30): 'a small but complete city example that uses a deformed terrain.' ExampleGraphs.HillTown on the Hill
+  Town plot (rolling ground rising 1 in 10 east with a steep knoll): main path and two branches following the ground,
+  unioned; Plots Along Way (new Area input keeps plots inside the 50 m plot) refused on steep ground, so the knoll
+  stays wild; houses fitted in their plots (Footprint's new Plot input) on Foundations that find the Unity Terrain,
+  1-3 floors, roof garden or planted crown, doors facing the nearest path (Doors' new Face Towards input); lamps with
+  real lights, a bench and street trees along the main path; shrubs dropped onto the terrain, off paths and plots.
+  Test HillTownStandsOnItsTerrainWithNothingOnThePaths on a copy of the plot's terrain
+  (GeometryNodesExamples.PlotTerrainData). Awaiting Majeric's look. Done 2026-10-02: Verified by Majeric in the To-do
+  window
+- 2026-10-02: **Way node: colliders so ways can be walked on** (Majeric, 2026-09-30): From the city agent
+  (2026-09-30): Town/Way builds no colliders yet, so decks, landings and stairs can't be walked on; add box colliders
+  per deck segment and landing (the house style). Built (2026-10-01): Town/Way (raised) gives each deck segment a
+  sloped box collider, run on past bends by half the width so there's no gap, and each landing a convex cylinder;
+  railings get none (they open where ways join). Town/Stairs gives each flight a ramp under the treads (top along
+  their fronts, so feet don't catch) and box colliders on both stringer walls. Both have a Colliders tick box, on by
+  default. Ground-level ways rest on the ground's collider. Test RaisedWaysAndStairsCanBeWalkedOn. Done 2026-10-02:
+  Verified by Majeric in the To-do window
+- 2026-10-02: **Named Point node (anchors for game code)** (Majeric, 2026-09-30): From the ship agent: graph output
+  has no named empties, so game code can't find anchors (seats, door zones, ladder top). A node that outputs named
+  transforms, built as child GameObjects, would let the ship graph replace Space Ship.prefab's model. Majeric
+  (2026-09-30): harmless anchor nodes that the bake turns into objects. An Anchor node adds a named transform to the
+  geometry, with no mesh. Transform nodes carry it, Join merges it, and the bake makes an empty GameObject with that
+  name. An anchor inside a moving piece becomes that piece's child, so IrisPivot_k with its blade comes out of the
+  iris as is. That gives the model's names (Seat_*_Point, Zone_*, LadderTop, Tail_D, Panel_Door*, Bed_*, HP_*) for the
+  ship replacement (gn-ship-replaces-model). *2026-10-01:* Built as the Anchor node (Geometry/Anchor): a named point
+  carried with the geometry and built as an empty; on a moving piece it becomes that piece's child. Awaiting Majeric's
+  look. *2026-10-01:* Status corrected from fixed to look: it's new work waiting for Majeric's look, not a bug fix.
+  Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Foundation node** (Majeric, 2026-09-30): Majeric (2026-09-30): 'this to work with the planets and the
+  unity terrain ... foundation should go from the high point to the low point.' Building/Foundation samples ground
+  (graph mesh, or scene colliders via the renderer's transform), outputs Base Height and a stone plinth. 2026-09-30:
+  built with 4 tests (tilted mesh, a real Unity Terrain, a sphere planet on its side, the example); Buildings on a
+  Slope in the examples scene. Awaiting Majeric's look. Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Ruins** (Majeric, 2026-09-30): Foundations with broken walls, tower stumps broken at uneven heights,
+  colonnades with fallen columns, long walls, rubble, mossed tops. *2026-09-30:* Town/Ruin Wall
+  (Nodes/Town/RuinWallNode.cs), LandmarkRuins' walls: closed stone blocks about 1.6 m long from 0.5 m under the
+  ground, tops wandering up to Max Height, gaps, mossed tops; on a footprint outline a foundation; Break Tower on a
+  12-sided circle gives a stump broken high on one side, low on the other, with a doorway; Rubble points (beside gaps,
+  on a tower's low side). Example: Ruins plot (foundation, long wall, tower stump, fallen blocks). Tests in
+  GeometryRuinsTests.cs. Not done: the colonnade with fallen columns and paved floors inside foundations. Awaiting
+  Majeric's look. Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Plots along a way** (Majeric, 2026-09-30): Humble Abode's FillAlong and Fair Weather's suburb lots:
+  plots set back from a way with gaps, rejected on steep ground, overlap or way clearance. *2026-09-30:* Town/Plots
+  Along Way (Nodes/Town/PlotsAlongWayNode.cs): FillAlong's walk: from a random 2-12 m in, Length x Depth plots Setback
+  beyond the way's edge on one side or both, a random Gap after each; refused (walk on 5 m) where the ground rises
+  more than Max Rise (4.5 m) across it, where it overlaps a placed plot, or within a way's half width + 1.5 m (its own
+  ways and Keep Clear). Outputs Plots as regions for For Each Region and Centres facing the way. Example: Plots Along
+  a Way plot (a lane, a steep bank on the south where plots are refused, a two-floor house with roof garden on its
+  foundation on each plot). Tests in GeometryPlotsTests.cs. Awaiting Majeric's look. Done 2026-10-02: Verified by
+  Majeric in the To-do window
+- 2026-10-02: **Along-way placement node** (Majeric, 2026-09-30): Points along a way at a spacing, offset from its
+  edge, alternating sides, skipping every Nth: lamps, benches with bins, hedges, street trees. *2026-09-30:*
+  Town/Along Way node (Nodes/Town/AlongWayNode.cs): points every Spacing (first half a spacing in), Offset beyond the
+  way's edge, Alternate/Both/Left/Right, Skip Every N, kept Clearance off Keep Clear curves; each faces the way
+  (rotation) and carries side and index; Ground or Raised heights like Town/Way. Example: Along a Way plot (lamps with
+  real Point Lights every 22 m, a bench and bin, hedges with gaps, street trees). Tests in GeometryAlongWayTests.cs.
+  Awaiting Majeric's look. Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Stairs node** (Majeric, 2026-09-30): Flights between two heights along a way, 0.18 m risers, 2.5 m
+  wide. *2026-09-30:* Town/Stairs (Nodes/Town/StairsNode.cs): along a curve whose points carry the heights; each
+  rising or falling segment is a flight of closed tread slabs with risers of at most 0.18 m, a level segment a
+  landing; 0.12 m concrete stringers from 0.3 m under to 1 m over the pitch line; 2.5 m wide. Example: Stairs plot (a
+  6 m skywalk ending in two flights and a landing). Tests in GeometryStairsTests.cs. Awaiting Majeric's look. Done
+  2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Way sweep node** (Majeric, 2026-09-30): Ground paths (0.1 m deck, 0.25 m bevel, round ends) and raised
+  ways (0.5 m deck, 1.1 m glass railings, cap rail, round landings at turns over 45 degrees, piers every 12-15 m
+  sliding up to 4 m off other ways). *2026-09-30:* Town/Way node (Nodes/Town/WayNode.cs). Ground mode: 0.1 m deck with
+  a 0.25 m bevel following the Ground mesh (or the scene's colliders), round ends, a closed solid. Raised mode: 0.5 m
+  deck Height above the curve, 1.1 m glass railings with a metal cap rail, round landings at turns over 45 degrees and
+  where an end meets another way, square piers every Pier Spacing, slid up to 4 m off Keep Clear curves. Union (on by
+  default) makes decks and landings one solid (Mesh/Boolean's Csg) and cuts railings where another way's walking space
+  crosses them, so a joining skywalk meets an opening. Example: Ways plot (rolling ground). Tests in
+  GeometryTownTests.cs. Awaiting Majeric's look. Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Doors** (Majeric, 2026-09-30): A 1.8 x 2.5 m glass door under a white frame and canopy on the
+  footprint's front-most point, or every N m along a front (12 m shops, 18 m city, 8 m houses). *2026-09-30:*
+  Building/Doors (Nodes/Building/DoorsNode.cs): a 1.8 x 2.5 m dark glass door (a thin closed leaf) under a white frame
+  and canopy, 0.4 m out from the footprint. Front: at the point furthest towards Front (the middle of a flat front
+  edge); Along Front: every Spacing along the runs of the outline facing Front (12 m shops, 18 m city, 8 m houses).
+  Doors output: a point at each door's foot facing out, for paths. Example: Doors plot (a crescent of shops, a row of
+  houses, a tower). Tests in GeometryDoorsTests.cs. Awaiting Majeric's look. Done 2026-10-02: Verified by Majeric in
+  the To-do window
+- 2026-10-02: **Roof gardens and tower crowns** (Majeric, 2026-09-30): The grammar's roof garden (green tray inset 0.4
+  m in a white parapet, hedge blocks) and the three tower crowns. *2026-09-30:* Building/Roof Garden (Garden: green
+  tray 0.25 m, 0.4 m in, white parapet, hedge block; Terrace: 0.3 m tray, two-faced 1.05 m glass railing, Plants every
+  4.2 m 1.6 m in) and Building/Crown (Disc, Planted, Rings with spire), both on Floors' Roof, with Plants points (size
+  1-3) and Top. Nodes/Building/RoofNodes.cs. Example: Roof Gardens and Crowns plot (five buildings on foundations,
+  shrubs on the planting spots). Tests in GeometryRoofTests.cs. Awaiting Majeric's look. Done 2026-10-02: Verified by
+  Majeric in the To-do window
+- 2026-10-02: **Example: terraced tower** (Majeric, 2026-09-30): Tiers of floors on a superellipse, each shrinking,
+  drifting back and turning, with a planted terrace ring (Repeat body). 2026-09-30: built with tests
+  (GeometryBuildingTests.cs); Terraced Tower in the examples scene. Awaiting Majeric's look. Done 2026-10-02: Verified
+  by Majeric in the To-do window
+- 2026-10-02: **Floors node** (Majeric, 2026-09-30): Building/Floors: per floor a bullnose slab rim standing proud, a
+  spandrel and set-in glass; roof rim; balconies with glass railings; outputs roof height, roof outline and a glass
+  selection. 2026-09-30: built with tests (GeometryBuildingTests.cs); Terraced Tower in the examples scene. Awaiting
+  Majeric's look. Trim fix (2026-09-30, Majeric's screenshot of torn rims from below): PrismWriter.Rim left the ledges
+  between its three bands and every rim's underside open, so you saw into the building. Rims are now closed solids,
+  the spandrel-to-glass sill is closed and balcony railings are two-faced panels standing on the deck. Test
+  RimsAreClosedSolidsAndBuildingsShowNoInside: rays from all angles never meet a back face (the old rims: ~240 of
+  50k). Awaiting Majeric's look. Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Footprint node** (Majeric, 2026-09-30): Building/Footprint: the grammar's rounded rect, circle,
+  superellipse, capsule and band (crescent) outlines as a cyclic curve. 2026-09-30: built with tests
+  (GeometryBuildingTests.cs); Terraced Tower in the examples scene. Awaiting Majeric's look. Done 2026-10-02: Verified
+  by Majeric in the To-do window
+- 2026-10-02: **Reverse Curve node** (Majeric, 2026-09-30): Reverses the direction of curves. 2026-09-30: built with
+  unit tests (tools/geonodes-tests.sh, 90 pass); examples in Assets/GeometryNodes/Examples and
+  GeometryNodesExamples.unity. Awaiting Majeric's look. Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Trim Curve node** (Majeric, 2026-09-30): Keeps a curve between two factors or lengths. 2026-09-30:
+  built with unit tests (tools/geonodes-tests.sh, 90 pass); examples in Assets/GeometryNodes/Examples and
+  GeometryNodesExamples.unity. Awaiting Majeric's look. Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Fillet Curve node** (Majeric, 2026-09-30): Rounds a curve's corners with a radius. 2026-09-30: built
+  with unit tests (tools/geonodes-tests.sh, 90 pass); examples in Assets/GeometryNodes/Examples and
+  GeometryNodesExamples.unity. Awaiting Majeric's look. Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Offset Curve node** (Majeric, 2026-09-30): Offsets a curve sideways in plan by a distance (path edges,
+  kerbs, parallel ways). 2026-09-30: built with unit tests (tools/geonodes-tests.sh, 90 pass); examples in
+  Assets/GeometryNodes/Examples and GeometryNodesExamples.unity. Awaiting Majeric's look. Done 2026-10-02: Verified by
+  Majeric in the To-do window
+- 2026-10-02: **Curve Length node** (Majeric, 2026-09-30): Total length of the curves. 2026-09-30: built with unit
+  tests (tools/geonodes-tests.sh, 90 pass); examples in Assets/GeometryNodes/Examples and GeometryNodesExamples.unity.
+  Awaiting Majeric's look. Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Sample Curve node** (Majeric, 2026-09-30): Position, tangent and normal at a factor or length along a
+  curve. 2026-09-30: built with unit tests (tools/geonodes-tests.sh, 90 pass); examples in
+  Assets/GeometryNodes/Examples and GeometryNodesExamples.unity. Awaiting Majeric's look. Done 2026-10-02: Verified by
+  Majeric in the To-do window
+- 2026-10-02: **Example: garden-city parcels** (Majeric, 2026-09-30): Majeric's first example: Fair Weather's
+  garden-city layout, regions with paths between them and buildings inset on lots, in the examples scene. 2026-09-30:
+  built with unit tests (tools/geonodes-tests.sh, 90 pass); examples in Assets/GeometryNodes/Examples and
+  GeometryNodesExamples.unity. Awaiting Majeric's look. Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Fill Curve: concave outlines** (Majeric, 2026-09-30): Fill Curve fans from the first point, so only
+  convex outlines fill. Triangulate properly (ear clipping) for plazas and lots. 2026-09-30: built with unit tests
+  (tools/geonodes-tests.sh, 90 pass); examples in Assets/GeometryNodes/Examples and GeometryNodesExamples.unity.
+  Awaiting Majeric's look. Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **For Each Region node** (Majeric, 2026-09-30): Runs a node group once per region face, passing the
+  region's outline and attributes, and joins the results. 2026-09-30: built with unit tests (tools/geonodes-tests.sh,
+  90 pass); examples in Assets/GeometryNodes/Examples and GeometryNodesExamples.unity. Awaiting Majeric's look. Done
+  2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Footprint Exclusion node** (Majeric, 2026-09-30): Deletes points inside or within a margin of
+  footprint geometry (buildings, paths). 2026-09-30: built with unit tests (tools/geonodes-tests.sh, 90 pass);
+  examples in Assets/GeometryNodes/Examples and GeometryNodesExamples.unity. Awaiting Majeric's look. Done 2026-10-02:
+  Verified by Majeric in the To-do window
+- 2026-10-02: **Inside Region field** (Majeric, 2026-09-30): For each element, whether it is inside the region faces
+  (in plan) and which region it falls in. 2026-09-30: built with unit tests (tools/geonodes-tests.sh, 90 pass);
+  examples in Assets/GeometryNodes/Examples and GeometryNodesExamples.unity. Awaiting Majeric's look. Done 2026-10-02:
+  Verified by Majeric in the To-do window
+- 2026-10-02: **Split Lots node** (Majeric, 2026-09-30): Recursively splits region faces into lots down to a minimum
+  size, the way town parcels are cut. 2026-09-30: built with unit tests (tools/geonodes-tests.sh, 90 pass); examples
+  in Assets/GeometryNodes/Examples and GeometryNodesExamples.unity. Awaiting Majeric's look. Done 2026-10-02: Verified
+  by Majeric in the To-do window
+- 2026-10-02: **Grid Regions node** (Majeric, 2026-09-30): A grid of lots with gaps (streets or paths) between them,
+  as faces with a region id. 2026-09-30: built with unit tests (tools/geonodes-tests.sh, 90 pass); examples in
+  Assets/GeometryNodes/Examples and GeometryNodesExamples.unity. Awaiting Majeric's look. Done 2026-10-02: Verified by
+  Majeric in the To-do window
+- 2026-10-02: **Voronoi Regions node** (Majeric, 2026-09-30): Voronoi cells of a set of points, clipped to a boundary,
+  as faces with a region id. 2026-09-30: built with unit tests (tools/geonodes-tests.sh, 90 pass); examples in
+  Assets/GeometryNodes/Examples and GeometryNodesExamples.unity. Awaiting Majeric's look. Done 2026-10-02: Verified by
+  Majeric in the To-do window
+- 2026-10-02: **Planet Up node** (Majeric, 2026-09-30): Radial up from a body centre and a rotation aligning instances
+  to a sphere's surface, for placing on planets. 2026-09-30: built with unit tests (tools/geonodes-tests.sh, 90 pass);
+  examples in Assets/GeometryNodes/Examples and GeometryNodesExamples.unity. Awaiting Majeric's look. Done 2026-10-02:
+  Verified by Majeric in the To-do window
+- 2026-10-02: **Sample Index node** (Majeric, 2026-09-30): Reads a field on another geometry at a given index (pairs
+  with Sample Nearest to copy attributes across). 2026-09-30: built with unit tests (tools/geonodes-tests.sh, 90
+  pass); examples in Assets/GeometryNodes/Examples and GeometryNodesExamples.unity. Awaiting Majeric's look. Done
+  2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Sample Nearest node** (Majeric, 2026-09-30): Index of the nearest element of a target geometry for
+  each element. 2026-09-30: built with unit tests (tools/geonodes-tests.sh, 90 pass); examples in
+  Assets/GeometryNodes/Examples and GeometryNodesExamples.unity. Awaiting Majeric's look. Done 2026-10-02: Verified by
+  Majeric in the To-do window
+- 2026-10-02: **Geometry Proximity node** (Majeric, 2026-09-30): Distance and nearest position from each element to a
+  target's points, edges or faces. Keeps props off paths and piers clear of stairs. 2026-09-30: built with unit tests
+  (tools/geonodes-tests.sh, 90 pass); examples in Assets/GeometryNodes/Examples and GeometryNodesExamples.unity.
+  Awaiting Majeric's look. Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Physics Raycast node (scene colliders)** (Majeric, 2026-09-30): Same outputs as Raycast but against
+  the scene's physics colliders with a layer mask, for graphs placed on real terrain. 2026-09-30: built with unit
+  tests (tools/geonodes-tests.sh, 90 pass); examples in Assets/GeometryNodes/Examples and GeometryNodesExamples.unity.
+  Awaiting Majeric's look. Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Raycast node (onto target geometry)** (Majeric, 2026-09-30): Per point: cast along a direction onto a
+  target mesh; outputs Is Hit, Hit Position, Hit Normal, Hit Distance and the hit face's attribute. How graphs find
+  the ground. 2026-09-30: built with unit tests (tools/geonodes-tests.sh, 90 pass); examples in
+  Assets/GeometryNodes/Examples and GeometryNodesExamples.unity. Awaiting Majeric's look. Done 2026-10-02: Verified by
+  Majeric in the To-do window
+- 2026-10-02: **GraphBuilder: refuse links to ports a node doesn't have** (Majeric, 2026-09-30): 2026-09-30: twice a
+  code-built graph lost a part silently: a link to a port that doesn't exist (Boolean's output is Mesh, not Geometry;
+  Join Geometry's ninth input) connects nothing. GraphBuilder.From/FromInput/Link could check the port on the node
+  (NodeRegistry.Create(type, data).Input/Output) and throw with the node and port names. Built (2026-10-01):
+  GraphBuilder.CheckPort refuses From/Link/Output to a port the node doesn't have, naming the ports it does have (the
+  group's own Input and Output are exempt). It caught a live bug at once: the Ruin and Walkways example joined its
+  Boolean ruin as 'Geometry' (its output is 'Mesh'), so the ruin was missing; fixed. Test
+  GraphBuilderRefusesLinksToPortsANodeDoesntHave. Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Ship graph: an even cabin floor, a box cut to the hull** (Majeric, 2026-09-30): Majeric (2026-09-30):
+  'We need a floor in the ship. which means taking a box and using the hull to cut out the box... so we have an even
+  floor.' A slab Boolean-intersected with the hull's inner volume so it meets the walls all round, with its collider.
+  2026-09-30: A slab Boolean-intersected with the hull's inner section (cabin) and the nose's inside (cockpit): one
+  level floor at 3.86 m, wall to wall into the nose, its back following Hull Length. Awaiting Majeric's look. Done
+  2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Ship graph: front console cut to fit inside the windscreen, its face sloped to the seat** (Majeric,
+  2026-09-30): Majeric (2026-09-30): 'the front console intersects the windscreen. Let's use a boolean node to cut the
+  shape of the console to fit inside. We should slope the front of the console so that the controls better face the
+  seat.' 2026-09-30: The console's seat-facing side cut back 31 degrees by a Boolean difference, then
+  Boolean-intersected with the nose's inside (collar and window inner skins, 3 cm in) so nothing reaches the glass.
+  Awaiting Majeric's look. Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Ship graph: four RCS thruster clusters where the skids meet the hull** (Majeric, 2026-09-30): Majeric
+  (2026-09-30): 'the RCS thrusters are a bit primitive in the GeoNode version... make the cube thing... and on 5 faces
+  add the black cones (obviously they are custom nodes themselves). I want 4 sets instead of two and I want them
+  connected where the skids attach to the body of the ship.' Also: queue Majeric's requests on the list while other
+  work finishes, rather than making him wait. 2026-09-30: RCS Nozzle and RCS Cluster custom nodes (cube, octagonal
+  flange, five revolved bells with black discs), four clusters at 60% size on the skids where the struts meet the
+  hull; tanks slung under the hull (dorsal housing removed); four engines (a pair under the hull inboard of the rear
+  skids, a pair on the roof) with the RCS nozzle as their cones. Tests pass (141). Awaiting Majeric's look. Done
+  2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Geometry Nodes: the player's ship as a graph** (Majeric, 2026-09-30): Majeric (2026-09-30): 'reproduce
+  the Ship model using geometry nodes so that it can actually run in game ... geometry nodes can be used for
+  customization in really interesting ways ... the ship itself is just a lot of basic geometry.' A Fable agent is
+  rebuilding build_ship.py's hull as a graph (Assets/Scripts/GeometryNodes/Ship/ShipGraph.cs) with customization
+  inputs, new shape nodes as needed, tests against Ship.fbx's dimensions. Swapping it into the Space Ship prefab is
+  Majeric's call later. 2026-09-30: Ship example (ShipGraph.cs): 881 faces, 16 box colliders, builds in 15 ms; bounds
+  within 0.35 m of Ship.fbx; door 2.6 m clear; seats within 0.1 m. Inputs: hull length, ground clearance, door radius,
+  five colours. Left out: iris blades, cat shelves, ducts, headlights, console details. A swap into the prefab needs
+  named anchors (a Named Point node) and per-blade iris pivots. Awaiting Majeric's look. Majeric (2026-09-30): the
+  graph ship is a rough sketch of the original, 'but that's cool. Where there's simple geometry, we can refine into a
+  specific feature... and focus on refining that feature.' Approach: one feature at a time as its own group (as
+  Station, Skid and Strut already are), with a test comparing that part to the model's. 2026-09-30: refined with
+  Majeric: skids (curved rails from a point path with tapered tips, 0.5 m hexagonal struts) and the windshield and
+  nose collar (Revolve + Set Shade Smooth, the real Window materials): Majeric happy with both ('You hit the nail on
+  the head with the windshield'). 2026-09-30: comms dish refined: the bowl a measured profile revolved (32 sides, a 4
+  cm shell with its centre hole, leaning 7.5 degrees to the nose, smooth), the hexagonal feed revolved with 6 sides on
+  three square legs, the roof beam and post; test ShipDishIsTurnedAndTiltedLikeTheModelsWithItsFeedAndArm. Awaiting
+  Majeric's look. 2026-09-30: the graph ship is complete against Ship.fbx (a coverage sweep of every part's pieces):
+  also refined the telescope, pilot seat (headrest), ceiling lights with real lamps, port wall fitting, stations
+  (common desk, tray, knobs; comms cabinet with strip and buttons, telescope eyepiece column, engineering gauges and
+  pipe), lockers' doors, both cat shelves, ribs, ducts and hangers, starboard wall fittings, the hull's three dark
+  bands, the console's controls on the original's 33.7-degree face, the floor's seams and the fire extinguisher. Left
+  out on purpose: Lague's mid-ship RCS (replaced), the dorsal housing (removed), a hidden desk base, a block behind
+  the lockers, two white panels on the white collar. 154 tests pass. Awaiting Majeric's look. Done 2026-10-02:
+  Verified by Majeric in the To-do window
+- 2026-10-02: **Geometry Nodes: Cylinder Collider node** (Majeric, 2026-09-30): Majeric (2026-09-30): 'Can we add a
+  Cylinder collider node?' Unity has no cylinder collider primitive: make it a convex MeshCollider from a low-poly
+  cylinder (8-12 sides, radius/height/axis like Capsule Collider), so posts and pipes collide as cylinders cheaply.
+  2026-09-30: added Geometry/Cylinder Collider (Nodes/Mesh/CylinderColliderNode.cs): a convex mesh collider from a
+  low-poly cylinder; Direction X/Y/Z, Sides (3-64, default 8), Fit Bounds or Radius/Height, Padding, Offset. Test
+  CylinderColliderIsAConvexPrismAlongItsAxis. Awaiting Majeric's look. Done 2026-10-02: Verified by Majeric in the
+  To-do window
+- 2026-10-02: **Geometry Nodes: bake a graph into a prefab** (Majeric, 2026-09-30): Majeric (2026-09-30): 'a node that
+  lets us bake geometry into a prefab. I think that would get us the performance we would need.' A bake (a node, or a
+  button on the renderer) that evaluates the graph once in the editor, saves the meshes and box colliders as a prefab
+  asset with its materials, and lets the game instantiate the prefab (GPU instanced, Instance on Points takes prefabs
+  already) instead of re-evaluating. Pair with the spawn-prefab node (Instance on Points with a prefab, Realize can't
+  realise prefabs). Majeric (2026-09-30): when baking, choose which properties stay exposed, e.g. a colour property
+  should still change the prefab's colour. Colours and material-only parameters can stay live cheaply (per-instance
+  tint via a material property block, no mesh change); shape parameters need a re-bake or a set of baked variants.
+  Majeric (2026-09-30) framed it as Blender's modifier Apply: generating produces a static mesh. Unsure whether it's a
+  node, a flag on a graph, or a separate asset that takes a graph. Recommended: an Apply button on the Geometry Graph
+  Renderer that writes the current output as mesh assets and plain mesh, renderer and collider children, keeping the
+  graph and parameter values so it can be re-applied. *2026-09-30:* Majeric: baking the whole ship into one mesh would
+  lose the iris opening and the ladder coming down. Plan: Apply bakes per part (the compound nodes, see gn-part-tags),
+  one static child per part. Parts that read a moving input (Iris Open, Ladder Down) are built as instances (a blade
+  or ladder section placed by transforms), so the mesh is baked once and the input only moves transforms at runtime.
+  *2026-09-30:* Majeric asked: can the inputs tell what stays separate? Yes: mark each graph input Live (changes at
+  runtime: Iris Open, Ladder Down) or Baked (fixed at Apply: Hull Length, Door Radius). Apply traces which compound
+  nodes read a Live input; those stay separate, everything else merges into one mesh per material. Colour inputs can
+  stay live without separating, through a material tint. The ship's parts already declare only the inputs they read
+  (Iris reads Iris Open; Door doesn't). Majeric (2026-09-30): there should be a Geometry Bake step in the build. Plan:
+  Apply is automatic, a cache. The editor re-applies a renderer when its graph or baked inputs change; a build step
+  (IPreprocessBuildWithReport) bakes every Geometry Graph Renderer in the build's scenes and prefabs, so nothing ships
+  stale. Graphs that read the world or are generated from a seed in play skip the file bake and freeze in memory when
+  they load. The graph asset is never changed. Majeric (2026-09-30): a manual pre-bake that bakes everything in the
+  scene. And prefabs: two instances of one ship prefab must share one set of baked meshes, each with its own live
+  values (iris open on one) and colours (palette, no new mesh). Design: the bake cache is keyed by the graph's content
+  and the baked input values, so identical inputs share meshes and an instance that overrides a baked input (a longer
+  hull) gets its own entry automatically. Bake output is never written into a scene instance as prefab overrides.
+  Today each renderer evaluates its graph separately on enable (children DontSave), so two ships cost two full
+  evaluations and share nothing. Majeric (2026-09-30): the bake should happen inside the prefab. Refined: the frozen
+  children, components and meshes are saved in the prefab asset (meshes as its sub-assets); instances inherit them.
+  Baked inputs are edited on the prefab only (greyed on instances); a different hull length is a Prefab Variant with
+  its own bake inside it. Live inputs and colours stay per instance (small overrides on Applied Graph). Graphs placed
+  in a scene outside any prefab bake into the scene at build, or freeze at load. Step 1 built (2026-09-30): Live flag
+  on graph inputs (window toggle; the ship's Iris Open and Ladder Down); GraphBaker (Baking.cs) tracks what Live
+  inputs reach, splits the result into frozen geometry and moving pieces at the Transforms a Live value drives, and
+  checks itself (re-evaluates with Live inputs changed, poses both ways); a pose runs only the Live nodes (about 4-7
+  ms for the ship against 160 ms). The renderer bakes any graph with Live inputs automatically, in memory, and a Live
+  input change only sets piece transforms. Tests in GeometryBakeTests.cs (the baked ship equals the full evaluation
+  face for face). Still to do: save the bake into the prefab, the build step and manual pre-bake, the colour palette,
+  the inspector's Show baked view. Awaiting Majeric's look. *2026-09-30:* Colliders on Live parts: the game's ship
+  (IrisDoor.cs) doesn't move colliders with the blades. One disc collider across the ring (COL_Door) is switched off
+  once the blades are half open. For the graph ship, copy that: a door blocker behind a Switch driven by Iris Open.
+  The bake would then need a second kind of Live piece, one a Live input switches on and off rather than moves.
+  Colliders that move with a piece are still wanted for other parts. Flattened pose built (2026-09-30): at bake, a
+  pose is recorded as a PosePlan (Baking.cs): the Live nodes in order, inputs as frozen constants or earlier steps'
+  outputs, followed through groups by identity. The ship's plan is 111 steps and replays in about 0.66 ms in the
+  editor (Debug code; a release build should be two to three times faster), against about 3 ms for a graph pose and
+  160 ms for a full evaluation. The bake's check proves the replay places every piece where the full pose does; the
+  renderer uses it. Awaiting Majeric's look. Majeric (2026-09-30): the renderer's inspector should have a checkbox on
+  every parameter that bakes its value in as a constant, consolidating models further. So the graph says which inputs
+  may be Live, and each renderer or prefab decides which of those stay Live. E.g. a ship whose iris never opens bakes
+  Iris Open: no blade pieces, all one mesh. A colour baked this way is a plain vertex colour with no palette slot. The
+  bake key then covers every input that's baked on that renderer. Majeric (2026-09-30): the door collider should just
+  be a collider in the hierarchy. So no Switch on Iris Open and no switched pieces: the graph makes a named collider
+  (COL_Door, from the Cylinder Collider node with a name), and the bake builds it as its own named child, where
+  IrisDoor finds it and turns it off itself. Collider nodes need an optional name for this. Built (2026-10-01): saved
+  bakes. GeometryBaking.cs bakes a renderer into its prefab (or scene) with meshes in a .Baked folder beside it
+  (gitignored; mesh ids worked out from owner and place, so a re-bake reconnects; Bakes.txt lists owners and the
+  editor re-bakes missing folders on load). There are Bake buttons on the renderer and in the graph editor, and a
+  build step (IPreprocessBuildWithReport) bakes anything stale. A renderer with an up-to-date saved bake shows it
+  without evaluating and only poses Live pieces; a stale one shows the live result. AfterBake lets game code re-wire
+  after any bake. Also: collider Name and Is Trigger; Anchor and Named Object nodes; colliders and anchors ride on
+  moving pieces; the per-renderer Bake tick boxes. Test GeometryBakeTests. Awaiting Majeric's look. *2026-10-01:*
+  Status corrected from fixed to look: it's new work waiting for Majeric's look, not a bug fix. Checked 2026-10-02
+  (output agent): GeometryBakeTests, ASavedBakeKeepsItsLevels and ABakeKeepsThePlacesNamesSourcesAndInstancedHolders
+  pass (saved tile batches share one mesh asset). Still for Majeric's look. Done 2026-10-02: Verified by Majeric in
+  the To-do window
+- 2026-10-02: **Extend or retract the gangplank yourself** (Majeric, 2026-09-29): Add an action (a key or a button by
+  the door) to extend or retract the gangplank, instead of it only moving on its own when the ship parks.
+  *2026-09-29:* Done: at any door button, P stows the gangplank or puts it back out (it only comes out while the ship
+  is parked). The door prompt shows which. Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Hull temperature inside the sun** (Majeric, 2026-09-29): Inside the sun, the Flight panel's hull
+  temperature should climb to 10,000 and then read something silly instead, like "OMG! It's REALLY HOT OUT THERE!"
+  *2026-09-29:* Done: past 10,000 °C the hull (and suit) reading says "OMG! It's REALLY HOT OUT THERE!" Done
+  2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Debug jump: J to the targeted body** (Majeric, 2026-09-29): Replace the number keys that jump to
+  planets with: target a body, press J to jump to it (debug only). *2026-09-29:* Done: lock a body (Tab or click),
+  then J jumps the piloted ship into orbit round it; Shift+J on foot stands you on its surface. The number keys no
+  longer teleport. Debug tools must be on (Settings). Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Group the belt hills in the target list, like moons** (Majeric, 2026-09-29): The belt hills crowd the
+  Targets list. Group them the way moons are grouped under their planet: one 'Asteroid belt' entry that opens to its
+  hills, and fewer hills overall. Done (2026-09-29): the target list shows one 'Asteroid belt' entry at the nearest
+  hill's distance with the count of hills; a locked hill is listed under it. Tab treats the belt as one stop (its
+  nearest hill); aim and click to lock another. Fewer hills, built like Tumbling Bean, stays on item 11. Done
+  2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Snapshot key for feedback while playing** (Majeric, 2026-09-29): A key that saves where the player is
+  for Claude to read: position, the body and frame it's relative to, velocity, camera direction and FOV, ship state,
+  what's targeted, plus a screenshot, written to a file under Temp. So a report like 'this looks wrong' comes with the
+  exact spot to reproduce it from. Make it only when Majeric isn't playing (saving a script recompiles the running
+  game). Done (2026-09-29): F8 while playing in the editor saves Snapshots/<date_time>.txt (position against the
+  nearest body, Fair Weather ring coordinates, velocity, camera, ship state, target) and a .png of the game view. The
+  Snapshots folder is outside Assets and ignored by git. Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Stations too close to pick the one you mean** (Majeric, 2026-09-29): The cabin's layout puts the
+  stations close enough together that aiming at one can pick up another by accident. Options: tighter interaction cone
+  and range, prefer the station you're facing most directly, or space the stations apart in the ship model
+  (build_ship.py). Majeric (2026-09-29): space the stations out more evenly in the cabin (rebuild the ship model),
+  rather than changing how aiming picks one. Done (2026-09-29): the side stations moved so the four seats are about 3
+  m apart down the cabin (pilot about -6.4, telescope -3.4 port, comms -0.3 starboard, engineering 3.3 starboard; ship
+  metres, nose -Y). Before, the telescope sat 0.35 m behind the pilot's seat back with comms close by. Rebuilt in
+  Blender (build_ship.py step2), re-exported, prefab rebuilt; physics suite 11/11, one zone in reach at each seat.
+  Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **An asteroid belt** (Majeric, 2026-09-28): Performance is the open question. Original plan: Plan: the
+  asteroids aren't n-body bodies. Each follows a fixed Kepler orbit (a function of time, like the monorail), so
+  thousands cost no physics. A compute shader places them each frame and they're drawn with GPU instancing
+  (`RenderMeshIndirect`): a few procedural rock meshes, points or tiny billboards in the far camera. Only the handful
+  within a few km of the ship become real objects with colliders, made from the same orbits, so they can be landed on.
+  A few big ones could be real n-body bodies. Placement: the gap between Humble Abode (980 km) and Watchful Eye (1,860
+  km), clear of both planets' Hill spheres, checked with the orbit tools for stability. Look: stylised like the rest
+  of the system, not realistic (user: real planets aren't this tiny either). Dense enough to read as a band from
+  anywhere, with clumps, gaps and a mix of sizes from gravel to hills, so flying through it feels like being in it.
+  *First pass in (helper agent):* `Assets/Scripts/Game/Asteroids/*`, `Assets/Resources/Asteroids/*`: 40,000 rocks on
+  fixed Kepler orbits between 1,286 and 1,534 km from the sun (families checked clear of Humble Abode's and Cyclops's
+  reach; Cyclops's 2:1 gap at 1,418 km), a compute shader sorting them into mesh / coarse / dot piles drawn with
+  RenderMeshIndirect, gravel round the camera, up to 40 real rocks with colliders and gravity near the ship, 14 hills
+  of 2.5-4.5 km. Works: the real rocks (landed beside one, lit by the sun) and the GPU draw. *Next:* it looks far too
+  sparse (a few faint dots): tune density, dot brightness and gravel so it reads as a band; the astronaut doesn't
+  stand upright on a rock, the ship can't park on one (IRotatingFrame needs a CelestialBody); a "land on an asteroid"
+  physics test. Majeric asked whether the big rocks can be targeted by the telescope: needs a general target type in
+  the HUD/charts/autopilot (not only CelestialBody). Tuning pass (2026-09-29): 150,000 rocks, faint ones drawn (min
+  coverage 0.004), dots twice as bright, 12,000 gravel stones: from inside, 2,055 dots and 133 meshes drawn, but 1-2
+  px dots read as more stars, not a band. Next: a soft glow along the belt (a zodiacal-light-like band, lit by the
+  sun) under the dots so it reads from afar; bigger soft dots up close. Note: the compute sorts rocks for the main
+  camera only, so review captures from elsewhere show nothing (make it per camera, or give SceneCapture a hook). Glow
+  band in (2026-09-29, AsteroidBeltGlow.shader): a sun-lit, ray-marched dusty band following the belt's profile and
+  gaps, depth-aware, split at the 95 km seam, fading inside the belt; softer, lit dots that grow when bright;
+  placement per camera so review captures show the belt. glowStrength 0.05. Reads as a band edge-on and from Humble
+  Abode, a faint ring from above. Majeric (2026-09-29): the belt is cool; the band gives a sense of the solar plane
+  the game was missing. Too many 'Belt hill' targets. Majeric (2026-09-29): fewer hills to target, generated the same
+  way as Tumbling Bean (a real small body). The rest of the belt's rocks should always be smaller than the ship:
+  window dressing. Later, with ship damage: local physics for the decorative rocks near the ship, dropped once you
+  leave the area. 2026-09-29 (agent-built, installed and checked in play): 5 hills instead of 14, each a procedural
+  body made with Tumbling Bean's generator and settings (own seed each), moving on its family's fixed orbit as a
+  kinematic body with a collider, still a target; not an n-body body, since Cyclops would scatter it. Every other rock
+  is now 1-6 m in radius (at most 12 m across, under the 15 m ship); proxies within 600 m. To check in play: landing
+  and walking on a hill, the hold point off it, the band's look with the smaller rocks (glowStrength if faint), the
+  load hitch, and whether the hills' Tumbling Bean colours clash with the grey-brown rubble. Done 2026-10-02: Verified
+  by Majeric in the To-do window
+- 2026-10-02: **Ride the space elevator** (Majeric, 2026-09-28): today the dock is only somewhere to land, and the
+  climbers are scenery. Make a climber rideable between the base and the dock, like the monorail cars (kinematic, an
+  `IRotatingFrame`), with a place to board at the base, so you can park the ship at the dock and ride down. Majeric
+  (2026-09-29): the car should be mostly glass, with seats, so riders can look around at the view on the way. Cars run
+  along one side of the tether, so two cars passing each other don't collide. The top station is an interior station
+  that the car enters from below. 2026-09-29 (agent-built, installed; physics suite: 'Ride the space elevator' passes:
+  8,025 m in 175 s, up to 130 m/s, rider moved 0.00 m in the car): two glass cars (white frame, clear glass, two seats
+  facing out, a lit ride panel, sliding door), one on each face of the ribbon so they pass; kinematic, moved by time
+  up the tether turning with the planet; braking into the top gently for the weak pull. F at the ride panel sends the
+  car after 8 s; F at the call post by each platform door calls it. Seats like ship stations, with mouse-look. A round
+  glass station house at the base (on the base's roof, with a ramp) and one on the dock that the car rises into from
+  below; the dock is hollow for the shaft. The old climbers and the base spire are gone. Not yet: saving while in a
+  car, the airlock (5a). Done 2026-10-02: Verified by Majeric in the To-do window
+  - **5a. Airlock docking at the elevator station** [checked] (Majeric, 2026-09-29): The airlock mechanic starts here
+    (Fair Weather's control centre later). Docking is a piloting alignment: switch to docking cameras and use the
+    controls to line the ship up with the airlock. Once aligned, the airlock extends and locks onto the ship's iris
+    door, the ship is anchored, and a green light turns on. 2026-09-29 (agent-built, installed, NOT committed until
+    Majeric tries it): V near a port for the docking camera (looks aft from the tail; controls follow the camera,
+    thrust at 5%) with an alignment ring and a Docking panel; latches within 2 m, 0.3 m, 2 degrees, 0.2 m/s with
+    thrusters off; ship anchored, the collar extends 3 s and locks onto the iris; lamp red, amber, green; K (or
+    thrust) undocks. A glass vestibule north of the top station house, with a ramp up to the collar's level; station
+    air inside (PressurisedVolumes), so the cabin reads 'Cabin open: Station air'. Test 'Dock through the airlock'
+    passes alone. Questions: doors on the house's open east/west archways, or only the vestibule pressurised? The test
+    notes a 4.96 m offset as the collar starts out: check the ship doesn't jump when drawn square. Saves don't record
+    docking. *2026-10-02:* Verified by Majeric in the To-do window
+  - **5b. Elevator station lights and arrivals sign** (Majeric, 2026-09-29): Majeric: the space elevator's stations
+    need some lights, and a sign with a countdown to when the next car arrives. Real light sources only (lamps in the
+    station house that light it), and the sign reads the car's schedule. Lights done, awaiting Majeric's look
+    (2026-09-29): both station houses have a ring of eight round lamp fittings under the roof, four with real point
+    lights (cool white, 18 m reach, intensity 1.6), and each car has a real light under each ceiling strip (8 m, 1.2).
+    On day and night. Still to do: the arrivals countdown sign. Majeric (2026-09-30): make the arrivals sign one of
+    those cylindrical holographic signs (a glowing, slightly flickering cylinder of text turning above the platform,
+    readable from any side). Still waiting on Majeric's choice: a timetable, or on demand.
+  - **5c. Departure countdown in the car** (Majeric, 2026-09-29): Majeric: the elevator car should show a countdown of
+    how long it's staying at the station before it leaves (on the ride panel or a display inside the car).
+  - **5d. A sister station on the ground to get out at** (Majeric, 2026-09-29): Majeric: a ground station matching the
+    top one, where you ride down to and walk out. No airlock (it's in the air). Today's base station house on the
+    base's roof, with its ramp, is the starting point: make it the same kind of station as the top, and a clear way
+    out to the ground.
+- 2026-10-02: **Performance** (next step 5): simpler far chunks of the town (glass bands and slabs as plain boxes
+  beyond 1 km) and a budget check at the busiest spot, a city centre at night. 2026-09-29 (agent-built, installed): a
+  far level of detail for the town's chunks and the raised ways, swapped per camera beyond 1 km (back inside 900 m);
+  same shapes, fewer faces, lit windows kept; colliders stay on the full mesh. Town 689k triangles in full, 182k far;
+  the busiest chunk 39,900 to 9,568. From the ground it looks the same.
+  FairWeatherBudget.Report()/Busiest()/At()/Table() for the budget check (whole frame at the spawn: 5.7M triangles,
+  about 1,760 draw calls, mostly trees and props: the next place to save). Loading builds the town twice. Done
+  2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Planted rims on more building types**: towers' crowns, mid-rise terraces, villas, civic halls, farm
+  buildings (domes and depots are done), feeding more planting spots to the ecology. Planted rims added (2026-09-29):
+  tower ring crowns, mid-rise and crescent roofs, villa roofs, civic hall roofs; planted beds round barns, sheds,
+  summit huts, greenhouses and silos. Planting spots on buildings 2,011 -> 4,311. Buildings and everything downstream
+  regenerated. Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: [checked] **To-do list: group items into sub-projects** (Majeric, 2026-10-01): Majeric (2026-10-01): 'my
+  todo list really needs more organization... like the capacity to group todos for sub projects.' Items nest only one
+  level and sections are fixed (next, design, bugs, done). Add projects (a project field, or nesting deeper than one
+  level) to todo.json's schema, tools/todo.py (add/move --project), todo.md's render and the To-do window (group and
+  fold by project). First project: Geometry Nodes, holding every gn-*, land-*, td-* and bug-gn-* item, including
+  land-complete, land-city-target, gn-pointillism and gn-chunked-output. *2026-10-02:* Projects in todo.json,
+  tools/todo.py (newproject, project, projects, add/list --project) and todo.md; Geometry Nodes is the first, 43+
+  items filed. The To-do window doesn't group by project yet. Awaiting Majeric's look. *2026-10-02:* The To-do window
+  now folds each section's project items under the project's title (Geometry Nodes), after the rest; search and
+  Waiting on me still work through the folds. Awaiting Majeric's look. *2026-10-02:* Verified by Majeric in the To-do
+  window
+- 2026-10-01: **Run the physics tests faster** (Majeric, 2026-10-01): Majeric: find ways to waste less time on tests.
+  Measured: the 13 tests take about 7 minutes, the elevator ride alone 182 s, plus about a minute per play session to
+  load. 1) Let the filter take several names ('Walk out|Sit at') so one play session runs them. 2) Run at
+  Time.timeScale 3-4 during tests (same physics step; check one run matches). 3) Mark the elevator ride slow and leave
+  it out by default. 4) Start each test from its own TestSites site (also fixes bug-phystest-order-dependent). Done
+  (2026-10-01, Majeric: skip the elevator test from now on): PhysicsTests.Slow holds the elevator ride; it runs only
+  when the filter is set and names it. Done (2026-10-01): the filter takes several names joined by | ('Walk out|Sit
+  at'), one play session for all of them. Not run yet: the physics tests need the game scene open. Done 2026-10-01:
+  Priority pass with Majeric (2026-10-01): the elevator ride is skipped by default and the filter takes several names;
+  Majeric doesn't want the faster time scale; starting each test from a known place moved to
+  bug-phystest-order-dependent.
+- 2026-10-01: [checked] **Graph ship: one box collider round all three stations' extras fills the cabin**
+  (2026-09-30): ShipGraph.StationExtras wraps the comms, telescope and engineering extras in a single Box Collider, so
+  its box runs wall to wall from the desks (4.55 m) to the ceiling along most of the cabin. An astronaut walking the
+  graph ship's cabin would hit it. Give each station's extras its own collider, or none for wall-mounted parts. Found
+  while splitting the ship into named parts; left unchanged because that work had to keep the output identical.
+  *2026-10-01:* Fixed: the station extras have no collider now (they're on the walls). Awaiting Majeric's look.
+  *2026-10-02:* Verified by Majeric in the To-do window
+- 2026-09-30: [checked] **Opening the ship's iris door doesn't always work** (Majeric, 2026-09-29): Majeric
   (2026-09-29): pressing to open the iris from inside the ship sometimes does nothing. Their guess: overlapping click
   or trigger volumes (the door button's zone overlapping another interactable's, e.g. a station seat, the gangplank's
   or the airlock's, so the press goes to the other one or to neither). To check: which Interactables' zones overlap
@@ -907,104 +1474,111 @@ Majeric's direction for what the game becomes. Not yet broken into tasks; each n
   inside the door, so one F press could fire in both zones and toggle the door twice (open, then shut). The gangplank
   is being removed for the ladder, whose foot zone is placed clear of both; confirm once the ladder is in.
   *2026-09-30:* Fixed, awaiting Majeric's look: the gangplank (whose zone overlapped the door's) is gone, and with
-  aim-to-press a single F can only reach one control.
-- 2026-09-30: [awaiting your look] **Pilot town: its shader must be included in builds** (Claude's suggestion,
-  2026-09-29): PilotTown makes its material with Shader.Find("HumbleAbode/Structure")
+  aim-to-press a single F can only reach one control. *2026-10-02:* Verified by Majeric in the To-do window
+- 2026-09-30: [checked] **Pilot town: its shader must be included in builds** (Claude's suggestion, 2026-09-29):
+  PilotTown makes its material with Shader.Find("HumbleAbode/Structure")
   (Assets/Scripts/Game/HumbleAbode/PlanetStructure.shader). Nothing references the shader, so a player build would
   strip it. Reference it from a material or add it to Always Included Shaders before shipping. *2026-09-29:* Fixed,
   awaiting Majeric's look: HumbleAbode/Structure is now in Graphics settings' Always Included Shaders, along with four
   other shaders the game only finds by name and nothing references (Hidden/FarEyeDepth, Hidden/CabinFlood,
   Hidden/SunInterior, Hidden/Kino/Bloom), which a build would have stripped the same way. Unity also rewrote the
-  settings file's format version.
-- 2026-09-30: [awaiting your look] **Pilot town: 1.4 s hitch when Humble Abode's hole is cut** (Claude's suggestion,
-  2026-09-29): When the pilot town registers its hole (about a second after load), CelestialBodyGenerator.ApplyHoles
-  re-bakes the whole planet collider (677k triangles) on the main thread: about 1.4 s. Bake it on a job
-  (MeshBaker.StartBakingMesh) and swap the collider when done, or register the hole before the planet generates (needs
-  the elevator's site known without the collider). *2026-09-29:* Fixed, awaiting Majeric's look: cutting the hole took
-  1.1 s on the main thread, 0.6 s of it the per-triangle test (vector maths on the near mesh's 2.9 million triangles)
-  and 0.25 s the collider bake. The test is now plain float maths, and the collider takes a cut copy of its mesh baked
-  on a job and swapped in when done (the generated collider mesh stays whole, so planets without holes are untouched);
-  measured in play, 134 ms. The old uncut collider stays in for the few frames the bake takes.
-- 2026-09-30: [awaiting your look] **Galaxy flickers with a dark crosshatch through a body's glow** (Majeric,
-  2026-09-29): Majeric (screenshot, 2026-09-29): next to the sun's limb, the galaxy and nebula behind it show a
-  flickering pattern of short dark diagonal dashes, a crosshatch, in the band where the view passes through the sun's
-  glow or atmosphere. Looks like a ray-march's per-pixel jitter or dither (or a low step count) showing as a moire and
-  changing each frame. To find: which effect draws there (the sun's corona or glow, or a planet's atmosphere); check
-  its step count, its dither or blue-noise offset and whether it's animated per frame; check the galaxy's draw under
-  it. *2026-09-29:* Investigated, not fixed (bugfixer): nothing in the sun's corona dithers (Celestial/Sun Corona is a
-  smooth halo, no ray march). Likely cause: Celestial/Galaxy (Assets/Graphics/Materials/Galaxy.shader) fades itself
-  against the previous frame's picture, the minimum of four samples 5 px away in a plus, minus the galaxy's own
-  brightness. That picture already holds last frame's faded galaxy, so each pixel's fade depends on its neighbours'
-  fade a frame earlier: a feedback loop with a gain of about daytimeFade (4) times the galaxy's brightness, which,
-  where a glow puts the background half way up the fade, can swing every other frame in a pattern at the 5 px spacing,
-  a flickering crosshatch. Not reproduced: to confirm, freeze _MainTex (or set daytimeFade 0) with a view past the
-  sun's limb and see if the dashes go. A fix would need a background estimate without the galaxy in it (e.g. judge
-  only by what is brighter than the galaxy's own maximum there) or a much lower gain. Fixed, awaiting Majeric's look
-  (2026-09-30): confirmed the feedback on paper. The galaxy fades by last frame's picture, which holds last frame's
-  faded galaxy; the loop's gain is daytimeFade (4) times the galaxy's brightness, and a simulation shows it flipping
-  between about 0.2 and 1 visibility every frame wherever the galaxy is brighter than 0.25 and a glow lights the sky
-  behind it. Galaxy.shader now scales the fade by 1/(1 + daytimeFade * galaxy), keeping the gain under 1: the same
-  cases settle to a steady value (0.76-0.92). Nothing changes where the sky behind is black. Stars read the galaxy's
-  fade, so they steady with it. Not seen in play: look past the sun's limb.
-- 2026-09-30: [awaiting your look] **Icey Twin breaks into black blotches in front of the sun** (Majeric, 2026-09-29):
-  Majeric (screenshot, 2026-09-29): seen from about 515 km with Icey Twin crossing the sun's disc (sun surface 23.7 km
-  away), the twin draws as ragged black blobs with speckled edges instead of a clean dark silhouette. Speckled black
-  patches that grow from single pixels look like NaNs spread by the bloom: something in the twin's shading, its
-  atmosphere or the post effects divides by zero or takes a power of a negative when the sun is straight behind a body
-  (view and light directions opposite). To find: toggle the atmosphere, ocean and bloom one at a time with a twin in
-  transit; check the sun-facing terms (phase functions, normalize of zero vectors, pow of negatives) in the planet and
+  settings file's format version. *2026-10-02:* Verified by Majeric in the To-do window
+- 2026-09-30: [checked] **Pilot town: 1.4 s hitch when Humble Abode's hole is cut** (Claude's suggestion, 2026-09-29):
+  When the pilot town registers its hole (about a second after load), CelestialBodyGenerator.ApplyHoles re-bakes the
+  whole planet collider (677k triangles) on the main thread: about 1.4 s. Bake it on a job (MeshBaker.StartBakingMesh)
+  and swap the collider when done, or register the hole before the planet generates (needs the elevator's site known
+  without the collider). *2026-09-29:* Fixed, awaiting Majeric's look: cutting the hole took 1.1 s on the main thread,
+  0.6 s of it the per-triangle test (vector maths on the near mesh's 2.9 million triangles) and 0.25 s the collider
+  bake. The test is now plain float maths, and the collider takes a cut copy of its mesh baked on a job and swapped in
+  when done (the generated collider mesh stays whole, so planets without holes are untouched); measured in play, 134
+  ms. The old uncut collider stays in for the few frames the bake takes. *2026-10-02:* Verified by Majeric in the
+  To-do window
+- 2026-09-30: [checked] **Galaxy flickers with a dark crosshatch through a body's glow** (Majeric, 2026-09-29):
+  Majeric (screenshot, 2026-09-29): next to the sun's limb, the galaxy and nebula behind it show a flickering pattern
+  of short dark diagonal dashes, a crosshatch, in the band where the view passes through the sun's glow or atmosphere.
+  Looks like a ray-march's per-pixel jitter or dither (or a low step count) showing as a moire and changing each
+  frame. To find: which effect draws there (the sun's corona or glow, or a planet's atmosphere); check its step count,
+  its dither or blue-noise offset and whether it's animated per frame; check the galaxy's draw under it. *2026-09-29:*
+  Investigated, not fixed (bugfixer): nothing in the sun's corona dithers (Celestial/Sun Corona is a smooth halo, no
+  ray march). Likely cause: Celestial/Galaxy (Assets/Graphics/Materials/Galaxy.shader) fades itself against the
+  previous frame's picture, the minimum of four samples 5 px away in a plus, minus the galaxy's own brightness. That
+  picture already holds last frame's faded galaxy, so each pixel's fade depends on its neighbours' fade a frame
+  earlier: a feedback loop with a gain of about daytimeFade (4) times the galaxy's brightness, which, where a glow
+  puts the background half way up the fade, can swing every other frame in a pattern at the 5 px spacing, a flickering
+  crosshatch. Not reproduced: to confirm, freeze _MainTex (or set daytimeFade 0) with a view past the sun's limb and
+  see if the dashes go. A fix would need a background estimate without the galaxy in it (e.g. judge only by what is
+  brighter than the galaxy's own maximum there) or a much lower gain. Fixed, awaiting Majeric's look (2026-09-30):
+  confirmed the feedback on paper. The galaxy fades by last frame's picture, which holds last frame's faded galaxy;
+  the loop's gain is daytimeFade (4) times the galaxy's brightness, and a simulation shows it flipping between about
+  0.2 and 1 visibility every frame wherever the galaxy is brighter than 0.25 and a glow lights the sky behind it.
+  Galaxy.shader now scales the fade by 1/(1 + daytimeFade * galaxy), keeping the gain under 1: the same cases settle
+  to a steady value (0.76-0.92). Nothing changes where the sky behind is black. Stars read the galaxy's fade, so they
+  steady with it. Not seen in play: look past the sun's limb. *2026-10-02:* Verified by Majeric in the To-do window
+- 2026-09-30: [checked] **Icey Twin breaks into black blotches in front of the sun** (Majeric, 2026-09-29): Majeric
+  (screenshot, 2026-09-29): seen from about 515 km with Icey Twin crossing the sun's disc (sun surface 23.7 km away),
+  the twin draws as ragged black blobs with speckled edges instead of a clean dark silhouette. Speckled black patches
+  that grow from single pixels look like NaNs spread by the bloom: something in the twin's shading, its atmosphere or
+  the post effects divides by zero or takes a power of a negative when the sun is straight behind a body (view and
+  light directions opposite). To find: toggle the atmosphere, ocean and bloom one at a time with a twin in transit;
+  check the sun-facing terms (phase functions, normalize of zero vectors, pow of negatives) in the planet and
   atmosphere shaders. *2026-09-29:* Fixed, awaiting Majeric's look (not reproduced on screen): Icey Twin has an ocean
   and no atmosphere, and the ocean shader's glint took acos of the dot of a half vector made from the sun and view
   directions; with the sun straight behind the planet those two nearly cancel, so the half vector was zero or rounding
   took the dot past 1, both NaN, and the bloom spreads NaN pixels into black blotches. OceanEffect.shader now guards
   the normalise, clamps the dot, and keeps the glint to where the sun is above the sea's horizon (it also showed on
-  the night side). Shared by every ocean; the sunlit glint is unchanged.
-- 2026-09-30: [awaiting your look] **J can't jump to a belt hill** (Majeric, 2026-09-29): The debug jump (J) only
-  worked for celestial bodies; a belt hill (or the dock) isn't one. Fix prepared: a place jumps the ship to the
-  autopilot's hold point off it, matching its motion and facing it; to apply once Majeric stops playing.
-- 2026-09-30: [awaiting your look] **HUD bar text sits off centre in its box** (Majeric, 2026-09-29): The top status
-  bars ('Autopilot to Belt hill 5 ... (G or thrust cancels)') draw their text right of the box's centre. Cause: each
-  HUD label is placed by its left edge and pulled back by half its own width, but an absolutely placed label near the
+  the night side). Shared by every ocean; the sunlit glint is unchanged. *2026-10-02:* Verified by Majeric in the
+  To-do window
+- 2026-09-30: [checked] **J can't jump to a belt hill** (Majeric, 2026-09-29): The debug jump (J) only worked for
+  celestial bodies; a belt hill (or the dock) isn't one. Fix prepared: a place jumps the ship to the autopilot's hold
+  point off it, matching its motion and facing it; to apply once Majeric stops playing. *2026-10-02:* Verified by
+  Majeric in the To-do window
+- 2026-09-30: [checked] **HUD bar text sits off centre in its box** (Majeric, 2026-09-29): The top status bars
+  ('Autopilot to Belt hill 5 ... (G or thrust cancels)') draw their text right of the box's centre. Cause: each HUD
+  label is placed by its left edge and pulled back by half its own width, but an absolutely placed label near the
   middle is squeezed to the room left before the screen's edge, so a long line is pulled back by half the squeezed
   width. Fix prepared (labels a fixed wide box, text aligned within it); to apply once Majeric stops playing.
-- 2026-09-30: [awaiting your look] **Airlock and station tests fail after the elevator ride in the full suite**
-  (Claude's suggestion, 2026-09-29): In the full suite (13 tests), 'Dock through the airlock' fails ('didn't reach the
-  foot of the vestibule's ramp in 15 s, 8.8 m short') and 'Sit at and leave each station' throws a
-  NullReferenceException, while the airlock test passes alone. Likely state left by earlier tests (the astronaut left
-  in the elevator car or seat after the ride's failure; the ship left anchored or in the docking view after the
-  airlock test). Make both tests set up their own start: stand up from any elevator seat, release any anchor, switch
-  the docking view off. *2026-09-29:* Fixed, awaiting Majeric's look (needs a physics test run): both tests now set up
-  their own start, as asked: 'Dock through the airlock' stands the astronaut up from any elevator seat or ship station
-  before taking the pilot's seat, and 'Sit at and leave each station' also switches the docking view off and releases
-  any airlock anchor (uncommitted, from the station rework). Not yet confirmed by a full-suite run.
-- 2026-09-30: [awaiting your look] **Elevator stations look unlit in daylight** (Claude's suggestion, 2026-09-29): In
-  daylight at Humble Abode (sun 30+ degrees up, blue sky, the terrain lit green), the space elevator's new glass
-  station houses and cars (Unity Standard materials, white 0.93) render dark brown, as if unlit. The lights: 'Point
-  Light (Sun)' point, range 1,600,000 m, intensity 1, mask 1847; 'Sun Shadow Caster' directional, intensity 1.
-  Suspects: the point light's falloff at Humble Abode's 980 km (Fair Weather at 660 km is lit), or shadows from the
-  ribbon's anchor or the planet in the directional light's cascades. Check the dock's older structures in the same
-  light for comparison. Same look in the Humble Abode pilot town (2026-09-29, render day_eye_houses): at eye level in
-  full daylight its white buildings draw near-black while the ground is bright; from 100 m up they look pale. The
-  pilot uses PlanetStructure.shader, a copy of FairWeather/Structure, so the fault is probably shared by both: likely
-  the structure shader's lighting on a planet (sun direction or ambient term). *2026-09-29:* Fixed, awaiting Majeric's
+  *2026-10-02:* Verified by Majeric in the To-do window
+- 2026-09-30: [checked] **Airlock and station tests fail after the elevator ride in the full suite** (Claude's
+  suggestion, 2026-09-29): In the full suite (13 tests), 'Dock through the airlock' fails ('didn't reach the foot of
+  the vestibule's ramp in 15 s, 8.8 m short') and 'Sit at and leave each station' throws a NullReferenceException,
+  while the airlock test passes alone. Likely state left by earlier tests (the astronaut left in the elevator car or
+  seat after the ride's failure; the ship left anchored or in the docking view after the airlock test). Make both
+  tests set up their own start: stand up from any elevator seat, release any anchor, switch the docking view off.
+  *2026-09-29:* Fixed, awaiting Majeric's look (needs a physics test run): both tests now set up their own start, as
+  asked: 'Dock through the airlock' stands the astronaut up from any elevator seat or ship station before taking the
+  pilot's seat, and 'Sit at and leave each station' also switches the docking view off and releases any airlock anchor
+  (uncommitted, from the station rework). Not yet confirmed by a full-suite run. *2026-10-02:* Verified by Majeric in
+  the To-do window
+- 2026-09-30: [checked] **Elevator stations look unlit in daylight** (Claude's suggestion, 2026-09-29): In daylight at
+  Humble Abode (sun 30+ degrees up, blue sky, the terrain lit green), the space elevator's new glass station houses
+  and cars (Unity Standard materials, white 0.93) render dark brown, as if unlit. The lights: 'Point Light (Sun)'
+  point, range 1,600,000 m, intensity 1, mask 1847; 'Sun Shadow Caster' directional, intensity 1. Suspects: the point
+  light's falloff at Humble Abode's 980 km (Fair Weather at 660 km is lit), or shadows from the ribbon's anchor or the
+  planet in the directional light's cascades. Check the dock's older structures in the same light for comparison. Same
+  look in the Humble Abode pilot town (2026-09-29, render day_eye_houses): at eye level in full daylight its white
+  buildings draw near-black while the ground is bright; from 100 m up they look pale. The pilot uses
+  PlanetStructure.shader, a copy of FairWeather/Structure, so the fault is probably shared by both: likely the
+  structure shader's lighting on a planet (sun direction or ambient term). *2026-09-29:* Fixed, awaiting Majeric's
   look: two causes. The walls turned from the sun had no light at all (black ambient): the new SkyLight (main
   session's work, uncommitted) now lights them with the sky and the ground's bounce inside an atmosphere. And the dark
   brown in the review renders was partly the renders' fault: 'Sun Shadow Caster' aims at Camera.main, so a separate
   render camera 700 km away got the sun from 27 degrees off and its own station in shadow; aimed at the render camera,
   the base station is sunlit even without the sky light (renders bugfixer/base4_compare.png, base2_compare.png in the
-  scratchpad).
-- 2026-09-30: [awaiting your look] **Trees grow through walkways** (Majeric, 2026-09-29): Some trees intersect the
-  walkways (raised skywalks and paths): the ecology doesn't keep its trees clear of the ways' decks and their width,
-  or of the raised ways overhead. Fixed (2026-09-29): raised ways more than 6 m up (station ramps, footbridges) didn't
-  clear the ground under them, and none cleared beyond their own width, so tall trees grew up through their decks.
-  Every raised way now clears the ground under it plus 3 m either side for canopies. Majeric to check.
-- 2026-09-30: [awaiting your look] **Grappling hook doesn't pull you back to the platform** (Majeric, 2026-09-29): On
-  the elevator's dock platform, Majeric got out of the ship and jumped by accident, which sent them floating away (the
+  scratchpad). *2026-10-02:* Verified by Majeric in the To-do window
+- 2026-09-30: [checked] **Trees grow through walkways** (Majeric, 2026-09-29): Some trees intersect the walkways
+  (raised skywalks and paths): the ecology doesn't keep its trees clear of the ways' decks and their width, or of the
+  raised ways overhead. Fixed (2026-09-29): raised ways more than 6 m up (station ramps, footbridges) didn't clear the
+  ground under them, and none cleared beyond their own width, so tall trees grew up through their decks. Every raised
+  way now clears the ground under it plus 3 m either side for canopies. Majeric to check. *2026-10-02:* Verified by
+  Majeric in the To-do window
+- 2026-09-30: [checked] **Grappling hook doesn't pull you back to the platform** (Majeric, 2026-09-29): On the
+  elevator's dock platform, Majeric got out of the ship and jumped by accident, which sent them floating away (the
   pull there is weak). Firing the grappling hook at the platform didn't pull them back; they kept drifting away.
   Expected: the hook catches the platform and reels them in. Fixed (2026-09-29): the reel matched the anchor body's
   orbital velocity and ignored its spin; on the dock, 8 km up and swinging round with Humble Abode, that held the
   astronaut still against the planet's centre while the dock moved away. It now uses the anchor point's own velocity
-  (spin included; kinematic ships, cars and rocks too). Majeric to check on the dock.
+  (spin included; kinematic ships, cars and rocks too). Majeric to check on the dock. *2026-10-02:* Verified by
+  Majeric in the To-do window
 - 2026-09-30: [checked] **Fair Weather's orbit crosses the twins' orbit** (Majeric, 2026-09-29): In the Orbit Map,
   Fair Weather's tilted, eccentric orbit (green) cuts across the twins' orbit (blue) twice. Move or reshape Fair
   Weather's orbit so the paths don't cross. Not a crossing (2026-09-29): Fair Weather's orbit is a circle 660 km from
@@ -1012,10 +1586,10 @@ Majeric's direction for what the game becomes. Not yet broken into tasks; each n
   above, which squashes the tilted circle into an ellipse that seems to cut across theirs. A 10-orbit n-body
   simulation from the scene's starting state: Fair Weather's ring never comes within 199 km of either twin's surface;
   its distance from the sun wanders 611-751 km.
-- 2026-09-30: [awaiting your look] **HUD text runs past its panel** (Majeric, 2026-09-29): Some text is wider than the
-  panel box around it, e.g. 'Elevator dock (Humble Abode)  20.93 Mm' in the Targets list. Panels should grow to fit,
-  or long names wrap or shorten. Fixed (2026-09-29): HUD panels are at least 290 px wide and grow to their longest
-  line; the right-hand panels (Suit, Target) grow leftwards.
+- 2026-09-30: [checked] **HUD text runs past its panel** (Majeric, 2026-09-29): Some text is wider than the panel box
+  around it, e.g. 'Elevator dock (Humble Abode)  20.93 Mm' in the Targets list. Panels should grow to fit, or long
+  names wrap or shorten. Fixed (2026-09-29): HUD panels are at least 290 px wide and grow to their longest line; the
+  right-hand panels (Suit, Target) grow leftwards. *2026-10-02:* Verified by Majeric in the To-do window
 - 2026-09-30: [checked] **Orbit-teleport station-keeping gives NaN forces near Fair Weather**. Not reproduced
   (2026-09-29): jumping to Fair Weather (J / TeleportToOrbitAround) parks the ship at its L1 point, 2.5 km from the
   centre, and station-keeping holds it there (1.8 m/s drift after 12 s), no NaN. Reopen with an F8 snapshot if it
@@ -1038,9 +1612,9 @@ Majeric's direction for what the game becomes. Not yet broken into tasks; each n
   values whenever its shader reloads (any shader import during play did it). With heights at 0 the shader read all
   ground as high, steep rock, banded. Declared (hidden) in Earth, MoonA, MoonB and Alien, with the polar ice values;
   the values now survive a forced reimport.
-- 2026-09-30: [awaiting your look] **The solar array's glint looked bigger than the sun from far away** (Majeric,
-  2026-09-28): Seen near Ember. Unity's sun has no size, so a glossy highlight has no upper limit; a sub-pixel glint
-  became one enormous HDR pixel and the bloom spread it wider than the sun. *Fix in, awaiting the user's look:*
+- 2026-09-30: [checked] **The solar array's glint looked bigger than the sun from far away** (Majeric, 2026-09-28):
+  Seen near Ember. Unity's sun has no size, so a glossy highlight has no upper limit; a sub-pixel glint became one
+  enormous HDR pixel and the bloom spread it wider than the sun. *Fix in, awaiting the user's look:*
   `SolarPanel.shader` caps the light leaving a panel at 0.7 (the sun's disc is about 1.35), a setting on
   `SolarPanel.mat`. Not reproduced in a capture (at 20 Mm the array covers a tenth of a pixel); the user will report
   where if seen again. Majeric (2026-09-29): seen again from Ember through the telescope (FOV 8.6 deg, 17.2 Mm): a
@@ -1069,40 +1643,42 @@ Majeric's direction for what the game becomes. Not yet broken into tasks; each n
   closest-approach intersection is now in both HabitatAtmosphere.shader and HabitatWater.shader (both compile clean).
   Close up the ring's air and lakes are unchanged in principle (same maths, only the rounding differs); please check
   the dot is gone from Ember and from 250-350 km, and that the ring's haze and lakes still look right from inside.
-- 2026-09-30: [awaiting your look] **The parked ship read 0.26-0.38 m/s against the elevator dock** (2026-09-28):
-  *Fixed:* the test's measurement, not the ship. A parked ship is kinematic and its reported velocity is stale; the
-  dock's own velocity changes by 0.16 m/s every second (the planet's pull towards the sun). Now measured as movement
-  in the planet's frame over a second: 0.00 m/s.
-- 2026-09-30: [awaiting your look] **Standard playtest sites for tests and agents** (Majeric, 2026-09-30): Majeric
-  (2026-09-30): offer a set of common playtest environments round the solar system that tests and agents choose from,
-  instead of improvising (an agent kept testing the ship's ladder by dropping the ship onto trees). A static TestSites
-  class with named places, each able to place the ship and/or the astronaut there safely (raycast onto ground checked
-  flat and clear, matching the ground's velocity): Humble Abode's landing pad and a flat clearing, the elevator's base
-  clearing and its top dock, the pilot town's path, Fair Weather's pad and a station bridge, low orbit round Humble
-  Abode, deep space far from everything, a belt hill. Use it in PhysicsTests and renders; mention it in the
-  unity-editor-ops skill and CLAUDE.md once it exists. *2026-09-30:* Built, awaiting Majeric's look:
-  Assets/Scripts/Game/Debug/TestSites.cs, sites fair-weather-pad, humble-abode-town, elevator-base, elevator-dock,
-  humble-abode-orbit, deep-space (ground sites: no steeper than 12 degrees, nothing in the ship's space). New test
-  'Park on Humble Abode's ground and the ladder comes out' uses two of them. CLAUDE.md and the physics-tests and
-  unity-editor-ops skills point at it.
-- 2026-09-30: [awaiting your look] **Door and ladder buttons inside and outside the ship** (Majeric, 2026-09-29):
-  Majeric (2026-09-29): a set of buttons on the inside of the ship to open the iris door and lower the ladder, and a
-  matching set on the outside. Goes with the retractable ladder (in progress) and 'Aim at buttons to press them'.
-  *2026-09-30:* Built with the ladder, awaiting Majeric's look: door panels (two round buttons, door and ladder)
-  inside the cabin beside the door, on the iris ring's face by the porch, and on the ladder's foot section
-  (DoorPanel.cs); F opens or shuts the door, P puts the ladder out or stows it. The ladder stops 0.4 m above the
-  ground (Majeric's suggestion) and raycasts to fit.
-- 2026-09-30: [awaiting your look] **Aim at buttons to press them** (Majeric, 2026-09-29): Majeric (2026-09-29):
-  'maybe we should point and raycast to see if we can hit targets like buttons better than trusting volumes.' Replace
-  the Interactable trigger zones (PlayerInZone) as the way to choose what F or P presses: cast a ray from the view
-  centre (a short reach, a couple of metres) and press what it hits, with a small aim tolerance and a highlight or
-  prompt on the aimed button. Cat pick-up already works this way (CatRescue: RescueDistance 3.5, AimAngle 12). Likely
-  fixes 'Opening the ship's iris door doesn't always work' (overlapping zones). Covers the ship's door buttons and
-  stations, the elevator's call and ride panels, the airlock controls. Player interaction change: check the physics
-  tests that press things (stations, elevator ride, airlock). Fixed, awaiting Majeric's look (2026-09-30): the trigger
-  zones stay as each control's reach, but when several reach the astronaut, F (and P at the door controls) go only to
-  the one nearest the middle of the view (Interactable.Aimed); a seat you're in, or the flight controls while flying,
-  always take the press; the prompt shown is the aimed one's. Stations, pilot-seat and ladder tests pass.
+  *2026-10-02:* Verified by Majeric in the To-do window
+- 2026-09-30: [checked] **The parked ship read 0.26-0.38 m/s against the elevator dock** (2026-09-28): *Fixed:* the
+  test's measurement, not the ship. A parked ship is kinematic and its reported velocity is stale; the dock's own
+  velocity changes by 0.16 m/s every second (the planet's pull towards the sun). Now measured as movement in the
+  planet's frame over a second: 0.00 m/s. *2026-10-02:* Verified by Majeric in the To-do window
+- 2026-09-30: [checked] **Standard playtest sites for tests and agents** (Majeric, 2026-09-30): Majeric (2026-09-30):
+  offer a set of common playtest environments round the solar system that tests and agents choose from, instead of
+  improvising (an agent kept testing the ship's ladder by dropping the ship onto trees). A static TestSites class with
+  named places, each able to place the ship and/or the astronaut there safely (raycast onto ground checked flat and
+  clear, matching the ground's velocity): Humble Abode's landing pad and a flat clearing, the elevator's base clearing
+  and its top dock, the pilot town's path, Fair Weather's pad and a station bridge, low orbit round Humble Abode, deep
+  space far from everything, a belt hill. Use it in PhysicsTests and renders; mention it in the unity-editor-ops skill
+  and CLAUDE.md once it exists. *2026-09-30:* Built, awaiting Majeric's look: Assets/Scripts/Game/Debug/TestSites.cs,
+  sites fair-weather-pad, humble-abode-town, elevator-base, elevator-dock, humble-abode-orbit, deep-space (ground
+  sites: no steeper than 12 degrees, nothing in the ship's space). New test 'Park on Humble Abode's ground and the
+  ladder comes out' uses two of them. CLAUDE.md and the physics-tests and unity-editor-ops skills point at it.
+  *2026-10-02:* Verified by Majeric in the To-do window
+- 2026-09-30: [checked] **Door and ladder buttons inside and outside the ship** (Majeric, 2026-09-29): Majeric
+  (2026-09-29): a set of buttons on the inside of the ship to open the iris door and lower the ladder, and a matching
+  set on the outside. Goes with the retractable ladder (in progress) and 'Aim at buttons to press them'. *2026-09-30:*
+  Built with the ladder, awaiting Majeric's look: door panels (two round buttons, door and ladder) inside the cabin
+  beside the door, on the iris ring's face by the porch, and on the ladder's foot section (DoorPanel.cs); F opens or
+  shuts the door, P puts the ladder out or stows it. The ladder stops 0.4 m above the ground (Majeric's suggestion)
+  and raycasts to fit. *2026-10-02:* Verified by Majeric in the To-do window
+- 2026-09-30: [checked] **Aim at buttons to press them** (Majeric, 2026-09-29): Majeric (2026-09-29): 'maybe we should
+  point and raycast to see if we can hit targets like buttons better than trusting volumes.' Replace the Interactable
+  trigger zones (PlayerInZone) as the way to choose what F or P presses: cast a ray from the view centre (a short
+  reach, a couple of metres) and press what it hits, with a small aim tolerance and a highlight or prompt on the aimed
+  button. Cat pick-up already works this way (CatRescue: RescueDistance 3.5, AimAngle 12). Likely fixes 'Opening the
+  ship's iris door doesn't always work' (overlapping zones). Covers the ship's door buttons and stations, the
+  elevator's call and ride panels, the airlock controls. Player interaction change: check the physics tests that press
+  things (stations, elevator ride, airlock). Fixed, awaiting Majeric's look (2026-09-30): the trigger zones stay as
+  each control's reach, but when several reach the astronaut, F (and P at the door controls) go only to the one
+  nearest the middle of the view (Interactable.Aimed); a seat you're in, or the flight controls while flying, always
+  take the press; the prompt shown is the aimed one's. Stations, pilot-seat and ladder tests pass. *2026-10-02:*
+  Verified by Majeric in the To-do window
 - 2026-09-30: [checked] **The to-do list as JSON** (Majeric, 2026-09-28): Majeric: "Can we formalize this in some
   way... like as json... and then add a journal page for the TODO work that takes the JSON and populates it as well?"
   The list lives in `docs/todo.json` (rules in `docs/todo.schema.json`), changed only with `tools/todo.py` (add, set,
@@ -1310,3 +1886,460 @@ Majeric's direction for what the game becomes. Not yet broken into tasks; each n
   along the city promenades; a low curving planted canopy on slender columns at the back of each station square;
   plazas patterned with a lawn ring cut by four paths.
 - **Earlier**: aurorae, the HUD, planet rotation, undergrowth.
+
+### Geometry Nodes
+
+The node graph system, the landscape test scene and the decoration it will drive (Fair Weather, Humble Abode).
+
+- 2026-10-02: [awaiting your look] **Isolate Geometry Nodes in its own assembly** (Majeric, 2026-10-01): Majeric
+  (2026-10-01). Give Assets/Scripts/GeometryNodes an assembly definition (GeometryNodes, runtime) and its Editor
+  folder another (GeometryNodes.Editor, editor only, referencing it), so the framework compiles on its own, faster,
+  and can't grow dependencies on the game. Checked: the runtime uses no game types (only the HumbleAbode/Structure
+  shader by name). ShipGraph is game content living in the framework's folder: move it to the game's scripts (and
+  GeometryShipTests with it, or give the tests their own assembly). The game (IrisDoor, Ladder, GeometryShipBuilder)
+  references the framework, which Assembly-CSharp does automatically. Update tools/typecheck.py for the new
+  assemblies, the test runner (geonodes-tests.sh) if it filters by assembly, and the geometry-nodes skill. 2026-10-02:
+  done. Assets/Scripts/GeometryNodes has GeometryNodes.asmdef (runtime) and Editor/GeometryNodes.Editor.asmdef
+  (editor, with NUnit and the test runner). Needed: CapsuleWalker moved into GeometryNodes/Landscape (only the
+  landscape uses it; meta kept); the ship prefab test (uses the game's IrisDoor and Ladder) moved to
+  Game/Editor/ShipPrefabTests.cs. ShipGraph stays in the framework (it uses no game types). tools/typecheck.py now
+  builds each asmdef from its folder, each seeing only what it references, and tools/geonodes-harness.py references
+  the runtime assemblies. Side benefit: the group cache's code key is now the GeometryNodes assembly, so game code
+  changes no longer throw kept results away. Awaiting Majeric's look.
+- 2026-10-02: [awaiting your look] **Rebuild only what changed (a dirty system over the graph hierarchy)** (Majeric,
+  2026-10-02): Majeric (2026-10-02): changing one part of the landscape rebuilds the whole scene; it is a hierarchy of
+  dependencies, so only what needs updating should update. Today GraphCache (41d) keeps a graph's own nodes between
+  slider moves, but a group runs as a whole and LandscapeBuilder regenerates every graph asset and rebuilds every
+  object. Plan: give each Own Object group (City, Town, Forest...) a key from its graph's contents (and the graphs it
+  loads), its inputs and the context values it reads; on a rebuild, evaluate and re-bake only the objects whose key
+  changed, keeping the others' meshes and bakes; regenerate a graph asset only when its code output differs. Test:
+  change one biome graph, rebuild, and only that biome's object and bake change. 2026-10-02: a landscape rebuild takes
+  about 10 minutes of editor time although Build reports about 47 s evaluating and building; the rest is regenerating
+  every graph asset (CreateAll) and importing them. Skipping unchanged graph assets would win most of it. Majeric
+  (2026-10-02): generalise it as dependency properties. A consumer depends on a property of what it reads, not the
+  whole thing: the full geometry, the 2D footprint, the 3D bounds/volume, a named attribute, the point count. Each
+  output gets a fingerprint per property (quantised, so float noise doesn't count); a consumer re-runs only when the
+  fingerprint of the property it reads changed. Ports declare which property they read (Plots Along Way's Keep Clear
+  and Foundation read footprints; Instance on Points' Instance reads the geometry). Context values and world reads
+  (the terrain) are dependencies too. Order: (1) skip regenerating unchanged graph assets, (2) reuse places and biomes
+  whose inputs are unchanged, (3) property-level reuse. 2026-10-02, all three steps written (code only; not yet run in
+  Unity because C: is full). (1) Nothing unchanged is written: CreateGraphAt builds in memory and keeps the asset when
+  GraphContentPrint matches; terrain tiles and ground PNGs are compared before writing; baked meshes keep their asset
+  when their content hash (Mesh Hashes.hashes in the bake folder) matches. Builds now report each phase's time and
+  what was written or kept. (2) GroupResultCache keeps each Own Object group's result in Library/GeometryNodesGroups
+  (GeometrySerializer), keyed by its graph's content, inputs, place, the terrain (WorldKey), the code (assembly id)
+  and the context it read; read back instead of evaluated. (3) Set Context has a Dependency setting (Full, Footprint,
+  Bounds); the landscape's Keep Clear and Trails are Footprint, so a building's details don't re-run the forests.
+  Checked outside Unity with the harness (serializer round trip; store, load and footprint rules). Tests added:
+  GeometryGroupCacheTests. Still to run: those tests and a rebuild in Unity. Measured 2026-10-02: a full landscape
+  rebuild went from about 10-11 minutes to 108 s (everything re-evaluated after a code change, all 1,464 meshes kept)
+  and 93-96 s when one place changes (16 groups read back, all meshes kept). The first build with mesh hashes wrote
+  all meshes once (453 s bake: writing mesh assets was the real cost, about 0.26 s each). Also found and fixed: the
+  build switched the renderer on before baking, evaluating the whole landscape twice (68 s); a group that sets its own
+  context (the city's parks) never matched. Tests: GeometryGroupCacheTests (6) pass. Awaiting Majeric's look.
+- 2026-10-02: [checked] **Biome Cells: only scan where the biome is** (2026-10-01): Biome Cells walks a grid over the
+  whole 1 km map and asks LandscapeMap.At at every cell; at 1.8 m spacing the City Park graph spends 3.9 s finding a
+  few small parks. Visit only the regions labelled with the wanted biomes (their Voronoi bounds). *2026-10-02:* Biome
+  Cells reads the map on an 8 m coarse grid first and scans at Spacing only near the wanted biomes (BorderScatter plus
+  a step round them); biomes now picked with LandscapeMap.AtScattered (soft borders, gn-land-borders). Test
+  BiomeCellsCoarsePassFindsTheSameCells: the same points in the same order as a full scan; at 4 m: CityPark 2.6 s ->
+  0.7 s, Beach and Marsh 2.9 s -> 1.0 s, Forest 3.0 s -> 2.0 s. Awaiting Majeric's look. *2026-10-02:* Verified by
+  Majeric in the To-do window
+- 2026-10-02: [checked] **Pick Heroes: score that keeps heroes off the edge** (2026-10-01): In the landscape test the
+  forest's two elder trees (scored by Kerr age) landed at the map's corner, where nobody sees them. The hero score
+  needs room-around and visibility terms (distance from the map or biome edge, distance to paths), maybe as a Hero
+  Score node that combines them. *2026-10-02:* New Point/Hero Score: the art direction's Score scaled down near the
+  Area's edge (region faces, or the points' own extent), far from Paths and where a neighbour crowds it (Room);
+  outputs the points with 'hero score' and a Score field for Pick Heroes. Test
+  HeroScoreKeepsHeroesOffTheEdgeAndNearPaths. For the main session to wire (e.g. the elders: Kerr trees -> Hero Score,
+  Score age, Edge Distance 80, Paths the trails, Path Distance 60 -> Pick Heroes' Points and Score). Awaiting
+  Majeric's look. *2026-10-02:* Verified by Majeric in the To-do window
+- 2026-10-02: [checked] **Landmark ruins graphs have no colliders** (2026-10-01): The Ruin Site graph
+  (Assets/Scripts/GeometryNodes/Editor/LandmarkGraphs.cs: Ruin Foundation, Tower Stump, Colonnade, long walls) builds
+  no colliders, while LandmarkRuins gave a box per unbroken wall run over 0.9 m, per tower chord, per plinth and per
+  fallen drum. Town/Ruin Wall makes none either; add Box Collider output there (per run) or boxes in the piece graphs.
+  Also: the ruins' Drop-to-ground raycasts hit any scene collider (trees, buildings), not only the terrain; a layer
+  mask input would fix it. *2026-10-02:* Town/Ruin Wall gives a turned box collider per piece (Colliders tick box, on)
+  and has a Layer Mask for its ground; Ruin Site, Ruins and the piece graphs take a Ground Layers input (default -1)
+  passed to their walls and to every drop-to-ground raycast. Test RuinWallHasAColliderPerPiece. Awaiting Majeric's
+  look. *2026-10-02:* Verified by Majeric in the To-do window
+- 2026-10-02: [checked] **Extrude Faces ignores an Offset set on the node** (2026-10-01): Mesh/Extrude Faces uses the
+  face normals unless its Offset port is connected (ExtrudeFacesNode.cs: ctx.IsConnected("Offset")), so an Offset
+  typed on the node or set from code with .Set("Offset", v) is silently ignored. Found building the Canopy prop
+  (PropGraphs.cs works round it with Offset Scale). Either honour a non-zero set value or say so on the port.
+  *2026-10-02:* Extrude Faces uses an Offset typed on the node (non-zero) as well as a linked one; zero still means
+  the normals. Test ExtrudeFacesUsesAnOffsetTypedOnTheNode. Awaiting Majeric's look. *2026-10-02:* Verified by Majeric
+  in the To-do window
+- 2026-10-02: [checked] **Crown node's Rings glass ignores Glass Color** (2026-10-01): Building/Crown
+  (Nodes/Building/RoofNodes.cs) paints the Rings crown's dark-glass rings with its own CrownNode.DarkGlass (alpha 1)
+  instead of an input, so a graph can't make them clear glass (alpha 0) as the landscape's shaders want. Found by the
+  homes agent (Crown Rings graph, Assets/GeometryNodes/Buildings/Homes). *2026-10-02:* Building/Crown has a Ring Glass
+  Color input (default its old dark glass); the homes' Crown Rings sets it to clear dark glass (alpha 0). Test
+  CrownRingsGlassTakesItsColour. Awaiting Majeric's look. *2026-10-02:* Verified by Majeric in the To-do window
+- 2026-10-02: [checked] **Every building's foundation sits in the ground** (Majeric, 2026-10-02): Majeric
+  (2026-10-02): 'We need to visit every building and ensure that its foundation sits in the ground. I've seen quite a
+  bit of floating buildings.' Check each building graph (city: Villa, Crescent, Terraced Tower, Needle, Dome; homes:
+  Terrace Row, Mid-Rise, Disc/Glass Tower, Farmhouse, Barn, Shed, Summit Hut, Silo, Greenhouse; civic: all twelve;
+  village: Earth House and its garden props; landmarks: kits and ruins; town style when it lands) so its foundation
+  reaches below the lowest ground under its whole footprint (Building/Foundation's Low output, plus a margin), on
+  slopes too; props and garden pieces (posts, barrels, kits that don't read the ground) sunk or set per piece. Add a
+  test that builds each on a sloped ground and checks no footprint corner floats. *2026-10-02:* Foundation reads its
+  low point under the plinth's own outline and closes the plinth underneath; Doors build a stone stoop under
+  thresholds over falling ground; new Building/Settle on Ground (Settle: each piece onto the ground; Reach Down: feet
+  pulled down, never lifted) wraps every building's output and sets shrub beds, the village garden, lavender, pergola,
+  sail and step; the city Needle and Dome stand on a Foundation; the Villa's terrace posts reach the ground; landmark
+  kits take Site and Yaw and build footings down to the ground. Checked by EveryBuildingStandsInTheGroundOnASlope
+  (every city, homes, civic, town, village building and the four kits on a 12 degree slope; a wall foot over air
+  fails): all stand except the nine listed in gn-grounding-leftovers. Contact sheet Temp/shots/buildings-slope.png.
+  Awaiting Majeric's look. *2026-10-02:* Verified by Majeric in the To-do window
+  - **gn-grounding-leftovers. Ground the last floating pieces on slopes** (2026-10-02):
+    EveryBuildingStandsInTheGroundOnASlope (GeometryGroundingTests.cs) lists these in StillFloating;
+    GroundingNotesReport() (an eval) gives a line per kind of floating face (colour, height) and ProbeColumn(name, x,
+    y, z) every face over a point. Left on a 12 degree slope, seed 1: Mid-Rise and Disc Tower: a level's 0.2-0.25 m
+    rim or band past the plinth (gap up to 0.3 m); School: ground-floor balconies' decks and railings 1.1 m past a 0.4
+    m plinth (gap 0.8 m: widen its Foundation margin, or no balconies on the ground floor); Pavilion: its stone front
+    step (gap 0.8 m); Boathouse: the timber deck at its side (right over water, floats on land); Shop House and Town
+    Terrace: the shade sail's and awning's timber posts, the window box and market crates at the front touch the
+    house, so Reach Down takes them as part of it (settle the canopy and front props separately, as the village garden
+    does); Town Terrace: a 0.4 m field-stone block at a unit's end; Terrace Row: an end fin; Earth House: the glazed
+    front (glass and timber frame) stands proud of the plinth (gap 0.9 m), and the sail's posts. Also (2026-10-02,
+    after Doors' stoops were limited to doors built where they stand): the homes' and civic doors (Terrace Row,
+    Mid-Rise, Disc Tower, Glass Tower, Silo, Observatory) are made at the origin and moved, so Doors can't read their
+    ground: they hang up to 1.5 m on the downhill side. Give Doors a frame to read the ground through (the plot's
+    centre and turn), or build the doors after placing. City Dome: the examples' Dome door (not a Doors node) hangs
+    too.
+- 2026-10-02: **GPU instancing drew batches at each other's places** (2026-10-01): GeometryGraphRenderer.DrawInstances
+  refilled one shared matrix list per batch, and Graphics.RenderMeshInstanced reads it later, so with many batches
+  every mesh was drawn at another batch's places (lamp posts as 30 m columns where birches stood in the landscape).
+  Each batch now keeps its own world-matrix array, rebuilt when the renderer moves or the batches change. Geometry
+  Nodes tests 186/186. Awaiting Majeric's look. Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Geometry ship rendered magenta in play** (2026-10-01): Majeric's screenshot: the baked Geometry ship
+  was magenta. The renderer's default material is made in memory (GeometryOutput.DefaultMaterial), and a saved prefab
+  can't keep a reference to it. The bake now swaps in materials that are assets: Assets/GeometryNodes/Geometry Nodes
+  Default.mat for the default, and any other in-memory material is saved in the bake folder. The prefab bake test
+  checks it. Awaiting Majeric's look. Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: **Geometry Nodes: lay out a graph's nodes cleanly** (Majeric, 2026-10-01): Majeric (2026-10-01): a means
+  of laying out the nodes in a graph cleanly. Today code-built graphs use GeometryNodesExamples.Layout (a column per
+  depth from the output), which piles nodes on top of each other and crosses links. Ideas: a layered (Sugiyama)
+  layout: columns by depth, then reorder each column to cut crossings (barycentre sweeps), then space rows by each
+  node's real height so nothing overlaps; groups kept together; a Layout button in the Geometry Nodes window (whole
+  graph or the selection), undoable; reroute dots inserted where long links would cut across other nodes. Built
+  (2026-10-01): GeometryGraphLayout.cs, a layered layout (columns by longest path to the output, crossing-cutting
+  sweeps, rows spaced by real or estimated node sizes); a Layout button in the Geometry Nodes window (whole graph, or
+  the selection if two or more nodes are selected; undoable); code-built graphs use it. Crossings: Kerr Forest 20 to
+  10, Scatter on Hills 28 to 9, Hill Town 92 to 78. Next if wanted: reroute dots on long links. Tests
+  GeometryLayoutTests. Majeric (2026-10-01): reroute nodes can add clarity to a layout. Next step: when laying out, a
+  link that skips columns gets a Reroute dot in each column it passes (the layered layout's 'dummy nodes'), placed and
+  ordered with the real nodes so the link runs in a clear lane round them; an option on the Layout button, and
+  removable (a second Layout without it drops the dots it added). Done 2026-10-02: Verified by Majeric in the To-do
+  window
+- 2026-10-02: **Replace the game's ship model with the Geometry Nodes ship** (Majeric, 2026-09-30): Majeric asked what
+  it would take. The game finds about 30 named parts of Ship.fbx: Seat_*_Point, Zone_* triggers, IrisPivot_* with
+  blade children, COL_Door, Tail_D, LadderTop, Panel_Door*, Front Window, Bed_*, HP_*. ShipStationsBuilder wires them
+  into Space Ship.prefab and fails if any are missing. Needed: the prefab bake (36b) and a Named Point node; the bake
+  emitting objects with the model's names; collider parity (a closed cabin shell for ShipCabin, per-station console,
+  seat and seatback colliders, COL_Door); the Front Window as its own object; and a decision on Ladder.cs against the
+  graph ladder. Then swap it into a copy of the prefab, keeping the real one as the backup, run ShipStationsBuilder
+  unchanged, and pass the physics tests (walk-out, dock, stations, hard landing) and SurroundingsTests. Decided
+  (Majeric, 2026-09-30): change the existing game code to set the graph's input values. IrisDoor sets Iris Open, and
+  Ladder sets Ladder Down, on the ship's renderer (SetLive, replayed by the flattened pose) instead of turning pivots
+  or building its own ladder meshes. Ladder.cs keeps climbing, its foot zone and ground finding. IrisDoor's blade
+  clearance check reads the baked blade pieces. Still to decide: where baked meshes live, baked output in git, when
+  the editor bakes, colliders, live colours, the acceptance tests. Majeric's decisions (2026-09-30): (2) keep
+  Ladder.cs's own ladder-building for legacy, so the model-only prefab still works: it builds its meshes only when no
+  graph renderer drives the ladder. (3) Baked meshes go in a folder beside the prefab. (5) The developer can bake from
+  the graph editor or the renderer component; if neither, the build step bakes. (6) Rebuild the colliders in the
+  graph, triggers included: collider nodes get an optional Name and an Is Trigger flag (in the shared ColliderNode
+  base, so every type has them). Zone_* triggers become named trigger boxes; ShipCabin only counts solid colliders as
+  hull, so triggers don't disturb it. (8) Accept the swap when the physics tests and SurroundingsTests pass, then
+  Majeric plays it. (4) Git: asked how to exclude the baked output; see the reply. Built (2026-10-01): Tools > Ship >
+  Build Geometry Nodes ship prefab (GeometryShipBuilder.cs) makes Assets/Prefabs/Space Ship (Geometry).prefab, a copy
+  of the ship prefab with the graph (Ship Graph.asset) baked in place of Ship.fbx. The graph has the model's anchors,
+  door and named colliders, and a separate Front Window; ShipStationsBuilder.Wire (shared now) fits the door, ladder,
+  stations, buttons and panels, and re-runs after every re-bake. IrisDoor and Ladder drive Iris Open and Ladder Down
+  when given the graph, and are unchanged without it. Test ShipHasTheModelsNamedPartsAnchorsAndDoorColliders. Next:
+  the physics tests on it (needs the game scene with this prefab in place of the ship), then Majeric plays it. Physics
+  tests (2026-10-01), full suite in LargeSolarSystem with the graph ship swapped in, unsaved: 10 of 13 passed.
+  Walk-out and stations failed only in the full run (both pass alone); docking fails on both ships. The real ship's
+  full run also fails 3 (Humble Abode ladder, hard landing, docking), all of which the graph ship passed. So the graph
+  ship is no worse. Next: Majeric plays it (the scene's ship is swapped in, unsaved). Priority pass with Majeric
+  (2026-10-01): built and passed the physics tests as well as the real ship; waiting for Majeric to play it, then the
+  swap. Done 2026-10-02: Verified by Majeric in the To-do window
+- 2026-10-02: [checked] **Geometry Nodes: two undo tests fail now and then** (2026-09-30): Seen 2026-09-30 with two
+  agents compiling in turn: ClipboardPasteSupportsUndoAndRedo (expected 4 nodes, got 6) and
+  EdgeInsertionConnectsBothSidesAndUndoesTogether (expected 3, got 4) fail on some runs and pass on reruns. They rely
+  on Unity's global undo stack; something else (another agent's editor work, Create Examples) probably leaves undo
+  steps between Undo.IncrementCurrentGroup and PerformUndo. Make them start from Undo.ClearAll or use their own undo
+  group ids. Seen again 2026-10-01 in the full suite (ClipboardPasteSupportsUndoAndRedo expected 4 was 6,
+  EdgeInsertionConnectsBothSidesAndUndoesTogether expected 3 was 4); both passed when run on their own straight after.
+  2026-10-02: reproduced (both failed in a job straight after a compile). The tests now take their undo step through
+  Editor/UndoTests.cs: flush others' pending records first, then fold everything recorded during the step into its own
+  group (CollapseUndoOperations) so PerformUndo always undoes it; no Undo.ClearAll (it would wipe Majeric's history).
+  Since then they passed in four runs, including straight after compiles, and 10 of 10 in a loop. Awaiting Majeric's
+  look. *2026-10-02:* Verified by Majeric in the To-do window
+- 2026-10-02: [checked] **Scoped context: values a graph sets for everything nested under it** (Majeric, 2026-10-02):
+  Majeric (2026-10-02): 'do geometry nodes need globals in addition to inputs... the more there are ruling properties
+  like footprint exclusion and time of day, the more inputs are going to keep growing'. Liked scoped context. Build: a
+  Set Context node (a named value, scoped to what's evaluated beneath it: Node Groups, For Each Region runs, Repeats)
+  and a Get Context node (reads it by name, with a default); the evaluator passes the context down nested evaluators;
+  caching keys include the context values a graph reads; the graph window shows 'reads: ...' on a graph that uses
+  context. Rule: context for ambient facts of the place (paths, centre, keep-clear zones, max rise, time of day,
+  climate), inputs for per-use choices (sizes, mixes, seeds, colours). Then convert the landscape: Keep Clear set once
+  on the Landscape graph and read in Biome Cells (14 wires and inputs gone); each place sets Paths, Centre, Way Width,
+  Max Rise for its districts (District's ~20 inputs to ~10). Built (ENGINE, 2026-10-02): Group/Set Context (settings
+  Name, Type; inputs Value, Geometry; output Geometry, passed through) gives Value to everything evaluated through its
+  Geometry input, nested graphs included (Node Group, For Each Region, Repeat); an inner Set Context of the same name
+  hides an outer one. Group/Get Context (settings Name, Type; input Default; outputs Value, Is Set) reads it. The
+  evaluator keeps a node's outputs per context it read, and GraphCache compares the context values a node read. The
+  graph window shows 'Reads context: ...' above the inputs. Code: Nodes/Utility/ContextNodes.cs (GraphContext). Tests:
+  SetContextReachesTheGraphsBeneathItAndNothingElse, ForEachRegionRunsReadTheContextAndKeptOutputsFollowIt. Landscape
+  conversion left to the main session. Awaiting Majeric's look. *2026-10-02:* Verified by Majeric in the To-do window
+- 2026-10-02: [checked] **GraphBuilder: setting a port's value twice keeps the first** (2026-10-02):
+  NodeData.EnsureDefault returns an existing default of the same kind without storing the new value, so NodeRef.Set on
+  a port that already has a value (or a builder helper that sets a default and the caller sets it again) is silently
+  ignored. Either overwrite in Store or make a second Set throw. *2026-10-02:* Fixed (ENGINE): NodeRef.Set now
+  overwrites a value set before (EnsureDefault keeps its old behaviour for the editor). Checked the six suite failures
+  seen at the time also fail with the old behaviour, so none comes from this. Test:
+  TheBuilderKeepsTheLastValueSetAndRefusesMissingInputs. Awaiting Majeric's look. *2026-10-02:* Verified by Majeric in
+  the To-do window
+- 2026-10-02: [checked] **Graph bodies: declare the inputs a linked graph takes** (2026-10-01): For Each Region and
+  Repeat only get ports for their body's inputs when Graph is set on the node; with Graph linked from a group input
+  (the landscape's District takes Building A/B/Hero graphs) there are no ports, so the District sets the villa as a
+  port template. Let a graph-typed input declare the interface it expects, so linked graphs get their ports. Built
+  (ENGINE, 2026-10-02): a graph input of kind Object can declare a Body interface (GraphParameter.bodyInterface;
+  GraphBuilder.Interface(name, graph); an object field under the input in the graph window). A For Each Region, Repeat
+  or Node Group whose Graph is linked from that input gets the interface graph's inputs (and a Node Group its outputs)
+  as ports; the graph passed in at run time gets the values. Nodes find their graph through NodeData.owner. The
+  landscape's District can drop its villa port templates (main session). Test:
+  AGraphInputsInterfaceGivesLinkedBodiesTheirPorts. Awaiting Majeric's look. *2026-10-02:* Verified by Majeric in the
+  To-do window
+- 2026-10-02: [checked] **Geometry Nodes: evaluate off the main thread, Unity-safely, with a progress bar** (Majeric,
+  2026-10-01): Majeric (2026-10-01): we need a Unity-safe way of threading, and a progress bar beside the parameters
+  showing how far an update has got. Plan: evaluate on a worker (Task.Run) with the newest request winning (an older
+  run is cancelled); nodes that touch Unity objects (Physics Raycast, Object Info, prefab instances, Planet Up's
+  bodies) read what they need on the main thread first or are marked main-thread only; meshes filled off the main
+  thread through Mesh.AllocateWritableMeshData and applied on the main thread (Mesh.ApplyAndDisposeWritableMeshData),
+  the Unity-safe route; back to the main thread with Awaitable.MainThreadAsync. The old result stays shown until the
+  new one is ready. Progress: the evaluator counts nodes done out of nodes to run (and the realise and mesh steps),
+  shown as a bar in the renderer's inspector beside the parameters, with Cancel. Do bug-gn-realize-slow first. Built
+  (ENGINE, 2026-10-02): GraphJob evaluates a graph on a worker (Task.Run); a newer job cancels the one in flight
+  (evaluator Cancel token, checked per node and in CheckBudget, so the 20 s budget still applies); the old result
+  stays shown until the new one is built on the main thread. Unity calls go back to the main thread:
+  MainThread.Require() (added before Foundation's scene raycast and in Physics Raycast's field) or Unity's own
+  main-thread exception makes the evaluator run that node again, afresh, on the main thread (types that hit Unity's
+  check, like Instance on Points reading names, are remembered and go there at once). Graph names are read through
+  GeometryGraph.Name (prepared on the main thread). The renderer's inspector shows a progress bar (nodes done, For
+  Each Region/Repeat runs) with Cancel beside the parameters; the graph window evaluates on a worker with a progress
+  bar in its toolbar (click to cancel). Slider changes, graph edits and Rebuild go to the worker; OnEnable, Rebuild()
+  from code, Live-input bakes and GeometryBaking stay synchronous. Tests: AWorkerEvaluatesTheShipAsTheMainThreadDoes,
+  ASlowGraphEvaluatesWithoutBlockingAndCanBeCancelled, AWorkerHandsPhysicsAndUnityObjectsToTheMainThread (all pass).
+  Awaiting Majeric's look. *2026-10-02:* Verified by Majeric in the To-do window
+- 2026-10-02: [checked] **Geometry Nodes: Realize Instances drops named objects' graphs (ObjectSources)**
+  (2026-10-01): RealizeInstancesNode.Realize copies the top-level geometry's ObjectNames into its first part but not
+  ObjectSources, so with Realise Instances on (the renderer's default, GeometryOutput.From's default) named objects
+  lose their GraphSource (no Open Graph). One line: copy ObjectSources beside ObjectNames. The landscape realises
+  nothing, so it isn't affected. *2026-10-02:* Fixed (output agent): Realize Instances and Baking.Split now carry
+  ObjectSources beside ObjectNames. Test RealisingKeepsTheGraphsOfNamedObjects. Awaiting Majeric's look. *2026-10-02:*
+  Verified by Majeric in the To-do window
+- 2026-10-02: [checked] **Realize Instances drops the source graphs of the geometry's own named objects**
+  (2026-10-01): RealizeInstancesNode.Realize copies ObjectNames into its first part but not ObjectSources, so after
+  realising (the renderer's Realise Instances, or the node) a named object made outside the instances loses its
+  GraphSource in the built scene. One line: copy ObjectSources as ObjectNames is copied. Found by the LOD agent,
+  2026-10-01. *2026-10-02:* Fixed (output agent): Realize Instances and Baking.Split now carry ObjectSources beside
+  ObjectNames. Test RealisingKeepsTheGraphsOfNamedObjects. Awaiting Majeric's look. *2026-10-02:* Verified by Majeric
+  in the To-do window
+- 2026-10-02: [checked] **Geometry Nodes: copies inside copies keep their own placement** (2026-10-01): GeometryOutput
+  realises an instanced shape's own instances into each copy (a farm instanced 3 times realises its barns into each
+  farm), so the inner copies lose their names and their GPU instancing. Flattening them (outer transform times inner)
+  would keep 'Barn' as its own placement under its place; instance colours on the inner copies would need care
+  (Realize paints them). *2026-10-02:* Built (output agent): with Realise Instances off, GeometryOutput keeps copies
+  inside an instanced shape as copies of their own placement (outer transform times inner; a farm placed 3 times gives
+  'Farm/Barn' x6), so they keep names and GPU instancing. Copies an instance colour would paint onto a colourless
+  shape are still realised into it, as are any past 8 levels deep. Test CopiesInsideCopiesKeepTheirOwnPlacement,
+  CopiesAnInstanceColourWouldPaintAreStillRealisedIntoTheirShape. Awaiting Majeric's look. *2026-10-02:* Verified by
+  Majeric in the To-do window
+- 2026-10-02: [checked] **Level of Detail: an All Levels input for shared geometry** (Majeric, 2026-10-02): Majeric
+  (2026-10-02) likes that the Level of Detail node lets some geometry go through every level while the rest is
+  simplified (a tree's trunk and limbs at every level, only the leaf clusters swapped; a building's shell everywhere,
+  railings and planters Near only). Today that means wiring the same output into Near, Middle and Far through a Join
+  each. Add an 'All Levels' geometry input to Geometry/Level of Detail (Nodes/Mesh/LevelOfDetailNode.cs) whose faces
+  are copied into every level that's given, and use it in LodGraphs.TreeWithLevels for the trunks. *2026-10-02:* Built
+  (output agent): Level of Detail has an All Levels input joined into Near and every level given (a level linked to
+  empty geometry counts as given, so 'shell alone from 120 m' works). LodGraphs.TreeWithLevels uses it for the wood
+  when a species graph outputs Wood and Leaves; the species don't yet (gn-tree-wood-output). Tests
+  AllLevelsGoesIntoEveryLevelGiven, ATreeThatOutputsItsWoodKeepsItAtEveryLevel. Awaiting Majeric's look. *2026-10-02:*
+  Verified by Majeric in the To-do window
+  - **gn-tree-wood-output. Tree species graphs: output Wood and Leaves for levels of detail** [checked] (2026-10-02):
+    LodGraphs.TreeWithLevels now keeps a species' trunk and limbs at every level (Level of Detail's All Levels) when
+    the species graph also outputs 'Wood' (trunk, limbs) and 'Leaves' (the rest) as geometry outputs; until
+    TreeGraphs.Create adds them, every species falls back to the whole tree simplified. Add the two outputs in
+    TreeGraphs (Broadleaf parts, Conifer, Cypress, Acacia, Palm), recreate the species and their Levels graphs. Note
+    the far level then carries the wood's full triangles (twigs included, if they go in Wood): measure against the
+    budgets on the landscape's 77,000 trees; perhaps twigs go in Leaves. *2026-10-02:* Every species graph now also
+    outputs Wood (trunk and thick limbs) and Leaves (clusters with their hidden twigs, conifer tiers, cypress column
+    and tufts, willow strands, fruit, palm fronds, bulb and coconuts), both scaled by Unit Height as the whole. The
+    species and their Levels graphs have been remade. Twigs go in Leaves. Wood per tree: 60 triangles for pine,
+    spruce, cypress and birch, 90-110 for oak, maple, willow and fruit tree, 150 for acacia, 504 for palm (its ringed
+    trunk). Test TreeWoodAndLeavesTogetherAreTheWholeTree passes. Knock-on:
+    GeometryLodTests.TreeSpeciesGetASimplerMiddleAndASmallStandIn now fails for Pine (stand-in 72 triangles, expected
+    20-60) because the far level carries the 60-triangle trunk. Awaiting Majeric's look. *2026-10-02:* Verified by
+    Majeric in the To-do window
+- 2026-10-02: [checked] **Geometry Nodes output: split generated meshes by place and tile** (Majeric, 2026-10-01):
+  Majeric (2026-10-01) questioned the landscape's generated geometry being one mesh per material (about 400k
+  triangles, 3 meshes for the kilometre): it can't be culled, shadowed or given less detail in parts, and can't
+  stream. Split the realised meshes by the place that made them (the evaluator's Place path, as lights now are:
+  City/Core...) and by a tile grid (about 125 m) within big places; name each 'City > Core surfaces'. Then far
+  versions per piece (Fair Weather: one mesh per chunk plus a far LOD beyond 1 km). Instanced plants stay instanced.
+  *2026-10-02:* Built (output agent): GeometryOutput cuts any mesh wider than 1.5 tiles (TileSize 125 m, in plan) into
+  tiles by face centre: a named object's tiles are children 'Surfaces (tile 2, 3)', loose ones 'Plain surfaces (tile
+  2, 3)' / 'Levels of detail (tile x, z)'. Places already come apart as named objects (the landscape's Own Object
+  groups). GPU-instanced batches of a placement wider than 1.5 tiles are cut per tile (each culled by its own bounds;
+  the holder and saved bakes find them all). Buildings, ships and props (under 187 m) stay whole, so the ship's bake
+  is unchanged. Tests BigMeshesAreCutIntoTilesAndSmallOnesStayWhole, AWidePlacementsInstancedBatchesAreCutByTile,
+  provenance tests updated. Far versions per tile are still to do. Awaiting Majeric's look. *2026-10-02:* Verified by
+  Majeric in the To-do window
+- 2026-10-02: [checked] **Pointillist dot texturing for graphs and the terrain** (Majeric, 2026-10-01): Majeric
+  (2026-10-01): 'In the spirit of pointillism': scattered circles of slightly varying size and colour break a surface
+  up; given structure (aligned into stripes or shapes) they add pattern where there was none. A dot layer in the
+  shaders: a jittered grid of cells, one circle each, random radius and a small colour shift around the base colour
+  (or a chosen palette); cells squashed or aligned for stripes. A Geometry Nodes 'Set Dots' node marks faces with a
+  style (palette, dot size, structure) carried to the default material. Uses: stucco on the earthen village walls
+  (shades of beige), organic texture in the farm stripes, tree foliage (oranges, reds and yellows make autumn trees).
+  *2026-10-02:* Done as noise and circles layered (Majeric: 'I guess it's noise and circles layered'): Dappled.shader
+  (Lague's noise dapple plus a scatter of circles with shade and hue shifts) on plants and earthen stucco, and the
+  circles in LandscapeTerrain.shader, stretched along field rows. Autumn mottling on orange canopies comes from the
+  hue shift. Awaiting Majeric's look. *2026-10-02:* Verified by Majeric in the To-do window
+  - **gn-dots-terrain. Dots on the landscape terrain: farm stripes and grass** [checked] (2026-10-01): Add the dot
+    layer to LandscapeTerrain.shader: dots aligned along each field's rows, a softer scatter over grass and scrub.
+    *2026-10-02:* Verified by Majeric in the To-do window
+  - **gn-dots-stucco. Stucco dots on the village's earthen houses** [checked] (2026-10-01): Set Dots on the cob walls:
+    shades of beige, small dots, for a stucco look. *2026-10-02:* Verified by Majeric in the To-do window
+  - **gn-dots-foliage. Dotted foliage: autumn trees from a palette** [checked] (2026-10-01): Set Dots on tree leaves:
+    a palette of oranges, reds and yellows gives autumn trees; a green palette gives livelier summer leaves.
+    *2026-10-02:* Verified by Majeric in the To-do window
+- 2026-10-02: [checked] **Editor eval can return another agent's result** (2026-10-01): Twice, while other agents ran
+  jobs, 'python tools/unity.py eval <civic RenderSheet job>' printed 'made 24; ok Temp/shots/props-sheet.png' (the
+  props agent's job result) instead of 'queued', and the civic job never ran. The same eval run alone worked. Looks
+  like concurrent 'unity command eval' calls can get each other's replies. Workaround: give each job a unique return
+  string and check it; fix: have tools/unity.py ev() check a nonce in the reply, or serialise evals through the editor
+  lock. *2026-10-02:* ev() wraps a snippet that returns a value so its reply carries a token of the call's own, and
+  asks again (up to 3 times) if the reply is someone else's. Awaiting Majeric's look. *2026-10-02:* Verified by
+  Majeric in the To-do window
+- 2026-10-02: [checked] **tools/unity.py eval returns None for a job the raw CLI runs** (2026-10-01): On 2026-10-01 a
+  queued job (wayjob.cs) printed a compiler warning ('Unreachable code detected') and None through python
+  tools/unity.py eval, while unity command eval ran the same code fine and returned 'queued'. Find what the wrapper
+  does differently. *2026-10-02:* tools/unity.py eval now prints a snippet's compile errors and warnings (it printed
+  only warnings, then None). Awaiting Majeric's look. *2026-10-02:* Verified by Majeric in the To-do window
+- 2026-10-02: [checked] **Landscape: path layouts and places' sites built in the graphs** (Majeric, 2026-10-01): The
+  mandate: everything but water and terrain from Geometry Nodes. The city's spokes and rings, the town's, the village
+  and ruins lanes are computed in C# (LandscapeGraphs.Spokes, Ring, Line) and pasted as Curve From Points strings;
+  build them with nodes instead (Curve Circle, Curve Line, a Repeat turning a spoke about the centre), their sizes
+  graph inputs. Make the places' centres (city, town, village, ruins, post) inputs of the Landscape graph rather than
+  LandscapeMap constants. *2026-10-02:* Paths built with nodes (Rings, a Spokes graph, Lanes), each place's Centre an
+  input of its graph and of the Landscape graph. Awaiting Majeric's look. *2026-10-02:* Verified by Majeric in the
+  To-do window
+- 2026-10-02: [checked] **Landscape test scene: walk it as the player** (Majeric, 2026-10-01): Majeric (2026-10-01):
+  throw the player into the landscape scene to walk around. The player only feels NBodySimulation's bodies, and the
+  scene has none: add a flat-world fallback (no bodies: Physics.gravity down, up = Vector3.up), drop Player.prefab on
+  the terrain near the city, and run the player's walking tests to check the planet is unchanged. *2026-10-02:* A
+  capsule walker (CapsuleWalker.cs): Tools > Geometry Nodes > Put Walker in Landscape Scene, then Play. Awaiting
+  Majeric's look. *2026-10-02:* Verified by Majeric in the To-do window
+- 2026-10-01: [checked] **Tree lineup render is lit by the open scene's sun as well as its own** (2026-10-01):
+  TreeGraphs.RenderLineup renders in an additive scene, but the open scene's directional lights light it too, however
+  far away, so the sheet comes out overexposed (the village sheet did, until VillageGraphs.RenderSheet switched the
+  other scenes' lights off for the render and back on after). Do the same in RenderLineup, or share one helper for
+  both. *2026-10-01:* RenderLineup now switches the open scenes' lights off for the render and back on after, as
+  VillageGraphs.RenderSheet does; the sheet is no longer washed out. Awaiting Majeric's look. *2026-10-02:* Verified
+  by Majeric in the To-do window
+- 2026-10-01: [checked] **Geometry Nodes: Random Value ignores an ID that is set but not connected** (2026-10-01):
+  RandomValueNode uses its ID input only when it is connected; a constant ID set on the node (Set("ID", salt)) is
+  ignored and each element's id or index is used instead. LandscapeGraphs.Rnd (LandscapeGraphs.Buildings.cs) relies on
+  that salt, so every Rnd(b, salt, ...) of a plot draws the same random number: the villa's widths, shifts and turn
+  all move together. Either honour a set ID in the node or wire it from an Input/Integer as VillageGraphs.Rnd does
+  (check what else sets ID as a constant first). *2026-10-01:* Fixed in RandomValueNode: an ID set on the node (not
+  connected) now salts each element's own id or index, so Rnd(b, salt, ...) draws differ by salt; an ID of 0 (what the
+  editor stores for an untouched port) changes nothing. Test RandomValueSaltsEachElementsIdWithAnIdSetOnTheNode. The
+  landscape's buildings (LandscapeGraphs.Buildings Rnd and 'Two floors?') will come out differently on the next
+  rebuild; awaiting Majeric's look *2026-10-02:* Verified by Majeric in the To-do window
+- 2026-10-01: [checked] **Landscape: the village has no houses** (2026-10-01): In the landscape test scene the Village
+  graph lays its lanes and the hero tree, but no plots survive: the village's biome cells or Max Rise 3 on its slope
+  reject them all. Check which test refuses them (Biome At vs ground rise). *2026-10-01:* The village sat on a
+  17-degree mountainside, where Max Rise 3 refused every plot. Moved it to gentler ground at (70, 500); District got a
+  Max Rise input (village and post 6 m, ruins 10 m). Awaiting Majeric's look. *2026-10-02:* Verified by Majeric in the
+  To-do window
+- 2026-10-01: **Cats and test sites after a swap** (Majeric, 2026-10-01): Cats land on the first ray hit (roof, canopy
+  or ground) about 2 s after start, so they depend on decoration being built by then; TestSites depends on
+  PilotTown.Instance, SettlementStreamer.Instance, LandingPadMarker and land-use names. Graph decoration must keep
+  these names (anchors) and timings. Done 2026-10-01: Priority pass with Majeric (2026-10-01): folded into the
+  decoration plan's notes (td) as constraints.
+- 2026-10-01: **Fair Weather: what reads the decoration** (Majeric, 2026-10-01): LandingPadMarker in Elysium.fbx
+  (GameSetUp, TestSites); cats' spots on the ring (they land on whatever is there); FairWeatherBudget;
+  Editor/FairWeatherReview renders; PhysicsTests fair-weather-pad landings and pad solids; PlayerSounds picks
+  footsteps by FairWeatherTerrain / Terrain Mesh. Done 2026-10-01: Priority pass with Majeric (2026-10-01): folded
+  into the decoration plan's notes (td) as constraints.
+- 2026-10-01: **Tests for decoration** (Majeric, 2026-10-01): No decoration system has its own tests today (only
+  physics tests at its sites and Fair Weather's validation.txt). Each graph replacement comes with edit-mode tests:
+  density, clearings, slopes, budgets, determinism. Done 2026-10-01: Priority pass with Majeric (2026-10-01): became a
+  rule on the decoration plan (td): tests come with each port.
+- 2026-10-01: **Framework: GPU-instanced output with levels of detail** (Majeric, 2026-10-01): Today GeometryOutput
+  makes a GameObject per instance. Decoration draws tens of thousands with Graphics.RenderMeshInstanced per chunk:
+  near meshes, stand-ins, a merged far canopy, shadows only near, nothing past a distance, cross-fades
+  (FairWeatherInstances, WildScatter, settlement plants). Graphs need an instanced output with these levels and the
+  FairWeatherInstanced shader's _HabitatToWorld frame. Done 2026-10-01: Priority pass with Majeric (2026-10-01):
+  GPU-instanced output is built (41a); its levels of detail are 41b.
+- 2026-10-01: [checked] **Geometry Nodes: in-memory graphs pile up in the editor and slow it** (2026-09-30): Found
+  3,332 unsaved in-memory graphs and a 2.7 GB managed heap. That pushed the ship's evaluation from about 160 to 310
+  ms, through garbage collection, and failed the safety-net test. Code that builds a graph with GraphBuilder.New
+  (tests, ShipGraph's nested groups, evals) and destroys only the top graph leaves its inner graphs alive. The new
+  bake tests now free them (FreeShip); others may not. A domain reload clears it. Fix: a shared helper that frees a
+  graph with its inner graphs, used everywhere a code-built graph is thrown away. Fixed (2026-10-01):
+  GeometryGraph.Free destroys a code-built graph and the in-memory (DontSave) groups inside it; the test helpers (Run,
+  FreeShip) use it. Code that throws away code-built graphs elsewhere should call it too. Awaiting Majeric's look.
+  *2026-10-02:* Verified by Majeric in the To-do window
+- 2026-10-01: [checked] **Geometry Nodes: Resample Curve drops point attributes** (2026-09-30): Found 2026-09-30 by
+  the curve-editing agent: Resample Curve loses point attributes such as radius and colour on the points it makes;
+  they should be interpolated like Trim and Fillet do (CurveEditOps). Fixed (2026-10-01): Resample Curve writes
+  through CurveWriter, so each new point blends the attributes of the two it lies between (as Trim and Fillet do);
+  positions unchanged. Test ResampleCurveCarriesPointAttributesOntoItsNewPoints. Awaiting Majeric's look.
+  *2026-10-02:* Verified by Majeric in the To-do window
+- 2026-10-01: [checked] **Realize Instances is slow: 2.4 s for the Kerr Forest's 1,400 trees** (2026-10-01): Measured
+  2026-10-01: evaluating the Kerr Forest graph 146 ms, realising its instances 2,300-2,600 ms, Unity meshes 110-140 ms
+  (41k faces). Two causes: each copy re-realises its instance geometry (RealizeInstancesNode.Realize per instance)
+  instead of once per reference, and joining appends parts one at a time, re-copying every attribute array each time
+  (AttributeSet.Append in MeshData.Append), so it grows with the square of the copies. Fix: realise each reference
+  once and copy; join in one pass with arrays sized once. The renderer's status line shows only evaluation time, which
+  hid this: show the build time too. Fixed (2026-10-01): each instanced thing is realised once and copied;
+  Geometry.Join builds meshes and point clouds in one pass (MeshData.Concat, PointCloud.Concat, AttributeSet.Concat).
+  Output identical (fingerprints of Kerr Forest, Garden City, Hill Town, Scatter on Hills match); Kerr Forest realise
+  3,347 ms to 127 ms, Hill Town 46 to 6, Garden City 23 to 4. Test
+  RealizingThousandsOfInstancesIsQuickAndKeepsEveryCopy. Still to do: the renderer's status line shows only evaluation
+  time. Awaiting Majeric's look. *2026-10-01:* The renderer's status line now shows evaluation and building times
+  apart. *2026-10-02:* Verified by Majeric in the To-do window
+- 2026-09-30: [checked] **Graph ship: union the skid struts with the rail** (Majeric, 2026-09-30): Majeric: the struts
+  should be unioned to the skid. Today each strut's foot ends inside the rail tube, so the seam looks right but the
+  rail and strut faces buried inside each other are still there. A Boolean Union of the rail and its two struts in the
+  Skid graph removes them and leaves one clean solid, ready for baking (36b). The skid is built once and placed four
+  times, so it's a single union. Check the result for slivers on the 8-sided tube, and keep
+  ShipSkidRailsCurlUpLikeTheModels passing. *2026-09-30:* Done: the Skid graph unions its two struts with the rail
+  (Boolean Union); test ShipSkidStrutsAreUnionedWithTheRail. It first deleted the rail's bottom and tips: every tube
+  swept with a Curve Circle profile was inside-out (Majeric spotted the struts' normals). Fixed at the source: Curve
+  to Mesh now faces a closed profile's faces outward whichever way it was drawn. Cost: the union's cuts along every
+  strut plane add about 3,900 faces over the four skids (15,799 to 19,743), and ShipEvaluatesWithinItsSafetyNet now
+  fails (337 ms, limit 250). Awaiting Majeric's look. Majeric (2026-09-30): remove the union; the inside-out normals
+  were the real problem. Union removed; the Curve to Mesh fix stays. *2026-10-02:* Verified by Majeric in the To-do
+  window
+- 2026-09-30: [checked] **Geometry Nodes: a Reroute node to tidy edges** (Majeric, 2026-09-30): Majeric asked about a
+  node whose only job is organising edges. Shader Graph calls it a Redirect node, and Blender and Unreal call it
+  Reroute. Add one: a dot with one input and one output that passes any value through untouched, created by
+  double-clicking an edge, and removed by the evaluator's cost (none). *2026-09-30:* Correction to the body's last
+  words: it costs nothing to evaluate; it just passes the value through. *2026-09-30:* Built: Utility/Reroute
+  (RerouteNode.cs) passes any value through, typed like its wire; double-clicking a wire in the Geometry Nodes window
+  inserts one there (GeometryGraphInsertion.InsertReroute); one added from the menu takes the type of the first wire
+  into it; drawn as a dot with no title. Test RerouteOnAWirePassesItsValueThroughAsTheWiresKind. Awaiting Majeric's
+  look. *2026-10-01:* Status corrected from fixed to look: it's new work waiting for Majeric's look, not a bug fix.
+  *2026-10-02:* Verified by Majeric in the To-do window
+- 2026-09-30: [checked] **Geometry Nodes window: the toolbar's graph field keeps the old graph's name** (2026-09-30):
+  Seen 2026-09-30 while grouping: after Load(graph) (double-clicking another asset or opening a group) the ObjectField
+  in the window's toolbar still shows the previously loaded graph (e.g. 'Tower' while editing 'Fence Post'). Load()
+  should set the field's value without notifying. 2026-09-30: Load() now sets the toolbar field without notifying.
+  Awaiting Majeric's look. *2026-10-02:* Verified by Majeric in the To-do window

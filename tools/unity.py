@@ -3,14 +3,14 @@
     python tools/unity.py playing                  # True/False: is anyone in play mode?
     python tools/unity.py eval "return 1 + 1;"     # run C# in the editor (5 s limit), print the result
     python tools/unity.py compile                  # refresh and compile; refuses while playing; prints errors
-    python tools/unity.py play                     # enter play mode and wait until the world is ready
+    python tools/unity.py play                     # refresh, compile, enter play mode and wait until the world is ready
     python tools/unity.py stop                     # leave play mode
     python tools/unity.py site humble-abode-town   # TestSites.Place: ship and astronaut to a standard site
     python tools/unity.py sun                      # the sun's height where the ship is (-1 midnight .. 1 noon)
     python tools/unity.py wait-sun 0.35 0.85       # wait until the sun's height at the ship is in that range
     python tools/unity.py shoot out.png 16 5 -18   # render from the ship's frame (right, up, forward metres), looking at it
     python tools/unity.py sheet out.png a.png b.png --labels "A" "B"   # contact sheet (two columns)
-    python tools/unity.py gn-examples              # Geometry Nodes: Create Examples (assets and scene), as a job
+    python tools/unity.py gn-examples              # refresh, compile, then Geometry Nodes: Create Examples, as a job
     python tools/unity.py locked "what" -- CMD...  # run any commands holding the editor lock (see below)
     python tools/unity.py lock-status              # who holds the editor lock, doing what, for how long
 
@@ -41,8 +41,8 @@ WHO = os.environ.get("EDITOR_LOCK_WHO", "")
 LOG = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Unity", "Editor", "Editor.log")
 
 
-def ev(code, quiet=False):
-    """Runs C# in the editor; returns the result string, or None if the editor didn't answer"""
+def _eval_once(code, quiet):
+    """One eval round trip; returns (ok, result string or None)"""
     res = subprocess.run(["unity", "command", "eval", "--no-banner", "--format", "json", "--code", code],
                          capture_output=True, text=True, cwd=ROOT)
     try:
@@ -50,12 +50,43 @@ def ev(code, quiet=False):
     except ValueError:
         if not quiet:
             print("no answer from the editor:", (res.stdout + res.stderr).strip()[:300])
-        return None
+        return False, None
     if not data.get("success"):
         if not quiet:
             print("eval failed:", "; ".join(e.get("message", "") for e in data.get("errors", []))[:600])
-        return None
-    return str(data["data"]["result"]["result"])
+        return False, None
+    result = (data.get("data") or {}).get("result") or {}
+    if not result.get("success", True):
+        # The snippet didn't compile or threw: show its errors (warnings alone used to be all that showed, then None)
+        if not quiet:
+            for d in result.get("diagnostics") or []:
+                text = d if isinstance(d, str) else f"{d.get('severity', '')} {d.get('message', d)}".strip()
+                print("  " + str(text))
+            if result.get("output"):
+                print("  " + str(result["output"])[:600])
+        return False, None
+    return True, str(result.get("result"))
+
+
+def ev(code, quiet=False):
+    """Runs C# in the editor; returns the result string, or None if the editor didn't answer or the code failed.
+    With several callers at once the editor's pipeline has been seen to hand one caller another's reply: a snippet
+    that returns a value is wrapped to tag its reply with a token of this call's own, and asked again (up to three
+    times) if the reply carries someone else's."""
+    if "return" not in code:
+        return _eval_once(code, quiet)[1]
+    token = f"{os.getpid()}-{time.time_ns()}"
+    nl = "\n"
+    wrapped = f"var __reply = ((System.Func<object>)(() => {{{nl}{code}{nl}}}))();{nl}return \"{token}|\" + __reply;"
+    for _ in range(3):
+        ok, reply = _eval_once(wrapped, quiet)
+        if not ok:
+            return None
+        if reply.startswith(token + "|"):
+            return reply[len(token) + 1:]
+        if not quiet:
+            print("(the editor answered another caller; asking again)")
+    return None
 
 
 def _alive(pid):
@@ -193,6 +224,23 @@ def require_not_playing(mine):
         sys.exit("the editor is in play mode (Majeric or another agent): not touching it")
 
 
+def refresh():
+    """Picks up changed files (the editor's auto-refresh is off, Majeric 2026-10-01) and compiles; code that doesn't
+    build (tools/typecheck.py, outside Unity) never reaches the shared editor. True when the editor compiled clean."""
+    check = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "typecheck.py")], cwd=ROOT, capture_output=True, text=True)
+    if check.returncode != 0:
+        print("not compiling: the code doesn't build (tools/typecheck.py):")
+        print(check.stdout.strip())
+        return False
+    ev("UnityEditor.AssetDatabase.Refresh(); return \"ok\";")
+    time.sleep(3)
+    ok = wait_compiled()
+    if not ok:
+        for line in compile_errors():
+            print("  " + line)
+    return ok
+
+
 def wait_compiled(timeout=300):
     for _ in range(timeout // 3):
         r = ev("return (UnityEditor.EditorApplication.isCompiling || UnityEditor.EditorApplication.isUpdating) + \" \" + UnityEditor.EditorUtility.scriptCompilationFailed;", quiet=True)
@@ -255,26 +303,18 @@ def main():
             return subprocess.run(command, cwd=ROOT, env=env).returncode
 
     if cmd == "compile":
-        # Outside Unity first: code that doesn't build never reaches the shared editor
-        check = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "typecheck.py")], cwd=ROOT, capture_output=True, text=True)
-        if check.returncode != 0:
-            print("not compiling: the code doesn't build (tools/typecheck.py):")
-            print(check.stdout.strip())
-            return 1
         with EditorLock("compile"):
             require_not_playing(mine)
-            ev("UnityEditor.AssetDatabase.Refresh(); return \"ok\";")
-            time.sleep(3)
-            ok = wait_compiled()
+            ok = refresh()
             print("compile clean" if ok else "compile FAILED")
-            if not ok:
-                for line in compile_errors():
-                    print("  " + line)
             return 0 if ok else 1
 
     if cmd == "gn-examples":
         with EditorLock("Geometry Nodes examples"):
             require_not_playing(mine)
+            # Auto-refresh is off: pick up changed files first
+            if not refresh():
+                return 1
             done = os.path.join(ROOT, "Temp", "gn-examples.txt")
             if os.path.exists(done):
                 os.remove(done)
@@ -294,6 +334,9 @@ def main():
 
     if cmd == "play":
         require_not_playing(mine)
+        # Auto-refresh is off: pick up changed files first
+        if not refresh():
+            return 1
         ev("UnityEditor.EditorApplication.isPlaying = true; return \"play\";", quiet=True)
         time.sleep(25)
         for _ in range(40):

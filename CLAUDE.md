@@ -64,7 +64,10 @@ Majeric often plays while agents work, and several agents may share the one edit
    under Assets building at all times (write, then type-check straight away), since anyone's compile takes them.
 3. **Use `python tools/unity.py`** (playing, eval, compile, play, stop, site, sun, wait-sun, shoot, sheet,
    gn-examples, locked, lock-status) rather than hand-written eval loops: it checks play mode for you.
-4. **Type-check without the editor:** `python tools/typecheck.py` compiles both assemblies with Roslyn outside
+   **Auto-refresh is off** (Majeric, 2026-10-01): the editor doesn't see changed files until refreshed. The test scripts,
+   `gn-examples` and `play` refresh and compile first by themselves; before anything else (a render, an eval of new
+   code), run `python tools/unity.py compile`. If the editor doesn't answer, it may be busy, not playing: wait and ask again.
+4. **Type-check without the editor:** `python tools/typecheck.py` compiles every assembly (GeometryNodes, GeometryNodes.Editor and the game's two) with Roslyn outside
    Unity, new files included. Use it before touching the editor.
    For Geometry Nodes, `python tools/geonodes-harness.py <file.cs>` also runs node code outside Unity for real
    numbers (see the `geometry-nodes` skill).
@@ -95,6 +98,8 @@ Majeric often plays while agents work, and several agents may share the one edit
 - **Art from code or CC0 packs only**; never AI model generators. The style is Quaternius's middle ground: low poly,
   flat colours, stylised but not toy-like. Textured realistic packs and chunky cartoon kits are both out. See the
   `asset-sourcing` skill.
+- **Every place has a hero item** (Majeric, 2026-10-01): one thing that answers "why am I here?". In a forest, an
+  unusual tree; in a city, a stand-out building. Generated places pick theirs on purpose, not by chance.
 - Organic surfaces use Humble Abode's dappled noise texturing (the Earth shader's look).
 - Fair Weather's brief: a hard-SF megastructure holding a soft, optimistic solarpunk civilisation (white curved
   terraced buildings, planting everywhere, blue glass, cyan only for transit, lights and railings; paths, no roads).
@@ -103,6 +108,10 @@ Majeric often plays while agents work, and several agents may share the one edit
   Decorations reflect latitude. Plan: `docs/humble-abode-decoration-plan.md`.
 
 ## Code
+
+- **Generated objects get meaningful, human-readable names** (Majeric, 2026-10-01): never "Mesh 0" or "Light 9".
+  Name what a thing is and group it under what made it (City > Core > Lamps > Lamp 3), so the hierarchy reads like
+  the place.
 
 - Match the code around you: tabs, Allman braces, sparse `///` comments in plain British English that explain why,
   no `#region`. Keep changes minimal and local.
