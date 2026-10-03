@@ -1,0 +1,267 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Taking the Generator Apart</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .diagram { overflow-x: auto; margin: 1.6rem 0; }
+  .diagram svg { display: block; width: 100%; min-width: 640px; height: auto; }
+  .diagram text { font-family: "IBM Plex Sans", sans-serif; fill: var(--ink); }
+  .diagram .small { font-size: 11px; fill: var(--muted); }
+  .diagram .mono { font-family: "JetBrains Mono", monospace; font-size: 13px; }
+  .diagram .small.mono { font-size: 10px; }
+  .diagram .box { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+  .diagram .box.key { stroke: var(--accent); stroke-width: 1.6; }
+  .diagram .box.warm { stroke: var(--warm); stroke-width: 1.6; }
+  .diagram .band { fill: var(--surface-2); }
+  .diagram .edge { stroke: var(--faint); stroke-width: 1.2; fill: none; }
+  .diagram .edge.key { stroke: var(--accent); }
+  .diagram .head { fill: var(--faint); }
+  .diagram .head.key { fill: var(--accent); }
+  .diagram .level { font-size: 11px; fill: var(--faint); font-family: "JetBrains Mono", monospace; letter-spacing: 0.08em; }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Under the hood &middot; the generator's structure</span>
+</nav>
+
+<header class="hero">
+  <img src="img/land/networks_map.png" alt="Fair Weather's ring unrolled and cut into four strips, with its generated ways drawn over the land use: the monorail in red down each strip's middle with round stations on it, orange footbridges and stairs, dark streets and pink closes in the towns, cyan skywalks, and pale yellow trails and loops through the forest and round the lakes">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Under the hood</div>
+    <h1>Taking the Generator Apart</h1>
+    <p class="dek">Fair Weather's town grows from a program in eight steps. The steps were already a tidy graph. Inside them were classes of a thousand lines and more, doing a dozen jobs in an order nobody had written down.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>8</b><span>generator steps, each naming what it reads</span></div>
+      <div><b>20</b><span>layers inside the three biggest, each naming what it needs</span></div>
+      <div><b>1,758</b><span>lines in the building grammar, now eight files</span></div>
+      <div><b>1</b><span>random stream per step, which fixed the order</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>FairWeather/Editor/Generation/GenCore.cs</code> &middot; <code>NetworkNode.cs</code> and <code>NetworkBuilder.*.cs</code> &middot; <code>ParcelNode.cs</code> and <code>ParcelBuilder.*.cs</code> &middot; <code>FairWeather/TownGrammar*.cs</code> &middot; <code>docs/fair-weather/generator-structure.md</code></p>
+
+    <h2>The question</h2>
+    <p>Fair Weather, the ring station, is decorated by a generator: a program that lays out land use, raises the terrain, runs the monorail and the streets, divides the land into plots, puts a building on each, plants trees and sets out benches and lamps. <a href="landscape.html">Growing a Landscape</a> tells what it makes and why. This entry is about its shape, because Majeric asked about it while playing:</p>
+    <div class="said">
+      <p>&ldquo;I don't know if the procedural generation code is monolithic classes or if they are more modularly designed, but I would like them to be modularly designed if possible, with a hierarchy of dependencies.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>The honest answer was: both. The outside was already modular. The inside of each step was not.</p>
+
+    <h2>A graph on the outside</h2>
+    <p>The generator is a set of <strong>nodes</strong>, one per step. Each node has an id, a level, and the list of nodes whose output it reads. From that list the generator window works out what's stale: change the land-use plan and everything downstream of it is marked for re-running, but only over the part of the ring that changed, because every step works chunk by chunk round the ring (96 chunks of about 98 m).</p>
+  </div>
+
+  <figure class="wide diagram" aria-labelledby="fig-nodes">
+    <svg viewBox="0 0 900 400" role="img" aria-label="The generator's nodes by level, with arrows from each node to the nodes that read its output">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker>
+        <marker id="arrk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head key"/></marker>
+      </defs>
+      <text class="level" x="20" y="30">LEVEL 1</text>
+      <text class="level" x="20" y="100">LEVEL 2</text>
+      <text class="level" x="20" y="170">LEVEL 3</text>
+      <text class="level" x="20" y="240">LEVEL 4</text>
+      <text class="level" x="20" y="310">LEVELS 5&ndash;8</text>
+
+      <rect class="box" x="330" y="12" width="200" height="34" rx="6"/><text x="430" y="34" text-anchor="middle">Macro.LandUse</text>
+      <rect class="box" x="130" y="82" width="180" height="34" rx="6"/><text x="220" y="104" text-anchor="middle">Terrain.Height</text>
+      <rect class="box" x="360" y="82" width="180" height="34" rx="6"/><text x="450" y="104" text-anchor="middle">Terrain.Fields</text>
+      <rect class="box key" x="330" y="152" width="200" height="34" rx="6"/><text x="430" y="174" text-anchor="middle">Networks.Routes</text>
+      <rect class="box key" x="330" y="222" width="200" height="34" rx="6"/><text x="430" y="244" text-anchor="middle">Parcels.Plots</text>
+      <rect class="box" x="620" y="222" width="170" height="34" rx="6"/><text x="705" y="244" text-anchor="middle">Terrain.Surface</text>
+      <rect class="box key" x="130" y="292" width="170" height="34" rx="6"/><text x="215" y="314" text-anchor="middle">Buildings.Shapes</text>
+      <rect class="box" x="330" y="292" width="150" height="34" rx="6"/><text x="405" y="314" text-anchor="middle">Ecology.Plants</text>
+      <rect class="box" x="510" y="292" width="140" height="34" rx="6"/><text x="580" y="314" text-anchor="middle">Props.Street</text>
+      <rect class="box" x="680" y="292" width="170" height="34" rx="6"/><text x="765" y="314" text-anchor="middle">Validation.Checks</text>
+
+      <path class="edge" d="M380 46 L240 82" marker-end="url(#arr)"/>
+      <path class="edge" d="M440 46 L450 82" marker-end="url(#arr)"/>
+      <path class="edge" d="M310 99 L360 99" marker-end="url(#arr)"/>
+      <path class="edge" d="M240 116 L380 152" marker-end="url(#arr)"/>
+      <path class="edge" d="M450 116 L440 152" marker-end="url(#arr)"/>
+      <path class="edge key" d="M430 186 L430 222" marker-end="url(#arrk)"/>
+      <path class="edge" d="M530 239 L620 239" marker-end="url(#arr)"/>
+      <path class="edge key" d="M380 256 L240 292" marker-end="url(#arrk)"/>
+      <path class="edge" d="M430 256 L410 292" marker-end="url(#arr)"/>
+      <path class="edge" d="M300 309 L330 309" marker-end="url(#arr)"/>
+      <path class="edge" d="M480 256 L560 292" marker-end="url(#arr)"/>
+      <path class="edge" d="M520 256 L740 292" marker-end="url(#arr)"/>
+      <text class="small" x="430" y="370" text-anchor="middle">Arrows run from a node to the nodes that read it (the main ones; most nodes also read the terrain). The three inside which the work below happened are outlined.</text>
+    </svg>
+    <figcaption>The eight steps and the main lines between them. This part was already modular, and already checked: a node declares its inputs, and the window re-runs what they feed.</figcaption>
+  </figure>
+
+  <div class="col">
+    <h2>Monoliths on the inside</h2>
+    <p>Open a node, though, and the picture changed. The networks node, the one that lays every way through the ring, was 1,112 lines, most of them one class, <code>Builder</code>, with a <code>Build()</code> that simply called twelve methods in a row: the monorail, the stations, the landing pads, the footbridges, the lines along each bank, the cross streets, the closes, the farm tracks, the trails, the loops round lakes and parks, the skywalks, and last, joining every stair's foot to a path. The parcels node did the same with eight. The building grammar, the rules that turn a plot into a tower or a villa or a barn, was a single class of 1,758 lines covering every building in the town.</p>
+    <p>None of that was wrong, exactly. But the dependencies between those twelve methods were real and invisible. The cross streets leave a gap where each station's ramp comes down, so they need the stations to have run and to have noted where their ramps start. The trails start from whichever street or track is nearest the foot of a mountain, so every street and track must already exist. Nothing said so. The only record was the order of twelve lines in <code>Build()</code>, and the knowledge in whoever wrote them.</p>
+
+    <h2>Layers that say what they need</h2>
+    <p>So each of those methods became a <strong>layer</strong>: a name, the layers it needs, and the method that lays it. The table is the first thing in the builder, and it reads like the list of what the ring is made of:</p>
+<pre><code><span class="c">// NetworkNode.cs (trimmed): each layer names the layers it needs</span>
+("Monorail",     new string[0], Monorail),
+("Stations",     new[] { "Monorail" }, Stations),
+("Pads",         new[] { "Stations" }, Pads),
+("CrossStreets", new[] { "Stations", "BankLines" }, CrossStreets),
+("Trails",       new[] { "BankLines", "CrossStreets", "Closes", "FarmTracks" }, Trails),
+("Skywalks",     new[] { "Stations", "BankLines" }, Skywalks),
+("JoinFeet",     new[] { <span class="c">/* everything above */</span> }, JoinFeet),</code></pre>
+    <p><code>Build()</code> now walks the table and refuses to run a layer whose needs haven't run before it, with an error that names them. The layers themselves moved into files by theme: transit, streets, paths, and the skywalks overhead. The parcels got the same treatment, in files for the cities, the suburbs, the country and the scattered places.</p>
+  </div>
+
+  <figure class="wide diagram" aria-labelledby="fig-layers">
+    <svg viewBox="0 0 900 380" role="img" aria-label="The network node's twelve layers and what each needs, grouped by the file each lives in">
+      <defs>
+        <marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker>
+      </defs>
+      <rect class="band" x="10" y="10" width="200" height="330" rx="8"/><text class="level" x="24" y="32">TRANSIT</text>
+      <rect class="band" x="230" y="10" width="200" height="330" rx="8"/><text class="level" x="244" y="32">STREETS</text>
+      <rect class="band" x="450" y="10" width="200" height="330" rx="8"/><text class="level" x="464" y="32">PATHS</text>
+      <rect class="band" x="670" y="10" width="220" height="330" rx="8"/><text class="level" x="684" y="32">OVERHEAD, THEN LAST</text>
+
+      <rect class="box" x="30" y="50" width="160" height="32" rx="6"/><text x="110" y="71" text-anchor="middle">Monorail</text>
+      <rect class="box" x="30" y="120" width="160" height="32" rx="6"/><text x="110" y="141" text-anchor="middle">Stations</text>
+      <rect class="box" x="30" y="190" width="160" height="32" rx="6"/><text x="110" y="211" text-anchor="middle">Pads</text>
+      <rect class="box" x="30" y="260" width="160" height="32" rx="6"/><text x="110" y="281" text-anchor="middle">Footbridges</text>
+
+      <rect class="box" x="250" y="50" width="160" height="32" rx="6"/><text x="330" y="71" text-anchor="middle">BankLines</text>
+      <rect class="box" x="250" y="120" width="160" height="32" rx="6"/><text x="330" y="141" text-anchor="middle">CrossStreets</text>
+      <rect class="box" x="250" y="190" width="160" height="32" rx="6"/><text x="330" y="211" text-anchor="middle">Closes</text>
+      <rect class="box" x="250" y="260" width="160" height="32" rx="6"/><text x="330" y="281" text-anchor="middle">FarmTracks</text>
+
+      <rect class="box" x="470" y="120" width="160" height="32" rx="6"/><text x="550" y="141" text-anchor="middle">Trails</text>
+      <rect class="box" x="470" y="260" width="160" height="32" rx="6"/><text x="550" y="281" text-anchor="middle">Loops</text>
+
+      <rect class="box" x="690" y="120" width="180" height="32" rx="6"/><text x="780" y="141" text-anchor="middle">Skywalks</text>
+      <rect class="box warm" x="690" y="260" width="180" height="32" rx="6"/><text x="780" y="281" text-anchor="middle">JoinFeet</text>
+
+      <path class="edge" d="M110 82 L110 120" marker-end="url(#arr2)"/>
+      <path class="edge" d="M110 152 L110 190" marker-end="url(#arr2)"/>
+      <path class="edge" d="M60 82 C 20 150, 20 220, 60 260" marker-end="url(#arr2)"/>
+      <path class="edge" d="M190 136 L250 70" marker-end="url(#arr2)"/>
+      <path class="edge" d="M190 136 L250 136" marker-end="url(#arr2)"/>
+      <path class="edge" d="M330 82 L330 120" marker-end="url(#arr2)"/>
+      <path class="edge" d="M330 152 L330 190" marker-end="url(#arr2)"/>
+      <path class="edge" d="M410 206 L470 140" marker-end="url(#arr2)"/>
+      <path class="edge" d="M410 276 L470 144" marker-end="url(#arr2)"/>
+      <path class="edge" d="M410 66 C 560 66, 640 100, 690 132" marker-end="url(#arr2)"/>
+      <path class="edge" d="M780 152 L780 260" marker-end="url(#arr2)"/>
+      <path class="edge" d="M630 136 L690 272" marker-end="url(#arr2)"/>
+      <path class="edge" d="M630 276 L690 276" marker-end="url(#arr2)"/>
+      <text class="small" x="450" y="365" text-anchor="middle">Only the main arrows are drawn: JoinFeet needs every layer before it, and Trails every street and track.</text>
+    </svg>
+    <figcaption>The network node's layers, grouped by the file each now lives in. Arrows run from a layer to the layers that need it.</figcaption>
+  </figure>
+
+  <div class="col">
+    <h2>Why the order stays fixed</h2>
+    <p>With every layer's needs written down, the obvious next step is to sort the layers from them and let the order fall out. That step would have quietly rebuilt the whole town.</p>
+    <p>A step's layers draw from one shared stream of random numbers, seeded from the plan, so the same plan always makes the same ring. The monorail's layer takes the first few numbers, the stations the next, and so on down the list. Swap two layers that don't depend on each other, the farm tracks and the loops say, and each would take the other's numbers: every lane would wander differently, every close would end somewhere else, and every building that sits on them would move. So the order stays exactly as it was, written out by hand, and the needs are <em>checked</em> against it rather than used to produce it.</p>
+    <p>That also gives the change its test. If the layers run in the same order and draw the same numbers, the generator's output files should come out identical, byte for byte. Anything else would mean the reorganising had changed something it shouldn't. At the time of writing the check is still to run: the one Unity editor is busy with another job, the docking station's rework, and the regeneration has to wait for it.</p>
+
+    <h2>Found on the way</h2>
+    <p>Writing down what each layer needed meant reading what each actually did, and one of them did nothing. <code>PadRoads</code> laid a road to every landing pad on the ground. The pads moved up onto the monorail stations' roofs weeks ago, and the method was left behind, never called. It's gone.</p>
+
+    <h2>The building grammar by family</h2>
+    <p>The building grammar doesn't run in stages, so it didn't need a layer table. It needed pulling apart by what it builds. C# lets one class be spread over several files (a <em>partial</em> class), so <code>TownGrammar</code> is still one class, which the rest of the code uses exactly as before, but it now lives in eight files: the shared core, then one file for each family of building.</p>
+  </div>
+
+  <figure class="wide diagram" aria-labelledby="fig-classes">
+    <svg viewBox="0 0 900 430" role="img" aria-label="Class diagram: GenNode and its subclasses, the network and parcel nodes each owning a builder split over several files, and the building node using the building grammar split over eight files">
+      <defs>
+        <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L12,6 L0,12 z" fill="none" stroke="currentColor" style="stroke: var(--faint)"/></marker>
+        <marker id="arr3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker>
+      </defs>
+      <rect class="box key" x="340" y="12" width="220" height="74" rx="6"/>
+      <text x="450" y="32" text-anchor="middle" class="mono">GenNode</text>
+      <text x="360" y="54" class="small mono">Id, Level, Inputs</text>
+      <text x="360" y="72" class="small mono">Fingerprint(), Run(context, scope)</text>
+
+      <rect class="box" x="20" y="12" width="250" height="74" rx="6"/>
+      <text x="145" y="32" text-anchor="middle" class="mono">GenGraph &middot; GenStore</text>
+      <text x="36" y="54" class="small mono">Nodes; Run(start, scope, downstream)</text>
+      <text x="36" y="72" class="small mono">Grid(name); Stale(node); MarkRun()</text>
+      <rect class="box" x="630" y="12" width="250" height="74" rx="6"/>
+      <text x="755" y="32" text-anchor="middle" class="mono">GenContext &middot; GenScope</text>
+      <text x="646" y="54" class="small mono">Plan, Settings, Store, Seed(node, item)</text>
+      <text x="646" y="72" class="small mono">the ring's chunks to run over</text>
+      <path class="edge" d="M270 49 L340 49" marker-end="url(#arr3)"/>
+      <path class="edge" d="M630 49 L560 49" marker-end="url(#arr3)"/>
+
+      <rect class="box" x="20" y="150" width="200" height="32" rx="6"/><text x="120" y="171" text-anchor="middle" class="mono">NetworkNode</text>
+      <rect class="box" x="250" y="150" width="190" height="32" rx="6"/><text x="345" y="171" text-anchor="middle" class="mono">ParcelNode</text>
+      <rect class="box" x="470" y="150" width="190" height="32" rx="6"/><text x="565" y="171" text-anchor="middle" class="mono">BuildingNode</text>
+      <rect class="box" x="690" y="150" width="190" height="32" rx="6"/><text x="785" y="171" text-anchor="middle" class="mono">the other nodes</text>
+      <text x="785" y="200" text-anchor="middle" class="small">LandUse, Terrain, Ecology, Props, Validation</text>
+      <path class="edge" d="M120 150 L400 86" marker-end="url(#tri)"/>
+      <path class="edge" d="M345 150 L430 86" marker-end="url(#tri)"/>
+      <path class="edge" d="M565 150 L470 86" marker-end="url(#tri)"/>
+      <path class="edge" d="M785 150 L500 86" marker-end="url(#tri)"/>
+
+      <rect class="box key" x="20" y="240" width="200" height="170" rx="6"/>
+      <text x="120" y="260" text-anchor="middle" class="mono">Builder (partial)</text>
+      <text x="34" y="284" class="small mono">NetworkNode.cs: layers, helpers</text>
+      <text x="34" y="304" class="small mono">NetworkBuilder.Transit.cs</text>
+      <text x="34" y="324" class="small mono">NetworkBuilder.Streets.cs</text>
+      <text x="34" y="344" class="small mono">NetworkBuilder.Paths.cs</text>
+      <text x="34" y="364" class="small mono">NetworkBuilder.Skywalks.cs</text>
+      <text x="34" y="392" class="small mono">+ PathFinder (A* over slopes)</text>
+
+      <rect class="box key" x="250" y="240" width="190" height="150" rx="6"/>
+      <text x="345" y="260" text-anchor="middle" class="mono">Builder (partial)</text>
+      <text x="264" y="284" class="small mono">ParcelNode.cs: layers, plots</text>
+      <text x="264" y="304" class="small mono">ParcelBuilder.Cities.cs</text>
+      <text x="264" y="324" class="small mono">ParcelBuilder.Suburbs.cs</text>
+      <text x="264" y="344" class="small mono">ParcelBuilder.Country.cs</text>
+      <text x="264" y="364" class="small mono">ParcelBuilder.Places.cs</text>
+
+      <rect class="box key" x="470" y="240" width="410" height="170" rx="6"/>
+      <text x="675" y="260" text-anchor="middle" class="mono">TownGrammar (partial; also used at run time)</text>
+      <text x="486" y="284" class="small mono">TownGrammar.cs: colours, shapes, floors, rims, planting</text>
+      <text x="486" y="304" class="small mono">.Towers.cs   .Homes.cs   .Country.cs</text>
+      <text x="486" y="324" class="small mono">.Civic.cs    .Machine.cs .Props.cs   .Links.cs</text>
+      <text x="486" y="352" class="small">Build(building) picks the form; each family's file holds its forms.</text>
+      <text x="486" y="372" class="small">The town is built from the same grammar when the game loads</text>
+      <text x="486" y="390" class="small">(FairWeatherTown), so plots, plantings and doors agree.</text>
+
+      <path class="edge" d="M120 182 L120 240" marker-end="url(#arr3)"/>
+      <path class="edge" d="M345 182 L345 240" marker-end="url(#arr3)"/>
+      <path class="edge" d="M565 182 L565 240" marker-end="url(#arr3)"/>
+    </svg>
+    <figcaption>The classes. Hollow arrowheads: a node is a <code>GenNode</code>. Filled: owns or uses. Partial classes are one class spread over several files, so nothing that uses them had to change.</figcaption>
+  </figure>
+
+  <div class="col">
+    <h2>What's next</h2>
+    <p>Two big steps are still single blocks. The land-use step, which decides where the cities, farms, forests and lakes go, is about a thousand lines; the ecology, which plants every tree and bush, is one long method of about nine hundred with its helpers written inside it, which makes it the more delicate of the two to take apart. They're next, with the same test: the same order, the same numbers, identical files.</p>
+    <p>The bigger reason for doing this now is Humble Abode. The plan for the home planet is to decorate it the way Fair Weather is decorated, reusing this generator, with the ring's coordinates swapped for a sphere's. That swap touches every layer that works out where something goes. It will be far easier to do one small, named layer at a time, each saying what it needs, than inside a class of a thousand lines.</p>
+    <p>The structure itself is written down in <code>docs/fair-weather/generator-structure.md</code>: the steps, what each reads and writes, and the layers inside them.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>Check both levels. The generator's steps were already a graph; the inside of each step was not.</li>
+      <li>Turn an ordered list of calls into a table of layers, each naming what it needs, and check the needs when it runs.</li>
+      <li>Don't sort the layers from their needs when they share a random stream: keep the order and check it.</li>
+      <li>A reorganisation that keeps the order and the numbers should produce identical output. That's its test.</li>
+      <li>Writing down what each piece needs is a good way to find the piece nobody needs.</li>
+      <li>A class too big to hold in your head can be one class in several files.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="multiplayer.html"><small>Previous</small>Planning for Four</a>
+      <a class="next" href="index.html"><small>Back to</small>All entries</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Map from the generator. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>

@@ -142,6 +142,7 @@ MonoBehaviour:
     shuttleStops: 350
     picnicTables: 90
     hedgeSpacing: 6.5
+    promenadePods: 160
   surface:
     grass: {r: 0.435, g: 0.659, b: 0.29, a: 1}
     darkGrass: {r: 0.306, g: 0.541, b: 0.227, a: 1}
@@ -159,12 +160,58 @@ MonoBehaviour:
     apron: {r: 0.7, g: 0.7, b: 0.68, a: 1}
     sand: {r: 0.88, g: 0.8, b: 0.6, a: 1}
     pitch: {r: 0.34, g: 0.62, b: 0.25, a: 1}
-    crops:
-    - {r: 0.86, g: 0.76, b: 0.38, a: 1}
-    - {r: 0.52, g: 0.71, b: 0.27, a: 1}
-    - {r: 0.36, g: 0.56, b: 0.22, a: 1}
-    - {r: 0.62, g: 0.5, b: 0.33, a: 1}
-    - {r: 0.78, g: 0.8, b: 0.36, a: 1}
+    cropKinds:
+    - name: Wheat
+      leaf: {r: 0.84, g: 0.72, b: 0.36, a: 1}
+      fruit: {r: 0.95, g: 0.85, b: 0.5, a: 1}
+      fruitAmount: 0.3
+      rowSpacing: 0.8
+      cover: 0.85
+    - name: Pumpkins
+      leaf: {r: 0.3, g: 0.5, b: 0.2, a: 1}
+      fruit: {r: 0.95, g: 0.52, b: 0.1, a: 1}
+      fruitAmount: 0.35
+      rowSpacing: 2.2
+      cover: 0.7
+    - name: Lettuce
+      leaf: {r: 0.5, g: 0.74, b: 0.28, a: 1}
+      fruit: {r: 0.62, g: 0.82, b: 0.36, a: 1}
+      fruitAmount: 0.2
+      rowSpacing: 1
+      cover: 0.55
+    - name: Tomatoes
+      leaf: {r: 0.24, g: 0.44, b: 0.18, a: 1}
+      fruit: {r: 0.86, g: 0.16, b: 0.1, a: 1}
+      fruitAmount: 0.25
+      rowSpacing: 1.6
+      cover: 0.55
+    - name: Lavender
+      leaf: {r: 0.44, g: 0.5, b: 0.4, a: 1}
+      fruit: {r: 0.56, g: 0.42, b: 0.78, a: 1}
+      fruitAmount: 0.6
+      rowSpacing: 1.5
+      cover: 0.6
+    - name: Sunflowers
+      leaf: {r: 0.3, g: 0.5, b: 0.2, a: 1}
+      fruit: {r: 1, g: 0.82, b: 0.1, a: 1}
+      fruitAmount: 0.45
+      rowSpacing: 1.2
+      cover: 0.6
+    - name: Kale
+      leaf: {r: 0.3, g: 0.48, b: 0.42, a: 1}
+      fruit: {r: 0.42, g: 0.56, b: 0.52, a: 1}
+      fruitAmount: 0.3
+      rowSpacing: 1.1
+      cover: 0.65
+    - name: Tilth
+      leaf: {r: 0.46, g: 0.35, b: 0.24, a: 1}
+      fruit: {r: 0.52, g: 0.4, b: 0.28, a: 1}
+      fruitAmount: 0.2
+      rowSpacing: 0.9
+      cover: 0.5
+    soil: {r: 0.4, g: 0.3, b: 0.2, a: 1}
+    pathGrey: {r: 0.66, g: 0.64, b: 0.6, a: 1}
+    pathBrown: {r: 0.56, g: 0.45, b: 0.32, a: 1}
     rockFrom: 28
     rockFull: 40
     variation: 0.06
@@ -173,6 +220,36 @@ MonoBehaviour:
     treeCell: 5
     shrubCell: 3
     maxTreeSlope: 38
+    groveSpacing: 55
+    groves:
+    - use: 0
+      chance: 0.92
+      radius: {x: 22, y: 42}
+      density: 0.9
+    - use: 6
+      chance: 0.75
+      radius: {x: 16, y: 30}
+      density: 0.85
+    - use: 5
+      chance: 0.45
+      radius: {x: 10, y: 20}
+      density: 0.8
+    - use: 7
+      chance: 0.25
+      radius: {x: 8, y: 16}
+      density: 0.8
+    - use: 4
+      chance: 0.3
+      radius: {x: 8, y: 18}
+      density: 0.8
+    meadowGroves: 0.15
+    seedlings: 0.07
+    groveDominance: 0.8
+    groveEdgeShrubs: 0.3
+    circuitTreeSpacing: 12
+    shoreWillowSpacing: 16
+    hedgeTreeSpacing: 11
+    clearingRing: 8
     meadowScale: 230
     meadowThreshold: 0.47
     meadowEdge: 0.05
@@ -360,6 +437,41 @@ MonoBehaviour:
       trunkRadius: 0
       sink: 0.05
       shape: Rock
+      leafTint: {r: 0, g: 0, b: 0, a: 0}
+    - name: Palm
+      models:
+      - Assets/CC0Assets/FBX/PalmTree_1.fbx
+      - Assets/CC0Assets/FBX/PalmTree_2.fbx
+      - Assets/CC0Assets/FBX/PalmTree_3.fbx
+      - Assets/CC0Assets/FBX/PalmTree_4.fbx
+      height: {x: 9, y: 15}
+      trunkRadius: 0.025
+      sink: 0.2
+      shape: Cone
+      leafTint: {r: 0, g: 0, b: 0, a: 0}
+    - name: Cactus
+      models:
+      - Assets/CC0Assets/FBX/Cactus_1.fbx
+      - Assets/CC0Assets/FBX/Cactus_2.fbx
+      - Assets/CC0Assets/FBX/Cactus_3.fbx
+      - Assets/CC0Assets/FBX/Cactus_4.fbx
+      - Assets/CC0Assets/FBX/Cactus_5.fbx
+      height: {x: 1.2, y: 3.5}
+      trunkRadius: 0.12
+      sink: 0.1
+      shape: Cone
+      leafTint: {r: 0, g: 0, b: 0, a: 0}
+    - name: CactusFlowers
+      models:
+      - Assets/CC0Assets/FBX/CactusFlower_1.fbx
+      - Assets/CC0Assets/FBX/CactusFlowers_2.fbx
+      - Assets/CC0Assets/FBX/CactusFlowers_3.fbx
+      - Assets/CC0Assets/FBX/CactusFlowers_4.fbx
+      - Assets/CC0Assets/FBX/CactusFlowers_5.fbx
+      height: {x: 1, y: 2.5}
+      trunkRadius: 0.12
+      sink: 0.1
+      shape: Cone
       leafTint: {r: 0, g: 0, b: 0, a: 0}
     communities:
     - use: 0

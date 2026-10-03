@@ -62,7 +62,9 @@ namespace FairWeather.Generation
 				if (!Chunks[i]) continue;
 				for (var k = -chunks; k <= chunks; k++)
 				{
-					scope.Chunks[(i + k + RingSpace.Chunks) % RingSpace.Chunks] = true;
+					var j = i + k;
+					if (!StripSpace.Current.IsClosed && (j < 0 || j >= RingSpace.Chunks)) continue;
+					scope.Chunks[(j + RingSpace.Chunks) % RingSpace.Chunks] = true;
 				}
 			}
 

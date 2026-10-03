@@ -445,6 +445,13 @@ namespace FairWeather.Generation
 				return species;
 			}
 
+			/// The first flowering cactus's file is named in the singular (CactusFlower_1)
+			private static Species Flowering(Species species)
+			{
+				species.models[0] = species.models[0].Replace("CactusFlowers_1", "CactusFlower_1");
+				return species;
+			}
+
 			private static Species Tinted(Species species, Color tint)
 			{
 				species.leafTint = tint;
@@ -469,6 +476,10 @@ namespace FairWeather.Generation
 				S("Stump", Nature, "TreeStump", 0, 0.6f, 1.0f, 0.4f, "Rock"),
 				S("Log", Nature, "WoodLog_Moss", 0, 0.6f, 0.9f, 0, "Rock", 0.1f),
 				S("Plant", Nature, "Plant_{0}", 5, 0.6f, 1.4f, 0, "Rock", 0.05f),
+				// Warm and tropical plants for Humble Abode's climate bands (not used on Fair Weather)
+				S("Palm", Nature, "PalmTree_{0}", 4, 9, 15, 0.025f, "Cone"),
+				S("Cactus", Nature, "Cactus_{0}", 5, 1.2f, 3.5f, 0.12f, "Cone", 0.1f),
+				Flowering(S("CactusFlowers", Nature, "CactusFlowers_{0}", 5, 1, 2.5f, 0.12f, "Cone", 0.1f)),
 			};
 
 			private static List<Weighted> W(params object[] pairs)

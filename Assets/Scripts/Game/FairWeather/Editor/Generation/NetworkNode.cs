@@ -18,7 +18,7 @@ namespace FairWeather.Generation
 	/// (found over the slope field), round the lakes and parks and up the mountains; a road to every landing pad.
 	/// Writes networks.json and two grids: paving (the kind of way on the ground, for the surface) and clear (the
 	/// distance to the nearest way, for everything placed below).
-	public class NetworkNode : GenNode
+	public partial class NetworkNode : GenNode
 	{
 		public override string Id => "Networks.Routes";
 		public override int Level => 3;
@@ -193,20 +193,30 @@ namespace FairWeather.Generation
 		// ---------------------------------------------------------------------------------------------------------
 		// Building the routes
 
-		private class Builder
+		/// The layers' shared state and helpers; the layers themselves are in NetworkBuilder.*.cs
+		private partial class Builder
 		{
 			private readonly GenContext _context;
+
 			private readonly LandUse _land;
+
 			private readonly CellLookup _cells;
+
 			private readonly RingGrid _height, _water, _slope;
+
 			private readonly GenerationSettings.NetworkSettings _set;
+
 			private readonly Random _rng;
+
 			private readonly Networks _net = new();
+
 			private readonly PathFinder _finder;
 
 			// Where each bank's station ramps start low (no cross street there), and each bank's city blocks
 			private readonly List<(int side, float s0, float s1)> _rampFeet = new();
+
 			private readonly List<(int side, float s0, float s1)> _blocks = new();
+
 			private readonly List<(int side, float s0, float s1)> _trailRuns = new();
 
 			public Builder(GenContext context, LandUse land)
@@ -223,107 +233,55 @@ namespace FairWeather.Generation
 			}
 
 			public float Ground(float s, float a) => _height.Sample(s, a);
+
 			public bool Wet(float s, float a) => _water.Sample(s, a) > 0.02f || Ground(s, a) < RingSpace.WaterLevel + 0.4f;
+
 			public float Slope(float s, float a) => _slope.Sample(s, a);
+
 			private LandUse.Cell CellAt(float s, float a) => _land.cells[_cells.Nearest(s, a)];
+
 			private Use UseAt(float s, float a) => CellAt(s, a).use;
-			private float Range(Vector2 r) => r.x + (float)_rng.NextDouble() * (r.y - r.x);
+
+			/// The layers, in the order they run: each lays one kind of way and names the layers whose ways (or notes) it
+			/// needs, so the hierarchy is written down and checked, and a layer can be understood (or reworked) on its own.
+			/// The order is fixed rather than sorted from the needs: the layers share one random stream, so changing the
+			/// order would change the whole layout. Build checks every layer's needs have run before it.
+			private (string id, string[] needs, Action run)[] Layers => new (string, string[], Action)[]
+			{
+				// Transit (NetworkBuilder.Transit.cs)
+				("Monorail", new string[0], Monorail),
+				("Stations", new[] { "Monorail" }, Stations),                      // notes where the station ramps start low
+				("Pads", new[] { "Stations" }, Pads),                              // on the stations' roofs, stairs down to the platform
+				("Footbridges", new[] { "Monorail" }, Footbridges),                // between the monorail's arches
+				// Streets (NetworkBuilder.Streets.cs)
+				("BankLines", new[] { "Stations" }, BankLines),                    // notes the city blocks and the wild stretches
+				("CrossStreets", new[] { "Stations", "BankLines" }, CrossStreets), // round the station ramps' feet, across the blocks
+				("Closes", new[] { "BankLines", "CrossStreets" }, Closes),         // off the avenues, walks down to the canal
+				("FarmTracks", new string[0], FarmTracks),
+				// Paths (NetworkBuilder.Paths.cs)
+				("Trails", new[] { "BankLines", "CrossStreets", "Closes", "FarmTracks" }, Trails),   // the wild stretches; up the mountains from the nearest way
+				("Loops", new string[0], Loops),
+				// Overhead (NetworkBuilder.Skywalks.cs)
+				("Skywalks", new[] { "Stations", "BankLines" }, Skywalks),         // round the city blocks, down to the station bridges
+				// Last: every stair, ramp and footbridge foot joined to the ways on the ground
+				("JoinFeet", new[] { "Stations", "Pads", "Footbridges", "BankLines", "CrossStreets", "Closes", "FarmTracks", "Trails", "Loops", "Skywalks" }, JoinFeet),
+			};
 
 			public Networks Build()
 			{
-				Monorail();
-				Stations();
-				Pads();
-				Footbridges();
-				BankLines();
-				CrossStreets();
-				Closes();
-				FarmTracks();
-				Trails();
-				Loops();
-				Skywalks();
-				JoinFeet();
+				var done = new HashSet<string>();
+				foreach (var (id, needs, run) in Layers)
+				{
+					var missing = needs.Where(n => !done.Contains(n)).ToList();
+					if (missing.Count > 0) throw new InvalidOperationException($"Network layer {id} needs {string.Join(", ", missing)}, which haven't run before it");
+					run();
+					done.Add(id);
+				}
+
 				return _net;
 			}
 
-			/// Every stair's, ramp's and footbridge's foot joins the ground's ways: where a foot lands away from any path, a short path
-			/// runs on from it, the way the stair or ramp was going, to the nearest point on a street, lane, track,
-			/// walkway or path
-			private void JoinFeet()
-			{
-				var ground = _net.routes.Where(r => !r.elevated && Networks.Paved(r.kind)).ToList();
-				var feet = new List<(Vector3 foot, Vector3 from, string name)>();
-				foreach (var route in _net.routes.Where(r => r.elevated && r.points.Count >= 2))
-				{
-					if (route.kind == Kind.Skywalk && route.stairs) feet.Add((route.points[^1], route.points[^2], route.name));
-					else if (route.kind == Kind.StationBridge) feet.Add((route.points[0], route.points[1], route.name));
-					else if (route.kind == Kind.Footbridge)
-					{
-						// Both ends of a low footbridge come down beside the canal
-						feet.Add((route.points[0], route.points[1], route.name));
-						feet.Add((route.points[^1], route.points[^2], route.name));
-					}
-				}
-
-				foreach (var (foot, from, name) in feet)
-				{
-					if (foot.z - Ground(foot.x, foot.y) > 1) continue;   // lands on a platform, not the ground
-					var dir = new Vector2(RingSpace.Delta(from.x, foot.x), foot.y - from.y).normalized;
-					var start = new Vector2(foot.x, foot.y) + dir * 1.5f;
-					var best = float.MaxValue;
-					var nearest = Vector2.zero;
-					Networks.Route onto = null;
-					foreach (var route in ground)
-					{
-						var count = route.loop ? route.points.Count : route.points.Count - 1;
-						for (var k = 0; k < count; k++)
-						{
-							var p0 = route.points[k];
-							var p1 = route.points[(k + 1) % route.points.Count];
-							var seg = new Vector2(RingSpace.Delta(p0.x, p1.x), p1.y - p0.y);
-							var rel = new Vector2(RingSpace.Delta(p0.x, start.x), start.y - p0.y);
-							var t = seg.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(rel, seg) / seg.sqrMagnitude) : 0;
-							var d = (rel - seg * t).magnitude - route.width / 2;
-							if (d >= best) continue;
-							best = d;
-							nearest = new Vector2(p0.x + seg.x * t, p0.y + seg.y * t);
-							onto = route;
-						}
-					}
-
-					if (onto == null || best < 0.5f || best > 60) continue;   // already on a way, or nothing near
-					var points = new List<Vector2> { new(foot.x, foot.y), start };
-					if (Wet(nearest.x, nearest.y) || Wet((start.x + nearest.x) / 2, (start.y + nearest.y) / 2)) continue;
-					points.Add(new Vector2(start.x + RingSpace.Delta(start.x, nearest.x), nearest.y));
-					Add(Kind.Path, name + " Path", _set.pathWidth, points);
-				}
-			}
-
-			/// The distance from a point to the nearest ground way (a paved street, lane, track, walkway or path), and the
-			/// point on it; float.MaxValue if there are none
-			private float NearestWay(Vector2 p, out Vector2 nearest)
-			{
-				var best = float.MaxValue;
-				nearest = p;
-				foreach (var route in _net.routes.Where(r => !r.elevated && Networks.Paved(r.kind)))
-				{
-					var count = route.loop ? route.points.Count : route.points.Count - 1;
-					for (var k = 0; k < count; k++)
-					{
-						var p0 = route.points[k];
-						var p1 = route.points[(k + 1) % route.points.Count];
-						var seg = new Vector2(RingSpace.Delta(p0.x, p1.x), p1.y - p0.y);
-						var rel = new Vector2(RingSpace.Delta(p0.x, p.x), p.y - p0.y);
-						var t = seg.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(rel, seg) / seg.sqrMagnitude) : 0;
-						var d = (rel - seg * t).magnitude;
-						if (d >= best || Wet(p0.x + seg.x * t, p0.y + seg.y * t)) continue;
-						best = d;
-						nearest = new Vector2(RingSpace.Wrap(p0.x + seg.x * t), p0.y + seg.y * t);
-					}
-				}
-
-				return best;
-			}
+			private float Range(Vector2 r) => r.x + (float)_rng.NextDouble() * (r.y - r.x);
 
 			/// The landing pads stand on the stations' roofs now, so nothing on the ground has to bend round them
 			private Vector2 ClearOfPads(Vector2 p, float width, Kind kind)
@@ -373,270 +331,7 @@ namespace FairWeather.Generation
 				return route;
 			}
 
-			// ---- the monorail and its stations
-
-			private void Monorail()
-			{
-				var points = new List<Vector3>();
-				for (var s = 0f; s < RingSpace.Circumference - 1; s += 10) points.Add(new Vector3(s, 0, Networks.MonorailHeight));
-				AddElevated(Kind.Monorail, "The Monorail", 3, points, true);
-
-				// Arches every so often, except where a station deck carries the track
-				for (var s = _set.archSpacing / 2; s < RingSpace.Circumference - _set.archSpacing / 2; s += _set.archSpacing)
-				{
-					var station = _land.stations.Any(st => Mathf.Abs(RingSpace.Delta(st.s, s)) < DeckLength(st) / 2 + 6);
-					if (!station) _net.arches.Add(s);
-				}
-			}
-
-			/// The landing pads on the stations' roofs: a round deck over the platform, and stairs up to it from each
-			/// end of the platform, one either side of the monorail
-			private void Pads()
-			{
-				foreach (var port in _land.spaceports)
-				{
-					AddElevated(Kind.PadDeck, port.name, port.radius * 2, new[]
-					{
-						new Vector3(port.s, port.a, port.height),
-						new Vector3(port.s, port.a, port.height),
-					});
-					var rise = port.height - Networks.PlatformHeight;
-					var run = rise * 1.6f;
-					// The stairs start just outside the deck's edge, through a gap in its rim (they used to start 3 m in, and
-				// at their slope cut down through the deck and the rim)
-				var inset = port.radius + 0.1f;
-					foreach (var (end, side) in new[] { (1, 1), (-1, -1) })
-					{
-						var a = side * (_set.deckWidth / 2 - 2.5f);
-						var top = RingSpace.Wrap(port.s + end * Mathf.Sqrt(Mathf.Max(0, inset * inset - a * a)));
-						var stairs = AddElevated(Kind.Skywalk, port.name + " Stairs", _set.stairWidth, new[]
-						{
-							new Vector3(top, a, port.height),
-							new Vector3(RingSpace.Wrap(top + end * run), a, Networks.PlatformHeight),
-						});
-						stairs.stairs = true;
-					}
-				}
-			}
-
 			private float DeckLength(LandUse.Place station) => station.inCity ? _set.deckLength : _set.haltDeckLength;
-
-			/// A deck over the canal at each stop, and a bridge up to it from each bank: a ramp along the bank rising
-			/// 1 in 12, turning at the top to cross the promenade onto the deck. North ramps climb with the ring,
-			/// south ramps against it, so the two landings meet across the water in one straight crossing.
-			private void Stations()
-			{
-				foreach (var station in _land.stations)
-				{
-					var half = DeckLength(station) / 2;
-					// Points every few metres, so the deck follows the ring's curve (and its facets) at platform height
-					// rather than spanning it straight, which would bulge a metre up into the trains at its middle
-					var deck = new List<Vector3>();
-					for (var d = -half; d <= half + 0.01f; d += 5) deck.Add(new Vector3(station.s + d, 0, Networks.PlatformHeight));
-					AddElevated(Kind.StationDeck, station.name, _set.deckWidth, deck);
-
-					foreach (var side in new[] { 1, -1 })
-					{
-						var a = side * _set.rampA;
-						var top = station.s - side * 20;
-						var foot0 = Mathf.Max(0, Ground(top - side * 170, a));
-						var run = (Networks.PlatformHeight - foot0) * _set.rampRun;
-						var foot = top - side * run;
-						var points = new List<Vector3>();
-						var steps = Mathf.CeilToInt(run / 6);
-						for (var k = 0; k <= steps; k++)
-						{
-							var t = (float)k / steps;
-							points.Add(new Vector3(Mathf.Lerp(foot, top, t), a, Mathf.Lerp(Ground(foot, a), Networks.PlatformHeight, t)));
-						}
-
-						points.Add(new Vector3(station.s, a, Networks.PlatformHeight));
-						points.Add(new Vector3(station.s, side * _set.deckWidth / 2, Networks.PlatformHeight));
-						AddElevated(Kind.StationBridge, $"{station.name} {(side > 0 ? "North" : "South")} Bridge", _set.rampWidth, points);
-						_rampFeet.Add((side, Mathf.Min(foot, foot + side * 60), Mathf.Max(foot, foot + side * 60)));
-
-						// Stairs straight down from the bridge's top, the other way along the bank from the ramp: the ramp
-						// is a 1 in 12 walk of well over a hundred metres, the stairs a quick way down, as steep as the
-						// pads' stairs. Their foot joins the nearest path (JoinFeet)
-						// Its top against the side of the bridge's crossing, 2 m in from the corner, where a gap opens in the
-						// crossing's railing for it (FairWeatherStructures.LinkGaps)
-						var stairTop = RingSpace.Wrap(station.s + side * (_set.rampWidth / 2 - 0.1f));
-						var stairA = a - side * 2.5f;
-						var stairRun = (Networks.PlatformHeight - Mathf.Max(0, Ground(stairTop + side * 24, stairA))) * 1.6f;
-						var flight = AddElevated(Kind.Skywalk, $"{station.name} {(side > 0 ? "North" : "South")} Stairs", _set.stairWidth, new[]
-						{
-							new Vector3(stairTop, stairA, Networks.PlatformHeight),
-							new Vector3(RingSpace.Wrap(stairTop + side * stairRun), stairA, Ground(stairTop + side * stairRun, stairA)),
-						});
-						flight.stairs = true;
-					}
-				}
-			}
-
-			/// Low arched crossings between the monorail's arches: every block or two in a city, rarer in the suburbs
-			/// and seldom in the country
-			private void Footbridges()
-			{
-				float Spacing(float s)
-				{
-					var uses = new[] { UseAt(s, 70), UseAt(s, -70) };
-					if (uses.Contains(Use.City)) return _set.footbridgeCity;
-					if (uses.Contains(Use.Suburb)) return _set.footbridgeSuburb;
-					if (uses.Any(u => u is Use.Parkland or Use.Rural or Use.Farmland)) return _set.footbridgeCountry;
-					return _set.footbridgeWild;
-				}
-
-				var s = Spacing(0) / 2;
-				while (s < RingSpace.Circumference - Spacing(s) * 0.5f)
-				{
-					// Midway between two arches, clear of the stations' decks and bridges
-					var k = Mathf.Round((s - _set.archSpacing) / _set.archSpacing);
-					var at = (k + 1) * _set.archSpacing;
-					if (!_land.stations.Any(st => Mathf.Abs(RingSpace.Delta(st.s, at)) < DeckLength(st) / 2 + 40))
-					{
-						var points = new List<Vector3>();
-						for (var a = -30f; a <= 30.01f; a += 3)
-						{
-							var t = a / 30;
-							points.Add(new Vector3(at, a, 0.2f + 4.3f * (1 - t * t)));
-						}
-
-						AddElevated(Kind.Footbridge, CellAt(at, 60).name + " Bridge", _set.footbridgeWidth, points);
-					}
-
-					s += Spacing(s);
-				}
-			}
-
-			// ---- streets and lanes along each bank
-
-			/// Down the middle of each bank: a main street through the towns, curving gently through the suburbs,
-			/// becoming a lane through the country; where the bank turns wild, trails take over
-			private void BankLines()
-			{
-				const float step = 8;
-				var n = Mathf.CeilToInt(RingSpace.Circumference / step);
-				foreach (var side in new[] { 1, -1 })
-				{
-					var key = new int[n];       // 0 wild, 1 city street, 2 suburb street, 3 lane
-					var amp = new float[n];
-					for (var k = 0; k < n; k++)
-					{
-						var use = UseAt(k * step, side * _set.mainStreetA);
-						(key[k], amp[k]) = use switch
-						{
-							Use.City => (1, 0f),
-							Use.Suburb => (2, _set.suburbWander),
-							Use.Farmland or Use.Rural or Use.Parkland => (3, _set.laneWander),
-							_ => (0, _set.laneWander),
-						};
-					}
-
-					var points = new Vector2[n];
-					for (var k = 0; k < n; k++)
-					{
-						float sum = 0;
-						for (var d = -6; d <= 6; d++) sum += amp[(k + d + n) % n];
-						var s = k * step;
-						var wave = Mathf.PerlinNoise(s / 260, side * 3 + 10) * 2 - 1;
-						var a = side * (_set.mainStreetA + sum / 13 * wave);
-
-						// Round the lakes: step towards the canal until dry
-						for (var tries = 0; tries < 14 && Wet(s, a); tries++) a -= side * 4;
-						if (Wet(s, a) || Mathf.Abs(a) < RingSpace.PathOuter + 8) key[k] = 0;
-						points[k] = new Vector2(s, a);
-					}
-
-					// Split into runs of one kind, starting where the kind changes (so no run is cut at s = 0)
-					var start = Enumerable.Range(0, n).FirstOrDefault(k => key[k] != key[(k + n - 1) % n]);
-					var runStart = start;
-					for (var m = 1; m <= n; m++)
-					{
-						var k = (start + m) % n;
-						if (m < n && key[k] == key[runStart]) continue;
-						var length = (k - runStart + n) % n;
-						if (length == 0) length = n;
-						var run = Enumerable.Range(0, length + 1).Select(d => points[(runStart + d) % n])
-							.Select((p, d) => new Vector2(runStart * step + d * step, p.y)).ToList();
-						var s0 = runStart * step;
-						var s1 = s0 + length * step;
-						var name = CellAt(s0 + length * step / 2, side * _set.mainStreetA).name;
-						switch (key[runStart])
-						{
-							case 1:
-								Add(Kind.MainStreet, name + (side > 0 ? " North Promenade" : " South Promenade"), _set.cityStreetWidth, run);
-								_blocks.Add((side, s0, s1));
-								break;
-							case 2:
-								Add(Kind.MainStreet, name + " Avenue", _set.suburbStreetWidth, run);
-								break;
-							case 3:
-								Add(Kind.Lane, name + " Lane", _set.laneWidth, run);
-								break;
-							default:
-								_trailRuns.Add((side, s0, s1));
-								break;
-						}
-
-						runStart = k;
-					}
-				}
-			}
-
-			/// Cross streets every block through the cities, from the promenade to the wall; garden walkways through
-			/// each block between them
-			private void CrossStreets()
-			{
-				foreach (var (side, s0, s1) in _blocks)
-				{
-					var crossings = new List<float> { s0 };
-					var s = s0 + Range(new Vector2(25, 45));
-					while (s < s1 - 25)
-					{
-						if (!_rampFeet.Any(r => r.side == side && Within(s, r.s0 - 6, r.s1 + 6)))
-						{
-							var points = new List<Vector2>();
-							for (var a = RingSpace.PathOuter; a <= RingSpace.HalfWidth - 8; a += 6)
-							{
-								var use = UseAt(s, side * a);
-								if (use is not (Use.City or Use.Suburb) || Wet(s, side * a)) break;
-								points.Add(new Vector2(s, side * a));
-							}
-
-							if (points.Count > 3)
-							{
-								Add(Kind.Street, $"{CellAt(s, side * 80).name} Cross Walk {crossings.Count}", _set.crossStreetWidth, points);
-								crossings.Add(s);
-							}
-						}
-
-						s += Range(_set.blockLength);
-					}
-
-					crossings.Add(s1);
-
-					// Garden walkways: mid-block passages across each block's canal-side half, from the promenade to
-					// the main street, and on through its wall-side half to a garden by the wall; they wander a little
-					// but leave room for the plots either side
-					for (var k = 1; k < crossings.Count; k++)
-					{
-						var b0 = crossings[k - 1];
-						var b1 = crossings[k];
-						var length = b1 - b0;
-						if (length < 30) continue;
-						var name = CellAt(b0 + length / 2, side * 80).name;
-						var wander = Mathf.Min(0.08f, 6 / length);
-						Curve(Kind.Walkway, name + " Walk", _set.walkwayWidth,
-							new Vector2(b0 + length * Range(new Vector2(0.5f - wander, 0.5f + wander)), side * (RingSpace.PathOuter + 1)),
-							new Vector2(b0 + length * Range(new Vector2(0.5f - wander * 2, 0.5f + wander * 2)), side * 76),
-							new Vector2(b0 + length * Range(new Vector2(0.5f - wander, 0.5f + wander)), side * (_set.mainStreetA - _set.cityStreetWidth / 2)));
-						Curve(Kind.Walkway, name + " Garden Walk", _set.walkwayWidth,
-							new Vector2(b0 + length * Range(new Vector2(0.5f - wander, 0.5f + wander)), side * (_set.mainStreetA + _set.cityStreetWidth / 2)),
-							new Vector2(b0 + length * Range(new Vector2(0.5f - wander * 2, 0.5f + wander * 2)), side * 150),
-							new Vector2(b0 + length * Range(new Vector2(0.5f - wander, 0.5f + wander)), side * (RingSpace.HalfWidth - 14)));
-					}
-				}
-			}
 
 			private static bool Within(float s, float s0, float s1) => RingSpace.Delta(s0, s) >= 0 && RingSpace.Delta(s, s1) >= 0;
 
@@ -656,153 +351,11 @@ namespace FairWeather.Generation
 				if (points.Count >= 3) Add(kind, name, width, points, cell);
 			}
 
-			/// Suburbs: closes off the avenue, alternately towards the canal and the wall, each ending in a turning
-			/// circle; and every so often a walkway down to the canal
-			private void Closes()
-			{
-				foreach (var route in _net.routes.Where(r => r.kind == Kind.MainStreet && r.name.EndsWith(" Avenue")).ToList())
-				{
-					var side = route.points[0].y > 0 ? 1 : -1;
-					var towardsWall = _rng.Next(2) == 0;
-					var along = Range(new Vector2(20, 40));
-					var walkNext = Range(new Vector2(80, 140));
-					var travelled = 0f;
-					for (var k = 1; k < route.points.Count; k++)
-					{
-						var p = route.points[k];
-						travelled += new Vector2(RingSpace.Delta(route.points[k - 1].x, p.x), p.y - route.points[k - 1].y).magnitude;
-						if (travelled >= walkNext)
-						{
-							walkNext += Range(new Vector2(180, 260));
-							Curve(Kind.Walkway, CellAt(p.x, p.y).name + " Walk", _set.walkwayWidth,
-								new Vector2(p.x, p.y - side * _set.suburbStreetWidth / 2),
-								new Vector2(p.x + Range(new Vector2(-15, 15)), (p.y + side * RingSpace.PathOuter) / 2),
-								new Vector2(p.x + Range(new Vector2(-10, 10)), side * (RingSpace.PathOuter + 1)));
-						}
-
-						if (travelled < along) continue;
-						along += Range(_set.closeSpacing);
-						var length = Range(_set.closeLength);
-						var dir = towardsWall ? side : -side;
-						towardsWall = !towardsWall;
-						var endA = p.y + dir * length;
-						endA = side * Mathf.Clamp(Mathf.Abs(endA), RingSpace.PathOuter + 16, RingSpace.HalfWidth - 14);
-						var bend = Range(new Vector2(-14, 14));
-						var end = new Vector2(p.x + bend, endA);
-						if (UseAt(end.x, end.y) != Use.Suburb || Mathf.Abs(endA - p.y) < 20) continue;
-						var name = Names.Close(_rng, CellAt(end.x, end.y).name);
-						var start = new Vector2(p.x, p.y + dir * _set.suburbStreetWidth / 2);
-						var close = CurveRoute(Kind.Close, name, _set.closeWidth, start, new Vector2(p.x, (p.y + endA) / 2), end);
-						if (close != null) close.endCircle = _set.closeCircle;
-					}
-				}
-			}
-
 			private Networks.Route CurveRoute(Kind kind, string name, float width, Vector2 p0, Vector2 p1, Vector2 p2)
 			{
 				var before = _net.routes.Count;
 				Curve(kind, name, width, p0, p1, p2);
 				return _net.routes.Count > before ? _net.routes[^1] : null;
-			}
-
-			/// Farm tracks along the hedges between the field blocks, from the canal path to the wall
-			private void FarmTracks()
-			{
-				for (var m = 0; m * 80 < RingSpace.Circumference; m += 2)
-				{
-					foreach (var side in new[] { 1, -1 })
-					{
-						var run = new List<Vector2>();
-						void Flush()
-						{
-							if (run.Count >= 4) Add(Kind.Track, CellAt(run[run.Count / 2].x, run[run.Count / 2].y).name + " Track", _set.trackWidth, run.ToList());
-							run.Clear();
-						}
-
-						for (var abs = RingSpace.PathOuter + 4; abs <= RingSpace.HalfWidth - 8; abs += 6)
-						{
-							var a = side * abs;
-							var s = RingSpace.Wrap(m * 80 - Mathf.PerlinNoise(a / 60, 5) * 30);
-							if (UseAt(s, a) == Use.Farmland && !Farm.Orchard(s, a) && !Wet(s, a)) run.Add(new Vector2(s, a));
-							else Flush();
-						}
-
-						Flush();
-					}
-				}
-			}
-
-			// ---- trails
-
-			/// Through each wild stretch of each bank, from the lane or street before it to the one after, over the
-			/// easiest ground with a little wandering; and up each mountain by switchbacks
-			private void Trails()
-			{
-				foreach (var (side, s0, s1) in _trailRuns)
-				{
-					if (s1 - s0 < 20 || s1 - s0 > RingSpace.Circumference - 50) continue;
-					var from = new Vector2(s0, side * _set.mainStreetA);
-					var to = new Vector2(s1, side * _set.mainStreetA);
-					var path = _finder.Find(from, to, _set.trailGrade, _set.trailWander, _context.Seed("Networks.Routes", $"trail{side}{s0:F0}"));
-					if (path == null) continue;
-					var mid = path[path.Count / 2];
-					Add(Kind.Path, CellAt(mid.x, mid.y).name + " Way", _set.pathWidth, path);
-				}
-
-				for (var k = 0; k < _land.peaks.Count; k++)
-				{
-					var peak = _land.peaks[k];
-					var side = Mathf.Sign(peak.a);
-					// Start on the flank away from the falls
-					var fall = _land.falls.Find(f => f.peak == k);
-					var away = fall != null ? -Mathf.Sign(RingSpace.Delta(peak.s, fall.bottomS)) : 1;
-					var foot = new Vector2(RingSpace.Wrap(peak.s + away * peak.radius * peak.stretch * 1.05f), side * 90);
-					if (Wet(foot.x, foot.y)) foot.y = side * 70;
-					var summit = new Vector2(peak.s, peak.a + side * -6);
-					// Start from the nearest way below, so the path isn't cut off from the rest of the network
-					if (NearestWay(foot, out var onWay) < 250) foot = onWay;
-					// A wide search, so the path can swing across the flank in switchbacks, and every corner kept (thinning
-					// the points cut the corners off, and a cut corner runs straight up the slope)
-					var margin = peak.radius * peak.stretch + 80;
-					var path = _finder.Find(foot, summit, _set.mountainGrade, 0.2f, _context.Seed("Networks.Routes", "peak" + k), margin, false);
-					if (path != null) Add(Kind.Path, peak.name + " Path", _set.pathWidth, path, peak.cell);
-				}
-			}
-
-			/// Loops: round each lake's shore, round each park, and through each city's weekend woods
-			private void Loops()
-			{
-				for (var k = 0; k < _land.lakes.Count; k++)
-				{
-					var lake = _land.lakes[k];
-					var points = new List<Vector2>();
-					for (var t = 0f; t < 360; t += 6)
-					{
-						var ds = Mathf.Cos(t * Mathf.Deg2Rad);
-						var da = Mathf.Sin(t * Mathf.Deg2Rad);
-						var r = TerrainShape.Shore(lake, ds, da, k) * 1.12f;
-						points.Add(new Vector2(RingSpace.Wrap(lake.s + ds * (r * lake.stretch + 8)), lake.a + da * (r + 8)));
-					}
-
-					AddLoop(Kind.Path, lake.name + " Shore Path", _set.pathWidth, points, lake.cell);
-				}
-
-				foreach (var cell in _land.cells.Where(c => c.use == Use.Parkland || c.use == Use.Forest && c.weekendWoods))
-				{
-					var rng = new Random(_context.Seed("Networks.Routes", "loop" + cell.id));
-					var radius = cell.use == Use.Parkland ? 38 : 55;
-					var a0 = Mathf.Sign(cell.a) * Mathf.Clamp(Mathf.Abs(cell.a), RingSpace.PathOuter + radius * 0.8f + 10, RingSpace.HalfWidth - radius * 0.8f - 10);
-					var points = new List<Vector2>();
-					var phase = (float)rng.NextDouble() * 10;
-					for (var t = 0f; t < 360; t += 8)
-					{
-						var wobble = 1 + 0.25f * (Mathf.PerlinNoise(phase + Mathf.Cos(t * Mathf.Deg2Rad), phase + Mathf.Sin(t * Mathf.Deg2Rad)) * 2 - 1);
-						points.Add(new Vector2(RingSpace.Wrap(cell.s + Mathf.Cos(t * Mathf.Deg2Rad) * radius * 1.4f * wobble),
-							a0 + Mathf.Sin(t * Mathf.Deg2Rad) * radius * 0.8f * wobble));
-					}
-
-					AddLoop(Kind.Path, cell.name + (cell.use == Use.Parkland ? " Circuit" : " Trail"), _set.pathWidth, points, cell.id);
-				}
 			}
 
 			/// A closed loop, broken into open paths wherever it would cross water, the promenade or the wall
@@ -833,73 +386,6 @@ namespace FairWeather.Generation
 				if (run.Count >= 4) Add(kind, name, width, run, cell);
 			}
 
-			// ---- skywalks
-
-			/// Overhead walkways in each city: a loop on each bank at skywalk height, one leg above the garden strip
-			/// along the promenade and the other along the main street's canal-side verge, so the towers and domes of
-			/// the canal-side blocks stand between them (and bridge across to them); joined to the station bridge where
-			/// its ramp passes that height, with stairs down to the ground
-			private void Skywalks()
-			{
-				foreach (var (side, s0, s1) in _blocks)
-				{
-					if (s1 - s0 < 120) continue;
-					var city = CellAt((s0 + s1) / 2, side * 80);
-					var a0 = s0 + 25;
-					var a1 = s1 - 25;
-					var inner = side * _set.skywalkInner;
-					var outer = side * _set.skywalkOuter;
-					var phase = (float)_rng.NextDouble() * 10;
-					var corners = new List<Vector2>();
-					for (var s = a0; s <= a1; s += 20)
-					{
-						corners.Add(new Vector2(s, inner + side * _set.skywalkWander * Mathf.Sin(s / 45 + phase)));
-					}
-
-					for (var s = a1; s >= a0; s -= 20)
-					{
-						corners.Add(new Vector2(s, outer + side * _set.skywalkWander * Mathf.Sin(s / 55 + phase * 2)));
-					}
-
-					var smooth = Chaikin(corners, 3, true);
-					var height = smooth.Max(p => Ground(p.x, p.y)) + Networks.SkywalkHeight;
-					var loop = AddElevated(Kind.Skywalk, city.name + " Skywalk", _set.skywalkWidth,
-						smooth.Select(p => new Vector3(p.x, p.y, height)), true);
-
-					// Joined to the station bridge on this bank where its ramp passes the skywalk's height
-					foreach (var bridge in _net.routes.Where(r => r.kind == Kind.StationBridge && Mathf.Sign(r.points[0].y) == side).ToList())
-					{
-						var join = bridge.points.FirstOrDefault(p => p.z >= height);
-						if (join == default || !Within(join.x, a0 - 30, a1 + 30)) continue;
-						var target = loop.points.OrderBy(p => Mathf.Abs(RingSpace.Delta(p.x, join.x)) + Mathf.Abs(p.y - join.y) * 0.3f).First();
-						AddElevated(Kind.Skywalk, city.name + " Skywalk Link", _set.skywalkWidth, new[] { join, new Vector3(join.x, target.y, height), target });
-					}
-
-					// Stairs down every so often, onto the ground beside the skywalk
-					var travelled = 0f;
-					var next = Range(new Vector2(60, 100));
-					for (var k = 1; k < loop.points.Count; k++)
-					{
-						var p0 = loop.points[k - 1];
-						var p1 = loop.points[k];
-						var step = new Vector2(RingSpace.Delta(p0.x, p1.x), p1.y - p0.y);
-						travelled += step.magnitude;
-						if (travelled < next) continue;
-						next += Range(new Vector2(110, 160));
-						var dir = step.normalized;
-						var outward = new Vector2(-dir.y, dir.x);
-						var foot = new Vector2(p1.x, p1.y) + outward * 3 + dir * height * 1.6f;
-						if (Wet(foot.x, foot.y)) continue;
-						var stairs = AddElevated(Kind.Skywalk, city.name + " Skywalk Stairs", _set.stairWidth, new[]
-						{
-							new Vector3(p1.x + outward.x * 3, p1.y + outward.y * 3, height),
-							new Vector3(foot.x, foot.y, Ground(foot.x, foot.y)),
-						});
-						stairs.stairs = true;
-					}
-				}
-			}
-
 			private static List<Vector2> Chaikin(List<Vector2> points, int iterations, bool closed)
 			{
 				for (var it = 0; it < iterations; it++)
@@ -923,38 +409,6 @@ namespace FairWeather.Generation
 			}
 
 			public static List<Vector2> Smooth(List<Vector2> points) => Chaikin(points, 2, false);
-
-			// ---- landing pads
-
-			/// From each pad to the nearest street, lane or track on its bank (or the promenade)
-			private void PadRoads()
-			{
-				var ways = _net.routes.Where(r => !r.elevated && r.kind is Kind.MainStreet or Kind.Street or Kind.Lane or Kind.Track or Kind.Close).ToList();
-				foreach (var port in _land.spaceports)
-				{
-					var side = Mathf.Sign(port.a);
-					var pad = new Vector2(port.s, port.a);
-					var best = new Vector2(port.s, side * (RingSpace.PathOuter + 1));
-					var bestD = Mathf.Abs(port.a) - RingSpace.PathOuter;
-					foreach (var route in ways.Where(r => Mathf.Sign(r.points[0].y) == side))
-					{
-						foreach (var p in route.points)
-						{
-							var d = RingSpace.Distance(p.x, p.y, port.s, port.a);
-							if (d < bestD && d > port.radius + 4)
-							{
-								bestD = d;
-								best = new Vector2(p.x, p.y);
-							}
-						}
-					}
-
-					var dir = new Vector2(RingSpace.Delta(port.s, best.x), best.y - port.a).normalized;
-					var start = pad + dir * (port.radius + 2);
-					var path = _finder.Find(start, best, 0.08f, 0, _context.Seed("Networks.Routes", "pad" + port.name));
-					if (path != null) Add(Kind.PadRoad, port.name + " Road", _set.padRoadWidth, path, port.cell);
-				}
-			}
 		}
 
 		/// Close names from the suburb's own

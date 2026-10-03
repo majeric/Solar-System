@@ -70,16 +70,25 @@ Shader "Hidden/HabitatAtmosphere"
 				float3 qp = q - axis * dot(q, axis);
 				float3 dp = dir - axis * dot(dir, axis);
 				float a = dot(dp, dp);
-				float b = 2 * dot(qp, dp);
-				float c = dot(qp, qp) - r * r;
-				float disc = b * b - 4 * a * c;
-				if (a < 1e-8 || disc < 0)
+				if (a < 1e-8)
 				{
 					return float2(INF, INF);
 				}
 
-				float s = sqrt(disc);
-				return float2((-b - s) / (2 * a), (-b + s) / (2 * a));
+				// From the ray's closest approach to the axis, measured directly. The quadratic's b * b - 4 * a * c
+				// took the difference of two numbers growing with the square of the distance: from a few hundred km
+				// away its rounding was bigger than the ring, rays that missed it hit, and the air along them lit
+				// up as a bright dot and streak far brighter than the ring
+				float tMid = -dot(qp, dp) / a;
+				float3 closest = qp + dp * tMid;
+				float h = r * r - dot(closest, closest);
+				if (h < 0)
+				{
+					return float2(INF, INF);
+				}
+
+				float s = sqrt(h / a);
+				return float2(tMid - s, tMid + s);
 			}
 
 			// Distances along the ray where it is between the walls (|axial| < w)

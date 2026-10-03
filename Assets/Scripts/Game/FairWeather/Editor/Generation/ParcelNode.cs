@@ -19,7 +19,7 @@ namespace FairWeather.Generation
 	/// for each farm. Recreation: a boathouse on each lake, a hut near each summit, pavilions and playgrounds in the
 	/// parks, picnic shelters in the weekend woods. Spaceports: a hangar and a depot (a terminal in a city) by
 	/// each pad. Writes parcels.json and the plot grid (the kind of plot, for the surface and the ecology).
-	public class ParcelNode : GenNode
+	public partial class ParcelNode : GenNode
 	{
 		public override string Id => "Parcels.Plots";
 		public override int Level => 4;
@@ -106,21 +106,32 @@ namespace FairWeather.Generation
 			context.Store.SaveGrid(PlotGrid);
 		}
 
-		private class Builder
+		/// The layers' shared state and plot placing; the layers themselves are in ParcelBuilder.*.cs
+		private partial class Builder
 		{
 			private readonly GenContext _context;
+
 			private readonly LandUse _land;
+
 			private readonly Networks _net;
+
 			private readonly CellLookup _cells;
+
 			private readonly RingGrid _height, _water, _slope;
+
 			private readonly GenerationSettings.ParcelSettings _set;
+
 			private readonly GenerationSettings.NetworkSettings _ways;
+
 			private readonly Random _rng;
+
 			private readonly Parcels _out = new();
 
 			// Segments of every way that plots must keep clear of, bucketed along the ring
 			private const float Bucket = 50;
+
 			private readonly List<(Vector2 p0, Vector2 p1, float half, Networks.Kind kind)>[] _segments;
+
 			private readonly List<Parcels.Parcel>[] _placed;
 
 			public Builder(GenContext context, LandUse land, Networks networks)
@@ -164,22 +175,44 @@ namespace FairWeather.Generation
 			}
 
 			private int BucketOf(float s) => Mathf.Clamp((int)(RingSpace.Wrap(s) / Bucket), 0, _segments.Length - 1);
+
 			private float Range(Vector2 r) => r.x + (float)_rng.NextDouble() * (r.y - r.x);
+
 			private float Range(float a, float b) => a + (float)_rng.NextDouble() * (b - a);
+
 			private bool Chance(float p) => _rng.NextDouble() < p;
+
 			private LandUse.Cell CellAt(float s, float a) => _land.cells[_cells.Nearest(s, a)];
+
 			private bool Wet(float s, float a) => _water.Sample(s, a) > 0.02f || _height.Sample(s, a) < RingSpace.WaterLevel + 0.5f;
+
+			/// The layers, in the order they run. Every plot is placed only where no earlier one stands, so each layer takes
+			/// the room the ones before it leave, and names the layers it must come after; Build checks the order. The order
+			/// is fixed rather than sorted from the needs: the layers share one random stream, so reordering them would
+			/// change the whole town.
+			private (string id, string[] needs, Action run)[] Layers => new (string, string[], Action)[]
+			{
+				("Spaceports", new string[0], Spaceports),                                     // hangars and terminals by the pads (ParcelBuilder.Places.cs)
+				("CityLandmarks", new[] { "Spaceports" }, CityLandmarks),                      // civic halls and needles, before the blocks (ParcelBuilder.Cities.cs)
+				("Cities", new[] { "CityLandmarks" }, Cities),                                 // the blocks packed round them
+				("Suburbs", new[] { "Cities" }, Suburbs),                                      // villas, terraces and crescents along the avenues and closes (ParcelBuilder.Suburbs.cs)
+				("Country", new[] { "Suburbs" }, Country),                                     // farmyards and homesteads (ParcelBuilder.Country.cs)
+				("Recreation", new[] { "Country" }, Recreation),                               // boathouses, summit huts, pavilions, playgrounds
+				("Landmarks", new[] { "Recreation" }, Landmarks),                              // one or so per district (ParcelBuilder.Places.cs)
+				("Machinery", new[] { "Landmarks" }, Machinery),                               // hatches, vents and the like, in what room is left
+			};
 
 			public Parcels Build()
 			{
-				Spaceports();
-				CityLandmarks();
-				Cities();
-				Suburbs();
-				Country();
-				Recreation();
-				Landmarks();
-				Machinery();
+				var done = new HashSet<string>();
+				foreach (var (id, needs, run) in Layers)
+				{
+					var missing = needs.Where(n => !done.Contains(n)).ToList();
+					if (missing.Count > 0) throw new InvalidOperationException($"Parcel layer {id} needs {string.Join(", ", missing)}, which haven't run before it");
+					run();
+					done.Add(id);
+				}
+
 				return _out;
 			}
 
@@ -332,356 +365,7 @@ namespace FairWeather.Generation
 				}
 			}
 
-			// ---- cities
-
-			private void Cities()
-			{
-				var streets = _net.routes.Where(r => r.kind == Networks.Kind.MainStreet && !r.name.EndsWith(" Avenue")).ToList();
-				var crosses = _net.routes.Where(r => r.kind == Networks.Kind.Street && r.name.Contains(" Cross ")).ToList();
-				var needles = new HashSet<int>();
-				foreach (var street in streets)
-				{
-					var side = street.points[0].y > 0 ? 1 : -1;
-					var s0 = street.points[0].x;
-					var s1 = s0 + RingSpace.Delta(s0, street.points[^1].x);
-					if (s1 < s0) s1 += RingSpace.Circumference;
-					var cuts = crosses.Where(c => Mathf.Sign(c.points[0].y) == side)
-						.Select(c => s0 + Mathf.Repeat(c.points[0].x - s0, RingSpace.Circumference))
-						.Where(s => s > s0 && s < s1).OrderBy(s => s).ToList();
-					cuts.Insert(0, s0);
-					cuts.Add(s1);
-
-					var city = CellAt((s0 + s1) / 2, side * 80).city;
-					var station = _land.stations.Where(st => st.inCity && st.city == city)
-						.OrderBy(st => Mathf.Abs(RingSpace.Delta(st.s, (s0 + s1) / 2))).FirstOrDefault();
-					var yaw = side > 0 ? 180 : 0;   // fronts face the canal
-
-					// The station square on the canal side, round the foot of the station's crossing
-					if (station != null && Within(station.s, s0, s1))
-					{
-						var square = Plot(Kind.StationSquare, station.s, side * (RingSpace.PathOuter + 30), 64, 44, yaw);
-						Place(square, station.name + " Square");
-					}
-
-					var frontNear = _ways.skywalkInner + _ways.skywalkWander + _ways.skywalkWidth / 2 + 2;
-					var frontFar = _ways.skywalkOuter - _ways.skywalkWander - _ways.skywalkWidth / 2 - 2;
-
-					// One needle tower per city, on its own plaza near the station
-					if (city >= 0 && station != null && !needles.Contains(city) && Within(station.s, s0, s1))
-					{
-						foreach (var offset in new[] { 90f, -90f, 125f, -125f, 160f, -160f, 60f, -60f })
-						{
-							var needle = Plot(Kind.NeedleTower, station.s + offset, side * (frontNear + frontFar) / 2, 34, 34, yaw, true);
-							if (!Within(needle.s, s0 + 20, s1 - 20)) continue;
-							if (TryPlace(needle, 2, 4, _land.cities[city].name + " Needle", 0.85f, 2, record: false) == null) continue;
-							needles.Add(city);
-							break;
-						}
-
-						if (!needles.Contains(city)) _out.failed.Add(new Vector3(station.s, side * (frontNear + frontFar) / 2, (int)Kind.NeedleTower));
-					}
-
-					var frontA = new Vector2(_ways.skywalkInner + _ways.skywalkWander + _ways.skywalkWidth / 2 + 2,
-						_ways.skywalkOuter - _ways.skywalkWander - _ways.skywalkWidth / 2 - 2);
-					var backA = new Vector2(_ways.mainStreetA + _ways.cityStreetWidth / 2 + 3, RingSpace.HalfWidth - 3);
-					for (var k = 1; k < cuts.Count; k++)
-					{
-						var b0 = cuts[k - 1] + (k == 1 ? 3 : _ways.crossStreetWidth / 2 + 3);
-						var b1 = cuts[k] - (k == cuts.Count - 1 ? 3 : _ways.crossStreetWidth / 2 + 3);
-						var core = station != null ? 1 - Mathf.Clamp01(Mathf.Abs(RingSpace.Delta(station.s, (b0 + b1) / 2)) / 280) : 0.5f;
-						PackBand(side, b0, b1, frontA, yaw, true, core);
-						PackBand(side, b0, b1, backA, yaw, false, core);
-					}
-				}
-			}
-
 			private static bool Within(float s, float s0, float s1) => Mathf.Repeat(s - s0, RingSpace.Circumference) <= s1 - s0;
-
-			/// Fill one band of a block with plots along the ring: one plot across the band, or two back to back
-			private void PackBand(int side, float b0, float b1, Vector2 band, float yaw, bool canalSide, float core)
-			{
-				_core = core;
-				var depth = band.y - band.x;
-				var x = b0 + Range(0, 6);
-				var guard = 0;
-				while (x < b1 - 10 && guard++ < 40)
-				{
-					var (kind, length, plotDepth) = PickCityPlot(canalSide, depth, b1 - x);
-					if (length <= 0) break;
-					var s = x + length / 2;
-					var pair = plotDepth * 2 + 6 <= depth && kind != Kind.Dome;
-					var placedAny = false;
-					if (pair)
-					{
-						var near = side * (band.x + plotDepth / 2 + 1);
-						var far = side * (band.y - plotDepth / 2 - 1);
-						placedAny |= TryCity(Plot(kind, s, near, length, plotDepth, yaw)) != null;
-						var (kind2, _, depth2) = PickCityPlot(canalSide, depth, length, length);
-						placedAny |= TryCity(Plot(kind2, s, side * (band.y - depth2 / 2 - 1), length, Mathf.Min(depth2, plotDepth + 10), yaw)) != null;
-					}
-					else
-					{
-						// A single plot across the band; if something is in the way, slide it along a little
-						foreach (var shift in new[] { 0f, 5f, 10f, 15f })
-						{
-							if (x + shift + length > b1) break;
-							var plot = Plot(kind, s + shift, side * (band.x + band.y) / 2, length, Mathf.Min(plotDepth, depth - 2), yaw, kind == Kind.Dome);
-							if (TryCity(plot) == null) continue;
-							placedAny = true;
-							x += shift;
-							break;
-						}
-					}
-
-					x += (placedAny ? length : 6) + Range(_set.plotGap);
-				}
-			}
-
-			private Parcels.Parcel TryCity(Parcels.Parcel p)
-			{
-				var placed = TryPlace(p, _set.wayMargin, _set.plotGap.x, null, 0.8f, 3, 10, false);
-				if (placed != null && placed.kind is Kind.TerracedTower or Kind.GlassTower or Kind.MidRise or Kind.Dome) LinkSkywalk(placed);
-				return placed;
-			}
-
-			/// What a city plot is, and its size: towers and domes on the canal side, taller terraced towers and
-			/// curved blocks against the wall
-			private float _core = 1;
-
-			private (Kind kind, float length, float depth) PickCityPlot(bool canalSide, float bandDepth, float room, float? fixedLength = null)
-			{
-				for (var tries = 0; tries < 6; tries++)
-				{
-					// Away from the core the city steps down: mid-rise blocks and gardens take over from towers
-					if (_rng.NextDouble() > 0.35 + 0.65 * _core)
-					{
-						var soft = _rng.NextDouble() < 0.65
-							? (Kind.MidRise, Range(36, 56), Range(16, 22))
-							: (Kind.CityGarden, Range(16, 26), Range(18, 30));
-						if (fixedLength.HasValue) soft.Item2 = fixedLength.Value;
-						if (soft.Item2 <= room && soft.Item3 <= bandDepth - 2) return soft;
-					}
-
-					var r = _rng.NextDouble();
-					(Kind kind, float length, float depth) pick;
-					if (canalSide)
-					{
-						pick = r switch
-						{
-							< 0.36 => (Kind.Dome, Range(30, 42), 0),
-							< 0.58 => (Kind.TerracedTower, Range(22, 28), Range(22, 28)),
-							< 0.74 => (Kind.GlassTower, Range(16, 20), Range(16, 20)),
-							< 0.9 => (Kind.MidRise, Range(40, 58), Range(16, 22)),
-							_ => (Kind.CityGarden, Range(14, 24), Range(16, 28)),
-						};
-					}
-					else
-					{
-						pick = r switch
-						{
-							< 0.45 => (Kind.TerracedTower, Range(24, 32), Range(24, 32)),
-							< 0.62 => (Kind.GlassTower, Range(16, 22), Range(16, 22)),
-							< 0.88 => (Kind.MidRise, Range(40, 64), Range(18, 24)),
-							< 0.95 => (Kind.Dome, Range(30, 40), 0),
-							_ => (Kind.CityGarden, Range(14, 24), Range(16, 28)),
-						};
-					}
-
-					if (pick.kind == Kind.Dome) pick.depth = pick.length;
-					if (fixedLength.HasValue)
-					{
-						if (pick.kind == Kind.Dome) continue;
-						pick.length = fixedLength.Value;
-					}
-
-					if (pick.length <= room && pick.depth <= bandDepth - 2) return pick;
-				}
-
-				return room >= 14 ? (Kind.CityGarden, Mathf.Min(room, 20), Mathf.Min(bandDepth - 2, 24)) : (Kind.CityGarden, 0, 0);
-			}
-
-			// ---- suburbs
-
-			private void Suburbs()
-			{
-				foreach (var route in _net.routes.Where(r => r.kind == Networks.Kind.MainStreet && r.name.EndsWith(" Avenue") ||
-				                                              r.kind == Networks.Kind.Close))
-				{
-					var close = route.kind == Networks.Kind.Close;
-					foreach (var sideOf in new[] { 1, -1 })
-					{
-						var travelled = Range(4, 12);
-						var total = 0f;
-						for (var k = 1; k < route.points.Count; k++)
-						{
-							var p0 = route.points[k - 1];
-							var p1 = route.points[k];
-							var step = new Vector2(RingSpace.Delta(p0.x, p1.x), p1.y - p0.y);
-							var length = step.magnitude;
-							if (length < 0.01f) continue;
-							var dir = step / length;
-							var across = new Vector2(-dir.y, dir.x) * sideOf;
-							while (travelled < total + length)
-							{
-								var t = (travelled - total) / length;
-								var at = new Vector2(p0.x + step.x * t, p0.y + step.y * t);
-								// Tighter near the town (more terraces), looser and greener further out
-								var fromTown = Mathf.Clamp01(_land.cities.Min(c => Mathf.Abs(RingSpace.Delta(c.s, at.x))) / 500f);
-								var terrace = !close && Chance(_set.terraceShare * (1.6f - 1.2f * fromTown));
-								var units = terrace ? _rng.Next(3, 6) : 1;
-								var lotLength = terrace ? units * Range(6.5f, 8) : Range(_set.villaLength) * (1 + 0.35f * fromTown);
-								var lotDepth = terrace ? Range(14, 18) : Range(_set.villaDepth);
-								var offset = route.width / 2 + _set.frontGarden + lotDepth / 2;
-								var centre = at + dir * lotLength / 2 + across * offset;
-								var yaw = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + (sideOf > 0 ? 180 : 0);
-								var lot = Plot(terrace ? Kind.Terrace : Kind.Villa, centre.x, centre.y, lotLength, lotDepth, yaw);
-								lot.units = units;
-								if (CellAt(lot.s, lot.a).use == Use.Suburb && TryPlace(lot, 1.5f, 3, null, 0.85f, 2, record: false) != null)
-								{
-									travelled += lotLength + Range(3, 7) * (1 + 1.5f * fromTown);
-								}
-								else
-								{
-									travelled += 6;
-								}
-							}
-
-							total += length;
-						}
-					}
-
-					if (!close || route.points.Count < 2) continue;
-
-					// Round the turning circle: a crescent facing it, or a few villas
-					var end = route.points[^1];
-					var before = route.points[^2];
-					var outDir = new Vector2(RingSpace.Delta(before.x, end.x), end.y - before.y).normalized;
-					var baseYaw = Mathf.Atan2(outDir.y, outDir.x) * Mathf.Rad2Deg;
-					if (Chance(_set.crescentShare))
-					{
-						var centre = new Vector2(end.x, end.y) + outDir * (route.endCircle + _set.frontGarden + 8);
-						var crescent = Plot(Kind.Crescent, centre.x, centre.y, Range(34, 46), 16, baseYaw - 90 + 180);
-						crescent.units = _rng.Next(5, 9);
-						if (TryPlace(crescent, 1.5f, 3, null, 0.85f, 2, record: false) != null) continue;
-					}
-
-					foreach (var turn in new[] { -70f, 0f, 70f })
-					{
-						var angle = (baseYaw + turn) * Mathf.Deg2Rad;
-						var dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-						var depth = Range(_set.villaDepth);
-						var centre = new Vector2(end.x, end.y) + dir * (route.endCircle + _set.frontGarden + depth / 2);
-						TryPlace(Plot(Kind.Villa, centre.x, centre.y, Range(_set.villaLength), depth, baseYaw + turn + 90), 1.5f, 3, null, 0.85f, 2);
-					}
-				}
-			}
-
-			// ---- the country
-
-			private void Country()
-			{
-				foreach (var cell in _land.cells.Where(c => c.use is Use.Rural or Use.Farmland))
-				{
-					var kind = cell.use == Use.Rural ? Kind.Homestead : Kind.Farmyard;
-					var wanted = cell.use == Use.Rural ? _rng.Next(_set.homesteadsPerCell.x, _set.homesteadsPerCell.y + 1) : 1;
-					var size = kind == Kind.Homestead ? new Vector2(34, 28) : new Vector2(46, 36);
-					var name = kind == Kind.Farmyard ? cell.name.Replace(" Farms", "").Replace(" Fields", "").Replace(" Orchards", "").Replace(" Acres", "") + " Farm" : null;
-					var placed = new List<Vector2>();
-
-					// Beside the lanes and tracks through the cell, facing them
-					var spots = new List<(Vector2 at, Vector2 dir, float half)>();
-					foreach (var route in _net.routes.Where(r => r.kind is Networks.Kind.Lane or Networks.Kind.Track))
-					{
-						for (var k = 1; k < route.points.Count; k += 3)
-						{
-							var p = route.points[k];
-							if (_cells.Nearest(p.x, p.y) != cell.id) continue;
-							var q = route.points[k - 1];
-							var dir = new Vector2(RingSpace.Delta(q.x, p.x), p.y - q.y).normalized;
-							spots.Add((new Vector2(p.x, p.y), dir, route.width / 2));
-						}
-					}
-
-					foreach (var (at, dir, half) in spots.OrderBy(_ => _rng.Next()))
-					{
-						if (placed.Count >= wanted) break;
-						if (placed.Any(p => RingSpace.Distance(p.x, p.y, at.x, at.y) < _set.homesteadSpacing)) continue;
-						var sideOf = Chance(0.5f) ? 1 : -1;
-						var across = new Vector2(-dir.y, dir.x) * sideOf;
-						var centre = at + across * (half + 8 + size.y / 2);
-						var yaw = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + (sideOf > 0 ? 180 : 0);
-						var plot = TryPlace(Plot(kind, centre.x, centre.y, size.x, size.y, yaw), 2, 6, name, 0.85f, 2);
-						if (plot != null) placed.Add(at);
-					}
-
-					// No lane through it: by the canal path, facing it
-					if (placed.Count == 0)
-					{
-						var side = Mathf.Sign(cell.a);
-						var plot = Plot(kind, cell.s, side * (RingSpace.PathOuter + 10 + size.y / 2), size.x, size.y, side > 0 ? 180 : 0);
-						TryPlace(plot, 2, 6, name, 0.85f, 2);
-					}
-				}
-			}
-
-			// ---- recreation
-
-			private void Recreation()
-			{
-				// A boathouse on each lake, on the shore nearest the canal, facing the water
-				for (var k = 0; k < _land.lakes.Count; k++)
-				{
-					var lake = _land.lakes[k];
-					foreach (var turn in new[] { 0f, 40f, -40f, 80f, -80f, 180f })
-					{
-						var angle = (Mathf.Sign(-lake.a) * 90 + turn) * Mathf.Deg2Rad;
-						var ds = Mathf.Cos(angle);
-						var da = Mathf.Sin(angle);
-						var r = TerrainShape.Shore(lake, ds, da, k);
-						var yaw = angle * Mathf.Rad2Deg + 90;   // front towards the lake's centre
-						var boathouse = Plot(Kind.Boathouse, lake.s + ds * (r * lake.stretch + 6), lake.a + da * (r + 6), 12, 9, yaw);
-						if (TryPlace(boathouse, 0.5f, 3, lake.name + " Boathouse", 1, 1, record: false) != null) break;
-					}
-
-					if (!_out.parcels.Exists(p => p.name == lake.name + " Boathouse")) _out.failed.Add(new Vector3(lake.s, lake.a, (int)Kind.Boathouse));
-				}
-
-				// A hut near each summit, where its path ends
-				foreach (var peak in _land.peaks)
-				{
-					var path = _net.routes.Find(r => r.kind == Networks.Kind.Path && r.name == peak.name + " Path");
-					var end = path != null ? path.points[Mathf.Max(0, path.points.Count - 4)] : new Vector3(peak.s, peak.a * 0.9f, 0);
-					var hut = Plot(Kind.SummitHut, end.x, end.y + Mathf.Sign(peak.a) * -8, 9, 7, 0);
-					if (!Free(hut, 0.5f, 2, 35)) hut = Plot(Kind.SummitHut, end.x + 10, end.y, 9, 7, 0);
-					Place(hut, peak.name + " Hut");
-				}
-
-				// Pavilions and playgrounds beside the park circuits, picnic shelters on the weekend woods' trails
-				foreach (var cell in _land.cells.Where(c => c.use == Use.Parkland || c.weekendWoods))
-				{
-					var loop = _net.routes.Where(r => r.kind == Networks.Kind.Path && r.cell == cell.id).SelectMany(r => r.points).ToList();
-					if (loop.Count == 0) continue;
-					var kinds = cell.use == Use.Parkland ? new[] { Kind.Pavilion, Kind.Playground } : new[] { Kind.PicnicShelter };
-					foreach (var kind in kinds)
-					{
-						var size = kind switch { Kind.Pavilion => new Vector2(12, 12), Kind.Playground => new Vector2(22, 18), _ => new Vector2(8, 8) };
-						var placedOne = false;
-						foreach (var p in loop.OrderBy(_ => _rng.Next()).Take(12))
-						{
-							var toCentre = new Vector2(RingSpace.Delta(p.x, cell.s), cell.a - p.y).normalized;
-							var centre = new Vector2(p.x, p.y) + toCentre * (_ways.pathWidth / 2 + 3 + size.y / 2);
-							var yaw = Mathf.Atan2(toCentre.y, toCentre.x) * Mathf.Rad2Deg - 90 + 180;
-							if (TryPlace(Plot(kind, centre.x, centre.y, size.x, size.y, yaw), 1, 4, null, 1, 1, record: false) != null)
-							{
-								placedOne = true;
-								break;
-							}
-						}
-
-						if (!placedOne) _out.failed.Add(new Vector3(cell.s, cell.a, (int)kind));
-					}
-				}
-			}
 
 			// ---- landmarks: one or so per district, so places can be told apart
 
@@ -708,185 +392,6 @@ namespace FairWeather.Generation
 			}
 
 			private static float FacingCanal(float a) => a > 0 ? 180 : 0;
-
-			/// The city's own landmarks, placed before its blocks are packed: a civic crescent hall on the wall side of
-			/// the main promenade near the station, and a way down to the service tunnels by the station square
-			private void CityLandmarks()
-			{
-				for (var k = 0; k < _land.cities.Count; k++)
-				{
-					var city = _land.cities[k];
-					var station = _land.stations.Find(st => st.inCity && st.city == k);
-					var at = station?.s ?? city.s;
-					// City: a civic crescent hall on the wall side of the main promenade, near the station
-					var side = _rng.NextDouble() < 0.5 ? 1 : -1;
-					var civic = PlaceNear(Kind.Civic, at + Range(-60, 60), side * 155, 58, 32, FacingCanal(side), city.name + " Hall",
-						p => CellAt(p.x, p.y).use == Use.City && Mathf.Abs(p.y) > 128, 140, 10);
-					if (civic == null) PlaceNear(Kind.Civic, at, -side * 155, 50, 28, FacingCanal(-side), city.name + " Hall",
-						p => CellAt(p.x, p.y).use == Use.City && Mathf.Abs(p.y) > 128, 160, 10);
-
-					// A way down to the service tunnels, by the station square
-					PlaceNear(Kind.TransitEntrance, at + 45, side * 80, 14, 8, 90, city.name + " Underground",
-						p => CellAt(p.x, p.y).use == Use.City, 80, 8, false, 1);
-
-				}
-			}
-
-			private void Landmarks()
-			{
-				for (var k = 0; k < _land.cities.Count; k++)
-				{
-					var city = _land.cities[k];
-					var station = _land.stations.Find(st => st.inCity && st.city == k);
-					var at = station?.s ?? city.s;
-
-					// Residential: a school with its sports field, in the suburbs
-					var suburb = _land.cells.Where(c => c.city == k && c.use == Use.Suburb).OrderBy(_ => _rng.Next()).FirstOrDefault();
-					if (suburb != null)
-					{
-						var school = PlaceNear(Kind.School, suburb.s, suburb.a, 44, 30, FacingCanal(suburb.a), suburb.name + " School",
-							p => CellAt(p.x, p.y).use == Use.Suburb, 110, 8);
-						if (school != null)
-						{
-							PlaceNear(Kind.SportsField, school.s + 45, school.a, 56, 34, 0, suburb.name + " Field",
-								p => CellAt(p.x, p.y).use is Use.Suburb or Use.Parkland, 90, 6);
-						}
-					}
-
-					// Farms: a greenhouse complex and research station on one of the town's farms
-					var farm = _land.cells.Where(c => c.city == k && c.use == Use.Farmland).OrderBy(_ => _rng.Next()).FirstOrDefault();
-					if (farm != null)
-					{
-						PlaceNear(Kind.GreenhouseComplex, farm.s, farm.a, 50, 38, FacingCanal(farm.a),
-							farm.name.Replace(" Farms", "").Replace(" Fields", "").Replace(" Acres", "").Replace(" Orchards", "") + " Research Station",
-							p => CellAt(p.x, p.y).use == Use.Farmland, 110, 8);
-					}
-				}
-
-				// Parks: a sculpture in each, a sports field in some
-				foreach (var park in _land.cells.Where(c => c.use == Use.Parkland))
-				{
-					PlaceNear(Kind.Sculpture, park.s, park.a, 10, 10, (float)_rng.NextDouble() * 360, null, p => _cells.Nearest(p.x, p.y) == park.id, 70, 12, true);
-					if (_rng.NextDouble() < 0.4)
-					{
-						PlaceNear(Kind.SportsField, park.s + 30, park.a, 56, 34, 0, park.name + " Field", p => _cells.Nearest(p.x, p.y) == park.id, 90, 6);
-					}
-				}
-
-				// Forests: a lookout tower in some of the deep woods, on their highest ground
-				var deep = _land.cells.Where(c => c.use == Use.Forest && !c.weekendWoods).ToList();
-				for (var i = 0; i < deep.Count; i += 3)
-				{
-					var cell = deep[i];
-					var best = new Vector2(cell.s, cell.a);
-					var bestH = float.MinValue;
-					for (var t = 0; t < 40; t++)
-					{
-						var p = new Vector2(RingSpace.Wrap(cell.s + Range(-90, 90)), Mathf.Clamp(cell.a + Range(-60, 60), -185, 185));
-						if (_cells.Nearest(p.x, p.y) != cell.id || Mathf.Abs(p.y) < 60) continue;
-						var h = _height.Sample(p.x, p.y);
-						if (h > bestH && _slope.Sample(p.x, p.y) < 18)
-						{
-							bestH = h;
-							best = p;
-						}
-					}
-
-					PlaceNear(Kind.Lookout, best.x, best.y, 8, 8, 0, cell.name + " Lookout", null, 30, 20);
-				}
-
-				// Mountains: an observatory on the first massif's summit, a lookout on the others
-				for (var m = 0; m < _land.peaks.Count; m++)
-				{
-					var peak = _land.peaks[m];
-					var kind = m == 0 ? Kind.Observatory : Kind.Lookout;
-					PlaceNear(kind, peak.s, peak.a - Mathf.Sign(peak.a) * 12, m == 0 ? 16 : 8, m == 0 ? 16 : 8, 0,
-						peak.name + (m == 0 ? " Observatory" : " Lookout"), null, 60, 75, m == 0, 0.5f);
-				}
-			}
-
-			// ---- the machine beneath: now and then, the engineering that keeps the world alive shows through
-
-			private void Machinery()
-			{
-				foreach (var cell in _land.cells)
-				{
-					var rng = new Random(_context.Seed("Parcels.Plots", "machine" + cell.id));
-					bool In(Vector2 p) => _cells.Nearest(p.x, p.y) == cell.id;
-					var roll = rng.NextDouble();
-					switch (cell.use)
-					{
-						case Use.Parkland or Use.Farmland or Use.Rural when roll < _set.hatchChance:
-							PlaceNear(Kind.Hatch, cell.s + Range(-40, 40), cell.a, 4, 4, 0, null, In, 60, 10, true, 1);
-							break;
-						case Use.Forest when !cell.weekendWoods && roll < _set.processorChance:
-							PlaceNear(Kind.Processor, cell.s, cell.a, 16, 16, 0, cell.name + " Air Plant", In, 80, 12, true);
-							break;
-						case Use.Forest or Use.Rural when roll < _set.processorChance + _set.ventChance:
-						{
-							var side = Mathf.Sign(cell.a);
-							PlaceNear(Kind.Vent, cell.s, side * 186, 26, 8, FacingCanal(side), null, p => In(p) && Mathf.Abs(p.y) > 180, 80, 14);
-							break;
-						}
-						case Use.Forest or Use.Mountain when roll > 1 - _set.pylonChance:
-						{
-							var side = Mathf.Sign(cell.a);
-							PlaceNear(Kind.Pylon, cell.s, side * 184, 10, 12, FacingCanal(side), null, p => In(p) && Mathf.Abs(p.y) > 178, 80, 25);
-							break;
-						}
-					}
-
-					if (cell.use is Use.Rural or Use.Forest or Use.Mountain or Use.Lake && rng.NextDouble() < _set.monitorChance)
-					{
-						PlaceNear(Kind.Monitor, cell.s + Range(-50, 50), cell.a, 5, 5, 0, null, In, 70, 16, false, 1);
-					}
-				}
-			}
-
-			// ---- spaceports
-
-			private void Spaceports()
-			{
-				foreach (var port in _land.spaceports)
-				{
-					var side = Mathf.Sign(port.a);
-					var hangarDone = false;
-					var candidates = new List<(Vector2 dir, float gap)>();
-					foreach (var gap in new[] { 8f, 16f, 26f })
-					{
-						for (var angle = 0; angle < 360; angle += 30)
-						{
-							candidates.Add((new Vector2(Mathf.Cos(angle * Mathf.Deg2Rad), Mathf.Sin(angle * Mathf.Deg2Rad) * side), gap));
-						}
-					}
-
-					foreach (var (dir, gap) in candidates)
-					{
-						var centre = new Vector2(port.s, port.a) + dir * (port.radius + gap + 12);
-						var yaw = Mathf.Atan2(-dir.y, -dir.x) * Mathf.Rad2Deg - 90;   // its front (doors) facing the pad
-						var hangar = Plot(Kind.Hangar, centre.x, centre.y, 34, 24, yaw);
-						if (TryPlace(hangar, 1, 4, port.name + " Hangar", 0.9f, 2, 8, false) == null) continue;
-						hangarDone = true;
-						var sideways = new Vector2(-dir.y, dir.x);
-						var next = centre + sideways * (17 + 6 + 10);
-						var kind = port.inCity ? Kind.Terminal : Kind.Depot;
-						var size = port.inCity ? new Vector2(30, 20) : new Vector2(20, 16);
-						if (TryPlace(Plot(kind, next.x, next.y, size.x, size.y, yaw), 1, 4, port.name + (port.inCity ? " Terminal" : ""), 0.9f, 2, 8, false) == null)
-						{
-							next = centre - sideways * (17 + 6 + 10);
-							TryPlace(Plot(kind, next.x, next.y, size.x, size.y, yaw), 1, 4, port.name + (port.inCity ? " Terminal" : ""), 0.9f, 2, 8);
-						}
-
-						break;
-					}
-
-					if (!hangarDone)
-					{
-						Debug.LogWarning($"Fair Weather parcels: no room for {port.name}'s hangar");
-						_out.failed.Add(new Vector3(port.s, port.a, (int)Kind.Hangar));
-					}
-				}
-			}
 		}
 	}
 }

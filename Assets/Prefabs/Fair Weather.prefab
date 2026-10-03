@@ -247,6 +247,8 @@ MonoBehaviour:
   cup: 70
   panel: {fileID: 2100000, guid: 2c47abd5cf08150429c245bcb136a38c, type: 2}
   frame: {fileID: 2100000, guid: d05299cc25b31fd469109c8e19ff6b22, type: 2}
+  openness: 1
+  foldTime: 40
 --- !u!1 &1686958779780471762
 GameObject:
   m_ObjectHideFlags: 0

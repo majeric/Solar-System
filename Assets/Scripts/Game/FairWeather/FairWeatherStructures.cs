@@ -720,7 +720,7 @@ namespace FairWeather
 		/// An arch over the canal from quay to quay, carrying the monorail's beam at its crown
 		private void Arch(float s, MeshKit kit)
 		{
-			const float span = RingSpace.CanalHalfWidth + 1.5f;
+			var span = RingSpace.CanalHalfWidth + 1.5f;
 			var crown = Networks.MonorailHeight - 1.8f;
 			var points = new List<Vector3>();
 			var steps = _far ? 10 : 20;
