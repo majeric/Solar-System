@@ -57,6 +57,69 @@ top. Order is by priority (the user can move anything up). Done items move to th
    (stage 0 alone 11-15), ~30 files; not started.* *Decided (2026-09-28, docs/multiplayer-plan.md):* Netcode for
    GameObjects with Unity Transport and Relay, each player owning their own astronaut and ship, states sent in a
    body's turning frame, one shared clock. *Waiting on the user's go-ahead to download the packages* before stage 1.
+   2026-10-02 (Majeric): saves carry the step clock. Loading is a restart from the save, so GameSave must store
+   SimClock.Step and set it on load before anything moves, or planet spin, the ring, the monorail and the elevator
+   would jump (added to docs/multiplayer-plan.md, section 1). 2026-10-02: Assets/Scenes/NetworkTest.unity for
+   networking tests (Majeric): the Sun and Humble Abode only (the main scene with the other bodies and Fair Weather
+   removed), the ship and the player, starting piloted in orbit around Humble Abode. A Scene Options component on
+   Managers switches off Ember and the asteroid belt, which otherwise install themselves. 2026-10-02: FishNet (git),
+   FishySteamworks, Steamworks.NET 2025.164.1 and UniVoice 4.12 installed. Lobby
+   (Assets/Scripts/Game/Multiplayer/Lobby.cs, SteamSession.cs): Multiplayer on the main menu with Host and Join;
+   hosting makes a friends-only Steam lobby (App ID 480 via steam_appid.txt) and a FishNet server over FishySteamworks
+   (peer to peer) and Tugboat (Multipass, Resources/Network Manager.prefab); friends join over Steam, a second copy on
+   one PC by IP address; accepted invites (friends list, or launched with +connect_lobby) go straight to the lobby.
+   Microphone choice in Settings (GameSettings.MicrophoneDevice); no speaker choice (Unity plays to the default
+   output). Not yet: Start (taking the lobby into the game), voice chat itself. Awaiting Majeric's test with a friend.
+   2026-10-02 (later): the lobby room over FishNet broadcasts (Lobby.Room.cs), the same for Steam and address players:
+   players with roles and ready, a message board, Launch for the host once all are ready (everyone loads NetworkTest,
+   still connected). Roles (Majeric): Pilot, Telescope, Communications, Engineering, one player each, picked in the
+   lobby; each player starts seated at their console (GameSetUp.SitAtRole). If the host goes, clients are warned
+   (Disconnected) and sent to the main menu; the host quitting to home or out of the game ends the session; joins and
+   leaves show as notices in game. Players don't see each other in the game yet (next stage: proxies). Awaiting
+   Majeric's test with Multiplayer Play Mode. 2026-10-02: step 1, crewmates in the ship (Multiplayer/CrewSync.cs):
+   each player's pose in the ship's own space (or their seat) 15 times a second over FishNet, relayed by the host; the
+   others show as copies of the astronaut, interpolated 0.12 s behind, sitting at their console (a procedural bend:
+   the pack has no sitting animation; the rig's feet hang from its root, so they're moved to the shins). Suit colours
+   (Majeric): an 8-colour palette (SuitPalette.cs) in the lobby, random to start, on your own suit and on how others
+   see you. Awaiting Majeric's test. 2026-10-02: Majeric tested the lobby (roles, colours, ready, launch) and step 1
+   (crewmates in the ship) with Multiplayer Play Mode: works. Next: step 2, one shared ship (the pilot's). 2026-10-02:
+   step 2, one shared ship (Multiplayer/CrewShip.cs, Ship.Follow): the flyer (Pilot role, else the host) sends the
+   ship's state 20 times a second in the nearest body's turning frame (or a body-centred frame); everyone else's ship
+   follows it, held kinematic in that frame as parking holds it, with the pilot's velocity added to the hull's, 0.15 s
+   behind. Physics tests: Walk out passes; Dock through the airlock passes alone. Awaiting Majeric's test. 2026-10-02:
+   animation (Majeric): Quaternius's Universal Animation Library (CC0, Assets/CC0Assets/Universal Animation Library by
+   Quaternius) retargeted to the spacesuit through a humanoid avatar. The suit's rig hangs its feet from the root
+   (made for IK), which Unity's humanoid rejects, so Assets/Graphics/Models/Spacesuit (Humanoid).prefab is a copy with
+   the feet on the shins and its own avatar (Spacesuit Humanoid Avatar.asset); Spacesuit.controller: idle, walk, jog
+   (walking pace), sprint (running) by Speed, Jump loop in the air, Sitting idle (Seat 1) and Driving (Seat 2).
+   Crewmates use the seated clips instead of the procedural bend. Not yet: jump start and land, floating in zero g
+   (Swim clips), interact. Awaiting Majeric's look. 2026-10-02: Tools > Multiplayer > Quick start (on by default,
+   editor only): Play in the Frontend scene with Multiplayer Play Mode and the main editor hosts as Pilot, virtual
+   players (-name Player2..4) join localhost and take stations, all ready, the host launches (about 15 s; tested).
+   Network list: LobbyBeacon announces a hosting game once a second on multicast 239.255.42.99:47777 and the Join
+   screen lists what it hears ('On this network', beside Steam friends' lobbies and By address; tested from outside
+   Unity). Seated crewmates placed from measured head offsets (they sat behind the chair's back: Majeric's
+   screenshot); awaiting Majeric's look. 2026-10-03: crewmates' arms fixed (the humanoid avatar rebuilt from a T-pose:
+   the suit's rest pose is an A-pose, arms ~70 deg down); station chairs lowered to ShipGraph.StationSeatTop 0.34 m to
+   fit the Sitting clip (Majeric), crewmates placed from the chairs' graph coordinates; crewmates marked in the HUD
+   beyond 15 m (CrewTarget, NavTargetKind.Crewmate); following ships report their turn (Ship.Follow's spin) and play
+   the pilot's states back by the pilot's clock with the hull's velocity its real motion, after Player 2 was batted
+   about the cabin and out. Walk-out test passes. tools/physics-tests.sh now stops when the tests never start (it once
+   held play mode 10 minutes). Awaiting Majeric's test. 2026-10-03: zero-g controls (Majeric: 'the gimbal locking
+   while floating ... nearly impossible'): floating free, the mouse turns the whole body about the view's axes (no
+   pitch limit), Q/E roll; the camera's pitch is folded in on starting to float and given back on landing
+   (PlayerController.StartFloating/StopFloating). Physics tests pass: walk out, leave the pilot's seat in orbit and
+   while travelling, stand still on a planet. Door and ladder synced (Multiplayer/CrewDoor.cs). Majeric reports Player
+   2 falling through the ship's floor spontaneously: next, a physics test riding a followed ship. 2026-10-03:
+   networking work in Majeric's order. 1. Strategy: docs/multiplayer-physics-strategy.md (research: Gaffer On Games,
+   Unreal's based movement, Sea of Thieves, Luna Multiplayer; six principles). 2. Environment shared: step clock with
+   time-scale slewing and divergence check (CrewClock), cats, charts, elevator calls (CrewWorld, host-authoritative),
+   monorail on the shared clock, door and ladder (CrewDoor). 3. Suite: tools/network-tests.sh with NetworkBot (more
+   FishNet clients in the editor over a simulated bad network: 100 ms, 5% loss, 5% reordering) and 11 tests (lobby
+   names, roles, ready gate, board, launch together, clock, seated crewmate, door race, hard flight with a passenger,
+   pilot goes quiet, leave). 4. Bugs fixed: passenger crept into the roof or through the floor
+   (bug-mp-passenger-floats-out); following ship smoother (playback by the pilot's clock, Hermite, carries on along
+   the pilot's curve when quiet). All 11 pass. Awaiting Majeric's look.
 
 4. **Builder scenes for procedural elements** (Majeric, 2026-09-27): Idea. Like the Planet Workshop, each procedural
    element (buildings and the town grammar, trees and foliage, the solar array, paths and structures, terrain
@@ -222,6 +285,26 @@ top. Order is by priority (the user can move anything up). Done items move to th
   (Meshy is an AI model generator, against the art rule). Ask Majeric before deleting. 2026-10-02: Majeric asked to
   get rid of every Meshy reference: Player_Meshy.prefab, Astronaut_Meshy.controller and .mat, and the empty ai.meshy
   and MeshyImports folders deleted (nothing used them). Lague's astronaut files remain.
+
+- **Polish the cats' pose and bed placement in the ship** (Majeric, 2026-10-02): Majeric (2026-10-02): tune the cat
+  pose and where the beds sit in the ship's cabin until no cat clips anything and every cat can be seen.
+
+- **The pilot's seat is oversized** (2026-10-03): Majeric (2026-10-03, seeing a crewmate in it: 'the captain's chair
+  is a bit big'): Lague's seat as measured (ShipGraph.PilotSeat: a 1.38 m wide cushion, 0.97 m over the floor) dwarfs
+  the astronaut. Shrink it to a person's size (the Driving clip sits with its hips about 0.42 m over the feet),
+  keeping the pilot's view and controls where they are.
+
+- **Selfie mode for the player camera (F5)** [fixed] (2026-10-03): 2026-10-03 (Majeric: 'useful to check things like
+  player position'): F5 swings the view round to face the astronaut, 1.8 m out (short of walls), F5 again for first
+  person; only the drawn view moves, so aiming and physics stay first person (Controllers/SelfieCamera.cs, added by
+  PlayerController). Seated, the astronaut isn't drawn, so there's nothing to see in a chair. Awaiting Majeric's look.
+
+- **Multiplayer: everything on the shared world clock (shader time, elevator car, street lamps)** (2026-10-03):
+  Majeric 2026-10-03: 'One thing that would probably help synchronize the game on load better is if the game clock is
+  set to 0 until the scene is loaded.' The physics already is (time scale 0 from the scene's load until the host's go,
+  CrewClock.Step from 0). What isn't: Unity's own clock, which counts from each copy's start: shader animations
+  (_Time: the clouds' wind and other animated effects), ElevatorCar (Time.fixedTime), StreetLamps (Time.time). Run
+  them off CrewClock.WorldFixedTime as the monorail does, and give the shaders a global world time instead of _Time.
 
 ### Geometry Nodes
 
@@ -601,6 +684,31 @@ Majeric's direction for what the game becomes. Not yet broken into tasks; each n
   a bud towards the sun (swung back, the 650 m petals would reach the mast); opening reverses it; the truss and stays
   show only fully open. SolarArray.openness (0 bud, 1 open) and SolarArray.Fold(open) over foldTime (40 s); the Solar
   Array Workshop has an openness slider and a play-the-fold toggle. The puzzle that drives it is still to design.
+- **Multiplayer: should a floating passenger feel the pilot's thrust?** (2026-10-03): A crewmate floating in the cabin
+  is carried rigidly with the followed ship, so the pilot's pushes and turns don't throw them about. Physically they'd
+  drift back against the rear wall at the thrust (up to 20 m/s², fast enough to tunnel through walls). Tried and taken
+  out for now (2026-10-03). Majeric to decide: rigid (steady, current), or real with handholds or a buckle-up rule.
+- **Navigation hologram at the navigation (autopilot) station: plan orbits, the autopilot flies them** [decided]
+  (2026-10-03): Majeric 2026-10-03: a holographic display of the charted bodies as spheres, concentric rings for the
+  solar plane, the ship's predicted flight path with its velocity (marked where it would hit a body), rotate, zoom,
+  select a body, apoapsis and periapsis markers; adjust the path to capture other bodies and the autopilot fires the
+  thrusters to achieve that orbit. Decided: it lives at the communications station, which becomes the navigation
+  (autopilot) station; the telescope station also takes the audio (communications). Distances on a compressed (log)
+  scale, bodies enlarged. The solar system is deterministic, so prediction can step the same n-body simulation
+  forward. Majeric 2026-10-03: the ship's rotation isn't Newtonian (no rotational velocity): the autopilot can point
+  the ship for a burn directly, no spin to null.
+  - **nav-hologram-1-the-hologram. 1. The hologram: charted bodies, solar-plane rings, the ship; rotate, zoom,
+    select** (2026-10-03): Part of nav-hologram (Majeric, 2026-10-03).
+  - **nav-hologram-2-the-predicted. 2. The predicted flight path with velocity, red where it meets a body**
+    (2026-10-03): Part of nav-hologram (Majeric, 2026-10-03).
+  - **nav-hologram-3-apoapsis-and. 3. Apoapsis and periapsis markers round the dominant body** (2026-10-03): Part of
+    nav-hologram (Majeric, 2026-10-03).
+  - **nav-hologram-4-planning-drag. 4. Planning: drag the path to a capture orbit round a chosen body** (2026-10-03):
+    Part of nav-hologram (Majeric, 2026-10-03).
+  - **nav-hologram-5-the-autopilot. 5. The autopilot flies the planned burns** (2026-10-03): Part of nav-hologram
+    (Majeric, 2026-10-03).
+  - **nav-hologram-roles-communications-becomes. Roles: Communications becomes Navigation; the telescope station takes
+    the audio** (2026-10-03): Part of nav-hologram (Majeric, 2026-10-03).
 
 ### Geometry Nodes
 
@@ -739,7 +847,9 @@ The node graph system, the landscape test scene and the decoration it will drive
   pass alone, on either ship: walk-out and stations on the graph ship; Humble Abode ladder and hard landing on the
   real ship. Earlier tests leave the ship docked, parked or moving. Each test should start from its own TestSites site
   and a reset ship. Priority pass with Majeric (2026-10-01): folded in from phystest-speed: start each physics test
-  from its own TestSites site and a reset ship, so a test's result doesn't depend on the ones before it.
+  from its own TestSites site and a reset ship, so a test's result doesn't depend on the ones before it. 2026-10-02:
+  again: 'Dock through the airlock' failed after 'Walk out...' in one run (didn't reach the collar outside the door in
+  10 s, 2.4 m short) and passed alone straight after.
 - **Dock through the airlock: ship drawn in at 1.8 m/s** [bug] (2026-10-01): Fails on the real ship and the graph ship
   alike (2026-10-01): 'the ship was drawn in at up to 1.81 m/s'. Run alone on the real ship, it got further but the
   astronaut didn't reach the collar outside the door.
@@ -757,6 +867,70 @@ The node graph system, the landscape test scene and the decoration it will drive
   2026-10-02: in a full Geometry Nodes run it failed with Barn 2's baked mesh missing (MeshFilter.sharedMesh null
   after the prefab bake); run alone, and right after the test before it, it passes. Something earlier in the suite
   leaves state behind (not found yet). If it fails again, note which tests ran before it.
+- **Starting on a planet (GameSetUp OnBody) leaves the ship hovering 80 m up** [bug] (2026-10-02): 2026-10-02, found
+  making Assets/Scenes/NetworkTest.unity: with Start Condition On Body and Start Body Humble Abode, the ship stays 80
+  m above the terrain, motionless, and the player stands on top of something 62 m over the planet's radius, ~135 m
+  from the ship (GameSetUp places them 25 m apart on the ground). Probably FindLandingSpot finds no ground yet (the
+  terrain builds after the one-frame wait). The test scene now starts in orbit instead.
+- **MusicDirector throws every frame in the menu scene (null deck)** [bug] (2026-10-02): 2026-10-02: playing
+  Assets/Scenes/Frontend.unity from the editor, MusicDirector.Update throws NullReferenceException each frame at
+  MusicDirector.cs:123 (var deck = _decks[_current]; deck.isPlaying), and later at line 149: one of its AudioSource
+  decks is null. Thousands of errors per run; found while testing the multiplayer lobby, not caused by it.
+- **Multiplayer: a floating passenger in a followed ship crept into the roof or through the floor** [fixed]
+  (2026-10-03): Majeric: 'player 2 fell through the floor of the ship rather spontaneously'. Found by the new network
+  tests (tools/network-tests.sh, Follow and Stall): the passenger crept against the hull at 2-5 m/s² and ended in the
+  roof or outside. Three causes: CrewShip measured the passenger's motion against the hull's reported velocity, which
+  lags the frame's motion by a step (part of a g counted twice): now kept as its own state, changed only by what
+  physics did to them; the ship's snap onto the pilot's path didn't carry the passenger through that step;
+  PlayerController clipped against walls with the wall's velocity from a step ago (a followed hull changes speed
+  sharply): now read when used. Passenger slip now under 0.6 m/s (was 5-55). Awaiting Majeric's look.
+- **Network tests: a run straight after switching Player 2 off stopped at a required test** [bug] (2026-10-03):
+  2026-10-03: tools/network-tests.sh 'board', run with Player 2 on (the script switched it off for the run), stopped
+  at a required test ('the session can't go on without it'); the same run again passed. The report's first lines
+  weren't kept. If it happens again, keep the whole report: possibly the virtual player still shutting down when the
+  bots joined.
+- **Other planets: the walking collider is coarser than the drawn ground (metres apart)** [bug] (2026-10-03):
+  2026-10-03: every generated body but Humble Abode still has a 290 collider against a 600 drawn mesh
+  (SolarSystemSpawner.maxColliderResolution), so feet sink or float by metres on rough ground. Adding a body to
+  SolarSystemSpawner.colliderIsNearMesh fixes it for about 1 s more loading per body (11 bodies: ~10 s). Majeric to
+  choose which planets are walked on enough.
+- **Physics test 'Park on Humble Abode's ground' fails when run straight after the walk-out test** [bug] (2026-10-03):
+  2026-10-03: run after 'Walk out through the door and down the ladder' the ship never parks at humble-abode-town in
+  45 s; run alone it parks in 22 s and passes. Not the collider change (the same with Humble Abode's old collider).
+  Something the walk-out test leaves behind (the ship's state at fair-weather-pad, the ladder, the door?) stops the
+  next parking.
+- **Physics tests flaky: 'Leave the pilot's seat while travelling' (1.15 m/s once) and 'Walk out' (ship didn't park)**
+  [bug] (2026-10-03): 2026-10-03: in one run 'Leave the pilot's seat while travelling' measured 1.15 m/s against the
+  ship (limit 1; 0.21-0.34 in other runs) and 'Walk out' failed because the ship didn't park on the pad in 20 s; both
+  passed when run again straight after, unchanged. 2026-10-03: 'Land hard on a roof pad' is flaky too: with the air
+  damper off it failed once (first landing 1.38 m below the parked height: the ship hadn't settled when the test
+  began, parked tilt 4.1 deg in another run) and passed once.
+- **Ladder stowed: no button on the ground to put it back out** [fixed] (2026-10-03): Majeric 2026-10-03: 'if the
+  ladder is stowed I can't trigger the button to extend it' (on the ground outside). The foot's door button zone was
+  only on while the ladder was down. Now, stowed, it waits at the ground where the foot would be (the last length, or
+  3.6 m), so P there brings the ladder back; off only while moving (Ladder.cs). Walk-out test passes; 'Park on Humble
+  Abode' passes alone (fails after walk-out, as before: bug-park-test-after-walk-out). Awaiting Majeric's look.
+- **Planet layers: things that look wrong (found writing the clouds article)** [bug] (2026-10-03): 2026-10-03, from
+  reading the code for docs/journal/clouds.html (not yet checked in renders): 1. ground and sea take the sun's
+  direction from the shadow caster (aimed at the camera: OceanEffect.cs:29, SunShadowCaster.cs:16), clouds, air and
+  aurora from the planet's centre (CloudEffect.cs:78, AtmosphereEffect.cs:33, AuroraEffect.cs:51): day sides can
+  disagree on distant planets. 2. the aurora (from 232 m) shows through Humble Abode's clouds (180-540 m):
+  Aurora.shader:206-207 stops only at the ground and sea. 3. depth gap 87-90 km: SceneDepth.cginc:19 treats
+  near-camera depth beyond ~87 km as empty, the far camera starts at 90 km (CameraSplit.cs). 4. near camera depth is
+  coarse in its outer half (~240 m steps at 20 km): banded coasts and cloud cut-outs from 20-100 km. 5. Earth
+  Clouds.asset surfaceTint 0.523 (meant for gas giants, CloudSettings.cs:80) tints the clouds by the land and sea. 6.
+  cloud base 180 m is below the hills near the elevator (220-300 m). 7. LampGlow queue AlphaTest+60 = 2510 is after
+  the planet effects (cut-off 2500), so lamp glows aren't hazed or hidden by clouds, contrary to its comment. 8.
+  ground may get two suns (directional 1.0 everywhere plus the point light). 9. clouds redden at sunset and get sky
+  light; ground and sea don't; clouds cast no shadows. 10. night-side cloud light floor (Clouds.shader:390 +0.06) and
+  Lague's 24.5% floor (:348): check against the real-light rule. 11. Lague's atmosphere dimming fudge
+  (Atmosphere.shader:148-157) skips pixels brighter than white, so bright cloud tops escape the haze. 12.
+  half-resolution clouds upsampled without depth (CloudComposite.shader:30-57): fringes over the ship and ridges. 13.
+  minor: ocean mask a frame late for the stars; cloud targets reallocated each frame when Scene and Game views differ
+  (editor only). 2026-10-03: Majeric: 'The article highlighted what I was thinking.' Humble Abode's clouds moved to
+  500-1000 m above the sea (Earth Clouds shellRadius 1.0833-1.1667) and the aurora to 1000-1500 m (altitudeRange
+  0.518-0.776 of the 1,932 m air): the aurora no longer starts inside the clouds (item 2) and the cloud base is above
+  the hills (item 6). Awaiting Majeric's look.
 
 ### Geometry Nodes
 
@@ -796,6 +970,67 @@ The node graph system, the landscape test scene and the decoration it will drive
 
 ## Done
 
+- 2026-10-03: [awaiting your look] **Telescope only at the telescope station** (2026-10-03): Majeric 2026-10-03:
+  'Telescope is only available at the telescope station.' 2026-10-03: the telescope works only seated at the telescope
+  station: T moves the view to a telescope mount on top of the hull (from the cabin it would see the wall), the mouse
+  aims it (slower when zoomed), the wheel zooms 4-12x, T again back to the seat; leaving the seat or 1-4 lowers it.
+  The cockpit display shows there (targets, charting). Not at the pilot's seat any more; the unknown-body hint says
+  'chart it from the telescope station: 2, then T'. Checked in play (view under Telescope Mount, 8.6 deg). Awaiting
+  Majeric's look.
+- 2026-10-03: [awaiting your look] **Every body discoverable: only the body you start on is known; landing pads
+  charted one by one; uncharted selectable in debug mode** (2026-10-03): Majeric 2026-10-03: 'Every body in the system
+  should be discoverable. Ember is already announced. ... The only body that you're on is the only one that's
+  prediscovered. individual landing pads are discoverable. They are only selectable in debug mode.' 2026-10-03: no
+  star or the sun known in advance; places charted one by one; debug lists the uncharted for Tab and lock; uncharted
+  get no label (Majeric: Ember's label showed). Awaiting Majeric's look.
+- 2026-10-03: [awaiting your look] **Stations: one player at a time; the option isn't offered when another player
+  holds it** (2026-10-03): Majeric 2026-10-03: 'stations can only be manned by 1 player at a time. The option
+  shouldn't be available if the other players aren't available.' 2026-10-03: CrewSync.SeatHolder(seat) from crewmates'
+  latest poses; a station another player sits at shows '<name> is at the <station> station' and F does nothing; the
+  flight controls show '<name> is flying' and PilotShip refuses. Two presses at the same instant could both get in
+  (needs the host to decide). Not yet tried with two players: awaiting Majeric's look.
+- 2026-10-03: [awaiting your look] **Seated: keys 1-4 move you between the four seats (single player can work every
+  station)** (2026-10-03): Majeric 2026-10-03: 'If seated 1,2,3,& 4 will allow you teleport between seats (thus making
+  single player possible).' Stations taken by another player are skipped (stations-one-player). *2026-10-03:* Majeric:
+  'of course 1234 is blocked if there's a user already in it.' A taken seat's key does nothing (a short note says who
+  has it). 2026-10-03: Ship.MoveToSeat: seated or flying, 1 pilot, 2 telescope, 3 communications, 4 engineering,
+  straight there without standing up; a seat another player holds says who and isn't taken. Checked in play: pilot ->
+  telescope -> engineering -> communications -> pilot. Awaiting Majeric's look.
+- 2026-10-03: [awaiting your look] **Fair Weather flickers at a distance: emissive details shimmering?** (2026-10-03):
+  Majeric 2026-10-03: 'I wonder if it's the emissive textures that are all over Fair Weather that's causing the weird
+  flicker at a distance. We fade them out the farther we get from them, like after a Mm.' First check: the same
+  distant view with emission off; if the flicker goes, fade emission with distance (or per pixel size). 2026-10-03:
+  frame-sequence captures (30 km to 1 Mm, emission on/off) couldn't separate the flicker from the ring's spin (two
+  identical runs differed as much as on/off). Found the game camera had no antialiasing (Player prefab camera
+  m_AllowMSAA 0): now on (Ultra asks for 2x). Majeric tests whether the flicker remains; animated bugs are Majeric's
+  to judge. 2026-10-03 fixed: the blob (Majeric's screenshots, 180-770 km) was Fair Weather's street lamps: each far
+  lamp's glow (LampGlow.shader, billboard) is held at least 5 px tall and drawn additively in HDR, so from far off all
+  of them landed on the same pixels and added up past the sun. Found by switching renderer groups off (Street Lamps:
+  485 bright px -> 3). The glow now fades out between 10 and 50 km (_FadeStart, _FadeEnd); 330 km: 2 bright px.
+  Captures now render in HDR with MSAA like the game (SceneCapture), so bloom shows in them. Awaiting Majeric's look.
+- 2026-10-03: [awaiting your look] **Humble Abode: the walking collider lies below the drawn ground in places
+  (crewmates look sunk in)** (2026-10-03): 2026-10-03 (Majeric's screenshots: Player 2 standing near the ship, sunk
+  waist and chest deep). The crewmate's figure is right (feet 1 m under its root); the root comes from where Player 2
+  stands, on the planet's collider, which the planet's own log puts up to 2.3 m from the near mesh (PilotTown: 'near
+  vs collider up to 2.33 m'). Each player stands on the collider and sees the other in the drawn ground; in first
+  person their own feet's sink isn't seen. Fix: the walking collider following the drawn terrain near players (or the
+  near mesh and collider made from the same samples). 2026-10-03 fixed: the planet's collider was a separate, coarser
+  sphere mesh (290 against the drawn 500-600 since the solar system was scaled up; the drawn mesh's vertices are also
+  perturbed and the collider's weren't), so with 20-34 m triangles they were metres apart. Humble Abode's collider is
+  now its near mesh itself (SolarSystemSpawner.colliderIsNearMesh, CelestialBodyGenerator.GenerateCollisionMesh):
+  1,444,806 vertices each; the pilot town's report 'near vs collider' 2.33 m -> 0.00 m. Cost: the collider bakes in
+  about 1 s instead of 0.2 s, the town's coarse read 300 -> 600 ms. Awaiting Majeric's look.
+- 2026-10-02: [awaiting your look] **Multiplayer: a crewmate left behind in space at launch** (2026-10-02): 2026-10-02
+  (Majeric): Player 2 (Engineering) flew away from the ship at 3.3 km/s, 400 km off. Their astronaut was never seated
+  (GameSetUp.SitAtRole's two seat changes fell in one loading frame, which the ship refuses), and when their ship
+  began following the pilot's it snapped from its own orbit, leaving the standing astronaut behind. Fixed: seating
+  retries whole frames apart; Ship.Follow jumps when it's more than 3 m off and CrewShip carries a standing astronaut
+  through the jump. Awaiting Majeric's look.
+- 2026-10-02: [awaiting your look] **Ship cabin lighting** (2026-10-02): 2026-10-02 (Majeric: add lights to the ship's
+  interior): the two ceiling lamps (ShipGraph.CeilingLights) were olive (0.66, 0.58, 0.22), intensity 1, range 6,
+  hanging 3 m over the floor: a murky cabin. Now warm white (1, 0.9, 0.75), 1.8, range 11; Space Ship (Geometry)
+  rebuilt. Lights on the hull: the sun and three cabin lamps (also Lague's old yellow 'Light' mid-cabin), so a fourth
+  lamp would go per-vertex (pixelLightCount 4). Awaiting Majeric's look.
 - 2026-10-02: **Night: window lights and lamp halos** (2026-10-01): Window lights by the default material's uv (lit
   share, tint), Fair Weather's lamp halo design, a sun that can set to see it. *2026-10-02:* LandscapeDayNight on the
   sun (Hour slider, optional hours per second in play): the sun's path, colour and the sky's ambient dim with the

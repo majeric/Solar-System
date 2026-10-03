@@ -1,0 +1,380 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Ground, Sea, Cloud, Air</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .diagram { overflow-x: auto; margin: 1.6rem 0; }
+  .diagram svg { display: block; width: 100%; min-width: 680px; height: auto; }
+  .diagram text { font-family: "IBM Plex Sans", sans-serif; fill: var(--ink); font-size: 13px; }
+  .diagram .title { font-weight: 600; }
+  .diagram .small { font-size: 11px; fill: var(--muted); }
+  .diagram .mono { font-family: "JetBrains Mono", monospace; font-size: 11px; fill: var(--muted); }
+  .diagram .num { font-family: "JetBrains Mono", monospace; font-size: 12px; fill: var(--accent); font-weight: 600; }
+  .diagram .box { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+  .diagram .box.key { stroke: var(--accent); stroke-width: 1.6; }
+  .diagram .box.warm { stroke: var(--warm); stroke-width: 1.6; }
+  .diagram .box.inner { fill: var(--surface-2); stroke: var(--line); }
+  .diagram .edge { stroke: var(--faint); stroke-width: 1.2; fill: none; }
+  .diagram .edge.key { stroke: var(--accent); }
+  .diagram .edge.dash { stroke-dasharray: 4 4; }
+  .diagram .head { fill: var(--faint); }
+  .diagram .head.key { fill: var(--accent); }
+  .diagram .axis { stroke: var(--faint); stroke-width: 1; }
+  .diagram .sea { fill: var(--accent); fill-opacity: 0.32; }
+  .diagram .ground { fill: var(--warm); fill-opacity: 0.55; stroke: var(--warm); stroke-width: 1; }
+  .diagram .cloudband { fill: var(--ink); fill-opacity: 0.10; stroke: var(--ink); stroke-opacity: 0.35; stroke-dasharray: 3 3; }
+  .diagram .puff { fill: var(--ink); fill-opacity: 0.30; }
+  .diagram .aurora { fill: var(--good); fill-opacity: 0.16; stroke: var(--good); stroke-width: 1; stroke-dasharray: 5 3; }
+  .diagram .airtop { stroke: var(--accent); stroke-width: 1.2; stroke-dasharray: 6 4; }
+  .diagram .s-air0 { stop-color: var(--accent); stop-opacity: 0.30; }
+  .diagram .s-air1 { stop-color: var(--accent); stop-opacity: 0.02; }
+  .diagram .lead { stroke: var(--faint); stroke-width: 1; stroke-dasharray: 2 3; }
+  .layer th[scope="row"] { width: 7.5rem; white-space: nowrap; }
+  .layer td { font-variant-numeric: normal; }
+  .layer caption { text-align: left; font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 1.05rem; padding-bottom: 6px; }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Under the hood &middot; how a planet is drawn</span>
+</nav>
+
+<header class="hero">
+  <img src="img/system/home.jpg" alt="Humble Abode from low orbit by day: a green continent with grey mountains, turquoise seas and pale clouds drifting over the land and along the coast, the blue glow of the atmosphere around the curve of the planet, and stars above">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Under the hood</div>
+    <h1>Ground, Sea, Cloud, Air</h1>
+    <p class="dek">Humble Abode is drawn in layers: the ground, then the sea, then the clouds, then the air, each a separate pass that only knows about the others if it's told. This is how the clouds found their place in that stack, and a map of the whole stack as the game draws it today, so we can see what's wrong with it.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>5</b><span>full-screen passes for Humble Abode each frame</span></div>
+      <div><b>&frac12;</b><span>of the screen's resolution for the clouds</span></div>
+      <div><b>180&ndash;540 m</b><span>the cloud layer, above the sea</span></div>
+      <div><b>1,932 m</b><span>the top of the air</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Post Processing/Planet Effects/PlanetEffects.cs</code> &middot; <code>Celestial/Effects/CloudEffect.cs</code>, <code>CloudSettings.cs</code> &middot; <code>PostProcessing/Clouds.shader</code>, <code>CloudComposite.shader</code>, <code>OceanEffect.shader</code>, <code>Atmosphere.shader</code>, <code>Aurora.shader</code> &middot; <code>Includes/AtmosphereCommon.cginc</code>, <code>SceneDepth.cginc</code> &middot; <code>Surface/Earth.shader</code> &middot; <code>Game/CameraSplit.cs</code> &middot; <code>Game/CustomPostProcessing.cs</code></p>
+
+    <h2>A breakdown, please</h2>
+    <p>The clouds have been in the game for about ten days. They've changed several times along the way, for the gas giants and then for the two cameras, and each time something else in the picture had to change to make room for them. Majeric asked for the whole thing written down:</p>
+    <div class="said">
+      <p>&ldquo;I specifically want a breakdown of the layers of terrain, water, clouds and atmosphere. (partly because I suspect a few things and I want to fix them)&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>So this entry has two halves. The first is the story of the clouds: how they arrived, what they didn't know about the air, and how the two were taught to share the sky. The second is the map: every layer, what draws it, when in the frame, what it reads, what it writes, and where its limits are. The sessions themselves weren't kept, so the story is told from the commits, the code's own comments and the journal; where something is inferred rather than recorded, it says so.</p>
+
+    <h2>Four layers, one planet</h2>
+    <p>Here is Humble Abode's stack, to scale in height. The planet is 6 km in radius and its sea sits at exactly 6,000 m from the centre, so everything here happens in the first two kilometres above the water.</p>
+  </div>
+
+  <figure class="wide">
+    <div class="diagram">
+      <svg viewBox="0 0 900 456" role="img" aria-label="Humble Abode's layers by height above the sea, to scale: the sea at 0 m, hills near the elevator reaching about 300 m, the cloud layer from 180 to 540 m, the aurora from 232 to 1,835 m, and the top of the atmosphere at 1,932 m">
+        <defs>
+          <linearGradient id="air" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" class="s-air0"/>
+            <stop offset="1" class="s-air1"/>
+          </linearGradient>
+        </defs>
+        <!-- scale: y = 370 - metres * 0.16 -->
+        <rect x="100" y="60.9" width="520" height="309.1" fill="url(#air)"/>
+        <line class="airtop" x1="100" y1="60.9" x2="620" y2="60.9"/>
+        <rect class="aurora" x="530" y="76.4" width="70" height="256.5"/>
+        <rect class="cloudband" x="100" y="283.6" width="520" height="57.6"/>
+        <ellipse class="puff" cx="160" cy="318" rx="34" ry="10"/>
+        <ellipse class="puff" cx="205" cy="312" rx="24" ry="9"/>
+        <ellipse class="puff" cx="470" cy="322" rx="40" ry="11"/>
+        <ellipse class="puff" cx="515" cy="314" rx="22" ry="8"/>
+        <polygon class="ground" points="230,370 270,356 300,342 330,326 352,322 372,325 400,334 430,352 470,370"/>
+        <rect class="sea" x="100" y="370" width="520" height="40"/>
+        <text class="small" x="112" y="394">the sea: a sphere at 6,000 m from the centre</text>
+
+        <line class="axis" x1="90" y1="50" x2="90" y2="410"/>
+        <line class="axis" x1="85" y1="370" x2="90" y2="370"/><text class="mono" x="80" y="374" text-anchor="end">0 m</text>
+        <line class="axis" x1="85" y1="290" x2="90" y2="290"/><text class="mono" x="80" y="294" text-anchor="end">500</text>
+        <line class="axis" x1="85" y1="210" x2="90" y2="210"/><text class="mono" x="80" y="214" text-anchor="end">1,000</text>
+        <line class="axis" x1="85" y1="130" x2="90" y2="130"/><text class="mono" x="80" y="134" text-anchor="end">1,500</text>
+        <line class="axis" x1="85" y1="50" x2="90" y2="50"/><text class="mono" x="80" y="54" text-anchor="end">2,000</text>
+        <text class="mono" x="20" y="30">above the sea</text>
+
+        <line class="lead" x1="620" y1="60.9" x2="640" y2="60.9"/>
+        <text class="title" x="646" y="58">Atmosphere</text>
+        <text class="small" x="646" y="74">Atmosphere.shader &middot; sea to 1,932 m</text>
+        <line class="lead" x1="600" y1="140" x2="640" y2="140"/>
+        <text class="title" x="646" y="137">Aurora</text>
+        <text class="small" x="646" y="153">Aurora.shader &middot; 232 to 1,835 m, round the poles</text>
+        <line class="lead" x1="620" y1="300" x2="640" y2="300"/>
+        <text class="title" x="646" y="297">Clouds</text>
+        <text class="small" x="646" y="313">Clouds.shader &middot; 180 to 540 m</text>
+        <line class="lead" x1="372" y1="330" x2="640" y2="345"/>
+        <text class="title" x="646" y="347">Ground</text>
+        <text class="small" x="646" y="363">Celestial/Earth &middot; near the elevator 220&ndash;300 m</text>
+        <line class="lead" x1="620" y1="390" x2="640" y2="392"/>
+        <text class="title" x="646" y="392">Sea</text>
+        <text class="small" x="646" y="408">OceanEffect.shader &middot; 0 m</text>
+        <text class="small" x="100" y="430">To scale in height (0.16 px per metre); the planet's centre would be 960 px below the sea line.</text>
+        <text class="small" x="100" y="446">The hills by the elevator stand in the cloud layer, and the aurora starts inside it.</text>
+      </svg>
+    </div>
+    <figcaption>Humble Abode's layers, from its settings: <code>Earth Clouds</code> (shell 1.03&ndash;1.09 radii), <code>Atmosphere</code> (scale 0.322), <code>Aurora</code> (0.12&ndash;0.95 of the air's thickness), and the sea at ocean level 1. Only the ground is real geometry; the other four are drawn on top of the finished picture.</figcaption>
+  </figure>
+
+  <div class="col">
+    <p>That last line of the caption is the whole story. Only the ground is a mesh. The sea, the clouds, the air and the aurora are <strong>image effects</strong>: full-screen passes that run after the scene is drawn, and work out what's in front of the camera by firing a ray down every pixel. They can see two things: the picture so far, and the depth buffer, which says how far away the nearest mesh is. Anything another effect drew is in the picture, but it isn't in the depth buffer. Each effect is blind to the others unless it's told where they are.</p>
+
+    <h2>Borrowed clouds</h2>
+    <p>Lague's Solar System came with two of these layers, the ocean and the atmosphere, both image effects. His clouds were in a different project, Terraforming, built for a planet 200 units across. On 24 September they were brought across (MIT licence) to sit between the two: over the sea, under the air. The comment in <code>PlanetEffects</code> has said the same thing since the first commit:</p>
+<pre><code><span class="c">// PlanetEffects.cs: each planet's passes, in order (trimmed)</span>
+materials.Add(oceanEffect.GetMaterial());        <span class="c">// Oceans</span>
+materials.Add(gasGiantEffect.GetMaterial());     <span class="c">// Gas giant envelopes</span>
+<span class="c">// Clouds sit above the ocean and gas envelope,</span>
+<span class="c">// but below the atmosphere's haze</span>
+materials.Add(cloudEffect.Render(generator, layers, this, cam, ...));
+materials.Add(atmosphereMaterial);               <span class="c">// Atmospheres</span>
+materials.Add(auroraEffect.GetMaterial());       <span class="c">// glows in the atmosphere</span>
+if (underwaterMaterial != null) materials.Add(underwaterMaterial);</code></pre>
+    <p class="files">(<code>materials</code> is <code>postProcessingMaterials</code> in the file.)</p>
+    <p>The expectation was a port: change the units, plug in the planet, done. To make Lague's tuned numbers carry over, the cloud shader works in his units, 200 &ldquo;cloud units&rdquo; to a planet radius, in the planet's own space, so the clouds turn with the planet and don't care about the floating origin. Wind turns the whole layer round the planet's axis instead of sliding the noise.</p>
+    <p>The first catch was the sea. The clouds stop their rays at the depth buffer, and the sea isn't in it: it's a perfect sphere, drawn by the ocean effect a moment earlier. Left alone, the rays would have gone straight through the water to the sea bed. So from the first version, the cloud shader tests its ray against the ocean's sphere itself, and stops at whichever comes first:</p>
+<pre><code><span class="c">// Clouds.shader: scene depth (terrain etc.) and the ocean sphere,</span>
+<span class="c">// which is not in the depth buffer</span>
+float sceneDepth = SceneEyeDepth(i.uv) * length(i.viewVector) * toCloudUnits;
+float oceanDepth = oceanRadius01 &gt; 0
+    ? raySphere(oceanRadius01 * UNITS, camPos, rayDir).x : 3.402823466e+38;
+float depth = min(sceneDepth, oceanDepth);</code></pre>
+    <p>The atmosphere and the aurora do the same. It's the first rule of this stack: <em>every effect has to find the sea for itself</em>.</p>
+    <p>The second surprise came from inside. Majeric flew down into the clouds: &ldquo;When I'm in the atmosphere, the clouds are weirdly layered.&rdquo; A fixed 32 steps, sized for a ray crossing the layer from space, became huge slabs on a ray running sideways through it, and each slab showed as its own copy of the clouds. That one is told in <a href="glitches.html">Ghosts in the Frame</a>. The march now knows where the layers are: it jumps across clear air and takes steps of a fraction of the layer's thickness inside it.</p>
+
+    <h2>Clouds that didn't know about the air</h2>
+    <p>The ported clouds were lit as if the planet had no air at all. Reading the first version back, two things stand out.</p>
+    <p>The sunlight reaching them was plain white, at noon and at sunset alike. And on the night side, where the planet blocks the sun, the light march didn't return nothing. It returned a little:</p>
+<pre><code><span class="c">// Clouds.shader, 24 September: the planet itself shadows the night side</span>
+if (raySphere(UNITS, rayOrigin, dirToSun).y &gt; 0)
+{
+    return darknessThreshold * 0.15;
+}</code></pre>
+    <p>That's a light with no source: a little under 4% of the sunlight, on Humble Abode's clouds in the middle of the night. It's the kind of thing this project has a rule against.</p>
+    <p>The other half of the problem was the air. The atmosphere pass came after the clouds, and its rays ran all the way to the ground. A cloud 500 m up was hazed as if it were the hillside beneath it, with the whole column of air in front of it, including the air <em>behind</em> the cloud. Nothing told the atmosphere the cloud was there, because the cloud wasn't in the depth buffer either. (This is from reading the code before and after the change; there's no screenshot of it from the time.)</p>
+
+    <h2>Two pictures and a shared table</h2>
+    <p>The fix, a day later (25 September), was to make the two effects tell each other what they know.</p>
+    <p><strong>The clouds learnt the air's numbers.</strong> Lague's atmosphere bakes a table of optical depth: how much air there is between any height and the top of the atmosphere, in any direction. The table and the scattering coefficients moved into a shared include, <code>AtmosphereCommon.cginc</code>, so the cloud shader reads exactly the same air as the atmosphere does. Sunlight reaching a cloud is filtered through it, so clouds go orange and red at sunset and dim past the terminator. It's taken relative to the sun overhead, because sunlit ground isn't dimmed by the air either, so the clouds stay white at noon:</p>
+<pre><code><span class="c">// Clouds.shader, atmosphereLight</span>
+float3 zenith = SunTransmittance(height01, 1);
+<span class="c">// Relative to the sun overhead: sunlit terrain isn't dimmed by the</span>
+<span class="c">// atmosphere either, so clouds stay white at noon and only the extra air</span>
+<span class="c">// towards a low sun reddens and dims them</span>
+float3 relative = saturate(SunTransmittance(height01, cosSun) / max(zenith, 1e-4));
+sunColour = lerp(1, relative, atmosphereInfluence);</code></pre>
+    <p>The night side now gets no sunlight at all. The shadowed parts of a cloud are filled instead by sky light, coloured by what the air scatters and fading as the sun goes down.</p>
+    <p><strong>The air learnt where the clouds are.</strong> The cloud pass draws into two images at once instead of one. The first holds the cloud's light and how much of the background it lets through. The second holds, for every pixel, how far away the cloud is: the average distance along the ray, weighted by how much each step of the march hid. The atmosphere pass reads it and stops its ray there, so a cloud gets only the haze of the air in front of it:</p>
+<pre><code><span class="c">// Atmosphere.shader: the clouds aren't in the depth buffer</span>
+float cloudOpacity = 1 - tex2Dlod(_CloudTex, float4(i.uv, 0, 0)).a;
+float dstToCloud = tex2Dlod(_CloudDepth, float4(i.uv, 0, 0)).a * bodyRadius;
+<span class="c">// One ray per pixel: for see-through cloud, stop part way,</span>
+<span class="c">// in proportion to how much it hides</span>
+dstToSurface = lerp(dstToSurface, min(dstToSurface, dstToCloud),
+                    cloudOpacity * cloudOpacity);</code></pre>
+    <p>A thin wisp hides little, so the ray goes on through it almost to the ground; a thick cloud stops it. It's a compromise, with one ray for a pixel that may be half cloud and half ground, but it moves smoothly.</p>
+    <p>The same day brought the layers (up to four per planet, marched together) and the speckle fix, both told in <a href="gas-giants.html">Clouds All the Way Down</a>. Later that day, each layer's haze became a coloured scattering medium, and the transmittance in the first image became three numbers, one per colour, so haze in front tints what's behind it. That matters to the gas giants; Humble Abode's one cloud layer has no haze.</p>
+    <div class="callout"><p><strong>The lesson:</strong> an image effect sees only the picture and the depth buffer. Anything another effect has drawn is invisible to it, unless it's handed over on purpose: the sea as a sphere, the clouds as a distance, the air as a shared table.</p></div>
+
+    <h2>Then there were two cameras</h2>
+    <p>On 27 September the view was split in two, to fix a shadow (<a href="camera-split.html">Two Cameras</a>). The near camera draws to 100 km, with the shadows and every image effect. The far camera, drawn first, covers 90 km to 40,000 km. The depth buffer the effects relied on now only covered the first 100 km, so every planet effect got its depth through one function, <code>SceneEyeDepth</code>, which falls back to the far camera's depth, <code>_FarEyeDepth</code>, wherever the near camera drew nothing. The clouds came along without any other change.</p>
+
+    <h2>One frame, in order</h2>
+    <p>Here's everything that happens to draw a frame, in the order it happens. The planet effects are one entry in the main camera's post-processing list (the Player prefab's <code>CustomPostProcessing</code>: planet effects, then bloom, then FXAA). Its <code>OnRenderImage</code> is marked <code>[ImageEffectOpaque]</code>, which means it runs after the opaque queue and before the transparent one.</p>
+  </div>
+
+  <figure class="wide">
+    <div class="diagram">
+      <svg viewBox="0 0 900 610" role="img" aria-label="The order of one frame: the far camera, then the near camera's opaque objects, the ocean mask, the planet effects for each planet from far to near (ocean, cloud march, cloud composite, atmosphere, aurora), Fair Weather's water and air, bloom and FXAA, the near camera's transparent objects, and the HUD">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker>
+          <marker id="arrk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head key"/></marker>
+        </defs>
+
+        <rect class="box" x="20" y="10" width="500" height="54" rx="6"/>
+        <text class="num" x="34" y="32">1</text><text class="title" x="54" y="32">Far camera &middot; 90 km to 40,000 km &middot; no shadows</text>
+        <text class="small" x="54" y="51">the galaxy and stars, distant planets' ground, the sun and its glow</text>
+        <text class="small" x="540" y="32">writes: the picture underneath everything</text>
+        <text class="small" x="540" y="51">and <tspan class="mono">_FarEyeDepth</tspan>, its depth in metres (32-bit float)</text>
+
+        <path class="edge" d="M270 64 L270 78" marker-end="url(#arr)"/>
+        <rect class="box" x="20" y="80" width="500" height="54" rx="6"/>
+        <text class="num" x="34" y="102">2</text><text class="title" x="54" y="102">Near camera &middot; 0.1 m to 100 km &middot; clears depth only</text>
+        <text class="small" x="54" y="121">depth pass, the sun's shadow map, then queues up to 2500: ground, ship, people</text>
+        <text class="small" x="540" y="102">writes: <tspan class="mono">_CameraDepthTexture</tspan> (near objects only)</text>
+        <text class="small" x="540" y="121">the sea, clouds and air are not in it</text>
+
+        <path class="edge" d="M270 134 L270 148" marker-end="url(#arr)"/>
+        <rect class="box" x="20" y="150" width="500" height="36" rx="6"/>
+        <text class="num" x="34" y="173">3</text><text class="title" x="54" y="173">Ocean mask</text><text class="small" x="140" y="173">every sea's sphere, for the stars (next frame)</text>
+
+        <path class="edge" d="M270 186 L270 200" marker-end="url(#arr)"/>
+        <rect class="box key" x="20" y="202" width="500" height="178" rx="6"/>
+        <text class="num" x="34" y="224">4</text><text class="title" x="54" y="224">Planet effects &middot; each planet, from far to near</text>
+        <rect class="box inner" x="36" y="240" width="84" height="38" rx="5"/><text x="78" y="264" text-anchor="middle">Ocean</text>
+        <rect class="box inner warm" x="132" y="240" width="84" height="38" rx="5"/><text x="174" y="257" text-anchor="middle">Cloud</text><text x="174" y="272" text-anchor="middle">march</text>
+        <rect class="box inner" x="228" y="240" width="84" height="38" rx="5"/><text x="270" y="257" text-anchor="middle">Cloud</text><text x="270" y="272" text-anchor="middle">composite</text>
+        <rect class="box inner" x="324" y="240" width="84" height="38" rx="5"/><text x="366" y="264" text-anchor="middle">Atmosphere</text>
+        <rect class="box inner" x="420" y="240" width="84" height="38" rx="5"/><text x="462" y="264" text-anchor="middle">Aurora</text>
+        <path class="edge" d="M120 259 L130 259" marker-end="url(#arr)"/>
+        <path class="edge" d="M216 259 L226 259" marker-end="url(#arr)"/>
+        <path class="edge" d="M312 259 L322 259" marker-end="url(#arr)"/>
+        <path class="edge" d="M408 259 L418 259" marker-end="url(#arr)"/>
+        <rect class="box inner" x="112" y="300" width="230" height="40" rx="5"/>
+        <text class="small" x="227" y="316" text-anchor="middle">two images at &frac12; resolution:</text>
+        <text class="small" x="227" y="331" text-anchor="middle">light + see-through, and distance</text>
+        <path class="edge key" d="M174 278 L174 298" marker-end="url(#arrk)"/>
+        <path class="edge key" d="M270 300 L270 280" marker-end="url(#arrk)"/>
+        <path class="edge key" d="M342 320 L366 320 L366 280" marker-end="url(#arrk)"/>
+        <text class="small" x="36" y="364">under water, the sea is drawn after the aurora instead, from below</text>
+        <text class="small" x="540" y="250">each reads the depth through <tspan class="mono">SceneEyeDepth</tspan>:</text>
+        <text class="small" x="540" y="266">the near camera's, or <tspan class="mono">_FarEyeDepth</tspan> where it's empty</text>
+        <text class="small" x="540" y="290">the clouds, air and aurora also test</text>
+        <text class="small" x="540" y="306">their rays against the sea's sphere</text>
+        <text class="small" x="540" y="330">the cloud march draws into its own images,</text>
+        <text class="small" x="540" y="346">not the picture; the composite blends them in</text>
+
+        <path class="edge" d="M270 380 L270 394" marker-end="url(#arr)"/>
+        <rect class="box" x="20" y="396" width="500" height="36" rx="6"/>
+        <text class="num" x="34" y="419">5</text><text class="title" x="54" y="419">Fair Weather's water, then its air</text>
+
+        <path class="edge" d="M270 432 L270 446" marker-end="url(#arr)"/>
+        <rect class="box" x="20" y="448" width="500" height="36" rx="6"/>
+        <text class="num" x="34" y="471">6</text><text class="title" x="54" y="471">Bloom, then FXAA</text>
+
+        <path class="edge" d="M270 484 L270 498" marker-end="url(#arr)"/>
+        <rect class="box" x="20" y="500" width="500" height="54" rx="6"/>
+        <text class="num" x="34" y="522">7</text><text class="title" x="54" y="522">Near camera's transparent queue (after 2500)</text>
+        <text class="small" x="54" y="541">lamp glows (queue 2510), planet rings</text>
+        <text class="small" x="540" y="522">drawn after the effects:</text>
+        <text class="small" x="540" y="541">not hazed, not hidden by clouds, not bloomed</text>
+
+        <path class="edge" d="M270 554 L270 568" marker-end="url(#arr)"/>
+        <rect class="box" x="20" y="570" width="500" height="34" rx="6"/>
+        <text class="num" x="34" y="592">8</text><text class="title" x="54" y="592">The HUD</text><text class="small" x="130" y="592">UI Toolkit, over everything</text>
+      </svg>
+    </div>
+    <figcaption>One frame. Steps 3 to 6 are the main camera's post-processing; step 4 repeats for every planet on screen, the farthest first, so a nearer planet's effects are laid over a farther one's.</figcaption>
+  </figure>
+
+  <div class="col">
+    <h2>Layer by layer</h2>
+    <p>Each layer below is described as the code has it on 3 October. &ldquo;Planet radii&rdquo; are Humble Abode's: 1 radius is 6 km.</p>
+
+    <div class="table-wrap">
+      <table class="layer">
+        <caption>The ground</caption>
+        <tbody>
+          <tr><th scope="row">Drawn by</th><td>Real meshes. <code>CelestialBodyGenerator</code> makes three levels of detail and a collider; <code>LODHandler</code> picks one by how much of the screen the planet fills (over half: the near mesh; over a fifth: the middle one). Humble Abode's collider is now its near mesh itself, so the ground you walk on is the ground you see. Where the pilot town sits, the near mesh and collider have a hole cut in them (<code>TerrainHoles</code>) and <code>PatchGround</code> fills it with a finer 2 m grid in the same shader.</td></tr>
+          <tr><th scope="row">Shader</th><td><code>Celestial/Earth</code> (Humble Abode; the other planets use MoonA, MoonB or Alien): a Standard surface shader, with shadows, opaque queue, and <code>noambient</code>, so the sky light that lights buildings and the astronaut doesn't reach it.</td></tr>
+          <tr><th scope="row">When</th><td>By the near camera within 100 km (with the sun's shadows), by the far camera beyond 90 km (without).</td></tr>
+          <tr><th scope="row">Lit by</th><td>Unity's lights: the <code>Sun Shadow Caster</code>, a directional light aimed from the sun at the main camera; the sun's point light (range 1,600 km); Ember's faint red directional light.</td></tr>
+          <tr><th scope="row">Writes</th><td>Colour, and depth: the near camera's depth texture or the far camera's <code>_FarEyeDepth</code>. It's the only layer that does.</td></tr>
+          <tr><th scope="row">Limits</th><td>The ground near the elevator stands 220&ndash;300 m above the sea; the cloud layer starts at 180 m.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-wrap">
+      <table class="layer">
+        <caption>The sea</caption>
+        <tbody>
+          <tr><th scope="row">Drawn by</th><td><code>OceanEffect.shader</code> (Hidden/Ocean), Lague's, one full-screen pass per planet. The sea is a perfect sphere of radius <code>GetOceanRadius()</code>: Humble Abode's ocean level is 1, so it sits exactly at 6,000 m.</td></tr>
+          <tr><th scope="row">When</th><td>First of each planet's passes; under water, last (after the aurora), so it covers everything above the surface.</td></tr>
+          <tr><th scope="row">Reads</th><td>The picture and <code>SceneEyeDepth</code> (where the sea bed is). The sun's direction comes from the <code>Sun Shadow Caster</code>'s forward vector, like the ground's.</td></tr>
+          <tr><th scope="row">Blends</th><td>Over the sea bed by how much water the ray crosses: its opacity is <code>1 &minus; e<sup>&minus;70 d</sup></code> and its colour runs from turquoise to deep blue as <code>1 &minus; e<sup>&minus;15 d</sup></code>, with <em>d</em> in planet radii. Lit by the sun on the sphere's normal, plus a glint off two scrolling wave maps, and frozen into sea ice poleward of 66&deg;.</td></tr>
+          <tr><th scope="row">Writes</th><td>Colour only. It isn't in any depth buffer, so the clouds, the air, the aurora and the stars' mask all intersect the sphere themselves.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-wrap">
+      <table class="layer">
+        <caption>The clouds</caption>
+        <tbody>
+          <tr><th scope="row">Drawn by</th><td><code>CloudEffect</code> with <code>Clouds.shader</code> (the march) and <code>CloudComposite.shader</code> (the blend). Humble Abode has one layer, <code>Earth Clouds</code>: 1.03 to 1.09 radii, 180 to 540 m, turning at 0.002 radians a second, about 12 m/s at the equator.</td></tr>
+          <tr><th scope="row">When</th><td>After the ocean (and a gas giant's envelope), before the atmosphere. Skipped for a planet under 6 pixels across.</td></tr>
+          <tr><th scope="row">The march</th><td>A full-screen quad into two images of its own, at half the screen's resolution (full resolution in a view under 1,280 px wide). Through clear air it jumps to the next layer boundary; inside a layer it takes 16 steps across the layer's thickness, growing with distance, up to 256 steps in all. Five steps towards the sun for each sample's light. Blue-noise jitter on the first step.</td></tr>
+          <tr><th scope="row">Reads</th><td><code>SceneEyeDepth</code> and the sea's sphere (it stops at the nearer); the atmosphere's baked optical depth table and scattering coefficients (<code>AtmosphereCommon.cginc</code>); the sun's direction from the planet's centre; 3D Worley noise baked by <code>CloudNoise.compute</code>.</td></tr>
+          <tr><th scope="row">Lit by</th><td>Sunlight filtered through the air, relative to the sun overhead; a floor of 24.5% of it inside the thickest cloud (Lague's stand-in for light scattered round the cloud); sky light at 10%; nothing direct on the night side, where the planet (a sphere of 1 radius) shadows it.</td></tr>
+          <tr><th scope="row">Writes</th><td>Image 1: the cloud's light and how much shows through it. Image 2: see-through per colour, and the distance to the cloud in planet radii.</td></tr>
+          <tr><th scope="row">Blends</th><td>The composite smooths image 1 with a 3&times;3 filter that gives less weight to neighbours across a cloud's edge, then: <code>background &times; see-through + cloud light &times; tint</code>. The tint takes the hue of what's beneath (52% on Humble Abode).</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-wrap">
+      <table class="layer">
+        <caption>The air</caption>
+        <tbody>
+          <tr><th scope="row">Drawn by</th><td><code>Atmosphere.shader</code>, Lague's. Humble Abode's reaches 1.322 radii, 1,932 m above the sea, with density falling as <code>e<sup>&minus;4.3 h</sup>(1 &minus; h)</code> over its height <em>h</em>. Skipped for a planet under 1.5 pixels across.</td></tr>
+          <tr><th scope="row">When</th><td>After the clouds. The aurora follows it.</td></tr>
+          <tr><th scope="row">Reads</th><td>The picture (now with the clouds in it), <code>SceneEyeDepth</code>, the sea's sphere, the clouds' second image (their distance) and the first (how much they hide). Its own baked optical depth table, 256 by 256.</td></tr>
+          <tr><th scope="row">Blends</th><td>Ten samples along the ray, from the top of the air to whichever is nearest of the ground, the sea and the clouds. It adds the sunlight the air scatters towards the camera, and dims what's behind by Lague's own approximation (his comment calls it &ldquo;a hacky mess&rdquo;), which spares pixels brighter than white.</td></tr>
+          <tr><th scope="row">The aurora</th><td><code>Aurora.shader</code>: adds the light the air emits round the magnetic poles, from 232 to 1,835 m. It stops at the ground and the sea, but not at the clouds.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>How deep is a pixel?</h2>
+    <p>Every layer above stops its ray at the depth it reads, so the depth's precision is every layer's precision. The near camera's runs from 0.1 m to 100 km. A depth buffer stores distance very finely close up and very coarsely far away, and this one is 24 bits (the comment in <code>SceneDepth.cginc</code> says as much, and the measurement in <a href="camera-split.html">Two Cameras</a> fits: one step from &ldquo;empty&rdquo; is 94.4 km, and an empty pixel read 95 km). Worked out from those numbers, not measured:</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Distance</th><th>Near camera's step</th><th>Far camera's step</th></tr></thead>
+        <tbody>
+          <tr><td>1 km</td><td>0.6 m</td><td>&ndash;</td></tr>
+          <tr><td>10 km</td><td>60 m</td><td>&ndash;</td></tr>
+          <tr><td>20 km</td><td>240 m</td><td>&ndash;</td></tr>
+          <tr><td>50 km</td><td>1.5 km</td><td>&ndash;</td></tr>
+          <tr><td>87&ndash;100 km</td><td>the last two steps; both count as &ldquo;empty&rdquo;</td><td>covered from 90 km</td></tr>
+          <tr><td>1,000 km</td><td>&ndash;</td><td>0.7 m</td></tr>
+          <tr><td>10,000 km</td><td>&ndash;</td><td>66 m</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>So the far camera, which starts at 90 km, sees Humble Abode from orbit far more precisely than the near camera sees it from 30 km up. The weak spot is the near camera's outer half. A shallow sea's colour depends on how deep the water looks, and at 20 km that answer comes in steps of 240 m.</p>
+
+    <h2>Where the gas giants differ</h2>
+    <p>The same cloud shader draws the gas giants' clouds, with more of its switches on (<a href="gas-giants.html">Clouds All the Way Down</a>). They have up to four layers, each with a coloured haze that scatters light like a sky; they reach far below the nominal radius, so only the liquid core shadows them; inside a gas envelope, the gas in front veils them; unlit clouds fade instead of going black, since they're drawn over finished gas; and a baked flow guides where they're thick. Jupiter-style giants made only of cloud layers switch the envelope off, and Jupiter's atmosphere shell was tried and turned off in favour of the haze. Humble Abode uses none of that: one layer, no haze, no flow.</p>
+
+    <h2>What looks wrong</h2>
+    <p>Majeric suspected a few things. Reading every layer side by side turned up these, none of them fixed yet. Each needs a look in the game before anyone changes code.</p>
+    <ul>
+      <li><strong>The ground and the sky disagree about where the sun is.</strong> The ground and the sea take the sun's direction from the shadow caster, which points from the sun at the camera. The clouds, the air and the aurora take it from the planet's own centre. On Humble Abode the two agree within a fraction of a degree. On a planet across the system they can be far apart, so its ground's day side and its air's day side won't line up.</li>
+      <li><strong>Aurora through overcast.</strong> The aurora starts at 232 m, inside the cloud layer, and is added after the clouds without stopping at them. From the ground under thick cloud, it should be hidden.</li>
+      <li><strong>Hills in the clouds.</strong> The cloud base, 180 m, is below the ground around the elevator. That may be welcome as hill fog, but it isn't a choice anyone made on purpose.</li>
+      <li><strong>Clouds take the colour of the land.</strong> Humble Abode's clouds have the tint meant for gas giants' bands: over the sea they lean turquoise and over the land green, which may be why they look green in the picture at the top.</li>
+      <li><strong>A 3 km gap in the depth.</strong> Near-camera surfaces 87&ndash;90 km away count as empty, and the far camera only starts at 90 km, so the effects may see through ground there.</li>
+      <li><strong>Sunset only in the sky.</strong> The clouds redden at sunset; the ground and the sea are still lit by white light. The clouds get sky light; the ground opts out of it. And nothing casts a cloud's shadow on the ground.</li>
+    </ul>
+    <p>A few renders would settle most of these: Humble Abode's coast from 20 km and from 120 km, the land from about 88 km, the aurora seen from the ground under cloud, and Cyclops seen from Humble Abode with the sun to one side.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>Only the ground is a mesh. The sea, the clouds, the air and the aurora are passes over the finished picture, each blind to the others unless told.</li>
+      <li>The sea isn't in the depth buffer, so every later pass tests its own ray against the sea's sphere.</li>
+      <li>The clouds draw into two images of their own: light and see-through, and distance. The air stops at that distance, so clouds get only the haze in front of them.</li>
+      <li>Clouds and air share one table of how much air lies in each direction, so sunsets redden both the same way.</li>
+      <li>A light with no source is a bug, even at 4%. The night side's clouds now get none.</li>
+      <li>Depth is every layer's precision. Know where it's coarse: here, the near camera's outer half.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="generator.html"><small>Previous</small>Taking the Generator Apart</a>
+      <a class="next" href="index.html"><small>Back to</small>All entries</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System, its ocean and atmosphere effects, and the clouds from his Terraforming project (MIT). The picture of Humble Abode is from the game. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>
