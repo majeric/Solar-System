@@ -215,6 +215,14 @@ top. Order is by priority (the user can move anything up). Done items move to th
     Assets/CC0Assets. Check each pack we use (Ultimate Nature, Animal packs, etc.) against the licence it was
     downloaded under and note it in docs; if any is QAL, decide whether that is acceptable for a public repo.
 
+- **Remove the player's unused bodies (Lague's astronaut, and the Meshy one)** (2026-10-02): 2026-10-02: the player
+  now wears Quaternius's Astronaut (Assets/CC0Assets/Astronaut by Quaternius, controller
+  Assets/Graphics/Models/Spacesuit.controller). Left unused: Sebastian Lague's Astronaut.fbx, Astronaut_Humanoid.fbx,
+  Astronaut.controller and the Astronaut Mat folder, and Player_Meshy.prefab with Astronaut_Meshy.controller and .mat
+  (Meshy is an AI model generator, against the art rule). Ask Majeric before deleting. 2026-10-02: Majeric asked to
+  get rid of every Meshy reference: Player_Meshy.prefab, Astronaut_Meshy.controller and .mat, and the empty ai.meshy
+  and MeshyImports folders deleted (nothing used them). Lague's astronaut files remain.
+
 ### Geometry Nodes
 
 The node graph system, the landscape test scene and the decoration it will drive (Fair Weather, Humble Abode).
@@ -426,7 +434,10 @@ The node graph system, the landscape test scene and the decoration it will drive
   (Temp/city-reference.webp, 2026-10-01): white-and-blue curved terraced towers overflowing with planting, a needle
   and a ribbed glass dome as heroes, a fountain plaza at the heart, red cycle lanes beside the walks, a cyan tram on a
   ring, skywalks between towers, solar panels and pergolas on roofs, vines down the facades, wind turbines, trees
-  everywhere. Pieces as children.
+  everywhere. Pieces as children. 2026-10-02: the core had lost every building (the needle too): with the spokes
+  widened to 9.5 m corridors, its 30 x 28 m plots no longer fitted between them inside 60 m. The core now reaches 75 m
+  (LandscapeMap.Label); the needle and two disc towers are back. The core still holds only three buildings. Awaiting
+  Majeric's look.
   - **land-city-greenery. Planting on and round the buildings** (2026-10-01): Vines down the facades, shrubs and
     flowers on every terrace edge and roof, blossom trees (pink, white) among the street trees, planters in the
     plazas; far denser than now. *2026-10-02:* Graphs ready for wiring: City/Facade Vines (Curve = a roof or balcony

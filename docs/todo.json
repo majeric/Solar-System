@@ -707,8 +707,14 @@
           "project": "geometry-nodes",
           "requestedBy": "Majeric",
           "date": "2026-10-01",
-          "updated": "2026-10-01",
+          "updated": "2026-10-02",
           "body": "Majeric's city target (Temp/city-reference.webp, 2026-10-01): white-and-blue curved terraced towers overflowing with planting, a needle and a ribbed glass dome as heroes, a fountain plaza at the heart, red cycle lanes beside the walks, a cyan tram on a ring, skywalks between towers, solar panels and pergolas on roofs, vines down the facades, wind turbines, trees everywhere. Pieces as children.",
+          "notes": [
+            {
+              "date": "2026-10-02",
+              "text": "2026-10-02: the core had lost every building (the needle too): with the spokes widened to 9.5 m corridors, its 30 x 28 m plots no longer fitted between them inside 60 m. The core now reaches 75 m (LandscapeMap.Label); the needle and two disc towers are back. The core still holds only three buildings. Awaiting Majeric's look."
+            }
+          ],
           "children": [
             {
               "id": "land-city-greenery",
@@ -896,6 +902,20 @@
           "requestedBy": "Majeric",
           "date": "2026-10-02",
           "body": "Majeric (2026-10-02): where paths intersect, what does it look like? A tram track crossing a path still needs its rails, and the path must be integrated: rails set into the path's paving, the deck continuous, no overlapping decks or z-fighting; path-path junctions merge into one paved patch; cycle lanes stop or cross with markings. Needs the network (gn-way-network) to find crossings (curve-curve intersections with both kinds), then a Junction node that builds each crossing by kinds. Test: at every tram-path crossing there are rails and one deck."
+        },
+        {
+          "id": "player-old-bodies",
+          "title": "Remove the player's unused bodies (Lague's astronaut, and the Meshy one)",
+          "status": "todo",
+          "date": "2026-10-02",
+          "updated": "2026-10-02",
+          "body": "2026-10-02: the player now wears Quaternius's Astronaut (Assets/CC0Assets/Astronaut by Quaternius, controller Assets/Graphics/Models/Spacesuit.controller). Left unused: Sebastian Lague's Astronaut.fbx, Astronaut_Humanoid.fbx, Astronaut.controller and the Astronaut Mat folder, and Player_Meshy.prefab with Astronaut_Meshy.controller and .mat (Meshy is an AI model generator, against the art rule). Ask Majeric before deleting.",
+          "notes": [
+            {
+              "date": "2026-10-02",
+              "text": "2026-10-02: Majeric asked to get rid of every Meshy reference: Player_Meshy.prefab, Astronaut_Meshy.controller and .mat, and the empty ai.meshy and MeshyImports folders deleted (nothing used them). Lague's astronaut files remain."
+            }
+          ]
         }
       ]
     },

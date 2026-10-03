@@ -99,7 +99,9 @@ namespace GeometryNodes.Editor
 			var placed = b.Node("Utility/Boolean Math").From(here, "Is", "A").From(outside, "Result", "B");
 			var ours = b.Node("Utility/Boolean Math").From(placed, "Result", "A").From(band, "Result", "B");
 			var mine = b.Node("Geometry/Separate Geometry").Setting("Domain", "Face").From(plots, "Plots", "Geometry").From(ours, "Result", "Selection").Label("Its own plots");
-			var myCentres = b.Node("Geometry/Separate Geometry").Setting("Domain", "Point").From(plots, "Centres", "Geometry").From(here, "Is", "Selection");
+			// The hero comes from the plots kept (off the square, in its blocks), not every plot laid out: the nearest
+			// centre of a refused plot left the city without its needle (2026-10-02)
+			var myCentres = b.Node("Geometry/Separate Geometry").Setting("Domain", "Point").From(plots, "Centres", "Geometry").From(ours, "Result", "Selection");
 
 			// The hero: the plot nearest the centre
 			var away = b.Node("Utility/Vector Math").Setting("Operation", "Distance").From(b.Node("Input/Position"), "Position", "A").FromInput("Centre", "B");

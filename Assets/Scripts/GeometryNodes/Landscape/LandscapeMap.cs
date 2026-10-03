@@ -238,7 +238,8 @@ namespace GeometryNodes
 		{
 			float D(Vector2 c) => Vector2.Distance(site, c);
 			var dCity = D(CityCentre);
-			if (dCity < 60) return Biome.CityCore;
+			// 75, not 60: since the spokes became 9.5 m corridors, the core's 30 m plots only fit between them this far out
+			if (dCity < 75) return Biome.CityCore;
 			if (dCity < 150) return GeoRandom.Value(id, 7) < 0.18f ? Biome.CityPark : Biome.CityDistrict;
 			if (dCity < 215) return Biome.Suburb;
 			if (D(TownCentre) < 75) return Biome.TownCentre;
