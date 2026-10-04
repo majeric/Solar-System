@@ -11,7 +11,7 @@
     --fe-tint-strong: rgba(92, 217, 179, 0.22);
     --fe-text: rgb(158, 242, 209);
     --fe-text-soft: rgba(158, 242, 209, 0.72);
-    --fe-text-faint: rgba(158, 242, 209, 0.42);
+    --fe-text-faint: rgba(158, 242, 209, 0.66);
     --fe-warning: rgb(242, 158, 38);
     --fe-warning-soft: rgba(242, 158, 38, 0.5);
     --fe-glass: rgba(5, 13, 15, 0.8);
@@ -169,10 +169,42 @@
     color: var(--fe-warning);
 }
 
+/* Key hints: a key cap and its action, drawn as the in-game prompts are (GameOverlay.uss). Loose at the foot of the
+   home screen; inside the panels' footers elsewhere */
 .fe-keys {
     position: absolute;
     bottom: 60px;
-    right: 90px;
+    right: 64px;
+    flex-direction: row;
+    align-items: center;
+}
+
+.fe-keys--inline {
+    position: relative;
+    bottom: auto;
+    right: auto;
+}
+
+.fe-hint-group {
+    flex-direction: row;
+    align-items: center;
+    margin-right: 26px;
+}
+
+.fe-key {
+    min-width: 30px;
+    height: 30px;
+    margin: 0 8px 0 0;
+    padding: 0 8px;
+    border-width: 1px;
+    border-bottom-width: 3px;
+    border-color: var(--fe-line-soft);
+    border-radius: 4px;
+    background-color: var(--fe-tint);
+    color: var(--fe-text-soft);
+    font-size: 16px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
 }
 
 /* ------------------------------------------------------------------ corner brackets (the HUD's Brackets) */
@@ -181,6 +213,16 @@
     width: 22px;
     height: 22px;
     border-color: var(--fe-line);
+    transition-property: width, height;
+    transition-duration: 0.4s, 0.4s;
+    transition-delay: 0.1s, 0.1s;
+    transition-timing-function: ease-out, ease-out;
+}
+
+/* Drawn in from the corners as the screen enters (fe-enter comes off a moment after the screen is added) */
+.fe-enter .fe-bracket {
+    width: 0;
+    height: 0;
 }
 
 .fe-bracket--tl { left: -1px; top: -1px; border-left-width: 2px; border-top-width: 2px; }
@@ -214,18 +256,81 @@
     padding: 30px 38px 30px 38px;
 }
 
+.fe-panel--wide {
+    width: 900px;
+}
+
+/* Every panel reads the same way: a header (the title, with a short status tag at the right), the body, and a footer
+   (key hints at the left, the actions at the right) */
+.fe-panel__header {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding-bottom: 8px;
+    margin-bottom: 6px;
+    border-bottom-width: 1px;
+    border-color: var(--fe-line-soft);
+}
+
 .fe-panel__title {
     font-size: 34px;
     letter-spacing: 12px;
     -unity-font-style: bold;
     color: var(--fe-line);
     text-shadow: 0 0 10px rgba(102, 255, 217, 0.5);
-    margin: 0 0 4px 0;
+    margin: 0;
+    padding: 0;
+}
+
+.fe-panel__tag {
+    font-size: 16px;
+    letter-spacing: 3px;
+    color: var(--fe-dim);
+    margin: 0 0 6px 20px;
     padding: 0;
 }
 
 .fe-panel__subtitle {
-    margin-bottom: 18px;
+    margin: 8px 0 10px 0;
+}
+
+.fe-panel__note {
+    margin: 6px 12px 0 12px;
+    font-size: 16px;
+}
+
+.fe-panel__footer {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 24px;
+    padding-top: 14px;
+    border-top-width: 1px;
+    border-color: var(--fe-tint-strong);
+}
+
+.fe-panel__actions {
+    flex-direction: row;
+    justify-content: flex-end;
+}
+
+/* A bright line that sweeps down the panel as it materialises (added to every panel by Frontend.Open) */
+.fe-scan {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 2px;
+    background-color: var(--fe-line);
+    opacity: 0;
+    transition-property: top, opacity;
+    transition-duration: 0.55s, 0.55s;
+    transition-timing-function: ease-in-out, ease-in;
+}
+
+.fe-enter .fe-scan {
+    top: 0%;
+    opacity: 0.9;
 }
 
 .fe-section {
@@ -349,14 +454,27 @@
 /* Smoked glass behind the title, so it reads over the brightest picture (the sun) */
 .fe-splash .fe-title-block {
     background-color: rgba(2, 7, 9, 0.55);
-}
-
-.fe-splash .fe-title-block {
     opacity: 0;
     scale: 0.96 0.96;
     transition-property: opacity, scale;
-    transition-duration: 1.6s, 2.4s;
+    transition-duration: 0.9s, 2.4s;
     transition-timing-function: ease-in-out, ease-out;
+}
+
+/* The letters arrive one by one (each has its own delay, set by Frontend.SpaceLetters), then the subtitle */
+.fe-splash .fe-letter {
+    opacity: 0;
+    translate: 0 14px;
+    transition-property: opacity, translate;
+    transition-duration: 0.7s, 0.7s;
+    transition-timing-function: ease-out, ease-out;
+}
+
+.fe-splash .fe-subtitle {
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.9s;
+    transition-delay: 1.1s;
 }
 
 .fe-splash .fe-title-rule {
@@ -374,6 +492,15 @@
 
 .fe-splash--shown .fe-title-rule {
     width: 720px;
+}
+
+.fe-splash--shown .fe-letter {
+    opacity: 1;
+    translate: 0 0;
+}
+
+.fe-splash--shown .fe-subtitle {
+    opacity: 1;
 }
 
 .fe-splash__hint {
@@ -438,6 +565,8 @@
 .fe-loading__tip {
     margin-top: 22px;
     -unity-text-align: upper-left;
+    transition-property: opacity;
+    transition-duration: 0.4s;
 }
 
 .fe-root .fe-progress {
@@ -474,7 +603,7 @@
 /* ------------------------------------------------------------------ home */
 .fe-home__column {
     position: absolute;
-    left: 150px;
+    left: 7%;
     top: 0;
     bottom: 0;
     justify-content: center;
@@ -486,26 +615,67 @@
 }
 
 .fe-title-block--left .fe-title {
-    font-size: 128px;
-    letter-spacing: 36px;
+    font-size: 76px;
+    letter-spacing: 12px;
     -unity-text-align: middle-left;
     padding: 0;
 }
 
 .fe-title-block--left .fe-subtitle {
-    font-size: 34px;
-    letter-spacing: 22px;
+    font-size: 21px;
+    letter-spacing: 7px;
     -unity-text-align: middle-left;
     padding: 0;
 }
 
 .fe-title-block--left .fe-title-rule {
-    width: 620px;
+    width: 560px;
 }
 
-.fe-home__progress {
-    margin-top: 26px;
-    letter-spacing: 1px;
+/* The mission readout under the menu: each stat a small labelled block; the cats as a row of pips, lit when rescued */
+.fe-stats {
+    flex-direction: row;
+    margin-top: 30px;
+    padding-left: 22px;
+}
+
+.fe-stat {
+    margin-right: 56px;
+}
+
+.fe-stat__label {
+    font-size: 15px;
+    letter-spacing: 4px;
+    color: var(--fe-dim);
+    margin: 0 0 6px 0;
+    padding: 0;
+}
+
+.fe-stat__value {
+    font-size: 28px;
+    color: var(--fe-text);
+    text-shadow: 0 0 8px rgba(102, 255, 217, 0.45);
+    margin: 0;
+    padding: 0;
+}
+
+.fe-pips {
+    flex-direction: row;
+    margin-top: 8px;
+}
+
+.fe-pip {
+    width: 14px;
+    height: 14px;
+    margin-right: 6px;
+    border-width: 1px;
+    border-color: var(--fe-line-soft);
+    background-color: rgba(0, 0, 0, 0.3);
+}
+
+.fe-pip--lit {
+    border-color: var(--fe-text);
+    background-color: var(--fe-line);
 }
 
 /* ------------------------------------------------------------------ pause */
@@ -514,10 +684,6 @@
 }
 
 /* ------------------------------------------------------------------ settings */
-.fe-settings {
-    width: 900px;
-}
-
 .fe-row {
     flex-direction: row;
     align-items: center;
@@ -642,24 +808,50 @@
     border-color: var(--fe-line);
 }
 
-.fe-settings__note {
-    margin: 6px 12px 0 12px;
-    font-size: 16px;
-}
-
-/* A player in the multiplayer lobby */
+/* A player in the multiplayer lobby: name, role and state in columns, the left edge in their suit's colour */
 .fe-mp__member {
-    font-size: 24px;
-    color: var(--fe-text);
-    margin: 0;
+    flex-direction: row;
+    align-items: center;
+    margin: 0 0 4px 0;
     padding: 8px 12px;
     border-left-width: 2px;
     border-color: var(--fe-line-soft);
-    margin-bottom: 4px;
+    background-color: rgba(0, 0, 0, 0.2);
 }
 
 .fe-mp__member--ready {
     border-color: var(--fe-line);
+}
+
+.fe-mp__member-name {
+    flex-grow: 1;
+    font-size: 24px;
+    color: var(--fe-text);
+    margin: 0;
+    padding: 0;
+}
+
+.fe-mp__member-role {
+    min-width: 200px;
+    font-size: 20px;
+    color: var(--fe-text-soft);
+    margin: 0;
+    padding: 0;
+}
+
+.fe-mp__member-state {
+    min-width: 100px;
+    font-size: 15px;
+    letter-spacing: 3px;
+    color: var(--fe-text-faint);
+    -unity-text-align: middle-right;
+    margin: 0;
+    padding: 0;
+}
+
+.fe-mp__member--ready .fe-mp__member-state {
+    color: var(--fe-line);
+    text-shadow: 0 0 8px rgba(102, 255, 217, 0.6);
 }
 
 /* Suit colours: a row of square swatches, mine outlined */
@@ -735,12 +927,6 @@
     -unity-font-style: italic;
 }
 
-.fe-settings__footer {
-    flex-direction: row;
-    justify-content: flex-end;
-    margin-top: 24px;
-}
-
 /* ------------------------------------------------------------------ confirmation dialog */
 .fe-modal {
     background-color: rgba(0, 3, 6, 0.62);
@@ -768,13 +954,12 @@
     font-size: 24px;
     color: var(--fe-text);
     white-space: normal;
-    margin: 0 0 26px 0;
+    margin: 10px 0 0 0;
     padding: 0;
 }
 
-.fe-dialog__buttons {
-    flex-direction: row;
-    justify-content: flex-end;
+.fe-dialog .fe-panel__header {
+    border-color: var(--fe-warning-soft);
 }
 
 /* ------------------------------------------------------------------ notice */
@@ -816,10 +1001,107 @@
 }
 
 .fe-title-block--left .fe-letter {
-    margin-right: 36px;
+    margin-right: 12px;
 }
 
 .fe-letter--last,
 .fe-title-block--left .fe-letter--last {
     margin-right: 0;
 }
+
+/* Expedition console: a shared reading order, with one clear primary action. */
+.fe-eyebrow {
+    font-size: 16px;
+    letter-spacing: 3px;
+    color: var(--fe-line);
+    margin: 0 0 16px 0;
+    padding: 0;
+}
+.fe-home__column { width: 690px; top: 12%; bottom: 12%; padding: 26px; background-color: rgba(3, 13, 20, 0.82); border-left-width: 1px; border-color: var(--fe-line-soft); }
+.fe-home__column .fe-button { min-width: 0; }
+.fe-home__column .fe-menu { margin: 0; }
+.fe-home__column .fe-button--two-line { padding-top: 15px; padding-bottom: 15px; }
+.fe-home__utilities { flex-direction: row; margin-top: 22px; }
+.fe-home__utilities .fe-button { margin-left: 0; margin-right: 14px; font-size: 20px; min-width: 170px; }
+.fe-root .fe-button--primary {
+    border-left-width: 3px;
+    border-color: var(--fe-line);
+    background-color: rgba(92, 217, 179, 0.17);
+    color: var(--fe-text);
+}
+.fe-root .fe-button--primary .fe-button__text { color: var(--fe-text); -unity-font-style: bold; }
+.fe-root .fe-button--primary:hover, .fe-root .fe-button--primary:focus { background-color: rgba(92, 217, 179, 0.28); }
+.fe-button__note { white-space: normal; }
+.fe-root .fe-button:focus { border-top-width: 1px; border-bottom-width: 1px; }
+.fe-stats { margin-top: 24px; padding-top: 20px; border-top-width: 1px; border-color: var(--fe-line-soft); }
+.fe-stat__label, .fe-panel__tag, .fe-section { color: var(--fe-text-soft); }
+.fe-discovery {
+    position: absolute;
+    right: 7%;
+    top: 20%;
+    width: 440px;
+    padding: 26px 30px;
+    background-color: rgba(3, 13, 20, 0.76);
+}
+.fe-orbit { height: 260px; flex-shrink: 0; }
+.fe-discovery__title { font-size: 32px; margin: 12px 0; padding: 0; color: var(--fe-text); }
+.fe-discovery__copy { font-size: 21px; white-space: normal; color: var(--fe-text-soft); margin: 0; padding: 0; }
+.fe-discovery__footer { font-size: 12px; letter-spacing: 1px; color: var(--fe-line); margin: 24px 0 0 0; padding: 14px 0 0 0; border-top-width: 1px; border-color: var(--fe-line-soft); }
+.fe-panel { max-width: 92%; max-height: 88%; }
+.fe-panel--wide { width: 1000px; }
+.fe-panel--scrollable { height: 880px; }
+.fe-panel__header, .fe-panel__footer { flex-shrink: 0; }
+.fe-panel__header { align-items: flex-start; }
+.fe-panel__title { letter-spacing: 5px; flex-shrink: 0; }
+.fe-panel__tag { flex-shrink: 1; white-space: normal; -unity-text-align: middle-right; font-size: 14px; letter-spacing: 1px; }
+.fe-content-scroll { flex-grow: 1; flex-shrink: 1; min-height: 0; }
+.fe-content-scroll .unity-scroll-view__content-container { padding-right: 12px; }
+.fe-section { letter-spacing: 2px; }
+.fe-root .fe-row--half .fe-field .unity-base-field__label { min-width: 104px; font-size: 21px; }
+.fe-root .fe-row--half .fe-readout { min-width: 58px; font-size: 19px; }
+.fe-root .fe-field .unity-base-slider__input { min-width: 80px; }
+.fe-root .fe-mp__role { min-width: 0; margin: 4px 1%; }
+.fe-mp__swatches { flex-wrap: wrap; }
+.fe-mp__swatch { margin-bottom: 8px; }
+.fe-mp__buttons { flex-wrap: wrap; }
+.fe-panel__actions { flex-wrap: wrap; flex-shrink: 0; }
+.fe-panel__actions .fe-button { min-width: 130px; font-size: 22px; white-space: normal; }
+.fe-dialog { width: 780px; }
+.fe-pause { width: 680px; min-width: 0; }
+.fe-pause .fe-button { min-width: 0; }
+.fe-pause .fe-panel__header { flex-direction: column; }
+.fe-pause .fe-panel__tag { margin: 8px 0 0 0; -unity-text-align: middle-left; }
+.fe-loading__status { flex-shrink: 1; white-space: normal; margin-right: 64px; }
+.fe-notice { bottom: 30px; left: 10%; right: 10%; white-space: normal; background-color: rgba(3, 13, 20, 0.94); padding: 8px 18px; }
+/* Narrow windows keep the controls large and let secondary artwork step aside. */
+.fe-narrow .fe-discovery { display: none; }
+.fe-narrow .fe-home__column { left: 8%; width: 84%; }
+.fe-narrow .fe-title-block--left .fe-title { font-size: 58px; }
+.fe-narrow .fe-title-block--left .fe-letter { margin-right: 6px; }
+.fe-narrow .fe-title-block--left .fe-letter--last { margin-right: 0; }
+.fe-narrow .fe-panel__footer { flex-wrap: wrap; }
+.fe-narrow .fe-row-pair { flex-direction: column; }
+.fe-narrow .fe-row--half { flex-basis: auto; }
+.fe-narrow .fe-panel__header { flex-direction: column; }
+.fe-narrow .fe-panel__tag { margin: 8px 0 0 0; }
+.fe-narrow .fe-keys { bottom: 40px; right: 40px; }
+.fe-narrow .fe-keys--inline { bottom: auto; right: auto; }
+
+.fe-mp--choice .fe-panel--scrollable { height: 450px; }
+.fe-dialog .fe-panel__footer { flex-direction: column; align-items: stretch; }
+.fe-dialog .fe-panel__actions { width: 100%; margin-top: 14px; }
+.fe-dialog .fe-panel__actions .fe-button { margin-top: 4px; }
+.fe-root .unity-scroller--vertical { width: 14px; margin-left: 6px; }
+.fe-root .unity-scroller--vertical .unity-scroller__low-button,
+.fe-root .unity-scroller--vertical .unity-scroller__high-button { display: none; }
+.fe-root .unity-scroller .unity-base-slider__tracker { background-color: var(--fe-tint); border-width: 0; }
+.fe-root .unity-scroller .unity-base-slider__dragger { background-color: var(--fe-line-soft); border-width: 0; border-radius: 0; }
+.fe-root .unity-scroller .unity-base-slider__dragger:hover { background-color: var(--fe-line); }
+.fe-root .unity-scroller .unity-base-slider__dragger-border { border-width: 0; background-color: rgba(0,0,0,0); }
+.fe-root .fe-button { border-top-width: 1px; border-bottom-width: 1px; }
+.fe-narrow .fe-home__column { top: 10%; bottom: 10%; }
+.fe-narrow .fe-title-block--left .fe-title-rule { width: 100%; }
+.fe-narrow .fe-title-block--left .fe-subtitle { font-size: 18px; letter-spacing: 3px; }
+.fe-narrow .fe-title-block .fe-title { font-size: 70px; }
+.fe-narrow .fe-title-block .fe-letter { margin-right: 12px; }
+.fe-narrow .fe-title-block .fe-letter--last { margin-right: 0; }

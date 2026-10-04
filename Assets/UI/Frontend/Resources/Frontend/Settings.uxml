@@ -1,9 +1,13 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="Frontend.uss" />
     <ui:VisualElement name="settings-screen" class="fe-fill fe-centre" picking-mode="Ignore">
-        <ui:VisualElement class="fe-panel fe-settings" picking-mode="Ignore">
-            <ui:Label text="SETTINGS" class="fe-panel__title" picking-mode="Ignore" />
+        <ui:VisualElement class="fe-panel fe-panel--wide fe-panel--scrollable" picking-mode="Ignore">
+            <ui:VisualElement class="fe-panel__header" picking-mode="Ignore">
+                <ui:Label text="SETTINGS" class="fe-panel__title" picking-mode="Ignore" />
+                <ui:Label text="CHANGES APPLY INSTANTLY" class="fe-panel__tag" picking-mode="Ignore" />
+            </ui:VisualElement>
 
+            <ui:ScrollView class="fe-content-scroll" mode="Vertical" horizontal-scroller-visibility="Hidden">
             <ui:Label text="Sound" class="fe-section" picking-mode="Ignore" />
             <!-- Sound: two sliders to a row, so the six fit without the panel outgrowing the screen -->
             <ui:VisualElement class="fe-row-pair" picking-mode="Ignore">
@@ -39,7 +43,7 @@
             <ui:VisualElement class="fe-row">
                 <ui:DropdownField name="microphone" label="Microphone" class="fe-field" />
             </ui:VisualElement>
-            <ui:Label text="Voice chat plays through Windows' default output device: change speakers or headphones there." class="fe-hint fe-settings__note" picking-mode="Ignore" />
+            <ui:Label text="Voice chat plays through Windows' default output device: change speakers or headphones there." class="fe-hint fe-panel__note" picking-mode="Ignore" />
 
             <ui:Label text="Controls" class="fe-section" picking-mode="Ignore" />
             <ui:VisualElement class="fe-row">
@@ -66,16 +70,32 @@
             <ui:VisualElement class="fe-row">
                 <ui:Toggle name="debug-tools" label="Debug tools" class="fe-field" />
             </ui:VisualElement>
-            <ui:Label text="Number keys 1-9 put the ship in orbit round each planet (Shift + number stands you on it), Enter jumps to the locked body, Tab shows the gravity readout, O freezes the astronaut (editor)." class="fe-hint fe-settings__note" picking-mode="Ignore" />
+            <ui:Label text="Number keys 1-9 put the ship in orbit round each planet (Shift + number stands you on it), Enter jumps to the locked body, Tab shows the gravity readout, O freezes the astronaut (editor)." class="fe-hint fe-panel__note" picking-mode="Ignore" />
 
-            <ui:VisualElement class="fe-settings__footer" picking-mode="Ignore">
-                <ui:Button name="back" text="Back" class="fe-button fe-button--compact" />
+            </ui:ScrollView>
+            <ui:VisualElement class="fe-panel__footer" picking-mode="Ignore">
+                <ui:VisualElement class="fe-keys fe-keys--inline" picking-mode="Ignore">
+                    <ui:VisualElement class="fe-hint-group" picking-mode="Ignore">
+                        <ui:Label text="↑↓" class="fe-key" picking-mode="Ignore" />
+                        <ui:Label text="Choose" class="fe-hint" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="fe-hint-group" picking-mode="Ignore">
+                        <ui:Label text="←→" class="fe-key" picking-mode="Ignore" />
+                        <ui:Label text="Adjust" class="fe-hint" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="fe-hint-group" picking-mode="Ignore">
+                        <ui:Label text="Esc" class="fe-key" picking-mode="Ignore" />
+                        <ui:Label text="Back" class="fe-hint" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement class="fe-panel__actions" picking-mode="Ignore">
+                    <ui:Button name="back" text="Back" class="fe-button fe-button--compact" />
+                </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement class="fe-bracket fe-bracket--tl" picking-mode="Ignore" />
             <ui:VisualElement class="fe-bracket fe-bracket--tr" picking-mode="Ignore" />
             <ui:VisualElement class="fe-bracket fe-bracket--bl" picking-mode="Ignore" />
             <ui:VisualElement class="fe-bracket fe-bracket--br" picking-mode="Ignore" />
         </ui:VisualElement>
-        <ui:Label text="Up and down to choose    Left and right to adjust    Esc to go back" class="fe-hint fe-keys" picking-mode="Ignore" />
     </ui:VisualElement>
 </ui:UXML>

@@ -3,17 +3,21 @@
     <!-- One panel, three views (shown one at a time by Frontend.Multiplayer.cs): Host or Join, the friends' lobbies to
          join, and the lobby itself -->
     <ui:VisualElement name="multiplayer-screen" class="fe-fill fe-centre" picking-mode="Ignore">
-        <ui:VisualElement class="fe-panel fe-settings" picking-mode="Ignore">
-            <ui:Label name="mp-title" text="MULTIPLAYER" class="fe-panel__title" picking-mode="Ignore" />
+        <ui:VisualElement class="fe-panel fe-panel--wide fe-panel--scrollable" picking-mode="Ignore">
+            <ui:VisualElement class="fe-panel__header" picking-mode="Ignore">
+                <ui:Label name="mp-title" text="MULTIPLAYER" class="fe-panel__title" picking-mode="Ignore" />
+                <ui:Label name="mp-tag" class="fe-panel__tag" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:ScrollView class="fe-content-scroll" mode="Vertical" horizontal-scroller-visibility="Hidden">
             <ui:Label name="mp-status" class="fe-hint fe-panel__subtitle" picking-mode="Ignore" />
 
             <ui:VisualElement name="mp-choice" class="fe-menu" picking-mode="Ignore">
                 <ui:Button name="mp-host" class="fe-button fe-button--two-line">
-                    <ui:Label text="Host" class="fe-button__text" picking-mode="Ignore" />
+                    <ui:Label text="Captain a crew" class="fe-button__text" picking-mode="Ignore" />
                     <ui:Label text="Open a lobby and invite friends through Steam" class="fe-button__note" picking-mode="Ignore" />
                 </ui:Button>
                 <ui:Button name="mp-join" class="fe-button fe-button--two-line">
-                    <ui:Label text="Join" class="fe-button__text" picking-mode="Ignore" />
+                    <ui:Label text="Join an expedition" class="fe-button__text" picking-mode="Ignore" />
                     <ui:Label text="A friend's lobby, or a host's address" class="fe-button__note" picking-mode="Ignore" />
                 </ui:Button>
             </ui:VisualElement>
@@ -28,37 +32,54 @@
                     <ui:TextField name="mp-address" label="Host's IP address" value="localhost" class="fe-field" />
                 </ui:VisualElement>
                 <ui:Button name="mp-join-address" text="Join by address" class="fe-button fe-button--compact" />
-                <ui:Label text="Friends accept an invite in Steam to come straight here. Games hosted on this PC or your network appear by themselves; by address reaches any other." class="fe-hint fe-settings__note" picking-mode="Ignore" />
+                <ui:Label text="Friends accept an invite in Steam to come straight here. Games hosted on this PC or your network appear by themselves; by address reaches any other." class="fe-hint fe-panel__note" picking-mode="Ignore" />
             </ui:VisualElement>
 
             <ui:VisualElement name="mp-lobby-view" picking-mode="Ignore">
-                <ui:Label text="Players" class="fe-section" picking-mode="Ignore" />
+                <ui:Label text="Your crew" class="fe-section" picking-mode="Ignore" />
                 <ui:VisualElement name="mp-members" picking-mode="Ignore" />
                 <ui:Label text="Your suit's colour" class="fe-section" picking-mode="Ignore" />
                 <ui:VisualElement name="mp-colours" class="fe-mp__swatches" picking-mode="Ignore" />
-                <ui:Label text="Your role: where you start, at its console (click yours again to give it up)" class="fe-section" picking-mode="Ignore" />
+                <ui:Label text="Choose your station" class="fe-section" picking-mode="Ignore" />
+                <ui:Label text="Start at your station. Select it again to release it." class="fe-hint" picking-mode="Ignore" />
                 <ui:VisualElement name="mp-roles" class="fe-mp__roles" picking-mode="Ignore" />
                 <ui:VisualElement class="fe-mp__buttons" picking-mode="Ignore">
                     <ui:Button name="mp-ready" text="Ready" class="fe-button fe-button--compact" />
                     <ui:Button name="mp-invite" text="Invite friends" class="fe-button fe-button--compact" />
-                    <ui:Button name="mp-launch" text="Launch" class="fe-button fe-button--compact" />
+                    <ui:Button name="mp-launch" text="Launch" class="fe-button fe-button--compact fe-button--primary" />
                 </ui:VisualElement>
                 <ui:Label text="Messages" class="fe-section" picking-mode="Ignore" />
                 <ui:ScrollView name="mp-board" class="fe-mp__board" />
                 <ui:VisualElement class="fe-row">
                     <ui:TextField name="mp-say" label="Say" max-length="200" class="fe-field" />
                 </ui:VisualElement>
-                <ui:Label name="mp-invite-note" text="In the editor the Steam overlay is off: invite from the Steam friends list (right-click a friend, Invite to Game)." class="fe-hint fe-settings__note" picking-mode="Ignore" />
+                <ui:Label name="mp-invite-note" text="In the editor the Steam overlay is off: invite from the Steam friends list (right-click a friend, Invite to Game)." class="fe-hint fe-panel__note" picking-mode="Ignore" />
             </ui:VisualElement>
 
-            <ui:VisualElement class="fe-settings__footer" picking-mode="Ignore">
-                <ui:Button name="mp-back" text="Back" class="fe-button fe-button--compact" />
+            </ui:ScrollView>
+            <ui:VisualElement class="fe-panel__footer" picking-mode="Ignore">
+                <ui:VisualElement class="fe-keys fe-keys--inline" picking-mode="Ignore">
+                    <ui:VisualElement class="fe-hint-group" picking-mode="Ignore">
+                        <ui:Label text="↑↓" class="fe-key" picking-mode="Ignore" />
+                        <ui:Label text="Choose" class="fe-hint" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="fe-hint-group" picking-mode="Ignore">
+                        <ui:Label text="Enter" class="fe-key" picking-mode="Ignore" />
+                        <ui:Label text="Select" class="fe-hint" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="fe-hint-group" picking-mode="Ignore">
+                        <ui:Label text="Esc" class="fe-key" picking-mode="Ignore" />
+                        <ui:Label name="mp-esc-hint" text="Back" class="fe-hint" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement class="fe-panel__actions" picking-mode="Ignore">
+                    <ui:Button name="mp-back" text="Back" class="fe-button fe-button--compact" />
+                </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement class="fe-bracket fe-bracket--tl" picking-mode="Ignore" />
             <ui:VisualElement class="fe-bracket fe-bracket--tr" picking-mode="Ignore" />
             <ui:VisualElement class="fe-bracket fe-bracket--bl" picking-mode="Ignore" />
             <ui:VisualElement class="fe-bracket fe-bracket--br" picking-mode="Ignore" />
         </ui:VisualElement>
-        <ui:Label text="Arrow keys or mouse to choose    Enter to select    Esc to go back" class="fe-hint fe-keys" picking-mode="Ignore" />
     </ui:VisualElement>
 </ui:UXML>

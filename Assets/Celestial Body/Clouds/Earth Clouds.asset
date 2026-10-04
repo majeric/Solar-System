@@ -40,6 +40,6 @@ MonoBehaviour:
   baseBrightness: 0.245
   phaseFactor: 0.595
   windSpeed: 0.002
-  numStepsMain: 32
+  numStepsMain: 44
   numStepsLight: 5
   rayOffsetStrength: 1

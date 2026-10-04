@@ -1,19 +1,21 @@
 using UnityEngine;
 
-/// A seat in the ship's cabin other than the pilot's: the telescope, communications and engineering stations. Its
+/// A seat in the ship's cabin other than the pilot's: the telescope (which also handles communications), navigation and
+/// engineering stations. (Navigation was the communications station: its geometry keeps the name Comms.) Its
 /// trigger zone offers the seat; sitting puts the camera at the seat point (facing the console) and switches the
 /// astronaut off, as piloting does; F again stands up behind the seat. What each station does comes later (the
 /// upgrades are puzzle rewards); for now they are seats with a view of their consoles.
 public class ShipStation : Interactable
 {
-	public enum Kind { Telescope, Communications, Engineering }
+	// Navigation keeps the communications station's value (1), so scenes and prefabs keep their stations
+	public enum Kind { Telescope, Navigation, Engineering }
 
 	public Kind kind;
 	[Tooltip("The seated camera's position and facing")]
 	public Transform seatPoint;
 	public Ship ship;
 
-	public string Name => kind == Kind.Communications ? "communications" : kind.ToString().ToLower();
+	public string Name => kind.ToString().ToLower();
 
 	private void Awake()
 	{

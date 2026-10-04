@@ -85,7 +85,7 @@ public class GameOverlay : MonoBehaviour
 	{
 		if (_prompt == null) return;
 		// Hidden under the menus (the world is paused behind them)
-		var shown = Time.unscaledTime < _promptUntil && Time.timeScale > 0;
+		var shown = Time.unscaledTime < _promptUntil && Time.timeScale > 0 && !Hud.ScreenClear;
 		_prompt.EnableInClassList("go-prompt--shown", shown);
 	}
 }

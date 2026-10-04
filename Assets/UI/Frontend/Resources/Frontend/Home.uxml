@@ -9,22 +9,64 @@
         </ui:VisualElement>
         <ui:VisualElement class="fe-home__column" picking-mode="Ignore">
             <ui:VisualElement class="fe-title-block fe-title-block--left" picking-mode="Ignore">
+                <ui:Label text="YOUR NEXT GREAT UNKNOWN" class="fe-eyebrow" picking-mode="Ignore" />
                 <ui:Label text="HELIOPAUSE" class="fe-title" picking-mode="Ignore" />
                 <ui:VisualElement class="fe-title-rule" picking-mode="Ignore" />
                 <ui:Label text="ESCAPE THE SOLAR SYSTEM" class="fe-subtitle" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement class="fe-menu" picking-mode="Ignore">
                 <ui:Button name="continue" class="fe-button fe-button--two-line">
-                    <ui:Label text="Continue" class="fe-button__text" picking-mode="Ignore" />
+                    <ui:Label text="Continue expedition" class="fe-button__text" picking-mode="Ignore" />
                     <ui:Label name="continue-note" class="fe-button__note" picking-mode="Ignore" />
                 </ui:Button>
-                <ui:Button name="new-game" text="New game" class="fe-button" />
-                <ui:Button name="multiplayer" text="Multiplayer" class="fe-button" />
-                <ui:Button name="settings" text="Settings" class="fe-button" />
-                <ui:Button name="quit" text="Quit" class="fe-button" />
+                <ui:Button name="new-game" class="fe-button fe-button--two-line">
+                    <ui:Label text="New expedition" class="fe-button__text" picking-mode="Ignore" />
+                    <ui:Label text="A fresh start among the stars" class="fe-button__note" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:Button name="multiplayer" class="fe-button fe-button--two-line">
+                    <ui:Label text="Explore together" class="fe-button__text" picking-mode="Ignore" />
+                    <ui:Label text="Multiplayer · one ship, a shared adventure" class="fe-button__note" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:VisualElement class="fe-home__utilities" picking-mode="Ignore">
+                    <ui:Button name="settings" text="Settings" class="fe-button fe-button--compact" />
+                    <ui:Button name="quit" text="Quit game" class="fe-button fe-button--compact" />
+                </ui:VisualElement>
             </ui:VisualElement>
-            <ui:Label name="progress" class="fe-hint fe-home__progress" picking-mode="Ignore" />
+            <!-- The mission readout: how the rescue and the charting are going (filled by Frontend.ShowHome) -->
+            <ui:VisualElement class="fe-stats" picking-mode="Ignore">
+                <ui:VisualElement class="fe-stat" picking-mode="Ignore">
+                    <ui:Label text="CATS RESCUED" class="fe-stat__label" picking-mode="Ignore" />
+                    <ui:Label name="cats" class="fe-stat__value" picking-mode="Ignore" />
+                    <ui:VisualElement name="cat-pips" class="fe-pips" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement class="fe-stat" picking-mode="Ignore">
+                    <ui:Label text="BODIES CHARTED" class="fe-stat__label" picking-mode="Ignore" />
+                    <ui:Label name="charted" class="fe-stat__value" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
         </ui:VisualElement>
-        <ui:Label text="Arrow keys or mouse to choose    Enter to select    Esc to go back" class="fe-hint fe-keys" picking-mode="Ignore" />
+        <ui:VisualElement class="fe-discovery fe-panel" picking-mode="Ignore">
+            <ui:Label text="THE SOLAR SYSTEM IS WAITING" class="fe-eyebrow" picking-mode="Ignore" />
+            <ui:VisualElement name="orbit-display" class="fe-orbit" picking-mode="Ignore" />
+            <ui:Label text="Follow your curiosity." class="fe-discovery__title" picking-mode="Ignore" />
+            <ui:Label text="Chart distant worlds. Wander through forgotten gardens. Bring a few lost cats home." class="fe-discovery__copy" picking-mode="Ignore" />
+            <ui:Label text="FLY  /  DISCOVER  /  FIND YOUR WAY HOME" class="fe-discovery__footer" picking-mode="Ignore" />
+            <ui:VisualElement class="fe-bracket fe-bracket--tl" picking-mode="Ignore" />
+            <ui:VisualElement class="fe-bracket fe-bracket--br" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement class="fe-keys" picking-mode="Ignore">
+            <ui:VisualElement class="fe-hint-group" picking-mode="Ignore">
+                <ui:Label text="↑↓" class="fe-key" picking-mode="Ignore" />
+                <ui:Label text="Choose" class="fe-hint" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement class="fe-hint-group" picking-mode="Ignore">
+                <ui:Label text="Enter" class="fe-key" picking-mode="Ignore" />
+                <ui:Label text="Select" class="fe-hint" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement class="fe-hint-group" picking-mode="Ignore">
+                <ui:Label text="Esc" class="fe-key" picking-mode="Ignore" />
+                <ui:Label text="Quit" class="fe-hint" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

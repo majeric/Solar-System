@@ -21,7 +21,7 @@ public partial class Frontend
 		"F works the ship's controls and its hatch",
 		"The right mouse button fires the grappling hook",
 		"H hides the HUD",
-		"Twelve cats are hiding round the solar system. Walk up to one to take it home"
+		"Lost cats are hiding round the solar system. Walk up to one to take it home"
 	};
 
 	private UIDocument _document;
@@ -65,7 +65,7 @@ public partial class Frontend
 		panelSettings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
 		panelSettings.referenceResolution = new Vector2Int(1920, 1080);
 		panelSettings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
-		panelSettings.match = 1;          // scale with the height, like the HUD
+		panelSettings.match = 0.5f;       // keep menus usable in both wide and tall windows
 		panelSettings.sortingOrder = 100; // over the HUD and the game's own canvases
 
 		var go = new GameObject("Frontend UI");
@@ -89,6 +89,8 @@ public partial class Frontend
 		_dialogs = _root.Q("dialogs");
 		_notice = _root.Q<Label>("notice");
 		BuildBackdrop();
+		_root.RegisterCallback<GeometryChangedEvent>(evt =>
+			_root.EnableInClassList("fe-narrow", evt.newRect.width < 1450));
 
 		// Escape (or a gamepad's cancel) backs out of whatever is open; Escape is also polled in Update for when
 		// nothing has focus, and Escape() takes one press only once
@@ -138,6 +140,7 @@ public partial class Frontend
 			{
 				var letter = new Label(text[i].ToString()) { pickingMode = PickingMode.Ignore };
 				letter.AddToClassList("fe-letter");
+				letter.style.transitionDelay = new List<TimeValue> { new TimeValue(i * 65, TimeUnit.Millisecond) };
 				if (i == text.Length - 1) letter.AddToClassList("fe-letter--last");
 				title.Add(letter);
 			}
@@ -160,6 +163,18 @@ public partial class Frontend
 		screen.AddToClassList("fe-fill");
 		screen.AddToClassList("fe-screen");
 		screen.AddToClassList("fe-enter");
+		foreach (var panel in screen.Query(className: "fe-panel").ToList())
+		{
+			var scan = new VisualElement { pickingMode = PickingMode.Ignore };
+			scan.AddToClassList("fe-scan");
+			panel.Add(scan);
+		}
+		// Keep a keyboard-selected control visible inside long settings and crew lists.
+		screen.RegisterCallback<FocusInEvent>(evt =>
+		{
+			if (evt.target is VisualElement target)
+				target.GetFirstAncestorOfType<ScrollView>()?.ScrollTo(target);
+		});
 		layer.Add(screen);
 		UiSounds.Hook(screen);
 		// A class change only animates once the element has been styled, so it comes off a moment later
@@ -265,9 +280,70 @@ public partial class Frontend
 		// Read from the saved progress: in the menu scene there's no world to ask
 		var cats = PlayerPrefs.GetString(GameSave.CatsKey, "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Length;
 		var charted = PlayerPrefs.GetString(GameSave.ChartsKey, "").Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries).Length;
-		SetText(_base, "progress", $"Cats rescued  {cats} / {CatRescue.Total}        Bodies charted  {charted}");
+		SetText(_base, "cats", $"{cats} / {CatRescue.Total}");
+		SetText(_base, "charted", charted.ToString());
+		var pips = _base.Q("cat-pips");
+		for (var i = 0; pips != null && i < CatRescue.Total; i++)
+		{
+			var pip = new VisualElement { pickingMode = PickingMode.Ignore };
+			pip.AddToClassList("fe-pip");
+			pip.EnableInClassList("fe-pip--lit", i < cats);
+			pips.Add(pip);
+		}
+		(save != null ? continueButton : newGame).AddToClassList("fe-button--primary");
+		_base.Q("orbit-display")?.Add(new ExpeditionOrbit());
 
 		FocusSoon(save != null ? continueButton : newGame);
+	}
+
+	/// An illustrative orbital display; only the visible home screen requests animation frames.
+	private sealed class ExpeditionOrbit : VisualElement
+	{
+		public ExpeditionOrbit()
+		{
+			pickingMode = PickingMode.Ignore;
+			style.flexGrow = 1;
+			generateVisualContent += Draw;
+			schedule.Execute(() =>
+			{
+				if (worldBound.width > 0 && visible && Frontend.Instance && Frontend.Instance.CurrentPage == Page.Home)
+					MarkDirtyRepaint();
+			}).Every(100);
+		}
+
+		private void Draw(MeshGenerationContext context)
+		{
+			var painter = context.painter2D;
+			var centre = contentRect.center;
+			var radius = Mathf.Min(contentRect.width, contentRect.height) * 0.45f;
+			if (radius <= 0) return;
+			painter.lineWidth = 1;
+			for (var ring = 1; ring <= 4; ring++)
+			{
+				var r = radius * ring / 4;
+				painter.strokeColor = new Color(0.36f, 0.85f, 0.7f, 0.32f);
+				painter.BeginPath();
+				painter.Arc(centre, r, 0, 360);
+				painter.Stroke();
+				var angle = ring * 1.8f + Time.unscaledTime * 0.025f / ring;
+				var point = centre + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * r;
+				painter.fillColor = ring == 3 ? new Color(1, 0.7f, 0.32f) : new Color(0.62f, 0.95f, 0.82f);
+				painter.BeginPath();
+				painter.Arc(point, ring == 3 ? 5 : 3, 0, 360);
+				painter.Fill();
+			}
+			painter.fillColor = new Color(1, 0.78f, 0.43f);
+			painter.BeginPath();
+			painter.Arc(centre, 8, 0, 360);
+			painter.Fill();
+			painter.strokeColor = new Color(0.36f, 0.85f, 0.7f, 0.18f);
+			painter.BeginPath();
+			painter.MoveTo(new Vector2(centre.x - radius - 12, centre.y));
+			painter.LineTo(new Vector2(centre.x + radius + 12, centre.y));
+			painter.MoveTo(new Vector2(centre.x, centre.y - radius - 12));
+			painter.LineTo(new Vector2(centre.x, centre.y + radius + 12));
+			painter.Stroke();
+		}
 	}
 
 	// =================================================================== pause

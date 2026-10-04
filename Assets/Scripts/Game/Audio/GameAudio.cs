@@ -298,6 +298,7 @@ public class GameAudio : MonoBehaviour
 		{
 			Missing.Add(path);
 			if (warn) Debug.LogWarning($"GameAudio: no sound at Resources/{path}; it stays silent until one is added");
+			GameConsole.Log("Sound", $"missing: Resources/{path}");
 			return null;
 		}
 
@@ -327,6 +328,7 @@ public class GameAudio : MonoBehaviour
 	public static void PlayUI(AudioClip clip, float volume = 1)
 	{
 		if (!clip || !Instance || !Instance._ui) return;
+		if (GameConsole.Listening) GameConsole.Log("Sound", $"{clip.name}  (interface, volume {volume:F2})");
 		Instance._ui.PlayOneShot(clip, volume * Level(SoundChannel.Ui));
 	}
 
@@ -335,6 +337,7 @@ public class GameAudio : MonoBehaviour
 	public static void Play2D(AudioClip clip, SoundChannel channel = SoundChannel.Voice, float volume = 1)
 	{
 		if (!clip || !Instance || !Instance._flat) return;
+		if (GameConsole.Listening) GameConsole.Log("Sound", $"{clip.name}  ({channel}, flat, volume {volume:F2})");
 		Instance._flat.PlayOneShot(clip, volume * Level(channel));
 	}
 
@@ -343,7 +346,15 @@ public class GameAudio : MonoBehaviour
 	{
 		maxDistance = Mathf.Max(0.5f, maxDistance);
 		var rendered = follow ? follow.position : position;
-		if (_ear.valid && clip.length < ShortSound && (rendered - _ear.rendered).sqrMagnitude > maxDistance * maxDistance) return;
+		var away = _ear.valid ? (rendered - _ear.rendered).magnitude : -1;
+		if (_ear.valid && clip.length < ShortSound && away > maxDistance)
+		{
+			if (GameConsole.Listening) GameConsole.Log("Sound", $"{clip.name}  ({channel}, {away:F0} m away, past its {maxDistance:F0} m: not played)");
+			return;
+		}
+
+		if (GameConsole.Listening)
+			GameConsole.Log("Sound", $"{clip.name}  ({channel}{(follow ? ", at " + follow.name : "")}{(away >= 0 ? $", {away:F1} m away" : "")}, volume {volume:F2})");
 
 		var voice = FreeVoice();
 		voice.busy = true;

@@ -79,7 +79,7 @@ public partial class Lobby
 
 	/// The crew's roles, one console each: the pilot's seat and the three stations (ShipStation.Kind, in order).
 	/// Each is held by one player; with four players, four roles
-	public static readonly string[] Roles = { "Pilot", "Telescope", "Communications", "Engineering" };
+	public static readonly string[] Roles = { "Pilot", "Telescope", "Navigation", "Engineering" };
 
 	/// The role this player had when the host launched (0, the pilot, out of a session): GameSetUp seats them there
 	public static int LaunchedRole { get; private set; }

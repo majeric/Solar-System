@@ -10,6 +10,10 @@ public class Hud : MonoBehaviour
 {
 	public static Hud Instance { get; private set; }
 
+	/// H hides the HUD, and with it everything else drawn over the view (the nav ball, the hologram's labels, the
+	/// prompts), for a clear screen to capture (Majeric, 2026-10-03)
+	public static bool ScreenClear => Instance && !Instance._visible;
+
 	public KeyCode toggleKey = KeyCode.H;
 
 	[Header("Colours")]
@@ -24,8 +28,8 @@ public class Hud : MonoBehaviour
 	private Ship _ship;
 	private CelestialBody _sun;
 	private bool _visible = true;
-	private Autopilot _autopilot;
 	private OrbitTeleport _orbitTeleport;
+	private Ladder _ladder;
 	private NavTarget _aimed;
 	private const float CrewMarkerFrom = 15;
 	private readonly List<NavTarget> _byDistance = new();
@@ -37,8 +41,6 @@ public class Hud : MonoBehaviour
 	[Header("Target lock")]
 	[Tooltip("Tab cycles the lock through the charted bodies and places, nearest first")]
 	public KeyCode cycleKey = KeyCode.Tab;
-	[Tooltip("The ship's telescope, at the telescope station only: the view goes to the telescope on the hull, the mouse aims it, and an unknown body held in the crosshair is charted")]
-	public KeyCode telescopeKey = KeyCode.T;
 	[Tooltip("How many times the telescope magnifies when it comes up")]
 	public float telescopeZoom = 7;
 	[Tooltip("The least and most the mouse wheel zooms the telescope to (times)")]
@@ -85,8 +87,8 @@ public class Hud : MonoBehaviour
 		_ship = FindAnyObjectByType<Ship>();
 		if (_ship)
 		{
-			_autopilot = _ship.GetComponent<Autopilot>();
 			_orbitTeleport = _ship.GetComponent<OrbitTeleport>();
+			_ladder = _ship.GetComponentInChildren<Ladder>(true);
 		}
 		foreach (var body in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
 		{
@@ -117,11 +119,11 @@ public class Hud : MonoBehaviour
 			LockedTarget = null;
 		}
 
-		// The telescope, only at the telescope station (Majeric, 2026-10-03): T raises it, the mouse aims it, the wheel
-		// zooms it a little; leaving the seat (or moving to another) lowers it
+		// The telescope, only at the telescope station (Majeric, 2026-10-03): sitting there is looking through it (no
+		// key), the mouse aims it, the wheel zooms it a little; leaving the seat (or moving to another) lowers it
 		if (AtTelescope && Time.timeScale > 0)
 		{
-			if (Input.GetKeyDown(telescopeKey)) SetTelescope(!_telescope);
+			if (!_telescope) SetTelescope(true);
 			if (_telescope)
 			{
 				var wheel = Input.mouseScrollDelta.y;
@@ -160,7 +162,11 @@ public class Hud : MonoBehaviour
 		}
 	}
 
+	/// The telescope is up (at the telescope station): for the cats it hears (CatRescue)
+	public bool TelescopeRaised => _telescope;
+
 	private bool AtTelescope => _ship && _ship.SeatedAt && _ship.SeatedAt.kind == ShipStation.Kind.Telescope;
+	private bool AtEngineering => _ship && _ship.SeatedAt && _ship.SeatedAt.kind == ShipStation.Kind.Engineering;
 
 	/// Raised, the view goes from the seat to the telescope on top of the hull (from a seat in the cabin it would see
 	/// the wall), magnified; lowered, back to the seat. If the seat changed meanwhile (F stood the astronaut up, or 1-4
@@ -172,11 +178,15 @@ public class Hud : MonoBehaviour
 		{
 			_baseFov = _cam.fieldOfView;
 			_zoom = telescopeZoom;
-			if (!_mount) _mount = MakeMount(_ship);
-			_aim = Vector2.zero;
+			// Placed afresh each time (the ship's shape changes: the door, the ladder)
+			if (_mount) Destroy(_mount.gameObject);
+			_mount = MakeMount(_ship);
+			// Looking the way the pilot's view looks
+			var pilot = _ship.camViewPoint ? (Quaternion.Inverse(_mount.rotation) * _ship.camViewPoint.rotation).eulerAngles : Vector3.zero;
+			_aim = new Vector2(Mathf.DeltaAngle(0, pilot.y), Mathf.DeltaAngle(0, pilot.x));
 			_cam.transform.SetParent(_mount, false);
 			_cam.transform.localPosition = Vector3.zero;
-			_cam.transform.localRotation = Quaternion.identity;
+			_cam.transform.localRotation = Quaternion.Euler(_aim.y, _aim.x, 0);
 		}
 		else if (_cam.transform.parent == _mount && _ship.SeatedAt)
 		{
@@ -190,16 +200,19 @@ public class Hud : MonoBehaviour
 		GameSounds.Telescope();
 	}
 
-	/// The telescope's mount: on top of the hull, over its middle, facing the ship's way
+	/// The telescope's mount: on top of the hull, over its middle, facing the ship's way. Measured from the hull's own
+	/// solid colliders, which the physics keeps with the ship (measured from its renderers' bounds, it once landed 300 km
+	/// away: Majeric, 2026-10-03), and never further than a hull's height from the ship's centre
 	private static Transform MakeMount(Ship ship)
 	{
 		var t = ship.transform;
 		var top = float.MinValue;
 		var centre = Vector3.zero;
 		var count = 0;
-		foreach (var r in ship.GetComponentsInChildren<MeshRenderer>())
+		foreach (var c in ship.GetComponentsInChildren<Collider>())
 		{
-			var b = r.bounds;
+			if (c.isTrigger || !c.enabled || c.attachedRigidbody != ship.Rigidbody) continue;
+			var b = c.bounds;
 			for (var i = 0; i < 8; i++)
 			{
 				var corner = new Vector3(i % 2 == 0 ? b.min.x : b.max.x, (i / 2) % 2 == 0 ? b.min.y : b.max.y, i / 4 == 0 ? b.min.z : b.max.z);
@@ -213,7 +226,8 @@ public class Hud : MonoBehaviour
 		centre /= Mathf.Max(1, count);
 		var mount = new GameObject("Telescope Mount").transform;
 		mount.SetParent(t, false);
-		mount.localPosition = new Vector3(centre.x, (count > 0 ? top : 0) + 0.5f, centre.z);
+		var at = new Vector3(centre.x, (count > 0 ? top : 0) + 0.5f, centre.z);
+		mount.localPosition = at.magnitude < 20 ? at : Vector3.up * 6;
 		return mount;
 	}
 
@@ -238,6 +252,10 @@ public class Hud : MonoBehaviour
 			{
 				DrawCockpit();
 			}
+			else if (AtEngineering)
+			{
+				DrawEngineering();
+			}
 			else if (_player && _player.gameObject.activeInHierarchy)
 			{
 				DrawHelmet();
@@ -245,6 +263,45 @@ public class Hud : MonoBehaviour
 		}
 
 		_canvas.End();
+	}
+
+	// =================================================================== engineering
+	/// The engineering station's readouts (Majeric, 2026-10-03: "the engineer should have some of that data"): the
+	/// cabin's air and anything flooding it, what's outside, the hull's skin, the air's drag, gravity, the engines, the
+	/// door, the ladder, where the ship is resting, and the cats aboard
+	private void DrawEngineering()
+	{
+		var size = _canvas.Size;
+		var position = _ship.Rigidbody.position;
+		var rows = new List<(string, bool)>();
+		var cabin = ShipCabin.Instance;
+		if (cabin)
+		{
+			var inside = cabin.Conditions;
+			rows.Add((Surroundings.Headline(inside), !inside.breathable));
+			var flood = cabin.FloodedWith;
+			if (flood.medium != Medium.Vacuum && flood.medium != Medium.Air) rows.Add(($"  flooding with {Surroundings.Headline(flood)}", true));
+		}
+
+		var outside = Surroundings.Outside(position);
+		rows.Add(($"Outside  {Surroundings.Headline(outside)}", false));
+		if (outside.medium == Medium.Air || outside.medium == Medium.Envelope) rows.Add(($"  {Surroundings.FormatGases(outside.gases)}", false));
+		rows.Add(($"Hull  {SurfaceTemperature(outside)}", SurfaceTooHarsh(outside.surfaceTemperature)));
+		var drag = _ship.AirDragNow;
+		if (drag > 0.001f) rows.Add(($"Air drag  {drag:F2} m/s²", false));
+		rows.Add(($"Gravity  {NBodySimulation.CalculateAcceleration(position).magnitude:F2} m/s²", false));
+
+		rows.Add(("", false));
+		var engines = _ship.AutoFiring ? "firing (autopilot)" : _ship.ThrusterInput != Vector3.zero ? "firing" : "idle";
+		rows.Add(($"Engines  {engines}{(NavPlan.Engaged ? "   autopilot engaged" : "")}", false));
+		rows.Add(($"Door  {(_ship.HatchOpen ? "open" : "shut")}", _ship.HatchOpen && !outside.breathable));
+		if (_ladder) rows.Add(($"Ladder  {(_ladder.Deployed ? "out" : _ladder.Stowed ? "stowed" : "moving")}", false));
+		var docking = ShipDocking.Instance;
+		var docked = docking && docking.Nearby && docking.Nearby.Latched;
+		rows.Add(($"Ship  {(docked ? "docked at the " + docking.Nearby.portName : _ship.IsParked ? "parked" : "in flight")}", false));
+		rows.Add(($"Cats aboard  {CatRescue.Rescued} of {CatRescue.Total}", false));
+
+		DrawPanel(new Vector2(PanelInset, size.y * 0.5f + 150), "Engineering", rows);
 	}
 
 	// =================================================================== helmet
@@ -616,7 +673,7 @@ public class Hud : MonoBehaviour
 			var what = _aimed.Kind == NavTargetKind.Body ? "body" : "object";
 			var charting = _telescope
 				? $"Charting unknown {what}  {Mathf.Clamp01(_chartingFor / chartingTime):P0}"
-				: $"Unknown {what}  (chart it from the telescope station: 2, then T)";
+				: $"Unknown {what}  (chart it from the telescope station: 2)";
 			_canvas.Text(centre + new Vector2(-150, 60), charting, 16, text);
 		}
 
@@ -708,15 +765,6 @@ public class Hud : MonoBehaviour
 		if (_ship.CruiseEngaged)
 		{
 			status.Add(($"Cruise  x{_ship.CruiseMultiplier:F0}{(_ship.CruiseBraking ? "  auto-braking" : "")}", _ship.CruiseBraking));
-		}
-
-		if (_autopilot && _autopilot.Holding)
-		{
-			status.Add(($"{_autopilot.Target.HoldMessage}  (thrust to take control)", true));
-		}
-		else if (_autopilot && _autopilot.Engaged && _autopilot.Target != null)
-		{
-			status.Add(($"Autopilot to {_autopilot.Target.Name}  {FormatDistance(_autopilot.Distance)}  ETA {FormatTime(_autopilot.Eta)}  (G or thrust cancels)", false));
 		}
 
 		if (_orbitTeleport && _orbitTeleport.StationKeeping)

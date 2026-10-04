@@ -6,13 +6,19 @@
             <ui:VisualElement class="fe-title-rule" picking-mode="Ignore" />
             <ui:Label text="ESCAPE THE SOLAR SYSTEM" class="fe-subtitle" picking-mode="Ignore" />
         </ui:VisualElement>
-        <ui:VisualElement class="fe-loading__panel" picking-mode="Ignore">
+        <!-- fe-panel for the glass and the scan line; fe-loading__panel sets its own size and padding -->
+        <ui:VisualElement class="fe-panel fe-loading__panel" picking-mode="Ignore">
+            <ui:Label text="PREPARING YOUR EXPEDITION" class="fe-eyebrow" picking-mode="Ignore" />
             <ui:VisualElement class="fe-loading__status-row" picking-mode="Ignore">
                 <ui:VisualElement name="spinner" class="fe-spinner" picking-mode="Ignore" />
                 <ui:Label name="status" text="Loading" class="fe-loading__status" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:ProgressBar name="progress" low-value="0" high-value="100" value="0" title="0%" class="fe-progress" picking-mode="Ignore" />
             <ui:Label name="tip" class="fe-hint fe-loading__tip" picking-mode="Ignore" />
+            <ui:VisualElement class="fe-bracket fe-bracket--tl" picking-mode="Ignore" />
+            <ui:VisualElement class="fe-bracket fe-bracket--tr" picking-mode="Ignore" />
+            <ui:VisualElement class="fe-bracket fe-bracket--bl" picking-mode="Ignore" />
+            <ui:VisualElement class="fe-bracket fe-bracket--br" picking-mode="Ignore" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

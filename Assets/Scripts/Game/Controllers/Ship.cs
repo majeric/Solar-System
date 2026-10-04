@@ -53,7 +53,7 @@ public class Ship : GravityObject
 	private Vector3 _thrusterInput;
 	private PlayerController _pilot;
 	private bool _shipIsPiloted;
-	// The station the astronaut sits at when not piloting (the telescope, communications or engineering seat)
+	// The station the astronaut sits at when not piloting (the telescope, navigation or engineering seat)
 	private ShipStation _station;
 	// The frame the astronaut last sat down or stood up. One F press reaches every seat whose zone thinks the astronaut
 	// is in it (a zone isn't told when the astronaut is switched off to sit, and the stations' zones overlap), so
@@ -137,8 +137,11 @@ public class Ship : GravityObject
 		}
 		if (_shipIsPiloted && !_following && !InputBlocked)
 		{
-			HandleMovement();
-			if (Input.GetKeyDown(cruiseKey) && Time.timeScale > 0)
+			// While the navigation autopilot flies the plan the pilot's controls are locked; G hands them back, keeping the
+			// plan (Majeric, 2026-10-03; G once engaged the old autopilot to a locked target, now gone)
+			if (NavPlan.Engaged) LockedOut();
+			else HandleMovement();
+			if (!NavPlan.Engaged && Input.GetKeyDown(cruiseKey) && Time.timeScale > 0)
 			{
 				_cruiseEngaged = !_cruiseEngaged;
 			}
@@ -160,6 +163,27 @@ public class Ship : GravityObject
 		}
 
 		HandleCheats();
+	}
+
+	private float _lockedOutSaid = -10;
+
+	/// No thrust or steering of the pilot's own; trying either says how to take them back (every few seconds at most)
+	private void LockedOut()
+	{
+		_thrusterInput = Vector3.zero;
+		var trying = GetInputAxis(_leftKey, _rightKey) != 0 || GetInputAxis(_descendKey, _ascendKey) != 0 || GetInputAxis(_backwardKey, _forwardKey) != 0 ||
+		             GetInputAxis(_rollCounterKey, _rollClockwiseKey) != 0;
+		var messages = GetComponent<OrbitTeleport>();
+		if (Input.GetKeyDown(KeyCode.G) && Time.timeScale > 0)
+		{
+			NavPlan.Engage(false);
+			if (messages) messages.ShowMessage("Autopilot off: the controls are yours (the plan is kept)");
+			return;
+		}
+
+		if (!trying || Time.unscaledTime - _lockedOutSaid < 4) return;
+		_lockedOutSaid = Time.unscaledTime;
+		if (messages) messages.ShowMessage("The autopilot is flying the plan: G to take the controls");
 	}
 
 	private void HandleMovement()
@@ -303,7 +327,13 @@ public class Ship : GravityObject
 			var rock = (_rb.angularVelocity - ground.AngularVelocity).magnitude;
 			// ... and level: in weak pulls (the space elevator's dock) it rights itself so slowly it looks settled
 			// while still leaning
-			var quiet = slide < 0.15f && rock < 0.02f;
+			// Smoothed over about 0.3 s: on Fair Weather's spinning pad single steps spike past the limits now and then (the
+			// contacts jitter), and each spike restarted the wait, so the ship sometimes never parked and the ladder never
+			// came out (2026-10-04: traced in the walk-out test, quiet for seconds between one-step spikes)
+			var k = Mathf.Clamp01(Time.fixedDeltaTime / 0.3f);
+			_lastSlide = Mathf.Lerp(_lastSlide, slide, k);
+			_lastRock = Mathf.Lerp(_lastRock, rock, k);
+			var quiet = _lastSlide < 0.15f && _lastRock < 0.02f;
 			_settledFor = quiet && _offLevel < 2 * Mathf.Deg2Rad ? _settledFor + Time.fixedDeltaTime : 0;
 			// A pad that isn't one plane (Fair Weather's roof pads follow the ring in two facets meeting under the
 			// ship) reports one facet's normal as "level" while the ship stands square on all four skids across
@@ -318,6 +348,9 @@ public class Ship : GravityObject
 		{
 			_settledFor = 0;
 			_stuckFor = 0;
+			// Off the ground or under thrust: not quiet, so the smoothing starts from moving when it lands
+			_lastSlide = 1;
+			_lastRock = 1;
 		}
 
 		// Parked, the ship becomes kinematic and is carried round with the ground. Kept dynamic and put back in place
@@ -426,7 +459,20 @@ public class Ship : GravityObject
 	public bool CruiseEngaged => _cruiseEngaged && _shipIsPiloted;
 	public float CruiseMultiplier => _cruiseMultiplier;
 	public bool CruiseBraking => _cruiseBraking || Time.unscaledTime < _brakeLabelHoldUntil;
-	public Vector3 ThrusterInput => _thrusterInput;
+	/// The pilot's thrust keys, or forward while the burn autopilot fires (AutoFiring), for the engine's sound and the HUD
+	public Vector3 ThrusterInput => _thrusterInput == Vector3.zero && AutoFiring ? Vector3.forward : _thrusterInput;
+
+	/// The burn autopilot (NavAutopilot) is firing the main thrusters: it applies the thrust itself, this only tells
+	/// the sounds and the HUD. Not thrust input (HasThrustInput), which is the pilot's own
+	public bool AutoFiring { get; set; }
+
+	/// For the burn autopilot: holds the ship at this orientation from now on, as if the pilot had steered it there
+	/// (the ship's turning isn't Newtonian, so it simply turns, and stays turned until steered again)
+	public void HoldRotation(Quaternion rotation)
+	{
+		_targetRot = rotation;
+		_smoothedRot = rotation;
+	}
 
 	/// Moves the parked (kinematic) ship to its held place for this physics step. A kinematic target is where the body
 	/// will be at the end of the step, so it aims for where the ground will be then (the ground's pose here is its
@@ -755,7 +801,7 @@ public class Ship : GravityObject
 	}
 
 	/// Seated or flying, keys 1-4 move the astronaut straight to another seat, without standing up: the pilot's (1), the
-	/// telescope (2), communications (3) or engineering (4), so one player can work every station (Majeric, 2026-10-03).
+	/// telescope (2), navigation (3) or engineering (4), so one player can work every station (Majeric, 2026-10-03).
 	/// A seat another player holds isn't taken
 	public void MoveToSeat(int seat)
 	{
@@ -930,6 +976,15 @@ public class Ship : GravityObject
 
 	/// Settled on its skids and carried by the ground (kinematic); the ladder only comes out then
 	public bool IsParked => _parked;
+
+	private float _lastSlide, _lastRock;
+
+	/// For the physics tests: why the ship hasn't parked (on ground or not, sliding and rocking against it, how far
+	/// off level, and how long it has been quiet)
+	public string ParkingReport => $"on ground {_touchingGround}, slide {_lastSlide:F2} m/s, rock {_lastRock:F3} rad/s, off level {_offLevel * Mathf.Rad2Deg:F1} deg (smoothed {_offLevelSmooth * Mathf.Rad2Deg:F2}, quiet since {_quietOffLevel * Mathf.Rad2Deg:F2}), settled {_settledFor:F1} s, stuck {_stuckFor:F1} s, thrust {_thrusterInput != Vector3.zero}, kinematic {_rb.isKinematic}";
+
+	/// For the engineering station: the air's drag on the ship now (m/s²)
+	public float AirDragNow => AirDrag().magnitude;
 
 	public bool IsPiloted => _shipIsPiloted;
 

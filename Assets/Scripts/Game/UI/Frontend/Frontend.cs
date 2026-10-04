@@ -423,11 +423,11 @@ public partial class Frontend : MonoBehaviour
 			return;
 		}
 
-		Confirm("New game",
+		Confirm("New expedition",
 			GameSave.Exists
-				? "Start a new game?\nYour saved game, rescued cats and charted bodies will be erased."
-				: "Start a new game?\nRescued cats and charted bodies will be erased.",
-			"Start new game", StartNewGame);
+				? "Start a new expedition?\nYour saved game, rescued cats and charted bodies will be erased."
+				: "Start a new expedition?\nRescued cats and charted bodies will be erased.",
+			"Start new expedition", StartNewGame);
 	}
 
 	private void StartNewGame()
@@ -480,10 +480,10 @@ public partial class Frontend : MonoBehaviour
 	private void QuitToHome()
 	{
 		var session = Lobby.Instance && Lobby.Instance.Now != Lobby.State.None;
-		var message = !session ? "Quit to home?\nUnsaved progress will be lost."
-			: Lobby.Instance.IsHost ? "Quit to home?\nThis ends the multiplayer game: everyone else goes back to the main menu."
-			: "Quit to home?\nYou'll leave the multiplayer game.";
-		Confirm("Quit to home", message, "Quit to home", LoadMenu);
+		var message = !session ? "Return to the main menu?\nUnsaved progress will be lost."
+			: Lobby.Instance.IsHost ? "Return to the main menu?\nThis ends the multiplayer game: everyone else goes back to the main menu."
+			: "Return to the main menu?\nYou'll leave the multiplayer game.";
+		Confirm("Return to main menu", message, "Return to menu", LoadMenu);
 	}
 
 	private void ConfirmQuitGame()

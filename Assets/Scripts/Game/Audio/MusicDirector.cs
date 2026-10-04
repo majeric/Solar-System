@@ -84,8 +84,24 @@ public class MusicDirector : MonoBehaviour
 
 	private void Awake()
 	{
+		Decks();
+	}
+
+	/// The two decks, made the first time. Found again when a script recompile in play mode has emptied the array (it
+	/// isn't serialised, and Awake doesn't run again): every frame threw a NullReferenceException after one, thousands
+	/// a session (to-do bug-music-director-null-deck)
+	private void Decks()
+	{
 		for (var i = 0; i < _decks.Length; i++)
 		{
+			if (_decks[i]) continue;
+			var existing = transform.Find("Music " + (i + 1));
+			if (existing && existing.TryGetComponent(out AudioSource found))
+			{
+				_decks[i] = found;
+				continue;
+			}
+
 			var go = new GameObject("Music " + (i + 1));
 			go.transform.SetParent(transform, false);
 			var deck = go.AddComponent<AudioSource>();
@@ -100,6 +116,7 @@ public class MusicDirector : MonoBehaviour
 
 	private void Update()
 	{
+		if (!_decks[0] || !_decks[1]) Decks();
 		var now = Time.unscaledTime;
 		var dt = Time.unscaledDeltaTime;
 
@@ -274,6 +291,7 @@ public class MusicDirector : MonoBehaviour
 		_levels[_current] = 0;
 		_targets[_current] = 1;
 		_currentPath = path;
+		GameConsole.Log("Music", $"{clip.name}  ({path})");
 		_lastPath = path;
 		_elapsed = 0;
 		_nextStart = float.PositiveInfinity;

@@ -19,6 +19,12 @@ public class Flashlight : MonoBehaviour
 	private Light _light;
 	private bool _on;
 
+	/// Shining now (on, and the astronaut up and about): for the crew to see (CrewSync)
+	public bool Shining => _on && isActiveAndEnabled;
+
+	/// The light itself, as made (for a crewmate's copy)
+	public Light Lamp => _light;
+
 	private void Awake()
 	{
 		_on = startOn;

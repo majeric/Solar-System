@@ -288,6 +288,7 @@ public partial class Lobby : MonoBehaviour
 		CrewDoor.Install(this, _network);
 		CrewClock.Install(this, _network);
 		CrewWorld.Install(this, _network);
+		CrewPlan.Install(this, _network);
 		RegisterSession(_network);
 		_network.ServerManager.OnRemoteConnectionState += (_, _) => Changed?.Invoke();
 		return _network;

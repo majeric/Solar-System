@@ -144,7 +144,7 @@ public static class ShipStationsBuilder
 		log.AppendLine("ladder: hung at " + root.InverseTransformPoint(ladder.top.position).ToString("F2") + ", up to " + ladder.MaxLength.ToString("F1") + " m");
 
 		// The stations: trigger zones on the model's Zone_ empties, seats on the Seat_ points
-		foreach (var (name, kind) in new[] { ("Telescope", ShipStation.Kind.Telescope), ("Comms", ShipStation.Kind.Communications), ("Engineering", ShipStation.Kind.Engineering) })
+		foreach (var (name, kind) in new[] { ("Telescope", ShipStation.Kind.Telescope), ("Comms", ShipStation.Kind.Navigation), ("Engineering", ShipStation.Kind.Engineering) })
 		{
 			var zone = Find(model, "Zone_" + name);
 			var seat = Find(model, "Seat_" + name + "_Point");

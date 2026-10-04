@@ -2,22 +2,39 @@
     <Style src="Frontend.uss" />
     <ui:VisualElement name="pause" class="fe-fill fe-centre" picking-mode="Ignore">
         <ui:VisualElement class="fe-panel fe-pause" picking-mode="Ignore">
-            <ui:Label text="PAUSED" class="fe-panel__title" picking-mode="Ignore" />
-            <ui:Label name="save-note" class="fe-hint fe-panel__subtitle" picking-mode="Ignore" />
+            <ui:VisualElement class="fe-panel__header" picking-mode="Ignore">
+                <ui:Label text="PAUSED" class="fe-panel__title" picking-mode="Ignore" />
+                <ui:Label name="save-note" class="fe-panel__tag" picking-mode="Ignore" />
+            </ui:VisualElement>
             <ui:VisualElement class="fe-menu" picking-mode="Ignore">
-                <ui:Button name="resume" text="Resume" class="fe-button" />
+                <ui:Button name="resume" text="Resume expedition" class="fe-button fe-button--primary" />
                 <ui:Button name="save" text="Save game" class="fe-button" />
                 <ui:Button name="load" text="Load save" class="fe-button" />
                 <ui:Button name="settings" text="Settings" class="fe-button" />
-                <ui:Button name="quit-home" text="Quit to home" class="fe-button" />
+                <ui:Button name="quit-home" text="Return to main menu" class="fe-button" />
                 <ui:Button name="quit-game" text="Quit game" class="fe-button" />
             </ui:VisualElement>
-            <ui:Label name="debug-note" class="fe-hint fe-hint--warning" picking-mode="Ignore" />
+            <ui:Label name="debug-note" class="fe-hint fe-hint--warning fe-panel__note" picking-mode="Ignore" />
+            <ui:VisualElement class="fe-panel__footer" picking-mode="Ignore">
+                <ui:VisualElement class="fe-keys fe-keys--inline" picking-mode="Ignore">
+                    <ui:VisualElement class="fe-hint-group" picking-mode="Ignore">
+                        <ui:Label text="↑↓" class="fe-key" picking-mode="Ignore" />
+                        <ui:Label text="Choose" class="fe-hint" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="fe-hint-group" picking-mode="Ignore">
+                        <ui:Label text="Enter" class="fe-key" picking-mode="Ignore" />
+                        <ui:Label text="Select" class="fe-hint" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="fe-hint-group" picking-mode="Ignore">
+                        <ui:Label text="Esc" class="fe-key" picking-mode="Ignore" />
+                        <ui:Label text="Resume" class="fe-hint" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
             <ui:VisualElement class="fe-bracket fe-bracket--tl" picking-mode="Ignore" />
             <ui:VisualElement class="fe-bracket fe-bracket--tr" picking-mode="Ignore" />
             <ui:VisualElement class="fe-bracket fe-bracket--bl" picking-mode="Ignore" />
             <ui:VisualElement class="fe-bracket fe-bracket--br" picking-mode="Ignore" />
         </ui:VisualElement>
-        <ui:Label text="Esc to resume" class="fe-hint fe-keys" picking-mode="Ignore" />
     </ui:VisualElement>
 </ui:UXML>

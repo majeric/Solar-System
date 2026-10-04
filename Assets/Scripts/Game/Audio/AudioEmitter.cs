@@ -90,6 +90,7 @@ public class AudioEmitter : MonoBehaviour
 		_source.maxDistance = Mathf.Max(0.5f, maxDistance);
 		_source.minDistance = _source.maxDistance / GameAudio.RolloffStart;
 		_source.Play();
+		if (GameConsole.Listening) GameConsole.Log("Loop", $"{clip.name}  (on {name}{(_source.loop ? ", looping" : "")})");
 		if (randomStart && clip.samples > 0) _source.timeSamples = Random.Range(0, clip.samples);
 		_playing = true;
 

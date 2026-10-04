@@ -79,6 +79,9 @@ public class PlayerController : GravityObject
 	private Vector3 _smoothVRef;
 
 	private bool _isGrounded;
+	/// In a ship's cabin in space (InFreeFallingCabin): no standing, whatever the feet touch (Majeric, 2026-10-03: "When
+	/// in space, I shouldn't be in grounded mode")
+	private bool _weightless;
 	private Vector3 _groundNormal = Vector3.up;
 	private float _lastFootContactTime = -1;
 	private Vector3 _footContactNormal;
@@ -108,6 +111,9 @@ public class PlayerController : GravityObject
 	[System.NonSerialized] public string debugContacts = "";
 	/// For the physics tests: a world-space direction to walk in, used instead of the keys while it is set
 	[System.NonSerialized] public Vector3 scriptedWalk;
+	/// For the physics tests: a roll to hold (1 as Q, -1 as E), used instead of the keys while it is set
+	[System.NonSerialized] public float scriptedRoll;
+	public bool FloatingFree => _floatingFree;
 	private UnityEngine.Object _debugGround;
 	private string _debugGroundKind;
 	public string debugGround => _debugGround ? _debugGroundKind + _debugGround.name : _debugGroundKind + "none";
@@ -273,7 +279,7 @@ public class PlayerController : GravityObject
 			// Roll (Q/E) around the view direction while floating free
 			if (_floatingFree)
 			{
-				var roll = (Input.GetKey(KeyCode.Q) ? 1 : 0) - (Input.GetKey(KeyCode.E) ? 1 : 0);
+				var roll = scriptedRoll != 0 ? scriptedRoll : (Input.GetKey(KeyCode.Q) ? 1 : 0) - (Input.GetKey(KeyCode.E) ? 1 : 0);
 				if (roll != 0)
 				{
 					var rotation = Quaternion.AngleAxis(roll * rollSpeed * Time.fixedDeltaTime, _cam.transform.forward);
@@ -338,7 +344,7 @@ public class PlayerController : GravityObject
 		const float groundedRayDst = .2f;
 		var grounded = false;
 
-		if (_referenceBody)
+		if (_referenceBody && !_weightless)
 		{
 			// Standing in a space elevator car, measured against the car: it climbs the ribbon at over a hundred metres a
 			// second, which against the planet reads as a jump and would never let a rider stand
@@ -424,9 +430,25 @@ public class PlayerController : GravityObject
 			_referenceBody = habitat.Body;
 		}
 
+		// The height over the real ground, not the body's base radius: a moon's hills and crater rims stand well above it,
+		// and standing among them read as floating free, never turned upright (Majeric, 2026-10-03: "I think I'm upside
+		// down", on Constant Companion)
+		if (nearestSurfaceDst > freeFloatHeight && gravityOfNearestBody.sqrMagnitude > 1e-8f &&
+		    Physics.Raycast(_rb.position, gravityOfNearestBody.normalized, out var groundBelow, freeFloatHeight * 2, walkableMask, QueryTriggerInteraction.Ignore))
+		{
+			nearestSurfaceDst = Mathf.Min(nearestSurfaceDst, groundBelow.distance);
+		}
+
 		// Rotate to align with gravity up, unless floating free well above any surface (then the astronaut keeps whatever
 		// orientation it has, and can roll). Coming back near a surface, it turns upright smoothly rather than snapping.
-		_floatingFree = !_isGrounded && !_swimming && nearestSurfaceDst > freeFloatHeight;
+		// In a ship's cabin high above any ground (in orbit, in flight) there is no down: the astronaut floats free whatever
+		// it touches. Rolled a quarter turn, a foot found the floor or a wall, it counted as standing and the astronaut was
+		// turned upright towards the planet, undoing the roll (Majeric, 2026-10-03: Q and E "reset after a quarter turn",
+		// in the cabin in orbit)
+		var weightless = !_swimming && gravityOfNearestBody.sqrMagnitude > 1e-8f && InFreeFallingCabin(gravityOfNearestBody.normalized);
+		_weightless = weightless;
+		if (weightless) _isGrounded = false;
+		_floatingFree = weightless || !_isGrounded && !_swimming && nearestSurfaceDst > freeFloatHeight;
 		if (!_floatingFree && _wasFloating) StopFloating(-gravityOfNearestBody.normalized);
 		if (!_floatingFree)
 		{
@@ -925,6 +947,26 @@ public class PlayerController : GravityObject
 	}
 
 	public Camera Camera => _cam;
+
+	private static readonly RaycastHit[] ShipGroundHits = new RaycastHit[8];
+
+	/// In a ship's cabin with no ground but the ship's own within freeFloatHeight below it (measured from the ship along
+	/// gravity, so a ship landed on a moon's hill is still on the ground)
+	private bool InFreeFallingCabin(Vector3 down)
+	{
+		if (CabinShare >= 1 || !_vehicle) return false;
+		// Docked at a station's airlock or parked, the ship is held, not falling: its floor carries the astronaut
+		if (_vehicle.TryGetComponent(out Ship ship) && (ship.IsAnchored || ship.IsParked)) return false;
+		// From the cabin, not the ship's origin: that sits at its base, at or under the ground it lands on, and a ray
+		// misses a collider it starts inside
+		var hits = Physics.RaycastNonAlloc(_rb.position, down, ShipGroundHits, freeFloatHeight, walkableMask, QueryTriggerInteraction.Ignore);
+		for (var i = 0; i < hits; i++)
+		{
+			if (ShipGroundHits[i].rigidbody != _vehicle) return false;
+		}
+
+		return true;
+	}
 
 	/// Inside a ship's cabin (cabinThrustShare), else 1
 	private float CabinShare

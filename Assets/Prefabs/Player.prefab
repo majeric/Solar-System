@@ -310,6 +310,11 @@ MonoBehaviour:
   jetpackDuration: 6
   jetpackRefuelTime: 2
   jetpackRefuelDelay: 2
+  jetpackSpeed: 5
+  jetpackShiftSpeed: 10
+  cabinJetpackSpeed: 2
+  cabinJetpackShiftSpeed: 4
+  cabinThrustShare: 0.25
   rollSpeed: 60
   freeFloatHeight: 50
   uprightSpeed: 2
@@ -492,6 +497,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SuitColours
   main: {r: 0.043, g: 0.071, b: 0.067, a: 1}
   mainDark: {r: 0.024, g: 0.035, b: 0.039, a: 1}
-  plates: {r: 0.357, g: 0.314, b: 0.294, a: 1}
-  accent: {r: 0.294, g: 0.09, b: 0.024, a: 1}
+  plates: {r: 0.7924528, g: 0.73848563, b: 0.7139551, a: 1}
+  accent: {r: 0.7830189, g: 0.340443, b: 0.19575472, a: 1}
   helmet: {r: 0.039, g: 0.039, b: 0.039, a: 1}

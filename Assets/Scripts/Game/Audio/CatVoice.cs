@@ -25,6 +25,12 @@ public class CatVoice : MonoBehaviour
 	private float _nextFlap;
 
 	/// The rescued cat's hello, where it was found (it's gone from there the same moment)
+	/// A hidden cat heard through the telescope (CatRescue): one of the meows, for the one at the eyepiece only
+	public static void HeardThroughTelescope()
+	{
+		GameAudio.Play2D(GameAudio.Clip(Folder + Meows[Random.Range(0, Meows.Length)]), SoundChannel.Animals, 0.7f);
+	}
+
 	public static void Rescued(Transform cat)
 	{
 		if (!cat) return;

@@ -17,6 +17,9 @@ public struct CrewPose : IBroadcast
 	public Quaternion Rotation;
 	public float Speed;
 	public bool Grounded;
+	/// The flashlight on, and where the head looks up or down (degrees, the camera's pitch)
+	public bool Light;
+	public float Pitch;
 }
 
 /// Multiplayer step 1, crewmates in the ship: each player sends their astronaut's pose in the ship's own space, the
@@ -44,6 +47,7 @@ public class CrewSync : MonoBehaviour
 	private PlayerController _player;
 	private Animator _playerAnimator;
 	private Transform _model;
+	private Flashlight _flashlight;
 	private ShipStation[] _stations;
 	private int _myColour = -2;
 	private float _nextSend, _nextLook;
@@ -75,6 +79,7 @@ public class CrewSync : MonoBehaviour
 		public int Colour = -2;
 		public float Heard;
 		public CrewTarget Target;
+		public Light Lamp;
 		public readonly List<(float time, CrewPose pose)> Samples = new();
 	}
 
@@ -185,6 +190,9 @@ public class CrewSync : MonoBehaviour
 		var inverse = Quaternion.Inverse(shipRb.rotation);
 		var seat = _ship.IsPiloted ? 0 : _ship.SeatedAt ? (int)_ship.SeatedAt.kind + 1 : -1;
 		var at = _player.Rigidbody.position;
+		if (!_flashlight) _flashlight = _player.GetComponent<Flashlight>();
+		var light = _flashlight && _flashlight.Shining;
+		var pitch = seat < 0 && _player.Camera.transform.parent == _player.transform ? Mathf.DeltaAngle(0, _player.Camera.transform.localEulerAngles.x) : 0;
 		if (seat < 0 && (at - shipRb.position).magnitude > OffShip)
 		{
 			// Away from the ship: by the body they're near, so they stay put when the ship moves
@@ -195,6 +203,7 @@ public class CrewSync : MonoBehaviour
 				{
 					Seat = -1, Body = body.bodyName, Local = frame.ToLocal(at), Rotation = Quaternion.Inverse(frame.PhysicsRotation) * _player.transform.rotation,
 					Speed = _playerAnimator ? _playerAnimator.GetFloat("Speed") : 0, Grounded = !_playerAnimator || _playerAnimator.GetBool("Grounded"),
+					Light = light, Pitch = pitch,
 				};
 		}
 
@@ -205,6 +214,7 @@ public class CrewSync : MonoBehaviour
 			Rotation = inverse * _player.transform.rotation,
 			Speed = _playerAnimator && seat < 0 ? _playerAnimator.GetFloat("Speed") : 0,
 			Grounded = !_playerAnimator || _playerAnimator.GetBool("Grounded"),
+			Light = light, Pitch = pitch,
 		};
 	}
 
@@ -225,7 +235,32 @@ public class CrewSync : MonoBehaviour
 		mate.Animator = body.GetComponent<Animator>();
 		mate.Suit = body.GetComponent<SuitColours>();
 		mate.Colour = -2;
+		mate.Lamp = MakeLamp(root);
 		return true;
+	}
+
+	/// A crewmate's flashlight: a copy of mine (its colour, reach and beam), at the eyes, switched on and aimed by their poses
+	private Light MakeLamp(Transform root)
+	{
+		if (!_flashlight) _flashlight = _player ? _player.GetComponent<Flashlight>() : null;
+		var mine = _flashlight ? _flashlight.Lamp : null;
+		if (!mine) return null;
+		var head = new GameObject("Flashlight").transform;
+		head.SetParent(root, false);
+		// Where my camera sits in my astronaut, and the lamp where it sits on the camera
+		var eyes = _player.Camera.transform.parent == _player.transform ? _player.Camera.transform.localPosition : new Vector3(0, 0.7f, 0);
+		head.localPosition = eyes + mine.transform.localPosition;
+		var lamp = head.gameObject.AddComponent<Light>();
+		lamp.type = LightType.Spot;
+		lamp.color = mine.color;
+		lamp.intensity = mine.intensity;
+		lamp.range = mine.range;
+		lamp.spotAngle = mine.spotAngle;
+		lamp.innerSpotAngle = mine.innerSpotAngle;
+		lamp.shadows = mine.shadows;
+		lamp.renderMode = LightRenderMode.ForcePixel;
+		lamp.enabled = false;
+		return lamp;
 	}
 
 	/// Between the two poses either side of a moment a little in the past, so movement reads smoothly
@@ -268,6 +303,13 @@ public class CrewSync : MonoBehaviour
 		else
 		{
 			mate.Root.SetPositionAndRotation(ship.position + ship.rotation * pose.Local, ship.rotation * pose.Rotation);
+		}
+
+		// Their flashlight, as they have it: off in a seat, as mine is
+		if (mate.Lamp)
+		{
+			mate.Lamp.enabled = pose.Light && !seat;
+			mate.Lamp.transform.localRotation = Quaternion.Euler(pose.Pitch, 0, 0);
 		}
 
 		// The library's animations: driving at the pilot's seat (Seat 2), sitting at a station (1), else moving

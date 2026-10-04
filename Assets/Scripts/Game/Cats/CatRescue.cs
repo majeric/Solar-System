@@ -65,6 +65,20 @@ public class CatRescue : MonoBehaviour
 	private bool _prompting;
 	/// The new model is about 2 units from nose to tail; a cat is about half a metre
 	private const float Scale = 0.24f;
+	/// The model's beds lie 12 cm under the cat shelves' tops (beds at 5.75 m in the ship graph, the shelf's top at
+	/// 5.87: ShipGraph.CatShelf), so the cats lay half buried and showed only slivers through the netting: lifted
+	/// onto the shelf, with a centimetre to spare (Majeric, 2026-10-03)
+	private const float BedLift = 0.13f;
+	/// The telescope's ear: a share of the zoomed view's half-width either side of the aim, and how much further the aim
+	/// must swing from every cat before it can hear one again
+	private const float ScopeCone = 0.35f, ScopeRearm = 3f;
+	/// How far in front of a cat the debug visit puts the astronaut (m)
+	private const float VisitDistance = 1.5f;
+	/// Within this of the astronaut (m), hidden cats are put back on the ground as it changes
+	private const float RegroundReach = 300;
+	private float _nextReground;
+	private bool _scopeArmed = true;
+	private Hud _hud;
 
 	public static int Total => Spots.Length;
 
@@ -98,6 +112,8 @@ public class CatRescue : MonoBehaviour
 	private static readonly HashSet<string> _rescued = new();
 	private readonly Dictionary<string, Transform> _wild = new();
 	private readonly List<Transform> _sleeping = new();
+	// Which cats are asleep in the ship (so the debug "all aboard" doesn't put one to bed twice)
+	private readonly HashSet<string> _bedded = new();
 	private Transform[] _beds;
 	private GameObject _prefab;
 	private PlayerController _player;
@@ -196,15 +212,17 @@ public class CatRescue : MonoBehaviour
 	/// failing those the old ship's spots along the walls
 	private void PutToBed(string id)
 	{
-		if (!_ship) return;
+		if (!_ship || !_bedded.Add(id)) return;
 		_beds ??= _ship.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith("Bed_")).OrderBy(t => t.name).ToArray();
 		GameObject cat;
 		if (_beds.Length > 0)
 		{
+			// Twelve beds in the model for thirteen cats: the last one gets a bed of its own on the port shelf
+			if (_sleeping.Count == _beds.Length && _beds.Length >= 2 && Total > _beds.Length) _beds = _beds.Append(ExtraBed(_beds[0], _beds[1])).ToArray();
 			if (_sleeping.Count >= _beds.Length) return;
 			var bed = _beds[_sleeping.Count];
 			cat = Instantiate(_prefab, bed);
-			cat.transform.localPosition = Vector3.zero;
+			cat.transform.position = bed.position + _ship.transform.up * BedLift;
 			// The model's empties keep Blender's axes (Z up, -Y the way they face), so the cat is turned to match
 			cat.transform.localRotation = Quaternion.LookRotation(Vector3.down, Vector3.forward) * Quaternion.Euler(0, Random.Range(-15f, 15f), 0);
 			cat.transform.localScale = Vector3.one * Scale / Mathf.Max(0.001f, bed.lossyScale.x / _ship.transform.lossyScale.x);
@@ -227,8 +245,122 @@ public class CatRescue : MonoBehaviour
 		_sleeping.Add(cat.transform);
 	}
 
+	/// A bed between two of the model's (Bed_00 and Bed_01 are 1.4 m apart on the port shelf: room for a cat between),
+	/// facing the way the second does
+	private static Transform ExtraBed(Transform a, Transform b)
+	{
+		var bed = new GameObject("Bed_12 (between Bed_00 and Bed_01)").transform;
+		bed.SetParent(a.parent, false);
+		bed.localPosition = (a.localPosition + b.localPosition) / 2;
+		bed.localRotation = b.localRotation;
+		bed.localScale = a.localScale;
+		return bed;
+	}
+
+	/// The telescope hears hidden cats (Majeric, 2026-10-03): aimed within a narrow cone of one, a meow; one meow however
+	/// many are in it; to hear another, swing well clear of every cat and back. Only direction counts, so nearer a
+	/// planet a cat's direction moves and the search goes on. Heard only by the one at the telescope
+	private void ListenThroughTelescope()
+	{
+		if (!_hud) _hud = FindFirstObjectByType<Hud>();
+		var cam = Camera.main;
+		if (!_hud || !_hud.TelescopeRaised || !cam || _wild.Count == 0)
+		{
+			_scopeArmed = true;
+			return;
+		}
+
+		var cone = cam.fieldOfView * 0.5f * ScopeCone;
+		var nearest = float.MaxValue;
+		foreach (var cat in _wild.Values)
+		{
+			if (cat) nearest = Mathf.Min(nearest, Vector3.Angle(cam.transform.forward, cat.position - cam.transform.position));
+		}
+
+		if (_scopeArmed && nearest < cone)
+		{
+			_scopeArmed = false;
+			CatVoice.HeardThroughTelescope();
+		}
+		else if (!_scopeArmed && nearest > cone * ScopeRearm)
+		{
+			_scopeArmed = true;
+		}
+	}
+
+	/// A debug tool (Majeric, 2026-10-03, to check every cat can be seen): with the debug tools on, Shift+C puts the
+	/// astronaut in front of the nearest hidden cat, facing it, moving with the ground there; again, the next nearest
+	private void DebugVisitNearestCat()
+	{
+		if (!DebugTools.Enabled || !Input.GetKeyDown(KeyCode.C) || !(Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))) return;
+		if (!_player || !_player.gameObject.activeInHierarchy)
+		{
+			GameUI.DisplayInteractionInfo("Stand up first (Shift+C: to the nearest cat)");
+			return;
+		}
+
+		var from = _player.Rigidbody.position;
+		var cats = _wild.Where(c => c.Value).OrderBy(c => (c.Value.position - from).sqrMagnitude).ToList();
+		// Already beside the nearest: the next one
+		var visit = cats.FirstOrDefault(c => (c.Value.position - from).magnitude > VisitDistance * 2);
+		if (!visit.Value)
+		{
+			GameUI.DisplayInteractionInfo(cats.Count == 0 ? "No hidden cats left" : "No other hidden cat");
+			return;
+		}
+
+		var cat = visit.Value;
+		var up = cat.up;
+		var at = cat.position + Vector3.ProjectOnPlane(cat.forward, up).normalized * VisitDistance + up * 1.2f;
+		var habitat = SpinHabitat.Containing(at, out _, out _);
+		var ground = habitat ? habitat.VelocityAt(at) : Ship.NearestSurface(at, out _) is { } body ? body.VelocityAt(at) : Vector3.zero;
+		var facing = Quaternion.LookRotation(Vector3.ProjectOnPlane(cat.position - at, up), up);
+		_player.transform.SetPositionAndRotation(at, facing);
+		_player.Rigidbody.position = at;
+		_player.Rigidbody.rotation = facing;
+		_player.SetVelocity(ground);
+		Physics.SyncTransforms();
+		GameUI.DisplayInteractionInfo($"Cat: {Spots.First(s => s.id == visit.Key).hint}");
+	}
+
+	/// The ground under a hidden cat can change after it was placed: Fair Weather's distant chunks are coarse until the
+	/// camera comes near (a cat placed at load lay 2.9 m under the orchard's ground: Majeric, 2026-10-03), and Humble
+	/// Abode's patches stream in. So near the astronaut each cat looks down again every second and stands on what's
+	/// there now: the first surface from above, as when it was placed (a roof stays a roof)
+	private void RegroundNearbyCats()
+	{
+		if (Time.time < _nextReground || !_player) return;
+		_nextReground = Time.time + 1;
+		var from = _player.transform.position;
+		foreach (var cat in _wild.Values)
+		{
+			if (!cat || !cat.parent || (cat.position - from).sqrMagnitude > RegroundReach * RegroundReach) continue;
+			// In the body's physics pose, where its colliders are: the drawn ring is interpolated between physics steps,
+			// metres from its colliders at the floor's speed, and a cat put on the physics ground in drawn space jumped
+			// about every second (Majeric, 2026-10-03: "cat is teleporting")
+			var parent = cat.parent;
+			var body = parent.GetComponent<Rigidbody>();
+			var scale = parent.lossyScale.x;
+			var pose = body ? body.rotation : parent.rotation;
+			var origin = body ? body.position : parent.position;
+			var at = origin + pose * (cat.localPosition * scale);
+			var up = pose * (cat.localRotation * Vector3.up);
+			foreach (var hit in Physics.RaycastAll(at + up * 60, -up, 120, ~0, QueryTriggerInteraction.Ignore).OrderBy(h => h.distance))
+			{
+				// Not the astronaut, the ship or anything loose
+				if (hit.rigidbody && hit.rigidbody != body) continue;
+				var local = Quaternion.Inverse(pose) * (hit.point - origin) / scale;
+				if ((local - cat.localPosition).sqrMagnitude * scale * scale > 0.0004f) cat.localPosition = local;
+				break;
+			}
+		}
+	}
+
 	private void Update()
 	{
+		RegroundNearbyCats();
+		DebugVisitNearestCat();
+		ListenThroughTelescope();
 		var aimed = AimedCat();
 		if (aimed.cat && !_prompting) GameUI.DisplayInteractionInfo("Click to pick up the cat");
 		if (!aimed.cat && _prompting) GameUI.CancelInteractionDisplay();
@@ -274,6 +406,16 @@ public class CatRescue : MonoBehaviour
 		LastRescueTime = Time.time;
 		PutToBed(id);
 		if (here) CatRescued?.Invoke(id);
+	}
+
+	/// For debugging (Majeric, 2026-10-03): every cat asleep in the ship at once, to check where each one lies. They
+	/// aren't counted rescued (nothing is saved); the wild ones stay where they hide
+	public static int DebugAllAboard()
+	{
+		var rescue = FindFirstObjectByType<CatRescue>();
+		if (!rescue || !rescue._prefab) return 0;
+		foreach (var spot in Spots) rescue.PutToBed(spot.id);
+		return rescue._sleeping.Count;
 	}
 
 	/// For testing: forget every rescue (the cats go back to their hiding places on the next run)

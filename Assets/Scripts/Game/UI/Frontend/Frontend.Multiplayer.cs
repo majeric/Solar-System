@@ -102,6 +102,7 @@ public partial class Frontend
 	{
 		if (_multiplayer == null) return;
 		_multiplayerView = view;
+		_multiplayer.EnableInClassList("fe-mp--choice", view == MultiplayerView.Choice);
 		_joinListShown = null;
 		var m = _multiplayer;
 		m.Q("mp-choice").style.display = view == MultiplayerView.Choice ? DisplayStyle.Flex : DisplayStyle.None;
