@@ -19,7 +19,31 @@ namespace GeometryNodes
 		/// The context names the result depends on that were set outside the graph (GraphContext), with where they were
 		/// set (null: not set); null when none
 		public Dictionary<string, GraphContext> ContextReads;
+		/// What the nodes with their debug view on (NodeData.debugView) made, by node id, for the scene view to draw;
+		/// null when none is on (nothing is kept then)
+		public Dictionary<int, NodeCapture> Captures;
+		/// The same for ticked nodes inside node groups and For Each Region or Repeat bodies: one per use or run, in
+		/// the order they ran (null when none)
+		public List<NodeCapture> NestedCaptures;
 		public bool Ok => Errors.Count == 0;
+	}
+
+	/// A node's values kept for its debug view: what came in, what went out, and, for a node whose outputs are fields,
+	/// the geometry the first node using them worked on (where the field means something)
+	public sealed class NodeCapture
+	{
+		public int NodeId;
+		public string Type;
+		public string Name;
+		public Dictionary<string, object> Inputs = new();
+		public Dictionary<string, object> Outputs = new();
+		/// The inputs that were linked (an unlinked one holds its default)
+		public HashSet<string> Linked = new();
+		public Geometry UsedOn;
+		/// The graph the node is in (a group's body, for a node inside one)
+		public GeometryGraph Graph;
+		/// Where it ran, for a node inside groups or bodies: the groups' labels and runs ("Lots/Region 3"); "" outside
+		public string Run = "";
 	}
 
 	public struct NodeError
@@ -52,12 +76,34 @@ namespace GeometryNodes
 			public Dictionary<string, object> Outputs;
 			public Dictionary<string, GraphContext> Reads;
 			public Done Next;
+			/// Not built (posing: frozen geometry), so a node that needs the real thing builds it after all
+			public bool Skipped;
 		}
 
 		private readonly Dictionary<int, Done> _done = new();
 		private readonly HashSet<int> _running = new();
 		private GraphResult _result;
 		private int _depth;
+		/// This graph's nodes with their debug view on (null when none: then nothing is captured)
+		private HashSet<int> _debugIds;
+		/// This run's captures by node id (for the outermost graph, the result's Captures)
+		private Dictionary<int, NodeCapture> _captured;
+
+		/// Whether a ticked node sits in a group or body below (set by the outermost run, handed on): the nested runs
+		/// then keep captures too, and group nodes skip the caches that would spare running their insides
+		public bool DebugInside;
+		/// Where a nested run's captures go: the outermost run's result
+		public GraphResult CaptureInto;
+		/// Where a nested run sits, for its captures: the groups' labels and runs ("Lots/Region 3")
+		public string DebugPath = "";
+
+		/// The scene's clock (seconds) that Scene Time nodes read: the SceneTimeNode.Key parameter, handed on to nested runs
+		public double SceneTime;
+		/// How many outermost evaluations have run (every thread): for tests proving something didn't evaluate
+		public static int Evaluations;
+		/// While posing, above 0 while frozen geometry is built after all, because a node making values from it (Sample
+		/// Curve reading the track) needs the real thing; nested runs started meanwhile inherit it
+		public int BuildingFrozen;
 
 		/// Where the graph's space sits in the world (the renderer's transform), so nodes that look at the scene
 		/// (Physics Raycast, Foundation) cast in the right place and "down" means the renderer's down, which on a
@@ -157,6 +203,28 @@ namespace GeometryNodes
 			_rootContext = Context;
 			if (_depth == 0) Deadline = BudgetSeconds > 0 ? Stopwatch.GetTimestamp() + (long)(BudgetSeconds * Stopwatch.Frequency) : 0;
 			graph.Own();
+			if (_depth == 0)
+			{
+				Interlocked.Increment(ref Evaluations);
+				if (_parameters.TryGetValue(SceneTimeNode.Key, out var time) && time != null) SceneTime = SceneTimeNode.Seconds(time);
+			}
+
+			_debugIds = null;
+			_captured = null;
+#if UNITY_EDITOR
+			// Debug views are the editor's: a build never keeps a node's values, even with a view left on. Nested runs
+			// look for ticked nodes only when the outermost found some inside.
+			if (_depth == 0)
+			{
+				CaptureInto = _result;
+				DebugPath = "";
+				DebugInside = TickedInside(graph, _parameters);
+			}
+
+			if (_depth == 0 || DebugInside)
+				foreach (var n in graph.nodes)
+					if (n.debugView) (_debugIds ??= new HashSet<int>()).Add(n.id);
+#endif
 			// Kept outputs are only for the outermost graph, and never while baking (which tracks what each node makes)
 			var caching = Cache != null && _depth == 0 && Tracking == null;
 			if (caching) _generation = Cache.Begin(graph, LocalToWorld);
@@ -187,6 +255,14 @@ namespace GeometryNodes
 						if (values.TryGetValue(p.name, out var v)) _result.Outputs[p.name] = v is Field f ? f.Single() : v;
 					}
 				}
+
+				// A node with its debug view on is shown even when nothing reaches the output from it yet
+				if (_debugIds != null)
+					foreach (var id in _debugIds)
+					{
+						var n = graph.Node(id);
+						if (n != null && !_done.ContainsKey(id) && !Cancelled) Evaluate(n);
+					}
 			}
 
 			if (caching)
@@ -236,7 +312,7 @@ namespace GeometryNodes
 		{
 			_done.TryGetValue(data.id, out var first);
 			for (var d = first; d != null; d = d.Next)
-				if (GraphContext.Matches(d.Reads, Context)) return d;
+				if (GraphContext.Matches(d.Reads, Context) && !(d.Skipped && BuildingFrozen > 0)) return d;
 			if (!_running.Add(data.id))
 			{
 				Error(data.id, "The graph loops back on itself here");
@@ -247,6 +323,9 @@ namespace GeometryNodes
 			var caching = Cache != null && _depth == 0 && Tracking == null;
 			Dictionary<string, object> outputs;
 			Dictionary<string, GraphContext> reads = null;
+			Dictionary<string, object> inputs = null;
+			Dictionary<string, bool> linked = null;
+			var skipped = false;
 			if (Progress != null && _depth == 0) Progress.Node = NodeName(data);
 			if (node == null)
 			{
@@ -261,12 +340,13 @@ namespace GeometryNodes
 				outputs = new Dictionary<string, object>();
 				foreach (var o in node.Outputs) outputs[o.Name] = o.Kind == ValueKind.Geometry ? Geometry.Empty : Field.Default(o.Kind);
 			}
-			else if (Tracking != null && Tracking.Pose && !(node is GroupInputNode) && !(node is GroupOutputNode) && !IsLiveNode(data.id)
+			else if (Tracking != null && Tracking.Pose && BuildingFrozen == 0 && !(node is GroupInputNode) && !(node is GroupOutputNode) && !IsLiveNode(data.id)
 				&& node.Outputs.TrueForAll(o => o.Kind == ValueKind.Geometry))
 			{
 				// Posing: geometry no Live input reaches is frozen already, so it isn't built
 				outputs = new Dictionary<string, object>();
 				foreach (var o in node.Outputs) outputs[o.Name] = Geometry.Empty;
+				skipped = true;
 			}
 			else
 			{
@@ -274,9 +354,12 @@ namespace GeometryNodes
 				var tokens = caching ? new object[node.Inputs.Count] : null;
 				// Set Context: its Value outside its scope, then its Geometry inside it
 				var setContext = node as SetContextNode;
+				// Posing: a node making only values (Sample Curve, Curve Length) reads its geometry for real, frozen or not
+				var readsReal = Tracking != null && Tracking.Pose && !(node is GroupOutputNode) && node.Outputs.TrueForAll(o => o.Kind != ValueKind.Geometry);
 				GraphContext scope = null;
 				var outer = Context;
 				var order = new List<int>(node.Inputs.Count);
+				List<int> fieldsFrom = null;
 				for (var i = 0; i < node.Inputs.Count; i++)
 					if (setContext == null || node.Inputs[i].Name != "Geometry") order.Add(i);
 				if (setContext != null) order.Add(node.Inputs.FindIndex(p => p.Name == "Geometry"));
@@ -290,9 +373,21 @@ namespace GeometryNodes
 					if (link != null)
 					{
 						var from = _graph.Node(link.fromNode);
-						var done = from != null ? Evaluate(from) : null;
+						var real = readsReal && input.Kind == ValueKind.Geometry;
+						if (real) BuildingFrozen++;
+						Done done;
+						try
+						{
+							done = from != null ? Evaluate(from) : null;
+						}
+						finally
+						{
+							if (real) BuildingFrozen--;
+						}
+
 						if (done?.Outputs != null && done.Outputs.TryGetValue(link.fromPort, out var v)) value = v;
 						ctx.NoteReads(done?.Reads);
+						if (_debugIds != null && value is Field && _debugIds.Contains(link.fromNode)) (fieldsFrom ??= new List<int>()).Add(link.fromNode);
 						if (tokens != null) tokens[i] = value;
 						ctx.Connected[input.Name] = true;
 						// A link from a graph input the graph doesn't have (a typo, or one removed) would read the default, silently
@@ -302,7 +397,7 @@ namespace GeometryNodes
 						{
 							ctx.Live[input.Name] = IsLive(link);
 							// A pose needs this node's value but can't build the frozen geometry it reads
-							if (Tracking.Pose && input.Kind == ValueKind.Geometry && !(node is GroupOutputNode) && !IsLiveNode(data.id))
+							if (Tracking.Pose && input.Kind == ValueKind.Geometry && !(node is GroupOutputNode) && !IsLiveNode(data.id) && !real && BuildingFrozen == 0)
 								Tracking.Problems.Add($"{Label}/{NodeName(data)} reads frozen geometry for a Live value");
 						}
 					}
@@ -321,6 +416,7 @@ namespace GeometryNodes
 					ctx.InputValues[input.Name] = value;
 				}
 
+				if (fieldsFrom != null) UsedOn(fieldsFrom, ctx.InputValues);
 				if (scope != null)
 				{
 					Context = outer;
@@ -334,7 +430,9 @@ namespace GeometryNodes
 				// values it read
 				string key = null;
 				object[] refs = null;
-				var cacheable = caching && !(node is GroupInputNode) && !(node is GroupOutputNode) && !GraphCache.NeverCached.Contains(data.type);
+				// A group with ticked nodes inside runs them, so their captures are made
+				var cacheable = caching && !(node is GroupInputNode) && !(node is GroupOutputNode) && !GraphCache.NeverCached.Contains(data.type)
+					&& !(DebugInside && (node is NodeGroupNode || node is GraphBodyNode));
 				if (cacheable) key = GraphCache.NodeKey(data, g => GraphCache.ContentHash(g, _hashes ??= new Dictionary<GeometryGraph, ulong>()), out refs);
 				if (cacheable && Cache.TryGet(data.id, key, refs, tokens, Context, _generation, out var kept, out var keptReads))
 				{
@@ -371,7 +469,11 @@ namespace GeometryNodes
 				}
 
 				reads = ctx.Reads;
+				inputs = ctx.InputValues;
+				linked = ctx.Connected;
 			}
+
+			if (_debugIds != null && _debugIds.Contains(data.id)) Capture(data, inputs, linked, outputs);
 
 			if (Progress != null && _depth == 0)
 			{
@@ -380,9 +482,61 @@ namespace GeometryNodes
 			}
 
 			_running.Remove(data.id);
-			var made = new Done { Outputs = outputs, Reads = reads, Next = first };
+			var made = new Done { Outputs = outputs, Reads = reads, Next = first, Skipped = skipped };
 			_done[data.id] = made;
 			return made;
+		}
+
+		/// Keeps a debug-viewed node's values (the first context it's made in, if several): the outermost graph's in the
+		/// result's Captures, a nested run's in the outermost result's NestedCaptures (once per run). A group's body
+		/// makes its geometry in the outer graph's space, so they draw where the renderer stands like the rest.
+		private void Capture(NodeData data, Dictionary<string, object> inputs, Dictionary<string, bool> linked, Dictionary<string, object> outputs)
+		{
+			_captured ??= new Dictionary<int, NodeCapture>();
+			if (_captured.ContainsKey(data.id)) return;
+			var nested = _depth > 0;
+			var capture = new NodeCapture
+			{
+				NodeId = data.id, Type = data.type, Name = nested ? $"{NodeName(data)} ({DebugPath})" : NodeName(data), Graph = _graph, Run = nested ? DebugPath : "",
+			};
+			if (inputs != null) foreach (var kv in inputs) capture.Inputs[kv.Key] = kv.Value;
+			foreach (var kv in outputs) capture.Outputs[kv.Key] = kv.Value;
+			if (linked != null)
+				foreach (var kv in linked)
+					if (kv.Value) capture.Linked.Add(kv.Key);
+			_captured[data.id] = capture;
+			if (!nested) _result.Captures = _captured;
+			else if (CaptureInto != null)
+				lock (CaptureInto) (CaptureInto.NestedCaptures ??= new List<NodeCapture>()).Add(capture);
+		}
+
+		/// Whether a graph used inside graph (a group's, a body's, one passed in) has a node with its debug view on
+		private static bool TickedInside(GeometryGraph graph, IDictionary<string, object> parameters)
+		{
+			foreach (var g in GeometryGraph.Nested(graph, parameters?.Values))
+			{
+				if (ReferenceEquals(g, graph)) continue;
+				foreach (var n in g.nodes)
+					if (n.debugView) return true;
+			}
+
+			return false;
+		}
+
+		/// A debug-viewed node's fields are read on the geometry of the first node using them
+		private void UsedOn(List<int> from, Dictionary<string, object> inputs)
+		{
+			Geometry used = null;
+			foreach (var v in inputs.Values)
+			{
+				if (v is not Geometry g || g.IsEmpty) continue;
+				used = g;
+				break;
+			}
+
+			if (used == null || _captured == null) return;
+			foreach (var id in from)
+				if (_captured.TryGetValue(id, out var c) && c.UsedOn == null) c.UsedOn = used;
 		}
 
 		/// A node for data, configured for this graph (the group nodes' ports are the graph's own parameters)
@@ -483,6 +637,14 @@ namespace GeometryNodes
 			}
 
 			_live[nodeId] = false;
+			// A Live clock: Scene Time is Live itself, and so is a group or body with Scene Time somewhere inside
+			if (LiveInputs != null && LiveInputs.Contains(SceneTimeNode.Key))
+			{
+				var data = _graph.Node(nodeId);
+				if (data != null && (data.type == SceneTimeNode.Path || data.GetDefault("Graph")?.obj is GeometryGraph body && GeometryGraph.UsesSceneTime(body)))
+					return _live[nodeId] = true;
+			}
+
 			if (_linksTo.TryGetValue(nodeId, out var links))
 			{
 				foreach (var l in links)

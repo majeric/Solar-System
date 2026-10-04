@@ -37,3 +37,4 @@
 36: Stewardship Post
 37: Landing Pad
 38: Solar Flower Array
+39: Tram

@@ -11,6 +11,8 @@ namespace GeometryNodes
 	/// its prefab or scene by GeometryBaking, meshes in a .Baked folder beside it) is shown as it is, with no
 	/// evaluation at all; in the editor, a saved bake the graph or parameters have moved on from is hidden and the
 	/// live result shown until it's baked again (or the build bakes it).
+	/// A graph with a Scene Time node keeps the clock Live: in play (and in the editor with Animate In Editor) each
+	/// frame sets only the pieces' transforms for the time (SceneClock), so a graph animates itself without game code.
 	[ExecuteAlways]
 	public class GeometryGraphRenderer : MonoBehaviour
 	{
@@ -35,6 +37,19 @@ namespace GeometryNodes
 		[Tooltip("Draw the point cloud and curves of the result as gizmos")] public bool drawGizmos = true;
 		[Tooltip("For graphs too big to rebuild live (a whole landscape): when the graph changes, keep showing the saved bake, marked out of date, until it's baked again, rather than evaluating it on the spot")]
 		public bool keepBakeWhenStale;
+		[Tooltip("For graphs with a Scene Time node: run the clock in the editor too, so the Scene view shows it moving (play mode always runs it)")]
+		public bool animateInEditor;
+
+		/// The clock Scene Time reads in play: the game's shared world time where it sets one (so every player sees the
+		/// tram in the same place), else Unity's time
+		public static Func<double> SceneClock;
+		/// The time this renderer last posed its graph for (seconds)
+		[NonSerialized] public double SceneTime;
+		/// Whether the graph (or a graph inside it) reads Scene Time
+		public bool UsesSceneTime => _usesTime;
+		/// Whether the clock is running here: a graph with Scene Time, in play or with Animate In Editor
+		public bool Animating => _usesTime && graph != null && (Application.isPlaying || animateInEditor);
+		private bool _usesTime;
 
 		[NonSerialized] public GeometryOutput Output;
 		[NonSerialized] public string Status = "";
@@ -44,13 +59,23 @@ namespace GeometryNodes
 		private string _bakedWith;
 		private string _bakeStatus = "";
 		private readonly List<GameObject> _built = new();
-		private GeometryGraph _subscribed;
+		/// The graph and the graphs inside it, whose changes rebuild this (a group's body edited in the window)
+		private readonly HashSet<GeometryGraph> _subscribed = new();
 		/// The evaluation running on a worker (RebuildInBackground), null when none is
 		[NonSerialized] private GraphJob _job;
 		/// Node outputs kept between evaluations in the editor, so a slider re-runs only what it reaches
 		[NonSerialized] public readonly GraphCache Cache = new();
 		/// The evaluation in flight on a worker, for the progress bar (null when none)
 		public GraphJob Job => _job;
+		/// What the graph's nodes with their debug view on made in the evaluation shown, by node id (null when none):
+		/// the editor's scene view draws it (DebugViewDrawer); nothing is built or saved from it
+		[NonSerialized] public Dictionary<int, NodeCapture> DebugCaptures;
+		/// The same for ticked nodes inside groups and bodies, one per use or run (null when none)
+		[NonSerialized] public List<NodeCapture> NestedDebugCaptures;
+		/// That evaluation's geometry, for debug views of fields nothing used on a geometry
+		[NonSerialized] public Geometry DebugGeometry;
+		/// The renderers with debug views to draw
+		public static readonly HashSet<GeometryGraphRenderer> Debugged = new();
 
 		[Serializable]
 		public class SavedPiece
@@ -138,16 +163,61 @@ namespace GeometryNodes
 		{
 			Camera.onPreCull -= DrawInstances;
 			CancelJob();
-			if (_subscribed != null) _subscribed.Changed -= RebuildInBackground;
-			_subscribed = null;
+			SetDebugCaptures(null, null, null);
+			foreach (var g in _subscribed)
+				if (g) g.Changed -= RebuildInBackground;
+			_subscribed.Clear();
 		}
 
+		/// Listens to the graph and every graph inside it (and notes whether any reads Scene Time)
 		private void Subscribe()
 		{
-			if (_subscribed == graph) return;
-			if (_subscribed != null) _subscribed.Changed -= RebuildInBackground;
-			_subscribed = graph;
-			if (_subscribed != null) _subscribed.Changed += RebuildInBackground;
+			var now = graph != null ? GeometryGraph.Nested(graph, ParameterObjects()) : new HashSet<GeometryGraph>();
+			_usesTime = graph != null && GeometryGraph.UsesSceneTime(graph, ParameterObjects());
+			foreach (var g in _subscribed)
+				if (!now.Contains(g) && g) g.Changed -= RebuildInBackground;
+			foreach (var g in now)
+				if (!_subscribed.Contains(g) && g) g.Changed += RebuildInBackground;
+			_subscribed.Clear();
+			_subscribed.UnionWith(now);
+		}
+
+		private IEnumerable<object> ParameterObjects()
+		{
+			foreach (var p in parameters)
+				if (p.obj) yield return p.obj;
+		}
+
+		private void Update()
+		{
+			if (!Animating) return;
+			SetSceneTime(Clock());
+#if UNITY_EDITOR
+			// The editor updates only when something changes: keep it going while the clock runs
+			if (!Application.isPlaying) UnityEditor.EditorApplication.QueuePlayerLoopUpdate();
+#endif
+		}
+
+		/// The time now: in play SceneClock (else Unity's), in the editor the editor's own clock
+		public static double Clock()
+		{
+#if UNITY_EDITOR
+			if (!Application.isPlaying) return UnityEditor.EditorApplication.timeSinceStartup;
+#endif
+			return SceneClock != null ? SceneClock() : Time.timeAsDouble;
+		}
+
+		/// Poses the pieces Scene Time moves for a time: their transforms only, never an evaluation (a bake that isn't
+		/// ready yet, or is out of date, waits for its rebuild)
+		public void SetSceneTime(double seconds)
+		{
+			SceneTime = seconds;
+			if (!_usesTime || graph == null) return;
+			if (SavedIsCurrent())
+			{
+				if (savedPieces.Count > 0) PoseSaved();
+			}
+			else if (Baked != null && _bakedWith == BakeKey()) Pose(false);
 		}
 
 		private void OnValidate()
@@ -172,6 +242,7 @@ namespace GeometryNodes
 				d[p.name] = mine != null && mine.kind == p.kind ? mine.Value : p.defaultValue.Value;
 			}
 
+			if (_usesTime) d[SceneTimeNode.Key] = SceneTime;
 			return d;
 		}
 
@@ -247,6 +318,7 @@ namespace GeometryNodes
 		public void RebuildInBackground()
 		{
 			if (!this) return;
+			Subscribe();
 			if (graph == null || keepBakeWhenStale && HasSavedBake && !Application.isPlaying || SavedIsCurrent() || LiveInputs().Length > 0)
 			{
 				Rebuild();
@@ -294,7 +366,15 @@ namespace GeometryNodes
 		}
 
 		/// The graph's Live inputs this renderer keeps Live (the rest of them it bakes as constants)
-		public string[] LiveInputs() => graph == null ? new string[0] : System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Where(GraphBaker.LiveInputs(graph), n => !constants.Contains(n)));
+		/// (The clock, SceneTimeNode.Key, among them when the graph reads Scene Time)
+		public string[] LiveInputs()
+		{
+			if (graph == null) return new string[0];
+			var live = new List<string>(GraphBaker.LiveInputs(graph));
+			if (_usesTime && !live.Contains(SceneTimeNode.Key)) live.Add(SceneTimeNode.Key);
+			live.RemoveAll(n => constants.Contains(n));
+			return live.ToArray();
+		}
 
 		/// The values a bake depends on: every input but the Live ones
 		public string BakeKey()
@@ -311,15 +391,15 @@ namespace GeometryNodes
 			return key.ToString();
 		}
 
-		/// Sets each piece's transform for the current Live values
-		private void Pose()
+		/// Sets each piece's transform for the current Live values (status: say so in Status, not every frame)
+		private void Pose(bool status = true)
 		{
 			var problems = new List<string>();
 			var watch = System.Diagnostics.Stopwatch.StartNew();
 			var poses = Baked.Plan != null ? Baked.Plan.Run(ParameterValues()) : GraphBaker.Pose(graph, ParameterValues(), transform.localToWorldMatrix, problems, Baked.LiveInputs);
 			foreach (var kv in _pieces)
 				if (kv.Value && poses.TryGetValue(kv.Key, out var m)) Place(kv.Value, m);
-			Status = _bakeStatus + $"\nPosed in {watch.Elapsed.TotalMilliseconds:0.0} ms" + (problems.Count > 0 ? "\n" + string.Join("\n", problems) : "");
+			if (status || problems.Count > 0) Status = _bakeStatus + $"\nPosed in {watch.Elapsed.TotalMilliseconds:0.0} ms" + (problems.Count > 0 ? "\n" + string.Join("\n", problems) : "");
 		}
 
 		/// A piece's transform from its matrix (false when the matrix has a shear a Transform can't hold)
@@ -347,6 +427,7 @@ namespace GeometryNodes
 
 			_built.Clear();
 			_pieces.Clear();
+			SetDebugCaptures(null, null, null);
 			Baked = null;
 			LiveBatches = null;
 			_drawBatches = null;
@@ -364,6 +445,7 @@ namespace GeometryNodes
 		{
 			if (!this) return;
 			CancelJob();
+			Subscribe();
 			if (keepBakeWhenStale && HasSavedBake && !Application.isPlaying)
 			{
 				ShowSaved();
@@ -409,6 +491,7 @@ namespace GeometryNodes
 		{
 			// Turning the result into Unity meshes (realising instances too) can cost more than evaluating: timed apart
 			var building = System.Diagnostics.Stopwatch.StartNew();
+			SetDebugCaptures(result.Captures, result.NestedCaptures, result.Geometry);
 			Output = GeometryOutput.From(result, realiseInstances);
 			Output.ObjectCopies = copiesAsObjects;
 			var holder = new GameObject("GN " + graph.name);
@@ -463,8 +546,9 @@ namespace GeometryNodes
 			foreach (var piece in baked.Pieces)
 			{
 				// Named by its last two steps (the group and the node), e.g. "Iris blades Iteration 3/Blade swing"
-				var steps = piece.Name.Split('/');
-				var go = new GameObject(steps.Length > 1 ? steps[steps.Length - 2] + "/" + steps[steps.Length - 1] : piece.Name);
+				// (a piece in the outermost graph is just its node: "Tram car")
+				var steps = piece.Name.Split(new[] { '/' }, StringSplitOptions.RemoveEmptyEntries);
+				var go = new GameObject(steps.Length > 1 ? steps[steps.Length - 2] + "/" + steps[steps.Length - 1] : steps.Length == 1 ? steps[0] : piece.Name);
 				go.transform.SetParent(holder, false);
 				go.layer = gameObject.layer;
 				var pieceOutput = GeometryOutput.From(new GraphResult { Geometry = piece.Geometry }, realiseInstances);
@@ -715,6 +799,20 @@ namespace GeometryNodes
 			if (!_instancedMaterials.TryGetValue(m, out var copy) || !copy)
 				_instancedMaterials[m] = copy = new Material(m) { name = m.name + " (instanced)", enableInstancing = true, hideFlags = HideFlags.DontSave };
 			return copy;
+		}
+
+		private void SetDebugCaptures(Dictionary<int, NodeCapture> captures, List<NodeCapture> nested, Geometry geometry)
+		{
+			if (DebugCaptures == null && NestedDebugCaptures == null && captures == null && nested == null) return;
+			DebugCaptures = captures;
+			NestedDebugCaptures = nested;
+			var any = captures != null || nested != null;
+			DebugGeometry = any ? geometry : null;
+			if (any) Debugged.Add(this);
+			else Debugged.Remove(this);
+#if UNITY_EDITOR
+			UnityEditor.SceneView.RepaintAll();
+#endif
 		}
 
 		private void OnDrawGizmosSelected()

@@ -49,6 +49,30 @@ namespace GeometryNodes.Editor
 		}
 
 		[Test]
+		public void InstanceOnPointsNamesAMeshOnAWorkerWithoutTheMainThread()
+		{
+			var b = GraphBuilder.New("Pebbles");
+			var mesh = new Mesh { name = "Pebble mesh" };
+			try
+			{
+				var grid = b.Node("Mesh/Grid").Set("Size X", 4f).Set("Size Y", 4f).Set("Vertices X", 3).Set("Vertices Y", 3);
+				var points = b.Node("Mesh/Mesh to Points").From(grid, "Mesh", "Mesh");
+				b.Output(b.Node("Point/Instance on Points").From(points, "Points", "Points").Set("Object", mesh), "Instances");
+				var r = GraphJob.Start(b.Graph, null, Matrix4x4.identity).Complete();
+				Assert.IsTrue(r.Ok, string.Join("; ", r.Errors));
+				var instances = r.Geometry.Instances;
+				Assert.AreEqual(9, instances.Count);
+				Assert.AreEqual("Pebble mesh", instances.Refs[0].Name, "named for the mesh, read on a worker");
+				Assert.IsFalse(MainThread.NeedsMain("Point/Instance on Points"), "Unity didn't refuse it there, so it isn't sent to the main thread from now on");
+			}
+			finally
+			{
+				Object.DestroyImmediate(mesh);
+				GeometryGraph.Free(b.Graph);
+			}
+		}
+
+		[Test]
 		public void ASavedBakeKeepsItsGpuInstancedCopies()
 		{
 			const string folder = "Assets/GeometryNodes/BakeTest";

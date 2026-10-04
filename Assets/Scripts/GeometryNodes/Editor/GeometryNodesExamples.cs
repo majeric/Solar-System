@@ -43,6 +43,7 @@ namespace GeometryNodes.Editor
 			("Ship", ShipGraph.Build),
 			("Abandoned Town", ExampleGraphs.AbandonedTown),
 			("Land Use", ExampleGraphs.LandUse),
+			("Tram", ExampleGraphs.Tram),
 		});
 
 		[MenuItem("Tools/Geometry Nodes/Create Examples")]
@@ -382,24 +383,58 @@ namespace GeometryNodes.Editor
 			return layer;
 		}
 
-		/// Renders the examples scene (opened additively, closed after) from a viewpoint, without play mode. set, if
-		/// given, sets each example's parameters before it's built (by the renderer's name: ("Ship", "Iris Open", 1f))
+		/// Where Render stands the examples scene: far enough off that the other open scenes' things near the origin
+		/// (the Landscape's city and terrain) are beyond the camera's far plane, near enough for float precision
+		public static readonly Vector3 RenderOffset = new(40000, 0, 0);
+
+		/// Stands scene's roots offset away and switches off the other open scenes' lights (they light every scene,
+		/// however far off); the returned action puts both back
+		public static Action SetApart(Scene scene, Vector3 offset)
+		{
+			var roots = scene.GetRootGameObjects();
+			foreach (var root in roots) root.transform.position += offset;
+			var others = new System.Collections.Generic.List<Light>();
+			foreach (var light in UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+			{
+				if (!light.enabled || light.gameObject.scene == scene) continue;
+				light.enabled = false;
+				others.Add(light);
+			}
+
+			Physics.SyncTransforms();
+			return () =>
+			{
+				foreach (var light in others)
+					if (light != null) light.enabled = true;
+				foreach (var root in roots)
+					if (root != null) root.transform.position -= offset;
+				Physics.SyncTransforms();
+			};
+		}
+
+		/// Renders the examples scene (opened additively, closed after) from a viewpoint, without play mode, stood
+		/// RenderOffset away from the other open scenes with their lights off (eye and lookAt are in the examples
+		/// scene's own coordinates). set, if given, sets each example's parameters before it's built (by the
+		/// renderer's name: ("Ship", "Iris Open", 1f))
 		public static string Render(string path, Vector3 eye, Vector3 lookAt, int width = 1600, int height = 900, float fov = 50,
 			params (string example, string parameter, object value)[] set)
 		{
 			var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
+			var restore = SetApart(scene, RenderOffset);
 			try
 			{
 				foreach (var r in UnityEngine.Object.FindObjectsByType<GeometryGraphRenderer>(FindObjectsSortMode.None))
 				{
+					if (r.gameObject.scene != scene) continue;
 					foreach (var (example, parameter, value) in set)
 						if (r.name == example) r.SetParameter(parameter, value);
 					r.Rebuild();
 				}
 				var go = new GameObject("Render Camera");
+				SceneManager.MoveGameObjectToScene(go, scene);
 				var cam = go.AddComponent<Camera>();
-				cam.transform.position = eye;
-				cam.transform.LookAt(lookAt);
+				cam.transform.position = eye + RenderOffset;
+				cam.transform.LookAt(lookAt + RenderOffset);
 				cam.fieldOfView = fov;
 				cam.clearFlags = CameraClearFlags.SolidColor;
 				cam.backgroundColor = new Color(0.55f, 0.7f, 0.85f);
@@ -420,6 +455,7 @@ namespace GeometryNodes.Editor
 			}
 			finally
 			{
+				restore();
 				EditorSceneManager.CloseScene(scene, true);
 			}
 		}

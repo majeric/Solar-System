@@ -40,6 +40,47 @@ namespace GeometryNodes.Editor
 		}
 
 		[Test]
+		public void ExamplesRenderStandsItsSceneApartWithTheOtherScenesLightsOff()
+		{
+			// The other scene's light first: a new scene becomes the active one, where new objects go
+			var elsewhere = new GameObject("Examples render test light", typeof(Light));
+			var scene = UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene, UnityEditor.SceneManagement.NewSceneMode.Additive);
+			try
+			{
+				var root = new GameObject("Examples render test root");
+				UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(root, scene);
+				root.transform.position = new Vector3(1, 2, 3);
+				var own = new GameObject("Examples render test sun", typeof(Light));
+				UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(own, scene);
+				// SetApart switches off every other open scene's lights, the main scene's sun included: put them back
+				// even if an assert fails. A failed run once left the open LargeSolarSystem with its sun and its
+				// shadow caster off, and the whole game unlit (2026-10-04)
+				var restore = GeometryNodesExamples.SetApart(scene, GeometryNodesExamples.RenderOffset);
+				var restored = false;
+				try
+				{
+					AssertNear(new Vector3(1, 2, 3) + GeometryNodesExamples.RenderOffset, root.transform.position, 1e-3f, "the scene's roots stand off");
+					Assert.IsFalse(elsewhere.GetComponent<Light>().enabled, "another scene's light is off");
+					Assert.IsTrue(own.GetComponent<Light>().enabled, "its own sun still shines");
+					restore();
+					restored = true;
+				}
+				finally
+				{
+					if (!restored) restore();
+				}
+
+				AssertNear(new Vector3(1, 2, 3), root.transform.position, 1e-3f, "and back after");
+				Assert.IsTrue(elsewhere.GetComponent<Light>().enabled, "the other scene's light back on");
+			}
+			finally
+			{
+				Object.DestroyImmediate(elsewhere);
+				UnityEditor.SceneManagement.EditorSceneManager.CloseScene(scene, true);
+			}
+		}
+
+		[Test]
 		public void LloydRelaxSpreadsCellsEvenly()
 		{
 			var boundary = new List<Vector2> { new(-20, -20), new(20, -20), new(20, 20), new(-20, 20) };

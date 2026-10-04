@@ -305,8 +305,10 @@ namespace GeometryNodes.Editor
 			var newHashes = new Dictionary<string, string>();
 			Mesh Save(Mesh mesh, Transform at, string named = null)
 			{
-				if (mesh == null) return null;
+				// Looked up before the null check: a mesh already saved reads as null (see below) but is still found
+				if (ReferenceEquals(mesh, null)) return null;
 				if (saved.TryGetValue(mesh, out var done)) return done;
+				if (mesh == null) return null;
 				var name = named ?? Safe(PathOf(at, holder));
 				var unique = name;
 				for (var n = 2; !used.Add(unique); n++) unique = name + " " + n;
@@ -335,17 +337,26 @@ namespace GeometryNodes.Editor
 				return saved[mesh] = AssetDatabase.LoadAssetAtPath<Mesh>(file);
 			}
 
-			foreach (var filter in holder.GetComponentsInChildren<MeshFilter>(true)) filter.sharedMesh = Save(filter.sharedMesh, filter.transform);
+			// Every mesh is read before any is saved: giving a saved mesh its id re-imports it, which unloads the
+			// in-memory mesh, so a second filter, batch or collider sharing it would read null afterwards (Barn 2 of
+			// three baked with no mesh, now and then)
+			var filters = holder.GetComponentsInChildren<MeshFilter>(true);
+			var filterMeshes = filters.Select(f => f.sharedMesh).ToArray();
+			var colliders = holder.GetComponentsInChildren<MeshCollider>(true);
+			var colliderMeshes = colliders.Select(c => c.sharedMesh).ToArray();
+			var batchMeshes = batches.Select(b => (b.mesh, b.middle, b.far)).ToArray();
+			for (var i = 0; i < filters.Length; i++) filters[i].sharedMesh = Save(filterMeshes[i], filters[i].transform);
 			// The GPU-instanced copies' meshes, every level of those with levels of detail
 			for (var k = 0; k < batches.Count; k++)
 			{
-				batches[k].mesh = Save(batches[k].mesh, null, "Instanced " + k);
-				batches[k].middle = Save(batches[k].middle, null, "Instanced " + k + " Middle");
-				batches[k].far = Save(batches[k].far, null, "Instanced " + k + " Far");
+				batches[k].mesh = Save(batchMeshes[k].mesh, null, "Instanced " + k);
+				batches[k].middle = Save(batchMeshes[k].middle, null, "Instanced " + k + " Middle");
+				batches[k].far = Save(batchMeshes[k].far, null, "Instanced " + k + " Far");
 			}
-			foreach (var collider in holder.GetComponentsInChildren<MeshCollider>(true))
+			for (var i = 0; i < colliders.Length; i++)
 			{
-				collider.sharedMesh = Save(collider.sharedMesh, collider.transform);
+				var collider = colliders[i];
+				collider.sharedMesh = Save(colliderMeshes[i], collider.transform);
 				// The saved mesh belongs to the asset now, not to the collider
 				var owner = collider.GetComponent<GeneratedColliderMesh>();
 				if (owner)

@@ -173,7 +173,8 @@ namespace GeometryNodes.Editor
 		}
 
 		/// A row of three to five narrow town houses (Row Units cuts a gently bowed band), each a Town House (For Each
-		/// Region) of its own height with white fins at the joins
+		/// Region) of its own height with white fins at the joins. Three segments a house along the bow: it strays under
+		/// 2 cm from the curve, and every outline point costs triangles in every storey (seed 3 was over its budget)
 		private static void TownTerrace(GraphBuilder b)
 		{
 			var frame = Frame(b);
@@ -184,7 +185,7 @@ namespace GeometryNodes.Editor
 			var units = b.Node("Utility/Float to Integer").Setting("Mode", "Round")
 				.From(M(b, "Minimum", M(b, "Maximum", M(b, "Divide", w, Rnd(b, 3, 5.4f, 7f)), 3f), 5f), "Value", "Float").Label("Houses");
 			var row = b.Node("Building/Row Units").From(w, "Value", "Width").From(d, "Value", "Depth").From(sag, "Value", "Sag").From(units, "Integer", "Units")
-				.Set("Floors Min", 2).Set("Floors Max", 3).Set("Floor Height", Storey).Set("Fin Above", 0.9f).FromInput("Seed", "Seed").Label("Cut into houses");
+				.Set("Floors Min", 2).Set("Floors Max", 3).Set("Floor Height", Storey).Set("Fin Above", 0.9f).Set("Resolution", 3).FromInput("Seed", "Seed").Label("Cut into houses");
 			var houses = b.Node("Group/For Each Region").Setting("Name Each Run", false).Set("Graph", TownHouse()).From(row, "Units", "Regions")
 				.FromInput("Seed", "Row Seed").From(sag, "Value", "Sag").From(M(b, "Multiply", w, 0.5f), "Value", "Half Width").From(d, "Value", "Depth")
 				.Label("Each house");

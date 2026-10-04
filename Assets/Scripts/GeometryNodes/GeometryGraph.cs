@@ -69,6 +69,9 @@ namespace GeometryNodes
 		public string label;
 		public List<Setting> settings = new();
 		public List<PortValue> defaults = new();
+		/// Draw what the node makes in the scene view (its debug view: regions, points, curves, values), for the
+		/// renderers showing this graph. Editor only, off by default; the evaluator keeps this node's outputs only when on.
+		public bool debugView;
 		/// The graph this node is in (not saved; set when the graph loads, adds the node or is evaluated), so a node
 		/// whose ports depend on its links can find them (a body linked from a graph input with an interface)
 		[NonSerialized] public GeometryGraph owner;
@@ -162,6 +165,15 @@ namespace GeometryNodes
 		public int nextId = 1;
 		[TextArea] public string notes;
 
+		/// The release of Geometry Nodes this code is (Majeric, 2026-10-04: "a 1.0 version state")
+		public const string Release = "1.0";
+
+		/// The graph asset format: 1 is the format of Geometry Nodes 1.0. Assets saved before versioning read 0 and need
+		/// nothing changed; a later format adds its conversion to Upgrade, so older assets keep loading
+		public const int FormatVersion = 1;
+
+		[SerializeField, HideInInspector] public int formatVersion;
+
 		/// Raised (in the editor) when the asset changes, so previews rebuild
 		public event Action Changed;
 		public void NotifyChanged() => Changed?.Invoke();
@@ -178,7 +190,27 @@ namespace GeometryNodes
 			return null;
 		}
 
-		private void OnEnable() => Own();
+		private void OnEnable()
+		{
+			Own();
+			Upgrade();
+		}
+
+		/// Brings an asset saved in an older format up to FormatVersion (true if it changed). A newer one than this code
+		/// knows is left alone and warned about, rather than half-read
+		public bool Upgrade()
+		{
+			if (formatVersion > FormatVersion)
+			{
+				Debug.LogWarning($"Geometry graph {name} is format {formatVersion}, newer than this Geometry Nodes ({FormatVersion}): update the code");
+				return false;
+			}
+
+			if (formatVersion == FormatVersion) return false;
+			// 0 to 1: nothing to convert (1 is the first versioned format)
+			formatVersion = FormatVersion;
+			return true;
+		}
 
 		/// Points every node at this graph (NodeData.owner)
 		public void Own()
@@ -222,6 +254,37 @@ namespace GeometryNodes
 			Visit(graph);
 			if (parameters == null) return;
 			foreach (var v in parameters.Values) Visit(v as GeometryGraph);
+		}
+
+		/// The graph and every graph it uses (groups' and bodies' graphs, graphs among its inputs' defaults and among
+		/// values, the parameters passed in), each once. Safe off the main thread.
+		public static HashSet<GeometryGraph> Nested(GeometryGraph graph, IEnumerable<object> values = null)
+		{
+			var seen = new HashSet<GeometryGraph>();
+			void Visit(GeometryGraph g)
+			{
+				if (ReferenceEquals(g, null) || !seen.Add(g)) return;
+				foreach (var n in g.nodes)
+				foreach (var d in n.defaults)
+					if (d.obj is GeometryGraph child) Visit(child);
+				foreach (var p in g.inputs)
+					if (p.defaultValue?.obj is GeometryGraph child) Visit(child);
+			}
+
+			Visit(graph);
+			if (values != null)
+				foreach (var v in values)
+					if (v is GeometryGraph g) Visit(g);
+			return seen;
+		}
+
+		/// Whether the graph, or a graph it uses, has a Scene Time node (so a renderer keeps the clock Live)
+		public static bool UsesSceneTime(GeometryGraph graph, IEnumerable<object> values = null)
+		{
+			foreach (var g in Nested(graph, values))
+			foreach (var n in g.nodes)
+				if (n.type == SceneTimeNode.Path) return true;
+			return false;
 		}
 
 		public NodeData AddNode(string type, Vector2 position)

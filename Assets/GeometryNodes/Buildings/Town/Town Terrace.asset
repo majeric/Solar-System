@@ -19,18 +19,21 @@ MonoBehaviour:
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 2
     type: Group/Group Output
     position: {x: 7570, y: 77}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 3
     type: Building/Plot Frame
     position: {x: 290, y: 248.32408}
     label: The plot, facing its path
     settings: []
     defaults: []
+    debugView: 0
   - id: 4
     type: Input/Random Value
     position: {x: 580, y: 72.703705}
@@ -55,6 +58,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 5
     type: Input/Integer
     position: {x: 290, y: 150.7037}
@@ -69,6 +73,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 6
     type: Utility/Math
     position: {x: 580, y: 316.7037}
@@ -85,6 +90,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 7
     type: Utility/Math
     position: {x: 960, y: 105.703705}
@@ -93,6 +99,7 @@ MonoBehaviour:
     - name: Operation
       value: Subtract
     defaults: []
+    debugView: 0
   - id: 8
     type: Input/Random Value
     position: {x: 960, y: 283.7037}
@@ -117,6 +124,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 9
     type: Input/Integer
     position: {x: 580, y: 494.7037}
@@ -131,6 +139,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 10
     type: Utility/Math
     position: {x: 1340, y: 105.703705}
@@ -139,6 +148,7 @@ MonoBehaviour:
     - name: Operation
       value: Minimum
     defaults: []
+    debugView: 0
   - id: 11
     type: Utility/Math
     position: {x: 1630, y: 120.44445}
@@ -147,6 +157,7 @@ MonoBehaviour:
     - name: Operation
       value: Multiply
     defaults: []
+    debugView: 0
   - id: 12
     type: Utility/Math
     position: {x: 1340, y: 298.44446}
@@ -163,6 +174,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 13
     type: Utility/Math
     position: {x: 1630, y: 298.44446}
@@ -179,6 +191,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 14
     type: Utility/Math
     position: {x: 1920, y: 120.44445}
@@ -187,6 +200,7 @@ MonoBehaviour:
     - name: Operation
       value: Divide
     defaults: []
+    debugView: 0
   - id: 15
     type: Utility/Math
     position: {x: 2210, y: 298.44446}
@@ -203,6 +217,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 16
     type: Utility/Math
     position: {x: 2210, y: 120.44445}
@@ -219,6 +234,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 17
     type: Utility/Math
     position: {x: 2500, y: 120.44445}
@@ -227,6 +243,7 @@ MonoBehaviour:
     - name: Operation
       value: Subtract
     defaults: []
+    debugView: 0
   - id: 18
     type: Utility/Float to Integer
     position: {x: 3750, y: 197.66667}
@@ -235,6 +252,7 @@ MonoBehaviour:
     - name: Mode
       value: Round
     defaults: []
+    debugView: 0
   - id: 19
     type: Input/Random Value
     position: {x: 2500, y: 298.44446}
@@ -259,6 +277,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 20
     type: Input/Integer
     position: {x: 2210, y: 476.44446}
@@ -273,6 +292,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 21
     type: Utility/Math
     position: {x: 2880, y: 164.66667}
@@ -281,6 +301,7 @@ MonoBehaviour:
     - name: Operation
       value: Divide
     defaults: []
+    debugView: 0
   - id: 22
     type: Utility/Math
     position: {x: 3170, y: 164.66667}
@@ -297,6 +318,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 23
     type: Utility/Math
     position: {x: 3460, y: 164.66667}
@@ -313,6 +335,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 24
     type: Building/Row Units
     position: {x: 4040, y: 66.66667}
@@ -351,6 +374,15 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    - port: Resolution
+      kind: 1
+      x: 3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
   - id: 25
     type: Group/For Each Region
     position: {x: 5560, y: 10}
@@ -366,7 +398,8 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: 5601477782468113855}
+      obj: {fileID: 5028781766339890617}
+    debugView: 0
   - id: 26
     type: Utility/Math
     position: {x: 5180, y: 32}
@@ -383,30 +416,35 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 27
     type: Geometry/Transform
     position: {x: 5560, y: 232}
     label: Fins at the joins
     settings: []
     defaults: []
+    debugView: 0
   - id: 28
     type: Geometry/Join Geometry
     position: {x: 5940, y: 0}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 29
     type: Geometry/Transform
     position: {x: 4420, y: 254}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 30
     type: Geometry/Transform
     position: {x: 4800, y: 254}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 31
     type: Building/Foundation
     position: {x: 5180, y: 210}
@@ -429,12 +467,14 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 32
     type: Utility/Separate XYZ
     position: {x: 5180, y: 452}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 33
     type: Utility/Math
     position: {x: 5560, y: 386}
@@ -443,12 +483,14 @@ MonoBehaviour:
     - name: Operation
       value: Subtract
     defaults: []
+    debugView: 0
   - id: 34
     type: Geometry/Transform
     position: {x: 6230, y: 44}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 35
     type: Utility/Combine XYZ
     position: {x: 5940, y: 242}
@@ -471,18 +513,21 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 36
     type: Geometry/Transform
     position: {x: 6610, y: 44}
     label: On the plot
     settings: []
     defaults: []
+    debugView: 0
   - id: 37
     type: Geometry/Join Geometry
     position: {x: 6990, y: 0}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 38
     type: Building/Settle on Ground
     position: {x: 7280, y: 10}
@@ -491,6 +536,7 @@ MonoBehaviour:
     - name: Mode
       value: Reach Down
     defaults: []
+    debugView: 0
   links:
   - fromNode: 1
     fromPort: Region
@@ -787,7 +833,7 @@ MonoBehaviour:
   outputs: []
   nextId: 39
   notes: 
---- !u!114 &5601477782468113855
+--- !u!114 &5028781766339890617
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -798,7 +844,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
   m_Name: Town House
-  m_EditorClassIdentifier: Assembly-CSharp::GeometryNodes.GeometryGraph
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
   nodes:
   - id: 1
     type: Group/Group Input
@@ -806,12 +852,14 @@ MonoBehaviour:
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 2
     type: Group/Group Output
     position: {x: 5650, y: 77}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 3
     type: Utility/Attribute Statistic
     position: {x: 2120, y: 6181}
@@ -820,6 +868,7 @@ MonoBehaviour:
     - name: Domain
       value: Face
     defaults: []
+    debugView: 0
   - id: 4
     type: Input/Named Attribute
     position: {x: 1830, y: 6214}
@@ -836,6 +885,7 @@ MonoBehaviour:
       w: 1
       s: floors
       obj: {fileID: 0}
+    debugView: 0
   - id: 5
     type: Utility/Math
     position: {x: 2410, y: 6192}
@@ -852,24 +902,28 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 6
     type: Geometry/Bounding Box
     position: {x: 290, y: 4707.2144}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 7
     type: Utility/Separate XYZ
     position: {x: 580, y: 4641.2144}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 8
     type: Utility/Separate XYZ
     position: {x: 580, y: 4773.2144}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 9
     type: Utility/Math
     position: {x: 2410, y: 5592}
@@ -878,6 +932,7 @@ MonoBehaviour:
     - name: Operation
       value: Subtract
     defaults: []
+    debugView: 0
   - id: 10
     type: Utility/Math
     position: {x: 960, y: 3644.4285}
@@ -886,6 +941,7 @@ MonoBehaviour:
     - name: Operation
       value: Add
     defaults: []
+    debugView: 0
   - id: 11
     type: Utility/Math
     position: {x: 1250, y: 3644.4285}
@@ -902,6 +958,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 12
     type: Utility/Math
     position: {x: 1540, y: 5770}
@@ -910,6 +967,7 @@ MonoBehaviour:
     - name: Operation
       value: Divide
     defaults: []
+    debugView: 0
   - id: 13
     type: Utility/Math
     position: {x: 1830, y: 5770}
@@ -918,6 +976,7 @@ MonoBehaviour:
     - name: Operation
       value: Multiply
     defaults: []
+    debugView: 0
   - id: 14
     type: Utility/Math
     position: {x: 2120, y: 5770}
@@ -934,6 +993,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 15
     type: Utility/Math
     position: {x: 2410, y: 5770}
@@ -942,6 +1002,7 @@ MonoBehaviour:
     - name: Operation
       value: Multiply
     defaults: []
+    debugView: 0
   - id: 16
     type: Utility/Math
     position: {x: 2410, y: 5414}
@@ -958,6 +1019,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 17
     type: Utility/Math
     position: {x: 2790, y: 5414}
@@ -966,6 +1028,7 @@ MonoBehaviour:
     - name: Operation
       value: Subtract
     defaults: []
+    debugView: 0
   - id: 18
     type: Utility/Math
     position: {x: 2790, y: 4880}
@@ -982,6 +1045,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 19
     type: Utility/Math
     position: {x: 3170, y: 4880}
@@ -990,6 +1054,7 @@ MonoBehaviour:
     - name: Operation
       value: Add
     defaults: []
+    debugView: 0
   - id: 20
     type: Utility/Switch
     position: {x: 2790, y: 5948}
@@ -1012,6 +1077,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 21
     type: Input/Random Value
     position: {x: 2410, y: 5948}
@@ -1028,6 +1094,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 22
     type: Utility/Math
     position: {x: 2120, y: 5981}
@@ -1052,6 +1119,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 23
     type: Input/Random Value
     position: {x: 3550, y: 160}
@@ -1074,6 +1142,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 24
     type: Utility/Math
     position: {x: 3170, y: 193}
@@ -1098,6 +1167,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 25
     type: Utility/Mix
     position: {x: 3930, y: 204}
@@ -1122,6 +1192,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 26
     type: Utility/Mix
     position: {x: 2790, y: 4426}
@@ -1146,6 +1217,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 27
     type: Input/Random Value
     position: {x: 2410, y: 4382}
@@ -1168,6 +1240,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 28
     type: Utility/Math
     position: {x: 2120, y: 4415}
@@ -1192,6 +1265,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 29
     type: Group/Node Group
     position: {x: 4690, y: 32}
@@ -1206,6 +1280,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 11400000, guid: 8576c8a25e049364dacf3bf7e4eafa30, type: 2}
+    debugView: 0
   - id: 30
     type: Building/Floors
     position: {x: 3170, y: 4306}
@@ -1260,6 +1335,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 31
     type: Group/Node Group
     position: {x: 4690, y: 210}
@@ -1274,6 +1350,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 11400000, guid: a448614d7084dc644861b01c63dd6e1f, type: 2}
+    debugView: 0
   - id: 32
     type: Utility/Math
     position: {x: 2790, y: 5058}
@@ -1290,6 +1367,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 33
     type: Utility/Math
     position: {x: 3170, y: 5058}
@@ -1298,6 +1376,7 @@ MonoBehaviour:
     - name: Operation
       value: Multiply
     defaults: []
+    debugView: 0
   - id: 34
     type: Utility/Math
     position: {x: 3550, y: 2882}
@@ -1306,6 +1385,7 @@ MonoBehaviour:
     - name: Operation
       value: Subtract
     defaults: []
+    debugView: 0
   - id: 35
     type: Group/Node Group
     position: {x: 4310, y: 376}
@@ -1320,6 +1400,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 11400000, guid: ef8003f461a85bf448a36f9943499ff5, type: 2}
+    debugView: 0
   - id: 36
     type: Utility/Combine XYZ
     position: {x: 4310, y: 1696}
@@ -1334,12 +1415,14 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 37
     type: Geometry/Transform
     position: {x: 4690, y: 366}
     label: Arched Door
     settings: []
     defaults: []
+    debugView: 0
   - id: 38
     type: Utility/Math
     position: {x: 3930, y: 1751}
@@ -1356,6 +1439,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 39
     type: Group/Node Group
     position: {x: 4310, y: 1496}
@@ -1394,6 +1478,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 40
     type: Utility/Math
     position: {x: 3170, y: 4702}
@@ -1410,6 +1495,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 41
     type: Utility/Math
     position: {x: 3550, y: 4484}
@@ -1418,6 +1504,7 @@ MonoBehaviour:
     - name: Operation
       value: Multiply
     defaults: []
+    debugView: 0
   - id: 42
     type: Utility/Math
     position: {x: 3930, y: 2605}
@@ -1426,6 +1513,7 @@ MonoBehaviour:
     - name: Operation
       value: Add
     defaults: []
+    debugView: 0
   - id: 43
     type: Utility/Combine XYZ
     position: {x: 4310, y: 1828}
@@ -1440,12 +1528,14 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 44
     type: Geometry/Transform
     position: {x: 4690, y: 520}
     label: Shopfront
     settings: []
     defaults: []
+    debugView: 0
   - id: 45
     type: Utility/Math
     position: {x: 2790, y: 5236}
@@ -1462,6 +1552,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 46
     type: Utility/Math
     position: {x: 3170, y: 5236}
@@ -1470,6 +1561,7 @@ MonoBehaviour:
     - name: Operation
       value: Multiply
     defaults: []
+    debugView: 0
   - id: 47
     type: Utility/Math
     position: {x: 3550, y: 3238}
@@ -1478,6 +1570,7 @@ MonoBehaviour:
     - name: Operation
       value: Add
     defaults: []
+    debugView: 0
   - id: 48
     type: Group/Node Group
     position: {x: 3930, y: 2315}
@@ -1500,6 +1593,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 49
     type: Utility/Math
     position: {x: 3550, y: 2526}
@@ -1516,6 +1610,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 50
     type: Utility/Math
     position: {x: 3550, y: 4840}
@@ -1532,6 +1627,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 51
     type: Utility/Combine XYZ
     position: {x: 3930, y: 3047}
@@ -1546,12 +1642,14 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 52
     type: Geometry/Transform
     position: {x: 4310, y: 2268}
     label: Timber Balcony
     settings: []
     defaults: []
+    debugView: 0
   - id: 53
     type: Group/Node Group
     position: {x: 3930, y: 1937}
@@ -1582,6 +1680,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 54
     type: Utility/Math
     position: {x: 3550, y: 2348}
@@ -1598,6 +1697,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 55
     type: Utility/Math
     position: {x: 3550, y: 3060}
@@ -1614,6 +1714,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 56
     type: Utility/Math
     position: {x: 3550, y: 4662}
@@ -1630,18 +1731,21 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 57
     type: Utility/Combine XYZ
     position: {x: 3930, y: 2783}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 58
     type: Geometry/Transform
     position: {x: 4310, y: 1960}
     label: Square Pergola
     settings: []
     defaults: []
+    debugView: 0
   - id: 59
     type: Utility/Switch
     position: {x: 4690, y: 674}
@@ -1650,6 +1754,7 @@ MonoBehaviour:
     - name: Type
       value: Geometry
     defaults: []
+    debugView: 0
   - id: 60
     type: Input/Random Value
     position: {x: 4310, y: 630}
@@ -1666,6 +1771,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 61
     type: Utility/Math
     position: {x: 3930, y: 663}
@@ -1690,6 +1796,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 62
     type: Group/Node Group
     position: {x: 3930, y: 2471}
@@ -1704,6 +1811,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 11400000, guid: 9756814886f5a264ba4b24b0dc667082, type: 2}
+    debugView: 0
   - id: 63
     type: Utility/Math
     position: {x: 3550, y: 2704}
@@ -1720,6 +1828,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 64
     type: Utility/Math
     position: {x: 2790, y: 6104}
@@ -1736,6 +1845,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 65
     type: Utility/Math
     position: {x: 3170, y: 5770}
@@ -1752,6 +1862,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 66
     type: Utility/Math
     position: {x: 3550, y: 5196}
@@ -1768,6 +1879,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 67
     type: Utility/Math
     position: {x: 3550, y: 5018}
@@ -1784,18 +1896,21 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 68
     type: Utility/Combine XYZ
     position: {x: 3930, y: 3311}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 69
     type: Geometry/Transform
     position: {x: 4310, y: 2422}
     label: Window Box
     settings: []
     defaults: []
+    debugView: 0
   - id: 70
     type: Group/Node Group
     position: {x: 3930, y: 2137}
@@ -1826,6 +1941,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 71
     type: Input/Random Value
     position: {x: 3550, y: 2104}
@@ -1848,6 +1964,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 72
     type: Utility/Math
     position: {x: 3170, y: 2137}
@@ -1872,6 +1989,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 73
     type: Utility/Math
     position: {x: 2790, y: 5592}
@@ -1888,6 +2006,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 74
     type: Utility/Math
     position: {x: 3170, y: 5414}
@@ -1896,6 +2015,7 @@ MonoBehaviour:
     - name: Operation
       value: Multiply
     defaults: []
+    debugView: 0
   - id: 75
     type: Utility/Math
     position: {x: 3550, y: 3950}
@@ -1904,6 +2024,7 @@ MonoBehaviour:
     - name: Operation
       value: Subtract
     defaults: []
+    debugView: 0
   - id: 76
     type: Utility/Math
     position: {x: 3550, y: 3594}
@@ -1920,6 +2041,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 77
     type: Utility/Math
     position: {x: 3170, y: 3416}
@@ -1936,6 +2058,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 78
     type: Utility/Math
     position: {x: 3550, y: 3416}
@@ -1944,18 +2067,21 @@ MonoBehaviour:
     - name: Operation
       value: Subtract
     defaults: []
+    debugView: 0
   - id: 79
     type: Utility/Combine XYZ
     position: {x: 3930, y: 2915}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 80
     type: Geometry/Transform
     position: {x: 4310, y: 2114}
     label: Wind Tower
     settings: []
     defaults: []
+    debugView: 0
   - id: 81
     type: Group/Node Group
     position: {x: 3930, y: 3443}
@@ -1970,6 +2096,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 11400000, guid: 93d459c4306595d4b89f21722d7dadda, type: 2}
+    debugView: 0
   - id: 82
     type: Utility/Math
     position: {x: 2790, y: 5770}
@@ -1986,6 +2113,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 83
     type: Utility/Math
     position: {x: 3170, y: 5592}
@@ -1994,6 +2122,7 @@ MonoBehaviour:
     - name: Operation
       value: Multiply
     defaults: []
+    debugView: 0
   - id: 84
     type: Utility/Math
     position: {x: 3550, y: 4306}
@@ -2002,6 +2131,7 @@ MonoBehaviour:
     - name: Operation
       value: Add
     defaults: []
+    debugView: 0
   - id: 85
     type: Utility/Math
     position: {x: 3550, y: 3772}
@@ -2018,6 +2148,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 86
     type: Utility/Math
     position: {x: 3170, y: 4128}
@@ -2034,6 +2165,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 87
     type: Utility/Math
     position: {x: 3550, y: 4128}
@@ -2042,18 +2174,21 @@ MonoBehaviour:
     - name: Operation
       value: Subtract
     defaults: []
+    debugView: 0
   - id: 88
     type: Utility/Combine XYZ
     position: {x: 3930, y: 3179}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 89
     type: Geometry/Transform
     position: {x: 4310, y: 2576}
     label: Solar Panel
     settings: []
     defaults: []
+    debugView: 0
   - id: 90
     type: Utility/Switch
     position: {x: 4690, y: 830}
@@ -2062,6 +2197,7 @@ MonoBehaviour:
     - name: Type
       value: Geometry
     defaults: []
+    debugView: 0
   - id: 91
     type: Input/Random Value
     position: {x: 4310, y: 874}
@@ -2078,6 +2214,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 92
     type: Utility/Math
     position: {x: 3930, y: 907}
@@ -2102,6 +2239,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 93
     type: Utility/Compare
     position: {x: 3930, y: 1351}
@@ -2118,6 +2256,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 94
     type: Utility/Math
     position: {x: 3550, y: 1340}
@@ -2134,12 +2273,14 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 95
     type: Utility/Boolean Math
     position: {x: 4310, y: 1362}
     label: Wind tower here?
     settings: []
     defaults: []
+    debugView: 0
   - id: 96
     type: Input/Random Value
     position: {x: 3930, y: 1507}
@@ -2156,6 +2297,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 97
     type: Utility/Math
     position: {x: 3550, y: 1540}
@@ -2180,6 +2322,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 98
     type: Utility/Switch
     position: {x: 4690, y: 986}
@@ -2188,6 +2331,7 @@ MonoBehaviour:
     - name: Type
       value: Geometry
     defaults: []
+    debugView: 0
   - id: 99
     type: Utility/Switch
     position: {x: 4690, y: 1142}
@@ -2196,6 +2340,7 @@ MonoBehaviour:
     - name: Type
       value: Geometry
     defaults: []
+    debugView: 0
   - id: 100
     type: Input/Random Value
     position: {x: 4310, y: 1118}
@@ -2212,6 +2357,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 101
     type: Utility/Math
     position: {x: 3930, y: 1151}
@@ -2236,24 +2382,28 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 102
     type: Geometry/Join Geometry
     position: {x: 5070, y: 0}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 103
     type: Geometry/Join Geometry
     position: {x: 5070, y: 242}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 104
     type: Geometry/Join Geometry
     position: {x: 5360, y: 0}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   links:
   - fromNode: 1
     fromPort: Region

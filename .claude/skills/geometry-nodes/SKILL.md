@@ -13,6 +13,8 @@ from `ExampleGraphs*.cs`, so don't hand-edit them; copy one). The scene is Envir
 one 50 m plot of Unity Terrain per example (terrain data in `Examples/Terrain/`), the example in its middle; a
 plot's ground shape is `GeometryNodesExamples.PlotGround` (Buildings on a Slope gets rough sloping terrain).
 
+The getting-started guide is `docs/geometry-nodes/README.md`; every node's ports are in `docs/geometry-nodes/reference.md`, generated from the code (regenerate after changing a node: `python tools/geonodes-reference.py` or Tools > Geometry Nodes > Write Node Reference).
+
 ## Using a graph
 
 - **In the editor:** double-click the asset. Right-click or Space adds a node (menu by group), drag ports to link,
@@ -30,6 +32,12 @@ plot's ground shape is `GeometryNodesExamples.PlotGround` (Buildings on a Slope 
   ```
   `GeometryOutput.Meshes` is one Unity Mesh per material index, flat shaded with vertex colours from the `color`
   attribute; `Instances` are prefab or mesh instances (prefabs can't be realised); `Colliders` are boxes.
+- **Parts:** every Node Group stamps the faces it hands out (face attribute `part`, names in `Geometry.PartNames`) with
+  its path, label or else graph name; nested groups make "Outer/Inner" and the innermost keeps its faces. The output
+  puts them in `GeometryOutput.Parts` (not `Meshes`) and builds `GN <graph> > Outer > Inner > <a mesh per material>`
+  (not static, to move as one). Named objects win over parts; copies built as objects aren't split; faces a group was
+  given and hands back unclaimed become its part. Many nodes build a new Geometry and drop PartNames; their faces
+  then go loose or to the next group out. Tests: `GeometryPartTests.cs`.
 - **Graphs from code** (tests, game code, examples): `GraphBuilder`:
   ```csharp
   var b = new GraphBuilder(graph);            // or GraphBuilder.New() for an in-memory graph
@@ -56,6 +64,9 @@ plot's ground shape is `GeometryNodesExamples.PlotGround` (Buildings on a Slope 
 - **Sampling** (Sample/): Raycast onto a mesh, Physics Raycast onto scene colliders, Geometry Proximity (Plan mode
   for paths), Sample Nearest, Sample Index, Planet Up. BVH in `Nodes/World/ProximityTree.cs`.
 - **Curves**: Sample Curve, Curve Length, Offset (mitred, + is right), Fillet, Trim, Reverse (`Nodes/CurveEdit/`).
+  Curve Intersections: points where splines cross in plan (all against all, or Curves against Curves B; Self for a
+  spline crossing itself; touching ends count, parallel overlaps don't), with `curve_a`/`curve_b`, `factor_`,
+  `length_`, `height_` and `direction_` a/b, and `rotation` between the two: junctions, crossings, markings.
 - **Buildings** (Building/, `Nodes/Building/`) port Fair Weather's town grammar: Footprint (rounded rect, circle,
   superellipse, capsule, band) and Floors (bullnose slab rims, spandrel, glass set in, balconies; outputs Top,
   Roof outline, Glass selection). `BuildingOps`/`PrismWriter` hold the grammar's inset and prism helpers for new
@@ -106,6 +117,23 @@ plot's ground shape is `GeometryNodesExamples.PlotGround` (Buildings on a Slope 
   Other grammar forms from plain nodes (needle, dome, villa, stepped crescent): `ExampleGraphs.GrammarForms`.
 - Example to copy for a town: `ExampleGraphs.GardenCity` (Voronoi districts, Split Lots, a For Each Region body).
 
+## Animating a graph (Live inputs and Scene Time)
+
+- **Live inputs** (the Live tick on a graph input): the renderer bakes the graph, freezing what they don't reach and
+  making what a Transform moves by them a piece of its own; changing one (`renderer.SetLive`) only sets the pieces'
+  transforms from a flattened `PosePlan`. Only Transform-driven moves of meshes, colliders and anchors can be Live.
+- **Scene Time** (`Input/Scene Time`, output Seconds): the clock as a Live value, so a graph moves its own pieces with
+  no game code. Wire Seconds into the arithmetic that feeds a Transform (the tram: Speed x Seconds, Math Wrap round
+  Curve Length, Sample Curve by Length, yaw from the tangent by Arctan2; `ExampleGraphs.Tram`). Works inside groups
+  and bodies too. The renderer sets it each frame in play (`GeometryGraphRenderer.SceneClock`, for the game's shared
+  clock, else `Time.timeAsDouble`) and in the editor only with Animate In Editor; each frame costs the plan's
+  arithmetic and the transforms, never an evaluation (`SetSceneTime`; tests count `GraphEvaluator.Evaluations`).
+- From code: pass the time as the `SceneTimeNode.Key` ("@Scene Time") parameter; `GraphBaker.LiveInputs` lists it
+  when the graph (or a graph inside it) has the node, and a renderer's `constants` can freeze it.
+- Posing builds frozen geometry after all where a node making only values reads it (Sample Curve and Curve Length
+  reading the track); a node making geometry and values from frozen geometry still reports a problem.
+- Seconds is a float: after days of play its steps grow (0.06 s at 10^6 s). Tests: `GeometrySceneTimeTests.cs`.
+
 ## How evaluation and fields work
 
 - `GraphEvaluator` pulls from the Group Output: each node runs once, outputs memoised. Cycles and exceptions
@@ -134,6 +162,31 @@ A class with `[GeoNode("Group/Name")]` deriving `GeoNode`, in `Nodes/`: `Define(
 attribute you set, named with the node id (`"_top_" + Data.id`) so two of the node don't clash. Ports that depend
 on a setting or data go in `Configure()` (see Switch, Named Attribute, Node Group). The registry finds the class
 by reflection; the editor menu shows it at once. Add a test in `Editor/GeometryNodesTests.cs`.
+
+## Debug views (seeing what a node makes)
+
+- **Using:** tick the small box in a node's title corner (or right-click > Debug view). Every GeometryGraphRenderer
+  showing the graph then draws that node's output in the Scene view (Handles, where the renderer stands; never the
+  Game view or builds, nothing saved). Off by default; saved as `NodeData.debugView`.
+- **How:** the evaluator keeps a ticked node's inputs and outputs (`GraphResult.Captures` by node id, editor only; a
+  ticked node off the output runs anyway). A field output gets `UsedOn`, the geometry of the first node using it.
+  The renderer holds them (`DebugCaptures`); `Editor/DebugViews/DebugViewDrawer.cs` draws them.
+- **Inside groups and bodies:** open the group's or body's graph in the window and tick a node there. Each use of a
+  Node Group and each run of For Each Region or Repeat keeps its own capture (`GraphResult.NestedCaptures`, the
+  renderer's `NestedDebugCaptures`; `capture.Graph` is the body, `capture.Run` says where, "Lots Region 3"), drawn
+  in the outer graph's space (bodies build there; a Transform or instancing after the group isn't followed). The
+  outer run looks for ticks below it once (`TickedInside`); with one, group nodes skip GraphCache and
+  GroupResultCache so their insides run. Renderers listen to every graph inside theirs, so ticking in a body
+  rebuilds them. Tests: `GeometryDebugViewNestedTests.cs`.
+- **Generic view** (`DebugViews.Generic`): region faces outlined, tinted and numbered; other meshes as wire (up to
+  1500 faces); points as dots with normal and facing; curves with arrows and numbered points; instances; bounds;
+  fields coloured on faces or points with values at a few; constants as one label with the node's name.
+- **A node's own view:** a class in `Editor/DebugViews/` with `[DebugView("Group/Name", ...)]` implementing
+  `INodeDebugView.Build(capture, result, shapes)`; call `DebugViews.Generic` first to keep the generic drawing. Read
+  `capture.Inputs`/`Outputs`/`Linked`, add to `DebugShapes` (lines, dots, fills, labels, boxes, each with a Kind).
+  Examples: Foundation (Base Height and Low levels), Footprint Exclusion (zones, margin bands, points taken out),
+  Raycast/Physics Raycast/Geometry Proximity (rays). Test the shapes, not pixels (`GeometryDebugViewTests.cs`).
+- Not yet: renderers showing a saved bake or with Live inputs or Scene Time (baked, not evaluated).
 
 ## Checking and rendering
 

@@ -91,6 +91,10 @@ namespace GeometryNodes
 		public readonly List<AnchorData> Anchors = new();
 		/// Meshes marked by Named Object: each built as its own object with that name
 		public readonly List<(string Name, List<MeshPart> Meshes, GeometryGraph Source)> Objects = new();
+		/// The faces each node group made (Geometry.PartNames), outside named objects: each built as its own holder
+		/// named by the group's path ("Iris door/Iris blades"), a child per material in it, so a part can be selected and
+		/// moved as one. Faces no group made stay in Meshes.
+		public readonly List<(string Name, List<MeshPart> Meshes)> Parts = new();
 		public readonly List<Vector3> Points = new();
 		public readonly List<Vector3[]> Curves = new();
 		public readonly List<string> Errors = new();
@@ -138,16 +142,18 @@ namespace GeometryNodes
 				var keys = g.Mesh.FaceAttrs.Get(Geometry.ObjectAttribute)?.Ints();
 				if (keys == null || g.ObjectNames == null)
 				{
-					o.Meshes.AddRange(ToTiledMeshes(g.Mesh, g.LodSets, tileSize));
+					o.AddLoose(g.Mesh, null, g, tileSize);
 					Count(o.Meshes);
+					foreach (var part in o.Parts) Count(part.Meshes);
 				}
 				else
 				{
 					// Named objects' faces come out as their own objects; the rest as usual
 					var rest = new bool[keys.Length];
 					for (var f = 0; f < keys.Length; f++) rest[f] = keys[f] == 0 || !g.ObjectNames.ContainsKey(keys[f]);
-					if (System.Array.IndexOf(rest, true) >= 0) o.Meshes.AddRange(ToTiledMeshes(g.Mesh.KeepFaces(rest), g.LodSets, tileSize));
+					if (System.Array.IndexOf(rest, true) >= 0) o.AddLoose(g.Mesh, rest, g, tileSize);
 					Count(o.Meshes);
+					foreach (var part in o.Parts) Count(part.Meshes);
 					foreach (var kv in g.ObjectNames)
 					{
 						var mine = new bool[keys.Length];
@@ -243,6 +249,43 @@ namespace GeometryNodes
 			return o;
 		}
 
+		/// The mesh's faces outside named objects (keep; null: all of them) into Meshes, those a node group made into
+		/// Parts, a part each in the order they first appear
+		private void AddLoose(MeshData m, bool[] keep, Geometry g, float tileSize)
+		{
+			var tags = m.FaceAttrs.Get(Geometry.PartAttribute)?.Ints();
+			if (tags == null || g.PartNames == null || g.PartNames.Count == 0)
+			{
+				Meshes.AddRange(ToTiledMeshes(keep != null ? m.KeepFaces(keep) : m, g.LodSets, tileSize));
+				return;
+			}
+
+			var loose = new bool[m.FaceCount];
+			var masks = new Dictionary<int, bool[]>();
+			var order = new List<int>();
+			for (var f = 0; f < m.FaceCount; f++)
+			{
+				if (keep != null && !keep[f]) continue;
+				var k = f < tags.Length ? tags[f] : 0;
+				if (k == 0 || !g.PartNames.ContainsKey(k))
+				{
+					loose[f] = true;
+					continue;
+				}
+
+				if (!masks.TryGetValue(k, out var mask))
+				{
+					masks[k] = mask = new bool[m.FaceCount];
+					order.Add(k);
+				}
+
+				mask[f] = true;
+			}
+
+			if (System.Array.IndexOf(loose, true) >= 0) Meshes.AddRange(ToTiledMeshes(m.KeepFaces(loose), g.LodSets, tileSize));
+			foreach (var k in order) Parts.Add((g.PartNames[k], ToTiledMeshes(m.KeepFaces(masks[k]), g.LodSets, tileSize)));
+		}
+
 		/// The deepest copies inside copies kept as copies; deeper ones are realised into their shape
 		public const int MaxNesting = 8;
 
@@ -278,7 +321,7 @@ namespace GeometryNodes
 			var own = new Geometry
 			{
 				Mesh = shape.Mesh, Points = shape.Points, Curves = shape.Curves, Instances = realise.Count > 0 ? Subset(realise) : null,
-				ObjectNames = shape.ObjectNames, ObjectSources = shape.ObjectSources, LodSets = shape.LodSets,
+				ObjectNames = shape.ObjectNames, ObjectSources = shape.ObjectSources, LodSets = shape.LodSets, PartNames = shape.PartNames,
 			};
 			own.Colliders.AddRange(shape.Colliders);
 			own.Lights.AddRange(shape.Lights);
@@ -585,7 +628,7 @@ namespace GeometryNodes
 			return result;
 		}
 
-		/// Makes the GameObjects under parent: a child per mesh part, an object per placed copy (named by placement,
+		/// Makes the GameObjects under parent: a child per mesh part, a holder per node group's part (Parts), an object per placed copy (named by placement,
 		/// nested by place: BuildCopies), box colliders on the parent, a child with a point Light per light. Materials
 		/// are picked by index (the last one repeats; null falls back to a plain vertex-colour material).
 		/// instanceObjects false leaves the copies of placements with more than ObjectCopies out (they're drawn by GPU
@@ -604,12 +647,12 @@ namespace GeometryNodes
 				return m != null ? m : DefaultMaterial;
 			}
 
-			GameObject Child(string name)
+			GameObject Child(string name, Transform under = null)
 			{
 				var go = new GameObject(name);
-				go.transform.SetParent(parent, false);
+				go.transform.SetParent(under != null ? under : parent, false);
 				if (layer >= 0) go.layer = layer;
-				made.Add(go);
+				if (under == null || under == parent) made.Add(go);
 				return go;
 			}
 
@@ -621,25 +664,31 @@ namespace GeometryNodes
 				return m == DefaultMaterial || m.name == DefaultMaterial.name ? "Plain surfaces" : m.name;
 			}
 
-			var levelled = new List<MeshPart>();
-			foreach (var part in Meshes)
+			// Loose meshes under a holder: a child per material (and tile), not static, so a part can be moved as one
+			void Loose(List<MeshPart> parts, Transform under)
 			{
-				if (part.Lod.Has)
+				var levelled = new List<MeshPart>();
+				foreach (var part in parts)
 				{
-					levelled.Add(part);
-					continue;
+					if (part.Lod.Has)
+					{
+						levelled.Add(part);
+						continue;
+					}
+
+					var go = Child(Surfaces(part.Material) + TileName(part.Tile), under);
+					go.AddComponent<MeshFilter>().sharedMesh = part.Mesh;
+					go.AddComponent<MeshRenderer>().sharedMaterial = Pick(part.Material);
 				}
 
-				var go = Child(Surfaces(part.Material) + TileName(part.Tile));
-				go.AddComponent<MeshFilter>().sharedMesh = part.Mesh;
-				go.AddComponent<MeshRenderer>().sharedMaterial = Pick(part.Material);
+				// Loose geometry with levels (a realised forest of trees with levels): one LODGroup per set of distances (and tile)
+				foreach (var (tile, mine) in ByTile(levelled))
+					foreach (var set in ByLod(mine)) BuildLevels(Child("Levels of detail" + TileName(tile), under), set, Pick, Surfaces, false);
 			}
 
-			// Loose geometry with levels (a realised forest of trees with levels): one LODGroup per set of distances (and tile)
-			foreach (var (tile, mine) in ByTile(levelled))
-				foreach (var set in ByLod(mine)) BuildLevels(Child("Levels of detail" + TileName(tile)), set, Pick, Surfaces, false);
+			Loose(Meshes, null);
 
-			// Places: nested holders by the slashes in names ("City/Core/Villa 12"), shared by objects, copies and lights
+			// Places: nested holders by the slashes in names ("City/Core/Villa 12"), shared by objects, parts, copies and lights
 			var places = new Dictionary<string, Transform>();
 			Transform PlaceOf(string path)
 			{
@@ -653,6 +702,9 @@ namespace GeometryNodes
 				if (above == parent) made.Add(holder);
 				return places[path] = holder.transform;
 			}
+
+			// Each node group's faces in a holder named by its path: "Iris door" > "Iris blades" > "Plain surfaces"
+			foreach (var (name, parts) in Parts) Loose(parts, PlaceOf(name));
 
 			BuildCopies(PlaceOf, Pick, Surfaces, layer, instanceObjects, made);
 

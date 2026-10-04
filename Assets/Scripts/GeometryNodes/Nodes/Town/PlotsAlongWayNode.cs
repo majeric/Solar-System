@@ -13,7 +13,8 @@ namespace GeometryNodes
 	/// way first steps back from its own, a metre at a time up to Push Back. Plots come out as
 	/// regions (plan faces with a "region" id, for For Each Region) at the ground's height at their centres, and as
 	/// Centres: points facing the way, for Instance on Points. With Area connected (faces in plan), plots must lie
-	/// wholly inside it (a town's bounds, a settlement's own ground).
+	/// wholly inside it (a town's bounds, a settlement's own ground). Layer Mask limits which scene colliders count as
+	/// the ground (the terrain's layer, so trees and buildings don't read as rising ground).
 	[GeoNode("Town/Plots Along Way")]
 	public class PlotsAlongWayNode : GeoNode
 	{
@@ -33,6 +34,7 @@ namespace GeometryNodes
 			InFloat("Max Rise", 4.5f);
 			InFloat("Push Back", 0);
 			InInt("Seed");
+			InInt("Layer Mask", -1);
 			OutGeometry("Plots");
 			OutGeometry("Centres");
 		}

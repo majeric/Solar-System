@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using System.Diagnostics;
 using NUnit.Framework;
@@ -10,15 +11,19 @@ namespace GeometryNodes.Editor
 	{
 		/// Runs every test here by reflection and returns a report (for the CLI: tools/geonodes-tests.sh), so the
 		/// suite can run from an eval without the Test Runner window
-		public static string RunAll()
+		/// Runs the tests whose names contain any of the filter's parts ("Way|Terrace"; empty: all), so agents sharing the
+		/// editor run only what their change touches (tools/geonodes-tests.sh "filter")
+		public static string RunAll(string filter = "")
 		{
 			var report = new System.Text.StringBuilder();
 			var passed = 0;
 			var failed = 0;
 			var suite = new GeometryNodesTests();
+			var wanted = (filter ?? "").Split('|').Select(f => f.Trim()).Where(f => f.Length > 0).ToArray();
 			foreach (var m in typeof(GeometryNodesTests).GetMethods())
 			{
 				if (m.GetCustomAttributes(typeof(TestAttribute), false).Length == 0) continue;
+				if (wanted.Length > 0 && !wanted.Any(w => m.Name.IndexOf(w, System.StringComparison.OrdinalIgnoreCase) >= 0)) continue;
 				try
 				{
 					m.Invoke(suite, null);

@@ -10,7 +10,9 @@ namespace GeometryNodes
 	/// Keep Clear's ways (off their edges, where they carry a width: WidthAttribute). Union makes the decks and landings one solid and opens the railings wherever another way's walking
 	/// space crosses them, so a way joining from the side meets an opening, not a wall of glass. Openings: curves at
 	/// their own heights (a Stairs flight's curve, whose top meets the deck) that open the railings where they arrive,
-	/// Opening Width wide (0: the way's width).
+	/// Opening Width wide (0: 0.4 m wider than the way, so the cutter's sides aren't in the railing's outer glass and
+	/// leave no sliver of cap rail). Layer Mask limits which scene colliders count as the ground (the
+	/// terrain's layer, so a deck doesn't climb over the trees or buildings standing on it).
 	[GeoNode("Town/Way")]
 	public class WayNode : GeoNode
 	{
@@ -47,6 +49,7 @@ namespace GeometryNodes
 			InBool("Colliders", true);
 			InGeometry("Openings");
 			InFloat("Opening Width", 0);
+			InInt("Layer Mask", -1);
 			OutGeometry("Mesh");
 		}
 
@@ -102,6 +105,11 @@ namespace GeometryNodes
 			var cutters = new List<PrismWriter>();
 			var rails = new PrismWriter();
 			var piers = new PrismWriter();
+			// The railings near an opening are swept apart from the rest and only they go through the Boolean: cut out
+			// of a long way's whole railing, the sloped faces fragmented (a 48-point skywalk took 50 s)
+			var openings = raised ? OpeningCutters(ctx, half, railHeight) : new List<MeshData>();
+			var openingBounds = openings.ConvertAll(MeshBounds);
+			var nearRails = new PrismWriter();
 			foreach (var line in lines)
 			{
 				var deckWriter = new PrismWriter();
@@ -122,10 +130,15 @@ namespace GeometryNodes
 
 				float Deck(int k, Vector2 p) => line.Points[k].y + height;
 				Sweep(deckWriter, line, Rect(-half, half, -depth, 0), Deck, deckColour, true);
-				foreach (var side in new[] { -1, 1 })
+				foreach (var (run, near) in Runs(line, NearOpenings(line, half, height, railHeight + CapRail, openingBounds)))
 				{
-					Sweep(rails, line, Rect(side < 0 ? -half : half - Glass, side < 0 ? -half + Glass : half, 0, railHeight), Deck, railColour, true);
-					Sweep(rails, line, Rect(side < 0 ? -half - 0.05f : half - 0.1f, side < 0 ? -half + 0.1f : half + 0.05f, railHeight, railHeight + CapRail), Deck, Metal, true);
+					var target = near ? nearRails : rails;
+					float RunDeck(int k, Vector2 p) => run.Points[k].y + height;
+					foreach (var side in new[] { -1, 1 })
+					{
+						Sweep(target, run, Rect(side < 0 ? -half : half - Glass, side < 0 ? -half + Glass : half, 0, railHeight), RunDeck, railColour, true);
+						Sweep(target, run, Rect(side < 0 ? -half - 0.05f : half - 0.1f, side < 0 ? -half + 0.1f : half + 0.05f, railHeight, railHeight + CapRail), RunDeck, Metal, true);
+					}
 				}
 
 				// The walking space, for opening other ways' railings where it crosses them
@@ -148,16 +161,24 @@ namespace GeometryNodes
 			}
 
 			var railMesh = rails.Finish(null);
+			var nearMesh = nearRails.Finish(null);
 			if (union && lines.Count > 1)
 			{
 				foreach (var c in cutters)
 				{
-					if (railMesh.FaceCount > 0) railMesh = Csg.Apply(railMesh, c.Finish(null), Csg.Operation.Difference);
+					var solid = c.Finish(null);
+					if (railMesh.FaceCount > 0) railMesh = Csg.Apply(railMesh, solid, Csg.Operation.Difference);
+					if (nearMesh.FaceCount > 0) nearMesh = Csg.Apply(nearMesh, solid, Csg.Operation.Difference);
 				}
 			}
 
-			if (raised && railMesh.FaceCount > 0) railMesh = Open(railMesh, ctx, half, railHeight);
+			foreach (var solid in openings)
+			{
+				if (nearMesh.FaceCount > 0) nearMesh = Csg.Apply(nearMesh, solid, Csg.Operation.Difference);
+			}
+
 			mesh.Append(railMesh);
+			mesh.Append(nearMesh);
 			mesh.Append(piers.Finish(null));
 			var result = new Geometry { Mesh = mesh };
 			result.Colliders.AddRange(colliders);
@@ -166,14 +187,15 @@ namespace GeometryNodes
 
 		private static Vector2 Plan(Vector3 v) => new(v.x, v.z);
 
-		/// The railings with a gap cut wherever an Openings curve arrives: its walking space swept along it at its own
+		/// What cuts the railings wherever an Openings curve arrives: its walking space swept along it at its own
 		/// heights, run on half a metre past both ends so it passes right through the glass
-		private static MeshData Open(MeshData rails, NodeContext ctx, float half, float railHeight)
+		private static List<MeshData> OpeningCutters(NodeContext ctx, float half, float railHeight)
 		{
+			var cutters = new List<MeshData>();
 			var openings = ctx.GeometryRead("Openings").Curves;
-			if (openings == null) return rails;
+			if (openings == null) return cutters;
 			var width = ctx.Float("Opening Width");
-			var openHalf = width > 0 ? width / 2 : half;
+			var openHalf = width > 0 ? width / 2 : half + 0.2f;
 			for (var s = 0; s < openings.SplineCount; s++)
 			{
 				var pts = new List<Vector3>();
@@ -192,10 +214,89 @@ namespace GeometryNodes
 				var cutter = new PrismWriter();
 				Sweep(cutter, line, Rect(-openHalf, openHalf, -0.1f, railHeight + 1), (k, p) => line.Points[k].y, Color.white, true);
 				var solid = cutter.Finish(null);
-				if (solid.FaceCount > 0) rails = Csg.Apply(rails, solid, Csg.Operation.Difference);
+				if (solid.FaceCount > 0) cutters.Add(solid);
 			}
 
-			return rails;
+			return cutters;
+		}
+
+		private static Bounds MeshBounds(MeshData m)
+		{
+			var b = new Bounds(m.Positions[0], Vector3.zero);
+			foreach (var p in m.Positions) b.Encapsulate(p);
+			return b;
+		}
+
+		/// For each segment of a raised line, whether its railings (top metres over the deck) come near an opening
+		private static bool[] NearOpenings(Line line, float half, float height, float top, List<Bounds> openings)
+		{
+			var n = line.Points.Count;
+			var near = new bool[line.Loop ? n : n - 1];
+			if (openings.Count == 0) return near;
+			for (var k = 0; k < near.Length; k++)
+			{
+				var a = line.Points[k];
+				var b = line.Points[(k + 1) % n];
+				var reach = half * Mathf.Max(line.Scale[k], line.Scale[(k + 1) % n]) + 0.5f;
+				var box = new Bounds();
+				box.SetMinMax(new Vector3(Mathf.Min(a.x, b.x) - reach, Mathf.Min(a.y, b.y) + height - 1, Mathf.Min(a.z, b.z) - reach),
+					new Vector3(Mathf.Max(a.x, b.x) + reach, Mathf.Max(a.y, b.y) + height + top + 1, Mathf.Max(a.z, b.z) + reach));
+				foreach (var o in openings)
+				{
+					if (!o.Intersects(box)) continue;
+					near[k] = true;
+					break;
+				}
+			}
+
+			return near;
+		}
+
+		/// The line cut into runs of segments all near an opening or all not, each a line of its own (keeping the
+		/// line's mitres, so the runs meet exactly); the whole line when they are all alike
+		private static List<(Line Run, bool Near)> Runs(Line line, bool[] near)
+		{
+			var runs = new List<(Line, bool)>();
+			var segments = near.Length;
+			var start = 0;
+			if (line.Loop)
+			{
+				while (start < segments && near[start] == near[(start - 1 + segments) % segments]) start++;
+			}
+			else
+			{
+				start = 1;
+				while (start < segments && near[start] == near[0]) start++;
+			}
+
+			if (start == segments)
+			{
+				runs.Add((line, segments > 0 && near[0]));
+				return runs;
+			}
+
+			if (!line.Loop) start = 0;
+			var n = line.Points.Count;
+			for (var a = 0; a < segments;)
+			{
+				var flag = near[(start + a) % segments];
+				var b = a;
+				while (b + 1 < segments && near[(start + b + 1) % segments] == flag) b++;
+				var count = b - a + 2;
+				var run = new Line { Points = new List<Vector3>(count), Loop = false, Right = new Vector2[count], Scale = new float[count] };
+				for (var i = 0; i < count; i++)
+				{
+					var k = (start + a + i) % n;
+					run.Points.Add(line.Points[k]);
+					run.Right[i] = line.Right[k];
+					run.Scale[i] = line.Scale[k];
+				}
+
+				runs.Add((run, flag));
+				a = b + 1;
+			}
+
+			return runs;
 		}
 
 		private static MeshData Append(MeshData a, MeshData b)
@@ -510,18 +611,21 @@ namespace GeometryNodes
 		}
 
 		/// The ground's height: on the Ground mesh when connected, else the scene's colliders along the graph's down
-		/// (as Foundation does), else the curve's own height
+		/// (as Foundation does; only those on the node's Layer Mask layers, when it has that port), else the curve's
+		/// own height
 		public sealed class GroundSampler
 		{
 			private readonly ProximityTree _tree;
 			private readonly bool _scene;
 			private readonly Matrix4x4 _toWorld;
 			private readonly Matrix4x4 _toLocal;
+			private readonly int _mask;
 			private readonly GraphEvaluator _evaluator;
 
 			public GroundSampler(NodeContext ctx)
 			{
 				_evaluator = ctx.Evaluator;
+				_mask = ctx.Node.Input("Layer Mask") != null ? ctx.Int("Layer Mask") : -1;
 				var ground = ctx.GeometryRead("Ground");
 				if (ground.Mesh != null && ground.Mesh.FaceCount > 0)
 				{
@@ -541,7 +645,7 @@ namespace GeometryNodes
 				if (!_scene) return fallback;
 				// A scene ray per sample can be slow (a city's paths cast thousands): the budget is checked on each
 				_evaluator?.CheckBudget();
-				return FoundationNode.Ground(p, 500, _tree, _toWorld, _toLocal, -1, out var y) ? y : fallback;
+				return FoundationNode.Ground(p, 500, _tree, _toWorld, _toLocal, _mask, out var y) ? y : fallback;
 			}
 		}
 	}

@@ -27,6 +27,7 @@ namespace GeometryNodes
 			if (g.ObjectNames != null) parts[0].ObjectNames = new Dictionary<int, string>(g.ObjectNames);
 			if (g.ObjectSources != null) parts[0].ObjectSources = new Dictionary<int, GeometryGraph>(g.ObjectSources);
 			if (g.LodSets != null) parts[0].LodSets = new Dictionary<int, LodDistances>(g.LodSets);
+			if (g.PartNames != null) parts[0].PartNames = new Dictionary<int, string>(g.PartNames);
 			var leftover = new InstanceData();
 			if (g.Instances != null)
 			{

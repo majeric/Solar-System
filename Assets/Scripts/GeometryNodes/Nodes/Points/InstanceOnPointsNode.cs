@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using UnityEngine;
 
 namespace GeometryNodes
@@ -42,7 +43,7 @@ namespace GeometryNodes
 			var sourceAttrs = points.Attributes(domain);
 
 			// What the copies are called and which graph makes them, for finding them in the built scene
-			var (shape, source) = obj != null ? (obj.name, ctx.Evaluator?.Graph) : ShapeOf(ctx.Evaluator, ctx.Node.Data?.id ?? -1, "Instance");
+			var (shape, source) = obj != null ? (NameOf(obj, ctx.Evaluator), ctx.Evaluator?.Graph) : ShapeOf(ctx.Evaluator, ctx.Node.Data?.id ?? -1, "Instance");
 			var place = ctx.Evaluator?.Place;
 			string Placed(string name) => string.IsNullOrEmpty(place) ? name : place + "/" + name;
 			var refIndex = -1;
@@ -68,7 +69,7 @@ namespace GeometryNodes
 				var srcRef = instance.Instances.RefIndex[k];
 				if (picked.TryGetValue(srcRef, out var done)) return done;
 				var r = instance.Instances.Refs[srcRef];
-				var own = !string.IsNullOrEmpty(r.Name) ? Leaf(r.Name) : r.Mesh != null ? r.Mesh.name : r.Prefab != null ? r.Prefab.name : shape + " " + (srcRef + 1);
+				var own = !string.IsNullOrEmpty(r.Name) ? Leaf(r.Name) : r.Mesh != null ? NameOf(r.Mesh, ctx.Evaluator) : r.Prefab != null ? NameOf(r.Prefab, ctx.Evaluator) : shape + " " + (srcRef + 1);
 				return picked[srcRef] = result.AddRef(r.Named(Placed(own), r.Source != null ? r.Source : source));
 			}
 
@@ -98,6 +99,28 @@ namespace GeometryNodes
 			ctx.Set("Instances", new Geometry { Instances = result });
 		}
 
+		/// Names read on the main thread, for evaluations on a worker (Object.name throws there)
+		private static readonly ConditionalWeakTable<Object, string> Names = new();
+
+		/// An object's name from any thread: a graph's own Name; on the main thread read (and kept); off it the kept
+		/// one, else fetched once from the main thread, so a worker doesn't hand the whole node back over a name
+		private static string NameOf(Object o, GraphEvaluator evaluator)
+		{
+			if (o is GeometryGraph graph) return graph.Name;
+			if (MainThread.IsMain)
+			{
+				var name = o.name;
+				Names.AddOrUpdate(o, name);
+				return name;
+			}
+
+			if (Names.TryGetValue(o, out var kept)) return kept;
+			string fetched = null;
+			MainThread.Run(() => fetched = o.name, evaluator?.Cancel ?? default);
+			Names.AddOrUpdate(o, fetched);
+			return fetched;
+		}
+
 		private static string Leaf(string path)
 		{
 			var slash = path.LastIndexOf('/');
@@ -121,7 +144,7 @@ namespace GeometryNodes
 				if (data.type == GroupInputNode.Path) return (name ?? link.fromPort, graph);
 				var group = data.type == NodeGroupNode.Path ? data.GetDefault("Graph")?.obj as GeometryGraph : null;
 				if (name == null && !string.IsNullOrEmpty(data.label)) name = data.label;
-				if (group != null) return (name ?? group.name, group);
+				if (group != null) return (name ?? group.Name, group);
 				// Unlabelled all the way, the shape is named for where the chain starts (Cube, not Set Color)
 				var slash = data.type.LastIndexOf('/');
 				fallback = slash < 0 ? data.type : data.type.Substring(slash + 1);

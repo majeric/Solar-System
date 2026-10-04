@@ -1335,7 +1335,9 @@ namespace GeometryNodes.Editor
 			foreach (var name in new[] { "Telescope", "Comms", "Engineering" })
 			{
 				var eye = ShipModelPoint("Seat_" + name + "_Point");
-				var want = new Vector3(eye.x, ShipGraph.FloorZ + 0.5f, eye.z);
+				// The pan's top from the ship graph's own number: the chairs were lowered 0.16 m to fit the sitting clip
+				// (2026-10-03), and a fixed 0.5 m here left the test looking above them
+				var want = new Vector3(eye.x, ShipGraph.FloorZ + ShipGraph.StationSeatTop, eye.z);
 				var best = float.MaxValue;
 				for (var f = 0; f < m.FaceCount; f++)
 				{

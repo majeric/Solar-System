@@ -406,7 +406,22 @@ namespace GeometryNodes.Editor
 			_graph = graph;
 			_lastPaste = null;
 			_pasteCount = 0;
+			// A graph made from the Create menu starts empty, and the node menu leaves the two group nodes out (a graph
+			// has exactly one of each), so it could never output anything: give it them, as GraphBuilder does (to-do
+			// gn-1-0-a-new-graph, 2026-10-04)
+			EnsureGroupNodes(_graph);
 			Reload();
+		}
+
+		/// Adds a Group Input and a Group Output to a graph that lacks them (true if it changed)
+		public static bool EnsureGroupNodes(GeometryGraph graph)
+		{
+			if (graph == null || graph.FindNode(GroupInputNode.Path) != null && graph.FindNode(GroupOutputNode.Path) != null) return false;
+			Undo.RecordObject(graph, "Add Group Input and Output");
+			if (graph.FindNode(GroupInputNode.Path) == null) graph.AddNode(GroupInputNode.Path, new Vector2(-400, 0));
+			if (graph.FindNode(GroupOutputNode.Path) == null) graph.AddNode(GroupOutputNode.Path, new Vector2(400, 0));
+			EditorUtility.SetDirty(graph);
+			return true;
 		}
 
 		public void Reload()

@@ -7,13 +7,13 @@ namespace GeometryNodes
 {
 	/// Geometry to bytes and back, for keeping a group's result between builds (GroupResultCache). Everything a
 	/// graph makes is kept: meshes, points, curves and their attributes, instances (shapes shared between them stay
-	/// shared, so they still draw as one batch), colliders, lights, anchors, named objects and levels of detail.
+	/// shared, so they still draw as one batch), colliders, lights, anchors, named objects, parts and levels of detail.
 	/// Unity objects it refers to (meshes, prefabs, graphs) are written as tokens the caller gives (asset ids in the
 	/// editor). What it can't keep (moving pieces being baked, a collider kind it doesn't know, an object with no
 	/// token) throws NotSupportedException, and the caller doesn't cache.
 	public static class GeometrySerializer
 	{
-		private const int Version = 1;
+		private const int Version = 2;
 
 		public static void Write(BinaryWriter w, Geometry g, Func<UnityEngine.Object, string> token)
 		{
@@ -100,6 +100,14 @@ namespace GeometryNodes
 						_w.Write(kv.Value.middle);
 						_w.Write(kv.Value.far);
 						_w.Write(kv.Value.cull);
+					}
+
+				_w.Write(g.PartNames?.Count ?? -1);
+				if (g.PartNames != null)
+					foreach (var kv in g.PartNames)
+					{
+						_w.Write(kv.Key);
+						Text(kv.Value);
 					}
 
 				_w.Write(g.PieceConflict);
@@ -290,6 +298,13 @@ namespace GeometryNodes
 				{
 					g.LodSets = new Dictionary<int, LodDistances>();
 					for (var i = 0; i < lods; i++) g.LodSets[_r.ReadInt32()] = new LodDistances(_r.ReadSingle(), _r.ReadSingle(), _r.ReadSingle());
+				}
+
+				var parts = _r.ReadInt32();
+				if (parts >= 0)
+				{
+					g.PartNames = new Dictionary<int, string>();
+					for (var i = 0; i < parts; i++) g.PartNames[_r.ReadInt32()] = Text();
 				}
 
 				g.PieceConflict = _r.ReadBoolean();

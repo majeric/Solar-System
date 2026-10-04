@@ -40,7 +40,7 @@ namespace GeometryNodes
 			// An own object (a place, a biome) is kept between builds when the build allows (GroupResultCache): read
 			// back when nothing it depends on has changed, else evaluated and kept
 			string key = null, at = null;
-			if (own && GroupResultCache.On && !Live(ctx, graph))
+			if (own && GroupResultCache.On && !Live(ctx, graph) && !ctx.Evaluator.DebugInside)
 			{
 				var outerPlace = ctx.Evaluator.Place;
 				var label = string.IsNullOrEmpty(Data?.label) ? graph.Name : Data.label;
@@ -76,6 +76,13 @@ namespace GeometryNodes
 				geometry.NameUnnamedFaces((string.IsNullOrEmpty(place) ? named : place + "/" + named) + "/Surfaces", graph);
 			}
 
+			// The faces the group hands out are its part, named by its path ("Iris door/Iris blades"): faces a group
+			// inside it made keep their longer path (the innermost group wins, nested under the outer ones), and the
+			// output builds each part as its own child. Faces it was given and hands back unclaimed become its too.
+			var partName = string.IsNullOrEmpty(Data?.label) ? graph.Name : Data.label;
+			var partOf = ctx.Evaluator?.Place;
+			geometry = geometry.WithPart(string.IsNullOrEmpty(partOf) ? partName : partOf + "/" + partName);
+
 			ctx.Set("Geometry", geometry);
 			foreach (var p in graph.outputs)
 			{
@@ -87,6 +94,7 @@ namespace GeometryNodes
 		private static bool Live(NodeContext ctx, GeometryGraph graph)
 		{
 			if (ctx.Evaluator.Tracking == null) return false;
+			if (ctx.Evaluator.LiveInputs != null && ctx.Evaluator.LiveInputs.Contains(SceneTimeNode.Key) && GeometryGraph.UsesSceneTime(graph)) return true;
 			foreach (var p in graph.inputs)
 				if (ctx.IsLive(p.name) || ctx.Raw(p.name) is Geometry g && g.HasPieces) return true;
 			return false;
@@ -121,7 +129,10 @@ namespace GeometryNodes
 				Place = string.IsNullOrEmpty(outer.Place) ? named : outer.Place + "/" + named,
 				Depth = outer.Depth + 1, LocalToWorld = outer.LocalToWorld, Tracking = outer.Tracking, Deadline = outer.Deadline, BudgetSeconds = outer.BudgetSeconds,
 				Cancel = outer.Cancel, ParentContext = ctx, Context = outer.Context,
+				SceneTime = outer.SceneTime, BuildingFrozen = outer.BuildingFrozen > 0 ? 1 : 0,
+				DebugInside = outer.DebugInside, CaptureInto = outer.CaptureInto,
 			};
+			if (outer.DebugInside) inner.DebugPath = (string.IsNullOrEmpty(outer.DebugPath) ? "" : outer.DebugPath + "/") + named + (run == null ? "" : " " + run);
 			if (outer.Tracking != null)
 			{
 				// Baking: the inner graph's inputs are Live where this node's are, or where they bring moving pieces
@@ -131,6 +142,8 @@ namespace GeometryNodes
 				inner.LiveInputs = new HashSet<string>();
 				foreach (var kv in parameters)
 					if (ctx.IsLive(kv.Key) || kv.Value is Geometry g && g.HasPieces) inner.LiveInputs.Add(kv.Key);
+				// The clock is Live all the way down
+				if (outer.LiveInputs != null && outer.LiveInputs.Contains(SceneTimeNode.Key)) inner.LiveInputs.Add(SceneTimeNode.Key);
 			}
 
 			var result = inner.Run(graph, parameters);

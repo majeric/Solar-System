@@ -17,6 +17,7 @@ namespace GeometryNodes.Editor
 		private readonly Dictionary<string, VisualElement> _fields = new();
 		private readonly GeoNode _node;
 		private readonly Label _error;
+		private Toggle _debug;
 
 		private static readonly Dictionary<ValueKind, Color> PortColours = new()
 		{
@@ -52,6 +53,13 @@ namespace GeometryNodes.Editor
 			}
 
 			titleContainer.style.backgroundColor = TitleColour(data.type);
+			// The debug view's tick, small in the title's corner
+			_debug = new Toggle { value = data.debugView, tooltip = "Debug view: draw what this node makes in the Scene view (regions, points, curves, values), for renderers showing this graph" };
+			_debug.style.marginLeft = _debug.style.marginRight = 2;
+			_debug.style.alignSelf = Align.Center;
+			_debug.style.scale = new Scale(new Vector3(0.8f, 0.8f, 1));
+			_debug.RegisterValueChangedCallback(e => SetDebugView(e.newValue));
+			titleButtonContainer.Insert(0, _debug);
 			if (_node is RerouteNode)
 			{
 				// A Reroute is just a dot on the wire: no title, settings or port names
@@ -249,8 +257,20 @@ namespace GeometryNodes.Editor
 			return popup;
 		}
 
+		/// Turns the node's debug view on or off: re-evaluated, so the renderers keep (or drop) what it makes
+		private void SetDebugView(bool on)
+		{
+			if (Data.debugView == on) return;
+			_view.RecordUndo(on ? "Debug view on" : "Debug view off");
+			Data.debugView = on;
+			_debug?.SetValueWithoutNotify(on);
+			_view.NodeChanged(false);
+		}
+
 		public override void BuildContextualMenu(ContextualMenuPopulateEvent evt)
 		{
+			if (_node != null && !(_node is RerouteNode))
+				evt.menu.AppendAction("Debug view", _ => SetDebugView(!Data.debugView), _ => Data.debugView ? DropdownMenuAction.Status.Checked : DropdownMenuAction.Status.Normal);
 			evt.menu.AppendAction("Rename", _ =>
 			{
 				var field = new TextField { value = title };

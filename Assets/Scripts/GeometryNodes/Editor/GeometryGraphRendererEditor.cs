@@ -39,6 +39,8 @@ namespace GeometryNodes.Editor
 				EditorGUILayout.PropertyField(serializedObject.FindProperty("copiesAsObjects"));
 			EditorGUILayout.PropertyField(serializedObject.FindProperty("objectColliders"));
 			EditorGUILayout.PropertyField(serializedObject.FindProperty("drawGizmos"));
+			// Graphs with a Scene Time node: run the clock in the Scene view
+			if (r.UsesSceneTime) EditorGUILayout.PropertyField(serializedObject.FindProperty("animateInEditor"));
 			var changed = EditorGUI.EndChangeCheck();
 			serializedObject.ApplyModifiedProperties();
 

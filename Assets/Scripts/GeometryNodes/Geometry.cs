@@ -38,6 +38,12 @@ namespace GeometryNodes
 		public Dictionary<int, LodDistances> LodSets;
 		public const string LevelAttribute = "_lod";
 		public const string LevelSetAttribute = "_lodset";
+		/// The node group that made each face (Majeric: "identify the mesh made by a particular compound node"): face
+		/// attribute PartAttribute holds the key into this, the name the group's path ("Iris door/Iris blades": the
+		/// innermost group's, under the groups round it). The output builds each part as its own child, to select,
+		/// inspect and move as one.
+		public Dictionary<int, string> PartNames;
+		public const string PartAttribute = "part";
 
 		/// Makes the mesh's faces that aren't in a named object yet into one, called name ("City/Core/Villa 12":
 		/// slashes nest it in the built hierarchy), made by source. Named Object, For Each Region (each run) and
@@ -71,6 +77,43 @@ namespace GeometryNodes
 			ObjectSources[key] = source;
 		}
 
+		/// This geometry with the faces no node group has claimed yet marked as made by part path (a Node Group's own
+		/// path); faces a group inside it claimed keep that group's longer path. A new geometry (this one may be shared:
+		/// a group can hand back what it was given), or this when no face needs marking.
+		public Geometry WithPart(string path)
+		{
+			if (Mesh == null || Mesh.FaceCount == 0 || string.IsNullOrEmpty(path)) return this;
+			var had = Mesh.FaceAttrs.Get(PartAttribute)?.Ints();
+			var key = PieceTracking.StableId("part:" + path);
+			var keys = new int[Mesh.FaceCount];
+			var any = false;
+			for (var f = 0; f < keys.Length; f++)
+			{
+				var k = had != null && f < had.Length ? had[f] : 0;
+				if (k == 0 || PartNames == null || !PartNames.ContainsKey(k))
+				{
+					k = key;
+					any = true;
+				}
+
+				keys[f] = k;
+			}
+
+			if (!any) return this;
+			var g = new Geometry
+			{
+				Mesh = Mesh.Clone(), Points = Points, Curves = Curves, Instances = Instances, Pieces = Pieces, PieceConflict = PieceConflict,
+				ObjectNames = ObjectNames, ObjectSources = ObjectSources, LodSets = LodSets,
+				PartNames = PartNames != null ? new Dictionary<int, string>(PartNames) : new Dictionary<int, string>(),
+			};
+			g.Colliders.AddRange(Colliders);
+			g.Lights.AddRange(Lights);
+			g.Anchors.AddRange(Anchors);
+			g.Mesh.FaceAttrs.Set(PartAttribute, keys);
+			g.PartNames[key] = path;
+			return g;
+		}
+
 		public static Geometry Empty => new();
 		public bool HasPieces => Pieces != null && Pieces.Count > 0;
 
@@ -96,6 +139,7 @@ namespace GeometryNodes
 			if (ObjectNames != null) g.ObjectNames = new Dictionary<int, string>(ObjectNames);
 			if (ObjectSources != null) g.ObjectSources = new Dictionary<int, GeometryGraph>(ObjectSources);
 			if (LodSets != null) g.LodSets = new Dictionary<int, LodDistances>(LodSets);
+			if (PartNames != null) g.PartNames = new Dictionary<int, string>(PartNames);
 			g.PieceConflict = PieceConflict;
 			return g;
 		}
@@ -134,6 +178,12 @@ namespace GeometryNodes
 				{
 					g.LodSets ??= new Dictionary<int, LodDistances>();
 					foreach (var kv in p.LodSets) g.LodSets[kv.Key] = kv.Value;
+				}
+
+				if (p.PartNames != null)
+				{
+					g.PartNames ??= new Dictionary<int, string>();
+					foreach (var kv in p.PartNames) g.PartNames[kv.Key] = kv.Value;
 				}
 
 				if (p.Pieces == null) continue;

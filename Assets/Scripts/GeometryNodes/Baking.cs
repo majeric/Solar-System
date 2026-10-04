@@ -94,6 +94,7 @@ namespace GeometryNodes
 	{
 		private sealed class Step
 		{
+			public int Slot;
 			public GeoNode Node;
 			public GraphEvaluator Evaluator;
 			public string[] Ports;
@@ -107,6 +108,10 @@ namespace GeometryNodes
 		private readonly List<Step> _steps = new();
 		private readonly Dictionary<string, GraphParameter> _parameters = new();
 		private readonly List<(int Slot, string Name)> _parameterSlots = new();
+		/// The Scene Time nodes' slots: each run sets them to the SceneTimeNode.Key parameter
+		private readonly List<int> _timeSlots = new();
+		/// Every value the plan holds, parameters, clocks and steps alike, in the order they were recorded
+		private int _slots;
 		private int _resultStep = -1;
 		private string _resultPort;
 		/// Why it couldn't be flattened (null when it could)
@@ -116,8 +121,10 @@ namespace GeometryNodes
 		/// Where each piece stands for these values (the Live ones; the rest were frozen when it was recorded)
 		public Dictionary<int, Matrix4x4> Run(IDictionary<string, object> parameters)
 		{
-			var outputs = new Dictionary<string, object>[_steps.Count + _parameterSlots.Count];
+			var outputs = new Dictionary<string, object>[_slots];
 			var tracking = new PieceTracking { Pose = true };
+			var time = parameters != null && parameters.TryGetValue(SceneTimeNode.Key, out var t) ? SceneTimeNode.Seconds(t) : 0;
+			foreach (var slot in _timeSlots) outputs[slot] = new Dictionary<string, object> { ["Seconds"] = Field.Const((float)time) };
 			foreach (var (slot, name) in _parameterSlots)
 			{
 				var p = _parameters[name];
@@ -139,7 +146,7 @@ namespace GeometryNodes
 				}
 
 				step.Node.Run(ctx);
-				outputs[_parameterSlots.Count + i] = ctx.OutputValues;
+				outputs[step.Slot] = ctx.OutputValues;
 			}
 
 			var result = _resultStep >= 0 && outputs[_resultStep].TryGetValue(_resultPort, out var r) ? r as Geometry : null;
@@ -164,12 +171,22 @@ namespace GeometryNodes
 					foreach (var p in ((GroupInputNode)node).Graph.inputs)
 					{
 						if (evaluator.LiveInputs == null || !evaluator.LiveInputs.Contains(p.name) || !ctx.OutputValues.TryGetValue(p.name, out var v) || v == null) continue;
-						var slot = Plan._parameterSlots.Count;
+						var slot = Plan._slots++;
 						Plan._parameterSlots.Add((slot, p.name));
 						Plan._parameters[p.name] = p;
 						_made[v] = (slot, p.name);
 					}
 
+					return;
+				}
+
+				// The clock is a value the plan is given, like a Live input
+				if (node is SceneTimeNode)
+				{
+					if (!evaluator.IsLiveNode(data.id) || !ctx.OutputValues.TryGetValue("Seconds", out var seconds) || seconds == null) return;
+					var slot = Plan._slots++;
+					Plan._timeSlots.Add(slot);
+					_made[seconds] = (slot, "Seconds");
 					return;
 				}
 
@@ -204,7 +221,7 @@ namespace GeometryNodes
 					}
 				}
 
-				var index = Plan._parameterSlots.Count + Plan._steps.Count;
+				var index = step.Slot = Plan._slots++;
 				Plan._steps.Add(step);
 				foreach (var kv in ctx.OutputValues)
 					if (kv.Value != null) _made[kv.Value] = (index, kv.Key);
@@ -219,7 +236,6 @@ namespace GeometryNodes
 					return;
 				}
 
-				// Slots count the parameters first, then the steps
 				Plan._resultStep = at.Slot;
 				Plan._resultPort = at.Port;
 			}
@@ -245,7 +261,12 @@ namespace GeometryNodes
 	/// everything upstream of them is frozen into the piece's mesh, and only the transform is worked out live.
 	public static class GraphBaker
 	{
-		public static string[] LiveInputs(GeometryGraph graph) => graph.inputs.Where(p => p.live).Select(p => p.name).ToArray();
+		/// The graph's Live inputs, and the clock (SceneTimeNode.Key) when it or a graph inside it reads Scene Time
+		public static string[] LiveInputs(GeometryGraph graph)
+		{
+			var live = graph.inputs.Where(p => p.live).Select(p => p.name);
+			return (GeometryGraph.UsesSceneTime(graph) ? live.Append(SceneTimeNode.Key) : live).ToArray();
+		}
 
 		/// live: the inputs treated as Live (default: the graph's; a renderer may bake some of them as constants)
 		public static GraphResult Run(GeometryGraph graph, IDictionary<string, object> parameters, Matrix4x4 localToWorld, PieceTracking tracking, IEnumerable<string> live = null)
@@ -305,7 +326,7 @@ namespace GeometryNodes
 		private static void Split(Geometry g, PieceTracking tracking, BakedGraph into)
 		{
 			if (g.PieceConflict) into.Problems.Add("A moving piece is used twice with different transforms (mirrored or copied after it moves)");
-			var frozen = new Geometry { Points = g.Points, Curves = g.Curves, Instances = g.Instances, ObjectNames = g.ObjectNames, ObjectSources = g.ObjectSources, LodSets = g.LodSets };
+			var frozen = new Geometry { Points = g.Points, Curves = g.Curves, Instances = g.Instances, ObjectNames = g.ObjectNames, ObjectSources = g.ObjectSources, LodSets = g.LodSets, PartNames = g.PartNames };
 			frozen.Colliders.AddRange(g.Colliders.Where(c => c.Piece == 0));
 			frozen.Lights.AddRange(g.Lights);
 			frozen.Anchors.AddRange(g.Anchors.Where(a => a.Piece == 0));
@@ -320,7 +341,7 @@ namespace GeometryNodes
 				known.Add(kv.Key);
 				var keep = tags.Select(t => t == kv.Key).ToArray();
 				var back = kv.Value.inverse;
-				var piece = new Geometry { ObjectNames = g.ObjectNames, ObjectSources = g.ObjectSources, LodSets = g.LodSets };
+				var piece = new Geometry { ObjectNames = g.ObjectNames, ObjectSources = g.ObjectSources, LodSets = g.LodSets, PartNames = g.PartNames };
 				foreach (var c in g.Colliders)
 					if (c.Piece == kv.Key) piece.Colliders.Add(c.Transformed(back));
 				foreach (var a in g.Anchors)
@@ -352,6 +373,13 @@ namespace GeometryNodes
 			foreach (var name in baked.LiveInputs)
 			{
 				var p = graph.Input(name);
+				if (p == null)
+				{
+					// The clock: a different time
+					if (name == SceneTimeNode.Key) moved[name] = (parameters.TryGetValue(name, out var t) ? SceneTimeNode.Seconds(t) : 0) + 1.37;
+					continue;
+				}
+
 				moved[name] = Nudged(p, parameters.TryGetValue(name, out var v) && v != null ? v : p.defaultValue.Value);
 			}
 

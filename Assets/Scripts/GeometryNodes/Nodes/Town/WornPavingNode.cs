@@ -7,7 +7,8 @@ namespace GeometryNodes
 	/// slabs Slab Length long, split across the width into two strips (three over 4 m), each clean, mossy or gone
 	/// by noise, the edge strips wearing first; Wear adds to it (0 as the towns, 0.3 long gone). A slab's top stands
 	/// 0.08 m over the ground, its sides go 0.3 m down into it. Tufts: points where the paving has cracked (a quarter
-	/// of the slab rows), for grass.
+	/// of the slab rows), for grass. Layer Mask limits which scene colliders count as the ground (the terrain's layer,
+	/// not trees or buildings standing on it).
 	[GeoNode("Town/Worn Paving")]
 	public class WornPavingNode : GeoNode
 	{
@@ -23,6 +24,7 @@ namespace GeometryNodes
 			InFloat("Slab Length", 2);
 			InFloat("Wear");
 			InInt("Seed");
+			InInt("Layer Mask", -1);
 			OutGeometry("Mesh");
 			OutGeometry("Tufts");
 		}

@@ -26,6 +26,8 @@ Tutorials for features added on top of Sebastian Lague's project:
 
 [![Groves and meadows on Fair Weather](docs/procedural-trees/img/hero.jpg)](docs/procedural-trees/README.md)
 
+- **[Geometry Nodes](docs/geometry-nodes/README.md)**: the Blender-style node graphs that build Heliopause's fences, ruins and towns, from a first graph to fields, regions, baking and testing, for C# developers who know Unity basics. Every node is in the [node reference](docs/geometry-nodes/reference.md), generated from the code.
+
 ![Atmosphere](https://raw.githubusercontent.com/SebLague/Images/master/Atmosphere.png)
 
 ![Procedural Moons and Planets](https://raw.githubusercontent.com/SebLague/Images/master/Procedural%20moons%20and%20planets.png)

@@ -167,6 +167,34 @@ namespace GeometryNodes
 		/// How far across a border plants mingle (m)
 		public const float BorderScatter = 9;
 
+		/// How wide the terrain's biome painting blends across a border (m): a biome's weight falls from 1 to 0 over about
+		/// this, centred on the border (Majeric: soft borders, not one splat layer per cell)
+		public const float SplatBlend = 10;
+
+		/// The biomes' splat weights over a square of the map (corner x0, z0; side size; resolution texels a side, their
+		/// centres at (i + 0.5) / resolution * size), as [z, x, biome] summing to 1: each texel the share of each biome
+		/// in a SplatBlend-wide square round it. The biomes are read past the square's edge, so neighbouring squares
+		/// agree at their seams.
+		public static float[,,] SplatWeights(float x0, float z0, float size, int resolution)
+		{
+			var step = size / resolution;
+			var r = Mathf.Max(0, Mathf.RoundToInt((SplatBlend / step - 1) / 2));
+			var n = resolution + 2 * r;
+			var biomes = new int[n, n];
+			for (var j = 0; j < n; j++)
+			for (var i = 0; i < n; i++)
+				biomes[j, i] = (int)At(x0 + (i - r + 0.5f) * step, z0 + (j - r + 0.5f) * step);
+
+			var weights = new float[resolution, resolution, BiomeCount];
+			var share = 1f / ((2 * r + 1) * (2 * r + 1));
+			for (var z = 0; z < resolution; z++)
+			for (var x = 0; x < resolution; x++)
+			for (var dz = 0; dz <= 2 * r; dz++)
+			for (var dx = 0; dx <= 2 * r; dx++)
+				weights[z, x, biomes[z + dz, x + dx]] += share;
+			return weights;
+		}
+
 		/// Which Voronoi region a point is in (its index): the same warped borders as At, so a graph can give each
 		/// region a character of its own (one tree species to a wood)
 		public static int RegionAt(float x, float z)

@@ -9,6 +9,7 @@ namespace GeometryNodes
 	/// the way (its rotation's forward points at it, so a model's length lies along the way) and carries its side
 	/// (-1 left, 1 right) and its count along the curve. Numbers: lamps 0.8 m off every 22 m in a city, 30 in a
 	/// suburb, 70 on lanes; benches 1.2 m off every 45 m; hedges 1.6 m off every 6.5 m on both sides, every 4th left out.
+	/// Layer Mask limits which scene colliders count as the ground (the terrain's layer, not trees or buildings).
 	[GeoNode("Town/Along Way")]
 	public class AlongWayNode : GeoNode
 	{
@@ -25,6 +26,7 @@ namespace GeometryNodes
 			InFloat("Offset", 0.8f);
 			InInt("Skip Every", 0);
 			InFloat("Clearance", 2);
+			InInt("Layer Mask", -1);
 			OutGeometry("Points");
 			Out("Side", ValueKind.Int);
 			Out("Index", ValueKind.Int);

@@ -141,11 +141,14 @@ namespace GeometryNodes.Editor
 		[Test]
 		public void ABakeKeepsThePlacesNamesSourcesAndInstancedHolders()
 		{
-			const string folder = "Assets/GeometryNodes/ProvenanceTest";
-			const string prefabPath = folder + "/Provenance.prefab";
+			// A folder of its own each run: Unity gives a path its old id back, so a second bake in a session found its
+			// meshes' ids already right and never re-imported them, hiding that the re-import unloads a mesh the barns share
+			var name = "ProvenanceTest " + System.Guid.NewGuid().ToString("N").Substring(0, 8);
+			var folder = "Assets/GeometryNodes/" + name;
+			var prefabPath = folder + "/Provenance.prefab";
 			try
 			{
-				if (!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder("Assets/GeometryNodes", "ProvenanceTest");
+				AssetDatabase.CreateFolder("Assets/GeometryNodes", name);
 				var top = ProvenanceLandscape(3, 200, folder, out var barn, out var pine);
 				AssetDatabase.SaveAssets();
 				var go = new GameObject("Provenance");

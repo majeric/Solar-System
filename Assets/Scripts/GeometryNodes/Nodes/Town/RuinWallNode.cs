@@ -42,7 +42,7 @@ namespace GeometryNodes
 			var gap = Mathf.Clamp01(ctx.Float("Gap"));
 			var pieceLength = Mathf.Max(0.3f, ctx.Float("Piece Length"));
 			var seed = ctx.Int("Seed");
-			var ground = new Sampler(ctx);
+			var ground = new WayNode.GroundSampler(ctx);
 			var colliders = ctx.Bool("Colliders") ? new List<IColliderData>() : null;
 			var w = new PrismWriter();
 			var rubble = new PointCloud();
@@ -137,7 +137,7 @@ namespace GeometryNodes
 			return Mathf.Lerp(0.4f, hMax, Mathf.Pow(0.5f + 0.5f * cos, 1.5f));
 		}
 
-		private static Vector3 Ground(Sampler ground, Vector2 p, float fallback) => new(p.x, ground.Height(p, fallback), p.y);
+		private static Vector3 Ground(WayNode.GroundSampler ground, Vector2 p, float fallback) => new(p.x, ground.Height(p, fallback), p.y);
 
 		/// A piece's collider: a box turned along it, from its foot to the lower of its ends' tops
 		private static BoxColliderData Box(Vector2 p0, Vector2 p1, float thick, float foot, float top)
@@ -149,42 +149,6 @@ namespace GeometryNodes
 				Centre = new Vector3(mid.x, (foot + top) / 2, mid.y), Rotation = Quaternion.LookRotation(new Vector3(dir.x, 0, dir.y)),
 				Size = new Vector3(thick, Mathf.Max(0.1f, top - foot), dir.magnitude),
 			};
-		}
-
-		/// The ground's height, as Way's GroundSampler reads it (the Ground mesh, else the scene's colliders along the
-		/// graph's down, else the curve's own height), but only colliders on Layer Mask's layers
-		private sealed class Sampler
-		{
-			private readonly ProximityTree _tree;
-			private readonly bool _scene;
-			private readonly Matrix4x4 _toWorld;
-			private readonly Matrix4x4 _toLocal;
-			private readonly int _mask;
-			private readonly GraphEvaluator _evaluator;
-
-			public Sampler(NodeContext ctx)
-			{
-				_evaluator = ctx.Evaluator;
-				_mask = ctx.Int("Layer Mask");
-				var ground = ctx.GeometryRead("Ground");
-				if (ground.Mesh != null && ground.Mesh.FaceCount > 0)
-				{
-					var prims = new ProximityPrimitives();
-					prims.AddFaces(ground.Mesh);
-					_tree = new ProximityTree(prims);
-				}
-
-				_scene = _tree == null && !ctx.IsConnected("Ground");
-				_toWorld = ctx.Evaluator?.LocalToWorld ?? Matrix4x4.identity;
-				_toLocal = _toWorld.inverse;
-			}
-
-			public float Height(Vector2 p, float fallback)
-			{
-				if (_tree == null && !_scene) return fallback;
-				_evaluator?.CheckBudget();
-				return FoundationNode.Ground(p, 500, _tree, _toWorld, _toLocal, _mask, out var y) ? y : fallback;
-			}
 		}
 
 		private static Color Shade(Color c, float f) => new(c.r * f, c.g * f, c.b * f);

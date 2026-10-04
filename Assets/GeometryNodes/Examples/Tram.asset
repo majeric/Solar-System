@@ -1,0 +1,609 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Tram
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 697.5}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 3640, y: 77}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Curve/Curve From Points
+    position: {x: 0, y: 806.5}
+    label: Track corners
+    settings:
+    - name: Cyclic
+      value: true
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: -20,0,-8; 20,0,-8; 20,0,8; -20,0,8
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
+    type: Curve/Fillet Curve
+    position: {x: 290, y: 785.5}
+    label: Track
+    settings: []
+    defaults:
+    - port: Radius
+      kind: 0
+      x: 6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Count
+      kind: 1
+      x: 12
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Curve/Quadrilateral
+    position: {x: 1920, y: 32}
+    label: Bed profile
+    settings: []
+    defaults:
+    - port: Width
+      kind: 0
+      x: 2.6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Height
+      kind: 0
+      x: 0.3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 6
+    type: Curve/Curve to Mesh
+    position: {x: 2300, y: 55}
+    label: 
+    settings: []
+    defaults:
+    - port: Fill Caps
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Geometry/Transform
+    position: {x: 2590, y: 44}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 0.15
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 8
+    type: Mesh/Set Color
+    position: {x: 2970, y: 43}
+    label: Track bed
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.62
+      y: 0.6
+      z: 0.56
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 9
+    type: Curve/Offset Curve
+    position: {x: 1540, y: 596}
+    label: 
+    settings: []
+    defaults:
+    - port: Offset
+      kind: 0
+      x: -0.72
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 10
+    type: Curve/Offset Curve
+    position: {x: 1540, y: 730}
+    label: 
+    settings: []
+    defaults:
+    - port: Offset
+      kind: 0
+      x: 0.72
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 11
+    type: Geometry/Join Geometry
+    position: {x: 1920, y: 542}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 12
+    type: Curve/Quadrilateral
+    position: {x: 1920, y: 784}
+    label: Rail profile
+    settings: []
+    defaults:
+    - port: Width
+      kind: 0
+      x: 0.1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Height
+      kind: 0
+      x: 0.12
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 13
+    type: Curve/Curve to Mesh
+    position: {x: 2300, y: 211}
+    label: 
+    settings: []
+    defaults:
+    - port: Fill Caps
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 14
+    type: Geometry/Transform
+    position: {x: 2590, y: 200}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 0.36
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 15
+    type: Mesh/Set Color
+    position: {x: 2970, y: 199}
+    label: 'Rails (cyan: transit)'
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.2
+      y: 0.8
+      z: 0.85
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 16
+    type: Mesh/Cube
+    position: {x: 1540, y: 1174}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 2.3
+      y: 2.4
+      z: 7
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 17
+    type: Mesh/Set Color
+    position: {x: 1920, y: 1140}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.93
+      y: 0.93
+      z: 0.91
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 18
+    type: Mesh/Cube
+    position: {x: 1160, y: 420}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 2.36
+      y: 0.8
+      z: 6.4
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 19
+    type: Geometry/Transform
+    position: {x: 1540, y: 387}
+    label: 
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 0.35
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 20
+    type: Mesh/Set Color
+    position: {x: 1920, y: 386}
+    label: Windows
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.25
+      y: 0.45
+      z: 0.65
+      w: 0
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 21
+    type: Geometry/Join Geometry
+    position: {x: 2300, y: 343}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 22
+    type: Geometry/Transform
+    position: {x: 2590, y: 355}
+    label: Car on the rails
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 1.66
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 23
+    type: Input/Scene Time
+    position: {x: 290, y: 697.5}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 24
+    type: Utility/Math
+    position: {x: 580, y: 652.5}
+    label: Distance travelled
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults: []
+    debugView: 0
+  - id: 25
+    type: Curve/Curve Length
+    position: {x: 580, y: 830.5}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 26
+    type: Utility/Math
+    position: {x: 870, y: 652.5}
+    label: Round the track
+    settings:
+    - name: Operation
+      value: Wrap
+    defaults:
+    - port: C
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 27
+    type: Curve/Sample Curve
+    position: {x: 1160, y: 640.5}
+    label: 
+    settings:
+    - name: Mode
+      value: Length
+    defaults: []
+    debugView: 0
+  - id: 28
+    type: Utility/Separate XYZ
+    position: {x: 1540, y: 985}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 29
+    type: Utility/Math
+    position: {x: 1920, y: 962}
+    label: 
+    settings:
+    - name: Operation
+      value: Arctan2
+    defaults: []
+    debugView: 0
+  - id: 30
+    type: Utility/Math
+    position: {x: 2300, y: 585}
+    label: 
+    settings:
+    - name: Operation
+      value: To Degrees
+    defaults: []
+    debugView: 0
+  - id: 31
+    type: Utility/Combine XYZ
+    position: {x: 2590, y: 509}
+    label: Facing along the track
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 32
+    type: Geometry/Transform
+    position: {x: 2970, y: 355}
+    label: Tram car
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 33
+    type: Geometry/Join Geometry
+    position: {x: 3350, y: 0}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 3
+    fromPort: Curve
+    toNode: 4
+    toPort: Curve
+  - fromNode: 4
+    fromPort: Curve
+    toNode: 6
+    toPort: Curve
+  - fromNode: 5
+    fromPort: Curve
+    toNode: 6
+    toPort: Profile Curve
+  - fromNode: 6
+    fromPort: Mesh
+    toNode: 7
+    toPort: Geometry
+  - fromNode: 7
+    fromPort: Geometry
+    toNode: 8
+    toPort: Geometry
+  - fromNode: 4
+    fromPort: Curve
+    toNode: 9
+    toPort: Curve
+  - fromNode: 4
+    fromPort: Curve
+    toNode: 10
+    toPort: Curve
+  - fromNode: 9
+    fromPort: Curve
+    toNode: 11
+    toPort: Geometry 1
+  - fromNode: 10
+    fromPort: Curve
+    toNode: 11
+    toPort: Geometry 2
+  - fromNode: 11
+    fromPort: Geometry
+    toNode: 13
+    toPort: Curve
+  - fromNode: 12
+    fromPort: Curve
+    toNode: 13
+    toPort: Profile Curve
+  - fromNode: 13
+    fromPort: Mesh
+    toNode: 14
+    toPort: Geometry
+  - fromNode: 14
+    fromPort: Geometry
+    toNode: 15
+    toPort: Geometry
+  - fromNode: 16
+    fromPort: Mesh
+    toNode: 17
+    toPort: Geometry
+  - fromNode: 18
+    fromPort: Mesh
+    toNode: 19
+    toPort: Geometry
+  - fromNode: 19
+    fromPort: Geometry
+    toNode: 20
+    toPort: Geometry
+  - fromNode: 17
+    fromPort: Geometry
+    toNode: 21
+    toPort: Geometry 1
+  - fromNode: 20
+    fromPort: Geometry
+    toNode: 21
+    toPort: Geometry 2
+  - fromNode: 21
+    fromPort: Geometry
+    toNode: 22
+    toPort: Geometry
+  - fromNode: 23
+    fromPort: Seconds
+    toNode: 24
+    toPort: A
+  - fromNode: 1
+    fromPort: Speed
+    toNode: 24
+    toPort: B
+  - fromNode: 4
+    fromPort: Curve
+    toNode: 25
+    toPort: Curve
+  - fromNode: 24
+    fromPort: Value
+    toNode: 26
+    toPort: A
+  - fromNode: 25
+    fromPort: Length
+    toNode: 26
+    toPort: B
+  - fromNode: 4
+    fromPort: Curve
+    toNode: 27
+    toPort: Curves
+  - fromNode: 26
+    fromPort: Value
+    toNode: 27
+    toPort: Length
+  - fromNode: 27
+    fromPort: Tangent
+    toNode: 28
+    toPort: Vector
+  - fromNode: 28
+    fromPort: X
+    toNode: 29
+    toPort: A
+  - fromNode: 28
+    fromPort: Z
+    toNode: 29
+    toPort: B
+  - fromNode: 29
+    fromPort: Value
+    toNode: 30
+    toPort: A
+  - fromNode: 30
+    fromPort: Value
+    toNode: 31
+    toPort: Y
+  - fromNode: 22
+    fromPort: Geometry
+    toNode: 32
+    toPort: Geometry
+  - fromNode: 27
+    fromPort: Position
+    toNode: 32
+    toPort: Translation
+  - fromNode: 31
+    fromPort: Vector
+    toNode: 32
+    toPort: Rotation
+  - fromNode: 8
+    fromPort: Geometry
+    toNode: 33
+    toPort: Geometry 1
+  - fromNode: 15
+    fromPort: Geometry
+    toNode: 33
+    toPort: Geometry 2
+  - fromNode: 32
+    fromPort: Geometry
+    toNode: 33
+    toPort: Geometry 3
+  - fromNode: 33
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Speed
+    kind: 0
+    defaultValue:
+      port: Speed
+      kind: 0
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 15
+    hasRange: 1
+    live: 0
+    tooltip: 
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 34
+  notes: 
+  formatVersion: 1

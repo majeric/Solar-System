@@ -251,6 +251,8 @@ namespace FairWeather
 		private void Draw(Camera cam)
 		{
 			if (_buckets == null || !prototypes || !cam || cam.cameraType == CameraType.Preview || cam.cameraType == CameraType.Reflection) return;
+			// Cameras of other scenes (an editor render's own scene) see only their own, as the Geometry Nodes renderer's
+			if (cam.scene.IsValid() && cam.scene != gameObject.scene) return;
 
 			var toWorld = transform.localToWorldMatrix;
 			_block.SetMatrix(HabitatToWorld, toWorld);

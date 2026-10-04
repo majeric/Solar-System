@@ -391,14 +391,8 @@ namespace GeometryNodes.Editor
 
 			System.Buffer.BlockCopy(heights, 0, bytes, 0, bytes.Length);
 			world.TransformBlock(bytes, 0, bytes.Length, null, 0);
-			var splat = new float[SplatResolution, SplatResolution, layers.Length];
-			for (var z = 0; z < SplatResolution; z++)
-			for (var x = 0; x < SplatResolution; x++)
-			{
-				var wx = tx * TileSize + (x + 0.5f) / SplatResolution * TileSize;
-				var wz = tz * TileSize + (z + 0.5f) / SplatResolution * TileSize;
-				splat[z, x, (int)LandscapeMap.At(wx, wz)] = 1;
-			}
+			// Biomes blend over about 10 m at their borders (LandscapeMap.SplatBlend), as the plants mingle
+			var splat = LandscapeMap.SplatWeights(tx * TileSize, tz * TileSize, TileSize, SplatResolution);
 
 			var size = new Vector3(TileSize, HeightRange, TileSize);
 			if (data.heightmapResolution == HeightResolution && data.alphamapResolution == SplatResolution && data.size == size
