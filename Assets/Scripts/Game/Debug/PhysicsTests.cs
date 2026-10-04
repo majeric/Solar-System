@@ -117,6 +117,8 @@ public class PhysicsTests : MonoBehaviour
 	private IEnumerator BackToTheStart()
 	{
 		var player = Player;
+		// Not in the game scene (no ship or astronaut): nothing to put back, and throwing here hung the whole run
+		if (!player || !Ship) yield break;
 		player.scriptedWalk = Vector3.zero;
 		player.scriptedRoll = 0;
 		TestSites.Place("fair-weather-pad");

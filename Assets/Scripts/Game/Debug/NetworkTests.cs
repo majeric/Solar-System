@@ -33,10 +33,12 @@ public class NetworkTests : MonoBehaviour
 		("Lobby: a line reaches the board", t => t.Board()),
 		("Launch: the worlds start together", t => t.Launch()),
 		("Clock: the host's step count reaches everyone", t => t.Clock()),
+		("Voice: the voice chat joins with the game", t => t.VoiceJoins()),
 		("Crewmate: a bot at a station shows there", t => t.SeatedCrewmate()),
 		("Crewmate: a bot's flashlight shines where it looks, and not from a seat", t => t.CrewFlashlight()),
 		("Door: two presses at once end the same everywhere", t => t.DoorRace()),
 		("Plan: the navigator's flight plan reaches everyone, on their own clocks", t => t.PlanShared()),
+		("Warp: the time warp stays off in a multiplayer game", t => t.NoWarp()),
 		("Follow: a passenger stays aboard while the pilot flies hard over a bad network", t => t.Follow()),
 		("Follow: the pilot goes quiet for 3 s and the passenger stays aboard", t => t.Stall()),
 		("Leave: a bot that goes leaves the room and the cabin", t => t.LeaveRoom()),
@@ -131,6 +133,7 @@ public class NetworkTests : MonoBehaviour
 		Lobby.Admit = null;
 		UnityEditor.EditorPrefs.SetBool(Frontend.QuickStartKey, quickStart);
 		Report = _report.ToString();
+		NetworkBot.LeaveAll();
 		Status = failed == 0 ? $"passed {passed}" : $"failed {failed} of {passed + failed}";
 		Debug.Log("NETTEST " + Status);
 	}
@@ -168,7 +171,19 @@ public class NetworkTests : MonoBehaviour
 
 	private IEnumerator Join()
 	{
+		NetworkBot.LeaveAll();
 		Host.Host();
+		yield return Until(() => Host.Now == Lobby.State.InLobby, 10);
+		// Anything already connected is a stray from an earlier run (a bot whose transport outlived its play session):
+		// sent away before the test's own bots join
+		var network = FishNet.InstanceFinder.NetworkManager;
+		if (network && network.ServerManager.Started)
+		{
+			var strays = network.ServerManager.Clients.Values.Where(c => !c.IsLocalClient).ToList();
+			foreach (var stray in strays) stray.Disconnect(true);
+			if (strays.Count > 0) Note($"sent away {strays.Count} stray connection(s) from an earlier run");
+		}
+
 		yield return Until(() => Host.Now == Lobby.State.InLobby && Host.Players.Count == 1, 10);
 		Check(Host.Now == Lobby.State.InLobby && Host.Players.Count == 1, $"hosting didn't start ({Host.Now}, {Host.Players.Count} player(s): {string.Join(", ", Host.Players.Select(p => p.Name))}, {Host.Status})");
 		if (_failed) yield break;
@@ -292,6 +307,39 @@ public class NetworkTests : MonoBehaviour
 		Check(distance < 1.2f, $"the seated crewmate is {distance:F2} m from its seat");
 		var animator = crewmate.GetComponentInChildren<Animator>();
 		Check(animator && animator.GetInteger("Seat") == 1, "the seated crewmate isn't sitting");
+	}
+
+	/// The time warp isn't built for several players yet (the host would have to jump everyone's world together): in a
+	/// multiplayer game it refuses, even asked for directly, and the game clock skips nothing (Majeric, 2026-10-04:
+	/// "Does TimeWarp work with multiplayer? have you tested it?")
+	/// The voice chat (CrewVoice, UniVoice over FishNet) comes up with the game on its own: the host's voice client has
+	/// an id and hears the bots, who joined through the lobby
+	private IEnumerator VoiceJoins()
+	{
+		for (var end = Time.unscaledTime + 5; Time.unscaledTime < end && (CrewVoice.Id < 0 || CrewVoice.Peers < 2);) yield return null;
+		Note($"voice: live {CrewVoice.Live}, id {CrewVoice.Id}, peers {CrewVoice.Peers}");
+		Check(CrewVoice.Live, "the voice chat isn't live in the game");
+		Check(CrewVoice.Id >= 0, "the host never joined the voice chat");
+		Check(CrewVoice.Peers >= 2, $"the voice chat has {CrewVoice.Peers} peers, not the two bots");
+	}
+
+	private IEnumerator NoWarp()
+	{
+		var skipped = GameClock.Skipped;
+		TimeWarp.Force(100);
+		var railed = false;
+		for (var i = 0; i < 50; i++)
+		{
+			yield return new WaitForFixedUpdate();
+			railed |= TimeWarp.OnRails;
+		}
+
+		TimeWarp.Force(0);
+		Note($"warp says: {TimeWarp.Blocked}; skipped {GameClock.Skipped - skipped:F2} s");
+		Check(TimeWarp.Instance, "no TimeWarp on the ship");
+		Check(!railed, "the time warp went on rails in a multiplayer game");
+		Check(GameClock.Skipped == skipped, "the game clock skipped time in a multiplayer game");
+		Check(TimeWarp.Blocked.Contains("multiplayer"), "the warp doesn't say why it's off: " + TimeWarp.Blocked);
 	}
 
 	private IEnumerator CrewFlashlight()

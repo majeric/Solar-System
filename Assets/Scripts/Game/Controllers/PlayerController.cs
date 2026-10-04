@@ -952,11 +952,48 @@ public class PlayerController : GravityObject
 
 	/// In a ship's cabin with no ground but the ship's own within freeFloatHeight below it (measured from the ship along
 	/// gravity, so a ship landed on a moon's hill is still on the ground)
+	// The ship's felt acceleration (its own minus gravity's), smoothed, and its velocity last step
+	private Vector3 _shipFelt, _shipVelocityBefore;
+	private bool _shipFeltValid, _shipFreeFall;
+
 	private bool InFreeFallingCabin(Vector3 down)
 	{
-		if (CabinShare >= 1 || !_vehicle) return false;
+		if (CabinShare >= 1 || !_vehicle)
+		{
+			_shipFeltValid = false;
+			return false;
+		}
+
 		// Docked at a station's airlock or parked, the ship is held, not falling: its floor carries the astronaut
 		if (_vehicle.TryGetComponent(out Ship ship) && (ship.IsAnchored || ship.IsParked)) return false;
+		// A crewmate's copy of a ship flown on another machine: not yet. The carry that keeps passengers aboard a followed
+		// ship (CrewShip) was made for them standing; floating in its free fall they drifted out of the cabin's air when
+		// the pilot went quiet (the network Stall test, 2026-10-04). See design-felt-gravity-in-the-ship
+		if (ship && ship.IsFollowing) return false;
+		// Under thrust the floor presses up into the crew as hard as the engines push: only a ship falling freely (its
+		// acceleration gravity's alone) is weightless inside. Without this a passenger in a hard-flown ship floated and
+		// slid about the cabin at 2.65 m/s, once out of its air (2026-10-04, the network Follow test). Smoothed over
+		// about 0.2 s, with a margin either way, so a followed ship's playback doesn't flicker it
+		if (ship)
+		{
+			var velocity = ship.Velocity;
+			if (_shipFeltValid)
+			{
+				var felt = (velocity - _shipVelocityBefore) / Time.fixedDeltaTime - NBodySimulation.CalculateAcceleration(ship.Rigidbody.position);
+				_shipFelt = Vector3.Lerp(_shipFelt, felt, Mathf.Clamp01(Time.fixedDeltaTime / 0.2f));
+			}
+			else
+			{
+				_shipFelt = Vector3.zero;
+				_shipFeltValid = true;
+			}
+
+			_shipVelocityBefore = velocity;
+			var feltNow = _shipFelt.magnitude;
+			_shipFreeFall = _shipFreeFall ? feltNow < 1.5f : feltNow < 0.5f;
+			if (!_shipFreeFall) return false;
+		}
+
 		// From the cabin, not the ship's origin: that sits at its base, at or under the ground it lands on, and a ray
 		// misses a collider it starts inside
 		var hits = Physics.RaycastNonAlloc(_rb.position, down, ShipGroundHits, freeFloatHeight, walkableMask, QueryTriggerInteraction.Ignore);

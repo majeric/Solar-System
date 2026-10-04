@@ -12,6 +12,8 @@ python tools/unity.py playing >/dev/null || { echo "the editor is in play mode (
 sleep 3
 # Auto-refresh is off: pick up changed files and compile first (refuses code that does not build)
 python tools/unity.py compile >/dev/null || { python tools/unity.py compile; echo "not running network tests: the editor did not compile"; exit 1; }
+# The scene open before, put back at the end (it was left on the Frontend, and the next tests found no ship)
+before=$(python tools/unity.py eval 'return UnityEngine.SceneManagement.SceneManager.GetActiveScene().path;' 2>/dev/null | tail -1)
 python tools/unity.py eval 'UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Scenes/Frontend.unity"); return "ok";' >/dev/null 2>&1
 sleep 3
 # Multiplayer Play Mode's virtual players start their quick start with this editor: switch it off before playing
@@ -25,6 +27,9 @@ virtual=$(python tools/unity.py players 2>/dev/null | tr ';' '
 [ -n "$virtual" ] && { echo "switching off virtual players $virtual for the run"; python tools/unity.py players off $virtual >/dev/null; }
 restore()
 {
+	unity command editor_stop --no-banner >/dev/null 2>&1
+	sleep 2
+	case "$before" in Assets/*.unity) [ "$before" != "Assets/Scenes/Frontend.unity" ] && python tools/unity.py eval "UnityEditor.SceneManagement.EditorSceneManager.OpenScene(\"$before\"); return \"back\";" >/dev/null 2>&1;; esac
 	python tools/unity.py eval "UnityEditor.EditorPrefs.SetBool(\"Heliopause.MultiplayerQuickStart\", ${quick,,}); return \"restored\";" >/dev/null 2>&1
 	if [ -n "$virtual" ]; then
 		unity command editor_stop --no-banner >/dev/null 2>&1

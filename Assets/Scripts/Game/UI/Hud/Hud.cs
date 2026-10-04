@@ -266,6 +266,11 @@ public class Hud : MonoBehaviour
 			{
 				DrawHelmet();
 			}
+
+#if FISHNET
+			// Talking to the crew (CrewVoice): above the message bar while the talk key is held
+			if (CrewVoice.Talking) DrawBar(new Vector2(_canvas.Size.x * 0.5f, 130), "Talking to the crew", false);
+#endif
 		}
 
 		_canvas.End();

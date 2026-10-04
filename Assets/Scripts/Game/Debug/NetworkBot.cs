@@ -30,10 +30,29 @@ public class NetworkBot
 
 	private NetworkBot(string name) => Name = name;
 
+	// Every bot made this play session. A bot left connected when play stopped kept its transport running (the editor's
+	// domain reload is off) and reconnected to the next run's host, filling its room before the test began
+	// (2026-10-04: "hosting didn't start (InLobby, 3 player(s): Majeric, Bot (2), Bot)")
+	private static readonly List<NetworkBot> All = new();
+	private static bool _hooked;
+
+	/// Disconnects and removes every bot (the tests' end, and play mode's)
+	public static void LeaveAll()
+	{
+		foreach (var bot in All.ToArray()) bot.Leave();
+		All.Clear();
+	}
+
 	/// Makes and connects a bot. Latency in ms; loss and reordering as fractions of messages
 	public static NetworkBot Join(string name, long latency = 0, double loss = 0, double reorder = 0)
 	{
 		var bot = new NetworkBot(name);
+		All.Add(bot);
+		if (!_hooked)
+		{
+			_hooked = true;
+			Application.quitting += LeaveAll;   // raised when play mode ends in the editor too
+		}
 		// Made under an inactive holder so its Awake waits until it may live beside the game's own network manager
 		var holder = new GameObject("Network Bot holder");
 		holder.SetActive(false);

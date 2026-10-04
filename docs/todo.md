@@ -677,6 +677,31 @@ top. Order is by priority (the user can move anything up). Done items move to th
     (dv m/s), then K more' (turning: 'burn in', firing: m/s to go), and the time warp's line (x100, when it goes off
     for the burn, , slower . faster). Awaiting Majeric's look.
 
+- *Geometry Nodes:* **Geometry Nodes: explicit node registration and the package/game split** [look] (Majeric,
+  2026-10-04): Majeric (2026-10-04): put the Geometry Nodes framework in its own assembly, the game-specific nodes
+  apart from the generic ones, to make it a package later; nodes registered explicitly (a static module per assembly)
+  rather than by reflection. Buildings and town are the game's; the plants stay with the package as example models.
+  *2026-10-04:* Done: nodes register through one module per assembly (CoreNodes in the package, HeliopauseNodes in the
+  game: m.Add(() => new CubeNode())), no reflection; test EveryNodeClassIsRegistered. The game's nodes, graphs,
+  examples and tests moved to Assets/Scripts/Game/GeometryNodes (assemblies Heliopause.GeometryNodes and .Editor,
+  namespace Heliopause.GeometryNodes), GUIDs kept; the package references nothing of the game. Node references split
+  (reference.md, reference-heliopause.md); typecheck, harness, reference and test script updated. 325 Geometry Nodes
+  tests pass, examples rebuild, 11 trajectory tests pass, no missing scripts in LargeSolarSystem. Awaiting Majeric's
+  look.
+
+52. *Multiplayer:* **Voice chat between the crew (UniVoice over FishNet)** [look] (Majeric, 2026-10-04): Majeric,
+    2026-10-04: 'Let's add voice' (UniVoice 4.12, which they installed: UniMic for the microphone, Concentus for
+    Opus). Built: CrewVoice (Assets/Scripts/Game/Multiplayer/CrewVoice.cs), one object for the whole run, made with
+    the network manager so it lives through the lobby, menus, pause and loading (Majeric: 'One thing that I've always
+    hated about multiplayer games is that you can't continue to talk when the game level is loading'). Hold B to talk
+    ('Talking to the crew' above the message bar); the microphone records only while connected. A voice plays from the
+    crewmate's head when you share the cabin, otherwise over the suit radio (flat, any distance, 300-3400 Hz band);
+    the Voice volume in Settings sets it. Network test 'Voice: the voice chat joins with the game' passes (the host
+    joins, hears both bots). Not heard by anyone yet: needs two real players (a friend over Steam, or Multiplayer Play
+    Mode's Player 2). Next: the talking mark on the loading screen and over crewmates, mute per player in the lobby, a
+    microphone choice and push-to-talk key in Settings, measuring launch hitches (voices break up during long
+    main-thread stalls). Awaiting Majeric's look.
+
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
 Majeric's direction for what the game becomes. Not yet broken into tasks; each needs a design pass with Majeric first.
@@ -785,7 +810,12 @@ The ship and its stations, the astronaut aboard, flying, navigation and the auto
   hard as the engines push. Up = opposite of felt gravity; float when it's weak (with some hysteresis). Outside the
   ship the current rules stay; Fair Weather's spin gravity stays as the floor carrying them round. Watch for
   floating-origin shifts in the ship's measured acceleration. Tests: Roll in the cabin in orbit, the pilot's seat
-  tests, Walk out, Stand still on a planet, plus one under thrust.
+  tests, Walk out, Stand still on a planet, plus one under thrust. 2026-10-04, first step taken: a ship's cabin is
+  weightless only while the ship is falling freely (its measured acceleration minus gravity under 0.5 m/s2, out again
+  above 1.5, smoothed over 0.2 s), so under thrust the crew stand; before, a passenger in a hard-flown ship floated
+  and slid at 2.65 m/s (network Follow test). Crewmates in a followed ship (multiplayer) are never weightless for now:
+  floating in its free fall they drifted out of the cabin's air when the pilot went quiet, because CrewShip's carry
+  was built for standing passengers. The full felt-gravity design still stands for later.
 - **Entry heating: heat effects and the hull's temperature rising with it** (Majeric, 2026-10-03): Majeric,
   2026-10-03, after asking whether the air brakes a fast entry (it does: Ship.AirDrag, proportional to speed and
   pressure). Add heating from flying fast through air: the hull's skin temperature rising with speed and air density
@@ -962,16 +992,6 @@ The ship and its stations, the astronaut aboard, flying, navigation and the auto
 
 Playing together: the crew, the shared ship, the shared world.
 
-- **Network tests: a run straight after switching Player 2 off stopped at a required test** [bug] (2026-10-03):
-  2026-10-03: tools/network-tests.sh 'board', run with Player 2 on (the script switched it off for the run), stopped
-  at a required test ('the session can't go on without it'); the same run again passed. The report's first lines
-  weren't kept. If it happens again, keep the whole report: possibly the virtual player still shutting down when the
-  bots joined. 2026-10-04 overnight: reproduced three runs in a row after a first run that started fine. The stop is
-  now named in the report (NetworkTests.cs names the required step that ended the session, even unpicked) and the
-  hosting check lists who's in the lobby: 'hosting didn't start (InLobby, 3 player(s): Majeric, Bot (2), Bot, Hosting:
-  invite friends through Steam)'. So the previous run's bots are still in the room when the next session hosts (the
-  editor's domain reload is off, and/or the Steam lobby isn't left at the end). Next: see what keeps the bots
-  (Lobby/Room player list, the bots' NetworkManagers, SteamMatchmaking.LeaveLobby at the end of a session).
 - **network-tests.sh leaves Frontend.unity with unsaved changes** [bug] (2026-10-03): 2026-10-03 (the autopilot
   agent): after tools/network-tests.sh, Frontend.unity was dirty, so trajectory-tests.sh refused to switch scenes.
   Find what the run changes in the Frontend scene and don't (or discard it on the way out).
@@ -984,6 +1004,13 @@ Playing together: the crew, the shared ship, the shared world.
   Couldn't rerun it (the session stops at hosting, bug-network-tests-first-run). Suspects: the test finds 'Crewmate
   Bot (2)' first, which may be the other bot; or the crewmate was mid-blend between samples. NetworkTests.cs
   SeatedCrewmate, CrewSync.cs Hips/Seat.
+- **Network test 'the pilot goes quiet for 3 s' fails in the full suite, passes alone** [bug] (Claude's suggestion,
+  2026-10-04): 2026-10-04: in full runs of tools/network-tests.sh it failed twice (62 and 108 steps outside the
+  cabin's air, never outside the hull) straight after 'Follow: a passenger stays aboard while the pilot flies hard';
+  run alone it passed (0 steps). The passenger starts it floating ('air') against a cabin wall near (0.09, 2.00, 3.40)
+  in ship space, touching colliders side-on, so the hard-flight test's end state carries over. Not the weightless
+  cabin (crewmates in a followed ship no longer count as weightless). Likely fix: start the stall test from the
+  passenger standing on the cabin floor, as the hard-flight test does after standing up from a seat.
 
 ### Planets and the solar system
 
@@ -3100,6 +3127,21 @@ The ship and its stations, the astronaut aboard, flying, navigation and the auto
 
 Playing together: the crew, the shared ship, the shared world.
 
+- 2026-10-04: [awaiting your look] **Network tests: a run straight after switching Player 2 off stopped at a required
+  test** (2026-10-03): 2026-10-03: tools/network-tests.sh 'board', run with Player 2 on (the script switched it off
+  for the run), stopped at a required test ('the session can't go on without it'); the same run again passed. The
+  report's first lines weren't kept. If it happens again, keep the whole report: possibly the virtual player still
+  shutting down when the bots joined. 2026-10-04 overnight: reproduced three runs in a row after a first run that
+  started fine. The stop is now named in the report (NetworkTests.cs names the required step that ended the session,
+  even unpicked) and the hosting check lists who's in the lobby: 'hosting didn't start (InLobby, 3 player(s): Majeric,
+  Bot (2), Bot, Hosting: invite friends through Steam)'. So the previous run's bots are still in the room when the
+  next session hosts (the editor's domain reload is off, and/or the Steam lobby isn't left at the end). Next: see what
+  keeps the bots (Lobby/Room player list, the bots' NetworkManagers, SteamMatchmaking.LeaveLobby at the end of a
+  session). Fixed 2026-10-04: the pilot bot never left at the end of a run (only the crew bot did, and neither after a
+  failure), and with domain reload off its transport kept running and reconnected to the next run's host. Bots are now
+  tracked and all leave at the end of a run and when play mode ends (Application.quitting), and the first test sends
+  away any stray connection before its own bots join. Two full runs in a row both started cleanly. Awaiting Majeric's
+  look.
 - 2026-10-03: **Multiplayer networking** (Majeric, 2026-09-27): First decide which networking framework suits this
   kind of physics simulation (n-body orbits, a spinning habitat, floating origin, rideable vehicles), then add it.
   *Plan reviewed by Fable 2026-09-28 (docs/multiplayer-plan.md): host-owned body snapshots, a step clock,
