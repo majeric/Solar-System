@@ -335,14 +335,11 @@ public static class GameSave
 		angularVelocity = turn * pose.angularVelocity + FrameSpin(body);
 	}
 
-	/// Anything in progress that a jump in space would confuse: the autopilot's flight, station-keeping at a Lagrange
+	/// Anything in progress that a jump in space would confuse: the autopilot flying the plan, station-keeping at a Lagrange
 	/// point, the grappling hook's line
 	private static void StopWhatWasHappening(Ship ship, PlayerController player)
 	{
-		if (ship.TryGetComponent(out Autopilot autopilot))
-		{
-			SetField(autopilot, "target", null);
-		}
+		NavPlan.Engage(false);
 
 		if (ship.TryGetComponent(out OrbitTeleport orbitTeleport))
 		{

@@ -5260,6 +5260,43 @@ Transform:
   - {fileID: 187637079}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!84 &712093061
+RenderTexture:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_ImageContentsHash:
+    serializedVersion: 2
+    Hash: 00000000000000000000000000000000
+  m_IsAlphaChannelOptional: 0
+  serializedVersion: 6
+  m_Width: 630
+  m_Height: 394
+  m_AntiAliasing: 1
+  m_MipCount: -1
+  m_DepthStencilFormat: 0
+  m_ColorFormat: 48
+  m_MipMap: 0
+  m_GenerateMips: 1
+  m_SRGB: 0
+  m_UseDynamicScale: 0
+  m_UseDynamicScaleExplicit: 0
+  m_BindMS: 0
+  m_EnableCompatibleFormat: 1
+  m_EnableRandomWrite: 0
+  m_TextureSettings:
+    serializedVersion: 2
+    m_FilterMode: 1
+    m_Aniso: 1
+    m_MipBias: 0
+    m_WrapU: 1
+    m_WrapV: 1
+    m_WrapW: 1
+  m_Dimension: 2
+  m_VolumeDepth: 1
+  m_ShadowSamplingMode: 2
 --- !u!1 &728819709
 GameObject:
   m_ObjectHideFlags: 0
@@ -11636,43 +11673,6 @@ MonoBehaviour:
   axialTilt: 0
   tiltDirection: 0
   tidallyLocked: 1
---- !u!84 &905767798
-RenderTexture:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: 
-  m_ImageContentsHash:
-    serializedVersion: 2
-    Hash: 00000000000000000000000000000000
-  m_IsAlphaChannelOptional: 0
-  serializedVersion: 6
-  m_Width: 680
-  m_Height: 425
-  m_AntiAliasing: 1
-  m_MipCount: -1
-  m_DepthStencilFormat: 0
-  m_ColorFormat: 48
-  m_MipMap: 0
-  m_GenerateMips: 1
-  m_SRGB: 0
-  m_UseDynamicScale: 0
-  m_UseDynamicScaleExplicit: 0
-  m_BindMS: 0
-  m_EnableCompatibleFormat: 1
-  m_EnableRandomWrite: 0
-  m_TextureSettings:
-    serializedVersion: 2
-    m_FilterMode: 1
-    m_Aniso: 1
-    m_MipBias: 0
-    m_WrapU: 1
-    m_WrapV: 1
-    m_WrapW: 1
-  m_Dimension: 2
-  m_VolumeDepth: 1
-  m_ShadowSamplingMode: 2
 --- !u!1 &941322593
 GameObject:
   m_ObjectHideFlags: 0
@@ -18247,10 +18247,6 @@ PrefabInstance:
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 1350444369}
-    - targetCorrespondingSourceObject: {fileID: 820172706665060548, guid: d7c7c6e36d837f547b5a14446f23be06,
-        type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1350444370}
   m_SourcePrefab: {fileID: 100100000, guid: d7c7c6e36d837f547b5a14446f23be06, type: 3}
 --- !u!1 &1104912493
 GameObject:
@@ -24909,23 +24905,6 @@ MonoBehaviour:
   maxHillFraction: 0.35
   minRadiusMultiplier: 1.15
   stationStiffness: 0.01
---- !u!114 &1350444370
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1350444365}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b87e181ce3d4fbc4da46cd6e733d1e15, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Autopilot
-  toggleKey: 103
-  responsiveness: 1.5
-  brakingMargin: 0.6
-  clearance: 2.5
-  holdGain: 0.5
 --- !u!1 &1356827412
 GameObject:
   m_ObjectHideFlags: 0
@@ -28383,8 +28362,9 @@ MonoBehaviour:
   dim: {r: 0.36, g: 0.85, b: 0.7, a: 0.35}
   warning: {r: 0.95, g: 0.62, b: 0.15, a: 1}
   cycleKey: 9
-  telescopeKey: 116
   telescopeZoom: 7
+  telescopeZoomRange: {x: 4, y: 12}
+  telescopeZoomStep: 1.15
   chartingTime: 2.5
   placeMarkerRange: 100000
   placeAimAngle: 2
@@ -28765,6 +28745,8 @@ MonoBehaviour:
   referenceRadius: 200
   maxResolution: 600
   maxColliderResolution: 290
+  colliderIsNearMesh:
+  - Humble Abode
 --- !u!1 &1665625447
 GameObject:
   m_ObjectHideFlags: 0

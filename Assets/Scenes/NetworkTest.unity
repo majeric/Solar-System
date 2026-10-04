@@ -4183,10 +4183,6 @@ PrefabInstance:
         type: 3}
       insertIndex: -1
       addedObject: {fileID: 1350444369}
-    - targetCorrespondingSourceObject: {fileID: 820172706665060548, guid: d7c7c6e36d837f547b5a14446f23be06,
-        type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1350444370}
   m_SourcePrefab: {fileID: 100100000, guid: d7c7c6e36d837f547b5a14446f23be06, type: 3}
 --- !u!1 &1104912493
 GameObject:
@@ -7350,23 +7346,6 @@ MonoBehaviour:
   maxHillFraction: 0.35
   minRadiusMultiplier: 1.15
   stationStiffness: 0.01
---- !u!114 &1350444370
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1350444365}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b87e181ce3d4fbc4da46cd6e733d1e15, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Autopilot
-  toggleKey: 103
-  responsiveness: 1.5
-  brakingMargin: 0.6
-  clearance: 2.5
-  holdGain: 0.5
 --- !u!1 &1375152485
 GameObject:
   m_ObjectHideFlags: 0

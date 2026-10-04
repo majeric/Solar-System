@@ -20,6 +20,22 @@ it look like where I'd actually be?".
 `SceneCapture.CaptureFrom(position, rotation, path, fov)` in play (see `unity-editor-ops` for placing the camera,
 daylight and the sun-direction caveat). Compute the camera from the subject's current position in the same eval.
 
+## What the player sees, from a seat or a site: tools/play-capture.py
+
+One command runs the whole play-mode session under the editor lock: open the scene (put back afterwards), play, wait
+for the world, `TestSites.Place`, sit down, evals, screenshots, stop (always, even after an error):
+
+    python tools/play-capture.py --site humble-abode-orbit --seat 2 --wait 2 --shot nav-seat
+    python tools/play-capture.py --site fair-weather-pad --eval "return MyChecks.Setup();" --shot before --steps more.txt
+
+`--shot NAME` is `ScreenCapture` into `Temp/NAME.png`: the real camera with bloom, the HUD and overlays, unlike
+`SceneCapture`. Steps run in the order given. It refuses if anyone is playing; `--no-compile` skips the refresh when
+another agent's files under Assets may be mid-edit (the editor then runs the code it last compiled).
+
+**A seat can't change twice in one frame:** `PilotShip()` then `MoveToSeat(n)` in the same eval silently does nothing.
+Take the pilot's seat, let a frame pass, then move (`--seat` does this). Seats: 0 pilot, 1 telescope, 2 navigation,
+3 engineering.
+
 ## Compare and combine
 
 - Before/after: render the same view with the change off and on, stack them with PIL (top before, bottom after), and
