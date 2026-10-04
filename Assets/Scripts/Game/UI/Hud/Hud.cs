@@ -255,6 +255,12 @@ public class Hud : MonoBehaviour
 			else if (AtEngineering)
 			{
 				DrawEngineering();
+				DrawStationBars();
+			}
+			else if (_ship && _ship.SeatedAt)
+			{
+				// The navigation station: its hologram draws itself; the autopilot's countdowns go along the top
+				DrawStationBars();
 			}
 			else if (_player && _player.gameObject.activeInHierarchy)
 			{
@@ -263,6 +269,51 @@ public class Hud : MonoBehaviour
 		}
 
 		_canvas.End();
+	}
+
+	// =================================================================== the autopilot's countdowns
+	/// The autopilot's next burn and the time warp, for every station (Majeric, 2026-10-04: "The HUD of each station
+	/// should have the associated countdowns of the autopilot"): when it turns, when it fires, for how long, and the
+	/// warp's state
+	private void AutopilotLines(List<(string, bool)> status)
+	{
+		var autopilot = _ship ? _ship.GetComponent<NavAutopilot>() : null;
+		if (!autopilot || !NavPlan.Engaged || !autopilot.NextBurn(out var turnAt, out var fireAt, out var seconds)) return;
+		var now = GameClock.Now;
+		var size = NavPlan.Burns[0].DeltaV.magnitude;
+		var more = NavPlan.Burns.Count > 1 ? $", then {NavPlan.Burns.Count - 1} more" : "";
+		var lasts = seconds < 10 ? $"{seconds:F1}" : $"{seconds:F0}";
+		switch (autopilot.Now)
+		{
+			case NavAutopilot.Phase.Firing:
+				status.Add(($"Autopilot: {autopilot.Status}{more}", true));
+				break;
+			case NavAutopilot.Phase.Turning:
+				status.Add(($"Autopilot turning: burn in {NavHologram.FormatTime(System.Math.Max(0, fireAt - now))} for {lasts} s ({size:F1} m/s){more}", true));
+				break;
+			default:
+				status.Add(($"Autopilot: turns in {NavHologram.FormatTime(System.Math.Max(0, turnAt - now))}, burns in {NavHologram.FormatTime(System.Math.Max(0, fireAt - now))} for {lasts} s ({size:F1} m/s){more}", false));
+				break;
+		}
+
+		if (TimeWarp.OnRails)
+			status.Add(($"Time warp x{TimeWarp.Factor}{(TimeWarp.Achieved < TimeWarp.Factor * 0.9f ? $" (reaching x{TimeWarp.Achieved:F0})" : "")}, off for the burn in {NavHologram.FormatTime(System.Math.Max(0, turnAt - TimeWarp.Instance.dropBeforeTurn - now))}   , slower  . faster", false));
+		else if (TimeWarp.Blocked.Length == 0)
+			status.Add(("Time warp: . to speed up while the autopilot waits", false));
+	}
+
+	/// Along the top at a station that draws no cockpit (engineering, navigation): the autopilot's lines
+	private void DrawStationBars()
+	{
+		var lines = new List<(string, bool)>();
+		AutopilotLines(lines);
+		var size = _canvas.Size;
+		var y = size.y - 60;
+		foreach (var (message, warn) in lines)
+		{
+			DrawBar(new Vector2(size.x * 0.5f, y), message, warn);
+			y -= 34;
+		}
 	}
 
 	// =================================================================== engineering
@@ -762,6 +813,7 @@ public class Hud : MonoBehaviour
 
 		// ---- status bars (top) and message bar (bottom)
 		var status = new List<(string, bool)>();
+		AutopilotLines(status);
 		if (_ship.CruiseEngaged)
 		{
 			status.Add(($"Cruise  x{_ship.CruiseMultiplier:F0}{(_ship.CruiseBraking ? "  auto-braking" : "")}", _ship.CruiseBraking));

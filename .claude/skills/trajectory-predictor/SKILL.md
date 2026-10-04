@@ -15,7 +15,7 @@ description: Use and change Heliopause's trajectory predictor (TrajectoryPredict
 - `TrajectoryPoint.Position` / `Velocity` are **relative to the sun at that point's moment** (the sun moves: Ember pulls
   it). `BodyPositions` (via `BodyAt(point, body)`) are the same, `Bodies.Length` per point; the sun's entry is zero.
   The floating origin can't touch any of it.
-- `Time` is seconds from the prediction's start; `StartTime` is the `Time.fixedTimeAsDouble` of the step it started
+- `Time` is seconds from the prediction's start; `StartTime` is the `GameClock.Now` of the step it started
   from. `SampleAt(t, ...)` gives a smooth state between points.
 - `Dominant`: the deepest sphere of influence the point is in (Laplace's, capped at half way to the primary so a twin
   doesn't swallow its partner). `Primary`, `SphereOfInfluence`, `Mu` (G·M), `SurfaceRadius` per body.
@@ -31,6 +31,14 @@ position by half a step. Bring it forward before using it with a position: `v + 
 body)` on `SimVelocity`). The predictor's `Capture` does it. Forgotten, a burn worked out from the real ship pointed
 0.006° off and the flights parted 1.5 m in two minutes; done, they agree to 0.08 m. The pattern is in
 `TrajectoryTests.BurnMatches`.
+
+## The game clock and the time warp
+
+Game time is `GameClock.Now`, never `Time.fixedTimeAsDouble`: the time warp (`TimeWarp`) passes time on rails, stepping
+the n-body and the coasting ship many times a physics step with the physics engine off, and Unity's clock never sees
+it. Burn times, the autopilot, the predictor and CrewPlan read GameClock. Anything new that steps itself each physics
+step must either skip on `TimeWarp.OnRails` and offer an `AdvanceOnRails(seconds)` (as PlanetRotation and SpinHabitat
+do), or keep its own clock and be skipped forward (`AsteroidBelt.Skip`). Tests: `TimeWarp.Force(factor)`.
 
 ## Burns
 

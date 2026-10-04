@@ -37,7 +37,7 @@ public class Trajectory
 	/// The lowest and highest points of the orbit round the dominant body (after the last burn, if any; -1: none)
 	public int PeriapsisIndex = -1, ApoapsisIndex = -1;
 
-	/// The game clock (Time.fixedTimeAsDouble) of the physics step the prediction starts from: a point's moment is
+	/// The game clock (GameClock.Now) of the physics step the prediction starts from: a point's moment is
 	/// StartTime + its Time
 	public double StartTime;
 	/// The seconds asked for (the points stop sooner at an impact)

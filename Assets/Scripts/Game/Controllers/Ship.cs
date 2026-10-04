@@ -229,6 +229,8 @@ public class Ship : GravityObject
 
 	private void FixedUpdate()
 	{
+		// On rails the time warp moves the ship with the bodies (TimeWarp)
+		if (TimeWarp.OnRails) return;
 		ForgetStaleTouches();
 		// Gravity
 		var gravity = NBodySimulation.CalculateAcceleration(_rb.position);

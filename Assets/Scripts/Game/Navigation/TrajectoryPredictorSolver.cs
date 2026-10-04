@@ -71,7 +71,7 @@ public static partial class TrajectoryPredictor
 			AirStep = new double[n],
 			PhysicsStep = Time.fixedDeltaTime,
 			Seconds = Math.Max(0, seconds),
-			StartTime = Time.fixedTimeAsDouble,
+			StartTime = GameClock.Now,
 		};
 
 		var heaviest = 0;

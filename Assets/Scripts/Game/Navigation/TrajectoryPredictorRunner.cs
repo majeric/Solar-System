@@ -72,13 +72,13 @@ public class TrajectoryPredictorRunner : MonoBehaviour
 		if (!seated && TrajectoryPredictor.SinceRead > KeepFreshFor) return;
 
 		_planVersion = NavPlan.Version;
-		NavPlan.FillRelative(TrajectoryPredictor.PlannedBurns, Time.fixedTimeAsDouble);
+		NavPlan.FillRelative(TrajectoryPredictor.PlannedBurns, GameClock.Now);
 
 		// A long plan (to another planet: hours) costs more to predict, so it's predicted less often: the worker busy
 		// at most a third of the time
 		_next = Time.unscaledTime + Mathf.Max(TrajectoryPredictor.RefreshInterval, (float)AverageSolveMs * 0.003f);
 		var watch = System.Diagnostics.Stopwatch.StartNew();
-		var horizon = System.Math.Max(TrajectoryPredictor.Horizon, NavPlan.Until - Time.fixedTimeAsDouble);
+		var horizon = System.Math.Max(TrajectoryPredictor.Horizon, NavPlan.Until - GameClock.Now);
 		var snapshot = TrajectoryPredictor.Capture(_ship, horizon, TrajectoryPredictor.PlannedBurns);
 		LastCaptureMs = watch.Elapsed.TotalMilliseconds;
 		_job = Task.Run(() => TrajectoryPredictor.Solve(snapshot));

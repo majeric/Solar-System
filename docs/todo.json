@@ -1261,6 +1261,15 @@
               "text": "Built as gn-1-0-scene-time-drives: Input/Scene Time drives the tram example's car round its track with no game code. Awaiting Majeric's look."
             }
           ]
+        },
+        {
+          "id": "51",
+          "title": "Autopilot countdowns at every station",
+          "status": "look",
+          "project": "flight",
+          "requestedBy": "Majeric",
+          "date": "2026-10-04",
+          "body": "Majeric, 2026-10-04: 'The HUD of each station should have the associate countdowns of the autopilot.' Built: along the top at the pilot's, telescope, navigation and engineering stations: 'Autopilot: turns in m:ss, burns in m:ss for N s (dv m/s), then K more' (turning: 'burn in', firing: m/s to go), and the time warp's line (x100, when it goes off for the burn, , slower . faster). Awaiting Majeric's look."
         }
       ]
     },
@@ -1274,7 +1283,7 @@
         {
           "id": "design-time-warp-on-rails-while",
           "title": "Time warp on rails: the seated crew watch it (immense Gs); everyone else fades to \"30 minutes later...\"",
-          "status": "decided",
+          "status": "look",
           "priority": "high",
           "project": "flight",
           "requestedBy": "Majeric",
@@ -1297,6 +1306,10 @@
             {
               "date": "2026-10-04",
               "text": "Step 1 measured 2026-10-04 (editor play mode, ProfilerRecorder over ~6 s, seated at the pilot's seat): one 0.01 s physics step costs about 1.1 ms in orbit round Humble Abode (PhysX 0.50 + scripts' FixedUpdate 0.56), 1.1 ms in deep space (0.55 + 0.58) and 0.75 ms parked on Fair Weather's pad (0.61 + 0.14); a frame's PlayerLoop is 17-20 ms (~50 fps) without warp. So plain physics warp costs about 0.11 ms of frame per step per 1x at 100 steps/s: frame time ~ 17 ms / (1 - 0.11 k). 2x: ~22 ms (45 fps); 4x: ~30 ms (33 fps); about 8-9x it can't keep up at all (the spiral). Hence on rails for anything above ~2-3x: stepping only the n-body (about a dozen bodies) and the ship is microseconds a step, so 100x+ is affordable. Scripts' FixedUpdate in space (0.56 ms a step) is worth a look: four times Fair Weather's."
+            },
+            {
+              "date": "2026-10-04",
+              "text": "Built 2026-10-04 (Majeric: 'implement the acceleration on rails solution. Don't even bother with the timescale increase without the rails part'): TimeWarp (Assets/Scripts/Game/TimeWarp.cs) and GameClock (the physics clock plus the time skipped on rails; the plan, autopilot, predictor and CrewPlan read it). While the autopilot waits for a burn, seated, . and , step 10/50/100/500/1000x; on rails the physics engine is off and each physics step steps the n-body and the coasting ship many times (same 0.01 s semi-implicit Euler; planets', habitats' spins and the belt's clock moved on), within a 6 ms budget a step. It drops to 1x 40 s before the autopilot's turn and goes back up after the burn (Majeric: 'drop the time warp back down to 1x right before a burn. do the burn and then increase it again after ward'). Not in a multiplayer game yet, not within 1 km of a surface, in air or inside a habitat. Tests (tools/trajectory-tests.sh): 1,200 s at 100x ends 0.03 m from the prediction; a burn after a warp flies onto the plan (0.01 m); the warp drops for each of two burns and goes back up between them. Not yet: the immense-Gs effect, the fade-out card for players not seated, multiplayer. Awaiting Majeric's look."
             }
           ]
         },

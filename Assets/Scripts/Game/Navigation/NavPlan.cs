@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// One burn of the navigation station's plan: when, by the game's clock (Time.fixedTimeAsDouble, so a stored plan
+/// One burn of the navigation station's plan: when, by the game's clock (GameClock.Now, so a stored plan
 /// doesn't go stale as "seconds from now" would), and the change of velocity (radial, normal, prograde round the body
 /// the ship is orbiting then, as Burn)
 public struct PlannedBurn

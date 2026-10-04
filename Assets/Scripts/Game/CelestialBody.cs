@@ -95,6 +95,20 @@ public class CelestialBody : GravityObject
 		_rb.MovePosition(SimPosition.ToVector3());
 	}
 
+	/// On rails (TimeWarp): the position moves on in the simulation's state only
+	public void AdvanceOnRails(double timeStep)
+	{
+		SimPosition += SimVelocity * timeStep;
+	}
+
+	/// After stepping on rails: the rigidbody (and what's drawn) goes straight to the simulation's position
+	public void PlaceOnRails()
+	{
+		var p = SimPosition.ToVector3();
+		_rb.position = p;
+		transform.position = p;
+	}
+
 	// Called by the floating origin; the offset is applied in double precision so no error accumulates
 	public void ShiftOrigin(Vector3 offset)
 	{

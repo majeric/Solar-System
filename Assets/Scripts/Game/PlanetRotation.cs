@@ -77,7 +77,7 @@ public class PlanetRotation : MonoBehaviour, IRotatingFrame
 
 	private void FixedUpdate()
 	{
-		if (_angularSpeed == 0)
+		if (_angularSpeed == 0 || TimeWarp.OnRails)
 		{
 			return;
 		}
@@ -87,6 +87,16 @@ public class PlanetRotation : MonoBehaviour, IRotatingFrame
 		_angle += _angularSpeed * Time.fixedDeltaTime;
 		var turn = Quaternion.AngleAxis((float)(_angle * Mathf.Rad2Deg % 360.0), _axis);
 		_rb.MoveRotation(turn * _baseRotation);
+	}
+
+	/// On rails (TimeWarp): turns on by this much time at once, placed straight (no physics engine to move it)
+	public void AdvanceOnRails(double seconds)
+	{
+		if (_angularSpeed == 0) return;
+		_angle += _angularSpeed * seconds;
+		var turn = Quaternion.AngleAxis((float)(_angle * Mathf.Rad2Deg % 360.0), _axis) * _baseRotation;
+		_rb.rotation = turn;
+		transform.rotation = turn;
 	}
 
 	public Vector3 VelocityAt(Vector3 point)

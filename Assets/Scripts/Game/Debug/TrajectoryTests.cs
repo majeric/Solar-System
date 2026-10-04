@@ -33,6 +33,9 @@ public class TrajectoryTests : MonoBehaviour
 		("The autopilot flies a planned retrograde and normal burn onto the planned orbit", t => t.FlyPlannedBurn(new Vector3(0, 15, -3))),
 		("The autopilot flies a planned capture by Constant Companion", t => t.FlyCapture()),
 		("A transfer from Humble Abode to Cyclops is planned, and its departure flown", t => t.CyclopsTransfer()),
+		("Time warp on rails keeps the ship on its predicted orbit", t => t.WarpCoast()),
+		("The autopilot flies a planned burn after a time warp", t => t.FlyPlannedBurn(new Vector3(0, 0, 12), 1200, 100)),
+		("The time warp drops for each burn and goes back up between them", t => t.WarpBetweenBurns()),
 	};
 
 	/// Runs the tests whose names contain filter (all of them if it's empty; several joined by |)
@@ -149,7 +152,7 @@ public class TrajectoryTests : MonoBehaviour
 		while (true)
 		{
 			yield return new WaitForFixedUpdate();
-			var t = Time.fixedTimeAsDouble - start;
+			var t = GameClock.Now - start;
 			eachStep?.Invoke(t);
 			if (t >= next - 1e-6)
 			{
@@ -328,7 +331,77 @@ public class TrajectoryTests : MonoBehaviour
 	/// ship's own thrust, turning first): it delivers the planned change of velocity, centred on the burn's moment,
 	/// and the flight after it keeps to the planned one (the prediction with the burn made instantly): the position
 	/// over two minutes, and the next periapsis and apoapsis
-	private IEnumerator FlyPlannedBurn(Vector3 deltaV)
+	/// In the low orbit round Humble Abode, twenty minutes of game time passed at 100x on rails (TimeWarp: the n-body
+	/// and the ship stepped many times a physics step, the physics engine off) leave the ship where the prediction made
+	/// beforehand says, as a coast at normal speed does
+	private IEnumerator WarpCoast()
+	{
+		yield return AtSite("humble-abode-orbit");
+		if (_failed) yield break;
+		var predicted = TrajectoryPredictor.Predict(Ship, 1800);
+		var start = predicted.StartTime;
+		var railed = false;
+		var most = 1f;
+		TimeWarp.Force(100);
+		for (var real = Time.unscaledTime + 90; GameClock.Now - start < 1200 && Time.unscaledTime < real;)
+		{
+			yield return new WaitForFixedUpdate();
+			railed |= TimeWarp.OnRails;
+			most = Mathf.Max(most, TimeWarp.Achieved);
+		}
+
+		TimeWarp.Force(0);
+		yield return new WaitForFixedUpdate();
+		yield return new WaitForFixedUpdate();
+		var t = GameClock.Now - start;
+		Check(railed, "the warp never went on rails: " + TimeWarp.Blocked);
+		Check(t >= 1200, $"only {t:F0} s of game time passed in 90 s");
+		if (_failed) yield break;
+		Check(!TimeWarp.OnRails && !Physics.simulationMode.Equals(SimulationMode.Script), "still on rails after the warp was stopped");
+		predicted.SampleAt(t, out var p, out _, out _);
+		var error = System.Math.Sqrt((ShipFromSun(Ship, Sun) - p).SqrMagnitude);
+		Note($"{t:F0} s passed (up to x{most:F0} a step); {error:F2} m from the prediction; skipped {GameClock.Skipped:F0} s on rails");
+		Check(error < 20, $"the warped ship is {error:F1} m from the prediction after {t:F0} s");
+	}
+
+	/// Two small burns ten minutes apart, warped at 100x: the warp drops to normal speed before each, the autopilot
+	/// flies it, and the warp goes back up to 100x by itself in between (and stays off after the last)
+	private IEnumerator WarpBetweenBurns()
+	{
+		yield return AtSite("humble-abode-orbit");
+		if (_failed) yield break;
+		var ship = Ship;
+		var autopilot = ship.GetComponent<NavAutopilot>();
+		NavPlan.Clear();
+		var first = GameClock.Now + 300;
+		var second = first + 600;
+		NavPlan.Add(first, new Vector3(0, 0, 2));
+		NavPlan.Add(second, new Vector3(0, 0, -2));
+		NavPlan.Engage(true);
+		TimeWarp.Force(100);
+		var flown0 = autopilot.BurnsFlown;   // (it counts every burn this play session)
+		var railedBefore = false;
+		var railedBetween = false;
+		var flownAtSpeed = true;
+		for (var real = Time.unscaledTime + 120; (NavPlan.Burns.Count > 0 || autopilot.Now != NavAutopilot.Phase.Off && autopilot.Now != NavAutopilot.Phase.Waiting) && Time.unscaledTime < real;)
+		{
+			yield return new WaitForFixedUpdate();
+			if (TimeWarp.OnRails && autopilot.BurnsFlown - flown0 == 0) railedBefore = true;
+			if (TimeWarp.OnRails && autopilot.BurnsFlown - flown0 == 1) railedBetween = true;
+			if (TimeWarp.OnRails && autopilot.Now != NavAutopilot.Phase.Waiting) flownAtSpeed = false;
+		}
+
+		for (var i = 0; i < 20; i++) yield return new WaitForFixedUpdate();
+		var after = TimeWarp.OnRails;
+		TimeWarp.Force(0);
+		Note($"burns flown {autopilot.BurnsFlown - flown0}; on rails before the first {railedBefore}, between {railedBetween}; skipped {GameClock.Skipped:F0} s");
+		Check(autopilot.BurnsFlown - flown0 >= 2, $"only {autopilot.BurnsFlown - flown0} of the 2 burns were flown");
+		Check(railedBefore && railedBetween, "the warp didn't go back up between the burns");
+		Check(flownAtSpeed, "the warp was on while the autopilot turned or fired");
+		Check(!after, "the warp stayed on after the last burn");
+	}
+
+	private IEnumerator FlyPlannedBurn(Vector3 deltaV, double ahead = 20, int warp = 1)
 	{
 		yield return AtSite("humble-abode-orbit");
 		if (_failed) yield break;
@@ -337,12 +410,32 @@ public class TrajectoryTests : MonoBehaviour
 		Check(autopilot, "the ship has no NavAutopilot");
 		if (_failed) yield break;
 		NavPlan.Clear();
-		var at = Time.fixedTimeAsDouble + 20;
+		var at = GameClock.Now + ahead;
 		NavPlan.Add(at, deltaV);
-		var planned = TrajectoryPredictor.Predict(ship, 900, Relative());
+		var planned = TrajectoryPredictor.Predict(ship, ahead + 900, Relative());
 		var plannedOutcome = NavPlanOutcome.Of(planned);
 		Note("planned: " + Describe(planned) + "; " + Outcome(plannedOutcome, planned));
 		NavPlan.Engage(true);
+		if (warp > 1)
+		{
+			// Warped to the burn: on rails until 40 s before the turn, then the burn flown at normal speed
+			TimeWarp.Force(warp);
+			var railed = false;
+			for (var real = Time.unscaledTime + 60; GameClock.Now < at - 60 && Time.unscaledTime < real;)
+			{
+				yield return new WaitForFixedUpdate();
+				railed |= TimeWarp.OnRails;
+			}
+
+			Check(railed, "the warp never went on rails: " + TimeWarp.Blocked);
+			for (var real = Time.unscaledTime + 20; TimeWarp.OnRails && Time.unscaledTime < real;) yield return new WaitForFixedUpdate();
+			var left = at - GameClock.Now;
+			Note($"warp off {left:F0} s before the burn's moment (skipped {GameClock.Skipped:F0} s on rails)");
+			Check(!TimeWarp.OnRails && autopilot.Now != NavAutopilot.Phase.Firing, "the warp ran into the burn");
+			TimeWarp.Force(0);
+			if (_failed) yield break;
+		}
+
 		yield return Fly(autopilot, 1, at + 30);
 		if (_failed) yield break;
 		NoteBurn(autopilot, at);
@@ -391,14 +484,14 @@ public class TrajectoryTests : MonoBehaviour
 		var transferAt = snapshot.StartTime + transfer.Time;
 		NavPlan.Add(transferAt, transfer.DeltaV);
 
-		var first = TrajectoryPredictor.Predict(ship, transferAt - Time.fixedTimeAsDouble + 900, Relative());
+		var first = TrajectoryPredictor.Predict(ship, transferAt - GameClock.Now + 900, Relative());
 		var pe = NavPlanSearch.EncounterPeriapsis(first);
 		var moonIndex = Array.IndexOf(first.Bodies, moon);
 		Check(pe >= 0 && first.Points[pe].Dominant == moonIndex, "the planned transfer has no periapsis round Constant Companion");
 		if (_failed) yield break;
 		var captureAt = first.StartTime + first.Points[pe].Time;
 		NavPlan.Add(captureAt, NavPlanOutcome.CircularisingBurn(first, pe), PlannedBurn.CirculariseAtPeriapsis);
-		var planned = TrajectoryPredictor.Predict(ship, captureAt - Time.fixedTimeAsDouble + 600, Relative());
+		var planned = TrajectoryPredictor.Predict(ship, captureAt - GameClock.Now + 600, Relative());
 		var plannedOutcome = NavPlanOutcome.Of(planned);
 		Note($"capture burn {NavPlan.Burns[1].DeltaV.magnitude:F2} m/s at {captureAt - transferAt:F0} s after the transfer; planned: " + Outcome(plannedOutcome, planned));
 		Check(plannedOutcome.What == NavPlanOutcome.Kind.Captured && plannedOutcome.Body == moonIndex, "the plan doesn't end captured by Constant Companion");
@@ -465,7 +558,7 @@ public class TrajectoryTests : MonoBehaviour
 		var departAt = snapshot.StartTime + transfer.Time;
 		NavPlan.Add(departAt, transfer.DeltaV);
 		NavPlan.Reach(snapshot.StartTime + transfer.Arrival + 3600);
-		var horizon = NavPlan.Until - Time.fixedTimeAsDouble;
+		var horizon = NavPlan.Until - GameClock.Now;
 		watch.Restart();
 		var planned = TrajectoryPredictor.Predict(ship, horizon, Relative());
 		var plannedOutcome = NavPlanOutcome.Of(planned);
@@ -478,7 +571,7 @@ public class TrajectoryTests : MonoBehaviour
 		yield return Fly(autopilot, 1, departAt + 40);
 		if (_failed) yield break;
 		NoteBurn(autopilot, departAt);
-		var fresh = TrajectoryPredictor.Predict(ship, horizon - (Time.fixedTimeAsDouble - planned.StartTime));
+		var fresh = TrajectoryPredictor.Predict(ship, horizon - (GameClock.Now - planned.StartTime));
 		var outcome = NavPlanOutcome.Of(fresh);
 		var miss = outcome.Encounter == index ? Math.Abs(outcome.EncounterHeight - plannedOutcome.EncounterHeight) : double.PositiveInfinity;
 		var late = outcome.Encounter == index ? fresh.StartTime + outcome.EncounterTime - (planned.StartTime + plannedOutcome.EncounterTime) : double.NaN;
@@ -490,7 +583,7 @@ public class TrajectoryTests : MonoBehaviour
 	private static Burn[] Relative()
 	{
 		var burns = new List<Burn>();
-		NavPlan.FillRelative(burns, Time.fixedTimeAsDouble);
+		NavPlan.FillRelative(burns, GameClock.Now);
 		return burns.ToArray();
 	}
 
@@ -503,7 +596,7 @@ public class TrajectoryTests : MonoBehaviour
 		{
 			yield return new WaitForFixedUpdate();
 			if (autopilot.BurnsFlown >= target) break;
-			if (Time.fixedTimeAsDouble > deadline)
+			if (GameClock.Now > deadline)
 			{
 				Fail($"the burn wasn't flown in time ({autopilot.Now}: {autopilot.Status})");
 				break;
@@ -532,13 +625,13 @@ public class TrajectoryTests : MonoBehaviour
 	{
 		var ship = Ship;
 		var sun = Sun;
-		var start = Time.fixedTimeAsDouble;
+		var start = GameClock.Now;
 		var next = start + every;
 		Time.timeScale = Speed;
 		while (true)
 		{
 			yield return new WaitForFixedUpdate();
-			var now = Time.fixedTimeAsDouble;
+			var now = GameClock.Now;
 			if (now >= next - 1e-6)
 			{
 				if (predicted.SampleAt(now - predicted.StartTime, out var p, out _, out _)) errors.Add((now - start, Math.Sqrt((ShipFromSun(ship, sun) - p).SqrMagnitude)));

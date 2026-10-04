@@ -81,7 +81,7 @@ public class CrewPlan : MonoBehaviour
 		_nextSend = Time.unscaledTime + SendInterval;
 		var burns = NavPlan.Burns;
 		var state = new FlightPlanState { From = _lobby.MyConnection, At = new double[burns.Count], DeltaV = new Vector3[burns.Count], Kind = new byte[burns.Count], Engaged = NavPlan.Engaged };
-		var offset = SharedNow() - Time.fixedTimeAsDouble;
+		var offset = SharedNow() - GameClock.Now;
 		state.Until = NavPlan.Until > 0 ? NavPlan.Until + offset : 0;
 		for (var i = 0; i < burns.Count; i++)
 		{
@@ -94,7 +94,7 @@ public class CrewPlan : MonoBehaviour
 	}
 
 	/// The shared clock now: the step count everyone keeps with the host's (CrewClock), else this machine's own
-	private static double SharedNow() => CrewClock.Step > 0 ? CrewClock.Step * (double)Time.fixedDeltaTime : Time.fixedTimeAsDouble;
+	private static double SharedNow() => CrewClock.Step > 0 ? CrewClock.Step * (double)Time.fixedDeltaTime : GameClock.Now;
 
 	// ---- the host passes it on to everyone but the sender
 
@@ -108,7 +108,7 @@ public class CrewPlan : MonoBehaviour
 	{
 		if (state.From == _lobby.MyConnection) return;
 		_received.Clear();
-		var offset = Time.fixedTimeAsDouble - SharedNow();
+		var offset = GameClock.Now - SharedNow();
 		var n = Mathf.Min(state.At?.Length ?? 0, state.DeltaV?.Length ?? 0);
 		for (var i = 0; i < n; i++)
 		{

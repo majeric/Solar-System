@@ -33,6 +33,9 @@ namespace Asteroids
 		/// the one place the rocks' time comes from, so a step-count clock (for multiplayer) can replace it here alone.
 		public static double SimTime { get; private set; }
 
+		/// The time warp passed this much time on rails (TimeWarp): the rocks' clock moves on with it
+		public static void Skip(double seconds) => SimTime += seconds;
+
 		/// The time the current frame shows: the rigidbodies are interpolated between their last two physics poses,
 		/// so the drawn rocks are placed at the same moment, or they'd shake against the ship by a step's worth of their
 		/// orbital speed (3 m at 340 m/s)

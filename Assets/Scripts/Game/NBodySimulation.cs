@@ -14,6 +14,8 @@ public class NBodySimulation : MonoBehaviour
 
 	private void FixedUpdate()
 	{
+		// On rails the time warp steps the bodies itself, many times a physics step (TimeWarp)
+		if (TimeWarp.OnRails) return;
 		for (var i = 0; i < bodies.Length; i++)
 		{
 			bodies[i].UpdateVelocity(CalculateBodyAcceleration(i), Universe.physicsTimeStep);
@@ -23,6 +25,21 @@ public class NBodySimulation : MonoBehaviour
 		{
 			bodies[i].UpdatePosition(Universe.physicsTimeStep);
 		}
+	}
+
+	/// One step of the simulation on rails (TimeWarp): the same semi-implicit Euler as FixedUpdate, on the double
+	/// state only, with no physics engine to move the rigidbodies (PlaceOnRails does that once at the end)
+	public static void StepOnRails(double dt)
+	{
+		var all = Instance.bodies;
+		for (var i = 0; i < all.Length; i++) all[i].UpdateVelocity(Instance.CalculateBodyAcceleration(i), dt);
+		for (var i = 0; i < all.Length; i++) all[i].AdvanceOnRails(dt);
+	}
+
+	/// Puts every body's rigidbody where its simulation state is, after stepping on rails
+	public static void PlaceOnRails()
+	{
+		foreach (var body in Instance.bodies) body.PlaceOnRails();
 	}
 
 	// Body-to-body gravity in double precision, from the simulation state rather than the float rigidbody positions

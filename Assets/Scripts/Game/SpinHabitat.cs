@@ -124,8 +124,19 @@ public class SpinHabitat : MonoBehaviour, IRotatingFrame
 		_passengers = list.ToArray();
 	}
 
+	/// On rails (TimeWarp): spins on by this much time at once, placed straight (no physics engine to move it)
+	public void AdvanceOnRails(double seconds)
+	{
+		_angle += AngularSpeed * seconds;
+		var next = Orientation(_rb.position, _sun ? _sun.Position : _rb.position, out _axis);
+		_rb.rotation = next;
+		transform.rotation = next;
+		TargetRotation = next;
+	}
+
 	private void FixedUpdate()
 	{
+		if (TimeWarp.OnRails) return;
 		// Spin, about an axis steered towards the sun. The angle is accumulated in double precision and the
 		// orientation rebuilt from it each step, so nothing drifts
 		_angle += AngularSpeed * Time.fixedDeltaTime;

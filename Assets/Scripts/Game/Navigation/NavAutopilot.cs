@@ -58,6 +58,19 @@ public class NavAutopilot : MonoBehaviour
 	/// This machine flies the ship (not following another player's)
 	public bool Flies => _ship && !_ship.IsFollowing && !CrewPlan.NotFlyer;
 
+	/// The next burn's moments by the game clock: when the turn for it starts, when it fires, and how long it fires
+	/// (false if there's none). For the countdowns at the stations and the time warp
+	public bool NextBurn(out double turnAt, out double fireAt, out double seconds)
+	{
+		turnAt = fireAt = seconds = 0;
+		if (!_ship || NavPlan.Burns.Count == 0) return false;
+		var burn = NavPlan.Burns[0];
+		seconds = burn.DeltaV.magnitude / Mathf.Max(_ship.thrustStrength, 1e-3f);
+		fireAt = burn.At - 0.5 * seconds;
+		turnAt = fireAt - lead;
+		return true;
+	}
+
 	private void Awake()
 	{
 		_ship = GetComponent<Ship>();
@@ -92,7 +105,7 @@ public class NavAutopilot : MonoBehaviour
 		FollowAim();
 		if (!NavPlan.Engaged || !Flies || NavPlan.Burns.Count == 0 || Now is Phase.Firing or Phase.Off) return;
 		var burn = NavPlan.Burns[0];
-		var now = Time.fixedTimeAsDouble;
+		var now = GameClock.Now;
 		var start = burn.At - 0.5 * burn.DeltaV.magnitude / Mathf.Max(_ship.thrustStrength, 1e-3f);
 		if (burn.Kind != PlannedBurn.Fixed && burn.At != _aimedAt && _aimJob == null && now >= start - lead - 30 && now < start - lead - 2)
 		{
@@ -113,7 +126,7 @@ public class NavAutopilot : MonoBehaviour
 	{
 		if (!_ship) return;
 		var burns = NavPlan.Burns;
-		var now = Time.fixedTimeAsDouble;
+		var now = GameClock.Now;
 		var dt = Time.fixedDeltaTime;
 
 		// A burn whose moment has passed unflown is dropped, on every machine (whoever flies it removes it when done)

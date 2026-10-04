@@ -671,6 +671,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
     at the expected distance; no re-evaluation per frame. *2026-10-04:* Built as gn-1-0-scene-time-drives: Input/Scene
     Time drives the tram example's car round its track with no game code. Awaiting Majeric's look.
 
+51. *Ship, crew and flight:* **Autopilot countdowns at every station** [look] (Majeric, 2026-10-04): Majeric,
+    2026-10-04: 'The HUD of each station should have the associate countdowns of the autopilot.' Built: along the top
+    at the pilot's, telescope, navigation and engineering stations: 'Autopilot: turns in m:ss, burns in m:ss for N s
+    (dv m/s), then K more' (turning: 'burn in', firing: m/s to go), and the time warp's line (x100, when it goes off
+    for the burn, , slower . faster). Awaiting Majeric's look.
+
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
 Majeric's direction for what the game becomes. Not yet broken into tasks; each needs a design pass with Majeric first.
@@ -679,52 +685,62 @@ Majeric's direction for what the game becomes. Not yet broken into tasks; each n
 
 The ship and its stations, the astronaut aboard, flying, navigation and the autopilot.
 
-- **Time warp on rails: the seated crew watch it (immense Gs); everyone else fades to "30 minutes later..."**
-  [decided] [high priority] (Majeric, 2026-10-04): Majeric, 2026-10-04: 'The players have to be seated at their
-  station. We put the time warp on rails and then we can time step the physics. We can even create an "immense Gs"
-  effect. They can't get out of their chair until auto pilot shut off.' The design decided: (1) warp only while the
-  navigation autopilot is engaged and every player is seated at a station (pilot, telescope, navigation, engineering);
-  seats lock until the autopilot is off (G or Disengage) — Leave/F and keys 1-4 refused with a message. (2) On rails:
-  Unity's physics engine off while warping (Physics.simulationMode = Script), stepping only NBodySimulation and the
-  ship's gravity and thrust, many 0.01 s steps per frame, the same integrator so plans hold; seated crew and the cats
-  ride fixed in the ship's frame. (3) Drop to 1x before each burn's turn (lead + about 30 s) and fly the burn at
-  normal speed; back up after. (4) An 'immense Gs' effect while warping (Majeric's idea; a visual/sound treatment for
-  the seated crew, e.g. view strain, rattle, engine roar; no fake lights). (5) One TimeWarp owner of
-  Time.timeScale/stepping, so pause, the frontend and tests don't lose it; folded into CrewClock for multiplayer
-  (host-driven). Before building: profile a physics step (orbit, near Fair Weather, deep space) to set the factors.
-  Risks noted 2026-10-04: streaming can't keep up near surfaces (warp only well away from them), the predictor
-  refreshes on real time (path lags while warping), frame-based code (ship rotation smoothing in Update), multiplayer
-  playback between snapshots. Tests: a warp round Humble Abode ends where the same flight at 1x ends; crew stay seated
-  and can't leave; burns flown at 1x. Majeric, 2026-10-04: 'If one of the players is not on the ship.' Warp is the
-  whole shared world's clock, and on rails the physics engine pauses for everyone, so a player outside would freeze or
-  fall through the ground. Rule: warp only when every player is seated aboard; otherwise the autopilot flies at 1x,
-  and the HUD says who it waits for ('Warp waits for <name> (on Humble Abode)'). Majeric, 2026-10-04, replacing the
-  seated-crew warp: 'The cheesy solution is that you fade out the screen during the warp and put up a sign that says
-  "20 minutes later..." under the hood, you prevent bad shit from happening while you push the physics model. Make
-  sure they are back in the exact place they were at start the sim again. It's cheap. The players will understand that
-  it's a limitation.' Plan: (1) fade out for everyone, a card with the real time skipped, only up to shortly before
-  the next burn's turn (burns flown live); (2) record each player's (and loose object's) pose in their own frame
-  (ship, a body's turning frame, a habitat) and freeze them; (3) step only the n-body and the coasting ship on rails,
-  0.01 s steps, the same integrator (20 min = 120,000 steps of ~12 bodies, a second or two); (4) restore every pose in
-  its frame with the frame's velocity; (5) fade in once streaming near each player has caught up. Gotchas: the game
-  clock (NavPlan burn times, NavAutopilot, CrewClock and the predictor read Time.fixedTimeAsDouble, which a manual
-  skip doesn't advance: one game clock with the skipped offset, or shift the plan by it); things that move by
-  themselves (planet spin, elevator cars, Fair Weather's spin and monorail, the belt) advanced by the same time or
-  frozen; a player mid-elevator-ride may hold the skip; multiplayer: the host runs it and sends the resulting state
-  rather than every machine stepping and hoping to match. Seats no longer need locking for it; the autopilot's control
-  lockout stays. Majeric, 2026-10-04, correcting: 'I was only suggesting the 30 minutes later for the people outside
-  the ship...' So both: the seated crew experience the warp live (on rails, the immense-Gs effect, seats locked until
-  the autopilot is off); anyone not seated (outside the ship, or aboard but standing) fades out to a 'N minutes
-  later...' card, is frozen in their own frame while the world is pushed, and is put back in exactly the same place
-  before fading in. A player outside no longer blocks the warp. The gotchas above (game clock, self-moving things, the
-  host sending the result) apply to both. Step 1 measured 2026-10-04 (editor play mode, ProfilerRecorder over ~6 s,
-  seated at the pilot's seat): one 0.01 s physics step costs about 1.1 ms in orbit round Humble Abode (PhysX 0.50 +
-  scripts' FixedUpdate 0.56), 1.1 ms in deep space (0.55 + 0.58) and 0.75 ms parked on Fair Weather's pad (0.61 +
-  0.14); a frame's PlayerLoop is 17-20 ms (~50 fps) without warp. So plain physics warp costs about 0.11 ms of frame
-  per step per 1x at 100 steps/s: frame time ~ 17 ms / (1 - 0.11 k). 2x: ~22 ms (45 fps); 4x: ~30 ms (33 fps); about
-  8-9x it can't keep up at all (the spiral). Hence on rails for anything above ~2-3x: stepping only the n-body (about
-  a dozen bodies) and the ship is microseconds a step, so 100x+ is affordable. Scripts' FixedUpdate in space (0.56 ms
-  a step) is worth a look: four times Fair Weather's.
+- **Time warp on rails: the seated crew watch it (immense Gs); everyone else fades to "30 minutes later..."** [look]
+  [high priority] (Majeric, 2026-10-04): Majeric, 2026-10-04: 'The players have to be seated at their station. We put
+  the time warp on rails and then we can time step the physics. We can even create an "immense Gs" effect. They can't
+  get out of their chair until auto pilot shut off.' The design decided: (1) warp only while the navigation autopilot
+  is engaged and every player is seated at a station (pilot, telescope, navigation, engineering); seats lock until the
+  autopilot is off (G or Disengage) — Leave/F and keys 1-4 refused with a message. (2) On rails: Unity's physics
+  engine off while warping (Physics.simulationMode = Script), stepping only NBodySimulation and the ship's gravity and
+  thrust, many 0.01 s steps per frame, the same integrator so plans hold; seated crew and the cats ride fixed in the
+  ship's frame. (3) Drop to 1x before each burn's turn (lead + about 30 s) and fly the burn at normal speed; back up
+  after. (4) An 'immense Gs' effect while warping (Majeric's idea; a visual/sound treatment for the seated crew, e.g.
+  view strain, rattle, engine roar; no fake lights). (5) One TimeWarp owner of Time.timeScale/stepping, so pause, the
+  frontend and tests don't lose it; folded into CrewClock for multiplayer (host-driven). Before building: profile a
+  physics step (orbit, near Fair Weather, deep space) to set the factors. Risks noted 2026-10-04: streaming can't keep
+  up near surfaces (warp only well away from them), the predictor refreshes on real time (path lags while warping),
+  frame-based code (ship rotation smoothing in Update), multiplayer playback between snapshots. Tests: a warp round
+  Humble Abode ends where the same flight at 1x ends; crew stay seated and can't leave; burns flown at 1x. Majeric,
+  2026-10-04: 'If one of the players is not on the ship.' Warp is the whole shared world's clock, and on rails the
+  physics engine pauses for everyone, so a player outside would freeze or fall through the ground. Rule: warp only
+  when every player is seated aboard; otherwise the autopilot flies at 1x, and the HUD says who it waits for ('Warp
+  waits for <name> (on Humble Abode)'). Majeric, 2026-10-04, replacing the seated-crew warp: 'The cheesy solution is
+  that you fade out the screen during the warp and put up a sign that says "20 minutes later..." under the hood, you
+  prevent bad shit from happening while you push the physics model. Make sure they are back in the exact place they
+  were at start the sim again. It's cheap. The players will understand that it's a limitation.' Plan: (1) fade out for
+  everyone, a card with the real time skipped, only up to shortly before the next burn's turn (burns flown live); (2)
+  record each player's (and loose object's) pose in their own frame (ship, a body's turning frame, a habitat) and
+  freeze them; (3) step only the n-body and the coasting ship on rails, 0.01 s steps, the same integrator (20 min =
+  120,000 steps of ~12 bodies, a second or two); (4) restore every pose in its frame with the frame's velocity; (5)
+  fade in once streaming near each player has caught up. Gotchas: the game clock (NavPlan burn times, NavAutopilot,
+  CrewClock and the predictor read Time.fixedTimeAsDouble, which a manual skip doesn't advance: one game clock with
+  the skipped offset, or shift the plan by it); things that move by themselves (planet spin, elevator cars, Fair
+  Weather's spin and monorail, the belt) advanced by the same time or frozen; a player mid-elevator-ride may hold the
+  skip; multiplayer: the host runs it and sends the resulting state rather than every machine stepping and hoping to
+  match. Seats no longer need locking for it; the autopilot's control lockout stays. Majeric, 2026-10-04, correcting:
+  'I was only suggesting the 30 minutes later for the people outside the ship...' So both: the seated crew experience
+  the warp live (on rails, the immense-Gs effect, seats locked until the autopilot is off); anyone not seated (outside
+  the ship, or aboard but standing) fades out to a 'N minutes later...' card, is frozen in their own frame while the
+  world is pushed, and is put back in exactly the same place before fading in. A player outside no longer blocks the
+  warp. The gotchas above (game clock, self-moving things, the host sending the result) apply to both. Step 1 measured
+  2026-10-04 (editor play mode, ProfilerRecorder over ~6 s, seated at the pilot's seat): one 0.01 s physics step costs
+  about 1.1 ms in orbit round Humble Abode (PhysX 0.50 + scripts' FixedUpdate 0.56), 1.1 ms in deep space (0.55 +
+  0.58) and 0.75 ms parked on Fair Weather's pad (0.61 + 0.14); a frame's PlayerLoop is 17-20 ms (~50 fps) without
+  warp. So plain physics warp costs about 0.11 ms of frame per step per 1x at 100 steps/s: frame time ~ 17 ms / (1 -
+  0.11 k). 2x: ~22 ms (45 fps); 4x: ~30 ms (33 fps); about 8-9x it can't keep up at all (the spiral). Hence on rails
+  for anything above ~2-3x: stepping only the n-body (about a dozen bodies) and the ship is microseconds a step, so
+  100x+ is affordable. Scripts' FixedUpdate in space (0.56 ms a step) is worth a look: four times Fair Weather's.
+  Built 2026-10-04 (Majeric: 'implement the acceleration on rails solution. Don't even bother with the timescale
+  increase without the rails part'): TimeWarp (Assets/Scripts/Game/TimeWarp.cs) and GameClock (the physics clock plus
+  the time skipped on rails; the plan, autopilot, predictor and CrewPlan read it). While the autopilot waits for a
+  burn, seated, . and , step 10/50/100/500/1000x; on rails the physics engine is off and each physics step steps the
+  n-body and the coasting ship many times (same 0.01 s semi-implicit Euler; planets', habitats' spins and the belt's
+  clock moved on), within a 6 ms budget a step. It drops to 1x 40 s before the autopilot's turn and goes back up after
+  the burn (Majeric: 'drop the time warp back down to 1x right before a burn. do the burn and then increase it again
+  after ward'). Not in a multiplayer game yet, not within 1 km of a surface, in air or inside a habitat. Tests
+  (tools/trajectory-tests.sh): 1,200 s at 100x ends 0.03 m from the prediction; a burn after a warp flies onto the
+  plan (0.01 m); the warp drops for each of two burns and goes back up between them. Not yet: the immense-Gs effect,
+  the fade-out card for players not seated, multiplayer. Awaiting Majeric's look.
 - **Fly by hand and watch the path change, as in KSP** [high priority] (Majeric, 2026-10-03): Majeric, 2026-10-03:
   'When I play KSP, and I want to circularize my orbit, I fire the engines in a certain direction and I watch my
   predicted orbital path go from intersecting earth to circularizing.' Today the predicted path is only seen at the

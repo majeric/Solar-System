@@ -230,7 +230,7 @@ public class NavPlanner : MonoBehaviour
 	/// No sooner than the autopilot can turn and fire for it (half the firing comes before the moment)
 	private double Clamp(double at, Vector3 deltaV)
 	{
-		var earliest = Time.fixedTimeAsDouble + soonest + 0.5 * deltaV.magnitude / Mathf.Max(_ship.thrustStrength, 1e-3f);
+		var earliest = GameClock.Now + soonest + 0.5 * deltaV.magnitude / Mathf.Max(_ship.thrustStrength, 1e-3f);
 		return System.Math.Max(at, earliest);
 	}
 
@@ -299,7 +299,7 @@ public class NavPlanner : MonoBehaviour
 	private void DrawBurns(Camera cam, Trajectory t)
 	{
 		var canvas = _hologram.Canvas;
-		var now = Time.fixedTimeAsDouble;
+		var now = GameClock.Now;
 		_marks.Clear();
 		_handlesShown = false;
 		var burns = NavPlan.Burns;
@@ -401,7 +401,7 @@ public class NavPlanner : MonoBehaviour
 		var dim = _hologram.dimTextColour;
 		var warning = _hologram.warningColour;
 		var burns = NavPlan.Burns;
-		var now = Time.fixedTimeAsDouble;
+		var now = GameClock.Now;
 		// To the right of the display, its top level with the display's
 		var size = canvas.Size;
 		var left = size.x - PanelWidth - 40;
@@ -575,7 +575,7 @@ public class NavPlanner : MonoBehaviour
 			_selected = NavPlan.Add(_searchFrom + r.Time, r.DeltaV);
 			// The drawn path reaches past the encounter, whatever the predictor's own horizon
 			NavPlan.Reach(_searchFrom + r.Arrival + System.Math.Max(600, 0.25 * (r.Arrival - r.Time)));
-			_searchNote = $"Transfer planned: passes {Hud.FormatDistance((float)(r.Closest - _searchFor.radius))} up in {NavHologram.FormatTime(r.Arrival - (Time.fixedTimeAsDouble - _searchFrom))}";
+			_searchNote = $"Transfer planned: passes {Hud.FormatDistance((float)(r.Closest - _searchFor.radius))} up in {NavHologram.FormatTime(r.Arrival - (GameClock.Now - _searchFrom))}";
 			// To another planet, the display shows the star's family, to see the whole flight
 			if (r.Interplanetary)
 			{
