@@ -25,6 +25,9 @@ public class CrewVoice : MonoBehaviour
 	/// Connected to a game with voice
 	public static bool Live => Instance && Instance._session != null && InstanceFinder.NetworkManager && InstanceFinder.NetworkManager.IsClientStarted;
 
+	/// The voice chat's session on this machine (null when there's no network), for the tests
+	public static ClientSession<int> Session => Instance ? Instance._session : null;
+
 	/// This machine's id in the voice chat (-1 until it has joined) and how many others it hears, for the tests
 	public static int Id => Instance && Instance._session != null ? Instance._session.Client.ID : -1;
 	public static int Peers => Instance && Instance._session != null ? Instance._session.Client.PeerIDs.Count : 0;

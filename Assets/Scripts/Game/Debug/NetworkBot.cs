@@ -122,6 +122,21 @@ public class NetworkBot
 		if (Connected) Network.ClientManager.Broadcast(message, channel);
 	}
 
+	/// Speaks into the voice chat: an already encoded frame, sent as UniVoice's own client sends one (its FishNet
+	/// message: the AUDIO_FRAME tag, this bot's id, the frame), so the host hears it as a crewmate's voice (CrewVoice)
+	public void SendVoice(Adrenak.UniVoice.AudioFrame frame)
+	{
+		if (!Connected) return;
+		var writer = new Adrenak.BRW.BytesWriter();
+		writer.WriteString(Adrenak.UniVoice.Networks.FishNetBroadcastTags.AUDIO_FRAME);
+		writer.WriteInt(Id);
+		writer.WriteLong(frame.timestamp);
+		writer.WriteInt(frame.frequency);
+		writer.WriteInt(frame.channelCount);
+		writer.WriteByteArray(frame.samples);
+		Network.ClientManager.Broadcast(new Adrenak.UniVoice.Networks.FishNetBroadcast { data = writer.Bytes }, Channel.Unreliable);
+	}
+
 	public void Leave()
 	{
 		if (!Network) return;

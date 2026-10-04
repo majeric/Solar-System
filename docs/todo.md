@@ -700,7 +700,14 @@ top. Order is by priority (the user can move anything up). Done items move to th
     joins, hears both bots). Not heard by anyone yet: needs two real players (a friend over Steam, or Multiplayer Play
     Mode's Player 2). Next: the talking mark on the loading screen and over crewmates, mute per player in the lobby, a
     microphone choice and push-to-talk key in Settings, measuring launch hitches (voices break up during long
-    main-thread stalls). Awaiting Majeric's look.
+    main-thread stalls). Awaiting Majeric's look. 2026-10-04, tested with a meow (Majeric: 'Can you send the cat mew
+    instead of a tone?'): network test 'Voice: a bot's meow reaches the host as it was said' (bash
+    tools/network-tests.sh meow). The crew bot sends Kerzoven's soft meow as 60 ms Opus frames in UniVoice's own
+    message format; all 41 frames arrive, the first within about 200 ms, what the host hears matches the same frames
+    decoded locally sample for sample (1.000), the host's player plays, and muting stops it (0 frames). The codec
+    itself softens the meow's sharpest clicks (peaks 0.84 to about 0.32; loudness correlation 0.73 against the
+    original): Temp/voice-sent.wav and Temp/voice-received.wav are saved each run for Majeric to listen to. Once, a
+    run reported 'passed 0' without running the test; the next run was fine.
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 

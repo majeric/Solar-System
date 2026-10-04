@@ -34,6 +34,7 @@ public class NetworkTests : MonoBehaviour
 		("Launch: the worlds start together", t => t.Launch()),
 		("Clock: the host's step count reaches everyone", t => t.Clock()),
 		("Voice: the voice chat joins with the game", t => t.VoiceJoins()),
+		("Voice: a bot's meow reaches the host as it was said", t => t.VoiceMeow()),
 		("Crewmate: a bot at a station shows there", t => t.SeatedCrewmate()),
 		("Crewmate: a bot's flashlight shines where it looks, and not from a seat", t => t.CrewFlashlight()),
 		("Door: two presses at once end the same everywhere", t => t.DoorRace()),
@@ -321,6 +322,172 @@ public class NetworkTests : MonoBehaviour
 		Check(CrewVoice.Live, "the voice chat isn't live in the game");
 		Check(CrewVoice.Id >= 0, "the host never joined the voice chat");
 		Check(CrewVoice.Peers >= 2, $"the voice chat has {CrewVoice.Peers} peers, not the two bots");
+	}
+
+	/// The crew bot says a cat's meow into the voice chat (Majeric, 2026-10-04: "Can you send the cat mew instead of a
+	/// tone?"): cut into 60 ms frames, Opus-encoded as a player's microphone is, sent over its connection. The host hears
+	/// it: nearly every frame arrives, quickly, decoded its loudness rises and falls as the meow's did, and the host's
+	/// player for that crewmate plays. Muted, nothing gets through. What arrived is saved as Temp/voice-received.wav
+	/// (and what was said as Temp/voice-sent.wav) to listen to
+	private IEnumerator VoiceMeow()
+	{
+		var session = CrewVoice.Session;
+		Check(session != null && CrewVoice.Id >= 0, "no voice chat on the host");
+		var clip = Resources.Load<AudioClip>("Sounds/Cats/cat_softmew");
+		Check(clip, "no meow at Resources/Sounds/Cats/cat_softmew");
+		if (_failed) yield break;
+		clip.LoadAudioData();
+		for (var end = Time.unscaledTime + 3; clip.loadState == AudioDataLoadState.Loading && Time.unscaledTime < end;) yield return null;
+		var all = new float[clip.samples * clip.channels];
+		clip.GetData(all, 0);
+		var said = new float[clip.samples];
+		for (var i = 0; i < said.Length; i++)
+		{
+			var sum = 0f;
+			for (var c = 0; c < clip.channels; c++) sum += all[i * clip.channels + c];
+			said[i] = sum / clip.channels;
+		}
+
+		// The host's ear: the frames its voice client receives from the bot, decoded as its own player decodes them
+		var heard = new List<float>();
+		var heardRate = 0;
+		var arrivals = new List<float>();
+		var decoder = new Adrenak.UniVoice.Filters.ConcentusDecodeFilter();
+		var bot = _crew;
+		void Hear(int id, Adrenak.UniVoice.AudioFrame frame)
+		{
+			if (id != bot.Id) return;
+			arrivals.Add(Time.unscaledTime);
+			var pcm = decoder.Run(frame);
+			if (pcm.samples.Length == 0) return;
+			heardRate = pcm.frequency;
+			heard.AddRange(Adrenak.UniVoice.Utils.Bytes.BytesToFloats(pcm.samples));
+		}
+
+		session.Client.OnReceivedPeerAudioFrame += Hear;
+		var encoder = new Adrenak.UniVoice.Filters.ConcentusEncodeFilter();
+		// What the host should hear: the same frames decoded here, with no network between (the codec's own changes, a
+		// voice codec's softening of sharp clicks, are then the same on both sides and only the trip is tested)
+		var expectedDecoder = new Adrenak.UniVoice.Filters.ConcentusDecodeFilter();
+		var expected = new List<float>();
+		var step = clip.frequency * 60 / 1000;
+		var sentAt = new List<float>();
+		var played = false;
+		for (var at = 0; at + step <= said.Length; at += step)
+		{
+			var chunk = new float[step];
+			System.Array.Copy(said, at, chunk, 0, step);
+			var frame = encoder.Run(new Adrenak.UniVoice.AudioFrame
+			{
+				timestamp = (long)(Time.unscaledTimeAsDouble * 1000), frequency = clip.frequency, channelCount = 1,
+				samples = Adrenak.UniVoice.Utils.Bytes.FloatsToBytes(chunk)
+			});
+			bot.SendVoice(frame);
+			sentAt.Add(Time.unscaledTime);
+			var local = expectedDecoder.Run(frame);
+			if (local.samples.Length > 0) expected.AddRange(Adrenak.UniVoice.Utils.Bytes.BytesToFloats(local.samples));
+			for (var next = Time.unscaledTime + 0.06f; Time.unscaledTime < next;)
+			{
+				yield return null;
+				if (session.PeerOutputs.TryGetValue(bot.Id, out var output) && output is Adrenak.UniVoice.Outputs.StreamedAudioSourceOutput streamed && streamed &&
+				    streamed.Stream.UnityAudioSource.isPlaying) played = true;
+			}
+		}
+
+		yield return Seconds(0.5f);
+		var received = arrivals.Count;
+		var delay = received > 0 ? arrivals[0] - sentAt[0] : float.NaN;
+
+		// Muted: the server stops passing the bot's voice to the host
+		session.Client.UpdateVoiceSettings(s => s.SetMute(bot.Id, true));
+		yield return Seconds(0.3f);
+		var beforeMuted = arrivals.Count;
+		var mutedEncoder = new Adrenak.UniVoice.Filters.ConcentusEncodeFilter();
+		for (var i = 0; i < 10; i++)
+		{
+			var chunk = new float[step];
+			System.Array.Copy(said, (i * step) % System.Math.Max(1, said.Length - step), chunk, 0, step);
+			bot.SendVoice(mutedEncoder.Run(new Adrenak.UniVoice.AudioFrame { frequency = clip.frequency, channelCount = 1, samples = Adrenak.UniVoice.Utils.Bytes.FloatsToBytes(chunk) }));
+			yield return Seconds(0.06f);
+		}
+
+		yield return Seconds(0.3f);
+		var throughMute = arrivals.Count - beforeMuted;
+		session.Client.UpdateVoiceSettings(s => s.SetMute(bot.Id, false));
+		session.Client.OnReceivedPeerAudioFrame -= Hear;
+
+		// The trip: heard against the same frames decoded here, sample for sample
+		var match = Correlation(expected.ToArray(), heard.ToArray(), 0);
+		// The codec (for the record, and for Majeric's ears): loudness 20 ms at a time, said against heard
+		var codec = Correlation(Envelope(said, clip.frequency), Envelope(heard.ToArray(), heardRate > 0 ? heardRate : 16000), 1);
+
+		WriteWav("Temp/voice-sent.wav", said, clip.frequency);
+		if (heard.Count > 0) WriteWav("Temp/voice-received.wav", heard.ToArray(), heardRate);
+		Note($"meow: {sentAt.Count} frames said, {received} heard, first after {delay * 1000:F0} ms; heard matches the frames decoded here {match:F3}; the codec keeps the meow's loudness {codec:F2}; host's player playing {played}; {throughMute} frames through the mute; saved Temp/voice-received.wav");
+		Check(received >= sentAt.Count * 0.9f, $"only {received} of {sentAt.Count} frames arrived");
+		Check(delay < 0.3f, $"the first frame took {delay * 1000:F0} ms");
+		Check(match > 0.99, $"what arrived isn't what was sent (correlation {match:F3} with the same frames decoded here)");
+		Check(played, "the host's player for the bot never played");
+		Check(throughMute == 0, $"{throughMute} frames got through the mute");
+	}
+
+	private static float[] Envelope(float[] samples, int rate)
+	{
+		var step = rate * 20 / 1000;
+		var e = new float[samples.Length / step];
+		for (var i = 0; i < e.Length; i++)
+		{
+			var sum = 0.0;
+			for (var j = 0; j < step; j++) sum += samples[i * step + j] * samples[i * step + j];
+			e[i] = (float)System.Math.Sqrt(sum / step);
+		}
+
+		return e;
+	}
+
+	private static double Correlation(float[] a, float[] b, int shift)
+	{
+		var n = System.Math.Min(a.Length, b.Length - shift);
+		if (n < 3) return -1;
+		double ma = 0, mb = 0;
+		for (var i = 0; i < n; i++)
+		{
+			ma += a[i];
+			mb += b[i + shift];
+		}
+
+		ma /= n;
+		mb /= n;
+		double sab = 0, saa = 0, sbb = 0;
+		for (var i = 0; i < n; i++)
+		{
+			var da = a[i] - ma;
+			var db = b[i + shift] - mb;
+			sab += da * db;
+			saa += da * da;
+			sbb += db * db;
+		}
+
+		return saa > 0 && sbb > 0 ? sab / System.Math.Sqrt(saa * sbb) : -1;
+	}
+
+	/// A mono 16-bit WAV, to listen to what a test sent or received
+	private static void WriteWav(string path, float[] samples, int rate)
+	{
+		using var w = new System.IO.BinaryWriter(System.IO.File.Create(path));
+		w.Write(System.Text.Encoding.ASCII.GetBytes("RIFF"));
+		w.Write(36 + samples.Length * 2);
+		w.Write(System.Text.Encoding.ASCII.GetBytes("WAVEfmt "));
+		w.Write(16);
+		w.Write((short)1);
+		w.Write((short)1);
+		w.Write(rate);
+		w.Write(rate * 2);
+		w.Write((short)2);
+		w.Write((short)16);
+		w.Write(System.Text.Encoding.ASCII.GetBytes("data"));
+		w.Write(samples.Length * 2);
+		foreach (var s in samples) w.Write((short)(Mathf.Clamp(s, -1, 1) * 32767));
 	}
 
 	private IEnumerator NoWarp()
