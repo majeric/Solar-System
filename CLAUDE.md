@@ -43,8 +43,9 @@ you add small, correct and up to date; fix it when it turns out wrong.
 
 `docs/todo.json` is the list (schema `docs/todo.schema.json`); `docs/todo.md` is generated from it. Change it only
 with `python tools/todo.py` (list, show, add, set, note, done, now, render, validate): hand edits to either file are
-lost. After changes: `python tools/todo.py render` and `validate`. Mark fixes `fixed` with a note ending "awaiting
-Majeric's look"; only Majeric's check makes them done.
+lost. After changes: `python tools/todo.py render` and `validate`. Mark fixes `fixed` and built work `look`, with a note ending
+"awaiting Majeric's look"; only Majeric's check makes them done. Give every item an area (`--project`) and, where it
+stands out, a priority (`--priority high|low`): see the `todo-list` skill.
 
 ## The Unity editor is shared: never disturb a player
 
@@ -132,7 +133,8 @@ Load the one that fits before starting: `unity-editor-ops` (driving the shared e
 `bug-hunting`, `safe-file-edits`, `review-renders`, `todo-list`, `commits`, `explaining-to-majeric`,
 `agent-briefing`, `real-lighting`, `shader-pitfalls`, `frames-and-origin`, `code-built-geometry`,
 `performance-budgets`, `hud-ui`, `ship-model`, `fair-weather-generator`, `humble-abode-decoration`, `asset-sourcing`,
-`journal-article`, `write-tutorial`, and `solar-system-facts` for quick numbers.
+`journal-article`, `write-tutorial`, `trajectory-predictor` (the navigation predictor), and `solar-system-facts` for quick
+numbers.
 
 ## Working with other agents
 

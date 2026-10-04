@@ -9,6 +9,8 @@ The model to follow is [`docs/galaxy/README.md`](../../../docs/galaxy/README.md)
 
 A tutorial here is **the story of how one feature in this repo was built, told so a reader could rebuild it**, using the real code from the project.
 
+Shorter tutorials also live inside journal articles, as a "Build it yourself" section after the story (Majeric, 2026-10-03): see the `journal-article` skill's tutorial layer, modelled on `docs/journal/autopilot.html#build-a-nav-ball`. The voice and rules below apply to both.
+
 ## Audience
 
 C# developers who know Unity basics (scripts, materials, the Inspector) but not the specialist topic: shaders, orbital mechanics, rigidbody physics, procedural generation. Explain each specialist idea the first time it appears by mapping it onto something C# they already know. For example, "a compute shader is the body of a per-pixel `for` loop", "`saturate(x)` is `Mathf.Clamp01(x)`", "`lerp` is `Color.Lerp`".

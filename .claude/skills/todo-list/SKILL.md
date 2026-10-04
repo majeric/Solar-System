@@ -14,6 +14,13 @@ generated from it. **Only `python tools/todo.py` changes it.** Read the top of `
 - `add <section> --title ... --body ... [--status ...] [--requested-by Majeric|Claude] [--parent <id>]`, where the
   sections are next, design, bugs and done. Bugs: `add bugs --status bug`.
 - `set <id> --status <status>`: todo, now, look, blocked, decided, idea, bug, fixed, checked, done.
+- `set <id> --priority high|normal|low`: the tier at a glance (none is normal). The order within a list still says
+  what comes first (`move <id> --top/--before/--after`).
+- **Areas:** every open top-level item belongs to a project (`add ... --project <area>`, or `project <id> <area>`;
+  `projects` lists them: flight, multiplayer, planets, humble-abode, fair-weather, cats, ui, story, tools, journal,
+  geometry-nodes). Next is one list in priority order with each item's area shown; the other sections gather by area.
+- **Regrouping:** `move <id> --under <parent>` makes it a sub-item (related bugs under one, as the physics tests'
+  flakes are under `bug-phystest-order-dependent`); `move <id> --to <section>` moves it to another section.
 - `note <id> "..."`: a dated note appended to the item. Prefer notes to rewriting the body.
 - `render`, then `validate`, after every change.
 
@@ -23,6 +30,7 @@ generated from it. **Only `python tools/todo.py` changes it.** Read the top of `
   you know that will help whoever does it: the files involved, the likely cause, what to check. Say so in one line
   and carry on with the current work.
 - **A side bug turns up:** `add bugs --status bug --requested-by Claude`, and don't chase it.
+- **Built work is ready:** `set <id> --status look` (it stays where it is, at the top of Next if it's there).
 - **A fix is in:** `set <id> --status fixed` and `note <id> "Fixed, awaiting Majeric's look: <what and how>"`.
   Setting fixed or checked moves a top-level item into the Done section (marked "awaiting your look" or "checked");
   `tidy` moves any stragglers. Only Majeric's look makes it `checked` or `done`.

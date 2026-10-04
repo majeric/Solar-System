@@ -23,6 +23,7 @@ public class NetworkBot
 	public readonly List<WorldEvent> Events = new();
 	public bool Launched, Go;
 	public ShipDoorState? Door;
+	public FlightPlanState? Plan;
 	public int Clocks;
 	public long LastStep;
 	public int LastBodies;
@@ -69,6 +70,7 @@ public class NetworkBot
 		});
 		client.RegisterBroadcast<CrewPose>((m, _) => bot.Poses.Add(m));
 		client.RegisterBroadcast<ShipDoorState>((m, _) => bot.Door = m);
+		client.RegisterBroadcast<FlightPlanState>((m, _) => bot.Plan = m);
 		client.RegisterBroadcast<WorldEvent>((m, _) => bot.Events.Add(m));
 		client.OnAuthenticated += () => client.Broadcast(new LobbyHello { Name = name });
 
@@ -93,6 +95,7 @@ public class NetworkBot
 	public void Pose(CrewPose pose) => Send(pose, Channel.Unreliable);
 	public void ShipState(ShipState state) => Send(state, Channel.Unreliable);
 	public void PressDoor(bool open, bool ladder) => Send(new ShipDoorState { Open = open, LadderWanted = ladder });
+	public void SendPlan(FlightPlanState plan) => Send(plan);
 	public void Event(byte kind, string key) => Send(new WorldEvent { Kind = kind, Key = key });
 
 	private void Send<T>(T message, Channel channel = Channel.Reliable) where T : struct, FishNet.Broadcast.IBroadcast

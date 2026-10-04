@@ -6,7 +6,9 @@
 cd "$(dirname "$0")/.."
 # Hold the shared editor for the whole run (tools/unity.py's lock); others wait in line
 [ -z "$EDITOR_LOCK_HELD" ] && exec python tools/unity.py locked "network tests" -- bash "tools/network-tests.sh" "$@"
-unity command editor_stop --no-banner >/dev/null 2>&1
+# Never stop someone else's play: refuse unless the editor answers that nobody is playing (it used to stop
+# play here unconditionally, which would have thrown a player out of the game)
+python tools/unity.py playing >/dev/null || { echo "the editor is in play mode (or didn't answer): not running"; exit 1; }
 sleep 3
 # Auto-refresh is off: pick up changed files and compile first (refuses code that does not build)
 python tools/unity.py compile >/dev/null || { python tools/unity.py compile; echo "not running network tests: the editor did not compile"; exit 1; }

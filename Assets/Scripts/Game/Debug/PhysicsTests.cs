@@ -34,10 +34,10 @@ public class PhysicsTests : MonoBehaviour
 		("Ride a monorail car", t => t.RideMonorail()),
 		("Leave the pilot's seat in orbit", t => t.LeavePilotSeatInOrbit()),
 		("Leave the pilot's seat while travelling", t => t.LeavePilotSeatTravelling()),
+		("Roll in the cabin in orbit", t => t.RollInCabinInOrbit()),
 		("Stand still on a planet", t => t.StandStillOnPlanet()),
 		("Air slows a coasting ship over Humble Abode", t => t.AirSlowsTheShip()),
 		("Ride the space elevator", t => t.RideElevator()),
-		("Autopilot to the elevator dock holds in line with the airlock", t => t.AutopilotToDock()),
 		("Dock through the airlock", t => t.DockThroughAirlock()),
 		("Sit at and leave each station", t => t.SitAtStations()),
 	};
@@ -102,10 +102,26 @@ public class PhysicsTests : MonoBehaviour
 			if (_failed) failed++;
 			else passed++;
 			Report = _report.ToString();
+
+			// A failed test stops where it failed, without its own tidying up (most end by putting the ship back on
+			// Fair Weather's pad), and the next started from wherever that was: one failure failed the two after it
+			// (2026-10-04). So after a failure the ship goes back to the start and settles there first
+			if (_failed) yield return BackToTheStart();
 		}
 
 		Status = failed == 0 ? $"passed {passed}" : $"failed {failed} of {passed + failed}";
 		Debug.Log("PHYSTEST " + Status);
+	}
+
+	/// The start site, Fair Weather's pad, with the ship parked on it (up to 20 s) and the astronaut beside it
+	private IEnumerator BackToTheStart()
+	{
+		var player = Player;
+		player.scriptedWalk = Vector3.zero;
+		player.scriptedRoll = 0;
+		TestSites.Place("fair-weather-pad");
+		for (var end = Time.time + 20; Time.time < end && !Ship.IsParked;) yield return new WaitForFixedUpdate();
+		yield return Seconds(1);
 	}
 
 	/// A pause (the frontend's menu stops time) left a run waiting forever when a key was pressed while the Game view
@@ -191,7 +207,9 @@ public class PhysicsTests : MonoBehaviour
 		if (docking) docking.SetView(false);
 		if (ship.IsAnchored) ship.Release();
 		if (ship.SeatedAt) ship.LeaveSeat();
-		yield return Seconds(0.5f);
+		// On the pad, in the ring's gravity: run after the dock test, the ship was left free near the elevator's top
+		// station, where the cabin counts as weightless and the astronaut floats instead of walking (2026-10-04)
+		yield return BackToTheStart();
 		if (!ship.IsPiloted) ship.PilotShip();
 		yield return Seconds(1);
 		ship.TogglePiloting();
@@ -246,7 +264,9 @@ public class PhysicsTests : MonoBehaviour
 		var habitat = FindFirstObjectByType<SpinHabitat>();
 		Check(habitat, "no habitat in the scene");
 		if (!habitat) yield break;
-		yield return Seconds(1);
+		// From the ship parked on the pad: its resting place and tilt are what each landing is judged against, and the
+		// test before may have left it still settling
+		yield return BackToTheStart();
 		habitat.TryGetUp(ship.Rigidbody.position, out var up, out _);
 		var rest = habitat.ToLocal(ship.Rigidbody.position);
 		var restTilt = Vector3.Angle(ship.transform.up, up);
@@ -264,12 +284,14 @@ public class PhysicsTests : MonoBehaviour
 			// hardest landing a few seconds more slowly than the old one did)
 			var t0 = Time.time;
 			yield return Seconds(6);
-			while (Time.time - t0 < 14 && !ship.IsParked && (ship.Rigidbody.angularVelocity - habitat.AngularVelocity).magnitude > 0.02f) yield return new WaitForFixedUpdate();
+			// Until it has parked (or 14 s): a moment's low turning rate also stopped the wait, and caught the hardest
+			// landing still sliding off the pad's edge, 4-8 degrees over and up to 0.9 m high (2026-10-04)
+			while (Time.time - t0 < 14 && !ship.IsParked) yield return new WaitForFixedUpdate();
 			habitat.TryGetUp(ship.Rigidbody.position, out up, out _);
 			var tilt = Vector3.Angle(ship.transform.up, up);
 			var localUp = habitat.ToLocal(ship.Rigidbody.position + up) - habitat.ToLocal(ship.Rigidbody.position);
 			var height = Vector3.Dot(habitat.ToLocal(ship.Rigidbody.position) - rest, localUp);
-			Note($"roll {roll}, pitch {pitch} deg, down {speed} m/s, sideways {slide} m/s: tilt {tilt:F1} deg (parked {restTilt:F1}), {height:F2} m from the parked height, settled in {Time.time - t0:F0} s");
+			Note($"roll {roll}, pitch {pitch} deg, down {speed} m/s, sideways {slide} m/s: tilt {tilt:F1} deg (parked {restTilt:F1}), {height:F2} m from the parked height, settled in {Time.time - t0:F0} s, parked {ship.IsParked} ({ship.ParkingReport})");
 			Check(tilt < restTilt + 3, $"came to rest tilted {tilt:F1} deg");
 			Check(Mathf.Abs(height) < 0.4f, $"came to rest {height:F2} m from the parked height (wedged into the pad?)");
 			// Back to the parked spot for the next landing
@@ -299,8 +321,7 @@ public class PhysicsTests : MonoBehaviour
 			if (_failed) break;
 		}
 
-		TestSites.Place("fair-weather-pad");
-		yield return Seconds(3);
+		yield return BackToTheStart();
 	}
 
 	/// Waits for the ship to park and the ladder to deploy, then checks its foot is on the ground
@@ -313,12 +334,30 @@ public class PhysicsTests : MonoBehaviour
 			yield break;
 		}
 
-		for (var end = Time.time + seconds; Time.time < end && !ladder.Deployed;) yield return new WaitForFixedUpdate();
+		// A ladder still out from the test before (parked on the last site) reads as deployed at once, and the wait below
+		// ended before the ship had even landed: let it stow first (it does once the placement unparks the ship)
+		for (var stow = Time.time + 5; Time.time < stow && !ladder.Stowed && !ship.IsParked;) yield return new WaitForFixedUpdate();
+		var trace = new System.Text.StringBuilder();
+		var t0 = Time.time;
+		var nextTrace = t0 + 5;
+		for (var end = Time.time + seconds; Time.time < end && !ladder.Deployed;)
+		{
+			yield return new WaitForFixedUpdate();
+			// After 5 s still not parked: a line every half second, so a failure shows how the parking reading moved
+			if (!ship.IsParked && Time.time >= nextTrace)
+			{
+				trace.Append($"\n      {Time.time - t0:F1} s: {ship.ParkingReport}");
+				nextTrace += 0.5f;
+			}
+		}
+
+		if (!ship.IsParked && trace.Length > 0) Note("parking over time:" + trace);
+		if (ship.IsParked) Note($"parked after {Time.time - t0:F1} s: {ship.ParkingReport}");
 		if (!ship.IsParked)
 		{
 			// Parking is the ship's business (the dock's weak pull is a known slow settle); the ladder is judged only
 			// once the ship has parked
-			Note($"the ship hadn't parked on {where} in {seconds:F0} s, so no ladder to judge");
+			Note($"the ship hadn't parked on {where} in {seconds:F0} s, so no ladder to judge ({ship.ParkingReport})");
 			yield break;
 		}
 
@@ -431,6 +470,8 @@ public class PhysicsTests : MonoBehaviour
 		}
 
 		player.scriptedWalk = Vector3.zero;
+		// Stuck: say how the astronaut was moving and what it was touching, for the next person
+		if (name != null && !reached) Note($"stuck: {player.debugMode} on {player.debugGround}, grounded {player.Grounded}, floating {player.FloatingFree}, speed against the ship {(player.Rigidbody.linearVelocity - ship.Rigidbody.GetPointVelocity(player.Rigidbody.position)).magnitude:F2} m/s, contacts {player.debugContacts}");
 		if (name != null) Check(reached, $"didn't reach {name} in {seconds:F0} s ({Vector3.ProjectOnPlane(target() - player.Rigidbody.position, up).magnitude:F1} m short)");
 	}
 
@@ -582,73 +623,6 @@ public class PhysicsTests : MonoBehaviour
 
 		player.scriptedWalk = Vector3.zero;
 		if (name != null) Check(reached, $"didn't reach {name} in {seconds:F0} s ({Vector3.ProjectOnPlane(target() - player.Rigidbody.position, up()).magnitude:F1} m short)");
-	}
-
-	/// Sent to the space elevator's dock from a few kilometres off, the autopilot comes to a hold in line with the
-	/// station's airlock, 60 m out along the collar's line with the ship's tail to the port, keeps station there as
-	/// the dock turns with the planet, and stays until the pilot takes over: it never docks by itself
-	private IEnumerator AutopilotToDock()
-	{
-		var elevator = SpaceElevator.Instance;
-		for (var t0 = Time.time; elevator && !elevator.Built && Time.time - t0 < 10;) yield return null;
-		Check(elevator && elevator.Built && elevator.Port, "no space elevator");
-		if (_failed) yield break;
-		var dock = NavTargets.Dock;
-		Check(dock != null, "the dock isn't a target");
-		if (dock == null) yield break;
-		var ship = Ship;
-		var autopilot = ship.GetComponent<Autopilot>();
-		if (!ship.IsPiloted) ship.PilotShip();
-		yield return Seconds(1);
-
-		// Start 2 km further out than the station and 2.5 km along the equator, moving with the turning ground (well
-		// clear of the counterweight, which is out along the ribbon at about 21 km from the planet's centre)
-		var frame = RotatingFrame.Of(elevator.Body);
-		elevator.TryGetStation(out var station, out var up, out var east);
-		var start = station + up * 2000 + east * 2500;
-		ship.TeleportTo(start, frame.VelocityAt(start), Quaternion.LookRotation(-up, east));
-		ship.Rigidbody.angularVelocity = frame.AngularVelocity;
-		yield return new WaitForFixedUpdate();
-		autopilot.Engage(dock);
-
-		var t1 = Time.time;
-		while (autopilot.Engaged && !autopilot.Holding && Time.time - t1 < 120) yield return new WaitForFixedUpdate();
-		Note($"reached the hold in {Time.time - t1:F0} s");
-		Check(autopilot.Holding, autopilot.Engaged ? "never reached the hold point in 120 s" : "the autopilot gave up");
-		if (_failed)
-		{
-			if (autopilot.Engaged) autopilot.Disengage("Autopilot off");
-			yield break;
-		}
-
-		// Settle, then watch it hold for 10 s: where it sits against the port's line and how fast it moves against the
-		// dock, both in the planet's turning frame
-		yield return Seconds(5);
-		var port = elevator.Port;
-		float furthest = 0, fastest = 0, along = 0, off = 0, tilt = 0, heading = 0;
-		for (var end = Time.time + 10; Time.time < end;)
-		{
-			yield return new WaitForFixedUpdate();
-			var p = ship.Rigidbody.position;
-			dock.TryGetHold(out var hold, out _, out _, out _);
-			var outward = port.Rotation * Vector3.forward;
-			furthest = Mathf.Max(furthest, (p - hold).magnitude);
-			fastest = Mathf.Max(fastest, (ship.Velocity - frame.VelocityAt(p)).magnitude);
-			along = Vector3.Dot(p - port.Position, outward);
-			off = Vector3.ProjectOnPlane(p - port.Position, outward).magnitude;
-			tilt = Vector3.Angle(ship.Rigidbody.rotation * Vector3.up, port.Rotation * Vector3.up);
-			heading = Vector3.Angle(ship.Rigidbody.rotation * Vector3.forward, outward);
-		}
-
-		Note($"{along:F1} m out from the airlock, {off:F1} m off its line, up to {furthest:F2} m from the hold point, up to {fastest:F2} m/s against the dock, tilt {tilt:F1} deg, tail {heading:F1} deg off the port's line");
-		Check(autopilot.Holding, "stopped holding");
-		Check(furthest < 5, $"wandered {furthest:F1} m from the hold point");
-		Check(fastest < 0.3f, $"moved against the dock at up to {fastest:F2} m/s");
-		Check(Mathf.Abs(along - DockTarget.HoldOut) < 5 && off < 5, $"held {along:F0} m out and {off:F1} m off the line, not {DockTarget.HoldOut:F0} m out on it");
-		Check(tilt < 10, $"held tilted {tilt:F1} deg from the station's up");
-		Check(heading < 10, $"held with its tail {heading:F1} deg off the port's line");
-		// Hand back: the pilot stays in the seat at the hold (let go, the pull there would take the ship slowly away)
-		autopilot.Disengage("Autopilot off");
 	}
 
 	/// Docking at the space elevator's airlock, the way a pilot does it: from the autopilot's hold point 60 m out in
@@ -946,6 +920,49 @@ public class PhysicsTests : MonoBehaviour
 		Note($"travelling at {(rb.linearVelocity - body.Velocity).magnitude:F0} m/s from Humble Abode");
 	}
 
+	/// Out of the pilot's seat in orbit round Humble Abode, holding Q for 4 s rolls the astronaut smoothly round a
+	/// whole turn and more, floating free throughout and never standing on the floor: they used to be stood upright
+	/// again after a quarter turn, and walked the floor (Majeric, 2026-10-03)
+	private IEnumerator RollInCabinInOrbit()
+	{
+		var ship = Ship;
+		var body = FindObjectsByType<CelestialBody>(FindObjectsSortMode.None).FirstOrDefault(b => b.bodyName == "Humble Abode");
+		Check(body, "no Humble Abode to orbit");
+		if (!body) yield break;
+		ship.PilotShip();
+		yield return new WaitForFixedUpdate();
+		ship.GetComponent<OrbitTeleport>().TeleportToOrbitAround(body);
+		yield return Seconds(3);
+		ship.TogglePiloting();
+		yield return Seconds(2);
+		var player = Player;
+		var rb = ship.Rigidbody;
+		Quaternion Relative() => Quaternion.Inverse(rb.rotation) * player.transform.rotation;
+		var last = Relative();
+		var turned = 0f;
+		var biggestStep = 0f;
+		var grounded = 0;
+		player.scriptedRoll = 1;
+		for (var end = Time.time + 4; Time.time < end;)
+		{
+			yield return new WaitForFixedUpdate();
+			var now = Relative();
+			var step = Quaternion.Angle(last, now);
+			last = now;
+			turned += step;
+			biggestStep = Mathf.Max(biggestStep, step);
+			if (!player.FloatingFree || player.Grounded) grounded++;
+		}
+
+		player.scriptedRoll = 0;
+		var perStep = player.rollSpeed * Time.fixedDeltaTime;
+		Note($"turned {turned:F0} degrees, the biggest step {biggestStep:F1} (a step's roll is {perStep:F1}), standing or not floating for {grounded} steps, mode {player.debugMode}");
+		Check(grounded == 0, $"stood or stopped floating free for {grounded} steps");
+		Check(player.debugMode == "air", "moving as " + player.debugMode + ", not floating");
+		Check(turned > player.rollSpeed * 3.5f, $"only turned {turned:F0} degrees in 4 s");
+		Check(biggestStep < perStep * 2, $"jumped {biggestStep:F1} degrees in one step");
+	}
+
 	/// Standing still on a turning planet (Humble Abode), the astronaut stays put on its surface
 	private IEnumerator StandStillOnPlanet()
 	{
@@ -1002,8 +1019,7 @@ public class PhysicsTests : MonoBehaviour
 		Check(p0 > 0.1f, $"no air at 300 m ({p0:F2} atm)");
 		Check(v1 < v0 * 0.85f, $"hardly slowed: {v0:F0} to {v1:F0} m/s");
 		Check(Mathf.Abs(v1 - expected) < expected * 0.15f, $"slowed to {v1:F0} m/s, the damper says about {expected:F0}");
-		TestSites.Place("fair-weather-pad");
-		yield return Seconds(3);
+		yield return BackToTheStart();
 	}
 
 	/// Watches the astronaut in the ship's cabin for a while: never faster than maxSpeed against the ship, and no

@@ -34,7 +34,9 @@ public class NetworkTests : MonoBehaviour
 		("Launch: the worlds start together", t => t.Launch()),
 		("Clock: the host's step count reaches everyone", t => t.Clock()),
 		("Crewmate: a bot at a station shows there", t => t.SeatedCrewmate()),
+		("Crewmate: a bot's flashlight shines where it looks, and not from a seat", t => t.CrewFlashlight()),
 		("Door: two presses at once end the same everywhere", t => t.DoorRace()),
+		("Plan: the navigator's flight plan reaches everyone, on their own clocks", t => t.PlanShared()),
 		("Follow: a passenger stays aboard while the pilot flies hard over a bad network", t => t.Follow()),
 		("Follow: the pilot goes quiet for 3 s and the passenger stays aboard", t => t.Stall()),
 		("Leave: a bot that goes leaves the room and the cabin", t => t.LeaveRoom()),
@@ -116,7 +118,8 @@ public class NetworkTests : MonoBehaviour
 			// A failed step the rest stands on ends the run
 			if (_failed && Array.IndexOf(Tests.Select(t => t.name).ToArray(), name) < 5)
 			{
-				_report.AppendLine("    (the session can't go on without it: the rest weren't run)");
+				// Named even when it wasn't picked, so a filtered run says what stopped it
+				_report.AppendLine($"    (stopped at \"{name}\": {_failure}; the session can't go on without it, so the rest weren't run)");
 				break;
 			}
 		}
@@ -167,7 +170,7 @@ public class NetworkTests : MonoBehaviour
 	{
 		Host.Host();
 		yield return Until(() => Host.Now == Lobby.State.InLobby && Host.Players.Count == 1, 10);
-		Check(Host.Now == Lobby.State.InLobby && Host.Players.Count == 1, $"hosting didn't start ({Host.Now}, {Host.Status})");
+		Check(Host.Now == Lobby.State.InLobby && Host.Players.Count == 1, $"hosting didn't start ({Host.Now}, {Host.Players.Count} player(s): {string.Join(", ", Host.Players.Select(p => p.Name))}, {Host.Status})");
 		if (_failed) yield break;
 		// Two bots with the same name; the pilot over the bad network
 		_pilot = NetworkBot.Join("Bot", BadLatency, BadLoss, BadReorder);
@@ -291,6 +294,35 @@ public class NetworkTests : MonoBehaviour
 		Check(animator && animator.GetInteger("Seat") == 1, "the seated crewmate isn't sitting");
 	}
 
+	private IEnumerator CrewFlashlight()
+	{
+		// Standing in the cabin, light on, looking 30 degrees down; then off; then on again but seated
+		IEnumerator Send(CrewPose pose, float seconds)
+		{
+			for (var end = Time.unscaledTime + seconds; Time.unscaledTime < end;)
+			{
+				_crew.Pose(pose);
+				yield return Seconds(1f / 15);
+			}
+		}
+
+		var standing = new CrewPose { Seat = -1, Local = new Vector3(0, 2, 3), Rotation = Quaternion.identity, Grounded = true, Light = true, Pitch = 30 };
+		yield return Send(standing, 1.5f);
+		var crewmate = GameObject.Find("Crewmate Bot (2)") ?? GameObject.Find("Crewmate Bot");
+		var lamp = crewmate ? crewmate.GetComponentInChildren<Light>(true) : null;
+		Check(lamp, "the crewmate has no flashlight");
+		if (_failed) yield break;
+		var down = Vector3.SignedAngle(crewmate.transform.forward, lamp.transform.forward, crewmate.transform.right);
+		Note($"light on: {lamp.enabled}, aimed {down:F0} deg down");
+		Check(lamp.enabled, "the bot's flashlight is on but its crewmate's is off");
+		Check(Mathf.Abs(down - 30) < 3, $"the crewmate's flashlight aims {down:F0} deg down, not 30");
+		standing.Light = false;
+		yield return Send(standing, 1);
+		Check(!lamp.enabled, "the bot's flashlight is off but its crewmate's still shines");
+		yield return Send(new CrewPose { Seat = 3, Rotation = Quaternion.identity, Grounded = true, Light = true }, 1);
+		Check(!lamp.enabled, "a seated crewmate's flashlight shines");
+	}
+
 	private IEnumerator DoorRace()
 	{
 		// Both bots press within the same frame: one opens, one shuts
@@ -302,6 +334,46 @@ public class NetworkTests : MonoBehaviour
 		if (_failed) yield break;
 		Note($"host {(ship.HatchOpen ? "open" : "shut")}, bots heard {(_pilot.Door.Value.Open ? "open" : "shut")} and {(_crew.Door.Value.Open ? "open" : "shut")}");
 		Check(_pilot.Door.Value.Open == ship.HatchOpen && _crew.Door.Value.Open == ship.HatchOpen, "the door ended differently on different machines");
+	}
+
+	/// The crew bot, at the navigation station, sends a plan (one burn a minute ahead on the shared step clock): the
+	/// host gets it at the same moment by its own clock, with the burn's kind. Then the host changes it (as its
+	/// planner, or its autopilot finishing a burn, would): the bots hear the change. Only the plan's times are checked
+	/// against the clock; the bad network's delay may move the burn by what it takes to arrive
+	private IEnumerator PlanShared()
+	{
+		NavPlan.Clear();
+		yield return Seconds(0.5f);
+		var shared = CrewClock.Step * (double)Time.fixedDeltaTime;
+		_crew.SendPlan(new FlightPlanState
+		{
+			From = _crew.Id, At = new[] { shared + 60 }, DeltaV = new[] { new Vector3(0, 0, 12) },
+			Kind = new[] { PlannedBurn.CirculariseAtPeriapsis }, Engaged = true, Until = shared + 4000,
+		});
+		yield return Until(() => NavPlan.Burns.Count == 1, 5);
+		Check(NavPlan.Burns.Count == 1, "the navigator's plan didn't reach the host");
+		if (_failed) yield break;
+		var burn = NavPlan.Burns[0];
+		var ahead = burn.At - Time.fixedTimeAsDouble;
+		var sharedNow = CrewClock.Step * (double)Time.fixedDeltaTime;
+		var expected = shared + 60 - sharedNow;
+		Note($"host: burn {ahead:F2} s ahead by its own clock ({expected:F2} s by the shared one), {burn.DeltaV.z:F1} m/s, kind {burn.Kind}, engaged {NavPlan.Engaged}, reaching {NavPlan.Until - Time.fixedTimeAsDouble:F0} s ahead");
+		Check(Math.Abs(ahead - expected) < 0.05, $"the burn landed {ahead - expected:F2} s off the shared clock's moment");
+		Check(burn.DeltaV.z == 12 && burn.Kind == PlannedBurn.CirculariseAtPeriapsis && NavPlan.Engaged, "the plan arrived changed");
+
+		// Changed on the host: the bots hear it
+		_pilot.Plan = null;
+		_crew.Plan = null;
+		NavPlan.Set(0, burn.At, new Vector3(0, 0, 20));
+		yield return Until(() => _pilot.Plan.HasValue && _crew.Plan.HasValue, 5);
+		Check(_pilot.Plan.HasValue && _crew.Plan.HasValue, "a bot didn't hear the host's change");
+		if (_failed) yield break;
+		var heard = _pilot.Plan.Value;
+		var sharedAt = heard.At != null && heard.At.Length == 1 ? heard.At[0] : double.NaN;
+		Note($"pilot bot heard {heard.DeltaV?.Length ?? 0} burn(s), {(heard.DeltaV != null && heard.DeltaV.Length > 0 ? heard.DeltaV[0].z : 0):F1} m/s, at {sharedAt - (shared + 60):+0.000;-0.000} s from the first plan's moment on the shared clock");
+		Check(heard.DeltaV != null && heard.DeltaV.Length == 1 && heard.DeltaV[0].z == 20, "the bots heard a different plan");
+		Check(Math.Abs(sharedAt - (shared + 60)) < 0.05, "the burn moved on the shared clock");
+		NavPlan.Clear();
 	}
 
 	// The bot pilot's flight. Flown relative to the planet's centre in a frame that doesn't turn (so origin shifts

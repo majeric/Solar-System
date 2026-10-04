@@ -1,6 +1,6 @@
 """Drives the shared Unity editor for Heliopause from the command line, safely and briefly.
 
-    python tools/unity.py playing                  # True/False: is anyone in play mode?
+    python tools/unity.py playing                  # True/False: is anyone in play mode? (exit 0 only on False)
     python tools/unity.py eval "return 1 + 1;"     # run C# in the editor (5 s limit), print the result
     python tools/unity.py compile                  # refresh and compile; refuses while playing; prints errors
     python tools/unity.py play                     # refresh, compile, enter play mode and wait until the world is ready
@@ -276,8 +276,15 @@ def main():
     cmd, rest = args[0], args[1:]
 
     if cmd == "playing":
-        print(playing())
-        return 0
+        # Exits 0 only when nobody is playing, so "playing && <touch the editor>" stops on True or no answer
+        state = playing()
+        for _ in range(3):   # a busy editor (importing, compiling) can miss one question; ask again before giving up
+            if state is not None:
+                break
+            time.sleep(2)
+            state = playing()
+        print(state)
+        return 0 if state == "False" else 1
 
     if cmd == "eval":
         r = ev(rest[0])

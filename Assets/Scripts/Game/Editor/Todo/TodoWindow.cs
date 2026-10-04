@@ -14,7 +14,9 @@ using UnityEngine.UIElements;
 /// tools/todo.py (Claude) and read here, by the journal page docs/journal/todo.html, and rendered to docs/todo.md.
 /// "Waiting on me" shows only what's built or fixed and waiting for Majeric's look; Verified marks the selected one
 /// (through tools/todo.py: a fix becomes checked, a built item done) and moves on to the next.
-/// Written in UI Toolkit (layout in code, styling in TodoWindow.uss).
+/// Each row also shows its priority (High, Low; none is normal) and, in Next, its area (the project it's filed under),
+/// since Next is one list in priority order while the other sections gather by area (Majeric, 2026-10-03: "convey
+/// more information"). Written in UI Toolkit (layout in code, styling in TodoWindow.uss).
 public class TodoWindow : EditorWindow
 {
 	private const string StylePath = "Assets/Scripts/Game/Editor/Todo/TodoWindow.uss";
@@ -78,6 +80,7 @@ public class TodoWindow : EditorWindow
 		public string id;
 		public string title;
 		public string status;
+		public string priority;
 		public string project;
 		public string blockedOn;
 		public string requestedBy;
@@ -110,6 +113,7 @@ public class TodoWindow : EditorWindow
 		public bool isSection;
 		public bool inDone;     // in the Done section (a fix waiting for its check sits there)
 		public bool retired;    // in the Backlog section (won't do)
+		public string area;     // the area's title, shown on the row where items aren't gathered by area (Next)
 		public int count;       // for sections: items inside
 		public readonly List<Entry> children = new();
 	}
@@ -136,6 +140,14 @@ public class TodoWindow : EditorWindow
 	private readonly List<Entry> _shown = new();
 	private ToolbarSearchField _search;
 	private Label _status;
+	// A new item by hand (Majeric, 2026-10-03): a small form under the toolbar, added through tools/todo.py
+	private VisualElement _newForm;
+	private TextField _newTitle, _newNotes;
+	private DropdownField _newSection;
+	private Toggle _newUnder;
+	// A note on the selected item (Majeric, 2026-10-03: "the ability to add to an existing TODO"), through tools/todo.py
+	private VisualElement _noteBox;
+	private TextField _noteText;
 	private Entry _selected;
 	private DateTime _lastWrite;
 	private string[] _jsonLines = Array.Empty<string>();
@@ -171,8 +183,28 @@ public class TodoWindow : EditorWindow
 		_status = new Label();
 		_status.AddToClassList("todo-status");
 		toolbar.Add(_status);
+		toolbar.Add(new ToolbarButton(ToggleNewForm) { text = "New", tooltip = "Add an item by hand" });
 		toolbar.Add(new ToolbarButton(() => OpenFile(1)) { text = "Open file" });
 		root.Add(toolbar);
+
+		_newForm = new VisualElement();
+		_newForm.AddToClassList("todo-new");
+		_newForm.style.display = DisplayStyle.None;
+		_newTitle = new TextField("Title");
+		_newForm.Add(_newTitle);
+		_newSection = new DropdownField("Section", new List<string> { "Next", "Design", "Bugs", "Backlog" }, 0);
+		_newForm.Add(_newSection);
+		_newUnder = new Toggle("Under the selected item") { tooltip = "A sub-item of the item selected in the list" };
+		_newForm.Add(_newUnder);
+		_newNotes = new TextField("Notes") { multiline = true };
+		_newNotes.AddToClassList("todo-new-notes");
+		_newForm.Add(_newNotes);
+		var buttons = new VisualElement();
+		buttons.AddToClassList("todo-new-buttons");
+		buttons.Add(new Button(AddItem) { text = "Add" });
+		buttons.Add(new Button(ToggleNewForm) { text = "Cancel" });
+		_newForm.Add(buttons);
+		root.Add(_newForm);
 
 		// The list on the left, the chosen item on the right (a plain row: a TwoPaneSplitView kept the tiny width it
 		// was first laid out at when the window opened small)
@@ -229,6 +261,13 @@ public class TodoWindow : EditorWindow
 		_detailFiles = new Label();
 		_detailFiles.AddToClassList("todo-detail-files");
 		detail.Add(_detailFiles);
+		_noteBox = new VisualElement();
+		_noteBox.AddToClassList("todo-note-box");
+		_noteText = new TextField("Add a note") { multiline = true };
+		_noteText.AddToClassList("todo-new-notes");
+		_noteBox.Add(_noteText);
+		_noteBox.Add(new Button(AddNote) { text = "Add note", tooltip = "Appends a dated note to this item's history (tools/todo.py note)" });
+		detail.Add(_noteBox);
 		_openButton = new Button(() => OpenFile(LineOf(_selected?.id ?? _selected?.refId))) { text = "Open at this item" };
 		_openButton.AddToClassList("todo-open");
 		detail.Add(_openButton);
@@ -256,6 +295,15 @@ public class TodoWindow : EditorWindow
 		var title = new Label { name = "title" };
 		title.AddToClassList("todo-title");
 		row.Add(title);
+		var area = new Label { name = "area" };
+		area.AddToClassList("todo-area");
+		row.Add(area);
+		var priority = new Label { name = "priority" };
+		priority.AddToClassList("todo-priority");
+		row.Add(priority);
+		var date = new Label { name = "date" };
+		date.AddToClassList("todo-date");
+		row.Add(date);
 		var count = new Label { name = "count" };
 		count.AddToClassList("todo-count");
 		row.Add(count);
@@ -273,6 +321,20 @@ public class TodoWindow : EditorWindow
 		id.style.display = id.text.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
 		row.Q<Label>("title").text = entry.title;
 		row.Q<Label>("count").text = entry.isSection ? entry.count.ToString() : "";
+		var area = row.Q<Label>("area");
+		area.text = entry.area ?? "";
+		area.style.display = string.IsNullOrEmpty(entry.area) ? DisplayStyle.None : DisplayStyle.Flex;
+		var priority = row.Q<Label>("priority");
+		var level = entry.item?.priority;
+		priority.text = level == "high" ? "High" : level == "low" ? "Low" : "";
+		priority.style.display = priority.text.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+		priority.EnableInClassList("todo-priority--high", level == "high");
+		priority.EnableInClassList("todo-priority--low", level == "low");
+		// When it was asked for (month-day); done items show when they were finished
+		var when = entry.inDone ? entry.item?.completed ?? entry.item?.date : entry.item?.date;
+		var date = row.Q<Label>("date");
+		date.text = when is { Length: 10 } ? when.Substring(5) : "";
+		date.style.display = date.text.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
 	}
 
 	private static void SetTag(Label tag, string status)
@@ -295,6 +357,7 @@ public class TodoWindow : EditorWindow
 		Show(_detailMeta, null);
 		Show(_detailBlocked, null);
 		Show(_detailFiles, null);
+		_noteBox.style.display = entry?.item != null ? DisplayStyle.Flex : DisplayStyle.None;
 		if (entry == null)
 		{
 			SetTag(_detailTag, null);
@@ -387,6 +450,53 @@ public class TodoWindow : EditorWindow
 		RunTodo("render");
 		Load();
 		if (next != null && _treeIds.TryGetValue(next.id, out var treeId)) _tree.SetSelectionById(treeId);
+	}
+
+	/// Appends the note box's text to the selected item's history, as Majeric's
+	private void AddNote()
+	{
+		var text = _noteText.value?.Trim();
+		if (_selected?.id == null || string.IsNullOrEmpty(text)) return;
+		if (!RunTodo("note", _selected.id, "Majeric: " + text)) return;
+		_noteText.value = "";
+		Load();
+		_status.text = "Note added to " + _selected.id;
+	}
+
+	private void ToggleNewForm()
+	{
+		var shown = _newForm.style.display == DisplayStyle.Flex;
+		_newForm.style.display = shown ? DisplayStyle.None : DisplayStyle.Flex;
+		if (!shown) _newTitle.Focus();
+	}
+
+	/// Adds the form's item through tools/todo.py, as Majeric's: a bug in Bugs, an idea in Design, else to do
+	private void AddItem()
+	{
+		var title = _newTitle.value?.Trim();
+		if (string.IsNullOrEmpty(title))
+		{
+			_status.text = "A new item needs a title";
+			return;
+		}
+
+		var section = _newSection.value.ToLowerInvariant();
+		var status = section == "bugs" ? "bug" : section == "design" ? "idea" : "todo";
+		var notes = string.IsNullOrWhiteSpace(_newNotes.value) ? title : _newNotes.value.Trim();
+		var args = new List<string> { "add", section, "--title", title, "--body", notes, "--status", status, "--requested-by", "Majeric" };
+		if (_newUnder.value && _selected?.id != null)
+		{
+			args.Add("--parent");
+			args.Add(_selected.id);
+		}
+
+		if (!RunTodo(args.ToArray())) return;
+		RunTodo("render");
+		_newTitle.value = "";
+		_newNotes.value = "";
+		_newForm.style.display = DisplayStyle.None;
+		Load();
+		_status.text = "Added: " + title;
 	}
 
 	/// Runs python tools/todo.py with the arguments; false (and the error in the status bar) if it fails
@@ -503,12 +613,14 @@ public class TodoWindow : EditorWindow
 			var entry = new Entry { title = section.title, isSection = true, text = section.intro, count = section.items.Count };
 			var inDone = section.id == "done";
 			var retired = section.id == "backlog";
-			// Items filed under a project (tools/todo.py project) gather in a fold of their own, after the rest
+			// Items filed under a project (tools/todo.py project) gather in a fold of their own, after the rest; except in
+			// Next, one list in priority order, where each row names its area instead
 			var folds = new Dictionary<string, Entry>();
+			var byArea = section.id != "next";
 			foreach (var item in section.items)
 			{
 				var holder = entry;
-				if (!string.IsNullOrEmpty(item.project))
+				if (!string.IsNullOrEmpty(item.project) && byArea)
 				{
 					if (!folds.TryGetValue(item.project, out holder))
 					{
@@ -523,6 +635,7 @@ public class TodoWindow : EditorWindow
 				var e = EntryFor(item);
 				e.inDone = inDone;
 				e.retired = retired;
+				if (!byArea && !string.IsNullOrEmpty(item.project)) e.area = file.projects?.Find(x => x.id == item.project)?.title ?? item.project;
 				if (item.children != null)
 				{
 					foreach (var child in item.children)

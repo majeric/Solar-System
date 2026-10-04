@@ -81,6 +81,7 @@
         "id": { "$ref": "#/$defs/id" },
         "title": { "type": "string", "minLength": 1, "description": "A short name." },
         "status": { "$ref": "#/$defs/status" },
+        "priority": { "enum": ["high", "low"], "description": "The tier at a glance (none is normal); the order within a list still says what comes first." },
         "blockedOn": { "type": "string", "description": "What Majeric needs to decide or approve." },
         "requestedBy": { "type": "string", "description": "\"Majeric\", \"Claude\" (a suggestion), or another name." },
         "date": { "$ref": "#/$defs/date", "description": "When it was first asked for or written down." },
@@ -103,7 +104,7 @@
     "item": {
       "allOf": [{ "$ref": "#/$defs/itemFields" }],
       "properties": {
-        "id": true, "title": true, "status": true, "blockedOn": true, "requestedBy": true, "date": true, "updated": true,
+        "id": true, "title": true, "status": true, "priority": true, "blockedOn": true, "requestedBy": true, "date": true, "updated": true,
         "completed": true, "body": true, "notes": true, "files": true, "links": true,
         "project": { "$ref": "#/$defs/id", "description": "The project it's filed under (one of 'projects'); its sub-items go with it." },
         "children": {
@@ -117,7 +118,7 @@
     "subItem": {
       "allOf": [{ "$ref": "#/$defs/itemFields" }],
       "properties": {
-        "id": true, "title": true, "status": true, "blockedOn": true, "requestedBy": true, "date": true, "updated": true,
+        "id": true, "title": true, "status": true, "priority": true, "blockedOn": true, "requestedBy": true, "date": true, "updated": true,
         "completed": true, "body": true, "notes": true, "files": true, "links": true
       },
       "unevaluatedProperties": false

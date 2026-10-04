@@ -180,3 +180,67 @@
     background-color: rgb(46, 110, 60);
     color: rgb(235, 245, 235);
 }
+
+.todo-new {
+    padding: 6px 8px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgb(30, 30, 30);
+    background-color: rgb(52, 52, 52);
+}
+
+.todo-new-notes {
+    min-height: 54px;
+}
+
+.todo-new-buttons {
+    flex-direction: row;
+    margin-top: 4px;
+}
+
+/* A row's area (in Next), priority and date, at its right */
+.todo-area {
+    margin-left: 6px;
+    padding-left: 4px;
+    padding-right: 4px;
+    border-radius: 3px;
+    font-size: 10px;
+    color: rgb(170, 200, 195);
+    background-color: rgba(38, 150, 128, 0.18);
+}
+
+.todo-priority {
+    min-width: 30px;
+    margin-left: 6px;
+    padding-left: 3px;
+    padding-right: 3px;
+    border-radius: 3px;
+    font-size: 10px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.todo-priority--high {
+    color: rgb(250, 235, 210);
+    background-color: rgb(185, 95, 40);
+}
+
+.todo-priority--low {
+    color: rgb(150, 150, 150);
+    border-width: 1px;
+    border-color: rgb(90, 90, 90);
+}
+
+.todo-date {
+    min-width: 34px;
+    margin-left: 6px;
+    font-size: 10px;
+    color: rgb(120, 120, 120);
+    -unity-text-align: middle-right;
+}
+
+.todo-note-box {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top-width: 1px;
+    border-top-color: rgb(60, 60, 60);
+}

@@ -19,21 +19,30 @@ Usage (python tools/todo.py ...)
   add SECTION --title T --body B [--status S] [--requested-by X] [--parent ID] [--id ID] [--date D] [--project P]
                                          SECTION: next | design | bugs | done. Next items get the next number,
                                          sub-items (--parent 1) the next letter (1i), others a slug id (bug-...)
-  set ID --status S [--blocked-on T]     change the status (--blocked-on "" clears what Majeric is asked)
+  set ID [--status S] [--priority P] [--blocked-on T]
+                                         change the status or priority (high | normal | low; --blocked-on ""
+                                         clears what Majeric is asked)
   note ID TEXT                           append a dated note to the item's history
   edit ID [--title T] [--body B]         reword an item
   done ID [--note T]                     move it to Done with today's date (keeps its id and history)
   project ID P                           file a top-level item (and so its sub-items) under project P ("" clears)
   newproject P --title T [--intro I]     add a project: a sub-project the list groups items under (Geometry Nodes)
   projects                               the projects and how many items each has
-  move ID (--top | --before OTHER | --after OTHER)
-                                         reorder within its list (priority is the order)
+  move ID (--top | --before OTHER | --after OTHER | --to SECTION | --under PARENT)
+                                         reorder within its list (the order is the priority within a list); --to
+                                         moves a top-level item to the end of another section, --under makes it a
+                                         sub-item of PARENT (it must have none of its own)
   now TEXT...                            replace the Now list; "[12] text" links a line to item 12
   render                                 regenerate docs/todo.md
   validate                               check the file against the schema's rules
 
 Statuses: todo, now (being worked on), look (built, awaiting Majeric's look), blocked (needs Majeric; say what in
 --blocked-on), decided, idea, bug, fixed, checked, done.
+
+Priority (optional, Majeric 2026-10-03): high or low; none is normal. It's the tier at a glance across sections and
+areas; the order within a list still says what comes first. Projects are the list's areas (Ship, crew and flight;
+Humble Abode; Tools and tests...): every open top-level item belongs to one. Next is one list in priority order, each
+item showing its area; the other sections gather by area.
 
 Writing keeps a fixed key order and 2-space indentation so diffs stay readable, and stamps "updated" on the file and
 the item. Standard library only.
@@ -44,6 +53,7 @@ import json
 import re
 import sys
 import textwrap
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -59,7 +69,8 @@ SLUG_PREFIX = {"design": "design-", "bugs": "bug-", "done": "done-"}
 TOP_KEYS = ["updated", "intro", "projects", "now", "sections"]
 PROJECT_KEYS = ["id", "title", "intro"]
 SECTION_KEYS = ["id", "title", "requestedBy", "date", "intro", "items"]
-ITEM_KEYS = ["id", "title", "status", "project", "blockedOn", "requestedBy", "date", "updated", "completed", "body",
+PRIORITIES = ["high", "low"]   # none: normal
+ITEM_KEYS = ["id", "title", "status", "priority", "project", "blockedOn", "requestedBy", "date", "updated", "completed", "body",
              "notes", "files", "links", "children"]
 NOTE_KEYS = ["date", "text"]
 NOW_KEYS = ["text", "item"]
@@ -123,10 +134,23 @@ def save(data, path=None, touch=True, render_md=True):
     if errors:
         raise SystemExit("not saved, the list would be invalid:\n  " + "\n  ".join(errors))
     text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
-    Path(path).write_text(text, encoding="utf-8", newline="\n")
+    write(path, text)
     if render_md and Path(path) == Path(JSON_PATH):
-        Path(MD_PATH).write_text(render(data), encoding="utf-8", newline="\n")
+        write(MD_PATH, render(data))
     return data
+
+
+def write(path, text):
+    """Writes a file, trying again for a moment when Windows refuses it (OSError 22, or a sharing violation: the
+    Unity to-do window or a scanner reading it that instant; seen with many writes in a row)"""
+    for attempt in range(100):   # up to 10 s: once it was refused for over 3 s (2026-10-04)
+        try:
+            Path(path).write_text(text, encoding="utf-8", newline="\n")
+            return
+        except OSError:
+            if attempt == 99:
+                raise
+            time.sleep(0.1)
 
 
 # ---- finding items
@@ -210,6 +234,8 @@ def validate(data):
                 errors.append(f"{name}: a sub-item belongs to its parent's project; give the project to the parent")
             elif it["project"] not in projects:
                 errors.append(f"{name}: unknown project {it['project']!r} (add it with newproject)")
+        if "priority" in it and it["priority"] not in PRIORITIES:
+            errors.append(f"{name}: priority must be one of {', '.join(PRIORITIES)} (or none, for normal)")
         if it.get("status") not in statuses:
             errors.append(f"{name}: unknown status {it.get('status')!r} (known: {', '.join(statuses)})")
         for k in ("date", "updated", "completed"):
@@ -266,6 +292,8 @@ def item_text(it, sub_prefix=None, show_status=True):
     title, body = it["title"], it["body"]
     status = it["status"]
     tag = f" [{status}]".replace("wontdo", "won't do") if show_status and status not in ("todo", "idea", "done") else ""
+    if it.get("priority") and show_status:
+        tag += f" [{it['priority']} priority]"
     shown_title = f"{sub_prefix}. {title}" if sub_prefix else title
     paren = ", ".join(x for x in (requester_label(it["requestedBy"]) if it.get("requestedBy") else None,
                                   it.get("date")) if x)
@@ -303,8 +331,12 @@ def render(data):
         out += [f"## {head}" + (f" ({paren})" if paren else ""), ""]
         if s.get("intro"):
             out += [wrap(s["intro"], "", ""), ""]
-        groups = [(None, [it for it in s["items"] if not it.get("project")])]
-        groups += [(p, [it for it in s["items"] if it.get("project") == p["id"]]) for p in data.get("projects", [])]
+        # Next is one list in priority order (each item says its area); the others gather by area
+        if s["id"] == "next":
+            groups = [(None, s["items"])]
+        else:
+            groups = [(None, [it for it in s["items"] if not it.get("project")])]
+            groups += [(p, [it for it in s["items"] if it.get("project") == p["id"]]) for p in data.get("projects", [])]
         for project, items in groups:
             if not items:
                 continue
@@ -314,17 +346,18 @@ def render(data):
                 out += [f"### {project['title']}", ""]
                 if project.get("intro"):
                     out += [wrap(project["intro"], "", ""), ""]
-            render_items(out, s, items)
+            render_items(out, s, items, {p["id"]: p["title"] for p in data.get("projects", [])})
         if s["id"] != "next":
             out.append("")
     return "\n".join(out).rstrip() + "\n"
 
 
-def render_items(out, s, items):
+def render_items(out, s, items, areas=None):
         for it in items:
+            area = f"*{areas[it['project']]}:* " if s["id"] == "next" and areas and it.get("project") in areas else ""
             if s["id"] == "next" and it["id"].isdigit():
                 lead = f"{it['id']}. "
-                out.append(wrap(item_text(it), lead, " " * len(lead)))
+                out.append(wrap(area + item_text(it), lead, " " * len(lead)))
                 pad = " " * len(lead)
             elif s["id"] == "done":
                 date = it.get("completed") or it.get("date")
@@ -338,7 +371,7 @@ def render_items(out, s, items):
                 out.append(wrap(t, "- ", "  "))
                 pad = "  "
             else:
-                out.append(wrap(item_text(it), "- ", "  "))
+                out.append(wrap(area + item_text(it), "- ", "  "))
                 pad = "  "
             for c in it.get("children", []):
                 out.append(wrap(item_text(c, sub_prefix=c["id"]), pad + "- ", pad + "  "))
@@ -359,7 +392,8 @@ def print_tree(data, status=None, sec=None, project=None):
             kids = [c for c in it.get("children", []) if not status or c["status"] == status]
             if status and it["status"] != status and not kids:
                 continue
-            rows.append(f"  {it['id']:<34} {it['status']:<8} {it['title']}")
+            mark = {"high": "!", "low": "."}.get(it.get("priority"), " ")
+            rows.append(f" {mark}{it['id']:<34} {it['status']:<8} {it['title']}")
             for c in kids:
                 rows.append(f"    {c['id']:<32} {c['status']:<8} {c['title']}")
         if rows:
@@ -370,7 +404,7 @@ def print_tree(data, status=None, sec=None, project=None):
 def print_item(s, parent, it):
     print(f"{it['id']} [{it['status']}] {it['title']}")
     print(f"  section: {s['title']}" + (f", under {parent['id']}" if parent else ""))
-    for k in ("blockedOn", "requestedBy", "date", "updated", "completed"):
+    for k in ("priority", "project", "blockedOn", "requestedBy", "date", "updated", "completed"):
         if it.get(k):
             print(f"  {k}: {it[k]}")
     print()
@@ -413,6 +447,8 @@ def cmd_add(data, a):
     if iid in ids:
         raise SystemExit(f"id {iid!r} is taken; pass --id")
     it = {"id": iid, "title": a.title, "status": status, "requestedBy": a.requested_by, "date": a.date or today(), "body": a.body}
+    if a.priority and a.priority != "normal":
+        it["priority"] = a.priority
     if a.project and not a.parent:
         if a.project not in [p["id"] for p in data.get("projects", [])]:
             raise SystemExit(f"no project {a.project!r}: add it with newproject")
@@ -446,12 +482,19 @@ def to_done(data, s, parent, holder, it):
 
 def cmd_set(data, a):
     s, parent, holder, it = find(data, a.id)
-    it["status"] = a.status
+    if a.status is None and a.priority is None and a.blocked_on is None:
+        raise SystemExit("nothing to change: give --status, --priority and/or --blocked-on")
+    if a.status:
+        it["status"] = a.status
+    if a.priority == "normal":
+        it.pop("priority", None)
+    elif a.priority:
+        it["priority"] = a.priority
     if a.blocked_on is not None:
         it["blockedOn"] = a.blocked_on
     touch_item(it)
     moved = a.status in FINISHED and to_done(data, s, parent, holder, it)
-    print(f"{a.id}: {a.status}" + (" (moved to Done)" if moved else ""))
+    print(f"{a.id}: {it['status']}" + (f", {a.priority} priority" if a.priority else "") + (" (moved to Done)" if moved else ""))
 
 
 def cmd_tidy(data, a):
@@ -560,7 +603,31 @@ def cmd_projects(data, a):
 
 
 def cmd_move(data, a):
-    _, _, holder, it = find(data, a.id)
+    s, parent, holder, it = find(data, a.id)
+    if a.to:
+        if parent is not None:
+            raise SystemExit(f"{a.id} is a sub-item: move {parent['id']} instead")
+        holder.remove(it)
+        section(data, a.to)["items"].append(it)
+        touch_item(it)
+        print(f"{a.id}: moved to {a.to}")
+        return
+    if a.under:
+        _, pparent, _, pit = find(data, a.under)
+        if pparent is not None:
+            raise SystemExit("sub-items go one level deep: give a top-level item to go under")
+        if it.get("children"):
+            raise SystemExit(f"{a.id} has sub-items of its own; it can't become one")
+        if pit is it:
+            raise SystemExit("an item can't go under itself")
+        holder.remove(it)
+        if parent is not None and not parent["children"]:
+            del parent["children"]
+        it.pop("project", None)   # a sub-item goes with its parent's area
+        pit.setdefault("children", []).append(it)
+        touch_item(it)
+        print(f"{a.id}: now under {a.under}")
+        return
     holder.remove(it)
     if a.top:
         holder.insert(0, it)
@@ -602,8 +669,9 @@ def main(argv=None):
     q.add_argument("--status", choices=STATUSES); q.add_argument("--requested-by"); q.add_argument("--parent")
     q.add_argument("--id"); q.add_argument("--blocked-on"); q.add_argument("--date", help="first asked for (default today)")
     q.add_argument("--project", help="file it under this project (top-level items; sub-items go with their parent)")
-    q = sub.add_parser("set"); q.add_argument("id"); q.add_argument("--status", required=True, choices=STATUSES)
-    q.add_argument("--blocked-on")
+    q.add_argument("--priority", choices=["high", "normal", "low"])
+    q = sub.add_parser("set"); q.add_argument("id"); q.add_argument("--status", choices=STATUSES)
+    q.add_argument("--priority", choices=["high", "normal", "low"]); q.add_argument("--blocked-on")
     q = sub.add_parser("note"); q.add_argument("id"); q.add_argument("text", nargs="+")
     q = sub.add_parser("edit"); q.add_argument("id"); q.add_argument("--title"); q.add_argument("--body")
     q = sub.add_parser("done"); q.add_argument("id"); q.add_argument("--note")
@@ -615,6 +683,7 @@ def main(argv=None):
     q = sub.add_parser("move"); q.add_argument("id")
     g = q.add_mutually_exclusive_group(required=True)
     g.add_argument("--top", action="store_true"); g.add_argument("--before"); g.add_argument("--after")
+    g.add_argument("--to", choices=SECTIONS); g.add_argument("--under")
     q = sub.add_parser("now"); q.add_argument("text", nargs="+")
     sub.add_parser("render")
     sub.add_parser("validate")
@@ -627,7 +696,7 @@ def main(argv=None):
         s, parent, _, it = find(data, a.id)
         print_item(s, parent, it)
     elif a.cmd == "render":
-        Path(MD_PATH).write_text(render(normalise(data)), encoding="utf-8", newline="\n")
+        write(MD_PATH, render(normalise(data)))
         print(f"wrote {MD_PATH}")
     elif a.cmd == "validate":
         errors = validate(data)
