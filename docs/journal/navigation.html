@@ -1,0 +1,267 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A Map That Flies the Ship</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .diagram { overflow-x: auto; margin: 1.6rem 0; }
+  .diagram svg { display: block; width: 100%; min-width: 680px; height: auto; }
+  .diagram text { font-family: "IBM Plex Sans", sans-serif; fill: var(--ink); font-size: 13px; }
+  .diagram .title { font-weight: 600; }
+  .diagram .small { font-size: 11px; fill: var(--muted); }
+  .diagram .mono { font-family: "JetBrains Mono", monospace; font-size: 10px; fill: var(--muted); }
+  .diagram .num { font-family: "JetBrains Mono", monospace; font-size: 12px; fill: var(--accent); font-weight: 600; }
+  .diagram .box { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+  .diagram .box.key { stroke: var(--accent); stroke-width: 1.6; }
+  .diagram .box.warm { stroke: var(--warm); stroke-width: 1.6; }
+  .diagram .edge { stroke: var(--faint); stroke-width: 1.2; fill: none; }
+  .diagram .edge.key { stroke: var(--accent); }
+  .diagram .edge.dash { stroke-dasharray: 4 4; }
+  .diagram .head { fill: var(--faint); }
+  .diagram .head.key { fill: var(--accent); }
+  .diagram .axis { stroke: var(--faint); stroke-width: 1; }
+  .diagram .band { fill: var(--accent); fill-opacity: 0.14; stroke: var(--accent); stroke-width: 1; }
+  .diagram .fire { fill: var(--warm); fill-opacity: 0.35; stroke: var(--warm); stroke-width: 1.2; }
+  .diagram .moment { stroke: var(--ink); stroke-width: 1.4; stroke-dasharray: 3 3; }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Under the hood &middot; navigation</span>
+</nav>
+
+<header class="hero">
+  <img src="img/navigation/hero.jpg" alt="The navigation hologram centred on the moon Constant Companion, drawn as a teal sphere with the planned orbit round it in pale blue: a yellow mark for burn 2, 28.6 m/s in 8:06, with its six coloured handles, periapsis 899.8 m and apoapsis 906.4 m labelled on the path, and beside it the Flight Plan panel reading 'Captured by Constant Companion'">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Under the hood</div>
+    <h1>A Map That Flies the Ship</h1>
+    <p class="dek">The navigation station now has a hologram of the solar system with your future drawn on it. Drag the path to where you want to go, and the autopilot fires the thrusters to get you there.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>18 ms</b><span>to predict half an hour ahead, on a worker thread</span></div>
+      <div><b>0.15 m</b><span>off the prediction after two minutes in low orbit</span></div>
+      <div><b>0.001 m/s</b><span>the autopilot's burns against the plan</span></div>
+      <div><b>3</b><span>agents, building from one shared file</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Game/Navigation/Trajectory.cs</code>, <code>TrajectoryPredictorSolver.cs</code>, <code>TrajectoryPredictorRunner.cs</code> &middot; <code>NavHologram.cs</code>, <code>NavHologramLines.cs</code>, <code>NavHologramScale.cs</code> &middot; <code>NavPlan.cs</code>, <code>NavPlanner.cs</code>, <code>NavPlanSearch.cs</code>, <code>NavPlanOutcome.cs</code>, <code>NavAutopilot.cs</code> &middot; <code>Game/Multiplayer/CrewPlan.cs</code> &middot; <code>Game/Debug/TrajectoryTests.cs</code></p>
+
+    <h2>A wish list for a console</h2>
+    <p>The ship has four stations in its cabin, and until now one of them, communications, had little to do. In <a href="telescope.html">Charting the Sky</a> the cockpit learned to know only the bodies you've found. The next step was to give you something to do with them. On 3 October Majeric described it:</p>
+    <div class="said">
+      <p>&ldquo;I'm thinking of a &lsquo;holographic display&rsquo; of spheres that represent different discovered bodies in the solar system. Then a simple concentric circle marker that represents the solar plane. And a marker that indicates your ship's flight path (with a visual indication if you're going to intersect a body), with a trajectory velocity. You can rotate, zoom in and zoom out, and you can select a body. I want apogee and perigee markers&hellip; I want to adjust the flight path to capture other bodies and the auto pilot will trigger firing the thrusters to achieve that orbit.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>We settled three things before any code. The display lives at the communications station, which is renamed Navigation; the telescope station takes over the radio and the audio. Distances are drawn on a compressed, logarithmic scale, because a moon 25 km away and a planet 20 Mm away have to fit on one 36 cm display. And only charted bodies appear, so the telescope's work feeds straight into the map. Then:</p>
+    <div class="said">
+      <p>&ldquo;Build it. Throw as many agents at it as it makes sense.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>And one concrete goal to aim the whole thing at:</p>
+    <div class="said">
+      <p>&ldquo;I want to plan a transfer from Humble Abode to Constant Companion and I want to see a transfer from Humble Abode to Cyclops.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+
+    <h2>One file, three agents</h2>
+    <p>The feature splits into three natural parts: something that predicts where the ship will go, something that draws it, and something that changes the plan and flies it. The first two are big and mostly independent, so they could be built at the same time by two agents. The catch is that the hologram can't be built without a prediction to draw, and the predictor needs to know what shape of answer the hologram wants.</p>
+    <p>So before either agent started, the main session wrote one small file, <code>Trajectory.cs</code>: 140 lines, almost all of it types and doc comments. It says what a <code>Burn</code> is (a moment and a change of velocity, radial, normal and prograde round the body you're orbiting). It says what a <code>TrajectoryPoint</code> holds (time, position and velocity relative to the sun, and which body's gravity rules there). It says what a <code>Trajectory</code> carries: the points, every body's position at each point's moment, and the indices of the impact, the periapsis and the apoapsis. And it names the three things everyone would use: <code>TrajectoryPredictor.Current</code>, <code>PlannedBurns</code> and <code>Predict</code>.</p>
+    <p>That file was the contract. The predictor agent owned the maths and the tests, and its job was to make <code>Current</code> true. The hologram agent owned the display, and its job was to draw whatever <code>Current</code> said. Until the real predictor was ready, the hologram drew made-up stand-ins of the same type: a fake orbit, a fake impact. When the predictor landed, the hologram simply switched to the real thing. Neither agent touched the other's files, and they took turns at the one shared Unity editor through its lock, as every agent here must. A third agent came afterwards, once both halves worked, to build the planner and the autopilot on top.</p>
+  </div>
+
+  <figure class="wide">
+    <div class="diagram">
+      <svg viewBox="0 0 900 340" role="img" aria-label="How the work was split: the main session wrote Trajectory.cs first; two agents then worked at the same time, the predictor agent filling in Predict and Current, and the hologram agent reading Current and drawing stand-ins until the predictor was ready; a third agent afterwards built the planner and autopilot on both, writing the planned burns">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker>
+          <marker id="arrk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head key"/></marker>
+        </defs>
+
+        <text class="small" x="176" y="44" text-anchor="end">first</text>
+        <rect class="box key" x="190" y="8" width="520" height="66" rx="6"/>
+        <text class="num" x="206" y="31">0</text><text class="title" x="226" y="31">Trajectory.cs &middot; the main session, 140 lines</text>
+        <text class="mono" x="226" y="50">Burn &middot; TrajectoryPoint &middot; Trajectory</text>
+        <text class="mono" x="226" y="65">TrajectoryPredictor.Current &middot; PlannedBurns &middot; Predict()</text>
+
+        <path class="edge key" d="M330 74 L230 112" marker-end="url(#arrk)"/>
+        <path class="edge key" d="M570 74 L670 112" marker-end="url(#arrk)"/>
+
+        <text class="small" x="450" y="100" text-anchor="middle">at the same time</text>
+        <rect class="box" x="20" y="114" width="420" height="96" rx="6"/>
+        <text class="num" x="36" y="137">1</text><text class="title" x="56" y="137">The predictor</text>
+        <text class="mono" x="56" y="156">TrajectoryPredictorSolver.cs &middot; Runner.cs</text>
+        <text class="mono" x="56" y="171">TrajectoryTests.cs &middot; trajectory-tests.sh</text>
+        <text class="small" x="56" y="192">makes Current true: steps the solar system forward</text>
+
+        <rect class="box" x="460" y="114" width="420" height="96" rx="6"/>
+        <text class="num" x="476" y="137">2</text><text class="title" x="496" y="137">The hologram</text>
+        <text class="mono" x="496" y="156">NavHologram.cs &middot; NavHologramLines.cs</text>
+        <text class="mono" x="496" y="171">NavHologramScale.cs &middot; NavHologram.shader</text>
+        <text class="small" x="496" y="192">draws whatever Current says (stand-ins until it was real)</text>
+
+
+        <path class="edge" d="M230 210 L330 248" marker-end="url(#arr)"/>
+        <path class="edge" d="M670 210 L570 248" marker-end="url(#arr)"/>
+
+        <text class="small" x="450" y="240" text-anchor="middle">afterwards</text>
+        <rect class="box warm" x="190" y="250" width="520" height="80" rx="6"/>
+        <text class="num" x="206" y="273">3</text><text class="title" x="226" y="273">Planning and the autopilot</text>
+        <text class="mono" x="226" y="292">NavPlan &middot; NavPlanner &middot; NavPlanSearch &middot; NavPlanOutcome</text>
+        <text class="mono" x="226" y="307">NavAutopilot &middot; CrewPlan (multiplayer)</text>
+        <text class="small" x="226" y="323">writes PlannedBurns, draws on the hologram, flies the plan</text>
+      </svg>
+    </div>
+    <figcaption>The split. Two agents could start at once only because the shape of their meeting point was written down first.</figcaption>
+  </figure>
+
+  <figure class="wide"><img src="img/navigation/hologram-sheet.jpg" alt="Four renders of the hologram over the navigation console: the predictor's real path round Humble Abode with Pe 3.4 km and Ap 3.6 km marked; a stand-in orbit; a stand-in impact with the planet and path drawn red and the label 'IMPACT Humble Abode in 1:20'; and the display centred on the sun with Cyclops and Fair Weather"><figcaption>The hologram agent's check sheet: the real path (top left) beside the stand-ins it was built against (&ldquo;stand-in orbit&rdquo;, &ldquo;stand-in impact&rdquo;), and the view centred on the sun.</figcaption></figure>
+
+  <div class="col">
+    <p>It's worth saying why this works, since Majeric is curious how agents collaborate. An agent starts with none of the conversation, only its brief and the code. A brief that says &ldquo;build the hologram&rdquo; leaves it guessing at what the predictor will hand over; a brief that says &ldquo;draw a <code>Trajectory</code>, defined in this file&rdquo; leaves nothing to guess. The doc comments did double duty as the spec: &ldquo;relative to the sun&rdquo;, &ldquo;seconds from now&rdquo;, &ldquo;Bodies.Length entries per point&rdquo;. The one place the contract was too loose was <code>Burn.Time</code>, &ldquo;seconds from now&rdquo;, which is stale the moment you store it. The planning agent fixed that on its side: its own plan keeps each burn's moment on the game's clock, and converts it to &ldquo;seconds from now&rdquo; just before each prediction.</p>
+
+    <h2>Predicting the future</h2>
+    <p>Heliopause's solar system is deterministic: Lague's n-body simulation, every body pulling on every other, stepped at 0.01 s. So the most honest prediction is just to run the same thing forward, faster. The predictor copies the scene once on the main thread (about 0.25 ms), then works on the copy on a worker thread. First it runs the bodies' own paths over the whole half hour with big fourth-order (RK4) steps, about 125 to an orbit. Then it flies the ship through them, with a step that shrinks near a body: a low orbit gets about 200 steps a lap instead of the game's tens of thousands.</p>
+    <p>Everything is kept relative to the sun, at each point's own moment, so the game's floating origin can't disturb it. Each point records which body rules there, by Laplace's sphere of influence (capped at half way to its primary, so a twin doesn't swallow its partner). Inside a step, a shorter step from the same start finds the exact moment the ship touches a surface or turns from falling to rising: impacts, periapses and apoapses. Half an hour from low orbit round Humble Abode takes about 18 ms and makes about 675 points, refreshed every quarter of a second while someone sits at the station.</p>
+
+    <h2>The half step that bit</h2>
+    <p>The predictor's tests are simple. Put the ship in a standard low orbit round Humble Abode, predict two minutes, then let the real ship coast with nobody flying it and compare. Both are running the same physics, so they should agree to centimetres. They didn't: the low orbit drifted metres from its prediction. Worse, a 100 m/s burn worked out from the real ship's state pointed 0.006&deg; away from the same burn given to the real ship, and the two flights parted by 1.5 m in two minutes. That's small, but at 212 m/s it's the size of a timing slip, and the error grows with every orbit.</p>
+    <p>The cause was in how the game steps. Unity's physics, and Lague's simulation, use semi-implicit Euler: each step updates the velocity first, then moves the position with the new velocity. So at any moment a body's velocity belongs half a step ahead of its position. Read the two together, as if they were the same instant, and the orbit starts a few millimetres wrong, in a direction that matters. The fix brings every velocity forward by half a step of its own acceleration before using it, for the planets and for the ship alike:</p>
+<pre><code><span class="c">// TrajectoryPredictorSolver.cs, Capture: the simulation's velocities trail
+// its positions by half a step (semi-implicit Euler: velocity first, then
+// position), so each is brought forward to the positions' moment</span>
+var half = 0.5 * s.PhysicsStep;
+for (var i = 0; i &lt; n; i++)
+{
+    var a = new Vector3d();
+    for (var j = 0; j &lt; n; j++)
+    {
+        if (j == i) continue;
+        var d = s.Position[j] - s.Position[i];
+        var r2 = d.SqrMagnitude;
+        a += d * (s.Mu[j] / (r2 * Math.Sqrt(r2)));
+    }
+
+    s.Velocity[i] += a * half;
+}</code></pre>
+    <p>After it, the low orbit is 0.15 m off after two minutes, deep space 0.73 m, and the planned burn and the real one agree to 0.0000&deg; and 0.08 m. The lesson is one we'll meet again: when two systems disagree by a tiny, steady amount, check that they mean the same moment by &ldquo;now&rdquo;.</p>
+
+    <h2>An orrery over the console</h2>
+    <p>The hologram floats 0.6 m in front of the navigator, 36 cm across. It's centred on the body the ship is flying round, with rings in the solar plane at round distances. The solar plane isn't a fixed axis: it's the average plane of the planets' orbits, worked out from their summed angular momentum, per unit of mass so the gas giants don't outvote the rest. Bodies are spheres, enlarged by the log of their size, as orreries draw them. The path is drawn with the speed at points along it, the periapsis and apoapsis marked &ldquo;Pe&rdquo; and &ldquo;Ap&rdquo; with their heights and times, and turns red, with the body, when the flight would hit something.</p>
+    <p>The scale is the part that makes it readable. Distances from the centre body's surface are even close in, then bend into a logarithm out to the display's edge, so the moon and the next planet both fit. The surface is measured from rather than the centre, so a ship in a low orbit is always drawn outside its planet, never inside it:</p>
+<pre><code><span class="c">// NavHologramScale.cs: a distance from the centre body's centre (m)
+// to its radius in the display (m); the knee is the edge's range / 200</span>
+if (distance &lt;= FocusRadius) return FocusDrawn * (float)(distance / FocusRadius);
+return FocusDrawn + (Radius - FocusDrawn)
+    * (float)(System.Math.Log(1 + (distance - FocusRadius) / _knee) / _outer);</code></pre>
+    <p>Seated at the station, the mouse moves a pointer: drag to turn the display, the wheel to zoom, click to select a body and see its distance, double-click to centre on it. The lines are one mesh whose shader pushes each line's two edges apart square to the camera, so they keep their width from any angle as the display turns, without being rebuilt.</p>
+  </div>
+
+  <div class="pair wide">
+    <figure><img src="img/navigation/hologram-real.jpg" alt="The hologram centred on Humble Abode, edge 36.0 km: a pale blue orbit round the teal planet, Pe 3.4 km in 2:35 and Ap 3.6 km in 37 s marked, speeds of 212 to 213 m/s along it, and the ship at 212 m/s"><figcaption>Low orbit round Humble Abode: the periapsis and apoapsis are only 200 m apart.</figcaption></figure>
+    <figure><img src="img/navigation/hologram-impact.jpg" alt="The hologram with the planet and the path drawn red, the path curving into Humble Abode, and the label 'IMPACT Humble Abode in 1:20'"><figcaption>Slowed down, the same orbit meets the sea in 1 min 20 s, and says so.</figcaption></figure>
+  </div>
+
+
+  <div class="col">
+    <figure><img src="img/navigation/hologram-sun.jpg" alt="The hologram centred on the orange sun, edge 2.79 Mm, rings at 100 km and 1 Mm from its surface, Cyclops and the ship near it top left, and Fair Weather lower right"><figcaption>Double-click the sun and Cyclops and Fair Weather both fit: 2.79 Mm to the edge.</figcaption></figure>
+    <p>Agents can't move a real mouse, so the controls were built to be driven from code too (<code>PointAt</code>, <code>Click</code>), and the real thing was left for Majeric to try. The first report came back quickly:</p>
+    <div class="said">
+      <p>&ldquo;Moving around the mouse is very sluggish.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>The pointer had been scaled by the camera's look sensitivity, which is tuned for turning your head, not for pointing at things. It now moves one to one, like a desktop cursor. It's the kind of bug no test written by an agent would find, and the kind a player finds in seconds.</p>
+
+    <h2>Drawing a flight plan</h2>
+    <p>The planning agent's job was the second half of Majeric's wish: &ldquo;adjust the flight path&rdquo;. Click the path and a burn appears there, a yellow diamond. Drag the diamond along the path to move it in time. Drag one of its six handles (prograde and retrograde, normal and anti-normal, radial out and in) to change it, with Shift for fine changes. The path drawn is always the planned one, so it bends as you drag. A panel beside the display reads out the selected burn, where the plan ends up (&ldquo;Captured by Constant Companion&rdquo;, &ldquo;IMPACT&rdquo;, &ldquo;Escapes&rdquo;), its periapsis and apoapsis, and the closest approach to whatever body you've selected.</p>
+    <p>Doing a whole transfer by hand is hard, so the panel has helpers. &ldquo;Plan a transfer&rdquo; searches for the burn that brings the ship past the selected body at a chosen height. It tries a few hundred plans against the predictor itself, in parallel, on one copy of the scene, then refines round the best, which takes a second or two. &ldquo;Capture round&rdquo; then adds a circularising burn at the periapsis by the body the plan passes. There are also buttons to circularise at the final periapsis or apoapsis, clear the plan, and engage the autopilot. In multiplayer, the navigator may not be the pilot, so <code>CrewPlan</code> keeps everyone's plan the same and hands it to whoever is flying.</p>
+
+    <h2>An autopilot that keeps to the plan</h2>
+    <p>A planned burn is instant: a change of velocity at a moment. A real ship has finite thrust, so the autopilot has to stand in for that instant with a few seconds of firing. About ten seconds before the burn it turns the ship to face the burn's direction, worked out by a short prediction up to that moment. Then it fires plain thrust, centred on the burn's moment, so half the firing comes before and half after. A finite burn centred like that lands where the instant one would, to first order. It counts what it has delivered from the thrust it applied, and stops on the planned change of velocity, not on a clock. In the tests that comes to within 0.001 m/s.</p>
+<pre><code><span class="c">// NavAutopilot.cs: the firing starts half the burn's length before its moment</span>
+var thrust = Mathf.Max(_ship.thrustStrength, 1e-3f);
+var start = burn.At - 0.5 * size / thrust;</code></pre>
+  </div>
+
+  <figure class="wide">
+    <div class="diagram">
+      <svg viewBox="0 0 900 170" role="img" aria-label="A planned burn on a timeline: about ten seconds before it the ship turns to the burn's direction; the firing is centred on the burn's moment, half before and half after, and stops when the planned change of velocity has been delivered">
+        <defs>
+          <marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker>
+        </defs>
+        <path class="axis" d="M40 110 L860 110" marker-end="url(#arr2)"/>
+        <text class="small" x="840" y="132">time</text>
+        <rect class="band" x="200" y="74" width="380" height="36"/>
+        <text x="390" y="97" text-anchor="middle">turn to the burn's direction (30&deg;/s), re-aimed until firing</text>
+        <rect class="fire" x="580" y="74" width="160" height="36"/>
+        <text x="660" y="97" text-anchor="middle">fire: plain thrust</text>
+        <path class="moment" d="M660 40 L660 72 M660 112 L660 130"/>
+        <text class="title" x="660" y="32" text-anchor="middle">the burn's moment</text>
+        <text class="small" x="200" y="150">about 10 s before the firing</text>
+        <text class="small" x="580" y="150">&frac12; &Delta;v / thrust before</text>
+        <text class="small" x="744" y="150">stops on delivered &Delta;v</text>
+        <path class="edge" d="M580 60 L580 72"/><path class="edge" d="M740 60 L740 72"/>
+        <path class="edge" d="M584 64 L656 64" marker-end="url(#arr2)"/><path class="edge" d="M736 64 L664 64" marker-end="url(#arr2)"/>
+      </svg>
+    </div>
+    <figcaption>One planned burn as the autopilot flies it: centred on its moment, ended by what it has delivered.</figcaption>
+  </figure>
+
+  <div class="col">
+    <p>&ldquo;Plain thrust&rdquo; is a deliberate choice. The ship's other autopilot, the G key that flies you to a locked body, boosts its thrust with distance from the nearest surface. Majeric is clear that's a gameplay reward: it's faster than flying by hand, and it should be. But a boost that changes with height would make every planned orbit come out slightly wrong. So the burn autopilot flies exactly the thrust the ship has, and the plan stays exact.</p>
+
+    <h2>Humble Abode to Constant Companion</h2>
+    <p>Constant Companion is Humble Abode's moon, 25 km out and 1.5 km in radius. From the standard low orbit, the transfer helper found a 49.2 m/s prograde burn that passes the moon 900 m up. On its own, the panel is blunt about where that ends: the ship swings past the moon and comes back down, &ldquo;IMPACT Humble Abode in 29:45&rdquo;. Add the capture, a 28.6 m/s retrograde burn at the periapsis by the moon, and it reads &ldquo;Captured by Constant Companion&rdquo;, Pe 899.8 m, Ap 906 m.</p>
+  </div>
+
+  <div class="pair wide">
+    <figure><img src="img/navigation/cc-transfer.jpg" alt="The hologram centred on Humble Abode, drawn red: burn 1, 49.2 m/s in 4:01, on the low orbit, the path stretching out to Constant Companion 20.9 km away and back, ending in 'IMPACT Humble Abode in 14:40'; the panel reads 'IMPACT Humble Abode in 29:45' and 'Passes Constant Companion 900.0 m up in 8:47'"><figcaption>The transfer alone: past the moon at 900 m, and back into the planet.</figcaption></figure>
+    <figure><img src="img/navigation/cc-capture.jpg" alt="The same view with a second burn, 28.6 m/s in 8:38, at the far side of the path by Constant Companion, Ap 906.1 m and Pe 899.8 m marked there; Humble Abode is teal again and the panel reads 'Captured by Constant Companion'"><figcaption>With the capture burn added: the planet turns teal again.</figcaption></figure>
+  </div>
+
+  <div class="col">
+    <p>Getting there took two discoveries. The first was which way round to arrive. The helper's first captures passed the moon going the same way the moon goes round the planet, prograde, which is the natural choice and the cheaper one. In the tests they didn't last: they hit the moon, or were thrown out of its orbit within minutes. At that distance Humble Abode's pull is about 7% of the moon's, which is a lot for an orbit to shrug off. It's a known effect in real moons' systems too: near the edge of a moon's reach, retrograde orbits last where prograde ones are pulled apart, since the planet's tug on a prograde orbit keeps pace with it and builds up. Tried here, the retrograde captures held. So the helper now only counts passes that would leave the ship going retrograde round the moon.</p>
+    <p>The second was that the first burn never lands exactly where planned. Fly the transfer to within a thousandth of a metre per second and the ship still arrives at the moon a little off, partly because a finite burn matches the instant one only to first order. A capture burn worked out minutes earlier then circularises an orbit the ship isn't quite on. The orbit it made was 72 m from the planned one. So a circularising burn is now re-aimed half a minute before its turn starts: the autopilot predicts the flight as actually flown, moves the burn to the nearest periapsis of that, and works it out again. After that, the orbit round the moon came out 12 m from the planned periapsis and 23 m from the planned apoapsis.</p>
+
+    <h2>Humble Abode to Cyclops</h2>
+    <p>Cyclops is the next planet out, twice as far from the sun. Getting there is a different kind of problem: you leave Humble Abode altogether. The helper times an escape burn in the parking orbit to set the direction the ship leaves in, tries speeds from Hohmann's escape speed up to four times it (a faster transfer makes up for a planet that isn't where Hohmann would like it), and adds a little normal burn for the planes. In one run it found 311 m/s, about 9.4 s of thrust, arriving in 57 minutes and passing 9 km above Cyclops. In another, with the planets elsewhere, it found 132 m/s and a trip of 4 h 20 min. The prediction has to reach hours ahead for that, so a plan can ask the predictor to look further than its usual half hour.</p>
+  </div>
+
+  <div class="pair wide">
+    <figure><img src="img/navigation/cyclops-transfer-at.jpg" alt="The hologram centred on Cyclops, edge 1.30 Mm: the ship's path curving in from the right to pass the teal planet at Pe 9.0 km in 56:35; the panel reads burn 1, prograde +311.2 m/s, normal -3.1 m/s, 9.4 s of thrust, and 'Flies past Cyclops'"><figcaption>The departure: 311 m/s, and Cyclops passed 9 km up in 57 minutes.</figcaption></figure>
+    <figure><img src="img/navigation/cyclops-capture.jpg" alt="The same view with a second burn of 224.3 m/s in 56:10 at the periapsis, and a closed orbit round Cyclops with Pe 8.9 km and Ap 9.0 km; the panel reads 'Captured by Cyclops'"><figcaption>&ldquo;Capture round Cyclops&rdquo; adds 224 m/s at the periapsis: an orbit 9 km up.</figcaption></figure>
+  </div>
+
+  <div class="col">
+    <p>The autopilot flew the departure, and a fresh prediction from the real ship afterwards still met Cyclops, passing within 0.34 km of the planned pass. The tests stopped there rather than flying the hour to Cyclops and its capture.</p>
+
+    <h2>What's left</h2>
+    <p>Eight tests cover it now (<code>bash tools/trajectory-tests.sh</code>): the low orbit, the matched burn, deep space, the refresh's cost, the autopilot flying prograde and mixed burns, the Constant Companion capture and the Cyclops departure. What they can't cover is how it feels, and that's Majeric's to judge with a real mouse.</p>
+    <p>Majeric also wondered whether flying it partly by hand would be more fun than watching the autopilot: &ldquo;yeah, way points&rdquo;. So a flight director is on the to-do list, where the planned burns become waypoints for the pilot to fly. Smaller rough edges: impacts are found at the sea, not the terrain, so a crash on Humble Abode is predicted a moment late; each refresh makes about 0.6 MB of garbage; and the apsides of a near-circular orbit are real but jumpy as markers.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>Write the meeting point first. A small file of types and doc comments let two agents build both halves at once, and the stand-ins let one test against the other before it existed.</li>
+      <li>A deterministic world is its own best predictor: run it forward, faster.</li>
+      <li>Semi-implicit Euler keeps velocity half a step ahead of position. Bring it to the same moment before using the two together.</li>
+      <li>A log scale measured from the surface fits a moon and a planet in one display, and keeps a low orbit outside its planet.</li>
+      <li>Burns centred on their moment and stopped on what they've delivered land where the plan said.</li>
+      <li>Aim the last burn again from the flight as flown: the burns before it never land exactly.</li>
+      <li>Close to a small moon, arrive retrograde: the planet's tide then cancels instead of adding up.</li>
+      <li>Some bugs only a hand on a mouse can find. Ask the player.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="crew.html"><small>Previous</small>A Crew of Four, Built</a>
+      <a class="next" href="glow.html"><small>Next</small>Brighter Than the Sun</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>

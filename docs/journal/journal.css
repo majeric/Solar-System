@@ -235,6 +235,14 @@ pre code { background: none; padding: 0; font-size: inherit; color: inherit; }
 pre .c { color: var(--code-comment); }
 
 /* Live demos */
+/* The tutorial layer (Majeric, 2026-10-03): "Build it yourself" sections that teach a feature step by step, inside an
+   article. A numbered h3 per step; see the write-tutorial skill. */
+.tutorial { background: var(--callout); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 12px; padding: 6px 24px 22px; margin: 3rem 0; }
+.tutorial > .eyebrow { margin-top: 18px; }
+.tutorial > h2 { margin-top: 0.3rem; }
+.tutorial h3 .n { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; margin-right: 0.55em; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: 0.8em; vertical-align: 0.1em; }
+.tutorial .demo { box-shadow: none; }
+
 .demo { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin: 2rem 0; box-shadow: var(--shadow); }
 .demo h3 { margin-top: 0; }
 .demo canvas { display: block; width: 100%; max-width: 100%; border-radius: 8px; background: var(--code-bg); }

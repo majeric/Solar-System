@@ -1,0 +1,504 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Taking the Controls</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .diagram { overflow-x: auto; margin: 1.6rem 0; }
+  .diagram svg { display: block; width: 100%; min-width: 680px; height: auto; }
+  .diagram text { font-family: "IBM Plex Sans", sans-serif; fill: var(--ink); font-size: 13px; }
+  .diagram .title { font-weight: 600; }
+  .diagram .small { font-size: 11px; fill: var(--muted); }
+  .diagram .mono { font-family: "JetBrains Mono", monospace; font-size: 10px; fill: var(--muted); }
+  .diagram .box { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+  .diagram .box.key { stroke: var(--accent); stroke-width: 1.6; }
+  .diagram .box.warm { stroke: var(--warm); stroke-width: 1.6; }
+  .diagram .edge { stroke: var(--faint); stroke-width: 1.2; fill: none; }
+  .diagram .head { fill: var(--faint); }
+  .diagram .bad { fill: var(--warm); font-weight: 600; }
+  .diagram .good { fill: var(--accent); font-weight: 600; }
+  figure.narrow img { max-width: 460px; margin-inline: auto; display: block; }
+  figure.narrow figcaption { text-align: center; }
+  .nb-steps { margin-top: 10px; }
+  .nb-check { display: flex !important; align-items: center; gap: 8px; color: var(--ink) !important; }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Under the hood &middot; flying the autopilot</span>
+</nav>
+
+<header class="hero">
+  <img src="img/autopilot/hero.jpg" alt="The pilot's view in low orbit over Humble Abode: the blue sea and green land curving away under white cloud, the Targets and Flight panels on the left, and at the lower right the new nav ball, a see-through teal sphere with a grid of pitch and heading lines, the yellow prograde marker near its top, the orange ship's nose mark in the middle, a magenta normal marker on its right edge and the cyan radial-in marker below, under a label reading '212 m/s round Humble Abode, heading 248, pitch -49'">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Under the hood</div>
+    <h1>Taking the Controls</h1>
+    <p class="dek">The navigation autopilot worked in every test. Then Majeric sat down to fly with it: the controls were hard to find, a button did nothing, and the ship needed a nav ball. By the evening there was one autopilot, not two.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>0</b><span>clicks in the eight trajectory tests, all passing</span></div>
+      <div><b>3</b><span>scenes the old G autopilot was taken out of</span></div>
+      <div><b>2</b><span>seats with a nav ball: the pilot's and the navigator's</span></div>
+      <div><b>1</b><span>autopilot left, after the old G autopilot went</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Game/Navigation/NavPlanner.cs</code> &middot; <code>NavBall.cs</code> (new) &middot; <code>NavAutopilot.cs</code> &middot; <code>Game/Controllers/Ship.cs</code> &middot; <code>Game/Controllers/Autopilot.cs</code> (removed)</p>
+
+    <h2>Flying it like KSP</h2>
+    <p><a href="navigation.html">A Map That Flies the Ship</a> told how the navigation hologram, its predictor, the burn planner and the autopilot were built, by three agents and tested by eight trajectory tests. That was the builders' view. On 3 October Majeric sat down at the console to fly with it, and came at it the way anyone who has played Kerbal Space Program would:</p>
+    <div class="said">
+      <p>&ldquo;When I play KSP, and I want to circularize my orbit, I fire the engines in a certain direction and I watch my predicted orbital path go from intersecting earth to circularizing. I can't figure out what controls you created.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>The controls were all there. They just weren't discoverable, and that's a fair complaint about anything built mostly by agents who drive it from code. So the first job of the day was writing them down, step by step.</p>
+    <p>It also showed why the KSP way doesn't work here yet. The predicted path is drawn only at the navigation station, seat 3. The engines fire only from the pilot's seat, seat 1. One person can't sit in both, so firing the engines and watching the path bend at the same time needs two players. &ldquo;Fly by hand and watch the path change&rdquo; went on the to-do list. For now, the way to change an orbit is to plan it:</p>
+    <ul>
+      <li>At the navigation station the mouse moves a pointer. Drag to turn the display, the wheel to zoom, click to select a body, double-click to centre on it.</li>
+      <li>The Flight Plan panel has <b>Circularise at Pe</b> and <b>Circularise at Ap</b> buttons, which add the burn for you.</li>
+      <li>Or click the path to add a burn there. Drag its six handles (prograde and retrograde, normal and anti-normal, radial out and in; Shift for fine changes) and the path redraws as you drag. Drag the burn's mark to move it in time; Delete removes it.</li>
+      <li><b>Engage autopilot</b> flies the plan: it turns the ship about ten seconds before each burn, fires centred on the burn's moment, and stops when the planned change of velocity has been delivered.</li>
+    </ul>
+  </div>
+
+  <figure class="wide"><img src="img/autopilot/navigator.jpg" alt="The navigation station: the hologram over the dark console, centred on Humble Abode with an edge of 36.0 km, the ship's near-circular orbit in pale blue with Pe 3.4 km in 2:31 and Ap 3.6 km in 33 s marked, Constant Companion to the right, and the hints 'Drag: turn, Wheel: zoom, Click: select, Double-click: centre on it, Click the flight path: plan a burn there' beneath; top right the Flight Plan panel reads 'No burns planned. Click the flight path to add one. On this course: Orbit round Humble Abode, Pe 3.4 km, Ap 3.6 km' with the buttons Circularise at Pe and Circularise at Ap; lower right is the first nav ball, opaque, sky blue above and brown below"><figcaption>The navigation station, with the controls written under the display and the two Circularise buttons in the Flight Plan panel. Lower right, the nav ball's first look, before it was made holographic.</figcaption></figure>
+
+  <div class="col">
+    <h2>The button that didn't</h2>
+    <p>With the instructions in hand, Majeric tried step two:</p>
+    <div class="said">
+      <p>&ldquo;Circularizing the orbit, I try #2 and that doesn't work.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>The first guess was the obvious one. Majeric's path at the time ended in an IMPACT, and the panel hid both Circularise buttons on an impact course. That was a real flaw: on a course that hits the planet, the apoapsis before the impact is exactly where you'd circularise to get out of it. So Circularise at Ap now shows on an impact course. Circularise at Pe stays hidden then, because the periapsis is underground. But it wasn't the bug. Majeric put the question plainly:</p>
+    <div class="said">
+      <p>&ldquo;If Pe and Ap exist, shouldn't the &lsquo;circularize&rsquo; button just add a burn to the plan?&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>And then, on a course with both buttons showing:</p>
+    <div class="said">
+      <p>&ldquo;I am pressing the circularize button now.. and it's not creating a plan. Clearly a bug.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>The button was drawn, it lit up, and pressing it did nothing. The cause was in how the planner decides that a button has been clicked. The panel is immediate mode: it's rebuilt from scratch every frame, and each button is recorded as a rectangle and an action to run. On the press, the planner remembered the action under the pointer. On the release, it ran a button only if that button's action was the same delegate as the one pressed.</p>
+    <p>For most buttons that holds. Engage autopilot and Clear plan are lambdas that capture nothing, and the C# compiler caches a lambda like that as a single delegate, so it's the same object every frame. But Circularise, Capture and Plan a transfer need to know about the current prediction, so their lambdas capture it. A capturing lambda is a new delegate each time it's made, and the panel made them every frame. By the time the mouse came up, a frame or more later, the button's action was a different object from the one pressed, the comparison never matched, and nothing ran.</p>
+  </div>
+
+  <figure class="wide">
+    <div class="diagram">
+      <svg viewBox="0 0 900 270" role="img" aria-label="Why three buttons did nothing. Circularise at Pe's action is a lambda that captures the prediction, so each frame makes a new delegate: number 1 on the frame of the press, number 2 between, number 3 on the release; number 1 is not number 3, so nothing happens. Engage autopilot's lambda captures nothing, so the compiler caches it and every frame has the same delegate; it matches and engages. The fix finds the button whose rectangle holds both the press and the release.">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker>
+        </defs>
+
+        <text class="small" x="335" y="30" text-anchor="middle">frame of the press</text>
+        <text class="small" x="485" y="30" text-anchor="middle">a frame between</text>
+        <text class="small" x="635" y="30" text-anchor="middle">frame of the release</text>
+        <text class="small" x="800" y="30" text-anchor="middle">pressed = released?</text>
+
+        <text class="title" x="20" y="72">Circularise at Pe</text>
+        <text class="mono" x="20" y="90">() =&gt; Circularise(path, ...)</text>
+        <text class="small" x="20" y="106">captures the prediction</text>
+        <rect class="box warm" x="270" y="56" width="130" height="44" rx="6"/><text x="335" y="83" text-anchor="middle">delegate #1</text>
+        <rect class="box warm" x="420" y="56" width="130" height="44" rx="6"/><text x="485" y="83" text-anchor="middle">delegate #2</text>
+        <rect class="box warm" x="570" y="56" width="130" height="44" rx="6"/><text x="635" y="83" text-anchor="middle">delegate #3</text>
+        <path class="edge" d="M400 78 L418 78" marker-end="url(#arr)"/><path class="edge" d="M550 78 L568 78" marker-end="url(#arr)"/><path class="edge" d="M700 78 L728 78" marker-end="url(#arr)"/>
+        <text class="bad" x="800" y="75" text-anchor="middle">#1 &ne; #3</text>
+        <text class="small" x="800" y="93" text-anchor="middle">nothing happens</text>
+
+        <text class="title" x="20" y="162">Engage autopilot</text>
+        <text class="mono" x="20" y="180">() =&gt; Engage()</text>
+        <text class="small" x="20" y="196">captures nothing: cached</text>
+        <rect class="box key" x="270" y="146" width="130" height="44" rx="6"/><text x="335" y="173" text-anchor="middle">delegate #1</text>
+        <rect class="box key" x="420" y="146" width="130" height="44" rx="6"/><text x="485" y="173" text-anchor="middle">delegate #1</text>
+        <rect class="box key" x="570" y="146" width="130" height="44" rx="6"/><text x="635" y="173" text-anchor="middle">delegate #1</text>
+        <path class="edge" d="M400 168 L418 168" marker-end="url(#arr)"/><path class="edge" d="M550 168 L568 168" marker-end="url(#arr)"/><path class="edge" d="M700 168 L728 168" marker-end="url(#arr)"/>
+        <text class="good" x="800" y="165" text-anchor="middle">#1 = #1</text>
+        <text class="small" x="800" y="183" text-anchor="middle">engages</text>
+
+        <path class="edge" d="M20 222 L880 222"/>
+        <text x="20" y="250">The fix: ask which button's rectangle holds both the press and the release, not which object its action is.</text>
+      </svg>
+    </div>
+    <figcaption>The same test, two outcomes. A lambda that captures something is a new object every time the panel is drawn.</figcaption>
+  </figure>
+
+  <div class="col">
+    <p>The fix matches the button by where it was pressed and let go, which is what a button means to the person pressing it anyway:</p>
+<pre><code><span class="c">// NavPlanner.cs, on release</span>
+foreach (var (rect, action) in _buttons)
+{
+    <span class="c">// The button pressed, by where it is: its action is a new delegate each frame
+    // (a lambda capturing the path, as Circularise's do), so comparing delegates
+    // never matched and those buttons did nothing</span>
+    if (rect.Contains(_pressAt) &amp;&amp; rect.Contains(pointer))
+    {
+        action();
+        break;
+    }
+}</code></pre>
+    <p>The uncomfortable part is that all eight trajectory tests were passing the whole time, including the ones that circularise orbits round Constant Companion and Cyclops. They drove the planner by calling its methods directly. None of them ever clicked a button, so the path from a mouse press to a plan was never tested at all. A button that worked in every test did nothing in the player's hand. It's the same lesson as the sluggish pointer in the last article, from a different direction: the tests checked that the planner could do the thing, not that a person could make it.</p>
+
+    <h2>A nav ball</h2>
+    <p>With a working plan, the next thing missing was obvious to anyone who has flown in KSP:</p>
+    <div class="said">
+      <p>&ldquo;Can you create a nav ball for my ship? it should be viewable by the pilot and the navigator. Maybe they should each have one.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>The nav ball (<code>NavBall.cs</code>, new) is drawn on the HUD, only for whoever sits in the pilot's or the navigator's seat. As in KSP, its centre is the ship's nose and its top the ship's top: the ball turns, the ship doesn't. Sky and ground are worked out against the body pulling hardest, with the horizon, lines of pitch every 30 degrees, and headings from that body's north, which is its spin axis.</p>
+    <p>On it sit the markers: prograde and retrograde in yellow, normal and anti-normal in magenta, radial out and in in cyan, and the next planned burn in blue. They use the same axes the planner's burns are measured in (<code>TrajectoryPredictor.BurnAxes</code>), so a burn's prograde handle on the hologram and the prograde marker on the ball always agree. Point the nose at the blue marker and you're facing the burn. One honest approximation: the burn marker uses the flight's directions as they are now, not as they will be at the burn's moment, so it drifts a little from where the autopilot will point when the time comes.</p>
+    <p>The ball's fill is drawn row by row. For each row of pixels across the disc, the code walks along it and splits the row where the sphere's point turns from facing away from the body (sky) to facing it (ground), filling each run in its colour. The horizon and grid lines are curves drawn over the top.</p>
+    <p>The first version was opaque, sky blue above and brown below, like KSP's (it's in the navigation station's picture above). Then:</p>
+    <div class="said">
+      <p>&ldquo;Can you give the nav ball a holographic look like the autopilot controls.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>So it took the hologram's teal and cyan, became see-through, and gained faint scan lines drifting upwards, as on the hologram's shader. Over a bright planet the see-through ball all but vanished, so it got a dark, see-through backing like the hologram's panels have. Last, its place:</p>
+    <div class="said">
+      <p>&ldquo;I think I would prefer the nav ball for the pilot to be in the lower right&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>Both seats now show it at the lower right, where it's clear of the hologram at the navigation station. If you'd like to build one yourself, <a href="#build-a-nav-ball">the steps are below</a>, with a live copy to play with.</p>
+    <figure class="narrow"><img src="img/autopilot/navball.jpg" alt="Close-up of the holographic nav ball over the planet: a dark see-through teal sphere with faint horizontal scan lines, a grid of pitch and heading lines and the bright horizon near its top, W marked on the horizon, the yellow prograde marker at the top, the orange nose mark in the centre, a magenta normal triangle on the right edge and the cyan radial-in marker near the bottom"><figcaption>The holographic look at the pilot's seat: scan lines, the dark backing, and the flight's markers. The whole view is at the top of the page.</figcaption></figure>
+
+    <section class="tutorial" id="build-a-nav-ball">
+      <div class="eyebrow">Build it yourself</div>
+      <h2>A nav ball in six steps</h2>
+      <p>If you'd like one for your own game, here is how ours works, with the real code from <code>NavBall.cs</code> (trimmed, not rewritten). It's written for C# developers who know Unity but haven't drawn an instrument like this before. There are no shaders and no meshes: the whole ball is flat rectangles and lines on the HUD's canvas, worked out fresh each frame. You can stop after any step and have something that works.</p>
+      <p><strong>The idea in one sentence:</strong> a nav ball is a sphere of directions seen from inside the ship, so every direction in space (up, north, prograde) becomes a point on a disc, and the disc's centre is wherever the nose points.</p>
+
+      <h3><span class="n">1</span>Put every direction in the ship's own frame</h3>
+      <p>The ball doesn't turn with the world; the world turns round the ship. So the first job is to take a direction in world space and ask what it looks like from the cockpit. That's <code>Quaternion.Inverse(shipRotation) * direction</code>, the same thing <code>transform.InverseTransformDirection</code> does. In the result, <code>x</code> is how far right of the nose it is, <code>y</code> how far above, and <code>z</code> how far ahead.</p>
+      <p>Drop <code>z</code> and you have the point on the disc: <code>(x, y)</code> times the ball's radius. This is an <strong>orthographic projection</strong>, the view of a globe from far away, where things near the rim get squashed. Anything with <code>z</code> below zero is behind you, on the far side of the ball, and isn't drawn.</p>
+<pre><code><span class="c">/// A world direction on the ball, if it's on the side facing us</span>
+private bool Project(Vector3 direction, out Vector2 at, float front = 0)
+{
+    var local = _toShip * direction;     <span class="c">// _toShip = Quaternion.Inverse(rotation)</span>
+    at = _centre + new Vector2(local.x, local.y) * radius;
+    return local.z &gt;= front;
+}</code></pre>
+      <figure class="wide">
+        <div class="diagram">
+          <svg viewBox="0 0 900 230" role="img" aria-label="Side view of the projection: the ship's nose points right at the centre of a circle; a direction above the nose lands on the disc at its height, and a direction behind the ship has negative z and is hidden">
+            <defs><marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker></defs>
+            <circle class="box" cx="200" cy="115" r="90"/>
+            <path class="edge" d="M200 115 L330 115" marker-end="url(#arr2)"/><text class="small" x="336" y="119">nose: z</text>
+            <path class="edge" d="M200 115 L200 15" marker-end="url(#arr2)"/><text class="small" x="208" y="20">ship's top: y</text>
+            <path class="edge" style="stroke: var(--accent); stroke-width: 1.8" d="M200 115 L264 51"/><circle cx="264" cy="51" r="5" style="fill: var(--accent)"/>
+            <text class="good" x="272" y="46">a direction ahead (z &gt; 0): drawn</text>
+            <path class="edge" style="stroke: var(--warm); stroke-width: 1.8" d="M200 115 L136 51"/><circle cx="136" cy="51" r="5" style="fill: var(--warm)"/>
+            <text class="bad" x="20" y="36">behind (z &lt; 0): hidden</text>
+            <path class="edge" d="M264 51 L470 51" style="stroke-dasharray: 4 4"/>
+            <text class="title" x="480" y="30">What the pilot sees: the disc, face on</text>
+            <circle class="box key" cx="640" cy="125" r="80"/>
+            <circle cx="640" cy="69" r="5" style="fill: var(--accent)"/><text class="small" x="652" y="66">its height on the disc is its y</text>
+            <path class="edge" d="M626 125 L654 125"/><path class="edge" d="M640 111 L640 139"/><text class="small" x="652" y="140">the nose, always the centre</text>
+          </svg>
+        </div>
+        <figcaption>Left, from the side: a direction's <code>z</code> says whether it's in front of the ship. Right, what's drawn: its <code>x</code> and <code>y</code>, scaled by the ball's radius.</figcaption>
+      </figure>
+      <div class="callout"><strong>The one rule that matters:</strong> work out every direction in world space, then put it through <code>Project</code>. Never build the ball's picture by rotating the picture; rotate the directions into the ship's frame, and the picture follows.</div>
+
+      <h3><span class="n">2</span>Decide which way is up, and where north is</h3>
+      <p>Up is away from whatever you're flying round. With several bodies about, we take the one pulling hardest, which is mass over distance squared (gravity's own rule, without the constant):</p>
+<pre><code>var pull = body.Mass / Mathf.Max((body.Position - at).sqrMagnitude, 1);</code></pre>
+      <p>Then three directions make the horizon's frame. Up points from the body's centre to the ship. North is the body's spin axis, flattened onto the horizon with <code>Vector3.ProjectOnPlane</code>. East is square to both:</p>
+<pre><code>var up = (position - body.Position).normalized;
+var north = Vector3.ProjectOnPlane(axis, up);   <span class="c">// axis: the body's spin</span>
+north.Normalize();
+var east = Vector3.Cross(up, north);</code></pre>
+      <p>Two gotchas. Unity is <strong>left-handed</strong>: <code>Cross(up, north)</code> gives east here, where a right-handed maths book would give west, so check your east against a compass label before trusting it. And over the poles the spin axis lines up with up, so <code>ProjectOnPlane</code> returns almost nothing; ours falls back to another of the body's axes when that happens.</p>
+
+      <h3><span class="n">3</span>Paint the sky and the ground</h3>
+      <p>Each point on the visible half of the ball is a direction; it's sky if that direction points away from the body. On the disc, a point at <code>(x, y)</code> (each from -1 to 1) sits on the sphere at depth <code>z = &radic;(1 - x&sup2; - y&sup2;)</code>, which is just Pythagoras on a ball of radius 1. Turn that back into world space and test it against up:</p>
+<pre><code>private static bool Sky(Quaternion rotation, Vector3 up, float x, float y)
+{
+    var z = Mathf.Sqrt(Mathf.Max(0, 1 - x * x - y * y));
+    return Vector3.Dot(rotation * new Vector3(x, y, z), up) &gt;= 0;
+}</code></pre>
+      <p>Our HUD canvas draws rectangles and lines, not curved shapes, so the ball is painted in thin horizontal rows. Each row walks from left to right in 48 samples and starts a new rectangle wherever sky turns to ground:</p>
+<pre><code>for (var j = 0; j &lt; Rows; j++)                     <span class="c">// Rows = 110</span>
+{
+    var y = -1 + (j + 0.5f) * 2 / Rows;
+    var half = Mathf.Sqrt(1 - y * y);              <span class="c">// the row's half-width on the disc</span>
+    var from = -half;
+    var isSky = Sky(rotation, up, from, y);
+    for (var k = 1; k &lt;= Samples; k++)
+    {
+        var x = -half + 2 * half * k / Samples;
+        var nowSky = k &lt; Samples ? Sky(rotation, up, x, y) : !isSky;
+        if (nowSky == isSky) continue;
+        var to = k &lt; Samples ? x - half / Samples : half;
+        _canvas.Fill(new Rect(_centre.x + from * radius, _centre.y + y * radius - rowHeight * 0.5f,
+            (to - from) * radius, rowHeight + 0.6f), isSky ? sky : ground);
+        from = to;
+        isSky = nowSky;
+    }
+}</code></pre>
+      <p>The last sample pretends the colour changes (<code>!isSky</code>) so the row's final stretch is always filled. Each rectangle is 0.6 pixels taller than its row so neighbours overlap and no hairline gaps show between them.</p>
+
+      <h3><span class="n">4</span>Draw lines on the sphere</h3>
+      <p>The horizon, the pitch lines and the heading lines are all circles on the sphere. Describe each as directions, then draw it as a chain of short lines. Two helpers make any direction from a heading and a pitch, both in degrees:</p>
+<pre><code>Vector3 Heading(float degrees) =&gt; north * Mathf.Cos(degrees * Mathf.Deg2Rad) + east * Mathf.Sin(degrees * Mathf.Deg2Rad);
+Vector3 Direction(float heading, float pitch) =&gt; Heading(heading) * Mathf.Cos(pitch * Mathf.Deg2Rad) + up * Mathf.Sin(pitch * Mathf.Deg2Rad);
+
+foreach (var pitch in new[] { -60f, -30f, 30f, 60f }) Curve(a =&gt; Direction(a * 360, pitch), grid, 1.2f);
+for (var heading = 0; heading &lt; 360; heading += 30)
+{
+    var h = heading;
+    Curve(a =&gt; Direction(h, -85 + a * 170), grid, 1.2f);
+}
+Curve(a =&gt; Heading(a * 360), horizon, 2f);</code></pre>
+      <p><code>Curve</code> takes a function from 0..1 to a direction, samples it 72 times, puts each sample through <code>Project</code>, and draws a segment only when both ends are on the near side. That one rule hides the back of the ball without any clipping maths. Note <code>var h = heading;</code>: without the copy, every lambda would capture the same loop variable. (C# fixed that for <code>foreach</code> years ago, but not for <code>for</code>.)</p>
+
+      <h3><span class="n">5</span>Add the markers</h3>
+      <p>The markers are the directions of your flight round the body. Prograde is the way you're moving relative to it; normal is square to your orbit's plane; radial points out from the body, square to prograde. We don't work these out afresh: the ball asks the same function the burn planner uses, so a burn's handles on the hologram and the marks on the ball can't disagree.</p>
+<pre><code>var velocity = _ship.Rigidbody.linearVelocity - body.Velocity;
+TrajectoryPredictor.BurnAxes(new Vector3d(position - body.Position), new Vector3d(velocity),
+    out var r, out var n, out var p);
+var radial = r.ToVector3();
+var normal = n.ToVector3();
+var prograde = p.ToVector3();
+Marker(prograde, Glyph.Prograde, progradeColour);
+Marker(-prograde, Glyph.Retrograde, progradeColour);
+<span class="c">// ... normal, anti-normal, radial out and in the same way</span>
+
+<span class="c">// The next burn, in the flight's directions as they are now</span>
+var dv = NavPlan.Burns[0].DeltaV;                  <span class="c">// (radial, normal, prograde) in m/s</span>
+var burn = radial * dv.x + normal * dv.y + prograde * dv.z;
+Marker(burn.normalized, Glyph.Burn, burnColour);</code></pre>
+      <p>A burn is stored as three numbers in those axes, so turning it into a direction is three multiplications. The honest flaw is in the comment: the axes are measured now, not at the burn's moment, so the blue marker is a little off for a burn far ahead. The fix would be to take the axes from the predicted path at the burn's time.</p>
+
+      <h3><span class="n">6</span>Give it the hologram's look</h3>
+      <p>KSP's ball is opaque blue and brown, and so was our first one. Ours now matches the navigation hologram: teal and cyan at low alpha, and faint scan lines drifting up. A scan line is just each row's alpha nudged by a sine wave that slides with time:</p>
+<pre><code>private Color Scanned(Color colour, int row)
+{
+    var scan = 1 - scanStrength * (0.5f + 0.5f * Mathf.Sin((row * 0.25f - Time.time * 0.6f * 2) * Mathf.PI));
+    colour.a *= scan;                              <span class="c">// scanStrength = 0.45</span>
+    return colour;
+}</code></pre>
+      <p>Under the colours, each row first gets a dark see-through backing (<code>backing = (0.02, 0.06, 0.07, 0.6)</code>), as the hologram's text panels have. Without it, the ball vanished over a bright, cloudy planet.</p>
+
+      <div class="demo" id="navball-demo">
+        <h3>Try it</h3>
+        <p>A JavaScript copy of the steps above, with the same formulas and numbers as <code>NavBall.cs</code>. You're in a circular orbit flying east, so prograde sits on the horizon at heading 90. Turn the ship, and switch the steps on one at a time.</p>
+        <canvas id="navball-canvas" width="560" height="360" aria-label="A live nav ball"></canvas>
+        <div class="controls">
+          <label>Heading <output id="nb-h-out">90</output><input id="nb-h" type="range" min="0" max="359" value="90"></label>
+          <label>Pitch <output id="nb-p-out">0</output><input id="nb-p" type="range" min="-90" max="90" value="-20"></label>
+          <label>Roll <output id="nb-r-out">0</output><input id="nb-r" type="range" min="-180" max="180" value="0"></label>
+        </div>
+        <div class="controls nb-steps">
+          <label class="nb-check"><input id="nb-fill" type="checkbox" checked> Step 3: sky and ground</label>
+          <label class="nb-check"><input id="nb-lines" type="checkbox" checked> Step 4: lines on the sphere</label>
+          <label class="nb-check"><input id="nb-markers" type="checkbox" checked> Step 5: the markers</label>
+          <label class="nb-check"><input id="nb-holo" type="checkbox" checked> Step 6: the hologram's look</label>
+        </div>
+      </div>
+
+      <h3>Two bugs worth learning from</h3>
+      <p><strong>The ball that vanished.</strong> The first see-through version looked right over space and disappeared over Humble Abode's bright sea and cloud. Low-alpha teal on pale blue is no contrast at all. The fix was the dark backing under each row, the same trick the hologram's panels use. The lesson: test anything see-through over the brightest thing it will ever sit on, not over black space.</p>
+      <p><strong>The stepped rim.</strong> With 56 rows, each row was about 3.4 pixels tall on a 95-pixel ball, and the rim showed as a staircase. Doubling to 110 rows (under 2 pixels each) made the edge read as round. The lesson: when you build a curve from rectangles, size the rectangles from the pixels they cover, not from what seems like plenty.</p>
+
+      <h3>Recap</h3>
+      <ol>
+        <li>Rotate directions into the ship's frame with <code>Quaternion.Inverse(rotation)</code>; draw <code>(x, y)</code>, hide <code>z &lt; 0</code>.</li>
+        <li>Up is away from the body pulling hardest; north is its spin axis flattened onto the horizon; east is <code>Cross(up, north)</code> in Unity's left-handed world.</li>
+        <li>Sky or ground is one dot product per point; paint it in rows.</li>
+        <li>Any circle on the sphere is a function from 0..1 to directions, drawn where both ends of a segment face you.</li>
+        <li>Take the markers from the same axes the planner uses, so the instruments agree.</li>
+        <li>See-through needs a backing; curves from rectangles need small rectangles.</li>
+      </ol>
+      <p><strong>Next project ideas:</strong> measure the burn marker's axes at the burn's moment, from the predicted path; and add the ship's own turn, a small arrow showing which way the nose is swinging.</p>
+    </section>
+  </div>
+
+  <div class="col">
+    <h2>One autopilot</h2>
+    <p>The ship had two autopilots. The old one, on G, flew you to a locked planet with boosted thrust; the new one flew the plan. They didn't behave alike, and Majeric wanted them to:</p>
+    <div class="said">
+      <p>&ldquo;when auto pilot is engaged like in the other auto pilot of G... it should lock out pilot controls. They can cancel autopilot though.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>Now, while the plan is engaged, the pilot's thrust and steering are locked, and trying them brings up &ldquo;The autopilot is flying the plan: G to take the controls&rdquo;. G disengages the autopilot and keeps the plan, so you can take over and engage it again later. Once that worked, the old one had no job left:</p>
+    <div class="said">
+      <p>&ldquo;Get rid of the old G auto pilot now.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>Removing it meant finding every place it lived: its script, its components in three scenes, its status line on the HUD, its hook in the save, and its physics test, which held the ship at the space elevator's dock. One of the three scenes didn't hold it as a plain component but as one added to a prefab instance, which Unity records differently and which needed its own edit. The eight trajectory tests passed afterwards.</p>
+    <p>One question is left for Majeric. The old autopilot's thrust boost was deliberate: a reward for using it, faster than flying by hand. The navigation autopilot flies on the ship's plain thrust, because a boost that changes with height would make every planned orbit come out wrong. Whether the plan should get some kind of boost, without spoiling its accuracy, is on the to-do list.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>Features built by agents need their controls written down. Working and discoverable aren't the same thing.</li>
+      <li>In an immediate-mode panel, a lambda that captures something is a new delegate every frame. Never identify a button by its action; identify it by where it is.</li>
+      <li>A test that calls the method skips the click. Eight passing tests said nothing about the button.</li>
+      <li>The first guess can be a real flaw and still not the bug. Fix it, and keep looking.</li>
+      <li>A nav ball and a burn planner should measure in the same axes, so their marks agree.</li>
+      <li>One autopilot, one way to take the controls back: G.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="glow.html"><small>Previous</small>Brighter Than the Sun</a>
+      <a class="next" href="ahead.html"><small>Next</small>Starting Ahead</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Pictures are captures from the game. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>
+<script>
+// The nav ball demo: a JavaScript copy of NavBall.cs (the same formulas and numbers). World frame as in Unity:
+// x east, y up, z north. The ship's rotation is Quaternion.Euler(-pitch, heading, roll) as a matrix (Unity applies
+// z, then x, then y).
+(function () {
+  var canvas = document.getElementById('navball-canvas');
+  if (!canvas) return;
+  var g = canvas.getContext('2d');
+  var $ = function (id) { return document.getElementById(id); };
+  var Rows = 110, Samples = 48, CurveSteps = 72, radius = 140, scanStrength = 0.45;
+  var holo = {
+    sky: [0.45, 0.9, 1, 0.2], ground: [0.36, 0.85, 0.7, 0.07], grid: [0.36, 0.85, 0.7, 0.4],
+    horizon: [0.62, 0.95, 0.82, 0.95], backing: [0.02, 0.06, 0.07, 0.6]
+  };
+  var flat = { sky: [0.2, 0.4, 0.65, 0.92], ground: [0.43, 0.3, 0.17, 0.92], grid: [1, 1, 1, 0.3], horizon: [1, 1, 1, 0.85] };
+  var colours = { pro: [1, 0.88, 0.45, 1], nrm: [0.92, 0.55, 1, 1], rad: [0.55, 1, 0.95, 1], burn: [0.5, 0.75, 1, 1], nose: [0.95, 0.62, 0.15, 1] };
+  function css(c, a) { return 'rgba(' + Math.round(c[0] * 255) + ',' + Math.round(c[1] * 255) + ',' + Math.round(c[2] * 255) + ',' + (a === undefined ? c[3] : a) + ')'; }
+
+  // ---- vectors and matrices (3x3, rows)
+  function mul(m, v) { return [m[0][0] * v[0] + m[0][1] * v[1] + m[0][2] * v[2], m[1][0] * v[0] + m[1][1] * v[1] + m[1][2] * v[2], m[2][0] * v[0] + m[2][1] * v[1] + m[2][2] * v[2]]; }
+  function mm(a, b) { var r = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) for (var k = 0; k < 3; k++) r[i][j] += a[i][k] * b[k][j]; return r; }
+  function tr(m) { return [[m[0][0], m[1][0], m[2][0]], [m[0][1], m[1][1], m[2][1]], [m[0][2], m[1][2], m[2][2]]]; }
+  function rx(a) { var c = Math.cos(a), s = Math.sin(a); return [[1, 0, 0], [0, c, -s], [0, s, c]]; }
+  function ry(a) { var c = Math.cos(a), s = Math.sin(a); return [[c, 0, s], [0, 1, 0], [-s, 0, c]]; }
+  function rz(a) { var c = Math.cos(a), s = Math.sin(a); return [[c, -s, 0], [s, c, 0], [0, 0, 1]]; }
+  function add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+  function sc(a, k) { return [a[0] * k, a[1] * k, a[2] * k]; }
+  function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function norm(a) { var l = Math.hypot(a[0], a[1], a[2]); return sc(a, 1 / l); }
+  var D = Math.PI / 180;
+  var up = [0, 1, 0], north = [0, 0, 1], east = cross(up, north);
+
+  var rotation, toShip, cx, cy;
+  // Step 1: a world direction on the ball, if it faces us (canvas y runs down, so y is flipped)
+  function project(dir, front) {
+    var l = mul(toShip, dir);
+    return { x: cx + l[0] * radius, y: cy - l[1] * radius, shown: l[2] >= (front || 0) };
+  }
+  // Step 3: is the ball's point under (x, y) sky?
+  function sky(x, y) {
+    var z = Math.sqrt(Math.max(0, 1 - x * x - y * y));
+    return dot(mul(rotation, [x, y, z]), up) >= 0;
+  }
+  function scanned(c, row, t, on) {
+    var a = c[3];
+    if (on) a *= 1 - scanStrength * (0.5 + 0.5 * Math.sin((row * 0.25 - t * 0.6 * 2) * Math.PI));
+    return css(c, a);
+  }
+  // Step 4
+  function heading(d) { return add(sc(north, Math.cos(d * D)), sc(east, Math.sin(d * D))); }
+  function direction(h, p) { return add(sc(heading(h), Math.cos(p * D)), sc(up, Math.sin(p * D))); }
+  function curve(along, colour, width) {
+    var last = project(along(0));
+    g.strokeStyle = colour; g.lineWidth = width; g.beginPath();
+    for (var i = 1; i <= CurveSteps; i++) {
+      var now = project(along(i / CurveSteps));
+      if (last.shown && now.shown) { g.moveTo(last.x, last.y); g.lineTo(now.x, now.y); }
+      last = now;
+    }
+    g.stroke();
+  }
+  function line(a, b, c, w) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+  function circle(x, y, r, c, w) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke(); }
+  // Step 5: the glyphs (8 px, as in NavBall.cs; canvas y down)
+  function marker(dir, kind, colour) {
+    var p = project(dir); if (!p.shown) return;
+    var s = 8, x = p.x, y = p.y, c = css(colour);
+    if (kind === 'pro') { circle(x, y, s, c, 2); line([x, y - s], [x, y - s - 6], c, 2); line([x - s, y], [x - s - 6, y], c, 2); line([x + s, y], [x + s + 6, y], c, 2); }
+    else if (kind === 'retro') { circle(x, y, s, c, 2); line([x - s * 0.7, y + s * 0.7], [x + s * 0.7, y - s * 0.7], c, 2); line([x - s * 0.7, y - s * 0.7], [x + s * 0.7, y + s * 0.7], c, 2); }
+    else if (kind === 'nrm' || kind === 'anti') {
+      var t = kind === 'nrm' ? 1 : -1;
+      var a = [x, y - s * t], b = [x - s, y + s * 0.7 * t], d = [x + s, y + s * 0.7 * t];
+      line(a, b, c, 2); line(b, d, c, 2); line(d, a, c, 2);
+    } else if (kind === 'out' || kind === 'in') {
+      circle(x, y, s * 0.7, c, 2);
+      for (var i = 0; i < 4; i++) {
+        var an = (45 + i * 90) * D, rx_ = Math.cos(an), ry_ = -Math.sin(an);
+        if (kind === 'out') line([x + rx_ * s * 0.7, y + ry_ * s * 0.7], [x + rx_ * (s + 5), y + ry_ * (s + 5)], c, 2);
+        else line([x + rx_ * (s + 5), y + ry_ * (s + 5)], [x + rx_ * (s * 0.7 + 1), y + ry_ * (s * 0.7 + 1)], c, 2);
+      }
+    } else if (kind === 'burn') {
+      circle(x, y, s + 3, c, 2.5);
+      line([x, y - 4], [x, y - s - 9], c, 2.5); line([x, y + 4], [x, y + s + 9], c, 2.5);
+      line([x - 4, y], [x - s - 9, y], c, 2.5); line([x + 4, y], [x + s + 9, y], c, 2.5);
+    }
+  }
+
+  function draw(t) {
+    var h = +$('nb-h').value, p = +$('nb-p').value, r = +$('nb-r').value;
+    $('nb-h-out').textContent = h; $('nb-p-out').textContent = p; $('nb-r-out').textContent = r;
+    var hologram = $('nb-holo').checked, look = hologram ? holo : flat;
+    rotation = mm(ry(h * D), mm(rx(-p * D), rz(r * D)));
+    toShip = tr(rotation);
+    cx = canvas.width / 2; cy = canvas.height / 2 + 10;
+    g.clearRect(0, 0, canvas.width, canvas.height);
+    g.fillStyle = '#0e121c'; g.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Step 3: row by row (with the step 6 backing first)
+    var rowHeight = 2 * radius / Rows;
+    for (var j = 0; j < Rows; j++) {
+      var y = -1 + (j + 0.5) * 2 / Rows, half = Math.sqrt(1 - y * y);
+      var top = cy - y * radius - rowHeight * 0.5;
+      if (hologram) { g.fillStyle = css(holo.backing); g.fillRect(cx - half * radius, top, 2 * half * radius, rowHeight + 0.6); }
+      if (!$('nb-fill').checked) continue;
+      var from = -half, isSky = sky(from, y);
+      for (var k = 1; k <= Samples; k++) {
+        var x = -half + 2 * half * k / Samples;
+        var nowSky = k < Samples ? sky(x, y) : !isSky;
+        if (nowSky === isSky) continue;
+        var to = k < Samples ? x - half / Samples : half;
+        g.fillStyle = scanned(isSky ? look.sky : look.ground, j, t, hologram);
+        g.fillRect(cx + from * radius, top, (to - from) * radius, rowHeight + 0.6);
+        from = to; isSky = nowSky;
+      }
+    }
+
+    // Step 4: pitch lines, headings, the horizon, the compass letters
+    if ($('nb-lines').checked) {
+      [-60, -30, 30, 60].forEach(function (pitch) { curve(function (a) { return direction(a * 360, pitch); }, css(look.grid), 1.2); });
+      for (var hd = 0; hd < 360; hd += 30) (function (hh) { curve(function (a) { return direction(hh, -85 + a * 170); }, css(look.grid), 1.2); })(hd);
+      curve(function (a) { return heading(a * 360); }, css(look.horizon), 2);
+      g.fillStyle = css(look.horizon); g.font = '13px "IBM Plex Sans", sans-serif'; g.textAlign = 'center';
+      ['N', 'E', 'S', 'W'].forEach(function (n, i) { var q = project(direction(i * 90, 4), 0.25); if (q.shown) g.fillText(n, q.x, q.y - 3); });
+    }
+    circle(cx, cy, radius, css(look.grid), 1.5);
+
+    // Step 5: a circular orbit flying east: the planner's axes (TrajectoryPredictor.BurnAxes)
+    if ($('nb-markers').checked) {
+      var rel = up, vel = east;
+      var prograde = norm(vel), normal = norm(cross(rel, vel)), radial = cross(prograde, normal);
+      marker(prograde, 'pro', colours.pro); marker(sc(prograde, -1), 'retro', colours.pro);
+      marker(normal, 'nrm', colours.nrm); marker(sc(normal, -1), 'anti', colours.nrm);
+      marker(radial, 'out', colours.rad); marker(sc(radial, -1), 'in', colours.rad);
+      var dv = [8, 0, 20];   // a planned burn: 8 m/s radial out, 20 m/s prograde
+      marker(norm(add(add(sc(radial, dv[0]), sc(normal, dv[1])), sc(prograde, dv[2]))), 'burn', colours.burn);
+    }
+
+    // The nose, fixed at the centre
+    var n = css(colours.nose);
+    line([cx - 24, cy], [cx - 10, cy], n, 2.5); line([cx - 10, cy], [cx, cy + 8], n, 2.5);
+    line([cx, cy + 8], [cx + 10, cy], n, 2.5); line([cx + 10, cy], [cx + 24, cy], n, 2.5);
+  }
+
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function frame(ms) { draw(still ? 0 : ms / 1000); if (!still) requestAnimationFrame(frame); }
+  ['nb-h', 'nb-p', 'nb-r', 'nb-fill', 'nb-lines', 'nb-markers', 'nb-holo'].forEach(function (id) { $(id).addEventListener('input', function () { if (still) draw(0); }); });
+  if (still) draw(0); else requestAnimationFrame(frame);
+})();
+</script>

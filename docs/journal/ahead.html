@@ -1,0 +1,363 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Starting Ahead</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .diagram { overflow-x: auto; margin: 1.6rem 0; }
+  .diagram svg { display: block; width: 100%; min-width: 680px; height: auto; }
+  .diagram text { font-family: "IBM Plex Sans", sans-serif; fill: var(--ink); font-size: 13px; }
+  .diagram .title { font-weight: 600; font-size: 14px; }
+  .diagram .small { font-size: 11px; fill: var(--muted); }
+  .diagram .mono { font-family: "JetBrains Mono", monospace; font-size: 10px; fill: var(--muted); }
+  .diagram .box { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+  .diagram .box.key { stroke: var(--accent); stroke-width: 1.6; }
+  .diagram .box.warm { stroke: var(--warm); stroke-width: 1.6; }
+  .diagram .edge { stroke: var(--faint); stroke-width: 1.4; fill: none; }
+  .diagram .edge.back { stroke: var(--accent); stroke-dasharray: 5 4; }
+  .diagram .head { fill: var(--faint); }
+  .diagram .head.key { fill: var(--accent); }
+  .diagram .good { fill: var(--accent); font-weight: 600; }
+  .diagram .bad { fill: var(--warm); font-weight: 600; }
+  .skills { overflow-x: auto; margin: 1.4rem 0; }
+  .skills table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  .skills th, .skills td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+  .skills th { font-weight: 600; color: var(--muted); font-size: 0.8rem; letter-spacing: 0.04em; }
+  .skills td:first-child { white-space: nowrap; font-family: "JetBrains Mono", monospace; font-size: 0.8rem; color: var(--accent); }
+  .skills td.n { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>About the project &middot; how the work is remembered</span>
+</nav>
+
+<header class="hero">
+  <img src="img/ahead/hero.jpg" alt="Three dark panels side by side, set in the journal's type. The first, headed CLAUDE.md, 147 lines, lists the bold headings of the project's rules, among them 'The most important rule: leave tools behind', 'Check with Majeric before non-essential extras', 'Commit only after Majeric has looked', 'Take turns through the editor lock, not messages' dated 2026-09-30, 'Auto-refresh is off' dated 2026-10-01, 'Only real light sources' and 'Every place has a hero item'. The second, headed .claude/skills/, 24, lists the skills' names in teal from agent-briefing to safe-file-edits, fading out. The third, headed tools/, 10, lists the scripts with their line counts: unity.py 475, todo.py 717, typecheck.py 129, play-capture.py 184 and the test scripts.">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; About the project</div>
+    <h1>Starting Ahead</h1>
+    <p class="dek">Every session with Claude starts without the last one's conversation, and every agent it sends off starts with less. So each of Majeric's corrections became a rule, many rules became skills, and the ones a machine can check became tools that check them.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>~35</b><span>rules in CLAUDE.md, 147 lines, most from a correction</span></div>
+      <div><b>24</b><span>skills, 1,345 lines between them</span></div>
+      <div><b>10</b><span>scripts in tools/, each doing a rule's checking for it</span></div>
+      <div><b>1</b><span>rule Majeric ranks above the rest: leave tools behind</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>CLAUDE.md</code> &middot; <code>.claude/skills/*/SKILL.md</code> &middot; <code>tools/unity.py</code> &middot; <code>tools/typecheck.py</code> &middot; <code>tools/todo.py</code> &middot; <code>docs/todo.json</code> and <code>todo.schema.json</code> &middot; <code>tools/*-tests.sh</code> &middot; <code>tools/play-capture.py</code> &middot; <code>Game/Debug/TestSites.cs</code></p>
+
+    <h2>Every session starts from nothing</h2>
+    <p><a href="how-we-use-ai.html">How We Use AI</a> tells who does what on Heliopause: Majeric decides, plays and checks; Claude writes the code and keeps the list. This entry is about the part that page leaves out, which is how the work remembers itself.</p>
+    <p>A conversation with Claude doesn't carry over to the next one. When Claude sends a subagent off to build a forest or a nav ball, the agent starts with its brief and the project's rule file, nothing else. Early on, that meant the same lessons were learned again. A script got saved while Majeric was playing. A test was set up somewhere that tested nothing. A report came back as an essay. Each time Majeric said so, the correction was right, and each time it would have been lost with the conversation.</p>
+    <p>So the corrections were written down. First as Claude's own short memory notes (one of the first, from 25 September, is &ldquo;Stop writing essays during this conversation&rdquo;). Then, on 30 September, when several agents began working at once, as <code>CLAUDE.md</code>: one file in the repository, read by every agent at the start of every session, and open for Majeric to read and change. The same day it was joined by 22 skills, and, around it, by tools that make some of its rules impossible to forget.</p>
+  </div>
+
+  <figure class="wide">
+    <div class="diagram">
+      <svg viewBox="0 0 900 280" role="img" aria-label="The loop. A correction or a slip, such as a script saved while Majeric was playing, becomes a rule in CLAUDE.md with its why and its date: never save while the editor is playing. The rule becomes a skill, the how-to (unity-editor-ops), or a tool that does the checking (tools/unity.py checks play mode for every command). So the next session, and every agent, starts ahead, with fewer slips; and the slips that still happen feed the loop again.">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker>
+          <marker id="arrk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head key"/></marker>
+        </defs>
+
+        <rect class="box warm" x="20" y="40" width="190" height="130" rx="8"/>
+        <text class="title" x="36" y="68">A correction or a slip</text>
+        <text class="small" x="36" y="92">Majeric says so, or a tool</text>
+        <text class="small" x="36" y="108">misbehaves</text>
+        <text class="mono" x="36" y="140">a script saved while</text>
+        <text class="mono" x="36" y="154">Majeric was playing</text>
+
+        <rect class="box" x="245" y="40" width="190" height="130" rx="8"/>
+        <text class="title" x="261" y="68">A rule</text>
+        <text class="small" x="261" y="92">in CLAUDE.md, with its why</text>
+        <text class="small" x="261" y="108">and its date</text>
+        <text class="mono" x="261" y="140">never save while the</text>
+        <text class="mono" x="261" y="154">editor is playing</text>
+
+        <rect class="box" x="470" y="40" width="190" height="130" rx="8"/>
+        <text class="title" x="486" y="68">A skill or a tool</text>
+        <text class="small" x="486" y="92">the how-to, or a check</text>
+        <text class="small" x="486" y="108">that runs by itself</text>
+        <text class="mono" x="486" y="140">unity.py checks play</text>
+        <text class="mono" x="486" y="154">mode for every command</text>
+
+        <rect class="box key" x="695" y="40" width="185" height="130" rx="8"/>
+        <text class="title" x="711" y="68">The next session</text>
+        <text class="title" x="711" y="86">starts ahead</text>
+        <text class="small" x="711" y="110">and so does every agent</text>
+        <text class="mono" x="711" y="140">fewer slips; the ones</text>
+        <text class="mono" x="711" y="154">left feed the loop</text>
+
+        <path class="edge" d="M210 105 L243 105" marker-end="url(#arr)"/>
+        <path class="edge" d="M435 105 L468 105" marker-end="url(#arr)"/>
+        <path class="edge" d="M660 105 L693 105" marker-end="url(#arr)"/>
+        <path class="edge back" d="M787 170 L787 225 L115 225 L115 172" marker-end="url(#arrk)"/>
+        <text class="small" x="451" y="246" text-anchor="middle">a slip the tool didn't catch, or a rule that turned out wrong, goes round again</text>
+      </svg>
+    </div>
+    <figcaption>The loop the whole entry is about. The two tool fixes told further down went round it on 3 and 4 October.</figcaption>
+  </figure>
+
+  <div class="col">
+    <h2>Rules from corrections</h2>
+    <p>Most of <code>CLAUDE.md</code>'s rules can be traced to a moment. A few of those moments, as they happened.</p>
+
+    <h3>The game that recompiled under the player</h3>
+    <p>Majeric often plays the game in the editor while agents work on it. Unity watches its <code>Assets</code> folder, and when a script changes it recompiles and reloads, even in the middle of play. More than once an agent saved a script while Majeric was flying, and the game was rebuilt under them. The rule's own wording keeps the memory: &ldquo;it has happened several times, and Majeric was not pleased.&rdquo; So the first rule about the editor is to ask it whether anyone is playing before saving a script, refreshing, compiling or entering play mode, and to stop if it says yes <em>or doesn't answer</em>. Changes wait as a patch in the agent's scratch folder until play stops.</p>
+
+    <h3>Taking turns</h3>
+    <p>On 30 September several agents were sharing the one editor: one on Geometry Nodes, one on the four-station ship. The first version of the rule had them talk: say &ldquo;taking the editor: &lt;what&gt;, ~N min&rdquo; to the others before compiling, and &ldquo;editor free&rdquo; afterwards. (An older copy of the rules, kept in <code>AGENTS.md</code>, still says so.) Messages have a weakness the <code>agent-briefing</code> skill names: one reaches an agent only between its steps, so an agent in the middle of a long test run hears nothing until it's done. The same day Majeric changed the rule: &ldquo;Take turns through the editor lock, not messages.&rdquo; <code>tools/unity.py</code> holds a file, <code>Temp/editor.lock</code>, for as long as a compile or a test run uses the editor, and anyone else waits in line, told who has it and for how long. A lock whose holder has died, or that is older than 30 minutes, is taken over. It also remembers where Majeric's Scene view cameras were and puts them back afterwards, so an agent's render doesn't leave Majeric looking somewhere else.</p>
+    <p>A day later, on 1 October, at Majeric's word, the editor's auto-refresh went off. Now a saved file changes nothing in the editor until someone runs <code>python tools/unity.py compile</code>, and that type-checks the code outside Unity first, so one agent's half-written file never breaks the editor for everyone else.</p>
+
+    <h3>Tests that test something</h3>
+    <p>On 27 September a change for Fair Weather quietly broke leaving the pilot's seat in space, and nobody noticed for a while. The rule that came out of it was to run the physics tests on every change to the player, the ship or physics. It worked, and then it overreached: agents ran the whole suite for a new collider or a new place. On 30 September Majeric narrowed it. Physics tests are for changes to <em>how physics works</em>; new geometry, colliders and visuals aren't one. And only the tests the change touches, not the lot.</p>
+    <p>The tests also had to mean something. An agent once kept testing the ship's ladder by dropping the ship onto trees, which tests nothing anyone cares about. Now tests start at a standard site from <code>TestSites.Place("&lt;site&gt;")</code>: the pad on Fair Weather, the pilot town on Humble Abode, the elevator's base and dock, a low orbit, deep space and a few more. Each finds flat, clear ground for itself.</p>
+    <p>For Geometry Nodes Majeric went further, the same day:</p>
+    <div class="said">
+      <p>&ldquo;I really want fast iteration time, and you're spending a lot of time thinking on extras.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>So Geometry Nodes work is checked by unit tests only: no screenshots, no visual checks.</p>
+
+    <h3>How things should look</h3>
+    <p>The oldest look rule came from a mistake. Fair Weather was hard to see at night, so Claude gave its materials a faint glow and added a night light at the hub. It killed the station's day and night, and Majeric said why that mattered: &ldquo;the authentic lighting is what makes the simulation interesting.&rdquo; Only real light sources, ever since. Two newer rules came as design principles rather than corrections. On 1 October:</p>
+    <div class="said">
+      <p>&ldquo;A guiding principle in design: In the context, what's the hero item? In a forest, it might be an unusual tree. Or a stand out building in a city or some such. Why am I here?&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>And the same day, about the scene hierarchy, which Majeric reads to find things: generated objects get names that say what they are, grouped under what made them (City &gt; Core &gt; Lamps &gt; Lamp 3), never &ldquo;Mesh 0&rdquo; or &ldquo;Light 9&rdquo;.</p>
+
+    <h3>How Majeric likes to work</h3>
+    <p>The rest of the rules are about the collaboration itself. Short answers, one change at a time. Suggestions go on the to-do list rather than being done on the spot. Bugs found on the way go on the list too, and the work carries on. Nothing is committed until Majeric has looked. Before any extra that wasn't asked for, a tool or a refactor or more checking, ask first.</p>
+    <p>That last one pulls against the rule Majeric put at the top. On 30 September:</p>
+    <div class="said">
+      <p>&ldquo;As you build new things, I want you to create skills and rules and tools that will help both of us [make] similar content faster, more efficiently and with less errors in the future.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>Then Majeric made it the most important rule of all. The two don't contradict each other, but they can pull in different directions: build tools as you go, but don't go off building things nobody asked for. <code>CLAUDE.md</code> settles it in writing: checking with Majeric first takes precedence over proactively leaving tools behind. So a new tool is proposed in a line, and built on a yes. This entry is one of those: it was asked for.</p>
+
+    <h2>Skills: the how-to beside the rule</h2>
+    <p>A rule says what to do. It doesn't say how to drive a Unity editor from the command line, or which of the planet's dozen frames a position is in. That's what a skill is for. A skill is a short instruction file, <code>.claude/skills/&lt;name&gt;/SKILL.md</code>, that an agent loads before a kind of task. At the top, a name and a description that says when to use it; below, a page or two of how-to, written from what went wrong last time. Claude Code shows every agent the list of names and descriptions, and an agent loads the full file only when its task fits, so two dozen of them cost almost nothing until they're needed.</p>
+    <p>The first, <code>write-tutorial</code>, came on 26 September, after the galaxy tutorial. Twenty-two more arrived together on 30 September with <code>CLAUDE.md</code>. The newest, <code>trajectory-predictor</code>, was written on 3 October by the agents who built the navigation predictor, so the next agent to touch it starts where they finished.</p>
+    <div class="skills">
+      <table>
+        <thead><tr><th>Skill</th><th>What it's for</th><th>Lines</th></tr></thead>
+        <tbody>
+          <tr><td>unity-editor-ops</td><td>Driving the shared editor: the play-mode check, the lock, the 5 s eval limit, compiling, renders, placing the player</td><td class="n">95</td></tr>
+          <tr><td>agent-briefing</td><td>What every brief to a subagent must say, and running several agents at once</td><td class="n">42</td></tr>
+          <tr><td>bug-hunting</td><td>Ask Majeric first, gather evidence, time-box, suspect the usual culprits</td><td class="n">40</td></tr>
+          <tr><td>safe-file-edits</td><td>CRLF and tabs, patch scripts that assert each match, patches prepared while someone plays</td><td class="n">43</td></tr>
+          <tr><td>physics-tests</td><td>Running only the tests a change touches; a real failure versus a known flaky one</td><td class="n">49</td></tr>
+          <tr><td>todo-list</td><td>Keeping the to-do list with <code>tools/todo.py</code>: statuses, areas, priorities, &ldquo;awaiting Majeric's look&rdquo;</td><td class="n">46</td></tr>
+          <tr><td>commits</td><td>Only when asked, after Majeric's look, grouped by subject</td><td class="n">34</td></tr>
+          <tr><td>explaining-to-majeric</td><td>Reports: short, results first, honest about failures</td><td class="n">33</td></tr>
+          <tr><td>review-renders</td><td>Views Majeric can judge: eye level and aerial, day and night, before and after</td><td class="n">50</td></tr>
+          <tr><td>real-lighting</td><td>Only real light sources, the sun's two lights, lamps as fittings plus real lights</td><td class="n">43</td></tr>
+          <tr><td>shader-pitfalls</td><td>Precision at solar-system distances, NaN guards, the camera split, shared shaders</td><td class="n">45</td></tr>
+          <tr><td>frames-and-origin</td><td>The floating origin and rotating frames: placing and moving things on a moving world</td><td class="n">37</td></tr>
+          <tr><td>code-built-geometry</td><td>Meshes in code in the project's style: flat shading, vertex colours, box colliders</td><td class="n">29</td></tr>
+          <tr><td>geometry-nodes</td><td>The node-graph system for procedural meshes, its field model and its pitfalls</td><td class="n">175</td></tr>
+          <tr><td>performance-budgets</td><td>Draw calls, triangles, instancing, and the budget reports</td><td class="n">33</td></tr>
+          <tr><td>hud-ui</td><td>The helmet HUD and menus: the immediate-mode canvas, panels sized to their text</td><td class="n">39</td></tr>
+          <tr><td>ship-model</td><td>The ship's Blender build script, its door, ladder, stations and prefab</td><td class="n">37</td></tr>
+          <tr><td>fair-weather-generator</td><td>The garden city's generator, and proving a refactor changes nothing, byte for byte</td><td class="n">53</td></tr>
+          <tr><td>humble-abode-decoration</td><td>Decorating the rewilded home planet: regions, towns, climate bands, the wild scatter</td><td class="n">91</td></tr>
+          <tr><td>trajectory-predictor</td><td>The navigation predictor's frame, its rules and its tests</td><td class="n">81</td></tr>
+          <tr><td>asset-sourcing</td><td>CC0 art only, in Quaternius's style, licences checked, permission before downloads</td><td class="n">45</td></tr>
+          <tr><td>solar-system-facts</td><td>Quick numbers: radii, distances, gravity, the elevator, the ring</td><td class="n">58</td></tr>
+          <tr><td>journal-article</td><td>This journal's pages, diagrams, cards, pager links and the tutorial layer</td><td class="n">76</td></tr>
+          <tr><td>write-tutorial</td><td>Step-by-step tutorials from the real code, in the galaxy tutorial's voice</td><td class="n">71</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Four of them, a little closer.</p>
+    <p><strong><code>unity-editor-ops</code></strong> is the longest-lived lesson in the set. Code sent to the editor from the command line runs on its main thread with a five-second limit, and anything longer is cut off half done; a generator run cut off that way once left its nodes stale. The skill gives the pattern that fixed it: queue the long job on the editor's next update, have it write its result to a file, and poll the file.</p>
+    <p><strong><code>agent-briefing</code></strong> starts from the fact this entry opened with: &ldquo;A subagent starts with none of this session's context except CLAUDE.md.&rdquo; It lists what every brief must say: the goal in Majeric's words, what's known, which files the agent owns and which belong to someone else (&ldquo;Two agents in one file is how work gets lost&rdquo;), the editor protocol, which tests it may run, its limits and its report. The brief for this article followed it, down to the time-box and the rule against touching the editor.</p>
+    <p><strong><code>bug-hunting</code></strong> begins with &ldquo;First, ask&rdquo;. A short question to Majeric (which station? how far away?) often beats an hour of reproducing, and Majeric's measurements are better than guesses: &ldquo;flickers from 250 km, a steady dot by 350 km&rdquo; pointed straight at a cause that depended on distance. Then it lists this project's usual culprits, from two trigger zones answering one key press to renders that lie because the sun's light aims at the main camera.</p>
+    <p><strong><code>trajectory-predictor</code></strong> is the newest, and the clearest case of handing over. Its positions are relative to the sun <em>at that point's moment</em>, because the sun itself moves; the agents who built it learned that the hard way and wrote it down for the next one.</p>
+    <p>There's also a <code>.agents/skills/</code> folder holding older copies of 23 of the skills, with <code>AGENTS.md</code> beside <code>CLAUDE.md</code>. They appear to be for another coding agent: the copies tell it to file items as <code>--requested-by Codex</code>. They've fallen behind: ten of the 23 now differ from the originals, and the newest skill isn't there at all.</p>
+
+    <h2>Tools: rules that can't be forgotten</h2>
+    <p>A rule in a file can still be skipped on a busy afternoon. A tool that does the checking can't. Where a rule is something a machine can check, it moved into <code>tools/</code>:</p>
+    <ul>
+      <li><code>tools/unity.py</code> is the front door to the editor. Every command that changes the editor asks whether anyone is playing first and stops if so, or if the editor doesn't answer. <code>compile</code> runs the type-checker before it touches the editor. <code>locked</code> wraps any sequence in the editor lock. <code>site</code> puts the ship at a standard test site; <code>shoot</code> renders from anywhere.</li>
+      <li><code>tools/typecheck.py</code> compiles all four of the game's assemblies with the .NET SDK's Roslyn compiler, outside Unity, against the references in Unity's own project files. Code can be checked while Majeric plays, and new files are seen before Unity has noticed them.</li>
+      <li><code>tools/todo.py</code> is the only thing that changes the to-do list, <code>docs/todo.json</code>. A schema says what the file may hold; the tool validates every change before saving and regenerates <code>docs/todo.md</code>. The Unity window (Tools &gt; To-do) and the journal's <a href="todo.html">to-do page</a> only read it.</li>
+      <li>The test scripts, <code>physics-tests.sh</code>, <code>trajectory-tests.sh</code>, <code>geonodes-tests.sh</code> and <code>network-tests.sh</code>, each take the editor lock and compile first, then run their tests (in play mode, apart from the Geometry Nodes ones) and report. The physics script gives up with a reason when the tests never start, rather than wait an hour for a result that won't come.</li>
+      <li><code>tools/play-capture.py</code> runs a short play session for screenshots: open the scene, wait for the world, go to a test site, sit at a seat, capture with the real camera's bloom and HUD, stop, and put the scene back.</li>
+      <li><code>TestSites</code>, in the game's own code, is the tool behind &ldquo;tests must be meaningful&rdquo;.</li>
+    </ul>
+
+    <h2>Today, twice round the loop</h2>
+    <p>On 3 and 4 October the loop went round twice in the tools themselves, and twice more in the way the work is written down.</p>
+    <p><strong>The check that said yes to nothing.</strong> Claude was about to edit files and chained the check in front, the way the rules intend: <code>python tools/unity.py playing &amp;&amp; &lt;edit&gt;</code>. The editor was busy and didn't answer. The tool printed <code>None</code>, the state unknown, and exited 0, because it exited 0 whatever it printed. The shell took that as permission and the edit went ahead. No harm came of it: with auto-refresh off, the editor wouldn't have seen the files until someone compiled. But the rule says &ldquo;If it says True, or the check doesn't answer, stop&rdquo;, and the tool built to follow that rule had just ignored it. It went on the list, and now <code>playing</code> exits 0 only when the answer is <code>False</code>. The rule existed all along; now the tool enforces it.</p>
+    <p><strong>The list that wouldn't save.</strong> Majeric asked for a priority pass over the to-do list: every open item looked at, ranked and filed. That's dozens of <code>todo.py</code> writes in a row, and twice in the middle of them a write failed with <code>OSError 22, Invalid argument</code>. It had been seen twice before, on 2 October, and logged as a low-priority bug: probably the Unity To-do window, which re-reads the file whenever it changes, or a scanner, opening it at that instant. A retry a moment later always worked. So the write now retries, for up to three seconds, before giving up.</p>
+    <p><strong>A list that says more.</strong> The pass itself changed the list's shape. Every open item now belongs to an area (flight, multiplayer, planets, Humble Abode, Fair Weather, cats, UI, story, tools, journal, Geometry Nodes); items can be marked high or low priority; and <code>move --under</code> and <code>move --to</code> regroup related items without editing anything by hand. Majeric asked for the window to &ldquo;convey more information&rdquo;, so each row there now shows its priority, its area and its date.</p>
+    <p><strong>A journal that teaches.</strong> Also on 3 October:</p>
+    <div class="said">
+      <p>&ldquo;If someone's interested in a specific feature, I want to be able to teach them through reading the journal how to do that thing.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>That went straight into the <code>journal-article</code> skill as a &ldquo;Build it yourself&rdquo; layer: after the story, a tutorial with the real code, in the <code>write-tutorial</code> skill's voice. It was first used for <a href="autopilot.html#build-a-nav-ball">the nav ball</a>. This entry is the second, and since its subject is the method itself, the tutorial is too: <a href="#build-your-own-rules">the steps are below</a>.</p>
+
+    <h2>And a notebook</h2>
+    <p>Beside all this, Claude keeps a few dozen short memory notes between sessions, outside the repository: a fact about the project or a correction from Majeric, each with its why and how to apply it. Many of the rules lived there before <code>CLAUDE.md</code> existed, and most are now in both. The notes are Claude's; the rule file is the project's.</p>
+
+    <section class="tutorial" id="build-your-own-rules">
+      <div class="eyebrow">Build it yourself</div>
+      <h2>Rules, skills and tools for your own project</h2>
+      <p>If you work with an AI coding agent in your own repository, here is how to set this up, with the real files from Heliopause as the examples. It's written for developers who've used an agent like Claude Code but haven't given it a memory beyond the conversation. You don't need all of it at once. Each step works on its own.</p>
+      <p><strong>The idea in one sentence:</strong> when you correct the agent, the correction should land in a file, and when the file says something a machine can check, the check should land in a tool.</p>
+
+      <h3><span class="n">1</span>Write the rules from real corrections</h3>
+      <p>Claude Code reads a file called <code>CLAUDE.md</code> at the root of the repository at the start of every session, and every agent it starts reads it too. Don't write it all at once from what you imagine the agent should do. Write a rule the second time you find yourself correcting the same thing, and give it its reason and its date. Three real ones:</p>
+<pre><code>1. **Never save a script or shader under `Assets/`, refresh, compile or enter play mode while the editor is
+   playing.** Check first, every time:
+   `unity command eval --no-banner --format json --code 'return UnityEditor.EditorApplication.isPlaying.ToString();'`
+   If it says True, or the check doesn't answer, stop. Saving a script mid-play recompiles the game under the
+   player; it has happened several times, and Majeric was not pleased.
+
+- **Geometry Nodes work: unit tests only** (`tools/geonodes-tests.sh`), no screenshots or visual checks, and no
+  thinking time on extras: Majeric wants fast iteration there (2026-09-30).
+
+- **Every place has a hero item** (Majeric, 2026-10-01): one thing that answers "why am I here?". In a forest, an
+  unusual tree; in a city, a stand-out building. Generated places pick theirs on purpose, not by chance.</code></pre>
+      <p>The why matters more than it looks. A rule with no reason gets followed in the wrong places, and can't be argued with when it turns out wrong. Ours was: the physics-tests rule ran the whole suite for a new collider until Majeric narrowed it, and the narrowing could be written in the same place because the reason was there to change. The date lets you see which rules are old and might be stale. Bold the rule itself, so the file can be skimmed.</p>
+      <p>Order matters too. Put first what matters most, and when two rules can pull against each other, say which wins. Ours says checking before extras beats building tools unasked.</p>
+
+      <h3><span class="n">2</span>Give each kind of task a skill</h3>
+      <p>A rule file read in full every session has to stay short. The how-to for a particular kind of work (driving the editor, hunting a bug, writing an article) goes in a skill instead, which is loaded only when it's needed. A skill is a folder with one Markdown file in it. The top is front matter, a name and a description; here is <code>.claude/skills/bug-hunting/SKILL.md</code>'s:</p>
+<pre><code>---
+name: bug-hunting
+description: Investigate a bug in Heliopause efficiently - ask Majeric first, use F8 snapshots and the editor log,
+  time-box, reproduce minimally, suspect the usual culprits, and log side bugs instead of chasing them. Use when
+  Majeric reports a bug or a test fails.
+---
+
+# Hunting a bug
+
+## First, ask
+## Evidence
+## Time-box
+## Usual culprits here
+## When fixed</code></pre>
+      <p>(The description is one line in the file; it's wrapped here, and the sections' text is left out.) The description is the part to get right. Until the skill is loaded, it's all the agent sees, so it has to say <em>when</em> to use the skill, not just what's in it: &ldquo;Use when Majeric reports a bug or a test fails.&rdquo; The body is a page or two of short sections, each a lesson from a real case, with the case named. Ours run from 29 to 175 lines.</p>
+      <div class="callout"><strong>The one rule that matters:</strong> when the same correction comes twice, move it out of the conversation. Into a rule if it's a judgement, into a skill if it's a method, into a tool if a machine can check it. A correction left in the chat is lost when the chat ends.</div>
+
+      <h3><span class="n">3</span>Turn a checkable rule into a tool</h3>
+      <p>&ldquo;Check whether the editor is playing before you save&rdquo; is a rule a machine can check, so a machine should. <code>tools/unity.py</code> asks the editor, and every command that changes the editor calls this first:</p>
+<pre><code>def playing():
+    return ev("return UnityEditor.EditorApplication.isPlaying.ToString();", quiet=True)
+
+
+def require_not_playing(mine):
+    state = playing()
+    if state is None:
+        sys.exit("the editor didn't answer: not touching it")
+    if state == "True" and not mine:
+        sys.exit("the editor is in play mode (Majeric or another agent): not touching it")</code></pre>
+      <p><code>ev</code> sends C# to the editor and returns the result as a string, or <code>None</code> when nothing comes back. The tool treats &ldquo;no answer&rdquo; exactly as the rule does: as a reason to stop, never as a yes. <code>mine</code> is a flag for the one case where play mode is fine, when the agent entered it itself for a test.</p>
+      <p>The check is also a command of its own, for chaining in front of anything else that touches the editor. Its exit code is the whole point, so it has to be right:</p>
+<pre><code>if cmd == "playing":
+    <span class="c"># Exits 0 only when nobody is playing, so "playing &amp;&amp; &lt;touch the editor&gt;" stops on True or no answer</span>
+    state = playing()
+    print(state)
+    return 0 if state == "False" else 1</code></pre>
+      <p>Test exactly one answer for success and let everything else fail: <code>True</code>, <code>None</code>, an error message, something nobody thought of. The first version did the opposite, as the first bug below tells.</p>
+
+      <h3><span class="n">4</span>Make shared things take turns</h3>
+      <p>If several agents share something (an editor, a database, a test device), have the tool hold a lock rather than asking agents to tell each other. Creating a file with <code>O_CREAT | O_EXCL</code> either succeeds or fails in one step, so two agents can't both get it:</p>
+<pre><code>try:
+    fd = os.open(LOCK, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump({"who": WHO or f"pid {os.getppid()}", "what": self.what, "pid": os.getpid(), "since": time.time()}, f)
+    self.mine = True
+    return self
+except FileExistsError:
+    held = _read_lock()
+    if held is None or not _alive(held.get("pid")) or time.time() - held.get("since", 0) &gt; STALE_SECONDS:
+        <span class="c"># ... a dead or 30-minute-old lock is removed, and we try again</span>
+    <span class="c"># ... otherwise print who has it, doing what, and wait in line</span></code></pre>
+      <p>The lock file says who holds it and why, so a waiting agent can print &ldquo;waiting for the editor (physics tests, 40 s so far)&rdquo; instead of hanging silently. A lock left by a crashed process would block everyone for good, hence the stale check. Then make every script that uses the shared thing take the lock itself, so nobody has to remember. The first line of <code>physics-tests.sh</code> re-runs the script inside the lock:</p>
+<pre><code>[ -z "$EDITOR_LOCK_HELD" ] &amp;&amp; exec python tools/unity.py locked "physics tests" -- bash "tools/physics-tests.sh" "$@"</code></pre>
+
+      <h3><span class="n">5</span>Keep the to-do list as data</h3>
+      <p>An agent that edits a Markdown list by hand will sooner or later lose an item, reword someone's request or invent a status. Ours is JSON with a schema, and one tool changes it. The schema fixes the words the list may use:</p>
+<pre><code>"status": {
+  "enum": ["todo", "now", "look", "blocked", "decided", "idea", "bug", "fixed", "checked", "done", "wontdo"],
+  ...
+},
+"priority": { "enum": ["high", "low"], "description": "The tier at a glance (none is normal); the order within a list still says what comes first." },</code></pre>
+      <p>The tool validates every change against the rules before it writes, so a bad edit is refused rather than saved: <code>"not saved, the list would be invalid"</code>. One item, as it sits in the file:</p>
+<pre><code>{
+  "id": "bug-todo-write-invalid-argument",
+  "title": "todo.py sometimes fails to write todo.json (OSError 22)",
+  "status": "bug",
+  "priority": "low",
+  "project": "tools",
+  "date": "2026-10-02",
+  ...
+}</code></pre>
+      <p>Because it's data, other things can read it without any chance of breaking it: a Unity window shows it as a tree, the journal draws <a href="todo.html">a live page</a> from it, and a Markdown copy is regenerated on every change for anyone reading on GitHub. The status <code>look</code> carries one of the most useful rules: built work waits there until a human has looked at it, and only that look marks it done.</p>
+
+      <h3><span class="n">6</span>Point every agent at all of it</h3>
+      <p>The rule file reaches every agent by itself; nothing else does. So when an agent starts a subagent, the brief should name the skills that fit and spell out the limits. Ours follow the <code>agent-briefing</code> skill, which starts:</p>
+<pre><code>A subagent starts with none of this session's context except CLAUDE.md. Every brief must be self-contained and
+cover the points below. Short beats vague: list facts with file paths.</code></pre>
+      <p>Then the seven points: the goal in the person's own words and what done looks like; what's known; which files it owns; the shared-editor protocol; which tests it may run; its limits; and what its report must say.</p>
+
+      <h3>Two bugs worth learning from</h3>
+      <p><strong>The check that passed on no answer.</strong> <code>unity.py playing</code> printed the editor's answer and always exited 0. Chained in front of an edit (<code>playing &amp;&amp; edit</code>), it let the edit through when the editor was busy and the answer was <code>None</code>. It caused no harm only because auto-refresh was off. The fix was the one-line exit code in step 3. The lesson: a check meant for chaining has to fail on everything except the one answer that means go. The rule had said &ldquo;or the check doesn't answer, stop&rdquo; from the start; the tool hadn't read it.</p>
+      <p><strong>The write Windows refused.</strong> In the middle of a run of to-do changes, writing <code>todo.json</code> sometimes failed with <code>OSError 22</code>, and a retry a moment later always worked. Something else had the file open at that instant: most likely the Unity window, which re-reads the list whenever it changes, so many writes in a row made the collision likely. The fix keeps trying for a moment:</p>
+<pre><code>def write(path, text):
+    <span class="c">"""Writes a file, trying again for a moment when Windows refuses it (OSError 22, or a sharing violation: the
+    Unity to-do window or a scanner reading it that instant; seen with many writes in a row)"""</span>
+    for attempt in range(30):
+        try:
+            Path(path).write_text(text, encoding="utf-8", newline="\n")
+            return
+        except OSError:
+            if attempt == 29:
+                raise
+            time.sleep(0.1)</code></pre>
+      <p>The lesson: when a file has readers that watch it, a writer will sometimes meet one in the doorway. Retry briefly, and still fail loudly in the end. The honest gap: the bug's note says to find which process holds the file, and that hasn't been done; the retry hides it.</p>
+
+      <h3>Recap</h3>
+      <ol>
+        <li>Write a rule the second time you make the same correction, with its reason and date.</li>
+        <li>Put first what matters most, and say which rule wins when two pull apart.</li>
+        <li>Methods go in skills: a description that says when, then short sections from real cases.</li>
+        <li>Anything a machine can check, a tool checks; and it treats no answer as no.</li>
+        <li>Shared things take turns through a lock the tools hold, not through messages.</li>
+        <li>The to-do list is data with a schema and one tool that writes it; everything else reads.</li>
+      </ol>
+      <p><strong>Next project ideas:</strong> keep the copies in <code>.agents/skills/</code> generated from the originals instead of drifting (ten of 23 differ); and make the editor's command-line evals carry a one-off token in each reply, because two agents' evals at the same moment have been seen to get each other's answers.</p>
+    </section>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>Nothing carries over between sessions unless it's written down, so Majeric's corrections were written down.</li>
+      <li><code>CLAUDE.md</code> holds about 35 rules, most of them traceable to one moment, with Majeric's words where they started it.</li>
+      <li>Rules change: talking turns became a lock, &ldquo;every change runs the physics tests&rdquo; became &ldquo;only physics changes, only the tests touched&rdquo;.</li>
+      <li>24 skills carry the methods, loaded only when a task fits.</li>
+      <li>Tools carry the rules a machine can check; and the tools have bugs of their own, which go round the same loop.</li>
+      <li>The top rule is to leave all of this behind as you go; the rule beside it is to ask first.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="autopilot.html"><small>Previous</small>Taking the Controls</a>
+      <a class="next" href="geometry-nodes.html"><small>Next</small>The Tool, Not the Town</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. The picture at the top is the project's own files, set in the journal's type. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>

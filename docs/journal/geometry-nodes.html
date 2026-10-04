@@ -1,0 +1,640 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Tool, Not the Town</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .diagram { overflow-x: auto; margin: 1.6rem 0; }
+  .diagram svg { display: block; width: 100%; min-width: 680px; height: auto; }
+  .diagram text { font-family: "IBM Plex Sans", sans-serif; fill: var(--ink); font-size: 13px; }
+  .diagram .title { font-weight: 600; font-size: 14px; }
+  .diagram .small { font-size: 11px; fill: var(--muted); }
+  .diagram .mono { font-family: "JetBrains Mono", monospace; font-size: 10px; fill: var(--muted); }
+  .diagram .box { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+  .diagram .box.key { stroke: var(--accent); stroke-width: 1.6; }
+  .diagram .box.warm { stroke: var(--warm); stroke-width: 1.6; }
+  .diagram .edge { stroke: var(--faint); stroke-width: 1.4; fill: none; }
+  .diagram .head { fill: var(--faint); }
+  .diagram .head.key { fill: var(--accent); }
+  .diagram .head.warm { fill: var(--warm); }
+  .diagram .good { fill: var(--accent); font-weight: 600; }
+  .diagram .bad { fill: var(--warm); font-weight: 600; }
+  .diagram .seg { stroke: var(--ink); stroke-width: 2.2; fill: none; }
+  .diagram .seg.b { stroke: var(--accent); }
+  .diagram .vec { stroke: var(--faint); stroke-width: 1.3; fill: none; stroke-dasharray: 5 4; }
+  .diagram .tol { stroke: var(--warm); stroke-width: 6; stroke-linecap: round; opacity: 0.45; fill: none; }
+  .diagram .dot { fill: var(--accent); }
+  .diagram svg.fit { min-width: 560px; }
+  pre code { font-variant-ligatures: none; }
+  .diagram .end { fill: var(--surface); stroke: var(--ink); stroke-width: 1.4; }
+  .diagram .strike { stroke: var(--warm); stroke-width: 1.4; }
+  .cx-steps { margin-top: 10px; }
+  .cx-check { display: flex !important; align-items: center; gap: 8px; color: var(--ink) !important; }
+  #cx-canvas { touch-action: none; cursor: grab; }
+  #cx-canvas.dragging { cursor: grabbing; }
+  .cx-list { margin: 10px 0 0; font-family: "JetBrains Mono", monospace; font-size: 0.8rem; color: var(--muted); min-height: 1.4em; }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Under the hood &middot; Geometry Nodes 1.0</span>
+</nav>
+
+<header class="hero">
+  <img src="img/geonodes/hero.jpg" alt="A plan view on a dark grid, drawn by this page's copy of the Curve/Curve Intersections node. A teal rounded loop the shape of the Tram example's 40 by 16 m track, a pale winding path, a dashed orange skywalk running diagonally across both, a green lane, and a blue figure-eight to the right. Seven crossing points are ringed in teal, each labelled with its two curves' numbers and how far along each it lies, such as '0×2 0.32 / 0.24' where the skywalk crosses the loop and '3×3 0.40 / 0.90' where the figure-eight crosses itself. Top left: 'Curve/Curve Intersections, 7 crossings in plan, Self on, Tolerance 0.01'. Top right: 'GeometryGraph.Release = &quot;1.0&quot;, FormatVersion = 1, 153 node types, 322 tests'.">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Under the hood</div>
+    <h1>The Tool, Not the Town</h1>
+    <p class="dek">In one day Geometry Nodes went from a long tail on the to-do list to a release with a number. The hardest part wasn't the code: it was agreeing what 1.0 means. Majeric's answer was the tool, not everything built with it.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>153</b><span>node types in 14 groups, every one in a reference written from the code</span></div>
+      <div><b>322</b><span>tests, the suite green three runs in a row before the number went on</span></div>
+      <div><b>51,203</b><span>lines of C# in 315 files: runtime, nodes, editor and tests</span></div>
+      <div><b>6</b><span>agents in two rounds, each owning its own files</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Assets/Scripts/GeometryNodes/</code> &middot; <code>Nodes/CurveEdit/CurveIntersectionsNode.cs</code> &middot; <code>Nodes/Inputs/SceneTimeNode.cs</code> &middot; <code>ExampleGraphs.Tram.cs</code> &middot; <code>Editor/DebugViews/</code> &middot; <code>GeometryGraph.cs</code> &middot; <code>docs/geometry-nodes/README.md</code> and <code>reference.md</code> &middot; <code>tools/geonodes-tests.sh</code></p>
+
+    <h2>A long tail</h2>
+    <p><strong>Geometry Nodes</strong> is our copy of Blender's idea in Unity: you draw a graph of nodes, and the graph makes meshes, instances, lights and colliders. It began on 30 September with the four-station ship rebuilt as a graph. Four days later it had grown into 153 kinds of node, used for the landscape test scene, the towns on it and the ship itself. <a href="statistics.html">By the Numbers</a> has its size against the rest of the game, and <a href="ahead.html">Starting Ahead</a> tells why its work is checked by unit tests only, with no screenshots.</p>
+    <p>Growing that fast leaves a trail. The to-do list had a long Geometry Nodes tail: bugs found along the way, small gaps, things waiting for Majeric's look. On 4 October Majeric asked what was on it, read it, and said:</p>
+    <div class="said">
+      <p>&ldquo;I would like you to clear as many of these todo items as possible.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>And, in the same breath, a new feature:</p>
+    <div class="said">
+      <p>&ldquo;I also wouldn't mind an ability on nodes to provide debug visualizations where appropriate. Like if the node abstractly defines a region that said region is visually highlighted. Anywhere we can turn a non-visual to a visual. It's on a per node basis and it toggable, off by default. A minimalist checkbox in the corner of the node or a context menu checkmark.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+
+    <h2>Round one: three agents, three sets of files</h2>
+    <p>The work split three ways, and each agent got its own files so they couldn't tread on each other: one on the debug views, one on seven bugs, one on part tags and biome borders. They still had to share the one Unity editor, and the Geometry Nodes test script ran the whole suite every time. So before anyone started, a small tool came first: a name filter, so <code>bash tools/geonodes-tests.sh "Fence|Wall"</code> runs only the tests whose names contain those words. Three agents taking turns at the editor lock could each run their own handful in seconds rather than everyone's.</p>
+    <p><strong>Debug views</strong> are what Majeric asked for, both ways: a small checkbox in each node's title corner and a &ldquo;Debug view&rdquo; tick in its right-click menu. Ticked, the node's output is drawn in the Scene view where the object stands, for the things you can't otherwise see: region outlines with their numbers, points with the way they face, curves with arrows along them, keep-clear zones, ray hits, the values of a field. Every node gets a plain view chosen by what it outputs, and some have their own: Foundation shows its base and low levels, Footprint Exclusion the zones it clears and the points it took out, and the sampling nodes their rays. It is all drawn with Unity's Handles, so nothing reaches the Game view or a build, and nothing is saved but the tick.</p>
+    <p><strong>Part tags</strong> make a built object readable. Every node group now labels the faces it makes, and the renderer builds one named child per part, so the ship as a graph arrives as 47 parts with names like <code>Tail/Ladder/Ladder sections</code> rather than one anonymous mesh. Biome borders became soft rather than sharp.</p>
+    <p>The <strong>seven bugs</strong> ranged from one-liners to a small mystery. A ground sampler had no layer mask, so it could land on anything with a collider. Instance on Points fell back to the main thread just to read object names. Example renders picked up other open scenes. Stair openings on long skywalks took 3.4 s and made 45,000 faces; after the fix they take 31 ms and 1,400. Town Terrace was over its 8,000-triangle budget and was trimmed to 7,778. A stray pale hill turned up in renders.</p>
+    <p>The seventh was a flaky test. <code>ABakeKeepsThePlacesNamesSourcesAndInstancedHolders</code> bakes a farm and checks every barn has its mesh. Now and then, in a long run, Barn 2's mesh came back missing; run alone, straight afterwards, it passed. Everyone, Claude included, had assumed the obvious: some earlier test was leaving state behind, and the note on the to-do list said to watch which tests ran before it. The agent stopped looking at the other tests and looked at what the bake did differently on its first go. That was it. The first bake of a path in each editor session re-imports each saved mesh under its worked-out id, and the re-import unloads the mesh that was still in memory. Barns 2 and 3 share Barn 1's mesh, so they read nothing. Later bakes in the same session found the id already right and skipped the re-import, which is why it never failed twice in a row. The bake now reads every mesh it needs before saving any, and the test bakes into a fresh folder each run so it always takes the path that used to fail.</p>
+    <p>One slip in the round, to be honest about. For about a minute, a new file under <code>Assets</code> didn't build, because inside the <code>GeometryNodes</code> namespace the name <code>Attribute</code> means the project's own geometry-attribute class, not <code>System.Attribute</code>, and a new C# attribute was declared against the wrong one. Anyone's compile takes everyone's files, so it mattered. Another agent noticed and told its author, who fixed it.</p>
+
+    <h2>A tram on its track</h2>
+    <p>Then a question from Majeric:</p>
+    <div class="said">
+      <p>&ldquo;Do geometry nodes cover any sort of animations in blender?&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>Blender's do: there's a Scene Time node, inputs you can keyframe, and simulation zones that carry state from frame to frame. Ours had only <strong>Live</strong> inputs, values game code sets while it runs (a door's opening, a lift's height). Anything moving needed a script to move it. Claude offered a Scene Time of our own, and Majeric had the example ready:</p>
+    <div class="said">
+      <p>&ldquo;Sure. I can see the example case of the tram following the path of the track.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+
+    <h2>What does 1.0 mean?</h2>
+    <p>Then the request that set the shape of the day:</p>
+    <div class="said">
+      <p>&ldquo;I really want to get geo nodes to a 1.0 version state.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>A version number is a promise, so the first job was saying what it promises. Claude proposed five things: no open bugs; everything built has had Majeric's look; the core gaps closed (junctions and crossings for the way network, and animation); a reference and a guide; and stability. It sounded thorough. Majeric pushed back twice, and each time the list got smaller and truer.</p>
+    <p>The first push was about the bugs. There were two left open, and Majeric asked which kind they were:</p>
+    <div class="said">
+      <p>&ldquo;Are the bugs a geo node framework bug or a bug in how they are being used?&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>Both were uses. One was a ship test about a seat (more on that below). The other was the landscape's skywalks, which gave the Way node no opening width for their stairs, so the cut was exactly the way's width and left a 5 cm sliver of railing behind. Neither was the tool getting something wrong.</p>
+    <div class="said">
+      <p>&ldquo;Then those are game-related bugs and not essential to the stable state.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>The second was about the gaps:</p>
+    <div class="said">
+      <p>&ldquo;Are junctions and crossing not possible in the existing system? They feel like a landscape feature issue.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>Right again. The Way node's Union already merges paths where they join; laying out where ways meet is content, the job of whoever builds the landscape. What the tool actually lacked was smaller and more general: a node to find where curves cross. With it, a graph can put a junction, a crossing or a set of stairs wherever two lines meet. Without it, every graph had to know its crossings in advance.</p>
+  </div>
+
+  <figure class="wide">
+    <div class="diagram">
+      <svg viewBox="0 0 960 400" role="img" aria-label="Two columns. Left, Claude's first list for 1.0: no open bugs; everything built has had Majeric's look; the core gaps closed, junctions, crossings and animation; a reference and a guide; stability. Right, after Majeric's two questions: the two open bugs were uses, a stale seat test and a skywalk with no opening width, so they are game bugs and off the list; Majeric's look stays as what's left to do; junctions and crossings are landscape content, and the one real gap is a node to find where curves cross, plus Scene Time for animation; the reference and guide stay; stability stays: the full suite green three runs in a row, the examples rebuilding cleanly, and a format version.">
+      <defs>
+        <marker id="ga" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker>
+      </defs>
+      <text class="title" x="20" y="28">Claude's first list</text>
+      <text class="title" x="440" y="28">After Majeric's two questions</text>
+
+      <rect class="box warm" x="20" y="46" width="340" height="56" rx="8"/>
+      <text x="36" y="70">No open bugs</text>
+      <line class="strike" x1="34" y1="66" x2="116" y2="66"/>
+      <text class="small" x="36" y="90">&ldquo;a framework bug or a bug in how they are being used?&rdquo;</text>
+      <path class="edge" d="M360 74 L432 74" marker-end="url(#ga)"/>
+      <rect class="box warm" x="440" y="46" width="500" height="56" rx="8"/>
+      <text class="bad" x="456" y="70">Off the list: both were uses, so game bugs</text>
+      <text class="small" x="456" y="90">a stale seat test; a skywalk that set no opening width (the 5 cm sliver)</text>
+
+      <rect class="box" x="20" y="114" width="340" height="56" rx="8"/>
+      <text x="36" y="138">Everything built has had Majeric's look</text>
+      <text class="small" x="36" y="158">the debug views, part tags, the fixes, the new nodes</text>
+      <path class="edge" d="M360 142 L432 142" marker-end="url(#ga)"/>
+      <rect class="box" x="440" y="114" width="500" height="56" rx="8"/>
+      <text x="456" y="138">Kept: it's what is left to do</text>
+      <text class="small" x="456" y="158">every item built and waiting for Majeric to try it</text>
+
+      <rect class="box warm" x="20" y="182" width="340" height="72" rx="8"/>
+      <text x="36" y="206">The core gaps closed</text>
+      <text class="small" x="36" y="226">junctions and crossings for the way network; animation</text>
+      <text class="small" x="36" y="242">&ldquo;They feel like a landscape feature issue.&rdquo;</text>
+      <path class="edge" d="M360 218 L432 218" marker-end="url(#ga)"/>
+      <rect class="box key" x="440" y="182" width="500" height="72" rx="8"/>
+      <text class="good" x="456" y="206">Smaller: one node to find where curves cross, and Scene Time</text>
+      <text class="small" x="456" y="226">Way's Union already merges junctions; where ways meet is content</text>
+      <text class="mono" x="456" y="244">Curve/Curve Intersections &middot; Input/Scene Time</text>
+
+      <rect class="box" x="20" y="266" width="340" height="56" rx="8"/>
+      <text x="36" y="290">A reference and a guide</text>
+      <text class="small" x="36" y="310">for someone who wasn't there</text>
+      <path class="edge" d="M360 294 L432 294" marker-end="url(#ga)"/>
+      <rect class="box" x="440" y="266" width="500" height="56" rx="8"/>
+      <text x="456" y="290">Kept: written from the code, with a test that it's complete</text>
+      <text class="mono" x="456" y="310">docs/geometry-nodes/reference.md &middot; README.md</text>
+
+      <rect class="box" x="20" y="334" width="340" height="56" rx="8"/>
+      <text x="36" y="358">Stability</text>
+      <text class="small" x="36" y="378">it keeps working, and old graphs keep loading</text>
+      <path class="edge" d="M360 362 L432 362" marker-end="url(#ga)"/>
+      <rect class="box" x="440" y="334" width="500" height="56" rx="8"/>
+      <text x="456" y="358">Kept, made checkable: the suite green three runs in a row</text>
+      <text class="small" x="456" y="378">the examples rebuild cleanly; a format version on every asset</text>
+    </svg>
+    </div>
+    <figcaption>How the definition of 1.0 changed in two questions. What came off was work on the game; what was added was one general node.</figcaption>
+  </figure>
+
+  <div class="col">
+    <p>That is the heart of this entry. A tool's 1.0 is a promise about the tool: it does what it says, it says what it does, and it will keep loading what you made with it. It isn't a promise that every town built with it is finished. Keeping those apart made the list shorter, and every item on it was something the tool itself could be tested for.</p>
+
+    <h2>Round two</h2>
+    <p>Three more agents, three more sets of files.</p>
+    <p>The first built <strong>Curve/Curve Intersections</strong>: the points where curves cross in plan, heights ignored, so a skywalk crosses the path beneath it. Each point carries both curves' numbers, how far along each it is (as a factor and in metres), each curve's own height there, and each one's direction. Curves that touch, such as one ending on another's side, meet at one point; parallel stretches have none; and a closed loop's start, where its last piece meets its first, isn't a crossing. How it does that is a good small algorithm, and <a href="#build-curve-crossings">the steps are below</a> with a live copy. The same agent added layer masks to three more town nodes, so they sample only the ground, and made the Way node's opening width default to a little over the way's own width, so a cut never again leaves a 5 cm railing sliver.</p>
+    <p>The second built <strong>Scene Time</strong>: an <code>Input/Scene Time</code> node giving the scene's clock in seconds. Any graph that uses it is baked like one with Live inputs. The renderer freezes everything the clock doesn't reach and keeps what it moves as separate pieces, so each frame only moves those pieces, with no evaluation at all. The Tram example is the one Majeric described: a car going round a 40 by 16 m track, at Speed times Seconds along it (4 m/s by default), wrapped round the track's length, placed and turned by Sample Curve. In the editor the car stays put unless you tick Animate In Editor, which is off by default. The same agent made debug views work inside node groups and For Each Region bodies: tick a node in the body's graph and every run draws its own, where it made its geometry.</p>
+    <p>The third wrote the documents: a <strong>node reference</strong> generated from the code, 153 node types in 14 groups, each with its ports, kinds, defaults and settings, with a test (<code>NodeReferenceCoversEveryNodeType</code>) that fails if a node is ever missing from it; and a <strong>getting-started guide</strong>, <code>docs/geometry-nodes/README.md</code>, from an empty graph to testing your own nodes.</p>
+
+    <h2>The beginner who found the bug</h2>
+    <p>The guide's first step is the first thing a new user does: Assets &gt; Create &gt; Geometry Nodes &gt; Graph, then open it. The docs agent did exactly that, to write down what happens. What happened was nothing useful. A graph made that way started empty, and the node menu hides Group Input and Group Output, because a graph must have exactly one of each and they can't be added twice. So a brand-new graph could never output anything. There was no way to finish step one.</p>
+    <p>Every graph anyone had made so far came from code (the examples, the tests, the ship) or from Make Group, and those all add the two nodes themselves. More than 300 tests passed, and none of them did what a beginner does first. Now opening a graph gives it its Group Input and Output if it has none, and a test checks it. The lesson is one to keep: writing instructions for someone who has never seen the tool, and following them, tested it better than 300 tests had.</p>
+
+    <h2>Three runs in a row</h2>
+    <p>The last item was the one that makes a release a release: the full suite, three times in a row, green each time.</p>
+    <p>The first attempt failed, on the telescope seat. That test wasn't Geometry Nodes' at all, and the cause was a stale test rather than a broken seat. On 3 October the station chairs had been lowered 0.16 m to fit the sitting animation, and the test still looked for the seat at the old height. Worse, the comms and engineering seats had only been passing because another flat face happened to lie within the test's 0.1 m: they were right by luck. The test was brought up to date with the chairs.</p>
+    <p>Another run printed nothing at all: no passes, no failures. The test script waited 60 s for results, and the suite had quietly grown to take about a minute. It didn't fail; it ran out of patience. With the wait made longer, the suite passed 321 tests three times in a row. Then the number went on: <code>GeometryGraph.Release = "1.0"</code>, and <code>FormatVersion</code> 1 written into every graph asset, with an upgrade step on load so that a later format can convert older graphs instead of misreading them. Old caches already rebuild when their version doesn't match. With the format test that made 322, all passing, and the examples rebuilt cleanly, the Tram included.</p>
+<pre><code><span class="c">/// The release of Geometry Nodes this code is (Majeric, 2026-10-04: "a 1.0 version state")</span>
+public const string Release = "1.0";
+
+<span class="c">/// The graph asset format: 1 is the format of Geometry Nodes 1.0. Assets saved before versioning read 0 and need</span>
+<span class="c">/// nothing changed; a later format adds its conversion to Upgrade, so older assets keep loading</span>
+public const int FormatVersion = 1;</code></pre>
+
+    <h2>After 1.0</h2>
+    <p>What's left for 1.0 is Majeric's look: every item is built, tested and waiting to be tried by hand, and only that makes them done. What comes after 1.0 isn't more tool. It's using it: Humble Abode's terrain decoration redone in Geometry Nodes, the landscape's city, and the way network, where paths, tram, cycle lanes and skywalks are laid together and their crossings found by the new node rather than drawn by hand.</p>
+
+    <section class="tutorial" id="build-curve-crossings">
+      <div class="eyebrow">Build it yourself</div>
+      <h2>Where curves cross, in six steps</h2>
+      <p>If you need the points where paths, rails or roads cross in your own game, here is how <code>CurveIntersectionsNode.cs</code> finds them, with its real code (trimmed, not rewritten). It's written for C# developers who know Unity but haven't written geometry code like this. Nothing here needs Unity beyond <code>Vector2</code>, <code>Vector3</code> and <code>Mathf</code>. In our system a curve is a <strong>spline</strong>, a list of points joined by straight pieces (smooth curves are just many short pieces), open or closed.</p>
+      <p><strong>The idea in one sentence:</strong> break every curve into straight pieces, test pairs of pieces that could possibly meet, and name each meeting by how far along both curves it lies, so finding the same crossing twice is easy to spot.</p>
+
+      <h3><span class="n">1</span>Break the curves into pieces in plan</h3>
+      <p>&ldquo;In plan&rdquo; means seen from above: we use <code>x</code> and <code>z</code> and ignore the height <code>y</code>, so a skywalk 5 m up still crosses the path under it (that's where its stairs go). Each piece remembers its spline, its index, its ends, how far along the spline it starts, and its span in <code>x</code>, which step 4 uses.</p>
+<pre><code>for (var k = 0; k &lt; count; k++)
+{
+    var p = c.Point(s, k);
+    var q = c.Point(s, (k + 1) % n);
+    var length = Vector3.Distance(p, q);
+    if (new Vector2(q.x - p.x, q.z - p.z).sqrMagnitude &gt; 1e-12f)
+        segs.Add(new Segment { Set = set, Spline = s, Index = k, A = p, B = q,
+            Start = along, MinX = Mathf.Min(p.x, q.x), MaxX = Mathf.Max(p.x, q.x) });
+    along += length;
+}</code></pre>
+      <p>Three small things. <code>(k + 1) % n</code> closes a closed spline: it has as many pieces as points, and its last piece runs back to point 0. A piece that is vertical (no length in plan) can't cross anything in plan, so it's skipped, but its length still counts towards <code>along</code>. And <code>length</code> is measured in 3D, so the distances the node reports are along the ground, up the ramp, where you'd walk.</p>
+
+      <h3><span class="n">2</span>Cross two pieces</h3>
+      <p>A point on piece <code>p</code> is <code>p.A + t r</code>, with <code>t</code> from 0 to 1 and <code>r</code> the piece's direction and length. A point on <code>q</code> is <code>q.A + u s</code>. They meet where the two are equal. The tool for solving that is the <strong>2D cross product</strong>, <code>a.x * b.y - a.y * b.x</code>: the signed area of the parallelogram the two vectors make, which is zero when they're parallel. Cross both sides of <code>t r - u s = w</code> with <code>s</code>, and the <code>u</code> term vanishes (anything crossed with itself is zero), leaving <code>t</code>. Cross with <code>r</code> for <code>u</code>.</p>
+<pre><code>var r = new Vector2(p.B.x - p.A.x, p.B.z - p.A.z);
+var s = new Vector2(q.B.x - q.A.x, q.B.z - q.A.z);
+var w = new Vector2(q.A.x - p.A.x, q.A.z - p.A.z);
+var rl = r.magnitude;
+var sl = s.magnitude;
+var denom = r.x * s.y - r.y * s.x;
+<span class="c">// ... the parallel case (step 3)</span>
+t = (w.x * s.y - w.y * s.x) / denom;
+u = (w.x * r.y - w.y * r.x) / denom;
+var tt = tol / rl;
+var tu = tol / sl;
+if (t &lt; -tt || t &gt; 1 + tt || u &lt; -tu || u &gt; 1 + tu) return false;
+t = Mathf.Clamp01(t);
+u = Mathf.Clamp01(u);
+return true;</code></pre>
+      <p>The tolerance is the subtle part. <code>Tolerance</code> (0.01 m by default) is a distance in metres, but <code>t</code> and <code>u</code> are fractions of each piece, so it's divided by each piece's length: 1 cm on a 20 m piece is 0.0005 of it. That lets a side path that stops 5 mm short of the main one still count as meeting it, which is what a junction drawn by hand usually does. The clamp then puts such a near miss exactly on the end.</p>
+      <figure class="wide">
+        <div class="diagram">
+          <svg class="fit" viewBox="0 0 640 280" role="img" aria-label="Two pieces in plan. Piece p runs from p.A to p.B, its direction r; piece q runs from q.A to q.B, its direction s; w runs from p.A to q.A. They cross half way along p and 0.46 of the way along q. On the right, a side piece that stops just short of the main one: the test lets t and u run Tolerance past each end, shown as an orange band, then clamps them, so the near miss lands on the main piece.">
+            <defs>
+              <marker id="gv" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker>
+            </defs>
+            <path class="seg" d="M40 200 L330 60"/>
+            <path class="seg b" d="M70 60 L320 215"/>
+            <path class="vec" d="M40 200 L68 70" marker-end="url(#gv)"/>
+            <circle class="end" cx="40" cy="200" r="4"/><circle class="end" cx="330" cy="60" r="4"/>
+            <circle class="end" cx="70" cy="60" r="4"/><circle class="end" cx="320" cy="215" r="4"/>
+            <text class="mono" x="14" y="220">p.A</text><text class="mono" x="338" y="58">p.B</text>
+            <text class="mono" x="58" y="48">q.A</text><text class="mono" x="326" y="234">q.B</text>
+            <text class="small" x="44" y="136" text-anchor="end">w</text>
+            <text class="small" x="240" y="86">r</text>
+            <text class="small" x="262" y="198">s</text>
+            <circle class="dot" cx="184" cy="131" r="6"/>
+            <text class="good" x="20" y="252">p.A + t r = q.A + u s</text>
+            <text class="small" x="20" y="270">here t &asymp; 0.50 along p and u &asymp; 0.46 along q</text>
+
+            <text class="title" x="390" y="40">Touching, within Tolerance</text>
+            <path class="tol" d="M392 170 L628 170"/>
+            <path class="seg" d="M400 170 L620 170"/>
+            <path class="seg b" d="M510 60 L510 163"/>
+            <circle class="end" cx="510" cy="163" r="4"/>
+            <circle class="dot" cx="510" cy="170" r="6"/>
+            <text class="small" x="520" y="100">a side path</text>
+            <text class="small" x="520" y="115">stopping 5 mm short</text>
+            <text class="small" x="390" y="205">t and u may run Tolerance past each end,</text>
+            <text class="small" x="390" y="221">then are clamped: the near miss lands on it</text>
+          </svg>
+        </div>
+        <figcaption>Left, the parts of step 2's formula. Right, what the tolerance buys: a junction drawn by hand that misses by a whisker still counts.</figcaption>
+      </figure>
+
+      <h3><span class="n">3</span>Handle parallel pieces</h3>
+      <p>When <code>denom</code> is nearly zero the pieces are parallel and the division would blow up, so they get their own branch. &ldquo;Nearly&rdquo; is measured against the pieces' lengths (<code>1e-6f * rl * sl</code> is a sine of about a millionth), so it means the same for a 1 cm piece as for a 100 m one.</p>
+<pre><code>if (Mathf.Abs(denom) &lt;= 1e-6f * rl * sl)
+{
+    <span class="c">// Parallel: only one straight on from the other, end to end, meets (at that</span>
+    <span class="c">// end); side by side or overlapping stretches have no one point</span>
+    if (Mathf.Abs(w.x * r.y - w.y * r.x) / rl &gt; tol) return false;
+    var ta = Vector2.Dot(w, r) / (rl * rl);
+    var tb = Vector2.Dot(w + s, r) / (rl * rl);
+    var lo = Mathf.Max(0, Mathf.Min(ta, tb));
+    var hi = Mathf.Min(1, Mathf.Max(ta, tb));
+    if (hi &lt; lo - tol / rl || (hi - lo) * rl &gt; tol) return false;
+    t = Mathf.Clamp01((lo + hi) / 2);
+    u = Mathf.Clamp01(Vector2.Dot(r * t - w, s) / (sl * sl));
+    return true;
+}</code></pre>
+      <p>The first test is the distance between the two lines (the cross product over a length is a height). If they're on the same line, <code>ta</code> and <code>tb</code> are where <code>q</code>'s ends fall along <code>p</code>, and <code>lo..hi</code> is the stretch they share. A shared stretch longer than the tolerance isn't one point, so the answer is none: two paths running together is a merge, which is the Way node's Union's job, not a crossing. Only pieces that meet end to end come out as a point.</p>
+
+      <h3><span class="n">4</span>Only test pieces that could meet</h3>
+      <p>Testing every piece against every other is <code>n&sup2;</code>: a town's ways might have 5,000 pieces, which is 12.5 million tests. Most pairs are nowhere near each other. The node uses a <strong>sweep</strong>: sort the pieces by their least <code>x</code>, and for each piece walk forward only while the next one starts before this one ends. Once a piece starts further right than this one reaches, every later piece does too, so the loop can stop.</p>
+<pre><code>segs.Sort((p, q) =&gt; p.MinX.CompareTo(q.MinX));
+<span class="c">// ...</span>
+for (var i = 0; i &lt; segs.Count; i++)
+{
+    var p = segs[i];
+    for (var j = i + 1; j &lt; segs.Count &amp;&amp; segs[j].MinX &lt;= p.MaxX + tol; j++)
+    {
+        var q = segs[j];
+        if (hasB &amp;&amp; p.Set == q.Set) continue;
+        if (!hasB &amp;&amp; p.Spline == q.Spline &amp;&amp; !self) continue;</code></pre>
+      <p>The <code>+ tol</code> keeps step 2's near misses: a piece that ends 5 mm short of another's span still gets tested. The two <code>continue</code>s are the node's inputs: with Curves B connected, only pieces from different inputs are tested; without it, a spline is tested against itself only when Self is ticked. The demo below counts the pairs tested, with and without the sweep.</p>
+
+      <h3><span class="n">5</span>Name the crossing by where it is along each curve</h3>
+      <p>Cross gives fractions of two pieces. Those aren't useful later; what a graph wants is how far along each <em>curve</em> the crossing is, so it can put stairs there or cut a gap. That's the piece's start plus the fraction of its length. Because the sweep meets pieces in <code>x</code> order, the pair can arrive either way round, so they're put in a fixed order first: the lower spline number is always curve A.</p>
+<pre><code>var first = p;
+var second = q;
+if (hasB ? p.Set &gt; q.Set : p.Spline &gt; q.Spline || (p.Spline == q.Spline &amp;&amp; p.Index &gt; q.Index))
+    (first, second) = (second, first);
+if (!Cross(first, second, tol, out var t, out var u)) continue;
+var h = new Hit
+{
+    A = first.Spline, B = second.Spline,
+    LengthA = first.Start + t * Vector3.Distance(first.A, first.B),
+    LengthB = second.Start + u * Vector3.Distance(second.A, second.B),
+    <span class="c">// ... the points on each, and each curve's direction there</span>
+};
+<span class="c">// On a closed spline the end is the start: a crossing there is at 0</span>
+if (Closed(first.Set == 0 ? a : b, first.Spline) &amp;&amp; h.LengthA &gt;= totalA - tol)
+    h.LengthA = 0;</code></pre>
+      <p>On a closed loop, the very end and the very start are the same place, so a crossing there could be reported as 0 m or as the loop's full length. It's always written as 0, so the same place always has the same name.</p>
+      <div class="callout"><strong>The one rule that matters:</strong> a crossing is identified by its two curves and how far along each it lies, never by which pieces found it. Pieces are an accident of how the curve was sampled; lengths along the curves are what the crossing is.</div>
+
+      <h3><span class="n">6</span>Throw out what isn't a crossing</h3>
+      <p>Two kinds of find aren't crossings, and both come from the pieces. First, neighbouring pieces of one spline share a point, so with Self ticked, every bend of every curve &ldquo;crosses&rdquo; itself. Along the spline, though, those two places are the same length, so they're dropped when they're within twice the tolerance (each find can be off by up to one tolerance, so two finds can be two apart). On a closed loop the distance is measured the short way round, which also drops the last piece meeting the first. Second, a crossing that falls exactly on a point of a curve is found by the pieces on both sides of it, up to four times in all; <code>Seen</code> keeps the first.</p>
+<pre><code><span class="c">// A spline meeting itself where its pieces join (or where a closed one's end</span>
+<span class="c">// meets its start) isn't a crossing</span>
+if (first.Set == second.Set &amp;&amp; first.Spline == second.Spline &amp;&amp;
+    Apart(h.LengthA, h.LengthB, totalA, Closed(first.Set == 0 ? a : b, first.Spline)) &lt;= 2 * tol)
+    continue;
+if (Seen(hits, h, tol, totalA, totalB, a, hasB ? b : a)) continue;
+hits.Add(h);
+
+<span class="c">/// How far apart two lengths along a spline are, the short way round on a</span>
+<span class="c">/// closed one</span>
+private static float Apart(float x, float y, float total, bool closed)
+{
+    var d = Mathf.Abs(x - y);
+    return closed ? Mathf.Min(d, total - d) : d;
+}</code></pre>
+      <p>Last, the hits are sorted by curve A, then curve B, then length along A. The sweep's order depends on where the pieces happen to lie in <code>x</code>; sorting means the same curves always give the same points in the same order, so a later node can pick &ldquo;the third crossing&rdquo; and get the same one every time. It's the same reason our random values are hashed rather than drawn from a generator.</p>
+<pre><code>hits.Sort((p, q) =&gt; p.A != q.A ? p.A.CompareTo(q.A)
+    : p.B != q.B ? p.B.CompareTo(q.B)
+    : p.LengthA.CompareTo(q.LengthA));</code></pre>
+
+      <div class="demo" id="cx-demo">
+        <h3>Try it</h3>
+        <p>A JavaScript copy of the steps above, with the same formulas, tolerances and order as <code>CurveIntersectionsNode.cs</code> (in double precision rather than float, one geometry with no Curves B, and without directions or heights). Each curve is smoothed into short straight pieces first, as Resample or Fillet Curve would do in a graph. Drag the round handles. Tick Self to see the figure-eight cross itself; raise Tolerance and drag the path's end towards the loop to see touching count (the dashed rings show how near counts). Then switch steps off: what they would have let through is marked in orange.</p>
+        <canvas id="cx-canvas" width="720" height="420" aria-label="Three draggable curves in plan with their crossing points marked"></canvas>
+        <div class="controls">
+          <label class="cx-check"><input id="cx-self" type="checkbox"> Self (a curve crossing itself)</label>
+          <label>Tolerance <output id="cx-tol-out">0.01 m</output><input id="cx-tol" type="range" min="1" max="300" value="1"></label>
+        </div>
+        <div class="controls cx-steps">
+          <label class="cx-check"><input id="cx-sweep" type="checkbox" checked> Step 4: the sweep</label>
+          <label class="cx-check"><input id="cx-joins" type="checkbox" checked> Step 6: drop a curve's own joins</label>
+          <label class="cx-check"><input id="cx-merge" type="checkbox" checked> Step 6: keep one of repeat finds</label>
+        </div>
+        <div class="readout" id="cx-readout"></div>
+        <p class="cx-list" id="cx-list"></p>
+      </div>
+
+      <h3>Two bugs worth learning from</h3>
+      <p><strong>The stairs that took 3.4 seconds.</strong> The landscape's skywalks roll with the ground, so their railings are many sloped faces. Cutting an opening for a flight of stairs ran a Boolean of the cutter against the whole railing mesh, and the sloped faces broke into fragments: a 48-point skywalk with stairs at both ends took 3.4 s and came out with 45,000 faces, and the city's skywalks, sampled every 3 m, had taken 50 s. The fix was the same idea as step 4. The railings are now swept in runs, the runs near an opening (their bounds against the cutter's) are kept apart from the rest, and only those go through the Boolean: 31 ms and 1,400 faces. The lesson: before an expensive operation, ask which parts could possibly be touched, and give it only those.</p>
+      <p><strong>The 5 cm sliver.</strong> Fixing that, the agent found the cut still left something behind: the cap rail's outer 5 cm, and on steep decks a little extra. The landscape gave Way no opening width, so the cutter was exactly the way's width, and its sides lay exactly in the railing's outer glass faces. When faces coincide, a Boolean can't tell which side of the cut they're on, and here it kept them. An opening 0.4 m wider than the way cut cleanly, and Way's opening width now defaults to a little over the way's width. The lesson is the reason this node has a Tolerance: geometry that touches exactly is the hardest case there is, so never make a cut exactly the size of what it cuts, and never let &ldquo;exactly touching&rdquo; decide anything without a margin.</p>
+
+      <h3>Recap</h3>
+      <ol>
+        <li>Break curves into straight pieces in plan; keep each piece's start along its curve, measured in 3D.</li>
+        <li>Two pieces meet at <code>t = (w &times; s) / (r &times; s)</code> and <code>u = (w &times; r) / (r &times; s)</code>, with the tolerance turned into fractions of each piece.</li>
+        <li>Parallel pieces meet only end to end; a shared stretch is a merge, not a crossing.</li>
+        <li>Sort by least <code>x</code> and sweep, so only pieces whose spans overlap are tested.</li>
+        <li>Name a crossing by its two curves and the lengths along each, the lower curve first, a loop's join at 0.</li>
+        <li>Drop a curve's own joins and repeat finds by those lengths, within twice the tolerance; then sort.</li>
+      </ol>
+      <p><strong>Next project ideas:</strong> heights are ignored on purpose, so a skywalk &ldquo;crosses&rdquo; the path below it; a level-crossing node would compare <code>height_a</code> with <code>height_b</code> and keep only the crossings at the same level. The sweep is still <code>n&sup2;</code> when many long pieces overlap in <code>x</code>, such as dozens of long east&ndash;west roads; sweeping along whichever axis the curves spread most, or a grid of cells, would fix that. And the node finds crossings but doesn't build them: turning each into a junction on the way network is the first job after 1.0.</p>
+    </section>
+
+    <h2 id="recap">Recap</h2>
+    <ol>
+      <li>Asked to clear the to-do list, six agents in two rounds worked from their own files and took turns at the one editor, helped by a name filter for the tests.</li>
+      <li>Debug views turn what a node makes but you can't see (regions, zones, rays, fields) into drawings in the Scene view, one tick per node.</li>
+      <li>A flaky test is worth asking what the <em>first</em> run does differently, not only which test ran before.</li>
+      <li>1.0 means the tool, not everything built with it. Majeric's two questions moved game bugs and landscape content off the list and left one general node on it.</li>
+      <li>Scene Time moves baked pieces with no evaluation; the tram runs round its track without a line of game code.</li>
+      <li>Following a beginner's first step found a bug that 300 tests hadn't.</li>
+      <li>Stable means checkable: three green runs, examples rebuilt, a format version on every asset. What's left is Majeric's look.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="ahead.html"><small>Previous</small>Starting Ahead</a>
+      <a class="next" href="index.html"><small>Back to</small>All entries</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Geometry Nodes follows Blender's Geometry Nodes. The picture at the top was drawn by this page's JavaScript copy of Curve/Curve Intersections, not rendered in the game. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>
+<script>
+// The crossings demo: a JavaScript copy of CurveIntersectionsNode.cs. Plan view, x right and z up, 10 px per metre.
+(function () {
+  var canvas = document.getElementById('cx-canvas');
+  if (!canvas) return;
+  var g = canvas.getContext('2d');
+  var $ = function (id) { return document.getElementById(id); };
+  // ---- A JavaScript copy of CurveIntersectionsNode.cs (the same steps, formulas and tolerances; one geometry, no
+  // Curves B, and no directions or heights). A spline is { pts: [[x, y, z], ...], cyclic }; plan is x and z.
+  function dist(p, q) { return Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]); }
+  function lerp(p, q, t) { return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t]; }
+  function clamp01(v) { return Math.min(1, Math.max(0, v)); }
+  function segmentCount(sp) { var n = sp.pts.length; return n < 2 ? 0 : sp.cyclic ? n : n - 1; }
+  function total(sp) {
+    var n = sp.pts.length, sum = 0;
+    for (var k = 0; k < segmentCount(sp); k++) sum += dist(sp.pts[k], sp.pts[(k + 1) % n]);
+    return sum;
+  }
+  // Step 1: every straight piece, with how far along its spline it starts and its span in x
+  function addSegments(segs, splines) {
+    for (var s = 0; s < splines.length; s++) {
+      var sp = splines[s], n = sp.pts.length, along = 0;
+      for (var k = 0; k < segmentCount(sp); k++) {
+        var p = sp.pts[k], q = sp.pts[(k + 1) % n], length = dist(p, q);
+        var dx = q[0] - p[0], dz = q[2] - p[2];
+        if (dx * dx + dz * dz > 1e-12)
+          segs.push({ Spline: s, Index: k, A: p, B: q, Start: along, MinX: Math.min(p[0], q[0]), MaxX: Math.max(p[0], q[0]) });
+        along += length;
+      }
+    }
+  }
+  // Step 2: where two segments meet in plan, t along p and u along q (0..1), or null
+  function cross(p, q, tol) {
+    var r = [p.B[0] - p.A[0], p.B[2] - p.A[2]];
+    var s = [q.B[0] - q.A[0], q.B[2] - q.A[2]];
+    var w = [q.A[0] - p.A[0], q.A[2] - p.A[2]];
+    var rl = Math.hypot(r[0], r[1]), sl = Math.hypot(s[0], s[1]);
+    var denom = r[0] * s[1] - r[1] * s[0];
+    var t, u;
+    if (Math.abs(denom) <= 1e-6 * rl * sl) {
+      // Parallel: only one straight on from the other, end to end, meets
+      if (Math.abs(w[0] * r[1] - w[1] * r[0]) / rl > tol) return null;
+      var ta = (w[0] * r[0] + w[1] * r[1]) / (rl * rl);
+      var tb = ((w[0] + s[0]) * r[0] + (w[1] + s[1]) * r[1]) / (rl * rl);
+      var lo = Math.max(0, Math.min(ta, tb)), hi = Math.min(1, Math.max(ta, tb));
+      if (hi < lo - tol / rl || (hi - lo) * rl > tol) return null;
+      t = clamp01((lo + hi) / 2);
+      u = clamp01(((r[0] * t - w[0]) * s[0] + (r[1] * t - w[1]) * s[1]) / (sl * sl));
+      return { t: t, u: u };
+    }
+    t = (w[0] * s[1] - w[1] * s[0]) / denom;
+    u = (w[0] * r[1] - w[1] * r[0]) / denom;
+    var tt = tol / rl, tu = tol / sl;
+    if (t < -tt || t > 1 + tt || u < -tu || u > 1 + tu) return null;
+    return { t: clamp01(t), u: clamp01(u) };
+  }
+  function closed(sp) {
+    var n = sp.pts.length;
+    if (sp.cyclic) return true;
+    if (n <= 2) return false;
+    var a = sp.pts[0], b = sp.pts[n - 1];
+    return (a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]) < 1e-10;
+  }
+  function apart(x, y, tot, isClosed) { var d = Math.abs(x - y); return isClosed ? Math.min(d, tot - d) : d; }
+  function seen(hits, h, tol, totalA, totalB, splines) {
+    for (var i = hits.length - 1; i >= 0; i--) {
+      var o = hits[i];
+      if (o.A !== h.A || o.B !== h.B) continue;
+      if (apart(o.LengthA, h.LengthA, totalA, closed(splines[h.A])) <= 2 * tol && apart(o.LengthB, h.LengthB, totalB, closed(splines[h.B])) <= 2 * tol) return true;
+    }
+    return false;
+  }
+  // Steps 3 to 6. opts switches steps off for the demo: sweep, joins (skip a spline's own joins), merge (Seen)
+  function findCrossings(splines, self, tol, opts) {
+    opts = opts || {};
+    tol = Math.max(1e-5, tol);
+    var segs = [];
+    addSegments(segs, splines);
+    segs.sort(function (p, q) { return p.MinX - q.MinX; });
+    var totals = splines.map(total);
+    var hits = [], tested = 0;
+    for (var i = 0; i < segs.length; i++) {
+      var p = segs[i];
+      for (var j = i + 1; j < segs.length; j++) {
+        var q = segs[j];
+        if (opts.sweep !== false && q.MinX > p.MaxX + tol) break;
+        if (p.Spline === q.Spline && !self) continue;
+        tested++;
+        var first = p, second = q;
+        if (p.Spline > q.Spline || (p.Spline === q.Spline && p.Index > q.Index)) { first = q; second = p; }
+        var c = cross(first, second, tol);
+        if (!c) continue;
+        var h = {
+          A: first.Spline, B: second.Spline,
+          LengthA: first.Start + c.t * dist(first.A, first.B), LengthB: second.Start + c.u * dist(second.A, second.B),
+          OnA: lerp(first.A, first.B, c.t), OnB: lerp(second.A, second.B, c.u)
+        };
+        var totalA = totals[first.Spline], totalB = totals[second.Spline];
+        // On a closed spline the end is the start: a crossing there is at 0
+        if (closed(splines[first.Spline]) && h.LengthA >= totalA - tol) h.LengthA = 0;
+        if (closed(splines[second.Spline]) && h.LengthB >= totalB - tol) h.LengthB = 0;
+        // A self crossing reads from its earlier place along the spline to its later one
+        if (h.A === h.B && h.LengthA > h.LengthB)
+          h = { A: h.A, B: h.B, LengthA: h.LengthB, LengthB: h.LengthA, OnA: h.OnB, OnB: h.OnA };
+        // A spline meeting itself where its pieces join (or a closed one's end meets its start) isn't a crossing
+        if (opts.joins !== false && first.Spline === second.Spline && apart(h.LengthA, h.LengthB, totalA, closed(splines[first.Spline])) <= 2 * tol) continue;
+        if (opts.merge !== false && seen(hits, h, tol, totalA, totalB, splines)) continue;
+        hits.push(h);
+      }
+    }
+    hits.sort(function (p, q) { return p.A !== q.A ? p.A - q.A : p.B !== q.B ? p.B - q.B : p.LengthA - q.LengthA; });
+    hits.forEach(function (h) { h.FactorA = totals[h.A] > 0 ? h.LengthA / totals[h.A] : 0; h.FactorB = totals[h.B] > 0 ? h.LengthB / totals[h.B] : 0; });
+    return { hits: hits, segments: segs.length, tested: tested };
+  }
+  // Smooth a spline's control points into short straight pieces (uniform Catmull-Rom), as Resample or Fillet Curve
+  // would in a graph: the node itself only ever sees straight pieces
+  function smooth(ctrl, cyclic, steps) {
+    var n = ctrl.length, out = [];
+    function at(i) { return cyclic ? ctrl[(i + n) % n] : ctrl[Math.max(0, Math.min(n - 1, i))]; }
+    var spans = cyclic ? n : n - 1;
+    for (var i = 0; i < spans; i++) {
+      var p0 = at(i - 1), p1 = at(i), p2 = at(i + 1), p3 = at(i + 2);
+      for (var k = 0; k < steps; k++) {
+        var t = k / steps, t2 = t * t, t3 = t2 * t;
+        var pt = [0, 0, 0];
+        for (var d = 0; d < 3; d++)
+          pt[d] = 0.5 * (2 * p1[d] + (-p0[d] + p2[d]) * t + (2 * p0[d] - 5 * p1[d] + 4 * p2[d] - p3[d]) * t2 + (-p0[d] + 3 * p1[d] - 3 * p2[d] + p3[d]) * t3);
+        out.push(pt);
+      }
+    }
+    if (!cyclic) out.push(ctrl[n - 1].slice());
+    return out;
+  }
+  var S = 10, W = canvas.width, H = canvas.height;
+  function X(p) { return W / 2 + p[0] * S; }
+  function Y(p) { return H / 2 - p[2] * S; }
+  // Three curves, as control points the reader drags: an open path, a closed loop and a closed figure-eight
+  var curves = [
+    { name: 'path', cyclic: false, colour: '#e9e7f0', ctrl: [[-33, 0, -6], [-20, 0, 6], [-6, 0, -10], [8, 0, 2], [21, 0, 16], [33, 0, -4]] },
+    { name: 'loop', cyclic: true, colour: '#7fd8c9', ctrl: [[-24, 0, -15], [-4, 0, -16], [2, 0, 0], [-10, 0, 13], [-28, 0, 4]] },
+    { name: 'eight', cyclic: true, colour: '#a9b8ff', ctrl: [[28, 0, 13], [33, 0, 8], [28, 0, 3], [16, 0, 13], [11, 0, 8], [16, 0, 3]] }
+  ];
+  var Steps = 8, drag = null;
+  function splines() { return curves.map(function (c) { return { cyclic: c.cyclic, pts: smooth(c.ctrl, c.cyclic, Steps) }; }); }
+  function tolerance() { return Math.max(0.01, +$('cx-tol').value / 100); }
+
+  function ring(x, y, r, colour, width, dash) {
+    g.strokeStyle = colour; g.lineWidth = width; g.setLineDash(dash || []);
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+  }
+  function draw() {
+    var tol = tolerance(), self = $('cx-self').checked;
+    $('cx-tol-out').textContent = tol.toFixed(2) + ' m';
+    var sp = splines();
+    var full = findCrossings(sp, self, tol);
+    var shown = findCrossings(sp, self, tol, { sweep: $('cx-sweep').checked, joins: $('cx-joins').checked, merge: $('cx-merge').checked });
+
+    g.fillStyle = '#0e121c'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(127,216,201,0.07)'; g.lineWidth = 1;
+    for (var gx = -35; gx <= 35; gx += 5) { g.beginPath(); g.moveTo(X([gx, 0, 0]), 0); g.lineTo(X([gx, 0, 0]), H); g.stroke(); }
+    for (var gz = -20; gz <= 20; gz += 5) { g.beginPath(); g.moveTo(0, Y([0, 0, gz])); g.lineTo(W, Y([0, 0, gz])); g.stroke(); }
+
+    sp.forEach(function (s, i) {
+      g.strokeStyle = curves[i].colour; g.lineWidth = 2.5; g.globalAlpha = 0.9;
+      g.beginPath();
+      s.pts.forEach(function (p, k) { if (k) g.lineTo(X(p), Y(p)); else g.moveTo(X(p), Y(p)); });
+      if (s.cyclic) g.closePath();
+      g.stroke(); g.globalAlpha = 1;
+      // An open curve's ends: how near counts as touching
+      if (!s.cyclic && tol * S >= 3) [s.pts[0], s.pts[s.pts.length - 1]].forEach(function (p) { ring(X(p), Y(p), tol * S, 'rgba(240,180,106,0.7)', 1, [3, 3]); });
+    });
+    curves.forEach(function (c, i) {
+      c.ctrl.forEach(function (p, k) {
+        var on = drag && drag.c === i && drag.k === k;
+        g.fillStyle = '#0e121c'; g.beginPath(); g.arc(X(p), Y(p), on ? 7 : 5, 0, Math.PI * 2); g.fill();
+        ring(X(p), Y(p), on ? 7 : 5, c.colour, 1.5);
+      });
+    });
+
+    // Match what was found against the full method: anything left over is what a switched-off step let through
+    var used = full.hits.map(function () { return false; });
+    var extra = 0;
+    shown.hits.forEach(function (h) {
+      var match = -1;
+      for (var i = 0; i < full.hits.length; i++) {
+        var f = full.hits[i];
+        if (used[i] || f.A !== h.A || f.B !== h.B) continue;
+        if (Math.hypot(f.OnA[0] - h.OnA[0], f.OnA[2] - h.OnA[2]) <= 2 * tol + 1e-6) { match = i; break; }
+      }
+      var x = X(h.OnA), y = Y(h.OnA);
+      if (match >= 0) {
+        used[match] = true;
+        g.fillStyle = '#0e121c'; g.beginPath(); g.arc(x, y, 8, 0, Math.PI * 2); g.fill();
+        ring(x, y, 8, '#7fd8c9', 2.5);
+        g.fillStyle = '#7fd8c9'; g.beginPath(); g.arc(x, y, 3, 0, Math.PI * 2); g.fill();
+      } else {
+        extra++;
+        ring(x, y, 11 + (extra % 3) * 3, '#f0b46a', 2);
+      }
+    });
+
+    var n = segmentsCount(sp);
+    $('cx-readout').innerHTML = '<span>Crossings <b>' + (shown.hits.length - extra) + '</b></span>' +
+      (extra ? '<span style="color:#f0b46a">Not crossings <b style="color:#f0b46a">' + extra + '</b></span>' : '') +
+      '<span>Pieces <b>' + shown.segments + '</b></span>' +
+      '<span>Pairs tested <b>' + shown.tested + '</b> of ' + (n * (n - 1) / 2) + '</span>';
+    $('cx-list').textContent = full.hits.slice(0, 6).map(function (h) {
+      return curves[h.A].name + ' × ' + curves[h.B].name + ' at ' + h.FactorA.toFixed(2) + ' / ' + h.FactorB.toFixed(2);
+    }).join('   ·   ') + (full.hits.length > 6 ? '   ·   …' : '');
+  }
+  function segmentsCount(sp) { var segs = []; addSegments(segs, sp); return segs.length; }
+
+  function world(e) {
+    var r = canvas.getBoundingClientRect();
+    return [((e.clientX - r.left) * W / r.width - W / 2) / S, ((e.clientY - r.top) * H / r.height - H / 2) / -S, r.width / W];
+  }
+  canvas.addEventListener('pointerdown', function (e) {
+    var at = world(e), best = null, bestD = 16 / (S * at[2]);
+    curves.forEach(function (c, i) { c.ctrl.forEach(function (p, k) { var d = Math.hypot(p[0] - at[0], p[2] - at[1]); if (d < bestD) { bestD = d; best = { c: i, k: k }; } }); });
+    if (!best) return;
+    drag = best; canvas.setPointerCapture(e.pointerId); canvas.classList.add('dragging'); draw();
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    var at = world(e), p = curves[drag.c].ctrl[drag.k];
+    p[0] = Math.max(-35, Math.min(35, at[0])); p[2] = Math.max(-20, Math.min(20, at[1]));
+    draw();
+  });
+  function end() { drag = null; canvas.classList.remove('dragging'); draw(); }
+  canvas.addEventListener('pointerup', end);
+  canvas.addEventListener('pointercancel', end);
+  ['cx-self', 'cx-tol', 'cx-sweep', 'cx-joins', 'cx-merge'].forEach(function (id) { $(id).addEventListener('input', draw); });
+  draw();
+})();
+</script>

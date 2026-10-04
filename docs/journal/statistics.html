@@ -1,0 +1,220 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>By the Numbers</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .diagram { overflow-x: auto; margin: 1.6rem 0; }
+  .diagram svg { display: block; width: 100%; min-width: 640px; height: auto; }
+  .diagram text { font-family: "IBM Plex Sans", sans-serif; fill: var(--ink); font-size: 13px; }
+  .diagram .small { font-size: 11px; fill: var(--muted); }
+  .diagram .num { font-family: "JetBrains Mono", monospace; font-size: 11px; fill: var(--muted); }
+  .diagram .level { font-size: 11px; fill: var(--faint); font-family: "JetBrains Mono", monospace; letter-spacing: 0.08em; }
+  .diagram .bar { fill: var(--accent); }
+  .diagram .bar.b2 { fill: var(--accent); opacity: 0.6; }
+  .diagram .bar.b3 { fill: var(--accent); opacity: 0.35; }
+  .diagram .bar.lague { fill: var(--warm); }
+  .diagram .axis { stroke: var(--line); stroke-width: 1; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>About the project</span>
+</nav>
+
+<main class="page">
+  <div class="col" style="padding-top:2.4rem">
+    <div class="eyebrow">Journal &middot; About the project</div>
+    <h1>By the Numbers</h1>
+    <p class="dek">How big Heliopause has got, counted: lines of code, assets, days, prompts and tests. First what Sebastian Lague's Solar System was when we started, then what Majeric has added on top of it.</p>
+
+    <div class="glance">
+      <div><b>10&times;</b><span>the code: 12,400 lines at Lague's last commit, 124,500 now</span></div>
+      <div><b>965</b><span>prompts from Majeric</span></div>
+      <div><b>11</b><span>days, 23 September to 3 October 2026</span></div>
+      <div><b>332</b><span>tests (Lague's project had none)</span></div>
+    </div>
+    <p class="files"><strong>Counted from:</strong> git at Lague's last commit (<code>0c60882</code>, 17 September 2020) and the working tree on 3 October 2026, uncommitted work included &middot; the Claude Code session transcripts &middot; <code>docs/todo.json</code>. How each number was counted is at the end.</p>
+
+    <h2>Why count</h2>
+    <div class="said">
+      <p>&ldquo;I also want an article about the statistics of the game. Both in the development. Number of lines of code. Number of assets. Number of days. Number of prompts etc. I want a brief comparison of what Lague did and then what I added on top of it.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>So this page is the numbers, measured rather than remembered. Where a number could be counted more than one way, the way we chose is written down, so anyone can count it again.</p>
+
+    <h2>What Lague built, and what was added</h2>
+    <p>Lague's Solar System was an experiment, &ldquo;inspired by Outer Wilds&rdquo;, made for three videos in 2020: the solar system, procedural moons and planets, and atmospheres. It's a lot of very good ideas in a small amount of code, and almost everything here stands on it.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Lague's Solar System (2020)</th><th>Added by Majeric (2021&ndash;2026)</th></tr></thead>
+        <tbody>
+          <tr><td>N-body gravity on a fixed step, and a floating origin</td><td>A bigger, stable system: the Sleeping Giant and its three moons, Ember the red dwarf, an asteroid belt, our own solar system in miniature (<a href="solar-system.html">A Bigger Solar System</a>, <a href="ember.html">A Second Sun</a>, <a href="belt.html">A Belt of Rocks</a>)</td></tr>
+          <tr><td>Procedural planets and moons from compute shaders: shapes, craters, Earth-like and alien shading</td><td>Gas giants with layered clouds, clouds on rocky planets, aurorae, a rebuilt sun, a galaxy on the sky (<a href="gas-giants.html">Clouds All the Way Down</a>, <a href="aurora.html">Northern Lights</a>, <a href="sun.html">The Sun, Twice</a>)</td></tr>
+          <tr><td>Atmospheres and oceans as image effects</td><td>Fair Weather, a spinning ring habitat with a generated solarpunk garden city and a monorail (<a href="spin-gravity.html">A World That Spins</a>, <a href="landscape.html">Growing a Landscape</a>)</td></tr>
+          <tr><td>Eight bodies: the sun, the twins, Humble Abode and its moon, Cyclops and its two moons</td><td>Humble Abode decorated as a rewilded world, a pilot town, and a space elevator to orbit (<a href="space-elevator.html">The Space Elevator</a>)</td></tr>
+          <tr><td>A walking astronaut, and a ship with a hatch</td><td>A ship for four, rebuilt by a Blender script, with stations, an iris door, parking, docking and an autopilot (<a href="ship.html">A Ship for Four</a>)</td></tr>
+          <tr><td>A simple ship HUD and settings menu in uGUI</td><td>A helmet and cockpit HUD, a telescope and charts, menus and saving in UI Toolkit (<a href="hud.html">The Heads-Up Display</a>, <a href="telescope.html">Charting the Sky</a>, <a href="menus.html">Menus in UI Toolkit</a>)</td></tr>
+          <tr><td>No sound</td><td>Sound that knows what it travels through, and music (<a href="audio.html">Choosing Sounds Without Ears</a>, <a href="air.html">What's Outside</a>)</td></tr>
+          <tr><td>Single player</td><td>Multiplayer for four, over Steam, with one shared ship (<a href="multiplayer.html">Planning for Four</a>)</td></tr>
+          <tr><td></td><td>Twelve cats to rescue; a trajectory predictor and navigation hologram; Geometry Nodes, a Blender-style node system with about 150 node types; the tests, tools and to-do list that the work runs on; and <a href="lague-fixes.html">twelve fixes</a> to Lague's own code</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Lines of code</h2>
+    <p>At Lague's last commit the project had <strong>7,747 lines of C#</strong> in 108 files and <strong>4,624 lines of shader code</strong> (shaders, compute shaders and includes) in 44 files: 12,371 in all. Today it has <strong>112,559 lines of C#</strong> in 614 files, <strong>10,169 lines of shaders</strong> in 85 files and 1,793 lines of UI Toolkit layout and style in 16 files: 124,521 in all, about ten times as much.</p>
+    <p>Lague's code is still the core. Ignoring whitespace, about 9,100 of his 12,371 lines are still exactly as he wrote them; 3,300 have been changed or removed. Only 5 of his 152 code files are gone, though 132 have been touched in some way.</p>
+  </div>
+
+  <figure class="wide diagram" aria-labelledby="fig-loc">
+    <svg viewBox="0 0 900 500" role="img" aria-label="Bar chart of lines of C# by area today. Lague's whole project at his last commit was 7,747 lines. Today: Geometry Nodes 47,668 (24,790 runtime and nodes, 13,000 example graphs, 9,878 tests), Fair Weather 12,768, Humble Abode 8,456, game core 6,223, UI 4,877, editor tools 4,860, debugging and tests 4,859, planets and atmospheres 4,321, navigation 3,717, player and ship controllers 2,994, asteroid belt 2,339, multiplayer 2,163, audio 1,405, air and surroundings 1,388, post-processing 1,121, everything else 3,400">
+      <text class="level" x="20" y="22">LINES OF C#, BY FOLDER</text>
+      <line class="axis" x1="270" y1="32" x2="270" y2="470"/>
+
+      <text x="250" y="52" text-anchor="end">Lague's whole project, 2020</text>
+      <rect class="bar lague" x="270" y="40" width="84.5" height="16" rx="2"/><text class="num" x="361" y="52">7,747</text>
+
+      <text x="250" y="88" text-anchor="end">Geometry Nodes</text>
+      <rect class="bar" x="270" y="76" width="270.4" height="16" rx="2"/>
+      <rect class="bar b2" x="540.4" y="76" width="141.8" height="16"/>
+      <rect class="bar b3" x="682.2" y="76" width="107.8" height="16"/>
+      <text class="num" x="797" y="88">47,668</text>
+      <text class="small" x="276" y="106">runtime and nodes 24,790</text>
+      <text class="small" x="546" y="106">graphs 13,000</text>
+      <text class="small" x="688" y="106">tests 9,878</text>
+
+      <text x="250" y="136" text-anchor="end">Fair Weather</text>
+      <rect class="bar" x="270" y="124" width="139.3" height="16" rx="2"/><text class="num" x="416" y="136">12,768</text>
+      <text x="250" y="162" text-anchor="end">Humble Abode</text>
+      <rect class="bar" x="270" y="150" width="92.2" height="16" rx="2"/><text class="num" x="369" y="162">8,456</text>
+      <text x="250" y="188" text-anchor="end">Game core (sun, elevator, habitat)</text>
+      <rect class="bar" x="270" y="176" width="67.9" height="16" rx="2"/><text class="num" x="345" y="188">6,223</text>
+      <text x="250" y="214" text-anchor="end">HUD and menus</text>
+      <rect class="bar" x="270" y="202" width="53.2" height="16" rx="2"/><text class="num" x="330" y="214">4,877</text>
+      <text x="250" y="240" text-anchor="end">Editor tools</text>
+      <rect class="bar" x="270" y="228" width="53.0" height="16" rx="2"/><text class="num" x="330" y="240">4,860</text>
+      <text x="250" y="266" text-anchor="end">Debugging and play-mode tests</text>
+      <rect class="bar" x="270" y="254" width="53.0" height="16" rx="2"/><text class="num" x="330" y="266">4,859</text>
+      <text x="250" y="292" text-anchor="end">Planets and atmospheres</text>
+      <rect class="bar" x="270" y="280" width="47.1" height="16" rx="2"/><text class="num" x="324" y="292">4,321</text>
+      <text x="250" y="318" text-anchor="end">Navigation and autopilot</text>
+      <rect class="bar" x="270" y="306" width="40.5" height="16" rx="2"/><text class="num" x="317" y="318">3,717</text>
+      <text x="250" y="344" text-anchor="end">Player and ship controllers</text>
+      <rect class="bar" x="270" y="332" width="32.7" height="16" rx="2"/><text class="num" x="310" y="344">2,994</text>
+      <text x="250" y="370" text-anchor="end">Asteroid belt</text>
+      <rect class="bar" x="270" y="358" width="25.5" height="16" rx="2"/><text class="num" x="302" y="370">2,339</text>
+      <text x="250" y="396" text-anchor="end">Multiplayer</text>
+      <rect class="bar" x="270" y="384" width="23.6" height="16" rx="2"/><text class="num" x="300" y="396">2,163</text>
+      <text x="250" y="422" text-anchor="end">Audio; air and surroundings</text>
+      <rect class="bar" x="270" y="410" width="30.4" height="16" rx="2"/><text class="num" x="307" y="422">2,793</text>
+      <text x="250" y="448" text-anchor="end">Post-processing; everything else</text>
+      <rect class="bar" x="270" y="436" width="49.3" height="16" rx="2"/><text class="num" x="326" y="448">4,521</text>
+      <text class="small" x="270" y="490">Each area today includes whatever of Lague's code lives in it. The bundled Triangle library is left out of both.</text>
+    </svg>
+    <figcaption>Where the C# is today, by folder under <code>Assets/Scripts</code>. Lague's whole project is the orange bar at the top.</figcaption>
+  </figure>
+
+  <div class="col">
+    <p>Geometry Nodes is the biggest single part because it's a whole tool: a node system like Blender's, about 150 kinds of node, the graphs that build props, ruins, trees and towns from them, and their tests. Outside the game there's more code still: 1,846 lines of Python, shell and C# in <code>tools/</code> (the editor's command line, the type-checker, the to-do list, the test runners) and 1,702 lines of Blender Python that build the ship and Fair Weather's ring.</p>
+
+    <h2>Assets</h2>
+    <p>Counted under <code>Assets/</code>, leaving out third-party packages (TextMesh Pro, the FishNet Steam transport) and the CC0 art packs, which get their own line.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Kind</th><th class="n">Lague</th><th class="n">Now</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>Scenes</td><td class="n">2</td><td class="n">13</td><td>The game, the frontend, workshops and test scenes</td></tr>
+          <tr><td>Prefabs</td><td class="n">8</td><td class="n">14</td><td></td></tr>
+          <tr><td>Models (.fbx, .blend)</td><td class="n">13</td><td class="n">20</td><td>Few, because most new geometry is built by code</td></tr>
+          <tr><td>Materials</td><td class="n">90</td><td class="n">186</td><td></td></tr>
+          <tr><td>Textures</td><td class="n">19</td><td class="n">56</td><td></td></tr>
+          <tr><td>Shader files</td><td class="n">44</td><td class="n">85</td><td>Including compute shaders and includes</td></tr>
+          <tr><td>Data assets (.asset)</td><td class="n">42</td><td class="n">457</td><td>325 of them Geometry Nodes graphs</td></tr>
+          <tr><td>Sound and music clips</td><td class="n">0</td><td class="n">36</td><td>All from CC0 sound packs (plus one CC BY pack)</td></tr>
+          <tr><td>Models from CC0 art packs</td><td class="n">0</td><td class="n">756</td><td>.fbx files in <code>Assets/CC0Assets</code>, from 13 packs, most by Quaternius</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The ratio is the point. Code grew about ten times; hand-made models grew by seven. Fair Weather's buildings, Humble Abode's ruins and the ship's stations aren't model files at all: they're made when the game runs, by code. The credits for every pack are in <a href="how-we-use-ai.html">How We Use AI</a>.</p>
+
+    <h2>Days and commits</h2>
+    <p>Lague's 11 commits ran from 9 May to 17 September 2020, 131 days, though those are the dates the videos' code was published, not working days.</p>
+    <p>Majeric's first commit was on 26 May 2021, removing a flicker; 1,956 days ago. Five more followed in 2022: a walking-jitter fix from HoveringGoat's fork, a clean-up and the move to Unity 2021. Then the project slept for almost four years.</p>
+    <p>Heliopause itself began with the first prompt at 11:26 pm on 23 September 2026. Every one of the 11 days since has had work in it, and 68 commits landed on 8 of them, with more work in the tree not yet committed. Commits here are large and grouped by subject after Majeric has looked (42 of them landed on 29 September alone), so they say more about when things were checked than when they were made. The prompts are the better clock.</p>
+
+    <h2>Prompts and sessions</h2>
+    <p>Majeric sent <strong>965 prompts</strong> in 8 sessions: four long ones (156, 111, 314 and 378 prompts) and four short side sessions of one or two. Claude also launched agents of its own for parallel work: at least 68 of their transcripts are on disk, and none of their messages are counted here.</p>
+  </div>
+
+  <figure class="wide diagram" aria-labelledby="fig-prompts">
+    <svg viewBox="0 0 900 260" role="img" aria-label="Prompts per day, Pacific time: 23 September 6, 24 September 76, 25 September 101, 26 September 66, 27 September 103, 28 September 78, 29 September 122, 30 September 141, 1 October 89, 2 October 98, 3 October 85">
+      <text class="level" x="20" y="22">PROMPTS PER DAY (PACIFIC TIME)</text>
+      <line class="axis" x1="40" y1="210" x2="870" y2="210"/>
+      <rect class="bar" x="50" y="203.2" width="46" height="6.8" rx="2"/><text class="num" x="73" y="197" text-anchor="middle">6</text><text class="small" x="73" y="228" text-anchor="middle">23 Sep</text>
+      <rect class="bar" x="126" y="123.8" width="46" height="86.2" rx="2"/><text class="num" x="149" y="117" text-anchor="middle">76</text><text class="small" x="149" y="228" text-anchor="middle">24</text>
+      <rect class="bar" x="202" y="95.4" width="46" height="114.6" rx="2"/><text class="num" x="225" y="89" text-anchor="middle">101</text><text class="small" x="225" y="228" text-anchor="middle">25</text>
+      <rect class="bar" x="278" y="135.1" width="46" height="74.9" rx="2"/><text class="num" x="301" y="129" text-anchor="middle">66</text><text class="small" x="301" y="228" text-anchor="middle">26</text>
+      <rect class="bar" x="354" y="93.1" width="46" height="116.9" rx="2"/><text class="num" x="377" y="87" text-anchor="middle">103</text><text class="small" x="377" y="228" text-anchor="middle">27</text>
+      <rect class="bar" x="430" y="121.5" width="46" height="88.5" rx="2"/><text class="num" x="453" y="115" text-anchor="middle">78</text><text class="small" x="453" y="228" text-anchor="middle">28</text>
+      <rect class="bar" x="506" y="71.6" width="46" height="138.4" rx="2"/><text class="num" x="529" y="65" text-anchor="middle">122</text><text class="small" x="529" y="228" text-anchor="middle">29</text>
+      <rect class="bar" x="582" y="50" width="46" height="160" rx="2"/><text class="num" x="605" y="44" text-anchor="middle">141</text><text class="small" x="605" y="228" text-anchor="middle">30</text>
+      <rect class="bar" x="658" y="109" width="46" height="101" rx="2"/><text class="num" x="681" y="103" text-anchor="middle">89</text><text class="small" x="681" y="228" text-anchor="middle">1 Oct</text>
+      <rect class="bar" x="734" y="98.8" width="46" height="111.2" rx="2"/><text class="num" x="757" y="93" text-anchor="middle">98</text><text class="small" x="757" y="228" text-anchor="middle">2</text>
+      <rect class="bar" x="810" y="113.5" width="46" height="96.5" rx="2"/><text class="num" x="833" y="107" text-anchor="middle">85</text><text class="small" x="833" y="228" text-anchor="middle">3</text>
+      <text class="small" x="50" y="252">The first evening was six prompts; 3 October is counted to 8:36 pm.</text>
+    </svg>
+    <figcaption>Every day had work in it. The busiest, 30 September, was the four-station ship and the start of Geometry Nodes.</figcaption>
+  </figure>
+
+  <div class="col">
+    <p><a href="how-we-use-ai.html">How We Use AI</a> used to have its own table, 726 prompts to 1 October; it now uses these counts. Counted the same way for the same days, we get 737. The two tables also put some prompts on different days: that one used UTC dates, this one uses Majeric's own clock, Pacific time, the same as the commits. A prompt sent at 11:26 pm in California is already the next day in UTC, which is why that table starts on 24 September. Day by day in UTC the counts agree exactly for the first two days and within a few after that. The largest gap is 1 October (93 there, 101 here), most likely because that count was made before the day was over.</p>
+
+    <h2>Everything else</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>What</th><th class="n">Lague</th><th class="n">Now</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>Tests</td><td class="n">0</td><td class="n">332</td><td>283 edit-mode unit tests (282 for Geometry Nodes, 1 for the ship's prefab); 35 play-mode tests (14 physics, 13 networking, 8 trajectory); 14 checks of the surroundings model. 56 files, 12,494 lines</td></tr>
+          <tr><td>To-do items</td><td class="n">&ndash;</td><td class="n">333</td><td>199 done and checked; 9 waiting on Majeric's look; 122 open (49 to do, 36 bugs, 31 ideas, 5 now, 1 blocked); 3 won't do</td></tr>
+          <tr><td>Journal entries</td><td class="n">&ndash;</td><td class="n">31</td><td>Before this one; 10,666 lines of HTML in <code>docs/</code></td></tr>
+          <tr><td>Skills</td><td class="n">&ndash;</td><td class="n">24</td><td>Written instructions in <code>.claude/skills</code>, so each new agent starts knowing how the project works</td></tr>
+          <tr><td>Tool scripts</td><td class="n">&ndash;</td><td class="n">12</td><td>In <code>tools/</code>, plus 2 Blender build scripts</td></tr>
+          <tr><td>Celestial bodies</td><td class="n">8</td><td class="n">13</td><td>The Sleeping Giant and its three moons, and Ember; plus Fair Weather and the belt; the miniature real solar system is a separate scene</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Lague's project had a <code>Test</code> folder, but its scripts are experiments (a ray-sphere test, a sun test, an FPS counter), not tests that pass or fail. The tests here grew out of things that broke: <a href="contacts.html">Ghost Contacts</a> tells how one did.</p>
+
+    <h2>How we counted</h2>
+    <ul>
+      <li><strong>Lines</strong> are every line of the file, blank lines and comments included. For Lague, the files in git at <code>0c60882</code>; for now, every file git tracks or would track (tracked, plus untracked files that aren't ignored). Code is <code>.cs</code>; shaders are <code>.shader</code>, <code>.compute</code>, <code>.cginc</code> and <code>.hlsl</code>; UI is <code>.uxml</code> and <code>.uss</code>, all under <code>Assets/</code>.</li>
+      <li><strong>Left out on both sides:</strong> TextMesh Pro, Unity's tutorial template, the FishNet Steam transport, the CC0 packs, and the Triangle triangulation library bundled in Lague's debug viewer (about 24,500 lines on its own, which would otherwise make his project look three times its size). FishNet and Steamworks.NET are packages outside <code>Assets/</code>, so they were never counted.</li>
+      <li><strong>Lague's surviving lines</strong>: <code>git diff --numstat -w</code> from his last commit to the working tree, adding up the lines removed from his files.</li>
+      <li><strong>Prompts</strong> are Majeric's own messages in the session transcripts: what was typed, and what was sent while Claude was still working (counted once, though the transcript records it twice, when it's queued and when it's delivered). Not counted: tool results, system notices, slash commands, interruptions, and messages between agents.</li>
+      <li><strong>Tests</strong> are <code>[Test]</code> methods, and the entries in each play-mode suite's list of tests.</li>
+      <li><strong>Days</strong> are calendar days in Pacific time.</li>
+    </ul>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>Lague's project: about 12,400 lines of code, eight bodies, three videos. Majeric's: about 124,500 lines, built over 11 days of prompts.</li>
+      <li>Three quarters of Lague's lines are still as he wrote them. The new work sits on top of his, not in place of it.</li>
+      <li>Code grew ten times; hand-made models barely grew. The places are built by code, and the static art comes from CC0 packs.</li>
+      <li>965 prompts in 8 sessions.</li>
+      <li>332 tests where there were none, most of them for the newest tool, Geometry Nodes.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="index.html"><small>Back to</small>All entries</a>
+      <a class="next" href="how-we-use-ai.html"><small>Also read</small>How We Use AI</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Every number counted from the repository and the session transcripts on 3 October 2026. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>

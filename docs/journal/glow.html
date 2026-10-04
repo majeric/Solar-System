@@ -1,0 +1,207 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Brighter Than the Sun</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .diagram { overflow-x: auto; margin: 1.6rem 0; }
+  .diagram svg { display: block; width: 100%; min-width: 640px; height: auto; }
+  .diagram text { font-family: "IBM Plex Sans", sans-serif; fill: var(--ink); font-size: 14px; }
+  .diagram .small { font-size: 12px; fill: var(--muted); }
+  .diagram .mono { font-family: "JetBrains Mono", monospace; font-size: 13px; }
+  .diagram .panel { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+  .diagram .ring { fill: none; stroke: var(--faint); stroke-width: 1.4; }
+  .diagram .lamp { fill: var(--warm); fill-opacity: 0.35; }
+  .diagram .core { fill: var(--warm); }
+  .diagram .bloom { fill: none; stroke: var(--warm); stroke-width: 1.2; stroke-dasharray: 4 4; }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Under the hood &middot; the glow at a distance</span>
+</nav>
+
+<header class="hero">
+  <img src="img/blob/before.jpg" alt="Fair Weather seen from 330 km against the stars: not a ring but a single square white blob with an orange fringe, far brighter than any star around it, beside the faint band of the asteroid belt">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Under the hood</div>
+    <h1>Brighter Than the Sun</h1>
+    <p class="dek">Majeric suspected Fair Weather's glowing surfaces of the flicker he saw from afar. Measuring a flicker without video went nowhere; his screenshots found something else: from hundreds of kilometres the ring shone brighter than the sun. Its street lamps were piling their glows onto the same few pixels.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>576</b><span>renderers in the Street Lamps group</span></div>
+      <div><b>5 px</b><span>the smallest a glow would ever get</span></div>
+      <div><b>475 &rarr; 2</b><span>bright pixels at 330 km, before and after</span></div>
+      <div><b>10&ndash;50 km</b><span>where the glows now fade out</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Graphics/Materials/LampGlow.shader</code> &middot; <code>Graphics/Materials/Elysium/Elysium_LampGlow.mat</code> &middot; <code>Game/Editor/SceneCapture.cs</code> &middot; <code>Prefabs/Player.prefab</code> (the camera's antialiasing)</p>
+
+    <h2>A hunch about the windows</h2>
+    <p>Fair Weather is the ring habitat: 1.5 km in radius, spinning for its gravity, covered in white terraces, blue glass and gardens. Up close it looks right. From a distance, flying away from it, it had been flickering for a while, and Majeric had a theory about why.</p>
+    <div class="said">
+      <p>&ldquo;I wonder if it's the emissive textures that are all over Fair Weather that's causing the weird flicker at a distance. We fade them out the farther we get from them like after a Mm.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>It was a good suspect. Fair Weather's buildings glow in two ways: the windows light up at night (in <code>FairWeatherStructure.shader</code>), and every surface gets a share of bounce and sky light from the ring around it (<code>FairWeatherBounce.cginc</code>). Small bright things far away are exactly what flickers, as a pixel catches them one frame and misses them the next. Later in the day the request came with some feeling behind it:</p>
+    <div class="said">
+      <p>&ldquo;Fix the Fairweather flicker distance problem now please. It's frustrated me for a while now. I'd like to know if my hypothesis is correct.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+
+    <h2>Counting a flicker in stills</h2>
+    <p>Claude can't watch the game. It can only take pictures of it. So the plan was to take a lot of pictures: runs of 12 to 16 frames in a row, from 5 km out to 1,000 km (with the telescope at the far end), and count the pixels that went bright, dark and bright again. A flicker should show up as pixels that can't make up their minds.</p>
+    <p>To test the theory, the same runs were taken twice: once as the game draws them, and once with Fair Weather's emission switched off, by a temporary fade added to its shaders for the experiment. If the windows and the bounce light were to blame, the flicker count should drop with them off.</p>
+  </div>
+
+  <figure class="wide"><img src="img/blob/flicker.jpg" alt="Four frames from the flicker runs: Fair Weather as a small grey ring against the Milky Way from 30 km, with emission on and off, and as a tiny bright crescent from 1,000 km through the telescope, on and off. The pairs look the same"><figcaption>Frames from the flicker runs: 30 km (top) and 1,000 km through the telescope (bottom), emission on (left) and off (right). Side by side, there is nothing to choose between them.</figcaption></figure>
+
+  <div class="col">
+    <p>The first numbers looked like a result. At 30 km, 1.9% of the ring's pixels flipped with the emission on, and 0.8% with it off. Majeric's hunch seemed to be holding.</p>
+    <p>Then came the check that should have come first: the same run again, with the <em>same</em> settings in both halves. Nothing was different between them. The counts came out at 1.8% and 1.1%, about as far apart as &ldquo;on&rdquo; and &ldquo;off&rdquo; had been. The measurement was mostly counting something else. Fair Weather spins, and from one frame to the next its terraces and towers slide across the pixel grid, so detail flips on and off whatever the shaders are doing. The difference between the two runs was the ring's own turning, not its windows.</p>
+    <p>Majeric's verdict on the whole approach was fair:</p>
+    <div class="said">
+      <p>&ldquo;Most animated bugs are easier for me to test because you can't record and analyze video yet.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <div class="callout"><p><strong>The lesson:</strong> before trusting a difference, measure the same thing twice. If two identical runs differ as much as your experiment does, the experiment has told you nothing. And a flicker is a bug for the person who can watch it move.</p></div>
+
+    <h2>A camera with no antialiasing</h2>
+    <p>One real problem did fall out of the frame captures. Looking at why thin details shimmered so much, it turned out the game's camera had no antialiasing at all. The quality settings ask for 2&times; MSAA on Ultra, but the Player prefab's camera had MSAA switched off (<code>m_AllowMSAA: 0</code>), so the setting never reached the screen. A ring of thin rails and terraces drawn without antialiasing will crawl as it spins. It's switched on now. Whether that's the whole of the flicker Majeric saw is for him to say, in play.</p>
+
+    <h2>&ldquo;This glowing blob&rdquo;</h2>
+    <p>So Majeric did the looking. He flew away from Fair Weather and sent screenshots at 33 km, 100 km and on out to 330 km. Close in, the ring was a ring. Further out, something else took over:</p>
+    <div class="said">
+      <p>&ldquo;At the 300km&hellip; it becomes this glowing blob&hellip; something to do with bloom maybe.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <div class="said">
+      <p>&ldquo;It's brighter than the sun at the distance of Ember. And looks a bit silly.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>A habitat 3 km across, seen from 300 km, should be a faint dot. In his pictures it was a fat white square with an orange fringe, outshining everything in the sky.</p>
+    <p>The obvious suspect was still the night windows. But the camera's position, read back from the game, put Majeric on the <em>sunlit</em> side of the ring, with the sun behind him. The face of the ring towards him was in daylight, where the windows stay dark. That made them an unlikely culprit, though not yet a ruled-out one.</p>
+    <p>And why hadn't the captures shown it? They had been taken from these same distances. The answer was in how they were taken. <code>SceneCapture</code> rendered into a plain 8-bit texture, where nothing can be brighter than white. The game renders in HDR, where a pixel can be a hundred times brighter than white, and the bloom spreads the overflow into its neighbours (there is more on bloom in <a href="hud.html">The Heads-Up Display</a>). In the captures there was never any overflow to spread, so the blob had nothing to grow from. The captures now render in HDR, with MSAA, as the game does. With that one change the blob was there on the first try: the same size on screen at 330 km as at 770 km.</p>
+    <div class="callout"><p><strong>The lesson:</strong> a tool that takes pictures of the game must render the way the game does. A capture without HDR can't show anything that is too bright.</p></div>
+
+    <h2>One suspect at a time</h2>
+    <p>With the blob on screen every time, the suspects could go one at a time, which is how <a href="camera-split.html">the shadow that followed you</a> was caught. First the ones from Majeric's theory: the glass's gloss, the night windows, the bounce light. Off, one after another, at 330 km and at 770 km. Nothing changed.</p>
+  </div>
+
+  <figure class="wide"><img src="img/blob/suspects.png" alt="Eight small views of the blob, at 330 km on the top row and 770 km on the bottom: as it is, with the glass's gloss off, with the windows off and with the bounce light off. The white blob is the same in all eight"><figcaption>The first suspects, switched off one at a time at 330 km (top) and 770 km (bottom). The blob doesn't care.</figcaption></figure>
+
+  <div class="col">
+    <p>So the next step was bigger: switch off every one of Fair Weather's renderers at once. The blob went with them, from 475 bright pixels to 2. It was Fair Weather, then, but not the parts anyone had suspected. The ring's renderers are grouped by what made them, so the search went group by group: the terrain, the structures, the town, the solar array, the model, the lines. Each of those, off, left the blob as it was. One group made it vanish: the Street Lamps, 576 renderers, from 485 bright pixels to 3.</p>
+  </div>
+
+  <figure class="wide"><img src="img/blob/groups.png" alt="Three views from 330 km: with the structures off the blob is still there; with the street lamps off it is gone; with all of Fair Weather off it is gone too"><figcaption>Group by group. The structures off: still there. The street lamps off: gone, as if Fair Weather weren't there at all.</figcaption></figure>
+
+  <div class="col">
+    <h2>Glows that wouldn't shrink</h2>
+    <p>Every street lamp on Fair Weather has two kinds of light. Near you, it's a real light, a lamp casting light on the paths. Real lights are expensive, so only the nearest have one. Each lamp has a photocell and comes on when its own patch of floor is in darkness, and on a spinning ring some of it always is: the night half, and the places the ring shades itself. To let you see the lit lamps far away, the whole string of lamps running up the curve of the ring, each lamp head also carries a glow: a little quad drawn by <code>LampGlow.shader</code>, turned to face the camera and added to the picture as light.</p>
+    <p>So that a distant lamp doesn't shrink to nothing, the glow has a floor. However far away the lamp is, its glow is never less than 5 pixels across (the material's <em>Min Pixels</em>). Across the ring at night, a few kilometres away, that's what makes a lamp read as a lamp. Its colour is HDR, up to three times brighter than white at the centre, which is what lets it bloom.</p>
+    <p>Now fly away. The ring shrinks. Its lamps get closer together on screen. Their glows don't shrink at all. By a few hundred kilometres the whole ring is a few pixels across, and every lamp's glow is drawn over the same patch of pixels, each one adding its light to the rest. Hundreds of lit lamps, each brighter than white, piled on one spot: easily enough for the bloom to turn into a blazing square. And since the glows never got smaller, and the number of lamps never changed, the blob stayed the same size and the same brightness however far away you went. That is why it looked identical at 330 km and 770 km.</p>
+  </div>
+
+  <div class="diagram wide">
+    <svg viewBox="0 0 900 300" role="img" aria-label="Three panels. At 10 km the ring is large on screen and its lamps' 5-pixel glows sit apart along it. At 100 km the ring is small and the glows overlap. At 330 km the ring is a few pixels across and every lit glow is drawn on the same spot, adding up to one bright core with a wide bloom around it">
+      <rect class="panel" x="10" y="10" width="280" height="230" rx="8"/>
+      <rect class="panel" x="310" y="10" width="280" height="230" rx="8"/>
+      <rect class="panel" x="610" y="10" width="280" height="230" rx="8"/>
+
+      <!-- 10 km: the ring is large, the glows apart -->
+      <ellipse class="ring" cx="150" cy="125" rx="110" ry="38"/>
+      <g class="lamp">
+        <circle cx="260" cy="125" r="5"/><circle cx="245" cy="143" r="5"/><circle cx="205" cy="158" r="5"/><circle cx="150" cy="163" r="5"/>
+        <circle cx="95" cy="158" r="5"/><circle cx="55" cy="143" r="5"/><circle cx="40" cy="125" r="5"/><circle cx="55" cy="107" r="5"/>
+        <circle cx="95" cy="92" r="5"/><circle cx="150" cy="87" r="5"/><circle cx="205" cy="92" r="5"/><circle cx="245" cy="107" r="5"/>
+      </g>
+      <text x="26" y="36" class="mono">10 km</text>
+      <text x="26" y="212" class="small">the ring is hundreds of pixels across;</text>
+      <text x="26" y="228" class="small">each lamp's glow, 5 px, stands on its own</text>
+
+      <!-- 100 km: the ring is small, the glows overlap -->
+      <ellipse class="ring" cx="450" cy="125" rx="16" ry="6"/>
+      <g class="lamp">
+        <circle cx="466" cy="125" r="5"/><circle cx="461" cy="130" r="5"/><circle cx="450" cy="131" r="5"/><circle cx="439" cy="130" r="5"/>
+        <circle cx="434" cy="125" r="5"/><circle cx="439" cy="120" r="5"/><circle cx="450" cy="119" r="5"/><circle cx="461" cy="120" r="5"/>
+      </g>
+      <text x="326" y="36" class="mono">100 km</text>
+      <text x="326" y="212" class="small">the ring shrinks; the glows don't,</text>
+      <text x="326" y="228" class="small">so they start to land on each other</text>
+
+      <!-- 330 km: every glow on the same pixels -->
+      <circle class="bloom" cx="750" cy="125" r="40"/>
+      <g class="lamp">
+        <circle cx="750" cy="125" r="6"/><circle cx="751" cy="125" r="6"/><circle cx="749" cy="125" r="6"/><circle cx="750" cy="126" r="6"/>
+        <circle cx="750" cy="124" r="6"/><circle cx="751" cy="126" r="6"/><circle cx="749" cy="124" r="6"/>
+      </g>
+      <circle class="core" cx="750" cy="125" r="5"/>
+      <text x="626" y="36" class="mono">330 km</text>
+      <text x="800" y="90" class="small">bloom</text>
+      <text x="626" y="212" class="small">hundreds of glows on the same few pixels,</text>
+      <text x="626" y="228" class="small">added together, then spread by the bloom</text>
+
+      <text x="450" y="280" class="small" text-anchor="middle">Drawn to the screen, not to scale: the ring gets smaller with distance, the glows stay 5 px, so their sum stays the same.</text>
+    </svg>
+  </div>
+
+  <div class="col">
+    <p>So Majeric was right in spirit. It <em>was</em> the emissive glows on Fair Weather, just not the windows or the walls: the lamp heads.</p>
+
+    <h2>Letting the glows go</h2>
+    <p>The glow is there so you can see the lamps from on the ring and near it. From 50 km, nobody needs to pick out a single street lamp. So the billboard glow now fades with distance from the camera: full strength out to 10 km, gone by 50 km. The fade is worked out once per corner of the quad, in the vertex shader, next to the code that keeps the glow at its 5 pixels:</p>
+<pre><code><span class="c">// LampGlow.shader, billboard mode (trimmed)</span>
+float depth = max(-centre.z, 0.01);
+float metresPerPixel = 2 * depth / (unity_CameraProjection._m11 * _ScreenParams.y);
+<span class="c">// never smaller than Min Pixels</span>
+float size = max(worldSize, _MinPixels * metresPerPixel);
+o.pos = mul(UNITY_MATRIX_P, float4(centre + float3(v.vertex.xy * size, 0), 1));
+<span class="c">// 1 inside Fade Start (10 km), 0 beyond Fade End (50 km)</span>
+o.fade = saturate((_FadeEnd - depth) / max(1, _FadeEnd - _FadeStart));</code></pre>
+    <p>The fragment shader multiplies the glow by <code>fade</code>. The distances are two new material properties, <em>Fade Start</em> and <em>Fade End</em>, so they can be tuned without touching the code. The lamps' pools of light on the ground, drawn by the same shader without billboarding, are left alone.</p>
+  </div>
+
+  <div class="wide">
+    <div class="compare" data-left="Before" data-right="After">
+      <img src="img/blob/after.jpg" alt="After: Fair Weather from 330 km is a barely visible speck among the stars, beside the faint band of the asteroid belt">
+      <div class="over"><img src="img/blob/before.jpg" alt="Before: Fair Weather from 330 km is a square white blob with an orange fringe, brighter than any star"></div>
+    </div>
+    <p class="files" style="text-align:center">Drag across: Fair Weather from 330 km, before and after. From 475 bright pixels to 2: a faint dot, as a thing 3 km across should be.</p>
+  </div>
+
+  <div class="col">
+    <p>The same flight out, after the fix: the ring with its lights at 33 km, small and sharp at 100 km, a speck at 330 km and gone into the stars by 770 km.</p>
+  </div>
+
+  <figure class="wide"><img src="img/blob/distances.png" alt="Four views after the fix: at 33 km Fair Weather is a clear ring with green land on it and its hanging hub below; at 100 km a small ring; at 330 km a speck; at 770 km nothing stands out among the stars"><figcaption>After the fix, at 33, 100, 330 and 770 km.</figcaption></figure>
+
+  <div class="col">
+    <h2>What's still open</h2>
+    <p>The blob is fixed and committed, waiting for Majeric's look in play. The flicker that started all this isn't proven fixed. The windows and bounce light were never shown to cause it; the camera now has the antialiasing it was always meant to have, and the lamp glows no longer pile up. Either could have been what Majeric saw. It's a bug that moves, so the test is his to make. Other rendering bugs, caught and still at large, are in <a href="glitches.html">Ghosts in the Frame</a>.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>Before trusting a difference, measure the same thing twice. Identical runs that differ as much as the experiment mean the experiment says nothing.</li>
+      <li>A moving bug is for the person who can watch it. Ask for a screenshot and a position.</li>
+      <li>Ask where the camera was. On the sunlit side, the night windows were an unlikely suspect before a single test.</li>
+      <li>Capture the way the game draws: in HDR and antialiased, or the bright things and the shimmer won't show.</li>
+      <li>Switch things off in big groups, then smaller ones. Six groups did nothing; the seventh was the street lamps.</li>
+      <li>Anything kept at a minimum size on screen adds up when its neighbours close in. Give it a distance at which to go.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="navigation.html"><small>Previous</small>A Map That Flies the Ship</a>
+      <a class="next" href="autopilot.html"><small>Next</small>Taking the Controls</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Pictures are captures from the game; Majeric's own screenshots, which found the blob, are described rather than shown. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>

@@ -1,0 +1,304 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A Crew of Four, Built</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .diagram { overflow-x: auto; margin: 1.6rem 0; }
+  .diagram svg { display: block; width: 100%; min-width: 680px; height: auto; }
+  .diagram text { font-family: "IBM Plex Sans", sans-serif; fill: var(--ink); font-size: 13px; }
+  .diagram .title { font-weight: 600; }
+  .diagram .small { font-size: 11px; fill: var(--muted); }
+  .diagram .mono { font-family: "JetBrains Mono", monospace; font-size: 11px; fill: var(--muted); }
+  .diagram .num { font-family: "JetBrains Mono", monospace; font-size: 12px; fill: var(--accent); font-weight: 600; }
+  .diagram .box { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+  .diagram .box.key { stroke: var(--accent); stroke-width: 1.6; }
+  .diagram .box.warm { stroke: var(--warm); stroke-width: 1.6; }
+  .diagram .cabin { fill: var(--surface-2); stroke: var(--faint); stroke-width: 1.4; }
+  .diagram .edge { stroke: var(--faint); stroke-width: 1.2; fill: none; }
+  .diagram .edge.key { stroke: var(--accent); stroke-width: 1.6; }
+  .diagram .edge.dash { stroke-dasharray: 4 4; }
+  .diagram .head { fill: var(--faint); }
+  .diagram .head.key { fill: var(--accent); }
+  .diagram .drift { stroke: var(--warm); stroke-width: 1.4; stroke-dasharray: 4 3; fill: none; }
+  .diagram .steady { stroke: var(--accent); stroke-width: 1.4; stroke-dasharray: 4 3; fill: none; }
+  .diagram .dot { fill: var(--warm); }
+  .diagram .dot.good { fill: var(--accent); }
+  .diagram .axis { stroke: var(--faint); stroke-width: 1; }
+  .tests td:first-child { white-space: nowrap; }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Building the game &middot; multiplayer, built</span>
+</nav>
+
+<header class="hero">
+  <img src="img/ship/game_cabin.jpg" alt="The ship's cabin in the game, looking forward along the aisle from the back: green chairs at the consoles either side, a row of lockers on the right, a skylight overhead, and the pilot's seat in front of the round windscreen, with a tiered, lit tower beyond it">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Building the game</div>
+    <h1>A Crew of Four, Built</h1>
+    <p class="dek">The plan said five to eight weeks. Two days later there was a lobby, a shared ship and a crew in it, and Player 2 kept falling out. This is what got built, how the bugs were found by bots on a deliberately bad network, and the one line of arithmetic that floated a passenger into the roof.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>~2,500</b><span>lines of networking and lobby (the plan began at 0)</span></div>
+      <div><b>11</b><span>networking tests, run by bots, all passing</span></div>
+      <div><b>100 ms</b><span>of latency in the tests, with 5% of messages lost and 5% reordered</span></div>
+      <div><b>55 &rarr; 0.6</b><span>m/s: a passenger's worst slide against the hull, before and after</span></div>
+    </div>
+    <p class="files"><strong>Code:</strong> <code>Assets/Scripts/Game/Multiplayer/</code> (<code>Lobby*.cs</code>, <code>CrewClock.cs</code>, <code>CrewShip.cs</code>, <code>CrewSync.cs</code>, <code>CrewDoor.cs</code>, <code>CrewWorld.cs</code>, <code>CrewPlan.cs</code>, <code>LobbyBeacon.cs</code>, <code>SteamSession.cs</code>) &middot; <code>UI/Frontend/Frontend.Multiplayer.cs</code> &middot; <code>Debug/NetworkTests.cs</code>, <code>Debug/NetworkBot.cs</code> &middot; <code>tools/network-tests.sh</code> &middot; <strong>Documents:</strong> <code>docs/multiplayer-plan.md</code> &middot; <code>docs/multiplayer-physics-strategy.md</code></p>
+
+    <h2>Where the plan left off</h2>
+    <p><a href="multiplayer.html">Planning for Four</a> ended with a cautious answer: do the groundwork soon, and hold the networking itself until the game was fun with one player. It estimated five to eight weeks for the first stages, and a stage 0 with no network at all, a &ldquo;ghost&rdquo; astronaut in one editor, to prove the riskiest idea first.</p>
+    <p>That isn't quite how it went. The packages went in on 2 October, and by the end of 3 October there was a lobby, worlds that start together, one ship shared by the crew, crewmates sitting at their stations and a suite of networking tests. Three things changed from the plan on the way. The networking is FishNet, one of the frameworks the plan had weighed, rather than Unity's Netcode for GameObjects: Majeric chose it after weighing what a networking library should give this game and checking that its licence suited it. The ghost was never built: bots on a real, deliberately bad network did its job later, and did it better. And the planets aren't sent at all, which the plan's review had said was a mistake; more on that below.</p>
+    <p>The agent's estimate was wrong in the way the plan predicted it would be. The typing was fast. The time went on the editor, and on bugs that only showed with two players.</p>
+
+    <h2>The lobby</h2>
+    <p>Multiplayer is on the main menu: Host or Join. A host makes a friends-only Steam lobby, and friends join peer to peer through Steam (Steamworks.NET, under Valve's test app, Spacewar, id 480, until Majeric's Steam developer account is approved). Without Steam, a player joins by IP address over FishNet's Tugboat transport, and games on the same network list themselves: a hosting game announces itself once a second on a multicast address, and the Join screen shows what it hears under &ldquo;On this network&rdquo;.</p>
+    <p>In the room, everyone has a name, and two with the same one become &ldquo;Bot&rdquo; and &ldquo;Bot (2)&rdquo;. There are four roles, Pilot, Telescope, Navigation and Engineering. Everyone starts with none, each can be held by one player, and the first to ask gets it. Suits get a colour from an eight-colour palette, at random to start and one nobody else has while any are left. There's Ready, a message board, and Launch for the host, which waits until everyone is ready. Joins and leaves show on the board. If the host goes, everyone else is told so and sent back to the main menu.</p>
+    <p>Testing that by hand means starting four copies of the game and clicking through four lobbies. So there's a quick start for Unity's Multiplayer Play Mode: press Play, the main editor hosts as Pilot, the virtual players join and take stations, everyone is ready and the host launches, in about 15 seconds.</p>
+
+    <h2>One world, one clock</h2>
+    <p>Each player's machine loads its own copy of the solar system. The plan's review had found three reasons two copies of the n-body simulation would drift apart, and concluded the host must send the planets' positions a few times a second. The strategy written this time (<code>docs/multiplayer-physics-strategy.md</code>, principle 3) makes the opposite bet: the simulation is deterministic, in double precision, in a fixed order and at a fixed step, so two copies that start together and take the same number of steps agree without being told.</p>
+    <p>Starting together is the Lobby's job. Every world loads with time stopped and reports in; when the last one has, the host releases them all at once. From then on <code>CrewClock</code> counts physics steps. The host sends its count twice a second, and the others run their time scale up to 10% fast or slow to keep their count with it. A slow frame on one machine is made up in the next second or two, rather than lost. The host's message also carries every body's position at that step, so each machine can measure how far its solar system is from the host's.</p>
+    <p>The test scene leaves out Ember, the companion star that was launched a frame late on each machine, which was one of the review's three reasons. Whether the bet holds over a long game with Ember in it is not yet known. The bots in the tests have no world of their own, so the clock test checks that the count reaches everyone, not that two solar systems agree. That needs two real players and a look at the divergence figure.</p>
+
+    <h2>One ship</h2>
+    <p>The crew share one ship, and the pilot's machine flies it. Every other machine has its own copy, and that copy follows the pilot's. This is the hardest part of the design, because the other players aren't watching that ship. They're standing in it.</p>
+  </div>
+
+  <figure class="wide">
+    <div class="diagram">
+      <svg viewBox="0 0 900 350" role="img" aria-label="How the ship is shared. The pilot's machine flies it and sends its state 20 times a second: the nearest body, its position and rotation in that body's frame, its velocity and acceleration, and the pilot's clock. The host passes it on, decides the shared events and sends its step count. Each crewmate's machine keeps the last 30 states in the pilot's clock order, plays them back 0.15 s behind with Hermite interpolation, corrects a fifth of any error a step up to 1 m, jumps only beyond 50 m, and carries whoever is aboard">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker>
+          <marker id="arrk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head key"/></marker>
+        </defs>
+
+        <rect class="box key" x="20" y="30" width="250" height="250" rx="6"/>
+        <text class="num" x="36" y="56">1</text><text class="title" x="56" y="56">The pilot's machine</text>
+        <text x="36" y="84">flies the ship as ever</text>
+        <text x="36" y="104">sends its state 20 times a second:</text>
+        <text class="mono" x="36" y="130">body      the nearest one</text>
+        <text class="mono" x="36" y="150">position  in that body's frame</text>
+        <text class="mono" x="36" y="170">rotation  in that frame</text>
+        <text class="mono" x="36" y="190">velocity, acceleration</text>
+        <text class="mono" x="36" y="210">time      the pilot's clock</text>
+        <text class="small" x="36" y="240">never world space: every machine</text>
+        <text class="small" x="36" y="256">has its own floating origin</text>
+
+        <rect class="box" x="325" y="30" width="230" height="250" rx="6"/>
+        <text class="num" x="341" y="56">2</text><text class="title" x="361" y="56">The host</text>
+        <text x="341" y="84">passes the ship's state on</text>
+        <text x="341" y="114">decides the shared events:</text>
+        <text class="small" x="341" y="134">the door and ladder, cats rescued,</text>
+        <text class="small" x="341" y="150">bodies charted, the elevator,</text>
+        <text class="small" x="341" y="166">the navigator's plan</text>
+        <text x="341" y="196">sends its step count</text>
+        <text class="small" x="341" y="216">twice a second, with every body's</text>
+        <text class="small" x="341" y="232">position, for a check</text>
+
+        <rect class="box warm" x="610" y="30" width="270" height="250" rx="6"/>
+        <text class="num" x="626" y="56">3</text><text class="title" x="646" y="56">A crewmate's machine</text>
+        <text x="626" y="84">keeps the last 30 states,</text>
+        <text class="small" x="626" y="102">in the order of the pilot's clock</text>
+        <text x="626" y="128">plays them back 0.15 s behind</text>
+        <text class="small" x="626" y="146">Hermite between states, with their velocities</text>
+        <text x="626" y="172">corrects a fifth of the error a step</text>
+        <text class="small" x="626" y="190">at most 1 m; a jump only beyond 50 m</text>
+        <text x="626" y="216">carries whoever is aboard</text>
+        <text class="small" x="626" y="234">the hull reports exactly the motion</text>
+        <text class="small" x="626" y="250">it makes, corrections and all</text>
+
+        <path class="edge key" d="M270 110 L322 110" marker-end="url(#arrk)"/>
+        <path class="edge key" d="M555 110 L607 110" marker-end="url(#arrk)"/>
+        <text class="small" x="296" y="100" text-anchor="middle">20/s</text>
+        <text class="small" x="581" y="100" text-anchor="middle">20/s</text>
+        <path class="edge dash" d="M555 200 L607 200" marker-end="url(#arr)"/>
+        <text class="small" x="581" y="190" text-anchor="middle">2/s</text>
+
+        <text class="small" x="20" y="312">Messages are unreliable: some are lost, some arrive out of order, so states are sorted by the pilot's clock, not by when they arrive.</text>
+        <text class="small" x="20" y="330">In the tests, the pilot's link has 100 ms of latency, 5% of messages lost and 5% reordered.</text>
+      </svg>
+    </div>
+    <figcaption>One ship, three kinds of machine. If the pilot goes quiet, the copy carries on along the pilot's last curve for up to 10 s; only a lost connection ends the following.</figcaption>
+  </figure>
+
+  <div class="col">
+    <p>The crew's own figures are simpler. Each player sends their astronaut's pose 15 times a second, in the ship's own space while they're aboard, and in the nearest body's frame when they're out on the ground or the jetpack. Everyone else shows them as the same suited astronaut, in their lobby colour, animated with Quaternius's Universal Animation Library: walking, running, sitting at a console or driving at the pilot's seat. Their flashlights shine where they look. Beyond 15 m they're marked in the HUD, so a crewmate who has drifted off can be found.</p>
+    <p>Everything that happens once rather than moving, the door, the ladder, a cat rescued, a body charted, the elevator called, the navigator's flight plan, goes through the host. Any player asks; the host tells everyone, the asker too, so every machine applies the changes in the same order and two presses of the door button at once end the same everywhere.</p>
+
+    <h2>&ldquo;I didn't do that&rdquo;</h2>
+    <p>The first playtest with Multiplayer Play Mode went into the game, and Majeric looked at Player 2's window.</p>
+    <div class="said">
+      <p>&ldquo;Player 2 is travelling away from the ship at great velocity. I didn't do that.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>Player 2 was 400 km off and leaving at 3.3 km/s. Their astronaut had never been seated. Putting a player at their station takes two seat changes, and both had fallen in the same loading frame, which the ship refuses. So Player 2 was standing in the cabin when their ship began following the pilot's. That ship had been coasting in its own orbit, and the follow snapped it onto the pilot's path in one step. The astronaut, not seated and not carried, stayed where they were, at orbital speed, and the ship left. Seating now retries in whole frames, and a jump carries a standing astronaut with it.</p>
+
+    <h2>Bouncing off the walls</h2>
+    <p>The next run went further, and worse.</p>
+    <div class="said">
+      <p>&ldquo;When player 2 stood up he was whizzing around the ship bouncing off walls until he clipped through a wall and was flung into space.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>The follower was playing the pilot's states back in the order and at the moment they arrived. That sounds harmless, but at orbital speed a 10 ms wobble in arrival is 15 m, and the hull was jerked by that much between steps. Its walls swept into whoever stood in it. The follower also didn't say it was turning, so when the pilot turned, the walls moved without telling the astronaut they were moving. Every state now carries the pilot's clock and is played back by it; the hull's reported velocity is exactly the motion it makes in the step; and its turn is reported too.</p>
+    <p>Better, but not right.</p>
+    <div class="said">
+      <p>&ldquo;I did fly around as player 1 and eventually player 2 bounced around enough that they ended up outside the ship.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>And then, with nobody doing anything in particular:</p>
+    <div class="said">
+      <p>&ldquo;Again player 2 fell through the floor of the ship rather spontaneously.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+
+    <h2>The order of work</h2>
+    <p>The next step on the list was a physics test: an astronaut riding a followed ship. Majeric stopped it before going to sleep, and set the night's work in an order:</p>
+    <div class="said">
+      <p>&ldquo;Don't do the physics test... Do the work in this order. 1. Build a networking physics strategy. Maybe do some research on the subject. 2. Complete the networking coordination for the environment. 3. Try and build a suite of networking tests. 4. Fix bugs in that order.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>It was the right order. The fixes so far had each answered one symptom from one playtest. What was missing was a statement of what &ldquo;right&rdquo; meant, and a way to check it without Majeric.</p>
+    <p>The research is in <code>docs/multiplayer-physics-strategy.md</code>. Glenn Fiedler's articles on Gaffer On Games give the three ways to network physics, and the case for snapshot interpolation: keep a buffer of states long enough to lose two in a row, and interpolate with velocities (Hermite) rather than in straight lines, which kink at every sample. Unreal sends a character's position relative to the thing it stands on, its &ldquo;movement base&rdquo;, for exactly the reason Player 2 kept falling out, and still struggles with fast platforms. Sea of Thieves is reported to run its crews on still copies of the ships. Luna Multiplayer, for Kerbal Space Program, sends vessels relative to the body they orbit, and most of its bugs come from players whose clocks disagree.</p>
+    <p>From that came six principles. The one that matters here is the fifth: <em>a followed ship's hull never moves faster than it says it does.</em> The astronaut standing in it matches its reported velocity, so anything the hull does that it doesn't report, a correction, a snap, a jump, is something that happens to the astronaut without them knowing. The strategy listed three ways the ship still broke that: it let go after 2 s of silence and became a pilotless free body; it teleported for any error over 3 m, which at orbital speed is a 2 ms timing error, and only carried an astronaut who was squarely inside the cabin; and it extrapolated half a second and then snapped. All three were changed: the ship carries on along the pilot's curve for up to 10 s, spreads corrections, and jumps only beyond 50 m, carrying anyone in the cabin or within 10 m of the ship's centre: by the door, on the ladder, on the roof.</p>
+    <p>Step 2 shared the rest of the environment: the step clock, cats, charts and the elevator as host events, the monorail on the shared clock.</p>
+
+    <h2>Bots on a bad network</h2>
+    <p>Step 3 was the suite. A networking test needs other players, and starting copies of the game for each run would take minutes. So the other players are <strong>bots</strong>: extra FishNet clients created inside the same editor, each with its own network manager, joining the game's host by address. They have no world of their own. They say what a player says, a name, a role, ready, a line on the board, a pose, a door press, the ship's state when they're the pilot, and remember what they hear, for the test to check.</p>
+    <p>The pilot bot connects through FishNet's latency simulator: 100 ms, 5% of messages lost, 5% out of order. The editor itself plays the third player, standing in the ship. <code>tools/network-tests.sh</code> runs one session from the main menu through the lobby, the launch and the game, holding the editor lock while it does:</p>
+    <div class="table-wrap">
+      <table class="tests">
+        <thead><tr><th>Test</th><th>What it checks</th></tr></thead>
+        <tbody>
+          <tr><td>Lobby: names</td><td>two bots called &ldquo;Bot&rdquo; get names of their own</td></tr>
+          <tr><td>Lobby: roles</td><td>two ask for Pilot; the first over the bad network gets it, the second doesn't</td></tr>
+          <tr><td>Lobby: ready</td><td>Launch does nothing while one bot isn't ready</td></tr>
+          <tr><td>Lobby: board</td><td>a line reaches the host and the other bot</td></tr>
+          <tr><td>Launch</td><td>the host's world waits for both bots to load, then all start together</td></tr>
+          <tr><td>Clock</td><td>the host's step count reaches the bots, with every body in it</td></tr>
+          <tr><td>Crewmate</td><td>a bot at the engineering station shows there, sitting</td></tr>
+          <tr><td>Door</td><td>two bots press in the same frame, one to open, one to shut: all machines end the same</td></tr>
+          <tr><td>Follow</td><td>the bot pilot flies hard for 13 s: the passenger stays in the cabin, slides under 3 m/s, the ship stays within 5 m of the pilot's path</td></tr>
+          <tr><td>Stall</td><td>the pilot goes quiet for 3 s mid-flight: the passenger, at rest, moves under 1 m/s</td></tr>
+          <tr><td>Leave</td><td>a bot that leaves is gone from the room, the board says so, and its figure leaves the cabin</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The bot pilot flies under the planet's real gravity, as a ship in orbit falls: a flight without it went straight while the passenger, in orbit, fell several metres a second towards the planet. Its script is coasting for a second, a hard push forward at 15 m/s&sup2;, a fast yaw at 60&deg;/s, a pitch with a sideways push, then braking.</p>
+    <p>On the first full run, nine passed. The two that didn't were the two that mattered: Follow and Stall.</p>
+
+    <h2>Two red lines</h2>
+    <p>The tests reproduced exactly what Majeric had seen. The passenger slid against the hull at anything from 3 to 55 m/s and ended up near the roof, about 3.6 m up in the ship's space, or outside it altogether. The Stall test was the telling one: a ship coasting, a passenger at rest in it, nothing pushing anyone, and still they rose.</p>
+    <p>The first theory was that gravity was counted twice. The hull's move each step already falls with gravity, and the astronaut's own physics adds gravity again, so the carry takes one off. Perhaps it needed to take off more. It didn't: with a second subtraction the passenger lacked a whole g and went the other way.</p>
+    <p>The second theory was that the passenger should feel the pilot's thrust, as a real one would, drifting back against the rear wall when the pilot pushes forward. That threw them into the walls at 15 m/s&sup2;, fast enough to pass straight through between steps. It came out, and the question went on the to-do list for Majeric: should a floating passenger feel the thrust, with handholds or a rule to buckle up, or stay steady as now?</p>
+    <p>Guessing wasn't working, so the Follow test learnt to write a trace: for each of the flight's first steps, where the passenger was in the ship's space, how fast against it, what their controller thought it was doing and what it touched, and the hull's and the passenger's accelerations side by side. Reading it found three things, in order of discovery.</p>
+    <ol>
+      <li><strong>The snap.</strong> When the ship jumped onto the pilot's path, the passenger was moved with it but their velocity wasn't carried on through that step. They started the flight already moving against the hull.</li>
+      <li><strong>The walls were a step old.</strong> The astronaut's controller takes out any part of their velocity that goes into a wall, measured against that wall's own velocity, so a cabin wall moving with the ship doesn't stop you. It used each wall's velocity as recorded when the contact was reported, a step earlier. A parked ship doesn't change speed between steps; a followed one changes by metres a second. So every time the hull sped up, the passenger lost that change along the wall's normal. Walls are now read again when they're used.</li>
+      <li><strong>The root cause.</strong> Each step, the carry measured the passenger's own motion afresh, as their velocity less the hull's reported velocity. But the hull's reported velocity lags the frame's own motion by a step. The difference between the two is the hull's change of speed in one step, part of a g, and it was being counted as the passenger's own motion, every step. It added up, and floated the passenger into the roof in seconds, or, the other way up, through the floor.</li>
+    </ol>
+  </div>
+
+  <figure class="wide">
+    <div class="diagram">
+      <svg viewBox="0 0 900 330" role="img" aria-label="The carry, before and after. Before, a passenger at rest in a coasting cabin rises step by step from the floor to the roof, because their own motion was measured each step against the hull's velocity from the step before, and each step's change in the hull's speed was counted as theirs. After, their motion relative to the hull is kept as its own state, changed only by what their physics did, and they stay on the floor">
+        <rect class="box warm" x="20" y="20" width="420" height="290" rx="6"/>
+        <text class="title" x="36" y="46">Before: measured afresh every step</text>
+        <rect class="cabin" x="56" y="70" width="350" height="140" rx="10"/>
+        <text class="small" x="64" y="86">roof</text>
+        <text class="small" x="64" y="204">floor</text>
+        <path class="drift" d="M100 194 C 180 192, 250 170, 300 130 S 370 88, 385 84"/>
+        <circle class="dot" cx="100" cy="194" r="6"/>
+        <circle class="dot" cx="160" cy="190" r="6"/>
+        <circle class="dot" cx="220" cy="176" r="6"/>
+        <circle class="dot" cx="280" cy="148" r="6"/>
+        <circle class="dot" cx="335" cy="108" r="6"/>
+        <circle class="dot" cx="385" cy="84" r="6"/>
+        <line class="axis" x1="100" y1="222" x2="380" y2="222"/><text class="small" x="390" y="226">steps</text>
+        <text class="mono" x="36" y="252">own = v_passenger - v_hull</text>
+        <text class="small" x="36" y="272">v_hull is a step behind the frame's own motion: each step,</text>
+        <text class="small" x="36" y="288">the hull's change of speed is counted as the passenger's</text>
+
+        <rect class="box key" x="460" y="20" width="420" height="290" rx="6"/>
+        <text class="title" x="476" y="46">After: kept as its own state</text>
+        <rect class="cabin" x="496" y="70" width="350" height="140" rx="10"/>
+        <text class="small" x="504" y="86">roof</text>
+        <text class="small" x="504" y="204">floor</text>
+        <path class="steady" d="M540 194 L825 194"/>
+        <circle class="dot good" cx="540" cy="194" r="6"/>
+        <circle class="dot good" cx="600" cy="194" r="6"/>
+        <circle class="dot good" cx="660" cy="194" r="6"/>
+        <circle class="dot good" cx="720" cy="194" r="6"/>
+        <circle class="dot good" cx="775" cy="194" r="6"/>
+        <circle class="dot good" cx="825" cy="194" r="6"/>
+        <line class="axis" x1="540" y1="222" x2="820" y2="222"/><text class="small" x="830" y="226">steps</text>
+        <text class="mono" x="476" y="252">own += v_passenger - expected</text>
+        <text class="small" x="476" y="272">expected: what the last carry set; only walls, a jump</text>
+        <text class="small" x="476" y="288">or the jetpack change it, and the hull's turn turns it</text>
+      </svg>
+    </div>
+    <figcaption>A passenger at rest in a coasting ship, as in the Stall test. Before the fix they crept up into the roof, about 3.6 m up in the ship's space; after, they stay where they stood.</figcaption>
+  </figure>
+
+  <div class="col">
+    <p>The fix is to stop measuring. The passenger's motion relative to the hull is kept from step to step as a state of its own. After each carry, the code remembers the velocity it gave them. Next step, the only change to their own motion is whatever their physics did since: the difference between the velocity they have now and the one they were given.</p>
+<pre><code><span class="c">// CrewShip.cs, FixedUpdate (trimmed): the passenger's own motion</span>
+if (aboard &amp;&amp; _carrying &amp;&amp; _carried)
+    _relative += _player.Rigidbody.linearVelocity - _expected;
+else if (aboard)   <span class="c">// just come aboard: measured once</span>
+    _relative = _player.Rigidbody.linearVelocity - _ship.VelocityAt(p);
+
+<span class="c">// Carry (trimmed): where the hull's move takes their spot, turn and all</span>
+var turn = _ship.HoldTargetRotation * Quaternion.Inverse(hullRotation);
+var carried = _ship.HoldTarget + turn * (p - hullPosition);
+_relative = turn * _relative;
+_expected = (carried - p) / dt + _relative;
+<span class="c">// their physics adds this step's gravity again: taken off here</span>
+var velocity = _expected - NBodySimulation.CalculateAcceleration(p) * dt;
+_player.AddVelocity(velocity - _player.Rigidbody.linearVelocity);</code></pre>
+    <p>Only after a step with no carry, when the passenger has just come aboard, is their motion measured against the hull, once. After the three fixes, the passenger's worst slide against the hull through the whole hard flight was under 0.6 m/s, where before it had reached 55. All 11 tests passed, and Majeric has since looked and marked the bug done.</p>
+
+    <h2>The lesson</h2>
+    <p>All three causes were the same mistake in different clothes: something measured against a velocity reported from another moment. A wall's velocity from the step before. A hull's velocity that lags its frame by a step. The pilot's states timed by when they arrived rather than when they were taken. On a still floor none of it shows, because a velocity from a moment ago is the same as now. On a hull being steered by someone else's machine, every one of them leaks.</p>
+    <p>So the rule for networked physics here is: <strong>measure against what you set, not against a velocity some other frame reported.</strong> If the code put a value there, remember it, and compare with that.</p>
+    <p>And the second lesson is about finding these bugs at all. Four reports from playtests showed the symptom: Player 2 bounced, Player 2 left, Player 2 fell through the floor. None of them could say why, and each took Majeric's time. The bots reproduced it on the first run, on a network worse than most players will have, and then a trace of a few dozen steps said exactly where the speed came from. A playtest hints. A bot-driven test on a bad network finds.</p>
+
+    <h2>What isn't done</h2>
+    <ul>
+      <li><strong>The solar system's agreement</strong> between real players is measured but not yet tested; the bots have no world, and the test scene leaves Ember out.</li>
+      <li><strong>Unity's own clock</strong> still counts from each copy's start, so the clouds' wind and other shader animations, the elevator car and the street lamps can differ between players. They're to move onto the shared clock, as the monorail has (on the to-do list).</li>
+      <li><strong>Feeling the thrust:</strong> a floating passenger is carried rigidly and doesn't feel the pilot's pushes. Majeric to decide.</li>
+      <li><strong>Voice chat</strong>: the package is in and a microphone can be chosen in Settings, but nothing carries voices yet.</li>
+      <li><strong>Steam</strong> runs under Valve's test app until Heliopause has its own.</li>
+      <li>Two more tests have been added since, a crewmate's flashlight and the navigator's flight plan; and one run once stopped early straight after Multiplayer Play Mode's players were switched off, which is on the to-do list until it happens again.</li>
+    </ul>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>The plan's estimate was weeks; the code took two days. The bugs that only show with two players took the rest.</li>
+      <li>One ship, flown by one machine. The others follow it, played back by the pilot's clock, with Hermite interpolation, corrections spread out and jumps only for gross errors.</li>
+      <li>A hull must never move faster than it says it does: the astronaut in it believes what it says.</li>
+      <li>Discrete things go through the host, so everyone applies them in the same order.</li>
+      <li>Test networking with bots over a bad network: 100 ms, 5% lost, 5% reordered.</li>
+      <li>When guessing fails, trace step by step.</li>
+      <li>Measure against what you set, not against a velocity reported from another moment.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="clouds.html"><small>Previous</small>Ground, Sea, Cloud, Air</a>
+      <a class="next" href="navigation.html"><small>Next</small>A Map That Flies the Ship</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System, with FishNet, FishySteamworks and Steamworks.NET for the networking and Quaternius's Universal Animation Library (CC0) for the crew. The picture of the cabin is from the game. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>
