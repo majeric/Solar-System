@@ -39,7 +39,7 @@ public class CrewSync : MonoBehaviour
 	// (Placing by the camera sat them behind the chair's back, then sunk into it: Majeric's screenshots)
 	private const float HipsOverCushion = 0.1f, StationHipsBack = 0.12f;
 	private static readonly Vector3 StationHips = new(0.02f, -0.60f, -0.55f), DrivingHips = new(0.02f, -0.58f, -0.51f);
-	private static readonly Vector3 PilotHipsGraph = new(GeometryNodes.ShipGraph.PilotSeatX, 4.8f + HipsOverCushion, 6.3f);
+	private static readonly Vector3 PilotHipsGraph = new(Heliopause.GeometryNodes.ShipGraph.PilotSeatX, 4.8f + HipsOverCushion, 6.3f);
 
 	private Lobby _lobby;
 	private NetworkManager _network;
@@ -53,6 +53,15 @@ public class CrewSync : MonoBehaviour
 	private float _nextSend, _nextLook;
 	private readonly Dictionary<int, Crewmate> _crew = new();
 	private static CrewSync _instance;
+
+	/// Where a crewmate's head is (by their connection's client id), for their voice (CrewVoice); false if unknown
+	public static bool HeadOf(int clientId, out Vector3 head)
+	{
+		head = default;
+		if (!_instance || !_instance._crew.TryGetValue(clientId, out var mate) || !mate.Root) return false;
+		head = mate.Root.position + mate.Root.up * 1.6f;
+		return true;
+	}
 
 	/// Who of the crew sits in a seat (0 the pilot's, 1-3 the stations, as CrewPose.Seat), by their latest pose; null if
 	/// no one does (or out of a multiplayer game). A seat holds one player at a time (Majeric, 2026-10-03)
@@ -328,7 +337,7 @@ public class CrewSync : MonoBehaviour
 		if (!graph) return seatPoint.position - _ship.transform.up * 0.57f;
 		if (seat == 0) return graph.TransformPoint(PilotHipsGraph);
 		var local = graph.InverseTransformPoint(seatPoint.position);
-		local.y = GeometryNodes.ShipGraph.FloorZ + GeometryNodes.ShipGraph.StationSeatTop + HipsOverCushion;
+		local.y = Heliopause.GeometryNodes.ShipGraph.FloorZ + Heliopause.GeometryNodes.ShipGraph.StationSeatTop + HipsOverCushion;
 		return graph.TransformPoint(local) - facing * Vector3.forward * StationHipsBack;
 	}
 

@@ -1,10 +1,11 @@
-"""Writes the Geometry Nodes node reference (docs/geometry-nodes/reference.md) outside Unity.
+"""Writes the Geometry Nodes node references outside Unity: the package's nodes in docs/geometry-nodes/reference.md,
+Heliopause's (Heliopause.GeometryNodes) in docs/geometry-nodes/reference-heliopause.md.
 
     python tools/geonodes-reference.py
 
 It compiles the runtime assemblies (as tools/typecheck.py does), then runs the generator,
 Assets/Scripts/GeometryNodes/Editor/NodeReference*.cs (the same code as the editor's
-Tools > Geometry Nodes > Write Node Reference), against them. Fine while someone plays: nothing in Assets changes.
+Tools > Geometry Nodes > Write Node Reference), against them, with the game's nodes registered as the editor does. Fine while someone plays: nothing in Assets changes.
 It prints the node types that have no description yet (a /// comment above the class, or a line in
 NodeReference.Descriptions.cs). The EditMode test NodeReferenceCoversEveryNodeType fails when the file is stale.
 """
@@ -23,14 +24,18 @@ BUILD = os.path.join(ROOT, "Temp", "geonodes-reference")
 GENERATOR = os.path.join(ROOT, "Assets", "Scripts", "GeometryNodes", "Editor")
 
 PROGRAM = """using System;
+using System.Linq;
 using GeometryNodes.Editor;
 
 public static class Program
 {
 	public static int Main(string[] args)
 	{
+		// The game's nodes, as its module registers them in the editor
+		Heliopause.GeometryNodes.HeliopauseNodes.Register();
 		var entries = NodeReference.Write(args[0]);
-		Console.WriteLine($"wrote {NodeReference.OutputPath}: {entries.Count} node types");
+		foreach (var assembly in NodeReference.Assemblies(entries))
+			Console.WriteLine($"wrote {NodeReference.OutputFor(assembly)}: {entries.Count(e => e.Assembly == assembly)} node types");
 		var broken = entries.FindAll(e => e.Node == null);
 		foreach (var e in broken) Console.WriteLine($"  ports unreadable: {e.Key} ({e.Error})");
 		var missing = NodeReference.Undescribed(entries);
@@ -50,8 +55,8 @@ def harness():
 
 
 def engine_modules():
-    """Every UnityEngine module Assembly-CSharp references: the registry loads every type in GeometryNodes, and
-    some mention physics or terrain types, so all must be found (none of their native code runs)"""
+    """Every UnityEngine module Assembly-CSharp references: the registry loads every node type, and some mention
+    physics or terrain types, so all must be found (none of their native code runs)"""
     text = open(os.path.join(ROOT, "Assembly-CSharp.csproj"), encoding="utf-8-sig").read()
     return [p for p in re.findall(r"<HintPath>([^<]+)</HintPath>", text) if os.path.basename(p).startswith("UnityEngine") and os.path.exists(p)]
 
@@ -63,7 +68,7 @@ def main():
     built = typecheck.build_all(lib, runtime_only=True)
     if built is None:
         sys.exit("the runtime assemblies don't compile (see above)")
-    nodes = [d for d in built if os.path.basename(d) == "GeometryNodes.dll"]
+    nodes = [d for d in built if os.path.basename(d) in ("GeometryNodes.dll", "Heliopause.GeometryNodes.dll")]
 
     app = os.path.join(BUILD, "app")
     shutil.rmtree(app, ignore_errors=True)

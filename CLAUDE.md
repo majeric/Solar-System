@@ -68,7 +68,7 @@ Majeric often plays while agents work, and several agents may share the one edit
    **Auto-refresh is off** (Majeric, 2026-10-01): the editor doesn't see changed files until refreshed. The test scripts,
    `gn-examples` and `play` refresh and compile first by themselves; before anything else (a render, an eval of new
    code), run `python tools/unity.py compile`. If the editor doesn't answer, it may be busy, not playing: wait and ask again.
-4. **Type-check without the editor:** `python tools/typecheck.py` compiles every assembly (GeometryNodes, GeometryNodes.Editor and the game's two) with Roslyn outside
+4. **Type-check without the editor:** `python tools/typecheck.py` compiles every assembly (the Geometry Nodes package's GeometryNodes and GeometryNodes.Editor, the game's Heliopause.GeometryNodes and .Editor, and Assembly-CSharp and -Editor) with Roslyn outside
    Unity, new files included. Use it before touching the editor.
    For Geometry Nodes, `python tools/geonodes-harness.py <file.cs>` also runs node code outside Unity for real
    numbers (see the `geometry-nodes` skill).

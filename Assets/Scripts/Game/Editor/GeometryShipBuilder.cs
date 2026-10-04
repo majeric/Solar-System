@@ -2,6 +2,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using GeometryNodes;
+using Heliopause.GeometryNodes;
 using GeometryNodes.Editor;
 using UnityEditor;
 using UnityEngine;

@@ -229,39 +229,98 @@ namespace GeometryNodes
 		public void Set(string port, string value) => OutputValues[port] = GeometryNodes.Field.Const(value);
 	}
 
-	/// Every node type in the assembly, found once by reflection through the GeoNode attribute
+	/// The node types one module adds (CoreNodes for the package's, a game's own module for its), each with a factory
+	/// that makes one: no node is found or built by reflection, so none is lost to code stripping in builds (IL2CPP)
+	public sealed class NodeModule
+	{
+		internal readonly List<(string path, Type type, Func<GeoNode> make)> Entries = new();
+
+		/// A node type at the menu path its GeoNode attribute gives (read once, here)
+		public void Add<T>(Func<T> make) where T : GeoNode
+		{
+			var a = typeof(T).GetCustomAttribute<GeoNodeAttribute>();
+			if (a == null) throw new ArgumentException(typeof(T).Name + " has no GeoNode attribute: give its menu path in the line");
+			Add(a.Path, make);
+		}
+
+		/// A node type at a menu path given here (it is the key saved in graph assets: never change one)
+		public void Add<T>(string path, Func<T> make) where T : GeoNode => Entries.Add((path, typeof(T), make));
+	}
+
+	/// Every node type by menu path: the package's (CoreNodes, registered the first time the registry is used) and
+	/// those a game's modules add with Register when they load. Workers evaluate graphs on other threads, so each
+	/// change makes a new table, filled before it's shared, and never changes a table once it's out.
 	public static class NodeRegistry
 	{
-		private static Dictionary<string, Type> _types;
+		private sealed class Table
+		{
+			public readonly Dictionary<string, Type> Types = new();
+			public readonly Dictionary<string, Func<GeoNode>> Makers = new();
+			/// The build ids of the assemblies the nodes come from
+			public readonly SortedSet<string> Builds = new(StringComparer.Ordinal);
+			public string Code;
+		}
 
-		public static IReadOnlyDictionary<string, Type> Types
+		private static readonly object Gate = new();
+		private static volatile Table _table;
+
+		private static Table Current
 		{
 			get
 			{
-				if (_types == null) Scan();
-				return _types;
+				var table = _table;
+				if (table != null) return table;
+				lock (Gate)
+				{
+					if (_table == null) _table = Merge(new Table(), CoreNodes.Register);
+					return _table;
+				}
 			}
 		}
 
-		private static void Scan()
+		public static IReadOnlyDictionary<string, Type> Types => Current.Types;
+
+		/// The nodes' code: the builds of every assembly that registered nodes, so a cache keyed by it (GroupResultCache)
+		/// notices a change to a game's nodes as well as the package's
+		public static string Code => Current.Code;
+
+		/// Adds a module's node types. A module runs at every load, so the same type at the same path again changes
+		/// nothing; another type at a taken path replaces it, with a warning.
+		public static void Register(Action<NodeModule> module)
 		{
-			// Filled before it's shared: a worker evaluating at the same time mustn't see it half made
-			var types = new Dictionary<string, Type>();
-			foreach (var t in typeof(GeoNode).Assembly.GetTypes())
+			lock (Gate)
 			{
-				if (t.IsAbstract || !typeof(GeoNode).IsAssignableFrom(t)) continue;
-				var a = t.GetCustomAttribute<GeoNodeAttribute>();
-				if (a != null) types[a.Path] = t;
+				var current = Current;
+				var copy = new Table();
+				foreach (var kv in current.Types) copy.Types[kv.Key] = kv.Value;
+				foreach (var kv in current.Makers) copy.Makers[kv.Key] = kv.Value;
+				copy.Builds.UnionWith(current.Builds);
+				_table = Merge(copy, module);
+			}
+		}
+
+		private static Table Merge(Table table, Action<NodeModule> module)
+		{
+			var m = new NodeModule();
+			module(m);
+			foreach (var (path, type, make) in m.Entries)
+			{
+				if (table.Types.TryGetValue(path, out var had) && had != type)
+					Debug.LogWarning($"Geometry Nodes: {type.FullName} replaces {had.FullName} as \"{path}\"");
+				table.Types[path] = type;
+				table.Makers[path] = make;
+				table.Builds.Add(type.Assembly.ManifestModule.ModuleVersionId.ToString());
 			}
 
-			_types = types;
+			table.Code = string.Join(",", table.Builds);
+			return table;
 		}
 
 		/// A node instance configured for its data (or a bare prototype when data is null)
 		public static GeoNode Create(string type, NodeData data = null)
 		{
-			if (!Types.TryGetValue(type, out var t)) return null;
-			var node = (GeoNode)Activator.CreateInstance(t);
+			if (type == null || !Current.Makers.TryGetValue(type, out var make)) return null;
+			var node = make();
 			node.Data = data;
 			node.Define();
 			node.Configure();

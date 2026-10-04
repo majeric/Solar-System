@@ -2,7 +2,16 @@
 
 Heliopause builds a lot of its world from node graphs: fences, ruins, rocks, terraced towers, whole hill towns. **Geometry Nodes** is a Blender-style node graph system for Unity. A graph is an asset; you wire nodes together in an editor window, and the graph turns into meshes, instances, lights and colliders, in the editor or at runtime. This guide is for C# developers who know Unity basics (scripts, components, the Inspector) but haven't met node-based modelling. It takes you from an empty graph to testing your own nodes. Every node, with its ports and defaults, is in the [node reference](reference.md), which is generated from the code.
 
-**Files:** [runtime](../../Assets/Scripts/GeometryNodes/) (works in builds) · [nodes](../../Assets/Scripts/GeometryNodes/Nodes/) · [editor, examples and tests](../../Assets/Scripts/GeometryNodes/Editor/) · [example graphs](../../Assets/Scripts/GeometryNodes/ExampleGraphs.cs) · [node reference](reference.md)
+**Files:** [runtime](../../Assets/Scripts/GeometryNodes/) (works in builds) · [nodes](../../Assets/Scripts/GeometryNodes/Nodes/) · [editor, examples and tests](../../Assets/Scripts/GeometryNodes/Editor/) · [example graphs](../../Assets/Scripts/GeometryNodes/ExampleGraphs.cs) · [node reference](reference.md) · Heliopause's own nodes: [code](../../Assets/Scripts/Game/GeometryNodes/), [reference](reference-heliopause.md)
+
+## The package and the game
+
+Geometry Nodes is two halves, so the framework can become a package of its own:
+
+- **The package** (assemblies `GeometryNodes` and `GeometryNodes.Editor`, in `Assets/Scripts/GeometryNodes/`, namespace `GeometryNodes`): the engine (graphs, fields, the evaluator, caches, baking, the renderer, Scene Time, colliders), the editor (the window, node views, debug views, the node reference, baking), the generic nodes (attributes, curves, inputs, meshes, modelling, points, primitives, regions, shapes, sampling, zones, Heightfield and Slope, and the plants: the tree generator), and the examples that use only those (fence, rocks, ruined wall, tower, Garden City, the tram, the trees and their levels of detail). It knows nothing of Heliopause.
+- **The game** (assemblies `Heliopause.GeometryNodes` and `Heliopause.GeometryNodes.Editor`, in `Assets/Scripts/Game/GeometryNodes/`, namespace `Heliopause.GeometryNodes`): Fair Weather's building grammar (Building/), the town nodes (Town/), Land Use, the landscape (LandscapeMap, Biome At, Biome Cells, Kerr Seeding, its shaders), the ship's graph (ShipGraph), the game's examples (`HeliopauseExampleGraphs`, added to the examples scene by `HeliopauseExamples`), the graph families the landscape builds (homes, civic, town, village, landmarks, city, water, props) and their tests (`HeliopauseNodesTests`). It references the package; the package never references it.
+
+Nodes register explicitly, with no reflection (so nothing is lost to code stripping in builds): each assembly has one module listing its nodes, `CoreNodes` for the package's and `HeliopauseNodes` for the game's. The package's runs the first time the registry is used; the game's registers itself when the game loads (`RuntimeInitializeOnLoadMethod`) and when the editor does (`InitializeOnLoadMethod`), since the window, tests and examples need its nodes in edit mode. Another game would add its nodes the same way: its own module calling `NodeRegistry.Register(m => { m.Add(() => new MyNode()); })`.
 
 ---
 
@@ -88,25 +97,25 @@ A graph that samples the world (Physics Raycast, Foundation) needs to know where
 
 ## The examples
 
-The examples are built in code (`ExampleGraphs*.cs`) and saved as assets in `Assets/GeometryNodes/Examples/` by Tools > Geometry Nodes > **Create Examples**, or from the shell with `python tools/unity.py gn-examples`. Don't hand-edit those assets, since the next rebuild replaces them; copy one instead. Their scene, `GeometryNodesExamples.unity`, gives each example its own 50 m plot of terrain. Good ones to start from: Fence and Ruined Wall (fields and instancing), Rocks (scatter), Regions and Garden City (regions and For Each Region), Terraced Tower (Repeat and the building nodes), Ways and Along a Way (paths and the props beside them), and Hill Town (a whole town on terrain).
+The examples are built in code (the package's in `ExampleGraphs*.cs`, the game's in `HeliopauseExampleGraphs*.cs`, added with `GeometryNodesExamples.Add` along with any ground shape or renderer setup they need) and saved as assets in `Assets/GeometryNodes/Examples/` by Tools > Geometry Nodes > **Create Examples**, or from the shell with `python tools/unity.py gn-examples`. Don't hand-edit those assets, since the next rebuild replaces them; copy one instead. Their scene, `GeometryNodesExamples.unity`, gives each example its own 50 m plot of terrain. Good ones to start from: Fence and Ruined Wall (fields and instancing), Rocks (scatter), Regions and Garden City (regions and For Each Region), Terraced Tower (Repeat and the building nodes), Ways and Along a Way (paths and the props beside them), and Hill Town (a whole town on terrain).
 
 ## Adding a node
 
-A node is a class deriving from `GeoNode` with a `[GeoNode("Group/Name")]` attribute, in `Assets/Scripts/GeometryNodes/Nodes/`. `Define()` declares its ports and settings, and `Run(ctx)` reads its inputs and sets its outputs. The registry finds it by reflection, so it appears in the menu at once. Put a `///` comment above the class saying what it does in a sentence: that is its description in the reference. Then regenerate the reference (below) and add a test. The `geometry-nodes` skill has the details and the pitfalls.
+A node is a class deriving from `GeoNode` with a `[GeoNode("Group/Name")]` attribute (its menu path, which graph assets save: never change one), in `Assets/Scripts/GeometryNodes/Nodes/` for a generic node or `Assets/Scripts/Game/GeometryNodes/Nodes/` for one only Heliopause needs. `Define()` declares its ports and settings, and `Run(ctx)` reads its inputs and sets its outputs. Register it with one line in its assembly's module, `m.Add(() => new MyNode());` in `CoreNodes.cs` (package) or `HeliopauseNodes.cs` (game); it then appears in the menu. The test `EveryNodeClassIsRegistered` fails for a node class no module registers. Put a `///` comment above the class saying what it does in a sentence: that is its description in the reference. Then regenerate the reference (below) and add a test. The `geometry-nodes` skill has the details and the pitfalls.
 
 ## Testing
 
-- **EditMode tests:** `bash tools/geonodes-tests.sh "Fence|Wall"` runs the tests whose names contain any of the words (no filter runs them all) in the open editor. It waits its turn for the shared editor, refuses while someone is playing, and compiles first. Type-check before touching the editor with `python tools/typecheck.py`. The tests live in `Assets/Scripts/GeometryNodes/Editor/` as parts of `GeometryNodesTests`; a typical one builds a graph with GraphBuilder, evaluates it and checks the numbers.
-- **Without the editor:** `python tools/geonodes-harness.py my-check.cs` compiles the runtime code and runs a C# file against it in seconds, so it's fine while the editor is busy. `Harness.Geo("Mesh/Boolean", inputs, settings)` runs one node by its key; `Volume`, `Area` and `OpenEdges` measure the result. Start from `tools/geonodes-harness/example.cs`. It can't touch Unity's native side (Quaternion, Mesh, GameObject, ScriptableObject), so whole graphs stay in the EditMode tests.
+- **EditMode tests:** `bash tools/geonodes-tests.sh "Fence|Wall"` runs the tests whose names contain any of the words (no filter runs them all) in the open editor. It waits its turn for the shared editor, refuses while someone is playing, and compiles first. Type-check before touching the editor with `python tools/typecheck.py`. The package's tests live in `Assets/Scripts/GeometryNodes/Editor/` as parts of `GeometryNodesTests`, the game's in `Assets/Scripts/Game/GeometryNodes/Editor/Tests/` as parts of `HeliopauseNodesTests` (it uses the package's helpers, `Run` and the like, through `using static`); the script runs both. A typical one builds a graph with GraphBuilder, evaluates it and checks the numbers.
+- **Without the editor:** `python tools/geonodes-harness.py my-check.cs` compiles the runtime code (the game's nodes included) and runs a C# file against it in seconds, so it's fine while the editor is busy. `Harness.Geo("Mesh/Boolean", inputs, settings)` runs one node by its key; `Volume`, `Area` and `OpenEdges` measure the result. Start from `tools/geonodes-harness/example.cs`. It can't touch Unity's native side (Quaternion, Mesh, GameObject, ScriptableObject), so whole graphs stay in the EditMode tests.
 
 ## The node reference
 
-[reference.md](reference.md) lists every node: what it does, its input and output ports with their kinds and defaults, and its settings. It is written from the code by `NodeReference` (`Assets/Scripts/GeometryNodes/Editor/NodeReference.cs`), so regenerate it after adding or changing a node, with either:
+[reference.md](reference.md) lists every package node: what it does, its input and output ports with their kinds and defaults, and its settings; [reference-heliopause.md](reference-heliopause.md) lists Heliopause's own (a node's assembly decides its file). It is written from the code by `NodeReference` (`Assets/Scripts/GeometryNodes/Editor/NodeReference.cs`), so regenerate it after adding or changing a node, with either:
 
 - Tools > Geometry Nodes > **Write Node Reference** in the editor, or
 - `python tools/geonodes-reference.py` from the shell (no editor needed).
 
-The test `NodeReferenceCoversEveryNodeType` fails while a registered node is missing from the file.
+The test `NodeReferenceCoversEveryNodeType` fails while a registered node is missing from its file.
 
 ---
 

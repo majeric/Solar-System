@@ -8,7 +8,7 @@ namespace GeometryNodes.Editor
 	public partial class GeometryNodesTests
 	{
 		/// Signed volume from the fan triangles each face renders as (positive when the faces point out)
-		private static double ModellingVolume(MeshData m)
+		public static double ModellingVolume(MeshData m)
 		{
 			var v = 0.0;
 			for (var f = 0; f < m.FaceCount; f++)
@@ -24,7 +24,7 @@ namespace GeometryNodes.Editor
 		}
 
 		/// Every edge shared by exactly two faces
-		private static void ModellingAssertClosed(MeshData m)
+		public static void ModellingAssertClosed(MeshData m)
 		{
 			foreach (var kv in m.Edges())
 			{
@@ -32,7 +32,7 @@ namespace GeometryNodes.Editor
 			}
 		}
 
-		private static GraphBuilder.NodeRef ModellingBox(GraphBuilder b, Vector3 size, Vector3 at, Color colour)
+		public static GraphBuilder.NodeRef ModellingBox(GraphBuilder b, Vector3 size, Vector3 at, Color colour)
 		{
 			var cube = b.Node("Mesh/Cube").Set("Size", size);
 			var moved = b.Node("Geometry/Transform").Set("Translation", at).From(cube, "Mesh", "Geometry");

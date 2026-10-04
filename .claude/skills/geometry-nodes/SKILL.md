@@ -6,14 +6,32 @@ description: Heliopause's Geometry Nodes (Blender-style node graphs for procedur
 # Geometry Nodes
 
 A node graph asset (`GeometryGraph`, Assets > Create > Geometry Nodes > Graph) evaluated to meshes, points, curves
-and instances, with named attributes and Blender-style fields. Code: `Assets/Scripts/GeometryNodes/` (runtime, no
-editor dependency; works in builds) and `.../GeometryNodes/Editor/` (window, inspector, examples, tests). Examples
+and instances, with named attributes and Blender-style fields. Code: the package, `Assets/Scripts/GeometryNodes/` (runtime, no
+editor dependency; works in builds) and `.../GeometryNodes/Editor/` (window, inspector, examples, tests), knows nothing
+of the game; Heliopause's own nodes, graphs and tests are in `Assets/Scripts/Game/GeometryNodes/` (assemblies
+`Heliopause.GeometryNodes` and `.Editor`, namespace `Heliopause.GeometryNodes`; see "Package and game" below). Examples
 and their scene: `Assets/GeometryNodes/Examples/` (menu Tools > Geometry Nodes > Create Examples rebuilds them
-from `ExampleGraphs*.cs`, so don't hand-edit them; copy one). The scene is Environment (sun, camera) and Plots:
+from `ExampleGraphs*.cs` and the game's `HeliopauseExampleGraphs*.cs`, so don't hand-edit them; copy one). The scene is Environment (sun, camera) and Plots:
 one 50 m plot of Unity Terrain per example (terrain data in `Examples/Terrain/`), the example in its middle; a
 plot's ground shape is `GeometryNodesExamples.PlotGround` (Buildings on a Slope gets rough sloping terrain).
 
-The getting-started guide is `docs/geometry-nodes/README.md`; every node's ports are in `docs/geometry-nodes/reference.md`, generated from the code (regenerate after changing a node: `python tools/geonodes-reference.py` or Tools > Geometry Nodes > Write Node Reference).
+The getting-started guide is `docs/geometry-nodes/README.md`; every node's ports are in `docs/geometry-nodes/reference.md` (the package's) and `reference-heliopause.md` (the game's), generated from the code (regenerate after changing a node: `python tools/geonodes-reference.py` or Tools > Geometry Nodes > Write Node Reference).
+
+## Package and game
+
+- **Package** (`GeometryNodes`, `GeometryNodes.Editor`): engine, editor, generic nodes (Attributes, Curve, Input,
+  Mesh, Modelling, Points, Primitives, Regions but Land Use, Shapes, Sample, Zones, Heightfield, Slope, Plants),
+  `BuildingOps`/`PrismWriter` (outline and prism helpers), the generic examples, TreeGraphs, LodGraphs, ModelPieces.
+  It must never mention the game's types (Heliopause.* doesn't exist for it).
+- **Game** (`Assets/Scripts/Game/GeometryNodes/`): Building/, Town/, Land Use, Biome At/Cells, Kerr Seeding, the
+  Landscape/ (LandscapeMap, its shaders), Ship/ShipGraph, `HeliopauseExampleGraphs` (its examples; `using static
+  GeometryNodes.ExampleGraphs` gives them the package's colours), `HeliopauseExamples` (adds them to the examples scene
+  with `GeometryNodesExamples.Add(name, build, ground, setup)`), the graph families (Homes, Civic, Town, Village,
+  Landmark, City, Water, Prop graphs, LandscapeBuilder) and `HeliopauseNodesTests`.
+- **Inside `namespace Heliopause.GeometryNodes`, `GeometryNodes.X` means `Heliopause.GeometryNodes.X`**: write
+  `global::GeometryNodes.X` (or rely on `using GeometryNodes;`).
+- Game tests: `public partial class HeliopauseNodesTests` with `using static GeometryNodes.Editor.GeometryNodesTests;`
+  for the package's helpers (Run, ModellingVolume...: make one public if a game test needs it). RunAll runs both.
 
 ## Using a graph
 
@@ -154,14 +172,19 @@ The getting-started guide is `docs/geometry-nodes/README.md`; every node's ports
 
 ## Adding a node type
 
-A class with `[GeoNode("Group/Name")]` deriving `GeoNode`, in `Nodes/`: `Define()` declares ports (`InGeometry`,
+A class with `[GeoNode("Group/Name")]` deriving `GeoNode`, in the package's `Nodes/` (generic) or the game's
+`Game/GeometryNodes/Nodes/` (only Heliopause needs it): `Define()` declares ports (`InGeometry`,
 `InFloat("Radius", 1)`, `InSelection()`, `Out("Top", ValueKind.Bool)`) and settings (`Setting("Mode", "A", "A",
 "B")`, `SettingToggle`, `SettingDomain()`); `Run(ctx)` reads (`ctx.Geometry()` is a copy to change,
 `ctx.GeometryRead()` to look, `ctx.Field("Scale").Floats(new FieldContext(g, Domain.Face))`, `ctx.Float`,
 `ctx.Setting`) and writes `ctx.Set(port, value)`. Selection outputs (Top, Side) are fields reading a face
 attribute you set, named with the node id (`"_top_" + Data.id`) so two of the node don't clash. Ports that depend
-on a setting or data go in `Configure()` (see Switch, Named Attribute, Node Group). The registry finds the class
-by reflection; the editor menu shows it at once. Add a test in `Editor/GeometryNodesTests.cs`.
+on a setting or data go in `Configure()` (see Switch, Named Attribute, Node Group). **Register it**: one line,
+`m.Add(() => new MyNode());`, in its assembly's module (`CoreNodes.cs` for the package, `HeliopauseNodes.cs` for the
+game; no reflection, so builds keep it); the menu path comes from the attribute (never change a path: graph assets
+save it). `EveryNodeClassIsRegistered` fails for a forgotten line. A node that must run on Unity's main thread or must
+never be cached: `MainThread.Learn(path)`, `GraphCache.NeverCached.Add(path)` in the module (the game does it for
+Biome Cells). Add a test (the package's `Editor/`, or the game's `Editor/Tests/`), then regenerate the reference.
 
 ## Debug views (seeing what a node makes)
 
@@ -196,7 +219,8 @@ by reflection; the editor menu shows it at once. Add a test in `Editor/GeometryN
   `Harness.Geo("Mesh/Boolean", inputs, settings)` runs one node by menu path; `Volume`, `Area`, `OpenEdges`, `Box`,
   `Print`. Copy `tools/geonodes-harness/example.cs` to start. Plain maths only: no Quaternion, Mesh, GameObject,
   ScriptableObject (so no graphs), Physics or Light. The EditMode tests stay the real check.
-- `tools/geonodes-tests.sh` runs the EditMode tests through an eval job (refuses in play mode; type-check first).
+- `tools/geonodes-tests.sh` runs the EditMode tests through an eval job, the package's (GeometryNodesTests) then the
+  game's (HeliopauseNodesTests), refusing in play mode (type-check first).
 - Renders without play mode or switching scenes: eval `GeometryNodes.Editor.GeometryNodesExamples.Render("<png>",
   eye, lookAt)` opens the examples scene additively, renders through its own camera, closes it. Queue it as a job
   (see unity-editor-ops); right after Create Examples the editor's main thread is busy importing for a minute and

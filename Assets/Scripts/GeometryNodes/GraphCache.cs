@@ -36,7 +36,7 @@ namespace GeometryNodes
 
 		/// Node types whose outputs depend on the scene or the renderer's place without calling Require while they
 		/// run (their fields cast later), so they are never kept
-		public static readonly HashSet<string> NeverCached = new() { "Sample/Physics Raycast", "Input/Object Info", "Terrain/Biome Cells" };
+		public static readonly HashSet<string> NeverCached = new() { "Sample/Physics Raycast", "Input/Object Info" };
 
 		private readonly Dictionary<int, Entry> _entries = new();
 		private readonly Dictionary<string, InputEntry> _inputs = new();

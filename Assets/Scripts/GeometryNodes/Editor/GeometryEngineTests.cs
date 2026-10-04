@@ -22,7 +22,7 @@ namespace GeometryNodes.Editor
 		}
 
 		/// Fails unless two results' meshes are the same, point for point and face for face
-		private static void AssertSameMesh(GraphResult expected, GraphResult actual, string what)
+		public static void AssertSameMesh(GraphResult expected, GraphResult actual, string what)
 		{
 			var a = expected.Geometry.Mesh;
 			var b = actual.Geometry.Mesh;
@@ -40,32 +40,11 @@ namespace GeometryNodes.Editor
 				for (var f = 0; f < ca.Length; f++) Assert.AreEqual(ca[f], cb[f], $"{what}: colour of face {f}");
 		}
 
-		private static GraphResult ShipWith(Dictionary<string, object> parameters, GraphCache cache, GeometryGraph graph)
+		public static GraphResult ShipWith(Dictionary<string, object> parameters, GraphCache cache, GeometryGraph graph)
 		{
 			var r = graph.Evaluate(parameters, Matrix4x4.identity, cache);
 			Assert.IsTrue(r.Ok, string.Join("; ", r.Errors));
 			return r;
-		}
-
-		[Test]
-		public void AWorkerEvaluatesTheShipAsTheMainThreadDoes()
-		{
-			var b = GraphBuilder.New("Ship");
-			ShipGraph.Build(b);
-			try
-			{
-				var here = b.Graph.Evaluate();
-				var job = GraphJob.Start(b.Graph, null, Matrix4x4.identity);
-				var there = job.Complete();
-				Assert.IsNull(job.Failure, job.Failure?.ToString());
-				Assert.IsTrue(there.Ok, string.Join("; ", there.Errors));
-				AssertSameMesh(here, there, "the ship on a worker");
-				Assert.AreEqual(1f, job.Progress.Fraction, 1e-4f, "the progress reaches the end");
-			}
-			finally
-			{
-				GeometryGraph.Free(b.Graph);
-			}
 		}
 
 		[Test]
@@ -175,33 +154,6 @@ namespace GeometryNodes.Editor
 				grid.Set("Vertices X", 10);
 				var edited = b.Graph.Evaluate(parameters, Matrix4x4.identity, cache);
 				AssertSameMesh(b.Graph.Evaluate(parameters), edited, "after an edit");
-			}
-			finally
-			{
-				GeometryGraph.Free(b.Graph);
-			}
-		}
-
-		[Test]
-		public void KeptShipOutputsGiveTheSameShip()
-		{
-			var b = GraphBuilder.New("Ship");
-			ShipGraph.Build(b);
-			try
-			{
-				var cache = new GraphCache();
-				ShipWith(null, cache, b.Graph);
-				foreach (var change in new Dictionary<string, object>[]
-				         {
-					         new() { ["Seat Colour"] = Color.red },
-					         new() { ["Seat Colour"] = Color.red, ["Hull Length"] = 14f },
-					         new() { ["Seat Colour"] = Color.red, ["Hull Length"] = 14f, ["Iris Open"] = 0.5f },
-				         })
-				{
-					var kept = ShipWith(change, cache, b.Graph);
-					Assert.Greater(kept.NodesReused, 0, "some of the ship is kept");
-					AssertSameMesh(b.Graph.Evaluate(change), kept, "the ship with " + string.Join(", ", change.Keys));
-				}
 			}
 			finally
 			{

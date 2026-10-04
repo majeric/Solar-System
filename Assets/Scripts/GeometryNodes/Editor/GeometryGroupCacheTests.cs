@@ -18,7 +18,7 @@ namespace GeometryNodes.Editor
 			g.Mesh.FaceAttrs.Set("material", new[] { 2 });
 			g.Mesh.PointAttrs.Set("color", new[] { Color.red, Color.green, Color.blue });
 			g.Curves.AddSpline(new[] { Vector3.zero, Vector3.forward * 5 }, false);
-			g.Curves.SplineAttrs.Set(WayNode.WidthAttribute, new[] { 6f });
+			g.Curves.SplineAttrs.Set("way width", new[] { 6f });
 			g.Points.Add(new Vector3(2, 3, 4));
 			// One shape behind two references: it must come back as one shape (one GPU batch)
 			var shape = new Geometry { Mesh = g.Mesh.Clone() };
@@ -40,7 +40,7 @@ namespace GeometryNodes.Editor
 			Assert.AreEqual(1, back.Mesh.FaceCount);
 			Assert.AreEqual(2, back.Mesh.FaceAttrs.Get("material").Ints()[0]);
 			Assert.AreEqual(Color.blue, back.Mesh.PointAttrs.Get("color").Colors()[2]);
-			Assert.AreEqual(6f, back.Curves.SplineAttrs.Get(WayNode.WidthAttribute).Floats()[0]);
+			Assert.AreEqual(6f, back.Curves.SplineAttrs.Get("way width").Floats()[0]);
 			Assert.AreEqual(new Vector3(2, 3, 4), back.Points.Positions[0]);
 			Assert.AreEqual(2, back.Instances.Count);
 			Assert.AreSame(back.Instances.Refs[0].Geometry, back.Instances.Refs[1].Geometry, "a shared shape stays shared");

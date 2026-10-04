@@ -231,7 +231,6 @@ namespace GeometryNodes.Editor
 		[Test]
 		public void DebugViewRegistryFindsNodeViews()
 		{
-			Assert.IsTrue(DebugViews.Views.ContainsKey("Building/Foundation"));
 			Assert.IsTrue(DebugViews.Views.ContainsKey("Region/Footprint Exclusion"));
 			Assert.IsTrue(DebugViews.Views.ContainsKey("Sample/Raycast"));
 			foreach (var type in DebugViews.Views.Keys) Assert.IsTrue(NodeRegistry.Types.ContainsKey(type), type + " is a node type");

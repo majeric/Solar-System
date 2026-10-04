@@ -10,18 +10,29 @@ using UnityEngine;
 
 namespace GeometryNodes.Editor
 {
-	/// Writes the node reference (docs/geometry-nodes/reference.md) from NodeRegistry, so it can't go out of date:
-	/// every node type's ports, defaults and settings from its Define, and a line on what it does from the /// comment
-	/// above its class (or the side table in NodeReference.Descriptions.cs). Plain .NET apart from the menu item, so
-	/// tools/geonodes-reference.py runs it outside Unity too.
+	/// Writes the node reference from NodeRegistry, so it can't go out of date: every node type's ports, defaults and
+	/// settings from its Define, and a line on what it does from the /// comment above its class (or the side table in
+	/// NodeReference.Descriptions.cs). The package's nodes go in docs/geometry-nodes/reference.md, a game's (another
+	/// assembly's) in reference-<the assembly name's first part>.md beside it (Heliopause's: reference-heliopause.md).
+	/// Plain .NET apart from the menu item, so tools/geonodes-reference.py runs it outside Unity too.
 	public static partial class NodeReference
 	{
 		public const string OutputPath = "docs/geometry-nodes/reference.md";
-		private const string SourceFolder = "Assets/Scripts/GeometryNodes";
+
+		/// The package's assembly; nodes from any other are a game's
+		public static readonly string Package = typeof(GeoNode).Assembly.GetName().Name;
+
+		/// Where an assembly's nodes are written (relative to the project)
+		public static string OutputFor(string assembly) =>
+			assembly == Package ? OutputPath : $"docs/geometry-nodes/reference-{Owner(assembly).ToLowerInvariant()}.md";
+
+		/// Who an assembly's nodes are from: its name's first part ("Heliopause" for Heliopause.GeometryNodes)
+		private static string Owner(string assembly) => assembly.Split('.')[0];
 
 		public sealed class Entry
 		{
 			public string Key;
+			public string Assembly;
 			public string Group;
 			public string Name;
 			public string Description;
@@ -43,6 +54,7 @@ namespace GeometryNodes.Editor
 				var e = new Entry
 				{
 					Key = kv.Key,
+					Assembly = kv.Value.Assembly.GetName().Name,
 					Group = slash > 0 ? kv.Key.Substring(0, slash) : "Other",
 					Name = slash > 0 ? kv.Key.Substring(slash + 1) : kv.Key,
 					PortsVary = kv.Value.GetMethod("Configure", BindingFlags.Public | BindingFlags.Instance)?.DeclaringType != typeof(GeoNode),
@@ -71,15 +83,22 @@ namespace GeometryNodes.Editor
 		public static List<string> Undescribed(List<Entry> entries) => entries.Where(e => string.IsNullOrEmpty(e.Description)).Select(e => e.Key).ToList();
 		public static List<string> FromSideTable(List<Entry> entries) => entries.Where(e => !e.FromSource && !string.IsNullOrEmpty(e.Description)).Select(e => e.Key).ToList();
 
-		/// Writes the reference into the project and returns its entries
+		/// Writes the references (the package's, and one per game assembly) into the project and returns their entries
 		public static List<Entry> Write(string projectRoot)
 		{
 			var entries = Entries(projectRoot);
-			var path = Path.Combine(projectRoot, OutputPath);
-			Directory.CreateDirectory(Path.GetDirectoryName(path));
-			File.WriteAllText(path, Markdown(entries), new UTF8Encoding(false));
+			foreach (var assembly in Assemblies(entries))
+			{
+				var path = Path.Combine(projectRoot, OutputFor(assembly));
+				Directory.CreateDirectory(Path.GetDirectoryName(path));
+				File.WriteAllText(path, Markdown(entries.Where(e => e.Assembly == assembly).ToList(), assembly), new UTF8Encoding(false));
+			}
 			return entries;
 		}
+
+		/// The assemblies the entries come from, the package's first
+		public static List<string> Assemblies(List<Entry> entries) =>
+			entries.Select(e => e.Assembly).Distinct().OrderBy(a => a == Package ? 0 : 1).ThenBy(a => a, StringComparer.Ordinal).ToList();
 
 		/// The node type keys a written reference lists (its "Key:" lines)
 		public static HashSet<string> ListedKeys(string markdown)
@@ -89,13 +108,25 @@ namespace GeometryNodes.Editor
 			return keys;
 		}
 
-		public static string Markdown(List<Entry> entries)
+		/// One assembly's reference (null: the package's)
+		public static string Markdown(List<Entry> entries, string assembly = null)
 		{
 			var groups = entries.GroupBy(e => e.Group).ToList();
 			var s = new StringBuilder();
-			s.Append("# Geometry Nodes: node reference\n\n");
-			s.Append("Every node type in Heliopause's Geometry Nodes: what it does, its input and output ports (with their kinds and defaults) ");
-			s.Append("and its settings, the dropdowns and toggles under a node's title. New to the system? Start with the [guide](README.md).\n\n");
+			if (assembly == null || assembly == Package)
+			{
+				s.Append("# Geometry Nodes: node reference\n\n");
+				s.Append("Every node type in the Geometry Nodes package: what it does, its input and output ports (with their kinds and defaults) ");
+				s.Append("and its settings, the dropdowns and toggles under a node's title. New to the system? Start with the [guide](README.md). ");
+				s.Append("Nodes a game adds have a reference of their own beside this one (Heliopause's: [reference-heliopause.md](reference-heliopause.md)).\n\n");
+			}
+			else
+			{
+				s.Append($"# Geometry Nodes: {Owner(assembly)}'s nodes\n\n");
+				s.Append($"The node types {Owner(assembly)} adds to the Geometry Nodes package (assembly {assembly}, registered by its own module): ");
+				s.Append("what each does, its ports and its settings. The package's own nodes are in the [node reference](reference.md); ");
+				s.Append("start with the [guide](README.md).\n\n");
+			}
 			s.Append($"{entries.Count} node types in {groups.Count} groups. **Generated from the code; don't edit by hand.** Regenerate with ");
 			s.Append("Tools > Geometry Nodes > Write Node Reference in the editor, or `python tools/geonodes-reference.py` from the shell ");
 			s.Append("(no editor needed). The descriptions are the `///` comments above the node classes.\n\n");
@@ -174,15 +205,33 @@ namespace GeometryNodes.Editor
 		private static string Escape(string text) => text.Replace("<", "&lt;");
 		private static string Anchor(string heading) => Regex.Replace(heading.ToLowerInvariant().Replace(' ', '-'), "[^a-z0-9-]", "");
 
-		/// Each class under the GeometryNodes folder: the file it's in (relative to the project) and the /// comment
-		/// above it (attribute lines skipped), joined into one paragraph
+		/// The folders of the assemblies that registered nodes: each one's assembly definition's folder, found by name
+		/// under Assets and Packages
+		private static List<string> SourceFolders(string projectRoot)
+		{
+			var wanted = new HashSet<string>(NodeRegistry.Types.Values.Select(t => t.Assembly.GetName().Name));
+			var folders = new List<string>();
+			var name = new Regex("\"name\"\\s*:\\s*\"([^\"]+)\"");
+			foreach (var top in new[] { "Assets", "Packages" })
+			{
+				var root = Path.Combine(projectRoot, top);
+				if (!Directory.Exists(root)) continue;
+				foreach (var asmdef in Directory.GetFiles(root, "*.asmdef", SearchOption.AllDirectories))
+				{
+					var m = name.Match(File.ReadAllText(asmdef));
+					if (m.Success && wanted.Contains(m.Groups[1].Value)) folders.Add(Path.GetDirectoryName(asmdef));
+				}
+			}
+			return folders;
+		}
+
+		/// Each class in the nodes' assemblies' folders: the file it's in (relative to the project) and the ///
+		/// comment above it (attribute lines skipped), joined into one paragraph
 		private static Dictionary<string, (string file, string comment)> ScanSources(string projectRoot)
 		{
 			var found = new Dictionary<string, (string, string)>();
-			var folder = Path.Combine(projectRoot, SourceFolder);
-			if (!Directory.Exists(folder)) return found;
 			var classLine = new Regex(@"^\s*(?:public|internal)\s+(?:sealed\s+|abstract\s+|partial\s+)*class\s+(\w+)");
-			foreach (var file in Directory.GetFiles(folder, "*.cs", SearchOption.AllDirectories).OrderBy(f => f, StringComparer.Ordinal))
+			foreach (var file in SourceFolders(projectRoot).SelectMany(f => Directory.GetFiles(f, "*.cs", SearchOption.AllDirectories)).OrderBy(f => f, StringComparer.Ordinal))
 			{
 				var lines = File.ReadAllLines(file);
 				for (var i = 0; i < lines.Length; i++)
@@ -206,7 +255,7 @@ namespace GeometryNodes.Editor
 		{
 			var entries = Write(Path.GetDirectoryName(Application.dataPath));
 			var undescribed = Undescribed(entries);
-			Debug.Log($"Geometry Nodes: wrote {OutputPath} ({entries.Count} node types)" +
+			Debug.Log($"Geometry Nodes: wrote {string.Join(", ", Assemblies(entries).Select(OutputFor))} ({entries.Count} node types)" +
 				(undescribed.Count > 0 ? $"; no description yet: {string.Join(", ", undescribed)}" : ""));
 		}
 #endif

@@ -35,7 +35,7 @@ namespace GeometryNodes
 		private static bool _hooked;
 
 		/// Node types that call Unity and so always run on the main thread, found when one fails off it (or known)
-		private static readonly HashSet<string> MainOnly = new() { "Input/Object Info", "Terrain/Biome Cells" };
+		private static readonly HashSet<string> MainOnly = new() { "Input/Object Info" };
 
 		/// Whether this is Unity's main thread (true until a job has captured it: nothing runs elsewhere before that)
 		public static bool IsMain => _id < 0 || Thread.CurrentThread.ManagedThreadId == _id;

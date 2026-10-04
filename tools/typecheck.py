@@ -4,8 +4,8 @@
     python tools/typecheck.py runtime    # just the runtime assemblies
 
 It compiles the project's assemblies with the .NET SDK's Roslyn compiler, against the references in Unity's
-generated .csproj files: each assembly definition (.asmdef) under Assets/Scripts (GeometryNodes, GeometryNodes.Editor)
-takes the .cs files in its folder, and the rest go to Assembly-CSharp, or Assembly-CSharp-Editor when in an Editor
+generated .csproj files: each assembly definition (.asmdef) under Assets/Scripts (GeometryNodes, GeometryNodes.Editor,
+Heliopause.GeometryNodes, Heliopause.GeometryNodes.Editor) takes the .cs files in its folder, built after those it references, and the rest go to Assembly-CSharp, or Assembly-CSharp-Editor when in an Editor
 folder. New files are picked up even before Unity has seen them. Nothing is written into the project: the output goes
 to a temporary folder. It needs the .csproj files (open the project in Unity once) and a .NET SDK (dotnet --list-sdks).
 """
@@ -38,12 +38,24 @@ def is_editor(path):
 
 
 def asmdefs():
-    """The assembly definitions under Assets/Scripts: (name, folder, editor only, the names it references)"""
-    found = []
-    for path in glob.glob(os.path.join(SCRIPTS, "**", "*.asmdef"), recursive=True):
+    """The assembly definitions under Assets/Scripts: (name, folder, editor only, the names it references), each after
+    the ones it references (the game's Heliopause.GeometryNodes after the package's GeometryNodes)"""
+    found = {}
+    for path in sorted(glob.glob(os.path.join(SCRIPTS, "**", "*.asmdef"), recursive=True)):
         data = json.load(open(path, encoding="utf-8-sig"))
-        found.append((data["name"], os.path.dirname(path), "Editor" in data.get("includePlatforms", []), data.get("references", [])))
-    return found
+        found[data["name"]] = (data["name"], os.path.dirname(path), "Editor" in data.get("includePlatforms", []), data.get("references", []))
+    ordered = []
+
+    def visit(name, seen=()):
+        if name not in found or found[name] in ordered or name in seen:
+            return
+        for r in found[name][3]:
+            visit(r, seen + (name,))
+        ordered.append(found[name])
+
+    for name in found:
+        visit(name)
+    return ordered
 
 
 def owner(path, defs):
@@ -61,8 +73,9 @@ def build(name, project, sources, extra_refs, out_dll):
     """Compiles sources as name, with the engine references and defines of Unity's project (a .csproj)"""
     text = open(os.path.join(ROOT, project), encoding="utf-8-sig").read()
     refs = re.findall(r"<HintPath>([^<]+)</HintPath>", text)
-    ours = ("Assembly-CSharp.dll", "Assembly-CSharp-Editor.dll", "GeometryNodes.dll", "GeometryNodes.Editor.dll")
-    refs = [r for r in refs if not r.endswith(ours)]
+    # Unity's builds of our own assemblies are stale: we build them here
+    ours = {"Assembly-CSharp.dll", "Assembly-CSharp-Editor.dll"} | {d[0] + ".dll" for d in asmdefs()}
+    refs = [r for r in refs if os.path.basename(r) not in ours]
     for dll in ["Assembly-CSharp-firstpass.dll", "Assembly-CSharp-Editor-firstpass.dll"]:
         path = os.path.join(ROOT, "Library", "ScriptAssemblies", dll)
         if os.path.exists(path):

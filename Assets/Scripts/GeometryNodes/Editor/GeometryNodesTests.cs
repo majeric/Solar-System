@@ -9,32 +9,44 @@ namespace GeometryNodes.Editor
 	/// EditMode tests of the evaluator, fields and the mesh algorithms (Window > General > Test Runner, EditMode)
 	public partial class GeometryNodesTests
 	{
-		/// Runs every test here by reflection and returns a report (for the CLI: tools/geonodes-tests.sh), so the
-		/// suite can run from an eval without the Test Runner window
-		/// Runs the tests whose names contain any of the filter's parts ("Way|Terrace"; empty: all), so agents sharing the
-		/// editor run only what their change touches (tools/geonodes-tests.sh "filter")
+		/// Test classes a game adds (its editor code calls AddSuite when the editor loads: HeliopauseNodesTests), run
+		/// after these by RunAll
+		private static readonly List<System.Type> Suites = new();
+
+		public static void AddSuite(System.Type suite)
+		{
+			if (!Suites.Contains(suite)) Suites.Add(suite);
+		}
+
+		/// Runs every test here, then every added suite's, by reflection and returns a report (for the CLI:
+		/// tools/geonodes-tests.sh), so the suites can run from an eval without the Test Runner window. Only the tests
+		/// whose names contain any of the filter's parts run ("Way|Terrace"; empty: all), so agents sharing the editor
+		/// run only what their change touches (tools/geonodes-tests.sh "filter").
 		public static string RunAll(string filter = "")
 		{
 			var report = new System.Text.StringBuilder();
 			var passed = 0;
 			var failed = 0;
-			var suite = new GeometryNodesTests();
 			var wanted = (filter ?? "").Split('|').Select(f => f.Trim()).Where(f => f.Length > 0).ToArray();
-			foreach (var m in typeof(GeometryNodesTests).GetMethods())
+			foreach (var type in new[] { typeof(GeometryNodesTests) }.Concat(Suites))
 			{
-				if (m.GetCustomAttributes(typeof(TestAttribute), false).Length == 0) continue;
-				if (wanted.Length > 0 && !wanted.Any(w => m.Name.IndexOf(w, System.StringComparison.OrdinalIgnoreCase) >= 0)) continue;
-				try
+				var suite = System.Activator.CreateInstance(type);
+				foreach (var m in type.GetMethods())
 				{
-					m.Invoke(suite, null);
-					passed++;
-					report.AppendLine("pass " + m.Name);
-				}
-				catch (System.Exception e)
-				{
-					failed++;
-					var inner = e.InnerException ?? e;
-					report.AppendLine("FAIL " + m.Name + ": " + inner.Message.Replace('\r', ' ').Replace('\n', ' '));
+					if (m.GetCustomAttributes(typeof(TestAttribute), false).Length == 0) continue;
+					if (wanted.Length > 0 && !wanted.Any(w => m.Name.IndexOf(w, System.StringComparison.OrdinalIgnoreCase) >= 0)) continue;
+					try
+					{
+						m.Invoke(suite, null);
+						passed++;
+						report.AppendLine("pass " + m.Name);
+					}
+					catch (System.Exception e)
+					{
+						failed++;
+						var inner = e.InnerException ?? e;
+						report.AppendLine("FAIL " + m.Name + ": " + inner.Message.Replace('\r', ' ').Replace('\n', ' '));
+					}
 				}
 			}
 
@@ -42,7 +54,7 @@ namespace GeometryNodes.Editor
 			return report.ToString();
 		}
 
-		private static GraphResult Run(System.Action<GraphBuilder> build, Dictionary<string, object> parameters = null)
+		public static GraphResult Run(System.Action<GraphBuilder> build, Dictionary<string, object> parameters = null)
 		{
 			var b = GraphBuilder.New();
 			try

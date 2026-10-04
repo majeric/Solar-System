@@ -170,22 +170,5 @@ namespace GeometryNodes.Editor
 			}
 			finally { GeometryGraph.Free(shape); }
 		}
-
-		[Test]
-		public void TheShipsPartsAreItsGroups()
-		{
-			var graph = BakeShip();
-			try
-			{
-				var o = GeometryOutput.From(graph.Evaluate(null));
-				Assert.AreEqual(0, o.Errors.Count, string.Join("; ", o.Errors));
-				var names = o.Parts.Select(p => p.Name).ToList();
-				// The ship's own groups, nested: the dish on the roof, the ladder's sections in the tail
-				foreach (var part in new[] { "Roof/Comms Dish", "Tail/Iris", "Tail/Ladder/Ladder sections" })
-					Assert.Contains(part, names, $"the ship's {part}: parts were {string.Join(", ", names)}");
-				Assert.AreEqual(names.Count, names.Distinct().Count(), "each part once");
-			}
-			finally { FreeShip(graph); }
-		}
 	}
 }

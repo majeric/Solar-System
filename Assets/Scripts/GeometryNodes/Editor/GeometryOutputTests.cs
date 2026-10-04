@@ -72,49 +72,6 @@ namespace GeometryNodes.Editor
 			}
 		}
 
-		[Test]
-		public void BuildingsGetASimplerShellAndAMassingBlock()
-		{
-			var report = new System.Text.StringBuilder();
-			var tested = 0;
-			foreach (var building in new[] { HomesGraphs.Load("Farmhouse"), HomesGraphs.Load("Mid-Rise"), TownGraphs.Load("Shop House") })
-			{
-				if (building == null) continue;
-				var b = GraphBuilder.New(building.name + " levels");
-				try
-				{
-					LodGraphs.BuildBuildingWithLevels(b, building);
-					foreach (var input in building.inputs) Assert.IsNotNull(b.Graph.Input(input.name), $"{building.name}: {input.name} passes through");
-					foreach (var output in building.outputs) Assert.IsTrue(b.Graph.outputs.Exists(o => o.name == output.name), $"{building.name}: {output.name} passes through");
-					var r = b.Graph.Evaluate();
-					Assert.IsTrue(r.Ok, string.Join("; ", r.Errors));
-					var m = r.Geometry.Mesh;
-					var triangles = new int[3];
-					var low = new[] { float.MaxValue, float.MaxValue, float.MaxValue };
-					var levels = m.FaceAttrs.Get(Geometry.LevelAttribute).Ints();
-					for (var f = 0; f < m.FaceCount; f++)
-					{
-						triangles[levels[f]] += Mathf.Max(0, m.FaceSize[f] - 2);
-						for (var i = 0; i < m.FaceSize[f]; i++) low[levels[f]] = Mathf.Min(low[levels[f]], m.Positions[m.Corner(f, i)].y);
-					}
-
-					report.Append($"{building.name}: {triangles[0]} near, {triangles[1]} middle, {triangles[2]} far triangles; ");
-					Assert.Less(triangles[1], triangles[0], building.name + ": the middle level is simpler");
-					Assert.Less(triangles[2], triangles[1], building.name + ": the far level simpler still");
-					Assert.AreEqual(low[0], low[2], LodGraphs.BuildingFarCell * 0.5f + 1e-3f, building.name + ": the far block stands where the building does");
-					Assert.AreEqual(new LodDistances(LodGraphs.BuildingMiddleDistance, LodGraphs.BuildingFarDistance, 0), r.Geometry.LodSets.Values.Single());
-					tested++;
-				}
-				finally
-				{
-					GeometryGraph.Free(b.Graph);
-				}
-			}
-
-			Debug.Log(report.ToString());
-			Assert.Greater(tested, 0, "found building graphs to test");
-		}
-
 		/// A grid of ground size metres across with a cube villa in its middle (a named object), as a place's surfaces
 		private static GraphResult TiledPlace(float size) => Run(b =>
 		{

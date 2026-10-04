@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -14,7 +15,8 @@ namespace GeometryNodes.Editor
 		public const string Folder = "Assets/GeometryNodes/Examples";
 		public const string ScenePath = Folder + "/GeometryNodesExamples.unity";
 
-		public static readonly (string name, Action<GraphBuilder> build)[] All = WithBuildings(new (string name, Action<GraphBuilder> build)[]
+		/// The package's own examples
+		private static readonly (string name, Action<GraphBuilder> build)[] Package =
 		{
 			("Ruined Wall", ExampleGraphs.RuinedWall),
 			("Fence", ExampleGraphs.Fence),
@@ -26,25 +28,41 @@ namespace GeometryNodes.Editor
 			("Winding Path", ExampleGraphs.WindingPath),
 			("Terraced Lamps", ExampleGraphs.TerracedLamps),
 			("Ruin and Walkways", ExampleGraphs.RuinAndWalkways),
-			("Terraced Tower", ExampleGraphs.TerracedTower),
-			("Buildings on a Slope", ExampleGraphs.BuildingsOnASlope),
-			("Ways", ExampleGraphs.Ways),
-			("Along a Way", ExampleGraphs.AlongAWay),
-			("Roof Gardens and Crowns", ExampleGraphs.RoofGardensAndCrowns),
-			("Doors", ExampleGraphs.Doors),
-			("Grammar Forms", ExampleGraphs.GrammarForms),
-			("Stairs", ExampleGraphs.Stairs),
-			("Plots Along a Way", ExampleGraphs.PlotsAlongAWay),
-			("Abandoned Lane", ExampleGraphs.AbandonedLane),
-			("Ruins", ExampleGraphs.Ruins),
-			("Hill Town", ExampleGraphs.HillTown),
-			("Kerr Forest", ExampleGraphs.KerrForest),
 			("Levels of Detail", ExampleGraphs.LevelsOfDetail),
-			("Ship", ShipGraph.Build),
-			("Abandoned Town", ExampleGraphs.AbandonedTown),
-			("Land Use", ExampleGraphs.LandUse),
 			("Tram", ExampleGraphs.Tram),
-		});
+		};
+
+		/// An example a game adds: its plot's ground (a height in metres at x, z from the plot's centre; null: flat)
+		/// and what its renderer needs once made in the scene (materials, instancing, a model beside it; null: nothing)
+		private sealed class Added
+		{
+			public string Name;
+			public Action<GraphBuilder> Build;
+			public Func<float, float, float> Ground;
+			public Action<GeometryGraphRenderer, Transform> Setup;
+		}
+
+		private static readonly List<Added> Extra = new();
+
+		/// Adds an example after the package's (a game's editor code calls it when the editor loads; HeliopauseExamples
+		/// does); adding a name again replaces it. Its plot is wherever Plots.txt first put it.
+		public static void Add(string name, Action<GraphBuilder> build, Func<float, float, float> ground = null,
+			Action<GeometryGraphRenderer, Transform> setup = null)
+		{
+			Extra.RemoveAll(e => e.Name == name);
+			Extra.Add(new Added { Name = name, Build = build, Ground = ground, Setup = setup });
+		}
+
+		/// Every example: the package's, then those added
+		public static (string name, Action<GraphBuilder> build)[] All
+		{
+			get
+			{
+				var all = new List<(string name, Action<GraphBuilder> build)>(Package);
+				foreach (var e in Extra) all.Add((e.Name, e.Build));
+				return all.ToArray();
+			}
+		}
 
 		[MenuItem("Tools/Geometry Nodes/Create Examples")]
 		public static void Create()
@@ -165,21 +183,12 @@ namespace GeometryNodes.Editor
 		/// Each example stands in the middle of its own plot of Unity Terrain this size, four plots to a row
 		public const float PlotSize = 50;
 
-		/// The ground of an example's plot, a height in metres at (x, z) from the plot's centre: flat for most, but
-		/// Buildings on a Slope stands on rough sloping terrain so its foundations have real ground to find
+		/// The ground of an example's plot, a height in metres at (x, z) from the plot's centre: flat unless the example
+		/// was added with a ground of its own (a slope for foundations to find)
 		public static float PlotGround(string name, float x, float z)
 		{
-			if (name == "Hill Town")
-			{
-				// A slope rising 1 in 10 to the east, rolling noise, and a steep knoll in the north-west corner
-				var knoll = (x + 14) * (x + 14) + (z - 14) * (z - 14);
-				return 0.1f * x + 3.6f * (Mathf.PerlinNoise(x * 0.07f + 5.1f, z * 0.07f + 2.3f) - 0.5f) + 4f * Mathf.Exp(-knoll / 45f);
-			}
-
-			if (name == "Plots Along a Way") return z < -8 ? (-8 - z) * 0.8f : 0;
-			if (name == "Ways") return 1.5f * (Mathf.PerlinNoise(x * 0.06f + 3.7f, z * 0.06f + 1.9f) - 0.5f);
-			if (name != "Buildings on a Slope") return 0;
-			return 0.15f * x + 3f * (Mathf.PerlinNoise(x * 0.08f + 13.1f, z * 0.08f + 7.3f) - 0.5f);
+			var added = Extra.Find(e => e.Name == name);
+			return added?.Ground != null ? added.Ground(x, z) : 0;
 		}
 
 		/// Made additively so the scene that's open (the game, with others' unsaved work) is left alone. If the
@@ -216,9 +225,10 @@ namespace GeometryNodes.Editor
 			var layer = GrassLayer();
 			var plots = new GameObject("Plots").transform;
 			var renderers = new System.Collections.Generic.List<GeometryGraphRenderer>();
-			for (var i = 0; i < All.Length; i++)
+			var all = All;
+			for (var i = 0; i < all.Length; i++)
 			{
-				var name = All[i].name;
+				var name = all[i].name;
 				var plot = new GameObject("Plot - " + name).transform;
 				plot.SetParent(plots);
 				var at = slots[name];
@@ -233,21 +243,14 @@ namespace GeometryNodes.Editor
 				r.graph = graph;
 				r.SyncParameters();
 				renderers.Add(r);
-				// The forest's trees drawn by GPU instancing: one tree mesh, a transform per tree
-				if (name == "Kerr Forest" || name == "Levels of Detail")
+				// The trees drawn by GPU instancing: one tree mesh, a transform per tree
+				if (name == "Levels of Detail")
 				{
 					r.realiseInstances = false;
 					r.gpuInstancing = true;
 				}
 
-				if (name == "Ship")
-				{
-					// Slot 0 the default vertex-colour material; the window's glass in its own slots, as in the model
-					r.materials = new System.Collections.Generic.List<Material> { null,
-						AssetDatabase.LoadAssetAtPath<Material>(ShipGraph.WindowMaterialPath),
-						AssetDatabase.LoadAssetAtPath<Material>(ShipGraph.WindowInsideMaterialPath) };
-					ShipReference(plot);
-				}
+				Extra.Find(e => e.Name == name)?.Setup?.Invoke(r, plot);
 			}
 
 			// Every plot's terrain is in place before any graph looks for the ground
@@ -263,25 +266,6 @@ namespace GeometryNodes.Editor
 			{
 				if (previous.IsValid()) SceneManager.SetActiveScene(previous);
 				EditorSceneManager.CloseScene(scene, true);
-			}
-		}
-
-		/// The real ship's model (Ship.fbx, built by build_ship.py) beside the graph-built ship, to compare them; only
-		/// its visible parts (its COL_ collider meshes hidden, as the ship prefab does), no scripts or colliders
-		private static void ShipReference(Transform plot)
-		{
-			var model = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Graphics/Models/Ship/Ship.fbx");
-			if (model == null) return;
-			var copy = (GameObject)PrefabUtility.InstantiatePrefab(model);
-			copy.name = "Reference - real ship (Ship.fbx)";
-			copy.transform.SetParent(plot, false);
-			copy.transform.localPosition = new Vector3(16, 0, 0);
-			copy.transform.localRotation = model.transform.localRotation;
-			foreach (var t in copy.GetComponentsInChildren<Transform>(true))
-			{
-				if (!t.name.StartsWith("COL_")) continue;
-				var mesh = t.GetComponent<MeshRenderer>();
-				if (mesh) mesh.enabled = false;
 			}
 		}
 

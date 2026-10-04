@@ -197,8 +197,8 @@ public class Ladder : MonoBehaviour
 		{
 			// The graph's ladder: its length runs from one section (stowed) down to the reach a full Ladder Down gives,
 			// the foot a step above flat ground at the standard clearance (ShipGraph's Ladder group)
-			var clearance = graph.ParameterValues().TryGetValue("Ground Clearance", out var c) && c is float f ? f : GeometryNodes.ShipGraph.Clearance;
-			var reach = clearance + GeometryNodes.ShipGraph.LadderTopY - GeometryNodes.ShipGraph.Clearance - 0.4f - GeometryNodes.ShipGraph.LadderSection;
+			var clearance = graph.ParameterValues().TryGetValue("Ground Clearance", out var c) && c is float f ? f : Heliopause.GeometryNodes.ShipGraph.Clearance;
+			var reach = clearance + Heliopause.GeometryNodes.ShipGraph.LadderTopY - Heliopause.GeometryNodes.ShipGraph.Clearance - 0.4f - Heliopause.GeometryNodes.ShipGraph.LadderSection;
 			var down = reach > 0 ? (_length - sectionLength) * extend / reach : 0;
 			// Only when it moves: a still ladder costs nothing
 			if (!Mathf.Approximately(down, _down))

@@ -43,7 +43,7 @@ namespace GeometryNodes
 		/// The dependency properties a Set Context can declare for its readers
 		public const string Full = "Full", Footprint = "Footprint", Bounds = "Bounds";
 
-		private static readonly string Code = typeof(GeoNode).Assembly.ManifestModule.ModuleVersionId.ToString();
+		private static string Code => NodeRegistry.Code;
 
 		/// The part of a group's key known before running it (null: not cacheable): its graph, inputs, place, the
 		/// world and the code

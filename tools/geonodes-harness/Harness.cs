@@ -1,41 +1,22 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using GeometryNodes;
 using UnityEngine;
 
 /// Helpers for tools/geonodes-harness.py scripts: run one node by its menu path outside Unity, and measure meshes.
-/// NodeRegistry's scan fails outside Unity (some game types need engine modules that aren't loaded), so this scans
-/// only the types that load.
+/// Nodes come from NodeRegistry as in Unity (the harness references all the engine's modules, so every node type loads).
 public static class Harness
 {
-	private static Dictionary<string, Type> _types;
+	/// The game's nodes too, as its module registers them in Unity
+	static Harness() => Heliopause.GeometryNodes.HeliopauseNodes.Register();
 
+	/// A node by its menu path, made by the registry as in Unity
 	public static GeoNode Create(string path, Action<NodeData> setup = null)
 	{
-		if (_types == null)
-		{
-			_types = new Dictionary<string, Type>();
-			Type[] all;
-			try { all = typeof(GeoNode).Assembly.GetTypes(); }
-			catch (ReflectionTypeLoadException e) { all = e.Types.Where(t => t != null).ToArray(); }
-			foreach (var t in all)
-			{
-				if (t.IsAbstract || !typeof(GeoNode).IsAssignableFrom(t)) continue;
-				var a = t.GetCustomAttribute<GeoNodeAttribute>();
-				if (a != null) _types[a.Path] = t;
-			}
-		}
-
-		if (!_types.TryGetValue(path, out var type)) throw new ArgumentException($"No node type '{path}'");
 		var data = new NodeData { type = path };
 		setup?.Invoke(data);
-		var node = (GeoNode)Activator.CreateInstance(type);
-		node.Data = data;
-		node.Define();
-		node.Configure();
-		return node;
+		return NodeRegistry.Create(path, data) ?? throw new ArgumentException($"No node type '{path}'");
 	}
 
 	/// Runs a node with inputs by port name (Geometry, Field, or a plain value made a constant field) and settings
