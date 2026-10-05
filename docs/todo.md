@@ -1036,6 +1036,10 @@ The node graph system, the landscape test scene and the decoration it will drive
 - **Poisson Distribute ignores Density Factor when Distance Min is 0** [bug] (2026-10-04): MeshOps.DistributeOnFaces
   applies Density Factor only while thinning by distance; Blender's Poisson with Distance Min 0 still scales by it
   (Stylized Autumn's CreateRocks relies on that; worked round with Random mode).
+- **Ruin Wall test depends on the scene open in the editor** [bug] (2026-10-04): RuinWallHasAColliderPerPiece gives
+  the wall no Ground, so it raycasts into the open scene's colliders: with the Geometry Nodes Workshop open, its floor
+  (COL_Floor at y 3.86) lifts the wall and the test fails (2026-10-04). Give the test its own ground mesh, or have the
+  test runner use an empty scene.
 
 ### Ship, crew and flight
 

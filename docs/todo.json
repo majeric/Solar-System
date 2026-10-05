@@ -2133,6 +2133,14 @@
           "project": "geometry-nodes",
           "date": "2026-10-04",
           "body": "MeshOps.DistributeOnFaces applies Density Factor only while thinning by distance; Blender's Poisson with Distance Min 0 still scales by it (Stylized Autumn's CreateRocks relies on that; worked round with Random mode)."
+        },
+        {
+          "id": "bug-ruin-wall-test-depends-on",
+          "title": "Ruin Wall test depends on the scene open in the editor",
+          "status": "bug",
+          "project": "geometry-nodes",
+          "date": "2026-10-04",
+          "body": "RuinWallHasAColliderPerPiece gives the wall no Ground, so it raycasts into the open scene's colliders: with the Geometry Nodes Workshop open, its floor (COL_Floor at y 3.86) lifts the wall and the test fails (2026-10-04). Give the test its own ground mesh, or have the test runner use an empty scene."
         }
       ]
     },
