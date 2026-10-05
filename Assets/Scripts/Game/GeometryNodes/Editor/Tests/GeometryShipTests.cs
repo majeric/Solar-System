@@ -851,7 +851,7 @@ namespace Heliopause.GeometryNodes.Editor
 		}
 
 		[Test]
-		public void ShipCeilingLightsAndWallFittingMatchTheModels()
+		public void ShipCeilingLightsMatchTheModels()
 		{
 			var model = AssetDatabase.LoadAssetAtPath<GameObject>(ShipModelPath);
 			var r = ShipEvaluate();
@@ -893,13 +893,6 @@ namespace Heliopause.GeometryNodes.Editor
 
 			var lamps = GeometryOutput.From(r).Lights.FindAll(l => l.Position.y > 8f && l.Position.y < 9f);
 			Assert.AreEqual(ShipGraph.CeilingRuns.Length, lamps.Count, "a real lamp under each run of panels");
-			// The wall fitting: the model's cabinet (Hull.006, which starts inside the wall) and its round top
-			var cabinet = Model("Hull.006");
-			var built = Of((c, q) => q.x < -1.8f && q.x > -2.8f && q.y > 3.8f && q.y < 5f && q.z > 3.1f && q.z < 4f && (c == ShipGraph.Hull || c == ShipGraph.White));
-			Assert.AreEqual(cabinet.max.x, built.max.x, 0.03f, "the cabinet reaches into the cabin as far as the model's");
-			Assert.AreEqual(cabinet.min.z, built.min.z, 0.03f);
-			Assert.AreEqual(cabinet.max.z, built.max.z, 0.03f);
-			Assert.AreEqual(Model("Circle.004").max.y, built.max.y, 0.02f, "the disc on top");
 		}
 
 		[Test]
@@ -953,10 +946,10 @@ namespace Heliopause.GeometryNodes.Editor
 		public void ShipInteriorPiecesAreWhereTheModelsAre()
 		{
 			var m = ShipEvaluate().Geometry.Mesh;
-			// Every piece of the model's lockers, cat shelves, ducts, hangers and starboard fittings has graph geometry
+			// Every piece of the model's lockers, cat shelves, ducts and hangers has graph geometry
 			// filling the same box (within 3 cm): the graph's points inside the piece's box, grown 2 cm, span it
 			var checkedPieces = 0;
-			foreach (var part in new[] { "Lockers", "CatShelf_P", "CatShelf_S", "Overhead", "Cube.012" })
+			foreach (var part in new[] { "Lockers", "CatShelf_P", "CatShelf_S", "Overhead" })
 			{
 				foreach (var piece in ModelPieces.Split(ShipModelPath, part))
 				{
@@ -984,8 +977,9 @@ namespace Heliopause.GeometryNodes.Editor
 				}
 			}
 
-			// Lockers 14, starboard shelf 38, port shelf 63, overhead 8 (its 18 rib plates aside), wall fittings 4
-			Assert.AreEqual(127, checkedPieces);
+			// Lockers 14, starboard shelf 38, port shelf 63, overhead 8 (its 18 rib plates aside); not the model's starboard
+			// fittings (Cube.012), the old ramp button's panel, taken out (Majeric, 2026-10-04)
+			Assert.AreEqual(123, checkedPieces);
 			// The ribs: dark frames at each of the model's rib positions, reaching right round the cabin
 			var colours = m.FaceAttrs.Get("color").Colors();
 			foreach (var z in ShipGraph.RibZ)

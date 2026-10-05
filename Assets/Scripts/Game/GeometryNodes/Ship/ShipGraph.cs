@@ -11,20 +11,21 @@ namespace Heliopause.GeometryNodes
 	/// between the skids at ground level. V and S turn the script's Blender numbers (-y nose, z up) into it.
 	public static class ShipGraph
 	{
-		public const float FloorZ = 3.83f;             // the cabin floor's top
-		public const float HullFrontY = -5.47f;        // where the hull tube meets the nose cover
-		public const float TailY = 6.36f;              // where the hull skin ends and the transom starts
+		public const float FloorZ = 3.83f; // the cabin floor's top
+		public const float HullFrontY = -5.47f; // where the hull tube meets the nose cover
+		public const float TailY = 6.36f; // where the hull skin ends and the transom starts
 		public const float HullLength = TailY - HullFrontY;
-		public const float DoorY = TailY + 0.3f;       // the door plane, on the transom's outer face
-		public const float Aperture = 1.3f;            // 2.6 m clear opening for the 2 m astronaut capsule
+		public const float DoorY = TailY + 0.3f; // the door plane, on the transom's outer face
+		public const float Aperture = 1.3f; // 2.6 m clear opening for the 2 m astronaut capsule
 		public const float RingDepth = 0.04f + 12 * 0.03f + 0.06f;
 		public const float ThreshZ = FloorZ + 0.15f;
-		public const float Clearance = 3.61f;          // the hull's floor over the ground
-		public const float SectionCentre = 6.5f;       // the hull section's centre height, the loft's spine
+		public const float Clearance = 3.61f; // the hull's floor over the ground
+		public const float SectionCentre = 6.5f; // the hull section's centre height, the loft's spine
 
 		/// The hull skin's section at the tail (build_ship.py's TAIL_OUTLINE), about SectionCentre, wound so
 		/// Curve to Mesh's faces point out
 		public const string HullSection = "-2.35,-2.89; -2.85,-2.31; -3.41,0.31; -2.39,2.07; 0,2.9; 2.39,2.07; 3.41,0.31; 2.85,-2.31; 2.35,-2.89; 0,-2.89";
+
 		/// The inner skin (INNER), flipped after sweeping so it faces into the cabin
 		public const string InnerSection = "-2.24,-2.65; -2.64,-2.2; -3.12,0.27; -2.23,1.87; 0,2.65; 2.23,1.87; 3.12,0.27; 2.64,-2.2; 2.24,-2.65";
 
@@ -53,19 +54,7 @@ namespace Heliopause.GeometryNodes
 
 		/// The ship's inputs (name, kind, default, slider range); each part declares the ones it reads, and its compound
 		/// node passes them through from the ship's
-		private static readonly (string Name, ValueKind Kind, object Value, float Min, float Max, bool Range, string Tip)[] ShipInputs =
-		{
-			("Hull Length", ValueKind.Float, HullLength, 8, 20, true, "The hull's length (m) from the nose's collar to the tail; the tail and rear skids move back with it"),
-			("Ground Clearance", ValueKind.Float, Clearance, 2, 6, true, "Height (m) of the cabin floor's underside over the ground; the skids' struts stretch to suit"),
-			("Door Radius", ValueKind.Float, Aperture, 0.8f, 1.8f, true, "The iris door's opening radius (m); the ring and blades scale with it"),
-			("Hull Colour", ValueKind.Color, Hull, 0, 1, false, "The hull, transom, lockers and cabinets"),
-			("Trim Colour", ValueKind.Color, Dark, 0, 1, false, "The belly, threshold and porch"),
-			("Tank Colour", ValueKind.Color, Tanks, 0, 1, false, "The fuel tanks slung under the hull"),
-			("Window Colour", ValueKind.Color, Window, 0, 1, false, "The windscreen's tint"),
-			("Seat Colour", ValueKind.Color, Seat, 0, 1, false, "Every seat"),
-			("Iris Open", ValueKind.Float, 0f, 0, 1, true, "The iris door: 0 shut, 1 open (Live: the door's code sets it in play)"),
-			("Ladder Down", ValueKind.Float, 1f, 0, 1, true, "The ladder: 0 stowed, 1 down to flat ground (Live: the ladder's code sets it in play)")
-		};
+		private static readonly (string Name, ValueKind Kind, object Value, float Min, float Max, bool Range, string Tip)[] ShipInputs = { ("Hull Length", ValueKind.Float, HullLength, 8, 20, true, "The hull's length (m) from the nose's collar to the tail; the tail and rear skids move back with it"), ("Ground Clearance", ValueKind.Float, Clearance, 2, 6, true, "Height (m) of the cabin floor's underside over the ground; the skids' struts stretch to suit"), ("Door Radius", ValueKind.Float, Aperture, 0.8f, 1.8f, true, "The iris door's opening radius (m); the ring and blades scale with it"), ("Hull Colour", ValueKind.Color, Hull, 0, 1, false, "The hull, transom, lockers and cabinets"), ("Trim Colour", ValueKind.Color, Dark, 0, 1, false, "The belly, threshold and porch"), ("Tank Colour", ValueKind.Color, Tanks, 0, 1, false, "The fuel tanks slung under the hull"), ("Window Colour", ValueKind.Color, Window, 0, 1, false, "The windscreen's tint"), ("Seat Colour", ValueKind.Color, Seat, 0, 1, false, "Every seat"), ("Iris Open", ValueKind.Float, 0f, 0, 1, true, "The iris door: 0 shut, 1 open (Live: the door's code sets it in play)"), ("Ladder Down", ValueKind.Float, 1f, 0, 1, true, "The ladder: 0 stowed, 1 down to flat ground (Live: the ladder's code sets it in play)") };
 
 		/// The inputs that change while the game runs: a bake keeps the iris blades and ladder sections as moving
 		/// pieces and freezes the rest of the ship
@@ -109,8 +98,7 @@ namespace Heliopause.GeometryNodes
 		}
 
 		/// How much longer than the model the hull is: the tail assembly and the rear skids move back by it
-		private static GraphBuilder.NodeRef ExtraLength(GraphBuilder b) =>
-			b.Node("Utility/Math").Setting("Operation", "Subtract").FromInput("Hull Length", "A").Set("B", HullLength).Label("Extra length");
+		private static GraphBuilder.NodeRef ExtraLength(GraphBuilder b) => b.Node("Utility/Math").Setting("Operation", "Subtract").FromInput("Hull Length", "A").Set("B", HullLength).Label("Extra length");
 
 		/// The hull's axis at the tail end (it follows the hull length)
 		private static GraphBuilder.NodeRef TailEnd(GraphBuilder b)
@@ -138,8 +126,7 @@ namespace Heliopause.GeometryNodes
 				var innerIn = p.Node("Mesh/Flip Faces").From(swept, "Mesh", "Mesh").Label("Faces into the cabin");
 				return p.Node("Mesh/Set Color").Set("Color", InnerHull).From(innerIn, "Mesh", "Geometry");
 			});
-			return Join(b, tube, Part(b, "Nose", Nose), innerSkin, Part(b, "Belly", p => SideProfile(p, BellyProfile, 5.173f, "Trim Colour")),
-				Part(b, "Middle Hull Band", p => HullBand(p, HullBands[1])), Part(b, "Front Hull Band", p => HullBand(p, HullBands[2])));
+			return Join(b, tube, Part(b, "Nose", Nose), innerSkin, Part(b, "Belly", p => SideProfile(p, BellyProfile, 5.173f, "Trim Colour")), Part(b, "Middle Hull Band", p => HullBand(p, HullBands[1])), Part(b, "Front Hull Band", p => HullBand(p, HullBands[2])));
 		}
 
 		/// The nose: the white cover (a collar) and the window, each a profile turned about the ship's axis, as the
@@ -206,9 +193,7 @@ namespace Heliopause.GeometryNodes
 
 		/// The cabin: the floor, the cockpit, the three stations, the lockers, the ceiling and the wall fittings, with
 		/// box colliders on what the astronaut walks on or into
-		private static GraphBuilder.NodeRef Cabin(GraphBuilder b) =>
-			Join(b, Part(b, "Floor", CabinFloor), Part(b, "Cockpit", Cockpit), Part(b, "Stations", Stations), Part(b, "Lockers", Lockers),
-				Part(b, "Ceiling", Ceiling), Part(b, "Wall Fittings", WallFittings), Part(b, "Cabin Anchors", p => Anchors(p, CabinAnchors)));
+		private static GraphBuilder.NodeRef Cabin(GraphBuilder b) => Join(b, Part(b, "Floor", CabinFloor), Part(b, "Cockpit", Cockpit), Part(b, "Stations", Stations), Part(b, "Lockers", Lockers), Part(b, "Ceiling", Ceiling), Part(b, "Wall Fittings", WallFittings), Part(b, "Cabin Anchors", p => Anchors(p, CabinAnchors)));
 
 		/// The floor: a slab cut by the hull (Majeric: a box the hull cuts out, so the floor is even wall to wall).
 		/// Aft of the nose, the slab meets the hull's inner section swept the cabin's length; in the nose, the nose's
@@ -246,11 +231,8 @@ namespace Heliopause.GeometryNodes
 		/// softened edges, and a back leaning back, with the armrests and their controls
 		private static GraphBuilder.NodeRef PilotSeat(GraphBuilder b)
 		{
-			var pilotPan = Collide(b, Join(b, Box(b, new Vector3(1.12f, 0.6f, 1.36f), new Vector3(PilotSeatX, 4.1f, 6.52f), "Seat Colour").Label("Seat pedestal"),
-				Paint(b, b.Node("Mesh/Bevel").Set("Width", 0.06f).From(Box(b, new Vector3(1.38f, 0.25f, 1.15f), new Vector3(PilotSeatX, 4.675f, 6.425f), "Seat Colour"), "Geometry", "Mesh"), "Mesh", "Seat Colour").Label("Seat cushion")), "COL_PilotSeat");
-			var pilotBack = Collide(b, Join(b, Part(b, "Armrests", PilotArmrests), b.Node("Geometry/Transform").Set("Translation", new Vector3(PilotSeatX, 0, 0))
-				.From(SideProfile(b, PilotBackProfile, 1.08f, "Seat Colour"), "Geometry", "Geometry").Label("Seat back"),
-				Box(b, new Vector3(0.8f, 0.27f, 0.25f), new Vector3(PilotSeatX, 5.705f, 5.69f), "Seat Colour").Label("Headrest")), "COL_PilotSeatBack");
+			var pilotPan = Collide(b, Join(b, Box(b, new Vector3(1.12f, 0.6f, 1.36f), new Vector3(PilotSeatX, 4.1f, 6.52f), "Seat Colour").Label("Seat pedestal"), Paint(b, b.Node("Mesh/Bevel").Set("Width", 0.06f).From(Box(b, new Vector3(1.38f, 0.25f, 1.15f), new Vector3(PilotSeatX, 4.675f, 6.425f), "Seat Colour"), "Geometry", "Mesh"), "Mesh", "Seat Colour").Label("Seat cushion")), "COL_PilotSeat");
+			var pilotBack = Collide(b, Join(b, Part(b, "Armrests", PilotArmrests), b.Node("Geometry/Transform").Set("Translation", new Vector3(PilotSeatX, 0, 0)).From(SideProfile(b, PilotBackProfile, 1.08f, "Seat Colour"), "Geometry", "Geometry").Label("Seat back"), Box(b, new Vector3(0.8f, 0.27f, 0.25f), new Vector3(PilotSeatX, 5.705f, 5.69f), "Seat Colour").Label("Headrest")), "COL_PilotSeatBack");
 			return Join(b, pilotPan, pilotBack);
 		}
 
@@ -258,22 +240,18 @@ namespace Heliopause.GeometryNodes
 		private static GraphBuilder.NodeRef Stations(GraphBuilder b)
 		{
 			var stationGraph = Station();
-			GraphBuilder.NodeRef At(float side, float z, string name) => b.Node("Group/Node Group").Set("Graph", stationGraph).Set("Side", side).Set("Z", z).Set("Length", 2f)
-				.FromInput("Seat Colour", "Seat Colour").FromInput("Hull Colour", "Hull Colour").Label(name);
+			GraphBuilder.NodeRef At(float side, float z, string name) => b.Node("Group/Node Group").Set("Graph", stationGraph).Set("Side", side).Set("Z", z).Set("Length", 2f).FromInput("Seat Colour", "Seat Colour").FromInput("Hull Colour", "Hull Colour").Label(name);
 			return Join(b, At(-1f, 3.4f, "Telescope Station"), At(1f, 0.3f, "Comms Station"), At(1f, -3.3f, "Engineering Station"), StationExtras(b));
 		}
 
 		/// The lockers along the port wall and their fronts
-		private static GraphBuilder.NodeRef Lockers(GraphBuilder b) =>
-			Join(b, Collide(b, Box(b, new Vector3(0.52f, 1.92f, 4.8f), V(-2.04f, 3.0f, FloorZ + 0.96f), "Hull Colour"), "COL_Lockers").Label("Locker block"), Part(b, "Locker Fronts", LockerFronts));
+		private static GraphBuilder.NodeRef Lockers(GraphBuilder b) => Join(b, Collide(b, Box(b, new Vector3(0.52f, 1.92f, 4.8f), V(-2.04f, 3.0f, FloorZ + 0.96f), "Hull Colour"), "COL_Lockers").Label("Locker block"), Part(b, "Locker Fronts", LockerFronts));
 
 		/// The ceiling: its lights and the overhead (ribs, ducts and hangers)
 		private static GraphBuilder.NodeRef Ceiling(GraphBuilder b) => Join(b, Part(b, "Ceiling Lights", CeilingLights), Part(b, "Overhead", Overhead));
 
 		/// On the walls: the wall fitting, the two cat shelves and the starboard fittings
-		private static GraphBuilder.NodeRef WallFittings(GraphBuilder b) =>
-			Join(b, Part(b, "Wall Fitting", WallFitting), Part(b, "Starboard Cat Shelf", p => CatShelf(p, 1, -3.0f, 4.8f, -5.1f, 4)),
-				Part(b, "Port Cat Shelf", p => CatShelf(p, -1, -1.85f, 8.5f, -4.9f, 6)), Part(b, "Starboard Fittings", StarboardFittings));
+		private static GraphBuilder.NodeRef WallFittings(GraphBuilder b) => Join(b, Part(b, "Starboard Cat Shelf", p => CatShelf(p, 1, -3.0f, 4.8f, -5.1f, 4)), Part(b, "Port Cat Shelf", p => CatShelf(p, -1, -1.85f, 8.5f, -4.9f, 6)));
 
 		/// The skids: one side of each pair built by the Skid group and mirrored; the rear pair follows the tail.
 		/// One skid built once, placed front and rear (the same inputs make the same shape: no need to build it twice)
@@ -289,8 +267,7 @@ namespace Heliopause.GeometryNodes
 
 		/// The tail: the transom with the door opening, the threshold and porch, the iris, the ladder, the engines
 		/// and the rear hull band, all in the model's place
-		private static GraphBuilder.NodeRef Tail(GraphBuilder b) =>
-			Join(b, Part(b, "Door", Door), Part(b, "Iris", Iris), Part(b, "Ladder", LadderPart), Part(b, "Engines", Engines), Part(b, "Rear Hull Band", p => HullBand(p, HullBands[0])));
+		private static GraphBuilder.NodeRef Tail(GraphBuilder b) => Join(b, Part(b, "Door", Door), Part(b, "Iris", Iris), Part(b, "Ladder", LadderPart), Part(b, "Engines", Engines), Part(b, "Rear Hull Band", p => HullBand(p, HullBands[0])));
 
 		/// The model's empties the game finds the ship's parts by (ShipStationsBuilder, IrisDoor, Ladder, CatRescue,
 		/// ShipModules): name, position and rotation, measured from Ship.fbx (they keep Blender's axes, Z up and -Y
@@ -299,57 +276,10 @@ namespace Heliopause.GeometryNodes
 		private static readonly Quaternion Upright = new(-0.707107f, 0, 0, 0.707107f);
 
 		/// with the tail when the hull stretches.
-		public static readonly (string Name, Vector3 At, Quaternion Turn)[] CabinAnchors =
-		{
-			("Seat_Comms_Point", new(-0.99f, 5.0f, 0.3f), new(-0.5f, -0.5f, -0.5f, 0.5f)),
-			("Seat_Engineering_Point", new(-0.99f, 5.0f, -3.3f), new(-0.5f, -0.5f, -0.5f, 0.5f)),
-			("Seat_Telescope_Point", new(0.99f, 5.0f, 3.4f), new(-0.5f, 0.5f, 0.5f, 0.5f)),
-			("Zone_Comms", new(-0.99f, 4.83f, 0.3f), Upright),
-			("Zone_Engineering", new(-0.99f, 4.83f, -3.3f), Upright),
-			("Zone_Telescope", new(0.99f, 4.83f, 3.4f), Upright),
-			("Bed_00", new(-2.7018f, 5.75f, 1.8f), new(0.073913f, 0.703233f, 0.703233f, -0.073913f)),
-			("Bed_01", new(-2.7018f, 5.75f, 0.4f), new(-0.703233f, -0.073913f, -0.073913f, 0.703233f)),
-			("Bed_02", new(-2.7018f, 5.75f, -1.0f), new(-0.073913f, 0.703233f, 0.703233f, 0.073913f)),
-			("Bed_03", new(-2.7018f, 5.75f, -2.4f), new(-0.703233f, 0.073913f, 0.073913f, 0.703233f)),
-			("Bed_04", new(-2.7018f, 5.75f, -3.8f), new(-0.073913f, 0.703233f, 0.703233f, 0.073913f)),
-			("Bed_05", new(-2.7018f, 5.75f, -5.2f), new(-0.703233f, -0.073913f, -0.073913f, 0.703233f)),
-			("Bed_06", new(2.7018f, 5.75f, -0.95f), new(0.073913f, 0.703233f, 0.703233f, -0.073913f)),
-			("Bed_07", new(2.7018f, 5.75f, -1.85f), new(-0.703233f, -0.073913f, -0.073913f, 0.703233f)),
-			("Bed_08", new(2.7018f, 5.75f, -2.75f), new(-0.073913f, 0.703233f, 0.703233f, 0.073913f)),
-			("Bed_09", new(2.7018f, 5.75f, -3.65f), new(-0.703233f, 0.073913f, 0.073913f, 0.703233f)),
-			("Bed_10", new(2.7018f, 5.75f, -4.55f), new(-0.073913f, 0.703233f, 0.703233f, 0.073913f)),
-			("Bed_11", new(2.7018f, 5.75f, -5.2f), new(-0.703233f, -0.073913f, -0.073913f, 0.703233f)),
-			("HP_Dish.003", new(0, 9.5f, -1.2f), Upright),
-			("HP_Telescope.003", new(0, 9.35f, 3.2f), Upright),
-		};
+		public static readonly (string Name, Vector3 At, Quaternion Turn)[] CabinAnchors = { ("Seat_Comms_Point", new(-0.99f, 5.0f, 0.3f), new(-0.5f, -0.5f, -0.5f, 0.5f)), ("Seat_Engineering_Point", new(-0.99f, 5.0f, -3.3f), new(-0.5f, -0.5f, -0.5f, 0.5f)), ("Seat_Telescope_Point", new(0.99f, 5.0f, 3.4f), new(-0.5f, 0.5f, 0.5f, 0.5f)), ("Zone_Comms", new(-0.99f, 4.83f, 0.3f), Upright), ("Zone_Engineering", new(-0.99f, 4.83f, -3.3f), Upright), ("Zone_Telescope", new(0.99f, 4.83f, 3.4f), Upright), ("Bed_00", new(-2.7018f, 5.75f, 1.8f), new(0.073913f, 0.703233f, 0.703233f, -0.073913f)), ("Bed_01", new(-2.7018f, 5.75f, 0.4f), new(-0.703233f, -0.073913f, -0.073913f, 0.703233f)), ("Bed_02", new(-2.7018f, 5.75f, -1.0f), new(-0.073913f, 0.703233f, 0.703233f, 0.073913f)), ("Bed_03", new(-2.7018f, 5.75f, -2.4f), new(-0.703233f, 0.073913f, 0.073913f, 0.703233f)), ("Bed_04", new(-2.7018f, 5.75f, -3.8f), new(-0.073913f, 0.703233f, 0.703233f, 0.073913f)), ("Bed_05", new(-2.7018f, 5.75f, -5.2f), new(-0.703233f, -0.073913f, -0.073913f, 0.703233f)), ("Bed_06", new(2.7018f, 5.75f, -0.95f), new(0.073913f, 0.703233f, 0.703233f, -0.073913f)), ("Bed_07", new(2.7018f, 5.75f, -1.85f), new(-0.703233f, -0.073913f, -0.073913f, 0.703233f)), ("Bed_08", new(2.7018f, 5.75f, -2.75f), new(-0.073913f, 0.703233f, 0.703233f, 0.073913f)), ("Bed_09", new(2.7018f, 5.75f, -3.65f), new(-0.703233f, 0.073913f, 0.073913f, 0.703233f)), ("Bed_10", new(2.7018f, 5.75f, -4.55f), new(-0.073913f, 0.703233f, 0.703233f, 0.073913f)), ("Bed_11", new(2.7018f, 5.75f, -5.2f), new(-0.703233f, -0.073913f, -0.073913f, 0.703233f)), ("HP_Dish.003", new(0, 9.5f, -1.2f), Upright), ("HP_Telescope.003", new(0, 9.35f, 3.2f), Upright), };
 
 		/// The tail's empties, in the model's place (the tail moves back as the hull stretches)
-		public static readonly (string Name, Vector3 At, Quaternion Turn)[] TailAnchors =
-		{
-			("Tail_D", Vector3.zero, Upright),
-			("LadderTop", new(0, 3.96f, -7.36f), Upright),
-			("Panel_DoorInside", new(-2.3f, 5.18f, -6.355f), Upright),
-			("Panel_DoorPorch", new(-1.7f, 4.83f, -7.125f), Upright),
-			("Zone_DoorInside", new(-1.4f, 4.83f, -5.41f), Upright),
-			("Zone_DoorLadder", new(0, 0.8f, -8.06f), Upright),
-			("Zone_DoorOutside", new(0, 1.6f, -5.46f), Upright),
-			("Zone_DoorPorch", new(-0.8f, 4.98f, -7.71f), Upright),
-			("HP_Pod_L.003", new(3.9f, 5.0f, -5.4f), Upright),
-			("HP_Pod_R.003", new(-3.9f, 5.0f, -5.4f), Upright),
-			("HP_Tail.003", new(0, 7.6f, -6.66f), Upright),
-			("IrisPivot_D_0", new(-1.45f, 5.13f, -6.68f), Upright),
-			("IrisPivot_D_1", new(-1.2557f, 5.855f, -6.71f), Upright),
-			("IrisPivot_D_2", new(-0.725f, 6.3857f, -6.74f), Upright),
-			("IrisPivot_D_3", new(0, 6.58f, -6.77f), Upright),
-			("IrisPivot_D_4", new(0.725f, 6.3857f, -6.8f), Upright),
-			("IrisPivot_D_5", new(1.2557f, 5.855f, -6.83f), Upright),
-			("IrisPivot_D_6", new(1.45f, 5.13f, -6.86f), Upright),
-			("IrisPivot_D_7", new(1.2557f, 4.405f, -6.89f), Upright),
-			("IrisPivot_D_8", new(0.725f, 3.8743f, -6.92f), Upright),
-			("IrisPivot_D_9", new(0, 3.68f, -6.95f), Upright),
-			("IrisPivot_D_10", new(-0.725f, 3.8743f, -6.98f), Upright),
-			("IrisPivot_D_11", new(-1.2557f, 4.405f, -7.01f), Upright),
-		};
+		public static readonly (string Name, Vector3 At, Quaternion Turn)[] TailAnchors = { ("Tail_D", Vector3.zero, Upright), ("LadderTop", new(0, 3.96f, -7.36f), Upright), ("Panel_DoorInside", new(-2.3f, 5.18f, -6.355f), Upright), ("Panel_DoorPorch", new(-1.7f, 4.83f, -7.125f), Upright), ("Zone_DoorInside", new(-1.4f, 4.83f, -5.41f), Upright), ("Zone_DoorLadder", new(0, 0.8f, -8.06f), Upright), ("Zone_DoorOutside", new(0, 1.6f, -5.46f), Upright), ("Zone_DoorPorch", new(-0.8f, 4.98f, -7.71f), Upright), ("HP_Pod_L.003", new(3.9f, 5.0f, -5.4f), Upright), ("HP_Pod_R.003", new(-3.9f, 5.0f, -5.4f), Upright), ("HP_Tail.003", new(0, 7.6f, -6.66f), Upright), ("IrisPivot_D_0", new(-1.45f, 5.13f, -6.68f), Upright), ("IrisPivot_D_1", new(-1.2557f, 5.855f, -6.71f), Upright), ("IrisPivot_D_2", new(-0.725f, 6.3857f, -6.74f), Upright), ("IrisPivot_D_3", new(0, 6.58f, -6.77f), Upright), ("IrisPivot_D_4", new(0.725f, 6.3857f, -6.8f), Upright), ("IrisPivot_D_5", new(1.2557f, 5.855f, -6.83f), Upright), ("IrisPivot_D_6", new(1.45f, 5.13f, -6.86f), Upright), ("IrisPivot_D_7", new(1.2557f, 4.405f, -6.89f), Upright), ("IrisPivot_D_8", new(0.725f, 3.8743f, -6.92f), Upright), ("IrisPivot_D_9", new(0, 3.68f, -6.95f), Upright), ("IrisPivot_D_10", new(-0.725f, 3.8743f, -6.98f), Upright), ("IrisPivot_D_11", new(-1.2557f, 4.405f, -7.01f), Upright), };
 
 		/// The anchors as Anchor nodes (no geometry, only named points)
 		private static GraphBuilder.NodeRef Anchors(GraphBuilder b, (string Name, Vector3 At, Quaternion Turn)[] anchors)
@@ -370,10 +300,7 @@ namespace Heliopause.GeometryNodes
 			var z = -(TailY + DoorY) / 2;
 			var parts = new System.Collections.Generic.List<GraphBuilder.NodeRef>
 			{
-				ColliderBox(b, "COL_Transom_L", new Vector3(3.6f - ap, 6.2f, 0.3f), new Vector3((3.6f + ap) / 2, 6.5f, z), 0),
-				ColliderBox(b, "COL_Transom_R", new Vector3(3.6f - ap, 6.2f, 0.3f), new Vector3(-(3.6f + ap) / 2, 6.5f, z), 0),
-				ColliderBox(b, "COL_Transom_T", new Vector3(2 * ap, 9.6f - (tz + ap), 0.3f), new Vector3(0, (9.6f + tz + ap) / 2, z), 0),
-				ColliderBox(b, "COL_Transom_B", new Vector3(2 * ap, FloorZ - 0.02f - 3.4f, 0.3f), new Vector3(0, (FloorZ - 0.02f + 3.4f) / 2, z), 0),
+				ColliderBox(b, "COL_Transom_L", new Vector3(3.6f - ap, 6.2f, 0.3f), new Vector3((3.6f + ap) / 2, 6.5f, z), 0), ColliderBox(b, "COL_Transom_R", new Vector3(3.6f - ap, 6.2f, 0.3f), new Vector3(-(3.6f + ap) / 2, 6.5f, z), 0), ColliderBox(b, "COL_Transom_T", new Vector3(2 * ap, 9.6f - (tz + ap), 0.3f), new Vector3(0, (9.6f + tz + ap) / 2, z), 0), ColliderBox(b, "COL_Transom_B", new Vector3(2 * ap, FloorZ - 0.02f - 3.4f, 0.3f), new Vector3(0, (FloorZ - 0.02f + 3.4f) / 2, z), 0),
 			};
 			for (var k = 0; k < 8; k++)
 			{
@@ -384,8 +311,7 @@ namespace Heliopause.GeometryNodes
 			}
 
 			var depth = RingDepth - 0.02f;
-			var door = b.Node("Geometry/Cylinder Collider").Setting("Direction", "Z").Set("Fit Bounds", false).Set("Sides", 16).Set("Radius", Aperture + 0.15f)
-				.Set("Height", depth).Set("Name", "COL_Door");
+			var door = b.Node("Geometry/Cylinder Collider").Setting("Direction", "Z").Set("Fit Bounds", false).Set("Sides", 16).Set("Radius", Aperture + 0.15f).Set("Height", depth).Set("Name", "COL_Door");
 			parts.Add(b.Node("Geometry/Transform").From(door, "Geometry", "Geometry").Set("Translation", new Vector3(0, tz, -(DoorY + 0.01f + depth / 2))).Label("COL_Door"));
 			return Join(b, parts.ToArray());
 		}
@@ -399,8 +325,7 @@ namespace Heliopause.GeometryNodes
 		}
 
 		/// The door's centre height (it grows with the door's radius, from the floor)
-		private static GraphBuilder.NodeRef DoorHeight(GraphBuilder b) =>
-			b.Node("Utility/Math").Setting("Operation", "Add").FromInput("Door Radius", "A").Set("B", FloorZ).Label("Door centre height");
+		private static GraphBuilder.NodeRef DoorHeight(GraphBuilder b) => b.Node("Utility/Math").Setting("Operation", "Add").FromInput("Door Radius", "A").Set("B", FloorZ).Label("Door centre height");
 
 		/// The transom: the hull section as a 0.3 m slab, the opening cut by a cylinder of the door's radius; the
 		/// threshold inside the door and the porch lip outside it (the ladder hangs from the porch)
@@ -436,15 +361,13 @@ namespace Heliopause.GeometryNodes
 			var ringMoved = b.Node("Geometry/Transform").From(ringTurned, "Geometry", "Geometry").From(ringAt, "Vector", "Translation");
 			var ringColour = b.Node("Mesh/Set Color").FromInput("Hull Colour", "Color").From(ringMoved, "Geometry", "Geometry");
 			var doorScale = b.Node("Utility/Math").Setting("Operation", "Divide").FromInput("Door Radius", "A").Set("B", Aperture).Label("Door size");
-			var bladesColour = b.Node("Group/Repeat").Set("Iterations", 12).Set("Graph", IrisBlade()).From(BladeShape(b), "Geometry", "Blade").FromInput("Iris Open", "Open")
-				.From(doorHeight, "Value", "Height").From(doorScale, "Value", "Scale").Label("Iris blades");
+			var bladesColour = b.Node("Group/Repeat").Set("Iterations", 12).Set("Graph", IrisBlade()).From(BladeShape(b), "Geometry", "Blade").FromInput("Iris Open", "Open").From(doorHeight, "Value", "Height").From(doorScale, "Value", "Scale").Label("Iris blades");
 			var pinCircleRadius = b.Node("Utility/Math").Setting("Operation", "Multiply").From(doorScale, "Value", "A").Set("B", IrisPivotRadius);
 			var pinCircle = b.Node("Curve/Curve Circle").Setting("Plane", "XY").Set("Resolution", 12).From(pinCircleRadius, "Value", "Radius");
 			var pin = Cyl(b, "Mesh/Cylinder", 8, 0.05f, 0.03f, Vector3.zero, new Vector3(90, 0, 0), Dark);
 			var pins = b.Node("Point/Instance on Points").From(pinCircle, "Curve", "Points").From(pin, "Geometry", "Instance").From(b.Node("Input/Vector"), "Value", "Rotation");
 			var pinsAt = b.Node("Utility/Combine XYZ").From(doorHeight, "Value", "Y").Set("Z", -(DoorY + RingDepth + 0.015f));
-			var pinsPlaced = b.Node("Geometry/Transform").From(b.Node("Point/Realize Instances").From(pins, "Instances", "Geometry"), "Geometry", "Geometry")
-				.From(pinsAt, "Vector", "Translation").Label("Pivot pins");
+			var pinsPlaced = b.Node("Geometry/Transform").From(b.Node("Point/Realize Instances").From(pins, "Instances", "Geometry"), "Geometry", "Geometry").From(pinsAt, "Vector", "Translation").Label("Pivot pins");
 			return Join(b, ringColour, bladesColour, pinsPlaced);
 		}
 
@@ -472,10 +395,12 @@ namespace Heliopause.GeometryNodes
 		/// slope from the wall (x 2.2, 8.4 m up) almost to the middle (x 0.2, 9.1 m up), in two runs along the cabin.
 		/// The model's panels glow; here each run has a real warm Point Light under it (real light sources only)
 		public static readonly Vector2[] CeilingRuns = { new(-3.69f, -0.59f), new(0.45f, 2.08f) };
+
 		public static readonly Color CeilingPanel = new(1f, 0.95f, 0.82f);
+
 		// Warm white: the old olive (0.66, 0.58, 0.22) at intensity 1 and a 6 m range left the cabin murky (Majeric,
-	// 2026-10-02). The lamps hang 3 m over the floor, so a range of about four times that reaches it (see real-lighting)
-	public static readonly Color CabinLight = new(1f, 0.9f, 0.75f);
+		// 2026-10-02). The lamps hang 3 m over the floor, so a range of about four times that reaches it (see real-lighting)
+		public static readonly Color CabinLight = new(1f, 0.9f, 0.75f);
 
 		private static GraphBuilder.NodeRef CeilingLights(GraphBuilder b)
 		{
@@ -486,32 +411,16 @@ namespace Heliopause.GeometryNodes
 				{
 					// A panel: the strip along the run (a box turned to the roof's slope)
 					var slope = Mathf.Atan2(9.09f - 8.4f, 2.19f - 0.2f) * Mathf.Rad2Deg;
-					var panel = b.Node("Geometry/Transform").Set("Rotation", new Vector3(0, 0, -side * slope))
-						.Set("Translation", new Vector3(side * 1.195f, 8.745f, (run.x + run.y) / 2))
-						.From(b.Node("Mesh/Cube").Set("Size", new Vector3(2.1f, 0.03f, run.y - run.x)), "Mesh", "Geometry");
+					var panel = b.Node("Geometry/Transform").Set("Rotation", new Vector3(0, 0, -side * slope)).Set("Translation", new Vector3(side * 1.195f, 8.745f, (run.x + run.y) / 2)).From(b.Node("Mesh/Cube").Set("Size", new Vector3(2.1f, 0.03f, run.y - run.x)), "Mesh", "Geometry");
 					parts.Add(Paint(b, panel, "Geometry", CeilingPanel));
 				}
 
-				parts.Add(b.Node("Geometry/Point Light").Set("Position", new Vector3(0, 8.4f, (run.x + run.y) / 2)).Set("Color", CabinLight)
-					.Set("Range", 11f).Set("Intensity", 1.8f).Label("Ceiling lamp"));
+				parts.Add(b.Node("Geometry/Point Light").Set("Position", new Vector3(0, 8.4f, (run.x + run.y) / 2)).Set("Color", CabinLight).Set("Range", 11f).Set("Intensity", 1.8f).Label("Ceiling lamp"));
 			}
 
 			return Join(b, parts.ToArray()).Label("Ceiling lights");
 		}
-
-		/// The port wall's fitting by the telescope station (the model's Hull.006 with Circle.003 and .004): a cabinet
-		/// from the wall, its top chamfered, a white ring and disc on top
-		private static GraphBuilder.NodeRef WallFitting(GraphBuilder b)
-		{
-			var cabinet = b.Node("Mesh/Bevel").Set("Width", 0.05f).From(Box(b, new Vector3(0.83f, 1.05f, 0.75f), new Vector3(-2.335f, 4.355f, 3.565f), "Hull Colour"), "Geometry", "Mesh");
-			var ring = b.Node("Mesh/Revolve").Setting("Axis", "Y").Set("Segments", 16)
-				.From(b.Node("Curve/Curve From Points").Setting("Cyclic", true).Set("Points", "0.22,4.82,0; 0.28,4.82,0; 0.28,4.91,0; 0.22,4.91,0"), "Curve", "Profile");
-			var disc = b.Node("Mesh/Revolve").Setting("Axis", "Y").Set("Segments", 16)
-				.From(b.Node("Curve/Curve From Points").Set("Points", "0,4.88,0; 0.22,4.88,0; 0.22,4.94,0; 0,4.94,0"), "Curve", "Profile");
-			var top = b.Node("Geometry/Transform").Set("Translation", new Vector3(-2.27f, 0, 3.57f)).From(Join(b, ring, disc), "Geometry", "Geometry");
-			return Collide(b, Join(b, Paint(b, cabinet, "Mesh", "Hull Colour"), Paint(b, top, "Geometry", White))).Label("Wall fitting");
-		}
-
+		
 		/// Count copies of a box (size, colour) evenly from start to end, inclusive: rails, slats, brackets, dividers
 		private static GraphBuilder.NodeRef Row(GraphBuilder b, Vector3 size, object colour, Vector3 start, Vector3 end, int count)
 		{
@@ -538,11 +447,9 @@ namespace Heliopause.GeometryNodes
 		private static GraphBuilder.NodeRef CatShelf(GraphBuilder b, float side, float centreZ, float length, float firstBracket, int brackets)
 		{
 			var shelf = Box(b, new Vector3(0.5f, 0.18f, length), new Vector3(side * 2.722f, 5.78f, centreZ), HullSupport);
-			var bracketRow = Row(b, new Vector3(0.4f, 0.3f, 0.04f), Dark, new Vector3(side * 2.772f, 5.54f, firstBracket),
-				new Vector3(side * 2.772f, 5.54f, firstBracket + 1.4f * (brackets - 1)), brackets);
+			var bracketRow = Row(b, new Vector3(0.4f, 0.3f, 0.04f), Dark, new Vector3(side * 2.772f, 5.54f, firstBracket), new Vector3(side * 2.772f, 5.54f, firstBracket + 1.4f * (brackets - 1)), brackets);
 			var slats = Mathf.RoundToInt(length / 0.16f) + 1;
-			var netting = Row(b, new Vector3(0.015f, 0.3f, 0.016f), Netting, new Vector3(side * 2.479f, 6.02f, centreZ - length / 2),
-				new Vector3(side * 2.479f, 6.02f, centreZ + length / 2), slats);
+			var netting = Row(b, new Vector3(0.015f, 0.3f, 0.016f), Netting, new Vector3(side * 2.479f, 6.02f, centreZ - length / 2), new Vector3(side * 2.479f, 6.02f, centreZ + length / 2), slats);
 			var lower = Box(b, new Vector3(0.015f, 0.016f, length), new Vector3(side * 2.479f, 6.02f, centreZ), Straps);
 			var upper = Box(b, new Vector3(0.015f, 0.016f, length), new Vector3(side * 2.479f, 6.17f, centreZ), Straps);
 			return Collide(b, Join(b, shelf, bracketRow, netting, lower, upper), side > 0 ? "COL_CatShelf_P" : "COL_CatShelf_S").Label(side > 0 ? "Cat shelf (starboard)" : "Cat shelf (port)");
@@ -581,15 +488,6 @@ namespace Heliopause.GeometryNodes
 			return Join(b, parts.ToArray()).Label("Overhead");
 		}
 
-		/// On the starboard wall (the model's Cube.012, measured): two hull-coloured blocks and two long black fittings
-		private static GraphBuilder.NodeRef StarboardFittings(GraphBuilder b)
-		{
-			return Collide(b, Join(b, Box(b, new Vector3(0.433f, 1.08f, 1.95f), new Vector3(2.856f, 5.726f, 0.622f), "Hull Colour"),
-				Box(b, new Vector3(0.4f, 1.074f, 0.649f), new Vector3(2.954f, 6.119f, 3.445f), "Hull Colour"),
-				Box(b, new Vector3(0.121f, 0.558f, 2.292f), new Vector3(2.84f, 5.407f, 2.283f), Black),
-				Box(b, new Vector3(0.176f, 0.52f, 2.075f), new Vector3(2.814f, 5.426f, 2.614f), Black))).Label("Starboard wall fittings");
-		}
-
 		/// The dark bands round the hull (the model's Hull.002 and Hull.004, measured): rings standing proud of the
 		/// hull through to its inside, each (start z, end z, growth across, growth up and down) of the hull's section
 		/// (the rear band 9 cm proud, the others 4 to 6 cm); the first rides with the tail, over the rear skid
@@ -598,6 +496,7 @@ namespace Heliopause.GeometryNodes
 		private static GraphBuilder.NodeRef HullBand(GraphBuilder b, Vector4 band)
 		{
 			var z = new Vector2(band.x, band.y);
+
 			string Scaled(string section, float k, float ky = -1)
 			{
 				if (ky < 0) ky = k;
@@ -606,8 +505,7 @@ namespace Heliopause.GeometryNodes
 				{
 					var xy = pair.Split(',');
 					if (points.Length > 0) points.Append("; ");
-					points.Append((float.Parse(xy[0], System.Globalization.CultureInfo.InvariantCulture) * k).ToString(System.Globalization.CultureInfo.InvariantCulture) + ","
-						+ (float.Parse(xy[1], System.Globalization.CultureInfo.InvariantCulture) * ky).ToString(System.Globalization.CultureInfo.InvariantCulture));
+					points.Append((float.Parse(xy[0], System.Globalization.CultureInfo.InvariantCulture) * k).ToString(System.Globalization.CultureInfo.InvariantCulture) + "," + (float.Parse(xy[1], System.Globalization.CultureInfo.InvariantCulture) * ky).ToString(System.Globalization.CultureInfo.InvariantCulture));
 				}
 
 				return points.ToString();
@@ -621,8 +519,7 @@ namespace Heliopause.GeometryNodes
 			}
 
 			// The hole a little larger than the inner skin, so the band's inside sits in the wall rather than on it
-			var ring = b.Node("Mesh/Boolean").Setting("Operation", "Difference").From(Prism(Scaled(HullSection, band.z, band.w), z.x, z.y), "Mesh", "Mesh A")
-				.From(Prism(Scaled(InnerSection, 1.01f), z.x - 0.05f, z.y + 0.05f), "Mesh", "Mesh B");
+			var ring = b.Node("Mesh/Boolean").Setting("Operation", "Difference").From(Prism(Scaled(HullSection, band.z, band.w), z.x, z.y), "Mesh", "Mesh A").From(Prism(Scaled(InnerSection, 1.01f), z.x - 0.05f, z.y + 0.05f), "Mesh", "Mesh B");
 			return Paint(b, ring, "Mesh", HullSupport).Label("Hull band");
 		}
 
@@ -642,11 +539,7 @@ namespace Heliopause.GeometryNodes
 		/// The comms station's overhead cabinet with its strip and buttons, its radio stack and the cable to the dish
 		private static GraphBuilder.NodeRef CommsExtras(GraphBuilder b)
 		{
-			var commsParts = new System.Collections.Generic.List<GraphBuilder.NodeRef>
-			{
-				Box(b, new Vector3(0.4f, 0.95f, 1.8f), new Vector3(-2.65f, 6.175f, 0.3f), "Hull Colour").Label("Overhead cabinet"),
-				Box(b, new Vector3(0.02f, 0.27f, 1.5f), new Vector3(-2.443f, 6.385f, 0.3f), Black).Label("Cabinet strip")
-			};
+			var commsParts = new System.Collections.Generic.List<GraphBuilder.NodeRef> { Box(b, new Vector3(0.4f, 0.95f, 1.8f), new Vector3(-2.65f, 6.175f, 0.3f), "Hull Colour").Label("Overhead cabinet"), Box(b, new Vector3(0.02f, 0.27f, 1.5f), new Vector3(-2.443f, 6.385f, 0.3f), Black).Label("Cabinet strip") };
 			foreach (var z in new[] { -0.3f, 0.1f, 0.5f, 0.9f })
 				commsParts.Add(Cyl(b, "Mesh/Cylinder", 12, 0.069f, 0.04f, new Vector3(-2.433f, 6.05f, z), new Vector3(0, 0, 90), Black).Label("Cabinet button"));
 			// Comms: a radio stack at the desk's far end with amber dials, and a cable up the wall to the ceiling, towards
@@ -656,8 +549,7 @@ namespace Heliopause.GeometryNodes
 			foreach (var y in new[] { StationDeskTop + 0.11f, StationDeskTop + 0.31f })
 			foreach (var z in new[] { 1.08f, 1.22f })
 				commsParts.Add(Cyl(b, "Mesh/Cylinder", 8, 0.035f, 0.03f, new Vector3(-1.94f, y, z), new Vector3(0, 0, 90), CommsAmber).Label("Amber dial"));
-			commsParts.Add(b.Node("Group/Node Group").Set("Graph", Strut()).Set("Start", new Vector3(-2.65f, 6.65f, -0.45f)).Set("End", new Vector3(-1.75f, 8.55f, -0.45f))
-				.Set("Thickness", 0.04f).Set("Sides", 6).Set("Color", Black).Label("Cable to the dish"));
+			commsParts.Add(b.Node("Group/Node Group").Set("Graph", Strut()).Set("Start", new Vector3(-2.65f, 6.65f, -0.45f)).Set("End", new Vector3(-1.75f, 8.55f, -0.45f)).Set("Thickness", 0.04f).Set("Sides", 6).Set("Color", Black).Label("Cable to the dish"));
 			return Join(b, commsParts.ToArray());
 		}
 
@@ -666,13 +558,7 @@ namespace Heliopause.GeometryNodes
 		{
 			// Telescope: the column up to the turret, an eyepiece on an arm at the seated eye's height past the
 			// screen's end, and stars on the screen (a star chart)
-			var telescopeParts = new System.Collections.Generic.List<GraphBuilder.NodeRef>
-			{
-				Box(b, new Vector3(0.12f, 4f, 0.12f), new Vector3(2.2f, 6.8f, 2.6f), HullSupport).Label("Telescope column"),
-				b.Node("Group/Node Group").Set("Graph", Strut()).Set("Start", new Vector3(2.2f, 5.45f, 2.6f)).Set("End", new Vector3(1.5f, 5.05f, 2.5f))
-					.Set("Thickness", 0.035f).Set("Sides", 6).Set("Color", HullSupport).Label("Eyepiece arm"),
-				Box(b, new Vector3(0.24f, 0.18f, 0.18f), new Vector3(1.4f, 5.0f, 2.5f), Black).Label("Eyepiece")
-			};
+			var telescopeParts = new System.Collections.Generic.List<GraphBuilder.NodeRef> { Box(b, new Vector3(0.12f, 4f, 0.12f), new Vector3(2.2f, 6.8f, 2.6f), HullSupport).Label("Telescope column"), b.Node("Group/Node Group").Set("Graph", Strut()).Set("Start", new Vector3(2.2f, 5.45f, 2.6f)).Set("End", new Vector3(1.5f, 5.05f, 2.5f)).Set("Thickness", 0.035f).Set("Sides", 6).Set("Color", HullSupport).Label("Eyepiece arm"), Box(b, new Vector3(0.24f, 0.18f, 0.18f), new Vector3(1.4f, 5.0f, 2.5f), Black).Label("Eyepiece") };
 			// The screen's plane (starboard: the top leans away from the seat, towards +x)
 			var tilt = StationScreenTilt * Mathf.Deg2Rad;
 			var screenCentre = new Vector3(1.86f, StationScreenY, 3.4f);
@@ -712,10 +598,12 @@ namespace Heliopause.GeometryNodes
 		/// The stations' ergonomics: the desk's top, the screen's middle height and its tilt from upright (its top
 		/// leaning away from the seat so it faces the seated eye at 5.0 m)
 		public const float StationDeskTop = 4.6f;
+
 		/// A station seat pan's top over the floor: the Universal Animation Library's Sitting clip sits at about this
 		/// height (its hips bone 0.40 m over the feet), so a crewmate sits on the cushion with their feet on the floor
 		/// (Majeric, 2026-10-03: "fix the seat to accommodate the model"; it was 0.5 m)
 		public const float StationSeatTop = 0.34f;
+
 		public const float StationScreenY = 4.95f;
 		public const float StationScreenTilt = 10f;
 		public static readonly Color CommsAmber = new(0.95f, 0.62f, 0.15f);
@@ -743,6 +631,7 @@ namespace Heliopause.GeometryNodes
 
 		/// The pilot seat's middle (it sits 3 cm to starboard in the model) and its back's side outline (z, y)
 		public const float PilotSeatX = 0.03f;
+
 		public const string PilotBackProfile = "5.85,4.75; 5.92,4.75; 5.92,5.57; 5.55,5.57";
 
 		/// The belly (the model's Belly, measured): its side outline (z, y), flat underneath at 2.5 m, sloping up to
@@ -753,6 +642,7 @@ namespace Heliopause.GeometryNodes
 		/// sloping down to the front; in its front face a grey rim and a domed lens. The model's lens glows; ours is
 		/// a pale lens only (real light sources only: a lamp in it would be a Point Light)
 		public const string HeadlightCaseProfile = "6.64,3.121; 6.64,2.44; 6.68,2.414; 8.08,2.239; 8.1,2.02; 8.12,2.025; 8.12,3.121";
+
 		public const float HeadlightY = 2.48f;
 		public static readonly Color HeadlightCase = Grey(0.8f);
 		public static readonly Color HeadlightRim = Grey(0.264f);
@@ -761,10 +651,8 @@ namespace Heliopause.GeometryNodes
 		private static GraphBuilder.NodeRef Headlight(GraphBuilder b)
 		{
 			var caseShape = SideProfile(b, HeadlightCaseProfile, 2f, HeadlightCase).Label("Headlight case");
-			var rim = b.Node("Mesh/Revolve").Set("Segments", 24)
-				.From(b.Node("Curve/Curve From Points").Setting("Cyclic", true).Set("Points", "0.329,0,8.04; 0.362,0,8.04; 0.362,0,8.18; 0.329,0,8.18"), "Curve", "Profile");
-			var lens = b.Node("Mesh/Revolve").Set("Segments", 24)
-				.From(b.Node("Curve/Curve From Points").Set("Points", "0,0,8.1; 0.329,0,8.1; 0.329,0,8.18; 0.309,0,8.22; 0.22,0,8.24; 0.089,0,8.26; 0,0,8.265"), "Curve", "Profile");
+			var rim = b.Node("Mesh/Revolve").Set("Segments", 24).From(b.Node("Curve/Curve From Points").Setting("Cyclic", true).Set("Points", "0.329,0,8.04; 0.362,0,8.04; 0.362,0,8.18; 0.329,0,8.18"), "Curve", "Profile");
+			var lens = b.Node("Mesh/Revolve").Set("Segments", 24).From(b.Node("Curve/Curve From Points").Set("Points", "0,0,8.1; 0.329,0,8.1; 0.329,0,8.18; 0.309,0,8.22; 0.22,0,8.24; 0.089,0,8.26; 0,0,8.265"), "Curve", "Profile");
 			var rimColour = Paint(b, rim, "Mesh", HeadlightRim);
 			var lensColour = Paint(b, b.Node("Mesh/Set Shade Smooth").From(lens, "Mesh", "Geometry"), "Geometry", HeadlightLens);
 			var lamp = b.Node("Geometry/Transform").Set("Translation", new Vector3(0, HeadlightY, 0)).From(Join(b, rimColour, lensColour), "Geometry", "Geometry").Label("Rim and lens");
@@ -798,8 +686,8 @@ namespace Heliopause.GeometryNodes
 		/// with a nub, and two dark straps standing 4 cm proud. Majeric (2026-09-30) never liked the hexagonal
 		/// housing on the tail: the tanks now hang under the hull, side by side between the front and rear skids,
 		/// their straps against the hull's flat bottom (3.61 m up).
-		public const string TankProfile = "0,0,-1.62; 0.139,0,-1.62; 0.264,0,-1.58; 0.351,0,-1.55; 0.496,0,-1.46; 0.603,0,-1.37; 0.643,0,-1.24; 0.664,0,-1.12; "
-			+ "0.664,0,1.11; 0.543,0,1.36; 0.305,0,1.62; 0,0,1.62";
+		public const string TankProfile = "0,0,-1.62; 0.139,0,-1.62; 0.264,0,-1.58; 0.351,0,-1.55; 0.496,0,-1.46; 0.603,0,-1.37; 0.643,0,-1.24; 0.664,0,-1.12; " + "0.664,0,1.11; 0.543,0,1.36; 0.305,0,1.62; 0,0,1.62";
+
 		public static readonly string[] StrapProfiles = { "0.664,0,-0.57; 0.705,0,-0.55; 0.705,0,-0.28; 0.664,0,-0.24", "0.663,0,0.42; 0.705,0,0.45; 0.705,0,0.7; 0.663,0,0.74" };
 		public static readonly Vector3 TankCentre = new(0.95f, Clearance - 0.705f, -0.1f);
 		public static readonly Color Straps = new(0.066f, 0.042f, 0.031f);
@@ -830,8 +718,7 @@ namespace Heliopause.GeometryNodes
 			var noseCone = Cyl(b, "Mesh/Cone", 10, PodRadius, 0.8f, at + new Vector3(0, 0, 1.7f), new Vector3(90, 0, 0), "Hull Colour", top: 0.28f);
 			// Its own cone at the back (Majeric): the RCS nozzle at full size, its 0.55 m rim the pod's own radius,
 			// on the body's aft face and pointing aft
-			var nozzle = b.Node("Geometry/Transform").Set("Rotation", new Vector3(-90, 0, 0)).Set("Translation", at - new Vector3(0, 0, 1.0f))
-				.From(nozzleShape, "Geometry", "Geometry");
+			var nozzle = b.Node("Geometry/Transform").Set("Rotation", new Vector3(-90, 0, 0)).Set("Translation", at - new Vector3(0, 0, 1.0f)).From(nozzleShape, "Geometry", "Geometry");
 			return Join(b, body, noseCone, nozzle).Label("Pod");
 		}
 
@@ -839,6 +726,7 @@ namespace Heliopause.GeometryNodes
 		/// under the hull's flat bottom (3.61 m) at its corner, inboard of the skid's struts and the RCS down nozzle;
 		/// one on the roof, whose slope at x 1.6 is 8.84 m up. Both sit 2 cm into the hull.
 		public const float PodRadius = 0.55f;
+
 		public static readonly Vector3[] PodCentres = { new(2.3f, Clearance - PodRadius + 0.02f, -5.4f), new(1.6f, 8.844f + PodRadius - 0.02f, -5.4f) };
 
 		/// The iris (the model's IrisPivot_D_0..11 and IrisBlade_D_0..11, measured): pivots 1.45 m from the door's
@@ -846,10 +734,9 @@ namespace Heliopause.GeometryNodes
 		/// like shingles. Blade 0's outline in the door's plane about its centre (x, y): its outer arc over the top
 		/// to its tip, then its inner edge back; the black stripe runs along that inner edge.
 		public const float IrisPivotRadius = 1.45f;
-		public const string BladeOutline = "-1.895,0,0.241; -1.569,0,0.446; -1.209,0,0.582; -0.829,0,0.641; -0.444,0,0.623; -0.071,0,0.528; 0.275,0,0.36; 0.58,0,0.125; 0.831,0,-0.166; "
-			+ "0.422,0,-0.453; 0.364,0,-0.493; 0.188,0,-0.289; -0.025,0,-0.125; -0.267,0,-0.007; -0.528,0,0.06; -0.798,0,0.072; -1.064,0,0.03; -1.316,0,-0.064; -1.544,0,-0.208; -1.587,0,-0.153";
-		public const string BladeStripe = "0.422,0,-0.453; 0.236,0,-0.238; 0.012,0,-0.065; -0.243,0,0.059; -0.518,0,0.129; -0.801,0,0.142; -1.081,0,0.098; -1.347,0,-0.001; -1.587,0,-0.153; "
-			+ "-1.544,0,-0.208; -1.316,0,-0.064; -1.064,0,0.03; -0.798,0,0.072; -0.528,0,0.06; -0.267,0,-0.007; -0.025,0,-0.125; 0.188,0,-0.289; 0.364,0,-0.493";
+
+		public const string BladeOutline = "-1.895,0,0.241; -1.569,0,0.446; -1.209,0,0.582; -0.829,0,0.641; -0.444,0,0.623; -0.071,0,0.528; 0.275,0,0.36; 0.58,0,0.125; 0.831,0,-0.166; " + "0.422,0,-0.453; 0.364,0,-0.493; 0.188,0,-0.289; -0.025,0,-0.125; -0.267,0,-0.007; -0.528,0,0.06; -0.798,0,0.072; -1.064,0,0.03; -1.316,0,-0.064; -1.544,0,-0.208; -1.587,0,-0.153";
+		public const string BladeStripe = "0.422,0,-0.453; 0.236,0,-0.238; 0.012,0,-0.065; -0.243,0,0.059; -0.518,0,0.129; -0.801,0,0.142; -1.081,0,0.098; -1.347,0,-0.001; -1.587,0,-0.153; " + "-1.544,0,-0.208; -1.316,0,-0.064; -1.064,0,0.03; -0.798,0,0.072; -0.528,0,0.06; -0.267,0,-0.007; -0.025,0,-0.125; 0.188,0,-0.289; 0.364,0,-0.493";
 		public const float IrisOpenAngle = 60;
 
 		/// Repeat's body for the iris: blade Iteration, turned about its pivot by Open x 60 degrees (as IrisDoor
@@ -858,8 +745,7 @@ namespace Heliopause.GeometryNodes
 		{
 			var b = GraphBuilder.New("Iris Blade");
 			b.Graph.hideFlags = HideFlags.DontSave;
-			b.Parameter("Geometry", ValueKind.Geometry, null).Parameter("Iteration", ValueKind.Int, 0).Parameter("Blade", ValueKind.Geometry, null)
-				.Parameter("Open", ValueKind.Float, 0f).Parameter("Height", ValueKind.Float, FloorZ + Aperture).Parameter("Scale", ValueKind.Float, 1f);
+			b.Parameter("Geometry", ValueKind.Geometry, null).Parameter("Iteration", ValueKind.Int, 0).Parameter("Blade", ValueKind.Geometry, null).Parameter("Open", ValueKind.Float, 0f).Parameter("Height", ValueKind.Float, FloorZ + Aperture).Parameter("Scale", ValueKind.Float, 1f);
 			// Swung about its pivot (at x -1.45): to the pivot, turn, back
 			var toPivot = b.Node("Geometry/Transform").Set("Translation", new Vector3(IrisPivotRadius, 0, 0)).FromInput("Blade", "Geometry");
 			var swing = b.Node("Utility/Math").Setting("Operation", "Multiply").FromInput("Open", "A").Set("B", IrisOpenAngle);
@@ -885,6 +771,7 @@ namespace Heliopause.GeometryNodes
 
 		/// The floor's top (just above the inner skin's flat bottom at 3.85 m) and where the nose's floor starts
 		public const float FloorTop = 3.86f;
+
 		public const float NoseFloorStart = 5.43f;
 
 		/// The nose's inside: the collar's and window's inner skins turned into a solid, 3 cm in from the glass;
@@ -894,6 +781,7 @@ namespace Heliopause.GeometryNodes
 			var inside = b.Node("Mesh/Revolve").Set("Segments", 16).From(b.Node("Curve/Curve From Points").Setting("Cyclic", true).Set("Points", CabinNoseProfile), "Curve", "Profile");
 			return b.Node("Geometry/Transform").Set("Translation", new Vector3(0, NoseAxisY, 0)).From(inside, "Mesh", "Geometry").Label("Inside the nose");
 		}
+
 		// The face's plane is the original console's (its controls lie on it, 33.7 degrees from level, facing the
 		// seat): a vertical front 0.7 m tall, then the slope. ConsoleSlope is the face's normal from straight up.
 		public static readonly Vector3 ConsoleFaceBottom = new(0, 4.556f, 7.76f);
@@ -906,8 +794,7 @@ namespace Heliopause.GeometryNodes
 			// The slope: a box whose face lies on the plane through the face's bottom edge, leaning back ConsoleSlope
 			var normal = new Vector3(0, Mathf.Sin(ConsoleSlope * Mathf.Deg2Rad), -Mathf.Cos(ConsoleSlope * Mathf.Deg2Rad));
 			var cutter = b.Node("Mesh/Cube").Set("Size", new Vector3(8, 8, 2));
-			var cutterAt = b.Node("Geometry/Transform").Set("Rotation", new Vector3(ConsoleSlope, 0, 0)).Set("Translation", ConsoleFaceBottom + normal)
-				.From(cutter, "Mesh", "Geometry").Label("Slope cutter");
+			var cutterAt = b.Node("Geometry/Transform").Set("Rotation", new Vector3(ConsoleSlope, 0, 0)).Set("Translation", ConsoleFaceBottom + normal).From(cutter, "Mesh", "Geometry").Label("Slope cutter");
 			var sloped = b.Node("Mesh/Boolean").Setting("Operation", "Difference").From(blockAt, "Geometry", "Mesh A").From(cutterAt, "Geometry", "Mesh B").Label("Slope the face to the seat");
 			// Inside the window and collar (NoseInside)
 			var fitted = b.Node("Mesh/Boolean").Setting("Operation", "Intersect").From(sloped, "Mesh", "Mesh A").From(insideAt, "Geometry", "Mesh B").Label("Fit inside the windscreen");
@@ -922,11 +809,9 @@ namespace Heliopause.GeometryNodes
 		private static GraphBuilder.NodeRef PilotControls(GraphBuilder b)
 		{
 			var slope = new Vector3(-(90 - ConsoleSlope), 0, 0);
-			GraphBuilder.NodeRef Plate(Vector3 size, Vector3 at) =>
-				Paint(b, b.Node("Geometry/Transform").Set("Rotation", slope).Set("Translation", at).From(b.Node("Mesh/Cube").Set("Size", size), "Mesh", "Geometry"), "Geometry", Controls);
+			GraphBuilder.NodeRef Plate(Vector3 size, Vector3 at) => Paint(b, b.Node("Geometry/Transform").Set("Rotation", slope).Set("Translation", at).From(b.Node("Mesh/Cube").Set("Size", size), "Mesh", "Geometry"), "Geometry", Controls);
 			GraphBuilder.NodeRef Dial(float radius, float depth, Vector3 at) => Cyl(b, "Mesh/Cylinder", 12, radius, depth, at, slope, Controls);
-			GraphBuilder.NodeRef Ball(Vector3 radii, Vector3 at) =>
-				Paint(b, b.Node("Geometry/Transform").Set("Scale", radii).Set("Translation", at).From(b.Node("Mesh/UV Sphere").Set("Segments", 12).Set("Rings", 6).Set("Radius", 1f), "Mesh", "Geometry"), "Geometry", Controls);
+			GraphBuilder.NodeRef Ball(Vector3 radii, Vector3 at) => Paint(b, b.Node("Geometry/Transform").Set("Scale", radii).Set("Translation", at).From(b.Node("Mesh/UV Sphere").Set("Segments", 12).Set("Rings", 6).Set("Radius", 1f), "Mesh", "Geometry"), "Geometry", Controls);
 			var parts = new System.Collections.Generic.List<GraphBuilder.NodeRef>
 			{
 				Plate(new Vector3(1.08f, 0.084f, 0.63f), new Vector3(0, 5.08f, 8.48f)).Label("Central panel"),
@@ -942,8 +827,7 @@ namespace Heliopause.GeometryNodes
 				Ball(new Vector3(0.16f, 0.115f, 0.09f), new Vector3(0.99f, 5.13f, 8.43f)).Label("Joystick base"),
 				Ball(new Vector3(0.055f, 0.175f, 0.19f), new Vector3(0.99f, 5.11f, 8.44f)).Label("Joystick")
 			};
-			foreach (var at in new[] { new Vector3(-1.53f, 4.93f, 8.26f), new Vector3(-1.34f, 4.94f, 8.26f), new Vector3(-1.16f, 4.94f, 8.26f),
-				         new Vector3(-1.24f, 5.0f, 8.36f), new Vector3(-1.43f, 5.0f, 8.37f), new Vector3(-1.34f, 5.07f, 8.47f) })
+			foreach (var at in new[] { new Vector3(-1.53f, 4.93f, 8.26f), new Vector3(-1.34f, 4.94f, 8.26f), new Vector3(-1.16f, 4.94f, 8.26f), new Vector3(-1.24f, 5.0f, 8.36f), new Vector3(-1.43f, 5.0f, 8.37f), new Vector3(-1.34f, 5.07f, 8.47f) })
 				parts.Add(Box(b, new Vector3(0.1f, 0.08f, 0.09f), at, Controls).Label("Button"));
 			return Join(b, parts.ToArray()).Label("Pilot controls");
 		}
@@ -954,16 +838,8 @@ namespace Heliopause.GeometryNodes
 
 		private static GraphBuilder.NodeRef FireExtinguisher(GraphBuilder b)
 		{
-			var hose = b.Node("Group/Node Group").Set("Graph", Strut()).Set("Start", new Vector3(2.96f, 5.86f, 6.72f)).Set("End", new Vector3(2.85f, 5.13f, 7.02f))
-				.Set("Thickness", 0.03f).Set("Sides", 6).Set("Color", Black).Label("Hose");
-			return Join(b,
-				Cyl(b, "Mesh/Cylinder", 16, 0.25f, 0.86f, new Vector3(2.913f, 5.43f, 6.774f), Vector3.zero, ExtinguisherRed).Label("Bottle"),
-				Cyl(b, "Mesh/Cylinder", 16, 0.255f, 0.1f, new Vector3(2.913f, 4.95f, 6.774f), Vector3.zero, Black).Label("Base"),
-				Box(b, new Vector3(0.15f, 0.16f, 0.128f), new Vector3(3.022f, 5.912f, 6.686f), ExtinguisherRed).Label("Valve head"),
-				Box(b, new Vector3(0.114f, 0.089f, 0.276f), new Vector3(3.042f, 5.941f, 6.543f), ExtinguisherRed).Label("Lever"),
-				Box(b, new Vector3(0.096f, 0.129f, 0.269f), new Vector3(3.028f, 5.873f, 6.547f), ExtinguisherRed),
-				hose,
-				Cyl(b, "Mesh/Cylinder", 8, 0.066f, 0.13f, new Vector3(2.845f, 5.097f, 7.028f), Vector3.zero, Black).Label("Nozzle")).Label("Fire extinguisher");
+			var hose = b.Node("Group/Node Group").Set("Graph", Strut()).Set("Start", new Vector3(2.96f, 5.86f, 6.72f)).Set("End", new Vector3(2.85f, 5.13f, 7.02f)).Set("Thickness", 0.03f).Set("Sides", 6).Set("Color", Black).Label("Hose");
+			return Join(b, Cyl(b, "Mesh/Cylinder", 16, 0.25f, 0.86f, new Vector3(2.913f, 5.43f, 6.774f), Vector3.zero, ExtinguisherRed).Label("Bottle"), Cyl(b, "Mesh/Cylinder", 16, 0.255f, 0.1f, new Vector3(2.913f, 4.95f, 6.774f), Vector3.zero, Black).Label("Base"), Box(b, new Vector3(0.15f, 0.16f, 0.128f), new Vector3(3.022f, 5.912f, 6.686f), ExtinguisherRed).Label("Valve head"), Box(b, new Vector3(0.114f, 0.089f, 0.276f), new Vector3(3.042f, 5.941f, 6.543f), ExtinguisherRed).Label("Lever"), Box(b, new Vector3(0.096f, 0.129f, 0.269f), new Vector3(3.028f, 5.873f, 6.547f), ExtinguisherRed), hose, Cyl(b, "Mesh/Cylinder", 8, 0.066f, 0.13f, new Vector3(2.845f, 5.097f, 7.028f), Vector3.zero, Black).Label("Nozzle")).Label("Fire extinguisher");
 		}
 
 		/// Blade 0 about the door's centre, in its plane, 2 cm thick with the black stripe on its aft face: built once,
@@ -989,6 +865,7 @@ namespace Heliopause.GeometryNodes
 		/// slimmer so they nest; brackets on the first, a foot bar on the last. It hangs from its top (y 0) down to
 		/// Length, the sections sharing the extension.
 		public const float LadderTopY = 3.96f;
+
 		public const float LadderTopZ = -7.36f;
 		public const float LadderSection = 1.1f;
 
@@ -1038,12 +915,12 @@ namespace Heliopause.GeometryNodes
 
 		/// Majeric (2026-09-30): the clusters at 60% of Lague's size; their flange still on the hull at x 3.0
 		public const float RcsScale = 0.6f;
+
 		public const float RcsX = 3.0f + RcsScale * (0.3f + RcsHalf);
 
 		/// One RCS nozzle along +y from a face at y = 0 (the model's up thruster, measured): a collar and a neck
 		/// sunk into the face, the bell flaring to a 0.55 m rim, hollow to a black disc near its mouth's floor
-		public const string NozzleProfile = "0,-0.18,0; 0.33,-0.18,0; 0.369,0.003,0; 0.372,0.018,0; 0.317,0.028,0; 0.317,0.038,0; 0.395,0.408,0; 0.475,0.788,0; "
-			+ "0.499,0.898,0; 0.519,1.008,0; 0.535,1.133,0; 0.545,1.218,0; 0.547,1.233,0; 0.38,1.233,0; 0.379,1.228,0; 0.318,1.008,0; 0.314,0.993,0; 0,0.993,0";
+		public const string NozzleProfile = "0,-0.18,0; 0.33,-0.18,0; 0.369,0.003,0; 0.372,0.018,0; 0.317,0.028,0; 0.317,0.038,0; 0.395,0.408,0; 0.475,0.788,0; " + "0.499,0.898,0; 0.519,1.008,0; 0.535,1.133,0; 0.545,1.218,0; 0.547,1.233,0; 0.38,1.233,0; 0.379,1.228,0; 0.318,1.008,0; 0.314,0.993,0; 0,0.993,0";
 
 		public static GeometryGraph RcsNozzle()
 		{
@@ -1071,17 +948,13 @@ namespace Heliopause.GeometryNodes
 			var flangeProfile = b.Node("Curve/Curve From Points").Setting("Cyclic", true).Set("Points", "0,0,0; 1.288,0,0; 1.288,0.3,0; 0,0.3,0");
 			var flange = b.Node("Mesh/Revolve").Setting("Axis", "Y").Set("Segments", 8).From(flangeProfile, "Curve", "Profile");
 			var flangeSquare = b.Node("Geometry/Transform").Set("Rotation", new Vector3(0, 22.5f, 0)).From(flange, "Mesh", "Geometry").Label("Flats square to the cube");
-			var flangePlaced = b.Node("Geometry/Transform").Set("Rotation", new Vector3(0, 0, 90)).Set("Translation", new Vector3(-RcsHalf, 0, 0))
-				.From(flangeSquare, "Geometry", "Geometry").Label("Octagonal flange, 2.38 m across the flats");
+			var flangePlaced = b.Node("Geometry/Transform").Set("Rotation", new Vector3(0, 0, 90)).Set("Translation", new Vector3(-RcsHalf, 0, 0)).From(flangeSquare, "Geometry", "Geometry").Label("Octagonal flange, 2.38 m across the flats");
 			var flangeColour = Paint(b, flangePlaced, "Geometry", ThrusterHolder);
 			var nozzle = RcsNozzle();
 			// One nozzle built once, set on five faces
 			var nozzleShape = b.Node("Group/Node Group").Set("Graph", nozzle).Label("RCS nozzle");
-			GraphBuilder.NodeRef On(Vector3 rotation, Vector3 face) => b.Node("Geometry/Transform").Set("Rotation", rotation).Set("Translation", face)
-				.From(nozzleShape, "Geometry", "Geometry");
-			var nozzles = Join(b, On(Vector3.zero, new Vector3(0, RcsHalf, 0)), On(new Vector3(180, 0, 0), new Vector3(0, -RcsHalf, 0)),
-				On(new Vector3(90, 0, 0), new Vector3(0, 0, RcsHalf)), On(new Vector3(-90, 0, 0), new Vector3(0, 0, -RcsHalf)),
-				On(new Vector3(0, 0, -90), new Vector3(RcsHalf, 0, 0))).Label("Five nozzles");
+			GraphBuilder.NodeRef On(Vector3 rotation, Vector3 face) => b.Node("Geometry/Transform").Set("Rotation", rotation).Set("Translation", face).From(nozzleShape, "Geometry", "Geometry");
+			var nozzles = Join(b, On(Vector3.zero, new Vector3(0, RcsHalf, 0)), On(new Vector3(180, 0, 0), new Vector3(0, -RcsHalf, 0)), On(new Vector3(90, 0, 0), new Vector3(0, 0, RcsHalf)), On(new Vector3(-90, 0, 0), new Vector3(0, 0, -RcsHalf)), On(new Vector3(0, 0, -90), new Vector3(RcsHalf, 0, 0))).Label("Five nozzles");
 			b.Output(Join(b, cube, flangeColour, nozzles));
 			return b.Graph;
 		}
@@ -1093,11 +966,11 @@ namespace Heliopause.GeometryNodes
 		{
 			var b = GraphBuilder.New("Station");
 			b.Graph.hideFlags = HideFlags.DontSave;
-			b.Parameter("Side", ValueKind.Float, 1f).Parameter("Z", ValueKind.Float, 0f).Parameter("Length", ValueKind.Float, 2f).Parameter("Seat Colour", ValueKind.Color, Seat)
-				.Parameter("Hull Colour", ValueKind.Color, Hull);
+			b.Parameter("Side", ValueKind.Float, 1f).Parameter("Z", ValueKind.Float, 0f).Parameter("Length", ValueKind.Float, 2f).Parameter("Seat Colour", ValueKind.Color, Seat).Parameter("Hull Colour", ValueKind.Color, Hull);
 
 			GraphBuilder.NodeRef X(float blenderX) => b.Node("Utility/Math").Setting("Operation", "Multiply").FromInput("Side", "A").Set("B", -blenderX);
 			GraphBuilder.NodeRef At(GraphBuilder.NodeRef x, float y) => b.Node("Utility/Combine XYZ").From(x, "Value", "X").Set("Y", y).FromInput("Z", "Z");
+
 			GraphBuilder.NodeRef Part(GraphBuilder.NodeRef size, GraphBuilder.NodeRef at, object colour, GraphBuilder.NodeRef? rotation = null)
 			{
 				var cube = b.Node("Mesh/Cube").From(size, "Vector", "Size");
@@ -1134,9 +1007,9 @@ namespace Heliopause.GeometryNodes
 			var screenFlat = b.Node("Geometry/Transform").From(b.Node("Mesh/Cube").From(screenSize, "Vector", "Size"), "Mesh", "Geometry").From(screenOffset, "Vector", "Translation");
 			var screenTurned = b.Node("Geometry/Transform").From(screenFlat, "Geometry", "Geometry").From(panelRotation, "Vector", "Rotation");
 			var screen = Paint(b, b.Node("Geometry/Transform").From(screenTurned, "Geometry", "Geometry").From(At(X(1.92f), StationScreenY), "Vector", "Translation"), "Geometry", Screen).Label("Screen");
+
 			// The keyboard tray and a row of five knobs, black and white in turn, at the desk's front edge, in reach
-			GraphBuilder.NodeRef AtZ(GraphBuilder.NodeRef x, float y, float dz) =>
-				b.Node("Utility/Combine XYZ").From(x, "Value", "X").Set("Y", y).From(b.Node("Utility/Math").Setting("Operation", "Add").FromInput("Z", "A").Set("B", dz), "Value", "Z");
+			GraphBuilder.NodeRef AtZ(GraphBuilder.NodeRef x, float y, float dz) => b.Node("Utility/Combine XYZ").From(x, "Value", "X").Set("Y", y).From(b.Node("Utility/Math").Setting("Operation", "Add").FromInput("Z", "A").Set("B", dz), "Value", "Z");
 			var traySize = b.Node("Utility/Combine XYZ").Set("X", 0.35f).Set("Y", 0.03f).Set("Z", 0.6f);
 			var tray = Part(traySize, AtZ(X(1.6f), StationDeskTop + 0.015f, -0.25f), Dark).Label("Keyboard tray");
 			var knobs = new System.Collections.Generic.List<GraphBuilder.NodeRef>();
@@ -1156,12 +1029,14 @@ namespace Heliopause.GeometryNodes
 		/// tips (the model's front tip is about 0.5 m across, its back tip about 0.2 m tall). Filleted, then swept
 		/// with RailRadius.
 		public const string RailPath = "5.05,0.47,-3.2,0.35; 5.05,0.40,-2.85,0.85; 5.05,0.34,-2.4,1; 5.05,0.34,-2.0,1; 5.05,0.34,1.2,1; 5.0,0.45,1.75,1; 4.93,0.72,2.2,0.92; 4.8,1.05,2.65,0.8; 4.6,1.45,3.0,0.68";
+
 		public const float RailRadius = 0.35f;
 
 		/// The nose's axis height; the cover and window profiles (x = distance from the axis, z along the ship), read
 		/// off the model's rings. The cover is closed (outer skin forward, its front face, the inner skin back); the
 		/// window is two open skins 8-10 cm apart, each ending on the axis in a flat front pane.
 		public const float NoseAxisY = 6.03f;
+
 		public const string CoverProfile = "3.453,0,5.432; 3.674,0,5.47; 3.736,0,5.481; 3.712,0,5.578; 3.622,0,5.935; 3.177,0,7.719; 3.073,0,8.134; 3.055,0,8.207; 2.81,0,8.207; 2.834,0,8.103; 3.433,0,5.519";
 		public const string WindowOuter = "2.895,0,8.207; 2.872,0,8.251; 2.722,0,8.545; 2.564,0,8.841; 2.541,0,8.882; 2.27,0,8.957; 1.955,0,9.031; 1.56,0,9.105; 1.04,0,9.179; 0,0,9.179";
 		public const string JointStrapProfile = "2.93,0,4.8; 3.15,0,4.76; 3.545,0,4.74; 3.565,0,4.78; 3.565,0,5.5; 3.33,0,5.48; 3.02,0,5.4; 2.93,0,5.38";
@@ -1169,6 +1044,7 @@ namespace Heliopause.GeometryNodes
 
 		/// Material slots the graph uses beyond 0 (the renderer's list): the window's outer and inner glass
 		public const int WindowMaterial = 1;
+
 		public const int WindowInsideMaterial = 2;
 		public const string WindowMaterialPath = "Assets/Graphics/Materials/Old/Ship/Window.mat";
 		public const string WindowInsideMaterialPath = "Assets/Graphics/Models/Ship Mat/Window Inside.mat";
@@ -1178,11 +1054,10 @@ namespace Heliopause.GeometryNodes
 		/// profile (the concave top out to the rim, the back in again: a 4 cm shell with a hole in the middle) turned
 		/// 32 times, and the feed a post stepping out to a head, turned with 6 sides (it is hexagonal).
 		public static readonly Vector3 DishCentre = new(0, 10.207f, -1.19f);
+
 		public const float DishTilt = 7.49f;
-		public const string DishProfile = "0.273,-0.23,0; 1.121,-0.18,0; 1.709,-0.115,0; 2.017,-0.035,0; 2.302,0.055,0; 2.451,0.14,0; 2.562,0.23,0; 2.605,0.28,0; "
-			+ "2.636,0.255,0; 2.59,0.2,0; 2.474,0.11,0; 2.319,0.015,0; 2.028,-0.075,0; 1.716,-0.155,0; 1.124,-0.22,0; 0.274,-0.27,0";
-		public const string FeedProfile = "0,-0.269,0; 0.088,-0.269,0; 0.088,0.476,0; 0.13,0.476,0; 0.13,0.781,0; 0.181,0.781,0; 0.181,0.905,0; "
-			+ "0.281,1.193,0; 0.289,1.235,0; 0.218,1.25,0; 0.217,1.434,0; 0,1.434,0";
+		public const string DishProfile = "0.273,-0.23,0; 1.121,-0.18,0; 1.709,-0.115,0; 2.017,-0.035,0; 2.302,0.055,0; 2.451,0.14,0; 2.562,0.23,0; 2.605,0.28,0; " + "2.636,0.255,0; 2.59,0.2,0; 2.474,0.11,0; 2.319,0.015,0; 2.028,-0.075,0; 1.716,-0.155,0; 1.124,-0.22,0; 0.274,-0.27,0";
+		public const string FeedProfile = "0,-0.269,0; 0.088,-0.269,0; 0.088,0.476,0; 0.13,0.476,0; 0.13,0.781,0; 0.181,0.781,0; 0.181,0.905,0; " + "0.281,1.193,0; 0.289,1.235,0; 0.218,1.25,0; 0.217,1.434,0; 0,1.434,0";
 
 		/// The comms dish on its arm: bowl and feed in the dish's tilted frame, the feed's three square legs from the
 		/// rim to its head, the long beam along the roof and the post from it up to the bowl's back (ship frame)
@@ -1198,15 +1073,11 @@ namespace Heliopause.GeometryNodes
 			var feed = b.Node("Mesh/Revolve").Setting("Axis", "Y").Set("Segments", 6).From(feedProfile, "Curve", "Profile").Label("Feed (hexagonal)");
 			var feedTurned = b.Node("Geometry/Transform").Set("Rotation", new Vector3(0, 30, 0)).From(feed, "Mesh", "Geometry");
 			var feedColour = Paint(b, feedTurned, "Geometry", Dark);
-			var tilted = b.Node("Geometry/Transform").Set("Translation", DishCentre).Set("Rotation", new Vector3(DishTilt, 0, 0))
-				.From(Join(b, bowlColour, feedColour), "Geometry", "Geometry").Label("Leaning towards the nose");
+			var tilted = b.Node("Geometry/Transform").Set("Translation", DishCentre).Set("Rotation", new Vector3(DishTilt, 0, 0)).From(Join(b, bowlColour, feedColour), "Geometry", "Geometry").Label("Leaning towards the nose");
 
 			var strutGraph = Strut();
-			GraphBuilder.NodeRef Leg(Vector3 rim, Vector3 head, float thickness) => b.Node("Group/Node Group").Set("Graph", strutGraph)
-				.Set("Start", rim).Set("End", head).Set("Thickness", thickness).Set("Sides", 4).Set("Color", Dark);
-			var legs = Join(b, Leg(new Vector3(2.106f, 10.635f, -2.52f), new Vector3(0.165f, 11.575f, -1.12f), 0.043f),
-				Leg(new Vector3(-2.089f, 10.638f, -2.544f), new Vector3(-0.162f, 11.575f, -1.122f), 0.043f),
-				Leg(new Vector3(0, 10.129f, 1.333f), new Vector3(0, 11.535f, -0.819f), 0.043f)).Label("Feed legs");
+			GraphBuilder.NodeRef Leg(Vector3 rim, Vector3 head, float thickness) => b.Node("Group/Node Group").Set("Graph", strutGraph).Set("Start", rim).Set("End", head).Set("Thickness", thickness).Set("Sides", 4).Set("Color", Dark);
+			var legs = Join(b, Leg(new Vector3(2.106f, 10.635f, -2.52f), new Vector3(0.165f, 11.575f, -1.12f), 0.043f), Leg(new Vector3(-2.089f, 10.638f, -2.544f), new Vector3(-0.162f, 11.575f, -1.122f), 0.043f), Leg(new Vector3(0, 10.129f, 1.333f), new Vector3(0, 11.535f, -0.819f), 0.043f)).Label("Feed legs");
 			var beam = Box(b, new Vector3(0.486f, 0.235f, 4.824f), new Vector3(0, 9.354f, 0.739f), Dark).Label("Roof beam");
 			var post = Leg(new Vector3(0, 9.2f, -1.5f), new Vector3(0, 9.97f, -1.27f), 0.14f).Label("Post to the bowl");
 			b.Output(Join(b, tilted, legs, beam, post));
@@ -1228,11 +1099,11 @@ namespace Heliopause.GeometryNodes
 			var rail = Paint(b, tube, "Mesh", Skids).Label("Rail");
 			var top = b.Node("Utility/Math").Setting("Operation", "Add").FromInput("Clearance", "A").Set("B", 0.55f).Label("Strut top height");
 			var strutGraph = Strut();
+
 			GraphBuilder.NodeRef StrutAt(float zTop, Vector3 foot)
 			{
 				var start = b.Node("Utility/Combine XYZ").Set("X", 2.87f).From(top, "Value", "Y").Set("Z", zTop);
-				return b.Node("Group/Node Group").Set("Graph", strutGraph).From(start, "Vector", "Start").Set("End", foot)
-					.Set("Thickness", 0.25f).Set("Sides", 6).Set("Color", Skids);
+				return b.Node("Group/Node Group").Set("Graph", strutGraph).From(start, "Vector", "Start").Set("End", foot).Set("Thickness", 0.25f).Set("Sides", 6).Set("Color", Skids);
 			}
 
 			// An RCS cluster on the hull where the struts meet it, standing on the struts' tops (Majeric: four sets,
@@ -1250,8 +1121,7 @@ namespace Heliopause.GeometryNodes
 		{
 			var b = GraphBuilder.New("Strut");
 			b.Graph.hideFlags = HideFlags.DontSave;
-			b.Parameter("Start", ValueKind.Vector, Vector3.zero).Parameter("End", ValueKind.Vector, Vector3.up).Parameter("Thickness", ValueKind.Float, 0.1f)
-				.Parameter("Sides", ValueKind.Int, 4).Parameter("Color", ValueKind.Color, Color.white);
+			b.Parameter("Start", ValueKind.Vector, Vector3.zero).Parameter("End", ValueKind.Vector, Vector3.up).Parameter("Thickness", ValueKind.Float, 0.1f).Parameter("Sides", ValueKind.Int, 4).Parameter("Color", ValueKind.Color, Color.white);
 			var line = b.Node("Curve/Curve Line").FromInput("Start", "Start").FromInput("End", "End");
 			var profile = b.Node("Curve/Curve Circle").Setting("Plane", "XY").FromInput("Sides", "Resolution").FromInput("Thickness", "Radius");
 			var beam = b.Node("Curve/Curve to Mesh").Set("Fill Caps", true).From(line, "Curve", "Curve").From(profile, "Curve", "Profile Curve");
@@ -1308,7 +1178,9 @@ namespace Heliopause.GeometryNodes
 		/// The node's geometry output ("Geometry" for most, "Mesh" for primitives and Boolean)
 		private static string GeometryPort(GraphBuilder.NodeRef n)
 		{
-			foreach (var p in NodeRegistry.Create(n.Data.type, n.Data).Outputs) if (p.Kind == ValueKind.Geometry) return p.Name;
+			foreach (var p in NodeRegistry.Create(n.Data.type, n.Data).Outputs)
+				if (p.Kind == ValueKind.Geometry)
+					return p.Name;
 			return "Geometry";
 		}
 	}
