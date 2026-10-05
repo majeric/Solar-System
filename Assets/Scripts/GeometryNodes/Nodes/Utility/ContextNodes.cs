@@ -32,25 +32,46 @@ namespace GeometryNodes
 		public static GraphContext Find(GraphContext scope, string name)
 		{
 			for (var s = scope; s != null; s = s.Parent)
-				if (s.Name == name) return s;
+			{
+				if (s.Name == name)
+				{
+					return s;
+				}
+			}
 			return null;
 		}
 
 		/// Whether binding is scope itself or one of the scopes it sits in (null, "not set", always is)
 		public static bool Encloses(GraphContext scope, GraphContext binding)
 		{
-			if (binding == null) return true;
+			if (binding == null)
+			{
+				return true;
+			}
 			for (var s = scope; s != null; s = s.Parent)
-				if (ReferenceEquals(s, binding)) return true;
+			{
+				if (ReferenceEquals(s, binding))
+				{
+					return true;
+				}
+			}
 			return false;
 		}
 
 		/// Whether reads (name to where it was set when read) would read the same in scope
 		public static bool Matches(Dictionary<string, GraphContext> reads, GraphContext scope)
 		{
-			if (reads == null) return true;
+			if (reads == null)
+			{
+				return true;
+			}
 			foreach (var kv in reads)
-				if (!ReferenceEquals(Find(scope, kv.Key), kv.Value)) return false;
+			{
+				if (!ReferenceEquals(Find(scope, kv.Key), kv.Value))
+				{
+					return false;
+				}
+			}
 			return true;
 		}
 
@@ -62,19 +83,35 @@ namespace GeometryNodes
 			var seen = new HashSet<GeometryGraph>();
 			void Visit(GeometryGraph g)
 			{
-				if (g == null || !seen.Add(g)) return;
+				if (g == null || !seen.Add(g))
+				{
+					return;
+				}
 				foreach (var n in g.nodes)
 				{
-					if (n.type == GetContextNode.Path) reads.Add(n.GetSetting("Name"));
-					foreach (var d in n.defaults) Visit(d.obj as GeometryGraph);
+					if (n.type == GetContextNode.Path)
+					{
+						reads.Add(n.GetSetting("Name"));
+					}
+					foreach (var d in n.defaults)
+					{
+						Visit(d.obj as GeometryGraph);
+					}
 				}
 			}
 
 			Visit(graph);
 			// What the graph sets itself, it doesn't need from above (roughly: which of its parts a Set Context covers isn't checked)
 			if (graph != null)
+			{
 				foreach (var n in graph.nodes)
-					if (n.type == SetContextNode.Path) reads.Remove(n.GetSetting("Name"));
+				{
+					if (n.type == SetContextNode.Path)
+					{
+						reads.Remove(n.GetSetting("Name"));
+					}
+				}
+			}
 			return reads;
 		}
 	}
@@ -140,10 +177,19 @@ namespace GeometryNodes
 			var kind = NamedAttributeNode.Kind(ctx.Setting("Type"));
 			var value = ctx.ReadContext(ctx.Setting("Name"), out var set);
 			// A value of the wrong sort (geometry where a number was wanted, or the reverse) reads as not set
-			if (set && kind == ValueKind.Geometry != value is Geometry) set = false;
+			if (set && kind == ValueKind.Geometry != value is Geometry)
+			{
+				set = false;
+			}
 			ctx.Set("Is Set", set);
-			if (set) ctx.Set("Value", value);
-			else ctx.Set("Value", kind == ValueKind.Geometry ? ctx.GeometryRead("Default") : ctx.Field("Default"));
+			if (set)
+			{
+				ctx.Set("Value", value);
+			}
+			else
+			{
+				ctx.Set("Value", kind == ValueKind.Geometry ? ctx.GeometryRead("Default") : ctx.Field("Default"));
+			}
 		}
 	}
 }

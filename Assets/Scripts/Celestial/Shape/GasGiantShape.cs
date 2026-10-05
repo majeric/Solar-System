@@ -5,10 +5,12 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Celestial Body/Gas Giant/Gas Giant Shape")]
 public class GasGiantShape : CelestialBodyShape
 {
+	private static readonly int CoreHeightId = Shader.PropertyToID("coreHeight");
+
 	[Range(0.1f, 0.95f)] public float coreHeight = 0.5f;
 
 	protected override void SetShapeData()
 	{
-		heightMapCompute.SetFloat("coreHeight", coreHeight);
+		heightMapCompute.SetFloat(CoreHeightId, coreHeight);
 	}
 }

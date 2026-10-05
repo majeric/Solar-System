@@ -38,8 +38,8 @@ public partial class Frontend
 		_stars = new StarField { name = "stars" };
 		_curtain.Insert(0, _stars);
 
-		var a = _curtain.Q("bg-a");
-		var b = _curtain.Q("bg-b");
+		VisualElement a = _curtain.Q("bg-a");
+		VisualElement b = _curtain.Q("bg-b");
 		_layers = a != null && b != null ? new[] { a, b } : null;
 
 		_vignetteEdge = _curtain.Q("vignette-edge");
@@ -48,7 +48,7 @@ public partial class Frontend
 			_vignetteEdge.style.backgroundImage = new StyleBackground(MakeVignette(false));
 		}
 
-		var menuSide = _curtain.Q("vignette-menu");
+		VisualElement menuSide = _curtain.Q("vignette-menu");
 		if (menuSide != null)
 		{
 			menuSide.style.backgroundImage = new StyleBackground(MakeVignette(true));
@@ -97,7 +97,7 @@ public partial class Frontend
 	private void NextSlide()
 	{
 		// Skip any picture that won't load
-		for (var tries = 0; tries < Slides.Length; tries++)
+		for (int tries = 0; tries < Slides.Length; tries++)
 		{
 			_slide = (_slide + 1) % Slides.Length;
 			if (ShowImage(Slides[_slide]))
@@ -120,14 +120,14 @@ public partial class Frontend
 			return true;
 		}
 
-		var texture = LoadImage(image);
+		Texture2D texture = LoadImage(image);
 		if (!texture)
 		{
 			return false;
 		}
 
-		var incoming = _layers[_front == 0 ? 1 : 0];
-		var outgoing = _front >= 0 ? _layers[_front] : null;
+		VisualElement incoming = _layers[_front == 0 ? 1 : 0];
+		VisualElement outgoing = _front >= 0 ? _layers[_front] : null;
 		_front = incoming == _layers[0] ? 0 : 1;
 		_shownImage = image;
 
@@ -144,7 +144,7 @@ public partial class Frontend
 
 		// Then, once that has been styled, fade in and start drifting (alternating directions)
 		_driftLeft = !_driftLeft;
-		var drift = _driftLeft ? "fe-bg--drift-left" : "fe-bg--drift-right";
+		string drift = _driftLeft ? "fe-bg--drift-left" : "fe-bg--drift-right";
 		incoming.schedule.Execute(() =>
 		{
 			incoming.RemoveFromClassList("fe-bg--reset");
@@ -170,7 +170,7 @@ public partial class Frontend
 
 	private Texture2D LoadImage(string image)
 	{
-		if (!_images.TryGetValue(image, out var texture))
+		if (!_images.TryGetValue(image, out Texture2D texture))
 		{
 			texture = Resources.Load<Texture2D>(BackgroundFolder + image);
 			if (!texture)
@@ -190,7 +190,7 @@ public partial class Frontend
 	{
 		const int width = 256;
 		const int height = 144;
-		var texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
+		Texture2D texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
 		{
 			wrapMode = TextureWrapMode.Clamp,
 			filterMode = FilterMode.Bilinear,
@@ -198,25 +198,25 @@ public partial class Frontend
 			name = menuSide ? "Frontend Menu Vignette" : "Frontend Edge Vignette"
 		};
 
-		var pixels = new Color32[width * height];
-		for (var y = 0; y < height; y++)
+		Color32[] pixels = new Color32[width * height];
+		for (int y = 0; y < height; y++)
 		{
-			var v = (y + 0.5f) / height;   // 0 at the bottom
-			for (var x = 0; x < width; x++)
+			float v = (y + 0.5f) / height;   // 0 at the bottom
+			for (int x = 0; x < width; x++)
 			{
-				var u = (x + 0.5f) / width;
+				float u = (x + 0.5f) / width;
 				float alpha;
 				if (menuSide)
 				{
-					var left = 0.9f * (1 - SmoothStep(0.03f, 0.62f, u));
-					var foot = 0.55f * (1 - SmoothStep(0f, 0.2f, v));
+					float left = 0.9f * (1 - SmoothStep(0.03f, 0.62f, u));
+					float foot = 0.55f * (1 - SmoothStep(0f, 0.2f, v));
 					alpha = 1 - (1 - left) * (1 - foot);
 				}
 				else
 				{
-					var dx = (u - 0.5f) * 2;
-					var dy = (v - 0.5f) * 2;
-					var d = Mathf.Sqrt(dx * dx * 0.8f + dy * dy);
+					float dx = (u - 0.5f) * 2;
+					float dy = (v - 0.5f) * 2;
+					float d = Mathf.Sqrt(dx * dx * 0.8f + dy * dy);
 					alpha = 0.15f + 0.6f * SmoothStep(0.55f, 1.45f, d);
 				}
 
@@ -231,7 +231,7 @@ public partial class Frontend
 
 	private static float SmoothStep(float edge0, float edge1, float x)
 	{
-		var t = Mathf.Clamp01((x - edge0) / (edge1 - edge0));
+		float t = Mathf.Clamp01((x - edge0) / (edge1 - edge0));
 		return t * t * (3 - 2 * t);
 	}
 }

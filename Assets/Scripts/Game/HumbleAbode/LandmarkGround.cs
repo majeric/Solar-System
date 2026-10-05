@@ -22,7 +22,10 @@ namespace HumbleAbode
 			Spot = spot;
 			var up = spot.normalized;
 			var north = Vector3.ProjectOnPlane(Vector3.up, up);
-			if (north.sqrMagnitude < 1e-6f) north = Vector3.ProjectOnPlane(Vector3.forward, up);
+			if (north.sqrMagnitude < 1e-6f)
+			{
+				north = Vector3.ProjectOnPlane(Vector3.forward, up);
+			}
 			Rotation = Quaternion.LookRotation(Quaternion.AngleAxis(yaw, up) * north.normalized, up);
 			Half = half;
 			Step = step;
@@ -57,7 +60,10 @@ namespace HumbleAbode
 						_dry[k] = false;
 					}
 
-					if (k % 6 == 5) yield return null;
+					if (k % 6 == 5)
+					{
+						yield return null;
+					}
 				}
 			}
 		}
@@ -67,7 +73,10 @@ namespace HumbleAbode
 		{
 			var u = (x + Half) / Step;
 			var v = (z + Half) / Step;
-			if (u < 0 || v < 0 || u > N - 1 || v > N - 1) return float.NaN;
+			if (u < 0 || v < 0 || u > N - 1 || v > N - 1)
+			{
+				return float.NaN;
+			}
 			var i = Mathf.Min((int)u, N - 2);
 			var j = Mathf.Min((int)v, N - 2);
 			var fu = u - i;
@@ -86,7 +95,10 @@ namespace HumbleAbode
 		{
 			var i = Mathf.RoundToInt((x + Half) / Step);
 			var j = Mathf.RoundToInt((z + Half) / Step);
-			if (i < 0 || j < 0 || i >= N || j >= N) return false;
+			if (i < 0 || j < 0 || i >= N || j >= N)
+			{
+				return false;
+			}
 			return _dry[j * N + i];
 		}
 
@@ -105,7 +117,10 @@ namespace HumbleAbode
 					var x = centre.x + o.x;
 					var z = centre.y + o.z;
 					var h = Height(x, z);
-					if (float.IsNaN(h) || !Dry(x, z)) return false;
+					if (float.IsNaN(h) || !Dry(x, z))
+					{
+						return false;
+					}
 					low = Mathf.Min(low, h);
 					high = Mathf.Max(high, h);
 				}

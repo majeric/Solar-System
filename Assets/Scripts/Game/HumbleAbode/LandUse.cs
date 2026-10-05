@@ -109,7 +109,7 @@ namespace HumbleAbode
 
 		public static LandUseMap FromJson(string json)
 		{
-			var map = JsonUtility.FromJson<LandUseMap>(json);
+			LandUseMap map = JsonUtility.FromJson<LandUseMap>(json);
 			return map;
 		}
 
@@ -122,9 +122,12 @@ namespace HumbleAbode
 		/// Humble Abode's baked map, read once and shared (null if it hasn't been baked)
 		public static LandUseMap Load()
 		{
-			if (_tried) return _loaded;
+			if (_tried)
+			{
+				return _loaded;
+			}
 			_tried = true;
-			var asset = Resources.Load<TextAsset>(ResourcePath);
+			TextAsset asset = Resources.Load<TextAsset>(ResourcePath);
 			_loaded = asset ? FromJson(asset.text) : null;
 			return _loaded;
 		}
@@ -144,8 +147,11 @@ namespace HumbleAbode
 		{
 			if (_grid == null)
 			{
-				var sites = new Vector3[regions.Length];
-				for (var i = 0; i < sites.Length; i++) sites[i] = regions[i].site;
+				Vector3[] sites = new Vector3[regions.Length];
+				for (int i = 0; i < sites.Length; i++)
+				{
+					sites[i] = regions[i].site;
+				}
 				_grid = new SiteGrid(sites);
 			}
 
@@ -169,22 +175,28 @@ namespace HumbleAbode
 		{
 			_sites = sites;
 			// A site's share of the sphere is 4π/N; buckets a little wider than the spacing
-			var spacing = Mathf.Sqrt(4 * Mathf.PI / Mathf.Max(1, sites.Length));
+			float spacing = Mathf.Sqrt(4 * Mathf.PI / Mathf.Max(1, sites.Length));
 			_cell = spacing * 1.25f;
 			_n = Mathf.Max(1, Mathf.CeilToInt(2 / _cell) + 1);
-			var counts = new int[_n * _n * _n + 1];
-			var keys = new int[sites.Length];
-			for (var i = 0; i < sites.Length; i++)
+			int[] counts = new int[_n * _n * _n + 1];
+			int[] keys = new int[sites.Length];
+			for (int i = 0; i < sites.Length; i++)
 			{
 				keys[i] = Key(sites[i]);
 				counts[keys[i] + 1]++;
 			}
 
-			for (var k = 1; k < counts.Length; k++) counts[k] += counts[k - 1];
+			for (int k = 1; k < counts.Length; k++)
+			{
+				counts[k] += counts[k - 1];
+			}
 			_start = (int[])counts.Clone();
 			_items = new int[sites.Length];
-			var fill = (int[])counts.Clone();
-			for (var i = 0; i < sites.Length; i++) _items[fill[keys[i]]++] = i;
+			int[] fill = (int[])counts.Clone();
+			for (int i = 0; i < sites.Length; i++)
+			{
+				_items[fill[keys[i]]++] = i;
+			}
 		}
 
 		private int Coord(float v) => Mathf.Clamp((int)((v + 1) / _cell), 0, _n - 1);
@@ -196,21 +208,21 @@ namespace HumbleAbode
 		public int Nearest2(Vector3 p, out int second, out float d1, out float d2)
 		{
 			int cx = Coord(p.x), cy = Coord(p.y), cz = Coord(p.z);
-			var best = -1;
+			int best = -1;
 			second = -1;
 			d1 = float.MaxValue;
 			d2 = float.MaxValue;
-			for (var x = Mathf.Max(0, cx - 1); x <= Mathf.Min(_n - 1, cx + 1); x++)
+			for (int x = Mathf.Max(0, cx - 1); x <= Mathf.Min(_n - 1, cx + 1); x++)
 			{
-				for (var y = Mathf.Max(0, cy - 1); y <= Mathf.Min(_n - 1, cy + 1); y++)
+				for (int y = Mathf.Max(0, cy - 1); y <= Mathf.Min(_n - 1, cy + 1); y++)
 				{
-					for (var z = Mathf.Max(0, cz - 1); z <= Mathf.Min(_n - 1, cz + 1); z++)
+					for (int z = Mathf.Max(0, cz - 1); z <= Mathf.Min(_n - 1, cz + 1); z++)
 					{
-						var key = (x * _n + y) * _n + z;
-						for (var k = _start[key]; k < _start[key + 1]; k++)
+						int key = (x * _n + y) * _n + z;
+						for (int k = _start[key]; k < _start[key + 1]; k++)
 						{
-							var i = _items[k];
-							var d = (_sites[i] - p).sqrMagnitude;
+							int i = _items[k];
+							float d = (_sites[i] - p).sqrMagnitude;
 							if (d < d1)
 							{
 								d2 = d1;
@@ -229,15 +241,18 @@ namespace HumbleAbode
 			}
 
 			// Both found within a bucket's width: nothing outside the 27 buckets can be nearer
-			if (best >= 0 && second >= 0 && d2 <= _cell * _cell) return best;
+			if (best >= 0 && second >= 0 && d2 <= _cell * _cell)
+			{
+				return best;
+			}
 
 			best = -1;
 			second = -1;
 			d1 = float.MaxValue;
 			d2 = float.MaxValue;
-			for (var i = 0; i < _sites.Length; i++)
+			for (int i = 0; i < _sites.Length; i++)
 			{
-				var d = (_sites[i] - p).sqrMagnitude;
+				float d = (_sites[i] - p).sqrMagnitude;
 				if (d < d1)
 				{
 					d2 = d1;

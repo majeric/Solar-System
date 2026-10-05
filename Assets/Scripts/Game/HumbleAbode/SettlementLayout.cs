@@ -97,15 +97,15 @@ namespace HumbleAbode
 		/// Plots stand at least this far above the sea (m)
 		public const float AboveSea = 2.5f;
 
-		public static void Lay(SettlementPatch p, LandUseMap map, System.Collections.Generic.HashSet<int> built, float sea, ClimateBand band, System.Random rng)
+		public static void Lay(SettlementPatch p, LandUseMap map, HashSet<int> built, float sea, ClimateBand band, System.Random rng)
 		{
 			switch (p.kind)
 			{
 				case SettlementKind.Village: Village(p, map, built, sea, band, rng); break;
 				case SettlementKind.TownCentre: Centre(p, map, built, sea, band, rng); break;
-				case SettlementKind.CityCore: CityCore(p, map, built, sea, band, rng); break;
-				case SettlementKind.CityDistrict: CityDistrict(p, map, built, sea, band, rng); break;
-				case SettlementKind.CityPark: CityPark(p, map, built, sea, band, rng); break;
+				case SettlementKind.CityCore: CityCore(p, map, built, sea, rng); break;
+				case SettlementKind.CityDistrict: CityDistrict(p, map, built, sea, rng); break;
+				case SettlementKind.CityPark: CityPark(p, map, built, sea, rng); break;
 				case SettlementKind.Pad: Pad(p, sea, rng); break;
 				default: Suburb(p, map, built, sea, band, rng); break;
 			}
@@ -118,35 +118,41 @@ namespace HumbleAbode
 		/// they meet, 6-12 houses with gardens along them
 		private static void Village(SettlementPatch p, LandUseMap map, HashSet<int> built, float sea, ClimateBand band, System.Random rng)
 		{
-			var inner = p.ground.Inner;
-			var phase = Range(rng, 0, 6.28f);
-			var bend = Range(rng, 6, 14);
-			var lane = new List<Vector2>();
-			for (var x = inner.xMin + 4; x <= inner.xMax - 4 + 0.01f; x += 8) lane.Add(new Vector2(x, bend * Mathf.Sin(x / 45 + phase)));
+			Rect inner = p.ground.Inner;
+			float phase = Range(rng, 0, 6.28f);
+			float bend = Range(rng, 6, 14);
+			List<Vector2> lane = new List<Vector2>();
+			for (float x = inner.xMin + 4; x <= inner.xMax - 4 + 0.01f; x += 8)
+			{
+				lane.Add(new Vector2(x, bend * Mathf.Sin(x / 45 + phase)));
+			}
 			AddWay(p, lane, 1.6f, true, sea);
 
 			// The green: a fountain or a pavilion on a small paved round beside the lane
-			var greenX = Range(rng, -25, 25);
-			var greenAt = new Vector2(greenX, bend * Mathf.Sin(greenX / 45 + phase));
-			var upSide = rng.NextDouble() < 0.5 ? 1f : -1f;
-			var greenForm = rng.NextDouble() < 0.5 ? Form.Fountain : Form.Pavilion;
+			float greenX = Range(rng, -25, 25);
+			Vector2 greenAt = new Vector2(greenX, bend * Mathf.Sin(greenX / 45 + phase));
+			float upSide = rng.NextDouble() < 0.5 ? 1f : -1f;
+			Form greenForm = rng.NextDouble() < 0.5 ? Form.Fountain : Form.Pavilion;
 			TryLot(p, map, built, sea, greenAt + new Vector2(0, upSide * 9.5f), new Vector2(0, -upSide), 0,
 				new Buildings.Building { form = greenForm, purpose = Purpose.None, length = 9, depth = 9, floors = 1, seed = rng.Next() });
 
 			// A second lane off the green, up or down the slope (one lane alone read as a strip)
 			{
-				var branch = new List<Vector2>();
-				var dir = new Vector2(Range(rng, -0.3f, 0.3f), -upSide).normalized;
-				var from = greenAt + new Vector2(upSide > 0 ? 8 : -8, 0);
-				for (var t = 0f; t < 120; t += 8) branch.Add(from + dir * t + new Vector2(3 * Mathf.Sin(t / 30 + phase), 0));
+				List<Vector2> branch = new List<Vector2>();
+				Vector2 dir = new Vector2(Range(rng, -0.3f, 0.3f), -upSide).normalized;
+				Vector2 from = greenAt + new Vector2(upSide > 0 ? 8 : -8, 0);
+				for (float t = 0f; t < 120; t += 8)
+				{
+					branch.Add(from + dir * t + new Vector2(3 * Mathf.Sin(t / 30 + phase), 0));
+				}
 				AddWay(p, branch, 1.3f, false, sea);
 			}
 
-			var target = 6 + rng.Next(7);
-			var tries = 0;
+			int target = 6 + rng.Next(7);
+			int tries = 0;
 			while (CountHomes(p) < target && tries++ < 3)
 			{
-				foreach (var way in p.ways)
+				foreach (SettlementWay way in p.ways)
 				{
 					FillAlong(p, map, built, sea, way, rng, 6, new Vector2(8, 16), target, r => VillageHouse(r, band), true);
 				}
@@ -160,25 +166,31 @@ namespace HumbleAbode
 		/// and up the slope), 20-40 buildings along the streets
 		private static void Centre(SettlementPatch p, LandUseMap map, HashSet<int> built, float sea, ClimateBand band, System.Random rng)
 		{
-			var inner = p.ground.Inner;
+			Rect inner = p.ground.Inner;
 			const float spacing = 56;
 			p.hasSquare = true;
 			p.squareCentre = Vector2.zero;
 			p.squareHalf = new Vector2(20, 15);
 
 			// Streets along the contour, at 0 and every spacing up and down; streets up the slope, every spacing across
-			for (var y = 0f; y <= inner.yMax - 6; y += spacing)
+			for (float y = 0f; y <= inner.yMax - 6; y += spacing)
 			{
-				foreach (var sign in y == 0 ? new[] { 1f } : new[] { 1f, -1f })
+				foreach (float sign in y == 0 ? new[] { 1f } : new[] { 1f, -1f })
 				{
-					if (sign < 0 && -y < inner.yMin + 6) continue;
-					var street = new List<Vector2>();
-					for (var x = inner.xMin + 3; x <= inner.xMax - 3 + 0.01f; x += 4)
+					if (sign < 0 && -y < inner.yMin + 6)
+					{
+						continue;
+					}
+					List<Vector2> street = new List<Vector2>();
+					for (float x = inner.xMin + 3; x <= inner.xMax - 3 + 0.01f; x += 4)
 					{
 						// The main street stops at the square's sides and goes on beyond it
 						if (y == 0 && Mathf.Abs(x) < p.squareHalf.x)
 						{
-							if (street.Count > 0) street.Add(new Vector2(-p.squareHalf.x, 0));
+							if (street.Count > 0)
+							{
+								street.Add(new Vector2(-p.squareHalf.x, 0));
+							}
 							AddWay(p, street, 2.5f, true, sea);
 							street = new List<Vector2> { new(p.squareHalf.x, 0) };
 							x = p.squareHalf.x;
@@ -192,14 +204,23 @@ namespace HumbleAbode
 				}
 			}
 
-			for (var x = -spacing * 3; x <= spacing * 3; x += spacing)
+			for (float x = -spacing * 3; x <= spacing * 3; x += spacing)
 			{
-				if (x < inner.xMin + 8 || x > inner.xMax - 8) continue;
+				if (x < inner.xMin + 8 || x > inner.xMax - 8)
+				{
+					continue;
+				}
 				// The middle one runs up from the square's lower side only (the hall stands above the square)
-				var street = new List<Vector2>();
-				var top = x == 0 ? -p.squareHalf.y : inner.yMax - 3;
-				for (var y = inner.yMin + 3; y <= top + 0.01f; y += 4) street.Add(new Vector2(x, y));
-				if (x == 0) street.Add(new Vector2(0, top));
+				List<Vector2> street = new List<Vector2>();
+				float top = x == 0 ? -p.squareHalf.y : inner.yMax - 3;
+				for (float y = inner.yMin + 3; y <= top + 0.01f; y += 4)
+				{
+					street.Add(new Vector2(x, y));
+				}
+				if (x == 0)
+				{
+					street.Add(new Vector2(0, top));
+				}
 				AddWay(p, street, x == 0 ? 2.2f : 1.7f, x == 0, sea);
 			}
 
@@ -208,7 +229,7 @@ namespace HumbleAbode
 				new Buildings.Building { form = Form.CivicHall, purpose = Purpose.Work, length = 34, depth = 18, floors = 2, seed = rng.Next() });
 			TryLot(p, map, built, sea, Vector2.zero, new Vector2(0, -1), 0,
 				new Buildings.Building { form = Form.Fountain, purpose = Purpose.None, length = 9, depth = 9, floors = 1, seed = rng.Next() }, true);
-			var side = rng.NextDouble() < 0.5 ? 1f : -1f;
+			float side = rng.NextDouble() < 0.5 ? 1f : -1f;
 			TryLot(p, map, built, sea, new Vector2(side * 26, -p.squareHalf.y - 14), new Vector2(0, 1), 6,
 				rng.NextDouble() < 0.5
 					? new Buildings.Building { form = Form.Dome, purpose = Purpose.Work, length = 16, depth = 16, floors = 2, seed = rng.Next() }
@@ -216,15 +237,21 @@ namespace HumbleAbode
 			TryLot(p, map, built, sea, new Vector2(-side * 24, -p.squareHalf.y - 11), new Vector2(0, 1), 4,
 				new Buildings.Building { form = Form.Pavilion, purpose = Purpose.None, length = 10, depth = 10, floors = 1, seed = rng.Next() });
 
-			var target = 20 + rng.Next(21);
-			foreach (var way in p.ways)
+			int target = 20 + rng.Next(21);
+			foreach (SettlementWay way in p.ways)
 			{
-				if (way.main) FillAlong(p, map, built, sea, way, rng, 4, new Vector2(3, 7), target, r => TownBuilding(r, band, true), true);
+				if (way.main)
+				{
+					FillAlong(p, map, built, sea, way, rng, 4, new Vector2(3, 7), target, r => TownBuilding(r, band, true), true);
+				}
 			}
 
-			foreach (var way in p.ways)
+			foreach (SettlementWay way in p.ways)
 			{
-				if (!way.main) FillAlong(p, map, built, sea, way, rng, 4, new Vector2(4, 9), target, r => TownBuilding(r, band, false), true);
+				if (!way.main)
+				{
+					FillAlong(p, map, built, sea, way, rng, 4, new Vector2(4, 9), target, r => TownBuilding(r, band, false), true);
+				}
 			}
 
 			SquareBenches(p, rng);
@@ -234,19 +261,28 @@ namespace HumbleAbode
 		/// A winding lane along the contour and a close off it, villas and terrace rows with big gardens
 		private static void Suburb(SettlementPatch p, LandUseMap map, HashSet<int> built, float sea, ClimateBand band, System.Random rng)
 		{
-			var inner = p.ground.Inner;
-			var phase = Range(rng, 0, 6.28f);
-			var lane = new List<Vector2>();
-			for (var x = inner.xMin + 3; x <= inner.xMax - 3 + 0.01f; x += 8) lane.Add(new Vector2(x, 10 * Mathf.Sin(x / 55 + phase)));
+			Rect inner = p.ground.Inner;
+			float phase = Range(rng, 0, 6.28f);
+			List<Vector2> lane = new List<Vector2>();
+			for (float x = inner.xMin + 3; x <= inner.xMax - 3 + 0.01f; x += 8)
+			{
+				lane.Add(new Vector2(x, 10 * Mathf.Sin(x / 55 + phase)));
+			}
 			AddWay(p, lane, 1.8f, true, sea);
-			var at = Range(rng, -20, 20);
-			var up = rng.NextDouble() < 0.5 ? 1f : -1f;
-			var close = new List<Vector2>();
-			for (var t = 0f; t < 90; t += 8) close.Add(new Vector2(at + 4 * Mathf.Sin(t / 25), 10 * Mathf.Sin(at / 55 + phase) + up * t));
+			float at = Range(rng, -20, 20);
+			float up = rng.NextDouble() < 0.5 ? 1f : -1f;
+			List<Vector2> close = new List<Vector2>();
+			for (float t = 0f; t < 90; t += 8)
+			{
+				close.Add(new Vector2(at + 4 * Mathf.Sin(t / 25), 10 * Mathf.Sin(at / 55 + phase) + up * t));
+			}
 			AddWay(p, close, 1.4f, false, sea);
 
-			var target = 6 + rng.Next(6);
-			foreach (var way in p.ways) FillAlong(p, map, built, sea, way, rng, 6, new Vector2(10, 20), target, r => SuburbHouse(r, band), true);
+			int target = 6 + rng.Next(6);
+			foreach (SettlementWay way in p.ways)
+			{
+				FillAlong(p, map, built, sea, way, rng, 6, new Vector2(10, 20), target, r => SuburbHouse(r, band), true);
+			}
 			Lamps(p, rng, 40, 0);
 		}
 
@@ -257,22 +293,28 @@ namespace HumbleAbode
 		/// stopping at the square's sides and going on beyond it
 		private static void Grid(SettlementPatch p, float spacing, Vector2 square, float sea)
 		{
-			var inner = p.ground.Inner;
+			Rect inner = p.ground.Inner;
 			p.hasSquare = true;
 			p.squareCentre = Vector2.zero;
 			p.squareHalf = square;
-			for (var y = 0f; y <= Mathf.Max(inner.yMax, -inner.yMin) - 6; y += spacing)
+			for (float y = 0f; y <= Mathf.Max(inner.yMax, -inner.yMin) - 6; y += spacing)
 			{
-				foreach (var sign in y == 0 ? new[] { 1f } : new[] { 1f, -1f })
+				foreach (float sign in y == 0 ? new[] { 1f } : new[] { 1f, -1f })
 				{
-					var at = y * sign;
-					if (at < inner.yMin + 6 || at > inner.yMax - 6) continue;
-					var street = new List<Vector2>();
-					for (var x = inner.xMin + 3; x <= inner.xMax - 3 + 0.01f; x += 4)
+					float at = y * sign;
+					if (at < inner.yMin + 6 || at > inner.yMax - 6)
+					{
+						continue;
+					}
+					List<Vector2> street = new List<Vector2>();
+					for (float x = inner.xMin + 3; x <= inner.xMax - 3 + 0.01f; x += 4)
 					{
 						if (Mathf.Abs(at) < square.y + 3 && Mathf.Abs(x) < square.x)
 						{
-							if (street.Count > 0) street.Add(new Vector2(-square.x, at));
+							if (street.Count > 0)
+							{
+								street.Add(new Vector2(-square.x, at));
+							}
 							AddWay(p, street, 2.5f, true, sea);
 							street = new List<Vector2> { new(square.x, at) };
 							x = square.x;
@@ -286,15 +328,21 @@ namespace HumbleAbode
 				}
 			}
 
-			for (var x = -spacing * 3; x <= spacing * 3; x += spacing)
+			for (float x = -spacing * 3; x <= spacing * 3; x += spacing)
 			{
-				if (x < inner.xMin + 8 || x > inner.xMax - 8) continue;
-				var street = new List<Vector2>();
-				for (var y = inner.yMin + 3; y <= inner.yMax - 3 + 0.01f; y += 4)
+				if (x < inner.xMin + 8 || x > inner.xMax - 8)
+				{
+					continue;
+				}
+				List<Vector2> street = new List<Vector2>();
+				for (float y = inner.yMin + 3; y <= inner.yMax - 3 + 0.01f; y += 4)
 				{
 					if (Mathf.Abs(x) < square.x + 3 && Mathf.Abs(y) < square.y)
 					{
-						if (street.Count > 0) street.Add(new Vector2(x, -square.y));
+						if (street.Count > 0)
+						{
+							street.Add(new Vector2(x, -square.y));
+						}
 						AddWay(p, street, 2.2f, false, sea);
 						street = new List<Vector2> { new(x, square.y) };
 						y = square.y;
@@ -310,20 +358,20 @@ namespace HumbleAbode
 
 		/// The core: a big square with the needle standing in it and a dome, terraced and glass towers round it,
 		/// mid-rise blocks further out
-		private static void CityCore(SettlementPatch p, LandUseMap map, HashSet<int> built, float sea, ClimateBand band, System.Random rng)
+		private static void CityCore(SettlementPatch p, LandUseMap map, HashSet<int> built, float sea, System.Random rng)
 		{
 			Grid(p, 62, new Vector2(34, 26), sea);
-			var side = rng.NextDouble() < 0.5 ? 1f : -1f;
+			float side = rng.NextDouble() < 0.5 ? 1f : -1f;
 			TryLot(p, map, built, sea, Vector2.zero, Vector2.up, 0,
 				new Buildings.Building { form = Form.Fountain, purpose = Purpose.None, length = 12, depth = 12, floors = 1, seed = rng.Next() }, true);
 			TryLot(p, map, built, sea, new Vector2(side * 18, p.squareHalf.y - 9), new Vector2(0, -1), 0,
 				new Buildings.Building { form = Form.Needle, purpose = Purpose.Work, length = 14, depth = 14, height = Range(rng, 70, 95), seed = rng.Next() }, true);
 			TryLot(p, map, built, sea, new Vector2(-side * 20, -p.squareHalf.y + 11), new Vector2(0, 1), 0,
 				new Buildings.Building { form = Form.Dome, purpose = Purpose.Work, length = 18, depth = 18, floors = 2, seed = rng.Next() }, true);
-			var target = 28 + rng.Next(13);
-			foreach (var way in p.ways)
+			int target = 28 + rng.Next(13);
+			foreach (SettlementWay way in p.ways)
 			{
-				FillAlong(p, map, built, sea, way, rng, 3, new Vector2(3, 6), target, r => CoreTower(r, band), true);
+				FillAlong(p, map, built, sea, way, rng, 3, new Vector2(3, 6), target, CoreTower, true);
 			}
 
 			SquareBenches(p, rng);
@@ -331,15 +379,15 @@ namespace HumbleAbode
 		}
 
 		/// A district: a small plaza, a grid of streets lined with mid-rise blocks, crescents and a few towers
-		private static void CityDistrict(SettlementPatch p, LandUseMap map, HashSet<int> built, float sea, ClimateBand band, System.Random rng)
+		private static void CityDistrict(SettlementPatch p, LandUseMap map, HashSet<int> built, float sea, System.Random rng)
 		{
 			Grid(p, 54, new Vector2(14, 11), sea);
 			TryLot(p, map, built, sea, Vector2.zero, Vector2.up, 0,
 				new Buildings.Building { form = rng.NextDouble() < 0.5 ? Form.Fountain : Form.Sculpture, purpose = Purpose.None, length = 8, depth = 8, floors = 1, seed = rng.Next() }, true);
-			var target = 24 + rng.Next(13);
-			foreach (var way in p.ways)
+			int target = 24 + rng.Next(13);
+			foreach (SettlementWay way in p.ways)
 			{
-				FillAlong(p, map, built, sea, way, rng, 3, new Vector2(3, 7), target, r => DistrictBlock(r, band), true);
+				FillAlong(p, map, built, sea, way, rng, 3, new Vector2(3, 7), target, DistrictBlock, true);
 			}
 
 			SquareBenches(p, rng);
@@ -348,30 +396,33 @@ namespace HumbleAbode
 
 		/// A park: a loop of paths and a path across, pavilions, fountains, a lookout and a playground; its grove is
 		/// planted by SettlementBuild
-		private static void CityPark(SettlementPatch p, LandUseMap map, HashSet<int> built, float sea, ClimateBand band, System.Random rng)
+		private static void CityPark(SettlementPatch p, LandUseMap map, HashSet<int> built, float sea, System.Random rng)
 		{
-			var inner = p.ground.Inner;
-			var rx = inner.width / 2 - 12;
-			var ry = inner.height / 2 - 12;
-			var phase = (float)rng.NextDouble() * 6.28f;
-			var loop = new List<Vector2>();
-			for (var a = 0; a <= 48; a++)
+			Rect inner = p.ground.Inner;
+			float rx = inner.width / 2 - 12;
+			float ry = inner.height / 2 - 12;
+			float phase = (float)rng.NextDouble() * 6.28f;
+			List<Vector2> loop = new List<Vector2>();
+			for (int a = 0; a <= 48; a++)
 			{
-				var t = a / 48f * Mathf.PI * 2;
-				var wobble = 1 + 0.08f * Mathf.Sin(3 * t + phase);
+				float t = a / 48f * Mathf.PI * 2;
+				float wobble = 1 + 0.08f * Mathf.Sin(3 * t + phase);
 				loop.Add(new Vector2(Mathf.Cos(t) * rx * 0.8f * wobble, Mathf.Sin(t) * ry * 0.8f * wobble));
 			}
 
 			AddWay(p, loop, 1.8f, true, sea);
-			var cross = new List<Vector2>();
-			for (var x = inner.xMin + 3; x <= inner.xMax - 3; x += 6) cross.Add(new Vector2(x, 6 * Mathf.Sin(x / 40)));
-			AddWay(p, cross, 1.6f, false, sea);
-			var forms = new[] { Form.Pavilion, Form.Fountain, Form.Lookout, Form.Playground, Form.Pavilion, Form.Sculpture, Form.Shelter };
-			for (var k = 0; k < 12; k++)
+			List<Vector2> cross = new List<Vector2>();
+			for (float x = inner.xMin + 3; x <= inner.xMax - 3; x += 6)
 			{
-				var at = new Vector2(Range(rng, inner.xMin + 12, inner.xMax - 12), Range(rng, inner.yMin + 12, inner.yMax - 12));
-				var form = forms[rng.Next(forms.Length)];
-				var size = form switch { Form.Playground => 12f, Form.Lookout => 8f, Form.Shelter => 6f, _ => 10f };
+				cross.Add(new Vector2(x, 6 * Mathf.Sin(x / 40)));
+			}
+			AddWay(p, cross, 1.6f, false, sea);
+			Form[] forms = new[] { Form.Pavilion, Form.Fountain, Form.Lookout, Form.Playground, Form.Pavilion, Form.Sculpture, Form.Shelter };
+			for (int k = 0; k < 12; k++)
+			{
+				Vector2 at = new Vector2(Range(rng, inner.xMin + 12, inner.xMax - 12), Range(rng, inner.yMin + 12, inner.yMax - 12));
+				Form form = forms[rng.Next(forms.Length)];
+				float size = form switch { Form.Playground => 12f, Form.Lookout => 8f, Form.Shelter => 6f, _ => 10f };
 				TryLot(p, map, built, sea, at, new Vector2(Range(rng, -1, 1), Range(rng, -1, 1)), 0,
 					new Buildings.Building { form = form, purpose = Purpose.None, length = size, depth = size, floors = 1, seed = rng.Next() });
 			}
@@ -383,40 +434,61 @@ namespace HumbleAbode
 		/// the place it serves (+y)
 		private static void Pad(SettlementPatch p, float sea, System.Random rng)
 		{
-			var inner = p.ground.Inner;
-			var path = new List<Vector2>();
-			var bend = Range(rng, -4, 4);
-			for (var y = LandingPads.Radius + 0.5f; y <= inner.yMax - 2; y += 4) path.Add(new Vector2(bend * Mathf.Sin((y - LandingPads.Radius) / 30), y));
+			Rect inner = p.ground.Inner;
+			List<Vector2> path = new List<Vector2>();
+			float bend = Range(rng, -4, 4);
+			for (float y = LandingPads.Radius + 0.5f; y <= inner.yMax - 2; y += 4)
+			{
+				path.Add(new Vector2(bend * Mathf.Sin((y - LandingPads.Radius) / 30), y));
+			}
 			AddWay(p, path, 1.5f, true, sea);
 		}
 
-		private static Buildings.Building CoreTower(System.Random rng, ClimateBand band)
+		private static Buildings.Building CoreTower(System.Random rng)
 		{
-			var t = rng.NextDouble();
+			double t = rng.NextDouble();
 			if (t < 0.32)
+			{
 				return new Buildings.Building { form = Form.TerracedTower, purpose = Purpose.Mixed, length = Range(rng, 20, 26), depth = Range(rng, 18, 24), floors = 8 + rng.Next(8), seed = rng.Next() };
+			}
 			if (t < 0.52)
+			{
 				return new Buildings.Building { form = Form.GlassTower, purpose = Purpose.Work, length = Range(rng, 15, 19), depth = Range(rng, 15, 18), floors = 10 + rng.Next(9), seed = rng.Next() };
+			}
 			if (t < 0.8)
+			{
 				return new Buildings.Building { form = Form.MidRise, purpose = Purpose.Mixed, length = Range(rng, 28, 40), depth = 14, floors = 5 + rng.Next(3), curve = Range(rng, 0, 0.06f), seed = rng.Next() };
+			}
 			if (t < 0.9)
+			{
 				return new Buildings.Building { form = Form.Crescent, purpose = Purpose.Homes, length = Range(rng, 32, 40), depth = 10, floors = 4, units = 6, curve = -5, seed = rng.Next() };
+			}
 			return new Buildings.Building { form = Form.Dome, purpose = Purpose.Work, length = 16, depth = 16, floors = 2, seed = rng.Next() };
 		}
 
-		private static Buildings.Building DistrictBlock(System.Random rng, ClimateBand band)
+		private static Buildings.Building DistrictBlock(System.Random rng)
 		{
-			var t = rng.NextDouble();
+			double t = rng.NextDouble();
 			if (t < 0.4)
+			{
 				return new Buildings.Building { form = Form.MidRise, purpose = Purpose.Mixed, length = Range(rng, 24, 36), depth = Range(rng, 12, 14), floors = 4 + rng.Next(3), curve = Range(rng, 0, 0.06f), seed = rng.Next() };
+			}
 			if (t < 0.55)
+			{
 				return new Buildings.Building { form = Form.Crescent, purpose = Purpose.Homes, length = Range(rng, 28, 36), depth = 10, floors = 3 + rng.Next(2), units = 5, curve = -4, seed = rng.Next() };
+			}
 			if (t < 0.72)
+			{
 				return new Buildings.Building { form = Form.TerraceRow, purpose = Purpose.Homes, length = Range(rng, 28, 36), depth = 11, floors = 3 + rng.Next(2), units = 5, seed = rng.Next() };
+			}
 			if (t < 0.82)
+			{
 				return new Buildings.Building { form = Form.TerracedTower, purpose = Purpose.Mixed, length = Range(rng, 18, 22), depth = Range(rng, 16, 20), floors = 6 + rng.Next(4), seed = rng.Next() };
+			}
 			if (t < 0.9)
+			{
 				return new Buildings.Building { form = Form.School, purpose = Purpose.Work, length = 28, depth = 18, floors = 2, seed = rng.Next() };
+			}
 			return new Buildings.Building { form = Form.Lab, purpose = Purpose.Work, length = Range(rng, 14, 18), depth = 9, floors = 1, seed = rng.Next() };
 		}
 
@@ -425,48 +497,76 @@ namespace HumbleAbode
 
 		private static Buildings.Building VillageHouse(System.Random rng, ClimateBand band)
 		{
-			var t = rng.NextDouble();
-			var tropical = band == ClimateBand.Tropical;
+			double t = rng.NextDouble();
+			bool tropical = band == ClimateBand.Tropical;
 			if (t < (tropical ? 0.55 : 0.35))
+			{
 				return new Buildings.Building { form = Form.Villa, purpose = Purpose.Homes, length = Range(rng, 11, 15), depth = Range(rng, 9, 12), floors = rng.NextDouble() < 0.7 ? 2 : 1, seed = rng.Next() };
+			}
 			if (t < (tropical ? 0.8 : 0.65))
+			{
 				return new Buildings.Building { form = Form.Farmhouse, purpose = Purpose.Homes, length = Range(rng, 11, 14), depth = Range(rng, 7.5f, 9), floors = 2, seed = rng.Next() };
+			}
 			if (t < 0.8)
+			{
 				return new Buildings.Building { form = Form.TerraceRow, purpose = Purpose.Homes, length = Range(rng, 20, 26), depth = 10, floors = 2, units = 3, seed = rng.Next() };
+			}
 			if (t < 0.88)
+			{
 				return new Buildings.Building { form = Form.Greenhouse, purpose = Purpose.Work, length = Range(rng, 12, 16), depth = 7.5f, floors = 1, seed = rng.Next() };
+			}
 			if (t < 0.95)
+			{
 				return new Buildings.Building { form = Form.Barn, purpose = Purpose.Work, length = Range(rng, 14, 18), depth = Range(rng, 9, 11), floors = 1, seed = rng.Next() };
+			}
 			return new Buildings.Building { form = Form.Shed, purpose = Purpose.None, length = 6, depth = 4, floors = 1, seed = rng.Next() };
 		}
 
 		private static Buildings.Building TownBuilding(System.Random rng, ClimateBand band, bool main)
 		{
-			var t = rng.NextDouble();
+			double t = rng.NextDouble();
 			if (main && t < 0.35)
+			{
 				return new Buildings.Building { form = Form.MidRise, purpose = Purpose.Mixed, length = Range(rng, 22, 34), depth = Range(rng, 12, 14), floors = 3 + rng.Next(3), curve = Range(rng, 0, 0.06f), seed = rng.Next() };
+			}
 			if (main && t < 0.45)
+			{
 				return new Buildings.Building { form = Form.Crescent, purpose = Purpose.Homes, length = Range(rng, 28, 36), depth = 10, floors = 3, units = 5, curve = -4, seed = rng.Next() };
+			}
 			if (t < 0.55)
+			{
 				return new Buildings.Building { form = Form.TerraceRow, purpose = Purpose.Homes, length = Range(rng, 26, 36), depth = Range(rng, 10, 11), floors = 3, units = 4 + rng.Next(2), seed = rng.Next() };
+			}
 			if (t < 0.62 && band != ClimateBand.Tropical)
+			{
 				return new Buildings.Building { form = Form.TerracedTower, purpose = Purpose.Mixed, length = Range(rng, 16, 20), depth = Range(rng, 14, 18), floors = 5 + rng.Next(3), seed = rng.Next() };
+			}
 			if (t < 0.7)
+			{
 				return new Buildings.Building { form = Form.Lab, purpose = Purpose.Work, length = Range(rng, 14, 18), depth = 9, floors = 1, seed = rng.Next() };
+			}
 			if (t < 0.76)
+			{
 				return new Buildings.Building { form = Form.Greenhouse, purpose = Purpose.Work, length = Range(rng, 14, 18), depth = 7.5f, floors = 1, seed = rng.Next() };
+			}
 			return new Buildings.Building { form = Form.Villa, purpose = Purpose.Homes, length = Range(rng, 12, 15), depth = Range(rng, 10, 12), floors = 2 + (rng.NextDouble() < 0.3 ? 1 : 0), seed = rng.Next() };
 		}
 
 		private static Buildings.Building SuburbHouse(System.Random rng, ClimateBand band)
 		{
-			var t = rng.NextDouble();
+			double t = rng.NextDouble();
 			if (t < 0.6)
+			{
 				return new Buildings.Building { form = Form.Villa, purpose = Purpose.Homes, length = Range(rng, 12, 15), depth = Range(rng, 10, 12), floors = 2, seed = rng.Next() };
+			}
 			if (t < 0.85)
+			{
 				return new Buildings.Building { form = Form.TerraceRow, purpose = Purpose.Homes, length = Range(rng, 22, 32), depth = 10.5f, floors = 2 + rng.Next(2), units = 3 + rng.Next(3), seed = rng.Next() };
+			}
 			if (t < 0.93 && band != ClimateBand.Tropical)
+			{
 				return new Buildings.Building { form = Form.Farmhouse, purpose = Purpose.Homes, length = 12, depth = 8, floors = 2, seed = rng.Next() };
+			}
 			return new Buildings.Building { form = Form.Greenhouse, purpose = Purpose.Work, length = 12, depth = 7.5f, floors = 1, seed = rng.Next() };
 		}
 
@@ -474,10 +574,13 @@ namespace HumbleAbode
 
 		private static int CountHomes(SettlementPatch p)
 		{
-			var n = 0;
-			foreach (var lot in p.lots)
+			int n = 0;
+			foreach (SettlementLot lot in p.lots)
 			{
-				if (IsHome(lot.building)) n++;
+				if (IsHome(lot.building))
+				{
+					n++;
+				}
 			}
 
 			return n;
@@ -489,12 +592,15 @@ namespace HumbleAbode
 		/// Add a way, trimmed to its longest run on dry land inside the patch's own ground
 		private static void AddWay(SettlementPatch p, List<Vector2> line, float halfWidth, bool main, float sea)
 		{
-			var inner = p.ground.Inner;
+			Rect inner = p.ground.Inner;
 			int bestStart = 0, bestLength = 0, start = -1;
-			for (var k = 0; k <= line.Count; k++)
+			for (int k = 0; k <= line.Count; k++)
 			{
-				var ok = k < line.Count && inner.Contains(line[k]) && p.ground.TrueHeight(line[k].x, line[k].y) > sea + 1.5f;
-				if (ok && start < 0) start = k;
+				bool ok = k < line.Count && inner.Contains(line[k]) && p.ground.TrueHeight(line[k].x, line[k].y) > sea + 1.5f;
+				if (ok && start < 0)
+				{
+					start = k;
+				}
 				if (!ok && start >= 0)
 				{
 					if (k - start > bestLength)
@@ -507,7 +613,10 @@ namespace HumbleAbode
 				}
 			}
 
-			if (bestLength < 3) return;
+			if (bestLength < 3)
+			{
+				return;
+			}
 			p.ways.Add(new SettlementWay { line = line.GetRange(bestStart, bestLength), halfWidth = halfWidth, main = main });
 		}
 
@@ -515,22 +624,34 @@ namespace HumbleAbode
 		private static void FillAlong(SettlementPatch p, LandUseMap map, HashSet<int> built, float sea, SettlementWay way, System.Random rng,
 			float setback, Vector2 gap, int max, System.Func<System.Random, Buildings.Building> pick, bool bothSides)
 		{
-			var length = 0f;
-			for (var k = 0; k < way.line.Count - 1; k++) length += (way.line[k + 1] - way.line[k]).magnitude;
-			foreach (var side in bothSides ? new[] { 1f, -1f } : new[] { 1f })
+			float length = 0f;
+			for (int k = 0; k < way.line.Count - 1; k++)
 			{
-				var s = Range(rng, 2, 12);
+				length += (way.line[k + 1] - way.line[k]).magnitude;
+			}
+			foreach (float side in bothSides ? new[] { 1f, -1f } : new[] { 1f })
+			{
+				float s = Range(rng, 2, 12);
 				while (s < length && CountHomes(p) < max)
 				{
-					var b = pick(rng);
-					var mid = s + b.length / 2;
-					if (mid > length - 2) break;
-					At(way.line, mid, out var point, out var tangent);
-					var normal = new Vector2(-tangent.y, tangent.x) * side;
-					var centre = point + normal * (way.halfWidth + setback + b.depth / 2);
-					var garden = b.purpose == Purpose.Homes ? Range(rng, 6, 14) : 3;
-					if (TryLot(p, map, built, sea, centre, -normal, garden, b)) s += b.length + Range(rng, gap.x, gap.y);
-					else s += 5;
+					Buildings.Building b = pick(rng);
+					float mid = s + b.length / 2;
+					if (mid > length - 2)
+					{
+						break;
+					}
+					At(way.line, mid, out Vector2 point, out Vector2 tangent);
+					Vector2 normal = new Vector2(-tangent.y, tangent.x) * side;
+					Vector2 centre = point + normal * (way.halfWidth + setback + b.depth / 2);
+					float garden = b.purpose == Purpose.Homes ? Range(rng, 6, 14) : 3;
+					if (TryLot(p, map, built, sea, centre, -normal, garden, b))
+					{
+						s += b.length + Range(rng, gap.x, gap.y);
+					}
+					else
+					{
+						s += 5;
+					}
 				}
 			}
 		}
@@ -538,9 +659,9 @@ namespace HumbleAbode
 		/// A point and the direction along a polyline, at a distance along it
 		public static void At(List<Vector2> line, float distance, out Vector2 point, out Vector2 tangent)
 		{
-			for (var k = 0; k < line.Count - 1; k++)
+			for (int k = 0; k < line.Count - 1; k++)
 			{
-				var segment = (line[k + 1] - line[k]).magnitude;
+				float segment = (line[k + 1] - line[k]).magnitude;
 				if (distance <= segment || k == line.Count - 2)
 				{
 					tangent = (line[k + 1] - line[k]) / Mathf.Max(1e-4f, segment);
@@ -563,63 +684,81 @@ namespace HumbleAbode
 		private static bool TryLot(SettlementPatch p, LandUseMap map, HashSet<int> built, float sea, Vector2 centre, Vector2 front,
 			float garden, Buildings.Building b, bool inSquare = false)
 		{
-			var lot = new SettlementLot { centre = centre, front = front.normalized, half = new Vector2(b.length / 2, b.depth / 2), garden = garden, building = b };
-			lot.LotRect(out var lc, out var lh);
-			var side = lot.Side;
-			var inner = p.ground.Inner;
+			SettlementLot lot = new SettlementLot { centre = centre, front = front.normalized, half = new Vector2(b.length / 2, b.depth / 2), garden = garden, building = b };
+			lot.LotRect(out Vector2 lc, out Vector2 lh);
+			Vector2 side = lot.Side;
+			Rect inner = p.ground.Inner;
 
 			// Inside the patch's own ground
-			for (var i = -1; i <= 1; i += 2)
+			for (int i = -1; i <= 1; i += 2)
 			{
-				for (var j = -1; j <= 1; j += 2)
+				for (int j = -1; j <= 1; j += 2)
 				{
-					if (!inner.Contains(lc + side * (lh.x * i) + lot.front * (lh.y * j))) return false;
+					if (!inner.Contains(lc + side * (lh.x * i) + lot.front * (lh.y * j)))
+					{
+						return false;
+					}
 				}
 			}
 
 			// In a built region of the settlement
-			if (!built.Contains(map.RegionAt(p.frame.Direction(centre.x, centre.y)))) return false;
+			if (!built.Contains(map.RegionAt(p.frame.Direction(centre.x, centre.y))))
+			{
+				return false;
+			}
 
 			// Dry, gentle ground under the footprint (with a metre round it)
 			float min = float.MaxValue, max = float.MinValue;
-			for (var i = -2; i <= 2; i++)
+			for (int i = -2; i <= 2; i++)
 			{
-				for (var j = -2; j <= 2; j++)
+				for (int j = -2; j <= 2; j++)
 				{
-					var q = centre + side * ((lot.half.x + 1) * i / 2f) + lot.front * ((lot.half.y + 1) * j / 2f);
-					var h = p.ground.TrueHeight(q.x, q.y);
+					Vector2 q = centre + side * ((lot.half.x + 1) * i / 2f) + lot.front * ((lot.half.y + 1) * j / 2f);
+					float h = p.ground.TrueHeight(q.x, q.y);
 					min = Mathf.Min(min, h);
 					max = Mathf.Max(max, h);
 				}
 			}
 
-			if (min < sea + AboveSea || max - min > MaxRise) return false;
+			if (min < sea + AboveSea || max - min > MaxRise)
+			{
+				return false;
+			}
 
 			// Clear of the other plots
-			foreach (var other in p.lots)
+			foreach (SettlementLot other in p.lots)
 			{
-				other.LotRect(out var oc, out var oh);
-				if (Overlap(lc, lot.front, lh, oc, other.front, oh)) return false;
+				other.LotRect(out Vector2 oc, out Vector2 oh);
+				if (Overlap(lc, lot.front, lh, oc, other.front, oh))
+				{
+					return false;
+				}
 			}
 
 			// Clear of the ways (their full width and a metre and a half) and of the square (unless it belongs there)
-			foreach (var way in p.ways)
+			foreach (SettlementWay way in p.ways)
 			{
-				var reach = way.halfWidth + 1.5f;
-				for (var k = 0; k < way.line.Count - 1; k++)
+				float reach = way.halfWidth + 1.5f;
+				for (int k = 0; k < way.line.Count - 1; k++)
 				{
-					var a = way.line[k];
-					var ab = way.line[k + 1] - a;
-					var n = Mathf.Max(1, Mathf.CeilToInt(ab.magnitude / 1.5f));
-					for (var m = 0; m <= n; m++)
+					Vector2 a = way.line[k];
+					Vector2 ab = way.line[k + 1] - a;
+					int n = Mathf.Max(1, Mathf.CeilToInt(ab.magnitude / 1.5f));
+					for (int m = 0; m <= n; m++)
 					{
-						var d = a + ab * (m / (float)n) - centre;
-						if (Mathf.Abs(Vector2.Dot(d, side)) < lot.half.x + reach && Mathf.Abs(Vector2.Dot(d, lot.front)) < lot.half.y + reach) return false;
+						Vector2 d = a + ab * (m / (float)n) - centre;
+						if (Mathf.Abs(Vector2.Dot(d, side)) < lot.half.x + reach && Mathf.Abs(Vector2.Dot(d, lot.front)) < lot.half.y + reach)
+						{
+							return false;
+						}
 					}
 				}
 			}
 
-			if (p.hasSquare && !inSquare && Overlap(lc, lot.front, lh, p.squareCentre, Vector2.up, p.squareHalf + Vector2.one * 2)) return false;
+			if (p.hasSquare && !inSquare && Overlap(lc, lot.front, lh, p.squareCentre, Vector2.up, p.squareHalf + Vector2.one * 2))
+			{
+				return false;
+			}
 
 			p.lots.Add(lot);
 			return true;
@@ -630,14 +769,17 @@ namespace HumbleAbode
 		{
 			fa = fa.normalized;
 			fb = fb.normalized;
-			var sa = new Vector2(fa.y, -fa.x);
-			var sb = new Vector2(fb.y, -fb.x);
-			var d = cb - ca;
-			foreach (var axis in new[] { sa, fa, sb, fb })
+			Vector2 sa = new Vector2(fa.y, -fa.x);
+			Vector2 sb = new Vector2(fb.y, -fb.x);
+			Vector2 d = cb - ca;
+			foreach (Vector2 axis in new[] { sa, fa, sb, fb })
 			{
-				var ra = ha.x * Mathf.Abs(Vector2.Dot(sa, axis)) + ha.y * Mathf.Abs(Vector2.Dot(fa, axis));
-				var rb = hb.x * Mathf.Abs(Vector2.Dot(sb, axis)) + hb.y * Mathf.Abs(Vector2.Dot(fb, axis));
-				if (Mathf.Abs(Vector2.Dot(d, axis)) > ra + rb) return false;
+				float ra = ha.x * Mathf.Abs(Vector2.Dot(sa, axis)) + ha.y * Mathf.Abs(Vector2.Dot(fa, axis));
+				float rb = hb.x * Mathf.Abs(Vector2.Dot(sb, axis)) + hb.y * Mathf.Abs(Vector2.Dot(fb, axis));
+				if (Mathf.Abs(Vector2.Dot(d, axis)) > ra + rb)
+				{
+					return false;
+				}
 			}
 
 			return true;
@@ -649,29 +791,38 @@ namespace HumbleAbode
 		/// Lamps along the main ways every so far (all dark but a running few, which keep a real light)
 		private static void Lamps(SettlementPatch p, System.Random rng, float spacing, int running)
 		{
-			var lamps = new List<int>();
-			foreach (var way in p.ways)
+			List<int> lamps = new List<int>();
+			foreach (SettlementWay way in p.ways)
 			{
-				if (!way.main) continue;
-				var length = 0f;
-				for (var k = 0; k < way.line.Count - 1; k++) length += (way.line[k + 1] - way.line[k]).magnitude;
-				var n = 0;
-				for (var s = spacing / 2; s < length; s += spacing)
+				if (!way.main)
 				{
-					At(way.line, s, out var point, out var tangent);
-					var side = n++ % 2 == 0 ? 1f : -1f;
-					var normal = new Vector2(-tangent.y, tangent.x) * side;
-					var at = point + normal * (way.halfWidth + 0.8f);
-					if (Blocked(p, at, 1)) continue;
+					continue;
+				}
+				float length = 0f;
+				for (int k = 0; k < way.line.Count - 1; k++)
+				{
+					length += (way.line[k + 1] - way.line[k]).magnitude;
+				}
+				int n = 0;
+				for (float s = spacing / 2; s < length; s += spacing)
+				{
+					At(way.line, s, out Vector2 point, out Vector2 tangent);
+					float side = n++ % 2 == 0 ? 1f : -1f;
+					Vector2 normal = new Vector2(-tangent.y, tangent.x) * side;
+					Vector2 at = point + normal * (way.halfWidth + 0.8f);
+					if (Blocked(p, at, 1))
+					{
+						continue;
+					}
 					lamps.Add(p.props.Count);
 					p.props.Add(new SettlementProp { kind = Props.Kind.Lamp, at = at, front = -normal, seed = rng.Next() });
 				}
 			}
 
-			for (var k = 0; k < running && lamps.Count > 0; k++)
+			for (int k = 0; k < running && lamps.Count > 0; k++)
 			{
-				var pick = rng.Next(lamps.Count);
-				var prop = p.props[lamps[pick]];
+				int pick = rng.Next(lamps.Count);
+				SettlementProp prop = p.props[lamps[pick]];
 				prop.running = true;
 				p.props[lamps[pick]] = prop;
 				lamps.RemoveAt(pick);
@@ -680,17 +831,20 @@ namespace HumbleAbode
 
 		private static void Benches(SettlementPatch p, Vector2 green, float upSide, System.Random rng)
 		{
-			foreach (var dx in new[] { -6f, 6f })
+			foreach (float dx in new[] { -6f, 6f })
 			{
-				var at = green + new Vector2(dx, upSide * 3.5f);
-				if (!Blocked(p, at, 1)) p.props.Add(new SettlementProp { kind = Props.Kind.Bench, at = at, front = new Vector2(0, -upSide), seed = rng.Next() });
+				Vector2 at = green + new Vector2(dx, upSide * 3.5f);
+				if (!Blocked(p, at, 1))
+				{
+					p.props.Add(new SettlementProp { kind = Props.Kind.Bench, at = at, front = new Vector2(0, -upSide), seed = rng.Next() });
+				}
 			}
 		}
 
 		private static void SquareBenches(SettlementPatch p, System.Random rng)
 		{
-			var h = p.squareHalf;
-			foreach (var (at, front) in new[]
+			Vector2 h = p.squareHalf;
+			foreach ((Vector2 at, Vector2 front) in new[]
 			         {
 				         (new Vector2(-h.x + 2, 0), Vector2.right), (new Vector2(h.x - 2, 0), Vector2.left),
 				         (new Vector2(-8, -h.y + 2), Vector2.up), (new Vector2(8, -h.y + 2), Vector2.up),
@@ -699,7 +853,7 @@ namespace HumbleAbode
 				p.props.Add(new SettlementProp { kind = Props.Kind.Bench, at = p.squareCentre + at, front = front, seed = rng.Next() });
 			}
 
-			foreach (var corner in new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(-1, 1), new Vector2(1, 1) })
+			foreach (Vector2 corner in new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(-1, 1), new Vector2(1, 1) })
 			{
 				p.props.Add(new SettlementProp { kind = Props.Kind.Planter, at = p.squareCentre + Vector2.Scale(corner, h - Vector2.one * 2), front = Vector2.up, seed = rng.Next() });
 			}
@@ -708,10 +862,13 @@ namespace HumbleAbode
 		/// Inside a plot's footprint (with a margin)
 		public static bool Blocked(SettlementPatch p, Vector2 at, float margin)
 		{
-			foreach (var lot in p.lots)
+			foreach (SettlementLot lot in p.lots)
 			{
-				var d = at - lot.centre;
-				if (Mathf.Abs(Vector2.Dot(d, lot.Side)) < lot.half.x + margin && Mathf.Abs(Vector2.Dot(d, lot.front)) < lot.half.y + margin) return true;
+				Vector2 d = at - lot.centre;
+				if (Mathf.Abs(Vector2.Dot(d, lot.Side)) < lot.half.x + margin && Mathf.Abs(Vector2.Dot(d, lot.front)) < lot.half.y + margin)
+				{
+					return true;
+				}
 			}
 
 			return false;

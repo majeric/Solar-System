@@ -11,7 +11,10 @@ namespace GeometryNodes.Editor
 		private static GraphBuilder.NodeRef WorldPoints(GraphBuilder b, params Vector3[] at)
 		{
 			var join = b.Node("Geometry/Join Geometry");
-			for (var i = 0; i < at.Length; i++) join.From(b.Node("Mesh/Points").Set("Position", at[i]), "Points", "Geometry " + (i + 1));
+			for (var i = 0; i < at.Length; i++)
+			{
+				join.From(b.Node("Mesh/Points").Set("Position", at[i]), "Points", "Geometry " + (i + 1));
+			}
 			return join;
 		}
 
@@ -155,7 +158,10 @@ namespace GeometryNodes.Editor
 				var pts = r.Geometry.Points;
 				Assert.AreEqual(10000, pts.Count);
 				var normal = Quaternion.Euler(0, 0, 10) * Vector3.up;
-				for (var i = 0; i < pts.Count; i++) Assert.AreEqual(0, Vector3.Dot(pts.Positions[i], normal), 1e-3f, "point " + i + " on the ground");
+				for (var i = 0; i < pts.Count; i++)
+				{
+					Assert.AreEqual(0, Vector3.Dot(pts.Positions[i], normal), 1e-3f, "point " + i + " on the ground");
+				}
 				Assert.Less(r.Milliseconds, 2000, "10k rays against 20k triangles took " + r.Milliseconds + " ms");
 			}
 			finally

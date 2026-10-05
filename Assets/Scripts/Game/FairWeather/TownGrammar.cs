@@ -1,13 +1,14 @@
 using System.Collections.Generic;
 using UnityEngine;
 using Form = FairWeather.Buildings.Form;
+using Random = System.Random;
 
 namespace FairWeather
 {
 	/// The building grammar (after CGA shape, Müller et al. 2006), in the station's solarpunk vocabulary: white,
-	/// curved, terraced, planted. Footprints from a small curved kit (superellipse, capsule, band, circle, vault) >
-	/// masses (tiers that shrink, drift back and turn a little: controlled asymmetry) > floors (a white slab edge
-	/// standing proud, a dark glazed band set in) > terraces and roofs (planted, with glass parapets) > crowns.
+	/// curved, terraced, planted. Footprints from a small curved kit (superellipse, capsule, band, circle, vault) &gt;
+	/// masses (tiers that shrink, drift back and turn a little: controlled asymmetry) &gt; floors (a white slab edge
+	/// standing proud, a dark glazed band set in) &gt; terraces and roofs (planted, with glass parapets) &gt; crowns.
 	/// The grammar also reports where plants belong on each building (Plantings), for the ecology to plant. Everything is built in the building's own frame (x along its front, y
 	/// towards its front, z up) and carried into Fair Weather's local space; the ring's curve over a building's
 	/// width is a few centimetres, taken up by its plinth.
@@ -55,7 +56,7 @@ namespace FairWeather
 
 		private Vector3 _origin, _x, _y, _z;
 
-		private System.Random _rng;
+		private Random _rng;
 
 		private int _faceSeed;
 
@@ -84,8 +85,11 @@ namespace FairWeather
 		/// Which window lights at night: a stable random per face
 		private float Lit()
 		{
-			var r = ((_faceSeed = _faceSeed * 1103515245 + 12345) >> 8 & 0xFFFF) / 65536f;
-			if (_dark) return 1;
+			float r = ((_faceSeed = _faceSeed * 1103515245 + 12345) >> 8 & 0xFFFF) / 65536f;
+			if (_dark)
+			{
+				return 1;
+			}
 			return r < _share ? r / _share * 0.49f : 0.51f + (r - _share) / Mathf.Max(1e-4f, 1 - _share) * 0.49f;
 		}
 
@@ -99,9 +103,9 @@ namespace FairWeather
 		/// greenhouses and domes all lit, warm (full-spectrum growing light). From its own random, so its shape doesn't change.
 		private void ChooseLight(Buildings.Building b)
 		{
-			var rng = new System.Random(b.seed ^ 0x5bd1e995);
-			var t = (float)rng.NextDouble();
-			var share = (float)rng.NextDouble();
+			Random rng = new Random(b.seed ^ 0x5bd1e995);
+			float t = (float)rng.NextDouble();
+			float share = (float)rng.NextDouble();
 			(float tint, float lit) choice = b.form switch
 			{
 				Form.Greenhouse or Form.Dome => (0.1f, 1.01f),
@@ -171,7 +175,10 @@ namespace FairWeather
 		/// Put the caller's frame in place of the ring's, when building in one
 		private void UseFrame()
 		{
-			if (!_framed) return;
+			if (!_framed)
+			{
+				return;
+			}
 			_origin = _frameOrigin;
 			_x = _frameX;
 			_y = _frameY;
@@ -180,28 +187,34 @@ namespace FairWeather
 
 		public void Build(Buildings.Building b)
 		{
-			var yaw = b.yaw * Mathf.Deg2Rad;
-			var along = RingSpace.Along(b.s);
+			float yaw = b.yaw * Mathf.Deg2Rad;
+			Vector3 along = RingSpace.Along(b.s);
 			_origin = RingSpace.ToLocal(b.s, b.a, b.ground);
 			_x = along * Mathf.Cos(yaw) + Vector3.up * Mathf.Sin(yaw);
 			_y = along * -Mathf.Sin(yaw) + Vector3.up * Mathf.Cos(yaw);
 			_z = RingSpace.Up(b.s);
 			UseFrame();
-			_rng = new System.Random(b.seed);
+			_rng = new Random(b.seed);
 			_faceSeed = b.seed;
 			_b = b;
 			_triangleStart = _kit.Triangles.Count;
 			ChooseLight(b);
-			var hx = b.length / 2;
-			var hy = b.depth / 2;
-			var tint = Color.Lerp(White, WarmWhite, Range(0, 1));
+			float hx = b.length / 2;
+			float hy = b.depth / 2;
+			Color tint = Color.Lerp(White, WarmWhite, Range(0, 1));
 
 			switch (b.form)
 			{
 				case Form.TerracedTower: TerracedTower(b, hx, hy, tint); break;
 				case Form.GlassTower:
-					if (_rng.NextDouble() < 0.75) DiscTower(b, hx, hy, tint);
-					else GlassTower(b, hx, hy);
+					if (_rng.NextDouble() < 0.75)
+					{
+						DiscTower(b, hx, hy, tint);
+					}
+					else
+					{
+						GlassTower(b, hx, hy);
+					}
 					break;
 				case Form.Needle: Needle(b); break;
 				case Form.Dome: Dome(b, hx, tint); break;
@@ -224,21 +237,24 @@ namespace FairWeather
 				case Form.Fountain: Fountain(hx); break;
 				case Form.CivicHall: CivicHall(b, hx, hy, tint); break;
 				case Form.School: School(b, hx, hy, tint); break;
-				case Form.Stand: Stand(b, hx, hy, tint); break;
-				case Form.Sculpture: Sculpture(b, hx); break;
+				case Form.Stand: Stand(hx, hy, tint); break;
+				case Form.Sculpture: Sculpture(hx); break;
 				case Form.Lookout: Lookout(b, hx); break;
 				case Form.Observatory: Observatory(b, hx); break;
 				case Form.Lab: Lab(b, hx, hy, tint); break;
 				case Form.Hatch: Hatch(hx); break;
 				case Form.Processor: Processor(b, hx); break;
 				case Form.Vent: Vent(b, hx, hy); break;
-				case Form.TransitEntrance: TransitEntrance(b, hx, hy); break;
-				case Form.Pylon: Pylon(b, hx, hy); break;
-				case Form.Monitor: Monitor(b); break;
+				case Form.TransitEntrance: TransitEntrance(hx, hy); break;
+				case Form.Pylon: Pylon(hx, hy); break;
+				case Form.Monitor: Monitor(); break;
 				case Form.Playground: Playground(hx, hy); break;
 			}
 
-			if (b.link) SkywalkLink(b);
+			if (b.link)
+			{
+				SkywalkLink(b);
+			}
 		}
 
 		// ---------------------------------------------------------------------------------------------------------
@@ -248,10 +264,10 @@ namespace FairWeather
 		public static List<Vector2> RoundedRect(float hx, float hy, float r, int segments = 3, float cx = 0, float cy = 0)
 		{
 			r = Mathf.Clamp(r, 0, Mathf.Min(hx, hy) - 0.01f);
-			var points = new List<Vector2>();
-			var corners = new[] { new Vector2(hx - r, hy - r), new Vector2(-hx + r, hy - r), new Vector2(-hx + r, -hy + r), new Vector2(hx - r, -hy + r) };
-			var signs = new[] { new Vector2(1, 1), new Vector2(-1, 1), new Vector2(-1, -1), new Vector2(1, -1) };
-			for (var c = 0; c < 4; c++)
+			List<Vector2> points = new List<Vector2>();
+			Vector2[] corners = new[] { new Vector2(hx - r, hy - r), new Vector2(-hx + r, hy - r), new Vector2(-hx + r, -hy + r), new Vector2(hx - r, -hy + r) };
+			Vector2[] signs = new[] { new Vector2(1, 1), new Vector2(-1, 1), new Vector2(-1, -1), new Vector2(1, -1) };
+			for (int c = 0; c < 4; c++)
 			{
 				if (segments <= 0 || r <= 0.01f)
 				{
@@ -259,10 +275,10 @@ namespace FairWeather
 					continue;
 				}
 
-				var start = c * 90f;
-				for (var k = 0; k <= segments; k++)
+				float start = c * 90f;
+				for (int k = 0; k <= segments; k++)
 				{
-					var angle = (start + 90f * k / segments) * Mathf.Deg2Rad;
+					float angle = (start + 90f * k / segments) * Mathf.Deg2Rad;
 					points.Add(new Vector2(cx, cy) + corners[c] + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * r);
 				}
 			}
@@ -272,10 +288,10 @@ namespace FairWeather
 
 		public static List<Vector2> Circle(float r, int n, float cx = 0, float cy = 0)
 		{
-			var points = new List<Vector2>();
-			for (var k = 0; k < n; k++)
+			List<Vector2> points = new List<Vector2>();
+			for (int k = 0; k < n; k++)
 			{
-				var angle = 2 * Mathf.PI * k / n;
+				float angle = 2 * Mathf.PI * k / n;
 				points.Add(new Vector2(cx + Mathf.Cos(angle) * r, cy + Mathf.Sin(angle) * r));
 			}
 
@@ -286,22 +302,22 @@ namespace FairWeather
 		/// reversed, so it can be capped as a strip
 		public static List<Vector2> Band(float hx, float depth, float sag, int n)
 		{
-			var outer = new List<Vector2>();
-			var inner = new List<Vector2>();
-			for (var k = 0; k <= n; k++)
+			List<Vector2> outer = new List<Vector2>();
+			List<Vector2> inner = new List<Vector2>();
+			for (int k = 0; k <= n; k++)
 			{
-				var x = -hx + 2 * hx * k / n;
-				var t = x / hx;
-				var y = sag * (1 - t * t) - sag / 2;
-				var slope = -2 * sag * t / hx;
-				var normal = new Vector2(-slope, 1).normalized;
+				float x = -hx + 2 * hx * k / n;
+				float t = x / hx;
+				float y = sag * (1 - t * t) - sag / 2;
+				float slope = -2 * sag * t / hx;
+				Vector2 normal = new Vector2(-slope, 1).normalized;
 				outer.Add(new Vector2(x, y) + normal * depth / 2);
 				inner.Add(new Vector2(x, y) - normal * depth / 2);
 			}
 
 			// Counter-clockwise: along the front from right to left, then back along the rear from left to right
 			outer.Reverse();
-			var band = new List<Vector2>(outer);
+			List<Vector2> band = new List<Vector2>(outer);
 			band.AddRange(inner);
 			return band;
 		}
@@ -309,18 +325,18 @@ namespace FairWeather
 		private static List<Vector2> Inset(List<Vector2> poly, float d)
 		{
 			// Move each point along its corner's bisector (fine for the gentle shapes here)
-			var n = poly.Count;
-			var result = new List<Vector2>(n);
-			for (var k = 0; k < n; k++)
+			int n = poly.Count;
+			List<Vector2> result = new List<Vector2>(n);
+			for (int k = 0; k < n; k++)
 			{
-				var prev = poly[(k - 1 + n) % n];
-				var next = poly[(k + 1) % n];
-				var e0 = (poly[k] - prev).normalized;
-				var e1 = (next - poly[k]).normalized;
-				var n0 = new Vector2(e0.y, -e0.x);
-				var n1 = new Vector2(e1.y, -e1.x);
-				var bisector = (n0 + n1).normalized;
-				var scale = 1 / Mathf.Max(0.4f, Vector2.Dot(bisector, n0));
+				Vector2 prev = poly[(k - 1 + n) % n];
+				Vector2 next = poly[(k + 1) % n];
+				Vector2 e0 = (poly[k] - prev).normalized;
+				Vector2 e1 = (next - poly[k]).normalized;
+				Vector2 n0 = new Vector2(e0.y, -e0.x);
+				Vector2 n1 = new Vector2(e1.y, -e1.x);
+				Vector2 bisector = (n0 + n1).normalized;
+				float scale = 1 / Mathf.Max(0.4f, Vector2.Dot(bisector, n0));
 				result.Add(poly[k] - bisector * d * scale);
 			}
 
@@ -334,21 +350,39 @@ namespace FairWeather
 		/// reversed) keeps the same points on both sides, so its cap still pairs them, and keeps both its ends.
 		private static List<Vector2> Coarse(List<Vector2> poly, bool strip)
 		{
-			var n = poly.Count;
-			if (n < 12) return poly;
-			var result = new List<Vector2>(n / 2 + 2);
+			int n = poly.Count;
+			if (n < 12)
+			{
+				return poly;
+			}
+			List<Vector2> result = new List<Vector2>(n / 2 + 2);
 			if (!strip)
 			{
-				for (var k = 0; k < n; k += 2) result.Add(poly[k]);
+				for (int k = 0; k < n; k += 2)
+				{
+					result.Add(poly[k]);
+				}
 				return result;
 			}
 
-			var half = n / 2;
-			var keep = new List<int>();
-			for (var k = 0; k < half; k += 2) keep.Add(k);
-			if (keep[^1] != half - 1) keep.Add(half - 1);
-			foreach (var k in keep) result.Add(poly[k]);
-			for (var i = keep.Count - 1; i >= 0; i--) result.Add(poly[n - 1 - keep[i]]);
+			int half = n / 2;
+			List<int> keep = new List<int>();
+			for (int k = 0; k < half; k += 2)
+			{
+				keep.Add(k);
+			}
+			if (keep[^1] != half - 1)
+			{
+				keep.Add(half - 1);
+			}
+			foreach (int k in keep)
+			{
+				result.Add(poly[k]);
+			}
+			for (int i = keep.Count - 1; i >= 0; i--)
+			{
+				result.Add(poly[n - 1 - keep[i]]);
+			}
 			return result;
 		}
 
@@ -363,28 +397,37 @@ namespace FairWeather
 				bottom = null;
 			}
 
-			var n = poly.Count;
-			for (var k = 0; k < n; k++)
+			int n = poly.Count;
+			for (int k = 0; k < n; k++)
 			{
-				var p0 = poly[k];
-				var p1 = poly[(k + 1) % n];
-				var edge = p1 - p0;
-				if (edge.sqrMagnitude < 1e-6f) continue;
-				var outward = Dir(new Vector2(edge.y, -edge.x));
+				Vector2 p0 = poly[k];
+				Vector2 p1 = poly[(k + 1) % n];
+				Vector2 edge = p1 - p0;
+				if (edge.sqrMagnitude < 1e-6f)
+				{
+					continue;
+				}
+				Vector3 outward = Dir(new Vector2(edge.y, -edge.x));
 				_kit.Quad(P(p0, z0), P(p1, z0), P(p1, z1), P(p0, z1), outward, wall, Lit());
 			}
 
-			if (top.HasValue) Cap(poly, z1, _z, top.Value, strip);
-			if (bottom.HasValue) Cap(poly, z0, -_z, bottom.Value, strip);
+			if (top.HasValue)
+			{
+				Cap(poly, z1, _z, top.Value, strip);
+			}
+			if (bottom.HasValue)
+			{
+				Cap(poly, z0, -_z, bottom.Value, strip);
+			}
 		}
 
 		private void Cap(List<Vector2> poly, float z, Vector3 facing, Color colour, bool strip)
 		{
-			var n = poly.Count;
+			int n = poly.Count;
 			if (strip)
 			{
-				var half = n / 2;
-				for (var k = 0; k < half - 1; k++)
+				int half = n / 2;
+				for (int k = 0; k < half - 1; k++)
 				{
 					_kit.Quad(P(poly[k], z), P(poly[k + 1], z), P(poly[n - 2 - k], z), P(poly[n - 1 - k], z), facing, colour);
 				}
@@ -392,10 +435,13 @@ namespace FairWeather
 				return;
 			}
 
-			var centre = Vector2.zero;
-			foreach (var p in poly) centre += p;
+			Vector2 centre = Vector2.zero;
+			foreach (Vector2 p in poly)
+			{
+				centre += p;
+			}
 			centre /= n;
-			for (var k = 0; k < n; k++)
+			for (int k = 0; k < n; k++)
 			{
 				_kit.Triangle(P(centre, z), P(poly[k], z), P(poly[(k + 1) % n], z), facing, colour);
 			}
@@ -411,8 +457,8 @@ namespace FairWeather
 				return;
 			}
 
-			var bevel = Mathf.Min(0.25f, thickness * 0.3f);
-			var soft = Mathf.Min(proud, 0.2f);
+			float bevel = Mathf.Min(0.25f, thickness * 0.3f);
+			float soft = Mathf.Min(proud, 0.2f);
 			Prism(Inset(poly, -proud + soft), z, z + bevel, colour, null, bottom ? colour : null, strip);
 			Prism(Inset(poly, -proud), z + bevel, z + thickness - bevel, colour, null, null, strip);
 			Prism(Inset(poly, -proud + soft), z + thickness - bevel, z + thickness, colour, colour, null, strip);
@@ -429,30 +475,33 @@ namespace FairWeather
 				spandrel = 0;
 			}
 
-			var outer = Inset(poly, -proud);
-			var wall = Inset(poly, 0.05f);
-			var inner = Inset(poly, 0.2f);
+			List<Vector2> outer = Inset(poly, -proud);
+			List<Vector2> wall = Inset(poly, 0.05f);
+			List<Vector2> inner = Inset(poly, 0.2f);
 			if (Far)
 			{
 				// Each floor: the slab and its spandrel as one white band standing proud, then the glass (the
 				// balconies' glass railings left out)
-				for (var f = 0; f < floors; f++)
+				for (int f = 0; f < floors; f++)
 				{
-					var z = z0 + f * Buildings.FloorHeight;
+					float z = z0 + f * Buildings.FloorHeight;
 					Prism(outer, z, z + slabDepth + spandrel, slab, slab, null, strip);
 					Prism(inner, z + slabDepth + spandrel, z + Buildings.FloorHeight, glass, null, null, strip);
 				}
 
-				var top = z0 + floors * Buildings.FloorHeight;
+				float top = z0 + floors * Buildings.FloorHeight;
 				Prism(outer, top, top + slabDepth, slab, slab, null, strip);
 				return;
 			}
 
-			for (var f = 0; f < floors; f++)
+			for (int f = 0; f < floors; f++)
 			{
-				var z = z0 + f * Buildings.FloorHeight;
+				float z = z0 + f * Buildings.FloorHeight;
 				Rim(poly, z, slabDepth, proud, slab, f == 0, strip);
-				if (spandrel > 0) Prism(wall, z + slabDepth, z + slabDepth + spandrel, slab);
+				if (spandrel > 0)
+				{
+					Prism(wall, z + slabDepth, z + slabDepth + spandrel, slab);
+				}
 				if (balconies)
 				{
 					_dark = true;
@@ -462,46 +511,61 @@ namespace FairWeather
 				Prism(inner, z + slabDepth + spandrel, z + Buildings.FloorHeight, glass);
 			}
 
-			var roof = z0 + floors * Buildings.FloorHeight;
+			float roof = z0 + floors * Buildings.FloorHeight;
 			Rim(poly, roof, slabDepth, proud, slab, false, strip);
 		}
 
 		/// A roof garden: a tray of green inside a white parapet, with a hedge or two
 		private void RoofGarden(List<Vector2> poly, float z, Color parapet, bool strip = false)
 		{
-			var inner = Inset(poly, 0.4f);
+			List<Vector2> inner = Inset(poly, 0.4f);
 			Prism(inner, z, z + 0.25f, parapet, Garden, null, strip);
-			if (strip || poly.Count < 6) return;
-			var centre = Vector2.zero;
-			foreach (var p in poly) centre += p;
+			if (strip || poly.Count < 6)
+			{
+				return;
+			}
+			Vector2 centre = Vector2.zero;
+			foreach (Vector2 p in poly)
+			{
+				centre += p;
+			}
 			centre /= poly.Count;
-			var size = Mathf.Max(0.8f, (poly[0] - centre).magnitude * 0.25f);
+			float size = Mathf.Max(0.8f, (poly[0] - centre).magnitude * 0.25f);
 			Prism(RoundedRect(size, size * 0.5f, 0.2f, 1, centre.x, centre.y), z + 0.25f, z + 1.2f, Hedge, Hedge);
 		}
 
 		private void Plinth(Buildings.Building b, List<Vector2> poly)
 		{
-			var drop = b.ground - b.plinth;
-			if (drop < 0.05f) return;
-			Prism(Inset(poly, -0.4f), -drop - 0.3f, 0.05f, Stone, Far ? (Color?)null : Stone);
+			float drop = b.ground - b.plinth;
+			if (drop < 0.05f)
+			{
+				return;
+			}
+			Prism(Inset(poly, -0.4f), -drop - 0.3f, 0.05f, Stone, Far ? null : Stone);
 		}
 
 		private void Frustum(float r0, float r1, float z0, float z1, int n, Color colour, Color? top = null, float cx = 0, float cy = 0)
 		{
 			// Far: half the sides, and slender posts square
-			if (Far) n = Mathf.Max(r0, r1) < 0.3f ? Mathf.Min(n, 4) : n >= 12 ? n / 2 : n;
-			for (var k = 0; k < n; k++)
+			if (Far)
 			{
-				var a0 = 2 * Mathf.PI * k / n;
-				var a1 = 2 * Mathf.PI * (k + 1) / n;
-				var d0 = new Vector2(Mathf.Cos(a0), Mathf.Sin(a0));
-				var d1 = new Vector2(Mathf.Cos(a1), Mathf.Sin(a1));
-				var c = new Vector2(cx, cy);
-				var outward = Dir((d0 + d1) / 2) * (z1 - z0) + _z * (r0 - r1);
+				n = Mathf.Max(r0, r1) < 0.3f ? Mathf.Min(n, 4) : n >= 12 ? n / 2 : n;
+			}
+			for (int k = 0; k < n; k++)
+			{
+				float a0 = 2 * Mathf.PI * k / n;
+				float a1 = 2 * Mathf.PI * (k + 1) / n;
+				Vector2 d0 = new Vector2(Mathf.Cos(a0), Mathf.Sin(a0));
+				Vector2 d1 = new Vector2(Mathf.Cos(a1), Mathf.Sin(a1));
+				Vector2 c = new Vector2(cx, cy);
+				Vector3 outward = Dir((d0 + d1) / 2) * (z1 - z0) + _z * (r0 - r1);
 				_kit.Quad(P(c + d0 * r0, z0), P(c + d1 * r0, z0), P(c + d1 * r1, z1), P(c + d0 * r1, z1), outward, colour, Lit());
 			}
 
-			if (top.HasValue && r1 > 0.01f) Cap(Circle(r1, n, cx, cy), z1, _z, top.Value, false);
+			if (top.HasValue && r1 > 0.01f)
+			{
+				Cap(Circle(r1, n, cx, cy), z1, _z, top.Value, false);
+			}
 		}
 
 		/// A dome of flat facets (a geodesic look), radius r, rising h, from z0
@@ -513,25 +577,25 @@ namespace FairWeather
 				up = Mathf.Max(2, (up + 1) / 2);
 			}
 
-			for (var j = 0; j < up; j++)
+			for (int j = 0; j < up; j++)
 			{
-				var t0 = (float)j / up * Mathf.PI / 2;
-				var t1 = (float)(j + 1) / up * Mathf.PI / 2;
-				var r0 = r * Mathf.Cos(t0);
-				var r1 = r * Mathf.Cos(t1);
-				var z0j = z0 + h * Mathf.Sin(t0);
-				var z1j = z0 + h * Mathf.Sin(t1);
-				var offset = j % 2 == 0 ? 0 : 0.5f;
-				for (var k = 0; k < around; k++)
+				float t0 = (float)j / up * Mathf.PI / 2;
+				float t1 = (float)(j + 1) / up * Mathf.PI / 2;
+				float r0 = r * Mathf.Cos(t0);
+				float r1 = r * Mathf.Cos(t1);
+				float z0j = z0 + h * Mathf.Sin(t0);
+				float z1j = z0 + h * Mathf.Sin(t1);
+				float offset = j % 2 == 0 ? 0 : 0.5f;
+				for (int k = 0; k < around; k++)
 				{
-					var a0 = 2 * Mathf.PI * (k + offset) / around;
-					var a1 = 2 * Mathf.PI * (k + 1 + offset) / around;
-					var c = new Vector2(cx, cy);
-					var d0 = new Vector2(Mathf.Cos(a0), Mathf.Sin(a0));
-					var d1 = new Vector2(Mathf.Cos(a1), Mathf.Sin(a1));
-					var outward = Dir((d0 + d1) / 2) * Mathf.Cos((t0 + t1) / 2) + _z * Mathf.Sin((t0 + t1) / 2);
-					var glass = facet.a < 0.5f;
-					var colour = glass ? facet : k % 4 == 0 || j == up - 1 && k % 2 == 0 ? rib : facet;
+					float a0 = 2 * Mathf.PI * (k + offset) / around;
+					float a1 = 2 * Mathf.PI * (k + 1 + offset) / around;
+					Vector2 c = new Vector2(cx, cy);
+					Vector2 d0 = new Vector2(Mathf.Cos(a0), Mathf.Sin(a0));
+					Vector2 d1 = new Vector2(Mathf.Cos(a1), Mathf.Sin(a1));
+					Vector3 outward = Dir((d0 + d1) / 2) * Mathf.Cos((t0 + t1) / 2) + _z * Mathf.Sin((t0 + t1) / 2);
+					bool glass = facet.a < 0.5f;
+					Color colour = glass ? facet : k % 4 == 0 || j == up - 1 && k % 2 == 0 ? rib : facet;
 					if (r1 < 0.05f)
 					{
 						_kit.Triangle(P(c + d0 * r0, z0j), P(c + d1 * r0, z0j), P(c, z1j), outward, colour, Lit());
@@ -546,7 +610,10 @@ namespace FairWeather
 					{
 						Rib(P(c + d0 * r0, z0j), P(c + d1 * r0, z0j), outward, rib);
 						Rib(P(c + d0 * r0, z0j), r1 < 0.05f ? P(c, z1j) : P(c + d0 * r1, z1j), outward, rib);
-						if (r1 < 0.05f) Rib(P(c + d1 * r0, z0j), P(c, z1j), outward, rib);
+						if (r1 < 0.05f)
+						{
+							Rib(P(c + d1 * r0, z0j), P(c, z1j), outward, rib);
+						}
 					}
 				}
 			}
@@ -559,17 +626,17 @@ namespace FairWeather
 		/// moved to (cx, cy)
 		public static List<Vector2> Superellipse(float hx, float hy, float n, int segments, float cx = 0, float cy = 0, float rot = 0)
 		{
-			var points = new List<Vector2>(segments);
-			var turn = rot * Mathf.Deg2Rad;
-			var cos = Mathf.Cos(turn);
-			var sin = Mathf.Sin(turn);
-			for (var k = 0; k < segments; k++)
+			List<Vector2> points = new List<Vector2>(segments);
+			float turn = rot * Mathf.Deg2Rad;
+			float cos = Mathf.Cos(turn);
+			float sin = Mathf.Sin(turn);
+			for (int k = 0; k < segments; k++)
 			{
-				var t = 2 * Mathf.PI * k / segments;
-				var c = Mathf.Cos(t);
-				var s = Mathf.Sin(t);
-				var x = hx * Mathf.Sign(c) * Mathf.Pow(Mathf.Abs(c), 2 / n);
-				var y = hy * Mathf.Sign(s) * Mathf.Pow(Mathf.Abs(s), 2 / n);
+				float t = 2 * Mathf.PI * k / segments;
+				float c = Mathf.Cos(t);
+				float s = Mathf.Sin(t);
+				float x = hx * Mathf.Sign(c) * Mathf.Pow(Mathf.Abs(c), 2 / n);
+				float y = hy * Mathf.Sign(s) * Mathf.Pow(Mathf.Abs(s), 2 / n);
 				points.Add(new Vector2(cx + x * cos - y * sin, cy + x * sin + y * cos));
 			}
 
@@ -579,22 +646,22 @@ namespace FairWeather
 		/// A capsule: straight sides and round ends, long along x
 		public static List<Vector2> Capsule(float hx, float hy, int segments, float cx = 0, float cy = 0, float rot = 0)
 		{
-			var r = Mathf.Min(hx, hy);
-			var straight = hx - r;
-			var points = new List<Vector2>();
-			var turn = rot * Mathf.Deg2Rad;
-			var cos = Mathf.Cos(turn);
-			var sin = Mathf.Sin(turn);
+			float r = Mathf.Min(hx, hy);
+			float straight = hx - r;
+			List<Vector2> points = new List<Vector2>();
+			float turn = rot * Mathf.Deg2Rad;
+			float cos = Mathf.Cos(turn);
+			float sin = Mathf.Sin(turn);
 			void Add(float x, float y) => points.Add(new Vector2(cx + x * cos - y * sin, cy + x * sin + y * cos));
-			for (var k = 0; k <= segments; k++)
+			for (int k = 0; k <= segments; k++)
 			{
-				var t = -Mathf.PI / 2 + Mathf.PI * k / segments;
+				float t = -Mathf.PI / 2 + Mathf.PI * k / segments;
 				Add(straight + Mathf.Cos(t) * r, Mathf.Sin(t) * r);
 			}
 
-			for (var k = 0; k <= segments; k++)
+			for (int k = 0; k <= segments; k++)
 			{
-				var t = Mathf.PI / 2 + Mathf.PI * k / segments;
+				float t = Mathf.PI / 2 + Mathf.PI * k / segments;
 				Add(-straight + Mathf.Cos(t) * r, Mathf.Sin(t) * r);
 			}
 
@@ -603,15 +670,18 @@ namespace FairWeather
 
 		private static List<Vector2> Offset(List<Vector2> poly, float dx, float dy)
 		{
-			var result = new List<Vector2>(poly.Count);
-			foreach (var p in poly) result.Add(new Vector2(p.x + dx, p.y + dy));
+			List<Vector2> result = new List<Vector2>(poly.Count);
+			foreach (Vector2 p in poly)
+			{
+				result.Add(new Vector2(p.x + dx, p.y + dy));
+			}
 			return result;
 		}
 
 		/// Whether a point is inside a polygon (even-odd)
 		private static bool Inside(List<Vector2> poly, Vector2 p)
 		{
-			var inside = false;
+			bool inside = false;
 			for (int i = 0, j = poly.Count - 1; i < poly.Count; j = i++)
 			{
 				if ((poly[i].y > p.y) != (poly[j].y > p.y) &&
@@ -629,32 +699,44 @@ namespace FairWeather
 			float cx = 0, float cy = 0)
 		{
 			// Far: half the segments, the outside only, no ribs
-			if (Far) segments = Mathf.Max(4, segments / 2);
-			for (var k = 0; k < segments; k++)
+			if (Far)
 			{
-				var t0 = Mathf.PI * k / segments;
-				var t1 = Mathf.PI * (k + 1) / segments;
-				var x0 = cx - hx * Mathf.Cos(t0);
-				var x1 = cx - hx * Mathf.Cos(t1);
-				var z0k = z0 + rise * Mathf.Sin(t0);
-				var z1k = z0 + rise * Mathf.Sin(t1);
-				var outward = _x * -Mathf.Cos((t0 + t1) / 2) * rise + _z * Mathf.Sin((t0 + t1) / 2) * hx;
+				segments = Mathf.Max(4, segments / 2);
+			}
+			for (int k = 0; k < segments; k++)
+			{
+				float t0 = Mathf.PI * k / segments;
+				float t1 = Mathf.PI * (k + 1) / segments;
+				float x0 = cx - hx * Mathf.Cos(t0);
+				float x1 = cx - hx * Mathf.Cos(t1);
+				float z0k = z0 + rise * Mathf.Sin(t0);
+				float z1k = z0 + rise * Mathf.Sin(t1);
+				Vector3 outward = _x * -Mathf.Cos((t0 + t1) / 2) * rise + _z * Mathf.Sin((t0 + t1) / 2) * hx;
 				_kit.Quad(P(x0, cy - hy, z0k), P(x1, cy - hy, z1k), P(x1, cy + hy, z1k), P(x0, cy + hy, z0k), outward, shell, Lit());
-				if (!Far) _kit.Quad(P(x0, cy - hy, z0k), P(x1, cy - hy, z1k), P(x1, cy + hy, z1k), P(x0, cy + hy, z0k), -outward, shell, Lit());
+				if (!Far)
+				{
+					_kit.Quad(P(x0, cy - hy, z0k), P(x1, cy - hy, z1k), P(x1, cy + hy, z1k), P(x0, cy + hy, z0k), -outward, shell, Lit());
+				}
 				if (ends.HasValue)
 				{
 					_kit.Triangle(P(x0, cy + hy, z0k), P(x1, cy + hy, z1k), P(cx, cy + hy, z0), _y, ends.Value, Lit());
 					_kit.Triangle(P(x0, cy - hy, z0k), P(x1, cy - hy, z1k), P(cx, cy - hy, z0), -_y, ends.Value, Lit());
 				}
 
-				if (!ribs.HasValue || Far) continue;
+				if (!ribs.HasValue || Far)
+				{
+					continue;
+				}
 				// Along the vault's length at each segment's edge (the geometry's edges), and across it at intervals
 				Rib(P(x0, cy - hy, z0k), P(x0, cy + hy, z0k), outward, ribs.Value);
-				if (k == segments - 1) Rib(P(x1, cy - hy, z1k), P(x1, cy + hy, z1k), outward, ribs.Value);
-				var count = Mathf.Max(2, Mathf.RoundToInt(hy / 2.5f));
-				for (var r = 0; r <= count; r++)
+				if (k == segments - 1)
 				{
-					var y = cy - hy + 2 * hy * r / count;
+					Rib(P(x1, cy - hy, z1k), P(x1, cy + hy, z1k), outward, ribs.Value);
+				}
+				int count = Mathf.Max(2, Mathf.RoundToInt(hy / 2.5f));
+				for (int r = 0; r <= count; r++)
+				{
+					float y = cy - hy + 2 * hy * r / count;
 					_kit.Quad(P(x0 * 1.01f, y - 0.08f, z0k + 0.05f), P(x1 * 1.01f, y - 0.08f, z1k + 0.05f),
 						P(x1 * 1.01f, y + 0.08f, z1k + 0.05f), P(x0 * 1.01f, y + 0.08f, z0k + 0.05f), outward, ribs.Value);
 				}
@@ -664,11 +746,14 @@ namespace FairWeather
 		/// A slim white rib along an edge, standing just proud of the surface
 		private void Rib(Vector3 from, Vector3 to, Vector3 outward, Color colour, float width = 0.14f)
 		{
-			if (Far) return;
-			var n = outward.normalized;
-			var side = Vector3.Cross(to - from, n).normalized * width / 2;
-			var lift = n * 0.05f;
-			var dark = _dark;
+			if (Far)
+			{
+				return;
+			}
+			Vector3 n = outward.normalized;
+			Vector3 side = Vector3.Cross(to - from, n).normalized * width / 2;
+			Vector3 lift = n * 0.05f;
+			bool dark = _dark;
 			_dark = true;
 			_kit.Quad(from - side + lift, to - side + lift, to + side + lift, from + side + lift, n, colour, Lit());
 			_dark = dark;
@@ -681,17 +766,23 @@ namespace FairWeather
 		/// a glass door under a white frame and a small canopy
 		private void FrontDoor(List<Vector2> poly, float z0, float width = 1.8f)
 		{
-			var best = 0;
-			for (var k = 1; k < poly.Count; k++)
+			int best = 0;
+			for (int k = 1; k < poly.Count; k++)
 			{
-				if (poly[k].y > poly[best].y) best = k;
+				if (poly[k].y > poly[best].y)
+				{
+					best = k;
+				}
 			}
 
-			var prev = poly[(best - 1 + poly.Count) % poly.Count];
-			var next = poly[(best + 1) % poly.Count];
-			var tangent = (next - prev).normalized;
-			var normal = new Vector2(tangent.y, -tangent.x);
-			if (normal.y < 0) normal = -normal;
+			Vector2 prev = poly[(best - 1 + poly.Count) % poly.Count];
+			Vector2 next = poly[(best + 1) % poly.Count];
+			Vector2 tangent = (next - prev).normalized;
+			Vector2 normal = new Vector2(tangent.y, -tangent.x);
+			if (normal.y < 0)
+			{
+				normal = -normal;
+			}
 			Door(poly[best], normal, z0, width);
 		}
 
@@ -700,15 +791,15 @@ namespace FairWeather
 			// Report doors at the ground, so paths can be run to them
 			if (z0 < 1.2f && !_framed)
 			{
-				var door = RingSpace.FromLocal(P(at, 0));
-				var step = RingSpace.FromLocal(P(at + normal * 3, 0));
+				Vector3 door = RingSpace.FromLocal(P(at, 0));
+				Vector3 step = RingSpace.FromLocal(P(at + normal * 3, 0));
 				Doors.Add(new Vector4(RingSpace.Wrap(door.x), door.y, door.x + RingSpace.Delta(door.x, step.x), step.y));
 			}
 
-			var n = Dir(normal);
-			var t = Dir(new Vector2(-normal.y, normal.x));
-			var foot = P(at + normal * 0.12f, z0);
-			var dark = _dark;
+			Vector3 n = Dir(normal);
+			Vector3 t = Dir(new Vector2(-normal.y, normal.x));
+			Vector3 foot = P(at + normal * 0.12f, z0);
+			bool dark = _dark;
 			_dark = false;
 			_kit.Quad(foot - t * width / 2, foot + t * width / 2, foot + t * width / 2 + _z * height, foot - t * width / 2 + _z * height, n, DarkGlass, Lit());
 			if (Far)
@@ -745,14 +836,14 @@ namespace FairWeather
 		{
 			if (_framed)
 			{
-				var at = P(xy, z);
+				Vector3 at = P(xy, z);
 				FramedPlantings.Add(new Vector4(at.x, at.y, at.z, size));
 				return;
 			}
 
-			var yaw = _b.yaw * Mathf.Deg2Rad;
-			var ds = xy.x * Mathf.Cos(yaw) - xy.y * Mathf.Sin(yaw);
-			var da = xy.x * Mathf.Sin(yaw) + xy.y * Mathf.Cos(yaw);
+			float yaw = _b.yaw * Mathf.Deg2Rad;
+			float ds = xy.x * Mathf.Cos(yaw) - xy.y * Mathf.Sin(yaw);
+			float da = xy.x * Mathf.Sin(yaw) + xy.y * Mathf.Cos(yaw);
 			Plantings.Add(new Vector4(RingSpace.Wrap(_b.s + ds), _b.a + da, _b.ground + z, size));
 		}
 
@@ -760,13 +851,13 @@ namespace FairWeather
 		/// foot), inset from the outline. The ecology plants them, so the rim spills over as the terraces' edges do
 		private void PlantRim(List<Vector2> poly, float z, float inset, float spacing, float bigShare = 0.3f)
 		{
-			var edge = Inset(poly, inset);
-			var travelled = spacing * 0.5f;
-			for (var k = 0; k < edge.Count; k++)
+			List<Vector2> edge = Inset(poly, inset);
+			float travelled = spacing * 0.5f;
+			for (int k = 0; k < edge.Count; k++)
 			{
-				var p0 = edge[k];
-				var p1 = edge[(k + 1) % edge.Count];
-				var length = (p1 - p0).magnitude;
+				Vector2 p0 = edge[k];
+				Vector2 p1 = edge[(k + 1) % edge.Count];
+				float length = (p1 - p0).magnitude;
 				while (travelled < length)
 				{
 					Plant(Vector2.Lerp(p0, p1, travelled / length), z, _rng.NextDouble() < bigShare ? 2 : 1);
@@ -789,19 +880,22 @@ namespace FairWeather
 				_dark = false;
 			}
 
-			var edge = Inset(poly, 1.6f);
-			var travelled = spacing * 0.5f;
-			var big = true;
-			for (var k = 0; k < edge.Count; k++)
+			List<Vector2> edge = Inset(poly, 1.6f);
+			float travelled = spacing * 0.5f;
+			bool big = true;
+			for (int k = 0; k < edge.Count; k++)
 			{
-				var p0 = edge[k];
-				var p1 = edge[(k + 1) % edge.Count];
-				var length = (p1 - p0).magnitude;
+				Vector2 p0 = edge[k];
+				Vector2 p1 = edge[(k + 1) % edge.Count];
+				float length = (p1 - p0).magnitude;
 				while (travelled < length)
 				{
-					var p = Vector2.Lerp(p0, p1, travelled / length);
+					Vector2 p = Vector2.Lerp(p0, p1, travelled / length);
 					travelled += spacing;
-					if (above != null && (Inside(above, p) || Inside(Inset(above, -1.5f), p))) continue;
+					if (above != null && (Inside(above, p) || Inside(Inset(above, -1.5f), p)))
+					{
+						continue;
+					}
 					Plant(p, z + 0.3f, big ? 2 : 1);
 					big = _rng.NextDouble() < 0.7;
 				}

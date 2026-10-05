@@ -62,9 +62,17 @@ namespace Heliopause.GeometryNodes
 
 			var kept = new List<int>();
 			for (var i = 0; i < planted.Length; i++)
-				if (planted[i] >= 0) kept.Add(i);
+			{
+				if (planted[i] >= 0)
+				{
+					kept.Add(i);
+				}
+			}
 			var cloud = new PointCloud();
-			foreach (var i in kept) cloud.Positions.Add(positions[i]);
+			foreach (var i in kept)
+			{
+				cloud.Positions.Add(positions[i]);
+			}
 			cloud.Attrs.CopyFrom(attrs, kept);
 			var age = new float[kept.Count];
 			var normal = new Vector3[kept.Count];
@@ -89,13 +97,24 @@ namespace Heliopause.GeometryNodes
 		{
 			var n = cells.Length;
 			var planted = new int[n];
-			for (var i = 0; i < n; i++) planted[i] = -1;
+			for (var i = 0; i < n; i++)
+			{
+				planted[i] = -1;
+			}
 			rounds = 0;
 			cover = 0;
 			var fertile = new List<int>();
 			for (var i = 0; i < n; i++)
-				if (canGrow[i]) fertile.Add(i);
-			if (fertile.Count == 0) return planted;
+			{
+				if (canGrow[i])
+				{
+					fertile.Add(i);
+				}
+			}
+			if (fertile.Count == 0)
+			{
+				return planted;
+			}
 
 			// The first trees: the fertile cells that draw the lowest numbers
 			fertile.Sort((a, b) => GeoRandom.Value(a, seed, 1).CompareTo(GeoRandom.Value(b, seed, 1)));
@@ -114,7 +133,10 @@ namespace Heliopause.GeometryNodes
 			for (var round = 1; round <= maxRounds; round++)
 			{
 				cover = trees / (float)fertile.Count;
-				if (cover >= targetCover) break;
+				if (cover >= targetCover)
+				{
+					break;
+				}
 				rounds = round;
 				// Decay, then sprouting: the chance is the seed lying in the cell
 				foreach (var i in fertile)
@@ -130,8 +152,14 @@ namespace Heliopause.GeometryNodes
 				// Seeding: every tree drops seed on the cells within reach, less towards the edge
 				for (var i = 0; i < n; i++)
 				{
-					if (planted[i] < 0) continue;
-					foreach (var (j, weight) in near[i]) seeds[j] += seedStrength * weight;
+					if (planted[i] < 0)
+					{
+						continue;
+					}
+					foreach (var (j, weight) in near[i])
+					{
+						seeds[j] += seedStrength * weight;
+					}
 				}
 			}
 
@@ -147,7 +175,10 @@ namespace Heliopause.GeometryNodes
 			for (var i = 0; i < cells.Length; i++)
 			{
 				var b = Box(cells[i]);
-				if (!boxes.TryGetValue(b, out var list)) boxes[b] = list = new List<int>();
+				if (!boxes.TryGetValue(b, out var list))
+				{
+					boxes[b] = list = new List<int>();
+				}
 				list.Add(i);
 			}
 
@@ -157,15 +188,25 @@ namespace Heliopause.GeometryNodes
 				near[i] = new List<(int, float)>();
 				var b = Box(cells[i]);
 				for (var x = -1; x <= 1; x++)
-				for (var y = -1; y <= 1; y++)
-				for (var z = -1; z <= 1; z++)
 				{
-					if (!boxes.TryGetValue(b + new Vector3Int(x, y, z), out var list)) continue;
+					for (var y = -1; y <= 1; y++)
+				{
+					for (var z = -1; z <= 1; z++)
+				{
+					if (!boxes.TryGetValue(b + new Vector3Int(x, y, z), out var list))
+					{
+						continue;
+					}
 					foreach (var j in list)
 					{
 						var d = Vector3.Distance(cells[i], cells[j]) / radius;
-						if (d <= 1) near[i].Add((j, 1 - d));
+						if (d <= 1)
+						{
+							near[i].Add((j, 1 - d));
+						}
 					}
+				}
+				}
 				}
 			}
 

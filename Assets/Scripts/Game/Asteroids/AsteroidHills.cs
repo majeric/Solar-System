@@ -38,36 +38,39 @@ namespace Asteroids
 		public AsteroidHills(AsteroidBelt belt)
 		{
 			_belt = belt;
-			var settings = belt.settings;
-			var count = Mathf.Min(settings.hills, belt.Orbits.Length);
-			if (count <= 0 || !FindTemplate(settings.hillTemplate, out var template, out var layer))
+			AsteroidBeltSettings settings = belt.settings;
+			int count = Mathf.Min(settings.hills, belt.Orbits.Length);
+			if (count <= 0 || !FindTemplate(settings.hillTemplate, out CelestialBodySettings template, out int layer))
 			{
-				if (count > 0) Debug.LogWarning($"Asteroid belt: no body called '{settings.hillTemplate}' with generator settings to build the hills from; they stay ordinary rocks");
+				if (count > 0)
+				{
+					Debug.LogWarning($"Asteroid belt: no body called '{settings.hillTemplate}' with generator settings to build the hills from; they stay ordinary rocks");
+				}
 				_hills = new Hill[0];
 				return;
 			}
 
-			var endless = Object.FindFirstObjectByType<EndlessManager>();
-			var time = AsteroidBelt.SimTime;
-			var sun = belt.Sun;
+			EndlessManager endless = Object.FindFirstObjectByType<EndlessManager>();
+			double time = AsteroidBelt.SimTime;
+			CelestialBody sun = belt.Sun;
 			_hills = new Hill[count];
-			for (var i = 0; i < count; i++)
+			for (int i = 0; i < count; i++)
 			{
-				ref var orbit = ref belt.Orbits[i];
+				ref AsteroidOrbit orbit = ref belt.Orbits[i];
 
 				// Its own copy of the template's settings, with its own seed: the shape's seed moves its noise and lays out
 				// its craters, the shading's moves its colour patches, so each hill is a different lump. Copies, so
 				// nothing is ever written back into Tumbling Bean's assets (making the craters rewrites the shape's list)
-				var seed = settings.seed * 131 + i * 7919 + 17;
-				var shape = Object.Instantiate(template.shape);
+				int seed = settings.seed * 131 + i * 7919 + 17;
+				CelestialBodyShape shape = Object.Instantiate(template.shape);
 				shape.name = $"Belt hill {i + 1} shape";
 				shape.seed = seed;
 				shape.hideFlags = HideFlags.DontSave;
-				var shading = Object.Instantiate(template.shading);
+				CelestialBodyShading shading = Object.Instantiate(template.shading);
 				shading.name = $"Belt hill {i + 1} shading";
 				shading.seed = seed;
 				shading.hideFlags = HideFlags.DontSave;
-				var bodySettings = ScriptableObject.CreateInstance<CelestialBodySettings>();
+				CelestialBodySettings bodySettings = ScriptableObject.CreateInstance<CelestialBodySettings>();
 				bodySettings.name = $"Belt hill {i + 1}";
 				bodySettings.shape = shape;
 				bodySettings.shading = shading;
@@ -77,16 +80,16 @@ namespace Asteroids
 				_copies.Add(bodySettings);
 
 				// Built inactive, so nothing starts (the generator included) until it's where its orbit puts it
-				var go = new GameObject($"Belt hill {i + 1}");
+				GameObject go = new GameObject($"Belt hill {i + 1}");
 				go.SetActive(false);
 				go.layer = layer;
 				go.transform.SetParent(belt.transform, false);
-				var rigidbody = go.AddComponent<Rigidbody>();
+				Rigidbody rigidbody = go.AddComponent<Rigidbody>();
 				rigidbody.isKinematic = true;
 				rigidbody.useGravity = false;
 				rigidbody.interpolation = RigidbodyInterpolation.Interpolate;
 				rigidbody.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
-				var body = go.AddComponent<AsteroidProxy>();
+				AsteroidProxy body = go.AddComponent<AsteroidProxy>();
 				body.Index = i;
 				body.Rigidbody = rigidbody;
 				body.MeanRadius = orbit.radius;
@@ -94,22 +97,25 @@ namespace Asteroids
 				// As SolarSystemSpawner sets up a body's generator: a child scaled to the radius, whose meshes are
 				// about unit radius. It builds its meshes and its collider (a concave MeshCollider, which a kinematic
 				// body may carry) when it starts
-				var holder = new GameObject("Body Generator");
+				GameObject holder = new GameObject("Body Generator");
 				holder.layer = layer;
 				holder.transform.SetParent(go.transform, false);
 				holder.transform.localScale = Vector3.one * orbit.radius;
-				var generator = holder.AddComponent<CelestialBodyGenerator>();
+				CelestialBodyGenerator generator = holder.AddComponent<CelestialBodyGenerator>();
 				generator.resolutionSettings = settings.hillResolution;
 				generator.body = bodySettings;
 
-				orbit.State(time, out var position, out var velocity);
+				orbit.State(time, out Vector3d position, out Vector3d velocity);
 				go.transform.SetPositionAndRotation((sun.SimPosition + position).ToVector3(), orbit.Rotation(time));
 				body.Velocity = (sun.SimVelocity + velocity).ToVector3();
 				body.AngularVelocity = orbit.AngularVelocity;
 				go.SetActive(true);
 
 				// Moved with the floating origin like every other body
-				if (endless) endless.AddPhysicsObject(go.transform);
+				if (endless)
+				{
+					endless.AddPhysicsObject(go.transform);
+				}
 				belt.SetHidden(i, true);
 				_hills[i] = new Hill { index = i, body = body, generator = generator };
 			}
@@ -123,18 +129,30 @@ namespace Asteroids
 			template = null;
 			layer = 0;
 			CelestialBody found = null;
-			foreach (var body in NBodySimulation.Bodies)
+			foreach (CelestialBody body in NBodySimulation.Bodies)
 			{
-				if (body && body.bodyName == name) found = body;
+				if (body && body.bodyName == name)
+				{
+					found = body;
+				}
 			}
 
-			if (!found) return false;
-			var generator = found.GetComponentInChildren<CelestialBodyGenerator>(true);
-			if (generator && generator.body) template = generator.body;
+			if (!found)
+			{
+				return false;
+			}
+			CelestialBodyGenerator generator = found.GetComponentInChildren<CelestialBodyGenerator>(true);
+			if (generator && generator.body)
+			{
+				template = generator.body;
+			}
 			else
 			{
-				var placeholder = found.GetComponentInChildren<BodyPlaceholder>(true);
-				if (placeholder) template = placeholder.bodySettings;
+				BodyPlaceholder placeholder = found.GetComponentInChildren<BodyPlaceholder>(true);
+				if (placeholder)
+				{
+					template = placeholder.bodySettings;
+				}
 			}
 
 			layer = found.gameObject.layer;
@@ -145,19 +163,25 @@ namespace Asteroids
 		/// after the proxies, which find the ship and the astronaut for the hills' pull)
 		public void Step(double time, Vector3d sunPosition, Vector3d sunVelocity)
 		{
-			var orbits = _belt.Orbits;
-			foreach (var hill in _hills)
+			AsteroidOrbit[] orbits = _belt.Orbits;
+			foreach (Hill hill in _hills)
 			{
-				if (!hill.body) continue;
-				ref var orbit = ref orbits[hill.index];
-				orbit.State(time, out var position, out var velocity);
-				var world = (sunPosition + position).ToVector3();
-				var rigidbody = hill.body.Rigidbody;
+				if (!hill.body)
+				{
+					continue;
+				}
+				ref AsteroidOrbit orbit = ref orbits[hill.index];
+				orbit.State(time, out Vector3d position, out Vector3d velocity);
+				Vector3 world = (sunPosition + position).ToVector3();
+				Rigidbody rigidbody = hill.body.Rigidbody;
 				rigidbody.MovePosition(world);
 				rigidbody.MoveRotation(orbit.Rotation(time));
 				hill.body.Velocity = (sunVelocity + velocity).ToVector3();
 				hill.body.AngularVelocity = orbit.AngularVelocity;
-				if (!hill.measured) Measure(hill);
+				if (!hill.measured)
+				{
+					Measure(hill);
+				}
 				_belt.Proxies.Pull(world, hill.body.MeanRadius);
 			}
 		}
@@ -167,21 +191,24 @@ namespace Asteroids
 		/// average its radius for its pull
 		private void Measure(Hill hill)
 		{
-			var collider = hill.generator ? hill.generator.GetComponentInChildren<MeshCollider>() : null;
-			var mesh = collider ? collider.sharedMesh : null;
-			if (!mesh || mesh.vertexCount == 0) return;
-
-			var vertices = mesh.vertices;
-			var furthest = 0f;
-			var sum = 0.0;
-			foreach (var v in vertices)
+			MeshCollider collider = hill.generator ? hill.generator.GetComponentInChildren<MeshCollider>() : null;
+			Mesh mesh = collider ? collider.sharedMesh : null;
+			if (!mesh || mesh.vertexCount == 0)
 			{
-				var length = v.magnitude;
+				return;
+			}
+
+			Vector3[] vertices = mesh.vertices;
+			float furthest = 0f;
+			double sum = 0.0;
+			foreach (Vector3 v in vertices)
+			{
+				float length = v.magnitude;
 				furthest = Mathf.Max(furthest, length);
 				sum += length;
 			}
 
-			var scale = hill.generator.BodyScale;
+			float scale = hill.generator.BodyScale;
 			_belt.Orbits[hill.index].radius = furthest * scale;
 			hill.body.MeanRadius = (float)(sum / vertices.Length) * scale;
 			hill.measured = true;
@@ -191,15 +218,21 @@ namespace Asteroids
 		/// bodies (it only looks after CelestialBodies)
 		public void UpdateDetail(Camera cam)
 		{
-			if (!cam) return;
-			var camPosition = cam.transform.position;
-			var screen = 2 * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
-			foreach (var hill in _hills)
+			if (!cam)
 			{
-				if (!hill.generator) continue;
-				var radius = _belt.Orbits[hill.index].radius;
-				var distance = (hill.body.transform.position - camPosition).magnitude;
-				var height = distance <= radius ? 1 : 2 * radius / (distance * screen);
+				return;
+			}
+			Vector3 camPosition = cam.transform.position;
+			float screen = 2 * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+			foreach (Hill hill in _hills)
+			{
+				if (!hill.generator)
+				{
+					continue;
+				}
+				float radius = _belt.Orbits[hill.index].radius;
+				float distance = (hill.body.transform.position - camPosition).magnitude;
+				float height = distance <= radius ? 1 : 2 * radius / (distance * screen);
 				hill.generator.SetLOD(height > 0.5f ? 0 : height > 0.2f ? 1 : 2);
 			}
 		}
@@ -208,11 +241,20 @@ namespace Asteroids
 		/// meshes and buffers as they're destroyed, but may be destroyed after these, so the buffers are let go here too
 		public void Dispose()
 		{
-			foreach (var copy in _copies)
+			foreach (Object copy in _copies)
 			{
-				if (copy is CelestialBodyShape shape) shape.ReleaseBuffers();
-				else if (copy is CelestialBodyShading shading) shading.ReleaseBuffers();
-				if (copy) Object.Destroy(copy);
+				if (copy is CelestialBodyShape shape)
+				{
+					shape.ReleaseBuffers();
+				}
+				else if (copy is CelestialBodyShading shading)
+				{
+					shading.ReleaseBuffers();
+				}
+				if (copy)
+				{
+					Object.Destroy(copy);
+				}
 			}
 
 			_copies.Clear();

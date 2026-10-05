@@ -76,8 +76,14 @@ namespace GeometryNodes
 			var crown = cone ? Part(crownMesh, new Vector3(0.5f, 0.6f, 0.5f), new Vector3(0.85f, 0.8f, 0.85f))
 				: Part(crownMesh, new Vector3(0.5f, 0.64f, 0.5f), new Vector3(0.9f, 0.64f, 0.9f));
 			var green = b.Node("Mesh/Set Color").Set("Color", colour).From(crown, "Geometry", "Geometry").Label("Crown");
-			if (colourInput != null) green.FromInput(colourInput, "Color");
-			if (!trunk) return green;
+			if (colourInput != null)
+			{
+				green.FromInput(colourInput, "Color");
+			}
+			if (!trunk)
+			{
+				return green;
+			}
 			var stick = Part(b.Node("Mesh/Cylinder").Set("Vertices", 5).Set("Radius", 0.5f).Set("Depth", 1f), new Vector3(0.5f, 0.2f, 0.5f), new Vector3(0.08f, 0.4f, 0.08f));
 			var brown = b.Node("Mesh/Set Color").Set("Color", Bark).From(stick, "Geometry", "Geometry").Label("Trunk");
 			return b.Node("Geometry/Join Geometry").From(green, "Geometry", "Geometry 1").From(brown, "Geometry", "Geometry 2").Label("Stand-in");

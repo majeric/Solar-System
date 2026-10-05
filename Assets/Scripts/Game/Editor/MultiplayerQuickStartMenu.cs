@@ -1,6 +1,6 @@
 using UnityEditor;
 
-/// Tools > Multiplayer > Quick start: Frontend.QuickStart's switch (on by default)
+/// Tools &gt; Multiplayer &gt; Quick start: Frontend.QuickStart's switch (on by default)
 public static class MultiplayerQuickStartMenu
 {
 	private const string Item = "Tools/Multiplayer/Quick start";

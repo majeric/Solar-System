@@ -14,7 +14,10 @@ namespace GeometryNodes
 		public static float SignedArea(List<Vector2> p)
 		{
 			var a = 0f;
-			for (int i = 0, j = p.Count - 1; i < p.Count; j = i++) a += p[j].x * p[i].y - p[i].x * p[j].y;
+			for (int i = 0, j = p.Count - 1; i < p.Count; j = i++)
+			{
+				a += p[j].x * p[i].y - p[i].x * p[j].y;
+			}
 			return a * 0.5f;
 		}
 
@@ -29,7 +32,10 @@ namespace GeometryNodes
 				poly.Add(new Vector2(p.x, p.z));
 			}
 
-			if (SignedArea(poly) < 0) poly.Reverse();
+			if (SignedArea(poly) < 0)
+			{
+				poly.Reverse();
+			}
 			return poly;
 		}
 
@@ -46,12 +52,15 @@ namespace GeometryNodes
 			return m.AddFace(ids);
 		}
 
-		/// The part of the polygon where dot(n, p) <= d (Sutherland-Hodgman against one half-plane)
+		/// The part of the polygon where dot(n, p) &lt;= d (Sutherland-Hodgman against one half-plane)
 		public static List<Vector2> Clip(List<Vector2> poly, Vector2 n, float d)
 		{
 			var r = new List<Vector2>(poly.Count + 2);
 			var count = poly.Count;
-			if (count == 0) return r;
+			if (count == 0)
+			{
+				return r;
+			}
 			var prev = poly[count - 1];
 			var prevD = Vector2.Dot(n, prev) - d;
 			for (var i = 0; i < count; i++)
@@ -60,7 +69,10 @@ namespace GeometryNodes
 				var curD = Vector2.Dot(n, cur) - d;
 				if (curD <= 0)
 				{
-					if (prevD > 0 && curD < 0) r.Add(Vector2.Lerp(prev, cur, prevD / (prevD - curD)));
+					if (prevD > 0 && curD < 0)
+					{
+						r.Add(Vector2.Lerp(prev, cur, prevD / (prevD - curD)));
+					}
 					r.Add(cur);
 				}
 				else if (prevD < 0)
@@ -81,29 +93,47 @@ namespace GeometryNodes
 			var r = new List<Vector2>(poly.Count);
 			foreach (var p in poly)
 			{
-				if (r.Count > 0 && (r[r.Count - 1] - p).sqrMagnitude < eps * eps) continue;
+				if (r.Count > 0 && (r[r.Count - 1] - p).sqrMagnitude < eps * eps)
+				{
+					continue;
+				}
 				r.Add(p);
 			}
 
-			while (r.Count > 1 && (r[0] - r[r.Count - 1]).sqrMagnitude < eps * eps) r.RemoveAt(r.Count - 1);
-			if (r.Count < 3 || Mathf.Abs(SignedArea(r)) < eps) r.Clear();
+			while (r.Count > 1 && (r[0] - r[r.Count - 1]).sqrMagnitude < eps * eps)
+			{
+				r.RemoveAt(r.Count - 1);
+			}
+			if (r.Count < 3 || Mathf.Abs(SignedArea(r)) < eps)
+			{
+				r.Clear();
+			}
 			return r;
 		}
 
 		/// Shrinks a convex polygon (positive winding) by distance on every side, its edges moved inward
 		public static List<Vector2> Inset(List<Vector2> poly, float distance)
 		{
-			if (distance <= 0 || poly.Count < 3) return poly;
+			if (distance <= 0 || poly.Count < 3)
+			{
+				return poly;
+			}
 			var r = poly;
 			for (var i = 0; i < poly.Count; i++)
 			{
 				var a = poly[i];
 				var e = poly[(i + 1) % poly.Count] - a;
-				if (e.sqrMagnitude < 1e-12f) continue;
+				if (e.sqrMagnitude < 1e-12f)
+				{
+					continue;
+				}
 				// The outward normal of a positively wound polygon
 				var n = new Vector2(e.y, -e.x).normalized;
 				r = Clip(r, n, Vector2.Dot(n, a) - distance);
-				if (r.Count < 3) return new List<Vector2>();
+				if (r.Count < 3)
+				{
+					return new List<Vector2>();
+				}
 			}
 
 			return Clean(r);
@@ -114,7 +144,10 @@ namespace GeometryNodes
 		{
 			var p = new List<Vector2>(points);
 			p.Sort((a, b) => a.x != b.x ? a.x.CompareTo(b.x) : a.y.CompareTo(b.y));
-			if (p.Count < 3) return p;
+			if (p.Count < 3)
+			{
+				return p;
+			}
 			var hull = new List<Vector2>(p.Count + 1);
 			for (var pass = 0; pass < 2; pass++)
 			{
@@ -122,7 +155,10 @@ namespace GeometryNodes
 				for (var k = 0; k < p.Count; k++)
 				{
 					var q = pass == 0 ? p[k] : p[p.Count - 1 - k];
-					while (hull.Count >= start + 2 && Cross(hull[hull.Count - 2], hull[hull.Count - 1], q) <= 0) hull.RemoveAt(hull.Count - 1);
+					while (hull.Count >= start + 2 && Cross(hull[hull.Count - 2], hull[hull.Count - 1], q) <= 0)
+					{
+						hull.RemoveAt(hull.Count - 1);
+					}
 					hull.Add(q);
 				}
 
@@ -143,7 +179,10 @@ namespace GeometryNodes
 			{
 				var a = poly[i];
 				var b = poly[j];
-				if ((a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+				if ((a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x)
+				{
+					inside = !inside;
+				}
 			}
 
 			return inside;
@@ -168,7 +207,10 @@ namespace GeometryNodes
 			for (var i = 0; i < poly.Count; i++)
 			{
 				var d = poly[(i + 1) % poly.Count] - poly[i];
-				if (d.sqrMagnitude < 1e-12f) continue;
+				if (d.sqrMagnitude < 1e-12f)
+				{
+					continue;
+				}
 				d.Normalize();
 				var perp = new Vector2(-d.y, d.x);
 				float lo = float.MaxValue, hi = float.MinValue, lo2 = float.MaxValue, hi2 = float.MinValue;
@@ -183,7 +225,10 @@ namespace GeometryNodes
 				}
 
 				var area = (hi - lo) * (hi2 - lo2);
-				if (area >= best - 1e-6f) continue;
+				if (area >= best - 1e-6f)
+				{
+					continue;
+				}
 				best = area;
 				if (hi - lo >= hi2 - lo2)
 				{
@@ -206,9 +251,15 @@ namespace GeometryNodes
 		public static int[] RegionIds(MeshData m)
 		{
 			var a = m.FaceAttrs.Get(RegionAttribute);
-			if (a != null && a.Count == m.FaceCount) return (int[])a.Ints().Clone();
+			if (a != null && a.Count == m.FaceCount)
+			{
+				return (int[])a.Ints().Clone();
+			}
 			var r = new int[m.FaceCount];
-			for (var i = 0; i < r.Length; i++) r[i] = i;
+			for (var i = 0; i < r.Length; i++)
+			{
+				r[i] = i;
+			}
 			return r;
 		}
 	}
@@ -239,9 +290,11 @@ namespace GeometryNodes
 		public void Insert(int item, Vector2 lo, Vector2 hi)
 		{
 			for (var z = Z(lo.y); z <= Z(hi.y); z++)
-			for (var x = X(lo.x); x <= X(hi.x); x++)
+			{
+				for (var x = X(lo.x); x <= X(hi.x); x++)
 			{
 				(_cells[z * _nx + x] ??= new List<int>()).Add(item);
+			}
 			}
 		}
 
@@ -288,18 +341,30 @@ namespace GeometryNodes
 			}
 
 			_grid = new PlanGrid(min, max, m.FaceCount);
-			for (var f = 0; f < Polygons.Count; f++) _grid.Insert(f, _lo[f], _hi[f]);
+			for (var f = 0; f < Polygons.Count; f++)
+			{
+				_grid.Insert(f, _lo[f], _hi[f]);
+			}
 		}
 
 		/// The first face (by index) holding p, or -1
 		public int Find(Vector2 p)
 		{
 			var list = _grid?.At(p);
-			if (list == null) return -1;
+			if (list == null)
+			{
+				return -1;
+			}
 			foreach (var f in list)
 			{
-				if (p.x < _lo[f].x || p.y < _lo[f].y || p.x > _hi[f].x || p.y > _hi[f].y) continue;
-				if (RegionOps.Contains(Polygons[f], p)) return f;
+				if (p.x < _lo[f].x || p.y < _lo[f].y || p.x > _hi[f].x || p.y > _hi[f].y)
+				{
+					continue;
+				}
+				if (RegionOps.Contains(Polygons[f], p))
+				{
+					return f;
+				}
 			}
 
 			return -1;
@@ -325,7 +390,10 @@ namespace GeometryNodes
 		public void Build(float margin)
 		{
 			_margin = margin;
-			if (_a.Count == 0 || margin <= 0) return;
+			if (_a.Count == 0 || margin <= 0)
+			{
+				return;
+			}
 			var min = new Vector2(float.MaxValue, float.MaxValue);
 			var max = new Vector2(float.MinValue, float.MinValue);
 			var pad = new Vector2(margin, margin);
@@ -336,15 +404,27 @@ namespace GeometryNodes
 			}
 
 			_grid = new PlanGrid(min, max, _a.Count);
-			for (var i = 0; i < _a.Count; i++) _grid.Insert(i, Vector2.Min(_a[i], _b[i]) - pad, Vector2.Max(_a[i], _b[i]) + pad);
+			for (var i = 0; i < _a.Count; i++)
+			{
+				_grid.Insert(i, Vector2.Min(_a[i], _b[i]) - pad, Vector2.Max(_a[i], _b[i]) + pad);
+			}
 		}
 
 		public bool Near(Vector2 p)
 		{
 			var list = _grid?.At(p);
-			if (list == null) return false;
+			if (list == null)
+			{
+				return false;
+			}
 			var m2 = _margin * _margin;
-			foreach (var i in list) if (RegionOps.SegmentDistanceSq(p, _a[i], _b[i]) <= m2) return true;
+			foreach (var i in list)
+			{
+				if (RegionOps.SegmentDistanceSq(p, _a[i], _b[i]) <= m2)
+				{
+					return true;
+				}
+			}
 			return false;
 		}
 	}

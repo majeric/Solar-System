@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Asteroids;
 using UnityEngine;
 
 /// What kind of place a navigation target is: the cockpit shows each a little differently, and the autopilot parks
@@ -118,7 +119,7 @@ public class DockTarget : NavTarget
 	public override string HoldMessage => "Holding in line with the elevator airlock - dock by hand (V: docking view)";
 
 	/// The airlock's opening (the station's floor centre until the station stands)
-	public override Vector3 Position => Port ? Port.Position : _elevator.TryGetStation(out var centre, out _, out _) ? centre : _elevator.DockWorld;
+	public override Vector3 Position => Port ? Port.Position : _elevator.TryGetStation(out Vector3 centre, out _, out _) ? centre : _elevator.DockWorld;
 
 	/// The port as drawn, for its marker (its Position is the physics pose)
 	public override Vector3 MarkerPosition => Port ? Port.transform.position : Position;
@@ -130,22 +131,22 @@ public class DockTarget : NavTarget
 
 	public override bool TryGetHold(out Vector3 point, out Vector3 velocity, out Vector3 acceleration, out Vector3 up)
 	{
-		var frame = Exists ? RotatingFrame.Of(_elevator.Body) : null;
-		var port = Port;
+		IRotatingFrame frame = Exists ? RotatingFrame.Of(_elevator.Body) : null;
+		AirlockPort port = Port;
 		if (frame == null || !port)
 		{
 			point = velocity = acceleration = up = Vector3.zero;
 			return false;
 		}
 
-		var body = _elevator.Body;
-		var rotation = port.Rotation;
+		CelestialBody body = _elevator.Body;
+		Quaternion rotation = port.Rotation;
 		up = rotation * Vector3.up;
 		point = port.Position + rotation * Vector3.forward * HoldOut;
 		velocity = frame.VelocityAt(point);
 		// The planet's own fall (round the sun, pulled by its neighbours) plus the turning's centripetal pull on a point
 		// that goes round with it
-		var omega = frame.AngularVelocity;
+		Vector3 omega = frame.AngularVelocity;
 		acceleration = NBodySimulation.CalculateAcceleration(body.Position, body) + Vector3.Cross(omega, Vector3.Cross(omega, point - body.Position));
 		return true;
 	}
@@ -153,7 +154,7 @@ public class DockTarget : NavTarget
 	/// Tail to the port: the ship's nose out along the collar's line
 	public override bool TryGetHoldFacing(out Vector3 forward)
 	{
-		var port = Port;
+		AirlockPort port = Port;
 		forward = port ? port.Rotation * Vector3.forward : Vector3.zero;
 		return port;
 	}
@@ -166,10 +167,10 @@ public class RockTarget : NavTarget
 	/// How far off the rock's sunlit surface the autopilot holds (as the belt's own debug teleport does)
 	public const float HoldClearance = 300;
 
-	private readonly Asteroids.AsteroidBelt _belt;
+	private readonly AsteroidBelt _belt;
 	private readonly int _index;
 
-	public RockTarget(Asteroids.AsteroidBelt belt, int index)
+	public RockTarget(AsteroidBelt belt, int index)
 	{
 		_belt = belt;
 		_index = index;
@@ -186,7 +187,7 @@ public class RockTarget : NavTarget
 	{
 		get
 		{
-			_belt.RockState(_index, out var position, out _);
+			_belt.RockState(_index, out Vector3 position, out _);
 			return position;
 		}
 	}
@@ -194,7 +195,7 @@ public class RockTarget : NavTarget
 	/// A rock's spin is slow and it's hardly round, so matching its centre's velocity is what holding still means
 	public override Vector3 VelocityAt(Vector3 point)
 	{
-		_belt.RockState(_index, out _, out var velocity);
+		_belt.RockState(_index, out _, out Vector3 velocity);
 		return velocity;
 	}
 
@@ -206,8 +207,8 @@ public class RockTarget : NavTarget
 			return false;
 		}
 
-		_belt.RockState(_index, out var position, out velocity);
-		var toSun = _belt.Sun.Position - position;
+		_belt.RockState(_index, out Vector3 position, out velocity);
+		Vector3 toSun = _belt.Sun.Position - position;
 		up = toSun.normalized;
 		point = position + up * (Radius + HoldClearance);
 		// The rocks feel only the sun (they follow Kepler orbits round it)
@@ -252,7 +253,7 @@ public static class NavTargets
 			return null;
 		}
 
-		if (!_bodies.TryGetValue(body, out var target))
+		if (!_bodies.TryGetValue(body, out BodyTarget target))
 		{
 			target = new BodyTarget(body);
 			_bodies[body] = target;
@@ -266,7 +267,7 @@ public static class NavTargets
 	{
 		get
 		{
-			var elevator = SpaceElevator.Instance;
+			SpaceElevator elevator = SpaceElevator.Instance;
 			if (!elevator)
 			{
 				return null;
@@ -287,7 +288,7 @@ public static class NavTargets
 		get
 		{
 			_places.Clear();
-			var dock = Dock;
+			NavTarget dock = Dock;
 			if (dock != null)
 			{
 				_places.Add(dock);
@@ -295,20 +296,20 @@ public static class NavTargets
 
 			if (BeltHills)
 			{
-				var belt = Asteroids.AsteroidBelt.Instance;
+				AsteroidBelt belt = AsteroidBelt.Instance;
 				if (belt && belt.Orbits != null)
 				{
-					var count = Mathf.Min(belt.settings.hills, belt.Orbits.Length);
+					int count = Mathf.Min(belt.settings.hills, belt.Orbits.Length);
 					if (_rocks == null || _rocks.Length != count || (count > 0 && _rocks[0].Exists == false))
 					{
 						_rocks = new RockTarget[count];
-						for (var i = 0; i < count; i++)
+						for (int i = 0; i < count; i++)
 						{
 							_rocks[i] = new RockTarget(belt, i);
 						}
 					}
 
-					foreach (var rock in _rocks)
+					foreach (RockTarget rock in _rocks)
 					{
 						if (rock.Exists)
 						{
@@ -318,7 +319,7 @@ public static class NavTargets
 				}
 			}
 
-			foreach (var place in Registered)
+			foreach (NavTarget place in Registered)
 			{
 				if (place.Exists)
 				{
@@ -335,9 +336,9 @@ public static class NavTargets
 	{
 		get
 		{
-			var places = Places;
+			List<NavTarget> places = Places;
 			_all.Clear();
-			foreach (var body in NBodySimulation.Bodies)
+			foreach (CelestialBody body in NBodySimulation.Bodies)
 			{
 				if (body)
 				{
@@ -353,7 +354,7 @@ public static class NavTargets
 	/// A target by kind and name (for saving a lock or an autopilot flight, and for tests)
 	public static NavTarget Find(NavTargetKind kind, string name)
 	{
-		foreach (var target in All)
+		foreach (NavTarget target in All)
 		{
 			if (target.Kind == kind && target.Name == name)
 			{

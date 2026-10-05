@@ -3,7 +3,6 @@ using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using GeometryNodes;
-using GeometryNodes.Editor;
 using static GeometryNodes.Editor.GeometryNodesTests;
 
 namespace Heliopause.GeometryNodes.Editor
@@ -20,10 +19,16 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private static GraphResult Landmark(string name, int seed, Dictionary<string, object> more = null)
 		{
-			var graph = Landmarks()[name];
-			var parameters = new Dictionary<string, object> { ["Seed"] = seed };
-			if (more != null) foreach (var kv in more) parameters[kv.Key] = kv.Value;
-			var r = graph.Evaluate(parameters, Matrix4x4.Translate(LandmarkSite));
+			GeometryGraph graph = Landmarks()[name];
+			Dictionary<string, object> parameters = new Dictionary<string, object> { ["Seed"] = seed };
+			if (more != null)
+			{
+				foreach (KeyValuePair<string, object> kv in more)
+				{
+					parameters[kv.Key] = kv.Value;
+				}
+			}
+			GraphResult r = graph.Evaluate(parameters, Matrix4x4.Translate(LandmarkSite));
 			Assert.IsTrue(r.Ok, $"{name} seed {seed}: " + string.Join("; ", r.Errors));
 			Assert.IsNotNull(r.Geometry.Mesh, $"{name} seed {seed}: no mesh");
 			return r;
@@ -31,28 +36,40 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private static int LandmarkTriangles(MeshData m)
 		{
-			var t = 0;
-			for (var f = 0; f < m.FaceCount; f++) t += m.FaceSize[f] - 2;
+			int t = 0;
+			for (int f = 0; f < m.FaceCount; f++)
+			{
+				t += m.FaceSize[f] - 2;
+			}
 			return t;
 		}
 
 		/// Builds a landmark for seeds 1-3, checks it builds, keeps its budget and size, and that seeds differ
 		private static void LandmarkVaries(string name, int budget, System.Action<int, GraphResult, Bounds> check)
 		{
-			var looks = new HashSet<string>();
-			for (var seed = 1; seed <= 3; seed++)
+			HashSet<string> looks = new HashSet<string>();
+			for (int seed = 1; seed <= 3; seed++)
 			{
-				var r = Landmark(name, seed);
-				var m = r.Geometry.Mesh;
-				var triangles = LandmarkTriangles(m);
+				GraphResult r = Landmark(name, seed);
+				MeshData m = r.Geometry.Mesh;
+				int triangles = LandmarkTriangles(m);
 				Assert.Less(triangles, budget, $"{name} seed {seed}: over budget");
-				var bounds = r.Geometry.Bounds();
+				Bounds bounds = r.Geometry.Bounds();
 				check(seed, r, bounds);
 				// Seeds move vertices, not only colours: hash a sample of positions and the colours
-				var hash = 17L;
-				for (var i = 0; i < m.PointCount; i += 7) hash = hash * 31 + Mathf.RoundToInt(m.Positions[i].x * 100) * 7 + Mathf.RoundToInt(m.Positions[i].y * 100);
-				var colours = m.FaceAttrs.Get("color")?.Colors();
-				if (colours != null) foreach (var c in colours) hash = hash * 31 + Mathf.RoundToInt(c.g * 1000);
+				long hash = 17L;
+				for (int i = 0; i < m.PointCount; i += 7)
+				{
+					hash = hash * 31 + Mathf.RoundToInt(m.Positions[i].x * 100) * 7 + Mathf.RoundToInt(m.Positions[i].y * 100);
+				}
+				Color[] colours = m.FaceAttrs.Get("color")?.Colors();
+				if (colours != null)
+				{
+					foreach (Color c in colours)
+					{
+						hash = hash * 31 + Mathf.RoundToInt(c.g * 1000);
+					}
+				}
 				looks.Add($"{triangles} {hash}");
 				Debug.Log($"{name} seed {seed}: {triangles} triangles, {bounds.size}");
 			}
@@ -63,7 +80,7 @@ namespace Heliopause.GeometryNodes.Editor
 		[Test]
 		public void LatticeMastHasItsBarsAndHeight()
 		{
-			var mast = Run(b => b.Output(b.Node("Mesh/Lattice Mast").Set("Height", 22f).Set("Pitch", 1.4f), "Mesh")).Geometry;
+			Geometry mast = Run(b => b.Output(b.Node("Mesh/Lattice Mast").Set("Height", 22f).Set("Pitch", 1.4f), "Mesh")).Geometry;
 			// 3 legs, 17 rings of 3, 16 levels of 3 diagonals, 12 triangles a bar
 			Assert.AreEqual((3 + 17 * 3 + 16 * 3) * 12, LandmarkTriangles(mast.Mesh));
 			Assert.AreEqual(22, mast.Bounds().max.y, 0.05f);
@@ -78,7 +95,7 @@ namespace Heliopause.GeometryNodes.Editor
 				Assert.That(bounds.max.y, Is.InRange(24.4f, 25f), $"seed {seed}: the mast, the tip and its beacon");
 				Assert.That(bounds.min.y, Is.InRange(-0.7f, -0.5f), $"seed {seed}: the plinth sunk into the ground");
 				Assert.That(bounds.size.x, Is.InRange(20f, 23f), $"seed {seed}: the guys' anchors 12 m out");
-				var lights = r.Geometry.AllLights();
+				List<PointLightData> lights = r.Geometry.AllLights();
 				Assert.AreEqual(1, lights.Count, $"seed {seed}: one beacon");
 				Assert.Greater(lights[0].Position.y, 24.3f, "the beacon on the tip");
 				Assert.Less(new Vector2(lights[0].Position.x, lights[0].Position.z).magnitude, 0.1f, "over the mast");
@@ -96,14 +113,14 @@ namespace Heliopause.GeometryNodes.Editor
 				Assert.That(bounds.max.x, Is.InRange(10.3f, 11.2f), $"seed {seed}: the dome, radius 5 at x = 5");
 				Assert.That(bounds.max.y, Is.InRange(8.5f, 9.5f), $"seed {seed}: the taller silo, 8 m and its cap");
 				Assert.That(bounds.min.y, Is.InRange(-0.8f, -0.5f), $"seed {seed}: footings sunk");
-				var m = r.Geometry.Mesh;
-				var colours = m.FaceAttrs.Get("color").Colors();
+				MeshData m = r.Geometry.Mesh;
+				Color[] colours = m.FaceAttrs.Get("color").Colors();
 				Assert.Greater(colours.Count(c => c == LandmarkGraphs.LightGlass), 100, "a glass dome and drum");
 				Assert.AreEqual(40 * 6, colours.Count(c => System.Array.IndexOf(new[]
 				{
 					new Color(0.55f, 0.42f, 0.28f), new Color(0.47f, 0.60f, 0.30f), new Color(0.62f, 0.52f, 0.33f), new Color(0.38f, 0.52f, 0.26f),
 				}, c) >= 0), "forty trays");
-				var materials = m.FaceAttrs.Get("material")?.Ints();
+				int[] materials = m.FaceAttrs.Get("material")?.Ints();
 				Assert.IsNotNull(materials);
 				Assert.Greater(materials.Count(x => x == LandmarkGraphs.Plants), 20, "planting on the plants' material");
 				Assert.AreEqual(0, r.Geometry.AllLights().Count, "no lights");
@@ -117,16 +134,22 @@ namespace Heliopause.GeometryNodes.Editor
 			{
 				Assert.That(bounds.size.x, Is.InRange(48f, 54f), $"seed {seed}: three 16 m heads 18 m apart");
 				Assert.That(bounds.max.y, Is.InRange(13.5f, 16f), $"seed {seed}: the heads' high (north) edges");
-				var m = r.Geometry.Mesh;
-				var colours = m.FaceAttrs.Get("color").Colors();
+				MeshData m = r.Geometry.Mesh;
+				Color[] colours = m.FaceAttrs.Get("color").Colors();
 				// The panels face up and south: their upward faces lean towards -z
-				var facing = Vector3.zero;
-				var lowest = float.MaxValue;
-				for (var f = 0; f < m.FaceCount; f++)
+				Vector3 facing = Vector3.zero;
+				float lowest = float.MaxValue;
+				for (int f = 0; f < m.FaceCount; f++)
 				{
-					if (colours[f] != LandmarkGraphs.Panel) continue;
-					var n = m.FaceNormal(f);
-					if (n.y > 0) facing += n * m.FaceArea(f);
+					if (colours[f] != LandmarkGraphs.Panel)
+					{
+						continue;
+					}
+					Vector3 n = m.FaceNormal(f);
+					if (n.y > 0)
+					{
+						facing += n * m.FaceArea(f);
+					}
 					lowest = Mathf.Min(lowest, m.FaceCentre(f).y);
 				}
 
@@ -143,21 +166,27 @@ namespace Heliopause.GeometryNodes.Editor
 			{
 				Assert.AreEqual(2 * LandmarkGraphs.PadRadius, bounds.size.x, 0.1f, $"seed {seed}: 15 m radius");
 				Assert.AreEqual(LandmarkGraphs.PadTop + 0.4f, bounds.max.y, 0.1f, $"seed {seed}: the posts' glass tops over the deck");
-				var m = r.Geometry.Mesh;
-				var colours = m.FaceAttrs.Get("color").Colors();
-				for (var f = 0; f < m.FaceCount; f++)
+				MeshData m = r.Geometry.Mesh;
+				Color[] colours = m.FaceAttrs.Get("color").Colors();
+				for (int f = 0; f < m.FaceCount; f++)
 				{
-					var c = m.FaceCentre(f);
-					if (Mathf.Abs(c.y - LandmarkGraphs.PadTop) > 0.0045f || new Vector2(c.x, c.z).magnitude > 14) continue;
+					Vector3 c = m.FaceCentre(f);
+					if (Mathf.Abs(c.y - LandmarkGraphs.PadTop) > 0.0045f || new Vector2(c.x, c.z).magnitude > 14)
+					{
+						continue;
+					}
 					// The deck's slabs (not the dashes' ends, which stand at its height too) face up
-					if (Mathf.Abs(m.FaceNormal(f).y) > 0.5f) Assert.Greater(m.FaceNormal(f).y, 0.99f, $"deck face {f} at {c} faces up");
+					if (Mathf.Abs(m.FaceNormal(f).y) > 0.5f)
+					{
+						Assert.Greater(m.FaceNormal(f).y, 0.99f, $"deck face {f} at {c} faces up");
+					}
 				}
 
 				Assert.Greater(colours.Count(c => c == LandmarkGraphs.PadBlue), 20, "blue markings");
 				Assert.Greater(colours.Count(c => c == LandmarkGraphs.PadGreening), 0, "some slabs greening");
-				var lights = r.Geometry.AllLights();
+				List<PointLightData> lights = r.Geometry.AllLights();
 				Assert.AreEqual(4, lights.Count, "every other post lit");
-				foreach (var l in lights)
+				foreach (PointLightData l in lights)
 				{
 					Assert.AreEqual(LandmarkGraphs.PadRadius - 0.6f, new Vector2(l.Position.x, l.Position.z).magnitude, 0.05f, "at the edge");
 					Assert.AreEqual(LandmarkGraphs.PadTop + 0.6f, l.Position.y, 0.05f, "over a post");
@@ -165,11 +194,11 @@ namespace Heliopause.GeometryNodes.Editor
 				}
 
 				Assert.AreEqual(2, r.Geometry.Colliders.Count, "two turned boxes");
-				var path = r.Outputs["Path"] as Geometry;
+				Geometry path = r.Outputs["Path"] as Geometry;
 				Assert.IsNotNull(path?.Curves, "a path stub");
 				Assert.AreEqual(1, path.Curves.SplineCount);
-				var start = path.Curves.Point(0, 0);
-				var end = path.Curves.Point(0, path.Curves.SplineSize[0] - 1);
+				Vector3 start = path.Curves.Point(0, 0);
+				Vector3 end = path.Curves.Point(0, path.Curves.SplineSize[0] - 1);
 				Assert.AreEqual(new Vector3(0, 0, 15), start, "from the pad's edge");
 				Assert.AreEqual(27, end.z, 0.01f, "12 m towards its place, +z");
 			});
@@ -185,10 +214,10 @@ namespace Heliopause.GeometryNodes.Editor
 				Assert.Less(bounds.size.z, 92, $"seed {seed}: within its 80 m plan");
 				Assert.That(bounds.max.y, Is.InRange(3.5f, 11f), $"seed {seed}: a tower stump the tallest");
 				Assert.Greater(bounds.min.y, -1f, $"seed {seed}: sunk no more than a metre");
-				var m = r.Geometry.Mesh;
-				var materials = m.FaceAttrs.Get("material").Ints();
+				MeshData m = r.Geometry.Mesh;
+				int[] materials = m.FaceAttrs.Get("material").Ints();
 				Assert.IsTrue(materials.All(x => x == LandmarkGraphs.Stone), "stone, all of it");
-				var colours = m.FaceAttrs.Get("color").Colors();
+				Color[] colours = m.FaceAttrs.Get("color").Colors();
 				Assert.Greater(colours.Count(c => c == RuinWallNode.Moss), 50, "moss on the tops");
 				Assert.Greater(colours.Count(c => c == RuinWallNode.Lichen), 10, "lichen on some slabs");
 			});
@@ -197,21 +226,21 @@ namespace Heliopause.GeometryNodes.Editor
 		[Test]
 		public void RuinsBodyBuildsASiteOnItsRegion()
 		{
-			var c = LandmarkSite + new Vector3(500, 0, 0);
-			var corners = new List<Vector3> { c + new Vector3(-35, 0, -30), c + new Vector3(35, 0, -30), c + new Vector3(35, 0, 30), c + new Vector3(-35, 0, 30) };
-			var mesh = new MeshData();
-			var ids = corners.Select(mesh.AddPoint).ToArray();
+			Vector3 c = LandmarkSite + new Vector3(500, 0, 0);
+			List<Vector3> corners = new List<Vector3> { c + new Vector3(-35, 0, -30), c + new Vector3(35, 0, -30), c + new Vector3(35, 0, 30), c + new Vector3(-35, 0, 30) };
+			MeshData mesh = new MeshData();
+			int[] ids = corners.Select(mesh.AddPoint).ToArray();
 			mesh.AddFace(ids[3], ids[2], ids[1], ids[0]);
-			var outline = new CurveData();
+			CurveData outline = new CurveData();
 			outline.AddSpline(corners, true);
-			var path = new CurveData();
+			CurveData path = new CurveData();
 			path.AddSpline(new List<Vector3> { c + new Vector3(-50, 0, -36), c + new Vector3(50, 0, -36) }, false);
-			var r = Landmarks()["Ruins"].Evaluate(new Dictionary<string, object>
+			GraphResult r = Landmarks()["Ruins"].Evaluate(new Dictionary<string, object>
 			{
 				["Region"] = new Geometry { Mesh = mesh, Curves = outline }, ["Seed"] = 4, ["Paths"] = new Geometry { Curves = path },
 			});
 			Assert.IsTrue(r.Ok, string.Join("; ", r.Errors));
-			var bounds = r.Geometry.Bounds();
+			Bounds bounds = r.Geometry.Bounds();
 			Assert.Less((new Vector2(bounds.center.x, bounds.center.z) - new Vector2(c.x, c.z)).magnitude, 8, "centred on the region");
 			Assert.Less(bounds.size.x, 72, "the plan shrunk to the region's 60 m side");
 			Assert.Less(bounds.size.z, 72, "the plan shrunk to the region's 60 m side");

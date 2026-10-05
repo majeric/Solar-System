@@ -55,7 +55,10 @@ namespace Heliopause.GeometryNodes
 			// Instances and points one by one, by their origins
 			float? Origin(Vector3 p)
 			{
-				if (!Height(p, out var y) || reachOnly && p.y - y > maxReach) return null;
+				if (!Height(p, out var y) || reachOnly && p.y - y > maxReach)
+				{
+					return null;
+				}
 				return reachOnly ? Mathf.Min(p.y, y - sink) : y - sink;
 			}
 
@@ -65,7 +68,10 @@ namespace Heliopause.GeometryNodes
 				{
 					var t = g.Instances.Transforms[i];
 					var p = (Vector3)t.GetColumn(3);
-					if (Origin(p) is not { } y) continue;
+					if (Origin(p) is not { } y)
+					{
+						continue;
+					}
 					t.m13 = y;
 					g.Instances.Transforms[i] = t;
 				}
@@ -75,7 +81,10 @@ namespace Heliopause.GeometryNodes
 			{
 				for (var i = 0; i < g.Points.Count; i++)
 				{
-					if (Origin(g.Points.Positions[i]) is { } y) g.Points.Positions[i] = new Vector3(g.Points.Positions[i].x, y, g.Points.Positions[i].z);
+					if (Origin(g.Points.Positions[i]) is { } y)
+					{
+						g.Points.Positions[i] = new Vector3(g.Points.Positions[i].x, y, g.Points.Positions[i].z);
+					}
 				}
 			}
 
@@ -108,7 +117,10 @@ namespace Heliopause.GeometryNodes
 				var footSpots = new HashSet<Vector3Int>();
 				foreach (var c in new[] { min, max, new Vector2(min.x, max.y), new Vector2(max.x, min.y), (min + max) / 2 })
 				{
-					if (!Height(new Vector3(c.x, 0, c.y), out var y)) continue;
+					if (!Height(new Vector3(c.x, 0, c.y), out var y))
+					{
+						continue;
+					}
 					high = Mathf.Max(high, y);
 					low = Mathf.Min(low, y);
 				}
@@ -116,22 +128,39 @@ namespace Heliopause.GeometryNodes
 				foreach (var i in points)
 				{
 					var p = m.Positions[i];
-					if (p.y > bottom + 0.01f) continue;
+					if (p.y > bottom + 0.01f)
+					{
+						continue;
+					}
 					var key = Key(p);
 					if (!heights.TryGetValue(key, out var y))
+					{
 						heights[key] = y = Height(p, out var h) ? h : float.NaN;
-					if (float.IsNaN(y)) continue;
+					}
+					if (float.IsNaN(y))
+					{
+						continue;
+					}
 					high = Mathf.Max(high, y);
 					low = Mathf.Min(low, y);
 					feet.Add((i, y));
 					footSpots.Add(key);
 				}
 
-				if (high == float.MinValue || reachOnly && bottom - low > maxReach) continue;
+				if (high == float.MinValue || reachOnly && bottom - low > maxReach)
+				{
+					continue;
+				}
 				var shift = reachOnly ? 0 : high - sink - bottom;
 				// Standing on a point: lowered whole onto the lowest ground under it, never lifted
-				if (reachOnly && footSpots.Count < 3) shift = Mathf.Min(0, low - sink - bottom);
-				foreach (var i in points) m.Positions[i] += Vector3.up * shift;
+				if (reachOnly && footSpots.Count < 3)
+				{
+					shift = Mathf.Min(0, low - sink - bottom);
+				}
+				foreach (var i in points)
+				{
+					m.Positions[i] += Vector3.up * shift;
+				}
 				if (!reachOnly || footSpots.Count >= 3)
 				{
 					foreach (var (i, y) in feet)
@@ -150,17 +179,26 @@ namespace Heliopause.GeometryNodes
 			for (var c = 0; c < g.Colliders.Count; c++)
 			{
 				// Every collider kind keeps its placement in a Transform field (ColliderData<T>); a box its centre too
-				if (g.Colliders[c].GetType().GetField("Transform")?.GetValue(g.Colliders[c]) is not Matrix4x4 placed) continue;
+				if (g.Colliders[c].GetType().GetField("Transform")?.GetValue(g.Colliders[c]) is not Matrix4x4 placed)
+				{
+					continue;
+				}
 				var middle = g.Colliders[c] is BoxColliderData box ? box.Centre : Vector3.zero;
 				var shift = ShiftAt(moves, placed.MultiplyPoint3x4(middle));
-				if (shift != 0) g.Colliders[c] = g.Colliders[c].Transformed(Matrix4x4.Translate(Vector3.up * shift));
+				if (shift != 0)
+				{
+					g.Colliders[c] = g.Colliders[c].Transformed(Matrix4x4.Translate(Vector3.up * shift));
+				}
 			}
 
 			for (var l = 0; l < g.Lights.Count; l++)
 			{
 				var light = g.Lights[l];
 				var shift = ShiftAt(moves, light.Position);
-				if (shift != 0) g.Lights[l] = light.Transformed(Matrix4x4.Translate(Vector3.up * shift));
+				if (shift != 0)
+				{
+					g.Lights[l] = light.Transformed(Matrix4x4.Translate(Vector3.up * shift));
+				}
 			}
 
 			ctx.Set("Geometry", g);
@@ -169,7 +207,12 @@ namespace Heliopause.GeometryNodes
 		private static float ShiftAt(List<(Bounds plan, float shift)> moves, Vector3 p)
 		{
 			foreach (var (plan, shift) in moves)
-				if (plan.Contains(new Vector3(p.x, 0, p.z))) return shift;
+			{
+				if (plan.Contains(new Vector3(p.x, 0, p.z)))
+				{
+					return shift;
+				}
+			}
 			return 0;
 		}
 
@@ -182,10 +225,16 @@ namespace Heliopause.GeometryNodes
 		public static List<List<int>> Pieces(MeshData m)
 		{
 			var parent = new int[m.Positions.Count];
-			for (var i = 0; i < parent.Length; i++) parent[i] = i;
+			for (var i = 0; i < parent.Length; i++)
+			{
+				parent[i] = i;
+			}
 			int Find(int i)
 			{
-				while (parent[i] != i) i = parent[i] = parent[parent[i]];
+				while (parent[i] != i)
+				{
+					i = parent[i] = parent[parent[i]];
+				}
 				return i;
 			}
 
@@ -193,15 +242,24 @@ namespace Heliopause.GeometryNodes
 			{
 				a = Find(a);
 				b = Find(b);
-				if (a != b) parent[b] = a;
+				if (a != b)
+				{
+					parent[b] = a;
+				}
 			}
 
 			var at = new Dictionary<Vector3Int, int>();
 			for (var i = 0; i < parent.Length; i++)
 			{
 				var key = Key(m.Positions[i]);
-				if (at.TryGetValue(key, out var first)) Union(first, i);
-				else at[key] = i;
+				if (at.TryGetValue(key, out var first))
+				{
+					Union(first, i);
+				}
+				else
+				{
+					at[key] = i;
+				}
 			}
 
 			var used = new bool[parent.Length];
@@ -220,7 +278,10 @@ namespace Heliopause.GeometryNodes
 			var boxes = new List<Bounds>();
 			for (var i = 0; i < parent.Length; i++)
 			{
-				if (!used[i]) continue;
+				if (!used[i])
+				{
+					continue;
+				}
 				var r = Find(i);
 				if (!byRoot.TryGetValue(r, out var index))
 				{
@@ -237,10 +298,16 @@ namespace Heliopause.GeometryNodes
 
 			// Parts whose boxes touch are one piece
 			var group = new int[islands.Count];
-			for (var i = 0; i < group.Length; i++) group[i] = i;
+			for (var i = 0; i < group.Length; i++)
+			{
+				group[i] = i;
+			}
 			int Root(int i)
 			{
-				while (group[i] != i) i = group[i] = group[group[i]];
+				while (group[i] != i)
+				{
+					i = group[i] = group[group[i]];
+				}
 				return i;
 			}
 
@@ -254,18 +321,28 @@ namespace Heliopause.GeometryNodes
 				var lo = Vector3Int.FloorToInt(box.min / cell);
 				var hi = Vector3Int.FloorToInt(box.max / cell);
 				for (var x = lo.x; x <= hi.x; x++)
-				for (var y = lo.y; y <= hi.y; y++)
-				for (var z = lo.z; z <= hi.z; z++)
+				{
+					for (var y = lo.y; y <= hi.y; y++)
+				{
+					for (var z = lo.z; z <= hi.z; z++)
 				{
 					var c = new Vector3Int(x, y, z);
-					if (!cells.TryGetValue(c, out var list)) cells[c] = list = new List<int>();
+					if (!cells.TryGetValue(c, out var list))
+					{
+						cells[c] = list = new List<int>();
+					}
 					foreach (var j in list)
 					{
-						if (Root(j) == Root(i) || !boxes[j].Intersects(box)) continue;
+						if (Root(j) == Root(i) || !boxes[j].Intersects(box))
+						{
+							continue;
+						}
 						group[Root(i)] = Root(j);
 					}
 
 					list.Add(i);
+				}
+				}
 				}
 			}
 
@@ -273,7 +350,10 @@ namespace Heliopause.GeometryNodes
 			for (var i = 0; i < islands.Count; i++)
 			{
 				var r = Root(i);
-				if (!pieces.TryGetValue(r, out var list)) pieces[r] = list = new List<int>();
+				if (!pieces.TryGetValue(r, out var list))
+				{
+					pieces[r] = list = new List<int>();
+				}
 				list.AddRange(islands[i]);
 			}
 

@@ -1,6 +1,3 @@
-using System;
-using UnityEngine;
-
 namespace GeometryNodes
 {
 	[GeoNode("Utility/Separate XYZ")]

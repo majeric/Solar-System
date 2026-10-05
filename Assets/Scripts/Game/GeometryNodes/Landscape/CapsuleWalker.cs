@@ -19,14 +19,20 @@ public class CapsuleWalker : MonoBehaviour
 	private void Awake()
 	{
 		_body = GetComponent<CharacterController>();
-		var cam = GetComponentInChildren<Camera>();
+		Camera cam = GetComponentInChildren<Camera>();
 		_eye = cam ? cam.transform : transform;
 	}
 
 	private void Update()
 	{
-		if (Input.GetMouseButtonDown(0)) Cursor.lockState = CursorLockMode.Locked;
-		if (Input.GetKeyDown(KeyCode.Escape)) Cursor.lockState = CursorLockMode.None;
+		if (Input.GetMouseButtonDown(0))
+		{
+			Cursor.lockState = CursorLockMode.Locked;
+		}
+		if (Input.GetKeyDown(KeyCode.Escape))
+		{
+			Cursor.lockState = CursorLockMode.None;
+		}
 		if (Cursor.lockState == CursorLockMode.Locked)
 		{
 			transform.Rotate(0, Input.GetAxis("Mouse X") * lookSpeed, 0);
@@ -34,12 +40,15 @@ public class CapsuleWalker : MonoBehaviour
 			_eye.localRotation = Quaternion.Euler(_pitch, 0, 0);
 		}
 
-		var speed = Input.GetKey(KeyCode.LeftShift) ? runSpeed : walkSpeed;
-		var move = (transform.right * Input.GetAxis("Horizontal") + transform.forward * Input.GetAxis("Vertical")) * speed;
+		float speed = Input.GetKey(KeyCode.LeftShift) ? runSpeed : walkSpeed;
+		Vector3 move = (transform.right * Input.GetAxis("Horizontal") + transform.forward * Input.GetAxis("Vertical")) * speed;
 		if (_body.isGrounded)
 		{
 			_fall = -1;
-			if (Input.GetKeyDown(KeyCode.Space)) _fall = jumpSpeed;
+			if (Input.GetKeyDown(KeyCode.Space))
+			{
+				_fall = jumpSpeed;
+			}
 		}
 		else
 		{

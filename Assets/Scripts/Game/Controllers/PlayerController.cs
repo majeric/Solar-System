@@ -2,6 +2,9 @@ using UnityEngine;
 
 public class PlayerController : GravityObject
 {
+	private static readonly int GroundedId = Shader.PropertyToID("Grounded");
+	private static readonly int SpeedId = Shader.PropertyToID("Speed");
+
 	// Exposed variables
 	[Header("Movement settings")] public float walkSpeed = 8;
 	public float runSpeed = 14;
@@ -114,7 +117,7 @@ public class PlayerController : GravityObject
 	/// For the physics tests: a roll to hold (1 as Q, -1 as E), used instead of the keys while it is set
 	[System.NonSerialized] public float scriptedRoll;
 	public bool FloatingFree => _floatingFree;
-	private UnityEngine.Object _debugGround;
+	private Object _debugGround;
 	private string _debugGroundKind;
 	public string debugGround => _debugGround ? _debugGroundKind + _debugGround.name : _debugGroundKind + "none";
 	private bool _anchored;
@@ -154,7 +157,10 @@ public class PlayerController : GravityObject
 	{
 		_cam = GetComponentInChildren<Camera>();
 		_cameraLocalPos = _cam.transform.localPosition;
-		if (!_cam.GetComponent<SelfieCamera>()) _cam.gameObject.AddComponent<SelfieCamera>();
+		if (!_cam.GetComponent<SelfieCamera>())
+		{
+			_cam.gameObject.AddComponent<SelfieCamera>();
+		}
 		//spaceship = FindObjectOfType<Ship> ();
 		InitRigidbody();
 
@@ -199,10 +205,10 @@ public class PlayerController : GravityObject
 		}
 
 		// Handle animations
-		var currentSpeed = _smoothVelocity.magnitude;
-		var animationSpeedPercent = currentSpeed <= walkSpeed ? currentSpeed / walkSpeed / 2 : currentSpeed / runSpeed;
-		_animator.SetBool("Grounded", _isGrounded || _ladder);
-		_animator.SetFloat("Speed", animationSpeedPercent);
+		float currentSpeed = _smoothVelocity.magnitude;
+		float animationSpeedPercent = currentSpeed <= walkSpeed ? currentSpeed / walkSpeed / 2 : currentSpeed / runSpeed;
+		_animator.SetBool(GroundedId, _isGrounded || _ladder);
+		_animator.SetFloat(SpeedId, animationSpeedPercent);
 	}
 
 	private void HandleInput()
@@ -210,8 +216,8 @@ public class PlayerController : GravityObject
 		HandleEditorInput();
 
 		// Look input: on the ground the body yaws and the camera pitches (limited); floating free the body turns freely
-		var lookX = Input.GetAxisRaw("Mouse X") * inputSettings.mouseSensitivity / 10 * mouseSensitivityMultiplier;
-		var lookY = Input.GetAxisRaw("Mouse Y") * inputSettings.mouseSensitivity / 10 * mouseSensitivityMultiplier;
+		float lookX = Input.GetAxisRaw("Mouse X") * inputSettings.mouseSensitivity / 10 * mouseSensitivityMultiplier;
+		float lookY = Input.GetAxisRaw("Mouse Y") * inputSettings.mouseSensitivity / 10 * mouseSensitivityMultiplier;
 		if (_floatingFree)
 		{
 			_floatLook += new Vector2(lookX, lookY);
@@ -223,14 +229,14 @@ public class PlayerController : GravityObject
 		}
 
 		_pitch = Mathf.Clamp(_pitch, pitchMinMax.x, pitchMinMax.y);
-		var mouseSmoothTime = Mathf.Lerp(0.01f, maxMouseSmoothTime, inputSettings.mouseSmoothing);
+		float mouseSmoothTime = Mathf.Lerp(0.01f, maxMouseSmoothTime, inputSettings.mouseSmoothing);
 		_smoothPitch = Mathf.SmoothDampAngle(_smoothPitch, _pitch, ref _pitchSmoothV, mouseSmoothTime);
 		_smoothYawOld = _smoothYaw;
 		_smoothYaw = Mathf.SmoothDampAngle(_smoothYaw, _yaw, ref _yawSmoothV, mouseSmoothTime);
 
 		// Movement input
 		_isGrounded = IsGrounded();
-		var input = new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical"));
+		Vector3 input = new Vector3(Input.GetAxisRaw("Horizontal"), 0, Input.GetAxisRaw("Vertical"));
 		_climbInput = input.z;
 		if (scriptedWalk != Vector3.zero)
 		{
@@ -243,13 +249,13 @@ public class PlayerController : GravityObject
 		{
 			// Swim where you're looking (so you can dive by looking down), Space to rise and left Ctrl to sink.
 			// Floating and slowing down come from the water itself (LiquidBody).
-			var vertical = (Input.GetKey(KeyCode.Space) ? 1 : 0) - (Input.GetKey(KeyCode.LeftControl) ? 1 : 0);
+			int vertical = (Input.GetKey(KeyCode.Space) ? 1 : 0) - (Input.GetKey(KeyCode.LeftControl) ? 1 : 0);
 			_targetVelocity = (_cam.transform.TransformDirection(input.normalized) + transform.up * vertical * 0.8f) * swimSpeed;
 			_smoothVelocity = Vector3.SmoothDamp(_smoothVelocity, _targetVelocity, ref _smoothVRef, vSmoothTime);
 			return;
 		}
 
-		var running = Input.GetKey(KeyCode.LeftShift);
+		bool running = Input.GetKey(KeyCode.LeftShift);
 		_running = running;
 		_targetVelocity = transform.TransformDirection(input.normalized) * (running ? runSpeed : walkSpeed);
 		_smoothVelocity = Vector3.SmoothDamp(_smoothVelocity, _targetVelocity, ref _smoothVRef, _isGrounded ? vSmoothTime : airSmoothTime);
@@ -263,8 +269,11 @@ public class PlayerController : GravityObject
 			{
 				// The camera's pitch goes into the body when floating starts; then the body turns about its own up and
 				// right (the view's, since the camera is level in it), with no limit either way
-				if (!_wasFloating) StartFloating();
-				var turn = Quaternion.AngleAxis(_floatLook.x, Vector3.up) * Quaternion.AngleAxis(-_floatLook.y, Vector3.right);
+				if (!_wasFloating)
+				{
+					StartFloating();
+				}
+				Quaternion turn = Quaternion.AngleAxis(_floatLook.x, Vector3.up) * Quaternion.AngleAxis(-_floatLook.y, Vector3.right);
 				transform.rotation *= turn;
 				_cam.transform.localRotation = Quaternion.identity;
 			}
@@ -279,16 +288,16 @@ public class PlayerController : GravityObject
 			// Roll (Q/E) around the view direction while floating free
 			if (_floatingFree)
 			{
-				var roll = scriptedRoll != 0 ? scriptedRoll : (Input.GetKey(KeyCode.Q) ? 1 : 0) - (Input.GetKey(KeyCode.E) ? 1 : 0);
+				float roll = scriptedRoll != 0 ? scriptedRoll : (Input.GetKey(KeyCode.Q) ? 1 : 0) - (Input.GetKey(KeyCode.E) ? 1 : 0);
 				if (roll != 0)
 				{
-					var rotation = Quaternion.AngleAxis(roll * rollSpeed * Time.fixedDeltaTime, _cam.transform.forward);
+					Quaternion rotation = Quaternion.AngleAxis(roll * rollSpeed * Time.fixedDeltaTime, _cam.transform.forward);
 					transform.rotation = rotation * transform.rotation;
 				}
 			}
 		}
 
-		var spacePressed = _spacePressed;
+		bool spacePressed = _spacePressed;
 		_spacePressed = false;
 
 		if (_swimming)
@@ -302,7 +311,10 @@ public class PlayerController : GravityObject
 		{
 			// Space lets go of the ladder with a hop away from it
 			_usingJetpack = false;
-			if (spacePressed) LetGo(_ladder.VelocityAt(_rb.position) + _ladder.Outward * 2.5f + transform.up * 2);
+			if (spacePressed)
+			{
+				LetGo(_ladder.VelocityAt(_rb.position) + _ladder.Outward * 2.5f + transform.up * 2);
+			}
 			return;
 		}
 
@@ -342,27 +354,27 @@ public class PlayerController : GravityObject
 		// so rayRadius should not be larger than controller's capsule collider radius
 		const float rayRadius = .3f;
 		const float groundedRayDst = .2f;
-		var grounded = false;
+		bool grounded = false;
 
 		if (_referenceBody && !_weightless)
 		{
 			// Standing in a space elevator car, measured against the car: it climbs the ribbon at over a hundred metres a
 			// second, which against the planet reads as a jump and would never let a rider stand
-			var ground = _referenceBody.VelocityAt(_rb.position);
+			Vector3 ground = _referenceBody.VelocityAt(_rb.position);
 			if (_footContactBody && Time.time - _lastFootContactTime < 0.1f && _footContactBody.TryGetComponent(out ElevatorCar lift))
 			{
 				ground = lift.VelocityAt(_rb.position);
 			}
 
-			var relativeVelocity = _rb.linearVelocity - ground;
+			Vector3 relativeVelocity = _rb.linearVelocity - ground;
 			// Don't cast ray down if player is jumping up from surface
 			if (Vector3.Dot(relativeVelocity, transform.up) <= jumpForce * .5f)
 			{
 				RaycastHit hit;
-				var rayOrigin = Bottom + transform.up * rayRadius;
-				var rayDir = -transform.up;
+				Vector3 rayOrigin = Bottom + transform.up * rayRadius;
+				Vector3 rayDir = -transform.up;
 
-				var minUp = Mathf.Cos(maxSlopeAngle * Mathf.Deg2Rad);
+				float minUp = Mathf.Cos(maxSlopeAngle * Mathf.Deg2Rad);
 				if (Physics.SphereCast(rayOrigin, rayRadius, rayDir, out hit, groundedRayDst, walkableMask, QueryTriggerInteraction.Ignore) &&
 				    Vector3.Dot(hit.normal, transform.up) >= minUp)
 				{
@@ -391,21 +403,21 @@ public class PlayerController : GravityObject
 
 		HandleMovement();
 
-		var bodies = NBodySimulation.Bodies;
-		var gravityOfNearestBody = Vector3.zero;
-		var nearestSurfaceDst = float.MaxValue;
-		var applied = Vector3.zero;   // the accelerations added this step, for the ladder to hold against
+		CelestialBody[] bodies = NBodySimulation.Bodies;
+		Vector3 gravityOfNearestBody = Vector3.zero;
+		float nearestSurfaceDst = float.MaxValue;
+		Vector3 applied = Vector3.zero;   // the accelerations added this step, for the ladder to hold against
 
 		// Gravity
-		foreach (var body in bodies)
+		foreach (CelestialBody body in bodies)
 		{
-			var sqrDst = (body.Position - _rb.position).sqrMagnitude;
-			var forceDir = (body.Position - _rb.position).normalized;
-			var acceleration = forceDir * Universe.gravitationalConstant * body.Mass / sqrDst;
+			float sqrDst = (body.Position - _rb.position).sqrMagnitude;
+			Vector3 forceDir = (body.Position - _rb.position).normalized;
+			Vector3 acceleration = forceDir * Universe.gravitationalConstant * body.Mass / sqrDst;
 			_rb.AddForce(acceleration, ForceMode.Acceleration);
 			applied += acceleration;
 
-			var dstToSurface = Mathf.Sqrt(sqrDst) - body.radius;
+			float dstToSurface = Mathf.Sqrt(sqrDst) - body.radius;
 
 			// Find body with strongest gravitational pull 
 			if (dstToSurface < nearestSurfaceDst)
@@ -416,13 +428,13 @@ public class PlayerController : GravityObject
 			}
 		}
 
-		var liquid = LiquidBody.CalculateAcceleration(_rb.position, _rb.linearVelocity);
+		Vector3 liquid = LiquidBody.CalculateAcceleration(_rb.position, _rb.linearVelocity);
 		_rb.AddForce(liquid, ForceMode.Acceleration);
 		applied += liquid;
 
 		// Inside a spinning habitat's ring, "down" is outwards from the spin axis, towards the floor. There is no extra
 		// force for it: the floor carries the astronaut round and pushes back on them (see SpinHabitat)
-		var habitat = SpinHabitat.Containing(_rb.position, out var spinUp, out var spinHeight);
+		SpinHabitat habitat = SpinHabitat.Containing(_rb.position, out Vector3 spinUp, out float spinHeight);
 		if (habitat)
 		{
 			gravityOfNearestBody = -spinUp;
@@ -434,7 +446,7 @@ public class PlayerController : GravityObject
 		// and standing among them read as floating free, never turned upright (Majeric, 2026-10-03: "I think I'm upside
 		// down", on Constant Companion)
 		if (nearestSurfaceDst > freeFloatHeight && gravityOfNearestBody.sqrMagnitude > 1e-8f &&
-		    Physics.Raycast(_rb.position, gravityOfNearestBody.normalized, out var groundBelow, freeFloatHeight * 2, walkableMask, QueryTriggerInteraction.Ignore))
+		    Physics.Raycast(_rb.position, gravityOfNearestBody.normalized, out RaycastHit groundBelow, freeFloatHeight * 2, walkableMask, QueryTriggerInteraction.Ignore))
 		{
 			nearestSurfaceDst = Mathf.Min(nearestSurfaceDst, groundBelow.distance);
 		}
@@ -445,20 +457,29 @@ public class PlayerController : GravityObject
 		// it touches. Rolled a quarter turn, a foot found the floor or a wall, it counted as standing and the astronaut was
 		// turned upright towards the planet, undoing the roll (Majeric, 2026-10-03: Q and E "reset after a quarter turn",
 		// in the cabin in orbit)
-		var weightless = !_swimming && gravityOfNearestBody.sqrMagnitude > 1e-8f && InFreeFallingCabin(gravityOfNearestBody.normalized);
+		bool weightless = !_swimming && gravityOfNearestBody.sqrMagnitude > 1e-8f && InFreeFallingCabin(gravityOfNearestBody.normalized);
 		_weightless = weightless;
-		if (weightless) _isGrounded = false;
+		if (weightless)
+		{
+			_isGrounded = false;
+		}
 		_floatingFree = weightless || !_isGrounded && !_swimming && nearestSurfaceDst > freeFloatHeight;
-		if (!_floatingFree && _wasFloating) StopFloating(-gravityOfNearestBody.normalized);
+		if (!_floatingFree && _wasFloating)
+		{
+			StopFloating(-gravityOfNearestBody.normalized);
+		}
 		if (!_floatingFree)
 		{
-			var gravityUp = -gravityOfNearestBody.normalized;
-			var upright = Quaternion.FromToRotation(transform.up, gravityUp) * transform.rotation;
-			var nearSurface = _isGrounded || nearestSurfaceDst < freeFloatHeight * 0.5f;
+			Vector3 gravityUp = -gravityOfNearestBody.normalized;
+			Quaternion upright = Quaternion.FromToRotation(transform.up, gravityUp) * transform.rotation;
+			bool nearSurface = _isGrounded || nearestSurfaceDst < freeFloatHeight * 0.5f;
 			transform.rotation = nearSurface ? upright : Quaternion.Slerp(transform.rotation, upright, Time.fixedDeltaTime * uprightSpeed);
 		}
 
-		if (!ClimbLadder(applied)) Move(habitat ? habitat : RotatingFrame.Of(_referenceBody) as IRotatingFrame);
+		if (!ClimbLadder(applied))
+		{
+			Move(habitat ? habitat : RotatingFrame.Of(_referenceBody));
+		}
 		_wallCount = 0;
 		debugContacts = "";
 	}
@@ -473,12 +494,21 @@ public class PlayerController : GravityObject
 	{
 		if (!_ladder)
 		{
-			if (_swimming || Time.time - _letGoTime < 0.5f) return false;
-			var ladder = Ladder.Near(Bottom);
-			if (!ladder) return false;
-			ladder.Local(_rb.position, out _, out _, out var side);
-			var toward = ladder.Outward * (side < 0 ? 1 : -1);
-			if (_isGrounded && Vector3.Dot(_targetVelocity, toward) < 1) return false;
+			if (_swimming || Time.time - _letGoTime < 0.5f)
+			{
+				return false;
+			}
+			Ladder ladder = Ladder.Near(Bottom);
+			if (!ladder)
+			{
+				return false;
+			}
+			ladder.Local(_rb.position, out _, out _, out float side);
+			Vector3 toward = ladder.Outward * (side < 0 ? 1 : -1);
+			if (_isGrounded && Vector3.Dot(_targetVelocity, toward) < 1)
+			{
+				return false;
+			}
 			_ladder = ladder;
 			_mantling = false;
 			_anchored = false;
@@ -491,20 +521,20 @@ public class PlayerController : GravityObject
 			return false;
 		}
 
-		var dt = Time.fixedDeltaTime;
-		var l = _ladder;
-		l.Local(_rb.position, out var across, out var along, out var outward);
-		var feetBelow = _capsule.height * 0.5f - _capsule.center.y;
-		var feet = along - feetBelow;
+		float dt = Time.fixedDeltaTime;
+		Ladder l = _ladder;
+		l.Local(_rb.position, out float across, out float along, out float outward);
+		float feetBelow = _capsule.height * 0.5f - _capsule.center.y;
+		float feet = along - feetBelow;
 		// W and S, or a scripted walk: towards the ship is up
-		var climb = _climbInput;
+		float climb = _climbInput;
 		if (scriptedWalk != Vector3.zero)
 		{
-			var d = Vector3.Dot(scriptedWalk, -l.Outward);
+			float d = Vector3.Dot(scriptedWalk, -l.Outward);
 			climb = d > 0.2f ? 1 : d < -0.2f ? -1 : 0;
 		}
 
-		var holdOut = _capsule.radius + 0.15f;
+		float holdOut = _capsule.radius + 0.15f;
 		Vector3 target;
 		if (_mantling)
 		{
@@ -518,7 +548,7 @@ public class PlayerController : GravityObject
 		}
 		else
 		{
-			var next = feet + climb * climbSpeed * dt;
+			float next = feet + climb * climbSpeed * dt;
 			if (climb > 0 && next >= 0.05f)
 			{
 				_mantling = true;
@@ -535,10 +565,10 @@ public class PlayerController : GravityObject
 		}
 
 		// Hold the line: along the rails at the climb, across and out to it briskly but not in one snap
-		var move = l.Offset(target.x - across, target.y - along, target.z - outward);
-		var up = l.Up;
-		var rise = up * Vector3.Dot(move, up);
-		var hold = Vector3.ClampMagnitude((move - rise) / dt, 4);
+		Vector3 move = l.Offset(target.x - across, target.y - along, target.z - outward);
+		Vector3 up = l.Up;
+		Vector3 rise = up * Vector3.Dot(move, up);
+		Vector3 hold = Vector3.ClampMagnitude((move - rise) / dt, 4);
 		_rb.linearVelocity = l.VelocityAt(_rb.position) + rise / dt + hold;
 		_rb.AddForce(-applied, ForceMode.Acceleration);
 		_wasGrounded = false;
@@ -565,47 +595,56 @@ public class PlayerController : GravityObject
 	/// over a steep face). Speeds are relative to the ground underfoot: a turning planet or habitat, or the ship.
 	private void Move(IRotatingFrame turningGround)
 	{
-		var up = transform.up;
-		var dt = Time.fixedDeltaTime;
+		Vector3 up = transform.up;
+		float dt = Time.fixedDeltaTime;
 
 		// The ground's velocity under us: a planet or habitat knows its own (its kinematic rigidbody may report none);
 		// anything else, like the ship, from its rigidbody
-		var touching = _footContactBody && Time.time - _lastFootContactTime < 0.1f ? _footContactBody : null;
+		Rigidbody touching = _footContactBody && Time.time - _lastFootContactTime < 0.1f ? _footContactBody : null;
 
 		// Standing in a monorail car or a space elevator car: it is the ground, and the frame to hold our place in, not
 		// the ring or the planet outside it
-		if (touching && touching.TryGetComponent(out FairWeather.MonorailCar ridden)) turningGround = ridden;
-		else if (touching && touching.TryGetComponent(out ElevatorCar lift)) turningGround = lift;
-		var inVehicle = !touching && _vehicle && (_vehicle.position - _rb.position).sqrMagnitude < VehicleReach * VehicleReach;
-		var under = touching ? VelocityOf(touching, _rb.position)
+		if (touching && touching.TryGetComponent(out FairWeather.MonorailCar ridden))
+		{
+			turningGround = ridden;
+		}
+		else if (touching && touching.TryGetComponent(out ElevatorCar lift))
+		{
+			turningGround = lift;
+		}
+		bool inVehicle = !touching && _vehicle && (_vehicle.position - _rb.position).sqrMagnitude < VehicleReach * VehicleReach;
+		Vector3 under = touching ? VelocityOf(touching, _rb.position)
 			: inVehicle ? VelocityOf(_vehicle, _rb.position)
 			: _referenceBody ? _referenceBody.VelocityAt(_rb.position) : Vector3.zero;
-		var relative = _rb.linearVelocity - under;
-		_debugGround = touching ? touching : inVehicle ? (UnityEngine.Object)_vehicle : _referenceBody;
+		Vector3 relative = _rb.linearVelocity - under;
+		_debugGround = touching ? touching : inVehicle ? _vehicle : _referenceBody;
 		_debugGroundKind = touching ? "" : inVehicle ? "vehicle " : "reference ";
 
 		// Where the player wants to go, with any push into a wall taken out: pushed into a steep face, the engine
 		// deflects the capsule along it, and that is how it climbed. A low ledge ahead with room above is stepped onto.
-		var wish = _smoothVelocity;
-		var stepping = false;
-		var minUp = Mathf.Cos(maxSlopeAngle * Mathf.Deg2Rad);
+		Vector3 wish = _smoothVelocity;
+		bool stepping = false;
+		float minUp = Mathf.Cos(maxSlopeAngle * Mathf.Deg2Rad);
 		wish = ClipAgainstWalls(wish, up, _isGrounded && !_swimming, ref stepping);
 
 		if (_swimming || !_isGrounded)
 		{
 			// Swimming or in the air: steer by accelerating towards the wished-for velocity, without killing momentum
 			// (a jump keeps its run-up, the water's drag slows a swimmer)
-			var wishSpeed = wish.magnitude;
+			float wishSpeed = wish.magnitude;
 			if (wishSpeed > 1e-3f)
 			{
-				var direction = wish / wishSpeed;
+				Vector3 direction = wish / wishSpeed;
 				// Jumping near the ground, the walk's speeds; floating free or in the cabin, the jetpack's (the wish is the
 				// walk's, smoothed: its share of the walk's speed carries over)
-				var share = CabinShare;
-				var jetpack = _swimming ? 0 : share < 1 ? (_running ? cabinJetpackShiftSpeed : cabinJetpackSpeed)
+				float share = CabinShare;
+				float jetpack = _swimming ? 0 : share < 1 ? (_running ? cabinJetpackShiftSpeed : cabinJetpackSpeed)
 					: _floatingFree ? (_running ? jetpackShiftSpeed : jetpackSpeed) : 0;
-				if (jetpack > 0) wishSpeed *= jetpack / (_running ? runSpeed : walkSpeed);
-				var along = Vector3.Dot(relative, direction);
+				if (jetpack > 0)
+				{
+					wishSpeed *= jetpack / (_running ? runSpeed : walkSpeed);
+				}
+				float along = Vector3.Dot(relative, direction);
 				if (along < wishSpeed)
 				{
 					_rb.linearVelocity += direction * Mathf.Min(airAcceleration * share * dt, wishSpeed - along);
@@ -622,7 +661,7 @@ public class PlayerController : GravityObject
 			// Just walked off the top of a slope (not jumped): stay on the ground if it's right below, rather than
 			// being launched by the speed that was carrying us up it
 			if (_wasGrounded && !_swimming && Time.time - _lastJumpTime > 0.3f && Vector3.Dot(relative, up) > 0 &&
-			    Physics.SphereCast(Bottom + up * 0.3f, 0.3f, -up, out var below, 0.3f + 0.6f, walkableMask, QueryTriggerInteraction.Ignore) &&
+			    Physics.SphereCast(Bottom + up * 0.3f, 0.3f, -up, out RaycastHit below, 0.3f + 0.6f, walkableMask, QueryTriggerInteraction.Ignore) &&
 			    Vector3.Dot(below.normal, up) >= minUp)
 			{
 				_rb.linearVelocity -= up * (Vector3.Dot(relative, up) + groundPush);
@@ -640,24 +679,24 @@ public class PlayerController : GravityObject
 
 		// On the ground: move along it at the wished-for speed (up and down walkable slopes too), and never away from
 		// it except by jumping (added separately, as a force)
-		var normal = Vector3.Dot(_groundNormal, up) >= minUp ? _groundNormal : up;
-		var alongGround = Vector3.zero;
+		Vector3 normal = Vector3.Dot(_groundNormal, up) >= minUp ? _groundNormal : up;
+		Vector3 alongGround = Vector3.zero;
 		if (wish.sqrMagnitude > 1e-6f)
 		{
 			alongGround = Vector3.ProjectOnPlane(wish, normal).normalized * wish.magnitude;
 		}
 
-		var velocity = under + alongGround - normal * groundPush;
+		Vector3 velocity = under + alongGround - normal * groundPush;
 		if (stepping)
 		{
 			// Lift over the ledge: enough upward speed to clear it
-			var rise = Vector3.Dot(velocity - under, up);
+			float rise = Vector3.Dot(velocity - under, up);
 			velocity += up * Mathf.Max(0, Mathf.Sqrt(2 * 10 * stepHeight) - rise);
 		}
 
 		// Standing still on turning ground (a habitat's floor, a rotating planet), hold the spot in the ground's own
 		// frame, so rounding errors don't let the astronaut creep
-		var idle = _targetVelocity.sqrMagnitude < 1e-4f && _smoothVelocity.sqrMagnitude < 0.01f;
+		bool idle = _targetVelocity.sqrMagnitude < 1e-4f && _smoothVelocity.sqrMagnitude < 0.01f;
 		if (turningGround != null && idle)
 		{
 			if (!_anchored)
@@ -666,7 +705,7 @@ public class PlayerController : GravityObject
 				_anchored = true;
 			}
 
-			var drift = turningGround.ToWorld(_anchorLocal) - _rb.position;
+			Vector3 drift = turningGround.ToWorld(_anchorLocal) - _rb.position;
 			drift -= up * Vector3.Dot(drift, up);   // height is the ground's business
 			// Creep is millimetres; anything bigger means the anchor is stale (e.g. a teleport), so re-anchor here
 			if (drift.sqrMagnitude > 0.1f * 0.1f)
@@ -690,20 +729,20 @@ public class PlayerController : GravityObject
 	/// wall, if allowed). Repeated for the worst wall each time: in a corner, sliding off one wall can push into another.
 	private Vector3 ClipAgainstWalls(Vector3 v, Vector3 up, bool allowSteps, ref bool stepping)
 	{
-		for (var pass = 0; pass < 4; pass++)
+		for (int pass = 0; pass < 4; pass++)
 		{
-			var worst = 0f;
-			var worstAcross = Vector3.zero;
-			for (var i = 0; i < _wallCount; i++)
+			float worst = 0f;
+			Vector3 worstAcross = Vector3.zero;
+			for (int i = 0; i < _wallCount; i++)
 			{
-				var across = Vector3.ProjectOnPlane(_wallNormals[i], up);
+				Vector3 across = Vector3.ProjectOnPlane(_wallNormals[i], up);
 				if (across.sqrMagnitude < 1e-4f)
 				{
 					continue;
 				}
 
 				across.Normalize();
-				var into = Vector3.Dot(v, across);
+				float into = Vector3.Dot(v, across);
 				if (into >= 0)
 				{
 					continue;
@@ -736,18 +775,18 @@ public class PlayerController : GravityObject
 	/// A velocity with any part into the walls touched taken out, each measured against that wall's own velocity
 	private Vector3 ClipAgainstMovingWalls(Vector3 v, Vector3 up)
 	{
-		for (var i = 0; i < _wallCount; i++)
+		for (int i = 0; i < _wallCount; i++)
 		{
-			var across = Vector3.ProjectOnPlane(_wallNormals[i], up);
+			Vector3 across = Vector3.ProjectOnPlane(_wallNormals[i], up);
 			if (across.sqrMagnitude < 1e-4f)
 			{
 				continue;
 			}
 
 			across.Normalize();
-			var body = _wallBodies[i];
-			var wall = body ? VelocityOf(body, body.position + body.rotation * _wallPoints[i]) : _wallVelocities[i];
-			var into = Vector3.Dot(v - wall, across);
+			Rigidbody body = _wallBodies[i];
+			Vector3 wall = body ? VelocityOf(body, body.position + body.rotation * _wallPoints[i]) : _wallVelocities[i];
+			float into = Vector3.Dot(v - wall, across);
 			if (into < 0)
 			{
 				v -= across * into;
@@ -763,11 +802,26 @@ public class PlayerController : GravityObject
 	/// belt's rocks know their own (their kinematic or parked rigidbodies may report none); anything else from its rigidbody
 	public static Vector3 VelocityOf(Rigidbody body, Vector3 point)
 	{
-		if (body.TryGetComponent(out CelestialBody celestial)) return celestial.VelocityAt(point);
-		if (body.TryGetComponent(out Ship ship)) return ship.VelocityAt(point);
-		if (body.TryGetComponent(out FairWeather.MonorailCar car)) return car.VelocityAt(point);
-		if (body.TryGetComponent(out ElevatorCar lift)) return lift.VelocityAt(point);
-		if (body.TryGetComponent(out Asteroids.AsteroidProxy rock)) return rock.VelocityAt(point);
+		if (body.TryGetComponent(out CelestialBody celestial))
+		{
+			return celestial.VelocityAt(point);
+		}
+		if (body.TryGetComponent(out Ship ship))
+		{
+			return ship.VelocityAt(point);
+		}
+		if (body.TryGetComponent(out FairWeather.MonorailCar car))
+		{
+			return car.VelocityAt(point);
+		}
+		if (body.TryGetComponent(out ElevatorCar lift))
+		{
+			return lift.VelocityAt(point);
+		}
+		if (body.TryGetComponent(out Asteroids.AsteroidProxy rock))
+		{
+			return rock.VelocityAt(point);
+		}
 		return body.GetPointVelocity(point);
 	}
 
@@ -779,9 +833,9 @@ public class PlayerController : GravityObject
 	/// fast-moving ground (a spinning habitat's floor moves ~100 m/s) is reported where the ground was a step ago.
 	private bool IsStep(Vector3 across, Vector3 up)
 	{
-		var reach = _capsule.radius + 0.3f;
-		var low = Physics.Raycast(Bottom + up * 0.05f, -across, reach, ~0, QueryTriggerInteraction.Ignore);
-		var high = Physics.Raycast(Bottom + up * (stepHeight + 0.05f), -across, reach, ~0, QueryTriggerInteraction.Ignore);
+		float reach = _capsule.radius + 0.3f;
+		bool low = Physics.Raycast(Bottom + up * 0.05f, -across, reach, ~0, QueryTriggerInteraction.Ignore);
+		bool high = Physics.Raycast(Bottom + up * (stepHeight + 0.05f), -across, reach, ~0, QueryTriggerInteraction.Ignore);
 		return low && !high;
 	}
 
@@ -797,15 +851,15 @@ public class PlayerController : GravityObject
 
 	private void RecordContacts(Collision collision)
 	{
-		var up = transform.up;
-		var minUp = Mathf.Cos(maxSlopeAngle * Mathf.Deg2Rad);
-		var walkable = (walkableMask.value & (1 << collision.gameObject.layer)) != 0;
+		Vector3 up = transform.up;
+		float minUp = Mathf.Cos(maxSlopeAngle * Mathf.Deg2Rad);
+		bool walkable = (walkableMask.value & (1 << collision.gameObject.layer)) != 0;
 		// The capsule's centre and reach, for checking which way a contact's normal points
-		var centre = _rb.position + transform.rotation * _capsule.center;
-		var reach = _capsule.height * 0.5f + 0.2f;
-		for (var i = 0; i < collision.contactCount; i++)
+		Vector3 centre = _rb.position + transform.rotation * _capsule.center;
+		float reach = _capsule.height * 0.5f + 0.2f;
+		for (int i = 0; i < collision.contactCount; i++)
 		{
-			var contact = collision.GetContact(i);
+			ContactPoint contact = collision.GetContact(i);
 			// Only real touches: speculative contacts are reported ahead of time, some far from the capsule (a big
 			// moving mesh like the ring reports its side walls, 200 m away), and they'd stop the astronaut dead
 			if (contact.separation > 0.05f)
@@ -820,13 +874,16 @@ public class PlayerController : GravityObject
 			// the sign is settled here: the collider must lie the way the normal points away from, within the
 			// capsule's reach. (Not from the contact point: on fast-moving ground that is reported a step behind,
 			// metres away at orbital speed.)
-			var normal = contact.normal;
-			var other = collision.collider;
-			if (other && !other.Raycast(new Ray(centre, -normal), out _, reach) && other.Raycast(new Ray(centre, normal), out _, reach)) normal = -normal;
+			Vector3 normal = contact.normal;
+			Collider other = collision.collider;
+			if (other && !other.Raycast(new Ray(centre, -normal), out _, reach) && other.Raycast(new Ray(centre, normal), out _, reach))
+			{
+				normal = -normal;
+			}
 			debugContacts += $"{collision.collider.name} {Vector3.Dot(normal, up):F2} {contact.separation:F3}; ";
 
-			var vehicle = collision.rigidbody && (collision.rigidbody.GetComponent<Ship>() || collision.rigidbody.GetComponent<FairWeather.MonorailCar>() ||
-			                                         collision.rigidbody.GetComponent<ElevatorCar>());
+			bool vehicle = collision.rigidbody && (collision.rigidbody.GetComponent<Ship>() || collision.rigidbody.GetComponent<FairWeather.MonorailCar>() ||
+			                                       collision.rigidbody.GetComponent<ElevatorCar>());
 			if (vehicle)
 			{
 				_vehicle = collision.rigidbody;
@@ -907,12 +964,21 @@ public class PlayerController : GravityObject
 	private void StopFloating(Vector3 up)
 	{
 		_wasFloating = false;
-		if (up.sqrMagnitude < 0.5f) return;
-		var look = _cam.transform.forward;
-		var flat = Vector3.ProjectOnPlane(look, up);
+		if (up.sqrMagnitude < 0.5f)
+		{
+			return;
+		}
+		Vector3 look = _cam.transform.forward;
+		Vector3 flat = Vector3.ProjectOnPlane(look, up);
 		// Looking straight up or down: face the way the top of the head was
-		if (flat.sqrMagnitude < 1e-4f) flat = Vector3.ProjectOnPlane(transform.up * -Mathf.Sign(Vector3.Dot(look, up)), up);
-		if (flat.sqrMagnitude < 1e-8f) return;
+		if (flat.sqrMagnitude < 1e-4f)
+		{
+			flat = Vector3.ProjectOnPlane(transform.up * -Mathf.Sign(Vector3.Dot(look, up)), up);
+		}
+		if (flat.sqrMagnitude < 1e-8f)
+		{
+			return;
+		}
 		transform.rotation = Quaternion.LookRotation(flat.normalized, up);
 		_pitch = _smoothPitch = Mathf.Clamp(-Mathf.Asin(Mathf.Clamp(Vector3.Dot(look, up), -1, 1)) * Mathf.Rad2Deg, pitchMinMax.x, pitchMinMax.y);
 		_pitchSmoothV = 0;
@@ -965,21 +1031,27 @@ public class PlayerController : GravityObject
 		}
 
 		// Docked at a station's airlock or parked, the ship is held, not falling: its floor carries the astronaut
-		if (_vehicle.TryGetComponent(out Ship ship) && (ship.IsAnchored || ship.IsParked)) return false;
+		if (_vehicle.TryGetComponent(out Ship ship) && (ship.IsAnchored || ship.IsParked))
+		{
+			return false;
+		}
 		// A crewmate's copy of a ship flown on another machine: not yet. The carry that keeps passengers aboard a followed
 		// ship (CrewShip) was made for them standing; floating in its free fall they drifted out of the cabin's air when
 		// the pilot went quiet (the network Stall test, 2026-10-04). See design-felt-gravity-in-the-ship
-		if (ship && ship.IsFollowing) return false;
+		if (ship && ship.IsFollowing)
+		{
+			return false;
+		}
 		// Under thrust the floor presses up into the crew as hard as the engines push: only a ship falling freely (its
 		// acceleration gravity's alone) is weightless inside. Without this a passenger in a hard-flown ship floated and
 		// slid about the cabin at 2.65 m/s, once out of its air (2026-10-04, the network Follow test). Smoothed over
 		// about 0.2 s, with a margin either way, so a followed ship's playback doesn't flicker it
 		if (ship)
 		{
-			var velocity = ship.Velocity;
+			Vector3 velocity = ship.Velocity;
 			if (_shipFeltValid)
 			{
-				var felt = (velocity - _shipVelocityBefore) / Time.fixedDeltaTime - NBodySimulation.CalculateAcceleration(ship.Rigidbody.position);
+				Vector3 felt = (velocity - _shipVelocityBefore) / Time.fixedDeltaTime - NBodySimulation.CalculateAcceleration(ship.Rigidbody.position);
 				_shipFelt = Vector3.Lerp(_shipFelt, felt, Mathf.Clamp01(Time.fixedDeltaTime / 0.2f));
 			}
 			else
@@ -989,17 +1061,23 @@ public class PlayerController : GravityObject
 			}
 
 			_shipVelocityBefore = velocity;
-			var feltNow = _shipFelt.magnitude;
+			float feltNow = _shipFelt.magnitude;
 			_shipFreeFall = _shipFreeFall ? feltNow < 1.5f : feltNow < 0.5f;
-			if (!_shipFreeFall) return false;
+			if (!_shipFreeFall)
+			{
+				return false;
+			}
 		}
 
 		// From the cabin, not the ship's origin: that sits at its base, at or under the ground it lands on, and a ray
 		// misses a collider it starts inside
-		var hits = Physics.RaycastNonAlloc(_rb.position, down, ShipGroundHits, freeFloatHeight, walkableMask, QueryTriggerInteraction.Ignore);
-		for (var i = 0; i < hits; i++)
+		int hits = Physics.RaycastNonAlloc(_rb.position, down, ShipGroundHits, freeFloatHeight, walkableMask, QueryTriggerInteraction.Ignore);
+		for (int i = 0; i < hits; i++)
 		{
-			if (ShipGroundHits[i].rigidbody != _vehicle) return false;
+			if (ShipGroundHits[i].rigidbody != _vehicle)
+			{
+				return false;
+			}
 		}
 
 		return true;
@@ -1010,7 +1088,10 @@ public class PlayerController : GravityObject
 	{
 		get
 		{
-			if (!_vehicle) return 1;
+			if (!_vehicle)
+			{
+				return 1;
+			}
 			if (_cabinOf != _vehicle)
 			{
 				_cabinOf = _vehicle;

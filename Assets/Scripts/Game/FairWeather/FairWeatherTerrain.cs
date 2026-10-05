@@ -9,6 +9,15 @@ namespace FairWeather
 	[ExecuteAlways]
 	public class FairWeatherTerrain : MonoBehaviour
 	{
+		private static readonly int FlatHighAId = Shader.PropertyToID("_FlatHighA");
+		private static readonly int FlatHighBId = Shader.PropertyToID("_FlatHighB");
+		private static readonly int FlatLowAId = Shader.PropertyToID("_FlatLowA");
+		private static readonly int FlatLowBId = Shader.PropertyToID("_FlatLowB");
+		private static readonly int ShoreHighId = Shader.PropertyToID("_ShoreHigh");
+		private static readonly int ShoreLowId = Shader.PropertyToID("_ShoreLow");
+		private static readonly int SteepHighId = Shader.PropertyToID("_SteepHigh");
+		private static readonly int SteepLowId = Shader.PropertyToID("_SteepLow");
+
 		public TextAsset heightGrid;
 		public TextAsset colourGrid;
 		[Tooltip("What the painted ground is, for the shader: path weight, crop weight, crop index")]
@@ -35,19 +44,22 @@ namespace FairWeather
 		{
 			get
 			{
-				if (_material || !material) return _material ? _material : material;
+				if (_material || !material)
+				{
+					return _material ? _material : material;
+				}
 				_material = new Material(material) { name = material.name + " (palette)", hideFlags = HideFlags.DontSave };
 				if (palette)
 				{
-					var c = palette.customizedCols;
-					_material.SetColor("_ShoreLow", c.shoreColLow);
-					_material.SetColor("_ShoreHigh", c.shoreColHigh);
-					_material.SetColor("_FlatLowA", c.flatColLowA);
-					_material.SetColor("_FlatHighA", c.flatColHighA);
-					_material.SetColor("_FlatLowB", c.flatColLowB);
-					_material.SetColor("_FlatHighB", c.flatColHighB);
-					_material.SetColor("_SteepLow", c.steepLow);
-					_material.SetColor("_SteepHigh", c.steepHigh);
+					EarthShading.EarthColours c = palette.customizedCols;
+					_material.SetColor(ShoreLowId, c.shoreColLow);
+					_material.SetColor(ShoreHighId, c.shoreColHigh);
+					_material.SetColor(FlatLowAId, c.flatColLowA);
+					_material.SetColor(FlatHighAId, c.flatColHighA);
+					_material.SetColor(FlatLowBId, c.flatColLowB);
+					_material.SetColor(FlatHighBId, c.flatColHighB);
+					_material.SetColor(SteepLowId, c.steepLow);
+					_material.SetColor(SteepHighId, c.steepHigh);
 				}
 
 				return _material;
@@ -57,25 +69,37 @@ namespace FairWeather
 		private void OnEnable()
 		{
 			Load();
-			for (var c = 0; c < RingSpace.Chunks; c++) Build(c);
+			for (int c = 0; c < RingSpace.Chunks; c++)
+			{
+				Build(c);
+			}
 		}
 
 		private void OnDisable()
 		{
-			for (var c = 0; c < RingSpace.Chunks; c++)
+			for (int c = 0; c < RingSpace.Chunks; c++)
 			{
-				if (_chunks[c]) DestroyImmediate(_chunks[c]);
+				if (_chunks[c])
+				{
+					DestroyImmediate(_chunks[c]);
+				}
 				_chunks[c] = null;
 			}
 
 			// Generated meshes aren't saved with anything, so they must be freed by hand
-			foreach (var mesh in _meshes)
+			foreach (Mesh mesh in _meshes)
 			{
-				if (mesh) DestroyImmediate(mesh);
+				if (mesh)
+				{
+					DestroyImmediate(mesh);
+				}
 			}
 
 			_meshes.Clear();
-			if (_material) DestroyImmediate(_material);
+			if (_material)
+			{
+				DestroyImmediate(_material);
+			}
 			_material = null;
 		}
 
@@ -93,15 +117,18 @@ namespace FairWeather
 			if (chunks == null)
 			{
 				OnDisable();
-				for (var c = 0; c < RingSpace.Chunks; c++) Build(c);
+				for (int c = 0; c < RingSpace.Chunks; c++)
+				{
+					Build(c);
+				}
 				return;
 			}
 
-			foreach (var c in chunks)
+			foreach (int c in chunks)
 			{
 				if (_chunks[c])
 				{
-					foreach (var filter in _chunks[c].GetComponentsInChildren<MeshFilter>())
+					foreach (MeshFilter filter in _chunks[c].GetComponentsInChildren<MeshFilter>())
 					{
 						_meshes.Remove(filter.sharedMesh);
 						DestroyImmediate(filter.sharedMesh);
@@ -120,11 +147,14 @@ namespace FairWeather
 		/// The ground's colour at a ring-space point, from the nearest grid vertex (packed colours don't interpolate)
 		public Color32 Colour(float s, float a)
 		{
-			if (_colour == null) return new Color32(200, 200, 200, 0);
+			if (_colour == null)
+			{
+				return new Color32(200, 200, 200, 0);
+			}
 			s = RingSpace.Wrap(s);
-			var chunk = RingSpace.ChunkOf(s);
-			var i = Mathf.Clamp(Mathf.RoundToInt((s - RingSpace.ChunkStart(chunk)) / RingGrid.CellAlong), 0, RingGrid.CellsAlong);
-			var j = Mathf.Clamp(Mathf.RoundToInt((a + RingSpace.HalfWidth) / RingGrid.CellAcross), 0, RingGrid.CellsAcross);
+			int chunk = RingSpace.ChunkOf(s);
+			int i = Mathf.Clamp(Mathf.RoundToInt((s - RingSpace.ChunkStart(chunk)) / RingGrid.CellAlong), 0, RingGrid.CellsAlong);
+			int j = Mathf.Clamp(Mathf.RoundToInt((a + RingSpace.HalfWidth) / RingGrid.CellAcross), 0, RingGrid.CellsAcross);
 			return RingGrid.UnpackColour(_colour.Get(chunk, i, j));
 		}
 
@@ -136,18 +166,21 @@ namespace FairWeather
 
 		private void Build(int chunk)
 		{
-			if (_height == null || _colour == null) return;
-
-			var chunkObject = new GameObject($"Terrain_{chunk:00}") { hideFlags = HideFlags.DontSave | HideFlags.NotEditable, layer = gameObject.layer };
-			chunkObject.transform.SetParent(transform, false);
-			var lods = new LOD[lodStrides.Length];
-			for (var lod = 0; lod < lodStrides.Length; lod++)
+			if (_height == null || _colour == null)
 			{
-				var mesh = BuildMesh(chunk, lodStrides[lod], lod == colliderLod);
-				var lodObject = new GameObject($"LOD{lod}") { hideFlags = HideFlags.DontSave | HideFlags.NotEditable, layer = gameObject.layer };
+				return;
+			}
+
+			GameObject chunkObject = new GameObject($"Terrain_{chunk:00}") { hideFlags = HideFlags.DontSave | HideFlags.NotEditable, layer = gameObject.layer };
+			chunkObject.transform.SetParent(transform, false);
+			LOD[] lods = new LOD[lodStrides.Length];
+			for (int lod = 0; lod < lodStrides.Length; lod++)
+			{
+				Mesh mesh = BuildMesh(chunk, lodStrides[lod], lod == colliderLod);
+				GameObject lodObject = new GameObject($"LOD{lod}") { hideFlags = HideFlags.DontSave | HideFlags.NotEditable, layer = gameObject.layer };
 				lodObject.transform.SetParent(chunkObject.transform, false);
 				lodObject.AddComponent<MeshFilter>().sharedMesh = mesh;
-				var meshRenderer = lodObject.AddComponent<MeshRenderer>();
+				MeshRenderer meshRenderer = lodObject.AddComponent<MeshRenderer>();
 				meshRenderer.sharedMaterial = Material;
 				meshRenderer.shadowCastingMode = lod <= 1 ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
 				lods[lod] = new LOD(lodHeights[Mathf.Min(lod, lodHeights.Length - 1)], new Renderer[] { meshRenderer });
@@ -157,7 +190,7 @@ namespace FairWeather
 				}
 			}
 
-			var group = chunkObject.AddComponent<LODGroup>();
+			LODGroup group = chunkObject.AddComponent<LODGroup>();
 			group.SetLODs(lods);
 			group.RecalculateBounds();
 			_chunks[chunk] = chunkObject;
@@ -167,48 +200,48 @@ namespace FairWeather
 		private Vector3 Normal(float s, float a)
 		{
 			const float d = 1.5f;
-			var along = RingSpace.ToLocal(s + d, a, _height.Sample(s + d, a)) - RingSpace.ToLocal(s - d, a, _height.Sample(s - d, a));
-			var across = RingSpace.ToLocal(s, a + d, _height.Sample(s, a + d)) - RingSpace.ToLocal(s, a - d, _height.Sample(s, a - d));
-			var n = Vector3.Cross(along, across).normalized;
+			Vector3 along = RingSpace.ToLocal(s + d, a, _height.Sample(s + d, a)) - RingSpace.ToLocal(s - d, a, _height.Sample(s - d, a));
+			Vector3 across = RingSpace.ToLocal(s, a + d, _height.Sample(s, a + d)) - RingSpace.ToLocal(s, a - d, _height.Sample(s, a - d));
+			Vector3 n = Vector3.Cross(along, across).normalized;
 			return Vector3.Dot(n, RingSpace.Up(s)) < 0 ? -n : n;
 		}
 
 		private Mesh BuildMesh(int chunk, int stride, bool forCollision)
 		{
-			var nAlong = RingGrid.CellsAlong / stride + 1;
-			var nAcross = RingGrid.CellsAcross / stride + 1;
-			var skirts = skirtDepth > 0 && !forCollision;
-			var count = nAlong * nAcross + (skirts ? 2 * nAcross : 0);
-			var vertices = new Vector3[count];
-			var normals = new Vector3[count];
-			var colours = new Color32[count];
-			var ring = new Vector3[count];   // s, a, h: for the shader's natural colouring
-			var kind = new Vector3[count];   // path weight, crop weight, crop index
-			for (var i = 0; i < nAlong; i++)
+			int nAlong = RingGrid.CellsAlong / stride + 1;
+			int nAcross = RingGrid.CellsAcross / stride + 1;
+			bool skirts = skirtDepth > 0 && !forCollision;
+			int count = nAlong * nAcross + (skirts ? 2 * nAcross : 0);
+			Vector3[] vertices = new Vector3[count];
+			Vector3[] normals = new Vector3[count];
+			Color32[] colours = new Color32[count];
+			Vector3[] ring = new Vector3[count];   // s, a, h: for the shader's natural colouring
+			Vector3[] kind = new Vector3[count];   // path weight, crop weight, crop index
+			for (int i = 0; i < nAlong; i++)
 			{
-				var gi = i * stride;
-				var s = RingGrid.S(chunk, gi);
-				for (var j = 0; j < nAcross; j++)
+				int gi = i * stride;
+				float s = RingGrid.S(chunk, gi);
+				for (int j = 0; j < nAcross; j++)
 				{
-					var gj = j * stride;
-					var a = RingGrid.A(gj);
+					int gj = j * stride;
+					float a = RingGrid.A(gj);
 					vertices[i * nAcross + j] = RingSpace.ToLocal(s, a, _height.Get(chunk, gi, gj));
 					normals[i * nAcross + j] = Normal(s, a);
 					colours[i * nAcross + j] = RingGrid.UnpackColour(_colour.Get(chunk, gi, gj));
 					ring[i * nAcross + j] = new Vector3(s, a, _height.Get(chunk, gi, gj));
 					if (_ground != null)
 					{
-						var g = RingGrid.UnpackColour(_ground.Get(chunk, gi, gj));
+						Color32 g = RingGrid.UnpackColour(_ground.Get(chunk, gi, gj));
 						kind[i * nAcross + j] = new Vector3(g.r / 255f, g.g / 255f, g.b);
 					}
 				}
 			}
 
-			var triangles = new List<int>((nAlong - 1) * (nAcross - 1) * 6 + (skirts ? 4 * 6 * nAcross : 0));
+			List<int> triangles = new List<int>((nAlong - 1) * (nAcross - 1) * 6 + (skirts ? 4 * 6 * nAcross : 0));
 			// Faces towards the spin axis (Unity's faces are clockwise: axial then along winds towards the axis)
-			for (var i = 0; i < nAlong - 1; i++)
+			for (int i = 0; i < nAlong - 1; i++)
 			{
-				for (var j = 0; j < nAcross - 1; j++)
+				for (int j = 0; j < nAcross - 1; j++)
 				{
 					int k00 = i * nAcross + j, k01 = k00 + 1, k10 = k00 + nAcross, k11 = k10 + 1;
 					triangles.Add(k00); triangles.Add(k11); triangles.Add(k01);
@@ -218,12 +251,12 @@ namespace FairWeather
 
 			if (skirts)
 			{
-				var baseIndex = nAlong * nAcross;
-				for (var e = 0; e < 2; e++)
+				int baseIndex = nAlong * nAcross;
+				for (int e = 0; e < 2; e++)
 				{
-					var i = e == 0 ? 0 : nAlong - 1;
-					var down = -RingSpace.Up(RingGrid.S(chunk, i * stride)) * skirtDepth;
-					for (var j = 0; j < nAcross; j++)
+					int i = e == 0 ? 0 : nAlong - 1;
+					Vector3 down = -RingSpace.Up(RingGrid.S(chunk, i * stride)) * skirtDepth;
+					for (int j = 0; j < nAcross; j++)
 					{
 						vertices[baseIndex + e * nAcross + j] = vertices[i * nAcross + j] + down;
 						normals[baseIndex + e * nAcross + j] = normals[i * nAcross + j];
@@ -232,7 +265,7 @@ namespace FairWeather
 						kind[baseIndex + e * nAcross + j] = kind[i * nAcross + j];
 					}
 
-					for (var j = 0; j < nAcross - 1; j++)
+					for (int j = 0; j < nAcross - 1; j++)
 					{
 						int top0 = i * nAcross + j, top1 = top0 + 1;
 						int bot0 = baseIndex + e * nAcross + j, bot1 = bot0 + 1;
@@ -245,7 +278,7 @@ namespace FairWeather
 				}
 			}
 
-			var mesh = new Mesh { name = $"Terrain_{chunk:00}_x{stride}", hideFlags = HideFlags.DontSave };
+			Mesh mesh = new Mesh { name = $"Terrain_{chunk:00}_x{stride}", hideFlags = HideFlags.DontSave };
 			mesh.indexFormat = count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
 			mesh.vertices = vertices;
 			mesh.colors32 = colours;

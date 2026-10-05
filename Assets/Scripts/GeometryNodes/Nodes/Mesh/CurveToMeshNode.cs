@@ -32,7 +32,10 @@ namespace GeometryNodes
 				{
 					var frames = MeshOps.CurveFrames(curve, s);
 					var n = frames.Length;
-					if (n < 2) continue;
+					if (n < 2)
+					{
+						continue;
+					}
 					for (var ps = 0; ps < profile.SplineCount; ps++)
 					{
 						var pn = profile.SplineSize[ps];
@@ -40,19 +43,24 @@ namespace GeometryNodes
 						// Faces point out when the profile runs clockwise in its XY plane: read an anticlockwise one backwards
 						var area = 0f;
 						if (closed)
+						{
 							for (var k = 0; k < pn; k++)
 							{
 								var p0 = profile.Point(ps, k);
 								var p1 = profile.Point(ps, (k + 1) % pn);
 								area += p0.x * p1.y - p1.x * p0.y;
 							}
+						}
 						var backwards = area > 0;
 						var rings = new int[n][];
 						for (var i = 0; i < n; i++)
 						{
 							var f = frames[i];
 							var r = radius != null ? radius[curve.SplineStart[s] + i] : 1;
-							if (radius != null && r == 0) r = 1;
+							if (radius != null && r == 0)
+							{
+								r = 1;
+							}
 							rings[i] = new int[pn];
 							for (var k = 0; k < pn; k++)
 							{
@@ -71,14 +79,20 @@ namespace GeometryNodes
 							{
 								var k2 = (k + 1) % pn;
 								m.AddFace(a[k], a[k2], b[k2], b[k]);
-								if (colours != null) faceColours.Add(colours[curve.SplineStart[s] + i]);
+								if (colours != null)
+								{
+									faceColours.Add(colours[curve.SplineStart[s] + i]);
+								}
 							}
 						}
 
 						if (caps && closed && !curve.Cyclic[s])
 						{
 							var first = new int[pn];
-							for (var k = 0; k < pn; k++) first[k] = rings[0][pn - 1 - k];
+							for (var k = 0; k < pn; k++)
+							{
+								first[k] = rings[0][pn - 1 - k];
+							}
 							m.AddFace(first);
 							m.AddFace(rings[n - 1]);
 							if (colours != null)
@@ -90,7 +104,10 @@ namespace GeometryNodes
 					}
 				}
 
-				if (colours != null) m.FaceAttrs.Set("color", faceColours.ToArray());
+				if (colours != null)
+				{
+					m.FaceAttrs.Set("color", faceColours.ToArray());
+				}
 			}
 
 			ctx.Set("Mesh", new Geometry { Mesh = m });

@@ -122,7 +122,7 @@ public class SolarSystemWindow : EditorWindow
 			return;
 		}
 
-		var hash = SceneHash();
+		int hash = SceneHash();
 		if (hash != _lastSeenHash)
 		{
 			_lastSeenHash = hash;
@@ -133,9 +133,12 @@ public class SolarSystemWindow : EditorWindow
 	/// Picking a body in the Hierarchy picks it on the map too
 	private void OnSelectionChange()
 	{
-		var go = Selection.activeGameObject;
-		if (!go) return;
-		var body = go.GetComponentInParent<CelestialBody>();
+		GameObject go = Selection.activeGameObject;
+		if (!go)
+		{
+			return;
+		}
+		CelestialBody body = go.GetComponentInParent<CelestialBody>();
 		if (body && body != _selected)
 		{
 			_selected = body;
@@ -147,7 +150,7 @@ public class SolarSystemWindow : EditorWindow
 	private void OnGUI()
 	{
 		EnsureStyles();
-		var e = Event.current;
+		Event e = Event.current;
 
 		// Gathered on Layout only, so every event of one GUI pass sees the same bodies (GUILayout needs that)
 		if (e.type == EventType.Layout)
@@ -156,11 +159,11 @@ public class SolarSystemWindow : EditorWindow
 			UpdatePaths();
 		}
 
-		var toolbarHeight = 21f;
-		var panelWidth = Mathf.Min(PanelWidth, position.width * 0.45f);
-		var toolbarRect = new Rect(0, 0, position.width, toolbarHeight);
-		var mapRect = new Rect(0, toolbarHeight, position.width - panelWidth, position.height - toolbarHeight);
-		var panelRect = new Rect(position.width - panelWidth, toolbarHeight, panelWidth, position.height - toolbarHeight);
+		float toolbarHeight = 21f;
+		float panelWidth = Mathf.Min(PanelWidth, position.width * 0.45f);
+		Rect toolbarRect = new Rect(0, 0, position.width, toolbarHeight);
+		Rect mapRect = new Rect(0, toolbarHeight, position.width - panelWidth, position.height - toolbarHeight);
+		Rect panelRect = new Rect(position.width - panelWidth, toolbarHeight, panelWidth, position.height - toolbarHeight);
 		_mapSize = mapRect.size;
 
 		if (!_framed && _bodies.Count > 0 && _mapSize.x > 10)
@@ -184,7 +187,7 @@ public class SolarSystemWindow : EditorWindow
 	/// from), or the live simulation state while playing
 	private void Gather()
 	{
-		var list = new List<Body>();
+		List<Body> list = new List<Body>();
 		if (Application.isPlaying)
 		{
 			CelestialBody[] live = null;
@@ -195,9 +198,12 @@ public class SolarSystemWindow : EditorWindow
 
 			if (live != null)
 			{
-				foreach (var b in live)
+				foreach (CelestialBody b in live)
 				{
-					if (!b) continue;
+					if (!b)
+					{
+						continue;
+					}
 					list.Add(new Body
 					{
 						component = b, name = b.bodyName, type = b.bodyType, radius = b.radius, gravity = b.surfaceGravity,
@@ -208,7 +214,7 @@ public class SolarSystemWindow : EditorWindow
 		}
 		else
 		{
-			foreach (var b in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+			foreach (CelestialBody b in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
 			{
 				list.Add(new Body
 				{
@@ -222,37 +228,49 @@ public class SolarSystemWindow : EditorWindow
 			// simulation); it pulls on everything, so it's predicted too, where it will start
 			if (_showEmber && FindFirstObjectByType<NBodySimulation>())
 			{
-				var ember = EmberGhost(list);
-				if (ember != null) list.Add(ember);
+				Body ember = EmberGhost(list);
+				if (ember != null)
+				{
+					list.Add(ember);
+				}
 			}
 		}
 
 		// Tour order: the sun, then each planet by distance followed by its moons
-		var masses = new float[list.Count];
-		var positions = new Vector3[list.Count];
-		for (var i = 0; i < list.Count; i++)
+		float[] masses = new float[list.Count];
+		Vector3[] positions = new Vector3[list.Count];
+		for (int i = 0; i < list.Count; i++)
 		{
 			masses[i] = list[i].mass;
 			positions[i] = list[i].position.ToVector3();
 		}
 
-		var order = OrbitHierarchy.TourOrder(masses, positions);
+		List<int> order = OrbitHierarchy.TourOrder(masses, positions);
 		_bodies.Clear();
-		foreach (var i in order) _bodies.Add(list[i]);
+		foreach (int i in order)
+		{
+			_bodies.Add(list[i]);
+		}
 
-		for (var i = 0; i < _bodies.Count; i++)
+		for (int i = 0; i < _bodies.Count; i++)
 		{
 			masses[i] = _bodies[i].mass;
 			positions[i] = _bodies[i].position.ToVector3();
 		}
 
-		var primary = OrbitHierarchy.FindPrimaries(masses, positions);
-		for (var i = 0; i < _bodies.Count; i++) _bodies[i].primary = primary[i];
+		int[] primary = OrbitHierarchy.FindPrimaries(masses, positions);
+		for (int i = 0; i < _bodies.Count; i++)
+		{
+			_bodies[i].primary = primary[i];
+		}
 
 		FindPlane();
-		foreach (var b in _bodies)
+		foreach (Body b in _bodies)
 		{
-			if (b.primary >= 0) Elements(b, _bodies[b.primary]);
+			if (b.primary >= 0)
+			{
+				Elements(b, _bodies[b.primary]);
+			}
 		}
 	}
 
@@ -261,20 +279,29 @@ public class SolarSystemWindow : EditorWindow
 	{
 		Body sun = null;
 		Body reference = null;
-		foreach (var b in bodies)
+		foreach (Body b in bodies)
 		{
-			if (b.type == CelestialBody.BodyType.Sun) sun = b;
-			else if (b.type == CelestialBody.BodyType.Planet && (reference == null || b.mass > reference.mass)) reference = b;
+			if (b.type == CelestialBody.BodyType.Sun)
+			{
+				sun = b;
+			}
+			else if (b.type == CelestialBody.BodyType.Planet && (reference == null || b.mass > reference.mass))
+			{
+				reference = b;
+			}
 		}
 
-		if (sun == null) return null;
+		if (sun == null)
+		{
+			return null;
+		}
 
 		// Its settings, from a BinaryStar placed in the scene, else the defaults the game adds one with
-		var starName = "Ember";
-		var separation = 20_000_000f;
-		var massShare = 0.08f;
-		var radius = 40_000f;
-		var existing = FindFirstObjectByType<BinaryStar>();
+		string starName = "Ember";
+		float separation = 20_000_000f;
+		float massShare = 0.08f;
+		float radius = 40_000f;
+		BinaryStar existing = FindFirstObjectByType<BinaryStar>();
 		if (existing)
 		{
 			starName = existing.starName;
@@ -283,18 +310,21 @@ public class SolarSystemWindow : EditorWindow
 			radius = existing.radius;
 		}
 
-		var normal = Vector3.up;
+		Vector3 normal = Vector3.up;
 		if (reference != null)
 		{
-			var h = Vector3.Cross((reference.position - sun.position).ToVector3(), (reference.velocity - sun.velocity).ToVector3());
-			if (h.sqrMagnitude > 0) normal = h.normalized;
+			Vector3 h = Vector3.Cross((reference.position - sun.position).ToVector3(), (reference.velocity - sun.velocity).ToVector3());
+			if (h.sqrMagnitude > 0)
+			{
+				normal = h.normalized;
+			}
 		}
 
-		var axis = Mathf.Abs(normal.x) < 0.6f ? Vector3.right : Vector3.up;
-		var outward = Vector3.ProjectOnPlane(axis, normal).normalized;
-		var mass = sun.mass * massShare / (1 - massShare);
-		var speed = Mathf.Sqrt((float)(Universe.gravitationalConstant * (sun.mass + mass) / separation));
-		var gravity = (float)(Universe.gravitationalConstant * mass / (radius * radius));
+		Vector3 axis = Mathf.Abs(normal.x) < 0.6f ? Vector3.right : Vector3.up;
+		Vector3 outward = Vector3.ProjectOnPlane(axis, normal).normalized;
+		float mass = sun.mass * massShare / (1 - massShare);
+		float speed = Mathf.Sqrt(Universe.gravitationalConstant * (sun.mass + mass) / separation);
+		float gravity = Universe.gravitationalConstant * mass / (radius * radius);
 		return new Body
 		{
 			component = null, ghost = true, name = starName, type = CelestialBody.BodyType.Star, radius = radius,
@@ -309,46 +339,64 @@ public class SolarSystemWindow : EditorWindow
 	private void FindPlane()
 	{
 		double totalMass = 0;
-		var centre = new Vector3d();
-		var drift = new Vector3d();
-		foreach (var b in _bodies)
+		Vector3d centre = new Vector3d();
+		Vector3d drift = new Vector3d();
+		foreach (Body b in _bodies)
 		{
 			totalMass += b.mass;
 			centre += b.position * b.mass;
 			drift += b.velocity * b.mass;
 		}
 
-		if (totalMass <= 0) return;
+		if (totalMass <= 0)
+		{
+			return;
+		}
 		centre /= totalMass;
 		drift /= totalMass;
 
-		var momentum = new Vector3d();
-		foreach (var b in _bodies)
+		Vector3d momentum = new Vector3d();
+		foreach (Body b in _bodies)
 		{
 			momentum += Cross(b.position - centre, b.velocity - drift) * b.mass;
 		}
 
-		var n = Normalised(momentum);
-		if (n.sqrMagnitude < 0.5f) n = Vector3.back;
+		Vector3 n = Normalised(momentum);
+		if (n.sqrMagnitude < 0.5f)
+		{
+			n = Vector3.back;
+		}
 
 		// Snap to an axis when within half a degree, so a nearly flat system gets a square-on map
-		if (Mathf.Abs(n.z) > 0.99996f) n = new Vector3(0, 0, Mathf.Sign(n.z));
-		else if (Mathf.Abs(n.y) > 0.99996f) n = new Vector3(0, Mathf.Sign(n.y), 0);
-		else if (Mathf.Abs(n.x) > 0.99996f) n = new Vector3(Mathf.Sign(n.x), 0, 0);
+		if (Mathf.Abs(n.z) > 0.99996f)
+		{
+			n = new Vector3(0, 0, Mathf.Sign(n.z));
+		}
+		else if (Mathf.Abs(n.y) > 0.99996f)
+		{
+			n = new Vector3(0, Mathf.Sign(n.y), 0);
+		}
+		else if (Mathf.Abs(n.x) > 0.99996f)
+		{
+			n = new Vector3(Mathf.Sign(n.x), 0, 0);
+		}
 		_systemNormal = n;
 
 		// Viewing direction: along +Z (like the 2D Scene view) for a plane facing Z, else looking down
-		var forward = n;
+		Vector3 forward = n;
 		if (Mathf.Abs(forward.z) >= Mathf.Abs(forward.y))
 		{
-			if (forward.z < 0) forward = -forward;
+			if (forward.z < 0)
+			{
+				forward = -forward;
+			}
 		}
 		else if (forward.y > 0)
 		{
 			forward = -forward;
 		}
 
-		var up = Vector3.ProjectOnPlane(Mathf.Abs(forward.y) < 0.9f ? Vector3.up : Vector3.forward, forward).normalized;
+		Vector3 up = Vector3.ProjectOnPlane(Mathf.Abs(forward.y) < 0.9f ? Vector3.up : Vector3.forward, forward).normalized;
 		_up = up;
 		_right = Vector3.Cross(up, forward).normalized;
 	}
@@ -356,15 +404,15 @@ public class SolarSystemWindow : EditorWindow
 	/// Two-body orbit of a body round its primary, from their relative position and velocity
 	private void Elements(Body b, Body p)
 	{
-		var r = b.position - p.position;
-		var v = b.velocity - p.velocity;
-		var mu = (double)Universe.gravitationalConstant * ((double)p.mass + b.mass);
-		var d = Magnitude(r);
-		var s = Magnitude(v);
-		var h = Cross(r, v);
-		var hm = Magnitude(h);
-		var energy = s * s / 2 - mu / d;
-		var eVector = Cross(v, h) / mu - r / d;
+		Vector3d r = b.position - p.position;
+		Vector3d v = b.velocity - p.velocity;
+		double mu = Universe.gravitationalConstant * ((double)p.mass + b.mass);
+		double d = Magnitude(r);
+		double s = Magnitude(v);
+		Vector3d h = Cross(r, v);
+		double hm = Magnitude(h);
+		double energy = s * s / 2 - mu / d;
+		Vector3d eVector = Cross(v, h) / mu - r / d;
 
 		b.distance = d;
 		b.speed = s;
@@ -374,9 +422,9 @@ public class SolarSystemWindow : EditorWindow
 		b.period = b.bound ? 2 * System.Math.PI * System.Math.Sqrt(b.semiMajor * b.semiMajor * b.semiMajor / mu) : double.PositiveInfinity;
 		b.periapsis = hm * hm / mu / (1 + b.eccentricity);
 		b.apoapsis = b.bound ? b.semiMajor * (1 + b.eccentricity) : double.PositiveInfinity;
-		var cos = hm > 0 ? Dot(h, _systemNormal) / hm : 1;
+		double cos = hm > 0 ? Dot(h, _systemNormal) / hm : 1;
 		b.inclination = System.Math.Acos(System.Math.Max(-1, System.Math.Min(1, cos))) * 180 / System.Math.PI;
-		var nearest = b.bound ? b.periapsis : d;
+		double nearest = b.bound ? b.periapsis : d;
 		b.hill = p.mass > 0 ? nearest * System.Math.Pow(b.mass / (3.0 * p.mass), 1.0 / 3.0) : double.PositiveInfinity;
 	}
 
@@ -385,9 +433,9 @@ public class SolarSystemWindow : EditorWindow
 	{
 		unchecked
 		{
-			var h = 17;
+			int h = 17;
 			h = h * 31 + _bodies.Count;
-			foreach (var b in _bodies)
+			foreach (Body b in _bodies)
 			{
 				h = h * 31 + (b.name ?? "").GetHashCode();
 				h = h * 31 + b.position.x.GetHashCode();
@@ -409,8 +457,8 @@ public class SolarSystemWindow : EditorWindow
 	{
 		unchecked
 		{
-			var h = _showEmber ? 1 : 0;
-			foreach (var b in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+			int h = _showEmber ? 1 : 0;
+			foreach (CelestialBody b in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
 			{
 				h = h * 31 + b.transform.position.GetHashCode();
 				h = h * 31 + b.initialVelocity.GetHashCode();
@@ -438,9 +486,12 @@ public class SolarSystemWindow : EditorWindow
 	/// playing only when there are none yet or the bodies changed (the live state changes every frame)
 	private void UpdatePaths()
 	{
-		if (_bodies.Count == 0) return;
-		var playing = Application.isPlaying;
-		var missing = _paths == null || _paths.Length != _bodies.Count || _pathsPlaying != playing || !SameNames();
+		if (_bodies.Count == 0)
+		{
+			return;
+		}
+		bool playing = Application.isPlaying;
+		bool missing = _paths == null || _paths.Length != _bodies.Count || _pathsPlaying != playing || !SameNames();
 		if (missing || (!playing && _autoRecompute && PathHash() != _pathHash))
 		{
 			Recompute();
@@ -449,10 +500,16 @@ public class SolarSystemWindow : EditorWindow
 
 	private bool SameNames()
 	{
-		if (_pathNames == null || _pathNames.Length != _bodies.Count) return false;
-		for (var i = 0; i < _bodies.Count; i++)
+		if (_pathNames == null || _pathNames.Length != _bodies.Count)
 		{
-			if (_pathNames[i] != _bodies[i].name) return false;
+			return false;
+		}
+		for (int i = 0; i < _bodies.Count; i++)
+		{
+			if (_pathNames[i] != _bodies[i].name)
+			{
+				return false;
+			}
 		}
 
 		return true;
@@ -462,19 +519,19 @@ public class SolarSystemWindow : EditorWindow
 	/// every so many steps, then measures closest approaches between every pair along the way
 	private void Recompute()
 	{
-		var n = _bodies.Count;
-		var steps = Mathf.Max(1, _steps);
-		var dt = (double)Mathf.Max(0.0001f, _timeStep);
-		var stride = Mathf.Max(1, Mathf.CeilToInt(steps / (float)MaxPoints));
-		var capacity = steps / stride + 1;
+		int n = _bodies.Count;
+		int steps = Mathf.Max(1, _steps);
+		double dt = Mathf.Max(0.0001f, _timeStep);
+		int stride = Mathf.Max(1, Mathf.CeilToInt(steps / (float)MaxPoints));
+		int capacity = steps / stride + 1;
 
-		var pos = new Vector3d[n];
-		var vel = new Vector3d[n];
-		var masses = new double[n];
-		var acc = new Vector3d[n];
+		Vector3d[] pos = new Vector3d[n];
+		Vector3d[] vel = new Vector3d[n];
+		double[] masses = new double[n];
+		Vector3d[] acc = new Vector3d[n];
 		_paths = new Vector3d[n][];
 		_pathNames = new string[n];
-		for (var i = 0; i < n; i++)
+		for (int i = 0; i < n; i++)
 		{
 			pos[i] = _bodies[i].position;
 			vel[i] = _bodies[i].velocity;
@@ -484,12 +541,12 @@ public class SolarSystemWindow : EditorWindow
 			_pathNames[i] = _bodies[i].name;
 		}
 
-		var recorded = 1;
-		var g = (double)Universe.gravitationalConstant;
-		var showProgress = (double)steps * n * n > 5e7;
+		int recorded = 1;
+		double g = Universe.gravitationalConstant;
+		bool showProgress = (double)steps * n * n > 5e7;
 		try
 		{
-			for (var step = 1; step <= steps; step++)
+			for (int step = 1; step <= steps; step++)
 			{
 				if (showProgress && step % 20000 == 0 &&
 				    EditorUtility.DisplayCancelableProgressBar("Predicting orbits", $"Step {step:N0} of {steps:N0}", step / (float)steps))
@@ -497,34 +554,52 @@ public class SolarSystemWindow : EditorWindow
 					break;
 				}
 
-				for (var i = 0; i < n; i++)
+				for (int i = 0; i < n; i++)
 				{
-					var a = new Vector3d();
-					for (var j = 0; j < n; j++)
+					Vector3d a = new Vector3d();
+					for (int j = 0; j < n; j++)
 					{
-						if (i == j) continue;
-						var delta = pos[j] - pos[i];
-						var sqrDst = delta.SqrMagnitude;
-						if (sqrDst < 1e-6) continue;
+						if (i == j)
+						{
+							continue;
+						}
+						Vector3d delta = pos[j] - pos[i];
+						double sqrDst = delta.SqrMagnitude;
+						if (sqrDst < 1e-6)
+						{
+							continue;
+						}
 						a += delta * (g * masses[j] / (sqrDst * System.Math.Sqrt(sqrDst)));
 					}
 
 					acc[i] = a;
 				}
 
-				for (var i = 0; i < n; i++) vel[i] += acc[i] * dt;
-				for (var i = 0; i < n; i++) pos[i] += vel[i] * dt;
+				for (int i = 0; i < n; i++)
+				{
+					vel[i] += acc[i] * dt;
+				}
+				for (int i = 0; i < n; i++)
+				{
+					pos[i] += vel[i] * dt;
+				}
 
 				if (step % stride == 0 && recorded < capacity)
 				{
-					for (var i = 0; i < n; i++) _paths[i][recorded] = pos[i];
+					for (int i = 0; i < n; i++)
+					{
+						_paths[i][recorded] = pos[i];
+					}
 					recorded++;
 				}
 			}
 		}
 		finally
 		{
-			if (showProgress) EditorUtility.ClearProgressBar();
+			if (showProgress)
+			{
+				EditorUtility.ClearProgressBar();
+			}
 		}
 
 		_pathCount = recorded;
@@ -537,24 +612,27 @@ public class SolarSystemWindow : EditorWindow
 	/// (sampled at the recorded points, so a very fast fly-by can be missed)
 	private void MeasureApproaches()
 	{
-		var n = _bodies.Count;
+		int n = _bodies.Count;
 		_closest = new double[n, n];
 		_minToPrimary = new double[n];
 		_maxToPrimary = new double[n];
-		for (var i = 0; i < n; i++)
+		for (int i = 0; i < n; i++)
 		{
 			_minToPrimary[i] = double.PositiveInfinity;
 			_maxToPrimary[i] = 0;
-			for (var j = 0; j < n; j++) _closest[i, j] = double.PositiveInfinity;
+			for (int j = 0; j < n; j++)
+			{
+				_closest[i, j] = double.PositiveInfinity;
+			}
 		}
 
-		for (var k = 0; k < _pathCount; k++)
+		for (int k = 0; k < _pathCount; k++)
 		{
-			for (var i = 0; i < n; i++)
+			for (int i = 0; i < n; i++)
 			{
-				for (var j = i + 1; j < n; j++)
+				for (int j = i + 1; j < n; j++)
 				{
-					var d = Magnitude(_paths[i][k] - _paths[j][k]);
+					double d = Magnitude(_paths[i][k] - _paths[j][k]);
 					if (d < _closest[i, j])
 					{
 						_closest[i, j] = d;
@@ -562,12 +640,18 @@ public class SolarSystemWindow : EditorWindow
 					}
 				}
 
-				var p = _bodies[i].primary;
+				int p = _bodies[i].primary;
 				if (p >= 0)
 				{
-					var d = Magnitude(_paths[i][k] - _paths[p][k]);
-					if (d < _minToPrimary[i]) _minToPrimary[i] = d;
-					if (d > _maxToPrimary[i]) _maxToPrimary[i] = d;
+					double d = Magnitude(_paths[i][k] - _paths[p][k]);
+					if (d < _minToPrimary[i])
+					{
+						_minToPrimary[i] = d;
+					}
+					if (d > _maxToPrimary[i])
+					{
+						_maxToPrimary[i] = d;
+					}
 				}
 			}
 		}
@@ -581,10 +665,16 @@ public class SolarSystemWindow : EditorWindow
 	{
 		GUILayout.BeginArea(rect);
 		GUILayout.BeginHorizontal(EditorStyles.toolbar);
-		if (GUILayout.Button("Frame all", EditorStyles.toolbarButton)) FrameAll();
+		if (GUILayout.Button("Frame all", EditorStyles.toolbarButton))
+		{
+			FrameAll();
+		}
 		using (new EditorGUI.DisabledScope(SelectedIndex() < 0))
 		{
-			if (GUILayout.Button("Frame selected", EditorStyles.toolbarButton)) FrameSelected();
+			if (GUILayout.Button("Frame selected", EditorStyles.toolbarButton))
+			{
+				FrameSelected();
+			}
 		}
 
 		if (GUILayout.Button("Recompute", EditorStyles.toolbarButton))
@@ -594,22 +684,25 @@ public class SolarSystemWindow : EditorWindow
 
 		GUILayout.Space(8);
 		GUILayout.Label("Relative to", EditorStyles.miniLabel);
-		var options = new string[_bodies.Count + 1];
+		string[] options = new string[_bodies.Count + 1];
 		options[0] = "None";
-		var current = 0;
-		for (var i = 0; i < _bodies.Count; i++)
+		int current = 0;
+		for (int i = 0; i < _bodies.Count; i++)
 		{
 			options[i + 1] = _bodies[i].name;
-			if (_bodies[i].name == _frameName) current = i + 1;
+			if (_bodies[i].name == _frameName)
+			{
+				current = i + 1;
+			}
 		}
 
-		var chosen = EditorGUILayout.Popup(current, options, EditorStyles.toolbarPopup, GUILayout.Width(140));
+		int chosen = EditorGUILayout.Popup(current, options, EditorStyles.toolbarPopup, GUILayout.Width(140));
 		if (chosen != current)
 		{
 			// Keep the view on the same spot of the map when the frame changes
-			var oldFrame = FrameIndex();
+			int oldFrame = FrameIndex();
 			_frameName = chosen == 0 ? "" : _bodies[chosen - 1].name;
-			var newFrame = FrameIndex();
+			int newFrame = FrameIndex();
 			Shift(oldFrame, newFrame);
 		}
 
@@ -621,17 +714,23 @@ public class SolarSystemWindow : EditorWindow
 
 	private void Shift(int oldFrame, int newFrame)
 	{
-		var offset = new Vector3d();
-		if (oldFrame >= 0) offset += _bodies[oldFrame].position;
-		if (newFrame >= 0) offset -= _bodies[newFrame].position;
+		Vector3d offset = new Vector3d();
+		if (oldFrame >= 0)
+		{
+			offset += _bodies[oldFrame].position;
+		}
+		if (newFrame >= 0)
+		{
+			offset -= _bodies[newFrame].position;
+		}
 		_centreX += Dot(offset, _right);
 		_centreY += Dot(offset, _up);
 	}
 
 	private void HandleMapInput(Rect mapRect)
 	{
-		var e = Event.current;
-		var id = GUIUtility.GetControlID(FocusType.Passive);
+		Event e = Event.current;
+		int id = GUIUtility.GetControlID(FocusType.Passive);
 		switch (e.GetTypeForControl(id))
 		{
 			case EventType.MouseDown:
@@ -647,7 +746,10 @@ public class SolarSystemWindow : EditorWindow
 			case EventType.MouseDrag:
 				if (GUIUtility.hotControl == id)
 				{
-					if ((e.mousePosition - _dragStart).sqrMagnitude > 9) _dragMoved = true;
+					if ((e.mousePosition - _dragStart).sqrMagnitude > 9)
+					{
+						_dragMoved = true;
+					}
 					_centreX -= e.delta.x * _metresPerPixel;
 					_centreY += e.delta.y * _metresPerPixel;
 					e.Use();
@@ -659,7 +761,10 @@ public class SolarSystemWindow : EditorWindow
 				if (GUIUtility.hotControl == id)
 				{
 					GUIUtility.hotControl = 0;
-					if (!_dragMoved && e.button == 0) Pick(e.mousePosition - mapRect.position);
+					if (!_dragMoved && e.button == 0)
+					{
+						Pick(e.mousePosition - mapRect.position);
+					}
 					e.Use();
 					Repaint();
 				}
@@ -680,10 +785,10 @@ public class SolarSystemWindow : EditorWindow
 	/// Zooms keeping the point under the cursor still
 	private void ZoomAbout(Vector2 local, double factor)
 	{
-		var dx = local.x - _mapSize.x * 0.5;
-		var dy = local.y - _mapSize.y * 0.5;
-		var worldX = _centreX + dx * _metresPerPixel;
-		var worldY = _centreY - dy * _metresPerPixel;
+		double dx = local.x - _mapSize.x * 0.5;
+		double dy = local.y - _mapSize.y * 0.5;
+		double worldX = _centreX + dx * _metresPerPixel;
+		double worldY = _centreY - dy * _metresPerPixel;
 		_metresPerPixel = Clamp(_metresPerPixel * factor, MinMetresPerPixel, MaxMetresPerPixel);
 		_centreX = worldX - dx * _metresPerPixel;
 		_centreY = worldY + dy * _metresPerPixel;
@@ -691,12 +796,12 @@ public class SolarSystemWindow : EditorWindow
 
 	private void Pick(Vector2 local)
 	{
-		var best = -1;
-		var bestDistance = float.MaxValue;
-		for (var i = 0; i < _bodies.Count; i++)
+		int best = -1;
+		float bestDistance = float.MaxValue;
+		for (int i = 0; i < _bodies.Count; i++)
 		{
-			var p = ToScreen(DisplayPosition(i));
-			var d = Vector2.Distance(p, local);
+			Vector2 p = ToScreen(DisplayPosition(i));
+			float d = Vector2.Distance(p, local);
 			if (d < DiscRadius(_bodies[i]) + 5 && d < bestDistance)
 			{
 				best = i;
@@ -704,23 +809,32 @@ public class SolarSystemWindow : EditorWindow
 			}
 		}
 
-		if (best < 0) return;
+		if (best < 0)
+		{
+			return;
+		}
 		Select(best);
 	}
 
 	private void Select(int index)
 	{
-		var b = _bodies[index];
+		Body b = _bodies[index];
 		_selected = b.component;
 		_selectedGhost = b.ghost;
-		if (b.component) Selection.activeGameObject = b.component.gameObject;
+		if (b.component)
+		{
+			Selection.activeGameObject = b.component.gameObject;
+		}
 	}
 
 	private int SelectedIndex()
 	{
-		for (var i = 0; i < _bodies.Count; i++)
+		for (int i = 0; i < _bodies.Count; i++)
 		{
-			if (_selectedGhost ? _bodies[i].ghost : _selected && _bodies[i].component == _selected) return i;
+			if (_selectedGhost ? _bodies[i].ghost : _selected && _bodies[i].component == _selected)
+			{
+				return i;
+			}
 		}
 
 		return -1;
@@ -728,10 +842,16 @@ public class SolarSystemWindow : EditorWindow
 
 	private int FrameIndex()
 	{
-		if (string.IsNullOrEmpty(_frameName)) return -1;
-		for (var i = 0; i < _bodies.Count; i++)
+		if (string.IsNullOrEmpty(_frameName))
 		{
-			if (_bodies[i].name == _frameName) return i;
+			return -1;
+		}
+		for (int i = 0; i < _bodies.Count; i++)
+		{
+			if (_bodies[i].name == _frameName)
+			{
+				return i;
+			}
 		}
 
 		return -1;
@@ -739,7 +859,10 @@ public class SolarSystemWindow : EditorWindow
 
 	private void FrameAll()
 	{
-		if (_bodies.Count == 0) return;
+		if (_bodies.Count == 0)
+		{
+			return;
+		}
 		double minX = double.MaxValue, minY = double.MaxValue, maxX = double.MinValue, maxY = double.MinValue;
 
 		void Include(Vector2d p)
@@ -750,12 +873,15 @@ public class SolarSystemWindow : EditorWindow
 			maxY = System.Math.Max(maxY, p.y);
 		}
 
-		for (var i = 0; i < _bodies.Count; i++)
+		for (int i = 0; i < _bodies.Count; i++)
 		{
 			Include(DisplayPosition(i));
 			if (PathsValid())
 			{
-				for (var k = 0; k < _pathCount; k += 8) Include(PathPosition(i, k));
+				for (int k = 0; k < _pathCount; k += 8)
+				{
+					Include(PathPosition(i, k));
+				}
 			}
 		}
 
@@ -765,15 +891,21 @@ public class SolarSystemWindow : EditorWindow
 	/// Centres on the selected body, fitting its moons' orbits if it has any, else a close view of it
 	private void FrameSelected()
 	{
-		var i = SelectedIndex();
-		if (i < 0) return;
-		var extent = _bodies[i].radius * 30.0;
-		for (var j = 0; j < _bodies.Count; j++)
+		int i = SelectedIndex();
+		if (i < 0)
 		{
-			if (_bodies[j].primary == i) extent = System.Math.Max(extent, _bodies[j].distance * 1.3);
+			return;
+		}
+		double extent = _bodies[i].radius * 30.0;
+		for (int j = 0; j < _bodies.Count; j++)
+		{
+			if (_bodies[j].primary == i)
+			{
+				extent = System.Math.Max(extent, _bodies[j].distance * 1.3);
+			}
 		}
 
-		var p = DisplayPosition(i);
+		Vector2d p = DisplayPosition(i);
 		FrameBox(p.x - extent, p.y - extent, p.x + extent, p.y + extent);
 	}
 
@@ -781,10 +913,10 @@ public class SolarSystemWindow : EditorWindow
 	{
 		_centreX = (minX + maxX) / 2;
 		_centreY = (minY + maxY) / 2;
-		var w = System.Math.Max(1, maxX - minX);
-		var h = System.Math.Max(1, maxY - minY);
-		var sizeX = System.Math.Max(10, _mapSize.x * 0.9);
-		var sizeY = System.Math.Max(10, _mapSize.y * 0.9);
+		double w = System.Math.Max(1, maxX - minX);
+		double h = System.Math.Max(1, maxY - minY);
+		double sizeX = System.Math.Max(10, _mapSize.x * 0.9);
+		double sizeY = System.Math.Max(10, _mapSize.y * 0.9);
 		_metresPerPixel = Clamp(System.Math.Max(w / sizeX, h / sizeY), MinMetresPerPixel, MaxMetresPerPixel);
 		Repaint();
 	}
@@ -797,17 +929,23 @@ public class SolarSystemWindow : EditorWindow
 	/// A body's current position on the map (plane coordinates, relative to the frame body if one is chosen)
 	private Vector2d DisplayPosition(int i)
 	{
-		var p = _bodies[i].position;
-		var frame = FrameIndex();
-		if (frame >= 0) p -= _bodies[frame].position;
+		Vector3d p = _bodies[i].position;
+		int frame = FrameIndex();
+		if (frame >= 0)
+		{
+			p -= _bodies[frame].position;
+		}
 		return new Vector2d(Dot(p, _right), Dot(p, _up));
 	}
 
 	private Vector2d PathPosition(int i, int k)
 	{
-		var p = _paths[i][k];
-		var frame = FrameIndex();
-		if (frame >= 0) p -= _paths[frame][k];
+		Vector3d p = _paths[i][k];
+		int frame = FrameIndex();
+		if (frame >= 0)
+		{
+			p -= _paths[frame][k];
+		}
 		return new Vector2d(Dot(p, _right), Dot(p, _up));
 	}
 
@@ -848,17 +986,20 @@ public class SolarSystemWindow : EditorWindow
 	{
 		GUI.BeginClip(mapRect);
 		EditorGUI.DrawRect(new Rect(0, 0, mapRect.width, mapRect.height), new Color(0.07f, 0.08f, 0.1f));
-		var previousColour = Handles.color;
-		var selected = SelectedIndex();
-		var frame = FrameIndex();
+		Color previousColour = Handles.color;
+		int selected = SelectedIndex();
+		int frame = FrameIndex();
 
 		// Predicted paths
 		if (PathsValid())
 		{
-			for (var i = 0; i < _bodies.Count; i++)
+			for (int i = 0; i < _bodies.Count; i++)
 			{
-				if (i == frame) continue;
-				var colour = ColourOf(_bodies[i]);
+				if (i == frame)
+				{
+					continue;
+				}
+				Color colour = ColourOf(_bodies[i]);
 				colour.a = i == selected ? 0.95f : 0.45f;
 				Handles.color = colour;
 				DrawPath(i, i == selected ? 2.5f : 1.5f);
@@ -868,14 +1009,14 @@ public class SolarSystemWindow : EditorWindow
 		// Hill sphere of the selection, and the stable share of its planet's for moons
 		if (selected >= 0)
 		{
-			var b = _bodies[selected];
-			var centre = ToScreen(DisplayPosition(selected));
+			Body b = _bodies[selected];
+			Vector2 centre = ToScreen(DisplayPosition(selected));
 			if (!double.IsInfinity(b.hill))
 			{
 				DrawCircle(centre, (float)(b.hill / _metresPerPixel), new Color(0.6f, 0.8f, 1f, 0.35f), 1);
 			}
 
-			var planet = HasMoons(selected) ? selected : b.primary >= 0 && _bodies[b.primary].primary >= 0 ? b.primary : -1;
+			int planet = HasMoons(selected) ? selected : b.primary >= 0 && _bodies[b.primary].primary >= 0 ? b.primary : -1;
 			if (planet >= 0 && !double.IsInfinity(_bodies[planet].hill))
 			{
 				DrawCircle(ToScreen(DisplayPosition(planet)), (float)(_bodies[planet].hill * StableHillShare / _metresPerPixel), new Color(1f, 0.6f, 0.2f, 0.4f), 1);
@@ -885,21 +1026,30 @@ public class SolarSystemWindow : EditorWindow
 		}
 
 		// Bodies and names
-		for (var i = 0; i < _bodies.Count; i++)
+		for (int i = 0; i < _bodies.Count; i++)
 		{
-			var b = _bodies[i];
-			var p = ToScreen(DisplayPosition(i));
-			var r = DiscRadius(b);
-			if (p.x < -r - 200 || p.y < -r - 20 || p.x > mapRect.width + r || p.y > mapRect.height + r) continue;
-			var colour = ColourOf(b);
-			if (b.ghost) colour.a = 0.6f;
+			Body b = _bodies[i];
+			Vector2 p = ToScreen(DisplayPosition(i));
+			float r = DiscRadius(b);
+			if (p.x < -r - 200 || p.y < -r - 20 || p.x > mapRect.width + r || p.y > mapRect.height + r)
+			{
+				continue;
+			}
+			Color colour = ColourOf(b);
+			if (b.ghost)
+			{
+				colour.a = 0.6f;
+			}
 			Handles.color = colour;
 			Handles.DrawSolidDisc(new Vector3(p.x, p.y, 0), Vector3.forward, r);
-			if (i == selected) DrawCircle(p, r + 3, Color.white, 2);
+			if (i == selected)
+			{
+				DrawCircle(p, r + 3, Color.white, 2);
+			}
 
 			if (ShowLabel(i, p))
 			{
-				var label = b.ghost ? b.name + " (at start)" : b.name;
+				string label = b.ghost ? b.name + " (at start)" : b.name;
 				GUI.Label(new Rect(p.x + r + 3, p.y - 8, 200, 16), label, i == selected ? _selectedLabelStyle : _labelStyle);
 			}
 		}
@@ -913,11 +1063,11 @@ public class SolarSystemWindow : EditorWindow
 	private void DrawPath(int i, float width)
 	{
 		const float limit = 20000;
-		var count = 0;
-		for (var k = 0; k < _pathCount; k++)
+		int count = 0;
+		for (int k = 0; k < _pathCount; k++)
 		{
-			var s = ToScreen(PathPosition(i, k));
-			var inside = s.x > -limit && s.y > -limit && s.x < _mapSize.x + limit && s.y < _mapSize.y + limit;
+			Vector2 s = ToScreen(PathPosition(i, k));
+			bool inside = s.x > -limit && s.y > -limit && s.x < _mapSize.x + limit && s.y < _mapSize.y + limit;
 			if (inside)
 			{
 				_lineBuffer[count++] = new Vector3(s.x, s.y, 0);
@@ -925,7 +1075,10 @@ public class SolarSystemWindow : EditorWindow
 
 			if ((!inside || k == _pathCount - 1) && count > 0)
 			{
-				if (count > 1) Handles.DrawAAPolyLine(width, count, _lineBuffer);
+				if (count > 1)
+				{
+					Handles.DrawAAPolyLine(width, count, _lineBuffer);
+				}
 				count = 0;
 			}
 		}
@@ -933,12 +1086,15 @@ public class SolarSystemWindow : EditorWindow
 
 	private void DrawCircle(Vector2 centre, float radius, Color colour, float width)
 	{
-		if (radius < 1 || radius > 50000) return;
-		const int segments = 72;
-		var points = new Vector3[segments + 1];
-		for (var k = 0; k <= segments; k++)
+		if (radius < 1 || radius > 50000)
 		{
-			var a = k * Mathf.PI * 2 / segments;
+			return;
+		}
+		const int segments = 72;
+		Vector3[] points = new Vector3[segments + 1];
+		for (int k = 0; k <= segments; k++)
+		{
+			float a = k * Mathf.PI * 2 / segments;
 			points[k] = new Vector3(centre.x + Mathf.Cos(a) * radius, centre.y + Mathf.Sin(a) * radius, 0);
 		}
 
@@ -949,54 +1105,66 @@ public class SolarSystemWindow : EditorWindow
 	/// The staged orbit, as a Kepler ellipse round the parent, before it's applied
 	private void DrawEditPreview(int i)
 	{
-		var b = _bodies[i];
-		if (b.primary < 0 || b.ghost || !OrbitEdited()) return;
-		var mass = MassOf(_editGravity, _editRadius);
-		StagedOrbit(i, _editDistance * 1000f, _editPhase, _editEccentricity, _editAtApoapsis == 1, mass, out var rel, out var velRel);
-		var mu = Universe.gravitationalConstant * (_bodies[b.primary].mass + mass);
-		var parent = DisplayPosition(b.primary);
-		var h = Vector3.Cross(rel, velRel);
-		var eVector = Vector3.Cross(velRel, h) / mu - rel.normalized;
-		var e = eVector.magnitude;
-		if (e >= 1 || h.sqrMagnitude <= 0) return;
-		var semiLatus = h.sqrMagnitude / mu;
-		var axisP = e > 1e-5f ? eVector / e : rel.normalized;
-		var axisQ = Vector3.Cross(h.normalized, axisP);
-		const int segments = 180;
-		var points = new Vector3[segments + 1];
-		for (var k = 0; k <= segments; k++)
+		Body b = _bodies[i];
+		if (b.primary < 0 || b.ghost || !OrbitEdited())
 		{
-			var nu = k * Mathf.PI * 2 / segments;
-			var r = semiLatus / (1 + e * Mathf.Cos(nu));
-			var world = (axisP * Mathf.Cos(nu) + axisQ * Mathf.Sin(nu)) * r;
-			var s = ToScreen(new Vector2d(parent.x + Vector3.Dot(world, _right), parent.y + Vector3.Dot(world, _up)));
+			return;
+		}
+		float mass = MassOf(_editGravity, _editRadius);
+		StagedOrbit(i, _editDistance * 1000f, _editPhase, _editEccentricity, _editAtApoapsis == 1, mass, out Vector3 rel, out Vector3 velRel);
+		float mu = Universe.gravitationalConstant * (_bodies[b.primary].mass + mass);
+		Vector2d parent = DisplayPosition(b.primary);
+		Vector3 h = Vector3.Cross(rel, velRel);
+		Vector3 eVector = Vector3.Cross(velRel, h) / mu - rel.normalized;
+		float e = eVector.magnitude;
+		if (e >= 1 || h.sqrMagnitude <= 0)
+		{
+			return;
+		}
+		float semiLatus = h.sqrMagnitude / mu;
+		Vector3 axisP = e > 1e-5f ? eVector / e : rel.normalized;
+		Vector3 axisQ = Vector3.Cross(h.normalized, axisP);
+		const int segments = 180;
+		Vector3[] points = new Vector3[segments + 1];
+		for (int k = 0; k <= segments; k++)
+		{
+			float nu = k * Mathf.PI * 2 / segments;
+			float r = semiLatus / (1 + e * Mathf.Cos(nu));
+			Vector3 world = (axisP * Mathf.Cos(nu) + axisQ * Mathf.Sin(nu)) * r;
+			Vector2 s = ToScreen(new Vector2d(parent.x + Vector3.Dot(world, _right), parent.y + Vector3.Dot(world, _up)));
 			points[k] = new Vector3(s.x, s.y, 0);
 		}
 
 		Handles.color = new Color(1f, 1f, 1f, 0.8f);
 		Handles.DrawAAPolyLine(1.5f, points);
-		var at = ToScreen(new Vector2d(parent.x + Vector3.Dot(rel, _right), parent.y + Vector3.Dot(rel, _up)));
+		Vector2 at = ToScreen(new Vector2d(parent.x + Vector3.Dot(rel, _right), parent.y + Vector3.Dot(rel, _up)));
 		DrawCircle(at, DiscRadius(b) + 2, Color.white, 1.5f);
 	}
 
 	/// Names for the sun and planets always; for moons only once they're far enough from their planet to read
 	private bool ShowLabel(int i, Vector2 screen)
 	{
-		var b = _bodies[i];
-		if (i == SelectedIndex() || b.primary < 0) return true;
-		var p = _bodies[b.primary];
-		if (p.primary < 0) return true;
+		Body b = _bodies[i];
+		if (i == SelectedIndex() || b.primary < 0)
+		{
+			return true;
+		}
+		Body p = _bodies[b.primary];
+		if (p.primary < 0)
+		{
+			return true;
+		}
 		return Vector2.Distance(screen, ToScreen(DisplayPosition(b.primary))) > 28;
 	}
 
 	private void DrawScaleBar(Rect mapRect)
 	{
-		var metres = 120 * _metresPerPixel;
-		var magnitude = System.Math.Pow(10, System.Math.Floor(System.Math.Log10(metres)));
-		var nice = metres / magnitude >= 5 ? 5 * magnitude : metres / magnitude >= 2 ? 2 * magnitude : magnitude;
-		var pixels = (float)(nice / _metresPerPixel);
-		var y = mapRect.height - 14;
-		var points = new[] { new Vector3(12, y - 4, 0), new Vector3(12, y, 0), new Vector3(12 + pixels, y, 0), new Vector3(12 + pixels, y - 4, 0) };
+		double metres = 120 * _metresPerPixel;
+		double magnitude = System.Math.Pow(10, System.Math.Floor(System.Math.Log10(metres)));
+		double nice = metres / magnitude >= 5 ? 5 * magnitude : metres / magnitude >= 2 ? 2 * magnitude : magnitude;
+		float pixels = (float)(nice / _metresPerPixel);
+		float y = mapRect.height - 14;
+		Vector3[] points = new[] { new Vector3(12, y - 4, 0), new Vector3(12, y, 0), new Vector3(12 + pixels, y, 0), new Vector3(12 + pixels, y - 4, 0) };
 		Handles.color = new Color(1, 1, 1, 0.7f);
 		Handles.DrawAAPolyLine(1.5f, points);
 		GUI.Label(new Rect(12, y - 20, 200, 16), Km(nice), _labelStyle);
@@ -1004,9 +1172,12 @@ public class SolarSystemWindow : EditorWindow
 
 	private bool HasMoons(int i)
 	{
-		for (var j = 0; j < _bodies.Count; j++)
+		for (int j = 0; j < _bodies.Count; j++)
 		{
-			if (_bodies[j].primary == i) return true;
+			if (_bodies[j].primary == i)
+			{
+				return true;
+			}
 		}
 
 		return false;
@@ -1027,7 +1198,7 @@ public class SolarSystemWindow : EditorWindow
 		}
 		else
 		{
-			var i = SelectedIndex();
+			int i = SelectedIndex();
 			if (i < 0)
 			{
 				EditorGUILayout.HelpBox("Click a body on the map to see and edit its orbit. Drag to pan, scroll to zoom.", MessageType.Info);
@@ -1049,7 +1220,7 @@ public class SolarSystemWindow : EditorWindow
 
 	private void DrawProperties(int i)
 	{
-		var b = _bodies[i];
+		Body b = _bodies[i];
 		EditorGUILayout.LabelField(b.name, EditorStyles.boldLabel);
 		EditorGUILayout.LabelField("Type", b.type.ToString());
 		if (b.ghost)
@@ -1059,7 +1230,7 @@ public class SolarSystemWindow : EditorWindow
 
 		if (b.primary >= 0)
 		{
-			var p = _bodies[b.primary];
+			Body p = _bodies[b.primary];
 			EditorGUILayout.LabelField("Orbits", p.name);
 			EditorGUILayout.LabelField("Distance", Km(b.distance));
 			EditorGUILayout.LabelField("Speed", $"{b.speed:0.0} m/s (relative)");
@@ -1086,52 +1257,79 @@ public class SolarSystemWindow : EditorWindow
 
 	private void DrawWarnings(int i)
 	{
-		var warnings = Warnings(i);
-		if (warnings.Count == 0) return;
+		List<string> warnings = Warnings(i);
+		if (warnings.Count == 0)
+		{
+			return;
+		}
 		EditorGUILayout.Space();
-		foreach (var w in warnings) EditorGUILayout.HelpBox(w, MessageType.Warning);
+		foreach (string w in warnings)
+		{
+			EditorGUILayout.HelpBox(w, MessageType.Warning);
+		}
 	}
 
 	/// Problems with a body's orbit: from its two-body orbit (unbound, too far out for a moon, crossing a
 	/// neighbour's orbit) and from the prediction (close passes and collisions with bodies other than its own family)
 	private List<string> Warnings(int i)
 	{
-		var list = new List<string>();
-		var b = _bodies[i];
-		if (b.primary < 0) return list;
-		var parent = _bodies[b.primary];
+		List<string> list = new List<string>();
+		Body b = _bodies[i];
+		if (b.primary < 0)
+		{
+			return list;
+		}
+		Body parent = _bodies[b.primary];
 
-		if (!b.bound) list.Add($"Not bound to {parent.name}: it will fly off.");
+		if (!b.bound)
+		{
+			list.Add($"Not bound to {parent.name}: it will fly off.");
+		}
 
 		if (parent.primary >= 0 && !double.IsInfinity(parent.hill) && parent.hill > 0)
 		{
-			var share = (b.bound ? b.apoapsis : b.distance) / parent.hill;
-			if (share > StableHillShare) list.Add($"Reaches {share:0.00} of {parent.name}'s Hill radius (over {StableHillShare}): may be pulled away.");
+			double share = (b.bound ? b.apoapsis : b.distance) / parent.hill;
+			if (share > StableHillShare)
+			{
+				list.Add($"Reaches {share:0.00} of {parent.name}'s Hill radius (over {StableHillShare}): may be pulled away.");
+			}
 		}
 
-		for (var j = 0; j < _bodies.Count; j++)
+		for (int j = 0; j < _bodies.Count; j++)
 		{
-			var other = _bodies[j];
-			if (j == i || other.primary != b.primary || !b.bound || !other.bound) continue;
-			var gap = System.Math.Max(other.periapsis - b.apoapsis, b.periapsis - other.apoapsis);
-			if (gap < 0) list.Add($"Orbit crosses {other.name}'s orbit.");
-			else if (gap < System.Math.Max(b.hill, other.hill)) list.Add($"Orbit passes within a Hill radius of {other.name}'s orbit ({Km(gap)} apart).");
+			Body other = _bodies[j];
+			if (j == i || other.primary != b.primary || !b.bound || !other.bound)
+			{
+				continue;
+			}
+			double gap = System.Math.Max(other.periapsis - b.apoapsis, b.periapsis - other.apoapsis);
+			if (gap < 0)
+			{
+				list.Add($"Orbit crosses {other.name}'s orbit.");
+			}
+			else if (gap < System.Math.Max(b.hill, other.hill))
+			{
+				list.Add($"Orbit passes within a Hill radius of {other.name}'s orbit ({Km(gap)} apart).");
+			}
 		}
 
 		if (PathsValid() && _closest != null && _closest.GetLength(0) == _bodies.Count)
 		{
-			for (var j = 0; j < _bodies.Count; j++)
+			for (int j = 0; j < _bodies.Count; j++)
 			{
-				if (j == i || IsAncestor(j, i) || IsAncestor(i, j)) continue;
-				var other = _bodies[j];
-				var closest = _closest[i, j];
+				if (j == i || IsAncestor(j, i) || IsAncestor(i, j))
+				{
+					continue;
+				}
+				Body other = _bodies[j];
+				double closest = _closest[i, j];
 				if (closest < b.radius + other.radius)
 				{
 					list.Add($"Predicted to collide with {other.name}.");
 				}
 				else if (closest < other.hill || closest < b.hill)
 				{
-					var whose = closest < other.hill ? other.name : b.name;
+					string whose = closest < other.hill ? other.name : b.name;
 					list.Add($"Predicted to pass {Km(closest)} from {other.name}, inside {whose}'s Hill sphere.");
 				}
 			}
@@ -1143,10 +1341,13 @@ public class SolarSystemWindow : EditorWindow
 	/// Whether a is b's primary, or its primary's primary, and so on
 	private bool IsAncestor(int a, int b)
 	{
-		var p = _bodies[b].primary;
-		for (var guard = 0; p >= 0 && guard < _bodies.Count; guard++)
+		int p = _bodies[b].primary;
+		for (int guard = 0; p >= 0 && guard < _bodies.Count; guard++)
 		{
-			if (p == a) return true;
+			if (p == a)
+			{
+				return true;
+			}
 			p = _bodies[p].primary;
 		}
 
@@ -1155,8 +1356,8 @@ public class SolarSystemWindow : EditorWindow
 
 	private void DrawEditing(int i)
 	{
-		var b = _bodies[i];
-		var key = (b.component ? b.component.GetHashCode().ToString() : b.name) + ":" + StateHash();
+		Body b = _bodies[i];
+		string key = (b.component ? b.component.GetHashCode().ToString() : b.name) + ":" + StateHash();
 		if (key != _editKey || Application.isPlaying)
 		{
 			LoadEditFields(i);
@@ -1173,9 +1374,9 @@ public class SolarSystemWindow : EditorWindow
 				_editPhase = EditorGUILayout.Slider(new GUIContent("Phase (°)", "Angle round its parent on the map, from the right, anticlockwise"), _editPhase, -180, 180);
 				_editEccentricity = EditorGUILayout.Slider(new GUIContent("Eccentricity", "Set by the speed at the current point, which becomes the periapsis or apoapsis"), _editEccentricity, 0, 0.95f);
 				_editAtApoapsis = EditorGUILayout.Popup("Current point", _editAtApoapsis, PointNames);
-				var mass = MassOf(_editGravity, _editRadius);
-				var mu = Universe.gravitationalConstant * (_bodies[b.primary].mass + mass);
-				var speed = Mathf.Sqrt(mu * (_editAtApoapsis == 1 ? 1 - _editEccentricity : 1 + _editEccentricity) / (_editDistance * 1000f));
+				float mass = MassOf(_editGravity, _editRadius);
+				float mu = Universe.gravitationalConstant * (_bodies[b.primary].mass + mass);
+				float speed = Mathf.Sqrt(mu * (_editAtApoapsis == 1 ? 1 - _editEccentricity : 1 + _editEccentricity) / (_editDistance * 1000f));
 				EditorGUILayout.LabelField("→ Speed", $"{speed:0.0} m/s relative");
 			}
 
@@ -1183,17 +1384,26 @@ public class SolarSystemWindow : EditorWindow
 			_editGravity = Mathf.Max(0.0001f, EditorGUILayout.FloatField("Surface gravity", _editGravity));
 			EditorGUILayout.LabelField("→ Mass", MassOf(_editGravity, _editRadius).ToString("0.00e0", CultureInfo.InvariantCulture) + " kg");
 
-			var changed = OrbitEdited() || SizeEdited();
+			bool changed = OrbitEdited() || SizeEdited();
 			GUILayout.BeginHorizontal();
 			using (new EditorGUI.DisabledScope(!changed))
 			{
-				if (GUILayout.Button("Apply")) ApplyEdits(i, false);
-				if (GUILayout.Button("Revert")) LoadEditFields(i);
+				if (GUILayout.Button("Apply"))
+				{
+					ApplyEdits(i, false);
+				}
+				if (GUILayout.Button("Revert"))
+				{
+					LoadEditFields(i);
+				}
 			}
 
 			using (new EditorGUI.DisabledScope(b.primary < 0))
 			{
-				if (GUILayout.Button(new GUIContent("Circular orbit", "Circular speed for its current distance, round its parent"))) ApplyEdits(i, true);
+				if (GUILayout.Button(new GUIContent("Circular orbit", "Circular speed for its current distance, round its parent")))
+				{
+					ApplyEdits(i, true);
+				}
 			}
 
 			GUILayout.EndHorizontal();
@@ -1207,7 +1417,7 @@ public class SolarSystemWindow : EditorWindow
 
 	private void LoadEditFields(int i)
 	{
-		var b = _bodies[i];
+		Body b = _bodies[i];
 		_loadedDistance = _editDistance = (float)(b.distance / 1000);
 		_loadedPhase = _editPhase = b.primary >= 0 ? MapPhase((b.position - _bodies[b.primary].position).ToVector3()) : 0;
 		_loadedEccentricity = _editEccentricity = Mathf.Clamp((float)b.eccentricity, 0, 0.95f);
@@ -1239,24 +1449,24 @@ public class SolarSystemWindow : EditorWindow
 	/// speed that makes that point the periapsis or apoapsis of the given eccentricity
 	private void StagedOrbit(int i, float distance, float phase, float eccentricity, bool atApoapsis, float mass, out Vector3 rel, out Vector3 velRel)
 	{
-		var b = _bodies[i];
-		var p = _bodies[b.primary];
-		var r = (b.position - p.position).ToVector3();
-		var v = (b.velocity - p.velocity).ToVector3();
-		var normal = Vector3.Cross(r, v);
+		Body b = _bodies[i];
+		Body p = _bodies[b.primary];
+		Vector3 r = (b.position - p.position).ToVector3();
+		Vector3 v = (b.velocity - p.velocity).ToVector3();
+		Vector3 normal = Vector3.Cross(r, v);
 		normal = normal.sqrMagnitude > 1e-6f ? normal.normalized : _systemNormal;
-		var radial = r.normalized;
-		var prograde = Vector3.Cross(normal, radial).normalized;
+		Vector3 radial = r.normalized;
+		Vector3 prograde = Vector3.Cross(normal, radial).normalized;
 
 		// Turn within the orbital plane, in whichever sense turns it anticlockwise on the map
-		var phase0 = MapPhase(r) * Mathf.Deg2Rad;
-		var mapAnticlockwise = -Mathf.Sin(phase0) * _right + Mathf.Cos(phase0) * _up;
-		var sense = Vector3.Dot(prograde, mapAnticlockwise) >= 0 ? 1f : -1f;
-		var turn = Mathf.DeltaAngle(phase0 * Mathf.Rad2Deg, phase) * Mathf.Deg2Rad * sense;
-		var direction = (radial * Mathf.Cos(turn) + prograde * Mathf.Sin(turn)).normalized;
+		float phase0 = MapPhase(r) * Mathf.Deg2Rad;
+		Vector3 mapAnticlockwise = -Mathf.Sin(phase0) * _right + Mathf.Cos(phase0) * _up;
+		float sense = Vector3.Dot(prograde, mapAnticlockwise) >= 0 ? 1f : -1f;
+		float turn = Mathf.DeltaAngle(phase0 * Mathf.Rad2Deg, phase) * Mathf.Deg2Rad * sense;
+		Vector3 direction = (radial * Mathf.Cos(turn) + prograde * Mathf.Sin(turn)).normalized;
 
-		var mu = Universe.gravitationalConstant * (p.mass + mass);
-		var speed = Mathf.Sqrt(mu * (atApoapsis ? 1 - eccentricity : 1 + eccentricity) / distance);
+		float mu = Universe.gravitationalConstant * (p.mass + mass);
+		float speed = Mathf.Sqrt(mu * (atApoapsis ? 1 - eccentricity : 1 + eccentricity) / distance);
 		rel = direction * distance;
 		velRel = Vector3.Cross(normal, direction).normalized * speed;
 	}
@@ -1265,37 +1475,46 @@ public class SolarSystemWindow : EditorWindow
 	/// get the same change of velocity, so they keep circling it.
 	private void ApplyEdits(int i, bool circular)
 	{
-		var b = _bodies[i];
-		var body = b.component;
-		if (!body || Application.isPlaying) return;
-
-		var family = new List<CelestialBody>();
-		for (var j = 0; j < _bodies.Count; j++)
+		Body b = _bodies[i];
+		CelestialBody body = b.component;
+		if (!body || Application.isPlaying)
 		{
-			if (IsAncestor(i, j) && _bodies[j].component) family.Add(_bodies[j].component);
+			return;
+		}
+
+		List<CelestialBody> family = new List<CelestialBody>();
+		for (int j = 0; j < _bodies.Count; j++)
+		{
+			if (IsAncestor(i, j) && _bodies[j].component)
+			{
+				family.Add(_bodies[j].component);
+			}
 		}
 
 		Undo.SetCurrentGroupName(circular ? "Circular orbit" : "Edit orbit");
-		var group = Undo.GetCurrentGroup();
+		int group = Undo.GetCurrentGroup();
 
 		if (!circular && SizeEdited())
 		{
 			Undo.RecordObject(body, "Edit body");
-			var rb = body.GetComponent<Rigidbody>();
-			if (rb) Undo.RecordObject(rb, "Edit body");
+			Rigidbody rb = body.GetComponent<Rigidbody>();
+			if (rb)
+			{
+				Undo.RecordObject(rb, "Edit body");
+			}
 			body.radius = _editRadius;
 			body.surfaceGravity = _editGravity;
 			body.RecalculateMass();
 
 			// As CelestialBody.OnValidate and the scaler do: the mesh follows the radius
-			var placeholder = body.GetComponentInChildren<BodyPlaceholder>(true);
+			BodyPlaceholder placeholder = body.GetComponentInChildren<BodyPlaceholder>(true);
 			if (placeholder)
 			{
 				Undo.RecordObject(placeholder.transform, "Edit body");
 				placeholder.transform.localScale = Vector3.one * body.radius;
 			}
 
-			var generator = body.GetComponentInChildren<CelestialBodyGenerator>(true);
+			CelestialBodyGenerator generator = body.GetComponentInChildren<CelestialBodyGenerator>(true);
 			if (generator)
 			{
 				Undo.RecordObject(generator.transform, "Edit body");
@@ -1307,12 +1526,12 @@ public class SolarSystemWindow : EditorWindow
 
 		if (b.primary >= 0 && (circular || OrbitEdited()))
 		{
-			var p = _bodies[b.primary];
-			var mass = MassOf(body.surfaceGravity, body.radius);
+			Body p = _bodies[b.primary];
+			float mass = MassOf(body.surfaceGravity, body.radius);
 			Vector3 rel, velRel;
 			if (circular)
 			{
-				var current = (b.position - p.position).ToVector3();
+				Vector3 current = (b.position - p.position).ToVector3();
 				StagedOrbit(i, current.magnitude, MapPhase(current), 0, false, mass, out rel, out velRel);
 			}
 			else
@@ -1320,12 +1539,15 @@ public class SolarSystemWindow : EditorWindow
 				StagedOrbit(i, _editDistance * 1000f, _editPhase, _editEccentricity, _editAtApoapsis == 1, mass, out rel, out velRel);
 			}
 
-			var newPosition = (p.position + new Vector3d(rel)).ToVector3();
-			var newVelocity = (p.velocity + new Vector3d(velRel)).ToVector3();
-			var offset = newPosition - body.transform.position;
-			var kick = newVelocity - body.initialVelocity;
+			Vector3 newPosition = (p.position + new Vector3d(rel)).ToVector3();
+			Vector3 newVelocity = (p.velocity + new Vector3d(velRel)).ToVector3();
+			Vector3 offset = newPosition - body.transform.position;
+			Vector3 kick = newVelocity - body.initialVelocity;
 			Move(body, offset, kick);
-			foreach (var member in family) Move(member, offset, kick);
+			foreach (CelestialBody member in family)
+			{
+				Move(member, offset, kick);
+			}
 		}
 
 		Undo.CollapseUndoOperations(group);
@@ -1347,14 +1569,17 @@ public class SolarSystemWindow : EditorWindow
 	private static void Dirty(Object target)
 	{
 		EditorUtility.SetDirty(target);
-		if (PrefabUtility.IsPartOfPrefabInstance(target)) PrefabUtility.RecordPrefabInstancePropertyModifications(target);
+		if (PrefabUtility.IsPartOfPrefabInstance(target))
+		{
+			PrefabUtility.RecordPrefabInstancePropertyModifications(target);
+		}
 	}
 
 	/// Runs the Solar System Scaler's full validation (the same integration as the game, at the physics time step)
 	/// and picks out this body's line: nearest and furthest from its parent
 	private void DrawValidation(int i)
 	{
-		var b = _bodies[i];
+		Body b = _bodies[i];
 		EditorGUILayout.Space();
 		EditorGUILayout.LabelField("Validate", EditorStyles.boldLabel);
 		_validateHours = Mathf.Max(0.01f, EditorGUILayout.FloatField("Hours to simulate", _validateHours));
@@ -1362,10 +1587,10 @@ public class SolarSystemWindow : EditorWindow
 		{
 			if (GUILayout.Button($"Validate (simulate {_validateHours:0.##} h)"))
 			{
-				var duration = _validateHours * 3600f;
+				float duration = _validateHours * 3600f;
 				try
 				{
-					var snapshot = SolarSystemScalerWindow.TakeSnapshot();
+					SolarSystemScalerWindow.OrbitSnapshot snapshot = SolarSystemScalerWindow.TakeSnapshot();
 					_validationReport = SolarSystemScalerWindow.ValidateOrbits(snapshot, duration, (t, progress) =>
 						EditorUtility.DisplayCancelableProgressBar("Validating orbits", $"t = {t:F0} / {duration:F0} s", progress));
 				}
@@ -1378,16 +1603,22 @@ public class SolarSystemWindow : EditorWindow
 			}
 		}
 
-		if (string.IsNullOrEmpty(_validationReport)) return;
+		if (string.IsNullOrEmpty(_validationReport))
+		{
+			return;
+		}
 
-		var name = b.component ? b.component.gameObject.name : b.name;
+		string name = b.component ? b.component.gameObject.name : b.name;
 		if (_validationFor != name)
 		{
 			_validationLine = ValidationLine(name);
 			_validationFor = name;
 		}
 
-		if (!string.IsNullOrEmpty(_validationLine)) EditorGUILayout.HelpBox(_validationLine, MessageType.None);
+		if (!string.IsNullOrEmpty(_validationLine))
+		{
+			EditorGUILayout.HelpBox(_validationLine, MessageType.None);
+		}
 		_showReport = EditorGUILayout.Foldout(_showReport, "Full report (scene bodies only, not Ember)");
 		if (_showReport)
 		{
@@ -1398,19 +1629,25 @@ public class SolarSystemWindow : EditorWindow
 	/// The report's line for a body is "  name → parent: initial, min/initial, max/initial[  ⚠ UNSTABLE]"
 	private string ValidationLine(string name)
 	{
-		var prefix = "  " + name + " → ";
-		foreach (var line in _validationReport.Split('\n'))
+		string prefix = "  " + name + " → ";
+		foreach (string line in _validationReport.Split('\n'))
 		{
-			if (!line.StartsWith(prefix)) continue;
-			var colon = line.LastIndexOf(": ", System.StringComparison.Ordinal);
-			if (colon < 0) return line.Trim();
-			var parts = line.Substring(colon + 2).Split(new[] { ", " }, System.StringSplitOptions.None);
-			if (parts.Length >= 3 &&
-			    double.TryParse(parts[0], NumberStyles.Float, CultureInfo.CurrentCulture, out var initial) &&
-			    double.TryParse(parts[1], NumberStyles.Float, CultureInfo.CurrentCulture, out var low) &&
-			    double.TryParse(parts[2].Trim().Split(' ')[0], NumberStyles.Float, CultureInfo.CurrentCulture, out var high))
+			if (!line.StartsWith(prefix))
 			{
-				var unstable = line.Contains("UNSTABLE") ? "\nUnstable: strays below half or beyond twice its distance." : "";
+				continue;
+			}
+			int colon = line.LastIndexOf(": ", System.StringComparison.Ordinal);
+			if (colon < 0)
+			{
+				return line.Trim();
+			}
+			string[] parts = line.Substring(colon + 2).Split(new[] { ", " }, System.StringSplitOptions.None);
+			if (parts.Length >= 3 &&
+			    double.TryParse(parts[0], NumberStyles.Float, CultureInfo.CurrentCulture, out double initial) &&
+			    double.TryParse(parts[1], NumberStyles.Float, CultureInfo.CurrentCulture, out double low) &&
+			    double.TryParse(parts[2].Trim().Split(' ')[0], NumberStyles.Float, CultureInfo.CurrentCulture, out double high))
+			{
+				string unstable = line.Contains("UNSTABLE") ? "\nUnstable: strays below half or beyond twice its distance." : "";
 				return $"Distance to {line.Substring(prefix.Length, colon - prefix.Length)}: {Km(initial * low)} – {Km(initial * high)} (starts {Km(initial)}){unstable}";
 			}
 
@@ -1446,7 +1683,10 @@ public class SolarSystemWindow : EditorWindow
 
 	private void EnsureStyles()
 	{
-		if (_labelStyle != null) return;
+		if (_labelStyle != null)
+		{
+			return;
+		}
 		_labelStyle = new GUIStyle(EditorStyles.miniLabel);
 		_labelStyle.normal.textColor = new Color(0.85f, 0.87f, 0.9f);
 		_selectedLabelStyle = new GUIStyle(EditorStyles.miniBoldLabel);
@@ -1461,18 +1701,39 @@ public class SolarSystemWindow : EditorWindow
 
 	private static string Km(double metres)
 	{
-		if (double.IsInfinity(metres) || double.IsNaN(metres)) return "∞";
-		if (metres < 1000) return $"{metres:0} m";
-		if (metres < 100_000) return $"{metres / 1000:0.##} km";
+		if (double.IsInfinity(metres) || double.IsNaN(metres))
+		{
+			return "∞";
+		}
+		if (metres < 1000)
+		{
+			return $"{metres:0} m";
+		}
+		if (metres < 100_000)
+		{
+			return $"{metres / 1000:0.##} km";
+		}
 		return $"{metres / 1000:N0} km";
 	}
 
 	private static string Duration(double seconds)
 	{
-		if (double.IsInfinity(seconds) || double.IsNaN(seconds)) return "∞";
-		if (seconds < 120) return $"{seconds:0.#} s";
-		if (seconds < 7200) return $"{seconds / 60:0.#} min";
-		if (seconds < 172_800) return $"{seconds / 3600:0.#} h";
+		if (double.IsInfinity(seconds) || double.IsNaN(seconds))
+		{
+			return "∞";
+		}
+		if (seconds < 120)
+		{
+			return $"{seconds:0.#} s";
+		}
+		if (seconds < 7200)
+		{
+			return $"{seconds / 60:0.#} min";
+		}
+		if (seconds < 172_800)
+		{
+			return $"{seconds / 3600:0.#} h";
+		}
 		return $"{seconds / 86400:0.#} days";
 	}
 
@@ -1498,7 +1759,7 @@ public class SolarSystemWindow : EditorWindow
 
 	private static Vector3 Normalised(Vector3d v)
 	{
-		var m = Magnitude(v);
+		double m = Magnitude(v);
 		return m > 0 ? (v / m).ToVector3() : Vector3.zero;
 	}
 

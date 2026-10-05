@@ -27,7 +27,10 @@ namespace HumbleAbode
 			{
 				var hx = Range(rng, 4, 9);
 				var hz = Range(rng, 3, 6);
-				if (Find(g, rng, taken, new Vector2(hx, hz), 2.5f, out var c)) Foundation(b, l, kit, rng, c, hx, hz);
+				if (Find(g, rng, taken, new Vector2(hx, hz), 2.5f, out var c))
+				{
+					Foundation(b, l, kit, rng, c, hx, hz);
+				}
 				yield return "foundation";
 			}
 
@@ -35,7 +38,10 @@ namespace HumbleAbode
 			for (var k = 0; k < towers; k++)
 			{
 				var r = Range(rng, 2.6f, 4.2f);
-				if (Find(g, rng, taken, new Vector2(r + 2, r + 2), 2.5f, out var c)) Tower(b, l, kit, rng, c, r);
+				if (Find(g, rng, taken, new Vector2(r + 2, r + 2), 2.5f, out var c))
+				{
+					Tower(b, l, kit, rng, c, r);
+				}
 				yield return "tower";
 			}
 
@@ -106,13 +112,22 @@ namespace HumbleAbode
 				var clear = true;
 				foreach (var t in taken)
 				{
-					if ((new Vector2(t.x, t.y) - centre).magnitude < r + t.z + 2) clear = false;
+					if ((new Vector2(t.x, t.y) - centre).magnitude < r + t.z + 2)
+					{
+						clear = false;
+					}
 				}
 
-				if (!clear) continue;
+				if (!clear)
+				{
+					continue;
+				}
 				// Strict at first; on steep ground, later tries take what slope there is (the walls follow the ground)
 				var rise = tries < 8 ? maxRise : maxRise * 2.5f;
-				if (!g.Span(centre, half, 0, out var low, out var high) || high - low > rise) continue;
+				if (!g.Span(centre, half, 0, out var low, out var high) || high - low > rise)
+				{
+					continue;
+				}
 				taken.Add(new Vector3(centre.x, centre.y, r));
 				return true;
 			}
@@ -128,7 +143,10 @@ namespace HumbleAbode
 		{
 			var g = l.Ground;
 			var length = (to - a).magnitude;
-			if (length < 0.5f) return;
+			if (length < 0.5f)
+			{
+				return;
+			}
 			var dir = (to - a) / length;
 			var n = Mathf.Max(1, Mathf.RoundToInt(length / 1.6f));
 			var h = Range(rng, 0.3f, 1) * hMax;
@@ -139,11 +157,17 @@ namespace HumbleAbode
 
 			void Close()
 			{
-				if (!joined) return;
+				if (!joined)
+				{
+					return;
+				}
 				joined = false;
 				var len = (runEnd - runStart).magnitude;
 				var height = runTop - runBase;
-				if (len < 0.5f || height < 0.9f) return;
+				if (len < 0.5f || height < 0.9f)
+				{
+					return;
+				}
 				var mid = (runStart + runEnd) / 2;
 				b.Box(l, new Vector3(mid.x, runBase + height / 2, mid.y), Quaternion.LookRotation(new Vector3(dir.x, 0, dir.y)),
 					new Vector3(thick, height, len));
@@ -223,10 +247,16 @@ namespace HumbleAbode
 			{
 				for (var z = -hz + 1.2f; z < hz - 0.8f; z += 1.8f)
 				{
-					if (rng.NextDouble() < 0.45) continue;
+					if (rng.NextDouble() < 0.45)
+					{
+						continue;
+					}
 					var p = c + new Vector2(x, z);
 					var h = g.Height(p);
-					if (float.IsNaN(h)) continue;
+					if (float.IsNaN(h))
+					{
+						continue;
+					}
 					var tilt = Quaternion.Euler(Range(rng, -2.5f, 2.5f), Range(rng, -4, 4), Range(rng, -2.5f, 2.5f));
 					LandmarkShapes.Block(kit, new Vector3(p.x, h - 0.1f, p.y), tilt * Vector3.right * 0.84f, tilt * Vector3.up * 0.14f,
 						tilt * Vector3.forward * 0.84f, Vary(floor, rng), rng.NextDouble() < 0.5 ? Vary(floor, rng) : LandmarkShapes.Mossed(floor, rng));
@@ -253,7 +283,10 @@ namespace HumbleAbode
 				var a = 2 * Mathf.PI * k / n;
 				points[k] = c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius;
 				var gh = g.Height(points[k]);
-				if (float.IsNaN(gh)) gh = g.Height(c);
+				if (float.IsNaN(gh))
+				{
+					gh = g.Height(c);
+				}
 				foot = Mathf.Min(foot, gh);
 				var share = Mathf.Pow(0.5f + 0.5f * Mathf.Cos(a - breakAt), 1.5f);
 				tops[k] = gh + Mathf.Lerp(0.4f, high, share) * Range(rng, 0.8f, 1.1f);
@@ -264,7 +297,10 @@ namespace HumbleAbode
 			var stretch = thick / 2 * Mathf.Tan(Mathf.PI / n);
 			for (var k = 0; k < n; k++)
 			{
-				if (k == door) continue;
+				if (k == door)
+				{
+					continue;
+				}
 				var m = (k + 1) % n;
 				var d = (points[m] - points[k]).normalized * stretch;
 				var p0 = points[k] - d;
@@ -272,7 +308,10 @@ namespace HumbleAbode
 				LandmarkShapes.WallPiece(kit, new Vector3(p0.x, foot, p0.y), new Vector3(p1.x, foot, p1.y), thick, tops[k], tops[m], Vary(stone, rng),
 					LandmarkShapes.Mossed(stone, rng));
 				var top = Mathf.Min(tops[k], tops[m]);
-				if (top - foot < 0.9f) continue;
+				if (top - foot < 0.9f)
+				{
+					continue;
+				}
 				var mid = (points[k] + points[m]) / 2;
 				var along = points[m] - points[k];
 				b.Box(l, new Vector3(mid.x, (foot + top) / 2, mid.y), Quaternion.LookRotation(new Vector3(along.x, 0, along.y)),
@@ -282,7 +321,10 @@ namespace HumbleAbode
 			// Fallen blocks on the low side
 			var low = c - new Vector2(Mathf.Cos(breakAt), Mathf.Sin(breakAt)) * (radius + 2);
 			var blocks = 4 + rng.Next(5);
-			for (var k = 0; k < blocks; k++) Rubble(kit, g, rng, low + Random(rng) * 3, stone);
+			for (var k = 0; k < blocks; k++)
+			{
+				Rubble(kit, g, rng, low + Random(rng) * 3, stone);
+			}
 		}
 
 		/// A line of plinths, some carrying broken columns, some bare or gone, and a fallen column or two beside it
@@ -295,10 +337,16 @@ namespace HumbleAbode
 			const float spacing = 3.2f, columnRadius = 0.42f;
 			for (var k = 0; k < count; k++)
 			{
-				if (rng.NextDouble() < 0.2) continue;
+				if (rng.NextDouble() < 0.2)
+				{
+					continue;
+				}
 				var p = c + dir * ((k - (count - 1) / 2f) * spacing);
 				var h = g.Height(p);
-				if (float.IsNaN(h)) continue;
+				if (float.IsNaN(h))
+				{
+					continue;
+				}
 				var w = Range(rng, 0.75f, 0.95f);
 				var up = Range(rng, 0.5f, 1.1f);
 				var tilt = Quaternion.Euler(Range(rng, -3, 3), 0, Range(rng, -3, 3));
@@ -313,7 +361,10 @@ namespace HumbleAbode
 					var height = Range(rng, 0.5f, 3.6f);
 					var top = centre + tilt * Vector3.up * half;
 					LandmarkShapes.BrokenColumn(kit, top, columnRadius, height, 10, rng, Vary(stone, rng), LandmarkShapes.Mossed(stone, rng));
-					if (height > 1) b.Box(l, top + Vector3.up * height / 2, Quaternion.identity, new Vector3(0.8f, height, 0.8f));
+					if (height > 1)
+					{
+						b.Box(l, top + Vector3.up * height / 2, Quaternion.identity, new Vector3(0.8f, height, 0.8f));
+					}
 				}
 			}
 
@@ -332,7 +383,10 @@ namespace HumbleAbode
 					var q = p + new Vector2(turn.x, turn.z) * len;
 					var h0 = g.Height(p);
 					var h1 = g.Height(q);
-					if (float.IsNaN(h0) || float.IsNaN(h1)) break;
+					if (float.IsNaN(h0) || float.IsNaN(h1))
+					{
+						break;
+					}
 					var y0 = h0 + columnRadius * 0.3f;
 					var y1 = h1 + columnRadius * 0.3f;
 					LandmarkShapes.LyingColumn(kit, new Vector3(p.x, y0, p.y), new Vector3(q.x, y1, q.y), columnRadius, 10, Vary(stone, rng),
@@ -348,7 +402,10 @@ namespace HumbleAbode
 		private static void Rubble(MeshKit kit, LandmarkGround g, System.Random rng, Vector2 p, Color stone)
 		{
 			var h = g.Height(p);
-			if (float.IsNaN(h) || !g.Dry(p.x, p.y)) return;
+			if (float.IsNaN(h) || !g.Dry(p.x, p.y))
+			{
+				return;
+			}
 			var size = Range(rng, 0.2f, 0.6f);
 			var turn = Quaternion.Euler(Range(rng, -25, 25), Range(rng, 0, 360), Range(rng, -25, 25));
 			LandmarkShapes.Block(kit, new Vector3(p.x, h + size * 0.2f, p.y), turn * Vector3.right * size * Range(rng, 0.8f, 1.6f),

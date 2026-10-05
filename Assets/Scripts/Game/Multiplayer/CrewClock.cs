@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using FishNet.Broadcast;
-using FishNet.Connection;
 using FishNet.Managing;
 using FishNet.Transporting;
 using UnityEngine;
@@ -44,7 +43,7 @@ public class CrewClock : MonoBehaviour
 	private readonly Queue<long> _order = new();
 
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-	private static void Reset()
+	private static void ResetStatics()
 	{
 		Step = 0;
 		HostStep = 0;
@@ -54,8 +53,11 @@ public class CrewClock : MonoBehaviour
 
 	public static void Install(Lobby lobby, NetworkManager network)
 	{
-		var clock = lobby.GetComponent<CrewClock>();
-		if (!clock) clock = lobby.gameObject.AddComponent<CrewClock>();
+		CrewClock clock = lobby.GetComponent<CrewClock>();
+		if (!clock)
+		{
+			clock = lobby.gameObject.AddComponent<CrewClock>();
+		}
 		clock._lobby = lobby;
 		clock._network = network;
 		network.ClientManager.RegisterBroadcast<ClockState>(clock.Receive);
@@ -80,36 +82,47 @@ public class CrewClock : MonoBehaviour
 		}
 
 		Step++;
-		var bodies = Snapshot();
+		double[] bodies = Snapshot();
 		_history[Step] = bodies;
 		_order.Enqueue(Step);
-		while (_order.Count > Keep) _history.Remove(_order.Dequeue());
+		while (_order.Count > Keep)
+		{
+			_history.Remove(_order.Dequeue());
+		}
 		if (_lobby.IsHost && Step % SendEvery == 0 && _network.ServerManager.Started)
+		{
 			_network.ServerManager.Broadcast(new ClockState { Step = Step, Bodies = bodies }, true, Channel.Unreliable);
+		}
 	}
 
 	private void Update()
 	{
 		// Paused by its menu, a player's world keeps running in a game (it can't stop for the others); Frontend
 		// leaves the time scale to this
-		if (Running && !_lobby.IsHost && Time.timeScale > 0) Time.timeScale = Slew;
+		if (Running && !_lobby.IsHost && Time.timeScale > 0)
+		{
+			Time.timeScale = Slew;
+		}
 	}
 
 	private void Receive(ClockState state, Channel channel)
 	{
-		if (!Running || _lobby.IsHost) return;
-		var rtt = _network.TimeManager.RoundTripTime / 1000.0;
-		HostStep = state.Step + rtt / 2 / Time.fixedDeltaTime;
-		var behind = HostStep - Step;
-		Slew = Mathf.Abs((float)behind) < 1 ? 1 : Mathf.Clamp(1 + (float)behind * SlewPerStep, 1 - MaxSlew, 1 + MaxSlew);
-		if (_history.TryGetValue(state.Step, out var mine) && state.Bodies != null && mine.Length == state.Bodies.Length)
+		if (!Running || _lobby.IsHost)
 		{
-			var worst = 0.0;
-			for (var i = 0; i + 2 < mine.Length; i += 3)
+			return;
+		}
+		double rtt = _network.TimeManager.RoundTripTime / 1000.0;
+		HostStep = state.Step + rtt / 2 / Time.fixedDeltaTime;
+		double behind = HostStep - Step;
+		Slew = Mathf.Abs((float)behind) < 1 ? 1 : Mathf.Clamp(1 + (float)behind * SlewPerStep, 1 - MaxSlew, 1 + MaxSlew);
+		if (_history.TryGetValue(state.Step, out double[] mine) && state.Bodies != null && mine.Length == state.Bodies.Length)
+		{
+			double worst = 0.0;
+			for (int i = 0; i + 2 < mine.Length; i += 3)
 			{
-				var dx = mine[i] - state.Bodies[i];
-				var dy = mine[i + 1] - state.Bodies[i + 1];
-				var dz = mine[i + 2] - state.Bodies[i + 2];
+				double dx = mine[i] - state.Bodies[i];
+				double dy = mine[i + 1] - state.Bodies[i + 1];
+				double dz = mine[i + 2] - state.Bodies[i + 2];
 				worst = System.Math.Max(worst, System.Math.Sqrt(dx * dx + dy * dy + dz * dz));
 			}
 
@@ -120,15 +133,20 @@ public class CrewClock : MonoBehaviour
 	/// Every body's position relative to the sun, x, y, z in turn
 	private static double[] Snapshot()
 	{
-		var bodies = NBodySimulation.Bodies;
+		CelestialBody[] bodies = NBodySimulation.Bodies;
 		CelestialBody sun = null;
-		foreach (var b in bodies)
-			if (b.bodyType == CelestialBody.BodyType.Sun) sun = b;
-		var origin = sun ? sun.SimPosition : new Vector3d(0, 0, 0);
-		var values = new double[bodies.Length * 3];
-		for (var i = 0; i < bodies.Length; i++)
+		foreach (CelestialBody b in bodies)
 		{
-			var p = bodies[i].SimPosition - origin;
+			if (b.bodyType == CelestialBody.BodyType.Sun)
+			{
+				sun = b;
+			}
+		}
+		Vector3d origin = sun ? sun.SimPosition : new Vector3d(0, 0, 0);
+		double[] values = new double[bodies.Length * 3];
+		for (int i = 0; i < bodies.Length; i++)
+		{
+			Vector3d p = bodies[i].SimPosition - origin;
 			values[i * 3] = p.x;
 			values[i * 3 + 1] = p.y;
 			values[i * 3 + 2] = p.z;

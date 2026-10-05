@@ -64,17 +64,26 @@ public class Trajectory
 	{
 		position = velocity = default;
 		dominant = -1;
-		if (Points.Count == 0 || time < Points[0].Time || time > Points[Points.Count - 1].Time) return false;
+		if (Points.Count == 0 || time < Points[0].Time || time > Points[Points.Count - 1].Time)
+		{
+			return false;
+		}
 		// The last point at or before the time (a burn's two points share a moment: the later one is taken)
 		int lo = 0, hi = Points.Count - 1;
 		while (lo < hi)
 		{
-			var mid = (lo + hi + 1) / 2;
-			if (Points[mid].Time <= time) lo = mid;
-			else hi = mid - 1;
+			int mid = (lo + hi + 1) / 2;
+			if (Points[mid].Time <= time)
+			{
+				lo = mid;
+			}
+			else
+			{
+				hi = mid - 1;
+			}
 		}
 
-		var a = Points[lo];
+		TrajectoryPoint a = Points[lo];
 		dominant = a.Dominant;
 		if (lo == Points.Count - 1 || Points[lo + 1].Time <= a.Time)
 		{
@@ -83,11 +92,11 @@ public class Trajectory
 			return true;
 		}
 
-		var b = Points[lo + 1];
-		var h = b.Time - a.Time;
-		var s = (time - a.Time) / h;
-		var s2 = s * s;
-		var s3 = s2 * s;
+		TrajectoryPoint b = Points[lo + 1];
+		double h = b.Time - a.Time;
+		double s = (time - a.Time) / h;
+		double s2 = s * s;
+		double s3 = s2 * s;
 		position = a.Position * (2 * s3 - 3 * s2 + 1) + a.Velocity * (h * (s3 - 2 * s2 + s)) + b.Position * (3 * s2 - 2 * s3) + b.Velocity * (h * (s3 - s2));
 		// The derivative of the same cubic
 		velocity = (a.Position - b.Position) * ((6 * s2 - 6 * s) / h) + a.Velocity * (3 * s2 - 4 * s + 1) + b.Velocity * (3 * s2 - 2 * s);

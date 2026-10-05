@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using UnityEngine;
 
@@ -63,8 +64,11 @@ public class NavAutopilot : MonoBehaviour
 	public bool NextBurn(out double turnAt, out double fireAt, out double seconds)
 	{
 		turnAt = fireAt = seconds = 0;
-		if (!_ship || NavPlan.Burns.Count == 0) return false;
-		var burn = NavPlan.Burns[0];
+		if (!_ship || NavPlan.Burns.Count == 0)
+		{
+			return false;
+		}
+		PlannedBurn burn = NavPlan.Burns[0];
 		seconds = burn.DeltaV.magnitude / Mathf.Max(_ship.thrustStrength, 1e-3f);
 		fireAt = burn.At - 0.5 * seconds;
 		turnAt = fireAt - lead;
@@ -87,12 +91,12 @@ public class NavAutopilot : MonoBehaviour
 		{
 			if (_job.Status == TaskStatus.RanToCompletion && Now != Phase.Firing)
 			{
-				var t = _job.Result;
+				Trajectory t = _job.Result;
 				if (t.BurnIndices.Count > 0)
 				{
-					var i = t.BurnIndices[0];
+					int i = t.BurnIndices[0];
 					_target = t.Points[i].Velocity - t.Points[i - 1].Velocity;
-					var dominant = t.Points[i - 1].Dominant;
+					int dominant = t.Points[i - 1].Dominant;
 					_body = dominant >= 0 && dominant < t.Bodies.Length ? t.Bodies[dominant] : null;
 					_targetFor = _jobFor;
 					_hasTarget = _body;
@@ -103,47 +107,62 @@ public class NavAutopilot : MonoBehaviour
 		}
 
 		FollowAim();
-		if (!NavPlan.Engaged || !Flies || NavPlan.Burns.Count == 0 || Now is Phase.Firing or Phase.Off) return;
-		var burn = NavPlan.Burns[0];
-		var now = GameClock.Now;
-		var start = burn.At - 0.5 * burn.DeltaV.magnitude / Mathf.Max(_ship.thrustStrength, 1e-3f);
+		if (!NavPlan.Engaged || !Flies || NavPlan.Burns.Count == 0 || Now is Phase.Firing or Phase.Off)
+		{
+			return;
+		}
+		PlannedBurn burn = NavPlan.Burns[0];
+		double now = GameClock.Now;
+		double start = burn.At - 0.5 * burn.DeltaV.magnitude / Mathf.Max(_ship.thrustStrength, 1e-3f);
 		if (burn.Kind != PlannedBurn.Fixed && burn.At != _aimedAt && _aimJob == null && now >= start - lead - 30 && now < start - lead - 2)
 		{
-			var aim = TrajectoryPredictor.Capture(_ship, burn.At - now + 120, null);
+			TrajectoryPredictor.Snapshot aim = TrajectoryPredictor.Capture(_ship, burn.At - now + 120, null);
 			_aimFor = burn;
 			_aimJob = Task.Run(() => TrajectoryPredictor.Solve(aim));
 		}
 
-		if (now < start - lead - 2 || _job != null || Time.unscaledTime < _nextRequest) return;
+		if (now < start - lead - 2 || _job != null || Time.unscaledTime < _nextRequest)
+		{
+			return;
+		}
 		_nextRequest = Time.unscaledTime + 0.25f;
-		var ahead = burn.At - now;
-		var snapshot = TrajectoryPredictor.Capture(_ship, System.Math.Max(ahead, 0) + 1, new[] { new Burn { Time = ahead, DeltaV = burn.DeltaV } });
+		double ahead = burn.At - now;
+		TrajectoryPredictor.Snapshot snapshot = TrajectoryPredictor.Capture(_ship, System.Math.Max(ahead, 0) + 1, new[] { new Burn { Time = ahead, DeltaV = burn.DeltaV } });
 		_jobFor = burn;
 		_job = Task.Run(() => TrajectoryPredictor.Solve(snapshot));
 	}
 
 	private void FixedUpdate()
 	{
-		if (!_ship) return;
-		var burns = NavPlan.Burns;
-		var now = GameClock.Now;
-		var dt = Time.fixedDeltaTime;
+		if (!_ship)
+		{
+			return;
+		}
+		IReadOnlyList<PlannedBurn> burns = NavPlan.Burns;
+		double now = GameClock.Now;
+		float dt = Time.fixedDeltaTime;
 
 		// A burn whose moment has passed unflown is dropped, on every machine (whoever flies it removes it when done)
 		if (Now != Phase.Firing && burns.Count > 0)
 		{
-			var b = burns[0];
+			PlannedBurn b = burns[0];
 			if (now > b.At + 0.5 * b.DeltaV.magnitude / Mathf.Max(_ship.thrustStrength, 1e-3f) + 1)
 			{
 				NavPlan.Drop(0);
-				if (NavPlan.Engaged && Flies) Say("Autopilot: a burn was missed");
+				if (NavPlan.Engaged && Flies)
+				{
+					Say("Autopilot: a burn was missed");
+				}
 				return;
 			}
 		}
 
 		if (!NavPlan.Engaged || !Flies || burns.Count == 0)
 		{
-			if (Now != Phase.Off && NavPlan.Burns.Count == 0 && BurnsFlown > 0 && Flies) Status = "Plan flown";
+			if (Now != Phase.Off && NavPlan.Burns.Count == 0 && BurnsFlown > 0 && Flies)
+			{
+				Status = "Plan flown";
+			}
 			Stop();
 			return;
 		}
@@ -159,16 +178,16 @@ public class NavAutopilot : MonoBehaviour
 			return;
 		}
 
-		var burn = burns[0];
-		var size = burn.DeltaV.magnitude;
+		PlannedBurn burn = burns[0];
+		float size = burn.DeltaV.magnitude;
 		if (size < smallest)
 		{
 			NavPlan.Remove(0);
 			return;
 		}
 
-		var thrust = Mathf.Max(_ship.thrustStrength, 1e-3f);
-		var start = burn.At - 0.5 * size / thrust;
+		float thrust = Mathf.Max(_ship.thrustStrength, 1e-3f);
+		double start = burn.At - 0.5 * size / thrust;
 		if (Now != Phase.Firing)
 		{
 			if (now < start - lead)
@@ -180,19 +199,22 @@ public class NavAutopilot : MonoBehaviour
 			}
 
 			Now = Phase.Turning;
-			var known = _hasTarget && _targetFor.At == burn.At && _targetFor.DeltaV == burn.DeltaV;
+			bool known = _hasTarget && _targetFor.At == burn.At && _targetFor.DeltaV == burn.DeltaV;
 			if (!known)
 			{
 				Status = "Working out the burn";
 				return;
 			}
 
-			var direction = Direction();
+			Vector3 direction = Direction();
 			Turn(direction);
-			var aimed = Vector3.Angle(_ship.Rigidbody.rotation * Vector3.forward, direction) < aimedWithin;
+			bool aimed = Vector3.Angle(_ship.Rigidbody.rotation * Vector3.forward, direction) < aimedWithin;
 			Status = now < start ? $"Turning for the burn: fires in {NavHologram.FormatTime(start - now)}" : "Turning for the burn (late)";
 			// The step from now - dt to now is the first that fires (centred on its moment within half a step)
-			if (!aimed || now < start + 0.5 * dt) return;
+			if (!aimed || now < start + 0.5 * dt)
+			{
+				return;
+			}
 			Now = Phase.Firing;
 			_delivered = 0;
 			LastStarted = now - dt;
@@ -200,10 +222,10 @@ public class NavAutopilot : MonoBehaviour
 		}
 
 		// Firing: along the burn's direction, the last step only what's left
-		var along = Direction();
-		var total = System.Math.Sqrt(_target.SqrMagnitude);
-		var left = total - _delivered;
-		var acceleration = System.Math.Min(thrust, left / dt);
+		Vector3 along = Direction();
+		double total = System.Math.Sqrt(_target.SqrMagnitude);
+		double left = total - _delivered;
+		double acceleration = System.Math.Min(thrust, left / dt);
 		_ship.Rigidbody.AddForce(along * (float)acceleration, ForceMode.Acceleration);
 		_delivered += acceleration * dt;
 		Turn(along);
@@ -213,8 +235,8 @@ public class NavAutopilot : MonoBehaviour
 		if (left > 1e-6)
 		{
 			// What's still to come, as a burn now, for the predictions (relative to the burn's body)
-			var r = new Vector3d(_ship.Rigidbody.position) - _body.SimPosition;
-			var v = new Vector3d(_ship.Velocity) - _body.SimVelocity;
+			Vector3d r = new Vector3d(_ship.Rigidbody.position) - _body.SimPosition;
+			Vector3d v = new Vector3d(_ship.Velocity) - _body.SimVelocity;
 			NavPlan.Flying(true, TrajectoryPredictor.BurnComponents(r, v, _target * (left / total)));
 			return;
 		}
@@ -228,35 +250,53 @@ public class NavAutopilot : MonoBehaviour
 		Now = Phase.Turning;
 		_hasTarget = false;
 		NavPlan.Remove(0);
-		if (NavPlan.Burns.Count == 0) Say("Autopilot: plan flown");
+		if (NavPlan.Burns.Count == 0)
+		{
+			Say("Autopilot: plan flown");
+		}
 	}
 
 	/// The circularising burn moved to the nearest periapsis (or apoapsis) of the flight as flown, and worked out again
 	/// there
 	private void FollowAim()
 	{
-		if (_aimJob == null || !_aimJob.IsCompleted) return;
-		var t = _aimJob.Status == TaskStatus.RanToCompletion ? _aimJob.Result : null;
+		if (_aimJob == null || !_aimJob.IsCompleted)
+		{
+			return;
+		}
+		Trajectory t = _aimJob.Status == TaskStatus.RanToCompletion ? _aimJob.Result : null;
 		_aimJob = null;
 		_aimedAt = _aimFor.At;
-		if (t == null || NavPlan.Burns.Count == 0) return;
-		var burn = NavPlan.Burns[0];
-		// Changed meanwhile (the navigator dragging it): theirs stands
-		if (burn.At != _aimFor.At || burn.DeltaV != _aimFor.DeltaV) return;
-		var apsides = burn.Kind == PlannedBurn.CirculariseAtPeriapsis ? t.Periapses : t.Apoapses;
-		var best = -1;
-		var gap = 120.0;
-		foreach (var i in apsides)
+		if (t == null || NavPlan.Burns.Count == 0)
 		{
-			var d = System.Math.Abs(t.StartTime + t.Points[i].Time - burn.At);
-			if (d >= gap) continue;
+			return;
+		}
+		PlannedBurn burn = NavPlan.Burns[0];
+		// Changed meanwhile (the navigator dragging it): theirs stands
+		if (burn.At != _aimFor.At || burn.DeltaV != _aimFor.DeltaV)
+		{
+			return;
+		}
+		List<int> apsides = burn.Kind == PlannedBurn.CirculariseAtPeriapsis ? t.Periapses : t.Apoapses;
+		int best = -1;
+		double gap = 120.0;
+		foreach (int i in apsides)
+		{
+			double d = System.Math.Abs(t.StartTime + t.Points[i].Time - burn.At);
+			if (d >= gap)
+			{
+				continue;
+			}
 			gap = d;
 			best = i;
 		}
 
-		if (best < 0) return;
-		var at = t.StartTime + t.Points[best].Time;
-		var deltaV = NavPlanOutcome.CircularisingBurn(t, best);
+		if (best < 0)
+		{
+			return;
+		}
+		double at = t.StartTime + t.Points[best].Time;
+		Vector3 deltaV = NavPlanOutcome.CircularisingBurn(t, best);
 		LastReaimShift = at - burn.At;
 		LastReaimChange = (deltaV - burn.DeltaV).magnitude;
 		Reaimed++;
@@ -266,7 +306,7 @@ public class NavAutopilot : MonoBehaviour
 
 	private Vector3 Direction()
 	{
-		var length = System.Math.Sqrt(_target.SqrMagnitude);
+		double length = System.Math.Sqrt(_target.SqrMagnitude);
 		return length > 0 ? (_target / length).ToVector3() : _ship.Rigidbody.rotation * Vector3.forward;
 	}
 
@@ -279,26 +319,41 @@ public class NavAutopilot : MonoBehaviour
 			_turning = true;
 		}
 
-		var up = _held * Vector3.up;
-		if (Mathf.Abs(Vector3.Dot(up, direction)) > 0.99f) up = _held * Vector3.back;
-		var wanted = Quaternion.LookRotation(direction, up);
+		Vector3 up = _held * Vector3.up;
+		if (Mathf.Abs(Vector3.Dot(up, direction)) > 0.99f)
+		{
+			up = _held * Vector3.back;
+		}
+		Quaternion wanted = Quaternion.LookRotation(direction, up);
 		_held = Quaternion.RotateTowards(_held, wanted, turnRate * Time.fixedDeltaTime);
 		_ship.HoldRotation(_held);
 	}
 
 	private void Stop()
 	{
-		if (Now == Phase.Firing) NavPlan.Flying(false);
-		if (_ship) _ship.AutoFiring = false;
+		if (Now == Phase.Firing)
+		{
+			NavPlan.Flying(false);
+		}
+		if (_ship)
+		{
+			_ship.AutoFiring = false;
+		}
 		_turning = false;
 		_manualFor = 0;
-		if (Now != Phase.Off && Status != "Plan flown") Status = "";
+		if (Now != Phase.Off && Status != "Plan flown")
+		{
+			Status = "";
+		}
 		Now = Phase.Off;
 	}
 
 	private void Say(string text)
 	{
-		if (_messages) _messages.ShowMessage(text);
+		if (_messages)
+		{
+			_messages.ShowMessage(text);
+		}
 		Status = text;
 	}
 }

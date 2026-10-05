@@ -32,13 +32,19 @@ namespace GeometryNodes.Editor
 
 		private static void RegionAssertFacesUp(MeshData m)
 		{
-			for (var f = 0; f < m.FaceCount; f++) Assert.Greater(m.FaceNormal(f).y, 0.999f, "face " + f + " does not face up");
+			for (var f = 0; f < m.FaceCount; f++)
+			{
+				Assert.Greater(m.FaceNormal(f).y, 0.999f, "face " + f + " does not face up");
+			}
 		}
 
 		private static float RegionTotalArea(MeshData m)
 		{
 			var sum = 0f;
-			for (var f = 0; f < m.FaceCount; f++) sum += m.FaceArea(f);
+			for (var f = 0; f < m.FaceCount; f++)
+			{
+				sum += m.FaceArea(f);
+			}
 			return sum;
 		}
 
@@ -123,7 +129,10 @@ namespace GeometryNodes.Editor
 						var p3 = m.Positions[m.Corner(f, i)];
 						var p = new Vector2(p3.x, p3.z);
 						var d = (p - own).magnitude;
-						foreach (var s in seeds2) Assert.LessOrEqual(d, (p - s).magnitude + 1e-3f, $"face {f} reaches past a bisector");
+						foreach (var s in seeds2)
+						{
+							Assert.LessOrEqual(d, (p - s).magnitude + 1e-3f, $"face {f} reaches past a bisector");
+						}
 					}
 				}
 			}
@@ -229,12 +238,14 @@ namespace GeometryNodes.Editor
 			var inside = m.PointAttrs.Get("in").Bools();
 			Assert.AreEqual(9, r.Length);
 			for (var j = 0; j < 3; j++)
-			for (var i = 0; i < 3; i++)
+			{
+				for (var i = 0; i < 3; i++)
 			{
 				// Points at -2.5, 0, 2.5: the lots span [-4, -1] and [1, 4], so 0 is in the street
 				var expected = i != 1 && j != 1 ? (j / 2) * 2 + i / 2 : -1;
 				Assert.AreEqual(expected, r[j * 3 + i], $"point ({i}, {j})");
 				Assert.AreEqual(expected >= 0, inside[j * 3 + i]);
+			}
 			}
 		}
 
@@ -277,7 +288,10 @@ namespace GeometryNodes.Editor
 				{
 					// The 5 x 5 points inside the square go; the line with no margin takes none
 					Assert.AreEqual(441 - 25, kept.Count);
-					foreach (var p in kept) Assert.IsFalse(Mathf.Abs(p.x) < 2.5f && Mathf.Abs(p.z) < 2.5f, $"{p} is inside the footprint");
+					foreach (var p in kept)
+					{
+						Assert.IsFalse(Mathf.Abs(p.x) < 2.5f && Mathf.Abs(p.z) < 2.5f, $"{p} is inside the footprint");
+					}
 				}
 				else
 				{
@@ -297,7 +311,10 @@ namespace GeometryNodes.Editor
 		{
 			var outline = new[] { new Vector3(0, 0, 0), new Vector3(4, 0, 0), new Vector3(4, 0, 2), new Vector3(2, 0, 2), new Vector3(2, 0, 4), new Vector3(0, 0, 4) };
 			var plan = new List<Vector2>();
-			foreach (var p in outline) plan.Add(new Vector2(p.x, p.z));
+			foreach (var p in outline)
+			{
+				plan.Add(new Vector2(p.x, p.z));
+			}
 			foreach (var reversed in new[] { false, true })
 			{
 				var g = RegionGraph(b =>

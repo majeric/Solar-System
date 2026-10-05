@@ -1,5 +1,4 @@
 using System.IO;
-using System.Linq;
 using System.Text;
 using GeometryNodes;
 using Heliopause.GeometryNodes;
@@ -29,8 +28,8 @@ public static class GeometryShipBuilder
 
 	public static string Build()
 	{
-		var log = new StringBuilder();
-		var graph = GeometryNodesExamples.CreateGraphAt(GraphPath, ShipGraph.Build);
+		StringBuilder log = new StringBuilder();
+		GeometryGraph graph = GeometryNodesExamples.CreateGraphAt(GraphPath, ShipGraph.Build);
 		AssetDatabase.SaveAssets();
 		if (!File.Exists(PrefabPath))
 		{
@@ -38,21 +37,24 @@ public static class GeometryShipBuilder
 			log.AppendLine("copied " + SourcePath);
 		}
 
-		var root = PrefabUtility.LoadPrefabContents(PrefabPath);
+		GameObject root = PrefabUtility.LoadPrefabContents(PrefabPath);
 		try
 		{
 			// Out with the model and what hangs on it; in with the graph, where the model sat (its origin between the
 			// skids at ground level, 3 m under the ship's origin; the graph's frame is the model's)
-			foreach (var name in new[] { ModelName, "Ladder", "Iris Door" })
+			foreach (string name in new[] { ModelName, "Ladder", "Iris Door" })
 			{
-				var old = root.transform.Find(name);
-				if (old) Object.DestroyImmediate(old.gameObject);
+				Transform old = root.transform.Find(name);
+				if (old)
+				{
+					Object.DestroyImmediate(old.gameObject);
+				}
 			}
 
-			var model = new GameObject(ModelName) { layer = root.layer };
+			GameObject model = new GameObject(ModelName) { layer = root.layer };
 			model.transform.SetParent(root.transform, false);
 			model.transform.localPosition = new Vector3(0, -3, 0);
-			var renderer = model.AddComponent<GeometryGraphRenderer>();
+			GeometryGraphRenderer renderer = model.AddComponent<GeometryGraphRenderer>();
 			renderer.graph = graph;
 			renderer.materials = new System.Collections.Generic.List<Material>
 			{
@@ -76,14 +78,25 @@ public static class GeometryShipBuilder
 	/// game's parts wired to the new anchors (the old ones went with the old bake)
 	private static void Rewire(GeometryGraphRenderer renderer)
 	{
-		var ship = renderer.GetComponentInParent<Ship>(true);
-		if (!ship || !renderer.savedBake) return;
-		var layer = ship.gameObject.layer;
-		var material = AssetDatabase.LoadAssetAtPath<PhysicsMaterial>(ShipStationsBuilder.PhysicsMaterialPath);
-		foreach (var t in renderer.savedBake.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
-		foreach (var c in renderer.savedBake.GetComponentsInChildren<Collider>(true))
-			if (!c.isTrigger) c.sharedMaterial = material;
-		var log = new StringBuilder();
+		Ship ship = renderer.GetComponentInParent<Ship>(true);
+		if (!ship || !renderer.savedBake)
+		{
+			return;
+		}
+		int layer = ship.gameObject.layer;
+		PhysicsMaterial material = AssetDatabase.LoadAssetAtPath<PhysicsMaterial>(ShipStationsBuilder.PhysicsMaterialPath);
+		foreach (Transform t in renderer.savedBake.GetComponentsInChildren<Transform>(true))
+		{
+			t.gameObject.layer = layer;
+		}
+		foreach (Collider c in renderer.savedBake.GetComponentsInChildren<Collider>(true))
+		{
+			if (!c.isTrigger)
+			{
+				c.sharedMaterial = material;
+			}
+		}
+		StringBuilder log = new StringBuilder();
 		ShipStationsBuilder.Wire(ship.transform, renderer.savedBake, ship, layer, log, renderer);
 		Debug.Log("Geometry Nodes ship wired:\n" + log);
 	}

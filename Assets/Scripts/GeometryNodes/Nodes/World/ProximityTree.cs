@@ -19,7 +19,10 @@ namespace GeometryNodes
 		public int AddPositions(IList<Vector3> positions)
 		{
 			var offset = Positions.Count;
-			for (var i = 0; i < positions.Count; i++) Positions.Add(positions[i]);
+			for (var i = 0; i < positions.Count; i++)
+			{
+				Positions.Add(positions[i]);
+			}
 			return offset;
 		}
 
@@ -39,7 +42,10 @@ namespace GeometryNodes
 		public void AddPoints(IList<Vector3> positions)
 		{
 			var o = AddPositions(positions);
-			for (var i = 0; i < positions.Count; i++) Point(o + i, i);
+			for (var i = 0; i < positions.Count; i++)
+			{
+				Point(o + i, i);
+			}
 		}
 
 		/// A mesh's faces fanned into triangles, each owned by its face (point indices stay the mesh's own when the
@@ -50,7 +56,10 @@ namespace GeometryNodes
 			for (var f = 0; f < m.FaceCount; f++)
 			{
 				var s = m.FaceStart[f];
-				for (var i = 1; i + 1 < m.FaceSize[f]; i++) Triangle(o + m.Corners[s], o + m.Corners[s + i], o + m.Corners[s + i + 1], f);
+				for (var i = 1; i + 1 < m.FaceSize[f]; i++)
+				{
+					Triangle(o + m.Corners[s], o + m.Corners[s + i], o + m.Corners[s + i + 1], f);
+				}
 			}
 		}
 
@@ -58,7 +67,10 @@ namespace GeometryNodes
 		{
 			var o = AddPositions(m.Positions);
 			var n = 0;
-			foreach (var e in m.Edges().Keys) Segment(o + e.Item1, o + e.Item2, n++);
+			foreach (var e in m.Edges().Keys)
+			{
+				Segment(o + e.Item1, o + e.Item2, n++);
+			}
 		}
 
 		/// A curve's segments, including the closing one of a cyclic spline, each owned by its first point
@@ -69,9 +81,18 @@ namespace GeometryNodes
 			{
 				var start = c.SplineStart[s];
 				var size = c.SplineSize[s];
-				if (size == 1) Point(o + start, start);
-				for (var i = 0; i + 1 < size; i++) Segment(o + start + i, o + start + i + 1, start + i);
-				if (c.Cyclic[s] && size > 2) Segment(o + start + size - 1, o + start, start + size - 1);
+				if (size == 1)
+				{
+					Point(o + start, start);
+				}
+				for (var i = 0; i + 1 < size; i++)
+				{
+					Segment(o + start + i, o + start + i + 1, start + i);
+				}
+				if (c.Cyclic[s] && size > 2)
+				{
+					Segment(o + start + size - 1, o + start, start + size - 1);
+				}
 			}
 		}
 	}
@@ -117,7 +138,13 @@ namespace GeometryNodes
 			Flat = flat;
 			_real = p.Positions.ToArray();
 			_query = (Vector3[])_real.Clone();
-			if (flat) for (var i = 0; i < _query.Length; i++) _query[i].y = 0;
+			if (flat)
+			{
+				for (var i = 0; i < _query.Length; i++)
+				{
+					_query[i].y = 0;
+				}
+			}
 			_a = p.A.ToArray();
 			_b = p.B.ToArray();
 			_c = p.C.ToArray();
@@ -143,7 +170,10 @@ namespace GeometryNodes
 			}
 
 			var nodes = new List<Node> { default };
-			if (n > 0) Build(nodes, 0, 0, n, centroid, min, max, new float[n]);
+			if (n > 0)
+			{
+				Build(nodes, 0, 0, n, centroid, min, max, new float[n]);
+			}
 			_nodes = nodes.ToArray();
 		}
 
@@ -172,7 +202,10 @@ namespace GeometryNodes
 			}
 
 			// Median split along the longest spread of centres
-			for (var i = start; i < start + count; i++) keys[i] = centroid[_order[i]][axis];
+			for (var i = start; i < start + count; i++)
+			{
+				keys[i] = centroid[_order[i]][axis];
+			}
 			Array.Sort(keys, _order, start, count);
 			var half = count / 2;
 			node.Left = nodes.Count;
@@ -187,7 +220,10 @@ namespace GeometryNodes
 		public bool Raycast(Vector3 origin, Vector3 direction, float maxDistance, out ProximityHit hit)
 		{
 			hit = default;
-			if (Count == 0 || direction.sqrMagnitude < 1e-12f || maxDistance < 0) return false;
+			if (Count == 0 || direction.sqrMagnitude < 1e-12f || maxDistance < 0)
+			{
+				return false;
+			}
 			var inv = new Vector3(Inverse(direction.x), Inverse(direction.y), Inverse(direction.z));
 			var best = maxDistance;
 			var found = -1;
@@ -198,7 +234,10 @@ namespace GeometryNodes
 			while (sp > 0)
 			{
 				var node = _nodes[_stack[--sp]];
-				if (!RayBox(origin, inv, node.Min, node.Max, best)) continue;
+				if (!RayBox(origin, inv, node.Min, node.Max, best))
+				{
+					continue;
+				}
 				if (node.Left >= 0)
 				{
 					_stack[sp++] = node.Left;
@@ -209,7 +248,10 @@ namespace GeometryNodes
 				for (var k = node.Start; k < node.Start + node.Count; k++)
 				{
 					var p = _order[k];
-					if (_c[p] < 0) continue;
+					if (_c[p] < 0)
+					{
+						continue;
+					}
 					if (RayTriangle(origin, direction, _query[_a[p]], _query[_b[p]], _query[_c[p]], best, out var t, out var u, out var v))
 					{
 						best = t;
@@ -220,7 +262,10 @@ namespace GeometryNodes
 				}
 			}
 
-			if (found < 0) return false;
+			if (found < 0)
+			{
+				return false;
+			}
 			hit = Hit(found, new Vector3(1 - bu - bv, bu, bv), best);
 			return true;
 		}
@@ -229,8 +274,14 @@ namespace GeometryNodes
 		public bool Nearest(Vector3 point, out ProximityHit hit)
 		{
 			hit = default;
-			if (Count == 0) return false;
-			if (Flat) point.y = 0;
+			if (Count == 0)
+			{
+				return false;
+			}
+			if (Flat)
+			{
+				point.y = 0;
+			}
 			var best = float.MaxValue;
 			var found = -1;
 			var weights = Vector3.zero;
@@ -239,7 +290,10 @@ namespace GeometryNodes
 			while (sp > 0)
 			{
 				var node = _nodes[_stack[--sp]];
-				if (BoxDistanceSq(point, node.Min, node.Max) >= best) continue;
+				if (BoxDistanceSq(point, node.Min, node.Max) >= best)
+				{
+					continue;
+				}
 				if (node.Left >= 0)
 				{
 					// Visit the nearer child first (pushed last) so the far one is usually pruned
@@ -256,8 +310,14 @@ namespace GeometryNodes
 					var p = _order[k];
 					var w = Closest(point, p);
 					var q = _query[_a[p]] * w.x;
-					if (_b[p] >= 0) q += _query[_b[p]] * w.y;
-					if (_c[p] >= 0) q += _query[_c[p]] * w.z;
+					if (_b[p] >= 0)
+					{
+						q += _query[_b[p]] * w.y;
+					}
+					if (_c[p] >= 0)
+					{
+						q += _query[_c[p]] * w.z;
+					}
 					var d = (q - point).sqrMagnitude;
 					if (d < best)
 					{
@@ -268,7 +328,10 @@ namespace GeometryNodes
 				}
 			}
 
-			if (found < 0) return false;
+			if (found < 0)
+			{
+				return false;
+			}
 			hit = Hit(found, weights, Mathf.Sqrt(best));
 			return true;
 		}
@@ -276,8 +339,14 @@ namespace GeometryNodes
 		private ProximityHit Hit(int p, Vector3 w, float distance)
 		{
 			var pt = _real[_a[p]] * w.x;
-			if (_b[p] >= 0) pt += _real[_b[p]] * w.y;
-			if (_c[p] >= 0) pt += _real[_c[p]] * w.z;
+			if (_b[p] >= 0)
+			{
+				pt += _real[_b[p]] * w.y;
+			}
+			if (_c[p] >= 0)
+			{
+				pt += _real[_c[p]] * w.z;
+			}
 			return new ProximityHit { Primitive = p, Owner = _owner[p], A = _a[p], B = _b[p], C = _c[p], Weights = w, Point = pt, Distance = distance };
 		}
 
@@ -285,7 +354,10 @@ namespace GeometryNodes
 		private Vector3 Closest(Vector3 p, int prim)
 		{
 			var a = _query[_a[prim]];
-			if (_b[prim] < 0) return new Vector3(1, 0, 0);
+			if (_b[prim] < 0)
+			{
+				return new Vector3(1, 0, 0);
+			}
 			var b = _query[_b[prim]];
 			if (_c[prim] < 0)
 			{
@@ -303,8 +375,14 @@ namespace GeometryNodes
 				var dab = (Vector3.Lerp(a, b, tab) - p).sqrMagnitude;
 				var dbc = (Vector3.Lerp(b, c, tbc) - p).sqrMagnitude;
 				var dca = (Vector3.Lerp(c, a, tca) - p).sqrMagnitude;
-				if (dab <= dbc && dab <= dca) return new Vector3(1 - tab, tab, 0);
-				if (dbc <= dca) return new Vector3(0, 1 - tbc, tbc);
+				if (dab <= dbc && dab <= dca)
+				{
+					return new Vector3(1 - tab, tab, 0);
+				}
+				if (dbc <= dca)
+				{
+					return new Vector3(0, 1 - tbc, tbc);
+				}
 				return new Vector3(tca, 0, 1 - tca);
 			}
 
@@ -326,11 +404,17 @@ namespace GeometryNodes
 			var ap = p - a;
 			var d1 = Vector3.Dot(ab, ap);
 			var d2 = Vector3.Dot(ac, ap);
-			if (d1 <= 0 && d2 <= 0) return new Vector3(1, 0, 0);
+			if (d1 <= 0 && d2 <= 0)
+			{
+				return new Vector3(1, 0, 0);
+			}
 			var bp = p - b;
 			var d3 = Vector3.Dot(ab, bp);
 			var d4 = Vector3.Dot(ac, bp);
-			if (d3 >= 0 && d4 <= d3) return new Vector3(0, 1, 0);
+			if (d3 >= 0 && d4 <= d3)
+			{
+				return new Vector3(0, 1, 0);
+			}
 			var vc = d1 * d4 - d3 * d2;
 			if (vc <= 0 && d1 >= 0 && d3 <= 0)
 			{
@@ -341,7 +425,10 @@ namespace GeometryNodes
 			var cp = p - c;
 			var d5 = Vector3.Dot(ab, cp);
 			var d6 = Vector3.Dot(ac, cp);
-			if (d6 >= 0 && d5 <= d6) return new Vector3(0, 0, 1);
+			if (d6 >= 0 && d5 <= d6)
+			{
+				return new Vector3(0, 0, 1);
+			}
 			var vb = d5 * d2 - d1 * d6;
 			if (vb <= 0 && d2 >= 0 && d6 <= 0)
 			{
@@ -370,14 +457,23 @@ namespace GeometryNodes
 			var e2 = c - a;
 			var p = Vector3.Cross(d, e2);
 			var det = Vector3.Dot(e1, p);
-			if (Mathf.Abs(det) < 1e-12f) return false;
+			if (Mathf.Abs(det) < 1e-12f)
+			{
+				return false;
+			}
 			var inv = 1 / det;
 			var s = o - a;
 			u = Vector3.Dot(s, p) * inv;
-			if (u < -1e-6f || u > 1 + 1e-6f) return false;
+			if (u < -1e-6f || u > 1 + 1e-6f)
+			{
+				return false;
+			}
 			var q = Vector3.Cross(s, e1);
 			v = Vector3.Dot(d, q) * inv;
-			if (v < -1e-6f || u + v > 1 + 1e-6f) return false;
+			if (v < -1e-6f || u + v > 1 + 1e-6f)
+			{
+				return false;
+			}
 			t = Vector3.Dot(e2, q) * inv;
 			return t >= 0 && t <= maxT;
 		}
@@ -419,9 +515,15 @@ namespace GeometryNodes
 		public static Vector3[] Positions(FieldContext c, Field field, bool connected)
 		{
 			var p = connected ? field.Vectors(c) : c.Geometry?.Positions(c.Domain);
-			if (p != null && p.Length == c.Count) return p;
+			if (p != null && p.Length == c.Count)
+			{
+				return p;
+			}
 			var r = new Vector3[c.Count];
-			if (p != null) Array.Copy(p, r, Math.Min(p.Length, r.Length));
+			if (p != null)
+			{
+				Array.Copy(p, r, Math.Min(p.Length, r.Length));
+			}
 			return r;
 		}
 
@@ -437,7 +539,10 @@ namespace GeometryNodes
 
 			public T Get(FieldContext c)
 			{
-				if (_value != null && ReferenceEquals(c, _context)) return _value;
+				if (_value != null && ReferenceEquals(c, _context))
+				{
+					return _value;
+				}
 				_context = c;
 				_value = _make(c);
 				return _value;

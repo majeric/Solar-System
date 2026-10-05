@@ -39,7 +39,10 @@ public class NetworkBot
 	/// Disconnects and removes every bot (the tests' end, and play mode's)
 	public static void LeaveAll()
 	{
-		foreach (var bot in All.ToArray()) bot.Leave();
+		foreach (var bot in All.ToArray())
+		{
+			bot.Leave();
+		}
 		All.Clear();
 	}
 
@@ -103,7 +106,12 @@ public class NetworkBot
 	public LobbyPlayer Me()
 	{
 		foreach (var p in Roster)
-			if (p.Id == Id) return p;
+		{
+			if (p.Id == Id)
+			{
+				return p;
+			}
+		}
 		return new LobbyPlayer { Id = -1, Role = -1 };
 	}
 
@@ -119,14 +127,20 @@ public class NetworkBot
 
 	private void Send<T>(T message, Channel channel = Channel.Reliable) where T : struct, FishNet.Broadcast.IBroadcast
 	{
-		if (Connected) Network.ClientManager.Broadcast(message, channel);
+		if (Connected)
+		{
+			Network.ClientManager.Broadcast(message, channel);
+		}
 	}
 
 	/// Speaks into the voice chat: an already encoded frame, sent as UniVoice's own client sends one (its FishNet
 	/// message: the AUDIO_FRAME tag, this bot's id, the frame), so the host hears it as a crewmate's voice (CrewVoice)
 	public void SendVoice(Adrenak.UniVoice.AudioFrame frame)
 	{
-		if (!Connected) return;
+		if (!Connected)
+		{
+			return;
+		}
 		var writer = new Adrenak.BRW.BytesWriter();
 		writer.WriteString(Adrenak.UniVoice.Networks.FishNetBroadcastTags.AUDIO_FRAME);
 		writer.WriteInt(Id);
@@ -139,8 +153,14 @@ public class NetworkBot
 
 	public void Leave()
 	{
-		if (!Network) return;
-		if (Network.ClientManager.Started) Network.ClientManager.StopConnection();
+		if (!Network)
+		{
+			return;
+		}
+		if (Network.ClientManager.Started)
+		{
+			Network.ClientManager.StopConnection();
+		}
 		Object.Destroy(Network.gameObject);
 		Network = null;
 	}

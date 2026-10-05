@@ -3,6 +3,8 @@
 [ExecuteInEditMode]
 public class TextureViewer : MonoBehaviour
 {
+	private static readonly int MainTexId = Shader.PropertyToID("_MainTex");
+
 	public TextureGenerator generator;
 
 	[Header("Preview Settings")] [Range(1, 10)]
@@ -20,7 +22,7 @@ public class TextureViewer : MonoBehaviour
 	{
 		if (generator)
 		{
-			var renderTexture = generator.GenerateTexture();
+			RenderTexture renderTexture = generator.GenerateTexture();
 			DisplayPreview(renderTexture);
 		}
 	}
@@ -32,11 +34,11 @@ public class TextureViewer : MonoBehaviour
 			previewMaterial = new Material(Shader.Find("Unlit/Texture"));
 		}
 
-		previewMaterial.SetTexture("_MainTex", renderTexture);
+		previewMaterial.SetTexture(MainTexId, renderTexture);
 		previewMaterial.mainTextureScale = new Vector2(tiling, tiling);
 		if (previewObjects != null)
 		{
-			foreach (var previewObject in previewObjects)
+			foreach (MeshRenderer previewObject in previewObjects)
 			{
 				if (previewObject)
 				{
@@ -50,10 +52,10 @@ public class TextureViewer : MonoBehaviour
 	{
 		if (generator)
 		{
-			var renderTexture = generator.GenerateTexture();
-			var oldRT = RenderTexture.active;
+			RenderTexture renderTexture = generator.GenerateTexture();
+			RenderTexture oldRT = RenderTexture.active;
 
-			var tex2D = new Texture2D(renderTexture.width, renderTexture.height);
+			Texture2D tex2D = new Texture2D(renderTexture.width, renderTexture.height);
 			RenderTexture.active = renderTexture;
 			tex2D.ReadPixels(new Rect(0, 0, renderTexture.width, renderTexture.height), 0, 0);
 			tex2D.Apply();

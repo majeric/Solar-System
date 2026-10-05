@@ -48,7 +48,8 @@ namespace GeometryNodes
 			var tops = new List<bool>();
 			var bottoms = new List<bool>();
 			for (var k = 0; k < segments; k++)
-			for (var i = 0; i < n; i++)
+			{
+				for (var i = 0; i < n; i++)
 			{
 				var j = (i + 1) % n;
 				m.AddFace(rings[k][i], rings[k + 1][i], rings[k + 1][j], rings[k][j]);
@@ -56,11 +57,15 @@ namespace GeometryNodes
 				tops.Add(false);
 				bottoms.Add(false);
 			}
+			}
 
 			if (caps)
 			{
 				var f = new int[n];
-				for (var i = 0; i < n; i++) f[i] = rings[segments][n - 1 - i];
+				for (var i = 0; i < n; i++)
+				{
+					f[i] = rings[segments][n - 1 - i];
+				}
 				m.AddFace(f);
 				sides.Add(false);
 				tops.Add(true);

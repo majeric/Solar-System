@@ -33,7 +33,10 @@ namespace Asteroids
 			var settings = belt.settings;
 			_pool = new AsteroidProxy[settings.maxProxies];
 			_proxyOf = new int[belt.Orbits.Length];
-			for (var i = 0; i < _proxyOf.Length; i++) _proxyOf[i] = -1;
+			for (var i = 0; i < _proxyOf.Length; i++)
+			{
+				_proxyOf[i] = -1;
+			}
 			_candidates = new int[settings.maxProxies * 4];
 			_candidateDistances = new float[_candidates.Length];
 
@@ -58,7 +61,10 @@ namespace Asteroids
 				_pool[k] = proxy;
 
 				// Moved with the floating origin like every other body (its interpolation would otherwise streak across the shift)
-				if (endless) endless.AddPhysicsObject(go.transform);
+				if (endless)
+				{
+					endless.AddPhysicsObject(go.transform);
+				}
 			}
 		}
 
@@ -77,7 +83,10 @@ namespace Asteroids
 			var orbits = _belt.Orbits;
 			foreach (var proxy in _pool)
 			{
-				if (proxy.Index < 0) continue;
+				if (proxy.Index < 0)
+				{
+					continue;
+				}
 				ref var orbit = ref orbits[proxy.Index];
 				orbit.State(time, out var position, out var velocity);
 				var world = (sunPosition + position).ToVector3();
@@ -92,11 +101,23 @@ namespace Asteroids
 		/// What the rocks are made real round: the ship, and the astronaut when out of it
 		private void FindFocus()
 		{
-			if (!_ship) _ship = UnityEngine.Object.FindFirstObjectByType<Ship>();
-			if (!_player) _player = UnityEngine.Object.FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include);
+			if (!_ship)
+			{
+				_ship = UnityEngine.Object.FindFirstObjectByType<Ship>();
+			}
+			if (!_player)
+			{
+				_player = UnityEngine.Object.FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include);
+			}
 			_focusCount = 0;
-			if (_ship && _ship.Rigidbody) _focus[_focusCount++] = _ship.Rigidbody;
-			if (_player && _player.isActiveAndEnabled && _player.Rigidbody) _focus[_focusCount++] = _player.Rigidbody;
+			if (_ship && _ship.Rigidbody)
+			{
+				_focus[_focusCount++] = _ship.Rigidbody;
+			}
+			if (_player && _player.isActiveAndEnabled && _player.Rigidbody)
+			{
+				_focus[_focusCount++] = _player.Rigidbody;
+			}
 		}
 
 		private void Scan(double time, Vector3d sunPosition)
@@ -118,7 +139,10 @@ namespace Asteroids
 				// Nowhere near the belt: nothing to look for (the outermost rock's orbit reaches a*(1+e))
 				var outer = settings.outerRadius * (1 + settings.maxEccentricity) + settings.edgeWidth * 2 + largest + settings.proxyRange;
 				var inner = settings.innerRadius * (1 - settings.maxEccentricity) - settings.edgeWidth * 2 - largest - settings.proxyRange;
-				if (r > outer || r < inner) continue;
+				if (r > outer || r < inner)
+				{
+					continue;
+				}
 				// Moving fast (cruise), look further, so a rock can't slip in between two scans
 				var speed = (_focus[f].linearVelocity - _belt.FlowVelocity(relative).ToVector3()).magnitude;
 				var range = settings.proxyRange + speed * settings.scanInterval * 2;
@@ -127,42 +151,69 @@ namespace Asteroids
 				{
 					ref var o = ref orbits[i];
 					var reach = range + o.radius;
-					if (Math.Abs(r - o.a) > o.a * o.e + reach) continue;
-					if (Math.Abs(height) > o.a * o.sinI + reach) continue;
+					if (Math.Abs(r - o.a) > o.a * o.e + reach)
+					{
+						continue;
+					}
+					if (Math.Abs(height) > o.a * o.sinI + reach)
+					{
+						continue;
+					}
 					// Round the orbit: the rock's true longitude is within 2e (plus a sliver for its tilt) of its mean longitude
 					var gap = AsteroidOrbit.Wrap(o.lambda0 + o.n * time - longitude + Math.PI) - Math.PI;
-					if (Math.Abs(gap) > 2 * o.e + o.sinI * o.sinI + reach / r + 1e-4) continue;
+					if (Math.Abs(gap) > 2 * o.e + o.sinI * o.sinI + reach / r + 1e-4)
+					{
+						continue;
+					}
 
 					var position = (sunPosition + o.Position(time)).ToVector3();
 					var surface = (position - focus).magnitude - o.radius;
-					if (surface < range) AddCandidate(i, surface);
+					if (surface < range)
+					{
+						AddCandidate(i, surface);
+					}
 				}
 			}
 
 			// Let go of the rocks now well out of range of everything (a margin, so one at the edge doesn't flicker)
 			foreach (var proxy in _pool)
 			{
-				if (proxy.Index < 0) continue;
+				if (proxy.Index < 0)
+				{
+					continue;
+				}
 				var nearest = float.MaxValue;
 				for (var f = 0; f < _focusCount; f++)
 				{
 					nearest = Mathf.Min(nearest, (proxy.Rigidbody.position - _focus[f].position).magnitude - orbits[proxy.Index].radius);
 				}
 
-				if (nearest > settings.proxyRange * 1.3f) Release(proxy);
+				if (nearest > settings.proxyRange * 1.3f)
+				{
+					Release(proxy);
+				}
 			}
 
 			// Make the nearest candidates real while there are bodies free
 			for (var c = 0; c < _candidateCount; c++)
 			{
 				var index = _candidates[c];
-				if (_proxyOf[index] >= 0) continue;
+				if (_proxyOf[index] >= 0)
+				{
+					continue;
+				}
 				// Already well inside it (flown in faster than the scan could catch): a collider appearing round the ship
 				// would fling it out, so that rock stays a picture until the ship has left it. (Just inside its largest
 				// extent is fine: the rock is lumpy and stretched, so that's usually still outside its surface.)
-				if (_candidateDistances[c] < -0.35f * orbits[index].radius) continue;
+				if (_candidateDistances[c] < -0.35f * orbits[index].radius)
+				{
+					continue;
+				}
 				var slot = FreeSlot();
-				if (slot < 0) break;
+				if (slot < 0)
+				{
+					break;
+				}
 				Take(slot, index, time, sunPosition);
 			}
 		}
@@ -172,12 +223,21 @@ namespace Asteroids
 		{
 			for (var c = 0; c < _candidateCount; c++)
 			{
-				if (_candidates[c] == index) return;   // found round both the ship and the astronaut
+				if (_candidates[c] == index)
+				{
+					return; // found round both the ship and the astronaut
+				}
 			}
 
 			var at = _candidateCount;
-			while (at > 0 && _candidateDistances[at - 1] > distance) at--;
-			if (at >= _candidates.Length) return;
+			while (at > 0 && _candidateDistances[at - 1] > distance)
+			{
+				at--;
+			}
+			if (at >= _candidates.Length)
+			{
+				return;
+			}
 			var last = Mathf.Min(_candidateCount, _candidates.Length - 1);
 			for (var c = last; c > at; c--)
 			{
@@ -194,7 +254,10 @@ namespace Asteroids
 		{
 			for (var k = 0; k < _pool.Length; k++)
 			{
-				if (_pool[k].Index < 0) return k;
+				if (_pool[k].Index < 0)
+				{
+					return k;
+				}
 			}
 
 			return -1;
@@ -243,10 +306,16 @@ namespace Asteroids
 			for (var f = 0; f < _focusCount; f++)
 			{
 				var body = _focus[f];
-				if (body.isKinematic) continue;
+				if (body.isKinematic)
+				{
+					continue;
+				}
 				var offset = centre - body.position;
 				var distance = offset.magnitude;
-				if (distance > radius * settings.pullReach || distance < 1e-3f) continue;
+				if (distance > radius * settings.pullReach || distance < 1e-3f)
+				{
+					continue;
+				}
 				var falloff = radius * radius / Mathf.Max(distance * distance, radius * radius);
 				body.AddForce(offset / distance * (surfaceGravity * falloff), ForceMode.Acceleration);
 			}
@@ -259,7 +328,10 @@ namespace Asteroids
 			var bestDistance = float.MaxValue;
 			foreach (var proxy in _pool)
 			{
-				if (proxy.Index < 0) continue;
+				if (proxy.Index < 0)
+				{
+					continue;
+				}
 				var d = (proxy.Rigidbody.position - point).magnitude - proxy.MeanRadius;
 				if (d < bestDistance)
 				{
@@ -275,7 +347,10 @@ namespace Asteroids
 		{
 			foreach (var proxy in _pool)
 			{
-				if (proxy && proxy.Index >= 0) Release(proxy);
+				if (proxy && proxy.Index >= 0)
+				{
+					Release(proxy);
+				}
 			}
 		}
 	}

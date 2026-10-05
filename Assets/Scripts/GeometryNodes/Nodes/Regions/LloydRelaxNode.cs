@@ -36,7 +36,10 @@ namespace GeometryNodes
 			for (var k = 0; k < iterations; k++)
 			{
 				ctx.CheckBudget();
-				if (!Step(positions, boundary, y)) break;
+				if (!Step(positions, boundary, y))
+				{
+					break;
+				}
 			}
 
 			ctx.Set("Points", g);
@@ -52,7 +55,10 @@ namespace GeometryNodes
 				var c = Centroid(RegionOps.FacePolygon(cells, f));
 				var i = seedOfFace[f];
 				var p = positions[i];
-				if (Mathf.Abs(p.x - c.x) + Mathf.Abs(p.z - c.y) > 1e-5f) moved = true;
+				if (Mathf.Abs(p.x - c.x) + Mathf.Abs(p.z - c.y) > 1e-5f)
+				{
+					moved = true;
+				}
 				positions[i] = new Vector3(c.x, p.y, c.y);
 			}
 
@@ -71,9 +77,15 @@ namespace GeometryNodes
 				c += (poly[j] + poly[i]) * cross;
 			}
 
-			if (Mathf.Abs(area) > 1e-8f) return c / (3 * area);
+			if (Mathf.Abs(area) > 1e-8f)
+			{
+				return c / (3 * area);
+			}
 			var mean = Vector2.zero;
-			foreach (var p in poly) mean += p;
+			foreach (var p in poly)
+			{
+				mean += p;
+			}
 			return poly.Count > 0 ? mean / poly.Count : mean;
 		}
 
@@ -94,7 +106,10 @@ namespace GeometryNodes
 
 				y /= bp.Length;
 				var hull = RegionOps.Clean(RegionOps.ConvexHull(plan));
-				if (hull.Count >= 3) return hull;
+				if (hull.Count >= 3)
+				{
+					return hull;
+				}
 				y = 0;
 			}
 

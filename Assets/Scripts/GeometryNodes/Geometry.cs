@@ -50,14 +50,18 @@ namespace GeometryNodes
 		/// Node Group (Own Object) use it, so what a graph builds can be found and traced in the scene.
 		public void NameUnnamedFaces(string name, GeometryGraph source)
 		{
-			if (Mesh == null || Mesh.FaceCount == 0 || string.IsNullOrEmpty(name)) return;
-			var had = Mesh.FaceAttrs.Get(ObjectAttribute)?.Ints();
-			var key = PieceTracking.StableId("object:" + name);
-			var keys = new int[Mesh.FaceCount];
-			var any = false;
-			for (var f = 0; f < keys.Length; f++)
+			if (Mesh == null || Mesh.FaceCount == 0 || string.IsNullOrEmpty(name))
 			{
-				var k = had != null && f < had.Length ? had[f] : 0;
+				return;
+			}
+
+			int[] had = Mesh.FaceAttrs.Get(ObjectAttribute)?.Ints();
+			int key = PieceTracking.StableId("object:" + name);
+			int[] keys = new int[Mesh.FaceCount];
+			bool any = false;
+			for (int f = 0; f < keys.Length; f++)
+			{
+				int k = had != null && f < had.Length ? had[f] : 0;
 				if (k == 0 || ObjectNames == null || !ObjectNames.ContainsKey(k))
 				{
 					k = key;
@@ -67,12 +71,20 @@ namespace GeometryNodes
 				keys[f] = k;
 			}
 
-			if (!any) return;
+			if (!any)
+			{
+				return;
+			}
+
 			Mesh = Mesh.Clone();
 			Mesh.FaceAttrs.Set(ObjectAttribute, keys);
 			ObjectNames ??= new Dictionary<int, string>();
 			ObjectNames[key] = name;
-			if (source == null) return;
+			if (source == null)
+			{
+				return;
+			}
+
 			ObjectSources ??= new Dictionary<int, GeometryGraph>();
 			ObjectSources[key] = source;
 		}
@@ -82,14 +94,18 @@ namespace GeometryNodes
 		/// a group can hand back what it was given), or this when no face needs marking.
 		public Geometry WithPart(string path)
 		{
-			if (Mesh == null || Mesh.FaceCount == 0 || string.IsNullOrEmpty(path)) return this;
-			var had = Mesh.FaceAttrs.Get(PartAttribute)?.Ints();
-			var key = PieceTracking.StableId("part:" + path);
-			var keys = new int[Mesh.FaceCount];
-			var any = false;
-			for (var f = 0; f < keys.Length; f++)
+			if (Mesh == null || Mesh.FaceCount == 0 || string.IsNullOrEmpty(path))
 			{
-				var k = had != null && f < had.Length ? had[f] : 0;
+				return this;
+			}
+
+			int[] had = Mesh.FaceAttrs.Get(PartAttribute)?.Ints();
+			int key = PieceTracking.StableId("part:" + path);
+			int[] keys = new int[Mesh.FaceCount];
+			bool any = false;
+			for (int f = 0; f < keys.Length; f++)
+			{
+				int k = had != null && f < had.Length ? had[f] : 0;
 				if (k == 0 || PartNames == null || !PartNames.ContainsKey(k))
 				{
 					k = key;
@@ -99,8 +115,12 @@ namespace GeometryNodes
 				keys[f] = k;
 			}
 
-			if (!any) return this;
-			var g = new Geometry
+			if (!any)
+			{
+				return this;
+			}
+
+			Geometry g = new Geometry
 			{
 				Mesh = Mesh.Clone(), Points = Points, Curves = Curves, Instances = Instances, Pieces = Pieces, PieceConflict = PieceConflict,
 				ObjectNames = ObjectNames, ObjectSources = ObjectSources, LodSets = LodSets,
@@ -128,36 +148,76 @@ namespace GeometryNodes
 
 		public Geometry Clone()
 		{
-			var g = new Geometry
+			Geometry g = new Geometry
 			{
 				Mesh = Mesh?.Clone(), Points = Points?.Clone(), Curves = Curves?.Clone(), Instances = Instances?.Clone(),
 			};
 			g.Colliders.AddRange(Colliders);
 			g.Lights.AddRange(Lights);
-			if (Pieces != null) g.Pieces = new Dictionary<int, Matrix4x4>(Pieces);
+			if (Pieces != null)
+			{
+				g.Pieces = new Dictionary<int, Matrix4x4>(Pieces);
+			}
+
 			g.Anchors.AddRange(Anchors);
-			if (ObjectNames != null) g.ObjectNames = new Dictionary<int, string>(ObjectNames);
-			if (ObjectSources != null) g.ObjectSources = new Dictionary<int, GeometryGraph>(ObjectSources);
-			if (LodSets != null) g.LodSets = new Dictionary<int, LodDistances>(LodSets);
-			if (PartNames != null) g.PartNames = new Dictionary<int, string>(PartNames);
+			if (ObjectNames != null)
+			{
+				g.ObjectNames = new Dictionary<int, string>(ObjectNames);
+			}
+
+			if (ObjectSources != null)
+			{
+				g.ObjectSources = new Dictionary<int, GeometryGraph>(ObjectSources);
+			}
+
+			if (LodSets != null)
+			{
+				g.LodSets = new Dictionary<int, LodDistances>(LodSets);
+			}
+
+			if (PartNames != null)
+			{
+				g.PartNames = new Dictionary<int, string>(PartNames);
+			}
+
 			g.PieceConflict = PieceConflict;
 			return g;
 		}
 
 		public static Geometry Join(IEnumerable<Geometry> parts)
 		{
-			var g = new Geometry();
+			Geometry g = new Geometry();
 			// Meshes and point clouds are joined in one pass at the end (one by one, the attributes were re-copied
 			// for every part)
-			var meshes = new List<MeshData>();
-			var clouds = new List<PointCloud>();
-			foreach (var p in parts)
+			List<MeshData> meshes = new List<MeshData>();
+			List<PointCloud> clouds = new List<PointCloud>();
+			foreach (Geometry p in parts)
 			{
-				if (p == null) continue;
-				if (p.Mesh != null && p.Mesh.PointCount > 0) meshes.Add(p.Mesh);
-				if (p.Points != null && p.Points.Count > 0) clouds.Add(p.Points);
-				if (p.Curves != null && p.Curves.PointCount > 0) g.CurvesOrNew().Append(p.Curves);
-				if (p.Instances != null && p.Instances.Count > 0) g.InstancesOrNew().Append(p.Instances);
+				if (p == null)
+				{
+					continue;
+				}
+
+				if (p.Mesh != null && p.Mesh.PointCount > 0)
+				{
+					meshes.Add(p.Mesh);
+				}
+
+				if (p.Points != null && p.Points.Count > 0)
+				{
+					clouds.Add(p.Points);
+				}
+
+				if (p.Curves != null && p.Curves.PointCount > 0)
+				{
+					g.CurvesOrNew().Append(p.Curves);
+				}
+
+				if (p.Instances != null && p.Instances.Count > 0)
+				{
+					g.InstancesOrNew().Append(p.Instances);
+				}
+
 				g.Colliders.AddRange(p.Colliders);
 				g.Lights.AddRange(p.Lights);
 				g.PieceConflict |= p.PieceConflict;
@@ -165,38 +225,66 @@ namespace GeometryNodes
 				if (p.ObjectNames != null)
 				{
 					g.ObjectNames ??= new Dictionary<int, string>();
-					foreach (var kv in p.ObjectNames) g.ObjectNames[kv.Key] = kv.Value;
+					foreach (KeyValuePair<int, string> kv in p.ObjectNames)
+					{
+						g.ObjectNames[kv.Key] = kv.Value;
+					}
 				}
 
 				if (p.ObjectSources != null)
 				{
 					g.ObjectSources ??= new Dictionary<int, GeometryGraph>();
-					foreach (var kv in p.ObjectSources) g.ObjectSources[kv.Key] = kv.Value;
+					foreach (KeyValuePair<int, GeometryGraph> kv in p.ObjectSources)
+					{
+						g.ObjectSources[kv.Key] = kv.Value;
+					}
 				}
 
 				if (p.LodSets != null)
 				{
 					g.LodSets ??= new Dictionary<int, LodDistances>();
-					foreach (var kv in p.LodSets) g.LodSets[kv.Key] = kv.Value;
+					foreach (KeyValuePair<int, LodDistances> kv in p.LodSets)
+					{
+						g.LodSets[kv.Key] = kv.Value;
+					}
 				}
 
 				if (p.PartNames != null)
 				{
 					g.PartNames ??= new Dictionary<int, string>();
-					foreach (var kv in p.PartNames) g.PartNames[kv.Key] = kv.Value;
+					foreach (KeyValuePair<int, string> kv in p.PartNames)
+					{
+						g.PartNames[kv.Key] = kv.Value;
+					}
 				}
 
-				if (p.Pieces == null) continue;
-				g.Pieces ??= new Dictionary<int, Matrix4x4>();
-				foreach (var kv in p.Pieces)
+				if (p.Pieces == null)
 				{
-					if (g.Pieces.TryGetValue(kv.Key, out var had) && had != kv.Value) g.PieceConflict = true;
+					continue;
+				}
+
+				g.Pieces ??= new Dictionary<int, Matrix4x4>();
+				foreach (KeyValuePair<int, Matrix4x4> kv in p.Pieces)
+				{
+					if (g.Pieces.TryGetValue(kv.Key, out Matrix4x4 had) && had != kv.Value)
+					{
+						g.PieceConflict = true;
+					}
+
 					g.Pieces[kv.Key] = kv.Value;
 				}
 			}
 
-			if (meshes.Count > 0) g.Mesh = MeshData.Concat(meshes);
-			if (clouds.Count > 0) g.Points = PointCloud.Concat(clouds);
+			if (meshes.Count > 0)
+			{
+				g.Mesh = MeshData.Concat(meshes);
+			}
+
+			if (clouds.Count > 0)
+			{
+				g.Points = PointCloud.Concat(clouds);
+			}
+
 			return g;
 		}
 
@@ -206,29 +294,56 @@ namespace GeometryNodes
 			Points?.Transform(m);
 			Curves?.Transform(m);
 			Instances?.Transform(m);
-			for (var i = 0; i < Colliders.Count; i++) Colliders[i] = Colliders[i].Transformed(m);
-			for (var i = 0; i < Lights.Count; i++) Lights[i] = Lights[i].Transformed(m);
-			for (var i = 0; i < Anchors.Count; i++) Anchors[i] = Anchors[i].Transformed(m);
-			if (Pieces == null) return;
-			foreach (var id in new List<int>(Pieces.Keys)) Pieces[id] = m * Pieces[id];
+			for (int i = 0; i < Colliders.Count; i++)
+			{
+				Colliders[i] = Colliders[i].Transformed(m);
+			}
+
+			for (int i = 0; i < Lights.Count; i++)
+			{
+				Lights[i] = Lights[i].Transformed(m);
+			}
+
+			for (int i = 0; i < Anchors.Count; i++)
+			{
+				Anchors[i] = Anchors[i].Transformed(m);
+			}
+
+			if (Pieces == null)
+			{
+				return;
+			}
+
+			foreach (int id in new List<int>(Pieces.Keys))
+			{
+				Pieces[id] = m * Pieces[id];
+			}
 		}
 
 		/// Every light in the geometry, its own and those its instances carry (placed by each instance's transform),
 		/// in the space of m. Realising can lose instanced lights, so outputs gather them from the unrealised geometry.
 		public void CollectLights(List<PointLightData> into, Matrix4x4 m, int depth = 0)
 		{
-			foreach (var l in Lights) into.Add(l.Transformed(m));
-			if (Instances == null || depth > 8) return;
-			for (var i = 0; i < Instances.Count; i++)
+			foreach (PointLightData l in Lights)
 			{
-				var r = Instances.Refs[Instances.RefIndex[i]];
+				into.Add(l.Transformed(m));
+			}
+
+			if (Instances == null || depth > 8)
+			{
+				return;
+			}
+
+			for (int i = 0; i < Instances.Count; i++)
+			{
+				InstanceRef r = Instances.Refs[Instances.RefIndex[i]];
 				r.Geometry?.CollectLights(into, m * Instances.Transforms[i], depth + 1);
 			}
 		}
 
 		public List<PointLightData> AllLights()
 		{
-			var list = new List<PointLightData>();
+			List<PointLightData> list = new List<PointLightData>();
 			CollectLights(list, Matrix4x4.identity);
 			return list;
 		}
@@ -254,9 +369,21 @@ namespace GeometryNodes
 			switch (domain)
 			{
 				case Domain.Point:
-					if (Mesh != null && Mesh.PointCount > 0) return Mesh.PointAttrs;
-					if (Points != null && Points.Count > 0) return Points.Attrs;
-					if (Curves != null && Curves.PointCount > 0) return Curves.PointAttrs;
+					if (Mesh != null && Mesh.PointCount > 0)
+					{
+						return Mesh.PointAttrs;
+					}
+
+					if (Points != null && Points.Count > 0)
+					{
+						return Points.Attrs;
+					}
+
+					if (Curves != null && Curves.PointCount > 0)
+					{
+						return Curves.PointAttrs;
+					}
+
 					return Mesh?.PointAttrs ?? Points?.Attrs ?? Curves?.PointAttrs;
 				case Domain.Face: return Mesh?.FaceAttrs;
 				case Domain.Corner: return Mesh?.CornerAttrs;
@@ -274,33 +401,69 @@ namespace GeometryNodes
 			switch (domain)
 			{
 				case Domain.Point:
-					if (Mesh != null && Mesh.PointCount > 0) return Mesh.Positions.ToArray();
-					if (Points != null && Points.Count > 0) return Points.Positions.ToArray();
-					if (Curves != null && Curves.PointCount > 0) return Curves.Positions.ToArray();
+					if (Mesh != null && Mesh.PointCount > 0)
+					{
+						return Mesh.Positions.ToArray();
+					}
+
+					if (Points != null && Points.Count > 0)
+					{
+						return Points.Positions.ToArray();
+					}
+
+					if (Curves != null && Curves.PointCount > 0)
+					{
+						return Curves.Positions.ToArray();
+					}
+
 					return Array.Empty<Vector3>();
 				case Domain.Face:
 				{
-					if (Mesh == null) return Array.Empty<Vector3>();
-					var r = new Vector3[Mesh.FaceCount];
-					for (var f = 0; f < r.Length; f++) r[f] = Mesh.FaceCentre(f);
+					if (Mesh == null)
+					{
+						return Array.Empty<Vector3>();
+					}
+
+					Vector3[] r = new Vector3[Mesh.FaceCount];
+					for (int f = 0; f < r.Length; f++)
+					{
+						r[f] = Mesh.FaceCentre(f);
+					}
+
 					return r;
 				}
 				case Domain.Corner:
 				{
-					if (Mesh == null) return Array.Empty<Vector3>();
-					var r = new Vector3[Mesh.CornerCount];
-					for (var c = 0; c < r.Length; c++) r[c] = Mesh.Positions[Mesh.Corners[c]];
+					if (Mesh == null)
+					{
+						return Array.Empty<Vector3>();
+					}
+
+					Vector3[] r = new Vector3[Mesh.CornerCount];
+					for (int c = 0; c < r.Length; c++)
+					{
+						r[c] = Mesh.Positions[Mesh.Corners[c]];
+					}
+
 					return r;
 				}
 				case Domain.Curve:
 				{
-					if (Curves == null) return Array.Empty<Vector3>();
-					var r = new Vector3[Curves.SplineCount];
-					for (var s = 0; s < r.Length; s++)
+					if (Curves == null)
 					{
-						var sum = Vector3.zero;
-						var n = Curves.SplineSize[s];
-						for (var i = 0; i < n; i++) sum += Curves.Positions[Curves.SplineStart[s] + i];
+						return Array.Empty<Vector3>();
+					}
+
+					Vector3[] r = new Vector3[Curves.SplineCount];
+					for (int s = 0; s < r.Length; s++)
+					{
+						Vector3 sum = Vector3.zero;
+						int n = Curves.SplineSize[s];
+						for (int i = 0; i < n; i++)
+						{
+							sum += Curves.Positions[Curves.SplineStart[s] + i];
+						}
+
 						r[s] = n > 0 ? sum / n : Vector3.zero;
 					}
 
@@ -308,9 +471,17 @@ namespace GeometryNodes
 				}
 				case Domain.Instance:
 				{
-					if (Instances == null) return Array.Empty<Vector3>();
-					var r = new Vector3[Instances.Count];
-					for (var i = 0; i < r.Length; i++) r[i] = Instances.Transforms[i].GetColumn(3);
+					if (Instances == null)
+					{
+						return Array.Empty<Vector3>();
+					}
+
+					Vector3[] r = new Vector3[Instances.Count];
+					for (int i = 0; i < r.Length; i++)
+					{
+						r[i] = Instances.Transforms[i].GetColumn(3);
+					}
+
 					return r;
 				}
 			}
@@ -320,26 +491,50 @@ namespace GeometryNodes
 
 		public Bounds Bounds()
 		{
-			var any = false;
-			var b = new Bounds();
+			bool any = false;
+			Bounds b = new Bounds();
 			void Add(Vector3 p)
 			{
 				if (!any) { b = new Bounds(p, Vector3.zero); any = true; }
-				else b.Encapsulate(p);
+				else
+				{
+					b.Encapsulate(p);
+				}
 			}
 
-			if (Mesh != null) foreach (var p in Mesh.Positions) Add(p);
-			if (Points != null) foreach (var p in Points.Positions) Add(p);
-			if (Curves != null) foreach (var p in Curves.Positions) Add(p);
+			if (Mesh != null)
+			{
+				foreach (Vector3 p in Mesh.Positions)
+				{
+					Add(p);
+				}
+			}
+
+			if (Points != null)
+			{
+				foreach (Vector3 p in Points.Positions)
+				{
+					Add(p);
+				}
+			}
+
+			if (Curves != null)
+			{
+				foreach (Vector3 p in Curves.Positions)
+				{
+					Add(p);
+				}
+			}
+
 			if (Instances != null)
 			{
-				for (var i = 0; i < Instances.Count; i++)
+				for (int i = 0; i < Instances.Count; i++)
 				{
-					var rb = Instances.Refs[Instances.RefIndex[i]].Bounds();
-					var m = Instances.Transforms[i];
-					for (var c = 0; c < 8; c++)
+					Bounds rb = Instances.Refs[Instances.RefIndex[i]].Bounds();
+					Matrix4x4 m = Instances.Transforms[i];
+					for (int c = 0; c < 8; c++)
 					{
-						var corner = new Vector3((c & 1) == 0 ? rb.min.x : rb.max.x, (c & 2) == 0 ? rb.min.y : rb.max.y, (c & 4) == 0 ? rb.min.z : rb.max.z);
+						Vector3 corner = new Vector3((c & 1) == 0 ? rb.min.x : rb.max.x, (c & 2) == 0 ? rb.min.y : rb.max.y, (c & 4) == 0 ? rb.min.z : rb.max.z);
 						Add(m.MultiplyPoint3x4(corner));
 					}
 				}
@@ -372,9 +567,21 @@ namespace GeometryNodes
 		/// The level drawn at a distance: 0 near, 1 middle, 2 far, -1 culled
 		public int LevelAt(float distance)
 		{
-			if (cull > 0 && distance >= cull) return -1;
-			if (far > 0 && distance >= far) return 2;
-			if (middle > 0 && distance >= middle) return 1;
+			if (cull > 0 && distance >= cull)
+			{
+				return -1;
+			}
+
+			if (far > 0 && distance >= far)
+			{
+				return 2;
+			}
+
+			if (middle > 0 && distance >= middle)
+			{
+				return 1;
+			}
+
 			return 0;
 		}
 
@@ -435,7 +642,7 @@ namespace GeometryNodes
 		/// Moved by m; the range grows with m's mean scale so a scaled-up lamp still lights its surroundings
 		public PointLightData Transformed(Matrix4x4 m)
 		{
-			var scale = Mathf.Pow(Mathf.Abs(m.determinant), 1f / 3f);
+			float scale = Mathf.Pow(Mathf.Abs(m.determinant), 1f / 3f);
 			return new PointLightData(m.MultiplyPoint3x4(Position), Color, Range * scale, Intensity, Shadows, Group);
 		}
 	}
@@ -469,7 +676,11 @@ namespace GeometryNodes
 		{
 			FaceStart.Add(Corners.Count);
 			FaceSize.Add(corners.Count);
-			for (var i = 0; i < corners.Count; i++) Corners.Add(corners[i]);
+			for (int i = 0; i < corners.Count; i++)
+			{
+				Corners.Add(corners[i]);
+			}
+
 			FaceAttrs.Grow(1);
 			CornerAttrs.Grow(corners.Count);
 			return FaceStart.Count - 1;
@@ -479,22 +690,26 @@ namespace GeometryNodes
 
 		public Vector3 FaceCentre(int f)
 		{
-			var sum = Vector3.zero;
-			var n = FaceSize[f];
-			for (var i = 0; i < n; i++) sum += Positions[Corners[FaceStart[f] + i]];
+			Vector3 sum = Vector3.zero;
+			int n = FaceSize[f];
+			for (int i = 0; i < n; i++)
+			{
+				sum += Positions[Corners[FaceStart[f] + i]];
+			}
+
 			return n > 0 ? sum / n : Vector3.zero;
 		}
 
 		/// Newell's method, so bent polygons still get a sensible normal
 		public Vector3 FaceNormal(int f)
 		{
-			var n = FaceSize[f];
-			var s = FaceStart[f];
-			var normal = Vector3.zero;
-			for (var i = 0; i < n; i++)
+			int n = FaceSize[f];
+			int s = FaceStart[f];
+			Vector3 normal = Vector3.zero;
+			for (int i = 0; i < n; i++)
 			{
-				var a = Positions[Corners[s + i]];
-				var b = Positions[Corners[s + (i + 1) % n]];
+				Vector3 a = Positions[Corners[s + i]];
+				Vector3 b = Positions[Corners[s + (i + 1) % n]];
 				normal.x += (a.y - b.y) * (a.z + b.z);
 				normal.y += (a.z - b.z) * (a.x + b.x);
 				normal.z += (a.x - b.x) * (a.y + b.y);
@@ -505,10 +720,10 @@ namespace GeometryNodes
 
 		public float FaceArea(int f)
 		{
-			var n = FaceSize[f];
-			var s = FaceStart[f];
-			var sum = Vector3.zero;
-			for (var i = 0; i < n; i++)
+			int n = FaceSize[f];
+			int s = FaceStart[f];
+			Vector3 sum = Vector3.zero;
+			for (int i = 0; i < n; i++)
 			{
 				sum += Vector3.Cross(Positions[Corners[s + i]], Positions[Corners[s + (i + 1) % n]]);
 			}
@@ -519,14 +734,17 @@ namespace GeometryNodes
 		/// Smooth normals at points, the area-weighted mean of the faces round them
 		public Vector3[] PointNormals()
 		{
-			var normals = new Vector3[PointCount];
-			for (var f = 0; f < FaceCount; f++)
+			Vector3[] normals = new Vector3[PointCount];
+			for (int f = 0; f < FaceCount; f++)
 			{
-				var n = FaceNormal(f) * FaceArea(f);
-				for (var i = 0; i < FaceSize[f]; i++) normals[Corners[FaceStart[f] + i]] += n;
+				Vector3 n = FaceNormal(f) * FaceArea(f);
+				for (int i = 0; i < FaceSize[f]; i++)
+				{
+					normals[Corners[FaceStart[f] + i]] += n;
+				}
 			}
 
-			for (var i = 0; i < normals.Length; i++)
+			for (int i = 0; i < normals.Length; i++)
 			{
 				normals[i] = normals[i].sqrMagnitude > 1e-20f ? normals[i].normalized : Vector3.up;
 			}
@@ -536,21 +754,31 @@ namespace GeometryNodes
 
 		public void Transform(Matrix4x4 m)
 		{
-			for (var i = 0; i < Positions.Count; i++) Positions[i] = m.MultiplyPoint3x4(Positions[i]);
+			for (int i = 0; i < Positions.Count; i++)
+			{
+				Positions[i] = m.MultiplyPoint3x4(Positions[i]);
+			}
+
 			// A mirroring transform turns the faces inside out
-			if (m.determinant < 0) FlipAll();
+			if (m.determinant < 0)
+			{
+				FlipAll();
+			}
 		}
 
 		public void FlipAll()
 		{
-			for (var f = 0; f < FaceCount; f++) Flip(f);
+			for (int f = 0; f < FaceCount; f++)
+			{
+				Flip(f);
+			}
 		}
 
 		public void Flip(int f)
 		{
-			var s = FaceStart[f];
-			var n = FaceSize[f];
-			for (var i = 1; i < (n + 1) / 2; i++)
+			int s = FaceStart[f];
+			int n = FaceSize[f];
+			for (int i = 1; i < (n + 1) / 2; i++)
 			{
 				(Corners[s + i], Corners[s + n - i]) = (Corners[s + n - i], Corners[s + i]);
 			}
@@ -558,11 +786,15 @@ namespace GeometryNodes
 
 		public void Append(MeshData other)
 		{
-			var pointOffset = PointCount;
-			var cornerOffset = CornerCount;
+			int pointOffset = PointCount;
+			int cornerOffset = CornerCount;
 			Positions.AddRange(other.Positions);
-			for (var i = 0; i < other.Corners.Count; i++) Corners.Add(other.Corners[i] + pointOffset);
-			for (var f = 0; f < other.FaceCount; f++)
+			for (int i = 0; i < other.Corners.Count; i++)
+			{
+				Corners.Add(other.Corners[i] + pointOffset);
+			}
+
+			for (int f = 0; f < other.FaceCount; f++)
 			{
 				FaceStart.Add(other.FaceStart[f] + cornerOffset);
 				FaceSize.Add(other.FaceSize[f]);
@@ -575,7 +807,7 @@ namespace GeometryNodes
 
 		public MeshData Clone()
 		{
-			var m = new MeshData();
+			MeshData m = new MeshData();
 			m.Append(this);
 			return m;
 		}
@@ -583,9 +815,9 @@ namespace GeometryNodes
 		/// Many meshes one after another, in one pass: the same result as appending them in turn to an empty mesh
 		public static MeshData Concat(IList<MeshData> parts)
 		{
-			var m = new MeshData();
+			MeshData m = new MeshData();
 			int points = 0, corners = 0, faces = 0;
-			foreach (var p in parts)
+			foreach (MeshData p in parts)
 			{
 				points += p.PointCount;
 				corners += p.CornerCount;
@@ -596,16 +828,20 @@ namespace GeometryNodes
 			m.Corners.Capacity = corners;
 			m.FaceStart.Capacity = faces;
 			m.FaceSize.Capacity = faces;
-			var pointSets = new List<(AttributeSet, int)>(parts.Count);
-			var faceSets = new List<(AttributeSet, int)>(parts.Count);
-			var cornerSets = new List<(AttributeSet, int)>(parts.Count);
-			foreach (var p in parts)
+			List<(AttributeSet, int)> pointSets = new List<(AttributeSet, int)>(parts.Count);
+			List<(AttributeSet, int)> faceSets = new List<(AttributeSet, int)>(parts.Count);
+			List<(AttributeSet, int)> cornerSets = new List<(AttributeSet, int)>(parts.Count);
+			foreach (MeshData p in parts)
 			{
-				var pointOffset = m.PointCount;
-				var cornerOffset = m.CornerCount;
+				int pointOffset = m.PointCount;
+				int cornerOffset = m.CornerCount;
 				m.Positions.AddRange(p.Positions);
-				for (var i = 0; i < p.Corners.Count; i++) m.Corners.Add(p.Corners[i] + pointOffset);
-				for (var f = 0; f < p.FaceCount; f++)
+				for (int i = 0; i < p.Corners.Count; i++)
+				{
+					m.Corners.Add(p.Corners[i] + pointOffset);
+				}
+
+				for (int f = 0; f < p.FaceCount; f++)
 				{
 					m.FaceStart.Add(p.FaceStart[f] + cornerOffset);
 					m.FaceSize.Add(p.FaceSize[f]);
@@ -630,29 +866,43 @@ namespace GeometryNodes
 		private static void JoinColours(MeshData m, IList<MeshData> parts)
 		{
 			int Domains(MeshData p) => (p.CornerAttrs.Has("color") ? 1 : 0) | (p.FaceAttrs.Has("color") ? 2 : 0) | (p.PointAttrs.Has("color") ? 4 : 0);
-			var seen = -1;
-			var mixed = false;
-			foreach (var p in parts)
+			int seen = -1;
+			bool mixed = false;
+			foreach (MeshData p in parts)
 			{
-				var d = Domains(p);
-				if (d == 0) continue;
-				if (seen >= 0 && d != seen) mixed = true;
+				int d = Domains(p);
+				if (d == 0)
+				{
+					continue;
+				}
+
+				if (seen >= 0 && d != seen)
+				{
+					mixed = true;
+				}
+
 				seen = d;
 			}
 
-			if (!mixed) return;
-			var colours = new Color[m.CornerCount];
-			var at = 0;
-			foreach (var p in parts)
+			if (!mixed)
 			{
-				var corner = p.CornerAttrs.Get("color")?.Colors();
-				var face = p.FaceAttrs.Get("color")?.Colors();
-				var point = p.PointAttrs.Get("color")?.Colors();
-				for (var f = 0; f < p.FaceCount; f++)
-				for (var i = 0; i < p.FaceSize[f]; i++)
+				return;
+			}
+
+			Color[] colours = new Color[m.CornerCount];
+			int at = 0;
+			foreach (MeshData p in parts)
+			{
+				Color[] corner = p.CornerAttrs.Get("color")?.Colors();
+				Color[] face = p.FaceAttrs.Get("color")?.Colors();
+				Color[] point = p.PointAttrs.Get("color")?.Colors();
+				for (int f = 0; f < p.FaceCount; f++)
 				{
-					var c = p.FaceStart[f] + i;
+					for (int i = 0; i < p.FaceSize[f]; i++)
+				{
+					int c = p.FaceStart[f] + i;
 					colours[at + c] = corner != null ? corner[c] : face != null ? face[f] : point != null ? point[p.Corners[c]] : Color.white;
+				}
 				}
 
 				at += p.CornerCount;
@@ -666,20 +916,28 @@ namespace GeometryNodes
 		/// The mesh with only the faces in keep (in order); points nobody uses any more are dropped
 		public MeshData KeepFaces(bool[] keep)
 		{
-			var m = new MeshData();
-			var map = new int[PointCount];
-			for (var i = 0; i < map.Length; i++) map[i] = -1;
-			var keptPoints = new List<int>();
-			var keptFaces = new List<int>();
-			var keptCorners = new List<int>();
-			for (var f = 0; f < FaceCount; f++)
+			MeshData m = new MeshData();
+			int[] map = new int[PointCount];
+			for (int i = 0; i < map.Length; i++)
 			{
-				if (!keep[f]) continue;
-				keptFaces.Add(f);
-				var corners = new int[FaceSize[f]];
-				for (var i = 0; i < corners.Length; i++)
+				map[i] = -1;
+			}
+
+			List<int> keptPoints = new List<int>();
+			List<int> keptFaces = new List<int>();
+			List<int> keptCorners = new List<int>();
+			for (int f = 0; f < FaceCount; f++)
+			{
+				if (!keep[f])
 				{
-					var p = Corners[FaceStart[f] + i];
+					continue;
+				}
+
+				keptFaces.Add(f);
+				int[] corners = new int[FaceSize[f]];
+				for (int i = 0; i < corners.Length; i++)
+				{
+					int p = Corners[FaceStart[f] + i];
 					keptCorners.Add(FaceStart[f] + i);
 					if (map[p] < 0)
 					{
@@ -695,26 +953,34 @@ namespace GeometryNodes
 				m.Corners.AddRange(corners);
 			}
 
-			foreach (var p in keptPoints) m.Positions.Add(Positions[p]);
+			foreach (int p in keptPoints)
+			{
+				m.Positions.Add(Positions[p]);
+			}
+
 			m.PointAttrs.CopyFrom(PointAttrs, keptPoints);
 			m.FaceAttrs.CopyFrom(FaceAttrs, keptFaces);
 			m.CornerAttrs.CopyFrom(CornerAttrs, keptCorners);
 			return m;
 		}
 
-		/// Edges as pairs (a < b) with the faces on each side; used by region extrusion and merging
+		/// Edges as pairs (a &lt; b) with the faces on each side; used by region extrusion and merging
 		public Dictionary<(int, int), List<int>> Edges()
 		{
-			var edges = new Dictionary<(int, int), List<int>>();
-			for (var f = 0; f < FaceCount; f++)
+			Dictionary<(int, int), List<int>> edges = new Dictionary<(int, int), List<int>>();
+			for (int f = 0; f < FaceCount; f++)
 			{
-				var n = FaceSize[f];
-				for (var i = 0; i < n; i++)
+				int n = FaceSize[f];
+				for (int i = 0; i < n; i++)
 				{
-					var a = Corner(f, i);
-					var b = Corner(f, (i + 1) % n);
-					var key = a < b ? (a, b) : (b, a);
-					if (!edges.TryGetValue(key, out var list)) edges[key] = list = new List<int>();
+					int a = Corner(f, i);
+					int b = Corner(f, (i + 1) % n);
+					(int, int) key = a < b ? (a, b) : (b, a);
+					if (!edges.TryGetValue(key, out List<int> list))
+					{
+						edges[key] = list = new List<int>();
+					}
+
 					list.Add(f);
 				}
 			}
@@ -738,7 +1004,10 @@ namespace GeometryNodes
 
 		public void Transform(Matrix4x4 m)
 		{
-			for (var i = 0; i < Positions.Count; i++) Positions[i] = m.MultiplyPoint3x4(Positions[i]);
+			for (int i = 0; i < Positions.Count; i++)
+			{
+				Positions[i] = m.MultiplyPoint3x4(Positions[i]);
+			}
 		}
 
 		public void Append(PointCloud other)
@@ -749,7 +1018,7 @@ namespace GeometryNodes
 
 		public PointCloud Clone()
 		{
-			var p = new PointCloud();
+			PointCloud p = new PointCloud();
 			p.Append(this);
 			return p;
 		}
@@ -757,9 +1026,9 @@ namespace GeometryNodes
 		/// Many clouds one after another, in one pass
 		public static PointCloud Concat(IList<PointCloud> parts)
 		{
-			var c = new PointCloud();
-			var sets = new List<(AttributeSet, int)>(parts.Count);
-			foreach (var p in parts)
+			PointCloud c = new PointCloud();
+			List<(AttributeSet, int)> sets = new List<(AttributeSet, int)>(parts.Count);
+			foreach (PointCloud p in parts)
 			{
 				c.Positions.AddRange(p.Positions);
 				sets.Add((p.Attrs, p.Count));
@@ -798,23 +1067,34 @@ namespace GeometryNodes
 
 		public float Length(int spline)
 		{
-			var n = SplineSize[spline];
-			var len = 0f;
-			for (var i = 0; i + 1 < n; i++) len += Vector3.Distance(Point(spline, i), Point(spline, i + 1));
-			if (Cyclic[spline] && n > 1) len += Vector3.Distance(Point(spline, n - 1), Point(spline, 0));
+			int n = SplineSize[spline];
+			float len = 0f;
+			for (int i = 0; i + 1 < n; i++)
+			{
+				len += Vector3.Distance(Point(spline, i), Point(spline, i + 1));
+			}
+
+			if (Cyclic[spline] && n > 1)
+			{
+				len += Vector3.Distance(Point(spline, n - 1), Point(spline, 0));
+			}
+
 			return len;
 		}
 
 		public void Transform(Matrix4x4 m)
 		{
-			for (var i = 0; i < Positions.Count; i++) Positions[i] = m.MultiplyPoint3x4(Positions[i]);
+			for (int i = 0; i < Positions.Count; i++)
+			{
+				Positions[i] = m.MultiplyPoint3x4(Positions[i]);
+			}
 		}
 
 		public void Append(CurveData other)
 		{
-			var offset = Positions.Count;
+			int offset = Positions.Count;
 			Positions.AddRange(other.Positions);
-			for (var s = 0; s < other.SplineCount; s++)
+			for (int s = 0; s < other.SplineCount; s++)
 			{
 				SplineStart.Add(other.SplineStart[s] + offset);
 				SplineSize.Add(other.SplineSize[s]);
@@ -827,7 +1107,7 @@ namespace GeometryNodes
 
 		public CurveData Clone()
 		{
-			var c = new CurveData();
+			CurveData c = new CurveData();
 			c.Append(this);
 			return c;
 		}
@@ -855,12 +1135,23 @@ namespace GeometryNodes
 
 		public Bounds Bounds()
 		{
-			if (Geometry != null) return Geometry.Bounds();
-			if (Mesh != null) return Mesh.bounds;
+			if (Geometry != null)
+			{
+				return Geometry.Bounds();
+			}
+
+			if (Mesh != null)
+			{
+				return Mesh.bounds;
+			}
+
 			if (Prefab != null)
 			{
-				var r = Prefab.GetComponentInChildren<Renderer>();
-				if (r != null) return r.localBounds;
+				Renderer r = Prefab.GetComponentInChildren<Renderer>();
+				if (r != null)
+				{
+					return r.localBounds;
+				}
 			}
 
 			return new Bounds(Vector3.zero, Vector3.one);
@@ -879,7 +1170,14 @@ namespace GeometryNodes
 
 		public int AddRef(InstanceRef r)
 		{
-			for (var i = 0; i < Refs.Count; i++) if (Refs[i].SameAs(r)) return i;
+			for (int i = 0; i < Refs.Count; i++)
+			{
+				if (Refs[i].SameAs(r))
+				{
+					return i;
+				}
+			}
+
 			Refs.Add(r);
 			return Refs.Count - 1;
 		}
@@ -894,14 +1192,21 @@ namespace GeometryNodes
 
 		public void Transform(Matrix4x4 m)
 		{
-			for (var i = 0; i < Transforms.Count; i++) Transforms[i] = m * Transforms[i];
+			for (int i = 0; i < Transforms.Count; i++)
+			{
+				Transforms[i] = m * Transforms[i];
+			}
 		}
 
 		public void Append(InstanceData other)
 		{
-			var map = new int[other.Refs.Count];
-			for (var i = 0; i < map.Length; i++) map[i] = AddRef(other.Refs[i]);
-			for (var i = 0; i < other.Count; i++)
+			int[] map = new int[other.Refs.Count];
+			for (int i = 0; i < map.Length; i++)
+			{
+				map[i] = AddRef(other.Refs[i]);
+			}
+
+			for (int i = 0; i < other.Count; i++)
 			{
 				RefIndex.Add(map[other.RefIndex[i]]);
 				Transforms.Add(other.Transforms[i]);
@@ -912,7 +1217,7 @@ namespace GeometryNodes
 
 		public InstanceData Clone()
 		{
-			var d = new InstanceData();
+			InstanceData d = new InstanceData();
 			d.Append(this);
 			return d;
 		}

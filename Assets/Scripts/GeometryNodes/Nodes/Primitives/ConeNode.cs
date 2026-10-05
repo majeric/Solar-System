@@ -9,7 +9,7 @@ namespace GeometryNodes
 		public override void Define()
 		{
 			InInt("Vertices", 16);
-			InFloat("Radius Top", 0);
+			InFloat("Radius Top");
 			InFloat("Radius Bottom", 1);
 			InFloat("Depth", 2);
 			InBool("Fill Caps", true);
@@ -64,10 +64,24 @@ namespace GeometryNodes
 			{
 				var j = (i + 1) % n;
 				// Points run anticlockwise seen from above (x then z), so bottom i -> top i -> top j -> bottom j faces out
-				if (apexTop && apexBottom) break;
-				if (apexTop) m.AddFace(bottom[i], apexT, bottom[j]);
-				else if (apexBottom) m.AddFace(apexB, top[i], top[j]);
-				else m.AddFace(bottom[i], top[i], top[j], bottom[j]);
+				if (apexTop && apexBottom)
+				{
+					break;
+				}
+
+				if (apexTop)
+				{
+					m.AddFace(bottom[i], apexT, bottom[j]);
+				}
+				else if (apexBottom)
+				{
+					m.AddFace(apexB, top[i], top[j]);
+				}
+				else
+				{
+					m.AddFace(bottom[i], top[i], top[j], bottom[j]);
+				}
+
 				sides.Add(true);
 				tops.Add(false);
 				bottoms.Add(false);
@@ -78,7 +92,11 @@ namespace GeometryNodes
 				if (!apexTop)
 				{
 					var f = new int[n];
-					for (var i = 0; i < n; i++) f[i] = top[n - 1 - i];
+					for (var i = 0; i < n; i++)
+					{
+						f[i] = top[n - 1 - i];
+					}
+
 					m.AddFace(f);
 					sides.Add(false);
 					tops.Add(true);

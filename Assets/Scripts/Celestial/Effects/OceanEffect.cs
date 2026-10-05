@@ -2,6 +2,18 @@
 
 public class OceanEffect
 {
+	private static readonly int DirToSunId = Shader.PropertyToID("dirToSun");
+	private static readonly int GasDensityId = Shader.PropertyToID("gasDensity");
+	private static readonly int GasFalloffId = Shader.PropertyToID("gasFalloff");
+	private static readonly int GasHazeId = Shader.PropertyToID("gasHaze");
+	private static readonly int GasMultipleScatteringId = Shader.PropertyToID("gasMultipleScattering");
+	private static readonly int GasMurkColourId = Shader.PropertyToID("gasMurkColour");
+	private static readonly int GasTop01Id = Shader.PropertyToID("gasTop01");
+	private static readonly int OceanCentreId = Shader.PropertyToID("oceanCentre");
+	private static readonly int OceanRadiusId = Shader.PropertyToID("oceanRadius");
+	private static readonly int PlanetScaleId = Shader.PropertyToID("planetScale");
+	private static readonly int SpinAxisId = Shader.PropertyToID("spinAxis");
+
 	private Light light;
 	protected Material material;
 
@@ -15,40 +27,40 @@ public class OceanEffect
 
 		if (light == null)
 		{
-			light = Object.FindObjectOfType<SunShadowCaster>()?.GetComponent<Light>();
+			light = Object.FindFirstObjectByType<SunShadowCaster>()?.GetComponent<Light>();
 		}
 
-		var centre = generator.transform.position;
-		var radius = generator.GetOceanRadius();
-		material.SetVector("oceanCentre", centre);
-		material.SetFloat("oceanRadius", radius);
+		Vector3 centre = generator.transform.position;
+		float radius = generator.GetOceanRadius();
+		material.SetVector(OceanCentreId, centre);
+		material.SetFloat(OceanRadiusId, radius);
 
-		material.SetFloat("planetScale", generator.BodyScale);
+		material.SetFloat(PlanetScaleId, generator.BodyScale);
 		if (light)
 		{
-			material.SetVector("dirToSun", -light.transform.forward);
+			material.SetVector(DirToSunId, -light.transform.forward);
 		}
 		else
 		{
-			material.SetVector("dirToSun", Vector3.up);
+			material.SetVector(DirToSunId, Vector3.up);
 			Debug.Log("No SunShadowCaster found");
 		}
 
 		generator.body.shading.SetOceanProperties(material);
 		// Sea ice round the poles: the body's up is its spin axis
 		generator.body.shading.SetPolarIceProperties(material);
-		material.SetVector("spinAxis", generator.transform.up);
+		material.SetVector(SpinAxisId, generator.transform.up);
 
 		// A liquid under a gas giant's envelope only gets the sunlight that makes it through the gas
-		var gas = generator.body.shading is GasGiantShading gasShading && gasShading.gasSettings && gasShading.gasSettings.enabled ? gasShading.gasSettings : null;
-		material.SetFloat("gasTop01", gas && !ignoreGas ? 1 + gas.gasScale : 0);
+		GasGiantSettings gas = generator.body.shading is GasGiantShading gasShading && gasShading.gasSettings && gasShading.gasSettings.enabled ? gasShading.gasSettings : null;
+		material.SetFloat(GasTop01Id, gas && !ignoreGas ? 1 + gas.gasScale : 0);
 		if (gas)
 		{
-			material.SetFloat("gasDensity", gas.density);
-			material.SetFloat("gasFalloff", gas.densityFalloff);
-			material.SetFloat("gasHaze", gas.hazeStrength);
-			material.SetFloat("gasMultipleScattering", gas.multipleScattering);
-			material.SetColor("gasMurkColour", gas.MurkColour);
+			material.SetFloat(GasDensityId, gas.density);
+			material.SetFloat(GasFalloffId, gas.densityFalloff);
+			material.SetFloat(GasHazeId, gas.hazeStrength);
+			material.SetFloat(GasMultipleScatteringId, gas.multipleScattering);
+			material.SetColor(GasMurkColourId, gas.MurkColour);
 		}
 	}
 

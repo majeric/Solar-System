@@ -84,9 +84,17 @@ namespace GeometryNodes
 		/// The raw evaluation in the field's own kind
 		public Array Eval(FieldContext ctx)
 		{
-			if (_eval != null) return _eval(ctx);
+			if (_eval != null)
+			{
+				return _eval(ctx);
+			}
+
 			var a = Array.CreateInstance(TypeOf(Kind), ctx.Count);
-			for (var i = 0; i < ctx.Count; i++) a.SetValue(_constant, i);
+			for (var i = 0; i < ctx.Count; i++)
+			{
+				a.SetValue(_constant, i);
+			}
+
 			return a;
 		}
 
@@ -99,7 +107,11 @@ namespace GeometryNodes
 		/// The field as one value: its constant, or the first element of a single-element evaluation
 		public object Single()
 		{
-			if (_eval == null) return _constant;
+			if (_eval == null)
+			{
+				return _constant;
+			}
+
 			var a = _eval(FieldContext.Single);
 			return a.Length > 0 ? a.GetValue(0) : Activator.CreateInstance(TypeOf(Kind));
 		}
@@ -149,77 +161,125 @@ namespace GeometryNodes
 		/// A field that maps another element by element, keeping constants constant so scalar maths stays cheap
 		public static Field Map(Field a, Func<float, float> f)
 		{
-			if (a.IsConstant) return Const(f(a.Float()));
+			if (a.IsConstant)
+			{
+				return Const(f(a.Float()));
+			}
+
 			return Of(c =>
 			{
 				var x = a.Floats(c);
 				var r = new float[x.Length];
-				for (var i = 0; i < r.Length; i++) r[i] = f(x[i]);
+				for (var i = 0; i < r.Length; i++)
+				{
+					r[i] = f(x[i]);
+				}
+
 				return r;
 			});
 		}
 
 		public static Field Map(Field a, Field b, Func<float, float, float> f)
 		{
-			if (a.IsConstant && b.IsConstant) return Const(f(a.Float(), b.Float()));
+			if (a.IsConstant && b.IsConstant)
+			{
+				return Const(f(a.Float(), b.Float()));
+			}
+
 			return Of(c =>
 			{
 				var x = a.Floats(c);
 				var y = b.Floats(c);
 				var r = new float[c.Count];
-				for (var i = 0; i < r.Length; i++) r[i] = f(x[i], y[i]);
+				for (var i = 0; i < r.Length; i++)
+				{
+					r[i] = f(x[i], y[i]);
+				}
+
 				return r;
 			});
 		}
 
 		public static Field Map(Field a, Field b, Field d, Func<float, float, float, float> f)
 		{
-			if (a.IsConstant && b.IsConstant && d.IsConstant) return Const(f(a.Float(), b.Float(), d.Float()));
+			if (a.IsConstant && b.IsConstant && d.IsConstant)
+			{
+				return Const(f(a.Float(), b.Float(), d.Float()));
+			}
+
 			return Of(c =>
 			{
 				var x = a.Floats(c);
 				var y = b.Floats(c);
 				var z = d.Floats(c);
 				var r = new float[c.Count];
-				for (var i = 0; i < r.Length; i++) r[i] = f(x[i], y[i], z[i]);
+				for (var i = 0; i < r.Length; i++)
+				{
+					r[i] = f(x[i], y[i], z[i]);
+				}
+
 				return r;
 			});
 		}
 
 		public static Field MapVec(Field a, Func<Vector3, Vector3> f)
 		{
-			if (a.IsConstant) return Const(f(a.Vector()));
+			if (a.IsConstant)
+			{
+				return Const(f(a.Vector()));
+			}
+
 			return Of(c =>
 			{
 				var x = a.Vectors(c);
 				var r = new Vector3[x.Length];
-				for (var i = 0; i < r.Length; i++) r[i] = f(x[i]);
+				for (var i = 0; i < r.Length; i++)
+				{
+					r[i] = f(x[i]);
+				}
+
 				return r;
 			});
 		}
 
 		public static Field MapVec(Field a, Field b, Func<Vector3, Vector3, Vector3> f)
 		{
-			if (a.IsConstant && b.IsConstant) return Const(f(a.Vector(), b.Vector()));
+			if (a.IsConstant && b.IsConstant)
+			{
+				return Const(f(a.Vector(), b.Vector()));
+			}
+
 			return Of(c =>
 			{
 				var x = a.Vectors(c);
 				var y = b.Vectors(c);
 				var r = new Vector3[c.Count];
-				for (var i = 0; i < r.Length; i++) r[i] = f(x[i], y[i]);
+				for (var i = 0; i < r.Length; i++)
+				{
+					r[i] = f(x[i], y[i]);
+				}
+
 				return r;
 			});
 		}
 
 		public static Field MapVecToFloat(Field a, Field b, Func<Vector3, Vector3, float> f)
 		{
-			if (a.IsConstant && b.IsConstant) return Const(f(a.Vector(), b.Vector()));
+			if (a.IsConstant && b.IsConstant)
+			{
+				return Const(f(a.Vector(), b.Vector()));
+			}
+
 			return Of(c =>
 			{
 				var x = a.Vectors(c);
 				var y = b.Vectors(c);
 				var r = new float[c.Count];
-				for (var i = 0; i < r.Length; i++) r[i] = f(x[i], y[i]);
+				for (var i = 0; i < r.Length; i++)
+				{
+					r[i] = f(x[i], y[i]);
+				}
+
 				return r;
 			});
 		}

@@ -2,8 +2,14 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text;
+using Adrenak.UniVoice;
+using Adrenak.UniVoice.Filters;
+using FishNet.Connection;
+using FishNet.Managing;
 using UnityEngine;
 
 /// The networking tests (docs/multiplayer-physics-strategy.md, "How it's tested"): this editor hosts, and bots
@@ -13,6 +19,8 @@ using UnityEngine;
 /// virtual players switched off: NetworkTests.Run() (or tools/network-tests.sh), then read Status and Report.
 public class NetworkTests : MonoBehaviour
 {
+	private static readonly int SeatId = Shader.PropertyToID("Seat");
+
 	public static string Status = "idle";
 	public static string Report = "";
 
@@ -47,10 +55,16 @@ public class NetworkTests : MonoBehaviour
 
 	public static string Run(string filter = "")
 	{
-		if (!Application.isPlaying) return "Enter play mode first";
-		var existing = FindFirstObjectByType<NetworkTests>();
-		if (existing) Destroy(existing.gameObject);
-		var runner = new GameObject("Network Tests").AddComponent<NetworkTests>();
+		if (!Application.isPlaying)
+		{
+			return "Enter play mode first";
+		}
+		NetworkTests existing = FindFirstObjectByType<NetworkTests>();
+		if (existing)
+		{
+			Destroy(existing.gameObject);
+		}
+		NetworkTests runner = new GameObject("Network Tests").AddComponent<NetworkTests>();
 		DontDestroyOnLoad(runner.gameObject);
 		runner.StartCoroutine(runner.RunAll(filter ?? ""));
 		return "started";
@@ -64,14 +78,17 @@ public class NetworkTests : MonoBehaviour
 		// Only the bots come in: a Multiplayer Play Mode player still on (its quick start joining) is turned away
 		Lobby.Admit = name => name.StartsWith("Bot");
 		// Multiplayer Play Mode's virtual players read the same switch: off, so their quick start doesn't join
-		var quickStart = UnityEditor.EditorPrefs.GetBool(Frontend.QuickStartKey, true);
+		bool quickStart = UnityEditor.EditorPrefs.GetBool(Frontend.QuickStartKey, true);
 		UnityEditor.EditorPrefs.SetBool(Frontend.QuickStartKey, false);
-		var passed = 0;
-		var failed = 0;
+		int passed = 0;
+		int failed = 0;
 
 		// The main menu first
-		var until = Time.unscaledTime + 30;
-		while ((!Frontend.Instance || Frontend.Instance.CurrentPage != Frontend.Page.Home || !Lobby.Instance) && Time.unscaledTime < until) yield return null;
+		float until = Time.unscaledTime + 30;
+		while ((!Frontend.Instance || Frontend.Instance.CurrentPage != Frontend.Page.Home || !Lobby.Instance) && Time.unscaledTime < until)
+		{
+			yield return null;
+		}
 		if (!Lobby.Instance || !Frontend.Instance || Frontend.Instance.CurrentPage != Frontend.Page.Home)
 		{
 			UnityEditor.EditorPrefs.SetBool(Frontend.QuickStartKey, quickStart);
@@ -79,23 +96,26 @@ public class NetworkTests : MonoBehaviour
 			yield break;
 		}
 
-		var wanted = (filter ?? "").Split('|').Select(f => f.Trim()).Where(f => f.Length > 0).ToArray();
+		string[] wanted = (filter ?? "").Split('|').Select(f => f.Trim()).Where(f => f.Length > 0).ToArray();
 		bool Picked(string name) => wanted.Length == 0 || wanted.Any(w => name.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0);
 		// The session runs through: a test not picked still runs (the later ones stand on it), but isn't reported
-		foreach (var (name, test) in Tests)
+		foreach ((string name, Func<NetworkTests, IEnumerator> test) in Tests)
 		{
-			var picked = Picked(name);
+			bool picked = Picked(name);
 			Status = "running " + name;
 			_failed = false;
 			_failure = null;
-			var t0 = Time.unscaledTime;
-			var routine = test(this);
+			float t0 = Time.unscaledTime;
+			IEnumerator routine = test(this);
 			while (true)
 			{
 				object current;
 				try
 				{
-					if (!routine.MoveNext()) break;
+					if (!routine.MoveNext())
+					{
+						break;
+					}
 					current = routine.Current;
 				}
 				catch (Exception e)
@@ -104,17 +124,26 @@ public class NetworkTests : MonoBehaviour
 					break;
 				}
 
-				if (_failed) break;
+				if (_failed)
+				{
+					break;
+				}
 				yield return current;
 			}
 
 			if (picked)
 			{
-				var line = (_failed ? "FAIL " : "PASS ") + name + $" ({Time.unscaledTime - t0:F0} s)" + (_failed ? ": " + _failure : "");
+				string line = (_failed ? "FAIL " : "PASS ") + name + $" ({Time.unscaledTime - t0:F0} s)" + (_failed ? ": " + _failure : "");
 				_report.AppendLine(line);
 				Debug.Log("NETTEST " + line);
-				if (_failed) failed++;
-				else passed++;
+				if (_failed)
+				{
+					failed++;
+				}
+				else
+				{
+					passed++;
+				}
 				Report = _report.ToString();
 			}
 
@@ -129,7 +158,10 @@ public class NetworkTests : MonoBehaviour
 
 		_pilot?.Leave();
 		_crew?.Leave();
-		if (Lobby.Instance) Lobby.Instance.Leave();
+		if (Lobby.Instance)
+		{
+			Lobby.Instance.Leave();
+		}
 		Frontend.QuickStartSuppressed = false;
 		Lobby.Admit = null;
 		UnityEditor.EditorPrefs.SetBool(Frontend.QuickStartKey, quickStart);
@@ -141,14 +173,20 @@ public class NetworkTests : MonoBehaviour
 
 	private void Fail(string message)
 	{
-		if (_failed) return;
+		if (_failed)
+		{
+			return;
+		}
 		_failed = true;
 		_failure = message;
 	}
 
 	private void Check(bool condition, string message)
 	{
-		if (!condition) Fail(message);
+		if (!condition)
+		{
+			Fail(message);
+		}
 	}
 
 	private void Note(string text) => _report.AppendLine("    " + text);
@@ -158,14 +196,20 @@ public class NetworkTests : MonoBehaviour
 	/// Waits until condition holds or seconds pass (real time: the game's may be slewed)
 	private static IEnumerator Until(Func<bool> condition, float seconds)
 	{
-		var end = Time.unscaledTime + seconds;
-		while (!condition() && Time.unscaledTime < end) yield return null;
+		float end = Time.unscaledTime + seconds;
+		while (!condition() && Time.unscaledTime < end)
+		{
+			yield return null;
+		}
 	}
 
 	private static IEnumerator Seconds(float seconds)
 	{
-		var end = Time.unscaledTime + seconds;
-		while (Time.unscaledTime < end) yield return null;
+		float end = Time.unscaledTime + seconds;
+		while (Time.unscaledTime < end)
+		{
+			yield return null;
+		}
 	}
 
 	// ---------------------------------------------------------------- the lobby
@@ -177,17 +221,26 @@ public class NetworkTests : MonoBehaviour
 		yield return Until(() => Host.Now == Lobby.State.InLobby, 10);
 		// Anything already connected is a stray from an earlier run (a bot whose transport outlived its play session):
 		// sent away before the test's own bots join
-		var network = FishNet.InstanceFinder.NetworkManager;
+		NetworkManager network = FishNet.InstanceFinder.NetworkManager;
 		if (network && network.ServerManager.Started)
 		{
-			var strays = network.ServerManager.Clients.Values.Where(c => !c.IsLocalClient).ToList();
-			foreach (var stray in strays) stray.Disconnect(true);
-			if (strays.Count > 0) Note($"sent away {strays.Count} stray connection(s) from an earlier run");
+			List<NetworkConnection> strays = network.ServerManager.Clients.Values.Where(c => !c.IsLocalClient).ToList();
+			foreach (NetworkConnection stray in strays)
+			{
+				stray.Disconnect(true);
+			}
+			if (strays.Count > 0)
+			{
+				Note($"sent away {strays.Count} stray connection(s) from an earlier run");
+			}
 		}
 
 		yield return Until(() => Host.Now == Lobby.State.InLobby && Host.Players.Count == 1, 10);
 		Check(Host.Now == Lobby.State.InLobby && Host.Players.Count == 1, $"hosting didn't start ({Host.Now}, {Host.Players.Count} player(s): {string.Join(", ", Host.Players.Select(p => p.Name))}, {Host.Status})");
-		if (_failed) yield break;
+		if (_failed)
+		{
+			yield break;
+		}
 		// Two bots with the same name; the pilot over the bad network
 		_pilot = NetworkBot.Join("Bot", BadLatency, BadLoss, BadReorder);
 		_crew = NetworkBot.Join("Bot");
@@ -197,7 +250,7 @@ public class NetworkTests : MonoBehaviour
 		Check(In(_crew), "the crew bot isn't in the room");
 		Check(Host.Players.Count == 3, $"the host's room has {Host.Players.Count} players, not 3");
 		Check(_pilot.Roster.Count == 3 && _crew.Roster.Count == 3, $"the bots see {_pilot.Roster.Count} and {_crew.Roster.Count} players");
-		var names = Host.Players.Select(p => p.Name).ToList();
+		List<string> names = Host.Players.Select(p => p.Name).ToList();
 		Note("players: " + string.Join(", ", names));
 		Check(names.Distinct().Count() == names.Count, "two players share a name: " + string.Join(", ", names));
 	}
@@ -250,7 +303,10 @@ public class NetworkTests : MonoBehaviour
 		Host.Launch();
 		yield return Until(() => _pilot.Launched && _crew.Launched, 5);
 		Check(_pilot.Launched && _crew.Launched, "the launch didn't reach both bots");
-		if (_failed) yield break;
+		if (_failed)
+		{
+			yield break;
+		}
 		// The host's world loads and waits for the crew; the bots hold off reporting in until it's waiting
 		yield return Until(() => LoadedCount() >= 1 || Host.WorldReleased, 120);
 		Check(LoadedCount() >= 1, "the host's own world never reported in");
@@ -268,13 +324,13 @@ public class NetworkTests : MonoBehaviour
 
 	private int LoadedCount()
 	{
-		var field = typeof(Lobby).GetField("_loaded", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+		FieldInfo field = typeof(Lobby).GetField("_loaded", BindingFlags.NonPublic | BindingFlags.Instance);
 		return field?.GetValue(Host) is HashSet<int> set ? set.Count : -1;
 	}
 
 	private IEnumerator Clock()
 	{
-		var before = _pilot.Clocks;
+		int before = _pilot.Clocks;
 		yield return Until(() => _pilot.Clocks >= before + 3 && _crew.Clocks >= 3, 5);
 		Check(_pilot.Clocks >= before + 3, "the pilot (over the bad network) heard the clock only " + (_pilot.Clocks - before) + " times");
 		Check(_crew.LastBodies == NBodySimulation.Bodies.Length, $"the clock carries {_crew.LastBodies} bodies, not {NBodySimulation.Bodies.Length}");
@@ -291,23 +347,29 @@ public class NetworkTests : MonoBehaviour
 	{
 		// The crew bot sits at the engineering station (seat 3)
 		Transform crewmate = null;
-		var end = Time.unscaledTime + 4;
+		float end = Time.unscaledTime + 4;
 		while (Time.unscaledTime < end)
 		{
 			_crew.Pose(new CrewPose { Seat = 3, Rotation = Quaternion.identity, Grounded = true });
 			crewmate = GameObject.Find("Crewmate Bot (2)")?.transform ?? GameObject.Find("Crewmate Bot")?.transform;
-			if (crewmate && Time.unscaledTime > end - 2) break;
+			if (crewmate && Time.unscaledTime > end - 2)
+			{
+				break;
+			}
 			yield return Seconds(1f / 15);
 		}
 
 		Check(crewmate, "no crewmate appeared for the bot");
-		if (_failed) yield break;
-		var station = Ship.GetComponentsInChildren<ShipStation>(true).First(s => s.kind == ShipStation.Kind.Engineering);
-		var distance = (crewmate.position - station.seatPoint.position).magnitude;
+		if (_failed)
+		{
+			yield break;
+		}
+		ShipStation station = Ship.GetComponentsInChildren<ShipStation>(true).First(s => s.kind == ShipStation.Kind.Engineering);
+		float distance = (crewmate.position - station.seatPoint.position).magnitude;
 		Note($"the crewmate is {distance:F2} m from the engineering seat's view point");
 		Check(distance < 1.2f, $"the seated crewmate is {distance:F2} m from its seat");
-		var animator = crewmate.GetComponentInChildren<Animator>();
-		Check(animator && animator.GetInteger("Seat") == 1, "the seated crewmate isn't sitting");
+		Animator animator = crewmate.GetComponentInChildren<Animator>();
+		Check(animator && animator.GetInteger(SeatId) == 1, "the seated crewmate isn't sitting");
 	}
 
 	/// The time warp isn't built for several players yet (the host would have to jump everyone's world together): in a
@@ -317,7 +379,10 @@ public class NetworkTests : MonoBehaviour
 	/// an id and hears the bots, who joined through the lobby
 	private IEnumerator VoiceJoins()
 	{
-		for (var end = Time.unscaledTime + 5; Time.unscaledTime < end && (CrewVoice.Id < 0 || CrewVoice.Peers < 2);) yield return null;
+		for (float end = Time.unscaledTime + 5; Time.unscaledTime < end && (CrewVoice.Id < 0 || CrewVoice.Peers < 2);)
+		{
+			yield return null;
+		}
 		Note($"voice: live {CrewVoice.Live}, id {CrewVoice.Id}, peers {CrewVoice.Peers}");
 		Check(CrewVoice.Live, "the voice chat isn't live in the game");
 		Check(CrewVoice.Id >= 0, "the host never joined the voice chat");
@@ -331,98 +396,122 @@ public class NetworkTests : MonoBehaviour
 	/// (and what was said as Temp/voice-sent.wav) to listen to
 	private IEnumerator VoiceMeow()
 	{
-		var session = CrewVoice.Session;
+		ClientSession<int> session = CrewVoice.Session;
 		Check(session != null && CrewVoice.Id >= 0, "no voice chat on the host");
-		var clip = Resources.Load<AudioClip>("Sounds/Cats/cat_softmew");
+		AudioClip clip = Resources.Load<AudioClip>("Sounds/Cats/cat_softmew");
 		Check(clip, "no meow at Resources/Sounds/Cats/cat_softmew");
-		if (_failed) yield break;
-		clip.LoadAudioData();
-		for (var end = Time.unscaledTime + 3; clip.loadState == AudioDataLoadState.Loading && Time.unscaledTime < end;) yield return null;
-		var all = new float[clip.samples * clip.channels];
-		clip.GetData(all, 0);
-		var said = new float[clip.samples];
-		for (var i = 0; i < said.Length; i++)
+		if (_failed)
 		{
-			var sum = 0f;
-			for (var c = 0; c < clip.channels; c++) sum += all[i * clip.channels + c];
+			yield break;
+		}
+		clip.LoadAudioData();
+		for (float end = Time.unscaledTime + 3; clip.loadState == AudioDataLoadState.Loading && Time.unscaledTime < end;)
+		{
+			yield return null;
+		}
+		float[] all = new float[clip.samples * clip.channels];
+		clip.GetData(all, 0);
+		float[] said = new float[clip.samples];
+		for (int i = 0; i < said.Length; i++)
+		{
+			float sum = 0f;
+			for (int c = 0; c < clip.channels; c++)
+			{
+				sum += all[i * clip.channels + c];
+			}
 			said[i] = sum / clip.channels;
 		}
 
 		// The host's ear: the frames its voice client receives from the bot, decoded as its own player decodes them
-		var heard = new List<float>();
-		var heardRate = 0;
-		var arrivals = new List<float>();
-		var decoder = new Adrenak.UniVoice.Filters.ConcentusDecodeFilter();
-		var bot = _crew;
-		void Hear(int id, Adrenak.UniVoice.AudioFrame frame)
+		List<float> heard = new List<float>();
+		int heardRate = 0;
+		List<float> arrivals = new List<float>();
+		ConcentusDecodeFilter decoder = new ConcentusDecodeFilter();
+		NetworkBot bot = _crew;
+		void Hear(int id, AudioFrame frame)
 		{
-			if (id != bot.Id) return;
+			if (id != bot.Id)
+			{
+				return;
+			}
 			arrivals.Add(Time.unscaledTime);
-			var pcm = decoder.Run(frame);
-			if (pcm.samples.Length == 0) return;
+			AudioFrame pcm = decoder.Run(frame);
+			if (pcm.samples.Length == 0)
+			{
+				return;
+			}
 			heardRate = pcm.frequency;
-			heard.AddRange(Adrenak.UniVoice.Utils.Bytes.BytesToFloats(pcm.samples));
+			heard.AddRange(Utils.Bytes.BytesToFloats(pcm.samples));
 		}
 
 		session.Client.OnReceivedPeerAudioFrame += Hear;
-		var encoder = new Adrenak.UniVoice.Filters.ConcentusEncodeFilter();
+		ConcentusEncodeFilter encoder = new ConcentusEncodeFilter();
 		// What the host should hear: the same frames decoded here, with no network between (the codec's own changes, a
 		// voice codec's softening of sharp clicks, are then the same on both sides and only the trip is tested)
-		var expectedDecoder = new Adrenak.UniVoice.Filters.ConcentusDecodeFilter();
-		var expected = new List<float>();
-		var step = clip.frequency * 60 / 1000;
-		var sentAt = new List<float>();
-		var played = false;
-		for (var at = 0; at + step <= said.Length; at += step)
+		ConcentusDecodeFilter expectedDecoder = new ConcentusDecodeFilter();
+		List<float> expected = new List<float>();
+		int step = clip.frequency * 60 / 1000;
+		List<float> sentAt = new List<float>();
+		bool played = false;
+		for (int at = 0; at + step <= said.Length; at += step)
 		{
-			var chunk = new float[step];
-			System.Array.Copy(said, at, chunk, 0, step);
-			var frame = encoder.Run(new Adrenak.UniVoice.AudioFrame
+			float[] chunk = new float[step];
+			Array.Copy(said, at, chunk, 0, step);
+			AudioFrame frame = encoder.Run(new AudioFrame
 			{
 				timestamp = (long)(Time.unscaledTimeAsDouble * 1000), frequency = clip.frequency, channelCount = 1,
-				samples = Adrenak.UniVoice.Utils.Bytes.FloatsToBytes(chunk)
+				samples = Utils.Bytes.FloatsToBytes(chunk)
 			});
 			bot.SendVoice(frame);
 			sentAt.Add(Time.unscaledTime);
-			var local = expectedDecoder.Run(frame);
-			if (local.samples.Length > 0) expected.AddRange(Adrenak.UniVoice.Utils.Bytes.BytesToFloats(local.samples));
-			for (var next = Time.unscaledTime + 0.06f; Time.unscaledTime < next;)
+			AudioFrame local = expectedDecoder.Run(frame);
+			if (local.samples.Length > 0)
+			{
+				expected.AddRange(Utils.Bytes.BytesToFloats(local.samples));
+			}
+			for (float next = Time.unscaledTime + 0.06f; Time.unscaledTime < next;)
 			{
 				yield return null;
-				if (session.PeerOutputs.TryGetValue(bot.Id, out var output) && output is Adrenak.UniVoice.Outputs.StreamedAudioSourceOutput streamed && streamed &&
-				    streamed.Stream.UnityAudioSource.isPlaying) played = true;
+				if (session.PeerOutputs.TryGetValue(bot.Id, out IAudioOutput output) && output is Adrenak.UniVoice.Outputs.StreamedAudioSourceOutput streamed && streamed &&
+				    streamed.Stream.UnityAudioSource.isPlaying)
+				{
+					played = true;
+				}
 			}
 		}
 
 		yield return Seconds(0.5f);
-		var received = arrivals.Count;
-		var delay = received > 0 ? arrivals[0] - sentAt[0] : float.NaN;
+		int received = arrivals.Count;
+		float delay = received > 0 ? arrivals[0] - sentAt[0] : float.NaN;
 
 		// Muted: the server stops passing the bot's voice to the host
 		session.Client.UpdateVoiceSettings(s => s.SetMute(bot.Id, true));
 		yield return Seconds(0.3f);
-		var beforeMuted = arrivals.Count;
-		var mutedEncoder = new Adrenak.UniVoice.Filters.ConcentusEncodeFilter();
-		for (var i = 0; i < 10; i++)
+		int beforeMuted = arrivals.Count;
+		ConcentusEncodeFilter mutedEncoder = new ConcentusEncodeFilter();
+		for (int i = 0; i < 10; i++)
 		{
-			var chunk = new float[step];
-			System.Array.Copy(said, (i * step) % System.Math.Max(1, said.Length - step), chunk, 0, step);
-			bot.SendVoice(mutedEncoder.Run(new Adrenak.UniVoice.AudioFrame { frequency = clip.frequency, channelCount = 1, samples = Adrenak.UniVoice.Utils.Bytes.FloatsToBytes(chunk) }));
+			float[] chunk = new float[step];
+			Array.Copy(said, (i * step) % Math.Max(1, said.Length - step), chunk, 0, step);
+			bot.SendVoice(mutedEncoder.Run(new AudioFrame { frequency = clip.frequency, channelCount = 1, samples = Utils.Bytes.FloatsToBytes(chunk) }));
 			yield return Seconds(0.06f);
 		}
 
 		yield return Seconds(0.3f);
-		var throughMute = arrivals.Count - beforeMuted;
+		int throughMute = arrivals.Count - beforeMuted;
 		session.Client.UpdateVoiceSettings(s => s.SetMute(bot.Id, false));
 		session.Client.OnReceivedPeerAudioFrame -= Hear;
 
 		// The trip: heard against the same frames decoded here, sample for sample
-		var match = Correlation(expected.ToArray(), heard.ToArray(), 0);
+		double match = Correlation(expected.ToArray(), heard.ToArray(), 0);
 		// The codec (for the record, and for Majeric's ears): loudness 20 ms at a time, said against heard
-		var codec = Correlation(Envelope(said, clip.frequency), Envelope(heard.ToArray(), heardRate > 0 ? heardRate : 16000), 1);
+		double codec = Correlation(Envelope(said, clip.frequency), Envelope(heard.ToArray(), heardRate > 0 ? heardRate : 16000), 1);
 
 		WriteWav("Temp/voice-sent.wav", said, clip.frequency);
-		if (heard.Count > 0) WriteWav("Temp/voice-received.wav", heard.ToArray(), heardRate);
+		if (heard.Count > 0)
+		{
+			WriteWav("Temp/voice-received.wav", heard.ToArray(), heardRate);
+		}
 		Note($"meow: {sentAt.Count} frames said, {received} heard, first after {delay * 1000:F0} ms; heard matches the frames decoded here {match:F3}; the codec keeps the meow's loudness {codec:F2}; host's player playing {played}; {throughMute} frames through the mute; saved Temp/voice-received.wav");
 		Check(received >= sentAt.Count * 0.9f, $"only {received} of {sentAt.Count} frames arrived");
 		Check(delay < 0.3f, $"the first frame took {delay * 1000:F0} ms");
@@ -433,13 +522,16 @@ public class NetworkTests : MonoBehaviour
 
 	private static float[] Envelope(float[] samples, int rate)
 	{
-		var step = rate * 20 / 1000;
-		var e = new float[samples.Length / step];
-		for (var i = 0; i < e.Length; i++)
+		int step = rate * 20 / 1000;
+		float[] e = new float[samples.Length / step];
+		for (int i = 0; i < e.Length; i++)
 		{
-			var sum = 0.0;
-			for (var j = 0; j < step; j++) sum += samples[i * step + j] * samples[i * step + j];
-			e[i] = (float)System.Math.Sqrt(sum / step);
+			double sum = 0.0;
+			for (int j = 0; j < step; j++)
+			{
+				sum += samples[i * step + j] * samples[i * step + j];
+			}
+			e[i] = (float)Math.Sqrt(sum / step);
 		}
 
 		return e;
@@ -447,10 +539,13 @@ public class NetworkTests : MonoBehaviour
 
 	private static double Correlation(float[] a, float[] b, int shift)
 	{
-		var n = System.Math.Min(a.Length, b.Length - shift);
-		if (n < 3) return -1;
+		int n = Math.Min(a.Length, b.Length - shift);
+		if (n < 3)
+		{
+			return -1;
+		}
 		double ma = 0, mb = 0;
-		for (var i = 0; i < n; i++)
+		for (int i = 0; i < n; i++)
 		{
 			ma += a[i];
 			mb += b[i + shift];
@@ -459,25 +554,25 @@ public class NetworkTests : MonoBehaviour
 		ma /= n;
 		mb /= n;
 		double sab = 0, saa = 0, sbb = 0;
-		for (var i = 0; i < n; i++)
+		for (int i = 0; i < n; i++)
 		{
-			var da = a[i] - ma;
-			var db = b[i + shift] - mb;
+			double da = a[i] - ma;
+			double db = b[i + shift] - mb;
 			sab += da * db;
 			saa += da * da;
 			sbb += db * db;
 		}
 
-		return saa > 0 && sbb > 0 ? sab / System.Math.Sqrt(saa * sbb) : -1;
+		return saa > 0 && sbb > 0 ? sab / Math.Sqrt(saa * sbb) : -1;
 	}
 
 	/// A mono 16-bit WAV, to listen to what a test sent or received
 	private static void WriteWav(string path, float[] samples, int rate)
 	{
-		using var w = new System.IO.BinaryWriter(System.IO.File.Create(path));
-		w.Write(System.Text.Encoding.ASCII.GetBytes("RIFF"));
+		using BinaryWriter w = new BinaryWriter(File.Create(path));
+		w.Write(Encoding.ASCII.GetBytes("RIFF"));
 		w.Write(36 + samples.Length * 2);
-		w.Write(System.Text.Encoding.ASCII.GetBytes("WAVEfmt "));
+		w.Write(Encoding.ASCII.GetBytes("WAVEfmt "));
 		w.Write(16);
 		w.Write((short)1);
 		w.Write((short)1);
@@ -485,17 +580,20 @@ public class NetworkTests : MonoBehaviour
 		w.Write(rate * 2);
 		w.Write((short)2);
 		w.Write((short)16);
-		w.Write(System.Text.Encoding.ASCII.GetBytes("data"));
+		w.Write(Encoding.ASCII.GetBytes("data"));
 		w.Write(samples.Length * 2);
-		foreach (var s in samples) w.Write((short)(Mathf.Clamp(s, -1, 1) * 32767));
+		foreach (float s in samples)
+		{
+			w.Write((short)(Mathf.Clamp(s, -1, 1) * 32767));
+		}
 	}
 
 	private IEnumerator NoWarp()
 	{
-		var skipped = GameClock.Skipped;
+		double skipped = GameClock.Skipped;
 		TimeWarp.Force(100);
-		var railed = false;
-		for (var i = 0; i < 50; i++)
+		bool railed = false;
+		for (int i = 0; i < 50; i++)
 		{
 			yield return new WaitForFixedUpdate();
 			railed |= TimeWarp.OnRails;
@@ -514,20 +612,23 @@ public class NetworkTests : MonoBehaviour
 		// Standing in the cabin, light on, looking 30 degrees down; then off; then on again but seated
 		IEnumerator Send(CrewPose pose, float seconds)
 		{
-			for (var end = Time.unscaledTime + seconds; Time.unscaledTime < end;)
+			for (float end = Time.unscaledTime + seconds; Time.unscaledTime < end;)
 			{
 				_crew.Pose(pose);
 				yield return Seconds(1f / 15);
 			}
 		}
 
-		var standing = new CrewPose { Seat = -1, Local = new Vector3(0, 2, 3), Rotation = Quaternion.identity, Grounded = true, Light = true, Pitch = 30 };
+		CrewPose standing = new CrewPose { Seat = -1, Local = new Vector3(0, 2, 3), Rotation = Quaternion.identity, Grounded = true, Light = true, Pitch = 30 };
 		yield return Send(standing, 1.5f);
-		var crewmate = GameObject.Find("Crewmate Bot (2)") ?? GameObject.Find("Crewmate Bot");
-		var lamp = crewmate ? crewmate.GetComponentInChildren<Light>(true) : null;
+		GameObject crewmate = GameObject.Find("Crewmate Bot (2)") ?? GameObject.Find("Crewmate Bot");
+		Light lamp = crewmate ? crewmate.GetComponentInChildren<Light>(true) : null;
 		Check(lamp, "the crewmate has no flashlight");
-		if (_failed) yield break;
-		var down = Vector3.SignedAngle(crewmate.transform.forward, lamp.transform.forward, crewmate.transform.right);
+		if (_failed)
+		{
+			yield break;
+		}
+		float down = Vector3.SignedAngle(crewmate.transform.forward, lamp.transform.forward, crewmate.transform.right);
 		Note($"light on: {lamp.enabled}, aimed {down:F0} deg down");
 		Check(lamp.enabled, "the bot's flashlight is on but its crewmate's is off");
 		Check(Mathf.Abs(down - 30) < 3, $"the crewmate's flashlight aims {down:F0} deg down, not 30");
@@ -544,9 +645,12 @@ public class NetworkTests : MonoBehaviour
 		_pilot.PressDoor(true, true);
 		_crew.PressDoor(false, true);
 		yield return Seconds(2);
-		var ship = Ship;
+		Ship ship = Ship;
 		Check(_pilot.Door.HasValue && _crew.Door.HasValue, "a bot heard no door state");
-		if (_failed) yield break;
+		if (_failed)
+		{
+			yield break;
+		}
 		Note($"host {(ship.HatchOpen ? "open" : "shut")}, bots heard {(_pilot.Door.Value.Open ? "open" : "shut")} and {(_crew.Door.Value.Open ? "open" : "shut")}");
 		Check(_pilot.Door.Value.Open == ship.HatchOpen && _crew.Door.Value.Open == ship.HatchOpen, "the door ended differently on different machines");
 	}
@@ -559,7 +663,7 @@ public class NetworkTests : MonoBehaviour
 	{
 		NavPlan.Clear();
 		yield return Seconds(0.5f);
-		var shared = CrewClock.Step * (double)Time.fixedDeltaTime;
+		double shared = CrewClock.Step * (double)Time.fixedDeltaTime;
 		_crew.SendPlan(new FlightPlanState
 		{
 			From = _crew.Id, At = new[] { shared + 60 }, DeltaV = new[] { new Vector3(0, 0, 12) },
@@ -567,11 +671,14 @@ public class NetworkTests : MonoBehaviour
 		});
 		yield return Until(() => NavPlan.Burns.Count == 1, 5);
 		Check(NavPlan.Burns.Count == 1, "the navigator's plan didn't reach the host");
-		if (_failed) yield break;
-		var burn = NavPlan.Burns[0];
-		var ahead = burn.At - Time.fixedTimeAsDouble;
-		var sharedNow = CrewClock.Step * (double)Time.fixedDeltaTime;
-		var expected = shared + 60 - sharedNow;
+		if (_failed)
+		{
+			yield break;
+		}
+		PlannedBurn burn = NavPlan.Burns[0];
+		double ahead = burn.At - Time.fixedTimeAsDouble;
+		double sharedNow = CrewClock.Step * (double)Time.fixedDeltaTime;
+		double expected = shared + 60 - sharedNow;
 		Note($"host: burn {ahead:F2} s ahead by its own clock ({expected:F2} s by the shared one), {burn.DeltaV.z:F1} m/s, kind {burn.Kind}, engaged {NavPlan.Engaged}, reaching {NavPlan.Until - Time.fixedTimeAsDouble:F0} s ahead");
 		Check(Math.Abs(ahead - expected) < 0.05, $"the burn landed {ahead - expected:F2} s off the shared clock's moment");
 		Check(burn.DeltaV.z == 12 && burn.Kind == PlannedBurn.CirculariseAtPeriapsis && NavPlan.Engaged, "the plan arrived changed");
@@ -582,9 +689,12 @@ public class NetworkTests : MonoBehaviour
 		NavPlan.Set(0, burn.At, new Vector3(0, 0, 20));
 		yield return Until(() => _pilot.Plan.HasValue && _crew.Plan.HasValue, 5);
 		Check(_pilot.Plan.HasValue && _crew.Plan.HasValue, "a bot didn't hear the host's change");
-		if (_failed) yield break;
-		var heard = _pilot.Plan.Value;
-		var sharedAt = heard.At != null && heard.At.Length == 1 ? heard.At[0] : double.NaN;
+		if (_failed)
+		{
+			yield break;
+		}
+		FlightPlanState heard = _pilot.Plan.Value;
+		double sharedAt = heard.At != null && heard.At.Length == 1 ? heard.At[0] : double.NaN;
 		Note($"pilot bot heard {heard.DeltaV?.Length ?? 0} burn(s), {(heard.DeltaV != null && heard.DeltaV.Length > 0 ? heard.DeltaV[0].z : 0):F1} m/s, at {sharedAt - (shared + 60):+0.000;-0.000} s from the first plan's moment on the shared clock");
 		Check(heard.DeltaV != null && heard.DeltaV.Length == 1 && heard.DeltaV[0].z == 20, "the bots heard a different plan");
 		Check(Math.Abs(sharedAt - (shared + 60)) < 0.05, "the burn moved on the shared clock");
@@ -619,8 +729,8 @@ public class NetworkTests : MonoBehaviour
 	/// The bot pilot's ship takes over from this ship's current state (it's been coasting since launch)
 	private void StartFlight()
 	{
-		var ship = Ship;
-		_planet = global::Ship.NearestSurface(ship.Rigidbody.position, out _);
+		Ship ship = Ship;
+		_planet = Ship.NearestSurface(ship.Rigidbody.position, out _);
 		_frame = CrewFrames.Of(_planet);
 		_body = _planet.bodyName;
 		_flightRel = ship.Rigidbody.position - _planet.Position;
@@ -628,17 +738,23 @@ public class NetworkTests : MonoBehaviour
 		_flightRot = ship.Rigidbody.rotation;
 		_truth.Clear();
 		_lastFlightTime = 0;
-		var first = true;
-		foreach (var c in ship.GetComponentsInChildren<Collider>(true))
+		bool first = true;
+		foreach (Collider c in ship.GetComponentsInChildren<Collider>(true))
 		{
-			if (c.isTrigger || !c.enabled) continue;
-			var b = c.bounds;
-			for (var i = 0; i < 8; i++)
+			if (c.isTrigger || !c.enabled)
 			{
-				var corner = new Vector3(i % 2 == 0 ? b.min.x : b.max.x, (i / 2) % 2 == 0 ? b.min.y : b.max.y, i / 4 == 0 ? b.min.z : b.max.z);
-				var local = Quaternion.Inverse(ship.Rigidbody.rotation) * (corner - ship.Rigidbody.position);
+				continue;
+			}
+			Bounds b = c.bounds;
+			for (int i = 0; i < 8; i++)
+			{
+				Vector3 corner = new Vector3(i % 2 == 0 ? b.min.x : b.max.x, (i / 2) % 2 == 0 ? b.min.y : b.max.y, i / 4 == 0 ? b.min.z : b.max.z);
+				Vector3 local = Quaternion.Inverse(ship.Rigidbody.rotation) * (corner - ship.Rigidbody.position);
 				if (first) { _hullBox = new Bounds(local, Vector3.zero); first = false; }
-				else _hullBox.Encapsulate(local);
+				else
+				{
+					_hullBox.Encapsulate(local);
+				}
 			}
 		}
 	}
@@ -647,22 +763,25 @@ public class NetworkTests : MonoBehaviour
 	/// of everything less the planet's own fall (the planet's frame falls too)
 	private void Fly(Vector3 thrust, Vector3 turn)
 	{
-		var dt = Time.fixedDeltaTime;
-		var world = _planet.Position + _flightRel;
-		var gravity = NBodySimulation.CalculateAcceleration(world) - NBodySimulation.CalculateAcceleration(_planet.Position, _planet);
+		float dt = Time.fixedDeltaTime;
+		Vector3 world = _planet.Position + _flightRel;
+		Vector3 gravity = NBodySimulation.CalculateAcceleration(world) - NBodySimulation.CalculateAcceleration(_planet.Position, _planet);
 		_flightVel += (gravity + _flightRot * thrust) * dt;
 		_flightRel += _flightVel * dt;
 		_flightRot = _flightRot * Quaternion.Euler(turn * dt);
 		_truth.Add((Time.timeAsDouble, _frame.ToLocal(_planet.Position + _flightRel)));
-		if (_truth.Count > 3000) _truth.RemoveAt(0);
+		if (_truth.Count > 3000)
+		{
+			_truth.RemoveAt(0);
+		}
 	}
 
 	private ShipState FlightState()
 	{
-		var world = _planet.Position + _flightRel;
-		var local = _frame.ToLocal(world);
-		var velocity = Quaternion.Inverse(_frame.PhysicsRotation) * (_planet.Velocity + _flightVel - _frame.VelocityAt(world));
-		var acceleration = _lastFlightTime > 0 && Time.timeAsDouble > _lastFlightTime ? (velocity - _lastFlightVelocity) / (float)(Time.timeAsDouble - _lastFlightTime) : Vector3.zero;
+		Vector3 world = _planet.Position + _flightRel;
+		Vector3 local = _frame.ToLocal(world);
+		Vector3 velocity = Quaternion.Inverse(_frame.PhysicsRotation) * (_planet.Velocity + _flightVel - _frame.VelocityAt(world));
+		Vector3 acceleration = _lastFlightTime > 0 && Time.timeAsDouble > _lastFlightTime ? (velocity - _lastFlightVelocity) / (float)(Time.timeAsDouble - _lastFlightTime) : Vector3.zero;
 		_lastFlightTime = Time.timeAsDouble;
 		_lastFlightVelocity = velocity;
 		return new ShipState { Body = _body, Local = local, Rotation = Quaternion.Inverse(_frame.PhysicsRotation) * _flightRot, Velocity = velocity, Acceleration = acceleration, Time = Time.timeAsDouble };
@@ -671,8 +790,13 @@ public class NetworkTests : MonoBehaviour
 	/// Where the bot's ship was at a moment (its recorded flight, in the planet's turning frame)
 	private Vector3 TruthAt(double time)
 	{
-		for (var i = _truth.Count - 1; i > 0; i--)
-			if (_truth[i - 1].time <= time) return _truth[i - 1].local;
+		for (int i = _truth.Count - 1; i > 0; i--)
+		{
+			if (_truth[i - 1].time <= time)
+			{
+				return _truth[i - 1].local;
+			}
+		}
 		return _truth.Count > 0 ? _truth[0].local : Vector3.zero;
 	}
 
@@ -680,30 +804,44 @@ public class NetworkTests : MonoBehaviour
 	/// where the pilot's ship was (a playout delay ago)
 	private void Watch()
 	{
-		var ship = Ship;
-		var player = Player;
-		var cabin = ship.GetComponentInChildren<ShipCabin>();
-		var at = player.Rigidbody.position;
-		var local = Quaternion.Inverse(ship.Rigidbody.rotation) * (at - ship.Rigidbody.position);
+		Ship ship = Ship;
+		PlayerController player = Player;
+		ShipCabin cabin = ship.GetComponentInChildren<ShipCabin>();
+		Vector3 at = player.Rigidbody.position;
+		Vector3 local = Quaternion.Inverse(ship.Rigidbody.rotation) * (at - ship.Rigidbody.position);
 		if (cabin && !cabin.Contains(at))
 		{
-			if (_outside == 0) _firstOutside = $"first outside at {_flightTime:F2} s, at {local.ToString("F2")} in the ship's space, {(player.Rigidbody.linearVelocity - ship.VelocityAt(at)).magnitude:F1} m/s against the hull";
+			if (_outside == 0)
+			{
+				_firstOutside = $"first outside at {_flightTime:F2} s, at {local.ToString("F2")} in the ship's space, {(player.Rigidbody.linearVelocity - ship.VelocityAt(at)).magnitude:F1} m/s against the hull";
+			}
 			_outside++;
 		}
 
 		_farthest = Mathf.Max(_farthest, local.magnitude);
-		if (!_hullBox.Contains(local)) _leftShip++;
+		if (!_hullBox.Contains(local))
+		{
+			_leftShip++;
+		}
 		// Second by second: the worst slip and path error in each
-		var second = Mathf.FloorToInt(_flightTime);
-		while (_perSecond.Count <= second) _perSecond.Add((0, 0));
-		var slip = (player.Rigidbody.linearVelocity - ship.VelocityAt(at)).magnitude;
-		var err = (_frame.ToLocal(ship.Rigidbody.position) - TruthAt(CrewShip.PlayedAt)).magnitude;
+		int second = Mathf.FloorToInt(_flightTime);
+		while (_perSecond.Count <= second)
+		{
+			_perSecond.Add((0, 0));
+		}
+		float slip = (player.Rigidbody.linearVelocity - ship.VelocityAt(at)).magnitude;
+		float err = (_frame.ToLocal(ship.Rigidbody.position) - TruthAt(CrewShip.PlayedAt)).magnitude;
 		// The first second is the ship's snap onto the pilot's path (it was coasting on its own): not counted
-		if (_flightTime > 1) _maxError = Mathf.Max(_maxError, err);
-		var hullVelocity = ship.VelocityAt(at);
-		var g = NBodySimulation.CalculateAcceleration(at);
+		if (_flightTime > 1)
+		{
+			_maxError = Mathf.Max(_maxError, err);
+		}
+		Vector3 hullVelocity = ship.VelocityAt(at);
+		Vector3 g = NBodySimulation.CalculateAcceleration(at);
 		if (_trace.Count < 60 && (_flightTime > 0.2f || _trace.Count < 3))
+		{
 			_trace.Add($"{_flightTime:F2}: {local.ToString("F2")} {slip:F2} m/s {player.debugMode} {player.debugGround}, hull's acceleration {((hullVelocity - _traceHull) / Time.fixedDeltaTime).ToString("F1")}, passenger's {((player.Rigidbody.linearVelocity - _tracePlayer) / Time.fixedDeltaTime).ToString("F1")}, g {g.ToString("F1")}; up {(Quaternion.Inverse(ship.Rigidbody.rotation) * player.transform.up).ToString("F2")}; touching {player.debugContacts}");
+		}
 		_traceHull = hullVelocity;
 		_tracePlayer = player.Rigidbody.linearVelocity;
 		_perSecond[second] = (Mathf.Max(_perSecond[second].slip, slip), Mathf.Max(_perSecond[second].error, err));
@@ -712,14 +850,14 @@ public class NetworkTests : MonoBehaviour
 
 	private IEnumerator Flight(float seconds, Func<float, (Vector3 thrust, Vector3 turn)> plan, Func<float, bool> quiet = null)
 	{
-		var t = 0f;
-		var nextSend = 0f;
+		float t = 0f;
+		float nextSend = 0f;
 		while (t < seconds)
 		{
 			yield return new WaitForFixedUpdate();
 			t += Time.fixedDeltaTime;
 			_flightTime = t;
-			var (thrust, turn) = plan(t);
+			(Vector3 thrust, Vector3 turn) = plan(t);
 			Fly(thrust, turn);
 			if (t >= nextSend && (quiet == null || !quiet(t)))
 			{
@@ -734,13 +872,19 @@ public class NetworkTests : MonoBehaviour
 
 	private IEnumerator Follow()
 	{
-		var ship = Ship;
-		var player = Player;
+		Ship ship = Ship;
+		PlayerController player = Player;
 		// Stand up from the telescope station, into the cabin
-		if (ship.SeatedAt) ship.LeaveSeat();
+		if (ship.SeatedAt)
+		{
+			ship.LeaveSeat();
+		}
 		yield return Seconds(1);
 		Check(player.gameObject.activeInHierarchy, "the astronaut didn't stand up");
-		if (_failed) yield break;
+		if (_failed)
+		{
+			yield break;
+		}
 		StartFlight();
 		_maxSlip = _maxError = _farthest = 0;
 		_outside = _leftShip = 0;
@@ -755,8 +899,14 @@ public class NetworkTests : MonoBehaviour
 			: t < 10 ? (Vector3.right * 10, Vector3.right * 45)
 			: (Vector3.back * 15, Vector3.zero));
 		Note($"passenger outside the hull {_leftShip} steps, outside the cabin's air {_outside}, fastest against the floor {_maxSlip:F2} m/s, ship off the pilot's path up to {_maxError:F2} m, farthest {_farthest:F1} m from the ship's centre");
-		if (_outside > 0) Note(_firstOutside);
-		if (_outside > 0 || _maxSlip > 1) Note("first steps: " + string.Join(" | ", _trace));
+		if (_outside > 0)
+		{
+			Note(_firstOutside);
+		}
+		if (_outside > 0 || _maxSlip > 1)
+		{
+			Note("first steps: " + string.Join(" | ", _trace));
+		}
 		Note("by second (slip m/s, path error m): " + string.Join("  ", _perSecond.Select((v, i) => $"{i}: {v.slip:F1}, {v.error:F1}")));
 		Check(_outside == 0 && _leftShip == 0, $"the passenger left the cabin ({_outside} steps outside its air, {_leftShip} outside the hull)");
 		Check(_maxSlip < 3, $"the passenger slid {_maxSlip:F1} m/s against the hull");
@@ -771,13 +921,19 @@ public class NetworkTests : MonoBehaviour
 		_firstOutside = "";
 		_trace.Clear();
 		// The passenger brought to rest in the cabin first: coasting, nothing should move them
-		var player = Player;
+		PlayerController player = Player;
 		player.SetVelocity(Ship.VelocityAt(player.Rigidbody.position));
 		// Coasting at the speed the last test left it, quiet from 2 s to 5 s, then on
 		yield return Flight(8, _ => (Vector3.zero, Vector3.zero), t => t > 2 && t < 5);
 		Note($"passenger outside the hull {_leftShip} steps, outside the cabin's air {_outside}, fastest against the floor {_maxSlip:F2} m/s, ship off the pilot's path up to {_maxError:F2} m, farthest {_farthest:F1} m from the ship's centre");
-		if (_outside > 0) Note(_firstOutside);
-		if (_outside > 0 || _maxSlip > 1) Note("first steps: " + string.Join(" | ", _trace));
+		if (_outside > 0)
+		{
+			Note(_firstOutside);
+		}
+		if (_outside > 0 || _maxSlip > 1)
+		{
+			Note("first steps: " + string.Join(" | ", _trace));
+		}
 		Check(_outside == 0 && _leftShip == 0, $"the passenger left the cabin ({_outside} steps outside its air, {_leftShip} outside the hull)");
 		Check(_maxSlip < 1, $"the passenger, still in a coasting ship, moved at {_maxSlip:F1} m/s against the hull");
 		Check(_maxError < 5, $"the ship strayed {_maxError:F1} m from the pilot's path");
@@ -785,7 +941,7 @@ public class NetworkTests : MonoBehaviour
 
 	private IEnumerator LeaveRoom()
 	{
-		var name = _crew.Me().Name;
+		string name = _crew.Me().Name;
 		_crew.Leave();
 		_crew = null;
 		yield return Until(() => Host.Players.Count == 2, 5);

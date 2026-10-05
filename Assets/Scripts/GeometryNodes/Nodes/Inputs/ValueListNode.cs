@@ -12,7 +12,7 @@ namespace GeometryNodes
 		public override void Define()
 		{
 			InString("Values", "0 1");
-			InFloat("Default", 0);
+			InFloat("Default");
 			Out("Value", ValueKind.Float);
 		}
 
@@ -23,7 +23,11 @@ namespace GeometryNodes
 			ctx.Set("Value", Field.Of(c =>
 			{
 				var r = new float[c.Count];
-				for (var i = 0; i < r.Length; i++) r[i] = i < values.Count ? values[i] : fallback;
+				for (var i = 0; i < r.Length; i++)
+				{
+					r[i] = i < values.Count ? values[i] : fallback;
+				}
+
 				return r;
 			}));
 		}
@@ -33,7 +37,10 @@ namespace GeometryNodes
 			var r = new List<float>();
 			foreach (var part in (text ?? "").Split(' ', ',', ';', '\n', '\t'))
 			{
-				if (part.Length > 0 && float.TryParse(part, NumberStyles.Float, CultureInfo.InvariantCulture, out var f)) r.Add(f);
+				if (part.Length > 0 && float.TryParse(part, NumberStyles.Float, CultureInfo.InvariantCulture, out var f))
+				{
+					r.Add(f);
+				}
 			}
 
 			return r;

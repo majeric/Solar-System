@@ -19,10 +19,16 @@ namespace GeometryNodes
 			ctx.Set("Angle", Field.Of(c =>
 			{
 				var angles = new float[c.Count];
-				if (c.Geometry == null) return angles;
+				if (c.Geometry == null)
+				{
+					return angles;
+				}
 				var normals = MeshOps.Normals(c.Geometry, c.Domain);
 				var ups = up.Vectors(c);
-				for (var i = 0; i < angles.Length && i < normals.Length; i++) angles[i] = Vector3.Angle(normals[i], ups[i]);
+				for (var i = 0; i < angles.Length && i < normals.Length; i++)
+				{
+					angles[i] = Vector3.Angle(normals[i], ups[i]);
+				}
 				return angles;
 			}));
 		}

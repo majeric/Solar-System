@@ -4,9 +4,19 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Celestial Body/Textures/Spots")]
 public class SpotsTexture : TextureGenerator
 {
+	private static readonly int BackgroundId = Shader.PropertyToID("background");
+	private static readonly int BlurSizeId = Shader.PropertyToID("blurSize");
+	private static readonly int FadeDstId = Shader.PropertyToID("fadeDst");
+	private static readonly int NumSpotsId = Shader.PropertyToID("numSpots");
+	private static readonly int ResolutionId = Shader.PropertyToID("resolution");
+	private static readonly int ResultId = Shader.PropertyToID("Result");
+	private static readonly int SmoothingId = Shader.PropertyToID("smoothing");
+	private static readonly int SourceTexId = Shader.PropertyToID("SourceTex");
+	private static readonly int TextureSizeId = Shader.PropertyToID("textureSize");
+
 	[Header("Spot Settings")] public float fadeDst = 1;
 	public float smoothing;
-	[Range(0, 1)] public float background = 0;
+	[Range(0, 1)] public float background;
 	public Layer[] layers;
 
 	public bool blur;
@@ -19,18 +29,17 @@ public class SpotsTexture : TextureGenerator
 	protected override void Run()
 	{
 		const float dstScale = 0.001f;
-		var spots = new List<Vector4>();
+		List<Vector4> spots = new List<Vector4>();
 		Random.InitState(seed);
 
-		var layerIndex = 0;
-		var currentRadius = initialRadius * dstScale;
-		foreach (var layer in layers)
+		int layerIndex = 0;
+		float currentRadius = initialRadius * dstScale;
+		foreach (Layer layer in layers)
 		{
-			var cellSize = 1f / layer.numCellsPerAxis;
+			float cellSize = 1f / layer.numCellsPerAxis;
 			//float currentRadius = layer.radius * dstScale;
-			var alpha = Mathf.Lerp(0, 1 - background, layer.alpha);
 			layerIndex++;
-			alpha = layerIndex / (float)layers.Length;
+			float alpha = layerIndex / (float)layers.Length;
 			if (invertAlpha)
 			{
 				alpha = 1 - alpha;
@@ -38,22 +47,22 @@ public class SpotsTexture : TextureGenerator
 
 			Debug.Log(alpha + "  " + currentRadius);
 
-			for (var x = 0; x < layer.numCellsPerAxis; x++)
+			for (int x = 0; x < layer.numCellsPerAxis; x++)
 			{
-				for (var y = 0; y < layer.numCellsPerAxis; y++)
+				for (int y = 0; y < layer.numCellsPerAxis; y++)
 				{
-					var randomOffset = new Vector2(Random.value, Random.value) * cellSize;
-					var cellCorner = new Vector2(x, y) * cellSize;
-					var pos = cellCorner + randomOffset;
+					Vector2 randomOffset = new Vector2(Random.value, Random.value) * cellSize;
+					Vector2 cellCorner = new Vector2(x, y) * cellSize;
+					Vector2 pos = cellCorner + randomOffset;
 
-					var spot = new Vector4(pos.x, pos.y, currentRadius, alpha);
+					Vector4 spot = new Vector4(pos.x, pos.y, currentRadius, alpha);
 					spots.Add(spot);
 
 					// mirror
-					var mirrorX = pos.x < .5f ? pos.x + 1 : pos.x - 1;
-					var mirrorY = pos.y < .5f ? pos.y + 1 : pos.y - 1;
-					var mirrorDstX = Mathf.Min(Mathf.Abs(mirrorX - 1), Mathf.Abs(mirrorX));
-					var mirrorDstY = Mathf.Min(Mathf.Abs(mirrorY - 1), Mathf.Abs(mirrorY));
+					float mirrorX = pos.x < .5f ? pos.x + 1 : pos.x - 1;
+					float mirrorY = pos.y < .5f ? pos.y + 1 : pos.y - 1;
+					float mirrorDstX = Mathf.Min(Mathf.Abs(mirrorX - 1), Mathf.Abs(mirrorX));
+					float mirrorDstY = Mathf.Min(Mathf.Abs(mirrorY - 1), Mathf.Abs(mirrorY));
 
 					if (mirrorDstX < currentRadius)
 					{
@@ -77,26 +86,26 @@ public class SpotsTexture : TextureGenerator
 
 		if (spots.Count > 0)
 		{
-			var spotBuffer = ComputeHelper.CreateAndSetBuffer(spots.ToArray(), compute, "spots");
+			ComputeBuffer spotBuffer = ComputeHelper.CreateAndSetBuffer(spots.ToArray(), compute, "spots");
 
-			compute.SetTexture(0, "Result", renderTexture);
-			compute.SetInt("numSpots", spots.Count);
-			compute.SetInt("resolution", renderTexture.width);
-			compute.SetFloat("fadeDst", fadeDst * dstScale);
-			compute.SetFloat("smoothing", smoothing);
-			compute.SetFloat("background", background);
+			compute.SetTexture(0, ResultId, renderTexture);
+			compute.SetInt(NumSpotsId, spots.Count);
+			compute.SetInt(ResolutionId, renderTexture.width);
+			compute.SetFloat(FadeDstId, fadeDst * dstScale);
+			compute.SetFloat(SmoothingId, smoothing);
+			compute.SetFloat(BackgroundId, background);
 			ComputeHelper.Run(compute, renderTexture.width, renderTexture.height);
 
 			ComputeHelper.Release(spotBuffer);
 
 			if (blur && blurCompute)
 			{
-				var unblurredTexture = new RenderTexture(renderTexture);
+				RenderTexture unblurredTexture = new RenderTexture(renderTexture);
 				Graphics.CopyTexture(renderTexture, unblurredTexture);
-				blurCompute.SetTexture(0, "SourceTex", unblurredTexture);
-				blurCompute.SetTexture(0, "Result", renderTexture);
-				blurCompute.SetInt("blurSize", blurSize);
-				blurCompute.SetInt("textureSize", (int)textureSize);
+				blurCompute.SetTexture(0, SourceTexId, unblurredTexture);
+				blurCompute.SetTexture(0, ResultId, renderTexture);
+				blurCompute.SetInt(BlurSizeId, blurSize);
+				blurCompute.SetInt(TextureSizeId, (int)textureSize);
 				ComputeHelper.Run(blurCompute, renderTexture.width, renderTexture.height);
 				unblurredTexture.Release();
 			}

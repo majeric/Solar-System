@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using System.Diagnostics;
 using FairWeather;
 using UnityEngine;
+using Debug = UnityEngine.Debug;
 using Form = FairWeather.Buildings.Form;
 using Purpose = FairWeather.Buildings.Purpose;
 
@@ -16,6 +18,9 @@ namespace HumbleAbode
 	/// planet and the floating origin moves it with everything else.
 	public class PilotTown : MonoBehaviour
 	{
+		private static readonly int PlanetCentreId = Shader.PropertyToID("_PlanetCentre");
+		private static readonly int ToSunId = Shader.PropertyToID("_ToSun");
+
 		public static bool Enabled = true;
 		public static PilotTown Instance { get; private set; }
 
@@ -44,8 +49,11 @@ namespace HumbleAbode
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 		private static void Install()
 		{
-			if (!Enabled) return;
-			foreach (var body in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+			if (!Enabled)
+			{
+				return;
+			}
+			foreach (CelestialBody body in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
 			{
 				if (body.bodyName == "Humble Abode" && body.GetComponent<PlanetRotation>() && !FindFirstObjectByType<PilotTown>())
 				{
@@ -58,7 +66,7 @@ namespace HumbleAbode
 		{
 			Instance = this;
 			// The elevator finds its site from the terrain's collider a second in; the town goes beside it
-			var wait = 0f;
+			float wait = 0f;
 			while (!(SpaceElevator.Instance && SpaceElevator.Instance.Built) && wait < 30)
 			{
 				wait += Time.deltaTime;
@@ -85,53 +93,61 @@ namespace HumbleAbode
 
 		private void Build()
 		{
-			var timer = System.Diagnostics.Stopwatch.StartNew();
-			var frame = RotatingFrame.Of(_body);
-			SpaceElevator.Instance.TryGetStationFloor(0, 0, out var floor, out _);
-			var radial = frame.ToLocal(floor).normalized;
-			var east = Vector3.Cross(Vector3.up, radial).normalized;   // along the equator, as the elevator has it
-			var sea = _generator.GetOceanRadius();
+			Stopwatch timer = Stopwatch.StartNew();
+			IRotatingFrame frame = RotatingFrame.Of(_body);
+			SpaceElevator.Instance.TryGetStationFloor(0, 0, out Vector3 floor, out _);
+			Vector3 radial = frame.ToLocal(floor).normalized;
+			Vector3 east = Vector3.Cross(Vector3.up, radial).normalized;   // along the equator, as the elevator has it
+			float sea = _generator.GetOceanRadius();
 
 			// North or south of the base, whichever is more land and less slope
-			var side = PickSide(radial, east, sea);
+			float side = PickSide(radial, east, sea);
 			Frame = new PatchFrame(radial, east * side, _body.radius);
-			var hole = new Rect(-HalfLength, Near, 2 * HalfLength, Far - Near);
+			Rect hole = new Rect(-HalfLength, Near, 2 * HalfLength, Far - Near);
 			Ground = new PatchGround(Frame, hole, Edge, Blend);
-			if (!Ground.ReadTrue(_generator)) throw new System.Exception("Height read-back returned nothing");
-			var readMs = timer.ElapsedMilliseconds;
-			if (!Ground.ReadCoarse(_generator)) throw new System.Exception("No coarse mesh to meet");
-			var coarseMs = timer.ElapsedMilliseconds - readMs;
+			if (!Ground.ReadTrue(_generator))
+			{
+				throw new System.Exception("Height read-back returned nothing");
+			}
+			long readMs = timer.ElapsedMilliseconds;
+			if (!Ground.ReadCoarse(_generator))
+			{
+				throw new System.Exception("No coarse mesh to meet");
+			}
+			long coarseMs = timer.ElapsedMilliseconds - readMs;
 
 			// The plan, graded into the ground: the path first, then the plots on it
-			var plan = Plan();
-			var inner = Ground.Inner;
-			var spine = inner.center.y;
-			var path = new List<Vector2> { new(inner.xMin - 10, spine), new(inner.xMax + 10, spine) };
-			var spur = new List<Vector2> { new(0, spine), new(0, inner.yMin - 10) };
-			var pathBed = Ground.Path(path, 2.5f, 4, 40);
-			var spurBed = Ground.Path(spur, 1.75f, 3, 30);
-			foreach (var p in plan) p.level = Ground.Level(p.plot, 7);
-			var gradeMs = timer.ElapsedMilliseconds - readMs - coarseMs;
+			List<Lot> plan = Plan();
+			Rect inner = Ground.Inner;
+			float spine = inner.center.y;
+			List<Vector2> path = new List<Vector2> { new(inner.xMin - 10, spine), new(inner.xMax + 10, spine) };
+			List<Vector2> spur = new List<Vector2> { new(0, spine), new(0, inner.yMin - 10) };
+			List<Vector3> pathBed = Ground.Path(path, 2.5f, 4, 40);
+			List<Vector3> spurBed = Ground.Path(spur, 1.75f, 3, 30);
+			foreach (Lot p in plan)
+			{
+				p.level = Ground.Level(p.plot, 7);
+			}
+			long gradeMs = timer.ElapsedMilliseconds - readMs - coarseMs;
 
 			// The ground: render mesh with the planet's own material, collider, and the hole under them
-			var groundMesh = Ground.RenderMesh();
-			var colliderMesh = Ground.ColliderMesh();
+			Mesh groundMesh = Ground.RenderMesh();
+			Mesh colliderMesh = Ground.ColliderMesh();
 			_owned.Add(groundMesh);
 			_owned.Add(colliderMesh);
-			var terrain = _generator.transform.Find("Terrain Mesh");
-			var ground = new GameObject("Pilot Town Ground") { layer = _generator.gameObject.layer };
+			GameObject ground = new GameObject("Pilot Town Ground") { layer = _generator.gameObject.layer };
 			ground.transform.SetParent(_generator.transform, false);
 			ground.AddComponent<MeshFilter>().sharedMesh = groundMesh;
 			ground.AddComponent<MeshRenderer>().sharedMaterial = _generator.TerrainMaterial;
-			var groundCollider = new GameObject("Pilot Town Ground Collider") { layer = _generator.gameObject.layer };
+			GameObject groundCollider = new GameObject("Pilot Town Ground Collider") { layer = _generator.gameObject.layer };
 			groundCollider.transform.SetParent(_generator.transform, false);
 			groundCollider.AddComponent<MeshCollider>().sharedMesh = colliderMesh;
 			_owned.Add(ground);
 			_owned.Add(groundCollider);
-			var meshMs = timer.ElapsedMilliseconds - readMs - coarseMs - gradeMs;
+			long meshMs = timer.ElapsedMilliseconds - readMs - coarseMs - gradeMs;
 			_hole = Frame.Hole(hole);
 			TerrainHoles.Add(_body, _hole);
-			var groundMs = timer.ElapsedMilliseconds - readMs - coarseMs - gradeMs;
+			long groundMs = timer.ElapsedMilliseconds - readMs - coarseMs - gradeMs;
 
 			// The town: buildings, props, the paths' paving, in a frame at the patch centre
 			_town = new GameObject("Pilot Town Buildings") { layer = _body.gameObject.layer }.transform;
@@ -141,17 +157,17 @@ namespace HumbleAbode
 			_owned.Add(_town.gameObject);
 			_structure = new Material(Shader.Find("HumbleAbode/Structure")) { name = "Pilot Town Structure" };
 			_owned.Add(_structure);
-			var kit = new MeshKit();
-			var buildings = 0;
-			foreach (var p in plan)
+			MeshKit kit = new MeshKit();
+			int buildings = 0;
+			foreach (Lot p in plan)
 			{
-				var b = p.building;
+				Buildings.Building b = p.building;
 				b.s = 0;
 				b.a = 0;
 				b.yaw = 0;
 				b.ground = 0;
 				b.plinth = -0.8f;
-				var one = new MeshKit();
+				MeshKit one = new MeshKit();
 				new TownGrammar(one).Build(b);
 				Place(one, kit, p.plot.center, p.front, p.level);
 				buildings++;
@@ -159,18 +175,18 @@ namespace HumbleAbode
 
 			Paving(kit, pathBed, 2.5f);
 			Paving(kit, spurBed, 1.75f);
-			var props = Furnish(kit, pathBed, spine);
-			var townMesh = kit.ToMesh("Pilot Town");
+			int props = Furnish(kit, spine);
+			Mesh townMesh = kit.ToMesh("Pilot Town");
 			_owned.Add(townMesh);
 			_town.gameObject.AddComponent<MeshFilter>().sharedMesh = townMesh;
 			_town.gameObject.AddComponent<MeshRenderer>().sharedMaterial = _structure;
 			_town.gameObject.AddComponent<MeshCollider>().sharedMesh = townMesh;
 			Physics.SyncTransforms();
-			var townMs = timer.ElapsedMilliseconds - readMs - coarseMs - gradeMs - groundMs;
+			long townMs = timer.ElapsedMilliseconds - readMs - coarseMs - gradeMs - groundMs;
 
 			// Numbers for review
 			float min = float.MaxValue, max = float.MinValue, gradedMax = 0, seam = 0, seamCollider = 0;
-			for (var k = 0; k < Ground.True.Length; k++)
+			for (int k = 0; k < Ground.True.Length; k++)
 			{
 				min = Mathf.Min(min, Ground.True[k]);
 				max = Mathf.Max(max, Ground.True[k]);
@@ -178,14 +194,17 @@ namespace HumbleAbode
 			}
 
 			// How far the true ground is from the coarse surfaces along the hole's edge (what the blend takes up)
-			for (var i = 0; i < Ground.Nx; i++)
+			for (int i = 0; i < Ground.Nx; i++)
 			{
-				for (var j = 0; j < Ground.Ny; j++)
+				for (int j = 0; j < Ground.Ny; j++)
 				{
-					var x = Ground.X(i);
-					var y = Ground.Y(j);
-					if (!Ground.Hole.Contains(new Vector2(x, y))) continue;
-					var k = Ground.Index(i, j);
+					float x = Ground.X(i);
+					float y = Ground.Y(j);
+					if (!Ground.Hole.Contains(new Vector2(x, y)))
+					{
+						continue;
+					}
+					int k = Ground.Index(i, j);
 					seam = Mathf.Max(seam, Mathf.Abs(Ground.True[k] - Ground.CoarseRender[k]));
 					seamCollider = Mathf.Max(seamCollider, Mathf.Abs(Ground.CoarseCollider[k] - Ground.CoarseRender[k]));
 				}
@@ -204,24 +223,33 @@ namespace HumbleAbode
 		/// North (+1) or south (-1) of the base: the side with more of its patch above the sea, then the flatter
 		private float PickSide(Vector3 radial, Vector3 east, float sea)
 		{
-			var best = 1f;
-			var bestScore = float.MinValue;
-			foreach (var side in new[] { 1f, -1f })
+			float best = 1f;
+			float bestScore = float.MinValue;
+			foreach (float side in new[] { 1f, -1f })
 			{
-				var probe = new PatchGround(new PatchFrame(radial, east * side, _body.radius),
+				PatchGround probe = new PatchGround(new PatchFrame(radial, east * side, _body.radius),
 					new Rect(-HalfLength, Near, 2 * HalfLength, Far - Near), 0, 1, 20);
-				if (!probe.ReadTrue(_generator)) continue;
-				float dry = 0, mean = 0, spread = 0;
-				foreach (var r in probe.True)
+				if (!probe.ReadTrue(_generator))
 				{
-					if (r > sea + 3) dry++;
+					continue;
+				}
+				float dry = 0, mean = 0, spread = 0;
+				foreach (float r in probe.True)
+				{
+					if (r > sea + 3)
+					{
+						dry++;
+					}
 					mean += r;
 				}
 
 				mean /= probe.True.Length;
-				foreach (var r in probe.True) spread += (r - mean) * (r - mean);
+				foreach (float r in probe.True)
+				{
+					spread += (r - mean) * (r - mean);
+				}
 				spread = Mathf.Sqrt(spread / probe.True.Length);
-				var score = dry / probe.True.Length * 100 - spread;
+				float score = dry / probe.True.Length * 100 - spread;
 				if (score > bestScore)
 				{
 					bestScore = score;
@@ -245,9 +273,9 @@ namespace HumbleAbode
 
 		private List<Lot> Plan()
 		{
-			var spine = Ground.Inner.center.y;
-			var north = spine + 22;   // plot centres off the path
-			var south = spine - 22;
+			float spine = Ground.Inner.center.y;
+			float north = spine + 22;   // plot centres off the path
+			float south = spine - 22;
 			Lot Make(float x, float y, float plotLength, float plotDepth, bool facesPath, Buildings.Building b) => new()
 			{
 				plot = new Rect(x - plotLength / 2, y - plotDepth / 2, plotLength, plotDepth),
@@ -273,26 +301,26 @@ namespace HumbleAbode
 		}
 
 		/// Lamps along the path (with real lights), benches by the fountain and the pavilion
-		private int Furnish(MeshKit kit, List<Vector3> bed, float spine)
+		private int Furnish(MeshKit kit, float spine)
 		{
-			var count = 0;
-			var n = 0;
-			for (var x = -100f; x <= 100.01f; x += 25)
+			int count = 0;
+			int n = 0;
+			for (float x = -100f; x <= 100.01f; x += 25)
 			{
-				var y = spine + (n++ % 2 == 0 ? 4 : -4);
-				var h = Ground.Height(x, y);
-				var one = new MeshKit();
-				new TownGrammar(one).Build(new FairWeather.Props.Prop { kind = FairWeather.Props.Kind.Lamp, seed = 17 + n });
+				float y = spine + (n++ % 2 == 0 ? 4 : -4);
+				float h = Ground.Height(x, y);
+				MeshKit one = new MeshKit();
+				new TownGrammar(one).Build(new Props.Prop { kind = Props.Kind.Lamp, seed = 17 + n });
 				Place(one, kit, new Vector2(x, y), new Vector2(0, y > spine ? -1 : 1), h);
 				Lamp(new Vector2(x, y), h + 4.2f);
 				count++;
 			}
 
-			foreach (var (x, dy) in new[] { (-44f, -3.8f), (-28f, -3.8f), (-78f, -3.8f), (-62f, -3.8f), (10f, 3.8f) })
+			foreach ((float x, float dy) in new[] { (-44f, -3.8f), (-28f, -3.8f), (-78f, -3.8f), (-62f, -3.8f), (10f, 3.8f) })
 			{
-				var y = spine + dy;
-				var one = new MeshKit();
-				new TownGrammar(one).Build(new FairWeather.Props.Prop { kind = FairWeather.Props.Kind.Bench, seed = 101 + count });
+				float y = spine + dy;
+				MeshKit one = new MeshKit();
+				new TownGrammar(one).Build(new Props.Prop { kind = Props.Kind.Bench, seed = 101 + count });
 				Place(one, kit, new Vector2(x, y), new Vector2(0, dy > 0 ? -1 : 1), Ground.Height(x, y));
 				count++;
 			}
@@ -307,52 +335,55 @@ namespace HumbleAbode
 		/// standing on the radial at a radius, its front towards a map direction, into the town's mesh
 		private void Place(MeshKit from, MeshKit into, Vector2 at, Vector2 front, float radius)
 		{
-			var ringOrigin = RingSpace.ToLocal(0, 0, 0);
-			var rx = RingSpace.Along(0);
-			var ry = Vector3.up;
-			var rz = RingSpace.Up(0);
-			var handed = Mathf.Sign(Vector3.Dot(Vector3.Cross(rx, ry), rz));
+			Vector3 ringOrigin = RingSpace.ToLocal(0, 0, 0);
+			Vector3 rx = RingSpace.Along(0);
+			Vector3 ry = Vector3.up;
+			Vector3 rz = RingSpace.Up(0);
+			float handed = Mathf.Sign(Vector3.Dot(Vector3.Cross(rx, ry), rz));
 
-			var z = Frame.Direction(at.x, at.y);
-			var y = Vector3.ProjectOnPlane(Frame.East * front.x + Frame.North * front.y, z).normalized;
-			var x = Vector3.Cross(y, z) * handed;
-			var origin = z * radius;
-			var toTown = Quaternion.Inverse(_town.localRotation);
-			var townOrigin = _town.localPosition;
-			var start = into.Vertices.Count;
-			for (var k = 0; k < from.Vertices.Count; k++)
+			Vector3 z = Frame.Direction(at.x, at.y);
+			Vector3 y = Vector3.ProjectOnPlane(Frame.East * front.x + Frame.North * front.y, z).normalized;
+			Vector3 x = Vector3.Cross(y, z) * handed;
+			Vector3 origin = z * radius;
+			Quaternion toTown = Quaternion.Inverse(_town.localRotation);
+			Vector3 townOrigin = _town.localPosition;
+			int start = into.Vertices.Count;
+			for (int k = 0; k < from.Vertices.Count; k++)
 			{
-				var d = from.Vertices[k] - ringOrigin;
-				var planet = origin + x * Vector3.Dot(d, rx) + y * Vector3.Dot(d, ry) + z * Vector3.Dot(d, rz);
+				Vector3 d = from.Vertices[k] - ringOrigin;
+				Vector3 planet = origin + x * Vector3.Dot(d, rx) + y * Vector3.Dot(d, ry) + z * Vector3.Dot(d, rz);
 				into.Vertices.Add(toTown * (planet - townOrigin));
 				into.Colours.Add(from.Colours[k]);
 				into.Uvs.Add(from.Uvs[k]);
 			}
 
-			foreach (var t in from.Triangles) into.Triangles.Add(start + t);
+			foreach (int t in from.Triangles)
+			{
+				into.Triangles.Add(start + t);
+			}
 		}
 
 		/// A paved strip along a path's bed (map x, y and radius), its top a little over the graded ground
 		private void Paving(MeshKit kit, List<Vector3> bed, float halfWidth)
 		{
-			var toTown = Quaternion.Inverse(_town.localRotation);
-			var townOrigin = _town.localPosition;
+			Quaternion toTown = Quaternion.Inverse(_town.localRotation);
+			Vector3 townOrigin = _town.localPosition;
 			Vector3 Town(Vector2 p, float radius) => toTown * (Frame.Point(p.x, p.y, radius) - townOrigin);
-			var colour = new Color(0.80f, 0.78f, 0.72f);
-			for (var k = 0; k < bed.Count - 1; k++)
+			Color colour = new Color(0.80f, 0.78f, 0.72f);
+			for (int k = 0; k < bed.Count - 1; k++)
 			{
-				var a = (Vector2)bed[k];
-				var b = (Vector2)bed[k + 1];
-				var along = (b - a).normalized;
-				var side = new Vector2(-along.y, along.x) * halfWidth;
-				var up = toTown * Frame.Direction(a.x, a.y);
+				Vector2 a = bed[k];
+				Vector2 b = bed[k + 1];
+				Vector2 along = (b - a).normalized;
+				Vector2 side = new Vector2(-along.y, along.x) * halfWidth;
+				Vector3 up = toTown * Frame.Direction(a.x, a.y);
 				float Top(Vector2 p) => Ground.Height(p.x, p.y) + 0.08f;
 				Vector2 a0 = a - side, a1 = a + side, b0 = b - side, b1 = b + side;
 				kit.Quad(Town(a0, Top(a0)), Town(a1, Top(a1)), Town(b1, Top(b1)), Town(b0, Top(b0)), up, colour);
 				// Its two edges, down into the ground
-				foreach (var (p, q, s) in new[] { (a0, b0, -1f), (a1, b1, 1f) })
+				foreach ((Vector2 p, Vector2 q, float s) in new[] { (a0, b0, -1f), (a1, b1, 1f) })
 				{
-					var outward = toTown * (Frame.East * side.x * s + Frame.North * side.y * s);
+					Vector3 outward = toTown * (Frame.East * side.x * s + Frame.North * side.y * s);
 					kit.Quad(Town(p, Top(p)), Town(q, Top(q)), Town(q, Top(q) - 0.3f), Town(p, Top(p) - 0.3f), outward, colour);
 				}
 			}
@@ -361,10 +392,10 @@ namespace HumbleAbode
 		/// A real light under a lamp's head, on at night
 		private void Lamp(Vector2 at, float radius)
 		{
-			var go = new GameObject("Lamp Light") { layer = _body.gameObject.layer };
+			GameObject go = new GameObject("Lamp Light") { layer = _body.gameObject.layer };
 			go.transform.SetParent(_town, false);
 			go.transform.localPosition = Quaternion.Inverse(_town.localRotation) * (Frame.Point(at.x, at.y, radius) - _town.localPosition);
-			var light = go.AddComponent<Light>();
+			Light light = go.AddComponent<Light>();
 			light.type = LightType.Point;
 			light.range = 16;
 			light.intensity = 1.6f;
@@ -376,33 +407,51 @@ namespace HumbleAbode
 
 		private void LateUpdate()
 		{
-			if (!Built || !_town) return;
+			if (!Built || !_town)
+			{
+				return;
+			}
 			if (!_sun)
 			{
-				foreach (var body in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+				foreach (CelestialBody body in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
 				{
-					if (body.bodyType == CelestialBody.BodyType.Sun) _sun = body.transform;
+					if (body.bodyType == CelestialBody.BodyType.Sun)
+					{
+						_sun = body.transform;
+					}
 				}
 			}
 
-			var centre = _body.transform.position;
-			var toSun = _sun ? (_sun.position - centre).normalized : Vector3.zero;
-			_structure.SetVector("_PlanetCentre", centre);
-			_structure.SetVector("_ToSun", toSun);
-			var up = (_town.position - centre).normalized;
-			var night = _sun && Vector3.Dot(up, toSun) < 0.05f;
-			foreach (var lamp in _lamps) lamp.enabled = night;
+			Vector3 centre = _body.transform.position;
+			Vector3 toSun = _sun ? (_sun.position - centre).normalized : Vector3.zero;
+			_structure.SetVector(PlanetCentreId, centre);
+			_structure.SetVector(ToSunId, toSun);
+			Vector3 up = (_town.position - centre).normalized;
+			bool night = _sun && Vector3.Dot(up, toSun) < 0.05f;
+			foreach (Light lamp in _lamps)
+			{
+				lamp.enabled = night;
+			}
 		}
 
 		private void OnDestroy()
 		{
-			if (_hole != null) TerrainHoles.Remove(_body, _hole);
-			foreach (var o in _owned)
+			if (_hole != null)
 			{
-				if (o) Destroy(o);
+				TerrainHoles.Remove(_body, _hole);
+			}
+			foreach (Object o in _owned)
+			{
+				if (o)
+				{
+					Destroy(o);
+				}
 			}
 
-			if (Instance == this) Instance = null;
+			if (Instance == this)
+			{
+				Instance = null;
+			}
 		}
 	}
 }

@@ -29,7 +29,10 @@ namespace GeometryNodes.Editor
 					caught = e;
 				}
 			}).Wait();
-			if (caught != null) Assert.IsTrue(MainThread.IsMainThreadOnly(caught), "Unity's refusal wasn't recognised: " + caught.GetType().Name + ": " + caught.Message);
+			if (caught != null)
+			{
+				Assert.IsTrue(MainThread.IsMainThreadOnly(caught), "Unity's refusal wasn't recognised: " + caught.GetType().Name + ": " + caught.Message);
+			}
 		}
 	}
 }

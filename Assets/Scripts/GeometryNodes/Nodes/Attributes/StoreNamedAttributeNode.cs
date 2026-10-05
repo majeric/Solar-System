@@ -1,6 +1,3 @@
-using System.Collections.Generic;
-using UnityEngine;
-
 namespace GeometryNodes
 {
 	/// Writes a field into a named attribute of the chosen domain, so later nodes (or the output) can read it
@@ -40,14 +37,26 @@ namespace GeometryNodes
 				var existing = set.Get(name);
 				if (existing != null && existing.Kind == kind)
 				{
-					for (var i = 0; i < sel.Length; i++) if (sel[i]) existing.Data.SetValue(fresh.Data.GetValue(i), i);
+					for (var i = 0; i < sel.Length; i++)
+					{
+						if (sel[i])
+						{
+							existing.Data.SetValue(fresh.Data.GetValue(i), i);
+						}
+					}
 				}
 				else
 				{
 					if (existing != null)
 					{
 						var converted = Conv.To(kind, existing.Data);
-						for (var i = 0; i < sel.Length; i++) if (!sel[i]) fresh.Data.SetValue(converted.GetValue(i), i);
+						for (var i = 0; i < sel.Length; i++)
+						{
+							if (!sel[i])
+							{
+								fresh.Data.SetValue(converted.GetValue(i), i);
+							}
+						}
 					}
 
 					set.Set(name, fresh);

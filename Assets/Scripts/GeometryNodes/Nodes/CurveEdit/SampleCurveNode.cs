@@ -51,7 +51,10 @@ namespace GeometryNodes
 				_factor = factor;
 				_length = length;
 				_index = index;
-				if (c == null) return;
+				if (c == null)
+				{
+					return;
+				}
 				_cum = new float[c.SplineCount][];
 				_starts = new float[c.SplineCount + 1];
 				for (var s = 0; s < c.SplineCount; s++)
@@ -65,7 +68,10 @@ namespace GeometryNodes
 			public Vector3[] Eval(FieldContext ctx, int what)
 			{
 				var r = new Vector3[ctx.Count];
-				if (_c == null || _c.SplineCount == 0 || ctx.Count == 0) return r;
+				if (_c == null || _c.SplineCount == 0 || ctx.Count == 0)
+				{
+					return r;
+				}
 				var amount = (_byLength ? _length : _factor).Floats(ctx);
 				var index = _all ? null : _index.Ints(ctx);
 				var total = _starts[_c.SplineCount];
@@ -94,18 +100,27 @@ namespace GeometryNodes
 			private Vector3 Sample(int s, float along, int what)
 			{
 				var n = _c.SplineSize[s];
-				if (n == 0) return what == 0 ? Vector3.zero : what == 1 ? Vector3.forward : Vector3.up;
+				if (n == 0)
+				{
+					return what == 0 ? Vector3.zero : what == 1 ? Vector3.forward : Vector3.up;
+				}
 				CurveEditOps.Locate(_cum[s], along, out var a, out var t);
 				var b = n > 1 ? (a + 1) % n : a;
 				var pa = _c.Point(s, a);
 				var pb = _c.Point(s, b);
-				if (what == 0) return Vector3.Lerp(pa, pb, t);
+				if (what == 0)
+				{
+					return Vector3.Lerp(pa, pb, t);
+				}
 
 				// The segment's own direction, so a polyline's samples run exactly along its legs
 				var d = pb - pa;
 				var frames = Frames(s);
 				var tangent = d.sqrMagnitude > 1e-12f ? d.normalized : frames[a].Tangent;
-				if (what == 1) return tangent;
+				if (what == 1)
+				{
+					return tangent;
+				}
 				var normal = Vector3.ProjectOnPlane(Vector3.Lerp(frames[a].Normal, frames[b].Normal, t), tangent);
 				return normal.sqrMagnitude > 1e-12f ? normal.normalized : frames[a].Normal;
 			}

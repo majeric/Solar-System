@@ -1,8 +1,6 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 using GeometryNodes;
-using GeometryNodes.Editor;
 
 namespace Heliopause.GeometryNodes.Editor
 {
@@ -52,14 +50,14 @@ namespace Heliopause.GeometryNodes.Editor
 		/// A kit alone in the middle of its plot (it stands on y = 0 at the origin)
 		private static void Kit(GraphBuilder b, string name)
 		{
-			var graph = Landmark(name);
+			GeometryGraph graph = Landmark(name);
 			if (graph == null)
 			{
 				b.Output(b.Node("Geometry/Join Geometry"));
 				return;
 			}
 
-			b.Output(b.Node("Group/Node Group").Set("Graph", graph).Set("Seed", 1).Label(name), "Geometry");
+			b.Output(b.Node("Group/Node Group").Set("Graph", graph).Set("Seed", 1).Label(name));
 		}
 	}
 }

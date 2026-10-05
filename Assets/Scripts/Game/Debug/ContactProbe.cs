@@ -34,7 +34,10 @@ public class ContactProbe : MonoBehaviour
 	private string Build()
 	{
 		var sb = new StringBuilder();
-		foreach (var (key, e) in _contacts) sb.Append($"{key}: {e.count} contacts, separation {e.minSeparation:F3}, normal.up {e.normalUp:F3}\n");
+		foreach (var (key, e) in _contacts)
+		{
+			sb.Append($"{key}: {e.count} contacts, separation {e.minSeparation:F3}, normal.up {e.normalUp:F3}\n");
+		}
 		return sb.ToString();
 	}
 }

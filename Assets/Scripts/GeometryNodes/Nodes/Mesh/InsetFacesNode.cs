@@ -1,6 +1,3 @@
-using System.Collections.Generic;
-using UnityEngine;
-
 namespace GeometryNodes
 {
 	[GeoNode("Mesh/Inset Faces")]
@@ -11,7 +8,7 @@ namespace GeometryNodes
 			InGeometry("Mesh");
 			InSelection();
 			InFloat("Thickness", 0.1f);
-			InFloat("Depth", 0);
+			InFloat("Depth");
 			OutGeometry("Mesh");
 			Out("Top", ValueKind.Bool);
 		}

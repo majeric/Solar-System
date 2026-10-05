@@ -72,10 +72,21 @@ namespace GeometryNodes
 				var b = new Bounds(Transform.GetColumn(3), Vector3.zero);
 				foreach (var m in new[] { Mesh, Middle, Far })
 				{
-					if (m == null) continue;
+					if (m == null)
+					{
+						continue;
+					}
+
 					var mb = TransformBounds(Transform, m.bounds);
-					if (!any) b = mb;
-					else b.Encapsulate(mb);
+					if (!any)
+					{
+						b = mb;
+					}
+					else
+					{
+						b.Encapsulate(mb);
+					}
+
 					any = true;
 				}
 
@@ -123,7 +134,11 @@ namespace GeometryNodes
 		public static GeometryOutput From(GraphResult result, bool realiseInstances = true, float tileSize = DefaultTileSize)
 		{
 			var o = new GeometryOutput { Milliseconds = result.Milliseconds, TileSize = tileSize };
-			foreach (var e in result.Errors) o.Errors.Add(e.ToString());
+			foreach (var e in result.Errors)
+			{
+				o.Errors.Add(e.ToString());
+			}
+
 			result.Geometry.CollectLights(o.Lights, Matrix4x4.identity);
 			var g =realiseInstances ? RealizeInstancesNode.Realize(result.Geometry, 0) : result.Geometry;
 			if (g.Mesh != null && g.Mesh.FaceCount > 0)
@@ -133,7 +148,11 @@ namespace GeometryNodes
 					foreach (var part in parts)
 					{
 						// The full-detail size: a far level doesn't add to it
-						if (part.Level != 0) continue;
+						if (part.Level != 0)
+						{
+							continue;
+						}
+
 						o.Vertices += part.Mesh.vertexCount;
 						o.Triangles += part.Mesh.triangles.Length / 3;
 					}
@@ -144,21 +163,44 @@ namespace GeometryNodes
 				{
 					o.AddLoose(g.Mesh, null, g, tileSize);
 					Count(o.Meshes);
-					foreach (var part in o.Parts) Count(part.Meshes);
+					foreach (var part in o.Parts)
+					{
+						Count(part.Meshes);
+					}
 				}
 				else
 				{
 					// Named objects' faces come out as their own objects; the rest as usual
 					var rest = new bool[keys.Length];
-					for (var f = 0; f < keys.Length; f++) rest[f] = keys[f] == 0 || !g.ObjectNames.ContainsKey(keys[f]);
-					if (System.Array.IndexOf(rest, true) >= 0) o.AddLoose(g.Mesh, rest, g, tileSize);
+					for (var f = 0; f < keys.Length; f++)
+					{
+						rest[f] = keys[f] == 0 || !g.ObjectNames.ContainsKey(keys[f]);
+					}
+
+					if (System.Array.IndexOf(rest, true) >= 0)
+					{
+						o.AddLoose(g.Mesh, rest, g, tileSize);
+					}
+
 					Count(o.Meshes);
-					foreach (var part in o.Parts) Count(part.Meshes);
+					foreach (var part in o.Parts)
+					{
+						Count(part.Meshes);
+					}
+
 					foreach (var kv in g.ObjectNames)
 					{
 						var mine = new bool[keys.Length];
-						for (var f = 0; f < keys.Length; f++) mine[f] = keys[f] == kv.Key;
-						if (System.Array.IndexOf(mine, true) < 0) continue;
+						for (var f = 0; f < keys.Length; f++)
+						{
+							mine[f] = keys[f] == kv.Key;
+						}
+
+						if (System.Array.IndexOf(mine, true) < 0)
+						{
+							continue;
+						}
+
 						var parts = ToTiledMeshes(g.Mesh.KeepFaces(mine), g.LodSets, tileSize);
 						GeometryGraph source = null;
 						g.ObjectSources?.TryGetValue(kv.Key, out source);
@@ -179,7 +221,11 @@ namespace GeometryNodes
 				{
 					var r = instances.Refs[instances.RefIndex[i]];
 					var m = outer * instances.Transforms[i];
-					if (r.Prefab == null && r.Mesh == null && r.Geometry == null) continue;
+					if (r.Prefab == null && r.Mesh == null && r.Geometry == null)
+					{
+						continue;
+					}
+
 					// Copies are counted by placement: copies of one shape placed by one node in one place
 					var placement = !string.IsNullOrEmpty(r.Name) ? r.Name : r.Prefab != null ? r.Prefab.name : r.Mesh != null && !string.IsNullOrEmpty(r.Mesh.name) ? r.Mesh.name : "Copy";
 					o.PlacementCopies.TryGetValue(placement, out var copy);
@@ -207,7 +253,11 @@ namespace GeometryNodes
 
 						foreach (var p in shape.Parts)
 						{
-							if (p.Lod.Has) continue;
+							if (p.Lod.Has)
+							{
+								continue;
+							}
+
 							made.Mesh = p.Mesh;
 							made.Material = p.Material;
 							o.Instances.Add(made);
@@ -225,23 +275,41 @@ namespace GeometryNodes
 							o.Instances.Add(levelled);
 						}
 
-						foreach (var collider in shape.Realised.Colliders) o.Colliders.Add(collider.Transformed(m));
-						if (shape.Nested != null) Emit(shape.Nested, m, depth + 1);
+						foreach (var collider in shape.Realised.Colliders)
+						{
+							o.Colliders.Add(collider.Transformed(m));
+						}
+
+						if (shape.Nested != null)
+						{
+							Emit(shape.Nested, m, depth + 1);
+						}
 					}
 				}
 			}
 
-			if (g.Instances != null) Emit(g.Instances, Matrix4x4.identity, 0);
+			if (g.Instances != null)
+			{
+				Emit(g.Instances, Matrix4x4.identity, 0);
+			}
 
 			o.Colliders.AddRange(g.Colliders);
-			if (g.Points != null) o.Points.AddRange(g.Points.Positions);
+			if (g.Points != null)
+			{
+				o.Points.AddRange(g.Points.Positions);
+			}
+
 			if (g.Curves != null)
 			{
 				for (var s = 0; s < g.Curves.SplineCount; s++)
 				{
 					var n = g.Curves.SplineSize[s] + (g.Curves.Cyclic[s] ? 1 : 0);
 					var pts = new Vector3[n];
-					for (var i = 0; i < n; i++) pts[i] = g.Curves.Point(s, i % g.Curves.SplineSize[s]);
+					for (var i = 0; i < n; i++)
+					{
+						pts[i] = g.Curves.Point(s, i % g.Curves.SplineSize[s]);
+					}
+
 					o.Curves.Add(pts);
 				}
 			}
@@ -265,7 +333,11 @@ namespace GeometryNodes
 			var order = new List<int>();
 			for (var f = 0; f < m.FaceCount; f++)
 			{
-				if (keep != null && !keep[f]) continue;
+				if (keep != null && !keep[f])
+				{
+					continue;
+				}
+
 				var k = f < tags.Length ? tags[f] : 0;
 				if (k == 0 || !g.PartNames.ContainsKey(k))
 				{
@@ -282,8 +354,15 @@ namespace GeometryNodes
 				mask[f] = true;
 			}
 
-			if (System.Array.IndexOf(loose, true) >= 0) Meshes.AddRange(ToTiledMeshes(m.KeepFaces(loose), g.LodSets, tileSize));
-			foreach (var k in order) Parts.Add((g.PartNames[k], ToTiledMeshes(m.KeepFaces(masks[k]), g.LodSets, tileSize)));
+			if (System.Array.IndexOf(loose, true) >= 0)
+			{
+				Meshes.AddRange(ToTiledMeshes(m.KeepFaces(loose), g.LodSets, tileSize));
+			}
+
+			foreach (var k in order)
+			{
+				Parts.Add((g.PartNames[k], ToTiledMeshes(m.KeepFaces(masks[k]), g.LodSets, tileSize)));
+			}
 		}
 
 		/// The deepest copies inside copies kept as copies; deeper ones are realised into their shape
@@ -296,7 +375,11 @@ namespace GeometryNodes
 		{
 			nested = null;
 			var data = shape.Instances;
-			if (data == null || data.Count == 0 || depth >= MaxNesting) return shape;
+			if (data == null || data.Count == 0 || depth >= MaxNesting)
+			{
+				return shape;
+			}
+
 			var colours = data.Attrs.Get("color") != null;
 			var keep = new List<int>();
 			var realise = new List<int>();
@@ -308,11 +391,19 @@ namespace GeometryNodes
 				(painted ? realise : keep).Add(i);
 			}
 
-			if (keep.Count == 0) return shape;
+			if (keep.Count == 0)
+			{
+				return shape;
+			}
+
 			InstanceData Subset(List<int> indices)
 			{
 				var d = new InstanceData();
-				foreach (var i in indices) d.Add(d.AddRef(data.Refs[data.RefIndex[i]]), data.Transforms[i]);
+				foreach (var i in indices)
+				{
+					d.Add(d.AddRef(data.Refs[data.RefIndex[i]]), data.Transforms[i]);
+				}
+
 				d.Attrs.CopyFrom(data.Attrs, indices);
 				return d;
 			}
@@ -338,7 +429,11 @@ namespace GeometryNodes
 			var boxes = new Dictionary<InstancedBatch, List<Bounds>>();
 			foreach (var inst in Instances)
 			{
-				if (!inst.HasMesh || AsObjects(inst)) continue;
+				if (!inst.HasMesh || AsObjects(inst))
+				{
+					continue;
+				}
+
 				var key = (inst.Placement, inst.Mesh, inst.Middle, inst.Far, inst.Material);
 				if (!batches.TryGetValue(key, out var batch))
 				{
@@ -347,14 +442,29 @@ namespace GeometryNodes
 				}
 
 				var b = inst.Bounds();
-				if (batch.matrices.Count == 0) batch.bounds = b;
-				else batch.bounds.Encapsulate(b);
+				if (batch.matrices.Count == 0)
+				{
+					batch.bounds = b;
+				}
+				else
+				{
+					batch.bounds.Encapsulate(b);
+				}
+
 				batch.matrices.Add(inst.Transform);
-				if (!boxes.TryGetValue(batch, out var list)) boxes[batch] = list = new List<Bounds>();
+				if (!boxes.TryGetValue(batch, out var list))
+				{
+					boxes[batch] = list = new List<Bounds>();
+				}
+
 				list.Add(b);
 			}
 
-			if (TileSize <= 0) return order;
+			if (TileSize <= 0)
+			{
+				return order;
+			}
+
 			// A placement spread wider than the tiles: a batch per tile, each culled by its own bounds
 			var split = new List<InstancedBatch>(order.Count);
 			foreach (var batch in order)
@@ -396,7 +506,11 @@ namespace GeometryNodes
 		/// tile its centre is in), the parts marked with their tile, in order of tile (x, then z)
 		public static List<MeshPart> ToTiledMeshes(MeshData m, Dictionary<int, LodDistances> sets, float tileSize = DefaultTileSize)
 		{
-			if (m == null || m.FaceCount == 0 || tileSize <= 0) return ToLevelMeshes(m, sets);
+			if (m == null || m.FaceCount == 0 || tileSize <= 0)
+			{
+				return ToLevelMeshes(m, sets);
+			}
+
 			var min = new Vector2(float.MaxValue, float.MaxValue);
 			var max = new Vector2(float.MinValue, float.MinValue);
 			foreach (var p in m.Positions)
@@ -405,12 +519,20 @@ namespace GeometryNodes
 				max = Vector2.Max(max, new Vector2(p.x, p.z));
 			}
 
-			if (Mathf.Max(max.x - min.x, max.y - min.y) <= tileSize * SplitBeyond) return ToLevelMeshes(m, sets);
+			if (Mathf.Max(max.x - min.x, max.y - min.y) <= tileSize * SplitBeyond)
+			{
+				return ToLevelMeshes(m, sets);
+			}
+
 			var tiles = new SortedDictionary<(int X, int Z), bool[]>();
 			for (var f = 0; f < m.FaceCount; f++)
 			{
 				var key = TileOf(m.FaceCentre(f), tileSize);
-				if (!tiles.TryGetValue(key, out var mask)) tiles[key] = mask = new bool[m.FaceCount];
+				if (!tiles.TryGetValue(key, out var mask))
+				{
+					tiles[key] = mask = new bool[m.FaceCount];
+				}
+
 				mask[f] = true;
 			}
 
@@ -452,7 +574,11 @@ namespace GeometryNodes
 		public static List<MeshPart> ToLevelMeshes(MeshData m, Dictionary<int, LodDistances> sets)
 		{
 			var keys = m?.FaceAttrs.Get(Geometry.LevelSetAttribute)?.Ints();
-			if (keys == null) return ToMeshes(m);
+			if (keys == null)
+			{
+				return ToMeshes(m);
+			}
+
 			var levels = m.FaceAttrs.Get(Geometry.LevelAttribute)?.Ints();
 			var groups = new Dictionary<(int Key, int Level), bool[]>();
 			var order = new List<(int Key, int Level)>();
@@ -462,11 +588,19 @@ namespace GeometryNodes
 				var level = levels != null ? levels[f] : 0;
 				if (key != 0 && (sets == null || !sets.ContainsKey(key)))
 				{
-					if (level != 0) continue;
+					if (level != 0)
+					{
+						continue;
+					}
+
 					key = 0;
 				}
 
-				if (key == 0) level = 0;
+				if (key == 0)
+				{
+					level = 0;
+				}
+
 				if (!groups.TryGetValue((key, level), out var mask))
 				{
 					groups[(key, level)] = mask = new bool[keys.Length];
@@ -502,7 +636,11 @@ namespace GeometryNodes
 			var list = new List<(LodDistances Lod, int Material, Mesh[] Meshes)>();
 			foreach (var p in parts)
 			{
-				if (!p.Lod.Has) continue;
+				if (!p.Lod.Has)
+				{
+					continue;
+				}
+
 				var at = list.FindIndex(e => e.Lod.Equals(p.Lod) && e.Material == p.Material);
 				if (at < 0)
 				{
@@ -520,7 +658,11 @@ namespace GeometryNodes
 		public static List<MeshPart> ToMeshes(MeshData m)
 		{
 			var parts = new List<MeshPart>();
-			if (m == null || m.FaceCount == 0) return parts;
+			if (m == null || m.FaceCount == 0)
+			{
+				return parts;
+			}
+
 			var smoothNormals = SmoothNormals(m);
 			var materials = m.FaceAttrs.Get("material")?.Ints();
 			var faceColour = m.FaceAttrs.Get("color")?.Colors();
@@ -533,7 +675,11 @@ namespace GeometryNodes
 			for (var f = 0; f < m.FaceCount; f++)
 			{
 				var mat = materials != null ? materials[f] : 0;
-				if (!byMaterial.TryGetValue(mat, out var list)) byMaterial[mat] = list = new List<int>();
+				if (!byMaterial.TryGetValue(mat, out var list))
+				{
+					byMaterial[mat] = list = new List<int>();
+				}
+
 				list.Add(f);
 			}
 
@@ -548,12 +694,22 @@ namespace GeometryNodes
 				var uvs = new List<Vector2>();
 				var extra = new List<Vector4>[ExtraUvChannels + 1];
 				for (var k = 1; k <= ExtraUvChannels; k++)
-					if (extraUv[k] != null) extra[k] = new List<Vector4>();
+				{
+					if (extraUv[k] != null)
+					{
+						extra[k] = new List<Vector4>();
+					}
+				}
+
 				var tris = new List<int>();
 				foreach (var f in faces)
 				{
 					var n = m.FaceSize[f];
-					if (n < 3) continue;
+					if (n < 3)
+					{
+						continue;
+					}
+
 					var normal = m.FaceNormal(f);
 					var start = verts.Count;
 					for (var i = 0; i < n; i++)
@@ -566,7 +722,12 @@ namespace GeometryNodes
 						var uv = cornerUv != null ? cornerUv[c] : pointUv != null ? pointUv[p] : Vector3.zero;
 						uvs.Add(new Vector2(uv.x, uv.y));
 						for (var k = 1; k <= ExtraUvChannels; k++)
-							if (extra[k] != null) extra[k].Add(extraUv[k](c, f, p));
+						{
+							if (extra[k] != null)
+							{
+								extra[k].Add(extraUv[k](c, f, p));
+							}
+						}
 					}
 
 					for (var i = 1; i + 1 < n; i++)
@@ -578,13 +739,23 @@ namespace GeometryNodes
 				}
 
 				var mesh = new Mesh { name = "Geometry Nodes " + mat };
-				if (verts.Count > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+				if (verts.Count > 65000)
+				{
+					mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+				}
+
 				mesh.SetVertices(verts);
 				mesh.SetNormals(normals);
 				mesh.SetColors(colours);
 				mesh.SetUVs(0, uvs);
 				for (var k = 1; k <= ExtraUvChannels; k++)
-					if (extra[k] != null) mesh.SetUVs(k, extra[k]);
+				{
+					if (extra[k] != null)
+					{
+						mesh.SetUVs(k, extra[k]);
+					}
+				}
+
 				mesh.SetTriangles(tris, 0);
 				mesh.RecalculateBounds();
 				parts.Add(new MeshPart { Material = mat, Mesh = mesh });
@@ -608,9 +779,18 @@ namespace GeometryNodes
 				var corner = Values(m.CornerAttrs.Get(name));
 				var face = Values(m.FaceAttrs.Get(name));
 				var point = Values(m.PointAttrs.Get(name));
-				if (corner != null) readers[k] = (c, f, p) => corner[c];
-				else if (face != null) readers[k] = (c, f, p) => face[f];
-				else if (point != null) readers[k] = (c, f, p) => point[p];
+				if (corner != null)
+				{
+					readers[k] = (c, _, _) => corner[c];
+				}
+				else if (face != null)
+				{
+					readers[k] = (_, f, _) => face[f];
+				}
+				else if (point != null)
+				{
+					readers[k] = (_, _, p) => point[p];
+				}
 			}
 
 			return readers;
@@ -618,7 +798,11 @@ namespace GeometryNodes
 
 		private static Vector4[] Values(Attribute a)
 		{
-			if (a == null) return null;
+			if (a == null)
+			{
+				return null;
+			}
+
 			switch (a.Kind)
 			{
 				case ValueKind.Vector:
@@ -635,14 +819,22 @@ namespace GeometryNodes
 		public static Vector3[] SmoothNormals(MeshData m)
 		{
 			var smooth = m.FaceAttrs.Get(SetShadeSmoothNode.Smooth)?.Bools();
-			if (smooth == null || System.Array.IndexOf(smooth, true) < 0) return null;
+			if (smooth == null || System.Array.IndexOf(smooth, true) < 0)
+			{
+				return null;
+			}
+
 			var angles = m.FaceAttrs.Get(SetShadeSmoothNode.AngleAttribute)?.Floats();
 			var faceNormal = new Vector3[m.FaceCount];
 			var weighted = new Vector3[m.FaceCount];
 			var byPoint = new List<int>[m.PointCount];
 			for (var f = 0; f < m.FaceCount; f++)
 			{
-				if (!smooth[f]) continue;
+				if (!smooth[f])
+				{
+					continue;
+				}
+
 				faceNormal[f] = m.FaceNormal(f);
 				weighted[f] = faceNormal[f] * m.FaceArea(f);
 				for (var i = 0; i < m.FaceSize[f]; i++)
@@ -655,7 +847,11 @@ namespace GeometryNodes
 			var result = new Vector3[m.CornerCount];
 			for (var f = 0; f < m.FaceCount; f++)
 			{
-				if (!smooth[f]) continue;
+				if (!smooth[f])
+				{
+					continue;
+				}
+
 				var cos = Mathf.Cos((angles != null ? angles[f] : 60) * Mathf.Deg2Rad);
 				for (var i = 0; i < m.FaceSize[f]; i++)
 				{
@@ -663,7 +859,10 @@ namespace GeometryNodes
 					var sum = Vector3.zero;
 					foreach (var g in byPoint[m.Corners[c]])
 					{
-						if (Vector3.Dot(faceNormal[f], faceNormal[g]) >= cos) sum += weighted[g];
+						if (Vector3.Dot(faceNormal[f], faceNormal[g]) >= cos)
+						{
+							sum += weighted[g];
+						}
 					}
 
 					result[c] = sum.sqrMagnitude > 1e-20f ? sum.normalized : faceNormal[f];
@@ -687,7 +886,11 @@ namespace GeometryNodes
 			var made = new List<GameObject>();
 			Material Pick(int index)
 			{
-				if (materials == null || materials.Count == 0) return DefaultMaterial;
+				if (materials == null || materials.Count == 0)
+				{
+					return DefaultMaterial;
+				}
+
 				var m = materials[Mathf.Clamp(index, 0, materials.Count - 1)];
 				return m != null ? m : DefaultMaterial;
 			}
@@ -696,8 +899,16 @@ namespace GeometryNodes
 			{
 				var go = new GameObject(name);
 				go.transform.SetParent(under != null ? under : parent, false);
-				if (layer >= 0) go.layer = layer;
-				if (under == null || under == parent) made.Add(go);
+				if (layer >= 0)
+				{
+					go.layer = layer;
+				}
+
+				if (under == null || under == parent)
+				{
+					made.Add(go);
+				}
+
 				return go;
 			}
 
@@ -728,7 +939,12 @@ namespace GeometryNodes
 
 				// Loose geometry with levels (a realised forest of trees with levels): one LODGroup per set of distances (and tile)
 				foreach (var (tile, mine) in ByTile(levelled))
-					foreach (var set in ByLod(mine)) BuildLevels(Child("Levels of detail" + TileName(tile), under), set, Pick, Surfaces, false);
+				{
+					foreach (var set in ByLod(mine))
+				{
+					BuildLevels(Child("Levels of detail" + TileName(tile), under), set, Pick, Surfaces, false);
+				}
+				}
 			}
 
 			Loose(Meshes, null);
@@ -737,26 +953,49 @@ namespace GeometryNodes
 			var places = new Dictionary<string, Transform>();
 			Transform PlaceOf(string path)
 			{
-				if (string.IsNullOrEmpty(path)) return parent;
-				if (places.TryGetValue(path, out var t)) return t;
+				if (string.IsNullOrEmpty(path))
+				{
+					return parent;
+				}
+
+				if (places.TryGetValue(path, out var t))
+				{
+					return t;
+				}
+
 				var slash = path.LastIndexOf('/');
 				var above = slash < 0 ? parent : PlaceOf(path.Substring(0, slash));
 				var holder = new GameObject(slash < 0 ? path : path.Substring(slash + 1));
 				holder.transform.SetParent(above, false);
-				if (layer >= 0) holder.layer = layer;
-				if (above == parent) made.Add(holder);
+				if (layer >= 0)
+				{
+					holder.layer = layer;
+				}
+
+				if (above == parent)
+				{
+					made.Add(holder);
+				}
+
 				return places[path] = holder.transform;
 			}
 
 			// Each node group's faces in a holder named by its path: "Iris door" > "Iris blades" > "Plain surfaces"
-			foreach (var (name, parts) in Parts) Loose(parts, PlaceOf(name));
+			foreach (var (name, parts) in Parts)
+			{
+				Loose(parts, PlaceOf(name));
+			}
 
 			BuildCopies(PlaceOf, Pick, Surfaces, layer, instanceObjects, made);
 
 			foreach (var (name, parts, source) in Objects)
 			{
 				var holder = PlaceOf(name).gameObject;
-				if (source != null) holder.AddComponent<GraphSource>().Set(source, name);
+				if (source != null)
+				{
+					holder.AddComponent<GraphSource>().Set(source, name);
+				}
+
 				// A big object (a place's surfaces) is cut into tiles: a child each, "Surfaces (tile 2, 3)"
 				foreach (var (tile, mine) in ByTile(parts))
 				{
@@ -772,7 +1011,11 @@ namespace GeometryNodes
 					}
 
 					var plain = mine.FindAll(p => !p.Lod.Has);
-					foreach (var set in ByLod(mine)) BuildLevels(at, set, Pick, Surfaces, ObjectColliders);
+					foreach (var set in ByLod(mine))
+					{
+						BuildLevels(at, set, Pick, Surfaces, ObjectColliders);
+					}
+
 					foreach (var part in plain)
 					{
 						// One object with one material is the object itself; more get a child each
@@ -785,7 +1028,10 @@ namespace GeometryNodes
 
 						go.AddComponent<MeshFilter>().sharedMesh = part.Mesh;
 						go.AddComponent<MeshRenderer>().sharedMaterial = Pick(part.Material);
-						if (ObjectColliders) go.AddComponent<MeshCollider>().sharedMesh = part.Mesh;
+						if (ObjectColliders)
+						{
+							go.AddComponent<MeshCollider>().sharedMesh = part.Mesh;
+						}
 #if UNITY_EDITOR
 						// Static: Unity merges their draws but still skips each one out of view
 						go.isStatic = true;
@@ -824,7 +1070,11 @@ namespace GeometryNodes
 				counts[path] = ++n;
 				var go = new GameObject($"{leaf} {n}");
 				go.transform.SetParent(under, false);
-				if (layer >= 0) go.layer = layer;
+				if (layer >= 0)
+				{
+					go.layer = layer;
+				}
+
 				go.transform.localPosition = l.Position;
 				var light = go.AddComponent<Light>();
 				light.type = LightType.Point;
@@ -872,8 +1122,16 @@ namespace GeometryNodes
 					var count = PlacementCopies[path];
 					var holder = new GameObject($"{leaf} ({count.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} copies)");
 					holder.transform.SetParent(placeOf(above), false);
-					if (layer >= 0) holder.layer = layer;
-					if (above.Length == 0) made.Add(holder);
+					if (layer >= 0)
+					{
+						holder.layer = layer;
+					}
+
+					if (above.Length == 0)
+					{
+						made.Add(holder);
+					}
+
 					groups[path] = group = holder.AddComponent<InstancedCopies>();
 					group.Set(inst.Source, path, count, bounds);
 					continue;
@@ -893,13 +1151,27 @@ namespace GeometryNodes
 						go.transform.SetParent(under, false);
 					}
 
-					if (layer >= 0) go.layer = layer;
-					if (above.Length == 0) made.Add(go);
+					if (layer >= 0)
+					{
+						go.layer = layer;
+					}
+
+					if (above.Length == 0)
+					{
+						made.Add(go);
+					}
+
 					GeometryGraphRenderer.Place(go.transform, inst.Transform);
-					if (inst.Source != null) go.AddComponent<GraphSource>().Set(inst.Source, $"{path} {inst.Copy}");
+					if (inst.Source != null)
+					{
+						go.AddComponent<GraphSource>().Set(inst.Source, $"{path} {inst.Copy}");
+					}
 #if UNITY_EDITOR
 					// Static: Unity merges their draws but still skips each one out of view
-					if (inst.Prefab == null) go.isStatic = true;
+					if (inst.Prefab == null)
+					{
+						go.isStatic = true;
+					}
 #endif
 					copies[(inst.Placement, inst.Copy)] = go;
 				}
@@ -907,17 +1179,28 @@ namespace GeometryNodes
 				if (inst.Lod.Has)
 				{
 					// Levels are gathered per copy and given their LODGroup once the copy has them all
-					if (!levelled.TryGetValue(go, out var mine)) levelled[go] = mine = new List<MeshPart>();
+					if (!levelled.TryGetValue(go, out var mine))
+					{
+						levelled[go] = mine = new List<MeshPart>();
+					}
+
 					for (var level = 0; level < 3; level++)
 					{
 						var mesh = level == 0 ? inst.Mesh : level == 1 ? inst.Middle : inst.Far;
-						if (mesh != null) mine.Add(new MeshPart { Mesh = mesh, Material = inst.Material, Level = level, Lod = inst.Lod });
+						if (mesh != null)
+						{
+							mine.Add(new MeshPart { Mesh = mesh, Material = inst.Material, Level = level, Lod = inst.Lod });
+						}
 					}
 
 					continue;
 				}
 
-				if (inst.Mesh == null) continue;
+				if (inst.Mesh == null)
+				{
+					continue;
+				}
+
 				// One material: the copy is the mesh; more get a child each
 				var target = go;
 				if (partsOf[(inst.Placement, inst.Copy)] > 1)
@@ -931,12 +1214,21 @@ namespace GeometryNodes
 				}
 
 				target.AddComponent<MeshFilter>().sharedMesh = inst.Mesh;
-				if (ObjectColliders) target.AddComponent<MeshCollider>().sharedMesh = inst.Mesh;
+				if (ObjectColliders)
+				{
+					target.AddComponent<MeshCollider>().sharedMesh = inst.Mesh;
+				}
+
 				target.AddComponent<MeshRenderer>().sharedMaterial = pick(inst.Material);
 			}
 
 			foreach (var kv in levelled)
-				foreach (var set in ByLod(kv.Value)) BuildLevels(kv.Key, set, pick, surfaces, ObjectColliders);
+			{
+				foreach (var set in ByLod(kv.Value))
+			{
+				BuildLevels(kv.Key, set, pick, surfaces, ObjectColliders);
+			}
+			}
 		}
 
 		/// Parts gathered by tile, in the order they come (one group with a null tile for a mesh kept whole)
@@ -966,9 +1258,17 @@ namespace GeometryNodes
 			var sets = new List<List<MeshPart>>();
 			foreach (var p in parts)
 			{
-				if (!p.Lod.Has) continue;
+				if (!p.Lod.Has)
+				{
+					continue;
+				}
+
 				var set = sets.Find(s => s[0].Lod.Equals(p.Lod));
-				if (set == null) sets.Add(set = new List<MeshPart>());
+				if (set == null)
+				{
+					sets.Add(set = new List<MeshPart>());
+				}
+
 				set.Add(p);
 			}
 
@@ -978,9 +1278,13 @@ namespace GeometryNodes
 		/// Builds parts with levels under holder, a child per level (Near, Middle, Far; a child each per material when a
 		/// level has several), and gives holder a LODGroup switching them at their distances. Only Near casts shadows
 		/// or gets a collider. A holder that has a LODGroup already gets a "Levels of detail" child for this set.
-		private static LODGroup BuildLevels(GameObject holder, List<MeshPart> parts, System.Func<int, Material> pick, System.Func<int, string> surfaces, bool meshColliders)
+		private static void BuildLevels(GameObject holder, List<MeshPart> parts, System.Func<int, Material> pick, System.Func<int, string> surfaces, bool meshColliders)
 		{
-			if (parts.Count == 0) return null;
+			if (parts.Count == 0)
+			{
+				return;
+			}
+
 			if (holder.GetComponent<LODGroup>() != null)
 			{
 				var extra = new GameObject("Levels of detail");
@@ -989,11 +1293,15 @@ namespace GeometryNodes
 				holder = extra;
 			}
 
-			var renderers = new List<Renderer>[3];
+			IList<Renderer>[] renderers = new IList<Renderer>[3];
 			for (var level = 0; level < 3; level++)
 			{
 				var mine = parts.FindAll(p => p.Level == level);
-				if (mine.Count == 0) continue;
+				if (mine.Count == 0)
+				{
+					continue;
+				}
+
 				var levelGo = new GameObject(LevelNames[level]);
 				levelGo.transform.SetParent(holder.transform, false);
 				levelGo.layer = holder.layer;
@@ -1011,8 +1319,15 @@ namespace GeometryNodes
 					go.AddComponent<MeshFilter>().sharedMesh = part.Mesh;
 					var r = go.AddComponent<MeshRenderer>();
 					r.sharedMaterial = pick(part.Material);
-					if (level > 0) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-					if (meshColliders && level == 0) go.AddComponent<MeshCollider>().sharedMesh = part.Mesh;
+					if (level > 0)
+					{
+						r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+					}
+
+					if (meshColliders && level == 0)
+					{
+						go.AddComponent<MeshCollider>().sharedMesh = part.Mesh;
+					}
 #if UNITY_EDITOR
 					go.isStatic = true;
 					levelGo.isStatic = true;
@@ -1023,7 +1338,6 @@ namespace GeometryNodes
 
 			var group = holder.AddComponent<LODGroup>();
 			SetLevels(group, renderers, parts[0].Lod);
-			return group;
 		}
 
 		/// Sets a LODGroup's levels from distances in metres: each level's screen height is the group's world size over
@@ -1032,11 +1346,25 @@ namespace GeometryNodes
 		{
 			var present = new List<int>();
 			for (var level = 0; level < 3; level++)
-				if (renderers[level] != null && renderers[level].Count > 0 && (level == 0 || lod.Start(level) > 0)) present.Add(level);
-			if (present.Count == 0) return;
+			{
+				if (renderers[level] != null && renderers[level].Count > 0 && (level == 0 || lod.Start(level) > 0))
+				{
+					present.Add(level);
+				}
+			}
+
+			if (present.Count == 0)
+			{
+				return;
+			}
+
 			// The size comes from the renderers, so they go in first with stand-in heights
 			var lods = new LOD[present.Count];
-			for (var i = 0; i < lods.Length; i++) lods[i] = new LOD(0.9f - 0.1f * i, ToArray(renderers[present[i]]));
+			for (var i = 0; i < lods.Length; i++)
+			{
+				lods[i] = new LOD(0.9f - 0.1f * i, ToArray(renderers[present[i]]));
+			}
+
 			group.SetLODs(lods);
 			group.RecalculateBounds();
 			var s = group.transform.lossyScale;
@@ -1072,7 +1400,11 @@ namespace GeometryNodes
 		{
 			get
 			{
-				if (_default != null) return _default;
+				if (_default != null)
+				{
+					return _default;
+				}
+
 				var shader = Shader.Find("HumbleAbode/Structure") ?? Shader.Find("Standard");
 				_default = new Material(shader) { name = "Geometry Nodes Default", enableInstancing = true };
 				return _default;

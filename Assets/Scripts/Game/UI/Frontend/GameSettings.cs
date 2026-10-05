@@ -79,20 +79,29 @@ public static class GameSettings
 	{
 		LoadChannelVolumes();
 		var i = (int)channel;
-		if (i < 0 || i >= _channelVolumes.Length) return;
+		if (i < 0 || i >= _channelVolumes.Length)
+		{
+			return;
+		}
 		_channelVolumes[i] = Mathf.Clamp01(value);
 		PlayerPrefs.SetFloat(ChannelVolumeKey + channel, _channelVolumes[i]);
 	}
 
 	private static void LoadChannelVolumes()
 	{
-		if (_channelVolumes != null) return;
+		if (_channelVolumes != null)
+		{
+			return;
+		}
 		var channels = (SoundChannel[])System.Enum.GetValues(typeof(SoundChannel));
 		_channelVolumes = new float[channels.Length];
 		foreach (var channel in channels)
 		{
 			var i = (int)channel;
-			if (i < 0 || i >= _channelVolumes.Length) continue;
+			if (i < 0 || i >= _channelVolumes.Length)
+			{
+				continue;
+			}
 			_channelVolumes[i] = Mathf.Clamp01(PlayerPrefs.GetFloat(ChannelVolumeKey + channel, DefaultChannelVolume(channel)));
 		}
 	}

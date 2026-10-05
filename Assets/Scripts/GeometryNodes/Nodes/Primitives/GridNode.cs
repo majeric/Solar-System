@@ -24,15 +24,18 @@ namespace GeometryNodes
 			var ny = Mathf.Max(2, ctx.Int("Vertices Y"));
 			var m = new MeshData();
 			for (var j = 0; j < ny; j++)
-			for (var i = 0; i < nx; i++)
+			{
+				for (var i = 0; i < nx; i++)
 			{
 				m.Positions.Add(new Vector3((i / (float)(nx - 1) - 0.5f) * sx, 0, (j / (float)(ny - 1) - 0.5f) * sy));
+			}
 			}
 
 			m.PointAttrs.Grow(nx * ny);
 			var uv = new List<Vector3>();
 			for (var j = 0; j + 1 < ny; j++)
-			for (var i = 0; i + 1 < nx; i++)
+			{
+				for (var i = 0; i + 1 < nx; i++)
 			{
 				var a = j * nx + i;
 				m.AddFace(a, a + nx, a + nx + 1, a + 1);
@@ -40,6 +43,7 @@ namespace GeometryNodes
 				uv.Add(new Vector3(i / (float)(nx - 1), (j + 1) / (float)(ny - 1)));
 				uv.Add(new Vector3((i + 1) / (float)(nx - 1), (j + 1) / (float)(ny - 1)));
 				uv.Add(new Vector3((i + 1) / (float)(nx - 1), j / (float)(ny - 1)));
+			}
 			}
 
 			m.CornerAttrs.Set("uv", uv.ToArray());

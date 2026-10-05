@@ -7,10 +7,16 @@ using UnityEngine;
 /// loading the solar system. The grammar works in ring space (the ring's curve, its up towards the axis), so the
 /// building is made at the ring's start (s 0, a 0) and the whole thing is turned and moved to stand upright at the
 /// world's origin. Where the grammar asks for plants (terrace edges, roofs) small green markers show. Make the scene
-/// with Tools > Fair Weather > Building Workshop.
+/// with Tools &gt; Fair Weather &gt; Building Workshop.
 [ExecuteAlways]
 public class BuildingWorkshop : MonoBehaviour
 {
+	private static readonly int FairWeatherAxisId = Shader.PropertyToID("_FairWeatherAxis");
+	private static readonly int FairWeatherBounceId = Shader.PropertyToID("_FairWeatherBounce");
+	private static readonly int FairWeatherCentreId = Shader.PropertyToID("_FairWeatherCentre");
+	private static readonly int FairWeatherSkyId = Shader.PropertyToID("_FairWeatherSky");
+	private static readonly int FairWeatherToSunId = Shader.PropertyToID("_FairWeatherToSun");
+
 	public Buildings.Form form = Buildings.Form.GlassTower;
 	public Buildings.Purpose purpose = Buildings.Purpose.Work;
 	[Tooltip("Along its front (a round one: its diameter), metres")]
@@ -44,14 +50,23 @@ public class BuildingWorkshop : MonoBehaviour
 
 	private void OnDisable()
 	{
-		if (_model) DestroyImmediate(_model);
-		if (_mesh) DestroyImmediate(_mesh);
+		if (_model)
+		{
+			DestroyImmediate(_model);
+		}
+		if (_mesh)
+		{
+			DestroyImmediate(_mesh);
+		}
 	}
 
 	private void Update()
 	{
 		SetLighting();
-		if (!_dirty) return;
+		if (!_dirty)
+		{
+			return;
+		}
 		_dirty = false;
 		Rebuild();
 	}
@@ -59,15 +74,18 @@ public class BuildingWorkshop : MonoBehaviour
 	/// Stands the ring's start upright at the origin: ring space to this object's space
 	private static Matrix4x4 Placing()
 	{
-		var up = RingSpace.Up(0);
-		var turn = Quaternion.FromToRotation(up, Vector3.up);
+		Vector3 up = RingSpace.Up(0);
+		Quaternion turn = Quaternion.FromToRotation(up, Vector3.up);
 		return Matrix4x4.TRS(-(turn * RingSpace.ToLocal(0, 0, 0)), turn, Vector3.one);
 	}
 
 	public void Rebuild()
 	{
-		if (!material) return;
-		var building = new Buildings.Building
+		if (!material)
+		{
+			return;
+		}
+		Buildings.Building building = new Buildings.Building
 		{
 			form = form,
 			purpose = purpose,
@@ -86,10 +104,13 @@ public class BuildingWorkshop : MonoBehaviour
 			jetty = form == Buildings.Form.Boathouse ? 10 : 0,
 		};
 
-		var kit = new MeshKit();
-		var grammar = new TownGrammar(kit);
+		MeshKit kit = new MeshKit();
+		TownGrammar grammar = new TownGrammar(kit);
 		grammar.Build(building);
-		if (_mesh) DestroyImmediate(_mesh);
+		if (_mesh)
+		{
+			DestroyImmediate(_mesh);
+		}
 		_mesh = kit.ToMesh("Workshop Building");
 		_mesh.hideFlags = HideFlags.DontSave;
 
@@ -101,14 +122,14 @@ public class BuildingWorkshop : MonoBehaviour
 			_model.AddComponent<MeshRenderer>();
 		}
 
-		var placing = Placing();
+		Matrix4x4 placing = Placing();
 		_model.transform.localPosition = placing.GetColumn(3);
 		_model.transform.localRotation = placing.rotation;
 		_model.GetComponent<MeshFilter>().sharedMesh = _mesh;
 		_model.GetComponent<MeshRenderer>().sharedMaterial = material;
 
 		_plantings.Clear();
-		foreach (var p in grammar.Plantings)
+		foreach (Vector4 p in grammar.Plantings)
 		{
 			_plantings.Add(placing.MultiplyPoint3x4(RingSpace.ToLocal(p.x, p.y, p.z)) + Vector3.up * 0.5f * p.w);
 		}
@@ -118,20 +139,26 @@ public class BuildingWorkshop : MonoBehaviour
 	/// day or night here
 	private void SetLighting()
 	{
-		var placing = Placing();
-		var centre = placing.MultiplyPoint3x4(Vector3.zero);
-		var axis = placing.MultiplyVector(Vector3.up);
-		Shader.SetGlobalVector("_FairWeatherCentre", transform.TransformPoint(centre));
-		Shader.SetGlobalVector("_FairWeatherAxis", transform.TransformDirection(axis));
-		Shader.SetGlobalVector("_FairWeatherToSun", night ? Vector3.down : Vector3.up);
-		Shader.SetGlobalVector("_FairWeatherBounce", new Color(0.34f, 0.38f, 0.30f));
-		Shader.SetGlobalVector("_FairWeatherSky", new Color(0.62f, 0.66f, 0.74f));
+		Matrix4x4 placing = Placing();
+		Vector3 centre = placing.MultiplyPoint3x4(Vector3.zero);
+		Vector3 axis = placing.MultiplyVector(Vector3.up);
+		Shader.SetGlobalVector(FairWeatherCentreId, transform.TransformPoint(centre));
+		Shader.SetGlobalVector(FairWeatherAxisId, transform.TransformDirection(axis));
+		Shader.SetGlobalVector(FairWeatherToSunId, night ? Vector3.down : Vector3.up);
+		Shader.SetGlobalVector(FairWeatherBounceId, new Color(0.34f, 0.38f, 0.30f));
+		Shader.SetGlobalVector(FairWeatherSkyId, new Color(0.62f, 0.66f, 0.74f));
 	}
 
 	private void OnDrawGizmos()
 	{
-		if (!showPlantings) return;
+		if (!showPlantings)
+		{
+			return;
+		}
 		Gizmos.color = new Color(0.3f, 0.8f, 0.3f);
-		foreach (var p in _plantings) Gizmos.DrawSphere(transform.TransformPoint(p), 0.6f);
+		foreach (Vector3 p in _plantings)
+		{
+			Gizmos.DrawSphere(transform.TransformPoint(p), 0.6f);
+		}
 	}
 }

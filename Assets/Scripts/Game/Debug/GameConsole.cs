@@ -25,23 +25,35 @@ public class GameConsole : MonoBehaviour
 	/// A line in the console: the time (real minutes and seconds since the game started), what it's about, and the text
 	public static void Log(string about, string text)
 	{
-		if (!Listening) return;
-		var t = Time.unscaledTime;
+		if (!Listening)
+		{
+			return;
+		}
+		float t = Time.unscaledTime;
 		Lines.Add($"{(int)(t / 60):00}:{t % 60:00.0}  {about,-6} {text}");
-		if (Lines.Count > Keep) Lines.RemoveRange(0, Lines.Count - Keep);
-		if (_instance) _instance._dirty = true;
+		if (Lines.Count > Keep)
+		{
+			Lines.RemoveRange(0, Lines.Count - Keep);
+		}
+		if (_instance)
+		{
+			_instance._dirty = true;
+		}
 	}
 
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
 	private static void Install()
 	{
 		Lines.Clear();
-		if (_instance) return;
-		var go = new GameObject("Game Console");
+		if (_instance)
+		{
+			return;
+		}
+		GameObject go = new GameObject("Game Console");
 		DontDestroyOnLoad(go);
 		go.SetActive(false);
-		var console = go.AddComponent<GameConsole>();
-		var document = go.AddComponent<UIDocument>();
+		GameConsole console = go.AddComponent<GameConsole>();
+		UIDocument document = go.AddComponent<UIDocument>();
 		// Under the frontend's menus (100), over the HUD and the prompts
 		document.panelSettings = GamePanels.Create("Game Console Panel Settings", 90);
 		go.SetActive(true);
@@ -53,7 +65,7 @@ public class GameConsole : MonoBehaviour
 	{
 		root.pickingMode = PickingMode.Ignore;
 		_panel = new VisualElement { name = "game-console", pickingMode = PickingMode.Ignore };
-		var s = _panel.style;
+		IStyle s = _panel.style;
 		s.position = Position.Absolute;
 		s.left = 0;
 		s.right = 0;
@@ -79,12 +91,18 @@ public class GameConsole : MonoBehaviour
 
 	private void OnDestroy()
 	{
-		if (_instance == this) _instance = null;
+		if (_instance == this)
+		{
+			_instance = null;
+		}
 	}
 
 	private void Update()
 	{
-		if (_panel == null) return;
+		if (_panel == null)
+		{
+			return;
+		}
 		if (Listening && Input.GetKeyDown(ToggleKey))
 		{
 			_shown = !_shown;
@@ -92,13 +110,22 @@ public class GameConsole : MonoBehaviour
 			_dirty = true;
 		}
 
-		if (!_shown || !_dirty) return;
+		if (!_shown || !_dirty)
+		{
+			return;
+		}
 		_dirty = false;
 		_builder.Clear();
-		if (Lines.Count == 0) _builder.Append("(nothing yet)");
-		for (var i = Mathf.Max(0, Lines.Count - Shown); i < Lines.Count; i++)
+		if (Lines.Count == 0)
 		{
-			if (_builder.Length > 0) _builder.Append('\n');
+			_builder.Append("(nothing yet)");
+		}
+		for (int i = Mathf.Max(0, Lines.Count - Shown); i < Lines.Count; i++)
+		{
+			if (_builder.Length > 0)
+			{
+				_builder.Append('\n');
+			}
 			_builder.Append(Lines[i]);
 		}
 

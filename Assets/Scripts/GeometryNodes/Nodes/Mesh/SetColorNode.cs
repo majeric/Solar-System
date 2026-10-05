@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace GeometryNodes
@@ -27,7 +26,13 @@ namespace GeometryNodes
 				var sel = ctx.Field("Selection").Bools(fc);
 				var col = ctx.Field("Color").Colors(fc);
 				var a = set.Get("color")?.Colors() ?? Attribute.Blank(ValueKind.Color, set.Count).Colors();
-				for (var i = 0; i < a.Length; i++) if (sel[i]) a[i] = col[i];
+				for (var i = 0; i < a.Length; i++)
+				{
+					if (sel[i])
+					{
+						a[i] = col[i];
+					}
+				}
 				set.Set("color", a);
 
 				// A mesh joined from parts coloured differently keeps its colours on corners (MeshData.Concat), and those
@@ -37,10 +42,15 @@ namespace GeometryNodes
 				if (corner != null && (domain == Domain.Face || domain == Domain.Point) && set != m.CornerAttrs)
 				{
 					for (var f = 0; f < m.FaceCount; f++)
-					for (var i = 0; i < m.FaceSize[f]; i++)
+					{
+						for (var i = 0; i < m.FaceSize[f]; i++)
 					{
 						var k = domain == Domain.Face ? f : m.Corner(f, i);
-						if (k < sel.Length && sel[k]) corner[m.FaceStart[f] + i] = col[k];
+						if (k < sel.Length && sel[k])
+						{
+							corner[m.FaceStart[f] + i] = col[k];
+						}
+					}
 					}
 
 					m.CornerAttrs.Set("color", corner);

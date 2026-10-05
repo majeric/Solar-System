@@ -36,11 +36,11 @@ public static class Visualizer
 
 	public static void DrawLine(Vector3 start, Vector3 end, float thickness)
 	{
-		var mesh = CreateOrRecycleMesh();
+		Mesh mesh = CreateOrRecycleMesh();
 		CylinderMesh.GenerateMesh(mesh);
-		var centre = (start + end) / 2;
-		var rot = Quaternion.FromToRotation(Vector3.up, (start - end).normalized);
-		var scale = new Vector3(thickness * lineThicknessFactor, (start - end).magnitude, thickness * lineThicknessFactor);
+		Vector3 centre = (start + end) / 2;
+		Quaternion rot = Quaternion.FromToRotation(Vector3.up, (start - end).normalized);
+		Vector3 scale = new Vector3(thickness * lineThicknessFactor, (start - end).magnitude, thickness * lineThicknessFactor);
 		CreateVisualElement(mesh, centre, rot, scale);
 	}
 
@@ -51,12 +51,12 @@ public static class Visualizer
 
 	public static void DrawRing(Vector3 centre, Vector3 normal, float startAngle, float angle, float innerRadius, float outerRadius)
 	{
-		var mesh = CreateOrRecycleMesh();
+		Mesh mesh = CreateOrRecycleMesh();
 		RingMesh.GenerateMesh(mesh, angle, innerRadius, outerRadius);
 
 		//float localYAngle = (startAngle - angle / 2); // centre angle
-		var localYAngle = startAngle;
-		var rot = Quaternion.AngleAxis(localYAngle, normal) * Quaternion.FromToRotation(Vector3.up, normal);
+		float localYAngle = startAngle;
+		Quaternion rot = Quaternion.AngleAxis(localYAngle, normal) * Quaternion.FromToRotation(Vector3.up, normal);
 		CreateVisualElement(mesh, centre, rot, Vector3.one);
 	}
 
@@ -72,8 +72,8 @@ public static class Visualizer
 
 	public static void DrawPolygon2D(IEnumerable<Vector2> points, float zDepth = 0)
 	{
-		var mesh = CreateOrRecycleMesh();
-		var meshData = Triangulator.Triangulate(points, null, null);
+		Mesh mesh = CreateOrRecycleMesh();
+		Triangulator.MeshData2D meshData = Triangulator.Triangulate(points, null, null);
 
 		mesh.vertices = meshData.CreateVertices(Triangulator.Space.XY, zDepth);
 		mesh.triangles = meshData.triangles;
@@ -85,18 +85,18 @@ public static class Visualizer
 	/// Draw a polygon of the convex hull of given points
 	public static void DrawConvexHull2D(IEnumerable<Vector2> points, float zDepth = 0)
 	{
-		var hullPoints = ConvexHull.MakeHull(new List<Vector2>(points).ToArray());
+		List<Vector2> hullPoints = ConvexHull.MakeHull(new List<Vector2>(points).ToArray());
 		DrawPolygon2D(hullPoints, zDepth);
 	}
 
 	/// Draw a 2D triangle
 	public static void DrawTriangle2D(Vector3 centre, float angle, float size, Vector3 normal)
 	{
-		var mesh = CreateOrRecycleMesh();
-		var rot = Quaternion.AngleAxis(-angle, normal) * Quaternion.FromToRotation(Vector3.up, normal);
-		mesh.vertices = new Vector3[] { Vector3.forward, Vector3.back + Vector3.right, Vector3.back - Vector3.right };
-		mesh.triangles = new int[] { 0, 1, 2 };
-		mesh.normals = new Vector3[] { normal, normal, normal };
+		Mesh mesh = CreateOrRecycleMesh();
+		Quaternion rot = Quaternion.AngleAxis(-angle, normal) * Quaternion.FromToRotation(Vector3.up, normal);
+		mesh.vertices = new[] { Vector3.forward, Vector3.back + Vector3.right, Vector3.back - Vector3.right };
+		mesh.triangles = new[] { 0, 1, 2 };
+		mesh.normals = new[] { normal, normal, normal };
 		mesh.RecalculateBounds();
 		CreateVisualElement(mesh, centre, rot, Vector3.one * size);
 	}
@@ -104,15 +104,15 @@ public static class Visualizer
 	/// Draw a 2D arrow (on xy plane)
 	public static void DrawArrow2D(Vector2 start, Vector2 end, float lineWidth, float headSize, bool flatHead = true, float zDepth = 0)
 	{
-		var mesh = CreateOrRecycleMesh();
+		Mesh mesh = CreateOrRecycleMesh();
 
-		var forward = (end - start).normalized;
+		Vector2 forward = (end - start).normalized;
 		Vector2 perp = Vector3.Cross(forward, Vector3.forward);
 
-		var verts = new Vector3[7];
+		Vector3[] verts = new Vector3[7];
 
-		var actualHeadSize = lineWidth * 2 + headSize;
-		var headBackAmount = flatHead ? 0 : 0.35f;
+		float actualHeadSize = lineWidth * 2 + headSize;
+		float headBackAmount = flatHead ? 0 : 0.35f;
 		end -= forward * actualHeadSize;
 		verts[0] = start - perp * lineWidth / 2;
 		verts[1] = start + perp * lineWidth / 2;
@@ -123,7 +123,7 @@ public static class Visualizer
 		verts[6] = end - forward * actualHeadSize * headBackAmount + perp * actualHeadSize / 2;
 
 		mesh.vertices = verts;
-		mesh.triangles = new int[] { 0, 2, 1, 1, 2, 3, 2, 5, 4, 2, 4, 3, 3, 4, 6 };
+		mesh.triangles = new[] { 0, 2, 1, 1, 2, 3, 2, 5, 4, 2, 4, 3, 3, 4, 6 };
 		mesh.RecalculateBounds();
 
 		CreateVisualElement(mesh, Vector3.forward * zDepth, Quaternion.identity, Vector3.one);
@@ -131,12 +131,11 @@ public static class Visualizer
 
 	public static void DrawArrow3D(Vector3 start, Vector3 end, float lineWidth, float headWidth)
 	{
-		var length = (end - start).magnitude;
-		var mesh = CreateOrRecycleMesh();
+		float length = (end - start).magnitude;
+		Mesh mesh = CreateOrRecycleMesh();
 		ArrowMesh3D.GenerateMesh(mesh, length, lineWidth * lineThicknessFactor, headWidth * lineThicknessFactor);
-		var centre = (start + end) / 2;
-		var rot = Quaternion.FromToRotation(Vector3.up, (end - start).normalized);
-		var scale = Vector3.one;
+		Quaternion rot = Quaternion.FromToRotation(Vector3.up, (end - start).normalized);
+		Vector3 scale = Vector3.one;
 		CreateVisualElement(mesh, start, rot, scale);
 	}
 }

@@ -33,9 +33,18 @@ namespace Heliopause.GeometryNodes.Editor
 
 			if (!IsWorkshopOpen())
 			{
-				if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-				if (System.IO.File.Exists(ScenePath)) EditorSceneManager.OpenScene(ScenePath);
-				else CreateScene();
+				if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+				{
+					return;
+				}
+				if (System.IO.File.Exists(ScenePath))
+				{
+					EditorSceneManager.OpenScene(ScenePath);
+				}
+				else
+				{
+					CreateScene();
+				}
 			}
 
 			GetWindow<GeometryNodesWorkshop>("Geometry Nodes Workshop");
@@ -58,7 +67,10 @@ namespace Heliopause.GeometryNodes.Editor
 			floor.transform.localScale = Vector3.one * 20;
 			floor.transform.position = Vector3.down * 0.02f;
 			var grass = AssetDatabase.LoadAssetAtPath<Material>(FloorMaterial);
-			if (grass) floor.GetComponent<MeshRenderer>().sharedMaterial = grass;
+			if (grass)
+			{
+				floor.GetComponent<MeshRenderer>().sharedMaterial = grass;
+			}
 
 			var cam = new GameObject("Camera").AddComponent<Camera>();
 			cam.tag = "MainCamera";
@@ -88,7 +100,10 @@ namespace Heliopause.GeometryNodes.Editor
 		private void OnEnable()
 		{
 			var bench = Bench();
-			if (bench) _graph = bench.graph;
+			if (bench)
+			{
+				_graph = bench.graph;
+			}
 			var sun = Sun();
 			if (sun)
 			{
@@ -103,7 +118,10 @@ namespace Heliopause.GeometryNodes.Editor
 			if (!IsWorkshopOpen())
 			{
 				EditorGUILayout.HelpBox("The workshop scene isn't open.", MessageType.Info);
-				if (GUILayout.Button("Open the workshop")) Open();
+				if (GUILayout.Button("Open the workshop"))
+				{
+					Open();
+				}
 				return;
 			}
 
@@ -116,7 +134,10 @@ namespace Heliopause.GeometryNodes.Editor
 
 			EditorGUILayout.LabelField("On the bench", EditorStyles.boldLabel);
 			var picked = (GeometryGraph)EditorGUILayout.ObjectField("Graph", _graph, typeof(GeometryGraph), false);
-			if (picked != _graph) Show(bench, picked);
+			if (picked != _graph)
+			{
+				Show(bench, picked);
+			}
 
 			using (new EditorGUILayout.HorizontalScope())
 			{
@@ -132,13 +153,25 @@ namespace Heliopause.GeometryNodes.Editor
 
 				using (new EditorGUI.DisabledScope(!_graph))
 				{
-					if (GUILayout.Button("Edit")) GeometryGraphWindow.Open(_graph);
-					if (GUILayout.Button("Rebuild")) bench.Rebuild();
-					if (GUILayout.Button("Frame")) Frame(bench);
+					if (GUILayout.Button("Edit"))
+					{
+						GeometryGraphWindow.Open(_graph);
+					}
+					if (GUILayout.Button("Rebuild"))
+					{
+						bench.Rebuild();
+					}
+					if (GUILayout.Button("Frame"))
+					{
+						Frame(bench);
+					}
 				}
 			}
 
-			if (_graph) EditorGUILayout.HelpBox("Change the graph in the Geometry Nodes window and the bench rebuilds; its inputs are on the Workbench's inspector.", MessageType.None);
+			if (_graph)
+			{
+				EditorGUILayout.HelpBox("Change the graph in the Geometry Nodes window and the bench rebuilds; its inputs are on the Workbench's inspector.", MessageType.None);
+			}
 
 			EditorGUILayout.Space();
 			EditorGUILayout.LabelField("The sun", EditorStyles.boldLabel);
@@ -174,9 +207,15 @@ namespace Heliopause.GeometryNodes.Editor
 		/// A new, empty graph asset with its Group Input and Output, in the workshop's folder
 		private static GeometryGraph NewGraph()
 		{
-			if (!AssetDatabase.IsValidFolder(GraphFolder)) AssetDatabase.CreateFolder("Assets/GeometryNodes", "Workshop");
+			if (!AssetDatabase.IsValidFolder(GraphFolder))
+			{
+				AssetDatabase.CreateFolder("Assets/GeometryNodes", "Workshop");
+			}
 			var path = EditorUtility.SaveFilePanelInProject("New Geometry Graph", "New Graph", "asset", "Where to keep the new graph", GraphFolder);
-			if (string.IsNullOrEmpty(path)) return null;
+			if (string.IsNullOrEmpty(path))
+			{
+				return null;
+			}
 			var graph = CreateInstance<GeometryGraph>();
 			GeometryGraphView.EnsureGroupNodes(graph);
 			AssetDatabase.CreateAsset(graph, path);
@@ -188,9 +227,15 @@ namespace Heliopause.GeometryNodes.Editor
 		private static void Frame(GeometryGraphRenderer bench)
 		{
 			var view = SceneView.lastActiveSceneView;
-			if (!view) return;
+			if (!view)
+			{
+				return;
+			}
 			var bounds = new Bounds(bench.transform.position, Vector3.one * 4);
-			foreach (var r in bench.GetComponentsInChildren<Renderer>()) bounds.Encapsulate(r.bounds);
+			foreach (var r in bench.GetComponentsInChildren<Renderer>())
+			{
+				bounds.Encapsulate(r.bounds);
+			}
 			view.Frame(bounds, false);
 		}
 	}

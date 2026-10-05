@@ -32,11 +32,19 @@ namespace GeometryNodes.Editor
 			for (var i = 0; i < world.Length; i++)
 			{
 				var k = Vector3Int.RoundToInt(world[i] * 1000);
-				if (!key.TryGetValue(k, out id[i])) key[k] = id[i] = key.Count;
+				if (!key.TryGetValue(k, out id[i]))
+				{
+					key[k] = id[i] = key.Count;
+				}
 			}
 
 			var parent = Enumerable.Range(0, key.Count).ToArray();
-			int Find(int x) { while (parent[x] != x) x = parent[x] = parent[parent[x]]; return x; }
+			int Find(int x) { while (parent[x] != x)
+				{
+					x = parent[x] = parent[parent[x]];
+				}
+
+				return x; }
 			var triangles = new List<(int a, int b, int c, int sub)>();
 			for (var s = 0; s < mesh.subMeshCount; s++)
 			{
@@ -54,13 +62,21 @@ namespace GeometryNodes.Editor
 			foreach (var (a, b, c, sub) in triangles)
 			{
 				var root = Find(id[a]);
-				if (!pieces.TryGetValue(root, out var p)) p = new Piece { Bounds = new Bounds(world[a], Vector3.zero) };
+				if (!pieces.TryGetValue(root, out var p))
+				{
+					p = new Piece { Bounds = new Bounds(world[a], Vector3.zero) };
+				}
+
 				p.Bounds.Encapsulate(world[a]);
 				p.Bounds.Encapsulate(world[b]);
 				p.Bounds.Encapsulate(world[c]);
 				p.Triangles++;
 				pieces[root] = p;
-				if (!materials.TryGetValue(root, out var m)) materials[root] = m = new Dictionary<int, int>();
+				if (!materials.TryGetValue(root, out var m))
+				{
+					materials[root] = m = new Dictionary<int, int>();
+				}
+
 				m[sub] = (m.TryGetValue(sub, out var n) ? n : 0) + 1;
 			}
 
@@ -68,7 +84,6 @@ namespace GeometryNodes.Editor
 			return pieces.Select(kv =>
 			{
 				var p = kv.Value;
-				var main = materials[kv.Key].OrderByDescending(x => x.Value).First().Key;
 				p.Material = string.Join("+", materials[kv.Key].OrderByDescending(x => x.Value).Select(x => names[x.Key] ? names[x.Key].name : "?"));
 				return p;
 			}).OrderBy(p => p.Bounds.center.z).ThenBy(p => p.Bounds.center.y).ThenBy(p => p.Bounds.center.x).ToList();
@@ -80,8 +95,15 @@ namespace GeometryNodes.Editor
 			var sb = new StringBuilder();
 			sb.AppendLine($"{meshName}: {pieces.Count} pieces (centre, size, material, triangles), by z");
 			foreach (var p in pieces.Take(limit))
+			{
 				sb.AppendLine($"  {p.Bounds.center:0.000} size {p.Bounds.size:0.000} {p.Material} t{p.Triangles}");
-			if (pieces.Count > limit) sb.AppendLine($"  ... {pieces.Count - limit} more");
+			}
+
+			if (pieces.Count > limit)
+			{
+				sb.AppendLine($"  ... {pieces.Count - limit} more");
+			}
+
 			System.IO.File.WriteAllText("Temp/model-pieces.txt", sb.ToString());
 			return sb.ToString();
 		}

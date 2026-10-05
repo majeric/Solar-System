@@ -3,6 +3,18 @@
 [CreateAssetMenu(menuName = "Celestial Body/Earth-Like/Earth Shading")]
 public class EarthShading : CelestialBodyShading
 {
+	private static readonly int FlatHighAId = Shader.PropertyToID("_FlatHighA");
+	private static readonly int FlatHighBId = Shader.PropertyToID("_FlatHighB");
+	private static readonly int FlatLowAId = Shader.PropertyToID("_FlatLowA");
+	private static readonly int FlatLowBId = Shader.PropertyToID("_FlatLowB");
+	private static readonly int ShoreHighId = Shader.PropertyToID("_ShoreHigh");
+	private static readonly int ShoreLowId = Shader.PropertyToID("_ShoreLow");
+	private static readonly int SteepHighId = Shader.PropertyToID("_SteepHigh");
+	private static readonly int SteepLowId = Shader.PropertyToID("_SteepLow");
+	private static readonly int BodyScaleId = Shader.PropertyToID("bodyScale");
+	private static readonly int HeightMinMaxId = Shader.PropertyToID("heightMinMax");
+	private static readonly int OceanLevelId = Shader.PropertyToID("oceanLevel");
+
 	public EarthColours customizedCols;
 	public EarthColours randomizedCols;
 
@@ -13,13 +25,13 @@ public class EarthShading : CelestialBodyShading
 
 	public override void SetTerrainProperties(Material material, Vector2 heightMinMax, float bodyScale)
 	{
-		material.SetVector("heightMinMax", heightMinMax);
-		material.SetFloat("oceanLevel", oceanLevel);
-		material.SetFloat("bodyScale", bodyScale);
+		material.SetVector(HeightMinMaxId, heightMinMax);
+		material.SetFloat(OceanLevelId, oceanLevel);
+		material.SetFloat(BodyScaleId, bodyScale);
 
 		if (randomize)
 		{
-			SetRandomColours(material);
+			SetRandomColours();
 			ApplyColours(material, randomizedCols);
 		}
 		else
@@ -30,22 +42,22 @@ public class EarthShading : CelestialBodyShading
 
 	private void ApplyColours(Material material, EarthColours colours)
 	{
-		material.SetColor("_ShoreLow", colours.shoreColLow);
-		material.SetColor("_ShoreHigh", colours.shoreColHigh);
+		material.SetColor(ShoreLowId, colours.shoreColLow);
+		material.SetColor(ShoreHighId, colours.shoreColHigh);
 
-		material.SetColor("_FlatLowA", colours.flatColLowA);
-		material.SetColor("_FlatHighA", colours.flatColHighA);
+		material.SetColor(FlatLowAId, colours.flatColLowA);
+		material.SetColor(FlatHighAId, colours.flatColHighA);
 
-		material.SetColor("_FlatLowB", colours.flatColLowB);
-		material.SetColor("_FlatHighB", colours.flatColHighB);
+		material.SetColor(FlatLowBId, colours.flatColLowB);
+		material.SetColor(FlatHighBId, colours.flatColHighB);
 
-		material.SetColor("_SteepLow", colours.steepLow);
-		material.SetColor("_SteepHigh", colours.steepHigh);
+		material.SetColor(SteepLowId, colours.steepLow);
+		material.SetColor(SteepHighId, colours.steepHigh);
 	}
 
-	private void SetRandomColours(Material material)
+	private void SetRandomColours()
 	{
-		var random = new PRNG(seed);
+		PRNG random = new PRNG(seed);
 		//randomizedCols.shoreCol = ColourHelper.Random (random, 0.3f, 0.7f, 0.4f, 0.8f);
 		randomizedCols.flatColLowA = ColourHelper.Random(random, 0.45f, 0.6f, 0.7f, 0.8f);
 		randomizedCols.flatColHighA = ColourHelper.TweakHSV(randomizedCols.flatColLowA, random.SignedValue() * 0.2f, random.SignedValue() * 0.15f, random.Range(-0.25f, -0.2f));
@@ -62,7 +74,7 @@ public class EarthShading : CelestialBodyShading
 
 	protected override void SetShadingDataComputeProperties()
 	{
-		var random = new PRNG(seed);
+		PRNG random = new PRNG(seed);
 		detailNoise.SetComputeValues(shadingDataCompute, random, "_detail");
 		detailWarpNoise.SetComputeValues(shadingDataCompute, random, "_detailWarp");
 		largeNoise.SetComputeValues(shadingDataCompute, random, "_large");

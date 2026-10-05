@@ -50,13 +50,21 @@ namespace GeometryNodes
 					["Area"] = mesh.FaceArea(f),
 					["Seed"] = Seed(id),
 				};
-				if (wantsRegion) parameters["Region"] = Region(mesh, f);
+				if (wantsRegion)
+				{
+					parameters["Region"] = Region(mesh, f);
+				}
 				var run = RunBody(ctx, graph, parameters, $"Region {f}");
 				if (naming)
 				{
 					// A body that hands back a shared input would otherwise name the caller's (perhaps kept) geometry
 					foreach (var v in shared.Values)
-						if (ReferenceEquals(v, run)) run = run.Clone();
+					{
+						if (ReferenceEquals(v, run))
+						{
+							run = run.Clone();
+						}
+					}
 					run.NameUnnamedFaces((string.IsNullOrEmpty(place) ? "" : place + "/") + graph.Name + " " + id, graph);
 				}
 

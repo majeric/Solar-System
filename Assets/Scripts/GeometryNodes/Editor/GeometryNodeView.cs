@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using UnityEditor;
 using UnityEditor.Experimental.GraphView;
 using UnityEditor.UIElements;
 using UnityEngine;
@@ -35,13 +34,19 @@ namespace GeometryNodes.Editor
 		{
 			_view = view;
 			Data = data;
-			if (!GeometryGraphClipboard.CanCopy(data)) capabilities &= ~(Capabilities.Copiable | Capabilities.Deletable);
+			if (!GeometryGraphClipboard.CanCopy(data))
+			{
+				capabilities &= ~(Capabilities.Copiable | Capabilities.Deletable);
+			}
 			_node = NodeRegistry.Create(data);
 			if (_node is GroupInputNode gi) { gi.Graph = view.Graph; gi.Configure(); }
 			if (_node is GroupOutputNode go) { go.Graph = view.Graph; go.Configure(); }
 			var shortName = data.type.Contains("/") ? data.type.Substring(data.type.IndexOf('/') + 1) : data.type;
 			// A group node is named after its graph, the custom node it stands for
-			if (_node is NodeGroupNode && data.GetDefault("Graph")?.obj is GeometryGraph group) shortName = group.name;
+			if (_node is NodeGroupNode && data.GetDefault("Graph")?.obj is GeometryGraph group)
+			{
+				shortName = group.name;
+			}
 			title = string.IsNullOrEmpty(data.label) ? shortName : data.label;
 			tooltip = data.type;
 			SetPosition(new Rect(data.position, Vector2.zero));
@@ -64,21 +69,39 @@ namespace GeometryNodes.Editor
 			{
 				// A Reroute is just a dot on the wire: no title, settings or port names
 				titleContainer.style.display = DisplayStyle.None;
-				foreach (var p in _node.Inputs) AddInput(p);
-				foreach (var p in _node.Outputs) AddOutput(p);
+				foreach (var p in _node.Inputs)
+				{
+					AddInput(p);
+				}
+				foreach (var p in _node.Outputs)
+				{
+					AddOutput(p);
+				}
 				foreach (var port in new[] { _inputs["Input"], _outputs["Output"] })
 				{
 					var name = port.Q<Label>();
-					if (name != null) name.style.display = DisplayStyle.None;
+					if (name != null)
+					{
+						name.style.display = DisplayStyle.None;
+					}
 				}
 
 				RefreshPorts();
 				return;
 			}
 
-			foreach (var s in _node.Settings) extensionContainer.Add(SettingField(s));
-			foreach (var p in _node.Inputs) AddInput(p);
-			foreach (var p in _node.Outputs) AddOutput(p);
+			foreach (var s in _node.Settings)
+			{
+				extensionContainer.Add(SettingField(s));
+			}
+			foreach (var p in _node.Inputs)
+			{
+				AddInput(p);
+			}
+			foreach (var p in _node.Outputs)
+			{
+				AddOutput(p);
+			}
 			_error = new Label { style = { color = new Color(1f, 0.4f, 0.4f), whiteSpace = WhiteSpace.Normal, maxWidth = 240, display = DisplayStyle.None } };
 			extensionContainer.Add(_error);
 			RefreshExpandedState();
@@ -107,12 +130,18 @@ namespace GeometryNodes.Editor
 
 		public void OnConnected(string port, bool connected)
 		{
-			if (_fields.TryGetValue(port, out var f)) f.style.display = connected ? DisplayStyle.None : DisplayStyle.Flex;
+			if (_fields.TryGetValue(port, out var f))
+			{
+				f.style.display = connected ? DisplayStyle.None : DisplayStyle.Flex;
+			}
 		}
 
 		public void SetError(string message)
 		{
-			if (_error == null) return;
+			if (_error == null)
+			{
+				return;
+			}
 			_error.text = message ?? "";
 			_error.style.display = message == null ? DisplayStyle.None : DisplayStyle.Flex;
 			mainContainer.style.borderTopColor = mainContainer.style.borderBottomColor = mainContainer.style.borderLeftColor = mainContainer.style.borderRightColor =
@@ -245,7 +274,10 @@ namespace GeometryNodes.Editor
 			}
 
 			var options = new List<string>(s.Options);
-			if (!options.Contains(current)) current = s.Default;
+			if (!options.Contains(current))
+			{
+				current = s.Default;
+			}
 			var popup = new PopupField<string>(s.Name, options, current);
 			popup.RegisterValueChangedCallback(e =>
 			{
@@ -260,7 +292,10 @@ namespace GeometryNodes.Editor
 		/// Turns the node's debug view on or off: re-evaluated, so the renderers keep (or drop) what it makes
 		private void SetDebugView(bool on)
 		{
-			if (Data.debugView == on) return;
+			if (Data.debugView == on)
+			{
+				return;
+			}
 			_view.RecordUndo(on ? "Debug view on" : "Debug view off");
 			Data.debugView = on;
 			_debug?.SetValueWithoutNotify(on);
@@ -270,13 +305,15 @@ namespace GeometryNodes.Editor
 		public override void BuildContextualMenu(ContextualMenuPopulateEvent evt)
 		{
 			if (_node != null && !(_node is RerouteNode))
+			{
 				evt.menu.AppendAction("Debug view", _ => SetDebugView(!Data.debugView), _ => Data.debugView ? DropdownMenuAction.Status.Checked : DropdownMenuAction.Status.Normal);
+			}
 			evt.menu.AppendAction("Rename", _ =>
 			{
 				var field = new TextField { value = title };
 				field.style.position = Position.Absolute;
 				field.style.width = 160;
-				field.RegisterCallback<FocusOutEvent>(e =>
+				field.RegisterCallback<FocusOutEvent>(_ =>
 				{
 					_view.RecordUndo("Rename node");
 					Data.label = field.value;

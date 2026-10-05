@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace GeometryNodes
@@ -49,7 +48,10 @@ namespace GeometryNodes
 			var intensity = ctx.Field("Intensity").Floats(fc);
 			for (var i = 0; i < positions.Length; i++)
 			{
-				if (!sel[i]) continue;
+				if (!sel[i])
+				{
+					continue;
+				}
 				g.Lights.Add(new PointLightData(positions[i] + offset[i], colour[i], range[i], intensity[i], shadows, group));
 			}
 

@@ -83,7 +83,6 @@ public static class ComputeHelper
 
 	public static void CreateAndSetBuffer<T>(ref ComputeBuffer buffer, T[] data, ComputeShader cs, string nameID, int kernelIndex = 0)
 	{
-		var stride = System.Runtime.InteropServices.Marshal.SizeOf(typeof(T));
 		CreateStructuredBuffer<T>(ref buffer, data.Length);
 		buffer.SetData(data);
 		cs.SetBuffer(kernelIndex, nameID, buffer);
@@ -156,7 +155,7 @@ public static class ComputeHelper
 			packed[i * 4] = values[i];
 		}
 
-		return values;
+		return packed;
 	}
 
 	// Editor helpers:

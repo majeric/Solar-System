@@ -55,8 +55,11 @@ public class NavBall : MonoBehaviour
 
 	private static void AddToShip()
 	{
-		var ship = FindFirstObjectByType<Ship>();
-		if (ship && !ship.GetComponent<NavBall>()) ship.gameObject.AddComponent<NavBall>();
+		Ship ship = FindFirstObjectByType<Ship>();
+		if (ship && !ship.GetComponent<NavBall>())
+		{
+			ship.gameObject.AddComponent<NavBall>();
+		}
 	}
 
 	private void Start()
@@ -69,14 +72,17 @@ public class NavBall : MonoBehaviour
 	// ================================================================ the frame
 	private void LateUpdate()
 	{
-		if (!_canvas || !_ship) return;
+		if (!_canvas || !_ship)
+		{
+			return;
+		}
 		_canvas.Begin();
-		var pilot = _ship.IsPiloted;
-		var navigator = _ship.SeatedAt && _ship.SeatedAt.kind == ShipStation.Kind.Navigation;
-		var body = (pilot || navigator) && !Hud.ScreenClear ? Strongest(_ship.Rigidbody.position) : null;
+		bool pilot = _ship.IsPiloted;
+		bool navigator = _ship.SeatedAt && _ship.SeatedAt.kind == ShipStation.Kind.Navigation;
+		CelestialBody body = (pilot || navigator) && !Hud.ScreenClear ? Strongest(_ship.Rigidbody.position) : null;
 		if (body)
 		{
-			var size = _canvas.Size;
+			Vector2 size = _canvas.Size;
 			_centre = new Vector2(size.x - inset, height);
 			Draw(body);
 		}
@@ -88,11 +94,14 @@ public class NavBall : MonoBehaviour
 	private static CelestialBody Strongest(Vector3 at)
 	{
 		CelestialBody strongest = null;
-		var most = 0f;
-		if (NBodySimulation.Bodies == null) return null;
-		foreach (var body in NBodySimulation.Bodies)
+		float most = 0f;
+		if (NBodySimulation.Bodies == null)
 		{
-			var pull = body.Mass / Mathf.Max((body.Position - at).sqrMagnitude, 1);
+			return null;
+		}
+		foreach (CelestialBody body in NBodySimulation.Bodies)
+		{
+			float pull = body.Mass / Mathf.Max((body.Position - at).sqrMagnitude, 1);
 			if (pull > most)
 			{
 				most = pull;
@@ -105,32 +114,38 @@ public class NavBall : MonoBehaviour
 
 	private void Draw(CelestialBody body)
 	{
-		var rotation = _ship.transform.rotation;
+		Quaternion rotation = _ship.transform.rotation;
 		_toShip = Quaternion.Inverse(rotation);
-		var position = _ship.Rigidbody.position;
-		var up = (position - body.Position).normalized;
-		var frame = RotatingFrame.Of(body);
-		var axis = frame != null && frame.AngularVelocity.sqrMagnitude > 1e-14f ? frame.AngularVelocity : body.transform.up;
-		var north = Vector3.ProjectOnPlane(axis, up);
-		if (north.sqrMagnitude < 1e-8f) north = Vector3.ProjectOnPlane(body.transform.forward, up);
+		Vector3 position = _ship.Rigidbody.position;
+		Vector3 up = (position - body.Position).normalized;
+		IRotatingFrame frame = RotatingFrame.Of(body);
+		Vector3 axis = frame != null && frame.AngularVelocity.sqrMagnitude > 1e-14f ? frame.AngularVelocity : body.transform.up;
+		Vector3 north = Vector3.ProjectOnPlane(axis, up);
+		if (north.sqrMagnitude < 1e-8f)
+		{
+			north = Vector3.ProjectOnPlane(body.transform.forward, up);
+		}
 		north.Normalize();
-		var east = Vector3.Cross(up, north);
+		Vector3 east = Vector3.Cross(up, north);
 
 		// The ball, row by row: sky where the sphere's point faces away from the body
-		var rowHeight = 2 * radius / Rows;
-		for (var j = 0; j < Rows; j++)
+		float rowHeight = 2 * radius / Rows;
+		for (int j = 0; j < Rows; j++)
 		{
-			var y = -1 + (j + 0.5f) * 2 / Rows;
-			var half = Mathf.Sqrt(1 - y * y);
+			float y = -1 + (j + 0.5f) * 2 / Rows;
+			float half = Mathf.Sqrt(1 - y * y);
 			_canvas.Fill(new Rect(_centre.x - half * radius, _centre.y + y * radius - rowHeight * 0.5f, 2 * half * radius, rowHeight + 0.6f), backing);
-			var from = -half;
-			var isSky = Sky(rotation, up, from, y);
-			for (var k = 1; k <= Samples; k++)
+			float from = -half;
+			bool isSky = Sky(rotation, up, from, y);
+			for (int k = 1; k <= Samples; k++)
 			{
-				var x = -half + 2 * half * k / Samples;
-				var nowSky = k < Samples ? Sky(rotation, up, x, y) : !isSky;
-				if (nowSky == isSky) continue;
-				var to = k < Samples ? x - half / Samples : half;
+				float x = -half + 2 * half * k / Samples;
+				bool nowSky = k < Samples ? Sky(rotation, up, x, y) : !isSky;
+				if (nowSky == isSky)
+				{
+					continue;
+				}
+				float to = k < Samples ? x - half / Samples : half;
 				_canvas.Fill(new Rect(_centre.x + from * radius, _centre.y + y * radius - rowHeight * 0.5f, (to - from) * radius, rowHeight + 0.6f), Scanned(isSky ? sky : ground, j));
 				from = to;
 				isSky = nowSky;
@@ -140,30 +155,36 @@ public class NavBall : MonoBehaviour
 		// The horizon, pitch every 30 degrees, and headings every 30 (labelled every 90)
 		Vector3 Heading(float degrees) => north * Mathf.Cos(degrees * Mathf.Deg2Rad) + east * Mathf.Sin(degrees * Mathf.Deg2Rad);
 		Vector3 Direction(float heading, float pitch) => Heading(heading) * Mathf.Cos(pitch * Mathf.Deg2Rad) + up * Mathf.Sin(pitch * Mathf.Deg2Rad);
-		foreach (var pitch in new[] { -60f, -30f, 30f, 60f }) Curve(a => Direction(a * 360, pitch), grid, 1.2f);
-		for (var heading = 0; heading < 360; heading += 30)
+		foreach (float pitch in new[] { -60f, -30f, 30f, 60f })
 		{
-			var h = heading;
+			Curve(a => Direction(a * 360, pitch), grid, 1.2f);
+		}
+		for (int heading = 0; heading < 360; heading += 30)
+		{
+			int h = heading;
 			Curve(a => Direction(h, -85 + a * 170), grid, 1.2f);
 		}
 
 		Curve(a => Heading(a * 360), horizon, 2f);
-		var names = new[] { "N", "E", "S", "W" };
-		for (var i = 0; i < 4; i++)
+		string[] names = new[] { "N", "E", "S", "W" };
+		for (int i = 0; i < 4; i++)
 		{
-			if (Project(Direction(i * 90, 4), out var at, 0.25f)) _canvas.Text(at, names[i], 13, horizon, TextAnchor.LowerCenter);
+			if (Project(Direction(i * 90, 4), out Vector2 at, 0.25f))
+			{
+				_canvas.Text(at, names[i], 13, horizon, TextAnchor.LowerCenter);
+			}
 		}
 
-		_canvas.Circle(_centre, radius, grid, 1.5f);
+		_canvas.Circle(_centre, radius, grid);
 
 		// The flight round the body
-		var velocity = _ship.Rigidbody.linearVelocity - body.Velocity;
+		Vector3 velocity = _ship.Rigidbody.linearVelocity - body.Velocity;
 		if (velocity.sqrMagnitude > 0.01f)
 		{
-			TrajectoryPredictor.BurnAxes(new Vector3d(position - body.Position), new Vector3d(velocity), out var r, out var n, out var p);
-			var radial = r.ToVector3();
-			var normal = n.ToVector3();
-			var prograde = p.ToVector3();
+			TrajectoryPredictor.BurnAxes(new Vector3d(position - body.Position), new Vector3d(velocity), out Vector3d r, out Vector3d n, out Vector3d p);
+			Vector3 radial = r.ToVector3();
+			Vector3 normal = n.ToVector3();
+			Vector3 prograde = p.ToVector3();
 			Marker(prograde, Glyph.Prograde, progradeColour);
 			Marker(-prograde, Glyph.Retrograde, progradeColour);
 			Marker(normal, Glyph.Normal, normalColour);
@@ -174,14 +195,17 @@ public class NavBall : MonoBehaviour
 			// The next burn, in the flight's directions as they are now (they turn a little by its moment)
 			if (NavPlan.Burns.Count > 0)
 			{
-				var dv = NavPlan.Burns[0].DeltaV;
-				var burn = radial * dv.x + normal * dv.y + prograde * dv.z;
-				if (burn.sqrMagnitude > 1e-6f) Marker(burn.normalized, Glyph.Burn, burnColour);
+				Vector3 dv = NavPlan.Burns[0].DeltaV;
+				Vector3 burn = radial * dv.x + normal * dv.y + prograde * dv.z;
+				if (burn.sqrMagnitude > 1e-6f)
+				{
+					Marker(burn.normalized, Glyph.Burn, burnColour);
+				}
 			}
 		}
 
 		// The nose, fixed at the centre
-		var c = _centre;
+		Vector2 c = _centre;
 		_canvas.Line(c + new Vector2(-24, 0), c + new Vector2(-10, 0), noseColour, 2.5f);
 		_canvas.Line(c + new Vector2(-10, 0), c + new Vector2(0, -8), noseColour, 2.5f);
 		_canvas.Line(c + new Vector2(0, -8), c + new Vector2(10, 0), noseColour, 2.5f);
@@ -190,9 +214,9 @@ public class NavBall : MonoBehaviour
 
 		// Readouts above the ball
 		_canvas.Fill(new Rect(c.x - 150, c.y + radius + 4, 300, 44), backing);
-		var forward = rotation * Vector3.forward;
-		var pitchNow = Mathf.Asin(Mathf.Clamp(Vector3.Dot(forward, up), -1, 1)) * Mathf.Rad2Deg;
-		var headingNow = Mathf.Repeat(Mathf.Atan2(Vector3.Dot(forward, east), Vector3.Dot(forward, north)) * Mathf.Rad2Deg, 360);
+		Vector3 forward = rotation * Vector3.forward;
+		float pitchNow = Mathf.Asin(Mathf.Clamp(Vector3.Dot(forward, up), -1, 1)) * Mathf.Rad2Deg;
+		float headingNow = Mathf.Repeat(Mathf.Atan2(Vector3.Dot(forward, east), Vector3.Dot(forward, north)) * Mathf.Rad2Deg, 360);
 		_canvas.Text(c + new Vector2(0, radius + 26), $"{velocity.magnitude:N0} m/s round {body.bodyName}", 15, textColour, TextAnchor.LowerCenter);
 		_canvas.Text(c + new Vector2(0, radius + 8), $"heading {headingNow:000}   pitch {pitchNow:+0;-0;0}", 13, dimTextColour, TextAnchor.LowerCenter);
 	}
@@ -200,7 +224,7 @@ public class NavBall : MonoBehaviour
 	/// A row's colour dimmed by the scan lines, drifting up over time as the hologram's do
 	private Color Scanned(Color colour, int row)
 	{
-		var scan = 1 - scanStrength * (0.5f + 0.5f * Mathf.Sin((row * 0.25f - Time.time * 0.6f * 2) * Mathf.PI));
+		float scan = 1 - scanStrength * (0.5f + 0.5f * Mathf.Sin((row * 0.25f - Time.time * 0.6f * 2) * Mathf.PI));
 		colour.a *= scan;
 		return colour;
 	}
@@ -208,14 +232,14 @@ public class NavBall : MonoBehaviour
 	/// Whether the ball's point under (x, y) (-1..1 across it) faces away from the body
 	private static bool Sky(Quaternion rotation, Vector3 up, float x, float y)
 	{
-		var z = Mathf.Sqrt(Mathf.Max(0, 1 - x * x - y * y));
+		float z = Mathf.Sqrt(Mathf.Max(0, 1 - x * x - y * y));
 		return Vector3.Dot(rotation * new Vector3(x, y, z), up) >= 0;
 	}
 
 	/// A world direction on the ball, if it's on the side facing us (its depth towards us at least front)
 	private bool Project(Vector3 direction, out Vector2 at, float front = 0)
 	{
-		var local = _toShip * direction;
+		Vector3 local = _toShip * direction;
 		at = _centre + new Vector2(local.x, local.y) * radius;
 		return local.z >= front;
 	}
@@ -223,11 +247,14 @@ public class NavBall : MonoBehaviour
 	/// A line round the ball through the directions of a curve (a = 0..1), the hidden side left out
 	private void Curve(System.Func<float, Vector3> along, Color colour, float width)
 	{
-		var shown = Project(along(0), out var last);
-		for (var i = 1; i <= CurveSteps; i++)
+		bool shown = Project(along(0), out Vector2 last);
+		for (int i = 1; i <= CurveSteps; i++)
 		{
-			var now = Project(along((float)i / CurveSteps), out var at);
-			if (shown && now) _canvas.Line(last, at, colour, width);
+			bool now = Project(along((float)i / CurveSteps), out Vector2 at);
+			if (shown && now)
+			{
+				_canvas.Line(last, at, colour, width);
+			}
 			last = at;
 			shown = now;
 		}
@@ -237,7 +264,10 @@ public class NavBall : MonoBehaviour
 
 	private void Marker(Vector3 direction, Glyph glyph, Color colour)
 	{
-		if (!Project(direction, out var at)) return;
+		if (!Project(direction, out Vector2 at))
+		{
+			return;
+		}
 		const float s = 8;
 		switch (glyph)
 		{
@@ -255,10 +285,10 @@ public class NavBall : MonoBehaviour
 			case Glyph.Normal:
 			case Glyph.AntiNormal:
 			{
-				var tip = glyph == Glyph.Normal ? 1 : -1;
-				var a = at + new Vector2(0, s * tip);
-				var b = at + new Vector2(-s, -s * 0.7f * tip);
-				var d = at + new Vector2(s, -s * 0.7f * tip);
+				int tip = glyph == Glyph.Normal ? 1 : -1;
+				Vector2 a = at + new Vector2(0, s * tip);
+				Vector2 b = at + new Vector2(-s, -s * 0.7f * tip);
+				Vector2 d = at + new Vector2(s, -s * 0.7f * tip);
 				_canvas.Line(a, b, colour, 2);
 				_canvas.Line(b, d, colour, 2);
 				_canvas.Line(d, a, colour, 2);
@@ -268,13 +298,19 @@ public class NavBall : MonoBehaviour
 			case Glyph.RadialIn:
 			{
 				_canvas.Circle(at, s * 0.7f, colour, 2);
-				for (var i = 0; i < 4; i++)
+				for (int i = 0; i < 4; i++)
 				{
-					var ray = Quaternion.Euler(0, 0, 45 + i * 90) * Vector3.right;
-					var r = new Vector2(ray.x, ray.y);
+					Vector3 ray = Quaternion.Euler(0, 0, 45 + i * 90) * Vector3.right;
+					Vector2 r = new Vector2(ray.x, ray.y);
 					// Out: ticks pointing away; in: ticks pointing at the centre
-					if (glyph == Glyph.RadialOut) _canvas.Line(at + r * s * 0.7f, at + r * (s + 5), colour, 2);
-					else _canvas.Line(at + r * (s + 5), at + r * (s * 0.7f + 1), colour, 2);
+					if (glyph == Glyph.RadialOut)
+					{
+						_canvas.Line(at + r * s * 0.7f, at + r * (s + 5), colour, 2);
+					}
+					else
+					{
+						_canvas.Line(at + r * (s + 5), at + r * (s * 0.7f + 1), colour, 2);
+					}
 				}
 
 				break;

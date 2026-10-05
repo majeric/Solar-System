@@ -65,10 +65,10 @@ public class HudCanvas : MonoBehaviour
 	/// The HUD's canvas object, "HUD Canvas" (the frontend hides the HUD by deactivating it), under the given parent
 	public static HudCanvas Create(Transform parent)
 	{
-		var go = new GameObject("HUD Canvas");
+		GameObject go = new GameObject("HUD Canvas");
 		go.SetActive(false);
 		go.transform.SetParent(parent, false);
-		var canvas = go.AddComponent<HudCanvas>();
+		HudCanvas canvas = go.AddComponent<HudCanvas>();
 		canvas._document = GamePanels.AddDocument(go, GamePanels.Create("HUD Panel Settings", SortingOrder), UxmlResource);
 		go.SetActive(true);
 		return canvas;
@@ -82,17 +82,17 @@ public class HudCanvas : MonoBehaviour
 	{
 		get
 		{
-			var panel = _surface != null ? _surface.panel : null;
+			IPanel panel = _surface != null ? _surface.panel : null;
 			if (panel != null)
 			{
-				var size = panel.visualTree.layout.size;
+				Vector2 size = panel.visualTree.layout.size;
 				if (size.x > 0 && size.y > 0)
 				{
 					return size;
 				}
 			}
 
-			var scale = Mathf.Max(Screen.height, 1) / ReferenceHeight;
+			float scale = Mathf.Max(Screen.height, 1) / ReferenceHeight;
 			return new Vector2(Screen.width / scale, Screen.height / scale);
 		}
 	}
@@ -120,9 +120,9 @@ public class HudCanvas : MonoBehaviour
 		}
 
 		_paintedLast = _primitives.Count;
-		for (var i = _labelsUsed; i < _labels.Count; i++)
+		for (int i = _labelsUsed; i < _labels.Count; i++)
 		{
-			var l = _labels[i];
+			HudLabel l = _labels[i];
 			if (l.shown)
 			{
 				l.shown = false;
@@ -140,7 +140,7 @@ public class HudCanvas : MonoBehaviour
 			return true;
 		}
 
-		var root = _document ? _document.rootVisualElement : null;
+		VisualElement root = _document ? _document.rootVisualElement : null;
 		if (root == null || root.panel == null)
 		{
 			return false;
@@ -176,7 +176,7 @@ public class HudCanvas : MonoBehaviour
 	/// World point to canvas position; false if behind the camera
 	public bool WorldToCanvas(Camera cam, Vector3 world, out Vector2 canvasPos)
 	{
-		var screen = cam.WorldToScreenPoint(world);
+		Vector3 screen = cam.WorldToScreenPoint(world);
 		canvasPos = new Vector2(screen.x, screen.y) / ScaleFactor;
 		return screen.z > 0;
 	}
@@ -248,8 +248,8 @@ public class HudCanvas : MonoBehaviour
 			return;
 		}
 
-		var l = NextLabel();
-		var style = l.label.style;
+		HudLabel l = NextLabel();
+		IStyle style = l.label.style;
 		if (!l.shown)
 		{
 			l.shown = true;
@@ -278,18 +278,18 @@ public class HudCanvas : MonoBehaviour
 		// position is its left edge, middle or right edge, and the text aligned within it (a box sized to its text and
 		// pulled back by half its width was squeezed by the screen's edge, so a long centred line sat off centre).
 		// Up and down: shifted by a fraction of its own height
-		var column = (int)anchor % 3;   // left, centre, right
+		int column = (int)anchor % 3;   // left, centre, right
 		if (l.anchor != anchor)
 		{
 			l.anchor = anchor;
-			var row = (int)anchor / 3;      // upper, middle, lower
+			int row = (int)anchor / 3;      // upper, middle, lower
 			style.width = LabelBox;
 			style.translate = new Translate(0, Length.Percent(-50 * row));
 			style.unityTextAlign = anchor;
 		}
 
 		// Canvas y runs up from the bottom; the panel's runs down from the top
-		var at = new Vector2(position.x - column * LabelBox * 0.5f, _height - position.y);
+		Vector2 at = new Vector2(position.x - column * LabelBox * 0.5f, _height - position.y);
 		if (l.position != at)
 		{
 			l.position = at;
@@ -302,7 +302,7 @@ public class HudCanvas : MonoBehaviour
 	{
 		if (_labelsUsed == _labels.Count)
 		{
-			var label = new Label { pickingMode = PickingMode.Ignore };
+			Label label = new Label { pickingMode = PickingMode.Ignore };
 			label.AddToClassList("hud-label");
 			label.style.position = Position.Absolute;
 			label.style.whiteSpace = WhiteSpace.NoWrap;
@@ -340,13 +340,13 @@ public class HudCanvas : MonoBehaviour
 	/// The core pass also fills the panels, in order.
 	private void StrokePass(Painter2D painter, float extraWidth, float alphaScale, bool core)
 	{
-		var open = false;
-		var colour = Color.clear;
-		var width = 0f;
-		var last = new Vector2(float.NaN, float.NaN);
-		for (var i = 0; i < _primitives.Count; i++)
+		bool open = false;
+		Color colour = Color.clear;
+		float width = 0f;
+		Vector2 last = new Vector2(float.NaN, float.NaN);
+		for (int i = 0; i < _primitives.Count; i++)
 		{
-			var p = _primitives[i];
+			Primitive p = _primitives[i];
 			if (p.kind == Kind.Fill)
 			{
 				if (!core)
@@ -369,9 +369,9 @@ public class HudCanvas : MonoBehaviour
 				continue;
 			}
 
-			var c = p.colour;
+			Color c = p.colour;
 			c.a *= alphaScale;
-			var w = p.width + extraWidth;
+			float w = p.width + extraWidth;
 			if (!open || c != colour || !Mathf.Approximately(w, width))
 			{
 				if (open)
@@ -390,7 +390,7 @@ public class HudCanvas : MonoBehaviour
 
 			if (p.kind == Kind.Line)
 			{
-				var a = Flip(p.a);
+				Vector2 a = Flip(p.a);
 				if (a != last)
 				{
 					painter.MoveTo(a);
@@ -401,10 +401,10 @@ public class HudCanvas : MonoBehaviour
 			}
 			else
 			{
-				for (var s = 0; s <= p.segments; s++)
+				for (int s = 0; s <= p.segments; s++)
 				{
-					var angle = Mathf.Lerp(p.from, p.to, s / (float)p.segments) * Mathf.Deg2Rad;
-					var point = Flip(p.a + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * p.b.x);
+					float angle = Mathf.Lerp(p.from, p.to, s / (float)p.segments) * Mathf.Deg2Rad;
+					Vector2 point = Flip(p.a + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * p.b.x);
 					if (s == 0 && point != last)
 					{
 						painter.MoveTo(point);
@@ -427,8 +427,8 @@ public class HudCanvas : MonoBehaviour
 
 	private void FillRect(Painter2D painter, Primitive p)
 	{
-		var min = Flip(p.a);
-		var max = Flip(p.b);
+		Vector2 min = Flip(p.a);
+		Vector2 max = Flip(p.b);
 		painter.fillColor = p.colour;
 		painter.BeginPath();
 		painter.MoveTo(min);

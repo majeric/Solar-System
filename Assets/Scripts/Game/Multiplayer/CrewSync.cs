@@ -29,6 +29,10 @@ public struct CrewPose : IBroadcast
 /// holds before the ship or the solar system are shared. Lives on the Lobby's object while a game is running.
 public class CrewSync : MonoBehaviour
 {
+	private static readonly int GroundedId = Shader.PropertyToID("Grounded");
+	private static readonly int SeatId = Shader.PropertyToID("Seat");
+	private static readonly int SpeedId = Shader.PropertyToID("Speed");
+
 	private const float SendInterval = 1f / 15, Delay = 0.12f, ForgetAfter = 3f;
 	// Beyond this from the ship's centre, a standing crewmate is sent in the body's frame, not the ship's
 	private const float OffShip = 20;
@@ -58,7 +62,10 @@ public class CrewSync : MonoBehaviour
 	public static bool HeadOf(int clientId, out Vector3 head)
 	{
 		head = default;
-		if (!_instance || !_instance._crew.TryGetValue(clientId, out var mate) || !mate.Root) return false;
+		if (!_instance || !_instance._crew.TryGetValue(clientId, out Crewmate mate) || !mate.Root)
+		{
+			return false;
+		}
 		head = mate.Root.position + mate.Root.up * 1.6f;
 		return true;
 	}
@@ -67,10 +74,16 @@ public class CrewSync : MonoBehaviour
 	/// no one does (or out of a multiplayer game). A seat holds one player at a time (Majeric, 2026-10-03)
 	public static string SeatHolder(int seat)
 	{
-		if (!_instance || !_instance._lobby) return null;
-		foreach (var (id, mate) in _instance._crew)
+		if (!_instance || !_instance._lobby)
 		{
-			if (mate.Samples.Count == 0 || mate.Samples[^1].pose.Seat != seat) continue;
+			return null;
+		}
+		foreach ((int id, Crewmate mate) in _instance._crew)
+		{
+			if (mate.Samples.Count == 0 || mate.Samples[^1].pose.Seat != seat)
+			{
+				continue;
+			}
 			return _instance._lobby.Player(id).Name;
 		}
 
@@ -94,8 +107,11 @@ public class CrewSync : MonoBehaviour
 
 	public static void Install(Lobby lobby, NetworkManager network)
 	{
-		var crew = lobby.GetComponent<CrewSync>();
-		if (!crew) crew = lobby.gameObject.AddComponent<CrewSync>();
+		CrewSync crew = lobby.GetComponent<CrewSync>();
+		if (!crew)
+		{
+			crew = lobby.gameObject.AddComponent<CrewSync>();
+		}
 		_instance = crew;
 		crew._lobby = lobby;
 		crew._network = network;
@@ -108,23 +124,34 @@ public class CrewSync : MonoBehaviour
 	private void Relay(NetworkConnection from, CrewPose pose, Channel channel)
 	{
 		pose.Id = from.ClientId;
-		foreach (var to in _network.ServerManager.Clients.Values)
-			if (to != from) _network.ServerManager.Broadcast(to, pose, true, Channel.Unreliable);
+		foreach (NetworkConnection to in _network.ServerManager.Clients.Values)
+		{
+			if (to != from)
+			{
+				_network.ServerManager.Broadcast(to, pose, true, Channel.Unreliable);
+			}
+		}
 	}
 
 	// ---- everyone
 
 	private void Receive(CrewPose pose, Channel channel)
 	{
-		if (!_crew.TryGetValue(pose.Id, out var mate)) _crew[pose.Id] = mate = new Crewmate();
+		if (!_crew.TryGetValue(pose.Id, out Crewmate mate))
+		{
+			_crew[pose.Id] = mate = new Crewmate();
+		}
 		mate.Heard = Time.time;
 		mate.Samples.Add((Time.time, pose));
-		if (mate.Samples.Count > 20) mate.Samples.RemoveAt(0);
+		if (mate.Samples.Count > 20)
+		{
+			mate.Samples.RemoveAt(0);
+		}
 	}
 
 	private void Update()
 	{
-		var live = _lobby && _lobby.Now == Lobby.State.InLobby && _network && _network.ClientManager.Started;
+		bool live = _lobby && _lobby.Now == Lobby.State.InLobby && _network && _network.ClientManager.Started;
 		if (!live || !FindWorld())
 		{
 			Clear();
@@ -132,7 +159,7 @@ public class CrewSync : MonoBehaviour
 		}
 
 		// My own suit in my lobby colour
-		var colour = _lobby.MyColour;
+		int colour = _lobby.MyColour;
 		if (colour != _myColour && _model)
 		{
 			_myColour = colour;
@@ -148,19 +175,25 @@ public class CrewSync : MonoBehaviour
 
 	private void LateUpdate()
 	{
-		if (!_ship) return;
-		var gone = new List<int>();
-		foreach (var kv in _crew)
+		if (!_ship)
 		{
-			var mate = kv.Value;
+			return;
+		}
+		List<int> gone = new List<int>();
+		foreach (KeyValuePair<int, Crewmate> kv in _crew)
+		{
+			Crewmate mate = kv.Value;
 			if (Time.time - mate.Heard > ForgetAfter)
 			{
 				gone.Add(kv.Key);
 				continue;
 			}
 
-			if (!mate.Root && !Make(kv.Key, mate)) continue;
-			var player = _lobby.Player(kv.Key);
+			if (!mate.Root && !Make(kv.Key, mate))
+			{
+				continue;
+			}
+			LobbyPlayer player = _lobby.Player(kv.Key);
 			if (player.Colour != mate.Colour)
 			{
 				mate.Colour = player.Colour;
@@ -170,7 +203,7 @@ public class CrewSync : MonoBehaviour
 			Place(mate);
 		}
 
-		foreach (var id in gone)
+		foreach (int id in gone)
 		{
 			Forget(_crew[id]);
 			_crew.Remove(id);
@@ -180,12 +213,21 @@ public class CrewSync : MonoBehaviour
 	/// The game's ship and astronaut (none in the menus)
 	private bool FindWorld()
 	{
-		if (_ship && _player) return true;
-		if (Time.time < _nextLook) return false;
+		if (_ship && _player)
+		{
+			return true;
+		}
+		if (Time.time < _nextLook)
+		{
+			return false;
+		}
 		_nextLook = Time.time + 1;
 		_ship = FindFirstObjectByType<Ship>();
 		_player = FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include);
-		if (!_ship || !_player) return false;
+		if (!_ship || !_player)
+		{
+			return false;
+		}
 		_model = _player.transform.Find("Astronaut");
 		_playerAnimator = _model ? _model.GetComponent<Animator>() : null;
 		_stations = _ship.GetComponentsInChildren<ShipStation>(true);
@@ -195,25 +237,30 @@ public class CrewSync : MonoBehaviour
 
 	private CrewPose MyPose()
 	{
-		var shipRb = _ship.Rigidbody;
-		var inverse = Quaternion.Inverse(shipRb.rotation);
-		var seat = _ship.IsPiloted ? 0 : _ship.SeatedAt ? (int)_ship.SeatedAt.kind + 1 : -1;
-		var at = _player.Rigidbody.position;
-		if (!_flashlight) _flashlight = _player.GetComponent<Flashlight>();
-		var light = _flashlight && _flashlight.Shining;
-		var pitch = seat < 0 && _player.Camera.transform.parent == _player.transform ? Mathf.DeltaAngle(0, _player.Camera.transform.localEulerAngles.x) : 0;
+		Rigidbody shipRb = _ship.Rigidbody;
+		Quaternion inverse = Quaternion.Inverse(shipRb.rotation);
+		int seat = _ship.IsPiloted ? 0 : _ship.SeatedAt ? (int)_ship.SeatedAt.kind + 1 : -1;
+		Vector3 at = _player.Rigidbody.position;
+		if (!_flashlight)
+		{
+			_flashlight = _player.GetComponent<Flashlight>();
+		}
+		bool light = _flashlight && _flashlight.Shining;
+		float pitch = seat < 0 && _player.Camera.transform.parent == _player.transform ? Mathf.DeltaAngle(0, _player.Camera.transform.localEulerAngles.x) : 0;
 		if (seat < 0 && (at - shipRb.position).magnitude > OffShip)
 		{
 			// Away from the ship: by the body they're near, so they stay put when the ship moves
-			var body = Ship.NearestSurface(at, out _);
-			var frame = CrewFrames.Of(body);
+			CelestialBody body = Ship.NearestSurface(at, out _);
+			IRotatingFrame frame = CrewFrames.Of(body);
 			if (frame != null)
+			{
 				return new CrewPose
 				{
 					Seat = -1, Body = body.bodyName, Local = frame.ToLocal(at), Rotation = Quaternion.Inverse(frame.PhysicsRotation) * _player.transform.rotation,
-					Speed = _playerAnimator ? _playerAnimator.GetFloat("Speed") : 0, Grounded = !_playerAnimator || _playerAnimator.GetBool("Grounded"),
+					Speed = _playerAnimator ? _playerAnimator.GetFloat(SpeedId) : 0, Grounded = !_playerAnimator || _playerAnimator.GetBool(GroundedId),
 					Light = light, Pitch = pitch,
 				};
+			}
 		}
 
 		return new CrewPose
@@ -221,8 +268,8 @@ public class CrewSync : MonoBehaviour
 			Seat = seat,
 			Local = inverse * (_player.Rigidbody.position - shipRb.position),
 			Rotation = inverse * _player.transform.rotation,
-			Speed = _playerAnimator && seat < 0 ? _playerAnimator.GetFloat("Speed") : 0,
-			Grounded = !_playerAnimator || _playerAnimator.GetBool("Grounded"),
+			Speed = _playerAnimator && seat < 0 ? _playerAnimator.GetFloat(SpeedId) : 0,
+			Grounded = !_playerAnimator || _playerAnimator.GetBool(GroundedId),
 			Light = light, Pitch = pitch,
 		};
 	}
@@ -230,9 +277,12 @@ public class CrewSync : MonoBehaviour
 	/// A crewmate's figure: a copy of my own astronaut's model under a root at the capsule's centre, as on the player
 	private bool Make(int id, Crewmate mate)
 	{
-		if (!_model) return false;
-		var root = new GameObject($"Crewmate {_lobby.Player(id).Name}").transform;
-		var body = Instantiate(_model.gameObject, root).transform;
+		if (!_model)
+		{
+			return false;
+		}
+		Transform root = new GameObject($"Crewmate {_lobby.Player(id).Name}").transform;
+		Transform body = Instantiate(_model.gameObject, root).transform;
 		body.name = "Astronaut";
 		body.localPosition = _model.localPosition;
 		body.localRotation = _model.localRotation;
@@ -251,15 +301,21 @@ public class CrewSync : MonoBehaviour
 	/// A crewmate's flashlight: a copy of mine (its colour, reach and beam), at the eyes, switched on and aimed by their poses
 	private Light MakeLamp(Transform root)
 	{
-		if (!_flashlight) _flashlight = _player ? _player.GetComponent<Flashlight>() : null;
-		var mine = _flashlight ? _flashlight.Lamp : null;
-		if (!mine) return null;
-		var head = new GameObject("Flashlight").transform;
+		if (!_flashlight)
+		{
+			_flashlight = _player ? _player.GetComponent<Flashlight>() : null;
+		}
+		Light mine = _flashlight ? _flashlight.Lamp : null;
+		if (!mine)
+		{
+			return null;
+		}
+		Transform head = new GameObject("Flashlight").transform;
 		head.SetParent(root, false);
 		// Where my camera sits in my astronaut, and the lamp where it sits on the camera
-		var eyes = _player.Camera.transform.parent == _player.transform ? _player.Camera.transform.localPosition : new Vector3(0, 0.7f, 0);
+		Vector3 eyes = _player.Camera.transform.parent == _player.transform ? _player.Camera.transform.localPosition : new Vector3(0, 0.7f, 0);
 		head.localPosition = eyes + mine.transform.localPosition;
-		var lamp = head.gameObject.AddComponent<Light>();
+		Light lamp = head.gameObject.AddComponent<Light>();
 		lamp.type = LightType.Spot;
 		lamp.color = mine.color;
 		lamp.intensity = mine.intensity;
@@ -275,9 +331,12 @@ public class CrewSync : MonoBehaviour
 	/// Between the two poses either side of a moment a little in the past, so movement reads smoothly
 	private void Place(Crewmate mate)
 	{
-		if (mate.Samples.Count == 0) return;
-		var at = Time.time - Delay;
-		var b = mate.Samples.FindIndex(s => s.time >= at);
+		if (mate.Samples.Count == 0)
+		{
+			return;
+		}
+		float at = Time.time - Delay;
+		int b = mate.Samples.FindIndex(s => s.time >= at);
 		CrewPose pose;
 		if (b <= 0)
 		{
@@ -285,24 +344,27 @@ public class CrewSync : MonoBehaviour
 		}
 		else
 		{
-			var (t0, p0) = mate.Samples[b - 1];
-			var (t1, p1) = mate.Samples[b];
-			var k = Mathf.InverseLerp(t0, t1, at);
+			(float t0, CrewPose p0) = mate.Samples[b - 1];
+			(float t1, CrewPose p1) = mate.Samples[b];
+			float k = Mathf.InverseLerp(t0, t1, at);
 			pose = p1;
 			pose.Local = Vector3.Lerp(p0.Local, p1.Local, k);
 			pose.Rotation = Quaternion.Slerp(p0.Rotation, p1.Rotation, k);
 			pose.Speed = Mathf.Lerp(p0.Speed, p1.Speed, k);
-			if (p0.Seat != p1.Seat || p0.Body != p1.Body) pose = k < 0.5f ? p0 : p1;
+			if (p0.Seat != p1.Seat || p0.Body != p1.Body)
+			{
+				pose = k < 0.5f ? p0 : p1;
+			}
 		}
 
-		var ship = _ship.transform;
-		var seat = Seat(pose.Seat);
+		Transform ship = _ship.transform;
+		Transform seat = Seat(pose.Seat);
 		if (seat)
 		{
 			// At the console, facing it, the head where that seat's camera is
-			var up = ship.up;
-			var facing = pose.Seat == 0 ? ship.rotation : Quaternion.LookRotation(Vector3.ProjectOnPlane(seat.forward, up), up);
-			var hips = Hips(pose.Seat, seat, facing);
+			Vector3 up = ship.up;
+			Quaternion facing = pose.Seat == 0 ? ship.rotation : Quaternion.LookRotation(Vector3.ProjectOnPlane(seat.forward, up), up);
+			Vector3 hips = Hips(pose.Seat, seat, facing);
 			mate.Root.SetPositionAndRotation(hips - facing * (pose.Seat == 0 ? DrivingHips : StationHips), facing);
 		}
 		else if (!string.IsNullOrEmpty(pose.Body) && CrewFrames.ByName(pose.Body) is { } frame)
@@ -324,41 +386,67 @@ public class CrewSync : MonoBehaviour
 		// The library's animations: driving at the pilot's seat (Seat 2), sitting at a station (1), else moving
 		if (mate.Animator)
 		{
-			mate.Animator.SetFloat("Speed", seat ? 0 : pose.Speed);
-			mate.Animator.SetBool("Grounded", seat || pose.Grounded);
-			mate.Animator.SetInteger("Seat", !seat ? 0 : pose.Seat == 0 ? 2 : 1);
+			mate.Animator.SetFloat(SpeedId, seat ? 0 : pose.Speed);
+			mate.Animator.SetBool(GroundedId, seat || pose.Grounded);
+			mate.Animator.SetInteger(SeatId, !seat ? 0 : pose.Seat == 0 ? 2 : 1);
 		}
 	}
 
 	/// Where a seated crewmate's hips go, in the world: on the chair of that seat
 	private Vector3 Hips(int seat, Transform seatPoint, Quaternion facing)
 	{
-		var graph = _ship.transform.Find("Ship Model/Baked Ship Graph");
-		if (!graph) return seatPoint.position - _ship.transform.up * 0.57f;
-		if (seat == 0) return graph.TransformPoint(PilotHipsGraph);
-		var local = graph.InverseTransformPoint(seatPoint.position);
+		Transform graph = _ship.transform.Find("Ship Model/Baked Ship Graph");
+		if (!graph)
+		{
+			return seatPoint.position - _ship.transform.up * 0.57f;
+		}
+		if (seat == 0)
+		{
+			return graph.TransformPoint(PilotHipsGraph);
+		}
+		Vector3 local = graph.InverseTransformPoint(seatPoint.position);
 		local.y = Heliopause.GeometryNodes.ShipGraph.FloorZ + Heliopause.GeometryNodes.ShipGraph.StationSeatTop + HipsOverCushion;
 		return graph.TransformPoint(local) - facing * Vector3.forward * StationHipsBack;
 	}
 
 	private Transform Seat(int seat)
 	{
-		if (seat == 0) return _ship.camViewPoint;
-		if (seat < 1) return null;
-		foreach (var station in _stations)
-			if ((int)station.kind == seat - 1) return station.seatPoint;
+		if (seat == 0)
+		{
+			return _ship.camViewPoint;
+		}
+		if (seat < 1)
+		{
+			return null;
+		}
+		foreach (ShipStation station in _stations)
+		{
+			if ((int)station.kind == seat - 1)
+			{
+				return station.seatPoint;
+			}
+		}
 		return null;
 	}
 
 	private static void Forget(Crewmate mate)
 	{
-		if (mate.Target != null) NavTargets.Registered.Remove(mate.Target);
-		if (mate.Root) Destroy(mate.Root.gameObject);
+		if (mate.Target != null)
+		{
+			NavTargets.Registered.Remove(mate.Target);
+		}
+		if (mate.Root)
+		{
+			Destroy(mate.Root.gameObject);
+		}
 	}
 
 	private void Clear()
 	{
-		foreach (var mate in _crew.Values) Forget(mate);
+		foreach (Crewmate mate in _crew.Values)
+		{
+			Forget(mate);
+		}
 		_crew.Clear();
 		_ship = null;
 		_player = null;
@@ -391,8 +479,11 @@ public class CrewTarget : NavTarget
 	/// Moving with the ship when near it (seated, or walking the cabin); else not known, so the body nearest
 	public override Vector3 VelocityAt(Vector3 point)
 	{
-		if (_ship && (Position - _ship.Rigidbody.position).magnitude < 15) return _ship.VelocityAt(point);
-		var body = Ship.NearestSurface(Position, out _);
+		if (_ship && (Position - _ship.Rigidbody.position).magnitude < 15)
+		{
+			return _ship.VelocityAt(point);
+		}
+		CelestialBody body = Ship.NearestSurface(Position, out _);
 		return body ? body.VelocityAt(point) : Vector3.zero;
 	}
 }

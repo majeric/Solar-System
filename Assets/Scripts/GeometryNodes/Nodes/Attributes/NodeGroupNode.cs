@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using UnityEngine;
 
 namespace GeometryNodes
 {
@@ -19,10 +18,19 @@ namespace GeometryNodes
 		public override void Configure()
 		{
 			var graph = Interface(Data);
-			if (graph == null) return;
-			foreach (var p in graph.inputs) In(p.name, p.kind, p.kind == ValueKind.Geometry ? null : p.defaultValue.Value);
+			if (graph == null)
+			{
+				return;
+			}
+			foreach (var p in graph.inputs)
+			{
+				In(p.name, p.kind, p.kind == ValueKind.Geometry ? null : p.defaultValue.Value);
+			}
 			OutGeometry();
-			foreach (var p in graph.outputs) Out(p.name, p.kind);
+			foreach (var p in graph.outputs)
+			{
+				Out(p.name, p.kind);
+			}
 		}
 
 		public override void Run(NodeContext ctx)
@@ -35,7 +43,10 @@ namespace GeometryNodes
 			}
 
 			var parameters = new Dictionary<string, object>();
-			foreach (var p in graph.inputs) parameters[p.name] = ctx.Raw(p.name);
+			foreach (var p in graph.inputs)
+			{
+				parameters[p.name] = ctx.Raw(p.name);
+			}
 			var own = ctx.SettingBool("Own Object");
 			// An own object (a place, a biome) is kept between builds when the build allows (GroupResultCache): read
 			// back when nothing it depends on has changed, else evaluated and kept
@@ -60,17 +71,28 @@ namespace GeometryNodes
 			else
 			{
 				var result = RunNested(ctx, graph, parameters);
-				foreach (var e in result.Errors) throw new System.Exception($"In group '{graph.Name}', {e}");
+				foreach (var e in result.Errors)
+				{
+					throw new System.Exception($"In group '{graph.Name}', {e}");
+				}
 				geometry = result.Geometry;
 				outputs = result.Outputs;
-				if (key != null && !geometry.HasPieces) GroupResultCache.Store(key, at, geometry, outputs, result.ContextReads, ctx.Evaluator.Context);
+				if (key != null && !geometry.HasPieces)
+				{
+					GroupResultCache.Store(key, at, geometry, outputs, result.ContextReads, ctx.Evaluator.Context);
+				}
 			}
 
 			if (own)
 			{
 				// A group that hands back what it was given would otherwise name the caller's (perhaps kept) geometry
 				foreach (var v in parameters.Values)
-					if (ReferenceEquals(v, geometry)) geometry = geometry.Clone();
+				{
+					if (ReferenceEquals(v, geometry))
+					{
+						geometry = geometry.Clone();
+					}
+				}
 				var named = string.IsNullOrEmpty(Data?.label) ? graph.Name : Data.label;
 				var place = ctx.Evaluator?.Place;
 				geometry.NameUnnamedFaces((string.IsNullOrEmpty(place) ? named : place + "/" + named) + "/Surfaces", graph);
@@ -86,17 +108,31 @@ namespace GeometryNodes
 			ctx.Set("Geometry", geometry);
 			foreach (var p in graph.outputs)
 			{
-				if (outputs.TryGetValue(p.name, out var v)) ctx.Set(p.name, v is Geometry ? v : Field.Const(p.kind, v));
+				if (outputs.TryGetValue(p.name, out var v))
+				{
+					ctx.Set(p.name, v is Geometry ? v : Field.Const(p.kind, v));
+				}
 			}
 		}
 
 		/// Whether baking moves any of the group's inputs (a Live input): its result then can't be kept
 		private static bool Live(NodeContext ctx, GeometryGraph graph)
 		{
-			if (ctx.Evaluator.Tracking == null) return false;
-			if (ctx.Evaluator.LiveInputs != null && ctx.Evaluator.LiveInputs.Contains(SceneTimeNode.Key) && GeometryGraph.UsesSceneTime(graph)) return true;
+			if (ctx.Evaluator.Tracking == null)
+			{
+				return false;
+			}
+			if (ctx.Evaluator.LiveInputs != null && ctx.Evaluator.LiveInputs.Contains(SceneTimeNode.Key) && GeometryGraph.UsesSceneTime(graph))
+			{
+				return true;
+			}
 			foreach (var p in graph.inputs)
-				if (ctx.IsLive(p.name) || ctx.Raw(p.name) is Geometry g && g.HasPieces) return true;
+			{
+				if (ctx.IsLive(p.name) || ctx.Raw(p.name) is Geometry g && g.HasPieces)
+				{
+					return true;
+				}
+			}
 			return false;
 		}
 
@@ -106,12 +142,21 @@ namespace GeometryNodes
 		/// a graph input, that input's declared interface (GraphParameter.bodyInterface)
 		public static GeometryGraph Interface(NodeData data)
 		{
-			if (data == null) return null;
+			if (data == null)
+			{
+				return null;
+			}
 			var own = data.GetDefault("Graph")?.obj as GeometryGraph;
-			if (own != null) return own;
+			if (own != null)
+			{
+				return own;
+			}
 			var owner = data.owner;
 			var link = owner != null ? owner.LinkTo(data.id, "Graph") : null;
-			if (link == null || owner.Node(link.fromNode)?.type != GroupInputNode.Path) return null;
+			if (link == null || owner.Node(link.fromNode)?.type != GroupInputNode.Path)
+			{
+				return null;
+			}
 			var declared = owner.Input(link.fromPort)?.bodyInterface;
 			return declared != null ? declared : null;
 		}
@@ -121,7 +166,10 @@ namespace GeometryNodes
 		/// run names which run it is when the node runs the graph several times (a Repeat's iteration).
 		public static GraphResult RunNested(NodeContext ctx, GeometryGraph graph, IDictionary<string, object> parameters, string run = null)
 		{
-			if (ctx.Evaluator.Depth > MaxDepth) throw new System.Exception("Node groups nested too deep (a graph inside itself?)");
+			if (ctx.Evaluator.Depth > MaxDepth)
+			{
+				throw new System.Exception("Node groups nested too deep (a graph inside itself?)");
+			}
 			var outer = ctx.Evaluator;
 			var named = string.IsNullOrEmpty(ctx.Node.Data.label) ? graph.Name : ctx.Node.Data.label;
 			var inner = new GraphEvaluator
@@ -132,7 +180,10 @@ namespace GeometryNodes
 				SceneTime = outer.SceneTime, BuildingFrozen = outer.BuildingFrozen > 0 ? 1 : 0,
 				DebugInside = outer.DebugInside, CaptureInto = outer.CaptureInto,
 			};
-			if (outer.DebugInside) inner.DebugPath = (string.IsNullOrEmpty(outer.DebugPath) ? "" : outer.DebugPath + "/") + named + (run == null ? "" : " " + run);
+			if (outer.DebugInside)
+			{
+				inner.DebugPath = (string.IsNullOrEmpty(outer.DebugPath) ? "" : outer.DebugPath + "/") + named + (run == null ? "" : " " + run);
+			}
 			if (outer.Tracking != null)
 			{
 				// Baking: the inner graph's inputs are Live where this node's are, or where they bring moving pieces
@@ -141,9 +192,17 @@ namespace GeometryNodes
 				inner.Label = outer.Label + "/" + (string.IsNullOrEmpty(data.label) ? graph.Name : data.label) + (run == null ? "" : " " + run);
 				inner.LiveInputs = new HashSet<string>();
 				foreach (var kv in parameters)
-					if (ctx.IsLive(kv.Key) || kv.Value is Geometry g && g.HasPieces) inner.LiveInputs.Add(kv.Key);
+				{
+					if (ctx.IsLive(kv.Key) || kv.Value is Geometry g && g.HasPieces)
+					{
+						inner.LiveInputs.Add(kv.Key);
+					}
+				}
 				// The clock is Live all the way down
-				if (outer.LiveInputs != null && outer.LiveInputs.Contains(SceneTimeNode.Key)) inner.LiveInputs.Add(SceneTimeNode.Key);
+				if (outer.LiveInputs != null && outer.LiveInputs.Contains(SceneTimeNode.Key))
+				{
+					inner.LiveInputs.Add(SceneTimeNode.Key);
+				}
 			}
 
 			var result = inner.Run(graph, parameters);

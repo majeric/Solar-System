@@ -10,8 +10,7 @@ public class FXAATest : MonoBehaviour
 	{
 		if (debugOceanMask)
 		{
-			Graphics.Blit(FindObjectOfType<OceanMaskRenderer>().oceanMaskTexture, dest, new Material(Shader.Find("Unlit/Texture")));
-			return;
+			Graphics.Blit(FindFirstObjectByType<OceanMaskRenderer>().oceanMaskTexture, dest, new Material(Shader.Find("Unlit/Texture")));
 		}
 		else
 		{

@@ -92,19 +92,22 @@ public class MusicDirector : MonoBehaviour
 	/// a session (to-do bug-music-director-null-deck)
 	private void Decks()
 	{
-		for (var i = 0; i < _decks.Length; i++)
+		for (int i = 0; i < _decks.Length; i++)
 		{
-			if (_decks[i]) continue;
-			var existing = transform.Find("Music " + (i + 1));
+			if (_decks[i])
+			{
+				continue;
+			}
+			Transform existing = transform.Find("Music " + (i + 1));
 			if (existing && existing.TryGetComponent(out AudioSource found))
 			{
 				_decks[i] = found;
 				continue;
 			}
 
-			var go = new GameObject("Music " + (i + 1));
+			GameObject go = new GameObject("Music " + (i + 1));
 			go.transform.SetParent(transform, false);
-			var deck = go.AddComponent<AudioSource>();
+			AudioSource deck = go.AddComponent<AudioSource>();
 			deck.playOnAwake = false;
 			deck.spatialBlend = 0;
 			deck.ignoreListenerPause = true;
@@ -116,12 +119,15 @@ public class MusicDirector : MonoBehaviour
 
 	private void Update()
 	{
-		if (!_decks[0] || !_decks[1]) Decks();
-		var now = Time.unscaledTime;
-		var dt = Time.unscaledDeltaTime;
+		if (!_decks[0] || !_decks[1])
+		{
+			Decks();
+		}
+		float now = Time.unscaledTime;
+		float dt = Time.unscaledDeltaTime;
 
 		// ---- the mood
-		var wanted = WantedMood(out var immediate, out var paused);
+		Mood wanted = WantedMood(out bool immediate, out bool paused);
 		if (wanted != _candidate)
 		{
 			_candidate = wanted;
@@ -134,14 +140,17 @@ public class MusicDirector : MonoBehaviour
 		}
 
 		// ---- the track playing: its plays, and its end
-		var deck = _decks[_current];
+		AudioSource deck = _decks[_current];
 		if (_currentPath != null)
 		{
 			if (deck.isPlaying)
 			{
 				_elapsed += dt;
 				// On its last time through it's allowed to end
-				if (deck.loop && deck.clip && _elapsed > deck.clip.length * (_plays - 1)) deck.loop = false;
+				if (deck.loop && deck.clip && _elapsed > deck.clip.length * (_plays - 1))
+				{
+					deck.loop = false;
+				}
 			}
 			else
 			{
@@ -159,12 +168,15 @@ public class MusicDirector : MonoBehaviour
 
 		// ---- fades and levels
 		_duck = Mathf.MoveTowards(_duck, paused ? PauseDuck : 1, dt * (1 - PauseDuck) / DuckSeconds);
-		var level = TrackVolume * _duck * GameSettings.ChannelVolume(SoundChannel.Music);
-		for (var i = 0; i < _decks.Length; i++)
+		float level = TrackVolume * _duck * GameSettings.ChannelVolume(SoundChannel.Music);
+		for (int i = 0; i < _decks.Length; i++)
 		{
 			_levels[i] = Mathf.MoveTowards(_levels[i], _targets[i], dt / FadeSeconds);
 			_decks[i].volume = _levels[i] * level;
-			if (_levels[i] <= 0 && _targets[i] <= 0 && _decks[i].isPlaying) _decks[i].Stop();
+			if (_levels[i] <= 0 && _targets[i] <= 0 && _decks[i].isPlaying)
+			{
+				_decks[i].Stop();
+			}
 		}
 	}
 
@@ -174,7 +186,7 @@ public class MusicDirector : MonoBehaviour
 	{
 		immediate = false;
 		paused = false;
-		var frontend = Frontend.Instance;
+		Frontend frontend = Frontend.Instance;
 		if (frontend)
 		{
 			switch (frontend.CurrentPage)
@@ -197,10 +209,16 @@ public class MusicDirector : MonoBehaviour
 
 	private Mood WorldMood()
 	{
-		if (!GameAudio.InWorld) return Mood.Silent;
-		var ship = GameAudio.WorldShip;
-		var player = GameAudio.WorldPlayer;
-		if (!ship && !player) return Mood.Silent;
+		if (!GameAudio.InWorld)
+		{
+			return Mood.Silent;
+		}
+		Ship ship = GameAudio.WorldShip;
+		PlayerController player = GameAudio.WorldPlayer;
+		if (!ship && !player)
+		{
+			return Mood.Silent;
+		}
 
 		if (ship && ship.IsPiloted)
 		{
@@ -209,16 +227,22 @@ public class MusicDirector : MonoBehaviour
 
 		_deepSpace = false;
 		// On foot in the cabin
-		if (GameAudio.Listener.vehicle) return Mood.Ship;
+		if (GameAudio.Listener.vehicle)
+		{
+			return Mood.Ship;
+		}
 		return Mood.Exploring;
 	}
 
 	private bool InDeepSpace(Ship ship)
 	{
-		var body = ship.Rigidbody;
-		if (!body) return false;
-		Ship.NearestSurface(body.position, out var distance);
-		var ramp = Mathf.Max(1, ship.cruiseRampDistance);
+		Rigidbody body = ship.Rigidbody;
+		if (!body)
+		{
+			return false;
+		}
+		Ship.NearestSurface(body.position, out float distance);
+		float ramp = Mathf.Max(1, ship.cruiseRampDistance);
 		_deepSpace = distance > ramp * (_deepSpace ? DeepSpaceLeave : DeepSpaceEnter);
 		return _deepSpace;
 	}
@@ -234,7 +258,10 @@ public class MusicDirector : MonoBehaviour
 		}
 
 		// The track playing suits the new mood too: let it play on
-		if (_currentPath != null && System.Array.IndexOf(Playlists[mood], _currentPath) >= 0) return;
+		if (_currentPath != null && System.Array.IndexOf(Playlists[mood], _currentPath) >= 0)
+		{
+			return;
+		}
 
 		if (_currentPath != null)
 		{
@@ -252,13 +279,22 @@ public class MusicDirector : MonoBehaviour
 	/// menu begins with the title theme
 	private string Pick(Mood mood)
 	{
-		if (!Playlists.TryGetValue(mood, out var list)) return null;
-		if (mood == Mood.Menu && _lastPath == null && GameAudio.Clip(Title)) return Title;
-
-		var choices = new List<string>();
-		foreach (var path in list)
+		if (!Playlists.TryGetValue(mood, out string[] list))
 		{
-			if (GameAudio.Clip(path) && (path != _lastPath || list.Length == 1)) choices.Add(path);
+			return null;
+		}
+		if (mood == Mood.Menu && _lastPath == null && GameAudio.Clip(Title))
+		{
+			return Title;
+		}
+
+		List<string> choices = new List<string>();
+		foreach (string path in list)
+		{
+			if (GameAudio.Clip(path) && (path != _lastPath || list.Length == 1))
+			{
+				choices.Add(path);
+			}
 		}
 
 		if (choices.Count == 0 && _lastPath != null && System.Array.IndexOf(list, _lastPath) >= 0 && GameAudio.Clip(_lastPath))
@@ -272,7 +308,7 @@ public class MusicDirector : MonoBehaviour
 	/// The next track on the other deck, fading in over whatever is fading out
 	private void StartTrack(string path, float now)
 	{
-		var clip = GameAudio.Clip(path);
+		AudioClip clip = GameAudio.Clip(path);
 		if (!clip)
 		{
 			// Nothing to play (the files aren't in Resources yet): look again in a while
@@ -281,10 +317,10 @@ public class MusicDirector : MonoBehaviour
 		}
 
 		_current = 1 - _current;
-		var deck = _decks[_current];
+		AudioSource deck = _decks[_current];
 		deck.Stop();
 		deck.clip = clip;
-		_plays = Plays.TryGetValue(path, out var plays) ? Mathf.Max(1, plays) : 1;
+		_plays = Plays.TryGetValue(path, out int plays) ? Mathf.Max(1, plays) : 1;
 		deck.loop = _plays > 1;
 		deck.volume = 0;
 		deck.Play();

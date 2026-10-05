@@ -7,6 +7,19 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Celestial Body/Clouds")]
 public class CloudSettings : ScriptableObject
 {
+	private static readonly int AmbientStrengthId = Shader.PropertyToID("ambientStrength");
+	private static readonly int AtmosphereInfluenceId = Shader.PropertyToID("atmosphereInfluence");
+	private static readonly int DarknessThresholdId = Shader.PropertyToID("darknessThreshold");
+	private static readonly int DetailNoiseScaleId = Shader.PropertyToID("detailNoiseScale");
+	private static readonly int DetailWeightsId = Shader.PropertyToID("detailWeights");
+	private static readonly int LightAbsorptionThroughCloudId = Shader.PropertyToID("lightAbsorptionThroughCloud");
+	private static readonly int LightAbsorptionTowardSunId = Shader.PropertyToID("lightAbsorptionTowardSun");
+	private static readonly int NumStepsLightId = Shader.PropertyToID("numStepsLight");
+	private static readonly int NumStepsMainId = Shader.PropertyToID("numStepsMain");
+	private static readonly int PhaseParamsId = Shader.PropertyToID("phaseParams");
+	private static readonly int RayOffsetStrengthId = Shader.PropertyToID("rayOffsetStrength");
+	private static readonly int ShapeNoiseWeightsId = Shader.PropertyToID("shapeNoiseWeights");
+
 	public bool enabled = true;
 
 	[Header("Shell")]
@@ -104,18 +117,18 @@ public class CloudSettings : ScriptableObject
 	/// Properties shared by every layer of a planet (lighting, noise detail, quality), taken from its first layer
 	public void SetSharedProperties(Material material)
 	{
-		material.SetVector("shapeNoiseWeights", shapeNoiseWeights);
-		material.SetFloat("detailNoiseScale", detailNoiseScale);
-		material.SetVector("detailWeights", detailNoiseWeights);
-		material.SetFloat("lightAbsorptionThroughCloud", lightAbsorptionThroughCloud);
-		material.SetFloat("lightAbsorptionTowardSun", lightAbsorptionTowardSun);
-		material.SetFloat("darknessThreshold", darknessThreshold);
-		material.SetFloat("atmosphereInfluence", atmosphereInfluence);
-		material.SetFloat("ambientStrength", ambientStrength);
-		material.SetVector("phaseParams", new Vector4(forwardScattering, backScattering, baseBrightness, phaseFactor));
-		material.SetInt("numStepsMain", numStepsMain);
-		material.SetInt("numStepsLight", Mathf.Max(1, numStepsLight));
-		material.SetFloat("rayOffsetStrength", rayOffsetStrength);
+		material.SetVector(ShapeNoiseWeightsId, shapeNoiseWeights);
+		material.SetFloat(DetailNoiseScaleId, detailNoiseScale);
+		material.SetVector(DetailWeightsId, detailNoiseWeights);
+		material.SetFloat(LightAbsorptionThroughCloudId, lightAbsorptionThroughCloud);
+		material.SetFloat(LightAbsorptionTowardSunId, lightAbsorptionTowardSun);
+		material.SetFloat(DarknessThresholdId, darknessThreshold);
+		material.SetFloat(AtmosphereInfluenceId, atmosphereInfluence);
+		material.SetFloat(AmbientStrengthId, ambientStrength);
+		material.SetVector(PhaseParamsId, new Vector4(forwardScattering, backScattering, baseBrightness, phaseFactor));
+		material.SetInt(NumStepsMainId, numStepsMain);
+		material.SetInt(NumStepsLightId, Mathf.Max(1, numStepsLight));
+		material.SetFloat(RayOffsetStrengthId, rayOffsetStrength);
 	}
 
 	/// This layer's own properties, packed as the cloud shader's per-layer vectors (see Clouds.shader)
@@ -125,17 +138,17 @@ public class CloudSettings : ScriptableObject
 		shell = new Vector4(shellRadius.x * units, shellRadius.y * units, bottomFade, topFade);
 		// Density is per cloud unit, so a thinner shell than Sebastian's (0.41 planet radii thick) holds less cloud
 		// looking straight down. Scale it so a vertical column holds the same amount at any shell thickness.
-		var thickness = Mathf.Max(0.001f, shellRadius.y - shellRadius.x);
+		float thickness = Mathf.Max(0.001f, shellRadius.y - shellRadius.x);
 		shape = new Vector4(cloudScale, coverage, densityMultiplier * ReferenceThickness / thickness, detailNoiseWeight);
-		var c = colour * brightness;
+		Color c = colour * brightness;
 		layerColour = new Vector4(c.r, c.g, c.b, flowWarp);
 		variety = new Vector4(weatherScale, coverageVariation, smallCloudRatio, sizeVariation);
 		motion = new Vector4(windSpeed, flowSpeed, stormClouds, (int)flowGuide);
 		// The haze scatters its colour: per-channel scattering, strongest channel 1. Density at the bottom of the layer
 		// gives the requested optical depth (in the strongest channel) straight through it, with the haze thinning
 		// exponentially with height (the integral of exp(-f h) over the layer is (1 - exp(-f)) / f)
-		var peak = Mathf.Max(0.001f, Mathf.Max(hazeColour.r, Mathf.Max(hazeColour.g, hazeColour.b)));
-		var profile = hazeFalloff > 0.001f ? (1 - Mathf.Exp(-hazeFalloff)) / hazeFalloff : 1;
+		float peak = Mathf.Max(0.001f, Mathf.Max(hazeColour.r, Mathf.Max(hazeColour.g, hazeColour.b)));
+		float profile = hazeFalloff > 0.001f ? (1 - Mathf.Exp(-hazeFalloff)) / hazeFalloff : 1;
 		haze = new Vector4(hazeColour.r / peak, hazeColour.g / peak, hazeColour.b / peak, hazeOpticalDepth / Mathf.Max(0.001f, thickness * units * profile));
 		hazeProfile = new Vector4(hazeFalloff, flowOffset * Mathf.Deg2Rad, 0, 0);
 	}

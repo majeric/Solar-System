@@ -31,7 +31,10 @@ namespace GeometryNodes
 				for (var s = 0; s < c.SplineCount; s++)
 				{
 					var n = c.SplineSize[s];
-					if (n < 2) continue;
+					if (n < 2)
+					{
+						continue;
+					}
 					var cyclic = c.Cyclic[s];
 					var frames = plan ? null : MeshOps.CurveFrames(c, s);
 					for (var i = 0; i < n; i++)
@@ -45,7 +48,10 @@ namespace GeometryNodes
 					}
 				}
 
-				for (var k = 0; k < moved.Length; k++) c.Positions[k] = moved[k];
+				for (var k = 0; k < moved.Length; k++)
+				{
+					c.Positions[k] = moved[k];
+				}
 			}
 
 			ctx.Set("Curve", g);
@@ -54,18 +60,30 @@ namespace GeometryNodes
 		/// The unit sides of the two legs averaged, lengthened so the offset lies the full distance from both
 		private static Vector3 Mitre(Vector3 rIn, Vector3 rOut)
 		{
-			if (rIn == Vector3.zero) return rOut;
-			if (rOut == Vector3.zero) return rIn;
+			if (rIn == Vector3.zero)
+			{
+				return rOut;
+			}
+			if (rOut == Vector3.zero)
+			{
+				return rIn;
+			}
 			var m = rIn + rOut;
 			// A hairpin has no mitre; keep to the incoming leg's side
-			if (m.sqrMagnitude < 1e-8f) return rIn;
+			if (m.sqrMagnitude < 1e-8f)
+			{
+				return rIn;
+			}
 			m.Normalize();
 			return m / Mathf.Max(Vector3.Dot(m, rIn), 1f / MitreLimit);
 		}
 
 		private static Vector3 Right(Vector3 up, Vector3 d)
 		{
-			if (d == Vector3.zero) return Vector3.zero;
+			if (d == Vector3.zero)
+			{
+				return Vector3.zero;
+			}
 			var r = Vector3.Cross(up, d);
 			return r.sqrMagnitude > 1e-12f ? r.normalized : Vector3.zero;
 		}
@@ -73,7 +91,10 @@ namespace GeometryNodes
 		private static Vector3 Dir(Vector3 a, Vector3 b, bool plan)
 		{
 			var d = b - a;
-			if (plan) d.y = 0;
+			if (plan)
+			{
+				d.y = 0;
+			}
 			return d.sqrMagnitude > 1e-12f ? d.normalized : Vector3.zero;
 		}
 	}

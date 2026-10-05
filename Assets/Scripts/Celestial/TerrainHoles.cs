@@ -18,10 +18,13 @@ public static class TerrainHoles
 
 		public bool Contains(Vector3 direction)
 		{
-			var c = Vector3.Dot(direction, centre);
-			if (c <= 0) return false;
-			var u = Vector3.Dot(direction, east) / c;
-			var v = Vector3.Dot(direction, north) / c;
+			float c = Vector3.Dot(direction, centre);
+			if (c <= 0)
+			{
+				return false;
+			}
+			float u = Vector3.Dot(direction, east) / c;
+			float v = Vector3.Dot(direction, north) / c;
 			return u >= x.x && u <= x.y && v >= y.x && v <= y.y;
 		}
 	}
@@ -32,35 +35,56 @@ public static class TerrainHoles
 	public static event System.Action<CelestialBody> Changed;
 
 	public static IReadOnlyList<Hole> For(CelestialBody body) =>
-		body && Holes.TryGetValue(body, out var list) ? list : System.Array.Empty<Hole>();
+		body && Holes.TryGetValue(body, out List<Hole> list) ? list : System.Array.Empty<Hole>();
 
 	public static void Add(CelestialBody body, Hole hole)
 	{
-		if (!Holes.TryGetValue(body, out var list)) Holes[body] = list = new List<Hole>();
+		if (!Holes.TryGetValue(body, out List<Hole> list))
+		{
+			Holes[body] = list = new List<Hole>();
+		}
 		list.Add(hole);
 		Changed?.Invoke(body);
 	}
 
 	public static void Remove(CelestialBody body, Hole hole)
 	{
-		if (body && Holes.TryGetValue(body, out var list) && list.Remove(hole)) Changed?.Invoke(body);
+		if (body && Holes.TryGetValue(body, out List<Hole> list) && list.Remove(hole))
+		{
+			Changed?.Invoke(body);
+		}
 	}
 
 	/// Several holes at once (a settlement's patches), so the planet cuts its meshes once, not once per hole
 	public static void AddRange(CelestialBody body, IEnumerable<Hole> holes)
 	{
-		if (!Holes.TryGetValue(body, out var list)) Holes[body] = list = new List<Hole>();
-		var count = list.Count;
+		if (!Holes.TryGetValue(body, out List<Hole> list))
+		{
+			Holes[body] = list = new List<Hole>();
+		}
+		int count = list.Count;
 		list.AddRange(holes);
-		if (list.Count != count) Changed?.Invoke(body);
+		if (list.Count != count)
+		{
+			Changed?.Invoke(body);
+		}
 	}
 
 	public static void RemoveRange(CelestialBody body, IEnumerable<Hole> holes)
 	{
-		if (!body || !Holes.TryGetValue(body, out var list)) return;
-		var removed = false;
-		foreach (var hole in holes) removed |= list.Remove(hole);
-		if (removed) Changed?.Invoke(body);
+		if (!body || !Holes.TryGetValue(body, out List<Hole> list))
+		{
+			return;
+		}
+		bool removed = false;
+		foreach (Hole hole in holes)
+		{
+			removed |= list.Remove(hole);
+		}
+		if (removed)
+		{
+			Changed?.Invoke(body);
+		}
 	}
 
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

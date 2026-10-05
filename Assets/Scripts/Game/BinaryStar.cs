@@ -10,6 +10,11 @@ using UnityEngine;
 /// off it's a bright red star in the sky, not a second daylight.
 public class BinaryStar : MonoBehaviour
 {
+	private static readonly int CentreColourId = Shader.PropertyToID("_CentreColour");
+	private static readonly int HaloColourId = Shader.PropertyToID("_HaloColour");
+	private static readonly int LimbColourId = Shader.PropertyToID("_LimbColour");
+	private static readonly int StreamerColourId = Shader.PropertyToID("_StreamerColour");
+
 	public string starName = "Ember";
 	[Tooltip("Distance from the sun (m)")]
 	public float separation = 20_000_000;
@@ -30,98 +35,140 @@ public class BinaryStar : MonoBehaviour
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 	private static void Install()
 	{
-		var options = SceneOptions.Current;
-		if (options && !options.binaryStar) return;
-		if (FindFirstObjectByType<NBodySimulation>() && !FindFirstObjectByType<BinaryStar>()) new GameObject("Binary Star").AddComponent<BinaryStar>();
+		SceneOptions options = SceneOptions.Current;
+		if (options && !options.binaryStar)
+		{
+			return;
+		}
+		if (FindFirstObjectByType<NBodySimulation>() && !FindFirstObjectByType<BinaryStar>())
+		{
+			new GameObject("Binary Star").AddComponent<BinaryStar>();
+		}
 	}
 
 	private void Start()
 	{
 		CelestialBody sun = null;
 		CelestialBody reference = null;
-		foreach (var body in NBodySimulation.Bodies)
+		foreach (CelestialBody body in NBodySimulation.Bodies)
 		{
-			if (body.bodyType == CelestialBody.BodyType.Sun) sun = body;
-			else if (body.bodyType == CelestialBody.BodyType.Planet && (!reference || body.Mass > reference.Mass)) reference = body;
+			if (body.bodyType == CelestialBody.BodyType.Sun)
+			{
+				sun = body;
+			}
+			else if (body.bodyType == CelestialBody.BodyType.Planet && (!reference || body.Mass > reference.Mass))
+			{
+				reference = body;
+			}
 		}
 
-		if (!sun) return;
+		if (!sun)
+		{
+			return;
+		}
 
 		// The planets' plane, from the biggest planet's orbit round the sun
-		var normal = Vector3.up;
+		Vector3 normal = Vector3.up;
 		if (reference)
 		{
-			var h = Vector3.Cross(reference.Position - sun.Position, reference.Velocity - sun.Velocity);
-			if (h.sqrMagnitude > 0) normal = h.normalized;
+			Vector3 h = Vector3.Cross(reference.Position - sun.Position, reference.Velocity - sun.Velocity);
+			if (h.sqrMagnitude > 0)
+			{
+				normal = h.normalized;
+			}
 		}
 
 		// Any direction in that plane (whichever world axis lies furthest from its normal, so it never vanishes)
-		var axis = Mathf.Abs(normal.x) < 0.6f ? Vector3.right : Vector3.up;
-		var outward = Vector3.ProjectOnPlane(axis, normal).normalized;
-		var sunMass = sun.Mass;
-		var mass = sunMass * massShare / (1 - massShare);
-		var speed = Mathf.Sqrt((float)(Universe.gravitationalConstant * (sunMass + mass) / separation));
-		var position = sun.Position + outward * separation;
-		var velocity = sun.Velocity + Vector3.Cross(normal, outward) * speed;
+		Vector3 axis = Mathf.Abs(normal.x) < 0.6f ? Vector3.right : Vector3.up;
+		Vector3 outward = Vector3.ProjectOnPlane(axis, normal).normalized;
+		float sunMass = sun.Mass;
+		float mass = sunMass * massShare / (1 - massShare);
+		float speed = Mathf.Sqrt(Universe.gravitationalConstant * (sunMass + mass) / separation);
+		Vector3 position = sun.Position + outward * separation;
+		Vector3 velocity = sun.Velocity + Vector3.Cross(normal, outward) * speed;
 
 		// A copy of the sun, without its lights and its easter egg
-		var copy = Instantiate(sun.gameObject, position, sun.transform.rotation);
+		GameObject copy = Instantiate(sun.gameObject, position, sun.transform.rotation);
 		copy.name = starName;
 		foreach (Transform child in copy.transform)
 		{
-			if (child.name is not "Mesh Holder") Destroy(child.gameObject);
+			if (child.name is not "Mesh Holder")
+			{
+				Destroy(child.gameObject);
+			}
 		}
 
-		var star = copy.GetComponent<CelestialBody>();
+		CelestialBody star = copy.GetComponent<CelestialBody>();
 		star.bodyType = CelestialBody.BodyType.Star;
 		star.bodyName = starName;
-		var scale = radius / star.radius;
+		float scale = radius / star.radius;
 		star.radius = radius;
-		star.surfaceGravity = (float)(Universe.gravitationalConstant * mass / (radius * radius));
+		star.surfaceGravity = Universe.gravitationalConstant * mass / (radius * radius);
 		star.Launch(position, velocity);
-		var holder = copy.transform.Find("Mesh Holder");
-		if (holder) holder.localScale *= scale;
+		Transform holder = copy.transform.Find("Mesh Holder");
+		if (holder)
+		{
+			holder.localScale *= scale;
+		}
 
 		// The sun's sphere is built at runtime (BodyPlaceholder, a frame or two in) and isn't copied with it: the star
 		// shares the sun's once it exists (see LateUpdate)
 		_sunFilter = sun.transform.Find("Mesh Holder")?.GetComponentInChildren<MeshFilter>();
 		_starFilter = copy.transform.Find("Mesh Holder")?.GetComponentInChildren<MeshFilter>();
 
-		foreach (var placeholder in copy.GetComponentsInChildren<BodyPlaceholder>()) Destroy(placeholder);
-		foreach (var r in copy.GetComponentsInChildren<Renderer>())
+		foreach (BodyPlaceholder placeholder in copy.GetComponentsInChildren<BodyPlaceholder>())
 		{
-			var m = r.material;
-			if (m.HasProperty("_CentreColour")) m.SetColor("_CentreColour", centreColour);
-			if (m.HasProperty("_LimbColour")) m.SetColor("_LimbColour", limbColour);
+			Destroy(placeholder);
+		}
+		foreach (Renderer r in copy.GetComponentsInChildren<Renderer>())
+		{
+			Material m = r.material;
+			if (m.HasProperty(CentreColourId))
+			{
+				m.SetColor(CentreColourId, centreColour);
+			}
+			if (m.HasProperty(LimbColourId))
+			{
+				m.SetColor(LimbColourId, limbColour);
+			}
 		}
 
-		var corona = copy.GetComponent<SunCorona>();
+		SunCorona corona = copy.GetComponent<SunCorona>();
 		if (corona && corona.coronaMaterial)
 		{
 			corona.coronaMaterial = new Material(corona.coronaMaterial);
-			corona.coronaMaterial.SetColor("_HaloColour", haloColour);
-			corona.coronaMaterial.SetColor("_StreamerColour", haloColour);
+			corona.coronaMaterial.SetColor(HaloColourId, haloColour);
+			corona.coronaMaterial.SetColor(StreamerColourId, haloColour);
 		}
 
 		NBodySimulation.Add(star);
 		_star = copy.transform;
 
 		// Its light: faint and red, from its own direction, no shadows
-		var lightObject = new GameObject(starName + " Light");
+		GameObject lightObject = new GameObject(starName + " Light");
 		_light = lightObject.AddComponent<Light>();
 		_light.type = LightType.Directional;
 		_light.color = haloColour;
 		_light.intensity = lightIntensity;
 		_light.shadows = LightShadows.None;
-		var sunLight = sun.GetComponentInChildren<SunShadowCaster>(true)?.GetComponent<Light>();
-		if (sunLight) _light.cullingMask = sunLight.cullingMask;
+		Light sunLight = sun.GetComponentInChildren<SunShadowCaster>(true)?.GetComponent<Light>();
+		if (sunLight)
+		{
+			_light.cullingMask = sunLight.cullingMask;
+		}
 	}
 
 	private void LateUpdate()
 	{
-		if (_starFilter && !_starFilter.sharedMesh && _sunFilter && _sunFilter.sharedMesh) _starFilter.sharedMesh = _sunFilter.sharedMesh;
-		var cam = Camera.main;
-		if (!_light || !_star || !cam) return;
+		if (_starFilter && !_starFilter.sharedMesh && _sunFilter && _sunFilter.sharedMesh)
+		{
+			_starFilter.sharedMesh = _sunFilter.sharedMesh;
+		}
+		Camera cam = Camera.main;
+		if (!_light || !_star || !cam)
+		{
+			return;
+		}
 		_light.transform.rotation = Quaternion.LookRotation(cam.transform.position - _star.position);
 	}
 }

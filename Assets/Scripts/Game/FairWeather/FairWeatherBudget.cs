@@ -15,12 +15,18 @@ namespace FairWeather
 		{
 			foreach (var town in FairWeatherTown.All)
 			{
-				if (town && town.Lod != null) yield return ("Town", town.transform, town.Lod);
+				if (town && town.Lod != null)
+				{
+					yield return ("Town", town.transform, town.Lod);
+				}
 			}
 
 			foreach (var structures in FairWeatherStructures.All)
 			{
-				if (structures && structures.Lod != null) yield return ("Structures", structures.transform, structures.Lod);
+				if (structures && structures.Lod != null)
+				{
+					yield return ("Structures", structures.transform, structures.Lod);
+				}
 			}
 		}
 
@@ -40,13 +46,25 @@ namespace FairWeather
 					int near = 0, far = 0, inView = 0, drawn = 0, full = 0, fullInView = 0;
 					foreach (var chunk in lod.Chunks)
 					{
-						if (!chunk.Near) continue;
+						if (!chunk.Near)
+						{
+							continue;
+						}
 						var visible = GeometryUtility.TestPlanesAABB(planes, ToWorld(owner, chunk.Bounds));
 						var triangles = chunk.IsFar ? chunk.FarTriangles : chunk.NearTriangles;
-						if (chunk.IsFar) far++;
-						else near++;
+						if (chunk.IsFar)
+						{
+							far++;
+						}
+						else
+						{
+							near++;
+						}
 						full += chunk.NearTriangles;
-						if (!visible) continue;
+						if (!visible)
+						{
+							continue;
+						}
 						inView++;
 						drawn += triangles;
 						fullInView += chunk.NearTriangles;
@@ -124,8 +142,14 @@ namespace FairWeather
 				foreach (var chunk in lod.Chunks)
 				{
 					totals.TryGetValue(chunk.Index, out var t);
-					if (!t.owner) t.bounds = chunk.Bounds;
-					else t.bounds.Encapsulate(chunk.Bounds);
+					if (!t.owner)
+					{
+						t.bounds = chunk.Bounds;
+					}
+					else
+					{
+						t.bounds.Encapsulate(chunk.Bounds);
+					}
 					totals[chunk.Index] = (t.near + chunk.NearTriangles, t.far + chunk.FarTriangles, t.bounds, t.owner ? t.owner : owner);
 				}
 			}
@@ -152,7 +176,10 @@ namespace FairWeather
 			var text = new StringBuilder("chunk,system,near,far\n");
 			foreach (var (system, _, lod) in Systems())
 			{
-				foreach (var chunk in lod.Chunks) text.AppendLine($"{chunk.Index},{system},{chunk.NearTriangles},{chunk.FarTriangles}");
+				foreach (var chunk in lod.Chunks)
+				{
+					text.AppendLine($"{chunk.Index},{system},{chunk.NearTriangles},{chunk.FarTriangles}");
+				}
 			}
 
 			Debug.Log(text.ToString());

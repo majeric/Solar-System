@@ -34,7 +34,10 @@ namespace GeometryNodes
 				var offset = ctx.Field("Offset").Vectors(pc);
 				var scale = ctx.Field("Offset Scale").Floats(pc);
 				var moved = new Vector3[m.PointCount];
-				for (var p = 0; p < moved.Length; p++) moved[p] = offset[p] * scale[p];
+				for (var p = 0; p < moved.Length; p++)
+				{
+					moved[p] = offset[p] * scale[p];
+				}
 				Extrude(m, sel, moved, ctx.SettingBool("Boundary Only"), out var top, out var side);
 				var tag = "_" + (Data?.id ?? 0);
 				m.PointAttrs.Set("_top" + tag, top);
@@ -54,7 +57,10 @@ namespace GeometryNodes
 			foreach (var e in edges)
 			{
 				var (a, b) = e.Key;
-				if (!selected[a] || !selected[b] || (boundaryOnly && e.Value.Count != 1)) continue;
+				if (!selected[a] || !selected[b] || (boundaryOnly && e.Value.Count != 1))
+				{
+					continue;
+				}
 				var f = e.Value[0];
 
 				// The face runs a -> b or b -> a; the wall runs the other way along it so it faces the same side
@@ -77,14 +83,23 @@ namespace GeometryNodes
 			}
 
 			top = new bool[m.PointCount];
-			foreach (var p in map.Values) top[p] = true;
+			foreach (var p in map.Values)
+			{
+				top[p] = true;
+			}
 			side = new bool[m.FaceCount];
-			foreach (var f in walls) side[f] = true;
+			foreach (var f in walls)
+			{
+				side[f] = true;
+			}
 		}
 
 		private static int Moved(MeshData m, Dictionary<int, int> map, int p, Vector3[] offset)
 		{
-			if (map.TryGetValue(p, out var q)) return q;
+			if (map.TryGetValue(p, out var q))
+			{
+				return q;
+			}
 			q = m.AddPoint(m.Positions[p] + offset[p]);
 			MeshOps.CopyPointAttrs(m, p, q);
 			map[p] = q;

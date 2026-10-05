@@ -11,7 +11,7 @@ using Object = UnityEngine.Object;
 namespace GeometryNodes.Editor
 {
 	/// The tree species as graph hierarchies (Majeric, 2026-10-01: the landscape is built entirely by graphs that
-	/// load graphs). Each species graph (Trees/<Species>.asset: Seed, Colour, unit height) composes small part
+	/// load graphs). Each species graph (Trees/&lt;Species&gt;.asset: Seed, Colour, unit height) composes small part
 	/// graphs (Trees/Parts: Trunk, Limbs, Leaf Cluster, Leaf Clusters, Crown Shell, Disc Points, Conifer Tier,
 	/// Frond, Strand, Unit Height) loaded as Node Groups, with the branching done in the graph: Repeat for a
 	/// conifer's tiers, Instance on Points for clusters, limbs and fronds, Random Value from Seed for variation.
@@ -35,7 +35,11 @@ namespace GeometryNodes.Editor
 		public static void CreateAll()
 		{
 			CreateParts();
-			foreach (var species in TreeNode.Species) Create(species);
+			foreach (var species in TreeNode.Species)
+			{
+				Create(species);
+			}
+
 			AssetDatabase.SaveAssets();
 		}
 
@@ -44,13 +48,25 @@ namespace GeometryNodes.Editor
 
 		public static GeometryGraph Create(string species)
 		{
-			if (Parts.Count == 0 || Parts.Values.Any(p => p == null)) CreateParts();
+			if (Parts.Count == 0 || Parts.Values.Any(p => p == null))
+			{
+				CreateParts();
+			}
+
 			return GeometryNodesExamples.CreateGraphAt($"{Folder}/{species}.asset", b =>
 			{
 				b.Parameter("Seed", ValueKind.Int, 1, 0, 100, hasRange: true, tooltip: "Grows a different individual");
 				b.Parameter("Colour", ValueKind.Color, TreeNode.DefaultColour(species), tooltip: "The leaves' main colour; lighter and darker greens are made from it");
-				if (species == "Fruit Tree") b.Parameter("Fruit Colour", ValueKind.Color, TreeNode.AppleRed, tooltip: "Apples red, oranges orange, lemons yellow, plums purple");
-				if (species == "Jacaranda") b.Parameter("Blossom Colour", ValueKind.Color, TreeNode.JacarandaPurple, tooltip: "The blossom that covers the crown");
+				if (species == "Fruit Tree")
+				{
+					b.Parameter("Fruit Colour", ValueKind.Color, TreeNode.AppleRed, tooltip: "Apples red, oranges orange, lemons yellow, plums purple");
+				}
+
+				if (species == "Jacaranda")
+				{
+					b.Parameter("Blossom Colour", ValueKind.Color, TreeNode.JacarandaPurple, tooltip: "The blossom that covers the crown");
+				}
+
 				var g = new G(b);
 				var (wood, leaves) = species switch
 				{
@@ -76,7 +92,7 @@ namespace GeometryNodes.Editor
 				var woodJoin = g.Join(wood.ToArray()).Label(LodGraphs.Wood);
 				var leafJoin = g.Join(leaves.ToArray()).Label(LodGraphs.Leaves);
 				var unit = g.Group("Unit Height", ("Geometry", g.Join(woodJoin, leafJoin)), ("Wood", woodJoin), ("Leaves", leafJoin));
-				b.Output(unit, "Geometry");
+				b.Output(unit);
 				foreach (var name in new[] { LodGraphs.Wood, LodGraphs.Leaves })
 				{
 					b.Graph.AddOutput(name, ValueKind.Geometry);
@@ -651,12 +667,19 @@ namespace GeometryNodes.Editor
 			/// A text constant (a bare string means a graph input)
 			public static V Text(string text) => new(text, null, default, null);
 
-			public bool IsSet => _constant != null || _input != null || _port != null;
 
 			public GraphBuilder.NodeRef To(GraphBuilder.NodeRef target, string port)
 			{
-				if (_port != null) return target.From(_node, _port, port);
-				if (_input != null) return target.FromInput(_input, port);
+				if (_port != null)
+				{
+					return target.From(_node, _port, port);
+				}
+
+				if (_input != null)
+				{
+					return target.FromInput(_input, port);
+				}
+
 				return _constant switch
 				{
 					float f => target.Set(port, f),
@@ -671,7 +694,10 @@ namespace GeometryNodes.Editor
 
 			public void ToOutput(GraphBuilder b)
 			{
-				if (_port != null) b.Output(_node, _port);
+				if (_port != null)
+				{
+					b.Output(_node, _port);
+				}
 			}
 		}
 
@@ -685,7 +711,11 @@ namespace GeometryNodes.Editor
 
 			public GraphBuilder.NodeRef Wire(GraphBuilder.NodeRef n, params (string Port, V Value)[] inputs)
 			{
-				foreach (var (port, value) in inputs) value.To(n, port);
+				foreach (var (port, value) in inputs)
+				{
+					value.To(n, port);
+				}
+
 				return n;
 			}
 
@@ -719,12 +749,20 @@ namespace GeometryNodes.Editor
 				if (parts.Length > 8)
 				{
 					var groups = new List<V>();
-					for (var i = 0; i < parts.Length; i += 8) groups.Add(Join(parts.Skip(i).Take(8).ToArray()));
+					for (var i = 0; i < parts.Length; i += 8)
+					{
+						groups.Add(Join(parts.Skip(i).Take(8).ToArray()));
+					}
+
 					return Join(groups.ToArray());
 				}
 
 				var join = B.Node("Geometry/Join Geometry");
-				for (var i = 0; i < parts.Length; i++) parts[i].To(join, "Geometry " + (i + 1));
+				for (var i = 0; i < parts.Length; i++)
+				{
+					parts[i].To(join, "Geometry " + (i + 1));
+				}
+
 				return join;
 			}
 		}
@@ -742,7 +780,11 @@ namespace GeometryNodes.Editor
 			var others = Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l => l.enabled && l.gameObject.scene != scene).ToList();
 			try
 			{
-				foreach (var l in others) l.enabled = false;
+				foreach (var l in others)
+				{
+					l.enabled = false;
+				}
+
 				GameObject Make(string name)
 				{
 					var go = new GameObject(name);
@@ -781,7 +823,11 @@ namespace GeometryNodes.Editor
 				var rows = (TreeNode.Species.Length + 3) / 4;
 				var sheet = new Texture2D(tileWidth * 4, tileHeight * rows, TextureFormat.RGB24, false);
 				var blank = new Color[sheet.width * sheet.height];
-				for (var i = 0; i < blank.Length; i++) blank[i] = cam.backgroundColor;
+				for (var i = 0; i < blank.Length; i++)
+				{
+					blank[i] = cam.backgroundColor;
+				}
+
 				sheet.SetPixels(blank);
 				var spacing = height * 1.45f;
 
@@ -798,7 +844,11 @@ namespace GeometryNodes.Editor
 						holder.transform.localPosition = new Vector3((seed - (seeds + 1) * 0.5f) * spacing, 0, 0);
 						holder.transform.localScale = Vector3.one * height;
 						var output = graph.Build(new Dictionary<string, object> { ["Seed"] = seed });
-						foreach (var part in output.Meshes) meshes.Add(part.Mesh);
+						foreach (var part in output.Meshes)
+						{
+							meshes.Add(part.Mesh);
+						}
+
 						output.Build(holder.transform, null, colliders: false);
 					}
 
@@ -821,8 +871,19 @@ namespace GeometryNodes.Editor
 			}
 			finally
 			{
-				foreach (var m in meshes) Object.DestroyImmediate(m);
-				foreach (var l in others) if (l != null) l.enabled = true;
+				foreach (var m in meshes)
+				{
+					Object.DestroyImmediate(m);
+				}
+
+				foreach (var l in others)
+				{
+					if (l != null)
+					{
+						l.enabled = true;
+					}
+				}
+
 				EditorSceneManager.CloseScene(scene, true);
 			}
 		}
@@ -835,11 +896,17 @@ namespace GeometryNodes.Editor
 			var pad = new string(' ', depth * 2);
 			text.AppendLine($"{pad}{graph.name}: {graph.nodes.Count} nodes");
 			foreach (var group in graph.nodes.GroupBy(n => n.type == "Group/Node Group" || n.type == "Group/Repeat" ? n.type + " " + (n.label ?? "") : n.type).OrderBy(x => x.Key))
+			{
 				text.AppendLine($"{pad}  {group.Count()} x {group.Key}");
+			}
+
 			if (depth < 2)
 			{
 				var loaded = graph.nodes.SelectMany(n => n.defaults).Select(d => d.obj as GeometryGraph).Where(p => p != null).Distinct();
-				foreach (var part in loaded) text.Append(Describe(part, depth + 1));
+				foreach (var part in loaded)
+				{
+					text.Append(Describe(part, depth + 1));
+				}
 			}
 
 			return text.ToString();

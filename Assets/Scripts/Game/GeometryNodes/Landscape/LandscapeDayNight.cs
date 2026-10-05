@@ -1,5 +1,4 @@
 using UnityEngine;
-using GeometryNodes;
 
 namespace Heliopause.GeometryNodes
 {
@@ -53,7 +52,10 @@ namespace Heliopause.GeometryNodes
 
 		private void Update()
 		{
-			if (Application.isPlaying && hoursPerSecond != 0) hour = Mathf.Repeat(hour + hoursPerSecond * Time.deltaTime, 24);
+			if (Application.isPlaying && hoursPerSecond != 0)
+			{
+				hour = Mathf.Repeat(hour + hoursPerSecond * Time.deltaTime, 24);
+			}
 			Apply();
 		}
 
@@ -64,10 +66,10 @@ namespace Heliopause.GeometryNodes
 		{
 			// The sun's path: up in the east at 6, south (towards -z) at noon, down in the west at 18; the light shines
 			// the other way (west in the morning, north at noon, east in the evening)
-			var day = (hour - 6) / 12 * Mathf.PI;
-			var elevation = Mathf.Sin(day) * noonElevation;
+			float day = (hour - 6) / 12 * Mathf.PI;
+			float elevation = Mathf.Sin(day) * noonElevation;
 			transform.rotation = Quaternion.Euler(elevation, (hour - 12) * 15, 0);
-			var up = Mathf.Clamp01((elevation + 4) / 12);
+			float up = Mathf.Clamp01((elevation + 4) / 12);
 			if (_sun)
 			{
 				_sun.intensity = dayIntensity * up;
@@ -75,21 +77,32 @@ namespace Heliopause.GeometryNodes
 				_sun.enabled = up > 0;
 			}
 
-			var night = 1 - Mathf.Clamp01((elevation + 6) / 10);
+			float night = 1 - Mathf.Clamp01((elevation + 6) / 10);
 			if (_haveDay)
 			{
-				var dim = Mathf.Lerp(1, 0.08f, night);
+				float dim = Mathf.Lerp(1, 0.08f, night);
 				RenderSettings.ambientSkyColor = _skyDay * dim;
 				RenderSettings.ambientEquatorColor = _equatorDay * dim;
 				RenderSettings.ambientGroundColor = _groundDay * dim;
 			}
 
 			Shader.SetGlobalFloat(Night, night);
-			if (Mathf.Abs(night - _lastNight) < 1e-3f) return;
+			if (Mathf.Abs(night - _lastNight) < 1e-3f)
+			{
+				return;
+			}
 			_lastNight = night;
-			if (!lamps) return;
-			foreach (var lamp in lamps.GetComponentsInChildren<Light>(true))
-				if (lamp != _sun) lamp.enabled = night > 0.5f;
+			if (!lamps)
+			{
+				return;
+			}
+			foreach (Light lamp in lamps.GetComponentsInChildren<Light>(true))
+			{
+				if (lamp != _sun)
+				{
+					lamp.enabled = night > 0.5f;
+				}
+			}
 		}
 	}
 }

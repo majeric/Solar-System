@@ -54,7 +54,7 @@ public partial class Frontend
 	private void BuildUI()
 	{
 		// Panel settings are normally an asset; made here so the frontend needs nothing in the scene
-		var panelSettings = ScriptableObject.CreateInstance<PanelSettings>();
+		PanelSettings panelSettings = ScriptableObject.CreateInstance<PanelSettings>();
 		panelSettings.name = "Frontend Panel Settings";
 		panelSettings.themeStyleSheet = Resources.Load<ThemeStyleSheet>(UiFolder + "FrontendTheme");
 		if (!panelSettings.themeStyleSheet)
@@ -68,7 +68,7 @@ public partial class Frontend
 		panelSettings.match = 0.5f;       // keep menus usable in both wide and tall windows
 		panelSettings.sortingOrder = 100; // over the HUD and the game's own canvases
 
-		var go = new GameObject("Frontend UI");
+		GameObject go = new GameObject("Frontend UI");
 		go.transform.SetParent(transform, false);
 		go.SetActive(false);
 		_document = go.AddComponent<UIDocument>();
@@ -111,7 +111,7 @@ public partial class Frontend
 
 	private VisualTreeAsset Template(string name)
 	{
-		if (!_templates.TryGetValue(name, out var template))
+		if (!_templates.TryGetValue(name, out VisualTreeAsset template))
 		{
 			template = Resources.Load<VisualTreeAsset>(UiFolder + name);
 			if (!template)
@@ -130,18 +130,24 @@ public partial class Frontend
 	/// labels spaced by margins (see .fe-letter in Frontend.uss) have no pairs to kern
 	private static void SpaceLetters(VisualElement screen)
 	{
-		foreach (var title in screen.Query<Label>(className: "fe-title").ToList())
+		foreach (Label title in screen.Query<Label>(className: "fe-title").ToList())
 		{
-			var text = title.text;
-			if (string.IsNullOrEmpty(text) || title.childCount > 0) continue;
+			string text = title.text;
+			if (string.IsNullOrEmpty(text) || title.childCount > 0)
+			{
+				continue;
+			}
 			title.text = "";
 			title.AddToClassList("fe-title--spaced");
-			for (var i = 0; i < text.Length; i++)
+			for (int i = 0; i < text.Length; i++)
 			{
-				var letter = new Label(text[i].ToString()) { pickingMode = PickingMode.Ignore };
+				Label letter = new Label(text[i].ToString()) { pickingMode = PickingMode.Ignore };
 				letter.AddToClassList("fe-letter");
 				letter.style.transitionDelay = new List<TimeValue> { new TimeValue(i * 65, TimeUnit.Millisecond) };
-				if (i == text.Length - 1) letter.AddToClassList("fe-letter--last");
+				if (i == text.Length - 1)
+				{
+					letter.AddToClassList("fe-letter--last");
+				}
 				title.Add(letter);
 			}
 		}
@@ -150,22 +156,22 @@ public partial class Frontend
 	/// A screen from its template, added to a layer; it fades and slides in (see .fe-enter in Frontend.uss)
 	private VisualElement Open(string template, VisualElement layer)
 	{
-		var tree = Template(template);
+		VisualTreeAsset tree = Template(template);
 		if (!tree || layer == null)
 		{
 			return null;
 		}
 
-		var screen = tree.Instantiate();
+		TemplateContainer screen = tree.Instantiate();
 		SpaceLetters(screen);
 		screen.name = template;
 		screen.pickingMode = PickingMode.Ignore;
 		screen.AddToClassList("fe-fill");
 		screen.AddToClassList("fe-screen");
 		screen.AddToClassList("fe-enter");
-		foreach (var panel in screen.Query(className: "fe-panel").ToList())
+		foreach (VisualElement panel in screen.Query(className: "fe-panel").ToList())
 		{
-			var scan = new VisualElement { pickingMode = PickingMode.Ignore };
+			VisualElement scan = new VisualElement { pickingMode = PickingMode.Ignore };
 			scan.AddToClassList("fe-scan");
 			panel.Add(scan);
 		}
@@ -173,7 +179,9 @@ public partial class Frontend
 		screen.RegisterCallback<FocusInEvent>(evt =>
 		{
 			if (evt.target is VisualElement target)
+			{
 				target.GetFirstAncestorOfType<ScrollView>()?.ScrollTo(target);
+			}
 		});
 		layer.Add(screen);
 		UiSounds.Hook(screen);
@@ -210,9 +218,9 @@ public partial class Frontend
 			return;
 		}
 
-		var splash = _base.Q("splash");
+		VisualElement splash = _base.Q("splash");
 		splash?.schedule.Execute(() => splash.AddToClassList("fe-splash--shown")).StartingIn(80);
-		var hint = _base.Q<Label>("hint");
+		Label hint = _base.Q<Label>("hint");
 		hint?.schedule.Execute(() => hint.ToggleInClassList("fe-faded")).StartingIn(1400).Every(900);
 	}
 
@@ -229,7 +237,7 @@ public partial class Frontend
 		_spinner = _base.Q("spinner");
 		_progress = _base.Q<ProgressBar>("progress");
 		_loadingStatus = _base.Q<Label>("status");
-		var tip = _base.Q<Label>("tip");
+		Label tip = _base.Q<Label>("tip");
 		if (tip != null)
 		{
 			tip.text = Tips[UnityEngine.Random.Range(0, Tips.Length)];
@@ -265,27 +273,27 @@ public partial class Frontend
 			return;
 		}
 
-		var save = GameSave.Exists ? GameSave.Read(out _) : null;
-		var continueButton = _base.Q<Button>("continue");
+		SaveData save = GameSave.Exists ? GameSave.Read(out _) : null;
+		Button continueButton = _base.Q<Button>("continue");
 		continueButton.SetEnabled(save != null);
 		continueButton.clicked += Continue;
 		SetText(_base, "continue-note", save != null ? GameSave.Describe(save) : "No saved game");
 
-		var newGame = _base.Q<Button>("new-game");
+		Button newGame = _base.Q<Button>("new-game");
 		newGame.clicked += NewGame;
 		_base.Q<Button>("multiplayer").clicked += () => OpenMultiplayer(MultiplayerView.Choice);
 		_base.Q<Button>("settings").clicked += OpenSettings;
 		_base.Q<Button>("quit").clicked += ConfirmQuitGame;
 
 		// Read from the saved progress: in the menu scene there's no world to ask
-		var cats = PlayerPrefs.GetString(GameSave.CatsKey, "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Length;
-		var charted = PlayerPrefs.GetString(GameSave.ChartsKey, "").Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries).Length;
+		int cats = PlayerPrefs.GetString(GameSave.CatsKey, "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Length;
+		int charted = PlayerPrefs.GetString(GameSave.ChartsKey, "").Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries).Length;
 		SetText(_base, "cats", $"{cats} / {CatRescue.Total}");
 		SetText(_base, "charted", charted.ToString());
-		var pips = _base.Q("cat-pips");
-		for (var i = 0; pips != null && i < CatRescue.Total; i++)
+		VisualElement pips = _base.Q("cat-pips");
+		for (int i = 0; pips != null && i < CatRescue.Total; i++)
 		{
-			var pip = new VisualElement { pickingMode = PickingMode.Ignore };
+			VisualElement pip = new VisualElement { pickingMode = PickingMode.Ignore };
 			pip.AddToClassList("fe-pip");
 			pip.EnableInClassList("fe-pip--lit", i < cats);
 			pips.Add(pip);
@@ -306,27 +314,32 @@ public partial class Frontend
 			generateVisualContent += Draw;
 			schedule.Execute(() =>
 			{
-				if (worldBound.width > 0 && visible && Frontend.Instance && Frontend.Instance.CurrentPage == Page.Home)
+				if (worldBound.width > 0 && visible && Instance && Instance.CurrentPage == Page.Home)
+				{
 					MarkDirtyRepaint();
+				}
 			}).Every(100);
 		}
 
 		private void Draw(MeshGenerationContext context)
 		{
-			var painter = context.painter2D;
-			var centre = contentRect.center;
-			var radius = Mathf.Min(contentRect.width, contentRect.height) * 0.45f;
-			if (radius <= 0) return;
-			painter.lineWidth = 1;
-			for (var ring = 1; ring <= 4; ring++)
+			Painter2D painter = context.painter2D;
+			Vector2 centre = contentRect.center;
+			float radius = Mathf.Min(contentRect.width, contentRect.height) * 0.45f;
+			if (radius <= 0)
 			{
-				var r = radius * ring / 4;
+				return;
+			}
+			painter.lineWidth = 1;
+			for (int ring = 1; ring <= 4; ring++)
+			{
+				float r = radius * ring / 4;
 				painter.strokeColor = new Color(0.36f, 0.85f, 0.7f, 0.32f);
 				painter.BeginPath();
 				painter.Arc(centre, r, 0, 360);
 				painter.Stroke();
-				var angle = ring * 1.8f + Time.unscaledTime * 0.025f / ring;
-				var point = centre + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * r;
+				float angle = ring * 1.8f + Time.unscaledTime * 0.025f / ring;
+				Vector2 point = centre + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * r;
 				painter.fillColor = ring == 3 ? new Color(1, 0.7f, 0.32f) : new Color(0.62f, 0.95f, 0.82f);
 				painter.BeginPath();
 				painter.Arc(point, ring == 3 ? 5 : 3, 0, 360);
@@ -356,7 +369,7 @@ public partial class Frontend
 			return;
 		}
 
-		var resume = _base.Q<Button>("resume");
+		Button resume = _base.Q<Button>("resume");
 		resume.clicked += EnterPlaying;
 		_base.Q<Button>("save").clicked += SaveGame;
 		_base.Q<Button>("load").clicked += LoadSave;
@@ -376,7 +389,7 @@ public partial class Frontend
 			return;
 		}
 
-		var save = GameSave.Exists ? GameSave.Read(out _) : null;
+		SaveData save = GameSave.Exists ? GameSave.Read(out _) : null;
 		_base.Q<Button>("load")?.SetEnabled(save != null);
 		SetText(_base, "save-note", save != null ? "Last saved  " + GameSave.Describe(save) : "Not saved yet");
 	}
@@ -401,16 +414,16 @@ public partial class Frontend
 			_base.style.display = DisplayStyle.None;
 		}
 
-		var s = _settings;
+		VisualElement s = _settings;
 		BindSlider(s, "volume", GameSettings.Volume * 100, v => GameSettings.Volume = v / 100, v => $"{v:0}%");
 		// Each channel's level, heard at once (GameAudio reads them every frame)
-		foreach (var (sliderName, channel) in VolumeSliders)
+		foreach ((string sliderName, SoundChannel channel) in VolumeSliders)
 		{
 			BindSlider(s, sliderName, GameSettings.ChannelVolume(channel) * 100, v => GameSettings.SetChannelVolume(channel, v / 100), v => $"{v:0}%");
 		}
 
 		// Voice chat's microphone: the system's default, or one by name (a saved one that's been unplugged reads as the default)
-		var microphones = new List<string> { "System default" };
+		List<string> microphones = new List<string> { "System default" };
 		microphones.AddRange(Microphone.devices);
 		BindDropdown(s, "microphone", microphones, Mathf.Max(0, microphones.IndexOf(GameSettings.MicrophoneDevice)),
 			i => GameSettings.MicrophoneDevice = i == 0 ? "" : microphones[i]);
@@ -420,8 +433,8 @@ public partial class Frontend
 
 		BindToggle(s, "fullscreen", GameSettings.Fullscreen, on => GameSettings.Fullscreen = on);
 
-		var resolutions = GameSettings.Resolutions(out var currentResolution);
-		var resolutionNames = resolutions.ConvertAll(r => $"{r.x} x {r.y}");
+		List<Vector2Int> resolutions = GameSettings.Resolutions(out int currentResolution);
+		List<string> resolutionNames = resolutions.ConvertAll(r => $"{r.x} x {r.y}");
 		BindDropdown(s, "resolution", resolutionNames, currentResolution, i => GameSettings.SetResolution(resolutions[i]));
 		BindDropdown(s, "quality", new List<string>(QualitySettings.names), GameSettings.Quality, i => GameSettings.Quality = i);
 
@@ -468,13 +481,13 @@ public partial class Frontend
 
 	private static void BindSlider(VisualElement screen, string name, float value, Action<float> apply, Func<float, string> format)
 	{
-		var slider = screen.Q<Slider>(name);
+		Slider slider = screen.Q<Slider>(name);
 		if (slider == null)
 		{
 			return;
 		}
 
-		var readout = screen.Q<Label>(name + "-value");
+		Label readout = screen.Q<Label>(name + "-value");
 		slider.SetValueWithoutNotify(value);
 		if (readout != null)
 		{
@@ -493,7 +506,7 @@ public partial class Frontend
 
 	private static void BindToggle(VisualElement screen, string name, bool value, Action<bool> apply)
 	{
-		var toggle = screen.Q<Toggle>(name);
+		Toggle toggle = screen.Q<Toggle>(name);
 		if (toggle == null)
 		{
 			return;
@@ -505,7 +518,7 @@ public partial class Frontend
 
 	private static void BindDropdown(VisualElement screen, string name, List<string> choices, int index, Action<int> apply)
 	{
-		var dropdown = screen.Q<DropdownField>(name);
+		DropdownField dropdown = screen.Q<DropdownField>(name);
 		if (dropdown == null || choices.Count == 0)
 		{
 			return;
@@ -536,14 +549,14 @@ public partial class Frontend
 
 		SetText(_dialog, "title", title);
 		SetText(_dialog, "message", message);
-		var confirm = _dialog.Q<Button>("confirm");
+		Button confirm = _dialog.Q<Button>("confirm");
 		confirm.text = confirmText;
 		confirm.clicked += () =>
 		{
 			CloseDialog();
 			onConfirm();
 		};
-		var cancel = _dialog.Q<Button>("cancel");
+		Button cancel = _dialog.Q<Button>("cancel");
 		cancel.clicked += CloseDialog;
 
 		TopScreen?.SetEnabled(false);
@@ -575,7 +588,7 @@ public partial class Frontend
 
 		_dialog.RemoveFromHierarchy();
 		_dialog = null;
-		var top = TopScreen;
+		VisualElement top = TopScreen;
 		if (top != null)
 		{
 			top.SetEnabled(true);
@@ -635,8 +648,8 @@ public partial class Frontend
 		    Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.Return) ||
 		    Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.S))
 		{
-			var container = _dialog ?? TopScreen;
-			var target = _dialog != null ? _dialog.Q("cancel") : FirstFocusable(container);
+			VisualElement container = _dialog ?? TopScreen;
+			VisualElement target = _dialog != null ? _dialog.Q("cancel") : FirstFocusable(container);
 			target?.Focus();
 		}
 	}
@@ -644,13 +657,13 @@ public partial class Frontend
 	/// A dropdown's list is open (it lives outside the frontend's tree, and takes Escape itself)
 	private bool PopupOpen()
 	{
-		var focused = FocusedElement();
+		VisualElement focused = FocusedElement();
 		return focused != null && _root != null && !_root.Contains(focused) && focused != _root;
 	}
 
 	private static void SetText(VisualElement screen, string name, string text)
 	{
-		var label = screen.Q<Label>(name);
+		Label label = screen.Q<Label>(name);
 		if (label != null)
 		{
 			label.text = text;

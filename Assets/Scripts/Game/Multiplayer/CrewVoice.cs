@@ -1,4 +1,5 @@
 #if FISHNET
+using System.Collections.Generic;
 using Adrenak.UniMic;
 using Adrenak.UniVoice;
 using Adrenak.UniVoice.Filters;
@@ -46,8 +47,11 @@ public class CrewVoice : MonoBehaviour
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 	private static void Install()
 	{
-		if (Instance) return;
-		var go = new GameObject("Crew Voice");
+		if (Instance)
+		{
+			return;
+		}
+		GameObject go = new GameObject("Crew Voice");
 		DontDestroyOnLoad(go);
 		Instance = go.AddComponent<CrewVoice>();
 	}
@@ -55,40 +59,58 @@ public class CrewVoice : MonoBehaviour
 	private void OnDestroy()
 	{
 		TearDown();
-		if (Instance == this) Instance = null;
+		if (Instance == this)
+		{
+			Instance = null;
+		}
 	}
 
 	private void Update()
 	{
 		// Made with the network manager (UniVoice's server and client hook its connection events as they're made, so
 		// they must exist before anyone connects) and remade if it's replaced
-		var manager = InstanceFinder.NetworkManager;
+		NetworkManager manager = InstanceFinder.NetworkManager;
 		if (manager != _manager)
 		{
 			TearDown();
 			_manager = manager;
-			if (manager) SetUp();
+			if (manager)
+			{
+				SetUp();
+			}
 		}
 
-		if (_session == null) return;
-		var connected = manager && manager.IsClientStarted;
+		if (_session == null)
+		{
+			return;
+		}
+		bool connected = manager && manager.IsClientStarted;
 		if (_mic != null)
 		{
-			if (connected && !_mic.IsRecording) _mic.StartRecording(60);
-			else if (!connected && _mic.IsRecording) _mic.StopRecording();
+			if (connected && !_mic.IsRecording)
+			{
+				_mic.StartRecording(60);
+			}
+			else if (!connected && _mic.IsRecording)
+			{
+				_mic.StopRecording();
+			}
 		}
 
 		// In menus, paused and on the loading screen too (Majeric, 2026-10-04: "you can't continue to talk when the game
 		// level is loading" is what they've always hated in other games): this object outlives the scenes
 		Talking = connected && Application.isFocused && Input.GetKey(talkKey);
 		_session.InputEnabled = Talking;
-		foreach (var pair in _session.PeerOutputs) Place(pair.Key, pair.Value);
+		foreach (KeyValuePair<int, IAudioOutput> pair in _session.PeerOutputs)
+		{
+			Place(pair.Key, pair.Value);
+		}
 	}
 
 	private void SetUp()
 	{
 		_server = new FishNetServer();
-		var client = new FishNetClient();
+		FishNetClient client = new FishNetClient();
 		client.OnPeerJoined += id => GameConsole.Log("Voice", $"crewmate {id} joined the voice chat");
 		client.OnPeerLeft += id => GameConsole.Log("Voice", $"crewmate {id} left the voice chat");
 		IAudioInput input;
@@ -114,7 +136,10 @@ public class CrewVoice : MonoBehaviour
 	private void TearDown()
 	{
 		Talking = false;
-		if (_mic != null && _mic.IsRecording) _mic.StopRecording();
+		if (_mic != null && _mic.IsRecording)
+		{
+			_mic.StopRecording();
+		}
 		_mic = null;
 		_session?.Dispose();
 		_session = null;
@@ -125,12 +150,15 @@ public class CrewVoice : MonoBehaviour
 	/// Where a crewmate's voice comes from: their head when the two of you share the cabin, else the radio
 	private void Place(int id, IAudioOutput output)
 	{
-		if (output is not StreamedAudioSourceOutput streamed || !streamed) return;
-		var source = streamed.Stream.UnityAudioSource;
-		var cam = Camera.main;
-		var cabin = ShipCabin.Instance;
-		var inCabin = cam && cabin && cabin.ContainsRendered(cam.transform.position) && CrewSync.HeadOf(id, out var head) && cabin.ContainsRendered(head);
-		if (inCabin && CrewSync.HeadOf(id, out var at))
+		if (output is not StreamedAudioSourceOutput streamed || !streamed)
+		{
+			return;
+		}
+		AudioSource source = streamed.Stream.UnityAudioSource;
+		Camera cam = Camera.main;
+		ShipCabin cabin = ShipCabin.Instance;
+		bool inCabin = cam && cabin && cabin.ContainsRendered(cam.transform.position) && CrewSync.HeadOf(id, out Vector3 head) && cabin.ContainsRendered(head);
+		if (inCabin && CrewSync.HeadOf(id, out Vector3 at))
 		{
 			streamed.transform.position = at;
 			source.spatialBlend = 1;

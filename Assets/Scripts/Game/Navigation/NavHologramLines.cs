@@ -39,8 +39,14 @@ public class NavHologramLines
 		var start = 0;
 		for (var i = 0; i <= points.Count; i++)
 		{
-			if (i < points.Count && !float.IsNaN(points[i].x)) continue;
-			if (i - start >= 2) Run(points, colours, colour, halfWidth, start, i);
+			if (i < points.Count && !float.IsNaN(points[i].x))
+			{
+				continue;
+			}
+			if (i - start >= 2)
+			{
+				Run(points, colours, colour, halfWidth, start, i);
+			}
 			start = i + 1;
 		}
 	}
@@ -54,7 +60,10 @@ public class NavHologramLines
 			var a = i * Mathf.PI * 2 / segments;
 			var direction = -Mathf.Sin(a) * u + Mathf.Cos(a) * v;
 			AddPair(centre + radius * (Mathf.Cos(a) * u + Mathf.Sin(a) * v), direction, colour, halfWidth);
-			if (i > 0) AddQuad(first + (i - 1) * 2);
+			if (i > 0)
+			{
+				AddQuad(first + (i - 1) * 2);
+			}
 		}
 	}
 
@@ -62,7 +71,10 @@ public class NavHologramLines
 	public void Segment(Vector3 a, Vector3 b, Color colour, float halfWidth)
 	{
 		var direction = b - a;
-		if (direction.sqrMagnitude < 1e-14f) return;
+		if (direction.sqrMagnitude < 1e-14f)
+		{
+			return;
+		}
 		var first = _positions.Count;
 		AddPair(a, direction, colour, halfWidth);
 		AddPair(b, direction, colour, halfWidth);
@@ -90,13 +102,19 @@ public class NavHologramLines
 			// their joints' vertices (no gaps or doubled overlaps at the bends)
 			var direction = points[Mathf.Min(i + 1, end - 1)] - points[Mathf.Max(i - 1, start)];
 			AddPair(points[i], direction, colours != null ? colours[i] : colour, halfWidth);
-			if (i > start) AddQuad(first + (i - start - 1) * 2);
+			if (i > start)
+			{
+				AddQuad(first + (i - start - 1) * 2);
+			}
 		}
 	}
 
 	private void AddPair(Vector3 at, Vector3 direction, Color colour, float halfWidth)
 	{
-		if (direction.sqrMagnitude < 1e-14f) direction = Vector3.right;
+		if (direction.sqrMagnitude < 1e-14f)
+		{
+			direction = Vector3.right;
+		}
 		direction.Normalize();
 		for (var side = -1; side <= 1; side += 2)
 		{

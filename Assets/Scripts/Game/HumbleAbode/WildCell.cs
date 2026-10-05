@@ -28,29 +28,38 @@ namespace HumbleAbode
 		/// The cell a direction (in the planet's frame) falls in
 		public static WildCell Of(Vector3 direction, int perFace)
 		{
-			var ax = Mathf.Abs(direction.x);
-			var ay = Mathf.Abs(direction.y);
-			var az = Mathf.Abs(direction.z);
+			float ax = Mathf.Abs(direction.x);
+			float ay = Mathf.Abs(direction.y);
+			float az = Mathf.Abs(direction.z);
 			int face;
-			if (ax >= ay && ax >= az) face = direction.x >= 0 ? 0 : 1;
-			else if (ay >= az) face = direction.y >= 0 ? 2 : 3;
-			else face = direction.z >= 0 ? 4 : 5;
+			if (ax >= ay && ax >= az)
+			{
+				face = direction.x >= 0 ? 0 : 1;
+			}
+			else if (ay >= az)
+			{
+				face = direction.y >= 0 ? 2 : 3;
+			}
+			else
+			{
+				face = direction.z >= 0 ? 4 : 5;
+			}
 
-			var major = Vector3.Dot(direction, Normal[face]);
-			var s = Mathf.Atan(Vector3.Dot(direction, AxisU[face]) / major) * 4 / Mathf.PI;
-			var t = Mathf.Atan(Vector3.Dot(direction, AxisV[face]) / major) * 4 / Mathf.PI;
-			var i = Mathf.Clamp(Mathf.FloorToInt((s + 1) / 2 * perFace), 0, perFace - 1);
-			var j = Mathf.Clamp(Mathf.FloorToInt((t + 1) / 2 * perFace), 0, perFace - 1);
+			float major = Vector3.Dot(direction, Normal[face]);
+			float s = Mathf.Atan(Vector3.Dot(direction, AxisU[face]) / major) * 4 / Mathf.PI;
+			float t = Mathf.Atan(Vector3.Dot(direction, AxisV[face]) / major) * 4 / Mathf.PI;
+			int i = Mathf.Clamp(Mathf.FloorToInt((s + 1) / 2 * perFace), 0, perFace - 1);
+			int j = Mathf.Clamp(Mathf.FloorToInt((t + 1) / 2 * perFace), 0, perFace - 1);
 			return new WildCell(face, i, j);
 		}
 
 		/// A unit direction at (u, v) across the cell, each 0..1 (values outside reach into the neighbours)
 		public Vector3 Direction(float u, float v, int perFace)
 		{
-			var s = (i + u) / perFace * 2 - 1;
-			var t = (j + v) / perFace * 2 - 1;
-			var a = Mathf.Tan(s * Mathf.PI / 4);
-			var b = Mathf.Tan(t * Mathf.PI / 4);
+			float s = (i + u) / perFace * 2 - 1;
+			float t = (j + v) / perFace * 2 - 1;
+			float a = Mathf.Tan(s * Mathf.PI / 4);
+			float b = Mathf.Tan(t * Mathf.PI / 4);
 			return (Normal[face] + AxisU[face] * a + AxisV[face] * b).normalized;
 		}
 
@@ -59,19 +68,22 @@ namespace HumbleAbode
 		/// The neighbour one step along i (di) or j (dj), across a face edge if need be
 		public WildCell Step(int di, int dj, int perFace)
 		{
-			var ni = i + di;
-			var nj = j + dj;
-			if (ni >= 0 && ni < perFace && nj >= 0 && nj < perFace) return new WildCell(face, ni, nj);
+			int ni = i + di;
+			int nj = j + dj;
+			if (ni >= 0 && ni < perFace && nj >= 0 && nj < perFace)
+			{
+				return new WildCell(face, ni, nj);
+			}
 			return Of(Direction(0.5f + di, 0.5f + dj, perFace), perFace);
 		}
 
 		/// The cell's area on a sphere of this radius (m²), from its corners
 		public float Area(float radius, int perFace)
 		{
-			var c00 = Direction(0, 0, perFace) * radius;
-			var c10 = Direction(1, 0, perFace) * radius;
-			var c01 = Direction(0, 1, perFace) * radius;
-			var c11 = Direction(1, 1, perFace) * radius;
+			Vector3 c00 = Direction(0, 0, perFace) * radius;
+			Vector3 c10 = Direction(1, 0, perFace) * radius;
+			Vector3 c01 = Direction(0, 1, perFace) * radius;
+			Vector3 c11 = Direction(1, 1, perFace) * radius;
 			return (Vector3.Cross(c10 - c00, c01 - c00).magnitude + Vector3.Cross(c10 - c11, c01 - c11).magnitude) / 2;
 		}
 
@@ -80,7 +92,7 @@ namespace HumbleAbode
 		{
 			unchecked
 			{
-				var h = (uint)seed ^ ((uint)face * 2654435761u) ^ ((uint)i * 73856093u) ^ ((uint)j * 19349663u) ^ ((uint)salt * 83492791u);
+				uint h = (uint)seed ^ ((uint)face * 2654435761u) ^ ((uint)i * 73856093u) ^ ((uint)j * 19349663u) ^ ((uint)salt * 83492791u);
 				h ^= h >> 16;
 				h *= 0x7FEB352Du;
 				h ^= h >> 15;

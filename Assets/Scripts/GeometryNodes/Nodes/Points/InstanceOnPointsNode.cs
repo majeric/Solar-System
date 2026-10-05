@@ -50,9 +50,18 @@ namespace GeometryNodes
 			if (!pick)
 			{
 				InstanceRef r = null;
-				if (obj is Mesh mesh) r = new InstanceRef { Mesh = mesh };
-				else if (obj is GameObject go) r = new InstanceRef { Prefab = go };
-				else if (!instance.IsEmpty) r = new InstanceRef { Geometry = instance };
+				if (obj is Mesh mesh)
+				{
+					r = new InstanceRef { Mesh = mesh };
+				}
+				else if (obj is GameObject go)
+				{
+					r = new InstanceRef { Prefab = go };
+				}
+				else if (!instance.IsEmpty)
+				{
+					r = new InstanceRef { Geometry = instance };
+				}
 				if (r != null)
 				{
 					r.Name = Placed(shape);
@@ -67,7 +76,10 @@ namespace GeometryNodes
 			int PickedRef(int k)
 			{
 				var srcRef = instance.Instances.RefIndex[k];
-				if (picked.TryGetValue(srcRef, out var done)) return done;
+				if (picked.TryGetValue(srcRef, out var done))
+				{
+					return done;
+				}
 				var r = instance.Instances.Refs[srcRef];
 				var own = !string.IsNullOrEmpty(r.Name) ? Leaf(r.Name) : r.Mesh != null ? NameOf(r.Mesh, ctx.Evaluator) : r.Prefab != null ? NameOf(r.Prefab, ctx.Evaluator) : shape + " " + (srcRef + 1);
 				return picked[srcRef] = result.AddRef(r.Named(Placed(own), r.Source != null ? r.Source : source));
@@ -76,7 +88,10 @@ namespace GeometryNodes
 			var kept = new List<int>();
 			for (var i = 0; i < count; i++)
 			{
-				if (!sel[i]) continue;
+				if (!sel[i])
+				{
+					continue;
+				}
 				var position = fromInstances ? (Vector3)points.Instances.Transforms[i].GetColumn(3) : list[i];
 				var euler = rot[i] + (pointRotation != null ? pointRotation[i] : Vector3.zero);
 				var m = Matrix4x4.TRS(position, Quaternion.Euler(euler), scale[i]);
@@ -90,12 +105,18 @@ namespace GeometryNodes
 				{
 					result.Add(refIndex, m);
 				}
-				else continue;
+				else
+				{
+					continue;
+				}
 
 				kept.Add(i);
 			}
 
-			if (sourceAttrs != null) result.Attrs.CopyFrom(sourceAttrs, kept);
+			if (sourceAttrs != null)
+			{
+				result.Attrs.CopyFrom(sourceAttrs, kept);
+			}
 			ctx.Set("Instances", new Geometry { Instances = result });
 		}
 
@@ -106,7 +127,10 @@ namespace GeometryNodes
 		/// one, else fetched once from the main thread, so a worker doesn't hand the whole node back over a name
 		private static string NameOf(Object o, GraphEvaluator evaluator)
 		{
-			if (o is GeometryGraph graph) return graph.Name;
+			if (o is GeometryGraph graph)
+			{
+				return graph.Name;
+			}
 			if (MainThread.IsMain)
 			{
 				var name = o.name;
@@ -114,7 +138,10 @@ namespace GeometryNodes
 				return name;
 			}
 
-			if (Names.TryGetValue(o, out var kept)) return kept;
+			if (Names.TryGetValue(o, out var kept))
+			{
+				return kept;
+			}
 			string fetched = null;
 			MainThread.Run(() => fetched = o.name, evaluator?.Cancel ?? default);
 			Names.AddOrUpdate(o, fetched);
@@ -129,22 +156,37 @@ namespace GeometryNodes
 
 		/// The name and graph of the shape linked into a node's port, found by walking up its geometry links: the
 		/// first label met names it, the first Node Group met gives its graph (and its name, if nothing was labelled on
-		/// the way), so Node Group "Barn" -> Set Material -> Instance is "Barn", made by the barn's graph. With neither,
+		/// the way), so Node Group "Barn" -&gt; Set Material -&gt; Instance is "Barn", made by the barn's graph. With neither,
 		/// the node's type names it ("Cube") and the graph placing it made it.
 		public static (string Name, GeometryGraph Source) ShapeOf(GraphEvaluator evaluator, int nodeId, string port)
 		{
 			var graph = evaluator?.Graph;
-			if (graph == null) return ("Copy", null);
+			if (graph == null)
+			{
+				return ("Copy", null);
+			}
 			string name = null, fallback = null;
 			var link = graph.LinkTo(nodeId, port);
 			for (var step = 0; link != null && step < 32; step++)
 			{
 				var data = graph.Node(link.fromNode);
-				if (data == null) break;
-				if (data.type == GroupInputNode.Path) return (name ?? link.fromPort, graph);
+				if (data == null)
+				{
+					break;
+				}
+				if (data.type == GroupInputNode.Path)
+				{
+					return (name ?? link.fromPort, graph);
+				}
 				var group = data.type == NodeGroupNode.Path ? data.GetDefault("Graph")?.obj as GeometryGraph : null;
-				if (name == null && !string.IsNullOrEmpty(data.label)) name = data.label;
-				if (group != null) return (name ?? group.Name, group);
+				if (name == null && !string.IsNullOrEmpty(data.label))
+				{
+					name = data.label;
+				}
+				if (group != null)
+				{
+					return (name ?? group.Name, group);
+				}
 				// Unlabelled all the way, the shape is named for where the chain starts (Cube, not Set Color)
 				var slash = data.type.LastIndexOf('/');
 				fallback = slash < 0 ? data.type : data.type.Substring(slash + 1);
@@ -156,9 +198,15 @@ namespace GeometryNodes
 				{
 					foreach (var input in node.Inputs)
 					{
-						if (input.Kind != ValueKind.Geometry) continue;
+						if (input.Kind != ValueKind.Geometry)
+						{
+							continue;
+						}
 						next = graph.LinkTo(data.id, input.Name);
-						if (next != null) break;
+						if (next != null)
+						{
+							break;
+						}
 					}
 				}
 

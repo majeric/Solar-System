@@ -147,7 +147,10 @@ namespace GeometryNodes.Editor
 				foreach (var batch in r.LiveBatches)
 				{
 					Assert.LessOrEqual(Mathf.Max(batch.bounds.size.x, batch.bounds.size.z), GeometryOutput.DefaultTileSize + 1.01f);
-					foreach (var m in batch.matrices) Assert.IsTrue(batch.bounds.Contains(m.GetColumn(3)));
+					foreach (var m in batch.matrices)
+					{
+						Assert.IsTrue(batch.bounds.Contains(m.GetColumn(3)));
+					}
 				}
 
 				Assert.IsNotNull(go.transform.Find("GN Wide/Cube (400 copies)")?.GetComponent<InstancedCopies>(), "still one holder for the placement");

@@ -75,9 +75,9 @@ public static class HitchAnalyzer
 			gcFramesSampled = 0;
 		}
 
-		for (var i = 0; i < 100 && nextFrame <= lastFrame; i++, nextFrame++)
+		for (int i = 0; i < 100 && nextFrame <= lastFrame; i++, nextFrame++)
 		{
-			using var view = ProfilerDriver.GetHierarchyFrameDataView(nextFrame, 0, HierarchyFrameDataView.ViewModes.MergeSamplesWithTheSameName, HierarchyFrameDataView.columnGcMemory, false);
+			using HierarchyFrameDataView view = ProfilerDriver.GetHierarchyFrameDataView(nextFrame, 0, HierarchyFrameDataView.ViewModes.MergeSamplesWithTheSameName, HierarchyFrameDataView.columnGcMemory, false);
 			if (!view.valid)
 			{
 				continue;
@@ -100,25 +100,25 @@ public static class HitchAnalyzer
 
 	private static void AddSelfGc(HierarchyFrameDataView view)
 	{
-		var stack = new List<int> { view.GetRootItemID() };
-		var children = new List<int>();
+		List<int> stack = new List<int> { view.GetRootItemID() };
+		List<int> children = new List<int>();
 		while (stack.Count > 0)
 		{
-			var id = stack[^1];
+			int id = stack[^1];
 			stack.RemoveAt(stack.Count - 1);
 			view.GetItemChildren(id, children);
-			var total = view.GetItemColumnDataAsDouble(id, HierarchyFrameDataView.columnGcMemory);
-			var childTotal = 0.0;
-			foreach (var c in children)
+			double total = view.GetItemColumnDataAsDouble(id, HierarchyFrameDataView.columnGcMemory);
+			double childTotal = 0.0;
+			foreach (int c in children)
 			{
 				childTotal += view.GetItemColumnDataAsDouble(c, HierarchyFrameDataView.columnGcMemory);
 			}
 
-			var self = total - childTotal;
+			double self = total - childTotal;
 			if (self > 0)
 			{
-				var path = view.GetItemPath(id);
-				gcByPath.TryGetValue(path, out var sum);
+				string path = view.GetItemPath(id);
+				gcByPath.TryGetValue(path, out double sum);
 				gcByPath[path] = sum + self;
 			}
 
@@ -131,9 +131,9 @@ public static class HitchAnalyzer
 
 	private static void BeginHitchReport()
 	{
-		var sorted = frameTimes.Select(f => f.ms).OrderBy(x => x).ToArray();
-		var median = sorted[sorted.Length / 2];
-		var threshold = Mathf.Max(median * 2, median + 8);
+		float[] sorted = frameTimes.Select(f => f.ms).OrderBy(x => x).ToArray();
+		float median = sorted[sorted.Length / 2];
+		float threshold = Mathf.Max(median * 2, median + 8);
 		hitches = frameTimes.Where(f => f.ms > threshold).ToList();
 
 		sb = new StringBuilder();
@@ -151,23 +151,23 @@ public static class HitchAnalyzer
 
 	private static void ProcessHitches()
 	{
-		for (var i = 0; i < 10 && hitchIndex < hitches.Count; i++, hitchIndex++)
+		for (int i = 0; i < 10 && hitchIndex < hitches.Count; i++, hitchIndex++)
 		{
-			var (frame, ms) = hitches[hitchIndex];
-			using var view = ProfilerDriver.GetHierarchyFrameDataView(frame, 0, HierarchyFrameDataView.ViewModes.MergeSamplesWithTheSameName, HierarchyFrameDataView.columnSelfTime, false);
+			(int frame, float ms) = hitches[hitchIndex];
+			using HierarchyFrameDataView view = ProfilerDriver.GetHierarchyFrameDataView(frame, 0, HierarchyFrameDataView.ViewModes.MergeSamplesWithTheSameName, HierarchyFrameDataView.columnSelfTime, false);
 			if (!view.valid)
 			{
 				continue;
 			}
 
-			var samples = new List<(string path, double self)>();
-			var stack = new List<int> { view.GetRootItemID() };
-			var children = new List<int>();
+			List<(string path, double self)> samples = new List<(string path, double self)>();
+			List<int> stack = new List<int> { view.GetRootItemID() };
+			List<int> children = new List<int>();
 			while (stack.Count > 0)
 			{
-				var id = stack[^1];
+				int id = stack[^1];
 				stack.RemoveAt(stack.Count - 1);
-				var self = view.GetItemColumnDataAsDouble(id, HierarchyFrameDataView.columnSelfTime);
+				double self = view.GetItemColumnDataAsDouble(id, HierarchyFrameDataView.columnSelfTime);
 				if (self > 0.05 && !view.GetItemName(id).StartsWith("Profiler."))
 				{
 					samples.Add((view.GetItemPath(id), self));
@@ -177,9 +177,9 @@ public static class HitchAnalyzer
 				stack.AddRange(children);
 			}
 
-			foreach (var s in samples)
+			foreach ((string path, double self) s in samples)
 			{
-				aggregate.TryGetValue(s.path, out var total);
+				aggregate.TryGetValue(s.path, out double total);
 				aggregate[s.path] = total + s.self;
 			}
 
@@ -187,7 +187,7 @@ public static class HitchAnalyzer
 			{
 				hitchesListed++;
 				sb.AppendLine($"  frame {frame}: {ms:F1} ms");
-				foreach (var s in samples.OrderByDescending(x => x.self).Take(6))
+				foreach ((string path, double self) s in samples.OrderByDescending(x => x.self).Take(6))
 				{
 					sb.AppendLine($"    {s.self,6:F2}  {Shorten(s.path)}");
 				}
@@ -200,14 +200,14 @@ public static class HitchAnalyzer
 			if (gcFramesSampled > 0)
 			{
 				sb.AppendLine($"GC allocations per frame (avg over {gcFramesSampled} sampled frames):");
-				foreach (var pair in gcByPath.OrderByDescending(p => p.Value).Take(12))
+				foreach (KeyValuePair<string, double> pair in gcByPath.OrderByDescending(p => p.Value).Take(12))
 				{
 					sb.AppendLine($"  {pair.Value / gcFramesSampled / 1024,8:F1} KB  {Shorten(pair.Key)}");
 				}
 			}
 
 			sb.AppendLine("Most time across all hitch frames:");
-			foreach (var pair in aggregate.OrderByDescending(p => p.Value).Take(12))
+			foreach (KeyValuePair<string, double> pair in aggregate.OrderByDescending(p => p.Value).Take(12))
 			{
 				sb.AppendLine($"  {pair.Value,8:F1} ms  {Shorten(pair.Key)}");
 			}
@@ -221,7 +221,7 @@ public static class HitchAnalyzer
 	// Keep the first element (PlayerLoop / EditorLoop) and the last few, which carry the useful detail
 	private static string Shorten(string path)
 	{
-		var parts = path.Split('/');
+		string[] parts = path.Split('/');
 		return parts.Length <= 4 ? path : $"{parts[0]}/…/{string.Join("/", parts.Skip(parts.Length - 3))}";
 	}
 }

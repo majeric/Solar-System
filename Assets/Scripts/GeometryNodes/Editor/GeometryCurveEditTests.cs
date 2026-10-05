@@ -27,7 +27,10 @@ namespace GeometryNodes.Editor
 		private static GraphBuilder.NodeRef CurveEditPolyline(GraphBuilder b, bool cyclic, params Vector3[] corners)
 		{
 			var join = b.Node("Geometry/Join Geometry");
-			for (var i = 0; i < corners.Length; i++) b.Link(b.Node("Mesh/Points").Set("Position", corners[i]), "Points", join, "Geometry " + (i + 1));
+			for (var i = 0; i < corners.Length; i++)
+			{
+				b.Link(b.Node("Mesh/Points").Set("Position", corners[i]), "Points", join, "Geometry " + (i + 1));
+			}
 			return b.Node("Curve/Points to Curve").Set("Cyclic", cyclic).From(join, "Geometry", "Points");
 		}
 
@@ -36,7 +39,10 @@ namespace GeometryNodes.Editor
 		{
 			var join = b.Node("Geometry/Join Geometry");
 			var ports = new[] { "Position", "Tangent", "Normal" };
-			for (var i = 0; i < ports.Length; i++) b.Link(b.Node("Mesh/Points").From(sample, ports[i], "Position"), "Points", join, "Geometry " + (i + 1));
+			for (var i = 0; i < ports.Length; i++)
+			{
+				b.Link(b.Node("Mesh/Points").From(sample, ports[i], "Position"), "Points", join, "Geometry " + (i + 1));
+			}
 			return join;
 		}
 
@@ -80,7 +86,10 @@ namespace GeometryNodes.Editor
 			});
 			var p = r.Geometry.Points.Positions;
 			Assert.AreEqual(11, p.Count);
-			for (var i = 0; i < 11; i++) CurveEditNear(new Vector3(i, 0, 0), p[i], "point " + i);
+			for (var i = 0; i < 11; i++)
+			{
+				CurveEditNear(new Vector3(i, 0, 0), p[i], "point " + i);
+			}
 		}
 
 		[Test]
@@ -151,7 +160,10 @@ namespace GeometryNodes.Editor
 			var c = r.Geometry.Curves;
 			Assert.AreEqual(5, c.PointCount);
 			// Heading +X, the right-hand side is -Z
-			for (var i = 0; i < 5; i++) CurveEditNear(new Vector3(i * 2.5f, 0, -2), c.Positions[i], "point " + i);
+			for (var i = 0; i < 5; i++)
+			{
+				CurveEditNear(new Vector3(i * 2.5f, 0, -2), c.Positions[i], "point " + i);
+			}
 		}
 
 		[Test]
@@ -168,7 +180,10 @@ namespace GeometryNodes.Editor
 			CurveEditNear(new Vector3(1, 0, 3), c.Positions[1], "corner 1");
 			CurveEditNear(new Vector3(-3, 0, 3), c.Positions[2], "corner 2");
 			CurveEditNear(new Vector3(-3, 0, -1), c.Positions[3], "corner 3");
-			for (var i = 0; i < 4; i++) Assert.AreEqual(4f, Vector3.Distance(c.Positions[i], c.Positions[(i + 1) % 4]), 1e-4f, "side " + i);
+			for (var i = 0; i < 4; i++)
+			{
+				Assert.AreEqual(4f, Vector3.Distance(c.Positions[i], c.Positions[(i + 1) % 4]), 1e-4f, "side " + i);
+			}
 		}
 
 		[Test]
@@ -187,7 +202,10 @@ namespace GeometryNodes.Editor
 			CurveEditNear(new Vector3(m, 0, m), p[3], "the corner point moves in");
 			CurveEditNear(new Vector3(1, 0, 0), p[5], "arc ends 1 m along the second leg");
 			CurveEditNear(new Vector3(3, 0, 0), p[6], "end kept");
-			for (var i = 1; i <= 5; i++) Assert.AreEqual(1f, Vector3.Distance(p[i], new Vector3(1, 0, 1)), 1e-4f, "arc point " + i + " on the circle");
+			for (var i = 1; i <= 5; i++)
+			{
+				Assert.AreEqual(1f, Vector3.Distance(p[i], new Vector3(1, 0, 1)), 1e-4f, "arc point " + i + " on the circle");
+			}
 			foreach (var q in p)
 			{
 				Assert.IsTrue(q.x >= -1e-5f && q.x <= 3 + 1e-5f && q.z >= -1e-5f && q.z <= 3 + 1e-5f && Mathf.Abs(q.y) < 1e-5f, "inside the original bounds: " + q);
@@ -225,7 +243,10 @@ namespace GeometryNodes.Editor
 
 			var c = Trim("Length", 2, 5).Geometry.Curves;
 			Assert.AreEqual(4, c.PointCount, "2, 3, 4, 5");
-			for (var i = 0; i < 4; i++) CurveEditNear(new Vector3(2 + i, 0, 0), c.Positions[i], "point " + i);
+			for (var i = 0; i < 4; i++)
+			{
+				CurveEditNear(new Vector3(2 + i, 0, 0), c.Positions[i], "point " + i);
+			}
 			Assert.AreEqual(3f, c.Length(0), 1e-4f);
 			c = Trim("Factor", 0.25f, 0.75f).Geometry.Curves;
 			CurveEditNear(new Vector3(2.5f, 0, 0), c.Positions[0], "factor start");

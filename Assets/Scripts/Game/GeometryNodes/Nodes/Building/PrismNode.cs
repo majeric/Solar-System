@@ -46,12 +46,24 @@ namespace Heliopause.GeometryNodes
 				var poly = Mathf.Abs(inset) > 1e-5f ? BuildingOps.Inset(outline, inset) : outline;
 				var y0 = y + bottom;
 				var y1 = y0 + height;
-				if (bullnose) w.Rim(poly, y0, height, Mathf.Max(0, ctx.Float("Proud")), wall);
-				else w.Prism(poly, y0, y1, wall, top, under);
+				if (bullnose)
+				{
+					w.Rim(poly, y0, height, Mathf.Max(0, ctx.Float("Proud")), wall);
+				}
+				else
+				{
+					w.Prism(poly, y0, y1, wall, top, under);
+				}
 				var ring = new Vector3[poly.Count];
-				for (var i = 0; i < ring.Length; i++) ring[i] = new Vector3(poly[i].x, y1, poly[i].y);
+				for (var i = 0; i < ring.Length; i++)
+				{
+					ring[i] = new Vector3(poly[i].x, y1, poly[i].y);
+				}
 				outlines.AddSpline(ring, true);
-				if (topHeight == float.MinValue) topHeight = y1;
+				if (topHeight == float.MinValue)
+				{
+					topHeight = y1;
+				}
 			}
 
 			ctx.Set("Mesh", new Geometry { Mesh = w.Finish(null) });

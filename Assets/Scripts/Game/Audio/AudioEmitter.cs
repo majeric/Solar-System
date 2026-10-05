@@ -38,7 +38,7 @@ public class AudioEmitter : MonoBehaviour
 	public static AudioEmitter Create(GameObject host, AudioClip clip, SoundChannel channel = SoundChannel.Effects,
 		float volume = 1, float maxDistance = 50, Rigidbody solid = null)
 	{
-		var emitter = host.AddComponent<AudioEmitter>();
+		AudioEmitter emitter = host.AddComponent<AudioEmitter>();
 		emitter.clip = clip;
 		emitter.channel = channel;
 		emitter.volume = volume;
@@ -50,7 +50,7 @@ public class AudioEmitter : MonoBehaviour
 	private void Awake()
 	{
 		// On a child of its own, so an object can carry several, each with its own filter
-		var go = new GameObject("Sound");
+		GameObject go = new GameObject("Sound");
 		go.transform.SetParent(transform, false);
 		_source = go.AddComponent<AudioSource>();
 		_source.playOnAwake = false;
@@ -68,13 +68,19 @@ public class AudioEmitter : MonoBehaviour
 	{
 		_body = GetComponentInParent<Rigidbody>();
 		_started = true;
-		if (playOnEnable) Play();
+		if (playOnEnable)
+		{
+			Play();
+		}
 	}
 
 	private void OnEnable()
 	{
 		// The first time waits for Start, so Create can set the clip first
-		if (_started && playOnEnable) Play();
+		if (_started && playOnEnable)
+		{
+			Play();
+		}
 	}
 
 	private void OnDisable()
@@ -84,14 +90,23 @@ public class AudioEmitter : MonoBehaviour
 
 	public void Play()
 	{
-		if (!clip || !_source || !isActiveAndEnabled) return;
+		if (!clip || !_source || !isActiveAndEnabled)
+		{
+			return;
+		}
 		_source.clip = clip;
 		_source.pitch = pitch;
 		_source.maxDistance = Mathf.Max(0.5f, maxDistance);
 		_source.minDistance = _source.maxDistance / GameAudio.RolloffStart;
 		_source.Play();
-		if (GameConsole.Listening) GameConsole.Log("Loop", $"{clip.name}  (on {name}{(_source.loop ? ", looping" : "")})");
-		if (randomStart && clip.samples > 0) _source.timeSamples = Random.Range(0, clip.samples);
+		if (GameConsole.Listening)
+		{
+			GameConsole.Log("Loop", $"{clip.name}  (on {name}{(_source.loop ? ", looping" : "")})");
+		}
+		if (randomStart && clip.samples > 0)
+		{
+			_source.timeSamples = Random.Range(0, clip.samples);
+		}
 		_playing = true;
 
 		// Heard from the start as it should be, not faded up to it
@@ -103,21 +118,30 @@ public class AudioEmitter : MonoBehaviour
 	public void Stop()
 	{
 		_playing = false;
-		if (_source) _source.Stop();
+		if (_source)
+		{
+			_source.Stop();
+		}
 	}
 
 	private void Update()
 	{
-		if (!_playing || !_source) return;
-		if ((Time.frameCount + _offset) % evaluateEvery == 0) Evaluate();
+		if (!_playing || !_source)
+		{
+			return;
+		}
+		if ((Time.frameCount + _offset) % evaluateEvery == 0)
+		{
+			Evaluate();
+		}
 		_gain = Mathf.MoveTowards(_gain, _targetGain, Time.unscaledDeltaTime * GameAudio.GainRate);
 		Apply();
 	}
 
 	private void Evaluate()
 	{
-		var t = _source.transform;
-		var hearing = GameAudio.Hear(t.position, GameAudio.PhysicsPoint(t, _body), solid, _source.maxDistance);
+		Transform t = _source.transform;
+		Surroundings.Hearing hearing = GameAudio.Hear(t.position, GameAudio.PhysicsPoint(t, _body), solid, _source.maxDistance);
 		_targetGain = hearing.gain;
 		_cutoff = Mathf.Clamp(hearing.cutoff, 10, GameAudio.OpenCutoff);
 	}

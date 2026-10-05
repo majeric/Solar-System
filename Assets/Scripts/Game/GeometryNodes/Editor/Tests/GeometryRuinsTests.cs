@@ -1,7 +1,6 @@
 using NUnit.Framework;
 using UnityEngine;
 using GeometryNodes;
-using GeometryNodes.Editor;
 using static GeometryNodes.Editor.GeometryNodesTests;
 
 namespace Heliopause.GeometryNodes.Editor
@@ -12,8 +11,8 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			return Run(b =>
 			{
-				var ground = b.Node("Mesh/Grid").Set("Size X", 60f).Set("Size Y", 60f).Set("Vertices X", 7).Set("Vertices Y", 7);
-				var wall = b.Node("Town/Ruin Wall").From(ground, "Mesh", "Ground");
+				GraphBuilder.NodeRef ground = b.Node("Mesh/Grid").Set("Size X", 60f).Set("Size Y", 60f).Set("Vertices X", 7).Set("Vertices Y", 7);
+				GraphBuilder.NodeRef wall = b.Node("Town/Ruin Wall").From(ground, "Mesh", "Ground");
 				wall.From(curve == "circle" ? b.Node("Curve/Curve Circle").Set("Resolution", 12).Set("Radius", 3.4f) : b.Node("Curve/Curve From Points").Set("Points", curve), "Curve", "Curve");
 				set(wall);
 				b.Output(wall, "Mesh");
@@ -24,8 +23,14 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private static int MossedTops(MeshData m)
 		{
-			var tops = 0;
-			for (var f = 0; f < m.FaceCount; f++) if (m.FaceNormal(f).y > 0.5f) tops++;
+			int tops = 0;
+			for (int f = 0; f < m.FaceCount; f++)
+			{
+				if (m.FaceNormal(f).y > 0.5f)
+				{
+					tops++;
+				}
+			}
 			return tops;
 		}
 
@@ -33,20 +38,20 @@ namespace Heliopause.GeometryNodes.Editor
 		public void RuinWallsBreakInPiecesWanderingInHeight()
 		{
 			// 16 m of wall in 1.6 m pieces, none missing: ten closed blocks from 0.5 m under the ground
-			var whole = RuinWall("-8,0,0; 8,0,0", n => n.Set("Gap", 0f).Set("Max Height", 2f));
-			var m = whole.Geometry.Mesh;
+			GraphResult whole = RuinWall("-8,0,0; 8,0,0", n => n.Set("Gap", 0f).Set("Max Height", 2f));
+			MeshData m = whole.Geometry.Mesh;
 			Assert.AreEqual(10 * 6, m.FaceCount);
 			Assert.AreEqual(10, MossedTops(m));
-			var bounds = whole.Geometry.Bounds();
+			Bounds bounds = whole.Geometry.Bounds();
 			Assert.AreEqual(-0.5f, bounds.min.y, 1e-4f);
 			Assert.LessOrEqual(bounds.max.y, 2f + 1e-4f);
 			Assert.AreEqual(0.8f, bounds.size.z, 1e-3f, "0.8 m thick");
-			var welded = m.Clone();
+			MeshData welded = m.Clone();
 			MeshOps.MergeByDistance(welded, 1e-4f, null);
 			Assert.Greater(ModellingVolume(welded), 16 * 0.8f * (0.5f + 0.15f), "at least 0.15 m standing everywhere");
 
 			// All gaps: nothing standing, fallen blocks beside some
-			var gone = RuinWall("-8,0,0; 8,0,0", n => n.Set("Gap", 1f));
+			GraphResult gone = RuinWall("-8,0,0; 8,0,0", n => n.Set("Gap", 1f));
 			Assert.AreEqual(0, gone.Geometry.Count(Domain.Face));
 			Assert.Greater(((Geometry)gone.Outputs["Rubble"]).Points.Count, 0);
 		}
@@ -54,14 +59,17 @@ namespace Heliopause.GeometryNodes.Editor
 		[Test]
 		public void TowerStumpIsHighOnOneSideLowOnTheOtherWithADoor()
 		{
-			var r = RuinWall("circle", n => n.Setting("Break", "Tower").Set("Thickness", 0.9f).Set("Max Height", 7f).Set("Seed", 3));
-			var m = r.Geometry.Mesh;
+			GraphResult r = RuinWall("circle", n => n.Setting("Break", "Tower").Set("Thickness", 0.9f).Set("Max Height", 7f).Set("Seed", 3));
+			MeshData m = r.Geometry.Mesh;
 			Assert.AreEqual(11, MossedTops(m), "twelve sides, one left open for a doorway");
-			var high = float.MinValue;
-			var low = float.MaxValue;
-			for (var f = 0; f < m.FaceCount; f++)
+			float high = float.MinValue;
+			float low = float.MaxValue;
+			for (int f = 0; f < m.FaceCount; f++)
 			{
-				if (m.FaceNormal(f).y < 0.5f) continue;
+				if (m.FaceNormal(f).y < 0.5f)
+				{
+					continue;
+				}
 				high = Mathf.Max(high, m.FaceCentre(f).y);
 				low = Mathf.Min(low, m.FaceCentre(f).y);
 			}
@@ -74,7 +82,7 @@ namespace Heliopause.GeometryNodes.Editor
 		[Test]
 		public void RuinsExampleBuilds()
 		{
-			var r = Run(HeliopauseExampleGraphs.Ruins);
+			GraphResult r = Run(HeliopauseExampleGraphs.Ruins);
 			Assert.Greater(r.Geometry.Count(Domain.Face), 200);
 			Assert.Greater(r.Geometry.Count(Domain.Instance), 4);
 		}

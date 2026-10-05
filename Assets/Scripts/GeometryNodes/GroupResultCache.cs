@@ -49,19 +49,35 @@ namespace GeometryNodes
 		/// world and the code
 		public static string BaseKey(GeometryGraph graph, IDictionary<string, object> parameters, string place, Matrix4x4 localToWorld)
 		{
-			if (!On || graph == null) return null;
+			if (!On || graph == null)
+			{
+				return null;
+			}
+
 			var key = new StringBuilder();
 			key.Append(Code).Append('|').Append(WorldKey).Append('|').Append(place).Append('|');
-			for (var i = 0; i < 16; i++) key.Append(localToWorld[i].ToString("R")).Append(',');
+			for (var i = 0; i < 16; i++)
+			{
+				key.Append(localToWorld[i].ToString("R")).Append(',');
+			}
+
 			var print = OnMain(() => GraphPrint(graph));
-			if (print == null) return null;
+			if (print == null)
+			{
+				return null;
+			}
+
 			key.Append('|').Append(print);
 			var names = new List<string>(parameters.Keys);
 			names.Sort(StringComparer.Ordinal);
 			foreach (var name in names)
 			{
 				var value = Print(parameters[name], Full);
-				if (value == null) return null;
+				if (value == null)
+				{
+					return null;
+				}
+
 				key.Append('|').Append(name).Append('=').Append(value);
 			}
 
@@ -80,7 +96,11 @@ namespace GeometryNodes
 		public static Kept Load(string baseKey, string place, GraphContext scope)
 		{
 			var folder = PlaceFolder(place);
-			if (!Directory.Exists(folder)) return Miss();
+			if (!Directory.Exists(folder))
+			{
+				return Miss();
+			}
+
 			foreach (var file in Directory.GetFiles(folder, baseKey + "*.bin"))
 			{
 				try
@@ -96,14 +116,23 @@ namespace GeometryNodes
 						var print = r.ReadString();
 						var binding = GraphContext.Find(scope, name);
 						reads[name] = binding;
-						if (ContextPrint(binding, dependency) != print) matches = false;
+						if (ContextPrint(binding, dependency) != print)
+						{
+							matches = false;
+						}
 					}
 
-					if (!matches) continue;
+					if (!matches)
+					{
+						continue;
+					}
+
+					// ReSharper disable once AccessToDisposedClosure
 					var kept = new Kept { Reads = reads, Geometry = OnMain(() => GeometrySerializer.Read(r, TokenObject)) };
 					for (int i = 0, n = r.ReadInt32(); i < n; i++)
 					{
 						var name = r.ReadString();
+						// ReSharper disable once AccessToDisposedClosure
 						kept.Outputs[name] = r.ReadBoolean() ? OnMain(() => GeometrySerializer.Read(r, TokenObject)) : ReadValue(r);
 					}
 
@@ -139,8 +168,16 @@ namespace GeometryNodes
 					// part of its graph, and would never be set the same way around it
 					var names = new List<string>();
 					if (reads != null)
+					{
 						foreach (var kv in reads)
-							if (GraphContext.Encloses(scope, kv.Value)) names.Add(kv.Key);
+						{
+							if (GraphContext.Encloses(scope, kv.Value))
+							{
+								names.Add(kv.Key);
+							}
+						}
+					}
+
 					names.Sort(StringComparer.Ordinal);
 					w.Write(names.Count);
 					var context = new StringBuilder();
@@ -149,7 +186,11 @@ namespace GeometryNodes
 						var binding = reads[name];
 						var dependency = binding?.Dependency ?? Full;
 						var print = ContextPrint(binding, dependency);
-						if (print == null) return false;
+						if (print == null)
+						{
+							return false;
+						}
+
 						w.Write(name);
 						w.Write(dependency);
 						w.Write(print);
@@ -158,6 +199,7 @@ namespace GeometryNodes
 
 					OnMain(() =>
 					{
+						// ReSharper disable once AccessToDisposedClosure
 						GeometrySerializer.Write(w, geometry, ObjectToken);
 						return 0;
 					});
@@ -167,19 +209,31 @@ namespace GeometryNodes
 						w.Write(kv.Key);
 						w.Write(kv.Value is Geometry);
 						if (kv.Value is Geometry g)
+						{
 							OnMain(() =>
 							{
+								// ReSharper disable once AccessToDisposedClosure
 								GeometrySerializer.Write(w, g, ObjectToken);
 								return 0;
 							});
-						else if (!WriteValue(w, kv.Value)) return false;
+						}
+						else if (!WriteValue(w, kv.Value))
+						{
+							return false;
+						}
 					}
 
 					var folder = PlaceFolder(place);
 					Directory.CreateDirectory(folder);
 					var file = Path.Combine(folder, baseKey + "-" + Hash(context.ToString()).Substring(0, 12) + ".bin");
 					foreach (var old in Directory.GetFiles(folder, "*.bin"))
-						if (old != file) File.Delete(old);
+					{
+						if (old != file)
+						{
+							File.Delete(old);
+						}
+					}
+
 					w.Flush();
 					File.WriteAllBytes(file, stream.ToArray());
 				}
@@ -200,7 +254,11 @@ namespace GeometryNodes
 		/// A context binding's value by a dependency property ("unset" when nothing above sets it)
 		private static string ContextPrint(GraphContext binding, string dependency)
 		{
-			if (binding == null) return "unset";
+			if (binding == null)
+			{
+				return "unset";
+			}
+
 			return Print(binding.Value, dependency);
 		}
 
@@ -217,8 +275,16 @@ namespace GeometryNodes
 				case Geometry g:
 					lock (Prints)
 					{
-						if (!Prints.TryGetValue(g, out var byDependency)) Prints.Add(g, byDependency = new Dictionary<string, string>());
-						if (!byDependency.TryGetValue(dependency, out var print)) byDependency[dependency] = print = GeometryPrint(g, dependency);
+						if (!Prints.TryGetValue(g, out var byDependency))
+						{
+							Prints.Add(g, byDependency = new Dictionary<string, string>());
+						}
+
+						if (!byDependency.TryGetValue(dependency, out var print))
+						{
+							byDependency[dependency] = print = GeometryPrint(g, dependency);
+						}
+
 						return print;
 					}
 				case GeometryGraph graph:
@@ -251,7 +317,10 @@ namespace GeometryNodes
 					if (dependency == Bounds)
 					{
 						var b = g.Bounds();
-						foreach (var v in new[] { b.min, b.max }) Plan(w, v, true);
+						foreach (var v in new[] { b.min, b.max })
+						{
+							Plan(w, v, true);
+						}
 					}
 					else if (dependency == Footprint)
 					{
@@ -262,7 +331,10 @@ namespace GeometryNodes
 							for (var f = 0; f < m.FaceCount; f++)
 							{
 								w.Write(m.FaceSize[f]);
-								for (var i = 0; i < m.FaceSize[f]; i++) Plan(w, m.Positions[m.Corner(f, i)], false);
+								for (var i = 0; i < m.FaceSize[f]; i++)
+								{
+									Plan(w, m.Positions[m.Corner(f, i)], false);
+								}
 							}
 						}
 
@@ -274,7 +346,10 @@ namespace GeometryNodes
 							{
 								w.Write(c.SplineSize[s]);
 								w.Write(c.Cyclic[s]);
-								for (var i = 0; i < c.SplineSize[s]; i++) Plan(w, c.Point(s, i), false);
+								for (var i = 0; i < c.SplineSize[s]; i++)
+								{
+									Plan(w, c.Point(s, i), false);
+								}
 							}
 
 							var names = new List<string>(c.SplineAttrs.Names);
@@ -282,20 +357,35 @@ namespace GeometryNodes
 							foreach (var name in names)
 							{
 								w.Write(name);
-								foreach (var v in c.SplineAttrs.Get(name).Floats()) w.Write(Mathf.Round(v * 100));
+								foreach (var v in c.SplineAttrs.Get(name).Floats())
+								{
+									w.Write(Mathf.Round(v * 100));
+								}
 							}
 						}
 
 						if (g.Points != null)
-							foreach (var p in g.Points.Positions) Plan(w, p, false);
+						{
+							foreach (var p in g.Points.Positions)
+							{
+								Plan(w, p, false);
+							}
+						}
+
 						if (g.Instances != null)
-							foreach (var m in g.Instances.Transforms) Plan(w, m.GetColumn(3), false);
+						{
+							foreach (var m in g.Instances.Transforms)
+							{
+								Plan(w, m.GetColumn(3), false);
+							}
+						}
 					}
 					else
 					{
 						var token = ObjectToken;
 						OnMain(() =>
 						{
+							// ReSharper disable once AccessToDisposedClosure
 							GeometrySerializer.Write(w, g, token);
 							return 0;
 						});
@@ -313,7 +403,11 @@ namespace GeometryNodes
 		private static void Plan(BinaryWriter w, Vector3 v, bool withHeight)
 		{
 			w.Write(Mathf.RoundToInt(v.x * 100));
-			if (withHeight) w.Write(Mathf.RoundToInt(v.y * 100));
+			if (withHeight)
+			{
+				w.Write(Mathf.RoundToInt(v.y * 100));
+			}
+
 			w.Write(Mathf.RoundToInt(v.z * 100));
 		}
 
@@ -376,14 +470,21 @@ namespace GeometryNodes
 		{
 			var safe = new StringBuilder();
 			foreach (var ch in place ?? "")
+			{
 				safe.Append(char.IsLetterOrDigit(ch) || ch == ' ' || ch == '-' ? ch : '_');
+			}
+
 			return Path.Combine(Folder, safe.Length > 0 ? safe.ToString() : "_");
 		}
 
 		/// Unity's objects and the asset database belong to the main thread: hand the work there when off it
 		private static T OnMain<T>(Func<T> work)
 		{
-			if (MainThread.IsMain) return work();
+			if (MainThread.IsMain)
+			{
+				return work();
+			}
+
 			var result = default(T);
 			MainThread.Run(() => result = work());
 			return result;
@@ -395,7 +496,11 @@ namespace GeometryNodes
 		{
 			using var md5 = MD5.Create();
 			var sb = new StringBuilder();
-			foreach (var b in md5.ComputeHash(bytes)) sb.Append(b.ToString("x2"));
+			foreach (var b in md5.ComputeHash(bytes))
+			{
+				sb.Append(b.ToString("x2"));
+			}
+
 			return sb.ToString();
 		}
 	}

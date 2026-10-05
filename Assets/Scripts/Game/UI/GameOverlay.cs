@@ -31,7 +31,10 @@ public class GameOverlay : MonoBehaviour
 
 	private static void InstallInScene()
 	{
-		if (Instance || !FindFirstObjectByType<GameUI>()) return;
+		if (Instance || !FindFirstObjectByType<GameUI>())
+		{
+			return;
+		}
 		new GameObject("Game Overlay").AddComponent<GameOverlay>();
 	}
 
@@ -52,13 +55,19 @@ public class GameOverlay : MonoBehaviour
 
 	private void OnDestroy()
 	{
-		if (Instance == this) Instance = null;
+		if (Instance == this)
+		{
+			Instance = null;
+		}
 	}
 
 	/// Shows a prompt for a few seconds. "Press F to fly" is split into its key and action; anything else is shown whole
 	public void ShowPrompt(string text)
 	{
-		if (_prompt == null) return;
+		if (_prompt == null)
+		{
+			return;
+		}
 		var match = Regex.Match(text ?? "", @"^Press\s+(\S+)\s+to\s+(.+)$", RegexOptions.IgnoreCase);
 		if (match.Success)
 		{
@@ -83,7 +92,10 @@ public class GameOverlay : MonoBehaviour
 
 	private void Update()
 	{
-		if (_prompt == null) return;
+		if (_prompt == null)
+		{
+			return;
+		}
 		// Hidden under the menus (the world is paused behind them)
 		var shown = Time.unscaledTime < _promptUntil && Time.timeScale > 0 && !Hud.ScreenClear;
 		_prompt.EnableInClassList("go-prompt--shown", shown);

@@ -57,7 +57,7 @@ public class SpinHabitat : MonoBehaviour, IRotatingFrame
 	{
 		_body = GetComponent<CelestialBody>();
 		_rb = GetComponent<Rigidbody>();
-		foreach (var body in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+		foreach (CelestialBody body in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
 		{
 			if (body.bodyType == CelestialBody.BodyType.Sun)
 			{
@@ -69,7 +69,7 @@ public class SpinHabitat : MonoBehaviour, IRotatingFrame
 		_orbitNormal = transform.up;
 		if (_sun)
 		{
-			var normal = Vector3.Cross(transform.position - _sun.transform.position, _body.initialVelocity - _sun.initialVelocity);
+			Vector3 normal = Vector3.Cross(transform.position - _sun.transform.position, _body.initialVelocity - _sun.initialVelocity);
 			if (normal.sqrMagnitude > 0)
 			{
 				_orbitNormal = normal.normalized;
@@ -77,7 +77,7 @@ public class SpinHabitat : MonoBehaviour, IRotatingFrame
 		}
 
 		// Start in the steered orientation, so nothing jumps on the first step
-		var start = Orientation(transform.position, _sun ? _sun.transform.position : transform.position, out _axis);
+		Quaternion start = Orientation(transform.position, _sun ? _sun.transform.position : transform.position, out _axis);
 		transform.rotation = start;
 		_rb.rotation = start;
 		TargetRotation = start;
@@ -87,12 +87,12 @@ public class SpinHabitat : MonoBehaviour, IRotatingFrame
 	/// The station's orientation for the current spin angle: local up is the spin axis, leaning towards the sun
 	private Quaternion Orientation(Vector3 centre, Vector3 sunPosition, out Vector3 axis)
 	{
-		var toSun = Vector3.ProjectOnPlane(sunPosition - centre, _orbitNormal);
+		Vector3 toSun = Vector3.ProjectOnPlane(sunPosition - centre, _orbitNormal);
 		toSun = toSun.sqrMagnitude > 1e-6f ? toSun.normalized : Vector3.Cross(_orbitNormal, Vector3.right).normalized;
-		var tilt = sunTilt * Mathf.Deg2Rad;
+		float tilt = sunTilt * Mathf.Deg2Rad;
 		axis = (_orbitNormal * Mathf.Cos(tilt) + toSun * Mathf.Sin(tilt)).normalized;
-		var side = Vector3.Cross(_orbitNormal, toSun).normalized;
-		var steer = Quaternion.LookRotation(side, axis);
+		Vector3 side = Vector3.Cross(_orbitNormal, toSun).normalized;
+		Quaternion steer = Quaternion.LookRotation(side, axis);
 		return Quaternion.AngleAxis((float)(_angle * Mathf.Rad2Deg % 360.0), axis) * steer;
 	}
 
@@ -108,9 +108,9 @@ public class SpinHabitat : MonoBehaviour, IRotatingFrame
 
 	private void Start()
 	{
-		var list = new List<Rigidbody>();
-		var ship = FindAnyObjectByType<Ship>();
-		var player = FindAnyObjectByType<PlayerController>(FindObjectsInactive.Include);
+		List<Rigidbody> list = new List<Rigidbody>();
+		Ship ship = FindAnyObjectByType<Ship>();
+		PlayerController player = FindAnyObjectByType<PlayerController>(FindObjectsInactive.Include);
 		if (ship)
 		{
 			list.Add(ship.GetComponent<Rigidbody>());
@@ -128,7 +128,7 @@ public class SpinHabitat : MonoBehaviour, IRotatingFrame
 	public void AdvanceOnRails(double seconds)
 	{
 		_angle += AngularSpeed * seconds;
-		var next = Orientation(_rb.position, _sun ? _sun.Position : _rb.position, out _axis);
+		Quaternion next = Orientation(_rb.position, _sun ? _sun.Position : _rb.position, out _axis);
 		_rb.rotation = next;
 		transform.rotation = next;
 		TargetRotation = next;
@@ -136,30 +136,33 @@ public class SpinHabitat : MonoBehaviour, IRotatingFrame
 
 	private void FixedUpdate()
 	{
-		if (TimeWarp.OnRails) return;
+		if (TimeWarp.OnRails)
+		{
+			return;
+		}
 		// Spin, about an axis steered towards the sun. The angle is accumulated in double precision and the
 		// orientation rebuilt from it each step, so nothing drifts
 		_angle += AngularSpeed * Time.fixedDeltaTime;
-		var next = Orientation(_rb.position, _sun ? _sun.Position : _rb.position, out _axis);
+		Quaternion next = Orientation(_rb.position, _sun ? _sun.Position : _rb.position, out _axis);
 		_rb.MoveRotation(next);
 		TargetRotation = next;
 
 		// Angular velocity: the spin about the axis, plus the steering, which turns with the orbit round the sun
-		var steering = Vector3.zero;
+		Vector3 steering = Vector3.zero;
 		if (_sun)
 		{
-			var r = _rb.position - _sun.Position;
+			Vector3 r = _rb.position - _sun.Position;
 			steering = Vector3.Cross(r, _body.Velocity - _sun.Velocity) / r.sqrMagnitude;
 		}
 
 		_angularVelocity = _axis * AngularSpeed + steering;
 
 		// Co-rotating air
-		foreach (var rb in _passengers)
+		foreach (Rigidbody rb in _passengers)
 		{
 			if (rb && rb.gameObject.activeInHierarchy && !rb.isKinematic && InAir(rb.position))
 			{
-				var relative = rb.linearVelocity - VelocityAt(rb.position);
+				Vector3 relative = rb.linearVelocity - VelocityAt(rb.position);
 				rb.AddForce(-relative * airDrag, ForceMode.Acceleration);
 			}
 		}
@@ -170,7 +173,7 @@ public class SpinHabitat : MonoBehaviour, IRotatingFrame
 	/// Splits a point into its distance along the axis and its distance from the axis
 	private void Cylindrical(Vector3 point, out float axial, out Vector3 radial)
 	{
-		var local = point - Centre;
+		Vector3 local = point - Centre;
 		axial = Vector3.Dot(local, _axis);
 		radial = local - _axis * axial;
 	}
@@ -179,7 +182,7 @@ public class SpinHabitat : MonoBehaviour, IRotatingFrame
 	/// rendering and trail the physics pose by up to a step, which at orbital speed is metres
 	public Vector3 PhysicsPosition(Transform child)
 	{
-		var local = Quaternion.Inverse(transform.rotation) * (child.position - transform.position);
+		Vector3 local = Quaternion.Inverse(transform.rotation) * (child.position - transform.position);
 		return _rb.position + _rb.rotation * local;
 	}
 
@@ -213,8 +216,8 @@ public class SpinHabitat : MonoBehaviour, IRotatingFrame
 	/// Whether a point is in the air held between the ring's walls
 	public bool InAir(Vector3 point)
 	{
-		Cylindrical(point, out var axial, out var radial);
-		var r = radial.magnitude;
+		Cylindrical(point, out float axial, out Vector3 radial);
+		float r = radial.magnitude;
 		return Mathf.Abs(axial) < halfWidth && r > floorRadius - wallHeight && r < floorRadius + 5;
 	}
 
@@ -222,8 +225,8 @@ public class SpinHabitat : MonoBehaviour, IRotatingFrame
 	/// or a little above its walls
 	public bool TryGetUp(Vector3 point, out Vector3 up, out float height)
 	{
-		Cylindrical(point, out var axial, out var radial);
-		var r = radial.magnitude;
+		Cylindrical(point, out float axial, out Vector3 radial);
+		float r = radial.magnitude;
 		up = r > 1e-3f ? -radial / r : Vector3.zero;
 		height = floorRadius - r;
 		return Mathf.Abs(axial) < halfWidth && r > floorRadius - wallHeight - uprightMargin && r < floorRadius + 5;
@@ -232,7 +235,7 @@ public class SpinHabitat : MonoBehaviour, IRotatingFrame
 	/// The habitat whose ring a point is in (or just above), if any
 	public static SpinHabitat Containing(Vector3 point, out Vector3 up, out float height)
 	{
-		foreach (var habitat in habitats)
+		foreach (SpinHabitat habitat in habitats)
 		{
 			if (habitat.TryGetUp(point, out up, out height))
 			{

@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 
 namespace GeometryNodes
@@ -19,7 +18,10 @@ namespace GeometryNodes
 			var x = ctx.Field("X");
 			var y = ctx.Field("Y");
 			var z = ctx.Field("Z");
-			if (x.IsConstant && y.IsConstant && z.IsConstant) ctx.Set("Vector", new Vector3(x.Float(), y.Float(), z.Float()));
+			if (x.IsConstant && y.IsConstant && z.IsConstant)
+			{
+				ctx.Set("Vector", new Vector3(x.Float(), y.Float(), z.Float()));
+			}
 			else
 			{
 				ctx.Set("Vector", Field.Of(c =>
@@ -28,7 +30,10 @@ namespace GeometryNodes
 					var b = y.Floats(c);
 					var d = z.Floats(c);
 					var r = new Vector3[c.Count];
-					for (var i = 0; i < r.Length; i++) r[i] = new Vector3(a[i], b[i], d[i]);
+					for (var i = 0; i < r.Length; i++)
+					{
+						r[i] = new Vector3(a[i], b[i], d[i]);
+					}
 					return r;
 				}));
 			}

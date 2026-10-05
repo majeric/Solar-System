@@ -17,8 +17,8 @@ namespace GeometryNodes.Editor
 			{
 				var source = b.Node("Mesh/Cube").Set("Size", new Vector3(2, 3, 4)).Label("My cube");
 				var collider = b.Node("Geometry/Mesh Collider").Set("Convex", true).From(source, "Mesh", "Geometry");
-				var terrain = b.Node("Geometry/Terrain Collider").Set("Terrain Data", asset);
-				var capsule = b.Node("Geometry/Capsule Collider").Setting("Direction", "Z");
+				b.Node("Geometry/Terrain Collider").Set("Terrain Data", asset);
+				b.Node("Geometry/Capsule Collider").Setting("Direction", "Z");
 				b.Output(collider);
 				var text = GeometryGraphClipboard.Copy(b.Graph, b.Graph.nodes.Select(n => n.id));
 				Assert.IsTrue(GeometryGraphClipboard.CanPaste(text));

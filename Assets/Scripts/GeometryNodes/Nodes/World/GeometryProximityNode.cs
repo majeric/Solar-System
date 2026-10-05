@@ -71,16 +71,34 @@ namespace GeometryNodes
 			switch (element)
 			{
 				case "Points":
-					if (g.Mesh != null) p.AddPoints(g.Mesh.Positions);
-					if (g.Points != null) p.AddPoints(g.Points.Positions);
-					if (g.Curves != null) p.AddPoints(g.Curves.Positions);
+					if (g.Mesh != null)
+					{
+						p.AddPoints(g.Mesh.Positions);
+					}
+					if (g.Points != null)
+					{
+						p.AddPoints(g.Points.Positions);
+					}
+					if (g.Curves != null)
+					{
+						p.AddPoints(g.Curves.Positions);
+					}
 					break;
 				case "Edges":
-					if (g.Mesh != null) p.AddEdges(g.Mesh);
-					if (g.Curves != null) p.AddSegments(g.Curves);
+					if (g.Mesh != null)
+					{
+						p.AddEdges(g.Mesh);
+					}
+					if (g.Curves != null)
+					{
+						p.AddSegments(g.Curves);
+					}
 					break;
 				default:
-					if (g.Mesh != null) p.AddFaces(g.Mesh);
+					if (g.Mesh != null)
+					{
+						p.AddFaces(g.Mesh);
+					}
 					break;
 			}
 

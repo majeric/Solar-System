@@ -91,9 +91,12 @@ public class CatRescue : MonoBehaviour
 	/// A cat rescued by another player: gone from where it hid, asleep in the ship (nothing is sent back)
 	public static void RescueFromNetwork(string id)
 	{
-		if (_rescued.Contains(id) || Spots.All(s => s.id != id)) return;
-		var rescue = FindFirstObjectByType<CatRescue>();
-		if (rescue && rescue._wild.TryGetValue(id, out var cat) && cat)
+		if (_rescued.Contains(id) || Spots.All(s => s.id != id))
+		{
+			return;
+		}
+		CatRescue rescue = FindFirstObjectByType<CatRescue>();
+		if (rescue && rescue._wild.TryGetValue(id, out Transform cat) && cat)
 		{
 			rescue.Rescue(id, cat, false);
 			return;
@@ -102,7 +105,10 @@ public class CatRescue : MonoBehaviour
 		_rescued.Add(id);
 		PlayerPrefs.SetString(SaveKey, string.Join(",", _rescued));
 		PlayerPrefs.Save();
-		if (rescue) rescue.PutToBed(id);
+		if (rescue)
+		{
+			rescue.PutToBed(id);
+		}
 	}
 	public static int Rescued => _rescued.Count;
 	/// The last cat rescued, and when (for the HUD)
@@ -110,6 +116,8 @@ public class CatRescue : MonoBehaviour
 	public static float LastRescueTime { get; private set; } = -100;
 
 	private static readonly HashSet<string> _rescued = new();
+	/// Room for every hit a ray down through a whole planet could meet, reused so the searches don't allocate
+	private static readonly RaycastHit[] Hits = new RaycastHit[1024];
 	private readonly Dictionary<string, Transform> _wild = new();
 	private readonly List<Transform> _sleeping = new();
 	// Which cats are asleep in the ship (so the debug "all aboard" doesn't put one to bed twice)
@@ -122,52 +130,76 @@ public class CatRescue : MonoBehaviour
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 	private static void Install()
 	{
-		if (FindFirstObjectByType<Ship>() && !FindFirstObjectByType<CatRescue>()) new GameObject("Cat Rescue").AddComponent<CatRescue>();
+		if (FindFirstObjectByType<Ship>() && !FindFirstObjectByType<CatRescue>())
+		{
+			new GameObject("Cat Rescue").AddComponent<CatRescue>();
+		}
 	}
 
 	private IEnumerator Start()
 	{
 		_prefab = Resources.Load<GameObject>("Cat");
-		if (!_prefab) yield break;
+		if (!_prefab)
+		{
+			yield break;
+		}
 		_rescued.Clear();
-		foreach (var id in PlayerPrefs.GetString(SaveKey, "").Split(',').Where(id => id.Length > 0)) _rescued.Add(id);
+		foreach (string id in PlayerPrefs.GetString(SaveKey, "").Split(',').Where(id => id.Length > 0))
+		{
+			_rescued.Add(id);
+		}
 
 		// Let the planets build their terrain and the town its meshes, so there is something to stand on
 		yield return new WaitForSeconds(2);
 		_player = FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include);
 		_ship = FindFirstObjectByType<Ship>();
 
-		foreach (var spot in Spots.Where(spot => !_rescued.Contains(spot.id)))
+		foreach (Spot spot in Spots.Where(spot => !_rescued.Contains(spot.id)))
 		{
-			var cat = PlaceWild(spot);
-			if (cat) _wild[spot.id] = cat;
-			else Debug.LogWarning($"Cat Rescue: nowhere to stand at {spot.hint}");
+			Transform cat = PlaceWild(spot);
+			if (cat)
+			{
+				_wild[spot.id] = cat;
+			}
+			else
+			{
+				Debug.LogWarning($"Cat Rescue: nowhere to stand at {spot.hint}");
+			}
 		}
 
-		foreach (var spot in Spots.Where(spot => _rescued.Contains(spot.id))) PutToBed(spot.id);
+		foreach (Spot spot in Spots.Where(spot => _rescued.Contains(spot.id)))
+		{
+			PutToBed(spot.id);
+		}
 	}
 
 	private Transform PlaceWild(Spot spot)
 	{
-		var body = FindObjectsByType<CelestialBody>(FindObjectsSortMode.None).FirstOrDefault(b => b.bodyName == spot.body);
-		if (!body) return null;
+		CelestialBody body = FindObjectsByType<CelestialBody>(FindObjectsSortMode.None).FirstOrDefault(b => b.bodyName == spot.body);
+		if (!body)
+		{
+			return null;
+		}
 
 		Vector3 above, down, up;
-		var habitat = body.GetComponent<SpinHabitat>();
+		SpinHabitat habitat = body.GetComponent<SpinHabitat>();
 		if (spot.byShip && _ship)
 		{
 			// A few metres off the ship's right side, looking down onto whatever it stands on
-			var s = _ship.transform;
+			Transform s = _ship.transform;
 			up = s.up;
 			down = -up;
 			above = s.position + s.right * 7 + up * 10;
-			var ground = Physics.RaycastAll(above, down, 60).Where(h => !h.collider.isTrigger && !h.collider.transform.IsChildOf(s)).OrderBy(h => h.distance).FirstOrDefault();
-			var standOn = ground.collider ? ground.collider.GetComponentInParent<CelestialBody>() : null;
-			if (standOn) body = standOn;
+			RaycastHit ground = Hits.Take(Physics.RaycastNonAlloc(above, down, Hits, 60)).Where(h => !h.collider.isTrigger && !h.collider.transform.IsChildOf(s)).OrderBy(h => h.distance).FirstOrDefault();
+			CelestialBody standOn = ground.collider ? ground.collider.GetComponentInParent<CelestialBody>() : null;
+			if (standOn)
+			{
+				body = standOn;
+			}
 		}
 		else if (habitat)
 		{
-			var t = habitat.transform;
+			Transform t = habitat.transform;
 			above = t.TransformPoint(FairWeather.RingSpace.ToLocal(spot.s, spot.a, 150));
 			up = t.TransformDirection(FairWeather.RingSpace.Up(spot.s));
 			down = -up;
@@ -175,29 +207,38 @@ public class CatRescue : MonoBehaviour
 		else
 		{
 			// On a planet with an ocean (which is drawn, not solid), look round the spot for dry land
-			var t = body.transform;
-			var generator = body.GetComponentInChildren<CelestialBodyGenerator>();
-			var sea = generator && generator.body && generator.body.shading && generator.body.shading.hasOcean ? generator.GetOceanRadius() : 0;
-			var rng = new System.Random(spot.id.GetHashCode());
-			for (var attempt = 0; ; attempt++)
+			Transform t = body.transform;
+			CelestialBodyGenerator generator = body.GetComponentInChildren<CelestialBodyGenerator>();
+			float sea = generator && generator.body && generator.body.shading && generator.body.shading.hasOcean ? generator.GetOceanRadius() : 0;
+			System.Random rng = new System.Random(spot.id.GetHashCode());
+			for (int attempt = 0; ; attempt++)
 			{
-				var lat = spot.lat + (attempt == 0 ? 0 : (float)(rng.NextDouble() * 2 - 1) * 25);
-				var lon = spot.lon + (attempt == 0 ? 0 : (float)(rng.NextDouble() * 2 - 1) * 40);
-				var local = Quaternion.Euler(0, -lon, 0) * Quaternion.Euler(-lat, 0, 0) * Vector3.forward;
+				float lat = spot.lat + (attempt == 0 ? 0 : (float)(rng.NextDouble() * 2 - 1) * 25);
+				float lon = spot.lon + (attempt == 0 ? 0 : (float)(rng.NextDouble() * 2 - 1) * 40);
+				Vector3 local = Quaternion.Euler(0, -lon, 0) * Quaternion.Euler(-lat, 0, 0) * Vector3.forward;
 				up = t.TransformDirection(local).normalized;
 				above = t.position + up * body.radius * 1.6f;
 				down = -up;
-				if (sea <= 0 || attempt >= 40) break;
-				if (Physics.Raycast(above, down, out var probe, body.radius * 1.6f) && (probe.point - t.position).magnitude > sea + 0.5f) break;
+				if (sea <= 0 || attempt >= 40)
+				{
+					break;
+				}
+				if (Physics.Raycast(above, down, out RaycastHit probe, body.radius * 1.6f) && (probe.point - t.position).magnitude > sea + 0.5f)
+				{
+					break;
+				}
 			}
 		}
 
 		// The first surface looking down from above, ignoring the astronaut, the ship and anything loose
-		var hits = Physics.RaycastAll(above, down, body.radius * 1.6f + 400).OrderBy(h => h.distance);
-		foreach (var hit in hits)
+		IOrderedEnumerable<RaycastHit> hits = Hits.Take(Physics.RaycastNonAlloc(above, down, Hits, body.radius * 1.6f + 400)).OrderBy(h => h.distance);
+		foreach (RaycastHit hit in hits)
 		{
-			if (hit.collider.isTrigger || hit.rigidbody && hit.rigidbody != body.GetComponent<Rigidbody>()) continue;
-			var cat = Instantiate(_prefab, hit.point, Quaternion.LookRotation(Vector3.ProjectOnPlane(Random.onUnitSphere, up), up), body.transform);
+			if (hit.collider.isTrigger || hit.rigidbody && hit.rigidbody != body.GetComponent<Rigidbody>())
+			{
+				continue;
+			}
+			GameObject cat = Instantiate(_prefab, hit.point, Quaternion.LookRotation(Vector3.ProjectOnPlane(Random.onUnitSphere, up), up), body.transform);
 			cat.name = "Cat (" + spot.hint + ")";
 			cat.transform.localScale = Vector3.one * Scale / body.transform.lossyScale.x;
 			cat.AddComponent<CatVoice>();
@@ -212,15 +253,24 @@ public class CatRescue : MonoBehaviour
 	/// failing those the old ship's spots along the walls
 	private void PutToBed(string id)
 	{
-		if (!_ship || !_bedded.Add(id)) return;
+		if (!_ship || !_bedded.Add(id))
+		{
+			return;
+		}
 		_beds ??= _ship.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith("Bed_")).OrderBy(t => t.name).ToArray();
 		GameObject cat;
 		if (_beds.Length > 0)
 		{
 			// Twelve beds in the model for thirteen cats: the last one gets a bed of its own on the port shelf
-			if (_sleeping.Count == _beds.Length && _beds.Length >= 2 && Total > _beds.Length) _beds = _beds.Append(ExtraBed(_beds[0], _beds[1])).ToArray();
-			if (_sleeping.Count >= _beds.Length) return;
-			var bed = _beds[_sleeping.Count];
+			if (_sleeping.Count == _beds.Length && _beds.Length >= 2 && Total > _beds.Length)
+			{
+				_beds = _beds.Append(ExtraBed(_beds[0], _beds[1])).ToArray();
+			}
+			if (_sleeping.Count >= _beds.Length)
+			{
+				return;
+			}
+			Transform bed = _beds[_sleeping.Count];
 			cat = Instantiate(_prefab, bed);
 			cat.transform.position = bed.position + _ship.transform.up * BedLift;
 			// The model's empties keep Blender's axes (Z up, -Y the way they face), so the cat is turned to match
@@ -229,8 +279,11 @@ public class CatRescue : MonoBehaviour
 		}
 		else
 		{
-			if (_sleeping.Count >= Beds.Length) return;
-			var (position, yaw) = Beds[_sleeping.Count];
+			if (_sleeping.Count >= Beds.Length)
+			{
+				return;
+			}
+			(Vector3 position, float yaw) = Beds[_sleeping.Count];
 			cat = Instantiate(_prefab, _ship.transform);
 			cat.transform.localPosition = position;
 			cat.transform.localRotation = Quaternion.Euler(0, yaw + Random.Range(-15f, 15f), 0);
@@ -238,8 +291,11 @@ public class CatRescue : MonoBehaviour
 		}
 
 		cat.name = "Sleeping Cat";
-		var animator = cat.GetComponentInChildren<Animator>();
-		if (animator) animator.Play("Sleep", 0, Random.value);
+		Animator animator = cat.GetComponentInChildren<Animator>();
+		if (animator)
+		{
+			animator.Play("Sleep", 0, Random.value);
+		}
 		cat.AddComponent<CatVoice>().asleep = true;
 		CatCoat.Apply(cat, id);
 		_sleeping.Add(cat.transform);
@@ -249,7 +305,7 @@ public class CatRescue : MonoBehaviour
 	/// facing the way the second does
 	private static Transform ExtraBed(Transform a, Transform b)
 	{
-		var bed = new GameObject("Bed_12 (between Bed_00 and Bed_01)").transform;
+		Transform bed = new GameObject("Bed_12 (between Bed_00 and Bed_01)").transform;
 		bed.SetParent(a.parent, false);
 		bed.localPosition = (a.localPosition + b.localPosition) / 2;
 		bed.localRotation = b.localRotation;
@@ -262,19 +318,25 @@ public class CatRescue : MonoBehaviour
 	/// planet a cat's direction moves and the search goes on. Heard only by the one at the telescope
 	private void ListenThroughTelescope()
 	{
-		if (!_hud) _hud = FindFirstObjectByType<Hud>();
-		var cam = Camera.main;
+		if (!_hud)
+		{
+			_hud = FindFirstObjectByType<Hud>();
+		}
+		Camera cam = Camera.main;
 		if (!_hud || !_hud.TelescopeRaised || !cam || _wild.Count == 0)
 		{
 			_scopeArmed = true;
 			return;
 		}
 
-		var cone = cam.fieldOfView * 0.5f * ScopeCone;
-		var nearest = float.MaxValue;
-		foreach (var cat in _wild.Values)
+		float cone = cam.fieldOfView * 0.5f * ScopeCone;
+		float nearest = float.MaxValue;
+		foreach (Transform cat in _wild.Values)
 		{
-			if (cat) nearest = Mathf.Min(nearest, Vector3.Angle(cam.transform.forward, cat.position - cam.transform.position));
+			if (cat)
+			{
+				nearest = Mathf.Min(nearest, Vector3.Angle(cam.transform.forward, cat.position - cam.transform.position));
+			}
 		}
 
 		if (_scopeArmed && nearest < cone)
@@ -292,29 +354,32 @@ public class CatRescue : MonoBehaviour
 	/// astronaut in front of the nearest hidden cat, facing it, moving with the ground there; again, the next nearest
 	private void DebugVisitNearestCat()
 	{
-		if (!DebugTools.Enabled || !Input.GetKeyDown(KeyCode.C) || !(Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))) return;
+		if (!DebugTools.Enabled || !Input.GetKeyDown(KeyCode.C) || !(Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)))
+		{
+			return;
+		}
 		if (!_player || !_player.gameObject.activeInHierarchy)
 		{
 			GameUI.DisplayInteractionInfo("Stand up first (Shift+C: to the nearest cat)");
 			return;
 		}
 
-		var from = _player.Rigidbody.position;
-		var cats = _wild.Where(c => c.Value).OrderBy(c => (c.Value.position - from).sqrMagnitude).ToList();
+		Vector3 from = _player.Rigidbody.position;
+		List<KeyValuePair<string, Transform>> cats = _wild.Where(c => c.Value).OrderBy(c => (c.Value.position - from).sqrMagnitude).ToList();
 		// Already beside the nearest: the next one
-		var visit = cats.FirstOrDefault(c => (c.Value.position - from).magnitude > VisitDistance * 2);
+		KeyValuePair<string, Transform> visit = cats.FirstOrDefault(c => (c.Value.position - from).magnitude > VisitDistance * 2);
 		if (!visit.Value)
 		{
 			GameUI.DisplayInteractionInfo(cats.Count == 0 ? "No hidden cats left" : "No other hidden cat");
 			return;
 		}
 
-		var cat = visit.Value;
-		var up = cat.up;
-		var at = cat.position + Vector3.ProjectOnPlane(cat.forward, up).normalized * VisitDistance + up * 1.2f;
-		var habitat = SpinHabitat.Containing(at, out _, out _);
-		var ground = habitat ? habitat.VelocityAt(at) : Ship.NearestSurface(at, out _) is { } body ? body.VelocityAt(at) : Vector3.zero;
-		var facing = Quaternion.LookRotation(Vector3.ProjectOnPlane(cat.position - at, up), up);
+		Transform cat = visit.Value;
+		Vector3 up = cat.up;
+		Vector3 at = cat.position + Vector3.ProjectOnPlane(cat.forward, up).normalized * VisitDistance + up * 1.2f;
+		SpinHabitat habitat = SpinHabitat.Containing(at, out _, out _);
+		Vector3 ground = habitat ? habitat.VelocityAt(at) : Ship.NearestSurface(at, out _) is { } body ? body.VelocityAt(at) : Vector3.zero;
+		Quaternion facing = Quaternion.LookRotation(Vector3.ProjectOnPlane(cat.position - at, up), up);
 		_player.transform.SetPositionAndRotation(at, facing);
 		_player.Rigidbody.position = at;
 		_player.Rigidbody.rotation = facing;
@@ -329,28 +394,40 @@ public class CatRescue : MonoBehaviour
 	/// there now: the first surface from above, as when it was placed (a roof stays a roof)
 	private void RegroundNearbyCats()
 	{
-		if (Time.time < _nextReground || !_player) return;
-		_nextReground = Time.time + 1;
-		var from = _player.transform.position;
-		foreach (var cat in _wild.Values)
+		if (Time.time < _nextReground || !_player)
 		{
-			if (!cat || !cat.parent || (cat.position - from).sqrMagnitude > RegroundReach * RegroundReach) continue;
+			return;
+		}
+		_nextReground = Time.time + 1;
+		Vector3 from = _player.transform.position;
+		foreach (Transform cat in _wild.Values)
+		{
+			if (!cat || !cat.parent || (cat.position - from).sqrMagnitude > RegroundReach * RegroundReach)
+			{
+				continue;
+			}
 			// In the body's physics pose, where its colliders are: the drawn ring is interpolated between physics steps,
 			// metres from its colliders at the floor's speed, and a cat put on the physics ground in drawn space jumped
 			// about every second (Majeric, 2026-10-03: "cat is teleporting")
-			var parent = cat.parent;
-			var body = parent.GetComponent<Rigidbody>();
-			var scale = parent.lossyScale.x;
-			var pose = body ? body.rotation : parent.rotation;
-			var origin = body ? body.position : parent.position;
-			var at = origin + pose * (cat.localPosition * scale);
-			var up = pose * (cat.localRotation * Vector3.up);
-			foreach (var hit in Physics.RaycastAll(at + up * 60, -up, 120, ~0, QueryTriggerInteraction.Ignore).OrderBy(h => h.distance))
+			Transform parent = cat.parent;
+			Rigidbody body = parent.GetComponent<Rigidbody>();
+			float scale = parent.lossyScale.x;
+			Quaternion pose = body ? body.rotation : parent.rotation;
+			Vector3 origin = body ? body.position : parent.position;
+			Vector3 at = origin + pose * (cat.localPosition * scale);
+			Vector3 up = pose * (cat.localRotation * Vector3.up);
+			foreach (RaycastHit hit in Hits.Take(Physics.RaycastNonAlloc(at + up * 60, -up, Hits, 120, ~0, QueryTriggerInteraction.Ignore)).OrderBy(h => h.distance))
 			{
 				// Not the astronaut, the ship or anything loose
-				if (hit.rigidbody && hit.rigidbody != body) continue;
-				var local = Quaternion.Inverse(pose) * (hit.point - origin) / scale;
-				if ((local - cat.localPosition).sqrMagnitude * scale * scale > 0.0004f) cat.localPosition = local;
+				if (hit.rigidbody && hit.rigidbody != body)
+				{
+					continue;
+				}
+				Vector3 local = Quaternion.Inverse(pose) * (hit.point - origin) / scale;
+				if ((local - cat.localPosition).sqrMagnitude * scale * scale > 0.0004f)
+				{
+					cat.localPosition = local;
+				}
 				break;
 			}
 		}
@@ -361,11 +438,20 @@ public class CatRescue : MonoBehaviour
 		RegroundNearbyCats();
 		DebugVisitNearestCat();
 		ListenThroughTelescope();
-		var aimed = AimedCat();
-		if (aimed.cat && !_prompting) GameUI.DisplayInteractionInfo("Click to pick up the cat");
-		if (!aimed.cat && _prompting) GameUI.CancelInteractionDisplay();
+		(string id, Transform cat) aimed = AimedCat();
+		if (aimed.cat && !_prompting)
+		{
+			GameUI.DisplayInteractionInfo("Click to pick up the cat");
+		}
+		if (!aimed.cat && _prompting)
+		{
+			GameUI.CancelInteractionDisplay();
+		}
 		_prompting = aimed.cat;
-		if (!aimed.cat || !Input.GetMouseButtonDown(0)) return;
+		if (!aimed.cat || !Input.GetMouseButtonDown(0))
+		{
+			return;
+		}
 		GameUI.CancelInteractionDisplay();
 		_prompting = false;
 		Rescue(aimed.id, aimed.cat);
@@ -374,16 +460,25 @@ public class CatRescue : MonoBehaviour
 	/// The wild cat within reach nearest the middle of the view, if one is close enough to it
 	private (string id, Transform cat) AimedCat()
 	{
-		if (!_player || !_player.gameObject.activeInHierarchy || _wild.Count == 0 || !_player.Camera) return (null, null);
-		var eye = _player.Camera.transform;
-		(string id, Transform cat) best = (null, null);
-		var bestAngle = AimAngle;
-		foreach (var (id, cat) in _wild)
+		if (!_player || !_player.gameObject.activeInHierarchy || _wild.Count == 0 || !_player.Camera)
 		{
-			if (!cat) continue;
-			var to = cat.position - eye.position;
-			if (to.sqrMagnitude > RescueDistance * RescueDistance) continue;
-			var angle = Vector3.Angle(eye.forward, to);
+			return (null, null);
+		}
+		Transform eye = _player.Camera.transform;
+		(string id, Transform cat) best = (null, null);
+		float bestAngle = AimAngle;
+		foreach ((string id, Transform cat) in _wild)
+		{
+			if (!cat)
+			{
+				continue;
+			}
+			Vector3 to = cat.position - eye.position;
+			if (to.sqrMagnitude > RescueDistance * RescueDistance)
+			{
+				continue;
+			}
+			float angle = Vector3.Angle(eye.forward, to);
 			if (angle < bestAngle)
 			{
 				bestAngle = angle;
@@ -405,16 +500,25 @@ public class CatRescue : MonoBehaviour
 		LastRescue = Spots.First(s => s.id == id).hint;
 		LastRescueTime = Time.time;
 		PutToBed(id);
-		if (here) CatRescued?.Invoke(id);
+		if (here)
+		{
+			CatRescued?.Invoke(id);
+		}
 	}
 
 	/// For debugging (Majeric, 2026-10-03): every cat asleep in the ship at once, to check where each one lies. They
 	/// aren't counted rescued (nothing is saved); the wild ones stay where they hide
 	public static int DebugAllAboard()
 	{
-		var rescue = FindFirstObjectByType<CatRescue>();
-		if (!rescue || !rescue._prefab) return 0;
-		foreach (var spot in Spots) rescue.PutToBed(spot.id);
+		CatRescue rescue = FindFirstObjectByType<CatRescue>();
+		if (!rescue || !rescue._prefab)
+		{
+			return 0;
+		}
+		foreach (Spot spot in Spots)
+		{
+			rescue.PutToBed(spot.id);
+		}
 		return rescue._sleeping.Count;
 	}
 

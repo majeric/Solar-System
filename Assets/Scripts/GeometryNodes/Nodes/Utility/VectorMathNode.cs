@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 
 namespace GeometryNodes
@@ -52,7 +51,7 @@ namespace GeometryNodes
 				case "Ceil": v = Field.MapVec(a, x => new Vector3(Mathf.Ceil(x.x), Mathf.Ceil(x.y), Mathf.Ceil(x.z))); break;
 				case "Fraction": v = Field.MapVec(a, x => x - new Vector3(Mathf.Floor(x.x), Mathf.Floor(x.y), Mathf.Floor(x.z))); break;
 				case "Modulo": v = Field.MapVec(a, b, (x, y) => new Vector3(y.x != 0 ? x.x % y.x : 0, y.y != 0 ? x.y % y.y : 0, y.z != 0 ? x.z % y.z : 0)); break;
-				case "Wrap": v = Field.MapVec(Field.MapVec(a, b, (x, y) => x - y), c, (x, y) => x); break;
+				case "Wrap": v = Field.MapVec(Field.MapVec(a, b, (x, y) => x - y), c, (x, _) => x); break;
 				case "Snap": v = Field.MapVec(a, b, (x, y) => new Vector3(y.x != 0 ? Mathf.Floor(x.x / y.x) * y.x : x.x, y.y != 0 ? Mathf.Floor(x.y / y.y) * y.y : x.y, y.z != 0 ? Mathf.Floor(x.z / y.z) * y.z : x.z)); break;
 				case "Sine": v = Field.MapVec(a, x => new Vector3(Mathf.Sin(x.x), Mathf.Sin(x.y), Mathf.Sin(x.z))); break;
 				case "Cosine": v = Field.MapVec(a, x => new Vector3(Mathf.Cos(x.x), Mathf.Cos(x.y), Mathf.Cos(x.z))); break;

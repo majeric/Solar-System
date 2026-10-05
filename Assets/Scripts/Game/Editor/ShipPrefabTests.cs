@@ -1,6 +1,3 @@
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -17,13 +14,16 @@ public class ShipPrefabTests
 		[Test]
 		public void ShipPrefabIrisOpensAndLadderComesDown()
 		{
-			if (!System.IO.File.Exists(GeometryShipBuilder.PrefabPath)) Assert.Inconclusive("Tools/Ship/Build Geometry Nodes ship prefab hasn't run");
-			var root = PrefabUtility.LoadPrefabContents(GeometryShipBuilder.PrefabPath);
+			if (!System.IO.File.Exists(GeometryShipBuilder.PrefabPath))
+			{
+				Assert.Inconclusive("Tools/Ship/Build Geometry Nodes ship prefab hasn't run");
+			}
+			GameObject root = PrefabUtility.LoadPrefabContents(GeometryShipBuilder.PrefabPath);
 			try
 			{
-				var r = root.GetComponentInChildren<GeometryGraphRenderer>(true);
-				var door = root.GetComponentInChildren<IrisDoor>(true);
-				var ladder = root.GetComponentInChildren<Ladder>(true);
+				GeometryGraphRenderer r = root.GetComponentInChildren<GeometryGraphRenderer>(true);
+				IrisDoor door = root.GetComponentInChildren<IrisDoor>(true);
+				Ladder ladder = root.GetComponentInChildren<Ladder>(true);
 				Assert.IsNotNull(door, "the iris door");
 				Assert.AreSame(r, door.graph, "the door drives the graph");
 				Assert.AreSame(r, ladder.graph, "the ladder drives the graph");
@@ -31,17 +31,24 @@ public class ShipPrefabTests
 				CollectionAssert.IsSubsetOf(new[] { "Iris Open", "Ladder Down" }, r.savedLive, "baked with the door and ladder live");
 				r.keepBakeWhenStale = true;
 
-				var centre = door.transform.position;
-				var axis = door.transform.forward;
+				Vector3 centre = door.transform.position;
+				Vector3 axis = door.transform.forward;
 				float Nearest()
 				{
-					var nearest = float.MaxValue;
-					foreach (var piece in r.savedPieces)
-					foreach (var mf in piece.transform.GetComponentsInChildren<MeshFilter>(true))
-					foreach (var v in mf.sharedMesh.vertices)
+					float nearest = float.MaxValue;
+					foreach (GeometryGraphRenderer.SavedPiece piece in r.savedPieces)
 					{
-						var w = mf.transform.TransformPoint(v);
-						if (Mathf.Abs(Vector3.Dot(w - centre, axis)) < 0.5f) nearest = Mathf.Min(nearest, Vector3.ProjectOnPlane(w - centre, axis).magnitude);
+						foreach (MeshFilter mf in piece.transform.GetComponentsInChildren<MeshFilter>(true))
+					{
+						foreach (Vector3 v in mf.sharedMesh.vertices)
+					{
+						Vector3 w = mf.transform.TransformPoint(v);
+						if (Mathf.Abs(Vector3.Dot(w - centre, axis)) < 0.5f)
+						{
+							nearest = Mathf.Min(nearest, Vector3.ProjectOnPlane(w - centre, axis).magnitude);
+						}
+					}
+					}
 					}
 
 					return nearest;
@@ -49,17 +56,21 @@ public class ShipPrefabTests
 
 				float Lowest()
 				{
-					var low = float.MaxValue;
-					foreach (var piece in r.savedPieces)
-					foreach (var mf in piece.transform.GetComponentsInChildren<MeshFilter>(true))
+					float low = float.MaxValue;
+					foreach (GeometryGraphRenderer.SavedPiece piece in r.savedPieces)
+					{
+						foreach (MeshFilter mf in piece.transform.GetComponentsInChildren<MeshFilter>(true))
+					{
 						low = Mathf.Min(low, root.transform.InverseTransformPoint(mf.transform.TransformPoint(mf.sharedMesh.bounds.min)).y);
+					}
+					}
 					return low;
 				}
 
 				r.SetLive("Ladder Down", 0f);
 				r.SetLive("Iris Open", 0f);
 				Assert.Less(Nearest(), 0.3f, "shut, the blades meet in the middle");
-				var stowed = Lowest();
+				float stowed = Lowest();
 				r.SetLive("Iris Open", 1f);
 				Assert.Greater(Nearest(), 1f, "open, the blades clear a metre round the middle");
 				r.SetLive("Ladder Down", 1f);

@@ -16,13 +16,13 @@ public class StarDome : MonoBehaviour
 		//var sw = System.Diagnostics.Stopwatch.StartNew ();
 		if (cam)
 		{
-			var starDst = (CameraSplit.Active ? CameraSplit.FarDistance : cam.farClipPlane) - radiusMinMax.y;
-			var scale = starDst / calibrationDst;
+			float starDst = (CameraSplit.Active ? CameraSplit.FarDistance : cam.farClipPlane) - radiusMinMax.y;
+			float scale = starDst / calibrationDst;
 
-			for (var i = 0; i < count; i++)
+			for (int i = 0; i < count; i++)
 			{
-				var star = Instantiate(starPrefab, Random.onUnitSphere * starDst, Quaternion.identity, transform);
-				var t = SmallestRandomValue(6);
+				MeshRenderer star = Instantiate(starPrefab, Random.onUnitSphere * starDst, Quaternion.identity, transform);
+				float t = SmallestRandomValue(6);
 				star.transform.localScale = Vector3.one * Mathf.Lerp(radiusMinMax.x, radiusMinMax.y, t) * scale;
 				star.material.color = Color.Lerp(Color.black, star.material.color, Mathf.Lerp(brightnessMinMax.x, brightnessMinMax.y, t));
 			}
@@ -33,7 +33,7 @@ public class StarDome : MonoBehaviour
 	private float SmallestRandomValue(int iterations)
 	{
 		float r = 1;
-		for (var i = 0; i < iterations; i++)
+		for (int i = 0; i < iterations; i++)
 		{
 			r = Mathf.Min(r, Random.value);
 		}

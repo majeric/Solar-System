@@ -98,14 +98,20 @@ namespace Heliopause.GeometryNodes
 				var normal = Normal(x);
 				var along = new Vector2(normal.y, -normal.x);
 				var fin = new List<Vector2> { c - along * half - normal * reach, c + along * half - normal * reach, c + along * half + normal * reach, c - along * half + normal * reach };
-				if (BuildingOps.SignedArea(fin) < 0) fin.Reverse();
+				if (BuildingOps.SignedArea(fin) < 0)
+				{
+					fin.Reverse();
+				}
 				w.Prism(fin, y0, y0 + floors[u] * floorHeight + ctx.Float("Fin Above"), finColour, finColour);
 			}
 
 			var outline = new CurveData();
 			var band = BuildingOps.Band(hx, depth, sag, Mathf.Max(2, units * n));
 			var ring = new Vector3[band.Count];
-			for (var i = 0; i < ring.Length; i++) ring[i] = Vec(band[i], y0);
+			for (var i = 0; i < ring.Length; i++)
+			{
+				ring[i] = Vec(band[i], y0);
+			}
 			outline.AddSpline(ring, true);
 
 			ctx.Set("Units", new Geometry { Mesh = plan });

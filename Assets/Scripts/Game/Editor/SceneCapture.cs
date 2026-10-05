@@ -6,35 +6,55 @@ using UnityEngine;
 /// looks on the sun or a planet without flying there.
 public static class SceneCapture
 {
+	private static readonly int CameraSplitId = Shader.PropertyToID("_CameraSplit");
+
 	/// bodyName "Sun" finds the sun whatever it's called; distance is in the body's radii from its centre; angle turns
 	/// the viewpoint round the body from the side facing the camera's current position; elevation lifts it towards
 	/// the body's own north (its spin axis), in degrees
 	public static string CaptureBody(string bodyName, float distance, float angle, string path, float fov = 50,
 		int width = 1600, int height = 900, float elevation = 0, bool singleCamera = false)
 	{
-		if (!Application.isPlaying) return "Enter play mode first";
+		if (!Application.isPlaying)
+		{
+			return "Enter play mode first";
+		}
 		var main = Camera.main;
 		CelestialBody body = null;
 		foreach (var b in Object.FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
 		{
-			if (bodyName == "Sun" ? b.bodyType == CelestialBody.BodyType.Sun : b.bodyName == bodyName) body = b;
+			if (bodyName == "Sun" ? b.bodyType == CelestialBody.BodyType.Sun : b.bodyName == bodyName)
+			{
+				body = b;
+			}
 		}
 
-		if (!body || !main) return "No such body, or no main camera";
+		if (!body || !main)
+		{
+			return "No such body, or no main camera";
+		}
 
 		var copy = Object.Instantiate(main.gameObject);
 		try
 		{
-			foreach (var listener in copy.GetComponentsInChildren<AudioListener>()) listener.enabled = false;
+			foreach (var listener in copy.GetComponentsInChildren<AudioListener>())
+			{
+				listener.enabled = false;
+			}
 			foreach (var behaviour in copy.GetComponentsInChildren<MonoBehaviour>())
 			{
 				// Keep the image effects; drop anything that would move the camera
-				if (behaviour.GetType().Namespace == null && behaviour.GetType().Name.Contains("Controller")) behaviour.enabled = false;
+				if (behaviour.GetType().Namespace == null && behaviour.GetType().Name.Contains("Controller"))
+				{
+					behaviour.enabled = false;
+				}
 			}
 
 			var centre = body.transform.position;
 			var from = (main.transform.position - centre).normalized;
-			if (from.sqrMagnitude < 0.5f) from = Vector3.forward;
+			if (from.sqrMagnitude < 0.5f)
+			{
+				from = Vector3.forward;
+			}
 			from = Quaternion.AngleAxis(angle, Vector3.up) * from;
 			var north = body.transform.up;
 			var level = Vector3.ProjectOnPlane(from, north);
@@ -59,14 +79,17 @@ public static class SceneCapture
 				split = null;
 				camera.farClipPlane = CameraSplit.FarDistance;
 				camera.clearFlags = CameraClearFlags.SolidColor;
-				Shader.SetGlobalFloat("_CameraSplit", 0);
+				Shader.SetGlobalFloat(CameraSplitId, 0);
 			}
 
 			if (split)
 			{
 				split.RenderInto(texture);
 			}
-			else camera.Render();
+			else
+			{
+				camera.Render();
+			}
 			RenderTexture.active = texture;
 			var image = new Texture2D(width, height, TextureFormat.RGB24, false);
 			image.ReadPixels(new Rect(0, 0, width, height), 0, 0);
@@ -78,7 +101,10 @@ public static class SceneCapture
 			Object.DestroyImmediate(image);
 			texture.Release();
 			Object.DestroyImmediate(texture);
-			if (singleCamera) Shader.SetGlobalFloat("_CameraSplit", CameraSplit.Active ? 1 : 0);
+			if (singleCamera)
+			{
+				Shader.SetGlobalFloat(CameraSplitId, CameraSplit.Active ? 1 : 0);
+			}
 			return $"Saved {path}";
 		}
 		finally
@@ -91,16 +117,28 @@ public static class SceneCapture
 	public static string CaptureFrom(Vector3 position, Quaternion rotation, string path, float fov = 70, int width = 1600,
 		int height = 900)
 	{
-		if (!Application.isPlaying) return "Enter play mode first";
+		if (!Application.isPlaying)
+		{
+			return "Enter play mode first";
+		}
 		var main = Camera.main;
-		if (!main) return "No main camera";
+		if (!main)
+		{
+			return "No main camera";
+		}
 		var copy = Object.Instantiate(main.gameObject);
 		try
 		{
-			foreach (var listener in copy.GetComponentsInChildren<AudioListener>()) listener.enabled = false;
+			foreach (var listener in copy.GetComponentsInChildren<AudioListener>())
+			{
+				listener.enabled = false;
+			}
 			foreach (var behaviour in copy.GetComponentsInChildren<MonoBehaviour>())
 			{
-				if (behaviour.GetType().Namespace == null && behaviour.GetType().Name.Contains("Controller")) behaviour.enabled = false;
+				if (behaviour.GetType().Namespace == null && behaviour.GetType().Name.Contains("Controller"))
+				{
+					behaviour.enabled = false;
+				}
 			}
 
 			var camera = copy.GetComponent<Camera>();
@@ -113,8 +151,14 @@ public static class SceneCapture
 				{ antiAliasing = camera.allowMSAA ? Mathf.Max(1, QualitySettings.antiAliasing) : 1 };
 			camera.targetTexture = texture;
 			var split = copy.GetComponent<CameraSplit>();
-			if (split) split.RenderInto(texture);
-			else camera.Render();
+			if (split)
+			{
+				split.RenderInto(texture);
+			}
+			else
+			{
+				camera.Render();
+			}
 			RenderTexture.active = texture;
 			var image = new Texture2D(width, height, TextureFormat.RGB24, false);
 			image.ReadPixels(new Rect(0, 0, width, height), 0, 0);

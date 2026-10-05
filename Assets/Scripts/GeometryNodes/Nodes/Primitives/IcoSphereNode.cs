@@ -30,14 +30,20 @@ namespace GeometryNodes
 				new[] { 3, 9, 4 }, new[] { 3, 4, 2 }, new[] { 3, 2, 6 }, new[] { 3, 6, 8 }, new[] { 3, 8, 9 },
 				new[] { 4, 9, 5 }, new[] { 2, 4, 11 }, new[] { 6, 2, 10 }, new[] { 8, 6, 7 }, new[] { 9, 8, 1 },
 			};
-			for (var i = 0; i < verts.Count; i++) verts[i] = verts[i].normalized;
+			for (var i = 0; i < verts.Count; i++)
+			{
+				verts[i] = verts[i].normalized;
+			}
 			for (var level = 0; level < levels; level++)
 			{
 				var mids = new Dictionary<(int, int), int>();
 				int Mid(int a, int b)
 				{
 					var key = a < b ? (a, b) : (b, a);
-					if (mids.TryGetValue(key, out var id)) return id;
+					if (mids.TryGetValue(key, out var id))
+					{
+						return id;
+					}
 					verts.Add(((verts[a] + verts[b]) * 0.5f).normalized);
 					return mids[key] = verts.Count - 1;
 				}
@@ -58,9 +64,15 @@ namespace GeometryNodes
 			}
 
 			var m = new MeshData();
-			foreach (var v in verts) m.Positions.Add(v * r);
+			foreach (var v in verts)
+			{
+				m.Positions.Add(v * r);
+			}
 			m.PointAttrs.Grow(verts.Count);
-			foreach (var f in faces) m.AddFace(f);
+			foreach (var f in faces)
+			{
+				m.AddFace(f);
+			}
 			ctx.Set("Mesh", new Geometry { Mesh = m });
 		}
 	}

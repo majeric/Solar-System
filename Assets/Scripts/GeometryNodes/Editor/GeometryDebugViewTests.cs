@@ -14,7 +14,11 @@ namespace GeometryNodes.Editor
 			var b = GraphBuilder.New();
 			try
 			{
-				foreach (var n in build(b)) n.Data.debugView = true;
+				foreach (var n in build(b))
+				{
+					n.Data.debugView = true;
+				}
+
 				var r = b.Graph.Evaluate();
 				Assert.IsTrue(r.Ok, string.Join("; ", r.Errors));
 				return r;
@@ -57,7 +61,7 @@ namespace GeometryNodes.Editor
 		[Test]
 		public void DebugViewCapturesOnlyTheTickedNodes()
 		{
-			GraphBuilder.NodeRef grid = default, cube = default;
+			GraphBuilder.NodeRef grid = default;
 			var none = DebugRun(b =>
 			{
 				b.Output(b.Node("Mesh/Cube"), "Mesh");
@@ -68,9 +72,9 @@ namespace GeometryNodes.Editor
 			var r = DebugRun(b =>
 			{
 				grid = b.Node("Region/Grid Regions").Set("Lots X", 2).Set("Lots Z", 2);
-				cube = b.Node("Mesh/Cube");
+				GraphBuilder.NodeRef cube = b.Node("Mesh/Cube");
 				var join = b.Node("Geometry/Join Geometry").From(grid, "Regions", "Geometry 1").From(cube, "Mesh", "Geometry 2");
-				b.Output(join, "Geometry");
+				b.Output(join);
 				return new[] { grid };
 			});
 			Assert.IsNotNull(r.Captures);
@@ -107,10 +111,24 @@ namespace GeometryNodes.Editor
 			var shapes = DebugViews.For(r.Captures[grid.Data.id], r.Geometry);
 			Assert.AreEqual(12, shapes.Count("region"));
 			foreach (var l in shapes.Lines)
-				if (l.Kind == "region") Assert.AreEqual(4, l.Points.Length, "a lot's outline is its four corners");
+			{
+				if (l.Kind == "region")
+				{
+					Assert.AreEqual(4, l.Points.Length, "a lot's outline is its four corners");
+				}
+			}
+
 			var labels = new HashSet<string>();
-			foreach (var t in shapes.Labels) labels.Add(t.Value);
-			for (var i = 0; i < 12; i++) Assert.IsTrue(labels.Contains(i.ToString()), "region " + i + " is numbered");
+			foreach (var t in shapes.Labels)
+			{
+				labels.Add(t.Value);
+			}
+
+			for (var i = 0; i < 12; i++)
+			{
+				Assert.IsTrue(labels.Contains(i.ToString()), "region " + i + " is numbered");
+			}
+
 			Assert.AreEqual(1, shapes.Boxes.Count, "the regions' bounds");
 		}
 
@@ -144,7 +162,11 @@ namespace GeometryNodes.Editor
 		public void DebugViewMarksPointsWithTheirFacing()
 		{
 			var cloud = new PointCloud();
-			for (var i = 0; i < 5; i++) cloud.Add(new Vector3(i, 0, 0));
+			for (var i = 0; i < 5; i++)
+			{
+				cloud.Add(new Vector3(i, 0, 0));
+			}
+
 			cloud.Attrs.Set("rotation", new Vector3[5]);
 			var capture = new NodeCapture { Type = "Test/Points", Name = "Points" };
 			capture.Outputs["Points"] = new Geometry { Points = cloud };
@@ -189,13 +211,13 @@ namespace GeometryNodes.Editor
 		public void DebugViewReadsAFieldOnTheGeometryThatUsedIt()
 		{
 			// Position feeds Set Position's Offset on a grid: its view shows values on the grid's faces
-			GraphBuilder.NodeRef position = default, grid = default;
+			GraphBuilder.NodeRef position = default;
 			var r = DebugRun(b =>
 			{
-				grid = b.Node("Mesh/Grid");
+				GraphBuilder.NodeRef grid = b.Node("Mesh/Grid");
 				position = b.Node("Input/Position");
 				var set = b.Node("Geometry/Set Position").From(grid, "Mesh", "Geometry").From(position, "Position", "Offset");
-				b.Output(set, "Geometry");
+				b.Output(set);
 				return new[] { position };
 			});
 			var capture = r.Captures[position.Data.id];
@@ -216,7 +238,7 @@ namespace GeometryNodes.Editor
 				var points = b.Node("Point/Distribute Points on Faces").From(ground, "Mesh", "Mesh").Set("Density", 4f);
 				var lot = b.Node("Region/Grid Regions").Set("Size X", 4f).Set("Size Z", 4f).Set("Lots X", 1).Set("Lots Z", 1).Set("Gap", 0f);
 				exclusion = b.Node("Region/Footprint Exclusion").From(points, "Points", "Geometry").From(lot, "Regions", "Footprint").Set("Margin", 0.5f);
-				b.Output(exclusion, "Geometry");
+				b.Output(exclusion);
 				return new[] { exclusion };
 			});
 			var capture = r.Captures[exclusion.Data.id];
@@ -233,7 +255,10 @@ namespace GeometryNodes.Editor
 		{
 			Assert.IsTrue(DebugViews.Views.ContainsKey("Region/Footprint Exclusion"));
 			Assert.IsTrue(DebugViews.Views.ContainsKey("Sample/Raycast"));
-			foreach (var type in DebugViews.Views.Keys) Assert.IsTrue(NodeRegistry.Types.ContainsKey(type), type + " is a node type");
+			foreach (var type in DebugViews.Views.Keys)
+			{
+				Assert.IsTrue(NodeRegistry.Types.ContainsKey(type), type + " is a node type");
+			}
 		}
 	}
 }

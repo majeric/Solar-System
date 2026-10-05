@@ -18,8 +18,8 @@ public class GameSetUp : MonoBehaviour
 		// Planets generate their meshes and colliders in their own Start, so wait a frame before looking for ground
 		yield return null;
 
-		var ship = FindObjectOfType<Ship>();
-		var player = FindObjectOfType<PlayerController>();
+		Ship ship = FindFirstObjectByType<Ship>();
+		PlayerController player = FindFirstObjectByType<PlayerController>();
 
 		if (startCondition == StartCondition.InShip)
 		{
@@ -31,14 +31,17 @@ public class GameSetUp : MonoBehaviour
 			// In the pilot seat, already in a stable orbit around the start body
 			ship.PilotShip();
 			ship.flightControls.ForcePlayerInInteractionZone();
-			var orbitTeleport = ship.GetComponent<OrbitTeleport>();
+			OrbitTeleport orbitTeleport = ship.GetComponent<OrbitTeleport>();
 			if (startBody && orbitTeleport)
 			{
 				orbitTeleport.TeleportToOrbitAround(startBody);
 			}
 
 			// In a multiplayer game, at this player's role's console instead (Lobby.Roles: the pilot, then the stations)
-			if (Lobby.LaunchedRole > 0) yield return SitAtRole(ship, Lobby.LaunchedRole);
+			if (Lobby.LaunchedRole > 0)
+			{
+				yield return SitAtRole(ship, Lobby.LaunchedRole);
+			}
 		}
 		else if (startCondition == StartCondition.OnBody)
 		{
@@ -48,8 +51,8 @@ public class GameSetUp : MonoBehaviour
 			}
 			else if (startBody)
 			{
-				var centre = startBody.transform.position;
-				var ground = FindLandingSpot(startBody, out var up);
+				Vector3 centre = startBody.transform.position;
+				Vector3 ground = FindLandingSpot(startBody, out Vector3 up);
 
 				// Move the rigidbodies as well as the transforms: both are interpolated, and interpolation would
 				// otherwise write their old physics positions back over the transforms before the next physics step
@@ -57,8 +60,8 @@ public class GameSetUp : MonoBehaviour
 				player.transform.rotation = Quaternion.FromToRotation(player.transform.up, up) * player.transform.rotation;
 				player.SetVelocity(startBody.VelocityAt(player.Rigidbody.position));
 
-				var side = Vector3.Cross(up, Vector3.forward).normalized;
-				var shipGround = centre + (ground + side * 25 - centre).normalized * (ground - centre).magnitude;
+				Vector3 side = Vector3.Cross(up, Vector3.forward).normalized;
+				Vector3 shipGround = centre + (ground + side * 25 - centre).normalized * (ground - centre).magnitude;
 				Place(ship.transform, ship.Rigidbody, shipGround + up * 6);
 				ship.transform.rotation = Quaternion.FromToRotation(ship.transform.up, up) * ship.transform.rotation;
 				ship.Rigidbody.rotation = ship.transform.rotation;
@@ -74,21 +77,44 @@ public class GameSetUp : MonoBehaviour
 	/// it takes (two seconds at most): left standing, the astronaut was left behind when the ship began to follow
 	private static IEnumerator SitAtRole(Ship ship, int role)
 	{
-		var kind = (ShipStation.Kind)(role - 1);
+		ShipStation.Kind kind = (ShipStation.Kind)(role - 1);
 		ShipStation station = null;
-		foreach (var s in ship.GetComponentsInChildren<ShipStation>(true))
-			if (s.kind == kind) station = s;
-		if (!station) yield break;
-		var until = Time.unscaledTime + 2;
+		foreach (ShipStation s in ship.GetComponentsInChildren<ShipStation>(true))
+		{
+			if (s.kind == kind)
+			{
+				station = s;
+			}
+		}
+		if (!station)
+		{
+			yield break;
+		}
+		float until = Time.unscaledTime + 2;
 		while (ship.SeatedAt != station && Time.unscaledTime < until)
 		{
-			for (var i = 0; i < 3; i++) yield return null;
-			if (ship.IsPiloted) ship.TogglePiloting();
-			for (var i = 0; i < 3; i++) yield return null;
-			if (!ship.IsPiloted && !ship.SeatedAt) ship.SitAt(station);
+			for (int i = 0; i < 3; i++)
+			{
+				yield return null;
+			}
+			if (ship.IsPiloted)
+			{
+				ship.TogglePiloting();
+			}
+			for (int i = 0; i < 3; i++)
+			{
+				yield return null;
+			}
+			if (!ship.IsPiloted && !ship.SeatedAt)
+			{
+				ship.SitAt(station);
+			}
 		}
 
-		if (ship.SeatedAt != station) Debug.LogWarning($"GameSetUp: couldn't seat the astronaut at the {station.Name} station");
+		if (ship.SeatedAt != station)
+		{
+			Debug.LogWarning($"GameSetUp: couldn't seat the astronaut at the {station.Name} station");
+		}
 	}
 
 	/// Debug: stand the astronaut on a body's surface, on dry land on its sunlit side (or on a habitat's floor beside
@@ -104,15 +130,15 @@ public class GameSetUp : MonoBehaviour
 		Quaternion rotation;
 		if (body.TryGetComponent(out SpinHabitat habitat))
 		{
-			var marker = FindChild(habitat.transform, "LandingPadMarker");
-			var pad = habitat.PhysicsPosition(marker ? marker : habitat.transform);
-			habitat.TryGetUp(pad, out var floorUp, out _);
+			Transform marker = FindChild(habitat.transform, "LandingPadMarker");
+			Vector3 pad = habitat.PhysicsPosition(marker ? marker : habitat.transform);
+			habitat.TryGetUp(pad, out Vector3 floorUp, out _);
 			position = pad + habitat.Axis * 18 + floorUp * 2;   // on the pad's deck (a station roof), beside the ship
 			rotation = Quaternion.LookRotation(-habitat.Axis, floorUp);
 		}
 		else
 		{
-			var ground = FindLandingSpot(body, out var up);
+			Vector3 ground = FindLandingSpot(body, out Vector3 up);
 			position = ground + up * 2;
 			rotation = Quaternion.FromToRotation(player.transform.up, up) * player.transform.rotation;
 		}
@@ -129,9 +155,9 @@ public class GameSetUp : MonoBehaviour
 	// from just off the subsolar point, and the first hit above sea level wins. Outputs local "up".
 	private static Vector3 FindLandingSpot(CelestialBody startBody, out Vector3 up)
 	{
-		var centre = startBody.transform.position;
-		var toSun = Vector3.right;
-		foreach (var body in FindObjectsOfType<CelestialBody>())
+		Vector3 centre = startBody.transform.position;
+		Vector3 toSun = Vector3.right;
+		foreach (CelestialBody body in FindObjectsByType<CelestialBody>(FindObjectsSortMode.InstanceID))
 		{
 			if (body.bodyType == CelestialBody.BodyType.Sun && body != startBody)
 			{
@@ -139,21 +165,21 @@ public class GameSetUp : MonoBehaviour
 			}
 		}
 
-		var generator = startBody.GetComponentInChildren<CelestialBodyGenerator>();
-		var seaLevel = generator ? generator.GetOceanRadius() : 0;
-		var tangentA = Vector3.Cross(toSun, Vector3.forward).normalized;
-		var tangentB = Vector3.Cross(toSun, tangentA);
-		var rayStart = startBody.radius * 2;
+		CelestialBodyGenerator generator = startBody.GetComponentInChildren<CelestialBodyGenerator>();
+		float seaLevel = generator ? generator.GetOceanRadius() : 0;
+		Vector3 tangentA = Vector3.Cross(toSun, Vector3.forward).normalized;
+		Vector3 tangentB = Vector3.Cross(toSun, tangentA);
+		float rayStart = startBody.radius * 2;
 
 		// Rings of candidates around the subsolar point, starting a little off it so the sun is above the horizon
-		for (var ring = 1; ring <= 8; ring++)
+		for (int ring = 1; ring <= 8; ring++)
 		{
-			var tilt = ring * 8 * Mathf.Deg2Rad;
-			for (var i = 0; i < 12; i++)
+			float tilt = ring * 8 * Mathf.Deg2Rad;
+			for (int i = 0; i < 12; i++)
 			{
-				var around = i / 12f * Mathf.PI * 2;
-				var dir = (toSun * Mathf.Cos(tilt) + (tangentA * Mathf.Cos(around) + tangentB * Mathf.Sin(around)) * Mathf.Sin(tilt)).normalized;
-				if (Physics.Raycast(centre + dir * rayStart, -dir, out var hit, rayStart) && (hit.point - centre).magnitude > seaLevel + 2)
+				float around = i / 12f * Mathf.PI * 2;
+				Vector3 dir = (toSun * Mathf.Cos(tilt) + (tangentA * Mathf.Cos(around) + tangentB * Mathf.Sin(around)) * Mathf.Sin(tilt)).normalized;
+				if (Physics.Raycast(centre + dir * rayStart, -dir, out RaycastHit hit, rayStart) && (hit.point - centre).magnitude > seaLevel + 2)
 				{
 					up = dir;
 					return hit.point;
@@ -170,19 +196,19 @@ public class GameSetUp : MonoBehaviour
 	// the floor (orbital velocity plus spin), and the ship turning with it, so they are at rest on the floor.
 	private static void StartInHabitat(SpinHabitat habitat, PlayerController player, Ship ship)
 	{
-		var marker = FindChild(habitat.transform, "LandingPadMarker");
-		var pad = habitat.PhysicsPosition(marker ? marker : habitat.transform);
-		habitat.TryGetUp(pad, out var up, out _);
-		var along = habitat.Axis;
-		var spinward = Vector3.Cross(habitat.Axis, -up).normalized;
+		Transform marker = FindChild(habitat.transform, "LandingPadMarker");
+		Vector3 pad = habitat.PhysicsPosition(marker ? marker : habitat.transform);
+		habitat.TryGetUp(pad, out Vector3 up, out _);
+		Vector3 along = habitat.Axis;
+		Vector3 spinward = Vector3.Cross(habitat.Axis, -up).normalized;
 
-		var shipPos = pad + up * 7;
+		Vector3 shipPos = pad + up * 7;
 		ship.TeleportTo(shipPos, habitat.Body.VelocityAt(shipPos), Quaternion.LookRotation(spinward, up));
 		ship.Rigidbody.angularVelocity = habitat.AngularVelocity;
 		ship.ToggleHatch();
 
 		// Beside the ship on the pad's deck (the pads are the monorail stations' roofs, so there is no ground there)
-		var playerPos = pad + along * 18 + up * 2;
+		Vector3 playerPos = pad + along * 18 + up * 2;
 		Place(player.transform, player.Rigidbody, playerPos);
 		player.transform.rotation = Quaternion.LookRotation(-along, up);
 		player.SetVelocity(habitat.Body.VelocityAt(playerPos));
@@ -191,7 +217,7 @@ public class GameSetUp : MonoBehaviour
 
 	private static Transform FindChild(Transform root, string name)
 	{
-		foreach (var t in root.GetComponentsInChildren<Transform>(true))
+		foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
 		{
 			if (t.name == name)
 			{

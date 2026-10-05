@@ -3,6 +3,17 @@
 [CreateAssetMenu(menuName = "Celestial Body/Alein/Alien Shading")]
 public class AlienShading : CelestialBodyShading
 {
+	private static readonly int FlatColAId = Shader.PropertyToID("_FlatColA");
+	private static readonly int FlatColA2Id = Shader.PropertyToID("_FlatColA2");
+	private static readonly int FlatColBId = Shader.PropertyToID("_FlatColB");
+	private static readonly int FlatColB2Id = Shader.PropertyToID("_FlatColB2");
+	private static readonly int ShoreColId = Shader.PropertyToID("_ShoreCol");
+	private static readonly int SteepColAId = Shader.PropertyToID("_SteepColA");
+	private static readonly int SteepColBId = Shader.PropertyToID("_SteepColB");
+	private static readonly int BodyScaleId = Shader.PropertyToID("bodyScale");
+	private static readonly int HeightMinMaxId = Shader.PropertyToID("heightMinMax");
+	private static readonly int OceanLevelId = Shader.PropertyToID("oceanLevel");
+
 	public AlienColours customizedCols;
 	public AlienColours randomizedCols;
 
@@ -16,13 +27,13 @@ public class AlienShading : CelestialBodyShading
 
 	public override void SetTerrainProperties(Material material, Vector2 heightMinMax, float bodyScale)
 	{
-		material.SetVector("heightMinMax", heightMinMax);
-		material.SetFloat("oceanLevel", oceanLevel);
-		material.SetFloat("bodyScale", bodyScale);
+		material.SetVector(HeightMinMaxId, heightMinMax);
+		material.SetFloat(OceanLevelId, oceanLevel);
+		material.SetFloat(BodyScaleId, bodyScale);
 
 		if (randomize)
 		{
-			SetRandomColours(material);
+			SetRandomColours();
 			ApplyColours(material, randomizedCols);
 		}
 		else
@@ -33,18 +44,18 @@ public class AlienShading : CelestialBodyShading
 
 	private void ApplyColours(Material material, AlienColours colours)
 	{
-		material.SetColor("_ShoreCol", colours.shoreCol);
-		material.SetColor("_FlatColA", colours.flatColA1);
-		material.SetColor("_FlatColA2", colours.flatColA2);
-		material.SetColor("_FlatColB", colours.flatColB1);
-		material.SetColor("_FlatColB2", colours.flatColB2);
-		material.SetColor("_SteepColA", colours.steepColA);
-		material.SetColor("_SteepColB", colours.steepColB);
+		material.SetColor(ShoreColId, colours.shoreCol);
+		material.SetColor(FlatColAId, colours.flatColA1);
+		material.SetColor(FlatColA2Id, colours.flatColA2);
+		material.SetColor(FlatColBId, colours.flatColB1);
+		material.SetColor(FlatColB2Id, colours.flatColB2);
+		material.SetColor(SteepColAId, colours.steepColA);
+		material.SetColor(SteepColBId, colours.steepColB);
 	}
 
-	private void SetRandomColours(Material material)
+	private void SetRandomColours()
 	{
-		var random = new PRNG(seed);
+		PRNG random = new PRNG(seed);
 		randomizedCols.shoreCol = ColourHelper.Random(random, 0.3f, 0.7f, 0.4f, 0.8f);
 		randomizedCols.flatColA1 = ColourHelper.RandomSimilar(random, randomizedCols.shoreCol);
 		randomizedCols.flatColB1 = ColourHelper.RandomSimilar(random, randomizedCols.flatColA1);
@@ -58,7 +69,7 @@ public class AlienShading : CelestialBodyShading
 
 	protected override void SetShadingDataComputeProperties()
 	{
-		var random = new PRNG(seed);
+		PRNG random = new PRNG(seed);
 		detailNoise.SetComputeValues(shadingDataCompute, random, "_detail");
 		detailWarpNoise.SetComputeValues(shadingDataCompute, random, "_detailWarp");
 		largeNoise.SetComputeValues(shadingDataCompute, random, "_large");

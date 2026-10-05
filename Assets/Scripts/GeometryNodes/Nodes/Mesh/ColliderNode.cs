@@ -1,5 +1,3 @@
-using UnityEngine;
-
 namespace GeometryNodes
 {
 	/// Adds a collider description without changing the incoming visible geometry.

@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using Debug = UnityEngine.Debug;
 
 /// Time warp on rails (Majeric, 2026-10-04: "Let's implement the acceleration on rails solution"). While the
 /// navigation autopilot waits for its next burn, with the crew seated, . and , speed the game up (10x to 1000x) and
@@ -65,8 +64,11 @@ public class TimeWarp : MonoBehaviour
 
 	private static void AddToShip()
 	{
-		var ship = FindFirstObjectByType<Ship>();
-		if (ship && !ship.GetComponent<TimeWarp>()) ship.gameObject.AddComponent<TimeWarp>();
+		Ship ship = FindFirstObjectByType<Ship>();
+		if (ship && !ship.GetComponent<TimeWarp>())
+		{
+			ship.gameObject.AddComponent<TimeWarp>();
+		}
 	}
 
 	private void Awake()
@@ -79,28 +81,49 @@ public class TimeWarp : MonoBehaviour
 
 	private void OnDestroy()
 	{
-		if (OnRails) LeaveRails();
-		if (Instance == this) Instance = null;
+		if (OnRails)
+		{
+			LeaveRails();
+		}
+		if (Instance == this)
+		{
+			Instance = null;
+		}
 	}
 
 	// ================================================================ the controls
 	private void Update()
 	{
-		if (!_autopilot) _autopilot = GetComponent<NavAutopilot>();
+		if (!_autopilot)
+		{
+			_autopilot = GetComponent<NavAutopilot>();
+		}
 		Blocked = WhyNot();
-		var seated = _ship && (_ship.IsPiloted || _ship.SeatedAt);
-		if (!seated || Ship.InputBlocked || Time.timeScale == 0) return;
+		bool seated = _ship && (_ship.IsPiloted || _ship.SeatedAt);
+		if (!seated || Ship.InputBlocked || Time.timeScale == 0)
+		{
+			return;
+		}
 		if (Input.GetKeyDown(KeyCode.Period))
 		{
 			_resume = 0;
-			if (Blocked.Length > 0) Say("No time warp: " + Blocked);
-			else if (_level < Levels.Length - 1) _level++;
+			if (Blocked.Length > 0)
+			{
+				Say("No time warp: " + Blocked);
+			}
+			else if (_level < Levels.Length - 1)
+			{
+				_level++;
+			}
 		}
 
 		if (Input.GetKeyDown(KeyCode.Comma))
 		{
 			_resume = 0;
-			if (_level > 0) _level--;
+			if (_level > 0)
+			{
+				_level--;
+			}
 		}
 	}
 
@@ -108,12 +131,20 @@ public class TimeWarp : MonoBehaviour
 	/// before the autopilot's next turn, and anywhere warp can't go (0 or 1: back to normal)
 	public static void Force(int factor)
 	{
-		if (!Instance) return;
+		if (!Instance)
+		{
+			return;
+		}
 		Instance._forced = factor > 1;
 		Instance._level = 0;
 		Instance._resume = 0;
-		for (var i = 0; i < Levels.Length; i++)
-			if (Levels[i] <= factor) Instance._level = i;
+		for (int i = 0; i < Levels.Length; i++)
+		{
+			if (Levels[i] <= factor)
+			{
+				Instance._level = i;
+			}
+		}
 	}
 
 	private bool _forced;
@@ -121,38 +152,74 @@ public class TimeWarp : MonoBehaviour
 	/// What stops a warp now, or "" if nothing does
 	private string WhyNot()
 	{
-		if (!_ship) return "no ship";
-		if (Lobby.Instance && Lobby.Instance.InGame) return "not in a multiplayer game yet";
-		if (_ship.IsParked || _ship.IsAnchored) return "the ship is landed or docked";
-		var nearest = Ship.NearestSurface(_ship.Rigidbody.position, out var height);
-		if (nearest && height < minimumHeight) return $"too near {nearest.bodyName}";
-		if (Surroundings.AirPressure(_ship.Rigidbody.position, out _) > 0) return "in air";
-		if (SpinHabitat.Containing(_ship.Rigidbody.position, out _, out _)) return "inside a habitat";
-		if (_forced) return "";
-		if (!(_ship.IsPiloted || _ship.SeatedAt)) return "nobody seated";
-		if (!NavPlan.Engaged || NavPlan.Burns.Count == 0) return "only while the autopilot flies a plan";
-		if (!_autopilot || _autopilot.Now != NavAutopilot.Phase.Waiting) return "the autopilot is busy with a burn";
+		if (!_ship)
+		{
+			return "no ship";
+		}
+		if (Lobby.Instance && Lobby.Instance.InGame)
+		{
+			return "not in a multiplayer game yet";
+		}
+		if (_ship.IsParked || _ship.IsAnchored)
+		{
+			return "the ship is landed or docked";
+		}
+		CelestialBody nearest = Ship.NearestSurface(_ship.Rigidbody.position, out float height);
+		if (nearest && height < minimumHeight)
+		{
+			return $"too near {nearest.bodyName}";
+		}
+		if (Surroundings.AirPressure(_ship.Rigidbody.position, out _) > 0)
+		{
+			return "in air";
+		}
+		if (SpinHabitat.Containing(_ship.Rigidbody.position, out _, out _))
+		{
+			return "inside a habitat";
+		}
+		if (_forced)
+		{
+			return "";
+		}
+		if (!(_ship.IsPiloted || _ship.SeatedAt))
+		{
+			return "nobody seated";
+		}
+		if (!NavPlan.Engaged || NavPlan.Burns.Count == 0)
+		{
+			return "only while the autopilot flies a plan";
+		}
+		if (!_autopilot || _autopilot.Now != NavAutopilot.Phase.Waiting)
+		{
+			return "the autopilot is busy with a burn";
+		}
 		return "";
 	}
 
 	/// The game time warp must stop by: dropBeforeTurn before the autopilot turns for its next burn (infinity: none)
 	private double StopBy()
 	{
-		if (!_autopilot || !NavPlan.Engaged || !_autopilot.NextBurn(out var turnAt, out _, out _)) return double.PositiveInfinity;
+		if (!_autopilot || !NavPlan.Engaged || !_autopilot.NextBurn(out double turnAt, out _, out _))
+		{
+			return double.PositiveInfinity;
+		}
 		return turnAt - dropBeforeTurn;
 	}
 
 	// ================================================================ on rails
 	private void FixedUpdate()
 	{
-		var wanted = Blocked.Length == 0 ? Factor : 1;
-		var stopBy = StopBy();
-		var dt = (double)Time.fixedDeltaTime;
-		var room = (stopBy - GameClock.Now) / dt;
+		int wanted = Blocked.Length == 0 ? Factor : 1;
+		double stopBy = StopBy();
+		double dt = Time.fixedDeltaTime;
+		double room = (stopBy - GameClock.Now) / dt;
 		if (wanted > 1 && room < 2)
 		{
 			wanted = 1;
-			if (_level > 0) Say("Time warp off for the burn: back up after it");
+			if (_level > 0)
+			{
+				Say("Time warp off for the burn: back up after it");
+			}
 			_resume = _level;
 			_level = 0;
 		}
@@ -161,7 +228,10 @@ public class TimeWarp : MonoBehaviour
 		// (none left: the plan is done and the warp stays off)
 		if (_resume > 0 && _level == 0)
 		{
-			if (NavPlan.Burns.Count == 0 || !NavPlan.Engaged) _resume = 0;
+			if (NavPlan.Burns.Count == 0 || !NavPlan.Engaged)
+			{
+				_resume = 0;
+			}
 			else if (Blocked.Length == 0 && room >= 2 * Levels[_resume])
 			{
 				_level = _resume;
@@ -173,7 +243,10 @@ public class TimeWarp : MonoBehaviour
 
 		if (wanted <= 1)
 		{
-			if (OnRails) LeaveRails();
+			if (OnRails)
+			{
+				LeaveRails();
+			}
 			if (!_forced && Blocked.Length > 0 && _level > 0)
 			{
 				Say("Time warp off: " + Blocked);
@@ -184,15 +257,18 @@ public class TimeWarp : MonoBehaviour
 			return;
 		}
 
-		if (!OnRails) EnterRails();
+		if (!OnRails)
+		{
+			EnterRails();
+		}
 
 		// This step's share: the warp's steps, no further than the stop, no longer than the budget
-		var steps = (int)System.Math.Min(wanted, System.Math.Floor(room));
+		int steps = (int)System.Math.Min(wanted, System.Math.Floor(room));
 		_watch.Restart();
-		var done = 0;
-		var bodies = NBodySimulation.Bodies;
-		var x = new Vector3d(_ship.Rigidbody.position);
-		var v = _shipVelocity;
+		int done = 0;
+		CelestialBody[] bodies = NBodySimulation.Bodies;
+		Vector3d x = new Vector3d(_ship.Rigidbody.position);
+		Vector3d v = _shipVelocity;
 		while (done < steps)
 		{
 			// The ship's pull from where the bodies are at the start of the step, as Ship.FixedUpdate takes it
@@ -200,14 +276,29 @@ public class TimeWarp : MonoBehaviour
 			NBodySimulation.StepOnRails(dt);
 			x += v * dt;
 			done++;
-			if ((done & 15) == 0 && _watch.Elapsed.TotalMilliseconds > budgetMs) break;
+			if ((done & 15) == 0 && _watch.Elapsed.TotalMilliseconds > budgetMs)
+			{
+				break;
+			}
 		}
 
 		_shipVelocity = v;
-		var seconds = done * dt;
+		double seconds = done * dt;
 		NBodySimulation.PlaceOnRails();
-		foreach (var spin in _spins) if (spin) spin.AdvanceOnRails(seconds);
-		foreach (var habitat in _habitats) if (habitat) habitat.AdvanceOnRails(seconds);
+		foreach (PlanetRotation spin in _spins)
+		{
+			if (spin)
+			{
+				spin.AdvanceOnRails(seconds);
+			}
+		}
+		foreach (SpinHabitat habitat in _habitats)
+		{
+			if (habitat)
+			{
+				habitat.AdvanceOnRails(seconds);
+			}
+		}
 		_ship.Rigidbody.position = x.ToVector3();
 		_ship.transform.position = _ship.Rigidbody.position;
 		// Unity's clock moves on one step by itself; the rest is the game clock's (and the belt's, which keeps its own)
@@ -218,11 +309,11 @@ public class TimeWarp : MonoBehaviour
 
 	private static Vector3d Pull(Vector3d at, CelestialBody[] bodies)
 	{
-		var a = new Vector3d();
-		foreach (var body in bodies)
+		Vector3d a = new Vector3d();
+		foreach (CelestialBody body in bodies)
 		{
-			var offset = body.SimPosition - at;
-			var sqr = offset.SqrMagnitude;
+			Vector3d offset = body.SimPosition - at;
+			double sqr = offset.SqrMagnitude;
 			a += offset * (Universe.gravitationalConstant * (double)body.Mass / (sqr * System.Math.Sqrt(sqr)));
 		}
 
@@ -233,7 +324,7 @@ public class TimeWarp : MonoBehaviour
 	{
 		_spins = FindObjectsByType<PlanetRotation>(FindObjectsSortMode.None);
 		_habitats = FindObjectsByType<SpinHabitat>(FindObjectsSortMode.None);
-		var rb = _ship.Rigidbody;
+		Rigidbody rb = _ship.Rigidbody;
 		_shipVelocity = new Vector3d(rb.linearVelocity);
 		rb.isKinematic = true;
 		Physics.simulationMode = SimulationMode.Script;
@@ -246,7 +337,7 @@ public class TimeWarp : MonoBehaviour
 		Physics.simulationMode = SimulationMode.FixedUpdate;
 		if (_ship)
 		{
-			var rb = _ship.Rigidbody;
+			Rigidbody rb = _ship.Rigidbody;
 			rb.isKinematic = false;
 			rb.linearVelocity = _shipVelocity.ToVector3();
 		}
@@ -256,6 +347,9 @@ public class TimeWarp : MonoBehaviour
 
 	private void Say(string text)
 	{
-		if (_messages) _messages.ShowMessage(text);
+		if (_messages)
+		{
+			_messages.ShowMessage(text);
+		}
 	}
 }

@@ -16,7 +16,10 @@ public static class PressurisedVolumes
 
 	public static void Add(IPressurisedVolume volume)
 	{
-		if (volume != null && !All.Contains(volume)) All.Add(volume);
+		if (volume != null && !All.Contains(volume))
+		{
+			All.Add(volume);
+		}
 	}
 
 	public static void Remove(IPressurisedVolume volume)
@@ -37,7 +40,10 @@ public static class PressurisedVolumes
 				continue;
 			}
 
-			if (volume.Contains(point)) return true;
+			if (volume.Contains(point))
+			{
+				return true;
+			}
 		}
 
 		return false;

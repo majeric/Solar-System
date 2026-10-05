@@ -1,5 +1,7 @@
+using System.Diagnostics;
 using System.Threading.Tasks;
 using UnityEngine;
+using Debug = UnityEngine.Debug;
 
 /// Keeps TrajectoryPredictor.Current fresh: a few times a second while someone sits at the navigation station or
 /// something has read Current in the last couple of seconds, and not at all otherwise. The scene is copied on the
@@ -26,8 +28,11 @@ public class TrajectoryPredictorRunner : MonoBehaviour
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 	private static void Create()
 	{
-		if (FindFirstObjectByType<TrajectoryPredictorRunner>()) return;
-		var runner = new GameObject("Trajectory Predictor").AddComponent<TrajectoryPredictorRunner>();
+		if (FindFirstObjectByType<TrajectoryPredictorRunner>())
+		{
+			return;
+		}
+		TrajectoryPredictorRunner runner = new GameObject("Trajectory Predictor").AddComponent<TrajectoryPredictorRunner>();
 		DontDestroyOnLoad(runner.gameObject);
 	}
 
@@ -38,10 +43,13 @@ public class TrajectoryPredictorRunner : MonoBehaviour
 	{
 		if (_job != null)
 		{
-			if (!_job.IsCompleted) return;
+			if (!_job.IsCompleted)
+			{
+				return;
+			}
 			if (_job.Status == TaskStatus.RanToCompletion)
 			{
-				var t = _job.Result;
+				Trajectory t = _job.Result;
 				TrajectoryPredictor.Publish(t);
 				Refreshes++;
 				LastSolveMs = t.Milliseconds;
@@ -59,7 +67,10 @@ public class TrajectoryPredictorRunner : MonoBehaviour
 		}
 
 		// Paused, nothing moves. A change to the plan (a burn being dragged) is predicted at once, so its path follows
-		if (Time.timeScale == 0 || (Time.unscaledTime < _next && NavPlan.Version == _planVersion)) return;
+		if (Time.timeScale == 0 || (Time.unscaledTime < _next && NavPlan.Version == _planVersion))
+		{
+			return;
+		}
 		if ((!_ship || !_simulation) && Time.unscaledTime >= _lookAgain)
 		{
 			_ship = FindFirstObjectByType<Ship>();
@@ -67,9 +78,15 @@ public class TrajectoryPredictorRunner : MonoBehaviour
 			_lookAgain = Time.unscaledTime + 1;
 		}
 
-		if (!_ship || !_simulation || NBodySimulation.Bodies == null) return;
-		var seated = _ship.SeatedAt && _ship.SeatedAt.kind == ShipStation.Kind.Navigation;
-		if (!seated && TrajectoryPredictor.SinceRead > KeepFreshFor) return;
+		if (!_ship || !_simulation || NBodySimulation.Bodies == null)
+		{
+			return;
+		}
+		bool seated = _ship.SeatedAt && _ship.SeatedAt.kind == ShipStation.Kind.Navigation;
+		if (!seated && TrajectoryPredictor.SinceRead > KeepFreshFor)
+		{
+			return;
+		}
 
 		_planVersion = NavPlan.Version;
 		NavPlan.FillRelative(TrajectoryPredictor.PlannedBurns, GameClock.Now);
@@ -77,9 +94,9 @@ public class TrajectoryPredictorRunner : MonoBehaviour
 		// A long plan (to another planet: hours) costs more to predict, so it's predicted less often: the worker busy
 		// at most a third of the time
 		_next = Time.unscaledTime + Mathf.Max(TrajectoryPredictor.RefreshInterval, (float)AverageSolveMs * 0.003f);
-		var watch = System.Diagnostics.Stopwatch.StartNew();
-		var horizon = System.Math.Max(TrajectoryPredictor.Horizon, NavPlan.Until - GameClock.Now);
-		var snapshot = TrajectoryPredictor.Capture(_ship, horizon, TrajectoryPredictor.PlannedBurns);
+		Stopwatch watch = Stopwatch.StartNew();
+		double horizon = System.Math.Max(TrajectoryPredictor.Horizon, NavPlan.Until - GameClock.Now);
+		TrajectoryPredictor.Snapshot snapshot = TrajectoryPredictor.Capture(_ship, horizon, TrajectoryPredictor.PlannedBurns);
 		LastCaptureMs = watch.Elapsed.TotalMilliseconds;
 		_job = Task.Run(() => TrajectoryPredictor.Solve(snapshot));
 	}

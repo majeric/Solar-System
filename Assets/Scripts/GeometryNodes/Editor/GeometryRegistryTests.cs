@@ -22,10 +22,19 @@ namespace GeometryNodes.Editor
 				catch (ReflectionTypeLoadException e) { types = e.Types.Where(t => t != null).ToArray(); }
 				foreach (var t in types)
 				{
-					if (t.IsAbstract || !typeof(GeoNode).IsAssignableFrom(t)) continue;
+					if (t.IsAbstract || !typeof(GeoNode).IsAssignableFrom(t))
+					{
+						continue;
+					}
 					var a = t.GetCustomAttribute<GeoNodeAttribute>();
-					if (a == null) missing.Add(t.FullName + " (no GeoNode attribute)");
-					else if (!NodeRegistry.Types.TryGetValue(a.Path, out var registered) || registered != t) missing.Add(t.FullName + " as " + a.Path);
+					if (a == null)
+					{
+						missing.Add(t.FullName + " (no GeoNode attribute)");
+					}
+					else if (!NodeRegistry.Types.TryGetValue(a.Path, out var registered) || registered != t)
+					{
+						missing.Add(t.FullName + " as " + a.Path);
+					}
 				}
 			}
 

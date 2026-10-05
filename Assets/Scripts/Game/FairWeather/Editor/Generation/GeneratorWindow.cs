@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace FairWeather.Generation
 {
-	/// Tools > Fair Weather > Generator: the generation tree, what's stale, and running any node (alone, or with
+	/// Tools &gt; Fair Weather &gt; Generator: the generation tree, what's stale, and running any node (alone, or with
 	/// everything downstream of it) over any part of the ring
 	public class GeneratorWindow : EditorWindow
 	{
@@ -35,10 +35,13 @@ namespace FairWeather.Generation
 				case ScopeMode.Degrees:
 					return GenScope.Degrees(_from, _to);
 				case ScopeMode.AroundSceneCamera:
-					var camera = SceneView.lastActiveSceneView ? SceneView.lastActiveSceneView.camera : null;
-					var habitat = FindFirstObjectByType<SpinHabitat>();
-					if (!camera || !habitat) return new GenScope();
-					var local = habitat.transform.InverseTransformPoint(camera.transform.position);
+					Camera camera = SceneView.lastActiveSceneView ? SceneView.lastActiveSceneView.camera : null;
+					SpinHabitat habitat = FindFirstObjectByType<SpinHabitat>();
+					if (!camera || !habitat)
+					{
+						return new GenScope();
+					}
+					Vector3 local = habitat.transform.InverseTransformPoint(camera.transform.position);
 					return GenScope.Around(RingSpace.FromLocal(local).x, _radius);
 				default:
 					return GenScope.All;
@@ -62,22 +65,22 @@ namespace FairWeather.Generation
 				_radius = EditorGUILayout.Slider("Radius (m)", _radius, 50, 2000);
 			}
 
-			var scope = Scope();
+			GenScope scope = Scope();
 			EditorGUILayout.LabelField("Covers", scope.ToString());
 
 			EditorGUILayout.Space();
 			EditorGUILayout.LabelField("Generation tree", EditorStyles.boldLabel);
-			foreach (var node in GenGraph.Nodes)
+			foreach (GenNode node in GenGraph.Nodes)
 			{
-				var stale = _context.Store.Stale(node, _context);
-				var staleInScope = scope.Each().Count(c => stale[c]);
-				var staleTotal = stale.Count(x => x);
+				bool[] stale = _context.Store.Stale(node, _context);
+				int staleInScope = scope.Each().Count(c => stale[c]);
+				int staleTotal = stale.Count(x => x);
 				using (new EditorGUILayout.HorizontalScope())
 				{
-					var label = new GUIContent($"{new string(' ', node.Level * 2)}{node.Id}", node.Description);
+					GUIContent label = new GUIContent($"{new string(' ', node.Level * 2)}{node.Id}", node.Description);
 					EditorGUILayout.LabelField(label, GUILayout.MinWidth(160));
-					var status = staleTotal == 0 ? "up to date" : $"stale: {staleInScope} here, {staleTotal} in all";
-					var style = new GUIStyle(EditorStyles.miniLabel) { normal = { textColor = staleTotal == 0 ? new Color(0.4f, 0.8f, 0.4f) : new Color(0.95f, 0.7f, 0.3f) } };
+					string status = staleTotal == 0 ? "up to date" : $"stale: {staleInScope} here, {staleTotal} in all";
+					GUIStyle style = new GUIStyle(EditorStyles.miniLabel) { normal = { textColor = staleTotal == 0 ? new Color(0.4f, 0.8f, 0.4f) : new Color(0.95f, 0.7f, 0.3f) } };
 					EditorGUILayout.LabelField(status, style, GUILayout.Width(170));
 					if (GUILayout.Button(new GUIContent("Run", "Run this node over the scope"), GUILayout.Width(44)))
 					{
@@ -110,7 +113,7 @@ namespace FairWeather.Generation
 			{
 				EditorGUILayout.Space();
 				EditorGUILayout.LabelField("Last run", EditorStyles.boldLabel);
-				foreach (var line in _context.Log.Skip(Mathf.Max(0, _context.Log.Count - 12)))
+				foreach (string line in _context.Log.Skip(Mathf.Max(0, _context.Log.Count - 12)))
 				{
 					EditorGUILayout.LabelField(line, EditorStyles.miniLabel);
 				}

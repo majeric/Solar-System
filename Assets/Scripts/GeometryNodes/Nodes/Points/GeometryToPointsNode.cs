@@ -1,6 +1,3 @@
-using System.Collections.Generic;
-using UnityEngine;
-
 namespace GeometryNodes
 {
 	/// Copies points into a point cloud from any geometry (instances' origins, curve points, mesh points)
@@ -20,13 +17,22 @@ namespace GeometryNodes
 			var list = MeshOps.PointList(g);
 			if (list != null)
 			{
-				foreach (var p in list) cloud.Add(p);
+				foreach (var p in list)
+				{
+					cloud.Add(p);
+				}
 				var attrs = g.Attributes(Domain.Point);
-				if (attrs != null) cloud.Attrs.CopyAll(attrs);
+				if (attrs != null)
+				{
+					cloud.Attrs.CopyAll(attrs);
+				}
 			}
 			else if (g.Instances != null)
 			{
-				for (var i = 0; i < g.Instances.Count; i++) cloud.Add(g.Instances.Transforms[i].GetColumn(3));
+				for (var i = 0; i < g.Instances.Count; i++)
+				{
+					cloud.Add(g.Instances.Transforms[i].GetColumn(3));
+				}
 				cloud.Attrs.CopyAll(g.Instances.Attrs);
 			}
 

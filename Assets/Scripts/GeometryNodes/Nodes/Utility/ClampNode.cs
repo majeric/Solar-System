@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 
 namespace GeometryNodes
@@ -9,7 +8,7 @@ namespace GeometryNodes
 		public override void Define()
 		{
 			InFloat("Value", 1);
-			InFloat("Min", 0);
+			InFloat("Min");
 			InFloat("Max", 1);
 			Out("Result", ValueKind.Float);
 		}

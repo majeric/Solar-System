@@ -4,6 +4,14 @@
 [ImageEffectAllowedInSceneView]
 public class Atmosphere : CustomImageEffect
 {
+	private static readonly int BlueNoiseId = Shader.PropertyToID("_BlueNoise");
+	private static readonly int ColorId = Shader.PropertyToID("_Color");
+	private static readonly int FalloffId = Shader.PropertyToID("_Falloff");
+	private static readonly int NumStepsId = Shader.PropertyToID("numSteps");
+	private static readonly int ParamsId = Shader.PropertyToID("params");
+	private static readonly int PlanetRadiusId = Shader.PropertyToID("planetRadius");
+	private static readonly int SpheresId = Shader.PropertyToID("spheres");
+
 	public CelestialBodyGenerator planet;
 	[Range(0, 1)] public float atmosphereScale = 0.2f;
 
@@ -39,19 +47,19 @@ public class Atmosphere : CustomImageEffect
 		}
 
 		// Set
-		var sphere = new Sphere() { centre = planet.transform.position, radius = (1 + atmosphereScale) * planet.BodyScale, waterRadius = planet.GetOceanRadius() };
+		Sphere sphere = new Sphere() { centre = planet.transform.position, radius = (1 + atmosphereScale) * planet.BodyScale, waterRadius = planet.GetOceanRadius() };
 
 		buffer = new ComputeBuffer(1, Sphere.Size);
-		buffer.SetData(new Sphere[] { sphere });
-		material.SetBuffer("spheres", buffer);
-		material.SetVector("params", testParams);
-		material.SetColor("_Color", color);
-		material.SetFloat("planetRadius", planet.BodyScale);
+		buffer.SetData(new[] { sphere });
+		material.SetBuffer(SpheresId, buffer);
+		material.SetVector(ParamsId, testParams);
+		material.SetColor(ColorId, color);
+		material.SetFloat(PlanetRadiusId, planet.BodyScale);
 
 		CelestialBodyShading.TextureFromGradient(ref falloffTex, gradientRes, falloff);
-		material.SetTexture("_Falloff", falloffTex);
-		material.SetTexture("_BlueNoise", blueNoise);
-		material.SetInt("numSteps", numSteps);
+		material.SetTexture(FalloffId, falloffTex);
+		material.SetTexture(BlueNoiseId, blueNoise);
+		material.SetInt(NumStepsId, numSteps);
 		return material;
 	}
 

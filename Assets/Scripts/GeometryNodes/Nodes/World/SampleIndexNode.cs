@@ -42,7 +42,10 @@ namespace GeometryNodes
 				values ??= Conv.To(kind, value.Eval(new FieldContext(target, domain)));
 				var v = (T[])values;
 				var r = new T[c.Count];
-				if (v.Length == 0) return r;
+				if (v.Length == 0)
+				{
+					return r;
+				}
 				var idx = indexConnected ? index.Ints(c) : null;
 				for (var i = 0; i < r.Length; i++)
 				{

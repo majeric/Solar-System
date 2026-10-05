@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace FairWeather.Generation
 {
-	/// Tools > Fair Weather > Land-use overlay: in the Scene view, each cell's name at its centre in its use's
+	/// Tools &gt; Fair Weather &gt; Land-use overlay: in the Scene view, each cell's name at its centre in its use's
 	/// colour (with its story on hover distance), the stations, spaceports, peaks and lakes, and the networks drawn
 	/// over the ground. Reads the generator's outputs; draws on whichever Fair Weather ring is in the scene.
 	[InitializeOnLoad]
@@ -36,10 +36,16 @@ namespace FairWeather.Generation
 
 		private static void Draw(SceneView view)
 		{
-			if (!_on || Event.current.type != EventType.Repaint) return;
+			if (!_on || Event.current.type != EventType.Repaint)
+			{
+				return;
+			}
 			var land = LandUseNode.Load();
 			var habitat = Object.FindFirstObjectByType<SpinHabitat>();
-			if (land == null || !habitat) return;
+			if (land == null || !habitat)
+			{
+				return;
+			}
 			var t = habitat.transform;
 			var camera = view.camera.transform.position;
 			Vector3 World(float s, float a, float h) => t.TransformPoint(RingSpace.ToLocal(s, a, h));
@@ -49,7 +55,10 @@ namespace FairWeather.Generation
 			{
 				var at = World(cell.s, cell.a, 25);
 				var distance = Vector3.Distance(camera, at);
-				if (distance > 4000) continue;
+				if (distance > 4000)
+				{
+					continue;
+				}
 				var colour = LandUseNode.UseColour(cell.use);
 				Handles.color = colour;
 				Handles.DrawSolidDisc(World(cell.s, cell.a, 1), t.TransformDirection(RingSpace.Up(cell.s)), 6);
@@ -60,12 +69,21 @@ namespace FairWeather.Generation
 			}
 
 			var networks = NetworkNode.Load();
-			if (networks == null) return;
+			if (networks == null)
+			{
+				return;
+			}
 			foreach (var route in networks.routes)
 			{
-				if (route.points.Count < 2) continue;
+				if (route.points.Count < 2)
+				{
+					continue;
+				}
 				var mid = route.points[route.points.Count / 2];
-				if (Vector3.Distance(camera, World(mid.x, mid.y, mid.z)) > 2500) continue;
+				if (Vector3.Distance(camera, World(mid.x, mid.y, mid.z)) > 2500)
+				{
+					continue;
+				}
 				Handles.color = route.elevated ? new Color(1, 0.6f, 0.2f) : route.kind == Networks.Kind.Path ? new Color(0.95f, 0.9f, 0.6f) : Color.white;
 				var points = new Vector3[route.points.Count + (route.loop ? 1 : 0)];
 				for (var k = 0; k < points.Length; k++)

@@ -1,5 +1,4 @@
-﻿using System.Collections;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
@@ -12,18 +11,17 @@ public class SceneCamEditor : Editor
 	{
 		DrawDefaultInspector();
 
-		var activeSceneView = SceneView.lastActiveSceneView;
-		var allViews = SceneView.sceneViews;
+		SceneView activeSceneView = SceneView.lastActiveSceneView;
 
 		if (manager.savedViews.Count > 0)
 		{
 			GUILayout.Label($"Saved views: ({manager.savedViews.Count})");
-			var deleteIndex = -1;
+			int deleteIndex = -1;
 
-			for (var i = 0; i < manager.savedViews.Count; i++)
+			for (int i = 0; i < manager.savedViews.Count; i++)
 			{
 				GUILayout.BeginVertical("GroupBox");
-				var savedView = manager.savedViews[i];
+				SceneCamManager.SavedView savedView = manager.savedViews[i];
 
 				savedView.name = GUILayout.TextField(savedView.name);
 
@@ -62,15 +60,10 @@ public class SceneCamEditor : Editor
 			GUILayout.Space(15);
 		}
 
-		foreach (var v in allViews)
-		{
-			//GUILayout.Label (v.ToString ());
-		}
-
 		if (GUILayout.Button("Save Current View"))
 		{
 			Undo.RecordObject(manager, "Save View");
-			var newView = new SceneCamManager.SavedView();
+			SceneCamManager.SavedView newView = new SceneCamManager.SavedView();
 			newView.name = $"View ({manager.savedViews.Count})";
 			newView.pivot = activeSceneView.pivot;
 			newView.rotation = activeSceneView.rotation;

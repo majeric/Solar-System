@@ -2,6 +2,7 @@ using System;
 using System.Text;
 using UnityEngine;
 using UnityEngine.Rendering;
+using Random = System.Random;
 
 namespace Asteroids
 {
@@ -158,9 +159,15 @@ namespace Asteroids
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 		private static void Install()
 		{
-			var options = SceneOptions.Current;
-			if (options && !options.asteroidBelt) return;
-			if (FindFirstObjectByType<NBodySimulation>() && !FindFirstObjectByType<AsteroidBelt>()) new GameObject("Asteroid Belt").AddComponent<AsteroidBelt>();
+			SceneOptions options = SceneOptions.Current;
+			if (options && !options.asteroidBelt)
+			{
+				return;
+			}
+			if (FindFirstObjectByType<NBodySimulation>() && !FindFirstObjectByType<AsteroidBelt>())
+			{
+				new GameObject("Asteroid Belt").AddComponent<AsteroidBelt>();
+			}
 		}
 
 		private void Start()
@@ -169,9 +176,12 @@ namespace Asteroids
 			SimTime = 0;
 			RenderTime = 0;
 
-			foreach (var body in NBodySimulation.Bodies)
+			foreach (CelestialBody body in NBodySimulation.Bodies)
 			{
-				if (body.bodyType == CelestialBody.BodyType.Sun) _sun = body;
+				if (body.bodyType == CelestialBody.BodyType.Sun)
+				{
+					_sun = body;
+				}
 			}
 
 			if (!_sun)
@@ -188,17 +198,35 @@ namespace Asteroids
 			}
 
 			_compute = Resources.Load<ComputeShader>("Asteroids/AsteroidBelt");
-			var rockShader = Resources.Load<Shader>("Asteroids/Asteroid");
-			if (!rockShader) rockShader = Shader.Find("Celestial/Asteroid");
-			var dotShader = Resources.Load<Shader>("Asteroids/AsteroidImpostor");
-			if (!dotShader) dotShader = Shader.Find("Celestial/Asteroid Impostor");
-			var nearShader = Resources.Load<Shader>("Asteroids/AsteroidNear");
-			if (!nearShader) nearShader = Shader.Find("Celestial/Asteroid Near");
+			Shader rockShader = Resources.Load<Shader>("Asteroids/Asteroid");
+			if (!rockShader)
+			{
+				rockShader = Shader.Find("Celestial/Asteroid");
+			}
+			Shader dotShader = Resources.Load<Shader>("Asteroids/AsteroidImpostor");
+			if (!dotShader)
+			{
+				dotShader = Shader.Find("Celestial/Asteroid Impostor");
+			}
+			Shader nearShader = Resources.Load<Shader>("Asteroids/AsteroidNear");
+			if (!nearShader)
+			{
+				nearShader = Shader.Find("Celestial/Asteroid Near");
+			}
 			// The glow is optional: without its shader the belt still draws, just without the band
-			var glowShader = Resources.Load<Shader>("Asteroids/AsteroidBeltGlow");
-			if (!glowShader) glowShader = Shader.Find("Celestial/Asteroid Belt Glow");
-			if (glowShader && glowShader.isSupported) _glowMaterial = new Material(glowShader) { name = "Asteroid belt glow", hideFlags = HideFlags.DontSave };
-			else Debug.LogWarning("Asteroid belt: the glow's shader is missing or unsupported (Resources/Asteroids/AsteroidBeltGlow)");
+			Shader glowShader = Resources.Load<Shader>("Asteroids/AsteroidBeltGlow");
+			if (!glowShader)
+			{
+				glowShader = Shader.Find("Celestial/Asteroid Belt Glow");
+			}
+			if (glowShader && glowShader.isSupported)
+			{
+				_glowMaterial = new Material(glowShader) { name = "Asteroid belt glow", hideFlags = HideFlags.DontSave };
+			}
+			else
+			{
+				Debug.LogWarning("Asteroid belt: the glow's shader is missing or unsupported (Resources/Asteroids/AsteroidBeltGlow)");
+			}
 			if (!_compute || !rockShader || !dotShader || !nearShader)
 			{
 				Debug.LogWarning("Asteroid belt: its compute shader or shaders are missing (Resources/Asteroids)");
@@ -206,8 +234,11 @@ namespace Asteroids
 				return;
 			}
 
-			var shadowCaster = _sun.GetComponentInChildren<SunShadowCaster>(true);
-			if (shadowCaster) _sunLight = shadowCaster.GetComponent<Light>();
+			SunShadowCaster shadowCaster = _sun.GetComponentInChildren<SunShadowCaster>(true);
+			if (shadowCaster)
+			{
+				_sunLight = shadowCaster.GetComponent<Light>();
+			}
 			_mu = Universe.gravitationalConstant * (double)_sun.Mass;
 
 			FindPlane();
@@ -238,20 +269,26 @@ namespace Asteroids
 		private void FindPlane()
 		{
 			CelestialBody reference = null;
-			foreach (var body in NBodySimulation.Bodies)
+			foreach (CelestialBody body in NBodySimulation.Bodies)
 			{
-				if (body.bodyType == CelestialBody.BodyType.Planet && (!reference || body.Mass > reference.Mass)) reference = body;
+				if (body.bodyType == CelestialBody.BodyType.Planet && (!reference || body.Mass > reference.Mass))
+				{
+					reference = body;
+				}
 			}
 
-			var normal = Vector3.forward;
+			Vector3 normal = Vector3.forward;
 			if (reference)
 			{
-				var h = Vector3.Cross(reference.Position - _sun.Position, reference.Velocity - _sun.Velocity);
-				if (h.sqrMagnitude > 0) normal = h.normalized;
+				Vector3 h = Vector3.Cross(reference.Position - _sun.Position, reference.Velocity - _sun.Velocity);
+				if (h.sqrMagnitude > 0)
+				{
+					normal = h.normalized;
+				}
 			}
 
-			var axis = Mathf.Abs(normal.x) < 0.6f ? Vector3.right : Vector3.up;
-			var ex = Vector3.ProjectOnPlane(axis, normal).normalized;
+			Vector3 axis = Mathf.Abs(normal.x) < 0.6f ? Vector3.right : Vector3.up;
+			Vector3 ex = Vector3.ProjectOnPlane(axis, normal).normalized;
 			_normal = new Vector3d(normal);
 			_ex = new Vector3d(ex);
 			_ey = new Vector3d(Vector3.Cross(normal, ex));   // so a rock going from ex towards ey goes round the way the planets do
@@ -263,22 +300,31 @@ namespace Asteroids
 		private double[] ResonanceGaps()
 		{
 			CelestialBody planet = null;
-			foreach (var body in NBodySimulation.Bodies)
+			foreach (CelestialBody body in NBodySimulation.Bodies)
 			{
-				if (body.bodyName == settings.resonanceBody) planet = body;
+				if (body.bodyName == settings.resonanceBody)
+				{
+					planet = body;
+				}
 			}
 
-			if (!planet || settings.resonances == null) return Array.Empty<double>();
-			var r = (planet.SimPosition - _sun.SimPosition);
-			var v = (planet.SimVelocity - _sun.SimVelocity);
-			var mu = Universe.gravitationalConstant * ((double)_sun.Mass + planet.Mass);
-			var a = 1 / (2 / Math.Sqrt(r.SqrMagnitude) - v.SqrMagnitude / mu);
-			if (a <= 0 || double.IsNaN(a)) return Array.Empty<double>();
-
-			var gaps = new double[settings.resonances.Length];
-			for (var k = 0; k < gaps.Length; k++)
+			if (!planet || settings.resonances == null)
 			{
-				var res = settings.resonances[k];
+				return Array.Empty<double>();
+			}
+			Vector3d r = (planet.SimPosition - _sun.SimPosition);
+			Vector3d v = (planet.SimVelocity - _sun.SimVelocity);
+			double mu = Universe.gravitationalConstant * ((double)_sun.Mass + planet.Mass);
+			double a = 1 / (2 / Math.Sqrt(r.SqrMagnitude) - v.SqrMagnitude / mu);
+			if (a <= 0 || double.IsNaN(a))
+			{
+				return Array.Empty<double>();
+			}
+
+			double[] gaps = new double[settings.resonances.Length];
+			for (int k = 0; k < gaps.Length; k++)
+			{
+				Vector2Int res = settings.resonances[k];
 				gaps[k] = res.x > 0 ? a * Math.Pow((double)res.y / res.x, 2.0 / 3.0) : 0;
 			}
 
@@ -288,11 +334,11 @@ namespace Asteroids
 		/// How crowded the belt is at a distance from the sun, 0..1: soft edges, and the gaps
 		public double Density(double a)
 		{
-			var s = settings;
-			var d = Smooth((a - (s.innerRadius - s.edgeWidth)) / (2 * s.edgeWidth)) * Smooth((s.outerRadius + s.edgeWidth - a) / (2 * s.edgeWidth));
-			foreach (var gap in Gaps)
+			AsteroidBeltSettings s = settings;
+			double d = Smooth((a - (s.innerRadius - s.edgeWidth)) / (2 * s.edgeWidth)) * Smooth((s.outerRadius + s.edgeWidth - a) / (2 * s.edgeWidth));
+			foreach (double gap in Gaps)
 			{
-				var x = (a - gap) / s.gapHalfWidth;
+				double x = (a - gap) / s.gapHalfWidth;
 				d *= 1 - s.gapDepth * Math.Exp(-x * x);
 			}
 
@@ -319,14 +365,14 @@ namespace Asteroids
 		/// laid out, which AsteroidHills then builds as bodies.
 		private void Generate()
 		{
-			var s = settings;
-			var random = new System.Random(s.seed);
-			var count = Mathf.Max(1, s.rockCount);
-			var orbits = new AsteroidOrbit[count];
+			AsteroidBeltSettings s = settings;
+			Random random = new Random(s.seed);
+			int count = Mathf.Max(1, s.rockCount);
+			AsteroidOrbit[] orbits = new AsteroidOrbit[count];
 			_variants = Mathf.Clamp(s.meshVariants, 1, 8);
 
-			var clumps = new Clump[Mathf.Max(0, s.clumpCount)];
-			for (var c = 0; c < clumps.Length; c++)
+			Clump[] clumps = new Clump[Mathf.Max(0, s.clumpCount)];
+			for (int c = 0; c < clumps.Length; c++)
 			{
 				clumps[c] = new Clump
 				{
@@ -340,13 +386,13 @@ namespace Asteroids
 				};
 			}
 
-			var index = 0;
-			var hills = Mathf.Min(s.hills, clumps.Length, count);
-			var hillRadii = new float[clumps.Length];
+			int index = 0;
+			int hills = Mathf.Min(s.hills, clumps.Length, count);
+			float[] hillRadii = new float[clumps.Length];
 			for (; index < hills; index++)
 			{
-				var c = clumps[index];
-				var radius = Mathf.Lerp(s.hillRadius.x, s.hillRadius.y, (float)random.NextDouble());
+				Clump c = clumps[index];
+				float radius = Mathf.Lerp(s.hillRadius.x, s.hillRadius.y, (float)random.NextDouble());
 				hillRadii[index] = radius;
 				orbits[index] = MakeRock(index, c.a, c.e, c.i, c.lambda, radius, Jitter(c.colour, random), random);
 			}
@@ -356,25 +402,25 @@ namespace Asteroids
 				if (clumps.Length > 0 && random.NextDouble() < s.clumpShare)
 				{
 					// Some families are much bigger than others
-					var k = (int)(Math.Pow(random.NextDouble(), 1.8) * clumps.Length);
-					var c = clumps[k];
-					var spread = c.radius / c.a;
-					var de = Disc(random);
-					var di = Disc(random);
-					var alongTrack = Gaussian(random) * spread;
+					int k = (int)(Math.Pow(random.NextDouble(), 1.8) * clumps.Length);
+					Clump c = clumps[k];
+					double spread = c.radius / c.a;
+					(double x, double y) de = Disc(random);
+					(double x, double y) di = Disc(random);
+					double alongTrack = Gaussian(random) * spread;
 					if (hillRadii[k] > 0)
 					{
 						// Round a hill, the rubble keeps its distance: each rock's epicycle round the hill is an ellipse a*de
 						// across and twice that along the orbit, centred on the hill when the rock shares its mean longitude,
 						// so its eccentricity offset is kept to at least 1.8 hill radii and it stays nearly level with the hill
-						var length = Math.Sqrt(de.x * de.x + de.y * de.y) + 1e-9;
-						var offset = 1.8 * hillRadii[k] / c.a + length * spread;
+						double length = Math.Sqrt(de.x * de.x + de.y * de.y) + 1e-9;
+						double offset = 1.8 * hillRadii[k] / c.a + length * spread;
 						de = (de.x / length * offset / spread, de.y / length * offset / spread);
 						alongTrack *= 0.15;
 					}
 
-					var e = (c.e.x + de.x * spread, c.e.y + de.y * spread);
-					var inc = (c.i.x + di.x * spread * 0.5, c.i.y + di.y * spread * 0.5);
+					(double, double) e = (c.e.x + de.x * spread, c.e.y + de.y * spread);
+					(double, double) inc = (c.i.x + di.x * spread * 0.5, c.i.y + di.y * spread * 0.5);
 					orbits[index] = MakeRock(index, c.a, e, inc, c.lambda + alongTrack, SampleRadius(random), Jitter(c.colour, random), random);
 				}
 				else
@@ -397,67 +443,88 @@ namespace Asteroids
 		private void CheckClearance()
 		{
 			double lowest = double.MaxValue, highest = 0;
-			foreach (var o in Orbits)
+			foreach (AsteroidOrbit o in Orbits)
 			{
 				lowest = Math.Min(lowest, o.a * (1 - o.e) - o.radius);
 				highest = Math.Max(highest, o.a * (1 + o.e) + o.radius);
 			}
 
-			var text = new StringBuilder($"Asteroid belt: {Orbits.Length:N0} rocks between {lowest / 1000:N0} and {highest / 1000:N0} km from the sun");
-			var clear = true;
+			StringBuilder text = new StringBuilder($"Asteroid belt: {Orbits.Length:N0} rocks between {lowest / 1000:N0} and {highest / 1000:N0} km from the sun");
+			bool clear = true;
 
-			var bodies = NBodySimulation.Bodies;
-			var masses = new float[bodies.Length];
-			var positions = new Vector3[bodies.Length];
-			for (var i = 0; i < bodies.Length; i++)
+			CelestialBody[] bodies = NBodySimulation.Bodies;
+			float[] masses = new float[bodies.Length];
+			Vector3[] positions = new Vector3[bodies.Length];
+			for (int i = 0; i < bodies.Length; i++)
 			{
 				masses[i] = bodies[i].Mass;
 				positions[i] = bodies[i].SimPosition.ToVector3();
 			}
 
-			var primaries = OrbitHierarchy.FindPrimaries(masses, positions);
-			var sunIndex = Array.IndexOf(bodies, _sun);
-			for (var head = 0; head < bodies.Length; head++)
+			int[] primaries = OrbitHierarchy.FindPrimaries(masses, positions);
+			int sunIndex = Array.IndexOf(bodies, _sun);
+			for (int head = 0; head < bodies.Length; head++)
 			{
 				// Each body directly orbiting the sun heads a family (skipping the companion star)
-				if (primaries[head] != sunIndex || bodies[head].bodyType is CelestialBody.BodyType.Sun or CelestialBody.BodyType.Star) continue;
+				if (primaries[head] != sunIndex || bodies[head].bodyType is CelestialBody.BodyType.Sun or CelestialBody.BodyType.Star)
+				{
+					continue;
+				}
 
 				double mass = 0;
-				var r = new Vector3d();
-				var v = new Vector3d();
-				var members = new StringBuilder();
-				for (var i = 0; i < bodies.Length; i++)
+				Vector3d r = new Vector3d();
+				Vector3d v = new Vector3d();
+				StringBuilder members = new StringBuilder();
+				for (int i = 0; i < bodies.Length; i++)
 				{
-					var top = i;
-					while (primaries[top] >= 0 && primaries[top] != sunIndex) top = primaries[top];
-					if (top != head) continue;
+					int top = i;
+					while (primaries[top] >= 0 && primaries[top] != sunIndex)
+					{
+						top = primaries[top];
+					}
+					if (top != head)
+					{
+						continue;
+					}
 					mass += bodies[i].Mass;
 					r += (bodies[i].SimPosition - _sun.SimPosition) * bodies[i].Mass;
 					v += (bodies[i].SimVelocity - _sun.SimVelocity) * bodies[i].Mass;
-					if (i != head) members.Append(members.Length > 0 ? ", " : " with ").Append(bodies[i].bodyName);
+					if (i != head)
+					{
+						members.Append(members.Length > 0 ? ", " : " with ").Append(bodies[i].bodyName);
+					}
 				}
 
 				r /= mass;
 				v /= mass;
-				var mu = Universe.gravitationalConstant * ((double)_sun.Mass + mass);
-				var distance = Math.Sqrt(r.SqrMagnitude);
-				var a = 1 / (2 / distance - v.SqrMagnitude / mu);
-				if (a <= 0 || double.IsNaN(a)) continue;
-				var hx = r.y * v.z - r.z * v.y;
-				var hy = r.z * v.x - r.x * v.z;
-				var hz = r.x * v.y - r.y * v.x;
-				var e = Math.Sqrt(Math.Max(0, 1 - (hx * hx + hy * hy + hz * hz) / (mu * a)));
-				var near = a * (1 - e);
-				var far = a * (1 + e);
-				var hill = near * Math.Pow(mass / (3.0 * _sun.Mass), 1.0 / 3.0);
-				var overlaps = far + hill > lowest && near - hill < highest;
+				double mu = Universe.gravitationalConstant * (_sun.Mass + mass);
+				double distance = Math.Sqrt(r.SqrMagnitude);
+				double a = 1 / (2 / distance - v.SqrMagnitude / mu);
+				if (a <= 0 || double.IsNaN(a))
+				{
+					continue;
+				}
+				double hx = r.y * v.z - r.z * v.y;
+				double hy = r.z * v.x - r.x * v.z;
+				double hz = r.x * v.y - r.y * v.x;
+				double e = Math.Sqrt(Math.Max(0, 1 - (hx * hx + hy * hy + hz * hz) / (mu * a)));
+				double near = a * (1 - e);
+				double far = a * (1 + e);
+				double hill = near * Math.Pow(mass / (3.0 * _sun.Mass), 1.0 / 3.0);
+				bool overlaps = far + hill > lowest && near - hill < highest;
 				clear &= !overlaps;
 				text.Append($"; {bodies[head].bodyName}{members} {near / 1000:N0}-{far / 1000:N0} km, Hill sphere {hill / 1000:N0} km{(overlaps ? " (OVERLAPS THE BELT)" : "")}");
 			}
 
 			Clearance = text.ToString();
-			if (clear) Debug.Log(Clearance);
-			else Debug.LogWarning(Clearance);
+			if (clear)
+			{
+				Debug.Log(Clearance);
+			}
+			else
+			{
+				Debug.LogWarning(Clearance);
+			}
 		}
 
 		/// The belt's reach against the planets', worked out at the start (see CheckClearance)
@@ -466,22 +533,22 @@ namespace Asteroids
 		/// One rock from its orbit in "vector" form (eccentricity and inclination as 2D vectors, which add sensibly for
 		/// small values) and its mean longitude
 		private AsteroidOrbit MakeRock(int index, double a, (double x, double y) eVector, (double x, double y) iVector, double lambda,
-			float radius, Color tint, System.Random random)
+			float radius, Color tint, Random random)
 		{
-			var s = settings;
-			var e = Math.Min(Math.Sqrt(eVector.x * eVector.x + eVector.y * eVector.y), s.maxEccentricity);
-			var periapsisLongitude = Math.Atan2(eVector.y, eVector.x);
-			var inclination = Math.Sqrt(iVector.x * iVector.x + iVector.y * iVector.y);
-			var node = Math.Atan2(iVector.y, iVector.x);
-			var argument = periapsisLongitude - node;
+			AsteroidBeltSettings s = settings;
+			double e = Math.Min(Math.Sqrt(eVector.x * eVector.x + eVector.y * eVector.y), s.maxEccentricity);
+			double periapsisLongitude = Math.Atan2(eVector.y, eVector.x);
+			double inclination = Math.Sqrt(iVector.x * iVector.x + iVector.y * iVector.y);
+			double node = Math.Atan2(iVector.y, iVector.x);
+			double argument = periapsisLongitude - node;
 
 			// The ellipse's axes in the belt's plane (the textbook perifocal frame), then in world space
 			double cO = Math.Cos(node), sO = Math.Sin(node), cw = Math.Cos(argument), sw = Math.Sin(argument), ci = Math.Cos(inclination), si = Math.Sin(inclination);
-			var p = _ex * (cO * cw - sO * sw * ci) + _ey * (sO * cw + cO * sw * ci) + _normal * (sw * si);
-			var q = _ex * (-cO * sw - sO * cw * ci) + _ey * (-sO * sw + cO * cw * ci) + _normal * (cw * si);
+			Vector3d p = _ex * (cO * cw - sO * sw * ci) + _ey * (sO * cw + cO * sw * ci) + _normal * (sw * si);
+			Vector3d q = _ex * (-cO * sw - sO * cw * ci) + _ey * (-sO * sw + cO * cw * ci) + _normal * (cw * si);
 
 			float Range(float min, float max) => min + (float)random.NextDouble() * (max - min);
-			var spinSign = random.NextDouble() < 0.5 ? -1 : 1;
+			int spinSign = random.NextDouble() < 0.5 ? -1 : 1;
 			return new AsteroidOrbit
 			{
 				a = a,
@@ -504,84 +571,96 @@ namespace Asteroids
 			};
 		}
 
-		private double SampleSemiMajorAxis(System.Random random)
+		private double SampleSemiMajorAxis(Random random)
 		{
-			var s = settings;
-			var low = s.innerRadius - s.edgeWidth * 2;
-			var high = s.outerRadius + s.edgeWidth * 2;
-			for (var tries = 0; tries < 1000; tries++)
+			AsteroidBeltSettings s = settings;
+			float low = s.innerRadius - s.edgeWidth * 2;
+			float high = s.outerRadius + s.edgeWidth * 2;
+			for (int tries = 0; tries < 1000; tries++)
 			{
-				var a = low + random.NextDouble() * (high - low);
-				if (random.NextDouble() < Density(a)) return a;
+				double a = low + random.NextDouble() * (high - low);
+				if (random.NextDouble() < Density(a))
+				{
+					return a;
+				}
 			}
 
 			return (s.innerRadius + s.outerRadius) * 0.5;
 		}
 
-		/// Sizes on a power law, many small and few large (N(>r) falls as r^-slope); a few boulders twice the ship's size
-		private float SampleRadius(System.Random random)
+		/// Sizes on a power law, many small and few large (N(&gt;r) falls as r^-slope); a few boulders twice the ship's size
+		private float SampleRadius(Random random)
 		{
-			var s = settings;
+			AsteroidBeltSettings s = settings;
 			if (random.NextDouble() < s.boulderShare)
 			{
 				return Mathf.Lerp(s.boulderRadius.x, s.boulderRadius.y, (float)random.NextDouble());
 			}
 
-			var ratio = Math.Pow(s.minRadius / s.maxRadius, s.sizeSlope);
-			var u = random.NextDouble();
+			double ratio = Math.Pow(s.minRadius / s.maxRadius, s.sizeSlope);
+			double u = random.NextDouble();
 			return (float)(s.minRadius * Math.Pow(1 - u * (1 - ratio), -1 / s.sizeSlope));
 		}
 
-		private static (double x, double y) Rayleigh(System.Random random, double spread, double max)
+		private static (double x, double y) Rayleigh(Random random, double spread, double max)
 		{
-			var size = Math.Min(spread * Math.Sqrt(-2 * Math.Log(1 - random.NextDouble())), max);
-			var angle = random.NextDouble() * AsteroidOrbit.TwoPi;
+			double size = Math.Min(spread * Math.Sqrt(-2 * Math.Log(1 - random.NextDouble())), max);
+			double angle = random.NextDouble() * AsteroidOrbit.TwoPi;
 			return (size * Math.Cos(angle), size * Math.Sin(angle));
 		}
 
-		private static (double x, double y) Disc(System.Random random)
+		private static (double x, double y) Disc(Random random)
 		{
-			var r = Math.Sqrt(random.NextDouble());
-			var angle = random.NextDouble() * AsteroidOrbit.TwoPi;
+			double r = Math.Sqrt(random.NextDouble());
+			double angle = random.NextDouble() * AsteroidOrbit.TwoPi;
 			return (r * Math.Cos(angle), r * Math.Sin(angle));
 		}
 
-		private static double Gaussian(System.Random random)
+		private static double Gaussian(Random random)
 		{
 			return Math.Sqrt(-2 * Math.Log(1 - random.NextDouble())) * Math.Cos(random.NextDouble() * AsteroidOrbit.TwoPi);
 		}
 
-		private static Vector3 RandomDirection(System.Random random)
+		private static Vector3 RandomDirection(Random random)
 		{
-			var z = (float)(random.NextDouble() * 2 - 1);
-			var angle = (float)(random.NextDouble() * AsteroidOrbit.TwoPi);
-			var r = Mathf.Sqrt(1 - z * z);
+			float z = (float)(random.NextDouble() * 2 - 1);
+			float angle = (float)(random.NextDouble() * AsteroidOrbit.TwoPi);
+			float r = Mathf.Sqrt(1 - z * z);
 			return new Vector3(r * Mathf.Cos(angle), r * Mathf.Sin(angle), z);
 		}
 
 		/// A uniformly random orientation (Shoemake's method)
-		private static Quaternion RandomRotation(System.Random random)
+		private static Quaternion RandomRotation(Random random)
 		{
-			var u1 = (float)random.NextDouble();
-			var u2 = (float)(random.NextDouble() * AsteroidOrbit.TwoPi);
-			var u3 = (float)(random.NextDouble() * AsteroidOrbit.TwoPi);
-			var a = Mathf.Sqrt(1 - u1);
-			var b = Mathf.Sqrt(u1);
+			float u1 = (float)random.NextDouble();
+			float u2 = (float)(random.NextDouble() * AsteroidOrbit.TwoPi);
+			float u3 = (float)(random.NextDouble() * AsteroidOrbit.TwoPi);
+			float a = Mathf.Sqrt(1 - u1);
+			float b = Mathf.Sqrt(u1);
 			return new Quaternion(a * Mathf.Sin(u2), a * Mathf.Cos(u2), b * Mathf.Sin(u3), b * Mathf.Cos(u3));
 		}
 
-		private Color PickColour(System.Random random)
+		private Color PickColour(Random random)
 		{
-			var palette = settings.palette;
-			if (palette == null || palette.Length == 0) return new Color(0.45f, 0.43f, 0.4f);
-			var weights = settings.paletteWeights;
-			var total = 0f;
-			for (var k = 0; k < palette.Length; k++) total += weights != null && k < weights.Length ? weights[k] : 1;
-			var pick = (float)random.NextDouble() * total;
-			for (var k = 0; k < palette.Length; k++)
+			Color[] palette = settings.palette;
+			if (palette == null || palette.Length == 0)
+			{
+				return new Color(0.45f, 0.43f, 0.4f);
+			}
+			float[] weights = settings.paletteWeights;
+			float total = 0f;
+			for (int k = 0; k < palette.Length; k++)
+			{
+				total += weights != null && k < weights.Length ? weights[k] : 1;
+			}
+			float pick = (float)random.NextDouble() * total;
+			for (int k = 0; k < palette.Length; k++)
 			{
 				pick -= weights != null && k < weights.Length ? weights[k] : 1;
-				if (pick <= 0) return palette[k];
+				if (pick <= 0)
+				{
+					return palette[k];
+				}
 			}
 
 			return palette[^1];
@@ -590,14 +669,17 @@ namespace Asteroids
 		/// The belt's average colour, weighted as the rocks are picked: the glow's dust is made of the same stuff
 		private Color MeanColour()
 		{
-			var palette = settings.palette;
-			if (palette == null || palette.Length == 0) return new Color(0.45f, 0.43f, 0.4f);
-			var weights = settings.paletteWeights;
-			var sum = Color.clear;
-			var total = 0f;
-			for (var k = 0; k < palette.Length; k++)
+			Color[] palette = settings.palette;
+			if (palette == null || palette.Length == 0)
 			{
-				var w = weights != null && k < weights.Length ? weights[k] : 1;
+				return new Color(0.45f, 0.43f, 0.4f);
+			}
+			float[] weights = settings.paletteWeights;
+			Color sum = Color.clear;
+			float total = 0f;
+			for (int k = 0; k < palette.Length; k++)
+			{
+				float w = weights != null && k < weights.Length ? weights[k] : 1;
 				sum += palette[k] * w;
 				total += w;
 			}
@@ -605,9 +687,9 @@ namespace Asteroids
 			return total > 0 ? sum / total : palette[0];
 		}
 
-		private static Color Jitter(Color colour, System.Random random)
+		private static Color Jitter(Color colour, Random random)
 		{
-			var brightness = 0.9f + 0.18f * (float)random.NextDouble();
+			float brightness = 0.9f + 0.18f * (float)random.NextDouble();
 			return new Color(
 				colour.r * brightness * (0.97f + 0.06f * (float)random.NextDouble()),
 				colour.g * brightness * (0.97f + 0.06f * (float)random.NextDouble()),
@@ -617,7 +699,10 @@ namespace Asteroids
 		private void BuildMeshes()
 		{
 			RockMeshes = new AsteroidMeshes.Rock[_variants];
-			for (var v = 0; v < _variants; v++) RockMeshes[v] = AsteroidMeshes.Build(settings.seed * 31 + v * 7919 + 1);
+			for (int v = 0; v < _variants; v++)
+			{
+				RockMeshes[v] = AsteroidMeshes.Build(settings.seed * 31 + v * 7919 + 1);
+			}
 			_quad = AsteroidMeshes.Quad();
 		}
 
@@ -628,15 +713,15 @@ namespace Asteroids
 		/// append buffer, whose count is copied into that pile's command in one indirect-arguments buffer.
 		private void CreateGpuState(Shader rockShader, Shader dotShader, Shader nearShader)
 		{
-			var count = Orbits.Length;
+			int count = Orbits.Length;
 			_gravelCount = Mathf.Max(0, settings.gravelCount);
 			_meshCapacity = (count + _variants - 1) / _variants + (_gravelCount + _variants - 1) / _variants;
 			_buckets = _variants * 2 + 1;
 
-			var gpu = new GpuOrbit[count];
-			for (var i = 0; i < count; i++)
+			GpuOrbit[] gpu = new GpuOrbit[count];
+			for (int i = 0; i < count; i++)
 			{
-				ref var o = ref Orbits[i];
+				ref AsteroidOrbit o = ref Orbits[i];
 				gpu[i] = new GpuOrbit
 				{
 					pA = new Vector4((float)o.p.x, (float)o.p.y, (float)o.p.z, (float)o.a),
@@ -663,7 +748,7 @@ namespace Asteroids
 			// everything that could land in it, so it can't overflow: a shape's share of the rocks and of the gravel
 			// (shapes are dealt out by index), or every rock for the dots
 			_piles = new GraphicsBuffer[_buckets];
-			for (var b = 0; b < _buckets; b++)
+			for (int b = 0; b < _buckets; b++)
 			{
 				_piles[b] = new GraphicsBuffer(GraphicsBuffer.Target.Append, b < _variants * 2 ? _meshCapacity : count, GpuRock.Stride);
 			}
@@ -672,9 +757,9 @@ namespace Asteroids
 			// counter (CopyCount), the rest never changes
 			_bucketMeshes = new Mesh[_buckets];
 			_args = new GraphicsBuffer.IndirectDrawIndexedArgs[_buckets];
-			for (var b = 0; b < _buckets; b++)
+			for (int b = 0; b < _buckets; b++)
 			{
-				var mesh = b < _variants ? RockMeshes[b].detailed : b < _variants * 2 ? RockMeshes[b - _variants].coarse : _quad;
+				Mesh mesh = b < _variants ? RockMeshes[b].detailed : b < _variants * 2 ? RockMeshes[b - _variants].coarse : _quad;
 				_bucketMeshes[b] = mesh;
 				_args[b] = new GraphicsBuffer.IndirectDrawIndexedArgs
 				{
@@ -694,10 +779,10 @@ namespace Asteroids
 			_proxyMaterial = new Material(nearShader) { name = "Asteroid (near)", hideFlags = HideFlags.DontSave };
 
 			_params = new RenderParams[_buckets];
-			for (var b = 0; b < _buckets; b++)
+			for (int b = 0; b < _buckets; b++)
 			{
-				var dots = b == _buckets - 1;
-				var block = new MaterialPropertyBlock();
+				bool dots = b == _buckets - 1;
+				MaterialPropertyBlock block = new MaterialPropertyBlock();
 				block.SetBuffer(InstancesId, _piles[b]);
 				block.SetInteger(InstanceOffsetId, 0);
 				_params[b] = new RenderParams(dots ? _dotMaterial : _rockMaterial)
@@ -737,7 +822,7 @@ namespace Asteroids
 		/// on a binding surviving from start-up
 		private void BindBuffers()
 		{
-			var cs = _compute;
+			ComputeShader cs = _compute;
 			cs.SetBuffer(_rocksKernel, OrbitsId, _orbitBuffer);
 			cs.SetBuffer(_rocksKernel, PhasesId, _phaseBuffer);
 			cs.SetBuffer(_rocksKernel, HiddenId, _hiddenBuffer);
@@ -756,13 +841,16 @@ namespace Asteroids
 		/// Rebases every rock's orbital and spin angles to a new epoch, in double precision
 		private void UpdateEpoch(double time)
 		{
-			var epoch = Math.Floor(time / EpochLength) * EpochLength;
-			if (epoch == _epoch) return;
-			_epoch = epoch;
-			var orbits = Orbits;
-			for (var i = 0; i < orbits.Length; i++)
+			double epoch = Math.Floor(time / EpochLength) * EpochLength;
+			if (epoch == _epoch)
 			{
-				ref var o = ref orbits[i];
+				return;
+			}
+			_epoch = epoch;
+			AsteroidOrbit[] orbits = Orbits;
+			for (int i = 0; i < orbits.Length; i++)
+			{
+				ref AsteroidOrbit o = ref orbits[i];
 				_phases[i] = new Vector2((float)AsteroidOrbit.Wrap(o.meanAnomaly0 + o.n * epoch), (float)AsteroidOrbit.Wrap(o.spin0 + o.spinRate * epoch));
 			}
 
@@ -781,7 +869,10 @@ namespace Asteroids
 		private void FixedUpdate()
 		{
 			SimTime += Time.fixedDeltaTime;
-			if (!_ready || !_sun) return;
+			if (!_ready || !_sun)
+			{
+				return;
+			}
 			// The sun is where the n-body simulation has just put it for the end of this step: the kinematic rocks are
 			// moved to where they'll be then too
 			Proxies.Step(SimTime, _sun.SimPosition, _sun.SimVelocity);
@@ -792,11 +883,14 @@ namespace Asteroids
 		/// rocks themselves are placed per camera, as each is about to draw (OnCameraPreCull)
 		private void LateUpdate()
 		{
-			if (!_ready || !_sun) return;
+			if (!_ready || !_sun)
+			{
+				return;
+			}
 
-			var step = Time.fixedDeltaTime;
-			var alpha = Mathf.Clamp01((Time.time - Time.fixedTime) / step);
-			var previous = RenderTime;
+			float step = Time.fixedDeltaTime;
+			float alpha = Mathf.Clamp01((Time.time - Time.fixedTime) / step);
+			double previous = RenderTime;
 			RenderTime = SimTime - step + alpha * step;
 			UpdateEpoch(RenderTime);
 			_dt = (float)(RenderTime - _epoch);
@@ -808,19 +902,28 @@ namespace Asteroids
 			Shader.SetGlobalVector(SunPositionId, _sunWorld);
 			Shader.SetGlobalColor(SunColourId, SunColour());
 
-			var s = settings;
+			AsteroidBeltSettings s = settings;
 			_dotMaterial.SetFloat(MinPixelsId, s.impostorMinPixels);
 			_dotMaterial.SetFloat(BrightnessId, s.impostorBrightness);
 			_dotMaterial.SetFloat(DotGrowthId, Mathf.Max(0, s.dotGrowth));
 			_dotMaterial.SetFloat(DotHaloId, Mathf.Max(0, s.dotHalo));
 			_dotMaterial.SetFloat(DotSoftnessId, s.dotSoftness);
 			_dotMaterial.SetFloat(ResolvePixelsId, Mathf.Max(s.impostorPixels, s.impostorMinPixels + 0.1f));
-			if (_glowMaterial) SetGlowParameters();
+			if (_glowMaterial)
+			{
+				SetGlowParameters();
+			}
 
 			// The gravel drifts with the belt's flow where the game camera is (a review copy or the Scene view shares it)
-			var main = Camera.main;
-			if (main) DriftGravel(main.transform.position, _sunWorld, RenderTime - previous);
-			else _framesWithoutCamera++;
+			Camera main = Camera.main;
+			if (main)
+			{
+				DriftGravel(main.transform.position, _sunWorld, RenderTime - previous);
+			}
+			else
+			{
+				_framesWithoutCamera++;
+			}
 			Hills.UpdateDetail(main);
 			_frameReady = true;
 		}
@@ -831,16 +934,25 @@ namespace Asteroids
 		private static bool DrawsFor(Camera cam, out bool gameCamera)
 		{
 			gameCamera = false;
-			if (cam.cameraType == CameraType.SceneView) return true;
-			if (cam.cameraType != CameraType.Game) return false;
-			var parent = cam.transform.parent;
+			if (cam.cameraType == CameraType.SceneView)
+			{
+				return true;
+			}
+			if (cam.cameraType != CameraType.Game)
+			{
+				return false;
+			}
+			Transform parent = cam.transform.parent;
 			gameCamera = cam.CompareTag("MainCamera") || (parent != null && parent.GetComponent<CameraSplit>() != null);
 			return gameCamera;
 		}
 
 		private void OnCameraPreCull(Camera cam)
 		{
-			if (!_ready || !_frameReady || cam == null || !DrawsFor(cam, out var gameCamera)) return;
+			if (!_ready || !_frameReady || cam == null || !DrawsFor(cam, out bool gameCamera))
+			{
+				return;
+			}
 			PrepareFor(cam, gameCamera);
 		}
 
@@ -852,9 +964,12 @@ namespace Asteroids
 
 		private void PrepareFor(Camera cam, bool glow)
 		{
-			if (!_ready || !_frameReady || cam == null) return;
-			var camWorld = cam.transform.position;
-			var camRotation = cam.transform.rotation;
+			if (!_ready || !_frameReady || cam == null)
+			{
+				return;
+			}
+			Vector3 camWorld = cam.transform.position;
+			Quaternion camRotation = cam.transform.rotation;
 			// The same placing serves a second camera in the same place looking the same way (the split's far camera and
 			// then its near one: they share their side planes and differ only in their near and far planes)
 			if (!(_placedTime == RenderTime && _placedPosition == camWorld && _placedRotation == camRotation && _placedFov == cam.fieldOfView &&
@@ -872,9 +987,9 @@ namespace Asteroids
 			// One draw per pile for this camera. The split's two cameras each draw: opaque rocks in the strip where they
 			// overlap simply draw the same pixels twice; the dots and the glow are blended, and share that strip out at a
 			// seam (AsteroidImpostor.shader, AsteroidBeltGlow.shader), as the sun's corona does
-			var reach = Mathf.Max(CameraSplit.FarDistance, settings.maxDrawDistance);
-			var bounds = new Bounds(camWorld, Vector3.one * (2 * reach));
-			for (var b = 0; b < _buckets; b++)
+			float reach = Mathf.Max(CameraSplit.FarDistance, settings.maxDrawDistance);
+			Bounds bounds = new Bounds(camWorld, Vector3.one * (2 * reach));
+			for (int b = 0; b < _buckets; b++)
 			{
 				_params[b].camera = cam;
 				_params[b].worldBounds = bounds;
@@ -896,9 +1011,9 @@ namespace Asteroids
 		/// arguments (the instance count, 4 bytes into each 20-byte command)
 		private void Place(Camera cam, Vector3 camWorld)
 		{
-			var cs = _compute;
+			ComputeShader cs = _compute;
 			BindBuffers();
-			var pixelsPerRadian = cam.pixelHeight / (2 * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad));
+			float pixelsPerRadian = cam.pixelHeight / (2 * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad));
 			cs.SetFloat(DtId, _dt);
 			cs.SetVector(SunWorldId, _sunWorld);
 			cs.SetVector(CameraWorldId, camWorld);
@@ -913,16 +1028,22 @@ namespace Asteroids
 			{
 				// The side planes only: the near and far cameras share them (and differ only in their near and far planes)
 				GeometryUtility.CalculateFrustumPlanes(cam, _planes);
-				for (var k = 0; k < 4; k++) _planeVectors[k] = new Vector4(_planes[k].normal.x, _planes[k].normal.y, _planes[k].normal.z, _planes[k].distance);
+				for (int k = 0; k < 4; k++)
+				{
+					_planeVectors[k] = new Vector4(_planes[k].normal.x, _planes[k].normal.y, _planes[k].normal.z, _planes[k].distance);
+				}
 				cs.SetVectorArray(PlanesId, _planeVectors);
 			}
 
-			var gravelDensity = SetGravelFor(camWorld, _sunWorld);
+			float gravelDensity = SetGravelFor(camWorld, _sunWorld);
 
 			cs.Dispatch(_rocksKernel, Groups(Orbits.Length), 1, 1);
-			if (_gravelCount > 0) cs.Dispatch(_gravelKernel, Groups(_gravelCount), 1, 1);
-			var total = Groups(Orbits.Length + _gravelCount);
-			for (var b = 0; b < _buckets; b++)
+			if (_gravelCount > 0)
+			{
+				cs.Dispatch(_gravelKernel, Groups(_gravelCount), 1, 1);
+			}
+			int total = Groups(Orbits.Length + _gravelCount);
+			for (int b = 0; b < _buckets; b++)
 			{
 				_piles[b].SetCounterValue(0);
 				cs.SetBuffer(_gatherKernel, OutId, _piles[b]);
@@ -948,28 +1069,31 @@ namespace Asteroids
 		/// axes is shallower and wider in space), its thickness, and how it scatters the sunlight
 		private void SetGlowParameters()
 		{
-			var s = settings;
-			var m = _glowMaterial;
-			var rMid = 0.5 * (s.innerRadius + s.outerRadius);
-			var swing = rMid * s.eccentricitySpread;   // the spread of a rock's distance from the sun about its semi-major axis
-			var edge = (float)Math.Sqrt((double)s.edgeWidth * s.edgeWidth + 2 * swing * swing);
+			AsteroidBeltSettings s = settings;
+			Material m = _glowMaterial;
+			double rMid = 0.5 * (s.innerRadius + s.outerRadius);
+			double swing = rMid * s.eccentricitySpread;   // the spread of a rock's distance from the sun about its semi-major axis
+			float edge = (float)Math.Sqrt((double)s.edgeWidth * s.edgeWidth + 2 * swing * swing);
 			// The dust spreads a little thicker than the rocks
-			var incline = Mathf.Max(1e-4f, s.inclinationSpread * Mathf.Max(0.1f, s.glowThickness));
-			var rMin = Mathf.Max(0, s.innerRadius - 2.5f * edge);
-			var rMax = s.outerRadius + 2.5f * edge;
+			float incline = Mathf.Max(1e-4f, s.inclinationSpread * Mathf.Max(0.1f, s.glowThickness));
+			float rMin = Mathf.Max(0, s.innerRadius - 2.5f * edge);
+			float rMax = s.outerRadius + 2.5f * edge;
 			m.SetVector(GlowExId, _ex.ToVector3());
 			m.SetVector(GlowEyId, _ey.ToVector3());
 			m.SetVector(GlowNormalId, _normal.ToVector3());
 			m.SetVector(GlowShapeId, new Vector4(s.innerRadius, s.outerRadius, edge, incline));
 			m.SetVector(GlowBoundsId, new Vector4(rMin, rMax, 3.5f * rMax * incline, (float)rMid));
 
-			var gaps = Vector4.zero;
-			var widths = Vector4.zero;
-			var depths = Vector4.zero;
-			for (var k = 0; k < Mathf.Min(4, Gaps.Length); k++)
+			Vector4 gaps = Vector4.zero;
+			Vector4 widths = Vector4.zero;
+			Vector4 depths = Vector4.zero;
+			for (int k = 0; k < Mathf.Min(4, Gaps.Length); k++)
 			{
-				if (Gaps[k] <= 0) continue;
-				var width = Math.Sqrt((double)s.gapHalfWidth * s.gapHalfWidth + 2 * swing * swing);
+				if (Gaps[k] <= 0)
+				{
+					continue;
+				}
+				double width = Math.Sqrt((double)s.gapHalfWidth * s.gapHalfWidth + 2 * swing * swing);
 				gaps[k] = (float)Gaps[k];
 				widths[k] = (float)width;
 				depths[k] = (float)(s.gapDepth * s.gapHalfWidth / width);
@@ -981,12 +1105,12 @@ namespace Asteroids
 
 			// Per metre, so that looking straight through the belt's thickness (a Gaussian of rMid x inclinationSpread)
 			// at full density adds up to glowStrength
-			var perMetre = s.glowStrength / (Mathf.Sqrt(2 * Mathf.PI) * (float)rMid * incline);
+			float perMetre = s.glowStrength / (Mathf.Sqrt(2 * Mathf.PI) * (float)rMid * incline);
 			m.SetVector(GlowLightId, new Vector4(perMetre, s.glowForward, -s.glowBack, s.glowForwardShare));
-			m.SetVector(GlowAlbedoId, (Vector4)_albedo);   // raw, as the rocks' tints are (SetColor would linearise it)
+			m.SetVector(GlowAlbedoId, _albedo);   // raw, as the rocks' tints are (SetColor would linearise it)
 			m.SetVector(GlowFadeId, new Vector4(Mathf.Max(1, s.glowNearFade), s.glowInside, 0, 0));
 			// The dusty streaks turn with the belt (at its middle's rate), so they drift across the sky as the rocks do
-			var turn = (float)AsteroidOrbit.Wrap(Math.Sqrt(_mu / (rMid * rMid * rMid)) * RenderTime);
+			float turn = (float)AsteroidOrbit.Wrap(Math.Sqrt(_mu / (rMid * rMid * rMid)) * RenderTime);
 			m.SetVector(GlowNoiseId, new Vector4(s.glowNoise, Mathf.Max(100, s.glowNoiseScale), turn, Mathf.Clamp(s.glowSteps, 4, 96)));
 		}
 
@@ -997,8 +1121,8 @@ namespace Asteroids
 		/// precision. The drift is once a frame; each camera then wraps the cube round itself (SetGravelFor).
 		private void DriftGravel(Vector3 camWorld, Vector3 sunWorld, double dt)
 		{
-			var cell = Mathf.Max(10, settings.gravelCell);
-			var relative = new Vector3d(camWorld) - new Vector3d(sunWorld);
+			float cell = Mathf.Max(10, settings.gravelCell);
+			Vector3d relative = new Vector3d(camWorld) - new Vector3d(sunWorld);
 			if (!_gravelStarted || dt < 0 || dt > 1)
 			{
 				_gravelOrigin = new Vector3d();
@@ -1015,16 +1139,16 @@ namespace Asteroids
 		/// The gravel round one camera. Returns how dense the belt is there (0 outside it: no gravel)
 		private float SetGravelFor(Vector3 camWorld, Vector3 sunWorld)
 		{
-			var cell = Mathf.Max(10, settings.gravelCell);
-			var relative = new Vector3d(camWorld) - new Vector3d(sunWorld);
-			var half = cell * 0.5;
-			var offset = Mod(_gravelOrigin - relative + new Vector3d(half, half, half), cell);
+			float cell = Mathf.Max(10, settings.gravelCell);
+			Vector3d relative = new Vector3d(camWorld) - new Vector3d(sunWorld);
+			double half = cell * 0.5;
+			Vector3d offset = Mod(_gravelOrigin - relative + new Vector3d(half, half, half), cell);
 
-			ToBeltPlane(relative, out var r, out var height, out _);
-			var thickness = Math.Max(1, r * settings.inclinationSpread);
-			var density = (float)(Density(r) * Math.Exp(-0.5 * (height / thickness) * (height / thickness)));
+			ToBeltPlane(relative, out double r, out double height, out _);
+			double thickness = Math.Max(1, r * settings.inclinationSpread);
+			float density = (float)(Density(r) * Math.Exp(-0.5 * (height / thickness) * (height / thickness)));
 
-			var cs = _compute;
+			ComputeShader cs = _compute;
 			cs.SetFloat(GravelCellId, cell);
 			cs.SetFloat(GravelDensityId, density);
 			cs.SetVector(GravelOffsetId, offset.ToVector3());
@@ -1040,8 +1164,11 @@ namespace Asteroids
 
 		private Color SunColour()
 		{
-			if (!_sunLight || !_sunLight.isActiveAndEnabled) return Color.black;
-			var colour = QualitySettings.activeColorSpace == ColorSpace.Linear ? _sunLight.color.linear : _sunLight.color;
+			if (!_sunLight || !_sunLight.isActiveAndEnabled)
+			{
+				return Color.black;
+			}
+			Color colour = QualitySettings.activeColorSpace == ColorSpace.Linear ? _sunLight.color.linear : _sunLight.color;
 			return colour * _sunLight.intensity;
 		}
 
@@ -1053,8 +1180,8 @@ namespace Asteroids
 		/// longitude round it
 		public void ToBeltPlane(Vector3d relative, out double r, out double height, out double longitude)
 		{
-			var x = Dot(relative, _ex);
-			var y = Dot(relative, _ey);
+			double x = Dot(relative, _ex);
+			double y = Dot(relative, _ey);
 			height = Dot(relative, _normal);
 			r = Math.Sqrt(x * x + y * y);
 			longitude = Math.Atan2(y, x);
@@ -1064,18 +1191,21 @@ namespace Asteroids
 		/// there are moving, give or take a few m/s
 		public Vector3d FlowVelocity(Vector3d relative)
 		{
-			var x = Dot(relative, _ex);
-			var y = Dot(relative, _ey);
-			var r = Math.Sqrt(x * x + y * y);
-			if (r < 1) return new Vector3d();
-			var speed = Math.Sqrt(_mu / r);
+			double x = Dot(relative, _ex);
+			double y = Dot(relative, _ey);
+			double r = Math.Sqrt(x * x + y * y);
+			if (r < 1)
+			{
+				return new Vector3d();
+			}
+			double speed = Math.Sqrt(_mu / r);
 			return (_ey * x - _ex * y) * (speed / r);
 		}
 
 		/// A rock's position and velocity in world space right now (at the last physics step)
 		public void RockState(int index, out Vector3 position, out Vector3 velocity)
 		{
-			Orbits[index].State(SimTime, out var p, out var v);
+			Orbits[index].State(SimTime, out Vector3d p, out Vector3d v);
 			position = (_sun.SimPosition + p).ToVector3();
 			velocity = (_sun.SimVelocity + v).ToVector3();
 		}
@@ -1086,15 +1216,18 @@ namespace Asteroids
 		/// first, or the astronaut is left behind.
 		public string TeleportShipToRock(int index = 0, float clearance = 300)
 		{
-			var ship = FindFirstObjectByType<Ship>();
-			if (!ship || !_ready) return "no ship or belt";
+			Ship ship = FindFirstObjectByType<Ship>();
+			if (!ship || !_ready)
+			{
+				return "no ship or belt";
+			}
 			index = Mathf.Clamp(index, 0, Orbits.Length - 1);
-			ref var o = ref Orbits[index];
-			o.State(SimTime, out var p, out var v);
-			var toSun = (p * -1).ToVector3().normalized;
-			var centre = _sun.SimPosition + p;
-			var position = (centre + new Vector3d(toSun) * (o.radius + clearance)).ToVector3();
-			var velocity = (_sun.SimVelocity + v).ToVector3();
+			ref AsteroidOrbit o = ref Orbits[index];
+			o.State(SimTime, out Vector3d p, out Vector3d v);
+			Vector3 toSun = (p * -1).ToVector3().normalized;
+			Vector3d centre = _sun.SimPosition + p;
+			Vector3 position = (centre + new Vector3d(toSun) * (o.radius + clearance)).ToVector3();
+			Vector3 velocity = (_sun.SimVelocity + v).ToVector3();
 			ship.TeleportTo(position, velocity, Quaternion.LookRotation(-toSun, _normal.ToVector3()));
 			return $"beside rock {index} (radius {o.radius:N0} m, {o.a / 1000:N0} km from the sun)";
 		}
@@ -1103,13 +1236,22 @@ namespace Asteroids
 		/// may be the Scene view's; reads the GPU back, so it stalls: for debugging only)
 		public string CountsReport()
 		{
-			if (!_ready) return "not ready";
-			var args = new GraphicsBuffer.IndirectDrawIndexedArgs[_buckets];
+			if (!_ready)
+			{
+				return "not ready";
+			}
+			GraphicsBuffer.IndirectDrawIndexedArgs[] args = new GraphicsBuffer.IndirectDrawIndexedArgs[_buckets];
 			_argsBuffer.GetData(args);
-			var text = new StringBuilder();
+			StringBuilder text = new StringBuilder();
 			uint detailed = 0, coarse = 0;
-			for (var b = 0; b < _variants; b++) detailed += args[b].instanceCount;
-			for (var b = _variants; b < _variants * 2; b++) coarse += args[b].instanceCount;
+			for (int b = 0; b < _variants; b++)
+			{
+				detailed += args[b].instanceCount;
+			}
+			for (int b = _variants; b < _variants * 2; b++)
+			{
+				coarse += args[b].instanceCount;
+			}
 			text.Append($"for '{_lastCamera}': rocks {Orbits.Length}, detailed {detailed}, coarse {coarse} (with gravel), dots {args[_buckets - 1].instanceCount}, ");
 			text.Append($"real {Proxies.ActiveCount}, hills {Hills.Count}, gaps at {string.Join(", ", Array.ConvertAll(Gaps, g => (g / 1000).ToString("N0")))} km. ");
 			text.Append(Clearance);
@@ -1121,19 +1263,22 @@ namespace Asteroids
 		/// where the CPU's double-precision orbit puts them and which pile it expects. Reads the GPU back (stalls).
 		public string DebugDump(int count = 8)
 		{
-			if (!_ready) return $"not ready (sun {(_sun ? _sun.bodyName : "none")}, enabled {enabled})";
-			var text = new StringBuilder();
+			if (!_ready)
+			{
+				return $"not ready (sun {(_sun ? _sun.bodyName : "none")}, enabled {enabled})";
+			}
+			StringBuilder text = new StringBuilder();
 			text.AppendLine($"frame {Time.frameCount}: placed {_placements} times, last in frame {_lastPlacedFrame}, frames with no main camera {_framesWithoutCamera}");
 			text.AppendLine($"camera '{_lastCamera}' at {_lastCameraWorld}, sun at {_lastSunWorld}, sim {SimTime:F2} s, render {RenderTime:F2} s, epoch {_epoch:F0}, dt {_lastDt:F3}");
 			text.AppendLine($"pixels per radian {_lastPixelsPerRadian:F0}, detail {settings.detailPixels} px, dot {settings.impostorPixels} px, min dot {settings.impostorMinPixels} px, " +
 			                $"min coverage {settings.minCoverage}, max distance {settings.maxDrawDistance:N0} m, culling {settings.frustumCulling}, gravel density {_lastGravelDensity:F3}");
 
-			var args = new GraphicsBuffer.IndirectDrawIndexedArgs[_buckets];
+			GraphicsBuffer.IndirectDrawIndexedArgs[] args = new GraphicsBuffer.IndirectDrawIndexedArgs[_buckets];
 			_argsBuffer.GetData(args);
-			var counter = new uint[5];
-			var counterBuffer = new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments, 5, sizeof(uint));
+			uint[] counter = new uint[5];
+			GraphicsBuffer counterBuffer = new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments, 5, sizeof(uint));
 			text.Append("piles (indices/instances/append counter): ");
-			for (var b = 0; b < _buckets; b++)
+			for (int b = 0; b < _buckets; b++)
 			{
 				GraphicsBuffer.CopyCount(_piles[b], counterBuffer, 0);
 				counterBuffer.GetData(counter);
@@ -1144,30 +1289,30 @@ namespace Asteroids
 			text.AppendLine();
 
 			count = Mathf.Clamp(count, 1, Orbits.Length);
-			var piles = new uint[count];
-			var placed = new GpuRockData[count];
+			uint[] piles = new uint[count];
+			GpuRockData[] placed = new GpuRockData[count];
 			_pileOfBuffer.GetData(piles, 0, 0, count);
 			_placedBuffer.GetData(placed, 0, 0, count);
-			var gpuOrbit = new GpuOrbit[1];
+			GpuOrbit[] gpuOrbit = new GpuOrbit[1];
 			_orbitBuffer.GetData(gpuOrbit, 0, 0, 1);
-			var phases = new Vector2[1];
+			Vector2[] phases = new Vector2[1];
 			_phaseBuffer.GetData(phases, 0, 0, 1);
 			text.AppendLine($"GPU orbit 0: a {gpuOrbit[0].pA.w:N0} e {gpuOrbit[0].qE.w:F4} n {gpuOrbit[0].misc.x:E3} radius {gpuOrbit[0].shape.w:N0}; phase 0 {phases[0]}");
 
-			var pixelsPerRadian = _lastPixelsPerRadian;
-			for (var i = 0; i < count; i++)
+			float pixelsPerRadian = _lastPixelsPerRadian;
+			for (int i = 0; i < count; i++)
 			{
-				ref var o = ref Orbits[i];
-				var cpu = (new Vector3d(_lastSunWorld) + o.Position(RenderTime)).ToVector3();
-				var distance = (cpu - _lastCameraWorld).magnitude;
-				var pixels = o.radius / Mathf.Max(distance, 1) * pixelsPerRadian;
-				var expected = _hidden[i] != 0 ? "hidden"
+				ref AsteroidOrbit o = ref Orbits[i];
+				Vector3 cpu = (new Vector3d(_lastSunWorld) + o.Position(RenderTime)).ToVector3();
+				float distance = (cpu - _lastCameraWorld).magnitude;
+				float pixels = o.radius / Mathf.Max(distance, 1) * pixelsPerRadian;
+				string expected = _hidden[i] != 0 ? "hidden"
 					: distance > settings.maxDrawDistance ? "too far"
 					: pixels >= settings.detailPixels ? $"detailed {o.variant}"
 					: pixels >= settings.impostorPixels ? $"coarse {_variants + o.variant}"
 					: Mathf.Pow(Mathf.Clamp01(pixels / settings.impostorMinPixels), 2) >= settings.minCoverage ? $"dot {_buckets - 1}" : "too faint";
-				var gpu = placed[i].positionRadius;
-				var pile = piles[i] == uint.MaxValue ? "none" : piles[i].ToString();
+				Vector4 gpu = placed[i].positionRadius;
+				string pile = piles[i] == uint.MaxValue ? "none" : piles[i].ToString();
 				text.AppendLine($"rock {i}: GPU pile {pile} at ({gpu.x:F0}, {gpu.y:F0}, {gpu.z:F0}) r {gpu.w:F0} dist {placed[i].stretch.w:F0}; " +
 				                $"CPU at ({cpu.x:F0}, {cpu.y:F0}, {cpu.z:F0}) dist {distance:F0}, {pixels:F2} px, expects {expected}");
 			}
@@ -1177,7 +1322,10 @@ namespace Asteroids
 
 		private void OnDestroy()
 		{
-			if (Instance == this) Instance = null;
+			if (Instance == this)
+			{
+				Instance = null;
+			}
 			Hills?.Dispose();
 			_orbitBuffer?.Release();
 			_phaseBuffer?.Release();
@@ -1187,17 +1335,35 @@ namespace Asteroids
 			_argsBuffer?.Release();
 			if (_piles != null)
 			{
-				foreach (var pile in _piles) pile?.Release();
+				foreach (GraphicsBuffer pile in _piles)
+				{
+					pile?.Release();
+				}
 			}
 
-			if (_rockMaterial) Destroy(_rockMaterial);
-			if (_dotMaterial) Destroy(_dotMaterial);
-			if (_proxyMaterial) Destroy(_proxyMaterial);
-			if (_glowMaterial) Destroy(_glowMaterial);
-			if (_quad) Destroy(_quad);
+			if (_rockMaterial)
+			{
+				Destroy(_rockMaterial);
+			}
+			if (_dotMaterial)
+			{
+				Destroy(_dotMaterial);
+			}
+			if (_proxyMaterial)
+			{
+				Destroy(_proxyMaterial);
+			}
+			if (_glowMaterial)
+			{
+				Destroy(_glowMaterial);
+			}
+			if (_quad)
+			{
+				Destroy(_quad);
+			}
 			if (RockMeshes != null)
 			{
-				foreach (var rock in RockMeshes)
+				foreach (AsteroidMeshes.Rock rock in RockMeshes)
 				{
 					Destroy(rock.detailed);
 					Destroy(rock.coarse);

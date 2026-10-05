@@ -41,7 +41,10 @@ namespace Heliopause.GeometryNodes
 					var a = curves.Point(s, i);
 					var b = curves.Point(s, i + 1);
 					var plan = new Vector2(b.x - a.x, b.z - a.z);
-					if (plan.sqrMagnitude < 1e-6f) continue;
+					if (plan.sqrMagnitude < 1e-6f)
+					{
+						continue;
+					}
 					var dir = plan.normalized;
 					var right = new Vector2(dir.y, -dir.x);
 					var rise = b.y - a.y;
@@ -64,7 +67,10 @@ namespace Heliopause.GeometryNodes
 						SlopedBox(w, new Vector2(a.x, a.z), new Vector2(b.x, b.z), right, x0, x1, a.y, b.y, -0.3f, 1.0f, stringer);
 					}
 
-					if (withColliders) FlightColliders(a, b, half, colliders);
+					if (withColliders)
+					{
+						FlightColliders(a, b, half, colliders);
+					}
 				}
 			}
 
@@ -79,18 +85,26 @@ namespace Heliopause.GeometryNodes
 		{
 			var along = b - a;
 			var length = along.magnitude;
-			if (length < 1e-3f) return;
+			if (length < 1e-3f)
+			{
+				return;
+			}
 			var rotation = Quaternion.LookRotation(along / length, Vector3.up);
 			var middle = (a + b) / 2;
 			into.Add(new BoxColliderData { Centre = middle + rotation * new Vector3(0, -0.15f, 0), Rotation = rotation, Size = new Vector3(half * 2, 0.3f, length) });
 			foreach (var side in new[] { -1f, 1f })
+			{
 				into.Add(new BoxColliderData { Centre = middle + rotation * new Vector3(side * (half + 0.06f), 0.35f, 0), Rotation = rotation, Size = new Vector3(0.12f, 1.3f, length) });
+			}
 		}
 
 		private static System.Collections.Generic.List<Vector2> Rect(Vector2 p0, Vector2 p1, Vector2 right, float x0, float x1)
 		{
 			var rect = new System.Collections.Generic.List<Vector2> { p0 + right * x0, p0 + right * x1, p1 + right * x1, p1 + right * x0 };
-			if (BuildingOps.SignedArea(rect) < 0) rect.Reverse();
+			if (BuildingOps.SignedArea(rect) < 0)
+			{
+				rect.Reverse();
+			}
 			return rect;
 		}
 
@@ -101,7 +115,10 @@ namespace Heliopause.GeometryNodes
 			var along = new Vector3(b.x - a.x, 0, b.y - a.y).normalized;
 			var r3 = new Vector3(right.x, 0, right.y);
 			var up = Vector3.Cross(along + Vector3.up * (yb - ya) / Mathf.Max(1e-4f, (b - a).magnitude), r3);
-			if (up.y < 0) up = -up;
+			if (up.y < 0)
+			{
+				up = -up;
+			}
 			var a0 = new[] { P(a, x0, ya + below), P(a, x1, ya + below), P(a, x1, ya + above), P(a, x0, ya + above) };
 			var b0 = new[] { P(b, x0, yb + below), P(b, x1, yb + below), P(b, x1, yb + above), P(b, x0, yb + above) };
 			w.Polygon(a0, -along, colour);

@@ -27,8 +27,12 @@ namespace GeometryNodes.Editor
 			{
 				var top = float.MinValue;
 				for (var f = c * 6; f < c * 6 + 6; f++)
-				for (var k = 0; k < m.FaceSize[f]; k++)
+				{
+					for (var k = 0; k < m.FaceSize[f]; k++)
+				{
 					top = Mathf.Max(top, m.Positions[m.Corners[m.FaceStart[f] + k]].y);
+				}
+				}
 				tops.Add(top);
 			}
 
@@ -98,7 +102,12 @@ namespace GeometryNodes.Editor
 					var m = kept.Geometry.Mesh;
 					var cubes = 0;
 					for (var f = 0; f < m.FaceCount; f++)
-						if (Mathf.Abs(m.FaceCentre(f).y - (lift + 0.5f)) < 1e-4f) cubes++;
+					{
+						if (Mathf.Abs(m.FaceCentre(f).y - (lift + 0.5f)) < 1e-4f)
+						{
+							cubes++;
+						}
+					}
 					Assert.AreEqual(3, cubes, $"three cubes' tops at {lift + 0.5f}");
 				}
 			}

@@ -51,7 +51,7 @@ public class Chance
 			return false;
 		}
 
-		var t = percent / 100f;
+		float t = percent / 100f;
 		value -= t;
 		return value <= 0;
 	}

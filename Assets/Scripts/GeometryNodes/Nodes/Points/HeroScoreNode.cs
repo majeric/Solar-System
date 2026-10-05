@@ -22,8 +22,8 @@ namespace GeometryNodes
 			InGeometry("Area");
 			InFloat("Edge Distance", 60);
 			InGeometry("Paths");
-			InFloat("Path Distance", 0);
-			InFloat("Room", 0);
+			InFloat("Path Distance");
+			InFloat("Room");
 			OutGeometry("Points");
 			Out("Score", ValueKind.Float);
 		}
@@ -43,7 +43,10 @@ namespace GeometryNodes
 			var n = cloud.Count;
 			var score = ctx.Field("Score").Floats(new FieldContext(g, Domain.Point, n));
 			var plan = new Vector2[n];
-			for (var i = 0; i < n; i++) plan[i] = new Vector2(cloud.Positions[i].x, cloud.Positions[i].z);
+			for (var i = 0; i < n; i++)
+			{
+				plan[i] = new Vector2(cloud.Positions[i].x, cloud.Positions[i].z);
+			}
 
 			var edge = EdgeDistances(plan, ctx.GeometryRead("Area"));
 			var edgeDistance = ctx.Float("Edge Distance");
@@ -55,7 +58,11 @@ namespace GeometryNodes
 			for (var i = 0; i < n; i++)
 			{
 				var s = score[i];
-				if (edgeDistance > 0) s *= Mathf.Lerp(Floor, 1, Mathf.SmoothStep(0, 1, edge[i] / edgeDistance));
+				if (edgeDistance > 0)
+				{
+					s *= Mathf.Lerp(Floor, 1, Mathf.SmoothStep(0, 1, edge[i] / edgeDistance));
+				}
+
 				if (pathDistance > 0 && paths.Count > 0)
 				{
 					// Seen from a path within Path Distance; fading to the floor by twice that
@@ -63,7 +70,11 @@ namespace GeometryNodes
 					s *= Mathf.Lerp(1, Floor, Mathf.SmoothStep(0, 1, (d - pathDistance) / pathDistance));
 				}
 
-				if (crowd != null) s *= Mathf.Lerp(Floor, 1, Mathf.SmoothStep(0, 1, crowd[i] / room));
+				if (crowd != null)
+				{
+					s *= Mathf.Lerp(Floor, 1, Mathf.SmoothStep(0, 1, crowd[i] / room));
+				}
+
 				hero[i] = s;
 			}
 
@@ -97,14 +108,26 @@ namespace GeometryNodes
 			}
 
 			var faces = new List<List<Vector2>>();
-			for (var f = 0; f < m.FaceCount; f++) faces.Add(RegionOps.FacePolygon(m, f));
+			for (var f = 0; f < m.FaceCount; f++)
+			{
+				faces.Add(RegionOps.FacePolygon(m, f));
+			}
+
 			for (var i = 0; i < plan.Length; i++)
 			{
 				foreach (var poly in faces)
 				{
-					if (!RegionOps.Contains(poly, plan[i])) continue;
+					if (!RegionOps.Contains(poly, plan[i]))
+					{
+						continue;
+					}
+
 					var best = float.MaxValue;
-					for (var k = 0; k < poly.Count; k++) best = Mathf.Min(best, RegionOps.SegmentDistanceSq(plan[i], poly[k], poly[(k + 1) % poly.Count]));
+					for (var k = 0; k < poly.Count; k++)
+					{
+						best = Mathf.Min(best, RegionOps.SegmentDistanceSq(plan[i], poly[k], poly[(k + 1) % poly.Count]));
+					}
+
 					d[i] = Mathf.Sqrt(best);
 					break;
 				}
@@ -117,7 +140,11 @@ namespace GeometryNodes
 		{
 			var list = new List<(Vector2, Vector2)>();
 			var c = paths.Curves;
-			if (c == null) return list;
+			if (c == null)
+			{
+				return list;
+			}
+
 			for (var s = 0; s < c.SplineCount; s++)
 			{
 				var count = c.SplineSize[s];
@@ -136,7 +163,11 @@ namespace GeometryNodes
 		private static float NearestSq(Vector2 p, List<(Vector2 a, Vector2 b)> segments)
 		{
 			var best = float.MaxValue;
-			foreach (var (a, b) in segments) best = Mathf.Min(best, RegionOps.SegmentDistanceSq(p, a, b));
+			foreach (var (a, b) in segments)
+			{
+				best = Mathf.Min(best, RegionOps.SegmentDistanceSq(p, a, b));
+			}
+
 			return best;
 		}
 
@@ -149,7 +180,11 @@ namespace GeometryNodes
 			for (var i = 0; i < plan.Length; i++)
 			{
 				var c = Cell(plan[i]);
-				if (!cells.TryGetValue(c, out var list)) cells[c] = list = new List<int>();
+				if (!cells.TryGetValue(c, out var list))
+				{
+					cells[c] = list = new List<int>();
+				}
+
 				list.Add(i);
 			}
 
@@ -159,11 +194,22 @@ namespace GeometryNodes
 				var best = radius * radius;
 				var c = Cell(plan[i]);
 				for (var dz = -1; dz <= 1; dz++)
-				for (var dx = -1; dx <= 1; dx++)
 				{
-					if (!cells.TryGetValue(new Vector2Int(c.x + dx, c.y + dz), out var list)) continue;
+					for (var dx = -1; dx <= 1; dx++)
+				{
+					if (!cells.TryGetValue(new Vector2Int(c.x + dx, c.y + dz), out var list))
+					{
+						continue;
+					}
+
 					foreach (var j in list)
-						if (j != i) best = Mathf.Min(best, (plan[j] - plan[i]).sqrMagnitude);
+					{
+						if (j != i)
+						{
+							best = Mathf.Min(best, (plan[j] - plan[i]).sqrMagnitude);
+						}
+					}
+				}
 				}
 
 				d[i] = Mathf.Sqrt(best);

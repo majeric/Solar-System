@@ -28,7 +28,10 @@ namespace GeometryNodes
 			{
 				var x = f.Floats(c);
 				var r = new int[c.Count];
-				for (var i = 0; i < r.Length; i++) r[i] = op(x[i]);
+				for (var i = 0; i < r.Length; i++)
+				{
+					r[i] = op(x[i]);
+				}
 				return r;
 			}));
 		}

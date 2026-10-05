@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using UnityEngine;
 
 namespace GeometryNodes
 {
@@ -21,13 +20,19 @@ namespace GeometryNodes
 		public override void Configure()
 		{
 			var linked = HighestLinked(Data);
-			for (var i = 1; i <= linked + 1; i++) InGeometry(Prefix + i);
+			for (var i = 1; i <= linked + 1; i++)
+			{
+				InGeometry(Prefix + i);
+			}
 		}
 
 		public override void Run(NodeContext ctx)
 		{
 			var parts = new List<Geometry>();
-			foreach (var input in Inputs) parts.Add(ctx.GeometryRead(input.Name));
+			foreach (var input in Inputs)
+			{
+				parts.Add(ctx.GeometryRead(input.Name));
+			}
 			ctx.Set("Geometry", Geometry.Join(parts));
 		}
 
@@ -35,24 +40,38 @@ namespace GeometryNodes
 		public static int HighestLinked(NodeData data)
 		{
 			var graph = data?.owner;
-			if (graph == null) return 0;
+			if (graph == null)
+			{
+				return 0;
+			}
 			var highest = 0;
 			foreach (var l in graph.links)
-				if (l.toNode == data.id && Index(l.toPort) > highest) highest = Index(l.toPort);
+			{
+				if (l.toNode == data.id && Index(l.toPort) > highest)
+				{
+					highest = Index(l.toPort);
+				}
+			}
 			return highest;
 		}
 
 		/// Renumbers the links into a Join Geometry 1, 2, 3... in their order, closing any gap (true if any moved)
 		public static bool CloseGaps(GeometryGraph graph, NodeData data)
 		{
-			if (graph == null || data == null) return false;
+			if (graph == null || data == null)
+			{
+				return false;
+			}
 			var into = graph.links.FindAll(l => l.toNode == data.id && Index(l.toPort) > 0);
 			into.Sort((a, b) => Index(a.toPort).CompareTo(Index(b.toPort)));
 			var moved = false;
 			for (var i = 0; i < into.Count; i++)
 			{
 				var name = Prefix + (i + 1);
-				if (into[i].toPort == name) continue;
+				if (into[i].toPort == name)
+				{
+					continue;
+				}
 				into[i].toPort = name;
 				moved = true;
 			}

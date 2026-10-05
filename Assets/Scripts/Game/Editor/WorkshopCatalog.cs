@@ -22,33 +22,33 @@ public static class WorkshopCatalog
 
 	public static List<PlanetWorkshop.SystemEntry> Scan()
 	{
-		var systems = new List<PlanetWorkshop.SystemEntry>();
-		var bodyGuid = ScriptGuid<CelestialBody>();
-		var placeholderGuid = ScriptGuid<BodyPlaceholder>();
-		var ringsGuid = ScriptGuid<PlanetRings>();
+		List<PlanetWorkshop.SystemEntry> systems = new List<PlanetWorkshop.SystemEntry>();
+		string bodyGuid = ScriptGuid<CelestialBody>();
+		string placeholderGuid = ScriptGuid<BodyPlaceholder>();
+		string ringsGuid = ScriptGuid<PlanetRings>();
 
-		foreach (var guid in AssetDatabase.FindAssets("t:Scene", new[] { SceneFolder }))
+		foreach (string guid in AssetDatabase.FindAssets("t:Scene", new[] { SceneFolder }))
 		{
-			var path = AssetDatabase.GUIDToAssetPath(guid);
-			var name = Path.GetFileNameWithoutExtension(path);
+			string path = AssetDatabase.GUIDToAssetPath(guid);
+			string name = Path.GetFileNameWithoutExtension(path);
 			if (System.Array.IndexOf(Excluded, name) >= 0)
 			{
 				continue;
 			}
 
-			var system = new PlanetWorkshop.SystemEntry { name = name, scenePath = path };
-			var docs = Parse(File.ReadAllText(path));
+			PlanetWorkshop.SystemEntry system = new PlanetWorkshop.SystemEntry { name = name, scenePath = path };
+			Dictionary<string, Doc> docs = Parse(File.ReadAllText(path));
 
 			// Transform relationships: game object -> transform, transform -> parent transform / game object
-			var transformOf = new Dictionary<string, string>();
-			var parentOf = new Dictionary<string, string>();
-			var objectOf = new Dictionary<string, string>();
-			var positionOf = new Dictionary<string, Vector3>();
-			foreach (var pair in docs)
+			Dictionary<string, string> transformOf = new Dictionary<string, string>();
+			Dictionary<string, string> parentOf = new Dictionary<string, string>();
+			Dictionary<string, string> objectOf = new Dictionary<string, string>();
+			Dictionary<string, Vector3> positionOf = new Dictionary<string, Vector3>();
+			foreach (KeyValuePair<string, Doc> pair in docs)
 			{
 				if (pair.Value.type == "4")
 				{
-					var go = Ref(pair.Value.text, "m_GameObject") ?? "";
+					string go = Ref(pair.Value.text, "m_GameObject") ?? "";
 					transformOf[go] = pair.Key;
 					objectOf[pair.Key] = go;
 					parentOf[pair.Key] = Ref(pair.Value.text, "m_Father") ?? "";
@@ -56,21 +56,21 @@ public static class WorkshopCatalog
 				}
 			}
 
-			var bodies = new Dictionary<string, (string text, Vector3 position)>();
-			var rings = new Dictionary<string, string>();
-			var placeholders = new List<string>();
-			foreach (var doc in docs.Values)
+			Dictionary<string, (string text, Vector3 position)> bodies = new Dictionary<string, (string text, Vector3 position)>();
+			Dictionary<string, string> rings = new Dictionary<string, string>();
+			List<string> placeholders = new List<string>();
+			foreach (Doc doc in docs.Values)
 			{
 				if (doc.type != "114")
 				{
 					continue;
 				}
 
-				var script = Regex.Match(doc.text, @"m_Script: \{fileID: \d+, guid: (\w+)").Groups[1].Value;
-				var go = Ref(doc.text, "m_GameObject") ?? "";
+				string script = Regex.Match(doc.text, @"m_Script: \{fileID: \d+, guid: (\w+)").Groups[1].Value;
+				string go = Ref(doc.text, "m_GameObject") ?? "";
 				if (script == bodyGuid)
 				{
-					bodies[go] = (doc.text, positionOf.TryGetValue(go, out var p) ? p : Vector3.zero);
+					bodies[go] = (doc.text, positionOf.TryGetValue(go, out Vector3 p) ? p : Vector3.zero);
 				}
 				else if (script == ringsGuid)
 				{
@@ -82,8 +82,8 @@ public static class WorkshopCatalog
 				}
 			}
 
-			var sunPosition = Vector3.zero;
-			foreach (var body in bodies.Values)
+			Vector3 sunPosition = Vector3.zero;
+			foreach ((string text, Vector3 position) body in bodies.Values)
 			{
 				if (Field(body.text, "bodyType") == "2")
 				{
@@ -91,23 +91,23 @@ public static class WorkshopCatalog
 				}
 			}
 
-			var found = new List<(PlanetWorkshop.BodyEntry entry, Vector3 position)>();
-			foreach (var placeholder in placeholders)
+			List<(PlanetWorkshop.BodyEntry entry, Vector3 position)> found = new List<(PlanetWorkshop.BodyEntry entry, Vector3 position)>();
+			foreach (string placeholder in placeholders)
 			{
-				var settings = LoadRef<CelestialBodySettings>(placeholder, "bodySettings");
-				var holderObject = Ref(placeholder, "m_GameObject") ?? "";
+				CelestialBodySettings settings = LoadRef<CelestialBodySettings>(placeholder, "bodySettings");
+				string holderObject = Ref(placeholder, "m_GameObject") ?? "";
 				string bodyObject = null;
-				if (transformOf.TryGetValue(holderObject, out var holderTransform) && parentOf.TryGetValue(holderTransform, out var parent) && parent != null)
+				if (transformOf.TryGetValue(holderObject, out string holderTransform) && parentOf.TryGetValue(holderTransform, out string parent) && parent != null)
 				{
 					objectOf.TryGetValue(parent, out bodyObject);
 				}
 
-				if (!settings || bodyObject == null || !bodies.TryGetValue(bodyObject, out var bodyInfo))
+				if (!settings || bodyObject == null || !bodies.TryGetValue(bodyObject, out (string text, Vector3 position) bodyInfo))
 				{
 					continue;
 				}
 
-				var entry = new PlanetWorkshop.BodyEntry
+				PlanetWorkshop.BodyEntry entry = new PlanetWorkshop.BodyEntry
 				{
 					name = Field(bodyInfo.text, "bodyName"),
 					settings = settings,
@@ -119,11 +119,11 @@ public static class WorkshopCatalog
 					continue;
 				}
 
-				if (rings.TryGetValue(bodyObject, out var ringText))
+				if (rings.TryGetValue(bodyObject, out string ringText))
 				{
 					entry.hasRings = true;
 					entry.ringMaterial = LoadRef<Material>(ringText, "ringMaterial");
-					var minMax = Regex.Match(ringText, @"radiusMinMax: \{x: ([-\d.eE]+), y: ([-\d.eE]+)\}");
+					Match minMax = Regex.Match(ringText, @"radiusMinMax: \{x: ([-\d.eE]+), y: ([-\d.eE]+)\}");
 					entry.ringRadius = minMax.Success ? new Vector2(Float(minMax.Groups[1].Value), Float(minMax.Groups[2].Value)) : new Vector2(1.25f, 2.3f);
 					entry.ringTilt = Float(Field(ringText, "tilt") ?? "27");
 				}
@@ -132,12 +132,12 @@ public static class WorkshopCatalog
 			}
 
 			// Planets in order out from the sun, each followed by its moons (the moon's nearest planet)
-			var planets = found.Where(f => f.entry.type != CelestialBody.BodyType.Moon).OrderBy(f => (f.position - sunPosition).sqrMagnitude).ToList();
-			var moons = found.Where(f => f.entry.type == CelestialBody.BodyType.Moon).ToList();
-			foreach (var planet in planets)
+			List<(PlanetWorkshop.BodyEntry entry, Vector3 position)> planets = found.Where(f => f.entry.type != CelestialBody.BodyType.Moon).OrderBy(f => (f.position - sunPosition).sqrMagnitude).ToList();
+			List<(PlanetWorkshop.BodyEntry entry, Vector3 position)> moons = found.Where(f => f.entry.type == CelestialBody.BodyType.Moon).ToList();
+			foreach ((PlanetWorkshop.BodyEntry entry, Vector3 position) planet in planets)
 			{
 				system.bodies.Add(planet.entry);
-				var own = moons.Where(m => planets.OrderBy(p => (p.position - m.position).sqrMagnitude).First().entry == planet.entry);
+				IEnumerable<(PlanetWorkshop.BodyEntry entry, Vector3 position)> own = moons.Where(m => planets.OrderBy(p => (p.position - m.position).sqrMagnitude).First().entry == planet.entry);
 				system.bodies.AddRange(own.OrderBy(m => (m.position - planet.position).sqrMagnitude).Select(m => m.entry));
 			}
 
@@ -158,10 +158,10 @@ public static class WorkshopCatalog
 	/// Names of the other bodies (in any system) that share this body's settings, shape, or shading assets
 	public static List<string> SharedWith(List<PlanetWorkshop.SystemEntry> systems, PlanetWorkshop.BodyEntry entry)
 	{
-		var result = new List<string>();
-		foreach (var system in systems)
+		List<string> result = new List<string>();
+		foreach (PlanetWorkshop.SystemEntry system in systems)
 		{
-			foreach (var other in system.bodies)
+			foreach (PlanetWorkshop.BodyEntry other in system.bodies)
 			{
 				if (other == entry || !other.settings || !entry.settings)
 				{
@@ -180,12 +180,12 @@ public static class WorkshopCatalog
 
 	private static Dictionary<string, Doc> Parse(string text)
 	{
-		var docs = new Dictionary<string, Doc>();
-		var matches = Regex.Matches(text, @"^--- !u!(\d+) &(-?\d+)[^\n]*\n", RegexOptions.Multiline);
-		for (var i = 0; i < matches.Count; i++)
+		Dictionary<string, Doc> docs = new Dictionary<string, Doc>();
+		MatchCollection matches = Regex.Matches(text, @"^--- !u!(\d+) &(-?\d+)[^\n]*\n", RegexOptions.Multiline);
+		for (int i = 0; i < matches.Count; i++)
 		{
-			var start = matches[i].Index + matches[i].Length;
-			var end = i + 1 < matches.Count ? matches[i + 1].Index : text.Length;
+			int start = matches[i].Index + matches[i].Length;
+			int end = i + 1 < matches.Count ? matches[i + 1].Index : text.Length;
 			docs[matches[i].Groups[2].Value] = new Doc { type = matches[i].Groups[1].Value, text = text.Substring(start, end - start) };
 		}
 
@@ -194,38 +194,38 @@ public static class WorkshopCatalog
 
 	private static string Field(string text, string name)
 	{
-		var match = Regex.Match(text, @"^\s*" + name + @": ([^\r\n]*)", RegexOptions.Multiline);
+		Match match = Regex.Match(text, @"^\s*" + name + @": ([^\r\n]*)", RegexOptions.Multiline);
 		return match.Success ? match.Groups[1].Value.Trim() : null;
 	}
 
 	private static string Ref(string text, string name)
 	{
-		var match = Regex.Match(text, name + @": \{fileID: (-?\d+)");
+		Match match = Regex.Match(text, name + @": \{fileID: (-?\d+)");
 		return match.Success ? match.Groups[1].Value : null;
 	}
 
 	private static T LoadRef<T>(string text, string name) where T : Object
 	{
-		var match = Regex.Match(text, name + @": \{fileID: -?\d+, guid: (\w+)");
+		Match match = Regex.Match(text, name + @": \{fileID: -?\d+, guid: (\w+)");
 		return match.Success ? AssetDatabase.LoadAssetAtPath<T>(AssetDatabase.GUIDToAssetPath(match.Groups[1].Value)) : null;
 	}
 
 	private static Vector3 Vec3(string text, string name)
 	{
-		var match = Regex.Match(text, name + @": \{x: ([-\d.eE]+), y: ([-\d.eE]+), z: ([-\d.eE]+)\}");
+		Match match = Regex.Match(text, name + @": \{x: ([-\d.eE]+), y: ([-\d.eE]+), z: ([-\d.eE]+)\}");
 		return match.Success ? new Vector3(Float(match.Groups[1].Value), Float(match.Groups[2].Value), Float(match.Groups[3].Value)) : Vector3.zero;
 	}
 
 	private static float Float(string value)
 	{
-		return float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var result) ? result : 0;
+		return float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out float result) ? result : 0;
 	}
 
 	private static string ScriptGuid<T>() where T : MonoBehaviour
 	{
-		foreach (var guid in AssetDatabase.FindAssets(typeof(T).Name + " t:MonoScript"))
+		foreach (string guid in AssetDatabase.FindAssets(typeof(T).Name + " t:MonoScript"))
 		{
-			var script = AssetDatabase.LoadAssetAtPath<MonoScript>(AssetDatabase.GUIDToAssetPath(guid));
+			MonoScript script = AssetDatabase.LoadAssetAtPath<MonoScript>(AssetDatabase.GUIDToAssetPath(guid));
 			if (script && script.GetClass() == typeof(T))
 			{
 				return guid;

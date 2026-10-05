@@ -29,11 +29,11 @@ namespace Heliopause.GeometryNodes
 
 		public override void Run(NodeContext ctx)
 		{
-			var terrace = ctx.Setting("Style") == "Terrace";
-			var w = new PrismWriter();
-			var plants = new RoofOps.Plants(ctx.Int("Seed"));
-			var top = float.MinValue;
-			foreach (var (poly, z) in RoofOps.Roofs(ctx.GeometryRead("Roof")))
+			bool terrace = ctx.Setting("Style") == "Terrace";
+			PrismWriter w = new PrismWriter();
+			RoofOps.Plants plants = new RoofOps.Plants(ctx.Int("Seed"));
+			float top = float.MinValue;
+			foreach ((List<Vector2> poly, float z) in RoofOps.Roofs(ctx.GeometryRead("Roof")))
 			{
 				if (terrace)
 				{
@@ -43,11 +43,17 @@ namespace Heliopause.GeometryNodes
 
 				w.Prism(BuildingOps.Inset(poly, 0.4f), z, z + 0.25f, ctx.Color("Color"), Garden);
 				top = Mathf.Max(top, z + 0.25f);
-				if (poly.Count < 6) continue;
-				var centre = RoofOps.Centre(poly);
-				var size = Mathf.Max(0.8f, (poly[0] - centre).magnitude * 0.25f);
-				var hedge = BuildingOps.RoundedRect(size, size * 0.5f, 0.2f, 1);
-				for (var i = 0; i < hedge.Count; i++) hedge[i] += centre;
+				if (poly.Count < 6)
+				{
+					continue;
+				}
+				Vector2 centre = RoofOps.Centre(poly);
+				float size = Mathf.Max(0.8f, (poly[0] - centre).magnitude * 0.25f);
+				List<Vector2> hedge = BuildingOps.RoundedRect(size, size * 0.5f, 0.2f, 1);
+				for (int i = 0; i < hedge.Count; i++)
+				{
+					hedge[i] += centre;
+				}
 				w.Prism(hedge, z + 0.25f, z + 1.2f, Hedge, Hedge);
 			}
 

@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace GeometryNodes
@@ -29,7 +28,10 @@ namespace GeometryNodes
 				var off = ctx.Field("Offset").Vectors(fc);
 				for (var i = 0; i < list.Count; i++)
 				{
-					if (!sel[i]) continue;
+					if (!sel[i])
+					{
+						continue;
+					}
 					list[i] = (pos != null ? pos[i] : list[i]) + off[i];
 				}
 			}
@@ -42,9 +44,12 @@ namespace GeometryNodes
 				var off = ctx.Field("Offset").Vectors(fc);
 				for (var i = 0; i < g.Instances.Count; i++)
 				{
-					if (!sel[i]) continue;
+					if (!sel[i])
+					{
+						continue;
+					}
 					var m = g.Instances.Transforms[i];
-					var p = (pos != null ? pos[i] : (Vector3)m.GetColumn(3)) + off[i];
+					var p = (pos != null ? pos[i] : m.GetColumn(3)) + off[i];
 					m.SetColumn(3, new Vector4(p.x, p.y, p.z, 1));
 					g.Instances.Transforms[i] = m;
 				}

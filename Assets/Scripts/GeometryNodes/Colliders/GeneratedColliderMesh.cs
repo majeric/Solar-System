@@ -10,9 +10,19 @@ namespace GeometryNodes
 		public Mesh Mesh;
 		private void OnDestroy()
 		{
-			if (!Mesh) return;
-			if (Application.isPlaying) Destroy(Mesh);
-			else DestroyImmediate(Mesh);
+			if (!Mesh)
+			{
+				return;
+			}
+
+			if (Application.isPlaying)
+			{
+				Destroy(Mesh);
+			}
+			else
+			{
+				DestroyImmediate(Mesh);
+			}
 		}
 	}
 }

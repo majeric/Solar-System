@@ -56,14 +56,20 @@ namespace Heliopause.GeometryNodes
 			{
 				foreach (var p in Samples(poly, spacing))
 				{
-					if (!Ground(p, rayHeight, tree, toWorld, toLocal, mask, out var y)) continue;
+					if (!Ground(p, rayHeight, tree, toWorld, toLocal, mask, out var y))
+					{
+						continue;
+					}
 					hits++;
 					high = Mathf.Max(high, y);
 					low = Mathf.Min(low, y);
 				}
 
 				// The plinth stands Margin out: its outline's ground counts for the low point only
-				if (hits == 0 || margin <= 0) continue;
+				if (hits == 0 || margin <= 0)
+				{
+					continue;
+				}
 				var outer = BuildingOps.Inset(poly, -margin);
 				for (var i = 0; i < outer.Count; i++)
 				{
@@ -71,7 +77,12 @@ namespace Heliopause.GeometryNodes
 					var b = outer[(i + 1) % outer.Count];
 					var steps = Mathf.Max(1, Mathf.CeilToInt((b - a).magnitude / spacing));
 					for (var k = 0; k < steps; k++)
-						if (Ground(Vector2.Lerp(a, b, k / (float)steps), rayHeight, tree, toWorld, toLocal, mask, out var y)) low = Mathf.Min(low, y);
+					{
+						if (Ground(Vector2.Lerp(a, b, k / (float)steps), rayHeight, tree, toWorld, toLocal, mask, out var y))
+						{
+							low = Mathf.Min(low, y);
+						}
+					}
 				}
 			}
 
@@ -87,7 +98,10 @@ namespace Heliopause.GeometryNodes
 				var bottom = low - Mathf.Max(0, ctx.Float("Below"));
 				// The plinth's top sits a little above the base, hidden inside the first floor's rim; closed underneath too,
 				// so it is a solid (for a Boolean, and for the tests that look down through it)
-				foreach (var poly in outlines) w.Prism(BuildingOps.Inset(poly, -margin), bottom, high + 0.05f, colour, colour, colour);
+				foreach (var poly in outlines)
+				{
+					w.Prism(BuildingOps.Inset(poly, -margin), bottom, high + 0.05f, colour, colour, colour);
+				}
 			}
 
 			ctx.Set("Mesh", new Geometry { Mesh = w.Finish(null) });
@@ -109,7 +123,10 @@ namespace Heliopause.GeometryNodes
 				min = Vector2.Min(min, a);
 				max = Vector2.Max(max, a);
 				var steps = Mathf.Max(1, Mathf.CeilToInt((b - a).magnitude / spacing));
-				for (var k = 0; k < steps; k++) list.Add(Vector2.Lerp(a, b, k / (float)steps));
+				for (var k = 0; k < steps; k++)
+				{
+					list.Add(Vector2.Lerp(a, b, k / (float)steps));
+				}
 			}
 
 			for (var x = min.x + spacing / 2; x < max.x; x += spacing)
@@ -117,7 +134,10 @@ namespace Heliopause.GeometryNodes
 				for (var z = min.y + spacing / 2; z < max.y; z += spacing)
 				{
 					var p = new Vector2(x, z);
-					if (RegionOps.Contains(poly, p)) list.Add(p);
+					if (RegionOps.Contains(poly, p))
+					{
+						list.Add(p);
+					}
 				}
 			}
 
@@ -131,7 +151,10 @@ namespace Heliopause.GeometryNodes
 			y = 0;
 			if (tree != null)
 			{
-				if (!tree.Raycast(origin, Vector3.down, rayHeight * 2, out var hit)) return false;
+				if (!tree.Raycast(origin, Vector3.down, rayHeight * 2, out var hit))
+				{
+					return false;
+				}
 				y = hit.Point.y;
 				return true;
 			}
@@ -140,7 +163,10 @@ namespace Heliopause.GeometryNodes
 			MainThread.Require();
 			var worldOrigin = toWorld.MultiplyPoint3x4(origin);
 			var worldRay = toWorld.MultiplyVector(Vector3.down * rayHeight * 2);
-			if (!Physics.Raycast(worldOrigin, worldRay.normalized, out var world, worldRay.magnitude, mask, QueryTriggerInteraction.Ignore)) return false;
+			if (!Physics.Raycast(worldOrigin, worldRay.normalized, out var world, worldRay.magnitude, mask, QueryTriggerInteraction.Ignore))
+			{
+				return false;
+			}
 			y = toLocal.MultiplyPoint3x4(world.point).y;
 			return true;
 		}

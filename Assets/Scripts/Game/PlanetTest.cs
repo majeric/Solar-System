@@ -28,13 +28,13 @@ public class PlanetTest : MonoBehaviour
 			skySphere.SetActive(false);
 			if (spawnPlayer)
 			{
-				Destroy(FindObjectOfType<Camera>().gameObject);
+				Destroy(FindFirstObjectByType<Camera>().gameObject);
 				Instantiate(playerPrefab, Vector3.up * radius * 1.2f, Quaternion.identity);
 			}
 
 			if (spawnShip)
 			{
-				var ship = Instantiate(shipPrefab, Vector3.up * radius * 1.2f + Vector3.forward * 20 + shipOffset, Quaternion.identity);
+				Ship ship = Instantiate(shipPrefab, Vector3.up * radius * 1.2f + Vector3.forward * 20 + shipOffset, Quaternion.identity);
 				ship.ToggleHatch();
 			}
 
@@ -44,7 +44,7 @@ public class PlanetTest : MonoBehaviour
 				testLight.gameObject.SetActive(false);
 			}
 
-			bodies = FindObjectsOfType<CelestialBodyGenerator>();
+			bodies = FindObjectsByType<CelestialBodyGenerator>(FindObjectsSortMode.InstanceID);
 		}
 	}
 
@@ -52,7 +52,7 @@ public class PlanetTest : MonoBehaviour
 	{
 		if (Application.isPlaying && showPlanet)
 		{
-			foreach (var body in bodies)
+			foreach (CelestialBodyGenerator body in bodies)
 			{
 				body.SetLOD(0);
 			}
@@ -72,17 +72,17 @@ public class PlanetTest : MonoBehaviour
 			//sun.SetActive (false);
 		}
 
-		var body = GetComponent<CelestialBody>();
+		CelestialBody body = GetComponent<CelestialBody>();
 		body.radius = radius;
 		body.RecalculateMass();
 
 		if (useRadius)
 		{
-			FindObjectOfType<CelestialBodyGenerator>().transform.localScale = Vector3.one * radius;
+			FindFirstObjectByType<CelestialBodyGenerator>().transform.localScale = Vector3.one * radius;
 		}
 		else
 		{
-			FindObjectOfType<CelestialBodyGenerator>().transform.localScale = Vector3.one;
+			FindFirstObjectByType<CelestialBodyGenerator>().transform.localScale = Vector3.one;
 		}
 	}
 }

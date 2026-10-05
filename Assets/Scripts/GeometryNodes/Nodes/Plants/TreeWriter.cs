@@ -48,9 +48,15 @@ namespace GeometryNodes
 			}
 
 			// Newell's normal (sound even when a quad has a zero-length edge) must agree with outward
-			if (Vector3.Dot(n, outward) < 0) System.Array.Reverse(points);
+			if (Vector3.Dot(n, outward) < 0)
+			{
+				System.Array.Reverse(points);
+			}
 			var corners = new int[points.Length];
-			for (var i = 0; i < points.Length; i++) corners[i] = Mesh.AddPoint(points[i]);
+			for (var i = 0; i < points.Length; i++)
+			{
+				corners[i] = Mesh.AddPoint(points[i]);
+			}
 			Mesh.AddFace(corners);
 			_colours.Add(colour);
 		}
@@ -75,7 +81,10 @@ namespace GeometryNodes
 				{
 					var a = (turn + 360f * s / sides) * Mathf.Deg2Rad;
 					var r = radii[k];
-					if (k == 0 && flare > 0) r *= 1 + (s % 2 == 0 ? flare : flare * 0.35f);
+					if (k == 0 && flare > 0)
+					{
+						r *= 1 + (s % 2 == 0 ? flare : flare * 0.35f);
+					}
 					rings[k][s] = path[k] + (u * Mathf.Cos(a) + v * Mathf.Sin(a)) * r;
 				}
 			}
@@ -110,7 +119,10 @@ namespace GeometryNodes
 			{
 				var t = (float)k / segments;
 				var p = Vector3.Lerp(start, end, t) + bow * Mathf.Sin(Mathf.PI * t);
-				if (k > 0 && k < segments) p += new Vector3(Range(-jitter, jitter), Range(-jitter, jitter) * 0.5f, Range(-jitter, jitter));
+				if (k > 0 && k < segments)
+				{
+					p += new Vector3(Range(-jitter, jitter), Range(-jitter, jitter) * 0.5f, Range(-jitter, jitter));
+				}
 				path.Add(p);
 			}
 
@@ -121,7 +133,10 @@ namespace GeometryNodes
 		public static List<float> Taper(int count, float r0, float r1)
 		{
 			var radii = new List<float>();
-			for (var k = 0; k < count; k++) radii.Add(Mathf.Lerp(r0, r1, (float)k / (count - 1)));
+			for (var k = 0; k < count; k++)
+			{
+				radii.Add(Mathf.Lerp(r0, r1, (float)k / (count - 1)));
+			}
 			return radii;
 		}
 
@@ -138,7 +153,10 @@ namespace GeometryNodes
 					new(-1, t, 0), new(1, t, 0), new(-1, -t, 0), new(1, -t, 0), new(0, -1, t), new(0, 1, t),
 					new(0, -1, -t), new(0, 1, -t), new(t, 0, -1), new(t, 0, 1), new(-t, 0, -1), new(-t, 0, 1),
 				};
-				for (var i = 0; i < points.Count; i++) points[i] = points[i].normalized;
+				for (var i = 0; i < points.Count; i++)
+				{
+					points[i] = points[i].normalized;
+				}
 				var faces = new List<int>
 				{
 					0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8,
@@ -149,7 +167,10 @@ namespace GeometryNodes
 				int Mid(int a, int b)
 				{
 					var key = a < b ? (a, b) : (b, a);
-					if (mids.TryGetValue(key, out var id)) return id;
+					if (mids.TryGetValue(key, out var id))
+					{
+						return id;
+					}
 					points.Add(((points[a] + points[b]) * 0.5f).normalized);
 					return mids[key] = points.Count - 1;
 				}
@@ -254,9 +275,15 @@ namespace GeometryNodes
 		public MeshData Finish(float height)
 		{
 			var top = 1e-4f;
-			foreach (var p in Mesh.Positions) top = Mathf.Max(top, p.y);
+			foreach (var p in Mesh.Positions)
+			{
+				top = Mathf.Max(top, p.y);
+			}
 			var k = height / top;
-			for (var i = 0; i < Mesh.Positions.Count; i++) Mesh.Positions[i] *= k;
+			for (var i = 0; i < Mesh.Positions.Count; i++)
+			{
+				Mesh.Positions[i] *= k;
+			}
 			Mesh.FaceAttrs.Set("color", _colours.ToArray());
 			return Mesh;
 		}
@@ -272,7 +299,10 @@ namespace GeometryNodes
 		public static int Triangles(MeshData m)
 		{
 			var n = 0;
-			for (var f = 0; f < m.FaceCount; f++) n += m.FaceSize[f] - 2;
+			for (var f = 0; f < m.FaceCount; f++)
+			{
+				n += m.FaceSize[f] - 2;
+			}
 			return n;
 		}
 	}

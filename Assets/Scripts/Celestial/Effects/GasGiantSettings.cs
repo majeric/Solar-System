@@ -1,8 +1,60 @@
 using UnityEngine;
+using Random = System.Random;
 
 [CreateAssetMenu(menuName = "Celestial Body/Gas Giant/Gas Giant Settings")]
 public class GasGiantSettings : ScriptableObject
 {
+	private static readonly int BlueNoiseId = Shader.PropertyToID("_BlueNoise");
+	private static readonly int ColourRampId = Shader.PropertyToID("_ColourRamp");
+	private static readonly int FlowAId = Shader.PropertyToID("_FlowA");
+	private static readonly int GasNoiseId = Shader.PropertyToID("_GasNoise");
+	private static readonly int AmbientId = Shader.PropertyToID("ambient");
+	private static readonly int BandContrastId = Shader.PropertyToID("bandContrast");
+	private static readonly int BandCountId = Shader.PropertyToID("bandCount");
+	private static readonly int BandTurbulenceId = Shader.PropertyToID("bandTurbulence");
+	private static readonly int CloudSeedScaleId = Shader.PropertyToID("cloudSeedScale");
+	private static readonly int CloudStepsId = Shader.PropertyToID("cloudSteps");
+	private static readonly int ColourNoiseId = Shader.PropertyToID("colourNoise");
+	private static readonly int DensityId = Shader.PropertyToID("density");
+	private static readonly int DensityFalloffId = Shader.PropertyToID("densityFalloff");
+	private static readonly int DetailStrengthId = Shader.PropertyToID("detailStrength");
+	private static readonly int FaceId = Shader.PropertyToID("face");
+	private static readonly int FineFlowOctavesId = Shader.PropertyToID("fineFlowOctaves");
+	private static readonly int FineFlowScaleId = Shader.PropertyToID("fineFlowScale");
+	private static readonly int FineFlowSpeedId = Shader.PropertyToID("fineFlowSpeed");
+	private static readonly int FineFlowStrengthId = Shader.PropertyToID("fineFlowStrength");
+	private static readonly int FlowCycleId = Shader.PropertyToID("flowCycle");
+	private static readonly int ForwardScatteringId = Shader.PropertyToID("forwardScattering");
+	private static readonly int GasRadius01Id = Shader.PropertyToID("gasRadius01");
+	private static readonly int HazeColourId = Shader.PropertyToID("hazeColour");
+	private static readonly int HazeStrengthId = Shader.PropertyToID("hazeStrength");
+	private static readonly int JetSpeedId = Shader.PropertyToID("jetSpeed");
+	private static readonly int JetStrengthId = Shader.PropertyToID("jetStrength");
+	private static readonly int LiquidRadius01Id = Shader.PropertyToID("liquidRadius01");
+	private static readonly int MultipleScatteringId = Shader.PropertyToID("multipleScattering");
+	private static readonly int MurkColourId = Shader.PropertyToID("murkColour");
+	private static readonly int MurkDepthId = Shader.PropertyToID("murkDepth");
+	private static readonly int NoiseScaleId = Shader.PropertyToID("noiseScale");
+	private static readonly int NumStepsId = Shader.PropertyToID("numSteps");
+	private static readonly int NumVorticesId = Shader.PropertyToID("numVortices");
+	private static readonly int ResolutionId = Shader.PropertyToID("resolution");
+	private static readonly int ResultId = Shader.PropertyToID("Result");
+	private static readonly int ResultAId = Shader.PropertyToID("ResultA");
+	private static readonly int ResultBId = Shader.PropertyToID("ResultB");
+	private static readonly int RotationSpeedId = Shader.PropertyToID("rotationSpeed");
+	private static readonly int SeedId = Shader.PropertyToID("seed");
+	private static readonly int SizeId = Shader.PropertyToID("size");
+	private static readonly int SunIntensityId = Shader.PropertyToID("sunIntensity");
+	private static readonly int SupersampleId = Shader.PropertyToID("supersample");
+	private static readonly int SwirlStrengthId = Shader.PropertyToID("swirlStrength");
+	private static readonly int TimeStepId = Shader.PropertyToID("timeStep");
+	private static readonly int TurbulenceEvolutionId = Shader.PropertyToID("turbulenceEvolution");
+	private static readonly int TurbulenceOctavesId = Shader.PropertyToID("turbulenceOctaves");
+	private static readonly int TurbulenceScaleId = Shader.PropertyToID("turbulenceScale");
+	private static readonly int TurbulenceStrengthId = Shader.PropertyToID("turbulenceStrength");
+	private static readonly int UseFlowBakeId = Shader.PropertyToID("useFlowBake");
+	private static readonly int VorticesId = Shader.PropertyToID("vortices");
+
 	public bool enabled = true;
 	[Tooltip("Draw the gas envelope. Off for gas giants made of cloud layers: the flow bake still drives the clouds, " +
 		"but the gas itself isn't drawn and doesn't dim the clouds or the liquid.")]
@@ -98,8 +150,8 @@ public class GasGiantSettings : ScriptableObject
 	{
 		get
 		{
-			var sum = Color.black;
-			for (var i = 0; i < 16; i++)
+			Color sum = Color.black;
+			for (int i = 0; i < 16; i++)
 			{
 				sum += colours.Evaluate(i / 15f);
 			}
@@ -125,42 +177,42 @@ public class GasGiantSettings : ScriptableObject
 		}
 
 		// Everything is expressed in units of the body radius so the look doesn't change when the body is scaled
-		material.SetFloat("liquidRadius01", liquidRadius / bodyRadius);
-		material.SetFloat("gasRadius01", 1 + gasScale);
-		material.SetInt("numSteps", steps);
-		material.SetFloat("density", density);
-		material.SetFloat("densityFalloff", densityFalloff);
-		material.SetFloat("bandCount", bandCount);
-		material.SetFloat("bandContrast", bandContrast);
-		material.SetFloat("bandTurbulence", bandTurbulence);
-		material.SetFloat("noiseScale", noiseScale);
-		material.SetFloat("swirlStrength", swirlStrength);
-		material.SetFloat("detailStrength", detailStrength);
-		material.SetFloat("rotationSpeed", rotationSpeed);
-		material.SetFloat("jetSpeed", jetSpeed);
-		material.SetFloat("flowCycle", Mathf.Max(1, flowCycle));
-		material.SetColor("hazeColour", hazeColour);
-		material.SetFloat("hazeStrength", hazeStrength);
-		material.SetFloat("sunIntensity", sunIntensity);
-		material.SetFloat("ambient", ambient);
-		material.SetFloat("forwardScattering", forwardScattering);
-		material.SetFloat("multipleScattering", multipleScattering);
-		material.SetFloat("murkDepth", murkDepth);
-		material.SetColor("murkColour", MurkColour);
-		material.SetTexture("_ColourRamp", colourRamp);
-		material.SetTexture("_GasNoise", noiseTexture);
-		material.SetTexture("_BlueNoise", blueNoise);
+		material.SetFloat(LiquidRadius01Id, liquidRadius / bodyRadius);
+		material.SetFloat(GasRadius01Id, 1 + gasScale);
+		material.SetInt(NumStepsId, steps);
+		material.SetFloat(DensityId, density);
+		material.SetFloat(DensityFalloffId, densityFalloff);
+		material.SetFloat(BandCountId, bandCount);
+		material.SetFloat(BandContrastId, bandContrast);
+		material.SetFloat(BandTurbulenceId, bandTurbulence);
+		material.SetFloat(NoiseScaleId, noiseScale);
+		material.SetFloat(SwirlStrengthId, swirlStrength);
+		material.SetFloat(DetailStrengthId, detailStrength);
+		material.SetFloat(RotationSpeedId, rotationSpeed);
+		material.SetFloat(JetSpeedId, jetSpeed);
+		material.SetFloat(FlowCycleId, Mathf.Max(1, flowCycle));
+		material.SetColor(HazeColourId, hazeColour);
+		material.SetFloat(HazeStrengthId, hazeStrength);
+		material.SetFloat(SunIntensityId, sunIntensity);
+		material.SetFloat(AmbientId, ambient);
+		material.SetFloat(ForwardScatteringId, forwardScattering);
+		material.SetFloat(MultipleScatteringId, multipleScattering);
+		material.SetFloat(MurkDepthId, murkDepth);
+		material.SetColor(MurkColourId, MurkColour);
+		material.SetTexture(ColourRampId, colourRamp);
+		material.SetTexture(GasNoiseId, noiseTexture);
+		material.SetTexture(BlueNoiseId, blueNoise);
 
-		var flow = FlowReady;
-		material.SetFloat("useFlowBake", flow ? 1 : 0);
+		bool flow = FlowReady;
+		material.SetFloat(UseFlowBakeId, flow ? 1 : 0);
 		if (flow)
 		{
-			material.SetTexture("_FlowA", flowA);
+			material.SetTexture(FlowAId, flowA);
 			// A cube face spans 2 units of the face plane, about 2/resolution radians per texel at its centre
-			material.SetFloat("fineFlowScale", flowResolution / (2 * Mathf.Max(fineFlowTexels, 0.5f)));
-			material.SetFloat("fineFlowStrength", fineFlowStrength);
-			material.SetInt("fineFlowOctaves", fineFlowStrength > 0 ? fineFlowOctaves : 0);
-			material.SetFloat("fineFlowSpeed", fineFlowSpeed);
+			material.SetFloat(FineFlowScaleId, flowResolution / (2 * Mathf.Max(fineFlowTexels, 0.5f)));
+			material.SetFloat(FineFlowStrengthId, fineFlowStrength);
+			material.SetInt(FineFlowOctavesId, fineFlowStrength > 0 ? fineFlowOctaves : 0);
+			material.SetFloat(FineFlowSpeedId, fineFlowSpeed);
 		}
 	}
 
@@ -195,38 +247,38 @@ public class GasGiantSettings : ScriptableObject
 		CreateFlowTexture(ref flowA, RenderTextureFormat.ARGBHalf, "Gas Flow Colour");
 		CreateFlowTexture(ref flowB, RenderTextureFormat.ARGBHalf, "Gas Flow Origin");
 
-		var vortices = MakeVortices();
-		var buffer = new ComputeBuffer(Mathf.Max(1, vortices.Length), sizeof(float) * 6);
+		Vortex[] vortices = MakeVortices();
+		ComputeBuffer buffer = new ComputeBuffer(Mathf.Max(1, vortices.Length), sizeof(float) * 6);
 		buffer.SetData(vortices.Length > 0 ? vortices : new Vortex[1]);
 
-		var steps = Mathf.Max(1, flowSteps);
-		flowCompute.SetTexture(0, "ResultA", flowA);
-		flowCompute.SetTexture(0, "ResultB", flowB);
-		flowCompute.SetBuffer(0, "vortices", buffer);
-		flowCompute.SetInt("resolution", flowResolution);
-		flowCompute.SetInt("seed", flowSeed);
-		flowCompute.SetInt("numSteps", steps);
-		flowCompute.SetInt("supersample", Mathf.Clamp(flowSupersample, 1, 4));
+		int steps = Mathf.Max(1, flowSteps);
+		flowCompute.SetTexture(0, ResultAId, flowA);
+		flowCompute.SetTexture(0, ResultBId, flowB);
+		flowCompute.SetBuffer(0, VorticesId, buffer);
+		flowCompute.SetInt(ResolutionId, flowResolution);
+		flowCompute.SetInt(SeedId, flowSeed);
+		flowCompute.SetInt(NumStepsId, steps);
+		flowCompute.SetInt(SupersampleId, Mathf.Clamp(flowSupersample, 1, 4));
 		CelestialBodyShading.TextureFromGradient(ref colourRamp, 64, colours);
-		flowCompute.SetTexture(0, "_ColourRamp", colourRamp);
-		flowCompute.SetInt("cloudSteps", Mathf.RoundToInt(steps * cloudHistory));
-		flowCompute.SetFloat("timeStep", flowDuration / steps);
-		flowCompute.SetFloat("bandCount", bandCount);
-		flowCompute.SetFloat("bandContrast", bandContrast);
-		flowCompute.SetFloat("jetStrength", flowJetStrength);
-		flowCompute.SetFloat("turbulenceStrength", turbulenceStrength);
-		flowCompute.SetFloat("turbulenceScale", turbulenceScale);
-		flowCompute.SetInt("turbulenceOctaves", turbulenceOctaves);
-		flowCompute.SetFloat("turbulenceEvolution", turbulenceEvolution);
-		flowCompute.SetInt("numVortices", vortices.Length);
-		flowCompute.SetFloat("colourNoise", colourNoise);
-		flowCompute.SetFloat("cloudSeedScale", cloudSeedScale);
+		flowCompute.SetTexture(0, ColourRampId, colourRamp);
+		flowCompute.SetInt(CloudStepsId, Mathf.RoundToInt(steps * cloudHistory));
+		flowCompute.SetFloat(TimeStepId, flowDuration / steps);
+		flowCompute.SetFloat(BandCountId, bandCount);
+		flowCompute.SetFloat(BandContrastId, bandContrast);
+		flowCompute.SetFloat(JetStrengthId, flowJetStrength);
+		flowCompute.SetFloat(TurbulenceStrengthId, turbulenceStrength);
+		flowCompute.SetFloat(TurbulenceScaleId, turbulenceScale);
+		flowCompute.SetInt(TurbulenceOctavesId, turbulenceOctaves);
+		flowCompute.SetFloat(TurbulenceEvolutionId, turbulenceEvolution);
+		flowCompute.SetInt(NumVorticesId, vortices.Length);
+		flowCompute.SetFloat(ColourNoiseId, colourNoise);
+		flowCompute.SetFloat(CloudSeedScaleId, cloudSeedScale);
 
 		// One face per dispatch keeps each GPU submission short
-		var groups = Mathf.CeilToInt(flowResolution / 8f);
-		for (var face = 0; face < 6; face++)
+		int groups = Mathf.CeilToInt(flowResolution / 8f);
+		for (int face = 0; face < 6; face++)
 		{
-			flowCompute.SetInt("face", face);
+			flowCompute.SetInt(FaceId, face);
 			flowCompute.Dispatch(0, groups, groups, 1);
 		}
 
@@ -234,6 +286,8 @@ public class GasGiantSettings : ScriptableObject
 		flowUpToDate = true;
 	}
 
+	/// Read only by the flow compute shader, so its layout must match the shader's struct
+	[System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
 	private struct Vortex
 	{
 		public Vector3 centre;
@@ -245,21 +299,21 @@ public class GasGiantSettings : ScriptableObject
 	// Storms scattered through the bands, spinning with the shear between the jets around them
 	private Vortex[] MakeVortices()
 	{
-		var random = new System.Random(flowSeed);
-		var count = vortexCount + (greatSpot ? 1 : 0);
-		var result = new Vortex[count];
-		for (var k = 0; k < count; k++)
+		Random random = new Random(flowSeed);
+		int count = vortexCount + (greatSpot ? 1 : 0);
+		Vortex[] result = new Vortex[count];
+		for (int k = 0; k < count; k++)
 		{
-			var big = greatSpot && k == 0;
-			var lat = big ? -0.38f : ((float)random.NextDouble() * 2 - 1) * 0.85f;
-			var lon = (float)random.NextDouble() * Mathf.PI * 2;
-			var c = Mathf.Sqrt(1 - lat * lat);
-			var r = (float)random.NextDouble();
-			var radius = big ? vortexSize.y * 2.2f : Mathf.Lerp(vortexSize.x, vortexSize.y, r * r);
-			var shearSign = Mathf.Sin(lat * bandCount * Mathf.PI) >= 0 ? 1 : -1;
-			var turns = vortexSpin * Mathf.Lerp(0.6f, 1.4f, (float)random.NextDouble()) * Mathf.Sqrt(Mathf.Max(vortexSize.y, 1e-4f) / radius);
+			bool big = greatSpot && k == 0;
+			float lat = big ? -0.38f : ((float)random.NextDouble() * 2 - 1) * 0.85f;
+			float lon = (float)random.NextDouble() * Mathf.PI * 2;
+			float c = Mathf.Sqrt(1 - lat * lat);
+			float r = (float)random.NextDouble();
+			float radius = big ? vortexSize.y * 2.2f : Mathf.Lerp(vortexSize.x, vortexSize.y, r * r);
+			int shearSign = Mathf.Sin(lat * bandCount * Mathf.PI) >= 0 ? 1 : -1;
+			float turns = vortexSpin * Mathf.Lerp(0.6f, 1.4f, (float)random.NextDouble()) * Mathf.Sqrt(Mathf.Max(vortexSize.y, 1e-4f) / radius);
 			// A stream-function bump of amplitude s spins at about 0.86 s / r at its fastest radius
-			var speed = turns * Mathf.PI * 2 * radius / Mathf.Max(flowDuration, 1e-3f);
+			float speed = turns * Mathf.PI * 2 * radius / Mathf.Max(flowDuration, 1e-3f);
 			result[k] = new Vortex
 			{
 				centre = new Vector3(c * Mathf.Cos(lon), lat, c * Mathf.Sin(lon)),
@@ -322,10 +376,10 @@ public class GasGiantSettings : ScriptableObject
 		};
 		noiseTexture.Create();
 
-		noiseCompute.SetTexture(0, "Result", noiseTexture);
-		noiseCompute.SetInt("size", noiseResolution);
-		noiseCompute.SetInt("seed", 1);
-		var groups = Mathf.CeilToInt(noiseResolution / 8f);
+		noiseCompute.SetTexture(0, ResultId, noiseTexture);
+		noiseCompute.SetInt(SizeId, noiseResolution);
+		noiseCompute.SetInt(SeedId, 1);
+		int groups = Mathf.CeilToInt(noiseResolution / 8f);
 		noiseCompute.Dispatch(0, groups, groups, groups);
 	}
 

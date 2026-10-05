@@ -1,6 +1,3 @@
-using System.Collections.Generic;
-using UnityEngine;
-
 namespace GeometryNodes
 {
 	/// The "id" attribute when the geometry has one (scattered points keep theirs through instancing), else the index
@@ -12,9 +9,15 @@ namespace GeometryNodes
 		public override void Run(NodeContext ctx) => ctx.Set("ID", Field.Of(c =>
 		{
 			var a = c.Geometry?.Attributes(c.Domain)?.Get("id");
-			if (a != null && a.Count == c.Count) return a.Ints();
+			if (a != null && a.Count == c.Count)
+			{
+				return a.Ints();
+			}
 			var r = new int[c.Count];
-			for (var i = 0; i < r.Length; i++) r[i] = i;
+			for (var i = 0; i < r.Length; i++)
+			{
+				r[i] = i;
+			}
 			return r;
 		}));
 	}

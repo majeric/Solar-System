@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace GeometryNodes
@@ -22,12 +21,20 @@ namespace GeometryNodes
 			{
 				var r = new int[c.Count];
 				var cv = c.Geometry?.Curves;
-				if (cv == null) return r;
+				if (cv == null)
+				{
+					return r;
+				}
 				for (var s = 0; s < cv.SplineCount; s++)
-				for (var i = 0; i < cv.SplineSize[s]; i++)
+				{
+					for (var i = 0; i < cv.SplineSize[s]; i++)
 				{
 					var k = cv.SplineStart[s] + i;
-					if (k < r.Length) r[k] = i;
+					if (k < r.Length)
+					{
+						r[k] = i;
+					}
+				}
 				}
 
 				return r;
@@ -38,14 +45,20 @@ namespace GeometryNodes
 		{
 			var r = new float[c.Count];
 			var cv = c.Geometry?.Curves;
-			if (cv == null || c.Domain != Domain.Point || cv.PointCount != c.Count) return r;
+			if (cv == null || c.Domain != Domain.Point || cv.PointCount != c.Count)
+			{
+				return r;
+			}
 			for (var s = 0; s < cv.SplineCount; s++)
 			{
 				var total = cv.Length(s);
 				var run = 0f;
 				for (var i = 0; i < cv.SplineSize[s]; i++)
 				{
-					if (i > 0) run += Vector3.Distance(cv.Point(s, i - 1), cv.Point(s, i));
+					if (i > 0)
+					{
+						run += Vector3.Distance(cv.Point(s, i - 1), cv.Point(s, i));
+					}
 					r[cv.SplineStart[s] + i] = factor ? (total > 0 ? run / total : 0) : run;
 				}
 			}

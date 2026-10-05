@@ -51,7 +51,10 @@ public static class GameSounds
 	/// A message on the HUD (the region's story, entering an atmosphere, the autopilot's reports): a radio blip
 	public static void Notice()
 	{
-		if (Time.unscaledTime - _lastCue < CueCovers || Loading) return;
+		if (Time.unscaledTime - _lastCue < CueCovers || Loading)
+		{
+			return;
+		}
 		GameAudio.PlayUI(GameAudio.Clip(UiFolder + "radio_blip"), 0.6f);
 	}
 
@@ -60,7 +63,10 @@ public static class GameSounds
 
 	private static void Cue(string path, float volume)
 	{
-		if (Loading) return;
+		if (Loading)
+		{
+			return;
+		}
 		_lastCue = Time.unscaledTime;
 		GameAudio.PlayUI(GameAudio.Clip(path), volume);
 	}
@@ -69,7 +75,10 @@ public static class GameSounds
 	/// The grappling hook fired: the launcher on the suit
 	public static void GrappleFired(PlayerController player)
 	{
-		if (!player) return;
+		if (!player)
+		{
+			return;
+		}
 		GameAudio.PlayAt(GameAudio.Clip(SuitFolder + "grapple"), player.transform, SoundChannel.Suit, 0.8f, player.Rigidbody, 40,
 			Random.Range(0.95f, 1.05f));
 	}
@@ -77,7 +86,10 @@ public static class GameSounds
 	/// The hook caught: its thunk comes back along the line to the suit, lower
 	public static void GrappleAttached(PlayerController player)
 	{
-		if (!player) return;
+		if (!player)
+		{
+			return;
+		}
 		GameAudio.PlayAt(GameAudio.Clip(SuitFolder + "grapple"), player.transform, SoundChannel.Suit, 0.5f, player.Rigidbody, 40, 0.7f);
 	}
 }

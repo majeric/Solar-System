@@ -36,22 +36,34 @@ public class ElevatorSeat : Interactable
 	protected override void Interact()
 	{
 		base.Interact();
-		if (_changedFrame == Time.frameCount) return;
-		if (Occupied == this) StandUp();
-		else if (!Occupied) Sit();
+		if (_changedFrame == Time.frameCount)
+		{
+			return;
+		}
+		if (Occupied == this)
+		{
+			StandUp();
+		}
+		else if (!Occupied)
+		{
+			Sit();
+		}
 	}
 
 	private void Sit()
 	{
-		var player = FindFirstObjectByType<PlayerController>();
-		if (!player || !player.gameObject.activeInHierarchy || !eye) return;
+		PlayerController player = FindFirstObjectByType<PlayerController>();
+		if (!player || !player.gameObject.activeInHierarchy || !eye)
+		{
+			return;
+		}
 		_changedFrame = Time.frameCount;
 		Occupied = this;
 		_rider = player;
 		_yaw = 0;
 		_pitch = 0;
 		eye.localRotation = Quaternion.identity;
-		var cam = player.Camera.transform;
+		Transform cam = player.Camera.transform;
 		cam.parent = eye;
 		cam.localPosition = Vector3.zero;
 		cam.localRotation = Quaternion.identity;
@@ -66,20 +78,23 @@ public class ElevatorSeat : Interactable
 	/// and trails it by up to a step, which at the car's speed is metres), moving with the car
 	public void StandUp()
 	{
-		if (Occupied != this || !_rider) return;
+		if (Occupied != this || !_rider)
+		{
+			return;
+		}
 		_changedFrame = Time.frameCount;
 		Occupied = null;
-		var rb = car.Body;
-		var up = rb.rotation * Vector3.up;
-		var forward = rb.rotation * Vector3.forward;
-		var capsule = _rider.GetComponent<CapsuleCollider>();
-		var halfLine = Mathf.Max(0, capsule.height * 0.5f - capsule.radius);
-		var spot = rb.position + rb.rotation * standLocal;
+		Rigidbody rb = car.Body;
+		Vector3 up = rb.rotation * Vector3.up;
+		Vector3 forward = rb.rotation * Vector3.forward;
+		CapsuleCollider capsule = _rider.GetComponent<CapsuleCollider>();
+		float halfLine = Mathf.Max(0, capsule.height * 0.5f - capsule.radius);
+		Vector3 spot = rb.position + rb.rotation * standLocal;
 		// The first spot the capsule fits, stepping out from the seat (checked before the astronaut is switched on, so
 		// their own collider isn't in the way)
-		for (var step = 0f; step <= 1.5f; step += 0.1f)
+		for (float step = 0f; step <= 1.5f; step += 0.1f)
 		{
-			var centre = spot + forward * step;
+			Vector3 centre = spot + forward * step;
 			if (!Physics.CheckCapsule(centre + up * halfLine, centre - up * halfLine, capsule.radius, ~0, QueryTriggerInteraction.Ignore))
 			{
 				spot = centre;
@@ -87,7 +102,7 @@ public class ElevatorSeat : Interactable
 			}
 		}
 
-		var rotation = Quaternion.LookRotation(forward, up);
+		Quaternion rotation = Quaternion.LookRotation(forward, up);
 		_rider.transform.SetPositionAndRotation(spot, rotation);
 		ForgetZones(null);
 		_rider.gameObject.SetActive(true);
@@ -101,18 +116,24 @@ public class ElevatorSeat : Interactable
 	/// Clears every zone's belief that the astronaut is in it, but one
 	private static void ForgetZones(Interactable except)
 	{
-		foreach (var zone in FindObjectsByType<Interactable>(FindObjectsSortMode.None))
+		foreach (Interactable zone in FindObjectsByType<Interactable>(FindObjectsSortMode.None))
 		{
-			if (zone != except) zone.ForgetPlayer();
+			if (zone != except)
+			{
+				zone.ForgetPlayer();
+			}
 		}
 	}
 
 	protected override void Update()
 	{
 		base.Update();
-		if (Occupied != this || !_rider || !eye || Time.timeScale == 0) return;
+		if (Occupied != this || !_rider || !eye || Time.timeScale == 0)
+		{
+			return;
+		}
 		// Look around from the seat (no smoothing: the seat's view is steady)
-		var sensitivity = (_rider.inputSettings ? _rider.inputSettings.mouseSensitivity : 100) / 10 * _rider.mouseSensitivityMultiplier;
+		float sensitivity = (_rider.inputSettings ? _rider.inputSettings.mouseSensitivity : 100) / 10 * _rider.mouseSensitivityMultiplier;
 		_yaw = Mathf.Clamp(_yaw + Input.GetAxisRaw("Mouse X") * sensitivity, -160, 160);
 		_pitch = Mathf.Clamp(_pitch - Input.GetAxisRaw("Mouse Y") * sensitivity, -85, 85);
 		eye.localRotation = Quaternion.Euler(_pitch, _yaw, 0);
@@ -120,7 +141,10 @@ public class ElevatorSeat : Interactable
 
 	private void OnDestroy()
 	{
-		if (Occupied == this) Occupied = null;
+		if (Occupied == this)
+		{
+			Occupied = null;
+		}
 	}
 
 	private void OnValidate()

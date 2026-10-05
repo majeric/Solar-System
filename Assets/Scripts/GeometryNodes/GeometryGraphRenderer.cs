@@ -127,7 +127,10 @@ namespace GeometryNodes
 				return;
 			}
 
-			if (Output == null) Rebuild();
+			if (Output == null)
+			{
+				Rebuild();
+			}
 		}
 
 		/// Shows the saved bake (no evaluation) and poses its moving pieces for the current Live values
@@ -139,15 +142,25 @@ namespace GeometryNodes
 			_savedPlan = null;
 			Status = (IsStale != null && IsStale(this) ? "The saved bake is out of date: Bake to update it (kept on show: Keep Bake When Stale)\n" : "")
 				+ $"Saved bake: {savedPieces.Count} moving pieces" + (savedLive.Count > 0 ? " for " + string.Join(", ", savedLive) : "");
-			if (savedPieces.Count > 0) PoseSaved();
+			if (savedPieces.Count > 0)
+			{
+				PoseSaved();
+			}
 		}
 
 		/// Hides or shows the saved bake's meshes (not saved with the object: a stale bake hides while the live
 		/// result shows)
 		private void SetSavedVisible(bool visible)
 		{
-			if (!savedBake) return;
-			foreach (var r in savedBake.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = !visible;
+			if (!savedBake)
+			{
+				return;
+			}
+
+			foreach (var r in savedBake.GetComponentsInChildren<Renderer>(true))
+			{
+				r.forceRenderingOff = !visible;
+			}
 		}
 
 		private void PoseSaved()
@@ -156,7 +169,12 @@ namespace GeometryNodes
 			_savedPlan ??= GraphBaker.Flatten(graph, values, transform.localToWorldMatrix, savedLive);
 			var poses = _savedPlan.Invalid == null ? _savedPlan.Run(values) : GraphBaker.Pose(graph, values, transform.localToWorldMatrix, null, savedLive);
 			foreach (var piece in savedPieces)
-				if (piece.transform && poses.TryGetValue(piece.id, out var m)) Place(piece.transform, m);
+			{
+				if (piece.transform && poses.TryGetValue(piece.id, out var m))
+				{
+					Place(piece.transform, m);
+				}
+			}
 		}
 
 		private void OnDisable()
@@ -165,7 +183,13 @@ namespace GeometryNodes
 			CancelJob();
 			SetDebugCaptures(null, null, null);
 			foreach (var g in _subscribed)
-				if (g) g.Changed -= RebuildInBackground;
+			{
+				if (g)
+				{
+					g.Changed -= RebuildInBackground;
+				}
+			}
+
 			_subscribed.Clear();
 		}
 
@@ -175,9 +199,21 @@ namespace GeometryNodes
 			var now = graph != null ? GeometryGraph.Nested(graph, ParameterObjects()) : new HashSet<GeometryGraph>();
 			_usesTime = graph != null && GeometryGraph.UsesSceneTime(graph, ParameterObjects());
 			foreach (var g in _subscribed)
-				if (!now.Contains(g) && g) g.Changed -= RebuildInBackground;
+			{
+				if (!now.Contains(g) && g)
+				{
+					g.Changed -= RebuildInBackground;
+				}
+			}
+
 			foreach (var g in now)
-				if (!_subscribed.Contains(g) && g) g.Changed += RebuildInBackground;
+			{
+				if (!_subscribed.Contains(g) && g)
+				{
+					g.Changed += RebuildInBackground;
+				}
+			}
+
 			_subscribed.Clear();
 			_subscribed.UnionWith(now);
 		}
@@ -185,16 +221,28 @@ namespace GeometryNodes
 		private IEnumerable<object> ParameterObjects()
 		{
 			foreach (var p in parameters)
-				if (p.obj) yield return p.obj;
+			{
+				if (p.obj)
+				{
+					yield return p.obj;
+				}
+			}
 		}
 
 		private void Update()
 		{
-			if (!Animating) return;
+			if (!Animating)
+			{
+				return;
+			}
+
 			SetSceneTime(Clock());
 #if UNITY_EDITOR
 			// The editor updates only when something changes: keep it going while the clock runs
-			if (!Application.isPlaying) UnityEditor.EditorApplication.QueuePlayerLoopUpdate();
+			if (!Application.isPlaying)
+			{
+				UnityEditor.EditorApplication.QueuePlayerLoopUpdate();
+			}
 #endif
 		}
 
@@ -202,7 +250,10 @@ namespace GeometryNodes
 		public static double Clock()
 		{
 #if UNITY_EDITOR
-			if (!Application.isPlaying) return UnityEditor.EditorApplication.timeSinceStartup;
+			if (!Application.isPlaying)
+			{
+				return UnityEditor.EditorApplication.timeSinceStartup;
+			}
 #endif
 			return SceneClock != null ? SceneClock() : Time.timeAsDouble;
 		}
@@ -212,20 +263,38 @@ namespace GeometryNodes
 		public void SetSceneTime(double seconds)
 		{
 			SceneTime = seconds;
-			if (!_usesTime || graph == null) return;
+			if (!_usesTime || graph == null)
+			{
+				return;
+			}
+
 			if (SavedIsCurrent())
 			{
-				if (savedPieces.Count > 0) PoseSaved();
+				if (savedPieces.Count > 0)
+				{
+					PoseSaved();
+				}
 			}
-			else if (Baked != null && _bakedWith == BakeKey()) Pose(false);
+			else if (Baked != null && _bakedWith == BakeKey())
+			{
+				Pose(false);
+			}
 		}
 
 		private void OnValidate()
 		{
-			if (!isActiveAndEnabled) return;
+			if (!isActiveAndEnabled)
+			{
+				return;
+			}
+
 			Subscribe();
 #if UNITY_EDITOR
-			UnityEditor.EditorApplication.delayCall += () => { if (this) Refresh(true); };
+			UnityEditor.EditorApplication.delayCall += () => { if (this)
+				{
+					Refresh(true);
+				}
+			};
 #else
 			Refresh();
 #endif
@@ -235,21 +304,33 @@ namespace GeometryNodes
 		public Dictionary<string, object> ParameterValues()
 		{
 			var d = new Dictionary<string, object>();
-			if (graph == null) return d;
+			if (graph == null)
+			{
+				return d;
+			}
+
 			foreach (var p in graph.inputs)
 			{
 				var mine = parameters.Find(v => v.port == p.name);
 				d[p.name] = mine != null && mine.kind == p.kind ? mine.Value : p.defaultValue.Value;
 			}
 
-			if (_usesTime) d[SceneTimeNode.Key] = SceneTime;
+			if (_usesTime)
+			{
+				d[SceneTimeNode.Key] = SceneTime;
+			}
+
 			return d;
 		}
 
 		/// Adds an entry for every graph input that has none, and drops entries for inputs that went away
 		public void SyncParameters()
 		{
-			if (graph == null) return;
+			if (graph == null)
+			{
+				return;
+			}
+
 			parameters.RemoveAll(v => graph.Input(v.port) == null);
 			foreach (var p in graph.inputs)
 			{
@@ -271,7 +352,11 @@ namespace GeometryNodes
 			if (p == null)
 			{
 				var input = graph != null ? graph.Input(name) : null;
-				if (input == null) return;
+				if (input == null)
+				{
+					return;
+				}
+
 				p = new PortValue { port = name, kind = input.kind };
 				parameters.Add(p);
 			}
@@ -292,13 +377,26 @@ namespace GeometryNodes
 		{
 			if (SavedIsCurrent())
 			{
-				if (graph != null && savedPieces.Count > 0) PoseSaved();
+				if (graph != null && savedPieces.Count > 0)
+				{
+					PoseSaved();
+				}
+
 				return;
 			}
 
-			if (Baked != null && _bakedWith == BakeKey()) Pose();
-			else if (background) RebuildInBackground();
-			else Rebuild();
+			if (Baked != null && _bakedWith == BakeKey())
+			{
+				Pose();
+			}
+			else if (background)
+			{
+				RebuildInBackground();
+			}
+			else
+			{
+				Rebuild();
+			}
 		}
 
 		/// The cache an evaluation uses: in the editor, not in play (where it would only hold memory)
@@ -317,7 +415,11 @@ namespace GeometryNodes
 		/// rebuilt at once as Rebuild does.
 		public void RebuildInBackground()
 		{
-			if (!this) return;
+			if (!this)
+			{
+				return;
+			}
+
 			Subscribe();
 			if (graph == null || keepBakeWhenStale && HasSavedBake && !Application.isPlaying || SavedIsCurrent() || LiveInputs().Length > 0)
 			{
@@ -341,12 +443,20 @@ namespace GeometryNodes
 
 		private void Finished(GraphJob job)
 		{
-			if (!this || _job != job) return;
+			if (!this || _job != job)
+			{
+				return;
+			}
+
 			_job = null;
 			if (job.Failure != null || job.Result == null)
 			{
 				// Something outside any node went wrong on the worker: do it here instead
-				if (job.Failure != null) Debug.LogWarning($"Geometry Nodes: evaluating {graph.name} on a worker failed ({job.Failure.Message}); evaluating it here", this);
+				if (job.Failure != null)
+				{
+					Debug.LogWarning($"Geometry Nodes: evaluating {graph.name} on a worker failed ({job.Failure.Message}); evaluating it here", this);
+				}
+
 				Rebuild();
 				return;
 			}
@@ -369,9 +479,17 @@ namespace GeometryNodes
 		/// (The clock, SceneTimeNode.Key, among them when the graph reads Scene Time)
 		public string[] LiveInputs()
 		{
-			if (graph == null) return new string[0];
+			if (graph == null)
+			{
+				return new string[0];
+			}
+
 			var live = new List<string>(GraphBaker.LiveInputs(graph));
-			if (_usesTime && !live.Contains(SceneTimeNode.Key)) live.Add(SceneTimeNode.Key);
+			if (_usesTime && !live.Contains(SceneTimeNode.Key))
+			{
+				live.Add(SceneTimeNode.Key);
+			}
+
 			live.RemoveAll(n => constants.Contains(n));
 			return live.ToArray();
 		}
@@ -380,11 +498,19 @@ namespace GeometryNodes
 		public string BakeKey()
 		{
 			var key = new System.Text.StringBuilder();
-			if (graph == null) return "";
+			if (graph == null)
+			{
+				return "";
+			}
+
 			foreach (var kv in ParameterValues())
 			{
 				var p = graph.Input(kv.Key);
-				if (p == null || p.live && !constants.Contains(p.name)) continue;
+				if (p == null || p.live && !constants.Contains(p.name))
+				{
+					continue;
+				}
+
 				key.Append(kv.Key).Append('=').Append(kv.Value is UnityEngine.Object o ? o.GetInstanceID().ToString() : kv.Value?.ToString()).Append(';');
 			}
 
@@ -398,8 +524,17 @@ namespace GeometryNodes
 			var watch = System.Diagnostics.Stopwatch.StartNew();
 			var poses = Baked.Plan != null ? Baked.Plan.Run(ParameterValues()) : GraphBaker.Pose(graph, ParameterValues(), transform.localToWorldMatrix, problems, Baked.LiveInputs);
 			foreach (var kv in _pieces)
-				if (kv.Value && poses.TryGetValue(kv.Key, out var m)) Place(kv.Value, m);
-			if (status || problems.Count > 0) Status = _bakeStatus + $"\nPosed in {watch.Elapsed.TotalMilliseconds:0.0} ms" + (problems.Count > 0 ? "\n" + string.Join("\n", problems) : "");
+			{
+				if (kv.Value && poses.TryGetValue(kv.Key, out var m))
+				{
+					Place(kv.Value, m);
+				}
+			}
+
+			if (status || problems.Count > 0)
+			{
+				Status = _bakeStatus + $"\nPosed in {watch.Elapsed.TotalMilliseconds:0.0} ms" + (problems.Count > 0 ? "\n" + string.Join("\n", problems) : "");
+			}
 		}
 
 		/// A piece's transform from its matrix (false when the matrix has a shear a Transform can't hold)
@@ -408,11 +543,21 @@ namespace GeometryNodes
 			t.localPosition = m.GetColumn(3);
 			t.localRotation = m.rotation;
 			var scale = m.lossyScale;
-			if (m.determinant < 0) scale.x = -scale.x;
+			if (m.determinant < 0)
+			{
+				scale.x = -scale.x;
+			}
+
 			t.localScale = scale;
 			var back = Matrix4x4.TRS(t.localPosition, t.localRotation, t.localScale);
 			for (var i = 0; i < 16; i++)
-				if (Mathf.Abs(back[i] - m[i]) > 1e-3f) return false;
+			{
+				if (Mathf.Abs(back[i] - m[i]) > 1e-3f)
+				{
+					return false;
+				}
+			}
+
 			return true;
 		}
 
@@ -420,9 +565,19 @@ namespace GeometryNodes
 		{
 			foreach (var go in _built)
 			{
-				if (!go) continue;
-				if (Application.isPlaying) Destroy(go);
-				else DestroyImmediate(go);
+				if (!go)
+				{
+					continue;
+				}
+
+				if (Application.isPlaying)
+				{
+					Destroy(go);
+				}
+				else
+				{
+					DestroyImmediate(go);
+				}
 			}
 
 			_built.Clear();
@@ -435,15 +590,29 @@ namespace GeometryNodes
 			for (var i = transform.childCount - 1; i >= 0; i--)
 			{
 				var child = transform.GetChild(i).gameObject;
-				if (!child.name.StartsWith("GN ")) continue;
-				if (Application.isPlaying) Destroy(child);
-				else DestroyImmediate(child);
+				if (!child.name.StartsWith("GN "))
+				{
+					continue;
+				}
+
+				if (Application.isPlaying)
+				{
+					Destroy(child);
+				}
+				else
+				{
+					DestroyImmediate(child);
+				}
 			}
 		}
 
 		public void Rebuild()
 		{
-			if (!this) return;
+			if (!this)
+			{
+				return;
+			}
+
 			CancelJob();
 			Subscribe();
 			if (keepBakeWhenStale && HasSavedBake && !Application.isPlaying)
@@ -516,7 +685,11 @@ namespace GeometryNodes
 			Baked = GraphBaker.Bake(graph, values, transform.localToWorldMatrix, check: !Application.isPlaying, live: LiveInputs());
 			_bakedWith = BakeKey();
 			Output = GeometryOutput.From(new GraphResult { Geometry = Baked.Static }, realiseInstances);
-			foreach (var e in Baked.Errors) Output.Errors.Add(e.ToString());
+			foreach (var e in Baked.Errors)
+			{
+				Output.Errors.Add(e.ToString());
+			}
+
 			var holder = new GameObject("GN " + graph.name);
 			holder.transform.SetParent(transform, false);
 			holder.layer = gameObject.layer;
@@ -553,12 +726,20 @@ namespace GeometryNodes
 				go.layer = gameObject.layer;
 				var pieceOutput = GeometryOutput.From(new GraphResult { Geometry = piece.Geometry }, realiseInstances);
 				pieceOutput.Build(go.transform, materials, colliders, gameObject.layer);
-				if (!Place(go.transform, piece.Matrix)) sheared.Add(piece.Name);
+				if (!Place(go.transform, piece.Matrix))
+				{
+					sheared.Add(piece.Name);
+				}
+
 				pieces[piece.Id] = go.transform;
 				moving += pieceOutput.Triangles;
 			}
 
-			if (sheared.Count > 0) baked.Problems.Add("Sheared (a Transform can't hold it): " + string.Join(", ", sheared));
+			if (sheared.Count > 0)
+			{
+				baked.Problems.Add("Sheared (a Transform can't hold it): " + string.Join(", ", sheared));
+			}
+
 			return moving;
 		}
 
@@ -567,10 +748,22 @@ namespace GeometryNodes
 		private void DrawInstances(Camera cam)
 		{
 			var batches = _drawBatches;
-			if (batches == null || batches.Count == 0 || !this || !isActiveAndEnabled) return;
-			if ((cam.cullingMask & (1 << gameObject.layer)) == 0) return;
+			if (batches == null || batches.Count == 0 || !this || !isActiveAndEnabled)
+			{
+				return;
+			}
+
+			if ((cam.cullingMask & (1 << gameObject.layer)) == 0)
+			{
+				return;
+			}
+
 			// Cameras of other scenes (prefab previews, a render's own scene) see only their own
-			if (cam.scene.IsValid() && cam.scene != gameObject.scene) return;
+			if (cam.scene.IsValid() && cam.scene != gameObject.scene)
+			{
+				return;
+			}
+
 			var toWorld = transform.localToWorldMatrix;
 			if (_worldOf != batches || _worldFrom != toWorld)
 			{
@@ -582,14 +775,22 @@ namespace GeometryNodes
 
 			foreach (var batch in batches)
 			{
-				if (batch.matrices.Count == 0) continue;
+				if (batch.matrices.Count == 0)
+				{
+					continue;
+				}
+
 				if (batch.lod.Has)
 				{
 					DrawLevels(cam, batch, toWorld);
 					continue;
 				}
 
-				if (!batch.mesh) continue;
+				if (!batch.mesh)
+				{
+					continue;
+				}
+
 				var rp = new RenderParams(InstancedMaterial(batch.material))
 				{
 					worldBounds = GeometryOutput.TransformBounds(toWorld, batch.bounds),
@@ -601,12 +802,18 @@ namespace GeometryNodes
 				if (!_world.TryGetValue(batch, out var world) || world.Length != batch.matrices.Count)
 				{
 					world = new Matrix4x4[batch.matrices.Count];
-					for (var i = 0; i < world.Length; i++) world[i] = toWorld * batch.matrices[i];
+					for (var i = 0; i < world.Length; i++)
+					{
+						world[i] = toWorld * batch.matrices[i];
+					}
+
 					_world[batch] = world;
 				}
 
 				for (var start = 0; start < world.Length; start += Batch)
+				{
 					Graphics.RenderMeshInstanced(rp, batch.mesh, 0, world, Mathf.Min(Batch, world.Length - start), start);
+				}
 			}
 		}
 
@@ -619,7 +826,11 @@ namespace GeometryNodes
 			{
 				// Grouped into cells once (the world list reordered in place: only this draws from it); each frame only sorts them
 				state = new LevelState { Source = world, Cells = LevelCells(world, LevelCellSize), Lists = new Matrix4x4[3][] };
-				for (var level = 0; level < 3; level++) state.Lists[level] = batch.Level(level) ? new Matrix4x4[world.Length] : System.Array.Empty<Matrix4x4>();
+				for (var level = 0; level < 3; level++)
+				{
+					state.Lists[level] = batch.Level(level) ? new Matrix4x4[world.Length] : Array.Empty<Matrix4x4>();
+				}
+
 				_levels[batch] = state;
 			}
 
@@ -628,7 +839,11 @@ namespace GeometryNodes
 			{
 				var mesh = batch.Level(level);
 				var count = _levelCounts[level];
-				if (!mesh || count == 0) continue;
+				if (!mesh || count == 0)
+				{
+					continue;
+				}
+
 				var rp = new RenderParams(InstancedMaterial(batch.material))
 				{
 					worldBounds = GeometryOutput.TransformBounds(toWorld, batch.bounds),
@@ -638,16 +853,26 @@ namespace GeometryNodes
 					receiveShadows = true,
 				};
 				for (var start = 0; start < count; start += Batch)
+				{
 					Graphics.RenderMeshInstanced(rp, mesh, 0, state.Lists[level], Mathf.Min(Batch, count - start), start);
+				}
 			}
 		}
 
 		/// A batch's matrices in world space (kept until the renderer moves or the batches change)
 		private Matrix4x4[] World(InstancedBatch batch, Matrix4x4 toWorld)
 		{
-			if (_world.TryGetValue(batch, out var world) && world.Length == batch.matrices.Count) return world;
+			if (_world.TryGetValue(batch, out var world) && world.Length == batch.matrices.Count)
+			{
+				return world;
+			}
+
 			world = new Matrix4x4[batch.matrices.Count];
-			for (var i = 0; i < world.Length; i++) world[i] = toWorld * batch.matrices[i];
+			for (var i = 0; i < world.Length; i++)
+			{
+				world[i] = toWorld * batch.matrices[i];
+			}
+
 			_world[batch] = world;
 			return world;
 		}
@@ -750,8 +975,12 @@ namespace GeometryNodes
 					continue;
 				}
 
-				if (level < 0 || into[level].Length == 0) continue;
-				System.Array.Copy(world, cell.Start, into[level], counts[level], cell.Count);
+				if (level < 0 || into[level].Length == 0)
+				{
+					continue;
+				}
+
+				Array.Copy(world, cell.Start, into[level], counts[level], cell.Count);
 				counts[level] += cell.Count;
 			}
 		}
@@ -773,16 +1002,29 @@ namespace GeometryNodes
 				var dy = world[i].m13 - eye.y;
 				var dz = world[i].m23 - eye.z;
 				var d = dx * dx + dy * dy + dz * dz;
-				if (d >= cull) continue;
+				if (d >= cull)
+				{
+					continue;
+				}
+
 				if (d >= far)
 				{
-					if (hasFar) farList[n2++] = world[i];
+					if (hasFar)
+					{
+						farList[n2++] = world[i];
+					}
 				}
 				else if (d >= middle)
 				{
-					if (hasMiddle) middleList[n1++] = world[i];
+					if (hasMiddle)
+					{
+						middleList[n1++] = world[i];
+					}
 				}
-				else if (hasNear) nearList[n0++] = world[i];
+				else if (hasNear)
+				{
+					nearList[n0++] = world[i];
+				}
 			}
 
 			counts[0] = n0;
@@ -794,22 +1036,43 @@ namespace GeometryNodes
 		private Material InstancedMaterial(int slot)
 		{
 			var m = materials.Count == 0 ? null : materials[Mathf.Clamp(slot, 0, materials.Count - 1)];
-			if (m == null) m = GeometryOutput.DefaultMaterial;
-			if (m.enableInstancing) return m;
+			if (m == null)
+			{
+				m = GeometryOutput.DefaultMaterial;
+			}
+
+			if (m.enableInstancing)
+			{
+				return m;
+			}
+
 			if (!_instancedMaterials.TryGetValue(m, out var copy) || !copy)
+			{
 				_instancedMaterials[m] = copy = new Material(m) { name = m.name + " (instanced)", enableInstancing = true, hideFlags = HideFlags.DontSave };
+			}
+
 			return copy;
 		}
 
 		private void SetDebugCaptures(Dictionary<int, NodeCapture> captures, List<NodeCapture> nested, Geometry geometry)
 		{
-			if (DebugCaptures == null && NestedDebugCaptures == null && captures == null && nested == null) return;
+			if (DebugCaptures == null && NestedDebugCaptures == null && captures == null && nested == null)
+			{
+				return;
+			}
+
 			DebugCaptures = captures;
 			NestedDebugCaptures = nested;
 			var any = captures != null || nested != null;
 			DebugGeometry = any ? geometry : null;
-			if (any) Debugged.Add(this);
-			else Debugged.Remove(this);
+			if (any)
+			{
+				Debugged.Add(this);
+			}
+			else
+			{
+				Debugged.Remove(this);
+			}
 #if UNITY_EDITOR
 			UnityEditor.SceneView.RepaintAll();
 #endif
@@ -817,14 +1080,32 @@ namespace GeometryNodes
 
 		private void OnDrawGizmosSelected()
 		{
-			if (!drawGizmos || Output == null) return;
+			if (!drawGizmos || Output == null)
+			{
+				return;
+			}
+
 			Gizmos.matrix = transform.localToWorldMatrix;
 			Gizmos.color = new Color(1, 0.6f, 0.1f);
-			foreach (var p in Output.Points) Gizmos.DrawSphere(p, 0.05f);
+			foreach (var p in Output.Points)
+			{
+				Gizmos.DrawSphere(p, 0.05f);
+			}
+
 			Gizmos.color = new Color(0.2f, 0.9f, 1f);
-			foreach (var c in Output.Curves) for (var i = 0; i + 1 < c.Length; i++) Gizmos.DrawLine(c[i], c[i + 1]);
+			foreach (var c in Output.Curves)
+			{
+				for (var i = 0; i + 1 < c.Length; i++)
+				{
+					Gizmos.DrawLine(c[i], c[i + 1]);
+				}
+			}
+
 			Gizmos.color = new Color(0.4f, 1f, 0.4f, 0.6f);
-			foreach (var collider in Output.Colliders) collider.DrawGizmos(transform.localToWorldMatrix);
+			foreach (var collider in Output.Colliders)
+			{
+				collider.DrawGizmos(transform.localToWorldMatrix);
+			}
 		}
 	}
 }

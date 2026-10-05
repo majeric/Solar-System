@@ -19,8 +19,11 @@ namespace FairWeather.Generation
 		{
 			get
 			{
-				var scope = new GenScope();
-				for (var i = 0; i < RingSpace.Chunks; i++) scope.Chunks[i] = true;
+				GenScope scope = new GenScope();
+				for (int i = 0; i < RingSpace.Chunks; i++)
+				{
+					scope.Chunks[i] = true;
+				}
 				return scope;
 			}
 		}
@@ -28,11 +31,14 @@ namespace FairWeather.Generation
 		/// Chunks covering an arc of the ring, in degrees (wrapping)
 		public static GenScope Degrees(float from, float to)
 		{
-			var scope = new GenScope();
-			var s0 = RingSpace.SFromDegrees(from);
-			var span = Mathf.Repeat(to - from, 360) * Mathf.Deg2Rad * RingSpace.Radius;
-			if (Mathf.Approximately(span, 0)) span = RingSpace.Circumference;
-			for (var d = 0f; d <= span; d += RingSpace.ChunkLength * 0.5f)
+			GenScope scope = new GenScope();
+			float s0 = RingSpace.SFromDegrees(from);
+			float span = Mathf.Repeat(to - from, 360) * Mathf.Deg2Rad * RingSpace.Radius;
+			if (Mathf.Approximately(span, 0))
+			{
+				span = RingSpace.Circumference;
+			}
+			for (float d = 0f; d <= span; d += RingSpace.ChunkLength * 0.5f)
 			{
 				scope.Chunks[RingSpace.ChunkOf(s0 + d)] = true;
 			}
@@ -43,8 +49,8 @@ namespace FairWeather.Generation
 
 		public static GenScope Around(float s, float radius)
 		{
-			var scope = new GenScope();
-			for (var d = -radius; d <= radius; d += RingSpace.ChunkLength * 0.5f)
+			GenScope scope = new GenScope();
+			for (float d = -radius; d <= radius; d += RingSpace.ChunkLength * 0.5f)
 			{
 				scope.Chunks[RingSpace.ChunkOf(s + d)] = true;
 			}
@@ -56,14 +62,20 @@ namespace FairWeather.Generation
 		/// The same scope grown by some chunks each way (for nodes that look at their neighbours)
 		public GenScope Grown(int chunks)
 		{
-			var scope = new GenScope { Item = Item };
-			for (var i = 0; i < RingSpace.Chunks; i++)
+			GenScope scope = new GenScope { Item = Item };
+			for (int i = 0; i < RingSpace.Chunks; i++)
 			{
-				if (!Chunks[i]) continue;
-				for (var k = -chunks; k <= chunks; k++)
+				if (!Chunks[i])
 				{
-					var j = i + k;
-					if (!StripSpace.Current.IsClosed && (j < 0 || j >= RingSpace.Chunks)) continue;
+					continue;
+				}
+				for (int k = -chunks; k <= chunks; k++)
+				{
+					int j = i + k;
+					if (!StripSpace.Current.IsClosed && (j < 0 || j >= RingSpace.Chunks))
+					{
+						continue;
+					}
 					scope.Chunks[(j + RingSpace.Chunks) % RingSpace.Chunks] = true;
 				}
 			}
@@ -78,7 +90,10 @@ namespace FairWeather.Generation
 
 		public override string ToString()
 		{
-			if (Everything) return "the whole ring" + (Item != null ? $", {Item}" : "");
+			if (Everything)
+			{
+				return "the whole ring" + (Item != null ? $", {Item}" : "");
+			}
 			return $"{Count} chunks" + (Item != null ? $", {Item}" : "");
 		}
 	}
@@ -108,7 +123,7 @@ namespace FairWeather.Generation
 
 		public static GenContext Load()
 		{
-			var context = new GenContext
+			GenContext context = new GenContext
 			{
 				Plan = GenStore.LoadOrCreate<FairWeatherPlan>(GenStore.PlanPath, p => p.FillDefault()),
 				Settings = GenStore.LoadOrCreate<GenerationSettings>(GenStore.SettingsPath, null),
@@ -124,8 +139,11 @@ namespace FairWeather.Generation
 		{
 			unchecked
 			{
-				var h = (int)2166136261;
-				foreach (var c in text ?? "") h = (h ^ c) * 16777619;
+				int h = (int)2166136261;
+				foreach (char c in text ?? "")
+				{
+					h = (h ^ c) * 16777619;
+				}
 				return h;
 			}
 		}
@@ -167,16 +185,22 @@ namespace FairWeather.Generation
 
 		public static void EnsureFolder(string path)
 		{
-			if (AssetDatabase.IsValidFolder(path)) return;
-			var parent = Path.GetDirectoryName(path)!.Replace('\\', '/');
+			if (AssetDatabase.IsValidFolder(path))
+			{
+				return;
+			}
+			string parent = Path.GetDirectoryName(path)!.Replace('\\', '/');
 			EnsureFolder(parent);
 			AssetDatabase.CreateFolder(parent, Path.GetFileName(path));
 		}
 
 		public static T LoadOrCreate<T>(string path, Action<T> fill) where T : ScriptableObject
 		{
-			var asset = AssetDatabase.LoadAssetAtPath<T>(path);
-			if (asset) return asset;
+			T asset = AssetDatabase.LoadAssetAtPath<T>(path);
+			if (asset)
+			{
+				return asset;
+			}
 			EnsureFolder(Path.GetDirectoryName(path)!.Replace('\\', '/'));
 			asset = ScriptableObject.CreateInstance<T>();
 			fill?.Invoke(asset);
@@ -189,14 +213,17 @@ namespace FairWeather.Generation
 
 		public RingGrid Grid(string name)
 		{
-			if (_grids.TryGetValue(name, out var grid)) return grid;
+			if (_grids.TryGetValue(name, out RingGrid grid))
+			{
+				return grid;
+			}
 			grid = RingGrid.Load($"{Root}/{name}.bytes") ?? new RingGrid();
 			return _grids[name] = grid;
 		}
 
 		public void SaveGrid(string name)
 		{
-			var path = $"{Root}/{name}.bytes";
+			string path = $"{Root}/{name}.bytes";
 			Grid(name).Save(path);
 			AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
 		}
@@ -205,7 +232,7 @@ namespace FairWeather.Generation
 
 		private NodeState NodeRecord(string id)
 		{
-			var record = _state.nodes.Find(n => n.id == id);
+			NodeState record = _state.nodes.Find(n => n.id == id);
 			if (record == null)
 			{
 				record = new NodeState { id = id };
@@ -217,25 +244,34 @@ namespace FairWeather.Generation
 
 		public void MarkRun(GenNode node, GenContext context, GenScope scope)
 		{
-			var record = NodeRecord(node.Id);
+			NodeState record = NodeRecord(node.Id);
 			_state.clock++;
-			foreach (var chunk in scope.Each()) record.stamps[chunk] = _state.clock;
-			if (scope.Everything) record.fingerprint = node.Fingerprint(context);
+			foreach (int chunk in scope.Each())
+			{
+				record.stamps[chunk] = _state.clock;
+			}
+			if (scope.Everything)
+			{
+				record.fingerprint = node.Fingerprint(context);
+			}
 			File.WriteAllText(StatePath, JsonUtility.ToJson(_state, true));
 		}
 
 		/// Chunks where this node's output is out of date: never run, its settings changed since, or an input ran after
 		public bool[] Stale(GenNode node, GenContext context)
 		{
-			var stale = new bool[RingSpace.Chunks];
-			var record = NodeRecord(node.Id);
-			var fingerprintChanged = record.fingerprint != node.Fingerprint(context);
-			for (var c = 0; c < RingSpace.Chunks; c++)
+			bool[] stale = new bool[RingSpace.Chunks];
+			NodeState record = NodeRecord(node.Id);
+			bool fingerprintChanged = record.fingerprint != node.Fingerprint(context);
+			for (int c = 0; c < RingSpace.Chunks; c++)
 			{
 				stale[c] = fingerprintChanged || record.stamps[c] == 0;
-				foreach (var input in node.Inputs)
+				foreach (string input in node.Inputs)
 				{
-					if (GenGraph.Get(input) != null && NodeRecord(input).stamps[c] > record.stamps[c]) stale[c] = true;
+					if (GenGraph.Get(input) != null && NodeRecord(input).stamps[c] > record.stamps[c])
+					{
+						stale[c] = true;
+					}
 				}
 			}
 
@@ -252,8 +288,11 @@ namespace FairWeather.Generation
 		{
 			get
 			{
-				if (_nodes != null) return _nodes;
-				var found = TypeCache.GetTypesDerivedFrom<GenNode>()
+				if (_nodes != null)
+				{
+					return _nodes;
+				}
+				List<GenNode> found = TypeCache.GetTypesDerivedFrom<GenNode>()
 					.Where(t => !t.IsAbstract)
 					.Select(t => (GenNode)Activator.CreateInstance(t))
 					.ToList();
@@ -266,30 +305,42 @@ namespace FairWeather.Generation
 
 		private static List<GenNode> Sort(List<GenNode> nodes)
 		{
-			var sorted = new List<GenNode>();
-			var visiting = new HashSet<string>();
+			List<GenNode> sorted = new List<GenNode>();
+			HashSet<string> visiting = new HashSet<string>();
 			void Visit(GenNode node)
 			{
-				if (sorted.Contains(node)) return;
-				if (!visiting.Add(node.Id)) throw new InvalidOperationException($"Generation graph has a cycle at {node.Id}");
-				foreach (var input in node.Inputs)
+				if (sorted.Contains(node))
 				{
-					var dependency = nodes.FirstOrDefault(n => n.Id == input);
-					if (dependency != null) Visit(dependency);
+					return;
+				}
+				if (!visiting.Add(node.Id))
+				{
+					throw new InvalidOperationException($"Generation graph has a cycle at {node.Id}");
+				}
+				foreach (string input in node.Inputs)
+				{
+					GenNode dependency = nodes.FirstOrDefault(n => n.Id == input);
+					if (dependency != null)
+					{
+						Visit(dependency);
+					}
 				}
 
 				sorted.Add(node);
 			}
 
-			foreach (var node in nodes.OrderBy(n => n.Level).ThenBy(n => n.Id)) Visit(node);
+			foreach (GenNode node in nodes.OrderBy(n => n.Level).ThenBy(n => n.Id))
+			{
+				Visit(node);
+			}
 			return sorted;
 		}
 
 		/// The node and everything that depends on it, directly or not, in the order to run them
 		public static List<GenNode> Downstream(GenNode start)
 		{
-			var result = new List<GenNode> { start };
-			foreach (var node in Nodes)
+			List<GenNode> result = new List<GenNode> { start };
+			foreach (GenNode node in Nodes)
 			{
 				if (node != start && node.Inputs.Any(i => result.Any(r => r.Id == i)))
 				{
@@ -304,15 +355,15 @@ namespace FairWeather.Generation
 		public static void Run(GenNode start, GenScope scope, bool downstream, GenContext context = null)
 		{
 			context ??= GenContext.Load();
-			var chain = downstream ? Downstream(start) : new List<GenNode> { start };
-			var started = DateTime.Now;
+			List<GenNode> chain = downstream ? Downstream(start) : new List<GenNode> { start };
+			DateTime started = DateTime.Now;
 			try
 			{
-				for (var k = 0; k < chain.Count; k++)
+				for (int k = 0; k < chain.Count; k++)
 				{
-					var node = chain[k];
+					GenNode node = chain[k];
 					EditorUtility.DisplayProgressBar("Fair Weather", $"{node.Id} over {scope}", (float)k / chain.Count);
-					var t0 = DateTime.Now;
+					DateTime t0 = DateTime.Now;
 					node.Run(context, scope);
 					context.Store.MarkRun(node, context, scope);
 					context.Log.Add($"{node.Id}: {(DateTime.Now - t0).TotalSeconds:F1} s");

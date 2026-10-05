@@ -48,10 +48,16 @@ namespace GeometryNodes
 				var h = new Hits { IsHit = new bool[c.Count], Position = new Vector3[c.Count], Normal = new Vector3[c.Count], Distance = new float[c.Count] };
 				for (var i = 0; i < c.Count; i++)
 				{
-					if (d[i].sqrMagnitude < 1e-12f || l[i] <= 0) continue;
+					if (d[i].sqrMagnitude < 1e-12f || l[i] <= 0)
+					{
+						continue;
+					}
 					var origin = toWorld.MultiplyPoint3x4(o[i]);
 					var ray = toWorld.MultiplyVector(d[i].normalized * l[i]);
-					if (!Physics.Raycast(origin, ray.normalized, out var hit, ray.magnitude, mask, QueryTriggerInteraction.Ignore)) continue;
+					if (!Physics.Raycast(origin, ray.normalized, out var hit, ray.magnitude, mask, QueryTriggerInteraction.Ignore))
+					{
+						continue;
+					}
 					h.IsHit[i] = true;
 					h.Position[i] = toLocal.MultiplyPoint3x4(hit.point);
 					h.Normal[i] = toLocal.MultiplyVector(hit.normal).normalized;

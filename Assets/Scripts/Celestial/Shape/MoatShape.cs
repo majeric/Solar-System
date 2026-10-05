@@ -3,6 +3,14 @@
 [CreateAssetMenu(menuName = "Celestial Body/Moat/Moat Shape")]
 public class MoatShape : CelestialBodyShape
 {
+	private static readonly int ContinentFlatnessId = Shader.PropertyToID("continentFlatness");
+	private static readonly int ContinentLevelId = Shader.PropertyToID("continentLevel");
+	private static readonly int MaskMinMaxId = Shader.PropertyToID("maskMinMax");
+	private static readonly int MountainBlendId = Shader.PropertyToID("mountainBlend");
+	private static readonly int MountainSmoothingId = Shader.PropertyToID("mountainSmoothing");
+	private static readonly int ParamsId = Shader.PropertyToID("params");
+	private static readonly int ShoreSteepnessId = Shader.PropertyToID("shoreSteepness");
+
 	[Header("Continent settings")] public float shoreSteepness = 4;
 	public float continentLevel = -0.05f;
 	public float continentFlatness = 0.27f;
@@ -18,17 +26,17 @@ public class MoatShape : CelestialBodyShape
 
 	protected override void SetShapeData()
 	{
-		var prng = new PRNG(seed);
+		PRNG prng = new PRNG(seed);
 		continentNoise.SetComputeValues(heightMapCompute, prng, "_continents");
 		craterSettings.SetComputeValues(heightMapCompute, seed);
 
-		heightMapCompute.SetFloat("shoreSteepness", shoreSteepness);
-		heightMapCompute.SetFloat("continentFlatness", continentFlatness);
-		heightMapCompute.SetFloat("continentLevel", continentLevel);
-		heightMapCompute.SetFloat("mountainSmoothing", mountainSmoothing);
-		heightMapCompute.SetFloat("mountainBlend", mountainBlend);
-		heightMapCompute.SetVector("maskMinMax", maskMinMax);
-		heightMapCompute.SetVector("params", testParams);
+		heightMapCompute.SetFloat(ShoreSteepnessId, shoreSteepness);
+		heightMapCompute.SetFloat(ContinentFlatnessId, continentFlatness);
+		heightMapCompute.SetFloat(ContinentLevelId, continentLevel);
+		heightMapCompute.SetFloat(MountainSmoothingId, mountainSmoothing);
+		heightMapCompute.SetFloat(MountainBlendId, mountainBlend);
+		heightMapCompute.SetVector(MaskMinMaxId, maskMinMax);
+		heightMapCompute.SetVector(ParamsId, testParams);
 	}
 
 	public override void ReleaseBuffers()

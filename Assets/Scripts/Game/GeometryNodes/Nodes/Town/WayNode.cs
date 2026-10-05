@@ -49,7 +49,7 @@ namespace Heliopause.GeometryNodes
 			InColor("Structure Color", Concrete);
 			InBool("Colliders", true);
 			InGeometry("Openings");
-			InFloat("Opening Width", 0);
+			InFloat("Opening Width");
 			InInt("Layer Mask", -1);
 			OutGeometry("Mesh");
 		}
@@ -64,61 +64,70 @@ namespace Heliopause.GeometryNodes
 
 		public override void Run(NodeContext ctx)
 		{
-			var raised = ctx.Setting("Mode") == "Raised";
-			var union = ctx.SettingBool("Union");
-			var half = Mathf.Max(0.1f, ctx.Float("Width") / 2);
-			var height = ctx.Float("Height");
-			var depth = Mathf.Max(0.05f, ctx.Float("Deck Depth"));
-			var deckHeight = ctx.Float("Deck Height");
-			var bevel = Mathf.Max(0, ctx.Float("Bevel"));
-			var step = Mathf.Max(0.25f, ctx.Float("Step"));
-			var railHeight = Mathf.Max(0.1f, ctx.Float("Railing Height"));
-			var deckColour = ctx.Color("Deck Color");
-			var railColour = ctx.Color("Railing Color");
-			var structure = ctx.Color("Structure Color");
-			var ground = new GroundSampler(ctx);
-			var colliders = new List<IColliderData>();
-			var withColliders = ctx.Bool("Colliders");
+			bool raised = ctx.Setting("Mode") == "Raised";
+			bool union = ctx.SettingBool("Union");
+			float half = Mathf.Max(0.1f, ctx.Float("Width") / 2);
+			float height = ctx.Float("Height");
+			float depth = Mathf.Max(0.05f, ctx.Float("Deck Depth"));
+			float deckHeight = ctx.Float("Deck Height");
+			float bevel = Mathf.Max(0, ctx.Float("Bevel"));
+			float step = Mathf.Max(0.25f, ctx.Float("Step"));
+			float railHeight = Mathf.Max(0.1f, ctx.Float("Railing Height"));
+			Color deckColour = ctx.Color("Deck Color");
+			Color railColour = ctx.Color("Railing Color");
+			Color structure = ctx.Color("Structure Color");
+			GroundSampler ground = new GroundSampler(ctx);
+			List<IColliderData> colliders = new List<IColliderData>();
+			bool withColliders = ctx.Bool("Colliders");
 
-			var lines = new List<Line>();
-			var curves = ctx.GeometryRead("Curve").Curves;
+			List<Line> lines = new List<Line>();
+			CurveData curves = ctx.GeometryRead("Curve").Curves;
 			if (curves != null)
 			{
-				for (var s = 0; s < curves.SplineCount; s++)
+				for (int s = 0; s < curves.SplineCount; s++)
 				{
-					var pts = new List<Vector3>();
-					for (var i = 0; i < curves.SplineSize[s]; i++)
+					List<Vector3> pts = new List<Vector3>();
+					for (int i = 0; i < curves.SplineSize[s]; i++)
 					{
-						var p = curves.Point(s, i);
-						if (pts.Count == 0 || Plan(pts[pts.Count - 1] - p).sqrMagnitude > 1e-6f) pts.Add(p);
+						Vector3 p = curves.Point(s, i);
+						if (pts.Count == 0 || Plan(pts[pts.Count - 1] - p).sqrMagnitude > 1e-6f)
+						{
+							pts.Add(p);
+						}
 					}
 
-					var loop = curves.Cyclic[s];
-					if (loop && pts.Count > 2 && Plan(pts[0] - pts[pts.Count - 1]).sqrMagnitude < 1e-6f) pts.RemoveAt(pts.Count - 1);
-					if (pts.Count < 2) continue;
+					bool loop = curves.Cyclic[s];
+					if (loop && pts.Count > 2 && Plan(pts[0] - pts[pts.Count - 1]).sqrMagnitude < 1e-6f)
+					{
+						pts.RemoveAt(pts.Count - 1);
+					}
+					if (pts.Count < 2)
+					{
+						continue;
+					}
 					lines.Add(Frame(raised ? pts : Resample(pts, loop, step), loop));
 				}
 			}
 
 			// A writer per way for decks and walking spaces: the Boolean takes touching solids for one part, and two
 			// ways resampled onto a shared point would not be unioned
-			var decks = new List<PrismWriter>();
-			var cutters = new List<PrismWriter>();
-			var rails = new PrismWriter();
-			var piers = new PrismWriter();
+			List<PrismWriter> decks = new List<PrismWriter>();
+			List<PrismWriter> cutters = new List<PrismWriter>();
+			PrismWriter rails = new PrismWriter();
+			PrismWriter piers = new PrismWriter();
 			// The railings near an opening are swept apart from the rest and only they go through the Boolean: cut out
 			// of a long way's whole railing, the sloped faces fragmented (a 48-point skywalk took 50 s)
-			var openings = raised ? OpeningCutters(ctx, half, railHeight) : new List<MeshData>();
-			var openingBounds = openings.ConvertAll(MeshBounds);
-			var nearRails = new PrismWriter();
-			foreach (var line in lines)
+			List<MeshData> openings = raised ? OpeningCutters(ctx, half, railHeight) : new List<MeshData>();
+			List<Bounds> openingBounds = openings.ConvertAll(MeshBounds);
+			PrismWriter nearRails = new PrismWriter();
+			foreach (Line line in lines)
 			{
-				var deckWriter = new PrismWriter();
+				PrismWriter deckWriter = new PrismWriter();
 				decks.Add(deckWriter);
 				if (!raised)
 				{
 					// The ground deck: a trapezoid over the ground, bevel out and down into it, round at the ends
-					var profile = new[] { new Vector2(0, -bevel), new Vector2(half + bevel, -bevel), new Vector2(half, deckHeight), new Vector2(0, deckHeight) };
+					Vector2[] profile = new[] { new Vector2(0, -bevel), new Vector2(half + bevel, -bevel), new Vector2(half, deckHeight), new Vector2(0, deckHeight) };
 					Sweep(deckWriter, line, Mirror(profile), (k, p) => ground.Height(p, line.Points[k].y), deckColour, false);
 					if (!line.Loop)
 					{
@@ -131,11 +140,11 @@ namespace Heliopause.GeometryNodes
 
 				float Deck(int k, Vector2 p) => line.Points[k].y + height;
 				Sweep(deckWriter, line, Rect(-half, half, -depth, 0), Deck, deckColour, true);
-				foreach (var (run, near) in Runs(line, NearOpenings(line, half, height, railHeight + CapRail, openingBounds)))
+				foreach ((Line run, bool near) in Runs(line, NearOpenings(line, half, height, railHeight + CapRail, openingBounds)))
 				{
-					var target = near ? nearRails : rails;
+					PrismWriter target = near ? nearRails : rails;
 					float RunDeck(int k, Vector2 p) => run.Points[k].y + height;
-					foreach (var side in new[] { -1, 1 })
+					foreach (int side in new[] { -1, 1 })
 					{
 						Sweep(target, run, Rect(side < 0 ? -half : half - Glass, side < 0 ? -half + Glass : half, 0, railHeight), RunDeck, railColour, true);
 						Sweep(target, run, Rect(side < 0 ? -half - 0.05f : half - 0.1f, side < 0 ? -half + 0.1f : half + 0.05f, railHeight, railHeight + CapRail), RunDeck, Metal, true);
@@ -143,45 +152,63 @@ namespace Heliopause.GeometryNodes
 				}
 
 				// The walking space, for opening other ways' railings where it crosses them
-				var cutter = new PrismWriter();
+				PrismWriter cutter = new PrismWriter();
 				cutters.Add(cutter);
 				Sweep(cutter, line, Rect(-half + 0.1f, half - 0.1f, -0.1f, railHeight + 1), Deck, Color.white, true);
 				Landings(deckWriter, line, lines, half, height, depth, ctx.Float("Landing Angle"), union, deckColour, structure, withColliders ? colliders : null);
-				if (withColliders) DeckColliders(line, half, height, depth, colliders);
+				if (withColliders)
+				{
+					DeckColliders(line, half, height, depth, colliders);
+				}
 				Piers(piers, line, height, depth, ctx, ground, structure);
 			}
 
-			var mesh = new MeshData();
-			foreach (var d in decks)
+			MeshData mesh = new MeshData();
+			foreach (PrismWriter d in decks)
 			{
-				var part = d.Finish(null);
-				if (part.FaceCount == 0) continue;
+				MeshData part = d.Finish(null);
+				if (part.FaceCount == 0)
+				{
+					continue;
+				}
 				// Each union is a Boolean on everything so far, so a city's paths grow slow fast: check the budget
-				if (union) ctx.CheckBudget();
+				if (union)
+				{
+					ctx.CheckBudget();
+				}
 				mesh = union ? Csg.Apply(mesh.FaceCount > 0 ? mesh : null, part, Csg.Operation.Union) : Append(mesh, part);
 			}
 
-			var railMesh = rails.Finish(null);
-			var nearMesh = nearRails.Finish(null);
+			MeshData railMesh = rails.Finish(null);
+			MeshData nearMesh = nearRails.Finish(null);
 			if (union && lines.Count > 1)
 			{
-				foreach (var c in cutters)
+				foreach (PrismWriter c in cutters)
 				{
-					var solid = c.Finish(null);
-					if (railMesh.FaceCount > 0) railMesh = Csg.Apply(railMesh, solid, Csg.Operation.Difference);
-					if (nearMesh.FaceCount > 0) nearMesh = Csg.Apply(nearMesh, solid, Csg.Operation.Difference);
+					MeshData solid = c.Finish(null);
+					if (railMesh.FaceCount > 0)
+					{
+						railMesh = Csg.Apply(railMesh, solid, Csg.Operation.Difference);
+					}
+					if (nearMesh.FaceCount > 0)
+					{
+						nearMesh = Csg.Apply(nearMesh, solid, Csg.Operation.Difference);
+					}
 				}
 			}
 
-			foreach (var solid in openings)
+			foreach (MeshData solid in openings)
 			{
-				if (nearMesh.FaceCount > 0) nearMesh = Csg.Apply(nearMesh, solid, Csg.Operation.Difference);
+				if (nearMesh.FaceCount > 0)
+				{
+					nearMesh = Csg.Apply(nearMesh, solid, Csg.Operation.Difference);
+				}
 			}
 
 			mesh.Append(railMesh);
 			mesh.Append(nearMesh);
 			mesh.Append(piers.Finish(null));
-			var result = new Geometry { Mesh = mesh };
+			Geometry result = new Geometry { Mesh = mesh };
 			result.Colliders.AddRange(colliders);
 			ctx.Set("Mesh", result);
 		}
@@ -192,30 +219,42 @@ namespace Heliopause.GeometryNodes
 		/// heights, run on half a metre past both ends so it passes right through the glass
 		private static List<MeshData> OpeningCutters(NodeContext ctx, float half, float railHeight)
 		{
-			var cutters = new List<MeshData>();
-			var openings = ctx.GeometryRead("Openings").Curves;
-			if (openings == null) return cutters;
-			var width = ctx.Float("Opening Width");
-			var openHalf = width > 0 ? width / 2 : half + 0.2f;
-			for (var s = 0; s < openings.SplineCount; s++)
+			List<MeshData> cutters = new List<MeshData>();
+			CurveData openings = ctx.GeometryRead("Openings").Curves;
+			if (openings == null)
 			{
-				var pts = new List<Vector3>();
-				for (var i = 0; i < openings.SplineSize[s]; i++)
+				return cutters;
+			}
+			float width = ctx.Float("Opening Width");
+			float openHalf = width > 0 ? width / 2 : half + 0.2f;
+			for (int s = 0; s < openings.SplineCount; s++)
+			{
+				List<Vector3> pts = new List<Vector3>();
+				for (int i = 0; i < openings.SplineSize[s]; i++)
 				{
-					var p = openings.Point(s, i);
-					if (pts.Count == 0 || Plan(pts[pts.Count - 1] - p).sqrMagnitude > 1e-6f) pts.Add(p);
+					Vector3 p = openings.Point(s, i);
+					if (pts.Count == 0 || Plan(pts[pts.Count - 1] - p).sqrMagnitude > 1e-6f)
+					{
+						pts.Add(p);
+					}
 				}
 
-				if (pts.Count < 2) continue;
-				var first = Plan(pts[0] - pts[1]).normalized * 0.5f;
-				var last = Plan(pts[pts.Count - 1] - pts[pts.Count - 2]).normalized * 0.5f;
+				if (pts.Count < 2)
+				{
+					continue;
+				}
+				Vector2 first = Plan(pts[0] - pts[1]).normalized * 0.5f;
+				Vector2 last = Plan(pts[pts.Count - 1] - pts[pts.Count - 2]).normalized * 0.5f;
 				pts[0] += new Vector3(first.x, 0, first.y);
 				pts[pts.Count - 1] += new Vector3(last.x, 0, last.y);
-				var line = Frame(pts, false);
-				var cutter = new PrismWriter();
-				Sweep(cutter, line, Rect(-openHalf, openHalf, -0.1f, railHeight + 1), (k, p) => line.Points[k].y, Color.white, true);
-				var solid = cutter.Finish(null);
-				if (solid.FaceCount > 0) cutters.Add(solid);
+				Line line = Frame(pts, false);
+				PrismWriter cutter = new PrismWriter();
+				Sweep(cutter, line, Rect(-openHalf, openHalf, -0.1f, railHeight + 1), (k, _) => line.Points[k].y, Color.white, true);
+				MeshData solid = cutter.Finish(null);
+				if (solid.FaceCount > 0)
+				{
+					cutters.Add(solid);
+				}
 			}
 
 			return cutters;
@@ -223,28 +262,37 @@ namespace Heliopause.GeometryNodes
 
 		private static Bounds MeshBounds(MeshData m)
 		{
-			var b = new Bounds(m.Positions[0], Vector3.zero);
-			foreach (var p in m.Positions) b.Encapsulate(p);
+			Bounds b = new Bounds(m.Positions[0], Vector3.zero);
+			foreach (Vector3 p in m.Positions)
+			{
+				b.Encapsulate(p);
+			}
 			return b;
 		}
 
 		/// For each segment of a raised line, whether its railings (top metres over the deck) come near an opening
 		private static bool[] NearOpenings(Line line, float half, float height, float top, List<Bounds> openings)
 		{
-			var n = line.Points.Count;
-			var near = new bool[line.Loop ? n : n - 1];
-			if (openings.Count == 0) return near;
-			for (var k = 0; k < near.Length; k++)
+			int n = line.Points.Count;
+			bool[] near = new bool[line.Loop ? n : n - 1];
+			if (openings.Count == 0)
 			{
-				var a = line.Points[k];
-				var b = line.Points[(k + 1) % n];
-				var reach = half * Mathf.Max(line.Scale[k], line.Scale[(k + 1) % n]) + 0.5f;
-				var box = new Bounds();
+				return near;
+			}
+			for (int k = 0; k < near.Length; k++)
+			{
+				Vector3 a = line.Points[k];
+				Vector3 b = line.Points[(k + 1) % n];
+				float reach = half * Mathf.Max(line.Scale[k], line.Scale[(k + 1) % n]) + 0.5f;
+				Bounds box = new Bounds();
 				box.SetMinMax(new Vector3(Mathf.Min(a.x, b.x) - reach, Mathf.Min(a.y, b.y) + height - 1, Mathf.Min(a.z, b.z) - reach),
 					new Vector3(Mathf.Max(a.x, b.x) + reach, Mathf.Max(a.y, b.y) + height + top + 1, Mathf.Max(a.z, b.z) + reach));
-				foreach (var o in openings)
+				foreach (Bounds o in openings)
 				{
-					if (!o.Intersects(box)) continue;
+					if (!o.Intersects(box))
+					{
+						continue;
+					}
 					near[k] = true;
 					break;
 				}
@@ -257,17 +305,23 @@ namespace Heliopause.GeometryNodes
 		/// line's mitres, so the runs meet exactly); the whole line when they are all alike
 		private static List<(Line Run, bool Near)> Runs(Line line, bool[] near)
 		{
-			var runs = new List<(Line, bool)>();
-			var segments = near.Length;
-			var start = 0;
+			List<(Line, bool)> runs = new List<(Line, bool)>();
+			int segments = near.Length;
+			int start = 0;
 			if (line.Loop)
 			{
-				while (start < segments && near[start] == near[(start - 1 + segments) % segments]) start++;
+				while (start < segments && near[start] == near[(start - 1 + segments) % segments])
+				{
+					start++;
+				}
 			}
 			else
 			{
 				start = 1;
-				while (start < segments && near[start] == near[0]) start++;
+				while (start < segments && near[start] == near[0])
+				{
+					start++;
+				}
 			}
 
 			if (start == segments)
@@ -276,18 +330,24 @@ namespace Heliopause.GeometryNodes
 				return runs;
 			}
 
-			if (!line.Loop) start = 0;
-			var n = line.Points.Count;
-			for (var a = 0; a < segments;)
+			if (!line.Loop)
 			{
-				var flag = near[(start + a) % segments];
-				var b = a;
-				while (b + 1 < segments && near[(start + b + 1) % segments] == flag) b++;
-				var count = b - a + 2;
-				var run = new Line { Points = new List<Vector3>(count), Loop = false, Right = new Vector2[count], Scale = new float[count] };
-				for (var i = 0; i < count; i++)
+				start = 0;
+			}
+			int n = line.Points.Count;
+			for (int a = 0; a < segments;)
+			{
+				bool flag = near[(start + a) % segments];
+				int b = a;
+				while (b + 1 < segments && near[(start + b + 1) % segments] == flag)
 				{
-					var k = (start + a + i) % n;
+					b++;
+				}
+				int count = b - a + 2;
+				Line run = new Line { Points = new List<Vector3>(count), Loop = false, Right = new Vector2[count], Scale = new float[count] };
+				for (int i = 0; i < count; i++)
+				{
+					int k = (start + a + i) % n;
 					run.Points.Add(line.Points[k]);
 					run.Right[i] = line.Right[k];
 					run.Scale[i] = line.Scale[k];
@@ -309,36 +369,42 @@ namespace Heliopause.GeometryNodes
 		/// Points every step or so along the line (straight segments kept straight), so a ground deck follows the ground
 		private static List<Vector3> Resample(List<Vector3> pts, bool loop, float step)
 		{
-			var result = new List<Vector3>();
-			var n = loop ? pts.Count : pts.Count - 1;
-			for (var k = 0; k < n; k++)
+			List<Vector3> result = new List<Vector3>();
+			int n = loop ? pts.Count : pts.Count - 1;
+			for (int k = 0; k < n; k++)
 			{
-				var a = pts[k];
-				var b = pts[(k + 1) % pts.Count];
-				var count = Mathf.Max(1, Mathf.CeilToInt(Plan(b - a).magnitude / step));
-				for (var i = 0; i < count; i++) result.Add(Vector3.Lerp(a, b, i / (float)count));
+				Vector3 a = pts[k];
+				Vector3 b = pts[(k + 1) % pts.Count];
+				int count = Mathf.Max(1, Mathf.CeilToInt(Plan(b - a).magnitude / step));
+				for (int i = 0; i < count; i++)
+				{
+					result.Add(Vector3.Lerp(a, b, i / (float)count));
+				}
 			}
 
-			if (!loop) result.Add(pts[pts.Count - 1]);
+			if (!loop)
+			{
+				result.Add(pts[pts.Count - 1]);
+			}
 			return result;
 		}
 
 		/// Each point's right (in plan) and mitre scale, widening the section where the line turns
 		private static Line Frame(List<Vector3> pts, bool loop)
 		{
-			var n = pts.Count;
-			var line = new Line { Points = pts, Loop = loop, Right = new Vector2[n], Scale = new float[n] };
-			for (var k = 0; k < n; k++)
+			int n = pts.Count;
+			Line line = new Line { Points = pts, Loop = loop, Right = new Vector2[n], Scale = new float[n] };
+			for (int k = 0; k < n; k++)
 			{
-				var prev = loop ? pts[(k - 1 + n) % n] : pts[Mathf.Max(0, k - 1)];
-				var next = loop ? pts[(k + 1) % n] : pts[Mathf.Min(n - 1, k + 1)];
+				Vector3 prev = loop ? pts[(k - 1 + n) % n] : pts[Mathf.Max(0, k - 1)];
+				Vector3 next = loop ? pts[(k + 1) % n] : pts[Mathf.Min(n - 1, k + 1)];
 				// The corner's bisector: the two segments' directions averaged, however long each is
-				var d0 = Plan(pts[k] - prev);
-				var d1 = Plan(next - pts[k]);
+				Vector2 d0 = Plan(pts[k] - prev);
+				Vector2 d1 = Plan(next - pts[k]);
 				d0 = d0.sqrMagnitude > 1e-8f ? d0.normalized : Vector2.zero;
 				d1 = d1.sqrMagnitude > 1e-8f ? d1.normalized : Vector2.zero;
-				var tangent = (d0 + d1).sqrMagnitude > 1e-8f ? (d0 + d1).normalized : d1.sqrMagnitude > 0 ? d1 : new Vector2(1, 0);
-				var seg = d1.sqrMagnitude > 0 ? d1 : tangent;
+				Vector2 tangent = (d0 + d1).sqrMagnitude > 1e-8f ? (d0 + d1).normalized : d1.sqrMagnitude > 0 ? d1 : new Vector2(1, 0);
+				Vector2 seg = d1.sqrMagnitude > 0 ? d1 : tangent;
 				line.Right[k] = new Vector2(tangent.y, -tangent.x);
 				line.Scale[k] = 1 / Mathf.Max(0.5f, Vector2.Dot(tangent, seg));
 			}
@@ -351,8 +417,11 @@ namespace Heliopause.GeometryNodes
 		/// A symmetric profile from its right half (bottom middle round to top middle, counter-clockwise)
 		private static Vector2[] Mirror(Vector2[] right)
 		{
-			var list = new List<Vector2>(right);
-			for (var i = right.Length - 2; i >= 1; i--) list.Add(new Vector2(-right[i].x, right[i].y));
+			List<Vector2> list = new List<Vector2>(right);
+			for (int i = right.Length - 2; i >= 1; i--)
+			{
+				list.Add(new Vector2(-right[i].x, right[i].y));
+			}
 			return list.ToArray();
 		}
 
@@ -360,38 +429,41 @@ namespace Heliopause.GeometryNodes
 		/// heights from base, with flat ends when asked (a loop has none)
 		private static void Sweep(PrismWriter w, Line line, Vector2[] profile, System.Func<int, Vector2, float> baseHeight, Color colour, bool flatEnds)
 		{
-			var n = line.Points.Count;
-			var m = profile.Length;
-			var sections = new Vector3[n][];
-			for (var k = 0; k < n; k++)
+			int n = line.Points.Count;
+			int m = profile.Length;
+			Vector3[][] sections = new Vector3[n][];
+			for (int k = 0; k < n; k++)
 			{
 				sections[k] = new Vector3[m];
-				for (var i = 0; i < m; i++)
+				for (int i = 0; i < m; i++)
 				{
-					var p = Plan(line.Points[k]) + line.Right[k] * profile[i].x * line.Scale[k];
+					Vector2 p = Plan(line.Points[k]) + line.Right[k] * profile[i].x * line.Scale[k];
 					sections[k][i] = new Vector3(p.x, baseHeight(k, p) + profile[i].y, p.y);
 				}
 			}
 
-			var last = line.Loop ? n : n - 1;
-			for (var k = 0; k < last; k++)
+			int last = line.Loop ? n : n - 1;
+			for (int k = 0; k < last; k++)
 			{
-				var a = sections[k];
-				var b = sections[(k + 1) % n];
-				var right = line.Right[k] + line.Right[(k + 1) % n];
+				Vector3[] a = sections[k];
+				Vector3[] b = sections[(k + 1) % n];
+				Vector2 right = line.Right[k] + line.Right[(k + 1) % n];
 				right = right.sqrMagnitude > 1e-6f ? right.normalized : line.Right[k];
-				for (var i = 0; i < m; i++)
+				for (int i = 0; i < m; i++)
 				{
-					var j = (i + 1) % m;
-					var e = profile[j] - profile[i];
-					var facing = new Vector3(right.x, 0, right.y) * e.y + Vector3.down * e.x;
+					int j = (i + 1) % m;
+					Vector2 e = profile[j] - profile[i];
+					Vector3 facing = new Vector3(right.x, 0, right.y) * e.y + Vector3.down * e.x;
 					w.Polygon(new[] { a[i], a[j], b[j], b[i] }, facing, colour);
 				}
 			}
 
-			if (line.Loop || !flatEnds) return;
-			var t0 = Plan(line.Points[1] - line.Points[0]).normalized;
-			var t1 = Plan(line.Points[n - 1] - line.Points[n - 2]).normalized;
+			if (line.Loop || !flatEnds)
+			{
+				return;
+			}
+			Vector2 t0 = Plan(line.Points[1] - line.Points[0]).normalized;
+			Vector2 t1 = Plan(line.Points[n - 1] - line.Points[n - 2]).normalized;
 			w.Polygon(sections[0], -new Vector3(t0.x, 0, t0.y), colour);
 			w.Polygon(sections[n - 1], new Vector3(t1.x, 0, t1.y), colour);
 		}
@@ -400,26 +472,26 @@ namespace Heliopause.GeometryNodes
 		private static void RoundEnd(PrismWriter w, Line line, int k, Vector2[] right, System.Func<Vector2, float> baseHeight, Color colour)
 		{
 			const int segments = 12;
-			var n = line.Points.Count;
-			var end = Plan(line.Points[k]);
-			var outward = k == 0 ? Plan(line.Points[0] - line.Points[1]).normalized : Plan(line.Points[n - 1] - line.Points[n - 2]).normalized;
-			var side = new Vector2(outward.y, -outward.x);
+			int n = line.Points.Count;
+			Vector2 end = Plan(line.Points[k]);
+			Vector2 outward = k == 0 ? Plan(line.Points[0] - line.Points[1]).normalized : Plan(line.Points[n - 1] - line.Points[n - 2]).normalized;
+			Vector2 side = new Vector2(outward.y, -outward.x);
 			Vector2 Dir(float angle) => side * Mathf.Cos(angle) + outward * Mathf.Sin(angle);
 			Vector3 At(int i, float angle)
 			{
-				var p = end + Dir(angle) * right[i].x;
+				Vector2 p = end + Dir(angle) * right[i].x;
 				return new Vector3(p.x, baseHeight(p) + right[i].y, p.y);
 			}
 
-			for (var s = 0; s < segments; s++)
+			for (int s = 0; s < segments; s++)
 			{
-				var a0 = Mathf.PI * s / segments;
-				var a1 = Mathf.PI * (s + 1) / segments;
-				var mid = Dir((a0 + a1) / 2);
-				for (var i = 0; i + 1 < right.Length; i++)
+				float a0 = Mathf.PI * s / segments;
+				float a1 = Mathf.PI * (s + 1) / segments;
+				Vector2 mid = Dir((a0 + a1) / 2);
+				for (int i = 0; i + 1 < right.Length; i++)
 				{
-					var e = right[i + 1] - right[i];
-					var facing = new Vector3(mid.x, 0, mid.y) * e.y + Vector3.down * e.x;
+					Vector2 e = right[i + 1] - right[i];
+					Vector3 facing = new Vector3(mid.x, 0, mid.y) * e.y + Vector3.down * e.x;
 					w.Polygon(new[] { At(i, a0), At(i + 1, a0), At(i + 1, a1), At(i, a1) }, facing, colour);
 				}
 			}
@@ -431,21 +503,24 @@ namespace Heliopause.GeometryNodes
 		/// open their railings where they join, and a solid rail would close those openings.
 		private static void DeckColliders(Line line, float half, float height, float depth, List<IColliderData> into)
 		{
-			var pts = line.Points;
-			var n = pts.Count;
-			var segments = line.Loop ? n : n - 1;
-			for (var k = 0; k < segments; k++)
+			List<Vector3> pts = line.Points;
+			int n = pts.Count;
+			int segments = line.Loop ? n : n - 1;
+			for (int k = 0; k < segments; k++)
 			{
-				var a = pts[k] + Vector3.up * height;
-				var b = pts[(k + 1) % n] + Vector3.up * height;
-				var along = b - a;
-				var length = along.magnitude;
-				if (length < 1e-3f) continue;
-				var dir = along / length;
-				var before = line.Loop || k > 0 ? half : 0;
-				var after = line.Loop || k < segments - 1 ? half : 0;
-				var rotation = Quaternion.LookRotation(dir, Vector3.up);
-				var middle = (a + b) / 2 + dir * ((after - before) / 2) + rotation * new Vector3(0, -depth / 2, 0);
+				Vector3 a = pts[k] + Vector3.up * height;
+				Vector3 b = pts[(k + 1) % n] + Vector3.up * height;
+				Vector3 along = b - a;
+				float length = along.magnitude;
+				if (length < 1e-3f)
+				{
+					continue;
+				}
+				Vector3 dir = along / length;
+				float before = line.Loop || k > 0 ? half : 0;
+				float after = line.Loop || k < segments - 1 ? half : 0;
+				Quaternion rotation = Quaternion.LookRotation(dir, Vector3.up);
+				Vector3 middle = (a + b) / 2 + dir * ((after - before) / 2) + rotation * new Vector3(0, -depth / 2, 0);
 				into.Add(new BoxColliderData { Centre = middle, Rotation = rotation, Size = new Vector3(half * 2, depth, length + before + after) });
 			}
 		}
@@ -453,36 +528,54 @@ namespace Heliopause.GeometryNodes
 		private static void Landings(PrismWriter w, Line line, List<Line> all, float half, float height, float depth, float angle, bool union, Color top, Color structure,
 			List<IColliderData> colliders)
 		{
-			var pts = line.Points;
-			var n = pts.Count;
-			var lift = union ? 0 : 0.01f;
+			List<Vector3> pts = line.Points;
+			int n = pts.Count;
+			float lift = union ? 0 : 0.01f;
 			void Landing(Vector3 c, float r)
 			{
-				var disc = BuildingOps.Superellipse(r, r, 2, 20);
-				for (var i = 0; i < disc.Count; i++) disc[i] += new Vector2(c.x, c.z);
-				var y = c.y + height;
+				List<Vector2> disc = BuildingOps.Superellipse(r, r, 2, 20);
+				for (int i = 0; i < disc.Count; i++)
+				{
+					disc[i] += new Vector2(c.x, c.z);
+				}
+				float y = c.y + height;
 				w.Prism(disc, y - depth, y + lift, structure, top, structure);
-				if (colliders == null) return;
+				if (colliders == null)
+				{
+					return;
+				}
 				// A round landing: a convex cylinder, its top level with the deck
-				var cylinder = ConeNode.Build(16, r, r, depth, true);
+				MeshData cylinder = ConeNode.Build(16, r, r, depth, true);
 				cylinder.Transform(Matrix4x4.Translate(new Vector3(c.x, y - depth / 2, c.z)));
 				colliders.Add(new MeshColliderData { Mesh = cylinder, Convex = true });
 			}
 
-			for (var k = line.Loop ? 0 : 1; k < (line.Loop ? n : n - 1); k++)
+			for (int k = line.Loop ? 0 : 1; k < (line.Loop ? n : n - 1); k++)
 			{
-				var d0 = Plan(pts[k] - pts[(k - 1 + n) % n]);
-				var d1 = Plan(pts[(k + 1) % n] - pts[k]);
-				if (d0.sqrMagnitude > 1e-4f && d1.sqrMagnitude > 1e-4f && Vector2.Angle(d0, d1) > angle) Landing(pts[k], half * 2 * 0.8f + 0.25f);
+				Vector2 d0 = Plan(pts[k] - pts[(k - 1 + n) % n]);
+				Vector2 d1 = Plan(pts[(k + 1) % n] - pts[k]);
+				if (d0.sqrMagnitude > 1e-4f && d1.sqrMagnitude > 1e-4f && Vector2.Angle(d0, d1) > angle)
+				{
+					Landing(pts[k], half * 2 * 0.8f + 0.25f);
+				}
 			}
 
-			if (line.Loop) return;
-			foreach (var end in new[] { pts[0], pts[n - 1] })
+			if (line.Loop)
 			{
-				foreach (var other in all)
+				return;
+			}
+			foreach (Vector3 end in new[] { pts[0], pts[n - 1] })
+			{
+				foreach (Line other in all)
 				{
-					if (other == line) continue;
-					if (!Near(other, end, half + 1)) continue;
+					if (other == line)
+					{
+						continue;
+					}
+					if (!Near(other, end, half + 1))
+					{
+						continue;
+					}
 					Landing(end, half * 2 * 0.85f + 0.25f);
 					break;
 				}
@@ -492,15 +585,18 @@ namespace Heliopause.GeometryNodes
 		/// Whether p is within distance of the line in plan and within 1.5 m of its height there
 		private static bool Near(Line line, Vector3 p, float distance)
 		{
-			var pts = line.Points;
-			var count = line.Loop ? pts.Count : pts.Count - 1;
-			for (var k = 0; k < count; k++)
+			List<Vector3> pts = line.Points;
+			int count = line.Loop ? pts.Count : pts.Count - 1;
+			for (int k = 0; k < count; k++)
 			{
-				var a = pts[k];
-				var b = pts[(k + 1) % pts.Count];
-				var seg = Plan(b - a);
-				var t = seg.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(Plan(p - a), seg) / seg.sqrMagnitude) : 0;
-				if ((Plan(p - a) - seg * t).magnitude < distance && Mathf.Abs(Mathf.Lerp(a.y, b.y, t) - p.y) < 1.5f) return true;
+				Vector3 a = pts[k];
+				Vector3 b = pts[(k + 1) % pts.Count];
+				Vector2 seg = Plan(b - a);
+				float t = seg.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(Plan(p - a), seg) / seg.sqrMagnitude) : 0;
+				if ((Plan(p - a) - seg * t).magnitude < distance && Mathf.Abs(Mathf.Lerp(a.y, b.y, t) - p.y) < 1.5f)
+				{
+					return true;
+				}
 			}
 
 			return false;
@@ -510,34 +606,43 @@ namespace Heliopause.GeometryNodes
 		/// ground, slid along the way up to 4 m to keep Clearance off Keep Clear's curves, or left out
 		private static void Piers(PrismWriter w, Line line, float height, float depth, NodeContext ctx, GroundSampler ground, Color colour)
 		{
-			var spacing = Mathf.Max(1, ctx.Float("Pier Spacing"));
-			var size = Mathf.Max(0.1f, ctx.Float("Pier Size"));
-			var clearance = ctx.Float("Clearance");
-			var clear = ctx.GeometryRead("Keep Clear").Curves;
-			var pts = line.Points;
-			var travelled = spacing / 2;
-			var count = line.Loop ? pts.Count : pts.Count - 1;
-			for (var k = 0; k < count; k++)
+			float spacing = Mathf.Max(1, ctx.Float("Pier Spacing"));
+			float size = Mathf.Max(0.1f, ctx.Float("Pier Size"));
+			float clearance = ctx.Float("Clearance");
+			CurveData clear = ctx.GeometryRead("Keep Clear").Curves;
+			List<Vector3> pts = line.Points;
+			float travelled = spacing / 2;
+			int count = line.Loop ? pts.Count : pts.Count - 1;
+			for (int k = 0; k < count; k++)
 			{
-				var a = pts[k];
-				var b = pts[(k + 1) % pts.Count];
-				var length = Plan(b - a).magnitude;
-				var dir = length > 1e-4f ? Plan(b - a) / length : Vector2.right;
+				Vector3 a = pts[k];
+				Vector3 b = pts[(k + 1) % pts.Count];
+				float length = Plan(b - a).magnitude;
+				Vector2 dir = length > 1e-4f ? Plan(b - a) / length : Vector2.right;
 				while (travelled < length)
 				{
-					foreach (var shift in new[] { 0f, 2f, -2f, 4f, -4f })
+					foreach (float shift in new[] { 0f, 2f, -2f, 4f, -4f })
 					{
-						var t = Mathf.Clamp01((travelled + shift) / length);
-						var at = Vector3.Lerp(a, b, t);
-						var p = Plan(at);
-						var deck = at.y + height - depth;
-						var floor = ground.Height(p, at.y);
-						if (deck - floor < 2 - depth) break;
-						if (clear != null && EdgeDistance(clear, p) < clearance) continue;
-						var side = new Vector2(dir.y, -dir.x) * size / 2;
-						var along = dir * size / 2;
-						var square = new List<Vector2> { p + along + side, p + along - side, p - along - side, p - along + side };
-						if (BuildingOps.SignedArea(square) < 0) square.Reverse();
+						float t = Mathf.Clamp01((travelled + shift) / length);
+						Vector3 at = Vector3.Lerp(a, b, t);
+						Vector2 p = Plan(at);
+						float deck = at.y + height - depth;
+						float floor = ground.Height(p, at.y);
+						if (deck - floor < 2 - depth)
+						{
+							break;
+						}
+						if (clear != null && EdgeDistance(clear, p) < clearance)
+						{
+							continue;
+						}
+						Vector2 side = new Vector2(dir.y, -dir.x) * size / 2;
+						Vector2 along = dir * size / 2;
+						List<Vector2> square = new List<Vector2> { p + along + side, p + along - side, p - along - side, p - along + side };
+						if (BuildingOps.SignedArea(square) < 0)
+						{
+							square.Reverse();
+						}
 						// Its top a little inside the deck, so no face lies on the deck's underside
 						w.Prism(square, floor - 0.5f, deck + 0.05f, colour, colour);
 						break;
@@ -561,9 +666,12 @@ namespace Heliopause.GeometryNodes
 		/// Each curve's own width (WidthAttribute), or fallback where it has none (or 0)
 		public static float[] Widths(CurveData c, float fallback)
 		{
-			var widths = new float[c?.SplineCount ?? 0];
-			var given = c?.SplineAttrs.Get(WidthAttribute)?.Floats();
-			for (var s = 0; s < widths.Length; s++) widths[s] = given != null && s < given.Length && given[s] > 0 ? given[s] : fallback;
+			float[] widths = new float[c?.SplineCount ?? 0];
+			float[] given = c?.SplineAttrs.Get(WidthAttribute)?.Floats();
+			for (int s = 0; s < widths.Length; s++)
+			{
+				widths[s] = given != null && s < given.Length && given[s] > 0 ? given[s] : fallback;
+			}
 			return widths;
 		}
 
@@ -572,18 +680,21 @@ namespace Heliopause.GeometryNodes
 		/// placed along)
 		public static float EdgeDistance(CurveData c, Vector2 p, float fallback = 0, int except = -1)
 		{
-			var best = float.MaxValue;
-			var widths = Widths(c, fallback);
-			for (var s = 0; s < c.SplineCount; s++)
+			float best = float.MaxValue;
+			float[] widths = Widths(c, fallback);
+			for (int s = 0; s < c.SplineCount; s++)
 			{
-				if (s == except) continue;
-				var n = c.SplineSize[s];
-				var count = c.Cyclic[s] ? n : n - 1;
-				for (var k = 0; k < count; k++)
+				if (s == except)
 				{
-					var a = Plan(c.Point(s, k));
-					var seg = Plan(c.Point(s, (k + 1) % n)) - a;
-					var t = seg.sqrMagnitude > 1e-8f ? Mathf.Clamp01(Vector2.Dot(p - a, seg) / seg.sqrMagnitude) : 0;
+					continue;
+				}
+				int n = c.SplineSize[s];
+				int count = c.Cyclic[s] ? n : n - 1;
+				for (int k = 0; k < count; k++)
+				{
+					Vector2 a = Plan(c.Point(s, k));
+					Vector2 seg = Plan(c.Point(s, (k + 1) % n)) - a;
+					float t = seg.sqrMagnitude > 1e-8f ? Mathf.Clamp01(Vector2.Dot(p - a, seg) / seg.sqrMagnitude) : 0;
 					best = Mathf.Min(best, (p - a - seg * t).magnitude - widths[s] / 2);
 				}
 			}
@@ -594,16 +705,16 @@ namespace Heliopause.GeometryNodes
 		/// The distance in plan from p to the nearest segment of the curves
 		public static float Distance(CurveData c, Vector2 p)
 		{
-			var best = float.MaxValue;
-			for (var s = 0; s < c.SplineCount; s++)
+			float best = float.MaxValue;
+			for (int s = 0; s < c.SplineCount; s++)
 			{
-				var n = c.SplineSize[s];
-				var count = c.Cyclic[s] ? n : n - 1;
-				for (var k = 0; k < count; k++)
+				int n = c.SplineSize[s];
+				int count = c.Cyclic[s] ? n : n - 1;
+				for (int k = 0; k < count; k++)
 				{
-					var a = Plan(c.Point(s, k));
-					var seg = Plan(c.Point(s, (k + 1) % n)) - a;
-					var t = seg.sqrMagnitude > 1e-8f ? Mathf.Clamp01(Vector2.Dot(p - a, seg) / seg.sqrMagnitude) : 0;
+					Vector2 a = Plan(c.Point(s, k));
+					Vector2 seg = Plan(c.Point(s, (k + 1) % n)) - a;
+					float t = seg.sqrMagnitude > 1e-8f ? Mathf.Clamp01(Vector2.Dot(p - a, seg) / seg.sqrMagnitude) : 0;
 					best = Mathf.Min(best, (p - a - seg * t).magnitude);
 				}
 			}
@@ -627,10 +738,10 @@ namespace Heliopause.GeometryNodes
 			{
 				_evaluator = ctx.Evaluator;
 				_mask = ctx.Node.Input("Layer Mask") != null ? ctx.Int("Layer Mask") : -1;
-				var ground = ctx.GeometryRead("Ground");
+				Geometry ground = ctx.GeometryRead("Ground");
 				if (ground.Mesh != null && ground.Mesh.FaceCount > 0)
 				{
-					var prims = new ProximityPrimitives();
+					ProximityPrimitives prims = new ProximityPrimitives();
 					prims.AddFaces(ground.Mesh);
 					_tree = new ProximityTree(prims);
 				}
@@ -642,11 +753,17 @@ namespace Heliopause.GeometryNodes
 
 			public float Height(Vector2 p, float fallback)
 			{
-				if (_tree != null) return _tree.Raycast(new Vector3(p.x, 500, p.y), Vector3.down, 1000, out var hit) ? hit.Point.y : fallback;
-				if (!_scene) return fallback;
+				if (_tree != null)
+				{
+					return _tree.Raycast(new Vector3(p.x, 500, p.y), Vector3.down, 1000, out ProximityHit hit) ? hit.Point.y : fallback;
+				}
+				if (!_scene)
+				{
+					return fallback;
+				}
 				// A scene ray per sample can be slow (a city's paths cast thousands): the budget is checked on each
 				_evaluator?.CheckBudget();
-				return FoundationNode.Ground(p, 500, _tree, _toWorld, _toLocal, _mask, out var y) ? y : fallback;
+				return FoundationNode.Ground(p, 500, _tree, _toWorld, _toLocal, _mask, out float y) ? y : fallback;
 			}
 		}
 	}

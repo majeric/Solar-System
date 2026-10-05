@@ -1,7 +1,9 @@
+using System.Diagnostics;
 using System.IO;
 using System.Text;
 using UnityEditor;
 using UnityEngine;
+using Debug = UnityEngine.Debug;
 
 namespace HumbleAbode
 {
@@ -30,53 +32,59 @@ namespace HumbleAbode
 		public static string Bake(string imageFolder, LandUseSettings settings = null)
 		{
 			settings ??= new LandUseSettings();
-			var log = new StringBuilder();
-			if (!FindPlanet(out var shape, out var shading, out var radius)) return "Land use: no " + BodyName + " with a shape";
+			StringBuilder log = new StringBuilder();
+			if (!FindPlanet(out CelestialBodyShape shape, out CelestialBodyShading shading, out float radius))
+			{
+				return "Land use: no " + BodyName + " with a shape";
+			}
 
-			var sea = radius;
+			float sea = radius;
 			float[] Heights(Vector3[] directions) => ReadHeights(shape, directions, radius);
-			var climate = new ClimateSettings
+			ClimateSettings climate = new ClimateSettings
 			{
 				planetRadius = sea,
 				iceLatitude = shading && shading.polarIce ? shading.iceLatitude : 91,
 			};
 
-			var watch = System.Diagnostics.Stopwatch.StartNew();
-			var elevator = PlanetLandUse.ElevatorSite(Heights, sea);
-			var map = PlanetLandUse.Generate(settings, climate, sea, elevator, Heights, log);
+			Stopwatch watch = Stopwatch.StartNew();
+			Vector3 elevator = PlanetLandUse.ElevatorSite(Heights, sea);
+			LandUseMap map = PlanetLandUse.Generate(settings, climate, sea, elevator, Heights, log);
 			log.AppendLine($"generated in {watch.ElapsedMilliseconds} ms; elevator site {elevator}");
 
 			Directory.CreateDirectory(Path.GetDirectoryName(Output));
 			File.WriteAllText(Output, map.ToJson());
-			if (!EditorApplication.isPlaying) AssetDatabase.ImportAsset(Output);
+			if (!EditorApplication.isPlaying)
+			{
+				AssetDatabase.ImportAsset(Output);
+			}
 
 			if (!string.IsNullOrEmpty(imageFolder))
 			{
 				Directory.CreateDirectory(imageFolder);
 				File.WriteAllBytes(Path.Combine(imageFolder, "map_raw.png"), Equirectangular(map, Heights, 2048, 1024));
-				var views = new StringBuilder("{\"views\":[");
+				StringBuilder views = new StringBuilder("{\"views\":[");
 				// The elevator's side and the far side, each from 20° north of the equator, and the poles
-				var front = elevator == Vector3.zero ? Vector3.forward : elevator;
-				var centres = new (string name, Vector3 centre)[]
+				Vector3 front = elevator == Vector3.zero ? Vector3.forward : elevator;
+				(string name, Vector3 centre)[] centres = new (string name, Vector3 centre)[]
 				{
 					("elevator", (front + Vector3.up * 0.36f).normalized),
 					("far", (-front + Vector3.up * 0.36f).normalized),
 					("north", Vector3.up),
 					("south", Vector3.down),
 				};
-				for (var v = 0; v < centres.Length; v++)
+				for (int v = 0; v < centres.Length; v++)
 				{
-					var png = Orthographic(map, Heights, centres[v].centre, 900, out var right, out var up);
+					byte[] png = Orthographic(map, Heights, centres[v].centre, 900, out Vector3 right, out Vector3 up);
 					File.WriteAllBytes(Path.Combine(imageFolder, $"globe_{centres[v].name}_raw.png"), png);
-					var c = centres[v].centre.normalized;
+					Vector3 c = centres[v].centre.normalized;
 					views.Append(v > 0 ? "," : "").Append(
 						$"{{\"name\":\"{centres[v].name}\",\"centre\":[{c.x:R},{c.y:R},{c.z:R}],\"right\":[{right.x:R},{right.y:R},{right.z:R}],\"up\":[{up.x:R},{up.y:R},{up.z:R}],\"size\":900}}");
 				}
 
 				views.Append("],\"colours\":{");
-				for (var u = 0; u < Palette.Length; u++)
+				for (int u = 0; u < Palette.Length; u++)
 				{
-					var col = Palette[u];
+					Color32 col = Palette[u];
 					views.Append(u > 0 ? "," : "").Append($"\"{(LandUse)u}\":[{col.r},{col.g},{col.b}]");
 				}
 
@@ -94,19 +102,25 @@ namespace HumbleAbode
 			shape = null;
 			shading = null;
 			radius = 0;
-			foreach (var body in Object.FindObjectsByType<CelestialBody>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+			foreach (CelestialBody body in Object.FindObjectsByType<CelestialBody>(FindObjectsInactive.Include, FindObjectsSortMode.None))
 			{
-				if (body.bodyName != BodyName) continue;
+				if (body.bodyName != BodyName)
+				{
+					continue;
+				}
 				radius = body.radius;
-				var generator = body.GetComponentInChildren<CelestialBodyGenerator>(true);
-				var settings = generator ? generator.body : null;
+				CelestialBodyGenerator generator = body.GetComponentInChildren<CelestialBodyGenerator>(true);
+				CelestialBodySettings settings = generator ? generator.body : null;
 				if (!settings)
 				{
-					var placeholder = body.GetComponentInChildren<BodyPlaceholder>(true);
+					BodyPlaceholder placeholder = body.GetComponentInChildren<BodyPlaceholder>(true);
 					settings = placeholder ? placeholder.bodySettings : null;
 				}
 
-				if (!settings || !settings.shape) return false;
+				if (!settings || !settings.shape)
+				{
+					return false;
+				}
 				shape = settings.shape;
 				shading = settings.shading;
 				return true;
@@ -119,21 +133,24 @@ namespace HumbleAbode
 		private static float[] ReadHeights(CelestialBodyShape shape, Vector3[] directions, float radius)
 		{
 			const int Batch = 1 << 20;
-			var result = new float[directions.Length];
+			float[] result = new float[directions.Length];
 			ComputeBuffer buffer = null;
 			try
 			{
 				// The generator's workaround: the first dispatch after a while can read back zeros, so run one first
 				ComputeHelper.CreateStructuredBuffer(ref buffer, new[] { Vector3.up });
 				shape.CalculateHeights(buffer);
-				for (var start = 0; start < directions.Length; start += Batch)
+				for (int start = 0; start < directions.Length; start += Batch)
 				{
-					var count = Mathf.Min(Batch, directions.Length - start);
-					var slice = new Vector3[count];
+					int count = Mathf.Min(Batch, directions.Length - start);
+					Vector3[] slice = new Vector3[count];
 					System.Array.Copy(directions, start, slice, 0, count);
 					ComputeHelper.CreateStructuredBuffer(ref buffer, slice);
-					var heights = shape.CalculateHeights(buffer);
-					for (var k = 0; k < count; k++) result[start + k] = heights[k] * radius;
+					float[] heights = shape.CalculateHeights(buffer);
+					for (int k = 0; k < count; k++)
+					{
+						result[start + k] = heights[k] * radius;
+					}
 				}
 			}
 			finally
@@ -180,54 +197,66 @@ namespace HumbleAbode
 		/// label (land inside a water region as beach)
 		private static Color32 Colour(LandUseMap map, int region, float height, float lit)
 		{
-			var use = map.regions[region].Use;
+			LandUse use = map.regions[region].Use;
 			if (height < 0)
 			{
-				var water = Palette[use == LandUse.Lake ? (int)LandUse.Lake : (int)LandUse.Sea];
+				Color32 water = Palette[use == LandUse.Lake ? (int)LandUse.Lake : (int)LandUse.Sea];
 				return Shade(water, Mathf.Lerp(1.15f, 0.7f, Mathf.Clamp01(-height / 300)));
 			}
 
-			if (use == LandUse.Sea || use == LandUse.Lake) use = LandUse.Beach;
+			if (use == LandUse.Sea || use == LandUse.Lake)
+			{
+				use = LandUse.Beach;
+			}
 			return Shade(Palette[(int)use], lit);
 		}
 
 		private static byte[] Equirectangular(LandUseMap map, PlanetLandUse.HeightReader heights, int w, int h)
 		{
-			var dirs = new Vector3[w * h];
-			for (var j = 0; j < h; j++)
+			Vector3[] dirs = new Vector3[w * h];
+			for (int j = 0; j < h; j++)
 			{
-				var lat = (0.5f - (j + 0.5f) / h) * Mathf.PI;
-				for (var i = 0; i < w; i++)
+				float lat = (0.5f - (j + 0.5f) / h) * Mathf.PI;
+				for (int i = 0; i < w; i++)
 				{
-					var lon = ((i + 0.5f) / w - 0.5f) * 2 * Mathf.PI;
+					float lon = ((i + 0.5f) / w - 0.5f) * 2 * Mathf.PI;
 					dirs[j * w + i] = new Vector3(Mathf.Cos(lat) * Mathf.Sin(lon), Mathf.Sin(lat), Mathf.Cos(lat) * Mathf.Cos(lon));
 				}
 			}
 
-			var radii = heights(dirs);
-			var region = new int[w * h];
-			for (var k = 0; k < dirs.Length; k++) region[k] = map.RegionAt(dirs[k]);
-			var sea = map.seaRadius;
-			var pixels = new Color32[w * h];
-			var sun = new Vector3(-1, 1, 1.2f).normalized;   // from the north-west, above
-			for (var j = 0; j < h; j++)
+			float[] radii = heights(dirs);
+			int[] region = new int[w * h];
+			for (int k = 0; k < dirs.Length; k++)
 			{
-				var lat = (0.5f - (j + 0.5f) / h) * Mathf.PI;
-				var dx = Mathf.Max(1, 2 * Mathf.PI * sea * Mathf.Cos(lat) / w);
-				var dy = Mathf.PI * sea / h;
-				for (var i = 0; i < w; i++)
+				region[k] = map.RegionAt(dirs[k]);
+			}
+			float sea = map.seaRadius;
+			Color32[] pixels = new Color32[w * h];
+			Vector3 sun = new Vector3(-1, 1, 1.2f).normalized;   // from the north-west, above
+			for (int j = 0; j < h; j++)
+			{
+				float lat = (0.5f - (j + 0.5f) / h) * Mathf.PI;
+				float dx = Mathf.Max(1, 2 * Mathf.PI * sea * Mathf.Cos(lat) / w);
+				float dy = Mathf.PI * sea / h;
+				for (int i = 0; i < w; i++)
 				{
-					var k = j * w + i;
-					var kr = j * w + (i + 1) % w;
-					var kd = Mathf.Min(j + 1, h - 1) * w + i;
-					var hk = radii[k] - sea;
-					var gx = (radii[kr] - radii[k]) / dx;
-					var gy = (radii[k] - radii[kd]) / dy;   // up the image is north
-					var normal = new Vector3(-gx * 3, -gy * 3, 1).normalized;
-					var lit = Mathf.Clamp(0.7f + 0.45f * Vector3.Dot(normal, sun) - 0.45f * sun.z, 0.45f, 1.25f);
-					var c = Colour(map, region[k], hk, lit);
-					if (region[k] != region[kr] || region[k] != region[kd]) c = Shade(c, 0.72f);
-					if ((hk < 0) != (radii[kr] - sea < 0) || (hk < 0) != (radii[kd] - sea < 0)) c = new Color32(18, 28, 48, 255);
+					int k = j * w + i;
+					int kr = j * w + (i + 1) % w;
+					int kd = Mathf.Min(j + 1, h - 1) * w + i;
+					float hk = radii[k] - sea;
+					float gx = (radii[kr] - radii[k]) / dx;
+					float gy = (radii[k] - radii[kd]) / dy;   // up the image is north
+					Vector3 normal = new Vector3(-gx * 3, -gy * 3, 1).normalized;
+					float lit = Mathf.Clamp(0.7f + 0.45f * Vector3.Dot(normal, sun) - 0.45f * sun.z, 0.45f, 1.25f);
+					Color32 c = Colour(map, region[k], hk, lit);
+					if (region[k] != region[kr] || region[k] != region[kd])
+					{
+						c = Shade(c, 0.72f);
+					}
+					if ((hk < 0) != (radii[kr] - sea < 0) || (hk < 0) != (radii[kd] - sea < 0))
+					{
+						c = new Color32(18, 28, 48, 255);
+					}
 					pixels[(h - 1 - j) * w + i] = c;
 				}
 			}
@@ -244,33 +273,36 @@ namespace HumbleAbode
 			right = right.sqrMagnitude < 1e-6f ? Vector3.right : right.normalized;
 			up = Vector3.Cross(centre, right).normalized;
 
-			var dirs = new Vector3[size * size];
-			var inside = new bool[size * size];
-			for (var j = 0; j < size; j++)
+			Vector3[] dirs = new Vector3[size * size];
+			bool[] inside = new bool[size * size];
+			for (int j = 0; j < size; j++)
 			{
-				for (var i = 0; i < size; i++)
+				for (int i = 0; i < size; i++)
 				{
-					var x = 2 * (i + 0.5f) / size - 1;
-					var y = 1 - 2 * (j + 0.5f) / size;
-					var rr = x * x + y * y;
-					var k = j * size + i;
+					float x = 2 * (i + 0.5f) / size - 1;
+					float y = 1 - 2 * (j + 0.5f) / size;
+					float rr = x * x + y * y;
+					int k = j * size + i;
 					inside[k] = rr < 1;
 					dirs[k] = inside[k] ? (right * x + up * y + centre * Mathf.Sqrt(1 - rr)).normalized : centre;
 				}
 			}
 
-			var radii = heights(dirs);
-			var sea = map.seaRadius;
-			var metresPerPixel = 2 * sea / size;
-			var sun = new Vector3(-1, 1, 1.2f).normalized;
-			var pixels = new Color32[size * size];
-			var region = new int[size * size];
-			for (var k = 0; k < dirs.Length; k++) region[k] = inside[k] ? map.RegionAt(dirs[k]) : -1;
-			for (var j = 0; j < size; j++)
+			float[] radii = heights(dirs);
+			float sea = map.seaRadius;
+			float metresPerPixel = 2 * sea / size;
+			Vector3 sun = new Vector3(-1, 1, 1.2f).normalized;
+			Color32[] pixels = new Color32[size * size];
+			int[] region = new int[size * size];
+			for (int k = 0; k < dirs.Length; k++)
 			{
-				for (var i = 0; i < size; i++)
+				region[k] = inside[k] ? map.RegionAt(dirs[k]) : -1;
+			}
+			for (int j = 0; j < size; j++)
+			{
+				for (int i = 0; i < size; i++)
 				{
-					var k = j * size + i;
+					int k = j * size + i;
 					Color32 c;
 					if (!inside[k])
 					{
@@ -278,18 +310,24 @@ namespace HumbleAbode
 					}
 					else
 					{
-						var kr = i + 1 < size && inside[k + 1] ? k + 1 : k;
-						var kd = j + 1 < size && inside[k + size] ? k + size : k;
-						var facing = Vector3.Dot(dirs[k], centre);
-						var hk = radii[k] - sea;
-						var gx = (radii[kr] - radii[k]) / metresPerPixel * facing;
-						var gy = (radii[k] - radii[kd]) / metresPerPixel * facing;
-						var normal = new Vector3(-gx * 3, -gy * 3, 1).normalized;
-						var lit = Mathf.Clamp(0.7f + 0.45f * Vector3.Dot(normal, sun) - 0.45f * sun.z, 0.45f, 1.25f);
+						int kr = i + 1 < size && inside[k + 1] ? k + 1 : k;
+						int kd = j + 1 < size && inside[k + size] ? k + size : k;
+						float facing = Vector3.Dot(dirs[k], centre);
+						float hk = radii[k] - sea;
+						float gx = (radii[kr] - radii[k]) / metresPerPixel * facing;
+						float gy = (radii[k] - radii[kd]) / metresPerPixel * facing;
+						Vector3 normal = new Vector3(-gx * 3, -gy * 3, 1).normalized;
+						float lit = Mathf.Clamp(0.7f + 0.45f * Vector3.Dot(normal, sun) - 0.45f * sun.z, 0.45f, 1.25f);
 						lit *= Mathf.Lerp(0.55f, 1, Mathf.Sqrt(facing));
 						c = Colour(map, region[k], hk, lit);
-						if (region[k] != region[kr] || region[k] != region[kd]) c = Shade(c, 0.72f);
-						if ((hk < 0) != (radii[kr] - sea < 0) || (hk < 0) != (radii[kd] - sea < 0)) c = new Color32(18, 28, 48, 255);
+						if (region[k] != region[kr] || region[k] != region[kd])
+						{
+							c = Shade(c, 0.72f);
+						}
+						if ((hk < 0) != (radii[kr] - sea < 0) || (hk < 0) != (radii[kd] - sea < 0))
+						{
+							c = new Color32(18, 28, 48, 255);
+						}
 					}
 
 					pixels[(size - 1 - j) * size + i] = c;
@@ -301,7 +339,7 @@ namespace HumbleAbode
 
 		private static byte[] Encode(Color32[] pixels, int w, int h)
 		{
-			var texture = new Texture2D(w, h, TextureFormat.RGBA32, false);
+			Texture2D texture = new Texture2D(w, h, TextureFormat.RGBA32, false);
 			try
 			{
 				texture.SetPixels32(pixels);

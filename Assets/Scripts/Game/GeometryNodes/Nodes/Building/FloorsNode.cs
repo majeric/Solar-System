@@ -33,7 +33,7 @@ namespace Heliopause.GeometryNodes
 			InFloat("Spandrel", 0.8f);
 			InFloat("Glass Inset", 0.2f);
 			InBool("Balconies");
-			InFloat("Window Width", 0);
+			InFloat("Window Width");
 			InFloat("Pier Width", 1.2f);
 			InFloat("Head", 0.6f);
 			InColor("Slab Color", White);
@@ -47,45 +47,48 @@ namespace Heliopause.GeometryNodes
 
 		public override void Run(NodeContext ctx)
 		{
-			var floors = Mathf.Clamp(ctx.Int("Floors"), 0, 200);
-			var y0 = ctx.Float("Base Height");
-			var h = Mathf.Max(0.5f, ctx.Float("Floor Height"));
-			var slab = Mathf.Clamp(ctx.Float("Slab Depth"), 0.05f, h * 0.5f);
-			var proud = Mathf.Max(0, ctx.Float("Proud"));
-			var spandrel = Mathf.Clamp(ctx.Float("Spandrel"), 0, h - slab - 0.1f);
-			var inset = ctx.Float("Glass Inset");
-			var balconies = ctx.Bool("Balconies");
-			var white = ctx.Color("Slab Color");
-			var glass = ctx.Color("Glass Color");
-			var railing = ctx.Color("Railing Color");
-			var windowWidth = ctx.Float("Window Width");
-			var pierWidth = Mathf.Max(0.2f, ctx.Float("Pier Width"));
-			var head = Mathf.Clamp(ctx.Float("Head"), 0, h - slab - spandrel - 0.5f);
+			int floors = Mathf.Clamp(ctx.Int("Floors"), 0, 200);
+			float y0 = ctx.Float("Base Height");
+			float h = Mathf.Max(0.5f, ctx.Float("Floor Height"));
+			float slab = Mathf.Clamp(ctx.Float("Slab Depth"), 0.05f, h * 0.5f);
+			float proud = Mathf.Max(0, ctx.Float("Proud"));
+			float spandrel = Mathf.Clamp(ctx.Float("Spandrel"), 0, h - slab - 0.1f);
+			float inset = ctx.Float("Glass Inset");
+			bool balconies = ctx.Bool("Balconies");
+			Color white = ctx.Color("Slab Color");
+			Color glass = ctx.Color("Glass Color");
+			Color railing = ctx.Color("Railing Color");
+			float windowWidth = ctx.Float("Window Width");
+			float pierWidth = Mathf.Max(0.2f, ctx.Float("Pier Width"));
+			float head = Mathf.Clamp(ctx.Float("Head"), 0, h - slab - spandrel - 0.5f);
 			if (balconies)
 			{
 				proud += 1.1f;
 				spandrel = 0;
 			}
 
-			var w = new PrismWriter();
-			var roofCurves = new CurveData();
-			var top = y0 + floors * h + slab;
-			foreach (var poly in BuildingOps.Outlines(ctx.GeometryRead("Footprint")))
+			PrismWriter w = new PrismWriter();
+			CurveData roofCurves = new CurveData();
+			float top = y0 + floors * h + slab;
+			foreach (List<Vector2> poly in BuildingOps.Outlines(ctx.GeometryRead("Footprint")))
 			{
-				var wall = BuildingOps.Inset(poly, 0.05f);
-				var inner = BuildingOps.Inset(poly, inset);
+				List<Vector2> wall = BuildingOps.Inset(poly, 0.05f);
+				List<Vector2> inner = BuildingOps.Inset(poly, inset);
 				// The railing stands on the deck's top, in from the rim's rounded edge (PrismWriter.Rim's soft step)
-				var deck = BuildingOps.Inset(poly, -proud + Mathf.Min(proud, 0.2f));
-				var deckInner = BuildingOps.Inset(deck, RailingThickness);
-				for (var f = 0; f < floors; f++)
+				List<Vector2> deck = BuildingOps.Inset(poly, -proud + Mathf.Min(proud, 0.2f));
+				List<Vector2> deckInner = BuildingOps.Inset(deck, RailingThickness);
+				for (int f = 0; f < floors; f++)
 				{
-					var y = y0 + f * h;
+					float y = y0 + f * h;
 					w.Rim(poly, y, slab, proud, white);
 					if (spandrel > 0)
 					{
 						w.Prism(wall, y + slab, y + slab + spandrel, white);
 						// The sill where the glass steps in from the spandrel; left open, it showed the inside
-						if (Mathf.Abs(inset - 0.05f) > 1e-3f) w.Ring(wall, inner, y + slab + spandrel, inset > 0.05f, white);
+						if (Mathf.Abs(inset - 0.05f) > 1e-3f)
+						{
+							w.Ring(wall, inner, y + slab + spandrel, inset > 0.05f, white);
+						}
 					}
 
 					if (balconies)
@@ -97,16 +100,22 @@ namespace Heliopause.GeometryNodes
 					}
 
 					w.Prism(inner, y + slab + spandrel, y + h, glass, null, null, true);
-					if (windowWidth > 0) Windows(w, wall, inner, y + slab + spandrel, y + h - head, y + h, windowWidth, pierWidth, white);
+					if (windowWidth > 0)
+					{
+						Windows(w, wall, inner, y + slab + spandrel, y + h - head, y + h, windowWidth, pierWidth, white);
+					}
 				}
 
 				w.Rim(poly, y0 + floors * h, slab, proud, white);
-				var roof = new Vector3[poly.Count];
-				for (var i = 0; i < roof.Length; i++) roof[i] = new Vector3(poly[i].x, top, poly[i].y);
+				Vector3[] roof = new Vector3[poly.Count];
+				for (int i = 0; i < roof.Length; i++)
+				{
+					roof[i] = new Vector3(poly[i].x, top, poly[i].y);
+				}
 				roofCurves.AddSpline(roof, true);
 			}
 
-			var tag = "_glass_" + (Data?.id ?? 0);
+			string tag = "_glass_" + (Data?.id ?? 0);
 			ctx.Set("Mesh", new Geometry { Mesh = w.Finish(tag) });
 			ctx.Set("Glass", MeshOps.AttributeField(tag, ValueKind.Bool));
 			ctx.Set("Top", top);
@@ -124,42 +133,47 @@ namespace Heliopause.GeometryNodes
 				w.Ring(wall, inner, headFoot, false, white);
 			}
 
-			var n = wall.Count;
-			var lengths = new float[n];
-			var total = 0f;
-			for (var k = 0; k < n; k++) total += lengths[k] = (wall[(k + 1) % n] - wall[k]).magnitude;
-			var bays = Mathf.Max(1, Mathf.FloorToInt(total / (window + pier)));
-			var bay = total / bays;
-			var pierLength = bay - window;
-			if (pierLength < 0.1f) return;
-			for (var i = 0; i < bays; i++)
+			int n = wall.Count;
+			float[] lengths = new float[n];
+			float total = 0f;
+			for (int k = 0; k < n; k++)
 			{
-				var s0 = i * bay;
-				var outer = new List<Vector2>();
-				var back = new List<Vector2>();
-				Along(wall, inner, lengths, s0, out var o0, out var b0, out var k0);
-				Along(wall, inner, lengths, s0 + pierLength, out var o1, out var b1, out var k1);
+				total += lengths[k] = (wall[(k + 1) % n] - wall[k]).magnitude;
+			}
+			int bays = Mathf.Max(1, Mathf.FloorToInt(total / (window + pier)));
+			float bay = total / bays;
+			float pierLength = bay - window;
+			if (pierLength < 0.1f)
+			{
+				return;
+			}
+			for (int i = 0; i < bays; i++)
+			{
+				float s0 = i * bay;
+				List<Vector2> outer = new List<Vector2>();
+				Along(wall, inner, lengths, s0, out Vector2 o0, out Vector2 b0, out int k0);
+				Along(wall, inner, lengths, s0 + pierLength, out Vector2 o1, out Vector2 b1, out int k1);
 				outer.Add(o0);
-				back.Add(b0);
 				// The outline's corners inside the pier (the pier never runs past the outline's start: s0 + pier < total)
-				for (var k = k0 + 1; k <= k1; k++)
+				for (int k = k0 + 1; k <= k1; k++)
 				{
 					outer.Add(wall[k % n]);
-					back.Add(inner[k % n]);
 				}
 
 				outer.Add(o1);
-				back.Add(b1);
-				for (var j = 0; j + 1 < outer.Count; j++)
+				for (int j = 0; j + 1 < outer.Count; j++)
 				{
-					var edge = outer[j + 1] - outer[j];
-					if (edge.sqrMagnitude < 1e-8f) continue;
+					Vector2 edge = outer[j + 1] - outer[j];
+					if (edge.sqrMagnitude < 1e-8f)
+					{
+						continue;
+					}
 					w.Polygon(new[] { P(outer[j], sill), P(outer[j + 1], sill), P(outer[j + 1], headFoot), P(outer[j], headFoot) }, new Vector3(edge.y, 0, -edge.x), white);
 				}
 
 				// The reveals, facing the windows either side
-				var t0 = (outer[1] - outer[0]).normalized;
-				var t1 = (outer[outer.Count - 1] - outer[outer.Count - 2]).normalized;
+				Vector2 t0 = (outer[1] - outer[0]).normalized;
+				Vector2 t1 = (outer[outer.Count - 1] - outer[outer.Count - 2]).normalized;
 				w.Polygon(new[] { P(o0, sill), P(b0, sill), P(b0, headFoot), P(o0, headFoot) }, -new Vector3(t0.x, 0, t0.y), white);
 				w.Polygon(new[] { P(o1, sill), P(b1, sill), P(b1, headFoot), P(o1, headFoot) }, new Vector3(t1.x, 0, t1.y), white);
 			}
@@ -170,12 +184,12 @@ namespace Heliopause.GeometryNodes
 		/// The point at arc length s round the wall outline, the matching point on the inner one, and the edge it's on
 		private static void Along(List<Vector2> wall, List<Vector2> inner, float[] lengths, float s, out Vector2 outer, out Vector2 back, out int edge)
 		{
-			var n = wall.Count;
-			for (var k = 0; k < n; k++)
+			int n = wall.Count;
+			for (int k = 0; k < n; k++)
 			{
 				if (s <= lengths[k] || k == n - 1)
 				{
-					var t = lengths[k] > 1e-6f ? Mathf.Clamp01(s / lengths[k]) : 0;
+					float t = lengths[k] > 1e-6f ? Mathf.Clamp01(s / lengths[k]) : 0;
 					outer = Vector2.Lerp(wall[k], wall[(k + 1) % n], t);
 					back = Vector2.Lerp(inner[k], inner[(k + 1) % n], t);
 					edge = k;

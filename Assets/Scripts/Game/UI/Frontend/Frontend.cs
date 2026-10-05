@@ -7,9 +7,9 @@ using UnityEngine.SceneManagement;
 /// The game's frontend: splash, home, settings, loading screen and pause menu, with a confirmation dialog over any of
 /// them, and saving and loading the game. One object, kept across scene loads.
 ///
-/// Launched from the Frontend scene (build index 0): Splash -> Home (Continue | New game | Settings | Quit). New game or
+/// Launched from the Frontend scene (build index 0): Splash -&gt; Home (Continue | New game | Settings | Quit). New game or
 /// Continue brings the loading screen up and loads the game scene; the planets are built behind it, the world runs
-/// for a moment to settle, a save is applied, and the curtain lifts: Playing <-> Paused. Pause's "Quit to home" goes
+/// for a moment to settle, a save is applied, and the curtain lifts: Playing &lt;-&gt; Paused. Pause's "Quit to home" goes
 /// back to the Frontend scene.
 /// Started in the game scene itself (Play in LargeSolarSystem in the editor, the physics tests): straight to the loading
 /// screen, then Playing.
@@ -87,7 +87,7 @@ public partial class Frontend : MonoBehaviour
 			return;
 		}
 
-		var go = new GameObject("Frontend");
+		GameObject go = new GameObject("Frontend");
 		DontDestroyOnLoad(go);
 		go.AddComponent<Frontend>();
 	}
@@ -114,7 +114,7 @@ public partial class Frontend : MonoBehaviour
 		_handledScene = SceneManager.GetActiveScene().handle;
 		SceneManager.sceneLoaded += OnSceneLoaded;
 		ListenToLobby(true);
-		var menu = InMenuScene;
+		bool menu = InMenuScene;
 		if (!menu)
 		{
 			// From the installer: after the scene's Awake calls, before any Start, in time to hold the planets back
@@ -170,7 +170,7 @@ public partial class Frontend : MonoBehaviour
 		switch (_page)
 		{
 			case Page.Splash:
-				var elapsed = Time.unscaledTime - _pageStart;
+				float elapsed = Time.unscaledTime - _pageStart;
 				if (elapsed > SplashSeconds || elapsed > 0.3f && Input.anyKeyDown)
 				{
 					EnterHome();
@@ -217,7 +217,7 @@ public partial class Frontend : MonoBehaviour
 		if (DialogOpen)
 		{
 			UiSounds.Back();
-			var onEscape = _dialogOnEscape;
+			Action onEscape = _dialogOnEscape;
 			CloseDialog();
 			onEscape?.Invoke();
 		}
@@ -293,7 +293,10 @@ public partial class Frontend : MonoBehaviour
 	{
 		SetPage(Page.Paused);
 		// In a multiplayer game the world can't stop for one player's menu: only their controls do
-		if (!InMultiplayerGame) Time.timeScale = 0;
+		if (!InMultiplayerGame)
+		{
+			Time.timeScale = 0;
+		}
 		Freeze(true);
 		ShowPause();
 		SetShade(true);
@@ -311,7 +314,10 @@ public partial class Frontend : MonoBehaviour
 		Freeze(false);
 		ShowCursor(false);
 		// The host went while the world was loading: warn now it's showing
-		if (_disconnectedWhy != null) OnDisconnected(_disconnectedWhy);
+		if (_disconnectedWhy != null)
+		{
+			OnDisconnected(_disconnectedWhy);
+		}
 	}
 
 	/// Paused: the ship reads the mouse even while paused (and would swing round on resuming), and F would still work
@@ -335,7 +341,7 @@ public partial class Frontend : MonoBehaviour
 				_frozen.Add(_ship);
 			}
 
-			foreach (var interactable in FindObjectsByType<Interactable>(FindObjectsSortMode.None))
+			foreach (Interactable interactable in FindObjectsByType<Interactable>(FindObjectsSortMode.None))
 			{
 				if (interactable.enabled)
 				{
@@ -347,7 +353,7 @@ public partial class Frontend : MonoBehaviour
 		else
 		{
 			Ship.InputBlocked = false;
-			foreach (var behaviour in _frozen)
+			foreach (Behaviour behaviour in _frozen)
 			{
 				if (behaviour)
 				{
@@ -368,7 +374,7 @@ public partial class Frontend : MonoBehaviour
 			return;
 		}
 
-		var lockCursor = _inputs.Count == 0 || _inputs[0].lockCursor;
+		bool lockCursor = _inputs.Count == 0 || _inputs[0].lockCursor;
 		Cursor.lockState = lockCursor ? CursorLockMode.Locked : CursorLockMode.None;
 		Cursor.visible = !lockCursor;
 	}
@@ -376,13 +382,13 @@ public partial class Frontend : MonoBehaviour
 	/// The HUD draws on its own canvas whenever the game runs, which it does behind the loading screen; hide it there
 	private static void SetHudHidden(bool hidden)
 	{
-		var hud = Hud.Instance;
+		Hud hud = Hud.Instance;
 		if (!hud)
 		{
 			return;
 		}
 
-		var canvas = hud.transform.Find("HUD Canvas");
+		Transform canvas = hud.transform.Find("HUD Canvas");
 		if (canvas)
 		{
 			canvas.gameObject.SetActive(!hidden);
@@ -392,7 +398,7 @@ public partial class Frontend : MonoBehaviour
 	// =================================================================== menu actions
 	private void Continue()
 	{
-		var save = GameSave.Read(out var error);
+		SaveData save = GameSave.Read(out string error);
 		if (save == null)
 		{
 			Notice(error, true);
@@ -415,8 +421,8 @@ public partial class Frontend : MonoBehaviour
 
 	private void NewGame()
 	{
-		var hasProgress = GameSave.Exists || PlayerPrefs.GetString(GameSave.CatsKey, "").Length > 0 ||
-		                  PlayerPrefs.GetString(GameSave.ChartsKey, "").Length > 0;
+		bool hasProgress = GameSave.Exists || PlayerPrefs.GetString(GameSave.CatsKey, "").Length > 0 ||
+		                   PlayerPrefs.GetString(GameSave.ChartsKey, "").Length > 0;
 		if (!hasProgress)
 		{
 			StartNewGame();
@@ -460,7 +466,7 @@ public partial class Frontend : MonoBehaviour
 			return;
 		}
 
-		if (GameSave.Write(GameSave.Capture(_ship, _player), out var error))
+		if (GameSave.Write(GameSave.Capture(_ship, _player), out string error))
 		{
 			Notice("Game saved");
 		}
@@ -479,8 +485,8 @@ public partial class Frontend : MonoBehaviour
 
 	private void QuitToHome()
 	{
-		var session = Lobby.Instance && Lobby.Instance.Now != Lobby.State.None;
-		var message = !session ? "Return to the main menu?\nUnsaved progress will be lost."
+		bool session = Lobby.Instance && Lobby.Instance.Now != Lobby.State.None;
+		string message = !session ? "Return to the main menu?\nUnsaved progress will be lost."
 			: Lobby.Instance.IsHost ? "Return to the main menu?\nThis ends the multiplayer game: everyone else goes back to the main menu."
 			: "Return to the main menu?\nYou'll leave the multiplayer game.";
 		Confirm("Return to main menu", message, "Return to menu", LoadMenu);
@@ -505,7 +511,7 @@ public partial class Frontend : MonoBehaviour
 	private void LoadGame(string scene = GameScene, string scenePath = GameScenePath)
 	{
 		// From the menu the curtain is already closed; from the pause menu it closes over the world first
-		var covered = _page is Page.Home or Page.Splash;
+		bool covered = _page is Page.Home or Page.Splash;
 		EnterLoading("Loading the solar system");
 		_stage = LoadStage.LoadingScene;
 		StartCoroutine(LoadGameWhenCovered(covered ? 0 : CurtainSeconds, scene, scenePath));
@@ -513,7 +519,7 @@ public partial class Frontend : MonoBehaviour
 
 	private System.Collections.IEnumerator LoadGameWhenCovered(float wait, string scene, string scenePath)
 	{
-		var until = Time.unscaledTime + wait;
+		float until = Time.unscaledTime + wait;
 		while (Time.unscaledTime < until)
 		{
 			yield return null;
@@ -542,7 +548,10 @@ public partial class Frontend : MonoBehaviour
 	private void LoadMenu()
 	{
 		// Out of a multiplayer game too (as the host, this sends the others home)
-		if (Lobby.Instance && Lobby.Instance.Now != Lobby.State.None) Lobby.Instance.Leave();
+		if (Lobby.Instance && Lobby.Instance.Now != Lobby.State.None)
+		{
+			Lobby.Instance.Leave();
+		}
 		EnterLoading("Returning home");
 		_stage = LoadStage.None;
 		_pendingSave = null;
@@ -551,7 +560,7 @@ public partial class Frontend : MonoBehaviour
 
 	private System.Collections.IEnumerator LoadMenuWhenCovered()
 	{
-		var until = Time.unscaledTime + CurtainSeconds;
+		float until = Time.unscaledTime + CurtainSeconds;
 		while (Time.unscaledTime < until)
 		{
 			yield return null;
@@ -629,12 +638,12 @@ public partial class Frontend : MonoBehaviour
 	/// the game's when it's tagged MainCamera; they're only wanted in the game
 	private static void TidyMenuScene()
 	{
-		foreach (var split in FindObjectsByType<CameraSplit>(FindObjectsSortMode.None))
+		foreach (CameraSplit split in FindObjectsByType<CameraSplit>(FindObjectsSortMode.None))
 		{
 			Destroy(split);
 		}
 
-		foreach (var interior in FindObjectsByType<SunInterior>(FindObjectsSortMode.None))
+		foreach (SunInterior interior in FindObjectsByType<SunInterior>(FindObjectsSortMode.None))
 		{
 			Destroy(interior);
 		}
@@ -659,16 +668,16 @@ public partial class Frontend : MonoBehaviour
 				types = Array.FindAll(e.Types, t => t != null);
 			}
 
-			foreach (var type in types)
+			foreach (Type type in types)
 			{
 				if (type == typeof(Frontend))
 				{
 					continue;
 				}
 
-				foreach (var method in type.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+				foreach (MethodInfo method in type.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
 				{
-					var attribute = method.GetCustomAttribute<RuntimeInitializeOnLoadMethodAttribute>();
+					RuntimeInitializeOnLoadMethodAttribute attribute = method.GetCustomAttribute<RuntimeInitializeOnLoadMethodAttribute>();
 					if (attribute != null && attribute.loadType == RuntimeInitializeLoadType.AfterSceneLoad && method.GetParameters().Length == 0)
 					{
 						_installers.Add(method);
@@ -677,7 +686,7 @@ public partial class Frontend : MonoBehaviour
 			}
 		}
 
-		foreach (var installer in _installers)
+		foreach (MethodInfo installer in _installers)
 		{
 			try
 			{
@@ -707,7 +716,7 @@ public partial class Frontend : MonoBehaviour
 
 		if (StagedGeneration)
 		{
-			foreach (var generator in FindObjectsByType<CelestialBodyGenerator>(FindObjectsSortMode.None))
+			foreach (CelestialBodyGenerator generator in FindObjectsByType<CelestialBodyGenerator>(FindObjectsSortMode.None))
 			{
 				if (generator.enabled && generator.gameObject.activeInHierarchy)
 				{
@@ -716,7 +725,7 @@ public partial class Frontend : MonoBehaviour
 				}
 			}
 
-			foreach (var setUp in FindObjectsByType<GameSetUp>(FindObjectsSortMode.None))
+			foreach (GameSetUp setUp in FindObjectsByType<GameSetUp>(FindObjectsSortMode.None))
 			{
 				HoldBack(setUp);
 			}
@@ -725,7 +734,7 @@ public partial class Frontend : MonoBehaviour
 		}
 
 		// Nearest first: they're the ones that will be in view
-		var eye = Camera.main ? Camera.main.transform.position : Vector3.zero;
+		Vector3 eye = Camera.main ? Camera.main.transform.position : Vector3.zero;
 		_toGenerate.Sort((a, b) => (a.transform.position - eye).sqrMagnitude.CompareTo((b.transform.position - eye).sqrMagnitude));
 		_generatorCount = _toGenerate.Count;
 		_prepareFrame = Time.frameCount;
@@ -760,7 +769,7 @@ public partial class Frontend : MonoBehaviour
 
 	private void HoldBackPostProcessing()
 	{
-		foreach (var effects in FindObjectsByType<CustomPostProcessing>(FindObjectsSortMode.None))
+		foreach (CustomPostProcessing effects in FindObjectsByType<CustomPostProcessing>(FindObjectsSortMode.None))
 		{
 			HoldBack(effects);
 		}
@@ -784,10 +793,10 @@ public partial class Frontend : MonoBehaviour
 				if (_toGenerate.Count > 0)
 				{
 					// One planet a frame: it builds in its Start at the next frame, under the label drawn in this one
-					var generator = _toGenerate[0];
+					CelestialBodyGenerator generator = _toGenerate[0];
 					_toGenerate.RemoveAt(0);
 					generator.enabled = true;
-					var body = generator.GetComponentInParent<CelestialBody>();
+					CelestialBody body = generator.GetComponentInParent<CelestialBody>();
 					_status = "Building " + (body ? body.bodyName : generator.name);
 				}
 				else
@@ -821,7 +830,7 @@ public partial class Frontend : MonoBehaviour
 
 				_reportedLoaded = false;
 
-				foreach (var behaviour in _heldBack)
+				foreach (Behaviour behaviour in _heldBack)
 				{
 					if (behaviour)
 					{
@@ -854,7 +863,7 @@ public partial class Frontend : MonoBehaviour
 			case LoadStage.Applying:
 				_status = "Restoring your save";
 				FindWorld();
-				var warning = _ship && _player ? GameSave.Apply(_pendingSave, _ship, _player) : "The ship or the astronaut is missing";
+				string warning = _ship && _player ? GameSave.Apply(_pendingSave, _ship, _player) : "The ship or the astronaut is missing";
 				_pendingSave = null;
 				if (warning != null)
 				{

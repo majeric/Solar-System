@@ -26,7 +26,10 @@ namespace GeometryNodes.Editor
 			}
 			finally
 			{
-				foreach (var part in o.Meshes) Object.DestroyImmediate(part.Mesh);
+				foreach (var part in o.Meshes)
+				{
+					Object.DestroyImmediate(part.Mesh);
+				}
 			}
 		}
 	}

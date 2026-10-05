@@ -31,10 +31,17 @@ namespace GeometryNodes.Editor
 			g.LodSets = new Dictionary<int, LodDistances> { [3] = new LodDistances(80, 220, 900) };
 
 			using var stream = new MemoryStream();
-			using (var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, true)) GeometrySerializer.Write(w, g, o => null);
+			using (var w = new BinaryWriter(stream, System.Text.Encoding.UTF8, true))
+			{
+				GeometrySerializer.Write(w, g, _ => null);
+			}
+
 			stream.Position = 0;
 			Geometry back;
-			using (var r = new BinaryReader(stream)) back = GeometrySerializer.Read(r, t => null);
+			using (var r = new BinaryReader(stream))
+			{
+				back = GeometrySerializer.Read(r, _ => null);
+			}
 
 			Assert.AreEqual(3, back.Mesh.PointCount);
 			Assert.AreEqual(1, back.Mesh.FaceCount);
@@ -61,7 +68,11 @@ namespace GeometryNodes.Editor
 			var world = GroupResultCache.WorldKey;
 			GroupResultCache.Folder = Path.GetFullPath("Temp/GroupCacheTest");
 			GroupResultCache.WorldKey = "test";
-			if (Directory.Exists(GroupResultCache.Folder)) Directory.Delete(GroupResultCache.Folder, true);
+			if (Directory.Exists(GroupResultCache.Folder))
+			{
+				Directory.Delete(GroupResultCache.Folder, true);
+			}
+
 			try
 			{
 				for (var run = 0; ; run++)
@@ -69,7 +80,11 @@ namespace GeometryNodes.Editor
 					GroupResultCache.ResetCounts();
 					var r = Run(b => build(b, run));
 					Assert.Greater(r.Geometry.Mesh?.FaceCount ?? 0, 0, "the group built something");
-					if (run == 1) return GroupResultCache.Hits;
+					if (run == 1)
+					{
+						return GroupResultCache.Hits;
+					}
+
 					Assert.AreEqual(1, GroupResultCache.Stores, "the first run keeps the group");
 				}
 			}
@@ -102,7 +117,7 @@ namespace GeometryNodes.Editor
 		public void AnOwnObjectGroupIsReadBackWhenNothingItDependsOnChanged()
 		{
 			var body = CubeBody(false);
-			Assert.AreEqual(1, KeptOnSecondRun((b, run) => b.Output(b.Node("Group/Node Group").Setting("Own Object", true).Set("Graph", body).Set("Size", Vector3.one * 2).Label("Place"))),
+			Assert.AreEqual(1, KeptOnSecondRun((b, _) => b.Output(b.Node("Group/Node Group").Setting("Own Object", true).Set("Graph", body).Set("Size", Vector3.one * 2).Label("Place"))),
 				"the same group, the same input: read back");
 			Assert.AreEqual(0, KeptOnSecondRun((b, run) => b.Output(b.Node("Group/Node Group").Setting("Own Object", true).Set("Graph", body).Set("Size", Vector3.one * (2 + run)).Label("Place"))),
 				"a changed input: evaluated again");
@@ -138,7 +153,7 @@ namespace GeometryNodes.Editor
 			b0.Output(b0.Node("Group/Set Context").Set("Name", "Zone").Setting("Type", "Geometry").From(zone, "Mesh", "Value")
 				.From(b0.Node("Group/Node Group").Set("Graph", inner), "Geometry", "Geometry"));
 			var body = b0.Graph;
-			Assert.AreEqual(1, KeptOnSecondRun((b, run) => b.Output(b.Node("Group/Node Group").Setting("Own Object", true).Set("Graph", body).Label("Place"))));
+			Assert.AreEqual(1, KeptOnSecondRun((b, _) => b.Output(b.Node("Group/Node Group").Setting("Own Object", true).Set("Graph", body).Label("Place"))));
 			GeometryGraph.Free(body);
 			GeometryGraph.Free(inner);
 		}
@@ -150,7 +165,11 @@ namespace GeometryNodes.Editor
 			{
 				var b = GraphBuilder.New("Print");
 				b.Output(b.Node("Mesh/Cube").Set("Size", Vector3.one * size), "Mesh");
-				foreach (var n in b.Graph.nodes) n.position = at;
+				foreach (var n in b.Graph.nodes)
+				{
+					n.position = at;
+				}
+
 				return b.Graph;
 			}
 
@@ -159,7 +178,10 @@ namespace GeometryNodes.Editor
 			var bigger = Make(3, Vector2.zero);
 			Assert.AreEqual(GraphContentPrint.Of(a, null), GraphContentPrint.Of(moved, null), "only laid out differently: the same");
 			Assert.AreNotEqual(GraphContentPrint.Of(a, null), GraphContentPrint.Of(bigger, null), "a changed value: different");
-			foreach (var g in new[] { a, moved, bigger }) GeometryGraph.Free(g);
+			foreach (var g in new[] { a, moved, bigger })
+			{
+				GeometryGraph.Free(g);
+			}
 		}
 	}
 }

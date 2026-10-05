@@ -21,10 +21,18 @@ namespace GeometryNodes.Editor
 
 		public static string Copy(GeometryGraph graph, IEnumerable<int> selected)
 		{
-			if (graph == null) return "";
+			if (graph == null)
+			{
+				return "";
+			}
+
 			var ids = new HashSet<int>(selected);
 			var payload = new Payload { nodes = graph.nodes.Where(n => ids.Contains(n.id) && CanCopy(n)).ToList() };
-			if (payload.nodes.Count == 0) return "";
+			if (payload.nodes.Count == 0)
+			{
+				return "";
+			}
+
 			ids = new HashSet<int>(payload.nodes.Select(n => n.id));
 			payload.links = graph.links.Where(l => ids.Contains(l.fromNode) && ids.Contains(l.toNode)).ToList();
 			return Prefix + JsonUtility.ToJson(payload);
@@ -32,19 +40,39 @@ namespace GeometryNodes.Editor
 
 		private static Payload Read(string text)
 		{
-			if (string.IsNullOrEmpty(text) || !text.StartsWith(Prefix, StringComparison.Ordinal)) return null;
+			if (string.IsNullOrEmpty(text) || !text.StartsWith(Prefix, StringComparison.Ordinal))
+			{
+				return null;
+			}
+
 			try
 			{
 				var payload = JsonUtility.FromJson<Payload>(text.Substring(Prefix.Length));
-				if (payload?.nodes == null || payload.links == null || payload.nodes.Count == 0) return null;
+				if (payload?.nodes == null || payload.links == null || payload.nodes.Count == 0)
+				{
+					return null;
+				}
+
 				var ids = new HashSet<int>();
 				foreach (var node in payload.nodes)
+				{
 					if (node == null || node.type == null || !CanCopy(node) || !NodeRegistry.Types.ContainsKey(node.type)
-						|| !ids.Add(node.id) || node.settings == null || node.defaults == null
-						|| node.settings.Any(s => s == null) || node.defaults.Any(d => d == null)) return null;
+					    || !ids.Add(node.id) || node.settings == null || node.defaults == null
+					    || node.settings.Any(s => s == null) || node.defaults.Any(d => d == null))
+					{
+						return null;
+					}
+				}
+
 				foreach (var link in payload.links)
+				{
 					if (link == null || !ids.Contains(link.fromNode) || !ids.Contains(link.toNode)
-						|| string.IsNullOrEmpty(link.fromPort) || string.IsNullOrEmpty(link.toPort)) return null;
+					    || string.IsNullOrEmpty(link.fromPort) || string.IsNullOrEmpty(link.toPort))
+					{
+						return null;
+					}
+				}
+
 				return payload;
 			}
 			catch (ArgumentException) { return null; }
@@ -56,7 +84,11 @@ namespace GeometryNodes.Editor
 		{
 			var added = new List<int>();
 			var payload = Read(text);
-			if (graph == null || payload == null) return added;
+			if (graph == null || payload == null)
+			{
+				return added;
+			}
+
 			Undo.RegisterCompleteObjectUndo(graph, operation);
 			var ids = new Dictionary<int, int>();
 			foreach (var source in payload.nodes)
@@ -69,7 +101,10 @@ namespace GeometryNodes.Editor
 				added.Add(copy.id);
 			}
 			foreach (var link in payload.links)
+			{
 				graph.Link(ids[link.fromNode], link.fromPort, ids[link.toNode], link.toPort);
+			}
+
 			EditorUtility.SetDirty(graph);
 			return added;
 		}

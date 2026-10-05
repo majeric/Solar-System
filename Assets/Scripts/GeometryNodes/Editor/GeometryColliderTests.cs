@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -16,7 +15,10 @@ namespace GeometryNodes.Editor
 			GeometryOutput output = null;
 			try
 			{
-				if (rigidbody) root.AddComponent<Rigidbody>().useGravity = false;
+				if (rigidbody)
+				{
+					root.AddComponent<Rigidbody>().useGravity = false;
+				}
 				var cube = builder.Node("Mesh/Cube").Set("Size", new Vector3(2, 4, 6));
 				var node = builder.Node(path).From(cube, "Mesh", "Geometry");
 				configure?.Invoke(node);
@@ -33,7 +35,13 @@ namespace GeometryNodes.Editor
 			finally
 			{
 				Object.DestroyImmediate(root);
-				if (output != null) foreach (var part in output.Meshes) Object.DestroyImmediate(part.Mesh);
+				if (output != null)
+				{
+					foreach (var part in output.Meshes)
+					{
+						Object.DestroyImmediate(part.Mesh);
+					}
+				}
 				Object.DestroyImmediate(builder.Graph);
 			}
 		}
@@ -41,17 +49,17 @@ namespace GeometryNodes.Editor
 		[Test]
 		public void ColliderNodesBuildTheirDeclaredComponents()
 		{
-			WithCollider("Geometry/Box Collider", (c, o) =>
+			WithCollider("Geometry/Box Collider", (c, _) =>
 			{
 				Assert.IsInstanceOf<BoxCollider>(c);
 				Assert.AreEqual(new Vector3(4, 6, 8), ((BoxCollider)c).size);
 			}, n => n.Set("Padding", Vector3.one));
-			WithCollider("Geometry/Sphere Collider", (c, o) =>
+			WithCollider("Geometry/Sphere Collider", (c, _) =>
 			{
 				Assert.IsInstanceOf<SphereCollider>(c);
 				Assert.AreEqual(Mathf.Sqrt(14), ((SphereCollider)c).radius, 0.0001f);
 			});
-			WithCollider("Geometry/Capsule Collider", (c, o) =>
+			WithCollider("Geometry/Capsule Collider", (c, _) =>
 			{
 				var capsule = c as CapsuleCollider;
 				Assert.IsNotNull(capsule);
@@ -65,7 +73,7 @@ namespace GeometryNodes.Editor
 		public void CylinderColliderIsAConvexPrismAlongItsAxis()
 		{
 			// The cube is 2 x 4 x 6; along Z the radial extents are (1, 2), so a fitted cylinder has radius sqrt(5)
-			WithCollider("Geometry/Cylinder Collider", (c, o) =>
+			WithCollider("Geometry/Cylinder Collider", (c, _) =>
 			{
 				var mesh = c as MeshCollider;
 				Assert.IsNotNull(mesh);
@@ -78,7 +86,7 @@ namespace GeometryNodes.Editor
 				Assert.IsTrue(mesh.Raycast(new Ray(new Vector3(0, 0, 10), Vector3.back), out var hit, 20));
 				Assert.AreEqual(3, hit.point.z, 0.001f);
 			}, n => n.Setting("Direction", "Z"));
-			WithCollider("Geometry/Cylinder Collider", (c, o) =>
+			WithCollider("Geometry/Cylinder Collider", (c, _) =>
 			{
 				var b = ((MeshCollider)c).sharedMesh.bounds;
 				Assert.AreEqual(3, b.size.y, 0.001f);
@@ -90,9 +98,9 @@ namespace GeometryNodes.Editor
 		[Test]
 		public void ColliderDimensionsStayPositive()
 		{
-			WithCollider("Geometry/Box Collider", (c, o) => Assert.Greater(((BoxCollider)c).size.x, 0),
+			WithCollider("Geometry/Box Collider", (c, _) => Assert.Greater(((BoxCollider)c).size.x, 0),
 				n => n.Set("Padding", Vector3.one * -100));
-			WithCollider("Geometry/Capsule Collider", (c, o) =>
+			WithCollider("Geometry/Capsule Collider", (c, _) =>
 			{
 				var capsule = (CapsuleCollider)c;
 				Assert.Greater(capsule.radius, 0);
@@ -104,7 +112,7 @@ namespace GeometryNodes.Editor
 		public void MeshColliderUsesMeshAndReleasesOwnedMesh()
 		{
 			Mesh owned = null;
-			WithCollider("Geometry/Mesh Collider", (c, o) =>
+			WithCollider("Geometry/Mesh Collider", (c, _) =>
 			{
 				Assert.IsInstanceOf<MeshCollider>(c);
 				var mesh = (MeshCollider)c;
@@ -115,7 +123,7 @@ namespace GeometryNodes.Editor
 				Assert.AreEqual(2, hit.point.y, 0.001f);
 			});
 			Assert.IsTrue(owned == null, "The generated collider mesh leaked after its child was destroyed");
-			WithCollider("Geometry/Mesh Collider", (c, o) => Assert.IsTrue(((MeshCollider)c).convex),
+			WithCollider("Geometry/Mesh Collider", (c, _) => Assert.IsTrue(((MeshCollider)c).convex),
 				n => n.Set("Convex", true), true);
 		}
 
@@ -145,7 +153,13 @@ namespace GeometryNodes.Editor
 				finally
 				{
 					Object.DestroyImmediate(root);
-					if (output != null) foreach (var part in output.Meshes) Object.DestroyImmediate(part.Mesh);
+					if (output != null)
+					{
+						foreach (var part in output.Meshes)
+						{
+							Object.DestroyImmediate(part.Mesh);
+						}
+					}
 					Object.DestroyImmediate(builder.Graph);
 				}
 			}
@@ -195,11 +209,17 @@ namespace GeometryNodes.Editor
 			Object.DestroyImmediate(builder.Graph);
 			var terrain = new TerrainData { heightmapResolution = 33, size = new Vector3(8, 4, 8) };
 			var heights = new float[33, 33];
-			for (var z = 0; z < 33; z++) for (var x = 0; x < 33; x++) heights[z, x] = 0.25f;
+			for (var z = 0; z < 33; z++)
+			{
+				for (var x = 0; x < 33; x++)
+				{
+					heights[z, x] = 0.25f;
+				}
+			}
 			terrain.SetHeights(0, 0, heights);
 			try
 			{
-				WithCollider("Geometry/Terrain Collider", (c, o) =>
+				WithCollider("Geometry/Terrain Collider", (c, _) =>
 				{
 					Assert.AreSame(terrain, ((TerrainCollider)c).terrainData);
 					Assert.IsTrue(c.Raycast(new Ray(new Vector3(14, 10, 4), Vector3.down), out var hit, 20));
@@ -212,7 +232,7 @@ namespace GeometryNodes.Editor
 		[Test]
 		public void WheelColliderTransfersSuspensionFrictionAndControls()
 		{
-			WithCollider("Geometry/Wheel Collider", (c, o) =>
+			WithCollider("Geometry/Wheel Collider", (c, _) =>
 			{
 				var wheel = c as WheelCollider;
 				Assert.IsNotNull(wheel);

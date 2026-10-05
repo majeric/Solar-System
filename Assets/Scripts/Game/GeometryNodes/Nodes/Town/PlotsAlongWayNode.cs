@@ -33,7 +33,7 @@ namespace Heliopause.GeometryNodes
 			InFloat("Gap Min", 2);
 			InFloat("Gap Max", 6);
 			InFloat("Max Rise", 4.5f);
-			InFloat("Push Back", 0);
+			InFloat("Push Back");
 			InInt("Seed");
 			InInt("Layer Mask", -1);
 			OutGeometry("Plots");
@@ -47,56 +47,65 @@ namespace Heliopause.GeometryNodes
 
 		public override void Run(NodeContext ctx)
 		{
-			var sides = ctx.Setting("Sides") switch { "Left" => new[] { 1f }, "Right" => new[] { -1f }, _ => new[] { 1f, -1f } };
-			var halfWidth = Mathf.Max(0, ctx.Float("Width") / 2);
-			var setback = ctx.Float("Setback");
-			var half = new Vector2(Mathf.Max(0.5f, ctx.Float("Length")) / 2, Mathf.Max(0.5f, ctx.Float("Depth")) / 2);
-			var gapMin = ctx.Float("Gap Min");
-			var gapMax = Mathf.Max(gapMin, ctx.Float("Gap Max"));
-			var maxRise = ctx.Float("Max Rise");
-			var pushBack = Mathf.Max(0, ctx.Float("Push Back"));
-			var seed = ctx.Int("Seed");
-			var ground = new WayNode.GroundSampler(ctx);
+			float[] sides = ctx.Setting("Sides") switch { "Left" => new[] { 1f }, "Right" => new[] { -1f }, _ => new[] { 1f, -1f } };
+			float halfWidth = Mathf.Max(0, ctx.Float("Width") / 2);
+			float setback = ctx.Float("Setback");
+			Vector2 half = new Vector2(Mathf.Max(0.5f, ctx.Float("Length")) / 2, Mathf.Max(0.5f, ctx.Float("Depth")) / 2);
+			float gapMin = ctx.Float("Gap Min");
+			float gapMax = Mathf.Max(gapMin, ctx.Float("Gap Max"));
+			float maxRise = ctx.Float("Max Rise");
+			float pushBack = Mathf.Max(0, ctx.Float("Push Back"));
+			int seed = ctx.Int("Seed");
+			WayNode.GroundSampler ground = new WayNode.GroundSampler(ctx);
 			// Each way at its own width (a way network's, WayNode.WidthAttribute), else Width: plots set back from its
 			// edge, and keep clear of every way, these and Keep Clear's
-			var lines = Lines(ctx.GeometryRead("Curve").Curves, halfWidth * 2, out var ownWidths);
-			var clear = new List<List<Vector3>>(lines);
-			var reaches = ownWidths.Select(w => w / 2).ToList();
-			clear.AddRange(Lines(ctx.GeometryRead("Keep Clear").Curves, halfWidth * 2, out var widths));
+			List<List<Vector3>> lines = Lines(ctx.GeometryRead("Curve").Curves, halfWidth * 2, out List<float> ownWidths);
+			List<List<Vector3>> clear = new List<List<Vector3>>(lines);
+			List<float> reaches = ownWidths.Select(w => w / 2).ToList();
+			clear.AddRange(Lines(ctx.GeometryRead("Keep Clear").Curves, halfWidth * 2, out List<float> widths));
 			reaches.AddRange(widths.Select(w => w / 2));
-			var area = new List<List<Vector2>>();
-			var areaMesh = ctx.GeometryRead("Area").Mesh;
-			for (var f = 0; areaMesh != null && f < areaMesh.FaceCount; f++)
+			List<List<Vector2>> area = new List<List<Vector2>>();
+			MeshData areaMesh = ctx.GeometryRead("Area").Mesh;
+			for (int f = 0; areaMesh != null && f < areaMesh.FaceCount; f++)
 			{
-				var poly = new List<Vector2>();
-				for (var i = 0; i < areaMesh.FaceSize[f]; i++) poly.Add(Plan(areaMesh.Positions[areaMesh.Corner(f, i)]));
+				List<Vector2> poly = new List<Vector2>();
+				for (int i = 0; i < areaMesh.FaceSize[f]; i++)
+				{
+					poly.Add(Plan(areaMesh.Positions[areaMesh.Corner(f, i)]));
+				}
 				area.Add(poly);
 			}
 
-			var plots = new List<Plot>();
-			var heights = new List<float>();
-			var draw = 0;
-			for (var l = 0; l < lines.Count; l++)
+			List<Plot> plots = new List<Plot>();
+			List<float> heights = new List<float>();
+			int draw = 0;
+			for (int l = 0; l < lines.Count; l++)
 			{
-				var line = lines[l];
-				var lineHalf = ownWidths[l] / 2;
-				var length = 0f;
-				for (var k = 0; k + 1 < line.Count; k++) length += Plan(line[k + 1] - line[k]).magnitude;
-				foreach (var side in sides)
+				List<Vector3> line = lines[l];
+				float lineHalf = ownWidths[l] / 2;
+				float length = 0f;
+				for (int k = 0; k + 1 < line.Count; k++)
 				{
-					var s = GeoRandom.Range(draw++, seed, 2, 12);
+					length += Plan(line[k + 1] - line[k]).magnitude;
+				}
+				foreach (float side in sides)
+				{
+					float s = GeoRandom.Range(draw++, seed, 2, 12);
 					while (s < length)
 					{
 						ctx.CheckBudget();
-						var mid = s + half.x;
-						if (mid > length - 2) break;
-						At(line, mid, out var point, out var tangent);
-						var normal = new Vector2(-tangent.y, tangent.x) * side;
+						float mid = s + half.x;
+						if (mid > length - 2)
+						{
+							break;
+						}
+						At(line, mid, out Vector3 point, out Vector2 tangent);
+						Vector2 normal = new Vector2(-tangent.y, tangent.x) * side;
 						// Stepped back a metre at a time, up to Push Back, until it clears the other ways
-						var plot = new Plot { Front = -normal, Half = half };
-						var y = 0f;
-						var fits = false;
-						for (var back = 0f; back <= pushBack && !fits; back += 1)
+						Plot plot = new Plot { Front = -normal, Half = half };
+						float y = 0f;
+						bool fits = false;
+						for (float back = 0f; back <= pushBack && !fits; back += 1)
 						{
 							plot.Centre = Plan(point) + normal * (lineHalf + setback + back + half.y);
 							fits = Inside(plot, area) && Fits(plot, plots, clear, reaches, maxRise, ground, point.y, out y);
@@ -116,19 +125,25 @@ namespace Heliopause.GeometryNodes
 				}
 			}
 
-			var mesh = new MeshData();
-			var centres = new PointCloud();
-			var rotations = new Vector3[plots.Count];
-			var ids = new int[plots.Count];
-			for (var i = 0; i < plots.Count; i++)
+			MeshData mesh = new MeshData();
+			PointCloud centres = new PointCloud();
+			Vector3[] rotations = new Vector3[plots.Count];
+			int[] ids = new int[plots.Count];
+			for (int i = 0; i < plots.Count; i++)
 			{
-				var p = plots[i];
-				var corners = Corners(p);
-				var face = new int[4];
+				Plot p = plots[i];
+				Vector2[] corners = Corners(p);
+				int[] face = new int[4];
 				// Turned to look up if it came out facing down
-				for (var c = 0; c < 4; c++) face[c] = mesh.AddPoint(new Vector3(corners[3 - c].x, heights[i], corners[3 - c].y));
+				for (int c = 0; c < 4; c++)
+				{
+					face[c] = mesh.AddPoint(new Vector3(corners[3 - c].x, heights[i], corners[3 - c].y));
+				}
 				mesh.AddFace(face);
-				if (mesh.FaceNormal(mesh.FaceCount - 1).y < 0) mesh.Flip(mesh.FaceCount - 1);
+				if (mesh.FaceNormal(mesh.FaceCount - 1).y < 0)
+				{
+					mesh.Flip(mesh.FaceCount - 1);
+				}
 				ids[i] = i;
 				centres.Add(new Vector3(p.Centre.x, heights[i], p.Centre.y));
 				rotations[i] = new Vector3(0, Mathf.Atan2(p.Front.x, p.Front.y) * Mathf.Rad2Deg, 0);
@@ -145,39 +160,48 @@ namespace Heliopause.GeometryNodes
 			out float y)
 		{
 			y = ground.Height(plot.Centre, fallback);
-			var side = new Vector2(plot.Front.y, -plot.Front.x);
-			var low = float.MaxValue;
-			var high = float.MinValue;
-			for (var i = -2; i <= 2; i++)
+			Vector2 side = new Vector2(plot.Front.y, -plot.Front.x);
+			float low = float.MaxValue;
+			float high = float.MinValue;
+			for (int i = -2; i <= 2; i++)
 			{
-				for (var j = -2; j <= 2; j++)
+				for (int j = -2; j <= 2; j++)
 				{
-					var q = plot.Centre + side * ((plot.Half.x + 1) * i / 2f) + plot.Front * ((plot.Half.y + 1) * j / 2f);
-					var h = ground.Height(q, fallback);
+					Vector2 q = plot.Centre + side * ((plot.Half.x + 1) * i / 2f) + plot.Front * ((plot.Half.y + 1) * j / 2f);
+					float h = ground.Height(q, fallback);
 					low = Mathf.Min(low, h);
 					high = Mathf.Max(high, h);
 				}
 			}
 
-			if (high - low > maxRise) return false;
-			foreach (var other in placed)
+			if (high - low > maxRise)
 			{
-				if (Overlap(plot, other)) return false;
+				return false;
+			}
+			foreach (Plot other in placed)
+			{
+				if (Overlap(plot, other))
+				{
+					return false;
+				}
 			}
 
-			for (var w = 0; w < ways.Count; w++)
+			for (int w = 0; w < ways.Count; w++)
 			{
-				var way = ways[w];
-				var reach = halfWidths[w] + 1.5f;
-				for (var k = 0; k + 1 < way.Count; k++)
+				List<Vector3> way = ways[w];
+				float reach = halfWidths[w] + 1.5f;
+				for (int k = 0; k + 1 < way.Count; k++)
 				{
-					var a = Plan(way[k]);
-					var ab = Plan(way[k + 1]) - a;
-					var n = Mathf.Max(1, Mathf.CeilToInt(ab.magnitude / 1.5f));
-					for (var m = 0; m <= n; m++)
+					Vector2 a = Plan(way[k]);
+					Vector2 ab = Plan(way[k + 1]) - a;
+					int n = Mathf.Max(1, Mathf.CeilToInt(ab.magnitude / 1.5f));
+					for (int m = 0; m <= n; m++)
 					{
-						var d = a + ab * (m / (float)n) - plot.Centre;
-						if (Mathf.Abs(Vector2.Dot(d, side)) < plot.Half.x + reach && Mathf.Abs(Vector2.Dot(d, plot.Front)) < plot.Half.y + reach) return false;
+						Vector2 d = a + ab * (m / (float)n) - plot.Centre;
+						if (Mathf.Abs(Vector2.Dot(d, side)) < plot.Half.x + reach && Mathf.Abs(Vector2.Dot(d, plot.Front)) < plot.Half.y + reach)
+						{
+							return false;
+						}
 					}
 				}
 			}
@@ -188,12 +212,21 @@ namespace Heliopause.GeometryNodes
 		/// Every corner inside one of the area's faces (true when there is no area)
 		private static bool Inside(Plot plot, List<List<Vector2>> area)
 		{
-			if (area.Count == 0) return true;
-			foreach (var corner in Corners(plot))
+			if (area.Count == 0)
 			{
-				var inside = false;
-				foreach (var poly in area) inside |= RegionOps.Contains(poly, corner);
-				if (!inside) return false;
+				return true;
+			}
+			foreach (Vector2 corner in Corners(plot))
+			{
+				bool inside = false;
+				foreach (List<Vector2> poly in area)
+				{
+					inside |= RegionOps.Contains(poly, corner);
+				}
+				if (!inside)
+				{
+					return false;
+				}
 			}
 
 			return true;
@@ -201,7 +234,7 @@ namespace Heliopause.GeometryNodes
 
 		private static Vector2[] Corners(Plot p)
 		{
-			var side = new Vector2(p.Front.y, -p.Front.x);
+			Vector2 side = new Vector2(p.Front.y, -p.Front.x);
 			return new[]
 			{
 				p.Centre + side * p.Half.x + p.Front * p.Half.y, p.Centre - side * p.Half.x + p.Front * p.Half.y,
@@ -212,24 +245,27 @@ namespace Heliopause.GeometryNodes
 		/// Two rectangles overlap unless one of their four axes separates them
 		private static bool Overlap(Plot a, Plot b)
 		{
-			var ca = Corners(a);
-			var cb = Corners(b);
-			foreach (var axis in new[] { a.Front, new Vector2(a.Front.y, -a.Front.x), b.Front, new Vector2(b.Front.y, -b.Front.x) })
+			Vector2[] ca = Corners(a);
+			Vector2[] cb = Corners(b);
+			foreach (Vector2 axis in new[] { a.Front, new Vector2(a.Front.y, -a.Front.x), b.Front, new Vector2(b.Front.y, -b.Front.x) })
 			{
 				float minA = float.MaxValue, maxA = float.MinValue, minB = float.MaxValue, maxB = float.MinValue;
-				foreach (var c in ca)
+				foreach (Vector2 c in ca)
 				{
 					minA = Mathf.Min(minA, Vector2.Dot(c, axis));
 					maxA = Mathf.Max(maxA, Vector2.Dot(c, axis));
 				}
 
-				foreach (var c in cb)
+				foreach (Vector2 c in cb)
 				{
 					minB = Mathf.Min(minB, Vector2.Dot(c, axis));
 					maxB = Mathf.Max(maxB, Vector2.Dot(c, axis));
 				}
 
-				if (maxA <= minB + 1e-4f || maxB <= minA + 1e-4f) return false;
+				if (maxA <= minB + 1e-4f || maxB <= minA + 1e-4f)
+				{
+					return false;
+				}
 			}
 
 			return true;
@@ -240,14 +276,20 @@ namespace Heliopause.GeometryNodes
 		/// The curves as polylines (a cyclic one closed), and each one's width (WayNode.Widths: its own, else fallback)
 		private static List<List<Vector3>> Lines(CurveData c, float fallback, out List<float> widths)
 		{
-			var list = new List<List<Vector3>>();
+			List<List<Vector3>> list = new List<List<Vector3>>();
 			widths = new List<float>();
-			var given = WayNode.Widths(c, fallback);
-			for (var s = 0; c != null && s < c.SplineCount; s++)
+			float[] given = WayNode.Widths(c, fallback);
+			for (int s = 0; c != null && s < c.SplineCount; s++)
 			{
-				var line = new List<Vector3>();
-				for (var i = 0; i < c.SplineSize[s]; i++) line.Add(c.Point(s, i));
-				if (c.Cyclic[s] && line.Count > 2) line.Add(line[0]);
+				List<Vector3> line = new List<Vector3>();
+				for (int i = 0; i < c.SplineSize[s]; i++)
+				{
+					line.Add(c.Point(s, i));
+				}
+				if (c.Cyclic[s] && line.Count > 2)
+				{
+					line.Add(line[0]);
+				}
 				if (line.Count > 1)
 				{
 					list.Add(line);
@@ -261,9 +303,9 @@ namespace Heliopause.GeometryNodes
 		/// The point and plan direction a distance along a polyline
 		private static void At(List<Vector3> line, float distance, out Vector3 point, out Vector2 tangent)
 		{
-			for (var k = 0; k + 1 < line.Count; k++)
+			for (int k = 0; k + 1 < line.Count; k++)
 			{
-				var segment = Plan(line[k + 1] - line[k]).magnitude;
+				float segment = Plan(line[k + 1] - line[k]).magnitude;
 				if (distance <= segment || k == line.Count - 2)
 				{
 					tangent = Plan(line[k + 1] - line[k]) / Mathf.Max(1e-4f, segment);

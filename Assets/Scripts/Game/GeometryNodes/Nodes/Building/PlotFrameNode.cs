@@ -32,7 +32,10 @@ namespace Heliopause.GeometryNodes
 				var poly = outlines[0];
 				var c = RoofOps.Centre(poly);
 				var towards = ctx.GeometryRead("Face Towards").Curves;
-				if (towards != null && towards.PointCount > 1) front = DoorsNode.Towards(towards, c, front);
+				if (towards != null && towards.PointCount > 1)
+				{
+					front = DoorsNode.Towards(towards, c, front);
+				}
 				var side = new Vector2(front.y, -front.x);
 				float s0 = float.MaxValue, s1 = float.MinValue, f0 = float.MaxValue, f1 = float.MinValue;
 				foreach (var p in poly)
@@ -49,7 +52,10 @@ namespace Heliopause.GeometryNodes
 				var mid = c + side * (s0 + s1) / 2 + front * (f0 + f1) / 2;
 				var y = 0f;
 				var points = plot.Curves.Positions;
-				for (var i = 0; i < points.Count; i++) y += points[i].y;
+				for (var i = 0; i < points.Count; i++)
+				{
+					y += points[i].y;
+				}
 				centre = new Vector3(mid.x, points.Count > 0 ? y / points.Count : 0, mid.y);
 			}
 

@@ -3,6 +3,8 @@
 [System.Serializable]
 public class CraterSettings
 {
+	private static readonly int NumCratersId = Shader.PropertyToID("numCraters");
+
 	// Exposed settings
 	public bool enabled = true;
 	public int craterSeed;
@@ -40,17 +42,17 @@ public class CraterSettings
 		}
 
 		Random.InitState(craterSeed + masterSeed);
-		var craters = new Crater[numCraters];
-		var prng = new PRNG(masterSeed);
+		Crater[] craters = new Crater[numCraters];
+		PRNG prng = new PRNG(masterSeed);
 
 		// Create craters
-		for (var i = 0; i < numCraters; i++)
+		for (int i = 0; i < numCraters; i++)
 		{
-			var t = prng.ValueBiasLower(sizeDistribution);
+			float t = prng.ValueBiasLower(sizeDistribution);
 
-			var size = Mathf.Lerp(craterSizeMinMax.x, craterSizeMinMax.y, t);
-			var floorHeight = Mathf.Lerp(-1.2f, -0.2f, t + prng.ValueBiasLower(0.3f));
-			var smooth = Mathf.Lerp(smoothMinMax.x, smoothMinMax.y, 1 - t);
+			float size = Mathf.Lerp(craterSizeMinMax.x, craterSizeMinMax.y, t);
+			float floorHeight = Mathf.Lerp(-1.2f, -0.2f, t + prng.ValueBiasLower(0.3f));
+			float smooth = Mathf.Lerp(smoothMinMax.x, smoothMinMax.y, 1 - t);
 			craters[i] = new Crater() { centre = Random.onUnitSphere, size = size, floorHeight = floorHeight, smoothness = smooth };
 		}
 
@@ -58,7 +60,7 @@ public class CraterSettings
 
 		// Set shape data
 		ComputeHelper.CreateAndSetBuffer(ref craterBuffer, craters, computeShader, "craters");
-		computeShader.SetInt("numCraters", numCraters);
+		computeShader.SetInt(NumCratersId, numCraters);
 
 		computeShader.SetFloat(nameof(rimSteepness), rimSteepness);
 		computeShader.SetFloat(nameof(rimWidth), rimWidth);

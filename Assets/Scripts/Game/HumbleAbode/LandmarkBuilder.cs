@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Text;
 using FairWeather;
 using UnityEngine;
 using Debug = UnityEngine.Debug;
@@ -62,6 +63,11 @@ namespace HumbleAbode
 	/// wild grows there.
 	public class LandmarkBuilder : MonoBehaviour
 	{
+		private static readonly int PlanetCentreId = Shader.PropertyToID("_PlanetCentre");
+		private static readonly int ToSunId = Shader.PropertyToID("_ToSun");
+		private static readonly int WindowLightId = Shader.PropertyToID("_WindowLight");
+		private static readonly int WindowStrengthId = Shader.PropertyToID("_WindowStrength");
+
 		public static bool Enabled = true;
 		public static LandmarkBuilder Instance { get; private set; }
 
@@ -93,8 +99,11 @@ namespace HumbleAbode
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 		private static void Install()
 		{
-			if (!Enabled || FindFirstObjectByType<LandmarkBuilder>()) return;
-			foreach (var body in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+			if (!Enabled || FindFirstObjectByType<LandmarkBuilder>())
+			{
+				return;
+			}
+			foreach (CelestialBody body in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
 			{
 				if (body.bodyName == "Humble Abode" && body.GetComponent<PlanetRotation>())
 				{
@@ -108,11 +117,11 @@ namespace HumbleAbode
 		/// What's where and how it went, for review
 		public string Report()
 		{
-			var s = new System.Text.StringBuilder();
+			StringBuilder s = new StringBuilder();
 			s.AppendLine($"Landmarks: {Landmarks.Count}, longest frame {LongestFrameMs:F2} ms");
-			foreach (var l in Landmarks)
+			foreach (Landmark l in Landmarks)
 			{
-				var h = l.Found ? l.Spot.magnitude - Sea : l.Height;
+				float h = l.Found ? l.Spot.magnitude - Sea : l.Height;
 				s.AppendLine($"  {l.Name} ({l.Detail}): {l.Status}, {h:F0} m up, {l.Triangles} triangles, {l.Colliders} colliders, " +
 				             $"built in {l.BuildMs:F1} ms, longest step {l.LongestStepMs:F2} ms ({l.LongestStep})");
 			}
@@ -125,18 +134,33 @@ namespace HumbleAbode
 
 		private bool Prepare()
 		{
-			if (!Body) return false;
-			var generator = Body.GetComponentInChildren<CelestialBodyGenerator>();
-			if (!generator) return false;
-			// The planet's own collider: the largest (the pilot town's ground has a collider of its own)
-			foreach (var c in generator.GetComponentsInChildren<MeshCollider>())
+			if (!Body)
 			{
-				if (c.sharedMesh && (!_terrain || c.sharedMesh.bounds.size.sqrMagnitude > _terrain.sharedMesh.bounds.size.sqrMagnitude)) _terrain = c;
+				return false;
+			}
+			CelestialBodyGenerator generator = Body.GetComponentInChildren<CelestialBodyGenerator>();
+			if (!generator)
+			{
+				return false;
+			}
+			// The planet's own collider: the largest (the pilot town's ground has a collider of its own)
+			foreach (MeshCollider c in generator.GetComponentsInChildren<MeshCollider>())
+			{
+				if (c.sharedMesh && (!_terrain || c.sharedMesh.bounds.size.sqrMagnitude > _terrain.sharedMesh.bounds.size.sqrMagnitude))
+				{
+					_terrain = c;
+				}
 			}
 
-			if (!_terrain) return false;
+			if (!_terrain)
+			{
+				return false;
+			}
 			Frame = RotatingFrame.Of(Body);
-			if (Frame == null) return false;
+			if (Frame == null)
+			{
+				return false;
+			}
 			Map = LandUseMap.Load();
 			if (Map == null)
 			{
@@ -146,7 +170,10 @@ namespace HumbleAbode
 			}
 
 			Sea = generator.GetOceanRadius();
-			if (Sea <= 0) Sea = Body.radius;
+			if (Sea <= 0)
+			{
+				Sea = Body.radius;
+			}
 			return true;
 		}
 
@@ -156,17 +183,17 @@ namespace HumbleAbode
 			_root.SetParent(Body.transform, false);
 			_owned.Add(_root.gameObject);
 
-			var shader = Shader.Find("HumbleAbode/Structure");
+			Shader shader = Shader.Find("HumbleAbode/Structure");
 			Structure = new Material(shader) { name = "Landmark Structure" };
 			// The aviation lights: the same shader, its lamp colour red
 			Beacon = new Material(shader) { name = "Landmark Beacon" };
-			Beacon.SetColor("_WindowLight", new Color(1f, 0.08f, 0.04f));
-			Beacon.SetFloat("_WindowStrength", 0);
+			Beacon.SetColor(WindowLightId, new Color(1f, 0.08f, 0.04f));
+			Beacon.SetFloat(WindowStrengthId, 0);
 			_owned.Add(Structure);
 			_owned.Add(Beacon);
 
 			// The solar arrays' panels and frames, as on Fair Weather's own array
-			var array = FindAnyObjectByType<SolarArray>(FindObjectsInactive.Include);
+			SolarArray array = FindAnyObjectByType<SolarArray>(FindObjectsInactive.Include);
 			SolarFrame = array ? array.frame : null;
 			SolarPanel = array ? array.panel : null;
 			if (!SolarFrame)
@@ -181,10 +208,13 @@ namespace HumbleAbode
 				_owned.Add(SolarPanel);
 			}
 
-			foreach (var place in Map.places ?? Array.Empty<LandUsePlace>())
+			foreach (LandUsePlace place in Map.places ?? Array.Empty<LandUsePlace>())
 			{
-				if (place.kind != "post" || place.centre < 0 || place.centre >= Map.regions.Length) continue;
-				var region = Map.regions[place.centre];
+				if (place.kind != "post" || place.centre < 0 || place.centre >= Map.regions.Length)
+				{
+					continue;
+				}
+				LandUseRegion region = Map.regions[place.centre];
 				Landmarks.Add(new Landmark
 				{
 					Name = place.name, Detail = place.detail, Region = place.centre, Site = region.site.normalized, Height = region.height,
@@ -193,11 +223,14 @@ namespace HumbleAbode
 				});
 			}
 
-			var ruins = 0;
-			for (var r = 0; r < Map.regions.Length; r++)
+			int ruins = 0;
+			for (int r = 0; r < Map.regions.Length; r++)
 			{
-				if (Map.regions[r].Use != LandUse.Ruins) continue;
-				var region = Map.regions[r];
+				if (Map.regions[r].Use != LandUse.Ruins)
+				{
+					continue;
+				}
+				LandUseRegion region = Map.regions[r];
 				Landmarks.Add(new Landmark
 				{
 					Name = $"Ruins {++ruins}", Detail = "ruins", Ruin = true, Region = r, Site = region.site.normalized, Height = region.height,
@@ -211,27 +244,39 @@ namespace HumbleAbode
 		/// Find every post's spot, then clear the wild round them
 		private IEnumerator SearchPosts()
 		{
-			foreach (var l in Landmarks)
+			foreach (Landmark l in Landmarks)
 			{
-				if (l.Ruin) continue;
-				var search = FindSpot(l);
-				while (search.MoveNext()) yield return null;
+				if (l.Ruin)
+				{
+					continue;
+				}
+				IEnumerator search = FindSpot(l);
+				while (search.MoveNext())
+				{
+					yield return null;
+				}
 			}
 
 			if (!_excluding)
 			{
 				_excluding = true;
 				WildScatter.Exclusions.Add(Clearing);
-				if (WildScatter.Instance) WildScatter.Instance.Refresh();
+				if (WildScatter.Instance)
+				{
+					WildScatter.Instance.Refresh();
+				}
 			}
 		}
 
 		/// The wild keeps clear of the posts
 		private bool Clearing(Vector3 point)
 		{
-			foreach (var l in Landmarks)
+			foreach (Landmark l in Landmarks)
 			{
-				if (!l.Ruin && l.Found && (point - l.Spot).sqrMagnitude < l.Clearing * l.Clearing) return true;
+				if (!l.Ruin && l.Found && (point - l.Spot).sqrMagnitude < l.Clearing * l.Clearing)
+				{
+					return true;
+				}
 			}
 
 			return false;
@@ -244,10 +289,10 @@ namespace HumbleAbode
 		/// onto the planet's own collider (never a tree, a building or the ship), at the planet's physics pose
 		internal bool Ground(Vector3 at, out Vector3 point, out Vector3 normal)
 		{
-			var up = at.normalized;
-			var top = Frame.ToWorld(up * (Sea + 1500));
-			var centre = Frame.ToWorld(Vector3.zero);
-			if (_terrain.Raycast(new Ray(top, (centre - top).normalized), out var hit, 2500))
+			Vector3 up = at.normalized;
+			Vector3 top = Frame.ToWorld(up * (Sea + 1500));
+			Vector3 centre = Frame.ToWorld(Vector3.zero);
+			if (_terrain.Raycast(new Ray(top, (centre - top).normalized), out RaycastHit hit, 2500))
 			{
 				point = Frame.ToLocal(hit.point);
 				normal = Quaternion.Inverse(Frame.PhysicsRotation) * hit.normal;
@@ -262,44 +307,59 @@ namespace HumbleAbode
 		/// with four probes round it, scored by the rise over them and a little by the distance from the site
 		private IEnumerator FindSpot(Landmark l)
 		{
-			var up = l.Site;
-			var e1 = Vector3.ProjectOnPlane(Vector3.up, up);
-			if (e1.sqrMagnitude < 1e-6f) e1 = Vector3.ProjectOnPlane(Vector3.forward, up);
-			e1.Normalize();
-			var e2 = Vector3.Cross(up, e1);
-			float reach = l.Ruin ? 170 : 120, step = l.Ruin ? 24 : 16, probe = l.Ruin ? 24 : 14;
-			var bestScore = float.MaxValue;
-			for (var ring = 0; ring * step <= reach; ring++)
+			Vector3 up = l.Site;
+			Vector3 e1 = Vector3.ProjectOnPlane(Vector3.up, up);
+			if (e1.sqrMagnitude < 1e-6f)
 			{
-				var count = ring == 0 ? 1 : 6 * ring;
-				for (var k = 0; k < count; k++)
+				e1 = Vector3.ProjectOnPlane(Vector3.forward, up);
+			}
+			e1.Normalize();
+			Vector3 e2 = Vector3.Cross(up, e1);
+			float reach = l.Ruin ? 170 : 120, step = l.Ruin ? 24 : 16, probe = l.Ruin ? 24 : 14;
+			float bestScore = float.MaxValue;
+			for (int ring = 0; ring * step <= reach; ring++)
+			{
+				int count = ring == 0 ? 1 : 6 * ring;
+				for (int k = 0; k < count; k++)
 				{
-					var angle = 2 * Mathf.PI * (k + 0.5f * (ring % 2)) / count;
-					var offset = (e1 * Mathf.Cos(angle) + e2 * Mathf.Sin(angle)) * (ring * step);
-					var dir = (up * Sea + offset).normalized;
-					if (Map.RegionAt(dir) != l.Region) continue;
-					if (!Ground(dir, out var centre, out _) || centre.magnitude < Sea + 2) continue;
-					float low = centre.magnitude, high = low;
-					var dry = true;
-					for (var p = 0; p < 4 && dry; p++)
+					float angle = 2 * Mathf.PI * (k + 0.5f * (ring % 2)) / count;
+					Vector3 offset = (e1 * Mathf.Cos(angle) + e2 * Mathf.Sin(angle)) * (ring * step);
+					Vector3 dir = (up * Sea + offset).normalized;
+					if (Map.RegionAt(dir) != l.Region)
 					{
-						var side = (p < 2 ? e1 : e2) * (p % 2 == 0 ? probe : -probe);
-						if (!Ground(centre + side, out var at, out _))
+						continue;
+					}
+					if (!Ground(dir, out Vector3 centre, out _) || centre.magnitude < Sea + 2)
+					{
+						continue;
+					}
+					float low = centre.magnitude, high = low;
+					bool dry = true;
+					for (int p = 0; p < 4 && dry; p++)
+					{
+						Vector3 side = (p < 2 ? e1 : e2) * (p % 2 == 0 ? probe : -probe);
+						if (!Ground(centre + side, out Vector3 at, out _))
 						{
 							dry = false;
 							break;
 						}
 
-						var r = at.magnitude;
+						float r = at.magnitude;
 						dry = r > Sea + 1;
 						low = Mathf.Min(low, r);
 						high = Mathf.Max(high, r);
 					}
 
 					yield return null;
-					if (!dry) continue;
-					var score = high - low + ring * step * 0.01f;
-					if (score >= bestScore) continue;
+					if (!dry)
+					{
+						continue;
+					}
+					float score = high - low + ring * step * 0.01f;
+					if (score >= bestScore)
+					{
+						continue;
+					}
 					bestScore = score;
 					l.Spot = centre;
 					l.Found = true;
@@ -322,20 +382,26 @@ namespace HumbleAbode
 		{
 			if (!Ready)
 			{
-				if (!Prepare()) return;
+				if (!Prepare())
+				{
+					return;
+				}
 				Setup();
 			}
 
-			var cam = Camera.main;
+			Camera cam = Camera.main;
 			if (cam)
 			{
-				var eye = Frame.ToLocal(cam.transform.position);
+				Vector3 eye = Frame.ToLocal(cam.transform.position);
 				Landmark nearest = null;
-				var nearestSq = BuildRange * BuildRange;
-				foreach (var l in Landmarks)
+				float nearestSq = BuildRange * BuildRange;
+				foreach (Landmark l in Landmarks)
 				{
-					var d = (l.Centre(Sea) - eye).sqrMagnitude;
-					if (l.Root && d > DropRange * DropRange && l != _jobFor) Drop(l);
+					float d = (l.Centre(Sea) - eye).sqrMagnitude;
+					if (l.Root && d > DropRange * DropRange && l != _jobFor)
+					{
+						Drop(l);
+					}
 					if (!l.Root && !l.Failed && d < nearestSq)
 					{
 						nearest = l;
@@ -350,7 +416,10 @@ namespace HumbleAbode
 				}
 			}
 
-			if (_job != null) Run();
+			if (_job != null)
+			{
+				Run();
+			}
 		}
 
 		/// Run the current job's steps until the frame's budget is spent
@@ -359,7 +428,7 @@ namespace HumbleAbode
 			_slice.Restart();
 			while (_job != null && _slice.Elapsed.TotalMilliseconds < BudgetMs)
 			{
-				var before = _slice.Elapsed.TotalMilliseconds;
+				double before = _slice.Elapsed.TotalMilliseconds;
 				bool more;
 				try
 				{
@@ -377,7 +446,7 @@ namespace HumbleAbode
 					}
 				}
 
-				var step = _slice.Elapsed.TotalMilliseconds - before;
+				double step = _slice.Elapsed.TotalMilliseconds - before;
 				if (_jobFor != null)
 				{
 					_jobFor.BuildMs += step;
@@ -404,14 +473,23 @@ namespace HumbleAbode
 			l.BuildMs = l.LongestStepMs = 0;
 			if (!l.Searched)
 			{
-				var search = FindSpot(l);
-				while (search.MoveNext()) yield return "search";
+				IEnumerator search = FindSpot(l);
+				while (search.MoveNext())
+				{
+					yield return "search";
+				}
 			}
 
-			if (l.Failed) yield break;
+			if (l.Failed)
+			{
+				yield break;
+			}
 			l.Ground = l.Ruin ? new LandmarkGround(l.Spot, l.Yaw, 66, 6) : new LandmarkGround(l.Spot, l.Yaw, 40, 4);
-			var sample = l.Ground.Sample(this);
-			while (sample.MoveNext()) yield return "ground";
+			IEnumerator sample = l.Ground.Sample(this);
+			while (sample.MoveNext())
+			{
+				yield return "ground";
+			}
 
 			l.Root = new GameObject(l.Name) { layer = Body.gameObject.layer };
 			l.Root.transform.SetParent(_root, false);
@@ -419,10 +497,16 @@ namespace HumbleAbode
 			l.Root.transform.localRotation = l.Ground.Rotation;
 			yield return "root";
 
-			var parts = l.Ruin ? LandmarkRuins.Build(this, l) : LandmarkPosts.Build(this, l);
-			while (parts.MoveNext()) yield return parts.Current;
+			IEnumerator parts = l.Ruin ? LandmarkRuins.Build(this, l) : LandmarkPosts.Build(this, l);
+			while (parts.MoveNext())
+			{
+				yield return parts.Current;
+			}
 
-			foreach (var t in l.Root.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = Body.gameObject.layer;
+			foreach (Transform t in l.Root.GetComponentsInChildren<Transform>(true))
+			{
+				t.gameObject.layer = Body.gameObject.layer;
+			}
 			// Dissolve in rather than pop (built out of sight, three kilometres off, so the parts made along the way
 			// going dark for a moment doesn't show)
 			// Appear.On(l.Root);   // waits on Appear.cs compiling in Unity
@@ -432,10 +516,16 @@ namespace HumbleAbode
 
 		private void Drop(Landmark l)
 		{
-			if (l.Root) Destroy(l.Root);
-			foreach (var o in l.Owned)
+			if (l.Root)
 			{
-				if (o) Destroy(o);
+				Destroy(l.Root);
+			}
+			foreach (Object o in l.Owned)
+			{
+				if (o)
+				{
+					Destroy(o);
+				}
 			}
 
 			l.Owned.Clear();
@@ -444,7 +534,10 @@ namespace HumbleAbode
 			l.Flowers.Clear();
 			l.Root = null;
 			l.Triangles = l.Colliders = 0;
-			if (!l.Failed) l.Status = "dropped";
+			if (!l.Failed)
+			{
+				l.Status = "dropped";
+			}
 		}
 
 		// ------------------------------------------------------------------------------------------------------------
@@ -454,15 +547,18 @@ namespace HumbleAbode
 		internal void Finish(Landmark l, MeshKit kit, MeshKit beacon = null)
 		{
 			Part(l, "Structure", kit, Structure);
-			if (beacon != null && beacon.Count > 0) Part(l, "Beacons", beacon, Beacon);
+			if (beacon != null && beacon.Count > 0)
+			{
+				Part(l, "Beacons", beacon, Beacon);
+			}
 		}
 
 		private void Part(Landmark l, string name, MeshKit kit, Material material)
 		{
-			var mesh = kit.ToMesh($"{l.Name} {name}");
+			Mesh mesh = kit.ToMesh($"{l.Name} {name}");
 			l.Owned.Add(mesh);
 			l.Triangles += kit.Triangles.Count / 3;
-			var go = new GameObject(name);
+			GameObject go = new GameObject(name);
 			go.transform.SetParent(l.Root.transform, false);
 			go.AddComponent<MeshFilter>().sharedMesh = mesh;
 			go.AddComponent<MeshRenderer>().sharedMaterial = material;
@@ -471,7 +567,7 @@ namespace HumbleAbode
 		/// A box collider in the landmark's frame
 		internal void Box(Landmark l, Vector3 centre, Quaternion rotation, Vector3 size)
 		{
-			var go = new GameObject("Collider");
+			GameObject go = new GameObject("Collider");
 			go.transform.SetParent(l.Root.transform, false);
 			go.transform.localPosition = centre;
 			go.transform.localRotation = rotation;
@@ -482,10 +578,10 @@ namespace HumbleAbode
 		/// A real lamp in the landmark's frame, on at night; a beacon blinks
 		internal void Lamp(Landmark l, Vector3 at, Color colour, float range, float intensity, bool beacon = false)
 		{
-			var go = new GameObject(beacon ? "Beacon Light" : "Lamp Light");
+			GameObject go = new GameObject(beacon ? "Beacon Light" : "Lamp Light");
 			go.transform.SetParent(l.Root.transform, false);
 			go.transform.localPosition = at;
-			var light = go.AddComponent<Light>();
+			Light light = go.AddComponent<Light>();
 			light.type = LightType.Point;
 			light.range = range;
 			light.intensity = intensity;
@@ -500,77 +596,107 @@ namespace HumbleAbode
 
 		private void LateUpdate()
 		{
-			if (!Ready) return;
+			if (!Ready)
+			{
+				return;
+			}
 			if (!_sun)
 			{
-				foreach (var body in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+				foreach (CelestialBody body in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
 				{
-					if (body.bodyType == CelestialBody.BodyType.Sun) _sun = body.transform;
+					if (body.bodyType == CelestialBody.BodyType.Sun)
+					{
+						_sun = body.transform;
+					}
 				}
 			}
 
-			var centre = Body.transform.position;
-			var toSun = _sun ? (_sun.position - centre).normalized : Vector3.zero;
-			Structure.SetVector("_PlanetCentre", centre);
-			Structure.SetVector("_ToSun", toSun);
-			Beacon.SetVector("_PlanetCentre", centre);
-			Beacon.SetVector("_ToSun", toSun);
+			Vector3 centre = Body.transform.position;
+			Vector3 toSun = _sun ? (_sun.position - centre).normalized : Vector3.zero;
+			Structure.SetVector(PlanetCentreId, centre);
+			Structure.SetVector(ToSunId, toSun);
+			Beacon.SetVector(PlanetCentreId, centre);
+			Beacon.SetVector(ToSunId, toSun);
 			// Aviation lights: half a second in every one and a half
-			var blink = Time.time % 1.5f < 0.5f;
-			var anyBeacon = false;
-			foreach (var l in Landmarks)
+			bool blink = Time.time % 1.5f < 0.5f;
+			bool anyBeacon = false;
+			foreach (Landmark l in Landmarks)
 			{
-				if (!l.Root) continue;
-				var up = (l.Root.transform.position - centre).normalized;
-				var sun = _sun ? Vector3.Dot(up, toSun) : 1;
-				var night = sun < 0.05f;
-				foreach (var lamp in l.Lamps) lamp.enabled = night;
-				foreach (var beacon in l.Beacons)
+				if (!l.Root)
+				{
+					continue;
+				}
+				Vector3 up = (l.Root.transform.position - centre).normalized;
+				float sun = _sun ? Vector3.Dot(up, toSun) : 1;
+				bool night = sun < 0.05f;
+				foreach (Light lamp in l.Lamps)
+				{
+					lamp.enabled = night;
+				}
+				foreach (Light beacon in l.Beacons)
 				{
 					beacon.enabled = night && blink;
 					anyBeacon |= beacon.enabled;
 				}
 
-				foreach (var f in l.Flowers) Follow(f, _sun ? (_sun.position - f.Mount.position).normalized : f.Mount.up);
+				foreach (LandmarkFlower f in l.Flowers)
+				{
+					Follow(f, _sun ? (_sun.position - f.Mount.position).normalized : f.Mount.up);
+				}
 			}
 
-			Beacon.SetFloat("_WindowStrength", anyBeacon ? 3 : 0);
+			Beacon.SetFloat(WindowStrengthId, anyBeacon ? 3 : 0);
 		}
 
 		/// A flower faces the sun, never lower than a little over the horizon (its petals clear the ground), open by day;
 		/// it folds shut, facing up, once the sun has set
 		private static void Follow(LandmarkFlower f, Vector3 toSun)
 		{
-			var up = f.Mount.up;
-			var height = Vector3.Dot(toSun, up);
-			var target = height > 0.02f ? 1 : 0;
+			Vector3 up = f.Mount.up;
+			float height = Vector3.Dot(toSun, up);
+			int target = height > 0.02f ? 1 : 0;
 			f.Openness = f.Openness < 0 ? target : Mathf.MoveTowards(f.Openness, target, Time.deltaTime / 20);
 			f.Flower.SetOpenness(f.Openness);
-			var lowest = Mathf.Sin(14 * Mathf.Deg2Rad);
-			var aim = toSun;
+			float lowest = Mathf.Sin(14 * Mathf.Deg2Rad);
+			Vector3 aim = toSun;
 			if (height < lowest)
 			{
-				var level = Vector3.ProjectOnPlane(toSun, up);
-				if (level.sqrMagnitude < 1e-6f) level = f.Mount.forward;
+				Vector3 level = Vector3.ProjectOnPlane(toSun, up);
+				if (level.sqrMagnitude < 1e-6f)
+				{
+					level = f.Mount.forward;
+				}
 				aim = level.normalized * Mathf.Cos(14 * Mathf.Deg2Rad) + up * lowest;
 			}
 
 			aim = Vector3.Slerp(up, aim, Mathf.SmoothStep(0, 1, f.Openness)).normalized;
-			var side = Vector3.Cross(up, aim);
-			var roll = side.sqrMagnitude > 1e-6f ? up : f.Mount.forward;
+			Vector3 side = Vector3.Cross(up, aim);
+			Vector3 roll = side.sqrMagnitude > 1e-6f ? up : f.Mount.forward;
 			f.Flower.Head.SetPositionAndRotation(f.Mount.position + aim * f.Boom, Quaternion.LookRotation(aim, roll));
 		}
 
 		private void OnDestroy()
 		{
-			if (_excluding) WildScatter.Exclusions.Remove(Clearing);
-			foreach (var l in Landmarks) Drop(l);
-			foreach (var o in _owned)
+			if (_excluding)
 			{
-				if (o) Destroy(o);
+				WildScatter.Exclusions.Remove(Clearing);
+			}
+			foreach (Landmark l in Landmarks)
+			{
+				Drop(l);
+			}
+			foreach (Object o in _owned)
+			{
+				if (o)
+				{
+					Destroy(o);
+				}
 			}
 
-			if (Instance == this) Instance = null;
+			if (Instance == this)
+			{
+				Instance = null;
+			}
 		}
 	}
 }

@@ -39,12 +39,15 @@ public class CrewPlan : MonoBehaviour
 	private readonly List<PlannedBurn> _received = new();
 
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-	private static void Reset() => NotFlyer = false;
+	private static void ResetStatics() => NotFlyer = false;
 
 	public static void Install(Lobby lobby, NetworkManager network)
 	{
-		var plan = lobby.GetComponent<CrewPlan>();
-		if (!plan) plan = lobby.gameObject.AddComponent<CrewPlan>();
+		CrewPlan plan = lobby.GetComponent<CrewPlan>();
+		if (!plan)
+		{
+			plan = lobby.gameObject.AddComponent<CrewPlan>();
+		}
 		plan._lobby = lobby;
 		plan._network = network;
 		network.ServerManager.RegisterBroadcast<FlightPlanState>(plan.Relay);
@@ -63,12 +66,15 @@ public class CrewPlan : MonoBehaviour
 
 	private void OnChanged()
 	{
-		if (Live) _dirty = true;
+		if (Live)
+		{
+			_dirty = true;
+		}
 	}
 
 	private void Update()
 	{
-		var live = Live;
+		bool live = Live;
 		NotFlyer = live && _lobby.Players.Count > 0 && FlyerId() != _lobby.MyConnection;
 		if (!live)
 		{
@@ -76,14 +82,17 @@ public class CrewPlan : MonoBehaviour
 			return;
 		}
 
-		if (!_dirty || Time.unscaledTime < _nextSend) return;
+		if (!_dirty || Time.unscaledTime < _nextSend)
+		{
+			return;
+		}
 		_dirty = false;
 		_nextSend = Time.unscaledTime + SendInterval;
-		var burns = NavPlan.Burns;
-		var state = new FlightPlanState { From = _lobby.MyConnection, At = new double[burns.Count], DeltaV = new Vector3[burns.Count], Kind = new byte[burns.Count], Engaged = NavPlan.Engaged };
-		var offset = SharedNow() - GameClock.Now;
+		IReadOnlyList<PlannedBurn> burns = NavPlan.Burns;
+		FlightPlanState state = new FlightPlanState { From = _lobby.MyConnection, At = new double[burns.Count], DeltaV = new Vector3[burns.Count], Kind = new byte[burns.Count], Engaged = NavPlan.Engaged };
+		double offset = SharedNow() - GameClock.Now;
 		state.Until = NavPlan.Until > 0 ? NavPlan.Until + offset : 0;
-		for (var i = 0; i < burns.Count; i++)
+		for (int i = 0; i < burns.Count; i++)
 		{
 			state.At[i] = burns[i].At + offset;
 			state.DeltaV[i] = burns[i].DeltaV;
@@ -100,19 +109,27 @@ public class CrewPlan : MonoBehaviour
 
 	private void Relay(NetworkConnection from, FlightPlanState state, Channel channel)
 	{
-		foreach (var to in _network.ServerManager.Clients.Values)
-			if (to != from) _network.ServerManager.Broadcast(to, state, true, Channel.Reliable);
+		foreach (NetworkConnection to in _network.ServerManager.Clients.Values)
+		{
+			if (to != from)
+			{
+				_network.ServerManager.Broadcast(to, state);
+			}
+		}
 	}
 
 	private void Receive(FlightPlanState state, Channel channel)
 	{
-		if (state.From == _lobby.MyConnection) return;
-		_received.Clear();
-		var offset = GameClock.Now - SharedNow();
-		var n = Mathf.Min(state.At?.Length ?? 0, state.DeltaV?.Length ?? 0);
-		for (var i = 0; i < n; i++)
+		if (state.From == _lobby.MyConnection)
 		{
-			var kind = state.Kind != null && i < state.Kind.Length ? state.Kind[i] : PlannedBurn.Fixed;
+			return;
+		}
+		_received.Clear();
+		double offset = GameClock.Now - SharedNow();
+		int n = Mathf.Min(state.At?.Length ?? 0, state.DeltaV?.Length ?? 0);
+		for (int i = 0; i < n; i++)
+		{
+			byte kind = state.Kind != null && i < state.Kind.Length ? state.Kind[i] : PlannedBurn.Fixed;
 			_received.Add(new PlannedBurn { At = state.At[i] + offset, DeltaV = state.DeltaV[i], Kind = kind });
 		}
 		NavPlan.Replace(_received, state.Engaged, state.Until > 0 ? state.Until + offset : 0);
@@ -121,11 +138,17 @@ public class CrewPlan : MonoBehaviour
 	/// The Pilot role's connection, else the host's (as CrewShip)
 	private int FlyerId()
 	{
-		var host = -1;
-		foreach (var p in _lobby.Players)
+		int host = -1;
+		foreach (LobbyPlayer p in _lobby.Players)
 		{
-			if (p.Role == 0) return p.Id;
-			if (p.Host) host = p.Id;
+			if (p.Role == 0)
+			{
+				return p.Id;
+			}
+			if (p.Host)
+			{
+				host = p.Id;
+			}
 		}
 
 		return host;

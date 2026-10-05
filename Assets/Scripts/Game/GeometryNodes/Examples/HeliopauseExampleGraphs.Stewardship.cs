@@ -51,11 +51,15 @@ namespace Heliopause.GeometryNodes
 
 			// The kits, standing on the ground where the post put them
 			if (mast != null)
+			{
 				parts.Add((b.Node("Geometry/Transform").Set("Translation", StewardshipMast).Set("Rotation", new Vector3(0, 20, 0))
 					.From(b.Node("Group/Node Group").Set("Graph", mast).Set("Seed", 1).Label("Weather Mast (the hero)"), "Geometry", "Geometry"), "Geometry"));
+			}
 			if (station != null)
+			{
 				parts.Add((b.Node("Geometry/Transform").Set("Translation", new Vector3(12, 0, -5)).Set("Rotation", new Vector3(0, -90, 0))
 					.From(b.Node("Group/Node Group").Set("Graph", station).Set("Seed", 1).Label("Seed Station"), "Geometry", "Geometry"), "Geometry"));
+			}
 
 			// Oaks round the clearing, none within it or at the mast's foot
 			var field = b.Node("Mesh/Grid").Set("Size X", 49f).Set("Size Y", 49f).Set("Vertices X", 2).Set("Vertices Y", 2);

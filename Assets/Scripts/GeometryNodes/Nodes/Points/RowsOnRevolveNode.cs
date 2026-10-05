@@ -31,7 +31,12 @@ namespace GeometryNodes
 			var c = ctx.GeometryRead("Profile").Curves;
 			var profile = new List<Vector2>();
 			if (c != null && c.SplineCount > 0)
-				for (var i = 0; i < c.SplineSize[0]; i++) profile.Add(c.Point(0, i));
+			{
+				for (var i = 0; i < c.SplineSize[0]; i++)
+				{
+					profile.Add(c.Point(0, i));
+				}
+			}
 
 			if (profile.Count > 1)
 			{
@@ -51,7 +56,10 @@ namespace GeometryNodes
 				for (var j = 0; j < rows; j++)
 				{
 					var y = Mathf.Lerp(low, high, Mathf.Lerp(from, to, (j + 0.5f) / rows));
-					if (!At(profile, y, out var r, out var slope)) continue;
+					if (!At(profile, y, out var r, out var slope))
+					{
+						continue;
+					}
 					for (var k = 0; k < count; k++)
 					{
 						var a = 2 * Mathf.PI * (k + (stagger && j % 2 == 1 ? 0.5f : 0)) / count;
@@ -76,7 +84,10 @@ namespace GeometryNodes
 			{
 				var a = profile[i];
 				var b = profile[i + 1];
-				if (y < Mathf.Min(a.y, b.y) || y > Mathf.Max(a.y, b.y) || Mathf.Abs(b.y - a.y) < 1e-6f) continue;
+				if (y < Mathf.Min(a.y, b.y) || y > Mathf.Max(a.y, b.y) || Mathf.Abs(b.y - a.y) < 1e-6f)
+				{
+					continue;
+				}
 				r = Mathf.Lerp(a.x, b.x, (y - a.y) / (b.y - a.y));
 				var d = (b - a) * Mathf.Sign(b.y - a.y);
 				normal = new Vector2(d.y, -d.x).normalized;

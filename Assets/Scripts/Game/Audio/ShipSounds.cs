@@ -46,7 +46,10 @@ public class ShipSounds : MonoBehaviour
 	private static void AddToShip()
 	{
 		var ship = FindFirstObjectByType<Ship>();
-		if (ship && !ship.GetComponent<ShipSounds>()) ship.gameObject.AddComponent<ShipSounds>();
+		if (ship && !ship.GetComponent<ShipSounds>())
+		{
+			ship.gameObject.AddComponent<ShipSounds>();
+		}
 	}
 
 	private void Start()
@@ -61,13 +64,19 @@ public class ShipSounds : MonoBehaviour
 		// The cockpit's hum, round the pilot's head; silent until a sound is chosen
 		var cockpit = new GameObject("Cockpit Ambience");
 		cockpit.transform.SetParent(transform, false);
-		if (_ship.camViewPoint) cockpit.transform.position = _ship.camViewPoint.position;
+		if (_ship.camViewPoint)
+		{
+			cockpit.transform.position = _ship.camViewPoint.position;
+		}
 		AudioEmitter.Create(cockpit, GameAudio.Clip(Folder + "cockpit_ambience", false), SoundChannel.Ambience, 0.5f, 8, _body);
 	}
 
 	private void Update()
 	{
-		if (!_ship || Time.timeScale == 0) return;
+		if (!_ship || Time.timeScale == 0)
+		{
+			return;
+		}
 		var dt = Time.deltaTime;
 
 		// ---- the cruise drive (also off when the pilot leaves the seat or the autopilot takes over)
@@ -89,7 +98,10 @@ public class ShipSounds : MonoBehaviour
 		// ---- the main thrusters: firing with thrust input, or braking under the cruise drive
 		var input = _ship.ThrusterInput;
 		var target = Mathf.Clamp01(input.magnitude);
-		if (cruise && _ship.CruiseBraking) target = Mathf.Max(target, 0.8f);
+		if (cruise && _ship.CruiseBraking)
+		{
+			target = Mathf.Max(target, 0.8f);
+		}
 		_thrust = Mathf.MoveTowards(_thrust, target, dt / (target > _thrust ? SpoolUp : SpoolDown));
 		// The cruise boost (1x to its maximum) deepens the roar and raises its pitch a little
 		var boost = cruise ? Mathf.InverseLerp(0, Mathf.Log10(Mathf.Max(1.01f, _ship.cruiseMaxMultiplier)), Mathf.Log10(Mathf.Max(1, _ship.CruiseMultiplier))) : 0;
@@ -106,12 +118,18 @@ public class ShipSounds : MonoBehaviour
 			               Input.GetKey(KeyCode.Q) || Input.GetKey(KeyCode.E);
 			if (steering)
 			{
-				if (Time.time - _steeredAt > SteerRest) Puff();
+				if (Time.time - _steeredAt > SteerRest)
+				{
+					Puff();
+				}
 				_steeredAt = Time.time;
 			}
 
 			// Strafing (sideways, up or down) starts in a direction it wasn't going
-			if (input.x != 0 && input.x != _lastInput.x || input.y != 0 && input.y != _lastInput.y) Puff();
+			if (input.x != 0 && input.x != _lastInput.x || input.y != 0 && input.y != _lastInput.y)
+			{
+				Puff();
+			}
 		}
 
 		_lastInput = input;
@@ -119,7 +137,10 @@ public class ShipSounds : MonoBehaviour
 
 	private void Puff()
 	{
-		if (Time.time - _puffedAt < PuffInterval) return;
+		if (Time.time - _puffedAt < PuffInterval)
+		{
+			return;
+		}
 		_puffedAt = Time.time;
 		GameAudio.PlayAt(GameAudio.Clip(Folder + "rcs_puff"), transform, SoundChannel.Ship, Random.Range(0.4f, 0.6f), _body, 80,
 			Random.Range(0.9f, 1.1f));
@@ -133,9 +154,15 @@ public class ShipSounds : MonoBehaviour
 	/// Touching down, or hitting anything, hard enough to feel (not the astronaut walking about inside)
 	private void OnCollisionEnter(Collision collision)
 	{
-		if (collision.rigidbody && collision.rigidbody.GetComponent<PlayerController>()) return;
+		if (collision.rigidbody && collision.rigidbody.GetComponent<PlayerController>())
+		{
+			return;
+		}
 		var speed = collision.relativeVelocity.magnitude;
-		if (speed < ThumpSpeed || collision.contactCount == 0) return;
+		if (speed < ThumpSpeed || collision.contactCount == 0)
+		{
+			return;
+		}
 		var volume = Mathf.Lerp(0.3f, 1, Mathf.InverseLerp(ThumpSpeed, ThumpFull, speed));
 		GameAudio.Play(GameAudio.Clip(Folder + "landing_thump"), collision.GetContact(0).point, SoundChannel.Ship, volume, _body,
 			null, 150, Random.Range(0.9f, 1.05f));

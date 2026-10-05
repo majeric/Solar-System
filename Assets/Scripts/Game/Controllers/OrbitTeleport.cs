@@ -26,8 +26,6 @@ public class OrbitTeleport : MonoBehaviour
 
 	private Ship ship;
 	private List<List<int>> systems;
-	private int lastSystem = -1;
-	private int lastMember;
 	private List<int> stationGroup;
 	private float stationDistance;
 	private int stationPoint;
@@ -55,11 +53,11 @@ public class OrbitTeleport : MonoBehaviour
 			return;
 		}
 
-		GetState(NBodySimulation.Bodies, out var masses, out var positions, out var velocities, out _);
-		var root = System.Array.IndexOf(OrbitHierarchy.FindPrimaries(masses, positions), -1);
-		var target = StationTarget(stationGroup, root, masses, positions, velocities, stationDistance, stationPoint, out var targetVelocity);
-		var rb = ship.Rigidbody;
-		var acceleration = StationAcceleration(target, targetVelocity, rb.position, rb.linearVelocity, stationStiffness);
+		GetState(NBodySimulation.Bodies, out float[] masses, out Vector3[] positions, out Vector3[] velocities, out _);
+		int root = System.Array.IndexOf(OrbitHierarchy.FindPrimaries(masses, positions), -1);
+		Vector3 target = StationTarget(stationGroup, root, masses, positions, velocities, stationDistance, stationPoint, out Vector3 targetVelocity);
+		Rigidbody rb = ship.Rigidbody;
+		Vector3 acceleration = StationAcceleration(target, targetVelocity, rb.position, rb.linearVelocity, stationStiffness);
 		rb.AddForce(Vector3.ClampMagnitude(acceleration, ship.thrustStrength), ForceMode.Acceleration);
 	}
 
@@ -70,9 +68,9 @@ public class OrbitTeleport : MonoBehaviour
 			return;
 		}
 
-		var shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-		var target = Hud.Instance ? Hud.Instance.LockedTarget : null;
-		var body = target != null && target.Kind == NavTargetKind.Body ? target.Body : null;
+		bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+		NavTarget target = Hud.Instance ? Hud.Instance.LockedTarget : null;
+		CelestialBody body = target != null && target.Kind == NavTargetKind.Body ? target.Body : null;
 		if (target == null || !target.Exists)
 		{
 			ShowMessage("Lock a target first (Tab or click), then J to jump to it");
@@ -82,14 +80,20 @@ public class OrbitTeleport : MonoBehaviour
 		// A place that isn't a body (a belt hill, the dock): to the hold point the autopilot would wait at
 		if (!body)
 		{
-			if (!ship.IsPiloted || shift) return;
-			if (!target.TryGetHold(out var hold, out var holdVelocity, out _, out var holdUp))
+			if (!ship.IsPiloted || shift)
+			{
+				return;
+			}
+			if (!target.TryGetHold(out Vector3 hold, out Vector3 holdVelocity, out _, out Vector3 holdUp))
 			{
 				ShowMessage($"No place to jump to off {target.Name}");
 				return;
 			}
 
-			if (!target.TryGetHoldFacing(out var facing)) facing = target.Position - hold;
+			if (!target.TryGetHoldFacing(out Vector3 facing))
+			{
+				facing = target.Position - hold;
+			}
 			ship.TeleportTo(hold, holdVelocity, Quaternion.LookRotation(facing, holdUp));
 			ShowMessage($"Off {target.Name}  ({target.SurfaceDistance(hold):N0} m)");
 			return;
@@ -101,15 +105,18 @@ public class OrbitTeleport : MonoBehaviour
 		}
 		else if (!ship.IsPiloted && shift)
 		{
-			var player = FindAnyObjectByType<PlayerController>();
-			if (player) ShowMessage(GameSetUp.PlacePlayerOnSurface(body, player) ? $"Standing on {body.bodyName}" : $"{body.bodyName} has no surface to stand on");
+			PlayerController player = FindAnyObjectByType<PlayerController>();
+			if (player)
+			{
+				ShowMessage(GameSetUp.PlacePlayerOnSurface(body, player) ? $"Standing on {body.bodyName}" : $"{body.bodyName} has no surface to stand on");
+			}
 		}
 	}
 
 	/// A system's member: its main body, or one of its moons
 	private bool TryGetSystemMember(int systemIndex, ref int memberIndex, out int target)
 	{
-		GetState(NBodySimulation.Bodies, out var masses, out var positions, out _, out _);
+		GetState(NBodySimulation.Bodies, out float[] masses, out Vector3[] positions, out _, out _);
 		// The hierarchy doesn't change during play, so the systems are worked out once
 		systems ??= OrbitHierarchy.Systems(masses, positions);
 		target = -1;
@@ -118,33 +125,30 @@ public class OrbitTeleport : MonoBehaviour
 			return false;
 		}
 
-		var system = systems[systemIndex];
+		List<int> system = systems[systemIndex];
 		memberIndex %= system.Count;
-		lastSystem = systemIndex;
-		lastMember = memberIndex;
 		target = system[memberIndex];
 		return true;
 	}
 
 	public void TeleportToOrbit(int systemIndex, int memberIndex = 0)
 	{
-		var bodies = NBodySimulation.Bodies;
-		GetState(bodies, out var masses, out var positions, out var velocities, out var radii);
-		if (!TryGetSystemMember(systemIndex, ref memberIndex, out var target))
+		CelestialBody[] bodies = NBodySimulation.Bodies;
+		GetState(bodies, out float[] masses, out Vector3[] positions, out Vector3[] velocities, out float[] radii);
+		if (!TryGetSystemMember(systemIndex, ref memberIndex, out int target))
 		{
 			return;
 		}
 
-		var system = systems[systemIndex];
-		var orbiting = CalculateOrbit(target, masses, positions, velocities, radii, orbitRadiusMultiplier, maxHillFraction, minRadiusMultiplier,
-			out var orbitPosition, out var orbitVelocity, out var up, out var group, out var stationPointDistance, out var lagrangePoint);
+		bool orbiting = CalculateOrbit(target, masses, positions, velocities, radii, orbitRadiusMultiplier, maxHillFraction, minRadiusMultiplier,
+			out Vector3 orbitPosition, out Vector3 orbitVelocity, out Vector3 up, out List<int> group, out float stationPointDistance, out int lagrangePoint);
 
 		// In orbit: face along the orbit, pitched down past the horizon (which dips further the lower the orbit)
 		// so the body fills the lower part of the view. At a Lagrange point: face the body.
-		var forward = orbiting ? Vector3.Normalize(orbitVelocity - velocities[target]) : Vector3.Normalize(positions[target] - orbitPosition);
-		var orbitRadius = (orbitPosition - positions[target]).magnitude;
-		var horizonDip = Mathf.Acos(Mathf.Clamp01(radii[target] / orbitRadius)) * Mathf.Rad2Deg;
-		var rotation = orbiting
+		Vector3 forward = orbiting ? Vector3.Normalize(orbitVelocity - velocities[target]) : Vector3.Normalize(positions[target] - orbitPosition);
+		float orbitRadius = (orbitPosition - positions[target]).magnitude;
+		float horizonDip = Mathf.Acos(Mathf.Clamp01(radii[target] / orbitRadius)) * Mathf.Rad2Deg;
+		Quaternion rotation = orbiting
 			? Quaternion.LookRotation(Quaternion.AngleAxis(horizonDip + 12, Vector3.Cross(up, forward)) * forward, up)
 			: Quaternion.LookRotation(forward, up);
 		ship.TeleportTo(orbitPosition, orbitVelocity, rotation);
@@ -153,7 +157,7 @@ public class OrbitTeleport : MonoBehaviour
 		stationPoint = lagrangePoint;
 		stationName = bodies[target].bodyName;
 
-		var altitude = (orbitPosition - positions[target]).magnitude - radii[target];
+		float altitude = (orbitPosition - positions[target]).magnitude - radii[target];
 		message = orbiting
 			? $"Orbiting {bodies[target].bodyName}  (altitude {altitude:N0})"
 			: $"{bodies[target].bodyName} has no stable orbit - parked at L{lagrangePoint} (distance {altitude:N0})";
@@ -164,8 +168,8 @@ public class OrbitTeleport : MonoBehaviour
 	/// the position and velocity to arrive with. Returns true for an orbit, false for a Lagrange point.
 	public bool PlanArrival(CelestialBody body, out Vector3 position, out Vector3 velocity)
 	{
-		var bodies = NBodySimulation.Bodies;
-		GetState(bodies, out var masses, out var positions, out var velocities, out var radii);
+		CelestialBody[] bodies = NBodySimulation.Bodies;
+		GetState(bodies, out float[] masses, out Vector3[] positions, out Vector3[] velocities, out float[] radii);
 		return CalculateOrbit(System.Array.IndexOf(bodies, body), masses, positions, velocities, radii, orbitRadiusMultiplier, maxHillFraction, minRadiusMultiplier,
 			out position, out velocity, out _, out _, out _, out _);
 	}
@@ -173,10 +177,10 @@ public class OrbitTeleport : MonoBehaviour
 	/// Start holding station at a body's Lagrange point (for bodies with no stable orbit), without teleporting
 	public void HoldStation(CelestialBody body)
 	{
-		var bodies = NBodySimulation.Bodies;
-		GetState(bodies, out var masses, out var positions, out var velocities, out var radii);
-		var orbiting = CalculateOrbit(System.Array.IndexOf(bodies, body), masses, positions, velocities, radii, orbitRadiusMultiplier, maxHillFraction, minRadiusMultiplier,
-			out _, out _, out _, out var group, out var pointDistance, out var lagrangePoint);
+		CelestialBody[] bodies = NBodySimulation.Bodies;
+		GetState(bodies, out float[] masses, out Vector3[] positions, out Vector3[] velocities, out float[] radii);
+		bool orbiting = CalculateOrbit(System.Array.IndexOf(bodies, body), masses, positions, velocities, radii, orbitRadiusMultiplier, maxHillFraction, minRadiusMultiplier,
+			out _, out _, out _, out List<int> group, out float pointDistance, out int lagrangePoint);
 		if (!orbiting)
 		{
 			stationGroup = group;
@@ -189,12 +193,12 @@ public class OrbitTeleport : MonoBehaviour
 	/// Teleport into orbit around (or to the Lagrange point of) a specific body, e.g. at the start of the game
 	public void TeleportToOrbitAround(CelestialBody body)
 	{
-		GetState(NBodySimulation.Bodies, out var masses, out var positions, out _, out _);
+		GetState(NBodySimulation.Bodies, out float[] masses, out Vector3[] positions, out _, out _);
 		systems ??= OrbitHierarchy.Systems(masses, positions);
-		var index = System.Array.IndexOf(NBodySimulation.Bodies, body);
-		for (var s = 0; s < systems.Count; s++)
+		int index = System.Array.IndexOf(NBodySimulation.Bodies, body);
+		for (int s = 0; s < systems.Count; s++)
 		{
-			var member = systems[s].IndexOf(index);
+			int member = systems[s].IndexOf(index);
 			if (member >= 0)
 			{
 				TeleportToOrbit(s, member);
@@ -221,12 +225,12 @@ public class OrbitTeleport : MonoBehaviour
 		group = null;
 		pointDistance = 0;
 		lagrangePoint = 0;
-		var primary = OrbitHierarchy.FindPrimaries(masses, positions);
-		var root = System.Array.IndexOf(primary, -1);
+		int[] primary = OrbitHierarchy.FindPrimaries(masses, positions);
+		int root = System.Array.IndexOf(primary, -1);
 
 		// Orbital plane of the whole system (total angular momentum), so the ship orbits prograde
-		var normal = Vector3.zero;
-		for (var i = 0; i < masses.Length; i++)
+		Vector3 normal = Vector3.zero;
+		for (int i = 0; i < masses.Length; i++)
 		{
 			normal += masses[i] * Vector3.Cross(positions[i] - positions[root], velocities[i] - velocities[root]);
 		}
@@ -235,26 +239,26 @@ public class OrbitTeleport : MonoBehaviour
 
 		// Orbit radius: a comfortable height, but well inside the Hill radius with respect to every body at least
 		// as heavy as this one (not just its primary: a twin's partner limits it far more than the sun does)
-		var radius = radii[target] * radiusMultiplier;
-		var cap = float.MaxValue;
-		for (var j = 0; j < masses.Length; j++)
+		float radius = radii[target] * radiusMultiplier;
+		float cap = float.MaxValue;
+		for (int j = 0; j < masses.Length; j++)
 		{
 			if (j != target && masses[j] >= masses[target])
 			{
-				var hillRadius = (positions[target] - positions[j]).magnitude * Mathf.Pow(masses[target] / (3 * masses[j]), 1 / 3f);
+				float hillRadius = (positions[target] - positions[j]).magnitude * Mathf.Pow(masses[target] / (3 * masses[j]), 1 / 3f);
 				cap = Mathf.Min(cap, hillRadius * maxHillFraction);
 			}
 		}
 
-		var minRadius = radii[target] * minRadiusMultiplier;
+		float minRadius = radii[target] * minRadiusMultiplier;
 		if (cap >= minRadius)
 		{
 			radius = Mathf.Clamp(radius, minRadius, cap);
 
 			// Start on the sunlit side of the body (for the sun itself, any direction in the plane)
-			var toSun = target == root ? Vector3.Cross(normal, Vector3.right) : positions[root] - positions[target];
-			var radial = Vector3.ProjectOnPlane(toSun, normal).normalized;
-			var speed = Mathf.Sqrt(Universe.gravitationalConstant * masses[target] / radius);
+			Vector3 toSun = target == root ? Vector3.Cross(normal, Vector3.right) : positions[root] - positions[target];
+			Vector3 radial = Vector3.ProjectOnPlane(toSun, normal).normalized;
+			float speed = Mathf.Sqrt(Universe.gravitationalConstant * masses[target] / radius);
 			orbitPosition = positions[target] + radial * radius;
 			orbitVelocity = velocities[target] + Vector3.Cross(normal, radial) * speed;
 			up = radial;
@@ -265,17 +269,17 @@ public class OrbitTeleport : MonoBehaviour
 		// satellites), about one Hill radius from the group's centre of mass: L1 towards the sun for the group's main
 		// body, L2 on the far side for a binary partner, so the two keys give two different views
 		group = new List<int>();
-		for (var i = 0; i < masses.Length; i++)
+		for (int i = 0; i < masses.Length; i++)
 		{
-			var inGroup = i == target || primary[i] == target || (primary[target] != root && (i == primary[target] || primary[i] == primary[target]));
+			bool inGroup = i == target || primary[i] == target || (primary[target] != root && (i == primary[target] || primary[i] == primary[target]));
 			if (inGroup)
 			{
 				group.Add(i);
 			}
 		}
 
-		GroupCentre(group, masses, positions, velocities, out var groupMass, out var groupCentre, out _);
-		var orbitDistance = (groupCentre - positions[root]).magnitude;
+		GroupCentre(group, masses, positions, velocities, out float groupMass, out Vector3 groupCentre, out _);
+		float orbitDistance = (groupCentre - positions[root]).magnitude;
 		pointDistance = orbitDistance * Mathf.Pow(groupMass / (3 * masses[root]), 1 / 3f);
 		lagrangePoint = primary[target] == root ? 1 : 2;
 		orbitPosition = StationTarget(group, root, masses, positions, velocities, pointDistance, lagrangePoint, out orbitVelocity);
@@ -287,10 +291,10 @@ public class OrbitTeleport : MonoBehaviour
 	public static Vector3 StationTarget(List<int> group, int root, float[] masses, Vector3[] positions, Vector3[] velocities,
 		float distance, int lagrangePoint, out Vector3 targetVelocity)
 	{
-		GroupCentre(group, masses, positions, velocities, out _, out var centre, out var velocity);
-		var fromSun = centre - positions[root];
-		var angularVelocity = Vector3.Cross(fromSun, velocity - velocities[root]) / fromSun.sqrMagnitude;
-		var offset = fromSun.normalized * (lagrangePoint == 1 ? -distance : distance);
+		GroupCentre(group, masses, positions, velocities, out _, out Vector3 centre, out Vector3 velocity);
+		Vector3 fromSun = centre - positions[root];
+		Vector3 angularVelocity = Vector3.Cross(fromSun, velocity - velocities[root]) / fromSun.sqrMagnitude;
+		Vector3 offset = fromSun.normalized * (lagrangePoint == 1 ? -distance : distance);
 		targetVelocity = velocity + Vector3.Cross(angularVelocity, offset);
 		return centre + offset;
 	}
@@ -299,7 +303,7 @@ public class OrbitTeleport : MonoBehaviour
 	/// motion, so the autopilot only has to counter the slow drift away from the point.
 	public static Vector3 StationAcceleration(Vector3 target, Vector3 targetVelocity, Vector3 position, Vector3 velocity, float stiffness)
 	{
-		var damping = 2 * Mathf.Sqrt(stiffness);
+		float damping = 2 * Mathf.Sqrt(stiffness);
 		return (target - position) * stiffness + (targetVelocity - velocity) * damping;
 	}
 
@@ -309,7 +313,7 @@ public class OrbitTeleport : MonoBehaviour
 		positions = new Vector3[bodies.Length];
 		velocities = new Vector3[bodies.Length];
 		radii = new float[bodies.Length];
-		for (var i = 0; i < bodies.Length; i++)
+		for (int i = 0; i < bodies.Length; i++)
 		{
 			masses[i] = bodies[i].Mass;
 			positions[i] = bodies[i].Position;
@@ -324,7 +328,7 @@ public class OrbitTeleport : MonoBehaviour
 		mass = 0;
 		centre = Vector3.zero;
 		velocity = Vector3.zero;
-		foreach (var i in group)
+		foreach (int i in group)
 		{
 			mass += masses[i];
 			centre += positions[i] * masses[i];

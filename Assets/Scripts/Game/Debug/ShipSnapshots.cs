@@ -12,11 +12,17 @@ public static class ShipSnapshots
 	public static string Capture(string path, Vector3 localPosition, Vector3 localTarget, float fov = 60, int width = 1600, int height = 900)
 	{
 		var ship = Object.FindFirstObjectByType<Ship>();
-		if (!ship) return "no ship";
+		if (!ship)
+		{
+			return "no ship";
+		}
 		var go = new GameObject("Snapshot Camera");
 		var camera = go.AddComponent<Camera>();
 		var main = Camera.main;
-		if (main) camera.CopyFrom(main);
+		if (main)
+		{
+			camera.CopyFrom(main);
+		}
 		camera.fieldOfView = fov;
 		camera.nearClipPlane = 0.1f;
 		var position = ship.transform.TransformPoint(localPosition);
@@ -42,7 +48,10 @@ public static class ShipSnapshots
 	public static string State()
 	{
 		var ship = Object.FindFirstObjectByType<Ship>();
-		if (!ship) return "no ship";
+		if (!ship)
+		{
+			return "no ship";
+		}
 		var ladder = ship.GetComponentInChildren<Ladder>();
 		var player = Object.FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include);
 		var local = player ? ship.transform.InverseTransformPoint(player.Rigidbody.position) : Vector3.zero;

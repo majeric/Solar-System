@@ -1,12 +1,11 @@
 using System.IO;
-using UnityEngine;
 
 namespace GeometryNodes.Editor
 {
 	/// Graphs that give a shape levels of detail. TreeWithLevels wraps a tree species' graph (Assets/GeometryNodes/
 	/// Trees, TreeGraphs: unit height, Seed and Colour inputs) in a Level of Detail node: the tree near, the tree
 	/// simplified by vertex clustering from Middle Distance, a blob (or a cone, for conifers) on a stick in its colour
-	/// from Far Distance. Saved beside the species as Trees/Levels/<Species>.asset, with the species' own inputs
+	/// from Far Distance. Saved beside the species as Trees/Levels/&lt;Species&gt;.asset, with the species' own inputs
 	/// passed through, so a Node Group of it drops in wherever the species' graph was used. A species graph that also
 	/// outputs its trunk and limbs as "Wood" and the rest as "Leaves" keeps its wood at every level (the Level of
 	/// Detail node's All Levels): only the leaves are simplified and swapped for a crown.
@@ -40,7 +39,11 @@ namespace GeometryNodes.Editor
 			// The species' own inputs (Seed, Colour, Fruit Colour), passed straight through
 			foreach (var input in species.inputs)
 			{
-				if (input.kind == ValueKind.Geometry) continue;
+				if (input.kind == ValueKind.Geometry)
+				{
+					continue;
+				}
+
 				b.Parameter(input.name, input.kind, input.defaultValue.Value, input.min, input.max, input.hasRange, input.tooltip);
 				tree.FromInput(input.name, input.name);
 			}
@@ -55,7 +58,11 @@ namespace GeometryNodes.Editor
 			var levels = ExampleGraphs.Levels(b, tree, leaves, ExampleGraphs.Simplified(b, tree, leaves, SimplifyCell), standIn)
 				.FromInput("Middle Distance", "Middle Distance").FromInput("Far Distance", "Far Distance").FromInput("Cull Distance", "Cull Distance")
 				.Label(species.name + " levels");
-			if (split) levels.From(tree, Wood, "All Levels");
+			if (split)
+			{
+				levels.From(tree, Wood, "All Levels");
+			}
+
 			b.Output(levels);
 		}
 
@@ -76,7 +83,7 @@ namespace GeometryNodes.Editor
 		public const float BuildingMiddleCell = 0.5f;
 		public const float BuildingFarCell = 2f;
 
-		/// Makes (or remakes in place) a building graph with levels of detail, saved as Buildings/Levels/<name>.asset,
+		/// Makes (or remakes in place) a building graph with levels of detail, saved as Buildings/Levels/&lt;name&gt;.asset,
 		/// with the building's inputs and outputs passed through so it drops in wherever the building's graph was used
 		/// (a Node Group, a For Each Region body)
 		public static GeometryGraph BuildingWithLevels(GeometryGraph building, float middle = BuildingMiddleDistance, float far = BuildingFarDistance, float cull = 0)
@@ -101,7 +108,11 @@ namespace GeometryNodes.Editor
 			string Distance(string name, float value, string tooltip)
 			{
 				// A building with an input of the same name keeps its own; the levels then use the default
-				if (building.Input(name) == null) b.Parameter(name, ValueKind.Float, value, 0, 2000, true, tooltip);
+				if (building.Input(name) == null)
+				{
+					b.Parameter(name, ValueKind.Float, value, 0, 2000, true, tooltip);
+				}
+
 				return building.Input(name) == null ? name : null;
 			}
 
@@ -113,9 +124,21 @@ namespace GeometryNodes.Editor
 			var levels = ExampleGraphs.Levels(b, near, "Geometry", ExampleGraphs.Simplified(b, whole, "Geometry", middleCell, true),
 					ExampleGraphs.Simplified(b, whole, "Geometry", farCell, true))
 				.Set("Middle Distance", middle).Set("Far Distance", far).Set("Cull Distance", cull).Label(building.name + " levels");
-			if (middleInput != null) levels.FromInput(middleInput, "Middle Distance");
-			if (farInput != null) levels.FromInput(farInput, "Far Distance");
-			if (cullInput != null) levels.FromInput(cullInput, "Cull Distance");
+			if (middleInput != null)
+			{
+				levels.FromInput(middleInput, "Middle Distance");
+			}
+
+			if (farInput != null)
+			{
+				levels.FromInput(farInput, "Far Distance");
+			}
+
+			if (cullInput != null)
+			{
+				levels.FromInput(cullInput, "Cull Distance");
+			}
+
 			b.Output(levels);
 			foreach (var output in building.outputs)
 			{

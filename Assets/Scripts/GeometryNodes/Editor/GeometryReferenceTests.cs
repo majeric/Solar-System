@@ -8,8 +8,8 @@ namespace GeometryNodes.Editor
 	public partial class GeometryNodesTests
 	{
 		/// The written node references (the package's and each game assembly's) list every registered node type, each
-		/// in its assembly's file, and nothing that's gone, so a new node fails until they're regenerated (Tools >
-		/// Geometry Nodes > Write Node Reference, or python tools/geonodes-reference.py)
+		/// in its assembly's file, and nothing that's gone, so a new node fails until they're regenerated (Tools &gt;
+		/// Geometry Nodes &gt; Write Node Reference, or python tools/geonodes-reference.py)
 		[Test]
 		public void NodeReferenceCoversEveryNodeType()
 		{

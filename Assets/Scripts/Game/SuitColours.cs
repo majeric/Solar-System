@@ -28,12 +28,15 @@ public class SuitColours : MonoBehaviour
 	public void Apply()
 	{
 		_block ??= new MaterialPropertyBlock();
-		foreach (var r in GetComponentsInChildren<Renderer>(true))
+		foreach (Renderer r in GetComponentsInChildren<Renderer>(true))
 		{
-			var materials = r.sharedMaterials;
-			for (var i = 0; i < materials.Length; i++)
+			Material[] materials = r.sharedMaterials;
+			for (int i = 0; i < materials.Length; i++)
 			{
-				if (materials[i] == null || !For(materials[i].name, out var colour)) continue;
+				if (materials[i] == null || !For(materials[i].name, out Color colour))
+				{
+					continue;
+				}
 				r.GetPropertyBlock(_block, i);
 				_block.SetColor(ColourId, colour);
 				r.SetPropertyBlock(_block, i);

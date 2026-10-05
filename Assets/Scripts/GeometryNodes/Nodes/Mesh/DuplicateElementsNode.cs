@@ -33,7 +33,10 @@ namespace GeometryNodes
 				var copies = new List<int>();
 				for (var f = 0; f < m.FaceCount; f++)
 				{
-					if (!sel[f]) continue;
+					if (!sel[f])
+					{
+						continue;
+					}
 					for (var k = 0; k < amount[f]; k++)
 					{
 						var corners = new int[m.FaceSize[f]];

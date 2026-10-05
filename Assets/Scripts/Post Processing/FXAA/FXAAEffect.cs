@@ -5,11 +5,13 @@ using UnityEngine;
 // https://catlikecoding.com/unity/tutorials/advanced-rendering/fxaa/
 // Minor modifications by Sebastian Lague
 
-[ExecuteInEditMode]
-[ImageEffectAllowedInSceneView]
 [CreateAssetMenu(menuName = "PostProcessing/FXAA")]
 public class FXAAEffect : PostProcessingEffect
 {
+	private static readonly int ContrastThresholdId = Shader.PropertyToID("_ContrastThreshold");
+	private static readonly int RelativeThresholdId = Shader.PropertyToID("_RelativeThreshold");
+	private static readonly int SubpixelBlendingId = Shader.PropertyToID("_SubpixelBlending");
+
 	private const int luminancePass = 0;
 	private const int fxaaPass = 1;
 
@@ -44,9 +46,9 @@ public class FXAAEffect : PostProcessingEffect
 			fxaaMaterial.hideFlags = HideFlags.HideAndDontSave; //
 		}
 
-		fxaaMaterial.SetFloat("_ContrastThreshold", contrastThreshold);
-		fxaaMaterial.SetFloat("_RelativeThreshold", relativeThreshold);
-		fxaaMaterial.SetFloat("_SubpixelBlending", subpixelBlending);
+		fxaaMaterial.SetFloat(ContrastThresholdId, contrastThreshold);
+		fxaaMaterial.SetFloat(RelativeThresholdId, relativeThreshold);
+		fxaaMaterial.SetFloat(SubpixelBlendingId, subpixelBlending);
 
 		if (lowQuality)
 		{

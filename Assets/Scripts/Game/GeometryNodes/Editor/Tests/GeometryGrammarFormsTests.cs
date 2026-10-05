@@ -1,7 +1,6 @@
 using NUnit.Framework;
 using UnityEngine;
 using GeometryNodes;
-using GeometryNodes.Editor;
 using static GeometryNodes.Editor.GeometryNodesTests;
 
 namespace Heliopause.GeometryNodes.Editor
@@ -11,18 +10,27 @@ namespace Heliopause.GeometryNodes.Editor
 		[Test]
 		public void GrammarFormsExampleBuildsTheNeedleDomeVillaAndCrescent()
 		{
-			var r = Run(HeliopauseExampleGraphs.GrammarForms);
-			var m = r.Geometry.Mesh;
+			GraphResult r = Run(HeliopauseExampleGraphs.GrammarForms);
+			MeshData m = r.Geometry.Mesh;
 			// The needle's spire tip: 1.08 of its 60 m, at 0.6 scale
 			Assert.AreEqual(60 * 1.08f * 0.6f, r.Geometry.Bounds().max.y, 0.01f);
-			var glass = 0;
-			var white = 0;
-			var garden = 0;
-			foreach (var c in m.FaceAttrs.Get("color").Colors())
+			int glass = 0;
+			int white = 0;
+			int garden = 0;
+			foreach (Color c in m.FaceAttrs.Get("color").Colors())
 			{
-				if (c == FloorsNode.Glass) glass++;
-				if (c == FloorsNode.White) white++;
-				if (c == RoofGardenNode.Garden) garden++;
+				if (c == FloorsNode.Glass)
+				{
+					glass++;
+				}
+				if (c == FloorsNode.White)
+				{
+					white++;
+				}
+				if (c == RoofGardenNode.Garden)
+				{
+					garden++;
+				}
 			}
 
 			Assert.Greater(glass, 50);

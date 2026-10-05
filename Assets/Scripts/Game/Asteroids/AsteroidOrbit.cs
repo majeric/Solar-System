@@ -39,13 +39,16 @@ namespace Asteroids
 		/// nearly circular (e below 0.05), so starting from M it converges in two or three steps.
 		public static double SolveKepler(double meanAnomaly, double e)
 		{
-			var m = Wrap(meanAnomaly);
-			var ea = e < 0.8 ? m : Math.PI;
-			for (var k = 0; k < 8; k++)
+			double m = Wrap(meanAnomaly);
+			double ea = e < 0.8 ? m : Math.PI;
+			for (int k = 0; k < 8; k++)
 			{
-				var f = ea - e * Math.Sin(ea) - m;
+				double f = ea - e * Math.Sin(ea) - m;
 				ea -= f / (1 - e * Math.Cos(ea));
-				if (Math.Abs(f) < 1e-13) break;
+				if (Math.Abs(f) < 1e-13)
+				{
+					break;
+				}
 			}
 
 			return ea;
@@ -54,25 +57,25 @@ namespace Asteroids
 		/// Position and velocity relative to the sun at time t (seconds on the belt's clock)
 		public void State(double t, out Vector3d position, out Vector3d velocity)
 		{
-			var ea = SolveKepler(meanAnomaly0 + n * t, e);
-			var cosE = Math.Cos(ea);
-			var sinE = Math.Sin(ea);
-			var b = Math.Sqrt(1 - e * e);
+			double ea = SolveKepler(meanAnomaly0 + n * t, e);
+			double cosE = Math.Cos(ea);
+			double sinE = Math.Sin(ea);
+			double b = Math.Sqrt(1 - e * e);
 			position = p * (a * (cosE - e)) + q * (a * b * sinE);
-			var eDot = n / (1 - e * cosE);
+			double eDot = n / (1 - e * cosE);
 			velocity = p * (-a * sinE * eDot) + q * (a * b * cosE * eDot);
 		}
 
 		public Vector3d Position(double t)
 		{
-			State(t, out var position, out _);
+			State(t, out Vector3d position, out _);
 			return position;
 		}
 
 		/// The rock's orientation at time t: its own random pose, turned about its spin axis
 		public Quaternion Rotation(double t)
 		{
-			var angle = Wrap(spin0 + spinRate * t);
+			double angle = Wrap(spin0 + spinRate * t);
 			return Quaternion.AngleAxis((float)(angle * (180 / Math.PI)), spinAxis) * baseRotation;
 		}
 
@@ -86,32 +89,41 @@ namespace Asteroids
 		public static string SelfTest()
 		{
 			const double mu = Universe.gravitationalConstant * 1.51875e15;   // the sun
-			var orbit = new AsteroidOrbit
+			AsteroidOrbit orbit = new AsteroidOrbit
 			{
 				a = 1_300_000, e = 0.03, meanAnomaly0 = 1.1,
 				p = new Vector3d(1, 0, 0), q = new Vector3d(0, 0.9998, 0.02),
 			};
-			var qLength = Math.Sqrt(orbit.q.SqrMagnitude);
+			double qLength = Math.Sqrt(orbit.q.SqrMagnitude);
 			orbit.q /= qLength;
 			orbit.n = Math.Sqrt(mu / (orbit.a * orbit.a * orbit.a));
-			var energy = -mu / (2 * orbit.a);
-			var h = Math.Sqrt(mu * orbit.a * (1 - orbit.e * orbit.e));
-			for (var k = 0; k < 50; k++)
+			double energy = -mu / (2 * orbit.a);
+			double h = Math.Sqrt(mu * orbit.a * (1 - orbit.e * orbit.e));
+			for (int k = 0; k < 50; k++)
 			{
-				var t = k * 3_000.0 + 0.37;
-				orbit.State(t, out var r, out var v);
-				var rLength = Math.Sqrt(r.SqrMagnitude);
-				var e = v.SqrMagnitude / 2 - mu / rLength;
-				if (Math.Abs(e - energy) > Math.Abs(energy) * 1e-9) return $"energy off at t={t}: {e} vs {energy}";
-				var hx = r.y * v.z - r.z * v.y;
-				var hy = r.z * v.x - r.x * v.z;
-				var hz = r.x * v.y - r.y * v.x;
-				if (Math.Abs(Math.Sqrt(hx * hx + hy * hy + hz * hz) - h) > h * 1e-9) return $"angular momentum off at t={t}";
+				double t = k * 3_000.0 + 0.37;
+				orbit.State(t, out Vector3d r, out Vector3d v);
+				double rLength = Math.Sqrt(r.SqrMagnitude);
+				double e = v.SqrMagnitude / 2 - mu / rLength;
+				if (Math.Abs(e - energy) > Math.Abs(energy) * 1e-9)
+				{
+					return $"energy off at t={t}: {e} vs {energy}";
+				}
+				double hx = r.y * v.z - r.z * v.y;
+				double hy = r.z * v.x - r.x * v.z;
+				double hz = r.x * v.y - r.y * v.x;
+				if (Math.Abs(Math.Sqrt(hx * hx + hy * hy + hz * hz) - h) > h * 1e-9)
+				{
+					return $"angular momentum off at t={t}";
+				}
 				const double dt = 0.01;
-				var ahead = orbit.Position(t + dt);
-				var behind = orbit.Position(t - dt);
-				var fd = (ahead - behind) / (2 * dt);
-				if (Math.Sqrt((fd - v).SqrMagnitude) > 1e-4) return $"velocity doesn't match the motion at t={t}";
+				Vector3d ahead = orbit.Position(t + dt);
+				Vector3d behind = orbit.Position(t - dt);
+				Vector3d fd = (ahead - behind) / (2 * dt);
+				if (Math.Sqrt((fd - v).SqrMagnitude) > 1e-4)
+				{
+					return $"velocity doesn't match the motion at t={t}";
+				}
 			}
 
 			return null;

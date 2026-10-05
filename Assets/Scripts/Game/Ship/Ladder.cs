@@ -35,6 +35,9 @@ public class Ladder : MonoBehaviour
 	/// The ladders in the scene, for the astronaut to find one to climb
 	public static readonly List<Ladder> All = new();
 
+	/// Room for every hit a fitting ray could meet, reused so fitting doesn't allocate
+	private static readonly RaycastHit[] Hits = new RaycastHit[256];
+
 	private Ship _ship;
 	private Rigidbody _rb;
 	private Vector3 _topLocal;
@@ -79,7 +82,7 @@ public class Ladder : MonoBehaviour
 
 	public void Local(Vector3 world, out float across, out float along, out float outward)
 	{
-		var l = Quaternion.Inverse(_rb.rotation) * (world - Top);
+		Vector3 l = Quaternion.Inverse(_rb.rotation) * (world - Top);
 		across = l.x;
 		along = l.y;
 		outward = -l.z;
@@ -94,11 +97,17 @@ public class Ladder : MonoBehaviour
 	/// rails, from just over the porch's edge to a stride out, and from the ground under the foot to a little over the top
 	public static Ladder Near(Vector3 feet)
 	{
-		foreach (var ladder in All)
+		foreach (Ladder ladder in All)
 		{
-			if (!ladder.Deployed) continue;
-			ladder.Local(feet, out var across, out var along, out var outward);
-			if (Mathf.Abs(across) <= 0.7f && outward >= -0.35f && outward <= 1.3f && along >= -ladder._length - ladder.footClearance - 0.35f && along <= 0.35f) return ladder;
+			if (!ladder.Deployed)
+			{
+				continue;
+			}
+			ladder.Local(feet, out float across, out float along, out float outward);
+			if (Mathf.Abs(across) <= 0.7f && outward >= -0.35f && outward <= 1.3f && along >= -ladder._length - ladder.footClearance - 0.35f && along <= 0.35f)
+			{
+				return ladder;
+			}
 		}
 
 		return null;
@@ -113,12 +122,21 @@ public class Ladder : MonoBehaviour
 		// hierarchy's local transforms: from world positions, which can be millions of metres out before the floating
 		// origin moves, single precision put it 20 cm off
 		_topLocal = Vector3.zero;
-		for (var t = top; t && t != _ship.transform; t = t.parent) _topLocal = t.localPosition + t.localRotation * Vector3.Scale(_topLocal, t.localScale);
+		for (Transform t = top; t && t != _ship.transform; t = t.parent)
+		{
+			_topLocal = t.localPosition + t.localRotation * Vector3.Scale(_topLocal, t.localScale);
+		}
 		transform.SetParent(_ship.transform, false);
 		transform.localPosition = _topLocal;
 		transform.localRotation = Quaternion.identity;
-		if (graph) BuildFoot();
-		else Build();
+		if (graph)
+		{
+			BuildFoot();
+		}
+		else
+		{
+			Build();
+		}
 		Pose(0);
 	}
 
@@ -129,7 +147,7 @@ public class Ladder : MonoBehaviour
 	private void Update()
 	{
 		// Not through an airlock: anchored to a port's collar, or lining up with one in the docking view, it stays in
-		var parked = _ship.IsParked && Wanted && !_ship.IsAnchored && !_ship.AftView;
+		bool parked = _ship.IsParked && Wanted && !_ship.IsAnchored && !_ship.AftView;
 		switch (_phase)
 		{
 			case Phase.Stowed:
@@ -145,17 +163,26 @@ public class Ladder : MonoBehaviour
 
 				break;
 			case Phase.Extend:
-				if (!parked) Retract();
+				if (!parked)
+				{
+					Retract();
+				}
 				else
 				{
 					_t += Time.deltaTime;
 					_extend = Mathf.Clamp01(_t / Mathf.Max(0.01f, extendTime));
-					if (_t >= extendTime) _phase = Phase.Deployed;
+					if (_t >= extendTime)
+					{
+						_phase = Phase.Deployed;
+					}
 				}
 
 				break;
 			case Phase.Deployed:
-				if (!parked) Retract();
+				if (!parked)
+				{
+					Retract();
+				}
 				break;
 			case Phase.Retract:
 				_t += Time.deltaTime;
@@ -176,9 +203,12 @@ public class Ladder : MonoBehaviour
 		// porch, and from the ground nothing could bring it down: Majeric, 2026-10-03); moving, it's off
 		if (footZone)
 		{
-			var reach = Deployed ? _length * _extend : _length > 0 ? _length : StowedReach;
+			float reach = Deployed ? _length * _extend : _length > 0 ? _length : StowedReach;
 			footZone.position = transform.TransformPoint(0, -reach + 0.5f, -1.2f);
-			foreach (var c in footZone.GetComponents<Collider>()) c.enabled = Deployed || Stowed;
+			foreach (Collider c in footZone.GetComponents<Collider>())
+			{
+				c.enabled = Deployed || Stowed;
+			}
 		}
 	}
 
@@ -192,14 +222,14 @@ public class Ladder : MonoBehaviour
 	/// The sections' positions for a fraction of the way out: each slides down by its share of the extension
 	private void Pose(float extend)
 	{
-		var per = sectionCount > 1 ? Mathf.Clamp((_length - sectionLength) / (sectionCount - 1), 0, sectionLength - overlap) : 0;
+		float per = sectionCount > 1 ? Mathf.Clamp((_length - sectionLength) / (sectionCount - 1), 0, sectionLength - overlap) : 0;
 		if (graph)
 		{
 			// The graph's ladder: its length runs from one section (stowed) down to the reach a full Ladder Down gives,
 			// the foot a step above flat ground at the standard clearance (ShipGraph's Ladder group)
-			var clearance = graph.ParameterValues().TryGetValue("Ground Clearance", out var c) && c is float f ? f : Heliopause.GeometryNodes.ShipGraph.Clearance;
-			var reach = clearance + Heliopause.GeometryNodes.ShipGraph.LadderTopY - Heliopause.GeometryNodes.ShipGraph.Clearance - 0.4f - Heliopause.GeometryNodes.ShipGraph.LadderSection;
-			var down = reach > 0 ? (_length - sectionLength) * extend / reach : 0;
+			float clearance = graph.ParameterValues().TryGetValue("Ground Clearance", out object c) && c is float f ? f : Heliopause.GeometryNodes.ShipGraph.Clearance;
+			float reach = clearance + Heliopause.GeometryNodes.ShipGraph.LadderTopY - Heliopause.GeometryNodes.ShipGraph.Clearance - 0.4f - Heliopause.GeometryNodes.ShipGraph.LadderSection;
+			float down = reach > 0 ? (_length - sectionLength) * extend / reach : 0;
 			// Only when it moves: a still ladder costs nothing
 			if (!Mathf.Approximately(down, _down))
 			{
@@ -207,11 +237,17 @@ public class Ladder : MonoBehaviour
 				graph.SetLive("Ladder Down", down);
 			}
 
-			if (_foot) _foot.localPosition = new Vector3(0, -per * (sectionCount - 1) * extend, 0);
+			if (_foot)
+			{
+				_foot.localPosition = new Vector3(0, -per * (sectionCount - 1) * extend, 0);
+			}
 			return;
 		}
 
-		for (var k = 0; k < _sections.Length; k++) _sections[k].localPosition = new Vector3(0, -per * k * extend, 0);
+		for (int k = 0; k < _sections.Length; k++)
+		{
+			_sections[k].localPosition = new Vector3(0, -per * k * extend, 0);
+		}
 	}
 
 	/// The foot's control panel alone, when the graph draws the ladder: on an outrigger off the bottom section's right
@@ -228,15 +264,23 @@ public class Ladder : MonoBehaviour
 	public bool Fit(out float length)
 	{
 		length = 0;
-		var up = Up;
-		var distance = float.MaxValue;
-		foreach (var hit in Physics.RaycastAll(Top + up * 0.05f, -up, MaxLength + dropAllowed + 0.05f, ~0, QueryTriggerInteraction.Ignore))
+		Vector3 up = Up;
+		float distance = float.MaxValue;
+		int count = Physics.RaycastNonAlloc(Top + up * 0.05f, -up, Hits, MaxLength + dropAllowed + 0.05f, ~0, QueryTriggerInteraction.Ignore);
+		for (int i = 0; i < count; i++)
 		{
-			if (hit.rigidbody == _rb || hit.collider.transform.IsChildOf(_ship.transform) || (hit.rigidbody && hit.rigidbody.GetComponent<PlayerController>())) continue;
+			RaycastHit hit = Hits[i];
+			if (hit.rigidbody == _rb || hit.collider.transform.IsChildOf(_ship.transform) || (hit.rigidbody && hit.rigidbody.GetComponent<PlayerController>()))
+			{
+				continue;
+			}
 			distance = Mathf.Min(distance, hit.distance - 0.05f);
 		}
 
-		if (distance == float.MaxValue) return false;
+		if (distance == float.MaxValue)
+		{
+			return false;
+		}
 		length = Mathf.Clamp(distance - footClearance, sectionLength, MaxLength);
 		return true;
 	}
@@ -246,27 +290,33 @@ public class Ladder : MonoBehaviour
 	private void Build()
 	{
 		_sections = new Transform[sectionCount];
-		for (var k = 0; k < sectionCount; k++)
+		for (int k = 0; k < sectionCount; k++)
 		{
-			var section = new GameObject("Section " + k) { layer = gameObject.layer };
+			GameObject section = new GameObject("Section " + k) { layer = gameObject.layer };
 			section.transform.SetParent(transform, false);
 			_sections[k] = section.transform;
-			var rails = new SpaceElevator.Kit();
-			var rungs = new SpaceElevator.Kit();
-			var tx = 0.035f - 0.004f * k;
-			var tz = 0.03f - 0.003f * k;
-			foreach (var side in new[] { -1f, 1f })
+			SpaceElevator.Kit rails = new SpaceElevator.Kit();
+			SpaceElevator.Kit rungs = new SpaceElevator.Kit();
+			float tx = 0.035f - 0.004f * k;
+			float tz = 0.03f - 0.003f * k;
+			foreach (float side in new[] { -1f, 1f })
 			{
 				rails.Box(new Vector3(side * width / 2, -sectionLength / 2, 0), Vector3.right * tx, Vector3.up * (sectionLength / 2), Vector3.forward * tz);
-				if (k == 0) rails.Box(new Vector3(side * width / 2, -0.06f, 0.08f), Vector3.right * 0.02f, Vector3.up * 0.06f, Vector3.forward * 0.08f);
+				if (k == 0)
+				{
+					rails.Box(new Vector3(side * width / 2, -0.06f, 0.08f), Vector3.right * 0.02f, Vector3.up * 0.06f, Vector3.forward * 0.08f);
+				}
 			}
 
-			if (k == sectionCount - 1) rails.Box(new Vector3(0, -sectionLength - 0.02f, 0), Vector3.right * (width / 2 + 0.06f), Vector3.up * 0.02f, Vector3.forward * 0.04f);
-			var r = 0.02f - 0.0015f * k;
-			for (var j = 0; j < rungsPerSection; j++)
+			if (k == sectionCount - 1)
+			{
+				rails.Box(new Vector3(0, -sectionLength - 0.02f, 0), Vector3.right * (width / 2 + 0.06f), Vector3.up * 0.02f, Vector3.forward * 0.04f);
+			}
+			float r = 0.02f - 0.0015f * k;
+			for (int j = 0; j < rungsPerSection; j++)
 			{
 				// Stowed, the sections' rungs stack tight under one another
-				var along = -(sectionLength / rungsPerSection * (j + 0.5f)) - 0.03f * k;
+				float along = -(sectionLength / rungsPerSection * (j + 0.5f)) - 0.03f * k;
 				rungs.Frustum(new Vector3(-width / 2 + tx, along, 0), new Vector3(width / 2 - tx, along, 0), r, r, 8, Vector3.up, false);
 			}
 
@@ -280,21 +330,21 @@ public class Ladder : MonoBehaviour
 	/// The foot's control panel, on an outrigger off the last section's right rail, facing the climber's side
 	private void BuildPanel(Transform last)
 	{
-		var arm = new SpaceElevator.Kit();
+		SpaceElevator.Kit arm = new SpaceElevator.Kit();
 		arm.Box(new Vector3(width / 2 + 0.09f, -0.4f, 0), Vector3.right * 0.09f, Vector3.up * 0.015f, Vector3.forward * 0.015f);
 		Part(last, "Panel Arm", arm, railMaterial);
-		var panel = new GameObject("Door Panel") { layer = gameObject.layer };
+		GameObject panel = new GameObject("Door Panel") { layer = gameObject.layer };
 		panel.transform.SetParent(last, false);
 		panel.transform.localPosition = new Vector3(width / 2 + 0.19f, -0.4f, 0);
 		panel.transform.localRotation = Quaternion.LookRotation(Vector3.back, Vector3.up);
-		var controls = panel.AddComponent<DoorPanel>();
+		DoorPanel controls = panel.AddComponent<DoorPanel>();
 		controls.plateMaterial = rungMaterial;
 		controls.buttonMaterial = railMaterial;
 	}
 
 	private void Part(Transform parent, string name, SpaceElevator.Kit kit, Material material)
 	{
-		var go = new GameObject(name) { layer = gameObject.layer };
+		GameObject go = new GameObject(name) { layer = gameObject.layer };
 		go.transform.SetParent(parent, false);
 		go.AddComponent<MeshFilter>().sharedMesh = kit.Mesh("Ladder " + name);
 		go.AddComponent<MeshRenderer>().sharedMaterial = material;

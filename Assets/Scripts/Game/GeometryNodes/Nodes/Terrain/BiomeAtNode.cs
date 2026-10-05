@@ -23,14 +23,20 @@ namespace Heliopause.GeometryNodes
 			{
 				var p = c.Geometry?.Positions(c.Domain);
 				var r = new int[c.Count];
-				for (var i = 0; p != null && i < r.Length && i < p.Length; i++) r[i] = (int)LandscapeMap.At(p[i].x, p[i].z);
+				for (var i = 0; p != null && i < r.Length && i < p.Length; i++)
+				{
+					r[i] = (int)LandscapeMap.At(p[i].x, p[i].z);
+				}
 				return r;
 			}));
 			ctx.Set("Is", Field.Of(c =>
 			{
 				var p = c.Geometry?.Positions(c.Domain);
 				var r = new bool[c.Count];
-				for (var i = 0; p != null && i < r.Length && i < p.Length; i++) r[i] = wanted.Contains((int)LandscapeMap.At(p[i].x, p[i].z));
+				for (var i = 0; p != null && i < r.Length && i < p.Length; i++)
+				{
+					r[i] = wanted.Contains((int)LandscapeMap.At(p[i].x, p[i].z));
+				}
 				return r;
 			}));
 		}
@@ -40,7 +46,12 @@ namespace Heliopause.GeometryNodes
 		{
 			var wanted = new HashSet<int>();
 			foreach (var name in biomes.Split(','))
-				if (System.Enum.TryParse<LandscapeMap.Biome>(name.Trim(), true, out var b)) wanted.Add((int)b);
+			{
+				if (System.Enum.TryParse<LandscapeMap.Biome>(name.Trim(), true, out var b))
+				{
+					wanted.Add((int)b);
+				}
+			}
 			return wanted;
 		}
 	}

@@ -28,7 +28,10 @@ namespace GeometryNodes.Editor
 			Assert.AreEqual(Color.red, colours[colours.Length - 1]);
 			// Each copy where its point is: the last cube's centre at the grid's far corner
 			var last = Vector3.zero;
-			for (var i = g.Mesh.PointCount - 8; i < g.Mesh.PointCount; i++) last += g.Mesh.Positions[i] / 8;
+			for (var i = g.Mesh.PointCount - 8; i < g.Mesh.PointCount; i++)
+			{
+				last += g.Mesh.Positions[i] / 8;
+			}
 			Assert.AreEqual(new Vector3(29.5f, 0, 29.5f), last);
 		}
 	}

@@ -21,9 +21,9 @@ public class LODHandler : MonoBehaviour
 	{
 		if (Application.isPlaying)
 		{
-			bodies = FindObjectsOfType<CelestialBody>();
+			bodies = FindObjectsByType<CelestialBody>(FindObjectsSortMode.InstanceID);
 			generators = new CelestialBodyGenerator[bodies.Length];
-			for (var i = 0; i < generators.Length; i++)
+			for (int i = 0; i < generators.Length; i++)
 			{
 				generators[i] = bodies[i].GetComponentInChildren<CelestialBodyGenerator>();
 			}
@@ -42,12 +42,12 @@ public class LODHandler : MonoBehaviour
 
 	private void HandleLODs()
 	{
-		for (var i = 0; i < bodies.Length; i++)
+		for (int i = 0; i < bodies.Length; i++)
 		{
 			if (generators[i] != null)
 			{
-				var screenHeight = CalculateScreenHeight(bodies[i]);
-				var lodIndex = CalculateLODIndex(screenHeight);
+				float screenHeight = CalculateScreenHeight(bodies[i]);
+				int lodIndex = CalculateLODIndex(screenHeight);
 				generators[i].SetLOD(lodIndex);
 			}
 		}
@@ -71,8 +71,8 @@ public class LODHandler : MonoBehaviour
 	{
 		if (debugBody && debug)
 		{
-			var h = CalculateScreenHeight(debugBody);
-			var index = CalculateLODIndex(h);
+			float h = CalculateScreenHeight(debugBody);
+			int index = CalculateLODIndex(h);
 			Debug.Log($"Screen height of {debugBody.name}: {h} (lod = {index})");
 		}
 	}
@@ -85,13 +85,13 @@ public class LODHandler : MonoBehaviour
 			camT = cam.transform;
 		}
 
-		var originalRot = camT.rotation;
-		var bodyCentre = body.transform.position;
+		Quaternion originalRot = camT.rotation;
+		Vector3 bodyCentre = body.transform.position;
 		camT.LookAt(bodyCentre);
 
-		var viewA = cam.WorldToViewportPoint(bodyCentre - camT.up * body.radius);
-		var viewB = cam.WorldToViewportPoint(bodyCentre + camT.up * body.radius);
-		var screenHeight = Mathf.Abs(viewA.y - viewB.y);
+		Vector3 viewA = cam.WorldToViewportPoint(bodyCentre - camT.up * body.radius);
+		Vector3 viewB = cam.WorldToViewportPoint(bodyCentre + camT.up * body.radius);
+		float screenHeight = Mathf.Abs(viewA.y - viewB.y);
 		camT.rotation = originalRot;
 
 		return screenHeight;

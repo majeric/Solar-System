@@ -13,7 +13,10 @@ namespace FairWeather.Generation
 		public static Material Material()
 		{
 			var material = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
-			if (material) return material;
+			if (material)
+			{
+				return material;
+			}
 			material = new Material(Shader.Find("FairWeather/Structure"));
 			AssetDatabase.CreateAsset(material, MaterialPath);
 			return material;
@@ -60,7 +63,10 @@ namespace FairWeather.Generation
 				PrefabUtility.UnloadPrefabContents(root);
 			}
 
-			foreach (var structures in Object.FindObjectsByType<FairWeatherStructures>(FindObjectsSortMode.None)) structures.Build();
+			foreach (var structures in Object.FindObjectsByType<FairWeatherStructures>(FindObjectsSortMode.None))
+			{
+				structures.Build();
+			}
 		}
 	}
 }

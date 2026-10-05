@@ -1,5 +1,3 @@
-using UnityEngine;
-
 namespace GeometryNodes
 {
 	[GeoNode("Geometry/Non-convex Mesh Collider")]

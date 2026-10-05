@@ -43,10 +43,18 @@ namespace GeometryNodes
 		/// Remembers the main thread and how to wake it; called on it before a job starts
 		public static void Capture()
 		{
-			if (_id >= 0 && !IsMain) return;
+			if (_id >= 0 && !IsMain)
+			{
+				return;
+			}
+
 			_id = Thread.CurrentThread.ManagedThreadId;
 			_context = SynchronizationContext.Current;
-			if (_hooked) return;
+			if (_hooked)
+			{
+				return;
+			}
+
 			_hooked = true;
 #if UNITY_EDITOR
 			UnityEditor.EditorApplication.update += Pump;
@@ -60,19 +68,28 @@ namespace GeometryNodes
 		public static void Require()
 		{
 			NodeContext.Current?.TouchWorld();
-			if (!IsMain) throw new MainThreadRequiredException();
+			if (!IsMain)
+			{
+				throw new MainThreadRequiredException();
+			}
 		}
 
 		/// Whether nodes of this type always run on the main thread
 		public static bool NeedsMain(string type)
 		{
-			lock (MainOnly) return MainOnly.Contains(type);
+			lock (MainOnly)
+			{
+				return MainOnly.Contains(type);
+			}
 		}
 
 		/// Notes that nodes of this type call Unity, so later evaluations run them on the main thread at once
 		public static void Learn(string type)
 		{
-			lock (MainOnly) MainOnly.Add(type);
+			lock (MainOnly)
+			{
+				MainOnly.Add(type);
+			}
 		}
 
 		/// Unity's refusal to look at a destroyed or reloaded object off the main thread (after an Undo, say): run there this
@@ -80,7 +97,13 @@ namespace GeometryNodes
 		public static bool IsStaleObject(Exception e)
 		{
 			for (; e != null; e = e.InnerException)
-				if (e is System.InvalidOperationException && e.Message.Contains("main thread")) return true;
+			{
+				if (e is InvalidOperationException && e.Message.Contains("main thread"))
+				{
+					return true;
+				}
+			}
+
 			return false;
 		}
 
@@ -89,12 +112,23 @@ namespace GeometryNodes
 		{
 			for (; e != null; e = e.InnerException)
 			{
-				if (e is MainThreadRequiredException) return true;
-				if (e is UnityException && e.Message.Contains("main thread")) return true;
+				if (e is MainThreadRequiredException)
+				{
+					return true;
+				}
+
+				if (e is UnityException && e.Message.Contains("main thread"))
+				{
+					return true;
+				}
+
 				// Comparing a destroyed or reloaded Unity object with null off the main thread (after an Undo, a node's
 				// mesh or prefab is one for a moment) throws this instead: "EnsureRunningOnMainThread can only be called
 				// from the main thread". Missed here, it showed on the node as an error (Majeric, 2026-10-04)
-				if (e is System.InvalidOperationException && e.Message.Contains("main thread")) return true;
+				if (e is InvalidOperationException && e.Message.Contains("main thread"))
+				{
+					return true;
+				}
 			}
 
 			return false;
@@ -111,28 +145,51 @@ namespace GeometryNodes
 			}
 
 			var item = new Item { Action = action, Done = new ManualResetEventSlim() };
-			lock (Queue) Queue.Enqueue(item);
+			lock (Queue)
+			{
+				Queue.Enqueue(item);
+			}
+
 			Wake();
 			while (!item.Done.Wait(20))
 			{
-				if (!cancel.IsCancellationRequested) continue;
+				if (!cancel.IsCancellationRequested)
+				{
+					continue;
+				}
+
 				lock (Queue)
 				{
-					if (item.Started) continue;
+					if (item.Started)
+					{
+						continue;
+					}
+
 					item.Abandoned = true;
 				}
 
 				throw new OperationCanceledException(cancel);
 			}
 
-			if (item.Error != null) ExceptionDispatchInfo.Capture(item.Error).Throw();
+			if (item.Error != null)
+			{
+				ExceptionDispatchInfo.Capture(item.Error).Throw();
+			}
 		}
 
 		/// Queues action for the main thread without waiting
 		public static void Post(Action action)
 		{
-			if (action == null) return;
-			lock (Queue) Queue.Enqueue(new Item { Action = action });
+			if (action == null)
+			{
+				return;
+			}
+
+			lock (Queue)
+			{
+				Queue.Enqueue(new Item { Action = action });
+			}
+
 			Wake();
 		}
 
@@ -151,15 +208,27 @@ namespace GeometryNodes
 		/// Runs what workers have queued for the main thread; anywhere else it does nothing
 		public static void Pump()
 		{
-			if (_id < 0 || !IsMain) return;
+			if (_id < 0 || !IsMain)
+			{
+				return;
+			}
+
 			while (true)
 			{
 				Item item;
 				lock (Queue)
 				{
-					if (Queue.Count == 0) return;
+					if (Queue.Count == 0)
+					{
+						return;
+					}
+
 					item = Queue.Dequeue();
-					if (item.Abandoned) continue;
+					if (item.Abandoned)
+					{
+						continue;
+					}
+
 					item.Started = true;
 				}
 
@@ -170,7 +239,10 @@ namespace GeometryNodes
 				catch (Exception e)
 				{
 					item.Error = e;
-					if (item.Done == null) Debug.LogException(e);
+					if (item.Done == null)
+					{
+						Debug.LogException(e);
+					}
 				}
 
 				item.Done?.Set();

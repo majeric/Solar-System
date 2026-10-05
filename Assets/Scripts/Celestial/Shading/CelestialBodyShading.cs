@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using UnityEngine;
 
 /*
 	Responsible for the shading of a celestial body.
@@ -7,12 +8,19 @@
 
 public abstract class CelestialBodyShading : ScriptableObject
 {
+	private static readonly int IceColourId = Shader.PropertyToID("_IceColour");
+	private static readonly int IceLatitudeId = Shader.PropertyToID("_IceLatitude");
+	private static readonly int PolarIceId = Shader.PropertyToID("_PolarIce");
+	private static readonly int SnowLineId = Shader.PropertyToID("_SnowLine");
+	private static readonly int NumVerticesId = Shader.PropertyToID("numVertices");
+	private static readonly int VerticesId = Shader.PropertyToID("vertices");
+
 	public event System.Action OnSettingChanged;
 
 	public bool randomize;
 	public int seed;
 
-	public Material terrainMaterial = null;
+	public Material terrainMaterial;
 	public bool hasAtmosphere;
 	public AtmosphereSettings atmosphereSettings;
 	[Tooltip("Optional aurora around the magnetic poles (needs the atmosphere)")]
@@ -36,10 +44,10 @@ public abstract class CelestialBodyShading : ScriptableObject
 	/// Polar ice on a terrain or ocean material (see PolarIce.cginc)
 	public void SetPolarIceProperties(Material material)
 	{
-		material.SetFloat("_PolarIce", polarIce ? 1 : 0);
-		material.SetFloat("_IceLatitude", Mathf.Sin(iceLatitude * Mathf.Deg2Rad));
-		material.SetFloat("_SnowLine", snowLine);
-		material.SetColor("_IceColour", iceColour);
+		material.SetFloat(PolarIceId, polarIce ? 1 : 0);
+		material.SetFloat(IceLatitudeId, Mathf.Sin(iceLatitude * Mathf.Deg2Rad));
+		material.SetFloat(SnowLineId, snowLine);
+		material.SetColor(IceColourId, iceColour);
 	}
 
 	/// The enabled cloud layers, first layer first (it also sets the lighting shared by all of them)
@@ -47,7 +55,7 @@ public abstract class CelestialBodyShading : ScriptableObject
 	{
 		get
 		{
-			var layers = new System.Collections.Generic.List<CloudSettings>();
+			List<CloudSettings> layers = new List<CloudSettings>();
 			if (cloudSettings && cloudSettings.enabled)
 			{
 				layers.Add(cloudSettings);
@@ -55,7 +63,7 @@ public abstract class CelestialBodyShading : ScriptableObject
 
 			if (extraCloudLayers != null)
 			{
-				foreach (var layer in extraCloudLayers)
+				foreach (CloudSettings layer in extraCloudLayers)
 				{
 					if (layer && layer.enabled && layers.Count < 4)
 					{
@@ -84,16 +92,16 @@ public abstract class CelestialBodyShading : ScriptableObject
 	// Generate Vector4[] of shading data. This is stored in mesh uvs and used to help shade the body
 	public Vector4[] GenerateShadingData(ComputeBuffer vertexBuffer)
 	{
-		var numVertices = vertexBuffer.count;
-		var shadingData = new Vector4[numVertices];
+		int numVertices = vertexBuffer.count;
+		Vector4[] shadingData = new Vector4[numVertices];
 
 		if (shadingDataCompute)
 		{
 			// Set data
 			SetShadingDataComputeProperties();
 
-			shadingDataCompute.SetInt("numVertices", numVertices);
-			shadingDataCompute.SetBuffer(0, "vertices", vertexBuffer);
+			shadingDataCompute.SetInt(NumVerticesId, numVertices);
+			shadingDataCompute.SetBuffer(0, VerticesId, vertexBuffer);
 			ComputeHelper.CreateAndSetBuffer<Vector4>(ref shadingBuffer, numVertices, shadingDataCompute, "shadingData");
 
 			// Run
@@ -150,10 +158,10 @@ public abstract class CelestialBodyShading : ScriptableObject
 		texture.wrapMode = TextureWrapMode.Clamp;
 		texture.filterMode = filterMode;
 
-		var cols = new Color[width];
-		for (var i = 0; i < cols.Length; i++)
+		Color[] cols = new Color[width];
+		for (int i = 0; i < cols.Length; i++)
 		{
-			var t = i / (cols.Length - 1f);
+			float t = i / (cols.Length - 1f);
 			cols[i] = gradient.Evaluate(t);
 		}
 

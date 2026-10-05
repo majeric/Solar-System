@@ -79,7 +79,10 @@ namespace GeometryNodes.Editor
 			const string prefabPath = folder + "/Cubes.prefab";
 			try
 			{
-				if (!UnityEditor.AssetDatabase.IsValidFolder(folder)) UnityEditor.AssetDatabase.CreateFolder("Assets/GeometryNodes", "BakeTest");
+				if (!UnityEditor.AssetDatabase.IsValidFolder(folder))
+				{
+					UnityEditor.AssetDatabase.CreateFolder("Assets/GeometryNodes", "BakeTest");
+				}
 				var graph = ScriptableObject.CreateInstance<GeometryGraph>();
 				UnityEditor.AssetDatabase.CreateAsset(graph, folder + "/Cubes Graph.asset");
 				CubesOnAGrid(new GraphBuilder(graph));

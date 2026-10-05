@@ -38,7 +38,10 @@ namespace GeometryNodes.Editor
 					var feet = 0;
 					foreach (var p in m.Positions)
 					{
-						if (p.y > 0.03f) continue;
+						if (p.y > 0.03f)
+						{
+							continue;
+						}
 						foot += p;
 						feet++;
 					}
@@ -49,7 +52,10 @@ namespace GeometryNodes.Editor
 					var colours = m.FaceAttrs.Get("color")?.Colors();
 					Assert.IsNotNull(colours, species + ": no colours");
 					Assert.AreEqual(m.FaceCount, colours.Length);
-					for (var f = 0; f < m.FaceCount; f++) Assert.IsFalse(float.IsNaN(m.FaceNormal(f).x), $"{species} {seed}: degenerate face {f}");
+					for (var f = 0; f < m.FaceCount; f++)
+					{
+						Assert.IsFalse(float.IsNaN(m.FaceNormal(f).x), $"{species} {seed}: degenerate face {f}");
+					}
 				}
 			}
 		}
@@ -64,7 +70,10 @@ namespace GeometryNodes.Editor
 				var b = TreeFromGraph(species, 3);
 				Assert.AreEqual(a.Positions, again.Positions, species + ": not repeatable");
 				var differs = a.PointCount != b.PointCount;
-				for (var i = 0; !differs && i < a.PointCount; i++) differs = (a.Positions[i] - b.Positions[i]).sqrMagnitude > 1e-6f;
+				for (var i = 0; !differs && i < a.PointCount; i++)
+				{
+					differs = (a.Positions[i] - b.Positions[i]).sqrMagnitude > 1e-6f;
+				}
 				Assert.IsTrue(differs, species + ": seeds 2 and 3 grew the same tree");
 			}
 		}
@@ -104,7 +113,10 @@ namespace GeometryNodes.Editor
 			var shades = umbrella.FaceAttrs.Get("color").Colors();
 			for (var f = 0; f < umbrella.FaceCount; f++)
 			{
-				if (shades[f].g > shades[f].r * 1.15f) Assert.Greater(umbrella.FaceCentre(f).y, 0.6f, "a leaf low on the umbrella pine's trunk");
+				if (shades[f].g > shades[f].r * 1.15f)
+				{
+					Assert.Greater(umbrella.FaceCentre(f).y, 0.6f, "a leaf low on the umbrella pine's trunk");
+				}
 			}
 
 			// The oak shows its trunk: no leaves below a quarter of its height
@@ -113,7 +125,10 @@ namespace GeometryNodes.Editor
 			for (var f = 0; f < oak.FaceCount; f++)
 			{
 				var c = colours[f];
-				if (c.g > c.r * 1.15f) Assert.Greater(oak.FaceCentre(f).y, 0.25f, "a leaf face low on the oak's trunk");
+				if (c.g > c.r * 1.15f)
+				{
+					Assert.Greater(oak.FaceCentre(f).y, 0.25f, "a leaf face low on the oak's trunk");
+				}
 			}
 		}
 
@@ -126,8 +141,14 @@ namespace GeometryNodes.Editor
 			int reds = 0, browns = 0;
 			foreach (var c in colours)
 			{
-				if (c.r > c.g * 2) reds++;
-				else if (c.r > c.g && c.g > c.b) browns++;
+				if (c.r > c.g * 2)
+				{
+					reds++;
+				}
+				else if (c.r > c.g && c.g > c.b)
+				{
+					browns++;
+				}
 			}
 
 			Assert.Greater(reds, colours.Length / 2, "autumn leaves");
@@ -141,7 +162,10 @@ namespace GeometryNodes.Editor
 			foreach (var c in m.FaceAttrs.Get("color").Colors())
 			{
 				var k = c.g / Mathf.Max(hue.g, 1e-4f);
-				if (Mathf.Abs(c.r - hue.r * k) < 0.01f && Mathf.Abs(c.b - hue.b * k) < 0.01f) n++;
+				if (Mathf.Abs(c.r - hue.r * k) < 0.01f && Mathf.Abs(c.b - hue.b * k) < 0.01f)
+				{
+					n++;
+				}
 			}
 
 			return n;
@@ -180,7 +204,13 @@ namespace GeometryNodes.Editor
 				Assert.That(fruit / 20, Is.InRange(5, 25), $"seed {seed}: fruit count");
 				crops.Add(fruit / 20);
 				var green = 0;
-				foreach (var c in m.FaceAttrs.Get("color").Colors()) if (c.g > c.r * 1.2f && c.g > c.b * 1.5f) green++;
+				foreach (var c in m.FaceAttrs.Get("color").Colors())
+				{
+					if (c.g > c.r * 1.2f && c.g > c.b * 1.5f)
+					{
+						green++;
+					}
+				}
 				Assert.Greater(green, 500, $"seed {seed}: the leaves keep their green");
 			}
 
@@ -227,7 +257,13 @@ namespace GeometryNodes.Editor
 			}).Geometry.Mesh;
 			Assert.AreEqual(5 * 2 * 2, frond.FaceCount, "a leaflet each side of each step, both faces drawn");
 			var up = 0;
-			for (var f = 0; f < frond.FaceCount; f++) if (frond.FaceNormal(f).y > 0) up++;
+			for (var f = 0; f < frond.FaceCount; f++)
+			{
+				if (frond.FaceNormal(f).y > 0)
+				{
+					up++;
+				}
+			}
 			Assert.AreEqual(frond.FaceCount / 2, up, "half face up, half face down");
 		}
 
@@ -239,7 +275,13 @@ namespace GeometryNodes.Editor
 			var m = graph.Evaluate(new Dictionary<string, object> { ["Seed"] = 1, ["Blossom Colour"] = blue }).Geometry.Mesh;
 			Assert.Greater(FacesOfHue(m, blue), m.FaceCount / 3, "blossom covers the crown");
 			var green = 0;
-			foreach (var c in m.FaceAttrs.Get("color").Colors()) if (c.g > c.r * 1.2f && c.g > c.b * 1.5f) green++;
+			foreach (var c in m.FaceAttrs.Get("color").Colors())
+			{
+				if (c.g > c.r * 1.2f && c.g > c.b * 1.5f)
+				{
+					green++;
+				}
+			}
 			Assert.Greater(green, 20, "some green leaves show through");
 		}
 

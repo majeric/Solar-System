@@ -24,7 +24,10 @@ public static class SteamSession
 	/// Starts Steam if it hasn't been tried yet; true when it's running
 	public static bool Start()
 	{
-		if (Ready || _tried) return Ready;
+		if (Ready || _tried)
+		{
+			return Ready;
+		}
 		_tried = true;
 		try
 		{
@@ -49,12 +52,18 @@ public static class SteamSession
 	/// Each frame, so Steam's callbacks (lobbies, invites, names) arrive
 	public static void Tick()
 	{
-		if (Ready) SteamAPI.RunCallbacks();
+		if (Ready)
+		{
+			SteamAPI.RunCallbacks();
+		}
 	}
 
 	public static void Stop()
 	{
-		if (Ready) SteamAPI.Shutdown();
+		if (Ready)
+		{
+			SteamAPI.Shutdown();
+		}
 		Ready = false;
 		_tried = false;
 	}

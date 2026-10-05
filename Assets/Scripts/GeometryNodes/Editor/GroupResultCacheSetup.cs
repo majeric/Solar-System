@@ -26,15 +26,27 @@ namespace GeometryNodes.Editor
 
 		private static Object Resolve(string token)
 		{
-			if (Found.TryGetValue(token, out var known) && known != null) return known;
+			if (Found.TryGetValue(token, out var known) && known != null)
+			{
+				return known;
+			}
 			var colon = token.IndexOf(':');
-			if (colon < 0) return null;
+			if (colon < 0)
+			{
+				return null;
+			}
 			var path = AssetDatabase.GUIDToAssetPath(token.Substring(0, colon));
-			if (string.IsNullOrEmpty(path)) return null;
+			if (string.IsNullOrEmpty(path))
+			{
+				return null;
+			}
 			foreach (var o in AssetDatabase.LoadAllAssetsAtPath(path))
 			{
 				var t = Token(o);
-				if (t != null) Found[t] = o;
+				if (t != null)
+				{
+					Found[t] = o;
+				}
 			}
 
 			return Found.TryGetValue(token, out var found) ? found : null;
@@ -43,7 +55,10 @@ namespace GeometryNodes.Editor
 		[MenuItem("Tools/Geometry Nodes/Clear Kept Group Results")]
 		public static void Clear()
 		{
-			if (Directory.Exists(GroupResultCache.Folder)) Directory.Delete(GroupResultCache.Folder, true);
+			if (Directory.Exists(GroupResultCache.Folder))
+			{
+				Directory.Delete(GroupResultCache.Folder, true);
+			}
 			Debug.Log("Cleared " + GroupResultCache.Folder);
 		}
 	}

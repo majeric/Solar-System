@@ -14,7 +14,13 @@ namespace GeometryNodes
 		{
 			var c = ctx.GeometryRead("Curve").Curves;
 			var total = 0f;
-			if (c != null) for (var s = 0; s < c.SplineCount; s++) total += c.Length(s);
+			if (c != null)
+			{
+				for (var s = 0; s < c.SplineCount; s++)
+				{
+					total += c.Length(s);
+				}
+			}
 			ctx.Set("Length", total);
 		}
 	}

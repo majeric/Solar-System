@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
@@ -38,9 +37,15 @@ public class IrisDoor : MonoBehaviour
 
 	private void Awake()
 	{
-		if (pivots == null || pivots.Length == 0) pivots = GetComponentsInParent<Transform>(true).SelectMany(t => t.GetComponentsInChildren<Transform>(true)).Where(t => t.name.StartsWith("IrisPivot_")).Distinct().OrderBy(t => t.name).ToArray();
+		if (pivots == null || pivots.Length == 0)
+		{
+			pivots = GetComponentsInParent<Transform>(true).SelectMany(t => t.GetComponentsInChildren<Transform>(true)).Where(t => t.name.StartsWith("IrisPivot_")).Distinct().OrderBy(t => t.name).ToArray();
+		}
 		_closed = pivots.Select(p => p.localRotation).ToArray();
-		if (!blocker) blocker = GetComponentInParent<Rigidbody>().GetComponentsInChildren<Collider>(true).FirstOrDefault(c => c.name == "COL_Door");
+		if (!blocker)
+		{
+			blocker = GetComponentInParent<Rigidbody>().GetComponentsInChildren<Collider>(true).FirstOrDefault(c => c.name == "COL_Door");
+		}
 
 		// The blades pivot about the door's normal, the pivot empty's own Y in the model (Blender's Y, the ship's
 		// aft). Which way round the swing opens depends on how the model's handedness came through the import, so it
@@ -48,11 +53,11 @@ public class IrisDoor : MonoBehaviour
 		// (The graph's door opens its blades itself.)
 		if (!graph && pivots.Length > 0)
 		{
-			var best = float.MinValue;
-			foreach (var sign in new[] { 1f, -1f })
+			float best = float.MinValue;
+			foreach (float sign in new[] { 1f, -1f })
 			{
 				pivots[0].localRotation = _closed[0] * Quaternion.AngleAxis(sign * openAngle, _axis);
-				var clearance = Clearance(pivots[0]);
+				float clearance = Clearance(pivots[0]);
 				if (clearance > best)
 				{
 					best = clearance;
@@ -67,13 +72,16 @@ public class IrisDoor : MonoBehaviour
 	/// The blade's nearest vertex to the door's axis (the line through the centre along the ship's length)
 	private float Clearance(Transform pivot)
 	{
-		var filter = pivot.GetComponentInChildren<MeshFilter>();
-		if (!filter || !filter.sharedMesh) return 0;
-		var axis = transform.forward;   // the door object is placed in the ship's frame; its forward is the ship's
-		var nearest = float.MaxValue;
-		foreach (var v in filter.sharedMesh.vertices)
+		MeshFilter filter = pivot.GetComponentInChildren<MeshFilter>();
+		if (!filter || !filter.sharedMesh)
 		{
-			var world = filter.transform.TransformPoint(v);
+			return 0;
+		}
+		Vector3 axis = transform.forward;   // the door object is placed in the ship's frame; its forward is the ship's
+		float nearest = float.MaxValue;
+		foreach (Vector3 v in filter.sharedMesh.vertices)
+		{
+			Vector3 world = filter.transform.TransformPoint(v);
 			nearest = Mathf.Min(nearest, Vector3.ProjectOnPlane(world - Centre, axis).magnitude);
 		}
 
@@ -82,16 +90,27 @@ public class IrisDoor : MonoBehaviour
 
 	private void Update()
 	{
-		var target = Open ? 1 : 0;
-		if (Mathf.Approximately(_fraction, target) && blocker && blocker.enabled == _fraction < 0.5f) return;
+		int target = Open ? 1 : 0;
+		if (Mathf.Approximately(_fraction, target) && blocker && blocker.enabled == _fraction < 0.5f)
+		{
+			return;
+		}
 		_fraction = Mathf.MoveTowards(_fraction, target, Time.deltaTime / Mathf.Max(0.01f, openTime));
-		if (graph) graph.SetLive("Iris Open", _fraction);
+		if (graph)
+		{
+			graph.SetLive("Iris Open", _fraction);
+		}
 		else
 		{
-			for (var i = 0; i < pivots.Length; i++)
+			for (int i = 0; i < pivots.Length; i++)
+			{
 				pivots[i].localRotation = _closed[i] * Quaternion.AngleAxis(_sign * openAngle * _fraction, _axis);
+			}
 		}
 
-		if (blocker) blocker.enabled = _fraction < 0.5f;
+		if (blocker)
+		{
+			blocker.enabled = _fraction < 0.5f;
+		}
 	}
 }

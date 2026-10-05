@@ -8,6 +8,14 @@ using UnityEngine;
 [RequireComponent(typeof(Camera))]
 public class SunInterior : MonoBehaviour
 {
+	private static readonly int BrightnessId = Shader.PropertyToID("brightness");
+	private static readonly int ChurnId = Shader.PropertyToID("churn");
+	private static readonly int DeepColourId = Shader.PropertyToID("deepColour");
+	private static readonly int SunCentreId = Shader.PropertyToID("sunCentre");
+	private static readonly int SunRadiusId = Shader.PropertyToID("sunRadius");
+	private static readonly int SurfaceColourId = Shader.PropertyToID("surfaceColour");
+	private static readonly int VisibilityId = Shader.PropertyToID("visibility");
+
 	[Tooltip("Metres of gas through which the view fades into the glow")]
 	public float visibility = 3000;
 	public Color deepColour = new(1f, 0.78f, 0.42f);
@@ -24,23 +32,30 @@ public class SunInterior : MonoBehaviour
 	private Material _material;
 	private CelestialBody _sun;
 	private CelestialBody _inside;   // the star the camera is in this frame, if any
-	private Camera _camera;
 
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 	private static void Install()
 	{
-		var main = Camera.main;
-		if (main && !main.GetComponent<SunInterior>() && FindFirstObjectByType<NBodySimulation>()) main.gameObject.AddComponent<SunInterior>();
+		Camera main = Camera.main;
+		if (main && !main.GetComponent<SunInterior>() && FindFirstObjectByType<NBodySimulation>())
+		{
+			main.gameObject.AddComponent<SunInterior>();
+		}
 	}
 
 	private void Start()
 	{
-		_camera = GetComponent<Camera>();
-		var shader = Shader.Find("Hidden/SunInterior");
-		if (shader) _material = new Material(shader) { hideFlags = HideFlags.DontSave };
-		foreach (var body in NBodySimulation.Bodies)
+		Shader shader = Shader.Find("Hidden/SunInterior");
+		if (shader)
 		{
-			if (body.bodyType == CelestialBody.BodyType.Sun) _sun = body;
+			_material = new Material(shader) { hideFlags = HideFlags.DontSave };
+		}
+		foreach (CelestialBody body in NBodySimulation.Bodies)
+		{
+			if (body.bodyType == CelestialBody.BodyType.Sun)
+			{
+				_sun = body;
+			}
 		}
 	}
 
@@ -51,10 +66,16 @@ public class SunInterior : MonoBehaviour
 	{
 		// Ember joins the simulation after this starts, so look through the bodies each frame (there are only a dozen)
 		_inside = null;
-		foreach (var body in NBodySimulation.Bodies)
+		foreach (CelestialBody body in NBodySimulation.Bodies)
 		{
-			if (body.bodyType != CelestialBody.BodyType.Sun && body.bodyType != CelestialBody.BodyType.Star) continue;
-			if ((transform.position - body.Position).magnitude < body.radius * 1.01f) _inside = body;
+			if (body.bodyType != CelestialBody.BodyType.Sun && body.bodyType != CelestialBody.BodyType.Star)
+			{
+				continue;
+			}
+			if ((transform.position - body.Position).magnitude < body.radius * 1.01f)
+			{
+				_inside = body;
+			}
 		}
 	}
 
@@ -66,19 +87,22 @@ public class SunInterior : MonoBehaviour
 			return;
 		}
 
-		var dwarf = _inside != _sun;
-		_material.SetVector("sunCentre", _inside.Position);
-		_material.SetFloat("sunRadius", _inside.radius);
-		_material.SetFloat("visibility", visibility);
-		_material.SetColor("deepColour", dwarf ? dwarfDeepColour : deepColour);
-		_material.SetColor("surfaceColour", dwarf ? dwarfSurfaceColour : surfaceColour);
-		_material.SetFloat("brightness", dwarf ? dwarfBrightness : brightness);
-		_material.SetFloat("churn", churn);
+		bool dwarf = _inside != _sun;
+		_material.SetVector(SunCentreId, _inside.Position);
+		_material.SetFloat(SunRadiusId, _inside.radius);
+		_material.SetFloat(VisibilityId, visibility);
+		_material.SetColor(DeepColourId, dwarf ? dwarfDeepColour : deepColour);
+		_material.SetColor(SurfaceColourId, dwarf ? dwarfSurfaceColour : surfaceColour);
+		_material.SetFloat(BrightnessId, dwarf ? dwarfBrightness : brightness);
+		_material.SetFloat(ChurnId, churn);
 		Graphics.Blit(source, destination, _material);
 	}
 
 	private void OnDestroy()
 	{
-		if (_material) Destroy(_material);
+		if (_material)
+		{
+			Destroy(_material);
+		}
 	}
 }

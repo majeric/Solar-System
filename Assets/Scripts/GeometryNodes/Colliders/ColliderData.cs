@@ -25,19 +25,28 @@ namespace GeometryNodes
 			target.transform.localPosition = Transform.GetColumn(3);
 			var scale = Transform.lossyScale;
 			// Keep reflections when decomposing a TRS matrix for Unity's transform.
-			if (Transform.determinant < 0) scale.x = -scale.x;
+			if (Transform.determinant < 0)
+			{
+				scale.x = -scale.x;
+			}
 			var forward = (Vector3)Transform.GetColumn(2);
 			var up = (Vector3)Transform.GetColumn(1);
 			target.transform.localRotation = forward.sqrMagnitude > 0 && up.sqrMagnitude > 0
 				? Quaternion.LookRotation(forward, up) : Quaternion.identity;
 			target.transform.localScale = scale;
-			if (!string.IsNullOrEmpty(Name)) target.name = Name;
+			if (!string.IsNullOrEmpty(Name))
+			{
+				target.name = Name;
+			}
 			var collider = target.AddComponent<TCollider>();
 			Configure(collider);
 			if (Trigger)
 			{
 				// Unity only lets convex mesh colliders be triggers
-				if (collider is MeshCollider mesh) mesh.convex = true;
+				if (collider is MeshCollider mesh)
+				{
+					mesh.convex = true;
+				}
 				collider.isTrigger = true;
 			}
 

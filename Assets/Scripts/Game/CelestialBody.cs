@@ -1,5 +1,4 @@
-﻿using System;
-using UnityEngine;
+﻿using UnityEngine;
 
 [ExecuteInEditMode]
 [RequireComponent(typeof(Rigidbody))]
@@ -104,7 +103,7 @@ public class CelestialBody : GravityObject
 	/// After stepping on rails: the rigidbody (and what's drawn) goes straight to the simulation's position
 	public void PlaceOnRails()
 	{
-		var p = SimPosition.ToVector3();
+		Vector3 p = SimPosition.ToVector3();
 		_rb.position = p;
 		transform.position = p;
 	}

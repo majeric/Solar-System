@@ -32,8 +32,8 @@ public class Flashlight : MonoBehaviour
 
 	private void Start()
 	{
-		var cam = GetComponent<PlayerController>().Camera;
-		var holder = new GameObject("Flashlight");
+		Camera cam = GetComponent<PlayerController>().Camera;
+		GameObject holder = new GameObject("Flashlight");
 		holder.transform.SetParent(cam.transform, false);
 		// Slightly below and to the side of the eyes, like a helmet lamp, so shadows are visible
 		holder.transform.localPosition = new Vector3(0.15f, -0.1f, 0);

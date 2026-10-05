@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 
 namespace GeometryNodes
@@ -23,7 +22,10 @@ namespace GeometryNodes
 			var vec = ctx.Field("Vector");
 			ctx.Set("Rotation", Field.MapVec(rot, vec, (r, v) =>
 			{
-				if (v.sqrMagnitude < 1e-12f) return r;
+				if (v.sqrMagnitude < 1e-12f)
+				{
+					return r;
+				}
 				return (Quaternion.FromToRotation(axis, v.normalized) * Quaternion.Euler(r)).eulerAngles;
 			}));
 		}

@@ -108,15 +108,15 @@ public class ElevatorCar : MonoBehaviour, IRotatingFrame
 	public void SendFromNetwork() => Send(false);
 
 	/// A car set off from a panel here (multiplayer passes it on: CrewWorld)
-	public static event System.Action<ElevatorCar> Sent;
+	public static event Action<ElevatorCar> Sent;
 
 	/// The car's path in the hierarchy: the same on every machine, which build it alike
 	public string Key
 	{
 		get
 		{
-			var t = transform;
-			var path = t.name;
+			Transform t = transform;
+			string path = t.name;
 			while (t.parent) { t = t.parent; path = t.name + "/" + path; }
 			return path;
 		}
@@ -124,22 +124,31 @@ public class ElevatorCar : MonoBehaviour, IRotatingFrame
 
 	private void Send(bool here)
 	{
-		if (Now != Phase.Waiting) return;
+		if (Now != Phase.Waiting)
+		{
+			return;
+		}
 		Now = Phase.Closing;
 		_departAt = Time.fixedTime + DepartDelay;
-		if (here) Sent?.Invoke(this);
+		if (here)
+		{
+			Sent?.Invoke(this);
+		}
 	}
 
 	/// A call panel at a stop: come to it, if waiting at the other one
 	public void Call(int stop)
 	{
-		if (Now == Phase.Waiting && Stop != stop) Send();
+		if (Now == Phase.Waiting && Stop != stop)
+		{
+			Send();
+		}
 	}
 
 	/// What a panel says (stop -1 for the ride panel inside the car)
 	public string PanelMessage(int stop, bool justPressed = false)
 	{
-		var where = Stop == 0 ? "the station at the top" : "the base";
+		string where = Stop == 0 ? "the station at the top" : "the base";
 		if (stop < 0)
 		{
 			return Now switch
@@ -150,13 +159,19 @@ public class ElevatorCar : MonoBehaviour, IRotatingFrame
 			};
 		}
 
-		if (Now == Phase.Waiting) return Stop == stop ? "The car is here" : "Press F to call the car";
+		if (Now == Phase.Waiting)
+		{
+			return Stop == stop ? "The car is here" : "Press F to call the car";
+		}
 		return Now == Phase.Closing && Stop != stop || Now == Phase.Riding && Stop == stop ? "The car is on its way" : "The car is on its way to the other end";
 	}
 
 	private void FixedUpdate()
 	{
-		if (!_planet || _frame == null || _profile == null) return;
+		if (!_planet || _frame == null || _profile == null)
+		{
+			return;
+		}
 		Advance(Time.fixedTime + Time.fixedDeltaTime);
 		Place(!_placed);
 		ShowDoors();
@@ -165,7 +180,7 @@ public class ElevatorCar : MonoBehaviour, IRotatingFrame
 	/// Runs the timetable on to a time: waiting, shutting the doors, riding
 	private void Advance(float time)
 	{
-		var dt = Time.fixedDeltaTime;
+		float dt = Time.fixedDeltaTime;
 		switch (Now)
 		{
 			case Phase.Waiting:
@@ -174,7 +189,10 @@ public class ElevatorCar : MonoBehaviour, IRotatingFrame
 				_door = Mathf.MoveTowards(_door, 1, dt / DoorTime);
 				break;
 			case Phase.Closing:
-				if (time >= _departAt - 2) _door = Mathf.MoveTowards(_door, 0, dt / DoorTime);
+				if (time >= _departAt - 2)
+				{
+					_door = Mathf.MoveTowards(_door, 0, dt / DoorTime);
+				}
 				if (time >= _departAt)
 				{
 					_door = 0;
@@ -185,7 +203,7 @@ public class ElevatorCar : MonoBehaviour, IRotatingFrame
 
 				break;
 			case Phase.Riding:
-				var t = time - _setOff;
+				float t = time - _setOff;
 				if (t >= _profile.Duration)
 				{
 					Now = Phase.Waiting;
@@ -198,7 +216,7 @@ public class ElevatorCar : MonoBehaviour, IRotatingFrame
 				}
 				else
 				{
-					_profile.Evaluate(_profile.Duration - t, out _s, out var u);
+					_profile.Evaluate(_profile.Duration - t, out _s, out float u);
 					_u = -u;
 				}
 
@@ -211,16 +229,16 @@ public class ElevatorCar : MonoBehaviour, IRotatingFrame
 	/// and the n-body step move it after this runs; see Ship's parking, which aims the same way.)
 	private void Place(bool teleport)
 	{
-		var dt = Time.fixedDeltaTime;
-		var w = _frame.AngularVelocity;
-		var turn = w.sqrMagnitude > 0 ? Quaternion.AngleAxis(w.magnitude * Mathf.Rad2Deg * dt, w) : Quaternion.identity;
-		var planetRotation = turn * _frame.PhysicsRotation;
-		var planetPosition = _planet.Position + _planet.Velocity * dt;
-		var position = planetPosition + planetRotation * (_radial * (_bottom + _s) + _offset);
-		var rotation = planetRotation * _localRotation;
+		float dt = Time.fixedDeltaTime;
+		Vector3 w = _frame.AngularVelocity;
+		Quaternion turn = w.sqrMagnitude > 0 ? Quaternion.AngleAxis(w.magnitude * Mathf.Rad2Deg * dt, w) : Quaternion.identity;
+		Quaternion planetRotation = turn * _frame.PhysicsRotation;
+		Vector3 planetPosition = _planet.Position + _planet.Velocity * dt;
+		Vector3 position = planetPosition + planetRotation * (_radial * (_bottom + _s) + _offset);
+		Quaternion rotation = planetRotation * _localRotation;
 
 		// A jump much bigger than a step's travel is a teleport (a floating-origin shift moves the car with everything)
-		var reach = (_planet.Velocity.magnitude + w.magnitude * (_bottom + _profile.Length) + Mathf.Abs(_u)) * dt * 3 + 50;
+		float reach = (_planet.Velocity.magnitude + w.magnitude * (_bottom + _profile.Length) + Mathf.Abs(_u)) * dt * 3 + 50;
 		if (teleport || (Body.position - position).magnitude > reach)
 		{
 			Body.position = position;
@@ -242,11 +260,20 @@ public class ElevatorCar : MonoBehaviour, IRotatingFrame
 	/// The car's door and its platform doors: open only while waiting at a stop
 	private void ShowDoors()
 	{
-		var shut = _door < 0.5f || Now == Phase.Riding;
-		if (_doorCollider && _doorCollider.enabled != shut) _doorCollider.enabled = shut;
-		if (_doorLeaf) _doorLeaf.localPosition = Vector3.right * Door * _door;
-		if (_platformDoors == null) return;
-		for (var stop = 0; stop < _platformDoors.Length; stop++)
+		bool shut = _door < 0.5f || Now == Phase.Riding;
+		if (_doorCollider && _doorCollider.enabled != shut)
+		{
+			_doorCollider.enabled = shut;
+		}
+		if (_doorLeaf)
+		{
+			_doorLeaf.localPosition = Vector3.right * Door * _door;
+		}
+		if (_platformDoors == null)
+		{
+			return;
+		}
+		for (int stop = 0; stop < _platformDoors.Length; stop++)
 		{
 			_platformDoors[stop]?.Show(Now != Phase.Riding && Stop == stop ? _door : 0);
 		}
@@ -271,8 +298,14 @@ public class PlatformDoor
 
 	public void Show(float open)
 	{
-		if (_collider && _collider.enabled != open < 0.5f) _collider.enabled = open < 0.5f;
-		if (_leaf) _leaf.localPosition = _slide * open;
+		if (_collider && _collider.enabled != open < 0.5f)
+		{
+			_collider.enabled = open < 0.5f;
+		}
+		if (_leaf)
+		{
+			_leaf.localPosition = _slide * open;
+		}
 	}
 }
 
@@ -297,27 +330,27 @@ public class ElevatorProfile
 		// The fastest the car may go at each height and still stop at the top braking at no more than comfort x weight
 		// (the square of the speed, which adds up exactly for braking constant through each slice)
 		const int slices = 2000;
-		var slice = length / slices;
-		var brake2 = new float[slices + 1];
-		for (var i = slices - 1; i >= 0; i--)
+		float slice = length / slices;
+		float[] brake2 = new float[slices + 1];
+		for (int i = slices - 1; i >= 0; i--)
 		{
-			var a = Mathf.Clamp(comfort * weight((i + 0.5f) * slice), gentlest, acceleration);
+			float a = Mathf.Clamp(comfort * weight((i + 0.5f) * slice), gentlest, acceleration);
 			brake2[i] = brake2[i + 1] + 2 * a * slice;
 		}
 
 		float Limit(float s)
 		{
-			var x = Mathf.Clamp(s / slice, 0, slices);
-			var i = Mathf.Min((int)x, slices - 1);
+			float x = Mathf.Clamp(s / slice, 0, slices);
+			int i = Mathf.Min((int)x, slices - 1);
 			return Mathf.Min(cruise, Mathf.Sqrt(Mathf.Max(0, Mathf.Lerp(brake2[i], brake2[i + 1], x - i))));
 		}
 
-		var positions = new List<float> { 0 };
-		var p = 0f;
-		var v = 0f;
-		for (var n = 0; n < 200000; n++)
+		List<float> positions = new List<float> { 0 };
+		float p = 0f;
+		float v = 0f;
+		for (int n = 0; n < 200000; n++)
 		{
-			var limit = Limit(p);
+			float limit = Limit(p);
 			v = v < limit ? Mathf.Min(v + acceleration * Step, limit) : limit;
 			p += v * Step;
 			if (p >= length - 0.01f)
@@ -332,7 +365,10 @@ public class ElevatorProfile
 		// Speeds from the positions (so the table's curve and its slopes agree), still at both ends
 		_s = positions.ToArray();
 		_u = new float[_s.Length];
-		for (var i = 1; i < _s.Length - 1; i++) _u[i] = (_s[i + 1] - _s[i - 1]) / (2 * Step);
+		for (int i = 1; i < _s.Length - 1; i++)
+		{
+			_u[i] = (_s[i + 1] - _s[i - 1]) / (2 * Step);
+		}
 		Duration = (_s.Length - 1) * Step;
 	}
 
@@ -353,15 +389,15 @@ public class ElevatorProfile
 			return;
 		}
 
-		var x = t / Step;
-		var i = Mathf.Min((int)x, _s.Length - 2);
-		var f = x - i;
-		var f2 = f * f;
-		var f3 = f2 * f;
-		var s0 = _s[i];
-		var s1 = _s[i + 1];
-		var m0 = _u[i] * Step;
-		var m1 = _u[i + 1] * Step;
+		float x = t / Step;
+		int i = Mathf.Min((int)x, _s.Length - 2);
+		float f = x - i;
+		float f2 = f * f;
+		float f3 = f2 * f;
+		float s0 = _s[i];
+		float s1 = _s[i + 1];
+		float m0 = _u[i] * Step;
+		float m1 = _u[i + 1] * Step;
 		s = (2 * f3 - 3 * f2 + 1) * s0 + (f3 - 2 * f2 + f) * m0 + (-2 * f3 + 3 * f2) * s1 + (f3 - f2) * m1;
 		u = ((6 * f2 - 6 * f) * s0 + (3 * f2 - 4 * f + 1) * m0 + (-6 * f2 + 6 * f) * s1 + (3 * f2 - 2 * f) * m1) / Step;
 	}

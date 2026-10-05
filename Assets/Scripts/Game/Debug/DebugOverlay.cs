@@ -39,7 +39,10 @@ public class DebugOverlay : MonoBehaviour
 
 	private static void InstallInScene()
 	{
-		if (_instance || !FindFirstObjectByType<NBodySimulation>()) return;
+		if (_instance || !FindFirstObjectByType<NBodySimulation>())
+		{
+			return;
+		}
 		var go = new GameObject("Debug Overlay");
 		go.SetActive(false);
 		var overlay = go.AddComponent<DebugOverlay>();
@@ -56,36 +59,60 @@ public class DebugOverlay : MonoBehaviour
 
 	private void OnDestroy()
 	{
-		if (_instance == this) _instance = null;
+		if (_instance == this)
+		{
+			_instance = null;
+		}
 	}
 
 	private void Update()
 	{
-		if (_panel == null) return;
+		if (_panel == null)
+		{
+			return;
+		}
 
 		_frameTimes[_frame++ % FrameWindow] = Time.unscaledDeltaTime;
 		var enabledTools = DebugTools.Enabled;
-		if (enabledTools && Input.GetKeyDown(GravityKey)) _showGravity = !_showGravity;
-		if (enabledTools && Input.GetKeyDown(FpsKey)) _showFps = !_showFps;
+		if (enabledTools && Input.GetKeyDown(GravityKey))
+		{
+			_showGravity = !_showGravity;
+		}
+		if (enabledTools && Input.GetKeyDown(FpsKey))
+		{
+			_showFps = !_showFps;
+		}
 
 		var showFps = enabledTools && _showFps;
 		var showGravity = enabledTools && _showGravity;
 		var shown = (showFps || showGravity) && Time.timeScale > 0;
 		_panel.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
-		if (!shown || Time.unscaledTime < _refreshAt) return;
+		if (!shown || Time.unscaledTime < _refreshAt)
+		{
+			return;
+		}
 		_refreshAt = Time.unscaledTime + RefreshSeconds;
 
 		_fps.style.display = showFps ? DisplayStyle.Flex : DisplayStyle.None;
-		if (showFps) _fps.text = FrameRateText();
+		if (showFps)
+		{
+			_fps.text = FrameRateText();
+		}
 
 		_gravity.style.display = showGravity ? DisplayStyle.Flex : DisplayStyle.None;
-		if (showGravity) _gravity.text = GravityText();
+		if (showGravity)
+		{
+			_gravity.text = GravityText();
+		}
 	}
 
 	private string FrameRateText()
 	{
 		var count = Mathf.Min(_frame, FrameWindow);
-		if (count == 0) return "";
+		if (count == 0)
+		{
+			return "";
+		}
 		float sum = 0, best = float.MaxValue, worst = 0;
 		for (var i = 0; i < count; i++)
 		{
@@ -108,14 +135,23 @@ public class DebugOverlay : MonoBehaviour
 	private string GravityText()
 	{
 		var cam = Camera.main;
-		if (!cam) return "No camera";
+		if (!cam)
+		{
+			return "No camera";
+		}
 		var point = cam.transform.position;
 		_pulls.Clear();
 		foreach (var body in NBodySimulation.Bodies)
 		{
-			if (!body) continue;
+			if (!body)
+			{
+				continue;
+			}
 			var sqrDistance = (body.Position - point).sqrMagnitude;
-			if (sqrDistance < 1e-6f) continue;
+			if (sqrDistance < 1e-6f)
+			{
+				continue;
+			}
 			_pulls.Add((Universe.gravitationalConstant * body.Mass / sqrDistance, body.gameObject.name));
 		}
 

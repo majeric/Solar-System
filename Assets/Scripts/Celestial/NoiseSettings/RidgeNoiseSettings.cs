@@ -10,8 +10,8 @@ public class RidgeNoiseSettings
 	public float power = 2;
 	public float elevation = 1;
 	public float gain = 1;
-	public float verticalShift = 0;
-	public float peakSmoothing = 0;
+	public float verticalShift;
+	public float peakSmoothing;
 	public Vector3 offset;
 
 	// Set values using exposed settings
@@ -23,7 +23,7 @@ public class RidgeNoiseSettings
 	// Set values using custom scale and elevation
 	public void SetComputeValues(ComputeShader cs, PRNG prng, string varSuffix, float scale, float elevation, float power)
 	{
-		var seededOffset = new Vector3(prng.Value(), prng.Value(), prng.Value()) * prng.Value() * 10000;
+		Vector3 seededOffset = new Vector3(prng.Value(), prng.Value(), prng.Value()) * prng.Value() * 10000;
 
 		float[] noiseParams =
 		{

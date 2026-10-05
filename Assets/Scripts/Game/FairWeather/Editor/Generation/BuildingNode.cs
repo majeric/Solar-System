@@ -29,22 +29,25 @@ namespace FairWeather.Generation
 
 		public override void Run(GenContext context, GenScope scope)
 		{
-			var parcels = ParcelNode.Load() ?? throw new InvalidOperationException("Run Parcels.Plots first");
-			var networks = NetworkNode.Load();
-			var height = context.Store.Grid("height");
-			var settings = context.Settings.buildings;
-			var result = new Buildings();
-			var land = LandUseNode.Load();
-			foreach (var parcel in parcels.parcels)
+			Parcels parcels = ParcelNode.Load() ?? throw new InvalidOperationException("Run Parcels.Plots first");
+			Networks networks = NetworkNode.Load();
+			RingGrid height = context.Store.Grid("height");
+			GenerationSettings.BuildingSettings settings = context.Settings.buildings;
+			Buildings result = new Buildings();
+			LandUse land = LandUseNode.Load();
+			foreach (Parcels.Parcel parcel in parcels.parcels)
 			{
-				var rng = new Random(context.Seed(Id, "parcel" + parcel.id));
-				var core = Core(land, parcel, settings);
-				foreach (var building in Design(parcel, rng, settings, core))
+				Random rng = new Random(context.Seed(Id, "parcel" + parcel.id));
+				float core = Core(land, parcel, settings);
+				foreach (Buildings.Building building in Design(parcel, rng, settings, core))
 				{
 					building.parcel = parcel.id;
 					building.seed = rng.Next();
 					Ground(building, height);
-					if (parcel.skywalk && networks != null) Link(building, parcel, networks);
+					if (parcel.skywalk && networks != null)
+					{
+						Link(building, parcel, networks);
+					}
 					result.buildings.Add(building);
 				}
 			}
@@ -52,22 +55,25 @@ namespace FairWeather.Generation
 			Assign(result, parcels, settings);
 
 			// Run the grammar once here to learn where plants belong on each building, and where its doors are
-			var doors = new List<(Vector4 door, Buildings.Building building)>();
-			foreach (var building in result.buildings)
+			List<(Vector4 door, Buildings.Building building)> doors = new List<(Vector4 door, Buildings.Building building)>();
+			foreach (Buildings.Building building in result.buildings)
 			{
-				var grammar = new TownGrammar(new MeshKit());
+				TownGrammar grammar = new TownGrammar(new MeshKit());
 				grammar.Build(building);
 				result.plantings.AddRange(grammar.Plantings);
 				doors.AddRange(grammar.Doors.Select(d => (d, building)));
 			}
 
-			if (networks != null) DoorPaths(result, doors, networks, height);
+			if (networks != null)
+			{
+				DoorPaths(result, doors, networks, height);
+			}
 
 			File.WriteAllText(JsonPath, result.ToJson());
 			AssetDatabase.ImportAsset(JsonPath, ImportAssetOptions.ForceUpdate);
 			Rasterise(context, result);
 			Ensure();
-			var counts = result.buildings.GroupBy(b => b.form).OrderBy(g => g.Key).Select(g => $"{g.Count()} {g.Key}");
+			IEnumerable<string> counts = result.buildings.GroupBy(b => b.form).OrderBy(g => g.Key).Select(g => $"{g.Count()} {g.Key}");
 			context.Log.Add($"{result.buildings.Count} buildings ({string.Join(", ", counts)})");
 			context.Log.Add($"{result.plantings.Count} planting spots on buildings");
 			context.Log.Add("census: " + string.Join("; ", result.census.Select(c => $"{c.town} {c.residents:N0} residents, {c.jobs:N0} jobs (planned {c.planned:N0})")));
@@ -90,19 +96,22 @@ namespace FairWeather.Generation
 		/// tallest and densest, the edges step down to mid-rise and gardens
 		public static float Core(LandUse land, Parcels.Parcel p, GenerationSettings.BuildingSettings set)
 		{
-			var cell = land.cells[p.cell];
-			if (cell.city < 0) return 0;
-			var station = land.cities[cell.city].s;
+			LandUse.Cell cell = land.cells[p.cell];
+			if (cell.city < 0)
+			{
+				return 0;
+			}
+			float station = land.cities[cell.city].s;
 			return 1 - Mathf.Clamp01(Mathf.Abs(RingSpace.Delta(station, p.s)) / set.coreReach);
 		}
 
 		/// What stands on a plot
 		private static IEnumerable<Buildings.Building> Design(Parcels.Parcel p, Random rng, GenerationSettings.BuildingSettings set, float core)
 		{
-			var taper = Mathf.Lerp(set.edgeHeight, 1, core);
-			var length = p.halfLength * 2;
-			var depth = p.halfDepth * 2;
-			var wallSide = Mathf.Abs(p.a) > 115;
+			float taper = Mathf.Lerp(set.edgeHeight, 1, core);
+			float length = p.halfLength * 2;
+			float depth = p.halfDepth * 2;
+			bool wallSide = Mathf.Abs(p.a) > 115;
 			Buildings.Building b;
 			switch (p.kind)
 			{
@@ -142,8 +151,8 @@ namespace FairWeather.Generation
 					break;
 				case Kind.Villa:
 				{
-					var l = length * Range(rng, 0.5f, 0.68f);
-					var d = depth * Range(rng, 0.45f, 0.6f);
+					float l = length * Range(rng, 0.5f, 0.68f);
+					float d = depth * Range(rng, 0.45f, 0.6f);
 					b = On(p, Form.Villa, Range(rng, -1, 1) * (length - l) / 3, p.halfDepth - d / 2 - set.frontGarden, l, d);
 					b.floors = rng.Next(2, 4);
 					yield return b;
@@ -151,7 +160,7 @@ namespace FairWeather.Generation
 				}
 				case Kind.Terrace:
 				{
-					var d = Mathf.Min(depth - 5, Range(rng, 9, 11));
+					float d = Mathf.Min(depth - 5, Range(rng, 9, 11));
 					b = On(p, Form.TerraceRow, 0, p.halfDepth - d / 2 - 2, length - 1, d);
 					b.floors = rng.Next(2, 4);
 					b.units = p.units;
@@ -170,18 +179,21 @@ namespace FairWeather.Generation
 					b = On(p, Form.Farmhouse, -p.halfLength + 8, p.halfDepth - 7, 12, 8);
 					yield return b;
 					yield return On(p, Form.Barn, p.halfLength - 9, -p.halfDepth + 7, 16, 10, 90);
-					if (rng.NextDouble() < 0.6) yield return On(p, Form.Shed, -p.halfLength + 5, -p.halfDepth + 4, 6, 4);
+					if (rng.NextDouble() < 0.6)
+					{
+						yield return On(p, Form.Shed, -p.halfLength + 5, -p.halfDepth + 4, 6, 4);
+					}
 					break;
 				}
 				case Kind.Farmyard:
 				{
 					yield return On(p, Form.Barn, -p.halfLength + 11, -p.halfDepth + 7.5f, 20, 12);
-					var silo = On(p, Form.Silo, p.halfLength - 5, -p.halfDepth + 5, 6, 6);
+					Buildings.Building silo = On(p, Form.Silo, p.halfLength - 5, -p.halfDepth + 5, 6, 6);
 					silo.height = Range(rng, 10, 14);
 					yield return silo;
 					if (rng.NextDouble() < 0.7)
 					{
-						var second = On(p, Form.Silo, p.halfLength - 12, -p.halfDepth + 5, 6, 6);
+						Buildings.Building second = On(p, Form.Silo, p.halfLength - 12, -p.halfDepth + 5, 6, 6);
 						second.height = silo.height * Range(rng, 0.8f, 1);
 						yield return second;
 					}
@@ -232,9 +244,12 @@ namespace FairWeather.Generation
 					break;
 				case Kind.GreenhouseComplex:
 				{
-					for (var k = 0; k < 3; k++) yield return On(p, Form.Greenhouse, -p.halfLength + 10, -p.halfDepth + 5 + k * 10, 18, 7.5f);
+					for (int k = 0; k < 3; k++)
+					{
+						yield return On(p, Form.Greenhouse, -p.halfLength + 10, -p.halfDepth + 5 + k * 10, 18, 7.5f);
+					}
 					yield return On(p, Form.Lab, p.halfLength - 10, 2, 16, 9);
-					var silo = On(p, Form.Silo, p.halfLength - 5, -p.halfDepth + 5, 6, 6);
+					Buildings.Building silo = On(p, Form.Silo, p.halfLength - 5, -p.halfDepth + 5, 6, 6);
 					silo.height = Range(rng, 9, 12);
 					yield return silo;
 					break;
@@ -278,9 +293,9 @@ namespace FairWeather.Generation
 		/// the people and jobs the town actually has.
 		private static void Assign(Buildings result, Parcels parcels, GenerationSettings.BuildingSettings set)
 		{
-			var land = LandUseNode.Load();
+			LandUse land = LandUseNode.Load();
 			int CityOf(Buildings.Building b) => land.cells[parcels.parcels[b.parcel].cell].city;
-			foreach (var b in result.buildings)
+			foreach (Buildings.Building b in result.buildings)
 			{
 				b.purpose = b.form switch
 				{
@@ -292,10 +307,10 @@ namespace FairWeather.Generation
 				};
 			}
 
-			for (var k = 0; k < land.cities.Count; k++)
+			for (int k = 0; k < land.cities.Count; k++)
 			{
-				var city = land.cities[k];
-				var mine = result.buildings.Where(b => CityOf(b) == k).ToList();
+				LandUse.City city = land.cities[k];
+				List<Buildings.Building> mine = result.buildings.Where(b => CityOf(b) == k).ToList();
 				float Residents() => mine.Sum(b => b.purpose switch
 				{
 					Buildings.Purpose.Homes => b.FloorArea,
@@ -309,12 +324,15 @@ namespace FairWeather.Generation
 					_ => 0,
 				}) / set.jobArea;
 
-				var candidates = mine.Where(b => b.form == Form.TerracedTower).OrderByDescending(b => Mathf.Abs(b.a))
+				List<Buildings.Building> candidates = mine.Where(b => b.form == Form.TerracedTower).OrderByDescending(b => Mathf.Abs(b.a))
 					.Concat(mine.Where(b => b.form == Form.MidRise)).ToList();
-				foreach (var b in candidates)
+				foreach (Buildings.Building b in candidates)
 				{
-					if (Residents() >= city.population) break;
-					var before = b.purpose;
+					if (Residents() >= city.population)
+					{
+						break;
+					}
+					Buildings.Purpose before = b.purpose;
 					b.purpose = b.form == Form.MidRise ? Buildings.Purpose.Mixed : Buildings.Purpose.Homes;
 					if (Jobs() < Residents() * set.workingShare)
 					{
@@ -330,23 +348,26 @@ namespace FairWeather.Generation
 		/// The floor a building stands on: the highest ground under it; its plinth reaches down to the lowest
 		private static void Ground(Buildings.Building b, RingGrid height)
 		{
-			var yaw = b.yaw * Mathf.Deg2Rad;
-			var along = new Vector2(Mathf.Cos(yaw), Mathf.Sin(yaw));
-			var front = new Vector2(-Mathf.Sin(yaw), Mathf.Cos(yaw));
+			float yaw = b.yaw * Mathf.Deg2Rad;
+			Vector2 along = new Vector2(Mathf.Cos(yaw), Mathf.Sin(yaw));
+			Vector2 front = new Vector2(-Mathf.Sin(yaw), Mathf.Cos(yaw));
 			float max = float.MinValue, min = float.MaxValue;
-			for (var i = -2; i <= 2; i++)
+			for (int i = -2; i <= 2; i++)
 			{
-				for (var j = -2; j <= 2; j++)
+				for (int j = -2; j <= 2; j++)
 				{
-					var p = along * (b.length / 2 * i / 2) + front * (b.depth / 2 * j / 2);
-					var h = height.Sample(b.s + p.x, b.a + p.y);
+					Vector2 p = along * (b.length / 2 * i / 2) + front * (b.depth / 2 * j / 2);
+					float h = height.Sample(b.s + p.x, b.a + p.y);
 					max = Mathf.Max(max, h);
 					min = Mathf.Min(min, h);
 				}
 			}
 
 			// Boathouses stand at the shore, not on the hill behind
-			if (b.form == Form.Boathouse) max = Mathf.Max(height.Sample(b.s, b.a), RingSpace.WaterLevel + 0.9f);
+			if (b.form == Form.Boathouse)
+			{
+				max = Mathf.Max(height.Sample(b.s, b.a), RingSpace.WaterLevel + 0.9f);
+			}
 			b.ground = max;
 			b.plinth = min;
 		}
@@ -354,25 +375,34 @@ namespace FairWeather.Generation
 		/// A bridge across from the building's face to the skywalk, if the building rises above the skywalk
 		private static void Link(Buildings.Building b, Parcels.Parcel p, Networks networks)
 		{
-			var top = b.form switch
+			float top = b.form switch
 			{
 				Form.Dome => (b.floors * Buildings.FloorHeight) + b.length * 0.35f,
 				_ => b.floors * Buildings.FloorHeight,
 			};
 
-			var sky = networks.routes.Where(r => r.kind == Networks.Kind.Skywalk && !r.stairs)
+			Vector3 sky = networks.routes.Where(r => r.kind == Networks.Kind.Skywalk && !r.stairs)
 				.SelectMany(r => r.points).OrderBy(q => RingSpace.Distance(q.x, q.y, p.skywalkAt.x, p.skywalkAt.y)).FirstOrDefault();
-			if (sky == default || b.ground + top < sky.z + 3) return;
+			if (sky == default || b.ground + top < sky.z + 3)
+			{
+				return;
+			}
 
-			var dir = new Vector2(RingSpace.Delta(b.s, p.skywalkAt.x), p.skywalkAt.y - b.a);
-			var distance = dir.magnitude;
-			if (distance < 1) return;
+			Vector2 dir = new Vector2(RingSpace.Delta(b.s, p.skywalkAt.x), p.skywalkAt.y - b.a);
+			float distance = dir.magnitude;
+			if (distance < 1)
+			{
+				return;
+			}
 			dir /= distance;
-			var yaw = b.yaw * Mathf.Deg2Rad;
-			var dx = Mathf.Abs(Vector2.Dot(dir, new Vector2(Mathf.Cos(yaw), Mathf.Sin(yaw))));
-			var dy = Mathf.Abs(Vector2.Dot(dir, new Vector2(-Mathf.Sin(yaw), Mathf.Cos(yaw))));
-			var edge = b.form == Form.Dome ? b.length / 2 : Mathf.Min(b.length / 2 / Mathf.Max(dx, 1e-3f), b.depth / 2 / Mathf.Max(dy, 1e-3f));
-			if (distance - edge < 1.5f || distance - edge > 16) return;
+			float yaw = b.yaw * Mathf.Deg2Rad;
+			float dx = Mathf.Abs(Vector2.Dot(dir, new Vector2(Mathf.Cos(yaw), Mathf.Sin(yaw))));
+			float dy = Mathf.Abs(Vector2.Dot(dir, new Vector2(-Mathf.Sin(yaw), Mathf.Cos(yaw))));
+			float edge = b.form == Form.Dome ? b.length / 2 : Mathf.Min(b.length / 2 / Mathf.Max(dx, 1e-3f), b.depth / 2 / Mathf.Max(dy, 1e-3f));
+			if (distance - edge < 1.5f || distance - edge > 16)
+			{
+				return;
+			}
 			b.link = true;
 			b.linkFrom = new Vector2(RingSpace.Wrap(b.s + dir.x * (edge - 0.5f)), b.a + dir.y * (edge - 0.5f));
 			b.linkTo = p.skywalkAt;
@@ -383,35 +413,50 @@ namespace FairWeather.Generation
 		/// already opens onto one, the way is far off, or the path would cross another building
 		private static void DoorPaths(Buildings result, List<(Vector4 door, Buildings.Building building)> doors, Networks networks, RingGrid height)
 		{
-			var ways = networks.routes.Where(r => !r.elevated && Networks.Paved(r.kind)).ToList();
-			foreach (var (door, owner) in doors)
+			List<Networks.Route> ways = networks.routes.Where(r => !r.elevated && Networks.Paved(r.kind)).ToList();
+			foreach ((Vector4 door, Buildings.Building owner) in doors)
 			{
-				var start = new Vector2(door.z, door.w);
-				var best = float.MaxValue;
-				var nearest = Vector2.zero;
-				foreach (var route in ways)
+				Vector2 start = new Vector2(door.z, door.w);
+				float best = float.MaxValue;
+				Vector2 nearest = Vector2.zero;
+				foreach (Networks.Route route in ways)
 				{
-					var count = route.loop ? route.points.Count : route.points.Count - 1;
-					for (var k = 0; k < count; k++)
+					int count = route.loop ? route.points.Count : route.points.Count - 1;
+					for (int k = 0; k < count; k++)
 					{
-						var p0 = route.points[k];
-						var p1 = route.points[(k + 1) % route.points.Count];
-						if (Mathf.Abs(RingSpace.Delta(p0.x, start.x)) > 400) continue;
-						var seg = new Vector2(RingSpace.Delta(p0.x, p1.x), p1.y - p0.y);
-						var rel = new Vector2(RingSpace.Delta(p0.x, start.x), start.y - p0.y);
-						var t = seg.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(rel, seg) / seg.sqrMagnitude) : 0;
-						var d = (rel - seg * t).magnitude - route.width / 2;
-						if (d >= best) continue;
+						Vector3 p0 = route.points[k];
+						Vector3 p1 = route.points[(k + 1) % route.points.Count];
+						if (Mathf.Abs(RingSpace.Delta(p0.x, start.x)) > 400)
+						{
+							continue;
+						}
+						Vector2 seg = new Vector2(RingSpace.Delta(p0.x, p1.x), p1.y - p0.y);
+						Vector2 rel = new Vector2(RingSpace.Delta(p0.x, start.x), start.y - p0.y);
+						float t = seg.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(rel, seg) / seg.sqrMagnitude) : 0;
+						float d = (rel - seg * t).magnitude - route.width / 2;
+						if (d >= best)
+						{
+							continue;
+						}
 						best = d;
 						nearest = new Vector2(start.x + RingSpace.Delta(start.x, p0.x + seg.x * t), p0.y + seg.y * t);
 					}
 				}
 
-				if (best < 0.3f || best > 30) continue;
-				var doorAt = new Vector2(start.x + RingSpace.Delta(start.x, door.x), door.y);
-				if (Crosses(result, owner, start, nearest)) continue;
-				var spur = new Networks.Route { kind = Networks.Kind.Path, name = "Door Path", width = 1.8f };
-				foreach (var q in new[] { doorAt, start, nearest }) spur.points.Add(new Vector3(q.x, q.y, height.Sample(q.x, q.y)));
+				if (best < 0.3f || best > 30)
+				{
+					continue;
+				}
+				Vector2 doorAt = new Vector2(start.x + RingSpace.Delta(start.x, door.x), door.y);
+				if (Crosses(result, owner, start, nearest))
+				{
+					continue;
+				}
+				Networks.Route spur = new Networks.Route { kind = Networks.Kind.Path, name = "Door Path", width = 1.8f };
+				foreach (Vector2 q in new[] { doorAt, start, nearest })
+				{
+					spur.points.Add(new Vector3(q.x, q.y, height.Sample(q.x, q.y)));
+				}
 				result.paths.Add(spur);
 			}
 		}
@@ -419,18 +464,24 @@ namespace FairWeather.Generation
 		/// Whether a straight path would pass through a building (other than the one it leaves)
 		private static bool Crosses(Buildings result, Buildings.Building owner, Vector2 from, Vector2 to)
 		{
-			var length = new Vector2(RingSpace.Delta(from.x, to.x), to.y - from.y).magnitude;
-			foreach (var b in result.buildings)
+			float length = new Vector2(RingSpace.Delta(from.x, to.x), to.y - from.y).magnitude;
+			foreach (Buildings.Building b in result.buildings)
 			{
-				if (b == owner || Mathf.Abs(RingSpace.Delta(b.s, from.x)) > length + 60) continue;
-				var yaw = b.yaw * Mathf.Deg2Rad;
-				var along = new Vector2(Mathf.Cos(yaw), Mathf.Sin(yaw));
-				var front = new Vector2(-Mathf.Sin(yaw), Mathf.Cos(yaw));
-				for (var d = 0f; d <= length; d += 1)
+				if (b == owner || Mathf.Abs(RingSpace.Delta(b.s, from.x)) > length + 60)
 				{
-					var t = length > 0 ? d / length : 0;
-					var rel = new Vector2(RingSpace.Delta(b.s, from.x + RingSpace.Delta(from.x, to.x) * t), Mathf.Lerp(from.y, to.y, t) - b.a);
-					if (Mathf.Abs(Vector2.Dot(rel, along)) < b.length / 2 + 0.5f && Mathf.Abs(Vector2.Dot(rel, front)) < b.depth / 2 + 0.5f) return true;
+					continue;
+				}
+				float yaw = b.yaw * Mathf.Deg2Rad;
+				Vector2 along = new Vector2(Mathf.Cos(yaw), Mathf.Sin(yaw));
+				Vector2 front = new Vector2(-Mathf.Sin(yaw), Mathf.Cos(yaw));
+				for (float d = 0f; d <= length; d += 1)
+				{
+					float t = length > 0 ? d / length : 0;
+					Vector2 rel = new Vector2(RingSpace.Delta(b.s, from.x + RingSpace.Delta(from.x, to.x) * t), Mathf.Lerp(from.y, to.y, t) - b.a);
+					if (Mathf.Abs(Vector2.Dot(rel, along)) < b.length / 2 + 0.5f && Mathf.Abs(Vector2.Dot(rel, front)) < b.depth / 2 + 0.5f)
+					{
+						return true;
+					}
 				}
 			}
 
@@ -439,33 +490,42 @@ namespace FairWeather.Generation
 
 		private static void Rasterise(GenContext context, Buildings buildings)
 		{
-			var grid = context.Store.Grid(BuiltGrid);
-			for (var c = 0; c < RingSpace.Chunks; c++) Array.Clear(grid.Chunk(c), 0, grid.Chunk(c).Length);
-			var total = RingSpace.Chunks * RingGrid.CellsAlong;
-			foreach (var b in buildings.buildings)
+			RingGrid grid = context.Store.Grid(BuiltGrid);
+			for (int c = 0; c < RingSpace.Chunks; c++)
 			{
-				var yaw = b.yaw * Mathf.Deg2Rad;
-				var along = new Vector2(Mathf.Cos(yaw), Mathf.Sin(yaw));
-				var front = new Vector2(-Mathf.Sin(yaw), Mathf.Cos(yaw));
-				var hx = b.length / 2 + 1.5f;
-				var hy = b.depth / 2 + 1.5f + b.jetty;
-				var reach = Mathf.Sqrt(hx * hx + hy * hy);
-				var gi0 = Mathf.FloorToInt((b.s - reach) / RingGrid.CellAlong);
-				var gi1 = Mathf.CeilToInt((b.s + reach) / RingGrid.CellAlong);
-				var j0 = Mathf.Max(0, Mathf.FloorToInt((b.a - reach + RingSpace.HalfWidth) / RingGrid.CellAcross));
-				var j1 = Mathf.Min(RingGrid.VertsAcross - 1, Mathf.CeilToInt((b.a + reach + RingSpace.HalfWidth) / RingGrid.CellAcross));
-				for (var gi = gi0; gi <= gi1; gi++)
+				Array.Clear(grid.Chunk(c), 0, grid.Chunk(c).Length);
+			}
+			int total = RingSpace.Chunks * RingGrid.CellsAlong;
+			foreach (Buildings.Building b in buildings.buildings)
+			{
+				float yaw = b.yaw * Mathf.Deg2Rad;
+				Vector2 along = new Vector2(Mathf.Cos(yaw), Mathf.Sin(yaw));
+				Vector2 front = new Vector2(-Mathf.Sin(yaw), Mathf.Cos(yaw));
+				float hx = b.length / 2 + 1.5f;
+				float hy = b.depth / 2 + 1.5f + b.jetty;
+				float reach = Mathf.Sqrt(hx * hx + hy * hy);
+				int gi0 = Mathf.FloorToInt((b.s - reach) / RingGrid.CellAlong);
+				int gi1 = Mathf.CeilToInt((b.s + reach) / RingGrid.CellAlong);
+				int j0 = Mathf.Max(0, Mathf.FloorToInt((b.a - reach + RingSpace.HalfWidth) / RingGrid.CellAcross));
+				int j1 = Mathf.Min(RingGrid.VertsAcross - 1, Mathf.CeilToInt((b.a + reach + RingSpace.HalfWidth) / RingGrid.CellAcross));
+				for (int gi = gi0; gi <= gi1; gi++)
 				{
-					var g = ((gi % total) + total) % total;
-					var chunk = g / RingGrid.CellsAlong;
-					var i = g % RingGrid.CellsAlong;
-					var s = RingGrid.S(chunk, i);
-					for (var j = j0; j <= j1; j++)
+					int g = ((gi % total) + total) % total;
+					int chunk = g / RingGrid.CellsAlong;
+					int i = g % RingGrid.CellsAlong;
+					float s = RingGrid.S(chunk, i);
+					for (int j = j0; j <= j1; j++)
 					{
-						var d = new Vector2(RingSpace.Delta(b.s, s), RingGrid.A(j) - b.a);
-						if (Mathf.Abs(Vector2.Dot(d, along)) > hx || Mathf.Abs(Vector2.Dot(d, front)) > hy) continue;
+						Vector2 d = new Vector2(RingSpace.Delta(b.s, s), RingGrid.A(j) - b.a);
+						if (Mathf.Abs(Vector2.Dot(d, along)) > hx || Mathf.Abs(Vector2.Dot(d, front)) > hy)
+						{
+							continue;
+						}
 						grid.Set(chunk, i, j, 1);
-						if (i == 0) grid.Set((chunk + RingSpace.Chunks - 1) % RingSpace.Chunks, RingGrid.CellsAlong, j, 1);
+						if (i == 0)
+						{
+							grid.Set((chunk + RingSpace.Chunks - 1) % RingSpace.Chunks, RingGrid.CellsAlong, j, 1);
+						}
 					}
 				}
 			}
@@ -476,20 +536,20 @@ namespace FairWeather.Generation
 		/// The Town object in the Fair Weather prefab, pointing at the buildings (set up once), rebuilt where loaded
 		private static void Ensure()
 		{
-			var buildings = AssetDatabase.LoadAssetAtPath<TextAsset>(JsonPath);
-			var land = AssetDatabase.LoadAssetAtPath<TextAsset>(LandUseNode.JsonPath);
-			var material = StructuresSetup.Material();
-			var root = PrefabUtility.LoadPrefabContents(TerrainSurfaceNode.PrefabPath);
+			TextAsset buildings = AssetDatabase.LoadAssetAtPath<TextAsset>(JsonPath);
+			TextAsset land = AssetDatabase.LoadAssetAtPath<TextAsset>(LandUseNode.JsonPath);
+			Material material = StructuresSetup.Material();
+			GameObject root = PrefabUtility.LoadPrefabContents(TerrainSurfaceNode.PrefabPath);
 			try
 			{
-				var holder = root.transform.Find("Town");
+				Transform holder = root.transform.Find("Town");
 				if (!holder)
 				{
 					holder = new GameObject("Town") { layer = Layer }.transform;
 					holder.SetParent(root.transform, false);
 				}
 
-				var town = holder.GetComponent<FairWeatherTown>() ?? holder.gameObject.AddComponent<FairWeatherTown>();
+				FairWeatherTown town = holder.GetComponent<FairWeatherTown>() ?? holder.gameObject.AddComponent<FairWeatherTown>();
 				if (town.buildings != buildings || town.material != material || town.landUse != land)
 				{
 					town.landUse = land;
@@ -503,7 +563,10 @@ namespace FairWeather.Generation
 				PrefabUtility.UnloadPrefabContents(root);
 			}
 
-			foreach (var town in UnityEngine.Object.FindObjectsByType<FairWeatherTown>(FindObjectsSortMode.None)) town.Build();
+			foreach (FairWeatherTown town in UnityEngine.Object.FindObjectsByType<FairWeatherTown>(FindObjectsSortMode.None))
+			{
+				town.Build();
+			}
 		}
 	}
 }

@@ -89,11 +89,14 @@ namespace Heliopause.GeometryNodes.Editor
 		/// Makes (or remakes, keeping their asset ids) the parts, the props and the buildings; returns them by name
 		public static Dictionary<string, GeometryGraph> CreateAll()
 		{
-			if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/GeometryNodes/Buildings", "Town");
+			if (!AssetDatabase.IsValidFolder(Folder))
+			{
+				AssetDatabase.CreateFolder("Assets/GeometryNodes/Buildings", "Town");
+			}
 			_windTower = Village("Wind Tower");
 			_solar = Village("Solar Panel");
 			_sail = Village("Shade Sail");
-			var all = new Dictionary<string, GeometryGraph>();
+			Dictionary<string, GeometryGraph> all = new Dictionary<string, GeometryGraph>();
 			_earth = all["Earth Storey"] = Save("Earth Storey", EarthStorey);
 			_door = all["Arched Door"] = Save("Arched Door", ArchedDoor);
 			_shopfront = all["Shopfront"] = Save("Shopfront", Shopfront);
@@ -118,9 +121,12 @@ namespace Heliopause.GeometryNodes.Editor
 		/// One of the village's part graphs, made if they haven't been
 		private static GeometryGraph Village(string name)
 		{
-			var path = $"{VillageGraphs.Folder}/{name}.asset";
-			var graph = AssetDatabase.LoadAssetAtPath<GeometryGraph>(path);
-			if (graph != null) return graph;
+			string path = $"{VillageGraphs.Folder}/{name}.asset";
+			GeometryGraph graph = AssetDatabase.LoadAssetAtPath<GeometryGraph>(path);
+			if (graph != null)
+			{
+				return graph;
+			}
 			VillageGraphs.CreateAll();
 			return AssetDatabase.LoadAssetAtPath<GeometryGraph>(path);
 		}
@@ -133,44 +139,44 @@ namespace Heliopause.GeometryNodes.Editor
 		/// wind tower. Set back in its plot, leaving the front for the awning or sail.
 		private static void ShopHouse(GraphBuilder b)
 		{
-			var frame = Frame(b);
-			var plotD = V.Of(frame, "Depth");
-			var side = V.Of(Sign(b, 1).Label("Shop side"), "Output");
-			var w = M(b, "Minimum", M(b, "Subtract", V.Of(frame, "Width"), 2f), Rnd(b, 2, 9.5f, 11.5f)).Label("Width");
-			var d = M(b, "Minimum", M(b, "Subtract", plotD, 4f), Rnd(b, 3, 7f, 8f)).Label("Depth");
-			var uppers = Rnd(b, 4, 1, 2, "Int").Label("White floors");
-			var earthColour = EarthColour(b, Rnd(b, 5, 0f, 1f));
-			var footprint = Footprint(b, "Rounded Rect", w, d).Set("Corner Radius", 1.2f).Label("Footprint");
-			var front = M(b, "Multiply", d, 0.5f);
+			GraphBuilder.NodeRef frame = Frame(b);
+			V plotD = V.Of(frame, "Depth");
+			V side = V.Of(Sign(b, 1).Label("Shop side"), "Output");
+			GraphBuilder.NodeRef w = M(b, "Minimum", M(b, "Subtract", V.Of(frame, "Width"), 2f), Rnd(b, 2, 9.5f, 11.5f)).Label("Width");
+			GraphBuilder.NodeRef d = M(b, "Minimum", M(b, "Subtract", plotD, 4f), Rnd(b, 3, 7f, 8f)).Label("Depth");
+			GraphBuilder.NodeRef uppers = Rnd(b, 4, 1, 2, "Int").Label("White floors");
+			GraphBuilder.NodeRef earthColour = EarthColour(b, Rnd(b, 5, 0f, 1f));
+			GraphBuilder.NodeRef footprint = Footprint(b, "Rounded Rect", w, d).Set("Corner Radius", 1.2f).Label("Footprint");
+			GraphBuilder.NodeRef front = M(b, "Multiply", d, 0.5f);
 
-			var earth = Group(b, _earth).From(footprint, "Curve", "Footprint").From(earthColour, "Result", "Color");
-			var upper = WhiteFloors(b, footprint, "Curve", uppers, Storey);
-			var top = V.Of(upper, "Top");
-			var roof = Group(b, _roof).From(upper, "Roof", "Roof").FromInput("Seed", "Seed");
+			GraphBuilder.NodeRef earth = Group(b, _earth).From(footprint, "Curve", "Footprint").From(earthColour, "Result", "Color");
+			GraphBuilder.NodeRef upper = WhiteFloors(b, footprint, "Curve", uppers, Storey);
+			V top = V.Of(upper, "Top");
+			GraphBuilder.NodeRef roof = Group(b, _roof).From(upper, "Roof", "Roof").FromInput("Seed", "Seed");
 
 			// The shop: its glass on one side of the front, the door on the other
-			var shopW = M(b, "Multiply", w, 0.48f).Label("Shop width");
-			var shopX = M(b, "Multiply", M(b, "Multiply", w, 0.17f), side);
-			var doorX = M(b, "Multiply", M(b, "Multiply", w, -0.3f), side).Label("Door, opposite the shop");
-			var shop = Place(b, Group(b, _shopfront).From(shopW, "Value", "Width").Set("Height", 2.7f).Set("Sill", 0.45f).From(Count(b, shopW, 1.1f), "Integer", "Bays"),
+			GraphBuilder.NodeRef shopW = M(b, "Multiply", w, 0.48f).Label("Shop width");
+			GraphBuilder.NodeRef shopX = M(b, "Multiply", M(b, "Multiply", w, 0.17f), side);
+			GraphBuilder.NodeRef doorX = M(b, "Multiply", M(b, "Multiply", w, -0.3f), side).Label("Door, opposite the shop");
+			GraphBuilder.NodeRef shop = Place(b, Group(b, _shopfront).From(shopW, "Value", "Width").Set("Height", 2.7f).Set("Sill", 0.45f).From(Count(b, shopW, 1.1f), "Integer", "Bays"),
 				Vec(b, shopX, 0f, front));
-			var awning = Place(b, Group(b, _awning).From(M(b, "Add", shopW, 0.3f), "Value", "Width").From(AwningColour(b), "Output", "Color"), Vec(b, shopX, 3.55f, front));
-			var sail = PlaceTurned(b, Group(b, _sail).Set("Width", 2.4f).Set("Depth", 3.4f).Set("Height", 3.3f), Vec(b, shopX, 0f, front), new Vector3(0, -90, 0));
-			var canopy = Either(b, 6, 0.6f, awning, sail).Label("Awning or sail");
-			var door = Place(b, Group(b, _door).From(earthColour, "Result", "Color"), Vec(b, doorX, 0f, front));
-			var planter = Place(b, Group(b, _windowBox).Set("Width", 1.0f), Vec(b, M(b, "Add", doorX, M(b, "Multiply", side, 1.5f)), 0f, M(b, "Add", front, 0.1f)));
+			GraphBuilder.NodeRef awning = Place(b, Group(b, _awning).From(M(b, "Add", shopW, 0.3f), "Value", "Width").From(AwningColour(b), "Output", "Color"), Vec(b, shopX, 3.55f, front));
+			GraphBuilder.NodeRef sail = PlaceTurned(b, Group(b, _sail).Set("Width", 2.4f).Set("Depth", 3.4f).Set("Height", 3.3f), Vec(b, shopX, 0f, front), new Vector3(0, -90, 0));
+			GraphBuilder.NodeRef canopy = Either(b, 6, 0.6f, awning, sail).Label("Awning or sail");
+			GraphBuilder.NodeRef door = Place(b, Group(b, _door).From(earthColour, "Result", "Color"), Vec(b, doorX, 0f, front));
+			GraphBuilder.NodeRef planter = Place(b, Group(b, _windowBox).Set("Width", 1.0f), Vec(b, M(b, "Add", doorX, M(b, "Multiply", side, 1.5f)), 0f, M(b, "Add", front, 0.1f)));
 
 			// Upstairs: a timber balcony over the shop, a window box under the top floor's glass over the door
-			var balcony = Place(b, Group(b, _balcony).From(M(b, "Minimum", shopW, 4.2f), "Value", "Width").Set("Depth", 1.3f), Vec(b, shopX, Deck, M(b, "Add", front, 0.3f)));
-			var windowBox = Place(b, Group(b, _windowBox).Set("Width", 1.8f), Vec(b, doorX, SillOf(b, uppers), M(b, "Subtract", front, 0.05f)));
+			GraphBuilder.NodeRef balcony = Place(b, Group(b, _balcony).From(M(b, "Minimum", shopW, 4.2f), "Value", "Width").Set("Depth", 1.3f), Vec(b, shopX, Deck, M(b, "Add", front, 0.3f)));
+			GraphBuilder.NodeRef windowBox = Place(b, Group(b, _windowBox).Set("Width", 1.8f), Vec(b, doorX, SillOf(b, uppers), M(b, "Subtract", front, 0.05f)));
 
-			var tower = Place(b, Group(b, _windTower).From(Rnd(b, 7, 2.4f, 3.2f), "Value", "Height").Set("Radius", 0.8f).Set("Color", Render),
+			GraphBuilder.NodeRef tower = Place(b, Group(b, _windTower).From(Rnd(b, 7, 2.4f, 3.2f), "Value", "Height").Set("Radius", 0.8f).Set("Color", Render),
 				Vec(b, M(b, "Multiply", M(b, "Multiply", w, -0.3f), side), M(b, "Subtract", top, 0.3f), M(b, "Multiply", d, -0.22f)));
-			var solar = Place(b, Group(b, _solar), Vec(b, M(b, "Multiply", M(b, "Multiply", w, 0.2f), side), M(b, "Subtract", top, 0.15f), M(b, "Multiply", d, -0.1f)));
+			GraphBuilder.NodeRef solar = Place(b, Group(b, _solar), Vec(b, M(b, "Multiply", M(b, "Multiply", w, 0.2f), side), M(b, "Subtract", top, 0.15f), M(b, "Multiply", d, -0.1f)));
 
-			var house = Join(b, earth, upper, roof, shop, canopy, door, planter, balcony, windowBox, Maybe(b, tower, 8, 0.5f), Maybe(b, solar, 9, 0.6f));
-			var back = M(b, "Add", M(b, "Multiply", M(b, "Subtract", d, plotD), 0.5f), 1.0f).Label("Set back a metre from the back");
-			var at = Vec(b, 0f, 0f, back);
+			GraphBuilder.NodeRef house = Join(b, earth, upper, roof, shop, canopy, door, planter, balcony, windowBox, Maybe(b, tower, 8, 0.5f), Maybe(b, solar, 9, 0.6f));
+			GraphBuilder.NodeRef back = M(b, "Add", M(b, "Multiply", M(b, "Subtract", d, plotD), 0.5f), 1.0f).Label("Set back a metre from the back");
+			GraphBuilder.NodeRef at = Vec(b, 0f, 0f, back);
 			Finish(b, frame, Move(b, house, at), Move(b, footprint, at, "Curve"), 0.3f);
 		}
 
@@ -179,16 +185,16 @@ namespace Heliopause.GeometryNodes.Editor
 		/// 2 cm from the curve, and every outline point costs triangles in every storey (seed 3 was over its budget)
 		private static void TownTerrace(GraphBuilder b)
 		{
-			var frame = Frame(b);
-			var sag = Rnd(b, 1, 0.6f, 1.6f).Label("Bow");
+			GraphBuilder.NodeRef frame = Frame(b);
+			GraphBuilder.NodeRef sag = Rnd(b, 1, 0.6f, 1.6f).Label("Bow");
 			// Room in front for the balconies and the doors' steps
-			var d = M(b, "Minimum", M(b, "Subtract", M(b, "Subtract", V.Of(frame, "Depth"), 4.4f), sag), Rnd(b, 2, 8.5f, 10f)).Label("Row depth");
-			var w = BandWidth(b, frame, d, sag).Label("Row width");
-			var units = b.Node("Utility/Float to Integer").Setting("Mode", "Round")
+			GraphBuilder.NodeRef d = M(b, "Minimum", M(b, "Subtract", M(b, "Subtract", V.Of(frame, "Depth"), 4.4f), sag), Rnd(b, 2, 8.5f, 10f)).Label("Row depth");
+			GraphBuilder.NodeRef w = BandWidth(b, frame, d, sag).Label("Row width");
+			GraphBuilder.NodeRef units = b.Node("Utility/Float to Integer").Setting("Mode", "Round")
 				.From(M(b, "Minimum", M(b, "Maximum", M(b, "Divide", w, Rnd(b, 3, 5.4f, 7f)), 3f), 5f), "Value", "Float").Label("Houses");
-			var row = b.Node("Building/Row Units").From(w, "Value", "Width").From(d, "Value", "Depth").From(sag, "Value", "Sag").From(units, "Integer", "Units")
+			GraphBuilder.NodeRef row = b.Node("Building/Row Units").From(w, "Value", "Width").From(d, "Value", "Depth").From(sag, "Value", "Sag").From(units, "Integer", "Units")
 				.Set("Floors Min", 2).Set("Floors Max", 3).Set("Floor Height", Storey).Set("Fin Above", 0.9f).Set("Resolution", 3).FromInput("Seed", "Seed").Label("Cut into houses");
-			var houses = b.Node("Group/For Each Region").Setting("Name Each Run", false).Set("Graph", TownHouse()).From(row, "Units", "Regions")
+			GraphBuilder.NodeRef houses = b.Node("Group/For Each Region").Setting("Name Each Run", false).Set("Graph", TownHouse()).From(row, "Units", "Regions")
 				.FromInput("Seed", "Row Seed").From(sag, "Value", "Sag").From(M(b, "Multiply", w, 0.5f), "Value", "Half Width").From(d, "Value", "Depth")
 				.Label("Each house");
 			Finish(b, frame, Join(b, houses, b.Node("Geometry/Transform").From(row, "Fins", "Geometry").Label("Fins at the joins")),
@@ -200,7 +206,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// the roof, maybe a window box, a wind tower and a solar panel, each drawn per house
 		private static GeometryGraph TownHouse()
 		{
-			var b = GraphBuilder.New("Town House");
+			GraphBuilder b = GraphBuilder.New("Town House");
 			b.Graph.hideFlags = HideFlags.DontSave;
 			b.Parameter("Region", ValueKind.Geometry, null).Parameter("Region Index", ValueKind.Int, 0).Parameter("Row Seed", ValueKind.Int, 0)
 				.Parameter("Sag", ValueKind.Float, 1f).Parameter("Half Width", ValueKind.Float, 12f).Parameter("Depth", ValueKind.Float, 9f);
@@ -215,50 +221,50 @@ namespace Heliopause.GeometryNodes.Editor
 			// A wind tower only on every other house, and on a chance there: at most two to a row, the terrace's budget
 			GraphBuilder.NodeRef OddHouse(GraphBuilder.NodeRef part)
 			{
-				var odd = b.Node("Utility/Compare").Setting("Operation", "Greater Than").From(b.Node("Utility/Math").Setting("Operation", "Modulo").FromInput("Region Index", "A")
+				GraphBuilder.NodeRef odd = b.Node("Utility/Compare").Setting("Operation", "Greater Than").From(b.Node("Utility/Math").Setting("Operation", "Modulo").FromInput("Region Index", "A")
 					.Set("B", 2f), "Value", "A").Set("B", 0.5f);
-				var keep = b.Node("Utility/Boolean Math").From(odd, "Result", "A").From(HouseChance(7, 0.6f), "Value", "B").Label("Wind tower here?");
+				GraphBuilder.NodeRef keep = b.Node("Utility/Boolean Math").From(odd, "Result", "A").From(HouseChance(7, 0.6f), "Value", "B").Label("Wind tower here?");
 				return b.Node("Utility/Switch").Setting("Type", "Geometry").From(keep, "Result", "Switch").From(part, "Geometry", "True");
 			}
 
-			var storeys = b.Node("Utility/Attribute Statistic").Setting("Domain", "Face").FromInput("Region", "Geometry")
+			GraphBuilder.NodeRef storeys = b.Node("Utility/Attribute Statistic").Setting("Domain", "Face").FromInput("Region", "Geometry")
 				.From(b.Node("Input/Named Attribute").Setting("Type", "Int").Set("Name", "floors"), "Attribute", "Attribute").Label("This house's storeys");
-			var uppers = M(b, "Subtract", V.Of(storeys, "Max"), 1f).Label("White floors");
-			var box = b.Node("Geometry/Bounding Box").FromInput("Region", "Geometry");
-			var lo = b.Node("Utility/Separate XYZ").From(box, "Min", "Vector");
-			var hi = b.Node("Utility/Separate XYZ").From(box, "Max", "Vector");
-			var uw = M(b, "Subtract", V.Of(hi, "X"), V.Of(lo, "X")).Label("House width");
-			var cx = M(b, "Multiply", M(b, "Add", V.Of(hi, "X"), V.Of(lo, "X")), 0.5f).Label("House centre");
+			GraphBuilder.NodeRef uppers = M(b, "Subtract", V.Of(storeys, "Max"), 1f).Label("White floors");
+			GraphBuilder.NodeRef box = b.Node("Geometry/Bounding Box").FromInput("Region", "Geometry");
+			GraphBuilder.NodeRef lo = b.Node("Utility/Separate XYZ").From(box, "Min", "Vector");
+			GraphBuilder.NodeRef hi = b.Node("Utility/Separate XYZ").From(box, "Max", "Vector");
+			GraphBuilder.NodeRef uw = M(b, "Subtract", V.Of(hi, "X"), V.Of(lo, "X")).Label("House width");
+			GraphBuilder.NodeRef cx = M(b, "Multiply", M(b, "Add", V.Of(hi, "X"), V.Of(lo, "X")), 0.5f).Label("House centre");
 			// The band's front at the house's middle (Row Units' centre line, sag (1 - t^2) - sag / 2, plus half the depth)
-			var t = M(b, "Divide", cx, "Half Width");
-			var front = M(b, "Add", M(b, "Subtract", M(b, "Multiply", "Sag", M(b, "Subtract", 1f, M(b, "Multiply", t, t))), M(b, "Multiply", "Sag", 0.5f)),
+			GraphBuilder.NodeRef t = M(b, "Divide", cx, "Half Width");
+			GraphBuilder.NodeRef front = M(b, "Add", M(b, "Subtract", M(b, "Multiply", "Sag", M(b, "Subtract", 1f, M(b, "Multiply", t, t))), M(b, "Multiply", "Sag", 0.5f)),
 				M(b, "Multiply", "Depth", 0.5f)).Label("Front");
-			var side = V.Of(b.Node("Utility/Switch").From(HouseChance(1, 0.5f), "Value", "Switch").Set("False", -1f).Set("True", 1f).Label("Door side"), "Output");
-			var earthColour = EarthColour(b, HouseRnd(2, 0f, 1f));
-			var slab = b.Node("Utility/Mix").Setting("Type", "Color").Set("A", White).Set("B", HomesGraphs.WarmWhite).From(HouseRnd(3, 0f, 0.8f), "Value", "Factor").Label("Tint");
+			V side = V.Of(b.Node("Utility/Switch").From(HouseChance(1, 0.5f), "Value", "Switch").Set("False", -1f).Set("True", 1f).Label("Door side"), "Output");
+			GraphBuilder.NodeRef earthColour = EarthColour(b, HouseRnd(2, 0f, 1f));
+			GraphBuilder.NodeRef slab = b.Node("Utility/Mix").Setting("Type", "Color").Set("A", White).Set("B", HomesGraphs.WarmWhite).From(HouseRnd(3, 0f, 0.8f), "Value", "Factor").Label("Tint");
 
-			var earth = Group(b, _earth).FromInput("Region", "Footprint").From(earthColour, "Result", "Color");
-			var upper = b.Node("Building/Floors").FromInput("Region", "Footprint").From(uppers, "Value", "Floors").Set("Base Height", Storey).Set("Glass Color", Glass).Set("Spandrel", WhiteSpandrel).Set("Window Width", WindowWidth).Set("Pier Width", PierWidth).Set("Head", WindowHead)
+			GraphBuilder.NodeRef earth = Group(b, _earth).FromInput("Region", "Footprint").From(earthColour, "Result", "Color");
+			GraphBuilder.NodeRef upper = b.Node("Building/Floors").FromInput("Region", "Footprint").From(uppers, "Value", "Floors").Set("Base Height", Storey).Set("Glass Color", Glass).Set("Spandrel", WhiteSpandrel).Set("Window Width", WindowWidth).Set("Pier Width", PierWidth).Set("Head", WindowHead)
 				.From(slab, "Result", "Slab Color").Label("White floors");
-			var top = V.Of(upper, "Top");
-			var roof = Group(b, _roof).From(upper, "Roof", "Roof").FromInput("Region Index", "Seed");
+			V top = V.Of(upper, "Top");
+			GraphBuilder.NodeRef roof = Group(b, _roof).From(upper, "Roof", "Roof").FromInput("Region Index", "Seed");
 
-			var doorX = M(b, "Subtract", cx, M(b, "Multiply", M(b, "Multiply", uw, 0.25f), side));
-			var door = Place(b, Group(b, _door).From(earthColour, "Result", "Color"), Vec(b, doorX, 0f, front));
-			var windowW = M(b, "Multiply", uw, 0.36f);
-			var window = Place(b, Group(b, _shopfront).From(windowW, "Value", "Width").Set("Height", 2.0f).Set("Sill", 0.9f).Set("Bays", 2),
+			GraphBuilder.NodeRef doorX = M(b, "Subtract", cx, M(b, "Multiply", M(b, "Multiply", uw, 0.25f), side));
+			GraphBuilder.NodeRef door = Place(b, Group(b, _door).From(earthColour, "Result", "Color"), Vec(b, doorX, 0f, front));
+			GraphBuilder.NodeRef windowW = M(b, "Multiply", uw, 0.36f);
+			GraphBuilder.NodeRef window = Place(b, Group(b, _shopfront).From(windowW, "Value", "Width").Set("Height", 2.0f).Set("Sill", 0.9f).Set("Bays", 2),
 				Vec(b, M(b, "Add", cx, M(b, "Multiply", M(b, "Multiply", uw, 0.18f), side)), 0f, front));
-			var balconyX = M(b, "Add", cx, M(b, "Multiply", M(b, "Multiply", uw, 0.12f), side));
-			var balcony = Place(b, Group(b, _balcony).From(M(b, "Multiply", uw, 0.5f), "Value", "Width").Set("Depth", 1.2f), Vec(b, balconyX, Deck, M(b, "Add", front, 0.3f)));
-			var pergola = Place(b, Group(b, _pergola).From(M(b, "Multiply", uw, 0.55f), "Value", "Width").Set("Depth", 2.4f).Set("Height", 2.4f).FromInput("Region Index", "Seed"),
+			GraphBuilder.NodeRef balconyX = M(b, "Add", cx, M(b, "Multiply", M(b, "Multiply", uw, 0.12f), side));
+			GraphBuilder.NodeRef balcony = Place(b, Group(b, _balcony).From(M(b, "Multiply", uw, 0.5f), "Value", "Width").Set("Depth", 1.2f), Vec(b, balconyX, Deck, M(b, "Add", front, 0.3f)));
+			GraphBuilder.NodeRef pergola = Place(b, Group(b, _pergola).From(M(b, "Multiply", uw, 0.55f), "Value", "Width").Set("Depth", 2.4f).Set("Height", 2.4f).FromInput("Region Index", "Seed"),
 				Vec(b, cx, M(b, "Subtract", top, 0.15f), M(b, "Subtract", front, 2.3f)));
-			var balconyOrPergola = b.Node("Utility/Switch").Setting("Type", "Geometry").From(HouseChance(4, 0.55f), "Value", "Switch")
+			GraphBuilder.NodeRef balconyOrPergola = b.Node("Utility/Switch").Setting("Type", "Geometry").From(HouseChance(4, 0.55f), "Value", "Switch")
 				.From(balcony, "Geometry", "True").From(pergola, "Geometry", "False").Label("Balcony or roof pergola");
-			var windowBox = Place(b, Group(b, _windowBox).From(M(b, "Multiply", uw, 0.22f), "Value", "Width"),
+			GraphBuilder.NodeRef windowBox = Place(b, Group(b, _windowBox).From(M(b, "Multiply", uw, 0.22f), "Value", "Width"),
 				Vec(b, doorX, SillOf(b, uppers), M(b, "Subtract", front, 0.05f)));
-			var tower = Place(b, Group(b, _windTower).From(HouseRnd(5, 2.4f, 3.2f), "Value", "Height").Set("Radius", 0.75f).Set("Color", Render),
+			GraphBuilder.NodeRef tower = Place(b, Group(b, _windTower).From(HouseRnd(5, 2.4f, 3.2f), "Value", "Height").Set("Radius", 0.75f).Set("Color", Render),
 				Vec(b, M(b, "Subtract", cx, M(b, "Multiply", M(b, "Multiply", uw, 0.2f), side)), M(b, "Subtract", top, 0.3f), M(b, "Subtract", front, M(b, "Multiply", "Depth", 0.75f))));
-			var solar = Place(b, Group(b, _solar),
+			GraphBuilder.NodeRef solar = Place(b, Group(b, _solar),
 				Vec(b, M(b, "Add", cx, M(b, "Multiply", M(b, "Multiply", uw, 0.15f), side)), M(b, "Subtract", top, 0.15f), M(b, "Subtract", front, M(b, "Multiply", "Depth", 0.55f))));
 			b.Output(Join(b, earth, upper, roof, door, window, balconyOrPergola, HouseMaybe(windowBox, 6, 0.65f), OddHouse(tower), HouseMaybe(solar, 8, 0.4f)));
 			return b.Graph;
@@ -269,65 +275,65 @@ namespace Heliopause.GeometryNodes.Editor
 		/// over the corner. The seed picks which side the second arm runs to (mirrored outlines, not a flipped mesh).
 		private static void CornerHouse(GraphBuilder b)
 		{
-			var frame = Frame(b);
-			var right = Chance(b, 1, 0.5f).Label("Arm to the right?");
-			var side = V.Of(b.Node("Utility/Switch").From(right, "Value", "Switch").Set("False", -1f).Set("True", 1f), "Output");
+			GraphBuilder.NodeRef frame = Frame(b);
+			GraphBuilder.NodeRef right = Chance(b, 1, 0.5f).Label("Arm to the right?");
+			V side = V.Of(b.Node("Utility/Switch").From(right, "Value", "Switch").Set("False", -1f).Set("True", 1f), "Output");
 			// One scale for both ways, so the arches stay round
-			var s = M(b, "Minimum", M(b, "Subtract", M(b, "Minimum", V.Of(frame, "Width"), V.Of(frame, "Depth")), 4.5f), 15f).Label("Size");
-			var scale = Vec(b, s, 1f, s);
+			GraphBuilder.NodeRef s = M(b, "Minimum", M(b, "Subtract", M(b, "Minimum", V.Of(frame, "Width"), V.Of(frame, "Depth")), 4.5f), 15f).Label("Size");
+			GraphBuilder.NodeRef scale = Vec(b, s, 1f, s);
 			GraphBuilder.NodeRef Outline(string name, bool earthen)
 			{
-				var pick = b.Node("Utility/Switch").Setting("Type", "Geometry").From(right, "Value", "Switch")
+				GraphBuilder.NodeRef pick = b.Node("Utility/Switch").Setting("Type", "Geometry").From(right, "Value", "Switch")
 					.From(Text(b, CornerOutline(earthen, 1), true), "Curve", "True").From(Text(b, CornerOutline(earthen, -1), true), "Curve", "False");
 				return b.Node("Geometry/Transform").From(pick, "Output", "Geometry").From(scale, "Vector", "Scale").Label(name);
 			}
 
-			var outer = Outline("The L, its corner rounded", false);
-			var earthOutline = Outline("The earth walls, behind the arcades", true);
-			var earthColour = EarthColour(b, Rnd(b, 2, 0f, 1f));
-			var earth = Group(b, _earth).From(earthOutline, "Geometry", "Footprint").From(earthColour, "Result", "Color");
-			var upper = WhiteFloors(b, outer, "Geometry", 2, Storey);
-			var top = V.Of(upper, "Top");
-			var roof = Group(b, _roof).From(upper, "Roof", "Roof").FromInput("Seed", "Seed");
+			GraphBuilder.NodeRef outer = Outline("The L, its corner rounded", false);
+			GraphBuilder.NodeRef earthOutline = Outline("The earth walls, behind the arcades", true);
+			GraphBuilder.NodeRef earthColour = EarthColour(b, Rnd(b, 2, 0f, 1f));
+			GraphBuilder.NodeRef earth = Group(b, _earth).From(earthOutline, "Geometry", "Footprint").From(earthColour, "Result", "Color");
+			GraphBuilder.NodeRef upper = WhiteFloors(b, outer, "Geometry", 2, Storey);
+			V top = V.Of(upper, "Top");
+			GraphBuilder.NodeRef roof = Group(b, _roof).From(upper, "Roof", "Roof").FromInput("Seed", "Seed");
 
 			// The arcades: along the front and down the arm, each 0.7 of the size long (to where the corner turns)
-			var run = M(b, "Multiply", s, 0.7f).Label("Arcade length");
-			var bays = OddCount(b, run, 3.6f).Label("Bays");
-			var bay = M(b, "Divide", run, V.Of(bays, "Integer")).Label("Bay width");
-			var deep = M(b, "Multiply", s, CornerArcade);
-			var half = M(b, "Multiply", s, 0.5f);
+			GraphBuilder.NodeRef run = M(b, "Multiply", s, 0.7f).Label("Arcade length");
+			GraphBuilder.NodeRef bays = OddCount(b, run, 3.6f).Label("Bays");
+			GraphBuilder.NodeRef bay = M(b, "Divide", run, V.Of(bays, "Integer")).Label("Bay width");
+			GraphBuilder.NodeRef deep = M(b, "Multiply", s, CornerArcade);
+			GraphBuilder.NodeRef half = M(b, "Multiply", s, 0.5f);
 			GraphBuilder.NodeRef ArcadeOn() => Group(b, _arcade).From(run, "Value", "Length").From(bays, "Integer", "Bays").Set("Height", Storey).Set("Spring", 2.4f)
 				.From(deep, "Value", "Depth").From(earthColour, "Result", "Color");
-			var runX = M(b, "Multiply", M(b, "Multiply", s, -0.15f), side).Label("Front run's middle");
-			var frontArcade = Place(b, ArcadeOn(), Vec(b, runX, 0f, half));
-			var armArcade = PlaceTurned(b, ArcadeOn(), Vec(b, M(b, "Multiply", half, side), 0f, M(b, "Multiply", s, -0.15f)), Vec(b, 0f, M(b, "Multiply", side, 90f), 0f));
+			GraphBuilder.NodeRef runX = M(b, "Multiply", M(b, "Multiply", s, -0.15f), side).Label("Front run's middle");
+			GraphBuilder.NodeRef frontArcade = Place(b, ArcadeOn(), Vec(b, runX, 0f, half));
+			GraphBuilder.NodeRef armArcade = PlaceTurned(b, ArcadeOn(), Vec(b, M(b, "Multiply", half, side), 0f, M(b, "Multiply", s, -0.15f)), Vec(b, 0f, M(b, "Multiply", side, 90f), 0f));
 
 			// Behind them: the door in the front's middle bay, shopfronts either side and one down the arm
-			var wall = M(b, "Multiply", s, 0.5f - CornerArcade);
-			var door = Place(b, Group(b, _door).From(earthColour, "Result", "Color"), Vec(b, runX, 0f, wall));
-			var shopW = M(b, "Subtract", bay, 1.3f);
+			GraphBuilder.NodeRef wall = M(b, "Multiply", s, 0.5f - CornerArcade);
+			GraphBuilder.NodeRef door = Place(b, Group(b, _door).From(earthColour, "Result", "Color"), Vec(b, runX, 0f, wall));
+			GraphBuilder.NodeRef shopW = M(b, "Subtract", bay, 1.3f);
 			GraphBuilder.NodeRef Shop() => Group(b, _shopfront).From(shopW, "Value", "Width").Set("Height", 2.0f).Set("Sill", 0.4f).Set("Bays", 2);
-			var shopLeft = Place(b, Shop(), Vec(b, M(b, "Subtract", runX, bay), 0f, wall));
-			var shopRight = Place(b, Shop(), Vec(b, M(b, "Add", runX, bay), 0f, wall));
-			var shopArm = PlaceTurned(b, Shop(), Vec(b, M(b, "Multiply", wall, side), 0f, M(b, "Multiply", s, -0.15f)), Vec(b, 0f, M(b, "Multiply", side, 90f), 0f));
+			GraphBuilder.NodeRef shopLeft = Place(b, Shop(), Vec(b, M(b, "Subtract", runX, bay), 0f, wall));
+			GraphBuilder.NodeRef shopRight = Place(b, Shop(), Vec(b, M(b, "Add", runX, bay), 0f, wall));
+			GraphBuilder.NodeRef shopArm = PlaceTurned(b, Shop(), Vec(b, M(b, "Multiply", wall, side), 0f, M(b, "Multiply", s, -0.15f)), Vec(b, 0f, M(b, "Multiply", side, 90f), 0f));
 			// A planter at the drum's foot, turned to the corner
-			var drum = M(b, "Multiply", s, 0.2f + 0.3f * 0.7071f + 0.02f);
-			var planter = PlaceTurned(b, Group(b, _windowBox).Set("Width", 1.6f), Vec(b, M(b, "Multiply", drum, side), 0f, drum), Vec(b, 0f, M(b, "Multiply", side, 45f), 0f));
+			GraphBuilder.NodeRef drum = M(b, "Multiply", s, 0.2f + 0.3f * 0.7071f + 0.02f);
+			GraphBuilder.NodeRef planter = PlaceTurned(b, Group(b, _windowBox).Set("Width", 1.6f), Vec(b, M(b, "Multiply", drum, side), 0f, drum), Vec(b, 0f, M(b, "Multiply", side, 45f), 0f));
 
 			// Upstairs: a balcony on the front, maybe another down the arm on the top floor, window boxes over the door
-			var balcony = Place(b, Group(b, _balcony).Set("Width", 3.2f).Set("Depth", 1.2f), Vec(b, M(b, "Multiply", M(b, "Multiply", s, -0.38f), side), Deck, M(b, "Add", half, 0.3f)));
-			var armBalcony = PlaceTurned(b, Group(b, _balcony).Set("Width", 3.2f).Set("Depth", 1.2f),
+			GraphBuilder.NodeRef balcony = Place(b, Group(b, _balcony).Set("Width", 3.2f).Set("Depth", 1.2f), Vec(b, M(b, "Multiply", M(b, "Multiply", s, -0.38f), side), Deck, M(b, "Add", half, 0.3f)));
+			GraphBuilder.NodeRef armBalcony = PlaceTurned(b, Group(b, _balcony).Set("Width", 3.2f).Set("Depth", 1.2f),
 				Vec(b, M(b, "Multiply", M(b, "Add", half, 0.3f), side), Deck + Storey, M(b, "Multiply", s, -0.3f)), Vec(b, 0f, M(b, "Multiply", side, 90f), 0f));
-			var windowBox = Place(b, Group(b, _windowBox).Set("Width", 2.2f), Vec(b, runX, SillOf(b, 2f), M(b, "Subtract", half, 0.05f)));
+			GraphBuilder.NodeRef windowBox = Place(b, Group(b, _windowBox).Set("Width", 2.2f), Vec(b, runX, SillOf(b, 2f), M(b, "Subtract", half, 0.05f)));
 
 			// The roof: a pergola over the corner, maybe a wind tower at the arm's end and a solar panel on the front
-			var pergola = Place(b, Group(b, _pergola).Set("Width", 4.5f).Set("Depth", 4.5f).Set("Height", 2.6f).FromInput("Seed", "Seed"),
+			GraphBuilder.NodeRef pergola = Place(b, Group(b, _pergola).Set("Width", 4.5f).Set("Depth", 4.5f).Set("Height", 2.6f).FromInput("Seed", "Seed"),
 				Vec(b, M(b, "Multiply", M(b, "Multiply", s, 0.25f), side), M(b, "Subtract", top, 0.15f), M(b, "Multiply", s, 0.25f)));
-			var tower = Place(b, Group(b, _windTower).From(Rnd(b, 3, 2.6f, 3.4f), "Value", "Height").Set("Radius", 0.85f).Set("Color", Render),
+			GraphBuilder.NodeRef tower = Place(b, Group(b, _windTower).From(Rnd(b, 3, 2.6f, 3.4f), "Value", "Height").Set("Radius", 0.85f).Set("Color", Render),
 				Vec(b, M(b, "Multiply", M(b, "Multiply", s, 0.28f), side), M(b, "Subtract", top, 0.3f), M(b, "Multiply", s, -0.36f)));
-			var solar = Place(b, Group(b, _solar), Vec(b, M(b, "Multiply", M(b, "Multiply", s, -0.35f), side), M(b, "Subtract", top, 0.15f), M(b, "Multiply", s, 0.27f)));
+			GraphBuilder.NodeRef solar = Place(b, Group(b, _solar), Vec(b, M(b, "Multiply", M(b, "Multiply", s, -0.35f), side), M(b, "Subtract", top, 0.15f), M(b, "Multiply", s, 0.27f)));
 
-			var house = Join(b, earth, upper, roof, frontArcade, armArcade, door, shopLeft, shopRight, shopArm, planter, balcony, Maybe(b, armBalcony, 4, 0.6f), windowBox,
+			GraphBuilder.NodeRef house = Join(b, earth, upper, roof, frontArcade, armArcade, door, shopLeft, shopRight, shopArm, planter, balcony, Maybe(b, armBalcony, 4, 0.6f), windowBox,
 				pergola, Maybe(b, tower, 5, 0.5f), Maybe(b, solar, 6, 0.6f));
 			Finish(b, frame, house, outer, 0.4f);
 		}
@@ -341,51 +347,51 @@ namespace Heliopause.GeometryNodes.Editor
 		/// a white-rendered shaft with clock faces, an open belfry with its bell, and a perforated lantern on top.
 		private static void TownHall(GraphBuilder b)
 		{
-			var frame = Frame(b);
-			var side = V.Of(Sign(b, 1).Label("Tower side"), "Output");
-			var w = M(b, "Minimum", M(b, "Subtract", V.Of(frame, "Width"), 3f), 31f).Label("Width");
-			var d = M(b, "Minimum", M(b, "Subtract", V.Of(frame, "Depth"), 4f), 19f).Label("Depth");
+			GraphBuilder.NodeRef frame = Frame(b);
+			V side = V.Of(Sign(b, 1).Label("Tower side"), "Output");
+			GraphBuilder.NodeRef w = M(b, "Minimum", M(b, "Subtract", V.Of(frame, "Width"), 3f), 31f).Label("Width");
+			GraphBuilder.NodeRef d = M(b, "Minimum", M(b, "Subtract", V.Of(frame, "Depth"), 4f), 19f).Label("Depth");
 			const float arcadeDepth = 2.6f;
-			var half = M(b, "Multiply", d, 0.5f);
-			var earthColour = EarthColour(b, Rnd(b, 2, 0f, 1f));
-			var footprint = Footprint(b, "Rounded Rect", w, d).Set("Corner Radius", 0.8f).Label("Footprint");
-			var earthOutline = b.Node("Geometry/Transform").From(Footprint(b, "Rounded Rect", w, M(b, "Subtract", d, arcadeDepth)).Set("Corner Radius", 0.8f), "Curve", "Geometry")
+			GraphBuilder.NodeRef half = M(b, "Multiply", d, 0.5f);
+			GraphBuilder.NodeRef earthColour = EarthColour(b, Rnd(b, 2, 0f, 1f));
+			GraphBuilder.NodeRef footprint = Footprint(b, "Rounded Rect", w, d).Set("Corner Radius", 0.8f).Label("Footprint");
+			GraphBuilder.NodeRef earthOutline = b.Node("Geometry/Transform").From(Footprint(b, "Rounded Rect", w, M(b, "Subtract", d, arcadeDepth)).Set("Corner Radius", 0.8f), "Curve", "Geometry")
 				.Set("Translation", new Vector3(0, 0, -arcadeDepth / 2)).Label("The earth walls, behind the arcade");
-			var earth = Group(b, _earth).From(earthOutline, "Geometry", "Footprint").From(earthColour, "Result", "Color");
+			GraphBuilder.NodeRef earth = Group(b, _earth).From(earthOutline, "Geometry", "Footprint").From(earthColour, "Result", "Color");
 
-			var run = M(b, "Subtract", w, 1.6f);
-			var bays = OddCount(b, run, 3.6f).Label("Bays");
-			var bay = M(b, "Divide", run, V.Of(bays, "Integer"));
-			var arcade = Place(b, Group(b, _arcade).From(run, "Value", "Length").From(bays, "Integer", "Bays").Set("Height", Storey).Set("Spring", 2.4f)
+			GraphBuilder.NodeRef run = M(b, "Subtract", w, 1.6f);
+			GraphBuilder.NodeRef bays = OddCount(b, run, 3.6f).Label("Bays");
+			GraphBuilder.NodeRef bay = M(b, "Divide", run, V.Of(bays, "Integer"));
+			GraphBuilder.NodeRef arcade = Place(b, Group(b, _arcade).From(run, "Value", "Length").From(bays, "Integer", "Bays").Set("Height", Storey).Set("Spring", 2.4f)
 				.Set("Depth", arcadeDepth).From(earthColour, "Result", "Color"), Vec(b, 0f, 0f, half));
-			var wall = M(b, "Subtract", half, arcadeDepth);
-			var door = b.Node("Geometry/Transform").From(Group(b, _door).From(earthColour, "Result", "Color"), "Geometry", "Geometry").Set("Scale", new Vector3(1.25f, 1.2f, 1))
+			GraphBuilder.NodeRef wall = M(b, "Subtract", half, arcadeDepth);
+			GraphBuilder.NodeRef door = b.Node("Geometry/Transform").From(Group(b, _door).From(earthColour, "Result", "Color"), "Geometry", "Geometry").Set("Scale", new Vector3(1.25f, 1.2f, 1))
 				.From(Vec(b, 0f, 0f, wall), "Vector", "Translation").Label("The great door");
-			var shopW = M(b, "Subtract", bay, 1.3f);
+			GraphBuilder.NodeRef shopW = M(b, "Subtract", bay, 1.3f);
 			GraphBuilder.NodeRef Screen(float bays2) => Place(b, Group(b, _shopfront).From(shopW, "Value", "Width").Set("Height", 2.0f).Set("Sill", 0.4f).Set("Bays", 2),
 				Vec(b, M(b, "Multiply", bay, bays2), 0f, wall));
 
 			// The slab and its terrace, the hall set back on it, away from the tower
-			var slab = b.Node("Building/Prism").Setting("Style", "Bullnose").From(footprint, "Curve", "Outline").Set("Bottom", Storey).Set("Height", 0.5f).Set("Proud", 0.3f)
+			GraphBuilder.NodeRef slab = b.Node("Building/Prism").Setting("Style", "Bullnose").From(footprint, "Curve", "Outline").Set("Bottom", Storey).Set("Height", 0.5f).Set("Proud", 0.3f)
 				.Label("White slab");
-			var terrace = Group(b, _roof).From(slab, "Top Outline", "Roof").FromInput("Seed", "Seed").Label("Planted terrace");
-			var hallX = M(b, "Multiply", side, -2f);
-			var hallOutline = b.Node("Geometry/Transform").From(Footprint(b, "Rounded Rect", M(b, "Subtract", w, 10f), M(b, "Subtract", d, 7f))
+			GraphBuilder.NodeRef terrace = Group(b, _roof).From(slab, "Top Outline", "Roof").FromInput("Seed", "Seed").Label("Planted terrace");
+			GraphBuilder.NodeRef hallX = M(b, "Multiply", side, -2f);
+			GraphBuilder.NodeRef hallOutline = b.Node("Geometry/Transform").From(Footprint(b, "Rounded Rect", M(b, "Subtract", w, 10f), M(b, "Subtract", d, 7f))
 				.From(Rnd(b, 3, 1.5f, 4f), "Value", "Corner Radius"), "Curve", "Geometry").From(Vec(b, hallX, 0f, -1.5f), "Vector", "Translation").Label("Hall");
-			var hall = b.Node("Building/Floors").From(hallOutline, "Geometry", "Footprint").Set("Floors", 1).Set("Base Height", Deck).Set("Floor Height", 6.0f).Set("Spandrel", 0.5f).Set("Window Width", 2.2f).Set("Pier Width", 0.9f).Set("Head", 0.9f)
+			GraphBuilder.NodeRef hall = b.Node("Building/Floors").From(hallOutline, "Geometry", "Footprint").Set("Floors", 1).Set("Base Height", Deck).Set("Floor Height", 6.0f).Set("Spandrel", 0.5f).Set("Window Width", 2.2f).Set("Pier Width", 0.9f).Set("Head", 0.9f)
 				.Set("Glass Color", Glass).Label("The hall, tall glass");
-			var hallTop = V.Of(hall, "Top");
-			var hallRoof = Group(b, _roof).From(hall, "Roof", "Roof").FromInput("Seed", "Seed");
-			var frontPergola = Place(b, Group(b, _pergola).Set("Width", 6f).Set("Depth", 3f).Set("Height", 2.6f).FromInput("Seed", "Seed"),
+			V hallTop = V.Of(hall, "Top");
+			GraphBuilder.NodeRef hallRoof = Group(b, _roof).From(hall, "Roof", "Roof").FromInput("Seed", "Seed");
+			GraphBuilder.NodeRef frontPergola = Place(b, Group(b, _pergola).Set("Width", 6f).Set("Depth", 3f).Set("Height", 2.6f).FromInput("Seed", "Seed"),
 				Vec(b, hallX, Deck + 0.15f, M(b, "Subtract", half, 2.4f)));
-			var roofPergola = Place(b, Group(b, _pergola).Set("Width", 6f).Set("Depth", 4f).Set("Height", 2.6f).FromInput("Seed", "Seed"),
+			GraphBuilder.NodeRef roofPergola = Place(b, Group(b, _pergola).Set("Width", 6f).Set("Depth", 4f).Set("Height", 2.6f).FromInput("Seed", "Seed"),
 				Vec(b, hallX, M(b, "Subtract", hallTop, 0.15f), -1.5f));
 			GraphBuilder.NodeRef Solar(float x) => Place(b, Group(b, _solar), Vec(b, M(b, "Add", hallX, x), M(b, "Subtract", hallTop, 0.15f), M(b, "Multiply", d, -0.28f)));
 
-			var tower = Place(b, Group(b, _bellTower).From(Rnd(b, 4, 12f, 15f), "Value", "Height").Set("Width", 4.2f).Set("Color", Render),
+			GraphBuilder.NodeRef tower = Place(b, Group(b, _bellTower).From(Rnd(b, 4, 12f, 15f), "Value", "Height").Set("Width", 4.2f).Set("Color", Render),
 				Vec(b, M(b, "Multiply", M(b, "Subtract", M(b, "Multiply", w, 0.5f), 3.9f), side), Deck, -1f)).Label("Bell tower (hero)");
 
-			var hallParts = Join(b, earth, arcade, door, Screen(-1), Screen(1), slab, terrace, hall, hallRoof);
+			GraphBuilder.NodeRef hallParts = Join(b, earth, arcade, door, Screen(-1), Screen(1), slab, terrace, hall, hallRoof);
 			Finish(b, frame, Join(b, hallParts, frontPergola, roofPergola, Maybe(b, Solar(-4f), 5, 0.7f), Maybe(b, Solar(4f), 6, 0.5f), tower), footprint, 0.5f, "Curve");
 		}
 
@@ -395,16 +401,22 @@ namespace Heliopause.GeometryNodes.Editor
 		private static string CornerOutline(bool earthen, float sign)
 		{
 			const float r = 0.3f;
-			var a = earthen ? CornerArcade : 0;
-			var points = new List<Vector2> { new(-0.5f, 0.05f), new(-0.5f, 0.5f - a), new(0.5f - r, 0.5f - a) };
-			if (earthen) points.Add(new Vector2(0.5f - r, 0.5f));
-			for (var i = 0; i <= 6; i++)
+			float a = earthen ? CornerArcade : 0;
+			List<Vector2> points = new List<Vector2> { new(-0.5f, 0.05f), new(-0.5f, 0.5f - a), new(0.5f - r, 0.5f - a) };
+			if (earthen)
 			{
-				var angle = Mathf.PI / 2 * (1 - i / 6f);
+				points.Add(new Vector2(0.5f - r, 0.5f));
+			}
+			for (int i = 0; i <= 6; i++)
+			{
+				float angle = Mathf.PI / 2 * (1 - i / 6f);
 				points.Add(new Vector2(0.5f - r + r * Mathf.Cos(angle), 0.5f - r + r * Mathf.Sin(angle)));
 			}
 
-			if (earthen) points.Add(new Vector2(0.5f - a, 0.5f - r));
+			if (earthen)
+			{
+				points.Add(new Vector2(0.5f - a, 0.5f - r));
+			}
 			points.Add(new Vector2(0.5f - a, -0.5f));
 			points.Add(new Vector2(0.05f, -0.5f));
 			points.Add(new Vector2(0.05f, 0.05f));
@@ -418,9 +430,9 @@ namespace Heliopause.GeometryNodes.Editor
 		private static void EarthStorey(GraphBuilder b)
 		{
 			Inputs(b, ("Footprint", null), ("Height", Storey), ("Color", Cob));
-			var walls = b.Node("Building/Prism").FromInput("Footprint", "Outline").FromInput("Height", "Height").FromInput("Color", "Wall Color").FromInput("Color", "Top Color")
+			GraphBuilder.NodeRef walls = b.Node("Building/Prism").FromInput("Footprint", "Outline").FromInput("Height", "Height").FromInput("Color", "Wall Color").FromInput("Color", "Top Color")
 				.Set("Cap Bottom", false).Label("Earth walls");
-			var band = b.Node("Building/Prism").FromInput("Footprint", "Outline").From(M(b, "Subtract", "Height", 0.6f), "Value", "Bottom").Set("Height", 0.28f).Set("Inset", -0.08f)
+			GraphBuilder.NodeRef band = b.Node("Building/Prism").FromInput("Footprint", "Outline").From(M(b, "Subtract", "Height", 0.6f), "Value", "Bottom").Set("Height", 0.28f).Set("Inset", -0.08f)
 				.Set("Wall Color", Terracotta).Set("Top Color", Terracotta).Set("Bottom Color", Terracotta).Label("Tiled band");
 			b.Output(Join(b, Slot(b, walls, "Mesh", StuccoSlot), band));
 		}
@@ -430,10 +442,10 @@ namespace Heliopause.GeometryNodes.Editor
 		private static void ArchedDoor(GraphBuilder b)
 		{
 			Inputs(b, ("Color", Cob));
-			var surround = Slot(b, Paint(b, Box(b, new Vector3(2.1f, 3.3f, 0.3f), new Vector3(0, 1.65f, -0.1f), Cob), "Geometry", "Color"), "Geometry", StuccoSlot);
-			var frame = Paint(b, b.Node("Curve/Fill Curve").From(Text(b, Arch(0.74f, 2.84f, 0.06f), true), "Curve", "Curve"), "Mesh", DarkTimber).Label("Door frame");
-			var door = Paint(b, b.Node("Curve/Fill Curve").From(Text(b, Arch(0.62f, 2.72f, 0.08f), true), "Curve", "Curve"), "Mesh", DoorWood).Label("Arched door");
-			var step = Box(b, new Vector3(1.7f, 0.4f, 0.6f), new Vector3(0, -0.12f, 0.3f), FieldStone);
+			GraphBuilder.NodeRef surround = Slot(b, Paint(b, Box(b, new Vector3(2.1f, 3.3f, 0.3f), new Vector3(0, 1.65f, -0.1f), Cob), "Geometry", "Color"), "Geometry", StuccoSlot);
+			GraphBuilder.NodeRef frame = Paint(b, b.Node("Curve/Fill Curve").From(Text(b, Arch(0.74f, 2.84f, 0.06f), true), "Curve", "Curve"), "Mesh", DarkTimber).Label("Door frame");
+			GraphBuilder.NodeRef door = Paint(b, b.Node("Curve/Fill Curve").From(Text(b, Arch(0.62f, 2.72f, 0.08f), true), "Curve", "Curve"), "Mesh", DoorWood).Label("Arched door");
+			GraphBuilder.NodeRef step = Box(b, new Vector3(1.7f, 0.4f, 0.6f), new Vector3(0, -0.12f, 0.3f), FieldStone);
 			b.Output(Join(b, surround, frame, door, step));
 		}
 
@@ -442,16 +454,16 @@ namespace Heliopause.GeometryNodes.Editor
 		private static void Shopfront(GraphBuilder b)
 		{
 			Inputs(b, ("Width", 3f), ("Height", 2.6f), ("Sill", 0.45f), ("Bays", 3));
-			var middle = M(b, "Add", "Sill", M(b, "Multiply", "Height", 0.5f));
-			var riser = Box(b, Vec(b, "Width", "Sill", 0.12f), Vec(b, 0f, M(b, "Multiply", "Sill", 0.5f), 0.06f), Timber);
-			var glass = Box(b, Vec(b, "Width", "Height", 0.04f), Vec(b, 0f, middle, 0.06f), Glass).Label("Glass");
-			var sill = Box(b, Vec(b, M(b, "Add", "Width", 0.2f), 0.08f, 0.26f), Vec(b, 0f, "Sill", 0.13f), DarkTimber);
-			var head = Box(b, Vec(b, M(b, "Add", "Width", 0.2f), 0.18f, 0.18f), Vec(b, 0f, M(b, "Add", M(b, "Add", "Sill", "Height"), 0.09f), 0.09f), DarkTimber);
-			var transom = Box(b, Vec(b, "Width", 0.08f, 0.12f), Vec(b, 0f, M(b, "Add", "Sill", M(b, "Multiply", "Height", 0.72f)), 0.08f), DarkTimber);
-			var halfWidth = M(b, "Multiply", "Width", 0.5f);
-			var line = b.Node("Curve/Curve Line").From(Vec(b, M(b, "Multiply", halfWidth, -1f), 0f, 0f), "Vector", "Start").From(Vec(b, halfWidth, 0f, 0f), "Vector", "End");
-			var spots = b.Node("Curve/Curve to Points").From(line, "Curve", "Curve").From(M(b, "Add", "Bays", 1f), "Value", "Count");
-			var mullions = Realize(b, spots, Box(b, Vec(b, 0.1f, "Height", 0.14f), Vec(b, 0f, middle, 0.08f), DarkTimber)).Label("Mullions");
+			GraphBuilder.NodeRef middle = M(b, "Add", "Sill", M(b, "Multiply", "Height", 0.5f));
+			GraphBuilder.NodeRef riser = Box(b, Vec(b, "Width", "Sill", 0.12f), Vec(b, 0f, M(b, "Multiply", "Sill", 0.5f), 0.06f), Timber);
+			GraphBuilder.NodeRef glass = Box(b, Vec(b, "Width", "Height", 0.04f), Vec(b, 0f, middle, 0.06f), Glass).Label("Glass");
+			GraphBuilder.NodeRef sill = Box(b, Vec(b, M(b, "Add", "Width", 0.2f), 0.08f, 0.26f), Vec(b, 0f, "Sill", 0.13f), DarkTimber);
+			GraphBuilder.NodeRef head = Box(b, Vec(b, M(b, "Add", "Width", 0.2f), 0.18f, 0.18f), Vec(b, 0f, M(b, "Add", M(b, "Add", "Sill", "Height"), 0.09f), 0.09f), DarkTimber);
+			GraphBuilder.NodeRef transom = Box(b, Vec(b, "Width", 0.08f, 0.12f), Vec(b, 0f, M(b, "Add", "Sill", M(b, "Multiply", "Height", 0.72f)), 0.08f), DarkTimber);
+			GraphBuilder.NodeRef halfWidth = M(b, "Multiply", "Width", 0.5f);
+			GraphBuilder.NodeRef line = b.Node("Curve/Curve Line").From(Vec(b, M(b, "Multiply", halfWidth, -1f), 0f, 0f), "Vector", "Start").From(Vec(b, halfWidth, 0f, 0f), "Vector", "End");
+			GraphBuilder.NodeRef spots = b.Node("Curve/Curve to Points").From(line, "Curve", "Curve").From(M(b, "Add", "Bays", 1f), "Value", "Count");
+			GraphBuilder.NodeRef mullions = Realize(b, spots, Box(b, Vec(b, 0.1f, "Height", 0.14f), Vec(b, 0f, middle, 0.08f), DarkTimber)).Label("Mullions");
 			b.Output(Join(b, riser, glass, sill, head, transom, mullions));
 		}
 
@@ -460,19 +472,19 @@ namespace Heliopause.GeometryNodes.Editor
 		private static void Awning(GraphBuilder b)
 		{
 			Inputs(b, ("Width", 3f), ("Color", Terracotta));
-			var pairs = b.Node("Utility/Float to Integer").Setting("Mode", "Floor").From(M(b, "Maximum", M(b, "Divide", "Width", 0.5f), 1f), "Value", "Float").Label("Stripe pairs");
-			var reach = M(b, "Multiply", M(b, "Subtract", V.Of(pairs, "Integer"), 1f), 0.25f);
-			var line = b.Node("Curve/Curve Line").From(Vec(b, M(b, "Multiply", reach, -1f), 0f, 0f), "Vector", "Start").From(Vec(b, reach, 0f, 0f), "Vector", "End");
-			var spots = b.Node("Curve/Curve to Points").From(line, "Curve", "Curve").From(pairs, "Integer", "Count");
-			var tilt = new Vector3(20, 0, 0);
-			var drop = 0.75f * Mathf.Sin(20 * Mathf.Deg2Rad);
-			var out1 = 0.75f * Mathf.Cos(20 * Mathf.Deg2Rad);
-			var pair = Join(b, Box(b, new Vector3(0.25f, 0.04f, 1.5f), new Vector3(-0.125f, -drop, out1), Canvas, tilt),
+			GraphBuilder.NodeRef pairs = b.Node("Utility/Float to Integer").Setting("Mode", "Floor").From(M(b, "Maximum", M(b, "Divide", "Width", 0.5f), 1f), "Value", "Float").Label("Stripe pairs");
+			GraphBuilder.NodeRef reach = M(b, "Multiply", M(b, "Subtract", V.Of(pairs, "Integer"), 1f), 0.25f);
+			GraphBuilder.NodeRef line = b.Node("Curve/Curve Line").From(Vec(b, M(b, "Multiply", reach, -1f), 0f, 0f), "Vector", "Start").From(Vec(b, reach, 0f, 0f), "Vector", "End");
+			GraphBuilder.NodeRef spots = b.Node("Curve/Curve to Points").From(line, "Curve", "Curve").From(pairs, "Integer", "Count");
+			Vector3 tilt = new Vector3(20, 0, 0);
+			float drop = 0.75f * Mathf.Sin(20 * Mathf.Deg2Rad);
+			float out1 = 0.75f * Mathf.Cos(20 * Mathf.Deg2Rad);
+			GraphBuilder.NodeRef pair = Join(b, Box(b, new Vector3(0.25f, 0.04f, 1.5f), new Vector3(-0.125f, -drop, out1), Canvas, tilt),
 				Paint(b, Box(b, new Vector3(0.25f, 0.04f, 1.5f), new Vector3(0.125f, -drop, out1), Canvas, tilt), "Geometry", "Color"));
-			var stripes = Realize(b, spots, pair).Label("Stripes");
-			var width = M(b, "Multiply", V.Of(pairs, "Integer"), 0.5f);
-			var valance = Paint(b, Box(b, Vec(b, width, 0.24f, 0.03f), new Vector3(0, -2 * drop - 0.1f, 2 * out1), Canvas), "Geometry", "Color");
-			var rail = Box(b, Vec(b, M(b, "Add", width, 0.1f), 0.1f, 0.1f), new Vector3(0, 0, 0.05f), DarkTimber);
+			GraphBuilder.NodeRef stripes = Realize(b, spots, pair).Label("Stripes");
+			GraphBuilder.NodeRef width = M(b, "Multiply", V.Of(pairs, "Integer"), 0.5f);
+			GraphBuilder.NodeRef valance = Paint(b, Box(b, Vec(b, width, 0.24f, 0.03f), new Vector3(0, -2 * drop - 0.1f, 2 * out1), Canvas), "Geometry", "Color");
+			GraphBuilder.NodeRef rail = Box(b, Vec(b, M(b, "Add", width, 0.1f), 0.1f, 0.1f), new Vector3(0, 0, 0.05f), DarkTimber);
 			b.Output(Join(b, stripes, valance, rail));
 		}
 
@@ -482,22 +494,22 @@ namespace Heliopause.GeometryNodes.Editor
 		private static void Arcade(GraphBuilder b)
 		{
 			Inputs(b, ("Length", 12f), ("Bays", 3), ("Height", Storey), ("Spring", 2.4f), ("Depth", 2.4f), ("Color", Cob));
-			var bay = M(b, "Divide", "Length", "Bays").Label("Bay");
-			var rise = M(b, "Subtract", "Height", "Spring");
-			var halfLength = M(b, "Multiply", "Length", 0.5f);
+			GraphBuilder.NodeRef bay = M(b, "Divide", "Length", "Bays").Label("Bay");
+			GraphBuilder.NodeRef rise = M(b, "Subtract", "Height", "Spring");
+			GraphBuilder.NodeRef halfLength = M(b, "Multiply", "Length", 0.5f);
 
-			var outline = b.Node("Curve/Fill Curve").From(Text(b, Spandrel(), true), "Curve", "Curve");
-			var solid = Join(b, b.Node("Mesh/Extrude Faces").From(outline, "Mesh", "Mesh").Set("Offset Scale", 0.5f), b.Node("Mesh/Flip Faces").From(outline, "Mesh", "Mesh"));
-			var spandrel = b.Node("Geometry/Transform").From(solid, "Geometry", "Geometry").From(Vec(b, bay, rise, 1f), "Vector", "Scale")
+			GraphBuilder.NodeRef outline = b.Node("Curve/Fill Curve").From(Text(b, Spandrel(), true), "Curve", "Curve");
+			GraphBuilder.NodeRef solid = Join(b, b.Node("Mesh/Extrude Faces").From(outline, "Mesh", "Mesh").Set("Offset Scale", 0.5f), b.Node("Mesh/Flip Faces").From(outline, "Mesh", "Mesh"));
+			GraphBuilder.NodeRef spandrel = b.Node("Geometry/Transform").From(solid, "Geometry", "Geometry").From(Vec(b, bay, rise, 1f), "Vector", "Scale")
 				.From(Vec(b, 0f, "Spring", -0.5f), "Vector", "Translation").Label("Arch, sized to the bay");
-			var inner = M(b, "Subtract", halfLength, M(b, "Multiply", bay, 0.5f));
-			var middles = b.Node("Curve/Curve to Points").From(Line(b, M(b, "Multiply", inner, -1f), inner), "Curve", "Curve").FromInput("Bays", "Count");
-			var arches = Realize(b, middles, spandrel).Label("Arches");
+			GraphBuilder.NodeRef inner = M(b, "Subtract", halfLength, M(b, "Multiply", bay, 0.5f));
+			GraphBuilder.NodeRef middles = b.Node("Curve/Curve to Points").From(Line(b, M(b, "Multiply", inner, -1f), inner), "Curve", "Curve").FromInput("Bays", "Count");
+			GraphBuilder.NodeRef arches = Realize(b, middles, spandrel).Label("Arches");
 			// The piers reach half way up the arch, so its springing is buried in them
-			var pierHeight = M(b, "Add", "Spring", M(b, "Multiply", rise, 0.5f));
-			var ends = b.Node("Curve/Curve to Points").From(Line(b, M(b, "Multiply", halfLength, -1f), halfLength), "Curve", "Curve").From(M(b, "Add", "Bays", 1f), "Value", "Count");
-			var piers = Realize(b, ends, Box(b, Vec(b, 0.6f, pierHeight, 0.5f), Vec(b, 0f, M(b, "Multiply", pierHeight, 0.5f), -0.25f), Cob)).Label("Piers");
-			var ceiling = Box(b, Vec(b, M(b, "Add", "Length", 0.3f), 0.3f, "Depth"), Vec(b, 0f, M(b, "Subtract", "Height", 0.15f), M(b, "Multiply", "Depth", -0.5f)), Cob).Label("Ceiling");
+			GraphBuilder.NodeRef pierHeight = M(b, "Add", "Spring", M(b, "Multiply", rise, 0.5f));
+			GraphBuilder.NodeRef ends = b.Node("Curve/Curve to Points").From(Line(b, M(b, "Multiply", halfLength, -1f), halfLength), "Curve", "Curve").From(M(b, "Add", "Bays", 1f), "Value", "Count");
+			GraphBuilder.NodeRef piers = Realize(b, ends, Box(b, Vec(b, 0.6f, pierHeight, 0.5f), Vec(b, 0f, M(b, "Multiply", pierHeight, 0.5f), -0.25f), Cob)).Label("Piers");
+			GraphBuilder.NodeRef ceiling = Box(b, Vec(b, M(b, "Add", "Length", 0.3f), 0.3f, "Depth"), Vec(b, 0f, M(b, "Subtract", "Height", 0.15f), M(b, "Multiply", "Depth", -0.5f)), Cob).Label("Ceiling");
 			b.Output(Slot(b, Paint(b, Join(b, arches, piers, ceiling), "Geometry", "Color"), "Geometry", StuccoSlot));
 		}
 
@@ -506,25 +518,25 @@ namespace Heliopause.GeometryNodes.Editor
 		private static void TimberBalcony(GraphBuilder b)
 		{
 			Inputs(b, ("Width", 3f), ("Depth", 1.2f));
-			var halfWidth = M(b, "Multiply", "Width", 0.5f);
-			var edge = M(b, "Subtract", "Depth", 0.05f);
-			var parts = new List<GraphBuilder.NodeRef>
+			GraphBuilder.NodeRef halfWidth = M(b, "Multiply", "Width", 0.5f);
+			GraphBuilder.NodeRef edge = M(b, "Subtract", "Depth", 0.05f);
+			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef>
 			{
 				Box(b, Vec(b, "Width", 0.14f, "Depth"), Vec(b, 0f, -0.07f, M(b, "Multiply", "Depth", 0.5f)), Timber).Label("Deck"),
 				Box(b, Vec(b, M(b, "Add", "Width", 0.1f), 0.08f, 0.1f), Vec(b, 0f, 1.0f, edge), DarkTimber).Label("Top rail"),
 				Box(b, Vec(b, "Width", 0.06f, 0.06f), Vec(b, 0f, 0.45f, edge), DarkTimber),
 			};
-			foreach (var s in new[] { -1f, 1f })
+			foreach (float s in new[] { -1f, 1f })
 			{
-				var x = M(b, "Multiply", M(b, "Subtract", halfWidth, 0.05f), s);
+				GraphBuilder.NodeRef x = M(b, "Multiply", M(b, "Subtract", halfWidth, 0.05f), s);
 				parts.Add(Box(b, Vec(b, 0.1f, 0.08f, "Depth"), Vec(b, x, 1.0f, M(b, "Multiply", "Depth", 0.5f)), DarkTimber));
 				parts.Add(Box(b, Vec(b, 0.08f, 1.0f, 0.08f), Vec(b, x, 0.5f, M(b, "Multiply", "Depth", 0.5f)), DarkTimber));
 				parts.Add(Box(b, Vec(b, 0.09f, 0.09f, M(b, "Multiply", "Depth", 1.2f)), Vec(b, M(b, "Multiply", M(b, "Subtract", halfWidth, 0.4f), s), -0.45f, M(b, "Multiply", "Depth", 0.45f)),
 					DarkTimber, new Vector3(-32, 0, 0)));
 			}
 
-			var count = b.Node("Utility/Float to Integer").Setting("Mode", "Round").From(M(b, "Add", M(b, "Divide", "Width", 0.4f), 1f), "Value", "Float");
-			var spots = b.Node("Curve/Curve to Points").From(Line(b, M(b, "Multiply", halfWidth, -1f), halfWidth), "Curve", "Curve").From(count, "Integer", "Count");
+			GraphBuilder.NodeRef count = b.Node("Utility/Float to Integer").Setting("Mode", "Round").From(M(b, "Add", M(b, "Divide", "Width", 0.4f), 1f), "Value", "Float");
+			GraphBuilder.NodeRef spots = b.Node("Curve/Curve to Points").From(Line(b, M(b, "Multiply", halfWidth, -1f), halfWidth), "Curve", "Curve").From(count, "Integer", "Count");
 			parts.Add(Realize(b, spots, Box(b, Vec(b, 0.05f, 1.0f, 0.05f), Vec(b, 0f, 0.5f, edge), Timber)).Label("Balusters"));
 			b.Output(Join(b, parts.ToArray()));
 		}
@@ -533,11 +545,13 @@ namespace Heliopause.GeometryNodes.Editor
 		private static void WindowBox(GraphBuilder b)
 		{
 			Inputs(b, ("Width", 1.6f));
-			var box = Box(b, Vec(b, "Width", 0.28f, 0.32f), new Vector3(0, 0.14f, 0.16f), Terracotta).Label("Terracotta box");
-			var greens = Blob(b, new Vector3(0, 0.34f, 0.16f), Vec(b, M(b, "Multiply", "Width", 0.95f), 0.28f, 0.34f), Vine);
-			var flowers = new List<GraphBuilder.NodeRef> { greens };
-			foreach (var (x, c) in new[] { (-0.3f, new Color(0.86f, 0.28f, 0.30f)), (0f, new Color(0.95f, 0.78f, 0.30f)), (0.3f, new Color(0.88f, 0.50f, 0.70f)) })
+			GraphBuilder.NodeRef box = Box(b, Vec(b, "Width", 0.28f, 0.32f), new Vector3(0, 0.14f, 0.16f), Terracotta).Label("Terracotta box");
+			GraphBuilder.NodeRef greens = Blob(b, new Vector3(0, 0.34f, 0.16f), Vec(b, M(b, "Multiply", "Width", 0.95f), 0.28f, 0.34f), Vine);
+			List<GraphBuilder.NodeRef> flowers = new List<GraphBuilder.NodeRef> { greens };
+			foreach ((float x, Color c) in new[] { (-0.3f, new Color(0.86f, 0.28f, 0.30f)), (0f, new Color(0.95f, 0.78f, 0.30f)), (0.3f, new Color(0.88f, 0.50f, 0.70f)) })
+			{
 				flowers.Add(Blob(b, Vec(b, M(b, "Multiply", "Width", x), 0.46f, 0.2f), new Vector3(0.16f, 0.12f, 0.16f), c));
+			}
 			b.Output(Join(b, box, Slot(b, Join(b, flowers.ToArray()), "Geometry", PlantSlot)));
 		}
 
@@ -546,16 +560,16 @@ namespace Heliopause.GeometryNodes.Editor
 		private static void TownRoof(GraphBuilder b)
 		{
 			Inputs(b, ("Roof", null), ("Seed", 0));
-			var tray = b.Node("Building/Prism").FromInput("Roof", "Outline").Set("Inset", 0.35f).Set("Bottom", -0.15f).Set("Height", 0.3f).Set("Wall Color", White)
+			GraphBuilder.NodeRef tray = b.Node("Building/Prism").FromInput("Roof", "Outline").Set("Inset", 0.35f).Set("Bottom", -0.15f).Set("Height", 0.3f).Set("Wall Color", White)
 				.Set("Top Color", Garden).Set("Cap Bottom", false).Label("Planted tray");
-			var spots = b.Node("Building/Plant Rim").FromInput("Roof", "Outline").Set("Inset", 1.2f).Set("Spacing", 2.6f).Set("Height", 0.15f).FromInput("Seed", "Seed");
-			var size = M(b, "Multiply Add", V.Of(b.Node("Input/Named Attribute").Set("Name", "size"), "Attribute"), 0.35f, 0.65f);
-			var light = b.Node("Input/Random Value").Setting("Type", "Bool").FromInput("Seed", "Seed");
-			var split = b.Node("Geometry/Separate Geometry").Setting("Domain", "Point").From(spots, "Plants", "Geometry").From(light, "Value", "Selection");
+			GraphBuilder.NodeRef spots = b.Node("Building/Plant Rim").FromInput("Roof", "Outline").Set("Inset", 1.2f).Set("Spacing", 2.6f).Set("Height", 0.15f).FromInput("Seed", "Seed");
+			GraphBuilder.NodeRef size = M(b, "Multiply Add", V.Of(b.Node("Input/Named Attribute").Set("Name", "size"), "Attribute"), 0.35f, 0.65f);
+			GraphBuilder.NodeRef light = b.Node("Input/Random Value").Setting("Type", "Bool").FromInput("Seed", "Seed");
+			GraphBuilder.NodeRef split = b.Node("Geometry/Separate Geometry").Setting("Domain", "Point").From(spots, "Plants", "Geometry").From(light, "Value", "Selection");
 			GraphBuilder.NodeRef Shrubs(string port, Color colour) => b.Node("Point/Instance on Points").From(split, port, "Points")
 				.From(Prim(b, Ico(b, 0.6f, 0), new Vector3(0, 0.3f, 0), colour, new Vector3(1, 0.8f, 1)), "Geometry", "Instance").From(Vec(b, size, size, size), "Vector", "Scale")
 				.From(b.Node("Input/Vector"), "Value", "Rotation");
-			var shrubs = b.Node("Point/Realize Instances").From(Join(b, Shrubs("Selection", Vine), Shrubs("Inverted", VineLight)), "Geometry", "Geometry").Label("Roof shrubs");
+			GraphBuilder.NodeRef shrubs = b.Node("Point/Realize Instances").From(Join(b, Shrubs("Selection", Vine), Shrubs("Inverted", VineLight)), "Geometry", "Geometry").Label("Roof shrubs");
 			b.Output(Join(b, tray, Slot(b, shrubs, "Geometry", PlantSlot)));
 		}
 
@@ -565,42 +579,48 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			b.Parameter("Width", ValueKind.Float, 6f, 2, 10, hasRange: true).Parameter("Depth", ValueKind.Float, 6f, 2, 10, hasRange: true)
 				.Parameter("Height", ValueKind.Float, 2.8f, 2.2f, 4, hasRange: true).Parameter("Seed", ValueKind.Int, 0);
-			var halfH = M(b, "Multiply", "Height", 0.5f);
-			var timber = new List<GraphBuilder.NodeRef>();
-			foreach (var sx in new[] { -0.5f, 0f, 0.5f })
+			GraphBuilder.NodeRef halfH = M(b, "Multiply", "Height", 0.5f);
+			List<GraphBuilder.NodeRef> timber = new List<GraphBuilder.NodeRef>();
+			foreach (float sx in new[] { -0.5f, 0f, 0.5f })
 			{
-				foreach (var sz in new[] { -0.5f, 0.5f })
+				foreach (float sz in new[] { -0.5f, 0.5f })
+				{
 					timber.Add(Box(b, Vec(b, 0.18f, "Height", 0.18f), Vec(b, M(b, "Multiply", M(b, "Subtract", "Width", 0.2f), sx), halfH, M(b, "Multiply", M(b, "Subtract", "Depth", 0.2f), sz)), Timber));
+				}
 			}
 
-			foreach (var sz in new[] { -0.5f, 0.5f })
+			foreach (float sz in new[] { -0.5f, 0.5f })
+			{
 				timber.Add(Box(b, Vec(b, M(b, "Add", "Width", 0.4f), 0.22f, 0.14f), Vec(b, 0f, M(b, "Add", "Height", 0.11f), M(b, "Multiply", M(b, "Subtract", "Depth", 0.2f), sz)), Timber));
-			var halfW = M(b, "Multiply", M(b, "Subtract", "Width", 0.2f), 0.5f);
-			var rafterCount = b.Node("Utility/Float to Integer").Setting("Mode", "Round").From(M(b, "Add", M(b, "Divide", "Width", 0.85f), 1f), "Value", "Float");
-			var rafterSpots = b.Node("Curve/Curve to Points").From(Line(b, M(b, "Multiply", halfW, -1f), halfW), "Curve", "Curve").From(rafterCount, "Integer", "Count");
+			}
+			GraphBuilder.NodeRef halfW = M(b, "Multiply", M(b, "Subtract", "Width", 0.2f), 0.5f);
+			GraphBuilder.NodeRef rafterCount = b.Node("Utility/Float to Integer").Setting("Mode", "Round").From(M(b, "Add", M(b, "Divide", "Width", 0.85f), 1f), "Value", "Float");
+			GraphBuilder.NodeRef rafterSpots = b.Node("Curve/Curve to Points").From(Line(b, M(b, "Multiply", halfW, -1f), halfW), "Curve", "Curve").From(rafterCount, "Integer", "Count");
 			timber.Add(Realize(b, rafterSpots, Box(b, Vec(b, 0.09f, 0.14f, M(b, "Add", "Depth", 0.3f)), Vec(b, 0f, M(b, "Add", "Height", 0.29f), 0f), Timber)).Label("Rafters"));
 
 			// Vines along two lines over the rafters, sized at random, and two climbing the front posts
-			var vineY = M(b, "Add", "Height", 0.42f);
-			var lines = new List<GraphBuilder.NodeRef>();
-			foreach (var sz in new[] { -0.25f, 0.25f })
+			GraphBuilder.NodeRef vineY = M(b, "Add", "Height", 0.42f);
+			List<GraphBuilder.NodeRef> lines = new List<GraphBuilder.NodeRef>();
+			foreach (float sz in new[] { -0.25f, 0.25f })
 			{
-				var z = M(b, "Multiply", "Depth", sz);
+				GraphBuilder.NodeRef z = M(b, "Multiply", "Depth", sz);
 				lines.Add(b.Node("Curve/Curve Line").From(Vec(b, M(b, "Multiply", halfW, -0.78f), vineY, z), "Vector", "Start").From(Vec(b, M(b, "Multiply", halfW, 0.78f), vineY, z), "Vector", "End"));
 			}
 
-			var vineSpots = b.Node("Curve/Curve to Points").Setting("Mode", "Length").Set("Length", 0.85f).From(Join(b, lines.ToArray()), "Geometry", "Curve");
-			var size = b.Node("Input/Random Value").Setting("Type", "Vector").Set("Min Vector", new Vector3(1.0f, 0.55f, 0.9f)).Set("Max Vector", new Vector3(1.5f, 0.8f, 1.4f))
+			GraphBuilder.NodeRef vineSpots = b.Node("Curve/Curve to Points").Setting("Mode", "Length").Set("Length", 0.85f).From(Join(b, lines.ToArray()), "Geometry", "Curve");
+			GraphBuilder.NodeRef size = b.Node("Input/Random Value").Setting("Type", "Vector").Set("Min Vector", new Vector3(1.0f, 0.55f, 0.9f)).Set("Max Vector", new Vector3(1.5f, 0.8f, 1.4f))
 				.FromInput("Seed", "Seed");
-			var light = b.Node("Input/Random Value").Setting("Type", "Bool").FromInput("Seed", "Seed");
-			var split = b.Node("Geometry/Separate Geometry").Setting("Domain", "Point").From(vineSpots, "Points", "Geometry").From(light, "Value", "Selection");
+			GraphBuilder.NodeRef light = b.Node("Input/Random Value").Setting("Type", "Bool").FromInput("Seed", "Seed");
+			GraphBuilder.NodeRef split = b.Node("Geometry/Separate Geometry").Setting("Domain", "Point").From(vineSpots, "Points", "Geometry").From(light, "Value", "Selection");
 			GraphBuilder.NodeRef Vines(string port, Color colour) => b.Node("Point/Instance on Points").From(split, port, "Points")
 				.From(Prim(b, Ico(b, 0.5f, 0), Vector3.zero, colour), "Geometry", "Instance").From(size, "Value", "Scale").From(b.Node("Input/Vector"), "Value", "Rotation");
-			var over = b.Node("Point/Realize Instances").From(Join(b, Vines("Selection", Vine), Vines("Inverted", VineLight)), "Geometry", "Geometry").Label("Vines over the top");
-			var climbers = new List<GraphBuilder.NodeRef> { over };
-			foreach (var sx in new[] { -0.5f, 0.5f })
+			GraphBuilder.NodeRef over = b.Node("Point/Realize Instances").From(Join(b, Vines("Selection", Vine), Vines("Inverted", VineLight)), "Geometry", "Geometry").Label("Vines over the top");
+			List<GraphBuilder.NodeRef> climbers = new List<GraphBuilder.NodeRef> { over };
+			foreach (float sx in new[] { -0.5f, 0.5f })
+			{
 				climbers.Add(Blob(b, Vec(b, M(b, "Multiply", M(b, "Subtract", "Width", 0.2f), sx), M(b, "Multiply", "Height", 0.5f), M(b, "Multiply", M(b, "Subtract", "Depth", 0.2f), 0.5f)),
 					Vec(b, 0.4f, M(b, "Multiply", "Height", 0.95f), 0.4f), Vine));
+			}
 			b.Output(Join(b, Join(b, timber.ToArray()), Slot(b, Join(b, climbers.ToArray()), "Geometry", PlantSlot)));
 		}
 
@@ -610,34 +630,34 @@ namespace Heliopause.GeometryNodes.Editor
 		private static void BellTower(GraphBuilder b)
 		{
 			Inputs(b, ("Height", 13f), ("Width", 4.2f), ("Color", Render));
-			var outline = b.Node("Building/Footprint").Setting("Shape", "Rounded Rect").FromInput("Width", "Width").FromInput("Width", "Depth").Set("Corner Radius", 0.5f);
-			var shaft = Slot(b, b.Node("Building/Prism").From(outline, "Curve", "Outline").FromInput("Height", "Height").FromInput("Color", "Wall Color").FromInput("Color", "Top Color")
+			GraphBuilder.NodeRef outline = b.Node("Building/Footprint").Setting("Shape", "Rounded Rect").FromInput("Width", "Width").FromInput("Width", "Depth").Set("Corner Radius", 0.5f);
+			GraphBuilder.NodeRef shaft = Slot(b, b.Node("Building/Prism").From(outline, "Curve", "Outline").FromInput("Height", "Height").FromInput("Color", "Wall Color").FromInput("Color", "Top Color")
 				.Set("Cap Bottom", false), "Mesh", StuccoSlot).Label("Shaft");
-			var cornice = b.Node("Building/Prism").Setting("Style", "Bullnose").From(outline, "Curve", "Outline").FromInput("Height", "Bottom").Set("Height", 0.4f).Set("Proud", 0.25f)
+			GraphBuilder.NodeRef cornice = b.Node("Building/Prism").Setting("Style", "Bullnose").From(outline, "Curve", "Outline").FromInput("Height", "Bottom").Set("Height", 0.4f).Set("Proud", 0.25f)
 				.Label("Cornice");
-			var belfryBase = M(b, "Add", "Height", 0.4f);
-			var halfW = M(b, "Multiply", "Width", 0.5f);
-			var parts = new List<GraphBuilder.NodeRef> { shaft, cornice };
-			foreach (var turn in new[] { 0f, 90f, 180f, 270f })
+			GraphBuilder.NodeRef belfryBase = M(b, "Add", "Height", 0.4f);
+			GraphBuilder.NodeRef halfW = M(b, "Multiply", "Width", 0.5f);
+			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef> { shaft, cornice };
+			foreach (float turn in new[] { 0f, 90f, 180f, 270f })
 			{
-				var q = Quaternion.Euler(0, turn, 0) * Vector3.forward;
-				var arch = Group(b, _arcade).FromInput("Width", "Length").Set("Bays", 1).Set("Height", 3f).Set("Spring", 1.5f).Set("Depth", 0.5f).FromInput("Color", "Color");
+				Vector3 q = Quaternion.Euler(0, turn, 0) * Vector3.forward;
+				GraphBuilder.NodeRef arch = Group(b, _arcade).FromInput("Width", "Length").Set("Bays", 1).Set("Height", 3f).Set("Spring", 1.5f).Set("Depth", 0.5f).FromInput("Color", "Color");
 				parts.Add(PlaceTurned(b, arch, Vec(b, M(b, "Multiply", halfW, q.x), belfryBase, M(b, "Multiply", halfW, q.z)), new Vector3(0, turn, 0)));
 			}
 
 			parts[2].Label("Belfry");
-			var capBase = M(b, "Add", belfryBase, 3f);
+			GraphBuilder.NodeRef capBase = M(b, "Add", belfryBase, 3f);
 			parts.Add(b.Node("Building/Prism").Setting("Style", "Bullnose").From(outline, "Curve", "Outline").From(capBase, "Value", "Bottom").Set("Height", 0.45f).Set("Proud", 0.3f)
 				.Label("Cap"));
 			parts.Add(Prim(b, Cone(b, 8, 0.75f, 0.95f), Vec(b, 0f, M(b, "Add", belfryBase, 1.8f), 0f), Brass).Label("Bell"));
 			parts.Add(Place(b, Group(b, _windTower).Set("Height", 2.6f).From(M(b, "Multiply", "Width", 0.3f), "Value", "Radius").FromInput("Color", "Color"),
 				Vec(b, 0f, M(b, "Add", capBase, 0.4f), 0f)).Label("Lantern"));
 			// Clock faces, front and back, a little under the cornice
-			var clockY = M(b, "Subtract", "Height", 1.6f);
-			foreach (var s in new[] { -1f, 1f })
+			GraphBuilder.NodeRef clockY = M(b, "Subtract", "Height", 1.6f);
+			foreach (float s in new[] { -1f, 1f })
 			{
-				var turn = new Vector3(90, s > 0 ? 0 : 180, 0);
-				var z = M(b, "Multiply", halfW, s);
+				Vector3 turn = new Vector3(90, s > 0 ? 0 : 180, 0);
+				GraphBuilder.NodeRef z = M(b, "Multiply", halfW, s);
 				parts.Add(Prim(b, Cyl(b, 16, 1.05f, 0.06f), Vec(b, 0f, clockY, M(b, "Add", z, 0.02f * s)), Brass, null, turn));
 				parts.Add(Prim(b, Cyl(b, 16, 0.92f, 0.06f), Vec(b, 0f, clockY, M(b, "Add", z, 0.05f * s)), ClockFace, null, turn).Label("Clock face"));
 				parts.Add(Box(b, new Vector3(0.08f, 0.75f, 0.03f), Vec(b, 0f, M(b, "Add", clockY, 0.3f), M(b, "Add", z, 0.1f * s)), DarkTimber));
@@ -652,40 +672,46 @@ namespace Heliopause.GeometryNodes.Editor
 		private static void MarketStall(GraphBuilder b)
 		{
 			b.Parameter("Seed", ValueKind.Int, 0);
-			var parts = new List<GraphBuilder.NodeRef>
+			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef>
 			{
 				Box(b, new Vector3(2.6f, 0.08f, 1.0f), new Vector3(0, 0.86f, 0.25f), Timber).Label("Table"),
 			};
-			foreach (var x in new[] { -1.2f, 1.2f })
+			foreach (float x in new[] { -1.2f, 1.2f })
 			{
-				foreach (var z in new[] { -0.15f, 0.65f })
+				foreach (float z in new[] { -0.15f, 0.65f })
+				{
 					parts.Add(Box(b, new Vector3(0.08f, 0.82f, 0.08f), new Vector3(x, 0.41f, z), Timber));
+				}
 			}
 
 			// Crates: one Ico ball per spot, two rows of four, each crate's produce one of two colours by the seed
-			var produce = new List<GraphBuilder.NodeRef>();
-			var row = b.Node("Curve/Curve to Points").Set("Count", 4).From(Join(b,
+			List<GraphBuilder.NodeRef> produce = new List<GraphBuilder.NodeRef>();
+			GraphBuilder.NodeRef row = b.Node("Curve/Curve to Points").Set("Count", 4).From(Join(b,
 				b.Node("Curve/Curve Line").Set("Start", new Vector3(-0.2f, 0, -0.08f)).Set("End", new Vector3(0.2f, 0, -0.08f)),
 				b.Node("Curve/Curve Line").Set("Start", new Vector3(-0.2f, 0, 0.08f)).Set("End", new Vector3(0.2f, 0, 0.08f))), "Geometry", "Curve");
-			for (var i = 0; i < 4; i++)
+			for (int i = 0; i < 4; i++)
 			{
-				var x = -0.93f + 0.62f * i;
+				float x = -0.93f + 0.62f * i;
 				parts.Add(Box(b, new Vector3(0.56f, 0.22f, 0.4f), new Vector3(x, 1.01f, 0.35f), CrateWood));
-				var colour = b.Node("Utility/Switch").Setting("Type", "Color").From(Chance(b, 10 + i, 0.5f), "Value", "Switch").Set("False", Produce[i]).Set("True", Produce[(i + 3) % 6]);
-				var ball = b.Node("Mesh/Set Color").From(Prim(b, Ico(b, 0.085f, 0), new Vector3(x, 1.15f, 0.35f), Produce[i]), "Geometry", "Geometry").From(colour, "Output", "Color");
+				GraphBuilder.NodeRef colour = b.Node("Utility/Switch").Setting("Type", "Color").From(Chance(b, 10 + i, 0.5f), "Value", "Switch").Set("False", Produce[i]).Set("True", Produce[(i + 3) % 6]);
+				GraphBuilder.NodeRef ball = b.Node("Mesh/Set Color").From(Prim(b, Ico(b, 0.085f, 0), new Vector3(x, 1.15f, 0.35f), Produce[i]), "Geometry", "Geometry").From(colour, "Output", "Color");
 				produce.Add(Realize(b, row, ball));
 			}
 
-			foreach (var y in new[] { 0.15f, 0.45f })
-				parts.Add(Box(b, new Vector3(0.6f, 0.28f, 0.42f), new Vector3(-0.9f, y, -0.6f), Timber));
-			// The sail: back posts 2.5 m, front 2.2 m, a canvas sheet between them
-			foreach (var (z, h) in new[] { (-0.9f, 2.5f), (0.9f, 2.2f) })
+			foreach (float y in new[] { 0.15f, 0.45f })
 			{
-				foreach (var x in new[] { -1.4f, 1.4f })
+				parts.Add(Box(b, new Vector3(0.6f, 0.28f, 0.42f), new Vector3(-0.9f, y, -0.6f), Timber));
+			}
+			// The sail: back posts 2.5 m, front 2.2 m, a canvas sheet between them
+			foreach ((float z, float h) in new[] { (-0.9f, 2.5f), (0.9f, 2.2f) })
+			{
+				foreach (float x in new[] { -1.4f, 1.4f })
+				{
 					parts.Add(Box(b, new Vector3(0.07f, h, 0.07f), new Vector3(x, h / 2, z), DarkTimber));
+				}
 			}
 
-			var sailColour = b.Node("Utility/Switch").Setting("Type", "Color").From(Chance(b, 20, 0.5f), "Value", "Switch").Set("False", Canvas).Set("True", new Color(0.80f, 0.50f, 0.36f));
+			GraphBuilder.NodeRef sailColour = b.Node("Utility/Switch").Setting("Type", "Color").From(Chance(b, 20, 0.5f), "Value", "Switch").Set("False", Canvas).Set("True", new Color(0.80f, 0.50f, 0.36f));
 			parts.Add(b.Node("Mesh/Set Color").From(Box(b, new Vector3(3.0f, 0.03f, 1.95f), new Vector3(0, 2.36f, 0), Canvas, new Vector3(9.5f, 0, 0)), "Geometry", "Geometry")
 				.From(sailColour, "Output", "Color").Label("Sail"));
 			b.Output(Join(b, Join(b, parts.ToArray()), Slot(b, Join(b, produce.ToArray()), "Geometry", PlantSlot)));
@@ -695,11 +721,11 @@ namespace Heliopause.GeometryNodes.Editor
 		/// foot (half span 0.5, rise 0.8), anticlockwise from +z so its fill faces the front
 		private static string Spandrel()
 		{
-			var points = new List<Vector2> { new(0.5f, 1), new(-0.5f, 1), new(-0.5f, 0) };
+			List<Vector2> points = new List<Vector2> { new(0.5f, 1), new(-0.5f, 1), new(-0.5f, 0) };
 			const int steps = 8;
-			for (var i = 1; i < steps; i++)
+			for (int i = 1; i < steps; i++)
 			{
-				var a = Mathf.PI * (1 - i / (float)steps);
+				float a = Mathf.PI * (1 - i / (float)steps);
 				points.Add(new Vector2(0.5f * Mathf.Cos(a), 0.8f * Mathf.Sin(a)));
 			}
 
@@ -711,11 +737,11 @@ namespace Heliopause.GeometryNodes.Editor
 		/// anticlockwise seen from +z so its fill faces +z
 		private static string Arch(float halfWidth, float height, float z, int steps = 6)
 		{
-			var spring = height - halfWidth;
-			var points = new List<Vector3> { new(-halfWidth, 0, z), new(halfWidth, 0, z) };
-			for (var i = 0; i <= steps; i++)
+			float spring = height - halfWidth;
+			List<Vector3> points = new List<Vector3> { new(-halfWidth, 0, z), new(halfWidth, 0, z) };
+			for (int i = 0; i <= steps; i++)
 			{
-				var a = Mathf.PI * i / steps;
+				float a = Mathf.PI * i / steps;
 				points.Add(new Vector3(Mathf.Cos(a) * halfWidth, spring + Mathf.Sin(a) * halfWidth, z));
 			}
 
@@ -737,12 +763,12 @@ namespace Heliopause.GeometryNodes.Editor
 		/// building lifted to Foundation's base and set on the plot, facing its path
 		private static void Finish(GraphBuilder b, GraphBuilder.NodeRef frame, GraphBuilder.NodeRef local, GraphBuilder.NodeRef footprint, float margin, string port = "Geometry")
 		{
-			var placed = b.Node("Geometry/Transform").From(footprint, port, "Geometry").From(frame, "Centre", "Translation").From(frame, "Rotation", "Rotation");
-			var foundation = b.Node("Building/Foundation").Set("Margin", margin).Set("Color", FieldStone).From(placed, "Geometry", "Footprint").Label("Foundation");
-			var centre = b.Node("Utility/Separate XYZ").From(frame, "Centre", "Vector");
-			var lift = M(b, "Subtract", V.Of(foundation, "Base Height"), V.Of(centre, "Y")).Label("Ground height");
-			var raised = b.Node("Geometry/Transform").From(local, "Geometry", "Geometry").From(Vec(b, 0f, lift, 0f), "Vector", "Translation");
-			var onPlot = b.Node("Geometry/Transform").From(raised, "Geometry", "Geometry").From(frame, "Centre", "Translation").From(frame, "Rotation", "Rotation").Label("On the plot");
+			GraphBuilder.NodeRef placed = b.Node("Geometry/Transform").From(footprint, port, "Geometry").From(frame, "Centre", "Translation").From(frame, "Rotation", "Rotation");
+			GraphBuilder.NodeRef foundation = b.Node("Building/Foundation").Set("Margin", margin).Set("Color", FieldStone).From(placed, "Geometry", "Footprint").Label("Foundation");
+			GraphBuilder.NodeRef centre = b.Node("Utility/Separate XYZ").From(frame, "Centre", "Vector");
+			GraphBuilder.NodeRef lift = M(b, "Subtract", V.Of(foundation, "Base Height"), V.Of(centre, "Y")).Label("Ground height");
+			GraphBuilder.NodeRef raised = b.Node("Geometry/Transform").From(local, "Geometry", "Geometry").From(Vec(b, 0f, lift, 0f), "Vector", "Translation");
+			GraphBuilder.NodeRef onPlot = b.Node("Geometry/Transform").From(raised, "Geometry", "Geometry").From(frame, "Centre", "Translation").From(frame, "Rotation", "Rotation").Label("On the plot");
 			b.Output(Grounded(b, Join(b, foundation, onPlot)));
 		}
 
@@ -767,7 +793,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// A count of Size-wide pieces in a length, at least one, odd (so a middle one sits on the centre line)
 		private static GraphBuilder.NodeRef OddCount(GraphBuilder b, V length, float size)
 		{
-			var half = b.Node("Utility/Float to Integer").Setting("Mode", "Round").From(M(b, "Maximum", M(b, "Multiply", M(b, "Subtract", M(b, "Divide", length, size), 1f), 0.5f), 0f), "Value", "Float");
+			GraphBuilder.NodeRef half = b.Node("Utility/Float to Integer").Setting("Mode", "Round").From(M(b, "Maximum", M(b, "Multiply", M(b, "Subtract", M(b, "Divide", length, size), 1f), 0.5f), 0f), "Value", "Float");
 			return b.Node("Utility/Float to Integer").Setting("Mode", "Round").From(M(b, "Add", M(b, "Multiply", V.Of(half, "Integer"), 2f), 1f), "Value", "Float");
 		}
 
@@ -778,7 +804,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// A curved band's width that keeps it on its plot (HomesGraphs.BandWidth: its ends lean out with its curve)
 		private static GraphBuilder.NodeRef BandWidth(GraphBuilder b, GraphBuilder.NodeRef frame, V depth, V sag)
 		{
-			var lean = M(b, "Divide", M(b, "Multiply", depth, sag), M(b, "Multiply", M(b, "Subtract", V.Of(frame, "Width"), 2f), 0.5f));
+			GraphBuilder.NodeRef lean = M(b, "Divide", M(b, "Multiply", depth, sag), M(b, "Multiply", M(b, "Subtract", V.Of(frame, "Width"), 2f), 0.5f));
 			return M(b, "Subtract", M(b, "Subtract", V.Of(frame, "Width"), 2f), M(b, "Multiply", lean, 2f));
 		}
 
@@ -789,7 +815,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// An awning colour from the seed: terracotta, olive or ochre
 		private static GraphBuilder.NodeRef AwningColour(GraphBuilder b)
 		{
-			var warm = b.Node("Utility/Switch").Setting("Type", "Color").From(Chance(b, 21, 0.5f), "Value", "Switch").Set("False", Terracotta).Set("True", Ochre);
+			GraphBuilder.NodeRef warm = b.Node("Utility/Switch").Setting("Type", "Color").From(Chance(b, 21, 0.5f), "Value", "Switch").Set("False", Terracotta).Set("True", Ochre);
 			return b.Node("Utility/Switch").Setting("Type", "Color").From(Chance(b, 22, 0.35f), "Value", "Switch").From(warm, "Output", "False").Set("True", Olive).Label("Awning colour");
 		}
 
@@ -823,8 +849,14 @@ namespace Heliopause.GeometryNodes.Editor
 
 			public GraphBuilder.NodeRef To(GraphBuilder.NodeRef target, string port)
 			{
-				if (Port != null) return target.From(Node, Port, port);
-				if (Input != null) return target.FromInput(Input, port);
+				if (Port != null)
+				{
+					return target.From(Node, Port, port);
+				}
+				if (Input != null)
+				{
+					return target.FromInput(Input, port);
+				}
 				return target.Set(port, Constant);
 			}
 		}
@@ -832,9 +864,9 @@ namespace Heliopause.GeometryNodes.Editor
 		/// Declares a part graph's inputs: (name, default), the kind from the default (null: Geometry)
 		private static void Inputs(GraphBuilder b, params (string name, object value)[] inputs)
 		{
-			foreach (var (name, value) in inputs)
+			foreach ((string name, object value) in inputs)
 			{
-				var kind = value switch { null => ValueKind.Geometry, int => ValueKind.Int, float => ValueKind.Float, Color => ValueKind.Color, _ => ValueKind.Float };
+				ValueKind kind = value switch { null => ValueKind.Geometry, int => ValueKind.Int, float => ValueKind.Float, Color => ValueKind.Color, _ => ValueKind.Float };
 				b.Parameter(name, kind, value);
 			}
 		}
@@ -858,7 +890,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private static GraphBuilder.NodeRef Paint(GraphBuilder b, GraphBuilder.NodeRef mesh, string port, object colour)
 		{
-			var paint = b.Node("Mesh/Set Color").From(mesh, port, "Geometry");
+			GraphBuilder.NodeRef paint = b.Node("Mesh/Set Color").From(mesh, port, "Geometry");
 			return colour is Color c ? paint.Set("Color", c) : paint.FromInput((string)colour, "Color");
 		}
 
@@ -899,7 +931,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// A Node Group's geometry turned (a Vector3 or a Combine XYZ, degrees) and moved to a place
 		private static GraphBuilder.NodeRef PlaceTurned(GraphBuilder b, GraphBuilder.NodeRef group, GraphBuilder.NodeRef at, object rotation)
 		{
-			var moved = Place(b, group, at);
+			GraphBuilder.NodeRef moved = Place(b, group, at);
 			return rotation is GraphBuilder.NodeRef r ? moved.From(r, "Vector", "Rotation") : moved.Set("Rotation", (Vector3)rotation);
 		}
 
@@ -916,11 +948,23 @@ namespace Heliopause.GeometryNodes.Editor
 		/// painted
 		private static GraphBuilder.NodeRef Prim(GraphBuilder b, GraphBuilder.NodeRef mesh, object at, Color colour, object scale = null, object rotation = null)
 		{
-			var moved = b.Node("Geometry/Transform").From(mesh, "Mesh", "Geometry");
-			if (scale is GraphBuilder.NodeRef s) moved.From(s, "Vector", "Scale");
-			else moved.Set("Scale", scale is Vector3 v3 ? v3 : Vector3.one);
-			if (at is GraphBuilder.NodeRef n) moved.From(n, "Vector", "Translation");
-			else moved.Set("Translation", (Vector3)at);
+			GraphBuilder.NodeRef moved = b.Node("Geometry/Transform").From(mesh, "Mesh", "Geometry");
+			if (scale is GraphBuilder.NodeRef s)
+			{
+				moved.From(s, "Vector", "Scale");
+			}
+			else
+			{
+				moved.Set("Scale", scale is Vector3 v3 ? v3 : Vector3.one);
+			}
+			if (at is GraphBuilder.NodeRef n)
+			{
+				moved.From(n, "Vector", "Translation");
+			}
+			else
+			{
+				moved.Set("Translation", (Vector3)at);
+			}
 			moved.Set("Rotation", rotation is Vector3 v ? v : Vector3.zero);
 			return b.Node("Mesh/Set Color").From(moved, "Geometry", "Geometry").Set("Color", colour);
 		}
@@ -928,9 +972,15 @@ namespace Heliopause.GeometryNodes.Editor
 		/// A box of a size (a Vector3 or a Combine XYZ) centred at a place, turned
 		private static GraphBuilder.NodeRef Box(GraphBuilder b, object size, object at, Color colour, object rotation = null)
 		{
-			var cube = b.Node("Mesh/Cube");
-			if (size is GraphBuilder.NodeRef n) cube.From(n, "Vector", "Size");
-			else cube.Set("Size", (Vector3)size);
+			GraphBuilder.NodeRef cube = b.Node("Mesh/Cube");
+			if (size is GraphBuilder.NodeRef n)
+			{
+				cube.From(n, "Vector", "Size");
+			}
+			else
+			{
+				cube.Set("Size", (Vector3)size);
+			}
 			return Prim(b, cube, at, colour, null, rotation);
 		}
 
@@ -942,16 +992,19 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			if (parts.Length > 8)
 			{
-				var groups = new List<GraphBuilder.NodeRef>();
-				for (var i = 0; i < parts.Length; i += 8) groups.Add(Join(b, parts.Skip(i).Take(8).ToArray()));
+				List<GraphBuilder.NodeRef> groups = new List<GraphBuilder.NodeRef>();
+				for (int i = 0; i < parts.Length; i += 8)
+				{
+					groups.Add(Join(b, parts.Skip(i).Take(8).ToArray()));
+				}
 				return Join(b, groups.ToArray());
 			}
 
-			var join = b.Node("Geometry/Join Geometry");
-			for (var i = 0; i < parts.Length; i++)
+			GraphBuilder.NodeRef join = b.Node("Geometry/Join Geometry");
+			for (int i = 0; i < parts.Length; i++)
 			{
-				var data = parts[i].Data;
-				var port = data.type == "Utility/Switch" ? "Output" : NodeRegistry.Create(data.type, data).Outputs.Find(p => p.Kind == ValueKind.Geometry).Name;
+				NodeData data = parts[i].Data;
+				string port = data.type == "Utility/Switch" ? "Output" : NodeRegistry.Create(data.type, data).Outputs.Find(p => p.Kind == ValueKind.Geometry).Name;
 				join.From(parts[i], port, "Geometry " + (i + 1));
 			}
 
@@ -971,80 +1024,86 @@ namespace Heliopause.GeometryNodes.Editor
 		/// order. Run it from an editor job (several seconds).
 		public static string RenderSheet(string path, int tileWidth = 640, int tileHeight = 440)
 		{
-			var graphs = CreateAll();
-			var names = Plots.Keys.ToList();
-			var materials = new List<Material>
+			Dictionary<string, GeometryGraph> graphs = CreateAll();
+			List<string> names = Plots.Keys.ToList();
+			List<Material> materials = new List<Material>
 			{
 				null,
 				AssetDatabase.LoadAssetAtPath<Material>("Assets/GeometryNodes/Landscape/Terrain/Landscape Plants.mat"),
 				AssetDatabase.LoadAssetAtPath<Material>("Assets/GeometryNodes/Landscape/Terrain/Landscape Earth.mat"),
 			};
-			var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-			var meshes = new List<Mesh>();
+			Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+			List<Mesh> meshes = new List<Mesh>();
 			// The open scenes' own suns light everything, however far off: switched off for the render, then back
-			var others = Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l => l.enabled && l.gameObject.scene != scene).ToList();
+			List<Light> others = Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l => l.enabled && l.gameObject.scene != scene).ToList();
 			try
 			{
-				foreach (var l in others) l.enabled = false;
+				foreach (Light l in others)
+				{
+					l.enabled = false;
+				}
 				GameObject Make(string name)
 				{
-					var go = new GameObject(name);
+					GameObject go = new GameObject(name);
 					SceneManager.MoveGameObjectToScene(go, scene);
 					return go;
 				}
 
-				var sun = Make("Sun").AddComponent<Light>();
+				Light sun = Make("Sun").AddComponent<Light>();
 				sun.type = LightType.Directional;
 				sun.intensity = 1.0f;
 				sun.shadows = LightShadows.Soft;
 				sun.transform.rotation = Quaternion.Euler(40, 30, 0);
 
-				var ground = new Mesh { name = "Sheet ground" };
+				Mesh ground = new Mesh { name = "Sheet ground" };
 				meshes.Add(ground);
-				var grass = new Color(0.46f, 0.60f, 0.30f);
+				Color grass = new Color(0.46f, 0.60f, 0.30f);
 				const float g = 300;
 				ground.vertices = new[] { new Vector3(-g, 0, -g), new Vector3(-g, 0, g), new Vector3(g, 0, g), new Vector3(g, 0, -g) };
 				ground.normals = Enumerable.Repeat(Vector3.up, 4).ToArray();
 				ground.colors = new[] { grass, grass, grass, grass };
 				ground.triangles = new[] { 0, 1, 2, 0, 2, 3 };
-				var plane = Make("Ground");
+				GameObject plane = Make("Ground");
 				plane.transform.position = Far;
 				plane.AddComponent<MeshFilter>().sharedMesh = ground;
 				plane.AddComponent<MeshRenderer>().sharedMaterial = GeometryOutput.DefaultMaterial;
-				var box = plane.AddComponent<BoxCollider>();
+				BoxCollider box = plane.AddComponent<BoxCollider>();
 				box.center = new Vector3(0, -0.5f, 0);
 				box.size = new Vector3(2 * g, 1, 2 * g);
 				Physics.SyncTransforms();
 
-				var cam = Make("Camera").AddComponent<Camera>();
+				Camera cam = Make("Camera").AddComponent<Camera>();
 				cam.clearFlags = CameraClearFlags.SolidColor;
 				cam.backgroundColor = new Color(0.62f, 0.76f, 0.88f);
 				cam.fieldOfView = 40;
 				cam.farClipPlane = 1000;
 				cam.scene = scene;
-				var rt = new RenderTexture(tileWidth, tileHeight, 24);
+				RenderTexture rt = new RenderTexture(tileWidth, tileHeight, 24);
 				cam.targetTexture = rt;
 				const int across = 4;
-				var tiles = names.Count * 2;
-				var rows = (tiles + across - 1) / across;
-				var sheet = new Texture2D(tileWidth * across, tileHeight * rows, TextureFormat.RGB24, false);
-				var i = 0;
-				foreach (var name in names)
+				int tiles = names.Count * 2;
+				int rows = (tiles + across - 1) / across;
+				Texture2D sheet = new Texture2D(tileWidth * across, tileHeight * rows, TextureFormat.RGB24, false);
+				int i = 0;
+				foreach (string name in names)
 				{
-					var size = Plots[name];
-					var building = Buildings.Contains(name);
-					for (var seed = 1; seed <= 2; seed++, i++)
+					Vector2 size = Plots[name];
+					bool building = Buildings.Contains(name);
+					for (int seed = 1; seed <= 2; seed++, i++)
 					{
-						var parameters = building
+						Dictionary<string, object> parameters = building
 							? new Dictionary<string, object>
 							{
 								["Region"] = VillageGraphs.Plot(Far, size.x, size.y), ["Seed"] = seed,
 								["Paths"] = VillageGraphs.PathLine(Far + new Vector3(-80, 0, -size.y / 2 - 1.5f), Far + new Vector3(80, 0, -size.y / 2 - 1.5f)),
 							}
 							: new Dictionary<string, object> { ["Seed"] = seed };
-						var output = GeometryOutput.From(graphs[name].Evaluate(parameters, Matrix4x4.identity));
-						foreach (var part in output.Meshes) meshes.Add(part.Mesh);
-						var holder = Make(name + " " + seed);
+						GeometryOutput output = GeometryOutput.From(graphs[name].Evaluate(parameters, Matrix4x4.identity));
+						foreach (GeometryOutput.MeshPart part in output.Meshes)
+						{
+							meshes.Add(part.Mesh);
+						}
+						GameObject holder = Make(name + " " + seed);
 						// Props are built at the origin facing +z: turned to face the camera like the buildings
 						if (!building)
 						{
@@ -1053,10 +1112,13 @@ namespace Heliopause.GeometryNodes.Editor
 						}
 
 						output.Build(holder.transform, materials, colliders: false);
-						var renderers = holder.GetComponentsInChildren<Renderer>();
-						var bounds = renderers.Length > 0 ? renderers[0].bounds : new Bounds(Far, Vector3.one);
-						foreach (var r in renderers) bounds.Encapsulate(r.bounds);
-						var reach = bounds.extents.magnitude * 2.6f;
+						Renderer[] renderers = holder.GetComponentsInChildren<Renderer>();
+						Bounds bounds = renderers.Length > 0 ? renderers[0].bounds : new Bounds(Far, Vector3.one);
+						foreach (Renderer r in renderers)
+						{
+							bounds.Encapsulate(r.bounds);
+						}
+						float reach = bounds.extents.magnitude * 2.6f;
 						cam.transform.position = bounds.center + new Vector3(0.55f, 0.42f, -1f).normalized * reach;
 						cam.transform.LookAt(bounds.center);
 						cam.Render();
@@ -1077,8 +1139,17 @@ namespace Heliopause.GeometryNodes.Editor
 			}
 			finally
 			{
-				foreach (var m in meshes) Object.DestroyImmediate(m);
-				foreach (var l in others) if (l != null) l.enabled = true;
+				foreach (Mesh m in meshes)
+				{
+					Object.DestroyImmediate(m);
+				}
+				foreach (Light l in others)
+				{
+					if (l != null)
+					{
+						l.enabled = true;
+					}
+				}
 				EditorSceneManager.CloseScene(scene, true);
 			}
 		}

@@ -46,10 +46,13 @@ namespace HumbleAbode
 		{
 			get
 			{
-				var best = 0;
-				for (var b = 1; b < Bands; b++)
+				int best = 0;
+				for (int b = 1; b < Bands; b++)
 				{
-					if (this[b] > this[best]) best = b;
+					if (this[b] > this[best])
+					{
+						best = b;
+					}
 				}
 
 				return (ClimateBand)best;
@@ -60,10 +63,13 @@ namespace HumbleAbode
 		/// so the bands mingle instead of meeting at a line
 		public ClimateBand Pick(float random01)
 		{
-			for (var b = 0; b < Bands - 1; b++)
+			for (int b = 0; b < Bands - 1; b++)
 			{
 				random01 -= this[b];
-				if (random01 < 0) return (ClimateBand)b;
+				if (random01 < 0)
+				{
+					return (ClimateBand)b;
+				}
 			}
 
 			return ClimateBand.Polar;
@@ -78,7 +84,7 @@ namespace HumbleAbode
 		/// Latitude in degrees (0..90, either hemisphere) of a direction in the planet's frame
 		public static float Latitude(Vector3 localDirection)
 		{
-			var d = localDirection.normalized;
+			Vector3 d = localDirection.normalized;
 			return Mathf.Asin(Mathf.Clamp(Mathf.Abs(d.y), 0, 1)) * Mathf.Rad2Deg;
 		}
 
@@ -86,30 +92,30 @@ namespace HumbleAbode
 		/// with an estimate of the distance to the sea (m; negative if not known)
 		public static ClimateSample Sample(Vector3 localDirection, float heightAboveSea, float seaDistance, ClimateSettings settings)
 		{
-			var d = localDirection.normalized;
-			var sample = new ClimateSample { latitude = Latitude(d) };
+			Vector3 d = localDirection.normalized;
+			ClimateSample sample = new ClimateSample { latitude = Latitude(d) };
 
 			// Colder with height, and the edges wander by noise (in metres over the ground, so scale by the radius)
-			var p = d * (settings.planetRadius / Mathf.Max(1, settings.edgeNoiseScale));
-			var wobble = ClimateNoise.Fbm(p, settings.seed, 2) * settings.edgeNoise;
-			var cold = sample.latitude + Mathf.Max(0, heightAboveSea) / 100f * settings.lapse + wobble;
+			Vector3 p = d * (settings.planetRadius / Mathf.Max(1, settings.edgeNoiseScale));
+			float wobble = ClimateNoise.Fbm(p, settings.seed, 2) * settings.edgeNoise;
+			float cold = sample.latitude + Mathf.Max(0, heightAboveSea) / 100f * settings.lapse + wobble;
 			sample.coldness = cold;
 
 			// Each band's weight: rising across its lower edge, falling across its upper one, the same smoothstep on
 			// both sides of an edge so neighbours sum to 1
-			var edges = settings.bandEdges;
-			var blend = Mathf.Max(0.01f, settings.edgeBlend);
+			Vector4 edges = settings.bandEdges;
+			float blend = Mathf.Max(0.01f, settings.edgeBlend);
 			float Rise(float edge) => Mathf.SmoothStep(0, 1, Mathf.InverseLerp(edge - blend, edge + blend, cold));
-			var e0 = Rise(edges.x);
-			var e1 = Rise(edges.y);
-			var e2 = Rise(edges.z);
-			var e3 = Rise(edges.w);
+			float e0 = Rise(edges.x);
+			float e1 = Rise(edges.y);
+			float e2 = Rise(edges.z);
+			float e3 = Rise(edges.w);
 			sample.tropical = 1 - e0;
 			sample.warm = e0 * (1 - e1);
 			sample.temperate = e1 * (1 - e2);
 			sample.boreal = e2 * (1 - e3);
 			sample.polar = e3;
-			var sum = sample.tropical + sample.warm + sample.temperate + sample.boreal + sample.polar;
+			float sum = sample.tropical + sample.warm + sample.temperate + sample.boreal + sample.polar;
 			if (sum > 0)
 			{
 				sample.tropical /= sum;
@@ -120,12 +126,12 @@ namespace HumbleAbode
 			}
 
 			// Wet by the sea, drying inland, with a noise so a band has damp and dry country both
-			var coast = seaDistance < 0 ? 0.5f : Mathf.Exp(-seaDistance / Mathf.Max(1, settings.coastReach));
-			var damp = ClimateNoise.Fbm(p * 1.7f + new Vector3(31.7f, 0, 0), settings.seed + 7, 2) * settings.wetNoise;
+			float coast = seaDistance < 0 ? 0.5f : Mathf.Exp(-seaDistance / Mathf.Max(1, settings.coastReach));
+			float damp = ClimateNoise.Fbm(p * 1.7f + new Vector3(31.7f, 0, 0), settings.seed + 7, 2) * settings.wetNoise;
 			sample.wetness = Mathf.Clamp01(Mathf.Lerp(settings.inlandWetness, 1, coast) + damp);
 
 			// The ice cap, where the polar ice shader lays it (true latitude, not height: snow on peaks is the shader's)
-			var iceEdge = settings.iceLatitude + ClimateNoise.Value(p * 3, settings.seed + 13) * settings.iceNoise;
+			float iceEdge = settings.iceLatitude + ClimateNoise.Value(p * 3, settings.seed + 13) * settings.iceNoise;
 			sample.ice = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(iceEdge - settings.iceMargin, iceEdge, sample.latitude));
 			return sample;
 		}
@@ -137,27 +143,27 @@ namespace HumbleAbode
 	{
 		public static float Value(Vector3 p, int seed)
 		{
-			var ix = Mathf.FloorToInt(p.x);
-			var iy = Mathf.FloorToInt(p.y);
-			var iz = Mathf.FloorToInt(p.z);
-			var fx = Fade(p.x - ix);
-			var fy = Fade(p.y - iy);
-			var fz = Fade(p.z - iz);
+			int ix = Mathf.FloorToInt(p.x);
+			int iy = Mathf.FloorToInt(p.y);
+			int iz = Mathf.FloorToInt(p.z);
+			float fx = Fade(p.x - ix);
+			float fy = Fade(p.y - iy);
+			float fz = Fade(p.z - iz);
 			float L(int x, int y, int z) => Hash01(x, y, z, seed);
-			var x00 = Mathf.Lerp(L(ix, iy, iz), L(ix + 1, iy, iz), fx);
-			var x10 = Mathf.Lerp(L(ix, iy + 1, iz), L(ix + 1, iy + 1, iz), fx);
-			var x01 = Mathf.Lerp(L(ix, iy, iz + 1), L(ix + 1, iy, iz + 1), fx);
-			var x11 = Mathf.Lerp(L(ix, iy + 1, iz + 1), L(ix + 1, iy + 1, iz + 1), fx);
+			float x00 = Mathf.Lerp(L(ix, iy, iz), L(ix + 1, iy, iz), fx);
+			float x10 = Mathf.Lerp(L(ix, iy + 1, iz), L(ix + 1, iy + 1, iz), fx);
+			float x01 = Mathf.Lerp(L(ix, iy, iz + 1), L(ix + 1, iy, iz + 1), fx);
+			float x11 = Mathf.Lerp(L(ix, iy + 1, iz + 1), L(ix + 1, iy + 1, iz + 1), fx);
 			return Mathf.Lerp(Mathf.Lerp(x00, x10, fy), Mathf.Lerp(x01, x11, fy), fz) - 0.5f;
 		}
 
 		/// A few octaves, each twice as fine and half as strong, rescaled to about -0.5 .. 0.5
 		public static float Fbm(Vector3 p, int seed, int octaves)
 		{
-			var sum = 0f;
-			var amplitude = 1f;
-			var norm = 0f;
-			for (var o = 0; o < octaves; o++)
+			float sum = 0f;
+			float amplitude = 1f;
+			float norm = 0f;
+			for (int o = 0; o < octaves; o++)
 			{
 				sum += Value(p, seed + o * 101) * amplitude;
 				norm += amplitude;
@@ -174,7 +180,7 @@ namespace HumbleAbode
 		{
 			unchecked
 			{
-				var h = (uint)seed * 0x9E3779B1u;
+				uint h = (uint)seed * 0x9E3779B1u;
 				h ^= (uint)x * 0x85EBCA77u;
 				h = (h << 13) | (h >> 19);
 				h ^= (uint)y * 0xC2B2AE3Du;

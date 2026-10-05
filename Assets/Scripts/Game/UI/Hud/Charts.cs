@@ -20,7 +20,10 @@ public static class Charts
 	{
 		get
 		{
-			if (_charted != null) return _charted;
+			if (_charted != null)
+			{
+				return _charted;
+			}
 			_charted = new HashSet<string>(PlayerPrefs.GetString(SaveKey, "").Split('|').Where(n => n.Length > 0));
 			return _charted;
 		}
@@ -30,29 +33,47 @@ public static class Charts
 
 	public static void Chart(CelestialBody body)
 	{
-		if (!body || !Charted.Add(body.bodyName)) return;
+		if (!body || !Charted.Add(body.bodyName))
+		{
+			return;
+		}
 		Save();
 		Added?.Invoke(body.bodyName);
 	}
 
 	public static bool IsCharted(NavTarget target)
 	{
-		if (target == null) return false;
-		if (target.Kind == NavTargetKind.Crewmate) return true;   // the crew know where each other are
-		if (target.Kind == NavTargetKind.Body) return IsCharted(target.Body);
+		if (target == null)
+		{
+			return false;
+		}
+		if (target.Kind == NavTargetKind.Crewmate)
+		{
+			return true; // the crew know where each other are
+		}
+		if (target.Kind == NavTargetKind.Body)
+		{
+			return IsCharted(target.Body);
+		}
 		return Charted.Contains(PlacePrefix + target.Name);
 	}
 
 	public static void Chart(NavTarget target)
 	{
-		if (target == null) return;
+		if (target == null)
+		{
+			return;
+		}
 		if (target.Kind == NavTargetKind.Body)
 		{
 			Chart(target.Body);
 			return;
 		}
 
-		if (target.Kind == NavTargetKind.Crewmate || !Charted.Add(PlacePrefix + target.Name)) return;
+		if (target.Kind == NavTargetKind.Crewmate || !Charted.Add(PlacePrefix + target.Name))
+		{
+			return;
+		}
 		Save();
 		Added?.Invoke(PlacePrefix + target.Name);
 	}
@@ -66,7 +87,10 @@ public static class Charts
 	/// Charted by another player (nothing is sent back)
 	public static void ChartFromNetwork(string key)
 	{
-		if (!string.IsNullOrEmpty(key) && Charted.Add(key)) Save();
+		if (!string.IsNullOrEmpty(key) && Charted.Add(key))
+		{
+			Save();
+		}
 	}
 
 	/// Whether the telescope charts it: anything but a crewmate

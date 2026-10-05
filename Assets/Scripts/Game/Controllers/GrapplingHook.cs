@@ -20,6 +20,9 @@ public class GrapplingHook : MonoBehaviour
 	[Tooltip("The reel stops pulling this far from the anchor and holds the astronaut there")]
 	public float stopDistance = 2;
 
+	/// Room for every hit along the aim, reused so firing doesn't allocate
+	private static readonly RaycastHit[] Hits = new RaycastHit[256];
+
 	[Header("Line")] public Color lineColour = new(0.95f, 0.85f, 0.55f);
 	public float lineWidth = 0.04f;
 
@@ -62,7 +65,7 @@ public class GrapplingHook : MonoBehaviour
 
 	private static void AddToPlayersInScene()
 	{
-		foreach (var player in FindObjectsOfType<PlayerController>(true))
+		foreach (PlayerController player in FindObjectsByType<PlayerController>(FindObjectsInactive.Include, FindObjectsSortMode.InstanceID))
 		{
 			if (!player.GetComponent<GrapplingHook>())
 			{
@@ -76,7 +79,7 @@ public class GrapplingHook : MonoBehaviour
 		_player = GetComponent<PlayerController>();
 		_rb = GetComponent<Rigidbody>();
 
-		var lineObject = new GameObject("Grapple Line");
+		GameObject lineObject = new GameObject("Grapple Line");
 		lineObject.transform.SetParent(transform, false);
 		_line = lineObject.AddComponent<LineRenderer>();
 		_line.positionCount = 2;
@@ -106,13 +109,16 @@ public class GrapplingHook : MonoBehaviour
 		// Hook in flight (visual only; the target was found when it was fired)
 		if (_state == State.Flying || _state == State.Retracting)
 		{
-			var step = hookSpeed * Time.deltaTime;
+			float step = hookSpeed * Time.deltaTime;
 			_hookTravel += _state == State.Flying ? step : -step * 1.5f;
 			if (_state == State.Flying && _hookTravel >= _targetDistance)
 			{
 				_hookTravel = _targetDistance;
 				_state = _anchorTransform ? State.Attached : State.Retracting;
-				if (_state == State.Attached) GameSounds.GrappleAttached(_player);
+				if (_state == State.Attached)
+				{
+					GameSounds.GrappleAttached(_player);
+				}
 			}
 			else if (_state == State.Retracting && _hookTravel <= 0)
 			{
@@ -134,21 +140,21 @@ public class GrapplingHook : MonoBehaviour
 			return;
 		}
 
-		var anchor = AnchorPosition();
-		var toAnchor = anchor - _rb.position;
-		var distance = toAnchor.magnitude;
-		var anchorVelocity = AnchorVelocity(anchor);
+		Vector3 anchor = AnchorPosition();
+		Vector3 toAnchor = anchor - _rb.position;
+		float distance = toAnchor.magnitude;
+		Vector3 anchorVelocity = AnchorVelocity(anchor);
 
 		// Reel in at up to reelSpeed relative to the anchor, slowing on arrival so the astronaut stops rather than
 		// slamming in, then hold position at the anchor. The pull is capped, so the line can't yank instantly.
-		var desiredVelocity = anchorVelocity;
+		Vector3 desiredVelocity = anchorVelocity;
 		if (distance > stopDistance)
 		{
-			var arriveSpeed = Mathf.Sqrt(2 * maxPull * 0.5f * (distance - stopDistance));
+			float arriveSpeed = Mathf.Sqrt(2 * maxPull * 0.5f * (distance - stopDistance));
 			desiredVelocity += toAnchor / distance * Mathf.Min(reelSpeed, arriveSpeed);
 		}
 
-		var pull = Vector3.ClampMagnitude((desiredVelocity - _rb.linearVelocity) / Time.fixedDeltaTime, maxPull);
+		Vector3 pull = Vector3.ClampMagnitude((desiredVelocity - _rb.linearVelocity) / Time.fixedDeltaTime, maxPull);
 		_rb.AddForce(pull, ForceMode.Acceleration);
 	}
 
@@ -161,10 +167,10 @@ public class GrapplingHook : MonoBehaviour
 		}
 
 		// From just below and to the side of the eyes to the hook
-		var cam = _player.Camera.transform;
-		var start = cam.position + cam.right * 0.2f - cam.up * 0.25f;
-		var hookEnd = _anchorTransform ? AnchorPosition() : cam.position + _missDirection * _targetDistance;
-		var end = start + (hookEnd - start).normalized * Mathf.Min(_hookTravel, (hookEnd - start).magnitude);
+		Transform cam = _player.Camera.transform;
+		Vector3 start = cam.position + cam.right * 0.2f - cam.up * 0.25f;
+		Vector3 hookEnd = _anchorTransform ? AnchorPosition() : cam.position + _missDirection * _targetDistance;
+		Vector3 end = start + (hookEnd - start).normalized * Mathf.Min(_hookTravel, (hookEnd - start).magnitude);
 		if (_state == State.Attached)
 		{
 			end = hookEnd;
@@ -188,17 +194,18 @@ public class GrapplingHook : MonoBehaviour
 
 	private void Fire()
 	{
-		var cam = _player.Camera.transform;
+		Transform cam = _player.Camera.transform;
 		_missDirection = cam.forward;
 		_hookTravel = 0;
 		_anchorTransform = null;
 
 		// The first thing along the view that isn't the astronaut
-		var hits = Physics.RaycastAll(cam.position, cam.forward, range, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-		var best = float.MaxValue;
+		int count = Physics.RaycastNonAlloc(cam.position, cam.forward, Hits, range, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+		float best = float.MaxValue;
 		RaycastHit found = default;
-		foreach (var hit in hits)
+		for (int i = 0; i < count; i++)
 		{
+			RaycastHit hit = Hits[i];
 			if (hit.distance < best && !hit.collider.transform.IsChildOf(transform))
 			{
 				best = hit.distance;
@@ -233,8 +240,8 @@ public class GrapplingHook : MonoBehaviour
 		// Reel the line back in from wherever the hook is now
 		if (_anchorTransform && _player && _player.Camera)
 		{
-			var cam = _player.Camera.transform.position;
-			var toHook = AnchorPosition() - cam;
+			Vector3 cam = _player.Camera.transform.position;
+			Vector3 toHook = AnchorPosition() - cam;
 			_missDirection = toHook.normalized;
 			_targetDistance = toHook.magnitude;
 			_hookTravel = Mathf.Min(_hookTravel, _targetDistance);
@@ -256,7 +263,10 @@ public class GrapplingHook : MonoBehaviour
 	/// still against the planet's centre while the dock moved away from them)
 	private Vector3 AnchorVelocity(Vector3 anchor)
 	{
-		if (_anchorRigidbody) return PlayerController.VelocityOf(_anchorRigidbody, anchor);
+		if (_anchorRigidbody)
+		{
+			return PlayerController.VelocityOf(_anchorRigidbody, anchor);
+		}
 		return _anchorBody ? _anchorBody.VelocityAt(anchor) : Vector3.zero;
 	}
 }

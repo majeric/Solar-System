@@ -117,9 +117,12 @@ public class Ship : GravityObject
 		_smoothedRot = transform.rotation;
 		inputSettings.Begin();
 		// How far a touched collider's bounds can be from the ship's centre and still touch it
-		foreach (var c in GetComponentsInChildren<Collider>(true))
+		foreach (Collider c in GetComponentsInChildren<Collider>(true))
 		{
-			if (!c.isTrigger) _reach = Mathf.Max(_reach, (c.bounds.center - transform.position).magnitude + c.bounds.extents.magnitude);
+			if (!c.isTrigger)
+			{
+				_reach = Mathf.Max(_reach, (c.bounds.center - transform.position).magnitude + c.bounds.extents.magnitude);
+			}
 		}
 
 		_reach += 2;
@@ -129,18 +132,32 @@ public class Ship : GravityObject
 	{
 		// A followed ship is flown on the pilot's machine: here its seat is only a seat. A menu open in a multiplayer
 		// game (where the world runs on) blocks the controls instead of switching the ship off
-		if (InputBlocked) _thrusterInput = Vector3.zero;
+		if (InputBlocked)
+		{
+			_thrusterInput = Vector3.zero;
+		}
 		if ((_shipIsPiloted || _station) && !InputBlocked && Time.timeScale > 0)
 		{
-			for (var seat = 0; seat < 4; seat++)
-				if (Input.GetKeyDown(KeyCode.Alpha1 + seat)) MoveToSeat(seat);
+			for (int seat = 0; seat < 4; seat++)
+			{
+				if (Input.GetKeyDown(KeyCode.Alpha1 + seat))
+				{
+					MoveToSeat(seat);
+				}
+			}
 		}
 		if (_shipIsPiloted && !_following && !InputBlocked)
 		{
 			// While the navigation autopilot flies the plan the pilot's controls are locked; G hands them back, keeping the
 			// plan (Majeric, 2026-10-03; G once engaged the old autopilot to a locked target, now gone)
-			if (NavPlan.Engaged) LockedOut();
-			else HandleMovement();
+			if (NavPlan.Engaged)
+			{
+				LockedOut();
+			}
+			else
+			{
+				HandleMovement();
+			}
 			if (!NavPlan.Engaged && Input.GetKeyDown(cruiseKey) && Time.timeScale > 0)
 			{
 				_cruiseEngaged = !_cruiseEngaged;
@@ -158,7 +175,7 @@ public class Ship : GravityObject
 		}
 		else if (hatch)
 		{
-			var hatchTargetAngle = _hatchOpen ? hatchAngle : 0;
+			float hatchTargetAngle = _hatchOpen ? hatchAngle : 0;
 			hatch.localEulerAngles = Vector3.right * Mathf.LerpAngle(hatch.localEulerAngles.x, hatchTargetAngle, Time.deltaTime);
 		}
 
@@ -171,33 +188,42 @@ public class Ship : GravityObject
 	private void LockedOut()
 	{
 		_thrusterInput = Vector3.zero;
-		var trying = GetInputAxis(_leftKey, _rightKey) != 0 || GetInputAxis(_descendKey, _ascendKey) != 0 || GetInputAxis(_backwardKey, _forwardKey) != 0 ||
-		             GetInputAxis(_rollCounterKey, _rollClockwiseKey) != 0;
-		var messages = GetComponent<OrbitTeleport>();
+		bool trying = GetInputAxis(_leftKey, _rightKey) != 0 || GetInputAxis(_descendKey, _ascendKey) != 0 || GetInputAxis(_backwardKey, _forwardKey) != 0 ||
+		              GetInputAxis(_rollCounterKey, _rollClockwiseKey) != 0;
+		OrbitTeleport messages = GetComponent<OrbitTeleport>();
 		if (Input.GetKeyDown(KeyCode.G) && Time.timeScale > 0)
 		{
 			NavPlan.Engage(false);
-			if (messages) messages.ShowMessage("Autopilot off: the controls are yours (the plan is kept)");
+			if (messages)
+			{
+				messages.ShowMessage("Autopilot off: the controls are yours (the plan is kept)");
+			}
 			return;
 		}
 
-		if (!trying || Time.unscaledTime - _lockedOutSaid < 4) return;
+		if (!trying || Time.unscaledTime - _lockedOutSaid < 4)
+		{
+			return;
+		}
 		_lockedOutSaid = Time.unscaledTime;
-		if (messages) messages.ShowMessage("The autopilot is flying the plan: G to take the controls");
+		if (messages)
+		{
+			messages.ShowMessage("The autopilot is flying the plan: G to take the controls");
+		}
 	}
 
 	private void HandleMovement()
 	{
 		// Thruster input
-		var thrustInputX = GetInputAxis(_leftKey, _rightKey);
-		var thrustInputY = GetInputAxis(_descendKey, _ascendKey);
-		var thrustInputZ = GetInputAxis(_backwardKey, _forwardKey);
+		int thrustInputX = GetInputAxis(_leftKey, _rightKey);
+		int thrustInputY = GetInputAxis(_descendKey, _ascendKey);
+		int thrustInputZ = GetInputAxis(_backwardKey, _forwardKey);
 		_thrusterInput = new Vector3(thrustInputX, thrustInputY, thrustInputZ);
 
 		// Rotation input
-		var yawInput = Input.GetAxisRaw("Mouse X") * rotSpeed * inputSettings.mouseSensitivity / 100f;
-		var pitchInput = Input.GetAxisRaw("Mouse Y") * rotSpeed * inputSettings.mouseSensitivity / 100f;
-		var rollInput = GetInputAxis(_rollCounterKey, _rollClockwiseKey) * rollSpeed * Time.deltaTime;
+		float yawInput = Input.GetAxisRaw("Mouse X") * rotSpeed * inputSettings.mouseSensitivity / 100f;
+		float pitchInput = Input.GetAxisRaw("Mouse Y") * rotSpeed * inputSettings.mouseSensitivity / 100f;
+		float rollInput = GetInputAxis(_rollCounterKey, _rollClockwiseKey) * rollSpeed * Time.deltaTime;
 
 		// The docking view looks aft, so the controls follow the view: W moves the way the camera looks (the ship's
 		// tail first), D to the view's right (the ship's left). The camera is the ship turned half round about its up,
@@ -212,9 +238,9 @@ public class Ship : GravityObject
 		// Calculate rotation
 		if (_touching.Count == 0)
 		{
-			var yaw = Quaternion.AngleAxis(yawInput, transform.up);
-			var pitch = Quaternion.AngleAxis(-pitchInput, transform.right);
-			var roll = Quaternion.AngleAxis(-rollInput, transform.forward);
+			Quaternion yaw = Quaternion.AngleAxis(yawInput, transform.up);
+			Quaternion pitch = Quaternion.AngleAxis(-pitchInput, transform.right);
+			Quaternion roll = Quaternion.AngleAxis(-rollInput, transform.forward);
 
 			_targetRot = yaw * pitch * roll * _targetRot;
 
@@ -230,17 +256,20 @@ public class Ship : GravityObject
 	private void FixedUpdate()
 	{
 		// On rails the time warp moves the ship with the bodies (TimeWarp)
-		if (TimeWarp.OnRails) return;
+		if (TimeWarp.OnRails)
+		{
+			return;
+		}
 		ForgetStaleTouches();
 		// Gravity
-		var gravity = NBodySimulation.CalculateAcceleration(_rb.position);
+		Vector3 gravity = NBodySimulation.CalculateAcceleration(_rb.position);
 		_rb.AddForce(gravity, ForceMode.Acceleration);
 		_rb.AddForce(LiquidBody.CalculateAcceleration(_rb.position, _rb.linearVelocity), ForceMode.Acceleration);
 		_rb.AddForce(AirDrag(), ForceMode.Acceleration);
 
 		// Thrusters
-		var thrustDir = transform.TransformVector(_thrusterInput);
-		var thrust = thrustDir * thrustStrength * (_aftView ? dockingThrust : 1);
+		Vector3 thrustDir = transform.TransformVector(_thrusterInput);
+		Vector3 thrust = thrustDir * thrustStrength * (_aftView ? dockingThrust : 1);
 		_cruiseMultiplier = 1;
 		if (_cruiseEngaged)
 		{
@@ -260,21 +289,24 @@ public class Ship : GravityObject
 		// job; without it, hand docking in the dock's pull meant juggling the lift key against every other move
 		if (_aftView && SteerFrame != null && !_parked && SteerFrame.Body)
 		{
-			var centre = SteerFrame.Body.Position;
-			var w = SteerFrame.AngularVelocity;
-			var carried = NBodySimulation.CalculateAcceleration(centre, SteerFrame.Body) + Vector3.Cross(w, Vector3.Cross(w, _rb.position - centre));
-			var assist = carried - gravity;
-			if (_thrusterInput == Vector3.zero) assist -= (_rb.linearVelocity - SteerFrame.VelocityAt(_rb.position)) * dockingDamping;
+			Vector3 centre = SteerFrame.Body.Position;
+			Vector3 w = SteerFrame.AngularVelocity;
+			Vector3 carried = NBodySimulation.CalculateAcceleration(centre, SteerFrame.Body) + Vector3.Cross(w, Vector3.Cross(w, _rb.position - centre));
+			Vector3 assist = carried - gravity;
+			if (_thrusterInput == Vector3.zero)
+			{
+				assist -= (_rb.linearVelocity - SteerFrame.VelocityAt(_rb.position)) * dockingDamping;
+			}
 			_rb.AddForce(Vector3.ClampMagnitude(assist, thrustStrength * dockingThrust), ForceMode.Acceleration);
 		}
 
 		// Inside a spinning habitat the ship's steering is relative to the turning floor, so its target orientation
 		// turns with the habitat (otherwise a parked or hovering ship would hold still while the floor turns under it)
-		var habitat = SpinHabitat.Containing(_rb.position, out _, out _);
+		SpinHabitat habitat = SpinHabitat.Containing(_rb.position, out _, out _);
 		if (habitat)
 		{
-			var w = habitat.AngularVelocity;
-			var turn = Quaternion.AngleAxis(w.magnitude * Mathf.Rad2Deg * Time.fixedDeltaTime, w);
+			Vector3 w = habitat.AngularVelocity;
+			Quaternion turn = Quaternion.AngleAxis(w.magnitude * Mathf.Rad2Deg * Time.fixedDeltaTime, w);
 			_targetRot = turn * _targetRot;
 			_smoothedRot = turn * _smoothedRot;
 
@@ -283,8 +315,8 @@ public class Ship : GravityObject
 		{
 			// Lining up with a station's airlock: its frame turns (a planet's dock half a degree a second), and a
 			// heading held still against the stars would drift off the port's line while the pilot works the thrusters
-			var w = SteerFrame.AngularVelocity;
-			var turn = Quaternion.AngleAxis(w.magnitude * Mathf.Rad2Deg * Time.fixedDeltaTime, w);
+			Vector3 w = SteerFrame.AngularVelocity;
+			Quaternion turn = Quaternion.AngleAxis(w.magnitude * Mathf.Rad2Deg * Time.fixedDeltaTime, w);
 			_targetRot = turn * _targetRot;
 			_smoothedRot = turn * _smoothedRot;
 		}
@@ -292,7 +324,7 @@ public class Ship : GravityObject
 		// Parked on turning ground (a habitat's floor, a rotating planet) with no thrust, stay put on it. Friction
 		// against ground moving this fast lets the ship slide a few metres a minute, so its spot and heading are
 		// remembered in the ground's own frame and it is held there (the corrections are a millimetre or so a step)
-		var ground = _touchingGround ? RotatingFrame.Of(_groundBody) : null;
+		IRotatingFrame ground = _touchingGround ? RotatingFrame.Of(_groundBody) : null;
 
 		// On the ground with no thrust, the ship levels itself on its skis, like a lander trimming with its thrusters:
 		// a critically damped turn towards the ground under it (the mean of its contact normals, so on a slope it sits
@@ -300,14 +332,14 @@ public class Ship : GravityObject
 		// stable tripod, and parked there at 15 degrees
 		if (ground != null && _thrusterInput == Vector3.zero && !_parked && _groundNormalSum.sqrMagnitude > 1e-6f)
 		{
-			var level = _groundNormalSum.normalized;
-			var axis = Vector3.Cross(transform.up, level);
-			var angle = Mathf.Asin(Mathf.Clamp(axis.magnitude, 0, 1));
+			Vector3 level = _groundNormalSum.normalized;
+			Vector3 axis = Vector3.Cross(transform.up, level);
+			float angle = Mathf.Asin(Mathf.Clamp(axis.magnitude, 0, 1));
 			_offLevel = angle;
 			if (angle > 1 * Mathf.Deg2Rad)
 			{
-				var relative = _rb.angularVelocity - ground.AngularVelocity;
-				var righting = axis.normalized * (angle * levelStiffness) - relative * (2 * Mathf.Sqrt(levelStiffness));
+				Vector3 relative = _rb.angularVelocity - ground.AngularVelocity;
+				Vector3 righting = axis.normalized * (angle * levelStiffness) - relative * (2 * Mathf.Sqrt(levelStiffness));
 				_rb.AddTorque(Vector3.ClampMagnitude(righting, levelMaxAcceleration), ForceMode.Acceleration);
 			}
 		}
@@ -325,17 +357,17 @@ public class Ship : GravityObject
 		// caught it just as it began to fall, and parked it at 15 degrees with a ski in the air
 		if (ground != null && _thrusterInput == Vector3.zero && !_parked)
 		{
-			var slide = (_rb.linearVelocity - ground.VelocityAt(_rb.worldCenterOfMass)).magnitude;
-			var rock = (_rb.angularVelocity - ground.AngularVelocity).magnitude;
+			float slide = (_rb.linearVelocity - ground.VelocityAt(_rb.worldCenterOfMass)).magnitude;
+			float rock = (_rb.angularVelocity - ground.AngularVelocity).magnitude;
 			// ... and level: in weak pulls (the space elevator's dock) it rights itself so slowly it looks settled
 			// while still leaning
 			// Smoothed over about 0.3 s: on Fair Weather's spinning pad single steps spike past the limits now and then (the
 			// contacts jitter), and each spike restarted the wait, so the ship sometimes never parked and the ladder never
 			// came out (2026-10-04: traced in the walk-out test, quiet for seconds between one-step spikes)
-			var k = Mathf.Clamp01(Time.fixedDeltaTime / 0.3f);
+			float k = Mathf.Clamp01(Time.fixedDeltaTime / 0.3f);
 			_lastSlide = Mathf.Lerp(_lastSlide, slide, k);
 			_lastRock = Mathf.Lerp(_lastRock, rock, k);
-			var quiet = _lastSlide < 0.15f && _lastRock < 0.02f;
+			bool quiet = _lastSlide < 0.15f && _lastRock < 0.02f;
 			_settledFor = quiet && _offLevel < 2 * Mathf.Deg2Rad ? _settledFor + Time.fixedDeltaTime : 0;
 			// A pad that isn't one plane (Fair Weather's roof pads follow the ring in two facets meeting under the
 			// ship) reports one facet's normal as "level" while the ship stands square on all four skids across
@@ -344,7 +376,10 @@ public class Ship : GravityObject
 			// (the reading itself flickers a few tenths of a degree with the contacts, so a smoothed one is compared)
 			_offLevelSmooth = Mathf.Lerp(_offLevelSmooth, _offLevel, Time.fixedDeltaTime / 0.5f);
 			_stuckFor = quiet && _offLevel < 6 * Mathf.Deg2Rad && _offLevelSmooth > _quietOffLevel - 0.5f * Mathf.Deg2Rad ? _stuckFor + Time.fixedDeltaTime : 0;
-			if (_stuckFor == 0) _quietOffLevel = _offLevelSmooth;
+			if (_stuckFor == 0)
+			{
+				_quietOffLevel = _offLevelSmooth;
+			}
 		}
 		else if (ground == null || _thrusterInput != Vector3.zero)
 		{
@@ -376,7 +411,10 @@ public class Ship : GravityObject
 		if (_parked)
 		{
 			// Following, CrewShip moves the hold each step (Follow); this step re-issuing the last one could undo it
-			if (!_following) HoldPose();
+			if (!_following)
+			{
+				HoldPose();
+			}
 			_touchingGround = false;
 			return;
 		}
@@ -396,9 +434,9 @@ public class Ship : GravityObject
 	{
 		CelestialBody nearest = null;
 		surfaceDistance = float.MaxValue;
-		foreach (var body in NBodySimulation.Bodies)
+		foreach (CelestialBody body in NBodySimulation.Bodies)
 		{
-			var dst = (body.Position - position).magnitude - body.radius;
+			float dst = (body.Position - position).magnitude - body.radius;
 			if (dst < surfaceDistance)
 			{
 				surfaceDistance = dst;
@@ -412,13 +450,13 @@ public class Ship : GravityObject
 	/// Cruise thrust multiplier at a point: 1 near a surface, ramping up to the maximum in deep space
 	public float CruiseMultiplierAt(Vector3 position)
 	{
-		NearestSurface(position, out var surfaceDistance);
+		NearestSurface(position, out float surfaceDistance);
 		return Mathf.Clamp(surfaceDistance / cruiseRampDistance, 1, cruiseMaxMultiplier);
 	}
 
 	private Vector3 ApplyCruise(Vector3 thrust)
 	{
-		var nearest = NearestSurface(_rb.position, out var nearestSurfaceDst);
+		CelestialBody nearest = NearestSurface(_rb.position, out float nearestSurfaceDst);
 		if (nearest == null)
 		{
 			return thrust;
@@ -426,14 +464,14 @@ public class Ship : GravityObject
 
 		_cruiseMultiplier = Mathf.Clamp(nearestSurfaceDst / cruiseRampDistance, 1, cruiseMaxMultiplier);
 
-		var relativeVelocity = _rb.linearVelocity - nearest.Velocity;
-		var dirToBody = (nearest.Position - _rb.position).normalized;
-		var closingSpeed = Vector3.Dot(relativeVelocity, dirToBody);
-		var available = thrustStrength * _cruiseMultiplier;
+		Vector3 relativeVelocity = _rb.linearVelocity - nearest.Velocity;
+		Vector3 dirToBody = (nearest.Position - _rb.position).normalized;
+		float closingSpeed = Vector3.Dot(relativeVelocity, dirToBody);
+		float available = thrustStrength * _cruiseMultiplier;
 
 		// Deceleration needed to stop within the safe fraction of the remaining distance
-		var stoppingDistance = Mathf.Max(1, nearestSurfaceDst * cruiseBrakeMargin);
-		var required = closingSpeed > 0 ? closingSpeed * closingSpeed / (2 * stoppingDistance) : 0;
+		float stoppingDistance = Mathf.Max(1, nearestSurfaceDst * cruiseBrakeMargin);
+		float required = closingSpeed > 0 ? closingSpeed * closingSpeed / (2 * stoppingDistance) : 0;
 
 		// Hysteresis: start braking at half the available thrust (the boost shrinks on the way in),
 		// only release once the approach is nearly neutralised, so braking does not chatter on and off
@@ -450,7 +488,7 @@ public class Ship : GravityObject
 		{
 			_brakeLabelHoldUntil = Time.unscaledTime + 0.75f;
 			// Brake proportionally, with a little headroom, rather than slamming on full thrust
-			var braking = Mathf.Min(required * 1.2f, available);
+			float braking = Mathf.Min(required * 1.2f, available);
 			return -relativeVelocity.normalized * braking;
 		}
 
@@ -481,12 +519,12 @@ public class Ship : GravityObject
 	/// pose at the start of the step; at orbital speed, metres behind)
 	private void HoldPose()
 	{
-		var dt = Time.fixedDeltaTime;
-		var now = _parkedOn.ToWorld(_parkedLocalPos);
-		var w = _parkedOn.AngularVelocity;
-		var turn = Quaternion.AngleAxis(w.magnitude * Mathf.Rad2Deg * dt, w);
+		float dt = Time.fixedDeltaTime;
+		Vector3 now = _parkedOn.ToWorld(_parkedLocalPos);
+		Vector3 w = _parkedOn.AngularVelocity;
+		Quaternion turn = Quaternion.AngleAxis(w.magnitude * Mathf.Rad2Deg * dt, w);
 		// Following, the hold moves on in its frame too (the pilot's velocity); parked or anchored, it doesn't
-		var own = _following ? _parkedOn.PhysicsRotation * _followVelocity : Vector3.zero;
+		Vector3 own = _following ? _parkedOn.PhysicsRotation * _followVelocity : Vector3.zero;
 		HoldTarget = now + (_parkedOn.VelocityAt(now) + own) * dt;
 		_rb.MovePosition(HoldTarget);
 		HoldTargetRotation = turn * _parkedOn.PhysicsRotation * _parkedLocalRot;
@@ -518,7 +556,10 @@ public class Ship : GravityObject
 	/// skids needn't touch anything
 	public void Anchor(IRotatingFrame frame)
 	{
-		if (frame == null) return;
+		if (frame == null)
+		{
+			return;
+		}
 		_cruiseEngaged = false;
 		_parkedOn = frame;
 		_parkedLocalPos = frame.ToLocal(_rb.position);
@@ -535,7 +576,10 @@ public class Ship : GravityObject
 	/// move for this step is issued at once, so the hold never trails the collar by a step
 	public void SetAnchorPose(Vector3 localPosition, Quaternion localRotation)
 	{
-		if (!IsAnchored) return;
+		if (!IsAnchored)
+		{
+			return;
+		}
 		_parkedLocalPos = localPosition;
 		_parkedLocalRot = localRotation;
 		HoldPose();
@@ -544,7 +588,10 @@ public class Ship : GravityObject
 	/// Let go by the collar: a free ship again, moving with the station
 	public void Release()
 	{
-		if (IsAnchored) Unpark();
+		if (IsAnchored)
+		{
+			Unpark();
+		}
 	}
 
 	/// Held by an airlock's collar (see Anchor)
@@ -566,9 +613,12 @@ public class Ship : GravityObject
 	/// orbit, or a correction of more than 3 m): it jumped, and anyone standing in it must be carried (CrewShip does)
 	public bool Follow(IRotatingFrame frame, Vector3 localPosition, Quaternion localRotation, Vector3 localVelocity, Vector3 localSpin = default)
 	{
-		if (frame == null) return false;
-		var target = frame.ToWorld(localPosition);
-		var jumped = !_following || _parkedOn != frame || (target - _rb.position).magnitude > 3;
+		if (frame == null)
+		{
+			return false;
+		}
+		Vector3 target = frame.ToWorld(localPosition);
+		bool jumped = !_following || _parkedOn != frame || (target - _rb.position).magnitude > 3;
 		if (!_following || _parkedOn != frame)
 		{
 			_cruiseEngaged = false;
@@ -586,7 +636,7 @@ public class Ship : GravityObject
 		_followSpin = jumped ? Vector3.zero : localSpin;
 		if (jumped)
 		{
-			var rotation = frame.PhysicsRotation * localRotation;
+			Quaternion rotation = frame.PhysicsRotation * localRotation;
 			_rb.position = target;
 			_rb.rotation = rotation;
 			transform.SetPositionAndRotation(target, rotation);
@@ -600,8 +650,11 @@ public class Ship : GravityObject
 	/// Flying free again (the pilot left): coasting on with the velocity it was following at
 	public void StopFollowing()
 	{
-		if (!_following) return;
-		var velocity = Velocity;
+		if (!_following)
+		{
+			return;
+		}
+		Vector3 velocity = Velocity;
 		_following = false;
 		Unpark();
 		_rb.linearVelocity = velocity;
@@ -617,7 +670,7 @@ public class Ship : GravityObject
 	/// The iris door's centre in the ship's own space (unscaled, for the physics pose: rb.position + rb.rotation * it)
 	public bool TryGetDoorLocal(out Vector3 local)
 	{
-		var door = DoorTransform;
+		Transform door = DoorTransform;
 		local = door ? Vector3.Scale(transform.InverseTransformPoint(door.position), transform.lossyScale) : Vector3.zero;
 		return door;
 	}
@@ -628,12 +681,24 @@ public class Ship : GravityObject
 
 	public void SetAftView(bool on)
 	{
-		if (!_shipIsPiloted || !_pilot || !camViewPoint) on = false;
-		if (on == _aftView) return;
-		if (on && !AftViewPoint()) return;
+		if (!_shipIsPiloted || !_pilot || !camViewPoint)
+		{
+			on = false;
+		}
+		if (on == _aftView)
+		{
+			return;
+		}
+		if (on && !AftViewPoint())
+		{
+			return;
+		}
 		_aftView = on;
-		if (!_pilot) return;
-		var cam = _pilot.Camera.transform;
+		if (!_pilot)
+		{
+			return;
+		}
+		Transform cam = _pilot.Camera.transform;
 		cam.parent = on ? _aftViewPoint : camViewPoint;
 		cam.localPosition = Vector3.zero;
 		cam.localRotation = Quaternion.identity;
@@ -641,9 +706,15 @@ public class Ship : GravityObject
 
 	private Transform AftViewPoint()
 	{
-		if (_aftViewPoint) return _aftViewPoint;
-		var door = DoorTransform;
-		if (!door) return null;
+		if (_aftViewPoint)
+		{
+			return _aftViewPoint;
+		}
+		Transform door = DoorTransform;
+		if (!door)
+		{
+			return null;
+		}
 		_aftViewPoint = new GameObject("Docking View Point").transform;
 		_aftViewPoint.SetParent(transform, false);
 		_aftViewPoint.localPosition = transform.InverseTransformPoint(door.position) + Vector3.back * aftViewBehindDoor;
@@ -655,9 +726,15 @@ public class Ship : GravityObject
 	/// report the velocity it is moved with), else the rigidbody's own
 	public Vector3 VelocityAt(Vector3 point)
 	{
-		if (!_parked) return _rb.GetPointVelocity(point);
-		var carried = _parkedOn.VelocityAt(point);
-		if (!_following) return carried;
+		if (!_parked)
+		{
+			return _rb.GetPointVelocity(point);
+		}
+		Vector3 carried = _parkedOn.VelocityAt(point);
+		if (!_following)
+		{
+			return carried;
+		}
 		// The pilot turning the ship sweeps the cabin's walls round its centre: that's motion too
 		return carried + _parkedOn.PhysicsRotation * (_followVelocity + Vector3.Cross(_followSpin, Quaternion.Inverse(_parkedOn.PhysicsRotation) * (point - _rb.position)));
 	}
@@ -685,13 +762,13 @@ public class Ship : GravityObject
 	{
 		Unpark();
 		_rb.linearVelocity = body.Velocity;
-		var normalized = (transform.position - body.transform.position).normalized;
+		Vector3 normalized = (transform.position - body.transform.position).normalized;
 		_rb.MovePosition(body.transform.position + normalized * (body.radius * 2));
 	}
 
 	private int GetInputAxis(KeyCode negativeAxis, KeyCode positiveAxis)
 	{
-		var axis = 0;
+		int axis = 0;
 		if (Input.GetKey(positiveAxis))
 		{
 			axis++;
@@ -711,7 +788,7 @@ public class Ship : GravityObject
 		{
 			if (Input.GetKeyDown(KeyCode.Return) && IsPiloted && Time.timeScale != 0)
 			{
-				var locked = Hud.Instance ? Hud.Instance.LockedBody : null;
+				CelestialBody locked = Hud.Instance ? Hud.Instance.LockedBody : null;
 				if (locked)
 				{
 					TeleportToBody(locked);
@@ -737,7 +814,10 @@ public class Ship : GravityObject
 
 	public void TogglePiloting()
 	{
-		if (SeatChangedThisFrame) return;
+		if (SeatChangedThisFrame)
+		{
+			return;
+		}
 		if (_shipIsPiloted)
 		{
 			StopPilotingShip();
@@ -751,9 +831,15 @@ public class Ship : GravityObject
 	public void PilotShip()
 	{
 		// One player at a time in the pilot's seat (multiplayer)
-		if (_station || CrewSync.SeatHolder(0) != null) return;
+		if (_station || CrewSync.SeatHolder(0) != null)
+		{
+			return;
+		}
 		_seatChangedFrame = Time.frameCount;
-		if (!_pilot) _pilot = FindObjectOfType<PlayerController>();
+		if (!_pilot)
+		{
+			_pilot = FindFirstObjectByType<PlayerController>();
+		}
 		_shipIsPiloted = true;
 		_pilot.Camera.transform.parent = camViewPoint;
 		_pilot.Camera.transform.localPosition = Vector3.zero;
@@ -762,7 +848,10 @@ public class Ship : GravityObject
 		// Only the flight controls' zone (which stands the pilot up) still hears F
 		ForgetZones(z => z is ShipStation or DoorButton);
 		_hatchOpen = false;
-		if (window) window.SetActive(false);
+		if (window)
+		{
+			window.SetActive(false);
+		}
 	}
 
 	private void StopPilotingShip()
@@ -773,16 +862,25 @@ public class Ship : GravityObject
 		SteerFrame = null;
 		_shipIsPiloted = false;
 		StandUp(pilotSeatPoint, false);
-		if (window) window.SetActive(true);
+		if (window)
+		{
+			window.SetActive(true);
+		}
 	}
 
 	/// Sits the astronaut at one of the other stations: the camera goes to the seat point (facing the console) and the
 	/// astronaut is switched off, as when piloting; the ship is not flown from there
 	public void SitAt(ShipStation station)
 	{
-		if (_shipIsPiloted || _station || !station || !station.seatPoint || SeatChangedThisFrame) return;
+		if (_shipIsPiloted || _station || !station || !station.seatPoint || SeatChangedThisFrame)
+		{
+			return;
+		}
 		_seatChangedFrame = Time.frameCount;
-		if (!_pilot) _pilot = FindObjectOfType<PlayerController>();
+		if (!_pilot)
+		{
+			_pilot = FindFirstObjectByType<PlayerController>();
+		}
 		_station = station;
 		_pilot.Camera.transform.parent = station.seatPoint;
 		_pilot.Camera.transform.localPosition = Vector3.zero;
@@ -796,9 +894,15 @@ public class Ship : GravityObject
 	/// The air's pull towards the ground's speed (airDamping): none while held kinematic (parked, anchored, following)
 	private Vector3 AirDrag()
 	{
-		if (_rb.isKinematic || airDamping <= 0) return Vector3.zero;
-		var pressure = Surroundings.AirPressure(_rb.position, out var ground);
-		if (pressure <= 0) return Vector3.zero;
+		if (_rb.isKinematic || airDamping <= 0)
+		{
+			return Vector3.zero;
+		}
+		float pressure = Surroundings.AirPressure(_rb.position, out Vector3 ground);
+		if (pressure <= 0)
+		{
+			return Vector3.zero;
+		}
 		return -(_rb.linearVelocity - ground) * Mathf.Min(airDamping * pressure, maxAirDamping);
 	}
 
@@ -807,11 +911,20 @@ public class Ship : GravityObject
 	/// A seat another player holds isn't taken
 	public void MoveToSeat(int seat)
 	{
-		if (SeatChangedThisFrame || !(_shipIsPiloted || _station)) return;
-		var station = seat > 0 ? System.Array.Find(GetComponentsInChildren<ShipStation>(true), s => CrewSync.SeatOf(s) == seat) : null;
-		if (seat > 0 && !station) return;
-		if (seat == 0 ? _shipIsPiloted : _station == station) return;
-		var holder = CrewSync.SeatHolder(seat);
+		if (SeatChangedThisFrame || !(_shipIsPiloted || _station))
+		{
+			return;
+		}
+		ShipStation station = seat > 0 ? System.Array.Find(GetComponentsInChildren<ShipStation>(true), s => CrewSync.SeatOf(s) == seat) : null;
+		if (seat > 0 && !station)
+		{
+			return;
+		}
+		if (seat == 0 ? _shipIsPiloted : _station == station)
+		{
+			return;
+		}
+		string holder = CrewSync.SeatHolder(seat);
 		if (holder != null)
 		{
 			GameUI.DisplayInteractionInfo($"{holder} is in that seat");
@@ -824,7 +937,10 @@ public class Ship : GravityObject
 			SetAftView(false);
 			SteerFrame = null;
 			_shipIsPiloted = false;
-			if (window) window.SetActive(true);
+			if (window)
+			{
+				window.SetActive(true);
+			}
 		}
 
 		_station = null;
@@ -833,7 +949,10 @@ public class Ship : GravityObject
 		{
 			PilotShip();
 			// Its zone stands the pilot up with F: the astronaut never walked into it
-			if (flightControls) flightControls.ForcePlayerInInteractionZone();
+			if (flightControls)
+			{
+				flightControls.ForcePlayerInInteractionZone();
+			}
 		}
 		else
 		{
@@ -844,9 +963,12 @@ public class Ship : GravityObject
 	/// Stands the astronaut up from a station's seat, behind it
 	public void LeaveSeat()
 	{
-		if (!_station) return;
+		if (!_station)
+		{
+			return;
+		}
 		_seatChangedFrame = Time.frameCount;
-		var station = _station;
+		ShipStation station = _station;
 		_station = null;
 		StandUp(station.seatPoint, true);
 	}
@@ -854,9 +976,12 @@ public class Ship : GravityObject
 	/// Clears the cabin's zones' belief that the astronaut is in them (see Interactable.ForgetPlayer)
 	private void ForgetZones(System.Func<Interactable, bool> which)
 	{
-		foreach (var zone in GetComponentsInChildren<Interactable>(true))
+		foreach (Interactable zone in GetComponentsInChildren<Interactable>(true))
 		{
-			if (which(zone)) zone.ForgetPlayer();
+			if (which(zone))
+			{
+				zone.ForgetPlayer();
+			}
 		}
 	}
 
@@ -870,22 +995,22 @@ public class Ship : GravityObject
 		// Place the astronaut from the ship's physics pose, not its transform. The transform is interpolated and trails
 		// the physics pose by up to one physics step, which at the ship's speed through the solar system is further
 		// than the length of the cabin, so the astronaut appeared outside the ship.
-		var seatLocalPos = transform.InverseTransformPoint(seat.position);
-		var seatLocalRot = Quaternion.Inverse(transform.rotation) * seat.rotation;
-		var seatPos = _rb.position + _rb.rotation * Vector3.Scale(seatLocalPos, transform.lossyScale);
-		var seatRot = _rb.rotation * seatLocalRot;
+		Vector3 seatLocalPos = transform.InverseTransformPoint(seat.position);
+		Quaternion seatLocalRot = Quaternion.Inverse(transform.rotation) * seat.rotation;
+		Vector3 seatPos = _rb.position + _rb.rotation * Vector3.Scale(seatLocalPos, transform.lossyScale);
+		Quaternion seatRot = _rb.rotation * seatLocalRot;
 
 		// The seat is tucked into the console, so standing up there would put the astronaut inside it (and the physics
 		// engine would shove them into a corner). Step back from the seat to the first spot the capsule fits, facing
 		// forward. Checked before the astronaut is switched on, so their own collider isn't in the way.
-		var up = _rb.rotation * Vector3.up;
-		var forward = alongSeat ? Vector3.ProjectOnPlane(seatRot * Vector3.forward, up).normalized : _rb.rotation * Vector3.forward;
-		var back = -forward;
-		var capsule = _pilot.GetComponent<CapsuleCollider>();
-		var halfLine = Mathf.Max(0, capsule.height * 0.5f - capsule.radius);
-		for (var step = 0f; step <= 4f; step += 0.1f)
+		Vector3 up = _rb.rotation * Vector3.up;
+		Vector3 forward = alongSeat ? Vector3.ProjectOnPlane(seatRot * Vector3.forward, up).normalized : _rb.rotation * Vector3.forward;
+		Vector3 back = -forward;
+		CapsuleCollider capsule = _pilot.GetComponent<CapsuleCollider>();
+		float halfLine = Mathf.Max(0, capsule.height * 0.5f - capsule.radius);
+		for (float step = 0f; step <= 4f; step += 0.1f)
 		{
-			var centre = seatPos + back * step;
+			Vector3 centre = seatPos + back * step;
 			if (!Physics.CheckCapsule(centre + up * halfLine, centre - up * halfLine, capsule.radius, ~0, QueryTriggerInteraction.Ignore))
 			{
 				seatPos = centre;
@@ -907,8 +1032,11 @@ public class Ship : GravityObject
 	{
 		if (groundedMask == (groundedMask | (1 << other.gameObject.layer)))
 		{
-			if (!other.collider) return;
-			_touching.TryGetValue(other.collider, out var n);
+			if (!other.collider)
+			{
+				return;
+			}
+			_touching.TryGetValue(other.collider, out int n);
 			_touching[other.collider] = n + 1;
 		}
 	}
@@ -922,17 +1050,20 @@ public class Ship : GravityObject
 
 		// Only real contact counts. With speculative collision detection the physics engine also reports contacts
 		// that the ship could reach within one step at its current speed, which near a fast-moving station is metres
-		for (var i = 0; i < other.contactCount; i++)
+		for (int i = 0; i < other.contactCount; i++)
 		{
 			if (other.GetContact(i).separation < 0.05f)
 			{
 				_touchingGround = true;
 				_groundBody = other.collider.GetComponentInParent<CelestialBody>();
 				// Only contacts roughly facing up count as ground to level on, not a pad's rim, a wall or a person
-				for (var k = 0; k < other.contactCount; k++)
+				for (int k = 0; k < other.contactCount; k++)
 				{
-					var normal = other.GetContact(k).normal;
-					if (Vector3.Dot(normal, transform.up) > 0.6f) _groundNormalSum += normal;
+					Vector3 normal = other.GetContact(k).normal;
+					if (Vector3.Dot(normal, transform.up) > 0.6f)
+					{
+						_groundNormalSum += normal;
+					}
 				}
 				return;
 			}
@@ -943,24 +1074,39 @@ public class Ship : GravityObject
 	{
 		if (groundedMask == (groundedMask | (1 << other.gameObject.layer)))
 		{
-			if (other.collider && _touching.TryGetValue(other.collider, out var n))
+			if (other.collider && _touching.TryGetValue(other.collider, out int n))
 			{
-				if (n <= 1) _touching.Remove(other.collider);
-				else _touching[other.collider] = n - 1;
+				if (n <= 1)
+				{
+					_touching.Remove(other.collider);
+				}
+				else
+				{
+					_touching[other.collider] = n - 1;
+				}
 			}
 		}
 	}
 
 	private void ForgetStaleTouches()
 	{
-		if (_touching.Count == 0) return;
-		_untouched.Clear();
-		foreach (var c in _touching.Keys)
+		if (_touching.Count == 0)
 		{
-			if (!c || !c.enabled || !c.gameObject.activeInHierarchy || c.bounds.SqrDistance(_rb.position) > _reach * _reach) _untouched.Add(c);
+			return;
+		}
+		_untouched.Clear();
+		foreach (Collider c in _touching.Keys)
+		{
+			if (!c || !c.enabled || !c.gameObject.activeInHierarchy || c.bounds.SqrDistance(_rb.position) > _reach * _reach)
+			{
+				_untouched.Add(c);
+			}
 		}
 
-		foreach (var c in _untouched) _touching.Remove(c);
+		foreach (Collider c in _untouched)
+		{
+			_touching.Remove(c);
+		}
 	}
 
 	public void SetVelocity(Vector3 velocity)

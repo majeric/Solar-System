@@ -100,8 +100,11 @@ public class GameAudio : MonoBehaviour
 	private static void Install()
 	{
 		// Also called by the frontend each time the game scene loads; one is kept for the whole run
-		if (Instance) return;
-		var go = new GameObject("Game Audio");
+		if (Instance)
+		{
+			return;
+		}
+		GameObject go = new GameObject("Game Audio");
 		DontDestroyOnLoad(go);
 		go.AddComponent<GameAudio>();
 	}
@@ -131,7 +134,10 @@ public class GameAudio : MonoBehaviour
 	private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
 	{
 		// The old scene's sounds were at its places; its objects are gone
-		foreach (var voice in _voices) Release(voice);
+		foreach (Voice voice in _voices)
+		{
+			Release(voice);
+		}
 		_listener = null;
 		_listenerLookFrame = -1000;
 		FindWorld();
@@ -147,9 +153,9 @@ public class GameAudio : MonoBehaviour
 
 	private AudioSource AddFlatSource(string name, bool ignorePause)
 	{
-		var go = new GameObject(name);
+		GameObject go = new GameObject(name);
 		go.transform.SetParent(transform, false);
-		var source = go.AddComponent<AudioSource>();
+		AudioSource source = go.AddComponent<AudioSource>();
 		source.playOnAwake = false;
 		source.spatialBlend = 0;
 		// The interface keeps working under the pause menu, where the world's sounds are paused
@@ -161,10 +167,16 @@ public class GameAudio : MonoBehaviour
 	private void Update()
 	{
 		// The world's pieces can arrive a little after the scene (the frontend builds the planets over several frames)
-		if ((!_world || !_ship || !_player) && Time.frameCount - _worldLookFrame > 60) FindWorld();
+		if ((!_world || !_ship || !_player) && Time.frameCount - _worldLookFrame > 60)
+		{
+			FindWorld();
+		}
 
-		var paused = WorldPaused();
-		if (AudioListener.pause != paused) AudioListener.pause = paused;
+		bool paused = WorldPaused();
+		if (AudioListener.pause != paused)
+		{
+			AudioListener.pause = paused;
+		}
 
 		UpdateEar();
 		UpdateVoices();
@@ -174,7 +186,7 @@ public class GameAudio : MonoBehaviour
 	/// is running for a moment to settle); the music and the interface carry on
 	private static bool WorldPaused()
 	{
-		var frontend = Frontend.Instance;
+		Frontend frontend = Frontend.Instance;
 		if (frontend)
 		{
 			return frontend.CurrentPage == Frontend.Page.Paused || frontend.CurrentPage == Frontend.Page.Loading;
@@ -185,17 +197,26 @@ public class GameAudio : MonoBehaviour
 
 	private void UpdateEar()
 	{
-		var listener = FindListener();
+		AudioListener listener = FindListener();
 		_ear.valid = listener;
 		_ear.suit = null;
 		_ear.vehicle = null;
-		if (!listener) return;
+		if (!listener)
+		{
+			return;
+		}
 
 		_ear.rendered = listener.transform.position;
 		_ear.point = _ear.rendered;
-		if (!_world) return;
+		if (!_world)
+		{
+			return;
+		}
 
-		if (_player) _ear.suit = _player.Rigidbody;
+		if (_player)
+		{
+			_ear.suit = _player.Rigidbody;
+		}
 		if (_ship && _ship.IsPiloted)
 		{
 			// In the pilot's seat: the ear is in the cabin, carried from the drawn ship to its physics pose (the drawn
@@ -207,18 +228,27 @@ public class GameAudio : MonoBehaviour
 		{
 			_ear.point = _player.Rigidbody.position;
 			// Standing (or floating) in the cabin, the hull carries the ship's own sounds
-			var cabin = ShipCabin.Instance;
-			if (_ship && cabin && cabin.Contains(_ear.point)) _ear.vehicle = _ship.Rigidbody;
+			ShipCabin cabin = ShipCabin.Instance;
+			if (_ship && cabin && cabin.Contains(_ear.point))
+			{
+				_ear.vehicle = _ship.Rigidbody;
+			}
 		}
 	}
 
 	private AudioListener FindListener()
 	{
-		if (_listener && _listener.isActiveAndEnabled) return _listener;
-		if (Time.frameCount - _listenerLookFrame < 30) return null;
+		if (_listener && _listener.isActiveAndEnabled)
+		{
+			return _listener;
+		}
+		if (Time.frameCount - _listenerLookFrame < 30)
+		{
+			return null;
+		}
 		_listenerLookFrame = Time.frameCount;
 		_listener = null;
-		foreach (var listener in FindObjectsByType<AudioListener>(FindObjectsSortMode.None))
+		foreach (AudioListener listener in FindObjectsByType<AudioListener>(FindObjectsSortMode.None))
 		{
 			if (listener.isActiveAndEnabled)
 			{
@@ -237,11 +267,14 @@ public class GameAudio : MonoBehaviour
 	/// world (menus, workshops) everything is heard openly.
 	public static Surroundings.Hearing Hear(Vector3 point, Rigidbody solid = null)
 	{
-		var open = new Surroundings.Hearing { gain = 1, cutoff = OpenCutoff };
-		if (!Instance || !Instance._world || !Instance._ear.valid) return open;
+		Surroundings.Hearing open = new Surroundings.Hearing { gain = 1, cutoff = OpenCutoff };
+		if (!Instance || !Instance._world || !Instance._ear.valid)
+		{
+			return open;
+		}
 
-		var ear = Instance._ear;
-		var shared = solid && (solid == ear.suit || solid == ear.vehicle) ? solid : null;
+		Ear ear = Instance._ear;
+		Rigidbody shared = solid && (solid == ear.suit || solid == ear.vehicle) ? solid : null;
 		return Surroundings.Hear(point, ear.point, Helmet, solid, shared);
 	}
 
@@ -249,7 +282,7 @@ public class GameAudio : MonoBehaviour
 	/// has faded it out by then), which also spares the question for the many sounds far away
 	public static Surroundings.Hearing Hear(Vector3 rendered, Vector3 point, Rigidbody solid, float maxDistance)
 	{
-		var ear = Listener;
+		Ear ear = Listener;
 		if (ear.valid && (rendered - ear.rendered).sqrMagnitude > maxDistance * maxDistance)
 		{
 			return new Surroundings.Hearing { gain = 0, cutoff = OpenCutoff };
@@ -262,9 +295,12 @@ public class GameAudio : MonoBehaviour
 	/// ago; the rules of hearing (is it in the cabin?) need where it is now
 	public static Vector3 PhysicsPoint(Transform t, Rigidbody body)
 	{
-		if (!body) return t ? t.position : Vector3.zero;
-		var root = body.transform;
-		var local = Quaternion.Inverse(root.rotation) * ((t ? t.position : root.position) - root.position);
+		if (!body)
+		{
+			return t ? t.position : Vector3.zero;
+		}
+		Transform root = body.transform;
+		Vector3 local = Quaternion.Inverse(root.rotation) * ((t ? t.position : root.position) - root.position);
 		return body.position + body.rotation * local;
 	}
 
@@ -290,14 +326,23 @@ public class GameAudio : MonoBehaviour
 	/// warn: false for a sound known not to be chosen yet (a hook waiting for a clip), so it doesn't warn every run
 	public static AudioClip Clip(string path, bool warn = true)
 	{
-		if (string.IsNullOrEmpty(path) || Missing.Contains(path)) return null;
-		if (Clips.TryGetValue(path, out var clip) && clip) return clip;
+		if (string.IsNullOrEmpty(path) || Missing.Contains(path))
+		{
+			return null;
+		}
+		if (Clips.TryGetValue(path, out AudioClip clip) && clip)
+		{
+			return clip;
+		}
 
 		clip = Resources.Load<AudioClip>(path);
 		if (!clip)
 		{
 			Missing.Add(path);
-			if (warn) Debug.LogWarning($"GameAudio: no sound at Resources/{path}; it stays silent until one is added");
+			if (warn)
+			{
+				Debug.LogWarning($"GameAudio: no sound at Resources/{path}; it stays silent until one is added");
+			}
 			GameConsole.Log("Sound", $"missing: Resources/{path}");
 			return null;
 		}
@@ -312,7 +357,10 @@ public class GameAudio : MonoBehaviour
 	public static void Play(AudioClip clip, Vector3 position, SoundChannel channel = SoundChannel.Effects, float volume = 1,
 		Rigidbody solid = null, Transform follow = null, float maxDistance = 100, float pitch = 1)
 	{
-		if (!clip || !Instance) return;
+		if (!clip || !Instance)
+		{
+			return;
+		}
 		Instance.StartVoice(clip, position, channel, volume, solid, follow, maxDistance, pitch);
 	}
 
@@ -320,15 +368,24 @@ public class GameAudio : MonoBehaviour
 	public static void PlayAt(AudioClip clip, Transform follow, SoundChannel channel = SoundChannel.Effects, float volume = 1,
 		Rigidbody solid = null, float maxDistance = 100, float pitch = 1)
 	{
-		if (!clip || !follow) return;
+		if (!clip || !follow)
+		{
+			return;
+		}
 		Play(clip, PhysicsPoint(follow), channel, volume, solid, follow, maxDistance, pitch);
 	}
 
 	/// An interface sound: flat (not in the world), on the Ui channel, heard under the pause menu too
 	public static void PlayUI(AudioClip clip, float volume = 1)
 	{
-		if (!clip || !Instance || !Instance._ui) return;
-		if (GameConsole.Listening) GameConsole.Log("Sound", $"{clip.name}  (interface, volume {volume:F2})");
+		if (!clip || !Instance || !Instance._ui)
+		{
+			return;
+		}
+		if (GameConsole.Listening)
+		{
+			GameConsole.Log("Sound", $"{clip.name}  (interface, volume {volume:F2})");
+		}
 		Instance._ui.PlayOneShot(clip, volume * Level(SoundChannel.Ui));
 	}
 
@@ -336,8 +393,14 @@ public class GameAudio : MonoBehaviour
 	/// muffled by anything, paused with the game. Its channel's level is taken when it starts
 	public static void Play2D(AudioClip clip, SoundChannel channel = SoundChannel.Voice, float volume = 1)
 	{
-		if (!clip || !Instance || !Instance._flat) return;
-		if (GameConsole.Listening) GameConsole.Log("Sound", $"{clip.name}  ({channel}, flat, volume {volume:F2})");
+		if (!clip || !Instance || !Instance._flat)
+		{
+			return;
+		}
+		if (GameConsole.Listening)
+		{
+			GameConsole.Log("Sound", $"{clip.name}  ({channel}, flat, volume {volume:F2})");
+		}
 		Instance._flat.PlayOneShot(clip, volume * Level(channel));
 	}
 
@@ -345,18 +408,23 @@ public class GameAudio : MonoBehaviour
 		Transform follow, float maxDistance, float pitch)
 	{
 		maxDistance = Mathf.Max(0.5f, maxDistance);
-		var rendered = follow ? follow.position : position;
-		var away = _ear.valid ? (rendered - _ear.rendered).magnitude : -1;
+		Vector3 rendered = follow ? follow.position : position;
+		float away = _ear.valid ? (rendered - _ear.rendered).magnitude : -1;
 		if (_ear.valid && clip.length < ShortSound && away > maxDistance)
 		{
-			if (GameConsole.Listening) GameConsole.Log("Sound", $"{clip.name}  ({channel}, {away:F0} m away, past its {maxDistance:F0} m: not played)");
+			if (GameConsole.Listening)
+			{
+				GameConsole.Log("Sound", $"{clip.name}  ({channel}, {away:F0} m away, past its {maxDistance:F0} m: not played)");
+			}
 			return;
 		}
 
 		if (GameConsole.Listening)
+		{
 			GameConsole.Log("Sound", $"{clip.name}  ({channel}{(follow ? ", at " + follow.name : "")}{(away >= 0 ? $", {away:F1} m away" : "")}, volume {volume:F2})");
+		}
 
-		var voice = FreeVoice();
+		Voice voice = FreeVoice();
 		voice.busy = true;
 		voice.channel = channel;
 		voice.volume = volume;
@@ -367,7 +435,7 @@ public class GameAudio : MonoBehaviour
 		voice.point = follow ? PhysicsPoint(follow, voice.followBody) : position;
 		voice.started = Time.unscaledTime;
 
-		var source = voice.source;
+		AudioSource source = voice.source;
 		source.transform.position = rendered;
 		source.clip = clip;
 		source.pitch = pitch;
@@ -376,7 +444,7 @@ public class GameAudio : MonoBehaviour
 		source.minDistance = maxDistance / RolloffStart;
 
 		// Heard from the start as it will be, not faded up to it
-		var hearing = Hear(rendered, voice.point, solid, maxDistance);
+		Surroundings.Hearing hearing = Hear(rendered, voice.point, solid, maxDistance);
 		voice.gain = hearing.gain;
 		voice.filter.cutoffFrequency = Mathf.Clamp(hearing.cutoff, CutoffFloor, OpenCutoff);
 		source.volume = volume * Level(channel) * voice.gain;
@@ -387,25 +455,31 @@ public class GameAudio : MonoBehaviour
 	private Voice FreeVoice()
 	{
 		Voice oldest = null;
-		foreach (var voice in _voices)
+		foreach (Voice voice in _voices)
 		{
-			if (!voice.busy) return voice;
-			if (oldest == null || voice.started < oldest.started) oldest = voice;
+			if (!voice.busy)
+			{
+				return voice;
+			}
+			if (oldest == null || voice.started < oldest.started)
+			{
+				oldest = voice;
+			}
 		}
 
 		if (_voices.Count < MaxVoices || oldest == null)
 		{
-			var go = new GameObject("Voice " + _voices.Count);
+			GameObject go = new GameObject("Voice " + _voices.Count);
 			go.transform.SetParent(transform, false);
-			var source = go.AddComponent<AudioSource>();
+			AudioSource source = go.AddComponent<AudioSource>();
 			source.playOnAwake = false;
 			source.spatialBlend = 1;
 			source.rolloffMode = AudioRolloffMode.Logarithmic;
 			// The ship moves at hundreds of metres a second past everything; a Doppler shift would make a siren of it
 			source.dopplerLevel = 0;
-			var filter = go.AddComponent<AudioLowPassFilter>();
+			AudioLowPassFilter filter = go.AddComponent<AudioLowPassFilter>();
 			filter.cutoffFrequency = OpenCutoff;
-			var fresh = new Voice { source = source, filter = filter };
+			Voice fresh = new Voice { source = source, filter = filter };
 			_voices.Add(fresh);
 			return fresh;
 		}
@@ -416,15 +490,21 @@ public class GameAudio : MonoBehaviour
 
 	private void UpdateVoices()
 	{
-		var dt = Time.unscaledDeltaTime;
-		var paused = AudioListener.pause;
-		foreach (var voice in _voices)
+		float dt = Time.unscaledDeltaTime;
+		bool paused = AudioListener.pause;
+		foreach (Voice voice in _voices)
 		{
-			if (!voice.busy) continue;
+			if (!voice.busy)
+			{
+				continue;
+			}
 			// A paused source may not count as playing; only reclaim voices while the world runs
 			if (!voice.source.isPlaying)
 			{
-				if (!paused) Release(voice);
+				if (!paused)
+				{
+					Release(voice);
+				}
 				continue;
 			}
 
@@ -434,7 +514,7 @@ public class GameAudio : MonoBehaviour
 				voice.point = PhysicsPoint(voice.follow, voice.followBody);
 			}
 
-			var hearing = Hear(voice.source.transform.position, voice.point, voice.solid, voice.maxDistance);
+			Surroundings.Hearing hearing = Hear(voice.source.transform.position, voice.point, voice.solid, voice.maxDistance);
 			voice.gain = Mathf.MoveTowards(voice.gain, hearing.gain, dt * GainRate);
 			voice.filter.cutoffFrequency = Mathf.Clamp(hearing.cutoff, CutoffFloor, OpenCutoff);
 			voice.source.volume = voice.volume * Level(voice.channel) * voice.gain;
@@ -443,11 +523,17 @@ public class GameAudio : MonoBehaviour
 
 	private static void Release(Voice voice)
 	{
-		if (voice.source) voice.source.Stop();
+		if (voice.source)
+		{
+			voice.source.Stop();
+		}
 		voice.busy = false;
 		voice.follow = null;
 		voice.followBody = null;
 		voice.solid = null;
-		if (voice.source) voice.source.clip = null;
+		if (voice.source)
+		{
+			voice.source.clip = null;
+		}
 	}
 }

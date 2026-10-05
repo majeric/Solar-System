@@ -11,7 +11,10 @@ namespace GeometryNodes.Editor
 		public static List<Vector3> RandomSeeds(int count, float half, int seed)
 		{
 			var list = new List<Vector3>();
-			for (var i = 0; i < count; i++) list.Add(new Vector3(GeoRandom.Range(i, seed, -half, half), 0, GeoRandom.Range(i, seed, -half, half, 1)));
+			for (var i = 0; i < count; i++)
+			{
+				list.Add(new Vector3(GeoRandom.Range(i, seed, -half, half), 0, GeoRandom.Range(i, seed, -half, half, 1)));
+			}
 			return list;
 		}
 
@@ -51,7 +54,10 @@ namespace GeometryNodes.Editor
 				}
 				finally
 				{
-					if (!restored) restore();
+					if (!restored)
+					{
+						restore();
+					}
 				}
 
 				AssertNear(new Vector3(1, 2, 3), root.transform.position, 1e-3f, "and back after");
@@ -70,7 +76,10 @@ namespace GeometryNodes.Editor
 			var boundary = new List<Vector2> { new(-20, -20), new(20, -20), new(20, 20), new(-20, 20) };
 			var seeds = RandomSeeds(60, 20, 5);
 			var before = AreaSpread(seeds, boundary);
-			for (var i = 0; i < 5; i++) LloydRelaxNode.Step(seeds, boundary, 0);
+			for (var i = 0; i < 5; i++)
+			{
+				LloydRelaxNode.Step(seeds, boundary, 0);
+			}
 			var after = AreaSpread(seeds, boundary);
 			Debug.Log($"Lloyd relax: cell area spread {before:0.00} -> {after:0.00}");
 			Assert.Less(after, before * 0.5f, "the cells even out");

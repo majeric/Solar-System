@@ -439,9 +439,15 @@ namespace FairWeather.Generation
 
 			private static Species S(string name, string folder, string pattern, int count, float h0, float h1, float trunk, string shape, float sink = 0.2f)
 			{
-				var species = new Species { name = name, height = new Vector2(h0, h1), trunkRadius = trunk, shape = shape, sink = sink };
-				for (var i = 1; i <= count; i++) species.models.Add(folder + string.Format(pattern, i) + ".fbx");
-				if (count == 0) species.models.Add(folder + pattern + ".fbx");
+				Species species = new Species { name = name, height = new Vector2(h0, h1), trunkRadius = trunk, shape = shape, sink = sink };
+				for (int i = 1; i <= count; i++)
+				{
+					species.models.Add(folder + string.Format(pattern, i) + ".fbx");
+				}
+				if (count == 0)
+				{
+					species.models.Add(folder + pattern + ".fbx");
+				}
 				return species;
 			}
 
@@ -484,8 +490,11 @@ namespace FairWeather.Generation
 
 			private static List<Weighted> W(params object[] pairs)
 			{
-				var list = new List<Weighted>();
-				for (var i = 0; i < pairs.Length; i += 2) list.Add(new Weighted { name = (string)pairs[i], weight = Convert.ToSingle(pairs[i + 1]) });
+				List<Weighted> list = new List<Weighted>();
+				for (int i = 0; i < pairs.Length; i += 2)
+				{
+					list.Add(new Weighted { name = (string)pairs[i], weight = Convert.ToSingle(pairs[i + 1]) });
+				}
 				return list;
 			}
 

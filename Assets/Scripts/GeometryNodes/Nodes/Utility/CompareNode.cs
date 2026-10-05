@@ -30,7 +30,10 @@ namespace GeometryNodes
 				"Not Equal" => (x, y) => Mathf.Abs(x - y) > e,
 				_ => (x, y) => x < y,
 			};
-			if (a.IsConstant && b.IsConstant) ctx.Set("Result", f(a.Float(), b.Float()));
+			if (a.IsConstant && b.IsConstant)
+			{
+				ctx.Set("Result", f(a.Float(), b.Float()));
+			}
 			else
 			{
 				ctx.Set("Result", Field.Of(c =>
@@ -38,7 +41,10 @@ namespace GeometryNodes
 					var x = a.Floats(c);
 					var y = b.Floats(c);
 					var r = new bool[c.Count];
-					for (var i = 0; i < r.Length; i++) r[i] = f(x[i], y[i]);
+					for (var i = 0; i < r.Length; i++)
+					{
+						r[i] = f(x[i], y[i]);
+					}
 					return r;
 				}));
 			}

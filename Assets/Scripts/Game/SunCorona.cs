@@ -6,6 +6,8 @@ using UnityEngine;
 [RequireComponent(typeof(CelestialBody))]
 public class SunCorona : MonoBehaviour
 {
+	private static readonly int ExtentId = Shader.PropertyToID("_Extent");
+
 	public Material coronaMaterial;
 	[Tooltip("Must match the material's Extent: how far the corona reaches, in sun radii")]
 	public float extent = 3.2f;
@@ -41,7 +43,7 @@ public class SunCorona : MonoBehaviour
 		quad.hideFlags = HideFlags.DontSave | HideFlags.NotEditable;
 		DestroyImmediate(quad.GetComponent<Collider>());
 		quad.transform.SetParent(transform, false);
-		var renderer = quad.GetComponent<MeshRenderer>();
+		MeshRenderer renderer = quad.GetComponent<MeshRenderer>();
 		renderer.sharedMaterial = coronaMaterial;
 		renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 		renderer.receiveShadows = false;
@@ -56,11 +58,11 @@ public class SunCorona : MonoBehaviour
 			return;
 		}
 
-		var toCamera = cam.transform.position - transform.position;
+		Vector3 toCamera = cam.transform.position - transform.position;
 		quad.transform.rotation = Quaternion.LookRotation(-toCamera, cam.transform.up);
 		quad.transform.position = transform.position;
-		var size = body.radius * extent * 2;
+		float size = body.radius * extent * 2;
 		quad.transform.localScale = Vector3.one * size / Mathf.Max(1e-5f, transform.lossyScale.x);
-		coronaMaterial.SetFloat("_Extent", extent);
+		coronaMaterial.SetFloat(ExtentId, extent);
 	}
 }

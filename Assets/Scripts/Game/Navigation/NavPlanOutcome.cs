@@ -30,10 +30,13 @@ public struct NavPlanOutcome
 	/// Works it out from a prediction
 	public static NavPlanOutcome Of(Trajectory t)
 	{
-		var o = new NavPlanOutcome { What = Kind.None, Body = -1, From = -1, Point = -1, Encounter = -1, Periapsis = double.NaN, Apoapsis = double.NaN };
-		if (t == null || t.Points.Count < 2 || t.Bodies == null || t.BodyPositions.Count < t.Points.Count * t.Bodies.Length) return o;
-		var last = t.Points.Count - 1;
-		var afterBurn = t.BurnIndices.Count > 0 ? t.BurnIndices[t.BurnIndices.Count - 1] : 0;
+		NavPlanOutcome o = new NavPlanOutcome { What = Kind.None, Body = -1, From = -1, Point = -1, Encounter = -1, Periapsis = double.NaN, Apoapsis = double.NaN };
+		if (t == null || t.Points.Count < 2 || t.Bodies == null || t.BodyPositions.Count < t.Points.Count * t.Bodies.Length)
+		{
+			return o;
+		}
+		int last = t.Points.Count - 1;
+		int afterBurn = t.BurnIndices.Count > 0 ? t.BurnIndices[t.BurnIndices.Count - 1] : 0;
 		o.From = t.Points[t.BurnIndices.Count > 0 ? t.BurnIndices[0] : 0].Dominant;
 		FindEncounter(t, afterBurn, ref o);
 		if (t.ImpactIndex >= 0 && t.ImpactBody >= 0)
@@ -45,27 +48,48 @@ public struct NavPlanOutcome
 		}
 
 		// The final stretch under one body, from the last burn on
-		var end = t.Points[last].Dominant;
-		var first = last;
-		while (first > afterBurn && t.Points[first - 1].Dominant == end) first--;
+		int end = t.Points[last].Dominant;
+		int first = last;
+		while (first > afterBurn && t.Points[first - 1].Dominant == end)
+		{
+			first--;
+		}
 		o.Body = end;
 		o.Point = first;
 		o.Time = t.Points[first].Time;
-		RelativeState(t, first, end, out var r, out var v);
-		var closed = TrajectoryPredictor.Apsides(r, v, t.Mu[end], out var peri, out var apo);
-		var radius = t.Bodies[end] ? t.Bodies[end].radius : 0;
+		RelativeState(t, first, end, out Vector3d r, out Vector3d v);
+		bool closed = TrajectoryPredictor.Apsides(r, v, t.Mu[end], out double peri, out double apo);
+		float radius = t.Bodies[end] ? t.Bodies[end].radius : 0;
 		o.Periapsis = peri - radius;
 		o.Apoapsis = apo - radius;
 		// The prediction's own, where it found them: a moon pulls an orbit off its two-body shape (Constant Companion
 		// lifts a high apoapsis round Humble Abode by hundreds of metres), and these are the ones the display marks
-		if (t.PeriapsisIndex >= first && t.Points[t.PeriapsisIndex].Dominant == end) o.Periapsis = Height(t, t.PeriapsisIndex, end);
-		if (closed && t.ApoapsisIndex >= first && t.Points[t.ApoapsisIndex].Dominant == end) o.Apoapsis = Height(t, t.ApoapsisIndex, end);
+		if (t.PeriapsisIndex >= first && t.Points[t.PeriapsisIndex].Dominant == end)
+		{
+			o.Periapsis = Height(t, t.PeriapsisIndex, end);
+		}
+		if (closed && t.ApoapsisIndex >= first && t.Points[t.ApoapsisIndex].Dominant == end)
+		{
+			o.Apoapsis = Height(t, t.ApoapsisIndex, end);
+		}
 		// Closed, and inside the body's sphere of influence all the way round
 		closed &= apo < t.SphereOfInfluence[end];
-		if (end == o.From) o.What = closed ? Kind.Orbit : Kind.Escapes;
-		else if (t.Primary[o.From] == end) o.What = Kind.Escapes;
-		else o.What = closed ? Kind.Captured : Kind.FliesPast;
-		if (o.What == Kind.Escapes && end != o.From) o.Body = o.From;
+		if (end == o.From)
+		{
+			o.What = closed ? Kind.Orbit : Kind.Escapes;
+		}
+		else if (t.Primary[o.From] == end)
+		{
+			o.What = Kind.Escapes;
+		}
+		else
+		{
+			o.What = closed ? Kind.Captured : Kind.FliesPast;
+		}
+		if (o.What == Kind.Escapes && end != o.From)
+		{
+			o.Body = o.From;
+		}
 		return o;
 	}
 
@@ -73,17 +97,23 @@ public struct NavPlanOutcome
 	/// closest point to it there
 	private static void FindEncounter(Trajectory t, int from, ref NavPlanOutcome o)
 	{
-		var around = t.Points[from].Dominant;
-		for (var i = from; i < t.Points.Count; i++)
+		int around = t.Points[from].Dominant;
+		for (int i = from; i < t.Points.Count; i++)
 		{
-			var body = t.Points[i].Dominant;
-			if (body == around || Orbits(t, around, body)) continue;
+			int body = t.Points[i].Dominant;
+			if (body == around || Orbits(t, around, body))
+			{
+				continue;
+			}
 			o.Encounter = body;
 			o.EncounterHeight = double.MaxValue;
-			for (var j = i; j < t.Points.Count && t.Points[j].Dominant == body; j++)
+			for (int j = i; j < t.Points.Count && t.Points[j].Dominant == body; j++)
 			{
-				var h = Height(t, j, body);
-				if (h >= o.EncounterHeight) continue;
+				double h = Height(t, j, body);
+				if (h >= o.EncounterHeight)
+				{
+					continue;
+				}
 				o.EncounterHeight = h;
 				o.EncounterTime = t.Points[j].Time;
 			}
@@ -95,9 +125,12 @@ public struct NavPlanOutcome
 	/// Whether body a orbits b, directly or through others (a moon orbits its planet's star too)
 	public static bool Orbits(Trajectory t, int a, int b)
 	{
-		for (var p = t.Primary[a]; p >= 0; p = t.Primary[p])
+		for (int p = t.Primary[a]; p >= 0; p = t.Primary[p])
 		{
-			if (p == b) return true;
+			if (p == b)
+			{
+				return true;
+			}
 		}
 
 		return false;
@@ -106,7 +139,10 @@ public struct NavPlanOutcome
 	/// The encounter in words: "Passes Cyclops 9.0 km up in 3 h 05 min" ("" for none)
 	public string DescribeEncounter(Trajectory t)
 	{
-		if (Encounter < 0 || !t.Bodies[Encounter]) return "";
+		if (Encounter < 0 || !t.Bodies[Encounter])
+		{
+			return "";
+		}
 		return $"Passes {t.Bodies[Encounter].bodyName} {Hud.FormatDistance((float)EncounterHeight)} up in {NavHologram.FormatTime(EncounterTime)}";
 	}
 
@@ -118,20 +154,26 @@ public struct NavPlanOutcome
 	/// either side)
 	public static void RelativeState(Trajectory t, int point, int body, out Vector3d position, out Vector3d velocity)
 	{
-		var p = t.Points[point];
+		TrajectoryPoint p = t.Points[point];
 		position = p.Position - t.BodyAt(point, body);
 		velocity = p.Velocity - BodyVelocity(t, point, body);
 	}
 
 	public static Vector3d BodyVelocity(Trajectory t, int point, int body)
 	{
-		var n = t.Points.Count;
-		var a = point;
-		var b = point;
+		int n = t.Points.Count;
+		int a = point;
+		int b = point;
 		// Neighbours a moment apart (a burn's two points share one)
-		while (a > 0 && t.Points[point].Time - t.Points[a].Time < 1e-6) a--;
-		while (b < n - 1 && t.Points[b].Time - t.Points[point].Time < 1e-6) b++;
-		var dt = t.Points[b].Time - t.Points[a].Time;
+		while (a > 0 && t.Points[point].Time - t.Points[a].Time < 1e-6)
+		{
+			a--;
+		}
+		while (b < n - 1 && t.Points[b].Time - t.Points[point].Time < 1e-6)
+		{
+			b++;
+		}
+		double dt = t.Points[b].Time - t.Points[a].Time;
 		return dt > 0 ? (t.BodyAt(b, body) - t.BodyAt(a, body)) / dt : new Vector3d();
 	}
 
@@ -140,14 +182,17 @@ public struct NavPlanOutcome
 	/// alone; elsewhere it cancels the climb or fall too)
 	public static Vector3 CircularisingBurn(Trajectory t, int point)
 	{
-		var body = t.Points[point].Dominant;
-		RelativeState(t, point, body, out var r, out var v);
-		var distance = Math.Sqrt(r.SqrMagnitude);
-		var h = TrajectoryPredictor.Cross(r, v);
-		var hLength = Math.Sqrt(h.SqrMagnitude);
-		if (hLength < 1e-9 || distance < 1e-9) return Vector3.zero;
-		var along = TrajectoryPredictor.Cross(h / hLength, r / distance);
-		var wanted = along * Math.Sqrt(t.Mu[body] / distance);
+		int body = t.Points[point].Dominant;
+		RelativeState(t, point, body, out Vector3d r, out Vector3d v);
+		double distance = Math.Sqrt(r.SqrMagnitude);
+		Vector3d h = TrajectoryPredictor.Cross(r, v);
+		double hLength = Math.Sqrt(h.SqrMagnitude);
+		if (hLength < 1e-9 || distance < 1e-9)
+		{
+			return Vector3.zero;
+		}
+		Vector3d along = TrajectoryPredictor.Cross(h / hLength, r / distance);
+		Vector3d wanted = along * Math.Sqrt(t.Mu[body] / distance);
 		return TrajectoryPredictor.BurnComponents(r, v, wanted - v);
 	}
 

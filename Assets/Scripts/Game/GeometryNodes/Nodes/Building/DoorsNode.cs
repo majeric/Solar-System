@@ -31,7 +31,7 @@ namespace Heliopause.GeometryNodes
 			InFloat("Offset", 0.4f);
 			InColor("Frame Color", FloorsNode.White);
 			InColor("Glass Color", DarkGlass);
-			InBool("Stoop", false);
+			InBool("Stoop");
 			InGeometry("Ground");
 			OutGeometry("Mesh");
 			OutGeometry("Doors");
@@ -39,27 +39,30 @@ namespace Heliopause.GeometryNodes
 
 		public override void Run(NodeContext ctx)
 		{
-			var along = ctx.Setting("Mode") == "Along Front";
-			var front3 = ctx.Vector("Front");
-			var front = new Vector2(front3.x, front3.z);
+			bool along = ctx.Setting("Mode") == "Along Front";
+			Vector3 front3 = ctx.Vector("Front");
+			Vector2 front = new Vector2(front3.x, front3.z);
 			front = front.sqrMagnitude > 1e-8f ? front.normalized : Vector2.up;
-			var width = Mathf.Max(0.3f, ctx.Float("Width"));
-			var height = Mathf.Max(0.5f, ctx.Float("Height"));
-			var spacing = Mathf.Max(1, ctx.Float("Spacing"));
-			var y0 = ctx.Float("Base Height");
-			var frame = ctx.Color("Frame Color");
-			var glass = ctx.Color("Glass Color");
-			var w = new PrismWriter();
-			var doors = new PointCloud();
-			var rotations = new List<Vector3>();
-			var towards = ctx.GeometryRead("Face Towards").Curves;
-			var stoop = ctx.Bool("Stoop") ? new Stoops(ctx) : null;
-			var offset = ctx.Float("Offset");
-			foreach (var footprint in BuildingOps.Outlines(ctx.GeometryRead("Footprint")))
+			float width = Mathf.Max(0.3f, ctx.Float("Width"));
+			float height = Mathf.Max(0.5f, ctx.Float("Height"));
+			float spacing = Mathf.Max(1, ctx.Float("Spacing"));
+			float y0 = ctx.Float("Base Height");
+			Color frame = ctx.Color("Frame Color");
+			Color glass = ctx.Color("Glass Color");
+			PrismWriter w = new PrismWriter();
+			PointCloud doors = new PointCloud();
+			List<Vector3> rotations = new List<Vector3>();
+			CurveData towards = ctx.GeometryRead("Face Towards").Curves;
+			Stoops stoop = ctx.Bool("Stoop") ? new Stoops(ctx) : null;
+			float offset = ctx.Float("Offset");
+			foreach (List<Vector2> footprint in BuildingOps.Outlines(ctx.GeometryRead("Footprint")))
 			{
-				var poly = BuildingOps.Inset(footprint, -offset);
-				if (towards != null && towards.PointCount > 1) front = Towards(towards, RoofOps.Centre(footprint), front);
-				foreach (var (at, normal) in along ? AlongFront(poly, front, spacing) : new List<(Vector2, Vector2)> { FrontMost(poly, front) })
+				List<Vector2> poly = BuildingOps.Inset(footprint, -offset);
+				if (towards != null && towards.PointCount > 1)
+				{
+					front = Towards(towards, RoofOps.Centre(footprint), front);
+				}
+				foreach ((Vector2 at, Vector2 normal) in along ? AlongFront(poly, front, spacing) : new List<(Vector2, Vector2)> { FrontMost(poly, front) })
 				{
 					Door(w, at, normal, y0, width, height, frame, glass);
 					stoop?.Add(w, at, normal, y0, width + 0.6f, offset);
@@ -82,10 +85,10 @@ namespace Heliopause.GeometryNodes
 
 			public Stoops(NodeContext ctx)
 			{
-				var ground = ctx.GeometryRead("Ground");
+				Geometry ground = ctx.GeometryRead("Ground");
 				if (ground.Mesh != null && ground.Mesh.FaceCount > 0)
 				{
-					var prims = new ProximityPrimitives();
+					ProximityPrimitives prims = new ProximityPrimitives();
 					prims.AddFaces(ground.Mesh);
 					_tree = new ProximityTree(prims);
 				}
@@ -98,18 +101,27 @@ namespace Heliopause.GeometryNodes
 			/// the threshold, down to 0.3 m below the lowest ground under it; none where the ground doesn't fall away
 			public void Add(PrismWriter w, Vector2 at, Vector2 normal, float y0, float wide, float offset)
 			{
-				var across = new Vector2(normal.y, -normal.x) * wide / 2;
-				var back = at - normal * offset;
-				var front = at + normal * 0.8f;
-				var outline = new List<Vector2> { back - across, front - across, front + across, back + across };
-				if (BuildingOps.SignedArea(outline) < 0) outline.Reverse();
-				var low = float.MaxValue;
-				foreach (var p in outline)
+				Vector2 across = new Vector2(normal.y, -normal.x) * wide / 2;
+				Vector2 back = at - normal * offset;
+				Vector2 front = at + normal * 0.8f;
+				List<Vector2> outline = new List<Vector2> { back - across, front - across, front + across, back + across };
+				if (BuildingOps.SignedArea(outline) < 0)
 				{
-					if (FoundationNode.Ground(p, y0 + 100, _tree, _toWorld, _toLocal, -1, out var y)) low = Mathf.Min(low, y);
+					outline.Reverse();
+				}
+				float low = float.MaxValue;
+				foreach (Vector2 p in outline)
+				{
+					if (FoundationNode.Ground(p, y0 + 100, _tree, _toWorld, _toLocal, -1, out float y))
+					{
+						low = Mathf.Min(low, y);
+					}
 				}
 
-				if (low == float.MaxValue || low > y0 - 0.05f) return;
+				if (low == float.MaxValue || low > y0 - 0.05f)
+				{
+					return;
+				}
 				w.Prism(outline, low - 0.3f, y0 - 0.01f, FoundationNode.Stone, FoundationNode.Stone, FoundationNode.Stone);
 			}
 		}
@@ -117,20 +129,20 @@ namespace Heliopause.GeometryNodes
 		/// The direction in plan from p to the nearest point of the curves (fallback when p is on them)
 		public static Vector2 Towards(CurveData c, Vector2 p, Vector2 fallback)
 		{
-			var best = float.MaxValue;
-			var nearest = p;
-			for (var s = 0; s < c.SplineCount; s++)
+			float best = float.MaxValue;
+			Vector2 nearest = p;
+			for (int s = 0; s < c.SplineCount; s++)
 			{
-				var n = c.SplineSize[s];
-				var count = c.Cyclic[s] ? n : n - 1;
-				for (var k = 0; k < count; k++)
+				int n = c.SplineSize[s];
+				int count = c.Cyclic[s] ? n : n - 1;
+				for (int k = 0; k < count; k++)
 				{
-					var a3 = c.Point(s, k);
-					var b3 = c.Point(s, (k + 1) % n);
-					var a = new Vector2(a3.x, a3.z);
-					var seg = new Vector2(b3.x, b3.z) - a;
-					var t = seg.sqrMagnitude > 1e-8f ? Mathf.Clamp01(Vector2.Dot(p - a, seg) / seg.sqrMagnitude) : 0;
-					var q = a + seg * t;
+					Vector3 a3 = c.Point(s, k);
+					Vector3 b3 = c.Point(s, (k + 1) % n);
+					Vector2 a = new Vector2(a3.x, a3.z);
+					Vector2 seg = new Vector2(b3.x, b3.z) - a;
+					float t = seg.sqrMagnitude > 1e-8f ? Mathf.Clamp01(Vector2.Dot(p - a, seg) / seg.sqrMagnitude) : 0;
+					Vector2 q = a + seg * t;
 					if ((q - p).sqrMagnitude < best)
 					{
 						best = (q - p).sqrMagnitude;
@@ -145,25 +157,34 @@ namespace Heliopause.GeometryNodes
 		/// The point furthest towards front, facing out along the outline's normal there
 		private static (Vector2, Vector2) FrontMost(List<Vector2> poly, Vector2 front)
 		{
-			var best = 0;
-			for (var k = 1; k < poly.Count; k++)
+			int best = 0;
+			for (int k = 1; k < poly.Count; k++)
 			{
-				if (Vector2.Dot(poly[k], front) > Vector2.Dot(poly[best], front) + 1e-4f) best = k;
+				if (Vector2.Dot(poly[k], front) > Vector2.Dot(poly[best], front) + 1e-4f)
+				{
+					best = k;
+				}
 			}
 
 			// A flat front (two points level with the best): the door goes in the middle of that edge
-			var n = poly.Count;
-			foreach (var other in new[] { (best + 1) % n, (best - 1 + n) % n })
+			int n = poly.Count;
+			foreach (int other in new[] { (best + 1) % n, (best - 1 + n) % n })
 			{
-				if (Vector2.Dot(poly[other] - poly[best], front) < -1e-3f) continue;
-				var edge = poly[other] - poly[best];
-				var flat = new Vector2(edge.y, -edge.x).normalized;
+				if (Vector2.Dot(poly[other] - poly[best], front) < -1e-3f)
+				{
+					continue;
+				}
+				Vector2 edge = poly[other] - poly[best];
+				Vector2 flat = new Vector2(edge.y, -edge.x).normalized;
 				return ((poly[best] + poly[other]) / 2, Vector2.Dot(flat, front) < 0 ? -flat : flat);
 			}
 
-			var tangent = (poly[(best + 1) % n] - poly[(best - 1 + n) % n]).normalized;
-			var normal = new Vector2(tangent.y, -tangent.x);
-			if (Vector2.Dot(normal, front) < 0) normal = -normal;
+			Vector2 tangent = (poly[(best + 1) % n] - poly[(best - 1 + n) % n]).normalized;
+			Vector2 normal = new Vector2(tangent.y, -tangent.x);
+			if (Vector2.Dot(normal, front) < 0)
+			{
+				normal = -normal;
+			}
 			return (poly[best], normal);
 		}
 
@@ -171,32 +192,38 @@ namespace Heliopause.GeometryNodes
 		/// spacing in
 		private static List<(Vector2, Vector2)> AlongFront(List<Vector2> poly, Vector2 front, float spacing)
 		{
-			var result = new List<(Vector2, Vector2)>();
-			var n = poly.Count;
+			List<(Vector2, Vector2)> result = new List<(Vector2, Vector2)>();
+			int n = poly.Count;
 			bool Faces(int k)
 			{
-				var e = poly[(k + 1) % n] - poly[k];
+				Vector2 e = poly[(k + 1) % n] - poly[k];
 				return e.sqrMagnitude > 1e-8f && Vector2.Dot(new Vector2(e.y, -e.x).normalized, front) > 0.7f;
 			}
 
 			// Start after an edge that doesn't face front, so no run is split at the outline's first point
-			var start = 0;
-			while (start < n && Faces(start)) start++;
-			if (start == n) return result;
-			var travelled = spacing / 2;
-			for (var i = 1; i <= n; i++)
+			int start = 0;
+			while (start < n && Faces(start))
 			{
-				var k = (start + i) % n;
+				start++;
+			}
+			if (start == n)
+			{
+				return result;
+			}
+			float travelled = spacing / 2;
+			for (int i = 1; i <= n; i++)
+			{
+				int k = (start + i) % n;
 				if (!Faces(k))
 				{
 					travelled = spacing / 2;
 					continue;
 				}
 
-				var a = poly[k];
-				var b = poly[(k + 1) % n];
-				var length = (b - a).magnitude;
-				var normal = new Vector2(b.y - a.y, -(b.x - a.x)) / length;
+				Vector2 a = poly[k];
+				Vector2 b = poly[(k + 1) % n];
+				float length = (b - a).magnitude;
+				Vector2 normal = new Vector2(b.y - a.y, -(b.x - a.x)) / length;
 				while (travelled < length)
 				{
 					result.Add((Vector2.Lerp(a, b, travelled / length), normal));
@@ -212,8 +239,8 @@ namespace Heliopause.GeometryNodes
 		/// The door: a thin glass leaf 0.12 m out, white posts and lintel round it, a canopy above
 		private static void Door(PrismWriter w, Vector2 at, Vector2 normal, float y0, float width, float height, Color frame, Color glass)
 		{
-			var t = new Vector2(-normal.y, normal.x);
-			var foot = at + normal * 0.12f;
+			Vector2 t = new Vector2(-normal.y, normal.x);
+			Vector2 foot = at + normal * 0.12f;
 			Box(w, foot, t, normal, width / 2, 0.025f, y0, y0 + height, glass);
 			Box(w, foot - t * (width / 2 + 0.1f) + normal * 0.05f, t, normal, 0.1f, 0.1f, y0, y0 + height, frame);
 			Box(w, foot + t * (width / 2 + 0.1f) + normal * 0.05f, t, normal, 0.1f, 0.1f, y0, y0 + height, frame);
@@ -224,8 +251,11 @@ namespace Heliopause.GeometryNodes
 		/// A closed box standing from y0 to y1, half widths along t and n
 		private static void Box(PrismWriter w, Vector2 c, Vector2 t, Vector2 n, float ht, float hn, float y0, float y1, Color colour)
 		{
-			var rect = new List<Vector2> { c + t * ht - n * hn, c + t * ht + n * hn, c - t * ht + n * hn, c - t * ht - n * hn };
-			if (BuildingOps.SignedArea(rect) < 0) rect.Reverse();
+			List<Vector2> rect = new List<Vector2> { c + t * ht - n * hn, c + t * ht + n * hn, c - t * ht + n * hn, c - t * ht - n * hn };
+			if (BuildingOps.SignedArea(rect) < 0)
+			{
+				rect.Reverse();
+			}
 			w.Prism(rect, y0, y1, colour, colour, colour);
 		}
 	}

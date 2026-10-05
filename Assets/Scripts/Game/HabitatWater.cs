@@ -7,6 +7,18 @@ using UnityEngine;
 [RequireComponent(typeof(SpinHabitat))]
 public class HabitatWater : MonoBehaviour
 {
+	private static readonly int AxisId = Shader.PropertyToID("axis");
+	private static readonly int CentreId = Shader.PropertyToID("centre");
+	private static readonly int DepthScaleId = Shader.PropertyToID("depthScale");
+	private static readonly int DirToSunId = Shader.PropertyToID("dirToSun");
+	private static readonly int FloorRadiusId = Shader.PropertyToID("floorRadius");
+	private static readonly int HabitatToWorldId = Shader.PropertyToID("habitatToWorld");
+	private static readonly int HalfWidthId = Shader.PropertyToID("halfWidth");
+	private static readonly int RimRadiusId = Shader.PropertyToID("rimRadius");
+	private static readonly int WallThicknessId = Shader.PropertyToID("wallThickness");
+	private static readonly int WaterRadiusId = Shader.PropertyToID("waterRadius");
+	private static readonly int WorldToHabitatId = Shader.PropertyToID("worldToHabitat");
+
 	public static readonly List<HabitatWater> All = new();
 
 	public Shader shader;
@@ -32,7 +44,7 @@ public class HabitatWater : MonoBehaviour
 	private void Awake()
 	{
 		_habitat = GetComponent<SpinHabitat>();
-		foreach (var body in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+		foreach (CelestialBody body in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
 		{
 			if (body.bodyType == CelestialBody.BodyType.Sun)
 			{
@@ -43,7 +55,7 @@ public class HabitatWater : MonoBehaviour
 
 	public bool IsVisible(Plane[] frustum)
 	{
-		var r = _habitat.floorRadius;
+		float r = _habitat.floorRadius;
 		return GeometryUtility.TestPlanesAABB(frustum, new Bounds(transform.position, Vector3.one * (2 * r)));
 	}
 
@@ -61,18 +73,18 @@ public class HabitatWater : MonoBehaviour
 
 		ocean.SetProperties(_material, 0, false);
 		// The rendered (interpolated) pose, to match the rendered scene
-		_material.SetVector("centre", transform.position);
-		_material.SetVector("axis", transform.up);
-		_material.SetFloat("waterRadius", SurfaceRadius);
-		_material.SetFloat("floorRadius", _habitat.floorRadius);
-		_material.SetFloat("rimRadius", _habitat.floorRadius - _habitat.wallHeight);
-		_material.SetFloat("halfWidth", _habitat.halfWidth);
-		_material.SetFloat("wallThickness", wallThickness);
-		_material.SetFloat("depthScale", depthScale);
-		_material.SetMatrix("worldToHabitat", transform.worldToLocalMatrix);
-		_material.SetMatrix("habitatToWorld", transform.localToWorldMatrix);
-		var toSun = _sun ? (_sun.transform.position - transform.position).normalized : Vector3.up;
-		_material.SetVector("dirToSun", toSun);
+		_material.SetVector(CentreId, transform.position);
+		_material.SetVector(AxisId, transform.up);
+		_material.SetFloat(WaterRadiusId, SurfaceRadius);
+		_material.SetFloat(FloorRadiusId, _habitat.floorRadius);
+		_material.SetFloat(RimRadiusId, _habitat.floorRadius - _habitat.wallHeight);
+		_material.SetFloat(HalfWidthId, _habitat.halfWidth);
+		_material.SetFloat(WallThicknessId, wallThickness);
+		_material.SetFloat(DepthScaleId, depthScale);
+		_material.SetMatrix(WorldToHabitatId, transform.worldToLocalMatrix);
+		_material.SetMatrix(HabitatToWorldId, transform.localToWorldMatrix);
+		Vector3 toSun = _sun ? (_sun.transform.position - transform.position).normalized : Vector3.up;
+		_material.SetVector(DirToSunId, toSun);
 		return _material;
 	}
 

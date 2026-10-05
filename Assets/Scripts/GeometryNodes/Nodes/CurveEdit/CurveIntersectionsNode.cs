@@ -8,7 +8,7 @@ namespace GeometryNodes
 	/// Self adds where a spline crosses itself. Curves that touch (an end on another's side, a junction) meet at one
 	/// point; parallel and overlapping stretches have none. Tolerance is how near counts as touching and how close two
 	/// finds of one crossing are taken as one. One point per crossing and pair of splines, at curve A's height, with
-	/// the point attributes curve_a and curve_b (the two spline indices; a < b within one geometry, a = b on Self),
+	/// the point attributes curve_a and curve_b (the two spline indices; a &lt; b within one geometry, a = b on Self),
 	/// factor_a/factor_b and length_a/length_b (how far along each spline), height_a/height_b (each curve's own
 	/// height there), direction_a/direction_b (each curve's direction), rotation facing between the two directions in
 	/// plan, and normal up.
@@ -19,7 +19,7 @@ namespace GeometryNodes
 		{
 			InGeometry("Curves");
 			InGeometry("Curves B");
-			InBool("Self", false);
+			InBool("Self");
 			InFloat("Tolerance", 0.01f);
 			OutGeometry("Points");
 			Out("Curve A", ValueKind.Int);
@@ -87,7 +87,11 @@ namespace GeometryNodes
 				var pa = new Vector2(h.DirA.x, h.DirA.z).normalized;
 				var pb = new Vector2(h.DirB.x, h.DirB.z).normalized;
 				var mid = pa + pb;
-				if (mid.sqrMagnitude < 1e-6f) mid = pa;
+				if (mid.sqrMagnitude < 1e-6f)
+				{
+					mid = pa;
+				}
+
 				rotations[i] = new Vector3(0, Mathf.Atan2(mid.x, mid.y) * Mathf.Rad2Deg, 0);
 				normals[i] = Vector3.up;
 			}
@@ -123,12 +127,20 @@ namespace GeometryNodes
 		{
 			var segs = new List<Segment>();
 			Add(segs, a, 0);
-			if (hasB) Add(segs, b, 1);
+			if (hasB)
+			{
+				Add(segs, b, 1);
+			}
+
 			segs.Sort((p, q) => p.MinX.CompareTo(q.MinX));
 			var totals = new Dictionary<(int, int), float>();
 			float TotalOf(int set, int s)
 			{
-				if (!totals.TryGetValue((set, s), out var t)) totals[(set, s)] = t = Total(set == 0 ? a : b, s);
+				if (!totals.TryGetValue((set, s), out var t))
+				{
+					totals[(set, s)] = t = Total(set == 0 ? a : b, s);
+				}
+
 				return t;
 			}
 
@@ -139,13 +151,29 @@ namespace GeometryNodes
 				for (var j = i + 1; j < segs.Count && segs[j].MinX <= p.MaxX + tol; j++)
 				{
 					var q = segs[j];
-					if (hasB && p.Set == q.Set) continue;
-					if (!hasB && p.Spline == q.Spline && !self) continue;
+					if (hasB && p.Set == q.Set)
+					{
+						continue;
+					}
+
+					if (!hasB && p.Spline == q.Spline && !self)
+					{
+						continue;
+					}
+
 					// Curves' segment first, then B's (or the lower spline index, or the earlier along a self crossing)
 					var first = p;
 					var second = q;
-					if (hasB ? p.Set > q.Set : p.Spline > q.Spline || (p.Spline == q.Spline && p.Index > q.Index)) (first, second) = (second, first);
-					if (!Cross(first, second, tol, out var t, out var u)) continue;
+					if (hasB ? p.Set > q.Set : p.Spline > q.Spline || (p.Spline == q.Spline && p.Index > q.Index))
+					{
+						(first, second) = (second, first);
+					}
+
+					if (!Cross(first, second, tol, out var t, out var u))
+					{
+						continue;
+					}
+
 					var h = new Hit
 					{
 						A = first.Spline, B = second.Spline,
@@ -157,16 +185,35 @@ namespace GeometryNodes
 					var totalA = TotalOf(first.Set, first.Spline);
 					var totalB = TotalOf(second.Set, second.Spline);
 					// On a closed spline the end is the start: a crossing there is at 0
-					if (Closed(first.Set == 0 ? a : b, first.Spline) && h.LengthA >= totalA - tol) h.LengthA = 0;
-					if (Closed(second.Set == 0 ? a : b, second.Spline) && h.LengthB >= totalB - tol) h.LengthB = 0;
+					if (Closed(first.Set == 0 ? a : b, first.Spline) && h.LengthA >= totalA - tol)
+					{
+						h.LengthA = 0;
+					}
+
+					if (Closed(second.Set == 0 ? a : b, second.Spline) && h.LengthB >= totalB - tol)
+					{
+						h.LengthB = 0;
+					}
+
 					// A self crossing reads from its earlier place along the spline to its later one, whichever segments
 					// found it
 					if (!hasB && h.A == h.B && h.LengthA > h.LengthB)
+					{
 						h = new Hit { A = h.A, B = h.B, LengthA = h.LengthB, LengthB = h.LengthA, OnA = h.OnB, OnB = h.OnA, DirA = h.DirB, DirB = h.DirA };
+					}
+
 					// A spline meeting itself where its pieces join (or where a closed one's end meets its start) isn't
 					// a crossing
-					if (first.Set == second.Set && first.Spline == second.Spline && Apart(h.LengthA, h.LengthB, totalA, Closed(first.Set == 0 ? a : b, first.Spline)) <= 2 * tol) continue;
-					if (Seen(hits, h, tol, totalA, totalB, a, hasB ? b : a)) continue;
+					if (first.Set == second.Set && first.Spline == second.Spline && Apart(h.LengthA, h.LengthB, totalA, Closed(first.Set == 0 ? a : b, first.Spline)) <= 2 * tol)
+					{
+						continue;
+					}
+
+					if (Seen(hits, h, tol, totalA, totalB, a, hasB ? b : a))
+					{
+						continue;
+					}
+
 					hits.Add(h);
 				}
 			}
@@ -177,7 +224,11 @@ namespace GeometryNodes
 
 		private static void Add(List<Segment> segs, CurveData c, int set)
 		{
-			if (c == null) return;
+			if (c == null)
+			{
+				return;
+			}
+
 			for (var s = 0; s < c.SplineCount; s++)
 			{
 				var n = c.SplineSize[s];
@@ -189,7 +240,10 @@ namespace GeometryNodes
 					var q = c.Point(s, (k + 1) % n);
 					var length = Vector3.Distance(p, q);
 					if (new Vector2(q.x - p.x, q.z - p.z).sqrMagnitude > 1e-12f)
+					{
 						segs.Add(new Segment { Set = set, Spline = s, Index = k, A = p, B = q, Start = along, MinX = Mathf.Min(p.x, q.x), MaxX = Mathf.Max(p.x, q.x) });
+					}
+
 					along += length;
 				}
 			}
@@ -210,12 +264,20 @@ namespace GeometryNodes
 			{
 				// Parallel: only one straight on from the other, end to end, meets (at that end); side by side or
 				// overlapping stretches have no one point
-				if (Mathf.Abs(w.x * r.y - w.y * r.x) / rl > tol) return false;
+				if (Mathf.Abs(w.x * r.y - w.y * r.x) / rl > tol)
+				{
+					return false;
+				}
+
 				var ta = Vector2.Dot(w, r) / (rl * rl);
 				var tb = Vector2.Dot(w + s, r) / (rl * rl);
 				var lo = Mathf.Max(0, Mathf.Min(ta, tb));
 				var hi = Mathf.Min(1, Mathf.Max(ta, tb));
-				if (hi < lo - tol / rl || (hi - lo) * rl > tol) return false;
+				if (hi < lo - tol / rl || (hi - lo) * rl > tol)
+				{
+					return false;
+				}
+
 				t = Mathf.Clamp01((lo + hi) / 2);
 				u = Mathf.Clamp01(Vector2.Dot(r * t - w, s) / (sl * sl));
 				return true;
@@ -225,7 +287,11 @@ namespace GeometryNodes
 			u = (w.x * r.y - w.y * r.x) / denom;
 			var tt = tol / rl;
 			var tu = tol / sl;
-			if (t < -tt || t > 1 + tt || u < -tu || u > 1 + tu) return false;
+			if (t < -tt || t > 1 + tt || u < -tu || u > 1 + tu)
+			{
+				return false;
+			}
+
 			t = Mathf.Clamp01(t);
 			u = Mathf.Clamp01(u);
 			return true;
@@ -241,8 +307,15 @@ namespace GeometryNodes
 			var length = Vector3.Distance(seg.A, seg.B);
 			Vector3 Dir(int k) => (c.Point(seg.Spline, (k + 1) % n) - c.Point(seg.Spline, k)).normalized;
 			var turned = d;
-			if (t * length <= 1e-4f && (seg.Index > 0 || cyclic)) turned = d + Dir((seg.Index - 1 + count) % count);
-			else if ((1 - t) * length <= 1e-4f && (seg.Index < count - 1 || cyclic)) turned = d + Dir((seg.Index + 1) % count);
+			if (t * length <= 1e-4f && (seg.Index > 0 || cyclic))
+			{
+				turned = d + Dir((seg.Index - 1 + count) % count);
+			}
+			else if ((1 - t) * length <= 1e-4f && (seg.Index < count - 1 || cyclic))
+			{
+				turned = d + Dir((seg.Index + 1) % count);
+			}
+
 			// A hairpin turns right round: keep the segment's own
 			return turned.sqrMagnitude > 1e-6f ? turned.normalized : d;
 		}
@@ -267,8 +340,15 @@ namespace GeometryNodes
 			for (var i = hits.Count - 1; i >= 0; i--)
 			{
 				var o = hits[i];
-				if (o.A != h.A || o.B != h.B) continue;
-				if (Apart(o.LengthA, h.LengthA, totalA, Closed(ca, h.A)) <= 2 * tol && Apart(o.LengthB, h.LengthB, totalB, Closed(cb, h.B)) <= 2 * tol) return true;
+				if (o.A != h.A || o.B != h.B)
+				{
+					continue;
+				}
+
+				if (Apart(o.LengthA, h.LengthA, totalA, Closed(ca, h.A)) <= 2 * tol && Apart(o.LengthB, h.LengthB, totalB, Closed(cb, h.B)) <= 2 * tol)
+				{
+					return true;
+				}
 			}
 
 			return false;

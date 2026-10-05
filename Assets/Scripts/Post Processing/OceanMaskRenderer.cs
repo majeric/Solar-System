@@ -4,6 +4,9 @@ using UnityEngine;
 [ExecuteInEditMode]
 public class OceanMaskRenderer : MonoBehaviour
 {
+	private static readonly int NumSpheresId = Shader.PropertyToID("numSpheres");
+	private static readonly int SpheresId = Shader.PropertyToID("spheres");
+
 	public Shader oceanMaskShader;
 
 	[HideInInspector] public RenderTexture oceanMaskTexture;
@@ -22,7 +25,7 @@ public class OceanMaskRenderer : MonoBehaviour
 		// Rescan in edit mode, and in play mode if a body was destroyed (e.g. the Planet Workshop swapping planets)
 		if (!Application.isPlaying || oceanBodies == null || System.Array.Exists(oceanBodies, b => !b))
 		{
-			var allBodies = FindObjectsOfType<CelestialBodyGenerator>();
+			CelestialBodyGenerator[] allBodies = FindObjectsByType<CelestialBodyGenerator>(FindObjectsSortMode.None);
 			var oceanBodiesList = new List<CelestialBodyGenerator>();
 			for (var i = 0; i < allBodies.Length; i++)
 			{
@@ -33,8 +36,8 @@ public class OceanMaskRenderer : MonoBehaviour
 			}
 
 			oceanBodies = oceanBodiesList.ToArray();
-			FindObjectOfType<CustomPostProcessing>().onPostProcessingBegin -= RenderOceanMask;
-			FindObjectOfType<CustomPostProcessing>().onPostProcessingBegin += RenderOceanMask;
+			FindFirstObjectByType<CustomPostProcessing>().onPostProcessingBegin -= RenderOceanMask;
+			FindFirstObjectByType<CustomPostProcessing>().onPostProcessingBegin += RenderOceanMask;
 		}
 	}
 
@@ -78,8 +81,8 @@ public class OceanMaskRenderer : MonoBehaviour
 				oceanSpheres[i] = new Vector4(pos.x, pos.y, pos.z, oceanRadius);
 			}
 
-			mat.SetInt("numSpheres", oceanSpheres.Length);
-			mat.SetVectorArray("spheres", oceanSpheres);
+			mat.SetInt(NumSpheresId, oceanSpheres.Length);
+			mat.SetVectorArray(SpheresId, oceanSpheres);
 			//ComputeHelper.Run (oceanMaskCompute, width, height);
 
 			Graphics.Blit(screenTex, oceanMaskTexture, mat);

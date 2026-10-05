@@ -30,12 +30,12 @@ namespace FairWeather
 				(p1, p3) = (p3, p1);
 			}
 
-			var k = Vertices.Count;
+			int k = Vertices.Count;
 			Vertices.Add(p0);
 			Vertices.Add(p1);
 			Vertices.Add(p2);
 			Vertices.Add(p3);
-			for (var n = 0; n < 4; n++)
+			for (int n = 0; n < 4; n++)
 			{
 				Colours.Add(colour);
 				Uvs.Add(new Vector2(lit, Tint));
@@ -51,12 +51,15 @@ namespace FairWeather
 
 		public void Triangle(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 outward, Color colour, float lit = 1)
 		{
-			if (Vector3.Dot(Vector3.Cross(p1 - p0, p2 - p0), outward) < 0) (p1, p2) = (p2, p1);
-			var k = Vertices.Count;
+			if (Vector3.Dot(Vector3.Cross(p1 - p0, p2 - p0), outward) < 0)
+			{
+				(p1, p2) = (p2, p1);
+			}
+			int k = Vertices.Count;
 			Vertices.Add(p0);
 			Vertices.Add(p1);
 			Vertices.Add(p2);
-			for (var n = 0; n < 3; n++)
+			for (int n = 0; n < 3; n++)
 			{
 				Colours.Add(colour);
 				Uvs.Add(new Vector2(lit, Tint));
@@ -72,7 +75,10 @@ namespace FairWeather
 		{
 			Vector3 P(int i, int j, int k) => centre + x * i + y * j + z * k;
 			Quad(P(-1, 1, -1), P(1, 1, -1), P(1, 1, 1), P(-1, 1, 1), y, colour, lit);
-			if (bottom) Quad(P(-1, -1, -1), P(1, -1, -1), P(1, -1, 1), P(-1, -1, 1), -y, colour, lit);
+			if (bottom)
+			{
+				Quad(P(-1, -1, -1), P(1, -1, -1), P(1, -1, 1), P(-1, -1, 1), -y, colour, lit);
+			}
 			Quad(P(1, -1, -1), P(1, 1, -1), P(1, 1, 1), P(1, -1, 1), x, colour, lit);
 			Quad(P(-1, -1, -1), P(-1, 1, -1), P(-1, 1, 1), P(-1, -1, 1), -x, colour, lit);
 			Quad(P(-1, -1, 1), P(1, -1, 1), P(1, 1, 1), P(-1, 1, 1), z, colour, lit);
@@ -82,9 +88,9 @@ namespace FairWeather
 		/// A post standing on the floor at a ring-space point, from h0 to h1, square of the given size
 		public void Post(float s, float a, float h0, float h1, float size, Color colour, float lit = 1)
 		{
-			var up = RingSpace.Up(s);
-			var along = RingSpace.Along(s);
-			var centre = RingSpace.ToLocal(s, a, (h0 + h1) / 2);
+			Vector3 up = RingSpace.Up(s);
+			Vector3 along = RingSpace.Along(s);
+			Vector3 centre = RingSpace.ToLocal(s, a, (h0 + h1) / 2);
 			Box(centre, along * size / 2, up * (h1 - h0) / 2, Vector3.up * size / 2, colour, false, lit);
 		}
 
@@ -94,63 +100,81 @@ namespace FairWeather
 		public void Sweep(IReadOnlyList<Vector3> ring, float x0, float x1, float y0, float y1, Color colour, bool loop = false,
 			bool caps = true, Vector3? side = null, int from = 0, int to = -1, float lit = 1)
 		{
-			var n = ring.Count;
-			if (n < 2) return;
-			var points = new Vector3[n];
-			for (var k = 0; k < n; k++) points[k] = RingSpace.ToLocal(ring[k].x, ring[k].y, ring[k].z);
-
-			var right = new Vector3[n];
-			var upward = new Vector3[n];
-			var scale = new float[n];
-			for (var k = 0; k < n; k++)
+			int n = ring.Count;
+			if (n < 2)
 			{
-				var prev = loop ? points[(k - 1 + n) % n] : points[Mathf.Max(0, k - 1)];
-				var next = loop ? points[(k + 1) % n] : points[Mathf.Min(n - 1, k + 1)];
-				var tangent = (next - prev).normalized;
-				var up = RingSpace.Up(ring[k].x);
-				var r = side ?? Vector3.Cross(up, tangent);
-				if (r.sqrMagnitude < 1e-6f) r = Vector3.Cross(up, RingSpace.Along(ring[k].x));
+				return;
+			}
+			Vector3[] points = new Vector3[n];
+			for (int k = 0; k < n; k++)
+			{
+				points[k] = RingSpace.ToLocal(ring[k].x, ring[k].y, ring[k].z);
+			}
+
+			Vector3[] right = new Vector3[n];
+			Vector3[] upward = new Vector3[n];
+			float[] scale = new float[n];
+			for (int k = 0; k < n; k++)
+			{
+				Vector3 prev = loop ? points[(k - 1 + n) % n] : points[Mathf.Max(0, k - 1)];
+				Vector3 next = loop ? points[(k + 1) % n] : points[Mathf.Min(n - 1, k + 1)];
+				Vector3 tangent = (next - prev).normalized;
+				Vector3 up = RingSpace.Up(ring[k].x);
+				Vector3 r = side ?? Vector3.Cross(up, tangent);
+				if (r.sqrMagnitude < 1e-6f)
+				{
+					r = Vector3.Cross(up, RingSpace.Along(ring[k].x));
+				}
 				r = r.normalized;
-				var u = Vector3.Cross(tangent, r).normalized;
-				if (Vector3.Dot(u, up) < 0 && side == null) u = -u;
+				Vector3 u = Vector3.Cross(tangent, r).normalized;
+				if (Vector3.Dot(u, up) < 0 && side == null)
+				{
+					u = -u;
+				}
 				right[k] = r;
 				upward[k] = u;
 
 				// Mitre the corners: widen where the line turns
-				var seg = (next - points[k]).sqrMagnitude > 1e-6f ? (next - points[k]).normalized : tangent;
+				Vector3 seg = (next - points[k]).sqrMagnitude > 1e-6f ? (next - points[k]).normalized : tangent;
 				scale[k] = 1 / Mathf.Max(0.5f, Vector3.Dot(tangent, seg));
 			}
 
 			Vector3 C(int k, float x, float y) => points[k] + right[k] * x * scale[k] + upward[k] * y;
-			var last = to < 0 ? (loop ? n : n - 1) : to;
-			for (var k = from; k < last; k++)
+			int last = to < 0 ? (loop ? n : n - 1) : to;
+			for (int k = from; k < last; k++)
 			{
-				var m = (k + 1) % n;
-				var r = (right[k] + right[m]).normalized;
-				var u = (upward[k] + upward[m]).normalized;
+				int m = (k + 1) % n;
+				Vector3 r = (right[k] + right[m]).normalized;
+				Vector3 u = (upward[k] + upward[m]).normalized;
 				Quad(C(k, x0, y1), C(k, x1, y1), C(m, x1, y1), C(m, x0, y1), u, colour, lit);
-				if (!Far) Quad(C(k, x0, y0), C(k, x1, y0), C(m, x1, y0), C(m, x0, y0), -u, colour, lit);
+				if (!Far)
+				{
+					Quad(C(k, x0, y0), C(k, x1, y0), C(m, x1, y0), C(m, x0, y0), -u, colour, lit);
+				}
 				Quad(C(k, x1, y0), C(k, x1, y1), C(m, x1, y1), C(m, x1, y0), r, colour, lit);
 				Quad(C(k, x0, y0), C(k, x0, y1), C(m, x0, y1), C(m, x0, y0), -r, colour, lit);
 			}
 
-			if (loop || !caps) return;
+			if (loop || !caps)
+			{
+				return;
+			}
 			if (from == 0)
 			{
-				var t0 = points[0] - points[1];
+				Vector3 t0 = points[0] - points[1];
 				Quad(C(0, x0, y0), C(0, x1, y0), C(0, x1, y1), C(0, x0, y1), t0, colour, lit);
 			}
 
 			if (last == n - 1)
 			{
-				var t1 = points[n - 1] - points[n - 2];
+				Vector3 t1 = points[n - 1] - points[n - 2];
 				Quad(C(n - 1, x0, y0), C(n - 1, x1, y0), C(n - 1, x1, y1), C(n - 1, x0, y1), t1, colour, lit);
 			}
 		}
 
 		public Mesh ToMesh(string name)
 		{
-			var mesh = new Mesh { name = name, hideFlags = HideFlags.DontSave };
+			Mesh mesh = new Mesh { name = name, hideFlags = HideFlags.DontSave };
 			mesh.indexFormat = Vertices.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
 			mesh.SetVertices(Vertices);
 			mesh.SetColors(Colours);

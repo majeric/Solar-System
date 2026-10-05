@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace GeometryNodes
@@ -32,7 +31,10 @@ namespace GeometryNodes
 				var local = ctx.Bool("Local Space");
 				for (var i = 0; i < inst.Count; i++)
 				{
-					if (!sel[i]) continue;
+					if (!sel[i])
+					{
+						continue;
+					}
 					var m = Matrix4x4.TRS(t[i], Quaternion.Euler(r[i]), s[i]);
 					inst.Transforms[i] = local ? inst.Transforms[i] * m : m * inst.Transforms[i];
 				}

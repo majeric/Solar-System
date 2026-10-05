@@ -16,7 +16,10 @@ namespace Heliopause.GeometryNodes.Editor
 		public void Build(NodeCapture capture, Geometry result, DebugShapes shapes)
 		{
 			DebugViews.Generic(capture, result, shapes);
-			if (!(capture.Inputs.TryGetValue("Footprint", out var f) && f is Geometry footprint) || footprint.IsEmpty) return;
+			if (!(capture.Inputs.TryGetValue("Footprint", out var f) && f is Geometry footprint) || footprint.IsEmpty)
+			{
+				return;
+			}
 			var outlines = BuildingOps.Outlines(footprint);
 			Level(capture, "Base Height", outlines, High, shapes);
 			Level(capture, "Low", outlines, Low, shapes);
@@ -24,17 +27,29 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private static void Level(NodeCapture capture, string port, List<List<Vector2>> outlines, Color colour, DebugShapes shapes)
 		{
-			if (!(capture.Outputs.TryGetValue(port, out var v) && v is Field field)) return;
+			if (!(capture.Outputs.TryGetValue(port, out var v) && v is Field field))
+			{
+				return;
+			}
 			var y = field.Float();
 			foreach (var outline in outlines)
 			{
-				if (outline.Count < 2) continue;
+				if (outline.Count < 2)
+				{
+					continue;
+				}
 				var points = new Vector3[outline.Count];
-				for (var i = 0; i < points.Length; i++) points[i] = new Vector3(outline[i].x, y, outline[i].y);
+				for (var i = 0; i < points.Length; i++)
+				{
+					points[i] = new Vector3(outline[i].x, y, outline[i].y);
+				}
 				shapes.AddLine(points, true, colour, "level");
 			}
 
-			if (outlines.Count > 0 && outlines[0].Count > 0) shapes.AddLabel(new Vector3(outlines[0][0].x, y, outlines[0][0].y), $"{port} {DebugViews.Format(y)} m");
+			if (outlines.Count > 0 && outlines[0].Count > 0)
+			{
+				shapes.AddLabel(new Vector3(outlines[0][0].x, y, outlines[0][0].y), $"{port} {DebugViews.Format(y)} m");
+			}
 		}
 	}
 }

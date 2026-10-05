@@ -39,13 +39,22 @@ namespace GeometryNodes.Editor
 		/// Live, and how it's built (materials, colliders)
 		public static string Key(GeometryGraphRenderer r)
 		{
-			if (r.graph == null) return "";
+			if (r.graph == null)
+			{
+				return "";
+			}
 			var key = new System.Text.StringBuilder();
 			key.Append(Fingerprint(r.graph, new HashSet<GeometryGraph>())).Append('|').Append(r.BakeKey()).Append('|').Append(string.Join(",", r.LiveInputs()));
 			key.Append('|').Append(r.colliders).Append(r.realiseInstances);
 			// Only when instancing, so bakes that never instance keep their keys
-			if (r.gpuInstancing) key.Append("|copies ").Append(r.copiesAsObjects);
-			foreach (var m in r.materials) key.Append('|').Append(m ? AssetDatabase.GetAssetPath(m) + m.name : "-");
+			if (r.gpuInstancing)
+			{
+				key.Append("|copies ").Append(r.copiesAsObjects);
+			}
+			foreach (var m in r.materials)
+			{
+				key.Append('|').Append(m ? AssetDatabase.GetAssetPath(m) + m.name : "-");
+			}
 			return Hash(key.ToString());
 		}
 
@@ -57,15 +66,24 @@ namespace GeometryNodes.Editor
 		/// A graph's content, groups inside it included (object references by asset path, not session ids)
 		private static string Fingerprint(GeometryGraph graph, HashSet<GeometryGraph> seen)
 		{
-			if (!seen.Add(graph)) return "loop";
+			if (!seen.Add(graph))
+			{
+				return "loop";
+			}
 			var inner = graph.nodes.SelectMany(n => n.defaults).Select(d => d.obj).OfType<GeometryGraph>().Where(g => g != graph).Distinct().ToList();
 			var version = EditorUtility.GetDirtyCount(graph) + ":" + string.Join(",", inner.Select(g => g.GetInstanceID() + "." + EditorUtility.GetDirtyCount(g)));
-			if (Prints.TryGetValue(graph, out var cached) && cached.Version == version && inner.Count == 0) return cached.Print;
+			if (Prints.TryGetValue(graph, out var cached) && cached.Version == version && inner.Count == 0)
+			{
+				return cached.Print;
+			}
 			var json = Regex.Replace(JsonUtility.ToJson(graph), "\"instanceID\":-?\\d+", "");
 			var text = new System.Text.StringBuilder(json);
 			foreach (var d in graph.nodes.SelectMany(n => n.defaults))
 			{
-				if (d.obj == null) continue;
+				if (d.obj == null)
+				{
+					continue;
+				}
 				text.Append('|').Append(d.obj is GeometryGraph g && g != graph ? Fingerprint(g, seen) : d.obj.GetType().Name + ":" + AssetDatabase.GetAssetPath(d.obj) + ":" + d.obj.name);
 			}
 
@@ -137,7 +155,10 @@ namespace GeometryNodes.Editor
 				var count = 0;
 				foreach (var r in contents.GetComponentsInChildren<GeometryGraphRenderer>(true))
 				{
-					if (r.graph == null || onlyStale && !NeedsBake(r)) continue;
+					if (r.graph == null || onlyStale && !NeedsBake(r))
+					{
+						continue;
+					}
 					BakeHere(r, FolderFor(path), AssetDatabase.AssetPathToGUID(path), contents.transform);
 					count++;
 				}
@@ -164,12 +185,18 @@ namespace GeometryNodes.Editor
 			foreach (var path in PrefabsWithRenderers())
 			{
 				var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-				if (prefab.GetComponentsInChildren<GeometryGraphRenderer>(true).Any(r => Uses(r.graph, graph))) count += BakePrefab(path);
+				if (prefab.GetComponentsInChildren<GeometryGraphRenderer>(true).Any(r => Uses(r.graph, graph)))
+				{
+					count += BakePrefab(path);
+				}
 			}
 
 			foreach (var r in LooseRenderers())
 			{
-				if (!Uses(r.graph, graph)) continue;
+				if (!Uses(r.graph, graph))
+				{
+					continue;
+				}
 				Bake(r);
 				count++;
 			}
@@ -184,19 +211,34 @@ namespace GeometryNodes.Editor
 			foreach (var path in PrefabsWithRenderers())
 			{
 				var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-				if (prefab.GetComponentsInChildren<GeometryGraphRenderer>(true).Any(NeedsBake)) count += BakePrefab(path, onlyStale: true);
+				if (prefab.GetComponentsInChildren<GeometryGraphRenderer>(true).Any(NeedsBake))
+				{
+					count += BakePrefab(path, onlyStale: true);
+				}
 			}
 
 			foreach (var scenePath in scenes)
 			{
 				var scene = SceneManager.GetSceneByPath(scenePath);
 				var opened = !scene.isLoaded;
-				if (opened) scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive);
+				if (opened)
+				{
+					scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive);
+				}
 				var stale = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<GeometryGraphRenderer>(true))
 					.Where(r => !PrefabUtility.IsPartOfPrefabInstance(r) && NeedsBake(r)).ToList();
-				foreach (var r in stale) Bake(r);
-				if (stale.Count > 0) EditorSceneManager.SaveScene(scene);
-				if (opened) EditorSceneManager.CloseScene(scene, true);
+				foreach (var r in stale)
+				{
+					Bake(r);
+				}
+				if (stale.Count > 0)
+				{
+					EditorSceneManager.SaveScene(scene);
+				}
+				if (opened)
+				{
+					EditorSceneManager.CloseScene(scene, true);
+				}
 				count += stale.Count;
 			}
 
@@ -206,22 +248,40 @@ namespace GeometryNodes.Editor
 		/// Re-bakes owners whose bake folder has gone (a fresh clone: the folders aren't in git)
 		private static void RebakeMissing()
 		{
-			if (EditorApplication.isPlayingOrWillChangePlaymode || !File.Exists(ManifestPath)) return;
+			if (EditorApplication.isPlayingOrWillChangePlaymode || !File.Exists(ManifestPath))
+			{
+				return;
+			}
 			foreach (var owner in File.ReadAllLines(ManifestPath).Where(l => l.Trim().Length > 0))
 			{
-				if (!File.Exists(owner) || AssetDatabase.IsValidFolder(FolderFor(owner))) continue;
+				if (!File.Exists(owner) || AssetDatabase.IsValidFolder(FolderFor(owner)))
+				{
+					continue;
+				}
 				Debug.Log($"Geometry Nodes: re-baking {owner} (its {Suffix} folder is missing)");
-				if (owner.EndsWith(".prefab")) BakePrefab(owner);
-				else BakeStale(new[] { owner });
+				if (owner.EndsWith(".prefab"))
+				{
+					BakePrefab(owner);
+				}
+				else
+				{
+					BakeStale(new[] { owner });
+				}
 			}
 		}
 
 		/// Drops an owner from the manifest (tests clean up with it)
 		public static void Forget(string owner)
 		{
-			if (!File.Exists(ManifestPath)) return;
+			if (!File.Exists(ManifestPath))
+			{
+				return;
+			}
 			var lines = File.ReadAllLines(ManifestPath).Where(l => l != owner).ToList();
-			if (lines.Count == 0) AssetDatabase.DeleteAsset(ManifestPath);
+			if (lines.Count == 0)
+			{
+				AssetDatabase.DeleteAsset(ManifestPath);
+			}
 			else
 			{
 				File.WriteAllLines(ManifestPath, lines);
@@ -234,7 +294,10 @@ namespace GeometryNodes.Editor
 		private static void Record(string owner)
 		{
 			var lines = File.Exists(ManifestPath) ? File.ReadAllLines(ManifestPath).ToList() : new List<string>();
-			if (lines.Contains(owner)) return;
+			if (lines.Contains(owner))
+			{
+				return;
+			}
 			lines.Add(owner);
 			lines.Sort(System.StringComparer.Ordinal);
 			File.WriteAllLines(ManifestPath, lines);
@@ -243,8 +306,14 @@ namespace GeometryNodes.Editor
 
 		private static bool Uses(GeometryGraph graph, GeometryGraph target, int depth = 0)
 		{
-			if (graph == null || depth > 16) return false;
-			if (graph == target) return true;
+			if (graph == null || depth > 16)
+			{
+				return false;
+			}
+			if (graph == target)
+			{
+				return true;
+			}
 			return graph.nodes.SelectMany(n => n.defaults).Select(d => d.obj).OfType<GeometryGraph>().Any(g => g != graph && Uses(g, target, depth + 1));
 		}
 
@@ -256,9 +325,17 @@ namespace GeometryNodes.Editor
 			for (var i = 0; i < SceneManager.sceneCount; i++)
 			{
 				var scene = SceneManager.GetSceneAt(i);
-				if (!scene.isLoaded) continue;
+				if (!scene.isLoaded)
+				{
+					continue;
+				}
 				foreach (var r in scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<GeometryGraphRenderer>(true)))
-					if (!PrefabUtility.IsPartOfPrefabInstance(r)) yield return r;
+				{
+					if (!PrefabUtility.IsPartOfPrefabInstance(r))
+					{
+						yield return r;
+					}
+				}
 			}
 		}
 
@@ -267,13 +344,22 @@ namespace GeometryNodes.Editor
 		private static void BakeHere(GeometryGraphRenderer r, string folder, string ownerGuid, Transform root)
 		{
 			r.Clear();
-			if (r.savedBake) Object.DestroyImmediate(r.savedBake.gameObject);
+			if (r.savedBake)
+			{
+				Object.DestroyImmediate(r.savedBake.gameObject);
+			}
 			r.savedPieces.Clear();
 			var live = r.LiveInputs();
 			Physics.SyncTransforms();
 			var baked = GraphBaker.Bake(r.graph, r.ParameterValues(), r.transform.localToWorldMatrix, true, live);
-			foreach (var p in baked.Problems) Debug.LogWarning($"Bake of {r.name}: {p}", r);
-			foreach (var e in baked.Errors) Debug.LogError($"Bake of {r.name}: {e}", r);
+			foreach (var p in baked.Problems)
+			{
+				Debug.LogWarning($"Bake of {r.name}: {p}", r);
+			}
+			foreach (var e in baked.Errors)
+			{
+				Debug.LogError($"Bake of {r.name}: {e}", r);
+			}
 			var holder = new GameObject("Baked " + r.graph.name);
 			holder.transform.SetParent(r.transform, false);
 			holder.layer = r.gameObject.layer;
@@ -306,12 +392,24 @@ namespace GeometryNodes.Editor
 			Mesh Save(Mesh mesh, Transform at, string named = null)
 			{
 				// Looked up before the null check: a mesh already saved reads as null (see below) but is still found
-				if (ReferenceEquals(mesh, null)) return null;
-				if (saved.TryGetValue(mesh, out var done)) return done;
-				if (mesh == null) return null;
+				if (ReferenceEquals(mesh, null))
+				{
+					return null;
+				}
+				if (saved.TryGetValue(mesh, out var done))
+				{
+					return done;
+				}
+				if (mesh == null)
+				{
+					return null;
+				}
 				var name = named ?? Safe(PathOf(at, holder));
 				var unique = name;
-				for (var n = 2; !used.Add(unique); n++) unique = name + " " + n;
+				for (var n = 2; !used.Add(unique); n++)
+				{
+					unique = name + " " + n;
+				}
 				var file = folder + "/" + unique + ".asset";
 				mesh.name = unique;
 				var hash = MeshHash(mesh);
@@ -330,7 +428,10 @@ namespace GeometryNodes.Editor
 				// A re-bake replaces the asset rather than copying into it: a mesh copied over another with
 				// EditorUtility.CopySerialized drew garbled (a greenhouse as a twisted trunk) though its data read back
 				// right. Its id is worked out the same way each time, so what refers to it still finds it.
-				if (AssetDatabase.LoadAssetAtPath<Mesh>(file) != null) AssetDatabase.DeleteAsset(file);
+				if (AssetDatabase.LoadAssetAtPath<Mesh>(file) != null)
+				{
+					AssetDatabase.DeleteAsset(file);
+				}
 				AssetDatabase.CreateAsset(mesh, file);
 				SetGuid(file, Hash(ownerKey + "/" + unique));
 				MeshesWritten++;
@@ -345,7 +446,10 @@ namespace GeometryNodes.Editor
 			var colliders = holder.GetComponentsInChildren<MeshCollider>(true);
 			var colliderMeshes = colliders.Select(c => c.sharedMesh).ToArray();
 			var batchMeshes = batches.Select(b => (b.mesh, b.middle, b.far)).ToArray();
-			for (var i = 0; i < filters.Length; i++) filters[i].sharedMesh = Save(filterMeshes[i], filters[i].transform);
+			for (var i = 0; i < filters.Length; i++)
+			{
+				filters[i].sharedMesh = Save(filterMeshes[i], filters[i].transform);
+			}
 			// The GPU-instanced copies' meshes, every level of those with levels of detail
 			for (var k = 0; k < batches.Count; k++)
 			{
@@ -371,9 +475,18 @@ namespace GeometryNodes.Editor
 			var materials = new Dictionary<Material, Material>();
 			Material Keep(Material m)
 			{
-				if (m == null || EditorUtility.IsPersistent(m)) return m;
-				if (materials.TryGetValue(m, out var done)) return done;
-				if (m == GeometryOutput.DefaultMaterial) return materials[m] = DefaultMaterialAsset();
+				if (m == null || EditorUtility.IsPersistent(m))
+				{
+					return m;
+				}
+				if (materials.TryGetValue(m, out var done))
+				{
+					return done;
+				}
+				if (m == GeometryOutput.DefaultMaterial)
+				{
+					return materials[m] = DefaultMaterialAsset();
+				}
 				var file = folder + "/" + Safe(m.name) + ".mat";
 				var existing = AssetDatabase.LoadAssetAtPath<Material>(file);
 				if (existing != null)
@@ -389,13 +502,19 @@ namespace GeometryNodes.Editor
 				return materials[m] = AssetDatabase.LoadAssetAtPath<Material>(file);
 			}
 
-			foreach (var renderer in holder.GetComponentsInChildren<Renderer>(true)) renderer.sharedMaterials = renderer.sharedMaterials.Select(Keep).ToArray();
+			foreach (var renderer in holder.GetComponentsInChildren<Renderer>(true))
+			{
+				renderer.sharedMaterials = renderer.sharedMaterials.Select(Keep).ToArray();
+			}
 
 			// Meshes (and materials) a re-bake no longer makes
 			foreach (var file in Directory.GetFiles(folder, "*.asset").Concat(Directory.GetFiles(folder, "*.mat")))
 			{
 				var asset = file.Replace('\\', '/');
-				if (!used.Contains(Path.GetFileNameWithoutExtension(asset))) AssetDatabase.DeleteAsset(asset);
+				if (!used.Contains(Path.GetFileNameWithoutExtension(asset)))
+				{
+					AssetDatabase.DeleteAsset(asset);
+				}
 			}
 
 			File.WriteAllLines(hashFile, newHashes.Select(kv => kv.Value + " " + kv.Key));
@@ -411,11 +530,17 @@ namespace GeometryNodes.Editor
 		private static Dictionary<string, string> ReadHashes(string file)
 		{
 			var hashes = new Dictionary<string, string>();
-			if (!File.Exists(file)) return hashes;
+			if (!File.Exists(file))
+			{
+				return hashes;
+			}
 			foreach (var line in File.ReadAllLines(file))
 			{
 				var space = line.IndexOf(' ');
-				if (space > 0) hashes[line.Substring(space + 1)] = line.Substring(0, space);
+				if (space > 0)
+				{
+					hashes[line.Substring(space + 1)] = line.Substring(0, space);
+				}
 			}
 
 			return hashes;
@@ -468,7 +593,10 @@ namespace GeometryNodes.Editor
 				var extra = new List<Vector4>();
 				for (var k = 1; k <= GeometryOutput.ExtraUvChannels; k++)
 				{
-					if (!mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord0 + k)) continue;
+					if (!mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord0 + k))
+					{
+						continue;
+					}
 					mesh.GetUVs(k, extra);
 					w.Write(k);
 					foreach (var u in extra)
@@ -488,7 +616,10 @@ namespace GeometryNodes.Editor
 					mesh.GetIndices(indices, s);
 					w.Write((int)mesh.GetTopology(s));
 					w.Write(indices.Count);
-					foreach (var i in indices) w.Write(i);
+					foreach (var i in indices)
+					{
+						w.Write(i);
+					}
 				}
 			}
 
@@ -499,7 +630,10 @@ namespace GeometryNodes.Editor
 		public static Material DefaultMaterialAsset()
 		{
 			var asset = AssetDatabase.LoadAssetAtPath<Material>(DefaultMaterialPath);
-			if (asset != null) return asset;
+			if (asset != null)
+			{
+				return asset;
+			}
 			AssetDatabase.CreateAsset(new Material(GeometryOutput.DefaultMaterial) { name = "Geometry Nodes Default" }, DefaultMaterialPath);
 			return AssetDatabase.LoadAssetAtPath<Material>(DefaultMaterialPath);
 		}
@@ -510,16 +644,25 @@ namespace GeometryNodes.Editor
 			var meta = file + ".meta";
 			var text = File.ReadAllText(meta);
 			var changed = Regex.Replace(text, "guid: [0-9a-f]{32}", "guid: " + guid);
-			if (changed == text) return;
+			if (changed == text)
+			{
+				return;
+			}
 			File.WriteAllText(meta, changed);
 			AssetDatabase.ImportAsset(file, ImportAssetOptions.ForceUpdate);
 		}
 
 		private static void EnsureFolder(string folder)
 		{
-			if (AssetDatabase.IsValidFolder(folder)) return;
+			if (AssetDatabase.IsValidFolder(folder))
+			{
+				return;
+			}
 			var parent = Path.GetDirectoryName(folder)?.Replace('\\', '/');
-			if (!string.IsNullOrEmpty(parent)) EnsureFolder(parent);
+			if (!string.IsNullOrEmpty(parent))
+			{
+				EnsureFolder(parent);
+			}
 			AssetDatabase.CreateFolder(parent, Path.GetFileName(folder));
 		}
 
@@ -527,7 +670,10 @@ namespace GeometryNodes.Editor
 		private static string PathOf(Transform t, Transform root)
 		{
 			var steps = new List<string>();
-			for (var at = t; at != null && at != root; at = at.parent) steps.Add(at.name + (at.parent != null ? "~" + at.GetSiblingIndex() : ""));
+			for (var at = t; at != null && at != root; at = at.parent)
+			{
+				steps.Add(at.name + (at.parent != null ? "~" + at.GetSiblingIndex() : ""));
+			}
 			steps.Reverse();
 			return string.Join("/", steps);
 		}
@@ -544,7 +690,10 @@ namespace GeometryNodes.Editor
 		{
 			var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path);
 			var count = GeometryBaking.BakeStale(scenes);
-			if (count > 0) Debug.Log($"Geometry Nodes: baked {count} stale renderers for the build");
+			if (count > 0)
+			{
+				Debug.Log($"Geometry Nodes: baked {count} stale renderers for the build");
+			}
 		}
 	}
 }

@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 
 namespace GeometryNodes
@@ -28,7 +27,10 @@ namespace GeometryNodes
 				var ax = axis.Vectors(c);
 				var an = angle.Floats(c);
 				var r = new Vector3[c.Count];
-				for (var i = 0; i < r.Length; i++) r[i] = o[i] + Quaternion.AngleAxis(an[i], ax[i].normalized) * (x[i] - o[i]);
+				for (var i = 0; i < r.Length; i++)
+				{
+					r[i] = o[i] + Quaternion.AngleAxis(an[i], ax[i].normalized) * (x[i] - o[i]);
+				}
 				return r;
 			}));
 		}

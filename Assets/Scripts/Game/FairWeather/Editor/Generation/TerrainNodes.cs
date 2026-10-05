@@ -30,40 +30,46 @@ namespace FairWeather.Generation
 			_cells = new CellLookup(land);
 			_settings = context.Settings.terrain;
 			_roll = new float[Enum.GetValues(typeof(LandUse.Use)).Length];
-			for (var u = 0; u < _roll.Length; u++) _roll[u] = _settings.Roll((LandUse.Use)u);
-
-			var rng = new Random(context.Seed("Terrain.Height", "hills"));
-			for (var i = 0; i < _settings.hillCount; i++)
+			for (int u = 0; u < _roll.Length; u++)
 			{
-				var side = rng.Next(2) == 0 ? 1 : -1;
+				_roll[u] = _settings.Roll((LandUse.Use)u);
+			}
+
+			Random rng = new Random(context.Seed("Terrain.Height", "hills"));
+			for (int i = 0; i < _settings.hillCount; i++)
+			{
+				int side = rng.Next(2) == 0 ? 1 : -1;
 				_hills.Add(((float)rng.NextDouble() * RingSpace.Circumference, side * Lerp(rng, 70, 205),
 					Lerp(rng, _settings.hillRadius.x, _settings.hillRadius.y), Lerp(rng, _settings.hillHeight.x, _settings.hillHeight.y)));
 			}
 
 			// Each massif: its main summit and two lower ones along the wall, so it reads as a range, not a cone
-			for (var k = 0; k < land.peaks.Count; k++)
+			for (int k = 0; k < land.peaks.Count; k++)
 			{
-				var peak = land.peaks[k];
-				var side = Mathf.Sign(peak.a);
-				var prng = new Random(context.Seed("Terrain.Height", "peak" + k));
+				LandUse.Place peak = land.peaks[k];
+				float side = Mathf.Sign(peak.a);
+				Random prng = new Random(context.Seed("Terrain.Height", "peak" + k));
 				_summits.Add((peak.s, peak.a, peak.radius, peak.height, peak.stretch));
-				foreach (var along in new[] { -1, 1 })
+				foreach (int along in new[] { -1, 1 })
 				{
-					var offset = along * peak.radius * peak.stretch * Lerp(prng, 0.45f, 0.7f);
-					var inward = Lerp(prng, 0, 0.2f) * peak.radius;
+					float offset = along * peak.radius * peak.stretch * Lerp(prng, 0.45f, 0.7f);
+					float inward = Lerp(prng, 0, 0.2f) * peak.radius;
 					_summits.Add((RingSpace.Wrap(peak.s + offset), peak.a - side * inward, peak.radius * Lerp(prng, 0.55f, 0.75f),
 						peak.height * Lerp(prng, 0.45f, 0.7f), peak.stretch * 0.8f));
 				}
 			}
 
 			// An island in some of the larger lakes
-			for (var k = 0; k < land.lakes.Count; k++)
+			for (int k = 0; k < land.lakes.Count; k++)
 			{
-				var lake = land.lakes[k];
-				var lrng = new Random(context.Seed("Terrain.Height", "lake" + k));
-				if (lake.radius < 42 || lrng.NextDouble() > _settings.islandChance) continue;
-				var angle = (float)lrng.NextDouble() * Mathf.PI * 2;
-				var r = lake.radius * Lerp(lrng, 0.1f, 0.35f);
+				LandUse.Place lake = land.lakes[k];
+				Random lrng = new Random(context.Seed("Terrain.Height", "lake" + k));
+				if (lake.radius < 42 || lrng.NextDouble() > _settings.islandChance)
+				{
+					continue;
+				}
+				float angle = (float)lrng.NextDouble() * Mathf.PI * 2;
+				float r = lake.radius * Lerp(lrng, 0.1f, 0.35f);
 				_islands.Add((RingSpace.Wrap(lake.s + Mathf.Cos(angle) * r * lake.stretch), lake.a + Mathf.Sin(angle) * r, lake.radius * Lerp(lrng, 0.16f, 0.26f)));
 			}
 		}
@@ -72,7 +78,7 @@ namespace FairWeather.Generation
 
 		private static float Smooth(float e0, float e1, float x)
 		{
-			var t = Mathf.Clamp01((x - e0) / (e1 - e0));
+			float t = Mathf.Clamp01((x - e0) / (e1 - e0));
 			return t * t * (3 - 2 * t);
 		}
 
@@ -81,7 +87,7 @@ namespace FairWeather.Generation
 		{
 			_cells.Weights(s, a, _settings.blendWidth, _ids, _weights);
 			float total = 0, sum = 0;
-			for (var k = 0; k < _ids.Count; k++)
+			for (int k = 0; k < _ids.Count; k++)
 			{
 				total += _weights[k] * _roll[(int)_land.cells[_ids[k]].use];
 				sum += _weights[k];
@@ -93,14 +99,14 @@ namespace FairWeather.Generation
 		/// A lake's shore wanders: its radius varies with the angle round it
 		public static float Shore(LandUse.Place lake, float ds, float da, int k)
 		{
-			var angle = Mathf.Atan2(da, ds);
-			var n = Mathf.PerlinNoise(Mathf.Cos(angle) * 1.3f + k * 7.1f + 20, Mathf.Sin(angle) * 1.3f + k * 3.7f + 20);
+			float angle = Mathf.Atan2(da, ds);
+			float n = Mathf.PerlinNoise(Mathf.Cos(angle) * 1.3f + k * 7.1f + 20, Mathf.Sin(angle) * 1.3f + k * 3.7f + 20);
 			return lake.radius * (0.8f + 0.4f * n);
 		}
 
 		public float Height(float s, float a)
 		{
-			var abs = Mathf.Abs(a);
+			float abs = Mathf.Abs(a);
 
 			// The canal and its paths are the fixed frame
 			if (abs < RingSpace.CanalHalfWidth)
@@ -115,59 +121,71 @@ namespace FairWeather.Generation
 
 			// Rolling hills, by use
 			float hills = 0;
-			foreach (var (hs, ha, radius, height) in _hills)
+			foreach ((float hs, float ha, float radius, float height) in _hills)
 			{
-				var ds = RingSpace.Delta(s, hs);
-				if (Mathf.Abs(ds) > radius * 3) continue;
-				var d2 = ds * ds + (a - ha) * (a - ha);
+				float ds = RingSpace.Delta(s, hs);
+				if (Mathf.Abs(ds) > radius * 3)
+				{
+					continue;
+				}
+				float d2 = ds * ds + (a - ha) * (a - ha);
 				hills += height * Mathf.Exp(-d2 / (2 * radius * radius));
 			}
 
-			var h = Mathf.Min(hills, _settings.hillCap) * Roll(s, a) * Smooth(_settings.flatTo, _settings.rollFrom, abs);
+			float h = Mathf.Min(hills, _settings.hillCap) * Roll(s, a) * Smooth(_settings.flatTo, _settings.rollFrom, abs);
 
 			// Foothills: a broad low skirt round each massif, so it rises out of the land rather than sitting on it
-			foreach (var peak in _land.peaks)
+			foreach (LandUse.Place peak in _land.peaks)
 			{
-				var ds = RingSpace.Delta(s, peak.s);
-				var reach = peak.radius * peak.stretch * 2.2f;
-				if (Mathf.Abs(ds) > reach) continue;
+				float ds = RingSpace.Delta(s, peak.s);
+				float reach = peak.radius * peak.stretch * 2.2f;
+				if (Mathf.Abs(ds) > reach)
+				{
+					continue;
+				}
 				ds /= peak.stretch;
-				var d2 = ds * ds + (a - peak.a) * (a - peak.a);
+				float d2 = ds * ds + (a - peak.a) * (a - peak.a);
 				h += peak.height * _settings.foothills * Mathf.Exp(-d2 / (2 * peak.radius * peak.radius * 0.8f)) * Smooth(RingSpace.PathOuter, RingSpace.PathOuter + 30, abs);
 			}
 
 			// Mountains: the highest of the massif's summits, with ridged crags on the upper faces
 			float mountain = 0;
-			foreach (var (ps, pa, radius, height, stretch) in _summits)
+			foreach ((float ps, float pa, float radius, float height, float stretch) in _summits)
 			{
-				var ds = RingSpace.Delta(s, ps);
-				if (Mathf.Abs(ds) >= radius * stretch) continue;
+				float ds = RingSpace.Delta(s, ps);
+				if (Mathf.Abs(ds) >= radius * stretch)
+				{
+					continue;
+				}
 				ds /= stretch;
-				var d = Mathf.Sqrt(ds * ds + (a - pa) * (a - pa));
-				if (d >= radius) continue;
-				var t = d / radius;
-				var shape = (1 - t * t) * (1 - t * t);
+				float d = Mathf.Sqrt(ds * ds + (a - pa) * (a - pa));
+				if (d >= radius)
+				{
+					continue;
+				}
+				float t = d / radius;
+				float shape = (1 - t * t) * (1 - t * t);
 				mountain = Mathf.Max(mountain, height * shape);
 			}
 
 			if (mountain > 0)
 			{
-				var n = Mathf.PerlinNoise((s + 1000) / _settings.cragScale, (a + 1000) / _settings.cragScale);
-				var ridge = 1 - Mathf.Abs(2 * n - 1);
-				var upper = Mathf.InverseLerp(8, 30, mountain);
-				var crag = 1 + _settings.cragStrength * upper * (ridge * 2 - 1);
+				float n = Mathf.PerlinNoise((s + 1000) / _settings.cragScale, (a + 1000) / _settings.cragScale);
+				float ridge = 1 - Mathf.Abs(2 * n - 1);
+				float upper = Mathf.InverseLerp(8, 30, mountain);
+				float crag = 1 + _settings.cragStrength * upper * (ridge * 2 - 1);
 				h = Mathf.Max(h, h * 0.5f + mountain * crag * Smooth(RingSpace.PathOuter, RingSpace.PathOuter + 25, abs));
 			}
 
 			// The falls cut a gully down the flank to the lake
-			foreach (var fall in _land.falls)
+			foreach (LandUse.Fall fall in _land.falls)
 			{
-				var fs = RingSpace.Delta(fall.topS, s);
-				var fa = a - fall.topA;
-				var ls = RingSpace.Delta(fall.topS, fall.bottomS);
-				var la = fall.bottomA - fall.topA;
-				var along = Mathf.Clamp01((fs * ls + fa * la) / (ls * ls + la * la));
-				var off = new Vector2(fs - ls * along, fa - la * along).magnitude;
+				float fs = RingSpace.Delta(fall.topS, s);
+				float fa = a - fall.topA;
+				float ls = RingSpace.Delta(fall.topS, fall.bottomS);
+				float la = fall.bottomA - fall.topA;
+				float along = Mathf.Clamp01((fs * ls + fa * la) / (ls * ls + la * la));
+				float off = new Vector2(fs - ls * along, fa - la * along).magnitude;
 				if (off < _settings.gullyWidth)
 				{
 					h -= _settings.gullyDepth * (1 - Smooth(0, _settings.gullyWidth, off)) * Smooth(0, 0.1f, along) * Mathf.Clamp01(h / 6);
@@ -175,41 +193,62 @@ namespace FairWeather.Generation
 			}
 
 			// Lake basins, dug below the water level, with wandering shores and islands
-			for (var k = 0; k < _land.lakes.Count; k++)
+			for (int k = 0; k < _land.lakes.Count; k++)
 			{
-				var lake = _land.lakes[k];
-				var ds = RingSpace.Delta(lake.s, s);
-				var da = a - lake.a;
-				if (Mathf.Abs(ds) > lake.radius * lake.stretch * 2 || Mathf.Abs(da) > lake.radius * 2) continue;
+				LandUse.Place lake = _land.lakes[k];
+				float ds = RingSpace.Delta(lake.s, s);
+				float da = a - lake.a;
+				if (Mathf.Abs(ds) > lake.radius * lake.stretch * 2 || Mathf.Abs(da) > lake.radius * 2)
+				{
+					continue;
+				}
 				ds /= lake.stretch;
-				var d = Mathf.Sqrt(ds * ds + da * da);
-				var shore = Shore(lake, ds, da, k);
-				if (d >= shore * 1.5f) continue;
-				var basin = RingSpace.WaterLevel - lake.height * (1 - Smooth(0.35f * shore, shore, d));
+				float d = Mathf.Sqrt(ds * ds + da * da);
+				float shore = Shore(lake, ds, da, k);
+				if (d >= shore * 1.5f)
+				{
+					continue;
+				}
+				float basin = RingSpace.WaterLevel - lake.height * (1 - Smooth(0.35f * shore, shore, d));
 				basin += 2f * Smooth(shore * 0.9f, shore * 1.2f, d);
 				h = Mathf.Lerp(h, Mathf.Min(h, basin), 1 - Smooth(shore * 1.1f, shore * 1.5f, d));
 			}
 
-			foreach (var (ls, la, radius) in _islands)
+			foreach ((float ls, float la, float radius) in _islands)
 			{
-				var d = RingSpace.Distance(s, a, ls, la);
-				if (d < radius) h = Mathf.Max(h, RingSpace.WaterLevel - 0.4f + 2.2f * (1 - Smooth(radius * 0.4f, radius, d)));
+				float d = RingSpace.Distance(s, a, ls, la);
+				if (d < radius)
+				{
+					h = Mathf.Max(h, RingSpace.WaterLevel - 0.4f + 2.2f * (1 - Smooth(radius * 0.4f, radius, d)));
+				}
 			}
 
 			// Level ground round the landing pads
-			for (var k = 0; k < _land.spaceports.Count; k++)
+			for (int k = 0; k < _land.spaceports.Count; k++)
 			{
-				var port = _land.spaceports[k];
-				if (port.height > 6) continue;   // on a station's roof, over the canal
-				var clearing = k == 0 ? _settings.padClearing : _settings.depotClearing;
-				var padD = RingSpace.Distance(s, a, port.s, port.a);
-				if (padD < clearing * 1.6f) h = Mathf.Lerp(h, 0, 1 - Smooth(clearing, clearing * 1.6f, padD));
+				LandUse.Place port = _land.spaceports[k];
+				if (port.height > 6)
+				{
+					continue; // on a station's roof, over the canal
+				}
+				float clearing = k == 0 ? _settings.padClearing : _settings.depotClearing;
+				float padD = RingSpace.Distance(s, a, port.s, port.a);
+				if (padD < clearing * 1.6f)
+				{
+					h = Mathf.Lerp(h, 0, 1 - Smooth(clearing, clearing * 1.6f, padD));
+				}
 			}
 
 			// Never below the floor at the walls (the wall's inner face stops at the floor), and never over the wall's
 			// top where the ground meets it: a mountain may rise above the walls, but only inside them
-			if (abs > 188) h = Mathf.Max(h, 0);
-			if (abs > 170) h = Mathf.Min(h, Mathf.Lerp(h, _settings.wallTop, Mathf.InverseLerp(170, 197, abs)));
+			if (abs > 188)
+			{
+				h = Mathf.Max(h, 0);
+			}
+			if (abs > 170)
+			{
+				h = Mathf.Min(h, Mathf.Lerp(h, _settings.wallTop, Mathf.InverseLerp(170, 197, abs)));
+			}
 			return h;
 		}
 	}
@@ -229,16 +268,16 @@ namespace FairWeather.Generation
 		{
 			const float blockLength = 80;
 			const float width = 16;
-			var shifted = s + Mathf.PerlinNoise(a / 60, 5) * 30;
-			var block = Mathf.FloorToInt(shifted / blockLength);
-			var across = (Mathf.Abs(a) + Mathf.PerlinNoise(s / 90, 9) * 6) / width;
-			var strip = Mathf.FloorToInt(across);
+			float shifted = s + Mathf.PerlinNoise(a / 60, 5) * 30;
+			int block = Mathf.FloorToInt(shifted / blockLength);
+			float across = (Mathf.Abs(a) + Mathf.PerlinNoise(s / 90, 9) * 6) / width;
+			int strip = Mathf.FloorToInt(across);
 			stripEdge = Mathf.Min(across - strip, strip + 1 - across) * width;
-			var along = Mathf.Repeat(shifted, blockLength);
+			float along = Mathf.Repeat(shifted, blockLength);
 			edge = Mathf.Min(along, blockLength - along);
 			unchecked
 			{
-				var hash = (uint)(block * 73856093) ^ (uint)(strip * 19349663) ^ (a > 0 ? 83492791u : 0u);
+				uint hash = (uint)(block * 73856093) ^ (uint)(strip * 19349663) ^ (a > 0 ? 83492791u : 0u);
 				hash ^= hash >> 13;
 				hash *= 0x5bd1e995;
 				hash ^= hash >> 15;
@@ -259,15 +298,15 @@ namespace FairWeather.Generation
 
 		public override void Run(GenContext context, GenScope scope)
 		{
-			var land = LandUseNode.Load() ?? throw new InvalidOperationException("Run Macro.LandUse first");
-			var shape = new TerrainShape(context, land);
-			var grid = context.Store.Grid("height");
-			foreach (var chunk in scope.Each())
+			LandUse land = LandUseNode.Load() ?? throw new InvalidOperationException("Run Macro.LandUse first");
+			TerrainShape shape = new TerrainShape(context, land);
+			RingGrid grid = context.Store.Grid("height");
+			foreach (int chunk in scope.Each())
 			{
-				for (var i = 0; i < RingGrid.VertsAlong; i++)
+				for (int i = 0; i < RingGrid.VertsAlong; i++)
 				{
-					var s = RingGrid.S(chunk, i);
-					for (var j = 0; j < RingGrid.VertsAcross; j++)
+					float s = RingGrid.S(chunk, i);
+					for (int j = 0; j < RingGrid.VertsAcross; j++)
 					{
 						grid.Set(chunk, i, j, shape.Height(s, RingGrid.A(j)));
 					}
@@ -289,23 +328,23 @@ namespace FairWeather.Generation
 
 		public override void Run(GenContext context, GenScope scope)
 		{
-			var height = context.Store.Grid("height");
-			var slope = context.Store.Grid("slope");
-			var water = context.Store.Grid("water");
-			var land = LandUseNode.Load();
-			var cells = context.Store.Grid(LandUseNode.CellGrid);
-			var use = context.Store.Grid("use");
-			foreach (var chunk in scope.Each())
+			RingGrid height = context.Store.Grid("height");
+			RingGrid slope = context.Store.Grid("slope");
+			RingGrid water = context.Store.Grid("water");
+			LandUse land = LandUseNode.Load();
+			RingGrid cells = context.Store.Grid(LandUseNode.CellGrid);
+			RingGrid use = context.Store.Grid("use");
+			foreach (int chunk in scope.Each())
 			{
-				for (var i = 0; i < RingGrid.VertsAlong; i++)
+				for (int i = 0; i < RingGrid.VertsAlong; i++)
 				{
-					var s = RingGrid.S(chunk, i);
-					for (var j = 0; j < RingGrid.VertsAcross; j++)
+					float s = RingGrid.S(chunk, i);
+					for (int j = 0; j < RingGrid.VertsAcross; j++)
 					{
-						var a = RingGrid.A(j);
-						var h = height.Get(chunk, i, j);
-						var dS = (height.Sample(s + 1, a) - height.Sample(s - 1, a)) / 2;
-						var dA = (height.Sample(s, a + 1) - height.Sample(s, a - 1)) / 2;
+						float a = RingGrid.A(j);
+						float h = height.Get(chunk, i, j);
+						float dS = (height.Sample(s + 1, a) - height.Sample(s - 1, a)) / 2;
+						float dA = (height.Sample(s, a + 1) - height.Sample(s, a - 1)) / 2;
 						slope.Set(chunk, i, j, Mathf.Atan(Mathf.Sqrt(dS * dS + dA * dA)) * Mathf.Rad2Deg);
 						water.Set(chunk, i, j, Mathf.Max(0, RingSpace.WaterLevel - h));
 						use.Set(chunk, i, j, (float)land.cells[(int)cells.Get(chunk, i, j)].use);
@@ -324,6 +363,10 @@ namespace FairWeather.Generation
 	/// height and colour grids when the scene loads (FairWeatherTerrain); this node rebuilds the chunks it changed.
 	public class TerrainSurfaceNode : GenNode
 	{
+		private static readonly int PathBrownId = Shader.PropertyToID("_PathBrown");
+		private static readonly int PathGreyId = Shader.PropertyToID("_PathGrey");
+		private static readonly int SoilId = Shader.PropertyToID("_Soil");
+
 		public const string PrefabPath = "Assets/Prefabs/Fair Weather.prefab";
 		private const string MaterialPath = GenStore.ConfigRoot + "/Terrain.mat";
 		private const int Layer = 10;
@@ -338,37 +381,49 @@ namespace FairWeather.Generation
 
 		public override void Run(GenContext context, GenScope scope)
 		{
-			var height = context.Store.Grid("height");
-			var slope = context.Store.Grid("slope");
-			var colour = context.Store.Grid("colour");
+			RingGrid height = context.Store.Grid("height");
+			RingGrid slope = context.Store.Grid("slope");
+			RingGrid colour = context.Store.Grid("colour");
 			// What the painted ground is, for the shader's texturing: path weight, crop weight, crop index (bytes)
-			var ground = context.Store.Grid("ground");
-			var use = context.Store.Grid("use");
-			var paving = context.Store.Grid(NetworkNode.PavingGrid);
-			var plots = context.Store.Grid(ParcelNode.PlotGrid);
-			var plazas = ParcelNode.Load()?.parcels.Where(p => p.kind is Parcels.Kind.StationSquare or Parcels.Kind.NeedleTower).ToList()
-			             ?? new List<Parcels.Parcel>();
-			var surface = context.Settings.surface;
-			foreach (var chunk in scope.Each())
+			RingGrid ground = context.Store.Grid("ground");
+			RingGrid use = context.Store.Grid("use");
+			RingGrid paving = context.Store.Grid(NetworkNode.PavingGrid);
+			RingGrid plots = context.Store.Grid(ParcelNode.PlotGrid);
+			List<Parcels.Parcel> plazas = ParcelNode.Load()?.parcels.Where(p => p.kind is Parcels.Kind.StationSquare or Parcels.Kind.NeedleTower).ToList()
+			                              ?? new List<Parcels.Parcel>();
+			GenerationSettings.SurfaceSettings surface = context.Settings.surface;
+			foreach (int chunk in scope.Each())
 			{
-				for (var i = 0; i < RingGrid.VertsAlong; i++)
+				for (int i = 0; i < RingGrid.VertsAlong; i++)
 				{
-					var s = RingGrid.S(chunk, i);
-					for (var j = 0; j < RingGrid.VertsAcross; j++)
+					float s = RingGrid.S(chunk, i);
+					for (int j = 0; j < RingGrid.VertsAcross; j++)
 					{
-						var c = Colour(surface, s, RingGrid.A(j), height.Get(chunk, i, j), slope.Get(chunk, i, j), (LandUse.Use)use.Get(chunk, i, j),
-							out var planted, out var crop);
-						var way = (int)paving.Get(chunk, i, j) - 1;
-						var plot = (int)plots.Get(chunk, i, j) - 1;
-						if (plot >= 0) c = Plot(surface, (Parcels.Kind)plot, c);
-						if (plot is (int)Parcels.Kind.StationSquare or (int)Parcels.Kind.NeedleTower) c = Plaza(surface, plazas, s, RingGrid.A(j), c);
-						if (way >= 0) c = Paving(surface, (Networks.Kind)way, c);
+						Color c = Colour(surface, s, RingGrid.A(j), height.Get(chunk, i, j), slope.Get(chunk, i, j), (LandUse.Use)use.Get(chunk, i, j),
+							out float planted, out int crop);
+						int way = (int)paving.Get(chunk, i, j) - 1;
+						int plot = (int)plots.Get(chunk, i, j) - 1;
+						if (plot >= 0)
+						{
+							c = Plot(surface, (Parcels.Kind)plot, c);
+						}
+						if (plot is (int)Parcels.Kind.StationSquare or (int)Parcels.Kind.NeedleTower)
+						{
+							c = Plaza(surface, plazas, s, RingGrid.A(j), c);
+						}
+						if (way >= 0)
+						{
+							c = Paving(surface, (Networks.Kind)way, c);
+						}
 						colour.Set(chunk, i, j, RingGrid.PackColour(c));
 
 						// Paths and tracks dappled fully; the stone walkways and streets lightly, so they stay pale
-						var path = way < 0 ? 0f
+						float path = way < 0 ? 0f
 							: (Networks.Kind)way is Networks.Kind.Walkway or Networks.Kind.MainStreet or Networks.Kind.Street or Networks.Kind.Close ? 0.8f : 1f;
-						if (way >= 0 || plot >= 0 && c.a < 0.5f) planted = 0;
+						if (way >= 0 || plot >= 0 && c.a < 0.5f)
+						{
+							planted = 0;
+						}
 						ground.Set(chunk, i, j, RingGrid.PackColour(new Color32((byte)(path * 255), (byte)(planted * 255), (byte)crop, 0)));
 					}
 				}
@@ -377,7 +432,7 @@ namespace FairWeather.Generation
 			context.Store.SaveGrid("colour");
 			context.Store.SaveGrid("ground");
 			EnsureTerrainObject(surface);
-			foreach (var terrain in UnityEngine.Object.FindObjectsByType<FairWeatherTerrain>(FindObjectsSortMode.None))
+			foreach (FairWeatherTerrain terrain in UnityEngine.Object.FindObjectsByType<FairWeatherTerrain>(FindObjectsSortMode.None))
 			{
 				terrain.Rebuild(scope.Everything ? null : scope.Each());
 			}
@@ -394,16 +449,19 @@ namespace FairWeather.Generation
 		/// A plaza's pattern: round its middle a ring of lawn, cut by four paths to the centre
 		private static Color Plaza(GenerationSettings.SurfaceSettings surface, List<Parcels.Parcel> plazas, float s, float a, Color paved)
 		{
-			foreach (var p in plazas)
+			foreach (Parcels.Parcel p in plazas)
 			{
-				if (!p.Contains(s, a)) continue;
-				var d = new Vector2(RingSpace.Delta(p.s, s), a - p.a);
-				var x = Vector2.Dot(d, p.Along);
-				var y = Vector2.Dot(d, p.Front);
-				var r = Mathf.Sqrt(x * x + y * y);
-				var inner = Mathf.Min(p.halfLength, p.halfDepth) * 0.35f;
-				var outer = Mathf.Min(p.halfLength, p.halfDepth) * 0.8f;
-				var path = Mathf.Min(Mathf.Abs(x), Mathf.Abs(y)) < 2.2f;
+				if (!p.Contains(s, a))
+				{
+					continue;
+				}
+				Vector2 d = new Vector2(RingSpace.Delta(p.s, s), a - p.a);
+				float x = Vector2.Dot(d, p.Along);
+				float y = Vector2.Dot(d, p.Front);
+				float r = Mathf.Sqrt(x * x + y * y);
+				float inner = Mathf.Min(p.halfLength, p.halfDepth) * 0.35f;
+				float outer = Mathf.Min(p.halfLength, p.halfDepth) * 0.8f;
+				bool path = Mathf.Min(Mathf.Abs(x), Mathf.Abs(y)) < 2.2f;
 				return r > inner && r < outer && !path ? Natural(surface.lawn, 1) : paved;
 			}
 
@@ -435,12 +493,18 @@ namespace FairWeather.Generation
 		{
 			planted = 0;
 			cropIndex = 0;
-			var abs = Mathf.Abs(a);
-			if (abs < RingSpace.CanalHalfWidth) return Natural(surface.canalBed, 0);
-			if (abs <= RingSpace.PathOuter) return Natural(surface.path, 0);
-			var natural = 1f;
+			float abs = Mathf.Abs(a);
+			if (abs < RingSpace.CanalHalfWidth)
+			{
+				return Natural(surface.canalBed, 0);
+			}
+			if (abs <= RingSpace.PathOuter)
+			{
+				return Natural(surface.path, 0);
+			}
+			float natural = 1f;
 
-			var c = use switch
+			Color c = use switch
 			{
 				LandUse.Use.Parkland or LandUse.Use.Rural => surface.meadow,
 				LandUse.Use.City or LandUse.Use.Suburb => surface.lawn,
@@ -448,11 +512,11 @@ namespace FairWeather.Generation
 			};
 
 			// Farmland: strips of crops in hedged blocks (orchards stand on grass)
-			var crops = Mathf.Min(surface.cropKinds.Count, 8);
+			int crops = Mathf.Min(surface.cropKinds.Count, 8);
 			if (use == LandUse.Use.Farmland && !Farm.Orchard(s, a) && crops > 0 && abs > RingSpace.PathOuter + 6)
 			{
-				cropIndex = Farm.Crop(s, a, crops, out var edge, out var stripEdge);
-				var crop = surface.cropKinds[cropIndex].leaf;
+				cropIndex = Farm.Crop(s, a, crops, out float edge, out float stripEdge);
+				Color crop = surface.cropKinds[cropIndex].leaf;
 				// Grass at the blocks' ends (the hedgerows) and a verge between the strips
 				planted = Mathf.InverseLerp(1.5f, 3.5f, edge) * Mathf.InverseLerp(1.2f, 3.0f, stripEdge);
 				c = Color.Lerp(surface.grass, crop, planted);
@@ -460,10 +524,13 @@ namespace FairWeather.Generation
 			}
 
 			c = Color.Lerp(c, surface.darkGrass, Mathf.InverseLerp(160, 185, abs));
-			if (h < RingSpace.WaterLevel + 2.5f) c = Color.Lerp(c, surface.wetland, Mathf.InverseLerp(RingSpace.WaterLevel + 2.5f, RingSpace.WaterLevel + 1.0f, h) * 0.8f);
+			if (h < RingSpace.WaterLevel + 2.5f)
+			{
+				c = Color.Lerp(c, surface.wetland, Mathf.InverseLerp(RingSpace.WaterLevel + 2.5f, RingSpace.WaterLevel + 1.0f, h) * 0.8f);
+			}
 			c = Color.Lerp(c, surface.shore, 1 - Mathf.InverseLerp(RingSpace.WaterLevel - 0.2f, RingSpace.WaterLevel + 0.9f, h));
 			c = Color.Lerp(c, surface.rock, Mathf.InverseLerp(surface.rockFrom, surface.rockFull, slope));
-			var n = Mathf.PerlinNoise(s / 9 + 300, a / 9 + 300) * 2 - 1;
+			float n = Mathf.PerlinNoise(s / 9 + 300, a / 9 + 300) * 2 - 1;
 			c *= 1 + surface.variation * n;
 			return Natural(c, natural);
 		}
@@ -471,10 +538,10 @@ namespace FairWeather.Generation
 		/// The Terrain object in the Fair Weather prefab, pointing at the grids (set up once)
 		private static void EnsureTerrainObject(GenerationSettings.SurfaceSettings surface)
 		{
-			var groundAsset = AssetDatabase.LoadAssetAtPath<TextAsset>(GenStore.Root + "/ground.bytes");
-			var heightAsset = AssetDatabase.LoadAssetAtPath<TextAsset>(GenStore.Root + "/height.bytes");
-			var colourAsset = AssetDatabase.LoadAssetAtPath<TextAsset>(GenStore.Root + "/colour.bytes");
-			var material = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
+			TextAsset groundAsset = AssetDatabase.LoadAssetAtPath<TextAsset>(GenStore.Root + "/ground.bytes");
+			TextAsset heightAsset = AssetDatabase.LoadAssetAtPath<TextAsset>(GenStore.Root + "/height.bytes");
+			TextAsset colourAsset = AssetDatabase.LoadAssetAtPath<TextAsset>(GenStore.Root + "/colour.bytes");
+			Material material = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
 			if (!material)
 			{
 				material = new Material(Shader.Find("FairWeather/Terrain"));
@@ -482,33 +549,36 @@ namespace FairWeather.Generation
 			}
 
 			// The crops and the paths' dappling, for the shader
-			for (var k = 0; k < 8; k++)
+			for (int k = 0; k < 8; k++)
 			{
-				var crop = surface.cropKinds.Count > 0 ? surface.cropKinds[Mathf.Min(k, surface.cropKinds.Count - 1)] : new GenerationSettings.CropKind();
+				GenerationSettings.CropKind crop = surface.cropKinds.Count > 0 ? surface.cropKinds[Mathf.Min(k, surface.cropKinds.Count - 1)] : new GenerationSettings.CropKind();
 				material.SetColor("_CropLeaf" + k, crop.leaf);
 				material.SetColor("_CropFruit" + k, crop.fruit);
 				material.SetVector("_CropRows" + k, new Vector4(crop.rowSpacing, crop.cover, crop.fruitAmount, 0));
 			}
 
-			material.SetColor("_Soil", surface.soil);
-			material.SetColor("_PathGrey", surface.pathGrey);
-			material.SetColor("_PathBrown", surface.pathBrown);
+			material.SetColor(SoilId, surface.soil);
+			material.SetColor(PathGreyId, surface.pathGrey);
+			material.SetColor(PathBrownId, surface.pathBrown);
 			EditorUtility.SetDirty(material);
 
-			var root = PrefabUtility.LoadPrefabContents(PrefabPath);
+			GameObject root = PrefabUtility.LoadPrefabContents(PrefabPath);
 			try
 			{
-				var terrainObject = root.transform.Find("Terrain");
+				Transform terrainObject = root.transform.Find("Terrain");
 				if (!terrainObject)
 				{
 					terrainObject = new GameObject("Terrain") { layer = Layer }.transform;
 					terrainObject.SetParent(root.transform, false);
 				}
 
-				var terrain = terrainObject.GetComponent<FairWeatherTerrain>() ?? terrainObject.gameObject.AddComponent<FairWeatherTerrain>();
-				var palette = AssetDatabase.LoadAssetAtPath<EarthShading>(PalettePath);
+				FairWeatherTerrain terrain = terrainObject.GetComponent<FairWeatherTerrain>() ?? terrainObject.gameObject.AddComponent<FairWeatherTerrain>();
+				EarthShading palette = AssetDatabase.LoadAssetAtPath<EarthShading>(PalettePath);
 				if (terrain.heightGrid == heightAsset && terrain.colourGrid == colourAsset && terrain.groundGrid == groundAsset &&
-				    terrain.material == material && terrain.palette == palette) return;
+				    terrain.material == material && terrain.palette == palette)
+				{
+					return;
+				}
 				terrain.groundGrid = groundAsset;
 				terrain.palette = palette;
 				terrain.heightGrid = heightAsset;

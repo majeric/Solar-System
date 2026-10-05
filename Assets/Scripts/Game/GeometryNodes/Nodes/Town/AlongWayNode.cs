@@ -25,7 +25,7 @@ namespace Heliopause.GeometryNodes
 			InFloat("Height", 8);
 			InFloat("Spacing", 22);
 			InFloat("Offset", 0.8f);
-			InInt("Skip Every", 0);
+			InInt("Skip Every");
 			InFloat("Clearance", 2);
 			InInt("Layer Mask", -1);
 			OutGeometry("Points");
@@ -35,53 +35,62 @@ namespace Heliopause.GeometryNodes
 
 		public override void Run(NodeContext ctx)
 		{
-			var raised = ctx.Setting("Mode") == "Raised";
-			var sides = ctx.Setting("Sides");
-			var height = ctx.Float("Height");
-			var spacing = Mathf.Max(0.25f, ctx.Float("Spacing"));
-			var offset = ctx.Float("Offset");
-			var skip = ctx.Int("Skip Every");
-			var clearance = ctx.Float("Clearance");
-			var clear = ctx.GeometryRead("Keep Clear").Curves;
-			var ground = new WayNode.GroundSampler(ctx);
-			var points = new PointCloud();
-			var rotations = new List<Vector3>();
-			var sideList = new List<int>();
-			var indices = new List<int>();
-			var curves = ctx.GeometryRead("Curve").Curves;
+			bool raised = ctx.Setting("Mode") == "Raised";
+			string sides = ctx.Setting("Sides");
+			float height = ctx.Float("Height");
+			float spacing = Mathf.Max(0.25f, ctx.Float("Spacing"));
+			float offset = ctx.Float("Offset");
+			int skip = ctx.Int("Skip Every");
+			float clearance = ctx.Float("Clearance");
+			CurveData clear = ctx.GeometryRead("Keep Clear").Curves;
+			WayNode.GroundSampler ground = new WayNode.GroundSampler(ctx);
+			PointCloud points = new PointCloud();
+			List<Vector3> rotations = new List<Vector3>();
+			List<int> sideList = new List<int>();
+			List<int> indices = new List<int>();
+			CurveData curves = ctx.GeometryRead("Curve").Curves;
 			// Each way's own width (a way network's, WayNode.WidthAttribute), else Width
-			var widths = WayNode.Widths(curves, ctx.Float("Width"));
-			for (var s = 0; curves != null && s < curves.SplineCount; s++)
+			float[] widths = WayNode.Widths(curves, ctx.Float("Width"));
+			for (int s = 0; curves != null && s < curves.SplineCount; s++)
 			{
-				var n = curves.SplineSize[s];
-				var count = curves.Cyclic[s] ? n : n - 1;
-				var across = widths[s] / 2 + offset;
-				var travelled = spacing / 2;
-				var k = 0;
-				for (var i = 0; i < count; i++)
+				int n = curves.SplineSize[s];
+				int count = curves.Cyclic[s] ? n : n - 1;
+				float across = widths[s] / 2 + offset;
+				float travelled = spacing / 2;
+				int k = 0;
+				for (int i = 0; i < count; i++)
 				{
-					var a = curves.Point(s, i);
-					var b = curves.Point(s, (i + 1) % n);
-					var seg = new Vector2(b.x - a.x, b.z - a.z);
-					var length = seg.magnitude;
-					if (length < 1e-5f) continue;
-					var dir = seg / length;
-					var left = new Vector2(-dir.y, dir.x);
+					Vector3 a = curves.Point(s, i);
+					Vector3 b = curves.Point(s, (i + 1) % n);
+					Vector2 seg = new Vector2(b.x - a.x, b.z - a.z);
+					float length = seg.magnitude;
+					if (length < 1e-5f)
+					{
+						continue;
+					}
+					Vector2 dir = seg / length;
+					Vector2 left = new Vector2(-dir.y, dir.x);
 					while (travelled < length)
 					{
-						var at = Vector3.Lerp(a, b, travelled / length);
+						Vector3 at = Vector3.Lerp(a, b, travelled / length);
 						if (skip <= 0 || k % skip != skip - 1)
 						{
-							foreach (var side in Sides(sides, k))
+							foreach (int side in Sides(sides, k))
 							{
-								var p = new Vector2(at.x, at.z) - left * side * across;
-								if (clear != null && clearance > 0 && WayNode.EdgeDistance(clear, p) < clearance) continue;
+								Vector2 p = new Vector2(at.x, at.z) - left * side * across;
+								if (clear != null && clearance > 0 && WayNode.EdgeDistance(clear, p) < clearance)
+								{
+									continue;
+								}
 								// Nor where another of these ways crosses or joins (a hedge across a side path)
-								if (clearance > 0 && curves.SplineCount > 1 && WayNode.EdgeDistance(curves, p, ctx.Float("Width"), s) < clearance) continue;
-								var y = raised ? at.y + height : ground.Height(p, at.y);
+								if (clearance > 0 && curves.SplineCount > 1 && WayNode.EdgeDistance(curves, p, ctx.Float("Width"), s) < clearance)
+								{
+									continue;
+								}
+								float y = raised ? at.y + height : ground.Height(p, at.y);
 								points.Add(new Vector3(p.x, y, p.y));
 								// Facing the way: from the point back towards the curve
-								var facing = left * side;
+								Vector2 facing = left * side;
 								rotations.Add(new Vector3(0, Mathf.Atan2(facing.x, facing.y) * Mathf.Rad2Deg, 0));
 								sideList.Add(side);
 								indices.Add(k);
@@ -96,8 +105,11 @@ namespace Heliopause.GeometryNodes
 				}
 			}
 
-			var normals = new Vector3[points.Count];
-			for (var i = 0; i < normals.Length; i++) normals[i] = Vector3.up;
+			Vector3[] normals = new Vector3[points.Count];
+			for (int i = 0; i < normals.Length; i++)
+			{
+				normals[i] = Vector3.up;
+			}
 			points.Attrs.Set("rotation", rotations.ToArray());
 			points.Attrs.Set("normal", normals);
 			points.Attrs.Set("side", sideList.ToArray());

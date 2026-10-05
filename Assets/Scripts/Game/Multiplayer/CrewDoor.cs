@@ -28,7 +28,10 @@ public class CrewDoor : MonoBehaviour
 	public static void Install(Lobby lobby, NetworkManager network)
 	{
 		var door = lobby.GetComponent<CrewDoor>();
-		if (!door) door = lobby.gameObject.AddComponent<CrewDoor>();
+		if (!door)
+		{
+			door = lobby.gameObject.AddComponent<CrewDoor>();
+		}
 		door._lobby = lobby;
 		door._network = network;
 		network.ServerManager.RegisterBroadcast<ShipDoorState>(door.Relay);
@@ -39,9 +42,18 @@ public class CrewDoor : MonoBehaviour
 
 	private void Receive(ShipDoorState state, Channel channel)
 	{
-		if (!FindShip()) return;
-		if (_ship.HatchOpen != state.Open) _ship.ToggleHatch();
-		if (_ladder && _ladder.Wanted != state.LadderWanted) _ladder.Toggle();
+		if (!FindShip())
+		{
+			return;
+		}
+		if (_ship.HatchOpen != state.Open)
+		{
+			_ship.ToggleHatch();
+		}
+		if (_ladder && _ladder.Wanted != state.LadderWanted)
+		{
+			_ladder.Toggle();
+		}
 		_knownOpen = state.Open;
 		_knownLadder = state.LadderWanted;
 	}
@@ -56,11 +68,17 @@ public class CrewDoor : MonoBehaviour
 			return;
 		}
 
-		if (!FindShip()) return;
+		if (!FindShip())
+		{
+			return;
+		}
 		var open = _ship.HatchOpen;
 		var ladder = _ladder && _ladder.Wanted;
 		var flyer = _lobby.Players.Count > 0 && FlyerId() == _lobby.MyConnection;
-		if (open == _knownOpen && ladder == _knownLadder && (_sentFirst || !flyer)) return;
+		if (open == _knownOpen && ladder == _knownLadder && (_sentFirst || !flyer))
+		{
+			return;
+		}
 		_sentFirst = true;
 		_knownOpen = open;
 		_knownLadder = ladder;
@@ -73,8 +91,14 @@ public class CrewDoor : MonoBehaviour
 		var host = -1;
 		foreach (var p in _lobby.Players)
 		{
-			if (p.Role == 0) return p.Id;
-			if (p.Host) host = p.Id;
+			if (p.Role == 0)
+			{
+				return p.Id;
+			}
+			if (p.Host)
+			{
+				host = p.Id;
+			}
 		}
 
 		return host;
@@ -82,11 +106,20 @@ public class CrewDoor : MonoBehaviour
 
 	private bool FindShip()
 	{
-		if (_ship) return true;
-		if (Time.unscaledTime < _nextLook) return false;
+		if (_ship)
+		{
+			return true;
+		}
+		if (Time.unscaledTime < _nextLook)
+		{
+			return false;
+		}
 		_nextLook = Time.unscaledTime + 1;
 		_ship = FindFirstObjectByType<Ship>();
-		if (!_ship) return false;
+		if (!_ship)
+		{
+			return false;
+		}
 		_ladder = _ship.GetComponentInChildren<Ladder>(true);
 		_knownOpen = _ship.HatchOpen;
 		_knownLadder = _ladder && _ladder.Wanted;

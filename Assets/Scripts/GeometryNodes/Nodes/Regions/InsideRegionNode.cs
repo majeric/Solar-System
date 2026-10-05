@@ -46,7 +46,10 @@ namespace GeometryNodes
 			{
 				var ids = Find(c);
 				var r = new bool[ids.Length];
-				for (var i = 0; i < r.Length; i++) r[i] = ids[i] >= 0;
+				for (var i = 0; i < r.Length; i++)
+				{
+					r[i] = ids[i] >= 0;
+				}
 				return r;
 			}));
 		}

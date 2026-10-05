@@ -37,20 +37,24 @@ namespace GeometryNodes
 			var m = new MeshData();
 			var heights = new float[nx * ny];
 			for (var j = 0; j < ny; j++)
-			for (var i = 0; i < nx; i++)
+			{
+				for (var i = 0; i < nx; i++)
 			{
 				var x = (i / (float)(nx - 1) - 0.5f) * sx;
 				var z = (j / (float)(ny - 1) - 0.5f) * sy;
 				var h = Noise.Fractal(new Vector3(x, 0, z) * scale + shift, detail, roughness);
 				heights[m.AddPoint(new Vector3(x, h * height, z))] = h;
 			}
+			}
 
 			// Faces wound so their normals point up (the first edges' cross product points out)
 			for (var j = 0; j + 1 < ny; j++)
-			for (var i = 0; i + 1 < nx; i++)
+			{
+				for (var i = 0; i + 1 < nx; i++)
 			{
 				var a = j * nx + i;
 				m.AddFace(a, a + nx, a + nx + 1, a + 1);
+			}
 			}
 
 			m.PointAttrs.Set("height", heights);

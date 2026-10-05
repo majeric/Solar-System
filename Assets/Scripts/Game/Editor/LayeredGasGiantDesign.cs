@@ -66,14 +66,14 @@ public static class LayeredGasGiantDesign
 	[MenuItem("Tools/Apply Layered Gas Giant Design")]
 	public static void ApplyToAll()
 	{
-		var report = "";
-		foreach (var guid in AssetDatabase.FindAssets("t:CelestialBodySettings"))
+		string report = "";
+		foreach (string guid in AssetDatabase.FindAssets("t:CelestialBodySettings"))
 		{
-			var path = AssetDatabase.GUIDToAssetPath(guid);
-			var body = AssetDatabase.LoadAssetAtPath<CelestialBodySettings>(path);
+			string path = AssetDatabase.GUIDToAssetPath(guid);
+			CelestialBodySettings body = AssetDatabase.LoadAssetAtPath<CelestialBodySettings>(path);
 			if (body && body.shading is GasGiantShading)
 			{
-				var name = System.IO.Path.GetFileNameWithoutExtension(path);
+				string name = System.IO.Path.GetFileNameWithoutExtension(path);
 				if (Apply(body, System.IO.Path.GetDirectoryName(path).Replace('\\', '/'), name))
 				{
 					report += name + " ";
@@ -94,13 +94,13 @@ public static class LayeredGasGiantDesign
 			return false;
 		}
 
-		var isJupiter = name == "Jupiter";
+		bool isJupiter = name == "Jupiter";
 		if (!isJupiter && !Styles.ContainsKey(name))
 		{
 			return false;
 		}
 
-		var gas = shading.gasSettings;
+		GasGiantSettings gas = shading.gasSettings;
 		gas.renderEnvelope = false;
 		gas.useFlowBake = true;
 		gas.flowCompute = AssetDatabase.LoadAssetAtPath<ComputeShader>(FlowCompute);
@@ -113,20 +113,20 @@ public static class LayeredGasGiantDesign
 		}
 		else
 		{
-			var style = Styles[name];
-			var upper = CopyLayer(UpperTemplate, $"{folder}/{name} Upper Clouds.asset");
-			var lower = CopyLayer(LowerTemplate, $"{folder}/{name} Lower Clouds.asset");
+			Style style = Styles[name];
+			CloudSettings upper = CopyLayer(UpperTemplate, $"{folder}/{name} Upper Clouds.asset");
+			CloudSettings lower = CopyLayer(LowerTemplate, $"{folder}/{name} Lower Clouds.asset");
 			Colour(upper, style.upper, 0);
 			Colour(lower, style.lower, 137);
 			shading.cloudSettings = upper;
 			shading.extraCloudLayers = new[] { lower };
 
 			// The core: Jupiter's murky, shine-free liquid in this planet's colours
-			var template = AssetDatabase.LoadAssetAtPath<CelestialBodySettings>("Assets/Celestial Body/Real Solar System/Jupiter/Jupiter.asset");
-			var liquid = shading.oceanSettings;
+			CelestialBodySettings template = AssetDatabase.LoadAssetAtPath<CelestialBodySettings>("Assets/Celestial Body/Real Solar System/Jupiter/Jupiter.asset");
+			OceanSettings liquid = shading.oceanSettings;
 			if (liquid && template && template.shading.oceanSettings)
 			{
-				var source = template.shading.oceanSettings;
+				OceanSettings source = template.shading.oceanSettings;
 				liquid.waveStrength = 0;
 				liquid.specularCol = Color.black;
 				liquid.smoothness = 0;
@@ -160,7 +160,7 @@ public static class LayeredGasGiantDesign
 
 		// Liquid core at 0.8 R (the liquid lies between the core mesh and the body radius), and no atmosphere shell:
 		// the layers' haze does the scattering
-		var coreHeight = body.shape is GasGiantShape shape ? shape.coreHeight : 0.5f;
+		float coreHeight = body.shape is GasGiantShape shape ? shape.coreHeight : 0.5f;
 		shading.oceanLevel = Mathf.InverseLerp(coreHeight, 1, 0.8f);
 		shading.hasAtmosphere = false;
 
@@ -171,8 +171,8 @@ public static class LayeredGasGiantDesign
 
 	private static CloudSettings CopyLayer(string templatePath, string path)
 	{
-		var template = AssetDatabase.LoadAssetAtPath<CloudSettings>(templatePath);
-		var layer = AssetDatabase.LoadAssetAtPath<CloudSettings>(path);
+		CloudSettings template = AssetDatabase.LoadAssetAtPath<CloudSettings>(templatePath);
+		CloudSettings layer = AssetDatabase.LoadAssetAtPath<CloudSettings>(path);
 		if (!layer)
 		{
 			layer = Object.Instantiate(template);

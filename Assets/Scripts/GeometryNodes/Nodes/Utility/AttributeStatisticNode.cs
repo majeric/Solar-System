@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 
 namespace GeometryNodes
@@ -32,14 +31,20 @@ namespace GeometryNodes
 			var n = 0;
 			for (var i = 0; i < v.Length; i++)
 			{
-				if (!sel[i]) continue;
+				if (!sel[i])
+				{
+					continue;
+				}
 				min = Mathf.Min(min, v[i]);
 				max = Mathf.Max(max, v[i]);
 				sum += v[i];
 				n++;
 			}
 
-			if (n == 0) min = max = 0;
+			if (n == 0)
+			{
+				min = max = 0;
+			}
 			ctx.Set("Mean", n > 0 ? sum / n : 0);
 			ctx.Set("Min", min);
 			ctx.Set("Max", max);

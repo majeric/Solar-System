@@ -1,5 +1,3 @@
-using UnityEngine;
-
 namespace GeometryNodes
 {
 	/// The index of the target's nearest point or face to each element being evaluated, for Sample Index to read
@@ -27,14 +25,23 @@ namespace GeometryNodes
 				if (tree == null)
 				{
 					var p = new ProximityPrimitives();
-					if (faces && target.Mesh != null) p.AddFaces(target.Mesh);
-					else if (!faces) p.AddPoints(target.Positions(Domain.Point));
+					if (faces && target.Mesh != null)
+					{
+						p.AddFaces(target.Mesh);
+					}
+					else if (!faces)
+					{
+						p.AddPoints(target.Positions(Domain.Point));
+					}
 					tree = new ProximityTree(p);
 				}
 
 				var o = WorldFields.Positions(c, src, srcConnected);
 				var r = new int[c.Count];
-				for (var i = 0; i < r.Length; i++) r[i] = tree.Nearest(o[i], out var hit) ? hit.Owner : 0;
+				for (var i = 0; i < r.Length; i++)
+				{
+					r[i] = tree.Nearest(o[i], out var hit) ? hit.Owner : 0;
+				}
 				return r;
 			});
 			ctx.Set("Index", Field.Of(c => memo.Get(c)));

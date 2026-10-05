@@ -12,11 +12,17 @@ namespace GeometryNodes
 		{
 			var r = new Vector3[c.Count];
 			var cv = c.Geometry?.Curves;
-			if (cv == null || c.Domain != Domain.Point || cv.PointCount != c.Count) return r;
+			if (cv == null || c.Domain != Domain.Point || cv.PointCount != c.Count)
+			{
+				return r;
+			}
 			for (var s = 0; s < cv.SplineCount; s++)
 			{
 				var frames = MeshOps.CurveFrames(cv, s);
-				for (var i = 0; i < frames.Length; i++) r[cv.SplineStart[s] + i] = frames[i].Tangent;
+				for (var i = 0; i < frames.Length; i++)
+				{
+					r[cv.SplineStart[s] + i] = frames[i].Tangent;
+				}
 			}
 
 			return r;

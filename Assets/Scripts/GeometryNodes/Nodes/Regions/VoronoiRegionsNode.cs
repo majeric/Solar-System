@@ -14,7 +14,7 @@ namespace GeometryNodes
 			InGeometry("Points");
 			InVector("Boundary Size", new Vector3(20, 0, 20));
 			InGeometry("Boundary");
-			InFloat("Gap", 0);
+			InFloat("Gap");
 			OutGeometry("Regions");
 		}
 
@@ -59,9 +59,15 @@ namespace GeometryNodes
 				foreach (var name in new List<string>(attrs.Names))
 				{
 					var a = attrs.Get(name);
-					if (a.Count != seeds.Length) continue;
+					if (a.Count != seeds.Length)
+					{
+						continue;
+					}
 					var f = Attribute.Blank(a.Kind, m.FaceCount);
-					for (var i = 0; i < seedOfFace.Count; i++) f.Data.SetValue(a.Data.GetValue(seedOfFace[i]), i);
+					for (var i = 0; i < seedOfFace.Count; i++)
+					{
+						f.Data.SetValue(a.Data.GetValue(seedOfFace[i]), i);
+					}
 					m.FaceAttrs.Set(name, f);
 				}
 			}
@@ -78,7 +84,10 @@ namespace GeometryNodes
 			var m = new MeshData();
 			seedOfFace = new List<int>();
 			var n = seeds3.Count;
-			if (n == 0) return m;
+			if (n == 0)
+			{
+				return m;
+			}
 			var s = new Vector2[n];
 			var min = new Vector2(float.MaxValue, float.MaxValue);
 			var max = new Vector2(float.MinValue, float.MinValue);
@@ -96,7 +105,10 @@ namespace GeometryNodes
 			var buckets = new List<int>[nx * nz];
 			int Cx(float x) => Mathf.Clamp(Mathf.FloorToInt((x - min.x) / cell), 0, nx - 1);
 			int Cz(float z) => Mathf.Clamp(Mathf.FloorToInt((z - min.y) / cell), 0, nz - 1);
-			for (var i = 0; i < n; i++) (buckets[Cz(s[i].y) * nx + Cx(s[i].x)] ??= new List<int>()).Add(i);
+			for (var i = 0; i < n; i++)
+			{
+				(buckets[Cz(s[i].y) * nx + Cx(s[i].x)] ??= new List<int>()).Add(i);
+			}
 
 			for (var i = 0; i < n; i++)
 			{
@@ -106,40 +118,75 @@ namespace GeometryNodes
 				var cz = Cz(s[i].y);
 				for (var r = 0; r <= Mathf.Max(nx, nz) && poly.Count >= 3; r++)
 				{
-					if (r > 0 && (r - 1) * cell > 2 * reach) break;
-					for (var dz = -r; dz <= r && poly.Count >= 3; dz++)
-					for (var dx = -r; dx <= r && poly.Count >= 3; dx++)
+					if (r > 0 && (r - 1) * cell > 2 * reach)
 					{
-						if (Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dz)) != r) continue;
+						break;
+					}
+					for (var dz = -r; dz <= r && poly.Count >= 3; dz++)
+					{
+						for (var dx = -r; dx <= r && poly.Count >= 3; dx++)
+					{
+						if (Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dz)) != r)
+						{
+							continue;
+						}
 						var x = cx + dx;
 						var z = cz + dz;
-						if (x < 0 || z < 0 || x >= nx || z >= nz) continue;
+						if (x < 0 || z < 0 || x >= nx || z >= nz)
+						{
+							continue;
+						}
 						var bucket = buckets[z * nx + x];
-						if (bucket == null) continue;
+						if (bucket == null)
+						{
+							continue;
+						}
 						foreach (var j in bucket)
 						{
-							if (j == i) continue;
+							if (j == i)
+							{
+								continue;
+							}
 							var d = s[j] - s[i];
 							if (d.sqrMagnitude < 1e-12f)
 							{
 								// Two seeds in one place: the first keeps the cell
-								if (j < i) poly.Clear();
-								if (poly.Count < 3) break;
+								if (j < i)
+								{
+									poly.Clear();
+								}
+								if (poly.Count < 3)
+								{
+									break;
+								}
 								continue;
 							}
 
 							var dir = d.normalized;
 							poly = RegionOps.Clip(poly, dir, Vector2.Dot(dir, (s[i] + s[j]) * 0.5f));
-							if (poly.Count < 3) break;
+							if (poly.Count < 3)
+							{
+								break;
+							}
 						}
 
-						if (poly.Count >= 3) reach = Reach(poly, s[i]);
+						if (poly.Count >= 3)
+						{
+							reach = Reach(poly, s[i]);
+						}
+					}
 					}
 				}
 
 				poly = RegionOps.Clean(poly);
-				if (poly.Count >= 3 && gap > 0) poly = RegionOps.Inset(poly, gap * 0.5f);
-				if (poly.Count < 3) continue;
+				if (poly.Count >= 3 && gap > 0)
+				{
+					poly = RegionOps.Inset(poly, gap * 0.5f);
+				}
+				if (poly.Count < 3)
+				{
+					continue;
+				}
 				RegionOps.AddFace(m, poly, y);
 				seedOfFace.Add(i);
 			}
@@ -151,7 +198,10 @@ namespace GeometryNodes
 		private static float Reach(List<Vector2> poly, Vector2 seed)
 		{
 			var r = 0f;
-			foreach (var p in poly) r = Mathf.Max(r, (p - seed).sqrMagnitude);
+			foreach (var p in poly)
+			{
+				r = Mathf.Max(r, (p - seed).sqrMagnitude);
+			}
 			return Mathf.Sqrt(r);
 		}
 	}

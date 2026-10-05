@@ -27,7 +27,12 @@ namespace Heliopause.GeometryNodes
 			var profileCurves = ctx.GeometryRead("Profile").Curves;
 			var profile = new List<Vector2>();
 			if (profileCurves != null && profileCurves.SplineCount > 0)
-				for (var i = 0; i < profileCurves.SplineSize[0]; i++) profile.Add(profileCurves.Point(0, i));
+			{
+				for (var i = 0; i < profileCurves.SplineSize[0]; i++)
+				{
+					profile.Add(profileCurves.Point(0, i));
+				}
+			}
 
 			if (profile.Count > 0)
 			{
@@ -40,7 +45,10 @@ namespace Heliopause.GeometryNodes
 					{
 						last = BuildingOps.Inset(poly, p.x);
 						var ids = new int[n];
-						for (var k = 0; k < n; k++) ids[k] = m.AddPoint(new Vector3(last[k].x, y + p.y, last[k].y));
+						for (var k = 0; k < n; k++)
+						{
+							ids[k] = m.AddPoint(new Vector3(last[k].x, y + p.y, last[k].y));
+						}
 						rings.Add(ids);
 					}
 
@@ -56,7 +64,10 @@ namespace Heliopause.GeometryNodes
 
 					var top = y + profile[profile.Count - 1].y;
 					var points = new List<Vector3>(n);
-					foreach (var q in last) points.Add(new Vector3(q.x, top, q.y));
+					foreach (var q in last)
+					{
+						points.Add(new Vector3(q.x, top, q.y));
+					}
 					inner.AddSpline(points, true);
 				}
 			}

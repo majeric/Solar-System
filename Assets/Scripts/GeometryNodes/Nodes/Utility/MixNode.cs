@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 
 namespace GeometryNodes
@@ -22,7 +21,7 @@ namespace GeometryNodes
 			Input("A").Kind = kind;
 			Input("B").Kind = kind;
 			Input("A").Default = kind == ValueKind.Color ? Color.black : Field.Default(kind).Constant;
-			Input("B").Default = kind == ValueKind.Vector ? Vector3.one : kind == ValueKind.Color ? (object)Color.white : 1f;
+			Input("B").Default = kind == ValueKind.Vector ? Vector3.one : kind == ValueKind.Color ? Color.white : 1f;
 			Output("Result").Kind = kind;
 		}
 
@@ -41,7 +40,10 @@ namespace GeometryNodes
 						var x = a.Vectors(c);
 						var y = b.Vectors(c);
 						var r = new Vector3[c.Count];
-						for (var i = 0; i < r.Length; i++) r[i] = Vector3.LerpUnclamped(x[i], y[i], f[i]);
+						for (var i = 0; i < r.Length; i++)
+						{
+							r[i] = Vector3.LerpUnclamped(x[i], y[i], f[i]);
+						}
 						return r;
 					}));
 					break;
@@ -52,7 +54,10 @@ namespace GeometryNodes
 						var x = a.Colors(c);
 						var y = b.Colors(c);
 						var r = new Color[c.Count];
-						for (var i = 0; i < r.Length; i++) r[i] = Color.LerpUnclamped(x[i], y[i], f[i]);
+						for (var i = 0; i < r.Length; i++)
+						{
+							r[i] = Color.LerpUnclamped(x[i], y[i], f[i]);
+						}
 						return r;
 					}));
 					break;

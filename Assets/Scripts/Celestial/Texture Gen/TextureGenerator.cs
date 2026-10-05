@@ -3,6 +3,8 @@ using UnityEngine.Experimental.Rendering;
 
 public abstract class TextureGenerator : ScriptableObject
 {
+	private static readonly int ParamsId = Shader.PropertyToID("params");
+
 	public enum TextureSize
 	{
 		u128 = 128,
@@ -27,12 +29,12 @@ public abstract class TextureGenerator : ScriptableObject
 
 	public RenderTexture GenerateTexture()
 	{
-		var resolution = (int)textureSize;
+		int resolution = (int)textureSize;
 		CreateTexture(ref renderTexture, resolution, textureName);
 
 		if (compute)
 		{
-			compute.SetVector("params", testParams);
+			compute.SetVector(ParamsId, testParams);
 			Run();
 
 			if (useMips)

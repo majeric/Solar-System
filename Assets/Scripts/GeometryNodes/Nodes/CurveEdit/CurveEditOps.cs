@@ -12,7 +12,10 @@ namespace GeometryNodes
 		public static int SegmentCount(CurveData c, int s)
 		{
 			var n = c.SplineSize[s];
-			if (n < 2) return 0;
+			if (n < 2)
+			{
+				return 0;
+			}
 			return c.Cyclic[s] ? n : n - 1;
 		}
 
@@ -22,7 +25,10 @@ namespace GeometryNodes
 			var segs = SegmentCount(c, s);
 			var n = c.SplineSize[s];
 			var cum = new float[segs + 1];
-			for (var k = 0; k < segs; k++) cum[k + 1] = cum[k] + Vector3.Distance(c.Point(s, k), c.Point(s, (k + 1) % n));
+			for (var k = 0; k < segs; k++)
+			{
+				cum[k + 1] = cum[k] + Vector3.Distance(c.Point(s, k), c.Point(s, (k + 1) % n));
+			}
 			return cum;
 		}
 
@@ -42,8 +48,14 @@ namespace GeometryNodes
 			while (lo < hi)
 			{
 				var mid = (lo + hi + 1) >> 1;
-				if (cum[mid] <= length) lo = mid;
-				else hi = mid - 1;
+				if (cum[mid] <= length)
+				{
+					lo = mid;
+				}
+				else
+				{
+					hi = mid - 1;
+				}
 			}
 
 			seg = lo;
@@ -70,7 +82,10 @@ namespace GeometryNodes
 				case float[] f:
 				{
 					var r = new float[n];
-					for (var i = 0; i < n; i++) r[i] = Mathf.Lerp(f[from[i]], f[to[i]], t[i]);
+					for (var i = 0; i < n; i++)
+					{
+						r[i] = Mathf.Lerp(f[from[i]], f[to[i]], t[i]);
+					}
 					return new Attribute { Kind = a.Kind, Data = r };
 				}
 				case Vector3[] v:
@@ -89,13 +104,19 @@ namespace GeometryNodes
 				case Color[] c:
 				{
 					var r = new Color[n];
-					for (var i = 0; i < n; i++) r[i] = Color.Lerp(c[from[i]], c[to[i]], t[i]);
+					for (var i = 0; i < n; i++)
+					{
+						r[i] = Color.Lerp(c[from[i]], c[to[i]], t[i]);
+					}
 					return new Attribute { Kind = a.Kind, Data = r };
 				}
 				default:
 				{
 					var r = Array.CreateInstance(a.Data.GetType().GetElementType(), n);
-					for (var i = 0; i < n; i++) r.SetValue(a.Data.GetValue(t[i] < 0.5f ? from[i] : to[i]), i);
+					for (var i = 0; i < n; i++)
+					{
+						r.SetValue(a.Data.GetValue(t[i] < 0.5f ? from[i] : to[i]), i);
+					}
 					return new Attribute { Kind = a.Kind, Data = r };
 				}
 			}

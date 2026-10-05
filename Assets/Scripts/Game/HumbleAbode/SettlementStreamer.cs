@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using FairWeather;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -13,6 +14,8 @@ namespace HumbleAbode
 	/// the elevator is separate and stays as it is.
 	public class SettlementStreamer : MonoBehaviour
 	{
+		private static readonly int OcclusionId = Shader.PropertyToID("_Occlusion");
+
 		public static bool Enabled = true;
 		public static SettlementStreamer Instance { get; private set; }
 
@@ -55,7 +58,7 @@ namespace HumbleAbode
 		/// Each city's plan (its patches, before anything is built on them), by place index
 		public readonly Dictionary<int, List<SettlementPatch>> CityPlans = new();
 
-		private readonly Dictionary<int, System.Threading.Tasks.Task<List<SettlementPatch>>> _planning = new();
+		private readonly Dictionary<int, Task<List<SettlementPatch>>> _planning = new();
 
 		public static int Key(int place, int patch = -1) => place * 1000 + patch + 1;
 
@@ -81,12 +84,15 @@ namespace HumbleAbode
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 		private static void Install()
 		{
-			if (!Enabled) return;
-			foreach (var body in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+			if (!Enabled)
+			{
+				return;
+			}
+			foreach (CelestialBody body in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
 			{
 				if (body.bodyName == "Humble Abode" && body.GetComponent<PlanetRotation>() && !FindFirstObjectByType<SettlementStreamer>())
 				{
-					var go = new GameObject("Settlements");
+					GameObject go = new GameObject("Settlements");
 					go.AddComponent<SettlementStreamer>()._body = body;
 				}
 			}
@@ -98,13 +104,19 @@ namespace HumbleAbode
 		/// started, or null
 		public Settlement RequestPad(string pad)
 		{
-			if (Pads == null) return null;
-			for (var k = 0; k < Pads.Count; k++)
+			if (Pads == null)
 			{
-				if (Pads[k].name != pad && Pads[k].site != pad) continue;
+				return null;
+			}
+			for (int k = 0; k < Pads.Count; k++)
+			{
+				if (Pads[k].name != pad && Pads[k].site != pad)
+				{
+					continue;
+				}
 				_requestedPads.Add(k);
 				_nextCheck = 0;
-				return Live.TryGetValue(PadKey(k), out var s) ? s : null;
+				return Live.TryGetValue(PadKey(k), out Settlement s) ? s : null;
 			}
 
 			return null;
@@ -123,8 +135,8 @@ namespace HumbleAbode
 		public Settlement Find(string placeName)
 		{
 			Settlement found = null;
-			var foundKey = int.MaxValue;
-			foreach (var (key, settlement) in Live)
+			int foundKey = int.MaxValue;
+			foreach ((int key, Settlement settlement) in Live)
 			{
 				if (key >= 0 && settlement && settlement.Place.name == placeName && key < foundKey)
 				{
@@ -139,10 +151,13 @@ namespace HumbleAbode
 		/// Every settlement of a place (a city's patches), built or building
 		public List<Settlement> FindAll(string placeName)
 		{
-			var all = new List<Settlement>();
-			foreach (var (key, settlement) in Live)
+			List<Settlement> all = new List<Settlement>();
+			foreach ((int key, Settlement settlement) in Live)
 			{
-				if (key >= 0 && settlement && settlement.Place.name == placeName) all.Add(settlement);
+				if (key >= 0 && settlement && settlement.Place.name == placeName)
+				{
+					all.Add(settlement);
+				}
 			}
 
 			return all;
@@ -151,18 +166,24 @@ namespace HumbleAbode
 		/// Whether everything of a place in reach (or all of it, if asked for) is built
 		public bool AllBuilt(string placeName)
 		{
-			var all = FindAll(placeName);
-			if (all.Count == 0) return false;
-			foreach (var settlement in all)
+			List<Settlement> all = FindAll(placeName);
+			if (all.Count == 0)
 			{
-				if (!settlement.Built && !settlement.Failed) return false;
+				return false;
+			}
+			foreach (Settlement settlement in all)
+			{
+				if (!settlement.Built && !settlement.Failed)
+				{
+					return false;
+				}
 			}
 
-			for (var i = 0; i < Map.places.Length; i++)
+			for (int i = 0; i < Map.places.Length; i++)
 			{
 				if (Map.places[i].name == placeName && Map.places[i].kind == "city" && _requested.Contains(placeName))
 				{
-					return CityPlans.TryGetValue(i, out var plan) && all.Count >= plan.Count;
+					return CityPlans.TryGetValue(i, out List<SettlementPatch> plan) && all.Count >= plan.Count;
 				}
 			}
 
@@ -179,7 +200,10 @@ namespace HumbleAbode
 			while (true)
 			{
 				_generator = _body.GetComponentInChildren<CelestialBodyGenerator>();
-				if (_generator && _generator.NearMesh && _generator.ColliderMesh) break;
+				if (_generator && _generator.NearMesh && _generator.ColliderMesh)
+				{
+					break;
+				}
 				yield return null;
 			}
 
@@ -190,14 +214,17 @@ namespace HumbleAbode
 				yield break;
 			}
 
-			for (var i = 0; i < Map.places.Length; i++)
+			for (int i = 0; i < Map.places.Length; i++)
 			{
-				if (Map.places[i].kind is "village" or "town" or "city") Places.Add(i);
+				if (Map.places[i].kind is "village" or "town" or "city")
+				{
+					Places.Add(i);
+				}
 			}
 
 			// The coarse meshes' arrays, one read a frame (each is a copy of a million-odd vertices)
-			var coarse = new SettlementCoarse { scale = _generator.BodyScale };
-			var near = _generator.NearMesh;
+			SettlementCoarse coarse = new SettlementCoarse { scale = _generator.BodyScale };
+			Mesh near = _generator.NearMesh;
 			coarse.nearVertices = near.vertices;
 			yield return null;
 			coarse.nearNormals = near.normals;
@@ -214,54 +241,75 @@ namespace HumbleAbode
 
 			while (!_library)
 			{
-				var town = FindAnyObjectByType<FairWeatherInstances>();
-				if (town) _library = town.prototypes;
-				if (!_library) yield return null;
+				FairWeatherInstances town = FindAnyObjectByType<FairWeatherInstances>();
+				if (town)
+				{
+					_library = town.prototypes;
+				}
+				if (!_library)
+				{
+					yield return null;
+				}
 			}
 
 			Protos = new Dictionary<string, SettlementProto>();
-			var count = _library.prototypes.Count;
+			int count = _library.prototypes.Count;
 			_near = new Part[count][];
 			_far = new Part[count][];
-			for (var k = 0; k < count; k++)
+			for (int k = 0; k < count; k++)
 			{
-				var source = _library.prototypes[k];
+				InstancePrototypes.Prototype source = _library.prototypes[k];
 				Protos[source.name] = new SettlementProto { index = k, height = Mathf.Max(0.01f, source.height), model = source.model };
 				_near[k] = Parts(source.near);
 				_far[k] = source.far.Count > 0 ? Parts(source.far) : _near[k];
 			}
 
-			foreach (var body in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+			foreach (CelestialBody body in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
 			{
-				if (body.bodyType == CelestialBody.BodyType.Sun) Sun = body.transform;
+				if (body.bodyType == CelestialBody.BodyType.Sun)
+				{
+					Sun = body.transform;
+				}
 			}
 
 			SettlementBuild.Handed = Mathf.Sign(Vector3.Dot(Vector3.Cross(RingSpace.Along(0), Vector3.up), RingSpace.Up(0)));
 			Ready = true;
 
 			// The landing pads: planned once the elevator and the pilot town stand (they're room already taken)
-			for (var wait = 0f; wait < 30 && !(SpaceElevator.Instance && SpaceElevator.Instance.Built && PilotTown.Instance && PilotTown.Instance.Built); wait += Time.deltaTime) yield return null;
-			for (var wait = 0f; wait < 5 && PilotTown.Instance && PilotTown.Instance.Built && TerrainHoles.For(_body).Count == 0; wait += Time.deltaTime) yield return null;
-			var elevator = SpaceElevator.Instance && SpaceElevator.Instance.Built ? _body.transform.InverseTransformPoint(SpaceElevator.Instance.DockWorld).normalized : Vector3.zero;
-			var claims = Settlement.Claims(_body);
-			var padMap = Map;
-			var padCoarse = Coarse;
-			var padSea = _generator.GetOceanRadius();
-			var padRadius = _body.radius;
-			var log = new List<string>();
-			var planning = System.Threading.Tasks.Task.Run(() => LandingPads.Plan(padMap, padCoarse, padSea, padRadius, elevator, claims, log));
-			while (!planning.IsCompleted) yield return null;
+			for (float wait = 0f; wait < 30 && !(SpaceElevator.Instance && SpaceElevator.Instance.Built && PilotTown.Instance && PilotTown.Instance.Built); wait += Time.deltaTime)
+			{
+				yield return null;
+			}
+			for (float wait = 0f; wait < 5 && PilotTown.Instance && PilotTown.Instance.Built && TerrainHoles.For(_body).Count == 0; wait += Time.deltaTime)
+			{
+				yield return null;
+			}
+			Vector3 elevator = SpaceElevator.Instance && SpaceElevator.Instance.Built ? _body.transform.InverseTransformPoint(SpaceElevator.Instance.DockWorld).normalized : Vector3.zero;
+			List<(PatchFrame frame, Rect outer)> claims = Settlement.Claims(_body);
+			LandUseMap padMap = Map;
+			SettlementCoarse padCoarse = Coarse;
+			float padSea = _generator.GetOceanRadius();
+			float padRadius = _body.radius;
+			List<string> log = new List<string>();
+			Task<List<PadPlan>> planning = Task.Run(() => LandingPads.Plan(padMap, padCoarse, padSea, padRadius, elevator, claims, log));
+			while (!planning.IsCompleted)
+			{
+				yield return null;
+			}
 			if (planning.IsFaulted)
 			{
 				Debug.LogException(planning.Exception);
 				Pads = new List<PadPlan>();
 			}
-			else Pads = planning.Result;
+			else
+			{
+				Pads = planning.Result;
+			}
 
 			PadLog.AddRange(log);
-			foreach (var pad in Pads)
+			foreach (PadPlan pad in Pads)
 			{
-				var target = new PadTarget(pad, _body);
+				PadTarget target = new PadTarget(pad, _body);
 				PadTargets.Add(target);
 				NavTargets.Registered.Add(target);
 			}
@@ -272,14 +320,20 @@ namespace HumbleAbode
 		/// The library's parts with materials of our own (instanced, without Fair Weather's bounce), as the wild has them
 		private Part[] Parts(List<InstancePrototypes.Part> parts)
 		{
-			var list = new List<Part>();
-			foreach (var part in parts)
+			List<Part> list = new List<Part>();
+			foreach (InstancePrototypes.Part part in parts)
 			{
-				if (!part.mesh || !part.material) continue;
-				if (!_materials.TryGetValue(part.material, out var material))
+				if (!part.mesh || !part.material)
+				{
+					continue;
+				}
+				if (!_materials.TryGetValue(part.material, out Material material))
 				{
 					material = new Material(part.material) { name = part.material.name + " (settlement)", enableInstancing = true };
-					if (material.HasProperty("_Occlusion")) material.SetFloat("_Occlusion", 0);
+					if (material.HasProperty(OcclusionId))
+					{
+						material.SetFloat(OcclusionId, 0);
+					}
 					_materials[part.material] = material;
 				}
 
@@ -292,97 +346,142 @@ namespace HumbleAbode
 		private void Update()
 		{
 			LateUpdatePads();
-			if (!Ready || Time.unscaledTime < _nextCheck) return;
+			if (!Ready || Time.unscaledTime < _nextCheck)
+			{
+				return;
+			}
 			_nextCheck = Time.unscaledTime + 0.5f;
-			var cam = Camera.main;
-			if (!cam) return;
-			var camLocal = _body.transform.InverseTransformPoint(cam.transform.position);
+			Camera cam = Camera.main;
+			if (!cam)
+			{
+				return;
+			}
+			Vector3 camLocal = _body.transform.InverseTransformPoint(cam.transform.position);
 
 			// Nothing is planned before the pads are (the places make room round them)
-			if (Pads == null) return;
+			if (Pads == null)
+			{
+				return;
+			}
 
 			// Drop the far ones
-			var drop = new List<int>();
-			foreach (var (key, settlement) in Live)
+			List<int> drop = new List<int>();
+			foreach ((int key, Settlement settlement) in Live)
 			{
 				if (key < 0)
 				{
-					var k = -key - 1;
-					if (!_requestedPads.Contains(k) && (settlement.Built || settlement.Failed) && PadDistance(k, camLocal) > PadDrop) drop.Add(key);
+					int k = -key - 1;
+					if (!_requestedPads.Contains(k) && (settlement.Built || settlement.Failed) && PadDistance(k, camLocal) > PadDrop)
+					{
+						drop.Add(key);
+					}
 					continue;
 				}
 
-				var index = key / 1000;
-				var patch = key % 1000 - 1;
-				var place = Map.places[index];
-				if (_requested.Contains(place.name) || !(settlement.Built || settlement.Failed)) continue;
-				var far = patch < 0
+				int index = key / 1000;
+				int patch = key % 1000 - 1;
+				LandUsePlace place = Map.places[index];
+				if (_requested.Contains(place.name) || !(settlement.Built || settlement.Failed))
+				{
+					continue;
+				}
+				bool far = patch < 0
 					? Distance(place, camLocal) > DropReach
 					: PatchDistance(index, patch, camLocal) > Reach(patch) + PatchDrop;
-				if (far) drop.Add(key);
+				if (far)
+				{
+					drop.Add(key);
+				}
 			}
 
-			foreach (var key in drop)
+			foreach (int key in drop)
 			{
 				Destroy(Live[key].gameObject);
 				Live.Remove(key);
 			}
 
 			// Cities near enough are planned (on a worker thread, once)
-			foreach (var index in Places)
+			foreach (int index in Places)
 			{
-				var place = Map.places[index];
-				if (place.kind != "city" || CityPlans.ContainsKey(index)) continue;
-				if (_planning.TryGetValue(index, out var task))
+				LandUsePlace place = Map.places[index];
+				if (place.kind != "city" || CityPlans.ContainsKey(index))
 				{
-					if (!task.IsCompleted) continue;
+					continue;
+				}
+				if (_planning.TryGetValue(index, out Task<List<SettlementPatch>> task))
+				{
+					if (!task.IsCompleted)
+					{
+						continue;
+					}
 					CityPlans[index] = task.IsFaulted ? new List<SettlementPatch>() : task.Result;
-					if (task.IsFaulted) Debug.LogException(task.Exception);
+					if (task.IsFaulted)
+					{
+						Debug.LogException(task.Exception);
+					}
 					_planning.Remove(index);
 					continue;
 				}
 
-				if (!_requested.Contains(place.name) && Distance(place, camLocal) > CityPlanReach) continue;
-				var claims = Settlement.Claims(_body);
-				var sea = _generator.GetOceanRadius();
-				var radius = _body.radius;
-				var coarse = Coarse;
-				var map = Map;
+				if (!_requested.Contains(place.name) && Distance(place, camLocal) > CityPlanReach)
+				{
+					continue;
+				}
+				List<(PatchFrame frame, Rect outer)> claims = Settlement.Claims(_body);
+				float sea = _generator.GetOceanRadius();
+				float radius = _body.radius;
+				SettlementCoarse coarse = Coarse;
+				LandUseMap map = Map;
 				Map.RegionAt(Vector3.up);
-				_planning[index] = System.Threading.Tasks.Task.Run(() => Settlement.PlanPatches(map, place, coarse, sea, radius, claims, new List<string>()));
+				_planning[index] = Task.Run(() => Settlement.PlanPatches(map, place, coarse, sea, radius, claims, new List<string>()));
 			}
 
 			// One at a time: the nearest in reach (or asked for) not yet built
-			foreach (var settlement in Live.Values)
+			foreach (Settlement settlement in Live.Values)
 			{
-				if (!settlement.Built && !settlement.Failed) return;
+				if (!settlement.Built && !settlement.Failed)
+				{
+					return;
+				}
 			}
 
 			// Landing pads first: each one's ground is ready before its place is built
-			for (var k = 0; k < Pads.Count; k++)
+			for (int k = 0; k < Pads.Count; k++)
 			{
-				if (Live.ContainsKey(PadKey(k))) continue;
-				if (!_requestedPads.Contains(k) && PadDistance(k, camLocal) > PadReach) continue;
-				var pad = Pads[k];
-				var unit = new GameObject().AddComponent<Settlement>();
+				if (Live.ContainsKey(PadKey(k)))
+				{
+					continue;
+				}
+				if (!_requestedPads.Contains(k) && PadDistance(k, camLocal) > PadReach)
+				{
+					continue;
+				}
+				PadPlan pad = Pads[k];
+				Settlement unit = new GameObject().AddComponent<Settlement>();
 				Live[PadKey(k)] = unit;
 				unit.Init(this, _body, _generator, pad.serves, new List<SettlementPatch> { pad.patch }, "pad");
 				return;
 			}
 
-			var best = -1;
-			var bestDistance = float.MaxValue;
-			foreach (var index in Places)
+			int best = -1;
+			float bestDistance = float.MaxValue;
+			foreach (int index in Places)
 			{
-				var place = Map.places[index];
-				var asked = _requested.Contains(place.name);
+				LandUsePlace place = Map.places[index];
+				bool asked = _requested.Contains(place.name);
 				if (place.kind == "city")
 				{
-					if (!CityPlans.TryGetValue(index, out var plan)) continue;
-					for (var k = 0; k < plan.Count; k++)
+					if (!CityPlans.TryGetValue(index, out List<SettlementPatch> plan))
 					{
-						if (Live.ContainsKey(Key(index, k))) continue;
-						var d = PatchDistance(index, k, camLocal);
+						continue;
+					}
+					for (int k = 0; k < plan.Count; k++)
+					{
+						if (Live.ContainsKey(Key(index, k)))
+						{
+							continue;
+						}
+						float d = PatchDistance(index, k, camLocal);
 						if ((asked || d < Reach(k)) && (asked ? 0 : d) < bestDistance)
 						{
 							best = Key(index, k);
@@ -393,8 +492,11 @@ namespace HumbleAbode
 					continue;
 				}
 
-				if (Live.ContainsKey(Key(index))) continue;
-				var distance = asked ? 0 : Distance(place, camLocal);
+				if (Live.ContainsKey(Key(index)))
+				{
+					continue;
+				}
+				float distance = asked ? 0 : Distance(place, camLocal);
 				if (distance < BuildReach && distance < bestDistance)
 				{
 					best = Key(index);
@@ -402,16 +504,22 @@ namespace HumbleAbode
 				}
 			}
 
-			if (best < 0) return;
-			var go = new GameObject();
-			var built = go.AddComponent<Settlement>();
+			if (best < 0)
+			{
+				return;
+			}
+			GameObject go = new GameObject();
+			Settlement built = go.AddComponent<Settlement>();
 			Live[best] = built;
-			var bestPlace = best / 1000;
-			var bestPatch = best % 1000 - 1;
-			if (bestPatch < 0) built.Init(this, _body, _generator, Map.places[bestPlace]);
+			int bestPlace = best / 1000;
+			int bestPatch = best % 1000 - 1;
+			if (bestPatch < 0)
+			{
+				built.Init(this, _body, _generator, Map.places[bestPlace]);
+			}
 			else
 			{
-				var patch = CityPlans[bestPlace][bestPatch];
+				SettlementPatch patch = CityPlans[bestPlace][bestPatch];
 				built.Init(this, _body, _generator, Map.places[bestPlace], new List<SettlementPatch> { patch },
 					$"{patch.kind} {bestPatch}");
 			}
@@ -422,10 +530,16 @@ namespace HumbleAbode
 		/// A built pad's exact level, once it stands (the plan's is an estimate from the coarse mesh)
 		private void LateUpdatePads()
 		{
-			if (Pads == null) return;
-			for (var k = 0; k < Pads.Count; k++)
+			if (Pads == null)
 			{
-				if (Live.TryGetValue(PadKey(k), out var s) && s && s.Built && s.PadLevel > 0) Pads[k].level = s.PadLevel;
+				return;
+			}
+			for (int k = 0; k < Pads.Count; k++)
+			{
+				if (Live.TryGetValue(PadKey(k), out Settlement s) && s && s.Built && s.PadLevel > 0)
+				{
+					Pads[k].level = s.PadLevel;
+				}
 			}
 		}
 
@@ -434,14 +548,17 @@ namespace HumbleAbode
 
 		private float PatchDistance(int place, int patch, Vector3 camLocal)
 		{
-			if (!CityPlans.TryGetValue(place, out var plan) || patch >= plan.Count) return float.MaxValue;
-			var p = plan[patch];
+			if (!CityPlans.TryGetValue(place, out List<SettlementPatch> plan) || patch >= plan.Count)
+			{
+				return float.MaxValue;
+			}
+			SettlementPatch p = plan[patch];
 			return (camLocal - p.frame.Centre * (Map.seaRadius + Map.regions[p.region].height)).magnitude;
 		}
 
 		private float Distance(LandUsePlace place, Vector3 camLocal)
 		{
-			var region = Map.regions[place.centre];
+			LandUseRegion region = Map.regions[place.centre];
 			return (camLocal - region.site.normalized * (Map.seaRadius + region.height)).magnitude;
 		}
 
@@ -459,32 +576,44 @@ namespace HumbleAbode
 
 		private void Draw(Camera cam)
 		{
-			if (!Ready || Live.Count == 0 || !_body || !cam || cam.cameraType == CameraType.Preview || cam.cameraType == CameraType.Reflection) return;
+			if (!Ready || Live.Count == 0 || !_body || !cam || cam.cameraType == CameraType.Preview || cam.cameraType == CameraType.Reflection)
+			{
+				return;
+			}
 			_block ??= new MaterialPropertyBlock();
 			_block.SetMatrix(HabitatToWorld, _body.transform.localToWorldMatrix);
-			var camLocal = _body.transform.InverseTransformPoint(cam.transform.position);
-			var bounds = new Bounds(_body.transform.position, Vector3.one * (_body.radius * 3));
-			foreach (var settlement in Live.Values)
+			Vector3 camLocal = _body.transform.InverseTransformPoint(cam.transform.position);
+			Bounds bounds = new Bounds(_body.transform.position, Vector3.one * (_body.radius * 3));
+			foreach (Settlement settlement in Live.Values)
 			{
-				if (!settlement || !settlement.Built || Time.time < settlement.PlantsFrom) continue;
-				foreach (var (centre, trees, small) in settlement.Plants)
+				if (!settlement || !settlement.Built || Time.time < settlement.PlantsFrom)
 				{
-					var distance = (camLocal - centre).magnitude;
-					if (distance > PlantReach) continue;
-					var near = distance < PlantNear;
+					continue;
+				}
+				foreach ((Vector3 centre, Dictionary<int, List<Matrix4x4>> trees, Dictionary<int, List<Matrix4x4>> small) in settlement.Plants)
+				{
+					float distance = (camLocal - centre).magnitude;
+					if (distance > PlantReach)
+					{
+						continue;
+					}
+					bool near = distance < PlantNear;
 					Submit(cam, bounds, trees, near, near);
-					if (distance < PlantReach * 0.5f) Submit(cam, bounds, small, near, false);
+					if (distance < PlantReach * 0.5f)
+					{
+						Submit(cam, bounds, small, near, false);
+					}
 				}
 			}
 		}
 
 		private void Submit(Camera cam, Bounds bounds, Dictionary<int, List<Matrix4x4>> groups, bool near, bool shadows)
 		{
-			foreach (var (proto, matrices) in groups)
+			foreach ((int proto, List<Matrix4x4> matrices) in groups)
 			{
-				foreach (var part in near ? _near[proto] : _far[proto])
+				foreach (Part part in near ? _near[proto] : _far[proto])
 				{
-					var rp = new RenderParams(part.material)
+					RenderParams rp = new RenderParams(part.material)
 					{
 						worldBounds = bounds,
 						matProps = _block,
@@ -493,7 +622,7 @@ namespace HumbleAbode
 						layer = gameObject.layer,
 						camera = cam,
 					};
-					for (var start = 0; start < matrices.Count; start += 1023)
+					for (int start = 0; start < matrices.Count; start += 1023)
 					{
 						Graphics.RenderMeshInstanced(rp, part.mesh, part.submesh, matrices, Mathf.Min(1023, matrices.Count - start), start);
 					}
@@ -503,19 +632,31 @@ namespace HumbleAbode
 
 		private void OnDestroy()
 		{
-			foreach (var target in PadTargets) NavTargets.Registered.Remove(target);
-
-			foreach (var settlement in Live.Values)
+			foreach (PadTarget target in PadTargets)
 			{
-				if (settlement) Destroy(settlement.gameObject);
+				NavTargets.Registered.Remove(target);
 			}
 
-			foreach (var material in _materials.Values)
+			foreach (Settlement settlement in Live.Values)
 			{
-				if (material) Destroy(material);
+				if (settlement)
+				{
+					Destroy(settlement.gameObject);
+				}
 			}
 
-			if (Instance == this) Instance = null;
+			foreach (Material material in _materials.Values)
+			{
+				if (material)
+				{
+					Destroy(material);
+				}
+			}
+
+			if (Instance == this)
+			{
+				Instance = null;
+			}
 		}
 	}
 }

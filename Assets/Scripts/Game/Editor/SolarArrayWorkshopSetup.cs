@@ -12,7 +12,10 @@ public static class SolarArrayWorkshopSetup
 	[MenuItem("Tools/Fair Weather/Solar Array Workshop")]
 	public static void Open()
 	{
-		if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+		if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+		{
+			return;
+		}
 		if (System.IO.File.Exists(ScenePath))
 		{
 			EditorSceneManager.OpenScene(ScenePath);
@@ -61,7 +64,10 @@ public static class SolarArrayWorkshopSetup
 
 		Selection.activeGameObject = workshop.gameObject;
 		EditorSceneManager.SaveScene(scene, ScenePath);
-		if (mode == NewSceneMode.Additive && previous.IsValid()) UnityEngine.SceneManagement.SceneManager.SetActiveScene(previous);
+		if (mode == NewSceneMode.Additive && previous.IsValid())
+		{
+			UnityEngine.SceneManagement.SceneManager.SetActiveScene(previous);
+		}
 		return scene;
 	}
 }

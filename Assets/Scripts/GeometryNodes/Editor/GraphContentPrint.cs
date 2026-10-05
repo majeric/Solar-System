@@ -30,12 +30,21 @@ namespace GeometryNodes.Editor
 			foreach (var n in g.nodes)
 			{
 				t.Append("node ").Append(n.id).Append(' ').Append(n.type).Append(" '").Append(n.label).Append('\'');
-				foreach (var s in n.settings) t.Append(' ').Append(s.name).Append('=').Append(s.value);
-				foreach (var d in n.defaults) Value(t.Append(" | "), d, ownPath, seen);
+				foreach (var s in n.settings)
+				{
+					t.Append(' ').Append(s.name).Append('=').Append(s.value);
+				}
+				foreach (var d in n.defaults)
+				{
+					Value(t.Append(" | "), d, ownPath, seen);
+				}
 				t.Append('\n');
 			}
 
-			foreach (var l in g.links) t.Append("link ").Append(l.fromNode).Append('.').Append(l.fromPort).Append('>').Append(l.toNode).Append('.').Append(l.toPort).Append('\n');
+			foreach (var l in g.links)
+			{
+				t.Append("link ").Append(l.fromNode).Append('.').Append(l.fromPort).Append('>').Append(l.toNode).Append('.').Append(l.toPort).Append('\n');
+			}
 			foreach (var list in new[] { g.inputs, g.outputs })
 			{
 				foreach (var p in list)

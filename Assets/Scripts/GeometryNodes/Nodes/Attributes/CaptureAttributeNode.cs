@@ -1,6 +1,3 @@
-using System.Collections.Generic;
-using UnityEngine;
-
 namespace GeometryNodes
 {
 	/// Evaluates a field on the geometry now and hands back a field that reads the stored result, so a value
@@ -33,7 +30,10 @@ namespace GeometryNodes
 			var kind = NamedAttributeNode.Kind(ctx.Setting("Type"));
 			var name = "_capture_" + (Data?.id ?? 0);
 			var set = g.Attributes(domain);
-			if (set != null) set.Set(name, ctx.Field("Value").ToAttribute(new FieldContext(g, domain, set.Count), kind));
+			if (set != null)
+			{
+				set.Set(name, ctx.Field("Value").ToAttribute(new FieldContext(g, domain, set.Count), kind));
+			}
 			ctx.Set("Geometry", g);
 			ctx.Set("Attribute", MeshOps.AttributeField(name, kind));
 		}

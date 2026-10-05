@@ -1,6 +1,4 @@
-﻿using System.Collections;
-using System.Collections.Generic;
-using UnityEditor;
+﻿using UnityEditor;
 using UnityEngine;
 
 [CustomEditor(typeof(TextureCombiner), true)]
@@ -10,11 +8,11 @@ public class TextureCombinerEditor : Editor
 	{
 		DrawDefaultInspector();
 
-		var textureCombiner = (TextureCombiner)target;
+		TextureCombiner textureCombiner = (TextureCombiner)target;
 
 		if (GUILayout.Button("Save"))
 		{
-			var path = Application.dataPath + "/Resources";
+			string path = Application.dataPath + "/Resources";
 			textureCombiner.SaveTexture(path);
 		}
 	}

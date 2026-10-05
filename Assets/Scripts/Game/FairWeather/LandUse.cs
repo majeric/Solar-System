@@ -79,17 +79,17 @@ namespace FairWeather
 			/// Distance from the centre in units of the place's own radius (1 at its edge), honouring its stretch
 			public float Normalised(float ps, float pa)
 			{
-				var ds = RingSpace.Delta(s, ps) / (radius * Mathf.Max(0.01f, stretch));
-				var da = (pa - a) / radius;
+				float ds = RingSpace.Delta(s, ps) / (radius * Mathf.Max(0.01f, stretch));
+				float da = (pa - a) / radius;
 				return Mathf.Sqrt(ds * ds + da * da);
 			}
 
 			/// The place's radius in a direction (ring space, not normalised): its ellipse's reach that way
 			public float Reach(Vector2 direction)
 			{
-				var d = direction.normalized;
-				var x = d.x / (radius * Mathf.Max(0.01f, stretch));
-				var y = d.y / radius;
+				Vector2 d = direction.normalized;
+				float x = d.x / (radius * Mathf.Max(0.01f, stretch));
+				float y = d.y / radius;
 				return 1 / Mathf.Sqrt(x * x + y * y);
 			}
 		}
@@ -120,13 +120,13 @@ namespace FairWeather
 		/// it is loaded; this is exact and needs nothing else.
 		public int CellAt(float s, float a)
 		{
-			var best = -1;
-			var bestD = float.MaxValue;
-			foreach (var cell in cells)
+			int best = -1;
+			float bestD = float.MaxValue;
+			foreach (Cell cell in cells)
 			{
-				var ds = RingSpace.Delta(s, cell.siteS);
-				var da = a - cell.siteA;
-				var d = ds * ds + da * da;
+				float ds = RingSpace.Delta(s, cell.siteS);
+				float da = a - cell.siteA;
+				float d = ds * ds + da * da;
 				if (d < bestD)
 				{
 					bestD = d;
@@ -139,7 +139,7 @@ namespace FairWeather
 
 		public Cell At(float s, float a)
 		{
-			var id = CellAt(s, a);
+			int id = CellAt(s, a);
 			return id < 0 ? null : cells[id];
 		}
 	}
@@ -155,18 +155,24 @@ namespace FairWeather
 		public CellLookup(List<Vector2> points)
 		{
 			Points = points;
-			var n = Mathf.CeilToInt(RingSpace.Circumference / Bucket);
+			int n = Mathf.CeilToInt(RingSpace.Circumference / Bucket);
 			_buckets = new List<int>[n];
-			for (var b = 0; b < n; b++) _buckets[b] = new List<int>();
-			for (var k = 0; k < points.Count; k++) _buckets[BucketOf(points[k].x)].Add(k);
+			for (int b = 0; b < n; b++)
+			{
+				_buckets[b] = new List<int>();
+			}
+			for (int k = 0; k < points.Count; k++)
+			{
+				_buckets[BucketOf(points[k].x)].Add(k);
+			}
 
 			// Look far enough along the ring that the nearest site is always found: the largest gap between sites
 			// along s, plus the floor's width
-			var sorted = points.Select(p => RingSpace.Wrap(p.x)).OrderBy(x => x).ToList();
-			var gap = 0f;
-			for (var k = 0; k < sorted.Count; k++)
+			List<float> sorted = points.Select(p => RingSpace.Wrap(p.x)).OrderBy(x => x).ToList();
+			float gap = 0f;
+			for (int k = 0; k < sorted.Count; k++)
 			{
-				var next = k + 1 < sorted.Count ? sorted[k + 1] : sorted[0] + RingSpace.Circumference;
+				float next = k + 1 < sorted.Count ? sorted[k + 1] : sorted[0] + RingSpace.Circumference;
 				gap = Mathf.Max(gap, next - sorted[k]);
 			}
 
@@ -178,18 +184,24 @@ namespace FairWeather
 		public int Nearest(float s, float a)
 		{
 			s = RingSpace.Wrap(s);
-			var centre = BucketOf(s);
-			var best = -1;
-			var bestD = float.MaxValue;
-			for (var k = -_reach; k <= _reach; k++)
+			int centre = BucketOf(s);
+			int best = -1;
+			float bestD = float.MaxValue;
+			for (int k = -_reach; k <= _reach; k++)
 			{
-				foreach (var i in _buckets[(centre + k + _buckets.Length) % _buckets.Length])
+				foreach (int i in _buckets[(centre + k + _buckets.Length) % _buckets.Length])
 				{
-					var p = Points[i];
-					var ds = p.x - s;
-					if (ds > RingSpace.Circumference / 2) ds -= RingSpace.Circumference;
-					else if (ds < -RingSpace.Circumference / 2) ds += RingSpace.Circumference;
-					var d = ds * ds + (p.y - a) * (p.y - a);
+					Vector2 p = Points[i];
+					float ds = p.x - s;
+					if (ds > RingSpace.Circumference / 2)
+					{
+						ds -= RingSpace.Circumference;
+					}
+					else if (ds < -RingSpace.Circumference / 2)
+					{
+						ds += RingSpace.Circumference;
+					}
+					float d = ds * ds + (p.y - a) * (p.y - a);
 					if (d < bestD)
 					{
 						bestD = d;
@@ -212,14 +224,14 @@ namespace FairWeather
 			ids.Clear();
 			weights.Clear();
 			s = RingSpace.Wrap(s);
-			var centre = BucketOf(s);
-			var nearest = -1;
-			var nearestD = float.MaxValue;
-			for (var k = -_reach; k <= _reach; k++)
+			int centre = BucketOf(s);
+			int nearest = -1;
+			float nearestD = float.MaxValue;
+			for (int k = -_reach; k <= _reach; k++)
 			{
-				foreach (var i in _buckets[(centre + k + _buckets.Length) % _buckets.Length])
+				foreach (int i in _buckets[(centre + k + _buckets.Length) % _buckets.Length])
 				{
-					var d = Distance(i, s, a);
+					float d = Distance(i, s, a);
 					ids.Add(i);
 					weights.Add(d);
 					if (d < nearestD)
@@ -232,9 +244,9 @@ namespace FairWeather
 
 			// Keep only those near the border, weighted smoothly (the bisector between two sites is where their
 			// distances are equal, so a difference of distances is twice the distance to the border)
-			for (var k = ids.Count - 1; k >= 0; k--)
+			for (int k = ids.Count - 1; k >= 0; k--)
 			{
-				var over = (weights[k] - nearestD) / (2 * width);
+				float over = (weights[k] - nearestD) / (2 * width);
 				if (over >= 1)
 				{
 					ids.RemoveAt(k);
@@ -242,7 +254,7 @@ namespace FairWeather
 					continue;
 				}
 
-				var t = 1 - over;
+				float t = 1 - over;
 				weights[k] = t * t * (3 - 2 * t);
 			}
 
@@ -251,10 +263,16 @@ namespace FairWeather
 
 		private float Distance(int i, float s, float a)
 		{
-			var p = Points[i];
-			var ds = p.x - s;
-			if (ds > RingSpace.Circumference / 2) ds -= RingSpace.Circumference;
-			else if (ds < -RingSpace.Circumference / 2) ds += RingSpace.Circumference;
+			Vector2 p = Points[i];
+			float ds = p.x - s;
+			if (ds > RingSpace.Circumference / 2)
+			{
+				ds -= RingSpace.Circumference;
+			}
+			else if (ds < -RingSpace.Circumference / 2)
+			{
+				ds += RingSpace.Circumference;
+			}
 			return Mathf.Sqrt(ds * ds + (p.y - a) * (p.y - a));
 		}
 	}

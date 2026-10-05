@@ -36,7 +36,12 @@ public class LobbyBeacon : MonoBehaviour
 	{
 		var list = new List<Heard>();
 		foreach (var game in _heard.Values)
-			if (Time.unscaledTime - game.LastHeard < ForgetAfter) list.Add(game);
+		{
+			if (Time.unscaledTime - game.LastHeard < ForgetAfter)
+			{
+				list.Add(game);
+			}
+		}
 		list.Sort((a, b) => string.CompareOrdinal(a.Name, b.Name));
 		return list;
 	}
@@ -44,7 +49,10 @@ public class LobbyBeacon : MonoBehaviour
 	public static LobbyBeacon Install(Lobby lobby)
 	{
 		var beacon = lobby.GetComponent<LobbyBeacon>();
-		if (!beacon) beacon = lobby.gameObject.AddComponent<LobbyBeacon>();
+		if (!beacon)
+		{
+			beacon = lobby.gameObject.AddComponent<LobbyBeacon>();
+		}
 		beacon._lobby = lobby;
 		return beacon;
 	}
@@ -81,7 +89,10 @@ public class LobbyBeacon : MonoBehaviour
 	private void Update()
 	{
 		Listen();
-		if (_sender == null || !_lobby || !_lobby.IsHost || _lobby.Now != Lobby.State.InLobby || Time.unscaledTime < _nextSend) return;
+		if (_sender == null || !_lobby || !_lobby.IsHost || _lobby.Now != Lobby.State.InLobby || Time.unscaledTime < _nextSend)
+		{
+			return;
+		}
 		_nextSend = Time.unscaledTime + Interval;
 		var name = _lobby.Players.Count > 0 ? _lobby.Players[0].Name : "Heliopause";
 		var inGame = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != Frontend.MenuScene;
@@ -99,14 +110,20 @@ public class LobbyBeacon : MonoBehaviour
 
 	private void Listen()
 	{
-		if (_listener == null) return;
+		if (_listener == null)
+		{
+			return;
+		}
 		try
 		{
 			while (_listener.Available > 0)
 			{
 				var from = new IPEndPoint(IPAddress.Any, 0);
 				var parts = Encoding.UTF8.GetString(_listener.Receive(ref from)).Split('|');
-				if (parts.Length < 6 || parts[0] != Tag || parts[1] == _session) continue;
+				if (parts.Length < 6 || parts[0] != Tag || parts[1] == _session)
+				{
+					continue;
+				}
 				_heard[parts[1]] = new Heard
 				{
 					Name = parts[2],
@@ -129,11 +146,19 @@ public class LobbyBeacon : MonoBehaviour
 
 	private static bool IsThisMachine(IPAddress address)
 	{
-		if (IPAddress.IsLoopback(address)) return true;
+		if (IPAddress.IsLoopback(address))
+		{
+			return true;
+		}
 		try
 		{
 			foreach (var mine in Dns.GetHostAddresses(Dns.GetHostName()))
-				if (mine.Equals(address)) return true;
+			{
+				if (mine.Equals(address))
+				{
+					return true;
+				}
+			}
 		}
 		catch (Exception)
 		{

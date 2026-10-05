@@ -1,6 +1,3 @@
-using System.Collections.Generic;
-using UnityEngine;
-
 namespace GeometryNodes
 {
 	[GeoNode("Point/Distribute Points on Faces")]
@@ -35,7 +32,10 @@ namespace GeometryNodes
 				// Stable ids so downstream randomness doesn't reshuffle when a point is added elsewhere
 				var ids = new int[cloud.Count];
 				var seed = ctx.Int("Seed");
-				for (var i = 0; i < ids.Length; i++) ids[i] = (int)(GeoRandom.Hash(i, seed) & 0x7FFFFFFF);
+				for (var i = 0; i < ids.Length; i++)
+				{
+					ids[i] = (int)(GeoRandom.Hash(i, seed) & 0x7FFFFFFF);
+				}
 				cloud.Attrs.Set("id", ids);
 			}
 

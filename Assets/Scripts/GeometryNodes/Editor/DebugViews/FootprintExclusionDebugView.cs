@@ -21,51 +21,83 @@ namespace GeometryNodes.Editor
 				var segments = new List<(Vector3, Vector3)>();
 				var mesh = footprint.Mesh;
 				if (mesh != null)
+				{
 					for (var face = 0; face < mesh.FaceCount; face++)
 					{
 						var poly = DebugViews.FacePoints(mesh, face);
 						shapes.AddLine(poly, true, Zone, "zone");
 						shapes.AddFill(poly, new Color(Zone.r, Zone.g, Zone.b, 0.2f));
-						for (var i = 0; i < poly.Length; i++) segments.Add((poly[i], poly[(i + 1) % poly.Length]));
+						for (var i = 0; i < poly.Length; i++)
+						{
+							segments.Add((poly[i], poly[(i + 1) % poly.Length]));
+						}
 					}
+				}
 
 				var c = footprint.Curves;
 				if (c != null)
+				{
 					for (var s = 0; s < c.SplineCount; s++)
 					{
 						var n = c.SplineSize[s];
 						var last = c.Cyclic[s] ? n : n - 1;
-						for (var i = 0; i < last; i++) segments.Add((c.Point(s, i), c.Point(s, (i + 1) % n)));
-						if (n == 1) segments.Add((c.Point(s, 0), c.Point(s, 0)));
+						for (var i = 0; i < last; i++)
+						{
+							segments.Add((c.Point(s, i), c.Point(s, (i + 1) % n)));
+						}
+						if (n == 1)
+						{
+							segments.Add((c.Point(s, 0), c.Point(s, 0)));
+						}
 					}
+				}
 
 				if (margin > 0)
+				{
 					foreach (var (a, b) in segments)
+					{
 						Band(a, b, margin, shapes);
+					}
+				}
 			}
 
 			// What it took out: the points that came in and aren't in what went out
 			var before = capture.Inputs.TryGetValue("Geometry", out var g0) ? g0 as Geometry : null;
 			var after = capture.Outputs.TryGetValue("Geometry", out var g1) ? g1 as Geometry : null;
-			if (before == null || before.Count(Domain.Point) == 0 && before.Count(Domain.Instance) == 0) return;
+			if (before == null || before.Count(Domain.Point) == 0 && before.Count(Domain.Instance) == 0)
+			{
+				return;
+			}
 			var kept = new HashSet<Vector3>();
 			if (after != null)
 			{
-				foreach (var p in after.Positions(Domain.Point)) kept.Add(p);
-				foreach (var p in after.Positions(Domain.Instance)) kept.Add(p);
+				foreach (var p in after.Positions(Domain.Point))
+				{
+					kept.Add(p);
+				}
+				foreach (var p in after.Positions(Domain.Instance))
+				{
+					kept.Add(p);
+				}
 			}
 
 			var removed = 0;
 			foreach (var p in before.Positions(Domain.Point))
 			{
-				if (kept.Contains(p)) continue;
+				if (kept.Contains(p))
+				{
+					continue;
+				}
 				shapes.AddDot(p, Removed, "removed");
 				removed++;
 			}
 
 			foreach (var p in before.Positions(Domain.Instance))
 			{
-				if (kept.Contains(p)) continue;
+				if (kept.Contains(p))
+				{
+					continue;
+				}
 				shapes.AddDot(p, Removed, "removed");
 				removed++;
 			}
@@ -86,7 +118,10 @@ namespace GeometryNodes.Editor
 			}
 
 			Circle(a, margin, shapes);
-			if (along.sqrMagnitude > 1e-8f) Circle(b, margin, shapes);
+			if (along.sqrMagnitude > 1e-8f)
+			{
+				Circle(b, margin, shapes);
+			}
 		}
 
 		private static void Circle(Vector3 centre, float radius, DebugShapes shapes)

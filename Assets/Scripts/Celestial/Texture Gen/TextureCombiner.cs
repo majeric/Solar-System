@@ -7,10 +7,6 @@ public class TextureCombiner : MonoBehaviour
 	public Texture2D blue;
 	public Texture2D alpha;
 
-	private void Update()
-	{
-	}
-
 	public void SaveTexture(string path)
 	{
 	}

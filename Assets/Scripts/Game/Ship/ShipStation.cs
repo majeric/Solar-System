@@ -19,7 +19,10 @@ public class ShipStation : Interactable
 
 	private void Awake()
 	{
-		if (!ship) ship = GetComponentInParent<Ship>();
+		if (!ship)
+		{
+			ship = GetComponentInParent<Ship>();
+		}
 	}
 
 	protected override bool Holds => ship && ship.SeatedAt == this;
@@ -29,7 +32,7 @@ public class ShipStation : Interactable
 
 	protected override void ShowInteractMessage()
 	{
-		var holder = Holder;
+		string holder = Holder;
 		GameUI.DisplayInteractionInfo(ship.SeatedAt == this ? "Press F to leave the seat"
 			: holder != null ? $"{holder} is at the {Name} station" : $"Press F to sit at the {Name} station");
 	}
@@ -37,8 +40,14 @@ public class ShipStation : Interactable
 	protected override void Interact()
 	{
 		base.Interact();
-		if (ship.SeatedAt == this) ship.LeaveSeat();
-		else if (!ship.IsPiloted && !ship.SeatedAt && Holder == null) ship.SitAt(this);
+		if (ship.SeatedAt == this)
+		{
+			ship.LeaveSeat();
+		}
+		else if (!ship.IsPiloted && !ship.SeatedAt && Holder == null)
+		{
+			ship.SitAt(this);
+		}
 	}
 
 	private void OnValidate()

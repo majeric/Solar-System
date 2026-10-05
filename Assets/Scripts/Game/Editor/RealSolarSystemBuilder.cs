@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// Builds RealSolarSystem.unity: our own solar system's planets and best-known moons (16 bodies), made from the
 /// bodies of LargeSolarSystem.unity used as templates. Sizes and distances are not to scale; the layout is chosen
@@ -122,39 +123,39 @@ public static class RealSolarSystemBuilder
 		AssetDatabase.DeleteAsset(ScenePath);
 		AssetDatabase.DeleteAsset(AssetRoot);
 		AssetDatabase.CopyAsset(SourceScene, ScenePath);
-		var scene = EditorSceneManager.OpenScene(ScenePath);
+		Scene scene = EditorSceneManager.OpenScene(ScenePath);
 		EnsureFolder(AssetRoot);
 
-		var existing = new Dictionary<string, CelestialBody>();
-		foreach (var b in Object.FindObjectsOfType<CelestialBody>())
+		Dictionary<string, CelestialBody> existing = new Dictionary<string, CelestialBody>();
+		foreach (CelestialBody b in Object.FindObjectsByType<CelestialBody>(FindObjectsSortMode.InstanceID))
 		{
 			existing[b.name] = b;
 		}
 
-		var sun = existing["Sun"];
+		CelestialBody sun = existing["Sun"];
 		sun.surfaceGravity = 300;
 		sun.RecalculateMass();
 		EditorUtility.SetDirty(sun);
 
-		var created = new Dictionary<string, CelestialBody>();
-		foreach (var spec in Bodies)
+		Dictionary<string, CelestialBody> created = new Dictionary<string, CelestialBody>();
+		foreach (Body spec in Bodies)
 		{
-			var template = spec.kind switch
+			CelestialBody template = spec.kind switch
 			{
 				Kind.Earth => existing["Humble Abode"],
 				Kind.GasGiant => existing["Sleeping Giant"],
 				_ => existing[spec.template]
 			};
 
-			var settings = spec.kind switch
+			CelestialBodySettings settings = spec.kind switch
 			{
 				Kind.Earth => template.GetComponentInChildren<BodyPlaceholder>(true).bodySettings,
 				Kind.GasGiant => MakeGasGiantSettings(spec, template),
 				_ => MakeRockySettings(spec, template)
 			};
 
-			var go = Object.Instantiate(template.gameObject, template.transform.parent);
-			var body = go.GetComponent<CelestialBody>();
+			GameObject go = Object.Instantiate(template.gameObject, template.transform.parent);
+			CelestialBody body = go.GetComponent<CelestialBody>();
 			body.bodyName = spec.name;
 			go.name = spec.name;
 			body.bodyType = spec.parent == null ? CelestialBody.BodyType.Planet : CelestialBody.BodyType.Moon;
@@ -162,11 +163,11 @@ public static class RealSolarSystemBuilder
 			body.surfaceGravity = spec.gravity;
 			body.initialVelocity = Vector3.zero;
 
-			var centre = spec.parent == null ? sun.transform.position : created[spec.parent].transform.position;
+			Vector3 centre = spec.parent == null ? sun.transform.position : created[spec.parent].transform.position;
 			go.transform.position = centre + Quaternion.Euler(0, 0, spec.angle) * Vector3.right * spec.orbit;
 			body.RecalculateMass();
 
-			var placeholder = go.GetComponentInChildren<BodyPlaceholder>(true);
+			BodyPlaceholder placeholder = go.GetComponentInChildren<BodyPlaceholder>(true);
 			placeholder.bodySettings = settings;
 			placeholder.material = PreviewMaterial(spec);
 			placeholder.transform.localScale = Vector3.one * spec.radius;
@@ -174,7 +175,7 @@ public static class RealSolarSystemBuilder
 
 			if (spec.rings)
 			{
-				var rings = go.AddComponent<PlanetRings>();
+				PlanetRings rings = go.AddComponent<PlanetRings>();
 				rings.ringMaterial = RingMaterial();
 			}
 
@@ -182,7 +183,7 @@ public static class RealSolarSystemBuilder
 		}
 
 		// The template bodies are no longer needed
-		foreach (var pair in existing)
+		foreach (KeyValuePair<string, CelestialBody> pair in existing)
 		{
 			if (pair.Key != "Sun")
 			{
@@ -191,13 +192,13 @@ public static class RealSolarSystemBuilder
 		}
 
 		// Neptune is ~12.5M units from the sun, so the camera must see further than in the source scene
-		foreach (var cam in Object.FindObjectsOfType<Camera>(true))
+		foreach (Camera cam in Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.InstanceID))
 		{
 			cam.farClipPlane = 2.5e7f;
 		}
 
 		// Start in the pilot seat, in orbit around Earth
-		var setUp = Object.FindObjectOfType<GameSetUp>();
+		GameSetUp setUp = Object.FindFirstObjectByType<GameSetUp>();
 		if (setUp)
 		{
 			setUp.startCondition = GameSetUp.StartCondition.InOrbit;
@@ -205,7 +206,7 @@ public static class RealSolarSystemBuilder
 			EditorUtility.SetDirty(setUp);
 		}
 
-		var report = SolarSystemScalerWindow.CircularizeOrbits();
+		string report = SolarSystemScalerWindow.CircularizeOrbits();
 		EditorSceneManager.MarkSceneDirty(scene);
 		EditorSceneManager.SaveScene(scene);
 		AssetDatabase.SaveAssets();
@@ -214,12 +215,12 @@ public static class RealSolarSystemBuilder
 
 	private static CelestialBodySettings MakeRockySettings(Body spec, CelestialBody template)
 	{
-		var dir = EnsureFolder($"{AssetRoot}/{spec.name}");
-		var source = template.GetComponentInChildren<BodyPlaceholder>(true).bodySettings;
+		string dir = EnsureFolder($"{AssetRoot}/{spec.name}");
+		CelestialBodySettings source = template.GetComponentInChildren<BodyPlaceholder>(true).bodySettings;
 		AssetDatabase.CopyAsset(AssetDatabase.GetAssetPath(source.shape), $"{dir}/Shape.asset");
 		AssetDatabase.CopyAsset(AssetDatabase.GetAssetPath(source.shading), $"{dir}/Shading.asset");
-		var shape = AssetDatabase.LoadAssetAtPath<MoonShape>($"{dir}/Shape.asset");
-		var shading = AssetDatabase.LoadAssetAtPath<MoonShading>($"{dir}/Shading.asset");
+		MoonShape shape = AssetDatabase.LoadAssetAtPath<MoonShape>($"{dir}/Shape.asset");
+		MoonShading shading = AssetDatabase.LoadAssetAtPath<MoonShading>($"{dir}/Shading.asset");
 
 		// Unique terrain from the seed (it offsets the noise and places the craters), with a chosen crater count
 		shape.randomize = false;
@@ -238,7 +239,7 @@ public static class RealSolarSystemBuilder
 		shading.hasAtmosphere = spec.atmosphereWavelengths != Vector3.zero;
 		if (shading.hasAtmosphere)
 		{
-			var atmosphere = Object.Instantiate(AssetDatabase.LoadAssetAtPath<AtmosphereSettings>("Assets/Celestial Body/Solar System/Humble Abode/Atmosphere.asset"));
+			AtmosphereSettings atmosphere = Object.Instantiate(AssetDatabase.LoadAssetAtPath<AtmosphereSettings>("Assets/Celestial Body/Solar System/Humble Abode/Atmosphere.asset"));
 			atmosphere.wavelengths = spec.atmosphereWavelengths;
 			atmosphere.scatteringStrength = spec.atmosphereStrength;
 			atmosphere.atmosphereScale = spec.atmosphereScale;
@@ -253,13 +254,13 @@ public static class RealSolarSystemBuilder
 
 	private static CelestialBodySettings MakeGasGiantSettings(Body spec, CelestialBody template)
 	{
-		var dir = EnsureFolder($"{AssetRoot}/{spec.name}");
-		var source = template.GetComponentInChildren<BodyPlaceholder>(true).bodySettings;
-		var sourceShading = (GasGiantShading)source.shading;
+		string dir = EnsureFolder($"{AssetRoot}/{spec.name}");
+		CelestialBodySettings source = template.GetComponentInChildren<BodyPlaceholder>(true).bodySettings;
+		GasGiantShading sourceShading = (GasGiantShading)source.shading;
 
-		var gas = Object.Instantiate(sourceShading.gasSettings);
-		var keys = new GradientColorKey[spec.colours.Length];
-		for (var i = 0; i < keys.Length; i++)
+		GasGiantSettings gas = Object.Instantiate(sourceShading.gasSettings);
+		GradientColorKey[] keys = new GradientColorKey[spec.colours.Length];
+		for (int i = 0; i < keys.Length; i++)
 		{
 			keys[i] = new GradientColorKey(spec.colours[i], i / (keys.Length - 1f));
 		}
@@ -288,19 +289,19 @@ public static class RealSolarSystemBuilder
 
 		AssetDatabase.CreateAsset(gas, $"{dir}/Gas.asset");
 
-		var liquid = Object.Instantiate(sourceShading.oceanSettings);
+		OceanSettings liquid = Object.Instantiate(sourceShading.oceanSettings);
 		liquid.colA = spec.liquid;
 		liquid.colB = Color.Lerp(spec.liquid, Color.white, 0.25f);
 		AssetDatabase.CreateAsset(liquid, $"{dir}/Liquid.asset");
 
-		var shading = Object.Instantiate(sourceShading);
+		GasGiantShading shading = Object.Instantiate(sourceShading);
 		shading.gasSettings = gas;
 		shading.oceanSettings = liquid;
 		shading.cloudSettings = Clouds(spec);
 		AssetDatabase.CreateAsset(shading, $"{dir}/Shading.asset");
 
 		// The core shape is the same for every gas giant
-		var holder = SettingsHolder(dir, spec.name, source.shape, shading);
+		CelestialBodySettings holder = SettingsHolder(dir, spec.name, source.shape, shading);
 		// Cloud layers over a liquid core, in the planet's own colours (see LayeredGasGiantDesign)
 		LayeredGasGiantDesign.Apply(holder, dir, spec.name);
 		return holder;
@@ -309,7 +310,7 @@ public static class RealSolarSystemBuilder
 	// Cloud presets (Assets/Celestial Body/Clouds) for the bodies that have them; Earth's come with its shading
 	private static CloudSettings Clouds(Body spec)
 	{
-		var preset = spec.kind == Kind.GasGiant ? spec.name == "Jupiter" ? "Jupiter Clouds" : "Gas Giant Clouds" : spec.name switch
+		string preset = spec.kind == Kind.GasGiant ? spec.name == "Jupiter" ? "Jupiter Clouds" : "Gas Giant Clouds" : spec.name switch
 		{
 			"Venus" => "Venus Clouds",
 			"Mars" => "Mars Clouds",
@@ -322,7 +323,7 @@ public static class RealSolarSystemBuilder
 
 	private static CelestialBodySettings SettingsHolder(string dir, string name, CelestialBodyShape shape, CelestialBodyShading shading)
 	{
-		var settings = ScriptableObject.CreateInstance<CelestialBodySettings>();
+		CelestialBodySettings settings = ScriptableObject.CreateInstance<CelestialBodySettings>();
 		settings.shape = shape;
 		settings.shading = shading;
 		AssetDatabase.CreateAsset(settings, $"{dir}/{name}.asset");
@@ -332,17 +333,17 @@ public static class RealSolarSystemBuilder
 	// Plain material for the editor preview sphere; its colour also tints the body's orbit line
 	private static Material PreviewMaterial(Body spec)
 	{
-		var dir = EnsureFolder($"{AssetRoot}/{spec.name}");
-		var colour = spec.kind == Kind.Earth ? C(0.3f, 0.55f, 0.9f) : spec.colours[spec.colours.Length / 2];
-		var material = new Material(Shader.Find("Standard")) { color = colour };
+		string dir = EnsureFolder($"{AssetRoot}/{spec.name}");
+		Color colour = spec.kind == Kind.Earth ? C(0.3f, 0.55f, 0.9f) : spec.colours[spec.colours.Length / 2];
+		Material material = new Material(Shader.Find("Standard")) { color = colour };
 		AssetDatabase.CreateAsset(material, $"{dir}/Preview.mat");
 		return material;
 	}
 
 	private static Material RingMaterial()
 	{
-		var path = $"{AssetRoot}/Saturn/Rings.mat";
-		var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+		string path = $"{AssetRoot}/Saturn/Rings.mat";
+		Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
 		if (material == null)
 		{
 			material = new Material(Shader.Find("Celestial/Planet Rings"));
@@ -356,7 +357,7 @@ public static class RealSolarSystemBuilder
 	{
 		if (!AssetDatabase.IsValidFolder(path))
 		{
-			var parent = System.IO.Path.GetDirectoryName(path).Replace('\\', '/');
+			string parent = System.IO.Path.GetDirectoryName(path).Replace('\\', '/');
 			EnsureFolder(parent);
 			AssetDatabase.CreateFolder(parent, System.IO.Path.GetFileName(path));
 		}

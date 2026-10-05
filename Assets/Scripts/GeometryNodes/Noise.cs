@@ -104,7 +104,10 @@ namespace GeometryNodes
 			for (var i = 0; i <= octaves; i++)
 			{
 				var a = i == octaves ? amp * rest : amp;
-				if (a <= 0) break;
+				if (a <= 0)
+				{
+					break;
+				}
 				sum += Perlin(p) * a;
 				norm += a;
 				amp *= roughness;

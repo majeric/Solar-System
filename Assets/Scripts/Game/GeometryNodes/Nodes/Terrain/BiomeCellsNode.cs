@@ -34,7 +34,12 @@ namespace Heliopause.GeometryNodes
 		{
 			var wanted = new HashSet<int>();
 			foreach (var name in ctx.String("Biomes").Split(','))
-				if (System.Enum.TryParse<LandscapeMap.Biome>(name.Trim(), true, out var b)) wanted.Add((int)b);
+			{
+				if (System.Enum.TryParse<LandscapeMap.Biome>(name.Trim(), true, out var b))
+				{
+					wanted.Add((int)b);
+				}
+			}
 			var spacing = Mathf.Max(0.5f, ctx.Float("Spacing"));
 			var jitter = Mathf.Clamp01(ctx.Float("Jitter"));
 			var seed = ctx.Int("Seed");
@@ -51,15 +56,25 @@ namespace Heliopause.GeometryNodes
 			var near = FullScan ? null : Near(wanted);
 			var cells = Mathf.FloorToInt(LandscapeMap.Size / spacing);
 			for (var j = 0; j < cells; j++)
-			for (var i = 0; i < cells; i++)
 			{
-				if (i == 0) ctx.CheckBudget();
+				for (var i = 0; i < cells; i++)
+			{
+				if (i == 0)
+				{
+					ctx.CheckBudget();
+				}
 				var id = j * cells + i;
 				var x = (i + 0.5f + jitter * (GeoRandom.Value(id, seed, 1) - 0.5f)) * spacing;
 				var z = (j + 0.5f + jitter * (GeoRandom.Value(id, seed, 2) - 0.5f)) * spacing;
-				if (near != null && !Tile(near, x, z)) continue;
+				if (near != null && !Tile(near, x, z))
+				{
+					continue;
+				}
 				var biome = (int)LandscapeMap.AtScattered(x, z, id);
-				if (!wanted.Contains(biome)) continue;
+				if (!wanted.Contains(biome))
+				{
+					continue;
+				}
 				var p = ground.Point(x, z, out var normal);
 				cloud.Positions.Add(p);
 				normals.Add(normal);
@@ -72,6 +87,7 @@ namespace Heliopause.GeometryNodes
 				LandscapeMap.Field(region, out var crop, out var alongX);
 				crops.Add((int)crop);
 				rowsAlongX.Add(alongX ? 1 : 0);
+			}
 			}
 
 			cloud.Attrs.Grow(cloud.Positions.Count);
@@ -94,27 +110,47 @@ namespace Heliopause.GeometryNodes
 			var n = Mathf.CeilToInt(LandscapeMap.Size / CoarseStep);
 			var found = new bool[n, n];
 			for (var j = 0; j <= n; j++)
-			for (var i = 0; i <= n; i++)
 			{
-				if (!wanted.Contains((int)LandscapeMap.At(Mathf.Min(i * CoarseStep, LandscapeMap.Size), Mathf.Min(j * CoarseStep, LandscapeMap.Size)))) continue;
+				for (var i = 0; i <= n; i++)
+			{
+				if (!wanted.Contains((int)LandscapeMap.At(Mathf.Min(i * CoarseStep, LandscapeMap.Size), Mathf.Min(j * CoarseStep, LandscapeMap.Size))))
+				{
+					continue;
+				}
 				// A read at a tile corner speaks for the four tiles round it
 				for (var dj = -1; dj <= 0; dj++)
-				for (var di = -1; di <= 0; di++)
+				{
+					for (var di = -1; di <= 0; di++)
 				{
 					var ti = i + di;
 					var tj = j + dj;
-					if (ti >= 0 && tj >= 0 && ti < n && tj < n) found[ti, tj] = true;
+					if (ti >= 0 && tj >= 0 && ti < n && tj < n)
+					{
+						found[ti, tj] = true;
+					}
 				}
+				}
+			}
 			}
 
 			var reach = Mathf.CeilToInt(LandscapeMap.BorderScatter / CoarseStep) + 1;
 			var near = new bool[n, n];
 			for (var j = 0; j < n; j++)
-			for (var i = 0; i < n; i++)
 			{
-				if (!found[i, j]) continue;
+				for (var i = 0; i < n; i++)
+			{
+				if (!found[i, j])
+				{
+					continue;
+				}
 				for (var tj = Mathf.Max(0, j - reach); tj <= Mathf.Min(n - 1, j + reach); tj++)
-				for (var ti = Mathf.Max(0, i - reach); ti <= Mathf.Min(n - 1, i + reach); ti++) near[ti, tj] = true;
+				{
+					for (var ti = Mathf.Max(0, i - reach); ti <= Mathf.Min(n - 1, i + reach); ti++)
+				{
+					near[ti, tj] = true;
+				}
+				}
+			}
 			}
 
 			return near;
@@ -142,7 +178,12 @@ namespace Heliopause.GeometryNodes
 			_toWorld = localToWorld;
 			_toLocal = localToWorld.inverse;
 			foreach (var t in Terrain.activeTerrains)
-				if (t && t.terrainData && t.terrainData.name.StartsWith("Tile ")) _tiles.Add(t);
+			{
+				if (t && t.terrainData && t.terrainData.name.StartsWith("Tile "))
+				{
+					_tiles.Add(t);
+				}
+			}
 		}
 
 		public Vector3 Point(float x, float z, out Vector3 normal)
@@ -152,7 +193,10 @@ namespace Heliopause.GeometryNodes
 			{
 				var o = t.transform.position;
 				var size = t.terrainData.size;
-				if (world.x < o.x || world.z < o.z || world.x > o.x + size.x || world.z > o.z + size.z) continue;
+				if (world.x < o.x || world.z < o.z || world.x > o.x + size.x || world.z > o.z + size.z)
+				{
+					continue;
+				}
 				world.y = t.SampleHeight(world) + o.y;
 				normal = _toLocal.MultiplyVector(t.terrainData.GetInterpolatedNormal((world.x - o.x) / size.x, (world.z - o.z) / size.z)).normalized;
 				return _toLocal.MultiplyPoint3x4(world);

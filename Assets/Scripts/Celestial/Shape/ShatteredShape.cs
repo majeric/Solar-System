@@ -3,6 +3,10 @@
 [CreateAssetMenu(menuName = "Celestial Body/Shapes/Shattered")]
 public class ShatteredShape : CelestialBodyShape
 {
+	private static readonly int ParamsId = Shader.PropertyToID("params");
+	private static readonly int PlateauHeightId = Shader.PropertyToID("plateauHeight");
+	private static readonly int PlateauSmoothingId = Shader.PropertyToID("plateauSmoothing");
+
 	[Header("Noise settings")] public float plateauHeight;
 	public float plateauSmoothing;
 	public SimpleNoiseSettings continentNoise;
@@ -14,16 +18,16 @@ public class ShatteredShape : CelestialBodyShape
 
 	protected override void SetShapeData()
 	{
-		var prng = new PRNG(seed);
+		PRNG prng = new PRNG(seed);
 		continentNoise.SetComputeValues(heightMapCompute, prng, "_continents");
 		ridgeNoise.SetComputeValues(heightMapCompute, prng, "_mountains");
 		ridgeNoise2.SetComputeValues(heightMapCompute, prng, "_mountains2");
 		warpNoise.SetComputeValues(heightMapCompute, prng, "_warp");
 		craterSettings.SetComputeValues(heightMapCompute, seed);
 
-		heightMapCompute.SetFloat("plateauHeight", plateauHeight);
-		heightMapCompute.SetFloat("plateauSmoothing", plateauSmoothing);
-		heightMapCompute.SetVector("params", testParams);
+		heightMapCompute.SetFloat(PlateauHeightId, plateauHeight);
+		heightMapCompute.SetFloat(PlateauSmoothingId, plateauSmoothing);
+		heightMapCompute.SetVector(ParamsId, testParams);
 	}
 
 	public override void ReleaseBuffers()

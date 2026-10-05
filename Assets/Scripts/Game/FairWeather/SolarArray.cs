@@ -34,7 +34,6 @@ namespace FairWeather
 		[Tooltip("How long a full open or close takes, seconds")]
 		public float foldTime = 40;
 
-		private SpinHabitat _habitat;
 		private SolarFlower _flower;
 		private float _target = -1;
 		private Transform _sun;
@@ -43,13 +42,15 @@ namespace FairWeather
 
 		private void Start()
 		{
-			_habitat = GetComponent<SpinHabitat>();
-			foreach (var body in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+			foreach (CelestialBody body in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
 			{
-				if (body.bodyType == CelestialBody.BodyType.Sun) _sun = body.transform;
+				if (body.bodyType == CelestialBody.BodyType.Sun)
+				{
+					_sun = body.transform;
+				}
 			}
 
-			var root = new GameObject("Solar Array").transform;
+			Transform root = new GameObject("Solar Array").transform;
 			root.SetParent(transform, false);
 			Part("Mast", root, BuildMast(mastStart, mastTip, mastRadius));
 			_elbow = Part("Elbow", root, BuildElbow(mastRadius));
@@ -61,7 +62,7 @@ namespace FairWeather
 
 		private Transform Part(string name, Transform parent, Mesh mesh)
 		{
-			var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+			GameObject go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
 			go.transform.SetParent(parent, false);
 			go.GetComponent<MeshFilter>().sharedMesh = mesh;
 			go.GetComponent<MeshRenderer>().sharedMaterials = new[] { frame, panel };
@@ -76,16 +77,25 @@ namespace FairWeather
 		{
 			if (_flower != null)
 			{
-				if (_target >= 0) openness = Mathf.MoveTowards(openness, _target, Time.deltaTime / Mathf.Max(0.1f, foldTime));
+				if (_target >= 0)
+				{
+					openness = Mathf.MoveTowards(openness, _target, Time.deltaTime / Mathf.Max(0.1f, foldTime));
+				}
 				_flower.SetOpenness(openness);
 			}
 
-			if (!_sun || !_head) return;
-			var axis = transform.up;
-			var tip = transform.TransformPoint(0, mastTip, 0);
-			var toSun = (_sun.position - tip).normalized;
-			var level = Vector3.ProjectOnPlane(toSun, axis);
-			if (level.sqrMagnitude < 1e-6f) level = Vector3.ProjectOnPlane(transform.forward, axis);
+			if (!_sun || !_head)
+			{
+				return;
+			}
+			Vector3 axis = transform.up;
+			Vector3 tip = transform.TransformPoint(0, mastTip, 0);
+			Vector3 toSun = (_sun.position - tip).normalized;
+			Vector3 level = Vector3.ProjectOnPlane(toSun, axis);
+			if (level.sqrMagnitude < 1e-6f)
+			{
+				level = Vector3.ProjectOnPlane(transform.forward, axis);
+			}
 
 			// The elbow turns only about the axis: its forward is the sun's bearing round the axis
 			_elbow.SetPositionAndRotation(tip, Quaternion.LookRotation(level.normalized, axis));
@@ -107,12 +117,18 @@ namespace FairWeather
 			public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 outward, int sub, Vector2 uva = default,
 				Vector2 uvb = default, Vector2 uvc = default, Vector2 uvd = default)
 			{
-				var normal = Vector3.Cross(b - a, c - a);
-				if (normal.sqrMagnitude < 1e-12f) normal = Vector3.Cross(c - a, d - a);
+				Vector3 normal = Vector3.Cross(b - a, c - a);
+				if (normal.sqrMagnitude < 1e-12f)
+				{
+					normal = Vector3.Cross(c - a, d - a);
+				}
 				normal.Normalize();
-				var flip = Vector3.Dot(normal, outward) < 0;
-				if (flip) normal = -normal;
-				var i = _v.Count;
+				bool flip = Vector3.Dot(normal, outward) < 0;
+				if (flip)
+				{
+					normal = -normal;
+				}
+				int i = _v.Count;
 				_v.AddRange(new[] { a, b, c, d });
 				_n.AddRange(new[] { normal, normal, normal, normal });
 				_uv.AddRange(new[] { uva, uvb, uvc, uvd });
@@ -121,10 +137,13 @@ namespace FairWeather
 
 			public void Tri(Vector3 a, Vector3 b, Vector3 c, Vector3 outward, int sub)
 			{
-				var normal = Vector3.Cross(b - a, c - a).normalized;
-				var flip = Vector3.Dot(normal, outward) < 0;
-				if (flip) normal = -normal;
-				var i = _v.Count;
+				Vector3 normal = Vector3.Cross(b - a, c - a).normalized;
+				bool flip = Vector3.Dot(normal, outward) < 0;
+				if (flip)
+				{
+					normal = -normal;
+				}
+				int i = _v.Count;
 				_v.AddRange(new[] { a, b, c });
 				_n.AddRange(new[] { normal, normal, normal });
 				_uv.AddRange(new[] { Vector2.zero, Vector2.zero, Vector2.zero });
@@ -134,17 +153,17 @@ namespace FairWeather
 			/// A box from a to b, w wide along side and h thick along up
 			public void Beam(Vector3 a, Vector3 b, float w, float h, Vector3 side, int sub = 0)
 			{
-				var along = (b - a).normalized;
+				Vector3 along = (b - a).normalized;
 				side = Vector3.ProjectOnPlane(side, along).normalized;
-				var up = Vector3.Cross(along, side);
-				var s = side * (w / 2);
-				var u = up * (h / 2);
+				Vector3 up = Vector3.Cross(along, side);
+				Vector3 s = side * (w / 2);
+				Vector3 u = up * (h / 2);
 				Vector3[] c0 = { a - s - u, a + s - u, a + s + u, a - s + u };
 				Vector3[] c1 = { b - s - u, b + s - u, b + s + u, b - s + u };
-				var centre = (a + b) / 2;
-				for (var k = 0; k < 4; k++)
+				Vector3 centre = (a + b) / 2;
+				for (int k = 0; k < 4; k++)
 				{
-					var n = (k + 1) % 4;
+					int n = (k + 1) % 4;
 					Quad(c0[k], c0[n], c1[n], c1[k], (c0[k] + c1[n]) / 2 - centre, sub);
 				}
 
@@ -155,15 +174,15 @@ namespace FairWeather
 			/// A faceted cylinder along axis from basePoint, radius r, length h, capped
 			public void Cylinder(Vector3 basePoint, Vector3 axis, float r, float h, int sides, int sub = 0)
 			{
-				var t = Vector3.Cross(axis, Mathf.Abs(axis.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
-				var b = Vector3.Cross(axis, t);
-				var top = basePoint + axis * h;
-				for (var k = 0; k < sides; k++)
+				Vector3 t = Vector3.Cross(axis, Mathf.Abs(axis.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
+				Vector3 b = Vector3.Cross(axis, t);
+				Vector3 top = basePoint + axis * h;
+				for (int k = 0; k < sides; k++)
 				{
-					var a0 = 2 * Mathf.PI * k / sides;
-					var a1 = 2 * Mathf.PI * (k + 1) / sides;
-					var d0 = (t * Mathf.Cos(a0) + b * Mathf.Sin(a0)) * r;
-					var d1 = (t * Mathf.Cos(a1) + b * Mathf.Sin(a1)) * r;
+					float a0 = 2 * Mathf.PI * k / sides;
+					float a1 = 2 * Mathf.PI * (k + 1) / sides;
+					Vector3 d0 = (t * Mathf.Cos(a0) + b * Mathf.Sin(a0)) * r;
+					Vector3 d1 = (t * Mathf.Cos(a1) + b * Mathf.Sin(a1)) * r;
 					Quad(basePoint + d0, top + d0, top + d1, basePoint + d1, d0 + d1, sub);
 					Tri(basePoint, basePoint + d0, basePoint + d1, -axis, sub);
 					Tri(top, top + d0, top + d1, axis, sub);
@@ -172,7 +191,7 @@ namespace FairWeather
 
 			public Mesh Mesh(string name)
 			{
-				var mesh = new Mesh { name = name, subMeshCount = 2 };
+				Mesh mesh = new Mesh { name = name, subMeshCount = 2 };
 				mesh.indexFormat = _v.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
 				mesh.SetVertices(_v);
 				mesh.SetNormals(_n);
@@ -187,11 +206,11 @@ namespace FairWeather
 		/// The mast, in station space: a spindle down the spin axis with collars along it
 		public static Mesh BuildMast(float mastStart, float mastTip, float mastRadius)
 		{
-			var b = new Builder();
-			var length = mastStart - mastTip;
+			Builder b = new Builder();
+			float length = mastStart - mastTip;
 			b.Cylinder(new Vector3(0, mastStart + 20, 0), Vector3.down, mastRadius, length - 20, 12);
 			b.Cylinder(new Vector3(0, mastStart + 20, 0), Vector3.down, mastRadius * 2.4f, 40, 12);
-			for (var k = 1; k <= 6; k++)
+			for (int k = 1; k <= 6; k++)
 			{
 				b.Cylinder(new Vector3(0, mastStart - length * k / 7 + 4, 0), Vector3.down, mastRadius * 1.6f, 8, 12);
 			}
@@ -202,9 +221,9 @@ namespace FairWeather
 		/// The despun elbow, about the mast's tip: a drum on the mast, and a fork holding the boom's hinge
 		public static Mesh BuildElbow(float mastRadius)
 		{
-			var b = new Builder();
+			Builder b = new Builder();
 			b.Cylinder(new Vector3(0, 30, 0), Vector3.down, mastRadius * 2.6f, 60, 16);
-			foreach (var side in new[] { -1f, 1f })
+			foreach (float side in new[] { -1f, 1f })
 			{
 				b.Beam(new Vector3(side * 20, 0, 0), new Vector3(side * 20, 0, 40), 6, 20, Vector3.right);
 			}
@@ -220,7 +239,7 @@ namespace FairWeather
 		/// elbow, and the drum the petals are hinged on
 		public static Mesh BuildHub(float boomLength, float innerRadius)
 		{
-			var b = new Builder();
+			Builder b = new Builder();
 			b.Beam(new Vector3(0, 0, -30), new Vector3(0, 0, -boomLength + 20), 14, 14, Vector3.right);
 			b.Cylinder(new Vector3(0, 0, -30), Vector3.forward, innerRadius * 0.7f, 36, 16);
 			return b.Mesh("Solar Hub");
@@ -230,38 +249,41 @@ namespace FairWeather
 		/// this mesh, placed and turned by SolarFlower, so they can fold
 		public static Mesh BuildPetal(int petals, float innerRadius, float outerRadius, float cup)
 		{
-			var b = new Builder();
+			Builder b = new Builder();
 			const int steps = 10;
-			var slice = 2 * Mathf.PI / petals;
-			var dir = Vector3.right;
-			var side = Vector3.up;
-			var root = dir * innerRadius;
+			float slice = 2 * Mathf.PI / petals;
+			Vector3 dir = Vector3.right;
+			Vector3 side = Vector3.up;
+			Vector3 root = dir * innerRadius;
 			// Half-width along the petal: narrow at the root, widest two-thirds out, a rounded point at the tip
 			float Half(float t) => Mathf.Lerp(8, outerRadius * slice * 0.42f, Mathf.Sin(Mathf.Min(1, t * 1.35f) * Mathf.PI / 2))
 			                       * (t > 0.8f ? Mathf.Cos((t - 0.8f) / 0.2f * Mathf.PI / 2 * 0.85f) : 1);
-			for (var s = 0; s < steps; s++)
+			for (int s = 0; s < steps; s++)
 			{
-				var t0 = (float)s / steps;
-				var t1 = (float)(s + 1) / steps;
-				var r0 = Mathf.Lerp(innerRadius, outerRadius, t0);
-				var r1 = Mathf.Lerp(innerRadius, outerRadius, t1);
-				var h0 = Half(t0);
-				var h1 = Half(t1);
-				var c0 = dir * r0 + Vector3.forward * Cup(r0, innerRadius, outerRadius, cup) - root;
-				var c1 = dir * r1 + Vector3.forward * Cup(r1, innerRadius, outerRadius, cup) - root;
+				float t0 = (float)s / steps;
+				float t1 = (float)(s + 1) / steps;
+				float r0 = Mathf.Lerp(innerRadius, outerRadius, t0);
+				float r1 = Mathf.Lerp(innerRadius, outerRadius, t1);
+				float h0 = Half(t0);
+				float h1 = Half(t1);
+				Vector3 c0 = dir * r0 + Vector3.forward * Cup(r0, innerRadius, outerRadius, cup) - root;
+				Vector3 c1 = dir * r1 + Vector3.forward * Cup(r1, innerRadius, outerRadius, cup) - root;
 				// Cells: UVs in metres over 10 m cells, so the texture tiles the same on every panel
-				var cells = 1 / 10f;
-				var front = new[] { c0 - side * h0, c0 + side * h0, c1 + side * h1, c1 - side * h1 };
+				float cells = 1 / 10f;
+				Vector3[] front = new[] { c0 - side * h0, c0 + side * h0, c1 + side * h1, c1 - side * h1 };
 				b.Quad(front[3], front[2], front[1], front[0], Vector3.forward, 1,
 					new Vector2(-h1, r1) * cells, new Vector2(h1, r1) * cells, new Vector2(h0, r0) * cells, new Vector2(-h0, r0) * cells);
 				// The white back, a little behind, and the petal's rim
-				var back = Vector3.back * 2.5f;
+				Vector3 back = Vector3.back * 2.5f;
 				b.Quad(front[0] + back, front[1] + back, front[2] + back, front[3] + back, Vector3.back, 0);
 				b.Quad(front[0], front[0] + back, front[3] + back, front[3], -side, 0);
 				b.Quad(front[2], front[2] + back, front[1] + back, front[1], side, 0);
 				// A white spine down the middle of the petal, like a leaf's vein, and a rib across every other step
 				b.Beam(c0 + Vector3.forward * 0.8f, c1 + Vector3.forward * 0.8f, 3.5f, 2, side);
-				if (s % 2 == 1) b.Beam(front[3] + Vector3.forward * 0.6f, front[2] + Vector3.forward * 0.6f, 1.6f, 1.4f, dir);
+				if (s % 2 == 1)
+				{
+					b.Beam(front[3] + Vector3.forward * 0.6f, front[2] + Vector3.forward * 0.6f, 1.6f, 1.4f, dir);
+				}
 			}
 
 			return b.Mesh("Solar Petal");
@@ -271,22 +293,22 @@ namespace FairWeather
 		/// and the stays from the boom out to every third petal
 		public static Mesh BuildTruss(int petals, float innerRadius, float outerRadius, float cup)
 		{
-			var b = new Builder();
-			var slice = 2 * Mathf.PI / petals;
-			var mid = Mathf.Lerp(innerRadius, outerRadius, 0.55f);
-			for (var p = 0; p < petals; p += 3)
+			Builder b = new Builder();
+			float slice = 2 * Mathf.PI / petals;
+			float mid = Mathf.Lerp(innerRadius, outerRadius, 0.55f);
+			for (int p = 0; p < petals; p += 3)
 			{
-				var dir = new Vector3(Mathf.Cos(p * slice), Mathf.Sin(p * slice), 0);
+				Vector3 dir = new Vector3(Mathf.Cos(p * slice), Mathf.Sin(p * slice), 0);
 				b.Beam(new Vector3(0, 0, -150), dir * mid + Vector3.forward * (Cup(mid, innerRadius, outerRadius, cup) - 3), 2.5f, 2.5f, new Vector3(-dir.y, dir.x, 0));
 			}
 
 			const int around = 96;
-			for (var k = 0; k < around; k++)
+			for (int k = 0; k < around; k++)
 			{
-				var a0 = 2 * Mathf.PI * k / around;
-				var a1 = 2 * Mathf.PI * (k + 1) / around;
-				var r = outerRadius * 0.93f;
-				var z = Cup(r, innerRadius, outerRadius, cup) - 1.5f;
+				float a0 = 2 * Mathf.PI * k / around;
+				float a1 = 2 * Mathf.PI * (k + 1) / around;
+				float r = outerRadius * 0.93f;
+				float z = Cup(r, innerRadius, outerRadius, cup) - 1.5f;
 				b.Beam(new Vector3(Mathf.Cos(a0) * r, Mathf.Sin(a0) * r, z), new Vector3(Mathf.Cos(a1) * r, Mathf.Sin(a1) * r, z), 3, 3,
 					Vector3.forward);
 			}

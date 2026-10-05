@@ -53,7 +53,7 @@ namespace GeometryNodes
 		public override void Define()
 		{
 			Setting("Species", "Oak", Species);
-			InInt("Seed", 0);
+			InInt("Seed");
 			InColor("Colour", DefaultColour("Oak"));
 			InColor("Fruit Colour", AppleRed);
 			InFloat("Height", 1);
@@ -125,11 +125,10 @@ namespace GeometryNodes
 		}
 
 		/// The trunk from the ground to top, bowed and lobed at the root
-		private static List<Vector3> Trunk(TreeWriter w, Vector3 top, float r0, float r1, int sides, Color bark, float flare, float bow)
+		private static void Trunk(TreeWriter w, Vector3 top, float r0, float r1, int sides, Color bark, float flare, float bow)
 		{
 			var path = w.Path(new Vector3(0, -0.01f, 0), top, 3, Heading(w.Range(0, 360)) * bow, 0.008f);
 			w.Limb(path, TreeWriter.Taper(path.Count, r0, r1), sides, bark, flare);
-			return path;
 		}
 
 		/// A twig from the nearest point of any limb to inside a cluster, hidden at its far end
@@ -150,7 +149,11 @@ namespace GeometryNodes
 				}
 			}
 
-			if (best < radius * radius * 16) return;
+			if (best < radius * radius * 16)
+			{
+				return;
+			}
+
 			var end = Vector3.Lerp(from, to, 0.8f);
 			w.Limb(new[] { from, end }, new[] { radius, radius * 0.45f }, 4, bark);
 		}
@@ -272,14 +275,22 @@ namespace GeometryNodes
 			var tones = Tones(leaves);
 			foreach (var (at, dir, r) in placed)
 			{
-				if (dir.y > 0.9f) continue;
+				if (dir.y > 0.9f)
+				{
+					continue;
+				}
+
 				var out0 = new Vector3(dir.x, 0, dir.z).normalized;
 				for (var s = 0; s < 7; s++)
 				{
 					var heading = TreeWriter.Rotate(out0, Vector3.up, -90 + 30 * s + w.Range(-10, 10));
 					var top = at + heading * r * w.Range(0.55f, 0.8f) + Vector3.up * r * w.Range(-0.1f, 0.2f);
 					var length = Mathf.Min(w.Range(0.22f, 0.5f), top.y - 0.12f);
-					if (length < 0.08f) continue;
+					if (length < 0.08f)
+					{
+						continue;
+					}
+
 					w.Strand(top, heading, length, 0.05f, Tone(w, tones, w.Range(-0.4f, 0.6f)));
 				}
 			}
@@ -333,7 +344,10 @@ namespace GeometryNodes
 			}
 
 			var root = centres[0] - Vector3.up * 0.02f;
-			for (var s = 0; s < sides; s++) w.Face(tones[0] * 0.8f, Vector3.down, ring[0][s], ring[0][(s + 1) % sides], root);
+			for (var s = 0; s < sides; s++)
+			{
+				w.Face(tones[0] * 0.8f, Vector3.down, ring[0][s], ring[0][(s + 1) % sides], root);
+			}
 
 			// Tufts: small flames standing out of the column, so it reads as foliage rather than a spindle
 			var spin = w.Range(0, 360);
@@ -472,7 +486,11 @@ namespace GeometryNodes
 				var width = 0.12f * Mathf.Pow(Mathf.Sin(Mathf.PI * Mathf.Lerp(0.12f, 0.96f, t)), 0.7f) * w.Range(0.85f, 1.1f);
 				var along = spine[k + 1] - spine[k];
 				var up = Vector3.Cross(along, side).normalized;
-				if (Vector3.Dot(up, Vector3.up) < 0) up = -up;
+				if (Vector3.Dot(up, Vector3.up) < 0)
+				{
+					up = -up;
+				}
+
 				for (var lr = -1; lr <= 1; lr += 2)
 				{
 					// The leaflet's tip points forward along the frond and hangs below the rachis

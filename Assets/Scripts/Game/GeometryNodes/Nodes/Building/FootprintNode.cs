@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using GeometryNodes;
 
@@ -27,31 +28,37 @@ namespace Heliopause.GeometryNodes
 
 		public override void Run(NodeContext ctx)
 		{
-			var hx = Mathf.Max(0.05f, ctx.Float("Width") / 2);
-			var hy = Mathf.Max(0.05f, ctx.Float("Depth") / 2);
-			var a = ctx.Float("Rotation") * Mathf.Deg2Rad;
-			var centre = Vector3.zero;
-			var plots = BuildingOps.Outlines(ctx.GeometryRead("Plot"));
+			float hx = Mathf.Max(0.05f, ctx.Float("Width") / 2);
+			float hy = Mathf.Max(0.05f, ctx.Float("Depth") / 2);
+			float a = ctx.Float("Rotation") * Mathf.Deg2Rad;
+			Vector3 centre = Vector3.zero;
+			List<List<Vector2>> plots = BuildingOps.Outlines(ctx.GeometryRead("Plot"));
 			if (plots.Count > 0 && plots[0].Count >= 4)
 			{
-				var plot = plots[0];
-				var margin = ctx.Float("Plot Margin");
-				var e0 = plot[1] - plot[0];
-				var e1 = plot[2] - plot[1];
-				if (e1.sqrMagnitude > e0.sqrMagnitude) (e0, e1) = (e1, e0);
+				List<Vector2> plot = plots[0];
+				float margin = ctx.Float("Plot Margin");
+				Vector2 e0 = plot[1] - plot[0];
+				Vector2 e1 = plot[2] - plot[1];
+				if (e1.sqrMagnitude > e0.sqrMagnitude)
+				{
+					(e0, e1) = (e1, e0);
+				}
 				hx = Mathf.Max(0.05f, e0.magnitude / 2 - margin);
 				hy = Mathf.Max(0.05f, e1.magnitude / 2 - margin);
 				// Local x along the first edge: the turn below maps (1, 0) to (cos a, -sin a)
 				a = Mathf.Atan2(-e0.y, e0.x);
-				var mid = Vector2.zero;
-				foreach (var p in plot) mid += p;
+				Vector2 mid = Vector2.zero;
+				foreach (Vector2 p in plot)
+				{
+					mid += p;
+				}
 				mid /= plot.Count;
-				var curves0 = ctx.GeometryRead("Plot").Curves;
+				CurveData curves0 = ctx.GeometryRead("Plot").Curves;
 				centre = new Vector3(mid.x, curves0 != null && curves0.PointCount > 0 ? curves0.Positions[0].y : 0, mid.y);
 			}
 
-			var res = Mathf.Clamp(ctx.Int("Resolution"), 4, 256);
-			var poly = ctx.Setting("Shape") switch
+			int res = Mathf.Clamp(ctx.Int("Resolution"), 4, 256);
+			List<Vector2> poly = ctx.Setting("Shape") switch
 			{
 				"Circle" => BuildingOps.Superellipse(hx, hx, 2, res),
 				"Superellipse" => BuildingOps.Superellipse(hx, hy, ctx.Float("Exponent"), res),
@@ -60,11 +67,14 @@ namespace Heliopause.GeometryNodes
 				_ => BuildingOps.RoundedRect(hx, hy, ctx.Float("Corner Radius"), Mathf.Max(0, res / 8)),
 			};
 			// Turned about y without a Quaternion, so the node's maths also runs outside Unity (the harness)
-			var cos = Mathf.Cos(a);
-			var sin = Mathf.Sin(a);
-			var points = new Vector3[poly.Count];
-			for (var i = 0; i < points.Length; i++) points[i] = centre + new Vector3(poly[i].x * cos + poly[i].y * sin, 0, -poly[i].x * sin + poly[i].y * cos);
-			var curves = new CurveData();
+			float cos = Mathf.Cos(a);
+			float sin = Mathf.Sin(a);
+			Vector3[] points = new Vector3[poly.Count];
+			for (int i = 0; i < points.Length; i++)
+			{
+				points[i] = centre + new Vector3(poly[i].x * cos + poly[i].y * sin, 0, -poly[i].x * sin + poly[i].y * cos);
+			}
+			CurveData curves = new CurveData();
 			curves.AddSpline(points, true);
 			ctx.Set("Curve", new Geometry { Curves = curves });
 		}

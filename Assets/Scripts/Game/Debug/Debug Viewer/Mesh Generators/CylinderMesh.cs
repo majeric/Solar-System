@@ -9,30 +9,30 @@ namespace Visualization.MeshGeneration
 
 		public static void GenerateMesh(Mesh mesh)
 		{
-			var radius = .5f;
+			float radius = .5f;
 
-			var bottomVerts = new List<Vector3>();
-			var bottomTris = new List<int>();
+			List<Vector3> bottomVerts = new List<Vector3>();
+			List<int> bottomTris = new List<int>();
 
-			var topVerts = new List<Vector3>();
-			var topTris = new List<int>();
+			List<Vector3> topVerts = new List<Vector3>();
+			List<int> topTris = new List<int>();
 
-			var sideVerts = new List<Vector3>();
-			var sideTris = new List<int>();
+			List<Vector3> sideVerts = new List<Vector3>();
+			List<int> sideTris = new List<int>();
 
 			// Top/bottom face
-			var bottomCentre = Vector3.down * .5f;
-			var topCentre = Vector3.up * .5f;
+			Vector3 bottomCentre = Vector3.down * .5f;
+			Vector3 topCentre = Vector3.up * .5f;
 
-			for (var i = 0; i < resolution; i++)
+			for (int i = 0; i < resolution; i++)
 			{
-				var angle = i / (float)resolution * Mathf.PI * 2;
-				var offset = new Vector3(Mathf.Sin(angle), 0, Mathf.Cos(angle)) * radius;
+				float angle = i / (float)resolution * Mathf.PI * 2;
+				Vector3 offset = new Vector3(Mathf.Sin(angle), 0, Mathf.Cos(angle)) * radius;
 				bottomVerts.Add(bottomCentre + offset);
-				bottomTris.AddRange(new int[] { resolution, (i + 1) % resolution, i % resolution });
+				bottomTris.AddRange(new[] { resolution, (i + 1) % resolution, i % resolution });
 
 				topVerts.Add(topCentre + offset);
-				topTris.AddRange(new int[] { resolution, i % resolution, (i + 1) % resolution });
+				topTris.AddRange(new[] { resolution, i % resolution, (i + 1) % resolution });
 			}
 
 			sideVerts.AddRange(bottomVerts);
@@ -42,7 +42,7 @@ namespace Visualization.MeshGeneration
 			topVerts.Add(topCentre);
 
 			// Sides
-			for (var i = 0; i < resolution; i++)
+			for (int i = 0; i < resolution; i++)
 			{
 				sideTris.Add(i);
 				sideTris.Add((i + 1) % resolution + resolution);
@@ -53,8 +53,8 @@ namespace Visualization.MeshGeneration
 				sideTris.Add((i + 1) % resolution + resolution);
 			}
 
-			var allVertLists = new List<Vector3>[] { topVerts, bottomVerts, sideVerts };
-			var allTriLists = new List<int>[] { topTris, bottomTris, sideTris };
+			List<Vector3>[] allVertLists = new[] { topVerts, bottomVerts, sideVerts };
+			List<int>[] allTriLists = new[] { topTris, bottomTris, sideTris };
 			MeshUtility.MeshFromMultipleSources(mesh, allVertLists, allTriLists);
 		}
 	}

@@ -16,20 +16,26 @@ public class SelfieCamera : MonoBehaviour
 	private Quaternion _localRotation;
 
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-	private static void Reset()
+	private static void ResetStatics()
 	{
 		On = false;
 	}
 
 	private void Update()
 	{
-		if (Input.GetKeyDown(KeyCode.F5)) On = !On;
+		if (Input.GetKeyDown(KeyCode.F5))
+		{
+			On = !On;
+		}
 	}
 
 	/// Last thing before drawing: out along the view, short of any wall in the way, turned round to face back
 	private void LateUpdate()
 	{
-		if (!On) return;
+		if (!On)
+		{
+			return;
+		}
 		var t = transform;
 		_localPosition = t.localPosition;
 		_localRotation = t.localRotation;
@@ -38,13 +44,18 @@ public class SelfieCamera : MonoBehaviour
 		var forward = t.forward;
 		var distance = Distance;
 		if (Physics.SphereCast(eye, Clearance, forward, out var hit, Distance, ~0, QueryTriggerInteraction.Ignore))
+		{
 			distance = Mathf.Max(Nearest, hit.distance);
+		}
 		t.SetPositionAndRotation(eye + forward * distance, Quaternion.LookRotation(-forward, t.up));
 	}
 
 	private void OnPostRender()
 	{
-		if (!_moved) return;
+		if (!_moved)
+		{
+			return;
+		}
 		transform.localPosition = _localPosition;
 		transform.localRotation = _localRotation;
 		_moved = false;

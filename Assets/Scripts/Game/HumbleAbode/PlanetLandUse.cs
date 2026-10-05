@@ -109,20 +109,20 @@ namespace HumbleAbode
 		/// Evenly spread unit directions: the Fibonacci spiral, optionally jittered across the spacing
 		public static Vector3[] Fibonacci(int n, float jitter, uint seed)
 		{
-			var points = new Vector3[n];
-			var rng = new WildRandom(seed);
-			var spacing = Mathf.Sqrt(4 * Mathf.PI / n);
-			for (var i = 0; i < n; i++)
+			Vector3[] points = new Vector3[n];
+			WildRandom rng = new WildRandom(seed);
+			float spacing = Mathf.Sqrt(4 * Mathf.PI / n);
+			for (int i = 0; i < n; i++)
 			{
-				var y = 1 - (i + 0.5f) * 2 / n;
-				var r = Mathf.Sqrt(Mathf.Max(0, 1 - y * y));
-				var phi = i * Golden;
-				var p = new Vector3(Mathf.Cos(phi) * r, y, Mathf.Sin(phi) * r);
+				float y = 1 - (i + 0.5f) * 2 / n;
+				float r = Mathf.Sqrt(Mathf.Max(0, 1 - y * y));
+				float phi = i * Golden;
+				Vector3 p = new Vector3(Mathf.Cos(phi) * r, y, Mathf.Sin(phi) * r);
 				if (jitter > 0)
 				{
-					Tangents(p, out var east, out var north);
-					var a = rng.Next() * Mathf.PI * 2;
-					var d = Mathf.Sqrt(rng.Next()) * jitter * spacing;
+					Tangents(p, out Vector3 east, out Vector3 north);
+					float a = rng.Next() * Mathf.PI * 2;
+					float d = Mathf.Sqrt(rng.Next()) * jitter * spacing;
 					p = (p + (east * Mathf.Cos(a) + north * Mathf.Sin(a)) * d).normalized;
 				}
 
@@ -136,7 +136,10 @@ namespace HumbleAbode
 		public static void Tangents(Vector3 p, out Vector3 east, out Vector3 north)
 		{
 			east = Vector3.Cross(Vector3.up, p);
-			if (east.sqrMagnitude < 1e-8f) east = Vector3.Cross(Vector3.forward, p);
+			if (east.sqrMagnitude < 1e-8f)
+			{
+				east = Vector3.Cross(Vector3.forward, p);
+			}
 			east.Normalize();
 			north = Vector3.Cross(p, east);
 		}
@@ -145,27 +148,27 @@ namespace HumbleAbode
 		/// every 5°), from the heights instead of the collider. Zero if there's none.
 		public static Vector3 ElevatorSite(HeightReader heights, float sea, float step = 47)
 		{
-			var dirs = new Vector3[72 * 3];
-			for (var k = 0; k < 72; k++)
+			Vector3[] dirs = new Vector3[72 * 3];
+			for (int k = 0; k < 72; k++)
 			{
-				var d = Quaternion.AngleAxis(k * 5f, Vector3.up) * Vector3.forward;
-				Tangents(d, out var east, out var north);
-				var a = step / sea;
+				Vector3 d = Quaternion.AngleAxis(k * 5f, Vector3.up) * Vector3.forward;
+				Tangents(d, out Vector3 east, out Vector3 north);
+				float a = step / sea;
 				dirs[k * 3] = d;
 				dirs[k * 3 + 1] = (d + east * a).normalized;
 				dirs[k * 3 + 2] = (d + north * a).normalized;
 			}
 
-			var r = heights(dirs);
-			var best = -1f;
-			var site = Vector3.zero;
-			for (var k = 0; k < 72; k++)
+			float[] r = heights(dirs);
+			float best = -1f;
+			Vector3 site = Vector3.zero;
+			for (int k = 0; k < 72; k++)
 			{
-				var h = r[k * 3];
-				var gx = (r[k * 3 + 1] - h) / step;
-				var gy = (r[k * 3 + 2] - h) / step;
-				var flat = 1 / Mathf.Sqrt(1 + gx * gx + gy * gy);
-				var score = (h - sea) * flat;
+				float h = r[k * 3];
+				float gx = (r[k * 3 + 1] - h) / step;
+				float gy = (r[k * 3 + 2] - h) / step;
+				float flat = 1 / Mathf.Sqrt(1 + gx * gx + gy * gy);
+				float score = (h - sea) * flat;
 				if (h > sea + 20 && flat > 0.9f && score > best)
 				{
 					best = score;
@@ -179,61 +182,70 @@ namespace HumbleAbode
 		public static LandUseMap Generate(LandUseSettings s, ClimateSettings climate, float sea, Vector3 elevatorSite,
 			HeightReader heights, StringBuilder log = null)
 		{
-			var n = s.regions;
-			var seed = (uint)s.seed;
-			var map = new LandUseMap { seed = s.seed, seaRadius = sea, samples = s.samples };
+			int n = s.regions;
+			uint seed = (uint)s.seed;
+			LandUseMap map = new LandUseMap { seed = s.seed, seaRadius = sea, samples = s.samples };
 			map.regionArea = 4 * Mathf.PI * sea * sea / n;
 
 			// ---- Samples of the planet: each direction, and a step east and north of it for the slope
-			var samples = Fibonacci(s.samples, 0, 0);
-			var m = samples.Length;
-			var dirs = new Vector3[m * 3];
-			var stepAngle = s.slopeStep / sea;
-			for (var k = 0; k < m; k++)
+			Vector3[] samples = Fibonacci(s.samples, 0, 0);
+			int m = samples.Length;
+			Vector3[] dirs = new Vector3[m * 3];
+			float stepAngle = s.slopeStep / sea;
+			for (int k = 0; k < m; k++)
 			{
-				Tangents(samples[k], out var east, out var north);
+				Tangents(samples[k], out Vector3 east, out Vector3 north);
 				dirs[k] = samples[k];
 				dirs[m + k] = (samples[k] + east * stepAngle).normalized;
 				dirs[2 * m + k] = (samples[k] + north * stepAngle).normalized;
 			}
 
-			var radii = heights(dirs);
-			var height = new float[m];
-			var slope = new float[m];
-			for (var k = 0; k < m; k++)
+			float[] radii = heights(dirs);
+			float[] height = new float[m];
+			float[] slope = new float[m];
+			for (int k = 0; k < m; k++)
 			{
 				height[k] = radii[k] - sea;
-				var gx = (radii[m + k] - radii[k]) / s.slopeStep;
-				var gy = (radii[2 * m + k] - radii[k]) / s.slopeStep;
+				float gx = (radii[m + k] - radii[k]) / s.slopeStep;
+				float gy = (radii[2 * m + k] - radii[k]) / s.slopeStep;
 				slope[k] = Mathf.Atan(Mathf.Sqrt(gx * gx + gy * gy)) * Mathf.Rad2Deg;
 			}
 
 			// ---- Sites, relaxed: each moved to the mean of the samples nearest it
-			var sites = Fibonacci(n, s.jitter, seed);
-			for (var it = 0; it < s.relax; it++)
+			Vector3[] sites = Fibonacci(n, s.jitter, seed);
+			for (int it = 0; it < s.relax; it++)
 			{
-				var grid = new SiteGrid(sites);
-				var sums = new Vector3[n];
-				for (var k = 0; k < m; k++) sums[grid.Nearest(samples[k])] += samples[k];
-				for (var i = 0; i < n; i++)
+				SiteGrid grid = new SiteGrid(sites);
+				Vector3[] sums = new Vector3[n];
+				for (int k = 0; k < m; k++)
 				{
-					if (sums[i].sqrMagnitude > 1e-12f) sites[i] = sums[i].normalized;
+					sums[grid.Nearest(samples[k])] += samples[k];
+				}
+				for (int i = 0; i < n; i++)
+				{
+					if (sums[i].sqrMagnitude > 1e-12f)
+					{
+						sites[i] = sums[i].normalized;
+					}
 				}
 			}
 
 			// ---- Each sample to its region; the samples on a border make the neighbours
-			var final = new SiteGrid(sites);
-			var count = new int[n];
-			var landCount = new int[n];
-			var sumHeight = new double[n];
-			var sumSlope = new double[n];
-			var peak = new float[n];
-			for (var i = 0; i < n; i++) peak[i] = float.MinValue;
-			var borders = new Dictionary<long, int>();
-			var sampleChord = Mathf.Sqrt(4 * Mathf.PI / m);
-			for (var k = 0; k < m; k++)
+			SiteGrid final = new SiteGrid(sites);
+			int[] count = new int[n];
+			int[] landCount = new int[n];
+			double[] sumHeight = new double[n];
+			double[] sumSlope = new double[n];
+			float[] peak = new float[n];
+			for (int i = 0; i < n; i++)
 			{
-				var a = final.Nearest2(samples[k], out var b, out var d1, out var d2);
+				peak[i] = float.MinValue;
+			}
+			Dictionary<long, int> borders = new Dictionary<long, int>();
+			float sampleChord = Mathf.Sqrt(4 * Mathf.PI / m);
+			for (int k = 0; k < m; k++)
+			{
+				int a = final.Nearest2(samples[k], out int b, out float d1, out float d2);
 				count[a]++;
 				peak[a] = Mathf.Max(peak[a], height[k]);
 				if (height[k] > 0)
@@ -245,28 +257,34 @@ namespace HumbleAbode
 
 				if (b >= 0 && Mathf.Sqrt(d2) - Mathf.Sqrt(d1) < sampleChord * 1.5f)
 				{
-					var key = a < b ? (long)a * n + b : (long)b * n + a;
-					borders.TryGetValue(key, out var c);
+					long key = a < b ? (long)a * n + b : (long)b * n + a;
+					borders.TryGetValue(key, out int c);
 					borders[key] = c + 1;
 				}
 			}
 
-			var neighbours = new List<int>[n];
-			for (var i = 0; i < n; i++) neighbours[i] = new List<int>();
-			foreach (var pair in borders)
+			List<int>[] neighbours = new List<int>[n];
+			for (int i = 0; i < n; i++)
 			{
-				if (pair.Value < 2) continue;   // corners touching
-				var a = (int)(pair.Key / n);
-				var b = (int)(pair.Key % n);
+				neighbours[i] = new List<int>();
+			}
+			foreach (KeyValuePair<long, int> pair in borders)
+			{
+				if (pair.Value < 2)
+				{
+					continue; // corners touching
+				}
+				int a = (int)(pair.Key / n);
+				int b = (int)(pair.Key % n);
 				neighbours[a].Add(b);
 				neighbours[b].Add(a);
 			}
 
-			var regions = new LandUseRegion[n];
-			for (var i = 0; i < n; i++)
+			LandUseRegion[] regions = new LandUseRegion[n];
+			for (int i = 0; i < n; i++)
 			{
 				neighbours[i].Sort();
-				var land = count[i] > 0 ? landCount[i] / (float)count[i] : 0;
+				float land = count[i] > 0 ? landCount[i] / (float)count[i] : 0;
 				regions[i] = new LandUseRegion
 				{
 					site = sites[i],
@@ -283,39 +301,57 @@ namespace HumbleAbode
 			float Distance(int a, int b) => Mathf.Acos(Mathf.Clamp(Vector3.Dot(sites[a], sites[b]), -1, 1)) * sea;
 
 			// ---- Water: the sea, and small bodies of water cut off from it are lakes
-			var use = new LandUse[n];
-			var water = new bool[n];
-			for (var i = 0; i < n; i++) water[i] = regions[i].land < s.waterShare;
-			var seen = new bool[n];
-			for (var i = 0; i < n; i++)
+			LandUse[] use = new LandUse[n];
+			bool[] water = new bool[n];
+			for (int i = 0; i < n; i++)
 			{
-				if (!water[i] || seen[i]) continue;
-				var body = new List<int> { i };
-				seen[i] = true;
-				for (var q = 0; q < body.Count; q++)
+				water[i] = regions[i].land < s.waterShare;
+			}
+			bool[] seen = new bool[n];
+			for (int i = 0; i < n; i++)
+			{
+				if (!water[i] || seen[i])
 				{
-					foreach (var j in neighbours[body[q]])
+					continue;
+				}
+				List<int> body = new List<int> { i };
+				seen[i] = true;
+				for (int q = 0; q < body.Count; q++)
+				{
+					foreach (int j in neighbours[body[q]])
 					{
-						if (!water[j] || seen[j]) continue;
+						if (!water[j] || seen[j])
+						{
+							continue;
+						}
 						seen[j] = true;
 						body.Add(j);
 					}
 				}
 
-				foreach (var j in body) use[j] = body.Count <= s.lakeRegions ? LandUse.Lake : LandUse.Sea;
+				foreach (int j in body)
+				{
+					use[j] = body.Count <= s.lakeRegions ? LandUse.Lake : LandUse.Sea;
+				}
 			}
 
 			// ---- Distance to the water over the land (Dijkstra from the shore)
-			var shore = new bool[n];
-			var dist = new float[n];
-			var queue = new SortedSet<(float, int)>();
-			for (var i = 0; i < n; i++)
+			bool[] shore = new bool[n];
+			float[] dist = new float[n];
+			SortedSet<(float, int)> queue = new SortedSet<(float, int)>();
+			for (int i = 0; i < n; i++)
 			{
 				dist[i] = water[i] ? 0 : float.MaxValue;
-				if (water[i]) continue;
-				foreach (var j in neighbours[i])
+				if (water[i])
 				{
-					if (water[j]) shore[i] = true;
+					continue;
+				}
+				foreach (int j in neighbours[i])
+				{
+					if (water[j])
+					{
+						shore[i] = true;
+					}
 				}
 
 				if (shore[i])
@@ -327,65 +363,89 @@ namespace HumbleAbode
 
 			while (queue.Count > 0)
 			{
-				var (d, i) = queue.Min;
+				(float d, int i) = queue.Min;
 				queue.Remove(queue.Min);
-				foreach (var j in neighbours[i])
+				foreach (int j in neighbours[i])
 				{
-					if (water[j]) continue;
-					var nd = d + Distance(i, j);
-					if (nd >= dist[j]) continue;
-					if (dist[j] < float.MaxValue) queue.Remove((dist[j], j));
+					if (water[j])
+					{
+						continue;
+					}
+					float nd = d + Distance(i, j);
+					if (nd >= dist[j])
+					{
+						continue;
+					}
+					if (dist[j] < float.MaxValue)
+					{
+						queue.Remove((dist[j], j));
+					}
 					dist[j] = nd;
 					queue.Add((nd, j));
 				}
 			}
 
-			for (var i = 0; i < n; i++) regions[i].seaDistance = dist[i] < float.MaxValue ? dist[i] : 20000;
+			for (int i = 0; i < n; i++)
+			{
+				regions[i].seaDistance = dist[i] < float.MaxValue ? dist[i] : 20000;
+			}
 
 			// ---- Climate, and the wild each land region grows
-			for (var i = 0; i < n; i++)
+			for (int i = 0; i < n; i++)
 			{
-				var r = regions[i];
-				var c = Climate.Sample(r.site, r.height, r.seaDistance, climate);
+				LandUseRegion r = regions[i];
+				ClimateSample c = Climate.Sample(r.site, r.height, r.seaDistance, climate);
 				r.coldness = c.coldness;
 				r.wetness = c.wetness;
 				r.band = (int)c.Dominant;
-				if (water[i]) continue;
+				if (water[i])
+				{
+					continue;
+				}
 				use[i] = WildCover(r, c, shore[i], s, sea);
 			}
 
 			// One pass of smoothing: a forest, grassland or scrub region mostly surrounded by one other of those
 			// takes it, so the cover comes in patches rather than speckles
-			var smoothed = (LandUse[])use.Clone();
-			for (var i = 0; i < n; i++)
+			LandUse[] smoothed = (LandUse[])use.Clone();
+			for (int i = 0; i < n; i++)
 			{
-				if (!Soft(use[i])) continue;
-				var votes = new Dictionary<LandUse, int>();
-				foreach (var j in neighbours[i])
+				if (!Soft(use[i]))
 				{
-					if (!Soft(use[j])) continue;
-					votes.TryGetValue(use[j], out var v);
+					continue;
+				}
+				Dictionary<LandUse, int> votes = new Dictionary<LandUse, int>();
+				foreach (int j in neighbours[i])
+				{
+					if (!Soft(use[j]))
+					{
+						continue;
+					}
+					votes.TryGetValue(use[j], out int v);
 					votes[use[j]] = v + 1;
 				}
 
-				foreach (var vote in votes)
+				foreach (KeyValuePair<LandUse, int> vote in votes)
 				{
-					if (vote.Key != use[i] && vote.Value * 2 > neighbours[i].Count) smoothed[i] = vote.Key;
+					if (vote.Key != use[i] && vote.Value * 2 > neighbours[i].Count)
+					{
+						smoothed[i] = vote.Key;
+					}
 				}
 			}
 
 			use = smoothed;
-			var wild = (LandUse[])use.Clone();
+			LandUse[] wild = (LandUse[])use.Clone();
 
 			// ---- The places left behind and still working
-			var places = new List<LandUsePlace>();
-			var claimed = new bool[n];
-			var names = new NameMaker(seed);
+			List<LandUsePlace> places = new List<LandUsePlace>();
+			bool[] claimed = new bool[n];
+			NameMaker names = new NameMaker(seed);
 
 			// The elevator's base
 			if (elevatorSite != Vector3.zero)
 			{
-				var e = map.RegionAt(elevatorSite);
+				int e = map.RegionAt(elevatorSite);
 				map.elevatorRegion = e;
 				use[e] = LandUse.ElevatorBase;
 				claimed[e] = true;
@@ -400,10 +460,13 @@ namespace HumbleAbode
 
 			float Near(int i)
 			{
-				var nearest = float.MaxValue;
-				foreach (var place in places)
+				float nearest = float.MaxValue;
+				foreach (LandUsePlace place in places)
 				{
-					if (place.kind == "post") continue;
+					if (place.kind == "post")
+					{
+						continue;
+					}
 					nearest = Mathf.Min(nearest, Distance(i, place.centre));
 				}
 
@@ -412,28 +475,40 @@ namespace HumbleAbode
 
 			bool ByLake(int i)
 			{
-				foreach (var j in neighbours[i])
+				foreach (int j in neighbours[i])
 				{
-					if (use[j] == LandUse.Lake) return true;
+					if (use[j] == LandUse.Lake)
+					{
+						return true;
+					}
 				}
 
 				return false;
 			}
 
 			// Towns: where it's flat, low and by the water, with room for suburbs round the centre
-			var candidates = new List<(float score, int i)>();
-			for (var i = 0; i < n; i++)
+			List<(float score, int i)> candidates = new List<(float score, int i)>();
+			for (int i = 0; i < n; i++)
 			{
-				var r = regions[i];
-				if (!Buildable(i, s.townSlope) || r.height > s.townHeight || r.seaDistance > s.townWater) continue;
-				var room = 0;
-				foreach (var j in neighbours[i])
+				LandUseRegion r = regions[i];
+				if (!Buildable(i, s.townSlope) || r.height > s.townHeight || r.seaDistance > s.townWater)
 				{
-					if (Buildable(j, s.suburbSlope)) room++;
+					continue;
+				}
+				int room = 0;
+				foreach (int j in neighbours[i])
+				{
+					if (Buildable(j, s.suburbSlope))
+					{
+						room++;
+					}
 				}
 
-				if (room < s.minSuburbs) continue;
-				var score = 1 - r.slope / s.townSlope;
+				if (room < s.minSuburbs)
+				{
+					continue;
+				}
+				float score = 1 - r.slope / s.townSlope;
 				score += r.seaDistance <= 0 ? 1 : 0.5f;
 				score += ByLake(i) ? 0.4f : 0;
 				score += 0.15f * room;
@@ -449,28 +524,43 @@ namespace HumbleAbode
 			}
 
 			candidates.Sort((a, b) => b.score.CompareTo(a.score));
-			var townCount = 0;
-			foreach (var (_, i) in candidates)
+			int townCount = 0;
+			foreach ((float _, int i) in candidates)
 			{
-				if (townCount >= s.towns) break;
-				if (claimed[i] || Near(i) < s.townSeparation) continue;
-
-				// The suburbs: the flattest free neighbours
-				var ring = new List<int>();
-				foreach (var j in neighbours[i])
+				if (townCount >= s.towns)
 				{
-					if (Buildable(j, s.suburbSlope)) ring.Add(j);
+					break;
+				}
+				if (claimed[i] || Near(i) < s.townSeparation)
+				{
+					continue;
 				}
 
-				if (ring.Count < s.minSuburbs) continue;
-				ring.Sort((a, b) => regions[a].slope.CompareTo(regions[b].slope));
-				if (ring.Count > s.suburbs) ring.RemoveRange(s.suburbs, ring.Count - s.suburbs);
+				// The suburbs: the flattest free neighbours
+				List<int> ring = new List<int>();
+				foreach (int j in neighbours[i])
+				{
+					if (Buildable(j, s.suburbSlope))
+					{
+						ring.Add(j);
+					}
+				}
 
-				var index = places.Count;
-				var town = new List<int> { i };
+				if (ring.Count < s.minSuburbs)
+				{
+					continue;
+				}
+				ring.Sort((a, b) => regions[a].slope.CompareTo(regions[b].slope));
+				if (ring.Count > s.suburbs)
+				{
+					ring.RemoveRange(s.suburbs, ring.Count - s.suburbs);
+				}
+
+				int index = places.Count;
+				List<int> town = new List<int> { i };
 				use[i] = LandUse.TownCentre;
 				claimed[i] = true;
-				foreach (var j in ring)
+				foreach (int j in ring)
 				{
 					use[j] = LandUse.Suburb;
 					claimed[j] = true;
@@ -478,13 +568,19 @@ namespace HumbleAbode
 				}
 
 				// The old farmland beyond: gentle land round the town, gone to meadow and orchard
-				var farms = new List<int>();
-				foreach (var t in town.ToArray())
+				List<int> farms = new List<int>();
+				foreach (int t in town.ToArray())
 				{
-					foreach (var j in neighbours[t])
+					foreach (int j in neighbours[t])
 					{
-						if (farms.Count >= s.farmland) break;
-						if (!Buildable(j, s.farmSlope) || wild[j] == LandUse.Beach) continue;
+						if (farms.Count >= s.farmland)
+						{
+							break;
+						}
+						if (!Buildable(j, s.farmSlope) || wild[j] == LandUse.Beach)
+						{
+							continue;
+						}
 						claimed[j] = true;
 						use[j] = Hash01(seed, j, 2) < OrchardShare(regions[j].Band) ? LandUse.Orchard : LandUse.Meadow;
 						farms.Add(j);
@@ -492,7 +588,10 @@ namespace HumbleAbode
 				}
 
 				town.AddRange(farms);
-				foreach (var j in town) regions[j].place = index;
+				foreach (int j in town)
+				{
+					regions[j].place = index;
+				}
 				places.Add(new LandUsePlace
 				{
 					name = names.Town(shore[i], ByLake(i)),
@@ -505,33 +604,51 @@ namespace HumbleAbode
 
 			// Villages: one region, a little farmland, not so particular about the water
 			candidates.Clear();
-			for (var i = 0; i < n; i++)
+			for (int i = 0; i < n; i++)
 			{
-				var r = regions[i];
-				if (!Buildable(i, s.suburbSlope) || r.seaDistance > s.villageWater) continue;
+				LandUseRegion r = regions[i];
+				if (!Buildable(i, s.suburbSlope) || r.seaDistance > s.villageWater)
+				{
+					continue;
+				}
 				candidates.Add((1 - r.slope / s.suburbSlope + Hash01(seed, i, 3), i));
 			}
 
 			candidates.Sort((a, b) => b.score.CompareTo(a.score));
-			var villageCount = 0;
-			foreach (var (_, i) in candidates)
+			int villageCount = 0;
+			foreach ((float _, int i) in candidates)
 			{
-				if (villageCount >= s.villages) break;
-				if (claimed[i] || Near(i) < s.villageSeparation) continue;
-				var index = places.Count;
-				var village = new List<int> { i };
+				if (villageCount >= s.villages)
+				{
+					break;
+				}
+				if (claimed[i] || Near(i) < s.villageSeparation)
+				{
+					continue;
+				}
+				int index = places.Count;
+				List<int> village = new List<int> { i };
 				use[i] = LandUse.Village;
 				claimed[i] = true;
-				foreach (var j in neighbours[i])
+				foreach (int j in neighbours[i])
 				{
-					if (village.Count >= 3) break;
-					if (!Buildable(j, s.farmSlope) || wild[j] == LandUse.Beach) continue;
+					if (village.Count >= 3)
+					{
+						break;
+					}
+					if (!Buildable(j, s.farmSlope) || wild[j] == LandUse.Beach)
+					{
+						continue;
+					}
 					claimed[j] = true;
 					use[j] = Hash01(seed, j, 4) < OrchardShare(regions[j].Band) ? LandUse.Orchard : LandUse.Meadow;
 					village.Add(j);
 				}
 
-				foreach (var j in village) regions[j].place = index;
+				foreach (int j in village)
+				{
+					regions[j].place = index;
+				}
 				places.Add(new LandUsePlace
 				{
 					name = names.Village(shore[i], ByLake(i)),
@@ -544,16 +661,22 @@ namespace HumbleAbode
 
 			// Stewardship posts: spread far from everything else and from each other, over the wild land (the polar
 			// band included: someone watches the ice)
-			for (var p = 0; p < s.posts; p++)
+			for (int p = 0; p < s.posts; p++)
 			{
-				var best = -1;
-				var bestScore = float.MinValue;
-				for (var i = 0; i < n; i++)
+				int best = -1;
+				float bestScore = float.MinValue;
+				for (int i = 0; i < n; i++)
 				{
-					if (water[i] || claimed[i] || wild[i] == LandUse.Ice || regions[i].slope > s.suburbSlope * 1.5f) continue;
-					var nearest = float.MaxValue;
-					foreach (var place in places) nearest = Mathf.Min(nearest, Distance(i, place.centre));
-					var score = Mathf.Min(nearest, 12000) * (0.8f + 0.4f * Hash01(seed, i, 5));
+					if (water[i] || claimed[i] || wild[i] == LandUse.Ice || regions[i].slope > s.suburbSlope * 1.5f)
+					{
+						continue;
+					}
+					float nearest = float.MaxValue;
+					foreach (LandUsePlace place in places)
+					{
+						nearest = Mathf.Min(nearest, Distance(i, place.centre));
+					}
+					float score = Mathf.Min(nearest, 12000) * (0.8f + 0.4f * Hash01(seed, i, 5));
 					if (score > bestScore)
 					{
 						bestScore = score;
@@ -561,8 +684,11 @@ namespace HumbleAbode
 					}
 				}
 
-				if (best < 0) break;
-				var r = regions[best];
+				if (best < 0)
+				{
+					break;
+				}
+				LandUseRegion r = regions[best];
 				use[best] = LandUse.Stewardship;
 				claimed[best] = true;
 				r.place = places.Count;
@@ -577,68 +703,95 @@ namespace HumbleAbode
 
 			// What each post does: the highest watches the weather, the rest share out seed stations (in the woods
 			// and the wet), solar arrays and weather masts in turn
-			var posts = places.FindAll(x => x.kind == "post");
+			List<LandUsePlace> posts = places.FindAll(x => x.kind == "post");
 			posts.Sort((a, b) => regions[b.centre].peak.CompareTo(regions[a.centre].peak));
 			string[] jobs = { "weather mast", "seed station", "solar array" };
-			for (var p = 0; p < posts.Count; p++)
+			for (int p = 0; p < posts.Count; p++)
 			{
-				var w = wild[posts[p].centre];
+				LandUse w = wild[posts[p].centre];
 				posts[p].detail = p == 0 ? jobs[0] : w == LandUse.Forest || w == LandUse.Marsh ? jobs[1] : jobs[(p + 1) % 3];
 			}
 
 			// Ruins: a few of the wild regions keep the foundations and stumps of what was taken down, more often
 			// where it's flat and low (where people once lived)
-			for (var i = 0; i < n; i++)
+			for (int i = 0; i < n; i++)
 			{
-				if (water[i] || claimed[i] || wild[i] == LandUse.Ice || regions[i].Band == ClimateBand.Polar) continue;
-				var flat = Mathf.Clamp(1.5f - regions[i].slope / 30, 0.4f, 1.5f);
-				if (Hash01(seed, i, 6) < s.ruinsShare * flat) use[i] = LandUse.Ruins;
+				if (water[i] || claimed[i] || wild[i] == LandUse.Ice || regions[i].Band == ClimateBand.Polar)
+				{
+					continue;
+				}
+				float flat = Mathf.Clamp(1.5f - regions[i].slope / 30, 0.4f, 1.5f);
+				if (Hash01(seed, i, 6) < s.ruinsShare * flat)
+				{
+					use[i] = LandUse.Ruins;
+				}
 			}
 
 			// Cities: a pass of their own, after everything else and from their own random stream (salts 20+), so the
 			// towns, villages, posts, ruins and wild above are exactly as they were. Only free wild land is taken (no
 			// ruins, nothing claimed), on the largest flat, low, coastal stretches well away from the other places,
 			// preferring a climate band no other city has
-			var cityBands = new List<ClimateBand>();
+			List<ClimateBand> cityBands = new List<ClimateBand>();
 			bool Free(int i, float maxSlope) => Buildable(i, maxSlope) && use[i] != LandUse.Ruins;
-			for (var c = 0; c < s.cities; c++)
+			for (int c = 0; c < s.cities; c++)
 			{
-				var best = -1;
-				var bestScore = float.MinValue;
-				for (var i = 0; i < n; i++)
+				int best = -1;
+				float bestScore = float.MinValue;
+				for (int i = 0; i < n; i++)
 				{
-					var r = regions[i];
-					if (!Free(i, s.citySlope) || r.height > s.cityHeight || r.seaDistance > s.cityWater) continue;
-					var far = true;
-					foreach (var place in places)
+					LandUseRegion r = regions[i];
+					if (!Free(i, s.citySlope) || r.height > s.cityHeight || r.seaDistance > s.cityWater)
 					{
-						if (place.kind == "post") continue;
-						var gap = place.kind == "city" ? s.cityGap : s.citySeparation;
-						if (Distance(i, place.centre) < gap) far = false;
+						continue;
 					}
-
-					if (!far) continue;
-					// Room: the free gentle regions round it (the districts' ring) and the ring beyond; too few and it's
-					// a town, not a city
-					var inner = new HashSet<int>();
-					var outer = new HashSet<int>();
-					foreach (var j in neighbours[i])
+					bool far = true;
+					foreach (LandUsePlace place in places)
 					{
-						if (!Free(j, s.citySlope)) continue;
-						inner.Add(j);
-					}
-
-					foreach (var j in inner)
-					{
-						foreach (var k in neighbours[j])
+						if (place.kind == "post")
 						{
-							if (k != i && !inner.Contains(k) && Free(k, s.farmSlope)) outer.Add(k);
+							continue;
+						}
+						float gap = place.kind == "city" ? s.cityGap : s.citySeparation;
+						if (Distance(i, place.centre) < gap)
+						{
+							far = false;
 						}
 					}
 
-					if (inner.Count < s.cityMinDistricts || 1 + inner.Count + outer.Count < s.cityMinRegions) continue;
-					var room = 2 * inner.Count + outer.Count;
-					var score = room * 0.1f + (1 - r.slope / s.citySlope) + (r.seaDistance <= 0 ? 1 : 0) + (1 - r.height / s.cityHeight) * 0.5f;
+					if (!far)
+					{
+						continue;
+					}
+					// Room: the free gentle regions round it (the districts' ring) and the ring beyond; too few and it's
+					// a town, not a city
+					HashSet<int> inner = new HashSet<int>();
+					HashSet<int> outer = new HashSet<int>();
+					foreach (int j in neighbours[i])
+					{
+						if (!Free(j, s.citySlope))
+						{
+							continue;
+						}
+						inner.Add(j);
+					}
+
+					foreach (int j in inner)
+					{
+						foreach (int k in neighbours[j])
+						{
+							if (k != i && !inner.Contains(k) && Free(k, s.farmSlope))
+							{
+								outer.Add(k);
+							}
+						}
+					}
+
+					if (inner.Count < s.cityMinDistricts || 1 + inner.Count + outer.Count < s.cityMinRegions)
+					{
+						continue;
+					}
+					int room = 2 * inner.Count + outer.Count;
+					float score = room * 0.1f + (1 - r.slope / s.citySlope) + (r.seaDistance <= 0 ? 1 : 0) + (1 - r.height / s.cityHeight) * 0.5f;
 					// Spread over the climate bands if the land allows
 					score += cityBands.Contains(r.Band) ? -5 : 0;
 					score += Hash01(seed, i, 20) * 0.5f;
@@ -649,9 +802,12 @@ namespace HumbleAbode
 					}
 				}
 
-				if (best < 0) break;
-				var index = places.Count;
-				var city = new List<int> { best };
+				if (best < 0)
+				{
+					break;
+				}
+				int index = places.Count;
+				List<int> city = new List<int> { best };
 				use[best] = LandUse.CityCore;
 				claimed[best] = true;
 				cityBands.Add(regions[best].Band);
@@ -659,12 +815,15 @@ namespace HumbleAbode
 				// Take a ring outward from the city so far: the flattest free regions first
 				List<int> Ring(float maxSlope, bool noBeach)
 				{
-					var ring = new List<int>();
-					foreach (var t in city)
+					List<int> ring = new List<int>();
+					foreach (int t in city)
 					{
-						foreach (var j in neighbours[t])
+						foreach (int j in neighbours[t])
 						{
-							if (ring.Contains(j) || !Free(j, maxSlope) || (noBeach && wild[j] == LandUse.Beach)) continue;
+							if (ring.Contains(j) || !Free(j, maxSlope) || (noBeach && wild[j] == LandUse.Beach))
+							{
+								continue;
+							}
 							ring.Add(j);
 						}
 					}
@@ -675,9 +834,9 @@ namespace HumbleAbode
 
 				void Take(List<int> ring, int most, Func<int, LandUse> label)
 				{
-					for (var k = 0; k < ring.Count && k < most; k++)
+					for (int k = 0; k < ring.Count && k < most; k++)
 					{
-						var j = ring[k];
+						int j = ring[k];
 						use[j] = label(j);
 						claimed[j] = true;
 						city.Add(j);
@@ -686,12 +845,15 @@ namespace HumbleAbode
 
 				Take(Ring(s.citySlope, false), s.cityDistricts, _ => LandUse.CityDistrict);
 				// Parks: the gentlest of the next ring, the rest of it suburbs
-				var next = Ring(s.suburbSlope, false);
+				List<int> next = Ring(s.suburbSlope, false);
 				Take(next, s.cityParks, _ => LandUse.CityPark);
 				Take(Ring(s.suburbSlope, false), s.citySuburbs, _ => LandUse.Suburb);
 				Take(Ring(s.farmSlope, true), s.cityFarmland,
 					j => Hash01(seed, j, 21) < OrchardShare(regions[j].Band) ? LandUse.Orchard : LandUse.Meadow);
-				foreach (var j in city) regions[j].place = index;
+				foreach (int j in city)
+				{
+					regions[j].place = index;
+				}
 				places.Add(new LandUsePlace
 				{
 					name = names.Town(shore[best], ByLake(best)),
@@ -701,7 +863,7 @@ namespace HumbleAbode
 				});
 			}
 
-			for (var i = 0; i < n; i++)
+			for (int i = 0; i < n; i++)
 			{
 				regions[i].use = (int)use[i];
 				regions[i].label = use[i].ToString();
@@ -712,13 +874,16 @@ namespace HumbleAbode
 
 			if (log != null)
 			{
-				var land = new List<float>();
-				var slopes = new List<float>();
-				var degree = 0;
-				for (var i = 0; i < n; i++)
+				List<float> land = new List<float>();
+				List<float> slopes = new List<float>();
+				int degree = 0;
+				for (int i = 0; i < n; i++)
 				{
 					degree += neighbours[i].Count;
-					if (water[i]) continue;
+					if (water[i])
+					{
+						continue;
+					}
 					land.Add(regions[i].height);
 					slopes.Add(regions[i].slope);
 				}
@@ -730,10 +895,16 @@ namespace HumbleAbode
 				log.AppendLine($"regions {n}, land {land.Count}, mean neighbours {degree / (float)n:F2}, area each {map.regionArea / 1e6f:F3} km²");
 				log.AppendLine($"land height (m): {P(land)}");
 				log.AppendLine($"land slope (deg): {P(slopes)}");
-				var tally = new int[Enum.GetValues(typeof(LandUse)).Length];
-				foreach (var u in use) tally[(int)u]++;
-				for (var u = 0; u < tally.Length; u++) log.AppendLine($"  {(LandUse)u}: {tally[u]}");
-				foreach (var place in places)
+				int[] tally = new int[Enum.GetValues(typeof(LandUse)).Length];
+				foreach (LandUse u in use)
+				{
+					tally[(int)u]++;
+				}
+				for (int u = 0; u < tally.Length; u++)
+				{
+					log.AppendLine($"  {(LandUse)u}: {tally[u]}");
+				}
+				foreach (LandUsePlace place in places)
 				{
 					log.AppendLine($"{place.kind} {place.name} {place.detail}: {place.regions.Length} regions, centre {place.centre}, " +
 					               $"height {regions[place.centre].height:F0} m, slope {regions[place.centre].slope:F1}, " +
@@ -760,15 +931,30 @@ namespace HumbleAbode
 		/// nearly all its land is wet (0.6-1): the thresholds sit in that range.
 		private static LandUse WildCover(LandUseRegion r, ClimateSample c, bool shore, LandUseSettings s, float sea)
 		{
-			if (c.ice > 0.5f) return LandUse.Ice;
-			var band = c.Dominant;
-			if (r.slope > s.mountainSlope || r.height > s.mountainHeight) return band == ClimateBand.Polar ? LandUse.Ice : LandUse.Mountain;
-			if (band == ClimateBand.Polar) return LandUse.Tundra;
-			if (shore && r.height < s.beachHeight && r.slope < s.beachSlope && band != ClimateBand.Boreal) return LandUse.Beach;
-			if (r.height < s.marshHeight && r.slope < s.marshSlope && c.wetness > s.marshWetness) return LandUse.Marsh;
+			if (c.ice > 0.5f)
+			{
+				return LandUse.Ice;
+			}
+			ClimateBand band = c.Dominant;
+			if (r.slope > s.mountainSlope || r.height > s.mountainHeight)
+			{
+				return band == ClimateBand.Polar ? LandUse.Ice : LandUse.Mountain;
+			}
+			if (band == ClimateBand.Polar)
+			{
+				return LandUse.Tundra;
+			}
+			if (shore && r.height < s.beachHeight && r.slope < s.beachSlope && band != ClimateBand.Boreal)
+			{
+				return LandUse.Beach;
+			}
+			if (r.height < s.marshHeight && r.slope < s.marshSlope && c.wetness > s.marshWetness)
+			{
+				return LandUse.Marsh;
+			}
 
-			var p = r.site * (sea / Mathf.Max(1, s.coverNoiseScale));
-			var w = c.wetness + ClimateNoise.Fbm(p, s.seed + 21, 2) * 2 * s.coverNoise;
+			Vector3 p = r.site * (sea / Mathf.Max(1, s.coverNoiseScale));
+			float w = c.wetness + ClimateNoise.Fbm(p, s.seed + 21, 2) * 2 * s.coverNoise;
 			switch (band)
 			{
 				case ClimateBand.Tropical:
@@ -784,7 +970,7 @@ namespace HumbleAbode
 
 		private static float Hash01(uint seed, int i, int salt)
 		{
-			var rng = new WildRandom(seed * 2654435761u ^ (uint)(i * 40503 + salt * 9176 + 1));
+			WildRandom rng = new WildRandom(seed * 2654435761u ^ (uint)(i * 40503 + salt * 9176 + 1));
 			rng.Next();
 			return rng.Next();
 		}
@@ -817,10 +1003,13 @@ namespace HumbleAbode
 
 			private string Unique(Func<string> make)
 			{
-				for (var tries = 0; tries < 50; tries++)
+				for (int tries = 0; tries < 50; tries++)
 				{
-					var name = make();
-					if (_used.Add(name)) return name;
+					string name = make();
+					if (_used.Add(name))
+					{
+						return name;
+					}
 				}
 
 				return make() + " " + _used.Count;
@@ -831,10 +1020,13 @@ namespace HumbleAbode
 			/// A head word not used yet, so two places never share one ("Osierport" and "Osiermouth")
 			private string Head()
 			{
-				for (var tries = 0; tries < 50; tries++)
+				for (int tries = 0; tries < 50; tries++)
 				{
-					var head = Pick(Heads);
-					if (_heads.Add(head)) return head;
+					string head = Pick(Heads);
+					if (_heads.Add(head))
+					{
+						return head;
+					}
 				}
 
 				return Pick(Heads);
@@ -842,8 +1034,8 @@ namespace HumbleAbode
 
 			private string Place(bool coast, bool lake)
 			{
-				var head = Head();
-				var tail = Pick(lake ? Lake : coast ? Coast : Inland);
+				string head = Head();
+				string tail = Pick(lake ? Lake : coast ? Coast : Inland);
 				return head + tail;
 			}
 

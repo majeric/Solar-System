@@ -13,16 +13,28 @@ public static class SurroundingsTests
 
 	public static string Run()
 	{
-		if (!Application.isPlaying) return "Enter play mode first";
+		if (!Application.isPlaying)
+		{
+			return "Enter play mode first";
+		}
 		_report = new StringBuilder();
 		_failures = 0;
 
 		CelestialBody sun = null, home = null, gasGiant = null;
 		foreach (var body in NBodySimulation.Bodies)
 		{
-			if (body.bodyType == CelestialBody.BodyType.Sun) sun = body;
-			if (body.bodyName == "Humble Abode" || (!home && body.bodyName == "Earth")) home = body;
-			if (body.bodyName == "Sleeping Giant" || (!gasGiant && body.bodyName == "Jupiter")) gasGiant = body;
+			if (body.bodyType == CelestialBody.BodyType.Sun)
+			{
+				sun = body;
+			}
+			if (body.bodyName == "Humble Abode" || (!home && body.bodyName == "Earth"))
+			{
+				home = body;
+			}
+			if (body.bodyName == "Sleeping Giant" || (!gasGiant && body.bodyName == "Jupiter"))
+			{
+				gasGiant = body;
+			}
 		}
 
 		if (sun)
@@ -45,7 +57,10 @@ public static class SurroundingsTests
 			// The scene starts with the moon, Constant Companion, exactly on the line from Humble Abode to the sun, so the
 			// point right under the sun is in a total eclipse. Test 45 degrees away from that line, out of the moon's shadow
 			var side = Vector3.Cross(toSun, home.transform.up);
-			if (side.sqrMagnitude < 1e-4f) side = Vector3.Cross(toSun, Vector3.forward);
+			if (side.sqrMagnitude < 1e-4f)
+			{
+				side = Vector3.Cross(toSun, Vector3.forward);
+			}
 			var dayward = (toSun + side.normalized).normalized;
 			var nightward = (-toSun + side.normalized).normalized;
 
@@ -109,7 +124,10 @@ public static class SurroundingsTests
 			Check(cabin.Contains(seat + up * 0.5f), "just above the pilot's seat is inside the cabin", Surroundings.At(seat + up * 0.5f));
 			Check(!cabin.Contains(seat + up * 60), "60 m above the ship is outside it", Surroundings.At(seat + up * 60));
 			var inside = Surroundings.At(seat + up * 0.5f);
-			if (cabin.Sealed) Check(inside.breathable && inside.cabinSealed, "the sealed cabin is breathable", inside);
+			if (cabin.Sealed)
+			{
+				Check(inside.breathable && inside.cabinSealed, "the sealed cabin is breathable", inside);
+			}
 		}
 
 		_report.Insert(0, _failures == 0 ? "passed\n" : $"failed: {_failures}\n");
@@ -118,7 +136,10 @@ public static class SurroundingsTests
 
 	private static void Check(bool condition, string name, Surroundings.Conditions c)
 	{
-		if (!condition) _failures++;
+		if (!condition)
+		{
+			_failures++;
+		}
 		_report.Append(condition ? "ok    " : "FAIL  ").Append(name).Append("  [")
 			.Append(c.medium).Append(", ").Append(Surroundings.FormatPressure(c.pressure)).Append(", ")
 			.Append(Surroundings.FormatTemperature(c.temperature)).Append(", surface ")

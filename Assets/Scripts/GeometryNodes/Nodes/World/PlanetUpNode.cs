@@ -39,7 +39,10 @@ namespace GeometryNodes
 			ctx.Set("Rotation", Field.Of(c =>
 			{
 				var up = Up(c);
-				for (var i = 0; i < up.Length; i++) up[i] = MeshOps.EulerAligningUp(up[i]);
+				for (var i = 0; i < up.Length; i++)
+				{
+					up[i] = MeshOps.EulerAligningUp(up[i]);
+				}
 				return up;
 			}));
 		}

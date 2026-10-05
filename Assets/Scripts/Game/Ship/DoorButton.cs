@@ -16,18 +16,36 @@ public class DoorButton : Interactable
 	protected override void Update()
 	{
 		base.Update();
-		if (!playerInInteractionZone || Aimed != this || !Input.GetKeyDown(LadderKey)) return;
-		if (!_ship) _ship = FindFirstObjectByType<Ship>();
-		if (!_ladder && _ship) _ladder = _ship.GetComponentInChildren<Ladder>();
-		if (!_ladder) return;
+		if (!playerInInteractionZone || Aimed != this || !Input.GetKeyDown(LadderKey))
+		{
+			return;
+		}
+		if (!_ship)
+		{
+			_ship = FindFirstObjectByType<Ship>();
+		}
+		if (!_ladder && _ship)
+		{
+			_ladder = _ship.GetComponentInChildren<Ladder>();
+		}
+		if (!_ladder)
+		{
+			return;
+		}
 		_ladder.Toggle();
 		ShowInteractMessage();
 	}
 
 	protected override void ShowInteractMessage()
 	{
-		if (!_ship) _ship = FindFirstObjectByType<Ship>();
-		if (!_ladder && _ship) _ladder = _ship.GetComponentInChildren<Ladder>();
+		if (!_ship)
+		{
+			_ship = FindFirstObjectByType<Ship>();
+		}
+		if (!_ladder && _ship)
+		{
+			_ladder = _ship.GetComponentInChildren<Ladder>();
+		}
 		var door = _ship.HatchOpen ? "Press F to close the door" : "Press F to open the door";
 		var ladder = _ladder ? (_ladder.Wanted ? "  (P: stow the ladder)" : "  (P: put the ladder out)") : "";
 		GameUI.DisplayInteractionInfo(door + ladder);
@@ -35,7 +53,10 @@ public class DoorButton : Interactable
 
 	protected override void Interact()
 	{
-		if (!_ship) _ship = FindFirstObjectByType<Ship>();
+		if (!_ship)
+		{
+			_ship = FindFirstObjectByType<Ship>();
+		}
 		_ship.ToggleHatch();
 		base.Interact();
 		ShowInteractMessage();

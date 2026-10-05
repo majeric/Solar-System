@@ -21,7 +21,10 @@ namespace GeometryNodes
 			{
 				var key = PieceTracking.StableId("object:" + name);
 				var keys = new int[m.FaceCount];
-				for (var f = 0; f < keys.Length; f++) keys[f] = key;
+				for (var f = 0; f < keys.Length; f++)
+				{
+					keys[f] = key;
+				}
 				m.FaceAttrs.Set(Geometry.ObjectAttribute, keys);
 				g.ObjectNames ??= new System.Collections.Generic.Dictionary<int, string>();
 				g.ObjectNames[key] = name;

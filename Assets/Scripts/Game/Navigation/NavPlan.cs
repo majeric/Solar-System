@@ -66,9 +66,15 @@ public static class NavPlan
 	/// Changes a burn's moment and change of velocity; returns its index (the order is kept by time)
 	public static int Set(int index, double at, Vector3 deltaV)
 	{
-		if (index < 0 || index >= List.Count) return -1;
+		if (index < 0 || index >= List.Count)
+		{
+			return -1;
+		}
 		var old = List[index];
-		if (old.At == at && old.DeltaV == deltaV) return index;
+		if (old.At == at && old.DeltaV == deltaV)
+		{
+			return index;
+		}
 		List.RemoveAt(index);
 		index = Insert(new PlannedBurn { At = at, DeltaV = deltaV, Kind = old.Kind });
 		Touch(true);
@@ -77,9 +83,15 @@ public static class NavPlan
 
 	public static void Remove(int index)
 	{
-		if (index < 0 || index >= List.Count) return;
+		if (index < 0 || index >= List.Count)
+		{
+			return;
+		}
 		List.RemoveAt(index);
-		if (index == 0) InProgress = false;
+		if (index == 0)
+		{
+			InProgress = false;
+		}
 		if (List.Count == 0)
 		{
 			Engaged = false;
@@ -92,9 +104,15 @@ public static class NavPlan
 	/// Removes a burn on this machine only (each machine drops a burn whose moment has passed unflown by itself)
 	internal static void Drop(int index)
 	{
-		if (index < 0 || index >= List.Count) return;
+		if (index < 0 || index >= List.Count)
+		{
+			return;
+		}
 		List.RemoveAt(index);
-		if (index == 0) InProgress = false;
+		if (index == 0)
+		{
+			InProgress = false;
+		}
 		if (List.Count == 0)
 		{
 			Engaged = false;
@@ -116,7 +134,10 @@ public static class NavPlan
 	/// Asks the predictions to reach this moment (the game's clock), at least
 	public static void Reach(double until)
 	{
-		if (until <= Until) return;
+		if (until <= Until)
+		{
+			return;
+		}
 		Until = until;
 		Touch(true);
 	}
@@ -124,9 +145,15 @@ public static class NavPlan
 	public static void Engage(bool on)
 	{
 		on &= List.Count > 0;
-		if (Engaged == on) return;
+		if (Engaged == on)
+		{
+			return;
+		}
 		Engaged = on;
-		if (!on) InProgress = false;
+		if (!on)
+		{
+			InProgress = false;
+		}
 		Touch(true);
 	}
 
@@ -145,11 +172,17 @@ public static class NavPlan
 		List.Clear();
 		if (burns != null)
 		{
-			foreach (var b in burns) Insert(b);
+			foreach (var b in burns)
+			{
+				Insert(b);
+			}
 		}
 
 		Engaged = engaged && List.Count > 0;
-		if (!Engaged) InProgress = false;
+		if (!Engaged)
+		{
+			InProgress = false;
+		}
 		Touch(false);
 	}
 
@@ -173,7 +206,10 @@ public static class NavPlan
 	private static int Insert(PlannedBurn burn)
 	{
 		var i = List.Count;
-		while (i > 0 && List[i - 1].At > burn.At) i--;
+		while (i > 0 && List[i - 1].At > burn.At)
+		{
+			i--;
+		}
 		List.Insert(i, burn);
 		return i;
 	}
@@ -181,6 +217,9 @@ public static class NavPlan
 	private static void Touch(bool local)
 	{
 		Version++;
-		if (local) Changed?.Invoke();
+		if (local)
+		{
+			Changed?.Invoke();
+		}
 	}
 }

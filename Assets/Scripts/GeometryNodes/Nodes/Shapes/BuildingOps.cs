@@ -91,7 +91,10 @@ namespace GeometryNodes
 		public static float SignedArea(List<Vector2> p)
 		{
 			var a = 0f;
-			for (int i = 0, j = p.Count - 1; i < p.Count; j = i++) a += p[j].x * p[i].y - p[i].x * p[j].y;
+			for (int i = 0, j = p.Count - 1; i < p.Count; j = i++)
+			{
+				a += p[j].x * p[i].y - p[i].x * p[j].y;
+			}
 			return a * 0.5f;
 		}
 
@@ -118,7 +121,10 @@ namespace GeometryNodes
 		{
 			var list = new List<List<Vector2>>();
 			var c = g.Curves;
-			if (c == null) return list;
+			if (c == null)
+			{
+				return list;
+			}
 			for (var s = 0; s < c.SplineCount; s++)
 			{
 				var poly = new List<Vector2>();
@@ -126,12 +132,24 @@ namespace GeometryNodes
 				{
 					var p = c.Positions[c.SplineStart[s] + i];
 					var q = new Vector2(p.x, p.z);
-					if (poly.Count == 0 || (poly[poly.Count - 1] - q).sqrMagnitude > 1e-8f) poly.Add(q);
+					if (poly.Count == 0 || (poly[poly.Count - 1] - q).sqrMagnitude > 1e-8f)
+					{
+						poly.Add(q);
+					}
 				}
 
-				if (poly.Count > 2 && (poly[0] - poly[poly.Count - 1]).sqrMagnitude < 1e-8f) poly.RemoveAt(poly.Count - 1);
-				if (poly.Count < 3) continue;
-				if (SignedArea(poly) < 0) poly.Reverse();
+				if (poly.Count > 2 && (poly[0] - poly[poly.Count - 1]).sqrMagnitude < 1e-8f)
+				{
+					poly.RemoveAt(poly.Count - 1);
+				}
+				if (poly.Count < 3)
+				{
+					continue;
+				}
+				if (SignedArea(poly) < 0)
+				{
+					poly.Reverse();
+				}
 				list.Add(poly);
 			}
 
@@ -153,11 +171,17 @@ namespace GeometryNodes
 			var m = Mesh;
 			// Newell's normal: right even when a corner repeats (a ring quad where an outline pinches to a point)
 			var n = Vector3.zero;
-			for (var i = 0; i < ids.Count; i++) n += Vector3.Cross(m.Positions[ids[i]], m.Positions[ids[(i + 1) % ids.Count]]);
+			for (var i = 0; i < ids.Count; i++)
+			{
+				n += Vector3.Cross(m.Positions[ids[i]], m.Positions[ids[(i + 1) % ids.Count]]);
+			}
 			if (Vector3.Dot(n, facing) < 0)
 			{
 				var r = new int[ids.Count];
-				for (var i = 0; i < r.Length; i++) r[i] = ids[ids.Count - 1 - i];
+				for (var i = 0; i < r.Length; i++)
+				{
+					r[i] = ids[ids.Count - 1 - i];
+				}
 				ids = r;
 			}
 
@@ -172,11 +196,20 @@ namespace GeometryNodes
 			var pts = new List<Vector3>(points.Count);
 			foreach (var p in points)
 			{
-				if (pts.Count == 0 || (pts[pts.Count - 1] - p).sqrMagnitude > 1e-8f) pts.Add(p);
+				if (pts.Count == 0 || (pts[pts.Count - 1] - p).sqrMagnitude > 1e-8f)
+				{
+					pts.Add(p);
+				}
 			}
 
-			if (pts.Count > 3 && (pts[0] - pts[pts.Count - 1]).sqrMagnitude <= 1e-8f) pts.RemoveAt(pts.Count - 1);
-			if (pts.Count < 3) return;
+			if (pts.Count > 3 && (pts[0] - pts[pts.Count - 1]).sqrMagnitude <= 1e-8f)
+			{
+				pts.RemoveAt(pts.Count - 1);
+			}
+			if (pts.Count < 3)
+			{
+				return;
+			}
 			if (pts.Count == 4)
 			{
 				var n = Vector3.Cross(pts[1] - pts[0], pts[2] - pts[0]);
@@ -189,7 +222,10 @@ namespace GeometryNodes
 			}
 
 			var ids = new int[pts.Count];
-			for (var i = 0; i < ids.Length; i++) ids[i] = Mesh.AddPoint(pts[i]);
+			for (var i = 0; i < ids.Length; i++)
+			{
+				ids[i] = Mesh.AddPoint(pts[i]);
+			}
 			Face(ids, facing, colour, mark);
 		}
 
@@ -197,8 +233,14 @@ namespace GeometryNodes
 		public void Prism(List<Vector2> poly, float y0, float y1, Color wall, Color? top = null, Color? bottom = null, bool mark = false)
 		{
 			Walls(poly, y0, y1, true, wall, mark);
-			if (top.HasValue) Cap(poly, y1, true, top.Value);
-			if (bottom.HasValue) Cap(poly, y0, false, bottom.Value);
+			if (top.HasValue)
+			{
+				Cap(poly, y1, true, top.Value);
+			}
+			if (bottom.HasValue)
+			{
+				Cap(poly, y0, false, bottom.Value);
+			}
 		}
 
 		/// Walls of an outline from y0 to y1, facing out of it or into it
@@ -210,7 +252,10 @@ namespace GeometryNodes
 				var p0 = poly[k];
 				var p1 = poly[(k + 1) % n];
 				var edge = p1 - p0;
-				if (edge.sqrMagnitude < 1e-6f) continue;
+				if (edge.sqrMagnitude < 1e-6f)
+				{
+					continue;
+				}
 				var ids = new[] { Mesh.AddPoint(P(p0, y0)), Mesh.AddPoint(P(p1, y0)), Mesh.AddPoint(P(p1, y1)), Mesh.AddPoint(P(p0, y1)) };
 				var facing = new Vector3(edge.y, 0, -edge.x);
 				Face(ids, outward ? facing : -facing, colour, mark);
@@ -228,15 +273,24 @@ namespace GeometryNodes
 				void Add(Vector2 p)
 				{
 					var i = Mesh.AddPoint(P(p, y));
-					if (ids.Count == 0 || (Mesh.Positions[ids[ids.Count - 1]] - Mesh.Positions[i]).sqrMagnitude > 1e-6f) ids.Add(i);
+					if (ids.Count == 0 || (Mesh.Positions[ids[ids.Count - 1]] - Mesh.Positions[i]).sqrMagnitude > 1e-6f)
+					{
+						ids.Add(i);
+					}
 				}
 
 				Add(a[k]);
 				Add(a[(k + 1) % n]);
 				Add(b[(k + 1) % n]);
 				Add(b[k]);
-				if (ids.Count > 3 && (Mesh.Positions[ids[0]] - Mesh.Positions[ids[ids.Count - 1]]).sqrMagnitude < 1e-6f) ids.RemoveAt(ids.Count - 1);
-				if (ids.Count < 3) continue;
+				if (ids.Count > 3 && (Mesh.Positions[ids[0]] - Mesh.Positions[ids[ids.Count - 1]]).sqrMagnitude < 1e-6f)
+				{
+					ids.RemoveAt(ids.Count - 1);
+				}
+				if (ids.Count < 3)
+				{
+					continue;
+				}
 				Face(ids, up ? Vector3.up : Vector3.down, colour, mark);
 			}
 		}
@@ -246,12 +300,18 @@ namespace GeometryNodes
 		{
 			var temp = new MeshData();
 			var pts = new List<Vector3>(poly.Count);
-			foreach (var p in poly) pts.Add(P(p, y));
+			foreach (var p in poly)
+			{
+				pts.Add(P(p, y));
+			}
 			FillCurveNode.Fill(temp, pts);
 			for (var f = 0; f < temp.FaceCount; f++)
 			{
 				var ids = new int[temp.FaceSize[f]];
-				for (var i = 0; i < ids.Length; i++) ids[i] = Mesh.AddPoint(temp.Positions[temp.Corner(f, i)]);
+				for (var i = 0; i < ids.Length; i++)
+				{
+					ids[i] = Mesh.AddPoint(temp.Positions[temp.Corner(f, i)]);
+				}
 				Face(ids, up ? Vector3.up : Vector3.down, colour, mark);
 			}
 		}
@@ -281,7 +341,10 @@ namespace GeometryNodes
 		public MeshData Finish(string markName)
 		{
 			Mesh.FaceAttrs.Set("color", _colours.ToArray());
-			if (markName != null) Mesh.FaceAttrs.Set(markName, _marked.ToArray());
+			if (markName != null)
+			{
+				Mesh.FaceAttrs.Set(markName, _marked.ToArray());
+			}
 			return Mesh;
 		}
 	}

@@ -34,7 +34,8 @@ namespace GeometryNodes
 			if (px > gap && pz > gap)
 			{
 				for (var row = 0; row < lz; row++)
-				for (var col = 0; col < lx; col++)
+				{
+					for (var col = 0; col < lx; col++)
 				{
 					var x0 = -sx * 0.5f + col * px + gap * 0.5f;
 					var z0 = -sz * 0.5f + row * pz + gap * 0.5f;
@@ -44,6 +45,7 @@ namespace GeometryNodes
 					region.Add(row * lx + col);
 					rows.Add(row);
 					columns.Add(col);
+				}
 				}
 			}
 

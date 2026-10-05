@@ -60,7 +60,10 @@ namespace FairWeather
 			for (var c = 0; c < RingSpace.Chunks; c++)
 			{
 				var data = Chunk(c);
-				foreach (var v in data) writer.Write(v);
+				foreach (var v in data)
+				{
+					writer.Write(v);
+				}
 			}
 		}
 
@@ -68,14 +71,23 @@ namespace FairWeather
 
 		public static RingGrid Load(byte[] bytes)
 		{
-			if (bytes == null || bytes.Length < 8) return null;
+			if (bytes == null || bytes.Length < 8)
+			{
+				return null;
+			}
 			using var reader = new BinaryReader(new MemoryStream(bytes));
-			if (reader.ReadInt32() != VertsAlong || reader.ReadInt32() != VertsAcross) return null;
+			if (reader.ReadInt32() != VertsAlong || reader.ReadInt32() != VertsAcross)
+			{
+				return null;
+			}
 			var grid = new RingGrid();
 			for (var c = 0; c < RingSpace.Chunks; c++)
 			{
 				var data = grid.Chunk(c);
-				for (var k = 0; k < data.Length; k++) data[k] = reader.ReadSingle();
+				for (var k = 0; k < data.Length; k++)
+				{
+					data[k] = reader.ReadSingle();
+				}
 			}
 
 			return grid;

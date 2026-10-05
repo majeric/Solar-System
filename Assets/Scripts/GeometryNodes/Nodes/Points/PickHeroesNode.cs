@@ -33,7 +33,10 @@ namespace GeometryNodes
 
 			var score = ctx.Field("Score").Floats(new FieldContext(g, Domain.Point, cloud.Count));
 			var order = new List<int>();
-			for (var i = 0; i < cloud.Count; i++) order.Add(i);
+			for (var i = 0; i < cloud.Count; i++)
+			{
+				order.Add(i);
+			}
 			// Highest score first; ties by index, so the pick is the same every time
 			order.Sort((a, b) => score[b] != score[a] ? score[b].CompareTo(score[a]) : a.CompareTo(b));
 			var count = Mathf.Max(0, ctx.Int("Count"));
@@ -41,18 +44,37 @@ namespace GeometryNodes
 			var heroes = new List<int>();
 			foreach (var i in order)
 			{
-				if (heroes.Count >= count) break;
+				if (heroes.Count >= count)
+				{
+					break;
+				}
 				var clear = true;
 				foreach (var h in heroes)
-					if ((cloud.Positions[h] - cloud.Positions[i]).sqrMagnitude < spacing * spacing) clear = false;
-				if (clear) heroes.Add(i);
+				{
+					if ((cloud.Positions[h] - cloud.Positions[i]).sqrMagnitude < spacing * spacing)
+					{
+						clear = false;
+					}
+				}
+				if (clear)
+				{
+					heroes.Add(i);
+				}
 			}
 
 			var isHero = new bool[cloud.Count];
-			foreach (var h in heroes) isHero[h] = true;
+			foreach (var h in heroes)
+			{
+				isHero[h] = true;
+			}
 			var rest = new List<int>();
 			for (var i = 0; i < cloud.Count; i++)
-				if (!isHero[i]) rest.Add(i);
+			{
+				if (!isHero[i])
+				{
+					rest.Add(i);
+				}
+			}
 			heroes.Sort();
 			ctx.Set("Heroes", new Geometry { Points = Subset(cloud, heroes) });
 			ctx.Set("Rest", new Geometry { Points = Subset(cloud, rest) });
@@ -61,7 +83,10 @@ namespace GeometryNodes
 		private static PointCloud Subset(PointCloud c, List<int> keep)
 		{
 			var r = new PointCloud();
-			foreach (var i in keep) r.Positions.Add(c.Positions[i]);
+			foreach (var i in keep)
+			{
+				r.Positions.Add(c.Positions[i]);
+			}
 			r.Attrs.CopyFrom(c.Attrs, keep);
 			return r;
 		}

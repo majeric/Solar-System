@@ -3,6 +3,8 @@ using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
 
 [CustomEditor(typeof(PlanetWorkshop))]
 public class PlanetWorkshopEditor : Editor
@@ -13,13 +15,9 @@ public class PlanetWorkshopEditor : Editor
 	private readonly Dictionary<Object, Editor> editors = new();
 	private readonly Dictionary<string, bool> foldouts = new();
 
-	private void OnEnable()
-	{
-	}
-
 	private void OnDisable()
 	{
-		foreach (var editor in editors.Values)
+		foreach (Editor editor in editors.Values)
 		{
 			DestroyImmediate(editor);
 		}
@@ -29,7 +27,7 @@ public class PlanetWorkshopEditor : Editor
 
 	public override void OnInspectorGUI()
 	{
-		var workshop = (PlanetWorkshop)target;
+		PlanetWorkshop workshop = (PlanetWorkshop)target;
 
 		if (workshop.systems.Count == 0)
 		{
@@ -45,7 +43,7 @@ public class PlanetWorkshopEditor : Editor
 		DrawSelection(workshop);
 		EditorGUILayout.Space();
 
-		using (var check = new EditorGUI.ChangeCheckScope())
+		using (EditorGUI.ChangeCheckScope check = new EditorGUI.ChangeCheckScope())
 		{
 			DrawDefaultInspector();
 			if (check.changed)
@@ -74,27 +72,27 @@ public class PlanetWorkshopEditor : Editor
 	// The atmosphere's scattering: its colours (wavelengths), strength and extent
 	private void DrawAtmosphere(PlanetWorkshop workshop)
 	{
-		var shading = workshop.Current?.settings ? workshop.Current.settings.shading : null;
+		CelestialBodyShading shading = workshop.Current?.settings ? workshop.Current.settings.shading : null;
 		if (!shading || !shading.hasAtmosphere || !shading.atmosphereSettings)
 		{
 			return;
 		}
 
-		var atmosphere = shading.atmosphereSettings;
+		AtmosphereSettings atmosphere = shading.atmosphereSettings;
 		EditorGUILayout.LabelField("Atmosphere", EditorStyles.boldLabel);
 		using (new EditorGUI.IndentLevelScope())
-		using (var check = new EditorGUI.ChangeCheckScope())
+		using (EditorGUI.ChangeCheckScope check = new EditorGUI.ChangeCheckScope())
 		{
 			EditorGUILayout.LabelField("Scattering wavelengths (nm): shorter scatters more, so it tints the glow", EditorStyles.miniLabel);
-			var red = EditorGUILayout.Slider("Red", atmosphere.wavelengths.x, 380, 900);
-			var green = EditorGUILayout.Slider("Green", atmosphere.wavelengths.y, 380, 900);
-			var blue = EditorGUILayout.Slider("Blue", atmosphere.wavelengths.z, 380, 900);
-			var strength = EditorGUILayout.Slider("Scattering Strength", atmosphere.scatteringStrength, 0, 100);
-			var intensity = EditorGUILayout.Slider("Intensity", atmosphere.intensity, 0, 5);
-			var falloff = EditorGUILayout.Slider("Density Falloff", atmosphere.densityFalloff, 0, 20);
-			var top = EditorGUILayout.Slider("Radius (R)", atmosphere.AtmosphereRadius01, atmosphere.baseRadius + 0.01f, 3);
-			var baseRadius = EditorGUILayout.Slider("Base (R)", atmosphere.baseRadius, 0.1f, 1);
-			var floor = EditorGUILayout.Slider("Floor (R)", atmosphere.floorRadius, 0, 1.5f);
+			float red = EditorGUILayout.Slider("Red", atmosphere.wavelengths.x, 380, 900);
+			float green = EditorGUILayout.Slider("Green", atmosphere.wavelengths.y, 380, 900);
+			float blue = EditorGUILayout.Slider("Blue", atmosphere.wavelengths.z, 380, 900);
+			float strength = EditorGUILayout.Slider("Scattering Strength", atmosphere.scatteringStrength, 0, 100);
+			float intensity = EditorGUILayout.Slider("Intensity", atmosphere.intensity, 0, 5);
+			float falloff = EditorGUILayout.Slider("Density Falloff", atmosphere.densityFalloff, 0, 20);
+			float top = EditorGUILayout.Slider("Radius (R)", atmosphere.AtmosphereRadius01, atmosphere.baseRadius + 0.01f, 3);
+			float baseRadius = EditorGUILayout.Slider("Base (R)", atmosphere.baseRadius, 0.1f, 1);
+			float floor = EditorGUILayout.Slider("Floor (R)", atmosphere.floorRadius, 0, 1.5f);
 			if (check.changed)
 			{
 				Undo.RecordObject(atmosphere, "Atmosphere");
@@ -111,12 +109,12 @@ public class PlanetWorkshopEditor : Editor
 			}
 
 			// How much each cloud layer's sunlight is coloured by the atmosphere
-			var layers = shading.CloudLayers;
-			foreach (var layer in layers)
+			CloudSettings[] layers = shading.CloudLayers;
+			foreach (CloudSettings layer in layers)
 			{
-				using (var layerCheck = new EditorGUI.ChangeCheckScope())
+				using (EditorGUI.ChangeCheckScope layerCheck = new EditorGUI.ChangeCheckScope())
 				{
-					var influence = EditorGUILayout.Slider($"Tints {layer.name}", layer.atmosphereInfluence, 0, 1);
+					float influence = EditorGUILayout.Slider($"Tints {layer.name}", layer.atmosphereInfluence, 0, 1);
 					if (layerCheck.changed)
 					{
 						Undo.RecordObject(layer, "Atmosphere influence");
@@ -132,27 +130,27 @@ public class PlanetWorkshopEditor : Editor
 	// A gas giant's liquid core: its size, colours and how murky and dark it gets with depth
 	private void DrawCore(PlanetWorkshop workshop)
 	{
-		var settings = workshop.Current?.settings;
-		var shading = settings ? settings.shading : null;
+		CelestialBodySettings settings = workshop.Current?.settings;
+		CelestialBodyShading shading = settings ? settings.shading : null;
 		if (!(shading is GasGiantShading) || !shading.hasOcean || !shading.oceanSettings || !(settings.shape is GasGiantShape shape))
 		{
 			return;
 		}
 
-		var ocean = shading.oceanSettings;
+		OceanSettings ocean = shading.oceanSettings;
 		EditorGUILayout.LabelField("Core", EditorStyles.boldLabel);
 		using (new EditorGUI.IndentLevelScope())
-		using (var check = new EditorGUI.ChangeCheckScope())
+		using (EditorGUI.ChangeCheckScope check = new EditorGUI.ChangeCheckScope())
 		{
 			// The liquid's radius is set by the ocean level, between the core mesh and the body radius
-			var minRadius = shape.coreHeight;
-			var radius = Mathf.Lerp(minRadius, 1, shading.oceanLevel);
+			float minRadius = shape.coreHeight;
+			float radius = Mathf.Lerp(minRadius, 1, shading.oceanLevel);
 			radius = EditorGUILayout.Slider("Radius (R)", radius, minRadius, 1);
-			var surface = EditorGUILayout.ColorField("Surface Colour", ocean.colA);
-			var deep = EditorGUILayout.ColorField("Deep Colour", ocean.colB);
-			var murk = EditorGUILayout.Slider("Murk", ocean.depthMultiplier, 0, 100);
-			var opacity = EditorGUILayout.Slider("Opacity", ocean.alphaMultiplier, 0, 200);
-			var darkening = EditorGUILayout.Slider("Depth Darkening", ocean.depthDarkening, 0, 50);
+			Color surface = EditorGUILayout.ColorField("Surface Colour", ocean.colA);
+			Color deep = EditorGUILayout.ColorField("Deep Colour", ocean.colB);
+			float murk = EditorGUILayout.Slider("Murk", ocean.depthMultiplier, 0, 100);
+			float opacity = EditorGUILayout.Slider("Opacity", ocean.alphaMultiplier, 0, 200);
+			float darkening = EditorGUILayout.Slider("Depth Darkening", ocean.depthDarkening, 0, 50);
 			if (check.changed)
 			{
 				Undo.RecordObjects(new Object[] { shading, ocean }, "Core");
@@ -172,26 +170,26 @@ public class PlanetWorkshopEditor : Editor
 	// Each cloud layer's height, thickness, and the colour and opacity of its clouds and haze, together in one place
 	private void DrawCloudColours(PlanetWorkshop workshop)
 	{
-		var shading = workshop.Current?.settings ? workshop.Current.settings.shading : null;
-		var layers = shading ? shading.CloudLayers : null;
+		CelestialBodyShading shading = workshop.Current?.settings ? workshop.Current.settings.shading : null;
+		CloudSettings[] layers = shading ? shading.CloudLayers : null;
 		if (layers == null || layers.Length == 0)
 		{
 			return;
 		}
 
 		EditorGUILayout.LabelField("Cloud Layers", EditorStyles.boldLabel);
-		foreach (var layer in layers)
+		foreach (CloudSettings layer in layers)
 		{
 			EditorGUILayout.LabelField($"{layer.name}  ({layer.shellRadius.x:0.00}–{layer.shellRadius.y:0.00} R)", EditorStyles.miniBoldLabel);
 			using (new EditorGUI.IndentLevelScope())
-			using (var check = new EditorGUI.ChangeCheckScope())
+			using (EditorGUI.ChangeCheckScope check = new EditorGUI.ChangeCheckScope())
 			{
-				var layerBase = EditorGUILayout.Slider("Base (R)", layer.shellRadius.x, 0.3f, 1.5f);
-				var thickness = EditorGUILayout.Slider("Thickness (R)", layer.shellRadius.y - layer.shellRadius.x, 0.005f, 0.5f);
-				var cloudColour = EditorGUILayout.ColorField("Cloud Colour", layer.colour);
-				var cloudDensity = EditorGUILayout.Slider("Cloud Density", layer.densityMultiplier, 0, 30);
-				var hazeColour = EditorGUILayout.ColorField("Haze Colour", layer.hazeColour);
-				var hazeDensity = EditorGUILayout.Slider("Haze Density", layer.hazeOpticalDepth, 0, 10);
+				float layerBase = EditorGUILayout.Slider("Base (R)", layer.shellRadius.x, 0.3f, 1.5f);
+				float thickness = EditorGUILayout.Slider("Thickness (R)", layer.shellRadius.y - layer.shellRadius.x, 0.005f, 0.5f);
+				Color cloudColour = EditorGUILayout.ColorField("Cloud Colour", layer.colour);
+				float cloudDensity = EditorGUILayout.Slider("Cloud Density", layer.densityMultiplier, 0, 30);
+				Color hazeColour = EditorGUILayout.ColorField("Haze Colour", layer.hazeColour);
+				float hazeDensity = EditorGUILayout.Slider("Haze Density", layer.hazeOpticalDepth, 0, 10);
 				if (check.changed)
 				{
 					Undo.RecordObject(layer, "Cloud Layers");
@@ -210,18 +208,18 @@ public class PlanetWorkshopEditor : Editor
 	// Switch the parts of the planet's rendering on and off, to look at each on its own
 	private void DrawRenderLayers(PlanetWorkshop workshop)
 	{
-		var layers = workshop.RenderLayers;
-		var shading = workshop.Current?.settings ? workshop.Current.settings.shading : null;
+		PlanetRenderLayers layers = workshop.RenderLayers;
+		CelestialBodyShading shading = workshop.Current?.settings ? workshop.Current.settings.shading : null;
 		if (!layers || !shading)
 		{
 			return;
 		}
 
 		EditorGUILayout.LabelField("Render Layers", EditorStyles.boldLabel);
-		using (var check = new EditorGUI.ChangeCheckScope())
+		using (EditorGUI.ChangeCheckScope check = new EditorGUI.ChangeCheckScope())
 		{
 			Undo.RecordObject(layers, "Render Layers");
-			var gasGiant = shading is GasGiantShading;
+			bool gasGiant = shading is GasGiantShading;
 			layers.surface = EditorGUILayout.Toggle(gasGiant ? "Core" : "Surface", layers.surface);
 			if (shading.hasOcean)
 			{
@@ -233,7 +231,7 @@ public class PlanetWorkshopEditor : Editor
 				layers.gas = EditorGUILayout.Toggle("Gas Envelope", layers.gas);
 			}
 
-			var clouds = shading.CloudLayers;
+			CloudSettings[] clouds = shading.CloudLayers;
 			if (clouds.Length > 0)
 			{
 				layers.clouds = EditorGUILayout.Toggle("Clouds", layers.clouds);
@@ -245,7 +243,7 @@ public class PlanetWorkshopEditor : Editor
 				using (new EditorGUI.DisabledScope(!layers.clouds))
 				using (new EditorGUI.IndentLevelScope())
 				{
-					for (var i = 0; i < clouds.Length; i++)
+					for (int i = 0; i < clouds.Length; i++)
 					{
 						layers.cloudLayers[i] = EditorGUILayout.Toggle(clouds[i].name, layers.cloudLayers[i]);
 					}
@@ -278,12 +276,12 @@ public class PlanetWorkshopEditor : Editor
 
 	private void DrawSelection(PlanetWorkshop workshop)
 	{
-		var systemNames = workshop.systems.Select(s => s.name).ToArray();
-		var bodyNames = workshop.CurrentSystem?.bodies.Select(b => b.name).ToArray() ?? new string[0];
+		string[] systemNames = workshop.systems.Select(s => s.name).ToArray();
+		string[] bodyNames = workshop.CurrentSystem?.bodies.Select(b => b.name).ToArray() ?? new string[0];
 
 		EditorGUILayout.LabelField("Selection", EditorStyles.boldLabel);
-		var system = Chooser("Solar System", workshop.systemIndex, systemNames, out var systemStep);
-		var body = Chooser("Body", workshop.bodyIndex, bodyNames, out var bodyStep);
+		int system = Chooser("Solar System", workshop.systemIndex, systemNames, out int systemStep);
+		int body = Chooser("Body", workshop.bodyIndex, bodyNames, out int bodyStep);
 
 		if (system != workshop.systemIndex || systemStep != 0)
 		{
@@ -298,7 +296,7 @@ public class PlanetWorkshopEditor : Editor
 			Repaint(workshop);
 		}
 
-		var entry = workshop.Current;
+		PlanetWorkshop.BodyEntry entry = workshop.Current;
 		if (entry != null)
 		{
 			using (new EditorGUI.DisabledScope(true))
@@ -307,7 +305,7 @@ public class PlanetWorkshopEditor : Editor
 			}
 
 			EditorGUILayout.LabelField(" ", $"{entry.type}, radius {entry.radius:0.#}{(entry.hasRings ? ", rings" : "")}");
-			var shared = WorkshopCatalog.SharedWith(workshop.systems, entry);
+			List<string> shared = WorkshopCatalog.SharedWith(workshop.systems, entry);
 			if (shared.Count > 0)
 			{
 				EditorGUILayout.HelpBox("Edits here also change: " + string.Join(", ", shared), MessageType.None);
@@ -324,7 +322,7 @@ public class PlanetWorkshopEditor : Editor
 
 			if (GUILayout.Button("Frame in Scene View") && SceneView.lastActiveSceneView && workshop.planet)
 			{
-				var radius = workshop.planet.radius;
+				float radius = workshop.planet.radius;
 				SceneView.lastActiveSceneView.LookAt(workshop.planet.transform.position, workshop.viewCamera ? workshop.viewCamera.transform.rotation : Quaternion.identity, radius * 2.2f);
 			}
 
@@ -339,38 +337,38 @@ public class PlanetWorkshopEditor : Editor
 	// the sun marker can be dragged directly
 	private void OnSceneGUI()
 	{
-		var workshop = (PlanetWorkshop)target;
+		PlanetWorkshop workshop = (PlanetWorkshop)target;
 		if (!workshop.planet)
 		{
 			return;
 		}
 
-		var centre = workshop.planet.transform.position;
-		var radius = Mathf.Max(1, workshop.planet.radius);
-		var rotation = Quaternion.Euler(-workshop.sunElevation, workshop.sunAngle, 0);
-		var toSun = rotation * Vector3.forward;
-		var markerPosition = centre + toSun * radius * 1.6f;
+		Vector3 centre = workshop.planet.transform.position;
+		float radius = Mathf.Max(1, workshop.planet.radius);
+		Quaternion rotation = Quaternion.Euler(-workshop.sunElevation, workshop.sunAngle, 0);
+		Vector3 toSun = rotation * Vector3.forward;
+		Vector3 markerPosition = centre + toSun * radius * 1.6f;
 
 		// Direction indicator
 		Handles.color = new Color(1, 0.85f, 0.3f);
 		Handles.DrawDottedLine(centre + toSun * radius, markerPosition, 4);
 		Handles.Label(markerPosition, "  Sun");
 
-		using (var check = new EditorGUI.ChangeCheckScope())
+		using (EditorGUI.ChangeCheckScope check = new EditorGUI.ChangeCheckScope())
 		{
 			// Gimbal rings sized to the planet, so they sit around it rather than hidden at its centre
-			var gimbalScale = radius * 1.25f / HandleUtility.GetHandleSize(centre);
-			var matrix = Handles.matrix;
+			float gimbalScale = radius * 1.25f / HandleUtility.GetHandleSize(centre);
+			Matrix4x4 matrix = Handles.matrix;
 			Handles.matrix = Matrix4x4.TRS(centre, Quaternion.identity, Vector3.one * gimbalScale);
-			var newRotation = Handles.RotationHandle(rotation, Vector3.zero);
+			Quaternion newRotation = Handles.RotationHandle(rotation, Vector3.zero);
 			Handles.matrix = matrix;
 
-			var markerSize = HandleUtility.GetHandleSize(markerPosition) * 0.25f;
-			var dragged = Handles.FreeMoveHandle(markerPosition, markerSize, Vector3.zero, Handles.SphereHandleCap);
+			float markerSize = HandleUtility.GetHandleSize(markerPosition) * 0.25f;
+			Vector3 dragged = Handles.FreeMoveHandle(markerPosition, markerSize, Vector3.zero, Handles.SphereHandleCap);
 
 			if (check.changed)
 			{
-				var direction = newRotation * Vector3.forward;
+				Vector3 direction = newRotation * Vector3.forward;
 				if ((dragged - markerPosition).sqrMagnitude > 1e-6f)
 				{
 					direction = (dragged - centre).normalized;
@@ -407,16 +405,16 @@ public class PlanetWorkshopEditor : Editor
 	// The body's settings assets, drawn inline so everything can be tuned from here
 	private void DrawSettings(PlanetWorkshop workshop)
 	{
-		var settings = workshop.Current?.settings;
+		CelestialBodySettings settings = workshop.Current?.settings;
 		if (!settings)
 		{
 			return;
 		}
 
 		EditorGUILayout.LabelField("Body Settings", EditorStyles.boldLabel);
-		var shading = settings.shading;
-		var gas = shading is GasGiantShading gasShading ? gasShading.gasSettings : null;
-		var sections = new List<(string name, Object asset)>
+		CelestialBodyShading shading = settings.shading;
+		GasGiantSettings gas = shading is GasGiantShading gasShading ? gasShading.gasSettings : null;
+		List<(string name, Object asset)> sections = new List<(string name, Object asset)>
 		{
 			("Terrain Shape", settings.shape),
 			("Shading", shading),
@@ -426,7 +424,7 @@ public class PlanetWorkshopEditor : Editor
 		};
 		if (shading && shading.extraCloudLayers != null)
 		{
-			for (var layer = 0; layer < shading.extraCloudLayers.Length; layer++)
+			for (int layer = 0; layer < shading.extraCloudLayers.Length; layer++)
 			{
 				sections.Add(($"Cloud Layer {layer + 2}", shading.extraCloudLayers[layer]));
 			}
@@ -434,20 +432,20 @@ public class PlanetWorkshopEditor : Editor
 
 		sections.Add(("Gas Envelope", gas));
 
-		for (var i = 0; i < sections.Count; i++)
+		for (int i = 0; i < sections.Count; i++)
 		{
-			var (name, asset) = sections[i];
+			(string name, Object asset) = sections[i];
 			if (!asset)
 			{
 				continue;
 			}
 
-			if (!foldouts.TryGetValue(name, out var wasOpen))
+			if (!foldouts.TryGetValue(name, out bool wasOpen))
 			{
 				wasOpen = EditorPrefs.GetBool("PlanetWorkshop.Section." + name, i == 0);
 			}
 
-			var open = EditorGUILayout.Foldout(wasOpen, $"{name}  ({asset.name})", true, EditorStyles.foldoutHeader);
+			bool open = EditorGUILayout.Foldout(wasOpen, $"{name}  ({asset.name})", true, EditorStyles.foldoutHeader);
 			if (open != wasOpen)
 			{
 				EditorPrefs.SetBool("PlanetWorkshop.Section." + name, open);
@@ -461,14 +459,14 @@ public class PlanetWorkshopEditor : Editor
 			}
 
 			using (new EditorGUI.IndentLevelScope())
-			using (var check = new EditorGUI.ChangeCheckScope())
+			using (EditorGUI.ChangeCheckScope check = new EditorGUI.ChangeCheckScope())
 			{
 				if (GUILayout.Button("Select Asset", EditorStyles.miniButton, GUILayout.Width(90)))
 				{
 					EditorGUIUtility.PingObject(asset);
 				}
 
-				if (!editors.TryGetValue(asset, out var editor) || !editor)
+				if (!editors.TryGetValue(asset, out Editor editor) || !editor)
 				{
 					editor = CreateEditor(asset);
 					editors[asset] = editor;
@@ -493,14 +491,14 @@ public class PlanetWorkshopEditor : Editor
 
 	private static void Rescan(PlanetWorkshop workshop)
 	{
-		var current = workshop.Current;
-		var systemName = workshop.CurrentSystem?.name;
+		PlanetWorkshop.BodyEntry current = workshop.Current;
+		string systemName = workshop.CurrentSystem?.name;
 		Undo.RecordObject(workshop, "Rescan Scenes");
 		workshop.systems = WorkshopCatalog.Scan();
 
 		// Keep the same body selected if it still exists
-		var system = Mathf.Max(0, workshop.systems.FindIndex(s => s.name == systemName));
-		var body = current == null || workshop.systems.Count == 0 ? 0 : Mathf.Max(0, workshop.systems[system].bodies.FindIndex(b => b.name == current.name));
+		int system = Mathf.Max(0, workshop.systems.FindIndex(s => s.name == systemName));
+		int body = current == null || workshop.systems.Count == 0 ? 0 : Mathf.Max(0, workshop.systems[system].bodies.FindIndex(b => b.name == current.name));
 		workshop.Select(system, body);
 		Repaint(workshop);
 	}
@@ -525,37 +523,37 @@ public class PlanetWorkshopEditor : Editor
 	/// sky from the Real Solar System scene, then saves and closes it.
 	public static string Build()
 	{
-		var previousActive = EditorSceneManager.GetActiveScene();
-		var source = EditorSceneManager.GetSceneByPath(SourceScenePath);
-		var openedSource = !source.isLoaded;
+		Scene previousActive = SceneManager.GetActiveScene();
+		Scene source = SceneManager.GetSceneByPath(SourceScenePath);
+		bool openedSource = !source.isLoaded;
 		if (openedSource)
 		{
 			source = EditorSceneManager.OpenScene(SourceScenePath, OpenSceneMode.Additive);
 		}
 
-		var roots = source.GetRootGameObjects();
+		GameObject[] roots = source.GetRootGameObjects();
 		GameObject Root(string name) => roots.First(r => r.name == name);
-		var sourceCamera = Root("Player").transform.Find("Camera").gameObject;
-		var sourceSun = roots.SelectMany(r => r.GetComponentsInChildren<CelestialBody>(true)).First(b => b.bodyType == CelestialBody.BodyType.Sun).transform;
-		var sourceStars = Root("Stars");
-		var spawner = roots.SelectMany(r => r.GetComponentsInChildren<SolarSystemSpawner>(true)).First();
+		GameObject sourceCamera = Root("Player").transform.Find("Camera").gameObject;
+		Transform sourceSun = roots.SelectMany(r => r.GetComponentsInChildren<CelestialBody>(true)).First(b => b.bodyType == CelestialBody.BodyType.Sun).transform;
+		GameObject sourceStars = Root("Stars");
+		SolarSystemSpawner spawner = roots.SelectMany(r => r.GetComponentsInChildren<SolarSystemSpawner>(true)).First();
 
 		// Lighting settings belong to the active scene, so read them from the source first
-		EditorSceneManager.SetActiveScene(source);
-		var skybox = RenderSettings.skybox;
-		var ambientMode = RenderSettings.ambientMode;
-		var ambientSky = RenderSettings.ambientSkyColor;
-		var ambientEquator = RenderSettings.ambientEquatorColor;
-		var ambientGround = RenderSettings.ambientGroundColor;
-		var ambientIntensity = RenderSettings.ambientIntensity;
+		SceneManager.SetActiveScene(source);
+		Material skybox = RenderSettings.skybox;
+		AmbientMode ambientMode = RenderSettings.ambientMode;
+		Color ambientSky = RenderSettings.ambientSkyColor;
+		Color ambientEquator = RenderSettings.ambientEquatorColor;
+		Color ambientGround = RenderSettings.ambientGroundColor;
+		float ambientIntensity = RenderSettings.ambientIntensity;
 
 		if (System.IO.File.Exists(ScenePath))
 		{
 			AssetDatabase.DeleteAsset(ScenePath);
 		}
 
-		var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-		EditorSceneManager.SetActiveScene(scene);
+		Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+		SceneManager.SetActiveScene(scene);
 		RenderSettings.skybox = skybox;
 		RenderSettings.ambientMode = ambientMode;
 		RenderSettings.ambientSkyColor = ambientSky;
@@ -565,28 +563,28 @@ public class PlanetWorkshopEditor : Editor
 
 		try
 		{
-			var camera = Object.Instantiate(sourceCamera);
+			GameObject camera = Instantiate(sourceCamera);
 			camera.name = "Workshop Camera";
 			camera.tag = "MainCamera";
 
-			var sun = new GameObject("Sun");
-			foreach (var light in sourceSun.GetComponentsInChildren<Light>(true))
+			GameObject sun = new GameObject("Sun");
+			foreach (Light light in sourceSun.GetComponentsInChildren<Light>(true))
 			{
-				var copy = Object.Instantiate(light.gameObject, sun.transform);
+				GameObject copy = Instantiate(light.gameObject, sun.transform);
 				copy.name = light.name;
 			}
 
-			var stars = Object.Instantiate(sourceStars);
+			GameObject stars = Instantiate(sourceStars);
 			stars.name = sourceStars.name;
 
-			var planetObject = new GameObject("Planet");
+			GameObject planetObject = new GameObject("Planet");
 			planetObject.layer = sourceSun.gameObject.layer;
-			var rb = planetObject.AddComponent<Rigidbody>();
+			Rigidbody rb = planetObject.AddComponent<Rigidbody>();
 			rb.isKinematic = true;
 			rb.useGravity = false;
-			var planet = planetObject.AddComponent<CelestialBody>();
+			CelestialBody planet = planetObject.AddComponent<CelestialBody>();
 
-			var workshop = new GameObject("Planet Workshop").AddComponent<PlanetWorkshop>();
+			PlanetWorkshop workshop = new GameObject("Planet Workshop").AddComponent<PlanetWorkshop>();
 			workshop.planet = planet;
 			workshop.sun = sun.transform;
 			workshop.viewCamera = camera.GetComponent<Camera>();
@@ -602,17 +600,17 @@ public class PlanetWorkshopEditor : Editor
 			workshop.maxColliderResolution = spawner.maxColliderResolution;
 			workshop.systems = WorkshopCatalog.Scan();
 
-			var real = Mathf.Max(0, workshop.systems.FindIndex(s => s.name == "RealSolarSystem"));
-			var earth = Mathf.Max(0, workshop.systems[real].bodies.FindIndex(b => b.name == "Earth"));
+			int real = Mathf.Max(0, workshop.systems.FindIndex(s => s.name == "RealSolarSystem"));
+			int earth = Mathf.Max(0, workshop.systems[real].bodies.FindIndex(b => b.name == "Earth"));
 			workshop.Select(real, earth);
 
 			EditorSceneManager.SaveScene(scene, ScenePath);
-			var summary = string.Join("; ", workshop.systems.Select(s => $"{s.name}: {string.Join(", ", s.bodies.Select(b => b.name))}"));
+			string summary = string.Join("; ", workshop.systems.Select(s => $"{s.name}: {string.Join(", ", s.bodies.Select(b => b.name))}"));
 			return $"Built {ScenePath}. {summary}";
 		}
 		finally
 		{
-			EditorSceneManager.SetActiveScene(previousActive.IsValid() && previousActive.isLoaded ? previousActive : source);
+			SceneManager.SetActiveScene(previousActive.IsValid() && previousActive.isLoaded ? previousActive : source);
 			EditorSceneManager.CloseScene(scene, true);
 			if (openedSource)
 			{

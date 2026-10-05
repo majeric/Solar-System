@@ -34,16 +34,28 @@ public readonly struct NavHologramScale
 	/// A distance from the centre body's centre (m) to its radius in the display (m)
 	public float Map(double distance)
 	{
-		if (!Valid) return 0;
-		if (distance <= FocusRadius) return FocusDrawn * (float)(distance / FocusRadius);
+		if (!Valid)
+		{
+			return 0;
+		}
+		if (distance <= FocusRadius)
+		{
+			return FocusDrawn * (float)(distance / FocusRadius);
+		}
 		return FocusDrawn + (Radius - FocusDrawn) * (float)(System.Math.Log(1 + (distance - FocusRadius) / _knee) / _outer);
 	}
 
 	/// The inverse: a radius in the display (m) to the distance from the centre body's centre it stands for (m)
 	public double Unmap(float drawn)
 	{
-		if (!Valid) return 0;
-		if (drawn <= FocusDrawn) return FocusRadius * drawn / FocusDrawn;
+		if (!Valid)
+		{
+			return 0;
+		}
+		if (drawn <= FocusDrawn)
+		{
+			return FocusRadius * drawn / FocusDrawn;
+		}
 		return FocusRadius + _knee * (System.Math.Exp((drawn - FocusDrawn) / (Radius - FocusDrawn) * _outer) - 1);
 	}
 
@@ -52,7 +64,10 @@ public readonly struct NavHologramScale
 	public Vector3 Map(double x, double y, double z)
 	{
 		var d = System.Math.Sqrt(x * x + y * y + z * z);
-		if (d < 1e-9) return Vector3.zero;
+		if (d < 1e-9)
+		{
+			return Vector3.zero;
+		}
 		var k = Map(d) / d;
 		return new Vector3((float)(x * k), (float)(y * k), (float)(z * k));
 	}

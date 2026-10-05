@@ -10,15 +10,29 @@ public class ElevatorPanel : Interactable
 
 	protected override void ShowInteractMessage()
 	{
-		if (car) GameUI.DisplayInteractionInfo(car.PanelMessage(stop));
+		if (car)
+		{
+			GameUI.DisplayInteractionInfo(car.PanelMessage(stop));
+		}
 	}
 
 	protected override void Interact()
 	{
 		base.Interact();
-		if (!car) return;
-		if (stop < 0) car.Send();
-		else car.Call(stop);
+		if (!car)
+		{
+			return;
+		}
+
+		if (stop < 0)
+		{
+			car.Send();
+		}
+		else
+		{
+			car.Call(stop);
+		}
+
 		GameUI.DisplayInteractionInfo(car.PanelMessage(stop, true));
 	}
 

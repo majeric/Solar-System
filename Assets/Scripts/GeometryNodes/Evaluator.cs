@@ -171,14 +171,24 @@ namespace GeometryNodes
 		/// call now and then
 		public void CheckBudget()
 		{
-			if (Cancelled) throw new OperationCanceledException("Cancelled");
-			if (OverBudget) throw new BudgetException(BudgetSeconds);
+			if (Cancelled)
+			{
+				throw new OperationCanceledException("Cancelled");
+			}
+
+			if (OverBudget)
+			{
+				throw new BudgetException(BudgetSeconds);
+			}
 		}
 
 		/// A long node's own progress (0 to 1), shown with the outermost graph's
 		public void ReportProgress(float fraction)
 		{
-			if (Progress != null && _depth == 0) Progress.Current = fraction;
+			if (Progress != null && _depth == 0)
+			{
+				Progress.Current = fraction;
+			}
 		}
 
 		/// The nesting of group nodes, to stop a graph that contains itself
@@ -201,12 +211,19 @@ namespace GeometryNodes
 			_overBudget = false;
 			_hashes = null;
 			_rootContext = Context;
-			if (_depth == 0) Deadline = BudgetSeconds > 0 ? Stopwatch.GetTimestamp() + (long)(BudgetSeconds * Stopwatch.Frequency) : 0;
+			if (_depth == 0)
+			{
+				Deadline = BudgetSeconds > 0 ? Stopwatch.GetTimestamp() + (long)(BudgetSeconds * Stopwatch.Frequency) : 0;
+			}
+
 			graph.Own();
 			if (_depth == 0)
 			{
 				Interlocked.Increment(ref Evaluations);
-				if (_parameters.TryGetValue(SceneTimeNode.Key, out var time) && time != null) SceneTime = SceneTimeNode.Seconds(time);
+				if (_parameters.TryGetValue(SceneTimeNode.Key, out var time) && time != null)
+				{
+					SceneTime = SceneTimeNode.Seconds(time);
+				}
 			}
 
 			_debugIds = null;
@@ -222,15 +239,29 @@ namespace GeometryNodes
 			}
 
 			if (_depth == 0 || DebugInside)
+			{
 				foreach (var n in graph.nodes)
-					if (n.debugView) (_debugIds ??= new HashSet<int>()).Add(n.id);
+				{
+					if (n.debugView)
+					{
+						(_debugIds ??= new HashSet<int>()).Add(n.id);
+					}
+				}
+			}
 #endif
 			// Kept outputs are only for the outermost graph, and never while baking (which tracks what each node makes)
 			var caching = Cache != null && _depth == 0 && Tracking == null;
-			if (caching) _generation = Cache.Begin(graph, LocalToWorld);
+			if (caching)
+			{
+				_generation = Cache.Begin(graph, LocalToWorld);
+			}
 
 			var output = graph.FindNode(GroupOutputNode.Path);
-			if (Progress != null && _depth == 0 && output != null) Progress.Total = Reachable(output.id);
+			if (Progress != null && _depth == 0 && output != null)
+			{
+				Progress.Total = Reachable(output.id);
+			}
+
 			if (output == null)
 			{
 				_result.Errors.Add(new NodeError { NodeId = 0, Message = "The graph has no Group Output node" });
@@ -243,32 +274,56 @@ namespace GeometryNodes
 				{
 					// What the result read from outside: context set inside the graph is the graph's own business
 					foreach (var kv in done.Reads)
-						if (GraphContext.Encloses(_rootContext, kv.Value)) (_result.ContextReads ??= new Dictionary<string, GraphContext>())[kv.Key] = kv.Value;
+					{
+						if (GraphContext.Encloses(_rootContext, kv.Value))
+						{
+							(_result.ContextReads ??= new Dictionary<string, GraphContext>())[kv.Key] = kv.Value;
+						}
+					}
 				}
 
 				if (values != null)
 				{
-					if (values.TryGetValue("Geometry", out var g) && g is Geometry geo) _result.Geometry = geo;
-					if (_depth == 0) Tracking?.Recorder?.Finished(_result.Geometry);
+					if (values.TryGetValue("Geometry", out var g) && g is Geometry geo)
+					{
+						_result.Geometry = geo;
+					}
+
+					if (_depth == 0)
+					{
+						Tracking?.Recorder?.Finished(_result.Geometry);
+					}
+
 					foreach (var p in graph.outputs)
 					{
-						if (values.TryGetValue(p.name, out var v)) _result.Outputs[p.name] = v is Field f ? f.Single() : v;
+						if (values.TryGetValue(p.name, out var v))
+						{
+							_result.Outputs[p.name] = v is Field f ? f.Single() : v;
+						}
 					}
 				}
 
 				// A node with its debug view on is shown even when nothing reaches the output from it yet
 				if (_debugIds != null)
+				{
 					foreach (var id in _debugIds)
 					{
 						var n = graph.Node(id);
-						if (n != null && !_done.ContainsKey(id) && !Cancelled) Evaluate(n);
+						if (n != null && !_done.ContainsKey(id) && !Cancelled)
+						{
+							Evaluate(n);
+						}
 					}
+				}
 			}
 
 			if (caching)
 			{
 				_result.NodesReused = Cache.Reused;
-				if (!Cancelled) Cache.End(_generation);
+				if (!Cancelled)
+				{
+					Cache.End(_generation);
+				}
 			}
 
 			_result.Milliseconds = watch.Elapsed.TotalMilliseconds;
@@ -281,7 +336,11 @@ namespace GeometryNodes
 			var linksTo = new Dictionary<int, List<int>>();
 			foreach (var l in _graph.links)
 			{
-				if (!linksTo.TryGetValue(l.toNode, out var list)) linksTo[l.toNode] = list = new List<int>();
+				if (!linksTo.TryGetValue(l.toNode, out var list))
+				{
+					linksTo[l.toNode] = list = new List<int>();
+				}
+
 				list.Add(l.fromNode);
 			}
 
@@ -290,9 +349,18 @@ namespace GeometryNodes
 			stack.Push(from);
 			while (stack.Count > 0)
 			{
-				if (!linksTo.TryGetValue(stack.Pop(), out var list)) continue;
+				if (!linksTo.TryGetValue(stack.Pop(), out var list))
+				{
+					continue;
+				}
+
 				foreach (var n in list)
-					if (seen.Add(n)) stack.Push(n);
+				{
+					if (seen.Add(n))
+					{
+						stack.Push(n);
+					}
+				}
 			}
 
 			return seen.Count;
@@ -302,7 +370,11 @@ namespace GeometryNodes
 		public object Pull(int nodeId, string port)
 		{
 			var node = _graph.Node(nodeId);
-			if (node == null) return null;
+			if (node == null)
+			{
+				return null;
+			}
+
 			var outputs = Evaluate(node)?.Outputs;
 			return outputs != null && outputs.TryGetValue(port, out var v) ? v : null;
 		}
@@ -312,7 +384,13 @@ namespace GeometryNodes
 		{
 			_done.TryGetValue(data.id, out var first);
 			for (var d = first; d != null; d = d.Next)
-				if (GraphContext.Matches(d.Reads, Context) && !(d.Skipped && BuildingFrozen > 0)) return d;
+			{
+				if (GraphContext.Matches(d.Reads, Context) && !(d.Skipped && BuildingFrozen > 0))
+				{
+					return d;
+				}
+			}
+
 			if (!_running.Add(data.id))
 			{
 				Error(data.id, "The graph loops back on itself here");
@@ -326,7 +404,11 @@ namespace GeometryNodes
 			Dictionary<string, object> inputs = null;
 			Dictionary<string, bool> linked = null;
 			var skipped = false;
-			if (Progress != null && _depth == 0) Progress.Node = NodeName(data);
+			if (Progress != null && _depth == 0)
+			{
+				Progress.Node = NodeName(data);
+			}
+
 			if (node == null)
 			{
 				Error(data.id, $"Unknown node type '{data.type}'");
@@ -335,17 +417,28 @@ namespace GeometryNodes
 			else if (_overBudget || OverBudget || Cancelled)
 			{
 				// Out of time (or cancelled): one error, then every node left gives empty values without running
-				if (!_overBudget) Error(data.id, Cancelled ? "Cancelled" : new BudgetException(BudgetSeconds).Message);
+				if (!_overBudget)
+				{
+					Error(data.id, Cancelled ? "Cancelled" : new BudgetException(BudgetSeconds).Message);
+				}
+
 				_overBudget = true;
 				outputs = new Dictionary<string, object>();
-				foreach (var o in node.Outputs) outputs[o.Name] = o.Kind == ValueKind.Geometry ? Geometry.Empty : Field.Default(o.Kind);
+				foreach (var o in node.Outputs)
+				{
+					outputs[o.Name] = o.Kind == ValueKind.Geometry ? Geometry.Empty : Field.Default(o.Kind);
+				}
 			}
 			else if (Tracking != null && Tracking.Pose && BuildingFrozen == 0 && !(node is GroupInputNode) && !(node is GroupOutputNode) && !IsLiveNode(data.id)
 				&& node.Outputs.TrueForAll(o => o.Kind == ValueKind.Geometry))
 			{
 				// Posing: geometry no Live input reaches is frozen already, so it isn't built
 				outputs = new Dictionary<string, object>();
-				foreach (var o in node.Outputs) outputs[o.Name] = Geometry.Empty;
+				foreach (var o in node.Outputs)
+				{
+					outputs[o.Name] = Geometry.Empty;
+				}
+
 				skipped = true;
 			}
 			else
@@ -361,20 +454,37 @@ namespace GeometryNodes
 				var order = new List<int>(node.Inputs.Count);
 				List<int> fieldsFrom = null;
 				for (var i = 0; i < node.Inputs.Count; i++)
-					if (setContext == null || node.Inputs[i].Name != "Geometry") order.Add(i);
-				if (setContext != null) order.Add(node.Inputs.FindIndex(p => p.Name == "Geometry"));
+				{
+					if (setContext == null || node.Inputs[i].Name != "Geometry")
+					{
+						order.Add(i);
+					}
+				}
+
+				if (setContext != null)
+				{
+					order.Add(node.Inputs.FindIndex(p => p.Name == "Geometry"));
+				}
+
 				foreach (var i in order)
 				{
 					var input = node.Inputs[i];
 					if (setContext != null && input.Name == "Geometry")
+					{
 						Context = scope = GraphContext.With(outer, data.GetSetting("Name"), ctx.Raw("Value"), data.GetSetting("Dependency", GroupResultCache.Full));
+					}
+
 					var link = _graph.LinkTo(data.id, input.Name);
 					object value = null;
 					if (link != null)
 					{
 						var from = _graph.Node(link.fromNode);
 						var real = readsReal && input.Kind == ValueKind.Geometry;
-						if (real) BuildingFrozen++;
+						if (real)
+						{
+							BuildingFrozen++;
+						}
+
 						Done done;
 						try
 						{
@@ -382,23 +492,43 @@ namespace GeometryNodes
 						}
 						finally
 						{
-							if (real) BuildingFrozen--;
+							if (real)
+							{
+								BuildingFrozen--;
+							}
 						}
 
-						if (done?.Outputs != null && done.Outputs.TryGetValue(link.fromPort, out var v)) value = v;
+						if (done?.Outputs != null && done.Outputs.TryGetValue(link.fromPort, out var v))
+						{
+							value = v;
+						}
+
 						ctx.NoteReads(done?.Reads);
-						if (_debugIds != null && value is Field && _debugIds.Contains(link.fromNode)) (fieldsFrom ??= new List<int>()).Add(link.fromNode);
-						if (tokens != null) tokens[i] = value;
+						if (_debugIds != null && value is Field && _debugIds.Contains(link.fromNode))
+						{
+							(fieldsFrom ??= new List<int>()).Add(link.fromNode);
+						}
+
+						if (tokens != null)
+						{
+							tokens[i] = value;
+						}
+
 						ctx.Connected[input.Name] = true;
 						// A link from a graph input the graph doesn't have (a typo, or one removed) would read the default, silently
 						if (value == null && _graph.Node(link.fromNode)?.type == GroupInputNode.Path && _graph.Input(link.fromPort) == null)
+						{
 							Error(data.id, $"\"{input.Name}\" is linked from a graph input \"{link.fromPort}\" that the graph doesn't have");
+						}
+
 						if (Tracking != null)
 						{
 							ctx.Live[input.Name] = IsLive(link);
 							// A pose needs this node's value but can't build the frozen geometry it reads
 							if (Tracking.Pose && input.Kind == ValueKind.Geometry && !(node is GroupOutputNode) && !IsLiveNode(data.id) && !real && BuildingFrozen == 0)
+							{
 								Tracking.Problems.Add($"{Label}/{NodeName(data)} reads frozen geometry for a Live value");
+							}
 						}
 					}
 
@@ -406,7 +536,10 @@ namespace GeometryNodes
 					{
 						var def = data.GetDefault(input.Name);
 						value = def != null ? def.ToField() : Field.Const(input.Kind, input.Default);
-						if (input.Kind == ValueKind.Geometry) value = Geometry.Empty;
+						if (input.Kind == ValueKind.Geometry)
+						{
+							value = Geometry.Empty;
+						}
 					}
 					else if (input.Kind != ValueKind.Geometry && value is Geometry)
 					{
@@ -416,14 +549,25 @@ namespace GeometryNodes
 					ctx.InputValues[input.Name] = value;
 				}
 
-				if (fieldsFrom != null) UsedOn(fieldsFrom, ctx.InputValues);
+				if (fieldsFrom != null)
+				{
+					UsedOn(fieldsFrom, ctx.InputValues);
+				}
+
 				if (scope != null)
 				{
 					Context = outer;
 					// Beyond the Set Context, what was read from its own scope depends on its Value input instead
 					if (ctx.Reads != null)
+					{
 						foreach (var name in new List<string>(ctx.Reads.Keys))
-							if (ReferenceEquals(ctx.Reads[name], scope)) ctx.Reads.Remove(name);
+						{
+							if (ReferenceEquals(ctx.Reads[name], scope))
+							{
+								ctx.Reads.Remove(name);
+							}
+						}
+					}
 				}
 
 				// What a cache keeps of this node: its data, the identity of everything linked into it, and the context
@@ -433,7 +577,11 @@ namespace GeometryNodes
 				// A group with ticked nodes inside runs them, so their captures are made
 				var cacheable = caching && !(node is GroupInputNode) && !(node is GroupOutputNode) && !GraphCache.NeverCached.Contains(data.type)
 					&& !(DebugInside && (node is NodeGroupNode || node is GraphBodyNode));
-				if (cacheable) key = GraphCache.NodeKey(data, g => GraphCache.ContentHash(g, _hashes ??= new Dictionary<GeometryGraph, ulong>()), out refs);
+				if (cacheable)
+				{
+					key = GraphCache.NodeKey(data, g => GraphCache.ContentHash(g, _hashes ??= new Dictionary<GeometryGraph, ulong>()), out refs);
+				}
+
 				if (cacheable && Cache.TryGet(data.id, key, refs, tokens, Context, _generation, out var kept, out var keptReads))
 				{
 					outputs = kept;
@@ -457,14 +605,23 @@ namespace GeometryNodes
 					outputs = ctx.OutputValues;
 					foreach (var o in node.Outputs)
 					{
-						if (!outputs.ContainsKey(o.Name)) outputs[o.Name] = o.Kind == ValueKind.Geometry ? Geometry.Empty : Field.Default(o.Kind);
+						if (!outputs.ContainsKey(o.Name))
+						{
+							outputs[o.Name] = o.Kind == ValueKind.Geometry ? Geometry.Empty : Field.Default(o.Kind);
+						}
 					}
 
 					if (caching)
 					{
 						Cache.CountRan();
-						if (node is GroupInputNode) StableInputs(outputs);
-						else if (cacheable && !ctx.TouchedWorld && !Cancelled && _result.Errors.Count == errors) Cache.Store(data.id, key, refs, tokens, ctx.Reads, _generation, outputs);
+						if (node is GroupInputNode)
+						{
+							StableInputs(outputs);
+						}
+						else if (cacheable && !ctx.TouchedWorld && !Cancelled && _result.Errors.Count == errors)
+						{
+							Cache.Store(data.id, key, refs, tokens, ctx.Reads, _generation, outputs);
+						}
 					}
 				}
 
@@ -473,7 +630,10 @@ namespace GeometryNodes
 				linked = ctx.Connected;
 			}
 
-			if (_debugIds != null && _debugIds.Contains(data.id)) Capture(data, inputs, linked, outputs);
+			if (_debugIds != null && _debugIds.Contains(data.id))
+			{
+				Capture(data, inputs, linked, outputs);
+			}
 
 			if (Progress != null && _depth == 0)
 			{
@@ -493,21 +653,52 @@ namespace GeometryNodes
 		private void Capture(NodeData data, Dictionary<string, object> inputs, Dictionary<string, bool> linked, Dictionary<string, object> outputs)
 		{
 			_captured ??= new Dictionary<int, NodeCapture>();
-			if (_captured.ContainsKey(data.id)) return;
+			if (_captured.ContainsKey(data.id))
+			{
+				return;
+			}
+
 			var nested = _depth > 0;
 			var capture = new NodeCapture
 			{
 				NodeId = data.id, Type = data.type, Name = nested ? $"{NodeName(data)} ({DebugPath})" : NodeName(data), Graph = _graph, Run = nested ? DebugPath : "",
 			};
-			if (inputs != null) foreach (var kv in inputs) capture.Inputs[kv.Key] = kv.Value;
-			foreach (var kv in outputs) capture.Outputs[kv.Key] = kv.Value;
+			if (inputs != null)
+			{
+				foreach (var kv in inputs)
+				{
+					capture.Inputs[kv.Key] = kv.Value;
+				}
+			}
+
+			foreach (var kv in outputs)
+			{
+				capture.Outputs[kv.Key] = kv.Value;
+			}
+
 			if (linked != null)
+			{
 				foreach (var kv in linked)
-					if (kv.Value) capture.Linked.Add(kv.Key);
+				{
+					if (kv.Value)
+					{
+						capture.Linked.Add(kv.Key);
+					}
+				}
+			}
+
 			_captured[data.id] = capture;
-			if (!nested) _result.Captures = _captured;
+			if (!nested)
+			{
+				_result.Captures = _captured;
+			}
 			else if (CaptureInto != null)
-				lock (CaptureInto) (CaptureInto.NestedCaptures ??= new List<NodeCapture>()).Add(capture);
+			{
+				lock (CaptureInto)
+				{
+					(CaptureInto.NestedCaptures ??= new List<NodeCapture>()).Add(capture);
+				}
+			}
 		}
 
 		/// Whether a graph used inside graph (a group's, a body's, one passed in) has a node with its debug view on
@@ -515,9 +706,18 @@ namespace GeometryNodes
 		{
 			foreach (var g in GeometryGraph.Nested(graph, parameters?.Values))
 			{
-				if (ReferenceEquals(g, graph)) continue;
+				if (ReferenceEquals(g, graph))
+				{
+					continue;
+				}
+
 				foreach (var n in g.nodes)
-					if (n.debugView) return true;
+				{
+					if (n.debugView)
+					{
+						return true;
+					}
+				}
 			}
 
 			return false;
@@ -529,14 +729,27 @@ namespace GeometryNodes
 			Geometry used = null;
 			foreach (var v in inputs.Values)
 			{
-				if (v is not Geometry g || g.IsEmpty) continue;
+				if (v is not Geometry g || g.IsEmpty)
+				{
+					continue;
+				}
+
 				used = g;
 				break;
 			}
 
-			if (used == null || _captured == null) return;
+			if (used == null || _captured == null)
+			{
+				return;
+			}
+
 			foreach (var id in from)
-				if (_captured.TryGetValue(id, out var c) && c.UsedOn == null) c.UsedOn = used;
+			{
+				if (_captured.TryGetValue(id, out var c) && c.UsedOn == null)
+				{
+					c.UsedOn = used;
+				}
+			}
 		}
 
 		/// A node for data, configured for this graph (the group nodes' ports are the graph's own parameters)
@@ -568,14 +781,33 @@ namespace GeometryNodes
 				catch (Exception e) when (MainThread.IsMainThreadOnly(e))
 				{
 					// Unity refused it here: remember the type, so its next run goes straight to the main thread
-					if (!(e is MainThreadRequiredException) && !MainThread.IsStaleObject(e)) MainThread.Learn(data.type);
+					if (!(e is MainThreadRequiredException) && !MainThread.IsStaleObject(e))
+					{
+						MainThread.Learn(data.type);
+					}
 				}
 
 				var again = new NodeContext(Create(data), this);
-				foreach (var kv in ctx.InputValues) again.InputValues[kv.Key] = kv.Value;
-				foreach (var kv in ctx.Connected) again.Connected[kv.Key] = kv.Value;
-				foreach (var kv in ctx.Live) again.Live[kv.Key] = kv.Value;
-				if (ctx.TouchedWorld) again.TouchWorld();
+				foreach (var kv in ctx.InputValues)
+				{
+					again.InputValues[kv.Key] = kv.Value;
+				}
+
+				foreach (var kv in ctx.Connected)
+				{
+					again.Connected[kv.Key] = kv.Value;
+				}
+
+				foreach (var kv in ctx.Live)
+				{
+					again.Live[kv.Key] = kv.Value;
+				}
+
+				if (ctx.TouchedWorld)
+				{
+					again.TouchWorld();
+				}
+
 				ctx = again;
 				node = again.Node;
 			}
@@ -604,7 +836,11 @@ namespace GeometryNodes
 		{
 			foreach (var p in _graph.inputs)
 			{
-				if (!outputs.TryGetValue(p.name, out var fresh)) continue;
+				if (!outputs.TryGetValue(p.name, out var fresh))
+				{
+					continue;
+				}
+
 				var value = _parameters.TryGetValue(p.name, out var v) && v != null ? v : p.kind == ValueKind.Geometry ? null : p.defaultValue.Value;
 				var hash = value is GeometryGraph g ? GraphCache.ContentHash(g, _hashes ??= new Dictionary<GeometryGraph, ulong>()) : 0;
 				outputs[p.name] = Cache.StableInput(p.name, value, hash, fresh);
@@ -614,24 +850,48 @@ namespace GeometryNodes
 		/// Whether the link carries a value that depends on a Live input
 		public bool IsLive(LinkData link)
 		{
-			if (Tracking == null || link == null) return false;
+			if (Tracking == null || link == null)
+			{
+				return false;
+			}
+
 			var from = _graph.Node(link.fromNode);
-			if (from == null) return false;
-			if (from.type == GroupInputNode.Path) return LiveInputs != null && LiveInputs.Contains(link.fromPort);
+			if (from == null)
+			{
+				return false;
+			}
+
+			if (from.type == GroupInputNode.Path)
+			{
+				return LiveInputs != null && LiveInputs.Contains(link.fromPort);
+			}
+
 			return IsLiveNode(link.fromNode);
 		}
 
 		/// Whether any of the node's inputs depends on a Live input (worked out from the links, without running)
 		public bool IsLiveNode(int nodeId)
 		{
-			if (Tracking == null) return false;
-			if (_live.TryGetValue(nodeId, out var live)) return live;
+			if (Tracking == null)
+			{
+				return false;
+			}
+
+			if (_live.TryGetValue(nodeId, out var live))
+			{
+				return live;
+			}
+
 			if (_linksTo == null)
 			{
 				_linksTo = new Dictionary<int, List<LinkData>>();
 				foreach (var l in _graph.links)
 				{
-					if (!_linksTo.TryGetValue(l.toNode, out var list)) _linksTo[l.toNode] = list = new List<LinkData>();
+					if (!_linksTo.TryGetValue(l.toNode, out var list))
+					{
+						_linksTo[l.toNode] = list = new List<LinkData>();
+					}
+
 					list.Add(l);
 				}
 			}
@@ -642,14 +902,20 @@ namespace GeometryNodes
 			{
 				var data = _graph.Node(nodeId);
 				if (data != null && (data.type == SceneTimeNode.Path || data.GetDefault("Graph")?.obj is GeometryGraph body && GeometryGraph.UsesSceneTime(body)))
+				{
 					return _live[nodeId] = true;
+				}
 			}
 
 			if (_linksTo.TryGetValue(nodeId, out var links))
 			{
 				foreach (var l in links)
 				{
-					if (!IsLive(l)) continue;
+					if (!IsLive(l))
+					{
+						continue;
+					}
+
 					live = true;
 					break;
 				}
@@ -662,7 +928,11 @@ namespace GeometryNodes
 		public int PieceId(int nodeId)
 		{
 			_pieceIds ??= new Dictionary<int, int>();
-			if (!_pieceIds.TryGetValue(nodeId, out var id)) _pieceIds[nodeId] = id = PieceTracking.StableId(Path + "/" + nodeId);
+			if (!_pieceIds.TryGetValue(nodeId, out var id))
+			{
+				_pieceIds[nodeId] = id = PieceTracking.StableId(Path + "/" + nodeId);
+			}
+
 			return id;
 		}
 
@@ -681,8 +951,16 @@ namespace GeometryNodes
 		{
 			if (_parameters.TryGetValue(p.name, out var v) && v != null)
 			{
-				if (v is Geometry || v is Field) return v;
-				if (v is UnityEngine.Object o) return Field.Const(o);
+				if (v is Geometry || v is Field)
+				{
+					return v;
+				}
+
+				if (v is UnityEngine.Object o)
+				{
+					return Field.Const(o);
+				}
+
 				return Field.Const(p.kind, v);
 			}
 

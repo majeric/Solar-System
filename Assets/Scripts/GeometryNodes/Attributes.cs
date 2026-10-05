@@ -30,8 +30,11 @@ namespace GeometryNodes
 				case ValueKind.Vector: return Of(new Vector3[count]);
 				case ValueKind.Color:
 				{
-					var c = new Color[count];
-					for (var i = 0; i < count; i++) c[i] = Color.white;
+					Color[] c = new Color[count];
+					for (int i = 0; i < count; i++)
+					{
+						c[i] = Color.white;
+					}
 					return Of(c);
 				}
 				default: return Of(new float[count]);
@@ -46,7 +49,7 @@ namespace GeometryNodes
 
 		public Attribute Resized(int count)
 		{
-			var a = Blank(Kind, count);
+			Attribute a = Blank(Kind, count);
 			Array.Copy(Data, a.Data, Math.Min(count, Data.Length));
 			return a;
 		}
@@ -63,12 +66,15 @@ namespace GeometryNodes
 
 		public IEnumerable<string> Names => _attrs.Keys;
 		public bool Has(string name) => _attrs.ContainsKey(name);
-		public Attribute Get(string name) => _attrs.TryGetValue(name, out var a) ? a : null;
+		public Attribute Get(string name) => _attrs.TryGetValue(name, out Attribute a) ? a : null;
 		public void Remove(string name) => _attrs.Remove(name);
 
 		public void Set(string name, Attribute a)
 		{
-			if (a.Count != Count) a = a.Resized(Count);
+			if (a.Count != Count)
+			{
+				a = a.Resized(Count);
+			}
 			_attrs[name] = a;
 		}
 
@@ -81,26 +87,32 @@ namespace GeometryNodes
 		public void Grow(int by)
 		{
 			Count += by;
-			foreach (var k in new List<string>(_attrs.Keys)) _attrs[k] = _attrs[k].Resized(Count);
+			foreach (string k in new List<string>(_attrs.Keys))
+			{
+				_attrs[k] = _attrs[k].Resized(Count);
+			}
 		}
 
 		/// Appends other's elements: attributes only one side has are padded with zeros
 		public void Append(AttributeSet other, int otherCount)
 		{
-			var oldCount = Count;
+			int oldCount = Count;
 			Count += otherCount;
-			var names = new HashSet<string>(_attrs.Keys);
+			HashSet<string> names = new HashSet<string>(_attrs.Keys);
 			names.UnionWith(other._attrs.Keys);
-			foreach (var name in names)
+			foreach (string name in names)
 			{
-				var mine = _attrs.TryGetValue(name, out var a) ? a : null;
-				var theirs = other._attrs.TryGetValue(name, out var b) ? b : null;
-				var kind = mine?.Kind ?? theirs.Kind;
-				var result = Attribute.Blank(kind, Count);
-				if (mine != null) Array.Copy(mine.Data, result.Data, Math.Min(oldCount, mine.Count));
+				Attribute mine = _attrs.TryGetValue(name, out Attribute a) ? a : null;
+				Attribute theirs = other._attrs.TryGetValue(name, out Attribute b) ? b : null;
+				ValueKind kind = mine?.Kind ?? theirs.Kind;
+				Attribute result = Attribute.Blank(kind, Count);
+				if (mine != null)
+				{
+					Array.Copy(mine.Data, result.Data, Math.Min(oldCount, mine.Count));
+				}
 				if (theirs != null)
 				{
-					var src = theirs.Kind == kind ? theirs.Data : Conv.To(kind, theirs.Data);
+					Array src = theirs.Kind == kind ? theirs.Data : Conv.To(kind, theirs.Data);
 					Array.Copy(src, 0, result.Data, oldCount, Math.Min(otherCount, src.Length));
 				}
 
@@ -115,29 +127,35 @@ namespace GeometryNodes
 		{
 			_attrs.Clear();
 			Count = 0;
-			foreach (var (_, count) in parts) Count += count;
-			var kinds = new Dictionary<string, ValueKind>();
-			var order = new List<string>();
-			foreach (var (set, _) in parts)
+			foreach ((AttributeSet _, int count) in parts)
 			{
-				foreach (var kv in set._attrs)
+				Count += count;
+			}
+			Dictionary<string, ValueKind> kinds = new Dictionary<string, ValueKind>();
+			List<string> order = new List<string>();
+			foreach ((AttributeSet set, int _) in parts)
+			{
+				foreach (KeyValuePair<string, Attribute> kv in set._attrs)
 				{
-					if (kinds.ContainsKey(kv.Key)) continue;
+					if (kinds.ContainsKey(kv.Key))
+					{
+						continue;
+					}
 					kinds[kv.Key] = kv.Value.Kind;
 					order.Add(kv.Key);
 				}
 			}
 
-			foreach (var name in order)
+			foreach (string name in order)
 			{
-				var kind = kinds[name];
-				var result = Attribute.Blank(kind, Count);
-				var offset = 0;
-				foreach (var (set, count) in parts)
+				ValueKind kind = kinds[name];
+				Attribute result = Attribute.Blank(kind, Count);
+				int offset = 0;
+				foreach ((AttributeSet set, int count) in parts)
 				{
-					if (set._attrs.TryGetValue(name, out var theirs))
+					if (set._attrs.TryGetValue(name, out Attribute theirs))
 					{
-						var src = theirs.Kind == kind ? theirs.Data : Conv.To(kind, theirs.Data);
+						Array src = theirs.Kind == kind ? theirs.Data : Conv.To(kind, theirs.Data);
 						Array.Copy(src, 0, result.Data, offset, Math.Min(count, src.Length));
 					}
 
@@ -153,10 +171,13 @@ namespace GeometryNodes
 		{
 			_attrs.Clear();
 			Count = indices.Count;
-			foreach (var kv in other._attrs)
+			foreach (KeyValuePair<string, Attribute> kv in other._attrs)
 			{
-				var a = Attribute.Blank(kv.Value.Kind, Count);
-				for (var i = 0; i < Count; i++) a.Data.SetValue(kv.Value.Data.GetValue(indices[i]), i);
+				Attribute a = Attribute.Blank(kv.Value.Kind, Count);
+				for (int i = 0; i < Count; i++)
+				{
+					a.Data.SetValue(kv.Value.Data.GetValue(indices[i]), i);
+				}
 				_attrs[kv.Key] = a;
 			}
 		}
@@ -165,7 +186,10 @@ namespace GeometryNodes
 		{
 			_attrs.Clear();
 			Count = other.Count;
-			foreach (var kv in other._attrs) _attrs[kv.Key] = kv.Value.Clone();
+			foreach (KeyValuePair<string, Attribute> kv in other._attrs)
+			{
+				_attrs[kv.Key] = kv.Value.Clone();
+			}
 		}
 	}
 
@@ -182,7 +206,7 @@ namespace GeometryNodes
 				case bool b: return b ? 1 : 0;
 				case Vector3 x: return (x.x + x.y + x.z) / 3f;
 				case Color c: return (c.r + c.g + c.b) / 3f;
-				case string s: return float.TryParse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var r) ? r : 0;
+				case string s: return float.TryParse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float r) ? r : 0;
 				default: return 0;
 			}
 		}
@@ -198,7 +222,7 @@ namespace GeometryNodes
 				case Color c: return new Vector3(c.r, c.g, c.b);
 				default:
 				{
-					var f = ToFloat(v);
+					float f = ToFloat(v);
 					return new Vector3(f, f, f);
 				}
 			}
@@ -212,7 +236,7 @@ namespace GeometryNodes
 				case Vector3 x: return new Color(x.x, x.y, x.z, 1);
 				default:
 				{
-					var f = ToFloat(v);
+					float f = ToFloat(v);
 					return new Color(f, f, f, 1);
 				}
 			}
@@ -246,15 +270,33 @@ namespace GeometryNodes
 
 		public static float[] Floats(Array a)
 		{
-			if (a is float[] f) return f;
-			var r = new float[a.Length];
+			if (a is float[] f)
+			{
+				return f;
+			}
+			float[] r = new float[a.Length];
 			switch (a)
 			{
-				case int[] x: for (var i = 0; i < r.Length; i++) r[i] = x[i]; break;
-				case bool[] x: for (var i = 0; i < r.Length; i++) r[i] = x[i] ? 1 : 0; break;
-				case Vector3[] x: for (var i = 0; i < r.Length; i++) r[i] = (x[i].x + x[i].y + x[i].z) / 3f; break;
-				case Color[] x: for (var i = 0; i < r.Length; i++) r[i] = (x[i].r + x[i].g + x[i].b) / 3f; break;
-				default: for (var i = 0; i < r.Length; i++) r[i] = ToFloat(a.GetValue(i)); break;
+				case int[] x: for (int i = 0; i < r.Length; i++)
+				{
+					r[i] = x[i];
+				} break;
+				case bool[] x: for (int i = 0; i < r.Length; i++)
+				{
+					r[i] = x[i] ? 1 : 0;
+				} break;
+				case Vector3[] x: for (int i = 0; i < r.Length; i++)
+				{
+					r[i] = (x[i].x + x[i].y + x[i].z) / 3f;
+				} break;
+				case Color[] x: for (int i = 0; i < r.Length; i++)
+				{
+					r[i] = (x[i].r + x[i].g + x[i].b) / 3f;
+				} break;
+				default: for (int i = 0; i < r.Length; i++)
+				{
+					r[i] = ToFloat(a.GetValue(i));
+				} break;
 			}
 
 			return r;
@@ -262,55 +304,88 @@ namespace GeometryNodes
 
 		public static int[] Ints(Array a)
 		{
-			if (a is int[] x) return x;
-			var f = Floats(a);
-			var r = new int[f.Length];
-			for (var i = 0; i < r.Length; i++) r[i] = Mathf.RoundToInt(f[i]);
+			if (a is int[] x)
+			{
+				return x;
+			}
+			float[] f = Floats(a);
+			int[] r = new int[f.Length];
+			for (int i = 0; i < r.Length; i++)
+			{
+				r[i] = Mathf.RoundToInt(f[i]);
+			}
 			return r;
 		}
 
 		public static bool[] Bools(Array a)
 		{
-			if (a is bool[] x) return x;
-			var r = new bool[a.Length];
+			if (a is bool[] x)
+			{
+				return x;
+			}
+			bool[] r = new bool[a.Length];
 			if (a is Vector3[] v)
 			{
-				for (var i = 0; i < r.Length; i++) r[i] = v[i] != Vector3.zero;
+				for (int i = 0; i < r.Length; i++)
+				{
+					r[i] = v[i] != Vector3.zero;
+				}
 				return r;
 			}
 
-			var f = Floats(a);
-			for (var i = 0; i < r.Length; i++) r[i] = f[i] > 0;
+			float[] f = Floats(a);
+			for (int i = 0; i < r.Length; i++)
+			{
+				r[i] = f[i] > 0;
+			}
 			return r;
 		}
 
 		public static Vector3[] Vectors(Array a)
 		{
-			if (a is Vector3[] x) return x;
-			var r = new Vector3[a.Length];
+			if (a is Vector3[] x)
+			{
+				return x;
+			}
+			Vector3[] r = new Vector3[a.Length];
 			if (a is Color[] c)
 			{
-				for (var i = 0; i < r.Length; i++) r[i] = new Vector3(c[i].r, c[i].g, c[i].b);
+				for (int i = 0; i < r.Length; i++)
+				{
+					r[i] = new Vector3(c[i].r, c[i].g, c[i].b);
+				}
 				return r;
 			}
 
-			var f = Floats(a);
-			for (var i = 0; i < r.Length; i++) r[i] = new Vector3(f[i], f[i], f[i]);
+			float[] f = Floats(a);
+			for (int i = 0; i < r.Length; i++)
+			{
+				r[i] = new Vector3(f[i], f[i], f[i]);
+			}
 			return r;
 		}
 
 		public static Color[] Colors(Array a)
 		{
-			if (a is Color[] x) return x;
-			var r = new Color[a.Length];
+			if (a is Color[] x)
+			{
+				return x;
+			}
+			Color[] r = new Color[a.Length];
 			if (a is Vector3[] v)
 			{
-				for (var i = 0; i < r.Length; i++) r[i] = new Color(v[i].x, v[i].y, v[i].z, 1);
+				for (int i = 0; i < r.Length; i++)
+				{
+					r[i] = new Color(v[i].x, v[i].y, v[i].z, 1);
+				}
 				return r;
 			}
 
-			var f = Floats(a);
-			for (var i = 0; i < r.Length; i++) r[i] = new Color(f[i], f[i], f[i], 1);
+			float[] f = Floats(a);
+			for (int i = 0; i < r.Length; i++)
+			{
+				r[i] = new Color(f[i], f[i], f[i], 1);
+			}
 			return r;
 		}
 	}

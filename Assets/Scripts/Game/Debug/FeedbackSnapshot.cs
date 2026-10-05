@@ -27,8 +27,14 @@ public class FeedbackSnapshot : MonoBehaviour
 
 	private void Update()
 	{
-		if (Input.GetKeyDown(Key)) Save();
-		if (Time.unscaledTime - _savedAt < 2.5f) GameUI.DisplayInteractionInfo($"Snapshot saved: {_savedName}");
+		if (Input.GetKeyDown(Key))
+		{
+			Save();
+		}
+		if (Time.unscaledTime - _savedAt < 2.5f)
+		{
+			GameUI.DisplayInteractionInfo($"Snapshot saved: {_savedName}");
+		}
 		else if (_savedName != null)
 		{
 			GameUI.CancelInteractionDisplay();
@@ -71,7 +77,10 @@ public class FeedbackSnapshot : MonoBehaviour
 			var local = nearest.transform.InverseTransformPoint(at);
 			sb.AppendLine($"Nearest body {nearest.bodyName}: {(at - nearest.transform.position).magnitude - nearest.radius:F1} m above its radius, local position {V(local)}");
 			var rb = nearest.GetComponent<Rigidbody>();
-			if (body && rb) sb.AppendLine($"Velocity against {nearest.bodyName} {(body.linearVelocity - rb.linearVelocity).magnitude:F2} m/s (not counting its spin)");
+			if (body && rb)
+			{
+				sb.AppendLine($"Velocity against {nearest.bodyName} {(body.linearVelocity - rb.linearVelocity).magnitude:F2} m/s (not counting its spin)");
+			}
 			var habitat = nearest.GetComponent<SpinHabitat>();
 			if (habitat)
 			{
@@ -88,7 +97,10 @@ public class FeedbackSnapshot : MonoBehaviour
 		if (cam)
 		{
 			sb.AppendLine($"Camera {V(cam.transform.position)} looking {V(cam.transform.forward)}, up {V(cam.transform.up)}, field of view {cam.fieldOfView:F1} deg");
-			if (nearest) sb.AppendLine($"Camera in {nearest.bodyName}'s frame: {V(nearest.transform.InverseTransformPoint(cam.transform.position))} looking {V(nearest.transform.InverseTransformDirection(cam.transform.forward))}");
+			if (nearest)
+			{
+				sb.AppendLine($"Camera in {nearest.bodyName}'s frame: {V(nearest.transform.InverseTransformPoint(cam.transform.position))} looking {V(nearest.transform.InverseTransformDirection(cam.transform.forward))}");
+			}
 		}
 
 		if (ship)

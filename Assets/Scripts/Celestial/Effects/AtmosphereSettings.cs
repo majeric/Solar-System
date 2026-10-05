@@ -4,6 +4,22 @@ using static UnityEngine.Mathf;
 [CreateAssetMenu(menuName = "Celestial Body/Atmosphere")]
 public class AtmosphereSettings : ScriptableObject
 {
+	private static readonly int BakedOpticalDepthId = Shader.PropertyToID("_BakedOpticalDepth");
+	private static readonly int BlueNoiseId = Shader.PropertyToID("_BlueNoise");
+	private static readonly int AtmosphereRadiusId = Shader.PropertyToID("atmosphereRadius");
+	private static readonly int DensityFalloffId = Shader.PropertyToID("densityFalloff");
+	private static readonly int DitherScaleId = Shader.PropertyToID("ditherScale");
+	private static readonly int DitherStrengthId = Shader.PropertyToID("ditherStrength");
+	private static readonly int IntensityId = Shader.PropertyToID("intensity");
+	private static readonly int NumInScatteringPointsId = Shader.PropertyToID("numInScatteringPoints");
+	private static readonly int NumOpticalDepthPointsId = Shader.PropertyToID("numOpticalDepthPoints");
+	private static readonly int NumOutScatteringStepsId = Shader.PropertyToID("numOutScatteringSteps");
+	private static readonly int ParamsId = Shader.PropertyToID("params");
+	private static readonly int PlanetRadiusId = Shader.PropertyToID("planetRadius");
+	private static readonly int ResultId = Shader.PropertyToID("Result");
+	private static readonly int ScatteringCoefficientsId = Shader.PropertyToID("scatteringCoefficients");
+	private static readonly int TextureSizeId = Shader.PropertyToID("textureSize");
+
 	public bool enabled = true;
 	public Shader atmosphereShader;
 	public ComputeShader opticalDepthCompute;
@@ -51,30 +67,30 @@ public class AtmosphereSettings : ScriptableObject
 		*/
 		if (!settingsUpToDate || !Application.isPlaying)
 		{
-			var sun = GameObject.Find("Test Sun");
+			GameObject sun = GameObject.Find("Test Sun");
 			if (sun)
 			{
 				sun.transform.position = new Vector3(Cos(timeOfDay), Sin(timeOfDay), 0) * sunDst;
 				sun.transform.LookAt(Vector3.zero);
 			}
 
-			var atmosphereRadius = (1 + atmosphereScale) * baseRadius * bodyRadius;
+			float atmosphereRadius = (1 + atmosphereScale) * baseRadius * bodyRadius;
 
-			material.SetVector("params", testParams);
-			material.SetInt("numInScatteringPoints", inScatteringPoints);
-			material.SetInt("numOpticalDepthPoints", opticalDepthPoints);
-			material.SetFloat("atmosphereRadius", atmosphereRadius);
-			material.SetFloat("planetRadius", baseRadius * bodyRadius);
-			material.SetFloat("densityFalloff", densityFalloff);
+			material.SetVector(ParamsId, testParams);
+			material.SetInt(NumInScatteringPointsId, inScatteringPoints);
+			material.SetInt(NumOpticalDepthPointsId, opticalDepthPoints);
+			material.SetFloat(AtmosphereRadiusId, atmosphereRadius);
+			material.SetFloat(PlanetRadiusId, baseRadius * bodyRadius);
+			material.SetFloat(DensityFalloffId, densityFalloff);
 
-			material.SetVector("scatteringCoefficients", ScatteringCoefficients);
-			material.SetFloat("intensity", intensity);
-			material.SetFloat("ditherStrength", ditherStrength);
-			material.SetFloat("ditherScale", ditherScale);
-			material.SetTexture("_BlueNoise", blueNoise);
+			material.SetVector(ScatteringCoefficientsId, ScatteringCoefficients);
+			material.SetFloat(IntensityId, intensity);
+			material.SetFloat(DitherStrengthId, ditherStrength);
+			material.SetFloat(DitherScaleId, ditherScale);
+			material.SetTexture(BlueNoiseId, blueNoise);
 
 			PrecomputeOutScattering();
-			material.SetTexture("_BakedOpticalDepth", opticalDepthTexture);
+			material.SetTexture(BakedOpticalDepthId, opticalDepthTexture);
 
 			settingsUpToDate = true;
 		}
@@ -106,13 +122,13 @@ public class AtmosphereSettings : ScriptableObject
 	{
 		if (!settingsUpToDate || opticalDepthTexture == null || !opticalDepthTexture.IsCreated())
 		{
-			ComputeHelper.CreateRenderTexture(ref opticalDepthTexture, textureSize, FilterMode.Bilinear);
-			opticalDepthCompute.SetTexture(0, "Result", opticalDepthTexture);
-			opticalDepthCompute.SetInt("textureSize", textureSize);
-			opticalDepthCompute.SetInt("numOutScatteringSteps", opticalDepthPoints);
-			opticalDepthCompute.SetFloat("atmosphereRadius", 1 + atmosphereScale);
-			opticalDepthCompute.SetFloat("densityFalloff", densityFalloff);
-			opticalDepthCompute.SetVector("params", testParams);
+			ComputeHelper.CreateRenderTexture(ref opticalDepthTexture, textureSize);
+			opticalDepthCompute.SetTexture(0, ResultId, opticalDepthTexture);
+			opticalDepthCompute.SetInt(TextureSizeId, textureSize);
+			opticalDepthCompute.SetInt(NumOutScatteringStepsId, opticalDepthPoints);
+			opticalDepthCompute.SetFloat(AtmosphereRadiusId, 1 + atmosphereScale);
+			opticalDepthCompute.SetFloat(DensityFalloffId, densityFalloff);
+			opticalDepthCompute.SetVector(ParamsId, testParams);
 			ComputeHelper.Run(opticalDepthCompute, textureSize, textureSize);
 		}
 	}

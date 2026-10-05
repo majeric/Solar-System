@@ -62,7 +62,7 @@ public class BodyAir
 }
 
 /// The make-up of every body's air, sea and plasma, keyed by body name, for Surroundings. Put one at
-/// Resources/Surroundings to edit them (Create > Celestial Body/Surroundings Table starts it with the defaults below);
+/// Resources/Surroundings to edit them (Create &gt; Celestial Body/Surroundings Table starts it with the defaults below);
 /// without one, the defaults are used as they are. A body not listed gets a generic unbreathable air, a generic gas
 /// giant's hydrogen and helium, or a generic star's plasma, whichever its kind needs.
 [CreateAssetMenu(menuName = "Celestial Body/Surroundings Table")]
@@ -88,10 +88,16 @@ public class SurroundingsTable : ScriptableObject
 	/// The entry for a body, or null if it isn't listed
 	public BodyAir Find(string bodyName)
 	{
-		if (bodies == null || string.IsNullOrEmpty(bodyName)) return null;
-		foreach (var entry in bodies)
+		if (bodies == null || string.IsNullOrEmpty(bodyName))
 		{
-			if (entry != null && string.Equals(entry.body, bodyName, StringComparison.OrdinalIgnoreCase)) return entry;
+			return null;
+		}
+		foreach (BodyAir entry in bodies)
+		{
+			if (entry != null && string.Equals(entry.body, bodyName, StringComparison.OrdinalIgnoreCase))
+			{
+				return entry;
+			}
 		}
 
 		return null;

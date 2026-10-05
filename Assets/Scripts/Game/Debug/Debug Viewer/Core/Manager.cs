@@ -13,6 +13,8 @@ namespace Visualization
 
 	public static class Manager
 	{
+		private static readonly int ColorId = Shader.PropertyToID("_Color");
+
 		private static readonly string[] shaderPaths = { "Visualizer/Diffuse", "Visualizer/Unlit", "Visualizer/UnlitColorAlpha" };
 
 		private static Material[] materials;
@@ -53,7 +55,7 @@ namespace Visualization
 
 				// Create materials
 				materials = new Material[shaderPaths.Length];
-				for (var i = 0; i < materials.Length; i++)
+				for (int i = 0; i < materials.Length; i++)
 				{
 					materials[i] = new Material(Shader.Find(shaderPaths[i]));
 				}
@@ -65,12 +67,12 @@ namespace Visualization
 				lastFrameInputReceived = Time.frameCount;
 
 				// Store all unique meshes in inactive queue to be recycled
-				var usedMeshes = new HashSet<Mesh>();
+				HashSet<Mesh> usedMeshes = new HashSet<Mesh>();
 				// Don't recycle cached meshes
 				usedMeshes.Add(sphereMesh);
 				usedMeshes.Add(cylinderMesh);
 
-				for (var i = 0; i < drawList.Count; i++)
+				for (int i = 0; i < drawList.Count; i++)
 				{
 					if (!usedMeshes.Contains(drawList[i].mesh))
 					{
@@ -101,13 +103,13 @@ namespace Visualization
 		{
 			if (camera && Time.frameCount == lastFrameInputReceived)
 			{
-				for (var i = 0; i < drawList.Count; i++)
+				for (int i = 0; i < drawList.Count; i++)
 				{
-					var drawData = drawList[i];
-					var matrix = Matrix4x4.TRS(drawData.position, drawData.rotation, drawData.scale);
+					VisualElement drawData = drawList[i];
+					Matrix4x4 matrix = Matrix4x4.TRS(drawData.position, drawData.rotation, drawData.scale);
 
-					materialProperties.SetColor("_Color", drawData.colour);
-					var activeMaterial = materials[(int)drawData.style];
+					materialProperties.SetColor(ColorId, drawData.colour);
+					Material activeMaterial = materials[(int)drawData.style];
 					Graphics.DrawMesh(drawData.mesh, matrix, activeMaterial, 0, camera, 0, materialProperties);
 				}
 			}

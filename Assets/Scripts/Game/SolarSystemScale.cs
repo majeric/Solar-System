@@ -35,18 +35,18 @@ public class SolarSystemScale : MonoBehaviour
 		// M = g R^2 / G. Radius × S and unchanged g means mass × S^2.
 		// v' = sqrt(M' / r') / sqrt(M / r) = sqrt(S).
 		// Constant density also multiplies g by S, so mass × S^3 and speed × S.
-		var gravityScale = massModel == MassModel.ConstantDensity ? scale : 1f;
+		float gravityScale = massModel == MassModel.ConstantDensity ? scale : 1f;
 		_velocityScale = Mathf.Sqrt(scale * gravityScale);
 
-		_bodies = FindObjectsOfType<CelestialBody>();
-		var originalPositions = new Vector3[_bodies.Length];
-		var originalVelocities = new Vector3[_bodies.Length];
-		var originalRadii = new float[_bodies.Length];
+		_bodies = FindObjectsByType<CelestialBody>(FindObjectsSortMode.InstanceID);
+		Vector3[] originalPositions = new Vector3[_bodies.Length];
+		Vector3[] originalVelocities = new Vector3[_bodies.Length];
+		float[] originalRadii = new float[_bodies.Length];
 		_scaledPositions = new Vector3[_bodies.Length];
 
-		for (var i = 0; i < _bodies.Length; i++)
+		for (int i = 0; i < _bodies.Length; i++)
 		{
-			var body = _bodies[i];
+			CelestialBody body = _bodies[i];
 			originalPositions[i] = body.transform.position;
 			originalVelocities[i] = body.initialVelocity;
 			originalRadii[i] = body.radius;
@@ -56,19 +56,19 @@ public class SolarSystemScale : MonoBehaviour
 			body.surfaceGravity *= gravityScale;
 			body.initialVelocity *= _velocityScale;
 
-			var generator = body.GetComponentInChildren<CelestialBodyGenerator>();
+			CelestialBodyGenerator generator = body.GetComponentInChildren<CelestialBodyGenerator>();
 			if (generator)
 			{
 				generator.transform.localScale = Vector3.one * body.radius;
 			}
 
-			var placeholder = body.GetComponentInChildren<BodyPlaceholder>();
+			BodyPlaceholder placeholder = body.GetComponentInChildren<BodyPlaceholder>();
 			if (placeholder)
 			{
 				placeholder.transform.localScale = Vector3.one * body.radius;
 			}
 
-			foreach (var light in body.GetComponentsInChildren<Light>())
+			foreach (Light light in body.GetComponentsInChildren<Light>())
 			{
 				if (light.type == LightType.Point)
 				{
@@ -82,14 +82,14 @@ public class SolarSystemScale : MonoBehaviour
 		// leave the scaled masses and speeds on the original distances.
 		ApplyScaledPositions();
 
-		var ship = FindObjectOfType<Ship>();
+		Ship ship = FindFirstObjectByType<Ship>();
 		if (ship)
 		{
 			KeepCraftOnSurface(ship.transform, ship.GetComponent<Rigidbody>(), originalPositions, originalVelocities, originalRadii);
 			ship.thrustStrength *= _velocityScale;
 		}
 
-		var player = FindObjectOfType<PlayerController>();
+		PlayerController player = FindFirstObjectByType<PlayerController>();
 		if (player)
 		{
 			KeepCraftOnSurface(player.transform, player.GetComponent<Rigidbody>(), originalPositions, originalVelocities, originalRadii);
@@ -124,11 +124,11 @@ public class SolarSystemScale : MonoBehaviour
 			return;
 		}
 
-		for (var i = 0; i < _bodies.Length; i++)
+		for (int i = 0; i < _bodies.Length; i++)
 		{
-			var body = _bodies[i];
+			CelestialBody body = _bodies[i];
 			body.transform.position = _scaledPositions[i];
-			var rb = body.GetComponent<Rigidbody>();
+			Rigidbody rb = body.GetComponent<Rigidbody>();
 			if (rb)
 			{
 				rb.position = _scaledPositions[i];
@@ -142,17 +142,17 @@ public class SolarSystemScale : MonoBehaviour
 
 	private void KeepCraftOnSurface(Transform craft, Rigidbody rb, Vector3[] originalPositions, Vector3[] originalVelocities, float[] originalRadii)
 	{
-		var nearest = NearestBody(craft.position, originalPositions);
+		int nearest = NearestBody(craft.position, originalPositions);
 		if (nearest < 0)
 		{
 			return;
 		}
 
-		var offset = craft.position - originalPositions[nearest];
-		var distance = offset.magnitude;
-		var direction = distance > 0.001f ? offset / distance : Vector3.up;
-		var altitude = distance - originalRadii[nearest];
-		var scaledRadius = originalRadii[nearest] * scale;
+		Vector3 offset = craft.position - originalPositions[nearest];
+		float distance = offset.magnitude;
+		Vector3 direction = distance > 0.001f ? offset / distance : Vector3.up;
+		float altitude = distance - originalRadii[nearest];
+		float scaledRadius = originalRadii[nearest] * scale;
 		craft.position = originalPositions[nearest] * scale + direction * (scaledRadius + altitude);
 
 		if (rb)
@@ -164,11 +164,11 @@ public class SolarSystemScale : MonoBehaviour
 
 	private static int NearestBody(Vector3 position, Vector3[] bodyPositions)
 	{
-		var nearest = -1;
-		var nearestSqr = float.MaxValue;
-		for (var i = 0; i < bodyPositions.Length; i++)
+		int nearest = -1;
+		float nearestSqr = float.MaxValue;
+		for (int i = 0; i < bodyPositions.Length; i++)
 		{
-			var sqr = (bodyPositions[i] - position).sqrMagnitude;
+			float sqr = (bodyPositions[i] - position).sqrMagnitude;
 			if (sqr < nearestSqr)
 			{
 				nearestSqr = sqr;

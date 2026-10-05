@@ -37,9 +37,18 @@ namespace GeometryNodes
 		public IEnumerable<InstancedBatch> Batches()
 		{
 			var r = Renderer;
-			if (r == null || r.DrawnBatches == null) yield break;
+			if (r == null || r.DrawnBatches == null)
+			{
+				yield break;
+			}
+
 			foreach (var batch in r.DrawnBatches)
-				if (batch.placement == place) yield return batch;
+			{
+				if (batch.placement == place)
+				{
+					yield return batch;
+				}
+			}
 		}
 
 		/// The space the copies' matrices are in
@@ -62,11 +71,19 @@ namespace GeometryNodes
 			var drawn = 0;
 			foreach (var batch in Batches())
 			{
-				if (!batch.mesh) continue;
+				if (!batch.mesh)
+				{
+					continue;
+				}
+
 				var b = batch.mesh.bounds;
 				foreach (var m in batch.matrices)
 				{
-					if (drawn++ >= MaxOutlined) break;
+					if (drawn++ >= MaxOutlined)
+					{
+						break;
+					}
+
 					Gizmos.matrix = toWorld * m;
 					Gizmos.DrawWireCube(b.center, b.size);
 				}

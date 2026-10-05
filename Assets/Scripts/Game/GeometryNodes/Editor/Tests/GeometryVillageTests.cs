@@ -3,7 +3,6 @@ using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using GeometryNodes;
-using GeometryNodes.Editor;
 using static GeometryNodes.Editor.GeometryNodesTests;
 
 namespace Heliopause.GeometryNodes.Editor
@@ -18,8 +17,8 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private static MeshData EarthHouseOn(Vector3 pathFrom, Vector3 pathTo, int seed)
 		{
-			var graph = VillageGraphs.Load() ?? VillageGraphs.CreateAll();
-			var r = graph.Evaluate(new Dictionary<string, object>
+			GeometryGraph graph = VillageGraphs.Load() ?? VillageGraphs.CreateAll();
+			GraphResult r = graph.Evaluate(new Dictionary<string, object>
 			{
 				["Region"] = VillageGraphs.Plot(VillagePlot, 13, 10), ["Seed"] = seed,
 				["Paths"] = VillageGraphs.PathLine(VillagePlot + pathFrom, VillagePlot + pathTo),
@@ -32,8 +31,11 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private static int Triangles(MeshData m)
 		{
-			var t = 0;
-			for (var f = 0; f < m.FaceCount; f++) t += m.FaceSize[f] - 2;
+			int t = 0;
+			for (int f = 0; f < m.FaceCount; f++)
+			{
+				t += m.FaceSize[f] - 2;
+			}
 			return t;
 		}
 
@@ -42,15 +44,15 @@ namespace Heliopause.GeometryNodes.Editor
 		[Test]
 		public void EarthHouseFitsItsVillagePlotWithinBudgetAndVariesBySeed()
 		{
-			var looks = new HashSet<string>();
-			for (var seed = 1; seed <= 3; seed++)
+			HashSet<string> looks = new HashSet<string>();
+			for (int seed = 1; seed <= 3; seed++)
 			{
 				// A 13 x 10 plot with its path along the front, 1.5 m off it
-				var m = EarthHouseOn(new Vector3(-30, 0, -6.5f), new Vector3(30, 0, -6.5f), seed);
-				var triangles = Triangles(m);
+				MeshData m = EarthHouseOn(new Vector3(-30, 0, -6.5f), new Vector3(30, 0, -6.5f), seed);
+				int triangles = Triangles(m);
 				Assert.Less(triangles, EarthHouseTriangleBudget, $"seed {seed}: over budget");
 				Assert.Greater(triangles, 1000, $"seed {seed}: too bare");
-				var bounds = new Geometry { Mesh = m }.Bounds();
+				Bounds bounds = new Geometry { Mesh = m }.Bounds();
 				Assert.LessOrEqual(Mathf.Abs(bounds.min.x - VillagePlot.x), 6.55f, $"seed {seed}: over the plot's side");
 				Assert.LessOrEqual(Mathf.Abs(bounds.max.x - VillagePlot.x), 6.55f, $"seed {seed}: over the plot's side");
 				Assert.LessOrEqual(Mathf.Abs(bounds.min.z - VillagePlot.z), 5.05f, $"seed {seed}: over the plot's front or back");
@@ -61,7 +63,7 @@ namespace Heliopause.GeometryNodes.Editor
 				Assert.AreEqual(3 * 6, FacesOfColour(m, VillageGraphs.Hole), $"seed {seed}: the tower's holes, each a recess");
 				Assert.Greater(FacesOfColour(m, VillageGraphs.Moss), 0, $"seed {seed}: a planted roof");
 				Assert.Greater(FacesOfColour(m, VillageGraphs.Lavender), 10, $"seed {seed}: lavender");
-				var materials = m.FaceAttrs.Get("material")?.Ints();
+				int[] materials = m.FaceAttrs.Get("material")?.Ints();
 				Assert.IsNotNull(materials, "material slots set");
 				Assert.Greater(materials.Count(i => i == VillageGraphs.StuccoSlot), 200, $"seed {seed}: the walls on the stucco slot");
 				looks.Add($"{triangles} {bounds.size}");
@@ -73,19 +75,22 @@ namespace Heliopause.GeometryNodes.Editor
 		[Test]
 		public void EarthHouseDoorFacesThePath()
 		{
-			foreach (var (from, to, towards) in new[]
+			foreach ((Vector3 from, Vector3 to, Vector3 towards) in new[]
 			{
 				(new Vector3(-30, 0, -6.5f), new Vector3(30, 0, -6.5f), Vector3.back),
 				(new Vector3(8, 0, -30), new Vector3(8, 0, 30), Vector3.right),
 			})
 			{
-				var m = EarthHouseOn(from, to, 2);
-				var colours = m.FaceAttrs.Get("color").Colors();
-				var facing = Vector3.zero;
-				var doors = 0;
-				for (var f = 0; f < m.FaceCount; f++)
+				MeshData m = EarthHouseOn(from, to, 2);
+				Color[] colours = m.FaceAttrs.Get("color").Colors();
+				Vector3 facing = Vector3.zero;
+				int doors = 0;
+				for (int f = 0; f < m.FaceCount; f++)
 				{
-					if (colours[f] != VillageGraphs.DoorWood) continue;
+					if (colours[f] != VillageGraphs.DoorWood)
+					{
+						continue;
+					}
 					facing += m.FaceNormal(f);
 					doors++;
 				}
@@ -98,23 +103,25 @@ namespace Heliopause.GeometryNodes.Editor
 		[Test]
 		public void EarthHouseIsAHierarchyOfGraphParts()
 		{
-			var graph = VillageGraphs.Load() ?? VillageGraphs.CreateAll();
-			var groups = graph.nodes.Where(n => n.type == "Group/Node Group").Select(n => (n.GetDefault("Graph")?.obj as GeometryGraph)?.name).ToList();
-			foreach (var part in new[] { "Cob Shell", "Planted Roof", "Glazed Front", "Entrance", "Wind Tower", "Lavender", "Garden Wall", "Pergola", "Raised Bed" })
+			GeometryGraph graph = VillageGraphs.Load() ?? VillageGraphs.CreateAll();
+			List<string> groups = graph.nodes.Where(n => n.type == "Group/Node Group").Select(n => (n.GetDefault("Graph")?.obj as GeometryGraph)?.name).ToList();
+			foreach (string part in new[] { "Cob Shell", "Planted Roof", "Glazed Front", "Entrance", "Wind Tower", "Lavender", "Garden Wall", "Pergola", "Raised Bed" })
+			{
 				Assert.Contains(part, groups, $"Earth House loads {part} as a Node Group");
+			}
 		}
 
 		[Test]
 		public void InsetSweepRunsUpOverAndDownIntoTheFootprint()
 		{
 			// A 4 m square; the profile rises 2 m, steps in 0.5 m on the level, comes down 0.2 m inside
-			GraphResult r = null;
-			var b = GraphBuilder.New();
+			GraphResult r;
+			GraphBuilder b = GraphBuilder.New();
 			try
 			{
-				var square = b.Node("Curve/Curve From Points").Setting("Cyclic", true).Set("Points", "-2,0,-2; 2,0,-2; 2,0,2; -2,0,2");
-				var profile = b.Node("Curve/Curve From Points").Set("Points", "0,0,0; 0,2,0; 0.5,2,0; 0.5,1.8,0");
-				var sweep = b.Node("Building/Inset Sweep").From(square, "Curve", "Footprint").From(profile, "Curve", "Profile");
+				GraphBuilder.NodeRef square = b.Node("Curve/Curve From Points").Setting("Cyclic", true).Set("Points", "-2,0,-2; 2,0,-2; 2,0,2; -2,0,2");
+				GraphBuilder.NodeRef profile = b.Node("Curve/Curve From Points").Set("Points", "0,0,0; 0,2,0; 0.5,2,0; 0.5,1.8,0");
+				GraphBuilder.NodeRef sweep = b.Node("Building/Inset Sweep").From(square, "Curve", "Footprint").From(profile, "Curve", "Profile");
 				b.Graph.AddOutput("Inner", ValueKind.Geometry);
 				b.Output(sweep, "Mesh");
 				b.Output(sweep, "Inner", "Inner");
@@ -126,19 +133,28 @@ namespace Heliopause.GeometryNodes.Editor
 				GeometryGraph.Free(b.Graph);
 			}
 
-			var m = r.Geometry.Mesh;
+			MeshData m = r.Geometry.Mesh;
 			Assert.AreEqual(12, m.FaceCount, "three bands of four");
-			for (var f = 0; f < m.FaceCount; f++)
+			for (int f = 0; f < m.FaceCount; f++)
 			{
-				var c = m.FaceCentre(f);
-				var n = m.FaceNormal(f);
-				var outward = Mathf.Abs(c.x) > Mathf.Abs(c.z) ? new Vector3(Mathf.Sign(c.x), 0, 0) : new Vector3(0, 0, Mathf.Sign(c.z));
-				if (c.y < 1.5f) Assert.Greater(Vector3.Dot(n, outward), 0.99f, $"wall face {f} faces out");
-				else if (Mathf.Abs(c.y - 2) < 1e-3f) Assert.Greater(n.y, 0.99f, $"ledge face {f} faces up");
-				else Assert.Less(Vector3.Dot(n, outward), -0.99f, $"inner face {f} faces in");
+				Vector3 c = m.FaceCentre(f);
+				Vector3 n = m.FaceNormal(f);
+				Vector3 outward = Mathf.Abs(c.x) > Mathf.Abs(c.z) ? new Vector3(Mathf.Sign(c.x), 0, 0) : new Vector3(0, 0, Mathf.Sign(c.z));
+				if (c.y < 1.5f)
+				{
+					Assert.Greater(Vector3.Dot(n, outward), 0.99f, $"wall face {f} faces out");
+				}
+				else if (Mathf.Abs(c.y - 2) < 1e-3f)
+				{
+					Assert.Greater(n.y, 0.99f, $"ledge face {f} faces up");
+				}
+				else
+				{
+					Assert.Less(Vector3.Dot(n, outward), -0.99f, $"inner face {f} faces in");
+				}
 			}
 
-			var inner = ((Geometry)r.Outputs["Inner"]).Curves;
+			CurveData inner = ((Geometry)r.Outputs["Inner"]).Curves;
 			Assert.AreEqual(4, inner.PointCount);
 			Assert.AreEqual(1.5f, Mathf.Abs(inner.Positions[0].x), 1e-3f, "inset 0.5 m");
 			Assert.AreEqual(1.8f, inner.Positions[0].y, 1e-3f);
@@ -147,15 +163,15 @@ namespace Heliopause.GeometryNodes.Editor
 		[Test]
 		public void RowsOnRevolveLieOnTheSurfaceFacingOut()
 		{
-			var r = Run(b => b.Output(b.Node("Point/Rows on Revolve").From(b.Node("Curve/Curve From Points").Set("Points", "1,0,0; 0.4,2,0"), "Curve", "Profile")
+			GraphResult r = Run(b => b.Output(b.Node("Point/Rows on Revolve").From(b.Node("Curve/Curve From Points").Set("Points", "1,0,0; 0.4,2,0"), "Curve", "Profile")
 				.Set("Rows", 3).Set("Count", 5).Set("From", 0f).Set("To", 1f).Set("Offset", 0f), "Points"));
-			var p = r.Geometry.Points;
+			PointCloud p = r.Geometry.Points;
 			Assert.AreEqual(15, p.Count);
-			var rotations = p.Attrs.Get("rotation").Vectors();
-			var normals = p.Attrs.Get("normal").Vectors();
-			for (var i = 0; i < p.Count; i++)
+			Vector3[] rotations = p.Attrs.Get("rotation").Vectors();
+			Vector3[] normals = p.Attrs.Get("normal").Vectors();
+			for (int i = 0; i < p.Count; i++)
 			{
-				var q = p.Positions[i];
+				Vector3 q = p.Positions[i];
 				Assert.AreEqual(1 - 0.3f * q.y, new Vector2(q.x, q.z).magnitude, 1e-3f, $"point {i} on the cone");
 				Assert.Greater(Vector3.Dot(normals[i], new Vector3(q.x, 0, q.z)), 0, $"point {i} faces out");
 				Assert.Greater(normals[i].y, 0, "a narrowing cone's surface looks up a little");
@@ -163,8 +179,8 @@ namespace Heliopause.GeometryNodes.Editor
 			}
 
 			// Staggered: the second row is turned half a step (36 degrees) from the first
-			var a0 = Mathf.Atan2(p.Positions[0].z, p.Positions[0].x) * Mathf.Rad2Deg;
-			var a1 = Mathf.Atan2(p.Positions[5].z, p.Positions[5].x) * Mathf.Rad2Deg;
+			float a0 = Mathf.Atan2(p.Positions[0].z, p.Positions[0].x) * Mathf.Rad2Deg;
+			float a1 = Mathf.Atan2(p.Positions[5].z, p.Positions[5].x) * Mathf.Rad2Deg;
 			Assert.AreEqual(36f, Mathf.DeltaAngle(a0, a1), 1e-2f);
 		}
 	}

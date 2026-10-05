@@ -15,7 +15,9 @@ namespace GeometryNodes
 				var expected = Vector3.zero;
 				expected[axis] = 1;
 				if (((Vector3)matrix.GetColumn(axis) - expected).sqrMagnitude > 0.000001f)
+				{
 					throw new System.InvalidOperationException("Terrain Collider requires unit scale and no rotation; set dimensions on TerrainData");
+				}
 			}
 		}
 		protected override void Configure(TerrainCollider collider) => collider.terrainData = Terrain;

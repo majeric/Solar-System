@@ -13,7 +13,7 @@ namespace GeometryNodes.Editor
 	/// Writes the node reference from NodeRegistry, so it can't go out of date: every node type's ports, defaults and
 	/// settings from its Define, and a line on what it does from the /// comment above its class (or the side table in
 	/// NodeReference.Descriptions.cs). The package's nodes go in docs/geometry-nodes/reference.md, a game's (another
-	/// assembly's) in reference-<the assembly name's first part>.md beside it (Heliopause's: reference-heliopause.md).
+	/// assembly's) in reference-&lt;the assembly name's first part&gt;.md beside it (Heliopause's: reference-heliopause.md).
 	/// Plain .NET apart from the menu item, so tools/geonodes-reference.py runs it outside Unity too.
 	public static partial class NodeReference
 	{
@@ -65,7 +65,11 @@ namespace GeometryNodes.Editor
 					e.Description = src.comment;
 					e.FromSource = !string.IsNullOrEmpty(src.comment);
 				}
-				if (!e.FromSource && Descriptions.TryGetValue(kv.Key, out var side)) e.Description = side;
+				if (!e.FromSource && Descriptions.TryGetValue(kv.Key, out var side))
+				{
+					e.Description = side;
+				}
+
 				try
 				{
 					e.Node = NodeRegistry.Create(kv.Key);
@@ -104,7 +108,11 @@ namespace GeometryNodes.Editor
 		public static HashSet<string> ListedKeys(string markdown)
 		{
 			var keys = new HashSet<string>();
-			foreach (Match m in Regex.Matches(markdown, @"^Key: `([^`]+)`", RegexOptions.Multiline)) keys.Add(m.Groups[1].Value);
+			foreach (Match m in Regex.Matches(markdown, @"^Key: `([^`]+)`", RegexOptions.Multiline))
+			{
+				keys.Add(m.Groups[1].Value);
+			}
+
 			return keys;
 		}
 
@@ -134,11 +142,18 @@ namespace GeometryNodes.Editor
 			s.Append("Every input except geometry is a **field**: a constant, or a value per element when linked to a field node such as Position. ");
 			s.Append("Port names are case-sensitive: GraphBuilder refuses one a node doesn't have and lists those it has.\n\n");
 			s.Append("## Groups\n\n");
-			foreach (var g in groups) s.Append($"- [{g.Key}](#{Anchor(g.Key)}): {string.Join(", ", g.Select(e => e.Name))}\n");
+			foreach (var g in groups)
+			{
+				s.Append($"- [{g.Key}](#{Anchor(g.Key)}): {string.Join(", ", g.Select(e => e.Name))}\n");
+			}
+
 			foreach (var g in groups)
 			{
 				s.Append($"\n## {g.Key}\n");
-				foreach (var e in g) AppendEntry(s, e);
+				foreach (var e in g)
+				{
+					AppendEntry(s, e);
+				}
 			}
 			return s.ToString();
 		}
@@ -147,7 +162,11 @@ namespace GeometryNodes.Editor
 		{
 			s.Append($"\n### {e.Name}\n\n");
 			s.Append($"Key: `{e.Key}`");
-			if (e.SourceFile != null) s.Append($" · Source: [{Path.GetFileName(e.SourceFile)}](../../{e.SourceFile})");
+			if (e.SourceFile != null)
+			{
+				s.Append($" · Source: [{Path.GetFileName(e.SourceFile)}](../../{e.SourceFile})");
+			}
+
 			s.Append("\n\n");
 			s.Append(string.IsNullOrEmpty(e.Description) ? "*No description yet.*" : Escape(e.Description)).Append("\n");
 			if (e.Node == null)
@@ -155,16 +174,26 @@ namespace GeometryNodes.Editor
 				s.Append($"\n*Its ports couldn't be read ({Escape(e.Error ?? "unknown")}).*\n");
 				return;
 			}
-			if (e.PortsVary) s.Append("\n*Some ports or kinds follow its settings or its graph; shown here as a new node has them.*\n");
+			if (e.PortsVary)
+			{
+				s.Append("\n*Some ports or kinds follow its settings or its graph; shown here as a new node has them.*\n");
+			}
+
 			if (e.Node.Inputs.Count > 0)
 			{
 				s.Append("\n| Input | Kind | Default |\n|---|---|---|\n");
-				foreach (var p in e.Node.Inputs) s.Append($"| {Cell(p.Name)} | {p.Kind} | {Cell(Format(p))} |\n");
+				foreach (var p in e.Node.Inputs)
+				{
+					s.Append($"| {Cell(p.Name)} | {p.Kind} | {Cell(Format(p))} |\n");
+				}
 			}
 			if (e.Node.Outputs.Count > 0)
 			{
 				s.Append("\n| Output | Kind |\n|---|---|\n");
-				foreach (var p in e.Node.Outputs) s.Append($"| {Cell(p.Name)} | {p.Kind} |\n");
+				foreach (var p in e.Node.Outputs)
+				{
+					s.Append($"| {Cell(p.Name)} | {p.Kind} |\n");
+				}
 			}
 			if (e.Node.Settings.Count > 0)
 			{
@@ -215,11 +244,18 @@ namespace GeometryNodes.Editor
 			foreach (var top in new[] { "Assets", "Packages" })
 			{
 				var root = Path.Combine(projectRoot, top);
-				if (!Directory.Exists(root)) continue;
+				if (!Directory.Exists(root))
+				{
+					continue;
+				}
+
 				foreach (var asmdef in Directory.GetFiles(root, "*.asmdef", SearchOption.AllDirectories))
 				{
 					var m = name.Match(File.ReadAllText(asmdef));
-					if (m.Success && wanted.Contains(m.Groups[1].Value)) folders.Add(Path.GetDirectoryName(asmdef));
+					if (m.Success && wanted.Contains(m.Groups[1].Value))
+					{
+						folders.Add(Path.GetDirectoryName(asmdef));
+					}
 				}
 			}
 			return folders;
@@ -237,11 +273,23 @@ namespace GeometryNodes.Editor
 				for (var i = 0; i < lines.Length; i++)
 				{
 					var m = classLine.Match(lines[i]);
-					if (!m.Success || found.ContainsKey(m.Groups[1].Value)) continue;
+					if (!m.Success || found.ContainsKey(m.Groups[1].Value))
+					{
+						continue;
+					}
+
 					var j = i - 1;
-					while (j >= 0 && lines[j].TrimStart().StartsWith("[")) j--;
+					while (j >= 0 && lines[j].TrimStart().StartsWith("["))
+					{
+						j--;
+					}
+
 					var comment = new List<string>();
-					for (; j >= 0 && lines[j].TrimStart().StartsWith("///"); j--) comment.Insert(0, lines[j].Trim().Substring(3).Trim());
+					for (; j >= 0 && lines[j].TrimStart().StartsWith("///"); j--)
+					{
+						comment.Insert(0, lines[j].Trim().Substring(3).Trim());
+					}
+
 					var relative = file.Substring(projectRoot.Length).TrimStart('/', '\\').Replace('\\', '/');
 					found[m.Groups[1].Value] = (relative, string.Join(" ", comment).Trim());
 				}

@@ -36,15 +36,18 @@ namespace FairWeather.Generation
 
 		public static Networks Load()
 		{
-			if (_cached != null) return _cached;
+			if (_cached != null)
+			{
+				return _cached;
+			}
 			return _cached = File.Exists(JsonPath) ? Networks.FromJson(File.ReadAllText(JsonPath)) : null;
 		}
 
 		public override void Run(GenContext context, GenScope scope)
 		{
-			var land = LandUseNode.Load() ?? throw new InvalidOperationException("Run Macro.LandUse first");
-			var builder = new Builder(context, land);
-			var networks = builder.Build();
+			LandUse land = LandUseNode.Load() ?? throw new InvalidOperationException("Run Macro.LandUse first");
+			Builder builder = new Builder(context, land);
+			Networks networks = builder.Build();
 			File.WriteAllText(JsonPath, networks.ToJson());
 			AssetDatabase.ImportAsset(JsonPath, ImportAssetOptions.ForceUpdate);
 			_cached = networks;
@@ -52,7 +55,7 @@ namespace FairWeather.Generation
 			Rasterise(context, networks);
 			WriteMap(land, networks);
 			StructuresSetup.Ensure();
-			var lengths = networks.routes.GroupBy(r => r.kind).OrderBy(g => g.Key)
+			IEnumerable<string> lengths = networks.routes.GroupBy(r => r.kind).OrderBy(g => g.Key)
 				.Select(g => $"{g.Key} {g.Sum(Length) / 1000:F1} km");
 			context.Log.Add($"{networks.routes.Count} routes ({string.Join(", ", lengths)})");
 		}
@@ -60,10 +63,10 @@ namespace FairWeather.Generation
 		public static float Length(Networks.Route route)
 		{
 			float total = 0;
-			for (var k = 1; k < route.points.Count; k++)
+			for (int k = 1; k < route.points.Count; k++)
 			{
-				var p0 = route.points[k - 1];
-				var p1 = route.points[k];
+				Vector3 p0 = route.points[k - 1];
+				Vector3 p1 = route.points[k];
 				total += new Vector2(RingSpace.Delta(p0.x, p1.x), p1.y - p0.y).magnitude;
 			}
 
@@ -90,20 +93,20 @@ namespace FairWeather.Generation
 
 			LandUseNode.WriteMap(land, new CellLookup(land), path, dot =>
 			{
-				foreach (var route in networks.routes.OrderBy(r => r.kind == Kind.Monorail ? 0 : 1))
+				foreach (Networks.Route route in networks.routes.OrderBy(r => r.kind == Kind.Monorail ? 0 : 1))
 				{
-					var colour = Colour(route.kind);
-					var radius = Mathf.Max(1.2f, route.width / 2);
-					var count = route.loop ? route.points.Count + 1 : route.points.Count;
-					for (var k = 1; k < count; k++)
+					Color colour = Colour(route.kind);
+					float radius = Mathf.Max(1.2f, route.width / 2);
+					int count = route.loop ? route.points.Count + 1 : route.points.Count;
+					for (int k = 1; k < count; k++)
 					{
-						var p0 = route.points[k - 1];
-						var p1 = route.points[k % route.points.Count];
-						var ds = RingSpace.Delta(p0.x, p1.x);
-						var length = new Vector2(ds, p1.y - p0.y).magnitude;
-						for (var d = 0f; d <= length; d += 1.5f)
+						Vector3 p0 = route.points[k - 1];
+						Vector3 p1 = route.points[k % route.points.Count];
+						float ds = RingSpace.Delta(p0.x, p1.x);
+						float length = new Vector2(ds, p1.y - p0.y).magnitude;
+						for (float d = 0f; d <= length; d += 1.5f)
 						{
-							var t = length > 0 ? d / length : 0;
+							float t = length > 0 ? d / length : 0;
 							dot(p0.x + ds * t, Mathf.Lerp(p0.y, p1.y, t), radius, colour);
 						}
 					}
@@ -121,52 +124,61 @@ namespace FairWeather.Generation
 
 		private static void Rasterise(GenContext context, Networks networks)
 		{
-			var paving = context.Store.Grid(PavingGrid);
-			var clear = context.Store.Grid(ClearGrid);
-			for (var c = 0; c < RingSpace.Chunks; c++)
+			RingGrid paving = context.Store.Grid(PavingGrid);
+			RingGrid clear = context.Store.Grid(ClearGrid);
+			for (int c = 0; c < RingSpace.Chunks; c++)
 			{
 				Array.Clear(paving.Chunk(c), 0, paving.Chunk(c).Length);
-				var data = clear.Chunk(c);
-				for (var k = 0; k < data.Length; k++) data[k] = ClearCap;
+				float[] data = clear.Chunk(c);
+				for (int k = 0; k < data.Length; k++)
+				{
+					data[k] = ClearCap;
+				}
 			}
 
-			var total = RingSpace.Chunks * RingGrid.CellsAlong;
-			foreach (var route in networks.routes)
+			int total = RingSpace.Chunks * RingGrid.CellsAlong;
+			foreach (Networks.Route route in networks.routes)
 			{
-				if (route.kind is Kind.Monorail or Kind.StationDeck) continue;
-				var paved = !route.elevated && Networks.Paved(route.kind);
+				if (route.kind is Kind.Monorail or Kind.StationDeck)
+				{
+					continue;
+				}
+				bool paved = !route.elevated && Networks.Paved(route.kind);
 				// A raised way clears the ground under it and a canopy's reach either side, so no tree grows up through
 				// its deck (it used to clear only where it came down below 6 m, and trees stand taller than that)
-				var half = route.width / 2 + (route.elevated ? RaisedCanopyMargin : 0);
-				var count = route.loop ? route.points.Count + 1 : route.points.Count;
-				for (var k = 1; k < count; k++)
+				float half = route.width / 2 + (route.elevated ? RaisedCanopyMargin : 0);
+				int count = route.loop ? route.points.Count + 1 : route.points.Count;
+				for (int k = 1; k < count; k++)
 				{
-					var p0 = route.points[k - 1];
-					var p1 = route.points[k % route.points.Count];
-					var s0 = p0.x;
-					var s1 = s0 + RingSpace.Delta(p0.x, p1.x);
-					var margin = half + ClearCap;
-					var gi0 = Mathf.FloorToInt((Mathf.Min(s0, s1) - margin) / RingGrid.CellAlong);
-					var gi1 = Mathf.CeilToInt((Mathf.Max(s0, s1) + margin) / RingGrid.CellAlong);
-					var j0 = Mathf.Max(0, Mathf.FloorToInt((Mathf.Min(p0.y, p1.y) - margin + RingSpace.HalfWidth) / RingGrid.CellAcross));
-					var j1 = Mathf.Min(RingGrid.VertsAcross - 1, Mathf.CeilToInt((Mathf.Max(p0.y, p1.y) + margin + RingSpace.HalfWidth) / RingGrid.CellAcross));
-					var ds = s1 - s0;
-					var da = p1.y - p0.y;
-					var len2 = Mathf.Max(1e-4f, ds * ds + da * da);
-					for (var gi = gi0; gi <= gi1; gi++)
+					Vector3 p0 = route.points[k - 1];
+					Vector3 p1 = route.points[k % route.points.Count];
+					float s0 = p0.x;
+					float s1 = s0 + RingSpace.Delta(p0.x, p1.x);
+					float margin = half + ClearCap;
+					int gi0 = Mathf.FloorToInt((Mathf.Min(s0, s1) - margin) / RingGrid.CellAlong);
+					int gi1 = Mathf.CeilToInt((Mathf.Max(s0, s1) + margin) / RingGrid.CellAlong);
+					int j0 = Mathf.Max(0, Mathf.FloorToInt((Mathf.Min(p0.y, p1.y) - margin + RingSpace.HalfWidth) / RingGrid.CellAcross));
+					int j1 = Mathf.Min(RingGrid.VertsAcross - 1, Mathf.CeilToInt((Mathf.Max(p0.y, p1.y) + margin + RingSpace.HalfWidth) / RingGrid.CellAcross));
+					float ds = s1 - s0;
+					float da = p1.y - p0.y;
+					float len2 = Mathf.Max(1e-4f, ds * ds + da * da);
+					for (int gi = gi0; gi <= gi1; gi++)
 					{
-						var s = gi * RingGrid.CellAlong;
-						var g = ((gi % total) + total) % total;
-						var chunk = g / RingGrid.CellsAlong;
-						var i = g % RingGrid.CellsAlong;
-						for (var j = j0; j <= j1; j++)
+						float s = gi * RingGrid.CellAlong;
+						int g = ((gi % total) + total) % total;
+						int chunk = g / RingGrid.CellsAlong;
+						int i = g % RingGrid.CellsAlong;
+						for (int j = j0; j <= j1; j++)
 						{
-							var a = RingGrid.A(j);
-							var t = Mathf.Clamp01(((s - s0) * ds + (a - p0.y) * da) / len2);
-							var es = s - (s0 + ds * t);
-							var ea = a - (p0.y + da * t);
-							var d = Mathf.Sqrt(es * es + ea * ea) - half;
-							if (d >= ClearCap) continue;
+							float a = RingGrid.A(j);
+							float t = Mathf.Clamp01(((s - s0) * ds + (a - p0.y) * da) / len2);
+							float es = s - (s0 + ds * t);
+							float ea = a - (p0.y + da * t);
+							float d = Mathf.Sqrt(es * es + ea * ea) - half;
+							if (d >= ClearCap)
+							{
+								continue;
+							}
 							Write(chunk, i, j, Mathf.Max(0, d), paved && d <= 0 ? (int)route.kind + 1 : 0);
 						}
 					}
@@ -175,11 +187,23 @@ namespace FairWeather.Generation
 
 			void Write(int chunk, int i, int j, float d, int kind)
 			{
-				if (d < clear.Get(chunk, i, j)) clear.Set(chunk, i, j, d);
-				if (kind > 0 && (paving.Get(chunk, i, j) == 0 || kind < paving.Get(chunk, i, j))) paving.Set(chunk, i, j, kind);
-				if (i != 0) return;
-				var before = (chunk + RingSpace.Chunks - 1) % RingSpace.Chunks;
-				if (d < clear.Get(before, RingGrid.CellsAlong, j)) clear.Set(before, RingGrid.CellsAlong, j, d);
+				if (d < clear.Get(chunk, i, j))
+				{
+					clear.Set(chunk, i, j, d);
+				}
+				if (kind > 0 && (paving.Get(chunk, i, j) == 0 || kind < paving.Get(chunk, i, j)))
+				{
+					paving.Set(chunk, i, j, kind);
+				}
+				if (i != 0)
+				{
+					return;
+				}
+				int before = (chunk + RingSpace.Chunks - 1) % RingSpace.Chunks;
+				if (d < clear.Get(before, RingGrid.CellsAlong, j))
+				{
+					clear.Set(before, RingGrid.CellsAlong, j, d);
+				}
 				if (kind > 0 && (paving.Get(before, RingGrid.CellsAlong, j) == 0 || kind < paving.Get(before, RingGrid.CellsAlong, j)))
 				{
 					paving.Set(before, RingGrid.CellsAlong, j, kind);
@@ -202,7 +226,7 @@ namespace FairWeather.Generation
 
 			private readonly CellLookup _cells;
 
-			private readonly RingGrid _height, _water, _slope;
+			private readonly RingGrid _height, _water;
 
 			private readonly GenerationSettings.NetworkSettings _set;
 
@@ -226,7 +250,6 @@ namespace FairWeather.Generation
 				_cells = new CellLookup(land);
 				_height = context.Store.Grid("height");
 				_water = context.Store.Grid("water");
-				_slope = context.Store.Grid("slope");
 				_set = context.Settings.networks;
 				_rng = new Random(context.Seed("Networks.Routes", "layout"));
 				_finder = new PathFinder(this);
@@ -235,8 +258,6 @@ namespace FairWeather.Generation
 			public float Ground(float s, float a) => _height.Sample(s, a);
 
 			public bool Wet(float s, float a) => _water.Sample(s, a) > 0.02f || Ground(s, a) < RingSpace.WaterLevel + 0.4f;
-
-			public float Slope(float s, float a) => _slope.Sample(s, a);
 
 			private LandUse.Cell CellAt(float s, float a) => _land.cells[_cells.Nearest(s, a)];
 
@@ -269,11 +290,14 @@ namespace FairWeather.Generation
 
 			public Networks Build()
 			{
-				var done = new HashSet<string>();
-				foreach (var (id, needs, run) in Layers)
+				HashSet<string> done = new HashSet<string>();
+				foreach ((string id, string[] needs, Action run) in Layers)
 				{
-					var missing = needs.Where(n => !done.Contains(n)).ToList();
-					if (missing.Count > 0) throw new InvalidOperationException($"Network layer {id} needs {string.Join(", ", missing)}, which haven't run before it");
+					List<string> missing = needs.Where(n => !done.Contains(n)).ToList();
+					if (missing.Count > 0)
+					{
+						throw new InvalidOperationException($"Network layer {id} needs {string.Join(", ", missing)}, which haven't run before it");
+					}
 					run();
 					done.Add(id);
 				}
@@ -286,16 +310,25 @@ namespace FairWeather.Generation
 			/// The landing pads stand on the stations' roofs now, so nothing on the ground has to bend round them
 			private Vector2 ClearOfPads(Vector2 p, float width, Kind kind)
 			{
-				if (kind == Kind.PadRoad || _land.spaceports.All(port => port.height > 6)) return p;
-				for (var k = 0; k < _land.spaceports.Count; k++)
+				if (kind == Kind.PadRoad || _land.spaceports.All(port => port.height > 6))
 				{
-					var port = _land.spaceports[k];
-					var keep = (k == 0 ? _context.Settings.terrain.padClearing * 0.75f : port.radius + 12) + width / 2;
-					var d = new Vector2(RingSpace.Delta(port.s, p.x), p.y - port.a);
-					if (d.magnitude >= keep) continue;
-					if (d.sqrMagnitude < 1e-4f) d = new Vector2(0, -Mathf.Sign(port.a));
-					var pushed = d.normalized * keep;
-					var a = Mathf.Clamp(port.a + pushed.y, -RingSpace.HalfWidth + 4, RingSpace.HalfWidth - 4);
+					return p;
+				}
+				for (int k = 0; k < _land.spaceports.Count; k++)
+				{
+					LandUse.Place port = _land.spaceports[k];
+					float keep = (k == 0 ? _context.Settings.terrain.padClearing * 0.75f : port.radius + 12) + width / 2;
+					Vector2 d = new Vector2(RingSpace.Delta(port.s, p.x), p.y - port.a);
+					if (d.magnitude >= keep)
+					{
+						continue;
+					}
+					if (d.sqrMagnitude < 1e-4f)
+					{
+						d = new Vector2(0, -Mathf.Sign(port.a));
+					}
+					Vector2 pushed = d.normalized * keep;
+					float a = Mathf.Clamp(port.a + pushed.y, -RingSpace.HalfWidth + 4, RingSpace.HalfWidth - 4);
 					p = new Vector2(RingSpace.Wrap(port.s + pushed.x), a);
 				}
 
@@ -304,26 +337,29 @@ namespace FairWeather.Generation
 
 			private Networks.Route Add(Kind kind, string name, float width, IEnumerable<Vector2> points, int cell = -1, bool loop = false)
 			{
-				var route = new Networks.Route { kind = kind, name = name, width = width, cell = cell, loop = loop };
-				foreach (var raw in points)
+				Networks.Route route = new Networks.Route { kind = kind, name = name, width = width, cell = cell, loop = loop };
+				foreach (Vector2 raw in points)
 				{
-					var p = ClearOfPads(raw, width, kind);
+					Vector2 p = ClearOfPads(raw, width, kind);
 					route.points.Add(new Vector3(p.x, p.y, Ground(p.x, p.y)));
 				}
-				if (route.points.Count < 2) return null;
+				if (route.points.Count < 2)
+				{
+					return null;
+				}
 				_net.routes.Add(route);
 				return route;
 			}
 
 			private Networks.Route AddElevated(Kind kind, string name, float width, IEnumerable<Vector3> points, bool loop = false)
 			{
-				var route = new Networks.Route { kind = kind, name = name, width = width, elevated = true, loop = loop, points = points.ToList() };
+				Networks.Route route = new Networks.Route { kind = kind, name = name, width = width, elevated = true, loop = loop, points = points.ToList() };
 				if (kind == Kind.Skywalk)
 				{
-					for (var k = 0; k < route.points.Count; k++)
+					for (int k = 0; k < route.points.Count; k++)
 					{
-						var p = route.points[k];
-						var q = ClearOfPads(new Vector2(p.x, p.y), width, kind);
+						Vector3 p = route.points[k];
+						Vector2 q = ClearOfPads(new Vector2(p.x, p.y), width, kind);
 						route.points[k] = new Vector3(q.x, q.y, p.z);
 					}
 				}
@@ -338,22 +374,28 @@ namespace FairWeather.Generation
 			/// A quadratic curve through three points, stopping where it would get its feet wet
 			private void Curve(Kind kind, string name, float width, Vector2 p0, Vector2 p1, Vector2 p2, int cell = -1)
 			{
-				var points = new List<Vector2>();
-				var steps = Mathf.Max(4, Mathf.CeilToInt(((p1 - p0).magnitude + (p2 - p1).magnitude) / 5));
-				for (var k = 0; k <= steps; k++)
+				List<Vector2> points = new List<Vector2>();
+				int steps = Mathf.Max(4, Mathf.CeilToInt(((p1 - p0).magnitude + (p2 - p1).magnitude) / 5));
+				for (int k = 0; k <= steps; k++)
 				{
-					var t = (float)k / steps;
-					var p = (1 - t) * (1 - t) * p0 + 2 * (1 - t) * t * p1 + t * t * p2;
-					if (Wet(p.x, p.y)) break;
+					float t = (float)k / steps;
+					Vector2 p = (1 - t) * (1 - t) * p0 + 2 * (1 - t) * t * p1 + t * t * p2;
+					if (Wet(p.x, p.y))
+					{
+						break;
+					}
 					points.Add(p);
 				}
 
-				if (points.Count >= 3) Add(kind, name, width, points, cell);
+				if (points.Count >= 3)
+				{
+					Add(kind, name, width, points, cell);
+				}
 			}
 
 			private Networks.Route CurveRoute(Kind kind, string name, float width, Vector2 p0, Vector2 p1, Vector2 p2)
 			{
-				var before = _net.routes.Count;
+				int before = _net.routes.Count;
 				Curve(kind, name, width, p0, p1, p2);
 				return _net.routes.Count > before ? _net.routes[^1] : null;
 			}
@@ -362,46 +404,58 @@ namespace FairWeather.Generation
 			private void AddLoop(Kind kind, string name, float width, List<Vector2> points, int cell)
 			{
 				bool Good(Vector2 p) => !Wet(p.x, p.y) && Mathf.Abs(p.y) > RingSpace.PathOuter + 2 && Mathf.Abs(p.y) < RingSpace.HalfWidth - 6;
-				var bad = points.FindIndex(p => !Good(p));
+				int bad = points.FindIndex(p => !Good(p));
 				if (bad < 0)
 				{
 					Add(kind, name, width, points, cell, true);
 					return;
 				}
 
-				var run = new List<Vector2>();
-				for (var m = 1; m <= points.Count; m++)
+				List<Vector2> run = new List<Vector2>();
+				for (int m = 1; m <= points.Count; m++)
 				{
-					var p = points[(bad + m) % points.Count];
+					Vector2 p = points[(bad + m) % points.Count];
 					if (Good(p))
 					{
 						run.Add(p);
 						continue;
 					}
 
-					if (run.Count >= 4) Add(kind, name, width, run.ToList(), cell);
+					if (run.Count >= 4)
+					{
+						Add(kind, name, width, run.ToList(), cell);
+					}
 					run.Clear();
 				}
 
-				if (run.Count >= 4) Add(kind, name, width, run, cell);
+				if (run.Count >= 4)
+				{
+					Add(kind, name, width, run, cell);
+				}
 			}
 
 			private static List<Vector2> Chaikin(List<Vector2> points, int iterations, bool closed)
 			{
-				for (var it = 0; it < iterations; it++)
+				for (int it = 0; it < iterations; it++)
 				{
-					var next = new List<Vector2>();
-					var count = closed ? points.Count : points.Count - 1;
-					if (!closed) next.Add(points[0]);
-					for (var k = 0; k < count; k++)
+					List<Vector2> next = new List<Vector2>();
+					int count = closed ? points.Count : points.Count - 1;
+					if (!closed)
 					{
-						var p0 = points[k];
-						var p1 = points[(k + 1) % points.Count];
+						next.Add(points[0]);
+					}
+					for (int k = 0; k < count; k++)
+					{
+						Vector2 p0 = points[k];
+						Vector2 p1 = points[(k + 1) % points.Count];
 						next.Add(Vector2.Lerp(p0, p1, 0.25f));
 						next.Add(Vector2.Lerp(p0, p1, 0.75f));
 					}
 
-					if (!closed) next.Add(points[^1]);
+					if (!closed)
+					{
+						next.Add(points[^1]);
+					}
 					points = next;
 				}
 
@@ -435,23 +489,23 @@ namespace FairWeather.Generation
 			/// wandering (noise) so trails don't run dead straight. Null if there's no way.
 			public List<Vector2> Find(Vector2 from, Vector2 to, float maxGrade, float wander, int seed, float margin = 80, bool thin = true)
 			{
-				var toS = from.x + RingSpace.Delta(from.x, to.x);
-				var sMin = Mathf.Min(from.x, toS) - margin;
-				var ns = Mathf.CeilToInt((Mathf.Max(from.x, toS) + margin - sMin) / Step) + 1;
-				var na = Mathf.CeilToInt(2 * RingSpace.HalfWidth / Step) + 1;
+				float toS = from.x + RingSpace.Delta(from.x, to.x);
+				float sMin = Mathf.Min(from.x, toS) - margin;
+				int ns = Mathf.CeilToInt((Mathf.Max(from.x, toS) + margin - sMin) / Step) + 1;
+				int na = Mathf.CeilToInt(2 * RingSpace.HalfWidth / Step) + 1;
 				float S(int i) => sMin + i * Step;
 				float A(int j) => -RingSpace.HalfWidth + j * Step;
-				var count = ns * na;
-				var height = new float[count];
-				var open = new bool[count];
-				var noiseOffset = (seed & 0xFFFF) / 100f;
-				for (var i = 0; i < ns; i++)
+				int count = ns * na;
+				float[] height = new float[count];
+				bool[] open = new bool[count];
+				float noiseOffset = (seed & 0xFFFF) / 100f;
+				for (int i = 0; i < ns; i++)
 				{
-					for (var j = 0; j < na; j++)
+					for (int j = 0; j < na; j++)
 					{
-						var k = i * na + j;
-						var s = S(i);
-						var a = A(j);
+						int k = i * na + j;
+						float s = S(i);
+						float a = A(j);
 						open[k] = Mathf.Abs(a) > RingSpace.PathOuter + 2 && Mathf.Abs(a) < RingSpace.HalfWidth - 4 && !_builder.Wet(s, a);
 						height[k] = _builder.Ground(s, a);
 					}
@@ -459,67 +513,100 @@ namespace FairWeather.Generation
 
 				int Node(Vector2 p)
 				{
-					var i = Mathf.Clamp(Mathf.RoundToInt((sMin + Mathf.Repeat(p.x - sMin, RingSpace.Circumference) - sMin) / Step), 0, ns - 1);
-					var j = Mathf.Clamp(Mathf.RoundToInt((p.y + RingSpace.HalfWidth) / Step), 0, na - 1);
+					int i = Mathf.Clamp(Mathf.RoundToInt((sMin + Mathf.Repeat(p.x - sMin, RingSpace.Circumference) - sMin) / Step), 0, ns - 1);
+					int j = Mathf.Clamp(Mathf.RoundToInt((p.y + RingSpace.HalfWidth) / Step), 0, na - 1);
 					return i * na + j;
 				}
 
-				var start = Node(from);
-				var goal = Node(new Vector2(toS, to.y));
+				int start = Node(from);
+				int goal = Node(new Vector2(toS, to.y));
 				open[start] = open[goal] = true;
-				var cost = new float[count];
-				var came = new int[count];
-				for (var k = 0; k < count; k++) cost[k] = float.MaxValue;
+				float[] cost = new float[count];
+				int[] came = new int[count];
+				for (int k = 0; k < count; k++)
+				{
+					cost[k] = float.MaxValue;
+				}
 				cost[start] = 0;
 				came[start] = -1;
-				var heap = new Heap();
-				var gi = goal / na;
-				var gj = goal % na;
+				Heap heap = new Heap();
+				int gi = goal / na;
+				int gj = goal % na;
 				heap.Push(start, 0);
-				var done = new bool[count];
+				bool[] done = new bool[count];
 				while (heap.Count > 0)
 				{
-					var k = heap.Pop();
-					if (done[k]) continue;
-					done[k] = true;
-					if (k == goal) break;
-					var i = k / na;
-					var j = k % na;
-					for (var di = -1; di <= 1; di++)
+					int k = heap.Pop();
+					if (done[k])
 					{
-						for (var dj = -1; dj <= 1; dj++)
+						continue;
+					}
+					done[k] = true;
+					if (k == goal)
+					{
+						break;
+					}
+					int i = k / na;
+					int j = k % na;
+					for (int di = -1; di <= 1; di++)
+					{
+						for (int dj = -1; dj <= 1; dj++)
 						{
-							if (di == 0 && dj == 0) continue;
-							var ni = i + di;
-							var nj = j + dj;
-							if (ni < 0 || ni >= ns || nj < 0 || nj >= na) continue;
-							var nk = ni * na + nj;
-							if (!open[nk] || done[nk]) continue;
-							var run = Step * (di != 0 && dj != 0 ? 1.4142f : 1);
-							var grade = Mathf.Abs(height[nk] - height[k]) / run;
-							var step = run * (1 + wander * Mathf.PerlinNoise(S(ni) / 40 + noiseOffset, A(nj) / 40 + noiseOffset));
-							if (grade > maxGrade) step += run * 25 * (grade / maxGrade - 1) * (grade / maxGrade);
-							var c = cost[k] + step;
-							if (c >= cost[nk]) continue;
+							if (di == 0 && dj == 0)
+							{
+								continue;
+							}
+							int ni = i + di;
+							int nj = j + dj;
+							if (ni < 0 || ni >= ns || nj < 0 || nj >= na)
+							{
+								continue;
+							}
+							int nk = ni * na + nj;
+							if (!open[nk] || done[nk])
+							{
+								continue;
+							}
+							float run = Step * (di != 0 && dj != 0 ? 1.4142f : 1);
+							float grade = Mathf.Abs(height[nk] - height[k]) / run;
+							float step = run * (1 + wander * Mathf.PerlinNoise(S(ni) / 40 + noiseOffset, A(nj) / 40 + noiseOffset));
+							if (grade > maxGrade)
+							{
+								step += run * 25 * (grade / maxGrade - 1) * (grade / maxGrade);
+							}
+							float c = cost[k] + step;
+							if (c >= cost[nk])
+							{
+								continue;
+							}
 							cost[nk] = c;
 							came[nk] = k;
-							var h = Step * Mathf.Sqrt((ni - gi) * (ni - gi) + (nj - gj) * (nj - gj));
+							float h = Step * Mathf.Sqrt((ni - gi) * (ni - gi) + (nj - gj) * (nj - gj));
 							heap.Push(nk, c + h);
 						}
 					}
 				}
 
-				if (!done[goal]) return null;
-				var path = new List<Vector2>();
-				for (var k = goal; k >= 0; k = came[k]) path.Add(new Vector2(RingSpace.Wrap(S(k / na)), A(k % na)));
+				if (!done[goal])
+				{
+					return null;
+				}
+				List<Vector2> path = new List<Vector2>();
+				for (int k = goal; k >= 0; k = came[k])
+				{
+					path.Add(new Vector2(RingSpace.Wrap(S(k / na)), A(k % na)));
+				}
 				path.Reverse();
 				path[0] = new Vector2(RingSpace.Wrap(from.x), from.y);
 				path[^1] = new Vector2(RingSpace.Wrap(to.x), to.y);
 
 				// Unwrap, smooth, wrap
-				for (var k = 1; k < path.Count; k++) path[k] = new Vector2(path[k - 1].x + RingSpace.Delta(path[k - 1].x, path[k].x), path[k].y);
+				for (int k = 1; k < path.Count; k++)
+				{
+					path[k] = new Vector2(path[k - 1].x + RingSpace.Delta(path[k - 1].x, path[k].x), path[k].y);
+				}
 				path = Builder.Smooth(path);
-				return path.Where((p, k) => !thin || k % 2 == 0 || k == path.Count - 1).Select(p => new Vector2(RingSpace.Wrap(p.x), p.y)).ToList();
+				return path.Where((_, k) => !thin || k % 2 == 0 || k == path.Count - 1).Select(p => new Vector2(RingSpace.Wrap(p.x), p.y)).ToList();
 			}
 
 			private class Heap
@@ -530,11 +617,14 @@ namespace FairWeather.Generation
 				public void Push(int node, float key)
 				{
 					_items.Add((node, key));
-					var c = _items.Count - 1;
+					int c = _items.Count - 1;
 					while (c > 0)
 					{
-						var p = (c - 1) / 2;
-						if (_items[p].key <= _items[c].key) break;
+						int p = (c - 1) / 2;
+						if (_items[p].key <= _items[c].key)
+						{
+							break;
+						}
 						(_items[p], _items[c]) = (_items[c], _items[p]);
 						c = p;
 					}
@@ -542,18 +632,27 @@ namespace FairWeather.Generation
 
 				public int Pop()
 				{
-					var top = _items[0].node;
+					int top = _items[0].node;
 					_items[0] = _items[^1];
 					_items.RemoveAt(_items.Count - 1);
-					var c = 0;
+					int c = 0;
 					while (true)
 					{
-						var l = c * 2 + 1;
-						var r = l + 1;
-						var m = c;
-						if (l < _items.Count && _items[l].key < _items[m].key) m = l;
-						if (r < _items.Count && _items[r].key < _items[m].key) m = r;
-						if (m == c) break;
+						int l = c * 2 + 1;
+						int r = l + 1;
+						int m = c;
+						if (l < _items.Count && _items[l].key < _items[m].key)
+						{
+							m = l;
+						}
+						if (r < _items.Count && _items[r].key < _items[m].key)
+						{
+							m = r;
+						}
+						if (m == c)
+						{
+							break;
+						}
 						(_items[m], _items[c]) = (_items[c], _items[m]);
 						c = m;
 					}

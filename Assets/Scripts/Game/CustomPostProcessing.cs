@@ -40,14 +40,14 @@ public class CustomPostProcessing : MonoBehaviour
 
 		temporaryTextures.Clear();
 
-		var currentSource = intialSource;
+		RenderTexture currentSource = intialSource;
 		RenderTexture currentDestination = null;
 
 		if (effects != null)
 		{
-			for (var i = 0; i < effects.Length; i++)
+			for (int i = 0; i < effects.Length; i++)
 			{
-				var effect = effects[i];
+				PostProcessingEffect effect = effects[i];
 				if (effect != null)
 				{
 					if (i == effects.Length - 1)
@@ -75,14 +75,14 @@ public class CustomPostProcessing : MonoBehaviour
 		}
 
 		// Release temporary textures
-		for (var i = 0; i < temporaryTextures.Count; i++)
+		for (int i = 0; i < temporaryTextures.Count; i++)
 		{
 			RenderTexture.ReleaseTemporary(temporaryTextures[i]);
 		}
 
 		if (debugOceanMask)
 		{
-			Graphics.Blit(FindObjectOfType<OceanMaskRenderer>().oceanMaskTexture, finalDestination, defaultMat);
+			Graphics.Blit(FindFirstObjectByType<OceanMaskRenderer>().oceanMaskTexture, finalDestination, defaultMat);
 		}
 
 		// Trigger post processing complete event
@@ -95,16 +95,16 @@ public class CustomPostProcessing : MonoBehaviour
 	// Helper function for blitting a list of materials
 	public static void RenderMaterials(RenderTexture source, RenderTexture destination, List<Material> materials)
 	{
-		var temporaryTextures = new List<RenderTexture>();
+		List<RenderTexture> temporaryTextures = new List<RenderTexture>();
 
-		var currentSource = source;
+		RenderTexture currentSource = source;
 		RenderTexture currentDestination = null;
 
 		if (materials != null)
 		{
-			for (var i = 0; i < materials.Count; i++)
+			for (int i = 0; i < materials.Count; i++)
 			{
-				var material = materials[i];
+				Material material = materials[i];
 				if (material != null)
 				{
 					if (i == materials.Count - 1)
@@ -133,7 +133,7 @@ public class CustomPostProcessing : MonoBehaviour
 		}
 
 		// Release temporary textures
-		for (var i = 0; i < temporaryTextures.Count; i++)
+		for (int i = 0; i < temporaryTextures.Count; i++)
 		{
 			RenderTexture.ReleaseTemporary(temporaryTextures[i]);
 		}

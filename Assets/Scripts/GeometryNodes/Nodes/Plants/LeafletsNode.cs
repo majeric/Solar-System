@@ -37,7 +37,10 @@ namespace GeometryNodes
 					var side = Vector3.Cross(Vector3.up, along);
 					side = side.sqrMagnitude > 1e-10f ? side.normalized : TreeWriter.Perpendicular(along);
 					var up = Vector3.Cross(along, side).normalized;
-					if (up.y < 0) up = -up;
+					if (up.y < 0)
+					{
+						up = -up;
+					}
 					var t = (k + 1f) / (n - 1);
 					var width = widest * Mathf.Pow(Mathf.Sin(Mathf.PI * Mathf.Lerp(0.12f, 0.96f, t)), 0.7f) * w.Range(0.85f, 1.1f);
 					for (var lr = -1; lr <= 1; lr += 2)

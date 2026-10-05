@@ -52,7 +52,7 @@ public class PerfProbe : MonoBehaviour
 		heapStart = System.GC.GetTotalMemory(false);
 		mainThread = ProfilerRecorder.StartNew(ProfilerCategory.Internal, "Main Thread", 15);
 		gcAlloc = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame", 15);
-		foreach (var name in markerNames)
+		foreach (string name in markerNames)
 		{
 			recorders.Add(ProfilerRecorder.StartNew(new ProfilerCategory("Any"), name, 15));
 			markerMs[name] = new List<double>();
@@ -63,7 +63,7 @@ public class PerfProbe : MonoBehaviour
 	{
 		mainThread.Dispose();
 		gcAlloc.Dispose();
-		foreach (var r in recorders)
+		foreach (ProfilerRecorder r in recorders)
 		{
 			r.Dispose();
 		}
@@ -83,7 +83,7 @@ public class PerfProbe : MonoBehaviour
 		}
 
 		elapsed += Time.unscaledDeltaTime;
-		var gcCount = System.GC.CollectionCount(0);
+		int gcCount = System.GC.CollectionCount(0);
 		if (gcCount != gcCountLast)
 		{
 			gcFrames.Add($"{Time.unscaledDeltaTime * 1000:F0}ms");
@@ -110,7 +110,7 @@ public class PerfProbe : MonoBehaviour
 			gcBytes.Add(gcAlloc.LastValue);
 		}
 
-		for (var i = 0; i < recorders.Count; i++)
+		for (int i = 0; i < recorders.Count; i++)
 		{
 			if (recorders[i].Valid && recorders[i].LastValue > 0)
 			{
@@ -118,7 +118,7 @@ public class PerfProbe : MonoBehaviour
 			}
 		}
 
-		var camPos = cam.transform.position;
+		Vector3 camPos = cam.transform.position;
 		shiftedLastFrame = shiftedThisFrame;
 		shiftedThisFrame = (camPos - prevCamPos).magnitude > 500;
 		if (shiftedThisFrame)
@@ -141,20 +141,20 @@ public class PerfProbe : MonoBehaviour
 	// but rel = body - camera is unaffected by the shift itself.
 	private void SampleJitter(Vector3 camPos)
 	{
-		var nearest = NBodySimulation.Bodies.OrderBy(b => (b.transform.position - camPos).sqrMagnitude - b.radius * b.radius).First();
+		CelestialBody nearest = NBodySimulation.Bodies.OrderBy(b => (b.transform.position - camPos).sqrMagnitude - b.radius * b.radius).First();
 		if (nearest != tracked)
 		{
 			tracked = nearest;
 			relSamples = 0;
 		}
 
-		var rel = cam.transform.InverseTransformDirection(tracked.transform.position - camPos);
+		Vector3 rel = cam.transform.InverseTransformDirection(tracked.transform.position - camPos);
 		if (relSamples >= 2)
 		{
-			var secondDiff = rel - 2 * prevRel + prevPrevRel;
-			var distance = Mathf.Max(1, rel.magnitude - tracked.radius);
-			var pixelsPerRadian = Screen.height / (2 * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad));
-			var px = secondDiff.magnitude / distance * pixelsPerRadian;
+			Vector3 secondDiff = rel - 2 * prevRel + prevPrevRel;
+			float distance = Mathf.Max(1, rel.magnitude - tracked.radius);
+			float pixelsPerRadian = Screen.height / (2 * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad));
+			float px = secondDiff.magnitude / distance * pixelsPerRadian;
 			jitterPx.Add(px);
 			if (px > 1 && spikes.Count < 30)
 			{
@@ -169,20 +169,20 @@ public class PerfProbe : MonoBehaviour
 
 	private string BuildReport()
 	{
-		var sb = new StringBuilder();
-		var f = frameMs.OrderBy(x => x).ToArray();
-		var median = Percentile(f, 0.5f);
+		StringBuilder sb = new StringBuilder();
+		float[] f = frameMs.OrderBy(x => x).ToArray();
+		float median = Percentile(f, 0.5f);
 		sb.AppendLine($"PerfProbe {elapsed:F1}s, {f.Length} frames, avg {f.Average():F2} ms ({1000 / f.Average():F0} fps)");
 		sb.AppendLine($"  frame ms  p50 {median:F2}  p95 {Percentile(f, 0.95f):F2}  p99 {Percentile(f, 0.99f):F2}  max {f.Last():F2}  hitches(>2×p50) {f.Count(x => x > 2 * median)}");
 		if (mainThreadMs.Count > 0)
 		{
-			var m = mainThreadMs.OrderBy(x => x).ToArray();
+			double[] m = mainThreadMs.OrderBy(x => x).ToArray();
 			sb.AppendLine($"  main thread ms p50 {Percentile(m, 0.5f):F2}  p99 {Percentile(m, 0.99f):F2}  max {m.Last():F2}");
 		}
 
 		if (gpuMs.Count > 0)
 		{
-			var g = gpuMs.OrderBy(x => x).ToArray();
+			double[] g = gpuMs.OrderBy(x => x).ToArray();
 			sb.AppendLine($"  GPU ms p50 {Percentile(g, 0.5f):F2}  avg {g.Average():F2}  p95 {Percentile(g, 0.95f):F2}  ({Screen.width}x{Screen.height})");
 		}
 
@@ -191,14 +191,14 @@ public class PerfProbe : MonoBehaviour
 			sb.AppendLine($"  GC alloc/frame avg {gcBytes.Average() / 1024:F1} KB  max {gcBytes.Max() / 1024:F1} KB");
 		}
 
-		var heapNow = System.GC.GetTotalMemory(false);
+		long heapNow = System.GC.GetTotalMemory(false);
 		sb.AppendLine($"  GC collections {gcCountLast - gcCountStart} (frame times: {string.Join(", ", gcFrames)}), heap {heapStart / 1048576} → {heapNow / 1048576} MB ({(heapNow - heapStart) / 1048576.0 / elapsed:F1} MB/s)");
-		var steps = fixedStepsPerFrame.GroupBy(x => Mathf.Min(x, 4)).OrderBy(g => g.Key).Select(g => $"{(g.Key == 4 ? "4+" : g.Key.ToString())}:{g.Count()}");
+		IEnumerable<string> steps = fixedStepsPerFrame.GroupBy(x => Mathf.Min(x, 4)).OrderBy(g => g.Key).Select(g => $"{(g.Key == 4 ? "4+" : g.Key.ToString())}:{g.Count()}");
 		sb.AppendLine($"  physics steps/frame {string.Join(" ", steps)}");
 		sb.AppendLine($"  origin shifts {originShifts}");
 		if (jitterPx.Count > 0)
 		{
-			var j = jitterPx.OrderBy(x => x).ToArray();
+			float[] j = jitterPx.OrderBy(x => x).ToArray();
 			sb.AppendLine($"  jitter px (vs {tracked?.name}) p50 {Percentile(j, 0.5f):F3}  p95 {Percentile(j, 0.95f):F3}  p99 {Percentile(j, 0.99f):F3}  max {j.Last():F2}  frames>1px {j.Count(x => x > 1)}");
 		}
 
@@ -208,9 +208,9 @@ public class PerfProbe : MonoBehaviour
 			spikes.ForEach(x => sb.AppendLine(x));
 		}
 
-		foreach (var pair in markerMs.Where(p => p.Value.Count > 0))
+		foreach (KeyValuePair<string, List<double>> pair in markerMs.Where(p => p.Value.Count > 0))
 		{
-			var v = pair.Value.OrderBy(x => x).ToArray();
+			double[] v = pair.Value.OrderBy(x => x).ToArray();
 			sb.AppendLine($"  {pair.Key}: avg {v.Average():F3} p99 {Percentile(v, 0.99f):F3} max {v.Last():F3} ms");
 		}
 

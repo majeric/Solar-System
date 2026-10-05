@@ -17,10 +17,21 @@ public static class CrewFrames
 	/// The frame of the body with this name (null if there's none here)
 	public static IRotatingFrame ByName(string bodyName)
 	{
-		if (string.IsNullOrEmpty(bodyName)) return null;
-		if (Cache.TryGetValue(bodyName, out var frame) && frame?.Body) return frame;
-		foreach (var body in NBodySimulation.Bodies)
-			if (body.bodyName == bodyName) return Cache[bodyName] = Of(body);
+		if (string.IsNullOrEmpty(bodyName))
+		{
+			return null;
+		}
+		if (Cache.TryGetValue(bodyName, out IRotatingFrame frame) && frame?.Body)
+		{
+			return frame;
+		}
+		foreach (CelestialBody body in NBodySimulation.Bodies)
+		{
+			if (body.bodyName == bodyName)
+			{
+				return Cache[bodyName] = Of(body);
+			}
+		}
 		return null;
 	}
 
@@ -28,7 +39,7 @@ public static class CrewFrames
 	/// one, which runs up to a step ahead of what's on screen (hundreds of metres at orbital speed). For showing copies
 	public static Vector3 RenderedToWorld(IRotatingFrame frame, Vector3 local)
 	{
-		var t = frame.Body.transform;
+		Transform t = frame.Body.transform;
 		return frame is BodyFrame ? t.position + local : t.position + t.rotation * local;
 	}
 

@@ -20,7 +20,7 @@ namespace GeometryNodes
 			InGeometry("All Levels");
 			InFloat("Middle Distance", 60);
 			InFloat("Far Distance", 150);
-			InFloat("Cull Distance", 0);
+			InFloat("Cull Distance");
 			OutGeometry();
 		}
 
@@ -48,15 +48,34 @@ namespace GeometryNodes
 				// Near takes all of it (colliders, lights and anchors too); the other levels only its faces
 				near = Geometry.Join(new[] { near, all });
 				var shared = new Geometry { Mesh = all.Mesh };
-				if (lod.middle > 0) middle = Geometry.Join(new[] { new Geometry { Mesh = middle.Mesh }, shared });
-				if (lod.far > 0) far = Geometry.Join(new[] { new Geometry { Mesh = far.Mesh }, shared });
+				if (lod.middle > 0)
+				{
+					middle = Geometry.Join(new[] { new Geometry { Mesh = middle.Mesh }, shared });
+				}
+
+				if (lod.far > 0)
+				{
+					far = Geometry.Join(new[] { new Geometry { Mesh = far.Mesh }, shared });
+				}
 			}
 
-			if (!lod.Has) return near.Clone();
+			if (!lod.Has)
+			{
+				return near.Clone();
+			}
+
 			var key = lod.Key;
 			var parts = new List<Geometry> { Tagged(near.Clone(), 0, key) };
-			if (lod.middle > 0) parts.Add(Tagged(new Geometry { Mesh = middle.Mesh?.Clone() }, 1, key));
-			if (lod.far > 0) parts.Add(Tagged(new Geometry { Mesh = far.Mesh?.Clone() }, 2, key));
+			if (lod.middle > 0)
+			{
+				parts.Add(Tagged(new Geometry { Mesh = middle.Mesh?.Clone() }, 1, key));
+			}
+
+			if (lod.far > 0)
+			{
+				parts.Add(Tagged(new Geometry { Mesh = far.Mesh?.Clone() }, 2, key));
+			}
+
 			var g = Geometry.Join(parts);
 			g.LodSets ??= new Dictionary<int, LodDistances>();
 			g.LodSets[key] = lod;
@@ -66,7 +85,11 @@ namespace GeometryNodes
 		private static Geometry Tagged(Geometry g, int level, int key)
 		{
 			var m = g.Mesh;
-			if (m == null || m.FaceCount == 0) return g;
+			if (m == null || m.FaceCount == 0)
+			{
+				return g;
+			}
+
 			var levels = new int[m.FaceCount];
 			var keys = new int[m.FaceCount];
 			for (var f = 0; f < levels.Length; f++)

@@ -44,8 +44,11 @@ public class ShipDocking : MonoBehaviour
 
 	private static void AddToShip()
 	{
-		var ship = FindFirstObjectByType<Ship>();
-		if (ship && !ship.GetComponent<ShipDocking>()) ship.gameObject.AddComponent<ShipDocking>();
+		Ship ship = FindFirstObjectByType<Ship>();
+		if (ship && !ship.GetComponent<ShipDocking>())
+		{
+			ship.gameObject.AddComponent<ShipDocking>();
+		}
 	}
 
 	private void Awake()
@@ -60,21 +63,33 @@ public class ShipDocking : MonoBehaviour
 
 	private void OnDisable()
 	{
-		if (Instance == this) Instance = null;
+		if (Instance == this)
+		{
+			Instance = null;
+		}
 	}
 
 	private void Update()
 	{
-		if (!_ship) return;
+		if (!_ship)
+		{
+			return;
+		}
 		Refresh();
 
 		if (_ship.IsPiloted && Time.timeScale > 0)
 		{
-			if (Input.GetKeyDown(viewKey)) SetView(!_ship.AftView);
+			if (Input.GetKeyDown(viewKey))
+			{
+				SetView(!_ship.AftView);
+			}
 			if (Input.GetKeyDown(undockKey))
 			{
-				var holding = Holding;
-				if (holding) holding.Undock();
+				AirlockPort holding = Holding;
+				if (holding)
+				{
+					holding.Undock();
+				}
 			}
 		}
 
@@ -85,15 +100,15 @@ public class ShipDocking : MonoBehaviour
 	/// Which port is near, and the reading against it
 	private void Refresh()
 	{
-		var holding = Holding;
-		if (holding && holding.Measure(_ship, out var held))
+		AirlockPort holding = Holding;
+		if (holding && holding.Measure(_ship, out AirlockPort.Readout held))
 		{
 			Nearby = holding;
 			Reading = held;
 			return;
 		}
 
-		Nearby = AirlockPort.Nearest(_ship, out var reading);
+		Nearby = AirlockPort.Nearest(_ship, out AirlockPort.Readout reading);
 		Reading = reading;
 	}
 

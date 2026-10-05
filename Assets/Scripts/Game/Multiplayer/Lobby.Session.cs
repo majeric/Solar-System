@@ -78,18 +78,32 @@ public partial class Lobby
 	private void OnLoaded(NetworkConnection connection, LobbyLoaded loaded, Channel channel)
 	{
 		_loaded.Add(connection.ClientId);
-		if (_firstLoaded < 0) _firstLoaded = Time.unscaledTime;
+		if (_firstLoaded < 0)
+		{
+			_firstLoaded = Time.unscaledTime;
+		}
 		CheckGo();
 	}
 
 	/// The host: go once every player in the room has loaded, or GoAfter seconds after the first did
 	private void CheckGo()
 	{
-		if (_goSent || !IsHost || !InGame || !_network || !_network.ServerManager.Started || _firstLoaded < 0) return;
+		if (_goSent || !IsHost || !InGame || !_network || !_network.ServerManager.Started || _firstLoaded < 0)
+		{
+			return;
+		}
 		var all = true;
 		foreach (var id in _room.Keys)
-			if (!_loaded.Contains(id)) all = false;
-		if (!all && Time.unscaledTime - _firstLoaded < GoAfter) return;
+		{
+			if (!_loaded.Contains(id))
+			{
+				all = false;
+			}
+		}
+		if (!all && Time.unscaledTime - _firstLoaded < GoAfter)
+		{
+			return;
+		}
 		_goSent = true;
 		_network.ServerManager.Broadcast(new LobbyGo());
 	}

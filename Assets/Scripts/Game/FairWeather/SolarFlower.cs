@@ -31,7 +31,10 @@ namespace FairWeather
 			_innerRadius = innerRadius;
 			Head = Part(name, parent, SolarArray.BuildHub(boomLength, innerRadius), frame, panel, flags).transform;
 			var petal = SolarArray.BuildPetal(petals, innerRadius, outerRadius, cup);
-			for (var p = 0; p < petals; p++) _petals.Add(Part($"Petal {p + 1}", Head, petal, frame, panel, flags).transform);
+			for (var p = 0; p < petals; p++)
+			{
+				_petals.Add(Part($"Petal {p + 1}", Head, petal, frame, panel, flags).transform);
+			}
 			_truss = Part("Truss", Head, SolarArray.BuildTruss(petals, innerRadius, outerRadius, cup), frame, panel, flags);
 		}
 
@@ -40,7 +43,10 @@ namespace FairWeather
 		public void SetOpenness(float openness)
 		{
 			openness = Mathf.Clamp01(openness);
-			if (Mathf.Approximately(openness, _openness)) return;
+			if (Mathf.Approximately(openness, _openness))
+			{
+				return;
+			}
 			_openness = openness;
 			var unfold = Mathf.SmoothStep(0, 1, Mathf.Clamp01(openness * 2));
 			var untwist = Mathf.SmoothStep(0, 1, Mathf.Clamp01(openness * 2 - 1));

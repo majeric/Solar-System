@@ -61,12 +61,18 @@ namespace FairWeather
 		/// The region (land-use cell) under a world position on any Fair Weather ring, or null
 		public static LandUse.Cell RegionAt(Vector3 world)
 		{
-			foreach (var town in Towns)
+			foreach (FairWeatherTown town in Towns)
 			{
-				if (town._land == null) continue;
-				var habitat = town.transform.parent ? town.transform.parent : town.transform;
-				var ring = RingSpace.FromLocal(habitat.InverseTransformPoint(world));
-				if (Mathf.Abs(ring.y) > RingSpace.HalfWidth || ring.z < -20 || ring.z > 400) continue;
+				if (town._land == null)
+				{
+					continue;
+				}
+				Transform habitat = town.transform.parent ? town.transform.parent : town.transform;
+				Vector3 ring = RingSpace.FromLocal(habitat.InverseTransformPoint(world));
+				if (Mathf.Abs(ring.y) > RingSpace.HalfWidth || ring.z < -20 || ring.z > 400)
+				{
+					continue;
+				}
 				return town._land.At(ring.x, ring.y);
 			}
 
@@ -76,12 +82,15 @@ namespace FairWeather
 		/// Tells the structure shader where the ring and the sun are, so windows and lamps light where it is night
 		private void LateUpdate()
 		{
-			var habitat = transform.parent ? transform.parent : transform;
+			Transform habitat = transform.parent ? transform.parent : transform;
 			if (!_sun)
 			{
-				foreach (var body in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+				foreach (CelestialBody body in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
 				{
-					if (body.bodyType == CelestialBody.BodyType.Sun) _sun = body.transform;
+					if (body.bodyType == CelestialBody.BodyType.Sun)
+					{
+						_sun = body.transform;
+					}
 				}
 			}
 
@@ -94,14 +103,20 @@ namespace FairWeather
 
 		private void Clear()
 		{
-			foreach (var chunk in _chunks)
+			foreach (GameObject chunk in _chunks)
 			{
-				if (chunk) DestroyImmediate(chunk);
+				if (chunk)
+				{
+					DestroyImmediate(chunk);
+				}
 			}
 
-			foreach (var mesh in _meshes)
+			foreach (Mesh mesh in _meshes)
 			{
-				if (mesh) DestroyImmediate(mesh);
+				if (mesh)
+				{
+					DestroyImmediate(mesh);
+				}
 			}
 
 			_chunks.Clear();
@@ -112,59 +127,65 @@ namespace FairWeather
 		public void Build()
 		{
 			Clear();
-			var data = buildings ? Buildings.FromJson(buildings.text) : null;
-			if (data == null || !material) return;
+			Buildings data = buildings ? Buildings.FromJson(buildings.text) : null;
+			if (data == null || !material)
+			{
+				return;
+			}
 
 			// Each thing is built twice by the grammar: in full, and its far version (same randoms, fewer faces)
-			var kits = new MeshKit[RingSpace.Chunks];
-			var farKits = new MeshKit[RingSpace.Chunks];
+			MeshKit[] kits = new MeshKit[RingSpace.Chunks];
+			MeshKit[] farKits = new MeshKit[RingSpace.Chunks];
 			(MeshKit near, MeshKit far) Kits(float s)
 			{
-				var c = RingSpace.ChunkOf(s);
+				int c = RingSpace.ChunkOf(s);
 				return (kits[c] ??= new MeshKit(), farKits[c] ??= new MeshKit { Far = true });
 			}
 
-			foreach (var building in data.buildings)
+			foreach (Buildings.Building building in data.buildings)
 			{
-				var (near, far) = Kits(building.s);
+				(MeshKit near, MeshKit far) = Kits(building.s);
 				new TownGrammar(near).Build(building);
 				new TownGrammar(far, true).Build(building);
 			}
 
-			var small = props ? Props.FromJson(props.text) : null;
+			Props small = props ? Props.FromJson(props.text) : null;
 			if (small != null)
 			{
-				foreach (var prop in small.props)
+				foreach (Props.Prop prop in small.props)
 				{
-					var (near, far) = Kits(prop.s);
+					(MeshKit near, MeshKit far) = Kits(prop.s);
 					new TownGrammar(near).Build(prop);
 					new TownGrammar(far, true).Build(prop);
 				}
 
-				foreach (var fall in small.falls)
+				foreach (Props.Fall fall in small.falls)
 				{
-					var (near, far) = Kits(fall.points[0].x);
+					(MeshKit near, MeshKit far) = Kits(fall.points[0].x);
 					new TownGrammar(near).Build(fall);
 					new TownGrammar(far, true).Build(fall);
 				}
 			}
 
 			Lod ??= new ChunkLod(transform);
-			for (var c = 0; c < RingSpace.Chunks; c++)
+			for (int c = 0; c < RingSpace.Chunks; c++)
 			{
-				if (kits[c] == null || kits[c].Count == 0) continue;
-				var mesh = kits[c].ToMesh($"Town_{c:00}");
+				if (kits[c] == null || kits[c].Count == 0)
+				{
+					continue;
+				}
+				Mesh mesh = kits[c].ToMesh($"Town_{c:00}");
 				_meshes.Add(mesh);
-				var chunk = new GameObject($"Town_{c:00}") { hideFlags = HideFlags.DontSave | HideFlags.NotEditable, layer = gameObject.layer };
+				GameObject chunk = new GameObject($"Town_{c:00}") { hideFlags = HideFlags.DontSave | HideFlags.NotEditable, layer = gameObject.layer };
 				chunk.transform.SetParent(transform, false);
 				chunk.AddComponent<MeshFilter>().sharedMesh = mesh;
-				var renderer = chunk.AddComponent<MeshRenderer>();
+				MeshRenderer renderer = chunk.AddComponent<MeshRenderer>();
 				renderer.sharedMaterial = material;
 				chunk.AddComponent<MeshCollider>().sharedMesh = mesh;
 				MeshRenderer farRenderer = null;
 				if (farKits[c] != null && farKits[c].Count > 0)
 				{
-					var farMesh = farKits[c].ToMesh($"Town_{c:00}_Far");
+					Mesh farMesh = farKits[c].ToMesh($"Town_{c:00}_Far");
 					_meshes.Add(farMesh);
 					farRenderer = ChunkLod.MakeFar(chunk, farMesh, material);
 				}

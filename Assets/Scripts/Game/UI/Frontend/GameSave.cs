@@ -66,7 +66,7 @@ public static class GameSave
 	{
 		try
 		{
-			var data = JsonUtility.FromJson<SaveData>(File.ReadAllText(FilePath));
+			SaveData data = JsonUtility.FromJson<SaveData>(File.ReadAllText(FilePath));
 			if (data == null || data.bodies == null || data.bodies.Count == 0)
 			{
 				error = "The saved game is empty or damaged";
@@ -88,7 +88,7 @@ public static class GameSave
 		try
 		{
 			// Written beside the old save and swapped in, so a failed write never loses it
-			var temporary = FilePath + ".tmp";
+			string temporary = FilePath + ".tmp";
 			File.WriteAllText(temporary, JsonUtility.ToJson(data, true));
 			if (File.Exists(FilePath))
 			{
@@ -124,7 +124,7 @@ public static class GameSave
 	/// When and where a save was made, for the menus
 	public static string Describe(SaveData data)
 	{
-		var when = DateTime.TryParse(data.savedAt, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var time)
+		string when = DateTime.TryParse(data.savedAt, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime time)
 			? time.ToString("d MMM, HH:mm", CultureInfo.InvariantCulture)
 			: "";
 		return string.IsNullOrEmpty(data.place) ? when : $"{when}  -  {data.place}";
@@ -133,7 +133,7 @@ public static class GameSave
 	// =================================================================== capture
 	public static SaveData Capture(Ship ship, PlayerController player)
 	{
-		var data = new SaveData
+		SaveData data = new SaveData
 		{
 			savedAt = DateTime.Now.ToString("o", CultureInfo.InvariantCulture),
 			scene = SceneManager.GetActiveScene().name,
@@ -141,14 +141,14 @@ public static class GameSave
 			chartedBodies = PlayerPrefs.GetString(ChartsKey, "")
 		};
 
-		foreach (var body in NBodySimulation.Bodies)
+		foreach (CelestialBody body in NBodySimulation.Bodies)
 		{
 			if (!body)
 			{
 				continue;
 			}
 
-			var saved = new SavedBody
+			SavedBody saved = new SavedBody
 			{
 				name = body.bodyName,
 				position = Format(body.SimPosition),
@@ -156,7 +156,7 @@ public static class GameSave
 				rotation = body.Rigidbody.rotation
 			};
 
-			var turning = TurningComponent(body);
+			MonoBehaviour turning = TurningComponent(body);
 			if (turning != null && TryGetField(turning, "_angle", out double angle))
 			{
 				saved.turns = true;
@@ -171,14 +171,14 @@ public static class GameSave
 		data.hatchOpen = ship.HatchOpen;
 
 		// A parked ship is kinematic and reports no spin of its own: it turns with the ground
-		var rb = ship.Rigidbody;
-		var shipBody = ReferenceBody(rb.position);
-		var shipSpin = rb.isKinematic ? FrameSpin(shipBody) : rb.angularVelocity;
+		Rigidbody rb = ship.Rigidbody;
+		CelestialBody shipBody = ReferenceBody(rb.position);
+		Vector3 shipSpin = rb.isKinematic ? FrameSpin(shipBody) : rb.angularVelocity;
 		data.ship = CapturePose(shipBody, rb.position, rb.rotation, ship.Velocity, shipSpin);
 
 		if (!ship.IsPiloted && player && player.gameObject.activeInHierarchy)
 		{
-			var playerBody = ReferenceBody(player.Rigidbody.position);
+			CelestialBody playerBody = ReferenceBody(player.Rigidbody.position);
 			data.player = CapturePose(playerBody, player.Rigidbody.position, player.transform.rotation, player.Rigidbody.linearVelocity, Vector3.zero);
 			data.place = data.player.body;
 		}
@@ -193,7 +193,7 @@ public static class GameSave
 	/// The body something is on or near: a spinning habitat whose ring it's in, else the body with the nearest surface
 	private static CelestialBody ReferenceBody(Vector3 position)
 	{
-		var habitat = SpinHabitat.Containing(position, out _, out _);
+		SpinHabitat habitat = SpinHabitat.Containing(position, out _, out _);
 		return habitat ? habitat.Body : Ship.NearestSurface(position, out _);
 	}
 
@@ -204,8 +204,8 @@ public static class GameSave
 			return new SavedPose { body = "", position = position, rotation = rotation, velocity = velocity, angularVelocity = angularVelocity };
 		}
 
-		var frame = RotatingFrame.Of(body);
-		var inverse = Quaternion.Inverse(frame != null ? frame.PhysicsRotation : Quaternion.identity);
+		IRotatingFrame frame = RotatingFrame.Of(body);
+		Quaternion inverse = Quaternion.Inverse(frame != null ? frame.PhysicsRotation : Quaternion.identity);
 		return new SavedPose
 		{
 			body = body.bodyName,
@@ -225,12 +225,12 @@ public static class GameSave
 		StopWhatWasHappening(ship, player);
 
 		// ---- the bodies, matched by name (in order, should two share one)
-		var bodies = NBodySimulation.Bodies;
-		var used = new HashSet<CelestialBody>();
-		foreach (var saved in data.bodies)
+		CelestialBody[] bodies = NBodySimulation.Bodies;
+		HashSet<CelestialBody> used = new HashSet<CelestialBody>();
+		foreach (SavedBody saved in data.bodies)
 		{
 			CelestialBody body = null;
-			foreach (var candidate in bodies)
+			foreach (CelestialBody candidate in bodies)
 			{
 				if (candidate && candidate.bodyName == saved.name && !used.Contains(candidate))
 				{
@@ -246,19 +246,19 @@ public static class GameSave
 			}
 
 			used.Add(body);
-			var position = Parse(saved.position);
-			var velocity = Parse(saved.velocity);
+			Vector3d position = Parse(saved.position);
+			Vector3d velocity = Parse(saved.velocity);
 			body.Launch(position.ToVector3(), velocity.ToVector3());
 			// Launch goes through floats; put the simulation's own double-precision state back exactly
 			SetProperty(body, nameof(CelestialBody.SimPosition), position);
 			SetProperty(body, nameof(CelestialBody.SimVelocity), velocity);
 
-			var rotation = Valid(saved.rotation);
+			Quaternion rotation = Valid(saved.rotation);
 			body.transform.rotation = rotation;
 			body.Rigidbody.rotation = rotation;
 
-			var turning = TurningComponent(body);
-			if (turning != null && saved.turns && double.TryParse(saved.angle, NumberStyles.Float, CultureInfo.InvariantCulture, out var angle))
+			MonoBehaviour turning = TurningComponent(body);
+			if (turning != null && saved.turns && double.TryParse(saved.angle, NumberStyles.Float, CultureInfo.InvariantCulture, out double angle))
 			{
 				SetField(turning, "_angle", angle);
 				if (turning is SpinHabitat)
@@ -274,7 +274,7 @@ public static class GameSave
 		Physics.SyncTransforms();
 
 		// ---- the ship
-		RestorePose(data.ship, out var shipPosition, out var shipRotation, out var shipVelocity, out var shipSpin);
+		RestorePose(data.ship, out Vector3 shipPosition, out Quaternion shipRotation, out Vector3 shipVelocity, out Vector3 shipSpin);
 		ship.TeleportTo(shipPosition, shipVelocity, shipRotation);
 		ship.Rigidbody.angularVelocity = shipSpin;
 
@@ -297,7 +297,7 @@ public static class GameSave
 				ship.TogglePiloting();   // stands the astronaut up out of the seat; moved to the saved spot below
 			}
 
-			RestorePose(data.player, out var position, out var rotation, out var velocity, out _);
+			RestorePose(data.player, out Vector3 position, out Quaternion rotation, out Vector3 velocity, out _);
 			player.transform.SetPositionAndRotation(position, rotation);
 			player.Rigidbody.position = position;
 			player.Rigidbody.rotation = rotation;
@@ -317,7 +317,7 @@ public static class GameSave
 
 	private static void RestorePose(SavedPose pose, out Vector3 position, out Quaternion rotation, out Vector3 velocity, out Vector3 angularVelocity)
 	{
-		var body = FindBody(pose.body);
+		CelestialBody body = FindBody(pose.body);
 		if (!body)
 		{
 			position = pose.position;
@@ -327,8 +327,8 @@ public static class GameSave
 			return;
 		}
 
-		var frame = RotatingFrame.Of(body);
-		var turn = frame != null ? frame.PhysicsRotation : Quaternion.identity;
+		IRotatingFrame frame = RotatingFrame.Of(body);
+		Quaternion turn = frame != null ? frame.PhysicsRotation : Quaternion.identity;
 		position = body.Position + turn * pose.position;
 		rotation = turn * Valid(pose.rotation);
 		velocity = turn * pose.velocity + body.VelocityAt(position);
@@ -350,7 +350,7 @@ public static class GameSave
 
 		if (player && player.TryGetComponent(out GrapplingHook hook))
 		{
-			var release = typeof(GrapplingHook).GetMethod("Release", Members);
+			MethodInfo release = typeof(GrapplingHook).GetMethod("Release", Members);
 			if (release != null && release.GetParameters().Length == 0)
 			{
 				release.Invoke(hook, null);
@@ -366,7 +366,7 @@ public static class GameSave
 			return null;
 		}
 
-		foreach (var body in NBodySimulation.Bodies)
+		foreach (CelestialBody body in NBodySimulation.Bodies)
 		{
 			if (body && body.bodyName == name)
 			{
@@ -389,13 +389,13 @@ public static class GameSave
 
 	private static Vector3 FrameSpin(CelestialBody body)
 	{
-		var frame = RotatingFrame.Of(body);
+		IRotatingFrame frame = RotatingFrame.Of(body);
 		return frame != null ? frame.AngularVelocity : Vector3.zero;
 	}
 
 	private static Quaternion Valid(Quaternion q)
 	{
-		var length = q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w;
+		float length = q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w;
 		return length < 1e-6f ? Quaternion.identity : q.normalized;
 	}
 
@@ -409,15 +409,15 @@ public static class GameSave
 
 	private static Vector3d Parse(string text)
 	{
-		var parts = (text ?? "").Split(' ');
+		string[] parts = (text ?? "").Split(' ');
 		if (parts.Length != 3)
 		{
 			return new Vector3d();
 		}
 
-		double.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var x);
-		double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var y);
-		double.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out var z);
+		double.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out double x);
+		double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double y);
+		double.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out double z);
 		return new Vector3d(x, y, z);
 	}
 
@@ -425,7 +425,7 @@ public static class GameSave
 	// reached by reflection so the physics classes don't change for the save system. A missing member is reported.
 	private static bool TryGetField<T>(object target, string field, out T value)
 	{
-		var info = target.GetType().GetField(field, Members);
+		FieldInfo info = target.GetType().GetField(field, Members);
 		if (info != null && info.GetValue(target) is T v)
 		{
 			value = v;
@@ -439,7 +439,7 @@ public static class GameSave
 
 	private static void SetField(object target, string field, object value)
 	{
-		var info = target.GetType().GetField(field, Members);
+		FieldInfo info = target.GetType().GetField(field, Members);
 		if (info == null)
 		{
 			Debug.LogWarning($"GameSave: {target.GetType().Name}.{field} not found");
@@ -451,8 +451,8 @@ public static class GameSave
 
 	private static void SetProperty(object target, string property, object value)
 	{
-		var info = target.GetType().GetProperty(property, Members);
-		var setter = info != null ? info.GetSetMethod(true) : null;
+		PropertyInfo info = target.GetType().GetProperty(property, Members);
+		MethodInfo setter = info != null ? info.GetSetMethod(true) : null;
 		if (setter == null)
 		{
 			Debug.LogWarning($"GameSave: {target.GetType().Name}.{property} can't be set");

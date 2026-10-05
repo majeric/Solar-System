@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace GeometryNodes
@@ -32,7 +31,10 @@ namespace GeometryNodes
 				var set = ctx.IsConnected("Offset") || ctx.Vector("Offset") != Vector3.zero;
 				var offset = set ? ctx.Field("Offset").Vectors(fc) : MeshOps.Normals(g, Domain.Face);
 				var full = new Vector3[m.FaceCount];
-				for (var f = 0; f < full.Length; f++) full[f] = offset[f] * scale[f];
+				for (var f = 0; f < full.Length; f++)
+				{
+					full[f] = offset[f] * scale[f];
+				}
 				MeshOps.ExtrudeFaces(m, sel, full, ctx.SettingBool("Individual"), out var top, out var side);
 				var tag = "_" + (Data?.id ?? 0);
 				m.FaceAttrs.Set("_top" + tag, top);

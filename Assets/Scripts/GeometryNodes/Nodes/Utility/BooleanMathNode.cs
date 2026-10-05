@@ -1,5 +1,4 @@
 using System;
-using UnityEngine;
 
 namespace GeometryNodes
 {
@@ -28,7 +27,10 @@ namespace GeometryNodes
 				"Xor" => (x, y) => x ^ y,
 				_ => (x, y) => x && y,
 			};
-			if (a.IsConstant && b.IsConstant) ctx.Set("Result", f(a.Bool(), b.Bool()));
+			if (a.IsConstant && b.IsConstant)
+			{
+				ctx.Set("Result", f(a.Bool(), b.Bool()));
+			}
 			else
 			{
 				ctx.Set("Result", Field.Of(c =>
@@ -36,7 +38,10 @@ namespace GeometryNodes
 					var x = a.Bools(c);
 					var y = b.Bools(c);
 					var r = new bool[c.Count];
-					for (var i = 0; i < r.Length; i++) r[i] = f(x[i], y[i]);
+					for (var i = 0; i < r.Length; i++)
+					{
+						r[i] = f(x[i], y[i]);
+					}
 					return r;
 				}));
 			}

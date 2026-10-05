@@ -81,7 +81,11 @@ namespace GeometryNodes.Editor
 			Assert.AreEqual(1.5, ModellingVolume(m), 1e-4);
 			ModellingAssertClosed(m);
 			var bounds = new Bounds(m.Positions[0], Vector3.zero);
-			foreach (var p in m.Positions) bounds.Encapsulate(p);
+			foreach (var p in m.Positions)
+			{
+				bounds.Encapsulate(p);
+			}
+
 			Assert.AreEqual(0, (bounds.min - new Vector3(-0.5f, -0.5f, -0.5f)).magnitude, 1e-5f);
 			Assert.AreEqual(0, (bounds.max - new Vector3(1, 0.5f, 0.5f)).magnitude, 1e-5f);
 			for (var f = 0; f < m.FaceCount; f++)
@@ -104,7 +108,14 @@ namespace GeometryNodes.Editor
 				g => ModellingBox(g, new Vector3(2, 0.3f, 1), new Vector3(1, 0.15f, 0.5f), Color.white),
 				g => ModellingBox(g, new Vector3(2, 0.3f, 1), new Vector3(2.5f, 0.15f, 0.5f), Color.white));
 			var top = 0f;
-			for (var f = 0; f < m.FaceCount; f++) if (m.FaceNormal(f).y > 0.99f) top += m.FaceArea(f);
+			for (var f = 0; f < m.FaceCount; f++)
+			{
+				if (m.FaceNormal(f).y > 0.99f)
+				{
+					top += m.FaceArea(f);
+				}
+			}
+
 			Assert.AreEqual(3.5f, top, 1e-4f, "the top faces add up to the union's area, so none overlap");
 			Assert.AreEqual(3.5 * 0.3, ModellingVolume(m), 1e-4);
 			ModellingAssertClosed(m);
@@ -162,7 +173,10 @@ namespace GeometryNodes.Editor
 			Assert.AreEqual(0.5, ModellingVolume(m), 1e-4);
 			ModellingAssertClosed(m);
 			Assert.AreEqual(6, m.FaceCount);
-			foreach (var p in m.Positions) Assert.That(p.x, Is.InRange(-1e-4f, 0.5f + 1e-4f));
+			foreach (var p in m.Positions)
+			{
+				Assert.That(p.x, Is.InRange(-1e-4f, 0.5f + 1e-4f));
+			}
 		}
 
 		[Test]
@@ -195,10 +209,25 @@ namespace GeometryNodes.Editor
 			// Twelve edge prisms of w x w / 2 across, and eight corners each 5/6 of a w cube
 			Assert.AreEqual(8 - 12 * w * w + 16.0 / 3 * w * w * w, ModellingVolume(m), 1e-4);
 			ModellingAssertClosed(m);
-			foreach (var p in m.Positions) Assert.LessOrEqual(Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.y), Mathf.Abs(p.z)), 1 + 1e-5f);
-			foreach (var c in m.FaceAttrs.Get("color").Colors()) Assert.AreEqual(Color.red, c, "chamfer faces take a neighbour's colour");
+			foreach (var p in m.Positions)
+			{
+				Assert.LessOrEqual(Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.y), Mathf.Abs(p.z)), 1 + 1e-5f);
+			}
+
+			foreach (var c in m.FaceAttrs.Get("color").Colors())
+			{
+				Assert.AreEqual(Color.red, c, "chamfer faces take a neighbour's colour");
+			}
+
 			var triangles = 0;
-			for (var f = 0; f < m.FaceCount; f++) if (m.FaceSize[f] == 3) triangles++;
+			for (var f = 0; f < m.FaceCount; f++)
+			{
+				if (m.FaceSize[f] == 3)
+				{
+					triangles++;
+				}
+			}
+
 			Assert.AreEqual(8, triangles, "one corner triangle per cube corner");
 		}
 

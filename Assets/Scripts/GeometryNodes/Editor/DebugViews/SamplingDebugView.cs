@@ -32,7 +32,13 @@ namespace GeometryNodes.Editor
 			var count = Math.Min(c.Count, Math.Min(sources.Length, Math.Min(targets.Length, hits.Length)));
 			var step = Math.Max(1, count / MaxRays);
 			var hitCount = 0;
-			for (var i = 0; i < count; i++) if (hits[i]) hitCount++;
+			for (var i = 0; i < count; i++)
+			{
+				if (hits[i])
+				{
+					hitCount++;
+				}
+			}
 			for (var i = 0; i < count; i += step)
 			{
 				if (hits[i])

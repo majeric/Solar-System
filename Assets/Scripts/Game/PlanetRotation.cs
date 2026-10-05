@@ -40,13 +40,13 @@ public class PlanetRotation : MonoBehaviour, IRotatingFrame
 		_rb = GetComponent<Rigidbody>();
 
 		// The orbit's normal, from the body it orbits (the one pulling hardest on it)
-		var primary = Primary();
-		var normal = Vector3.up;
+		CelestialBody primary = Primary();
+		Vector3 normal = Vector3.up;
 		if (primary)
 		{
-			var r = transform.position - primary.transform.position;
-			var v = _body.initialVelocity - primary.initialVelocity;
-			var h = Vector3.Cross(r, v);
+			Vector3 r = transform.position - primary.transform.position;
+			Vector3 v = _body.initialVelocity - primary.initialVelocity;
+			Vector3 h = Vector3.Cross(r, v);
 			if (h.sqrMagnitude > 0)
 			{
 				normal = h.normalized;
@@ -65,7 +65,7 @@ public class PlanetRotation : MonoBehaviour, IRotatingFrame
 		}
 
 		// Tilt the axis away from the orbit's normal
-		var lean = Vector3.Cross(normal, Mathf.Abs(normal.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
+		Vector3 lean = Vector3.Cross(normal, Mathf.Abs(normal.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
 		lean = Quaternion.AngleAxis(tiltDirection, normal) * lean;
 		_axis = Quaternion.AngleAxis(tidallyLocked ? 0 : axialTilt, lean) * normal;
 
@@ -85,16 +85,19 @@ public class PlanetRotation : MonoBehaviour, IRotatingFrame
 		// The angle is accumulated in double precision and the orientation rebuilt from it each step, so it never
 		// drifts off the axis
 		_angle += _angularSpeed * Time.fixedDeltaTime;
-		var turn = Quaternion.AngleAxis((float)(_angle * Mathf.Rad2Deg % 360.0), _axis);
+		Quaternion turn = Quaternion.AngleAxis((float)(_angle * Mathf.Rad2Deg % 360.0), _axis);
 		_rb.MoveRotation(turn * _baseRotation);
 	}
 
 	/// On rails (TimeWarp): turns on by this much time at once, placed straight (no physics engine to move it)
 	public void AdvanceOnRails(double seconds)
 	{
-		if (_angularSpeed == 0) return;
+		if (_angularSpeed == 0)
+		{
+			return;
+		}
 		_angle += _angularSpeed * seconds;
-		var turn = Quaternion.AngleAxis((float)(_angle * Mathf.Rad2Deg % 360.0), _axis) * _baseRotation;
+		Quaternion turn = Quaternion.AngleAxis((float)(_angle * Mathf.Rad2Deg % 360.0), _axis) * _baseRotation;
 		_rb.rotation = turn;
 		transform.rotation = turn;
 	}
@@ -118,16 +121,16 @@ public class PlanetRotation : MonoBehaviour, IRotatingFrame
 	private CelestialBody Primary()
 	{
 		CelestialBody best = null;
-		var bestPull = 0f;
-		foreach (var other in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+		float bestPull = 0f;
+		foreach (CelestialBody other in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
 		{
 			if (other == _body)
 			{
 				continue;
 			}
 
-			var mass = other.surfaceGravity * other.radius * other.radius;
-			var pull = mass / (other.transform.position - transform.position).sqrMagnitude;
+			float mass = other.surfaceGravity * other.radius * other.radius;
+			float pull = mass / (other.transform.position - transform.position).sqrMagnitude;
 			if (pull > bestPull)
 			{
 				bestPull = pull;

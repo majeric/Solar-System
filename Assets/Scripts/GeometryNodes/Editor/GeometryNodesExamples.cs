@@ -10,7 +10,7 @@ namespace GeometryNodes.Editor
 {
 	/// Makes the example graph assets and a scene showing them (Assets/GeometryNodes/Examples). Re-running
 	/// overwrites the graphs with the code's version, so hand edits to them are lost: copy one to keep it.
-	public static partial class GeometryNodesExamples
+	public static class GeometryNodesExamples
 	{
 		public const string Folder = "Assets/GeometryNodes/Examples";
 		public const string ScenePath = Folder + "/GeometryNodesExamples.unity";
@@ -59,7 +59,11 @@ namespace GeometryNodes.Editor
 			get
 			{
 				var all = new List<(string name, Action<GraphBuilder> build)>(Package);
-				foreach (var e in Extra) all.Add((e.Name, e.Build));
+				foreach (var e in Extra)
+				{
+					all.Add((e.Name, e.Build));
+				}
+
 				return all.ToArray();
 			}
 		}
@@ -68,7 +72,11 @@ namespace GeometryNodes.Editor
 		public static void Create()
 		{
 			Directory.CreateDirectory(Folder);
-			foreach (var (name, build) in All) CreateGraph(name, build);
+			foreach (var (name, build) in All)
+			{
+				CreateGraph(name, build);
+			}
+
 			AssetDatabase.SaveAssets();
 			AssetDatabase.Refresh();
 			CreateScene();
@@ -105,7 +113,10 @@ namespace GeometryNodes.Editor
 			// Inner graphs (For Each Region, Repeat, Node Group bodies) from the last run are rebuilt too
 			foreach (var o in AssetDatabase.LoadAllAssetRepresentationsAtPath(path))
 			{
-				if (o is GeometryGraph old && old != graph) UnityEngine.Object.DestroyImmediate(old, true);
+				if (o is GeometryGraph old && old != graph)
+				{
+					UnityEngine.Object.DestroyImmediate(old, true);
+				}
 			}
 
 			graph.nodes.Clear();
@@ -135,7 +146,11 @@ namespace GeometryNodes.Editor
 			{
 				foreach (var d in n.defaults)
 				{
-					if (d.obj is not GeometryGraph inner || inner == owner || AssetDatabase.Contains(inner)) continue;
+					if (d.obj is not GeometryGraph inner || inner == owner || AssetDatabase.Contains(inner))
+					{
+						continue;
+					}
+
 					inner.hideFlags = HideFlags.None;
 					Layout(inner);
 					AssetDatabase.AddObjectToAsset(inner, owner);
@@ -150,15 +165,23 @@ namespace GeometryNodes.Editor
 		/// The old layout: a column per depth from the output, rows in node order
 		public static void LayoutByDepth(GeometryGraph graph)
 		{
-			var depth = new System.Collections.Generic.Dictionary<int, int>();
+			var depth = new Dictionary<int, int>();
 			int Depth(int id)
 			{
-				if (depth.TryGetValue(id, out var d)) return d;
+				if (depth.TryGetValue(id, out var d))
+				{
+					return d;
+				}
+
 				depth[id] = 0;
 				var best = 0;
 				foreach (var l in graph.links)
 				{
-					if (l.toNode != id) continue;
+					if (l.toNode != id)
+					{
+						continue;
+					}
+
 					best = Math.Max(best, Depth(l.fromNode) + 1);
 				}
 
@@ -167,7 +190,11 @@ namespace GeometryNodes.Editor
 
 			var output = graph.FindNode(GroupOutputNode.Path);
 			var maxDepth = 0;
-			foreach (var n in graph.nodes) maxDepth = Math.Max(maxDepth, Depth(n.id));
+			foreach (var n in graph.nodes)
+			{
+				maxDepth = Math.Max(maxDepth, Depth(n.id));
+			}
+
 			var rows = new int[maxDepth + 2];
 			foreach (var n in graph.nodes)
 			{
@@ -177,7 +204,10 @@ namespace GeometryNodes.Editor
 				rows[column]++;
 			}
 
-			if (output != null) output.position = new Vector2(0, 0);
+			if (output != null)
+			{
+				output.position = new Vector2(0, 0);
+			}
 		}
 
 		/// Each example stands in the middle of its own plot of Unity Terrain this size, four plots to a row
@@ -200,12 +230,23 @@ namespace GeometryNodes.Editor
 			var reuse = open.IsValid() && open.isLoaded;
 			var previous = SceneManager.GetActiveScene();
 			var scene = reuse ? open : EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-			if (reuse) foreach (var root in scene.GetRootGameObjects()) UnityEngine.Object.DestroyImmediate(root);
+			if (reuse)
+			{
+				foreach (var root in scene.GetRootGameObjects())
+				{
+					UnityEngine.Object.DestroyImmediate(root);
+				}
+			}
+
 			SceneManager.SetActiveScene(scene);
 
 			var slots = PlotSlots();
 			var rows = 1;
-			foreach (var slot in slots.Values) rows = Math.Max(rows, slot / 4 + 1);
+			foreach (var slot in slots.Values)
+			{
+				rows = Math.Max(rows, slot / 4 + 1);
+			}
+
 			var middle = new Vector3(0, 0, (rows - 1) * PlotSize / 2);
 			var environment = new GameObject("Environment").transform;
 			var sun = new GameObject("Sun").AddComponent<Light>();
@@ -224,7 +265,7 @@ namespace GeometryNodes.Editor
 
 			var layer = GrassLayer();
 			var plots = new GameObject("Plots").transform;
-			var renderers = new System.Collections.Generic.List<GeometryGraphRenderer>();
+			var renderers = new List<GeometryGraphRenderer>();
 			var all = All;
 			for (var i = 0; i < all.Length; i++)
 			{
@@ -232,7 +273,8 @@ namespace GeometryNodes.Editor
 				var plot = new GameObject("Plot - " + name).transform;
 				plot.SetParent(plots);
 				var at = slots[name];
-				plot.position = new Vector3((at % 4 - 1.5f) * PlotSize, 0, at / 4 * PlotSize);
+				int row = at / 4;
+				plot.position = new Vector3((at % 4 - 1.5f) * PlotSize, 0, row * PlotSize);
 				var terrain = PlotTerrain(name, layer);
 				terrain.transform.SetParent(plot, false);
 
@@ -255,16 +297,30 @@ namespace GeometryNodes.Editor
 
 			// Every plot's terrain is in place before any graph looks for the ground
 			Physics.SyncTransforms();
-			foreach (var r in renderers) r.Rebuild();
+			foreach (var r in renderers)
+			{
+				r.Rebuild();
+			}
 
-			if (!EditorSceneManager.SaveScene(scene, ScenePath)) Debug.LogError("Geometry Nodes examples: couldn't save " + ScenePath);
+			if (!EditorSceneManager.SaveScene(scene, ScenePath))
+			{
+				Debug.LogError("Geometry Nodes examples: couldn't save " + ScenePath);
+			}
+
 			if (reuse)
 			{
-				if (previous.IsValid() && previous.isLoaded && previous != scene) SceneManager.SetActiveScene(previous);
+				if (previous.IsValid() && previous.isLoaded && previous != scene)
+				{
+					SceneManager.SetActiveScene(previous);
+				}
 			}
 			else
 			{
-				if (previous.IsValid()) SceneManager.SetActiveScene(previous);
+				if (previous.IsValid())
+				{
+					SceneManager.SetActiveScene(previous);
+				}
+
 				EditorSceneManager.CloseScene(scene, true);
 			}
 		}
@@ -272,33 +328,48 @@ namespace GeometryNodes.Editor
 		/// Where each example's plot is: slot n is column n % 4, row n / 4. Kept in Plots.txt ("slot: name") so plots
 		/// never move once placed (Majeric: add a new plot, don't move the existing ones); an example new to the list
 		/// gets the slot after the last, wherever it sits in All.
-		public static System.Collections.Generic.Dictionary<string, int> PlotSlots()
+		public static Dictionary<string, int> PlotSlots()
 		{
 			var path = Folder + "/Plots.txt";
-			var slots = new System.Collections.Generic.Dictionary<string, int>();
+			var slots = new Dictionary<string, int>();
 			if (File.Exists(path))
 			{
 				foreach (var line in File.ReadAllLines(path))
 				{
 					var colon = line.IndexOf(':');
-					if (colon > 0 && int.TryParse(line.Substring(0, colon), out var slot)) slots[line.Substring(colon + 1).Trim()] = slot;
+					if (colon > 0 && int.TryParse(line.Substring(0, colon), out var slot))
+					{
+						slots[line.Substring(colon + 1).Trim()] = slot;
+					}
 				}
 			}
 
 			var next = 0;
-			foreach (var slot in slots.Values) next = Math.Max(next, slot + 1);
+			foreach (var slot in slots.Values)
+			{
+				next = Math.Max(next, slot + 1);
+			}
+
 			var changed = !File.Exists(path);
 			foreach (var (name, _) in All)
 			{
-				if (slots.ContainsKey(name)) continue;
+				if (slots.ContainsKey(name))
+				{
+					continue;
+				}
+
 				slots[name] = next++;
 				changed = true;
 			}
 
 			if (changed)
 			{
-				var lines = new System.Collections.Generic.List<string>();
-				foreach (var kv in slots) lines.Add(kv.Value + ": " + kv.Key);
+				var lines = new List<string>();
+				foreach (var kv in slots)
+				{
+					lines.Add(kv.Value + ": " + kv.Key);
+				}
+
 				lines.Sort((a, b) => int.Parse(a.Substring(0, a.IndexOf(':'))).CompareTo(int.Parse(b.Substring(0, b.IndexOf(':')))));
 				File.WriteAllLines(path, lines);
 			}
@@ -332,11 +403,13 @@ namespace GeometryNodes.Editor
 			data.size = new Vector3(PlotSize, PlotTerrainDepth, PlotSize);
 			var heights = new float[resolution, resolution];
 			for (var z = 0; z < resolution; z++)
-			for (var x = 0; x < resolution; x++)
+			{
+				for (var x = 0; x < resolution; x++)
 			{
 				var px = (x / (float)(resolution - 1) - 0.5f) * PlotSize;
 				var pz = (z / (float)(resolution - 1) - 0.5f) * PlotSize;
 				heights[z, x] = Mathf.Clamp01((PlotGround(name, px, pz) + PlotTerrainDepth / 2) / PlotTerrainDepth);
+			}
 			}
 
 			data.SetHeights(0, 0, heights);
@@ -355,10 +428,18 @@ namespace GeometryNodes.Editor
 			Directory.CreateDirectory(folder);
 			var path = folder + "/Grass.terrainlayer";
 			var layer = AssetDatabase.LoadAssetAtPath<TerrainLayer>(path);
-			if (layer != null) return layer;
+			if (layer != null)
+			{
+				return layer;
+			}
+
 			var texture = new Texture2D(4, 4, TextureFormat.RGBA32, false) { name = "Grass" };
 			var pixels = new Color[16];
-			for (var i = 0; i < pixels.Length; i++) pixels[i] = ExampleGraphs.Grass;
+			for (var i = 0; i < pixels.Length; i++)
+			{
+				pixels[i] = ExampleGraphs.Grass;
+			}
+
 			texture.SetPixels(pixels);
 			texture.Apply();
 			AssetDatabase.CreateAsset(texture, folder + "/Grass Texture.asset");
@@ -376,11 +457,19 @@ namespace GeometryNodes.Editor
 		public static Action SetApart(Scene scene, Vector3 offset)
 		{
 			var roots = scene.GetRootGameObjects();
-			foreach (var root in roots) root.transform.position += offset;
-			var others = new System.Collections.Generic.List<Light>();
+			foreach (var root in roots)
+			{
+				root.transform.position += offset;
+			}
+
+			var others = new List<Light>();
 			foreach (var light in UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
 			{
-				if (!light.enabled || light.gameObject.scene == scene) continue;
+				if (!light.enabled || light.gameObject.scene == scene)
+				{
+					continue;
+				}
+
 				light.enabled = false;
 				others.Add(light);
 			}
@@ -389,9 +478,21 @@ namespace GeometryNodes.Editor
 			return () =>
 			{
 				foreach (var light in others)
-					if (light != null) light.enabled = true;
+				{
+					if (light != null)
+					{
+						light.enabled = true;
+					}
+				}
+
 				foreach (var root in roots)
-					if (root != null) root.transform.position -= offset;
+				{
+					if (root != null)
+					{
+						root.transform.position -= offset;
+					}
+				}
+
 				Physics.SyncTransforms();
 			};
 		}
@@ -409,9 +510,19 @@ namespace GeometryNodes.Editor
 			{
 				foreach (var r in UnityEngine.Object.FindObjectsByType<GeometryGraphRenderer>(FindObjectsSortMode.None))
 				{
-					if (r.gameObject.scene != scene) continue;
+					if (r.gameObject.scene != scene)
+					{
+						continue;
+					}
+
 					foreach (var (example, parameter, value) in set)
-						if (r.name == example) r.SetParameter(parameter, value);
+					{
+						if (r.name == example)
+						{
+							r.SetParameter(parameter, value);
+						}
+					}
+
 					r.Rebuild();
 				}
 				var go = new GameObject("Render Camera");

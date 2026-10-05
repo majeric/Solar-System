@@ -80,13 +80,19 @@ namespace HumbleAbode
 			for (var t = 0; t < triangles.Length; t += 3)
 			{
 				var a = _vertices[triangles[t]];
-				if (Vector3.Dot(a.normalized, frame.Centre) < near) continue;
+				if (Vector3.Dot(a.normalized, frame.Centre) < near)
+				{
+					continue;
+				}
 				var pa = frame.ToMap(a.normalized);
 				var pb = frame.ToMap(_vertices[triangles[t + 1]].normalized);
 				var pc = frame.ToMap(_vertices[triangles[t + 2]].normalized);
 				var min = Vector2.Min(pa, Vector2.Min(pb, pc));
 				var max = Vector2.Max(pa, Vector2.Max(pb, pc));
-				if (max.x < area.xMin || min.x > area.xMax || max.y < area.yMin || min.y > area.yMax) continue;
+				if (max.x < area.xMin || min.x > area.xMax || max.y < area.yMin || min.y > area.yMax)
+				{
+					continue;
+				}
 				var index = _triangles.Count;
 				_triangles.Add(triangles[t]);
 				_triangles.Add(triangles[t + 1]);
@@ -96,7 +102,10 @@ namespace HumbleAbode
 					for (var j = Mathf.FloorToInt(min.y / Cell); j <= Mathf.FloorToInt(max.y / Cell); j++)
 					{
 						var key = Key(i, j);
-						if (!_cells.TryGetValue(key, out var list)) _cells[key] = list = new List<int>();
+						if (!_cells.TryGetValue(key, out var list))
+						{
+							_cells[key] = list = new List<int>();
+						}
 						list.Add(index);
 					}
 				}
@@ -112,7 +121,10 @@ namespace HumbleAbode
 			distance = 0;
 			normal = direction;
 			uv = Vector4.zero;
-			if (!_cells.TryGetValue(Key(Mathf.FloorToInt(p.x / Cell), Mathf.FloorToInt(p.y / Cell)), out var list)) return false;
+			if (!_cells.TryGetValue(Key(Mathf.FloorToInt(p.x / Cell), Mathf.FloorToInt(p.y / Cell)), out var list))
+			{
+				return false;
+			}
 			foreach (var index in list)
 			{
 				int ia = _triangles[index], ib = _triangles[index + 1], ic = _triangles[index + 2];
@@ -122,26 +134,47 @@ namespace HumbleAbode
 				var e2 = c - a;
 				var h = Vector3.Cross(direction, e2);
 				var det = Vector3.Dot(e1, h);
-				if (Mathf.Abs(det) < 1e-12f) continue;
+				if (Mathf.Abs(det) < 1e-12f)
+				{
+					continue;
+				}
 				var inv = 1 / det;
 				var s = -a;
 				var u = Vector3.Dot(s, h) * inv;
-				if (u < -1e-5f || u > 1 + 1e-5f) continue;
+				if (u < -1e-5f || u > 1 + 1e-5f)
+				{
+					continue;
+				}
 				var q = Vector3.Cross(s, e1);
 				var v = Vector3.Dot(direction, q) * inv;
-				if (v < -1e-5f || u + v > 1 + 1e-5f) continue;
+				if (v < -1e-5f || u + v > 1 + 1e-5f)
+				{
+					continue;
+				}
 				var t = Vector3.Dot(e2, q) * inv;
-				if (t <= 0) continue;
+				if (t <= 0)
+				{
+					continue;
+				}
 				var w = 1 - u - v;
 				distance = t;
-				if (_normals.Length > 0) normal = (_normals[ia] * w + _normals[ib] * u + _normals[ic] * v).normalized;
+				if (_normals.Length > 0)
+				{
+					normal = (_normals[ia] * w + _normals[ib] * u + _normals[ic] * v).normalized;
+				}
 				else
 				{
 					normal = Vector3.Cross(e1, e2).normalized;
-					if (Vector3.Dot(normal, direction) < 0) normal = -normal;
+					if (Vector3.Dot(normal, direction) < 0)
+					{
+						normal = -normal;
+					}
 				}
 
-				if (_uvs.Count > 0) uv = _uvs[ia] * w + _uvs[ib] * u + _uvs[ic] * v;
+				if (_uvs.Count > 0)
+				{
+					uv = _uvs[ia] * w + _uvs[ib] * u + _uvs[ic] * v;
+				}
 				return true;
 			}
 

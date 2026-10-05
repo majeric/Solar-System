@@ -32,10 +32,16 @@ namespace GeometryNodes
 				foreach (var part in token.Split(','))
 				{
 					var s = part.Trim();
-					if (s.Length > 0 && n < 3 && float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var f)) v[n++] = f;
+					if (s.Length > 0 && n < 3 && float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var f))
+					{
+						v[n++] = f;
+					}
 				}
 
-				if (n >= 2) m.AddPoint(new Vector3(v[0], v[1], n > 2 ? v[2] : 0));
+				if (n >= 2)
+				{
+					m.AddPoint(new Vector3(v[0], v[1], n > 2 ? v[2] : 0));
+				}
 			}
 
 			foreach (var token in (faces ?? "").Split(';', '\n'))
@@ -45,12 +51,21 @@ namespace GeometryNodes
 				foreach (var part in token.Split(' ', ',', '\t'))
 				{
 					var s = part.Trim();
-					if (s.Length == 0) continue;
-					if (!int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out var i) || i < 0 || i >= m.PointCount) valid = false;
+					if (s.Length == 0)
+					{
+						continue;
+					}
+					if (!int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out var i) || i < 0 || i >= m.PointCount)
+					{
+						valid = false;
+					}
 					corners.Add(i);
 				}
 
-				if (valid && corners.Count >= 3) m.AddFace(corners);
+				if (valid && corners.Count >= 3)
+				{
+					m.AddFace(corners);
+				}
 			}
 
 			return m;
@@ -60,9 +75,15 @@ namespace GeometryNodes
 		public static (string points, string faces) Format(IList<Vector3> points, IList<int[]> faces)
 		{
 			var p = new List<string>();
-			foreach (var v in points) p.Add(string.Format(CultureInfo.InvariantCulture, "{0},{1},{2}", v.x, v.y, v.z));
+			foreach (var v in points)
+			{
+				p.Add(string.Format(CultureInfo.InvariantCulture, "{0},{1},{2}", v.x, v.y, v.z));
+			}
 			var f = new List<string>();
-			foreach (var face in faces) f.Add(string.Join(" ", face));
+			foreach (var face in faces)
+			{
+				f.Add(string.Join(" ", face));
+			}
 			return (string.Join("; ", p), string.Join("; ", f));
 		}
 	}

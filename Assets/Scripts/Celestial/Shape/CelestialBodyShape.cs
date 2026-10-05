@@ -2,6 +2,9 @@
 
 public abstract class CelestialBodyShape : ScriptableObject
 {
+	private static readonly int NumVerticesId = Shader.PropertyToID("numVertices");
+	private static readonly int VerticesId = Shader.PropertyToID("vertices");
+
 	public bool randomize;
 	public int seed;
 	public ComputeShader heightMapCompute;
@@ -19,15 +22,15 @@ public abstract class CelestialBodyShape : ScriptableObject
 		//Debug.Log (System.Environment.StackTrace);
 		// Set data
 		SetShapeData();
-		heightMapCompute.SetInt("numVertices", vertexBuffer.count);
-		heightMapCompute.SetBuffer(0, "vertices", vertexBuffer);
+		heightMapCompute.SetInt(NumVerticesId, vertexBuffer.count);
+		heightMapCompute.SetBuffer(0, VerticesId, vertexBuffer);
 		ComputeHelper.CreateAndSetBuffer<float>(ref heightBuffer, vertexBuffer.count, heightMapCompute, "heights");
 
 		// Run
 		ComputeHelper.Run(heightMapCompute, vertexBuffer.count);
 
 		// Get heights
-		var heights = new float[vertexBuffer.count];
+		float[] heights = new float[vertexBuffer.count];
 		heightBuffer.GetData(heights);
 		return heights;
 	}

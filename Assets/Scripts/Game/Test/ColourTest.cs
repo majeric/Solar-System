@@ -28,15 +28,15 @@ public class ColourTest : MonoBehaviour
 			materials = new Material[renderers.Length];
 		}
 
-		var random = new PRNG(seed);
-		for (var i = 0; i < renderers.Length; i++)
+		PRNG random = new PRNG(seed);
+		for (int i = 0; i < renderers.Length; i++)
 		{
 			if (materials[i] == null)
 			{
 				materials[i] = new Material(Shader.Find("Unlit/Color"));
 			}
 
-			var col = ColourHelper.Random(random, saturationMinMax.x, saturationMinMax.y, valueMinMax.x, valueMinMax.y);
+			Color col = ColourHelper.Random(random, saturationMinMax.x, saturationMinMax.y, valueMinMax.x, valueMinMax.y);
 			materials[i].color = col;
 			renderers[i].sharedMaterial = materials[i];
 		}

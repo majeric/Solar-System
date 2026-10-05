@@ -55,7 +55,7 @@ namespace GeometryNodes.Editor
 				Assert.AreEqual(o.Triangles, o.Meshes.Concat(o.Parts.SelectMany(p => p.Meshes)).Sum(p => p.Mesh.triangles.Length / 3), "every triangle counted once");
 
 				// Built: GN > Hull > (Plain surfaces, Glass); GN > Fins > Plain surfaces; the cone at the root
-				o.Build(parent.transform, new Material[] { null, glassMaterial }, colliders: false);
+				o.Build(parent.transform, new[] { null, glassMaterial }, colliders: false);
 				var builtHull = parent.transform.Find("Hull");
 				Assert.IsNotNull(builtHull, "the hull's part");
 				CollectionAssert.AreEquivalent(new[] { "Plain surfaces", "Glass" }, builtHull.Cast<Transform>().Select(t => t.name).ToArray());
@@ -71,7 +71,10 @@ namespace GeometryNodes.Editor
 			{
 				Object.DestroyImmediate(parent);
 				Object.DestroyImmediate(glassMaterial);
-				foreach (var g in graphs) GeometryGraph.Free(g);
+				foreach (var g in graphs)
+				{
+					GeometryGraph.Free(g);
+				}
 			}
 		}
 
@@ -118,7 +121,7 @@ namespace GeometryNodes.Editor
 			var parent = new GameObject("Baked parts");
 			try
 			{
-				b.Parameter("Open", ValueKind.Float, 0f, 0, 1, hasRange: true);
+				b.Parameter("Open", ValueKind.Float, 0f, hasRange: true);
 				b.Graph.Input("Open").live = true;
 				var slide = b.Node("Utility/Combine XYZ").FromInput("Open", "X");
 				var slid = b.Node("Geometry/Transform").From(b.Node("Group/Node Group").Set("Graph", door), "Geometry", "Geometry").From(slide, "Vector", "Translation");

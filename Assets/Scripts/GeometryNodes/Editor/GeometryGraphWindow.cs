@@ -10,7 +10,7 @@ using UnityEngine.UIElements;
 
 namespace GeometryNodes.Editor
 {
-	/// The graph editor: double-click a Geometry Graph asset. Nodes come from the registry (right-click > Create Node
+	/// The graph editor: double-click a Geometry Graph asset. Nodes come from the registry (right-click &gt; Create Node
 	/// for the search), links are made by dragging ports, unconnected inputs are edited on the node, and every
 	/// change re-evaluates the graph (the status bar) and tells the scene's renderers to rebuild.
 	public class GeometryGraphWindow : EditorWindow
@@ -31,8 +31,12 @@ namespace GeometryNodes.Editor
 		[OnOpenAsset]
 		public static bool OnOpen(int instanceId, int line)
 		{
-			var graph = EditorUtility.InstanceIDToObject(instanceId) as GeometryGraph;
-			if (graph == null) return false;
+			var graph = EditorUtility.EntityIdToObject(instanceId) as GeometryGraph;
+			if (graph == null)
+			{
+				return false;
+			}
+
 			Open(graph);
 			return true;
 		}
@@ -52,7 +56,10 @@ namespace GeometryNodes.Editor
 		{
 			Undo.undoRedoPerformed += OnUndo;
 			// (after a recompile: the same graph, and the same way back)
-			if (_graph != null) LoadKeepingTrail(_graph);
+			if (_graph != null)
+			{
+				LoadKeepingTrail(_graph);
+			}
 		}
 
 		private void OnDisable()
@@ -64,7 +71,11 @@ namespace GeometryNodes.Editor
 
 		private void OnUndo()
 		{
-			if (_graph == null) return;
+			if (_graph == null)
+			{
+				return;
+			}
+
 			_view?.Reload();
 			_graph.NotifyChanged();
 			Evaluate();
@@ -88,7 +99,11 @@ namespace GeometryNodes.Editor
 			toolbar.Add(new ToolbarButton(() => _view?.FrameAll()) { text = "Frame all" });
 			toolbar.Add(new ToolbarButton(() => _view?.LayoutNodes()) { text = "Layout", tooltip = "Lay the nodes out cleanly: columns left to right, fewer crossing links, no overlaps (the selected nodes only, if two or more are selected)" });
 			// Bakes every prefab and open-scene object that uses this graph
-			toolbar.Add(new ToolbarButton(() => { if (_graph) Debug.Log($"Geometry Nodes: baked {GeometryBaking.BakeGraph(_graph)} renderers using {_graph.name}"); }) { text = "Bake", tooltip = "Bake every prefab and open-scene object that uses this graph" });
+			toolbar.Add(new ToolbarButton(() => { if (_graph)
+				{
+					Debug.Log($"Geometry Nodes: baked {GeometryBaking.BakeGraph(_graph)} renderers using {_graph.name}");
+				}
+			}) { text = "Bake", tooltip = "Bake every prefab and open-scene object that uses this graph" });
 			toolbar.Add(new ToolbarSpacer { flex = true });
 			// How far an evaluation has got; click to cancel it
 			_progress = new ProgressBar { lowValue = 0, highValue = 1, style = { width = 260, display = DisplayStyle.None }, tooltip = "Evaluating on a worker: click to cancel" };
@@ -105,7 +120,11 @@ namespace GeometryNodes.Editor
 			_side = new IMGUIContainer(SideGUI) { style = { width = 300, borderLeftWidth = 1, borderLeftColor = new Color(0, 0, 0, 0.5f), paddingLeft = 6, paddingRight = 6 } };
 			body.Add(_side);
 			rootVisualElement.Add(body);
-			if (_graph != null) _view.Load(_graph);
+			if (_graph != null)
+			{
+				_view.Load(_graph);
+			}
+
 			ShowTrail();
 		}
 
@@ -121,7 +140,11 @@ namespace GeometryNodes.Editor
 		/// Opens the graph inside a group node (Node Group, For Each Region, Repeat), remembering this one to come back to
 		public void OpenInner(GeometryGraph inner, string label)
 		{
-			if (inner == null || inner == _graph || _graph == null) return;
+			if (inner == null || inner == _graph || _graph == null)
+			{
+				return;
+			}
+
 			_trail.Add(_graph);
 			_trailLabels.Add(label);
 			LoadKeepingTrail(inner);
@@ -130,7 +153,11 @@ namespace GeometryNodes.Editor
 		/// Back to the graph the current one was opened from
 		public void Back()
 		{
-			if (_trail.Count == 0) return;
+			if (_trail.Count == 0)
+			{
+				return;
+			}
+
 			var previous = _trail[^1];
 			_trail.RemoveAt(_trail.Count - 1);
 			_trailLabels.RemoveAt(_trailLabels.Count - 1);
@@ -140,7 +167,11 @@ namespace GeometryNodes.Editor
 		/// Back up the trail to the graph at this place in it (0: the outermost)
 		private void BackTo(int index)
 		{
-			if (index < 0 || index >= _trail.Count) return;
+			if (index < 0 || index >= _trail.Count)
+			{
+				return;
+			}
+
 			var graph = _trail[index];
 			_trail.RemoveRange(index, _trail.Count - index);
 			_trailLabels.RemoveRange(index, _trailLabels.Count - index);
@@ -165,10 +196,22 @@ namespace GeometryNodes.Editor
 		/// The trail in the toolbar: each graph on the way here a button back to it, then the current one
 		private void ShowTrail()
 		{
-			if (_back != null) _back.SetEnabled(_trail.Count > 0);
-			if (_crumbs == null) return;
+			if (_back != null)
+			{
+				_back.SetEnabled(_trail.Count > 0);
+			}
+
+			if (_crumbs == null)
+			{
+				return;
+			}
+
 			_crumbs.Clear();
-			if (_trail.Count == 0) return;
+			if (_trail.Count == 0)
+			{
+				return;
+			}
+
 			for (var i = 0; i < _trail.Count; i++)
 			{
 				var at = i;
@@ -193,19 +236,33 @@ namespace GeometryNodes.Editor
 			_trail.RemoveAll(g => g == null);
 			// Each graph keeps its own pan and zoom: switching kept the last graph's, and a group's view, far to one side,
 			// left the outer graph's nodes off screen, the canvas looking empty (Majeric, 2026-10-04)
-			if (_view != null && _graph != null && graph != _graph) _views[_graph] = (_view.viewTransform.position, _view.viewTransform.scale);
+			if (_view != null && _graph != null && graph != _graph)
+			{
+				_views[_graph] = (_view.viewTransform.position, _view.viewTransform.scale);
+			}
+
 			var switched = graph != _graph;
 			_graph = graph;
 			ShowTrail();
 			titleContent = new GUIContent(graph ? graph.name : "Geometry Nodes");
 			_field?.SetValueWithoutNotify(graph);
-			if (_view == null) return;
+			if (_view == null)
+			{
+				return;
+			}
+
 			_view.Load(graph);
 			if (switched && graph != null)
 			{
-				if (_views.TryGetValue(graph, out var seen)) _view.UpdateViewTransform(seen.position, seen.scale);
+				if (_views.TryGetValue(graph, out var seen))
+				{
+					_view.UpdateViewTransform(seen.position, seen.scale);
+				}
 				// First time here: all of it in view, once the nodes have been laid out (their sizes are known then)
-				else _view.schedule.Execute(() => _view.FrameAll()).ExecuteLater(50);
+				else
+				{
+					_view.schedule.Execute(() => _view.FrameAll()).ExecuteLater(50);
+				}
 			}
 
 			Evaluate();
@@ -217,16 +274,27 @@ namespace GeometryNodes.Editor
 		/// Records an undo step, saves, reloads what needs it and re-evaluates: every edit goes through here
 		public void Changed(string what, bool structural)
 		{
-			if (_graph == null) return;
+			if (_graph == null)
+			{
+				return;
+			}
+
 			EditorUtility.SetDirty(_graph);
-			if (structural) _view.schedule.Execute(() => _view.Reload());
+			if (structural)
+			{
+				_view.schedule.Execute(() => _view.Reload());
+			}
+
 			_graph.NotifyChanged();
 			Evaluate();
 		}
 
 		public void RecordUndo(string what)
 		{
-			if (_graph != null) Undo.RecordObject(_graph, what);
+			if (_graph != null)
+			{
+				Undo.RecordObject(_graph, what);
+			}
 		}
 
 		/// Evaluates the graph with its defaults on a worker (a newer edit cancels the one in flight), then shows the
@@ -237,7 +305,11 @@ namespace GeometryNodes.Editor
 			_job = null;
 			if (_graph == null)
 			{
-				if (_status != null) _status.text = "";
+				if (_status != null)
+				{
+					_status.text = "";
+				}
+
 				return;
 			}
 
@@ -250,16 +322,27 @@ namespace GeometryNodes.Editor
 			}
 			catch (Exception e)
 			{
-				if (_status != null) _status.text = "Failed: " + e.Message;
+				if (_status != null)
+				{
+					_status.text = "Failed: " + e.Message;
+				}
 			}
 		}
 
 		private void Evaluated(GraphJob job)
 		{
-			if (job != _job) return;
+			if (job != _job)
+			{
+				return;
+			}
+
 			_job = null;
 			ShowProgress();
-			if (_status == null || _view == null) return;
+			if (_status == null || _view == null)
+			{
+				return;
+			}
+
 			if (job.Failure != null || job.Result == null)
 			{
 				_status.text = "Failed: " + job.Failure?.Message;
@@ -276,10 +359,18 @@ namespace GeometryNodes.Editor
 
 		private void ShowProgress()
 		{
-			if (_progress == null) return;
+			if (_progress == null)
+			{
+				return;
+			}
+
 			var job = _job;
 			_progress.style.display = job != null ? DisplayStyle.Flex : DisplayStyle.None;
-			if (job == null) return;
+			if (job == null)
+			{
+				return;
+			}
+
 			_progress.value = job.Progress.Fraction;
 			_progress.title = job.Progress.ToString();
 		}
@@ -298,7 +389,11 @@ namespace GeometryNodes.Editor
 
 			_scroll = GUILayout.BeginScrollView(_scroll);
 			// Set by a Set Context above wherever this graph is run (Get Context's Default otherwise)
-			if (!string.IsNullOrEmpty(_reads)) EditorGUILayout.HelpBox(_reads, MessageType.None);
+			if (!string.IsNullOrEmpty(_reads))
+			{
+				EditorGUILayout.HelpBox(_reads, MessageType.None);
+			}
+
 			GUILayout.Label("Inputs (exposed parameters)", EditorStyles.boldLabel);
 			ParameterList(_graph.inputs, true);
 			GUILayout.Space(8);
@@ -347,7 +442,11 @@ namespace GeometryNodes.Editor
 					RecordUndo("Remove parameter");
 					list.RemoveAt(i);
 					var inputNode = _graph.FindNode(inputs ? GroupInputNode.Path : GroupOutputNode.Path);
-					if (inputNode != null) _graph.links.RemoveAll(l => inputs ? l.fromNode == inputNode.id && l.fromPort == p.name : l.toNode == inputNode.id && l.toPort == p.name);
+					if (inputNode != null)
+					{
+						_graph.links.RemoveAll(l => inputs ? l.fromNode == inputNode.id && l.fromPort == p.name : l.toNode == inputNode.id && l.toPort == p.name);
+					}
+
 					Changed("Remove parameter", true);
 					EditorGUILayout.EndHorizontal();
 					EditorGUILayout.EndVertical();
@@ -406,22 +505,48 @@ namespace GeometryNodes.Editor
 			{
 				RecordUndo("Add parameter");
 				var n = 1;
-				while (list.Exists(q => q.name == "Parameter " + n)) n++;
-				if (inputs) _graph.AddInput("Parameter " + n, ValueKind.Float, 1f);
-				else _graph.AddOutput("Parameter " + n, ValueKind.Float);
+				while (list.Exists(q => q.name == "Parameter " + n))
+				{
+					n++;
+				}
+
+				if (inputs)
+				{
+					_graph.AddInput("Parameter " + n, ValueKind.Float, 1f);
+				}
+				else
+				{
+					_graph.AddOutput("Parameter " + n, ValueKind.Float);
+				}
+
 				Changed("Add parameter", true);
 			}
 		}
 
 		private void RenameLinks(string oldName, string newName, bool inputs)
 		{
-			if (oldName == newName) return;
+			if (oldName == newName)
+			{
+				return;
+			}
+
 			var node = _graph.FindNode(inputs ? GroupInputNode.Path : GroupOutputNode.Path);
-			if (node == null) return;
+			if (node == null)
+			{
+				return;
+			}
+
 			foreach (var l in _graph.links)
 			{
-				if (inputs && l.fromNode == node.id && l.fromPort == oldName) l.fromPort = newName;
-				if (!inputs && l.toNode == node.id && l.toPort == oldName) l.toPort = newName;
+				if (inputs && l.fromNode == node.id && l.fromPort == oldName)
+				{
+					l.fromPort = newName;
+				}
+
+				if (!inputs && l.toNode == node.id && l.toPort == oldName)
+				{
+					l.toPort = newName;
+				}
 			}
 		}
 
@@ -483,7 +608,11 @@ namespace GeometryNodes.Editor
 			// Double-clicking a wire puts a Reroute dot on it there
 			RegisterCallback<MouseDownEvent>(e =>
 			{
-				if (e.clickCount != 2 || e.button != 0 || _graph == null) return;
+				if (e.clickCount != 2 || e.button != 0 || _graph == null)
+				{
+					return;
+				}
+
 				var target = e.target as VisualElement;
 				// On a group node's title: open the graph inside it
 				var nodeView = target as GeometryNodeView ?? target?.GetFirstAncestorOfType<GeometryNodeView>();
@@ -495,18 +624,34 @@ namespace GeometryNodes.Editor
 				}
 
 				var link = LinkOf(target as Edge ?? target?.GetFirstAncestorOfType<Edge>());
-				if (link == null) return;
+				if (link == null)
+				{
+					return;
+				}
+
 				var node = GeometryGraphInsertion.InsertReroute(_graph, link, contentViewContainer.WorldToLocal(e.mousePosition) - new Vector2(12, 12));
-				if (node == null) return;
+				if (node == null)
+				{
+					return;
+				}
+
 				Reload();
 				ClearSelection();
-				if (_nodes.TryGetValue(node.id, out var view)) AddToSelection(view);
+				if (_nodes.TryGetValue(node.id, out var view))
+				{
+					AddToSelection(view);
+				}
+
 				_window.Changed("Insert reroute", false);
 				e.StopPropagation();
 			}, TrickleDown.TrickleDown);
 			RegisterCallback<KeyDownEvent>(e =>
 			{
-				if (e.keyCode != KeyCode.G || !e.ctrlKey) return;
+				if (e.keyCode != KeyCode.G || !e.ctrlKey)
+				{
+					return;
+				}
+
 				MakeGroupFromSelection(GUIUtility.GUIToScreenPoint(e.originalMousePosition), null);
 				e.StopPropagation();
 			});
@@ -527,10 +672,22 @@ namespace GeometryNodes.Editor
 		/// Adds a Group Input and a Group Output to a graph that lacks them (true if it changed)
 		public static bool EnsureGroupNodes(GeometryGraph graph)
 		{
-			if (graph == null || graph.FindNode(GroupInputNode.Path) != null && graph.FindNode(GroupOutputNode.Path) != null) return false;
+			if (graph == null || graph.FindNode(GroupInputNode.Path) != null && graph.FindNode(GroupOutputNode.Path) != null)
+			{
+				return false;
+			}
+
 			Undo.RecordObject(graph, "Add Group Input and Output");
-			if (graph.FindNode(GroupInputNode.Path) == null) graph.AddNode(GroupInputNode.Path, new Vector2(-400, 0));
-			if (graph.FindNode(GroupOutputNode.Path) == null) graph.AddNode(GroupOutputNode.Path, new Vector2(400, 0));
+			if (graph.FindNode(GroupInputNode.Path) == null)
+			{
+				graph.AddNode(GroupInputNode.Path, new Vector2(-400, 0));
+			}
+
+			if (graph.FindNode(GroupOutputNode.Path) == null)
+			{
+				graph.AddNode(GroupOutputNode.Path, new Vector2(400, 0));
+			}
+
 			EditorUtility.SetDirty(graph);
 			return true;
 		}
@@ -552,10 +709,18 @@ namespace GeometryNodes.Editor
 
 				foreach (var link in _graph.links)
 				{
-					if (!_nodes.TryGetValue(link.fromNode, out var from) || !_nodes.TryGetValue(link.toNode, out var to)) continue;
+					if (!_nodes.TryGetValue(link.fromNode, out var from) || !_nodes.TryGetValue(link.toNode, out var to))
+					{
+						continue;
+					}
+
 					var a = from.OutputPort(link.fromPort);
 					var b = to.InputPort(link.toPort);
-					if (a == null || b == null) continue;
+					if (a == null || b == null)
+					{
+						continue;
+					}
+
 					var edge = a.ConnectTo(b);
 					AddElement(edge);
 					to.OnConnected(link.toPort, true);
@@ -568,22 +733,40 @@ namespace GeometryNodes.Editor
 
 		private void PasteNodes(string operation, string data)
 		{
-			if (_graph == null || !GeometryGraphClipboard.CanPaste(data)) return;
+			if (_graph == null || !GeometryGraphClipboard.CanPaste(data))
+			{
+				return;
+			}
+
 			_pasteCount = data == _lastPaste ? _pasteCount + 1 : 1;
 			_lastPaste = data;
 			var added = GeometryGraphClipboard.Paste(_graph, data, new Vector2(30, 30) * _pasteCount, operation);
 			Reload();
 			ClearSelection();
-			foreach (var id in added) if (_nodes.TryGetValue(id, out var node)) AddToSelection(node);
+			foreach (var id in added)
+			{
+				if (_nodes.TryGetValue(id, out var node))
+				{
+					AddToSelection(node);
+				}
+			}
+
 			_window.Changed(operation, false);
 		}
 
 		public void ShowErrors(List<NodeError> errors)
 		{
-			foreach (var v in _nodes.Values) v.SetError(null);
+			foreach (var v in _nodes.Values)
+			{
+				v.SetError(null);
+			}
+
 			foreach (var e in errors)
 			{
-				if (_nodes.TryGetValue(e.NodeId, out var v)) v.SetError(e.Message);
+				if (_nodes.TryGetValue(e.NodeId, out var v))
+				{
+					v.SetError(e.Message);
+				}
 			}
 		}
 
@@ -594,19 +777,32 @@ namespace GeometryNodes.Editor
 			var screenPosition = evt.mousePosition + _window.position.position;
 			var clicked = element as GeometryNodeView ?? element?.GetFirstAncestorOfType<GeometryNodeView>();
 			if (GroupableSelection(clicked).Count > 0)
+			{
 				evt.menu.AppendAction("Make Group...", _ => MakeGroupFromSelection(screenPosition, clicked));
+			}
+
 			if (clicked?.Data.type == NodeGroupNode.Path && clicked.Data.GetDefault("Graph")?.obj is GeometryGraph group)
 			{
 				if (GeometryGraphGrouping.IsLocal(_graph, group))
+				{
 					evt.menu.AppendAction("Share with Project", _ =>
 					{
 						var path = GeometryGraphGrouping.Share(_graph, group);
-						if (path != null) Debug.Log($"Shared group '{group.name}' as {path}");
+						if (path != null)
+						{
+							Debug.Log($"Shared group '{group.name}' as {path}");
+						}
 					});
+				}
+
 				evt.menu.AppendAction("Open Group", _ => GeometryGraphWindow.Open(group));
 			}
 			var link = LinkOf(element as Edge ?? element?.GetFirstAncestorOfType<Edge>());
-			if (link == null) return;
+			if (link == null)
+			{
+				return;
+			}
+
 			var graphPosition = contentViewContainer.WorldToLocal(evt.mousePosition);
 			evt.menu.AppendAction("Insert Node...", _ =>
 			{
@@ -619,16 +815,24 @@ namespace GeometryNodes.Editor
 		/// The graph's link an edge on the canvas draws, or null
 		private LinkData LinkOf(Edge edge)
 		{
-			if (edge?.output?.node is not GeometryNodeView from || edge.input?.node is not GeometryNodeView to) return null;
+			if (edge?.output?.node is not GeometryNodeView from || edge.input?.node is not GeometryNodeView to)
+			{
+				return null;
+			}
+
 			return _graph?.links.Find(l => l.fromNode == from.Data.id && l.fromPort == edge.output.portName
-				&& l.toNode == to.Data.id && l.toPort == edge.input.portName);
+			                                                          && l.toNode == to.Data.id && l.toPort == edge.input.portName);
 		}
 
 		/// The selected nodes (plus the right-clicked one) that can go into a group
 		private List<int> GroupableSelection(GeometryNodeView clicked)
 		{
 			var ids = selection.OfType<GeometryNodeView>().Select(n => n.Data.id).ToList();
-			if (clicked != null && !ids.Contains(clicked.Data.id)) ids.Add(clicked.Data.id);
+			if (clicked != null && !ids.Contains(clicked.Data.id))
+			{
+				ids.Add(clicked.Data.id);
+			}
+
 			return GeometryGraphGrouping.Groupable(_graph, ids);
 		}
 
@@ -636,14 +840,26 @@ namespace GeometryNodes.Editor
 		public void MakeGroupFromSelection(Vector2 screenPosition, GeometryNodeView clicked)
 		{
 			var ids = GroupableSelection(clicked);
-			if (ids.Count == 0) return;
+			if (ids.Count == 0)
+			{
+				return;
+			}
+
 			NamePromptWindow.Show("Make Group", "Name", "Group", screenPosition, name =>
 			{
 				var node = GeometryGraphGrouping.MakeGroupAsset(_graph, ids, name);
-				if (node == null) return;
+				if (node == null)
+				{
+					return;
+				}
+
 				Reload();
 				ClearSelection();
-				if (_nodes.TryGetValue(node.id, out var view)) AddToSelection(view);
+				if (_nodes.TryGetValue(node.id, out var view))
+				{
+					AddToSelection(view);
+				}
+
 				_window.Changed("Make group", false);
 			});
 		}
@@ -651,7 +867,11 @@ namespace GeometryNodes.Editor
 		/// A Node Group node for a saved group, from the menu's Custom section
 		public void AddGroupNodeAt(GeometryGraph group, Vector2 screenPosition)
 		{
-			if (_graph == null || group == null || group == _graph) return;
+			if (_graph == null || group == null || group == _graph)
+			{
+				return;
+			}
+
 			_window.RecordUndo("Add node");
 			var node = _graph.AddNode(NodeGroupNode.Path, GraphPosition(screenPosition));
 			node.EnsureDefault("Graph", ValueKind.Object, group);
@@ -666,7 +886,11 @@ namespace GeometryNodes.Editor
 		public void InsertNode(string type, LinkData edge, Vector2 position)
 		{
 			var node = GeometryGraphInsertion.Insert(_graph, edge, type, position);
-			if (node == null) return;
+			if (node == null)
+			{
+				return;
+			}
+
 			Reload();
 			ClearSelection();
 			AddToSelection(_nodes[node.id]);
@@ -679,9 +903,17 @@ namespace GeometryNodes.Editor
 			var startKind = ((PortDef)start.userData).Kind;
 			ports.ForEach(p =>
 			{
-				if (p == start || p.node == start.node || p.direction == start.direction) return;
+				if (p == start || p.node == start.node || p.direction == start.direction)
+				{
+					return;
+				}
+
 				var kind = ((PortDef)p.userData).Kind;
-				if (!GeometryGraphInsertion.Compatible(startKind, kind) && !UnwiredReroute(p) && !UnwiredReroute(start)) return;
+				if (!GeometryGraphInsertion.Compatible(startKind, kind) && !UnwiredReroute(p) && !UnwiredReroute(start))
+				{
+					return;
+				}
+
 				result.Add(p);
 			});
 			return result;
@@ -689,7 +921,11 @@ namespace GeometryNodes.Editor
 
 		private GraphViewChange OnChanged(GraphViewChange change)
 		{
-			if (_graph == null || _loading) return change;
+			if (_graph == null || _loading)
+			{
+				return change;
+			}
+
 			var structural = false;
 			if (change.elementsToRemove != null)
 			{
@@ -713,7 +949,11 @@ namespace GeometryNodes.Editor
 					}
 					else if (e is GeometryNodeView node)
 					{
-						if (node.Data.type == GroupInputNode.Path || node.Data.type == GroupOutputNode.Path) continue;
+						if (node.Data.type == GroupInputNode.Path || node.Data.type == GroupOutputNode.Path)
+						{
+							continue;
+						}
+
 						_graph.RemoveNode(node.Data.id);
 						structural = true;
 					}
@@ -729,11 +969,19 @@ namespace GeometryNodes.Editor
 				{
 					var from = edge.output.node as GeometryNodeView;
 					var to = edge.input.node as GeometryNodeView;
-					if (from == null || to == null) continue;
+					if (from == null || to == null)
+					{
+						continue;
+					}
+
 					_graph.Link(from.Data.id, edge.output.portName, to.Data.id, edge.input.portName);
 					to.OnConnected(edge.input.portName, true);
 					// Join Geometry grows a spare input for the next
-					if (to.Data.type == JoinGeometryNode.Path) structural = true;
+					if (to.Data.type == JoinGeometryNode.Path)
+					{
+						structural = true;
+					}
+
 					if (to.Data.type == RerouteNode.Path)
 					{
 						to.Data.SetSetting("Type", ((PortDef)edge.output.userData).Kind.ToString());
@@ -747,7 +995,10 @@ namespace GeometryNodes.Editor
 				_window.RecordUndo("Move");
 				foreach (var e in change.movedElements)
 				{
-					if (e is GeometryNodeView node) node.Data.position = node.GetPosition().position;
+					if (e is GeometryNodeView node)
+					{
+						node.Data.position = node.GetPosition().position;
+					}
 				}
 
 				EditorUtility.SetDirty(_graph);
@@ -770,15 +1021,27 @@ namespace GeometryNodes.Editor
 		private static bool OpensInner(NodeData data, out GeometryGraph inner)
 		{
 			inner = null;
-			if (data == null) return false;
-			if (data.type != NodeGroupNode.Path && data.type != "Group/For Each Region" && data.type != "Group/Repeat") return false;
+			if (data == null)
+			{
+				return false;
+			}
+
+			if (data.type != NodeGroupNode.Path && data.type != "Group/For Each Region" && data.type != "Group/Repeat")
+			{
+				return false;
+			}
+
 			inner = NodeGroupNode.Interface(data);
 			return inner != null;
 		}
 
 		public void AddNodeAt(string type, Vector2 screenPosition)
 		{
-			if (_graph == null) return;
+			if (_graph == null)
+			{
+				return;
+			}
+
 			_window.RecordUndo("Add node");
 			_graph.AddNode(type, GraphPosition(screenPosition));
 			_window.Changed("Add node", true);
@@ -789,14 +1052,21 @@ namespace GeometryNodes.Editor
 		/// Lays out the graph, or the selected nodes if two or more are selected, by their sizes on the canvas; undoable
 		public void LayoutNodes()
 		{
-			if (_graph == null) return;
+			if (_graph == null)
+			{
+				return;
+			}
+
 			var selected = selection.OfType<GeometryNodeView>().Select(n => n.Data.id).ToList();
 			var sizes = _nodes.ToDictionary(kv => kv.Key, kv => kv.Value.GetPosition().size);
 			_window.RecordUndo("Layout");
 			GeometryGraphLayout.Layout(_graph, selected.Count >= 2 ? selected : null, sizes);
 			EditorUtility.SetDirty(_graph);
 			Reload();
-			if (selected.Count < 2) FrameAll();
+			if (selected.Count < 2)
+			{
+				FrameAll();
+			}
 		}
 		public void RecordUndo(string what) => _window.RecordUndo(what);
 	}
@@ -814,10 +1084,18 @@ namespace GeometryNodes.Editor
 			var groups = new SortedDictionary<string, List<string>>();
 			foreach (var path in NodeRegistry.Types.Keys)
 			{
-				if (InsertEdge != null && !GeometryGraphInsertion.Ports(View.Graph, InsertEdge, path, out _, out _)) continue;
+				if (InsertEdge != null && !GeometryGraphInsertion.Ports(View.Graph, InsertEdge, path, out _, out _))
+				{
+					continue;
+				}
+
 				var slash = path.IndexOf('/');
 				var group = slash > 0 ? path.Substring(0, slash) : "Other";
-				if (!groups.TryGetValue(group, out var list)) groups[group] = list = new List<string>();
+				if (!groups.TryGetValue(group, out var list))
+				{
+					groups[group] = list = new List<string>();
+				}
+
 				list.Add(path);
 			}
 
@@ -827,7 +1105,11 @@ namespace GeometryNodes.Editor
 				kv.Value.Sort();
 				foreach (var path in kv.Value)
 				{
-					if (path == GroupInputNode.Path || path == GroupOutputNode.Path) continue;
+					if (path == GroupInputNode.Path || path == GroupOutputNode.Path)
+					{
+						continue;
+					}
+
 					var name = path.Substring(path.IndexOf('/') + 1);
 					entries.Add(new SearchTreeEntry(new GUIContent(name)) { level = 2, userData = path });
 				}
@@ -846,9 +1128,16 @@ namespace GeometryNodes.Editor
 		private static void AddGroups(List<SearchTreeEntry> entries, string title, IEnumerable<GeometryGraph> groups)
 		{
 			var list = groups.ToList();
-			if (list.Count == 0) return;
+			if (list.Count == 0)
+			{
+				return;
+			}
+
 			entries.Add(new SearchTreeGroupEntry(new GUIContent(title), 1));
-			foreach (var g in list) entries.Add(new SearchTreeEntry(new GUIContent(g.name)) { level = 2, userData = g });
+			foreach (var g in list)
+			{
+				entries.Add(new SearchTreeEntry(new GUIContent(g.name)) { level = 2, userData = g });
+			}
 		}
 
 		public bool OnSelectEntry(SearchTreeEntry entry, SearchWindowContext context)
@@ -859,9 +1148,20 @@ namespace GeometryNodes.Editor
 				return true;
 			}
 
-			if (entry.userData is not string type) return false;
-			if (InsertEdge != null) View.InsertNode(type, InsertEdge, InsertPosition);
-			else View.AddNodeAt(type, context.screenMousePosition);
+			if (entry.userData is not string type)
+			{
+				return false;
+			}
+
+			if (InsertEdge != null)
+			{
+				View.InsertNode(type, InsertEdge, InsertPosition);
+			}
+			else
+			{
+				View.AddNodeAt(type, context.screenMousePosition);
+			}
+
 			InsertEdge = null;
 			return true;
 		}

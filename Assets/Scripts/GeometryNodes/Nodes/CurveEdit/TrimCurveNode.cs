@@ -12,7 +12,7 @@ namespace GeometryNodes
 		{
 			Setting("Mode", "Factor", "Factor", "Length");
 			InGeometry("Curve");
-			InFloat("Start", 0);
+			InFloat("Start");
 			InFloat("End", 1);
 			OutGeometry("Curve");
 		}
@@ -38,7 +38,11 @@ namespace GeometryNodes
 				var first = src.SplineStart[s];
 				if (n < 2)
 				{
-					for (var i = 0; i < n; i++) w.Add(src.Positions[first + i], first + i, first + i, 0);
+					for (var i = 0; i < n; i++)
+					{
+						w.Add(src.Positions[first + i], first + i, first + i, 0);
+					}
+
 					w.EndSpline(s, false);
 					continue;
 				}
@@ -47,14 +51,22 @@ namespace GeometryNodes
 				var total = cum[cum.Length - 1];
 				var a = Mathf.Clamp(byLength ? starts[s] : starts[s] * total, 0, total);
 				var b = Mathf.Clamp(byLength ? ends[s] : ends[s] * total, 0, total);
-				if (b < a) (a, b) = (b, a);
+				if (b < a)
+				{
+					(a, b) = (b, a);
+				}
+
 				const float eps = 1e-5f;
 				AddAt(w, src, s, cum, a);
 				// The original points strictly inside the kept stretch (a cyclic spline's last entry is its closing
 				// point, the first point again)
 				for (var j = 0; j < cum.Length; j++)
 				{
-					if (cum[j] <= a + eps || cum[j] >= b - eps) continue;
+					if (cum[j] <= a + eps || cum[j] >= b - eps)
+					{
+						continue;
+					}
+
 					var k = first + j % n;
 					w.Add(src.Positions[k], k, k, 0);
 				}

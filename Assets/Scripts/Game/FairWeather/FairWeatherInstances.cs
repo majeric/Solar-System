@@ -68,12 +68,18 @@ namespace FairWeather
 
 		private void ClearHlod()
 		{
-			foreach (var meshes in new[] { _hlodTrees, _hlodSmall })
+			foreach (Mesh[] meshes in new[] { _hlodTrees, _hlodSmall })
 			{
-				if (meshes == null) continue;
-				foreach (var mesh in meshes)
+				if (meshes == null)
 				{
-					if (mesh) DestroyImmediate(mesh);
+					continue;
+				}
+				foreach (Mesh mesh in meshes)
+				{
+					if (mesh)
+					{
+						DestroyImmediate(mesh);
+					}
 				}
 			}
 
@@ -84,28 +90,28 @@ namespace FairWeather
 		private static void Canopy(List<Vector3> vertices, List<Vector3> normals, List<Color> colours, List<int> triangles,
 			Matrix4x4 m, float height, float radius, float ringAt, float bottomAt, Color colour)
 		{
-			var k = vertices.Count;
-			var centre = m.MultiplyPoint3x4(new Vector3(0, height * (ringAt + 1) / 2, 0));
+			int k = vertices.Count;
+			Vector3 centre = m.MultiplyPoint3x4(new Vector3(0, height * (ringAt + 1) / 2, 0));
 			void Add(Vector3 local)
 			{
-				var p = m.MultiplyPoint3x4(local);
+				Vector3 p = m.MultiplyPoint3x4(local);
 				vertices.Add(p);
 				normals.Add((p - centre).normalized);
 				colours.Add(colour);
 			}
 
 			Add(new Vector3(0, height, 0));
-			for (var i = 0; i < 4; i++)
+			for (int i = 0; i < 4; i++)
 			{
-				var angle = i * Mathf.PI / 2 + 0.4f;
+				float angle = i * Mathf.PI / 2 + 0.4f;
 				Add(new Vector3(Mathf.Cos(angle) * radius, height * ringAt, Mathf.Sin(angle) * radius));
 			}
 
 			Add(new Vector3(0, height * bottomAt, 0));
-			for (var i = 0; i < 4; i++)
+			for (int i = 0; i < 4; i++)
 			{
-				var a = k + 1 + i;
-				var b = k + 1 + (i + 1) % 4;
+				int a = k + 1 + i;
+				int b = k + 1 + (i + 1) % 4;
 				triangles.Add(k); triangles.Add(b); triangles.Add(a);
 				triangles.Add(k + 5); triangles.Add(a); triangles.Add(b);
 			}
@@ -117,53 +123,68 @@ namespace FairWeather
 			_hlodTrees = new Mesh[RingSpace.Chunks];
 			_hlodSmall = new Mesh[RingSpace.Chunks];
 			_hlodMaterial = null;
-			var leaf = new Color[prototypes.prototypes.Count];
-			var radius = new float[prototypes.prototypes.Count];
-			for (var p = 0; p < prototypes.prototypes.Count; p++)
+			Color[] leaf = new Color[prototypes.prototypes.Count];
+			float[] radius = new float[prototypes.prototypes.Count];
+			for (int p = 0; p < prototypes.prototypes.Count; p++)
 			{
-				var far = prototypes.prototypes[p].far;
-				if (far.Count == 0 || !far[0].mesh) continue;
+				List<InstancePrototypes.Part> far = prototypes.prototypes[p].far;
+				if (far.Count == 0 || !far[0].mesh)
+				{
+					continue;
+				}
 				_hlodMaterial ??= far[0].material;
 				// The stand-in's topmost vertex colour is its leaves'; its widest point its canopy
-				var mesh = far[0].mesh;
-				var vs = mesh.vertices;
-				var cs = mesh.colors;
-				var top = 0;
-				for (var i = 1; i < vs.Length; i++)
+				Mesh mesh = far[0].mesh;
+				Vector3[] vs = mesh.vertices;
+				Color[] cs = mesh.colors;
+				int top = 0;
+				for (int i = 1; i < vs.Length; i++)
 				{
-					if (vs[i].y > vs[top].y) top = i;
+					if (vs[i].y > vs[top].y)
+					{
+						top = i;
+					}
 					radius[p] = Mathf.Max(radius[p], new Vector2(vs[i].x, vs[i].z).magnitude);
 				}
 
 				leaf[p] = cs.Length > top ? cs[top] : Color.green;
 			}
 
-			for (var c = 0; c < RingSpace.Chunks; c++)
+			for (int c = 0; c < RingSpace.Chunks; c++)
 			{
-				foreach (var small in new[] { false, true })
+				foreach (bool small in new[] { false, true })
 				{
-					var vertices = new List<Vector3>();
-					var normals = new List<Vector3>();
-					var colours = new List<Color>();
-					var triangles = new List<int>();
-					for (var p = 0; p < _buckets[c].Length; p++)
+					List<Vector3> vertices = new List<Vector3>();
+					List<Vector3> normals = new List<Vector3>();
+					List<Color> colours = new List<Color>();
+					List<int> triangles = new List<int>();
+					for (int p = 0; p < _buckets[c].Length; p++)
 					{
-						var bucket = _buckets[c][p];
-						if (bucket == null) continue;
-						var prototype = prototypes.prototypes[p];
-						if (prototype.height * 1.5f < smallHeight != small) continue;
+						Bucket bucket = _buckets[c][p];
+						if (bucket == null)
+						{
+							continue;
+						}
+						InstancePrototypes.Prototype prototype = prototypes.prototypes[p];
+						if (prototype.height * 1.5f < smallHeight != small)
+						{
+							continue;
+						}
 						// The model matrix maps the model into the instance: scale the canopy in model units
-						var h = prototype.height / Mathf.Max(1e-3f, prototype.model.lossyScale.y);
-						var r = radius[p];
-						var cone = prototype.far.Count > 0 && prototype.far[0].mesh && prototype.name.StartsWith("Pine");
-						foreach (var m in bucket.matrices)
+						float h = prototype.height / Mathf.Max(1e-3f, prototype.model.lossyScale.y);
+						float r = radius[p];
+						bool cone = prototype.far.Count > 0 && prototype.far[0].mesh && prototype.name.StartsWith("Pine");
+						foreach (Matrix4x4 m in bucket.matrices)
 						{
 							Canopy(vertices, normals, colours, triangles, m, h, r, cone ? 0.2f : 0.55f, cone ? 0.15f : 0.3f, leaf[p]);
 						}
 					}
 
-					if (vertices.Count == 0) continue;
-					var merged = new Mesh { name = $"HLOD_{c:00}{(small ? "_small" : "")}", hideFlags = HideFlags.DontSave };
+					if (vertices.Count == 0)
+					{
+						continue;
+					}
+					Mesh merged = new Mesh { name = $"HLOD_{c:00}{(small ? "_small" : "")}", hideFlags = HideFlags.DontSave };
 					merged.indexFormat = vertices.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16;
 					merged.SetVertices(vertices);
 					merged.SetNormals(normals);
@@ -177,9 +198,12 @@ namespace FairWeather
 
 		private void ClearColliders()
 		{
-			foreach (var chunk in _colliderChunks.Values)
+			foreach (GameObject chunk in _colliderChunks.Values)
 			{
-				if (chunk) DestroyImmediate(chunk);
+				if (chunk)
+				{
+					DestroyImmediate(chunk);
+				}
 			}
 
 			_colliderChunks.Clear();
@@ -193,43 +217,55 @@ namespace FairWeather
 			_buckets = new Bucket[RingSpace.Chunks][];
 			_chunkBounds = new Bounds[RingSpace.Chunks];
 			_instances = new List<Instance>[RingSpace.Chunks];
-			if (!prototypes) return;
+			if (!prototypes)
+			{
+				return;
+			}
 
-			var lists = new List<Matrix4x4>[RingSpace.Chunks][];
-			for (var c = 0; c < RingSpace.Chunks; c++)
+			List<Matrix4x4>[][] lists = new List<Matrix4x4>[RingSpace.Chunks][];
+			for (int c = 0; c < RingSpace.Chunks; c++)
 			{
 				lists[c] = new List<Matrix4x4>[prototypes.prototypes.Count];
 				_instances[c] = new List<Instance>();
-				var mid = RingSpace.ChunkStart(c) + RingSpace.ChunkLength / 2;
+				float mid = RingSpace.ChunkStart(c) + RingSpace.ChunkLength / 2;
 				_chunkBounds[c] = new Bounds(RingSpace.ToLocal(mid, 0, 0), Vector3.zero);
 			}
 
-			foreach (var layer in layers)
+			foreach (TextAsset layer in layers)
 			{
-				if (!layer) continue;
-				var data = InstanceData.Load(layer.bytes);
-				for (var c = 0; c < RingSpace.Chunks; c++)
+				if (!layer)
 				{
-					foreach (var instance in data.Chunk(c))
+					continue;
+				}
+				InstanceData data = InstanceData.Load(layer.bytes);
+				for (int c = 0; c < RingSpace.Chunks; c++)
+				{
+					foreach (Instance instance in data.Chunk(c))
 					{
-						if (instance.prototype >= prototypes.prototypes.Count) continue;
-						var prototype = prototypes.prototypes[instance.prototype];
-						var matrix = instance.Matrix() * prototype.model;
+						if (instance.prototype >= prototypes.prototypes.Count)
+						{
+							continue;
+						}
+						InstancePrototypes.Prototype prototype = prototypes.prototypes[instance.prototype];
+						Matrix4x4 matrix = instance.Matrix() * prototype.model;
 						(lists[c][instance.prototype] ??= new List<Matrix4x4>()).Add(matrix);
 						_instances[c].Add(instance);
-						var top = RingSpace.ToLocal(instance.s, instance.a, instance.h + prototype.height * instance.scale);
+						Vector3 top = RingSpace.ToLocal(instance.s, instance.a, instance.h + prototype.height * instance.scale);
 						_chunkBounds[c].Encapsulate(matrix.GetColumn(3));
 						_chunkBounds[c].Encapsulate(top);
 					}
 				}
 			}
 
-			for (var c = 0; c < RingSpace.Chunks; c++)
+			for (int c = 0; c < RingSpace.Chunks; c++)
 			{
 				_buckets[c] = new Bucket[prototypes.prototypes.Count];
-				for (var p = 0; p < prototypes.prototypes.Count; p++)
+				for (int p = 0; p < prototypes.prototypes.Count; p++)
 				{
-					if (lists[c][p] != null) _buckets[c][p] = new Bucket { matrices = lists[c][p].ToArray() };
+					if (lists[c][p] != null)
+					{
+						_buckets[c][p] = new Bucket { matrices = lists[c][p].ToArray() };
+					}
 				}
 
 				_chunkBounds[c].Expand(12);
@@ -250,29 +286,41 @@ namespace FairWeather
 		/// Each camera, just before it renders, gets its own levels of detail and culling
 		private void Draw(Camera cam)
 		{
-			if (_buckets == null || !prototypes || !cam || cam.cameraType == CameraType.Preview || cam.cameraType == CameraType.Reflection) return;
-			// Cameras of other scenes (an editor render's own scene) see only their own, as the Geometry Nodes renderer's
-			if (cam.scene.IsValid() && cam.scene != gameObject.scene) return;
-
-			var toWorld = transform.localToWorldMatrix;
-			_block.SetMatrix(HabitatToWorld, toWorld);
-			var camLocal = transform.InverseTransformPoint(cam.transform.position);
-			var planes = GeometryUtility.CalculateFrustumPlanes(cam);
-
-			for (var c = 0; c < RingSpace.Chunks; c++)
+			if (_buckets == null || !prototypes || !cam || cam.cameraType == CameraType.Preview || cam.cameraType == CameraType.Reflection)
 			{
-				var bounds = _chunkBounds[c];
-				var distance = Mathf.Sqrt(bounds.SqrDistance(camLocal));
-				if (distance > farDistance) continue;
-				var worldBounds = TransformBounds(toWorld, bounds);
-				if (!GeometryUtility.TestPlanesAABB(planes, worldBounds)) continue;
-				var nearChunk = distance < nearDistance;
-				var shadows = distance < shadowDistance;
+				return;
+			}
+			// Cameras of other scenes (an editor render's own scene) see only their own, as the Geometry Nodes renderer's
+			if (cam.scene.IsValid() && cam.scene != gameObject.scene)
+			{
+				return;
+			}
+
+			Matrix4x4 toWorld = transform.localToWorldMatrix;
+			_block.SetMatrix(HabitatToWorld, toWorld);
+			Vector3 camLocal = transform.InverseTransformPoint(cam.transform.position);
+			Plane[] planes = GeometryUtility.CalculateFrustumPlanes(cam);
+
+			for (int c = 0; c < RingSpace.Chunks; c++)
+			{
+				Bounds bounds = _chunkBounds[c];
+				float distance = Mathf.Sqrt(bounds.SqrDistance(camLocal));
+				if (distance > farDistance)
+				{
+					continue;
+				}
+				Bounds worldBounds = TransformBounds(toWorld, bounds);
+				if (!GeometryUtility.TestPlanesAABB(planes, worldBounds))
+				{
+					continue;
+				}
+				bool nearChunk = distance < nearDistance;
+				bool shadows = distance < shadowDistance;
 
 				// Far away: the chunk's merged canopies, in one call (the small things only within their reach)
 				if (!nearChunk && _hlodMaterial)
 				{
-					var rp = new RenderParams(_hlodMaterial)
+					RenderParams rp = new RenderParams(_hlodMaterial)
 					{
 						worldBounds = worldBounds,
 						matProps = _block,
@@ -281,17 +329,29 @@ namespace FairWeather
 						layer = gameObject.layer,
 						camera = cam,
 					};
-					if (_hlodTrees[c]) Graphics.RenderMeshInstanced(rp, _hlodTrees[c], 0, Identity, 1);
-					if (_hlodSmall[c] && distance < smallFarDistance) Graphics.RenderMeshInstanced(rp, _hlodSmall[c], 0, Identity, 1);
+					if (_hlodTrees[c])
+					{
+						Graphics.RenderMeshInstanced(rp, _hlodTrees[c], 0, Identity, 1);
+					}
+					if (_hlodSmall[c] && distance < smallFarDistance)
+					{
+						Graphics.RenderMeshInstanced(rp, _hlodSmall[c], 0, Identity, 1);
+					}
 					continue;
 				}
 
-				for (var p = 0; p < _buckets[c].Length; p++)
+				for (int p = 0; p < _buckets[c].Length; p++)
 				{
-					var bucket = _buckets[c][p];
-					if (bucket == null) continue;
-					var prototype = prototypes.prototypes[p];
-					if (!nearChunk) continue;
+					Bucket bucket = _buckets[c][p];
+					if (bucket == null)
+					{
+						continue;
+					}
+					InstancePrototypes.Prototype prototype = prototypes.prototypes[p];
+					if (!nearChunk)
+					{
+						continue;
+					}
 
 					// A chunk within reach: near or far, tree by tree
 					// (shadows tree by tree too: every cascade draws its casters again)
@@ -299,29 +359,41 @@ namespace FairWeather
 					_nearList.Clear();
 					_farList.Clear();
 					// Small things (bushes, rocks) only close by: past smallNearDistance they are not drawn at all
-					var small = prototype.height * 1.5f < smallHeight;
-					var nearSq = small ? smallNearDistance * smallNearDistance : nearDistance * nearDistance;
+					bool small = prototype.height * 1.5f < smallHeight;
+					float nearSq = small ? smallNearDistance * smallNearDistance : nearDistance * nearDistance;
 					// Only trees cast shadows (every cascade draws its casters again); bushes and rocks don't
-					var shadowSq = shadows && prototype.castShadows && prototype.height * 1.5f >= smallHeight ? shadowDistance * shadowDistance : -1;
-					foreach (var m in bucket.matrices)
+					float shadowSq = shadows && prototype.castShadows && prototype.height * 1.5f >= smallHeight ? shadowDistance * shadowDistance : -1;
+					foreach (Matrix4x4 m in bucket.matrices)
 					{
-						var d = (camLocal - (Vector3)m.GetColumn(3)).sqrMagnitude;
+						float d = (camLocal - (Vector3)m.GetColumn(3)).sqrMagnitude;
 						(d < shadowSq ? _shadowList : d < nearSq ? _nearList : _farList).Add(m);
 					}
 
-					if (_shadowList.Count > 0) Submit(cam, worldBounds, prototype.near, _shadowList, true);
-					if (_nearList.Count > 0) Submit(cam, worldBounds, prototype.near, _nearList, false);
-					if (_farList.Count > 0 && !small) Submit(cam, worldBounds, prototype.far, _farList, false);
+					if (_shadowList.Count > 0)
+					{
+						Submit(cam, worldBounds, prototype.near, _shadowList, true);
+					}
+					if (_nearList.Count > 0)
+					{
+						Submit(cam, worldBounds, prototype.near, _nearList, false);
+					}
+					if (_farList.Count > 0 && !small)
+					{
+						Submit(cam, worldBounds, prototype.far, _farList, false);
+					}
 				}
 			}
 		}
 
 		private void Submit(Camera cam, Bounds worldBounds, List<InstancePrototypes.Part> parts, IList<Matrix4x4> matrices, bool shadows)
 		{
-			foreach (var part in parts)
+			foreach (InstancePrototypes.Part part in parts)
 			{
-				if (!part.mesh || !part.material) continue;
-				var rp = new RenderParams(part.material)
+				if (!part.mesh || !part.material)
+				{
+					continue;
+				}
+				RenderParams rp = new RenderParams(part.material)
 				{
 					worldBounds = worldBounds,
 					matProps = _block,
@@ -330,23 +402,29 @@ namespace FairWeather
 					layer = gameObject.layer,
 					camera = cam,
 				};
-				for (var start = 0; start < matrices.Count; start += Batch)
+				for (int start = 0; start < matrices.Count; start += Batch)
 				{
-					var count = Mathf.Min(Batch, matrices.Count - start);
-					if (matrices is Matrix4x4[] array) Graphics.RenderMeshInstanced(rp, part.mesh, part.submesh, array, count, start);
-					else Graphics.RenderMeshInstanced(rp, part.mesh, part.submesh, (List<Matrix4x4>)matrices, count, start);
+					int count = Mathf.Min(Batch, matrices.Count - start);
+					if (matrices is Matrix4x4[] array)
+					{
+						Graphics.RenderMeshInstanced(rp, part.mesh, part.submesh, array, count, start);
+					}
+					else
+					{
+						Graphics.RenderMeshInstanced(rp, part.mesh, part.submesh, (List<Matrix4x4>)matrices, count, start);
+					}
 				}
 			}
 		}
 
 		private static Bounds TransformBounds(Matrix4x4 m, Bounds b)
 		{
-			var centre = m.MultiplyPoint3x4(b.center);
-			var e = b.extents;
-			var x = m.MultiplyVector(new Vector3(e.x, 0, 0));
-			var y = m.MultiplyVector(new Vector3(0, e.y, 0));
-			var z = m.MultiplyVector(new Vector3(0, 0, e.z));
-			var extents = new Vector3(
+			Vector3 centre = m.MultiplyPoint3x4(b.center);
+			Vector3 e = b.extents;
+			Vector3 x = m.MultiplyVector(new Vector3(e.x, 0, 0));
+			Vector3 y = m.MultiplyVector(new Vector3(0, e.y, 0));
+			Vector3 z = m.MultiplyVector(new Vector3(0, 0, e.z));
+			Vector3 extents = new Vector3(
 				Mathf.Abs(x.x) + Mathf.Abs(y.x) + Mathf.Abs(z.x),
 				Mathf.Abs(x.y) + Mathf.Abs(y.y) + Mathf.Abs(z.y),
 				Mathf.Abs(x.z) + Mathf.Abs(y.z) + Mathf.Abs(z.z));
@@ -356,41 +434,65 @@ namespace FairWeather
 		/// Trunk colliders in the chunks near the player and the ship; others are dropped
 		private void UpdateColliders()
 		{
-			if (!_player) _player = FindAnyObjectByType<PlayerController>()?.transform;
-			if (!_ship) _ship = FindAnyObjectByType<Ship>()?.transform;
-			var wanted = new HashSet<int>();
-			foreach (var t in new[] { _player, _ship })
+			if (!_player)
 			{
-				if (!t || !t.gameObject.activeInHierarchy) continue;
-				var local = transform.InverseTransformPoint(t.position);
-				for (var c = 0; c < RingSpace.Chunks; c++)
+				_player = FindAnyObjectByType<PlayerController>()?.transform;
+			}
+			if (!_ship)
+			{
+				_ship = FindAnyObjectByType<Ship>()?.transform;
+			}
+			HashSet<int> wanted = new HashSet<int>();
+			foreach (Transform t in new[] { _player, _ship })
+			{
+				if (!t || !t.gameObject.activeInHierarchy)
 				{
-					if (_chunkBounds[c].SqrDistance(local) < colliderDistance * colliderDistance) wanted.Add(c);
+					continue;
+				}
+				Vector3 local = transform.InverseTransformPoint(t.position);
+				for (int c = 0; c < RingSpace.Chunks; c++)
+				{
+					if (_chunkBounds[c].SqrDistance(local) < colliderDistance * colliderDistance)
+					{
+						wanted.Add(c);
+					}
 				}
 			}
 
-			foreach (var c in new List<int>(_colliderChunks.Keys))
+			foreach (int c in new List<int>(_colliderChunks.Keys))
 			{
-				if (wanted.Contains(c)) continue;
-				if (_colliderChunks[c]) Destroy(_colliderChunks[c]);
+				if (wanted.Contains(c))
+				{
+					continue;
+				}
+				if (_colliderChunks[c])
+				{
+					Destroy(_colliderChunks[c]);
+				}
 				_colliderChunks.Remove(c);
 			}
 
-			foreach (var c in wanted)
+			foreach (int c in wanted)
 			{
-				if (_colliderChunks.ContainsKey(c)) continue;
-				var holder = new GameObject($"Colliders_{c:00}") { hideFlags = HideFlags.DontSave };
-				holder.transform.SetParent(transform, false);
-				foreach (var instance in _instances[c])
+				if (_colliderChunks.ContainsKey(c))
 				{
-					var prototype = prototypes.prototypes[instance.prototype];
-					if (prototype.trunkRadius <= 0) continue;
-					var height = prototype.height * instance.scale;
-					var trunk = new GameObject("Trunk");
+					continue;
+				}
+				GameObject holder = new GameObject($"Colliders_{c:00}") { hideFlags = HideFlags.DontSave };
+				holder.transform.SetParent(transform, false);
+				foreach (Instance instance in _instances[c])
+				{
+					InstancePrototypes.Prototype prototype = prototypes.prototypes[instance.prototype];
+					if (prototype.trunkRadius <= 0)
+					{
+						continue;
+					}
+					float height = prototype.height * instance.scale;
+					GameObject trunk = new GameObject("Trunk");
 					trunk.transform.SetParent(holder.transform, false);
 					trunk.transform.localPosition = RingSpace.ToLocal(instance.s, instance.a, instance.h);
 					trunk.transform.localRotation = RingSpace.Upright(instance.s);
-					var capsule = trunk.AddComponent<CapsuleCollider>();
+					CapsuleCollider capsule = trunk.AddComponent<CapsuleCollider>();
 					capsule.radius = Mathf.Max(0.2f, prototype.trunkRadius * height);
 					capsule.height = height * 0.5f;
 					capsule.center = Vector3.up * height * 0.25f;

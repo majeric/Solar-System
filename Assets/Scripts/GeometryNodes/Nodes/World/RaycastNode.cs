@@ -64,7 +64,10 @@ namespace GeometryNodes
 					prims.AddFaces(mesh);
 					tree = new ProximityTree(prims);
 					faceNormals = new Vector3[mesh.FaceCount];
-					for (var f = 0; f < faceNormals.Length; f++) faceNormals[f] = mesh.FaceNormal(f);
+					for (var f = 0; f < faceNormals.Length; f++)
+					{
+						faceNormals[f] = mesh.FaceNormal(f);
+					}
 				}
 
 				var o = WorldFields.Positions(c, src, srcConnected);
@@ -75,10 +78,16 @@ namespace GeometryNodes
 					IsHit = new bool[c.Count], Position = new Vector3[c.Count], Normal = new Vector3[c.Count], Distance = new float[c.Count],
 					Raw = new ProximityHit[c.Count],
 				};
-				if (tree == null) return h;
+				if (tree == null)
+				{
+					return h;
+				}
 				for (var i = 0; i < c.Count; i++)
 				{
-					if (!tree.Raycast(o[i], d[i].normalized, l[i], out var hit)) continue;
+					if (!tree.Raycast(o[i], d[i].normalized, l[i], out var hit))
+					{
+						continue;
+					}
 					h.IsHit[i] = true;
 					h.Position[i] = o[i] + d[i].normalized * hit.Distance;
 					h.Normal[i] = faceNormals[hit.Owner];
@@ -98,7 +107,10 @@ namespace GeometryNodes
 			Array values = null;
 			Array Values()
 			{
-				if (values != null) return values;
+				if (values != null)
+				{
+					return values;
+				}
 				var g = new Geometry { Mesh = mesh };
 				values = mesh != null ? Conv.To(kind, attr.Eval(new FieldContext(g, domain))) : Conv.To(kind, Array.Empty<float>());
 				return values;
@@ -122,13 +134,25 @@ namespace GeometryNodes
 		private static T[] Sample<T>(Hits h, T[] values, Domain domain, Func<T, float, T> scale, Func<T, T, T> add)
 		{
 			var r = new T[h.IsHit.Length];
-			if (values.Length == 0) return r;
+			if (values.Length == 0)
+			{
+				return r;
+			}
 			for (var i = 0; i < r.Length; i++)
 			{
-				if (!h.IsHit[i]) continue;
+				if (!h.IsHit[i])
+				{
+					continue;
+				}
 				var hit = h.Raw[i];
-				if (domain == Domain.Face) r[i] = values[hit.Owner];
-				else r[i] = add(add(scale(values[hit.A], hit.Weights.x), scale(values[hit.B], hit.Weights.y)), scale(values[hit.C], hit.Weights.z));
+				if (domain == Domain.Face)
+				{
+					r[i] = values[hit.Owner];
+				}
+				else
+				{
+					r[i] = add(add(scale(values[hit.A], hit.Weights.x), scale(values[hit.B], hit.Weights.y)), scale(values[hit.C], hit.Weights.z));
+				}
 			}
 
 			return r;

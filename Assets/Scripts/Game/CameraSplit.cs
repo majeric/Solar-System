@@ -30,8 +30,11 @@ public class CameraSplit : MonoBehaviour
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 	private static void Install()
 	{
-		var main = Camera.main;
-		if (main && !main.GetComponent<CameraSplit>()) main.gameObject.AddComponent<CameraSplit>();
+		Camera main = Camera.main;
+		if (main && !main.GetComponent<CameraSplit>())
+		{
+			main.gameObject.AddComponent<CameraSplit>();
+		}
 	}
 
 	/// The game's own split (a copy of the main camera, for a review render, brings its own far camera along)
@@ -44,29 +47,41 @@ public class CameraSplit : MonoBehaviour
 		// near camera looking out into space draws nothing with shadows, so without asking for it there would be no
 		// depth of its own and the effects would read the far camera's instead
 		_near.depthTextureMode |= DepthTextureMode.Depth;
-		var existing = transform.Find("Far Camera");
+		Transform existing = transform.Find("Far Camera");
 		if (existing)
 		{
 			// A copy of the split camera: adopt the far camera that came with it
 			_far = existing.GetComponent<Camera>();
 			_far.depthTextureMode = DepthTextureMode.Depth;   // not saved with the camera, so not copied either
 			_far.GetComponent<FarPass>().split = this;
-			var shaderCopy = Shader.Find("Hidden/FarEyeDepth");
-			if (shaderCopy) _depthMaterial = new Material(shaderCopy) { hideFlags = HideFlags.DontSave };
+			Shader shaderCopy = Shader.Find("Hidden/FarEyeDepth");
+			if (shaderCopy)
+			{
+				_depthMaterial = new Material(shaderCopy) { hideFlags = HideFlags.DontSave };
+			}
 			return;
 		}
 
 		_primary = this;
 		FarDistance = _near.farClipPlane;
-		if (FarDistance <= splitDistance * 1.5f) return;   // a small scene needs no split
+		if (FarDistance <= splitDistance * 1.5f)
+		{
+			return; // a small scene needs no split
+		}
 		// Out far enough for the companion star (BinaryStar, 20,000 km from the sun) from anywhere in the system
-		if (FindFirstObjectByType<NBodySimulation>()) FarDistance = Mathf.Max(FarDistance, 4e7f);
+		if (FindFirstObjectByType<NBodySimulation>())
+		{
+			FarDistance = Mathf.Max(FarDistance, 4e7f);
+		}
 
-		var shader = Shader.Find("Hidden/FarEyeDepth");
-		if (!shader) return;
+		Shader shader = Shader.Find("Hidden/FarEyeDepth");
+		if (!shader)
+		{
+			return;
+		}
 		_depthMaterial = new Material(shader) { hideFlags = HideFlags.DontSave };
 
-		var go = new GameObject("Far Camera");
+		GameObject go = new GameObject("Far Camera");
 		go.transform.SetParent(transform, false);
 		_far = go.AddComponent<Camera>();
 		_far.CopyFrom(_near);
@@ -93,9 +108,18 @@ public class CameraSplit : MonoBehaviour
 			Shader.SetGlobalFloat(CameraSplitDistanceId, 0);
 		}
 
-		if (_farDepth) _farDepth.Release();
-		if (_depthMaterial) Destroy(_depthMaterial);
-		if (_far) Destroy(_far.gameObject);
+		if (_farDepth)
+		{
+			_farDepth.Release();
+		}
+		if (_depthMaterial)
+		{
+			Destroy(_depthMaterial);
+		}
+		if (_far)
+		{
+			Destroy(_far.gameObject);
+		}
 	}
 
 	/// Renders the whole view, far camera then near, into a texture (for review renders from a copy of this camera)
@@ -116,7 +140,10 @@ public class CameraSplit : MonoBehaviour
 
 	private void LateUpdate()
 	{
-		if (_far) Sync();
+		if (_far)
+		{
+			Sync();
+		}
 	}
 
 	/// The far camera sees exactly what the near one does, beyond it: same view, so their depths line up pixel for pixel
@@ -131,7 +158,10 @@ public class CameraSplit : MonoBehaviour
 
 	private void OnPreCull()
 	{
-		if (_far) Sync();
+		if (_far)
+		{
+			Sync();
+		}
 	}
 
 	/// The far camera's own work: no shadows (they are the near camera's), and its depth kept for the near camera
@@ -153,10 +183,13 @@ public class CameraSplit : MonoBehaviour
 
 		private void OnRenderImage(RenderTexture source, RenderTexture destination)
 		{
-			var s = split;
+			CameraSplit s = split;
 			if (!s._farDepth || s._farDepth.width != source.width || s._farDepth.height != source.height)
 			{
-				if (s._farDepth) s._farDepth.Release();
+				if (s._farDepth)
+				{
+					s._farDepth.Release();
+				}
 				s._farDepth = new RenderTexture(source.width, source.height, 0, RenderTextureFormat.RFloat)
 					{ name = "Far Eye Depth", hideFlags = HideFlags.DontSave };
 			}

@@ -24,7 +24,10 @@ namespace GeometryNodes.Editor
 
 		private static void Draw(SceneView view)
 		{
-			if (Event.current.type != EventType.Repaint || GeometryGraphRenderer.Debugged.Count == 0) return;
+			if (Event.current.type != EventType.Repaint || GeometryGraphRenderer.Debugged.Count == 0)
+			{
+				return;
+			}
 			Renderers.Clear();
 			Renderers.AddRange(GeometryGraphRenderer.Debugged);
 			var zTest = Handles.zTest;
@@ -35,15 +38,26 @@ namespace GeometryNodes.Editor
 			{
 				foreach (var r in Renderers)
 				{
-					if (!r || !r.isActiveAndEnabled || r.graph == null) continue;
+					if (!r || !r.isActiveAndEnabled || r.graph == null)
+					{
+						continue;
+					}
 					var toWorld = r.transform.localToWorldMatrix;
 					if (r.DebugCaptures != null)
+					{
 						foreach (var kv in r.DebugCaptures)
+						{
 							Draw(kv.Value, r.graph, r, toWorld, view.camera);
+						}
+					}
 					// Nodes inside groups and bodies: one drawing per use or run, in the outer graph's space
 					if (r.NestedDebugCaptures != null)
+					{
 						foreach (var c in r.NestedDebugCaptures)
+						{
 							Draw(c, c.Graph, r, toWorld, view.camera);
+						}
+					}
 				}
 			}
 			finally
@@ -57,7 +71,10 @@ namespace GeometryNodes.Editor
 		private static void Draw(NodeCapture capture, GeometryGraph graph, GeometryGraphRenderer r, Matrix4x4 toWorld, Camera camera)
 		{
 			// Ticked off since: hide it now, before the re-evaluation comes back
-			if (graph == null || graph.Node(capture.NodeId)?.debugView != true) return;
+			if (graph == null || graph.Node(capture.NodeId)?.debugView != true)
+			{
+				return;
+			}
 			if (!Shapes.TryGetValue(capture, out var shapes))
 			{
 				shapes = DebugViews.For(capture, r.DebugGeometry);
@@ -77,15 +94,24 @@ namespace GeometryNodes.Editor
 			}
 
 			Handles.color = DebugViews.BoundsColour;
-			foreach (var b in s.Boxes) Handles.DrawWireCube(b.center, b.size);
+			foreach (var b in s.Boxes)
+			{
+				Handles.DrawWireCube(b.center, b.size);
+			}
 			// Arrowheads lie across the view, in the graph's space
 			var across = toWorld.inverse.MultiplyVector(camera.transform.forward);
 			foreach (var l in s.Lines)
 			{
 				Handles.color = l.Color;
 				Handles.DrawAAPolyLine(2f, l.Points);
-				if (l.Closed) Handles.DrawAAPolyLine(2f, l.Points[l.Points.Length - 1], l.Points[0]);
-				if (l.Arrows) Arrows(l, across, s.Scale);
+				if (l.Closed)
+				{
+					Handles.DrawAAPolyLine(2f, l.Points[l.Points.Length - 1], l.Points[0]);
+				}
+				if (l.Arrows)
+				{
+					Arrows(l, across, s.Scale);
+				}
 			}
 
 			// Dots and labels keep their size on screen: placed in world space
@@ -98,7 +124,10 @@ namespace GeometryNodes.Editor
 			}
 
 			_label ??= new GUIStyle(EditorStyles.miniLabel) { normal = { textColor = Color.white }, richText = false };
-			foreach (var t in s.Labels) Handles.Label(toWorld.MultiplyPoint3x4(t.Position), t.Value, _label);
+			foreach (var t in s.Labels)
+			{
+				Handles.Label(toWorld.MultiplyPoint3x4(t.Position), t.Value, _label);
+			}
 		}
 
 		/// Up to eight arrowheads along a line, pointing along it
@@ -112,10 +141,16 @@ namespace GeometryNodes.Editor
 				var b = l.Points[(i + 1) % l.Points.Length];
 				var dir = b - a;
 				var length = dir.magnitude;
-				if (length < 1e-4f) continue;
+				if (length < 1e-4f)
+				{
+					continue;
+				}
 				dir /= length;
 				var side = Vector3.Cross(dir, across);
-				if (side.sqrMagnitude < 1e-6f) side = Vector3.Cross(dir, Vector3.up);
+				if (side.sqrMagnitude < 1e-6f)
+				{
+					side = Vector3.Cross(dir, Vector3.up);
+				}
 				side = side.normalized;
 				var size = Mathf.Min(scale * 0.5f, length * 0.4f);
 				var tip = a + dir * length * 0.6f;

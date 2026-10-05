@@ -1,4 +1,6 @@
-﻿using UnityEngine;
+﻿using System.Diagnostics;
+using UnityEngine;
+using Debug = UnityEngine.Debug;
 
 public class SolarSystemSpawner : MonoBehaviour
 {
@@ -23,12 +25,11 @@ public class SolarSystemSpawner : MonoBehaviour
 
 	public void Spawn(int seed)
 	{
-		var sw = System.Diagnostics.Stopwatch.StartNew();
+		Stopwatch sw = Stopwatch.StartNew();
 
-		var prng = new PRNG(seed);
-		var bodies = FindObjectsOfType<CelestialBody>();
+		CelestialBody[] bodies = FindObjectsByType<CelestialBody>(FindObjectsSortMode.InstanceID);
 
-		foreach (var body in bodies)
+		foreach (CelestialBody body in bodies)
 		{
 			if (body.bodyType == CelestialBody.BodyType.Sun)
 			{
@@ -36,28 +37,30 @@ public class SolarSystemSpawner : MonoBehaviour
 			}
 
 			// Bodies with a hand-made model (e.g. a space station) have no placeholder to generate from
-			var placeholder = body.gameObject.GetComponentInChildren<BodyPlaceholder>();
+			BodyPlaceholder placeholder = body.gameObject.GetComponentInChildren<BodyPlaceholder>();
 			if (!placeholder)
 			{
 				continue;
 			}
 
-			var template = placeholder.bodySettings;
+			CelestialBodySettings template = placeholder.bodySettings;
 
 			Destroy(placeholder.gameObject);
 
-			var holder = new GameObject("Body Generator");
-			var generator = holder.AddComponent<CelestialBodyGenerator>();
+			GameObject holder = new GameObject("Body Generator");
+			CelestialBodyGenerator generator = holder.AddComponent<CelestialBodyGenerator>();
 			generator.transform.parent = body.transform;
 			generator.gameObject.layer = body.gameObject.layer;
 			generator.transform.localRotation = Quaternion.identity;
 			generator.transform.localPosition = Vector3.zero;
 			generator.transform.localScale = Vector3.one * body.radius;
-			var resolution = GetResolutionSettings(body.radius);
+			CelestialBodyGenerator.ResolutionSettings resolution = GetResolutionSettings(body.radius);
 			// The generator makes the collider from the near mesh when their resolutions match (a copy: unscaled, the
 			// settings are the spawner's own, shared by every body)
 			if (System.Array.IndexOf(colliderIsNearMesh, body.bodyName) >= 0)
+			{
 				resolution = new CelestialBodyGenerator.ResolutionSettings { lod0 = resolution.lod0, lod1 = resolution.lod1, lod2 = resolution.lod2, collider = resolution.lod0 };
+			}
 			generator.resolutionSettings = resolution;
 
 			generator.body = template;
@@ -74,7 +77,7 @@ public class SolarSystemSpawner : MonoBehaviour
 		}
 
 		// Clamp the multiplier itself (not each LOD) so the ratios between LOD levels are preserved
-		var multiplier = Mathf.Clamp(radius / referenceRadius, 1, maxResolution / (float)resolutionSettings.lod0);
+		float multiplier = Mathf.Clamp(radius / referenceRadius, 1, maxResolution / (float)resolutionSettings.lod0);
 		return new CelestialBodyGenerator.ResolutionSettings
 		{
 			lod0 = Mathf.RoundToInt(resolutionSettings.lod0 * multiplier),

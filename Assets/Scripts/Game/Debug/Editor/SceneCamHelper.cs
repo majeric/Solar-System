@@ -1,7 +1,5 @@
 ﻿using UnityEditor;
-using UnityEngine;
 
-[InitializeOnLoad]
 public static class SceneCamHelper
 {
 	[MenuItem("Edit/Camera/SetPivot")]

@@ -1,6 +1,3 @@
-using System;
-using UnityEngine;
-
 namespace GeometryNodes
 {
 	/// Picks one of two inputs per element (any kind: the setting picks the port type)
@@ -33,13 +30,13 @@ namespace GeometryNodes
 			if (kind == ValueKind.Geometry || kind == ValueKind.Object || kind == ValueKind.String || sw.IsConstant)
 			{
 				var on = sw.Bool();
-				ctx.Set("Output", kind == ValueKind.Geometry ? (object)ctx.GeometryRead(on ? "True" : "False") : ctx.Field(on ? "True" : "False"));
+				ctx.Set("Output", kind == ValueKind.Geometry ? ctx.GeometryRead(on ? "True" : "False") : ctx.Field(on ? "True" : "False"));
 				return;
 			}
 
 			var a = ctx.Field("False");
 			var b = ctx.Field("True");
-			ctx.Set("Output", new Field[] { a, b }.Length > 0 ? Pick(kind, sw, a, b) : a);
+			ctx.Set("Output", new[] { a, b }.Length > 0 ? Pick(kind, sw, a, b) : a);
 		}
 
 		private static Field Pick(ValueKind kind, Field sw, Field a, Field b)
@@ -57,7 +54,10 @@ namespace GeometryNodes
 		private static T[] Choose<T>(bool[] s, T[] a, T[] b)
 		{
 			var r = new T[s.Length];
-			for (var i = 0; i < r.Length; i++) r[i] = s[i] ? b[i] : a[i];
+			for (var i = 0; i < r.Length; i++)
+			{
+				r[i] = s[i] ? b[i] : a[i];
+			}
 			return r;
 		}
 	}

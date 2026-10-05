@@ -8,7 +8,7 @@ public class SimpleNoiseSettings
 	public float persistence = 0.5f;
 	public float scale = 1;
 	public float elevation = 1;
-	public float verticalShift = 0;
+	public float verticalShift;
 	public Vector3 offset;
 
 	// Set values using exposed settings
@@ -26,7 +26,7 @@ public class SimpleNoiseSettings
 	// Set values using custom scale and elevation
 	public void SetComputeValues(ComputeShader cs, PRNG prng, string varSuffix, float scale, float elevation, float persistence)
 	{
-		var seededOffset = new Vector3(prng.Value(), prng.Value(), prng.Value()) * prng.Value() * 10000;
+		Vector3 seededOffset = new Vector3(prng.Value(), prng.Value(), prng.Value()) * prng.Value() * 10000;
 
 		float[] noiseParams =
 		{

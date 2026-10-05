@@ -18,8 +18,11 @@ namespace HumbleAbode
 		/// Starts (or restarts) the dissolve on a place's root
 		public static Appear On(GameObject root, float seconds = 1.5f)
 		{
-			if (!root) return null;
-			var appear = root.GetComponent<Appear>() ?? root.AddComponent<Appear>();
+			if (!root)
+			{
+				return null;
+			}
+			Appear appear = root.GetComponent<Appear>() ?? root.AddComponent<Appear>();
 			appear.seconds = seconds;
 			appear.Begin();
 			return appear;
@@ -35,7 +38,10 @@ namespace HumbleAbode
 
 		private void Update()
 		{
-			if (_renderers == null) Begin();
+			if (_renderers == null)
+			{
+				Begin();
+			}
 			_t += Time.deltaTime / Mathf.Max(0.01f, seconds);
 			if (_t >= 1)
 			{
@@ -49,9 +55,12 @@ namespace HumbleAbode
 
 		private void Apply(float appear)
 		{
-			foreach (var r in _renderers)
+			foreach (Renderer r in _renderers)
 			{
-				if (!r) continue;
+				if (!r)
+				{
+					continue;
+				}
 				r.GetPropertyBlock(_block);
 				_block.SetFloat(AppearId, appear);
 				r.SetPropertyBlock(_block);

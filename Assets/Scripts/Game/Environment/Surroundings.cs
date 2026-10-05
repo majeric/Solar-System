@@ -131,7 +131,7 @@ public static class Surroundings
 	/// queries.
 	public static Conditions At(Vector3 point)
 	{
-		var cabin = ShipCabin.Instance;
+		ShipCabin cabin = ShipCabin.Instance;
 		if (cabin && cabin.Contains(point))
 		{
 			return cabin.Conditions;
@@ -143,12 +143,12 @@ public static class Surroundings
 	/// What's around a point in the world, ignoring the ship: what its hull touches, or what waits past the hatch
 	public static Conditions Outside(Vector3 point)
 	{
-		var bodies = Bodies;
+		CelestialBody[] bodies = Bodies;
 		// light: what falls on this very point (nothing in shadow), for bare surfaces. warmth: the same without
 		// shadows, for air and seas, which hold their heat through a night or an eclipse (the day/night swing is added
 		// separately)
-		var light = Starlight(point, bodies, out var sunlit, out var sun, out var warmth);
-		var c = new Conditions { sunlit = sunlit, temperature = float.NaN };
+		float light = Starlight(point, bodies, out bool sunlit, out CelestialBody sun, out float warmth);
+		Conditions c = new Conditions { sunlit = sunlit, temperature = float.NaN };
 
 		// A station's rooms, or an airlock's collar: their own air, whatever is outside the walls
 		if (PressurisedVolumes.Contains(point))
@@ -158,16 +158,22 @@ public static class Surroundings
 		}
 
 		// Inside a star
-		foreach (var body in bodies)
+		foreach (CelestialBody body in bodies)
 		{
-			if (!body || (body.bodyType != CelestialBody.BodyType.Sun && body.bodyType != CelestialBody.BodyType.Star)) continue;
-			var r = (point - body.Position).magnitude;
-			if (r >= body.radius) continue;
+			if (!body || (body.bodyType != CelestialBody.BodyType.Sun && body.bodyType != CelestialBody.BodyType.Star))
+			{
+				continue;
+			}
+			float r = (point - body.Position).magnitude;
+			if (r >= body.radius)
+			{
+				continue;
+			}
 
-			var dwarf = body.bodyType == CelestialBody.BodyType.Star;
-			var depth01 = 1 - r / body.radius;
-			var surface = dwarf ? DwarfSurface : SunSurface;
-			var core = dwarf ? DwarfCore : SunCore;
+			bool dwarf = body.bodyType == CelestialBody.BodyType.Star;
+			float depth01 = 1 - r / body.radius;
+			float surface = dwarf ? DwarfSurface : SunSurface;
+			float core = dwarf ? DwarfCore : SunCore;
 			c.medium = Medium.Plasma;
 			c.name = "Plasma";
 			c.body = body;
@@ -180,10 +186,13 @@ public static class Surroundings
 		}
 
 		// A spinning habitat's lakes and air
-		if (HabitatConditions(point, light, sun, ref c)) return c;
+		if (HabitatConditions(point, sun, ref c))
+		{
+			return c;
+		}
 
 		// A sea, or a gas giant's liquid layer
-		var liquidDepth = LiquidBody.DepthAt(point, out var liquidBody);
+		float liquidDepth = LiquidBody.DepthAt(point, out CelestialBody liquidBody);
 		if (liquidDepth > 0 && liquidBody)
 		{
 			LiquidConditions(point, liquidBody, liquidDepth, warmth, sun, ref c);
@@ -191,11 +200,20 @@ public static class Surroundings
 		}
 
 		// A gas giant's envelope, or a planet's air
-		foreach (var body in bodies)
+		foreach (CelestialBody body in bodies)
 		{
-			if (!body || body.bodyType == CelestialBody.BodyType.Sun || body.bodyType == CelestialBody.BodyType.Star) continue;
-			if (EnvelopeConditions(point, body, warmth, ref c)) return c;
-			if (AirConditions(point, body, light, warmth, sun, ref c)) return c;
+			if (!body || body.bodyType == CelestialBody.BodyType.Sun || body.bodyType == CelestialBody.BodyType.Star)
+			{
+				continue;
+			}
+			if (EnvelopeConditions(point, body, warmth, ref c))
+			{
+				return c;
+			}
+			if (AirConditions(point, body, light, warmth, sun, ref c))
+			{
+				return c;
+			}
 		}
 
 		// Vacuum
@@ -212,24 +230,33 @@ public static class Surroundings
 	public static float AirPressure(Vector3 point, out Vector3 ground)
 	{
 		ground = Vector3.zero;
-		var ring = SpinHabitat.Containing(point, out _, out _);
+		SpinHabitat ring = SpinHabitat.Containing(point, out _, out _);
 		if (ring && ring.Body && ring.InAir(point))
 		{
 			ground = ring.VelocityAt(point);
 			return Entry(ring.Body).surfacePressure;
 		}
 
-		foreach (var body in Bodies)
+		foreach (CelestialBody body in Bodies)
 		{
-			if (!body || body.bodyType == CelestialBody.BodyType.Sun || body.bodyType == CelestialBody.BodyType.Star) continue;
-			var generator = GeneratorOf(body);
-			if (!HasAtmosphere(generator)) continue;
-			var atmosphere = generator.body.shading.atmosphereSettings;
-			var bottom = atmosphere.baseRadius * generator.BodyScale;
-			var top = atmosphere.AtmosphereRadius01 * generator.BodyScale;
-			var r = (point - body.Position).magnitude;
-			if (r >= top || top <= bottom) continue;
-			var h01 = Mathf.Clamp01((r - bottom) / (top - bottom));
+			if (!body || body.bodyType == CelestialBody.BodyType.Sun || body.bodyType == CelestialBody.BodyType.Star)
+			{
+				continue;
+			}
+			CelestialBodyGenerator generator = GeneratorOf(body);
+			if (!HasAtmosphere(generator))
+			{
+				continue;
+			}
+			AtmosphereSettings atmosphere = generator.body.shading.atmosphereSettings;
+			float bottom = atmosphere.baseRadius * generator.BodyScale;
+			float top = atmosphere.AtmosphereRadius01 * generator.BodyScale;
+			float r = (point - body.Position).magnitude;
+			if (r >= top || top <= bottom)
+			{
+				continue;
+			}
+			float h01 = Mathf.Clamp01((r - bottom) / (top - bottom));
 			ground = body.VelocityAt(point);
 			return Entry(body).surfacePressure * Mathf.Exp(-h01 * atmosphere.densityFalloff) * (1 - h01);
 		}
@@ -240,7 +267,7 @@ public static class Surroundings
 	/// The air of a sealed cabin: the ship's life support keeps it breathable and at room temperature
 	public static Conditions SealedCabin(Vector3 point)
 	{
-		var outside = Outside(point);
+		Conditions outside = Outside(point);
 		return new Conditions
 		{
 			medium = Medium.Air,
@@ -261,9 +288,9 @@ public static class Surroundings
 	/// room temperature. Not the cabin's own: inCabin stays false
 	public static Conditions StationAir(Vector3 point)
 	{
-		var bodies = Bodies;
-		Starlight(point, bodies, out var sunlit, out _, out _);
-		var c = new Conditions { sunlit = sunlit, temperature = float.NaN };
+		CelestialBody[] bodies = Bodies;
+		Starlight(point, bodies, out bool sunlit, out _, out _);
+		Conditions c = new Conditions { sunlit = sunlit, temperature = float.NaN };
 		FillStationAir(ref c, NearestSurface(point, bodies));
 		return c;
 	}
@@ -281,22 +308,28 @@ public static class Surroundings
 	}
 
 	// =================================================================== the media
-	private static bool HabitatConditions(Vector3 point, float light, CelestialBody sun, ref Conditions c)
+	private static bool HabitatConditions(Vector3 point, CelestialBody sun, ref Conditions c)
 	{
 		// The ring's lakes: one water level everywhere, a cylinder just below the floor (HabitatWater)
-		foreach (var water in HabitatWater.All)
+		foreach (HabitatWater water in HabitatWater.All)
 		{
-			if (!water) continue;
-			var habitat = water.GetComponent<SpinHabitat>();
-			if (!habitat || !habitat.Body) continue;
-			var local = point - habitat.Body.Position;
-			var axial = Vector3.Dot(local, habitat.Axis);
-			var r = (local - habitat.Axis * axial).magnitude;
+			if (!water)
+			{
+				continue;
+			}
+			SpinHabitat habitat = water.GetComponent<SpinHabitat>();
+			if (!habitat || !habitat.Body)
+			{
+				continue;
+			}
+			Vector3 local = point - habitat.Body.Position;
+			float axial = Vector3.Dot(local, habitat.Axis);
+			float r = (local - habitat.Axis * axial).magnitude;
 			// Down to a hundred metres below the surface: anything deeper is the ring's own ground
-			var depth = r - water.SurfaceRadius;
+			float depth = r - water.SurfaceRadius;
 			if (Mathf.Abs(axial) < habitat.halfWidth && depth > 0 && depth < 100)
 			{
-				var entry = Entry(habitat.Body);
+				BodyAir entry = Entry(habitat.Body);
 				c.medium = Medium.Liquid;
 				c.name = "Water";
 				c.body = habitat.Body;
@@ -309,10 +342,10 @@ public static class Surroundings
 		}
 
 		// The ring's air, held between its walls by the spin
-		var ring = SpinHabitat.Containing(point, out _, out _);
+		SpinHabitat ring = SpinHabitat.Containing(point, out _, out _);
 		if (ring && ring.InAir(point))
 		{
-			var entry = Entry(ring.Body);
+			BodyAir entry = Entry(ring.Body);
 			c.medium = Medium.Air;
 			c.name = "Air";
 			c.body = ring.Body;
@@ -330,18 +363,21 @@ public static class Surroundings
 	/// The habitat keeps its air mild: 20 °C, a few degrees warmer by day
 	private static float HabitatAir(SpinHabitat habitat, Vector3 point, CelestialBody sun)
 	{
-		if (!sun || !habitat.TryGetUp(point, out var up, out _)) return 293;
+		if (!sun || !habitat.TryGetUp(point, out Vector3 up, out _))
+		{
+			return 293;
+		}
 		return 293 + 3 * Vector3.Dot(up, (sun.Position - point).normalized);
 	}
 
 	private static void LiquidConditions(Vector3 point, CelestialBody body, float depth, float warmth, CelestialBody sun, ref Conditions c)
 	{
-		var entry = Entry(body);
-		var generator = GeneratorOf(body);
-		var gasGiant = GasOf(generator);
-		var r = (point - body.Position).magnitude;
-		var gravity = Universe.gravitationalConstant * body.Mass / (r * r);
-		var weight = entry.liquidDensity * gravity * depth / PascalsPerAtmosphere;
+		BodyAir entry = Entry(body);
+		CelestialBodyGenerator generator = GeneratorOf(body);
+		GasGiantSettings gasGiant = GasOf(generator);
+		float r = (point - body.Position).magnitude;
+		float gravity = Universe.gravitationalConstant * body.Mass / (r * r);
+		float weight = entry.liquidDensity * gravity * depth / PascalsPerAtmosphere;
 
 		c.medium = Medium.Liquid;
 		c.name = string.IsNullOrEmpty(entry.liquid) ? "Liquid" : entry.liquid;
@@ -355,7 +391,7 @@ public static class Surroundings
 		}
 		else
 		{
-			var hasAir = HasAtmosphere(generator);
+			bool hasAir = HasAtmosphere(generator);
 			c.pressure = (hasAir ? entry.surfacePressure : 0) + weight;
 			if (entry.liquidTemperature > 0)
 			{
@@ -364,8 +400,8 @@ public static class Surroundings
 			else
 			{
 				// The sea keeps the air's average, with a little of its day and night, and settles to 4 °C deep down
-				var mean = MeanGround(warmth, hasAir ? entry.greenhouse : 0);
-				var top = Mathf.Max(Freezing, mean + 0.3f * DaySwing(entry, hasAir, true) * SunHeight(point, body, sun));
+				float mean = MeanGround(warmth, hasAir ? entry.greenhouse : 0);
+				float top = Mathf.Max(Freezing, mean + 0.3f * DaySwing(entry, hasAir, true) * SunHeight(point, body, sun));
 				c.temperature = Mathf.Lerp(top, DeepWater, 1 - Mathf.Exp(-depth / Thermocline));
 			}
 		}
@@ -375,18 +411,27 @@ public static class Surroundings
 
 	private static bool EnvelopeConditions(Vector3 point, CelestialBody body, float warmth, ref Conditions c)
 	{
-		var generator = GeneratorOf(body);
-		var gas = GasOf(generator);
-		if (!gas) return false;
+		CelestialBodyGenerator generator = GeneratorOf(body);
+		GasGiantSettings gas = GasOf(generator);
+		if (!gas)
+		{
+			return false;
+		}
 
-		var scale = generator.BodyScale;
-		var top = (1 + gas.gasScale) * scale;
-		var bottom = generator.GetOceanRadius();
-		if (bottom <= 0) bottom = scale * 0.8f;
-		var r = (point - body.Position).magnitude;
-		if (r >= top || top <= bottom) return false;
+		float scale = generator.BodyScale;
+		float top = (1 + gas.gasScale) * scale;
+		float bottom = generator.GetOceanRadius();
+		if (bottom <= 0)
+		{
+			bottom = scale * 0.8f;
+		}
+		float r = (point - body.Position).magnitude;
+		if (r >= top || top <= bottom)
+		{
+			return false;
+		}
 
-		var depth01 = Mathf.Clamp01((top - r) / (top - bottom));
+		float depth01 = Mathf.Clamp01((top - r) / (top - bottom));
 		c.medium = Medium.Envelope;
 		c.name = "Gas";
 		c.body = body;
@@ -400,23 +445,32 @@ public static class Surroundings
 
 	private static bool AirConditions(Vector3 point, CelestialBody body, float light, float warmth, CelestialBody sun, ref Conditions c)
 	{
-		var generator = GeneratorOf(body);
-		if (!HasAtmosphere(generator)) return false;
+		CelestialBodyGenerator generator = GeneratorOf(body);
+		if (!HasAtmosphere(generator))
+		{
+			return false;
+		}
 
-		var atmosphere = generator.body.shading.atmosphereSettings;
-		var bottom = atmosphere.baseRadius * generator.BodyScale;
-		var top = atmosphere.AtmosphereRadius01 * generator.BodyScale;
-		var r = (point - body.Position).magnitude;
-		if (r >= top || top <= bottom) return false;
+		AtmosphereSettings atmosphere = generator.body.shading.atmosphereSettings;
+		float bottom = atmosphere.baseRadius * generator.BodyScale;
+		float top = atmosphere.AtmosphereRadius01 * generator.BodyScale;
+		float r = (point - body.Position).magnitude;
+		if (r >= top || top <= bottom)
+		{
+			return false;
+		}
 
 		// The same thinning with height the HUD and the atmosphere's look use
-		var h01 = Mathf.Clamp01((r - bottom) / (top - bottom));
-		var density = Mathf.Exp(-h01 * atmosphere.densityFalloff) * (1 - h01);
-		var entry = Entry(body);
-		var pressure = entry.surfacePressure * density;
-		if (pressure < VacuumPressure) return false;
+		float h01 = Mathf.Clamp01((r - bottom) / (top - bottom));
+		float density = Mathf.Exp(-h01 * atmosphere.densityFalloff) * (1 - h01);
+		BodyAir entry = Entry(body);
+		float pressure = entry.surfacePressure * density;
+		if (pressure < VacuumPressure)
+		{
+			return false;
+		}
 
-		var ground = MeanGround(warmth, entry.greenhouse) + DaySwing(entry, true, HasOcean(generator)) * SunHeight(point, body, sun);
+		float ground = MeanGround(warmth, entry.greenhouse) + DaySwing(entry, true, HasOcean(generator)) * SunHeight(point, body, sun);
 		c.medium = Medium.Air;
 		c.name = "Air";
 		c.body = body;
@@ -437,20 +491,29 @@ public static class Surroundings
 		sunlit = false;
 		sun = null;
 		warmth = 0;
-		var home = HomeDistance(bodies);
-		var light = 0f;
-		foreach (var star in bodies)
+		float home = HomeDistance(bodies);
+		float light = 0f;
+		foreach (CelestialBody star in bodies)
 		{
-			if (!star || (star.bodyType != CelestialBody.BodyType.Sun && star.bodyType != CelestialBody.BodyType.Star)) continue;
-			var isSun = star.bodyType == CelestialBody.BodyType.Sun;
-			if (isSun) sun = star;
-			var d = Mathf.Max((star.Position - point).magnitude, star.radius);
-			var share = (isSun ? 1 : DwarfLuminosity) * (home / d) * (home / d);
+			if (!star || (star.bodyType != CelestialBody.BodyType.Sun && star.bodyType != CelestialBody.BodyType.Star))
+			{
+				continue;
+			}
+			bool isSun = star.bodyType == CelestialBody.BodyType.Sun;
+			if (isSun)
+			{
+				sun = star;
+			}
+			float d = Mathf.Max((star.Position - point).magnitude, star.radius);
+			float share = (isSun ? 1 : DwarfLuminosity) * (home / d) * (home / d);
 			warmth += share;
 			// Sunlit while more than half the sun's disc shows
-			var visible = Visible(point, star, bodies);
+			float visible = Visible(point, star, bodies);
 			light += share * visible;
-			if (isSun && visible > 0.5f) sunlit = true;
+			if (isSun && visible > 0.5f)
+			{
+				sunlit = true;
+			}
 		}
 
 		return light;
@@ -462,46 +525,64 @@ public static class Surroundings
 	/// in front (a transit); the moon, 25 km off, looks bigger than the sun and hides it completely (an eclipse)
 	private static float Visible(Vector3 point, CelestialBody star, CelestialBody[] bodies)
 	{
-		var toStar = star.Position - point;
-		var distance = toStar.magnitude;
-		if (distance <= star.radius) return 1;
-		var dir = toStar / distance;
-		var starSize = Mathf.Asin(star.radius / distance);
-		var visible = 1f;
-		foreach (var body in bodies)
+		Vector3 toStar = star.Position - point;
+		float distance = toStar.magnitude;
+		if (distance <= star.radius)
+		{
+			return 1;
+		}
+		Vector3 dir = toStar / distance;
+		float starSize = Mathf.Asin(star.radius / distance);
+		float visible = 1f;
+		foreach (CelestialBody body in bodies)
 		{
 			// Stars don't shade each other's light here, and a habitat's ring isn't a sphere
 			if (!body || body == star || body.bodyType == CelestialBody.BodyType.Sun || body.bodyType == CelestialBody.BodyType.Star ||
-				body.bodyType == CelestialBody.BodyType.Station) continue;
+				body.bodyType == CelestialBody.BodyType.Station)
+			{
+				continue;
+			}
 
 			// A little inside the nominal radius, so standing on low ground isn't read as being inside the body
-			var radius = body.radius * 0.98f;
-			var offset = body.Position - point;
-			var bodyDistance = offset.magnitude;
+			float radius = body.radius * 0.98f;
+			Vector3 offset = body.Position - point;
+			float bodyDistance = offset.magnitude;
 			if (bodyDistance < radius)
 			{
 				// Inside the body's sphere (low ground): its night side is dark
-				if (Vector3.Dot(-offset, dir) < 0) return 0;
+				if (Vector3.Dot(-offset, dir) < 0)
+				{
+					return 0;
+				}
 				continue;
 			}
 
 			// Only bodies nearer than the star can cover it
-			if (bodyDistance >= distance) continue;
+			if (bodyDistance >= distance)
+			{
+				continue;
+			}
 
 			// The angle between the body's and the star's centres, and how much of the star's disc the body covers:
 			// none when they're apart, all (or the body's share) when the smaller is wholly within the larger, and in
 			// between as the edges pass
-			var towards = offset / bodyDistance;
-			var apart = Mathf.Atan2(Vector3.Cross(towards, dir).magnitude, Vector3.Dot(towards, dir));
-			var bodySize = Mathf.Asin(radius / bodyDistance);
-			if (apart >= starSize + bodySize) continue;
+			Vector3 towards = offset / bodyDistance;
+			float apart = Mathf.Atan2(Vector3.Cross(towards, dir).magnitude, Vector3.Dot(towards, dir));
+			float bodySize = Mathf.Asin(radius / bodyDistance);
+			if (apart >= starSize + bodySize)
+			{
+				continue;
+			}
 
-			var ratio = bodySize / starSize;
-			var fullCover = Mathf.Min(1, ratio * ratio);
-			var inner = Mathf.Abs(starSize - bodySize);
-			var covered = apart <= inner ? fullCover : fullCover * (starSize + bodySize - apart) / (starSize + bodySize - inner);
+			float ratio = bodySize / starSize;
+			float fullCover = Mathf.Min(1, ratio * ratio);
+			float inner = Mathf.Abs(starSize - bodySize);
+			float covered = apart <= inner ? fullCover : fullCover * (starSize + bodySize - apart) / (starSize + bodySize - inner);
 			visible *= 1 - covered;
-			if (visible <= 0) return 0;
+			if (visible <= 0)
+			{
+				return 0;
+			}
 		}
 
 		return visible;
@@ -522,15 +603,18 @@ public static class Surroundings
 	/// How far the ground warms by day and cools by night: less under thick air, and less again over a sea
 	private static float DaySwing(BodyAir entry, bool hasAir, bool hasSea)
 	{
-		var swing = hasAir ? Mathf.Min(60, 12 / Mathf.Sqrt(Mathf.Max(entry.surfacePressure, 0.01f))) : 60;
+		float swing = hasAir ? Mathf.Min(60, 12 / Mathf.Sqrt(Mathf.Max(entry.surfacePressure, 0.01f))) : 60;
 		return hasSea ? swing * 0.6f : swing;
 	}
 
 	/// The sun's height in the local sky, -1 (midnight) to 1 (overhead)
 	private static float SunHeight(Vector3 point, CelestialBody body, CelestialBody sun)
 	{
-		if (!sun) return 0;
-		var up = (point - body.Position).normalized;
+		if (!sun)
+		{
+			return 0;
+		}
+		Vector3 up = (point - body.Position).normalized;
 		return Vector3.Dot(up, (sun.Position - point).normalized);
 	}
 
@@ -544,20 +628,41 @@ public static class Surroundings
 	private static float HomeDistance(CelestialBody[] bodies)
 	{
 		// Measured again when the sun changes (a new scene)
-		if (_homeDistance > 0 && _homeSun) return _homeDistance;
-
-		CelestialBody sun = null, home = null, fallback = null;
-		foreach (var body in bodies)
+		if (_homeDistance > 0 && _homeSun)
 		{
-			if (!body) continue;
-			if (body.bodyType == CelestialBody.BodyType.Sun) sun = body;
-			if (body.bodyName == Table.homeBody) home = body;
-			if (body.bodyName == Table.fallbackHomeBody) fallback = body;
+			return _homeDistance;
 		}
 
-		if (!sun) return 1;
+		CelestialBody sun = null, home = null, fallback = null;
+		foreach (CelestialBody body in bodies)
+		{
+			if (!body)
+			{
+				continue;
+			}
+			if (body.bodyType == CelestialBody.BodyType.Sun)
+			{
+				sun = body;
+			}
+			if (body.bodyName == Table.homeBody)
+			{
+				home = body;
+			}
+			if (body.bodyName == Table.fallbackHomeBody)
+			{
+				fallback = body;
+			}
+		}
+
+		if (!sun)
+		{
+			return 1;
+		}
 		_homeSun = sun;
-		if (!home) home = fallback;
+		if (!home)
+		{
+			home = fallback;
+		}
 		_homeDistance = home ? (home.Position - sun.Position).magnitude : sun.radius * HomeDistanceInSunRadii;
 		return _homeDistance;
 	}
@@ -569,13 +674,22 @@ public static class Surroundings
 	/// breath away
 	public static bool Breathable(Gas[] gases, float pressure)
 	{
-		if (gases == null || pressure < 0.4f || pressure > 3) return false;
-		var oxygen = 0f;
-		var carbonDioxide = 0f;
-		foreach (var gas in gases)
+		if (gases == null || pressure < 0.4f || pressure > 3)
 		{
-			if (gas.formula == "O2") oxygen += gas.Fraction * pressure;
-			if (gas.formula == "CO2") carbonDioxide += gas.Fraction * pressure;
+			return false;
+		}
+		float oxygen = 0f;
+		float carbonDioxide = 0f;
+		foreach (Gas gas in gases)
+		{
+			if (gas.formula == "O2")
+			{
+				oxygen += gas.Fraction * pressure;
+			}
+			if (gas.formula == "CO2")
+			{
+				carbonDioxide += gas.Fraction * pressure;
+			}
 		}
 
 		return oxygen >= 0.1f && oxygen <= 0.5f && carbonDioxide < 0.01f;
@@ -600,19 +714,19 @@ public static class Surroundings
 	/// air quieter; through liquid, muffled. A helmet muffles all of it a little; a sealed hull, a lot.
 	public static Hearing Hear(Vector3 source, Vector3 listener, bool helmet = true, Rigidbody sourceSolid = null, Rigidbody listenerSolid = null)
 	{
-		var there = At(source);
-		var here = At(listener);
-		var hearing = new Hearing();
+		Conditions there = At(source);
+		Conditions here = At(listener);
+		Hearing hearing = new Hearing();
 
 		if (here.CarriesSound && there.CarriesSound)
 		{
-			var gain = here.medium == Medium.Air ? Mathf.Clamp(Mathf.Sqrt(here.pressure), 0.1f, 1) : 1;
-			var cutoff = here.medium == Medium.Liquid ? 2000 : OpenCutoff;
+			float gain = here.medium == Medium.Air ? Mathf.Clamp(Mathf.Sqrt(here.pressure), 0.1f, 1) : 1;
+			float cutoff = here.medium == Medium.Liquid ? 2000 : OpenCutoff;
 
 			// One in the cabin and one outside: an open hatch lets the sound through, a shut one muffles it
 			if (here.inCabin != there.inCabin)
 			{
-				var cabin = here.inCabin ? here : there;
+				Conditions cabin = here.inCabin ? here : there;
 				if (cabin.cabinSealed)
 				{
 					gain *= 0.25f;
@@ -648,25 +762,40 @@ public static class Surroundings
 	/// One line: "Air  1.00 atm  breathable", "Vacuum", "Water  3.2 atm", "Cabin sealed  1.00 atm", "Cabin open: vacuum"
 	public static string Headline(Conditions c)
 	{
-		if (c.inCabin && c.cabinSealed && c.medium == Medium.Air) return $"Cabin sealed  {FormatPressure(c.pressure)}";
+		if (c.inCabin && c.cabinSealed && c.medium == Medium.Air)
+		{
+			return $"Cabin sealed  {FormatPressure(c.pressure)}";
+		}
 
-		var prefix = !c.inCabin ? "" : c.cabinSealed ? "Flooded: " : "Cabin open: ";
-		if (c.medium == Medium.Vacuum) return prefix + (prefix.Length > 0 ? "vacuum" : "Vacuum");
+		string prefix = !c.inCabin ? "" : c.cabinSealed ? "Flooded: " : "Cabin open: ";
+		if (c.medium == Medium.Vacuum)
+		{
+			return prefix + (prefix.Length > 0 ? "vacuum" : "Vacuum");
+		}
 
-		var line = $"{prefix}{c.name}  {FormatPressure(c.pressure)}";
+		string line = $"{prefix}{c.name}  {FormatPressure(c.pressure)}";
 		// The breathability fits only on the shorter lines; in an open cabin the line's colour says it
-		if (c.medium == Medium.Air && prefix.Length == 0) line += c.breathable ? "  breathable" : "  unbreathable";
+		if (c.medium == Medium.Air && prefix.Length == 0)
+		{
+			line += c.breathable ? "  breathable" : "  unbreathable";
+		}
 		return line;
 	}
 
 	/// "N2 78%  O2 21%  Ar 1%" (the four largest shares, as listed)
 	public static string FormatGases(Gas[] gases, int most = 4)
 	{
-		if (gases == null || gases.Length == 0) return "";
-		var text = new StringBuilder();
-		for (var i = 0; i < Mathf.Min(most, gases.Length); i++)
+		if (gases == null || gases.Length == 0)
 		{
-			if (i > 0) text.Append("  ");
+			return "";
+		}
+		StringBuilder text = new StringBuilder();
+		for (int i = 0; i < Mathf.Min(most, gases.Length); i++)
+		{
+			if (i > 0)
+			{
+				text.Append("  ");
+			}
 			text.Append(gases[i].formula).Append(' ').Append(gases[i].percent.ToString("0.#")).Append('%');
 		}
 
@@ -675,18 +804,33 @@ public static class Surroundings
 
 	public static string FormatPressure(float atmospheres)
 	{
-		if (atmospheres >= 1e4f) return $"{atmospheres:0.0e0} atm";
-		if (atmospheres >= 100) return $"{atmospheres:F0} atm";
-		if (atmospheres >= 10) return $"{atmospheres:F1} atm";
+		if (atmospheres >= 1e4f)
+		{
+			return $"{atmospheres:0.0e0} atm";
+		}
+		if (atmospheres >= 100)
+		{
+			return $"{atmospheres:F0} atm";
+		}
+		if (atmospheres >= 10)
+		{
+			return $"{atmospheres:F1} atm";
+		}
 		return atmospheres >= 0.1f ? $"{atmospheres:F2} atm" : $"{atmospheres:F3} atm";
 	}
 
 	/// "+21 °C", "-150 °C", "5,800 °C", "15 million °C"
 	public static string FormatTemperature(float kelvin)
 	{
-		if (float.IsNaN(kelvin)) return "--";
-		var celsius = kelvin - 273.15f;
-		if (celsius >= 1e6f) return $"{celsius / 1e6f:0.#} million °C";
+		if (float.IsNaN(kelvin))
+		{
+			return "--";
+		}
+		float celsius = kelvin - 273.15f;
+		if (celsius >= 1e6f)
+		{
+			return $"{celsius / 1e6f:0.#} million °C";
+		}
 		return celsius >= 10000 ? $"{celsius:N0} °C" : $"{celsius:+0;-0} °C";
 	}
 
@@ -710,11 +854,14 @@ public static class Surroundings
 	private static CelestialBody NearestSurface(Vector3 point, CelestialBody[] bodies)
 	{
 		CelestialBody nearest = null;
-		var best = float.MaxValue;
-		foreach (var body in bodies)
+		float best = float.MaxValue;
+		foreach (CelestialBody body in bodies)
 		{
-			if (!body) continue;
-			var distance = (body.Position - point).magnitude - body.radius;
+			if (!body)
+			{
+				continue;
+			}
+			float distance = (body.Position - point).magnitude - body.radius;
 			if (distance < best)
 			{
 				best = distance;
@@ -728,20 +875,38 @@ public static class Surroundings
 	/// The body's entry in the table, or a stand-in for its kind
 	private static BodyAir Entry(CelestialBody body)
 	{
-		var entry = body ? Table.Find(body.bodyName) : null;
-		if (entry != null) return entry;
-		if (body && body.bodyType == CelestialBody.BodyType.Sun) return SurroundingsTable.Defaults.UnknownSun;
-		if (body && body.bodyType == CelestialBody.BodyType.Star) return SurroundingsTable.Defaults.UnknownStar;
+		BodyAir entry = body ? Table.Find(body.bodyName) : null;
+		if (entry != null)
+		{
+			return entry;
+		}
+		if (body && body.bodyType == CelestialBody.BodyType.Sun)
+		{
+			return SurroundingsTable.Defaults.UnknownSun;
+		}
+		if (body && body.bodyType == CelestialBody.BodyType.Star)
+		{
+			return SurroundingsTable.Defaults.UnknownStar;
+		}
 		return GasOf(GeneratorOf(body)) ? SurroundingsTable.Defaults.UnknownGasGiant : SurroundingsTable.Defaults.UnknownAir;
 	}
 
 	/// The body's generator, found lazily: it's spawned at runtime
 	private static CelestialBodyGenerator GeneratorOf(CelestialBody body)
 	{
-		if (!body) return null;
-		if (Generators.TryGetValue(body, out var generator) && generator) return generator;
+		if (!body)
+		{
+			return null;
+		}
+		if (Generators.TryGetValue(body, out CelestialBodyGenerator generator) && generator)
+		{
+			return generator;
+		}
 		generator = body.GetComponentInChildren<CelestialBodyGenerator>();
-		if (generator) Generators[body] = generator;
+		if (generator)
+		{
+			Generators[body] = generator;
+		}
 		return generator;
 	}
 
@@ -758,7 +923,10 @@ public static class Surroundings
 	/// A gas giant's envelope settings, if the body is one with its envelope switched on
 	private static GasGiantSettings GasOf(CelestialBodyGenerator generator)
 	{
-		if (!generator || !generator.body || !(generator.body.shading is GasGiantShading shading)) return null;
+		if (!generator || !generator.body || !(generator.body.shading is GasGiantShading shading))
+		{
+			return null;
+		}
 		return shading.gasSettings && shading.gasSettings.enabled ? shading.gasSettings : null;
 	}
 }

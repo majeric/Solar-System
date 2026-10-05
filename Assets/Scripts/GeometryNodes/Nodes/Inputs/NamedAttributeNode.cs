@@ -1,6 +1,3 @@
-using System.Collections.Generic;
-using UnityEngine;
-
 namespace GeometryNodes
 {
 	[GeoNode("Input/Named Attribute")]
@@ -31,7 +28,10 @@ namespace GeometryNodes
 			{
 				var has = c.Geometry?.Attributes(c.Domain)?.Has(name) ?? false;
 				var r = new bool[c.Count];
-				for (var i = 0; i < r.Length; i++) r[i] = has;
+				for (var i = 0; i < r.Length; i++)
+				{
+					r[i] = has;
+				}
 				return r;
 			}));
 		}

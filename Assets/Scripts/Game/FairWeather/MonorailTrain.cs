@@ -20,7 +20,7 @@ namespace FairWeather
 		public TextAsset networks;
 		public Material material;
 		[Tooltip("Trains on the loop: 0 for one per station")]
-		public int trains = 0;
+		public int trains;
 		public int cars = 3;
 		public float carLength = 12;
 		public float cruise = 25;
@@ -40,34 +40,49 @@ namespace FairWeather
 
 		private void Start()
 		{
-			var data = networks ? Networks.FromJson(networks.text) : null;
+			Networks data = networks ? Networks.FromJson(networks.text) : null;
 			_habitat = GetComponentInParent<SpinHabitat>();
-			if (data == null || !_habitat) return;
+			if (data == null || !_habitat)
+			{
+				return;
+			}
 			_stops.AddRange(data.routes.Where(r => r.kind == Networks.Kind.StationDeck)
 				.Select(r => RingSpace.Wrap(r.points[0].x + RingSpace.Delta(r.points[0].x, r.points[^1].x) / 2)).OrderBy(s => s));
-			if (_stops.Count == 0) _stops.Add(0);
-			for (var k = 0; k < _stops.Count; k++)
+			if (_stops.Count == 0)
 			{
-				var next = _stops[(k + 1) % _stops.Count];
-				var distance = Mathf.Repeat(next - _stops[k], RingSpace.Circumference);
-				if (distance < 1) distance = RingSpace.Circumference;
+				_stops.Add(0);
+			}
+			for (int k = 0; k < _stops.Count; k++)
+			{
+				float next = _stops[(k + 1) % _stops.Count];
+				float distance = Mathf.Repeat(next - _stops[k], RingSpace.Circumference);
+				if (distance < 1)
+				{
+					distance = RingSpace.Circumference;
+				}
 				_legs.Add((_stops[k], distance, Travel(distance)));
 				_cycle += Travel(distance) + dwell;
 			}
 
-			if (trains <= 0) trains = _stops.Count;
-			_mesh = CarMesh();
-			var endless = FindAnyObjectByType<EndlessManager>();
-			for (var t = 0; t < trains; t++)
+			if (trains <= 0)
 			{
-				for (var c = 0; c < cars; c++)
+				trains = _stops.Count;
+			}
+			_mesh = CarMesh();
+			EndlessManager endless = FindAnyObjectByType<EndlessManager>();
+			for (int t = 0; t < trains; t++)
+			{
+				for (int c = 0; c < cars; c++)
 				{
-					var car = BuildCar($"Monorail train {t + 1} car {c + 1}");
+					MonorailCar car = BuildCar($"Monorail train {t + 1} car {c + 1}");
 					car.train = t;
 					car.index = c;
 					car.Ring = _habitat.Body;
 					_cars.Add(car);
-					if (endless) endless.AddPhysicsObject(car.transform);
+					if (endless)
+					{
+						endless.AddPhysicsObject(car.transform);
+					}
 				}
 			}
 
@@ -76,37 +91,46 @@ namespace FairWeather
 
 		private void OnDestroy()
 		{
-			foreach (var car in _cars)
+			foreach (MonorailCar car in _cars)
 			{
-				if (car) Destroy(car.gameObject);
+				if (car)
+				{
+					Destroy(car.gameObject);
+				}
 			}
 
-			if (_mesh) Destroy(_mesh);
+			if (_mesh)
+			{
+				Destroy(_mesh);
+			}
 		}
 
 		private void FixedUpdate()
 		{
-			if (_legs.Count > 0 && _habitat) Place(false);
+			if (_legs.Count > 0 && _habitat)
+			{
+				Place(false);
+			}
 		}
 
 		/// Moves every car to where it will be at the end of this physics step: its place on the ring by the
 		/// timetable, carried by the ring's end-of-step pose
 		private void Place(bool teleport)
 		{
-			var dt = Time.fixedDeltaTime;
-			var time = CrewClock.WorldFixedTime + dt;   // the shared step clock in a multiplayer game
-			var ringPosition = _habitat.TargetPosition;
-			var ringRotation = _habitat.TargetRotation;
-			var jump = _habitat.Body ? _habitat.Body.Velocity.magnitude * dt * 3 + 50 : 200;
-			foreach (var car in _cars)
+			float dt = Time.fixedDeltaTime;
+			float time = CrewClock.WorldFixedTime + dt;   // the shared step clock in a multiplayer game
+			Vector3 ringPosition = _habitat.TargetPosition;
+			Quaternion ringRotation = _habitat.TargetRotation;
+			float jump = _habitat.Body ? _habitat.Body.Velocity.magnitude * dt * 3 + 50 : 200;
+			foreach (MonorailCar car in _cars)
 			{
-				var head = Head(time + car.train * _cycle / trains);
-				var s = RingSpace.Wrap(head - car.index * (carLength + 0.8f));
+				float head = Head(time + car.train * _cycle / trains);
+				float s = RingSpace.Wrap(head - car.index * (carLength + 0.8f));
 				// A hand's breadth above the platform, so a passenger stands on the car, not on the deck under it
-				var localPosition = RingSpace.ToLocal(s, 0, Networks.PlatformHeight + floorLift);
-				var localRotation = Quaternion.LookRotation(RingSpace.Along(s), RingSpace.Up(s));
-				var position = ringPosition + ringRotation * localPosition;
-				var rotation = ringRotation * localRotation;
+				Vector3 localPosition = RingSpace.ToLocal(s, 0, Networks.PlatformHeight + floorLift);
+				Quaternion localRotation = Quaternion.LookRotation(RingSpace.Along(s), RingSpace.Up(s));
+				Vector3 position = ringPosition + ringRotation * localPosition;
+				Quaternion rotation = ringRotation * localRotation;
 				car.Move(position, rotation, dt, teleport || (car.Body.position - position).magnitude > jump, _habitat.AngularVelocity);
 			}
 		}
@@ -114,20 +138,23 @@ namespace FairWeather
 		/// Time to cover a distance from a standstill to a standstill
 		private float Travel(float d)
 		{
-			var run = cruise * cruise / acceleration;
+			float run = cruise * cruise / acceleration;
 			return d >= run ? d / cruise + cruise / acceleration : 2 * Mathf.Sqrt(d / acceleration);
 		}
 
 		/// Distance covered t seconds into a leg of length d
 		private float Covered(float d, float t)
 		{
-			var total = Travel(d);
-			var ramp = Mathf.Min(cruise / acceleration, total / 2);
-			var top = acceleration * ramp;
-			if (t <= ramp) return 0.5f * acceleration * t * t;
+			float total = Travel(d);
+			float ramp = Mathf.Min(cruise / acceleration, total / 2);
+			float top = acceleration * ramp;
+			if (t <= ramp)
+			{
+				return 0.5f * acceleration * t * t;
+			}
 			if (t >= total - ramp)
 			{
-				var left = total - t;
+				float left = total - t;
 				return d - 0.5f * acceleration * left * left;
 			}
 
@@ -137,12 +164,18 @@ namespace FairWeather
 		/// Where a train's head is at a time
 		private float Head(float time)
 		{
-			var t = Mathf.Repeat(time, _cycle);
-			foreach (var (from, distance, travel) in _legs)
+			float t = Mathf.Repeat(time, _cycle);
+			foreach ((float from, float distance, float travel) in _legs)
 			{
-				if (t < dwell) return from;
+				if (t < dwell)
+				{
+					return from;
+				}
 				t -= dwell;
-				if (t < travel) return from + Covered(distance, t);
+				if (t < travel)
+				{
+					return from + Covered(distance, t);
+				}
 				t -= travel;
 			}
 
@@ -158,59 +191,59 @@ namespace FairWeather
 
 		private MonorailCar BuildCar(string name)
 		{
-			var go = new GameObject(name) { layer = layer };
+			GameObject go = new GameObject(name) { layer = layer };
 			go.AddComponent<MeshFilter>().sharedMesh = _mesh;
 			go.AddComponent<MeshRenderer>().sharedMaterial = material;
-			var rb = go.AddComponent<Rigidbody>();
+			Rigidbody rb = go.AddComponent<Rigidbody>();
 			rb.isKinematic = true;
 			rb.interpolation = RigidbodyInterpolation.Interpolate;
 			rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
-			var half = carLength / 2;
+			float half = carLength / 2;
 			void Box(Vector3 centre, Vector3 size)
 			{
-				var box = go.AddComponent<BoxCollider>();
+				BoxCollider box = go.AddComponent<BoxCollider>();
 				box.center = centre;
 				box.size = size;
 			}
 
 			Box(new Vector3(0, -0.15f, 0), new Vector3(Width, 0.3f, carLength));                 // floor
 			Box(new Vector3(0, Height + 0.15f, 0), new Vector3(Width, 0.3f, carLength));         // roof
-			foreach (var side in new[] { -1, 1 })
+			foreach (int side in new[] { -1, 1 })
 			{
-				var x = side * (Width / 2 - 0.05f);
-				var length = half - Door;
+				float x = side * (Width / 2 - 0.05f);
+				float length = half - Door;
 				Box(new Vector3(x, Height / 2, -(Door + length / 2)), new Vector3(0.1f, Height, length));
 				Box(new Vector3(x, Height / 2, Door + length / 2), new Vector3(0.1f, Height, length));
 				Box(new Vector3(0, Height / 2, side * (half - 0.05f)), new Vector3(Width, Height, 0.1f));   // ends
 			}
 
-			var car = go.AddComponent<MonorailCar>();
+			MonorailCar car = go.AddComponent<MonorailCar>();
 			car.Body = rb;
 			return car;
 		}
 
 		private Mesh CarMesh()
 		{
-			var kit = new MeshKit();
-			var half = carLength / 2;
-			var white = new Color(0.95f, 0.95f, 0.93f);
-			var glass = new Color(0.35f, 0.55f, 0.75f, 0);
-			var seat = new Color(0.30f, 0.72f, 0.82f);
-			var dark = new Color(0.30f, 0.32f, 0.35f);
-			var right = Vector3.right;
-			var up = Vector3.up;
-			var forward = Vector3.forward;
+			MeshKit kit = new MeshKit();
+			float half = carLength / 2;
+			Color white = new Color(0.95f, 0.95f, 0.93f);
+			Color glass = new Color(0.35f, 0.55f, 0.75f, 0);
+			Color seat = new Color(0.30f, 0.72f, 0.82f);
+			Color dark = new Color(0.30f, 0.32f, 0.35f);
+			Vector3 right = Vector3.right;
+			Vector3 up = Vector3.up;
+			Vector3 forward = Vector3.forward;
 			void Box(Vector3 c, Vector3 size, Color colour, float lit = 1) => kit.Box(c, right * size.x / 2, up * size.y / 2, forward * size.z / 2, colour, true, lit);
 
 			Box(new Vector3(0, -0.15f, 0), new Vector3(Width, 0.3f, carLength), white);                 // floor
 			Box(new Vector3(0, -0.8f, 0), new Vector3(2.0f, 1.0f, carLength - 2), dark);               // bogie skirt round the beam
 			Box(new Vector3(0, Height + 0.2f, 0), new Vector3(Width + 0.1f, 0.4f, carLength + 0.2f), white);   // roof
 			Box(new Vector3(0, Height - 0.02f, 0), new Vector3(1.2f, 0.04f, carLength - 1), TownGrammar.Lantern, 0);   // ceiling light
-			foreach (var side in new[] { -1, 1 })
+			foreach (int side in new[] { -1, 1 })
 			{
-				var x = side * (Width / 2 - 0.05f);
-				var length = half - Door;
-				foreach (var z in new[] { -(Door + length / 2), Door + length / 2 })
+				float x = side * (Width / 2 - 0.05f);
+				float length = half - Door;
+				foreach (float z in new[] { -(Door + length / 2), Door + length / 2 })
 				{
 					Box(new Vector3(x, 0.45f, z), new Vector3(0.1f, 0.9f, length), white);
 					Box(new Vector3(x, 1.45f, z), new Vector3(0.08f, 1.1f, length), glass);

@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UIElements;
+using Random = System.Random;
 
 /// A field of faintly twinkling stars, drawn with UI Toolkit's vector API (Painter2D): the backdrop of the splash
 /// and the loading screen. A few of the brightest have a soft halo and a teal cast, like the HUD.
@@ -31,11 +32,11 @@ public partial class StarField : VisualElement
 		style.right = 0;
 		style.bottom = 0;
 
-		var random = new System.Random(seed);
+		Random random = new Random(seed);
 		_stars = new Star[count];
-		for (var i = 0; i < count; i++)
+		for (int i = 0; i < count; i++)
 		{
-			var size = (float)random.NextDouble();
+			float size = (float)random.NextDouble();
 			_stars[i] = new Star
 			{
 				position = new Vector2((float)random.NextDouble(), (float)random.NextDouble()),
@@ -53,21 +54,21 @@ public partial class StarField : VisualElement
 
 	private void Draw(MeshGenerationContext context)
 	{
-		var rect = contentRect;
+		Rect rect = contentRect;
 		if (rect.width <= 0 || rect.height <= 0)
 		{
 			return;
 		}
 
-		var painter = context.painter2D;
-		var time = Time.unscaledTime;
-		var full = new Angle(360, AngleUnit.Degree);
-		var none = new Angle(0, AngleUnit.Degree);
-		foreach (var star in _stars)
+		Painter2D painter = context.painter2D;
+		float time = Time.unscaledTime;
+		Angle full = new Angle(360, AngleUnit.Degree);
+		Angle none = new Angle(0, AngleUnit.Degree);
+		foreach (Star star in _stars)
 		{
-			var centre = new Vector2(star.position.x * rect.width, star.position.y * rect.height);
-			var alpha = star.brightness * (0.8f + 0.2f * Mathf.Sin(time * 1.1f + star.phase));
-			var colour = star.teal ? new Color(0.62f, 0.95f, 0.82f, alpha) : new Color(0.9f, 0.93f, 1f, alpha);
+			Vector2 centre = new Vector2(star.position.x * rect.width, star.position.y * rect.height);
+			float alpha = star.brightness * (0.8f + 0.2f * Mathf.Sin(time * 1.1f + star.phase));
+			Color colour = star.teal ? new Color(0.62f, 0.95f, 0.82f, alpha) : new Color(0.9f, 0.93f, 1f, alpha);
 
 			if (star.radius > 1.6f)
 			{

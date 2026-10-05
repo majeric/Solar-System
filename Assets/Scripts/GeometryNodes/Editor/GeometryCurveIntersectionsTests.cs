@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -13,7 +12,10 @@ namespace GeometryNodes.Editor
 			var r = CurveEditRun(b =>
 			{
 				var node = b.Node("Curve/Curve Intersections").Set("Self", self).From(IntersectCurves(b, curves), "Geometry", "Curves");
-				if (curvesB != null) node.From(IntersectCurves(b, curvesB), "Geometry", "Curves B");
+				if (curvesB != null)
+				{
+					node.From(IntersectCurves(b, curvesB), "Geometry", "Curves B");
+				}
 				b.Output(node, "Points");
 			});
 			return r.Geometry.Points ?? new PointCloud();

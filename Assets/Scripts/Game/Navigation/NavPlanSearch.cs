@@ -35,19 +35,19 @@ public static class NavPlanSearch
 	/// than soonest seconds that passes the target body at the given distance from its centre
 	public static Result Transfer(TrajectoryPredictor.Snapshot snapshot, CelestialBody target, double distance, double soonest)
 	{
-		var result = new Result { Why = "" };
-		var coast = TrajectoryPredictor.Solve(snapshot.With(null));
-		var body = Array.IndexOf(coast.Bodies, target);
+		Result result = new Result { Why = "" };
+		Trajectory coast = TrajectoryPredictor.Solve(snapshot.With(null));
+		int body = Array.IndexOf(coast.Bodies, target);
 		if (body < 0 || coast.Points.Count == 0)
 		{
 			result.Why = "no such body";
 			return result;
 		}
 
-		var parent = coast.Points[0].Dominant;
-		var star = coast.Primary[parent];
-		var moon = coast.Primary[body] == parent;
-		var sibling = !moon && star >= 0 && coast.Primary[body] == star;
+		int parent = coast.Points[0].Dominant;
+		int star = coast.Primary[parent];
+		bool moon = coast.Primary[body] == parent;
+		bool sibling = !moon && star >= 0 && coast.Primary[body] == star;
 		if (!moon && !sibling)
 		{
 			result.Why = $"{target.bodyName} is neither a moon of the body the ship is round nor its neighbour";
@@ -55,104 +55,125 @@ public static class NavPlanSearch
 		}
 
 		// The ship's orbit round its body
-		var r1 = Math.Sqrt((coast.Points[0].Position - coast.BodyAt(0, parent)).SqrMagnitude);
-		var mu = coast.Mu[parent];
-		var period = 2 * Math.PI * Math.Sqrt(r1 * r1 * r1 / mu);
+		double r1 = Math.Sqrt((coast.Points[0].Position - coast.BodyAt(0, parent)).SqrMagnitude);
+		double mu = coast.Mu[parent];
+		double period = 2 * Math.PI * Math.Sqrt(r1 * r1 * r1 / mu);
 		double estimate, flight;
 		int sizes;
 		Func<int, double> size;
 		if (moon)
 		{
 			// Hohmann round the planet, from the ship's height to the moon's
-			var r2 = Math.Sqrt((coast.BodyAt(0, body) - coast.BodyAt(0, parent)).SqrMagnitude);
+			double r2 = Math.Sqrt((coast.BodyAt(0, body) - coast.BodyAt(0, parent)).SqrMagnitude);
 			estimate = Math.Sqrt(mu / r1) * (Math.Sqrt(2 * r2 / (r1 + r2)) - 1);
 			flight = HalfOrbit((r1 + r2) / 2, mu);
 			sizes = 11;
-			var e = estimate;
+			double e = estimate;
 			size = k => e * (0.8 + 0.05 * k);
 		}
 		else
 		{
 			// Hohmann round the star, and the burn in the parking orbit that leaves with its speed to spare
-			var d1 = Math.Sqrt((coast.BodyAt(0, parent) - coast.BodyAt(0, star)).SqrMagnitude);
-			var d2 = Math.Sqrt((coast.BodyAt(0, body) - coast.BodyAt(0, star)).SqrMagnitude);
-			var excess = Math.Sqrt(coast.Mu[star] / d1) * Math.Abs(Math.Sqrt(2 * d2 / (d1 + d2)) - 1);
+			double d1 = Math.Sqrt((coast.BodyAt(0, parent) - coast.BodyAt(0, star)).SqrMagnitude);
+			double d2 = Math.Sqrt((coast.BodyAt(0, body) - coast.BodyAt(0, star)).SqrMagnitude);
+			double excess = Math.Sqrt(coast.Mu[star] / d1) * Math.Abs(Math.Sqrt(2 * d2 / (d1 + d2)) - 1);
 			estimate = Math.Sqrt(excess * excess + 2 * mu / r1) - Math.Sqrt(mu / r1);
 			flight = HalfOrbit((d1 + d2) / 2, coast.Mu[star]);
 			sizes = 13;
-			var e = estimate;
+			double e = estimate;
 			size = k => e * Math.Pow(1.12, k);
 		}
 
-		var scene = snapshot.With(null);
+		TrajectoryPredictor.Snapshot scene = snapshot.With(null);
 		scene.Seconds = soonest + period + flight * (moon ? 1.5 : 1.15);
 		result.Horizon = scene.Seconds;
 		result.Interplanetary = sibling;
 
 		double Miss(double time, double prograde, double normal)
 		{
-			var t = TrajectoryPredictor.Solve(scene.With(new[] { new Burn { Time = time, DeltaV = new Vector3(0, (float)normal, (float)prograde) } }));
-			var closest = Closest(t, body, out var at);
+			Trajectory t = TrajectoryPredictor.Solve(scene.With(new[] { new Burn { Time = time, DeltaV = new Vector3(0, (float)normal, (float)prograde) } }));
+			double closest = Closest(t, body, out int at);
 			// Into the body itself, the closest is its surface whatever the aim: the two-body periapsis from the
 			// last point says how far inside the aim was, so the search can climb back out
 			if (t.ImpactIndex >= 0 && t.ImpactBody == body && at >= 0)
 			{
-				NavPlanOutcome.RelativeState(t, at, body, out var r, out var v);
-				TrajectoryPredictor.Apsides(r, v, t.Mu[body], out var periapsis, out _);
+				NavPlanOutcome.RelativeState(t, at, body, out Vector3d r, out Vector3d v);
+				TrajectoryPredictor.Apsides(r, v, t.Mu[body], out double periapsis, out _);
 				closest = Math.Min(closest, periapsis);
 			}
 
 			// Round a moon, a prograde pass counts as on the far side of it (a negative distance), so the search
 			// slides across from one to the other instead of stopping at the nearest prograde pass
-			if (moon && at >= 0 && !Retrograde(t, at, body)) closest = -closest;
-			var miss = Math.Abs(closest - distance);
+			if (moon && at >= 0 && !Retrograde(t, at, body))
+			{
+				closest = -closest;
+			}
+			double miss = Math.Abs(closest - distance);
 			// Hitting anything else is no good, however close
-			if (t.ImpactIndex >= 0 && t.ImpactBody != body) miss += 1e9;
+			if (t.ImpactIndex >= 0 && t.ImpactBody != body)
+			{
+				miss += 1e9;
+			}
 			return miss;
 		}
 
 		// The grid, in parallel
 		const int times = 24;
-		var scores = new double[times * sizes];
+		double[] scores = new double[times * sizes];
 		Parallel.For(0, times * sizes, k => scores[k] = Miss(soonest + period * (k / sizes) / times, size(k % sizes), 0));
-		var best = 0;
-		for (var k = 1; k < scores.Length; k++)
+		int best = 0;
+		for (int k = 1; k < scores.Length; k++)
 		{
-			if (scores[k] < scores[best]) best = k;
+			if (scores[k] < scores[best])
+			{
+				best = k;
+			}
 		}
 
-		var x = new[] { soonest + period * (best / sizes) / times, size(best % sizes), 0.0 };
-		var bestMiss = scores[best];
+		double[] x = new[] { soonest + period * (best / sizes) / times, size(best % sizes), 0.0 };
+		double bestMiss = scores[best];
 		result.Tries = scores.Length;
 
 		// Then finer, the moves from the best tried side by side, halving the steps when none is better
-		var steps = new[] { period / times / 2, Math.Abs(estimate) * (moon ? 0.025 : 0.06), sibling ? Math.Abs(estimate) * 0.03 : 0 };
-		var smallest = new[] { 0.05, 0.003, 0.003 };
-		var moves = new double[6][];
-		var missed = new double[6];
+		double[] steps = new[] { period / times / 2, Math.Abs(estimate) * (moon ? 0.025 : 0.06), sibling ? Math.Abs(estimate) * 0.03 : 0 };
+		double[] smallest = new[] { 0.05, 0.003, 0.003 };
+		double[][] moves = new double[6][];
+		double[] missed = new double[6];
 		while (result.Tries < scores.Length + 400)
 		{
-			var n = 0;
-			for (var c = 0; c < 3; c++)
+			int n = 0;
+			for (int c = 0; c < 3; c++)
 			{
-				if (steps[c] < smallest[c]) continue;
-				foreach (var sign in new[] { 1.0, -1.0 })
+				if (steps[c] < smallest[c])
 				{
-					var m = (double[])x.Clone();
+					continue;
+				}
+				foreach (double sign in new[] { 1.0, -1.0 })
+				{
+					double[] m = (double[])x.Clone();
 					m[c] += sign * steps[c];
-					if (c == 0 && m[0] < soonest) continue;
+					if (c == 0 && m[0] < soonest)
+					{
+						continue;
+					}
 					moves[n++] = m;
 				}
 			}
 
-			if (n == 0) break;
-			var count = n;
+			if (n == 0)
+			{
+				break;
+			}
+			int count = n;
 			Parallel.For(0, count, i => missed[i] = Miss(moves[i][0], moves[i][1], moves[i][2]));
 			result.Tries += count;
-			var improved = -1;
-			for (var i = 0; i < count; i++)
+			int improved = -1;
+			for (int i = 0; i < count; i++)
 			{
-				if (missed[i] >= bestMiss) continue;
+				if (missed[i] >= bestMiss)
+				{
+					continue;
+				}
 				bestMiss = missed[i];
 				improved = i;
 			}
@@ -163,11 +184,14 @@ public static class NavPlanSearch
 				continue;
 			}
 
-			for (var c = 0; c < 3; c++) steps[c] *= 0.5;
+			for (int c = 0; c < 3; c++)
+			{
+				steps[c] *= 0.5;
+			}
 		}
 
-		var final = TrajectoryPredictor.Solve(scene.With(new[] { new Burn { Time = x[0], DeltaV = new Vector3(0, (float)x[2], (float)x[1]) } }));
-		result.Closest = Closest(final, body, out var arrival);
+		Trajectory final = TrajectoryPredictor.Solve(scene.With(new[] { new Burn { Time = x[0], DeltaV = new Vector3(0, (float)x[2], (float)x[1]) } }));
+		result.Closest = Closest(final, body, out int arrival);
 		result.Arrival = arrival >= 0 ? final.Points[arrival].Time : scene.Seconds;
 		result.Found = bestMiss < Math.Max(200, distance * (moon ? 0.1 : 0.25));
 		result.Why = result.Found ? "" : bestMiss >= 1e9 ? "every burn tried hits something" :  $"the nearest a burn from this orbit comes is {bestMiss:F0} m off";
@@ -181,13 +205,16 @@ public static class NavPlanSearch
 	/// The closest the flight comes to a body's centre after its last burn (m), and the point (-1 none)
 	public static double Closest(Trajectory t, int body, out int at)
 	{
-		var from = t.BurnIndices.Count > 0 ? t.BurnIndices[t.BurnIndices.Count - 1] : 0;
-		var best = double.MaxValue;
+		int from = t.BurnIndices.Count > 0 ? t.BurnIndices[t.BurnIndices.Count - 1] : 0;
+		double best = double.MaxValue;
 		at = -1;
-		for (var i = from; i < t.Points.Count; i++)
+		for (int i = from; i < t.Points.Count; i++)
 		{
-			var d = (t.Points[i].Position - t.BodyAt(i, body)).SqrMagnitude;
-			if (d >= best) continue;
+			double d = (t.Points[i].Position - t.BodyAt(i, body)).SqrMagnitude;
+			if (d >= best)
+			{
+				continue;
+			}
 			best = d;
 			at = i;
 		}
@@ -198,10 +225,13 @@ public static class NavPlanSearch
 	/// Going round the body the other way to the body's own orbit round its primary
 	private static bool Retrograde(Trajectory t, int point, int body)
 	{
-		var primary = t.Primary[body];
-		if (primary < 0) return true;
-		NavPlanOutcome.RelativeState(t, point, body, out var r, out var v);
-		var orbit = TrajectoryPredictor.Cross(t.BodyAt(point, body) - t.BodyAt(point, primary), NavPlanOutcome.BodyVelocity(t, point, body) - NavPlanOutcome.BodyVelocity(t, point, primary));
+		int primary = t.Primary[body];
+		if (primary < 0)
+		{
+			return true;
+		}
+		NavPlanOutcome.RelativeState(t, point, body, out Vector3d r, out Vector3d v);
+		Vector3d orbit = TrajectoryPredictor.Cross(t.BodyAt(point, body) - t.BodyAt(point, primary), NavPlanOutcome.BodyVelocity(t, point, body) - NavPlanOutcome.BodyVelocity(t, point, primary));
 		return TrajectoryPredictor.Dot(TrajectoryPredictor.Cross(r, v), orbit) < 0;
 	}
 
@@ -209,13 +239,19 @@ public static class NavPlanSearch
 	/// orbits (a moon or a neighbouring planet met on the way): where a capture's second burn goes (-1 none)
 	public static int EncounterPeriapsis(Trajectory t)
 	{
-		if (t == null || t.Points.Count == 0) return -1;
-		var from = t.BurnIndices.Count > 0 ? t.BurnIndices[t.BurnIndices.Count - 1] : 0;
-		var around = t.Points[from].Dominant;
-		foreach (var p in t.Periapses)
+		if (t == null || t.Points.Count == 0)
 		{
-			var body = t.Points[p].Dominant;
-			if (p > from && body != around && !NavPlanOutcome.Orbits(t, around, body)) return p;
+			return -1;
+		}
+		int from = t.BurnIndices.Count > 0 ? t.BurnIndices[t.BurnIndices.Count - 1] : 0;
+		int around = t.Points[from].Dominant;
+		foreach (int p in t.Periapses)
+		{
+			int body = t.Points[p].Dominant;
+			if (p > from && body != around && !NavPlanOutcome.Orbits(t, around, body))
+			{
+				return p;
+			}
 		}
 
 		return -1;

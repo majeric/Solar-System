@@ -11,7 +11,7 @@ namespace GeometryNodes
 		{
 			InGeometry();
 			InGeometry("Footprint");
-			InFloat("Margin", 0);
+			InFloat("Margin");
 			OutGeometry();
 		}
 
@@ -29,7 +29,10 @@ namespace GeometryNodes
 					for (var f = 0; f < faces.Polygons.Count; f++)
 					{
 						var poly = faces.Polygons[f];
-						for (var i = 0; i < poly.Count; i++) segments.Add(poly[i], poly[(i + 1) % poly.Count]);
+						for (var i = 0; i < poly.Count; i++)
+						{
+							segments.Add(poly[i], poly[(i + 1) % poly.Count]);
+						}
 					}
 				}
 
@@ -47,7 +50,10 @@ namespace GeometryNodes
 							segments.Add(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
 						}
 
-						if (n == 1) segments.Add(new Vector2(c.Point(s, 0).x, c.Point(s, 0).z), new Vector2(c.Point(s, 0).x, c.Point(s, 0).z));
+						if (n == 1)
+						{
+							segments.Add(new Vector2(c.Point(s, 0).x, c.Point(s, 0).z), new Vector2(c.Point(s, 0).x, c.Point(s, 0).z));
+						}
 					}
 				}
 			}
@@ -72,8 +78,16 @@ namespace GeometryNodes
 				return r;
 			});
 
-			if (g.Count(Domain.Point) > 0) g = SeparateGeometryNode.Keep(g, Domain.Point, keep, false);
-			if (g.Instances != null && g.Instances.Count > 0) g = SeparateGeometryNode.Keep(g, Domain.Instance, keep, false);
+			if (g.Count(Domain.Point) > 0)
+			{
+				g = SeparateGeometryNode.Keep(g, Domain.Point, keep, false);
+			}
+
+			if (g.Instances != null && g.Instances.Count > 0)
+			{
+				g = SeparateGeometryNode.Keep(g, Domain.Instance, keep, false);
+			}
+
 			ctx.Set("Geometry", g);
 		}
 	}

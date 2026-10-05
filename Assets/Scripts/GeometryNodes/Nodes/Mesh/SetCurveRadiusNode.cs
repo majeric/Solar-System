@@ -1,6 +1,3 @@
-using System.Collections.Generic;
-using UnityEngine;
-
 namespace GeometryNodes
 {
 	[GeoNode("Curve/Set Curve Radius")]
@@ -23,7 +20,13 @@ namespace GeometryNodes
 				var sel = ctx.Field("Selection").Bools(fc);
 				var r = ctx.Field("Radius").Floats(fc);
 				var a = g.Curves.PointAttrs.Get("radius")?.Floats() ?? Ones(g.Curves.PointCount);
-				for (var i = 0; i < a.Length; i++) if (sel[i]) a[i] = r[i];
+				for (var i = 0; i < a.Length; i++)
+				{
+					if (sel[i])
+					{
+						a[i] = r[i];
+					}
+				}
 				g.Curves.PointAttrs.Set("radius", a);
 			}
 
@@ -33,7 +36,10 @@ namespace GeometryNodes
 		private static float[] Ones(int n)
 		{
 			var a = new float[n];
-			for (var i = 0; i < n; i++) a[i] = 1;
+			for (var i = 0; i < n; i++)
+			{
+				a[i] = 1;
+			}
 			return a;
 		}
 	}

@@ -40,14 +40,14 @@ public class OrbitDebugDisplay : MonoBehaviour
 
 	private void DrawOrbits()
 	{
-		var bodies = FindObjectsOfType<CelestialBody>();
-		var virtualBodies = new VirtualBody[bodies.Length];
-		var drawPoints = new Vector3[bodies.Length][];
-		var referenceFrameIndex = 0;
-		var referenceBodyInitialPosition = Vector3.zero;
+		CelestialBody[] bodies = FindObjectsByType<CelestialBody>(FindObjectsSortMode.InstanceID);
+		VirtualBody[] virtualBodies = new VirtualBody[bodies.Length];
+		Vector3[][] drawPoints = new Vector3[bodies.Length][];
+		int referenceFrameIndex = 0;
+		Vector3 referenceBodyInitialPosition = Vector3.zero;
 
 		// Initialize virtual bodies (don't want to move the actual bodies)
-		for (var i = 0; i < virtualBodies.Length; i++)
+		for (int i = 0; i < virtualBodies.Length; i++)
 		{
 			virtualBodies[i] = new VirtualBody(bodies[i]);
 			drawPoints[i] = new Vector3[numSteps];
@@ -60,23 +60,23 @@ public class OrbitDebugDisplay : MonoBehaviour
 		}
 
 		// Simulate
-		for (var step = 0; step < numSteps; step++)
+		for (int step = 0; step < numSteps; step++)
 		{
-			var referenceBodyPosition = relativeToBody ? virtualBodies[referenceFrameIndex].Position : Vector3.zero;
+			Vector3 referenceBodyPosition = relativeToBody ? virtualBodies[referenceFrameIndex].Position : Vector3.zero;
 			// Update velocities
-			for (var i = 0; i < virtualBodies.Length; i++)
+			for (int i = 0; i < virtualBodies.Length; i++)
 			{
 				virtualBodies[i].Velocity += CalculateAcceleration(i, virtualBodies) * timeStep;
 			}
 
 			// Update positions
-			for (var i = 0; i < virtualBodies.Length; i++)
+			for (int i = 0; i < virtualBodies.Length; i++)
 			{
-				var newPos = virtualBodies[i].Position + virtualBodies[i].Velocity * timeStep;
+				Vector3 newPos = virtualBodies[i].Position + virtualBodies[i].Velocity * timeStep;
 				virtualBodies[i].Position = newPos;
 				if (relativeToBody)
 				{
-					var referenceFrameOffset = referenceBodyPosition - referenceBodyInitialPosition;
+					Vector3 referenceFrameOffset = referenceBodyPosition - referenceBodyInitialPosition;
 					newPos -= referenceFrameOffset;
 				}
 
@@ -90,13 +90,13 @@ public class OrbitDebugDisplay : MonoBehaviour
 		}
 
 		// Draw paths
-		for (var bodyIndex = 0; bodyIndex < virtualBodies.Length; bodyIndex++)
+		for (int bodyIndex = 0; bodyIndex < virtualBodies.Length; bodyIndex++)
 		{
-			var pathColour = bodies[bodyIndex].gameObject.GetComponentInChildren<MeshRenderer>().sharedMaterial.color; //
+			Color pathColour = bodies[bodyIndex].gameObject.GetComponentInChildren<MeshRenderer>().sharedMaterial.color; //
 
 			if (useThickLines)
 			{
-				var lineRenderer = bodies[bodyIndex].gameObject.GetComponentInChildren<LineRenderer>();
+				LineRenderer lineRenderer = bodies[bodyIndex].gameObject.GetComponentInChildren<LineRenderer>();
 				lineRenderer.enabled = true;
 				lineRenderer.positionCount = drawPoints[bodyIndex].Length;
 				lineRenderer.SetPositions(drawPoints[bodyIndex]);
@@ -106,13 +106,13 @@ public class OrbitDebugDisplay : MonoBehaviour
 			}
 			else
 			{
-				for (var i = 0; i < drawPoints[bodyIndex].Length - 1; i++)
+				for (int i = 0; i < drawPoints[bodyIndex].Length - 1; i++)
 				{
 					Debug.DrawLine(drawPoints[bodyIndex][i], drawPoints[bodyIndex][i + 1], pathColour);
 				}
 
 				// Hide renderer
-				var lineRenderer = bodies[bodyIndex].gameObject.GetComponentInChildren<LineRenderer>();
+				LineRenderer lineRenderer = bodies[bodyIndex].gameObject.GetComponentInChildren<LineRenderer>();
 				if (lineRenderer)
 				{
 					lineRenderer.enabled = false;
@@ -123,16 +123,16 @@ public class OrbitDebugDisplay : MonoBehaviour
 
 	private Vector3 CalculateAcceleration(int i, VirtualBody[] virtualBodies)
 	{
-		var acceleration = Vector3.zero;
-		for (var j = 0; j < virtualBodies.Length; j++)
+		Vector3 acceleration = Vector3.zero;
+		for (int j = 0; j < virtualBodies.Length; j++)
 		{
 			if (i == j)
 			{
 				continue;
 			}
 
-			var forceDir = (virtualBodies[j].Position - virtualBodies[i].Position).normalized;
-			var sqrDst = (virtualBodies[j].Position - virtualBodies[i].Position).sqrMagnitude;
+			Vector3 forceDir = (virtualBodies[j].Position - virtualBodies[i].Position).normalized;
+			float sqrDst = (virtualBodies[j].Position - virtualBodies[i].Position).sqrMagnitude;
 			acceleration += forceDir * Universe.gravitationalConstant * virtualBodies[j].Mass / sqrDst;
 		}
 
@@ -141,12 +141,12 @@ public class OrbitDebugDisplay : MonoBehaviour
 
 	private void HideOrbits()
 	{
-		var bodies = FindObjectsOfType<CelestialBody>();
+		CelestialBody[] bodies = FindObjectsByType<CelestialBody>(FindObjectsSortMode.InstanceID);
 
 		// Draw paths
-		foreach (var t in bodies)
+		foreach (CelestialBody t in bodies)
 		{
-			var lineRenderer = t.gameObject.GetComponentInChildren<LineRenderer>();
+			LineRenderer lineRenderer = t.gameObject.GetComponentInChildren<LineRenderer>();
 			lineRenderer.positionCount = 0;
 		}
 	}

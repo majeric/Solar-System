@@ -1,6 +1,3 @@
-using System.Collections.Generic;
-using UnityEngine;
-
 namespace GeometryNodes
 {
 	/// Points in order become a poly spline (the curve of a scattered path, a mesh's outline)
@@ -19,7 +16,10 @@ namespace GeometryNodes
 			var g = ctx.GeometryRead("Points");
 			var c = new CurveData();
 			var list = MeshOps.PointList(g);
-			if (list != null && list.Count > 0) c.AddSpline(list, ctx.Bool("Cyclic"));
+			if (list != null && list.Count > 0)
+			{
+				c.AddSpline(list, ctx.Bool("Cyclic"));
+			}
 			ctx.Set("Curve", new Geometry { Curves = c });
 		}
 	}

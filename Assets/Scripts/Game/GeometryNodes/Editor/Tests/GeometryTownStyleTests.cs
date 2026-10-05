@@ -3,8 +3,6 @@ using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using GeometryNodes;
-using GeometryNodes.Editor;
-using static GeometryNodes.Editor.GeometryNodesTests;
 
 namespace Heliopause.GeometryNodes.Editor
 {
@@ -20,8 +18,11 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private static GeometryGraph TownGraph(string name)
 		{
-			var graph = TownGraphs.Load(name);
-			if (graph != null) return graph;
+			GeometryGraph graph = TownGraphs.Load(name);
+			if (graph != null)
+			{
+				return graph;
+			}
 			_townGraphs ??= TownGraphs.CreateAll();
 			return _townGraphs[name];
 		}
@@ -29,8 +30,8 @@ namespace Heliopause.GeometryNodes.Editor
 		/// A town building on its plot, its path 1.5 m off the plot's front (pathFrom, pathTo relative to the plot)
 		private static MeshData TownBuildingOn(string name, Vector3 pathFrom, Vector3 pathTo, int seed)
 		{
-			var size = TownGraphs.Plots[name];
-			var r = TownGraph(name).Evaluate(new Dictionary<string, object>
+			Vector2 size = TownGraphs.Plots[name];
+			GraphResult r = TownGraph(name).Evaluate(new Dictionary<string, object>
 			{
 				["Region"] = VillageGraphs.Plot(TownStylePlot, size.x, size.y), ["Seed"] = seed,
 				["Paths"] = VillageGraphs.PathLine(TownStylePlot + pathFrom, TownStylePlot + pathTo),
@@ -47,17 +48,17 @@ namespace Heliopause.GeometryNodes.Editor
 		[Test]
 		public void TownBuildingsFitTheirPlotsWithinBudgetAndVaryBySeed()
 		{
-			foreach (var name in TownGraphs.Buildings)
+			foreach (string name in TownGraphs.Buildings)
 			{
-				var size = TownGraphs.Plots[name];
-				var looks = new HashSet<string>();
-				for (var seed = 1; seed <= 3; seed++)
+				Vector2 size = TownGraphs.Plots[name];
+				HashSet<string> looks = new HashSet<string>();
+				for (int seed = 1; seed <= 3; seed++)
 				{
-					var m = TownBuildingOn(name, FrontPathFrom(name), FrontPathTo(name), seed);
-					var triangles = Triangles(m);
+					MeshData m = TownBuildingOn(name, FrontPathFrom(name), FrontPathTo(name), seed);
+					int triangles = Triangles(m);
 					Assert.Less(triangles, TownBuildingTriangleBudget, $"{name} seed {seed}: over budget");
 					Assert.Greater(triangles, 1500, $"{name} seed {seed}: too bare");
-					var bounds = new Geometry { Mesh = m }.Bounds();
+					Bounds bounds = new Geometry { Mesh = m }.Bounds();
 					Assert.LessOrEqual(Mathf.Max(Mathf.Abs(bounds.min.x - TownStylePlot.x), Mathf.Abs(bounds.max.x - TownStylePlot.x)), size.x / 2 + 0.05f,
 						$"{name} seed {seed}: over the plot's side");
 					Assert.LessOrEqual(Mathf.Max(Mathf.Abs(bounds.min.z - TownStylePlot.z), Mathf.Abs(bounds.max.z - TownStylePlot.z)), size.y / 2 + 0.05f,
@@ -74,21 +75,36 @@ namespace Heliopause.GeometryNodes.Editor
 		[Test]
 		public void TownBuildingsAreEarthBelowWhiteAboveWithCleanGlass()
 		{
-			foreach (var name in TownGraphs.Buildings)
+			foreach (string name in TownGraphs.Buildings)
 			{
-				var m = TownBuildingOn(name, FrontPathFrom(name), FrontPathTo(name), 2);
-				var materials = m.FaceAttrs.Get("material")?.Ints();
+				MeshData m = TownBuildingOn(name, FrontPathFrom(name), FrontPathTo(name), 2);
+				int[] materials = m.FaceAttrs.Get("material")?.Ints();
 				Assert.IsNotNull(materials, $"{name}: material slots set");
-				var colours = m.FaceAttrs.Get("color").Colors();
+				Color[] colours = m.FaceAttrs.Get("color").Colors();
 				int earthLow = 0, whiteHigh = 0, glass = 0, opaqueGlass = 0, plants = 0;
-				for (var f = 0; f < m.FaceCount; f++)
+				for (int f = 0; f < m.FaceCount; f++)
 				{
-					var y = m.FaceCentre(f).y;
-					if (materials[f] == TownGraphs.StuccoSlot && y < FloorsNode.FloorHeight) earthLow++;
-					if (colours[f] == TownGraphs.White && y > FloorsNode.FloorHeight) whiteHigh++;
-					if (colours[f] == TownGraphs.Glass) glass++;
-					if (colours[f] == FloorsNode.Glass) opaqueGlass++;
-					if (materials[f] == TownGraphs.PlantSlot) plants++;
+					float y = m.FaceCentre(f).y;
+					if (materials[f] == TownGraphs.StuccoSlot && y < FloorsNode.FloorHeight)
+					{
+						earthLow++;
+					}
+					if (colours[f] == TownGraphs.White && y > FloorsNode.FloorHeight)
+					{
+						whiteHigh++;
+					}
+					if (colours[f] == TownGraphs.Glass)
+					{
+						glass++;
+					}
+					if (colours[f] == FloorsNode.Glass)
+					{
+						opaqueGlass++;
+					}
+					if (materials[f] == TownGraphs.PlantSlot)
+					{
+						plants++;
+					}
 				}
 
 				Assert.Greater(earthLow, 20, $"{name}: an earthen ground floor on the stucco slot");
@@ -105,22 +121,25 @@ namespace Heliopause.GeometryNodes.Editor
 		[Test]
 		public void TownBuildingDoorsFaceThePath()
 		{
-			foreach (var name in TownGraphs.Buildings)
+			foreach (string name in TownGraphs.Buildings)
 			{
-				var size = TownGraphs.Plots[name];
-				foreach (var (from, to, towards) in new[]
+				Vector2 size = TownGraphs.Plots[name];
+				foreach ((Vector3 from, Vector3 to, Vector3 towards) in new[]
 				{
 					(FrontPathFrom(name), FrontPathTo(name), Vector3.back),
 					(new Vector3(size.x / 2 + 1.5f, 0, -60), new Vector3(size.x / 2 + 1.5f, 0, 60), Vector3.right),
 				})
 				{
-					var m = TownBuildingOn(name, from, to, 1);
-					var colours = m.FaceAttrs.Get("color").Colors();
-					var facing = Vector3.zero;
-					var doors = 0;
-					for (var f = 0; f < m.FaceCount; f++)
+					MeshData m = TownBuildingOn(name, from, to, 1);
+					Color[] colours = m.FaceAttrs.Get("color").Colors();
+					Vector3 facing = Vector3.zero;
+					int doors = 0;
+					for (int f = 0; f < m.FaceCount; f++)
 					{
-						if (colours[f] != TownGraphs.DoorWood) continue;
+						if (colours[f] != TownGraphs.DoorWood)
+						{
+							continue;
+						}
 						facing += m.FaceNormal(f);
 						doors++;
 					}
@@ -134,19 +153,21 @@ namespace Heliopause.GeometryNodes.Editor
 		[Test]
 		public void TownHallIsTheTownsTallestWithItsBellTower()
 		{
-			var hall = new Geometry { Mesh = TownBuildingOn("Town Hall", FrontPathFrom("Town Hall"), FrontPathTo("Town Hall"), 1) }.Bounds();
+			Bounds hall = new Geometry { Mesh = TownBuildingOn("Town Hall", FrontPathFrom("Town Hall"), FrontPathTo("Town Hall"), 1) }.Bounds();
 			Assert.Greater(hall.max.y, 20f, "the bell tower rises well over the town");
-			foreach (var name in TownGraphs.Buildings.Where(n => n != "Town Hall"))
+			foreach (string name in TownGraphs.Buildings.Where(n => n != "Town Hall"))
 			{
-				for (var seed = 1; seed <= 3; seed++)
+				for (int seed = 1; seed <= 3; seed++)
+				{
 					Assert.Less(new Geometry { Mesh = TownBuildingOn(name, FrontPathFrom(name), FrontPathTo(name), seed) }.Bounds().max.y, hall.max.y - 3, $"{name} seed {seed}");
+				}
 			}
 		}
 
 		[Test]
 		public void TownBuildingsAreHierarchiesOfGraphParts()
 		{
-			foreach (var (name, parts) in new[]
+			foreach ((string name, string[] parts) in new[]
 			{
 				("Shop House", new[] { "Earth Storey", "Shopfront", "Striped Awning", "Shade Sail", "Arched Door", "Timber Balcony", "Window Box", "Town Roof", "Wind Tower", "Solar Panel" }),
 				("Corner House", new[] { "Earth Storey", "Arcade", "Arched Door", "Shopfront", "Timber Balcony", "Town Roof", "Square Pergola" }),
@@ -154,39 +175,45 @@ namespace Heliopause.GeometryNodes.Editor
 				("Bell Tower", new[] { "Arcade", "Wind Tower" }),
 			})
 			{
-				var groups = TownGraph(name).nodes.Where(n => n.type == "Group/Node Group").Select(n => (n.GetDefault("Graph")?.obj as GeometryGraph)?.name).ToList();
-				foreach (var part in parts) Assert.Contains(part, groups, $"{name} loads {part} as a Node Group");
+				List<string> groups = TownGraph(name).nodes.Where(n => n.type == "Group/Node Group").Select(n => (n.GetDefault("Graph")?.obj as GeometryGraph)?.name).ToList();
+				foreach (string part in parts)
+				{
+					Assert.Contains(part, groups, $"{name} loads {part} as a Node Group");
+				}
 			}
 
-			var terrace = TownGraph("Town Terrace");
+			GeometryGraph terrace = TownGraph("Town Terrace");
 			Assert.IsTrue(terrace.nodes.Any(n => n.type == "Group/For Each Region"), "Town Terrace builds each house with For Each Region");
 		}
 
 		[Test]
 		public void TownPropsStandOnTheGroundAtTheirSize()
 		{
-			foreach (var name in new[] { "Market Stall", "Square Pergola" })
+			foreach (string name in new[] { "Market Stall", "Square Pergola" })
 			{
-				var size = TownGraphs.Plots[name];
-				var looks = new HashSet<string>();
-				for (var seed = 1; seed <= 3; seed++)
+				Vector2 size = TownGraphs.Plots[name];
+				HashSet<string> looks = new HashSet<string>();
+				for (int seed = 1; seed <= 3; seed++)
 				{
-					var r = TownGraph(name).Evaluate(new Dictionary<string, object> { ["Seed"] = seed });
+					GraphResult r = TownGraph(name).Evaluate(new Dictionary<string, object> { ["Seed"] = seed });
 					Assert.IsTrue(r.Ok, $"{name} seed {seed}: " + string.Join("; ", r.Errors));
-					var m = r.Geometry.Mesh;
-					var bounds = r.Geometry.Bounds();
+					MeshData m = r.Geometry.Mesh;
+					Bounds bounds = r.Geometry.Bounds();
 					Assert.AreEqual(0f, bounds.min.y, 0.01f, $"{name}: stands on y = 0");
 					Assert.LessOrEqual(bounds.size.x, size.x + 0.5f, $"{name}: its width");
 					Assert.LessOrEqual(bounds.size.z, size.y + 0.5f, $"{name}: its depth");
 					Assert.Greater(bounds.size.x, size.x - 0.5f, $"{name}: its width");
 					Assert.Less(Triangles(m), 2500, $"{name}: a light prop");
-					var materials = m.FaceAttrs.Get("material")?.Ints();
+					int[] materials = m.FaceAttrs.Get("material")?.Ints();
 					Assert.IsNotNull(materials, $"{name}: material slots set");
 					Assert.Greater(materials.Count(i => i == TownGraphs.PlantSlot), 20, $"{name}: produce or vines on the plants slot");
 					looks.Add(string.Join(",", m.FaceAttrs.Get("color").Colors().Distinct().OrderBy(c => c.r + c.g * 3 + c.b * 7)));
 				}
 
-				if (name == "Market Stall") Assert.Greater(looks.Count, 1, "the seed picks the stall's colours");
+				if (name == "Market Stall")
+				{
+					Assert.Greater(looks.Count, 1, "the seed picks the stall's colours");
+				}
 			}
 		}
 	}

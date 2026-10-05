@@ -16,14 +16,14 @@ public class EndlessManager : MonoBehaviour
 
 	private void Awake()
 	{
-		var ship = FindObjectOfType<Ship>();
-		var player = FindObjectOfType<PlayerController>();
-		var bodies = FindObjectsOfType<CelestialBody>();
+		Ship ship = FindFirstObjectByType<Ship>();
+		PlayerController player = FindFirstObjectByType<PlayerController>();
+		CelestialBody[] bodies = FindObjectsByType<CelestialBody>(FindObjectsSortMode.InstanceID);
 
 		physicsObjects = new List<Transform>();
 		physicsObjects.Add(ship.transform);
 		physicsObjects.Add(player.transform);
-		foreach (var c in bodies)
+		foreach (CelestialBody c in bodies)
 		{
 			physicsObjects.Add(c.transform);
 		}
@@ -56,13 +56,16 @@ public class EndlessManager : MonoBehaviour
 	/// Something created at runtime that must move with the floating origin (a monorail car)
 	public void AddPhysicsObject(Transform t)
 	{
-		if (physicsObjects != null && !physicsObjects.Contains(t)) physicsObjects.Add(t);
+		if (physicsObjects != null && !physicsObjects.Contains(t))
+		{
+			physicsObjects.Add(t);
+		}
 	}
 
 	private bool UpdateFloatingOrigin()
 	{
-		var originOffset = playerCamera.transform.position;
-		var dstFromOrigin = originOffset.magnitude;
+		Vector3 originOffset = playerCamera.transform.position;
+		float dstFromOrigin = originOffset.magnitude;
 
 		if (dstFromOrigin > distanceThreshold)
 		{
@@ -70,7 +73,7 @@ public class EndlessManager : MonoBehaviour
 			// the ship) to the rigidbodies first; otherwise the shift below would land on their old positions
 			Physics.SyncTransforms();
 			NBodySimulation.ShiftOrigin(originOffset);
-			foreach (var t in physicsObjects)
+			foreach (Transform t in physicsObjects)
 			{
 				// Inactive objects (e.g. the player while piloting) aren't simulated, so move their transform instead
 				if (t.gameObject.activeInHierarchy && t.TryGetComponent(out Rigidbody rb))

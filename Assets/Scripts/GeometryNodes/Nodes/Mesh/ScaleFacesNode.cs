@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace GeometryNodes
@@ -29,7 +28,10 @@ namespace GeometryNodes
 				var count = new int[m.PointCount];
 				for (var f = 0; f < m.FaceCount; f++)
 				{
-					if (!sel[f]) continue;
+					if (!sel[f])
+					{
+						continue;
+					}
 					var c = m.FaceCentre(f);
 					for (var i = 0; i < m.FaceSize[f]; i++)
 					{
@@ -39,7 +41,13 @@ namespace GeometryNodes
 					}
 				}
 
-				for (var p = 0; p < m.PointCount; p++) if (count[p] > 0) m.Positions[p] = sum[p] / count[p];
+				for (var p = 0; p < m.PointCount; p++)
+				{
+					if (count[p] > 0)
+					{
+						m.Positions[p] = sum[p] / count[p];
+					}
+				}
 			}
 
 			ctx.Set("Mesh", g);

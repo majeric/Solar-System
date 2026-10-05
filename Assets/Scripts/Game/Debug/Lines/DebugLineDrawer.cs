@@ -5,6 +5,12 @@ using UnityEngine;
 [ImageEffectAllowedInSceneView]
 public class DebugLineDrawer : MonoBehaviour
 {
+	private static readonly int ColourId = Shader.PropertyToID("colour");
+	private static readonly int NumPointsId = Shader.PropertyToID("numPoints");
+	private static readonly int ParamsId = Shader.PropertyToID("params");
+	private static readonly int PointsId = Shader.PropertyToID("points");
+	private static readonly int ThicknessId = Shader.PropertyToID("thickness");
+
 	public Shader shader;
 	public float thickness = 1;
 	public Vector3 testParams;
@@ -33,7 +39,7 @@ public class DebugLineDrawer : MonoBehaviour
 	public void DrawPath(Vector3[] points, Color colour)
 	{
 		Init();
-		var polyLine = new Path() { points = points, colour = colour };
+		Path polyLine = new Path() { points = points, colour = colour };
 		paths.Add(polyLine);
 	}
 
@@ -60,31 +66,31 @@ public class DebugLineDrawer : MonoBehaviour
 			material = new Material(shader);
 		}
 
-		var cam = Camera.current;
+		Camera cam = Camera.current;
 
-		var tempTextures = new List<RenderTexture>();
+		List<RenderTexture> tempTextures = new List<RenderTexture>();
 
-		for (var pathIndex = 0; pathIndex < paths.Count; pathIndex++)
+		for (int pathIndex = 0; pathIndex < paths.Count; pathIndex++)
 		{
-			var path = paths[pathIndex];
-			var points2D = new Vector2[path.points.Length];
+			Path path = paths[pathIndex];
+			Vector2[] points2D = new Vector2[path.points.Length];
 
-			for (var i = 0; i < points2D.Length; i++)
+			for (int i = 0; i < points2D.Length; i++)
 			{
 				points2D[i] = cam.WorldToViewportPoint(path.points[i]);
 			}
 
-			var buffer = new ComputeBuffer(points2D.Length, sizeof(float) * 2);
+			ComputeBuffer buffer = new ComputeBuffer(points2D.Length, sizeof(float) * 2);
 			buffer.SetData(points2D);
-			material.SetBuffer("points", buffer);
-			material.SetInt("numPoints", points2D.Length);
-			material.SetFloat("thickness", thickness / 1000f);
-			material.SetVector("params", testParams);
-			material.SetColor("colour", path.colour);
+			material.SetBuffer(PointsId, buffer);
+			material.SetInt(NumPointsId, points2D.Length);
+			material.SetFloat(ThicknessId, thickness / 1000f);
+			material.SetVector(ParamsId, testParams);
+			material.SetColor(ColourId, path.colour);
 
-			var isFinalPass = pathIndex == paths.Count - 1;
+			bool isFinalPass = pathIndex == paths.Count - 1;
 
-			var currentDest = dest;
+			RenderTexture currentDest = dest;
 			if (!isFinalPass)
 			{
 				currentDest = RenderTexture.GetTemporary(src.width, src.height);
@@ -97,7 +103,7 @@ public class DebugLineDrawer : MonoBehaviour
 			buffer.Release();
 		}
 
-		foreach (var temp in tempTextures)
+		foreach (RenderTexture temp in tempTextures)
 		{
 			temp.Release();
 		}

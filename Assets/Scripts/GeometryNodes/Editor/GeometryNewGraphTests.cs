@@ -47,7 +47,7 @@ namespace GeometryNodes.Editor
 
 			var fence = UnityEditor.AssetDatabase.LoadAssetAtPath<GeometryGraph>("Assets/GeometryNodes/Examples/Fence.asset");
 			Assert.IsNotNull(fence, "the Fence example asset didn't load");
-			var result = fence.Evaluate(null);
+			var result = fence.Evaluate();
 			Assert.AreEqual(0, result.Errors.Count, "the Fence example has errors: " + string.Join("; ", result.Errors));
 			Assert.Greater(result.Geometry.Mesh.FaceCount, 0, "the Fence example made no faces");
 		}

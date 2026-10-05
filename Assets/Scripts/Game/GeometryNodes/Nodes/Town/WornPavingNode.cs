@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 using GeometryNodes;
 
@@ -32,50 +31,56 @@ namespace Heliopause.GeometryNodes
 
 		public override void Run(NodeContext ctx)
 		{
-			var half = Mathf.Max(0.2f, ctx.Float("Width") / 2);
-			var slab = Mathf.Max(0.25f, ctx.Float("Slab Length"));
-			var wear = ctx.Float("Wear");
-			var seed = ctx.Int("Seed");
-			var ground = new WayNode.GroundSampler(ctx);
-			var w = new PrismWriter();
-			var tufts = new PointCloud();
-			var strips = half > 2 ? 3 : 2;
-			var draw = 0;
-			var curves = ctx.GeometryRead("Curve").Curves;
-			for (var s = 0; curves != null && s < curves.SplineCount; s++)
+			float half = Mathf.Max(0.2f, ctx.Float("Width") / 2);
+			float slab = Mathf.Max(0.25f, ctx.Float("Slab Length"));
+			float wear = ctx.Float("Wear");
+			int seed = ctx.Int("Seed");
+			WayNode.GroundSampler ground = new WayNode.GroundSampler(ctx);
+			PrismWriter w = new PrismWriter();
+			PointCloud tufts = new PointCloud();
+			int strips = half > 2 ? 3 : 2;
+			int draw = 0;
+			CurveData curves = ctx.GeometryRead("Curve").Curves;
+			for (int s = 0; curves != null && s < curves.SplineCount; s++)
 			{
-				var n = curves.SplineSize[s];
-				var count = curves.Cyclic[s] ? n : n - 1;
-				for (var i = 0; i < count; i++)
+				int n = curves.SplineSize[s];
+				int count = curves.Cyclic[s] ? n : n - 1;
+				for (int i = 0; i < count; i++)
 				{
-					var a3 = curves.Point(s, i);
-					var b3 = curves.Point(s, (i + 1) % n);
-					var a = new Vector2(a3.x, a3.z);
-					var b = new Vector2(b3.x, b3.z);
-					var length = (b - a).magnitude;
-					if (length < 1e-3f) continue;
-					var along = (b - a) / length;
-					var across = new Vector2(-along.y, along.x);
-					var pieces = Mathf.Max(1, Mathf.RoundToInt(length / slab));
-					for (var k = 0; k < pieces; k++)
+					Vector3 a3 = curves.Point(s, i);
+					Vector3 b3 = curves.Point(s, (i + 1) % n);
+					Vector2 a = new Vector2(a3.x, a3.z);
+					Vector2 b = new Vector2(b3.x, b3.z);
+					float length = (b - a).magnitude;
+					if (length < 1e-3f)
 					{
-						var p = a + (b - a) * ((float)k / pieces);
-						var q = a + (b - a) * ((float)(k + 1) / pieces);
-						var fallback = Mathf.Lerp(a3.y, b3.y, (k + 0.5f) / pieces);
-						for (var t = 0; t < strips; t++)
+						continue;
+					}
+					Vector2 along = (b - a) / length;
+					Vector2 across = new Vector2(-along.y, along.x);
+					int pieces = Mathf.Max(1, Mathf.RoundToInt(length / slab));
+					for (int k = 0; k < pieces; k++)
+					{
+						Vector2 p = a + (b - a) * ((float)k / pieces);
+						Vector2 q = a + (b - a) * ((float)(k + 1) / pieces);
+						float fallback = Mathf.Lerp(a3.y, b3.y, (k + 0.5f) / pieces);
+						for (int t = 0; t < strips; t++)
 						{
-							var w0 = -half + 2 * half * t / strips;
-							var w1 = -half + 2 * half * (t + 1) / strips;
-							var edge = t == 0 || t == strips - 1 ? 0.12f : 0;
-							var centre = (p + q) / 2 + across * ((w0 + w1) / 2);
-							if (!Worn(centre, GeoRandom.Value(draw++, seed, 11), edge + wear, out var colour)) continue;
+							float w0 = -half + 2 * half * t / strips;
+							float w1 = -half + 2 * half * (t + 1) / strips;
+							float edge = t == 0 || t == strips - 1 ? 0.12f : 0;
+							Vector2 centre = (p + q) / 2 + across * ((w0 + w1) / 2);
+							if (!Worn(centre, GeoRandom.Value(draw++, seed, 11), edge + wear, out Color colour))
+							{
+								continue;
+							}
 							Slab(w, ground, fallback, p + across * w0, p + across * w1, q + across * w1, q + across * w0, colour);
 						}
 
 						// Tufts where the paving has cracked
 						if (GeoRandom.Value(draw++, seed, 12) < 0.25f)
 						{
-							var at = (p + q) / 2 + across * GeoRandom.Range(draw++, seed, -half, half, 13);
+							Vector2 at = (p + q) / 2 + across * GeoRandom.Range(draw++, seed, -half, half, 13);
 							tufts.Add(new Vector3(at.x, ground.Height(at, fallback), at.y));
 						}
 					}
@@ -89,8 +94,8 @@ namespace Heliopause.GeometryNodes
 		/// Clean paving, mossy, or (where the grass has taken it) no slab at all
 		public static bool Worn(Vector2 at, float random, float extra, out Color colour)
 		{
-			var noise = Noise.Perlin(new Vector3(at.x * 0.09f + 311, at.y * 0.09f + 97, 0)) * 0.5f + 0.5f;
-			var n = noise * 0.75f + random * 0.25f + extra;
+			float noise = Noise.Perlin(new Vector3(at.x * 0.09f + 311, at.y * 0.09f + 97, 0)) * 0.5f + 0.5f;
+			float n = noise * 0.75f + random * 0.25f + extra;
 			colour = n < 0.55f ? Paved : n < 0.7f ? Color.Lerp(Paved, Moss, (n - 0.55f) / 0.15f) : Color.Lerp(Moss, Grass, Mathf.Clamp01((n - 0.7f) / 0.1f));
 			return n < 0.8f;
 		}
@@ -98,16 +103,19 @@ namespace Heliopause.GeometryNodes
 		/// A slab: its top 0.08 m over the ground at each corner, its four sides 0.3 m down into it
 		private static void Slab(PrismWriter w, WayNode.GroundSampler ground, float fallback, Vector2 p0, Vector2 p1, Vector2 p2, Vector2 p3, Color colour)
 		{
-			var corners = new[] { p0, p1, p2, p3 };
-			var top = new Vector3[4];
-			for (var i = 0; i < 4; i++) top[i] = new Vector3(corners[i].x, ground.Height(corners[i], fallback) + 0.08f, corners[i].y);
-			w.Polygon(top, Vector3.up, colour);
-			var centre = (p0 + p1 + p2 + p3) / 4;
-			for (var i = 0; i < 4; i++)
+			Vector2[] corners = new[] { p0, p1, p2, p3 };
+			Vector3[] top = new Vector3[4];
+			for (int i = 0; i < 4; i++)
 			{
-				var a = top[i];
-				var b = top[(i + 1) % 4];
-				var mid = (corners[i] + corners[(i + 1) % 4]) / 2 - centre;
+				top[i] = new Vector3(corners[i].x, ground.Height(corners[i], fallback) + 0.08f, corners[i].y);
+			}
+			w.Polygon(top, Vector3.up, colour);
+			Vector2 centre = (p0 + p1 + p2 + p3) / 4;
+			for (int i = 0; i < 4; i++)
+			{
+				Vector3 a = top[i];
+				Vector3 b = top[(i + 1) % 4];
+				Vector2 mid = (corners[i] + corners[(i + 1) % 4]) / 2 - centre;
 				w.Polygon(new[] { a, b, b + Vector3.down * 0.3f, a + Vector3.down * 0.3f }, new Vector3(mid.x, 0, mid.y), colour);
 			}
 		}

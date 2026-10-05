@@ -15,8 +15,14 @@ public static class NavHologramChecks
 	public static string Seat()
 	{
 		var ship = Object.FindFirstObjectByType<Ship>();
-		if (!ship) return "no ship";
-		if (ship.SeatedAt && ship.SeatedAt.kind == ShipStation.Kind.Navigation) return "seated at navigation";
+		if (!ship)
+		{
+			return "no ship";
+		}
+		if (ship.SeatedAt && ship.SeatedAt.kind == ShipStation.Kind.Navigation)
+		{
+			return "seated at navigation";
+		}
 		if (!ship.IsPiloted && !ship.SeatedAt)
 		{
 			ship.PilotShip();
@@ -35,7 +41,10 @@ public static class NavHologramChecks
 		var ship = Object.FindFirstObjectByType<Ship>();
 		var bodies = NBodySimulation.Bodies;
 		var index = System.Array.FindIndex(bodies, b => b && b.bodyName == around);
-		if (!hologram || !ship || index < 0) return "no hologram, ship or " + around;
+		if (!hologram || !ship || index < 0)
+		{
+			return "no hologram, ship or " + around;
+		}
 		var body = bodies[index];
 		var mu = Universe.gravitationalConstant * (double)body.Mass;
 		var r = new Vector3d(ship.Rigidbody.position) - body.SimPosition;
@@ -54,7 +63,10 @@ public static class NavHologramChecks
 		for (var i = 0; i <= samples; i++)
 		{
 			t.Points.Add(new TrajectoryPoint { Time = time, Position = body.SimPosition + body.SimVelocity * time + r, Velocity = body.SimVelocity + v, Dominant = index });
-			foreach (var b in bodies) t.BodyPositions.Add(b.SimPosition + b.SimVelocity * time);
+			foreach (var b in bodies)
+			{
+				t.BodyPositions.Add(b.SimPosition + b.SimVelocity * time);
+			}
 			if (System.Math.Sqrt(r.SqrMagnitude) < body.radius)
 			{
 				t.ImpactIndex = i;
@@ -84,7 +96,10 @@ public static class NavHologramChecks
 			if (d > hi) { hi = d; t.ApoapsisIndex = i; }
 		}
 
-		if (t.ImpactIndex >= 0) t.PeriapsisIndex = -1;
+		if (t.ImpactIndex >= 0)
+		{
+			t.PeriapsisIndex = -1;
+		}
 		hologram.Source = () => t;
 		return $"{t.Points.Count} points over {seconds:F0} s round {around}, impact {t.ImpactIndex}, Pe {t.PeriapsisIndex} Ap {t.ApoapsisIndex}";
 	}
@@ -99,7 +114,10 @@ public static class NavHologramChecks
 	public static void RealPrediction()
 	{
 		var hologram = Hologram;
-		if (hologram) hologram.Source = () => TrajectoryPredictor.Current;
+		if (hologram)
+		{
+			hologram.Source = () => TrajectoryPredictor.Current;
+		}
 	}
 
 	/// Centres the display on a body by name (empty: back on the ship's) and optionally sets the range (m) and the
@@ -107,10 +125,19 @@ public static class NavHologramChecks
 	public static string Centre(string body = "", double range = 0, float yaw = float.NaN, float tilt = float.NaN)
 	{
 		var hologram = Hologram;
-		if (!hologram) return "no hologram";
+		if (!hologram)
+		{
+			return "no hologram";
+		}
 		hologram.SetFocus(string.IsNullOrEmpty(body) ? null : NBodySimulation.Bodies.FirstOrDefault(b => b && b.bodyName == body));
-		if (range > 0) hologram.SetRange(range);
-		if (!float.IsNaN(yaw) || !float.IsNaN(tilt)) TurnTo(hologram, yaw, tilt);
+		if (range > 0)
+		{
+			hologram.SetRange(range);
+		}
+		if (!float.IsNaN(yaw) || !float.IsNaN(tilt))
+		{
+			TurnTo(hologram, yaw, tilt);
+		}
 		return Report();
 	}
 
@@ -129,11 +156,23 @@ public static class NavHologramChecks
 	{
 		var hologram = Hologram;
 		var cam = Camera.main;
-		if (!hologram || !cam) return "no hologram or camera";
+		if (!hologram || !cam)
+		{
+			return "no hologram or camera";
+		}
 		var sphere = hologram.Display.Find("Bodies/" + name);
-		if (!sphere) return "no sphere for " + name;
-		if (!sphere.GetComponent<MeshRenderer>().enabled) return name + " isn't drawn (uncharted, or off the display)";
-		if (!hologram.DisplayToCanvas(cam, hologram.Display.InverseTransformPoint(sphere.position), out var at)) return name + " is behind the camera";
+		if (!sphere)
+		{
+			return "no sphere for " + name;
+		}
+		if (!sphere.GetComponent<MeshRenderer>().enabled)
+		{
+			return name + " isn't drawn (uncharted, or off the display)";
+		}
+		if (!hologram.DisplayToCanvas(cam, hologram.Display.InverseTransformPoint(sphere.position), out var at))
+		{
+			return name + " is behind the camera";
+		}
 		hologram.PointAt(at);
 		hologram.Click();
 		return hologram.SelectedBody ? hologram.SelectedBody.bodyName : "nothing selected";
@@ -142,7 +181,10 @@ public static class NavHologramChecks
 	public static string Report()
 	{
 		var h = Hologram;
-		if (!h) return "no hologram";
+		if (!h)
+		{
+			return "no hologram";
+		}
 		var bodies = h.Display ? h.Display.Find("Bodies") : null;
 		var drawn = bodies ? bodies.GetComponentsInChildren<MeshRenderer>().Count(r => r.enabled) : 0;
 		var path = h.Display ? h.Display.Find("Flight Path")?.GetComponent<MeshFilter>()?.sharedMesh : null;

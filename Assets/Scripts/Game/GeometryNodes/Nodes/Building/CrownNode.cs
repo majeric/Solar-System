@@ -43,7 +43,10 @@ namespace Heliopause.GeometryNodes
 			{
 				var centre = RoofOps.Centre(roof);
 				var reach = 0f;
-				foreach (var p in roof) reach = Mathf.Max(reach, (p - centre).magnitude);
+				foreach (var p in roof)
+				{
+					reach = Mathf.Max(reach, (p - centre).magnitude);
+				}
 				switch (kind)
 				{
 					case "Disc":
@@ -83,7 +86,10 @@ namespace Heliopause.GeometryNodes
 							var ring = RoofOps.Shape(r, r * 0.8f, 2.3f, 20, centre + new Vector2(0, -i * 0.6f), i * 12);
 							w.Prism(ring, h, h + 1.4f, i % 2 == 0 ? tint : ringGlass, tint);
 							// The ring the next one steps back from is a planted ledge
-							if (i < 2) plants.AlongOutline(BuildingOps.Inset(ring, 0.8f), h + 1.4f, 4.5f, 0.3f);
+							if (i < 2)
+							{
+								plants.AlongOutline(BuildingOps.Inset(ring, 0.8f), h + 1.4f, 4.5f, 0.3f);
+							}
 							h += 1.4f;
 							r *= 0.72f;
 						}
@@ -112,13 +118,19 @@ namespace Heliopause.GeometryNodes
 		{
 			var outlines = BuildingOps.Outlines(g);
 			var c = g.Curves;
-			for (var s = 0; c != null && s < c.SplineCount && s < outlines.Count; s++) yield return (outlines[s], c.Point(s, 0).y);
+			for (var s = 0; c != null && s < c.SplineCount && s < outlines.Count; s++)
+			{
+				yield return (outlines[s], c.Point(s, 0).y);
+			}
 		}
 
 		public static Vector2 Centre(List<Vector2> poly)
 		{
 			var centre = Vector2.zero;
-			foreach (var p in poly) centre += p;
+			foreach (var p in poly)
+			{
+				centre += p;
+			}
 			return centre / poly.Count;
 		}
 
@@ -128,7 +140,10 @@ namespace Heliopause.GeometryNodes
 			var poly = BuildingOps.Superellipse(hx, hy, n, segments);
 			var cos = Mathf.Cos(degrees * Mathf.Deg2Rad);
 			var sin = Mathf.Sin(degrees * Mathf.Deg2Rad);
-			for (var i = 0; i < poly.Count; i++) poly[i] = centre + new Vector2(poly[i].x * cos - poly[i].y * sin, poly[i].x * sin + poly[i].y * cos);
+			for (var i = 0; i < poly.Count; i++)
+			{
+				poly[i] = centre + new Vector2(poly[i].x * cos - poly[i].y * sin, poly[i].x * sin + poly[i].y * cos);
+			}
 			return poly;
 		}
 
@@ -203,7 +218,10 @@ namespace Heliopause.GeometryNodes
 			{
 				_points.Attrs.Set("size", _sizes.ToArray());
 				var up = new Vector3[_points.Count];
-				for (var i = 0; i < up.Length; i++) up[i] = Vector3.up;
+				for (var i = 0; i < up.Length; i++)
+				{
+					up[i] = Vector3.up;
+				}
 				_points.Attrs.Set("normal", up);
 				return new Geometry { Points = _points };
 			}

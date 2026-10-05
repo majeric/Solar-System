@@ -17,7 +17,7 @@ namespace GeometryNodes
 			InInt("Max Depth", 4);
 			InInt("Seed");
 			InFloat("Jitter", 0.3f);
-			InFloat("Gap", 0);
+			InFloat("Gap");
 			OutGeometry("Regions");
 		}
 
@@ -54,7 +54,10 @@ namespace GeometryNodes
 			}
 
 			var region = new int[m.FaceCount];
-			for (var i = 0; i < region.Length; i++) region[i] = i;
+			for (var i = 0; i < region.Length; i++)
+			{
+				region[i] = i;
+			}
 			m.FaceAttrs.Set(RegionOps.RegionAttribute, region);
 			m.FaceAttrs.Set("parent", parents.ToArray());
 			ctx.Set("Regions", new Geometry { Mesh = m });

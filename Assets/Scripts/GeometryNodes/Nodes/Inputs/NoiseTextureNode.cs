@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace GeometryNodes
@@ -34,7 +33,10 @@ namespace GeometryNodes
 				var r = rough.Floats(c);
 				var l = lac.Floats(c);
 				var o = new float[c.Count];
-				for (var i = 0; i < o.Length; i++) o[i] = Noise.Fractal(p[i] * s[i], d[i], r[i], l[i]);
+				for (var i = 0; i < o.Length; i++)
+				{
+					o[i] = Noise.Fractal(p[i] * s[i], d[i], r[i], l[i]);
+				}
 				return o;
 			}));
 			ctx.Set("Color", Field.Of(c =>

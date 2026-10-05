@@ -1,7 +1,6 @@
 using NUnit.Framework;
 using UnityEngine;
 using GeometryNodes;
-using GeometryNodes.Editor;
 using static GeometryNodes.Editor.GeometryNodesTests;
 
 namespace Heliopause.GeometryNodes.Editor
@@ -12,20 +11,20 @@ namespace Heliopause.GeometryNodes.Editor
 		public void RaisedWaysAndStairsCanBeWalkedOn()
 		{
 			// A raised way 8 m up turning a right angle (a landing at the corner), and stairs climbing 3 m over 6 m
-			var r = Run(b =>
+			GraphResult r = Run(b =>
 			{
-				var path = b.Node("Curve/Curve From Points").Set("Points", "0,0,0; 10,0,0; 10,0,10");
-				var way = b.Node("Town/Way").Setting("Mode", "Raised").Set("Height", 8f).Set("Width", 3f).Set("Deck Depth", 0.5f).Set("Landing Angle", 45f).From(path, "Curve", "Curve");
-				var flight = b.Node("Curve/Curve From Points").Set("Points", "30,0,0; 30,3,6");
-				var stairs = b.Node("Town/Stairs").From(flight, "Curve", "Curve");
+				GraphBuilder.NodeRef path = b.Node("Curve/Curve From Points").Set("Points", "0,0,0; 10,0,0; 10,0,10");
+				GraphBuilder.NodeRef way = b.Node("Town/Way").Setting("Mode", "Raised").Set("Height", 8f).Set("Width", 3f).Set("Deck Depth", 0.5f).Set("Landing Angle", 45f).From(path, "Curve", "Curve");
+				GraphBuilder.NodeRef flight = b.Node("Curve/Curve From Points").Set("Points", "30,0,0; 30,3,6");
+				GraphBuilder.NodeRef stairs = b.Node("Town/Stairs").From(flight, "Curve", "Curve");
 				b.Output(b.Node("Geometry/Join Geometry").From(way, "Mesh", "Geometry 1").From(stairs, "Mesh", "Geometry 2"));
 			});
-			var go = new GameObject("Walkable");
+			GameObject go = new GameObject("Walkable");
 			try
 			{
 				GeometryOutput.From(r).Build(go.transform, null);
 				Physics.SyncTransforms();
-				float Ground(float x, float z) => Physics.Raycast(new Vector3(x, 50, z), Vector3.down, out var hit, 100) && hit.collider.transform.IsChildOf(go.transform) ? hit.point.y : float.NaN;
+				float Ground(float x, float z) => Physics.Raycast(new Vector3(x, 50, z), Vector3.down, out RaycastHit hit, 100) && hit.collider.transform.IsChildOf(go.transform) ? hit.point.y : float.NaN;
 				Assert.AreEqual(8f, Ground(5, 0), 0.02f, "the first deck's top");
 				Assert.AreEqual(8f, Ground(10, 5), 0.02f, "the second deck's top");
 				Assert.AreEqual(8f, Ground(10.3f, 0.3f), 0.05f, "the corner: no gap at the bend");

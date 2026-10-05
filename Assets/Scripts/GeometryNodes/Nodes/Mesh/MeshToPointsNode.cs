@@ -29,7 +29,10 @@ namespace GeometryNodes
 				var keptNormals = new List<Vector3>();
 				for (var i = 0; i < pos.Length; i++)
 				{
-					if (!sel[i]) continue;
+					if (!sel[i])
+					{
+						continue;
+					}
 					cloud.Positions.Add(pos[i]);
 					kept.Add(i);
 					keptNormals.Add(normals[i]);
@@ -38,7 +41,10 @@ namespace GeometryNodes
 				cloud.Attrs.CopyFrom(faces ? g.Mesh.FaceAttrs : g.Mesh.PointAttrs, kept);
 				cloud.Attrs.Set("normal", keptNormals.ToArray());
 				var rot = new Vector3[kept.Count];
-				for (var i = 0; i < rot.Length; i++) rot[i] = MeshOps.EulerAligningUp(keptNormals[i]);
+				for (var i = 0; i < rot.Length; i++)
+				{
+					rot[i] = MeshOps.EulerAligningUp(keptNormals[i]);
+				}
 				cloud.Attrs.Set("rotation", rot);
 			}
 

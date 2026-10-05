@@ -22,21 +22,27 @@ public class Interactable : MonoBehaviour
 	{
 		get
 		{
-			if (_aimedFrame == Time.frameCount) return _aimed;
+			if (_aimedFrame == Time.frameCount)
+			{
+				return _aimed;
+			}
 			_aimedFrame = Time.frameCount;
 			_aimed = null;
-			var camera = Camera.main;
-			var best = float.MaxValue;
-			foreach (var zone in Reachable)
+			Camera camera = Camera.main;
+			float best = float.MaxValue;
+			foreach (Interactable zone in Reachable)
 			{
-				if (!zone || !zone.isActiveAndEnabled || !zone.playerInInteractionZone) continue;
+				if (!zone || !zone.isActiveAndEnabled || !zone.playerInInteractionZone)
+				{
+					continue;
+				}
 				if (zone.Holds)
 				{
 					_aimed = zone;
 					break;
 				}
 
-				var angle = camera ? Vector3.Angle(camera.transform.forward, zone.AimPoint - camera.transform.position) : 0;
+				float angle = camera ? Vector3.Angle(camera.transform.forward, zone.AimPoint - camera.transform.position) : 0;
 				if (angle < best)
 				{
 					best = angle;
@@ -66,7 +72,10 @@ public class Interactable : MonoBehaviour
 	protected virtual void OnDisable()
 	{
 		Reachable.Remove(this);
-		if (_shown == this) _shown = null;
+		if (_shown == this)
+		{
+			_shown = null;
+		}
 	}
 
 	protected virtual void Interact()
@@ -79,7 +88,10 @@ public class Interactable : MonoBehaviour
 
 	protected virtual void Update()
 	{
-		if (!playerInInteractionZone || Aimed != this) return;
+		if (!playerInInteractionZone || Aimed != this)
+		{
+			return;
+		}
 		// The prompt is the aimed one's, not whichever zone was entered last
 		if (_shown != this)
 		{
@@ -87,7 +99,10 @@ public class Interactable : MonoBehaviour
 			ShowInteractMessage();
 		}
 
-		if (Input.GetKeyDown(KeyCode.F)) Press();
+		if (Input.GetKeyDown(KeyCode.F))
+		{
+			Press();
+		}
 	}
 
 	/// What pressing F in the zone does (the tests press it this way)
@@ -101,7 +116,7 @@ public class Interactable : MonoBehaviour
 
 	protected virtual void OnTriggerEnter(Collider c)
 	{
-		if (c.tag == "Player")
+		if (c.CompareTag("Player"))
 		{
 			playerInInteractionZone = true;
 			_aimedFrame = -1;
@@ -110,10 +125,13 @@ public class Interactable : MonoBehaviour
 
 	protected virtual void OnTriggerExit(Collider c)
 	{
-		if (c.tag == "Player")
+		if (c.CompareTag("Player"))
 		{
 			playerInInteractionZone = false;
-			if (_shown != this) return;
+			if (_shown != this)
+			{
+				return;
+			}
 			_shown = null;
 			GameUI.CancelInteractionDisplay();
 		}
@@ -122,7 +140,7 @@ public class Interactable : MonoBehaviour
 	protected virtual void ShowInteractMessage()
 	{
 		// The flight controls, with another player in the pilot's seat (multiplayer): not offered
-		var pilot = _ship && _ship.flightControls == this && !_ship.IsPiloted ? CrewSync.SeatHolder(0) : null;
+		string pilot = _ship && _ship.flightControls == this && !_ship.IsPiloted ? CrewSync.SeatHolder(0) : null;
 		GameUI.DisplayInteractionInfo(pilot != null ? $"{pilot} is flying" : interactMessage);
 	}
 

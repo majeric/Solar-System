@@ -41,30 +41,42 @@ namespace HumbleAbode
 			List<(PatchFrame frame, Rect outer)> claims, List<string> log)
 		{
 			// What pads keep away from: every built region of every settlement, every post, the elevator's base
-			var keep = new List<(Vector3 dir, float distance)>();
-			for (var i = 0; i < map.places.Length; i++)
+			List<(Vector3 dir, float distance)> keep = new List<(Vector3 dir, float distance)>();
+			for (int i = 0; i < map.places.Length; i++)
 			{
-				var place = map.places[i];
-				if (place.kind == "post") keep.Add((map.regions[place.centre].site.normalized, FromPost));
+				LandUsePlace place = map.places[i];
+				if (place.kind == "post")
+				{
+					keep.Add((map.regions[place.centre].site.normalized, FromPost));
+				}
 				else if (place.kind != "elevator")
 				{
-					foreach (var r in Settlement.BuiltRegions(map, place)) keep.Add((map.regions[r].site.normalized, FromBuilt));
+					foreach (int r in Settlement.BuiltRegions(map, place))
+					{
+						keep.Add((map.regions[r].site.normalized, FromBuilt));
+					}
 				}
 			}
 
-			if (elevator != Vector3.zero) keep.Add((elevator.normalized, FromElevator));
+			if (elevator != Vector3.zero)
+			{
+				keep.Add((elevator.normalized, FromElevator));
+			}
 
-			var pads = new List<PadPlan>();
-			var margin = SettlementPatch.Edge + SettlementPatch.Blend;
-			var hole = new Rect(Inner.xMin - margin, Inner.yMin - margin, Inner.width + 2 * margin, Inner.height + 2 * margin);
-			for (var i = -1; i < map.places.Length; i++)
+			List<PadPlan> pads = new List<PadPlan>();
+			float margin = SettlementPatch.Edge + SettlementPatch.Blend;
+			Rect hole = new Rect(Inner.xMin - margin, Inner.yMin - margin, Inner.width + 2 * margin, Inner.height + 2 * margin);
+			for (int i = -1; i < map.places.Length; i++)
 			{
 				LandUsePlace place;
 				Vector3 centre;
 				float from, to;
 				if (i < 0)
 				{
-					if (elevator == Vector3.zero) continue;
+					if (elevator == Vector3.zero)
+					{
+						continue;
+					}
 					place = new LandUsePlace { name = "Elevator base", kind = "elevator", centre = map.elevatorRegion, regions = new int[0] };
 					centre = elevator.normalized;
 					(from, to) = (FromElevator + 10, 500);
@@ -72,73 +84,100 @@ namespace HumbleAbode
 				else
 				{
 					place = map.places[i];
-					if (place.kind == "elevator") continue;
+					if (place.kind == "elevator")
+					{
+						continue;
+					}
 					centre = map.regions[place.centre].site.normalized;
 					(from, to) = place.kind == "post" ? (FromPost + 10, 500f) : (FromBuilt + 10, 900f);
 				}
 
 				// The ground round the place, from the coarse mesh
-				Tangents(centre, out var east, out _);
-				var around = new PatchFrame(centre, east, radius);
-				var area = new Rect(-to - 250, -to - 250, 2 * to + 500, 2 * to + 500);
-				var surface = new CoarseSurface(coarse.nearVertices, coarse.nearNormals, coarse.nearUvs, coarse.nearTriangles, around, area);
-				float Height(Vector3 dir) => surface.Sample(dir, out var t, out _, out _) ? t * coarse.scale : 0;
+				Tangents(centre, out Vector3 east, out _);
+				PatchFrame around = new PatchFrame(centre, east, radius);
+				Rect area = new Rect(-to - 250, -to - 250, 2 * to + 500, 2 * to + 500);
+				CoarseSurface surface = new CoarseSurface(coarse.nearVertices, coarse.nearNormals, coarse.nearUvs, coarse.nearTriangles, around, area);
+				float Height(Vector3 dir) => surface.Sample(dir, out float t, out _, out _) ? t * coarse.scale : 0;
 
 				PadPlan best = null;
-				var bestScore = float.MaxValue;
-				for (var r = from; r <= to; r += 30)
+				float bestScore = float.MaxValue;
+				for (float r = from; r <= to; r += 30)
 				{
-					for (var a = 0; a < 24; a++)
+					for (int a = 0; a < 24; a++)
 					{
-						var angle = a * Mathf.PI / 12;
-						var at = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * r;
-						var dir = around.Direction(at.x, at.y);
+						float angle = a * Mathf.PI / 12;
+						Vector2 at = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * r;
+						Vector3 dir = around.Direction(at.x, at.y);
 						// Clear of the built places, the posts, the elevator and the other pads
-						var clear = true;
-						foreach (var (k, d) in keep)
+						bool clear = true;
+						foreach ((Vector3 k, float d) in keep)
 						{
-							if (Vector3.Dot(k, dir) > Mathf.Cos(d / radius)) clear = false;
+							if (Vector3.Dot(k, dir) > Mathf.Cos(d / radius))
+							{
+								clear = false;
+							}
 						}
 
-						foreach (var other in pads)
+						foreach (PadPlan other in pads)
 						{
-							if (Vector3.Dot(other.Up, dir) > Mathf.Cos(FromPad / radius)) clear = false;
+							if (Vector3.Dot(other.Up, dir) > Mathf.Cos(FromPad / radius))
+							{
+								clear = false;
+							}
 						}
 
-						if (!clear) continue;
+						if (!clear)
+						{
+							continue;
+						}
 
 						// Its frame: +y towards the place
-						var toPlace = Vector3.ProjectOnPlane(centre - dir, dir).normalized;
-						var frame = new PatchFrame(dir, Vector3.Cross(toPlace, dir), radius);
+						Vector3 toPlace = Vector3.ProjectOnPlane(centre - dir, dir).normalized;
+						PatchFrame frame = new PatchFrame(dir, Vector3.Cross(toPlace, dir), radius);
 
 						// Flat and dry under the pad and along its path
 						float min = float.MaxValue, max = float.MinValue, sum = 0;
-						var n = 0;
-						var dry = true;
-						for (var k = 0; k <= 12; k++)
+						int n = 0;
+						bool dry = true;
+						for (int k = 0; k <= 12; k++)
 						{
-							var p = k == 0 ? Vector2.zero : new Vector2(Mathf.Cos(k * Mathf.PI / 6), Mathf.Sin(k * Mathf.PI / 6)) * (Radius + 2);
-							var h = Height(frame.Direction(p.x, p.y));
-							if (h < sea + 3) dry = false;
+							Vector2 p = k == 0 ? Vector2.zero : new Vector2(Mathf.Cos(k * Mathf.PI / 6), Mathf.Sin(k * Mathf.PI / 6)) * (Radius + 2);
+							float h = Height(frame.Direction(p.x, p.y));
+							if (h < sea + 3)
+							{
+								dry = false;
+							}
 							min = Mathf.Min(min, h);
 							max = Mathf.Max(max, h);
 							sum += h;
 							n++;
 						}
 
-						for (var y = Radius + 4; y < Inner.yMax; y += 10)
+						for (float y = Radius + 4; y < Inner.yMax; y += 10)
 						{
-							if (Height(frame.Direction(0, y)) < sea + 1.5f) dry = false;
+							if (Height(frame.Direction(0, y)) < sea + 1.5f)
+							{
+								dry = false;
+							}
 						}
 
-						if (!dry || max - min > 3.5f) continue;
+						if (!dry || max - min > 3.5f)
+						{
+							continue;
+						}
 
 						// Clear of the holes already there (with the pad's edge band)
-						var outer = new Rect(hole.xMin - SettlementPatch.Edge, hole.yMin - SettlementPatch.Edge, hole.width + 2 * SettlementPatch.Edge, hole.height + 2 * SettlementPatch.Edge);
-						if (Hits(frame, outer, claims)) continue;
+						Rect outer = new Rect(hole.xMin - SettlementPatch.Edge, hole.yMin - SettlementPatch.Edge, hole.width + 2 * SettlementPatch.Edge, hole.height + 2 * SettlementPatch.Edge);
+						if (Hits(frame, outer, claims))
+						{
+							continue;
+						}
 
-						var score = r + (max - min) * 25;
-						if (score >= bestScore) continue;
+						float score = r + (max - min) * 25;
+						if (score >= bestScore)
+						{
+							continue;
+						}
 						bestScore = score;
 						best = new PadPlan
 						{
@@ -158,7 +197,7 @@ namespace HumbleAbode
 					continue;
 				}
 
-				best.patch.ground = new PatchGround(best.patch.frame, best.patch.hole, SettlementPatch.Edge, SettlementPatch.Blend, 2);
+				best.patch.ground = new PatchGround(best.patch.frame, best.patch.hole, SettlementPatch.Edge, SettlementPatch.Blend);
 				best.name = (place.kind == "elevator" ? "Elevator base" : place.name) + " pad";
 				best.site = "pad-" + (place.kind == "elevator" ? "elevator" : place.name.ToLowerInvariant().Replace(' ', '-'));
 				claims.Add((best.patch.frame, best.patch.ground.Outer));
@@ -171,16 +210,22 @@ namespace HumbleAbode
 		/// Whether a frame's rectangle meets any of the claims (turned rectangles, 4 m to spare)
 		private static bool Hits(PatchFrame frame, Rect rect, List<(PatchFrame frame, Rect outer)> claims)
 		{
-			foreach (var (other, outer) in claims)
+			foreach ((PatchFrame other, Rect outer) in claims)
 			{
-				if (Vector3.Dot(other.Centre, frame.Centre) < Mathf.Cos(2000 / frame.Radius)) continue;
-				var c0 = frame.ToMap(other.Direction(outer.xMin, outer.yMin));
-				var c1 = frame.ToMap(other.Direction(outer.xMax, outer.yMin));
-				var c3 = frame.ToMap(other.Direction(outer.xMin, outer.yMax));
-				var c2 = frame.ToMap(other.Direction(outer.xMax, outer.yMax));
-				var centre = (c0 + c1 + c2 + c3) / 4;
-				var half = new Vector2((c1 - c0).magnitude / 2 + 4, (c3 - c0).magnitude / 2 + 4);
-				if (SettlementLayout.Overlap(rect.center, Vector2.up, rect.size / 2, centre, (c3 - c0).normalized, half)) return true;
+				if (Vector3.Dot(other.Centre, frame.Centre) < Mathf.Cos(2000 / frame.Radius))
+				{
+					continue;
+				}
+				Vector2 c0 = frame.ToMap(other.Direction(outer.xMin, outer.yMin));
+				Vector2 c1 = frame.ToMap(other.Direction(outer.xMax, outer.yMin));
+				Vector2 c3 = frame.ToMap(other.Direction(outer.xMin, outer.yMax));
+				Vector2 c2 = frame.ToMap(other.Direction(outer.xMax, outer.yMax));
+				Vector2 centre = (c0 + c1 + c2 + c3) / 4;
+				Vector2 half = new Vector2((c1 - c0).magnitude / 2 + 4, (c3 - c0).magnitude / 2 + 4);
+				if (SettlementLayout.Overlap(rect.center, Vector2.up, rect.size / 2, centre, (c3 - c0).normalized, half))
+				{
+					return true;
+				}
 			}
 
 			return false;
@@ -189,7 +234,10 @@ namespace HumbleAbode
 		private static void Tangents(Vector3 p, out Vector3 east, out Vector3 north)
 		{
 			east = Vector3.Cross(Vector3.up, p);
-			if (east.sqrMagnitude < 1e-6f) east = Vector3.right;
+			if (east.sqrMagnitude < 1e-6f)
+			{
+				east = Vector3.right;
+			}
 			east.Normalize();
 			north = Vector3.Cross(p, east);
 		}
@@ -225,7 +273,7 @@ namespace HumbleAbode
 		{
 			get
 			{
-				var frame = RotatingFrame.Of(_body);
+				IRotatingFrame frame = RotatingFrame.Of(_body);
 				return frame != null ? frame.ToWorld(_pad.Centre) : _body.transform.TransformPoint(_pad.Centre);
 			}
 		}
@@ -240,7 +288,7 @@ namespace HumbleAbode
 
 		public override bool TryGetHold(out Vector3 point, out Vector3 velocity, out Vector3 acceleration, out Vector3 up)
 		{
-			var frame = _body ? RotatingFrame.Of(_body) : null;
+			IRotatingFrame frame = _body ? RotatingFrame.Of(_body) : null;
 			if (frame == null)
 			{
 				point = velocity = acceleration = up = Vector3.zero;
@@ -250,7 +298,7 @@ namespace HumbleAbode
 			up = frame.PhysicsRotation * _pad.Up;
 			point = frame.ToWorld(_pad.Centre + _pad.Up * HoldHeight);
 			velocity = frame.VelocityAt(point);
-			var omega = frame.AngularVelocity;
+			Vector3 omega = frame.AngularVelocity;
 			acceleration = NBodySimulation.CalculateAcceleration(_body.Position, _body) + Vector3.Cross(omega, Vector3.Cross(omega, point - _body.Position));
 			return true;
 		}
@@ -258,7 +306,7 @@ namespace HumbleAbode
 		/// Nose towards the place the pad serves (down its path)
 		public override bool TryGetHoldFacing(out Vector3 forward)
 		{
-			var frame = _body ? RotatingFrame.Of(_body) : null;
+			IRotatingFrame frame = _body ? RotatingFrame.Of(_body) : null;
 			forward = frame != null ? frame.PhysicsRotation * _pad.patch.frame.North : Vector3.zero;
 			return frame != null;
 		}

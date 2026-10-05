@@ -13,10 +13,10 @@ public class LODTest : MonoBehaviour
 		group = gameObject.AddComponent<LODGroup>();
 
 		// Add 4 LOD levels
-		var lods = new LOD[4];
-		for (var i = 0; i < 4; i++)
+		LOD[] lods = new LOD[4];
+		for (int i = 0; i < 4; i++)
 		{
-			var primType = PrimitiveType.Cube;
+			PrimitiveType primType = PrimitiveType.Cube;
 			switch (i)
 			{
 				case 1:
@@ -30,21 +30,17 @@ public class LODTest : MonoBehaviour
 					break;
 			}
 
-			var go = GameObject.CreatePrimitive(primType);
+			GameObject go = GameObject.CreatePrimitive(primType);
 			go.transform.parent = gameObject.transform;
-			var renderers = new Renderer[1];
+			Renderer[] renderers = new Renderer[1];
 			renderers[0] = go.GetComponent<Renderer>();
-			var v = 1.0F / (i + 1);
+			float v = 1.0F / (i + 1);
 			lods[i] = new LOD(v, renderers);
 			Debug.Log(i + " screenrelative transition height: " + v);
 		}
 
 		group.SetLODs(lods);
 		group.RecalculateBounds();
-	}
-
-	private void Update()
-	{
 	}
 
 	private void OnGUI()

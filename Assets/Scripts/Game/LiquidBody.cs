@@ -48,11 +48,11 @@ public class LiquidBody : MonoBehaviour
 	// ocean-only: it does nothing on bodies that turn out to have no ocean
 	private static void AddToOceanPlanetsInScene()
 	{
-		foreach (var celestialBody in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+		foreach (CelestialBody celestialBody in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
 		{
 			if (celestialBody.bodyType != CelestialBody.BodyType.Sun && celestialBody.bodyType != CelestialBody.BodyType.Station && celestialBody.bodyType != CelestialBody.BodyType.Star && !celestialBody.GetComponent<LiquidBody>())
 			{
-				var liquid = celestialBody.gameObject.AddComponent<LiquidBody>();
+				LiquidBody liquid = celestialBody.gameObject.AddComponent<LiquidBody>();
 				liquid.buoyancy = WaterBuoyancy;
 				liquid.drag = WaterDrag;
 				liquid.immersionDepth = WaterImmersionDepth;
@@ -95,11 +95,11 @@ public class LiquidBody : MonoBehaviour
 	/// How far below the surface of any liquid the position is (0 when not in liquid), and the body it's in
 	public static float DepthAt(Vector3 position, out CelestialBody liquidBody)
 	{
-		var deepest = 0f;
+		float deepest = 0f;
 		liquidBody = null;
-		foreach (var liquid in liquidBodies)
+		foreach (LiquidBody liquid in liquidBodies)
 		{
-			var depth = liquid.SurfaceRadius - (position - liquid.body.Position).magnitude;
+			float depth = liquid.SurfaceRadius - (position - liquid.body.Position).magnitude;
 			if (depth > deepest)
 			{
 				deepest = depth;
@@ -113,19 +113,19 @@ public class LiquidBody : MonoBehaviour
 	/// Buoyancy and drag acceleration for an object at the given position moving at the given velocity
 	public static Vector3 CalculateAcceleration(Vector3 position, Vector3 velocity)
 	{
-		var acceleration = Vector3.zero;
-		foreach (var liquid in liquidBodies)
+		Vector3 acceleration = Vector3.zero;
+		foreach (LiquidBody liquid in liquidBodies)
 		{
-			var offset = position - liquid.body.Position;
-			var distance = offset.magnitude;
-			var depth = liquid.SurfaceRadius - distance;
+			Vector3 offset = position - liquid.body.Position;
+			float distance = offset.magnitude;
+			float depth = liquid.SurfaceRadius - distance;
 			if (depth <= 0)
 			{
 				continue;
 			}
 
-			var immersion = Mathf.Clamp01(depth / liquid.immersionDepth);
-			var gravity = Universe.gravitationalConstant * liquid.body.Mass / (distance * distance);
+			float immersion = Mathf.Clamp01(depth / liquid.immersionDepth);
+			float gravity = Universe.gravitationalConstant * liquid.body.Mass / (distance * distance);
 			acceleration += offset / distance * (gravity * liquid.buoyancy * immersion);
 			acceleration -= (velocity - liquid.body.VelocityAt(position)) * (liquid.drag * immersion);
 		}

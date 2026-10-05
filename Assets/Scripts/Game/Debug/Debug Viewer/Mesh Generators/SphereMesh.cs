@@ -10,20 +10,20 @@ namespace Visualization.MeshGeneration
 
 		public static void GenerateMesh(Mesh mesh)
 		{
-			var vertices = new List<Vector3>();
-			var normals = new List<Vector3>();
-			var triangles = new List<int>();
+			List<Vector3> vertices = new List<Vector3>();
+			List<Vector3> normals = new List<Vector3>();
+			List<int> triangles = new List<int>();
 
-			for (var i = 0; i < 6; i++)
+			for (int i = 0; i < 6; i++)
 			{
-				var localUp = directions[i];
-				var faceData = ConstructFace(localUp, resolution);
+				Vector3 localUp = directions[i];
+				FaceData faceData = ConstructFace(localUp, resolution);
 
-				var numVerts = vertices.Count;
+				int numVerts = vertices.Count;
 				vertices.AddRange(faceData.vertices);
 				normals.AddRange(faceData.normals);
 
-				for (var j = 0; j < faceData.triangles.Length; j++)
+				for (int j = 0; j < faceData.triangles.Length; j++)
 				{
 					triangles.Add(faceData.triangles[j] + numVerts);
 				}
@@ -36,22 +36,22 @@ namespace Visualization.MeshGeneration
 
 		private static FaceData ConstructFace(Vector3 localUp, int resolution)
 		{
-			var axisA = new Vector3(localUp.y, localUp.z, localUp.x);
-			var axisB = Vector3.Cross(localUp, axisA);
+			Vector3 axisA = new Vector3(localUp.y, localUp.z, localUp.x);
+			Vector3 axisB = Vector3.Cross(localUp, axisA);
 
-			var vertices = new Vector3[resolution * resolution];
-			var normals = new Vector3[resolution * resolution];
-			var triangles = new int[(resolution - 1) * (resolution - 1) * 6];
-			var triIndex = 0;
+			Vector3[] vertices = new Vector3[resolution * resolution];
+			Vector3[] normals = new Vector3[resolution * resolution];
+			int[] triangles = new int[(resolution - 1) * (resolution - 1) * 6];
+			int triIndex = 0;
 
-			for (var y = 0; y < resolution; y++)
+			for (int y = 0; y < resolution; y++)
 			{
-				for (var x = 0; x < resolution; x++)
+				for (int x = 0; x < resolution; x++)
 				{
-					var i = x + y * resolution;
-					var percent = new Vector2(x, y) / (resolution - 1);
-					var pointOnUnitCube = localUp + (percent.x - .5f) * 2 * axisA + (percent.y - .5f) * 2 * axisB;
-					var pointOnUnitSphere = pointOnUnitCube.normalized;
+					int i = x + y * resolution;
+					Vector2 percent = new Vector2(x, y) / (resolution - 1);
+					Vector3 pointOnUnitCube = localUp + (percent.x - .5f) * 2 * axisA + (percent.y - .5f) * 2 * axisB;
+					Vector3 pointOnUnitSphere = pointOnUnitCube.normalized;
 					vertices[i] = pointOnUnitSphere;
 					normals[i] = pointOnUnitSphere;
 

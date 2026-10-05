@@ -46,8 +46,11 @@ public class ShipCabin : MonoBehaviour
 
 	private static void AddToShip()
 	{
-		var ship = FindFirstObjectByType<Ship>();
-		if (ship && !ship.GetComponent<ShipCabin>()) ship.gameObject.AddComponent<ShipCabin>();
+		Ship ship = FindFirstObjectByType<Ship>();
+		if (ship && !ship.GetComponent<ShipCabin>())
+		{
+			ship.gameObject.AddComponent<ShipCabin>();
+		}
 	}
 
 	/// Whether the cabin is closed to the outside: the door is shut. Docked through an airlock with the door open, the
@@ -69,9 +72,12 @@ public class ShipCabin : MonoBehaviour
 	{
 		get
 		{
-			var rb = _ship.Rigidbody;
-			var door = _ship.DoorTransform ? _ship.DoorTransform.position : transform.position;
-			if (!rb) return door;
+			Rigidbody rb = _ship.Rigidbody;
+			Vector3 door = _ship.DoorTransform ? _ship.DoorTransform.position : transform.position;
+			if (!rb)
+			{
+				return door;
+			}
 			return rb.position + rb.rotation * Vector3.Scale(transform.InverseTransformPoint(door), transform.lossyScale);
 		}
 	}
@@ -79,7 +85,7 @@ public class ShipCabin : MonoBehaviour
 	/// What waits past the door: an airlock's air when the ship is docked through one, else whatever is out there
 	private Surroundings.Conditions OutsideTheDoor()
 	{
-		var port = AirlockPort.DockedAt(_ship);
+		AirlockPort port = AirlockPort.DockedAt(_ship);
 		return port ? port.AirAt(HatchPoint) : Surroundings.Outside(HatchPoint);
 	}
 
@@ -90,7 +96,10 @@ public class ShipCabin : MonoBehaviour
 
 	private void OnDisable()
 	{
-		if (Instance == this) Instance = null;
+		if (Instance == this)
+		{
+			Instance = null;
+		}
 	}
 
 	private void Awake()
@@ -102,21 +111,27 @@ public class ShipCabin : MonoBehaviour
 	{
 
 		// The hull: the ship's own solid colliders (its triggers are the interactables)
-		var body = _ship.Rigidbody;
-		var min = Vector3.one * float.MaxValue;
-		var max = Vector3.one * float.MinValue;
-		foreach (var collider in GetComponentsInChildren<Collider>(true))
+		Rigidbody body = _ship.Rigidbody;
+		Vector3 min = Vector3.one * float.MaxValue;
+		Vector3 max = Vector3.one * float.MinValue;
+		foreach (Collider collider in GetComponentsInChildren<Collider>(true))
 		{
-			if (collider.isTrigger || (body && collider.attachedRigidbody && collider.attachedRigidbody != body)) continue;
+			if (collider.isTrigger || (body && collider.attachedRigidbody && collider.attachedRigidbody != body))
+			{
+				continue;
+			}
 			_hull.Add(collider);
 
 			// Its extent in the ship's own frame, from the corners of its world box (a loose fit, only a first check)
-			var bounds = collider.bounds;
-			if (bounds.size == Vector3.zero) continue;
-			for (var i = 0; i < 8; i++)
+			Bounds bounds = collider.bounds;
+			if (bounds.size == Vector3.zero)
 			{
-				var corner = bounds.center + Vector3.Scale(bounds.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
-				var local = transform.InverseTransformPoint(corner);
+				continue;
+			}
+			for (int i = 0; i < 8; i++)
+			{
+				Vector3 corner = bounds.center + Vector3.Scale(bounds.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+				Vector3 local = transform.InverseTransformPoint(corner);
 				min = Vector3.Min(min, local);
 				max = Vector3.Max(max, local);
 			}
@@ -133,19 +148,28 @@ public class ShipCabin : MonoBehaviour
 
 	private void Update()
 	{
-		if (!_ship) return;
+		if (!_ship)
+		{
+			return;
+		}
 
 		// A liquid, a gas giant's gas or a star's plasma at the open hatch pours in; shut, the pumps clear it
-		var outside = OutsideTheDoor();
-		var pouring = !Sealed && outside.Fills;
-		if (pouring) _floodedWith = outside;
+		Surroundings.Conditions outside = OutsideTheDoor();
+		bool pouring = !Sealed && outside.Fills;
+		if (pouring)
+		{
+			_floodedWith = outside;
+		}
 		_flood = Mathf.MoveTowards(_flood, pouring ? 1 : 0, Time.deltaTime / Mathf.Max(0.01f, pouring ? fillTime : drainTime));
 
 		if (!Sealed)
 		{
 			// Open: the outside's conditions, though in vacuum the cabin's walls keep the life support's warmth for a while
 			_conditions = outside;
-			if (outside.medium == Medium.Vacuum) _conditions.surfaceTemperature = Surroundings.CabinTemperature;
+			if (outside.medium == Medium.Vacuum)
+			{
+				_conditions.surfaceTemperature = Surroundings.CabinTemperature;
+			}
 		}
 		else if (_flood > 0.5f)
 		{
@@ -165,23 +189,29 @@ public class ShipCabin : MonoBehaviour
 	/// switched off while piloting). Only the ship's colliders count, so the ground under a parked ship doesn't.
 	public bool Contains(Vector3 point)
 	{
-		if (!_ship || _hull.Count == 0) return false;
-		if (_testFrame == Time.frameCount && _testPoint == point) return _testInside;
+		if (!_ship || _hull.Count == 0)
+		{
+			return false;
+		}
+		if (_testFrame == Time.frameCount && _testPoint == point)
+		{
+			return _testInside;
+		}
 
-		var rb = _ship.Rigidbody;
-		var position = rb ? rb.position : transform.position;
-		var rotation = rb ? rb.rotation : transform.rotation;
-		var inside = false;
-		var local = Quaternion.Inverse(rotation) * (point - position);
-		var scale = transform.lossyScale;
+		Rigidbody rb = _ship.Rigidbody;
+		Vector3 position = rb ? rb.position : transform.position;
+		Quaternion rotation = rb ? rb.rotation : transform.rotation;
+		bool inside = false;
+		Vector3 local = Quaternion.Inverse(rotation) * (point - position);
+		Vector3 scale = transform.lossyScale;
 		local = new Vector3(local.x / scale.x, local.y / scale.y, local.z / scale.z);
 		if (_localBounds.Contains(local))
 		{
-			var enclosed = 0;
-			foreach (var axis in Axes)
+			int enclosed = 0;
+			foreach (Vector3 axis in Axes)
 			{
-				var ray = new Ray(point, rotation * axis);
-				foreach (var collider in _hull)
+				Ray ray = new Ray(point, rotation * axis);
+				foreach (Collider collider in _hull)
 				{
 					if (collider && collider.enabled && collider.gameObject.activeInHierarchy && collider.Raycast(ray, out _, _reach))
 					{
@@ -204,10 +234,16 @@ public class ShipCabin : MonoBehaviour
 	/// which at orbital speeds is more than the cabin's length, so the point is carried from the one to the other
 	public bool ContainsRendered(Vector3 point)
 	{
-		if (!_ship) return false;
-		var rb = _ship.Rigidbody;
-		if (!rb) return Contains(point);
-		var local = Quaternion.Inverse(transform.rotation) * (point - transform.position);
+		if (!_ship)
+		{
+			return false;
+		}
+		Rigidbody rb = _ship.Rigidbody;
+		if (!rb)
+		{
+			return Contains(point);
+		}
+		Vector3 local = Quaternion.Inverse(transform.rotation) * (point - transform.position);
 		return Contains(rb.position + rb.rotation * local);
 	}
 }

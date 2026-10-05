@@ -1,6 +1,3 @@
-using System.Collections.Generic;
-using UnityEngine;
-
 namespace GeometryNodes
 {
 	/// Deletes the selected elements of a domain: points take their faces with them, faces leave orphan points

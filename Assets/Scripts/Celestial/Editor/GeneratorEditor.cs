@@ -1,7 +1,6 @@
-﻿using System.Collections;
-using System.Collections.Generic;
-using UnityEditor;
+﻿using UnityEditor;
 using UnityEngine;
+using Random = System.Random;
 
 [CustomEditor(typeof(CelestialBodyGenerator))]
 public class GeneratorEditor : Editor
@@ -15,7 +14,7 @@ public class GeneratorEditor : Editor
 
 	public override void OnInspectorGUI()
 	{
-		using (var check = new EditorGUI.ChangeCheckScope())
+		using (EditorGUI.ChangeCheckScope check = new EditorGUI.ChangeCheckScope())
 		{
 			DrawDefaultInspector();
 			if (check.changed)
@@ -31,7 +30,7 @@ public class GeneratorEditor : Editor
 
 		if (GUILayout.Button("Randomize Shading"))
 		{
-			var prng = new System.Random();
+			Random prng = new Random();
 			generator.body.shading.randomize = true;
 			generator.body.shading.seed = prng.Next(-10000, 10000);
 			Regenerate();
@@ -39,7 +38,7 @@ public class GeneratorEditor : Editor
 
 		if (GUILayout.Button("Randomize Shape"))
 		{
-			var prng = new System.Random();
+			Random prng = new Random();
 			generator.body.shape.randomize = true;
 			generator.body.shape.seed = prng.Next(-10000, 10000);
 			Regenerate();
@@ -47,7 +46,7 @@ public class GeneratorEditor : Editor
 
 		if (GUILayout.Button("Randomize Both"))
 		{
-			var prng = new System.Random();
+			Random prng = new Random();
 			generator.body.shading.randomize = true;
 			generator.body.shape.randomize = true;
 			generator.body.shape.seed = prng.Next(-10000, 10000);
@@ -55,13 +54,12 @@ public class GeneratorEditor : Editor
 			Regenerate();
 		}
 
-		var randomized = generator.body.shading.randomize || generator.body.shape.randomize;
+		bool randomized = generator.body.shading.randomize || generator.body.shape.randomize;
 		randomized |= generator.body.shading.seed != 0 || generator.body.shape.seed != 0;
 		using (new EditorGUI.DisabledGroupScope(!randomized))
 		{
 			if (GUILayout.Button("Reset Randomization"))
 			{
-				var prng = new System.Random();
 				generator.body.shading.randomize = false;
 				generator.body.shape.randomize = false;
 				generator.body.shape.seed = 0;

@@ -53,8 +53,8 @@ namespace HumbleAbode
 		/// 0 near the hole's edge (on the coarse surface), 1 well inside it (the fine ground's own)
 		public float EdgeWeight(float x, float y)
 		{
-			var inside = Mathf.Min(Mathf.Min(x - Hole.xMin, Hole.xMax - x), Mathf.Min(y - Hole.yMin, Hole.yMax - y));
-			var t = Mathf.Clamp01((inside - Edge) / Blend);
+			float inside = Mathf.Min(Mathf.Min(x - Hole.xMin, Hole.xMax - x), Mathf.Min(y - Hole.yMin, Hole.yMax - y));
+			float t = Mathf.Clamp01((inside - Edge) / Blend);
 			return t * t * (3 - 2 * t);
 		}
 
@@ -65,12 +65,15 @@ namespace HumbleAbode
 		/// Read the planet's heights and shading data at every node, on the GPU, back to the CPU
 		public bool ReadTrue(CelestialBodyGenerator generator)
 		{
-			var shape = generator.body.shape;
-			var shading = generator.body.shading;
-			var directions = new Vector3[Nx * Ny];
-			for (var j = 0; j < Ny; j++)
+			CelestialBodyShape shape = generator.body.shape;
+			CelestialBodyShading shading = generator.body.shading;
+			Vector3[] directions = new Vector3[Nx * Ny];
+			for (int j = 0; j < Ny; j++)
 			{
-				for (var i = 0; i < Nx; i++) directions[Index(i, j)] = Frame.Direction(X(i), Y(j));
+				for (int i = 0; i < Nx; i++)
+				{
+					directions[Index(i, j)] = Frame.Direction(X(i), Y(j));
+				}
 			}
 
 			ComputeBuffer buffer = null;
@@ -80,12 +83,15 @@ namespace HumbleAbode
 				ComputeHelper.CreateStructuredBuffer(ref buffer, new[] { Vector3.up });
 				shape.CalculateHeights(buffer);
 				ComputeHelper.CreateStructuredBuffer(ref buffer, directions);
-				var heights = shape.CalculateHeights(buffer);
+				float[] heights = shape.CalculateHeights(buffer);
 				shading.Initialize(shape);
 				TrueShading = shading.GenerateShadingData(buffer);
 				True = new float[heights.Length];
-				var scale = generator.BodyScale;
-				for (var k = 0; k < heights.Length; k++) True[k] = heights[k] * scale;
+				float scale = generator.BodyScale;
+				for (int k = 0; k < heights.Length; k++)
+				{
+					True[k] = heights[k] * scale;
+				}
 				Graded = (float[])True.Clone();
 				return heights.Length > 0 && heights[0] > 0.5f;
 			}
@@ -101,12 +107,15 @@ namespace HumbleAbode
 		/// generator's uncut triangle lists)
 		public bool ReadCoarse(CelestialBodyGenerator generator)
 		{
-			var near = generator.NearMesh;
-			var collider = generator.ColliderMesh;
-			if (!near || !collider) return false;
-			var area = CoarseArea;
-			var render = new CoarseSurface(near, generator.UncutNearTriangles, Frame, area);
-			var physics = new CoarseSurface(collider, generator.UncutColliderTriangles, Frame, area);
+			Mesh near = generator.NearMesh;
+			Mesh collider = generator.ColliderMesh;
+			if (!near || !collider)
+			{
+				return false;
+			}
+			Rect area = CoarseArea;
+			CoarseSurface render = new CoarseSurface(near, generator.UncutNearTriangles, Frame, area);
+			CoarseSurface physics = new CoarseSurface(collider, generator.UncutColliderTriangles, Frame, area);
 			ReadCoarse(render, physics, generator.BodyScale);
 			return true;
 		}
@@ -118,19 +127,19 @@ namespace HumbleAbode
 		/// Needs no Unity objects, so it can run on a worker thread
 		public void ReadCoarse(CoarseSurface render, CoarseSurface physics, float scale)
 		{
-			var n = Nx * Ny;
+			int n = Nx * Ny;
 			CoarseRender = new float[n];
 			CoarseCollider = new float[n];
 			CoarseNormal = new Vector3[n];
 			CoarseShading = new Vector4[n];
-			var missed = 0;
-			for (var j = 0; j < Ny; j++)
+			int missed = 0;
+			for (int j = 0; j < Ny; j++)
 			{
-				for (var i = 0; i < Nx; i++)
+				for (int i = 0; i < Nx; i++)
 				{
-					var k = Index(i, j);
-					var d = Frame.Direction(X(i), Y(j));
-					if (render.Sample(d, out var t, out var normal, out var uv))
+					int k = Index(i, j);
+					Vector3 d = Frame.Direction(X(i), Y(j));
+					if (render.Sample(d, out float t, out Vector3 normal, out Vector4 uv))
 					{
 						CoarseRender[k] = t * scale;
 						CoarseNormal[k] = normal;
@@ -144,7 +153,7 @@ namespace HumbleAbode
 						CoarseShading[k] = TrueShading[k];
 					}
 
-					CoarseCollider[k] = physics.Sample(d, out var tc, out _, out _) ? tc * scale : CoarseRender[k];
+					CoarseCollider[k] = physics.Sample(d, out float tc, out _, out _) ? tc * scale : CoarseRender[k];
 				}
 			}
 
@@ -162,13 +171,13 @@ namespace HumbleAbode
 
 		private float Bilinear(float[] grid, float x, float y)
 		{
-			var fx = Mathf.Clamp((x - Outer.xMin) / Step, 0, Nx - 1.001f);
-			var fy = Mathf.Clamp((y - Outer.yMin) / Step, 0, Ny - 1.001f);
+			float fx = Mathf.Clamp((x - Outer.xMin) / Step, 0, Nx - 1.001f);
+			float fy = Mathf.Clamp((y - Outer.yMin) / Step, 0, Ny - 1.001f);
 			int i = (int)fx, j = (int)fy;
 			fx -= i;
 			fy -= j;
-			var a = Mathf.Lerp(grid[Index(i, j)], grid[Index(i + 1, j)], fx);
-			var b = Mathf.Lerp(grid[Index(i, j + 1)], grid[Index(i + 1, j + 1)], fx);
+			float a = Mathf.Lerp(grid[Index(i, j)], grid[Index(i + 1, j)], fx);
+			float b = Mathf.Lerp(grid[Index(i, j + 1)], grid[Index(i + 1, j + 1)], fx);
 			return Mathf.Lerp(a, b, fy);
 		}
 
@@ -180,28 +189,34 @@ namespace HumbleAbode
 		public float Level(Rect plot, float shoulder)
 		{
 			float sum = 0;
-			var count = 0;
-			for (var j = 0; j < Ny; j++)
+			int count = 0;
+			for (int j = 0; j < Ny; j++)
 			{
-				for (var i = 0; i < Nx; i++)
+				for (int i = 0; i < Nx; i++)
 				{
-					if (!plot.Contains(new Vector2(X(i), Y(j)))) continue;
+					if (!plot.Contains(new Vector2(X(i), Y(j))))
+					{
+						continue;
+					}
 					sum += Graded[Index(i, j)];
 					count++;
 				}
 			}
 
-			var level = count > 0 ? sum / count : TrueHeight(plot.center.x, plot.center.y);
-			for (var j = 0; j < Ny; j++)
+			float level = count > 0 ? sum / count : TrueHeight(plot.center.x, plot.center.y);
+			for (int j = 0; j < Ny; j++)
 			{
-				for (var i = 0; i < Nx; i++)
+				for (int i = 0; i < Nx; i++)
 				{
-					var dx = Mathf.Max(0, Mathf.Max(plot.xMin - X(i), X(i) - plot.xMax));
-					var dy = Mathf.Max(0, Mathf.Max(plot.yMin - Y(j), Y(j) - plot.yMax));
-					var distance = Mathf.Sqrt(dx * dx + dy * dy);
-					if (distance >= shoulder) continue;
-					var t = 1 - distance / shoulder;
-					var k = Index(i, j);
+					float dx = Mathf.Max(0, Mathf.Max(plot.xMin - X(i), X(i) - plot.xMax));
+					float dy = Mathf.Max(0, Mathf.Max(plot.yMin - Y(j), Y(j) - plot.yMax));
+					float distance = Mathf.Sqrt(dx * dx + dy * dy);
+					if (distance >= shoulder)
+					{
+						continue;
+					}
+					float t = 1 - distance / shoulder;
+					int k = Index(i, j);
 					Graded[k] = Mathf.Lerp(Graded[k], level, t * t * (3 - 2 * t));
 				}
 			}
@@ -214,37 +229,43 @@ namespace HumbleAbode
 		public float Level(Vector2 centre, Vector2 front, Vector2 half, float shoulder)
 		{
 			front = front.normalized;
-			var side = new Vector2(front.y, -front.x);
-			var reach = half.magnitude + shoulder;
-			var i0 = Mathf.Max(0, Mathf.FloorToInt((centre.x - reach - Outer.xMin) / Step));
-			var i1 = Mathf.Min(Nx - 1, Mathf.CeilToInt((centre.x + reach - Outer.xMin) / Step));
-			var j0 = Mathf.Max(0, Mathf.FloorToInt((centre.y - reach - Outer.yMin) / Step));
-			var j1 = Mathf.Min(Ny - 1, Mathf.CeilToInt((centre.y + reach - Outer.yMin) / Step));
+			Vector2 side = new Vector2(front.y, -front.x);
+			float reach = half.magnitude + shoulder;
+			int i0 = Mathf.Max(0, Mathf.FloorToInt((centre.x - reach - Outer.xMin) / Step));
+			int i1 = Mathf.Min(Nx - 1, Mathf.CeilToInt((centre.x + reach - Outer.xMin) / Step));
+			int j0 = Mathf.Max(0, Mathf.FloorToInt((centre.y - reach - Outer.yMin) / Step));
+			int j1 = Mathf.Min(Ny - 1, Mathf.CeilToInt((centre.y + reach - Outer.yMin) / Step));
 			float sum = 0;
-			var count = 0;
-			for (var j = j0; j <= j1; j++)
+			int count = 0;
+			for (int j = j0; j <= j1; j++)
 			{
-				for (var i = i0; i <= i1; i++)
+				for (int i = i0; i <= i1; i++)
 				{
-					var d = new Vector2(X(i), Y(j)) - centre;
-					if (Mathf.Abs(Vector2.Dot(d, side)) > half.x || Mathf.Abs(Vector2.Dot(d, front)) > half.y) continue;
+					Vector2 d = new Vector2(X(i), Y(j)) - centre;
+					if (Mathf.Abs(Vector2.Dot(d, side)) > half.x || Mathf.Abs(Vector2.Dot(d, front)) > half.y)
+					{
+						continue;
+					}
 					sum += Graded[Index(i, j)];
 					count++;
 				}
 			}
 
-			var level = count > 0 ? sum / count : TrueHeight(centre.x, centre.y);
-			for (var j = j0; j <= j1; j++)
+			float level = count > 0 ? sum / count : TrueHeight(centre.x, centre.y);
+			for (int j = j0; j <= j1; j++)
 			{
-				for (var i = i0; i <= i1; i++)
+				for (int i = i0; i <= i1; i++)
 				{
-					var d = new Vector2(X(i), Y(j)) - centre;
-					var dx = Mathf.Max(0, Mathf.Abs(Vector2.Dot(d, side)) - half.x);
-					var dy = Mathf.Max(0, Mathf.Abs(Vector2.Dot(d, front)) - half.y);
-					var distance = Mathf.Sqrt(dx * dx + dy * dy);
-					if (distance >= shoulder) continue;
-					var t = 1 - distance / shoulder;
-					var k = Index(i, j);
+					Vector2 d = new Vector2(X(i), Y(j)) - centre;
+					float dx = Mathf.Max(0, Mathf.Abs(Vector2.Dot(d, side)) - half.x);
+					float dy = Mathf.Max(0, Mathf.Abs(Vector2.Dot(d, front)) - half.y);
+					float distance = Mathf.Sqrt(dx * dx + dy * dy);
+					if (distance >= shoulder)
+					{
+						continue;
+					}
+					float t = 1 - distance / shoulder;
+					int k = Index(i, j);
 					Graded[k] = Mathf.Lerp(Graded[k], level, t * t * (3 - 2 * t));
 				}
 			}
@@ -257,65 +278,65 @@ namespace HumbleAbode
 		public List<Vector3> Path(IReadOnlyList<Vector2> line, float halfWidth, float shoulder, float smoothing)
 		{
 			// The line sampled every 2 m, with the ground under it
-			var samples = new List<Vector3>();
-			for (var s = 0; s < line.Count - 1; s++)
+			List<Vector3> samples = new List<Vector3>();
+			for (int s = 0; s < line.Count - 1; s++)
 			{
-				var a = line[s];
-				var b = line[s + 1];
-				var n = Mathf.Max(1, Mathf.CeilToInt((b - a).magnitude / 2));
-				for (var k = 0; k < n; k++)
+				Vector2 a = line[s];
+				Vector2 b = line[s + 1];
+				int n = Mathf.Max(1, Mathf.CeilToInt((b - a).magnitude / 2));
+				for (int k = 0; k < n; k++)
 				{
-					var p = Vector2.Lerp(a, b, k / (float)n);
+					Vector2 p = Vector2.Lerp(a, b, k / (float)n);
 					samples.Add(new Vector3(p.x, p.y, Height(p.x, p.y)));
 				}
 			}
 
-			var last = line[^1];
+			Vector2 last = line[^1];
 			samples.Add(new Vector3(last.x, last.y, Height(last.x, last.y)));
-			var reach = Mathf.Max(1, Mathf.RoundToInt(smoothing / 2));
-			var bed = new List<Vector3>(samples.Count);
-			for (var k = 0; k < samples.Count; k++)
+			int reach = Mathf.Max(1, Mathf.RoundToInt(smoothing / 2));
+			List<Vector3> bed = new List<Vector3>(samples.Count);
+			for (int k = 0; k < samples.Count; k++)
 			{
 				float sum = 0;
-				var count = 0;
-				for (var m = Mathf.Max(0, k - reach); m <= Mathf.Min(samples.Count - 1, k + reach); m++)
+				int count = 0;
+				for (int m = Mathf.Max(0, k - reach); m <= Mathf.Min(samples.Count - 1, k + reach); m++)
 				{
 					sum += samples[m].z;
 					count++;
 				}
 
 				// The ends keep the ground's own level (so a path meets one graded before it without a step)
-				var pin = Mathf.Clamp01(Mathf.Min(k, samples.Count - 1 - k) / (float)reach);
+				float pin = Mathf.Clamp01(Mathf.Min(k, samples.Count - 1 - k) / (float)reach);
 				bed.Add(new Vector3(samples[k].x, samples[k].y, Mathf.Lerp(samples[k].z, sum / count, pin)));
 			}
 
 			// Only the nodes within reach of the line
-			var min = Vector2.positiveInfinity;
-			var max = Vector2.negativeInfinity;
-			foreach (var p in bed)
+			Vector2 min = Vector2.positiveInfinity;
+			Vector2 max = Vector2.negativeInfinity;
+			foreach (Vector3 p in bed)
 			{
 				min = Vector2.Min(min, p);
 				max = Vector2.Max(max, p);
 			}
 
-			var margin = halfWidth + shoulder;
-			var i0 = Mathf.Max(0, Mathf.FloorToInt((min.x - margin - Outer.xMin) / Step));
-			var i1 = Mathf.Min(Nx - 1, Mathf.CeilToInt((max.x + margin - Outer.xMin) / Step));
-			var j0 = Mathf.Max(0, Mathf.FloorToInt((min.y - margin - Outer.yMin) / Step));
-			var j1 = Mathf.Min(Ny - 1, Mathf.CeilToInt((max.y + margin - Outer.yMin) / Step));
-			for (var j = j0; j <= j1; j++)
+			float margin = halfWidth + shoulder;
+			int i0 = Mathf.Max(0, Mathf.FloorToInt((min.x - margin - Outer.xMin) / Step));
+			int i1 = Mathf.Min(Nx - 1, Mathf.CeilToInt((max.x + margin - Outer.xMin) / Step));
+			int j0 = Mathf.Max(0, Mathf.FloorToInt((min.y - margin - Outer.yMin) / Step));
+			int j1 = Mathf.Min(Ny - 1, Mathf.CeilToInt((max.y + margin - Outer.yMin) / Step));
+			for (int j = j0; j <= j1; j++)
 			{
-				for (var i = i0; i <= i1; i++)
+				for (int i = i0; i <= i1; i++)
 				{
-					var p = new Vector2(X(i), Y(j));
-					var best = float.MaxValue;
-					var level = 0f;
-					for (var k = 0; k < bed.Count - 1; k++)
+					Vector2 p = new Vector2(X(i), Y(j));
+					float best = float.MaxValue;
+					float level = 0f;
+					for (int k = 0; k < bed.Count - 1; k++)
 					{
-						var a = (Vector2)bed[k];
-						var ab = (Vector2)bed[k + 1] - a;
-						var t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / Mathf.Max(1e-6f, ab.sqrMagnitude));
-						var distance = (a + ab * t - p).magnitude;
+						Vector2 a = bed[k];
+						Vector2 ab = (Vector2)bed[k + 1] - a;
+						float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / Mathf.Max(1e-6f, ab.sqrMagnitude));
+						float distance = (a + ab * t - p).magnitude;
 						if (distance < best)
 						{
 							best = distance;
@@ -323,9 +344,12 @@ namespace HumbleAbode
 						}
 					}
 
-					if (best >= halfWidth + shoulder) continue;
-					var w = best <= halfWidth ? 1 : 1 - (best - halfWidth) / shoulder;
-					var kk = Index(i, j);
+					if (best >= halfWidth + shoulder)
+					{
+						continue;
+					}
+					float w = best <= halfWidth ? 1 : 1 - (best - halfWidth) / shoulder;
+					int kk = Index(i, j);
 					Graded[kk] = Mathf.Lerp(Graded[kk], level, w * w * (3 - 2 * w));
 				}
 			}
@@ -340,8 +364,8 @@ namespace HumbleAbode
 		/// tangents as the planet's mesh has
 		public Mesh RenderMesh()
 		{
-			var data = RenderData();
-			var mesh = new Mesh { name = "Patch Ground", hideFlags = HideFlags.DontSave, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+			(Vector3[] vertices, Vector3[] normals, Vector4[] tangents, Vector4[] shading, int[] triangles) data = RenderData();
+			Mesh mesh = new Mesh { name = "Patch Ground", hideFlags = HideFlags.DontSave, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
 			mesh.vertices = data.vertices;
 			mesh.normals = data.normals;
 			mesh.tangents = data.tangents;
@@ -354,14 +378,14 @@ namespace HumbleAbode
 		/// The render mesh's arrays, which need no Unity objects (a worker thread can make them)
 		public (Vector3[] vertices, Vector3[] normals, Vector4[] tangents, Vector4[] shading, int[] triangles) RenderData()
 		{
-			var n = Nx * Ny;
-			var radii = new float[n];
-			var weights = new float[n];
-			for (var j = 0; j < Ny; j++)
+			int n = Nx * Ny;
+			float[] radii = new float[n];
+			float[] weights = new float[n];
+			for (int j = 0; j < Ny; j++)
 			{
-				for (var i = 0; i < Nx; i++)
+				for (int i = 0; i < Nx; i++)
 				{
-					var k = Index(i, j);
+					int k = Index(i, j);
 					weights[k] = EdgeWeight(X(i), Y(j));
 					radii[k] = Mathf.Lerp(CoarseRender[k] - Under, Graded[k], weights[k]);
 				}
@@ -375,20 +399,23 @@ namespace HumbleAbode
 				return Frame.Direction(X(i), Y(j)) * radii[Index(i, j)] - Frame.Centre * Frame.Radius;
 			}
 
-			var vertices = new Vector3[n];
-			var normals = new Vector3[n];
-			var shading = new Vector4[n];
-			var tangents = new Vector4[n];
-			for (var j = 0; j < Ny; j++)
+			Vector3[] vertices = new Vector3[n];
+			Vector3[] normals = new Vector3[n];
+			Vector4[] shading = new Vector4[n];
+			Vector4[] tangents = new Vector4[n];
+			for (int j = 0; j < Ny; j++)
 			{
-				for (var i = 0; i < Nx; i++)
+				for (int i = 0; i < Nx; i++)
 				{
-					var k = Index(i, j);
-					var d = Frame.Direction(X(i), Y(j));
+					int k = Index(i, j);
+					Vector3 d = Frame.Direction(X(i), Y(j));
 					vertices[k] = d * (radii[k] / Frame.Radius);
-					var own = Vector3.Cross(Metres(i, j + 1) - Metres(i, j - 1), Metres(i + 1, j) - Metres(i - 1, j)).normalized;
-					if (Vector3.Dot(own, d) < 0) own = -own;
-					var normal = Vector3.Slerp(CoarseNormal[k], own, weights[k]).normalized;
+					Vector3 own = Vector3.Cross(Metres(i, j + 1) - Metres(i, j - 1), Metres(i + 1, j) - Metres(i - 1, j)).normalized;
+					if (Vector3.Dot(own, d) < 0)
+					{
+						own = -own;
+					}
+					Vector3 normal = Vector3.Slerp(CoarseNormal[k], own, weights[k]).normalized;
 					normals[k] = normal;
 					shading[k] = Vector4.Lerp(CoarseShading[k], TrueShading[k], weights[k]);
 					tangents[k] = new Vector4(-normal.z, 0, normal.x, 1);
@@ -401,8 +428,8 @@ namespace HumbleAbode
 		/// The collider's mesh (unit space): the graded ground, easing to the planet's coarse collider at the edge
 		public Mesh ColliderMesh()
 		{
-			var (vertices, triangles) = ColliderData();
-			var mesh = new Mesh { name = "Patch Ground Collider", hideFlags = HideFlags.DontSave, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+			(Vector3[] vertices, int[] triangles) = ColliderData();
+			Mesh mesh = new Mesh { name = "Patch Ground Collider", hideFlags = HideFlags.DontSave, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
 			mesh.vertices = vertices;
 			mesh.SetTriangles(triangles, 0);
 			mesh.RecalculateBounds();
@@ -412,13 +439,13 @@ namespace HumbleAbode
 		/// The collider's arrays (a worker thread can make them)
 		public (Vector3[] vertices, int[] triangles) ColliderData()
 		{
-			var vertices = new Vector3[Nx * Ny];
-			for (var j = 0; j < Ny; j++)
+			Vector3[] vertices = new Vector3[Nx * Ny];
+			for (int j = 0; j < Ny; j++)
 			{
-				for (var i = 0; i < Nx; i++)
+				for (int i = 0; i < Nx; i++)
 				{
-					var k = Index(i, j);
-					var r = Mathf.Lerp(CoarseCollider[k], Graded[k], EdgeWeight(X(i), Y(j)));
+					int k = Index(i, j);
+					float r = Mathf.Lerp(CoarseCollider[k], Graded[k], EdgeWeight(X(i), Y(j)));
 					vertices[k] = Frame.Direction(X(i), Y(j)) * (r / Frame.Radius);
 				}
 			}
@@ -429,14 +456,14 @@ namespace HumbleAbode
 		/// The grid's triangles, wound to face out from the planet
 		private int[] Triangles(Vector3[] vertices)
 		{
-			var triangles = new int[(Nx - 1) * (Ny - 1) * 6];
+			int[] triangles = new int[(Nx - 1) * (Ny - 1) * 6];
 			// Which way round faces out: test the first cell
-			var a = vertices[Index(0, 0)];
-			var outward = Vector3.Dot(Vector3.Cross(vertices[Index(1, 1)] - a, vertices[Index(1, 0)] - a), a) > 0;
-			var t = 0;
-			for (var j = 0; j < Ny - 1; j++)
+			Vector3 a = vertices[Index(0, 0)];
+			bool outward = Vector3.Dot(Vector3.Cross(vertices[Index(1, 1)] - a, vertices[Index(1, 0)] - a), a) > 0;
+			int t = 0;
+			for (int j = 0; j < Ny - 1; j++)
 			{
-				for (var i = 0; i < Nx - 1; i++)
+				for (int i = 0; i < Nx - 1; i++)
 				{
 					int k00 = Index(i, j), k10 = Index(i + 1, j), k01 = Index(i, j + 1), k11 = Index(i + 1, j + 1);
 					if (outward)

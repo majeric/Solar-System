@@ -14,7 +14,10 @@ namespace GeometryNodes.Editor
 			EditorGUILayout.LabelField("Place", source.place);
 			using (new EditorGUI.DisabledScope(source.graph == null))
 			{
-				if (GUILayout.Button("Open Graph")) GeometryGraphWindow.Open(source.graph);
+				if (GUILayout.Button("Open Graph"))
+				{
+					GeometryGraphWindow.Open(source.graph);
+				}
 			}
 
 			using (new EditorGUI.DisabledScope(true))

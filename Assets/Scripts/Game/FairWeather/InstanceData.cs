@@ -29,21 +29,24 @@ namespace FairWeather
 		{
 			get
 			{
-				var n = 0;
-				foreach (var c in Chunks) n += c?.Count ?? 0;
+				int n = 0;
+				foreach (List<Instance> c in Chunks)
+				{
+					n += c?.Count ?? 0;
+				}
 				return n;
 			}
 		}
 
 		public void Save(string path)
 		{
-			using var writer = new BinaryWriter(File.Create(path));
+			using BinaryWriter writer = new BinaryWriter(File.Create(path));
 			writer.Write(1);   // format version
-			for (var c = 0; c < RingSpace.Chunks; c++)
+			for (int c = 0; c < RingSpace.Chunks; c++)
 			{
-				var list = Chunk(c);
+				List<Instance> list = Chunk(c);
 				writer.Write(list.Count);
-				foreach (var i in list)
+				foreach (Instance i in list)
 				{
 					writer.Write(i.prototype);
 					writer.Write(i.s);
@@ -57,15 +60,21 @@ namespace FairWeather
 
 		public static InstanceData Load(byte[] bytes)
 		{
-			var data = new InstanceData();
-			if (bytes == null || bytes.Length < 4) return data;
-			using var reader = new BinaryReader(new MemoryStream(bytes));
-			if (reader.ReadInt32() != 1) return data;
-			for (var c = 0; c < RingSpace.Chunks; c++)
+			InstanceData data = new InstanceData();
+			if (bytes == null || bytes.Length < 4)
 			{
-				var n = reader.ReadInt32();
-				var list = data.Chunk(c);
-				for (var k = 0; k < n; k++)
+				return data;
+			}
+			using BinaryReader reader = new BinaryReader(new MemoryStream(bytes));
+			if (reader.ReadInt32() != 1)
+			{
+				return data;
+			}
+			for (int c = 0; c < RingSpace.Chunks; c++)
+			{
+				int n = reader.ReadInt32();
+				List<Instance> list = data.Chunk(c);
+				for (int k = 0; k < n; k++)
 				{
 					list.Add(new Instance
 					{

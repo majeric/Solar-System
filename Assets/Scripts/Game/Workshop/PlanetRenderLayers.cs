@@ -39,7 +39,7 @@ public class PlanetRenderLayers : MonoBehaviour
 	{
 		// The mesh and rings are ordinary renderers, so they are switched here; the post-processing effects read the
 		// flags in PlanetEffects
-		foreach (var meshRenderer in GetComponentsInChildren<MeshRenderer>(true))
+		foreach (MeshRenderer meshRenderer in GetComponentsInChildren<MeshRenderer>(true))
 		{
 			if (meshRenderer.gameObject.name == "Terrain Mesh")
 			{
@@ -47,7 +47,7 @@ public class PlanetRenderLayers : MonoBehaviour
 			}
 		}
 
-		var planetRings = GetComponent<PlanetRings>();
+		PlanetRings planetRings = GetComponent<PlanetRings>();
 		if (planetRings && planetRings.enabled != rings)
 		{
 			planetRings.enabled = rings;
@@ -63,7 +63,7 @@ public class PlanetRenderLayers : MonoBehaviour
 	{
 		Camera.onPreCull -= Apply;
 		// Leave the planet fully visible when the component is switched off or removed
-		foreach (var meshRenderer in GetComponentsInChildren<MeshRenderer>(true))
+		foreach (MeshRenderer meshRenderer in GetComponentsInChildren<MeshRenderer>(true))
 		{
 			if (meshRenderer.gameObject.name == "Terrain Mesh")
 			{

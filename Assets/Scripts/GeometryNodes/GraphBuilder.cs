@@ -15,8 +15,14 @@ namespace GeometryNodes
 		public GraphBuilder(GeometryGraph graph)
 		{
 			Graph = graph;
-			if (graph.FindNode(GroupInputNode.Path) == null) graph.AddNode(GroupInputNode.Path, new Vector2(-400, 0));
-			if (graph.FindNode(GroupOutputNode.Path) == null) graph.AddNode(GroupOutputNode.Path, new Vector2(1200, 0));
+			if (graph.FindNode(GroupInputNode.Path) == null)
+			{
+				graph.AddNode(GroupInputNode.Path, new Vector2(-400, 0));
+			}
+			if (graph.FindNode(GroupOutputNode.Path) == null)
+			{
+				graph.AddNode(GroupOutputNode.Path, new Vector2(1200, 0));
+			}
 		}
 
 		/// A fresh in-memory graph (not an asset)
@@ -32,7 +38,10 @@ namespace GeometryNodes
 
 		public NodeRef Node(string type, float? x = null, float y = 0)
 		{
-			if (NodeRegistry.Create(type) == null) throw new System.ArgumentException($"No node type '{type}'");
+			if (NodeRegistry.Create(type) == null)
+			{
+				throw new System.ArgumentException($"No node type '{type}'");
+			}
 			_x += 240;
 			var n = Graph.AddNode(type, new Vector2(x ?? _x, y));
 			return new NodeRef(this, n);
@@ -77,15 +86,30 @@ namespace GeometryNodes
 		/// Input and Output are left alone (code-built groups declare their inputs after linking to them).
 		public static void CheckPort(NodeData data, string port, bool output)
 		{
-			if (data.type == GroupInputNode.Path || data.type == GroupOutputNode.Path) return;
+			if (data.type == GroupInputNode.Path || data.type == GroupOutputNode.Path)
+			{
+				return;
+			}
 			// Join Geometry grows an input for each one linked: any "Geometry n" is one it will have
-			if (!output && data.type == JoinGeometryNode.Path && port.StartsWith("Geometry ")) return;
+			if (!output && data.type == JoinGeometryNode.Path && port.StartsWith("Geometry "))
+			{
+				return;
+			}
 			var node = NodeRegistry.Create(data);
-			if (node == null) return;
+			if (node == null)
+			{
+				return;
+			}
 			var ports = output ? node.Outputs : node.Inputs;
-			if (ports.Exists(p => p.Name == port)) return;
+			if (ports.Exists(p => p.Name == port))
+			{
+				return;
+			}
 			var names = new System.Collections.Generic.List<string>();
-			foreach (var p in ports) names.Add(p.Name);
+			foreach (var p in ports)
+			{
+				names.Add(p.Name);
+			}
 			throw new System.ArgumentException($"{data.type} (node {data.id}{(string.IsNullOrEmpty(data.label) ? "" : " \"" + data.label + "\"")}) has no {(output ? "output" : "input")} \"{port}\"; it has: {string.Join(", ", names)}");
 		}
 

@@ -16,7 +16,10 @@ namespace GeometryNodes
 			var m = source.Clone();
 			MeshOps.MergeByDistance(m, 1e-5f, null);
 			segments = Mathf.Clamp(segments, 1, 16);
-			if (m.FaceCount == 0 || width <= 0) return m;
+			if (m.FaceCount == 0 || width <= 0)
+			{
+				return m;
+			}
 
 			var cornerCount = m.CornerCount;
 			var faceOf = new int[cornerCount];
@@ -28,13 +31,19 @@ namespace GeometryNodes
 					var c = m.FaceStart[f] + i;
 					faceOf[c] = f;
 					var key = (m.Corners[c], m.Corners[NextCorner(m, c)]);
-					if (half.ContainsKey(key)) throw new InvalidOperationException("Bevel needs a manifold mesh: an edge is used twice the same way round (doubled or flipped faces?)");
+					if (half.ContainsKey(key))
+					{
+						throw new InvalidOperationException("Bevel needs a manifold mesh: an edge is used twice the same way round (doubled or flipped faces?)");
+					}
 					half[key] = c;
 				}
 			}
 
 			var normals = new Vector3[m.FaceCount];
-			for (var f = 0; f < normals.Length; f++) normals[f] = m.FaceNormal(f);
+			for (var f = 0; f < normals.Length; f++)
+			{
+				normals[f] = m.FaceNormal(f);
+			}
 
 			// Where each corner moves for a width of 1: onto the lines of its two edges pushed into the face (edges on
 			// a border stay put)
@@ -63,10 +72,16 @@ namespace GeometryNodes
 				var nc = NextCorner(m, c);
 				var d = m.Positions[m.Corners[nc]] - m.Positions[m.Corners[c]];
 				var len = d.magnitude;
-				if (len < 1e-9f) continue;
+				if (len < 1e-9f)
+				{
+					continue;
+				}
 				var e = d / len;
 				var used = Vector3.Dot(unit[c], e) - Vector3.Dot(unit[nc], e);
-				if (used > 1e-6f) w = Mathf.Min(w, len / used);
+				if (used > 1e-6f)
+				{
+					w = Mathf.Min(w, len / used);
+				}
 			}
 
 			var r = new MeshData();
@@ -95,7 +110,10 @@ namespace GeometryNodes
 
 			// The shrunk faces
 			var moved = new int[cornerCount];
-			for (var c = 0; c < cornerCount; c++) moved[c] = AddPoint(m.Positions[m.Corners[c]] + unit[c] * w, m.Corners[c]);
+			for (var c = 0; c < cornerCount; c++)
+			{
+				moved[c] = AddPoint(m.Positions[m.Corners[c]] + unit[c] * w, m.Corners[c]);
+			}
 			for (var f = 0; f < m.FaceCount; f++)
 			{
 				var pts = new int[m.FaceSize[f]];
@@ -116,7 +134,10 @@ namespace GeometryNodes
 			{
 				var (a, b) = kv.Key;
 				var c = kv.Value;
-				if (!half.TryGetValue((b, a), out var twin) || twin < c) continue;
+				if (!half.TryGetValue((b, a), out var twin) || twin < c)
+				{
+					continue;
+				}
 				var f = faceOf[c];
 				var g = faceOf[twin];
 				var angle = Mathf.Acos(Mathf.Clamp(Vector3.Dot(normals[f], normals[g]), -1, 1));
@@ -139,24 +160,39 @@ namespace GeometryNodes
 
 			// The corner patches: walk round each point's faces in order
 			var cornersAt = new List<int>[m.PointCount];
-			for (var c = 0; c < cornerCount; c++) (cornersAt[m.Corners[c]] ??= new List<int>()).Add(c);
+			for (var c = 0; c < cornerCount; c++)
+			{
+				(cornersAt[m.Corners[c]] ??= new List<int>()).Add(c);
+			}
 			var visited = new bool[cornerCount];
 			var ring = new List<int>();
 			var loop = new List<int>();
 			for (var v = 0; v < m.PointCount; v++)
 			{
-				if (cornersAt[v] == null) continue;
+				if (cornersAt[v] == null)
+				{
+					continue;
+				}
 				foreach (var c0 in cornersAt[v])
 				{
-					if (visited[c0]) continue;
+					if (visited[c0])
+					{
+						continue;
+					}
 					// Back up to the start of an open fan
 					var start = c0;
 					while (true)
 					{
 						var next = m.Corners[NextCorner(m, start)];
-						if (!half.TryGetValue((next, v), out var h)) break;
+						if (!half.TryGetValue((next, v), out var h))
+						{
+							break;
+						}
 						var prevOnRing = NextCorner(m, h);
-						if (prevOnRing == c0) break;
+						if (prevOnRing == c0)
+						{
+							break;
+						}
 						start = prevOnRing;
 					}
 
@@ -168,20 +204,32 @@ namespace GeometryNodes
 						ring.Add(at);
 						visited[at] = true;
 						var prev = m.Corners[PrevCorner(m, at)];
-						if (!half.TryGetValue((v, prev), out var step)) break;
+						if (!half.TryGetValue((v, prev), out var step))
+						{
+							break;
+						}
 						if (step == start)
 						{
 							closed = true;
 							break;
 						}
 
-						if (visited[step]) break;
+						if (visited[step])
+						{
+							break;
+						}
 						at = step;
 					}
 
-					if (ring.Count < 2) continue;
+					if (ring.Count < 2)
+					{
+						continue;
+					}
 					var reference = Vector3.zero;
-					foreach (var rc in ring) reference += normals[faceOf[rc]];
+					foreach (var rc in ring)
+					{
+						reference += normals[faceOf[rc]];
+					}
 					loop.Clear();
 					var weightSum = 0f;
 					var weightCount = 0;
@@ -196,7 +244,10 @@ namespace GeometryNodes
 							continue;
 						}
 
-						for (var i = 0; i < prof.Length - 1; i++) loop.Add(prof[i]);
+						for (var i = 0; i < prof.Length - 1; i++)
+						{
+							loop.Add(prof[i]);
+						}
 						var prevPoint = m.Corners[PrevCorner(m, ring[k])];
 						if (weights.TryGetValue((v, prevPoint), out var wt) || weights.TryGetValue((prevPoint, v), out wt))
 						{
@@ -205,27 +256,45 @@ namespace GeometryNodes
 						}
 					}
 
-					if (!closed) loop.Add(moved[ring[ring.Count - 1]]);
-					if (loop.Count < 3) continue;
-					if (Vector3.Dot(LoopNormal(r.Positions, loop), reference) < 0) loop.Reverse();
+					if (!closed)
+					{
+						loop.Add(moved[ring[ring.Count - 1]]);
+					}
+					if (loop.Count < 3)
+					{
+						continue;
+					}
+					if (Vector3.Dot(LoopNormal(r.Positions, loop), reference) < 0)
+					{
+						loop.Reverse();
+					}
 					var face = faceOf[ring[0]];
 					var corners = new[] { ring[0], ring[0], ring[0], ring[0] };
 					if (segments == 1)
 					{
 						var cs = new int[loop.Count];
-						for (var i = 0; i < cs.Length; i++) cs[i] = ring[0];
+						for (var i = 0; i < cs.Length; i++)
+						{
+							cs[i] = ring[0];
+						}
 						AddFace(loop.ToArray(), face, cs);
 						continue;
 					}
 
 					// A rounded corner: a fan of triangles from a point pulled towards the original corner
 					var mean = Vector3.zero;
-					foreach (var p in loop) mean += r.Positions[p];
+					foreach (var p in loop)
+					{
+						mean += r.Positions[p];
+					}
 					mean /= loop.Count;
 					var weightMean = weightCount > 0 ? weightSum / weightCount : 1;
 					var centre = AddPoint((mean + weightMean * m.Positions[v]) / (1 + weightMean), v);
 					var tris = closed ? loop.Count : loop.Count - 1;
-					for (var i = 0; i < tris; i++) AddFace(new[] { centre, loop[i], loop[(i + 1) % loop.Count] }, face, corners);
+					for (var i = 0; i < tris; i++)
+					{
+						AddFace(new[] { centre, loop[i], loop[(i + 1) % loop.Count] }, face, corners);
+					}
 				}
 			}
 
@@ -242,7 +311,10 @@ namespace GeometryNodes
 			var prof = new int[segments + 1];
 			prof[0] = from;
 			prof[segments] = to;
-			if (segments == 1) return prof;
+			if (segments == 1)
+			{
+				return prof;
+			}
 			var v = m.Positions[point];
 			var p0 = r.Positions[from];
 			var p2 = r.Positions[to];
@@ -302,8 +374,14 @@ namespace GeometryNodes
 			while (lo < hi)
 			{
 				var mid = (lo + hi + 1) / 2;
-				if (m.FaceStart[mid] <= c) lo = mid;
-				else hi = mid - 1;
+				if (m.FaceStart[mid] <= c)
+				{
+					lo = mid;
+				}
+				else
+				{
+					hi = mid - 1;
+				}
 			}
 
 			return lo;

@@ -12,7 +12,10 @@ namespace GeometryNodes.Editor
 		/// A graph, in memory (folder null) or as an asset in folder (a prefab's bake can only keep assets)
 		private static GeometryGraph ProvenanceGraph(string name, string folder)
 		{
-			if (folder == null) return GraphBuilder.New(name).Graph;
+			if (folder == null)
+			{
+				return GraphBuilder.New(name).Graph;
+			}
 			var g = ScriptableObject.CreateInstance<GeometryGraph>();
 			g.name = name;
 			AssetDatabase.CreateAsset(g, folder + "/" + name + ".asset");

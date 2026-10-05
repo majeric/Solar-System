@@ -1,3 +1,4 @@
+using System;
 using GeometryNodes;
 using GeometryNodes.Editor;
 using UnityEditor;
@@ -22,7 +23,7 @@ namespace Heliopause.GeometryNodes.Editor
 			GeometryNodesExamples.Add("Doors", HeliopauseExampleGraphs.Doors);
 			GeometryNodesExamples.Add("Grammar Forms", HeliopauseExampleGraphs.GrammarForms);
 			GeometryNodesExamples.Add("Stairs", HeliopauseExampleGraphs.Stairs);
-			GeometryNodesExamples.Add("Plots Along a Way", HeliopauseExampleGraphs.PlotsAlongAWay, (x, z) => z < -8 ? (-8 - z) * 0.8f : 0);
+			GeometryNodesExamples.Add("Plots Along a Way", HeliopauseExampleGraphs.PlotsAlongAWay, (_, z) => z < -8 ? (-8 - z) * 0.8f : 0);
 			GeometryNodesExamples.Add("Abandoned Lane", HeliopauseExampleGraphs.AbandonedLane);
 			GeometryNodesExamples.Add("Ruins", HeliopauseExampleGraphs.Ruins);
 			GeometryNodesExamples.Add("Hill Town", HeliopauseExampleGraphs.HillTown, HillTownGround);
@@ -42,13 +43,16 @@ namespace Heliopause.GeometryNodes.Editor
 			});
 			GeometryNodesExamples.Add("Abandoned Town", HeliopauseExampleGraphs.AbandonedTown);
 			GeometryNodesExamples.Add("Land Use", HeliopauseExampleGraphs.LandUse);
-			foreach (var (name, build) in Buildings) GeometryNodesExamples.Add(name, build);
+			foreach ((string name, Action<GraphBuilder> build) in Buildings)
+			{
+				GeometryNodesExamples.Add(name, build);
+			}
 		}
 
 		/// A slope rising 1 in 10 to the east, rolling noise, and a steep knoll in the north-west corner
 		private static float HillTownGround(float x, float z)
 		{
-			var knoll = (x + 14) * (x + 14) + (z - 14) * (z - 14);
+			float knoll = (x + 14) * (x + 14) + (z - 14) * (z - 14);
 			return 0.1f * x + 3.6f * (Mathf.PerlinNoise(x * 0.07f + 5.1f, z * 0.07f + 2.3f) - 0.5f) + 4f * Mathf.Exp(-knoll / 45f);
 		}
 
@@ -56,18 +60,27 @@ namespace Heliopause.GeometryNodes.Editor
 		/// its visible parts (its COL_ collider meshes hidden, as the ship prefab does), no scripts or colliders
 		private static void ShipReference(Transform plot)
 		{
-			var model = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Graphics/Models/Ship/Ship.fbx");
-			if (model == null) return;
-			var copy = (GameObject)PrefabUtility.InstantiatePrefab(model);
+			GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Graphics/Models/Ship/Ship.fbx");
+			if (model == null)
+			{
+				return;
+			}
+			GameObject copy = (GameObject)PrefabUtility.InstantiatePrefab(model);
 			copy.name = "Reference - real ship (Ship.fbx)";
 			copy.transform.SetParent(plot, false);
 			copy.transform.localPosition = new Vector3(16, 0, 0);
 			copy.transform.localRotation = model.transform.localRotation;
-			foreach (var t in copy.GetComponentsInChildren<Transform>(true))
+			foreach (Transform t in copy.GetComponentsInChildren<Transform>(true))
 			{
-				if (!t.name.StartsWith("COL_")) continue;
-				var mesh = t.GetComponent<MeshRenderer>();
-				if (mesh) mesh.enabled = false;
+				if (!t.name.StartsWith("COL_"))
+				{
+					continue;
+				}
+				MeshRenderer mesh = t.GetComponent<MeshRenderer>();
+				if (mesh)
+				{
+					mesh.enabled = false;
+				}
 			}
 		}
 	}

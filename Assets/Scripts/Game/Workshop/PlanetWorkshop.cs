@@ -81,7 +81,7 @@ public class PlanetWorkshop : MonoBehaviour
 	{
 		get
 		{
-			var system = CurrentSystem;
+			SystemEntry system = CurrentSystem;
 			return system != null && bodyIndex >= 0 && bodyIndex < system.bodies.Count ? system.bodies[bodyIndex] : null;
 		}
 	}
@@ -144,7 +144,7 @@ public class PlanetWorkshop : MonoBehaviour
 			return;
 		}
 
-		var needsUpdate = systemIndex != loadedSystem || bodyIndex != loadedBody || !Generator || !Generator.GetComponentInChildren<MeshFilter>()?.sharedMesh;
+		bool needsUpdate = systemIndex != loadedSystem || bodyIndex != loadedBody || !Generator || !Generator.GetComponentInChildren<MeshFilter>()?.sharedMesh;
 		if (animateInEditMode || needsUpdate)
 		{
 			UnityEditor.EditorApplication.QueuePlayerLoopUpdate();
@@ -161,7 +161,7 @@ public class PlanetWorkshop : MonoBehaviour
 		}
 
 		systemIndex = (system % systems.Count + systems.Count) % systems.Count;
-		var count = systems[systemIndex].bodies.Count;
+		int count = systems[systemIndex].bodies.Count;
 		bodyIndex = count == 0 ? 0 : (body % count + count) % count;
 		Load();
 	}
@@ -174,7 +174,7 @@ public class PlanetWorkshop : MonoBehaviour
 	/// Puts the selected body's settings onto the planet and regenerates it
 	public void Load()
 	{
-		var entry = Current;
+		BodyEntry entry = Current;
 		if (entry == null || !planet || !entry.settings)
 		{
 			return;
@@ -189,7 +189,7 @@ public class PlanetWorkshop : MonoBehaviour
 		planet.gameObject.name = entry.name;
 
 		// Rings travel with the body entry
-		var rings = planet.GetComponent<PlanetRings>();
+		PlanetRings rings = planet.GetComponent<PlanetRings>();
 		if (entry.hasRings && entry.ringMaterial)
 		{
 			if (!rings)
@@ -215,7 +215,7 @@ public class PlanetWorkshop : MonoBehaviour
 		}
 		else
 		{
-			var gen = EnsureGenerator();
+			CelestialBodyGenerator gen = EnsureGenerator();
 			gen.body = entry.settings;
 			gen.previewMode = editModeDetail;
 			gen.resolutionSettings = ScaledResolution(entry.radius);
@@ -272,15 +272,33 @@ public class PlanetWorkshop : MonoBehaviour
 
 	private void HandleInput()
 	{
-		if (Input.GetKeyDown(KeyCode.RightBracket)) Step(0, 1);
-		if (Input.GetKeyDown(KeyCode.LeftBracket)) Step(0, -1);
-		if (Input.GetKeyDown(KeyCode.PageDown)) Step(1, 0);
-		if (Input.GetKeyDown(KeyCode.PageUp)) Step(-1, 0);
-		if (Input.GetKeyDown(KeyCode.R)) spinSpeed = spinSpeed == 0 ? 4 : 0;
-		if (Input.GetKeyDown(KeyCode.L)) sunOrbitSpeed = sunOrbitSpeed == 0 ? 20 : 0;
+		if (Input.GetKeyDown(KeyCode.RightBracket))
+		{
+			Step(0, 1);
+		}
+		if (Input.GetKeyDown(KeyCode.LeftBracket))
+		{
+			Step(0, -1);
+		}
+		if (Input.GetKeyDown(KeyCode.PageDown))
+		{
+			Step(1, 0);
+		}
+		if (Input.GetKeyDown(KeyCode.PageUp))
+		{
+			Step(-1, 0);
+		}
+		if (Input.GetKeyDown(KeyCode.R))
+		{
+			spinSpeed = spinSpeed == 0 ? 4 : 0;
+		}
+		if (Input.GetKeyDown(KeyCode.L))
+		{
+			sunOrbitSpeed = sunOrbitSpeed == 0 ? 20 : 0;
+		}
 
 		// Swing the sun around the planet (the lighting angle)
-		var turnSun = Input.GetMouseButton(2) || (Input.GetMouseButton(1) && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)));
+		bool turnSun = Input.GetMouseButton(2) || (Input.GetMouseButton(1) && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)));
 		if (turnSun)
 		{
 			sunAngle = Mathf.Repeat(sunAngle + Input.GetAxis("Mouse X") * 3 + 180, 360) - 180;
@@ -293,10 +311,10 @@ public class PlanetWorkshop : MonoBehaviour
 		}
 
 		// Zoom in proportion to the altitude, so it is as easy to skim the surface as to back away
-		var scroll = Input.mouseScrollDelta.y;
+		float scroll = Input.mouseScrollDelta.y;
 		if (scroll != 0)
 		{
-			var altitude = viewDistance - 1;
+			float altitude = viewDistance - 1;
 			viewDistance = 1 + Mathf.Clamp(altitude * Mathf.Pow(0.9f, scroll), 0.002f, 50);
 		}
 	}
@@ -308,15 +326,15 @@ public class PlanetWorkshop : MonoBehaviour
 			return;
 		}
 
-		var centre = planet.transform.position;
-		var radius = Mathf.Max(1, planet.radius);
+		Vector3 centre = planet.transform.position;
+		float radius = Mathf.Max(1, planet.radius);
 
 		if (sun)
 		{
-			var toSun = Quaternion.Euler(-sunElevation, sunAngle, 0) * Vector3.forward;
+			Vector3 toSun = Quaternion.Euler(-sunElevation, sunAngle, 0) * Vector3.forward;
 			sun.position = centre + toSun * radius * sunDistance;
 			sun.rotation = Quaternion.LookRotation(-toSun);
-			foreach (var light in sun.GetComponentsInChildren<Light>())
+			foreach (Light light in sun.GetComponentsInChildren<Light>())
 			{
 				if (light.type == LightType.Point)
 				{
@@ -331,11 +349,11 @@ public class PlanetWorkshop : MonoBehaviour
 
 		if (viewCamera)
 		{
-			var offset = Quaternion.Euler(viewPitch, viewYaw, 0) * Vector3.back * radius * viewDistance;
+			Vector3 offset = Quaternion.Euler(viewPitch, viewYaw, 0) * Vector3.back * radius * viewDistance;
 			viewCamera.transform.position = centre + offset;
 			viewCamera.transform.rotation = Quaternion.LookRotation(-offset);
 			// Near plane follows the altitude so close-ups aren't clipped and distant views keep depth precision
-			var altitude = Mathf.Max(0, (viewDistance - 1) * radius);
+			float altitude = Mathf.Max(0, (viewDistance - 1) * radius);
 			viewCamera.nearClipPlane = Mathf.Clamp(altitude * 0.02f, 0.05f, radius * 0.05f);
 			viewCamera.farClipPlane = Mathf.Max(radius * sunDistance * 2, 1e5f);
 		}
@@ -348,7 +366,7 @@ public class PlanetWorkshop : MonoBehaviour
 			return generator;
 		}
 
-		var holder = new GameObject("Body Generator");
+		GameObject holder = new GameObject("Body Generator");
 		holder.transform.SetParent(planet.transform, false);
 		holder.layer = planet.gameObject.layer;
 		generator = holder.AddComponent<CelestialBodyGenerator>();
@@ -357,7 +375,7 @@ public class PlanetWorkshop : MonoBehaviour
 
 	private void RebuildGenerator()
 	{
-		var entry = Current;
+		BodyEntry entry = Current;
 		if (entry == null)
 		{
 			return;
@@ -371,7 +389,7 @@ public class PlanetWorkshop : MonoBehaviour
 			generator = null;
 		}
 
-		var gen = EnsureGenerator();
+		CelestialBodyGenerator gen = EnsureGenerator();
 		gen.resolutionSettings = ScaledResolution(entry.radius);
 		gen.transform.localScale = Vector3.one * entry.radius;
 		gen.body = entry.settings;
@@ -380,10 +398,10 @@ public class PlanetWorkshop : MonoBehaviour
 
 	private void RefreshEffects()
 	{
-		var postProcessing = viewCamera ? viewCamera.GetComponent<CustomPostProcessing>() : null;
+		CustomPostProcessing postProcessing = viewCamera ? viewCamera.GetComponent<CustomPostProcessing>() : null;
 		if (postProcessing && postProcessing.effects != null)
 		{
-			foreach (var effect in postProcessing.effects)
+			foreach (PostProcessingEffect effect in postProcessing.effects)
 			{
 				if (effect is PlanetEffects planetEffects)
 				{
@@ -396,7 +414,7 @@ public class PlanetWorkshop : MonoBehaviour
 	// Same scaling as SolarSystemSpawner: bigger bodies get proportionally more vertices
 	private CelestialBodyGenerator.ResolutionSettings ScaledResolution(float radius)
 	{
-		var multiplier = referenceRadius > 0 ? Mathf.Clamp(radius / referenceRadius, 1, maxResolution / (float)resolutionSettings.lod0) : 1;
+		float multiplier = referenceRadius > 0 ? Mathf.Clamp(radius / referenceRadius, 1, maxResolution / (float)resolutionSettings.lod0) : 1;
 		return new CelestialBodyGenerator.ResolutionSettings
 		{
 			lod0 = Mathf.RoundToInt(resolutionSettings.lod0 * multiplier),

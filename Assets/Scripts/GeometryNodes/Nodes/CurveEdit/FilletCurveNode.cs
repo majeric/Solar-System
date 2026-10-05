@@ -84,8 +84,14 @@ namespace GeometryNodes
 						var f = j / (float)(count - 1);
 						var q = centre + Vector3.Slerp(e1, e2, f);
 						// Attributes run from the first tangent point in to the corner, then out to the second
-						if (f < 0.5f) w.Add(q, k, ka, (1 - 2 * f) * d / la);
-						else w.Add(q, k, kb, (2 * f - 1) * d / lb);
+						if (f < 0.5f)
+						{
+							w.Add(q, k, ka, (1 - 2 * f) * d / la);
+						}
+						else
+						{
+							w.Add(q, k, kb, (2 * f - 1) * d / lb);
+						}
 					}
 				}
 

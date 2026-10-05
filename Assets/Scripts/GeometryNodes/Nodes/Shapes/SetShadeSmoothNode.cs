@@ -32,7 +32,10 @@ namespace GeometryNodes
 				var angles = m.FaceAttrs.Get(AngleAttribute)?.Floats() ?? new float[m.FaceCount];
 				for (var f = 0; f < m.FaceCount; f++)
 				{
-					if (!sel[f]) continue;
+					if (!sel[f])
+					{
+						continue;
+					}
 					smooth[f] = on[f];
 					angles[f] = angle[f];
 				}

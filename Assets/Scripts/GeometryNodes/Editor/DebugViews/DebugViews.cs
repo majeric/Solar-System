@@ -32,13 +32,22 @@ namespace GeometryNodes.Editor
 		{
 			get
 			{
-				if (_views != null) return _views;
-				_views = new Dictionary<string, INodeDebugView>();
-				foreach (var t in TypeCache.GetTypesWithAttribute<DebugViewAttribute>())
+				if (_views != null)
 				{
-					if (t.IsAbstract || !typeof(INodeDebugView).IsAssignableFrom(t)) continue;
-					var view = (INodeDebugView)Activator.CreateInstance(t);
-					foreach (var type in ((DebugViewAttribute)t.GetCustomAttributes(typeof(DebugViewAttribute), false)[0]).Types) _views[type] = view;
+					return _views;
+				}
+				_views = new Dictionary<string, INodeDebugView>();
+				foreach (Type t in TypeCache.GetTypesWithAttribute<DebugViewAttribute>())
+				{
+					if (t.IsAbstract || !typeof(INodeDebugView).IsAssignableFrom(t))
+					{
+						continue;
+					}
+					INodeDebugView view = (INodeDebugView)Activator.CreateInstance(t);
+					foreach (string type in ((DebugViewAttribute)t.GetCustomAttributes(typeof(DebugViewAttribute), false)[0]).Types)
+					{
+						_views[type] = view;
+					}
 				}
 
 				return _views;
@@ -47,12 +56,21 @@ namespace GeometryNodes.Editor
 
 		public static DebugShapes For(NodeCapture capture, Geometry result = null)
 		{
-			var shapes = new DebugShapes();
-			if (capture == null) return shapes;
+			DebugShapes shapes = new DebugShapes();
+			if (capture == null)
+			{
+				return shapes;
+			}
 			try
 			{
-				if (capture.Type != null && Views.TryGetValue(capture.Type, out var view)) view.Build(capture, result, shapes);
-				else Generic(capture, result, shapes);
+				if (capture.Type != null && Views.TryGetValue(capture.Type, out INodeDebugView view))
+				{
+					view.Build(capture, result, shapes);
+				}
+				else
+				{
+					Generic(capture, result, shapes);
+				}
 			}
 			catch (Exception e)
 			{
@@ -75,12 +93,12 @@ namespace GeometryNodes.Editor
 		/// constants as one label, the node's name over it all
 		public static void Generic(NodeCapture capture, Geometry result, DebugShapes shapes)
 		{
-			var context = FieldGeometry(capture, result);
-			var anchorBounds = context != null && !context.IsEmpty ? context.Bounds() : new Bounds();
+			Geometry context = FieldGeometry(capture, result);
+			Bounds anchorBounds = context != null && !context.IsEmpty ? context.Bounds() : new Bounds();
 			shapes.Scale = Mathf.Clamp(anchorBounds.size.magnitude * 0.02f, 0.1f, 3f);
-			var constants = new List<string>();
-			var fields = new List<(string Port, Field Field)>();
-			foreach (var kv in capture.Outputs)
+			List<string> constants = new List<string>();
+			List<(string Port, Field Field)> fields = new List<(string Port, Field Field)>();
+			foreach (KeyValuePair<string, object> kv in capture.Outputs)
 			{
 				switch (kv.Value)
 				{
@@ -103,8 +121,11 @@ namespace GeometryNodes.Editor
 				}
 			}
 
-			if (fields.Count > 0) FieldsView(fields, context, shapes);
-			var top = new Vector3(anchorBounds.center.x, anchorBounds.max.y, anchorBounds.center.z);
+			if (fields.Count > 0)
+			{
+				FieldsView(fields, context, shapes);
+			}
+			Vector3 top = new Vector3(anchorBounds.center.x, anchorBounds.max.y, anchorBounds.center.z);
 			shapes.AddLabel(top, capture.Name + (constants.Count > 0 ? "\n" + string.Join("\n", constants) : ""));
 		}
 
@@ -112,11 +133,24 @@ namespace GeometryNodes.Editor
 		/// its geometry input, else the graph's result
 		public static Geometry FieldGeometry(NodeCapture capture, Geometry result)
 		{
-			foreach (var v in capture.Outputs.Values)
-				if (v is Geometry g && !g.IsEmpty) return g;
-			if (capture.UsedOn != null && !capture.UsedOn.IsEmpty) return capture.UsedOn;
-			foreach (var v in capture.Inputs.Values)
-				if (v is Geometry g && !g.IsEmpty) return g;
+			foreach (object v in capture.Outputs.Values)
+			{
+				if (v is Geometry g && !g.IsEmpty)
+				{
+					return g;
+				}
+			}
+			if (capture.UsedOn != null && !capture.UsedOn.IsEmpty)
+			{
+				return capture.UsedOn;
+			}
+			foreach (object v in capture.Inputs.Values)
+			{
+				if (v is Geometry g && !g.IsEmpty)
+				{
+					return g;
+				}
+			}
 			return result;
 		}
 
@@ -124,47 +158,68 @@ namespace GeometryNodes.Editor
 		/// normal and facing, curves with their direction, instances where they stand, and its bounds
 		public static void GeometryView(Geometry g, DebugShapes shapes)
 		{
-			var b = g.Bounds();
+			Bounds b = g.Bounds();
 			shapes.Boxes.Add(b);
 			shapes.Scale = Mathf.Max(shapes.Scale, Mathf.Clamp(b.size.magnitude * 0.02f, 0.1f, 3f));
-			var m = g.Mesh;
+			MeshData m = g.Mesh;
 			if (m != null && m.FaceCount > 0)
 			{
-				if (m.FaceAttrs.Has(RegionOps.RegionAttribute)) Regions(m, shapes);
-				else if (m.FaceCount <= 1500) Wire(m, shapes);
+				if (m.FaceAttrs.Has(RegionOps.RegionAttribute))
+				{
+					Regions(m, shapes);
+				}
+				else if (m.FaceCount <= 1500)
+				{
+					Wire(m, shapes);
+				}
 			}
 			else if (m != null && m.PointCount > 0)
 			{
 				PointsView(m.Positions, m.PointAttrs, shapes);
 			}
 
-			if (g.Points != null && g.Points.Count > 0) PointsView(g.Points.Positions, g.Points.Attrs, shapes);
-			if (g.Curves != null && g.Curves.SplineCount > 0) CurvesView(g.Curves, shapes);
-			if (g.Instances != null && g.Instances.Count > 0) InstancesView(g.Instances, shapes);
+			if (g.Points != null && g.Points.Count > 0)
+			{
+				PointsView(g.Points.Positions, g.Points.Attrs, shapes);
+			}
+			if (g.Curves != null && g.Curves.SplineCount > 0)
+			{
+				CurvesView(g.Curves, shapes);
+			}
+			if (g.Instances != null && g.Instances.Count > 0)
+			{
+				InstancesView(g.Instances, shapes);
+			}
 		}
 
 		/// One outline per region (more where a region is in pieces or has holes), each face tinted by its region and the
 		/// region's number at its middle
 		public static void Regions(MeshData m, DebugShapes shapes)
 		{
-			var region = m.FaceAttrs.Get(RegionOps.RegionAttribute).Ints();
-			var faces = new SortedDictionary<int, List<int>>();
-			for (var f = 0; f < m.FaceCount && f < region.Length; f++)
+			int[] region = m.FaceAttrs.Get(RegionOps.RegionAttribute).Ints();
+			SortedDictionary<int, List<int>> faces = new SortedDictionary<int, List<int>>();
+			for (int f = 0; f < m.FaceCount && f < region.Length; f++)
 			{
-				if (!faces.TryGetValue(region[f], out var list)) faces[region[f]] = list = new List<int>();
+				if (!faces.TryGetValue(region[f], out List<int> list))
+				{
+					faces[region[f]] = list = new List<int>();
+				}
 				list.Add(f);
 			}
 
-			foreach (var kv in faces)
+			foreach (KeyValuePair<int, List<int>> kv in faces)
 			{
-				var colour = RegionTint(kv.Key);
-				foreach (var loop in Outlines(m, kv.Value)) shapes.AddLine(loop, true, colour, "region");
-				var centre = Vector3.zero;
-				var area = 0f;
-				foreach (var f in kv.Value)
+				Color colour = RegionTint(kv.Key);
+				foreach (Vector3[] loop in Outlines(m, kv.Value))
+				{
+					shapes.AddLine(loop, true, colour, "region");
+				}
+				Vector3 centre = Vector3.zero;
+				float area = 0f;
+				foreach (int f in kv.Value)
 				{
 					shapes.AddFill(FacePoints(m, f), new Color(colour.r, colour.g, colour.b, 0.22f));
-					var a = m.FaceArea(f);
+					float a = m.FaceArea(f);
 					centre += m.FaceCentre(f) * a;
 					area += a;
 				}
@@ -177,14 +232,17 @@ namespace GeometryNodes.Editor
 		/// A steady colour per region number
 		public static Color RegionTint(int region)
 		{
-			var hue = Mathf.Repeat(region * 0.618034f, 1f);
+			float hue = Mathf.Repeat(region * 0.618034f, 1f);
 			return Color.HSVToRGB(hue, 0.65f, 1f);
 		}
 
 		public static Vector3[] FacePoints(MeshData m, int f)
 		{
-			var p = new Vector3[m.FaceSize[f]];
-			for (var i = 0; i < p.Length; i++) p[i] = m.Positions[m.Corner(f, i)];
+			Vector3[] p = new Vector3[m.FaceSize[f]];
+			for (int i = 0; i < p.Length; i++)
+			{
+				p[i] = m.Positions[m.Corner(f, i)];
+			}
 			return p;
 		}
 
@@ -192,66 +250,90 @@ namespace GeometryNodes.Editor
 		/// joined by position (to the millimetre), so faces with their own corners still make one outline.
 		public static List<Vector3[]> Outlines(MeshData m, IList<int> faceList)
 		{
-			var weld = new Dictionary<Vector3Int, int>();
-			var welded = new List<Vector3>();
+			Dictionary<Vector3Int, int> weld = new Dictionary<Vector3Int, int>();
+			List<Vector3> welded = new List<Vector3>();
 			int Weld(Vector3 p)
 			{
-				var k = new Vector3Int(Mathf.RoundToInt(p.x * 1000), Mathf.RoundToInt(p.y * 1000), Mathf.RoundToInt(p.z * 1000));
-				if (weld.TryGetValue(k, out var i)) return i;
+				Vector3Int k = new Vector3Int(Mathf.RoundToInt(p.x * 1000), Mathf.RoundToInt(p.y * 1000), Mathf.RoundToInt(p.z * 1000));
+				if (weld.TryGetValue(k, out int i))
+				{
+					return i;
+				}
 				weld[k] = welded.Count;
 				welded.Add(p);
 				return welded.Count - 1;
 			}
 
-			var uses = new Dictionary<(int, int), int>();
-			var directed = new List<(int A, int B)>();
-			foreach (var f in faceList)
+			Dictionary<(int, int), int> uses = new Dictionary<(int, int), int>();
+			List<(int A, int B)> directed = new List<(int A, int B)>();
+			foreach (int f in faceList)
 			{
-				var n = m.FaceSize[f];
-				for (var i = 0; i < n; i++)
+				int n = m.FaceSize[f];
+				for (int i = 0; i < n; i++)
 				{
-					var a = Weld(m.Positions[m.Corner(f, i)]);
-					var b = Weld(m.Positions[m.Corner(f, (i + 1) % n)]);
-					if (a == b) continue;
+					int a = Weld(m.Positions[m.Corner(f, i)]);
+					int b = Weld(m.Positions[m.Corner(f, (i + 1) % n)]);
+					if (a == b)
+					{
+						continue;
+					}
 					directed.Add((a, b));
-					var key = a < b ? (a, b) : (b, a);
-					uses[key] = uses.TryGetValue(key, out var u) ? u + 1 : 1;
+					(int, int) key = a < b ? (a, b) : (b, a);
+					uses[key] = uses.TryGetValue(key, out int u) ? u + 1 : 1;
 				}
 			}
 
-			var next = new Dictionary<int, Queue<int>>();
-			var left = 0;
-			foreach (var (a, b) in directed)
+			Dictionary<int, Queue<int>> next = new Dictionary<int, Queue<int>>();
+			int left = 0;
+			foreach ((int a, int b) in directed)
 			{
-				if (uses[a < b ? (a, b) : (b, a)] != 1) continue;
-				if (!next.TryGetValue(a, out var q)) next[a] = q = new Queue<int>();
+				if (uses[a < b ? (a, b) : (b, a)] != 1)
+				{
+					continue;
+				}
+				if (!next.TryGetValue(a, out Queue<int> q))
+				{
+					next[a] = q = new Queue<int>();
+				}
 				q.Enqueue(b);
 				left++;
 			}
 
-			var loops = new List<Vector3[]>();
+			List<Vector3[]> loops = new List<Vector3[]>();
 			while (left > 0)
 			{
-				var start = -1;
-				foreach (var kv in next)
+				int start = -1;
+				foreach (KeyValuePair<int, Queue<int>> kv in next)
 				{
-					if (kv.Value.Count == 0) continue;
+					if (kv.Value.Count == 0)
+					{
+						continue;
+					}
 					start = kv.Key;
 					break;
 				}
 
-				if (start < 0) break;
-				var loop = new List<Vector3> { welded[start] };
-				var at = start;
-				while (next.TryGetValue(at, out var q) && q.Count > 0)
+				if (start < 0)
+				{
+					break;
+				}
+				List<Vector3> loop = new List<Vector3> { welded[start] };
+				int at = start;
+				while (next.TryGetValue(at, out Queue<int> q) && q.Count > 0)
 				{
 					at = q.Dequeue();
 					left--;
-					if (at == start) break;
+					if (at == start)
+					{
+						break;
+					}
 					loop.Add(welded[at]);
 				}
 
-				if (loop.Count >= 2) loops.Add(loop.ToArray());
+				if (loop.Count >= 2)
+				{
+					loops.Add(loop.ToArray());
+				}
 			}
 
 			return loops;
@@ -260,41 +342,60 @@ namespace GeometryNodes.Editor
 		/// Every face's edges, for a mesh that isn't regions (it may not reach the output, or hide inside another)
 		public static void Wire(MeshData m, DebugShapes shapes)
 		{
-			for (var f = 0; f < m.FaceCount; f++) shapes.AddLine(FacePoints(m, f), true, EdgeColour, "edge");
+			for (int f = 0; f < m.FaceCount; f++)
+			{
+				shapes.AddLine(FacePoints(m, f), true, EdgeColour, "edge");
+			}
 		}
 
 		/// Points as dots, with their normal and their facing (rotation's forward) as short lines, numbered when few
 		public static void PointsView(List<Vector3> positions, AttributeSet attrs, DebugShapes shapes)
 		{
-			var normals = attrs.Get("normal")?.Vectors();
-			var rotations = attrs.Get("rotation")?.Vectors();
-			var number = positions.Count <= 64;
-			for (var i = 0; i < positions.Count; i++)
+			Vector3[] normals = attrs.Get("normal")?.Vectors();
+			Vector3[] rotations = attrs.Get("rotation")?.Vectors();
+			bool number = positions.Count <= 64;
+			for (int i = 0; i < positions.Count; i++)
 			{
-				var p = positions[i];
+				Vector3 p = positions[i];
 				shapes.AddDot(p, PointColour, "point");
 				if (normals != null && i < normals.Length && normals[i] != Vector3.zero)
+				{
 					shapes.AddLine(new[] { p, p + normals[i].normalized * shapes.Scale }, false, new Color(0.4f, 0.6f, 1f), "normal");
+				}
 				if (rotations != null && i < rotations.Length)
+				{
 					shapes.AddLine(new[] { p, p + Quaternion.Euler(rotations[i]) * Vector3.forward * shapes.Scale * 1.5f }, false, new Color(1f, 0.35f, 0.35f), "rotation", true);
-				if (number) shapes.AddLabel(p, i.ToString(CultureInfo.InvariantCulture));
+				}
+				if (number)
+				{
+					shapes.AddLabel(p, i.ToString(CultureInfo.InvariantCulture));
+				}
 			}
 		}
 
 		/// Each spline as a line with arrows along its direction; points numbered when there are few, else each spline
 		public static void CurvesView(CurveData c, DebugShapes shapes)
 		{
-			var numberPoints = c.PointCount <= 100;
-			for (var s = 0; s < c.SplineCount; s++)
+			bool numberPoints = c.PointCount <= 100;
+			for (int s = 0; s < c.SplineCount; s++)
 			{
-				var n = c.SplineSize[s];
-				var points = new Vector3[n];
-				for (var i = 0; i < n; i++) points[i] = c.Point(s, i);
-				if (n == 1) shapes.AddDot(points[0], CurveColour, "curve point");
+				int n = c.SplineSize[s];
+				Vector3[] points = new Vector3[n];
+				for (int i = 0; i < n; i++)
+				{
+					points[i] = c.Point(s, i);
+				}
+				if (n == 1)
+				{
+					shapes.AddDot(points[0], CurveColour, "curve point");
+				}
 				shapes.AddLine(points, c.Cyclic[s], CurveColour, "curve", true);
 				if (numberPoints)
 				{
-					for (var i = 0; i < n; i++) shapes.AddLabel(points[i], c.SplineCount > 1 ? $"{s}.{i}" : i.ToString(CultureInfo.InvariantCulture));
+					for (int i = 0; i < n; i++)
+					{
+						shapes.AddLabel(points[i], c.SplineCount > 1 ? $"{s}.{i}" : i.ToString(CultureInfo.InvariantCulture));
+					}
 				}
 				else if (c.SplineCount <= 50 && n > 0)
 				{
@@ -306,15 +407,21 @@ namespace GeometryNodes.Editor
 		/// Instances where they stand, with their forward as a short line, numbered when few
 		public static void InstancesView(InstanceData d, DebugShapes shapes)
 		{
-			var number = d.Count <= 64;
-			for (var i = 0; i < d.Count; i++)
+			bool number = d.Count <= 64;
+			for (int i = 0; i < d.Count; i++)
 			{
-				var m = d.Transforms[i];
+				Matrix4x4 m = d.Transforms[i];
 				Vector3 p = m.GetColumn(3);
 				shapes.AddDot(p, new Color(0.6f, 1f, 0.4f), "instance");
-				var forward = (Vector3)m.GetColumn(2);
-				if (forward != Vector3.zero) shapes.AddLine(new[] { p, p + forward.normalized * shapes.Scale * 1.5f }, false, new Color(0.6f, 1f, 0.4f), "rotation", true);
-				if (number) shapes.AddLabel(p, i.ToString(CultureInfo.InvariantCulture));
+				Vector3 forward = m.GetColumn(2);
+				if (forward != Vector3.zero)
+				{
+					shapes.AddLine(new[] { p, p + forward.normalized * shapes.Scale * 1.5f }, false, new Color(0.6f, 1f, 0.4f), "rotation", true);
+				}
+				if (number)
+				{
+					shapes.AddLabel(p, i.ToString(CultureInfo.InvariantCulture));
+				}
 			}
 		}
 
@@ -322,15 +429,18 @@ namespace GeometryNodes.Editor
 		/// labelled at a few elements spread through it
 		public static void FieldsView(List<(string Port, Field Field)> fields, Geometry g, DebugShapes shapes)
 		{
-			var domain = g.Count(Domain.Face) > 0 ? Domain.Face : g.Count(Domain.Point) > 0 ? Domain.Point : Domain.Instance;
-			var count = g.Count(domain);
-			if (count == 0) return;
-			var positions = g.Positions(domain);
-			var context = new FieldContext(g, domain);
-			var samples = Math.Min(12, count);
-			var text = new string[samples];
-			var coloured = false;
-			foreach (var (port, field) in fields)
+			Domain domain = g.Count(Domain.Face) > 0 ? Domain.Face : g.Count(Domain.Point) > 0 ? Domain.Point : Domain.Instance;
+			int count = g.Count(domain);
+			if (count == 0)
+			{
+				return;
+			}
+			Vector3[] positions = g.Positions(domain);
+			FieldContext context = new FieldContext(g, domain);
+			int samples = Math.Min(12, count);
+			string[] text = new string[samples];
+			bool coloured = false;
+			foreach ((string port, Field field) in fields)
 			{
 				Array values;
 				try
@@ -343,24 +453,30 @@ namespace GeometryNodes.Editor
 					continue;
 				}
 
-				if (values == null || values.Length < count) continue;
+				if (values == null || values.Length < count)
+				{
+					continue;
+				}
 				if (!coloured)
 				{
 					coloured = true;
 					Colour(field.Kind, values, g, domain, positions, shapes);
 				}
 
-				for (var k = 0; k < samples; k++)
+				for (int k = 0; k < samples; k++)
 				{
-					var i = (int)((long)k * count / samples);
+					int i = (int)((long)k * count / samples);
 					text[k] = (text[k] == null ? "" : text[k] + "\n") + port + ": " + Format(values.GetValue(i));
 				}
 			}
 
-			for (var k = 0; k < samples; k++)
+			for (int k = 0; k < samples; k++)
 			{
-				if (text[k] == null) continue;
-				var i = (int)((long)k * count / samples);
+				if (text[k] == null)
+				{
+					continue;
+				}
+				int i = (int)((long)k * count / samples);
 				shapes.AddLabel(positions[i], text[k]);
 			}
 		}
@@ -369,19 +485,22 @@ namespace GeometryNodes.Editor
 		/// colours are themselves, vectors are dots where they point (positions)
 		private static void Colour(ValueKind kind, Array values, Geometry g, Domain domain, Vector3[] positions, DebugShapes shapes)
 		{
-			var count = positions.Length;
-			Color[] colours = null;
+			int count = positions.Length;
+			Color[] colours;
 			switch (kind)
 			{
 				case ValueKind.Bool:
 				{
-					var b = Conv.Bools(values);
+					bool[] b = Conv.Bools(values);
 					if (domain == Domain.Face)
 					{
-						for (var f = 0; f < count; f++)
+						for (int f = 0; f < count; f++)
 						{
-							if (!b[f]) continue;
-							var poly = FacePoints(g.Mesh, f);
+							if (!b[f])
+							{
+								continue;
+							}
+							Vector3[] poly = FacePoints(g.Mesh, f);
 							shapes.AddFill(poly, new Color(SelectedColour.r, SelectedColour.g, SelectedColour.b, 0.35f));
 							shapes.AddLine(poly, true, SelectedColour, "selected");
 						}
@@ -390,24 +509,33 @@ namespace GeometryNodes.Editor
 					}
 
 					colours = new Color[count];
-					for (var i = 0; i < count; i++) colours[i] = b[i] ? SelectedColour : new Color(0.3f, 0.3f, 0.3f);
+					for (int i = 0; i < count; i++)
+					{
+						colours[i] = b[i] ? SelectedColour : new Color(0.3f, 0.3f, 0.3f);
+					}
 					break;
 				}
 				case ValueKind.Float:
 				case ValueKind.Int:
 				{
-					var v = Conv.Floats(values);
-					var lo = float.MaxValue;
-					var hi = float.MinValue;
-					foreach (var x in v)
+					float[] v = Conv.Floats(values);
+					float lo = float.MaxValue;
+					float hi = float.MinValue;
+					foreach (float x in v)
 					{
-						if (float.IsNaN(x) || float.IsInfinity(x)) continue;
+						if (float.IsNaN(x) || float.IsInfinity(x))
+						{
+							continue;
+						}
 						lo = Mathf.Min(lo, x);
 						hi = Mathf.Max(hi, x);
 					}
 
 					colours = new Color[count];
-					for (var i = 0; i < count; i++) colours[i] = Ramp(hi > lo ? (v[i] - lo) / (hi - lo) : 0.5f);
+					for (int i = 0; i < count; i++)
+					{
+						colours[i] = Ramp(hi > lo ? (v[i] - lo) / (hi - lo) : 0.5f);
+					}
 					break;
 				}
 				case ValueKind.Color:
@@ -415,18 +543,27 @@ namespace GeometryNodes.Editor
 					break;
 				case ValueKind.Vector:
 				{
-					var v = Conv.Vectors(values);
-					for (var i = 0; i < count; i++) shapes.AddDot(v[i], new Color(0.5f, 0.8f, 1f), "vector");
+					Vector3[] v = Conv.Vectors(values);
+					for (int i = 0; i < count; i++)
+					{
+						shapes.AddDot(v[i], new Color(0.5f, 0.8f, 1f), "vector");
+					}
 					return;
 				}
 				default:
 					return;
 			}
 
-			for (var i = 0; i < count; i++)
+			for (int i = 0; i < count; i++)
 			{
-				if (domain == Domain.Face) shapes.AddFill(FacePoints(g.Mesh, i), new Color(colours[i].r, colours[i].g, colours[i].b, 0.45f));
-				else shapes.AddDot(positions[i], colours[i], "value");
+				if (domain == Domain.Face)
+				{
+					shapes.AddFill(FacePoints(g.Mesh, i), new Color(colours[i].r, colours[i].g, colours[i].b, 0.45f));
+				}
+				else
+				{
+					shapes.AddDot(positions[i], colours[i], "value");
+				}
 			}
 		}
 

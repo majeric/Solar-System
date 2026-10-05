@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace GeometryNodes.Editor
 {
-	/// EditMode tests of the evaluator, fields and the mesh algorithms (Window > General > Test Runner, EditMode)
+	/// EditMode tests of the evaluator, fields and the mesh algorithms (Window &gt; General &gt; Test Runner, EditMode)
 	public partial class GeometryNodesTests
 	{
 		/// Test classes a game adds (its editor code calls AddSuite when the editor loads: HeliopauseNodesTests), run
@@ -15,7 +15,10 @@ namespace GeometryNodes.Editor
 
 		public static void AddSuite(System.Type suite)
 		{
-			if (!Suites.Contains(suite)) Suites.Add(suite);
+			if (!Suites.Contains(suite))
+			{
+				Suites.Add(suite);
+			}
 		}
 
 		/// Runs every test here, then every added suite's, by reflection and returns a report (for the CLI:
@@ -33,8 +36,14 @@ namespace GeometryNodes.Editor
 				var suite = System.Activator.CreateInstance(type);
 				foreach (var m in type.GetMethods())
 				{
-					if (m.GetCustomAttributes(typeof(TestAttribute), false).Length == 0) continue;
-					if (wanted.Length > 0 && !wanted.Any(w => m.Name.IndexOf(w, System.StringComparison.OrdinalIgnoreCase) >= 0)) continue;
+					if (m.GetCustomAttributes(typeof(TestAttribute), false).Length == 0)
+					{
+						continue;
+					}
+					if (wanted.Length > 0 && !wanted.Any(w => m.Name.IndexOf(w, System.StringComparison.OrdinalIgnoreCase) >= 0))
+					{
+						continue;
+					}
 					try
 					{
 						m.Invoke(suite, null);
@@ -78,7 +87,10 @@ namespace GeometryNodes.Editor
 			var m = r.Geometry.Mesh;
 			Assert.AreEqual(8, m.PointCount);
 			Assert.AreEqual(6, m.FaceCount);
-			for (var f = 0; f < 6; f++) Assert.Greater(Vector3.Dot(m.FaceNormal(f), m.FaceCentre(f)), 0, "face " + f + " points in");
+			for (var f = 0; f < 6; f++)
+			{
+				Assert.Greater(Vector3.Dot(m.FaceNormal(f), m.FaceCentre(f)), 0, "face " + f + " points in");
+			}
 		}
 
 		[Test]
@@ -123,7 +135,13 @@ namespace GeometryNodes.Editor
 			});
 			var m = r.Geometry.Mesh;
 			var lifted = 0;
-			foreach (var p in m.Positions) if (p.y > 0.5f) lifted++;
+			foreach (var p in m.Positions)
+			{
+				if (p.y > 0.5f)
+				{
+					lifted++;
+				}
+			}
 			Assert.AreEqual(3, lifted);
 		}
 
@@ -187,7 +205,10 @@ namespace GeometryNodes.Editor
 			var c = Once();
 			Assert.Greater(a.Geometry.Mesh.FaceCount, 6 * 100);
 			Assert.AreEqual(a.Geometry.Mesh.PointCount, c.Geometry.Mesh.PointCount);
-			for (var i = 0; i < a.Geometry.Mesh.PointCount; i += 97) Assert.AreEqual(a.Geometry.Mesh.Positions[i], c.Geometry.Mesh.Positions[i]);
+			for (var i = 0; i < a.Geometry.Mesh.PointCount; i += 97)
+			{
+				Assert.AreEqual(a.Geometry.Mesh.Positions[i], c.Geometry.Mesh.Positions[i]);
+			}
 		}
 
 		[Test]
@@ -201,8 +222,12 @@ namespace GeometryNodes.Editor
 			var p = r.Geometry.Points.Positions;
 			Assert.Greater(p.Count, 30);
 			for (var i = 0; i < p.Count; i++)
-			for (var j = i + 1; j < p.Count; j++)
+			{
+				for (var j = i + 1; j < p.Count; j++)
+			{
 				Assert.Greater(Vector3.Distance(p[i], p[j]), 1f - 1e-4f);
+			}
+			}
 		}
 
 		[Test]
@@ -237,7 +262,9 @@ namespace GeometryNodes.Editor
 				{
 					var a = m.Positions[m.Corner(f, 0)];
 					for (var i = 1; i + 1 < m.FaceSize[f]; i++)
+					{
 						volume += Vector3.Dot(a, Vector3.Cross(m.Positions[m.Corner(f, i)], m.Positions[m.Corner(f, i + 1)])) / 6f;
+					}
 				}
 
 				Assert.Greater(volume, 0.1f, profileType + " profile");

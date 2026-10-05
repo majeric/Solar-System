@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 using GeometryNodes;
-using static GeometryNodes.ExampleGraphs;
 
 namespace Heliopause.GeometryNodes
 {
@@ -35,54 +34,63 @@ namespace Heliopause.GeometryNodes
 		public static void BuildingShowcase(GraphBuilder b, params ShowcasePlot[][] rows)
 		{
 			const float half = 25;
-			var depth = 0f;
-			foreach (var row in rows)
+			float depth = 0f;
+			foreach (ShowcasePlot[] row in rows)
 			{
-				var rowDepth = 0f;
-				var width = -1f;
-				foreach (var p in row)
+				float rowDepth = 0f;
+				float width = -1f;
+				foreach (ShowcasePlot p in row)
 				{
 					rowDepth = Mathf.Max(rowDepth, p.Size.y);
 					width += p.Size.x + 1;
 				}
 
-				if (width > 2 * half) throw new System.ArgumentException($"A showcase row {width} m wide doesn't fit the plot");
+				if (width > 2 * half)
+				{
+					throw new System.ArgumentException($"A showcase row {width} m wide doesn't fit the plot");
+				}
 				depth += ShowcasePathStrip + rowDepth;
 			}
 
-			if (depth > 2 * half) throw new System.ArgumentException($"Showcase rows {depth} m deep don't fit the plot");
-
-			var parts = new List<(GraphBuilder.NodeRef node, string port)>();
-			var plots = new List<(GraphBuilder.NodeRef node, string port)>();
-			var z = -depth / 2;
-			for (var r = 0; r < rows.Length; r++)
+			if (depth > 2 * half)
 			{
-				var row = rows[r];
-				var rowDepth = 0f;
-				var width = -1f;
-				foreach (var p in row)
+				throw new System.ArgumentException($"Showcase rows {depth} m deep don't fit the plot");
+			}
+
+			List<(GraphBuilder.NodeRef node, string port)> parts = new List<(GraphBuilder.NodeRef node, string port)>();
+			List<(GraphBuilder.NodeRef node, string port)> plots = new List<(GraphBuilder.NodeRef node, string port)>();
+			float z = -depth / 2;
+			for (int r = 0; r < rows.Length; r++)
+			{
+				ShowcasePlot[] row = rows[r];
+				float rowDepth = 0f;
+				float width = -1f;
+				foreach (ShowcasePlot p in row)
 				{
 					rowDepth = Mathf.Max(rowDepth, p.Size.y);
 					width += p.Size.x + 1;
 				}
 
 				// The row's path, along its front, a little longer than the row
-				var pathZ = z + ShowcasePathStrip / 2;
-				var path = b.Node("Curve/Curve From Points").Set("Points", Invariant($"{-width / 2 - 2},0,{pathZ}; {width / 2 + 2},0,{pathZ}")).Label($"Row {r + 1}'s path");
+				float pathZ = z + ShowcasePathStrip / 2;
+				GraphBuilder.NodeRef path = b.Node("Curve/Curve From Points").Set("Points", Invariant($"{-width / 2 - 2},0,{pathZ}; {width / 2 + 2},0,{pathZ}")).Label($"Row {r + 1}'s path");
 				parts.Add((b.Node("Town/Way").Set("Width", 2f).From(path, "Curve", "Curve"), "Mesh"));
 
 				// Its plots side by side, centred, their fronts on the strip's back edge
-				var x = -width / 2;
-				foreach (var p in row)
+				float x = -width / 2;
+				foreach (ShowcasePlot p in row)
 				{
-					var centre = new Vector3(x + p.Size.x / 2, 0, z + ShowcasePathStrip + p.Size.y / 2);
+					Vector3 centre = new Vector3(x + p.Size.x / 2, 0, z + ShowcasePathStrip + p.Size.y / 2);
 					x += p.Size.x + 1;
-					var grid = b.Node("Mesh/Grid").Set("Size X", p.Size.x).Set("Size Y", p.Size.y).Set("Vertices X", 2).Set("Vertices Y", 2);
-					var placed = b.Node("Geometry/Transform").Set("Translation", centre).From(grid, "Mesh", "Geometry");
-					var plot = b.Node("Attribute/Store Named Attribute").Setting("Type", "Int").Setting("Domain", "Face").Set("Name", "region").Set("Value", p.Seed)
+					GraphBuilder.NodeRef grid = b.Node("Mesh/Grid").Set("Size X", p.Size.x).Set("Size Y", p.Size.y).Set("Vertices X", 2).Set("Vertices Y", 2);
+					GraphBuilder.NodeRef placed = b.Node("Geometry/Transform").Set("Translation", centre).From(grid, "Mesh", "Geometry");
+					GraphBuilder.NodeRef plot = b.Node("Attribute/Store Named Attribute").Setting("Type", "Int").Setting("Domain", "Face").Set("Name", "region").Set("Value", p.Seed)
 						.From(placed, "Geometry", "Geometry").Label($"{p.Name}'s plot (its seed)");
 					plots.Add((plot, "Geometry"));
-					if (p.Graph == null) continue;
+					if (p.Graph == null)
+					{
+						continue;
+					}
 					parts.Add((b.Node("Group/For Each Region").Set("Graph", p.Graph).From(plot, "Geometry", "Regions").From(path, "Curve", "Paths").Label(p.Name), "Geometry"));
 				}
 
@@ -97,14 +105,17 @@ namespace Heliopause.GeometryNodes
 		/// Joins any number of outputs, eight to a Join Geometry (a ninth input would connect nothing)
 		public static GraphBuilder.NodeRef JoinAll(GraphBuilder b, IList<(GraphBuilder.NodeRef node, string port)> parts)
 		{
-			var level = new List<(GraphBuilder.NodeRef node, string port)>(parts);
+			List<(GraphBuilder.NodeRef node, string port)> level = new List<(GraphBuilder.NodeRef node, string port)>(parts);
 			do
 			{
-				var next = new List<(GraphBuilder.NodeRef node, string port)>();
-				for (var i = 0; i < level.Count; i += 8)
+				List<(GraphBuilder.NodeRef node, string port)> next = new List<(GraphBuilder.NodeRef node, string port)>();
+				for (int i = 0; i < level.Count; i += 8)
 				{
-					var join = b.Node("Geometry/Join Geometry");
-					for (var k = 0; k < 8 && i + k < level.Count; k++) join.From(level[i + k].node, level[i + k].port, "Geometry " + (k + 1));
+					GraphBuilder.NodeRef join = b.Node("Geometry/Join Geometry");
+					for (int k = 0; k < 8 && i + k < level.Count; k++)
+					{
+						join.From(level[i + k].node, level[i + k].port, "Geometry " + (k + 1));
+					}
 					next.Add((join, "Geometry"));
 				}
 

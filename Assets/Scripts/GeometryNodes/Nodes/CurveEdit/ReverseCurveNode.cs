@@ -19,17 +19,29 @@ namespace GeometryNodes
 			{
 				var sel = ctx.Field("Selection").Bools(new FieldContext(new Geometry { Curves = c }, Domain.Curve, c.SplineCount));
 				var order = new int[c.PointCount];
-				for (var k = 0; k < order.Length; k++) order[k] = k;
+				for (var k = 0; k < order.Length; k++)
+				{
+					order[k] = k;
+				}
 				for (var s = 0; s < c.SplineCount; s++)
 				{
-					if (!sel[s]) continue;
+					if (!sel[s])
+					{
+						continue;
+					}
 					var start = c.SplineStart[s];
 					var n = c.SplineSize[s];
-					for (var i = 0; i < n; i++) order[start + i] = start + n - 1 - i;
+					for (var i = 0; i < n; i++)
+					{
+						order[start + i] = start + n - 1 - i;
+					}
 				}
 
 				var old = c.Positions.ToArray();
-				for (var k = 0; k < order.Length; k++) c.Positions[k] = old[order[k]];
+				for (var k = 0; k < order.Length; k++)
+				{
+					c.Positions[k] = old[order[k]];
+				}
 				var attrs = new AttributeSet();
 				attrs.CopyAll(c.PointAttrs);
 				c.PointAttrs.CopyFrom(attrs, order);

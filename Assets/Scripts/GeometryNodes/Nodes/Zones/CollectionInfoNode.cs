@@ -21,8 +21,14 @@ namespace GeometryNodes
 		public override void Configure()
 		{
 			var count = Count(Data?.GetSetting("Count", "2") ?? "2");
-			for (var i = 1; i <= count; i++) InObject("Object " + i);
-			for (var i = 1; i <= count; i++) InFloat("Weight " + i, 1);
+			for (var i = 1; i <= count; i++)
+			{
+				InObject("Object " + i);
+			}
+			for (var i = 1; i <= count; i++)
+			{
+				InFloat("Weight " + i, 1);
+			}
 		}
 
 		private static int Count(string s) => int.TryParse(s, out var n) ? Mathf.Clamp(n, 1, 8) : 2;
@@ -36,9 +42,18 @@ namespace GeometryNodes
 			{
 				InstanceRef r = null;
 				var o = ctx.Object("Object " + i);
-				if (o is Mesh mesh) r = new InstanceRef { Mesh = mesh };
-				else if (o is GameObject go) r = new InstanceRef { Prefab = go };
-				if (r == null) continue;
+				if (o is Mesh mesh)
+				{
+					r = new InstanceRef { Mesh = mesh };
+				}
+				else if (o is GameObject go)
+				{
+					r = new InstanceRef { Prefab = go };
+				}
+				if (r == null)
+				{
+					continue;
+				}
 				instances.Add(instances.AddRef(r), Matrix4x4.identity);
 				weights.Add(Mathf.Max(0, ctx.Float("Weight " + i)));
 			}
@@ -47,7 +62,10 @@ namespace GeometryNodes
 
 			// Cumulative weights; all zero picks evenly
 			var total = 0f;
-			foreach (var w in weights) total += w;
+			foreach (var w in weights)
+			{
+				total += w;
+			}
 			var cumulative = new float[weights.Count];
 			var sum = 0f;
 			for (var k = 0; k < cumulative.Length; k++)
@@ -62,12 +80,18 @@ namespace GeometryNodes
 			ctx.Set("Pick", Field.Of(c =>
 			{
 				var r = new int[c.Count];
-				if (cumulative.Length < 2) return r;
+				if (cumulative.Length < 2)
+				{
+					return r;
+				}
 				var ids = idConnected ? idField.Ints(c) : null;
 				if (ids == null)
 				{
 					var a = c.Geometry?.Attributes(c.Domain)?.Get("id");
-					if (a != null && a.Count == c.Count) ids = a.Ints();
+					if (a != null && a.Count == c.Count)
+					{
+						ids = a.Ints();
+					}
 				}
 
 				var seeds = seedField.Ints(c);
@@ -76,7 +100,10 @@ namespace GeometryNodes
 				{
 					var x = GeoRandom.Value(ids != null ? ids[i] : i, seeds[i], 11) * span;
 					var k = 0;
-					while (k < cumulative.Length - 1 && x >= cumulative[k]) k++;
+					while (k < cumulative.Length - 1 && x >= cumulative[k])
+					{
+						k++;
+					}
 					r[i] = k;
 				}
 

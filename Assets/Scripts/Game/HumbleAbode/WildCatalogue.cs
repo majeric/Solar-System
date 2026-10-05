@@ -82,9 +82,12 @@ namespace HumbleAbode
 		{
 			get
 			{
-				foreach (var b in bands)
+				foreach (WildBand b in bands)
 				{
-					if (b.band == band) return b;
+					if (b.band == band)
+					{
+						return b;
+					}
 				}
 
 				return null;
@@ -94,22 +97,28 @@ namespace HumbleAbode
 		/// The most of one kind any band has per hectare: how many candidates a cell tries
 		public float MaxDensity(WildKind kind)
 		{
-			var most = 0f;
-			foreach (var b in bands) most = Mathf.Max(most, b.Density(kind));
+			float most = 0f;
+			foreach (WildBand b in bands)
+			{
+				most = Mathf.Max(most, b.Density(kind));
+			}
 			return most;
 		}
 
 		private static string[] Names(string pattern, int count)
 		{
-			var names = new string[count];
-			for (var i = 0; i < count; i++) names[i] = string.Format(pattern, i + 1);
+			string[] names = new string[count];
+			for (int i = 0; i < count; i++)
+			{
+				names[i] = string.Format(pattern, i + 1);
+			}
 			return names;
 		}
 
 		private static WildPlant P(string label, WildKind kind, string[] prototypes, float h0, float h1, float weight = 1,
 			float wet0 = 0, float wet1 = 1, string standInFor = "")
 		{
-			var plant = new WildPlant
+			WildPlant plant = new WildPlant
 			{
 				label = label,
 				kind = kind,
@@ -166,7 +175,7 @@ namespace HumbleAbode
 					plants =
 					{
 						P("Rainforest canopy", WildKind.Tree, Common, 16, 24, 3, 0.45f, 1, "tropical broadleaf canopy tree (kapok, fig)"),
-						P("Coconut palm", WildKind.Tree, Palm, 10, 16, 1.5f, 0.75f, 1),
+						P("Coconut palm", WildKind.Tree, Palm, 10, 16, 1.5f, 0.75f),
 						P("Savanna tree", WildKind.Tree, Fruit, 6, 9, 2, 0, 0.5f, "acacia / baobab"),
 						P("Understory", WildKind.Bush, Berries, 1.5f, 3, 2, 0.4f, 1, "tropical understory (banana, heliconia)"),
 						P("Dry thicket", WildKind.Bush, Bush, 1.2f, 2.2f, 1, 0, 0.5f, "thornbush"),
@@ -201,11 +210,11 @@ namespace HumbleAbode
 						P("Birch", WildKind.Tree, Birch, 12, 17, 2),
 						P("Turning broadleaf", WildKind.Tree, CommonAutumn, 10, 14, 0.6f),
 						P("Pine", WildKind.Tree, Pine, 13, 19, 1, 0, 0.6f),
-						P("Willow", WildKind.Tree, Willow, 9, 13, 1.5f, 0.8f, 1),
+						P("Willow", WildKind.Tree, Willow, 9, 13, 1.5f, 0.8f),
 						P("Hazel and holly", WildKind.Bush, Bush, 1.2f, 2.4f, 2),
-						P("Bramble", WildKind.Bush, Berries, 1.2f, 2.2f, 1),
-						P("Mossy rock", WildKind.Rock, MossRock, 0.8f, 2.4f, 2, 0.4f, 1),
-						P("Rock", WildKind.Rock, Rock, 0.8f, 2.4f, 1),
+						P("Bramble", WildKind.Bush, Berries, 1.2f, 2.2f),
+						P("Mossy rock", WildKind.Rock, MossRock, 0.8f, 2.4f, 2, 0.4f),
+						P("Rock", WildKind.Rock, Rock, 0.8f, 2.4f),
 						P("Woodland plants", WildKind.Ground, Plant, 0.6f, 1.4f, 3),
 						P("Stump", WildKind.Ground, new[] { "TreeStump" }, 0.6f, 1, 0.5f),
 						P("Fallen log", WildKind.Ground, new[] { "WoodLog_Moss" }, 0.6f, 0.9f, 0.5f),
@@ -218,15 +227,15 @@ namespace HumbleAbode
 					plants =
 					{
 						P("Spruce and fir", WildKind.Tree, Pine, 12, 22, 5, 0, 1, "spruce, fir (and PineTree_Snow near the tree line)"),
-						P("Birch", WildKind.Tree, Birch, 10, 15, 1.5f, 0.3f, 1),
+						P("Birch", WildKind.Tree, Birch, 10, 15, 1.5f, 0.3f),
 						P("Bog birch", WildKind.Tree, Birch, 4, 7, 1, 0.8f, 1, "dwarf bog birch, tamarack"),
 						P("Juniper", WildKind.Bush, Bush, 0.6f, 1.4f, 2, 0, 1, "juniper, blueberry heath"),
 						P("Cloudberry", WildKind.Bush, Berries, 0.4f, 0.8f, 1, 0.6f, 1, "bog cotton, cloudberry, sphagnum hummocks"),
 						P("Mossy boulder", WildKind.Rock, MossRock, 0.8f, 2.8f, 2),
-						P("Boulder", WildKind.Rock, Rock, 1, 2.8f, 1),
-						P("Fallen log", WildKind.Ground, new[] { "WoodLog_Moss" }, 0.6f, 0.9f, 1),
+						P("Boulder", WildKind.Rock, Rock, 1, 2.8f),
+						P("Fallen log", WildKind.Ground, new[] { "WoodLog_Moss" }, 0.6f, 0.9f),
 						P("Stump", WildKind.Ground, new[] { "TreeStump" }, 0.6f, 1, 0.5f),
-						P("Ferns", WildKind.Ground, Plant, 0.5f, 1, 1),
+						P("Ferns", WildKind.Ground, Plant, 0.5f, 1),
 					},
 				},
 				// Tundra: stunted trees give out, low shrubs, bare rock, then the ice

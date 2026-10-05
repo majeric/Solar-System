@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using UnityEngine;
 
 public class NBodySimulation : MonoBehaviour
 {
@@ -7,7 +8,7 @@ public class NBodySimulation : MonoBehaviour
 
 	private void Awake()
 	{
-		bodies = FindObjectsOfType<CelestialBody>();
+		bodies = FindObjectsByType<CelestialBody>(FindObjectsSortMode.InstanceID);
 		Time.fixedDeltaTime = Universe.physicsTimeStep;
 		Debug.Log("Setting fixedDeltaTime to: " + Universe.physicsTimeStep);
 	}
@@ -15,13 +16,16 @@ public class NBodySimulation : MonoBehaviour
 	private void FixedUpdate()
 	{
 		// On rails the time warp steps the bodies itself, many times a physics step (TimeWarp)
-		if (TimeWarp.OnRails) return;
-		for (var i = 0; i < bodies.Length; i++)
+		if (TimeWarp.OnRails)
+		{
+			return;
+		}
+		for (int i = 0; i < bodies.Length; i++)
 		{
 			bodies[i].UpdateVelocity(CalculateBodyAcceleration(i), Universe.physicsTimeStep);
 		}
 
-		for (var i = 0; i < bodies.Length; i++)
+		for (int i = 0; i < bodies.Length; i++)
 		{
 			bodies[i].UpdatePosition(Universe.physicsTimeStep);
 		}
@@ -31,31 +35,40 @@ public class NBodySimulation : MonoBehaviour
 	/// state only, with no physics engine to move the rigidbodies (PlaceOnRails does that once at the end)
 	public static void StepOnRails(double dt)
 	{
-		var all = Instance.bodies;
-		for (var i = 0; i < all.Length; i++) all[i].UpdateVelocity(Instance.CalculateBodyAcceleration(i), dt);
-		for (var i = 0; i < all.Length; i++) all[i].AdvanceOnRails(dt);
+		CelestialBody[] all = Instance.bodies;
+		for (int i = 0; i < all.Length; i++)
+		{
+			all[i].UpdateVelocity(Instance.CalculateBodyAcceleration(i), dt);
+		}
+		for (int i = 0; i < all.Length; i++)
+		{
+			all[i].AdvanceOnRails(dt);
+		}
 	}
 
 	/// Puts every body's rigidbody where its simulation state is, after stepping on rails
 	public static void PlaceOnRails()
 	{
-		foreach (var body in Instance.bodies) body.PlaceOnRails();
+		foreach (CelestialBody body in Instance.bodies)
+		{
+			body.PlaceOnRails();
+		}
 	}
 
 	// Body-to-body gravity in double precision, from the simulation state rather than the float rigidbody positions
 	private Vector3d CalculateBodyAcceleration(int index)
 	{
-		var acceleration = new Vector3d();
-		var position = bodies[index].SimPosition;
-		for (var j = 0; j < bodies.Length; j++)
+		Vector3d acceleration = new Vector3d();
+		Vector3d position = bodies[index].SimPosition;
+		for (int j = 0; j < bodies.Length; j++)
 		{
 			if (j == index)
 			{
 				continue;
 			}
 
-			var offset = bodies[j].SimPosition - position;
-			var sqrDst = offset.SqrMagnitude;
+			Vector3d offset = bodies[j].SimPosition - position;
+			double sqrDst = offset.SqrMagnitude;
 			acceleration += offset * (Universe.gravitationalConstant * (double)bodies[j].Mass / (sqrDst * System.Math.Sqrt(sqrDst)));
 		}
 
@@ -64,7 +77,7 @@ public class NBodySimulation : MonoBehaviour
 
 	public static void ShiftOrigin(Vector3 offset)
 	{
-		foreach (var body in Instance.bodies)
+		foreach (CelestialBody body in Instance.bodies)
 		{
 			body.ShiftOrigin(offset);
 		}
@@ -72,14 +85,14 @@ public class NBodySimulation : MonoBehaviour
 
 	public static Vector3 CalculateAcceleration(Vector3 point, CelestialBody ignoreBody = null)
 	{
-		var acceleration = Vector3.zero;
-		foreach (var body in Instance.bodies)
+		Vector3 acceleration = Vector3.zero;
+		foreach (CelestialBody body in Instance.bodies)
 		{
 			if (body != ignoreBody)
 			{
-				var sqrDst = (body.Position - point).sqrMagnitude;
-				var forceDir = (body.Position - point).normalized;
-				var radius = body.radius;
+				float sqrDst = (body.Position - point).sqrMagnitude;
+				Vector3 forceDir = (body.Position - point).normalized;
+				float radius = body.radius;
 				if (sqrDst < radius * radius)
 				{
 					// Inside the body (e.g. deep in a gas giant): only the mass below pulls, so for a uniform sphere
@@ -101,8 +114,11 @@ public class NBodySimulation : MonoBehaviour
 	/// Adds a body made while running (a companion star)
 	public static void Add(CelestialBody body)
 	{
-		var list = new System.Collections.Generic.List<CelestialBody>(Instance.bodies);
-		if (list.Contains(body)) return;
+		List<CelestialBody> list = new List<CelestialBody>(Instance.bodies);
+		if (list.Contains(body))
+		{
+			return;
+		}
 		list.Add(body);
 		Instance.bodies = list.ToArray();
 	}
@@ -113,7 +129,7 @@ public class NBodySimulation : MonoBehaviour
 		{
 			if (instance == null)
 			{
-				instance = FindObjectOfType<NBodySimulation>();
+				instance = FindFirstObjectByType<NBodySimulation>();
 			}
 
 			return instance;

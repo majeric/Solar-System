@@ -44,7 +44,10 @@ namespace GeometryNodes
 				corners[i] = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * r;
 			}
 
-			foreach (var c in corners) Beam(w, c, c + Vector3.up * height, leg, colour);
+			foreach (var c in corners)
+			{
+				Beam(w, c, c + Vector3.up * height, leg, colour);
+			}
 			for (var k = 0; k <= levels; k++)
 			{
 				var y0 = height * k / levels;
@@ -53,8 +56,14 @@ namespace GeometryNodes
 				{
 					var a = corners[i];
 					var b = corners[(i + 1) % sides];
-					if (ring > 0) Beam(w, a + Vector3.up * y0, b + Vector3.up * y0, ring, colour);
-					if (k < levels && brace > 0) Beam(w, a + Vector3.up * y0, b + Vector3.up * y1, brace, colour);
+					if (ring > 0)
+					{
+						Beam(w, a + Vector3.up * y0, b + Vector3.up * y0, ring, colour);
+					}
+					if (k < levels && brace > 0)
+					{
+						Beam(w, a + Vector3.up * y0, b + Vector3.up * y1, brace, colour);
+					}
 				}
 			}
 
@@ -66,7 +75,10 @@ namespace GeometryNodes
 		{
 			var along = b - a;
 			var length = along.magnitude;
-			if (length < 1e-4f || width <= 0) return;
+			if (length < 1e-4f || width <= 0)
+			{
+				return;
+			}
 			var d = along / length;
 			var x = Vector3.Cross(d, Mathf.Abs(d.y) < 0.9f ? Vector3.up : Vector3.right).normalized * (width / 2);
 			var y = Vector3.Cross(x, d).normalized * (width / 2);

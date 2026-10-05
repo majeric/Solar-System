@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Random = System.Random;
 
 /// Generates the two tileable 3D Worley noise textures the planet clouds are built from: a low-frequency "shape"
 /// texture for the cloud masses and a high-frequency "detail" texture that erodes their edges. They are generated
@@ -9,6 +10,18 @@ using UnityEngine;
 /// MIT License, Copyright (c) 2021 Sebastian Lague, with his tuned noise settings built in.
 public static class CloudNoise
 {
+	private static readonly int ChannelMaskId = Shader.PropertyToID("channelMask");
+	private static readonly int EnabledId = Shader.PropertyToID("enabled");
+	private static readonly int InvertNoiseId = Shader.PropertyToID("invertNoise");
+	private static readonly int MinMaxId = Shader.PropertyToID("minMax");
+	private static readonly int NumCellsAId = Shader.PropertyToID("numCellsA");
+	private static readonly int NumCellsBId = Shader.PropertyToID("numCellsB");
+	private static readonly int NumCellsCId = Shader.PropertyToID("numCellsC");
+	private static readonly int PersistenceId = Shader.PropertyToID("persistence");
+	private static readonly int ResolutionId = Shader.PropertyToID("resolution");
+	private static readonly int ResultId = Shader.PropertyToID("Result");
+	private static readonly int TileId = Shader.PropertyToID("tile");
+
 	public const int ShapeResolution = 128;
 	public const int DetailResolution = 64;
 
@@ -66,7 +79,7 @@ public static class CloudNoise
 
 	private static RenderTexture Generate(ComputeShader compute, int resolution, Layer[] layers, string name)
 	{
-		var texture = new RenderTexture(resolution, resolution, 0)
+		RenderTexture texture = new RenderTexture(resolution, resolution, 0)
 		{
 			graphicsFormat = UnityEngine.Experimental.Rendering.GraphicsFormat.R16G16B16A16_UNorm,
 			dimension = UnityEngine.Rendering.TextureDimension.Tex3D,
@@ -79,40 +92,40 @@ public static class CloudNoise
 		};
 		texture.Create();
 
-		var groups = Mathf.CeilToInt(resolution / 8f);
-		for (var channel = 0; channel < layers.Length; channel++)
+		int groups = Mathf.CeilToInt(resolution / 8f);
+		for (int channel = 0; channel < layers.Length; channel++)
 		{
-			var layer = layers[channel];
-			var mask = new Vector4(channel == 0 ? 1 : 0, channel == 1 ? 1 : 0, channel == 2 ? 1 : 0, 0);
-			var buffers = new List<ComputeBuffer>();
-			var prng = new System.Random(layer.seed);
+			Layer layer = layers[channel];
+			Vector4 mask = new Vector4(channel == 0 ? 1 : 0, channel == 1 ? 1 : 0, channel == 2 ? 1 : 0, 0);
+			List<ComputeBuffer> buffers = new List<ComputeBuffer>();
+			Random prng = new Random(layer.seed);
 
-			compute.SetFloat("persistence", layer.persistence);
-			compute.SetInt("resolution", resolution);
-			compute.SetVector("channelMask", mask);
-			compute.SetBool("invertNoise", true);
-			compute.SetInt("tile", 1);
-			compute.SetBool("enabled", true);
-			compute.SetTexture(0, "Result", texture);
+			compute.SetFloat(PersistenceId, layer.persistence);
+			compute.SetInt(ResolutionId, resolution);
+			compute.SetVector(ChannelMaskId, mask);
+			compute.SetBool(InvertNoiseId, true);
+			compute.SetInt(TileId, 1);
+			compute.SetBool(EnabledId, true);
+			compute.SetTexture(0, ResultId, texture);
 			buffers.Add(PointsBuffer(compute, prng, layer.cellsA, "pointsA"));
 			buffers.Add(PointsBuffer(compute, prng, layer.cellsB, "pointsB"));
 			buffers.Add(PointsBuffer(compute, prng, layer.cellsC, "pointsC"));
-			compute.SetInt("numCellsA", layer.cellsA);
-			compute.SetInt("numCellsB", layer.cellsB);
-			compute.SetInt("numCellsC", layer.cellsC);
+			compute.SetInt(NumCellsAId, layer.cellsA);
+			compute.SetInt(NumCellsBId, layer.cellsB);
+			compute.SetInt(NumCellsCId, layer.cellsC);
 
-			var minMax = new ComputeBuffer(2, sizeof(int));
+			ComputeBuffer minMax = new ComputeBuffer(2, sizeof(int));
 			minMax.SetData(new[] { int.MaxValue, 0 });
 			buffers.Add(minMax);
-			compute.SetBuffer(0, "minMax", minMax);
+			compute.SetBuffer(0, MinMaxId, minMax);
 			compute.Dispatch(0, groups, groups, groups);
 
 			// Normalise this channel to the full 0-1 range
-			compute.SetBuffer(1, "minMax", minMax);
-			compute.SetTexture(1, "Result", texture);
+			compute.SetBuffer(1, MinMaxId, minMax);
+			compute.SetTexture(1, ResultId, texture);
 			compute.Dispatch(1, groups, groups, groups);
 
-			foreach (var buffer in buffers)
+			foreach (ComputeBuffer buffer in buffers)
 			{
 				buffer.Release();
 			}
@@ -122,19 +135,23 @@ public static class CloudNoise
 	}
 
 	// One random point per cell of a numCells³ grid over the unit cube
-	private static ComputeBuffer PointsBuffer(ComputeShader compute, System.Random prng, int numCells, string name)
+	private static ComputeBuffer PointsBuffer(ComputeShader compute, Random prng, int numCells, string name)
 	{
-		var points = new Vector3[numCells * numCells * numCells];
-		var cellSize = 1f / numCells;
-		for (var x = 0; x < numCells; x++)
-		for (var y = 0; y < numCells; y++)
-		for (var z = 0; z < numCells; z++)
+		Vector3[] points = new Vector3[numCells * numCells * numCells];
+		float cellSize = 1f / numCells;
+		for (int x = 0; x < numCells; x++)
 		{
-			var offset = new Vector3((float)prng.NextDouble(), (float)prng.NextDouble(), (float)prng.NextDouble()) * cellSize;
+			for (int y = 0; y < numCells; y++)
+		{
+			for (int z = 0; z < numCells; z++)
+		{
+			Vector3 offset = new Vector3((float)prng.NextDouble(), (float)prng.NextDouble(), (float)prng.NextDouble()) * cellSize;
 			points[x + numCells * (y + z * numCells)] = new Vector3(x, y, z) * cellSize + offset;
 		}
+		}
+		}
 
-		var buffer = new ComputeBuffer(points.Length, sizeof(float) * 3);
+		ComputeBuffer buffer = new ComputeBuffer(points.Length, sizeof(float) * 3);
 		buffer.SetData(points);
 		compute.SetBuffer(0, name, buffer);
 		return buffer;

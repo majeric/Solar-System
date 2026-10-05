@@ -1,8 +1,5 @@
-using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
-using UnityEditor;
 using UnityEngine;
 using Kind = FairWeather.Parcels.Kind;
 using Random = System.Random;
@@ -19,30 +16,34 @@ namespace FairWeather.Generation
 
 			private void Spaceports()
 			{
-				foreach (var port in _land.spaceports)
+				foreach (LandUse.Place port in _land.spaceports)
 				{
-					var side = Mathf.Sign(port.a);
-					var hangarDone = false;
-					var candidates = new List<(Vector2 dir, float gap)>();
-					foreach (var gap in new[] { 8f, 16f, 26f })
+					float side = Mathf.Sign(port.a);
+					bool hangarDone = false;
+					List<(Vector2 dir, float gap)> candidates = new List<(Vector2 dir, float gap)>();
+					foreach (float gap in new[] { 8f, 16f, 26f })
 					{
-						for (var angle = 0; angle < 360; angle += 30)
+						for (int angle = 0; angle < 360; angle += 30)
 						{
 							candidates.Add((new Vector2(Mathf.Cos(angle * Mathf.Deg2Rad), Mathf.Sin(angle * Mathf.Deg2Rad) * side), gap));
 						}
 					}
 
-					foreach (var (dir, gap) in candidates)
+					foreach ((Vector2 dir, float gap) in candidates)
 					{
-						var centre = new Vector2(port.s, port.a) + dir * (port.radius + gap + 12);
-						var yaw = Mathf.Atan2(-dir.y, -dir.x) * Mathf.Rad2Deg - 90;   // its front (doors) facing the pad
-						var hangar = Plot(Kind.Hangar, centre.x, centre.y, 34, 24, yaw);
-						if (TryPlace(hangar, 1, 4, port.name + " Hangar", 0.9f, 2, 8, false) == null) continue;
+						Vector2 centre = new Vector2(port.s, port.a) + dir * (port.radius + gap + 12);
+						float yaw = Mathf.Atan2(-dir.y, -dir.x) * Mathf.Rad2Deg - 90;   // its front (doors) facing the pad
+						Parcels.Parcel hangar = Plot(Kind.Hangar, centre.x, centre.y, 34, 24, yaw);
+						if (TryPlace(hangar, 1, 4, port.name + " Hangar", 0.9f, 2, 8, false) == null)
+						{
+							continue;
+						}
+
 						hangarDone = true;
-						var sideways = new Vector2(-dir.y, dir.x);
-						var next = centre + sideways * (17 + 6 + 10);
-						var kind = port.inCity ? Kind.Terminal : Kind.Depot;
-						var size = port.inCity ? new Vector2(30, 20) : new Vector2(20, 16);
+						Vector2 sideways = new Vector2(-dir.y, dir.x);
+						Vector2 next = centre + sideways * (17 + 6 + 10);
+						Kind kind = port.inCity ? Kind.Terminal : Kind.Depot;
+						Vector2 size = port.inCity ? new Vector2(30, 20) : new Vector2(20, 16);
 						if (TryPlace(Plot(kind, next.x, next.y, size.x, size.y, yaw), 1, 4, port.name + (port.inCity ? " Terminal" : ""), 0.9f, 2, 8, false) == null)
 						{
 							next = centre - sideways * (17 + 6 + 10);
@@ -62,17 +63,14 @@ namespace FairWeather.Generation
 
 			private void Landmarks()
 			{
-				for (var k = 0; k < _land.cities.Count; k++)
+				for (int k = 0; k < _land.cities.Count; k++)
 				{
-					var city = _land.cities[k];
-					var station = _land.stations.Find(st => st.inCity && st.city == k);
-					var at = station?.s ?? city.s;
 
 					// Residential: a school with its sports field, in the suburbs
-					var suburb = _land.cells.Where(c => c.city == k && c.use == Use.Suburb).OrderBy(_ => _rng.Next()).FirstOrDefault();
+					LandUse.Cell suburb = _land.cells.Where(c => c.city == k && c.use == Use.Suburb).OrderBy(_ => _rng.Next()).FirstOrDefault();
 					if (suburb != null)
 					{
-						var school = PlaceNear(Kind.School, suburb.s, suburb.a, 44, 30, FacingCanal(suburb.a), suburb.name + " School",
+						Parcels.Parcel school = PlaceNear(Kind.School, suburb.s, suburb.a, 44, 30, FacingCanal(suburb.a), suburb.name + " School",
 							p => CellAt(p.x, p.y).use == Use.Suburb, 110, 8);
 						if (school != null)
 						{
@@ -82,7 +80,7 @@ namespace FairWeather.Generation
 					}
 
 					// Farms: a greenhouse complex and research station on one of the town's farms
-					var farm = _land.cells.Where(c => c.city == k && c.use == Use.Farmland).OrderBy(_ => _rng.Next()).FirstOrDefault();
+					LandUse.Cell farm = _land.cells.Where(c => c.city == k && c.use == Use.Farmland).OrderBy(_ => _rng.Next()).FirstOrDefault();
 					if (farm != null)
 					{
 						PlaceNear(Kind.GreenhouseComplex, farm.s, farm.a, 50, 38, FacingCanal(farm.a),
@@ -92,7 +90,7 @@ namespace FairWeather.Generation
 				}
 
 				// Parks: a sculpture in each, a sports field in some
-				foreach (var park in _land.cells.Where(c => c.use == Use.Parkland))
+				foreach (LandUse.Cell park in _land.cells.Where(c => c.use == Use.Parkland))
 				{
 					PlaceNear(Kind.Sculpture, park.s, park.a, 10, 10, (float)_rng.NextDouble() * 360, null, p => _cells.Nearest(p.x, p.y) == park.id, 70, 12, true);
 					if (_rng.NextDouble() < 0.4)
@@ -102,17 +100,21 @@ namespace FairWeather.Generation
 				}
 
 				// Forests: a lookout tower in some of the deep woods, on their highest ground
-				var deep = _land.cells.Where(c => c.use == Use.Forest && !c.weekendWoods).ToList();
-				for (var i = 0; i < deep.Count; i += 3)
+				List<LandUse.Cell> deep = _land.cells.Where(c => c.use == Use.Forest && !c.weekendWoods).ToList();
+				for (int i = 0; i < deep.Count; i += 3)
 				{
-					var cell = deep[i];
-					var best = new Vector2(cell.s, cell.a);
-					var bestH = float.MinValue;
-					for (var t = 0; t < 40; t++)
+					LandUse.Cell cell = deep[i];
+					Vector2 best = new Vector2(cell.s, cell.a);
+					float bestH = float.MinValue;
+					for (int t = 0; t < 40; t++)
 					{
-						var p = new Vector2(RingSpace.Wrap(cell.s + Range(-90, 90)), Mathf.Clamp(cell.a + Range(-60, 60), -185, 185));
-						if (_cells.Nearest(p.x, p.y) != cell.id || Mathf.Abs(p.y) < 60) continue;
-						var h = _height.Sample(p.x, p.y);
+						Vector2 p = new Vector2(RingSpace.Wrap(cell.s + Range(-90, 90)), Mathf.Clamp(cell.a + Range(-60, 60), -185, 185));
+						if (_cells.Nearest(p.x, p.y) != cell.id || Mathf.Abs(p.y) < 60)
+						{
+							continue;
+						}
+
+						float h = _height.Sample(p.x, p.y);
 						if (h > bestH && _slope.Sample(p.x, p.y) < 18)
 						{
 							bestH = h;
@@ -124,10 +126,10 @@ namespace FairWeather.Generation
 				}
 
 				// Mountains: an observatory on the first massif's summit, a lookout on the others
-				for (var m = 0; m < _land.peaks.Count; m++)
+				for (int m = 0; m < _land.peaks.Count; m++)
 				{
-					var peak = _land.peaks[m];
-					var kind = m == 0 ? Kind.Observatory : Kind.Lookout;
+					LandUse.Place peak = _land.peaks[m];
+					Kind kind = m == 0 ? Kind.Observatory : Kind.Lookout;
 					PlaceNear(kind, peak.s, peak.a - Mathf.Sign(peak.a) * 12, m == 0 ? 16 : 8, m == 0 ? 16 : 8, 0,
 						peak.name + (m == 0 ? " Observatory" : " Lookout"), null, 60, 75, m == 0, 0.5f);
 				}
@@ -137,11 +139,11 @@ namespace FairWeather.Generation
 
 			private void Machinery()
 			{
-				foreach (var cell in _land.cells)
+				foreach (LandUse.Cell cell in _land.cells)
 				{
-					var rng = new Random(_context.Seed("Parcels.Plots", "machine" + cell.id));
+					Random rng = new Random(_context.Seed("Parcels.Plots", "machine" + cell.id));
 					bool In(Vector2 p) => _cells.Nearest(p.x, p.y) == cell.id;
-					var roll = rng.NextDouble();
+					double roll = rng.NextDouble();
 					switch (cell.use)
 					{
 						case Use.Parkland or Use.Farmland or Use.Rural when roll < _set.hatchChance:
@@ -152,13 +154,13 @@ namespace FairWeather.Generation
 							break;
 						case Use.Forest or Use.Rural when roll < _set.processorChance + _set.ventChance:
 						{
-							var side = Mathf.Sign(cell.a);
-							PlaceNear(Kind.Vent, cell.s, side * 186, 26, 8, FacingCanal(side), null, p => In(p) && Mathf.Abs(p.y) > 180, 80, 14);
+							float side = Mathf.Sign(cell.a);
+							PlaceNear(Kind.Vent, cell.s, side * 186, 26, 8, FacingCanal(side), null, p => In(p) && Mathf.Abs(p.y) > 180, 80);
 							break;
 						}
 						case Use.Forest or Use.Mountain when roll > 1 - _set.pylonChance:
 						{
-							var side = Mathf.Sign(cell.a);
+							float side = Mathf.Sign(cell.a);
 							PlaceNear(Kind.Pylon, cell.s, side * 184, 10, 12, FacingCanal(side), null, p => In(p) && Mathf.Abs(p.y) > 178, 80, 25);
 							break;
 						}

@@ -27,13 +27,13 @@ public class BodyPlaceholder : MonoBehaviour
 				mesh.Clear();
 			}
 
-			var s = new SphereMesh(terrainResolution);
+			SphereMesh s = new SphereMesh(terrainResolution);
 			mesh.vertices = s.Vertices;
 			mesh.triangles = s.Triangles;
 			mesh.RecalculateBounds();
 			mesh.RecalculateNormals();
 
-			var g = GetOrCreateMeshObject("Mesh", mesh, material);
+			GameObject g = GetOrCreateMeshObject("Mesh", mesh, material);
 			if (generateCollider)
 			{
 				if (!g.GetComponent<MeshCollider>())
@@ -49,7 +49,7 @@ public class BodyPlaceholder : MonoBehaviour
 	private GameObject GetOrCreateMeshObject(string name, Mesh mesh, Material material)
 	{
 		// Find/create object
-		var child = transform.Find(name);
+		Transform child = transform.Find(name);
 		if (!child)
 		{
 			child = new GameObject(name).transform;

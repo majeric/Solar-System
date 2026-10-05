@@ -80,7 +80,7 @@ namespace GeometryNodes.Editor
 			var b = GraphBuilder.New("Moving door");
 			try
 			{
-				b.Parameter("Open", ValueKind.Float, 0f, 0, 1, hasRange: true);
+				b.Parameter("Open", ValueKind.Float, 0f, hasRange: true);
 				b.Graph.Input("Open").live = true;
 				var door = b.Node("Geometry/Box Collider").From(b.Node("Mesh/Cube"), "Mesh", "Geometry").Set("Name", "COL_Door");
 				var handle = b.Node("Geometry/Anchor").From(door, "Geometry", "Geometry").Set("Name", "Handle").Set("Translation", new Vector3(0.4f, 0, 0));
@@ -109,12 +109,16 @@ namespace GeometryNodes.Editor
 			GameObject instance = null;
 			try
 			{
-				if (!UnityEditor.AssetDatabase.IsValidFolder(folder)) UnityEditor.AssetDatabase.CreateFolder("Assets/GeometryNodes", "BakeTest");
+				if (!UnityEditor.AssetDatabase.IsValidFolder(folder))
+				{
+					UnityEditor.AssetDatabase.CreateFolder("Assets/GeometryNodes", "BakeTest");
+				}
+
 				// A frame (with a cylinder collider, so a collider mesh is saved too) and a door a Live input slides
 				var graph = ScriptableObject.CreateInstance<GeometryGraph>();
 				UnityEditor.AssetDatabase.CreateAsset(graph, folder + "/Door Graph.asset");
 				var b = new GraphBuilder(graph);
-				b.Parameter("Open", ValueKind.Float, 0f, 0, 1, hasRange: true).Parameter("Size", ValueKind.Float, 1f);
+				b.Parameter("Open", ValueKind.Float, 0f, hasRange: true).Parameter("Size", ValueKind.Float, 1f);
 				graph.Input("Open").live = true;
 				var size = b.Node("Utility/Combine XYZ").FromInput("Size", "X").FromInput("Size", "Y").FromInput("Size", "Z");
 				var frame = b.Node("Geometry/Cylinder Collider").From(b.Node("Mesh/Cube").From(size, "Vector", "Size"), "Mesh", "Geometry").Set("Name", "COL_Frame");
@@ -138,18 +142,30 @@ namespace GeometryNodes.Editor
 				var meshes = renderer.savedBake.GetComponentsInChildren<MeshFilter>(true).Select(f => f.sharedMesh)
 					.Concat(renderer.savedBake.GetComponentsInChildren<MeshCollider>(true).Select(c => c.sharedMesh)).ToList();
 				Assert.That(meshes.Count, Is.GreaterThanOrEqualTo(3), "the frame, the door and the frame's collider mesh");
-				foreach (var m in meshes) StringAssert.StartsWith(folder + "/Door.Baked/", UnityEditor.AssetDatabase.GetAssetPath(m));
+				foreach (var m in meshes)
+				{
+					StringAssert.StartsWith(folder + "/Door.Baked/", UnityEditor.AssetDatabase.GetAssetPath(m));
+				}
+
 				Assert.AreEqual(0, renderer.savedBake.GetComponentsInChildren<GeneratedColliderMesh>(true).Length, "saved meshes belong to their assets");
 				// Every material an asset (the default made in memory came out magenta in the saved prefab)
 				foreach (var r in renderer.savedBake.GetComponentsInChildren<Renderer>(true))
-				foreach (var m in r.sharedMaterials)
+				{
+					foreach (var m in r.sharedMaterials)
+				{
 					Assert.IsTrue(m != null && UnityEditor.EditorUtility.IsPersistent(m), $"{r.name}: a material that isn't an asset");
+				}
+				}
+
 				var ids = meshes.Select(m => UnityEditor.AssetDatabase.GetAssetPath(m)).ToDictionary(p => p, UnityEditor.AssetDatabase.AssetPathToGUID);
 
 				// A fresh clone has no bake folder: re-baking makes the same files with the same ids
 				UnityEditor.AssetDatabase.DeleteAsset(folder + "/Door.Baked");
 				GeometryBaking.BakePrefab(prefabPath);
-				foreach (var kv in ids) Assert.AreEqual(kv.Value, UnityEditor.AssetDatabase.AssetPathToGUID(kv.Key), kv.Key);
+				foreach (var kv in ids)
+				{
+					Assert.AreEqual(kv.Value, UnityEditor.AssetDatabase.AssetPathToGUID(kv.Key), kv.Key);
+				}
 
 				// An instance shows the saved bake without evaluating, and a Live input slides its door
 				instance = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath));
@@ -167,7 +183,11 @@ namespace GeometryNodes.Editor
 			}
 			finally
 			{
-				if (instance) Object.DestroyImmediate(instance);
+				if (instance)
+				{
+					Object.DestroyImmediate(instance);
+				}
+
 				UnityEditor.AssetDatabase.DeleteAsset(folder);
 				GeometryBaking.Forget(prefabPath);
 			}

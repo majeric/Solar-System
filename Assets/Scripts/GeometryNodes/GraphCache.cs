@@ -61,7 +61,10 @@ namespace GeometryNodes
 		{
 			get
 			{
-				lock (_entries) return _entries.Count;
+				lock (_entries)
+				{
+					return _entries.Count;
+				}
 			}
 		}
 
@@ -89,11 +92,22 @@ namespace GeometryNodes
 		{
 			lock (_entries)
 			{
-				if (generation != _generation) return;
+				if (generation != _generation)
+				{
+					return;
+				}
 				var stale = new List<int>();
 				foreach (var kv in _entries)
-					if (kv.Value.Generation != generation) stale.Add(kv.Key);
-				foreach (var id in stale) _entries.Remove(id);
+				{
+					if (kv.Value.Generation != generation)
+					{
+						stale.Add(kv.Key);
+					}
+				}
+				foreach (var id in stale)
+				{
+					_entries.Remove(id);
+				}
 			}
 		}
 
@@ -107,7 +121,10 @@ namespace GeometryNodes
 			{
 				outputs = null;
 				reads = null;
-				if (!_entries.TryGetValue(nodeId, out var e) || e.Key != key || !SameRefs(e.Refs, refs) || !SameRefs(e.Inputs, inputs)) return false;
+				if (!_entries.TryGetValue(nodeId, out var e) || e.Key != key || !SameRefs(e.Refs, refs) || !SameRefs(e.Inputs, inputs))
+				{
+					return false;
+				}
 				if (e.ContextNames != null)
 				{
 					reads = new Dictionary<string, GraphContext>();
@@ -146,19 +163,28 @@ namespace GeometryNodes
 				}
 			}
 
-			lock (_entries) _entries[nodeId] = entry;
+			lock (_entries)
+			{
+				_entries[nodeId] = entry;
+			}
 		}
 
 		/// The same context value: the same object, or equal constants (an unlinked Set Context makes its constant afresh)
 		private static bool SameContextValue(object a, object b)
 		{
-			if (ReferenceEquals(a, b)) return true;
+			if (ReferenceEquals(a, b))
+			{
+				return true;
+			}
 			return a is Field fa && b is Field fb && fa.IsConstant && fb.IsConstant && fa.Kind == fb.Kind && Equals(fa.Constant, fb.Constant);
 		}
 
 		internal void CountRan()
 		{
-			lock (_entries) Ran++;
+			lock (_entries)
+			{
+				Ran++;
+			}
 		}
 
 		/// The group input's value for a parameter: last time's object when the parameter's value is the same (a graph
@@ -167,7 +193,10 @@ namespace GeometryNodes
 		{
 			lock (_entries)
 			{
-				if (_inputs.TryGetValue(name, out var e) && e.Hash == hash && SameValue(e.Value, value)) return e.Output;
+				if (_inputs.TryGetValue(name, out var e) && e.Hash == hash && SameValue(e.Value, value))
+				{
+					return e.Output;
+				}
 				_inputs[name] = new InputEntry { Value = value, Hash = hash, Output = fresh };
 				return fresh;
 			}
@@ -175,15 +204,26 @@ namespace GeometryNodes
 
 		private static bool SameValue(object a, object b)
 		{
-			if (a is UnityEngine.Object || b is UnityEngine.Object || a is Geometry || b is Geometry || a is Field || b is Field) return ReferenceEquals(a, b);
+			if (a is UnityEngine.Object || b is UnityEngine.Object || a is Geometry || b is Geometry || a is Field || b is Field)
+			{
+				return ReferenceEquals(a, b);
+			}
 			return Equals(a, b);
 		}
 
 		private static bool SameRefs(object[] a, object[] b)
 		{
-			if (a.Length != b.Length) return false;
+			if (a.Length != b.Length)
+			{
+				return false;
+			}
 			for (var i = 0; i < a.Length; i++)
-				if (!ReferenceEquals(a[i], b[i])) return false;
+			{
+				if (!ReferenceEquals(a[i], b[i]))
+				{
+					return false;
+				}
+			}
 			return true;
 		}
 
@@ -193,7 +233,10 @@ namespace GeometryNodes
 		{
 			var b = new StringBuilder(64);
 			b.Append(data.type).Append('|').Append(data.label).Append('|');
-			foreach (var s in data.settings) b.Append(s.name).Append('=').Append(s.value).Append(';');
+			foreach (var s in data.settings)
+			{
+				b.Append(s.name).Append('=').Append(s.value).Append(';');
+			}
 			b.Append('|');
 			List<object> objects = null;
 			foreach (var d in data.defaults)
@@ -202,7 +245,10 @@ namespace GeometryNodes
 				if (!ReferenceEquals(d.obj, null))
 				{
 					(objects ??= new List<object>()).Add(d.obj);
-					if (d.obj is GeometryGraph g) b.Append('#').Append(hashGraph(g));
+					if (d.obj is GeometryGraph g)
+					{
+						b.Append('#').Append(hashGraph(g));
+					}
 				}
 
 				b.Append(';');
@@ -216,18 +262,33 @@ namespace GeometryNodes
 		/// telling a graph that was edited from the one that was kept. memo holds graphs already hashed this run.
 		public static ulong ContentHash(GeometryGraph graph, Dictionary<GeometryGraph, ulong> memo)
 		{
-			if (ReferenceEquals(graph, null)) return 0;
-			if (memo.TryGetValue(graph, out var known)) return known;
+			if (ReferenceEquals(graph, null))
+			{
+				return 0;
+			}
+			if (memo.TryGetValue(graph, out var known))
+			{
+				return known;
+			}
 			memo[graph] = 0; // a graph inside itself
 			var h = new Fnv();
 			foreach (var n in graph.nodes)
 			{
 				h.Add(n.id).Add(n.type).Add(n.label);
-				foreach (var s in n.settings) h.Add(s.name).Add(s.value);
-				foreach (var d in n.defaults) AddValue(h, d, memo);
+				foreach (var s in n.settings)
+				{
+					h.Add(s.name).Add(s.value);
+				}
+				foreach (var d in n.defaults)
+				{
+					AddValue(h, d, memo);
+				}
 			}
 
-			foreach (var l in graph.links) h.Add(l.fromNode).Add(l.fromPort).Add(l.toNode).Add(l.toPort);
+			foreach (var l in graph.links)
+			{
+				h.Add(l.fromNode).Add(l.fromPort).Add(l.toNode).Add(l.toPort);
+			}
 			foreach (var p in graph.inputs)
 			{
 				h.Add(p.name).Add((int)p.kind).Add(p.live ? 1 : 0);
@@ -235,16 +296,28 @@ namespace GeometryNodes
 				h.Add(ContentHash(p.bodyInterface, memo));
 			}
 
-			foreach (var p in graph.outputs) h.Add(p.name).Add((int)p.kind);
+			foreach (var p in graph.outputs)
+			{
+				h.Add(p.name).Add((int)p.kind);
+			}
 			return memo[graph] = h.Value;
 		}
 
 		private static void AddValue(Fnv h, PortValue d, Dictionary<GeometryGraph, ulong> memo)
 		{
-			if (d == null) return;
+			if (d == null)
+			{
+				return;
+			}
 			h.Add(d.port).Add((int)d.kind).Add(d.x).Add(d.y).Add(d.z).Add(d.w).Add(d.s);
-			if (d.obj is GeometryGraph g) h.Add(ContentHash(g, memo));
-			else if (!ReferenceEquals(d.obj, null)) h.Add(RuntimeHelpers.GetHashCode(d.obj));
+			if (d.obj is GeometryGraph g)
+			{
+				h.Add(ContentHash(g, memo));
+			}
+			else if (!ReferenceEquals(d.obj, null))
+			{
+				h.Add(RuntimeHelpers.GetHashCode(d.obj));
+			}
 		}
 
 		/// FNV-1a, 64 bits
@@ -255,7 +328,10 @@ namespace GeometryNodes
 
 			public Fnv Add(ulong v)
 			{
-				if (_h == 0) _h = 14695981039346656037UL;
+				if (_h == 0)
+				{
+					_h = 14695981039346656037UL;
+				}
 				for (var i = 0; i < 8; i++)
 				{
 					_h ^= (v >> (i * 8)) & 0xff;
@@ -265,13 +341,19 @@ namespace GeometryNodes
 				return this;
 			}
 
-			public Fnv Add(int v) => Add((ulong)(uint)v);
-			public Fnv Add(float v) => Add((ulong)(uint)BitConverter.SingleToInt32Bits(v));
+			public Fnv Add(int v) => Add((uint)v);
+			public Fnv Add(float v) => Add((uint)BitConverter.SingleToInt32Bits(v));
 
 			public Fnv Add(string s)
 			{
-				if (s == null) return Add(0xFFFFFFFFUL);
-				foreach (var c in s) Add((ulong)c);
+				if (s == null)
+				{
+					return Add(0xFFFFFFFFUL);
+				}
+				foreach (var c in s)
+				{
+					Add((ulong)c);
+				}
 				return Add(s.Length);
 			}
 		}

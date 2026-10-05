@@ -52,7 +52,10 @@ namespace GeometryNodes.Editor
 
 		public void AddLine(Vector3[] points, bool closed, Color color, string kind, bool arrows = false)
 		{
-			if (points == null || points.Length < 2) return;
+			if (points == null || points.Length < 2)
+			{
+				return;
+			}
 			if (Lines.Count >= MaxLines) { Capped = true; return; }
 			Lines.Add(new Line { Points = points, Closed = closed, Color = color, Kind = kind, Arrows = arrows });
 		}
@@ -65,7 +68,10 @@ namespace GeometryNodes.Editor
 
 		public void AddFill(Vector3[] polygon, Color color)
 		{
-			if (polygon == null || polygon.Length < 3) return;
+			if (polygon == null || polygon.Length < 3)
+			{
+				return;
+			}
 			if (Fills.Count >= MaxFills) { Capped = true; return; }
 			Fills.Add(new Fill { Polygon = polygon, Color = color });
 		}
@@ -79,8 +85,20 @@ namespace GeometryNodes.Editor
 		public int Count(string kind)
 		{
 			var n = 0;
-			foreach (var l in Lines) if (l.Kind == kind) n++;
-			foreach (var d in Dots) if (d.Kind == kind) n++;
+			foreach (var l in Lines)
+			{
+				if (l.Kind == kind)
+				{
+					n++;
+				}
+			}
+			foreach (var d in Dots)
+			{
+				if (d.Kind == kind)
+				{
+					n++;
+				}
+			}
 			return n;
 		}
 	}

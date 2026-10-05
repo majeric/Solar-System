@@ -8,6 +8,20 @@ using UnityEngine;
 /// artist's materials. The pattern needs the cat's rest pose in the mesh's third UV channel.
 public static class CatCoat
 {
+	private static readonly int BellyId = Shader.PropertyToID("_Belly");
+	private static readonly int CentreId = Shader.PropertyToID("_Centre");
+	private static readonly int ColourAId = Shader.PropertyToID("_ColourA");
+	private static readonly int ColourBId = Shader.PropertyToID("_ColourB");
+	private static readonly int ColourCId = Shader.PropertyToID("_ColourC");
+	private static readonly int ExtentsId = Shader.PropertyToID("_Extents");
+	private static readonly int PatchAmountId = Shader.PropertyToID("_PatchAmount");
+	private static readonly int PatchScaleId = Shader.PropertyToID("_PatchScale");
+	private static readonly int PointsId = Shader.PropertyToID("_Points");
+	private static readonly int SeedId = Shader.PropertyToID("_Seed");
+	private static readonly int StripesId = Shader.PropertyToID("_Stripes");
+	private static readonly int ThirdAmountId = Shader.PropertyToID("_ThirdAmount");
+	private static readonly int WhiteId = Shader.PropertyToID("_White");
+
 	private struct Coat
 	{
 		public string name;
@@ -29,7 +43,6 @@ public static class CatCoat
 		new() { name = "black", a = new Color(0.09f, 0.09f, 0.10f), b = new Color(0.16f, 0.15f, 0.15f), patch = 0.3f, patchScale = 3 },
 	};
 
-	private static readonly Color Nose = new(0.92f, 0.62f, 0.66f);
 	private static readonly Dictionary<Mesh, Mesh> Baked = new();
 	private static Shader _shader;
 
@@ -37,14 +50,17 @@ public static class CatCoat
 
 	public static void Apply(GameObject cat, string id)
 	{
-		if (!_shader) _shader = Shader.Find("Heliopause/Cat Coat");
-		var coat = Coats[Index(id)];
-		foreach (var renderer in cat.GetComponentsInChildren<Renderer>())
+		if (!_shader)
+		{
+			_shader = Shader.Find("Heliopause/Cat Coat");
+		}
+		Coat coat = Coats[Index(id)];
+		foreach (Renderer renderer in cat.GetComponentsInChildren<Renderer>())
 		{
 			Bounds bounds = default;
 			if (renderer is SkinnedMeshRenderer skinned && skinned.sharedMesh)
 			{
-				var rest = RestPose(skinned.sharedMesh);
+				Mesh rest = RestPose(skinned.sharedMesh);
 				if (rest != skinned.sharedMesh)
 				{
 					skinned.sharedMesh = rest;
@@ -52,33 +68,36 @@ public static class CatCoat
 				}
 			}
 
-			var materials = renderer.materials;   // this cat's own copies
-			for (var i = 0; i < materials.Length; i++)
+			Material[] materials = renderer.materials;   // this cat's own copies
+			for (int i = 0; i < materials.Length; i++)
 			{
-				var m = materials[i];
-				var fur = m.name.StartsWith("Material.001") || m.name.StartsWith("Default-Material") ||
-				          m.name.StartsWith("Grey") || m.name.StartsWith("White");
-				if (!fur) continue;
+				Material m = materials[i];
+				bool fur = m.name.StartsWith("Material.001") || m.name.StartsWith("Default-Material") ||
+				           m.name.StartsWith("Grey") || m.name.StartsWith("White");
+				if (!fur)
+				{
+					continue;
+				}
 				if (!_shader || bounds.size == Vector3.zero)
 				{
 					m.color = m.name.StartsWith("Grey") ? coat.b : coat.a;
 					continue;
 				}
 
-				var dappled = new Material(_shader) { name = "Cat Coat (" + coat.name + ")" };
-				dappled.SetColor("_ColourA", coat.a);
-				dappled.SetColor("_ColourB", coat.b);
-				dappled.SetColor("_ColourC", coat.c);
-				dappled.SetColor("_White", White);
-				dappled.SetVector("_Centre", bounds.center);
-				dappled.SetVector("_Extents", bounds.extents);
-				dappled.SetFloat("_PatchAmount", coat.patch);
-				dappled.SetFloat("_ThirdAmount", coat.third);
-				dappled.SetFloat("_Stripes", coat.stripes);
-				dappled.SetFloat("_Belly", coat.belly);
-				dappled.SetFloat("_Points", coat.points);
-				dappled.SetFloat("_PatchScale", coat.patchScale);
-				dappled.SetFloat("_Seed", Mathf.Abs(Stable(id)) % 997 * 0.137f);
+				Material dappled = new Material(_shader) { name = "Cat Coat (" + coat.name + ")" };
+				dappled.SetColor(ColourAId, coat.a);
+				dappled.SetColor(ColourBId, coat.b);
+				dappled.SetColor(ColourCId, coat.c);
+				dappled.SetColor(WhiteId, White);
+				dappled.SetVector(CentreId, bounds.center);
+				dappled.SetVector(ExtentsId, bounds.extents);
+				dappled.SetFloat(PatchAmountId, coat.patch);
+				dappled.SetFloat(ThirdAmountId, coat.third);
+				dappled.SetFloat(StripesId, coat.stripes);
+				dappled.SetFloat(BellyId, coat.belly);
+				dappled.SetFloat(PointsId, coat.points);
+				dappled.SetFloat(PatchScaleId, coat.patchScale);
+				dappled.SetFloat(SeedId, Mathf.Abs(Stable(id)) % 997 * 0.137f);
 				Object.Destroy(m);
 				materials[i] = dappled;
 			}
@@ -91,7 +110,10 @@ public static class CatCoat
 	/// doesn't slide over the body as the cat moves). Made once per mesh; the model must be imported readable
 	private static Mesh RestPose(Mesh mesh)
 	{
-		if (Baked.TryGetValue(mesh, out var baked)) return baked;
+		if (Baked.TryGetValue(mesh, out Mesh baked))
+		{
+			return baked;
+		}
 		if (!mesh.isReadable)
 		{
 			Debug.LogWarning($"Cat coat: the mesh {mesh.name} isn't readable (turn on Read/Write in its import settings); coats will be plain");
@@ -114,8 +136,11 @@ public static class CatCoat
 	{
 		unchecked
 		{
-			var h = 17;
-			foreach (var c in text ?? "") h = h * 31 + c;
+			int h = 17;
+			foreach (char c in text ?? "")
+			{
+				h = h * 31 + c;
+			}
 			return h;
 		}
 	}

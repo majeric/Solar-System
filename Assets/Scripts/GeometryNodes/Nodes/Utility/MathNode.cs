@@ -18,7 +18,7 @@ namespace GeometryNodes
 			Setting("Operation", "Add", Operations);
 			InFloat("A", 0.5f);
 			InFloat("B", 0.5f);
-			InFloat("C", 0);
+			InFloat("C");
 			InBool("Clamp");
 			Out("Value", ValueKind.Float);
 		}
@@ -69,13 +69,19 @@ namespace GeometryNodes
 				default: r = Field.Map(a, b, (x, y) => x + y); break;
 			}
 
-			if (ctx.Bool("Clamp")) r = Field.Map(r, Mathf.Clamp01);
+			if (ctx.Bool("Clamp"))
+			{
+				r = Field.Map(r, Mathf.Clamp01);
+			}
 			ctx.Set("Value", r);
 		}
 
 		private static float SmoothMin(float a, float b, float k)
 		{
-			if (k <= 0) return Mathf.Min(a, b);
+			if (k <= 0)
+			{
+				return Mathf.Min(a, b);
+			}
 			var h = Mathf.Max(k - Mathf.Abs(a - b), 0) / k;
 			return Mathf.Min(a, b) - h * h * k * 0.25f;
 		}

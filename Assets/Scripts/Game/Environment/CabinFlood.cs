@@ -8,6 +8,11 @@ using UnityEngine;
 [RequireComponent(typeof(Camera))]
 public class CabinFlood : MonoBehaviour
 {
+	private static readonly int AmountId = Shader.PropertyToID("amount");
+	private static readonly int FloodColourId = Shader.PropertyToID("floodColour");
+	private static readonly int TintId = Shader.PropertyToID("tint");
+	private static readonly int VisibilityId = Shader.PropertyToID("visibility");
+
 	[Tooltip("Metres of water through which the view fades")]
 	public float waterVisibility = 4;
 	[Tooltip("Metres of a gas giant's gas through which the view fades")]
@@ -25,35 +30,41 @@ public class CabinFlood : MonoBehaviour
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 	private static void Install()
 	{
-		var main = Camera.main;
-		if (main && !main.GetComponent<CabinFlood>() && FindFirstObjectByType<NBodySimulation>()) main.gameObject.AddComponent<CabinFlood>();
+		Camera main = Camera.main;
+		if (main && !main.GetComponent<CabinFlood>() && FindFirstObjectByType<NBodySimulation>())
+		{
+			main.gameObject.AddComponent<CabinFlood>();
+		}
 	}
 
 	private void Start()
 	{
 		_camera = GetComponent<Camera>();
 		_camera.depthTextureMode |= DepthTextureMode.Depth;
-		var shader = Shader.Find("Hidden/CabinFlood");
-		if (shader) _material = new Material(shader) { hideFlags = HideFlags.DontSave };
+		Shader shader = Shader.Find("Hidden/CabinFlood");
+		if (shader)
+		{
+			_material = new Material(shader) { hideFlags = HideFlags.DontSave };
+		}
 	}
 
 	private void OnRenderImage(RenderTexture source, RenderTexture destination)
 	{
-		var cabin = ShipCabin.Instance;
-		var ship = cabin ? cabin.Ship : null;
-		var inCabin = cabin && cabin.Flood > 0.001f && ((ship && ship.IsPiloted) || cabin.ContainsRendered(transform.position));
+		ShipCabin cabin = ShipCabin.Instance;
+		Ship ship = cabin ? cabin.Ship : null;
+		bool inCabin = cabin && cabin.Flood > 0.001f && ((ship && ship.IsPiloted) || cabin.ContainsRendered(transform.position));
 		if (!_material || !inCabin)
 		{
 			Graphics.Blit(source, destination);
 			return;
 		}
 
-		var with = cabin.FloodedWith;
-		Look(with, out var colour, out var visibility, out var tint);
-		_material.SetColor("floodColour", colour);
-		_material.SetFloat("visibility", visibility);
-		_material.SetFloat("amount", cabin.Flood);
-		_material.SetFloat("tint", tint);
+		Surroundings.Conditions with = cabin.FloodedWith;
+		Look(with, out Color colour, out float visibility, out float tint);
+		_material.SetColor(FloodColourId, colour);
+		_material.SetFloat(VisibilityId, visibility);
+		_material.SetFloat(AmountId, cabin.Flood);
+		_material.SetFloat(TintId, tint);
 		Graphics.Blit(source, destination, _material);
 	}
 
@@ -64,8 +75,8 @@ public class CabinFlood : MonoBehaviour
 		if (with.medium == Medium.Plasma)
 		{
 			// The star's own glow, as SunInterior draws it from outside the ship
-			var star = GetComponent<SunInterior>();
-			var dwarf = with.body && with.body.bodyType == CelestialBody.BodyType.Star;
+			SunInterior star = GetComponent<SunInterior>();
+			bool dwarf = with.body && with.body.bodyType == CelestialBody.BodyType.Star;
 			colour = star
 				? (dwarf ? star.dwarfSurfaceColour * star.dwarfBrightness : star.surfaceColour * star.brightness) * 2
 				: new Color(2f, 1.1f, 0.4f);
@@ -74,7 +85,7 @@ public class CabinFlood : MonoBehaviour
 			return;
 		}
 
-		var shading = ShadingOf(with.body);
+		CelestialBodyShading shading = ShadingOf(with.body);
 		if (with.medium == Medium.Envelope)
 		{
 			colour = shading is GasGiantShading gas && gas.gasSettings ? gas.gasSettings.MurkColour * liquidBrightness : new Color(0.3f, 0.25f, 0.2f);
@@ -82,13 +93,13 @@ public class CabinFlood : MonoBehaviour
 		}
 		else
 		{
-			var ocean = shading && !shading.randomize ? shading.oceanSettings : null;
+			OceanSettings ocean = shading && !shading.randomize ? shading.oceanSettings : null;
 			colour = (ocean ? Color.Lerp(ocean.colA, ocean.colB, 0.6f) : defaultWater) * liquidBrightness;
 			visibility = waterVisibility;
 		}
 
 		// Hot enough to glow (lava, the deep liquid of a gas giant): its own light, dull red to orange
-		var glow = Mathf.Clamp01((with.temperature - 900) / 600);
+		float glow = Mathf.Clamp01((with.temperature - 900) / 600);
 		if (glow > 0)
 		{
 			colour = Color.Lerp(colour, new Color(1.6f, 0.5f, 0.1f) * Mathf.Clamp(with.temperature / 1400, 0.5f, 2), glow);
@@ -100,13 +111,19 @@ public class CabinFlood : MonoBehaviour
 
 	private static CelestialBodyShading ShadingOf(CelestialBody body)
 	{
-		if (!body) return null;
-		var generator = body.GetComponentInChildren<CelestialBodyGenerator>();
+		if (!body)
+		{
+			return null;
+		}
+		CelestialBodyGenerator generator = body.GetComponentInChildren<CelestialBodyGenerator>();
 		return generator && generator.body ? generator.body.shading : null;
 	}
 
 	private void OnDestroy()
 	{
-		if (_material) Destroy(_material);
+		if (_material)
+		{
+			Destroy(_material);
+		}
 	}
 }

@@ -36,7 +36,10 @@ namespace FairWeather
 		{
 			var nearMesh = near.GetComponent<MeshFilter>().sharedMesh;
 			var farMesh = far ? far.GetComponent<MeshFilter>().sharedMesh : null;
-			if (far) far.enabled = false;
+			if (far)
+			{
+				far.enabled = false;
+			}
 			Chunks.Add(new Chunk
 			{
 				Index = index,
@@ -54,11 +57,17 @@ namespace FairWeather
 		/// Chooses each chunk's level for a camera (Camera.onPreCull)
 		public void Apply(Camera cam)
 		{
-			if (!cam || !_owner || cam.cameraType is CameraType.Preview or CameraType.Reflection) return;
+			if (!cam || !_owner || cam.cameraType is CameraType.Preview or CameraType.Reflection)
+			{
+				return;
+			}
 			var local = _owner.InverseTransformPoint(cam.transform.position);
 			foreach (var chunk in Chunks)
 			{
-				if (!chunk.Near) continue;
+				if (!chunk.Near)
+				{
+					continue;
+				}
 				if (!Enabled || !chunk.Far)
 				{
 					chunk.IsFar = false;
@@ -66,11 +75,20 @@ namespace FairWeather
 				else
 				{
 					var d = Distance(chunk, local);
-					if (chunk.IsFar ? d < FarDistance - Hysteresis : d > FarDistance) chunk.IsFar = !chunk.IsFar;
+					if (chunk.IsFar ? d < FarDistance - Hysteresis : d > FarDistance)
+					{
+						chunk.IsFar = !chunk.IsFar;
+					}
 				}
 
-				if (chunk.Near.enabled == chunk.IsFar) chunk.Near.enabled = !chunk.IsFar;
-				if (chunk.Far && chunk.Far.enabled != chunk.IsFar) chunk.Far.enabled = chunk.IsFar;
+				if (chunk.Near.enabled == chunk.IsFar)
+				{
+					chunk.Near.enabled = !chunk.IsFar;
+				}
+				if (chunk.Far && chunk.Far.enabled != chunk.IsFar)
+				{
+					chunk.Far.enabled = chunk.IsFar;
+				}
 			}
 		}
 
@@ -88,9 +106,15 @@ namespace FairWeather
 
 		public static int Triangles(Mesh mesh)
 		{
-			if (!mesh) return 0;
+			if (!mesh)
+			{
+				return 0;
+			}
 			long indices = 0;
-			for (var s = 0; s < mesh.subMeshCount; s++) indices += mesh.GetIndexCount(s);
+			for (var s = 0; s < mesh.subMeshCount; s++)
+			{
+				indices += mesh.GetIndexCount(s);
+			}
 			return (int)(indices / 3);
 		}
 	}

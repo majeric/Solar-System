@@ -28,14 +28,20 @@ namespace GeometryNodes
 			{
 				var f = fac.Floats(c);
 				var r = new Color[c.Count];
-				for (var i = 0; i < r.Length; i++) r[i] = Sample(stops, f[i], mode);
+				for (var i = 0; i < r.Length; i++)
+				{
+					r[i] = Sample(stops, f[i], mode);
+				}
 				return r;
 			}));
 			ctx.Set("Alpha", Field.Of(c =>
 			{
 				var f = fac.Floats(c);
 				var r = new float[c.Count];
-				for (var i = 0; i < r.Length; i++) r[i] = Sample(stops, f[i], mode).a;
+				for (var i = 0; i < r.Length; i++)
+				{
+					r[i] = Sample(stops, f[i], mode).a;
+				}
 				return r;
 			}));
 		}
@@ -47,7 +53,10 @@ namespace GeometryNodes
 			foreach (var part in (text ?? "").Split(';'))
 			{
 				var colon = part.IndexOf(':');
-				if (colon < 0) continue;
+				if (colon < 0)
+				{
+					continue;
+				}
 				var at = float.Parse(part.Substring(0, colon).Trim(), CultureInfo.InvariantCulture);
 				var v = part.Substring(colon + 1).Split(',');
 				float N(int k, float d) => k < v.Length ? float.Parse(v[k].Trim(), CultureInfo.InvariantCulture) : d;
@@ -55,20 +64,35 @@ namespace GeometryNodes
 			}
 
 			stops.Sort((a, b) => a.Item1.CompareTo(b.Item1));
-			if (stops.Count == 0) stops.Add((0, Color.black));
+			if (stops.Count == 0)
+			{
+				stops.Add((0, Color.black));
+			}
 			return stops;
 		}
 
 		public static Color Sample(List<(float At, Color Colour)> stops, float f, string mode)
 		{
-			if (f <= stops[0].At) return stops[0].Colour;
+			if (f <= stops[0].At)
+			{
+				return stops[0].Colour;
+			}
 			for (var k = 1; k < stops.Count; k++)
 			{
-				if (f > stops[k].At) continue;
-				if (mode == "Constant") return stops[k - 1].Colour;
+				if (f > stops[k].At)
+				{
+					continue;
+				}
+				if (mode == "Constant")
+				{
+					return stops[k - 1].Colour;
+				}
 				var span = stops[k].At - stops[k - 1].At;
 				var t = span > 0 ? (f - stops[k - 1].At) / span : 1;
-				if (mode == "Ease") t = t * t * (3 - 2 * t);
+				if (mode == "Ease")
+				{
+					t = t * t * (3 - 2 * t);
+				}
 				return Color.Lerp(stops[k - 1].Colour, stops[k].Colour, t);
 			}
 

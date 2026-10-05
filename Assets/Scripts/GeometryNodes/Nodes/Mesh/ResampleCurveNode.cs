@@ -34,7 +34,10 @@ namespace GeometryNodes
 			for (var s = 0; s < curves.SplineCount; s++)
 			{
 				var size = curves.SplineSize[s];
-				if (size == 0) continue;
+				if (size == 0)
+				{
+					continue;
+				}
 				var cyclic = curves.Cyclic[s];
 				var cum = CurveEditOps.Cumulative(curves, s);
 				var total = cum[cum.Length - 1];
@@ -59,7 +62,10 @@ namespace GeometryNodes
 		{
 			var pts = new List<Vector3>();
 			var size = c.SplineSize[s];
-			if (size == 0) return pts;
+			if (size == 0)
+			{
+				return pts;
+			}
 			var cyclic = c.Cyclic[s];
 			var total = c.Length(s);
 			var segCount = cyclic ? size : size - 1;
@@ -84,7 +90,10 @@ namespace GeometryNodes
 					run += len;
 				}
 
-				if (!placed) pts.Add(c.Point(s, size - 1));
+				if (!placed)
+				{
+					pts.Add(c.Point(s, size - 1));
+				}
 			}
 
 			return pts;

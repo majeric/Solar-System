@@ -6,6 +6,19 @@ using UnityEngine;
 [RequireComponent(typeof(SpinHabitat))]
 public class HabitatAtmosphere : MonoBehaviour
 {
+	private static readonly int BlueNoiseId = Shader.PropertyToID("_BlueNoise");
+	private static readonly int AxisId = Shader.PropertyToID("axis");
+	private static readonly int CentreId = Shader.PropertyToID("centre");
+	private static readonly int DirToSunId = Shader.PropertyToID("dirToSun");
+	private static readonly int FadeHeightId = Shader.PropertyToID("fadeHeight");
+	private static readonly int FloorRadiusId = Shader.PropertyToID("floorRadius");
+	private static readonly int HalfWidthId = Shader.PropertyToID("halfWidth");
+	private static readonly int NumStepsId = Shader.PropertyToID("numSteps");
+	private static readonly int RimRadiusId = Shader.PropertyToID("rimRadius");
+	private static readonly int ScatteringId = Shader.PropertyToID("scattering");
+	private static readonly int SunIntensityId = Shader.PropertyToID("sunIntensity");
+	private static readonly int WallThicknessId = Shader.PropertyToID("wallThickness");
+
 	public static readonly List<HabitatAtmosphere> All = new();
 
 	public Shader shader;
@@ -40,7 +53,7 @@ public class HabitatAtmosphere : MonoBehaviour
 	private void Awake()
 	{
 		_habitat = GetComponent<SpinHabitat>();
-		foreach (var body in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+		foreach (CelestialBody body in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
 		{
 			if (body.bodyType == CelestialBody.BodyType.Sun)
 			{
@@ -64,7 +77,7 @@ public class HabitatAtmosphere : MonoBehaviour
 	/// Whether the ring could be in view: the camera's frustum touches its bounds
 	public bool IsVisible(Plane[] frustum)
 	{
-		var r = _habitat.floorRadius;
+		float r = _habitat.floorRadius;
 		return GeometryUtility.TestPlanesAABB(frustum, new Bounds(transform.position, Vector3.one * (2 * r)));
 	}
 
@@ -81,19 +94,19 @@ public class HabitatAtmosphere : MonoBehaviour
 		}
 
 		// The rendered (interpolated) pose, to match the rendered scene
-		_material.SetVector("centre", transform.position);
-		_material.SetVector("axis", transform.up);
-		_material.SetFloat("floorRadius", _habitat.floorRadius);
-		_material.SetFloat("rimRadius", _habitat.floorRadius - _habitat.wallHeight);
-		_material.SetFloat("halfWidth", _habitat.halfWidth);
-		_material.SetFloat("wallThickness", wallThickness);
-		_material.SetFloat("fadeHeight", fadeHeight);
-		_material.SetVector("scattering", Scattering);
-		_material.SetFloat("sunIntensity", sunIntensity);
-		_material.SetInt("numSteps", steps);
-		_material.SetTexture("_BlueNoise", blueNoise);
-		var toSun = _sun ? (_sun.transform.position - transform.position).normalized : Vector3.up;
-		_material.SetVector("dirToSun", toSun);
+		_material.SetVector(CentreId, transform.position);
+		_material.SetVector(AxisId, transform.up);
+		_material.SetFloat(FloorRadiusId, _habitat.floorRadius);
+		_material.SetFloat(RimRadiusId, _habitat.floorRadius - _habitat.wallHeight);
+		_material.SetFloat(HalfWidthId, _habitat.halfWidth);
+		_material.SetFloat(WallThicknessId, wallThickness);
+		_material.SetFloat(FadeHeightId, fadeHeight);
+		_material.SetVector(ScatteringId, Scattering);
+		_material.SetFloat(SunIntensityId, sunIntensity);
+		_material.SetInt(NumStepsId, steps);
+		_material.SetTexture(BlueNoiseId, blueNoise);
+		Vector3 toSun = _sun ? (_sun.transform.position - transform.position).normalized : Vector3.up;
+		_material.SetVector(DirToSunId, toSun);
 		return _material;
 	}
 

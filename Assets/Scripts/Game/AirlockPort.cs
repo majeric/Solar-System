@@ -24,6 +24,8 @@ using UnityEngine;
 /// adds with AddInteriorBox/AddInteriorCylinder, read as station air (see Surroundings.Outside).
 public class AirlockPort : MonoBehaviour, IPressurisedVolume
 {
+	private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
+
 	public enum State { Idle, Capturing, Latched, Retracting }
 
 	// ---- the collar's shape, in the port's own space: origin at the centre of the wall's opening, z out, y up
@@ -140,9 +142,12 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 	/// The port a ship is docked at (latched), if any
 	public static AirlockPort DockedAt(Ship ship)
 	{
-		foreach (var port in All)
+		foreach (AirlockPort port in All)
 		{
-			if (port && port._ship == ship && port._state == State.Latched) return port;
+			if (port && port._ship == ship && port._state == State.Latched)
+			{
+				return port;
+			}
 		}
 
 		return null;
@@ -151,9 +156,12 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 	/// The port that has hold of a ship (drawing it in or latched), if any
 	public static AirlockPort Holding(Ship ship)
 	{
-		foreach (var port in All)
+		foreach (AirlockPort port in All)
 		{
-			if (port && port._ship == ship && (port._state == State.Capturing || port._state == State.Latched)) return port;
+			if (port && port._ship == ship && (port._state == State.Capturing || port._state == State.Latched))
+			{
+				return port;
+			}
 		}
 
 		return null;
@@ -164,10 +172,16 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 	{
 		AirlockPort best = null;
 		reading = default;
-		foreach (var port in All)
+		foreach (AirlockPort port in All)
 		{
-			if (!port || !port.isActiveAndEnabled || !port.Measure(ship, out var r) || !r.facing || r.distance > port.range) continue;
-			if (best && r.distance >= reading.distance) continue;
+			if (!port || !port.isActiveAndEnabled || !port.Measure(ship, out Readout r) || !r.facing || r.distance > port.range)
+			{
+				continue;
+			}
+			if (best && r.distance >= reading.distance)
+			{
+				continue;
+			}
 			best = port;
 			reading = r;
 		}
@@ -194,8 +208,14 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 
 	private void OnEnable()
 	{
-		if (!All.Contains(this)) All.Add(this);
-		if (_frame != null) PressurisedVolumes.Add(this);
+		if (!All.Contains(this))
+		{
+			All.Add(this);
+		}
+		if (_frame != null)
+		{
+			PressurisedVolumes.Add(this);
+		}
 	}
 
 	private void OnDisable()
@@ -222,8 +242,11 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 	{
 		position = Vector3.zero;
 		rotation = Quaternion.identity;
-		if (_frame == null || !ship || !ship.TryGetDoorLocal(out var door)) return false;
-		IdealPose(gap, door, out var local, out var localRot);
+		if (_frame == null || !ship || !ship.TryGetDoorLocal(out Vector3 door))
+		{
+			return false;
+		}
+		IdealPose(gap, door, out Vector3 local, out Quaternion localRot);
 		position = _frame.ToWorld(local);
 		rotation = _frame.PhysicsRotation * localRot;
 		return true;
@@ -234,7 +257,7 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 	private void IdealPose(float gap, Vector3 doorLocal, out Vector3 localPos, out Quaternion localRot)
 	{
 		localRot = _localRot;
-		var door = _localPos + _localRot * new Vector3(0, 0, RetractedEnd + gap + latchOffset);
+		Vector3 door = _localPos + _localRot * new Vector3(0, 0, RetractedEnd + gap + latchOffset);
 		localPos = door - localRot * doorLocal;
 	}
 
@@ -242,17 +265,20 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 	public bool Measure(Ship ship, out Readout r)
 	{
 		r = default;
-		if (_frame == null || !ship || !ship.Rigidbody || !ship.TryGetDoorLocal(out var doorLocal)) return false;
-		var rb = ship.Rigidbody;
-		var portPos = Position;
-		var portRot = Rotation;
-		var out_ = portRot * Vector3.forward;
-		var up = portRot * Vector3.up;
-		var door = rb.position + rb.rotation * doorLocal;
-		var local = Quaternion.Inverse(portRot) * (door - portPos);
-		var shipForward = rb.rotation * Vector3.forward;
-		var shipUp = rb.rotation * Vector3.up;
-		var relative = Quaternion.Inverse(portRot) * (ship.VelocityAt(door) - _frame.VelocityAt(door));
+		if (_frame == null || !ship || !ship.Rigidbody || !ship.TryGetDoorLocal(out Vector3 doorLocal))
+		{
+			return false;
+		}
+		Rigidbody rb = ship.Rigidbody;
+		Vector3 portPos = Position;
+		Quaternion portRot = Rotation;
+		Vector3 out_ = portRot * Vector3.forward;
+		Vector3 up = portRot * Vector3.up;
+		Vector3 door = rb.position + rb.rotation * doorLocal;
+		Vector3 local = Quaternion.Inverse(portRot) * (door - portPos);
+		Vector3 shipForward = rb.rotation * Vector3.forward;
+		Vector3 shipUp = rb.rotation * Vector3.up;
+		Vector3 relative = Quaternion.Inverse(portRot) * (ship.VelocityAt(door) - _frame.VelocityAt(door));
 
 		r.valid = true;
 		r.distance = local.magnitude;
@@ -280,20 +306,29 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 
 	private void FixedUpdate()
 	{
-		if (_frame == null) return;
-		var dt = Time.fixedDeltaTime;
+		if (_frame == null)
+		{
+			return;
+		}
+		float dt = Time.fixedDeltaTime;
 		switch (_state)
 		{
 			case State.Idle:
 			{
-				var ship = ShipDocking.Instance ? ShipDocking.Instance.Ship : null;
+				Ship ship = ShipDocking.Instance ? ShipDocking.Instance.Ship : null;
 				_shipLiningUp = ship && ShipDocking.Instance.Armed == this;
-				var r = default(Readout);
-				var measured = _shipLiningUp && Measure(ship, out r);
+				Readout r = default(Readout);
+				bool measured = _shipLiningUp && Measure(ship, out r);
 				// Just let go: wait for the ship to leave the window, or the pilot to come back to the docking view
-				if (!_armed && (!_shipLiningUp || !measured || r.gap > reach || r.offset.magnitude > lateralTolerance)) _armed = true;
+				if (!_armed && (!_shipLiningUp || !measured || r.gap > reach || r.offset.magnitude > lateralTolerance))
+				{
+					_armed = true;
+				}
 				// Only a ship coasting in is taken: thrust would pull the ship straight out of the hold
-				if (_armed && measured && !ship.HasThrustInput && Aligned(r)) Capture(ship, r);
+				if (_armed && measured && !ship.HasThrustInput && Aligned(r))
+				{
+					Capture(ship, r);
+				}
 				break;
 			}
 
@@ -307,7 +342,7 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 				// The hold and the collar move together, eased in and out (SmoothStep), so the ship starts and stops
 				// gently: the astronaut inside feels a slow shove, nothing more
 				_t += dt;
-				var f = Mathf.SmoothStep(0, 1, Mathf.Clamp01(_t / Mathf.Max(0.01f, _pullTime)));
+				float f = Mathf.SmoothStep(0, 1, Mathf.Clamp01(_t / Mathf.Max(0.01f, _pullTime)));
 				_extension = _target * f;
 				_ship.SetAnchorPose(Vector3.Lerp(_fromPos, _toPos, f), Quaternion.Slerp(_fromRot, _toRot, f));
 				if (_t >= _pullTime)
@@ -320,15 +355,24 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 
 				break;
 			case State.Latched:
-				if (!StillHeld()) Retract();
+				if (!StillHeld())
+				{
+					Retract();
+				}
 				break;
 			case State.Retracting:
 				_extension = Mathf.MoveTowards(_extension, 0, dt * MaxExtension / Mathf.Max(0.01f, retractTime));
-				if (_extension <= 0) _state = State.Idle;
+				if (_extension <= 0)
+				{
+					_state = State.Idle;
+				}
 				break;
 		}
 
-		if (_section) _section.localPosition = new Vector3(0, 0, _extension);
+		if (_section)
+		{
+			_section.localPosition = new Vector3(0, 0, _extension);
+		}
 		ShowState();
 	}
 
@@ -340,8 +384,11 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 	/// where it was captured to square on the port
 	private void Capture(Ship ship, Readout r)
 	{
-		if (!ship.TryGetDoorLocal(out var door)) return;
-		var rb = ship.Rigidbody;
+		if (!ship.TryGetDoorLocal(out Vector3 door))
+		{
+			return;
+		}
+		Rigidbody rb = ship.Rigidbody;
 		ship.Anchor(_frame);
 		_ship = ship;
 		_fromPos = _frame.ToLocal(rb.position);
@@ -358,12 +405,21 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 	/// port. Not taken again until it has been clear of the capture window
 	public void Undock()
 	{
-		if (_state != State.Capturing && _state != State.Latched) return;
-		var ship = _ship;
+		if (_state != State.Capturing && _state != State.Latched)
+		{
+			return;
+		}
+		Ship ship = _ship;
 		Retract();
-		if (!ship) return;
+		if (!ship)
+		{
+			return;
+		}
 		ship.Release();
-		if (ship.Rigidbody && !ship.Rigidbody.isKinematic) ship.Rigidbody.linearVelocity += Rotation * Vector3.forward * releasePush;
+		if (ship.Rigidbody && !ship.Rigidbody.isKinematic)
+		{
+			ship.Rigidbody.linearVelocity += Rotation * Vector3.forward * releasePush;
+		}
 		_armed = false;
 	}
 
@@ -376,37 +432,61 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 	/// The lamp's colour and light, and the end cap (shut unless the collar has hold of a ship)
 	private void ShowState()
 	{
-		var colour = _state == State.Latched ? dockedColour : _state == State.Idle && (!_shipLiningUp || !_armed) ? idleColour : busyColour;
-		if (_cap) _cap.SetActive(_state != State.Latched);
-		if (colour == _shownColour) return;
+		Color colour = _state == State.Latched ? dockedColour : _state == State.Idle && (!_shipLiningUp || !_armed) ? idleColour : busyColour;
+		if (_cap)
+		{
+			_cap.SetActive(_state != State.Latched);
+		}
+		if (colour == _shownColour)
+		{
+			return;
+		}
 		_shownColour = colour;
-		if (_lamp) _lamp.SetColor("_EmissionColor", colour * 2.5f);
-		if (_light) _light.color = colour;
+		if (_lamp)
+		{
+			_lamp.SetColor(EmissionColorId, colour * 2.5f);
+		}
+		if (_light)
+		{
+			_light.color = colour;
+		}
 	}
 
 	// ---- the pressurised volume
 
 	public bool Contains(Vector3 point)
 	{
-		if (_frame == null) return false;
-		var local = _frame.ToLocal(point);
+		if (_frame == null)
+		{
+			return false;
+		}
+		Vector3 local = _frame.ToLocal(point);
 
 		// The collar: from just inside the wall to its end, and on to the ship's door when it has hold of one
-		var p = Quaternion.Inverse(_localRot) * (local - _localPos);
-		var end = RetractedEnd + _extension + (_state == State.Latched ? latchOffset + 0.3f : 0);
-		if (p.z > -0.3f && p.z < end && p.x * p.x + p.y * p.y < CollarRadius * CollarRadius) return true;
-
-		foreach (var (centre, rotation, half) in _boxes)
+		Vector3 p = Quaternion.Inverse(_localRot) * (local - _localPos);
+		float end = RetractedEnd + _extension + (_state == State.Latched ? latchOffset + 0.3f : 0);
+		if (p.z > -0.3f && p.z < end && p.x * p.x + p.y * p.y < CollarRadius * CollarRadius)
 		{
-			var q = Quaternion.Inverse(rotation) * (local - centre);
-			if (Mathf.Abs(q.x) < half.x && Mathf.Abs(q.y) < half.y && Mathf.Abs(q.z) < half.z) return true;
+			return true;
 		}
 
-		foreach (var (foot, up, radius, height) in _cylinders)
+		foreach ((Vector3 centre, Quaternion rotation, Vector3 half) in _boxes)
 		{
-			var d = local - foot;
-			var h = Vector3.Dot(d, up);
-			if (h > 0 && h < height && (d - up * h).sqrMagnitude < radius * radius) return true;
+			Vector3 q = Quaternion.Inverse(rotation) * (local - centre);
+			if (Mathf.Abs(q.x) < half.x && Mathf.Abs(q.y) < half.y && Mathf.Abs(q.z) < half.z)
+			{
+				return true;
+			}
+		}
+
+		foreach ((Vector3 foot, Vector3 up, float radius, float height) in _cylinders)
+		{
+			Vector3 d = local - foot;
+			float h = Vector3.Dot(d, up);
+			if (h > 0 && h < height && (d - up * h).sqrMagnitude < radius * radius)
+			{
+				return true;
+			}
 		}
 
 		return false;
@@ -419,16 +499,16 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 
 	private void Build(Material white, Material glass, Material dark)
 	{
-		var shader = Shader.Find("Standard");
+		Shader shader = Shader.Find("Standard");
 		_lamp = new Material(shader) { color = new Color(0.9f, 0.9f, 0.9f) };
 		_lamp.EnableKeyword("_EMISSION");
 		_lamp.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
 
 		const int sides = 20;
-		var right = Vector3.right;
+		Vector3 right = Vector3.right;
 
 		// The fixed flange round the wall's opening
-		var flange = new SpaceElevator.Kit();
+		SpaceElevator.Kit flange = new SpaceElevator.Kit();
 		flange.Ring(new Vector3(0, 0, 0.15f), right, Vector3.up, OpeningRadius, 1.95f, sides, Vector3.forward);
 		flange.Frustum(Vector3.zero, new Vector3(0, 0, 0.15f), 1.95f, 1.95f, sides, right, false);
 		Tube(flange, new Vector3(0, 0, -0.15f), new Vector3(0, 0, 0.15f), OpeningRadius, sides, true);
@@ -438,10 +518,10 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 		_section = new GameObject("Collar").transform;
 		_section.gameObject.layer = gameObject.layer;
 		_section.SetParent(transform, false);
-		var back = RetractedEnd - SectionLength;
-		var frame = new SpaceElevator.Kit();
-		var panes = new SpaceElevator.Kit();
-		var floor = new SpaceElevator.Kit();
+		float back = RetractedEnd - SectionLength;
+		SpaceElevator.Kit frame = new SpaceElevator.Kit();
+		SpaceElevator.Kit panes = new SpaceElevator.Kit();
+		SpaceElevator.Kit floor = new SpaceElevator.Kit();
 		// Outside: white bands at each end, blue glass between; inside: white
 		frame.Frustum(new Vector3(0, 0, back), new Vector3(0, 0, back + 0.4f), CollarOuter, CollarOuter, sides, right, false);
 		frame.Frustum(new Vector3(0, 0, RetractedEnd - 0.4f), new Vector3(0, 0, RetractedEnd), CollarOuter, CollarOuter, sides, right, false);
@@ -451,22 +531,25 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 		// The latch: a ring on the end, and a shroud reaching forward round the ship's iris ring (open at the bottom,
 		// where the ship's plank rails come down)
 		frame.Ring(new Vector3(0, 0, RetractedEnd), right, Vector3.up, CollarRadius, ShroudRadius + 0.06f, sides, Vector3.forward);
-		for (var k = 0; k < sides; k++)
+		for (int k = 0; k < sides; k++)
 		{
-			var a0 = 360f * k / sides;
-			var a1 = 360f * (k + 1) / sides;
-			if (a1 > 238 && a0 < 302) continue;
-			var d0 = new Vector3(Mathf.Cos(a0 * Mathf.Deg2Rad), Mathf.Sin(a0 * Mathf.Deg2Rad), 0);
-			var d1 = new Vector3(Mathf.Cos(a1 * Mathf.Deg2Rad), Mathf.Sin(a1 * Mathf.Deg2Rad), 0);
-			var z0 = new Vector3(0, 0, RetractedEnd);
-			var z1 = new Vector3(0, 0, RetractedEnd + ShroudLength);
+			float a0 = 360f * k / sides;
+			float a1 = 360f * (k + 1) / sides;
+			if (a1 > 238 && a0 < 302)
+			{
+				continue;
+			}
+			Vector3 d0 = new Vector3(Mathf.Cos(a0 * Mathf.Deg2Rad), Mathf.Sin(a0 * Mathf.Deg2Rad), 0);
+			Vector3 d1 = new Vector3(Mathf.Cos(a1 * Mathf.Deg2Rad), Mathf.Sin(a1 * Mathf.Deg2Rad), 0);
+			Vector3 z0 = new Vector3(0, 0, RetractedEnd);
+			Vector3 z1 = new Vector3(0, 0, RetractedEnd + ShroudLength);
 			frame.Quad(z0 + d0 * (ShroudRadius + 0.06f), z1 + d0 * (ShroudRadius + 0.06f), z1 + d1 * (ShroudRadius + 0.06f), z0 + d1 * (ShroudRadius + 0.06f), d0 + d1);
 			frame.Quad(z0 + d0 * ShroudRadius, z1 + d0 * ShroudRadius, z1 + d1 * ShroudRadius, z0 + d1 * ShroudRadius, -(d0 + d1));
 			frame.Quad(z1 + d0 * ShroudRadius, z1 + d0 * (ShroudRadius + 0.06f), z1 + d1 * (ShroudRadius + 0.06f), z1 + d1 * ShroudRadius, Vector3.forward);
 		}
 
 		// The floor, and its tongue reaching over to the ship's porch
-		var floorTop = -FloorBelowAxis;
+		float floorTop = -FloorBelowAxis;
 		floor.Box(new Vector3(0, floorTop - 0.05f, (back + RetractedEnd) / 2), right * 1.05f, Vector3.up * 0.05f, Vector3.forward * (SectionLength / 2));
 		floor.Box(new Vector3(0, floorTop - 0.03f, RetractedEnd + TongueLength / 2), right * 0.6f, Vector3.up * 0.03f, Vector3.forward * (TongueLength / 2));
 		Part("Frame", frame, white, _section);
@@ -474,16 +557,16 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 		Part("Floor", floor, dark, _section);
 
 		// The lamps: four on the latch ring's face, where the docking camera sees them
-		var lamps = new SpaceElevator.Kit();
-		foreach (var a in new[] { 45f, 135f, 225f, 315f })
+		SpaceElevator.Kit lamps = new SpaceElevator.Kit();
+		foreach (float a in new[] { 45f, 135f, 225f, 315f })
 		{
-			var d = new Vector3(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad), 0);
-			var c = new Vector3(0, 0, RetractedEnd + 0.03f) + d * ((CollarOuter + ShroudRadius) / 2);
+			Vector3 d = new Vector3(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad), 0);
+			Vector3 c = new Vector3(0, 0, RetractedEnd + 0.03f) + d * ((CollarOuter + ShroudRadius) / 2);
 			lamps.Box(c, d * 0.1f, Vector3.Cross(Vector3.forward, d) * 0.1f, Vector3.forward * 0.03f);
 		}
 
 		Part("Lamps", lamps, _lamp, _section);
-		var lightGo = new GameObject("Lamp Light") { layer = gameObject.layer };
+		GameObject lightGo = new GameObject("Lamp Light") { layer = gameObject.layer };
 		lightGo.transform.SetParent(_section, false);
 		lightGo.transform.localPosition = new Vector3(0, ShroudRadius + 0.2f, RetractedEnd + 0.4f);
 		_light = lightGo.AddComponent<Light>();
@@ -493,45 +576,48 @@ public class AirlockPort : MonoBehaviour, IPressurisedVolume
 		_light.shadows = LightShadows.None;
 
 		// The end cap: shut unless the collar has hold of a ship
-		var cap = new SpaceElevator.Kit();
+		SpaceElevator.Kit cap = new SpaceElevator.Kit();
 		cap.Ring(new Vector3(0, 0, RetractedEnd - 0.02f), right, Vector3.up, 0, CollarRadius, sides, Vector3.forward);
 		cap.Ring(new Vector3(0, 0, RetractedEnd - 0.06f), right, Vector3.up, 0, CollarRadius, sides, Vector3.back);
 		_cap = Part("Cap", cap, white, _section);
-		var capBox = _cap.AddComponent<BoxCollider>();
+		BoxCollider capBox = _cap.AddComponent<BoxCollider>();
 		capBox.center = new Vector3(0, 0, RetractedEnd - 0.04f);
 		capBox.size = new Vector3(CollarRadius * 2, CollarRadius * 2, 0.06f);
 
 		// Colliders: the floor and its tongue, the walls and the ceiling (boxes, so they move with the section)
 		void Box(Vector3 centre, Vector3 size)
 		{
-			var box = _section.gameObject.AddComponent<BoxCollider>();
+			BoxCollider box = _section.gameObject.AddComponent<BoxCollider>();
 			box.center = centre;
 			box.size = size;
 		}
 
-		var mid = (back + RetractedEnd) / 2;
+		float mid = (back + RetractedEnd) / 2;
 		Box(new Vector3(0, floorTop - 0.1f, mid), new Vector3(2.5f, 0.2f, SectionLength));
 		Box(new Vector3(0, floorTop - 0.05f, RetractedEnd + TongueLength / 2), new Vector3(1.2f, 0.1f, TongueLength));
 		Box(new Vector3(0, 1.35f, mid), new Vector3(2.5f, 0.1f, SectionLength));
-		foreach (var s in new[] { 1f, -1f }) Box(new Vector3(s * 1.3f, 0.15f, mid), new Vector3(0.1f, 2.5f, SectionLength));
+		foreach (float s in new[] { 1f, -1f })
+		{
+			Box(new Vector3(s * 1.3f, 0.15f, mid), new Vector3(0.1f, 2.5f, SectionLength));
+		}
 	}
 
 	/// A faceted tube's faces seen from inside (inward) or out
 	private static void Tube(SpaceElevator.Kit kit, Vector3 a, Vector3 b, float r, int sides, bool inward)
 	{
-		for (var k = 0; k < sides; k++)
+		for (int k = 0; k < sides; k++)
 		{
-			var t0 = 2 * Mathf.PI * k / sides;
-			var t1 = 2 * Mathf.PI * (k + 1) / sides;
-			var d0 = new Vector3(Mathf.Cos(t0), Mathf.Sin(t0), 0);
-			var d1 = new Vector3(Mathf.Cos(t1), Mathf.Sin(t1), 0);
+			float t0 = 2 * Mathf.PI * k / sides;
+			float t1 = 2 * Mathf.PI * (k + 1) / sides;
+			Vector3 d0 = new Vector3(Mathf.Cos(t0), Mathf.Sin(t0), 0);
+			Vector3 d1 = new Vector3(Mathf.Cos(t1), Mathf.Sin(t1), 0);
 			kit.Quad(a + d0 * r, b + d0 * r, b + d1 * r, a + d1 * r, inward ? -(d0 + d1) : d0 + d1);
 		}
 	}
 
 	private GameObject Part(string name, SpaceElevator.Kit kit, Material material, Transform parent)
 	{
-		var go = new GameObject(name) { layer = gameObject.layer };
+		GameObject go = new GameObject(name) { layer = gameObject.layer };
 		go.transform.SetParent(parent, false);
 		go.AddComponent<MeshFilter>().sharedMesh = kit.Mesh(name);
 		go.AddComponent<MeshRenderer>().sharedMaterial = material;

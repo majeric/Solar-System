@@ -34,8 +34,14 @@ namespace GeometryNodes
 			var groups = new SortedDictionary<int, List<int>>();
 			for (var i = 0; i < count; i++)
 			{
-				if (!sel[i]) continue;
-				if (!groups.TryGetValue(ids[i], out var list)) groups[ids[i]] = list = new List<int>();
+				if (!sel[i])
+				{
+					continue;
+				}
+				if (!groups.TryGetValue(ids[i], out var list))
+				{
+					groups[ids[i]] = list = new List<int>();
+				}
 				list.Add(i);
 			}
 
@@ -47,13 +53,19 @@ namespace GeometryNodes
 				if (faces)
 				{
 					var keep = new bool[count];
-					foreach (var f in kv.Value) keep[f] = true;
+					foreach (var f in kv.Value)
+					{
+						keep[f] = true;
+					}
 					piece.Mesh = g.Mesh.KeepFaces(keep);
 				}
 				else
 				{
 					piece.Points = new PointCloud();
-					foreach (var p in kv.Value) piece.Points.Add(g.Points.Positions[p]);
+					foreach (var p in kv.Value)
+					{
+						piece.Points.Add(g.Points.Positions[p]);
+					}
 					piece.Points.Attrs.CopyFrom(g.Points.Attrs, kv.Value);
 				}
 
@@ -61,8 +73,14 @@ namespace GeometryNodes
 				{
 					var positions = MeshOps.PointList(piece);
 					var mean = Vector3.zero;
-					foreach (var p in positions) mean += p;
-					if (positions.Count > 0) piece.Transform(Matrix4x4.Translate(-mean / positions.Count));
+					foreach (var p in positions)
+					{
+						mean += p;
+					}
+					if (positions.Count > 0)
+					{
+						piece.Transform(Matrix4x4.Translate(-mean / positions.Count));
+					}
 				}
 
 				result.Add(result.AddRef(new InstanceRef { Geometry = piece, Name = "Piece " + kv.Key }), Matrix4x4.identity);

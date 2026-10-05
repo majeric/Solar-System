@@ -36,7 +36,10 @@ namespace GeometryNodes
 					if (mode == "Evaluated")
 					{
 						var pts = new List<Vector3>();
-						for (var i = 0; i < g.Curves.SplineSize[s]; i++) pts.Add(g.Curves.Point(s, i));
+						for (var i = 0; i < g.Curves.SplineSize[s]; i++)
+						{
+							pts.Add(g.Curves.Point(s, i));
+						}
 						resampled.AddSpline(pts, g.Curves.Cyclic[s]);
 					}
 					else

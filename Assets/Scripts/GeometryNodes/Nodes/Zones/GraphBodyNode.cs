@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using UnityEngine;
 
 namespace GeometryNodes
 {
@@ -15,10 +14,16 @@ namespace GeometryNodes
 		{
 			// The body's own inputs, or the interface declared by the graph input its Graph is linked from
 			var graph = NodeGroupNode.Interface(Data);
-			if (graph == null) return;
+			if (graph == null)
+			{
+				return;
+			}
 			foreach (var p in graph.inputs)
 			{
-				if (Array.IndexOf(Reserved, p.name) >= 0 || Input(p.name) != null) continue;
+				if (Array.IndexOf(Reserved, p.name) >= 0 || Input(p.name) != null)
+				{
+					continue;
+				}
 				In(p.name, p.kind, p.kind == ValueKind.Geometry ? null : p.defaultValue.Value);
 			}
 		}
@@ -29,9 +34,15 @@ namespace GeometryNodes
 			var parameters = new Dictionary<string, object>();
 			foreach (var p in graph.inputs)
 			{
-				if (Array.IndexOf(Reserved, p.name) >= 0) continue;
+				if (Array.IndexOf(Reserved, p.name) >= 0)
+				{
+					continue;
+				}
 				var v = ctx.Raw(p.name);
-				if (v != null) parameters[p.name] = v;
+				if (v != null)
+				{
+					parameters[p.name] = v;
+				}
 			}
 
 			return parameters;
@@ -41,7 +52,10 @@ namespace GeometryNodes
 		protected static Geometry RunBody(NodeContext ctx, GeometryGraph graph, Dictionary<string, object> parameters, string run)
 		{
 			var result = NodeGroupNode.RunNested(ctx, graph, parameters, run);
-			if (!result.Ok) throw new Exception($"{run} in \"{graph.Name}\": {string.Join("; ", result.Errors)}");
+			if (!result.Ok)
+			{
+				throw new Exception($"{run} in \"{graph.Name}\": {string.Join("; ", result.Errors)}");
+			}
 			return result.Geometry;
 		}
 	}

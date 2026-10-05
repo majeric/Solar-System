@@ -45,7 +45,10 @@ namespace GeometryNodes.Editor
 				for (var k = 0; k < 3; k++)
 				{
 					var centre = Vector3.zero;
-					for (var f = 0; f < 6; f++) centre += m.FaceCentre(k * 6 + f) / 6f;
+					for (var f = 0; f < 6; f++)
+					{
+						centre += m.FaceCentre(k * 6 + f) / 6f;
+					}
 					Assert.AreEqual(-2f + 2f * k, centre.x, 1e-4f);
 					Assert.AreEqual(0f, centre.y, 1e-4f);
 					Assert.AreEqual(0f, centre.z, 1e-4f);
@@ -79,7 +82,10 @@ namespace GeometryNodes.Editor
 				Assert.AreEqual(3, m.FaceCount);
 				Assert.AreEqual(12, m.PointCount, "each region is its own face");
 				CollectionAssert.AreEqual(new[] { 0, 10, 20 }, m.FaceAttrs.Get("region").Ints(), "the face keeps its attributes");
-				foreach (var a in m.FaceAttrs.Get("area").Floats()) Assert.AreEqual(4f, a, 1e-4f);
+				foreach (var a in m.FaceAttrs.Get("area").Floats())
+				{
+					Assert.AreEqual(4f, a, 1e-4f);
+				}
 				var seeds = m.FaceAttrs.Get("seed").Ints();
 				Assert.AreEqual(ForEachRegionNode.Seed(10), seeds[1]);
 				Assert.AreNotEqual(seeds[0], seeds[1]);
@@ -244,7 +250,10 @@ namespace GeometryNodes.Editor
 					var d = r.Geometry.Instances;
 					Assert.AreEqual(200, d.Count);
 					var counts = new Dictionary<Mesh, int> { [a] = 0, [c] = 0 };
-					for (var i = 0; i < d.Count; i++) counts[d.Refs[d.RefIndex[i]].Mesh]++;
+					for (var i = 0; i < d.Count; i++)
+					{
+						counts[d.Refs[d.RefIndex[i]].Mesh]++;
+					}
 					return counts;
 				}
 
@@ -266,7 +275,10 @@ namespace GeometryNodes.Editor
 			}
 			finally
 			{
-				foreach (var g in graphs) Object.DestroyImmediate(g);
+				foreach (var g in graphs)
+				{
+					Object.DestroyImmediate(g);
+				}
 				Object.DestroyImmediate(a);
 				Object.DestroyImmediate(c);
 			}
@@ -309,7 +321,10 @@ namespace GeometryNodes.Editor
 			var r = Run(b => LampPosts(b, false));
 			var lights = r.Geometry.AllLights();
 			Assert.AreEqual(3, lights.Count, "one light per lamp-post instance");
-			for (var i = 0; i < 3; i++) Assert.Less(Vector3.Distance(new Vector3(5 * i, 3, 0), lights[i].Position), 1e-4f);
+			for (var i = 0; i < 3; i++)
+			{
+				Assert.Less(Vector3.Distance(new Vector3(5 * i, 3, 0), lights[i].Position), 1e-4f);
+			}
 
 			var output = GeometryOutput.From(r);
 			Assert.AreEqual(3, output.Lights.Count);
@@ -375,7 +390,10 @@ namespace GeometryNodes.Editor
 			{
 				foreach (var n in b.Graph.nodes)
 				{
-					if (n.GetDefault("Graph")?.obj is GeometryGraph inner) Object.DestroyImmediate(inner);
+					if (n.GetDefault("Graph")?.obj is GeometryGraph inner)
+					{
+						Object.DestroyImmediate(inner);
+					}
 				}
 
 				Object.DestroyImmediate(b.Graph);

@@ -1,6 +1,4 @@
-using UnityEngine;
 using GeometryNodes;
-using static GeometryNodes.ExampleGraphs;
 
 namespace Heliopause.GeometryNodes
 {
@@ -10,10 +8,10 @@ namespace Heliopause.GeometryNodes
 		/// between, 2.5 m wide between concrete stringers
 		public static void Stairs(GraphBuilder b)
 		{
-			var skywalkLine = b.Node("Curve/Curve From Points").Set("Points", "-22,0,0; 0,0,0").Label("Skywalk");
-			var skywalk = b.Node("Town/Way").Setting("Mode", "Raised").Set("Width", 4f).Set("Height", 6f).From(skywalkLine, "Curve", "Curve");
-			var flight = b.Node("Curve/Curve From Points").Set("Points", "0,6,0; 5.5,3,0; 8,3,0; 13.5,0,0").Label("Flight, landing, flight");
-			var stairs = b.Node("Town/Stairs").From(flight, "Curve", "Curve");
+			GraphBuilder.NodeRef skywalkLine = b.Node("Curve/Curve From Points").Set("Points", "-22,0,0; 0,0,0").Label("Skywalk");
+			GraphBuilder.NodeRef skywalk = b.Node("Town/Way").Setting("Mode", "Raised").Set("Width", 4f).Set("Height", 6f).From(skywalkLine, "Curve", "Curve");
+			GraphBuilder.NodeRef flight = b.Node("Curve/Curve From Points").Set("Points", "0,6,0; 5.5,3,0; 8,3,0; 13.5,0,0").Label("Flight, landing, flight");
+			GraphBuilder.NodeRef stairs = b.Node("Town/Stairs").From(flight, "Curve", "Curve");
 			b.Output(b.Node("Geometry/Join Geometry").From(skywalk, "Mesh", "Geometry 1").From(stairs, "Mesh", "Geometry 2"));
 		}
 	}

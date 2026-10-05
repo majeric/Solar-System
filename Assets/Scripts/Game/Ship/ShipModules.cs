@@ -51,17 +51,29 @@ public class ShipModules : MonoBehaviour
 	/// origin as Ship insists)
 	public void Unlock(string id)
 	{
-		var module = modules.FirstOrDefault(m => m.id == id);
-		if (module == null || !_unlocked.Add(id)) return;
-		var hardpoint = Hardpoint(module.hardpoint);
-		if (!hardpoint || !module.prefab) return;
-		if (_fitted.TryGetValue(module.hardpoint, out var old) && old) Destroy(old);
-		var fitted = Instantiate(module.prefab, hardpoint);
+		Module module = modules.FirstOrDefault(m => m.id == id);
+		if (module == null || !_unlocked.Add(id))
+		{
+			return;
+		}
+		Transform hardpoint = Hardpoint(module.hardpoint);
+		if (!hardpoint || !module.prefab)
+		{
+			return;
+		}
+		if (_fitted.TryGetValue(module.hardpoint, out GameObject old) && old)
+		{
+			Destroy(old);
+		}
+		GameObject fitted = Instantiate(module.prefab, hardpoint);
 		fitted.transform.localPosition = Vector3.zero;
 		fitted.transform.localRotation = Quaternion.identity;
-		foreach (var t in fitted.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = gameObject.layer;
+		foreach (Transform t in fitted.GetComponentsInChildren<Transform>(true))
+		{
+			t.gameObject.layer = gameObject.layer;
+		}
 		_fitted[module.hardpoint] = fitted;
-		var rb = GetComponent<Rigidbody>();
+		Rigidbody rb = GetComponent<Rigidbody>();
 		if (rb)
 		{
 			rb.mass += module.mass;

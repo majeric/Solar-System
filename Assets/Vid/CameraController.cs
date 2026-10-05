@@ -19,7 +19,7 @@ public class CameraController : MonoBehaviour
 
 	private void Start()
 	{
-		rotInput = (Vector2)transform.eulerAngles;
+		rotInput = transform.eulerAngles;
 		targetZoomDst = (transform.position - pivot.position).magnitude;
 		currentZoomDst = targetZoomDst;
 	}

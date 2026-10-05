@@ -29,67 +29,91 @@ public class SkyLight : MonoBehaviour
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 	private static void Install()
 	{
-		if (FindFirstObjectByType<NBodySimulation>() && !FindFirstObjectByType<SkyLight>()) new GameObject("Sky Light").AddComponent<SkyLight>();
+		if (FindFirstObjectByType<NBodySimulation>() && !FindFirstObjectByType<SkyLight>())
+		{
+			new GameObject("Sky Light").AddComponent<SkyLight>();
+		}
 	}
 
 	private void Start()
 	{
 		_bodies = FindObjectsByType<CelestialBody>(FindObjectsSortMode.None);
 		_generators = new CelestialBodyGenerator[_bodies.Length];
-		for (var i = 0; i < _bodies.Length; i++)
+		for (int i = 0; i < _bodies.Length; i++)
 		{
-			if (_bodies[i].bodyType == CelestialBody.BodyType.Sun) _sun = _bodies[i];
+			if (_bodies[i].bodyType == CelestialBody.BodyType.Sun)
+			{
+				_sun = _bodies[i];
+			}
 			_generators[i] = _bodies[i].GetComponentInChildren<CelestialBodyGenerator>();
 		}
 	}
 
 	private void LateUpdate()
 	{
-		var camera = Camera.main;
-		if (!camera || !_sun || _bodies == null) return;
-
-		var eye = camera.transform.position;
-		Color sky = Color.black, ground = Color.black;
-		for (var i = 0; i < _bodies.Length; i++)
+		Camera camera = Camera.main;
+		if (!camera || !_sun || _bodies == null)
 		{
-			var generator = _generators[i];
-			if (!_bodies[i] || _bodies[i] == _sun || !generator) continue;
-			var atmosphere = Atmosphere(generator);
-			if (!atmosphere) continue;
+			return;
+		}
 
-			var centre = generator.transform.position;
-			var radius = generator.BodyScale;
-			var top = atmosphere.AtmosphereRadius01 * radius;
-			var fromCentre = eye - centre;
-			var distance = fromCentre.magnitude;
-			if (distance >= top) continue;
+		Vector3 eye = camera.transform.position;
+		Color sky = Color.black, ground = Color.black;
+		for (int i = 0; i < _bodies.Length; i++)
+		{
+			CelestialBodyGenerator generator = _generators[i];
+			if (!_bodies[i] || _bodies[i] == _sun || !generator)
+			{
+				continue;
+			}
+			AtmosphereSettings atmosphere = Atmosphere(generator);
+			if (!atmosphere)
+			{
+				continue;
+			}
+
+			Vector3 centre = generator.transform.position;
+			float radius = generator.BodyScale;
+			float top = atmosphere.AtmosphereRadius01 * radius;
+			Vector3 fromCentre = eye - centre;
+			float distance = fromCentre.magnitude;
+			if (distance >= top)
+			{
+				continue;
+			}
 
 			// Thinning with height: full at the sea, none at the top of the atmosphere
-			var sea = generator.GetOceanRadius();
-			var thickness = Mathf.Clamp01((top - distance) / Mathf.Max(1, top - sea));
-			var up = fromCentre / distance;
-			var toSun = (_sun.Position - eye).normalized;
-			var day = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(sunHeight.x, sunHeight.y, Vector3.Dot(up, toSun)));
-			var strength = day * thickness * thickness;
-			if (strength <= 0) break;
+			float sea = generator.GetOceanRadius();
+			float thickness = Mathf.Clamp01((top - distance) / Mathf.Max(1, top - sea));
+			Vector3 up = fromCentre / distance;
+			Vector3 toSun = (_sun.Position - eye).normalized;
+			float day = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(sunHeight.x, sunHeight.y, Vector3.Dot(up, toSun)));
+			float strength = day * thickness * thickness;
+			if (strength <= 0)
+			{
+				break;
+			}
 
 			// The sky's colour: the atmosphere's scattering coefficients (blue for red 700, green 530, blue 460), brightest
 			// channel 1, mixed with white haze
-			var scattering = atmosphere.ScatteringCoefficients;
-			var brightest = Mathf.Max(scattering.x, Mathf.Max(scattering.y, scattering.z));
-			var tint = brightest > 0 ? new Color(scattering.x / brightest, scattering.y / brightest, scattering.z / brightest) : Color.white;
+			Vector3 scattering = atmosphere.ScatteringCoefficients;
+			float brightest = Mathf.Max(scattering.x, Mathf.Max(scattering.y, scattering.z));
+			Color tint = brightest > 0 ? new Color(scattering.x / brightest, scattering.y / brightest, scattering.z / brightest) : Color.white;
 			sky = Color.Lerp(Color.white, tint, skyTint) * (skyStrength * strength);
 			ground = groundColour * (groundStrength * strength * Mathf.Max(0, Vector3.Dot(up, toSun)));
 			break;
 		}
 
-		var lit = sky.maxColorComponent > 0.001f || ground.maxColorComponent > 0.001f;
-		if (!lit && !_wasLit) return;
+		bool lit = sky.maxColorComponent > 0.001f || ground.maxColorComponent > 0.001f;
+		if (!lit && !_wasLit)
+		{
+			return;
+		}
 		_wasLit = lit;
 		// The strengths are shares of the sun's light, which is linear; in a gamma project Unity takes ambient colours
 		// as gamma and linearises them, so a 0.3 sky would light as 0.07
-		var gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
-		var equator = Color.Lerp(sky, ground, 0.5f);
+		bool gamma = QualitySettings.activeColorSpace == ColorSpace.Gamma;
+		Color equator = Color.Lerp(sky, ground, 0.5f);
 		RenderSettings.ambientMode = lit ? UnityEngine.Rendering.AmbientMode.Trilight : UnityEngine.Rendering.AmbientMode.Flat;
 		RenderSettings.ambientSkyColor = gamma ? sky.gamma : sky;
 		RenderSettings.ambientEquatorColor = gamma ? equator.gamma : equator;
@@ -106,7 +130,7 @@ public class SkyLight : MonoBehaviour
 
 	private static AtmosphereSettings Atmosphere(CelestialBodyGenerator generator)
 	{
-		var shading = generator.body ? generator.body.shading : null;
+		CelestialBodyShading shading = generator.body ? generator.body.shading : null;
 		return shading && shading.hasAtmosphere && shading.atmosphereSettings && shading.atmosphereSettings.enabled ? shading.atmosphereSettings : null;
 	}
 }

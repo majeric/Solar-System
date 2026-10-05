@@ -1,10 +1,17 @@
 ﻿using System.Collections.Generic;
+using System.Diagnostics;
+using System.Threading.Tasks;
 using Unity.Jobs;
 using UnityEngine;
+using Debug = UnityEngine.Debug;
 
 [ExecuteInEditMode]
 public class CelestialBodyGenerator : MonoBehaviour
 {
+	private static readonly int MaxStrengthId = Shader.PropertyToID("maxStrength");
+	private static readonly int NumPointsId = Shader.PropertyToID("numPoints");
+	private static readonly int PointsId = Shader.PropertyToID("points");
+
 	public enum PreviewMode
 	{
 		LOD0,
@@ -32,7 +39,6 @@ public class CelestialBodyGenerator : MonoBehaviour
 
 	private bool shapeSettingsUpdated;
 	private bool shadingNoiseSettingsUpdated;
-	private Camera cam;
 
 	private Vector2 heightMinMax;
 
@@ -47,7 +53,6 @@ public class CelestialBodyGenerator : MonoBehaviour
 	{
 		if (InGameMode)
 		{
-			cam = Camera.main;
 			HandleGameModeGeneration();
 		}
 	}
@@ -94,9 +99,9 @@ public class CelestialBodyGenerator : MonoBehaviour
 
 			// Generate LOD meshes
 			lodMeshes = new Mesh[ResolutionSettings.numLODLevels];
-			for (var i = 0; i < lodMeshes.Length; i++)
+			for (int i = 0; i < lodMeshes.Length; i++)
 			{
-				var lodTerrainHeightMinMax = GenerateTerrainMesh(ref lodMeshes[i], resolutionSettings.GetLODResolution(i));
+				Vector2 lodTerrainHeightMinMax = GenerateTerrainMesh(ref lodMeshes[i], resolutionSettings.GetLODResolution(i));
 				// Use min/max height of first (most detailed) LOD
 				if (i == 0)
 				{
@@ -112,7 +117,7 @@ public class CelestialBodyGenerator : MonoBehaviour
 			body.shading.Initialize(body.shape);
 			body.shading.SetTerrainProperties(terrainMatInstance, heightMinMax, BodyScale);
 			body.shading.SetPolarIceProperties(terrainMatInstance);
-			var terrainHolder = GetOrCreateMeshObject("Terrain Mesh", null, terrainMatInstance);
+			GameObject terrainHolder = GetOrCreateMeshObject("Terrain Mesh", null, terrainMatInstance);
 			terrainMeshFilter = terrainHolder.GetComponent<MeshFilter>();
 
 			// Add collider
@@ -122,7 +127,7 @@ public class CelestialBodyGenerator : MonoBehaviour
 				collider = terrainHolder.AddComponent<MeshCollider>();
 			}
 
-			var collisionBakeTimer = System.Diagnostics.Stopwatch.StartNew();
+			Stopwatch collisionBakeTimer = Stopwatch.StartNew();
 			MeshBaker.BakeMeshImmediate(collisionMesh);
 			collider.sharedMesh = collisionMesh;
 			LogTimer(collisionBakeTimer, "Mesh collider");
@@ -159,7 +164,7 @@ public class CelestialBodyGenerator : MonoBehaviour
 				shadingNoiseSettingsUpdated = false;
 				Dummy();
 
-				var terrainMeshTimer = System.Diagnostics.Stopwatch.StartNew();
+				Stopwatch terrainMeshTimer = Stopwatch.StartNew();
 				heightMinMax = GenerateTerrainMesh(ref previewMesh, PickTerrainRes());
 
 				LogTimer(terrainMeshTimer, "Generate terrain mesh");
@@ -171,7 +176,7 @@ public class CelestialBodyGenerator : MonoBehaviour
 				shadingNoiseSettingsUpdated = false;
 				ComputeHelper.CreateStructuredBuffer(ref vertexBuffer, previewMesh.vertices);
 				body.shading.Initialize(body.shape);
-				var shadingData = body.shading.GenerateShadingData(vertexBuffer);
+				Vector4[] shadingData = body.shading.GenerateShadingData(vertexBuffer);
 				previewMesh.SetUVs(0, shadingData);
 
 				// Sometimes when changing a colour property, invalid data is returned from compute shader
@@ -260,7 +265,7 @@ public class CelestialBodyGenerator : MonoBehaviour
 		// This function runs the compute shader once with single dummy input, after which it seems the problem doesn't occur
 		// (Waiting until Time.frameCount > 3 before generating is another gross hack that seems to fix the problem)
 		// I don't know why...
-		var vertices = new Vector3[] { Vector3.zero };
+		Vector3[] vertices = { Vector3.zero };
 		ComputeHelper.CreateStructuredBuffer(ref vertexBuffer, vertices);
 		body.shape.CalculateHeights(vertexBuffer);
 	}
@@ -270,35 +275,34 @@ public class CelestialBodyGenerator : MonoBehaviour
 	// Returns the min/max height of the terrain
 	private Vector2 GenerateTerrainMesh(ref Mesh mesh, int resolution)
 	{
-		var (vertices, triangles) = CreateSphereVertsAndTris(resolution);
+		(Vector3[] vertices, int[] triangles) = CreateSphereVertsAndTris(resolution);
 		ComputeHelper.CreateStructuredBuffer(ref vertexBuffer, vertices);
 
-		var edgeLength = (vertices[triangles[0]] - vertices[triangles[1]]).magnitude;
+		float edgeLength = (vertices[triangles[0]] - vertices[triangles[1]]).magnitude;
 
 		// Set heights
-		var heights = body.shape.CalculateHeights(vertexBuffer);
+		float[] heights = body.shape.CalculateHeights(vertexBuffer);
 
 		// Perturb vertices to give terrain a less perfectly smooth appearance
 		if (body.shape.perturbVertices && body.shape.perturbCompute)
 		{
-			var perturbShader = body.shape.perturbCompute;
-			var maxperturbStrength = body.shape.perturbStrength * edgeLength / 2;
+			ComputeShader perturbShader = body.shape.perturbCompute;
+			float maxperturbStrength = body.shape.perturbStrength * edgeLength / 2;
 
-			perturbShader.SetBuffer(0, "points", vertexBuffer);
-			perturbShader.SetInt("numPoints", vertices.Length);
-			perturbShader.SetFloat("maxStrength", maxperturbStrength);
+			perturbShader.SetBuffer(0, PointsId, vertexBuffer);
+			perturbShader.SetInt(NumPointsId, vertices.Length);
+			perturbShader.SetFloat(MaxStrengthId, maxperturbStrength);
 
 			ComputeHelper.Run(perturbShader, vertices.Length);
-			var pertData = new Vector3[vertices.Length];
 			vertexBuffer.GetData(vertices);
 		}
 
 		// Calculate terrain min/max height and set heights of vertices
-		var minHeight = float.PositiveInfinity;
-		var maxHeight = float.NegativeInfinity;
-		for (var i = 0; i < heights.Length; i++)
+		float minHeight = float.PositiveInfinity;
+		float maxHeight = float.NegativeInfinity;
+		for (int i = 0; i < heights.Length; i++)
 		{
-			var height = heights[i];
+			float height = heights[i];
 			vertices[i] *= height;
 			minHeight = Mathf.Min(minHeight, height);
 			maxHeight = Mathf.Max(maxHeight, height);
@@ -312,17 +316,17 @@ public class CelestialBodyGenerator : MonoBehaviour
 
 		// Shading noise data
 		body.shading.Initialize(body.shape);
-		var shadingData = body.shading.GenerateShadingData(vertexBuffer);
+		Vector4[] shadingData = body.shading.GenerateShadingData(vertexBuffer);
 		mesh.SetUVs(0, shadingData);
 
 		// Create crude tangents (vectors perpendicular to surface normal)
 		// This is needed (even though normal mapping is being done with triplanar)
 		// because surfaceshader wants normals in tangent space
-		var normals = mesh.normals;
-		var crudeTangents = new Vector4[mesh.vertices.Length];
-		for (var i = 0; i < vertices.Length; i++)
+		Vector3[] normals = mesh.normals;
+		Vector4[] crudeTangents = new Vector4[mesh.vertices.Length];
+		for (int i = 0; i < vertices.Length; i++)
 		{
-			var normal = normals[i];
+			Vector3 normal = normals[i];
 			crudeTangents[i] = new Vector4(-normal.z, 0, normal.x, 1);
 		}
 
@@ -338,21 +342,21 @@ public class CelestialBodyGenerator : MonoBehaviour
 		// drawn, and crewmates, trees and players' feet sank into it or floated over it
 		if (resolution == resolutionSettings.lod0 && lodMeshes != null && lodMeshes[0])
 		{
-			var near = lodMeshes[0];
+			Mesh near = lodMeshes[0];
 			CreateMesh(ref collisionMesh, near.vertexCount);
 			collisionMesh.vertices = near.vertices;
 			collisionMesh.triangles = near.triangles;
 			return;
 		}
 
-		var (vertices, triangles) = CreateSphereVertsAndTris(resolution);
+		(Vector3[] vertices, int[] triangles) = CreateSphereVertsAndTris(resolution);
 		ComputeHelper.CreateStructuredBuffer(ref vertexBuffer, vertices);
 
 		// Set heights
-		var heights = body.shape.CalculateHeights(vertexBuffer);
-		for (var i = 0; i < vertices.Length; i++)
+		float[] heights = body.shape.CalculateHeights(vertexBuffer);
+		for (int i = 0; i < vertices.Length; i++)
 		{
-			var height = heights[i];
+			float height = heights[i];
 			vertices[i] *= height;
 		}
 
@@ -380,7 +384,7 @@ public class CelestialBodyGenerator : MonoBehaviour
 
 	private void DrawEditModeMesh()
 	{
-		var terrainHolder = GetOrCreateMeshObject("Terrain Mesh", previewMesh, body.shading.terrainMaterial);
+		GetOrCreateMeshObject("Terrain Mesh", previewMesh, body.shading.terrainMaterial);
 	}
 
 	// Gets child object with specified name.
@@ -388,7 +392,7 @@ public class CelestialBodyGenerator : MonoBehaviour
 	private GameObject GetOrCreateMeshObject(string name, Mesh mesh, Material material)
 	{
 		// Find/create object
-		var child = transform.Find(name);
+		Transform child = transform.Find(name);
 		if (!child)
 		{
 			child = new GameObject(name).transform;
@@ -470,10 +474,10 @@ public class CelestialBodyGenerator : MonoBehaviour
 			sphereGenerators.Add(resolution, new SphereMesh(resolution));
 		}
 
-		var generator = sphereGenerators[resolution];
+		SphereMesh generator = sphereGenerators[resolution];
 
-		var vertices = new Vector3[generator.Vertices.Length];
-		var triangles = new int[generator.Triangles.Length];
+		Vector3[] vertices = new Vector3[generator.Vertices.Length];
+		int[] triangles = new int[generator.Triangles.Length];
 		System.Array.Copy(generator.Vertices, vertices, vertices.Length);
 		System.Array.Copy(generator.Triangles, triangles, triangles.Length);
 		return (vertices, triangles);
@@ -519,7 +523,10 @@ public class CelestialBodyGenerator : MonoBehaviour
 
 	private void OnHolesChanged(CelestialBody changed)
 	{
-		if (changed && changed == GetComponentInParent<CelestialBody>()) ApplyHoles();
+		if (changed && changed == GetComponentInParent<CelestialBody>())
+		{
+			ApplyHoles();
+		}
 	}
 
 	/// The near mesh's and the collider's vertices and the collider's triangles as generated, read once when the first
@@ -530,9 +537,9 @@ public class CelestialBodyGenerator : MonoBehaviour
 
 	/// The cut running on a worker thread (the near mesh's triangles, the collider's), and whether the holes changed
 	/// again while it ran
-	private System.Threading.Tasks.Task<(int[] near, int[] collider)> cutting;
+	private Task<(int[] near, int[] collider)> cutting;
 	private bool cutAgain;
-	private System.Diagnostics.Stopwatch cutTimer;
+	private Stopwatch cutTimer;
 
 	/// Leave out the triangles of the near mesh and the collider whose centres fall inside a registered hole
 	/// (TerrainHoles). The far meshes (LOD1, LOD2) keep theirs: from that far the finer ground is under a pixel.
@@ -540,18 +547,24 @@ public class CelestialBodyGenerator : MonoBehaviour
 	/// main thread, a hitch each time a settlement came into reach) and is put in by FinishCut, from Update.
 	private void ApplyHoles()
 	{
-		var holes = TerrainHoles.For(GetComponentInParent<CelestialBody>());
-		if (holes.Count == 0 && uncutNear == null) return;
-		if (NearMesh == null || collisionMesh == null) return;
+		IReadOnlyList<TerrainHoles.Hole> holes = TerrainHoles.For(GetComponentInParent<CelestialBody>());
+		if (holes.Count == 0 && uncutNear == null)
+		{
+			return;
+		}
+		if (NearMesh == null || collisionMesh == null)
+		{
+			return;
+		}
 		if (cutting != null)
 		{
 			cutAgain = true;
 			return;
 		}
 
-		cutTimer = System.Diagnostics.Stopwatch.StartNew();
-		var cuts = new TerrainHoles.Hole[holes.Count];
-		for (var i = 0; i < cuts.Length; i++)
+		cutTimer = Stopwatch.StartNew();
+		TerrainHoles.Hole[] cuts = new TerrainHoles.Hole[holes.Count];
+		for (int i = 0; i < cuts.Length; i++)
 		{
 			cuts[i] = holes[i];
 		}
@@ -560,18 +573,18 @@ public class CelestialBodyGenerator : MonoBehaviour
 		nearVertices ??= NearMesh.vertices;
 		colliderVertices ??= collisionMesh.vertices;
 		colliderTriangles ??= collisionMesh.triangles;
-		var near = nearVertices;
-		var nearTriangles = uncutNear;
-		var collider = colliderVertices;
-		var triangles = colliderTriangles;
-		cutting = System.Threading.Tasks.Task.Run(() => (CutHoles(near, nearTriangles, cuts), CutHoles(collider, triangles, cuts)));
+		Vector3[] near = nearVertices;
+		int[] nearTriangles = uncutNear;
+		Vector3[] collider = colliderVertices;
+		int[] triangles = colliderTriangles;
+		cutting = Task.Run(() => (CutHoles(near, nearTriangles, cuts), CutHoles(collider, triangles, cuts)));
 	}
 
 	/// Put a finished cut in: the near mesh's triangles now, the collider's cut copy once it has baked on a job
 	/// (FinishColliderBake). Then cut again if the holes changed meanwhile
 	private void FinishCut()
 	{
-		var task = cutting;
+		Task<(int[] near, int[] collider)> task = cutting;
 		cutting = null;
 		if (task.IsFaulted)
 		{
@@ -579,8 +592,8 @@ public class CelestialBodyGenerator : MonoBehaviour
 		}
 		else if (NearMesh != null && collisionMesh != null)
 		{
-			var (near, collider) = task.Result;
-			var timer = System.Diagnostics.Stopwatch.StartNew();
+			(int[] near, int[] collider) = task.Result;
+			Stopwatch timer = Stopwatch.StartNew();
 			NearMesh.SetTriangles(near, 0, true);
 
 			// The collider keeps its old mesh until the cut copy has baked (FinishColliderBake, from Update)
@@ -590,7 +603,10 @@ public class CelestialBodyGenerator : MonoBehaviour
 			bakingCollider.triangles = collider;
 			colliderBake = new BakeJob(bakingCollider.GetInstanceID()).Schedule();
 			LogTimer(timer, "Terrain holes (main thread)");
-			if (cutTimer != null) LogTimer(cutTimer, "Terrain holes (in all)");
+			if (cutTimer != null)
+			{
+				LogTimer(cutTimer, "Terrain holes (in all)");
+			}
 		}
 
 		if (cutAgain)
@@ -616,7 +632,7 @@ public class CelestialBodyGenerator : MonoBehaviour
 			return;
 		}
 
-		var terrain = transform.Find("Terrain Mesh");
+		Transform terrain = transform.Find("Terrain Mesh");
 		if (terrain && terrain.TryGetComponent(out MeshCollider meshCollider))
 		{
 			meshCollider.sharedMesh = bakingCollider;
@@ -632,25 +648,31 @@ public class CelestialBodyGenerator : MonoBehaviour
 	/// as the test is the same for any length of the direction
 	private static int[] CutHoles(Vector3[] vertices, int[] triangles, TerrainHoles.Hole[] holes)
 	{
-		var kept = new int[triangles.Length];
-		var count = 0;
-		for (var t = 0; t < triangles.Length; t += 3)
+		int[] kept = new int[triangles.Length];
+		int count = 0;
+		for (int t = 0; t < triangles.Length; t += 3)
 		{
 			int a = triangles[t], b = triangles[t + 1], c = triangles[t + 2];
 			Vector3 va = vertices[a], vb = vertices[b], vc = vertices[c];
 			float x = va.x + vb.x + vc.x, y = va.y + vb.y + vc.y, z = va.z + vb.z + vc.z;
-			var inside = false;
-			for (var h = 0; h < holes.Length && !inside; h++)
+			bool inside = false;
+			for (int h = 0; h < holes.Length && !inside; h++)
 			{
-				var hole = holes[h];
-				var along = x * hole.centre.x + y * hole.centre.y + z * hole.centre.z;
-				if (along <= 0) continue;
-				var u = (x * hole.east.x + y * hole.east.y + z * hole.east.z) / along;
-				var v = (x * hole.north.x + y * hole.north.y + z * hole.north.z) / along;
+				TerrainHoles.Hole hole = holes[h];
+				float along = x * hole.centre.x + y * hole.centre.y + z * hole.centre.z;
+				if (along <= 0)
+				{
+					continue;
+				}
+				float u = (x * hole.east.x + y * hole.east.y + z * hole.east.z) / along;
+				float v = (x * hole.north.x + y * hole.north.y + z * hole.north.z) / along;
 				inside = u >= hole.x.x && u <= hole.x.y && v >= hole.y.x && v <= hole.y.y;
 			}
 
-			if (inside) continue;
+			if (inside)
+			{
+				continue;
+			}
 			kept[count++] = a;
 			kept[count++] = b;
 			kept[count++] = c;
@@ -672,7 +694,7 @@ public class CelestialBodyGenerator : MonoBehaviour
 		// this every play session leaked the planets' meshes (hundreds of MB) until the editor ran out of memory
 		if (lodMeshes != null)
 		{
-			foreach (var mesh in lodMeshes)
+			foreach (Mesh mesh in lodMeshes)
 			{
 				DestroyGenerated(mesh);
 			}
@@ -707,7 +729,7 @@ public class CelestialBodyGenerator : MonoBehaviour
 		return ComputeHelper.CanRunEditModeCompute && body.shape && body.shape.heightMapCompute;
 	}
 
-	private void LogTimer(System.Diagnostics.Stopwatch sw, string text)
+	private void LogTimer(Stopwatch sw, string text)
 	{
 		if (logTimers)
 		{

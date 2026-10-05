@@ -4,11 +4,16 @@
 
 using UnityEngine;
 
-[ExecuteInEditMode]
-[ImageEffectAllowedInSceneView]
 [CreateAssetMenu(menuName = "PostProcessing/Bloom")]
 public class BloomEffect : PostProcessingEffect
 {
+	private static readonly int BaseTexId = Shader.PropertyToID("_BaseTex");
+	private static readonly int CurveId = Shader.PropertyToID("_Curve");
+	private static readonly int IntensityId = Shader.PropertyToID("_Intensity");
+	private static readonly int PrefilterOffsId = Shader.PropertyToID("_PrefilterOffs");
+	private static readonly int SampleScaleId = Shader.PropertyToID("_SampleScale");
+	private static readonly int ThresholdId = Shader.PropertyToID("_Threshold");
+
 	/// Prefilter threshold (gamma-encoded)
 	/// Filters out pixels under this level of brightness.
 	public float thresholdGamma
@@ -141,17 +146,17 @@ public class BloomEffect : PostProcessingEffect
 
 		// update the shader properties
 		var lthresh = thresholdLinear;
-		_material.SetFloat("_Threshold", lthresh);
+		_material.SetFloat(ThresholdId, lthresh);
 
 		var knee = lthresh * _softKnee + 1e-5f;
 		var curve = new Vector3(lthresh - knee, knee * 2, 0.25f / knee);
-		_material.SetVector("_Curve", curve);
+		_material.SetVector(CurveId, curve);
 
 		var pfo = !_highQuality && _antiFlicker;
-		_material.SetFloat("_PrefilterOffs", pfo ? -0.5f : 0.0f);
+		_material.SetFloat(PrefilterOffsId, pfo ? -0.5f : 0.0f);
 
-		_material.SetFloat("_SampleScale", 0.5f + logh - logh_i);
-		_material.SetFloat("_Intensity", intensity);
+		_material.SetFloat(SampleScaleId, 0.5f + logh - logh_i);
+		_material.SetFloat(IntensityId, intensity);
 
 		// prefilter pass
 		var prefiltered = RenderTexture.GetTemporary(tw, th, 0, rtFormat);
@@ -174,7 +179,7 @@ public class BloomEffect : PostProcessingEffect
 		for (var level = iterations - 2; level >= 0; level--)
 		{
 			var basetex = _blurBuffer1[level];
-			_material.SetTexture("_BaseTex", basetex);
+			_material.SetTexture(BaseTexId, basetex);
 
 			_blurBuffer2[level] = RenderTexture.GetTemporary(basetex.width, basetex.height, 0, rtFormat);
 
@@ -184,7 +189,7 @@ public class BloomEffect : PostProcessingEffect
 		}
 
 		// finish process
-		_material.SetTexture("_BaseTex", source);
+		_material.SetTexture(BaseTexId, source);
 		pass = _highQuality ? 8 : 7;
 		Graphics.Blit(last, destination, _material, pass);
 

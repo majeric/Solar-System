@@ -1,5 +1,5 @@
-using System.Collections.Generic;
 using System.Linq;
+using HumbleAbode;
 using UnityEngine;
 
 /// Standard places round the solar system for tests, renders and checks, so nobody improvises (an agent once kept
@@ -21,11 +21,14 @@ using UnityEngine;
 ///     city-ambersound, city-orielholm, city-sorrelcombe
 ///                          the main way of a city's core (asked for, the whole city builds patch by patch: call again
 ///                          until it answers true)
-///     settlement-<name>    the same for any village, town or city on the land-use map (settlement-osierport)
-///     pad-<place>          the ship parked on a place's landing pad (pad-elevator, pad-ploverley, pad-wren-post...;
+///     settlement-&lt;name&gt;    the same for any village, town or city on the land-use map (settlement-osierport)
+///     pad-&lt;place&gt;          the ship parked on a place's landing pad (pad-elevator, pad-ploverley, pad-wren-post...;
 ///                          asked for, the pad builds in a second or two: call again until it answers true)
 public static class TestSites
 {
+	/// Room for everything a pad's clearance check could touch, reused so the check doesn't allocate
+	private static readonly Collider[] Overlaps = new Collider[256];
+
 	public static readonly string[] Names =
 		{
 			"fair-weather-pad", "humble-abode-town", "elevator-base", "elevator-dock", "humble-abode-orbit", "deep-space",
@@ -40,8 +43,8 @@ public static class TestSites
 	/// yet built, the elevator not yet standing
 	public static bool Place(string site, bool ship = true, bool player = true)
 	{
-		var s = Object.FindFirstObjectByType<Ship>();
-		var p = Object.FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include);
+		Ship s = Object.FindFirstObjectByType<Ship>();
+		PlayerController p = Object.FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include);
 		if (!s || !p)
 		{
 			Report = "no ship or astronaut in the scene";
@@ -49,9 +52,18 @@ public static class TestSites
 		}
 
 		// Out of every seat and view first, so the placement isn't undone by something still holding on
-		if (ElevatorSeat.Occupied) ElevatorSeat.Occupied.StandUp();
-		if (s.SeatedAt) s.LeaveSeat();
-		if (s.IsPiloted) s.TogglePiloting();
+		if (ElevatorSeat.Occupied)
+		{
+			ElevatorSeat.Occupied.StandUp();
+		}
+		if (s.SeatedAt)
+		{
+			s.LeaveSeat();
+		}
+		if (s.IsPiloted)
+		{
+			s.TogglePiloting();
+		}
 
 		switch (site)
 		{
@@ -77,8 +89,8 @@ public static class TestSites
 				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => PadSpot(b, site, out pt, out u, out f), site);
 			case not null when site.StartsWith("settlement-") || site.StartsWith("city-"):
 			{
-				var name = site.Substring(site.IndexOf('-') + 1);
-				var place = char.ToUpperInvariant(name[0]) + name.Substring(1);
+				string name = site.Substring(site.IndexOf('-') + 1);
+				string place = char.ToUpperInvariant(name[0]) + name.Substring(1);
 				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => SettlementLane(b, place, out pt, out u, out f), place + "'s main way");
 			}
 			default:
@@ -94,26 +106,29 @@ public static class TestSites
 
 	private static bool FairWeatherPad(Ship ship, PlayerController player, bool placeShip, bool placePlayer)
 	{
-		var habitat = Object.FindFirstObjectByType<SpinHabitat>();
-		var marker = habitat ? habitat.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "LandingPadMarker") : null;
+		SpinHabitat habitat = Object.FindFirstObjectByType<SpinHabitat>();
+		Transform marker = habitat ? habitat.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "LandingPadMarker") : null;
 		if (!habitat)
 		{
 			Report = "no habitat in the scene";
 			return false;
 		}
 
-		var pad = habitat.PhysicsPosition(marker ? marker : habitat.transform);
-		habitat.TryGetUp(pad, out var up, out _);
-		var along = habitat.Axis;
-		var spinward = Vector3.Cross(habitat.Axis, -up).normalized;
+		Vector3 pad = habitat.PhysicsPosition(marker ? marker : habitat.transform);
+		habitat.TryGetUp(pad, out Vector3 up, out _);
+		Vector3 along = habitat.Axis;
+		Vector3 spinward = Vector3.Cross(habitat.Axis, -up).normalized;
 		if (placeShip)
 		{
-			var shipPos = pad + up * 7;
+			Vector3 shipPos = pad + up * 7;
 			ship.TeleportTo(shipPos, habitat.VelocityAt(shipPos), Quaternion.LookRotation(spinward, up));
 			ship.Rigidbody.angularVelocity = habitat.AngularVelocity;
 		}
 
-		if (placePlayer) PutPlayer(player, pad + along * 18 + up * 2, Quaternion.LookRotation(-along, up), habitat.VelocityAt);
+		if (placePlayer)
+		{
+			PutPlayer(player, pad + along * 18 + up * 2, Quaternion.LookRotation(-along, up), habitat.VelocityAt);
+		}
 		Physics.SyncTransforms();
 		Report = "on Fair Weather's pad";
 		return true;
@@ -130,27 +145,33 @@ public static class TestSites
 	/// The ship parked on flat, clear ground found by the finder, the astronaut a few paces off its nose
 	private static bool OnGround(Ship ship, PlayerController player, bool placeShip, bool placePlayer, GroundFinder find, string where)
 	{
-		var body = Body("Humble Abode");
-		if (!body || !find(body, out var ground, out var up, out var forward))
+		CelestialBody body = Body("Humble Abode");
+		if (!body || !find(body, out Vector3 ground, out Vector3 up, out Vector3 forward))
 		{
-			if (Report == "") Report = $"couldn't find {where}";
+			if (Report == "")
+			{
+				Report = $"couldn't find {where}";
+			}
 			return false;
 		}
 
-		var frame = RotatingFrame.Of(body);
+		IRotatingFrame frame = RotatingFrame.Of(body);
 		Vector3 Velocity(Vector3 point) => frame != null ? frame.VelocityAt(point) : body.VelocityAt(point);
 		if (placeShip)
 		{
-			var shipPos = ground + up * 4;
+			Vector3 shipPos = ground + up * 4;
 			ship.TeleportTo(shipPos, Velocity(shipPos), Quaternion.LookRotation(forward, up));
 			ship.Rigidbody.angularVelocity = frame != null ? frame.AngularVelocity : Vector3.zero;
 		}
 
 		if (placePlayer)
 		{
-			var side = Vector3.Cross(up, forward);
-			var at = placeShip ? ground + forward * 14 + side * 3 : ground;
-			if (Physics.Raycast(at + up * 50, -up, out var hit, 100, ~0, QueryTriggerInteraction.Ignore)) at = hit.point;
+			Vector3 side = Vector3.Cross(up, forward);
+			Vector3 at = placeShip ? ground + forward * 14 + side * 3 : ground;
+			if (Physics.Raycast(at + up * 50, -up, out RaycastHit hit, 100, ~0, QueryTriggerInteraction.Ignore))
+			{
+				at = hit.point;
+			}
 			PutPlayer(player, at + up * 1.1f, Quaternion.LookRotation(-forward, up), Velocity);
 		}
 
@@ -163,7 +184,7 @@ public static class TestSites
 	private static bool TownPath(CelestialBody body, out Vector3 point, out Vector3 up, out Vector3 forward)
 	{
 		point = up = forward = Vector3.zero;
-		var town = HumbleAbode.PilotTown.Instance;
+		PilotTown town = PilotTown.Instance;
 		if (!town || !town.Built)
 		{
 			Report = "the pilot town isn't built yet (a second or two after load)";
@@ -172,15 +193,21 @@ public static class TestSites
 
 		// The town's buildings hang from the planet, not the town's own object: find them by their shader
 		Renderer buildings = null;
-		foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+		foreach (MeshRenderer r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
 		{
-			if (!r.sharedMaterial || r.sharedMaterial.shader.name != "HumbleAbode/Structure") continue;
-			if (!buildings || r.bounds.size.sqrMagnitude > buildings.bounds.size.sqrMagnitude) buildings = r;
+			if (!r.sharedMaterial || r.sharedMaterial.shader.name != "HumbleAbode/Structure")
+			{
+				continue;
+			}
+			if (!buildings || r.bounds.size.sqrMagnitude > buildings.bounds.size.sqrMagnitude)
+			{
+				buildings = r;
+			}
 		}
 
-		var centre = buildings ? buildings.bounds.center : town.transform.position;
-		var radial = (centre - body.Position).normalized;
-		var east = Vector3.Cross(body.transform.up, radial).normalized;
+		Vector3 centre = buildings ? buildings.bounds.center : town.transform.position;
+		Vector3 radial = (centre - body.Position).normalized;
+		Vector3 east = Vector3.Cross(body.transform.up, radial).normalized;
 		return FlatClear(body, centre + east * 70, east, 0, 60, out point, out up, out forward);
 	}
 
@@ -188,29 +215,29 @@ public static class TestSites
 	private static bool PadSpot(CelestialBody body, string site, out Vector3 point, out Vector3 up, out Vector3 forward)
 	{
 		point = up = forward = Vector3.zero;
-		var streamer = HumbleAbode.SettlementStreamer.Instance;
+		SettlementStreamer streamer = SettlementStreamer.Instance;
 		if (!streamer || streamer.Pads == null)
 		{
 			Report = "the landing pads aren't planned yet (a few seconds after load)";
 			return false;
 		}
 
-		var pad = streamer.FindPad(site);
+		PadPlan pad = streamer.FindPad(site);
 		if (pad == null)
 		{
 			Report = $"no pad '{site}': " + string.Join(", ", streamer.Pads.ConvertAll(x => x.site));
 			return false;
 		}
 
-		var built = streamer.RequestPad(site);
+		Settlement built = streamer.RequestPad(site);
 		if (!built || !built.Built)
 		{
 			Report = $"{pad.name} is building; place again in a second or two";
 			return false;
 		}
 
-		var world = body.transform.TransformPoint(pad.Centre);
-		var heading = body.transform.TransformDirection(pad.patch.frame.North);
+		Vector3 world = body.transform.TransformPoint(pad.Centre);
+		Vector3 heading = body.transform.TransformDirection(pad.patch.frame.North);
 		return FlatClear(body, world, heading, 0, 4, out point, out up, out forward);
 	}
 
@@ -218,32 +245,35 @@ public static class TestSites
 	private static bool SettlementLane(CelestialBody body, string place, out Vector3 point, out Vector3 up, out Vector3 forward)
 	{
 		point = up = forward = Vector3.zero;
-		var streamer = HumbleAbode.SettlementStreamer.Instance;
+		SettlementStreamer streamer = SettlementStreamer.Instance;
 		if (!streamer || !streamer.Ready)
 		{
 			Report = "the settlements aren't ready yet";
 			return false;
 		}
 
-		var settlement = streamer.Request(place);
+		Settlement settlement = streamer.Request(place);
 		if (!settlement || !settlement.Built)
 		{
 			Report = settlement && settlement.Failed ? settlement.Report : $"{place} is building; place again in a few seconds";
 			return false;
 		}
 
-		foreach (var data in settlement.Patches)
+		foreach (SettlementPatchData data in settlement.Patches)
 		{
-			foreach (var way in data.patch.ways)
+			foreach (SettlementWay way in data.patch.ways)
 			{
-				if (!way.main || way.bed == null || way.bed.Count < 4) continue;
-				var mid = way.bed[way.bed.Count / 2];
-				var next = way.bed[way.bed.Count / 2 + 1];
-				var frame = data.patch.frame;
-				var local = frame.Point(mid.x, mid.y, mid.z);
-				var along = frame.Point(next.x, next.y, next.z) - local;
-				var world = body.transform.TransformPoint(local);
-				var heading = body.transform.TransformDirection(along).normalized;
+				if (!way.main || way.bed == null || way.bed.Count < 4)
+				{
+					continue;
+				}
+				Vector3 mid = way.bed[way.bed.Count / 2];
+				Vector3 next = way.bed[way.bed.Count / 2 + 1];
+				PatchFrame frame = data.patch.frame;
+				Vector3 local = frame.Point(mid.x, mid.y, mid.z);
+				Vector3 along = frame.Point(next.x, next.y, next.z) - local;
+				Vector3 world = body.transform.TransformPoint(local);
+				Vector3 heading = body.transform.TransformDirection(along).normalized;
 				return FlatClear(body, world, heading, 0, 60, out point, out up, out forward);
 			}
 		}
@@ -256,16 +286,16 @@ public static class TestSites
 	private static bool ElevatorClearing(CelestialBody body, out Vector3 point, out Vector3 up, out Vector3 forward)
 	{
 		point = up = forward = Vector3.zero;
-		var elevator = SpaceElevator.Instance;
+		SpaceElevator elevator = SpaceElevator.Instance;
 		if (!elevator || !elevator.Built)
 		{
 			Report = "the elevator isn't built yet";
 			return false;
 		}
 
-		var radial = (elevator.DockWorld - body.Position).normalized;
-		var east = Vector3.Cross(body.transform.up, radial).normalized;
-		var north = Vector3.Cross(radial, east);
+		Vector3 radial = (elevator.DockWorld - body.Position).normalized;
+		Vector3 east = Vector3.Cross(body.transform.up, radial).normalized;
+		Vector3 north = Vector3.Cross(radial, east);
 		// The ramp reaches about 109 m from the axis; the clearing goes 20 m past its reach
 		return FlatClear(body, body.Position + radial * body.radius + north * 118, north, 0, 60, out point, out up, out forward);
 	}
@@ -279,32 +309,50 @@ public static class TestSites
 		out Vector3 point, out Vector3 up, out Vector3 forward)
 	{
 		point = up = forward = Vector3.zero;
-		var ship = Object.FindFirstObjectByType<Ship>();
-		for (var r = fromRadius; r <= toRadius; r += 2)
+		Ship ship = Object.FindFirstObjectByType<Ship>();
+		for (float r = fromRadius; r <= toRadius; r += 2)
 		{
-			var steps = r <= 0 ? 1 : Mathf.CeilToInt(2 * Mathf.PI * r / 3);
-			for (var k = 0; k < steps; k++)
+			int steps = r <= 0 ? 1 : Mathf.CeilToInt(2 * Mathf.PI * r / 3);
+			for (int k = 0; k < steps; k++)
 			{
-				var a = k * 2 * Mathf.PI / steps;
-				var radial = (near - body.Position).normalized;
-				var side = Vector3.Cross(radial, heading).normalized;
-				var spot = near + (heading * Mathf.Cos(a) + side * Mathf.Sin(a)) * r;
-				var localUp = (spot - body.Position).normalized;
-				if (!Physics.Raycast(spot + localUp * 400, -localUp, out var hit, 800, ~0, QueryTriggerInteraction.Ignore)) continue;
-				if (hit.rigidbody && hit.rigidbody != body.GetComponent<Rigidbody>()) continue;
-				if (Vector3.Angle(hit.normal, localUp) > MaxSlope) continue;
+				float a = k * 2 * Mathf.PI / steps;
+				Vector3 radial = (near - body.Position).normalized;
+				Vector3 side = Vector3.Cross(radial, heading).normalized;
+				Vector3 spot = near + (heading * Mathf.Cos(a) + side * Mathf.Sin(a)) * r;
+				Vector3 localUp = (spot - body.Position).normalized;
+				if (!Physics.Raycast(spot + localUp * 400, -localUp, out RaycastHit hit, 800, ~0, QueryTriggerInteraction.Ignore))
+				{
+					continue;
+				}
+				if (hit.rigidbody && hit.rigidbody != body.GetComponent<Rigidbody>())
+				{
+					continue;
+				}
+				if (Vector3.Angle(hit.normal, localUp) > MaxSlope)
+				{
+					continue;
+				}
 				// Nothing standing in the space the ship takes: a ball from 1.5 m above the ground to 13.5 m (ground no
 				// steeper than MaxSlope rises about 1.3 m across its 6 m radius, so the ground itself isn't counted)
-				var clear = true;
-				foreach (var c in Physics.OverlapSphere(hit.point + localUp * 7.5f, 6, ~0, QueryTriggerInteraction.Ignore))
+				bool clear = true;
+				foreach (Collider c in Overlaps.Take(Physics.OverlapSphereNonAlloc(hit.point + localUp * 7.5f, 6, Overlaps, ~0, QueryTriggerInteraction.Ignore)))
 				{
-					if (ship && c.transform.IsChildOf(ship.transform)) continue;
-					if (c.GetComponentInParent<PlayerController>()) continue;
+					if (ship && c.transform.IsChildOf(ship.transform))
+					{
+						continue;
+					}
+					if (c.GetComponentInParent<PlayerController>())
+					{
+						continue;
+					}
 					clear = false;
 					break;
 				}
 
-				if (!clear) continue;
+				if (!clear)
+				{
+					continue;
+				}
 				point = hit.point;
 				up = localUp;
 				forward = Vector3.ProjectOnPlane(heading, localUp).normalized;
@@ -320,8 +368,8 @@ public static class TestSites
 
 	private static bool ElevatorDock(Ship ship, bool placeShip)
 	{
-		var dock = NavTargets.Dock;
-		if (dock == null || !dock.TryGetHold(out var hold, out var velocity, out _, out var up))
+		NavTarget dock = NavTargets.Dock;
+		if (dock == null || !dock.TryGetHold(out Vector3 hold, out Vector3 velocity, out _, out Vector3 up))
 		{
 			Report = "the elevator's dock isn't there yet";
 			return false;
@@ -329,9 +377,9 @@ public static class TestSites
 
 		if (placeShip)
 		{
-			var facing = dock.TryGetHoldFacing(out var f) ? f : Vector3.ProjectOnPlane(dock.Position - hold, up).normalized;
+			Vector3 facing = dock.TryGetHoldFacing(out Vector3 f) ? f : Vector3.ProjectOnPlane(dock.Position - hold, up).normalized;
 			ship.TeleportTo(hold, velocity, Quaternion.LookRotation(facing, up));
-			var frame = RotatingFrame.Of(dock.Body);
+			IRotatingFrame frame = RotatingFrame.Of(dock.Body);
 			ship.Rigidbody.angularVelocity = frame != null ? frame.AngularVelocity : Vector3.zero;
 		}
 
@@ -342,8 +390,8 @@ public static class TestSites
 
 	private static bool Orbit(Ship ship, bool player)
 	{
-		var body = Body("Humble Abode");
-		var teleport = ship.GetComponent<OrbitTeleport>();
+		CelestialBody body = Body("Humble Abode");
+		OrbitTeleport teleport = ship.GetComponent<OrbitTeleport>();
 		if (!body || !teleport)
 		{
 			Report = "no Humble Abode or no orbit teleport on the ship";
@@ -357,8 +405,8 @@ public static class TestSites
 
 	private static bool DeepSpace(Ship ship, bool player)
 	{
-		var body = Body("Humble Abode");
-		var sun = Object.FindObjectsByType<CelestialBody>(FindObjectsSortMode.None).FirstOrDefault(b => b.bodyType == CelestialBody.BodyType.Sun);
+		CelestialBody body = Body("Humble Abode");
+		CelestialBody sun = Object.FindObjectsByType<CelestialBody>(FindObjectsSortMode.None).FirstOrDefault(b => b.bodyType == CelestialBody.BodyType.Sun);
 		if (!body || !sun)
 		{
 			Report = "no Humble Abode or sun";
@@ -366,8 +414,8 @@ public static class TestSites
 		}
 
 		// Straight up out of the planet's orbital plane, moving with the planet: nothing to hit for a long while
-		var normal = Vector3.Cross(body.Position - sun.Position, body.Velocity).normalized;
-		var at = body.Position + normal * 200_000;
+		Vector3 normal = Vector3.Cross(body.Position - sun.Position, body.Velocity).normalized;
+		Vector3 at = body.Position + normal * 200_000;
 		ship.TeleportTo(at, body.Velocity, Quaternion.LookRotation(Vector3.Cross(normal, body.Velocity).normalized, normal));
 		ship.Rigidbody.angularVelocity = Vector3.zero;
 		Physics.SyncTransforms();

@@ -45,7 +45,10 @@ public class PlayerSounds : MonoBehaviour
 	{
 		foreach (var player in FindObjectsByType<PlayerController>(FindObjectsInactive.Include, FindObjectsSortMode.None))
 		{
-			if (!player.GetComponent<PlayerSounds>()) player.gameObject.AddComponent<PlayerSounds>();
+			if (!player.GetComponent<PlayerSounds>())
+			{
+				player.gameObject.AddComponent<PlayerSounds>();
+			}
 		}
 	}
 
@@ -58,7 +61,10 @@ public class PlayerSounds : MonoBehaviour
 
 	private void Update()
 	{
-		if (!_player || Time.timeScale == 0) return;
+		if (!_player || Time.timeScale == 0)
+		{
+			return;
+		}
 		var dt = Time.deltaTime;
 
 		// ---- the jetpack: a quick start, a slightly slower tail
@@ -78,9 +84,15 @@ public class PlayerSounds : MonoBehaviour
 			_stride = 0;
 		}
 
-		if (!grounded && _wasGrounded) _airborneSince = Time.time;
+		if (!grounded && _wasGrounded)
+		{
+			_airborneSince = Time.time;
+		}
 		_wasGrounded = grounded;
-		if (!grounded) return;
+		if (!grounded)
+		{
+			return;
+		}
 
 		// The walk's own speed (relative to the ground, whatever the ground is doing in space)
 		var speed = _player.WalkVelocity.magnitude;
@@ -122,12 +134,18 @@ public class PlayerSounds : MonoBehaviour
 		for (var i = 0; i < count; i++)
 		{
 			var hit = _hits[i];
-			if (hit.collider.transform.IsChildOf(transform) || hit.distance >= best) continue;
+			if (hit.collider.transform.IsChildOf(transform) || hit.distance >= best)
+			{
+				continue;
+			}
 			best = hit.distance;
 			nearest = hit.collider;
 		}
 
-		if (!nearest) return false;
+		if (!nearest)
+		{
+			return false;
+		}
 		return nearest.name == "Terrain Mesh" || nearest.GetComponentInParent<FairWeather.FairWeatherTerrain>() != null;
 	}
 }

@@ -45,7 +45,10 @@ namespace GeometryNodes
 						var mesh = new MeshData();
 						foreach (var mf in go.GetComponentsInChildren<MeshFilter>())
 						{
-							if (mf.sharedMesh == null) continue;
+							if (mf.sharedMesh == null)
+							{
+								continue;
+							}
 							var local = t.worldToLocalMatrix * mf.transform.localToWorldMatrix;
 							mesh.Append(FromMesh(mf.sharedMesh, relative ? t.localToWorldMatrix * local : local));
 						}
@@ -64,10 +67,16 @@ namespace GeometryNodes
 		{
 			var d = new MeshData();
 			var verts = mesh.vertices;
-			foreach (var v in verts) d.Positions.Add(m.MultiplyPoint3x4(v));
+			foreach (var v in verts)
+			{
+				d.Positions.Add(m.MultiplyPoint3x4(v));
+			}
 			d.PointAttrs.Grow(verts.Length);
 			var colors = mesh.colors;
-			if (colors != null && colors.Length == verts.Length) d.PointAttrs.Set("color", colors);
+			if (colors != null && colors.Length == verts.Length)
+			{
+				d.PointAttrs.Set("color", colors);
+			}
 			var uvs = mesh.uv;
 			var hasUv = uvs != null && uvs.Length == verts.Length;
 			var materials = new List<int>();
@@ -89,8 +98,14 @@ namespace GeometryNodes
 			}
 
 			d.FaceAttrs.Set("material", materials.ToArray());
-			if (hasUv) d.CornerAttrs.Set("uv", cornerUv.ToArray());
-			if (m.determinant < 0) d.FlipAll();
+			if (hasUv)
+			{
+				d.CornerAttrs.Set("uv", cornerUv.ToArray());
+			}
+			if (m.determinant < 0)
+			{
+				d.FlipAll();
+			}
 			return d;
 		}
 	}

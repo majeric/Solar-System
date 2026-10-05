@@ -22,7 +22,11 @@ namespace GeometryNodes.Editor
 				var lv = level;
 				var m = Run(b => b.Output(b.Node("Mesh/Subdivision Surface").From(b.Node("Mesh/Cube").Set("Size", Vector3.one * 2), "Mesh", "Mesh").Set("Level", lv), "Mesh")).Geometry.Mesh;
 				Assert.AreEqual(6 * (int)Mathf.Pow(4, level), m.FaceCount, "faces at level " + level);
-				if (level == 1) Assert.AreEqual(26, m.PointCount, "points at level 1");
+				if (level == 1)
+				{
+					Assert.AreEqual(26, m.PointCount, "points at level 1");
+				}
+
 				Assert.IsTrue(m.Edges().Values.All(f => f.Count == 2), "closed at level " + level);
 				var radii = m.Positions.Select(p => p.magnitude).ToArray();
 				var s = radii.Max() - radii.Min();
@@ -83,7 +87,11 @@ namespace GeometryNodes.Editor
 			var m = Run(b => b.Output(b.Node("Mesh/Mesh From Text").Set("Points", p).Set("Faces", f + "; 0 1 9"), "Mesh")).Geometry.Mesh;
 			Assert.AreEqual(4, m.PointCount);
 			Assert.AreEqual(2, m.FaceCount, "the face naming point 9 is skipped");
-			for (var i = 0; i < 4; i++) Assert.AreEqual(points[i], m.Positions[i]);
+			for (var i = 0; i < 4; i++)
+			{
+				Assert.AreEqual(points[i], m.Positions[i]);
+			}
+
 			Assert.AreEqual(3, m.FaceSize[1]);
 			Assert.AreEqual(2, m.Corner(1, 1));
 		}
@@ -96,7 +104,7 @@ namespace GeometryNodes.Editor
 			{
 				var grid = b.Node("Mesh/Grid").Set("Vertices X", 3).Set("Vertices Y", 3);
 				var list = b.Node("Input/Value List").Set("Values", "0.5, 2;3 -1").Set("Default", 7f);
-				b.Output(b.Node("Attribute/Store Named Attribute").Setting("Domain", "Face").From(grid, "Mesh", "Geometry").Set("Name", "v").From(list, "Value", "Value"), "Geometry");
+				b.Output(b.Node("Attribute/Store Named Attribute").Setting("Domain", "Face").From(grid, "Mesh", "Geometry").Set("Name", "v").From(list, "Value", "Value"));
 			}).Geometry.Mesh;
 			Assert.AreEqual(new[] { 0.5f, 2, 3, -1 }, m.FaceAttrs.Get("v").Floats());
 			Assert.AreEqual(new List<float> { 1, 2, 7 }, ValueListNode.Parse("1 x 2 7"));
@@ -110,7 +118,10 @@ namespace GeometryNodes.Editor
 			var point = m.PointAttrs.Get("color")?.Colors();
 			var r = new Color[m.FaceCount];
 			for (var f = 0; f < r.Length; f++)
+			{
 				r[f] = corner != null ? corner[m.FaceStart[f]] : face != null ? face[f] : point != null ? point[m.Corner(f, 0)] : Color.white;
+			}
+
 			return r;
 		}
 
@@ -154,7 +165,11 @@ namespace GeometryNodes.Editor
 					.From(set, "Curve", "Geometry").From(b.Node("Input/Radius"), "Radius", "Value"));
 			});
 			var c = r.Geometry.Curves;
-			foreach (var t in c.PointAttrs.Get("t").Vectors()) Assert.Less(Vector3.Distance(t, Vector3.right), 1e-4f);
+			foreach (var t in c.PointAttrs.Get("t").Vectors())
+			{
+				Assert.Less(Vector3.Distance(t, Vector3.right), 1e-4f);
+			}
+
 			Assert.IsTrue(c.PointAttrs.Get("r0").Floats().All(x => x == 1), "a curve without radii reads 1");
 			Assert.IsTrue(c.PointAttrs.Get("r1").Floats().All(x => Mathf.Abs(x - 0.3f) < 1e-6f));
 		}
@@ -236,7 +251,10 @@ namespace GeometryNodes.Editor
 				b.Output(b.Node("Point/Realize Instances").From(tagged, "Geometry", "Geometry"));
 			});
 			var tags = r.Geometry.Mesh.PointAttrs.Get("tag").Ints();
-			for (var k = 0; k < 3; k++) Assert.AreEqual(8, tags.Count(t => t == k), "copy " + k);
+			for (var k = 0; k < 3; k++)
+			{
+				Assert.AreEqual(8, tags.Count(t => t == k), "copy " + k);
+			}
 		}
 
 		/// Attributes named uv1-uv3 reach the mesh's UV channels 1-3 (a point vector as xyz, a face float as x), and a mesh
@@ -253,7 +271,7 @@ namespace GeometryNodes.Editor
 				var index = b.Node("Input/Index");
 				var uv1 = b.Node("Attribute/Store Named Attribute").Setting("Type", "Float").Setting("Domain", "Face")
 					.From(uv2, "Geometry", "Geometry").Set("Name", "uv1").From(index, "Index", "Value");
-				b.Output(uv1, "Geometry");
+				b.Output(uv1);
 			});
 			Assert.IsEmpty(r.Errors);
 			var mesh = GeometryOutput.ToMeshes(r.Geometry.Mesh).Single().Mesh;
@@ -261,13 +279,21 @@ namespace GeometryNodes.Editor
 			var second = new List<Vector4>();
 			mesh.GetUVs(2, second);
 			Assert.AreEqual(vertices.Length, second.Count);
-			for (var i = 0; i < vertices.Length; i++) Assert.Less(Vector3.Distance(vertices[i], second[i]), 1e-5f, "uv2 at vertex " + i);
+			for (var i = 0; i < vertices.Length; i++)
+			{
+				Assert.Less(Vector3.Distance(vertices[i], second[i]), 1e-5f, "uv2 at vertex " + i);
+			}
 
 			// Each face's 4 vertices carry its index in uv1.x (faces are written in order, a quad's corners together)
 			var first = new List<Vector4>();
 			mesh.GetUVs(1, first);
 			Assert.AreEqual(vertices.Length, first.Count);
-			for (var i = 0; i < first.Count; i++) Assert.AreEqual(i / 4, first[i].x, 1e-5f, "uv1 at vertex " + i);
+			for (var i = 0; i < first.Count; i++)
+			{
+				int face = i / 4;
+				Assert.AreEqual(face, first[i].x, 1e-5f, "uv1 at vertex " + i);
+			}
+
 			Assert.IsFalse(mesh.HasVertexAttribute(VertexAttribute.TexCoord3));
 
 			var plain = GeometryOutput.ToMeshes(Run(b => b.Output(b.Node("Mesh/Cube"), "Mesh")).Geometry.Mesh).Single().Mesh;

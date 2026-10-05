@@ -13,15 +13,15 @@ public static class MeshBaker
 
 	public static void BakeMeshImmediate(Mesh mesh)
 	{
-		var job = new BakeJob(mesh.GetInstanceID());
-		var currentJob = job.Schedule();
+		BakeJob job = new BakeJob(mesh.GetInstanceID());
+		JobHandle currentJob = job.Schedule();
 		currentJob.Complete();
 	}
 
 	public static void StartBakingMesh(Mesh mesh)
 	{
-		var job = new BakeJob(mesh.GetInstanceID());
-		var currentJob = job.Schedule();
+		BakeJob job = new BakeJob(mesh.GetInstanceID());
+		JobHandle currentJob = job.Schedule();
 		jobsByMesh.Add(mesh, currentJob);
 	}
 
@@ -50,6 +50,6 @@ public struct BakeJob : IJob
 
 	public void Execute()
 	{
-		Physics.BakeMesh(meshID, false);
+		Physics.BakeMesh((EntityId)meshID, false);
 	}
 }

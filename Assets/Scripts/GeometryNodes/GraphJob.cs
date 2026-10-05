@@ -60,10 +60,16 @@ namespace GeometryNodes
 			MainThread.Capture();
 			GeometryGraph.Prepare(graph, parameters);
 			var job = new GraphJob(graph);
-			if (completed != null) job.Completed += completed;
+			if (completed != null)
+			{
+				job.Completed += completed;
+			}
 			var values = parameters != null ? new Dictionary<string, object>(parameters) : new Dictionary<string, object>();
 			var evaluator = new GraphEvaluator { LocalToWorld = localToWorld, Cancel = job._cancel.Token, Progress = job.Progress, Cache = cache };
-			lock (Running) Running.Add(job);
+			lock (Running)
+			{
+				Running.Add(job);
+			}
 			job._task = Task.Run(() => job.Work(evaluator, values, realise));
 			return job;
 		}
@@ -94,16 +100,28 @@ namespace GeometryNodes
 			}
 
 			Progress.Stage = "Building meshes";
-			lock (Running) Running.Remove(this);
+			lock (Running)
+			{
+				Running.Remove(this);
+			}
 			// Queued before IsDone, so Complete's last pump raises it
-			if (!IsCancelled) MainThread.Post(() => { if (!IsCancelled) Completed?.Invoke(this); });
+			if (!IsCancelled)
+			{
+				MainThread.Post(() => { if (!IsCancelled)
+				{
+					Completed?.Invoke(this);
+				} });
+			}
 			_done = true;
 		}
 
 		/// Stops the job at the next node (or the next budget check inside a long one); Completed isn't raised
 		public void Cancel()
 		{
-			if (!_cancel.IsCancellationRequested) _cancel.Cancel();
+			if (!_cancel.IsCancellationRequested)
+			{
+				_cancel.Cancel();
+			}
 		}
 
 		/// Waits for the job on the main thread, running what it hands back meanwhile (tests, and code that must have
@@ -126,8 +144,14 @@ namespace GeometryNodes
 		public static void CancelAll()
 		{
 			List<GraphJob> jobs;
-			lock (Running) jobs = new List<GraphJob>(Running);
-			foreach (var j in jobs) j.Cancel();
+			lock (Running)
+			{
+				jobs = new List<GraphJob>(Running);
+			}
+			foreach (var j in jobs)
+			{
+				j.Cancel();
+			}
 			foreach (var j in jobs)
 			{
 				try

@@ -1,6 +1,5 @@
 using UnityEngine;
 using GeometryNodes;
-using static GeometryNodes.ExampleGraphs;
 
 namespace Heliopause.GeometryNodes
 {
@@ -10,15 +9,15 @@ namespace Heliopause.GeometryNodes
 		/// houses with a door every 8 m, and a tower with one framed front door; each on its foundation.
 		public static void Doors(GraphBuilder b)
 		{
-			var join = b.Node("Geometry/Join Geometry");
-			var slot = 1;
+			GraphBuilder.NodeRef join = b.Node("Geometry/Join Geometry");
+			int slot = 1;
 
 			void Building(GraphBuilder.NodeRef footprint, Vector3 at, int floors, string mode, float width, float spacing)
 			{
-				var placed = b.Node("Geometry/Transform").Set("Translation", at).From(footprint, "Curve", "Geometry");
-				var foundation = b.Node("Building/Foundation").From(placed, "Geometry", "Footprint");
-				var body = b.Node("Building/Floors").Set("Floors", floors).From(placed, "Geometry", "Footprint").From(foundation, "Base Height", "Base Height");
-				var doors = b.Node("Building/Doors").Setting("Mode", mode).Set("Width", width).Set("Spacing", spacing)
+				GraphBuilder.NodeRef placed = b.Node("Geometry/Transform").Set("Translation", at).From(footprint, "Curve", "Geometry");
+				GraphBuilder.NodeRef foundation = b.Node("Building/Foundation").From(placed, "Geometry", "Footprint");
+				GraphBuilder.NodeRef body = b.Node("Building/Floors").Set("Floors", floors).From(placed, "Geometry", "Footprint").From(foundation, "Base Height", "Base Height");
+				GraphBuilder.NodeRef doors = b.Node("Building/Doors").Setting("Mode", mode).Set("Width", width).Set("Spacing", spacing)
 					.From(placed, "Geometry", "Footprint").From(foundation, "Base Height", "Base Height").Label(mode == "Front" ? "Front door" : $"A door every {spacing} m");
 				join.From(b.Node("Geometry/Join Geometry").From(foundation, "Mesh", "Geometry 1").From(body, "Mesh", "Geometry 2").From(doors, "Mesh", "Geometry 3"),
 					"Geometry", "Geometry " + slot++);

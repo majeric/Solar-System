@@ -3,8 +3,6 @@ using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using GeometryNodes;
-using GeometryNodes.Editor;
-using static GeometryNodes.Editor.GeometryNodesTests;
 
 namespace Heliopause.GeometryNodes.Editor
 {
@@ -41,10 +39,15 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private static MeshData PropFromGraph(string name, int seed, Dictionary<string, object> extra = null)
 		{
-			var parameters = new Dictionary<string, object> { ["Seed"] = seed };
+			Dictionary<string, object> parameters = new Dictionary<string, object> { ["Seed"] = seed };
 			if (extra != null)
-				foreach (var kv in extra) parameters[kv.Key] = kv.Value;
-			var r = PropGraphSet[name].Evaluate(parameters);
+			{
+				foreach (KeyValuePair<string, object> kv in extra)
+				{
+					parameters[kv.Key] = kv.Value;
+				}
+			}
+			GraphResult r = PropGraphSet[name].Evaluate(parameters);
 			Assert.IsTrue(r.Ok, $"{name} {seed}: " + string.Join("; ", r.Errors));
 			Assert.IsNotNull(r.Geometry.Mesh, name + " made no mesh");
 			Assert.IsTrue(r.Geometry.Instances == null || r.Geometry.Instances.Count == 0, name + " left instances unrealised");
@@ -55,17 +58,20 @@ namespace Heliopause.GeometryNodes.Editor
 		public void EveryPropAndWildGraphIsItsSizeWithinItsBudget()
 		{
 			Assert.AreEqual(PropGraphs.Props.Length + PropGraphs.Wild.Length, PropGraphSet.Count);
-			var report = new List<string>();
-			foreach (var name in PropGraphs.Props.Concat(PropGraphs.Wild))
+			List<string> report = new List<string>();
+			foreach (string name in PropGraphs.Props.Concat(PropGraphs.Wild))
 			{
-				var wild = PropGraphs.Wild.Contains(name);
-				for (var seed = 1; seed <= 3; seed++)
+				bool wild = PropGraphs.Wild.Contains(name);
+				for (int seed = 1; seed <= 3; seed++)
 				{
-					var m = PropFromGraph(name, seed);
-					var triangles = TreeWriter.Triangles(m);
-					var bounds = new Geometry { Mesh = m }.Bounds();
-					if (seed == 1) report.Add($"{name}: {triangles} tris, {bounds.size.x:0.##} x {bounds.size.y:0.##} x {bounds.size.z:0.##}");
-					var boat = name.EndsWith("boat");
+					MeshData m = PropFromGraph(name, seed);
+					int triangles = TreeWriter.Triangles(m);
+					Bounds bounds = new Geometry { Mesh = m }.Bounds();
+					if (seed == 1)
+					{
+						report.Add($"{name}: {triangles} tris, {bounds.size.x:0.##} x {bounds.size.y:0.##} x {bounds.size.z:0.##}");
+					}
+					bool boat = name.EndsWith("boat");
 					if (wild)
 					{
 						Assert.LessOrEqual(triangles, WildTriangleBudget, $"{name} {seed}: over budget");
@@ -75,17 +81,26 @@ namespace Heliopause.GeometryNodes.Editor
 					}
 					else
 					{
-						var (budget, low, high, width) = PropSizes[name];
+						(int budget, float low, float high, float width) = PropSizes[name];
 						Assert.LessOrEqual(triangles, budget, $"{name} {seed}: over budget");
 						Assert.That(bounds.max.y, Is.InRange(low, high), $"{name} {seed}: height");
 						Assert.LessOrEqual(Mathf.Max(bounds.size.x, bounds.size.z), width, $"{name} {seed}: width");
-						if (boat) Assert.That(bounds.min.y, Is.InRange(-0.32f, -0.25f), $"{name} {seed}: keel below the waterline");
-						else Assert.That(bounds.min.y, Is.InRange(-0.01f, 0.01f), $"{name} {seed}: stands on y = 0");
+						if (boat)
+						{
+							Assert.That(bounds.min.y, Is.InRange(-0.32f, -0.25f), $"{name} {seed}: keel below the waterline");
+						}
+						else
+						{
+							Assert.That(bounds.min.y, Is.InRange(-0.01f, 0.01f), $"{name} {seed}: stands on y = 0");
+						}
 					}
 
-					var colours = m.FaceAttrs.Get("color")?.Colors();
+					Color[] colours = m.FaceAttrs.Get("color")?.Colors();
 					Assert.IsNotNull(colours, name + ": no colours");
-					for (var f = 0; f < m.FaceCount; f++) Assert.IsFalse(float.IsNaN(m.FaceNormal(f).x), $"{name} {seed}: degenerate face {f}");
+					for (int f = 0; f < m.FaceCount; f++)
+					{
+						Assert.IsFalse(float.IsNaN(m.FaceNormal(f).x), $"{name} {seed}: degenerate face {f}");
+					}
 				}
 			}
 
@@ -95,18 +110,24 @@ namespace Heliopause.GeometryNodes.Editor
 		[Test]
 		public void PropsAreTheSameForASeedAndDifferBetweenSeeds()
 		{
-			foreach (var name in PropGraphs.Props.Concat(PropGraphs.Wild))
+			foreach (string name in PropGraphs.Props.Concat(PropGraphs.Wild))
 			{
-				var a = PropFromGraph(name, 2);
-				var again = PropFromGraph(name, 2);
+				MeshData a = PropFromGraph(name, 2);
+				MeshData again = PropFromGraph(name, 2);
 				Assert.AreEqual(a.Positions, again.Positions, name + ": not repeatable");
-				if (SameEverySeed.Contains(name)) continue;
-				var differs = false;
-				for (var seed = 3; seed <= 5 && !differs; seed++)
+				if (SameEverySeed.Contains(name))
 				{
-					var b = PropFromGraph(name, seed);
+					continue;
+				}
+				bool differs = false;
+				for (int seed = 3; seed <= 5 && !differs; seed++)
+				{
+					MeshData b = PropFromGraph(name, seed);
 					differs = a.PointCount != b.PointCount;
-					for (var i = 0; !differs && i < a.PointCount; i++) differs = (a.Positions[i] - b.Positions[i]).sqrMagnitude > 1e-6f;
+					for (int i = 0; !differs && i < a.PointCount; i++)
+					{
+						differs = (a.Positions[i] - b.Positions[i]).sqrMagnitude > 1e-6f;
+					}
 				}
 
 				Assert.IsTrue(differs, name + ": seeds 2 to 5 made the same shape");
@@ -116,42 +137,45 @@ namespace Heliopause.GeometryNodes.Editor
 		[Test]
 		public void TheLampHasARealLightUnderItsLantern()
 		{
-			var r = PropGraphSet["Lamp"].Evaluate(new Dictionary<string, object> { ["Seed"] = 1 });
+			GraphResult r = PropGraphSet["Lamp"].Evaluate(new Dictionary<string, object> { ["Seed"] = 1 });
 			Assert.IsTrue(r.Ok, string.Join("; ", r.Errors));
-			var lights = r.Geometry.AllLights();
+			List<PointLightData> lights = r.Geometry.AllLights();
 			Assert.AreEqual(1, lights.Count, "one light");
 			Assert.That(lights[0].Position.y, Is.InRange(4.0f, 4.39f), "under the halo");
 			Assert.Greater(lights[0].Range, 5f);
 			// The lantern is glass (alpha 0), facing down
-			var m = r.Geometry.Mesh;
-			var colours = m.FaceAttrs.Get("color").Colors();
-			var lanternDown = Enumerable.Range(0, m.FaceCount).Count(f => colours[f].a < 0.01f && m.FaceNormal(f).y < -0.9f);
+			MeshData m = r.Geometry.Mesh;
+			Color[] colours = m.FaceAttrs.Get("color").Colors();
+			int lanternDown = Enumerable.Range(0, m.FaceCount).Count(f => colours[f].a < 0.01f && m.FaceNormal(f).y < -0.9f);
 			Assert.AreEqual(1, lanternDown, "one lantern face looking down");
 		}
 
 		[Test]
 		public void PropColourInputsPaintTheirMainPartAndPlantsAreDappled()
 		{
-			var magenta = new Color(1, 0, 1);
-			foreach (var name in PropGraphs.Props.Concat(PropGraphs.Wild))
+			Color magenta = new Color(1, 0, 1);
+			foreach (string name in PropGraphs.Props.Concat(PropGraphs.Wild))
 			{
-				var graph = PropGraphSet[name];
+				GeometryGraph graph = PropGraphSet[name];
 				if (graph.Input("Colour") != null)
 				{
 					// Some seeds leave a part out (a café table's parasol): any of four will do
-					var painted = 0;
-					for (var seed = 1; seed <= 4; seed++)
+					int painted = 0;
+					for (int seed = 1; seed <= 4; seed++)
 					{
-						var m = PropFromGraph(name, seed, new Dictionary<string, object> { ["Colour"] = magenta });
+						MeshData m = PropFromGraph(name, seed, new Dictionary<string, object> { ["Colour"] = magenta });
 						painted += m.FaceAttrs.Get("color").Colors().Count(c => Mathf.Abs(c.r - 1) < 0.01f && c.g < 0.01f && Mathf.Abs(c.b - 1) < 0.01f);
 					}
 
 					Assert.Greater(painted, 0, name + ": Colour paints nothing");
 				}
 
-				if (!PropGraphs.Wild.Contains(name)) continue;
-				var plant = PropFromGraph(name, 1);
-				var slots = plant.FaceAttrs.Get("material")?.Ints();
+				if (!PropGraphs.Wild.Contains(name))
+				{
+					continue;
+				}
+				MeshData plant = PropFromGraph(name, 1);
+				int[] slots = plant.FaceAttrs.Get("material")?.Ints();
 				Assert.IsNotNull(slots, name + ": no material slots");
 				Assert.IsTrue(slots.All(s => s == 1), name + ": not all on the dappled plants slot");
 			}

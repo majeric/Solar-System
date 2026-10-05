@@ -1,6 +1,5 @@
 using System.IO;
 using FairWeather.Generation;
-using UnityEditor;
 using UnityEngine;
 
 namespace FairWeather
@@ -10,54 +9,68 @@ namespace FairWeather
 	/// a minute and a half), a copy of the main camera renders it with all its effects, and everything is put back.
 	public static class FairWeatherReview
 	{
+		private static readonly int CameraSplitId = Shader.PropertyToID("_CameraSplit");
+
 		/// degrees round the ring, axial offset, eye height above the ground; yaw 0 looks along the ring (increasing
 		/// s), 90 across towards +a; pitch down in degrees; sunFromNoon: how far the sun has moved past noon
 		public static string Capture(float degrees, float axial, float eye, float yaw, float pitch, string path,
 			float sunFromNoon = 35, float fov = 60, int width = 1600, int height = 900, bool singleCamera = false)
 		{
-			if (!Application.isPlaying) return "Enter play mode first";
-			var habitat = Object.FindFirstObjectByType<SpinHabitat>();
-			var main = Camera.main;
-			if (!habitat || !main) return "No habitat or main camera";
+			if (!Application.isPlaying)
+			{
+				return "Enter play mode first";
+			}
+			SpinHabitat habitat = Object.FindFirstObjectByType<SpinHabitat>();
+			Camera main = Camera.main;
+			if (!habitat || !main)
+			{
+				return "No habitat or main camera";
+			}
 
-			var s = RingSpace.SFromDegrees(degrees);
-			var ground = GroundHeight(s, axial);
-			var t = habitat.transform;
-			var saved = t.rotation;
-			var copy = Object.Instantiate(main.gameObject);
+			float s = RingSpace.SFromDegrees(degrees);
+			float ground = GroundHeight(s, axial);
+			Transform t = habitat.transform;
+			Quaternion saved = t.rotation;
+			GameObject copy = Object.Instantiate(main.gameObject);
 			try
 			{
 				// Turn the ring so the spot's up leans towards the sun by sunFromNoon (in the plane of the spin)
-				var sun = FindSun();
+				Transform sun = FindSun();
 				if (sun)
 				{
-					var axis = t.up;
-					var up = t.rotation * RingSpace.Up(s);
-					var toSun = (sun.position - t.position).normalized;
-					var angle = Vector3.SignedAngle(Vector3.ProjectOnPlane(up, axis), Vector3.ProjectOnPlane(toSun, axis), axis);
+					Vector3 axis = t.up;
+					Vector3 up = t.rotation * RingSpace.Up(s);
+					Vector3 toSun = (sun.position - t.position).normalized;
+					float angle = Vector3.SignedAngle(Vector3.ProjectOnPlane(up, axis), Vector3.ProjectOnPlane(toSun, axis), axis);
 					t.rotation = Quaternion.AngleAxis(angle - sunFromNoon, axis) * t.rotation;
 				}
 
-				foreach (var listener in copy.GetComponentsInChildren<AudioListener>()) listener.enabled = false;
-				foreach (var behaviour in copy.GetComponentsInChildren<MonoBehaviour>())
+				foreach (AudioListener listener in copy.GetComponentsInChildren<AudioListener>())
+				{
+					listener.enabled = false;
+				}
+				foreach (MonoBehaviour behaviour in copy.GetComponentsInChildren<MonoBehaviour>())
 				{
 					// Keep the image effects; drop anything that would move the camera
-					if (behaviour.GetType().Namespace == null && behaviour.GetType().Name.Contains("Controller")) behaviour.enabled = false;
+					if (behaviour.GetType().Namespace == null && behaviour.GetType().Name.Contains("Controller"))
+					{
+						behaviour.enabled = false;
+					}
 				}
 
-				var camera = copy.GetComponent<Camera>();
+				Camera camera = copy.GetComponent<Camera>();
 				camera.fieldOfView = fov;
-				var local = RingSpace.ToLocal(s, axial, ground + eye);
-				var upLocal = RingSpace.Up(s);
-				var look = Quaternion.AngleAxis(yaw, upLocal) * RingSpace.Along(s);
+				Vector3 local = RingSpace.ToLocal(s, axial, ground + eye);
+				Vector3 upLocal = RingSpace.Up(s);
+				Vector3 look = Quaternion.AngleAxis(yaw, upLocal) * RingSpace.Along(s);
 				look = Quaternion.AngleAxis(pitch, Vector3.Cross(upLocal, look)) * look;
 				copy.transform.SetParent(null);
 				copy.transform.position = t.TransformPoint(local);
 				copy.transform.rotation = Quaternion.LookRotation(t.TransformDirection(look), t.TransformDirection(upLocal));
 
-				var texture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
+				RenderTexture texture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
 				camera.targetTexture = texture;
-				var split = copy.GetComponent<CameraSplit>();
+				CameraSplit split = copy.GetComponent<CameraSplit>();
 				if (singleCamera && split)
 				{
 					Object.DestroyImmediate(copy.transform.Find("Far Camera").gameObject);
@@ -65,13 +78,19 @@ namespace FairWeather
 					split = null;
 					camera.farClipPlane = CameraSplit.FarDistance;
 					camera.clearFlags = CameraClearFlags.SolidColor;
-					Shader.SetGlobalFloat("_CameraSplit", 0);
+					Shader.SetGlobalFloat(CameraSplitId, 0);
 				}
 
-				if (split) split.RenderInto(texture);
-				else camera.Render();
+				if (split)
+				{
+					split.RenderInto(texture);
+				}
+				else
+				{
+					camera.Render();
+				}
 				RenderTexture.active = texture;
-				var image = new Texture2D(width, height, TextureFormat.RGB24, false);
+				Texture2D image = new Texture2D(width, height, TextureFormat.RGB24, false);
 				image.ReadPixels(new Rect(0, 0, width, height), 0, 0);
 				image.Apply();
 				RenderTexture.active = null;
@@ -81,7 +100,10 @@ namespace FairWeather
 				Object.DestroyImmediate(image);
 				texture.Release();
 				Object.DestroyImmediate(texture);
-				if (singleCamera) Shader.SetGlobalFloat("_CameraSplit", CameraSplit.Active ? 1 : 0);
+				if (singleCamera)
+				{
+					Shader.SetGlobalFloat(CameraSplitId, CameraSplit.Active ? 1 : 0);
+				}
 				return $"Saved {path} (ground {ground:F1} m)";
 			}
 			finally
@@ -94,15 +116,15 @@ namespace FairWeather
 		/// From a camera point (ring space, eye metres above the ground) looking at a target point on the ground
 		public static string CaptureLookAt(float camS, float camA, float eye, float targetS, float targetA, string path, float sunFromNoon = 25)
 		{
-			var s0 = RingSpace.Wrap(camS);
-			var h0 = GroundHeight(s0, camA) + eye;
-			var h1 = GroundHeight(targetS, targetA) + 2;
-			var ds = RingSpace.Delta(s0, targetS);
-			var da = targetA - camA;
-			var flat = Mathf.Sqrt(ds * ds + da * da);
+			float s0 = RingSpace.Wrap(camS);
+			float h0 = GroundHeight(s0, camA) + eye;
+			float h1 = GroundHeight(targetS, targetA) + 2;
+			float ds = RingSpace.Delta(s0, targetS);
+			float da = targetA - camA;
+			float flat = Mathf.Sqrt(ds * ds + da * da);
 			// Yaw: 0 looks along the ring, positive turns towards +a
-			var yaw = Mathf.Atan2(da, ds) * Mathf.Rad2Deg;
-			var pitch = Mathf.Atan2(h0 - h1, flat) * Mathf.Rad2Deg;
+			float yaw = Mathf.Atan2(da, ds) * Mathf.Rad2Deg;
+			float pitch = Mathf.Atan2(h0 - h1, flat) * Mathf.Rad2Deg;
 			return Capture(s0 / RingSpace.Radius * Mathf.Rad2Deg, camA, eye, yaw, pitch, path, sunFromNoon);
 		}
 
@@ -118,9 +140,12 @@ namespace FairWeather
 
 		private static Transform FindSun()
 		{
-			foreach (var body in Object.FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+			foreach (CelestialBody body in Object.FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
 			{
-				if (body.bodyType == CelestialBody.BodyType.Sun) return body.transform;
+				if (body.bodyType == CelestialBody.BodyType.Sun)
+				{
+					return body.transform;
+				}
 			}
 
 			return null;

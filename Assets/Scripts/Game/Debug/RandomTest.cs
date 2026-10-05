@@ -17,9 +17,9 @@ public class RandomTest : MonoBehaviour
 
 	private void Update()
 	{
-		var buckets = new int[numBuckets];
-		var random = new PRNG(seed);
-		for (var i = 0; i < numSamples; i++)
+		int[] buckets = new int[numBuckets];
+		PRNG random = new PRNG(seed);
+		for (int i = 0; i < numSamples; i++)
 		{
 			float value = 0;
 			if (useEquationFuncs)
@@ -45,28 +45,28 @@ public class RandomTest : MonoBehaviour
 				value = random.WeightedValue(weight, weightStrength);
 			}
 
-			var bucketIndex = Mathf.Clamp((int)(value * numBuckets), 0, numBuckets - 1);
+			int bucketIndex = Mathf.Clamp((int)(value * numBuckets), 0, numBuckets - 1);
 			buckets[bucketIndex]++;
 		}
 
-		var maxCount = 0;
-		for (var i = 0; i < numBuckets; i++)
+		int maxCount = 0;
+		for (int i = 0; i < numBuckets; i++)
 		{
 			maxCount = Mathf.Max(maxCount, buckets[i]);
 		}
 
-		for (var i = 0; i < numBuckets; i++)
+		for (int i = 0; i < numBuckets; i++)
 		{
-			var height = buckets[i] / (float)maxCount * heightScale;
-			var w = width / (float)numBuckets;
-			var hw = w / 2;
+			float height = buckets[i] / (float)maxCount * heightScale;
+			float w = width / numBuckets;
+			float hw = w / 2;
 			float v = flatBottom ? 0 : 1;
-			var mat = new Material(Shader.Find("Unlit/Color"));
+			Material mat = new Material(Shader.Find("Unlit/Color"));
 			mat.color = Color.white;
-			var mesh = new Mesh();
-			mesh.vertices = new Vector3[] { up * height / 2 + left * hw, up * height / 2 + right * hw, down * v * height / 2 + left * hw, down * v * height / 2 + right * hw };
+			Mesh mesh = new Mesh();
+			mesh.vertices = new[] { up * height / 2 + left * hw, up * height / 2 + right * hw, down * v * height / 2 + left * hw, down * v * height / 2 + right * hw };
 
-			mesh.triangles = new int[] { 0, 1, 2, 1, 3, 2 };
+			mesh.triangles = new[] { 0, 1, 2, 1, 3, 2 };
 			mesh.RecalculateBounds();
 
 			Graphics.DrawMesh(mesh, right * w * i + left * w * (numBuckets - 1) / 2f, Quaternion.identity, mat, 0);

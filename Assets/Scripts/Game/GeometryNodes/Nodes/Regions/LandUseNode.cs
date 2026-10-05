@@ -54,14 +54,27 @@ namespace Heliopause.GeometryNodes
 
 			var uses = new List<string>();
 			foreach (var u in ctx.String("Uses").Split(','))
-				if (u.Trim().Length > 0) uses.Add(u.Trim());
-			if (uses.Count == 0) uses.Add("Use");
+			{
+				if (u.Trim().Length > 0)
+				{
+					uses.Add(u.Trim());
+				}
+			}
+			if (uses.Count == 0)
+			{
+				uses.Add("Use");
+			}
 			var shares = new List<float>();
 			foreach (var s in ctx.String("Shares").Split(','))
+			{
 				shares.Add(float.TryParse(s.Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? Mathf.Max(0, v) : 0);
+			}
 
 			var polys = new List<Vector2>[mesh.FaceCount];
-			for (var f = 0; f < polys.Length; f++) polys[f] = RegionOps.FacePolygon(mesh, f);
+			for (var f = 0; f < polys.Length; f++)
+			{
+				polys[f] = RegionOps.FacePolygon(mesh, f);
+			}
 			var use = Grow(polys, uses.Count, shares, ctx.Vector("Centre"), ctx.Float("Roughness"), Mathf.Max(0, ctx.Float("Neighbour Distance")), ctx.Int("Seed"),
 				ctx.CheckBudget);
 
@@ -69,7 +82,10 @@ namespace Heliopause.GeometryNodes
 			if (ctx.SettingBool("Colour"))
 			{
 				var colours = new Color[use.Length];
-				for (var f = 0; f < use.Length; f++) colours[f] = Colours.TryGetValue(uses[use[f]], out var c) ? c : new Color(0.6f, 0.6f, 0.6f);
+				for (var f = 0; f < use.Length; f++)
+				{
+					colours[f] = Colours.TryGetValue(uses[use[f]], out var c) ? c : new Color(0.6f, 0.6f, 0.6f);
+				}
 				mesh.FaceAttrs.Set("color", colours);
 			}
 
@@ -81,7 +97,10 @@ namespace Heliopause.GeometryNodes
 		{
 			var n = polys.Length;
 			var use = new int[n];
-			for (var f = 0; f < n; f++) use[f] = -1;
+			for (var f = 0; f < n; f++)
+			{
+				use[f] = -1;
+			}
 			var neighbours = Neighbours(polys, reach, check);
 			var centres = new Vector2[n];
 			var spread = 0f;
@@ -95,10 +114,16 @@ namespace Heliopause.GeometryNodes
 			spread = spread / n * Mathf.Max(0, roughness) * 2;
 			var c = new Vector2(centre.x, centre.z);
 			var score = new float[n];
-			for (var f = 0; f < n; f++) score[f] = (centres[f] - c).magnitude + spread * GeoRandom.Value(f, seed, 0x51);
+			for (var f = 0; f < n; f++)
+			{
+				score[f] = (centres[f] - c).magnitude + spread * GeoRandom.Value(f, seed, 0x51);
+			}
 
 			var total = 0f;
-			for (var u = 0; u < count; u++) total += u < shares.Count ? shares[u] : 0;
+			for (var u = 0; u < count; u++)
+			{
+				total += u < shares.Count ? shares[u] : 0;
+			}
 			var edge = new HashSet<int>();   // unclaimed regions touching anything claimed
 			var claimed = 0;
 			for (var u = 0; u < count; u++)
@@ -112,11 +137,19 @@ namespace Heliopause.GeometryNodes
 				for (var k = 0; k < want && claimed < n; k++)
 				{
 					var best = Lowest(own.Count > 0 ? own : edge, score);
-					if (best < 0) best = Lowest(edge, score);
+					if (best < 0)
+					{
+						best = Lowest(edge, score);
+					}
 					if (best < 0)
 					{
 						for (var f = 0; f < n; f++)
-							if (use[f] < 0 && (best < 0 || score[f] < score[best])) best = f;
+						{
+							if (use[f] < 0 && (best < 0 || score[f] < score[best]))
+							{
+								best = f;
+							}
+						}
 					}
 
 					use[best] = u;
@@ -125,7 +158,10 @@ namespace Heliopause.GeometryNodes
 					edge.Remove(best);
 					foreach (var m in neighbours[best])
 					{
-						if (use[m] >= 0) continue;
+						if (use[m] >= 0)
+						{
+							continue;
+						}
 						own.Add(m);
 						edge.Add(m);
 					}
@@ -140,7 +176,12 @@ namespace Heliopause.GeometryNodes
 		{
 			var best = -1;
 			foreach (var f in set)
-				if (best < 0 || score[f] < score[best] || score[f] == score[best] && f < best) best = f;
+			{
+				if (best < 0 || score[f] < score[best] || score[f] == score[best] && f < best)
+				{
+					best = f;
+				}
+			}
 			return best;
 		}
 
@@ -166,11 +207,20 @@ namespace Heliopause.GeometryNodes
 			var r = reach + 1e-3f;
 			for (var i = 0; i < n; i++)
 			{
-				if (i % 64 == 0) check?.Invoke();
+				if (i % 64 == 0)
+				{
+					check?.Invoke();
+				}
 				for (var j = i + 1; j < n; j++)
 				{
-					if (min[i].x > max[j].x + r || min[j].x > max[i].x + r || min[i].y > max[j].y + r || min[j].y > max[i].y + r) continue;
-					if (!Touch(polys[i], polys[j], r)) continue;
+					if (min[i].x > max[j].x + r || min[j].x > max[i].x + r || min[i].y > max[j].y + r || min[j].y > max[i].y + r)
+					{
+						continue;
+					}
+					if (!Touch(polys[i], polys[j], r))
+					{
+						continue;
+					}
 					lists[i].Add(j);
 					lists[j].Add(i);
 				}
@@ -189,18 +239,30 @@ namespace Heliopause.GeometryNodes
 				var p = a[j];
 				var q = a[i];
 				var length = (q - p).magnitude;
-				if (length < 1e-6f) continue;
+				if (length < 1e-6f)
+				{
+					continue;
+				}
 				// Sample the edge; the run of samples near b approximates the length shared
 				const int samples = 8;
 				var hits = 0;
 				for (var s = 0; s <= samples; s++)
 				{
 					var x = Vector2.Lerp(p, q, s / (float)samples);
-					if (Distance(x, b) <= r) hits++;
+					if (Distance(x, b) <= r)
+					{
+						hits++;
+					}
 				}
 
-				if (hits >= 2) near += length * (hits - 1) / samples;
-				if (near > r) return true;
+				if (hits >= 2)
+				{
+					near += length * (hits - 1) / samples;
+				}
+				if (near > r)
+				{
+					return true;
+				}
 			}
 
 			return false;
@@ -209,7 +271,10 @@ namespace Heliopause.GeometryNodes
 		private static float Distance(Vector2 x, List<Vector2> poly)
 		{
 			var best = float.MaxValue;
-			for (int i = 0, j = poly.Count - 1; i < poly.Count; j = i++) best = Mathf.Min(best, RegionOps.SegmentDistanceSq(x, poly[j], poly[i]));
+			for (int i = 0, j = poly.Count - 1; i < poly.Count; j = i++)
+			{
+				best = Mathf.Min(best, RegionOps.SegmentDistanceSq(x, poly[j], poly[i]));
+			}
 			return Mathf.Sqrt(best);
 		}
 	}

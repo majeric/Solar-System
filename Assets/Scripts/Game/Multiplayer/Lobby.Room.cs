@@ -104,7 +104,10 @@ public partial class Lobby
 
 	public void SetReady(bool ready)
 	{
-		if (!_network || !_network.ClientManager.Started) return;
+		if (!_network || !_network.ClientManager.Started)
+		{
+			return;
+		}
 		MeReady = ready;
 		_network.ClientManager.Broadcast(new LobbyReady { Ready = ready });
 		Changed?.Invoke();
@@ -113,7 +116,10 @@ public partial class Lobby
 	/// The host takes everyone into the game, once they're all ready
 	public void Launch()
 	{
-		if (!IsHost || !AllReady || !_network || !_network.ServerManager.Started) return;
+		if (!IsHost || !AllReady || !_network || !_network.ServerManager.Started)
+		{
+			return;
+		}
 		_network.ServerManager.Broadcast(new LobbyLaunch());
 	}
 
@@ -121,14 +127,20 @@ public partial class Lobby
 	/// players can trade
 	public void ChooseRole(int role)
 	{
-		if (!_network || !_network.ClientManager.Started || role < 0 || role >= Roles.Length) return;
+		if (!_network || !_network.ClientManager.Started || role < 0 || role >= Roles.Length)
+		{
+			return;
+		}
 		_network.ClientManager.Broadcast(new LobbyRole { Role = role });
 	}
 
 	/// Picks this player's suit colour (any of SuitPalette's; two players may share one)
 	public void ChooseColour(int colour)
 	{
-		if (!_network || !_network.ClientManager.Started || colour < 0 || colour >= SuitPalette.Count) return;
+		if (!_network || !_network.ClientManager.Started || colour < 0 || colour >= SuitPalette.Count)
+		{
+			return;
+		}
 		_network.ClientManager.Broadcast(new LobbyColour { Colour = colour });
 	}
 
@@ -139,7 +151,12 @@ public partial class Lobby
 	public LobbyPlayer Player(int id)
 	{
 		foreach (var p in _players)
-			if (p.Id == id) return p;
+		{
+			if (p.Id == id)
+			{
+				return p;
+			}
+		}
 		return new LobbyPlayer { Id = id, Name = "Crewmate", Role = -1, Colour = -1 };
 	}
 
@@ -155,7 +172,12 @@ public partial class Lobby
 		{
 			var me = MyId;
 			foreach (var p in _players)
-				if (p.Id == me) return p.Role;
+			{
+				if (p.Id == me)
+				{
+					return p.Role;
+				}
+			}
 			return -1;
 		}
 	}
@@ -164,14 +186,22 @@ public partial class Lobby
 	public string RoleHolder(int role)
 	{
 		foreach (var p in _players)
-			if (p.Role == role) return p.Name;
+		{
+			if (p.Role == role)
+			{
+				return p.Name;
+			}
+		}
 		return "";
 	}
 
 	public void Say(string text)
 	{
 		text = Clean(text);
-		if (text.Length == 0 || !_network || !_network.ClientManager.Started) return;
+		if (text.Length == 0 || !_network || !_network.ClientManager.Started)
+		{
+			return;
+		}
 		_network.ClientManager.Broadcast(new LobbySay { Text = text });
 	}
 
@@ -229,10 +259,16 @@ public partial class Lobby
 		}
 
 		var name = Clean(hello.Name);
-		if (name.Length == 0) name = "Player";
+		if (name.Length == 0)
+		{
+			name = "Player";
+		}
 		// Two copies on one PC (Multiplayer Play Mode) share a Steam name: number the second
 		var unique = name;
-		for (var n = 2; Taken(unique, connection.ClientId); n++) unique = $"{name} ({n})";
+		for (var n = 2; Taken(unique, connection.ClientId); n++)
+		{
+			unique = $"{name} ({n})";
+		}
 		var joined = !_room.TryGetValue(connection.ClientId, out var before);
 		// Everyone starts with no role and picks one
 		// and a random colour, one no one else has while there are any left
@@ -242,19 +278,30 @@ public partial class Lobby
 			Colour = joined ? RandomColour() : before.Colour,
 		};
 		SendRoster();
-		if (joined) _network.ServerManager.Broadcast(new LobbyLine { Name = "", Text = $"{unique} joined" });
+		if (joined)
+		{
+			_network.ServerManager.Broadcast(new LobbyLine { Name = "", Text = $"{unique} joined" });
+		}
 	}
 
 	private bool Taken(string name, int except)
 	{
 		foreach (var p in _room.Values)
-			if (p.Id != except && p.Name == name) return true;
+		{
+			if (p.Id != except && p.Name == name)
+			{
+				return true;
+			}
+		}
 		return false;
 	}
 
 	private void OnReady(NetworkConnection connection, LobbyReady ready, Channel channel)
 	{
-		if (!_room.TryGetValue(connection.ClientId, out var player)) return;
+		if (!_room.TryGetValue(connection.ClientId, out var player))
+		{
+			return;
+		}
 		// Ready only with a role
 		player.Ready = ready.Ready && player.Role >= 0;
 		_room[connection.ClientId] = player;
@@ -263,7 +310,10 @@ public partial class Lobby
 
 	private void OnRole(NetworkConnection connection, LobbyRole wanted, Channel channel)
 	{
-		if (!_room.TryGetValue(connection.ClientId, out var player) || wanted.Role < 0 || wanted.Role >= Roles.Length) return;
+		if (!_room.TryGetValue(connection.ClientId, out var player) || wanted.Role < 0 || wanted.Role >= Roles.Length)
+		{
+			return;
+		}
 		if (wanted.Role == player.Role)
 		{
 			// Given up: no role, and so not ready
@@ -273,7 +323,12 @@ public partial class Lobby
 		else
 		{
 			foreach (var other in _room.Values)
-				if (other.Id != player.Id && other.Role == wanted.Role) return;
+			{
+				if (other.Id != player.Id && other.Role == wanted.Role)
+				{
+					return;
+				}
+			}
 			player.Role = wanted.Role;
 		}
 
@@ -283,7 +338,10 @@ public partial class Lobby
 
 	private void OnColour(NetworkConnection connection, LobbyColour wanted, Channel channel)
 	{
-		if (!_room.TryGetValue(connection.ClientId, out var player) || wanted.Colour < 0 || wanted.Colour >= SuitPalette.Count) return;
+		if (!_room.TryGetValue(connection.ClientId, out var player) || wanted.Colour < 0 || wanted.Colour >= SuitPalette.Count)
+		{
+			return;
+		}
 		player.Colour = wanted.Colour;
 		_room[connection.ClientId] = player;
 		SendRoster();
@@ -296,8 +354,16 @@ public partial class Lobby
 		{
 			var taken = false;
 			foreach (var p in _room.Values)
-				if (p.Colour == i) taken = true;
-			if (!taken) free.Add(i);
+			{
+				if (p.Colour == i)
+				{
+					taken = true;
+				}
+			}
+			if (!taken)
+			{
+				free.Add(i);
+			}
 		}
 
 		return free.Count > 0 ? free[UnityEngine.Random.Range(0, free.Count)] : UnityEngine.Random.Range(0, SuitPalette.Count);
@@ -306,13 +372,19 @@ public partial class Lobby
 	private void OnSay(NetworkConnection connection, LobbySay say, Channel channel)
 	{
 		var text = Clean(say.Text);
-		if (text.Length == 0 || !_room.TryGetValue(connection.ClientId, out var player)) return;
+		if (text.Length == 0 || !_room.TryGetValue(connection.ClientId, out var player))
+		{
+			return;
+		}
 		_network.ServerManager.Broadcast(new LobbyLine { Name = player.Name, Text = text });
 	}
 
 	private void OnRemoteState(NetworkConnection connection, RemoteConnectionStateArgs args)
 	{
-		if (args.ConnectionState != RemoteConnectionState.Stopped || !_room.TryGetValue(connection.ClientId, out var player)) return;
+		if (args.ConnectionState != RemoteConnectionState.Stopped || !_room.TryGetValue(connection.ClientId, out var player))
+		{
+			return;
+		}
 		_room.Remove(connection.ClientId);
 		SendRoster();
 		CheckGo();
@@ -336,9 +408,15 @@ public partial class Lobby
 
 	private void OnLine(LobbyLine line, Channel channel)
 	{
-		if (line.Name == "") Note?.Invoke(line.Text);
+		if (line.Name == "")
+		{
+			Note?.Invoke(line.Text);
+		}
 		_board.Add(line);
-		if (_board.Count > BoardLines) _board.RemoveAt(0);
+		if (_board.Count > BoardLines)
+		{
+			_board.RemoveAt(0);
+		}
 		Changed?.Invoke();
 	}
 }

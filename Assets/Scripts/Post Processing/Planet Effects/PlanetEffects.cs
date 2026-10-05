@@ -8,6 +8,10 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "PostProcessing/PlanetEffects")]
 public class PlanetEffects : PostProcessingEffect
 {
+	private static readonly int CloudDepthId = Shader.PropertyToID("_CloudDepth");
+	private static readonly int CloudTexId = Shader.PropertyToID("_CloudTex");
+	private static readonly int CloudDepthEnabledId = Shader.PropertyToID("cloudDepthEnabled");
+
 	public Shader oceanShader;
 	public Shader atmosphereShader;
 	public bool displayOceans = true;
@@ -58,7 +62,7 @@ public class PlanetEffects : PostProcessingEffect
 			// In edit mode this runs every frame so settings changes show up; reuse holders whose settings haven't
 			// changed rather than recreating their materials and render targets each frame
 			var previous = effectHolders;
-			var generators = FindObjectsOfType<CelestialBodyGenerator>();
+			CelestialBodyGenerator[] generators = FindObjectsByType<CelestialBodyGenerator>(FindObjectsSortMode.None);
 			effectHolders = new List<EffectHolder>(generators.Length);
 			for (var i = 0; i < generators.Length; i++)
 			{
@@ -205,11 +209,11 @@ public class PlanetEffects : PostProcessingEffect
 						effectHolder.atmosphereEffect.UpdateSettings(effectHolder.generator);
 						var atmosphereMaterial = effectHolder.atmosphereEffect.GetMaterial();
 						// Let the atmosphere stop its view rays at the clouds, so they get the haze in front of them only
-						atmosphereMaterial.SetFloat("cloudDepthEnabled", cloudsDrawn && useCloudDepthForAtmosphere ? 1 : 0);
+						atmosphereMaterial.SetFloat(CloudDepthEnabledId, cloudsDrawn && useCloudDepthForAtmosphere ? 1 : 0);
 						if (cloudsDrawn)
 						{
-							atmosphereMaterial.SetTexture("_CloudTex", effectHolder.cloudEffect.CloudTexture);
-							atmosphereMaterial.SetTexture("_CloudDepth", effectHolder.cloudEffect.DistanceTexture);
+							atmosphereMaterial.SetTexture(CloudTexId, effectHolder.cloudEffect.CloudTexture);
+							atmosphereMaterial.SetTexture(CloudDepthId, effectHolder.cloudEffect.DistanceTexture);
 						}
 
 						postProcessingMaterials.Add(atmosphereMaterial);
@@ -300,14 +304,6 @@ public class PlanetEffects : PostProcessingEffect
 		GeometryUtility.CalculateFrustumPlanes(cam, frustumPlanes);
 		var forward = cam.transform.forward;
 		frustumPlanes[5] = new Plane(-forward, cam.transform.position + forward * 1e10f);
-	}
-
-	private float CalculateMaxClippingDst(Camera cam)
-	{
-		var halfHeight = cam.nearClipPlane * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
-		var halfWidth = halfHeight * cam.aspect;
-		var dstToNearClipPlaneCorner = new Vector3(halfWidth, halfHeight, cam.nearClipPlane).magnitude;
-		return dstToNearClipPlaneCorner;
 	}
 
 	public class EffectHolder

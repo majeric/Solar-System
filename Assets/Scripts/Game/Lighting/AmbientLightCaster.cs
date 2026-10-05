@@ -9,7 +9,7 @@ public class AmbientLightCaster : MonoBehaviour
 
 	private void Start()
 	{
-		sunLight = FindObjectOfType<SunShadowCaster>();
+		sunLight = FindFirstObjectByType<SunShadowCaster>();
 		ambientLight = GetComponent<Light>();
 		camT = Camera.main.transform;
 		transform.rotation = CalculateAmbientLightRot();
@@ -18,21 +18,21 @@ public class AmbientLightCaster : MonoBehaviour
 	private void LateUpdate()
 	{
 		transform.rotation = Quaternion.Slerp(transform.rotation, CalculateAmbientLightRot(), Time.deltaTime * .2f);
-		var sunAlignment = Vector3.Dot(sunLight.transform.forward, transform.forward);
-		var i = 1 - Mathf.Clamp01(sunAlignment); // sun in same dir = 0, sun perpendicular = 1
-		var intensityMultiplier = Mathf.Clamp01((i - 0.5f) * 2);
+		float sunAlignment = Vector3.Dot(sunLight.transform.forward, transform.forward);
+		float i = 1 - Mathf.Clamp01(sunAlignment); // sun in same dir = 0, sun perpendicular = 1
+		float intensityMultiplier = Mathf.Clamp01((i - 0.5f) * 2);
 		ambientLight.intensity = maxIntensity * intensityMultiplier;
 	}
 
 	private Quaternion CalculateAmbientLightRot()
 	{
-		var bodies = NBodySimulation.Bodies;
-		var nearestPlanetToCam = Vector3.zero;
-		var nearestSqrDst = float.PositiveInfinity;
+		CelestialBody[] bodies = NBodySimulation.Bodies;
+		Vector3 nearestPlanetToCam = Vector3.zero;
+		float nearestSqrDst = float.PositiveInfinity;
 
-		for (var i = 0; i < bodies.Length; i++)
+		for (int i = 0; i < bodies.Length; i++)
 		{
-			var sqrDst = (camT.position - bodies[i].transform.position).sqrMagnitude;
+			float sqrDst = (camT.position - bodies[i].transform.position).sqrMagnitude;
 			if (sqrDst < nearestSqrDst)
 			{
 				nearestSqrDst = sqrDst;
@@ -40,8 +40,8 @@ public class AmbientLightCaster : MonoBehaviour
 			}
 		}
 
-		var targetDir = (nearestPlanetToCam - camT.position).normalized;
-		var targetRot = Quaternion.LookRotation(targetDir);
+		Vector3 targetDir = (nearestPlanetToCam - camT.position).normalized;
+		Quaternion targetRot = Quaternion.LookRotation(targetDir);
 		return targetRot;
 	}
 

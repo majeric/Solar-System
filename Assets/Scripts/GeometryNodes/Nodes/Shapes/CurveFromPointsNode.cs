@@ -30,21 +30,36 @@ namespace GeometryNodes
 				foreach (var p in parts)
 				{
 					var s = p.Trim();
-					if (s.Length == 0) continue;
-					if (n < 4 && float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var f)) v[n++] = f;
+					if (s.Length == 0)
+					{
+						continue;
+					}
+					if (n < 4 && float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var f))
+					{
+						v[n++] = f;
+					}
 				}
 
-				if (n < 2) continue;
+				if (n < 2)
+				{
+					continue;
+				}
 				pts.Add(new Vector3(v[0], v[1], n > 2 ? v[2] : 0));
 				radii.Add(n > 3 ? v[3] : 1);
-				if (n > 3) anyRadius = true;
+				if (n > 3)
+				{
+					anyRadius = true;
+				}
 			}
 
 			var c = new CurveData();
 			if (pts.Count > 0)
 			{
 				c.AddSpline(pts, ctx.SettingBool("Cyclic") && pts.Count > 2);
-				if (anyRadius) c.PointAttrs.Set("radius", radii.ToArray());
+				if (anyRadius)
+				{
+					c.PointAttrs.Set("radius", radii.ToArray());
+				}
 			}
 
 			ctx.Set("Curve", new Geometry { Curves = c });

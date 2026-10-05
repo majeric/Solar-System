@@ -24,8 +24,11 @@ public class CrewWorld : MonoBehaviour
 
 	public static void Install(Lobby lobby, NetworkManager network)
 	{
-		var world = lobby.GetComponent<CrewWorld>();
-		if (!world) world = lobby.gameObject.AddComponent<CrewWorld>();
+		CrewWorld world = lobby.GetComponent<CrewWorld>();
+		if (!world)
+		{
+			world = lobby.gameObject.AddComponent<CrewWorld>();
+		}
 		world._lobby = lobby;
 		world._network = network;
 		network.ServerManager.RegisterBroadcast<WorldEvent>(world.Relay);
@@ -58,26 +61,54 @@ public class CrewWorld : MonoBehaviour
 
 	private void Send(byte kind, string key)
 	{
-		if (Live) _network.ClientManager.Broadcast(new WorldEvent { Kind = kind, Key = key });
+		if (Live)
+		{
+			_network.ClientManager.Broadcast(new WorldEvent { Kind = kind, Key = key });
+		}
 	}
 
 	/// The host, at the go: everything it has, to everyone
 	private void ShareAll()
 	{
-		if (!_lobby || !_lobby.IsHost || !_network || !_network.ServerManager.Started) return;
-		foreach (var id in CatRescue.RescuedIds) _network.ServerManager.Broadcast(new WorldEvent { Kind = WorldEvent.Cat, Key = id });
-		foreach (var key in Charts.Keys) _network.ServerManager.Broadcast(new WorldEvent { Kind = WorldEvent.Chart, Key = key });
+		if (!_lobby || !_lobby.IsHost || !_network || !_network.ServerManager.Started)
+		{
+			return;
+		}
+		foreach (string id in CatRescue.RescuedIds)
+		{
+			_network.ServerManager.Broadcast(new WorldEvent { Kind = WorldEvent.Cat, Key = id });
+		}
+		foreach (string key in Charts.Keys)
+		{
+			_network.ServerManager.Broadcast(new WorldEvent { Kind = WorldEvent.Chart, Key = key });
+		}
 	}
 
 	private void Relay(NetworkConnection from, WorldEvent e, Channel channel) => _network.ServerManager.Broadcast(e);
 
 	private void Receive(WorldEvent e, Channel channel)
 	{
-		if (string.IsNullOrEmpty(e.Key)) return;
-		if (e.Kind == WorldEvent.Cat) CatRescue.RescueFromNetwork(e.Key);
-		else if (e.Kind == WorldEvent.Chart) Charts.ChartFromNetwork(e.Key);
+		if (string.IsNullOrEmpty(e.Key))
+		{
+			return;
+		}
+		if (e.Kind == WorldEvent.Cat)
+		{
+			CatRescue.RescueFromNetwork(e.Key);
+		}
+		else if (e.Kind == WorldEvent.Chart)
+		{
+			Charts.ChartFromNetwork(e.Key);
+		}
 		else if (e.Kind == WorldEvent.Elevator)
-			foreach (var car in FindObjectsByType<ElevatorCar>(FindObjectsSortMode.None))
-				if (car.Key == e.Key) car.SendFromNetwork();
+		{
+			foreach (ElevatorCar car in FindObjectsByType<ElevatorCar>(FindObjectsSortMode.None))
+			{
+				if (car.Key == e.Key)
+				{
+					car.SendFromNetwork();
+				}
+			}
+		}
 	}
 }

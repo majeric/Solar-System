@@ -1,5 +1,4 @@
 using System;
-using UnityEngine;
 
 namespace GeometryNodes
 {
@@ -22,7 +21,10 @@ namespace GeometryNodes
 			var g = ctx.Geometry("Mesh A");
 			var b = ctx.GeometryRead("Mesh B");
 			var op = Enum.TryParse<Csg.Operation>(ctx.Setting("Operation"), out var o) ? o : Csg.Operation.Difference;
-			if (g.Mesh != null || b?.Mesh != null) g.Mesh = Csg.Apply(g.Mesh, b?.Mesh, op);
+			if (g.Mesh != null || b?.Mesh != null)
+			{
+				g.Mesh = Csg.Apply(g.Mesh, b?.Mesh, op);
+			}
 			if (op == Csg.Operation.Union && b != null)
 			{
 				// B's other parts (colliders, points) come along with its solid, as a Join would bring them

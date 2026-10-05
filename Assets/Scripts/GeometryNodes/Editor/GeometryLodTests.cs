@@ -22,8 +22,14 @@ namespace GeometryNodes.Editor
 			var keys = m.FaceAttrs.Get(Geometry.LevelSetAttribute)?.Ints();
 			for (var f = 0; f < m.FaceCount; f++)
 			{
-				if (keys == null || keys[f] == 0) counts[3]++;
-				else counts[levels[f]]++;
+				if (keys == null || keys[f] == 0)
+				{
+					counts[3]++;
+				}
+				else
+				{
+					counts[levels[f]]++;
+				}
 			}
 
 			return counts;
@@ -153,21 +159,34 @@ namespace GeometryNodes.Editor
 
 			// The landscape's scale: 77,000 copies, timed
 			var many = new Matrix4x4[77000];
-			for (var i = 0; i < many.Length; i++) many[i] = Matrix4x4.Translate(new Vector3(i % 277 * 3.6f, 0, i / 277 * 3.6f));
+			for (var i = 0; i < many.Length; i++)
+			{
+				int row = i / 277;
+				many[i] = Matrix4x4.Translate(new Vector3(i % 277 * 3.6f, 0, row * 3.6f));
+			}
+
 			var lists = new[] { new Matrix4x4[many.Length], new Matrix4x4[many.Length], new Matrix4x4[many.Length] };
 			var eye = new Vector3(500, 2, 500);
 			var trees = new LodDistances(80, 220, 0);
 			var watch = System.Diagnostics.Stopwatch.StartNew();
 			const int runs = 20;
-			for (var k = 0; k < runs; k++) GeometryGraphRenderer.SortLevels(many, eye, trees, 1, lists, counts);
+			for (var k = 0; k < runs; k++)
+			{
+				GeometryGraphRenderer.SortLevels(many, eye, trees, 1, lists, counts);
+			}
+
 			var oneByOne = watch.Elapsed.TotalMilliseconds / runs;
 			var expected = counts.ToArray();
 			// Grouped into cells, whole cells move at once: the same counts, much less work
 			var cells = GeometryGraphRenderer.LevelCells(many, GeometryGraphRenderer.LevelCellSize);
 			watch.Restart();
-			for (var k = 0; k < runs; k++) GeometryGraphRenderer.SortLevels(many, cells, eye, trees, 1, lists, counts);
+			for (var k = 0; k < runs; k++)
+			{
+				GeometryGraphRenderer.SortLevels(many, cells, eye, trees, 1, lists, counts);
+			}
+
 			var byCell = watch.Elapsed.TotalMilliseconds / runs;
-			UnityEngine.Debug.Log($"Level choice for 77,000 copies: {byCell:0.00} ms by cell ({cells.Length} cells), {oneByOne:0.00} ms one by one ({counts[0]} near, {counts[1]} middle, {counts[2]} far)");
+			Debug.Log($"Level choice for 77,000 copies: {byCell:0.00} ms by cell ({cells.Length} cells), {oneByOne:0.00} ms one by one ({counts[0]} near, {counts[1]} middle, {counts[2]} far)");
 			CollectionAssert.AreEqual(expected, counts);
 			Assert.AreEqual(many.Length, counts.Sum());
 			Assert.Less(byCell, oneByOne, "cells are quicker");
@@ -225,7 +244,11 @@ namespace GeometryNodes.Editor
 			const string prefabPath = folder + "/Levels.prefab";
 			try
 			{
-				if (!UnityEditor.AssetDatabase.IsValidFolder(folder)) UnityEditor.AssetDatabase.CreateFolder("Assets/GeometryNodes", "LodBakeTest");
+				if (!UnityEditor.AssetDatabase.IsValidFolder(folder))
+				{
+					UnityEditor.AssetDatabase.CreateFolder("Assets/GeometryNodes", "LodBakeTest");
+				}
+
 				var graph = ScriptableObject.CreateInstance<GeometryGraph>();
 				UnityEditor.AssetDatabase.CreateAsset(graph, folder + "/Levels Graph.asset");
 				var b = new GraphBuilder(graph);
@@ -250,14 +273,19 @@ namespace GeometryNodes.Editor
 				Assert.AreEqual(100, batch.matrices.Count);
 				Assert.IsTrue(batch.lod.Has, "the distances saved");
 				foreach (var mesh in new[] { batch.mesh, batch.middle, batch.far })
+				{
 					StringAssert.StartsWith(folder + "/Levels.Baked/", UnityEditor.AssetDatabase.GetAssetPath(mesh), "every level's mesh saved with the bake");
+				}
+
 				var group = renderer.savedBake.GetComponentInChildren<LODGroup>(true);
 				Assert.IsNotNull(group, "the named object's LODGroup kept in the prefab");
 				Assert.AreEqual("Hero", group.name);
 				var lods = group.GetLODs();
 				Assert.AreEqual(3, lods.Length);
 				foreach (var lod in lods)
+				{
 					StringAssert.StartsWith(folder + "/Levels.Baked/", UnityEditor.AssetDatabase.GetAssetPath(lod.renderers[0].GetComponent<MeshFilter>().sharedMesh));
+				}
 			}
 			finally
 			{
@@ -273,7 +301,11 @@ namespace GeometryNodes.Editor
 			foreach (var species in TreeNode.Species)
 			{
 				var graph = TreeGraphs.Load(species);
-				if (graph == null) continue;
+				if (graph == null)
+				{
+					continue;
+				}
+
 				var b = GraphBuilder.New(species + " levels");
 				try
 				{
@@ -284,13 +316,24 @@ namespace GeometryNodes.Editor
 					var m = r.Geometry.Mesh;
 					var triangles = new int[4];
 					var levels = m.FaceAttrs.Get(Geometry.LevelAttribute).Ints();
-					for (var f = 0; f < m.FaceCount; f++) triangles[levels[f]] += Mathf.Max(0, m.FaceSize[f] - 2);
+					for (var f = 0; f < m.FaceCount; f++)
+					{
+						triangles[levels[f]] += Mathf.Max(0, m.FaceSize[f] - 2);
+					}
+
 					report.Append($"{species}: {triangles[0]} near, {triangles[1]} middle, {triangles[2]} far triangles; ");
 					Assert.Less(triangles[1], triangles[0], species + ": the middle level is simpler");
 					// The stand-in plus the tree's own wood (trunk and limbs, kept at every level)
 					var wood = (graph.Evaluate(new System.Collections.Generic.Dictionary<string, object>()).Outputs[LodGraphs.Wood] as Geometry)?.Mesh;
 					var woodTriangles = 0;
-					if (wood != null) for (var f = 0; f < wood.FaceCount; f++) woodTriangles += Mathf.Max(0, wood.FaceSize[f] - 2);
+					if (wood != null)
+					{
+						for (var f = 0; f < wood.FaceCount; f++)
+						{
+							woodTriangles += Mathf.Max(0, wood.FaceSize[f] - 2);
+						}
+					}
+
 					Assert.That(triangles[2] - woodTriangles, Is.InRange(12, 60), species + ": the stand-in is small");
 					var lod = r.Geometry.LodSets.Values.Single();
 					Assert.AreEqual(new LodDistances(LodGraphs.MiddleDistance, LodGraphs.FarDistance, LodGraphs.CullDistance), lod);
@@ -301,7 +344,7 @@ namespace GeometryNodes.Editor
 				}
 			}
 
-			UnityEngine.Debug.Log(report.ToString());
+			Debug.Log(report.ToString());
 		}
 	}
 }

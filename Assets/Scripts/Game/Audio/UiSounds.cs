@@ -24,7 +24,10 @@ public static class UiSounds
 
 	public static void Adjust()
 	{
-		if (Time.unscaledTime - _lastAdjust < AdjustInterval) return;
+		if (Time.unscaledTime - _lastAdjust < AdjustInterval)
+		{
+			return;
+		}
 		_lastAdjust = Time.unscaledTime;
 		GameAudio.PlayUI(GameAudio.Clip(Folder + "adjust", false), 0.5f);
 	}
@@ -32,21 +35,36 @@ public static class UiSounds
 	/// Sounds on every control of a screen just opened
 	public static void Hook(VisualElement screen)
 	{
-		if (screen == null) return;
+		if (screen == null)
+		{
+			return;
+		}
 		var opened = Time.unscaledTime;
 
 		screen.Query<Button>().ForEach(button =>
 		{
 			button.RegisterCallback<PointerEnterEvent>(evt =>
 			{
-				if (evt.target != button || !button.enabledInHierarchy) return;
+				if (evt.target != button || !button.enabledInHierarchy)
+				{
+					return;
+				}
 				_lastHovered = button;
 				Hover();
 			});
 			HookFocus(button, opened);
-			if (button.name == "back" || button.name == "cancel") button.clicked += Back;
-			else if (button.name == "confirm") button.clicked += Confirm;
-			else button.clicked += Click;
+			if (button.name == "back" || button.name == "cancel")
+			{
+				button.clicked += Back;
+			}
+			else if (button.name == "confirm")
+			{
+				button.clicked += Confirm;
+			}
+			else
+			{
+				button.clicked += Click;
+			}
 		});
 
 		screen.Query<Slider>().ForEach(slider =>
@@ -72,10 +90,16 @@ public static class UiSounds
 		element.RegisterCallback<FocusInEvent>(evt =>
 		{
 			// Focus may land on a part of the control (a slider's inner field)
-			if (!(evt.target is VisualElement target) || target != element && !element.Contains(target)) return;
+			if (!(evt.target is VisualElement target) || target != element && !element.Contains(target))
+			{
+				return;
+			}
 			var wasHovered = _lastHovered == element;
 			_lastHovered = element;
-			if (wasHovered || Time.unscaledTime - opened < OpeningSeconds) return;
+			if (wasHovered || Time.unscaledTime - opened < OpeningSeconds)
+			{
+				return;
+			}
 			Hover();
 		});
 	}

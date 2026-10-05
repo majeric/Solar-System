@@ -15,7 +15,10 @@ public static class SuitPalette
 	/// Paints a suit in the palette's colour index (out of range: left as it is)
 	public static void Apply(SuitColours suit, int index)
 	{
-		if (!suit || index < 0 || index >= Hues.Length) return;
+		if (!suit || index < 0 || index >= Hues.Length)
+		{
+			return;
+		}
 		var h = Hue(index);
 		suit.main = Color.HSVToRGB(h, 0.6f, 0.55f);
 		suit.mainDark = Color.HSVToRGB(h, 0.55f, 0.22f);

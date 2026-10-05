@@ -1,6 +1,4 @@
-﻿using System.Collections;
-using System.Collections.Generic;
-using UnityEditor;
+﻿using UnityEditor;
 using UnityEngine;
 
 [CustomEditor(typeof(TextureViewer), true)]
@@ -13,7 +11,7 @@ public class TextureEditor : Editor
 	{
 		DrawDefaultInspector();
 
-		var textureViewer = (TextureViewer)target;
+		TextureViewer textureViewer = (TextureViewer)target;
 
 		if (GUILayout.Button("Generate"))
 		{
@@ -22,13 +20,13 @@ public class TextureEditor : Editor
 
 		if (GUILayout.Button("Save"))
 		{
-			var path = Application.dataPath + "/Resources";
+			string path = Application.dataPath + "/Resources";
 			textureViewer.SaveTexture(path);
 		}
 
 		if (textureViewer.generator)
 		{
-			var settingsUpdated = DrawSettingsEditor(textureViewer.generator, ref generatorFoldout, ref generatorEditor);
+			bool settingsUpdated = DrawSettingsEditor(textureViewer.generator, ref generatorFoldout, ref generatorEditor);
 			if (settingsUpdated)
 			{
 				textureViewer.UpdateTexture();
@@ -43,7 +41,7 @@ public class TextureEditor : Editor
 			foldout = EditorGUILayout.InspectorTitlebar(foldout, settings);
 			if (foldout)
 			{
-				using (var check = new EditorGUI.ChangeCheckScope())
+				using (EditorGUI.ChangeCheckScope check = new EditorGUI.ChangeCheckScope())
 				{
 					CreateCachedEditor(settings, null, ref editor);
 					editor.OnInspectorGUI();

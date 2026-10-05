@@ -78,7 +78,14 @@ namespace GeometryNodes
 
 		public string GetSetting(string name, string fallback = "")
 		{
-			foreach (var s in settings) if (s.name == name) return s.value;
+			foreach (var s in settings)
+			{
+				if (s.name == name)
+				{
+					return s.value;
+				}
+			}
+
 			return fallback;
 		}
 
@@ -86,7 +93,11 @@ namespace GeometryNodes
 		{
 			foreach (var s in settings)
 			{
-				if (s.name != name) continue;
+				if (s.name != name)
+				{
+					continue;
+				}
+
 				s.value = value;
 				return;
 			}
@@ -96,7 +107,14 @@ namespace GeometryNodes
 
 		public PortValue GetDefault(string port)
 		{
-			foreach (var d in defaults) if (d.port == port) return d;
+			foreach (var d in defaults)
+			{
+				if (d.port == port)
+				{
+					return d;
+				}
+			}
+
 			return null;
 		}
 
@@ -180,13 +198,27 @@ namespace GeometryNodes
 
 		public NodeData Node(int id)
 		{
-			foreach (var n in nodes) if (n.id == id) return n;
+			foreach (var n in nodes)
+			{
+				if (n.id == id)
+				{
+					return n;
+				}
+			}
+
 			return null;
 		}
 
 		public NodeData FindNode(string type)
 		{
-			foreach (var n in nodes) if (n.type == type) return n;
+			foreach (var n in nodes)
+			{
+				if (n.type == type)
+				{
+					return n;
+				}
+			}
+
 			return null;
 		}
 
@@ -206,7 +238,11 @@ namespace GeometryNodes
 				return false;
 			}
 
-			if (formatVersion == FormatVersion) return false;
+			if (formatVersion == FormatVersion)
+			{
+				return false;
+			}
+
 			// 0 to 1: nothing to convert (1 is the first versioned format)
 			formatVersion = FormatVersion;
 			return true;
@@ -215,7 +251,10 @@ namespace GeometryNodes
 		/// Points every node at this graph (NodeData.owner)
 		public void Own()
 		{
-			foreach (var n in nodes) n.owner = this;
+			foreach (var n in nodes)
+			{
+				n.owner = this;
+			}
 		}
 
 		[NonSerialized] private string _name;
@@ -226,7 +265,11 @@ namespace GeometryNodes
 		{
 			get
 			{
-				if (MainThread.IsMain) _name = name;
+				if (MainThread.IsMain)
+				{
+					_name = name;
+				}
+
 				return _name ?? "";
 			}
 		}
@@ -238,12 +281,21 @@ namespace GeometryNodes
 			var seen = new HashSet<GeometryGraph>();
 			void Visit(GeometryGraph g)
 			{
-				if (g == null || !seen.Add(g)) return;
+				if (g == null || !seen.Add(g))
+				{
+					return;
+				}
+
 				_ = g.Name;
 				g.Own();
 				foreach (var n in g.nodes)
-				foreach (var d in n.defaults)
+				{
+					foreach (var d in n.defaults)
+				{
 					Visit(d.obj as GeometryGraph);
+				}
+				}
+
 				foreach (var p in g.inputs)
 				{
 					Visit(p.defaultValue?.obj as GeometryGraph);
@@ -252,8 +304,15 @@ namespace GeometryNodes
 			}
 
 			Visit(graph);
-			if (parameters == null) return;
-			foreach (var v in parameters.Values) Visit(v as GeometryGraph);
+			if (parameters == null)
+			{
+				return;
+			}
+
+			foreach (var v in parameters.Values)
+			{
+				Visit(v as GeometryGraph);
+			}
 		}
 
 		/// The graph and every graph it uses (groups' and bodies' graphs, graphs among its inputs' defaults and among
@@ -263,18 +322,43 @@ namespace GeometryNodes
 			var seen = new HashSet<GeometryGraph>();
 			void Visit(GeometryGraph g)
 			{
-				if (ReferenceEquals(g, null) || !seen.Add(g)) return;
+				if (ReferenceEquals(g, null) || !seen.Add(g))
+				{
+					return;
+				}
+
 				foreach (var n in g.nodes)
-				foreach (var d in n.defaults)
-					if (d.obj is GeometryGraph child) Visit(child);
+				{
+					foreach (var d in n.defaults)
+				{
+					if (d.obj is GeometryGraph child)
+					{
+						Visit(child);
+					}
+				}
+				}
+
 				foreach (var p in g.inputs)
-					if (p.defaultValue?.obj is GeometryGraph child) Visit(child);
+				{
+					if (p.defaultValue?.obj is GeometryGraph child)
+					{
+						Visit(child);
+					}
+				}
 			}
 
 			Visit(graph);
 			if (values != null)
+			{
 				foreach (var v in values)
-					if (v is GeometryGraph g) Visit(g);
+				{
+					if (v is GeometryGraph g)
+					{
+						Visit(g);
+					}
+				}
+			}
+
 			return seen;
 		}
 
@@ -282,8 +366,16 @@ namespace GeometryNodes
 		public static bool UsesSceneTime(GeometryGraph graph, IEnumerable<object> values = null)
 		{
 			foreach (var g in Nested(graph, values))
-			foreach (var n in g.nodes)
-				if (n.type == SceneTimeNode.Path) return true;
+			{
+				foreach (var n in g.nodes)
+			{
+				if (n.type == SceneTimeNode.Path)
+				{
+					return true;
+				}
+			}
+			}
+
 			return false;
 		}
 
@@ -310,13 +402,27 @@ namespace GeometryNodes
 
 		public LinkData LinkTo(int toNode, string toPort)
 		{
-			foreach (var l in links) if (l.toNode == toNode && l.toPort == toPort) return l;
+			foreach (var l in links)
+			{
+				if (l.toNode == toNode && l.toPort == toPort)
+				{
+					return l;
+				}
+			}
+
 			return null;
 		}
 
 		public GraphParameter Input(string name)
 		{
-			foreach (var p in inputs) if (p.name == name) return p;
+			foreach (var p in inputs)
+			{
+				if (p.name == name)
+				{
+					return p;
+				}
+			}
+
 			return null;
 		}
 
@@ -341,23 +447,44 @@ namespace GeometryNodes
 		/// groups behind: thousands piled up in the editor and slowed every evaluation (2026-10-01).
 		public static void Free(GeometryGraph graph)
 		{
-			if (graph == null) return;
+			if (graph == null)
+			{
+				return;
+			}
+
 			var inner = new HashSet<GeometryGraph>();
 			void Collect(GeometryGraph g)
 			{
 				foreach (var n in g.nodes)
-				foreach (var d in n.defaults)
-					if (d.obj is GeometryGraph child && child != graph && (child.hideFlags & HideFlags.DontSave) != 0 && inner.Add(child)) Collect(child);
+				{
+					foreach (var d in n.defaults)
+				{
+					if (d.obj is GeometryGraph child && child != graph && (child.hideFlags & HideFlags.DontSave) != 0 && inner.Add(child))
+					{
+						Collect(child);
+					}
+				}
+				}
 			}
 
 			Collect(graph);
-			foreach (var g in inner) Destroy(g);
-			Destroy(graph);
-
-			static void Destroy(UnityEngine.Object o)
+			foreach (var g in inner)
 			{
-				if (Application.isPlaying) UnityEngine.Object.Destroy(o);
-				else UnityEngine.Object.DestroyImmediate(o);
+				Release(g);
+			}
+
+			Release(graph);
+
+			static void Release(UnityEngine.Object o)
+			{
+				if (Application.isPlaying)
+				{
+					UnityEngine.Object.Destroy(o);
+				}
+				else
+				{
+					DestroyImmediate(o);
+				}
 			}
 		}
 

@@ -66,9 +66,15 @@ namespace Heliopause.GeometryNodes
 					w.Polygon(new[] { P(x0, a0, -hz), P(x1, a1, -hz), P(0, y0, -hz) }, Vector3.back, end);
 				}
 
-				if (!ribs) continue;
+				if (!ribs)
+				{
+					continue;
+				}
 				Strip(w, P(x0, a0, -hz), P(x0, a0, hz), EdgeNormal(t0, hx, rise), rib);
-				if (k == segments - 1) Strip(w, P(x1, a1, -hz), P(x1, a1, hz), EdgeNormal(t1, hx, rise), rib);
+				if (k == segments - 1)
+				{
+					Strip(w, P(x1, a1, -hz), P(x1, a1, hz), EdgeNormal(t1, hx, rise), rib);
+				}
 				var across = Mathf.Max(2, Mathf.RoundToInt(2 * hz / Mathf.Max(0.5f, ctx.Float("Rib Spacing"))));
 				for (var r = 0; r <= across; r++)
 				{

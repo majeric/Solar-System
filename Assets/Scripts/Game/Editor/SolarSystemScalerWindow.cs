@@ -1,8 +1,10 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// Bakes a larger solar system into the open scene (undoable), and validates orbit stability.
 ///
@@ -72,7 +74,7 @@ public class SolarSystemScalerWindow : EditorWindow
 		if (GUILayout.Button("Apply scale to open scene"))
 		{
 			if (EditorUtility.DisplayDialog("Scale solar system",
-				    $"Scale '{EditorSceneManager.GetActiveScene().name}' by radius ×{radiusScale}, distance ×{distanceScale}, gravity ×{gravityScale}?\n\nThis can be undone.",
+				    $"Scale '{SceneManager.GetActiveScene().name}' by radius ×{radiusScale}, distance ×{distanceScale}, gravity ×{gravityScale}?\n\nThis can be undone.",
 				    "Apply", "Cancel"))
 			{
 				ApplyScale();
@@ -101,18 +103,18 @@ public class SolarSystemScalerWindow : EditorWindow
 
 	public void ApplyScale()
 	{
-		var bodies = FindObjectsOfType<CelestialBody>();
-		var originalPositions = bodies.Select(b => b.transform.position).ToArray();
-		var originalRadii = bodies.Select(b => b.radius).ToArray();
+		CelestialBody[] bodies = FindObjectsByType<CelestialBody>(FindObjectsSortMode.InstanceID);
+		Vector3[] originalPositions = bodies.Select(b => b.transform.position).ToArray();
+		float[] originalRadii = bodies.Select(b => b.radius).ToArray();
 
 		Undo.SetCurrentGroupName("Scale Solar System");
-		var undoGroup = Undo.GetCurrentGroup();
+		int undoGroup = Undo.GetCurrentGroup();
 
-		foreach (var body in bodies)
+		foreach (CelestialBody body in bodies)
 		{
 			Undo.RecordObject(body, "Scale body");
 			Undo.RecordObject(body.transform, "Scale body");
-			var rb = body.GetComponent<Rigidbody>();
+			Rigidbody rb = body.GetComponent<Rigidbody>();
 			if (rb)
 			{
 				Undo.RecordObject(rb, "Scale body");
@@ -124,14 +126,14 @@ public class SolarSystemScalerWindow : EditorWindow
 			body.initialVelocity *= VelocityScale;
 			body.RecalculateMass();
 
-			var placeholder = body.GetComponentInChildren<BodyPlaceholder>(true);
+			BodyPlaceholder placeholder = body.GetComponentInChildren<BodyPlaceholder>(true);
 			if (placeholder)
 			{
 				Undo.RecordObject(placeholder.transform, "Scale body");
 				placeholder.transform.localScale = Vector3.one * body.radius;
 			}
 
-			var generator = body.GetComponentInChildren<CelestialBodyGenerator>(true);
+			CelestialBodyGenerator generator = body.GetComponentInChildren<CelestialBodyGenerator>(true);
 			if (generator)
 			{
 				Undo.RecordObject(generator.transform, "Scale body");
@@ -140,7 +142,7 @@ public class SolarSystemScalerWindow : EditorWindow
 
 			if (scaleCameraAndLights)
 			{
-				foreach (var light in body.GetComponentsInChildren<Light>(true))
+				foreach (Light light in body.GetComponentsInChildren<Light>(true))
 				{
 					if (light.type == LightType.Point)
 					{
@@ -155,7 +157,7 @@ public class SolarSystemScalerWindow : EditorWindow
 
 		if (scaleCraft)
 		{
-			var ship = FindObjectOfType<Ship>();
+			Ship ship = FindFirstObjectByType<Ship>();
 			if (ship)
 			{
 				Undo.RecordObject(ship, "Scale ship");
@@ -164,7 +166,7 @@ public class SolarSystemScalerWindow : EditorWindow
 				ship.thrustStrength *= shipThrustScale;
 			}
 
-			var player = FindObjectOfType<PlayerController>();
+			PlayerController player = FindFirstObjectByType<PlayerController>();
 			if (player)
 			{
 				Undo.RecordObject(player, "Scale player");
@@ -178,13 +180,13 @@ public class SolarSystemScalerWindow : EditorWindow
 
 		if (scaleCameraAndLights)
 		{
-			foreach (var cam in FindObjectsOfType<Camera>(true))
+			foreach (Camera cam in FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.InstanceID))
 			{
 				Undo.RecordObject(cam, "Scale camera");
 				cam.farClipPlane *= distanceScale;
 			}
 
-			var orbitDisplay = FindObjectOfType<OrbitDebugDisplay>();
+			OrbitDebugDisplay orbitDisplay = FindFirstObjectByType<OrbitDebugDisplay>();
 			if (orbitDisplay)
 			{
 				Undo.RecordObject(orbitDisplay, "Scale orbit display");
@@ -196,7 +198,7 @@ public class SolarSystemScalerWindow : EditorWindow
 
 		if (enableDetailScaling)
 		{
-			var spawner = FindObjectOfType<SolarSystemSpawner>();
+			SolarSystemSpawner spawner = FindFirstObjectByType<SolarSystemSpawner>();
 			if (spawner)
 			{
 				Undo.RecordObject(spawner, "Scale detail");
@@ -205,21 +207,21 @@ public class SolarSystemScalerWindow : EditorWindow
 		}
 
 		Undo.CollapseUndoOperations(undoGroup);
-		EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+		EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
 		Debug.Log($"Solar system scaled: radius ×{radiusScale}, distance ×{distanceScale}, gravity ×{gravityScale}, mass ×{MassScale}, velocity ×{VelocityScale:F3}, period ×{TimeScale:F3}");
 	}
 
 	// Craft resting near a body keep their altitude above its (scaled) surface; others scale with distance.
 	private Vector3 ScaleCraftPosition(Vector3 position, Vector3[] bodyPositions, float[] bodyRadii)
 	{
-		for (var i = 0; i < bodyPositions.Length; i++)
+		for (int i = 0; i < bodyPositions.Length; i++)
 		{
-			var offset = position - bodyPositions[i];
-			var distance = offset.magnitude;
+			Vector3 offset = position - bodyPositions[i];
+			float distance = offset.magnitude;
 			if (distance < bodyRadii[i] * 1.5f)
 			{
-				var altitude = distance - bodyRadii[i];
-				var direction = distance > 0.001f ? offset / distance : Vector3.up;
+				float altitude = distance - bodyRadii[i];
+				Vector3 direction = distance > 0.001f ? offset / distance : Vector3.up;
 				return bodyPositions[i] * distanceScale + direction * (bodyRadii[i] * radiusScale + altitude);
 			}
 		}
@@ -241,8 +243,8 @@ public class SolarSystemScalerWindow : EditorWindow
 
 	public static OrbitSnapshot TakeSnapshot()
 	{
-		var bodies = FindObjectsOfType<CelestialBody>();
-		foreach (var body in bodies)
+		CelestialBody[] bodies = FindObjectsByType<CelestialBody>(FindObjectsSortMode.InstanceID);
+		foreach (CelestialBody body in bodies)
 		{
 			body.RecalculateMass();
 		}
@@ -259,7 +261,7 @@ public class SolarSystemScalerWindow : EditorWindow
 
 	public static void StartBackgroundValidation(float duration)
 	{
-		var snapshot = TakeSnapshot();
+		OrbitSnapshot snapshot = TakeSnapshot();
 		backgroundReport = null;
 		System.Threading.Tasks.Task.Run(() => backgroundReport = ValidateOrbits(snapshot, duration, null));
 	}
@@ -270,33 +272,33 @@ public class SolarSystemScalerWindow : EditorWindow
 	// subsystem has zero net momentum. The whole system ends up with zero momentum, so it doesn't drift.
 	public static string CircularizeOrbits()
 	{
-		var bodies = FindObjectsOfType<CelestialBody>();
-		var n = bodies.Length;
-		foreach (var body in bodies)
+		CelestialBody[] bodies = FindObjectsByType<CelestialBody>(FindObjectsSortMode.InstanceID);
+		int n = bodies.Length;
+		foreach (CelestialBody body in bodies)
 		{
 			body.RecalculateMass();
 		}
 
-		var masses = bodies.Select(b => b.Mass).ToArray();
-		var pos = bodies.Select(b => b.transform.position).ToArray();
-		var primary = OrbitHierarchy.FindPrimaries(masses, pos);
+		float[] masses = bodies.Select(b => b.Mass).ToArray();
+		Vector3[] pos = bodies.Select(b => b.transform.position).ToArray();
+		int[] primary = OrbitHierarchy.FindPrimaries(masses, pos);
 
 		// Orbital plane normal from the existing angular momentum, so the direction of travel is preserved
-		var angularMomentum = Vector3.zero;
-		for (var i = 0; i < n; i++)
+		Vector3 angularMomentum = Vector3.zero;
+		for (int i = 0; i < n; i++)
 		{
 			angularMomentum += masses[i] * Vector3.Cross(pos[i], bodies[i].initialVelocity);
 		}
 
-		var normal = angularMomentum.sqrMagnitude > 0 ? angularMomentum.normalized : Vector3.back;
+		Vector3 normal = angularMomentum.sqrMagnitude > 0 ? angularMomentum.normalized : Vector3.back;
 
-		var children = new System.Collections.Generic.List<int>[n];
-		for (var i = 0; i < n; i++)
+		List<int>[] children = new List<int>[n];
+		for (int i = 0; i < n; i++)
 		{
-			children[i] = new System.Collections.Generic.List<int>();
+			children[i] = new List<int>();
 		}
 
-		for (var i = 0; i < n; i++)
+		for (int i = 0; i < n; i++)
 		{
 			if (primary[i] >= 0)
 			{
@@ -304,30 +306,30 @@ public class SolarSystemScalerWindow : EditorWindow
 			}
 		}
 
-		var vel = new Vector3[n];
-		var sb = new StringBuilder();
+		Vector3[] vel = new Vector3[n];
+		StringBuilder sb = new StringBuilder();
 		sb.AppendLine("Circularized orbits:");
 
-		System.Collections.Generic.List<int> Build(int node)
+		List<int> Build(int node)
 		{
-			var group = new System.Collections.Generic.List<int> { node };
-			foreach (var child in children[node].OrderBy(c => (pos[c] - pos[node]).sqrMagnitude))
+			List<int> group = new List<int> { node };
+			foreach (int child in children[node].OrderBy(c => (pos[c] - pos[node]).sqrMagnitude))
 			{
-				var sub = Build(child);
-				var (innerMass, innerCentre) = Barycentre(group, masses, pos);
-				var (subMass, subCentre) = Barycentre(sub, masses, pos);
-				var offset = subCentre - innerCentre;
-				var distance = offset.magnitude;
-				var speed = Mathf.Sqrt(Universe.gravitationalConstant * (innerMass + subMass) / distance);
-				var dir = Vector3.Cross(normal, offset / distance).normalized;
-				var relative = dir * speed;
-				var total = innerMass + subMass;
-				foreach (var i in group)
+				List<int> sub = Build(child);
+				(float innerMass, Vector3 innerCentre) = Barycentre(group, masses, pos);
+				(float subMass, Vector3 subCentre) = Barycentre(sub, masses, pos);
+				Vector3 offset = subCentre - innerCentre;
+				float distance = offset.magnitude;
+				float speed = Mathf.Sqrt(Universe.gravitationalConstant * (innerMass + subMass) / distance);
+				Vector3 dir = Vector3.Cross(normal, offset / distance).normalized;
+				Vector3 relative = dir * speed;
+				float total = innerMass + subMass;
+				foreach (int i in group)
 				{
 					vel[i] -= relative * (subMass / total);
 				}
 
-				foreach (var i in sub)
+				foreach (int i in sub)
 				{
 					vel[i] += relative * (innerMass / total);
 				}
@@ -339,7 +341,7 @@ public class SolarSystemScalerWindow : EditorWindow
 			return group;
 		}
 
-		for (var i = 0; i < n; i++)
+		for (int i = 0; i < n; i++)
 		{
 			if (primary[i] < 0)
 			{
@@ -347,22 +349,22 @@ public class SolarSystemScalerWindow : EditorWindow
 			}
 		}
 
-		Undo.RecordObjects(bodies, "Circularize orbits");
-		for (var i = 0; i < n; i++)
+		Undo.RecordObjects(bodies.ToArray<Object>(), "Circularize orbits");
+		for (int i = 0; i < n; i++)
 		{
 			bodies[i].initialVelocity = vel[i];
 			EditorUtility.SetDirty(bodies[i]);
 		}
 
-		EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+		EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
 		return sb.ToString();
 	}
 
-	private static (float mass, Vector3 centre) Barycentre(System.Collections.Generic.List<int> group, float[] masses, Vector3[] pos)
+	private static (float mass, Vector3 centre) Barycentre(List<int> group, float[] masses, Vector3[] pos)
 	{
-		var mass = 0f;
-		var weighted = Vector3.zero;
-		foreach (var i in group)
+		float mass = 0f;
+		Vector3 weighted = Vector3.zero;
+		foreach (int i in group)
 		{
 			mass += masses[i];
 			weighted += pos[i] * masses[i];
@@ -373,7 +375,7 @@ public class SolarSystemScalerWindow : EditorWindow
 
 	private static string ValidateOrbits(float duration)
 	{
-		var report = ValidateOrbits(TakeSnapshot(), duration, (t, progress) =>
+		string report = ValidateOrbits(TakeSnapshot(), duration, (t, progress) =>
 			EditorUtility.DisplayCancelableProgressBar("Validating orbits", $"t = {t:F0} / {duration:F0} s", progress));
 		EditorUtility.ClearProgressBar();
 		return report;
@@ -384,17 +386,17 @@ public class SolarSystemScalerWindow : EditorWindow
 	// Thread safe: touches no Unity objects. Progress callback returns true to cancel.
 	public static string ValidateOrbits(OrbitSnapshot snapshot, float duration, System.Func<float, float, bool> progress)
 	{
-		var n = snapshot.names.Length;
-		var masses = snapshot.masses;
-		var pos = snapshot.positions.Select(p => new Vector3d(p)).ToArray();
-		var vel = snapshot.velocities.Select(v => new Vector3d(v)).ToArray();
+		int n = snapshot.names.Length;
+		float[] masses = snapshot.masses;
+		Vector3d[] pos = snapshot.positions.Select(p => new Vector3d(p)).ToArray();
+		Vector3d[] vel = snapshot.velocities.Select(v => new Vector3d(v)).ToArray();
 
-		var primary = OrbitHierarchy.FindPrimaries(masses, snapshot.positions);
+		int[] primary = OrbitHierarchy.FindPrimaries(masses, snapshot.positions);
 
-		var initialDst = new float[n];
-		var minDst = new float[n];
-		var maxDst = new float[n];
-		for (var i = 0; i < n; i++)
+		float[] initialDst = new float[n];
+		float[] minDst = new float[n];
+		float[] maxDst = new float[n];
+		for (int i = 0; i < n; i++)
 		{
 			if (primary[i] >= 0)
 			{
@@ -402,19 +404,21 @@ public class SolarSystemScalerWindow : EditorWindow
 			}
 		}
 
-		var closest = new float[n, n];
-		for (var i = 0; i < n; i++)
-		for (var j = 0; j < n; j++)
+		float[,] closest = new float[n, n];
+		for (int i = 0; i < n; i++)
+		{
+			for (int j = 0; j < n; j++)
 		{
 			closest[i, j] = float.MaxValue;
 		}
+		}
 
-		var dt = Universe.physicsTimeStep;
-		var steps = Mathf.CeilToInt(duration / dt);
-		var acc = new Vector3d[n];
-		var cancelled = false;
+		float dt = Universe.physicsTimeStep;
+		int steps = Mathf.CeilToInt(duration / dt);
+		Vector3d[] acc = new Vector3d[n];
+		bool cancelled = false;
 
-		for (var step = 0; step < steps; step++)
+		for (int step = 0; step < steps; step++)
 		{
 			if (progress != null && step % 20000 == 0 && progress(step * dt, step / (float)steps))
 			{
@@ -422,18 +426,18 @@ public class SolarSystemScalerWindow : EditorWindow
 				break;
 			}
 
-			for (var i = 0; i < n; i++)
+			for (int i = 0; i < n; i++)
 			{
-				var a = new Vector3d();
-				for (var j = 0; j < n; j++)
+				Vector3d a = new Vector3d();
+				for (int j = 0; j < n; j++)
 				{
 					if (i == j)
 					{
 						continue;
 					}
 
-					var delta = pos[j] - pos[i];
-					var sqrDst = delta.SqrMagnitude;
+					Vector3d delta = pos[j] - pos[i];
+					double sqrDst = delta.SqrMagnitude;
 					a += delta * (Universe.gravitationalConstant * (double)masses[j] / (sqrDst * System.Math.Sqrt(sqrDst)));
 					if (j > i)
 					{
@@ -444,55 +448,57 @@ public class SolarSystemScalerWindow : EditorWindow
 				acc[i] = a;
 			}
 
-			for (var i = 0; i < n; i++)
+			for (int i = 0; i < n; i++)
 			{
 				vel[i] += acc[i] * dt;
 			}
 
-			for (var i = 0; i < n; i++)
+			for (int i = 0; i < n; i++)
 			{
 				pos[i] += vel[i] * dt;
 			}
 
-			for (var i = 0; i < n; i++)
+			for (int i = 0; i < n; i++)
 			{
 				if (primary[i] >= 0)
 				{
-					var d = (float)System.Math.Sqrt((pos[primary[i]] - pos[i]).SqrMagnitude);
+					float d = (float)System.Math.Sqrt((pos[primary[i]] - pos[i]).SqrMagnitude);
 					minDst[i] = Mathf.Min(minDst[i], d);
 					maxDst[i] = Mathf.Max(maxDst[i], d);
 				}
 			}
 		}
 
-		var sb = new StringBuilder();
+		StringBuilder sb = new StringBuilder();
 		sb.AppendLine($"Orbit validation: {(cancelled ? "CANCELLED, partial " : "")}{duration:F0} s at dt {dt}");
 		sb.AppendLine("Body → primary: initial dst, min/initial, max/initial");
-		var ok = true;
-		for (var i = 0; i < n; i++)
+		bool ok = true;
+		for (int i = 0; i < n; i++)
 		{
 			if (primary[i] < 0)
 			{
 				continue;
 			}
 
-			var lo = minDst[i] / initialDst[i];
-			var hi = maxDst[i] / initialDst[i];
-			var flag = lo < 0.5f || hi > 2f ? "  ⚠ UNSTABLE" : "";
+			float lo = minDst[i] / initialDst[i];
+			float hi = maxDst[i] / initialDst[i];
+			string flag = lo < 0.5f || hi > 2f ? "  ⚠ UNSTABLE" : "";
 			ok &= flag.Length == 0;
 			sb.AppendLine($"  {snapshot.names[i]} → {snapshot.names[primary[i]]}: {initialDst[i]:F0}, {lo:F3}, {hi:F3}{flag}");
 		}
 
 		sb.AppendLine("Collisions (closest approach < sum of radii):");
-		var anyCollision = false;
-		for (var i = 0; i < n; i++)
-		for (var j = i + 1; j < n; j++)
+		bool anyCollision = false;
+		for (int i = 0; i < n; i++)
+		{
+			for (int j = i + 1; j < n; j++)
 		{
 			if (closest[i, j] < snapshot.radii[i] + snapshot.radii[j])
 			{
 				anyCollision = true;
 				sb.AppendLine($"  ⚠ {snapshot.names[i]} × {snapshot.names[j]}: {closest[i, j]:F0} < {snapshot.radii[i] + snapshot.radii[j]:F0}");
 			}
+		}
 		}
 
 		if (!anyCollision)

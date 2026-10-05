@@ -31,13 +31,25 @@ namespace GeometryNodes.Editor
 			Assert.AreEqual(a.PointCount, b.PointCount, what + ": points");
 			Assert.AreEqual(a.FaceCount, b.FaceCount, what + ": faces");
 			for (var i = 0; i < a.PointCount; i++)
+			{
 				Assert.Less((a.Positions[i] - b.Positions[i]).sqrMagnitude, 1e-12f, $"{what}: point {i}");
-			for (var f = 0; f < a.FaceCount; f++) Assert.AreEqual(a.FaceSize[f], b.FaceSize[f], $"{what}: face {f}");
+			}
+
+			for (var f = 0; f < a.FaceCount; f++)
+			{
+				Assert.AreEqual(a.FaceSize[f], b.FaceSize[f], $"{what}: face {f}");
+			}
+
 			var ca = a.FaceAttrs.Get("color")?.Colors();
 			var cb = b.FaceAttrs.Get("color")?.Colors();
 			Assert.AreEqual(ca == null, cb == null, what + ": face colours");
 			if (ca != null)
-				for (var f = 0; f < ca.Length; f++) Assert.AreEqual(ca[f], cb[f], $"{what}: colour of face {f}");
+			{
+				for (var f = 0; f < ca.Length; f++)
+				{
+					Assert.AreEqual(ca[f], cb[f], $"{what}: colour of face {f}");
+				}
+			}
 		}
 
 		public static GraphResult ShipWith(Dictionary<string, object> parameters, GraphCache cache, GeometryGraph graph)
@@ -108,7 +120,10 @@ namespace GeometryNodes.Editor
 				Assert.IsTrue(there.Ok, string.Join("; ", there.Errors));
 				var p = there.Geometry.Points.Positions;
 				AssertNear(far + new Vector3(0.5f, 2.5f, -1), p[0], 1e-3f, "dropped onto the box, on a worker");
-				for (var i = 0; i < p.Count; i++) AssertNear(here.Geometry.Points.Positions[i], p[i], 1e-5f, "as on the main thread");
+				for (var i = 0; i < p.Count; i++)
+				{
+					AssertNear(here.Geometry.Points.Positions[i], p[i], 1e-5f, "as on the main thread");
+				}
 			}
 			finally
 			{
@@ -189,7 +204,11 @@ namespace GeometryNodes.Editor
 				var m = r.Geometry.Mesh;
 				Assert.AreEqual(18, m.FaceCount, "a cube per region");
 				var top = float.MinValue;
-				foreach (var p in m.Positions) top = Mathf.Max(top, p.y);
+				foreach (var p in m.Positions)
+				{
+					top = Mathf.Max(top, p.y);
+				}
+
 				Assert.AreEqual(1.5f, top, 1e-4f, "the Height linked into the port reached the body");
 			}
 			finally
@@ -205,7 +224,11 @@ namespace GeometryNodes.Editor
 		{
 			var r = Run(b => b.Output(b.Node("Mesh/Cube").Set("Size", Vector3.one).Set("Size", new Vector3(4, 4, 4)), "Mesh"));
 			var top = float.MinValue;
-			foreach (var p in r.Geometry.Mesh.Positions) top = Mathf.Max(top, p.y);
+			foreach (var p in r.Geometry.Mesh.Positions)
+			{
+				top = Mathf.Max(top, p.y);
+			}
+
 			Assert.AreEqual(2f, top, 1e-4f, "the second Set wins");
 
 			var g = GraphBuilder.New();

@@ -35,14 +35,20 @@ namespace GeometryNodes.Editor
 		{
 			var n = c.SplineSize[0];
 			var total = 0f;
-			for (var i = 0; i < n; i++) total += Vector3.Distance(c.Point(0, i), c.Point(0, (i + 1) % n));
+			for (var i = 0; i < n; i++)
+			{
+				total += Vector3.Distance(c.Point(0, i), c.Point(0, (i + 1) % n));
+			}
 			var d = distance - total * Mathf.Floor(distance / total);
 			for (var i = 0; i < n; i++)
 			{
 				var a = c.Point(0, i);
 				var b = c.Point(0, (i + 1) % n);
 				var leg = Vector3.Distance(a, b);
-				if (d <= leg || i == n - 1) return (Vector3.Lerp(a, b, leg > 0 ? Mathf.Clamp01(d / leg) : 0), (b - a).normalized, total);
+				if (d <= leg || i == n - 1)
+				{
+					return (Vector3.Lerp(a, b, leg > 0 ? Mathf.Clamp01(d / leg) : 0), (b - a).normalized, total);
+				}
 				d -= leg;
 			}
 
@@ -181,7 +187,10 @@ namespace GeometryNodes.Editor
 				var plain = b.Graph.Evaluate().Geometry.Mesh;
 				var timed = b.Graph.Evaluate(At(12)).Geometry.Mesh;
 				Assert.AreEqual(plain.PointCount, timed.PointCount);
-				for (var i = 0; i < plain.PointCount; i++) Assert.AreEqual(plain.Positions[i], timed.Positions[i]);
+				for (var i = 0; i < plain.PointCount; i++)
+				{
+					Assert.AreEqual(plain.Positions[i], timed.Positions[i]);
+				}
 			}
 			finally
 			{

@@ -42,7 +42,6 @@ public partial class Lobby : MonoBehaviour
 	public bool OverSteam => _lobby.IsValid();
 
 	private CSteamID _lobby, _pendingInvite;
-	private string _address = "";
 	private bool _leaving;   // a Leave of our own in progress: the connection stopping isn't a loss
 	private NetworkManager _network;
 	private Callback<LobbyCreated_t> _created;
@@ -54,7 +53,7 @@ public partial class Lobby : MonoBehaviour
 
 	// Statics outlive play mode with domain reload off
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-	private static void Reset()
+	private static void ResetStatics()
 	{
 		Instance = null;
 		Changed = null;
@@ -68,8 +67,11 @@ public partial class Lobby : MonoBehaviour
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
 	private static void Install()
 	{
-		if (Instance) return;
-		var go = new GameObject("Lobby");
+		if (Instance)
+		{
+			return;
+		}
+		GameObject go = new GameObject("Lobby");
 		DontDestroyOnLoad(go);
 		go.AddComponent<Lobby>();
 	}
@@ -81,9 +83,12 @@ public partial class Lobby : MonoBehaviour
 	{
 		Instance = this;
 		Beacon = LobbyBeacon.Install(this);
-		var steam = SteamSession.Start();
+		bool steam = SteamSession.Start();
 		Debug.Log(steam ? $"Lobby: Steam is running, signed in as {SteamFriends.GetPersonaName()} (app {SteamUtils.GetAppID()})" : $"Lobby: Steam isn't available ({SteamSession.Problem}); multiplayer by IP address only");
-		if (!steam) return;
+		if (!steam)
+		{
+			return;
+		}
 		_created = Callback<LobbyCreated_t>.Create(OnCreated);
 		_entered = Callback<LobbyEnter_t>.Create(OnEntered);
 		_joinRequested = Callback<GameLobbyJoinRequested_t>.Create(r => AcceptInvite(r.m_steamIDLobby));
@@ -92,10 +97,14 @@ public partial class Lobby : MonoBehaviour
 		_namesChanged = Callback<PersonaStateChange_t>.Create(_ => Changed?.Invoke());
 
 		// Launched by accepting an invite while the game wasn't running: Steam passes +connect_lobby <id>
-		var args = Environment.GetCommandLineArgs();
-		for (var i = 0; i < args.Length - 1; i++)
-			if (args[i] == "+connect_lobby" && ulong.TryParse(args[i + 1], out var id))
+		string[] args = Environment.GetCommandLineArgs();
+		for (int i = 0; i < args.Length - 1; i++)
+		{
+			if (args[i] == "+connect_lobby" && ulong.TryParse(args[i + 1], out ulong id))
+			{
 				AcceptInvite(new CSteamID(id));
+			}
+		}
 	}
 
 	private void Update()
@@ -115,7 +124,10 @@ public partial class Lobby : MonoBehaviour
 	/// Hosts: a friends-only Steam lobby when Steam is running, else a session others reach by this PC's IP address
 	public void Host()
 	{
-		if (Now != State.None) return;
+		if (Now != State.None)
+		{
+			return;
+		}
 		IsHost = true;
 		if (SteamSession.Ready)
 		{
@@ -131,8 +143,14 @@ public partial class Lobby : MonoBehaviour
 	/// Joins a friend's Steam lobby (from the Join list, or an accepted invite)
 	public void Join(CSteamID lobby)
 	{
-		if (!SteamSession.Ready || !lobby.IsValid()) return;
-		if (Now != State.None) Leave();
+		if (!SteamSession.Ready || !lobby.IsValid())
+		{
+			return;
+		}
+		if (Now != State.None)
+		{
+			Leave();
+		}
 		IsHost = false;
 		Set(State.Joining, "Joining");
 		SteamMatchmaking.JoinLobby(lobby);
@@ -141,44 +159,66 @@ public partial class Lobby : MonoBehaviour
 	/// Joins a host by IP address over Tugboat (another copy on this PC: "localhost")
 	public void JoinByAddress(string address)
 	{
-		if (Now != State.None) Leave();
+		if (Now != State.None)
+		{
+			Leave();
+		}
 		address = string.IsNullOrWhiteSpace(address) ? "localhost" : address.Trim();
-		var network = Network();
-		if (!(network.TransportManager.Transport is Multipass multipass)) return;
+		NetworkManager network = Network();
+		if (!(network.TransportManager.Transport is Multipass multipass))
+		{
+			return;
+		}
 		IsHost = false;
-		_address = address;
 		multipass.SetClientTransport<Tugboat>();
 		multipass.ClientTransport.SetClientAddress(address);
 		Set(State.Joining, $"Connecting to {address}");
-		if (!network.ClientManager.StartConnection()) Fail($"Couldn't connect to {address}");
+		if (!network.ClientManager.StartConnection())
+		{
+			Fail($"Couldn't connect to {address}");
+		}
 	}
 
 	/// The invite accepted last, joined now (the menus call this once the main menu is showing)
 	public void JoinPendingInvite()
 	{
-		var lobby = _pendingInvite;
+		CSteamID lobby = _pendingInvite;
 		_pendingInvite = CSteamID.Nil;
-		if (lobby.IsValid() && lobby != _lobby) Join(lobby);
+		if (lobby.IsValid() && lobby != _lobby)
+		{
+			Join(lobby);
+		}
 	}
 
 	/// Opens Steam's invite dialog for this lobby (the overlay works in builds; in the editor, invite from the Steam
 	/// friends list instead: right-click a friend, Invite to Game)
 	public void Invite()
 	{
-		if (_lobby.IsValid()) SteamFriends.ActivateGameOverlayInviteDialog(_lobby);
+		if (_lobby.IsValid())
+		{
+			SteamFriends.ActivateGameOverlayInviteDialog(_lobby);
+		}
 	}
 
 	/// Leaves the lobby or the game: as the host, closes the session for everyone (they're warned and sent home)
 	public void Leave()
 	{
 		_leaving = true;
-		if (_lobby.IsValid()) SteamMatchmaking.LeaveLobby(_lobby);
+		if (_lobby.IsValid())
+		{
+			SteamMatchmaking.LeaveLobby(_lobby);
+		}
 		_lobby = CSteamID.Nil;
-		_address = "";
 		if (_network)
 		{
-			if (_network.ClientManager.Started) _network.ClientManager.StopConnection();
-			if (_network.ServerManager.Started) _network.ServerManager.StopConnection(true);
+			if (_network.ClientManager.Started)
+			{
+				_network.ClientManager.StopConnection();
+			}
+			if (_network.ServerManager.Started)
+			{
+				_network.ServerManager.StopConnection(true);
+			}
 		}
 
 		IsHost = false;
@@ -192,15 +232,20 @@ public partial class Lobby : MonoBehaviour
 	/// Friends playing Heliopause in a lobby right now, to join from the Join screen
 	public List<(string name, CSteamID lobby)> FriendLobbies()
 	{
-		var list = new List<(string, CSteamID)>();
-		if (!SteamSession.Ready) return list;
-		var app = SteamUtils.GetAppID();
-		var count = SteamFriends.GetFriendCount(EFriendFlags.k_EFriendFlagImmediate);
-		for (var i = 0; i < count; i++)
+		List<(string, CSteamID)> list = new List<(string, CSteamID)>();
+		if (!SteamSession.Ready)
 		{
-			var friend = SteamFriends.GetFriendByIndex(i, EFriendFlags.k_EFriendFlagImmediate);
-			if (SteamFriends.GetFriendGamePlayed(friend, out var game) && game.m_steamIDLobby.IsValid() && game.m_gameID.AppID() == app)
+			return list;
+		}
+		AppId_t app = SteamUtils.GetAppID();
+		int count = SteamFriends.GetFriendCount(EFriendFlags.k_EFriendFlagImmediate);
+		for (int i = 0; i < count; i++)
+		{
+			CSteamID friend = SteamFriends.GetFriendByIndex(i, EFriendFlags.k_EFriendFlagImmediate);
+			if (SteamFriends.GetFriendGamePlayed(friend, out FriendGameInfo_t game) && game.m_steamIDLobby.IsValid() && game.m_gameID.AppID() == app)
+			{
 				list.Add((SteamFriends.GetFriendPersonaName(friend), game.m_steamIDLobby));
+			}
 		}
 
 		return list;
@@ -210,14 +255,20 @@ public partial class Lobby : MonoBehaviour
 
 	private void AcceptInvite(CSteamID lobby)
 	{
-		if (!lobby.IsValid() || lobby == _lobby) return;
+		if (!lobby.IsValid() || lobby == _lobby)
+		{
+			return;
+		}
 		_pendingInvite = lobby;
 		InviteAccepted?.Invoke();
 	}
 
 	private void OnCreated(LobbyCreated_t result)
 	{
-		if (Now != State.Creating) return;
+		if (Now != State.Creating)
+		{
+			return;
+		}
 		if (result.m_eResult != EResult.k_EResultOK)
 		{
 			Fail($"Steam couldn't create a lobby ({result.m_eResult})");
@@ -228,13 +279,19 @@ public partial class Lobby : MonoBehaviour
 		// Tagged, since Spacewar's (App ID 480) lobbies are shared with every game testing on it
 		SteamMatchmaking.SetLobbyData(_lobby, GameKey, GameValue);
 		SteamMatchmaking.SetLobbyData(_lobby, HostKey, SteamUser.GetSteamID().m_SteamID.ToString());
-		if (StartHosting()) Set(State.InLobby, "Hosting: invite friends through Steam");
+		if (StartHosting())
+		{
+			Set(State.InLobby, "Hosting: invite friends through Steam");
+		}
 	}
 
 	private void OnEntered(LobbyEnter_t entered)
 	{
-		var lobby = new CSteamID(entered.m_ulSteamIDLobby);
-		if (IsHost || Now != State.Joining) return;
+		CSteamID lobby = new CSteamID(entered.m_ulSteamIDLobby);
+		if (IsHost || Now != State.Joining)
+		{
+			return;
+		}
 		if (entered.m_EChatRoomEnterResponse != (uint)EChatRoomEnterResponse.k_EChatRoomEnterResponseSuccess)
 		{
 			Fail("That lobby can't be joined (full, closed or gone)");
@@ -249,12 +306,18 @@ public partial class Lobby : MonoBehaviour
 		}
 
 		_lobby = lobby;
-		var network = Network();
-		if (!(network.TransportManager.Transport is Multipass multipass)) return;
+		NetworkManager network = Network();
+		if (!(network.TransportManager.Transport is Multipass multipass))
+		{
+			return;
+		}
 		multipass.SetClientTransport<FishySteamworks.FishySteamworks>();
 		multipass.ClientTransport.SetClientAddress(SteamMatchmaking.GetLobbyData(lobby, HostKey));
 		Set(State.Joining, "Connecting to the host");
-		if (!network.ClientManager.StartConnection()) Fail("Couldn't connect to the host");
+		if (!network.ClientManager.StartConnection())
+		{
+			Fail("Couldn't connect to the host");
+		}
 	}
 
 	// ---- FishNet's side
@@ -262,7 +325,7 @@ public partial class Lobby : MonoBehaviour
 	/// The server on every transport, and the host's own client by Tugboat to itself
 	private bool StartHosting()
 	{
-		var network = Network();
+		NetworkManager network = Network();
 		if (!(network.TransportManager.Transport is Multipass multipass) || !network.ServerManager.StartConnection())
 		{
 			Fail("Couldn't start hosting");
@@ -278,9 +341,15 @@ public partial class Lobby : MonoBehaviour
 	/// The scene's network manager, or one from Resources/Network Manager (Multipass over FishySteamworks and Tugboat)
 	private NetworkManager Network()
 	{
-		if (_network) return _network;
+		if (_network)
+		{
+			return _network;
+		}
 		_network = FindFirstObjectByType<NetworkManager>();
-		if (!_network) _network = Instantiate(Resources.Load<GameObject>("Network Manager")).GetComponent<NetworkManager>();
+		if (!_network)
+		{
+			_network = Instantiate(Resources.Load<GameObject>("Network Manager")).GetComponent<NetworkManager>();
+		}
 		_network.ClientManager.OnClientConnectionState += OnClientState;
 		RegisterRoom(_network);
 		CrewSync.Install(this, _network);
@@ -302,7 +371,7 @@ public partial class Lobby : MonoBehaviour
 		}
 		else if (args.ConnectionState == LocalConnectionState.Stopped && !IsHost && Now != State.None && !_leaving)
 		{
-			var why = Now == State.Joining ? "Couldn't reach the host" : "The host has left the game";
+			string why = Now == State.Joining ? "Couldn't reach the host" : "The host has left the game";
 			Fail(why);
 			Disconnected?.Invoke(why);
 		}

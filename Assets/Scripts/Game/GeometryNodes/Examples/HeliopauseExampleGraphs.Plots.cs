@@ -1,6 +1,5 @@
 using UnityEngine;
 using GeometryNodes;
-using static GeometryNodes.ExampleGraphs;
 
 namespace Heliopause.GeometryNodes
 {
@@ -10,11 +9,11 @@ namespace Heliopause.GeometryNodes
 		/// rises steeply: plots there are refused, the rest each get a house on its foundation with a roof garden
 		public static void PlotsAlongAWay(GraphBuilder b)
 		{
-			var lane = b.Node("Curve/Curve From Points").Set("Points", "-24,0,2; -8,0,-1; 8,0,2; 24,0,0").Label("Lane");
-			var deck = b.Node("Town/Way").Set("Width", 4.5f).From(lane, "Curve", "Curve");
-			var plots = b.Node("Town/Plots Along Way").Set("Width", 4.5f).Set("Setback", 3f).Set("Length", 10f).Set("Depth", 8f).Set("Seed", 2)
+			GraphBuilder.NodeRef lane = b.Node("Curve/Curve From Points").Set("Points", "-24,0,2; -8,0,-1; 8,0,2; 24,0,0").Label("Lane");
+			GraphBuilder.NodeRef deck = b.Node("Town/Way").Set("Width", 4.5f).From(lane, "Curve", "Curve");
+			GraphBuilder.NodeRef plots = b.Node("Town/Plots Along Way").Set("Width", 4.5f).Set("Setback", 3f).Set("Length", 10f).Set("Depth", 8f).Set("Seed", 2)
 				.From(lane, "Curve", "Curve").Label("Plots off steep ground");
-			var houses = b.Node("Group/For Each Region").Set("Graph", PlotHouse()).From(plots, "Plots", "Regions").Label("A house on each plot");
+			GraphBuilder.NodeRef houses = b.Node("Group/For Each Region").Set("Graph", PlotHouse()).From(plots, "Plots", "Regions").Label("A house on each plot");
 			b.Output(b.Node("Geometry/Join Geometry").From(deck, "Mesh", "Geometry 1").From(houses, "Geometry", "Geometry 2"));
 		}
 
@@ -22,12 +21,12 @@ namespace Heliopause.GeometryNodes
 		/// roof garden. In memory only (DontSave): saving it inside the example is the menu's job.
 		private static GeometryGraph PlotHouse()
 		{
-			var b = GraphBuilder.New("Plot House");
+			GraphBuilder b = GraphBuilder.New("Plot House");
 			b.Graph.hideFlags = HideFlags.DontSave;
 			b.Parameter("Region", ValueKind.Geometry, null);
-			var foundation = b.Node("Building/Foundation").FromInput("Region", "Footprint");
-			var floors = b.Node("Building/Floors").Set("Floors", 2).FromInput("Region", "Footprint").From(foundation, "Base Height", "Base Height");
-			var garden = b.Node("Building/Roof Garden").From(floors, "Roof", "Roof");
+			GraphBuilder.NodeRef foundation = b.Node("Building/Foundation").FromInput("Region", "Footprint");
+			GraphBuilder.NodeRef floors = b.Node("Building/Floors").Set("Floors", 2).FromInput("Region", "Footprint").From(foundation, "Base Height", "Base Height");
+			GraphBuilder.NodeRef garden = b.Node("Building/Roof Garden").From(floors, "Roof", "Roof");
 			b.Output(b.Node("Geometry/Join Geometry").From(foundation, "Mesh", "Geometry 1").From(floors, "Mesh", "Geometry 2").From(garden, "Mesh", "Geometry 3"));
 			return b.Graph;
 		}

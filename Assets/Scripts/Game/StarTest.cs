@@ -9,7 +9,35 @@ using UnityEngine;
 [ExecuteInEditMode]
 public class StarTest : MonoBehaviour
 {
-	public int seed = 0;
+	private static readonly int GalaxyTexId = Shader.PropertyToID("_GalaxyTex");
+	private static readonly int MainTexId = Shader.PropertyToID("_MainTex");
+	private static readonly int OceanMaskId = Shader.PropertyToID("_OceanMask");
+	private static readonly int SkyMaskStrengthId = Shader.PropertyToID("_SkyMaskStrength");
+	private static readonly int SpectrumId = Shader.PropertyToID("_Spectrum");
+	private static readonly int BandColourId = Shader.PropertyToID("bandColour");
+	private static readonly int BandWidthId = Shader.PropertyToID("bandWidth");
+	private static readonly int BrightnessId = Shader.PropertyToID("brightness");
+	private static readonly int BrightnessMultiplierId = Shader.PropertyToID("brightnessMultiplier");
+	private static readonly int BulgeStrengthId = Shader.PropertyToID("bulgeStrength");
+	private static readonly int BulgeWidthId = Shader.PropertyToID("bulgeWidth");
+	private static readonly int CentreLongitudeId = Shader.PropertyToID("centreLongitude");
+	private static readonly int CloudContrastId = Shader.PropertyToID("cloudContrast");
+	private static readonly int CloudScaleId = Shader.PropertyToID("cloudScale");
+	private static readonly int CoreColourId = Shader.PropertyToID("coreColour");
+	private static readonly int DaytimeFadeId = Shader.PropertyToID("daytimeFade");
+	private static readonly int DustScaleId = Shader.PropertyToID("dustScale");
+	private static readonly int DustStrengthId = Shader.PropertyToID("dustStrength");
+	private static readonly int DustWidthId = Shader.PropertyToID("dustWidth");
+	private static readonly int EdgeColourId = Shader.PropertyToID("edgeColour");
+	private static readonly int GalaxyIntensityId = Shader.PropertyToID("galaxyIntensity");
+	private static readonly int HeightId = Shader.PropertyToID("height");
+	private static readonly int ResultId = Shader.PropertyToID("Result");
+	private static readonly int SeedId = Shader.PropertyToID("seed");
+	private static readonly int SkyColourId = Shader.PropertyToID("skyColour");
+	private static readonly int WidthId = Shader.PropertyToID("width");
+	private static readonly int WorldToGalacticId = Shader.PropertyToID("worldToGalactic");
+
+	public int seed;
 	public int numStars;
 	[Tooltip("On-screen size of the smallest and largest stars, in pixels")]
 	public Vector2 pixelSizeMinMax = new(1.3f, 3.2f);
@@ -118,7 +146,7 @@ public class StarTest : MonoBehaviour
 			GenerateGalaxyTexture();
 		}
 
-		var customPostProcessing = FindObjectOfType<CustomPostProcessing>();
+		CustomPostProcessing customPostProcessing = FindFirstObjectByType<CustomPostProcessing>();
 		customPostProcessing.onPostProcessingComplete -= Set;
 		customPostProcessing.onPostProcessingComplete += Set;
 		cam = customPostProcessing.GetComponent<Camera>();
@@ -127,7 +155,7 @@ public class StarTest : MonoBehaviour
 
 		if (!oceanMaskRenderer)
 		{
-			oceanMaskRenderer = FindObjectOfType<OceanMaskRenderer>();
+			oceanMaskRenderer = FindFirstObjectByType<OceanMaskRenderer>();
 		}
 	}
 
@@ -140,18 +168,18 @@ public class StarTest : MonoBehaviour
 		// the sun and the distant planets instead of behind them
 		// A near camera is one carrying a split (the main camera, or a copy of it for a review render); its far camera is
 		// its child
-		var near = camera.GetComponent<CameraSplit>() != null;
-		var farOfNear = camera.transform.parent != null && camera.transform.parent.GetComponent<CameraSplit>() != null;
-		var main = cam != null && (camera == cam || near || farOfNear);
+		bool near = camera.GetComponent<CameraSplit>() != null;
+		bool farOfNear = camera.transform.parent != null && camera.transform.parent.GetComponent<CameraSplit>() != null;
+		bool main = cam != null && (camera == cam || near || farOfNear);
 
 		// The stars and galaxy fade behind bright things using the image of the camera that feeds them (see Set).
 		// Other cameras (e.g. the Scene view) would read that image at their own screen positions and hide their
 		// stars behind wherever the planet happens to be in the game view, so the fade only applies to that camera.
 		// (Only the game's own cameras: a copy for a review render looks elsewhere.)
-		var game = cam != null && (camera == cam || camera.transform.parent == cam.transform);
-		Shader.SetGlobalFloat("_SkyMaskStrength", game ? 1 : 0);
+		bool game = cam != null && (camera == cam || camera.transform.parent == cam.transform);
+		Shader.SetGlobalFloat(SkyMaskStrengthId, game ? 1 : 0);
 
-		var skyRenderer = GetComponent<MeshRenderer>();
+		MeshRenderer skyRenderer = GetComponent<MeshRenderer>();
 		if (skyRenderer)
 		{
 			skyRenderer.enabled = !(CameraSplit.Active && near);
@@ -187,22 +215,22 @@ public class StarTest : MonoBehaviour
 
 	private void ApplyMaterialSettings()
 	{
-		var material = ActiveMaterial;
-		material.SetTexture("_Spectrum", spectrum);
-		material.SetFloat("daytimeFade", daytimeFade);
-		material.SetFloat("brightnessMultiplier", brightnessMultiplier);
+		Material material = ActiveMaterial;
+		material.SetTexture(SpectrumId, spectrum);
+		material.SetFloat(DaytimeFadeId, daytimeFade);
+		material.SetFloat(BrightnessMultiplierId, brightnessMultiplier);
 
 		// Both layers need the galaxy: the sky draws it, the stars discount it when judging how bright the sky is
-		var worldToGalactic = Matrix4x4.Rotate(Quaternion.Inverse(Quaternion.Euler(galacticPlaneEuler)));
-		var intensity = galacticPlane && galaxyTexture != null ? galaxyIntensity : 0;
-		foreach (var layer in new[] { material, ActiveGalaxyMaterial })
+		Matrix4x4 worldToGalactic = Matrix4x4.Rotate(Quaternion.Inverse(Quaternion.Euler(galacticPlaneEuler)));
+		float intensity = galacticPlane && galaxyTexture != null ? galaxyIntensity : 0;
+		foreach (Material layer in new[] { material, ActiveGalaxyMaterial })
 		{
 			if (layer)
 			{
-				layer.SetTexture("_GalaxyTex", galaxyTexture);
-				layer.SetMatrix("worldToGalactic", worldToGalactic);
-				layer.SetFloat("galaxyIntensity", intensity);
-				layer.SetFloat("daytimeFade", daytimeFade);
+				layer.SetTexture(GalaxyTexId, galaxyTexture);
+				layer.SetMatrix(WorldToGalacticId, worldToGalactic);
+				layer.SetFloat(GalaxyIntensityId, intensity);
+				layer.SetFloat(DaytimeFadeId, daytimeFade);
 			}
 		}
 	}
@@ -212,15 +240,15 @@ public class StarTest : MonoBehaviour
 	public void Set(RenderTexture screen)
 	{
 		ApplyMaterialSettings();
-		ActiveMaterial.SetTexture("_MainTex", screen);
+		ActiveMaterial.SetTexture(MainTexId, screen);
 		if (ActiveGalaxyMaterial)
 		{
-			ActiveGalaxyMaterial.SetTexture("_MainTex", screen);
+			ActiveGalaxyMaterial.SetTexture(MainTexId, screen);
 		}
 
 		if (oceanMaskRenderer)
 		{
-			ActiveMaterial.SetTexture("_OceanMask", oceanMaskRenderer.oceanMaskTexture);
+			ActiveMaterial.SetTexture(OceanMaskId, oceanMaskRenderer.oceanMaskTexture);
 		}
 	}
 
@@ -249,8 +277,8 @@ public class StarTest : MonoBehaviour
 			return;
 		}
 
-		var width = Mathf.Max(256, galaxyResolution);
-		var height = width / 2;
+		int width = Mathf.Max(256, galaxyResolution);
+		int height = width / 2;
 		if (galaxyTexture == null || galaxyTexture.width != width)
 		{
 			if (galaxyTexture != null)
@@ -270,24 +298,24 @@ public class StarTest : MonoBehaviour
 			galaxyTexture.Create();
 		}
 
-		galaxyCompute.SetTexture(0, "Result", galaxyTexture);
-		galaxyCompute.SetInt("width", width);
-		galaxyCompute.SetInt("height", height);
-		galaxyCompute.SetFloat("seed", seed);
-		galaxyCompute.SetFloat("centreLongitude", galacticCentreLongitude);
-		galaxyCompute.SetFloat("bandWidth", bandWidth);
-		galaxyCompute.SetFloat("bulgeStrength", bulgeStrength);
-		galaxyCompute.SetFloat("bulgeWidth", bulgeWidth);
-		galaxyCompute.SetFloat("brightness", galaxyBrightness);
-		galaxyCompute.SetFloat("cloudScale", cloudScale);
-		galaxyCompute.SetFloat("cloudContrast", cloudContrast);
-		galaxyCompute.SetFloat("dustStrength", dustStrength);
-		galaxyCompute.SetFloat("dustWidth", dustWidth);
-		galaxyCompute.SetFloat("dustScale", dustScale);
-		galaxyCompute.SetVector("skyColour", skyColour.linear);
-		galaxyCompute.SetVector("edgeColour", edgeColour.linear);
-		galaxyCompute.SetVector("bandColour", bandColour.linear);
-		galaxyCompute.SetVector("coreColour", coreColour.linear);
+		galaxyCompute.SetTexture(0, ResultId, galaxyTexture);
+		galaxyCompute.SetInt(WidthId, width);
+		galaxyCompute.SetInt(HeightId, height);
+		galaxyCompute.SetFloat(SeedId, seed);
+		galaxyCompute.SetFloat(CentreLongitudeId, galacticCentreLongitude);
+		galaxyCompute.SetFloat(BandWidthId, bandWidth);
+		galaxyCompute.SetFloat(BulgeStrengthId, bulgeStrength);
+		galaxyCompute.SetFloat(BulgeWidthId, bulgeWidth);
+		galaxyCompute.SetFloat(BrightnessId, galaxyBrightness);
+		galaxyCompute.SetFloat(CloudScaleId, cloudScale);
+		galaxyCompute.SetFloat(CloudContrastId, cloudContrast);
+		galaxyCompute.SetFloat(DustStrengthId, dustStrength);
+		galaxyCompute.SetFloat(DustWidthId, dustWidth);
+		galaxyCompute.SetFloat(DustScaleId, dustScale);
+		galaxyCompute.SetVector(SkyColourId, skyColour.linear);
+		galaxyCompute.SetVector(EdgeColourId, edgeColour.linear);
+		galaxyCompute.SetVector(BandColourId, bandColour.linear);
+		galaxyCompute.SetVector(CoreColourId, coreColour.linear);
 		galaxyCompute.Dispatch(0, Mathf.CeilToInt(width / 8f), Mathf.CeilToInt(height / 8f), 1);
 	}
 
@@ -302,32 +330,32 @@ public class StarTest : MonoBehaviour
 		// at 100 km was clipped away round the edges of the view, leaving a disc of sky in the middle. Out at half the
 		// far camera's range it is always inside it (it is drawn first and behind everything, so its distance only
 		// has to be in range)
-		var radius = CameraSplit.Active ? CameraSplit.FarDistance * 0.5f : dst;
+		float radius = CameraSplit.Active ? CameraSplit.FarDistance * 0.5f : dst;
 
 		// Rebuilt whenever the scene loads, so never write it into the scene file (it is tens of megabytes)
 		mesh = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32, hideFlags = HideFlags.DontSave };
-		var verts = new List<Vector3>();
-		var uvs = new List<Vector2>();
-		var corners = new List<Vector2>();
-		var sizes = new List<Vector2>();
-		var starTriangles = new List<int>();
+		List<Vector3> verts = new List<Vector3>();
+		List<Vector2> uvs = new List<Vector2>();
+		List<Vector2> corners = new List<Vector2>();
+		List<Vector2> sizes = new List<Vector2>();
+		List<int> starTriangles = new List<int>();
 
 		Random.InitState(seed);
-		for (var starIndex = 0; starIndex < numStars; starIndex++)
+		for (int starIndex = 0; starIndex < numStars; starIndex++)
 		{
-			var inBand = galacticPlane && Random.value < bandFraction;
-			var dir = inBand ? RandomBandDirection() : Random.onUnitSphere;
-			var faintness = inBand ? bandFaintness : 0;
-			var size01 = Mathf.Lerp(Random.value, 0, faintness);
-			var brightness = Mathf.Lerp(Mathf.Lerp(minBrightness, maxBrightness, Mathf.Pow(Random.value, brightnessFalloff)), minBrightness, faintness);
-			var pixelSize = Mathf.Lerp(pixelSizeMinMax.x, pixelSizeMinMax.y, size01 * size01);
+			bool inBand = galacticPlane && Random.value < bandFraction;
+			Vector3 dir = inBand ? RandomBandDirection() : Random.onUnitSphere;
+			float faintness = inBand ? bandFaintness : 0;
+			float size01 = Mathf.Lerp(Random.value, 0, faintness);
+			float brightness = Mathf.Lerp(Mathf.Lerp(minBrightness, maxBrightness, Mathf.Pow(Random.value, brightnessFalloff)), minBrightness, faintness);
+			float pixelSize = Mathf.Lerp(pixelSizeMinMax.x, pixelSizeMinMax.y, size01 * size01);
 			AddStar(dir * radius, new Vector2(brightness, Random.value), pixelSize, verts, uvs, corners, sizes, starTriangles);
 		}
 
 		// Galaxy glow: a sphere just outside the stars, as submesh 0 (drawn first, behind the stars)
-		var sphere = new SphereMesh(24);
-		var sphereStart = verts.Count;
-		foreach (var v in sphere.Vertices)
+		SphereMesh sphere = new SphereMesh(24);
+		int sphereStart = verts.Count;
+		foreach (Vector3 v in sphere.Vertices)
 		{
 			verts.Add(v * radius * 1.02f);
 			uvs.Add(Vector2.zero);
@@ -335,8 +363,8 @@ public class StarTest : MonoBehaviour
 			sizes.Add(Vector2.zero);
 		}
 
-		var sphereTriangles = new List<int>(sphere.Triangles.Length);
-		foreach (var t in sphere.Triangles)
+		List<int> sphereTriangles = new List<int>(sphere.Triangles.Length);
+		foreach (int t in sphere.Triangles)
 		{
 			sphereTriangles.Add(t + sphereStart);
 		}
@@ -359,7 +387,7 @@ public class StarTest : MonoBehaviour
 		// The vertices of a pixel-sized star all sit at its centre, so give the mesh generous bounds
 		mesh.bounds = new Bounds(Vector3.zero, Vector3.one * radius * 2.2f);
 
-		var meshRenderer = GetComponent<MeshRenderer>();
+		MeshRenderer meshRenderer = GetComponent<MeshRenderer>();
 		GetComponent<MeshFilter>().sharedMesh = mesh;
 		meshRenderer.sharedMaterials = Materials;
 		meshRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -370,8 +398,8 @@ public class StarTest : MonoBehaviour
 	private static void AddStar(Vector3 centre, Vector2 uv, float pixelSize,
 		List<Vector3> verts, List<Vector2> uvs, List<Vector2> corners, List<Vector2> sizes, List<int> tris)
 	{
-		var start = verts.Count;
-		for (var i = 0; i < 4; i++)
+		int start = verts.Count;
+		for (int i = 0; i < 4; i++)
 		{
 			verts.Add(centre);
 			uvs.Add(uv);
@@ -386,27 +414,27 @@ public class StarTest : MonoBehaviour
 	// its centre), and longitude is weighted towards the galactic centre and modulated by large, soft star clouds
 	private Vector3 RandomBandDirection()
 	{
-		var planeRotation = Quaternion.Euler(galacticPlaneEuler);
-		for (var attempt = 0; attempt < 64; attempt++)
+		Quaternion planeRotation = Quaternion.Euler(galacticPlaneEuler);
+		for (int attempt = 0; attempt < 64; attempt++)
 		{
-			var longitude = Random.Range(-180f, 180f);
-			var fromCentre = Mathf.DeltaAngle(longitude, galacticCentreLongitude);
-			var bulge = 1 + bulgeStrength * Mathf.Exp(-fromCentre * fromCentre / (2 * bulgeWidth * bulgeWidth));
+			float longitude = Random.Range(-180f, 180f);
+			float fromCentre = Mathf.DeltaAngle(longitude, galacticCentreLongitude);
+			float bulge = 1 + bulgeStrength * Mathf.Exp(-fromCentre * fromCentre / (2 * bulgeWidth * bulgeWidth));
 			// Periodic in longitude so the clouds join up seamlessly around the sky
-			var clouds = 1 + clumpiness * (Mathf.PerlinNoise(Mathf.Cos(longitude * Mathf.Deg2Rad) * 2.5f + seed, Mathf.Sin(longitude * Mathf.Deg2Rad) * 2.5f) * 2 - 1);
+			float clouds = 1 + clumpiness * (Mathf.PerlinNoise(Mathf.Cos(longitude * Mathf.Deg2Rad) * 2.5f + seed, Mathf.Sin(longitude * Mathf.Deg2Rad) * 2.5f) * 2 - 1);
 			if (Random.value * (1 + bulgeStrength) * (1 + clumpiness) > bulge * clouds)
 			{
 				continue;
 			}
 
-			var latitude = GaussianRandom() * bandWidth;
-			var lane = 1 - dustLane * Mathf.Exp(-latitude * latitude / (2 * dustLaneWidth * dustLaneWidth));
+			float latitude = GaussianRandom() * bandWidth;
+			float lane = 1 - dustLane * Mathf.Exp(-latitude * latitude / (2 * dustLaneWidth * dustLaneWidth));
 			if (Random.value > lane)
 			{
 				continue;
 			}
 
-			var local = Quaternion.Euler(0, longitude, 0) * Quaternion.Euler(-latitude, 0, 0) * Vector3.forward;
+			Vector3 local = Quaternion.Euler(0, longitude, 0) * Quaternion.Euler(-latitude, 0, 0) * Vector3.forward;
 			return planeRotation * local;
 		}
 
@@ -416,8 +444,8 @@ public class StarTest : MonoBehaviour
 	private static float GaussianRandom()
 	{
 		// Box-Muller transform
-		var u1 = 1 - Random.value;
-		var u2 = Random.value;
+		float u1 = 1 - Random.value;
+		float u2 = Random.value;
 		return Mathf.Sqrt(-2 * Mathf.Log(u1)) * Mathf.Cos(2 * Mathf.PI * u2);
 	}
 }

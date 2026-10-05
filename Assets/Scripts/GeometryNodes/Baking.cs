@@ -20,34 +20,52 @@ namespace GeometryNodes
 		/// node sits in the nesting of groups and repeats)
 		public void MakePiece(NodeContext ctx, Geometry g)
 		{
-			var data = ctx.Node.Data;
-			var id = ctx.Evaluator.PieceId(data.id);
+			NodeData data = ctx.Node.Data;
+			int id = ctx.Evaluator.PieceId(data.id);
 			// Names are for the bake; a pose only needs the transform
-			if (!Pose) Names[id] = ctx.Evaluator.Label + "/" + GraphEvaluator.NodeName(data);
+			if (!Pose)
+			{
+				Names[id] = ctx.Evaluator.Label + "/" + GraphEvaluator.NodeName(data);
+			}
 			g.Pieces ??= new Dictionary<int, Matrix4x4>();
 			g.Pieces[id] = Matrix4x4.identity;
-			var m = g.Mesh;
+			MeshData m = g.Mesh;
 			if (m != null && m.FaceCount > 0)
 			{
-				var tags = m.FaceAttrs.Get(Geometry.PieceAttribute)?.Ints() ?? new int[m.FaceCount];
-				for (var f = 0; f < tags.Length; f++)
-					if (tags[f] == 0) tags[f] = id;
+				int[] tags = m.FaceAttrs.Get(Geometry.PieceAttribute)?.Ints() ?? new int[m.FaceCount];
+				for (int f = 0; f < tags.Length; f++)
+				{
+					if (tags[f] == 0)
+					{
+						tags[f] = id;
+					}
+				}
 				m.FaceAttrs.Set(Geometry.PieceAttribute, tags);
 			}
 
 			// Colliders and anchors ride on the piece (the iris's blocker, a seat's anchor on a moving part)
 			// (copies: collider data is shared between geometries, and only this one moves)
-			for (var i = 0; i < g.Colliders.Count; i++)
+			for (int i = 0; i < g.Colliders.Count; i++)
 			{
-				if (g.Colliders[i].Piece != 0) continue;
-				var copy = g.Colliders[i].Transformed(Matrix4x4.identity);
+				if (g.Colliders[i].Piece != 0)
+				{
+					continue;
+				}
+				IColliderData copy = g.Colliders[i].Transformed(Matrix4x4.identity);
 				copy.Piece = id;
 				g.Colliders[i] = copy;
 			}
-			for (var i = 0; i < g.Anchors.Count; i++)
-				if (g.Anchors[i].Piece == 0) g.Anchors[i] = g.Anchors[i].OnPiece(id);
+			for (int i = 0; i < g.Anchors.Count; i++)
+			{
+				if (g.Anchors[i].Piece == 0)
+				{
+					g.Anchors[i] = g.Anchors[i].OnPiece(id);
+				}
+			}
 			if (!Pose && ((g.Points?.Count ?? 0) > 0 || (g.Curves?.PointCount ?? 0) > 0 || (g.Instances?.Count ?? 0) > 0 || g.Lights.Count > 0))
+			{
 				Problems.Add($"{Names[id]}: a Live value moves points, curves, instances or lights (only meshes, colliders and anchors can move so far)");
+			}
 		}
 
 		/// FNV-1a: the same number for the same text on every machine and run (string.GetHashCode isn't), never 0
@@ -55,8 +73,11 @@ namespace GeometryNodes
 		{
 			unchecked
 			{
-				var h = 2166136261;
-				foreach (var c in text) h = (h ^ c) * 16777619;
+				uint h = 2166136261;
+				foreach (char c in text)
+				{
+					h = (h ^ c) * 16777619;
+				}
 				return h == 0 ? 1 : (int)h;
 			}
 		}
@@ -121,25 +142,28 @@ namespace GeometryNodes
 		/// Where each piece stands for these values (the Live ones; the rest were frozen when it was recorded)
 		public Dictionary<int, Matrix4x4> Run(IDictionary<string, object> parameters)
 		{
-			var outputs = new Dictionary<string, object>[_slots];
-			var tracking = new PieceTracking { Pose = true };
-			var time = parameters != null && parameters.TryGetValue(SceneTimeNode.Key, out var t) ? SceneTimeNode.Seconds(t) : 0;
-			foreach (var slot in _timeSlots) outputs[slot] = new Dictionary<string, object> { ["Seconds"] = Field.Const((float)time) };
-			foreach (var (slot, name) in _parameterSlots)
+			Dictionary<string, object>[] outputs = new Dictionary<string, object>[_slots];
+			PieceTracking tracking = new PieceTracking { Pose = true };
+			double time = parameters != null && parameters.TryGetValue(SceneTimeNode.Key, out object t) ? SceneTimeNode.Seconds(t) : 0;
+			foreach (int slot in _timeSlots)
 			{
-				var p = _parameters[name];
-				var value = parameters != null && parameters.TryGetValue(name, out var v) && v != null ? Field.Const(p.kind, v) : p.defaultValue.ToField();
+				outputs[slot] = new Dictionary<string, object> { ["Seconds"] = Field.Const((float)time) };
+			}
+			foreach ((int slot, string name) in _parameterSlots)
+			{
+				GraphParameter p = _parameters[name];
+				Field value = parameters != null && parameters.TryGetValue(name, out object v) && v != null ? Field.Const(p.kind, v) : p.defaultValue.ToField();
 				outputs[slot] = new Dictionary<string, object> { [name] = value };
 			}
 
-			for (var i = 0; i < _steps.Count; i++)
+			for (int i = 0; i < _steps.Count; i++)
 			{
-				var step = _steps[i];
+				Step step = _steps[i];
 				step.Evaluator.Tracking = tracking;
-				var ctx = new NodeContext(step.Node, step.Evaluator);
-				for (var k = 0; k < step.Ports.Length; k++)
+				NodeContext ctx = new NodeContext(step.Node, step.Evaluator);
+				for (int k = 0; k < step.Ports.Length; k++)
 				{
-					var port = step.Ports[k];
+					string port = step.Ports[k];
 					ctx.InputValues[port] = step.FromStep[k] >= 0 ? outputs[step.FromStep[k]][step.FromPort[k]] : step.Constants[k];
 					ctx.Connected[port] = step.Connected[k];
 					ctx.Live[port] = step.Live[k];
@@ -149,7 +173,7 @@ namespace GeometryNodes
 				outputs[step.Slot] = ctx.OutputValues;
 			}
 
-			var result = _resultStep >= 0 && outputs[_resultStep].TryGetValue(_resultPort, out var r) ? r as Geometry : null;
+			Geometry result = _resultStep >= 0 && outputs[_resultStep].TryGetValue(_resultPort, out object r) ? r as Geometry : null;
 			return result?.Pieces ?? new Dictionary<int, Matrix4x4>();
 		}
 
@@ -163,15 +187,24 @@ namespace GeometryNodes
 
 			public void Ran(GraphEvaluator evaluator, NodeData data, GeoNode node, NodeContext ctx)
 			{
-				if (Plan.Invalid != null) return;
+				if (Plan.Invalid != null)
+				{
+					return;
+				}
 				if (node is GroupInputNode)
 				{
 					// The graph's own Live inputs become the plan's parameters
-					if (evaluator.Depth != 0) return;
-					foreach (var p in ((GroupInputNode)node).Graph.inputs)
+					if (evaluator.Depth != 0)
 					{
-						if (evaluator.LiveInputs == null || !evaluator.LiveInputs.Contains(p.name) || !ctx.OutputValues.TryGetValue(p.name, out var v) || v == null) continue;
-						var slot = Plan._slots++;
+						return;
+					}
+					foreach (GraphParameter p in ((GroupInputNode)node).Graph.inputs)
+					{
+						if (evaluator.LiveInputs == null || !evaluator.LiveInputs.Contains(p.name) || !ctx.OutputValues.TryGetValue(p.name, out object v) || v == null)
+						{
+							continue;
+						}
+						int slot = Plan._slots++;
 						Plan._parameterSlots.Add((slot, p.name));
 						Plan._parameters[p.name] = p;
 						_made[v] = (slot, p.name);
@@ -183,27 +216,33 @@ namespace GeometryNodes
 				// The clock is a value the plan is given, like a Live input
 				if (node is SceneTimeNode)
 				{
-					if (!evaluator.IsLiveNode(data.id) || !ctx.OutputValues.TryGetValue("Seconds", out var seconds) || seconds == null) return;
-					var slot = Plan._slots++;
+					if (!evaluator.IsLiveNode(data.id) || !ctx.OutputValues.TryGetValue("Seconds", out object seconds) || seconds == null)
+					{
+						return;
+					}
+					int slot = Plan._slots++;
 					Plan._timeSlots.Add(slot);
 					_made[seconds] = (slot, "Seconds");
 					return;
 				}
 
 				// Group outputs and the nodes that run groups hand values on unchanged; frozen nodes' values are constants
-				if (node is GroupOutputNode || node is NodeGroupNode || node is GraphBodyNode || !evaluator.IsLiveNode(data.id)) return;
-				var ports = node.Inputs.Select(p => p.Name).ToArray();
-				var step = new Step
+				if (node is GroupOutputNode || node is NodeGroupNode || node is GraphBodyNode || !evaluator.IsLiveNode(data.id))
+				{
+					return;
+				}
+				string[] ports = node.Inputs.Select(p => p.Name).ToArray();
+				Step step = new Step
 				{
 					Node = node, Evaluator = Copy(evaluator), Ports = ports, Constants = new object[ports.Length], FromStep = new int[ports.Length],
 					FromPort = new string[ports.Length], Connected = new bool[ports.Length], Live = new bool[ports.Length],
 				};
-				for (var k = 0; k < ports.Length; k++)
+				for (int k = 0; k < ports.Length; k++)
 				{
-					var value = ctx.Raw(ports[k]);
+					object value = ctx.Raw(ports[k]);
 					step.Connected[k] = ctx.IsConnected(ports[k]);
 					step.Live[k] = ctx.IsLive(ports[k]);
-					if (value != null && _made.TryGetValue(value, out var from))
+					if (value != null && _made.TryGetValue(value, out (int Slot, string Port) from))
 					{
 						step.FromStep[k] = from.Slot;
 						step.FromPort[k] = from.Port;
@@ -221,16 +260,24 @@ namespace GeometryNodes
 					}
 				}
 
-				var index = step.Slot = Plan._slots++;
+				int index = step.Slot = Plan._slots++;
 				Plan._steps.Add(step);
-				foreach (var kv in ctx.OutputValues)
-					if (kv.Value != null) _made[kv.Value] = (index, kv.Key);
+				foreach (KeyValuePair<string, object> kv in ctx.OutputValues)
+				{
+					if (kv.Value != null)
+					{
+						_made[kv.Value] = (index, kv.Key);
+					}
+				}
 			}
 
 			public void Finished(Geometry result)
 			{
-				if (Plan.Invalid != null) return;
-				if (!_made.TryGetValue(result, out var at))
+				if (Plan.Invalid != null)
+				{
+					return;
+				}
+				if (!_made.TryGetValue(result, out (int Slot, string Port) at))
 				{
 					Plan.Invalid = "The graph's output isn't reached by a Live input";
 					return;
@@ -243,7 +290,10 @@ namespace GeometryNodes
 			/// A stand-in for a step's evaluator: what nodes read from it (where it sits, the world, the nesting)
 			private GraphEvaluator Copy(GraphEvaluator e)
 			{
-				if (_evaluators.TryGetValue(e, out var copy)) return copy;
+				if (_evaluators.TryGetValue(e, out GraphEvaluator copy))
+				{
+					return copy;
+				}
 				return _evaluators[e] = new GraphEvaluator { Depth = e.Depth, LocalToWorld = e.LocalToWorld, Path = e.Path, Label = e.Label, LiveInputs = e.LiveInputs };
 			}
 		}
@@ -251,7 +301,7 @@ namespace GeometryNodes
 		private sealed class ReferenceComparer : IEqualityComparer<object>
 		{
 			public static readonly ReferenceComparer Instance = new();
-			public new bool Equals(object a, object b) => ReferenceEquals(a, b);
+			bool IEqualityComparer<object>.Equals(object a, object b) => ReferenceEquals(a, b);
 			public int GetHashCode(object o) => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(o);
 		}
 	}
@@ -264,35 +314,41 @@ namespace GeometryNodes
 		/// The graph's Live inputs, and the clock (SceneTimeNode.Key) when it or a graph inside it reads Scene Time
 		public static string[] LiveInputs(GeometryGraph graph)
 		{
-			var live = graph.inputs.Where(p => p.live).Select(p => p.name);
+			IEnumerable<string> live = graph.inputs.Where(p => p.live).Select(p => p.name);
 			return (GeometryGraph.UsesSceneTime(graph) ? live.Append(SceneTimeNode.Key) : live).ToArray();
 		}
 
 		/// live: the inputs treated as Live (default: the graph's; a renderer may bake some of them as constants)
 		public static GraphResult Run(GeometryGraph graph, IDictionary<string, object> parameters, Matrix4x4 localToWorld, PieceTracking tracking, IEnumerable<string> live = null)
 		{
-			var evaluator = new GraphEvaluator { LocalToWorld = localToWorld, Tracking = tracking, LiveInputs = new HashSet<string>(live ?? LiveInputs(graph)) };
+			GraphEvaluator evaluator = new GraphEvaluator { LocalToWorld = localToWorld, Tracking = tracking, LiveInputs = new HashSet<string>(live ?? LiveInputs(graph)) };
 			return evaluator.Run(graph, parameters);
 		}
 
 		/// check evaluates again with the Live inputs changed and poses both ways, to prove the split is sound
 		public static BakedGraph Bake(GeometryGraph graph, IDictionary<string, object> parameters, Matrix4x4 localToWorld, bool check = true, IEnumerable<string> live = null)
 		{
-			var watch = Stopwatch.StartNew();
+			Stopwatch watch = Stopwatch.StartNew();
 			parameters ??= new Dictionary<string, object>();
-			var baked = new BakedGraph { LiveInputs = (live ?? LiveInputs(graph)).ToArray() };
-			var tracking = new PieceTracking();
-			var result = Run(graph, parameters, localToWorld, tracking, baked.LiveInputs);
+			BakedGraph baked = new BakedGraph { LiveInputs = (live ?? LiveInputs(graph)).ToArray() };
+			PieceTracking tracking = new PieceTracking();
+			GraphResult result = Run(graph, parameters, localToWorld, tracking, baked.LiveInputs);
 			baked.Errors.AddRange(result.Errors);
 			baked.Problems.AddRange(tracking.Problems);
 			Split(result.Geometry, tracking, baked);
 			if (baked.LiveInputs.Length > 0 && result.Ok)
 			{
 				baked.Plan = Flatten(graph, parameters, localToWorld, baked.LiveInputs);
-				if (baked.Plan.Invalid != null) baked.Plan = null;
+				if (baked.Plan.Invalid != null)
+				{
+					baked.Plan = null;
+				}
 			}
 
-			if (check && baked.LiveInputs.Length > 0 && result.Ok) Check(graph, parameters, localToWorld, baked);
+			if (check && baked.LiveInputs.Length > 0 && result.Ok)
+			{
+				Check(graph, parameters, localToWorld, baked);
+			}
 			baked.Milliseconds = watch.Elapsed.TotalMilliseconds;
 			return baked;
 		}
@@ -300,10 +356,13 @@ namespace GeometryNodes
 		/// Records a pose as a PosePlan to replay (its Invalid says why when it can't be flattened)
 		public static PosePlan Flatten(GeometryGraph graph, IDictionary<string, object> parameters, Matrix4x4 localToWorld, IEnumerable<string> live = null)
 		{
-			var tracking = new PieceTracking { Pose = true, Recorder = new PosePlan.Recorder() };
-			var result = Run(graph, parameters, localToWorld, tracking, live);
-			var plan = tracking.Recorder.Plan;
-			if (!result.Ok) plan.Invalid ??= string.Join("; ", result.Errors);
+			PieceTracking tracking = new PieceTracking { Pose = true, Recorder = new PosePlan.Recorder() };
+			GraphResult result = Run(graph, parameters, localToWorld, tracking, live);
+			PosePlan plan = tracking.Recorder.Plan;
+			if (!result.Ok)
+			{
+				plan.Invalid ??= string.Join("; ", result.Errors);
+			}
 			return plan;
 		}
 
@@ -311,8 +370,8 @@ namespace GeometryNodes
 		/// part's arithmetic, not the graph's geometry
 		public static Dictionary<int, Matrix4x4> Pose(GeometryGraph graph, IDictionary<string, object> parameters, Matrix4x4 localToWorld, List<string> problems = null, IEnumerable<string> live = null)
 		{
-			var tracking = new PieceTracking { Pose = true };
-			var result = Run(graph, parameters, localToWorld, tracking, live);
+			PieceTracking tracking = new PieceTracking { Pose = true };
+			GraphResult result = Run(graph, parameters, localToWorld, tracking, live);
 			if (problems != null)
 			{
 				problems.AddRange(tracking.Problems);
@@ -325,27 +384,40 @@ namespace GeometryNodes
 		/// Splits an evaluated geometry into the frozen part and its pieces, each piece brought back to its own space
 		private static void Split(Geometry g, PieceTracking tracking, BakedGraph into)
 		{
-			if (g.PieceConflict) into.Problems.Add("A moving piece is used twice with different transforms (mirrored or copied after it moves)");
-			var frozen = new Geometry { Points = g.Points, Curves = g.Curves, Instances = g.Instances, ObjectNames = g.ObjectNames, ObjectSources = g.ObjectSources, LodSets = g.LodSets, PartNames = g.PartNames };
+			if (g.PieceConflict)
+			{
+				into.Problems.Add("A moving piece is used twice with different transforms (mirrored or copied after it moves)");
+			}
+			Geometry frozen = new Geometry { Points = g.Points, Curves = g.Curves, Instances = g.Instances, ObjectNames = g.ObjectNames, ObjectSources = g.ObjectSources, LodSets = g.LodSets, PartNames = g.PartNames };
 			frozen.Colliders.AddRange(g.Colliders.Where(c => c.Piece == 0));
 			frozen.Lights.AddRange(g.Lights);
 			frozen.Anchors.AddRange(g.Anchors.Where(a => a.Piece == 0));
-			var m = g.Mesh;
-			var tags = m?.FaceAttrs.Get(Geometry.PieceAttribute)?.Ints() ?? new int[m?.FaceCount ?? 0];
+			MeshData m = g.Mesh;
+			int[] tags = m?.FaceAttrs.Get(Geometry.PieceAttribute)?.Ints() ?? new int[m?.FaceCount ?? 0];
 			frozen.Mesh = m?.KeepFaces(tags.Select(t => t == 0).ToArray());
 			frozen.Mesh?.FaceAttrs.Remove(Geometry.PieceAttribute);
 			into.Static = frozen;
-			var known = new HashSet<int>();
-			foreach (var kv in g.Pieces ?? new Dictionary<int, Matrix4x4>())
+			HashSet<int> known = new HashSet<int>();
+			foreach (KeyValuePair<int, Matrix4x4> kv in g.Pieces ?? new Dictionary<int, Matrix4x4>())
 			{
 				known.Add(kv.Key);
-				var keep = tags.Select(t => t == kv.Key).ToArray();
-				var back = kv.Value.inverse;
-				var piece = new Geometry { ObjectNames = g.ObjectNames, ObjectSources = g.ObjectSources, LodSets = g.LodSets, PartNames = g.PartNames };
-				foreach (var c in g.Colliders)
-					if (c.Piece == kv.Key) piece.Colliders.Add(c.Transformed(back));
-				foreach (var a in g.Anchors)
-					if (a.Piece == kv.Key) piece.Anchors.Add(a.Transformed(back));
+				bool[] keep = tags.Select(t => t == kv.Key).ToArray();
+				Matrix4x4 back = kv.Value.inverse;
+				Geometry piece = new Geometry { ObjectNames = g.ObjectNames, ObjectSources = g.ObjectSources, LodSets = g.LodSets, PartNames = g.PartNames };
+				foreach (IColliderData c in g.Colliders)
+				{
+					if (c.Piece == kv.Key)
+					{
+						piece.Colliders.Add(c.Transformed(back));
+					}
+				}
+				foreach (AnchorData a in g.Anchors)
+				{
+					if (a.Piece == kv.Key)
+					{
+						piece.Anchors.Add(a.Transformed(back));
+					}
+				}
 				if (keep.Contains(true))
 				{
 					piece.Mesh = m.KeepFaces(keep);
@@ -353,14 +425,20 @@ namespace GeometryNodes
 					piece.Mesh.Transform(back);
 				}
 
-				if (piece.Mesh == null && piece.Colliders.Count == 0 && piece.Anchors.Count == 0) continue;
+				if (piece.Mesh == null && piece.Colliders.Count == 0 && piece.Anchors.Count == 0)
+				{
+					continue;
+				}
 				into.Pieces.Add(new BakedPiece
 				{
-					Id = kv.Key, Name = tracking.Names.TryGetValue(kv.Key, out var name) ? name : kv.Key.ToString(), Geometry = piece, Matrix = kv.Value,
+					Id = kv.Key, Name = tracking.Names.TryGetValue(kv.Key, out string name) ? name : kv.Key.ToString(), Geometry = piece, Matrix = kv.Value,
 				});
 			}
 
-			if (tags.Any(t => t != 0 && !known.Contains(t))) into.Problems.Add("Some faces belong to a moving piece whose transform was lost on the way out");
+			if (tags.Any(t => t != 0 && !known.Contains(t)))
+			{
+				into.Problems.Add("Some faces belong to a moving piece whose transform was lost on the way out");
+			}
 			into.Pieces.Sort((a, b) => string.CompareOrdinal(a.Name, b.Name));
 		}
 
@@ -369,40 +447,54 @@ namespace GeometryNodes
 		/// where a full evaluation does, for both sets of values
 		private static void Check(GeometryGraph graph, IDictionary<string, object> parameters, Matrix4x4 localToWorld, BakedGraph baked)
 		{
-			var moved = new Dictionary<string, object>(parameters);
-			foreach (var name in baked.LiveInputs)
+			Dictionary<string, object> moved = new Dictionary<string, object>(parameters);
+			foreach (string name in baked.LiveInputs)
 			{
-				var p = graph.Input(name);
+				GraphParameter p = graph.Input(name);
 				if (p == null)
 				{
 					// The clock: a different time
-					if (name == SceneTimeNode.Key) moved[name] = (parameters.TryGetValue(name, out var t) ? SceneTimeNode.Seconds(t) : 0) + 1.37;
+					if (name == SceneTimeNode.Key)
+					{
+						moved[name] = (parameters.TryGetValue(name, out object t) ? SceneTimeNode.Seconds(t) : 0) + 1.37;
+					}
 					continue;
 				}
 
-				moved[name] = Nudged(p, parameters.TryGetValue(name, out var v) && v != null ? v : p.defaultValue.Value);
+				moved[name] = Nudged(p, parameters.TryGetValue(name, out object v) && v != null ? v : p.defaultValue.Value);
 			}
 
-			var tracking = new PieceTracking();
-			var other = new BakedGraph();
-			var result = Run(graph, moved, localToWorld, tracking, baked.LiveInputs);
+			PieceTracking tracking = new PieceTracking();
+			BakedGraph other = new BakedGraph();
+			GraphResult result = Run(graph, moved, localToWorld, tracking, baked.LiveInputs);
 			Split(result.Geometry, tracking, other);
 			if (!Same(baked.Static, other.Static))
-				baked.Problems.Add("A Live input changes the frozen geometry, not just transforms (it reshapes or recolours something)");
-			foreach (var piece in baked.Pieces)
 			{
-				var twin = other.Pieces.Find(q => q.Id == piece.Id);
-				if (twin == null || !Same(piece.Geometry, twin.Geometry)) baked.Problems.Add($"{piece.Name} changes shape when a Live input changes");
+				baked.Problems.Add("A Live input changes the frozen geometry, not just transforms (it reshapes or recolours something)");
+			}
+			foreach (BakedPiece piece in baked.Pieces)
+			{
+				BakedPiece twin = other.Pieces.Find(q => q.Id == piece.Id);
+				if (twin == null || !Same(piece.Geometry, twin.Geometry))
+				{
+					baked.Problems.Add($"{piece.Name} changes shape when a Live input changes");
+				}
 			}
 
-			foreach (var (values, expected) in new[] { (parameters, baked), ((IDictionary<string, object>)moved, other) })
+			foreach ((IDictionary<string, object> values, BakedGraph expected) in new[] { (parameters, baked), ((IDictionary<string, object>)moved, other) })
 			{
-				var pose = Pose(graph, values, localToWorld, baked.Problems, baked.LiveInputs);
-				var replayed = baked.Plan?.Run(values);
-				foreach (var piece in expected.Pieces)
+				Dictionary<int, Matrix4x4> pose = Pose(graph, values, localToWorld, baked.Problems, baked.LiveInputs);
+				Dictionary<int, Matrix4x4> replayed = baked.Plan?.Run(values);
+				foreach (BakedPiece piece in expected.Pieces)
 				{
-					if (!pose.TryGetValue(piece.Id, out var at) || !Near(at, piece.Matrix)) baked.Problems.Add($"Posing misplaces {piece.Name}");
-					if (replayed != null && (!replayed.TryGetValue(piece.Id, out var flat) || !Near(flat, piece.Matrix))) baked.Problems.Add($"The flattened pose misplaces {piece.Name}");
+					if (!pose.TryGetValue(piece.Id, out Matrix4x4 at) || !Near(at, piece.Matrix))
+					{
+						baked.Problems.Add($"Posing misplaces {piece.Name}");
+					}
+					if (replayed != null && (!replayed.TryGetValue(piece.Id, out Matrix4x4 flat) || !Near(flat, piece.Matrix)))
+					{
+						baked.Problems.Add($"The flattened pose misplaces {piece.Name}");
+					}
 				}
 			}
 		}
@@ -413,8 +505,11 @@ namespace GeometryNodes
 			switch (v)
 			{
 				case float f:
-					if (!p.hasRange) return f + 0.37f;
-					var span = p.max - p.min;
+					if (!p.hasRange)
+					{
+						return f + 0.37f;
+					}
+					float span = p.max - p.min;
 					return f - p.min < span / 2 ? f + 0.37f * span : f - 0.37f * span;
 				case int i: return i + 1;
 				case bool b: return !b;
@@ -426,28 +521,59 @@ namespace GeometryNodes
 
 		private static bool Same(Geometry a, Geometry b)
 		{
-			if (a.Colliders.Count != b.Colliders.Count || a.Lights.Count != b.Lights.Count) return false;
-			if ((a.Points?.Count ?? 0) != (b.Points?.Count ?? 0) || (a.Instances?.Count ?? 0) != (b.Instances?.Count ?? 0)) return false;
-			var ma = a.Mesh;
-			var mb = b.Mesh;
-			if ((ma?.FaceCount ?? 0) != (mb?.FaceCount ?? 0)) return false;
-			if (ma == null || mb == null) return true;
-			if (ma.PointCount != mb.PointCount) return false;
-			for (var i = 0; i < ma.PointCount; i++)
-				if ((ma.Positions[i] - mb.Positions[i]).sqrMagnitude > 1e-6f) return false;
-			var ca = ma.FaceAttrs.Get("color")?.Colors();
-			var cb = mb.FaceAttrs.Get("color")?.Colors();
-			if ((ca == null) != (cb == null)) return false;
-			if (ca != null && !ca.SequenceEqual(cb)) return false;
-			var ia = ma.FaceAttrs.Get("material")?.Ints();
-			var ib = mb.FaceAttrs.Get("material")?.Ints();
+			if (a.Colliders.Count != b.Colliders.Count || a.Lights.Count != b.Lights.Count)
+			{
+				return false;
+			}
+			if ((a.Points?.Count ?? 0) != (b.Points?.Count ?? 0) || (a.Instances?.Count ?? 0) != (b.Instances?.Count ?? 0))
+			{
+				return false;
+			}
+			MeshData ma = a.Mesh;
+			MeshData mb = b.Mesh;
+			if ((ma?.FaceCount ?? 0) != (mb?.FaceCount ?? 0))
+			{
+				return false;
+			}
+			if (ma == null || mb == null)
+			{
+				return true;
+			}
+			if (ma.PointCount != mb.PointCount)
+			{
+				return false;
+			}
+			for (int i = 0; i < ma.PointCount; i++)
+			{
+				if ((ma.Positions[i] - mb.Positions[i]).sqrMagnitude > 1e-6f)
+				{
+					return false;
+				}
+			}
+			Color[] ca = ma.FaceAttrs.Get("color")?.Colors();
+			Color[] cb = mb.FaceAttrs.Get("color")?.Colors();
+			if ((ca == null) != (cb == null))
+			{
+				return false;
+			}
+			if (ca != null && !ca.SequenceEqual(cb))
+			{
+				return false;
+			}
+			int[] ia = ma.FaceAttrs.Get("material")?.Ints();
+			int[] ib = mb.FaceAttrs.Get("material")?.Ints();
 			return (ia == null) == (ib == null) && (ia == null || ia.SequenceEqual(ib));
 		}
 
 		private static bool Near(Matrix4x4 a, Matrix4x4 b)
 		{
-			for (var i = 0; i < 16; i++)
-				if (Mathf.Abs(a[i] - b[i]) > 1e-4f) return false;
+			for (int i = 0; i < 16; i++)
+			{
+				if (Mathf.Abs(a[i] - b[i]) > 1e-4f)
+				{
+					return false;
+				}
+			}
 			return true;
 		}
 	}

@@ -69,7 +69,7 @@ namespace FairWeather
 		public static StripSpace Open(float length, float halfWidth, float chunkLength, float radius,
 			float canalHalfWidth, float pathOuter, float waterLevel)
 		{
-			var chunks = Mathf.Max(1, Mathf.CeilToInt(length / chunkLength));
+			int chunks = Mathf.Max(1, Mathf.CeilToInt(length / chunkLength));
 			return new StripSpace(false, radius, halfWidth, chunks, length, length / chunks, 2 * Mathf.PI / chunks,
 				canalHalfWidth, pathOuter, waterLevel);
 		}
@@ -82,15 +82,18 @@ namespace FairWeather
 		/// Shortest signed distance along the strip from s0 to s1 (round either way on a closed strip)
 		public float Delta(float s0, float s1)
 		{
-			if (!IsClosed) return s1 - s0;
-			var d = Mathf.Repeat(s1 - s0, Length);
+			if (!IsClosed)
+			{
+				return s1 - s0;
+			}
+			float d = Mathf.Repeat(s1 - s0, Length);
 			return d > Length / 2 ? d - Length : d;
 		}
 
 		public float Distance(float s0, float a0, float s1, float a1)
 		{
-			var ds = Delta(s0, s1);
-			var da = a1 - a0;
+			float ds = Delta(s0, s1);
+			float da = a1 - a0;
 			return Mathf.Sqrt(ds * ds + da * da);
 		}
 
@@ -100,32 +103,32 @@ namespace FairWeather
 		/// Distance from the axis to the flat floor facet under an angle (facet corners at Radius)
 		public float FacetRadius(float theta)
 		{
-			var step = facetStep;
-			var k = Mathf.Floor(theta / step);
-			var d = theta - (k + 0.5f) * step;
+			float step = facetStep;
+			float k = Mathf.Floor(theta / step);
+			float d = theta - (k + 0.5f) * step;
 			return Radius * Mathf.Cos(step / 2) / Mathf.Cos(d);
 		}
 
 		public Vector3 Radial(float s)
 		{
-			var theta = Theta(s);
+			float theta = Theta(s);
 			return new Vector3(Mathf.Cos(theta), 0, Mathf.Sin(theta));
 		}
 
 		/// Local position of a strip-space point
 		public Vector3 ToLocal(float s, float a, float h)
 		{
-			var theta = Theta(s);
-			var radial = new Vector3(Mathf.Cos(theta), 0, Mathf.Sin(theta));
+			float theta = Theta(s);
+			Vector3 radial = new Vector3(Mathf.Cos(theta), 0, Mathf.Sin(theta));
 			return radial * (FacetRadius(theta) - h) + Vector3.up * a;
 		}
 
 		/// Strip-space point of a local position
 		public Vector3 FromLocal(Vector3 local)
 		{
-			var theta = Mathf.Atan2(local.z, local.x);
-			var r = new Vector2(local.x, local.z).magnitude;
-			var s = S(theta);
+			float theta = Mathf.Atan2(local.z, local.x);
+			float r = new Vector2(local.x, local.z).magnitude;
+			float s = S(theta);
 			return new Vector3(s, local.y, FacetRadius(Theta(s)) - r);
 		}
 
@@ -135,14 +138,14 @@ namespace FairWeather
 		/// Local direction along the strip (increasing s)
 		public Vector3 Along(float s)
 		{
-			var theta = Theta(s);
+			float theta = Theta(s);
 			return new Vector3(-Mathf.Sin(theta), 0, Mathf.Cos(theta));
 		}
 
 		/// A rotation standing upright on the floor at s, facing along the strip, turned by yaw (degrees) about up
 		public Quaternion Upright(float s, float yawDegrees = 0)
 		{
-			var up = Up(s);
+			Vector3 up = Up(s);
 			return Quaternion.AngleAxis(yawDegrees, up) * Quaternion.LookRotation(Along(s), up);
 		}
 	}

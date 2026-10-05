@@ -20,10 +20,16 @@ namespace GeometryNodes.Editor
 		{
 			var list = new List<GeometryGraph>();
 			var path = graph != null ? AssetDatabase.GetAssetPath(graph) : null;
-			if (string.IsNullOrEmpty(path)) return list;
+			if (string.IsNullOrEmpty(path))
+			{
+				return list;
+			}
 			foreach (var o in AssetDatabase.LoadAllAssetRepresentationsAtPath(path))
 			{
-				if (o is GeometryGraph g && g != graph) list.Add(g);
+				if (o is GeometryGraph g && g != graph)
+				{
+					list.Add(g);
+				}
 			}
 
 			list.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
@@ -34,11 +40,17 @@ namespace GeometryNodes.Editor
 		public static List<GeometryGraph> Shared()
 		{
 			var list = new List<GeometryGraph>();
-			if (!AssetDatabase.IsValidFolder(Folder)) return list;
+			if (!AssetDatabase.IsValidFolder(Folder))
+			{
+				return list;
+			}
 			foreach (var guid in AssetDatabase.FindAssets("t:GeometryGraph", new[] { Folder }))
 			{
 				var g = AssetDatabase.LoadAssetAtPath<GeometryGraph>(AssetDatabase.GUIDToAssetPath(guid));
-				if (g != null) list.Add(g);
+				if (g != null)
+				{
+					list.Add(g);
+				}
 			}
 
 			list.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
@@ -56,11 +68,17 @@ namespace GeometryNodes.Editor
 		public static NodeData MakeGroupAsset(GeometryGraph graph, IEnumerable<int> selected, string name)
 		{
 			var ids = Groupable(graph, selected);
-			if (ids.Count == 0) return null;
+			if (ids.Count == 0)
+			{
+				return null;
+			}
 			var target = ScriptableObject.CreateInstance<GeometryGraph>();
 			target.name = CleanName(name);
 			var path = AssetDatabase.GetAssetPath(graph);
-			if (!string.IsNullOrEmpty(path)) AssetDatabase.AddObjectToAsset(target, graph);
+			if (!string.IsNullOrEmpty(path))
+			{
+				AssetDatabase.AddObjectToAsset(target, graph);
+			}
 			Undo.RegisterCompleteObjectUndo(graph, "Make group");
 			var node = MakeGroup(graph, ids, target);
 			EditorUtility.SetDirty(target);
@@ -73,7 +91,10 @@ namespace GeometryNodes.Editor
 		/// working since the object is the same. Returns the new path.
 		public static string Share(GeometryGraph graph, GeometryGraph group)
 		{
-			if (!IsLocal(graph, group)) return null;
+			if (!IsLocal(graph, group))
+			{
+				return null;
+			}
 			Directory.CreateDirectory(Folder);
 			var path = AssetDatabase.GenerateUniqueAssetPath($"{Folder}/{CleanName(group.name)}.asset");
 			AssetDatabase.RemoveObjectFromAsset(group);
@@ -86,7 +107,10 @@ namespace GeometryNodes.Editor
 		private static string CleanName(string name)
 		{
 			name = string.IsNullOrWhiteSpace(name) ? "Group" : name.Trim();
-			foreach (var c in Path.GetInvalidFileNameChars()) name = name.Replace(c, '_');
+			foreach (var c in Path.GetInvalidFileNameChars())
+			{
+				name = name.Replace(c, '_');
+			}
 			return name;
 		}
 
@@ -103,7 +127,10 @@ namespace GeometryNodes.Editor
 		public static NodeData MakeGroup(GeometryGraph graph, IEnumerable<int> selected, GeometryGraph target)
 		{
 			var ids = new HashSet<int>(Groupable(graph, selected));
-			if (ids.Count == 0 || target == null) return null;
+			if (ids.Count == 0 || target == null)
+			{
+				return null;
+			}
 			var groupInput = target.FindNode(GroupInputNode.Path) ?? target.AddNode(GroupInputNode.Path, Vector2.zero);
 			var groupOutput = target.FindNode(GroupOutputNode.Path) ?? target.AddNode(GroupOutputNode.Path, Vector2.zero);
 			var parentInput = graph.FindNode(GroupInputNode.Path);
@@ -114,7 +141,10 @@ namespace GeometryNodes.Editor
 			var max = new Vector2(float.MinValue, float.MinValue);
 			foreach (var source in graph.nodes)
 			{
-				if (!ids.Contains(source.id)) continue;
+				if (!ids.Contains(source.id))
+				{
+					continue;
+				}
 				var copy = target.AddNode(source.type, source.position);
 				copy.label = source.label;
 				copy.settings = source.settings.Select(s => new Setting { name = s.name, value = s.value }).ToList();
@@ -154,7 +184,10 @@ namespace GeometryNodes.Editor
 						var parameter = parentInput != null && l.fromNode == parentInput.id ? graph.Input(l.fromPort) : null;
 						var def = parameter != null ? parameter.defaultValue : graph.Node(l.toNode).GetDefault(l.toPort);
 						var p = target.AddInput(name, kind, kind == ValueKind.Geometry ? null : def?.Value ?? port?.Default);
-						if (def != null && kind == ValueKind.Object) p.defaultValue.obj = def.obj;
+						if (def != null && kind == ValueKind.Object)
+						{
+							p.defaultValue.obj = def.obj;
+						}
 						if (parameter != null && parameter.kind == kind)
 						{
 							p.hasRange = parameter.hasRange;
@@ -173,7 +206,10 @@ namespace GeometryNodes.Editor
 					if (!outputs.TryGetValue((l.fromNode, l.fromPort), out var name))
 					{
 						var kind = nodes[l.fromNode]?.Output(l.fromPort)?.Kind ?? ValueKind.Float;
-						if (kind == ValueKind.Geometry && !outputs.ContainsValue("Geometry")) name = "Geometry";
+						if (kind == ValueKind.Geometry && !outputs.ContainsValue("Geometry"))
+						{
+							name = "Geometry";
+						}
 						else
 						{
 							name = Unique(l.fromPort, target.outputs.Select(p => p.name).Concat(new[] { "Geometry" }));
@@ -188,11 +224,20 @@ namespace GeometryNodes.Editor
 				}
 			}
 
-			foreach (var id in ids) graph.RemoveNode(id);
+			foreach (var id in ids)
+			{
+				graph.RemoveNode(id);
+			}
 			var node = graph.AddNode(NodeGroupNode.Path, centre);
 			node.EnsureDefault("Graph", ValueKind.Object, target);
-			foreach (var (from, port, input) in incoming) graph.Link(from, port, node.id, input);
-			foreach (var (output, to, port) in outgoing) graph.Link(node.id, output, to, port);
+			foreach (var (from, port, input) in incoming)
+			{
+				graph.Link(from, port, node.id, input);
+			}
+			foreach (var (output, to, port) in outgoing)
+			{
+				graph.Link(node.id, output, to, port);
+			}
 
 			return node;
 		}
@@ -200,11 +245,17 @@ namespace GeometryNodes.Editor
 		private static string Unique(string wanted, IEnumerable<string> taken)
 		{
 			var set = new HashSet<string>(taken);
-			if (!set.Contains(wanted)) return wanted;
+			if (!set.Contains(wanted))
+			{
+				return wanted;
+			}
 			for (var n = 2; ; n++)
 			{
 				var candidate = wanted + " " + n;
-				if (!set.Contains(candidate)) return candidate;
+				if (!set.Contains(candidate))
+				{
+					return candidate;
+				}
 			}
 		}
 	}

@@ -63,7 +63,7 @@ namespace GeometryNodes
 		protected PortDef InVector(string name) => In(name, ValueKind.Vector, Vector3.zero);
 		protected PortDef InColor(string name, Color def) => In(name, ValueKind.Color, def);
 		protected PortDef InString(string name, string def = "") => In(name, ValueKind.String, def);
-		protected PortDef InObject(string name) => In(name, ValueKind.Object, null);
+		protected PortDef InObject(string name) => In(name, ValueKind.Object);
 		protected PortDef InSelection(string name = "Selection") => In(name, ValueKind.Bool, true);
 
 		protected PortDef Out(string name, ValueKind kind)
@@ -100,13 +100,27 @@ namespace GeometryNodes
 
 		public PortDef Input(string name)
 		{
-			foreach (var p in Inputs) if (p.Name == name) return p;
+			foreach (var p in Inputs)
+			{
+				if (p.Name == name)
+				{
+					return p;
+				}
+			}
+
 			return null;
 		}
 
 		public PortDef Output(string name)
 		{
-			foreach (var p in Outputs) if (p.Name == name) return p;
+			foreach (var p in Outputs)
+			{
+				if (p.Name == name)
+				{
+					return p;
+				}
+			}
+
 			return null;
 		}
 
@@ -142,7 +156,10 @@ namespace GeometryNodes
 		/// Marks the node, and the group nodes it runs inside, as reading the world
 		public void TouchWorld()
 		{
-			for (var c = this; c != null && !c.TouchedWorld; c = c.Evaluator?.ParentContext) c.TouchedWorld = true;
+			for (var c = this; c != null && !c.TouchedWorld; c = c.Evaluator?.ParentContext)
+			{
+				c.TouchedWorld = true;
+			}
 		}
 
 		/// The context names this node's value depends on (its own Get Context reads, its inputs' and those of the
@@ -157,8 +174,15 @@ namespace GeometryNodes
 
 		public void NoteReads(Dictionary<string, GraphContext> reads)
 		{
-			if (reads == null) return;
-			foreach (var kv in reads) NoteRead(kv.Key, kv.Value);
+			if (reads == null)
+			{
+				return;
+			}
+
+			foreach (var kv in reads)
+			{
+				NoteRead(kv.Key, kv.Value);
+			}
 		}
 
 		/// A context value set above this node (Set Context), noting that the node depends on it
@@ -196,9 +220,17 @@ namespace GeometryNodes
 		public Field Field(string port)
 		{
 			var v = Raw(port);
-			if (v is Field f) return f;
+			if (v is Field f)
+			{
+				return f;
+			}
+
 			var def = Node.Input(port);
-			if (v is Geometry) return GeometryNodes.Field.Default(def?.Kind ?? ValueKind.Float);
+			if (v is Geometry)
+			{
+				return GeometryNodes.Field.Default(def?.Kind ?? ValueKind.Float);
+			}
+
 			var kind = def?.Kind ?? ValueKind.Float;
 			return v != null ? GeometryNodes.Field.Const(kind, v) : GeometryNodes.Field.Const(kind, def?.Default);
 		}
@@ -239,7 +271,11 @@ namespace GeometryNodes
 		public void Add<T>(Func<T> make) where T : GeoNode
 		{
 			var a = typeof(T).GetCustomAttribute<GeoNodeAttribute>();
-			if (a == null) throw new ArgumentException(typeof(T).Name + " has no GeoNode attribute: give its menu path in the line");
+			if (a == null)
+			{
+				throw new ArgumentException(typeof(T).Name + " has no GeoNode attribute: give its menu path in the line");
+			}
+
 			Add(a.Path, make);
 		}
 
@@ -254,11 +290,11 @@ namespace GeometryNodes
 	{
 		private sealed class Table
 		{
-			public readonly Dictionary<string, Type> Types = new();
+			public readonly Dictionary<string, Type> TypesByPath = new();
 			public readonly Dictionary<string, Func<GeoNode>> Makers = new();
 			/// The build ids of the assemblies the nodes come from
 			public readonly SortedSet<string> Builds = new(StringComparer.Ordinal);
-			public string Code;
+			public string BuildCode;
 		}
 
 		private static readonly object Gate = new();
@@ -269,20 +305,28 @@ namespace GeometryNodes
 			get
 			{
 				var table = _table;
-				if (table != null) return table;
+				if (table != null)
+				{
+					return table;
+				}
+
 				lock (Gate)
 				{
-					if (_table == null) _table = Merge(new Table(), CoreNodes.Register);
+					if (_table == null)
+					{
+						_table = Merge(new Table(), CoreNodes.Register);
+					}
+
 					return _table;
 				}
 			}
 		}
 
-		public static IReadOnlyDictionary<string, Type> Types => Current.Types;
+		public static IReadOnlyDictionary<string, Type> Types => Current.TypesByPath;
 
 		/// The nodes' code: the builds of every assembly that registered nodes, so a cache keyed by it (GroupResultCache)
 		/// notices a change to a game's nodes as well as the package's
-		public static string Code => Current.Code;
+		public static string Code => Current.BuildCode;
 
 		/// Adds a module's node types. A module runs at every load, so the same type at the same path again changes
 		/// nothing; another type at a taken path replaces it, with a warning.
@@ -292,8 +336,16 @@ namespace GeometryNodes
 			{
 				var current = Current;
 				var copy = new Table();
-				foreach (var kv in current.Types) copy.Types[kv.Key] = kv.Value;
-				foreach (var kv in current.Makers) copy.Makers[kv.Key] = kv.Value;
+				foreach (var kv in current.TypesByPath)
+				{
+					copy.TypesByPath[kv.Key] = kv.Value;
+				}
+
+				foreach (var kv in current.Makers)
+				{
+					copy.Makers[kv.Key] = kv.Value;
+				}
+
 				copy.Builds.UnionWith(current.Builds);
 				_table = Merge(copy, module);
 			}
@@ -305,21 +357,28 @@ namespace GeometryNodes
 			module(m);
 			foreach (var (path, type, make) in m.Entries)
 			{
-				if (table.Types.TryGetValue(path, out var had) && had != type)
+				if (table.TypesByPath.TryGetValue(path, out var had) && had != type)
+				{
 					Debug.LogWarning($"Geometry Nodes: {type.FullName} replaces {had.FullName} as \"{path}\"");
-				table.Types[path] = type;
+				}
+
+				table.TypesByPath[path] = type;
 				table.Makers[path] = make;
 				table.Builds.Add(type.Assembly.ManifestModule.ModuleVersionId.ToString());
 			}
 
-			table.Code = string.Join(",", table.Builds);
+			table.BuildCode = string.Join(",", table.Builds);
 			return table;
 		}
 
 		/// A node instance configured for its data (or a bare prototype when data is null)
 		public static GeoNode Create(string type, NodeData data = null)
 		{
-			if (type == null || !Current.Makers.TryGetValue(type, out var make)) return null;
+			if (type == null || !Current.Makers.TryGetValue(type, out var make))
+			{
+				return null;
+			}
+
 			var node = make();
 			node.Data = data;
 			node.Define();

@@ -34,7 +34,10 @@ namespace GeometryNodes
 				for (var s = 0; s < curves.SplineCount; s++)
 				{
 					var profile = new List<Vector3>();
-					for (var i = 0; i < curves.SplineSize[s]; i++) profile.Add(curves.Positions[curves.SplineStart[s] + i]);
+					for (var i = 0; i < curves.SplineSize[s]; i++)
+					{
+						profile.Add(curves.Positions[curves.SplineStart[s] + i]);
+					}
 					Revolve(m, profile, curves.Cyclic[s], axis, segments, angle, full, ctx.Bool("Flip"));
 				}
 			}
@@ -46,7 +49,10 @@ namespace GeometryNodes
 		public static void Revolve(MeshData m, List<Vector3> profile, bool cyclic, Vector3 axis, int segments, float angle, bool full, bool flip)
 		{
 			var n = profile.Count;
-			if (n < 2) return;
+			if (n < 2)
+			{
+				return;
+			}
 			var rings = full ? segments : segments + 1;
 			var first = m.FaceCount;
 			// Each profile point's copies round the turn; a point on the axis is one shared point
@@ -58,7 +64,9 @@ namespace GeometryNodes
 				ids[i] = new int[rings];
 				var shared = onAxis ? m.AddPoint(p) : -1;
 				for (var k = 0; k < rings; k++)
+				{
 					ids[i][k] = onAxis ? shared : m.AddPoint(Quaternion.AngleAxis(angle * k / segments, axis) * p);
+				}
 			}
 
 			var spans = cyclic ? n : n - 1;
@@ -71,9 +79,21 @@ namespace GeometryNodes
 					var k1 = (k + 1) % rings;
 					var quad = new List<int> { a[k], a[k1], b[k1], b[k] };
 					// Drop the repeated corner where an edge touches the axis (a triangle of the fan)
-					for (var q = quad.Count - 1; q > 0; q--) if (quad[q] == quad[q - 1]) quad.RemoveAt(q);
-					if (quad.Count > 1 && quad[0] == quad[quad.Count - 1]) quad.RemoveAt(quad.Count - 1);
-					if (quad.Count >= 3) m.AddFace(quad);
+					for (var q = quad.Count - 1; q > 0; q--)
+					{
+						if (quad[q] == quad[q - 1])
+						{
+							quad.RemoveAt(q);
+						}
+					}
+					if (quad.Count > 1 && quad[0] == quad[quad.Count - 1])
+					{
+						quad.RemoveAt(quad.Count - 1);
+					}
+					if (quad.Count >= 3)
+					{
+						m.AddFace(quad);
+					}
 				}
 			}
 
@@ -88,7 +108,10 @@ namespace GeometryNodes
 
 			if ((outward < 0) != flip)
 			{
-				for (var f = first; f < m.FaceCount; f++) m.Flip(f);
+				for (var f = first; f < m.FaceCount; f++)
+				{
+					m.Flip(f);
+				}
 			}
 		}
 	}

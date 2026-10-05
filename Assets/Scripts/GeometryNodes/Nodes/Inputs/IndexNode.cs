@@ -1,6 +1,3 @@
-using System.Collections.Generic;
-using UnityEngine;
-
 namespace GeometryNodes
 {
 	[GeoNode("Input/Index")]
@@ -11,7 +8,10 @@ namespace GeometryNodes
 		public override void Run(NodeContext ctx) => ctx.Set("Index", Field.Of(c =>
 		{
 			var r = new int[c.Count];
-			for (var i = 0; i < r.Length; i++) r[i] = i;
+			for (var i = 0; i < r.Length; i++)
+			{
+				r[i] = i;
+			}
 			return r;
 		}));
 	}
