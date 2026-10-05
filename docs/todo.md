@@ -709,6 +709,45 @@ top. Order is by priority (the user can move anything up). Done items move to th
     original): Temp/voice-sent.wav and Temp/voice-received.wav are saved each run for Majeric to listen to. Once, a
     run reported 'passed 0' without running the test; the next run was fine.
 
+53. *Geometry Nodes:* **Geometry Nodes Workshop: a scene and window to make and show graphs** [look] (Majeric,
+    2026-10-04): Majeric, 2026-10-04: 'build me a little editor workshop in Unity ... where I can create and display
+    graphs' ('it's specifically for the Heliopause game'). Built: Tools > Geometry Nodes > Workshop
+    (Assets/Scripts/Game/GeometryNodes/Editor/GeometryNodesWorkshop.cs) opens
+    Assets/Scenes/GeometryNodesWorkshop.unity (made the first time: a real sun, the Building Workshop's floor, a
+    camera, a Workbench renderer at the origin) and its window: pick any graph to show on the bench, New graph... (an
+    asset in Assets/GeometryNodes/Workshop with its Group Input and Output, put on the bench and opened in the graph
+    window), Edit, Rebuild, Frame, and the sun's height and turn. Checked: the scene is made and the Fence example
+    builds on the bench (536 triangles). Awaiting Majeric's look.
+
+54. *Geometry Nodes:* **Join Geometry grows an input for each one linked** [look] (Majeric, 2026-10-04): Majeric,
+    2026-10-04: 'Can we make Join Geometry to be exactly one inputs larger than the number of geometries already
+    connected to it? (basically it dynamically resizes)'. Built: Join Geometry's inputs are the linked ones plus one
+    spare (no limit of eight); linking into the spare adds the next, and taking a link out closes the gap (the rest
+    renumber, Geometry 1..n). Graphs built in code may link any Geometry n. Test JoinGeometryGrowsAnInputForEachLinked
+    (ten cubes joined, a gap closed); the whole Geometry Nodes suite passes (327). Awaiting Majeric's look.
+
+55. *Geometry Nodes:* **Graph window: double-click a group to open it, Back and a trail of graphs** [look] (Majeric,
+    2026-10-04): Majeric, 2026-10-04: 'double clicking on a group should open the group. There should be a back button
+    in the top bar that lets me go back to the previous graph that I was just editing. (Need to figure out better
+    navigation between graphs and subgraphs)'. Built in GeometryGraphWindow: double-clicking the title of a Node
+    Group, For Each Region or Repeat opens the graph inside it; the toolbar has a Back button and a trail (each outer
+    graph a button to jump straight back to it, then the group's label in bold); opening a graph from outside (the
+    field, an asset) starts a fresh trail; the trail survives a recompile. Checked by eval: Fence Grouped, into Fence
+    Post, Back to Fence Grouped. Ideas for later: Ctrl+click or a menu to open a group in a second window; a key for
+    Back. Awaiting Majeric's look.
+
+56. *Geometry Nodes:* **Stylized Autumn: Shahriyar Shahrabi's Blender scene rebuilt 1:1 in Geometry Nodes** [look]
+    (2026-10-04): Assets/GeometryNodes/Stylized Autumn/ (graphs, scene, shader, materials); builder code
+    Assets/Scripts/GeometryNodes/Editor/StylizedAutumn/; menu Tools > Geometry Nodes > Create Stylized Autumn. Blender
+    groups ported node for node; new nodes Subdivision Surface, Extrude Edges, Mesh From Text, Value List, Curve
+    Tangent, Radius, Duplicate Elements, Split to Instances, Color Ramp; lit shader porting Blender's noise groups
+    under a real sun. Still guesses: Value nodes and RGB/Float curves the export missed (run scratchpad values-all.py
+    in Blender). Rock bodies too dark. Awaiting Majeric's look. Packaged and removed from the project for copyright
+    reasons (the Blender scene has no licence; Majeric, 2026-10-04): C:\Users\Jeremy
+    Denton\Desktop\GeometryNodes-Stylized-Scene-Generator-Autumn\Heliopause Stylized Autumn.unitypackage (64 files:
+    graphs, scene, shader, materials, builder code, tests). The new generic nodes and engine fixes stay; their tests
+    moved to Assets/Scripts/GeometryNodes/Editor/GeometryBlenderPortTests.cs.
+
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
 Majeric's direction for what the game becomes. Not yet broken into tasks; each needs a design pass with Majeric first.
@@ -972,6 +1011,31 @@ The node graph system, the landscape test scene and the decoration it will drive
   early failing version of it (during the bug fixes) left LargeSolarSystem's Point Light (Sun) and Sun Shadow Caster
   disabled in the editor (the saved scene still had them on; the scene showed as dirty). Fixed: both switched back on
   in the editor; the test now restores in a finally. Awaiting Majeric's look.
+- **Undo left Instance on Points showing 'EnsureRunningOnMainThread can only be called from the main thread'** [fixed]
+  (Majeric, 2026-10-04): Majeric, 2026-10-04 (screenshot of the Back posts node after an undo). An Undo reloads
+  objects; comparing a destroyed or reloaded mesh or prefab with null on a worker throws InvalidOperationException
+  ('EnsureRunningOnMainThread ...'), and MainThread.IsMainThreadOnly only knew Unity's UnityException, so the
+  evaluator showed it as the node's error instead of running the node again on the main thread. Fixed: it recognises
+  both; test MainThreadRefusalsOfEveryKindAreRecognised (it checks the real exception from a destroyed mesh on a
+  worker). Awaiting Majeric's look.
+- **Graph window kept the last graph's pan and zoom, so a graph opened next looked empty** [fixed] (Majeric,
+  2026-10-04): Majeric, 2026-10-04: 'The graph doesn't display in the editor' (after going into a group of the Bench
+  graph and renaming an Instance on Points). The window's view stayed panned to x 3843 from the group's graph while
+  Bench's nodes sit at 0-1630: all ten nodes were there, off screen. Fixed: each graph keeps its own pan and zoom in
+  the window (Back returns to where you were), and a graph opened for the first time frames all its nodes. Also: my
+  check had put Fence on the Workshop's bench over Majeric's Bench; Bench is back on it (300 triangles, a 1.8 m
+  bench). Awaiting Majeric's look.
+- **Editor memory grows with each Stylized Autumn rebuild and render** [bug] (2026-10-04): Repeated
+  StylizedAutumnGraphs.Create + Render (about 8 rounds, 2026-10-04) took the editor to 57 GB committed;
+  UnloadUnusedAssets + GC freed only 1.5 GB, and compiles then failed with CoreCLR out of memory (0x8007000E).
+  Suspects: graph/group result caches holding geometry, meshes from additive scenes not destroyed, render textures.
+  Measure commit before and after one Create+Render.
+- **Flip Faces ignores instances** [bug] (2026-10-04): Mesh/Flip Faces only flips g.Mesh; Blender's flips the meshes
+  inside instances too. The Stylized Autumn pines' outline shell came out unflipped because of it (worked round by
+  realising first).
+- **Poisson Distribute ignores Density Factor when Distance Min is 0** [bug] (2026-10-04): MeshOps.DistributeOnFaces
+  applies Density Factor only while thinning by distance; Blender's Poisson with Distance Min 0 still scales by it
+  (Stylized Autumn's CreateRocks relies on that; worked round with Random mode).
 
 ### Ship, crew and flight
 

@@ -464,6 +464,22 @@ namespace GeometryNodes.Editor
 					w.Write(u.y);
 				}
 
+				// The extra channels graphs fill from "uv1"-"uv3" (only when there, so other meshes hash as before)
+				var extra = new List<Vector4>();
+				for (var k = 1; k <= GeometryOutput.ExtraUvChannels; k++)
+				{
+					if (!mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord0 + k)) continue;
+					mesh.GetUVs(k, extra);
+					w.Write(k);
+					foreach (var u in extra)
+					{
+						w.Write(u.x);
+						w.Write(u.y);
+						w.Write(u.z);
+						w.Write(u.w);
+					}
+				}
+
 				w.Write((int)mesh.indexFormat);
 				w.Write(mesh.subMeshCount);
 				var indices = new List<int>();

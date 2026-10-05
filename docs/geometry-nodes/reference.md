@@ -2,7 +2,7 @@
 
 Every node type in the Geometry Nodes package: what it does, its input and output ports (with their kinds and defaults) and its settings, the dropdowns and toggles under a node's title. New to the system? Start with the [guide](README.md). Nodes a game adds have a reference of their own beside this one (Heliopause's: [reference-heliopause.md](reference-heliopause.md)).
 
-130 node types in 12 groups. **Generated from the code; don't edit by hand.** Regenerate with Tools > Geometry Nodes > Write Node Reference in the editor, or `python tools/geonodes-reference.py` from the shell (no editor needed). The descriptions are the `///` comments above the node classes.
+139 node types in 12 groups. **Generated from the code; don't edit by hand.** Regenerate with Tools > Geometry Nodes > Write Node Reference in the editor, or `python tools/geonodes-reference.py` from the shell (no editor needed). The descriptions are the `///` comments above the node classes.
 
 The key (the menu path) is what `GraphBuilder.Node("Mesh/Cube")` takes and what a graph asset saves. Every input except geometry is a **field**: a constant, or a value per element when linked to a field node such as Position. Port names are case-sensitive: GraphBuilder refuses one a node doesn't have and lists those it has.
 
@@ -10,16 +10,16 @@ The key (the menu path) is what `GraphBuilder.Node("Mesh/Cube")` takes and what 
 
 - [Attribute](#attribute): Capture Attribute, Remove Named Attribute, Store Named Attribute
 - [Curve](#curve): Curve Circle, Curve From Points, Curve Intersections, Curve Length, Curve Line, Curve Spiral, Curve to Mesh, Curve to Points, Fill Curve, Fillet Curve, Offset Curve, Points to Curve, Quadratic Bezier, Quadrilateral, Resample Curve, Reverse Curve, Sample Curve, Set Curve Radius, Trim Curve
-- [Geometry](#geometry): Anchor, Bounding Box, Box Collider, Capsule Collider, Convex Mesh Collider, Cylinder Collider, Delete Geometry, Join Geometry, Level of Detail, Merge by Distance, Mesh Collider, Named Object, Non-convex Mesh Collider, Point Light, Separate Geometry, Set Position, Sphere Collider, Terrain Collider, Transform, Wheel Collider
+- [Geometry](#geometry): Anchor, Bounding Box, Box Collider, Capsule Collider, Convex Mesh Collider, Cylinder Collider, Delete Geometry, Join Geometry, Level of Detail, Merge by Distance, Mesh Collider, Named Object, Non-convex Mesh Collider, Point Light, Separate Geometry, Set Position, Sphere Collider, Split to Instances, Terrain Collider, Transform, Wheel Collider
 - [Group](#group): For Each Region, Get Context, Group Input, Group Output, Node Group, Repeat, Set Context
-- [Input](#input): Boolean, Collection Info, Color, Domain Size, ID, Index, Integer, Named Attribute, Noise Texture, Normal, Object Info, Position, Random Value, Scene Time, Spline Parameter, String, Value, Vector
-- [Mesh](#mesh): Bevel, Boolean, Cone, Cube, Cylinder, Extrude Faces, Flip Faces, Grid, Ico Sphere, Inset Faces, Lattice Mast, Mesh to Points, Mirror, Points, Revolve, Scale Faces, Set Color, Set Material, Set Shade Smooth, Subdivide Mesh, Triangulate, UV Sphere
+- [Input](#input): Boolean, Collection Info, Color, Curve Tangent, Domain Size, ID, Index, Integer, Named Attribute, Noise Texture, Normal, Object Info, Position, Radius, Random Value, Scene Time, Spline Parameter, String, Value, Value List, Vector
+- [Mesh](#mesh): Bevel, Boolean, Cone, Cube, Cylinder, Duplicate Elements, Extrude Edges, Extrude Faces, Flip Faces, Grid, Ico Sphere, Inset Faces, Lattice Mast, Mesh From Text, Mesh to Points, Mirror, Points, Revolve, Scale Faces, Set Color, Set Material, Set Shade Smooth, Subdivide Mesh, Subdivision Surface, Triangulate, UV Sphere
 - [Plant](#plant): Jagged Skirt, Leaflets, Tree
 - [Point](#point): Distribute Points on Faces, Geometry to Points, Hero Score, Instance on Points, Pick Heroes, Realize Instances, Rows on Revolve, Transform Instances
 - [Region](#region): Footprint Exclusion, Grid Regions, Inside Region, Lloyd Relax, Split Lots, Voronoi Regions
 - [Sample](#sample): Geometry Proximity, Physics Raycast, Planet Up, Raycast, Sample Index, Sample Nearest
 - [Terrain](#terrain): Heightfield, Slope
-- [Utility](#utility): Align Rotation to Vector, Attribute Statistic, Boolean Math, Clamp, Combine XYZ, Compare, Float to Integer, Map Range, Math, Mix, Reroute, Rotate Euler, Separate XYZ, Switch, Vector Math, Vector Rotate
+- [Utility](#utility): Align Rotation to Vector, Attribute Statistic, Boolean Math, Clamp, Color Ramp, Combine XYZ, Compare, Float to Integer, Map Range, Math, Mix, Reroute, Rotate Euler, Separate XYZ, Switch, Vector Math, Vector Rotate
 
 ## Attribute
 
@@ -573,18 +573,13 @@ Deletes the selected elements of a domain: points take their faces with them, fa
 
 Key: `Geometry/Join Geometry` · Source: [JoinGeometryNode.cs](../../Assets/Scripts/GeometryNodes/Nodes/Mesh/JoinGeometryNode.cs)
 
-Joins up to eight geometries into one (a ninth link connects nothing: chain two Joins).
+Joins geometries into one. It has as many inputs as are linked, plus one spare to link the next into (Majeric, 2026-10-04: "exactly one inputs larger than the number of geometries already connected to it"), numbered from Geometry 1 with no gaps: the window closes a gap when a link is taken out (CloseGaps). A graph built in code may link any number, gaps and all: the inputs reach the highest one linked.
+
+*Some ports or kinds follow its settings or its graph; shown here as a new node has them.*
 
 | Input | Kind | Default |
 |---|---|---|
 | Geometry 1 | Geometry |  |
-| Geometry 2 | Geometry |  |
-| Geometry 3 | Geometry |  |
-| Geometry 4 | Geometry |  |
-| Geometry 5 | Geometry |  |
-| Geometry 6 | Geometry |  |
-| Geometry 7 | Geometry |  |
-| Geometry 8 | Geometry |  |
 
 | Output | Kind |
 |---|---|
@@ -754,6 +749,28 @@ Adds a sphere collider fitted round the bounds or of a set Radius, plus Padding;
 | Output | Kind |
 |---|---|
 | Geometry | Geometry |
+
+### Split to Instances
+
+Key: `Geometry/Split to Instances` · Source: [SplitToInstancesNode.cs](../../Assets/Scripts/GeometryNodes/Nodes/Points/SplitToInstancesNode.cs)
+
+Splits a mesh's faces (or a point cloud's points) into one instance per Group ID, as Blender's Split to Instances: each group's geometry stays where it was and its instance sits at the origin. With Reset to Origin on, each piece is moved so the middle of its points (their mean) is at the origin instead: what separating the pieces into objects, setting each origin to its geometry and reading them with Collection Info's Reset Children gives in Blender, for a stack of generated variants to pick from. Group ID out is each instance's group.
+
+| Input | Kind | Default |
+|---|---|---|
+| Geometry | Geometry |  |
+| Selection | Bool | true |
+| Group ID | Int | 0 |
+
+| Output | Kind |
+|---|---|
+| Instances | Geometry |
+| Group ID | Int |
+
+| Setting | Options | Default |
+|---|---|---|
+| Domain | Face, Point | Face |
+| Reset to Origin | on or off | off |
 
 ### Terrain Collider
 
@@ -1006,6 +1023,16 @@ A constant colour.
 |---|---|
 | Value | Color |
 
+### Curve Tangent
+
+Key: `Input/Curve Tangent` · Source: [CurveTangentNode.cs](../../Assets/Scripts/GeometryNodes/Nodes/Inputs/CurveTangentNode.cs)
+
+The direction a curve runs at each of its points (unit length), as Blender's Curve Tangent: zero off curves
+
+| Output | Kind |
+|---|---|
+| Tangent | Vector |
+
 ### Domain Size
 
 Key: `Input/Domain Size` · Source: [DomainSizeNode.cs](../../Assets/Scripts/GeometryNodes/Nodes/Inputs/DomainSizeNode.cs)
@@ -1139,6 +1166,16 @@ Each element's position (a field).
 |---|---|
 | Position | Vector |
 
+### Radius
+
+Key: `Input/Radius` · Source: [RadiusNode.cs](../../Assets/Scripts/GeometryNodes/Nodes/Inputs/RadiusNode.cs)
+
+The "radius" of curve points or points (Set Curve Radius, Mesh to Points), as Blender's Radius: 1 where none is set
+
+| Output | Kind |
+|---|---|
+| Radius | Float |
+
 ### Random Value
 
 Key: `Input/Random Value` · Source: [RandomValueNode.cs](../../Assets/Scripts/GeometryNodes/Nodes/Inputs/RandomValueNode.cs)
@@ -1210,6 +1247,21 @@ A constant number.
 | Input | Kind | Default |
 |---|---|---|
 | Value | Float | 0 |
+
+| Output | Kind |
+|---|---|
+| Value | Float |
+
+### Value List
+
+Key: `Input/Value List` · Source: [ValueListNode.cs](../../Assets/Scripts/GeometryNodes/Nodes/Inputs/ValueListNode.cs)
+
+A list of numbers typed as text ("0.5 1 0.25 ..."; spaces, commas or semicolons) as a field: each element takes the number at its index on the domain it is read on, and Default past the end. For data made elsewhere (a painted mask, a material per face) to go with a mesh from Mesh From Text.
+
+| Input | Kind | Default |
+|---|---|---|
+| Values | String | `0 1` |
+| Default | Float | 0 |
 
 | Output | Kind |
 |---|---|
@@ -1310,6 +1362,7 @@ A cylinder standing on Y, Depth tall and centred, with selections of its top, si
 | Input | Kind | Default |
 |---|---|---|
 | Vertices | Int | 16 |
+| Side Segments | Int | 1 |
 | Radius | Float | 1 |
 | Depth | Float | 2 |
 | Fill Caps | Bool | true |
@@ -1320,6 +1373,50 @@ A cylinder standing on Y, Depth tall and centred, with selections of its top, si
 | Top | Bool |
 | Side | Bool |
 | Bottom | Bool |
+
+### Duplicate Elements
+
+Key: `Mesh/Duplicate Elements` · Source: [DuplicateElementsNode.cs](../../Assets/Scripts/GeometryNodes/Nodes/Mesh/DuplicateElementsNode.cs)
+
+Copies the selected faces Amount times each, as separate faces with their own points (Blender's Duplicate Elements on faces: only the copies come out). Duplicate Index numbers the copies of each face from 0. Faces' and points' attributes go with them; for an outline shell, a copy pushed out along its normals.
+
+| Input | Kind | Default |
+|---|---|---|
+| Geometry | Geometry |  |
+| Selection | Bool | true |
+| Amount | Int | 1 |
+
+| Output | Kind |
+|---|---|
+| Geometry | Geometry |
+| Duplicate Index | Int |
+
+| Setting | Options | Default |
+|---|---|---|
+| Domain | Face | Face |
+
+### Extrude Edges
+
+Key: `Mesh/Extrude Edges` · Source: [ExtrudeEdgesNode.cs](../../Assets/Scripts/GeometryNodes/Nodes/Mesh/ExtrudeEdgesNode.cs)
+
+Extrudes edges into walls, as Blender's Extrude Mesh in Edges mode: each edge whose two points are selected gets a quad down to copies of its points moved by Offset x Offset Scale (fields on the points, so neighbouring walls share their bottom points). Boundary Only takes just the open rim (edges with one face), which hangs a skirt or cliff under a surface. Walls take the attributes of the face beside them and face the same way. Top marks the new points, Side the new faces.
+
+| Input | Kind | Default |
+|---|---|---|
+| Mesh | Geometry |  |
+| Selection | Bool | true |
+| Offset | Vector | (0, 1, 0) |
+| Offset Scale | Float | 1 |
+
+| Output | Kind |
+|---|---|
+| Mesh | Geometry |
+| Top | Bool |
+| Side | Bool |
+
+| Setting | Options | Default |
+|---|---|---|
+| Boundary Only | on or off | on |
 
 ### Extrude Faces
 
@@ -1425,6 +1522,21 @@ A lattice mast standing on the origin: Sides legs (three for a guyed weather mas
 | Ring | Float | 0.05 |
 | Brace | Float | 0.04 |
 | Color | Color | (0.86, 0.87, 0.88) |
+
+| Output | Kind |
+|---|---|
+| Mesh | Geometry |
+
+### Mesh From Text
+
+Key: `Mesh/Mesh From Text` · Source: [MeshFromTextNode.cs](../../Assets/Scripts/GeometryNodes/Nodes/Mesh/MeshFromTextNode.cs)
+
+A mesh typed as text, for a hand-made cage or a shape measured elsewhere: Points "x,y,z; x,y,z; ..." and Faces "0 1 2 3; 3 2 4; ..." (point indices, spaces or commas, wound so the first edges' cross product points out). Faces naming a missing point, or with fewer than three, are skipped.
+
+| Input | Kind | Default |
+|---|---|---|
+| Points | String | `0,0,0; 0,0,1; 1,0,1; 1,0,0` |
+| Faces | String | `0 1 2 3` |
 
 | Output | Kind |
 |---|---|
@@ -1578,6 +1690,21 @@ Marks faces to be shaded smooth (Blender's Set Shade Smooth): the output average
 Key: `Mesh/Subdivide Mesh` · Source: [SubdivideMeshNode.cs](../../Assets/Scripts/GeometryNodes/Nodes/Mesh/SubdivideMeshNode.cs)
 
 Splits every face into smaller ones, Level times (0 to 6), without smoothing.
+
+| Input | Kind | Default |
+|---|---|---|
+| Mesh | Geometry |  |
+| Level | Int | 1 |
+
+| Output | Kind |
+|---|---|
+| Mesh | Geometry |
+
+### Subdivision Surface
+
+Key: `Mesh/Subdivision Surface` · Source: [SubdivisionSurfaceNode.cs](../../Assets/Scripts/GeometryNodes/Nodes/Mesh/SubdivisionSurfaceNode.cs)
+
+Catmull-Clark subdivision, as Blender's Subdivision Surface: each level splits every face into quads and smooths the points, so a coarse cage becomes a rounded surface. Open boundaries are smoothed along themselves (Blender's default, "All"); points on edges shared by more than two faces stay put. Faces keep their attributes; new points take their first source point's.
 
 | Input | Kind | Default |
 |---|---|---|
@@ -2188,6 +2315,26 @@ Keeps a value between Min and Max.
 |---|---|
 | Result | Float |
 
+### Color Ramp
+
+Key: `Utility/Color Ramp` · Source: [ColorRampNode.cs](../../Assets/Scripts/GeometryNodes/Nodes/Utility/ColorRampNode.cs)
+
+Blender's Color Ramp: a colour picked along a ramp of stops by Fac (0..1). Stops are text, "position: r, g, b" separated by semicolons (an optional fourth number is alpha), e.g. "0: 1, 0.5, 0; 1: 0.2, 0.4, 0"; Constant holds each stop's colour up to the next, Ease eases between them.
+
+| Input | Kind | Default |
+|---|---|---|
+| Fac | Float | 0.5 |
+
+| Output | Kind |
+|---|---|
+| Color | Color |
+| Alpha | Float |
+
+| Setting | Options | Default |
+|---|---|---|
+| Interpolation | Linear, Ease, Constant | Linear |
+| Stops | text | `0: 0, 0, 0; 1: 1, 1, 1` |
+
 ### Combine XYZ
 
 Key: `Utility/Combine XYZ` · Source: [CombineXyzNode.cs](../../Assets/Scripts/GeometryNodes/Nodes/Utility/CombineXyzNode.cs)
@@ -2260,6 +2407,10 @@ Maps a value from one range to another, clamped to the new range when Clamp is o
 | Output | Kind |
 |---|---|
 | Result | Float |
+
+| Setting | Options | Default |
+|---|---|---|
+| Interpolation | Linear, Smooth Step, Smoother Step | Linear |
 
 ### Math
 

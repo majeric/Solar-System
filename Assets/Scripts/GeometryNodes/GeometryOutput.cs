@@ -528,6 +528,7 @@ namespace GeometryNodes
 			var pointColour = m.PointAttrs.Get("color")?.Colors();
 			var cornerUv = m.CornerAttrs.Get("uv")?.Vectors();
 			var pointUv = m.PointAttrs.Get("uv")?.Vectors();
+			var extraUv = ExtraUvs(m);
 			var byMaterial = new Dictionary<int, List<int>>();
 			for (var f = 0; f < m.FaceCount; f++)
 			{
@@ -545,6 +546,9 @@ namespace GeometryNodes
 				var normals = new List<Vector3>();
 				var colours = new List<Color>();
 				var uvs = new List<Vector2>();
+				var extra = new List<Vector4>[ExtraUvChannels + 1];
+				for (var k = 1; k <= ExtraUvChannels; k++)
+					if (extraUv[k] != null) extra[k] = new List<Vector4>();
 				var tris = new List<int>();
 				foreach (var f in faces)
 				{
@@ -561,6 +565,8 @@ namespace GeometryNodes
 						colours.Add(cornerColour != null ? cornerColour[c] : faceColour != null ? faceColour[f] : pointColour != null ? pointColour[p] : Color.white);
 						var uv = cornerUv != null ? cornerUv[c] : pointUv != null ? pointUv[p] : Vector3.zero;
 						uvs.Add(new Vector2(uv.x, uv.y));
+						for (var k = 1; k <= ExtraUvChannels; k++)
+							if (extra[k] != null) extra[k].Add(extraUv[k](c, f, p));
 					}
 
 					for (var i = 1; i + 1 < n; i++)
@@ -577,12 +583,51 @@ namespace GeometryNodes
 				mesh.SetNormals(normals);
 				mesh.SetColors(colours);
 				mesh.SetUVs(0, uvs);
+				for (var k = 1; k <= ExtraUvChannels; k++)
+					if (extra[k] != null) mesh.SetUVs(k, extra[k]);
 				mesh.SetTriangles(tris, 0);
 				mesh.RecalculateBounds();
 				parts.Add(new MeshPart { Material = mat, Mesh = mesh });
 			}
 
 			return parts;
+		}
+
+		/// Attributes named "uv1" to "uv3" go to the mesh's UV channels 1 to 3 (shaders' TEXCOORD1-3), for materials that
+		/// read graph data (Blender's Attribute node): a float as (x, 0, 0, 0), a vector as (x, y, z, 0), a colour as
+		/// (r, g, b, a). A corner attribute wins over a face one, a face one over a point one, as for "color".
+		public const int ExtraUvChannels = 3;
+
+		/// Per extra UV channel (index 1-3), a reader by (corner, face, point), or null when the mesh has no such attribute
+		private static System.Func<int, int, int, Vector4>[] ExtraUvs(MeshData m)
+		{
+			var readers = new System.Func<int, int, int, Vector4>[ExtraUvChannels + 1];
+			for (var k = 1; k <= ExtraUvChannels; k++)
+			{
+				var name = "uv" + k;
+				var corner = Values(m.CornerAttrs.Get(name));
+				var face = Values(m.FaceAttrs.Get(name));
+				var point = Values(m.PointAttrs.Get(name));
+				if (corner != null) readers[k] = (c, f, p) => corner[c];
+				else if (face != null) readers[k] = (c, f, p) => face[f];
+				else if (point != null) readers[k] = (c, f, p) => point[p];
+			}
+
+			return readers;
+		}
+
+		private static Vector4[] Values(Attribute a)
+		{
+			if (a == null) return null;
+			switch (a.Kind)
+			{
+				case ValueKind.Vector:
+					return System.Array.ConvertAll(a.Vectors(), v => new Vector4(v.x, v.y, v.z, 0));
+				case ValueKind.Color:
+					return System.Array.ConvertAll(a.Colors(), c => new Vector4(c.r, c.g, c.b, c.a));
+				default:
+					return System.Array.ConvertAll(a.Floats(), x => new Vector4(x, 0, 0, 0));
+			}
 		}
 
 		/// Per corner of each smooth face (Set Shade Smooth), the area-weighted average normal of the smooth faces

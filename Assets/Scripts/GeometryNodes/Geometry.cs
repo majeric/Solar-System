@@ -619,7 +619,48 @@ namespace GeometryNodes
 			m.PointAttrs.Concat(pointSets);
 			m.FaceAttrs.Concat(faceSets);
 			m.CornerAttrs.Concat(cornerSets);
+			JoinColours(m, parts);
 			return m;
+		}
+
+		/// Parts coloured on different domains (one by faces, another by points) would join with the missing ones filled
+		/// white, and a face's white wins over its points' colours: the points-coloured part came out white. Then every
+		/// part's colour is taken to its corners instead (corner, else face, else point, else white), which keeps each
+		/// exactly and wins over the rest.
+		private static void JoinColours(MeshData m, IList<MeshData> parts)
+		{
+			int Domains(MeshData p) => (p.CornerAttrs.Has("color") ? 1 : 0) | (p.FaceAttrs.Has("color") ? 2 : 0) | (p.PointAttrs.Has("color") ? 4 : 0);
+			var seen = -1;
+			var mixed = false;
+			foreach (var p in parts)
+			{
+				var d = Domains(p);
+				if (d == 0) continue;
+				if (seen >= 0 && d != seen) mixed = true;
+				seen = d;
+			}
+
+			if (!mixed) return;
+			var colours = new Color[m.CornerCount];
+			var at = 0;
+			foreach (var p in parts)
+			{
+				var corner = p.CornerAttrs.Get("color")?.Colors();
+				var face = p.FaceAttrs.Get("color")?.Colors();
+				var point = p.PointAttrs.Get("color")?.Colors();
+				for (var f = 0; f < p.FaceCount; f++)
+				for (var i = 0; i < p.FaceSize[f]; i++)
+				{
+					var c = p.FaceStart[f] + i;
+					colours[at + c] = corner != null ? corner[c] : face != null ? face[f] : point != null ? point[p.Corners[c]] : Color.white;
+				}
+
+				at += p.CornerCount;
+			}
+
+			m.CornerAttrs.Set("color", colours);
+			m.FaceAttrs.Remove("color");
+			m.PointAttrs.Remove("color");
 		}
 
 		/// The mesh with only the faces in keep (in order); points nobody uses any more are dropped

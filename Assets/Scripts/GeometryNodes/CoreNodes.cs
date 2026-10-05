@@ -62,6 +62,7 @@ namespace GeometryNodes
 			m.Add(() => new BooleanNode());
 			m.Add(() => new CollectionInfoNode());
 			m.Add(() => new ColorNode());
+			m.Add(() => new CurveTangentNode());
 			m.Add(() => new DomainSizeNode());
 			m.Add(() => new IdNode());
 			m.Add(() => new IndexNode());
@@ -72,10 +73,12 @@ namespace GeometryNodes
 			m.Add(() => new ObjectInfoNode());
 			m.Add(() => new PositionNode());
 			m.Add(() => new RandomValueNode());
+			m.Add(() => new RadiusNode());
 			m.Add(() => new SceneTimeNode());
 			m.Add(() => new SplineParameterNode());
 			m.Add(() => new StringNode());
 			m.Add(() => new ValueNode());
+			m.Add(() => new ValueListNode());
 			m.Add(() => new VectorNode());
 
 			m.Add(() => new BevelNode());
@@ -83,12 +86,15 @@ namespace GeometryNodes
 			m.Add(() => new ConeNode());
 			m.Add(() => new CubeNode());
 			m.Add(() => new CylinderNode());
+			m.Add(() => new DuplicateElementsNode());
+			m.Add(() => new ExtrudeEdgesNode());
 			m.Add(() => new ExtrudeFacesNode());
 			m.Add(() => new FlipFacesNode());
 			m.Add(() => new GridNode());
 			m.Add(() => new IcoSphereNode());
 			m.Add(() => new InsetFacesNode());
 			m.Add(() => new LatticeMastNode());
+			m.Add(() => new MeshFromTextNode());
 			m.Add(() => new MeshToPointsNode());
 			m.Add(() => new MirrorNode());
 			m.Add(() => new PointsNode());
@@ -98,6 +104,7 @@ namespace GeometryNodes
 			m.Add(() => new SetMaterialNode());
 			m.Add(() => new SetShadeSmoothNode());
 			m.Add(() => new SubdivideMeshNode());
+			m.Add(() => new SubdivisionSurfaceNode());
 			m.Add(() => new TriangulateNode());
 			m.Add(() => new UvSphereNode());
 
@@ -112,6 +119,7 @@ namespace GeometryNodes
 			m.Add(() => new PickHeroesNode());
 			m.Add(() => new RealizeInstancesNode());
 			m.Add(() => new RowsOnRevolveNode());
+			m.Add(() => new SplitToInstancesNode());
 			m.Add(() => new TransformInstancesNode());
 
 			m.Add(() => new FootprintExclusionNode());
@@ -135,6 +143,7 @@ namespace GeometryNodes
 			m.Add(() => new AttributeStatisticNode());
 			m.Add(() => new BooleanMathNode());
 			m.Add(() => new ClampNode());
+			m.Add(() => new ColorRampNode());
 			m.Add(() => new CombineXyzNode());
 			m.Add(() => new CompareNode());
 			m.Add(() => new FloatToIntegerNode());

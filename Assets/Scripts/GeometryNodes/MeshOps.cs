@@ -41,7 +41,57 @@ namespace GeometryNodes
 				if (pa != null) return Interpolate(c.Geometry.Mesh, pa, c.Domain);
 			}
 
+			// A face attribute read on points, Blender's way: numbers averaged over the faces round each point, a
+			// selection (Cylinder's Top) true where any of them is
+			if (c.Geometry?.Mesh != null && c.Domain == Domain.Point && c.Geometry.Mesh.PointCount == c.Count)
+			{
+				var fa = c.Geometry.Mesh.FaceAttrs.Get(name);
+				if (fa != null && fa.Count == c.Geometry.Mesh.FaceCount) return FacesToPoints(c.Geometry.Mesh, fa);
+			}
+
 			return null;
+		}
+
+		/// A face attribute onto points: averaged over each point's faces, or for bools true if any face is
+		public static Attribute FacesToPoints(MeshData m, Attribute fa)
+		{
+			var r = Attribute.Blank(fa.Kind, m.PointCount);
+			var count = new int[m.PointCount];
+			if (fa.Kind == ValueKind.Bool)
+			{
+				var b = fa.Bools();
+				var o = (bool[])r.Data;
+				for (var f = 0; f < m.FaceCount; f++)
+					if (b[f])
+						for (var i = 0; i < m.FaceSize[f]; i++) o[m.Corner(f, i)] = true;
+				return r;
+			}
+
+			var vectors = fa.Kind == ValueKind.Vector ? fa.Vectors() : null;
+			var colors = fa.Kind == ValueKind.Color ? fa.Colors() : null;
+			var floats = vectors == null && colors == null ? fa.Floats() : null;
+			var sv = new Vector3[m.PointCount];
+			var sc = new Color[m.PointCount];
+			var sf = new float[m.PointCount];
+			for (var f = 0; f < m.FaceCount; f++)
+			for (var i = 0; i < m.FaceSize[f]; i++)
+			{
+				var p = m.Corner(f, i);
+				count[p]++;
+				if (vectors != null) sv[p] += vectors[f];
+				else if (colors != null) sc[p] += colors[f];
+				else sf[p] += floats[f];
+			}
+
+			for (var p = 0; p < m.PointCount; p++)
+			{
+				var n = Mathf.Max(1, count[p]);
+				if (vectors != null) ((Vector3[])r.Data)[p] = sv[p] / n;
+				else if (colors != null) ((Color[])r.Data)[p] = sc[p] / n;
+				else r.Data.SetValue(Conv.To(fa.Kind, sf[p] / n), p);
+			}
+
+			return r;
 		}
 
 		/// A point attribute averaged onto faces, or copied onto corners

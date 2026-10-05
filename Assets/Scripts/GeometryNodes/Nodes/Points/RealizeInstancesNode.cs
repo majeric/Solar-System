@@ -18,6 +18,35 @@ namespace GeometryNodes
 			ctx.Set("Geometry", Realize(ctx.GeometryRead(), 0));
 		}
 
+		/// Attributes the scatter and the placing node own, which mean something else on what was placed (the ground's
+		/// material, the points' facing), and the ones handled above: not carried down
+		private static readonly HashSet<string> NotCarried = new() { "color", "id", "material", "normal", "rotation", "uv", "radius" };
+
+		/// An instance's own attributes (Store Named Attribute on instances: an index, a position) onto the points of what
+		/// it places, as Blender's Realize Instances does, unless that already has one of the name; internal ones
+		/// ("_top_3") stay behind
+		private static void CarryAttributes(AttributeSet attrs, int i, Geometry part)
+		{
+			foreach (var name in attrs.Names)
+			{
+				if (NotCarried.Contains(name) || name.StartsWith("_")) continue;
+				var a = attrs.Get(name);
+				void Carry(AttributeSet to, int count, params AttributeSet[] others)
+				{
+					if (count == 0 || to.Has(name)) return;
+					foreach (var o in others) if (o.Has(name)) return;
+					var v = Attribute.Blank(a.Kind, count);
+					var x = a.Data.GetValue(i);
+					for (var k = 0; k < count; k++) v.Data.SetValue(x, k);
+					to.Set(name, v);
+				}
+
+				if (part.Mesh != null) Carry(part.Mesh.PointAttrs, part.Mesh.PointCount, part.Mesh.FaceAttrs, part.Mesh.CornerAttrs);
+				if (part.Curves != null) Carry(part.Curves.PointAttrs, part.Curves.PointCount, part.Curves.SplineAttrs);
+				if (part.Points != null) Carry(part.Points.Attrs, part.Points.Count);
+			}
+		}
+
 		public static Geometry Realize(Geometry g, int depth)
 		{
 			var parts = new List<Geometry> { new() { Mesh = g.Mesh?.Clone(), Points = g.Points?.Clone(), Curves = g.Curves?.Clone() } };
@@ -72,6 +101,7 @@ namespace GeometryNodes
 						part.Mesh.PointAttrs.Set("id", pa);
 					}
 
+					CarryAttributes(g.Instances.Attrs, i, part);
 					parts.Add(part);
 				}
 			}
