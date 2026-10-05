@@ -114,8 +114,12 @@ Majeric often plays while agents work, and several agents may share the one edit
   Name what a thing is and group it under what made it (City > Core > Lamps > Lamp 3), so the hierarchy reads like
   the place.
 
-- Match the code around you: tabs, Allman braces, sparse `///` comments in plain British English that explain why,
-  no `#region`. Keep changes minimal and local.
+- **Code style follows Rider** (Majeric, 2026-10-04: clear the yellow): Rider's inspections are the standard, and code
+  should leave no warnings in its Problems view. Tabs, Allman braces, and **braces on every `if`, `else`, `for`,
+  `foreach` and `while` body**, even one line. **Explicit types, not `var`**, in new and edited code. `///` comments
+  stay sparse plain British English that explain why, but must be valid XML doc text: write `&lt;` `&gt;` `&amp;` (or
+  words) instead of `<`, `>`, `&`. No `#region`. Check a file with Rider's `lint_files` or `get_file_problems` (the
+  `rider` MCP server) after editing it. Keep changes minimal and local.
 - Files are CRLF; keep their line endings when editing with scripts.
 - New `.cs` files need a `.meta` with a fresh GUID.
 

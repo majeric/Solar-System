@@ -1,0 +1,42 @@
+# Heliopause's code style, for Rider, Visual Studio and other tools (Majeric, 2026-10-04: follow Rider, tabs, braces)
+root = true
+
+[*]
+charset = utf-8
+indent_style = tab
+indent_size = 4
+tab_width = 4
+
+[*.cs]
+end_of_line = crlf
+insert_final_newline = true
+# Allman braces, and braces on every if, else, for, foreach and while body
+csharp_new_line_before_open_brace = all
+csharp_prefer_braces = true:warning
+resharper_braces_for_ifelse = required
+resharper_braces_for_for = required
+resharper_braces_for_foreach = required
+resharper_braces_for_while = required
+resharper_braces_for_dowhile = required
+# Explicit types rather than var
+csharp_style_var_for_built_in_types = false:suggestion
+csharp_style_var_when_type_is_apparent = false:suggestion
+csharp_style_var_elsewhere = false:suggestion
+resharper_for_built_in_types = use_explicit_type
+resharper_for_simple_types = use_explicit_type
+resharper_for_other_types = use_explicit_type
+
+[*.{json,asmdef,yml,yaml}]
+indent_style = space
+indent_size = 2
+
+# Third-party code (Triangle.NET, FishNet and its plugins, Unity's tutorial readme): not ours to restyle, so Rider
+# treats it as generated and skips its inspections
+[Assets/Scripts/Game/Debug/Debug Viewer/Libaries/**]
+generated_code = true
+
+[Assets/FishNet/**]
+generated_code = true
+
+[Assets/TutorialInfo/**]
+generated_code = true
