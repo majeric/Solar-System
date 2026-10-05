@@ -51,7 +51,8 @@ namespace GeometryNodes.Editor
 		private void OnEnable()
 		{
 			Undo.undoRedoPerformed += OnUndo;
-			if (_graph != null) Load(_graph);
+			// (after a recompile: the same graph, and the same way back)
+			if (_graph != null) LoadKeepingTrail(_graph);
 		}
 
 		private void OnDisable()
@@ -73,10 +74,15 @@ namespace GeometryNodes.Editor
 		{
 			rootVisualElement.Clear();
 			var toolbar = new Toolbar();
+			// Back to the graph this one was opened from (a group's outer graph), and the trail of graphs to here
+			_back = new ToolbarButton(Back) { text = "← Back", tooltip = "Back to the graph this one was opened from" };
+			toolbar.Add(_back);
 			_field = new ObjectField { objectType = typeof(GeometryGraph), value = _graph, allowSceneObjects = false };
 			_field.style.minWidth = 220;
 			_field.RegisterValueChangedCallback(e => Load(e.newValue as GeometryGraph));
 			toolbar.Add(_field);
+			_crumbs = new VisualElement { style = { flexDirection = FlexDirection.Row, alignItems = Align.Center } };
+			toolbar.Add(_crumbs);
 			toolbar.Add(new ToolbarButton(() => { if (_graph) { _graph.NotifyChanged(); Evaluate(); } }) { text = "Re-evaluate" });
 			toolbar.Add(new ToolbarButton(() => { _sideOpen = !_sideOpen; _side.style.display = _sideOpen ? DisplayStyle.Flex : DisplayStyle.None; }) { text = "Parameters" });
 			toolbar.Add(new ToolbarButton(() => _view?.FrameAll()) { text = "Frame all" });
@@ -100,17 +106,113 @@ namespace GeometryNodes.Editor
 			body.Add(_side);
 			rootVisualElement.Add(body);
 			if (_graph != null) _view.Load(_graph);
+			ShowTrail();
+		}
+
+		// ---- moving between graphs and the groups inside them (Majeric, 2026-10-04: "double clicking on a group should
+		// open the group. There should be a back button ... better navigation between graphs and subgraphs")
+
+		/// The graphs opened on the way here, outermost first, each with the label of the node opened from it
+		[SerializeField] private List<GeometryGraph> _trail = new();
+		[SerializeField] private List<string> _trailLabels = new();
+		private ToolbarButton _back;
+		private VisualElement _crumbs;
+
+		/// Opens the graph inside a group node (Node Group, For Each Region, Repeat), remembering this one to come back to
+		public void OpenInner(GeometryGraph inner, string label)
+		{
+			if (inner == null || inner == _graph || _graph == null) return;
+			_trail.Add(_graph);
+			_trailLabels.Add(label);
+			LoadKeepingTrail(inner);
+		}
+
+		/// Back to the graph the current one was opened from
+		public void Back()
+		{
+			if (_trail.Count == 0) return;
+			var previous = _trail[^1];
+			_trail.RemoveAt(_trail.Count - 1);
+			_trailLabels.RemoveAt(_trailLabels.Count - 1);
+			LoadKeepingTrail(previous);
+		}
+
+		/// Back up the trail to the graph at this place in it (0: the outermost)
+		private void BackTo(int index)
+		{
+			if (index < 0 || index >= _trail.Count) return;
+			var graph = _trail[index];
+			_trail.RemoveRange(index, _trail.Count - index);
+			_trailLabels.RemoveRange(index, _trailLabels.Count - index);
+			LoadKeepingTrail(graph);
+		}
+
+		private bool _keepTrail;
+
+		private void LoadKeepingTrail(GeometryGraph graph)
+		{
+			_keepTrail = true;
+			try
+			{
+				Load(graph);
+			}
+			finally
+			{
+				_keepTrail = false;
+			}
+		}
+
+		/// The trail in the toolbar: each graph on the way here a button back to it, then the current one
+		private void ShowTrail()
+		{
+			if (_back != null) _back.SetEnabled(_trail.Count > 0);
+			if (_crumbs == null) return;
+			_crumbs.Clear();
+			if (_trail.Count == 0) return;
+			for (var i = 0; i < _trail.Count; i++)
+			{
+				var at = i;
+				var name = _trail[i] ? _trail[i].name : "(gone)";
+				_crumbs.Add(new ToolbarButton(() => BackTo(at)) { text = name, tooltip = "Back to " + name });
+				_crumbs.Add(new Label("›") { style = { unityTextAlign = TextAnchor.MiddleCenter, paddingLeft = 2, paddingRight = 2 } });
+			}
+
+			var here = _trailLabels.Count > 0 && !string.IsNullOrEmpty(_trailLabels[^1]) ? _trailLabels[^1] : _graph ? _graph.name : "";
+			_crumbs.Add(new Label(here) { style = { unityFontStyleAndWeight = FontStyle.Bold, unityTextAlign = TextAnchor.MiddleLeft, paddingLeft = 2 } });
 		}
 
 		public void Load(GeometryGraph graph)
 		{
+			// Opened from outside (the field, an asset, another window): a fresh start, no way back
+			if (!_keepTrail)
+			{
+				_trail.Clear();
+				_trailLabels.Clear();
+			}
+
+			_trail.RemoveAll(g => g == null);
+			// Each graph keeps its own pan and zoom: switching kept the last graph's, and a group's view, far to one side,
+			// left the outer graph's nodes off screen, the canvas looking empty (Majeric, 2026-10-04)
+			if (_view != null && _graph != null && graph != _graph) _views[_graph] = (_view.viewTransform.position, _view.viewTransform.scale);
+			var switched = graph != _graph;
 			_graph = graph;
+			ShowTrail();
 			titleContent = new GUIContent(graph ? graph.name : "Geometry Nodes");
 			_field?.SetValueWithoutNotify(graph);
 			if (_view == null) return;
 			_view.Load(graph);
+			if (switched && graph != null)
+			{
+				if (_views.TryGetValue(graph, out var seen)) _view.UpdateViewTransform(seen.position, seen.scale);
+				// First time here: all of it in view, once the nodes have been laid out (their sizes are known then)
+				else _view.schedule.Execute(() => _view.FrameAll()).ExecuteLater(50);
+			}
+
 			Evaluate();
 		}
+
+		// Where each graph was last looked at in this window (pan and zoom)
+		private readonly Dictionary<GeometryGraph, (Vector3 position, Vector3 scale)> _views = new();
 
 		/// Records an undo step, saves, reloads what needs it and re-evaluates: every edit goes through here
 		public void Changed(string what, bool structural)
@@ -383,6 +485,15 @@ namespace GeometryNodes.Editor
 			{
 				if (e.clickCount != 2 || e.button != 0 || _graph == null) return;
 				var target = e.target as VisualElement;
+				// On a group node's title: open the graph inside it
+				var nodeView = target as GeometryNodeView ?? target?.GetFirstAncestorOfType<GeometryNodeView>();
+				if (nodeView != null && nodeView.titleContainer.Contains(target) && OpensInner(nodeView.Data, out var inner))
+				{
+					_window.OpenInner(inner, string.IsNullOrEmpty(nodeView.Data.label) ? inner.name : nodeView.Data.label);
+					e.StopPropagation();
+					return;
+				}
+
 				var link = LinkOf(target as Edge ?? target?.GetFirstAncestorOfType<Edge>());
 				if (link == null) return;
 				var node = GeometryGraphInsertion.InsertReroute(_graph, link, contentViewContainer.WorldToLocal(e.mousePosition) - new Vector2(12, 12));
@@ -592,6 +703,12 @@ namespace GeometryNodes.Editor
 						{
 							_graph.links.RemoveAll(l => l.toNode == to.Data.id && l.toPort == edge.input.portName);
 							to.OnConnected(edge.input.portName, false);
+							// Join Geometry: the rest move up to close the gap, and it loses an input
+							if (to.Data.type == JoinGeometryNode.Path)
+							{
+								JoinGeometryNode.CloseGaps(_graph, to.Data);
+								structural = true;
+							}
 						}
 					}
 					else if (e is GeometryNodeView node)
@@ -615,6 +732,8 @@ namespace GeometryNodes.Editor
 					if (from == null || to == null) continue;
 					_graph.Link(from.Data.id, edge.output.portName, to.Data.id, edge.input.portName);
 					to.OnConnected(edge.input.portName, true);
+					// Join Geometry grows a spare input for the next
+					if (to.Data.type == JoinGeometryNode.Path) structural = true;
 					if (to.Data.type == RerouteNode.Path)
 					{
 						to.Data.SetSetting("Type", ((PortDef)edge.output.userData).Kind.ToString());
@@ -644,6 +763,17 @@ namespace GeometryNodes.Editor
 		{
 			return port.direction == Direction.Input && port.node is GeometryNodeView view && view.Data.type == RerouteNode.Path
 				&& !_graph.links.Exists(l => l.toNode == view.Data.id);
+		}
+
+		/// A node with a graph inside to open: Node Group, For Each Region, Repeat (their Graph, or the interface a linked
+		/// graph input declares)
+		private static bool OpensInner(NodeData data, out GeometryGraph inner)
+		{
+			inner = null;
+			if (data == null) return false;
+			if (data.type != NodeGroupNode.Path && data.type != "Group/For Each Region" && data.type != "Group/Repeat") return false;
+			inner = NodeGroupNode.Interface(data);
+			return inner != null;
 		}
 
 		public void AddNodeAt(string type, Vector2 screenPosition)

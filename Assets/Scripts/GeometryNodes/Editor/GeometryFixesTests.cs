@@ -38,7 +38,8 @@ namespace GeometryNodes.Editor
 				// Boolean's output is "Mesh"; a link from "Geometry" used to connect nothing and lose the part silently
 				var e = Assert.Throws<System.ArgumentException>(() => b.Node("Geometry/Transform").From(boolean, "Geometry", "Geometry"));
 				StringAssert.Contains("Mesh", e.Message, "it names the ports the node does have");
-				Assert.Throws<System.ArgumentException>(() => b.Node("Geometry/Join Geometry").From(cube, "Mesh", "Geometry 9"), "Join Geometry has eight inputs");
+				Assert.Throws<System.ArgumentException>(() => b.Node("Geometry/Transform").From(cube, "Mesh", "Geometry 2"), "Transform has one Geometry input");
+				Assert.DoesNotThrow(() => b.Node("Geometry/Join Geometry").From(cube, "Mesh", "Geometry 9"), "Join Geometry grows an input for each linked");
 				Assert.DoesNotThrow(() => b.Node("Geometry/Transform").From(cube, "Mesh", "Geometry"));
 				Assert.DoesNotThrow(() => b.Node("Geometry/Transform").FromInput("Anything", "Geometry"), "the graph's inputs can be declared after linking");
 			}

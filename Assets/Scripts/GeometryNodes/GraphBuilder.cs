@@ -78,6 +78,8 @@ namespace GeometryNodes
 		public static void CheckPort(NodeData data, string port, bool output)
 		{
 			if (data.type == GroupInputNode.Path || data.type == GroupOutputNode.Path) return;
+			// Join Geometry grows an input for each one linked: any "Geometry n" is one it will have
+			if (!output && data.type == JoinGeometryNode.Path && port.StartsWith("Geometry ")) return;
 			var node = NodeRegistry.Create(data);
 			if (node == null) return;
 			var ports = output ? node.Outputs : node.Inputs;

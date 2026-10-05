@@ -75,6 +75,15 @@ namespace GeometryNodes
 			lock (MainOnly) MainOnly.Add(type);
 		}
 
+		/// Unity's refusal to look at a destroyed or reloaded object off the main thread (after an Undo, say): run there this
+		/// once, but don't mark the node's type as needing the main thread for good, as a real refusal does
+		public static bool IsStaleObject(Exception e)
+		{
+			for (; e != null; e = e.InnerException)
+				if (e is System.InvalidOperationException && e.Message.Contains("main thread")) return true;
+			return false;
+		}
+
 		/// Whether an exception means "this must run on the main thread": Require's, or Unity's own check
 		public static bool IsMainThreadOnly(Exception e)
 		{
@@ -82,6 +91,10 @@ namespace GeometryNodes
 			{
 				if (e is MainThreadRequiredException) return true;
 				if (e is UnityException && e.Message.Contains("main thread")) return true;
+				// Comparing a destroyed or reloaded Unity object with null off the main thread (after an Undo, a node's
+				// mesh or prefab is one for a moment) throws this instead: "EnsureRunningOnMainThread can only be called
+				// from the main thread". Missed here, it showed on the node as an error (Majeric, 2026-10-04)
+				if (e is System.InvalidOperationException && e.Message.Contains("main thread")) return true;
 			}
 
 			return false;

@@ -568,7 +568,7 @@ namespace GeometryNodes
 				catch (Exception e) when (MainThread.IsMainThreadOnly(e))
 				{
 					// Unity refused it here: remember the type, so its next run goes straight to the main thread
-					if (!(e is MainThreadRequiredException)) MainThread.Learn(data.type);
+					if (!(e is MainThreadRequiredException) && !MainThread.IsStaleObject(e)) MainThread.Learn(data.type);
 				}
 
 				var again = new NodeContext(Create(data), this);
