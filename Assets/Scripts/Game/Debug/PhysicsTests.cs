@@ -45,6 +45,7 @@ public class PhysicsTests : MonoBehaviour
 		("Ride the space elevator", t => t.RideElevator()),
 		("Dock through the airlock", t => t.DockThroughAirlock()),
 		("Sit at and leave each station", t => t.SitAtStations()),
+		("Sit at a station by looking at its chair", t => t.SitByLookingAtChair()),
 	};
 
 	/// Runs the tests whose names contain filter (all of them if it's empty)
@@ -309,6 +310,66 @@ public class PhysicsTests : MonoBehaviour
 			Check(!ship.SeatedAt && !ship.IsPiloted && player.gameObject.activeInHierarchy, $"F at the {station.Name} station didn't stand the astronaut up (seated at {(ship.SeatedAt ? ship.SeatedAt.Name : "nothing")}, piloting {ship.IsPiloted})");
 			yield return Seconds(1);
 		}
+	}
+
+	/// From a couple of metres away, outside the station's zone, the astronaut looks at its chair and presses F: they're
+	/// seated there, without walking round the chair into the zone (Majeric, 2026-10-05); F stands them up again
+	private IEnumerator SitByLookingAtChair()
+	{
+		Ship ship = Ship;
+		PlayerController player = Player;
+		ShipStation station = System.Array.Find(ship.GetComponentsInChildren<ShipStation>(), s => s.kind == ShipStation.Kind.Navigation);
+		Check(station, "the ship has no navigation station");
+		if (_failed)
+		{
+			yield break;
+		}
+		if (ship.SeatedAt)
+		{
+			ship.LeaveSeat();
+		}
+		yield return BackToTheStart();
+		if (!ship.IsPiloted)
+		{
+			ship.PilotShip();
+		}
+		yield return Seconds(1);
+		ship.TogglePiloting();
+		yield return Seconds(1);
+
+		// Across the aisle from the chair and a little aft of it
+		Rigidbody rb = ship.Rigidbody;
+		Vector3 chairLocal = Quaternion.Inverse(rb.rotation) * (station.seatPoint.position - station.seatPoint.up * 0.45f - rb.position);
+		Vector3 standLocal = chairLocal + new Vector3(-Mathf.Sign(chairLocal.x) * 1.5f, 0, -1.2f);
+		yield return WalkTo(player, ship, () => rb.position + rb.rotation * standLocal, 10, "the spot across the aisle");
+		yield return Seconds(0.5f);
+		Vector3 chair = station.seatPoint.position - station.seatPoint.up * 0.45f;
+		float distance = Vector3.Distance(player.Camera.transform.position, chair);
+		Note($"standing {distance:F1} m from the {station.Name} chair, in its zone {station.PlayerInZone}");
+		Check(!station.PlayerInZone, "the spot is inside the station's zone: the test proves nothing there");
+		if (_failed)
+		{
+			yield break;
+		}
+
+		player.LookAt(chair);
+		yield return null;
+		yield return null;
+		Check(Interactable.Aimed == station, $"looking at the chair aims at {(Interactable.Aimed ? Interactable.Aimed.name : "nothing")}, not the {station.Name} station");
+		if (_failed)
+		{
+			yield break;
+		}
+		Interactable.Aimed.Press();
+		yield return Seconds(0.5f);
+		Check(ship.SeatedAt == station, $"F while looking at the chair didn't seat the astronaut (seated at {(ship.SeatedAt ? ship.SeatedAt.Name : "nothing")})");
+		if (_failed)
+		{
+			yield break;
+		}
+		Interactable.Aimed.Press();
+		yield return Seconds(0.5f);
+		Check(!ship.SeatedAt && player.gameObject.activeInHierarchy, "F didn't stand the astronaut up again");
 	}
 
 	private static int ZonesIn() => FindObjectsByType<Interactable>(FindObjectsSortMode.None).Count(z => z.PlayerInZone);

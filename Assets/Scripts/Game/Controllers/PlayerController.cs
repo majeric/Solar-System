@@ -985,6 +985,24 @@ public class PlayerController : GravityObject
 		_cam.transform.localEulerAngles = Vector3.right * _smoothPitch;
 	}
 
+	/// Turns to look at a point, as the mouse would: the body yaws round its up and the camera pitches (for the tests)
+	public void LookAt(Vector3 point)
+	{
+		Vector3 up = transform.up;
+		Vector3 to = point - _cam.transform.position;
+		Vector3 flat = Vector3.ProjectOnPlane(to, up);
+		if (flat.sqrMagnitude < 1e-6f)
+		{
+			return;
+		}
+		Quaternion facing = Quaternion.LookRotation(flat.normalized, up);
+		transform.rotation = facing;
+		_rb.rotation = facing;
+		_pitch = _smoothPitch = Mathf.Clamp(-Mathf.Asin(Mathf.Clamp(Vector3.Dot(to.normalized, up), -1, 1)) * Mathf.Rad2Deg, pitchMinMax.x, pitchMinMax.y);
+		_pitchSmoothV = 0;
+		_cam.transform.localEulerAngles = Vector3.right * _smoothPitch;
+	}
+
 	public void ExitFromSpaceship(Rigidbody ship = null)
 	{
 		// Forget where we were standing before boarding; we're in the ship's cabin now

@@ -3,7 +3,9 @@ using UnityEngine;
 
 /// Something the astronaut presses F at. Its trigger zone is its reach; when several zones reach the astronaut at once
 /// (the cabin's stations and door controls overlap), F goes only to the one they're looking at, so one press can't
-/// fire two things (the old gangplank's zone overlapping the door's toggled the door twice: open, then shut).
+/// fire two things (the old gangplank's zone overlapping the door's toggled the door twice: open, then shut). A seat
+/// (the pilot's, a station's) can also be taken by looking at its chair from a few metres away, without walking round
+/// it into the zone (Majeric, 2026-10-05: getting round the chairs was irritating).
 public class Interactable : MonoBehaviour
 {
 	public string interactMessage = "Press F to interact";
@@ -13,11 +15,15 @@ public class Interactable : MonoBehaviour
 	public Transform aimPoint;
 
 	private static readonly List<Interactable> Reachable = new();
+
+	/// How far away a seat's chair can be looked at to take it, how near the look must pass its middle, and how far below
+	/// the seated eyes (the seat point) that middle is
+	private const float SeatReach = 3.5f, ChairRadius = 0.55f, ChairBelowEyes = 0.45f;
 	private static Interactable _aimed, _shown;
 	private static int _aimedFrame = -1;
 
 	/// The one interactable a press goes to this frame: the seat the astronaut is in, or else, of those whose zones
-	/// reach them, the one nearest the middle of their view
+	/// reach them and the seats whose chairs they look at, the one nearest the middle of their view
 	public static Interactable Aimed
 	{
 		get
@@ -32,17 +38,25 @@ public class Interactable : MonoBehaviour
 			float best = float.MaxValue;
 			foreach (Interactable zone in Reachable)
 			{
-				if (!zone || !zone.isActiveAndEnabled || !zone.playerInInteractionZone)
+				if (!zone || !zone.isActiveAndEnabled)
 				{
 					continue;
 				}
-				if (zone.Holds)
+				float angle;
+				if (zone.playerInInteractionZone)
 				{
-					_aimed = zone;
-					break;
+					if (zone.Holds)
+					{
+						_aimed = zone;
+						break;
+					}
+					angle = camera ? Vector3.Angle(camera.transform.forward, zone.AimPoint - camera.transform.position) : 0;
+				}
+				else if (!zone.ChairLookedAt(camera, out angle))
+				{
+					continue;
 				}
 
-				float angle = camera ? Vector3.Angle(camera.transform.forward, zone.AimPoint - camera.transform.position) : 0;
 				if (angle < best)
 				{
 					best = angle;
@@ -59,6 +73,37 @@ public class Interactable : MonoBehaviour
 	protected virtual bool Holds => _ship && _ship.IsPiloted && _ship.flightControls == this;
 
 	private Ship _ship;
+
+	/// A seat's point (the seated eyes), for seats that can be taken by looking at their chair: the pilot's
+	protected virtual Transform SeatPoint => _ship && _ship.flightControls == this ? _ship.pilotSeatPoint : null;
+
+	/// Whether the astronaut looks at this seat's chair from within reach with nothing solid between, and how far off
+	/// the middle of their view it is
+	private bool ChairLookedAt(Camera camera, out float angle)
+	{
+		angle = 0;
+		Transform seat = SeatPoint;
+		if (!seat || !camera)
+		{
+			return false;
+		}
+		Transform view = camera.transform;
+		Vector3 to = seat.position - seat.up * ChairBelowEyes - view.position;
+		float along = Vector3.Dot(to, view.forward);
+		if (along <= 0 || to.sqrMagnitude > SeatReach * SeatReach || (to - view.forward * along).sqrMagnitude > ChairRadius * ChairRadius)
+		{
+			return false;
+		}
+		// Not through a wall or a console: nothing solid short of the chair (the astronaut's own capsule, round the
+		// camera, isn't hit from inside)
+		float distance = to.magnitude;
+		if (Physics.Raycast(view.position, to / distance, distance - ChairRadius - 0.25f, ~0, QueryTriggerInteraction.Ignore))
+		{
+			return false;
+		}
+		angle = Vector3.Angle(view.forward, to);
+		return true;
+	}
 
 	/// The point the astronaut aims at
 	public Vector3 AimPoint => aimPoint ? aimPoint.position : TryGetComponent(out Collider zone) ? zone.bounds.center : transform.position;
@@ -88,8 +133,14 @@ public class Interactable : MonoBehaviour
 
 	protected virtual void Update()
 	{
-		if (!playerInInteractionZone || Aimed != this)
+		if (Aimed != this)
 		{
+			// Looked away from a chair taken by sight: its prompt goes (a zone's goes when the astronaut leaves it)
+			if (_shown == this && !playerInInteractionZone)
+			{
+				_shown = null;
+				GameUI.CancelInteractionDisplay();
+			}
 			return;
 		}
 		// The prompt is the aimed one's, not whichever zone was entered last

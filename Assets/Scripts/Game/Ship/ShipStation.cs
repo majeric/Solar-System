@@ -27,6 +27,9 @@ public class ShipStation : Interactable
 
 	protected override bool Holds => ship && ship.SeatedAt == this;
 
+	/// Looking at the chair offers the seat too, without walking round it into the zone
+	protected override Transform SeatPoint => seatPoint;
+
 	/// Another player sitting here (multiplayer): then the seat isn't offered
 	private string Holder => ship.SeatedAt == this ? null : CrewSync.SeatHolder(CrewSync.SeatOf(this));
 
