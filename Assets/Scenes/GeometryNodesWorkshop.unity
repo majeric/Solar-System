@@ -358,21 +358,85 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 612c55cf1f044a128f7e367384f91aac, type: 3}
   m_Name: 
   m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraphRenderer
-  graph: {fileID: 11400000, guid: 52d18bb3c47119345a22d1954ad28df1, type: 2}
+  graph: {fileID: 11400000, guid: de252d1de59b4a64bbd5ac0496116f40, type: 2}
   parameters:
-  - port: Seed
-    kind: 1
-    x: 1
+  - port: Hull Colour
+    kind: 4
+    x: 0.632
+    y: 0.632
+    z: 0.632
+    w: 1
+    s: 
+    obj: {fileID: 0}
+  - port: Hull Length
+    kind: 0
+    x: 11.83
     y: 0
     z: 0
     w: 1
     s: 
     obj: {fileID: 0}
-  - port: Colour
+  - port: Ground Clearance
+    kind: 0
+    x: 3.61
+    y: 0
+    z: 0
+    w: 1
+    s: 
+    obj: {fileID: 0}
+  - port: Door Radius
+    kind: 0
+    x: 1.3
+    y: 0
+    z: 0
+    w: 1
+    s: 
+    obj: {fileID: 0}
+  - port: Trim Colour
     kind: 4
-    x: 0.62
-    y: 0.64
-    z: 0.22
+    x: 0.142
+    y: 0.142
+    z: 0.142
+    w: 1
+    s: 
+    obj: {fileID: 0}
+  - port: Tank Colour
+    kind: 4
+    x: 0.877
+    y: 0.443
+    z: 0.203
+    w: 1
+    s: 
+    obj: {fileID: 0}
+  - port: Window Colour
+    kind: 4
+    x: 0.325
+    y: 0.252
+    z: 0.821
+    w: 1
+    s: 
+    obj: {fileID: 0}
+  - port: Seat Colour
+    kind: 4
+    x: 0.317
+    y: 0.519
+    z: 0.242
+    w: 1
+    s: 
+    obj: {fileID: 0}
+  - port: Iris Open
+    kind: 0
+    x: 0
+    y: 0
+    z: 0
+    w: 1
+    s: 
+    obj: {fileID: 0}
+  - port: Ladder Down
+    kind: 0
+    x: 1
+    y: 0
+    z: 0
     w: 1
     s: 
     obj: {fileID: 0}

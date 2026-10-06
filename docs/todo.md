@@ -14,24 +14,6 @@ top. Order is by priority (the user can move anything up). Done items move to th
 
 ## Next
 
-47. *Ship, crew and flight:* **Navigation autopilot locks the pilot's controls; G hands them back; old G autopilot
-    removed** [look] (Majeric, 2026-10-03): Majeric, 2026-10-03. While the plan is engaged the pilot's thrust and
-    steering are locked (a hint says G to take the controls); G disengages and keeps the plan. The old target
-    autopilot (Autopilot.cs), its HUD line, save hook, scene components and its dock-hold physics test are gone.
-    Trajectory tests 8/8 pass. Awaiting Majeric's look.
-
-- *Multiplayer:* **Run the crewmate flashlight network test** [look] [high priority] (2026-10-03): 2026-10-03:
-  'Crewmate: a bot's flashlight shines where it looks, and not from a seat' was added to NetworkTests.cs but its run
-  was stopped; run bash tools/network-tests.sh Crewmate and fix if it fails. Run 2026-10-04: PASS 'Crewmate: a bot's
-  flashlight shines where it looks, and not from a seat' (light on, aimed 30 deg down). Awaiting Majeric's look.
-
-- *Tools, tests and housekeeping:* **To-do window: add a note to the selected item** [look] [high priority] (Majeric,
-  2026-10-03): Majeric 2026-10-03: 'also the ability to add to an existing TODO would be helpful.' In the detail pane
-  of Tools > To-do, a notes box and an Add note button under the item's notes, running tools/todo.py note <id> as
-  Majeric's (then render and reload), as the New form runs add. Built 2026-10-04: an 'Add a note' box under the
-  selected item's history in the To-do window; 'Add note' runs tools/todo.py note <id> 'Majeric: ...' and re-reads the
-  list. Compiled; not tried in the window. Awaiting Majeric's look.
-
 - *Multiplayer:* **Multiplayer: everything on the shared world clock (shader time, elevator car, street lamps)**
   (2026-10-03): Majeric 2026-10-03: 'One thing that would probably help synchronize the game on load better is if the
   game clock is set to 0 until the scene is loaded.' The physics already is (time scale 0 from the scene's load until
@@ -196,29 +178,6 @@ top. Order is by priority (the user can move anything up). Done items move to th
     docs/fair-weather/generator-structure.md. Next: land use and ecology. *2026-10-03:* Priority pass: was 'now' but
     nobody is on it; back to todo.
 
-36. *Geometry Nodes:* **Geometry Nodes: a Blender-style node graph system for procedural meshes** [look] (Majeric,
-    2026-09-30): Majeric (2026-09-30): 'creating the equivalent of Blender Geometry Nodes in Unity'. Built:
-    GeometryGraph asset (Assets/Scripts/GeometryNodes/), ~60 node types (primitives, curves, extrude/inset/subdivide,
-    scatter random and Poisson, instances, fields: position/normal/index/random/noise/math/compare/switch/attributes,
-    node groups), a GraphView editor window (double-click a graph), a GeometryGraphRenderer component with parameter
-    sliders and live rebuild, a runtime API (graph.Build(parameters).Build(parent, materials)) that works in builds,
-    GraphBuilder for graphs from code, EditMode tests (tools/geonodes-tests.sh), four examples under
-    Assets/GeometryNodes/Examples with a scene (ruined wall, fence, rocks, terraced tower). Skill:
-    .claude/skills/geometry-nodes. Next: copy/paste and node groups from a selection in the window; edge domain and
-    bevel; a Boolean node; instance rendering with GPU instancing for big scatters; hook a graph into Humble Abode's
-    landmarks or ruins as the first real use; Blender import of simple graphs. *2026-09-30:* Verified in the editor:
-    76 node types registered, 16 EditMode tests pass (tools/geonodes-tests.sh), examples created
-    (Assets/GeometryNodes/Examples, scene GeometryNodesExamples.unity) and rendered. Timing: ruined wall 7.6k verts 13
-    ms, rocks 15.6k verts 17 ms, tower 9 ms, a 61k-vertex noisy sphere 172 ms evaluate / 199 ms with mesh building.
-    Awaiting Majeric's look at the examples and the graph window (double-click an example asset). 2026-09-30: Make
-    Group done: select nodes, right-click > Make Group... (or Ctrl+G), name it; the nodes move into a group graph kept
-    inside the parent asset (menu: Custom), boundary links become its inputs/outputs; right-click a group node > Share
-    with Project moves it to Assets/GeometryNodes/Groups (menu: Shared) or Open Group. Tests in
-    GeometryGroupingTests.cs. Demo: Assets/GeometryNodes/Examples/Fence Grouped.asset with the shared 'Fence Post'
-    group. Awaiting Majeric's look. Priority pass 2026-10-04: every task under this heading is done (in the Done
-    section); set to look so Majeric can close the heading. Awaiting Majeric's look. *2026-10-04:* Built and in use
-    (the examples, the landscape scene, the ship graph); was still marked todo.
-
 37. *Geometry Nodes:* **Geometry Nodes: reading the world and proximity** (Majeric, 2026-09-30): Category. Majeric
     (2026-09-30) asked for a geometry nodes category with a task per node, built with unit tests and examples in the
     Geometry Nodes examples scene, to reproduce our procedural generation. Nodes that let a graph read ground and
@@ -229,49 +188,6 @@ top. Order is by priority (the user can move anything up). Done items move to th
       Climate.Sample(direction, height above sea, sea distance, ClimateSettings) and LandUse exist in game code, so a
       node can call them, but it needs the planet (its ClimateSettings and a sea-distance source) in the scene where
       the graph is evaluated: best done with the planet decoration work.
-
-38. *Geometry Nodes:* **Geometry Nodes: regions** [look] (Majeric, 2026-09-30): Category. Majeric (2026-09-30): 'nodes
-    that define regions that contain other procedural generation? Like Voronoi? Like a grid? Like footprint
-    exclusion?' Regions are mesh faces with an int face attribute 'region'; For Each Region runs a group once per
-    region. Priority pass 2026-10-04: every task under this heading is done (in the Done section); set to look so
-    Majeric can close the heading. Awaiting Majeric's look.
-
-42. *Geometry Nodes:* **Geometry Nodes: curve editing** [look] (Majeric, 2026-09-30): Category. Curve nodes for paths
-    and transit lines. Priority pass 2026-10-04: every task under this heading is done (in the Done section); set to
-    look so Majeric can close the heading. Awaiting Majeric's look.
-
-43. *Geometry Nodes:* **Geometry Nodes: town building (Fair Weather and Humble Abode)** [look] (Majeric, 2026-09-30):
-    Category. Majeric (2026-09-30): 'continue to build up the city geometry nodes to align with the city building that
-    we're doing in Fairweather and Humble Abode.' Nodes that reproduce the town grammar
-    (Game/FairWeather/TownGrammar*.cs), the networks, parcels and props, and Humble Abode's settlements, abandonment
-    and ruins. Survey of the generators: storey 3.5 m, slab 0.5 m, glass inset 0.2 m, rails 1.05-1.1 m; path widths
-    2.5-6 m; lamps 0.8 m off the edge every 22-70 m. Priority pass 2026-10-04: every task under this heading is done
-    (in the Done section); set to look so Majeric can close the heading. Awaiting Majeric's look.
-
-39. *Geometry Nodes:* **Geometry Nodes: zones, collections and lights** [look] (Majeric, 2026-09-30): Category. Loops,
-    picking from sets of models, and real lamps. Priority pass 2026-10-04: every task under this heading is done (in
-    the Done section); set to look so Majeric can close the heading. Awaiting Majeric's look.
-
-40. *Geometry Nodes:* **Geometry Nodes: mesh operations** [look] (Majeric, 2026-09-30): Category. Cutting and
-    softening meshes. Priority pass 2026-10-04: every task under this heading is done (in the Done section); set to
-    look so Majeric can close the heading. Awaiting Majeric's look.
-
-41. *Geometry Nodes:* **Geometry Nodes: performance** [look] (Majeric, 2026-09-30): Category. Not nodes; Majeric chose
-    nodes only for the first run (2026-09-30). Bake to prefab is item 36b. Priority pass 2026-10-04: every task under
-    this heading is done (in the Done section); set to look so Majeric can close the heading. Awaiting Majeric's look.
-
-- *Geometry Nodes:* **Geometry Nodes: tag the faces each node group makes, and split them into named parts** [look]
-  (Majeric, 2026-09-30): Majeric's wish: identify the mesh made by a particular compound node. Each Node Group stamps
-  a face attribute 'part' with its label; the renderer builds one child GameObject per part, named after it, so a part
-  such as the iris blades or a ladder section can be selected, inspected and animated with transforms instead of
-  re-evaluating the graph every frame. *2026-10-04:* Built: every Node Group stamps the faces it hands out (face
-  attribute 'part', names in Geometry.PartNames) with its path: its label, else its graph's name; nested groups give
-  'Outer/Inner' and the innermost keeps its faces. GeometryOutput.Parts holds them (Meshes keeps only faces no group
-  made) and Build makes GN <graph> > Outer > Inner > a mesh per material (not static, so a part can be moved). Kept
-  through Join, Realize, the group cache's bytes and baking (frozen part and moving pieces). Named objects win over
-  parts; copies built as objects aren't split. The ship's graph now gives 47 parts (Roof/Comms Dish, Tail/Iris,
-  Tail/Ladder/Ladder sections...); its saved prefab changes only when it's re-baked. Tests: GeometryPartTests.cs (5,
-  pass). Awaiting Majeric's look.
 
 - *Geometry Nodes:* **Live colours through a palette (only if colours change in play)** (Majeric, 2026-09-30):
   Conditional: do this only when something needs a baked model's colours to change while the game runs (player ship
@@ -402,17 +318,6 @@ top. Order is by priority (the user can move anything up). Done items move to th
     referenced by nothing; CC0 packs with no code references (Nature pack vol.3, textured_stylized_trees, Molten Maps,
     scifi_lab). Check with Majeric before removing. Priority pass with Majeric (2026-10-01): keep the unused prefabs
     and art packs for now.
-
-- *Geometry Nodes:* **Landscape: soft biome borders** [look] (2026-10-01): The landscape test scene's ground changes
-  biome at hard Voronoi edges (one splat layer per cell, no blend), and plants stop at the same line. Blend the splat
-  over ~10 m and let Biome Cells thin points near a border so neighbouring biomes interleave. *2026-10-04:* Built: the
-  terrain tiles' splat now blends over about 10 m (LandscapeMap.SplatWeights: each texel the share of each biome in a
-  10 m square round it, read past the tile's edge so seams agree; LandscapeBuilder.FillTile uses it). The plants
-  already mingled across borders (Biome Cells reads each point's biome up to 9 m away, LandscapeMap.AtScattered) and
-  the ground's colours already soften over about 15 m; both now have tests. Tests: GeometryLandBorderTests.cs (splat
-  ramp sampled across a border: 1 to 0 over ~10 m, half and half at the line, seams agree; plants: both biomes in
-  every 3 m band within 6 m of the border, the share falling across, density even). The landscape scene needs a
-  rebuild to show the new splat. Awaiting Majeric's look.
 
 - *Geometry Nodes:* **Landscape city: reach Majeric's city visual target** (Majeric, 2026-10-01): Majeric's city
   target (Temp/city-reference.webp, 2026-10-01): white-and-blue curved terraced towers overflowing with planting, a
@@ -574,18 +479,6 @@ top. Order is by priority (the user can move anything up). Done items move to th
     looks as if it crosses others it never comes near. A side view toggle, or shading each orbit by height above or
     below the plane, and a closest-approach readout between two picked bodies, would make that clear.
 
-49. *Geometry Nodes:* **Geometry Nodes: debug visualisations per node (toggle, off by default)** [look] [high
-    priority] (Majeric, 2026-10-04): Majeric, 2026-10-04: 'an ability on nodes to provide debug visualizations where
-    appropriate. Like if the node abstractly defines a region that said region is visually highlighted. Anywhere we
-    can turn a non-visual to a visual. It's on a per node basis and it toggable, off by default. A minimalist checkbox
-    in the corner of the node or a context menu checkmark.' Built 2026-10-04: a small tick in each node's title corner
-    (and right-click > Debug view), off by default, saved with the graph. Ticked nodes are drawn in the Scene view for
-    every renderer showing the graph: regions outlined, tinted and numbered; points with normal and facing; curves
-    with arrows and point numbers; instances; bounds; fields coloured with values; Foundation's Base Height/Low
-    levels; Footprint Exclusion's zones and points taken out; raycast/proximity rays. Only the outermost graph's nodes
-    for now (not inside group bodies), and not for renderers showing a saved bake or with Live inputs. 10 unit tests
-    pass. Awaiting Majeric's look.
-
 - *Geometry Nodes:* **Geometry Nodes 1.0: the tool finished, tested and documented** [high priority] (Majeric,
   2026-10-04): Majeric, 2026-10-04: 'I really want to get geo nodes to a 1.0 version state.' 1.0 is the framework
   itself (not its uses in the game: terrain decoration, the landscape targets, the Voronoi scene, live colours,
@@ -595,99 +488,6 @@ top. Order is by priority (the user can move anything up). Done items move to th
   2026-10-04: every sub-item is built and waiting for Majeric's look; the full Geometry Nodes suite passes. Left for
   1.0: Majeric's look at the items (49, gn-part-tags, gn-land-borders, 36, 38-43, the fixes in Done, and these
   sub-items).
-  - **gn-1-0-scene-time-drives. Scene Time drives Live inputs (animation without game code; the tram on its track)**
-    [look] (Claude's suggestion, 2026-10-04): See item 50. *2026-10-04:* Built: Input/Scene Time node (Seconds), a
-    Live clock the renderer sets each frame (play: SceneClock hook or Time.timeAsDouble; editor: Animate In Editor
-    toggle) costing only the flattened pose and transforms; works inside groups and bodies; Tram example
-    (ExampleGraphs.Tram, in All) with tests (GeometrySceneTimeTests: car on the track at speed x time, no evaluations
-    per frame, graphs without it unchanged). The game's shared clock isn't wired into SceneClock yet (see
-    mp-shared-world-time). Awaiting Majeric's look.
-  - **gn-1-0-debug-views-inside. Debug views inside node groups and For Each Region bodies** [look] (Claude's
-    suggestion, 2026-10-04): The debug views (49) capture only the outermost graph's nodes. *2026-10-04:* Built:
-    ticked nodes inside Node Groups and For Each Region / Repeat bodies are captured once per use or run
-    (GraphResult.NestedCaptures, drawn by the renderer in the outer graph's space, labelled with the run); group nodes
-    skip the caches while something inside is ticked; renderers now rebuild when a graph inside theirs changes. Tests:
-    GeometryDebugViewNestedTests. Awaiting Majeric's look.
-  - **gn-1-0-layer-mask-on. Layer Mask on Along Way, Plots Along Way and Worn Paving, as on Way** [look] (Claude's
-    suggestion, 2026-10-04): They still cast on every layer (gn-bugs, 2026-10-04). *2026-10-04:* Built: a Layer Mask
-    input (default -1, every layer) on Town/Along Way, Plots Along Way and Worn Paving, read by WayNode.GroundSampler
-    as on Way. Tests AlongWayKeepsToItsLayerMasksGround, PlotsAlongWayKeepToTheirLayerMasksGround,
-    WornPavingKeepsToItsLayerMasksGround (pass). Awaiting Majeric's look.
-  - **gn-1-0-ways-opening-width. Way's Opening Width defaults a little over the way's width** [look] (Claude's
-    suggestion, 2026-10-04): A cutter exactly the way's width leaves railing slivers
-    (bug-skywalk-stair-openings-are-exactly); default Width + 0.4. *2026-10-04:* Built: Way's Opening Width 0 (the
-    default) now cuts 0.4 m wider than the way; a width set by hand is kept. Test
-    RaisedWayStairOpeningsLeaveNoRailingSliver: a rolling skywalk with a flight at its end loses 0.1 m3 of railing and
-    no cap-rail sliver (one was left before); ALongRaisedWayOpensForItsStairsQuickly's side opening now 0.34 m3 (3.4
-    m). Awaiting Majeric's look.
-  - **gn-1-0-a-node-reference. A node reference generated from the code, and a getting-started guide** [look]
-    (Claude's suggestion, 2026-10-04): Every node with its inputs, outputs and a line on what it does, generated from
-    NodeRegistry so it can't go stale; a short guide to making a first graph. Done 2026-10-04:
-    docs/geometry-nodes/reference.md (153 nodes, grouped by menu group, ports, defaults, settings, descriptions from
-    each class's /// comment or the side table NodeReference.Descriptions.cs), generated by
-    Assets/Scripts/GeometryNodes/Editor/NodeReference.cs from Tools > Geometry Nodes > Write Node Reference or python
-    tools/geonodes-reference.py (no editor; both give identical output). Test NodeReferenceCoversEveryNodeType fails
-    when a node is missing. Guide: docs/geometry-nodes/README.md, linked from the skill and the root README. Awaiting
-    Majeric's look.
-  - **gn-1-0-stable-the-full. Stable: the full suite green three runs in a row, examples rebuild cleanly, old graphs
-    and caches load, a format version** [look] (Claude's suggestion, 2026-10-04): The release check for 1.0. Done
-    2026-10-04: the full suite 321/321 three runs in a row (after fixing the stale telescope-seat test, and raising
-    geonodes-tests.sh's wait from 60 to 300 s: the suite takes about a minute and one run had timed out silently);
-    then the format version: GeometryGraph.Release = "1.0", FormatVersion = 1 with formatVersion on each asset and an
-    Upgrade hook run on load (0 to 1 changes nothing; a newer format is warned about, not half-read); old caches
-    already rebuild when their version doesn't match (GroupResultCache). The examples rebuild cleanly (python
-    tools/unity.py gn-examples: examples ok, the Tram example made) and their tests pass. Awaiting Majeric's look.
-  - **gn-1-0-curvecurve-intersections-the. Curve/Curve Intersections: the points where curves cross** [look] (Majeric,
-    2026-10-04): Majeric, 2026-10-04 (junctions and crossings 'feel like a landscape feature issue'): the one
-    framework gap behind them is a node that finds where two curves (or the curves of one geometry) cross in plan,
-    outputting points with the two curves' indices, their parameters and directions, so a graph can place crossings,
-    junctions or markings there. Generic, useful beyond ways. Tests: crossing lines, a curve crossing itself, parallel
-    and touching curves. *2026-10-04:* Built: Curve/Curve Intersections (Nodes/CurveEdit/CurveIntersectionsNode.cs):
-    plan crossings of all splines against each other, or Curves against Curves B; Self for a spline crossing itself;
-    Tolerance for touching and merging. Points carry curve_a/curve_b, factor_a/b, length_a/b, height_a/b,
-    direction_a/b, rotation (between the two) and normal; ports Curve A/B and Factor A/B as fields. Touching ends
-    (junctions, end to end) give one point; parallel and overlapping stretches none; a closed loop's start isn't a
-    crossing. Tests in GeometryCurveIntersectionsTests.cs (5, pass). Not added to an example graph. Awaiting Majeric's
-    look.
-  - **gn-1-0-a-new-graph. A new graph from Assets > Create has no Group Input or Output, and the node menu can't add
-    them** [look] (Claude's suggestion, 2026-10-04): Found writing the Geometry Nodes guide (2026-10-04):
-    GeometryGraph starts with no nodes (only GraphBuilder adds the two group nodes), and NodeSearchProvider skips
-    Group/Group Input and Group/Group Output, so a graph made from the Create menu can never output anything ('The
-    graph has no Group Output node'). The guide tells readers to start from a copy of an example for now. Fix: add the
-    two nodes when an empty graph is created or opened (e.g. in the window's Load, or GeometryGraph.Reset). Fixed
-    2026-10-04: opening a graph in the window adds a Group Input and Group Output if it lacks them
-    (GeometryGraphView.EnsureGroupNodes, with Undo); test NewGraphOpensWithItsGroupInputAndOutput passes. The guide's
-    first step now starts from Assets > Create. Awaiting Majeric's look.
-
-50. *Geometry Nodes:* **Geometry Nodes: a Scene Time input that drives Live inputs (animation without game code)**
-    [look] (Majeric, 2026-10-04): Majeric, 2026-10-04, after asking whether Geometry Nodes cover animation as
-    Blender's do (Scene Time, keyframed inputs, simulation zones): 'Sure. I can see the example case of the tram
-    following the path of the track.' Today a graph animates only through Live inputs set by game code (the bake
-    splits what a Live input moves into pieces, and changing it only sets transforms). Add a Scene Time input
-    (seconds, on the game clock so multiplayer agrees: see mp-shared-world-time) that the renderer feeds to Live
-    inputs each frame, so a graph can move its own pieces: the first case is a tram car riding its track (Sample Curve
-    at a distance = speed x time along the tram way, the car as a Live piece), then turbines turning, lamps swinging.
-    Keep per-frame cost to transforms (no rebuilds). Unit tests: the car's position at given times lies on the track
-    at the expected distance; no re-evaluation per frame. *2026-10-04:* Built as gn-1-0-scene-time-drives: Input/Scene
-    Time drives the tram example's car round its track with no game code. Awaiting Majeric's look.
-
-51. *Ship, crew and flight:* **Autopilot countdowns at every station** [look] (Majeric, 2026-10-04): Majeric,
-    2026-10-04: 'The HUD of each station should have the associate countdowns of the autopilot.' Built: along the top
-    at the pilot's, telescope, navigation and engineering stations: 'Autopilot: turns in m:ss, burns in m:ss for N s
-    (dv m/s), then K more' (turning: 'burn in', firing: m/s to go), and the time warp's line (x100, when it goes off
-    for the burn, , slower . faster). Awaiting Majeric's look.
-
-- *Geometry Nodes:* **Geometry Nodes: explicit node registration and the package/game split** [look] (Majeric,
-  2026-10-04): Majeric (2026-10-04): put the Geometry Nodes framework in its own assembly, the game-specific nodes
-  apart from the generic ones, to make it a package later; nodes registered explicitly (a static module per assembly)
-  rather than by reflection. Buildings and town are the game's; the plants stay with the package as example models.
-  *2026-10-04:* Done: nodes register through one module per assembly (CoreNodes in the package, HeliopauseNodes in the
-  game: m.Add(() => new CubeNode())), no reflection; test EveryNodeClassIsRegistered. The game's nodes, graphs,
-  examples and tests moved to Assets/Scripts/Game/GeometryNodes (assemblies Heliopause.GeometryNodes and .Editor,
-  namespace Heliopause.GeometryNodes), GUIDs kept; the package references nothing of the game. Node references split
-  (reference.md, reference-heliopause.md); typecheck, harness, reference and test script updated. 325 Geometry Nodes
-  tests pass, examples rebuild, 11 trajectory tests pass, no missing scripts in LargeSolarSystem. Awaiting Majeric's
-  look.
 
 52. *Multiplayer:* **Voice chat between the crew (UniVoice over FishNet)** [look] (Majeric, 2026-10-04): Majeric,
     2026-10-04: 'Let's add voice' (UniVoice 4.12, which they installed: UniMic for the microphone, Concentus for
@@ -748,6 +548,14 @@ top. Order is by priority (the user can move anything up). Done items move to th
     graphs, scene, shader, materials, builder code, tests). The new generic nodes and engine fixes stay; their tests
     moved to Assets/Scripts/GeometryNodes/Editor/GeometryBlenderPortTests.cs.
 
+- *Ship, crew and flight:* **Seats you can aim at: look at a station's seat and press F to sit** [look] (Majeric,
+  2026-10-05): Majeric (2026-10-05): 'For the stations, Make the seats selectable so that you can enter the station
+  that way. (it avoid the issue of having to get around the chairs, which can be irritating.)' Stations are entered by
+  walking into their trigger zones (ShipStation, an Interactable); aiming at the seat itself should offer it.
+  *2026-10-05:* Done: look at a seat's chair (pilot's or a station's) from up to 3.5 m, nothing solid between, and F
+  sits you there (Interactable.ChairLookedAt; ShipStation.SeatPoint). Tests: 'Sit at a station by looking at its
+  chair' (new) and 'Sit at and leave each station' pass. Awaiting Majeric's look.
+
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
 Majeric's direction for what the game becomes. Not yet broken into tasks; each needs a design pass with Majeric first.
@@ -756,96 +564,12 @@ Majeric's direction for what the game becomes. Not yet broken into tasks; each n
 
 The ship and its stations, the astronaut aboard, flying, navigation and the autopilot.
 
-- **Time warp on rails: the seated crew watch it (immense Gs); everyone else fades to "30 minutes later..."** [look]
-  [high priority] (Majeric, 2026-10-04): Majeric, 2026-10-04: 'The players have to be seated at their station. We put
-  the time warp on rails and then we can time step the physics. We can even create an "immense Gs" effect. They can't
-  get out of their chair until auto pilot shut off.' The design decided: (1) warp only while the navigation autopilot
-  is engaged and every player is seated at a station (pilot, telescope, navigation, engineering); seats lock until the
-  autopilot is off (G or Disengage) — Leave/F and keys 1-4 refused with a message. (2) On rails: Unity's physics
-  engine off while warping (Physics.simulationMode = Script), stepping only NBodySimulation and the ship's gravity and
-  thrust, many 0.01 s steps per frame, the same integrator so plans hold; seated crew and the cats ride fixed in the
-  ship's frame. (3) Drop to 1x before each burn's turn (lead + about 30 s) and fly the burn at normal speed; back up
-  after. (4) An 'immense Gs' effect while warping (Majeric's idea; a visual/sound treatment for the seated crew, e.g.
-  view strain, rattle, engine roar; no fake lights). (5) One TimeWarp owner of Time.timeScale/stepping, so pause, the
-  frontend and tests don't lose it; folded into CrewClock for multiplayer (host-driven). Before building: profile a
-  physics step (orbit, near Fair Weather, deep space) to set the factors. Risks noted 2026-10-04: streaming can't keep
-  up near surfaces (warp only well away from them), the predictor refreshes on real time (path lags while warping),
-  frame-based code (ship rotation smoothing in Update), multiplayer playback between snapshots. Tests: a warp round
-  Humble Abode ends where the same flight at 1x ends; crew stay seated and can't leave; burns flown at 1x. Majeric,
-  2026-10-04: 'If one of the players is not on the ship.' Warp is the whole shared world's clock, and on rails the
-  physics engine pauses for everyone, so a player outside would freeze or fall through the ground. Rule: warp only
-  when every player is seated aboard; otherwise the autopilot flies at 1x, and the HUD says who it waits for ('Warp
-  waits for <name> (on Humble Abode)'). Majeric, 2026-10-04, replacing the seated-crew warp: 'The cheesy solution is
-  that you fade out the screen during the warp and put up a sign that says "20 minutes later..." under the hood, you
-  prevent bad shit from happening while you push the physics model. Make sure they are back in the exact place they
-  were at start the sim again. It's cheap. The players will understand that it's a limitation.' Plan: (1) fade out for
-  everyone, a card with the real time skipped, only up to shortly before the next burn's turn (burns flown live); (2)
-  record each player's (and loose object's) pose in their own frame (ship, a body's turning frame, a habitat) and
-  freeze them; (3) step only the n-body and the coasting ship on rails, 0.01 s steps, the same integrator (20 min =
-  120,000 steps of ~12 bodies, a second or two); (4) restore every pose in its frame with the frame's velocity; (5)
-  fade in once streaming near each player has caught up. Gotchas: the game clock (NavPlan burn times, NavAutopilot,
-  CrewClock and the predictor read Time.fixedTimeAsDouble, which a manual skip doesn't advance: one game clock with
-  the skipped offset, or shift the plan by it); things that move by themselves (planet spin, elevator cars, Fair
-  Weather's spin and monorail, the belt) advanced by the same time or frozen; a player mid-elevator-ride may hold the
-  skip; multiplayer: the host runs it and sends the resulting state rather than every machine stepping and hoping to
-  match. Seats no longer need locking for it; the autopilot's control lockout stays. Majeric, 2026-10-04, correcting:
-  'I was only suggesting the 30 minutes later for the people outside the ship...' So both: the seated crew experience
-  the warp live (on rails, the immense-Gs effect, seats locked until the autopilot is off); anyone not seated (outside
-  the ship, or aboard but standing) fades out to a 'N minutes later...' card, is frozen in their own frame while the
-  world is pushed, and is put back in exactly the same place before fading in. A player outside no longer blocks the
-  warp. The gotchas above (game clock, self-moving things, the host sending the result) apply to both. Step 1 measured
-  2026-10-04 (editor play mode, ProfilerRecorder over ~6 s, seated at the pilot's seat): one 0.01 s physics step costs
-  about 1.1 ms in orbit round Humble Abode (PhysX 0.50 + scripts' FixedUpdate 0.56), 1.1 ms in deep space (0.55 +
-  0.58) and 0.75 ms parked on Fair Weather's pad (0.61 + 0.14); a frame's PlayerLoop is 17-20 ms (~50 fps) without
-  warp. So plain physics warp costs about 0.11 ms of frame per step per 1x at 100 steps/s: frame time ~ 17 ms / (1 -
-  0.11 k). 2x: ~22 ms (45 fps); 4x: ~30 ms (33 fps); about 8-9x it can't keep up at all (the spiral). Hence on rails
-  for anything above ~2-3x: stepping only the n-body (about a dozen bodies) and the ship is microseconds a step, so
-  100x+ is affordable. Scripts' FixedUpdate in space (0.56 ms a step) is worth a look: four times Fair Weather's.
-  Built 2026-10-04 (Majeric: 'implement the acceleration on rails solution. Don't even bother with the timescale
-  increase without the rails part'): TimeWarp (Assets/Scripts/Game/TimeWarp.cs) and GameClock (the physics clock plus
-  the time skipped on rails; the plan, autopilot, predictor and CrewPlan read it). While the autopilot waits for a
-  burn, seated, . and , step 10/50/100/500/1000x; on rails the physics engine is off and each physics step steps the
-  n-body and the coasting ship many times (same 0.01 s semi-implicit Euler; planets', habitats' spins and the belt's
-  clock moved on), within a 6 ms budget a step. It drops to 1x 40 s before the autopilot's turn and goes back up after
-  the burn (Majeric: 'drop the time warp back down to 1x right before a burn. do the burn and then increase it again
-  after ward'). Not in a multiplayer game yet, not within 1 km of a surface, in air or inside a habitat. Tests
-  (tools/trajectory-tests.sh): 1,200 s at 100x ends 0.03 m from the prediction; a burn after a warp flies onto the
-  plan (0.01 m); the warp drops for each of two burns and goes back up between them. Not yet: the immense-Gs effect,
-  the fade-out card for players not seated, multiplayer. Awaiting Majeric's look.
 - **Fly by hand and watch the path change, as in KSP** [high priority] (Majeric, 2026-10-03): Majeric, 2026-10-03:
   'When I play KSP, and I want to circularize my orbit, I fire the engines in a certain direction and I watch my
   predicted orbital path go from intersecting earth to circularizing.' Today the predicted path is only seen at the
   navigation station (seat 3), and the engines only fire from the pilot's seat (1), so one player can't do both.
   Options: show the predicted path (with Pe/Ap) to the pilot, as a small hologram on the flight console or in the HUD;
   or let the navigation station fire the engines along prograde/retrograde/normal/radial.
-- **Navigation hologram at the navigation (autopilot) station: plan orbits, the autopilot flies them** [look]
-  (2026-10-03): Majeric 2026-10-03: a holographic display of the charted bodies as spheres, concentric rings for the
-  solar plane, the ship's predicted flight path with its velocity (marked where it would hit a body), rotate, zoom,
-  select a body, apoapsis and periapsis markers; adjust the path to capture other bodies and the autopilot fires the
-  thrusters to achieve that orbit. Decided: it lives at the communications station, which becomes the navigation
-  (autopilot) station; the telescope station also takes the audio (communications). Distances on a compressed (log)
-  scale, bodies enlarged. The solar system is deterministic, so prediction can step the same n-body simulation
-  forward. Majeric 2026-10-03: the ship's rotation isn't Newtonian (no rotational velocity): the autopilot can point
-  the ship for a burn directly, no spin to null. 2026-10-03: building with agents (Majeric: 'build it. Throw as many
-  agents at it as it makes sense'): the shared interface Assets/Scripts/Game/Navigation/Trajectory.cs (Burn,
-  TrajectoryPoint, Trajectory, TrajectoryPredictor.Current/PlannedBurns/Predict); one agent on the predictor and its
-  tests, one on the hologram at the navigation station (steps 1-3); planning and the autopilot (steps 4-5) after the
-  predictor lands. 2026-10-03: all five steps built by agents and tested (trajectory tests 8/8, the plan network test,
-  physics: leave the seat in orbit, autopilot to the dock). Majeric's cases: Humble Abode to Constant Companion
-  planned and flown to a capture (12/23 m from the planned Pe/Ap); Humble Abode to Cyclops planned (a departure burn
-  passing 9 km up, then a capture). Real-mouse controls untested: awaiting Majeric's look. Next (not done): mid-course
-  corrections, the plan for late joiners, label decluttering.
-  - **nav-flight-director. Flight director: planned burns as waypoints the pilot flies by hand** (2026-10-03): Majeric
-    2026-10-03: 'I wonder if trying to do it partially manually would be fun... yeah, way points.' In the pilot's HUD,
-    for the next planned burn: a marker in the sky to point at, a countdown, and the push still needed shrinking as
-    they thrust (from NavPlan, the burn's direction and the delivered delta-v NavAutopilot already measures).
-    Overshoot or lateness shows on the hologram at once, so the navigator can plan a correction. The autopilot stays
-    for flying alone.
-  - **nav-next-steps. Navigation: mid-course corrections, the plan for late joiners, labels, predictor cost**
-    (2026-10-03): From the planning agent 2026-10-03: no mid-course correction burn before encounters yet; a late
-    joiner gets the plan only when it next changes; hologram labels (burns, Pe/Ap, ship) overlap; the predictor
-    refreshes while the astronaut is anywhere in the cabin (the hologram reads Current every 8 frames: ~7% of a worker
-    core) and allocates ~0.6 MB per refresh; a shared cache of the bodies' paths would roughly halve its cost.
 - **Felt gravity in the ship: float, stand and turn upright by gravity minus the ship's acceleration** (Majeric,
   2026-10-03): Majeric, 2026-10-03: 'I'm trying to reduce conditional behaviour so it feels natural.' Rotation still
   snaps now and then in the cabin in orbit; the likely cause is the location test (in the cabin, nothing but the ship
@@ -1313,6 +1037,11 @@ The editor tools, the test suites, the to-do window, tidying.
   Processing/OceanMaskRenderer.cs:36) calls FindObjectOfType<CustomPostProcessing>().onPostProcessingBegin with no
   null check, so in a scene or moment without CustomPostProcessing (seen during the network tests'
   Frontend/NetworkTest runs) it throws from Update each frame. Check for null and retry later.
+- **Test scripts report 'unsaved changes' when opening the game scene just takes longer than the eval's 5 s** [bug]
+  (2026-10-05): 2026-10-05: tools/physics-tests.sh opened LargeSolarSystem from the saved Geometry Nodes Workshop
+  scene, but OpenScene outlasted the eval and the script read the timeout as 'unsaved changes' and stopped; a second
+  run found the scene open and went on. Check isDirty in one eval and open the scene in a queued job
+  (EditorApplication.update) that the script waits on.
 
 ## Backlog: retired, won't do
 
@@ -1346,8 +1075,86 @@ The node graph system, the landscape test scene and the decoration it will drive
   weights for a SkinnedMeshRenderer). Majeric (2026-09-30): rigid parts per bone won't work; not pursuing this
   approach. Retired 2026-10-03: won't do. Retired by Majeric in the To-do window
 
+### Ship, crew and flight
+
+The ship and its stations, the astronaut aboard, flying, navigation and the autopilot.
+
+- **Move the fire extinguisher to the engineering station if fire becomes a mechanic** [low priority] (Majeric,
+  2026-10-05): Majeric (2026-10-05): if we ever make fires a mechanic, move the extinguisher from the cockpit's
+  starboard wall to the engineering station. It's built by FireExtinguisher in
+  Assets/Scripts/Game/GeometryNodes/Ship/ShipGraph.cs; ShipCockpitControlsExtinguisherAndSeamsAreWhereTheModelsAre
+  (GeometryShipTests.cs) pins it to the old model's box, so that test changes with it. Rebuild the prefab with Tools >
+  Ship > Build Geometry Nodes ship prefab.
+- **Shuttle: wing lift from forward speed in air** (Majeric, 2026-10-05): Majeric (2026-10-05): when the shuttle
+  flies, its forward speed through an atmosphere should give lift from its wings (and so drag); the jalopy has only
+  air drag (Ship.AirDragNow). Wings are in Assets/Scripts/Game/GeometryNodes/Ship/ShuttleGraph.cs. Tie it to the air
+  density the drag already uses; none in space.
+
 ## Done
 
+- 2026-10-05: **A new graph from Assets > Create has no Group Input or Output, and the node menu can't add them**
+  (Claude's suggestion, 2026-10-04): Found writing the Geometry Nodes guide (2026-10-04): GeometryGraph starts with no
+  nodes (only GraphBuilder adds the two group nodes), and NodeSearchProvider skips Group/Group Input and Group/Group
+  Output, so a graph made from the Create menu can never output anything ('The graph has no Group Output node'). The
+  guide tells readers to start from a copy of an example for now. Fix: add the two nodes when an empty graph is
+  created or opened (e.g. in the window's Load, or GeometryGraph.Reset). Fixed 2026-10-04: opening a graph in the
+  window adds a Group Input and Group Output if it lacks them (GeometryGraphView.EnsureGroupNodes, with Undo); test
+  NewGraphOpensWithItsGroupInputAndOutput passes. The guide's first step now starts from Assets > Create. Awaiting
+  Majeric's look. Done 2026-10-05: Verified by Majeric in the To-do window
+- 2026-10-05: **Curve/Curve Intersections: the points where curves cross** (Majeric, 2026-10-04): Majeric, 2026-10-04
+  (junctions and crossings 'feel like a landscape feature issue'): the one framework gap behind them is a node that
+  finds where two curves (or the curves of one geometry) cross in plan, outputting points with the two curves'
+  indices, their parameters and directions, so a graph can place crossings, junctions or markings there. Generic,
+  useful beyond ways. Tests: crossing lines, a curve crossing itself, parallel and touching curves. *2026-10-04:*
+  Built: Curve/Curve Intersections (Nodes/CurveEdit/CurveIntersectionsNode.cs): plan crossings of all splines against
+  each other, or Curves against Curves B; Self for a spline crossing itself; Tolerance for touching and merging.
+  Points carry curve_a/curve_b, factor_a/b, length_a/b, height_a/b, direction_a/b, rotation (between the two) and
+  normal; ports Curve A/B and Factor A/B as fields. Touching ends (junctions, end to end) give one point; parallel and
+  overlapping stretches none; a closed loop's start isn't a crossing. Tests in GeometryCurveIntersectionsTests.cs (5,
+  pass). Not added to an example graph. Awaiting Majeric's look. Done 2026-10-05: Verified by Majeric in the To-do
+  window
+- 2026-10-05: **Stable: the full suite green three runs in a row, examples rebuild cleanly, old graphs and caches
+  load, a format version** (Claude's suggestion, 2026-10-04): The release check for 1.0. Done 2026-10-04: the full
+  suite 321/321 three runs in a row (after fixing the stale telescope-seat test, and raising geonodes-tests.sh's wait
+  from 60 to 300 s: the suite takes about a minute and one run had timed out silently); then the format version:
+  GeometryGraph.Release = "1.0", FormatVersion = 1 with formatVersion on each asset and an Upgrade hook run on load (0
+  to 1 changes nothing; a newer format is warned about, not half-read); old caches already rebuild when their version
+  doesn't match (GroupResultCache). The examples rebuild cleanly (python tools/unity.py gn-examples: examples ok, the
+  Tram example made) and their tests pass. Awaiting Majeric's look. Done 2026-10-05: Verified by Majeric in the To-do
+  window
+- 2026-10-05: **A node reference generated from the code, and a getting-started guide** (Claude's suggestion,
+  2026-10-04): Every node with its inputs, outputs and a line on what it does, generated from NodeRegistry so it can't
+  go stale; a short guide to making a first graph. Done 2026-10-04: docs/geometry-nodes/reference.md (153 nodes,
+  grouped by menu group, ports, defaults, settings, descriptions from each class's /// comment or the side table
+  NodeReference.Descriptions.cs), generated by Assets/Scripts/GeometryNodes/Editor/NodeReference.cs from Tools >
+  Geometry Nodes > Write Node Reference or python tools/geonodes-reference.py (no editor; both give identical output).
+  Test NodeReferenceCoversEveryNodeType fails when a node is missing. Guide: docs/geometry-nodes/README.md, linked
+  from the skill and the root README. Awaiting Majeric's look. Done 2026-10-05: Verified by Majeric in the To-do
+  window
+- 2026-10-05: **Way's Opening Width defaults a little over the way's width** (Claude's suggestion, 2026-10-04): A
+  cutter exactly the way's width leaves railing slivers (bug-skywalk-stair-openings-are-exactly); default Width + 0.4.
+  *2026-10-04:* Built: Way's Opening Width 0 (the default) now cuts 0.4 m wider than the way; a width set by hand is
+  kept. Test RaisedWayStairOpeningsLeaveNoRailingSliver: a rolling skywalk with a flight at its end loses 0.1 m3 of
+  railing and no cap-rail sliver (one was left before); ALongRaisedWayOpensForItsStairsQuickly's side opening now 0.34
+  m3 (3.4 m). Awaiting Majeric's look. Done 2026-10-05: Verified by Majeric in the To-do window
+- 2026-10-05: **Layer Mask on Along Way, Plots Along Way and Worn Paving, as on Way** (Claude's suggestion,
+  2026-10-04): They still cast on every layer (gn-bugs, 2026-10-04). *2026-10-04:* Built: a Layer Mask input (default
+  -1, every layer) on Town/Along Way, Plots Along Way and Worn Paving, read by WayNode.GroundSampler as on Way. Tests
+  AlongWayKeepsToItsLayerMasksGround, PlotsAlongWayKeepToTheirLayerMasksGround, WornPavingKeepsToItsLayerMasksGround
+  (pass). Awaiting Majeric's look. Done 2026-10-05: Verified by Majeric in the To-do window
+- 2026-10-05: **Debug views inside node groups and For Each Region bodies** (Claude's suggestion, 2026-10-04): The
+  debug views (49) capture only the outermost graph's nodes. *2026-10-04:* Built: ticked nodes inside Node Groups and
+  For Each Region / Repeat bodies are captured once per use or run (GraphResult.NestedCaptures, drawn by the renderer
+  in the outer graph's space, labelled with the run); group nodes skip the caches while something inside is ticked;
+  renderers now rebuild when a graph inside theirs changes. Tests: GeometryDebugViewNestedTests. Awaiting Majeric's
+  look. Done 2026-10-05: Verified by Majeric in the To-do window
+- 2026-10-05: **Scene Time drives Live inputs (animation without game code; the tram on its track)** (Claude's
+  suggestion, 2026-10-04): See item 50. *2026-10-04:* Built: Input/Scene Time node (Seconds), a Live clock the
+  renderer sets each frame (play: SceneClock hook or Time.timeAsDouble; editor: Animate In Editor toggle) costing only
+  the flattened pose and transforms; works inside groups and bodies; Tram example (ExampleGraphs.Tram, in All) with
+  tests (GeometrySceneTimeTests: car on the track at speed x time, no evaluations per frame, graphs without it
+  unchanged). The game's shared clock isn't wired into SceneClock yet (see mp-shared-world-time). Awaiting Majeric's
+  look. Done 2026-10-05: Verified by Majeric in the To-do window
 - 2026-10-03: **Roles: Communications becomes Navigation; the telescope station takes the audio** (2026-10-03): Part
   of nav-hologram (Majeric, 2026-10-03). 2026-10-03: ShipStation.Kind.Communications is now Navigation (same value,
   scenes keep their stations), the lobby role is Navigation; the ship's geometry keeps the name Comms. Awaiting
@@ -2618,6 +2425,109 @@ The node graph system, the landscape test scene and the decoration it will drive
 
 The node graph system, the landscape test scene and the decoration it will drive (Fair Weather, Humble Abode).
 
+- 2026-10-05: **Geometry Nodes: explicit node registration and the package/game split** (Majeric, 2026-10-04): Majeric
+  (2026-10-04): put the Geometry Nodes framework in its own assembly, the game-specific nodes apart from the generic
+  ones, to make it a package later; nodes registered explicitly (a static module per assembly) rather than by
+  reflection. Buildings and town are the game's; the plants stay with the package as example models. *2026-10-04:*
+  Done: nodes register through one module per assembly (CoreNodes in the package, HeliopauseNodes in the game:
+  m.Add(() => new CubeNode())), no reflection; test EveryNodeClassIsRegistered. The game's nodes, graphs, examples and
+  tests moved to Assets/Scripts/Game/GeometryNodes (assemblies Heliopause.GeometryNodes and .Editor, namespace
+  Heliopause.GeometryNodes), GUIDs kept; the package references nothing of the game. Node references split
+  (reference.md, reference-heliopause.md); typecheck, harness, reference and test script updated. 325 Geometry Nodes
+  tests pass, examples rebuild, 11 trajectory tests pass, no missing scripts in LargeSolarSystem. Awaiting Majeric's
+  look. Done 2026-10-05: Verified by Majeric in the To-do window
+- 2026-10-05: **Geometry Nodes: a Scene Time input that drives Live inputs (animation without game code)** (Majeric,
+  2026-10-04): Majeric, 2026-10-04, after asking whether Geometry Nodes cover animation as Blender's do (Scene Time,
+  keyframed inputs, simulation zones): 'Sure. I can see the example case of the tram following the path of the track.'
+  Today a graph animates only through Live inputs set by game code (the bake splits what a Live input moves into
+  pieces, and changing it only sets transforms). Add a Scene Time input (seconds, on the game clock so multiplayer
+  agrees: see mp-shared-world-time) that the renderer feeds to Live inputs each frame, so a graph can move its own
+  pieces: the first case is a tram car riding its track (Sample Curve at a distance = speed x time along the tram way,
+  the car as a Live piece), then turbines turning, lamps swinging. Keep per-frame cost to transforms (no rebuilds).
+  Unit tests: the car's position at given times lies on the track at the expected distance; no re-evaluation per
+  frame. *2026-10-04:* Built as gn-1-0-scene-time-drives: Input/Scene Time drives the tram example's car round its
+  track with no game code. Awaiting Majeric's look. Done 2026-10-05: Verified by Majeric in the To-do window
+- 2026-10-05: **Geometry Nodes: debug visualisations per node (toggle, off by default)** (Majeric, 2026-10-04):
+  Majeric, 2026-10-04: 'an ability on nodes to provide debug visualizations where appropriate. Like if the node
+  abstractly defines a region that said region is visually highlighted. Anywhere we can turn a non-visual to a visual.
+  It's on a per node basis and it toggable, off by default. A minimalist checkbox in the corner of the node or a
+  context menu checkmark.' Built 2026-10-04: a small tick in each node's title corner (and right-click > Debug view),
+  off by default, saved with the graph. Ticked nodes are drawn in the Scene view for every renderer showing the graph:
+  regions outlined, tinted and numbered; points with normal and facing; curves with arrows and point numbers;
+  instances; bounds; fields coloured with values; Foundation's Base Height/Low levels; Footprint Exclusion's zones and
+  points taken out; raycast/proximity rays. Only the outermost graph's nodes for now (not inside group bodies), and
+  not for renderers showing a saved bake or with Live inputs. 10 unit tests pass. Awaiting Majeric's look. Done
+  2026-10-05: Verified by Majeric in the To-do window
+- 2026-10-05: **Landscape: soft biome borders** (2026-10-01): The landscape test scene's ground changes biome at hard
+  Voronoi edges (one splat layer per cell, no blend), and plants stop at the same line. Blend the splat over ~10 m and
+  let Biome Cells thin points near a border so neighbouring biomes interleave. *2026-10-04:* Built: the terrain tiles'
+  splat now blends over about 10 m (LandscapeMap.SplatWeights: each texel the share of each biome in a 10 m square
+  round it, read past the tile's edge so seams agree; LandscapeBuilder.FillTile uses it). The plants already mingled
+  across borders (Biome Cells reads each point's biome up to 9 m away, LandscapeMap.AtScattered) and the ground's
+  colours already soften over about 15 m; both now have tests. Tests: GeometryLandBorderTests.cs (splat ramp sampled
+  across a border: 1 to 0 over ~10 m, half and half at the line, seams agree; plants: both biomes in every 3 m band
+  within 6 m of the border, the share falling across, density even). The landscape scene needs a rebuild to show the
+  new splat. Awaiting Majeric's look. Done 2026-10-05: Verified by Majeric in the To-do window
+- 2026-10-05: **Geometry Nodes: tag the faces each node group makes, and split them into named parts** (Majeric,
+  2026-09-30): Majeric's wish: identify the mesh made by a particular compound node. Each Node Group stamps a face
+  attribute 'part' with its label; the renderer builds one child GameObject per part, named after it, so a part such
+  as the iris blades or a ladder section can be selected, inspected and animated with transforms instead of
+  re-evaluating the graph every frame. *2026-10-04:* Built: every Node Group stamps the faces it hands out (face
+  attribute 'part', names in Geometry.PartNames) with its path: its label, else its graph's name; nested groups give
+  'Outer/Inner' and the innermost keeps its faces. GeometryOutput.Parts holds them (Meshes keeps only faces no group
+  made) and Build makes GN <graph> > Outer > Inner > a mesh per material (not static, so a part can be moved). Kept
+  through Join, Realize, the group cache's bytes and baking (frozen part and moving pieces). Named objects win over
+  parts; copies built as objects aren't split. The ship's graph now gives 47 parts (Roof/Comms Dish, Tail/Iris,
+  Tail/Ladder/Ladder sections...); its saved prefab changes only when it's re-baked. Tests: GeometryPartTests.cs (5,
+  pass). Awaiting Majeric's look. Done 2026-10-05: Verified by Majeric in the To-do window
+- 2026-10-05: **Geometry Nodes: performance** (Majeric, 2026-09-30): Category. Not nodes; Majeric chose nodes only for
+  the first run (2026-09-30). Bake to prefab is item 36b. Priority pass 2026-10-04: every task under this heading is
+  done (in the Done section); set to look so Majeric can close the heading. Awaiting Majeric's look. Done 2026-10-05:
+  Verified by Majeric in the To-do window
+- 2026-10-05: **Geometry Nodes: mesh operations** (Majeric, 2026-09-30): Category. Cutting and softening meshes.
+  Priority pass 2026-10-04: every task under this heading is done (in the Done section); set to look so Majeric can
+  close the heading. Awaiting Majeric's look. Done 2026-10-05: Verified by Majeric in the To-do window
+- 2026-10-05: **Geometry Nodes: zones, collections and lights** (Majeric, 2026-09-30): Category. Loops, picking from
+  sets of models, and real lamps. Priority pass 2026-10-04: every task under this heading is done (in the Done
+  section); set to look so Majeric can close the heading. Awaiting Majeric's look. Done 2026-10-05: Verified by
+  Majeric in the To-do window
+- 2026-10-05: **Geometry Nodes: town building (Fair Weather and Humble Abode)** (Majeric, 2026-09-30): Category.
+  Majeric (2026-09-30): 'continue to build up the city geometry nodes to align with the city building that we're doing
+  in Fairweather and Humble Abode.' Nodes that reproduce the town grammar (Game/FairWeather/TownGrammar*.cs), the
+  networks, parcels and props, and Humble Abode's settlements, abandonment and ruins. Survey of the generators: storey
+  3.5 m, slab 0.5 m, glass inset 0.2 m, rails 1.05-1.1 m; path widths 2.5-6 m; lamps 0.8 m off the edge every 22-70 m.
+  Priority pass 2026-10-04: every task under this heading is done (in the Done section); set to look so Majeric can
+  close the heading. Awaiting Majeric's look. Done 2026-10-05: Verified by Majeric in the To-do window
+- 2026-10-05: **Geometry Nodes: curve editing** (Majeric, 2026-09-30): Category. Curve nodes for paths and transit
+  lines. Priority pass 2026-10-04: every task under this heading is done (in the Done section); set to look so Majeric
+  can close the heading. Awaiting Majeric's look. Done 2026-10-05: Verified by Majeric in the To-do window
+- 2026-10-05: **Geometry Nodes: regions** (Majeric, 2026-09-30): Category. Majeric (2026-09-30): 'nodes that define
+  regions that contain other procedural generation? Like Voronoi? Like a grid? Like footprint exclusion?' Regions are
+  mesh faces with an int face attribute 'region'; For Each Region runs a group once per region. Priority pass
+  2026-10-04: every task under this heading is done (in the Done section); set to look so Majeric can close the
+  heading. Awaiting Majeric's look. Done 2026-10-05: Verified by Majeric in the To-do window
+- 2026-10-05: **Geometry Nodes: a Blender-style node graph system for procedural meshes** (Majeric, 2026-09-30):
+  Majeric (2026-09-30): 'creating the equivalent of Blender Geometry Nodes in Unity'. Built: GeometryGraph asset
+  (Assets/Scripts/GeometryNodes/), ~60 node types (primitives, curves, extrude/inset/subdivide, scatter random and
+  Poisson, instances, fields: position/normal/index/random/noise/math/compare/switch/attributes, node groups), a
+  GraphView editor window (double-click a graph), a GeometryGraphRenderer component with parameter sliders and live
+  rebuild, a runtime API (graph.Build(parameters).Build(parent, materials)) that works in builds, GraphBuilder for
+  graphs from code, EditMode tests (tools/geonodes-tests.sh), four examples under Assets/GeometryNodes/Examples with a
+  scene (ruined wall, fence, rocks, terraced tower). Skill: .claude/skills/geometry-nodes. Next: copy/paste and node
+  groups from a selection in the window; edge domain and bevel; a Boolean node; instance rendering with GPU instancing
+  for big scatters; hook a graph into Humble Abode's landmarks or ruins as the first real use; Blender import of
+  simple graphs. *2026-09-30:* Verified in the editor: 76 node types registered, 16 EditMode tests pass
+  (tools/geonodes-tests.sh), examples created (Assets/GeometryNodes/Examples, scene GeometryNodesExamples.unity) and
+  rendered. Timing: ruined wall 7.6k verts 13 ms, rocks 15.6k verts 17 ms, tower 9 ms, a 61k-vertex noisy sphere 172
+  ms evaluate / 199 ms with mesh building. Awaiting Majeric's look at the examples and the graph window (double-click
+  an example asset). 2026-09-30: Make Group done: select nodes, right-click > Make Group... (or Ctrl+G), name it; the
+  nodes move into a group graph kept inside the parent asset (menu: Custom), boundary links become its inputs/outputs;
+  right-click a group node > Share with Project moves it to Assets/GeometryNodes/Groups (menu: Shared) or Open Group.
+  Tests in GeometryGroupingTests.cs. Demo: Assets/GeometryNodes/Examples/Fence Grouped.asset with the shared 'Fence
+  Post' group. Awaiting Majeric's look. Priority pass 2026-10-04: every task under this heading is done (in the Done
+  section); set to look so Majeric can close the heading. Awaiting Majeric's look. *2026-10-04:* Built and in use (the
+  examples, the landscape scene, the ship graph); was still marked todo. Done 2026-10-05: Verified by Majeric in the
+  To-do window
 - 2026-10-04: [awaiting your look] **ABakeKeepsThePlacesNamesSourcesAndInstancedHolders fails now and then in the full
   suite** (2026-10-02): 2026-10-02: in a full Geometry Nodes run it failed with Barn 2's baked mesh missing
   (MeshFilter.sharedMesh null after the prefab bake); run alone, and right after the test before it, it passes.
@@ -3148,6 +3058,109 @@ The node graph system, the landscape test scene and the decoration it will drive
 
 The ship and its stations, the astronaut aboard, flying, navigation and the autopilot.
 
+- 2026-10-05: **Navigation hologram at the navigation (autopilot) station: plan orbits, the autopilot flies them**
+  (2026-10-03): Majeric 2026-10-03: a holographic display of the charted bodies as spheres, concentric rings for the
+  solar plane, the ship's predicted flight path with its velocity (marked where it would hit a body), rotate, zoom,
+  select a body, apoapsis and periapsis markers; adjust the path to capture other bodies and the autopilot fires the
+  thrusters to achieve that orbit. Decided: it lives at the communications station, which becomes the navigation
+  (autopilot) station; the telescope station also takes the audio (communications). Distances on a compressed (log)
+  scale, bodies enlarged. The solar system is deterministic, so prediction can step the same n-body simulation
+  forward. Majeric 2026-10-03: the ship's rotation isn't Newtonian (no rotational velocity): the autopilot can point
+  the ship for a burn directly, no spin to null. 2026-10-03: building with agents (Majeric: 'build it. Throw as many
+  agents at it as it makes sense'): the shared interface Assets/Scripts/Game/Navigation/Trajectory.cs (Burn,
+  TrajectoryPoint, Trajectory, TrajectoryPredictor.Current/PlannedBurns/Predict); one agent on the predictor and its
+  tests, one on the hologram at the navigation station (steps 1-3); planning and the autopilot (steps 4-5) after the
+  predictor lands. 2026-10-03: all five steps built by agents and tested (trajectory tests 8/8, the plan network test,
+  physics: leave the seat in orbit, autopilot to the dock). Majeric's cases: Humble Abode to Constant Companion
+  planned and flown to a capture (12/23 m from the planned Pe/Ap); Humble Abode to Cyclops planned (a departure burn
+  passing 9 km up, then a capture). Real-mouse controls untested: awaiting Majeric's look. Next (not done): mid-course
+  corrections, the plan for late joiners, label decluttering. Done 2026-10-05: Verified by Majeric in the To-do window
+  - **nav-flight-director. Flight director: planned burns as waypoints the pilot flies by hand** (2026-10-03): Majeric
+    2026-10-03: 'I wonder if trying to do it partially manually would be fun... yeah, way points.' In the pilot's HUD,
+    for the next planned burn: a marker in the sky to point at, a countdown, and the push still needed shrinking as
+    they thrust (from NavPlan, the burn's direction and the delivered delta-v NavAutopilot already measures).
+    Overshoot or lateness shows on the hologram at once, so the navigator can plan a correction. The autopilot stays
+    for flying alone.
+  - **nav-next-steps. Navigation: mid-course corrections, the plan for late joiners, labels, predictor cost**
+    (2026-10-03): From the planning agent 2026-10-03: no mid-course correction burn before encounters yet; a late
+    joiner gets the plan only when it next changes; hologram labels (burns, Pe/Ap, ship) overlap; the predictor
+    refreshes while the astronaut is anywhere in the cabin (the hologram reads Current every 8 frames: ~7% of a worker
+    core) and allocates ~0.6 MB per refresh; a shared cache of the bodies' paths would roughly halve its cost.
+  - **nav-flip-and-burn. Expanse-style flip-and-burn travel, planned in the navigation hologram** (Majeric,
+    2026-10-05): Majeric (2026-10-05): a science-fiction nerd who cares about accuracy and loves The Expanse; the KSP
+    mechanics felt like they didn't fit. Travel by brachistochrone: burn the whole way, flip at the halfway point,
+    burn to slow down. The navigator picks a destination and a g-level in the hologram, the autopilot flies it, and
+    the crew are held in their seats (higher g is faster but harder on them: the 'immense Gs' idea). Physics stays the
+    n-body and predictor, no cheating. Humble Abode to Fair Weather (~320 km) is about 6 min at 1 g, 3.5 min at 3 g,
+    with the warp on rails. The existing planner stays for the close work: circularising, matching orbits, docking
+    plans and landings. Majeric: 'I don't have to throw away the interface entirely, I can use it to plan autopilots.'
+- 2026-10-05: **Time warp on rails: the seated crew watch it (immense Gs); everyone else fades to "30 minutes
+  later..."** (Majeric, 2026-10-04): Majeric, 2026-10-04: 'The players have to be seated at their station. We put the
+  time warp on rails and then we can time step the physics. We can even create an "immense Gs" effect. They can't get
+  out of their chair until auto pilot shut off.' The design decided: (1) warp only while the navigation autopilot is
+  engaged and every player is seated at a station (pilot, telescope, navigation, engineering); seats lock until the
+  autopilot is off (G or Disengage) — Leave/F and keys 1-4 refused with a message. (2) On rails: Unity's physics
+  engine off while warping (Physics.simulationMode = Script), stepping only NBodySimulation and the ship's gravity and
+  thrust, many 0.01 s steps per frame, the same integrator so plans hold; seated crew and the cats ride fixed in the
+  ship's frame. (3) Drop to 1x before each burn's turn (lead + about 30 s) and fly the burn at normal speed; back up
+  after. (4) An 'immense Gs' effect while warping (Majeric's idea; a visual/sound treatment for the seated crew, e.g.
+  view strain, rattle, engine roar; no fake lights). (5) One TimeWarp owner of Time.timeScale/stepping, so pause, the
+  frontend and tests don't lose it; folded into CrewClock for multiplayer (host-driven). Before building: profile a
+  physics step (orbit, near Fair Weather, deep space) to set the factors. Risks noted 2026-10-04: streaming can't keep
+  up near surfaces (warp only well away from them), the predictor refreshes on real time (path lags while warping),
+  frame-based code (ship rotation smoothing in Update), multiplayer playback between snapshots. Tests: a warp round
+  Humble Abode ends where the same flight at 1x ends; crew stay seated and can't leave; burns flown at 1x. Majeric,
+  2026-10-04: 'If one of the players is not on the ship.' Warp is the whole shared world's clock, and on rails the
+  physics engine pauses for everyone, so a player outside would freeze or fall through the ground. Rule: warp only
+  when every player is seated aboard; otherwise the autopilot flies at 1x, and the HUD says who it waits for ('Warp
+  waits for <name> (on Humble Abode)'). Majeric, 2026-10-04, replacing the seated-crew warp: 'The cheesy solution is
+  that you fade out the screen during the warp and put up a sign that says "20 minutes later..." under the hood, you
+  prevent bad shit from happening while you push the physics model. Make sure they are back in the exact place they
+  were at start the sim again. It's cheap. The players will understand that it's a limitation.' Plan: (1) fade out for
+  everyone, a card with the real time skipped, only up to shortly before the next burn's turn (burns flown live); (2)
+  record each player's (and loose object's) pose in their own frame (ship, a body's turning frame, a habitat) and
+  freeze them; (3) step only the n-body and the coasting ship on rails, 0.01 s steps, the same integrator (20 min =
+  120,000 steps of ~12 bodies, a second or two); (4) restore every pose in its frame with the frame's velocity; (5)
+  fade in once streaming near each player has caught up. Gotchas: the game clock (NavPlan burn times, NavAutopilot,
+  CrewClock and the predictor read Time.fixedTimeAsDouble, which a manual skip doesn't advance: one game clock with
+  the skipped offset, or shift the plan by it); things that move by themselves (planet spin, elevator cars, Fair
+  Weather's spin and monorail, the belt) advanced by the same time or frozen; a player mid-elevator-ride may hold the
+  skip; multiplayer: the host runs it and sends the resulting state rather than every machine stepping and hoping to
+  match. Seats no longer need locking for it; the autopilot's control lockout stays. Majeric, 2026-10-04, correcting:
+  'I was only suggesting the 30 minutes later for the people outside the ship...' So both: the seated crew experience
+  the warp live (on rails, the immense-Gs effect, seats locked until the autopilot is off); anyone not seated (outside
+  the ship, or aboard but standing) fades out to a 'N minutes later...' card, is frozen in their own frame while the
+  world is pushed, and is put back in exactly the same place before fading in. A player outside no longer blocks the
+  warp. The gotchas above (game clock, self-moving things, the host sending the result) apply to both. Step 1 measured
+  2026-10-04 (editor play mode, ProfilerRecorder over ~6 s, seated at the pilot's seat): one 0.01 s physics step costs
+  about 1.1 ms in orbit round Humble Abode (PhysX 0.50 + scripts' FixedUpdate 0.56), 1.1 ms in deep space (0.55 +
+  0.58) and 0.75 ms parked on Fair Weather's pad (0.61 + 0.14); a frame's PlayerLoop is 17-20 ms (~50 fps) without
+  warp. So plain physics warp costs about 0.11 ms of frame per step per 1x at 100 steps/s: frame time ~ 17 ms / (1 -
+  0.11 k). 2x: ~22 ms (45 fps); 4x: ~30 ms (33 fps); about 8-9x it can't keep up at all (the spiral). Hence on rails
+  for anything above ~2-3x: stepping only the n-body (about a dozen bodies) and the ship is microseconds a step, so
+  100x+ is affordable. Scripts' FixedUpdate in space (0.56 ms a step) is worth a look: four times Fair Weather's.
+  Built 2026-10-04 (Majeric: 'implement the acceleration on rails solution. Don't even bother with the timescale
+  increase without the rails part'): TimeWarp (Assets/Scripts/Game/TimeWarp.cs) and GameClock (the physics clock plus
+  the time skipped on rails; the plan, autopilot, predictor and CrewPlan read it). While the autopilot waits for a
+  burn, seated, . and , step 10/50/100/500/1000x; on rails the physics engine is off and each physics step steps the
+  n-body and the coasting ship many times (same 0.01 s semi-implicit Euler; planets', habitats' spins and the belt's
+  clock moved on), within a 6 ms budget a step. It drops to 1x 40 s before the autopilot's turn and goes back up after
+  the burn (Majeric: 'drop the time warp back down to 1x right before a burn. do the burn and then increase it again
+  after ward'). Not in a multiplayer game yet, not within 1 km of a surface, in air or inside a habitat. Tests
+  (tools/trajectory-tests.sh): 1,200 s at 100x ends 0.03 m from the prediction; a burn after a warp flies onto the
+  plan (0.01 m); the warp drops for each of two burns and goes back up between them. Not yet: the immense-Gs effect,
+  the fade-out card for players not seated, multiplayer. Awaiting Majeric's look. Done 2026-10-05: Verified by Majeric
+  in the To-do window
+- 2026-10-05: **Autopilot countdowns at every station** (Majeric, 2026-10-04): Majeric, 2026-10-04: 'The HUD of each
+  station should have the associate countdowns of the autopilot.' Built: along the top at the pilot's, telescope,
+  navigation and engineering stations: 'Autopilot: turns in m:ss, burns in m:ss for N s (dv m/s), then K more'
+  (turning: 'burn in', firing: m/s to go), and the time warp's line (x100, when it goes off for the burn, , slower .
+  faster). Awaiting Majeric's look. Done 2026-10-05: Verified by Majeric in the To-do window
+- 2026-10-05: **Navigation autopilot locks the pilot's controls; G hands them back; old G autopilot removed**
+  (Majeric, 2026-10-03): Majeric, 2026-10-03. While the plan is engaged the pilot's thrust and steering are locked (a
+  hint says G to take the controls); G disengages and keeps the plan. The old target autopilot (Autopilot.cs), its HUD
+  line, save hook, scene components and its dock-hold physics test are gone. Trajectory tests 8/8 pass. Awaiting
+  Majeric's look. Done 2026-10-05: Verified by Majeric in the To-do window
 - 2026-10-04: [awaiting your look] **ShipSeatsSitWhereTheModelsAre fails: the telescope seat pan is 0.16 m from the
   model's seat point** (Claude's suggestion, 2026-10-04): 2026-10-04 (gn-part-tags agent):
   GeometryShipTests.ShipSeatsSitWhereTheModelsAre fails: 'Telescope: no seat pan top near (0.99, 4.33, 3.40) (nearest
@@ -3202,6 +3215,11 @@ The ship and its stations, the astronaut aboard, flying, navigation and the auto
 
 Playing together: the crew, the shared ship, the shared world.
 
+- 2026-10-05: **Run the crewmate flashlight network test** (2026-10-03): 2026-10-03: 'Crewmate: a bot's flashlight
+  shines where it looks, and not from a seat' was added to NetworkTests.cs but its run was stopped; run bash
+  tools/network-tests.sh Crewmate and fix if it fails. Run 2026-10-04: PASS 'Crewmate: a bot's flashlight shines where
+  it looks, and not from a seat' (light on, aimed 30 deg down). Awaiting Majeric's look. Done 2026-10-05: Verified by
+  Majeric in the To-do window
 - 2026-10-04: [awaiting your look] **Network tests: a run straight after switching Player 2 off stopped at a required
   test** (2026-10-03): 2026-10-03: tools/network-tests.sh 'board', run with Player 2 on (the script switched it off
   for the run), stopped at a required test ('the session can't go on without it'); the same run again passed. The
@@ -3326,6 +3344,12 @@ The frontend, the HUD, music and sound.
 
 The editor tools, the test suites, the to-do window, tidying.
 
+- 2026-10-05: **To-do window: add a note to the selected item** (Majeric, 2026-10-03): Majeric 2026-10-03: 'also the
+  ability to add to an existing TODO would be helpful.' In the detail pane of Tools > To-do, a notes box and an Add
+  note button under the item's notes, running tools/todo.py note <id> as Majeric's (then render and reload), as the
+  New form runs add. Built 2026-10-04: an 'Add a note' box under the selected item's history in the To-do window; 'Add
+  note' runs tools/todo.py note <id> 'Majeric: ...' and re-reads the list. Compiled; not tried in the window. Awaiting
+  Majeric's look. Done 2026-10-05: Verified by Majeric in the To-do window
 - 2026-10-04: [awaiting your look] **geonodes-tests.sh carries on when the editor doesn't answer the play check**
   (Claude's suggestion, 2026-10-04): Found writing the journal (2026-10-04): tools/geonodes-tests.sh checks with
   'python tools/unity.py playing | grep -q True', so no answer (None) counts as not playing. Use the exit code instead
