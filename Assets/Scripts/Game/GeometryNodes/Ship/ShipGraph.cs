@@ -879,19 +879,59 @@ namespace Heliopause.GeometryNodes
 			return Join(b, parts.ToArray()).Label("Pilot controls");
 		}
 
-		/// The fire extinguisher on the cockpit's starboard wall (the model's, measured): a red bottle on a black
-		/// base, its red valve head and lever, and a black hose down to the nozzle
+		/// The fire extinguisher on the cockpit's starboard wall, in the model's box (measured): a red bottle on a black
+		/// foot, its shoulder stepped in to a chrome neck and valve with a gauge facing the cabin, the safety pin, the
+		/// carrying handle and the squeeze lever hinged together at the stem and opening aft, a wall strap and a cream label, and a black hose
+		/// bending over the shoulder and down the front to a horn clipped low on the bottle
 		public static readonly Color ExtinguisherRed = new(0.57f, 0f, 0f);
+
+		public static readonly Color ExtinguisherLabel = new(0.86f, 0.82f, 0.7f);
+		public static readonly Color Chrome = Grey(0.68f);
+		public static readonly Color SafetyPin = new(0.9f, 0.72f, 0.1f);
 
 		private static GraphBuilder.NodeRef FireExtinguisher(GraphBuilder b)
 		{
-			GraphBuilder.NodeRef hose = b.Node("Group/Node Group").Set("Graph", Strut()).Set("Start", new Vector3(2.96f, 5.86f, 6.72f)).Set("End", new Vector3(2.85f, 5.13f, 7.02f)).Set("Thickness", 0.03f).Set("Sides", 6).Set("Color", Black).Label("Hose");
-			return Join(b, Cyl(b, "Mesh/Cylinder", 16, 0.25f, 0.86f, new Vector3(2.913f, 5.43f, 6.774f), Vector3.zero, ExtinguisherRed).Label("Bottle"), Cyl(b, "Mesh/Cylinder", 16, 0.255f, 0.1f, new Vector3(2.913f, 4.95f, 6.774f), Vector3.zero, Black).Label("Base"), Box(b, new Vector3(0.15f, 0.16f, 0.128f), new Vector3(3.022f, 5.912f, 6.686f), ExtinguisherRed).Label("Valve head"), Box(b, new Vector3(0.114f, 0.089f, 0.276f), new Vector3(3.042f, 5.941f, 6.543f), ExtinguisherRed).Label("Lever"), Box(b, new Vector3(0.096f, 0.129f, 0.269f), new Vector3(3.028f, 5.873f, 6.547f), ExtinguisherRed), hose, Cyl(b, "Mesh/Cylinder", 8, 0.066f, 0.13f, new Vector3(2.845f, 5.097f, 7.028f), Vector3.zero, Black).Label("Nozzle")).Label("Fire extinguisher");
+			const float x = 2.913f, z = 6.774f;
+			GraphBuilder.NodeRef bottle = Join(b,
+				Cyl(b, "Mesh/Cylinder", 16, 0.255f, 0.1f, new Vector3(x, 4.95f, z), Vector3.zero, Black).Label("Foot"),
+				Cyl(b, "Mesh/Cylinder", 16, 0.25f, 0.66f, new Vector3(x, 5.33f, z), Vector3.zero, ExtinguisherRed).Label("Body"),
+				Cyl(b, "Mesh/Cone", 16, 0.25f, 0.08f, new Vector3(x, 5.70f, z), Vector3.zero, ExtinguisherRed, 0.18f).Label("Shoulder"),
+				Cyl(b, "Mesh/Cone", 16, 0.18f, 0.06f, new Vector3(x, 5.77f, z), Vector3.zero, ExtinguisherRed, 0.07f).Label("Dome"),
+				Cyl(b, "Mesh/Cylinder", 16, 0.252f, 0.24f, new Vector3(x, 5.25f, z), Vector3.zero, ExtinguisherLabel).Label("Label"),
+				Cyl(b, "Mesh/Cylinder", 16, 0.258f, 0.04f, new Vector3(x, 5.52f, z), Vector3.zero, Dark).Label("Wall strap")).Label("Bottle");
+			GraphBuilder.NodeRef valve = Join(b,
+				Cyl(b, "Mesh/Cylinder", 8, 0.05f, 0.06f, new Vector3(x, 5.83f, z), Vector3.zero, Chrome).Label("Neck"),
+				Box(b, new Vector3(0.1f, 0.08f, 0.13f), new Vector3(x, 5.9f, z), Chrome).Label("Valve body"),
+				Cyl(b, "Mesh/Cylinder", 12, 0.035f, 0.02f, new Vector3(x - 0.06f, 5.9f, z + 0.01f), new Vector3(0, 0, 90), Black).Label("Gauge rim"),
+				Cyl(b, "Mesh/Cylinder", 12, 0.027f, 0.022f, new Vector3(x - 0.062f, 5.9f, z + 0.01f), new Vector3(0, 0, 90), White).Label("Gauge face"),
+				Cyl(b, "Mesh/Cylinder", 8, 0.022f, 0.008f, new Vector3(x + 0.06f, 5.92f, z - 0.04f), new Vector3(0, 0, 90), SafetyPin).Label("Safety pin"),
+				Handle(-6).Label("Carrying handle"),
+				Handle(14).Label("Squeeze lever")).Label("Valve");
+			// Out of the valve's front, over the shoulder and down the bottle's front to the horn
+			string path = $"{x},5.9,{z + 0.065f}; {x - 0.01f},5.89,{z + 0.17f}; {x - 0.03f},5.82,{z + 0.265f}; {x - 0.05f},5.68,{z + 0.29f}; {x - 0.06f},5.32,{z + 0.29f}";
+			GraphBuilder.NodeRef hoseLine = b.Node("Curve/Curve From Points").Set("Points", path);
+			GraphBuilder.NodeRef hoseProfile = b.Node("Curve/Curve Circle").Setting("Plane", "XY").Set("Resolution", 6).Set("Radius", 0.022f);
+			GraphBuilder.NodeRef hose = Paint(b, b.Node("Curve/Curve to Mesh").Set("Fill Caps", true).From(hoseLine, "Curve", "Curve").From(hoseProfile, "Curve", "Profile Curve"), "Mesh", Black).Label("Hose");
+			GraphBuilder.NodeRef horn = Cyl(b, "Mesh/Cone", 8, 0.028f, 0.16f, new Vector3(x - 0.06f, 5.24f, z + 0.29f), new Vector3(180, 0, 0), Black, 0.055f).Label("Horn");
+			GraphBuilder.NodeRef clip = Box(b, new Vector3(0.07f, 0.03f, 0.05f), new Vector3(x - 0.06f, 5.2f, z + 0.255f), Dark).Label("Horn clip");
+			return Join(b, bottle, valve, hose, horn, clip).Label("Fire extinguisher");
+
+			// A grey bar hinged in the back of the valve and reaching aft, its far end raised by degrees: the handle and
+			// the lever meet at the stem and open apart, as a real pair does
+			GraphBuilder.NodeRef Handle(float degrees)
+			{
+				const float length = 0.33f;
+				Vector3 hinge = new Vector3(x, 5.91f, z - 0.05f);
+				float a = degrees * Mathf.Deg2Rad;
+				Vector3 centre = hinge + new Vector3(0, Mathf.Sin(a), -Mathf.Cos(a)) * (length / 2);
+				GraphBuilder.NodeRef cube = b.Node("Mesh/Cube").Set("Size", new Vector3(0.06f, 0.025f, length));
+				return Paint(b, b.Node("Geometry/Transform").Set("Translation", centre).Set("Rotation", new Vector3(degrees, 0, 0)).From(cube, "Mesh", "Geometry"), "Geometry", Chrome);
+			}
 		}
 
 		/// Blade 0 about the door's centre, in its plane, 2 cm thick with the black stripe on its aft face: built once,
 		/// then placed twelve times by the Repeat
-		private static GraphBuilder.NodeRef BladeShape(GraphBuilder b)
+		internal static GraphBuilder.NodeRef BladeShape(GraphBuilder b)
 		{
 			GraphBuilder.NodeRef Plate(string outline, float thickness, float behind, Color colour)
 			{
