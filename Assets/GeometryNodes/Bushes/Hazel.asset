@@ -1,0 +1,1081 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Hazel
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 1002.4545}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 4690, y: 100}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Utility/Math
+    position: {x: 1340, y: 55}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 7
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
+    type: Group/Node Group
+    position: {x: 1720, y: 22}
+    label: Stem tips
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: b243f9345c22264408dc3ab496e919d0, type: 2}
+    - port: Count
+      kind: 1
+      x: 7
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Centre
+      kind: 3
+      x: 0
+      y: 0.62
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Radii
+      kind: 3
+      x: 0.45
+      y: 0.35
+      z: 0.45
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Lowest
+      kind: 0
+      x: -0.1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Depth
+      kind: 0
+      x: 0.1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Group/Node Group
+    position: {x: 2100, y: 0}
+    label: Stems
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: bd7b39ae721f78244804dda79ab592e0, type: 2}
+    - port: From
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Root Scale
+      kind: 3
+      x: 0.15
+      y: 0
+      z: 0.15
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Radius
+      kind: 0
+      x: 0.022
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Reach
+      kind: 0
+      x: 0.95
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Taper
+      kind: 0
+      x: 0.35
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Sides
+      kind: 1
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Bark
+      kind: 4
+      x: 0.4
+      y: 0.3
+      z: 0.21
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 6
+    type: Utility/Math
+    position: {x: 1340, y: 554}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 14
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Group/Node Group
+    position: {x: 1720, y: 521}
+    label: Crown Shell
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: b243f9345c22264408dc3ab496e919d0, type: 2}
+    - port: Count
+      kind: 1
+      x: 12
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Centre
+      kind: 3
+      x: 0
+      y: 0.62
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Radii
+      kind: 3
+      x: 0.5
+      y: 0.36
+      z: 0.5
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Lowest
+      kind: 0
+      x: -0.35
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Depth
+      kind: 0
+      x: 0.25
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 8
+    type: Utility/Math
+    position: {x: 1720, y: 343}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 21
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 9
+    type: Group/Node Group
+    position: {x: 2100, y: 288}
+    label: Leaves
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 72ae71b69a6f1714ebeb5a073c951a6e, type: 2}
+    - port: Size
+      kind: 3
+      x: 0.17
+      y: 0.13
+      z: 0.17
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale Min
+      kind: 0
+      x: 0.85
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale Max
+      kind: 0
+      x: 1.15
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Detail
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Lumpiness
+      kind: 0
+      x: 0.15
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 10
+    type: Utility/Math
+    position: {x: 580, y: 797}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 28
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 11
+    type: Group/Node Group
+    position: {x: 960, y: 764}
+    label: Crown Shell
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: b243f9345c22264408dc3ab496e919d0, type: 2}
+    - port: Count
+      kind: 1
+      x: 8
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Centre
+      kind: 3
+      x: 0
+      y: 0.6
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Radii
+      kind: 3
+      x: 0.48
+      y: 0.34
+      z: 0.48
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Lowest
+      kind: 0
+      x: -0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Depth
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 12
+    type: Input/Index
+    position: {x: 290, y: 1941}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 13
+    type: Utility/Math
+    position: {x: 290, y: 2029}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 505
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 14
+    type: Input/Random Value
+    position: {x: 580, y: 1863}
+    label: 
+    settings:
+    - name: Type
+      value: Float
+    defaults:
+    - port: Min
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 15
+    type: Utility/Mix
+    position: {x: 580, y: 1008}
+    label: 
+    settings:
+    - name: Type
+      value: Color
+    defaults:
+    - port: Factor
+      kind: 0
+      x: 0.8
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: A
+      kind: 4
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 16
+    type: Utility/Mix
+    position: {x: 580, y: 1164}
+    label: 
+    settings:
+    - name: Type
+      value: Color
+    defaults:
+    - port: Factor
+      kind: 0
+      x: 0.25
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: B
+      kind: 4
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 17
+    type: Utility/Mix
+    position: {x: 960, y: 1008}
+    label: 
+    settings:
+    - name: Type
+      value: Color
+    defaults: []
+    debugView: 0
+  - id: 18
+    type: Attribute/Store Named Attribute
+    position: {x: 1340, y: 785}
+    label: 
+    settings:
+    - name: Type
+      value: Color
+    - name: Domain
+      value: Point
+    defaults:
+    - port: Name
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: color
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 19
+    type: Input/Index
+    position: {x: 580, y: 2107}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 20
+    type: Utility/Math
+    position: {x: 580, y: 1320}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 606
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 21
+    type: Input/Random Value
+    position: {x: 960, y: 1164}
+    label: 
+    settings:
+    - name: Type
+      value: Float
+    defaults:
+    - port: Min
+      kind: 0
+      x: -12
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 12
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 22
+    type: Input/Index
+    position: {x: 580, y: 2195}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 23
+    type: Utility/Math
+    position: {x: 580, y: 1498}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 707
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 24
+    type: Input/Random Value
+    position: {x: 960, y: 1408}
+    label: 
+    settings:
+    - name: Type
+      value: Float
+    defaults:
+    - port: Min
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 360
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 25
+    type: Utility/Combine XYZ
+    position: {x: 1340, y: 987}
+    label: 
+    settings: []
+    defaults:
+    - port: Z
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 26
+    type: Input/Index
+    position: {x: 580, y: 2283}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 27
+    type: Utility/Math
+    position: {x: 580, y: 1685}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 808
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 28
+    type: Input/Random Value
+    position: {x: 960, y: 1652}
+    label: 
+    settings:
+    - name: Type
+      value: Float
+    defaults:
+    - port: Min
+      kind: 0
+      x: 0.09
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Max
+      kind: 0
+      x: 0.13
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 29
+    type: Group/Node Group
+    position: {x: 1340, y: 1119}
+    label: Strand
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: e8c7a57e9e9ac724ca22ce6e977635fd, type: 2}
+    - port: Length
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Width
+      kind: 0
+      x: 0.03
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 30
+    type: Utility/Combine XYZ
+    position: {x: 1340, y: 1275}
+    label: 
+    settings: []
+    defaults:
+    - port: X
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Z
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 31
+    type: Point/Instance on Points
+    position: {x: 1720, y: 765}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 32
+    type: Point/Realize Instances
+    position: {x: 2100, y: 576}
+    label: Catkins
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 33
+    type: Geometry/Join Geometry
+    position: {x: 2480, y: 67}
+    label: Bush
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 34
+    type: Geometry/Bounding Box
+    position: {x: 2770, y: 78}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 35
+    type: Utility/Separate XYZ
+    position: {x: 3060, y: 78}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 36
+    type: Utility/Math
+    position: {x: 3440, y: 55}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: -1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 37
+    type: Utility/Combine XYZ
+    position: {x: 3730, y: 78}
+    label: 
+    settings: []
+    defaults:
+    - port: X
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Z
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 38
+    type: Geometry/Transform
+    position: {x: 4020, y: 67}
+    label: Foot on the ground
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 39
+    type: Group/Node Group
+    position: {x: 4400, y: 55}
+    label: Unit Height
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 55eca65a13bcbbc40913aaa40733be97, type: 2}
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 3
+    toPort: A
+  - fromNode: 3
+    fromPort: Value
+    toNode: 4
+    toPort: Seed
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 5
+    toPort: Points
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 6
+    toPort: A
+  - fromNode: 6
+    fromPort: Value
+    toNode: 7
+    toPort: Seed
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 8
+    toPort: A
+  - fromNode: 7
+    fromPort: Geometry
+    toNode: 9
+    toPort: Points
+  - fromNode: 1
+    fromPort: Colour
+    toNode: 9
+    toPort: Colour
+  - fromNode: 8
+    fromPort: Value
+    toNode: 9
+    toPort: Seed
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 10
+    toPort: A
+  - fromNode: 10
+    fromPort: Value
+    toNode: 11
+    toPort: Seed
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 13
+    toPort: A
+  - fromNode: 12
+    fromPort: Index
+    toNode: 14
+    toPort: ID
+  - fromNode: 13
+    fromPort: Value
+    toNode: 14
+    toPort: Seed
+  - fromNode: 1
+    fromPort: Catkin Colour
+    toNode: 15
+    toPort: B
+  - fromNode: 1
+    fromPort: Catkin Colour
+    toNode: 16
+    toPort: A
+  - fromNode: 14
+    fromPort: Value
+    toNode: 17
+    toPort: Factor
+  - fromNode: 15
+    fromPort: Result
+    toNode: 17
+    toPort: A
+  - fromNode: 16
+    fromPort: Result
+    toNode: 17
+    toPort: B
+  - fromNode: 11
+    fromPort: Geometry
+    toNode: 18
+    toPort: Geometry
+  - fromNode: 17
+    fromPort: Result
+    toNode: 18
+    toPort: Value
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 20
+    toPort: A
+  - fromNode: 19
+    fromPort: Index
+    toNode: 21
+    toPort: ID
+  - fromNode: 20
+    fromPort: Value
+    toNode: 21
+    toPort: Seed
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 23
+    toPort: A
+  - fromNode: 22
+    fromPort: Index
+    toNode: 24
+    toPort: ID
+  - fromNode: 23
+    fromPort: Value
+    toNode: 24
+    toPort: Seed
+  - fromNode: 21
+    fromPort: Value
+    toNode: 25
+    toPort: X
+  - fromNode: 24
+    fromPort: Value
+    toNode: 25
+    toPort: Y
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 27
+    toPort: A
+  - fromNode: 26
+    fromPort: Index
+    toNode: 28
+    toPort: ID
+  - fromNode: 27
+    fromPort: Value
+    toNode: 28
+    toPort: Seed
+  - fromNode: 28
+    fromPort: Value
+    toNode: 30
+    toPort: Y
+  - fromNode: 18
+    fromPort: Geometry
+    toNode: 31
+    toPort: Points
+  - fromNode: 29
+    fromPort: Geometry
+    toNode: 31
+    toPort: Instance
+  - fromNode: 25
+    fromPort: Vector
+    toNode: 31
+    toPort: Rotation
+  - fromNode: 30
+    fromPort: Vector
+    toNode: 31
+    toPort: Scale
+  - fromNode: 31
+    fromPort: Instances
+    toNode: 32
+    toPort: Geometry
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 33
+    toPort: Geometry 1
+  - fromNode: 9
+    fromPort: Geometry
+    toNode: 33
+    toPort: Geometry 2
+  - fromNode: 32
+    fromPort: Geometry
+    toNode: 33
+    toPort: Geometry 3
+  - fromNode: 33
+    fromPort: Geometry
+    toNode: 34
+    toPort: Geometry
+  - fromNode: 34
+    fromPort: Min
+    toNode: 35
+    toPort: Vector
+  - fromNode: 35
+    fromPort: Y
+    toNode: 36
+    toPort: A
+  - fromNode: 36
+    fromPort: Value
+    toNode: 37
+    toPort: Y
+  - fromNode: 33
+    fromPort: Geometry
+    toNode: 38
+    toPort: Geometry
+  - fromNode: 37
+    fromPort: Vector
+    toNode: 38
+    toPort: Translation
+  - fromNode: 38
+    fromPort: Geometry
+    toNode: 39
+    toPort: Geometry
+  - fromNode: 39
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 100
+    hasRange: 1
+    live: 0
+    tooltip: Grows a different bush
+    bodyInterface: {fileID: 0}
+  - name: Colour
+    kind: 4
+    defaultValue:
+      port: Colour
+      kind: 4
+      x: 0.42
+      y: 0.6
+      z: 0.22
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The leaves' main colour; lighter and darker greens are made from it
+    bodyInterface: {fileID: 0}
+  - name: Catkin Colour
+    kind: 4
+    defaultValue:
+      port: Catkin Colour
+      kind: 4
+      x: 0.86
+      y: 0.82
+      z: 0.42
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The flowers', berries' or catkins' colour
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 40
+  notes: 
+  formatVersion: 1

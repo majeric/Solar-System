@@ -10,8 +10,10 @@ using UnityEngine;
 ///
 /// Sites (TestSites.Names):
 ///     fair-weather-pad     the start: the ship on Fair Weather's pad, the astronaut on the deck beside it
-///     humble-abode-town    the pilot town's graded path on Humble Abode (flat, cleared, the wild plants nothing there)
+///     humble-abode-town    the pilot town's graded path on Humble Abode (flat, cleared, the wild plants nothing there);
+///                          the elevator's clearing while the pilot town is switched off
 ///     elevator-base        the clearing beside the space elevator's base, past its ramp
+///     humble-abode-forest  a clearing in the land-use map's forest nearest the elevator (for the wild's trees)
 ///     elevator-dock        the ship holding off the elevator's top station, in line with its airlock
 ///     humble-abode-orbit   a low circular orbit round Humble Abode
 ///     deep-space           200 km above Humble Abode's orbital plane, moving with it, far from any surface
@@ -31,7 +33,7 @@ public static class TestSites
 
 	public static readonly string[] Names =
 		{
-			"fair-weather-pad", "humble-abode-town", "elevator-base", "elevator-dock", "humble-abode-orbit", "deep-space",
+			"fair-weather-pad", "humble-abode-town", "elevator-base", "humble-abode-forest", "elevator-dock", "humble-abode-orbit", "deep-space",
 			"village-ploverley", "village-quillcombe", "village-thistlecombe",
 			"city-ambersound", "city-orielholm", "city-sorrelcombe",
 		};
@@ -43,7 +45,7 @@ public static class TestSites
 	/// yet built, the elevator not yet standing
 	public static bool Place(string site, bool ship = true, bool player = true)
 	{
-		Ship s = Object.FindFirstObjectByType<Ship>();
+		Ship s = Ship.Main;
 		PlayerController p = Object.FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include);
 		if (!s || !p)
 		{
@@ -70,9 +72,12 @@ public static class TestSites
 			case "fair-weather-pad":
 				return FairWeatherPad(s, p, ship, player);
 			case "humble-abode-town":
-				return OnGround(s, p, ship, player, TownPath, "the pilot town's path");
+				// (with the pilot town switched off, its stand-in: the elevator's clearing)
+				return PilotTown.Enabled ? OnGround(s, p, ship, player, TownPath, "the pilot town's path") : OnGround(s, p, ship, player, ElevatorClearing, "the elevator's base clearing (the pilot town is off)");
 			case "elevator-base":
 				return OnGround(s, p, ship, player, ElevatorClearing, "the elevator's base clearing");
+			case "humble-abode-forest":
+				return OnGround(s, p, ship, player, Forest, "the forest nearest the elevator");
 			case "elevator-dock":
 				return ElevatorDock(s, ship);
 			case "humble-abode-orbit":
@@ -300,6 +305,37 @@ public static class TestSites
 		return FlatClear(body, body.Position + radial * body.radius + north * 118, north, 0, 60, out point, out up, out forward);
 	}
 
+	/// A clearing near the middle of the land-use map's forest region nearest the elevator
+	private static bool Forest(CelestialBody body, out Vector3 point, out Vector3 up, out Vector3 forward)
+	{
+		point = up = forward = Vector3.zero;
+		SpaceElevator elevator = SpaceElevator.Instance;
+		LandUseMap map = LandUseMap.Load();
+		if (!elevator || !elevator.Built || map == null)
+		{
+			Report = !elevator || !elevator.Built ? "the elevator isn't built yet" : "no land-use map";
+			return false;
+		}
+
+		Vector3 toElevator = Quaternion.Inverse(body.transform.rotation) * (elevator.DockWorld - body.Position).normalized;
+		LandUseRegion nearest = null;
+		foreach (LandUseRegion region in map.regions)
+		{
+			if (region.Use == LandUse.Forest && (nearest == null || Vector3.Dot(region.site, toElevator) > Vector3.Dot(nearest.site, toElevator)))
+			{
+				nearest = region;
+			}
+		}
+		if (nearest == null)
+		{
+			Report = "no forest on the land-use map";
+			return false;
+		}
+		Vector3 radial = body.transform.rotation * nearest.site;
+		Vector3 east = Vector3.Cross(body.transform.up, radial).normalized;
+		return FlatClear(body, body.Position + radial * body.radius, east, 0, 120, out point, out up, out forward);
+	}
+
 	/// The nearest clear ground to a spot: a widening spiral of rays down from above, taking the first hit on the
 	/// planet's own ground (not a tree, the town's buildings, the elevator or the ship) no steeper than MaxSlope and
 	/// with nothing standing in the ship's space above it. (Not the flattest: the flattest spot by the town is on the
@@ -309,7 +345,7 @@ public static class TestSites
 		out Vector3 point, out Vector3 up, out Vector3 forward)
 	{
 		point = up = forward = Vector3.zero;
-		Ship ship = Object.FindFirstObjectByType<Ship>();
+		Ship ship = Ship.Main;
 		for (float r = fromRadius; r <= toRadius; r += 2)
 		{
 			int steps = r <= 0 ? 1 : Mathf.CeilToInt(2 * Mathf.PI * r / 3);

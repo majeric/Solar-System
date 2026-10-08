@@ -21,7 +21,8 @@ namespace HumbleAbode
 		private static readonly int PlanetCentreId = Shader.PropertyToID("_PlanetCentre");
 		private static readonly int ToSunId = Shader.PropertyToID("_ToSun");
 
-		public static bool Enabled = true;
+		// (off: Majeric, 2026-10-07: Humble Abode's surface decoration all switched off but the elevator and the wild, to build it back up)
+		public static bool Enabled = false;
 		public static PilotTown Instance { get; private set; }
 
 		/// The patch's map, in metres from the elevator's ribbon: x along the equator (east, or west on the south side),

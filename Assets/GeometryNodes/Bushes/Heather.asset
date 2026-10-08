@@ -1,0 +1,545 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Heather
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 326}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 3550, y: 100}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Utility/Math
+    position: {x: 290, y: 55}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 7
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
+    type: Group/Node Group
+    position: {x: 580, y: 22}
+    label: Crown Shell
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: b243f9345c22264408dc3ab496e919d0, type: 2}
+    - port: Count
+      kind: 1
+      x: 9
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Centre
+      kind: 3
+      x: 0
+      y: 0.3
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Radii
+      kind: 3
+      x: 0.85
+      y: 0.4
+      z: 0.85
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Lowest
+      kind: 0
+      x: -0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Depth
+      kind: 0
+      x: 0.15
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Utility/Math
+    position: {x: 580, y: 266}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 14
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 6
+    type: Group/Node Group
+    position: {x: 960, y: 0}
+    label: Leaves
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 72ae71b69a6f1714ebeb5a073c951a6e, type: 2}
+    - port: Size
+      kind: 3
+      x: 0.3
+      y: 0.2
+      z: 0.3
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale Min
+      kind: 0
+      x: 0.85
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale Max
+      kind: 0
+      x: 1.15
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Detail
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Lumpiness
+      kind: 0
+      x: 0.25
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Utility/Math
+    position: {x: 290, y: 655}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 21
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 8
+    type: Group/Node Group
+    position: {x: 580, y: 622}
+    label: Crown Shell
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: b243f9345c22264408dc3ab496e919d0, type: 2}
+    - port: Count
+      kind: 1
+      x: 16
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Centre
+      kind: 3
+      x: 0
+      y: 0.34
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Radii
+      kind: 3
+      x: 0.88
+      y: 0.45
+      z: 0.88
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Lowest
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Depth
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 9
+    type: Utility/Math
+    position: {x: 580, y: 444}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 28
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 10
+    type: Group/Node Group
+    position: {x: 960, y: 288}
+    label: Flowers
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 72ae71b69a6f1714ebeb5a073c951a6e, type: 2}
+    - port: Size
+      kind: 3
+      x: 0.12
+      y: 0.08
+      z: 0.12
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale Min
+      kind: 0
+      x: 0.85
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Scale Max
+      kind: 0
+      x: 1.15
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Detail
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Lumpiness
+      kind: 0
+      x: 0.2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 11
+    type: Geometry/Join Geometry
+    position: {x: 1340, y: 78}
+    label: Bush
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 12
+    type: Geometry/Bounding Box
+    position: {x: 1630, y: 78}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 13
+    type: Utility/Separate XYZ
+    position: {x: 1920, y: 78}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 14
+    type: Utility/Math
+    position: {x: 2300, y: 55}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: -1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 15
+    type: Utility/Combine XYZ
+    position: {x: 2590, y: 78}
+    label: 
+    settings: []
+    defaults:
+    - port: X
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Z
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 16
+    type: Geometry/Transform
+    position: {x: 2880, y: 67}
+    label: Foot on the ground
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 17
+    type: Group/Node Group
+    position: {x: 3260, y: 55}
+    label: Unit Height
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 55eca65a13bcbbc40913aaa40733be97, type: 2}
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 3
+    toPort: A
+  - fromNode: 3
+    fromPort: Value
+    toNode: 4
+    toPort: Seed
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 5
+    toPort: A
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 6
+    toPort: Points
+  - fromNode: 1
+    fromPort: Colour
+    toNode: 6
+    toPort: Colour
+  - fromNode: 5
+    fromPort: Value
+    toNode: 6
+    toPort: Seed
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 7
+    toPort: A
+  - fromNode: 7
+    fromPort: Value
+    toNode: 8
+    toPort: Seed
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 9
+    toPort: A
+  - fromNode: 8
+    fromPort: Geometry
+    toNode: 10
+    toPort: Points
+  - fromNode: 1
+    fromPort: Flower Colour
+    toNode: 10
+    toPort: Colour
+  - fromNode: 9
+    fromPort: Value
+    toNode: 10
+    toPort: Seed
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 11
+    toPort: Geometry 1
+  - fromNode: 10
+    fromPort: Geometry
+    toNode: 11
+    toPort: Geometry 2
+  - fromNode: 11
+    fromPort: Geometry
+    toNode: 12
+    toPort: Geometry
+  - fromNode: 12
+    fromPort: Min
+    toNode: 13
+    toPort: Vector
+  - fromNode: 13
+    fromPort: Y
+    toNode: 14
+    toPort: A
+  - fromNode: 14
+    fromPort: Value
+    toNode: 15
+    toPort: Y
+  - fromNode: 11
+    fromPort: Geometry
+    toNode: 16
+    toPort: Geometry
+  - fromNode: 15
+    fromPort: Vector
+    toNode: 16
+    toPort: Translation
+  - fromNode: 16
+    fromPort: Geometry
+    toNode: 17
+    toPort: Geometry
+  - fromNode: 17
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 100
+    hasRange: 1
+    live: 0
+    tooltip: Grows a different bush
+    bodyInterface: {fileID: 0}
+  - name: Colour
+    kind: 4
+    defaultValue:
+      port: Colour
+      kind: 4
+      x: 0.32
+      y: 0.38
+      z: 0.22
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The leaves' main colour; lighter and darker greens are made from it
+    bodyInterface: {fileID: 0}
+  - name: Flower Colour
+    kind: 4
+    defaultValue:
+      port: Flower Colour
+      kind: 4
+      x: 0.66
+      y: 0.38
+      z: 0.66
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The flowers', berries' or catkins' colour
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 18
+  notes: 
+  formatVersion: 1

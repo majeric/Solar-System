@@ -97,7 +97,7 @@ namespace HumbleAbode
 			return log.ToString();
 		}
 
-		private static bool FindPlanet(out CelestialBodyShape shape, out CelestialBodyShading shading, out float radius)
+		internal static bool FindPlanet(out CelestialBodyShape shape, out CelestialBodyShading shading, out float radius)
 		{
 			shape = null;
 			shading = null;
@@ -130,7 +130,7 @@ namespace HumbleAbode
 		}
 
 		/// The planet's radius (m) in each direction: the shape's height compute, in batches, read back
-		private static float[] ReadHeights(CelestialBodyShape shape, Vector3[] directions, float radius)
+		internal static float[] ReadHeights(CelestialBodyShape shape, Vector3[] directions, float radius)
 		{
 			const int Batch = 1 << 20;
 			float[] result = new float[directions.Length];

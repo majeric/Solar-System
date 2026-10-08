@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using FairWeather;
+using Heliopause.GeometryNodes;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -22,6 +23,7 @@ namespace HumbleAbode
 	public class WildScatter : MonoBehaviour
 	{
 		private static readonly int OcclusionId = Shader.PropertyToID("_Occlusion");
+		private static readonly int ColorId = Shader.PropertyToID("_Color");
 
 		/// Switch on to install the wild on Humble Abode when a scene loads (off: it's not reviewed yet)
 		public static bool InstallOnLoad = true;
@@ -44,6 +46,24 @@ namespace HumbleAbode
 		public int DrawCalls { get; private set; }
 		public long DrawnTriangles { get; private set; }
 		public int CellCount => _cells.Count;
+
+		// What its work costs on the main thread, since the last Timings (2026-10-07, chasing a stutter): each cell's
+		// fill, the frame's fills together, the colliders' update and the drawing for a camera
+		private readonly System.Diagnostics.Stopwatch _timer = new();
+		private int _fills, _fillFrames;
+		private double _fillMs, _fillMsMost, _frameFillMsMost, _collidersMs, _collidersMsMost, _drawMs, _drawMsMost;
+		private int _colliderUpdates, _draws;
+
+		/// What the wild's work has cost since the last call, then starts counting again
+		public string Timings()
+		{
+			string report = $"wild: {_fills} cells filled (mean {(_fills > 0 ? _fillMs / _fills : 0):F2} ms, slowest {_fillMsMost:F2} ms; most in a frame {_frameFillMsMost:F2} ms over {_fillFrames} frames); " +
+			                $"colliders {_colliderUpdates} updates (mean {(_colliderUpdates > 0 ? _collidersMs / _colliderUpdates : 0):F2} ms, slowest {_collidersMsMost:F2} ms); " +
+			                $"drawing {_draws} cameras (mean {(_draws > 0 ? _drawMs / _draws : 0):F2} ms, slowest {_drawMsMost:F2} ms)";
+			_fills = _fillFrames = _colliderUpdates = _draws = 0;
+			_fillMs = _fillMsMost = _frameFillMsMost = _collidersMs = _collidersMsMost = _drawMs = _drawMsMost = 0;
+			return report;
+		}
 
 		private static readonly int HabitatToWorld = Shader.PropertyToID("_HabitatToWorld");
 		private const int Batch = 1023;
@@ -95,7 +115,8 @@ namespace HumbleAbode
 		private int _perFace;
 		private Proto[] _protos;
 		private readonly Dictionary<WildPlant, int[]> _resolved = new();
-		private readonly Dictionary<Material, Material> _materials = new();
+		private readonly Dictionary<(Material, string), Material> _materials = new();
+		private readonly Dictionary<(Mesh, string), Mesh> _recoloured = new();
 		private readonly Dictionary<WildCell, Cell> _cells = new();
 		private readonly List<(WildCell cell, float distance)> _queue = new();
 		private readonly HashSet<WildCell> _wanted = new();
@@ -221,6 +242,14 @@ namespace HumbleAbode
 			}
 
 			_materials.Clear();
+			foreach (Mesh mesh in _recoloured.Values)
+			{
+				if (mesh)
+				{
+					Destroy(mesh);
+				}
+			}
+			_recoloured.Clear();
 		}
 
 		/// How far past the space elevator's base (its station and ramp) the ground stays clear (m)
@@ -387,8 +416,8 @@ namespace HumbleAbode
 				InstancePrototypes.Prototype source = prototypes.prototypes[p];
 				_protos[p] = new Proto
 				{
-					near = Parts(source.near),
-					far = Parts(source.far),
+					near = Parts(source.near, WildPalette.Family(source.name)),
+					far = Parts(source.far, WildPalette.Family(source.name)),
 					height = Mathf.Max(0.01f, source.height),
 					trunkRadius = source.trunkRadius,
 					castShadows = source.castShadows,
@@ -396,7 +425,34 @@ namespace HumbleAbode
 			}
 		}
 
-		private Part[] Parts(List<InstancePrototypes.Part> parts)
+		private static readonly int UseVertexColourId = Shader.PropertyToID("_UseVertexColour");
+
+		private static bool VertexColoured(Material material) => material.HasProperty(UseVertexColourId) && material.GetFloat(UseVertexColourId) > 0.5f;
+
+		/// A vertex-coloured mesh (the trees' far stand-ins) in the wild's palette: a copy with its colours mapped, made once
+		/// per family; the code-built bushes keep their own
+		private Mesh Recoloured(Mesh mesh, Material material, string family)
+		{
+			if (!VertexColoured(material) || !mesh.isReadable || family.StartsWith("WildBush") || family.StartsWith("WildTree"))
+			{
+				return mesh;
+			}
+			if (!_recoloured.TryGetValue((mesh, family), out Mesh copy))
+			{
+				copy = Instantiate(mesh);
+				copy.name = mesh.name + " (wild)";
+				Color[] colours = copy.colors;
+				for (int i = 0; i < colours.Length; i++)
+				{
+					colours[i] = WildPalette.Map(family, colours[i]);
+				}
+				copy.colors = colours;
+				_recoloured[(mesh, family)] = copy;
+			}
+			return copy;
+		}
+
+		private Part[] Parts(List<InstancePrototypes.Part> parts, string family)
 		{
 			List<Part> list = new List<Part>();
 			foreach (InstancePrototypes.Part part in parts)
@@ -405,18 +461,25 @@ namespace HumbleAbode
 				{
 					continue;
 				}
-				if (!_materials.TryGetValue(part.material, out Material material))
+				if (!_materials.TryGetValue((part.material, family), out Material material))
 				{
 					material = new Material(part.material) { name = part.material.name + " (wild)", enableInstancing = true };
 					if (material.HasProperty(OcclusionId))
 					{
 						material.SetFloat(OcclusionId, 0);
 					}
-					_materials[part.material] = material;
+					// The wild's own colours for the family (WildPalette: the pack's pastel colours bleached out under the
+					// planet's real sun and sky; Majeric, 2026-10-07); the wild's copies only, Fair Weather keeps its look
+					// (a stand-in coloured per vertex has a white material: its mesh is recoloured below)
+					if (material.HasProperty(ColorId) && !VertexColoured(material))
+					{
+						material.SetColor(ColorId, WildPalette.Map(family, material.GetColor(ColorId)));
+					}
+					_materials[(part.material, family)] = material;
 				}
 
 				int submesh = Mathf.Clamp(part.submesh, 0, part.mesh.subMeshCount - 1);
-				list.Add(new Part { mesh = part.mesh, submesh = submesh, material = material, triangles = (int)(part.mesh.GetIndexCount(submesh) / 3) });
+				list.Add(new Part { mesh = Recoloured(part.mesh, material, family), submesh = submesh, material = material, triangles = (int)(part.mesh.GetIndexCount(submesh) / 3) });
 			}
 
 			return list.ToArray();
@@ -478,6 +541,7 @@ namespace HumbleAbode
 
 			// Fill the nearest missing cells, as many as the frame's budget allows
 			_clock.Restart();
+			bool filled = false;
 			while (_queue.Count > 0 && _clock.Elapsed.TotalMilliseconds < settings.buildBudgetMs)
 			{
 				(WildCell cell, float distance) next = _queue[^1];
@@ -486,13 +550,29 @@ namespace HumbleAbode
 				{
 					continue;
 				}
+				_timer.Restart();
 				_cells[next.cell] = Fill(next.cell);
+				double ms = _timer.Elapsed.TotalMilliseconds;
+				_fills++;
+				_fillMs += ms;
+				_fillMsMost = System.Math.Max(_fillMsMost, ms);
+				filled = true;
+			}
+			if (filled)
+			{
+				_fillFrames++;
+				_frameFillMsMost = System.Math.Max(_frameFillMsMost, _clock.Elapsed.TotalMilliseconds);
 			}
 
 			if (settings.colliders && Time.time >= _nextColliders)
 			{
 				_nextColliders = Time.time + 0.25f;
+				_timer.Restart();
 				UpdateColliders();
+				double ms = _timer.Elapsed.TotalMilliseconds;
+				_colliderUpdates++;
+				_collidersMs += ms;
+				_collidersMsMost = System.Math.Max(_collidersMsMost, ms);
 			}
 
 			if (settings.logBudget && Time.time >= _nextLog)
@@ -703,26 +783,51 @@ namespace HumbleAbode
 			// A settlement's or post's own region grows like gardens gone wild; outside its built ground it's the wild's
 			LandUse use = region.Use is LandUse.TownCentre or LandUse.Suburb or LandUse.Village or LandUse.CityCore or LandUse.CityDistrict
 				? LandUse.Meadow : region.Use;
-			return use switch
+			return CoverOf(use);
+		}
+
+		/// The share of woods (0 none, 1 dense forest) the wild pulls towards in a land use: for the Geometry Nodes wild
+		/// (HumbleAbodeGround, Terrain/Planet Cells), the same table as the scatter's
+		public static float WoodOf(LandUse use) => CoverOf(use).wood;
+
+		/// How a land use shares out a kind of the wild against the band's own density (0 where it's bare: the ice):
+		/// the same table as the scatter's
+		public static float ShareOf(LandUse use, WildKind kind)
+		{
+			LandCover cover = CoverOf(use);
+			if (cover.bare)
 			{
-				// A city's parks, left alone: open woodland over long grass
-				LandUse.CityPark => new LandCover(0.35f, 0.8f, 0.9f, 0.4f, 1.4f),
-				LandUse.Forest => new LandCover(1, 0.85f, 0.8f),
-				LandUse.Grassland => new LandCover(0.04f, 0.9f, 0.6f, 0.8f, 1.3f),
-				LandUse.Meadow => new LandCover(0.1f, 0.85f, 0.7f, 0.5f, 1.5f),
-				LandUse.Orchard => new LandCover(0.2f, 0.85f, 0.5f, 0.4f, 1.2f),
-				LandUse.Scrub => new LandCover(0.08f, 0.85f, 1.6f, 1.4f, 0.7f),
-				LandUse.Marsh => new LandCover(0.25f, 0.7f, 1.3f, 0.3f, 1.6f),
-				LandUse.Mountain => new LandCover(0.12f, 0.6f, 0.7f, 2.5f, 0.6f),
-				LandUse.Tundra => new LandCover(0.03f, 0.9f, 0.8f, 1.6f),
-				LandUse.Beach => new LandCover(0, 0.95f, 0.3f, 0.6f, 0.4f),
-				LandUse.Ruins => new LandCover(0.5f, 0.5f, 1.2f, 1.5f, 1.2f),
-				LandUse.ElevatorBase or LandUse.Stewardship => new LandCover(0.06f, 0.8f, 0.6f, 0.8f, 1.2f),
-				LandUse.Ice => Bare,
-				// Sea and lake regions: the slivers of shore inside them, thinly
-				_ => new LandCover(0.05f, 0.8f, 0.5f, 0.8f, 0.6f),
+				return 0;
+			}
+			return kind switch
+			{
+				WildKind.Bush => cover.bushes,
+				WildKind.Rock => cover.rocks,
+				WildKind.Ground => cover.ground,
+				_ => 1,
 			};
 		}
+
+		/// What each land use does to the wild
+		private static LandCover CoverOf(LandUse use) => use switch
+		{
+			// A city's parks, left alone: open woodland over long grass
+			LandUse.CityPark => new LandCover(0.35f, 0.8f, 0.9f, 0.4f, 1.4f),
+			LandUse.Forest => new LandCover(1, 0.85f, 0.8f),
+			LandUse.Grassland => new LandCover(0.04f, 0.9f, 0.6f, 0.8f, 1.3f),
+			LandUse.Meadow => new LandCover(0.1f, 0.85f, 0.7f, 0.5f, 1.5f),
+			LandUse.Orchard => new LandCover(0.2f, 0.85f, 0.5f, 0.4f, 1.2f),
+			LandUse.Scrub => new LandCover(0.08f, 0.85f, 1.6f, 1.4f, 0.7f),
+			LandUse.Marsh => new LandCover(0.25f, 0.7f, 1.3f, 0.3f, 1.6f),
+			LandUse.Mountain => new LandCover(0.12f, 0.6f, 0.7f, 2.5f, 0.6f),
+			LandUse.Tundra => new LandCover(0.03f, 0.9f, 0.8f, 1.6f),
+			LandUse.Beach => new LandCover(0, 0.95f, 0.3f, 0.6f, 0.4f),
+			LandUse.Ruins => new LandCover(0.5f, 0.5f, 1.2f, 1.5f, 1.2f),
+			LandUse.ElevatorBase or LandUse.Stewardship => new LandCover(0.06f, 0.8f, 0.6f, 0.8f, 1.2f),
+			LandUse.Ice => Bare,
+			// Sea and lake regions: the slivers of shore inside them, thinly
+			_ => new LandCover(0.05f, 0.8f, 0.5f, 0.8f, 0.6f),
+		};
 
 		/// Grow one cell: candidates across it, each kept or not by the climate there and by room to grow, then set on
 		/// the ground. Trees come first, one candidate to each square of a grid sized to the densest woods, jittered
@@ -751,7 +856,12 @@ namespace HumbleAbode
 				}
 			}
 
-			if (!_hasSea || wet < 5)
+			WildMap map = settings.fromMap ? WildMap.Load() : null;
+			if (map != null && (!_hasSea || wet < 5))
+			{
+				FillFromMap(map, id, cell, groups, toWorld, toLocal);
+			}
+			else if (!_hasSea || wet < 5)
 			{
 				float cellHeight = cell.centre.magnitude - _sea;
 				float seaDistance = SeaDistance(centreDir, toWorld, toLocal);
@@ -792,6 +902,269 @@ namespace HumbleAbode
 			}
 			cell.bounds.Expand(2);
 			return cell;
+		}
+
+		/// Grows one cell from the baked wild map (Majeric, 2026-10-07: the layout baked once, read here): every map cell
+		/// (7 m) whose middle falls in this cell, its tree where the map has one (the band's tree it names, as tall as
+		/// its age), its rock or log, and bushes and ground plants at its understorey's share of the band's densities.
+		/// Where in the map cell, which model, the turn and the small things' sizes come from hashing the map cell's number,
+		/// so a place always grows the same.
+		private void FillFromMap(WildMap map, WildCell id, Cell cell, Dictionary<int, List<Matrix4x4>> groups, Matrix4x4 toWorld, Matrix4x4 toLocal)
+		{
+			int n = map.Resolution;
+			int seed = settings.seed;
+			float mapCellHa = WildMap.CellSize * WildMap.CellSize / 10000;
+			// Room is checked against this cell's plants only (left uncleared, the list grew with every cell and each fill
+			// took 100 ms: the stutter, 2026-10-07)
+			_placed.Clear();
+			// The map cells in this cell: sampled at half a map cell across it, each kept once, if its middle is inside
+			HashSet<int> seen = new HashSet<int>();
+			List<int> inside = new List<int>();
+			Vector3 c00 = id.Direction(0, 0, _perFace) * _sea, c10 = id.Direction(1, 0, _perFace) * _sea;
+			int steps = Mathf.Max(2, Mathf.CeilToInt((c10 - c00).magnitude / (WildMap.CellSize / 2)));
+			for (int b = 0; b <= steps; b++)
+			{
+				for (int a = 0; a <= steps; a++)
+				{
+					int c = map.CellAt(id.Direction(a / (float)steps, b / (float)steps, _perFace));
+					if (!seen.Add(c))
+					{
+						continue;
+					}
+					int f = c / (n * n), ci = c % n, cj = c / n % n;
+					if (WildCell.Of(CubeSphereGrid.CellDirection(f, ci, cj, n), _perFace).Equals(id))
+					{
+						inside.Add(c);
+					}
+				}
+			}
+			inside.Sort();
+
+			// Trees first, so the small things keep clear of their trunks
+			for (int pass = 0; pass < 2; pass++)
+			{
+				foreach (int c in inside)
+				{
+					ushort bits = map.Cells[c];
+					WildBand band = catalogue[(ClimateBand)WildMap.Band(bits)];
+					if (band == null)
+					{
+						continue;
+					}
+					int f = c / (n * n), ci = c % n, cj = c / n % n;
+					Vector3 At(int salt, float jitter)
+					{
+						float s = (ci + 0.5f + (GeometryNodes.GeoRandom.Value(c, seed, salt) - 0.5f) * jitter) / n * 2 - 1;
+						float t = (cj + 0.5f + (GeometryNodes.GeoRandom.Value(c, seed, salt + 1) - 0.5f) * jitter) / n * 2 - 1;
+						return CubeSphereGrid.Direction(f, s, t);
+					}
+					float Draw(int salt) => GeometryNodes.GeoRandom.Value(c, seed, salt);
+
+					int age = WildMap.Age(bits);
+					if (pass == 0)
+					{
+						if (age > 0)
+						{
+							List<WildPlant> trees = TreesOf(band);
+							int which = WildMap.TreePlant(bits);
+							if (which < trees.Count)
+							{
+								WildPlant tree = trees[which];
+								float height = Mathf.Lerp(tree.height.x, tree.height.y, age / (float)WildMap.MaxAge);
+								// Edge trees, open ground beside them, grow lower (Majeric, 2026-10-07: woodland edges)
+								if (OpenBeside(map, f, ci, cj))
+								{
+									height *= 0.8f;
+								}
+								Place(WildKind.Tree, tree, At(10, settings.treeJitter), height, Draw(12) * 360, Draw(13), false, toWorld, toLocal, cell, groups);
+							}
+						}
+						continue;
+					}
+
+					// Following the land (Majeric, 2026-10-07): rocks from the ground's geology (a parent boulder with
+					// smaller stones by it, a group's members, small stones), bushes in Kerr's thickets (one to three a cell),
+					// shade plants, logs and stumps under and beside trees, grasses and flowers in the open
+					bool shaded = age > 0 || TreeNear(map, f, ci, cj, 1);
+					int role = WildMap.RockRole(bits);
+					// A tor's core (a parent beside two or more others, RockGeology): a stack, three big boulders on the
+					// ground and a fourth lifted onto them
+					if (role == RockGeology.Parent && ParentsBeside(map, f, ci, cj) >= 2)
+					{
+						float biggest = BiggestRock(band);
+						for (int r = 0; r < 4; r++)
+						{
+							int salt = 300 + r * 10;
+							bool top = r == 3;
+							float scale = (top ? 1.4f : 1.8f) + 0.6f * Draw(salt + 6);
+							PlaceSmall(WildKind.Rock, band, At(salt, top ? 0.15f : 0.7f), Draw(salt + 2), 1, Draw(salt + 4), Draw(salt + 5), false, cell, groups, toWorld, toLocal, scale,
+								top ? biggest * 1.8f * 0.55f : 0);
+						}
+						role = RockGeology.None;
+					}
+					if (role > 0)
+					{
+						int rocks = role == RockGeology.Parent ? 2 + (Draw(101) < 0.5f ? 1 : 0) : role == RockGeology.Member ? 1 + (Draw(101) < 0.4f ? 1 : 0) : 1;
+						for (int r = 0; r < rocks; r++)
+						{
+							int salt = 110 + r * 10;
+							// A parent's first stone is the boulder, half again the band's biggest; the rest by the role
+							bool boulder = role == RockGeology.Parent && r == 0;
+							float size = boulder ? 1 : role == RockGeology.Small ? 0.3f * Draw(salt + 3) : 0.3f + 0.5f * Draw(salt + 3);
+							float scale = boulder ? 1.5f + 0.6f * Draw(salt + 6) : role == RockGeology.Small ? 0.7f : 1;
+							PlaceSmall(WildKind.Rock, band, At(salt, boulder ? 0.4f : 1), Draw(salt + 2), size, Draw(salt + 4), Draw(salt + 5), false, cell, groups, toWorld, toLocal, scale);
+						}
+					}
+					// A thicket cell: six to eight bushes of one kind, well grown, packed so they touch and overlap, so a thicket
+					// reads as one dense mass (three or four spread over the cell still looked scattered)
+					if (WildMap.Bush(bits))
+					{
+						int bushes = 6 + Mathf.FloorToInt(Draw(201) * 3);
+						float kind = Draw(212);
+						for (int b = 0; b < bushes; b++)
+						{
+							int salt = 210 + b * 10;
+							PlaceSmall(WildKind.Bush, band, At(salt, 1), kind, 0.45f + 0.55f * Draw(salt + 3), Draw(salt + 4), Draw(salt + 5), shaded, cell, groups, toWorld, toLocal,
+								1.25f, 0, false);
+						}
+					}
+					// Ground plants in clumps, never one by one (Majeric, 2026-10-07: "I don't want any salt-and-pepper
+					// scattering"): a cell that draws one grows a patch of four to seven of a kind about 1.5 m across, at a fifth
+					// of the chance, so the land's density is kept; twice as many patches in the herb fringe, the open ground
+					// within four cells of the woods
+					bool fringe = !shaded && TreeNear(map, f, ci, cj, 4);
+					if (Draw(40) < band.ground * WildMap.GroundShare(bits) * (shaded ? 1.5f : fringe ? 2 : 1) * mapCellHa / 5)
+					{
+						Vector3 middle = At(41, 0.7f);
+						Vector3 across = Vector3.Cross(middle, Mathf.Abs(middle.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
+						Vector3 along = Vector3.Cross(middle, across);
+						float kind = Draw(43);
+						int patch = 4 + Mathf.FloorToInt(Draw(47) * 4);
+						for (int g = 0; g < patch; g++)
+						{
+							int salt = 400 + g * 10;
+							float angle = Draw(salt) * Mathf.PI * 2, reach = 0.75f * Mathf.Sqrt(Draw(salt + 1)) / _sea;
+							Vector3 dir = (middle + (across * Mathf.Cos(angle) + along * Mathf.Sin(angle)) * reach).normalized;
+							PlaceSmall(WildKind.Ground, band, dir, kind, Draw(salt + 2), Draw(salt + 3), Draw(salt + 4), shaded, cell, groups, toWorld, toLocal, 1, 0, false);
+						}
+					}
+				}
+			}
+		}
+
+		private readonly Dictionary<WildBand, List<WildPlant>> _treesOf = new();
+
+		/// Whether any of a map cell's eight neighbours on its face has no tree (open ground beside a tree: an edge)
+		private static bool OpenBeside(WildMap map, int face, int i, int j)
+		{
+			int n = map.Resolution;
+			for (int dj = -1; dj <= 1; dj++)
+			{
+				for (int di = -1; di <= 1; di++)
+				{
+					int a = i + di, b = j + dj;
+					if ((di != 0 || dj != 0) && a >= 0 && b >= 0 && a < n && b < n && WildMap.Age(map.Cells[(face * n + b) * n + a]) == 0)
+					{
+						return true;
+					}
+				}
+			}
+			return false;
+		}
+
+		/// How many of a map cell's four neighbours on its face are rock parents
+		private static int ParentsBeside(WildMap map, int face, int i, int j)
+		{
+			int n = map.Resolution, count = 0;
+			foreach ((int di, int dj) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+			{
+				int a = i + di, b = j + dj;
+				if (a >= 0 && b >= 0 && a < n && b < n && WildMap.RockRole(map.Cells[(face * n + b) * n + a]) == RockGeology.Parent)
+				{
+					count++;
+				}
+			}
+			return count;
+		}
+
+		/// The tallest a band's rocks grow (m)
+		private static float BiggestRock(WildBand band)
+		{
+			float most = 1;
+			foreach (WildPlant p in band.plants)
+			{
+				if (p.kind == WildKind.Rock)
+				{
+					most = Mathf.Max(most, p.height.y);
+				}
+			}
+			return most;
+		}
+
+		/// Whether a tree stands within reach cells of a map cell, on its own face (across a face's edge isn't looked at)
+		private static bool TreeNear(WildMap map, int face, int i, int j, int reach)
+		{
+			int n = map.Resolution;
+			for (int dj = -reach; dj <= reach; dj++)
+			{
+				for (int di = -reach; di <= reach; di++)
+				{
+					int a = i + di, b = j + dj;
+					if ((di != 0 || dj != 0) && a >= 0 && b >= 0 && a < n && b < n && WildMap.Age(map.Cells[(face * n + b) * n + a]) > 0)
+					{
+						return true;
+					}
+				}
+			}
+			return false;
+		}
+
+		/// A band's trees, in the catalogue's order (the map's tree bits number them)
+		private List<WildPlant> TreesOf(WildBand band)
+		{
+			if (!_treesOf.TryGetValue(band, out List<WildPlant> trees))
+			{
+				trees = band.plants.FindAll(p => p.kind == WildKind.Tree);
+				_treesOf[band] = trees;
+			}
+			return trees;
+		}
+
+		/// A bush, rock or ground plant from the map: the band's plants of the kind that like the wetness there and its
+		/// shade (in a tree's shade or the open), by weight, sized at random within its heights
+		private void PlaceSmall(WildKind kind, WildBand band, Vector3 dir, float pickPlant, float pickHeight, float yaw, float pickVariant, bool shaded,
+			Cell cell, Dictionary<int, List<Matrix4x4>> groups, Matrix4x4 toWorld, Matrix4x4 toLocal, float sizeScale = 1, float lift = 0, bool room = true)
+		{
+			float wetness = Climate.Sample(dir, Mathf.Max(0, cell.centre.magnitude - _sea), -1, climate).wetness;
+			bool Grows(WildPlant p) => p.kind == kind && wetness >= p.wetness.x && wetness <= p.wetness.y &&
+			                          (p.shade == WildShade.Any || p.shade == (shaded ? WildShade.Shade : WildShade.Open));
+			float total = 0;
+			foreach (WildPlant p in band.plants)
+			{
+				if (Grows(p))
+				{
+					total += p.weight;
+				}
+			}
+			if (total <= 0)
+			{
+				return;
+			}
+			float x = pickPlant * total;
+			WildPlant plant = null;
+			foreach (WildPlant p in band.plants)
+			{
+				if (!Grows(p))
+				{
+					continue;
+				}
+				plant = p;
+				if ((x -= p.weight) <= 0)
+				{
+					break;
+				}
+			}
+			Place(kind, plant, dir, Mathf.Lerp(plant.height.x, plant.height.y, pickHeight) * sizeScale, yaw * 360, pickVariant, room && lift <= 0, toWorld, toLocal, cell, groups, lift);
 		}
 
 		private void Candidate(WildKind kind, float most, WildCell id, float cellHeight, float seaDistance, ref WildRandom rng,
@@ -880,17 +1253,26 @@ namespace HumbleAbode
 				}
 			}
 
+			Place(kind, plant, dir, Mathf.Lerp(plant.height.x, plant.height.y, pickHeight), yaw, pickVariant, true, toWorld, toLocal, cell, groups);
+		}
+
+		/// Sets one plant on the ground in a cell: room to grow (unless it's the map's tree), the ground under it, not in
+		/// the sea, not too steep, not in a clearing; then sunk, turned, batched by prototype, and its trunk kept for the
+		/// colliders
+		private void Place(WildKind kind, WildPlant plant, Vector3 dir, float height, float yaw, float pickVariant, bool checkRoom, Matrix4x4 toWorld,
+			Matrix4x4 toLocal, Cell cell, Dictionary<int, List<Matrix4x4>> groups, float lift = 0)
+		{
 			int[] variants = Resolve(plant);
 			if (variants.Length == 0)
 			{
 				return;
 			}
 
-			// Room to grow, before the ground is looked up (the cheap test first)
-			float height = Mathf.Lerp(plant.height.x, plant.height.y, pickHeight);
+			// Room to grow, before the ground is looked up (the cheap test first; the map's trees are Kerr's, a cell
+			// apart, and keep their places)
 			bool isTree = kind == WildKind.Tree;
 			float reach = height * (isTree ? settings.crownRatio : kind == WildKind.Ground ? 0.25f : settings.smallRatio);
-			if (!Clear(dir, reach, isTree))
+			if (checkRoom && !Clear(dir, reach, isTree))
 			{
 				return;
 			}
@@ -926,7 +1308,8 @@ namespace HumbleAbode
 			Quaternion rotation = Quaternion.AngleAxis(yaw, up) * Quaternion.FromToRotation(Vector3.up, up);
 			// Sunk a little, more on a slope so the downhill side of the base doesn't show daylight
 			float sink = plant.sink + Mathf.Tan(Mathf.Min(slope, 60) * Mathf.Deg2Rad) * Mathf.Min(0.6f, height * 0.05f);
-			Vector3 position = point - radial * sink;
+			// (lifted: a tor's top boulder, sat on the ones below it)
+			Vector3 position = point - radial * sink + radial * lift;
 			Matrix4x4 matrix = Matrix4x4.TRS(position, rotation, Vector3.one * scale) * prototypes.prototypes[index].model;
 
 			int cls = kind == WildKind.Tree ? TreeClass : kind == WildKind.Ground ? GroundClass : SmallClass;
@@ -954,6 +1337,16 @@ namespace HumbleAbode
 		/// Each camera, just before it renders: cull the cells (distance, the horizon, the view), sort what's left into
 		/// full meshes, stand-ins and shadow casters, and draw each prototype's lists in as few calls as it takes
 		private void Draw(Camera cam)
+		{
+			_timer.Restart();
+			DrawFor(cam);
+			double ms = _timer.Elapsed.TotalMilliseconds;
+			_draws++;
+			_drawMs += ms;
+			_drawMsMost = System.Math.Max(_drawMsMost, ms);
+		}
+
+		private void DrawFor(Camera cam)
 		{
 			if (_protos == null || !_body || !cam || cam.cameraType == CameraType.Preview || cam.cameraType == CameraType.Reflection)
 			{
@@ -1168,7 +1561,7 @@ namespace HumbleAbode
 			}
 			if (!_ship)
 			{
-				_ship = FindAnyObjectByType<Ship>()?.transform;
+				_ship = Ship.Main?.transform;
 			}
 			float reachSq = settings.colliderDistance * settings.colliderDistance;
 			foreach (Cell cell in _cells.Values)

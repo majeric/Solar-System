@@ -68,7 +68,8 @@ namespace HumbleAbode
 		private static readonly int WindowLightId = Shader.PropertyToID("_WindowLight");
 		private static readonly int WindowStrengthId = Shader.PropertyToID("_WindowStrength");
 
-		public static bool Enabled = true;
+		// (off: Majeric, 2026-10-07: Humble Abode's surface decoration all switched off but the elevator and the wild, to build it back up)
+		public static bool Enabled = false;
 		public static LandmarkBuilder Instance { get; private set; }
 
 		public const float BuildRange = 3000, DropRange = 3600;

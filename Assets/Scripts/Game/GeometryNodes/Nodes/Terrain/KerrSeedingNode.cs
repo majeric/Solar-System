@@ -167,6 +167,199 @@ namespace Heliopause.GeometryNodes
 			return planted;
 		}
 
+		/// Kerr's seeding on square grids, for maps too big for Grow's neighbour lists (a whole planet's cube-sphere faces,
+		/// millions of cells): faces of size by size cells of cellSize metres, numbered face by face, row by row; a cell's
+		/// neighbours are fixed offsets within the seed radius, on its own face only (seed doesn't cross a face's edge).
+		/// The first trees are the fertile cells whose number draws under initialPerKm2's share of a cell's ground, times
+		/// the cell's firstChance if given (so stands can start where they'd like to: bushes at the woods' edges). Faces
+		/// grow on worker threads, a round at a time, to one cover over all of them. Returns each cell's planting round
+		/// (0 for the first trees) or 255 for none; every draw is hashed from the cell, the seed and the round.
+		public static byte[] GrowGrid(int faces, int size, float cellSize, bool[] fertile, float initialPerKm2, float seedRadius, float seedStrength,
+			float decay, float targetCover, int maxRounds, int seed, out int rounds, out float cover, float[] firstChance = null)
+		{
+			const byte None = 255;
+			int perFace = size * size;
+			byte[] planted = new byte[faces * perFace];
+			for (int i = 0; i < planted.Length; i++)
+			{
+				planted[i] = None;
+			}
+			rounds = 0;
+			cover = 0;
+			maxRounds = Mathf.Clamp(maxRounds, 0, None - 1);
+
+			// The first trees, and how many cells can grow
+			float first = initialPerKm2 * cellSize * cellSize / 1e6f;
+			long fertileCells = 0, trees = 0;
+			for (int i = 0; i < planted.Length; i++)
+			{
+				if (!fertile[i])
+				{
+					continue;
+				}
+				fertileCells++;
+				if (GeoRandom.Value(i, seed, 1) < first * (firstChance != null ? firstChance[i] : 1))
+				{
+					planted[i] = 0;
+					trees++;
+				}
+			}
+			if (fertileCells == 0)
+			{
+				return planted;
+			}
+
+			// The offsets within the seed radius and how much seed reaches them (1 - d / radius)
+			List<(int di, int dj, float weight)> offsets = new List<(int, int, float)>();
+			int reach = Mathf.FloorToInt(seedRadius / cellSize);
+			for (int dj = -reach; dj <= reach; dj++)
+			{
+				for (int di = -reach; di <= reach; di++)
+				{
+					float d = Mathf.Sqrt(di * di + dj * dj) * cellSize;
+					if ((di != 0 || dj != 0) && d <= seedRadius)
+					{
+						offsets.Add((di, dj, 1 - d / seedRadius));
+					}
+				}
+			}
+
+			float[] seeds = new float[planted.Length];
+			float keep = Mathf.Clamp01(1 - decay);
+			long[] sprouted = new long[faces];
+			for (int round = 1; round <= maxRounds; round++)
+			{
+				cover = trees / (float)fertileCells;
+				if (cover >= targetCover)
+				{
+					break;
+				}
+				rounds = round;
+				int thisRound = round;
+				System.Threading.Tasks.Parallel.For(0, faces, f =>
+				{
+					// Decay, then sprouting: the chance is the seed lying in the cell
+					long grown = 0;
+					int start = f * perFace;
+					for (int i = start; i < start + perFace; i++)
+					{
+						if (!fertile[i])
+						{
+							continue;
+						}
+						seeds[i] *= keep;
+						if (planted[i] == None && seeds[i] > 0 && GeoRandom.Value(i, seed, 1000 + thisRound) < seeds[i])
+						{
+							planted[i] = (byte)thisRound;
+							grown++;
+						}
+					}
+					sprouted[f] = grown;
+
+					// Seeding: every tree drops seed on the fertile cells within reach on its face, less towards the edge
+					for (int j = 0; j < size; j++)
+					{
+						for (int i = 0; i < size; i++)
+						{
+							if (planted[start + j * size + i] == None)
+							{
+								continue;
+							}
+							foreach ((int di, int dj, float weight) in offsets)
+							{
+								int ti = i + di, tj = j + dj;
+								if (ti < 0 || tj < 0 || ti >= size || tj >= size)
+								{
+									continue;
+								}
+								int target = start + tj * size + ti;
+								if (fertile[target] && planted[target] == None)
+								{
+									seeds[target] += seedStrength * weight;
+								}
+							}
+						}
+					}
+				});
+				foreach (long grown in sprouted)
+				{
+					trees += grown;
+				}
+			}
+			cover = trees / (float)fertileCells;
+			return planted;
+		}
+
+		/// How far each cell of GrowGrid's faces is from the nearest planted one, in cells (0 a planted cell, capped at cap):
+		/// a two-pass chamfer over each face (a step 1 along a row or column, 1.4 across a corner), on its own face only.
+		/// For woodland edges: the shrub belt and the herb fringe go by it (Majeric, 2026-10-07)
+		public static byte[] DistanceToStands(int faces, int size, byte[] planted, int cap)
+		{
+			int perFace = size * size;
+			byte[] result = new byte[faces * perFace];
+			System.Threading.Tasks.Parallel.For(0, faces, f =>
+			{
+				int start = f * perFace;
+				float[] d = new float[perFace];
+				for (int k = 0; k < perFace; k++)
+				{
+					d[k] = planted[start + k] != 255 ? 0 : cap;
+				}
+				const float Corner = 1.4142f;
+				for (int j = 0; j < size; j++)
+				{
+					for (int i = 0; i < size; i++)
+					{
+						int k = j * size + i;
+						if (i > 0)
+						{
+							d[k] = Mathf.Min(d[k], d[k - 1] + 1);
+						}
+						if (j > 0)
+						{
+							d[k] = Mathf.Min(d[k], d[k - size] + 1);
+						}
+						if (i > 0 && j > 0)
+						{
+							d[k] = Mathf.Min(d[k], d[k - size - 1] + Corner);
+						}
+						if (i < size - 1 && j > 0)
+						{
+							d[k] = Mathf.Min(d[k], d[k - size + 1] + Corner);
+						}
+					}
+				}
+				for (int j = size - 1; j >= 0; j--)
+				{
+					for (int i = size - 1; i >= 0; i--)
+					{
+						int k = j * size + i;
+						if (i < size - 1)
+						{
+							d[k] = Mathf.Min(d[k], d[k + 1] + 1);
+						}
+						if (j < size - 1)
+						{
+							d[k] = Mathf.Min(d[k], d[k + size] + 1);
+						}
+						if (i < size - 1 && j < size - 1)
+						{
+							d[k] = Mathf.Min(d[k], d[k + size + 1] + Corner);
+						}
+						if (i > 0 && j < size - 1)
+						{
+							d[k] = Mathf.Min(d[k], d[k + size - 1] + Corner);
+						}
+					}
+				}
+				for (int k = 0; k < perFace; k++)
+				{
+					result[start + k] = (byte)Mathf.Min(cap, Mathf.RoundToInt(d[k]));
+				}
+			});
+			return result;
+		}
+
 		/// For each cell, the cells within radius and their weights, found through a hash of radius-sized boxes
 		private static List<(int, float)>[] Neighbours(Vector3[] cells, float radius)
 		{

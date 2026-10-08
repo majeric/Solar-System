@@ -11,6 +11,8 @@ namespace HumbleAbode
 		[Tooltip("Size of a cell of the sphere (m): each is filled from its own seed, about a hectare at 100 m")]
 		public float cellSize = 100;
 		public int seed = 290927;
+		[Tooltip("Grow the wild from the baked wild map (WildMap: Kerr's stands over the whole planet) where there is one; off, from random candidates per cell as before")]
+		public bool fromMap = true;
 		[Tooltip("Cells are filled out to this distance from the camera (m), nearest first")]
 		public float fillDistance = 1300;
 		[Tooltip("Nothing is filled or drawn when the camera is higher than this above the sea (m)")]

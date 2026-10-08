@@ -18,6 +18,12 @@ namespace Heliopause.GeometryNodes
 			// Biome Cells reads the landscape's map: Unity's main thread only, and never kept, since it depends on the scene
 			MainThread.Learn("Terrain/Biome Cells");
 			GraphCache.NeverCached.Add("Terrain/Biome Cells");
+			// Planet Cells reads the planet's shape on the GPU (main thread) where the graph stands, so it's never kept
+			MainThread.Learn("Terrain/Planet Cells");
+			GraphCache.NeverCached.Add("Terrain/Planet Cells");
+			// Wild Plants asks the planet for its plants' models (the game reads them from its meshes): the same
+			MainThread.Learn("Terrain/Wild Plants");
+			GraphCache.NeverCached.Add("Terrain/Wild Plants");
 		}
 
 		private static void Add(NodeModule m)
@@ -41,6 +47,8 @@ namespace Heliopause.GeometryNodes
 			m.Add(() => new BiomeAtNode());
 			m.Add(() => new BiomeCellsNode());
 			m.Add(() => new KerrSeedingNode());
+			m.Add(() => new PlanetCellsNode());
+			m.Add(() => new WildPlantsNode());
 
 			m.Add(() => new AlongWayNode());
 			m.Add(() => new PlotsAlongWayNode());

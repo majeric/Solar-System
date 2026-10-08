@@ -16,7 +16,8 @@ namespace HumbleAbode
 	{
 		private static readonly int OcclusionId = Shader.PropertyToID("_Occlusion");
 
-		public static bool Enabled = true;
+		// (off: Majeric, 2026-10-07: Humble Abode's surface decoration all switched off but the elevator and the wild, to build it back up)
+		public static bool Enabled = false;
 		public static SettlementStreamer Instance { get; private set; }
 
 		/// Built when the camera is this near a place's centre (m), dropped past DropReach
