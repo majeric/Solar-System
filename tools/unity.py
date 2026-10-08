@@ -19,7 +19,9 @@
     python tools/unity.py players on 2             # launch virtual Player 2 (a second editor); "off 2 3" stops them
 
 Every command that changes the editor checks play mode first and stops if someone else is playing (pass --mine
-if you entered play mode yourself). Exit code 0 on success, 1 on failure, so it chains in shell scripts.
+if you entered play mode yourself). A play session no agent started (Majeric's) that has had no input for 5 minutes
+is stopped instead (Majeric, 2026-10-07: "assume I'm doing something else and stop the play"); `play` records the
+agent that started a session (Temp/play-owner.json), so agents' own sessions are never stopped this way. Exit code 0 on success, 1 on failure, so it chains in shell scripts.
 
 The editor lock: several agents share one editor. compile and gn-examples each hold a lock file
 (Temp/editor.lock) only while they run; anyone else asking waits in line, printing who has it. To keep the editor
@@ -220,8 +222,47 @@ def playing():
     return ev("return UnityEditor.EditorApplication.isPlaying.ToString();", quiet=True)
 
 
+OWNER = os.path.join(ROOT, "Temp", "play-owner.json")
+IDLE_LIMIT = 5 * 60
+
+
+def _agent_playing():
+    """The agent that started the play session in progress (play writes it, stop clears it), or None"""
+    try:
+        with open(OWNER, encoding="utf-8") as f:
+            owner = json.load(f)
+    except (OSError, ValueError):
+        return None
+    # A session left over from an agent that's gone (or hours old) no longer counts as theirs
+    if not _alive(owner.get("pid")) and time.time() - owner.get("since", 0) > STALE_SECONDS:
+        return None
+    return owner
+
+
+def stop_if_idle(state):
+    """Majeric's rule: a play session no agent started that's had no input for IDLE_LIMIT seconds is stopped. Returns
+    the play state after (False once stopped)"""
+    if state != "True" or _agent_playing():
+        return state
+    idle = ev("return InputIdle.Seconds.ToString(\"F0\");", quiet=True)
+    try:
+        seconds = float(idle)
+    except (TypeError, ValueError):
+        return state
+    if seconds < IDLE_LIMIT:
+        return state
+    print(f"Majeric's game has had no input for {seconds / 60:.0f} minutes: stopping it", flush=True)
+    ev("UnityEditor.EditorApplication.isPlaying = false; return \"stop\";", quiet=True)
+    for _ in range(15):
+        time.sleep(2)
+        state = playing()
+        if state == "False":
+            break
+    return state
+
+
 def require_not_playing(mine):
-    state = playing()
+    state = stop_if_idle(playing()) if not mine else playing()
     if state is None:
         sys.exit("the editor didn't answer: not touching it")
     if state == "True" and not mine:
@@ -285,6 +326,7 @@ def main():
                 break
             time.sleep(2)
             state = playing()
+        state = stop_if_idle(state)
         print(state)
         return 0 if state == "False" else 1
 
@@ -348,6 +390,8 @@ def main():
         # Auto-refresh is off: pick up changed files first
         if not refresh():
             return 1
+        with open(OWNER, "w", encoding="utf-8") as f:
+            json.dump({"who": WHO or f"pid {os.getppid()}", "pid": os.getppid(), "since": time.time()}, f)
         ev("UnityEditor.EditorApplication.isPlaying = true; return \"play\";", quiet=True)
         time.sleep(25)
         for _ in range(40):
@@ -360,6 +404,10 @@ def main():
         return 1
 
     if cmd == "stop":
+        try:
+            os.remove(OWNER)
+        except OSError:
+            pass
         ev("UnityEditor.EditorApplication.isPlaying = false; return \"stop\";", quiet=True)
         for _ in range(10):
             time.sleep(2)

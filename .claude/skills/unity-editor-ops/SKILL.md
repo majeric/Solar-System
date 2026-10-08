@@ -18,6 +18,9 @@ Parse the JSON: the value is at `data.result.result`; `success: false` carries c
 
 1. **Is anyone playing?** `return UnityEditor.EditorApplication.isPlaying.ToString();`. True, or no answer: don't
    save into `Assets/`, don't refresh, compile or enter play. Wait, or prepare a patch in your scratch folder.
+   Exception: a game no agent started with no input for 5 minutes (`InputIdle.Seconds`) is Majeric away;
+   `unity.py playing` and the editor commands stop it for you. Start your own sessions with `unity.py play` (it
+   records you in Temp/play-owner.json, so nobody stops yours) and end them with `unity.py stop`.
    (If *you* entered play mode, you may leave it: `UnityEditor.EditorApplication.isPlaying = false;`.)
 2. **Other agents?** No messages needed: the lock queues you (`python tools/unity.py lock-status` shows who has it).
 3. **Type-check first** outside Unity: `python tools/typecheck.py`.

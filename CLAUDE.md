@@ -56,7 +56,10 @@ Majeric often plays while agents work, and several agents may share the one edit
    `unity command eval --no-banner --format json --code 'return UnityEditor.EditorApplication.isPlaying.ToString();'`
    If it says True, or the check doesn't answer, stop. Saving a script mid-play recompiles the game under the
    player; it has happened several times, and Majeric was not pleased. Prepare changes as a patch in your scratch
-   folder and apply them once play has stopped.
+   folder and apply them once play has stopped. **Exception** (Majeric, 2026-10-07): if a game no agent started has
+   had no input for 5 minutes, Majeric is doing something else: stop the play and carry on. `python tools/unity.py`
+   does this for you (`playing` and every editor command check `InputIdle.Seconds`); agents' own sessions, started
+   with `unity.py play`, are never stopped this way.
 2. **Take turns through the editor lock, not messages** (Majeric, 2026-09-30). `python tools/unity.py compile`,
    `gn-examples`, `tools/geonodes-tests.sh` and `tools/physics-tests.sh` hold `Temp/editor.lock` only while they
    run; anyone else waits in line automatically. For a sequence, wrap it once:
