@@ -794,6 +794,72 @@ top. Order is by priority (the user can move anything up). Done items move to th
 - *Planets and the solar system:* **More interesting water: a strategy** [now] (Majeric, 2026-10-07): Majeric likes
   the reflection and depth shading; the way the water travels and the surface look are awkward. A research agent is
   writing docs/water-strategy.html with techniques and a step-by-step plan.
+  - **bug-surf-foam-through-water. Surf foam lines show through the water as a dashed white line** [fixed]
+    (2026-10-07): Majeric (2026-10-07, sitting in the sea near a coast by day): 'The coast shader can be seen through
+    the water.' A white dashed line ran across the sea following the coast's shape. It's the new surf foam
+    (OceanEffect.shader, WaterFoam in WaterSurface.cginc): its crests are drawn from the depth of the sea bed where
+    the view ray meets it, so at a low, grazing view the surf rows over a shallow bank are painted at full strength
+    over water that hides the bed. Not the night display (it wasn't on; its grid lies on the water). Likely fix: fade
+    the foam by the water the ray crosses before the bed (sceneDepth - dstToOcean), so it shows only where the bed is
+    close under the surface along the view. *2026-10-07:* Fixed: the foam fades as the view ray's path through the
+    water grows (3 to 12 m), since the bed's depth is known only where the ray meets it. Awaiting Majeric's look.
+  - **water-irregular-waves. Sea irregular from high up (no corduroy)** [look] (Majeric, 2026-10-07): Majeric
+    (2026-10-07): 'make the bump of the water irregular, because high up it looks too regular'. Cause: the six waves
+    all ran at right angles to the spin axis, so near the equator every one ran east-west with parallel crests, at one
+    strength everywhere, in wavelengths 0.6 apart. Now ten waves on directions spread round the sphere, non-harmonic
+    lengths, a wind field (east-west, turned per region) that strengthens waves along it, rough and calm patches
+    (seaPatchScale, seaPatchiness), wave groups (waveGroups), bent crests (crestBend), and the detail map at two sizes
+    (1 : 0.382). WaterSurface.cginc; awaiting Majeric's look.
+  - **bug-triplanar-pow-negative. triplanarNormal weights faces with pow(normal, 4) of a signed normal** [fixed]
+    (2026-10-08): Triplanar.cginc (near line 58): pow of a negative component is NaN unless the compiler turns it into
+    multiplications; the sea's detail now calls it twice per pixel. Use pow(abs(normal), 4). Shared by many shaders,
+    so check the planets after. Fixed 2026-10-08: pow(abs(normal), 4); all 66 project shaders compile (the three
+    TextMeshPro SSD errors are the vendor's, from before). Awaiting Majeric's look.
+
+- *Tools, tests and housekeeping:* **To-do items with images** (Majeric, 2026-10-07): Majeric (2026-10-07): the to-do
+  list should include images. Let an item carry pictures (screenshots, renders) saved under docs/todo-images/, shown
+  in todo.md; todo.py add/note take --image <path>.
+
+- *Menus, HUD and audio:* **HUD: night-flying display in a framed window** [look] (Majeric, 2026-10-07): Synthetic
+  vision for flying low in the dark (NightVision.cs): the ship's forward view drawn small in a 528x297 frame under the
+  reticle (ground grid from the colliders, lying on the water over the sea; level line; obstacle marks, amber on the
+  flight path; nose and flight-path marks; radar altitude, measured to the water over the sea; terrain, obstacle and
+  sink-rate warnings). On by itself piloting in the dark within 2.5 km of the ground; N cycles automatic, on, off.
+  Majeric (2026-10-07): 'The HUD is fucking amazing... can I have it inside of a frame in the HUD.' Night renders over
+  land and over the sea by the cliff near the elevator; awaiting Majeric's look
+  - **hud-night-grid-reach. Night display: grid reaches farther, so hills ahead show** [low priority] (2026-10-07):
+    The grid reaches about four times the height or eight seconds of flight (200 m at least): flying at 60 m and 20
+    m/s, a hill 1 km ahead isn't gridded in the window. A longer reach (or a second, coarser ring of cells) would show
+    it.
+
+- *Menus, HUD and audio:* **HUD UX pass: less clutter** [look] (Majeric, 2026-10-07): Proposal in docs/hud-ux.html
+  (audit, principles, mockups, ten steps). Top three: fold the target list into a locked-target card (Tab opens the
+  list); speed and altitude once, beside the reticle, against one body; quiet when normal (cabin, hull, engines as
+  three lights, amber rows only when out of range). First step: fold the target list (Hud.cs). Awaiting Majeric's
+  pick. Built 2026-10-08, all ten steps of docs/hud-ux.html. 1 target list folded into a card (name, distance,
+  closing; Tab steps the lock and opens the list for 3 s or while held, moons and places grouped under their planet,
+  distances in a column). 2 flight data quietened (thrust only on afterburner; gravity, gases, density gone). 3 speed
+  (left) and height (right) boxes by the reticle against one reference (Hud.Reference: the ground when within 2 km or
+  in air, else the locked body or the strongest pull); the nav ball uses it and lost its speed line; the night
+  display's radar altitude and climb moved into the right box. 4 docking view: nav ball hidden, one docking panel with
+  six ticked gauges and key caps. 5 cabin, hull and engines as lights bottom left. 6 space: right box is the target's
+  distance and closing, orbit low/high above the nav ball, one autopilot bar with a warp chip, unlocked bodies
+  bracketed without names, body target panel gone (gravity and day on the card), a dock's approach panel only within 2
+  km. 7 telescope: ring, crosshair, aimed body, charting progress only. 8 on foot: compass marks for the ship and the
+  sun, a place card, suit/air/jetpack lights (jetpack bar only in use or refilling), speed only flying or falling,
+  messages in every mode, rescues as a message with the count. 9 cabin: crosshair, prompts and messages only. 10
+  HudLayout.cs (three text sizes, columns, slots), key caps (HudCanvas.KeyCap), the nav ball on the right column.
+  Awaiting Majeric's look
+  - **hud-ux-pass-hud-pass-leftovers. HUD pass leftovers** (2026-10-08): From the HUD pass (2026-10-08): no heading
+    strip at the top while flying low (the nav ball keeps heading and pitch); Icey and Fiery Twin are still two list
+    entries; the telescope's aimed-body label and charting bar not seen in a render; with a moon locked from a
+    planet's orbit the nav ball reads that moon's orbit (Escaping Constant Companion), by the one-reference rule; the
+    readout boxes' unit spacing is estimated from character counts.
+
+57. *Tools, tests and housekeeping:* **Type-check with patched files standing in** (2026-10-08): A typecheck.py option
+    to compile with files from a scratch folder standing in for their namesakes under Assets (the HUD pass used a
+    scratch wrapper for this while others played), so patches can be prepared and checked without saving into Assets.
+    Ask Majeric first. (Also: todo.py add backlog fails with KeyError 'backlog'.)
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
@@ -992,11 +1058,15 @@ The node graph system, the landscape test scene and the decoration it will drive
   StylizedAutumnGraphs.Create + Render (about 8 rounds, 2026-10-04) took the editor to 57 GB committed;
   UnloadUnusedAssets + GC freed only 1.5 GB, and compiles then failed with CoreCLR out of memory (0x8007000E).
   Suspects: graph/group result caches holding geometry, meshes from additive scenes not destroyed, render textures.
-  Measure commit before and after one Create+Render.
-- **Ruin Wall test depends on the scene open in the editor** [bug] (2026-10-04): RuinWallHasAColliderPerPiece gives
-  the wall no Ground, so it raycasts into the open scene's colliders: with the Geometry Nodes Workshop open, its floor
-  (COL_Floor at y 3.86) lifts the wall and the test fails (2026-10-04). Give the test its own ground mesh, or have the
-  test runner use an empty scene.
+  Measure commit before and after one Create+Render. 2026-10-08: measured. The editor leaks per PLAY SESSION, not per
+  bake: tree bakes 0 GB, a wild bake 0.2 GB, each play and stop about 0.45 GB of commit (88 GB after a day of tests
+  and renders). Live DontSave objects had piled up: ~1,500 meshes (1.8 GB), ~400 render textures, 867 font atlas
+  textures (UI Toolkit's own). Fixed: CloudNoise's two 3D noise textures (statics, orphaned by every script reload)
+  are freed before each reload; after that a play cycle grew 0.08 GB instead of 0.45. Still leaking: about 5 meshes
+  (40 MB) a session, unit spheres and a 220 km mesh: the edit-mode copies (BodyPlaceholder, the planets' generators)
+  are dropped on entering play without OnDestroy running. Next: free them in OnDisable when Unity is about to enter
+  play (EditorApplication.isPlayingOrWillChangePlaymode), carefully, or let Majeric decide on turning domain reload
+  off (a code audit of statics). Workaround: restart the editor after a long day of tests.
 
 ### Ship, crew and flight
 
@@ -1022,7 +1092,15 @@ The ship and its stations, the astronaut aboard, flying, navigation and the auto
   docked, the boarding stair hung inside the collar and the astronaut stuck on its steps going back (now ShuttleStair:
   out only while parked on the ground, a live Stair Out input). Next: compare the port's collar floor and lip (1.15 m
   under its line, made for the jalopy's 1.3 m iris) with the shuttle's sill (1.1 m under the iris centre) and the
-  capsule's clearance; the shuttle's iris is 2.2 m for a 2 m capsule.
+  capsule's clearance; the shuttle's iris is 2.2 m for a 2 m capsule. 2026-10-08: rerun of 'Dock the shuttle through
+  the airlock' (docks and latches fine, cabin air right): walking out, the astronaut now wedges in the doorway at
+  shuttle z -4.6, touching COL_Threshold (normal up 0.9) and, overhead, COL_Transom_Top (-0.86) and COL_Roof_Aft
+  (-1.00). The doorway gives 2.21 m from the threshold's top (0.69) to the transom's underside (2.90), the capsule is
+  2.0 m. Suspect the step-up: PlayerController lifts by the full stepHeight (0.6 m, sqrt(2*10*0.6) up) whatever the
+  ledge's real height, so a 9 cm threshold pops the head into the transom and it wedges there. Next: measure the
+  capsule's bottom and top against the doorway at the stuck moment; if confirmed, lift only the ledge's measured
+  height plus a margin, capped by the headroom (IsStep can ray down onto the ledge's top), then run the stair, ladder
+  and shuttle tests.
 - **Physics test: leaving the pilot's seat on Fair Weather's pad sometimes spikes** [bug] (2026-10-06): 'Leave the
   pilot's seat parked on the pad' fails about one run in three since 2026-10-06 (half-size jalopy): a single reading
   of up to 7.45 m/s against the ship (once at 5.09 s) while the astronaut stays within 0.23 m of the seat, so it looks
@@ -1110,13 +1188,10 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
   direction (-0.4424, -0.2414, -0.8637) in the planet's frame, about 2 km from the elevator: long thin slivers of
   terrain mesh sticking out of a sea cliff into the air, and the astronaut seemed to stand on nothing beside them (the
   collider and the drawn mesh disagree there). Possibly a level-of-detail seam or a cube-face edge.
-- **Ocean waves and sea ice don't turn with the planet** [bug] (2026-10-07): OceanEffect.shader samples its wave
-  normal maps and sea-ice noise at the world-space hit point (rayOceanIntersectPos, oceanSphereNormal; lines 116-136,
-  179), never in the planet's frame. Humble Abode really turns (PlanetRotation, 600 s day), so the waves stand still
-  in space while the sea turns under them: about 63 m/s past the shore at the equator, on top of the 5-6 m/s scroll,
-  and the triplanar faces (each scrolling a different way) sweep across every shore over the day. Fix: pass
-  worldToPlanet as GasGiant.shader and Clouds.shader already do, and sample in planet space. See
-  docs/water-strategy.html, step 1.
+- **Gas giant cloud layers show vertical streaks from inside** [bug] (2026-10-08): Seen 2026-10-08 while fixing the
+  white gas giants: from inside a gas giant's cloud layers (and just above the tops) the clouds stand in vertical
+  walls and stripes, because the flow bake's guide is a 2D map read the same at every height (only a slight twist with
+  height). Was there before the fix too. Clouds.shader layerMedium.
 
 ### Humble Abode
 
@@ -1150,12 +1225,6 @@ The home planet: the wild, the towns, the space elevator.
   (SpaceElevator.SolidBox) instead of quads in the walls' mesh: 3 of 4 runs since passed with 0.00 m moved (one had a
   0.95 m/s blip at 7,849 m with only the car's floor in contact), so the mesh was the main trigger, not the whole
   story. Not chased further.
-- **Humble Abode's wild trees look pale mint in the distance** [bug] (Claude's suggestion, 2026-09-29): With the wild
-  scatter on (2026-09-29), trees beyond a couple of hundred metres draw pale mint-grey instead of green, while those
-  close up are properly green (the sky light makes little difference). Likely the far stand-in material
-  (PrototypeBaker.StandInMaterial, tuned for Fair Weather's hazy interior) plus the planet's strong atmosphere haze.
-  To tune: the stand-ins' colour on a planet, the far switch distance (220 m for trees), and compare against the
-  terrain's own haze at the same distance.
 - **Humble Abode's ground draws dark near the camera when the sun is low** [bug] (Claude's suggestion, 2026-09-30):
   Seen in review renders at the stewardship posts (2026-09-30): with the sun's height above the local horizon below
   about 0.65 (dot of up and the sun's direction), the terrain, rocks and trunks within roughly the shadow distance of
@@ -1163,7 +1232,9 @@ The home planet: the wild, the towns, the space elevator.
   (the same with them switched off) and it went away at sun heights above about 0.7. Suspect the sun's shadow map: the
   planet's own terrain shadowing itself (bias or the cascade's depth range at planet scale), or SunShadowCaster aiming
   at Camera.main rather than the render camera. Reproduce: stand at a post (LandmarkBuilder) mid-morning, SceneCapture
-  from 30 m up.
+  from 30 m up. 2026-10-08: probably fixed by the sun now aiming at each render camera
+  (bug-review-renders-get-the-suns): the dark patch matched a render camera far from the main one. A low-sun check
+  render (sun 0.29) landed over the sea, so it's not confirmed; look at a post mid-morning.
 - **Settlement ground darkens at low sun** [bug] (2026-09-30): Humble Abode's settlements (SettlementStreamer): with
   the sun low (about 7 degrees), the fine patch ground near the camera draws dark inside the shadow distance, while
   the planet's own ground beside it stays lit. Turning off the planet Terrain Mesh's shadow casting clears it, so the
@@ -1186,18 +1257,6 @@ The home planet: the wild, the towns, the space elevator.
   builds 11 of 13 regions, Orielholm 12 of 16, Sorrelcombe 8 (only one district). The patches of neighbouring regions
   (about 475 m apart) can't all fit with their 50 m edge bands. Merging a city's core and districts into fewer, bigger
   patches would fix it.
-- **HumbleAbodeGround.Shape paints vertex-coloured prototypes white** [bug] (Claude's suggestion, 2026-10-07):
-  HumbleAbodeGround.Shape (Assets/Scripts/Game/HumbleAbode/HumbleAbodeGround.cs) turns a library prototype into a
-  Geometry colouring each face by its part material's _Color, ignoring the mesh's vertex colours. The new WildBush_*
-  prototypes (BushPrototypeBaker, 2026-10-07) are one vertex-coloured mesh with a white _UseVertexColour material, so
-  anything using Shape on them (settlement plants) would draw them white. WildScatter draws them correctly. Fix: when
-  the material has _UseVertexColour on, take the face colour from the mesh's vertex colours.
-- **Wild: code-built trees get recoloured like CC0 ones** [bug] (2026-10-07): WildScatter.Recoloured
-  (Assets/Scripts/Game/HumbleAbode/WildScatter.cs) skips WildPalette only for families starting WildBush, so the new
-  WildTree_* prototypes are made 15% richer and any colour WildPalette's table takes for a shade of the CC0 pack's
-  (greys, pastel greens, orange-browns) is swapped for a CC0 tree's wild colour. Their colours are final already: skip
-  WildTree too (family.StartsWith("WildTree")). TreePrototypeBaker's palette check reports none remapped today, so
-  only the 15% applies until then.
 
 ### Fair Weather
 
@@ -1301,12 +1360,6 @@ The editor tools, the test suites, the to-do window, tidying.
     the ship didn't park on the pad in 20 s; both passed when run again straight after, unchanged. 2026-10-03: 'Land
     hard on a roof pad' is flaky too: with the air damper off it failed once (first landing 1.38 m below the parked
     height: the ship hadn't settled when the test began, parked tilt 4.1 deg in another run) and passed once.
-- **Review renders get the sun's shadows from the wrong direction** [bug] (Claude's suggestion, 2026-09-29):
-  SunShadowCaster aims the sun's directional light at Camera.main (cached at Start). A review render from a separate
-  camera elsewhere (another planet, a station) is lit and shadowed as if the sun shone towards the main camera: at
-  Humble Abode's elevator base, with the main camera at Fair Weather, the light came 27 degrees off and the station
-  drew dark brown in its own shadow. Aim it per camera (Camera.onPreCull) so every camera, including the Scene view,
-  gets the sun from the right side.
 - **Unity reports failed editor windows on entering Play** [bug] [low priority] (Codex, 2026-10-03): Frontend review:
   Editor.log reports Invalid editor window of type UnityEditor.FallbackEditorWindow, title Failed to load from
   WindowLayout.FinalizePlaymodeLayout. Runtime frontend renders and navigation checks pass. Investigate the editor
@@ -1369,6 +1422,15 @@ The ship and its stations, the astronaut aboard, flying, navigation and the auto
   (ShipDocking's view and capture), the shuttle held in the jalopy's moving frame while latched (Ship.Anchor holds a
   ship in a turning frame; the jalopy would be one), and the air shared between the cabins.
 
+### Planets and the solar system
+
+The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacing.
+
+- **LayeredGasGiantDesign would undo the gas giants' new colours** [low priority] (2026-10-08): Seen 2026-10-08: Tools
+  > Apply Layered Gas Giant Design rebuilds every giant's cloud layers from Jupiter's and resets their colours, and it
+  doesn't know the new haze absorption or band colour, so running it would bring back the white look. Update it to the
+  new values, or retire it.
+
 ### Humble Abode
 
 The home planet: the wild, the towns, the space elevator.
@@ -1377,6 +1439,15 @@ The home planet: the wild, the towns, the space elevator.
   Prototypes.asset) has no grass or flower models: the wild's open-ground plants (Tall grass, Meadow plants, Heath
   plants, Dry grass tufts, Tussock) stand in with the generic Plant_1-5. Add CC0 grasses and wildflowers (Quaternius's
   Ultimate Nature pack has them; see asset-sourcing) to the library, append-only, and point those plants at them.
+
+### Tools, tests and housekeeping
+
+The editor tools, the test suites, the to-do window, tidying.
+
+- **unity.py play: don't wait for the elevator in scenes without one** [low priority] (2026-10-08): Seen 2026-10-08:
+  in RealSolarSystem, python tools/unity.py play waits about 2.5 minutes for SpaceElevator and the pilot town, which
+  that scene doesn't have, then reports not ready (play is running fine). It could skip those checks when the scene
+  has no elevator.
 
 ## Done
 
@@ -2713,6 +2784,12 @@ The home planet: the wild, the towns, the space elevator.
 
 The node graph system, the landscape test scene and the decoration it will drive (Fair Weather, Humble Abode).
 
+- 2026-10-08: [awaiting your look] **Ruin Wall test depends on the scene open in the editor** (2026-10-04):
+  RuinWallHasAColliderPerPiece gives the wall no Ground, so it raycasts into the open scene's colliders: with the
+  Geometry Nodes Workshop open, its floor (COL_Floor at y 3.86) lifts the wall and the test fails (2026-10-04). Give
+  the test its own ground mesh, or have the test runner use an empty scene. Fixed 2026-10-08: the test gives the Ruin
+  Wall its own flat ground (a 40 m grid at y 0), so it no longer settles on whatever scene is open. Both Ruin Wall
+  tests pass. Awaiting Majeric's look.
 - 2026-10-06: [awaiting your look] **Ship graph: Hull Length and Ground Clearance tips say metres** (2026-10-06):
   Since the ship is drawn at ShipScale (0.5), the Hull Length and Ground Clearance inputs are in the model's numbers,
   not metres; their tooltips (ShipGraph.ShipInputs) still say m. Door Radius is in metres. 2026-10-06: the tips now
@@ -3360,6 +3437,22 @@ The node graph system, the landscape test scene and the decoration it will drive
 
 The ship and its stations, the astronaut aboard, flying, navigation and the autopilot.
 
+- 2026-10-08: [awaiting your look] **Floodlights light up the cabin and the nose** (Majeric, 2026-10-08): Majeric
+  (2026-10-08, screenshot of the jalopy): the floodlights enter the cockpit and blow out its lighting; the nose glows
+  white. They cast no shadows, so their light passes through the hull. Fix prepared: ShipFloodlights gives them a
+  culling mask without the ships' layer (9, used only by the jalopy and the shuttle), so they light the ground and
+  everything else but not the ships; both prefabs to be rebuilt when play stops. Side effect: one ship's floodlights
+  won't light the other ship either. Also seen: a stray Default-layer 'Capsule' with the default material in the
+  jalopy's cockpit (about (-0.36, 1.43, 2.95)). Fixed 2026-10-08: the floodlights' culling mask leaves out the ships'
+  layer; both prefabs rebuilt and all four floodlights checked (layer 9 off). Awaiting Majeric's look.
+- 2026-10-08: [awaiting your look] **Jalopy: z-fighting on the hull** (Majeric, 2026-10-07): Majeric saw z-fighting on
+  the jalopy (screenshot in chat, 2026-10-07): dark flickering patches on the pale curved surface round the iris,
+  close up from outside. Likely two faces in the same plane in the Geometry Nodes ship (ShipGraph), e.g. the iris ring
+  or door panels over the hull. Fixed 2026-10-08: a scan of the baked prefab for coincident overlapping faces found
+  the first fuel-tank strap's inner face exactly on the tank's skin (radius 0.664 both), and the headlight lens's edge
+  on its rim's inner face (0.329). Both straps now sit 1.4 cm inside the tank, the lens 9 mm inside the rim; prefab
+  rebuilt, ship tests pass (34), close renders clean. Left: small coincident patches inside the cabin's side walls (x
+  +-1.45, z -1.2) and under the nose; if the flicker Majeric saw is elsewhere, ask where. Awaiting Majeric's look.
 - 2026-10-06: [awaiting your look] **Half-size jalopy: door panels, door zones and ladder drawn at half size**
   (2026-10-06): Since the jalopy was halved (2026-10-06) the door's panels and buttons, the four door zones and the
   graph's ladder (rungs, 0.25 m between rails) ride on half-scale empties, so they are half a person's size. The iris,
@@ -3678,10 +3771,59 @@ Playing together: the crew, the shared ship, the shared world.
   (79a9eab); Majeric has played it. Set to look: his check makes it done. The follow-ups are their own items in this
   area. Done 2026-10-03: Verified by Majeric in the To-do window
 
+### Planets and the solar system
+
+The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacing.
+
+- 2026-10-08: [awaiting your look] **Ocean waves and sea ice don't turn with the planet** (2026-10-07):
+  OceanEffect.shader samples its wave normal maps and sea-ice noise at the world-space hit point
+  (rayOceanIntersectPos, oceanSphereNormal; lines 116-136, 179), never in the planet's frame. Humble Abode really
+  turns (PlanetRotation, 600 s day), so the waves stand still in space while the sea turns under them: about 63 m/s
+  past the shore at the equator, on top of the 5-6 m/s scroll, and the triplanar faces (each scrolling a different
+  way) sweep across every shore over the day. Fix: pass worldToPlanet as GasGiant.shader and Clouds.shader already do,
+  and sample in planet space. See docs/water-strategy.html, step 1. *2026-10-08:* Fixed 2026-10-07 (water step 1): the
+  waves, foam and sea ice are drawn in the planet's frame (worldToPlanet). Awaiting Majeric's look.
+- 2026-10-08: [awaiting your look] **Gas giants are too white** (Majeric, 2026-10-07): Majeric (2026-10-07, screenshot
+  of Sleeping Giant from 18 km): the gas giant reads washed out, its lilac bands bleached towards white with big white
+  patches and a bright white limb. Look at the gas shader's colour, haze and multiple scattering (GasGiant.shader,
+  GasGiantSettings), checking every gas giant, not just this one. Fixed 2026-10-08. Cause: the cloud layers' haze (all
+  five giants draw cloud layers, not the gas envelope) only scattered, never absorbed, so wherever it was thick (the
+  limb, gaps between clouds, looking through a layer from inside) it sent back all the light falling on it and went
+  white or grey; its colours were also near white. Clouds.shader now gives each layer's haze an absorption colour
+  (CloudSettings.hazeAbsorption; thick haze takes the colour scattering/(scattering+absorption)) and lets a layer's
+  clouds take the gas's swirled band colours (CloudSettings.bandColour). Both default off, so rocky planets (no haze)
+  are unchanged; Humble Abode checked. New values: Sleeping Giant violet with rose-copper storms; Jupiter cream zones,
+  tan and brown belts (upper layer guided by the zones, core brown not magenta, lime lower layer now ochre); Saturn
+  butterscotch; Uranus smooth cyan; Neptune deep blue. Originals in Assets/Celestial Body/Originals (2026-10-07);
+  revert with python tools/restore-gas-giants.py. Sheets in Temp/gas-giants. Awaiting Majeric's look.
+
 ### Humble Abode
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-10-08: [awaiting your look] **Humble Abode's wild trees look pale mint in the distance** (Claude's suggestion,
+  2026-09-29): With the wild scatter on (2026-09-29), trees beyond a couple of hundred metres draw pale mint-grey
+  instead of green, while those close up are properly green (the sky light makes little difference). Likely the far
+  stand-in material (PrototypeBaker.StandInMaterial, tuned for Fair Weather's hazy interior) plus the planet's strong
+  atmosphere haze. To tune: the stand-ins' colour on a planet, the far switch distance (220 m for trees), and compare
+  against the terrain's own haze at the same distance. *2026-10-08:* Fixed by the wild palette (2026-10-07): the far
+  stand-ins are recoloured per family by WildPalette; renders from 150 and 500 m show green far woods. Awaiting
+  Majeric's look.
+- 2026-10-08: [awaiting your look] **HumbleAbodeGround.Shape paints vertex-coloured prototypes white** (Claude's
+  suggestion, 2026-10-07): HumbleAbodeGround.Shape (Assets/Scripts/Game/HumbleAbode/HumbleAbodeGround.cs) turns a
+  library prototype into a Geometry colouring each face by its part material's _Color, ignoring the mesh's vertex
+  colours. The new WildBush_* prototypes (BushPrototypeBaker, 2026-10-07) are one vertex-coloured mesh with a white
+  _UseVertexColour material, so anything using Shape on them (settlement plants) would draw them white. WildScatter
+  draws them correctly. Fix: when the material has _UseVertexColour on, take the face colour from the mesh's vertex
+  colours. Fixed 2026-10-08: Shape takes a vertex-coloured prototype's face colours from its vertices (times the
+  material colour). Compiled. Awaiting Majeric's look.
+- 2026-10-08: [awaiting your look] **Wild: code-built trees get recoloured like CC0 ones** (2026-10-07):
+  WildScatter.Recoloured (Assets/Scripts/Game/HumbleAbode/WildScatter.cs) skips WildPalette only for families starting
+  WildBush, so the new WildTree_* prototypes are made 15% richer and any colour WildPalette's table takes for a shade
+  of the CC0 pack's (greys, pastel greens, orange-browns) is swapped for a CC0 tree's wild colour. Their colours are
+  final already: skip WildTree too (family.StartsWith("WildTree")). TreePrototypeBaker's palette check reports none
+  remapped today, so only the 15% applies until then. *2026-10-08:* Fixed 2026-10-07: WildScatter.Recoloured skips
+  WildTree_ families too. Awaiting Majeric's look.
 - 2026-10-07: [awaiting your look] **FPS stutters with the wild streamed from the map** (2026-10-07): Majeric
   (2026-10-07): stuttering since the wild grows from the baked map. Suspects: a whole cell filled in one go (its
   raycasts, Climate.Sample per small thing, a HashSet and List per cell, List.FindAll per tree) over the 1.5 ms
@@ -3725,6 +3867,30 @@ The cats left behind, finding them and bringing them aboard.
 
 The frontend, the HUD, music and sound.
 
+- 2026-10-08: [awaiting your look] **HUD: The telescope draws the whole cockpit HUD** (2026-10-07): Target list and
+  flight data are drawn over the telescope's view (found by the HUD UX audit, 2026-10-07; docs/hud-ux.html). Fixed
+  2026-10-08 (step 7): the telescope draws only its ring, a crosshair, the aimed body, charting progress and the
+  autopilot bar. Awaiting Majeric's look
+- 2026-10-08: [awaiting your look] **HUD: Tab does two jobs** (2026-10-07): With the debug tools on, Tab cycles the
+  target lock and toggles the debug gravity list (found by the HUD UX audit, 2026-10-07; docs/hud-ux.html). Fixed
+  2026-10-08 (step 1): the debug gravity list moved to F4 (DebugOverlay.GravityKey). Awaiting Majeric's look
+- 2026-10-08: [awaiting your look] **HUD: The two speeds disagree** (2026-10-07): The Flight panel's speed is against
+  the locked body, the nav ball's against the body pulling hardest (found by the HUD UX audit, 2026-10-07;
+  docs/hud-ux.html). Fixed 2026-10-08 (step 3): one reference (Hud.Reference) for the speed box, the flight-path
+  marker and the nav ball; the nav ball's speed line is gone. Awaiting Majeric's look
+- 2026-10-08: [awaiting your look] **HUD: Targets and Flight panels collide** (2026-10-07): The Targets panel ends 8
+  px above the Flight panel with nine targets and overlaps it when a belt hill is locked (found by the HUD UX audit,
+  2026-10-07; docs/hud-ux.html). Fixed 2026-10-08 (steps 1 and 3): the target list folds into a card and the Flight
+  panel is gone (boxes by the reticle). Awaiting Majeric's look
+- 2026-10-08: [awaiting your look] **HUD: Docking panel reaches the nav ball** (2026-10-07): In the docking view the
+  docking panel is about 630 px wide and reaches the nav ball, which stays on (from the code's coordinates, not seen
+  in play) (found by the HUD UX audit, 2026-10-07; docs/hud-ux.html). Fixed 2026-10-08 (step 4): the nav ball hides in
+  the docking view, and the docking panel sits in the right context slot without its key-help row. Awaiting Majeric's
+  look
+- 2026-10-08: [awaiting your look] **HUD: Messages never show on foot** (2026-10-07): The message bar is drawn only in
+  the cockpit, so a Fair Weather region's story plays its notice sound but is never seen (found by the HUD UX audit,
+  2026-10-07; docs/hud-ux.html). Fixed 2026-10-08 (HUD pass step 7/8): the message bar is drawn in every mode
+  (Hud.DrawMessage); seen on foot in a render. Awaiting Majeric's look
 - 2026-10-04: [awaiting your look] **MusicDirector throws every frame in the menu scene (null deck)** (2026-10-02):
   2026-10-02: playing Assets/Scenes/Frontend.unity from the editor, MusicDirector.Update throws NullReferenceException
   each frame at MusicDirector.cs:123 (var deck = _decks[_current]; deck.isPlaying), and later at line 149: one of its
@@ -3745,6 +3911,20 @@ The frontend, the HUD, music and sound.
 
 The editor tools, the test suites, the to-do window, tidying.
 
+- 2026-10-08: [awaiting your look] **Review renders get the sun's shadows from the wrong direction** (Claude's
+  suggestion, 2026-09-29): SunShadowCaster aims the sun's directional light at Camera.main (cached at Start). A review
+  render from a separate camera elsewhere (another planet, a station) is lit and shadowed as if the sun shone towards
+  the main camera: at Humble Abode's elevator base, with the main camera at Fair Weather, the light came 27 degrees
+  off and the station drew dark brown in its own shadow. Aim it per camera (Camera.onPreCull) so every camera,
+  including the Scene view, gets the sun from the right side. Fixed 2026-10-08: SunShadowCaster aims at every camera
+  just before it renders (Camera.onPreCull), and at the main camera between renders. Checked in play: a probe camera
+  by Fair Weather, 135 degrees round from the main camera, rendered with the sun 0.00 degrees off its own direction.
+  Awaiting Majeric's look.
+- 2026-10-08: [awaiting your look] **play-capture waits 2 minutes when the pilot town is off** (2026-10-08):
+  tools/play-capture.py's default --ready needs HumbleAbode.PilotTown.Instance built, which never happens while
+  PilotTown.Enabled is false, so every session waits the full 2 minutes before carrying on (tools/unity.py play
+  already allows for it). Found in the HUD pass, 2026-10-08; worked round with --ready. Fixed 2026-10-08: the default
+  --ready accepts the pilot town being off, as unity.py play does. Awaiting Majeric's look.
 - 2026-10-06: [awaiting your look] **todo.py sometimes fails to write todo.json (OSError 22)** (2026-10-02): Twice on
   2026-10-02 'python tools/todo.py note' (and a Python edit of tools/todo.py) failed with OSError: [Errno 22] Invalid
   argument opening the file for writing; a retry a moment later worked. Likely another process holding the file at
