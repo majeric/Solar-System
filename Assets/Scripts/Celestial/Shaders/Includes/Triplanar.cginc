@@ -56,7 +56,8 @@ float3 triplanarNormal(float3 vertPos, float3 normal, float3 scale, float2 offse
     float3 absNormal = abs(normal);
 
     // Calculate triplanar blend
-    float3 blendWeight = saturate(pow(normal, 4));
+    // Of the normal's size: pow of a negative component is NaN unless the compiler happens to multiply it out
+    float3 blendWeight = saturate(pow(absNormal, 4));
     // Divide blend weight by the sum of its components. This will make x + y + z = 1
     blendWeight /= dot(blendWeight, 1);
 

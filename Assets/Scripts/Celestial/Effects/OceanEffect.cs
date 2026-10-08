@@ -13,6 +13,7 @@ public class OceanEffect
 	private static readonly int OceanRadiusId = Shader.PropertyToID("oceanRadius");
 	private static readonly int PlanetScaleId = Shader.PropertyToID("planetScale");
 	private static readonly int SpinAxisId = Shader.PropertyToID("spinAxis");
+	private static readonly int WorldToPlanetId = Shader.PropertyToID("worldToPlanet");
 
 	private Light light;
 	protected Material material;
@@ -50,6 +51,8 @@ public class OceanEffect
 		// Sea ice round the poles: the body's up is its spin axis
 		generator.body.shading.SetPolarIceProperties(material);
 		material.SetVector(SpinAxisId, generator.transform.up);
+		// The planet's turn, so the waves turn with it (rotation only: positions stay in metres about the centre)
+		material.SetMatrix(WorldToPlanetId, Matrix4x4.Rotate(Quaternion.Inverse(generator.transform.rotation)));
 
 		// A liquid under a gas giant's envelope only gets the sunlight that makes it through the gas
 		GasGiantSettings gas = generator.body.shading is GasGiantShading gasShading && gasShading.gasSettings && gasShading.gasSettings.enabled ? gasShading.gasSettings : null;

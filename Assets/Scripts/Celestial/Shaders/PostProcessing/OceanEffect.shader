@@ -19,6 +19,7 @@
 			#include "../Includes/SceneDepth.cginc"
 			#include "../Includes/Math.cginc"
 			#include "../Includes/Triplanar.cginc"
+			#include "../Includes/WaterSurface.cginc"
 
 			struct appdata {
 					float4 vertex : POSITION;
@@ -61,6 +62,9 @@
 
 			float planetScale;
 			float3 oceanCentre;
+			// The planet's turn (rotation only): the waves, foam and ice are drawn in its frame, so they turn with it
+			// rather than standing still in space while the sea slides under them (63 m/s at Humble Abode's equator)
+			float4x4 worldToPlanet;
 			float oceanRadius;
 			float3 dirToSun;
 			float depthDarkening; // light fading with the camera's depth below the surface (per planet radius)
@@ -130,21 +134,29 @@
 
 					float3 oceanSphereNormal = normalize(rayOceanIntersectPos);
 
-					float2 waveOffsetA = float2(_Time.x * waveSpeed, _Time.x * waveSpeed * 0.8);
-					float2 waveOffsetB = float2(_Time.x * waveSpeed * - 0.8, _Time.x * waveSpeed * -0.3);
-					float3 waveNormal = triplanarNormal(rayOceanIntersectPos, oceanSphereNormal, waveNormalScale / planetScale, waveOffsetA, waveNormalA);
-					waveNormal = triplanarNormal(rayOceanIntersectPos, waveNormal, waveNormalScale / planetScale, waveOffsetB, waveNormalB);
-					waveNormal = normalize(lerp(oceanSphereNormal, waveNormal, waveStrength));
-					//return float4(oceanNormal * .5 + .5,1);
-					float diffuseLighting = saturate(dot(oceanSphereNormal, dirToSun));
+					// The waves (WaterSurface.cginc), in the planet's frame: travelling swell and chop, fine detail
+					// from one map drifting with the wind, both faded where they're smaller than a pixel
+					float3 planetPos = mul((float3x3)worldToPlanet, rayOceanIntersectPos);
+					float3 planetUp = normalize(planetPos);
+					float footprint = WaterFootprint(max(dstToOcean, 1), rayDir, oceanSphereNormal);
+					float roughness = WaterRoughness(planetPos);
+					float lostSlope;
+					float3 swell = WaterSwell(planetPos, planetUp, _Time.y, footprint, roughness, lostSlope);
+					float3 planetWaveNormal = WaterDetail(planetPos, swell, _Time.y, footprint, roughness, waveNormalA, lostSlope);
+					float3 waveNormal = normalize(mul(planetWaveNormal, (float3x3)worldToPlanet));
+					// The sea's colour lit by its waves too (not only the glint), gently, and only with the sun up
+					float sunUp = saturate(dot(oceanSphereNormal, dirToSun));
+					float diffuseLighting = saturate(lerp(dot(oceanSphereNormal, dirToSun), dot(waveNormal, dirToSun), 0.6)) * saturate(sunUp * 20);
 					// With the sun straight behind the planet the half vector is the difference of two nearly equal
 					// directions (zero, and its normalize NaN, when they meet) and rounding took the dot past 1 (acos NaN):
 					// NaN pixels the bloom spread into black blotches. The glint also needs the sun above the sea's horizon
 					float3 halfVector = dirToSun - rayDir;
 					halfVector *= rsqrt(max(dot(halfVector, halfVector), 1e-12));
 					float specularAngle = acos(clamp(dot(halfVector, waveNormal), -1, 1));
-					float specularExponent = specularAngle / (1 - smoothness);
-					float specularHighlight = exp(-specularExponent * specularExponent) * saturate(dot(oceanSphereNormal, dirToSun) * 20);
+					// The glint widens by the slope of waves too small to see (far off, from orbit: a broad soft sunglint)
+					float glintWidth = WaterGlintWidth(smoothness, lostSlope);
+					float specularExponent = specularAngle / glintWidth;
+					float specularHighlight = exp(-specularExponent * specularExponent) * saturate(dot(oceanSphereNormal, dirToSun) * 20) * (1 - smoothness) / glintWidth;
 				
 					if (gasTop01 > 0)
 					{
@@ -171,15 +183,30 @@
 					//return float4(oceanSphereNormal,1);
 					float4 finalCol =  originalCol * (1-alpha) + oceanCol * alpha;
 
+					if (dstAboveWater > 0 && gasTop01 <= 0)
+					{
+						// The sky's own colour reflected (SkyLight's ambient: black at night), more at grazing angles
+						float reflectance = WaterFresnel(rayDir, waveNormal) * skyReflection * saturate(alpha * 4);
+						finalCol.rgb = lerp(finalCol.rgb, unity_AmbientSky.rgb, reflectance);
+						// Foam where the view ray meets the sea bed close under the surface: the shore and the surf
+						if (sceneDepth - dstToOcean < dstThroughOcean)
+						{
+							float depthBelow = oceanRadius - length(rayPos + rayDir * sceneDepth - oceanCentre);
+							float foam = WaterFoam(depthBelow, oceanViewDepth, planetPos, _Time.y) * (1 - smoothstep(1500, 4000, dstToOcean));
+							float3 foamLit = foamColour.rgb * (sunUp + unity_AmbientSky.rgb);
+							finalCol.rgb = lerp(finalCol.rgb, foamLit, foam * foamColour.a);
+						}
+					}
+
 					// Sea ice: poleward of the ice line the sea is frozen, an opaque matte sheet whose edge breaks up
 					// into floes
 					if (_PolarIce > 0 && dstAboveWater > 0)
 					{
 						float lat = abs(dot(oceanSphereNormal, normalize(spinAxis)));
-						float floes = iceNoise(oceanSphereNormal * 60) * 0.6 + iceNoise(oceanSphereNormal * 240) * 0.4;
+						float floes = iceNoise(planetUp * 60) * 0.6 + iceNoise(planetUp * 240) * 0.4;
 						float ice = smoothstep(_IceLatitude - 0.03, _IceLatitude + 0.005, lat + (floes - 0.5) * 0.04);
 						ice = saturate(ice * 1.6 - (1 - floes) * 0.6 * (1 - ice));
-						float3 iceCol = _IceColour.rgb * (0.9 + 0.1 * floes) * diffuseLighting;
+						float3 iceCol = _IceColour.rgb * (0.9 + 0.1 * floes) * sunUp;
 						finalCol.rgb = lerp(finalCol.rgb, iceCol, saturate(ice));
 					}
 					// Below the surface, less light reaches the deeper the camera goes

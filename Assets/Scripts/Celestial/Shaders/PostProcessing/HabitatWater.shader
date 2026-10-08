@@ -24,6 +24,7 @@ Shader "Hidden/HabitatWater"
 			#include "UnityCG.cginc"
 			#include "../Includes/SceneDepth.cginc"
 			#include "../Includes/Triplanar.cginc"
+			#include "../Includes/WaterSurface.cginc"
 
 			struct appdata
 			{
@@ -187,24 +188,37 @@ Shader "Hidden/HabitatWater"
 				// Waves in the habitat's own frame, so they turn with it
 				float3 localPos = mul(worldToHabitat, float4(surfacePos, 1)).xyz;
 				float3 localUp = normalize(mul((float3x3)worldToHabitat, up));
-				float2 waveOffsetA = float2(_Time.x * waveSpeed, _Time.x * waveSpeed * 0.8);
-				float2 waveOffsetB = float2(_Time.x * waveSpeed * -0.8, _Time.x * waveSpeed * -0.3);
-				float3 waveNormal = triplanarNormal(localPos, localUp, waveNormalScale / depthScale, waveOffsetA, waveNormalA);
-				waveNormal = triplanarNormal(localPos, waveNormal, waveNormalScale / depthScale, waveOffsetB, waveNormalB);
-				waveNormal = normalize(lerp(localUp, waveNormal, waveStrength));
+				// The water's surface (WaterSurface.cginc), as the planets' oceans
+				float footprint = WaterFootprint(max(dstToWater, 1), rayDir, up);
+				float roughness = WaterRoughness(localPos);
+				float lostSlope;
+				float3 swell = WaterSwell(localPos, localUp, _Time.y, footprint, roughness, lostSlope);
+				float3 waveNormal = WaterDetail(localPos, swell, _Time.y, footprint, roughness, waveNormalA, lostSlope);
 				waveNormal = normalize(mul((float3x3)habitatToWorld, waveNormal));
 
 				float lit = sunlight(surfacePos + up * 1.5);
-				float diffuse = saturate(dot(up, dirToSun)) * lit;
+				float diffuse = saturate(lerp(dot(up, dirToSun), dot(waveNormal, dirToSun), 0.6)) * saturate(dot(up, dirToSun) * 20) * lit;
 				float specularAngle = acos(saturate(dot(normalize(dirToSun - rayDir), waveNormal)));
-				float specularExponent = specularAngle / (1 - smoothness);
-				float specularHighlight = exp(-specularExponent * specularExponent) * lit;
+				float glintWidth = WaterGlintWidth(smoothness, lostSlope);
+				float specularExponent = specularAngle / glintWidth;
+				float specularHighlight = exp(-specularExponent * specularExponent) * lit * (1 - smoothness) / glintWidth;
 
 				// A little sky-lit brightness even in shade, so shaded water isn't black
 				waterCol.rgb *= max(diffuse, 0.08);
 				waterCol += specularHighlight * (underwater ? 0 : 1) * specularCol;
 
 				float4 finalCol = originalCol * (1 - alpha) + waterCol * alpha;
+				if (!underwater)
+				{
+					float reflectance = WaterFresnel(rayDir, waveNormal) * skyReflection * saturate(alpha * 4);
+					finalCol.rgb = lerp(finalCol.rgb, unity_AmbientSky.rgb, reflectance);
+					// Foam where the bed is close under the surface (outward from the axis is down)
+					float3 bed = rayPos + rayDir * sceneDepth - centre;
+					float depthBelow = length(bed - axis * dot(bed, axis)) - waterRadius;
+					float foam = WaterFoam(depthBelow, waterViewDepth, localPos, _Time.y) * (1 - smoothstep(1500, 4000, dstToWater));
+					float3 foamLit = foamColour.rgb * (saturate(dot(up, dirToSun)) * lit + unity_AmbientSky.rgb);
+					finalCol.rgb = lerp(finalCol.rgb, foamLit, foam * foamColour.a);
+				}
 				if (underwater)
 				{
 					float depthBelow = camR - waterRadius;
