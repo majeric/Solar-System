@@ -900,6 +900,10 @@ namespace FairWeather.Generation
 			}
 			material = new Material(shader) { color = colour, mainTexture = source.mainTexture, enableInstancing = true };
 			AssetDatabase.CreateAsset(material, path);
+			if (LeafDapple.IsLeaf(material))
+			{
+				LeafDapple.Apply(material);
+			}
 			return material;
 		}
 
@@ -911,9 +915,10 @@ namespace FairWeather.Generation
 			{
 				return material;
 			}
-			material = new Material(shader) { enableInstancing = true };
+			material = new Material(shader) { name = "StandIn", enableInstancing = true };
 			material.SetFloat(UseVertexColourId, 1);
 			AssetDatabase.CreateAsset(material, path);
+			LeafDapple.Apply(material);
 			return material;
 		}
 
@@ -925,6 +930,9 @@ namespace FairWeather.Generation
 			Material leaf = LeafMaterial(materials);
 			Color woodColour = wood ? Lift(wood.color) : new Color(0.4f, 0.3f, 0.25f);
 			Color leafColour = tint ?? (leaf ? Lift(leaf.color) : woodColour);
+			// Vertex alpha says what's leaves, to be dappled (LeafDapple): the trunk and a rock aren't
+			woodColour.a = 0;
+			leafColour.a = shape == "Rock" ? 0 : 1;
 
 			List<Vector3> vertices = new List<Vector3>();
 			List<Color> colours = new List<Color>();
@@ -936,7 +944,7 @@ namespace FairWeather.Generation
 				foreach (Vector3 p in new[] { p0, p1, p2, p3 })
 				{
 					vertices.Add(inverse.MultiplyPoint3x4(p));
-					colours.Add(c);
+					colours.Add(new Color(c.r, c.g, c.b, c.a > 0 ? 1 : 0));
 				}
 
 				triangles.AddRange(new[] { k, k + 1, k + 2, k, k + 2, k + 3 });

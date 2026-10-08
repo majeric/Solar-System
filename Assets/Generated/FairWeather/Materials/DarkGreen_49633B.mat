@@ -27,11 +27,27 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _NoiseTex:
+        m_Texture: {fileID: 2800000, guid: f5c8f5ca9c4e64acd865c37e279ec79a, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _Dapple: 0.18
+    - _DappleOn: 1
+    - _DotCover: 0.75
+    - _DotHue: 0.06
+    - _DotShade: 0.18
+    - _DotSize: 0.45
+    - _FadeMode: 0
     - _Glossiness: 0.12
+    - _NoiseScale: 0.4
+    - _NoiseScale2: 1.6
+    - _Occlusion: 0.4
     - _UseVertexColour: 0
     m_Colors:
     - _Color: {r: 0.28726536, g: 0.38849905, b: 0.23043218, a: 1}
+    - _FadeEnd: {r: 0, g: 0, b: 0, a: 0}
+    - _FadeRange: {r: 0, g: 0, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
