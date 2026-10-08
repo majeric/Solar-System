@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Water Strategy</title>
+<style>
+:root {
+	--bg: #fbfaf7; --fg: #22252a; --muted: #5d636d; --line: #d9dcd6; --card: #ffffff;
+	--accent: #1f7a8c; --sea: #2d8ca8; --deep: #1b3f66; --foam: #8a96a3; --warn: #a3542a; --keep: #3f7d3a;
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--bg: #15181c; --fg: #e4e6e9; --muted: #a2a8b1; --line: #343a42; --card: #1c2026;
+		--accent: #5cc3d6; --sea: #4fb3cf; --deep: #7aa7dc; --foam: #b8c2cc; --warn: #e3936a; --keep: #8cc784;
+	}
+}
+:root[data-theme="dark"] {
+	--bg: #15181c; --fg: #e4e6e9; --muted: #a2a8b1; --line: #343a42; --card: #1c2026;
+	--accent: #5cc3d6; --sea: #4fb3cf; --deep: #7aa7dc; --foam: #b8c2cc; --warn: #e3936a; --keep: #8cc784;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 1.8rem; margin: 0 0 4px; }
+h2 { font-size: 1.25rem; margin: 36px 0 8px; border-top: 1px solid var(--line); padding-top: 20px; }
+h3 { font-size: 1.02rem; margin: 20px 0 4px; }
+p, li { margin: 6px 0; }
+.sub { color: var(--muted); margin: 0 0 20px; }
+code { font: 0.88em ui-monospace, Consolas, monospace; background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; margin: 12px 0; }
+.tldr { border-left: 4px solid var(--accent); }
+.meta { color: var(--muted); font-size: 0.9rem; }
+ol.steps > li { margin: 10px 0; }
+.tag { display: inline-block; font-size: 0.75rem; padding: 0 6px; border-radius: 10px; border: 1px solid var(--line); color: var(--muted); margin-left: 4px; }
+svg { width: 100%; height: auto; display: block; margin: 8px 0; }
+svg text { fill: var(--fg); font: 12px system-ui, sans-serif; }
+svg .m { fill: var(--muted); }
+a { color: var(--accent); }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.wrap { overflow-x: auto; }
+</style>
+</head>
+<body>
+<main>
+<h1>Water: a strategy</h1>
+<p class="sub">For Majeric, 7 October 2026. Humble Abode's sea (and the same shader in Fair Weather's lakes). Keep the sun's glint and the depth shading; fix how the water moves and how its surface reads.</p>
+
+<div class="card tldr">
+<strong>In short.</strong> The biggest problem is a bug: the waves are fixed in space while the planet turns under them, so the sea's ripples race past the shore at about 63 m/s at the equator. Fixing that is step 1 and is tiny. After that, swap the two sliding textures for a handful of real travelling waves pushed by a wind, add foam and shore waves from the depth we already have, let the far sea reflect the sky, and soften detail with distance so the sea reads from orbit. Each step is one visible change.
+</div>
+
+<h2>1. How the water works now, and why it looks awkward</h2>
+<p>The sea is a full-screen pass (<code>OceanEffect.shader</code>): each pixel's view ray is intersected with a sphere at sea level, the colour comes from how far the ray travels through water before it hits the sea bed (the depth shading, lines 127&ndash;129), and the glint is a Gaussian lobe around the sun's half vector (lines 143&ndash;147). The waves are only a normal: two 512&times;512 normal maps (<code>Wave A</code>, <code>Wave B</code>) projected triplanar onto the sphere and slid by a constant offset (lines 133&ndash;137).</p>
+
+<svg viewBox="0 0 720 210" role="img" aria-label="The wave pattern stays fixed in space while the planet turns under it; each triplanar face scrolls its texture a different way">
+	<circle cx="140" cy="105" r="80" fill="none" stroke="var(--sea)" stroke-width="2"/>
+	<line x1="140" y1="18" x2="140" y2="192" stroke="var(--line)" stroke-dasharray="4 4"/>
+	<line x1="53" y1="105" x2="227" y2="105" stroke="var(--line)" stroke-dasharray="4 4"/>
+	<path d="M 140 25 A 80 80 0 0 1 220 105" fill="none" stroke="var(--warn)" stroke-width="5" opacity="0.35"/>
+	<path d="M 220 105 A 80 80 0 0 1 140 185" fill="none" stroke="var(--deep)" stroke-width="5" opacity="0.35"/>
+	<path d="M 140 185 A 80 80 0 0 1 60 105" fill="none" stroke="var(--warn)" stroke-width="5" opacity="0.35"/>
+	<path d="M 60 105 A 80 80 0 0 1 140 25" fill="none" stroke="var(--deep)" stroke-width="5" opacity="0.35"/>
+	<path d="M 200 40 l 12 6 l -10 6" fill="none" stroke="var(--warn)" stroke-width="2"/>
+	<path d="M 205 165 l 2 12 l -9 -6" fill="none" stroke="var(--deep)" stroke-width="2"/>
+	<text x="140" y="109" text-anchor="middle" class="m">fixed in space</text>
+	<path d="M 300 60 A 50 50 0 0 1 380 60" fill="none" stroke="var(--fg)" stroke-width="2"/>
+	<path d="M 372 52 l 9 8 l -11 3" fill="none" stroke="var(--fg)" stroke-width="2"/>
+	<text x="340" y="40" text-anchor="middle">planet turns (600 s day)</text>
+	<text x="270" y="100">Shore at the equator moves through the</text>
+	<text x="270" y="118">pattern at 2&pi; &times; 6 km / 600 s = <tspan font-weight="700">63 m/s</tspan>.</text>
+	<text x="270" y="146">Each coloured quarter is a different triplanar face,</text>
+	<text x="270" y="164">scrolling its texture a different way; the seams</text>
+	<text x="270" y="182">sweep across every shore four times a day.</text>
+</svg>
+
+<h3>Why the travel looks wrong</h3>
+<ul>
+	<li><strong>The sea doesn't turn with the planet.</strong> Waves are sampled at <code>rayOceanIntersectPos</code>, the hit point relative to the centre in world axes (line 116, used at 135&ndash;136). Humble Abode really turns (<code>PlanetRotation</code>), so the pattern stands still in space and the sea slides under it: up to 63 m/s at the equator (the elevator and the town are near it). The sea ice's floes (line 179) slide the same way. Fair Weather's lakes don't have this: <code>HabitatWater.shader</code> already samples in the habitat's frame (lines 187&ndash;195). Gas giants and clouds already get a <code>worldToPlanet</code> matrix, so the fix has a precedent.</li>
+	<li><strong>Rigid sheets.</strong> Even in the right frame, each map is a picture dragged in a straight line (A at about 8 m/s, B at about 5 m/s on Humble Abode). Nothing rises, falls or changes shape; the eye reads two sheets of cling film sliding over each other.</li>
+	<li><strong>The direction changes with the triplanar face.</strong> The same 2D offset is added on all three projections (<code>Triplanar.cginc</code> line 64 on), so the waves go one way on the x face and another on the y face, and in the blend zones two patterns moving different ways cross-fade into mush.</li>
+	<li><strong>No wind and no shore.</strong> Waves go the same way everywhere and ignore the coast: no lines rolling in, no foam where water meets land.</li>
+</ul>
+
+<h3>Why the surface looks wrong</h3>
+<ul>
+	<li><strong>Waves only show in the glint.</strong> The colour is lit with the smooth sphere's normal (line 139), not the wave normal, so away from the sun's reflection the sea is a flat gradient.</li>
+	<li><strong>One scale, visibly tiled.</strong> Both maps use the same scale: one tile is the radius / <code>waveScale</code> = 6 km / 25 = 240 m (<code>Ocean.asset</code>). From 100 m up, with a 1.1 km horizon, you see the same 240 m patch repeat.</li>
+	<li><strong>The far sea goes dark.</strong> At grazing angles the ray's path through water grows, so the depth shading heads for the deep colour, and there's no Fresnel reflection of the sky to brighten it as real water does. The horizon is the darkest part of the sea, the reverse of what we expect.</li>
+	<li><strong>Same strength at every distance.</strong> <code>waveStrength</code> 0.668 applies near and far. Close up the glint is a fine sparkle; far off the mip maps flatten the normals, so the glint turns into a hard mirror blob; from orbit the sea is a smooth ball with a sharp highlight instead of a broad, soft sunglint.</li>
+</ul>
+
+<h2>2. Techniques that fit</h2>
+<p class="meta">The sea is a post-process with no mesh, seen from 2 m up to orbit, in a low-poly, flat-coloured world. That rules out mesh displacement for now and makes analytic (computed, not textured) waves attractive: crisp at any distance, no tiling, cheap.</p>
+
+<div class="wrap"><table>
+<tr><th>Technique</th><th>What it fixes</th><th>Cost / risk</th></tr>
+<tr><td><strong>Sample in the planet's frame</strong> (as HabitatWater does)</td><td>The 63 m/s drift, the swinging directions, the sliding floes</td><td>One matrix. Very low risk.</td></tr>
+<tr><td><strong>Sum of directional (Gerstner-style) waves</strong> for the normal: 4&ndash;8 waves, each with a direction near the wind, a wavelength, and a speed from the deep-water rule <em>speed = &radic;(g &times; wavelength / 2&pi;)</em>. Gerstner's sharpening tilts the normal steeply at crests and gently in troughs.</td><td>Waves that travel along their own direction and change shape as they pass through each other; long swells move faster than chop, which is what reads as "water". No tiling.</td><td>About as cheap as the six texture reads it replaces. Needs time wrapped per wave (float precision) and a direction field on the sphere.</td></tr>
+<tr><td><strong>A wind field on the sphere</strong>: east&ndash;west along the latitude lines (cross of the spin axis and the up), turned a little by latitude, like trade winds</td><td>One direction per region instead of one per triplanar face. It only fails at the poles, which are already under sea ice.</td><td>Trivial.</td></tr>
+<tr><td><strong>Keep one normal map as fine detail</strong>, at a smaller scale and a different angle from the swell, faded out with distance</td><td>Close-up texture without the visible 240 m repeat</td><td>Cheap. Stochastic tiling (Heitz &amp; Neyret; Unity Labs' version) could remove the repeat entirely but costs three reads and a lookup; probably not needed once the swell is analytic.</td></tr>
+<tr><td><strong>Foam and shore waves from depth.</strong> The sea bed point is already known (ray &times; scene depth), so the vertical water depth is the sea radius minus its distance from the centre. A thin band where depth is near 0 is shore foam; bands at equal depth, moving to shallower water over time, are waves rolling in, growing and foaming as they reach the beach.</td><td>"No shape at the shore": lines that roll in and break, and a bright edge where land meets sea. Stylised foam lines suit the art (Wind Waker, Roystan's toon water).</td><td>A few instructions. Foam is lit by the sun and sky like any surface (no glow). Depth from the far camera is coarse, so fade it out beyond a few km.</td></tr>
+<tr><td><strong>Fresnel sky reflection.</strong> Blend towards the sky's colour by Schlick's Fresnel, using the wave normal.</td><td>The far sea brightens towards the horizon and looks wet; waves show away from the glint.</td><td>Cheap. The sky colour is the real sky's (SkyLight's ambient), so this is a reflection of a real source, not a fill light. Keep it subtle to protect the depth shading.</td></tr>
+<tr><td><strong>Detail by distance</strong> (Bruneton et al.; Toksvig): as waves shrink below a pixel, fade them out of the normal and widen the glint by the same amount</td><td>No shimmer or hard blob far off; from orbit, a broad soft sunglint like photos of Earth.</td><td>Cheap. Needs a pixel-size estimate (distance &times; pixel angle).</td></tr>
+<tr><td><strong>Refraction wobble in the shallows</strong>: offset the scene lookup by the wave normal where water is shallow</td><td>The sea bed visibly wobbles under shallow water</td><td>One extra read. Optional.</td></tr>
+<tr><td><strong>Dual-phase flow</strong> (Valve's Portal 2, Catlike Coding): two copies of the pattern, half a cycle apart, each pulled along a flow and reset when invisible</td><td>Water that flows along a channel without stretching: Fair Weather's canal, future rivers. Not needed for the open sea.</td><td>Two reads per layer. <code>GasGiant.shader</code> already does this (lines 189&ndash;198).</td></tr>
+<tr><td><strong>Caustics</strong> on the shallow sea bed</td><td>Dancing light under clear shallows</td><td>Cheap; it must only redistribute sunlight that reaches the bed. Later, if at all.</td></tr>
+</table></div>
+
+<svg viewBox="0 0 720 170" role="img" aria-label="Shore waves from depth: bands of equal water depth move towards the beach and turn to foam at the waterline">
+	<path d="M 20 60 L 592 60" stroke="var(--sea)" stroke-width="2"/>
+	<path d="M 20 150 C 250 140 420 110 560 70 L 620 52 L 700 40" fill="none" stroke="var(--muted)" stroke-width="2"/>
+	<text x="640" y="34" class="m">beach</text>
+	<text x="24" y="166" class="m">sea bed (from the depth buffer)</text>
+	<line x1="140" y1="60" x2="140" y2="144" stroke="var(--line)" stroke-dasharray="3 3"/>
+	<text x="146" y="110" class="m">depth</text>
+	<g stroke="var(--deep)" stroke-width="3">
+		<line x1="230" y1="52" x2="230" y2="60"/><line x1="340" y1="51" x2="340" y2="60"/>
+		<line x1="430" y1="49" x2="430" y2="60"/><line x1="500" y1="47" x2="500" y2="60"/>
+	</g>
+	<path d="M 540 60 L 572 60" stroke="var(--foam)" stroke-width="7" stroke-linecap="round"/>
+	<path d="M 250 30 L 520 30" stroke="var(--fg)" stroke-width="1.5"/>
+	<path d="M 512 25 L 522 30 L 512 35" fill="none" stroke="var(--fg)" stroke-width="1.5"/>
+	<text x="250" y="20">wave fronts at equal depth, moving to shallower water</text>
+	<text x="520" y="88" class="m">foam where depth &asymp; 0</text>
+</svg>
+
+<h3>Considered and left out</h3>
+<ul>
+	<li><strong>FFT ocean (Tessendorf, Sea of Thieves).</strong> Beautiful, but it needs compute passes, tiled patches and mesh displacement, it aims at photoreal, and from 2 m to orbit it would need the multi-scale machinery anyway. Too big for the look we want.</li>
+	<li><strong>Displacing a mesh</strong> (moving silhouettes, waves you see over). The sea has no mesh; a camera-following patch is possible later, but Humble Abode's waves are small next to its cliffs and the change would be large.</li>
+	<li><strong>Screen-space or planar reflections.</strong> Costly, and they'd fight the clean, flat-coloured look.</li>
+</ul>
+
+<h2>3. The plan, one visible step at a time</h2>
+<p class="meta">All in a shared include (say <code>WaterSurface.cginc</code>) used by both <code>OceanEffect.shader</code> and <code>HabitatWater.shader</code>, so Fair Weather gets each step too. After each, look at Humble Abode from the town, from 100 m up and from orbit; Fair Weather's lakes and canal; and the other oceans (Cyclops, the Twins, the gas giants' liquids).</p>
+<ol class="steps">
+	<li><strong>Turn the sea with the planet.</strong> Pass <code>worldToPlanet</code> and sample the waves and the ice in planet space. <em>You'll see:</em> the ripples stop racing; the sea sits still apart from its own slow drift. <span class="tag">tiny</span> <span class="tag">on the to-do as a bug</span></li>
+	<li><strong>Light the colour with the wave normal</strong>, gently (not only the glint), and add Fresnel sky reflection. <em>You'll see:</em> waves across the whole sea, a brighter, wetter horizon. Depth colours unchanged underneath. <span class="tag">small</span></li>
+	<li><strong>Real travelling waves.</strong> Replace the two sliding maps with 5&ndash;6 analytic waves along an east&ndash;west wind field, long swells faster than short chop; keep one map as fine close-up detail. Settings: wind strength, wave length, choppiness. <em>You'll see:</em> waves that move like waves, with no tiling. <span class="tag">medium</span></li>
+	<li><strong>Shore foam and waves rolling in</strong>, from the vertical depth. <em>You'll see:</em> a white edge on every beach and lines of surf coming in. This is where the sea gets its character; the low-poly look suits crisp foam bands. <span class="tag">medium</span></li>
+	<li><strong>Detail by distance.</strong> Fade the fine waves with pixel size and widen the glint to match. <em>You'll see:</em> no shimmer at the horizon, and from orbit a soft broad sunglint. <span class="tag">small</span></li>
+	<li><em>Optional:</em> shallow-water refraction wobble; flow along Fair Weather's canal (dual phase, along the ring); caustics. <span class="tag">pick later</span></li>
+</ol>
+
+<h2>4. Leave alone</h2>
+<ul>
+	<li><strong>The depth shading</strong>: <code>colA</code>/<code>colB</code>, <code>depthMultiplier</code>, <code>alphaMultiplier</code> and the view-ray depth (lines 119&ndash;129). Step 2's reflection goes on top of it, not instead.</li>
+	<li><strong>The glint's shape and its NaN guards</strong> (lines 140&ndash;147); only its width changes with distance in step 5.</li>
+	<li><strong>The ray&ndash;sphere post-process</strong> itself, the underwater darkening (line 186), the gas giant branch (149&ndash;164) and the sea ice's look (only its frame changes).</li>
+	<li><strong>The Geometry Nodes water props</strong> (<code>WaterGraphs.cs</code>: waterfall, jetty, boats); they sit on the water and don't care how it's drawn.</li>
+</ul>
+<p class="meta">A small thing for whoever touches it: <code>triplanarNormal</code> weights the faces with <code>pow(normal, 4)</code>, not <code>pow(abs(normal), 4)</code> (<code>Triplanar.cginc</code>, near line 58); it works only if the compiler turns the power into multiplications. Use <code>abs</code> if it's kept.</p>
+
+<h2>Sources</h2>
+<ul class="meta">
+	<li>Catlike Coding, Flow: <a href="https://catlikecoding.com/unity/tutorials/flow/texture-distortion/">Texture Distortion</a> (dual phase, derivative maps), <a href="https://catlikecoding.com/unity/tutorials/flow/directional-flow/">Directional Flow</a>, <a href="https://catlikecoding.com/unity/tutorials/flow/waves/">Waves</a> (Gerstner)</li>
+	<li>Alex Vlachos, <a href="https://www.advances.realtimerendering.com/s2010/Vlachos-Waterflow(SIGGRAPH%202010%20Advanced%20RealTime%20Rendering%20Course).pdf">Water Flow in Portal 2</a>, SIGGRAPH 2010</li>
+	<li>Mark Finch, <a href="https://developer.nvidia.com/gpugems/gpugems/part-i-natural-effects/chapter-1-effective-water-simulation-physical-models">Effective Water Simulation from Physical Models</a>, GPU Gems 1</li>
+	<li>Jerry Tessendorf, <a href="https://jtessen.people.clemson.edu/reports/papers_files/coursenotes2002.pdf">Simulating Ocean Water</a></li>
+	<li>Bruneton, Neyret, Holzschuch, <a href="https://evasion.inrialpes.fr/Publications/2010/BNH10">Real-time Realistic Ocean Lighting using Seamless Transitions from Geometry to BRDF</a>, 2010</li>
+	<li>Self Shadow, <a href="https://blog.selfshadow.com/page/13">Specular Showdown</a> (Toksvig, specular anti-aliasing)</li>
+	<li>Rare, <a href="https://history.siggraph.org/wp-content/uploads/2022/09/2018-Talks-Ang_The-Technical-Art-of-Sea-of-Thieves.pdf">The Technical Art of Sea of Thieves</a>, SIGGRAPH 2018</li>
+	<li><a href="https://openupm.com/packages/net.roystan.toonwatershader/">Roystan's Toon Water</a> (foam from the depth buffer); <a href="https://medium.com/@gordonnl/wind-waker-graphics-analysis-a0b575a31127">Wind Waker graphics analysis</a>; <a href="https://www.texelraptor.com/blog/croakwood-devlog-5">Croakwood devlog: water</a> (shore distance)</li>
+	<li>Unity Labs, <a href="https://unity.com/blog/engine-platform/procedural-stochastic-texturing-in-unity">Procedural Stochastic Texturing</a>; Burley, <a href="https://www.jcgt.org/published/0008/04/02/paper.pdf">On Histogram-Preserving Blending</a>, JCGT 2019</li>
+	<li>Alan Zucconi, <a href="https://www.alanzucconi.com/2019/09/13/believable-caustics-reflections/">Believable Caustics Reflections</a></li>
+</ul>
+</main>
+</body>
+</html>
