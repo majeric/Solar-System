@@ -4,12 +4,13 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
-/// Debug readouts in UI Toolkit, only while the debug tools are on (DebugTools.Enabled): Tab shows the pull of every
+/// Debug readouts in UI Toolkit, only while the debug tools are on (DebugTools.Enabled): F4 shows the pull of every
 /// body at the camera, strongest first (was GravityDebugUI), F3 the frame rate (was FPSTest). Hidden under the menus.
 /// Installed whenever a game scene loads; nothing in the scene.
 public class DebugOverlay : MonoBehaviour
 {
-	private const KeyCode GravityKey = KeyCode.Tab;
+	// (F4, not Tab: Tab is the HUD's target list)
+	private const KeyCode GravityKey = KeyCode.F4;
 	private const KeyCode FpsKey = KeyCode.F3;
 	private const float RefreshSeconds = 0.25f;
 	private const int FrameWindow = 30;

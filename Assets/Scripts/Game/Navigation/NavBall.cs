@@ -2,7 +2,8 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// The nav ball (Majeric, 2026-10-03): a ball on the screens of the pilot and the navigator showing which way the ship
-/// points against the body it is flying round (the one pulling hardest). The ship's nose is the centre, its top the
+/// points against the HUD's reference (Hud.Reference: the ground below when flying low, else the locked target's body
+/// or the one pulling hardest), so it agrees with the HUD's speed. The ship's nose is the centre, its top the
 /// top. Sky (blue) is away from the body and ground (brown) towards it, with the horizon, lines of pitch every 30
 /// degrees and headings from the body's north. On it, the directions of the flight round that body, as the planner's
 /// burns use them (TrajectoryPredictor.BurnAxes): prograde and retrograde (yellow), normal and anti-normal (magenta),
@@ -16,8 +17,6 @@ public class NavBall : MonoBehaviour
 	public float radius = 95;
 	[Tooltip("Its centre's height above the bottom of the screen (canvas pixels)")]
 	public float height = 150;
-	[Tooltip("Its centre's distance from the right edge of the screen (canvas pixels)")]
-	public float inset = 180;
 
 	[Header("The hologram's colours (NavHologram)")]
 	public Color sky = new(0.45f, 0.9f, 1f, 0.2f);
@@ -82,40 +81,36 @@ public class NavBall : MonoBehaviour
 		_canvas.Begin();
 		bool pilot = _ship.IsPiloted;
 		bool navigator = _ship.SeatedAt && _ship.SeatedAt.kind == ShipStation.Kind.Navigation;
-		CelestialBody body = (pilot || navigator) && !Hud.ScreenClear ? Strongest(_ship.Rigidbody.position) : null;
+		// (Not in the docking view: its panel has what matters there)
+		Vector3 referenceVelocity = Vector3.zero;
+		bool overGround = false;
+		CelestialBody body = (pilot || navigator) && !Hud.ScreenClear && !_ship.AftView ? Reference(out referenceVelocity, out overGround) : null;
 		if (body)
 		{
 			Vector2 size = _canvas.Size;
-			_centre = new Vector2(size.x - inset, height);
-			Draw(body);
+			// (Its right edge on the HUD's right column, as the panels' are)
+			_centre = new Vector2(HudLayout.Right(size) - radius, height);
+			Draw(body, referenceVelocity, overGround);
 		}
 
 		_canvas.End();
 	}
 
-	/// The body pulling hardest on a point
-	private static CelestialBody Strongest(Vector3 at)
+	/// The HUD's reference body and its velocity at the ship (the body pulling hardest without a HUD)
+	private CelestialBody Reference(out Vector3 velocity, out bool overGround)
 	{
-		CelestialBody strongest = null;
-		float most = 0f;
-		if (NBodySimulation.Bodies == null)
+		Vector3 at = _ship.Rigidbody.position;
+		if (Hud.Instance)
 		{
-			return null;
+			return Hud.Instance.Reference(at, out velocity, out overGround);
 		}
-		foreach (CelestialBody body in NBodySimulation.Bodies)
-		{
-			float pull = body.Mass / Mathf.Max((body.Position - at).sqrMagnitude, 1);
-			if (pull > most)
-			{
-				most = pull;
-				strongest = body;
-			}
-		}
-
-		return strongest;
+		overGround = false;
+		CelestialBody body = Hud.Strongest(at);
+		velocity = body ? body.Velocity : Vector3.zero;
+		return body;
 	}
 
-	private void Draw(CelestialBody body)
+	private void Draw(CelestialBody body, Vector3 referenceVelocity, bool overGround)
 	{
 		Quaternion rotation = _ship.transform.rotation;
 		_toShip = Quaternion.Inverse(rotation);
@@ -174,14 +169,14 @@ public class NavBall : MonoBehaviour
 		{
 			if (Project(Direction(i * 90, 4), out Vector2 at, 0.25f))
 			{
-				_canvas.Text(at, names[i], 13, horizon, TextAnchor.LowerCenter);
+				_canvas.Text(at, names[i], HudLayout.Caption, horizon, TextAnchor.LowerCenter);
 			}
 		}
 
 		_canvas.Circle(_centre, radius, grid);
 
-		// The flight round the body
-		Vector3 velocity = _ship.Rigidbody.linearVelocity - body.Velocity;
+		// The flight against the reference
+		Vector3 velocity = _ship.Velocity - referenceVelocity;
 		if (velocity.sqrMagnitude > 0.01f)
 		{
 			TrajectoryPredictor.BurnAxes(new Vector3d(position - body.Position), new Vector3d(velocity), out Vector3d r, out Vector3d n, out Vector3d p);
@@ -215,13 +210,43 @@ public class NavBall : MonoBehaviour
 		_canvas.Line(c + new Vector2(10, 0), c + new Vector2(24, 0), noseColour, 2.5f);
 		_canvas.Circle(c, 1.5f, noseColour, 2f);
 
-		// Readouts above the ball
-		_canvas.Fill(new Rect(c.x - 150, c.y + radius + 4, 300, 44), backing);
+		// Heading and pitch above the ball (the speed is the HUD's, by the reticle), and in space the orbit's lowest and
+		// highest points over the surface
+		bool low = false;
+		string orbit = overGround ? null : Orbit(body, position - body.Position, velocity, out low);
+		_canvas.Fill(orbit != null ? new Rect(c.x - 150, c.y + radius + 4, 300, 44) : new Rect(c.x - 110, c.y + radius + 4, 220, 24), backing);
+		if (orbit != null)
+		{
+			_canvas.Text(c + new Vector2(0, radius + 26), orbit, HudLayout.Row, low ? noseColour : textColour, TextAnchor.LowerCenter);
+		}
 		Vector3 forward = rotation * Vector3.forward;
 		float pitchNow = Mathf.Asin(Mathf.Clamp(Vector3.Dot(forward, up), -1, 1)) * Mathf.Rad2Deg;
 		float headingNow = Mathf.Repeat(Mathf.Atan2(Vector3.Dot(forward, east), Vector3.Dot(forward, north)) * Mathf.Rad2Deg, 360);
-		_canvas.Text(c + new Vector2(0, radius + 26), $"{velocity.magnitude:N0} m/s round {body.bodyName}", 15, textColour, TextAnchor.LowerCenter);
-		_canvas.Text(c + new Vector2(0, radius + 8), $"heading {headingNow:000}   pitch {pitchNow:+0;-0;0}", 13, dimTextColour, TextAnchor.LowerCenter);
+		_canvas.Text(c + new Vector2(0, radius + 8), $"heading {headingNow:000}   pitch {pitchNow:+0;-0;0}", HudLayout.Caption, dimTextColour, TextAnchor.LowerCenter);
+	}
+
+	/// The orbit round a body from a position and velocity relative to it (two-body): its lowest and highest points over
+	/// the surface, or escaping; low when it meets the surface
+	private static string Orbit(CelestialBody body, Vector3 r, Vector3 v, out bool low)
+	{
+		low = false;
+		float mu = Universe.gravitationalConstant * body.Mass;
+		if (mu <= 0)
+		{
+			return null;
+		}
+		float energy = v.sqrMagnitude * 0.5f - mu / r.magnitude;
+		if (energy >= 0)
+		{
+			return $"Escaping {body.bodyName}";
+		}
+		float h = Vector3.Cross(r, v).magnitude;
+		float e = Mathf.Sqrt(Mathf.Max(0, 1 + 2 * energy * h * h / (mu * mu)));
+		float a = -mu / (2 * energy);
+		float periapsis = a * (1 - e) - body.radius;
+		float apoapsis = a * (1 + e) - body.radius;
+		low = periapsis < 0;
+		return low ? $"Orbit meets the surface   high {Hud.FormatDistance(apoapsis)}" : $"Orbit  low {Hud.FormatDistance(periapsis)}   high {Hud.FormatDistance(apoapsis)}";
 	}
 
 	/// A row's colour dimmed by the scan lines, drifting up over time as the hologram's do

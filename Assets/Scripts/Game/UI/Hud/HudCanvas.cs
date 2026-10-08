@@ -237,6 +237,30 @@ public class HudCanvas : MonoBehaviour
 		Arc(centre, radius, 0, 360, colour, width, Mathf.Clamp((int)(radius * 0.8f), 12, 64));
 	}
 
+	/// A key cap: the key's name in a small outlined box, and what it does after it; its left edge at the position, its
+	/// middle at the position's height. Returns how wide it all is
+	public float KeyCap(Vector2 position, string key, string action, Color colour, float size = HudLayout.Caption)
+	{
+		float keyWidth = KeyWidth(key, size);
+		Rect cap = new Rect(position.x, position.y - size * 0.8f, keyWidth, size * 1.6f);
+		Fill(cap, new Color(colour.r, colour.g, colour.b, 0.1f));
+		Box(cap, new Color(colour.r, colour.g, colour.b, colour.a * 0.7f), 1);
+		Text(new Vector2(cap.center.x, position.y), key, size, colour, TextAnchor.MiddleCenter);
+		if (!string.IsNullOrEmpty(action))
+		{
+			Text(new Vector2(cap.xMax + 6, position.y), action, size, colour, TextAnchor.MiddleLeft);
+		}
+		return KeyCapWidth(key, action, size);
+	}
+
+	/// How wide a key cap and its action are (KeyCap), to place one by its right edge
+	public static float KeyCapWidth(string key, string action, float size = HudLayout.Caption)
+	{
+		return KeyWidth(key, size) + (string.IsNullOrEmpty(action) ? 0 : 6 + action.Length * size * 0.56f);
+	}
+
+	private static float KeyWidth(string key, float size) => Mathf.Max(size * 1.7f, key.Length * size * 0.6f + 10);
+
 	/// How wide every label's box is (wider than any line the HUD writes)
 	private const float LabelBox = 2400;
 

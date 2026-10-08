@@ -17,6 +17,10 @@ public class Hud : MonoBehaviour
 
 	public KeyCode toggleKey = KeyCode.H;
 
+	[Tooltip("Steps the night-flying display (NightVision) through automatic, on and off while piloting")]
+	public KeyCode nightKey = KeyCode.N;
+	private readonly NightVision _night = new();
+
 	[Header("Colours")]
 	public Color line = new(0.36f, 0.85f, 0.7f, 0.9f);
 	public Color text = new(0.62f, 0.95f, 0.82f, 1f);
@@ -54,6 +58,11 @@ public class Hud : MonoBehaviour
 	public float placeMarkerRange = 1e5f;
 	[Tooltip("How near the crosshair (degrees) a small place must be to be aimed at in preference to the body behind it")]
 	public float placeAimAngle = 2;
+
+	// Tab opens the target list for this long (s), and keeps it open while held
+	private const float ListSeconds = 3;
+	private float _listUntil;
+	private bool ListOpen => Time.unscaledTime < _listUntil || Input.GetKey(cycleKey);
 
 	private bool _telescope;
 	private float _zoom = 1;
@@ -118,9 +127,23 @@ public class Hud : MonoBehaviour
 	private void Update()
 	{
 		Follow();
+		// A cat rescued: a message with the count (Majeric's HUD pass: instead of two rows on the suit panel)
+		if (!Mathf.Approximately(CatRescue.LastRescueTime, _rescueSeen))
+		{
+			_rescueSeen = CatRescue.LastRescueTime;
+			if (Time.time - _rescueSeen < 5)
+			{
+				ShowEvent($"Rescued a cat from {CatRescue.LastRescue}  ({CatRescue.Rescued} of {CatRescue.Total})", 5);
+			}
+		}
 		if (Input.GetKeyDown(toggleKey))
 		{
 			_visible = !_visible;
+		}
+
+		if (Input.GetKeyDown(nightKey) && _ship && _ship.IsPiloted && Time.timeScale > 0)
+		{
+			ShowEvent(_night.Cycle());
 		}
 
 		// A place can go (the belt switched off): let go of it
@@ -165,6 +188,10 @@ public class Hud : MonoBehaviour
 				LockedTarget = LockedTarget == _aimed ? null : _aimed;
 			}
 
+			if (Input.GetKeyDown(cycleKey))
+			{
+				_listUntil = Time.unscaledTime + ListSeconds;
+			}
 			if (Input.GetKeyDown(cycleKey) && _byDistance.Count > 0)
 			{
 				// The belt's hills are one stop, like one entry in the list: its nearest hill (aim and click for another)
@@ -254,6 +281,7 @@ public class Hud : MonoBehaviour
 	}
 
 	private int _region = -1;
+	private float _rescueSeen = float.NaN;
 
 	/// Show a short message on the HUD's message bar
 	public void ShowEvent(string message, float seconds = 3)
@@ -278,16 +306,20 @@ public class Hud : MonoBehaviour
 			{
 				DrawEngineering();
 				DrawStationBars();
+				DrawLights(ShipLights(_ship.Rigidbody.position), true);
 			}
 			else if (_ship && _ship.SeatedAt)
 			{
-				// The navigation station: its hologram draws itself; the autopilot's countdowns go along the top
+				// The navigation station: its hologram draws itself; the autopilot's countdowns go along the top, and
+				// the ship's lights only when one is out of the ordinary
 				DrawStationBars();
+				DrawLights(ShipLights(_ship.Rigidbody.position), true);
 			}
 			else if (_player && _player.gameObject.activeInHierarchy)
 			{
 				DrawHelmet();
 			}
+			DrawMessage(_canvas.Size);
 
 #if FISHNET
 			// Talking to the crew (CrewVoice): above the message bar while the talk key is held
@@ -303,15 +335,17 @@ public class Hud : MonoBehaviour
 
 	// =================================================================== the autopilot's countdowns
 	/// The autopilot's next burn and the time warp, for every station (Majeric, 2026-10-04: "The HUD of each station
-	/// should have the associated countdowns of the autopilot"): when it turns, when it fires, for how long, and the
-	/// warp's state
-	private void AutopilotLines(List<(string, bool)> status)
+	/// should have the associated countdowns of the autopilot"): when it turns, when it fires, for how long, in one bar
+	/// at the top with the warp as a chip of key caps at its end. Returns the height for the next bar under it
+	private float DrawAutopilotBar(float y)
 	{
 		NavAutopilot autopilot = _ship ? _ship.GetComponent<NavAutopilot>() : null;
 		if (!autopilot || !NavPlan.Engaged || !autopilot.NextBurn(out double turnAt, out double fireAt, out double seconds))
 		{
-			return;
+			return y;
 		}
+		string message;
+		bool warn;
 		double now = GameClock.Now;
 		float size = NavPlan.Burns[0].DeltaV.magnitude;
 		string more = NavPlan.Burns.Count > 1 ? $", then {NavPlan.Burns.Count - 1} more" : "";
@@ -319,38 +353,41 @@ public class Hud : MonoBehaviour
 		switch (autopilot.Now)
 		{
 			case NavAutopilot.Phase.Firing:
-				status.Add(($"Autopilot: {autopilot.Status}{more}", true));
+				message = $"Autopilot: {autopilot.Status}{more}";
+				warn = true;
 				break;
 			case NavAutopilot.Phase.Turning:
-				status.Add(($"Autopilot turning: burn in {NavHologram.FormatTime(System.Math.Max(0, fireAt - now))} for {lasts} s ({size:F1} m/s){more}", true));
+				message = $"Autopilot turning: burn in {NavHologram.FormatTime(System.Math.Max(0, fireAt - now))} for {lasts} s ({size:F1} m/s){more}";
+				warn = true;
 				break;
 			default:
-				status.Add(($"Autopilot: turns in {NavHologram.FormatTime(System.Math.Max(0, turnAt - now))}, burns in {NavHologram.FormatTime(System.Math.Max(0, fireAt - now))} for {lasts} s ({size:F1} m/s){more}", false));
+				message = $"Autopilot: turns in {NavHologram.FormatTime(System.Math.Max(0, turnAt - now))}, burns in {NavHologram.FormatTime(System.Math.Max(0, fireAt - now))} for {lasts} s ({size:F1} m/s){more}";
+				warn = false;
 				break;
 		}
 
+		// The warp drops by itself before the turn
+		Vector2 at = new Vector2(_canvas.Size.x * 0.5f, y);
 		if (TimeWarp.OnRails)
 		{
-			status.Add(($"Time warp x{TimeWarp.Factor}{(TimeWarp.Achieved < TimeWarp.Factor * 0.9f ? $" (reaching x{TimeWarp.Achieved:F0})" : "")}, off for the burn in {NavHologram.FormatTime(System.Math.Max(0, turnAt - TimeWarp.Instance.dropBeforeTurn - now))}   , slower  . faster", false));
+			string reaching = TimeWarp.Achieved < TimeWarp.Factor * 0.9f ? $" (x{TimeWarp.Achieved:F0})" : "";
+			DrawBar(at, $"{message}   warp x{TimeWarp.Factor}{reaching}", warn, (",", null), (".", null));
 		}
 		else if (TimeWarp.Blocked.Length == 0)
 		{
-			status.Add(("Time warp: . to speed up while the autopilot waits", false));
+			DrawBar(at, message, warn, (".", "warp"));
 		}
+		else
+		{
+			DrawBar(at, message, warn);
+		}
+		return y - HudLayout.BarStep;
 	}
 
-	/// Along the top at a station that draws no cockpit (engineering, navigation): the autopilot's lines
+	/// Along the top at a station that draws no cockpit (engineering, navigation): the autopilot's bar
 	private void DrawStationBars()
 	{
-		List<(string, bool)> lines = new List<(string, bool)>();
-		AutopilotLines(lines);
-		Vector2 size = _canvas.Size;
-		float y = size.y - 60;
-		foreach ((string message, bool warn) in lines)
-		{
-			DrawBar(new Vector2(size.x * 0.5f, y), message, warn);
-			y -= 34;
-		}
+		DrawAutopilotBar(_canvas.Size.y - HudLayout.BarsFromTop);
 	}
 
 	// =================================================================== engineering
@@ -401,7 +438,7 @@ public class Hud : MonoBehaviour
 		rows.Add(($"Ship  {(docked ? "docked at the " + docking.Nearby.portName : _ship.IsParked ? "parked" : "in flight")}", false));
 		rows.Add(($"Cats aboard  {CatRescue.Rescued} of {CatRescue.Total}", false));
 
-		DrawPanel(new Vector2(PanelInset, size.y * 0.5f + 150), "Engineering", rows);
+		DrawPanel(new Vector2(HudLayout.Column, size.y * 0.5f + 150), "Engineering", rows);
 	}
 
 	// =================================================================== helmet
@@ -410,14 +447,30 @@ public class Hud : MonoBehaviour
 		Vector2 size = _canvas.Size;
 		Vector3 position = _player.Rigidbody.position;
 		Vector3 up = _player.transform.up;
+		Surroundings.Conditions here = Surroundings.At(position);
 
-		DrawVisorFrame(size);
+		// Inside the ship's cabin, breathing its air: only the crosshair, the prompts and messages, and a light if
+		// something's wrong (Majeric's HUD pass)
+		bool cabin = here.inCabin && here.breathable;
+		if (!cabin)
+		{
+			DrawVisorFrame(size);
+		}
 
 		// What we're standing on (or near): a spinning habitat's ring, else the body with the nearest surface
 		SpinHabitat habitat = SpinHabitat.Containing(position, out _, out float habitatHeight);
 		CelestialBody body = habitat ? habitat.Body : Ship.NearestSurface(position, out _);
 
-		// ---- compass: north is the body's axis (a habitat's spin axis), projected onto the ground
+		// Where on the ring: the region's name, and its story when you walk into it
+		LandUse.Cell region = habitat ? FairWeatherTown.RegionAt(position) : null;
+		if (region != null && region.id != _region)
+		{
+			_region = region.id;
+			ShowEvent(region.narrative, 8);
+		}
+
+		// ---- compass: north is the body's axis (a habitat's spin axis), projected onto the ground; the ship and the sun
+		// marked on it
 		Vector3 northAxis = habitat ? habitat.Axis : (body ? body.transform.up : Vector3.forward);
 		Vector3 north = Vector3.ProjectOnPlane(northAxis, up);
 		if (north.sqrMagnitude < 1e-4f)
@@ -428,121 +481,113 @@ public class Hud : MonoBehaviour
 		north.Normalize();
 		Vector3 forward = Vector3.ProjectOnPlane(_cam.transform.forward, up).normalized;
 		float heading = Heading(north, forward, up);
-		DrawCompass(size, heading);
-
-		// ---- environment panel (left)
-		// What's around the suit: the cabin's air when aboard the ship, else the world's
-		Surroundings.Conditions here = Surroundings.At(position);
-		List<(string, bool)> lines = new List<(string, bool)>();
-		if (body)
+		List<(float bearing, string label, bool sun)> marks = new List<(float, string, bool)>();
+		float shipDistance = _ship ? (_ship.transform.position - position).magnitude : 0;
+		if (_ship && shipDistance > ShipMarkerFrom)
 		{
-			lines.Add((body.bodyName, false));
+			marks.Add((Heading(north, Vector3.ProjectOnPlane(_ship.transform.position - position, up).normalized, up), $"Ship {FormatDistance(shipDistance)}", false));
+		}
+		Vector3 toSun = _sun ? (_sun.Position - position).normalized : Vector3.zero;
+		float elevation = Mathf.Asin(Mathf.Clamp(Vector3.Dot(toSun, up), -1, 1)) * Mathf.Rad2Deg;
+		if (_sun && Vector3.ProjectOnPlane(toSun, up).sqrMagnitude > 1e-4f)
+		{
+			marks.Add((Heading(north, Vector3.ProjectOnPlane(toSun, up).normalized, up), null, true));
+		}
+		if (!cabin)
+		{
+			DrawCompass(size, heading, marks);
 		}
 
-		if (habitat)
+		// ---- the place card (left): the body (and the habitat's region), then its gravity, the air and the next
+		// sunset or sunrise on one line; the air's make-up only when it can't be breathed
+		if (!cabin)
 		{
-			float g = habitat.spinGravity * Mathf.Clamp01((habitat.floorRadius - habitatHeight) / habitat.floorRadius);
-			lines.Add(($"Gravity  {g / 9.81f:F2} g  (spin)", false));
-			AddMediumRows(lines, here);
-			lines.Add(($"Altitude  {FormatDistance(GroundHeight(position, up, habitatHeight))}", false));
-
-			// Where on the ring: the region's name, and its story when you walk into it
-			LandUse.Cell region = FairWeatherTown.RegionAt(position);
+			List<(string, bool)> lines = new List<(string, bool)>();
 			if (region != null)
 			{
-				lines.Insert(1, (region.name, false));
-				if (region.id != _region)
-				{
-					_region = region.id;
-					ShowEvent(region.narrative, 8);
-				}
+				lines.Add((region.name, false));
 			}
-		}
-		else if (body)
-		{
-			float r = (position - body.Position).magnitude;
-			float g = Universe.gravitationalConstant * body.Mass / (r * r);
-			lines.Add(($"Gravity  {g / 9.81f:F2} g  ({g:F1} m/s²)", false));
-			AddMediumRows(lines, here);
-			lines.Add(($"Altitude  {FormatDistance(GroundHeight(position, up, r - body.radius))}", false));
-		}
-
-		if (_sun)
-		{
-			Vector3 toSun = (_sun.Position - position).normalized;
-			float elevation = Mathf.Asin(Mathf.Clamp(Vector3.Dot(toSun, up), -1, 1)) * Mathf.Rad2Deg;
-			lines.Add(($"Sun  {elevation:F0}° {(elevation > 0 ? "above" : "below")} horizon", false));
+			List<string> facts = new List<string>();
+			if (habitat)
+			{
+				float g = habitat.spinGravity * Mathf.Clamp01((habitat.floorRadius - habitatHeight) / habitat.floorRadius);
+				facts.Add($"{g / 9.81f:F2} g spin");
+			}
+			else if (body)
+			{
+				float r = (position - body.Position).magnitude;
+				facts.Add($"{Universe.gravitationalConstant * body.Mass / (r * r) / 9.81f:F2} g");
+			}
+			if (here.breathable)
+			{
+				facts.Add($"air {here.pressure:F2} atm");
+			}
 			IRotatingFrame turning = habitat ? habitat : RotatingFrame.Of(body);
-			if (turning != null)
+			if (_sun && turning != null)
 			{
 				float next = NextSunCrossing(turning, up, toSun, elevation > 0);
 				if (next >= 0)
 				{
-					lines.Add(($"{(elevation > 0 ? "Sunset" : "Sunrise")}  in {FormatTime(next)}", false));
+					facts.Add($"{(elevation > 0 ? "sunset" : "sunrise")} in {FormatTime(next)}");
 				}
 			}
+			lines.Add((string.Join("   ", facts), false));
+			if (!here.breathable)
+			{
+				AddMediumRows(lines, here);
+				lines[lines.Count - 1] = (lines[lines.Count - 1].Item1, true);
+			}
+			DrawPanel(new Vector2(HudLayout.Column, HudLayout.SlotTopY(size)), body ? body.bodyName : "Space", lines);
 		}
 
-		DrawPanel(new Vector2(PanelInset, size.y * 0.5f + 110), "Environment", lines);
+		// ---- suit, air and jetpack as lights (bottom left): amber with a reading when out of the ordinary, the jetpack
+		// a bar while it's in use or refilling
+		bool harsh = SurfaceTooHarsh(here.surfaceTemperature);
+		float fuel = _player.JetpackFuel;
+		List<(string, string, bool, bool, float)> lights = new List<(string, string, bool, bool, float)>
+		{
+			("Suit", harsh ? SurfaceTemperature(here) : null, harsh, true, -1),
+			("Air", here.breathable ? null : Surroundings.Headline(here), !here.breathable, true, -1),
+			("Jetpack", fuel < 0.2f ? $"{fuel:P0}" : null, fuel < 0.2f, _player.UsingJetpack, _player.UsingJetpack || fuel < 0.99f ? fuel : -1)
+		};
+		DrawLights(lights, cabin);
 
-		// ---- suit panel (right)
-		List<(string, bool)> suit = new List<(string, bool)>();
+		// ---- how fast, only while flying or falling (by the crosshair, as in the cockpit)
 		Vector3 reference = body ? body.VelocityAt(position) : Vector3.zero;
 		Vector3 relative = _player.Rigidbody.linearVelocity - reference;
 		float vertical = Vector3.Dot(relative, up);
-		suit.Add(($"Speed  {(relative - up * vertical).magnitude:F1} m/s", false));
-		suit.Add(($"Vertical  {vertical:+0.0;-0.0} m/s", false));
-		suit.Add(("Jetpack", _player.JetpackFuel < 0.2f));
-		suit.Add(($"Suit surface  {SurfaceTemperature(here)}", SurfaceTooHarsh(here.surfaceTemperature)));
-		if (_ship)
+		if (_player.UsingJetpack || !_player.Grounded && !_player.OnLadder && !_player.Swimming && vertical < -3)
 		{
-			Vector3 toShip = _ship.transform.position - position;
-			float bearing = Heading(north, Vector3.ProjectOnPlane(toShip, up).normalized, up);
-			suit.Add(($"Ship  {FormatDistance(toShip.magnitude)}  bearing {bearing:000}°", false));
+			float across = (relative - up * vertical).magnitude;
+			DrawReadoutBox(size * 0.5f, true, across >= 100 ? $"{across:F0}" : $"{across:F1}", "m/s", "over the ground", $"{vertical:+0.0;-0.0} m/s up", vertical < -8);
 		}
-
-		suit.Add(($"Cats rescued  {CatRescue.Rescued}/{CatRescue.Total}", false));
-		if (Time.time - CatRescue.LastRescueTime < 5)
-		{
-			suit.Add(($"Rescued a cat from {CatRescue.LastRescue}", false));
-		}
-
-		Rect suitRect = DrawPanel(new Vector2(size.x - PanelInset - PanelWidth, size.y * 0.5f + 110), "Suit", suit, true);
-		// Jetpack fuel bar, on the third row
-		Rect bar = new Rect(suitRect.xMin + 110, RowTop(suitRect, 2) - 14, 140, 8);
-		_canvas.Box(bar, dim, 1);
-		_canvas.Fill(new Rect(bar.x, bar.y, bar.width * _player.JetpackFuel, bar.height), _player.JetpackFuel < 0.2f ? warning : line);
 
 		// ---- the ship: the suit tracks only the ship (the planets and moons are the ship's business, in the cockpit).
 		// In view, brackets round it; out of view, a chevron at the edge of the visor pointing the way
-		if (_ship)
+		if (_ship && shipDistance > ShipMarkerFrom && !cabin)
 		{
-			float d = (_ship.transform.position - position).magnitude;
-			if (d > 20)
+			if (_canvas.WorldToCanvas(_cam, _ship.transform.position, out Vector2 shipPos) && OnScreen(shipPos, size))
 			{
-				if (_canvas.WorldToCanvas(_cam, _ship.transform.position, out Vector2 shipPos) && OnScreen(shipPos, size))
+				_canvas.Brackets(new Rect(shipPos - new Vector2(12, 12), new Vector2(24, 24)), 6, line);
+				_canvas.Text(shipPos + new Vector2(16, 4), $"Ship  {FormatDistance(shipDistance)}", HudLayout.Caption, text);
+			}
+			else
+			{
+				// Which way to turn: the ship's direction in the view's own plane (behind counts as its mirror)
+				Vector3 local = _cam.transform.InverseTransformDirection(_ship.transform.position - _cam.transform.position);
+				Vector2 dir = new Vector2(local.x, -local.y);
+				if (dir.sqrMagnitude < 1e-6f)
 				{
-					_canvas.Brackets(new Rect(shipPos - new Vector2(12, 12), new Vector2(24, 24)), 6, line);
-					_canvas.Text(shipPos + new Vector2(16, 4), $"Ship  {FormatDistance(d)}", 15, text);
+					dir = Vector2.down;
 				}
-				else
-				{
-					// Which way to turn: the ship's direction in the view's own plane (behind counts as its mirror)
-					Vector3 local = _cam.transform.InverseTransformDirection(_ship.transform.position - _cam.transform.position);
-					Vector2 dir = new Vector2(local.x, -local.y);
-					if (dir.sqrMagnitude < 1e-6f)
-					{
-						dir = Vector2.down;
-					}
-					dir.Normalize();
-					Vector2 centreOfView = size * 0.5f;
-					float reach = Mathf.Min(size.x * 0.5f - 90, size.y * 0.5f - 90) / Mathf.Max(Mathf.Abs(dir.x), Mathf.Abs(dir.y), 1e-3f);
-					Vector2 tip = centreOfView + dir * Mathf.Min(reach, (size.x * 0.5f - 90) / Mathf.Max(Mathf.Abs(dir.x), 1e-3f), (size.y * 0.5f - 90) / Mathf.Max(Mathf.Abs(dir.y), 1e-3f));
-					Vector2 side = new Vector2(-dir.y, dir.x);
-					_canvas.Line(tip, tip - dir * 16 + side * 10, line, 2);
-					_canvas.Line(tip, tip - dir * 16 - side * 10, line, 2);
-					_canvas.Text(tip - dir * 30 + new Vector2(-30, 4), $"Ship  {FormatDistance(d)}", 14, text);
-				}
+				dir.Normalize();
+				Vector2 centreOfView = size * 0.5f;
+				float reach = Mathf.Min(size.x * 0.5f - 90, size.y * 0.5f - 90) / Mathf.Max(Mathf.Abs(dir.x), Mathf.Abs(dir.y), 1e-3f);
+				Vector2 tip = centreOfView + dir * Mathf.Min(reach, (size.x * 0.5f - 90) / Mathf.Max(Mathf.Abs(dir.x), 1e-3f), (size.y * 0.5f - 90) / Mathf.Max(Mathf.Abs(dir.y), 1e-3f));
+				Vector2 side = new Vector2(-dir.y, dir.x);
+				_canvas.Line(tip, tip - dir * 16 + side * 10, line, 2);
+				_canvas.Line(tip, tip - dir * 16 - side * 10, line, 2);
+				_canvas.Text(tip - dir * 30 + new Vector2(-30, 4), "Ship", HudLayout.Caption, text);
 			}
 		}
 
@@ -554,6 +599,9 @@ public class Hud : MonoBehaviour
 		_canvas.Line(centre + new Vector2(0, 5), centre + new Vector2(0, 14), line);
 	}
 
+	// The ship is marked on foot beyond this far (m)
+	private const float ShipMarkerFrom = 20;
+
 	private void DrawVisorFrame(Vector2 size)
 	{
 		// Corner brackets, and faint curved edges like the rim of a visor
@@ -564,13 +612,15 @@ public class Hud : MonoBehaviour
 		_canvas.Arc(new Vector2(size.x * 0.5f - r + size.x * 0.475f, size.y * 0.5f), r, -20, 20, dim, 1.2f, 40);
 	}
 
-	private void DrawCompass(Vector2 size, float heading)
+	/// The heading strip along the top, with marks on it: the ship (named, with its distance) and the sun; a mark off
+	/// the strip sits at its end, pointing the way
+	private void DrawCompass(Vector2 size, float heading, List<(float bearing, string label, bool sun)> marks)
 	{
 		float centreX = size.x * 0.5f;
-		float y = size.y - 70;
+		float y = size.y - HudLayout.CompassFromTop;
 		const float halfWidth = 260;
 		const float pixelsPerDegree = 4;
-		_canvas.Fill(new Rect(centreX - halfWidth - 10, y - 36, halfWidth * 2 + 20, 70), new Color(0.02f, 0.05f, 0.06f, 0.35f));
+		_canvas.Fill(new Rect(centreX - halfWidth - 10, y - 52, halfWidth * 2 + 20, 86), new Color(0.02f, 0.05f, 0.06f, 0.35f));
 		_canvas.Line(new Vector2(centreX - halfWidth, y), new Vector2(centreX + halfWidth, y), dim, 1);
 		for (float tick = Mathf.Floor((heading - 70) / 5) * 5; tick <= heading + 70; tick += 5)
 		{
@@ -586,19 +636,47 @@ public class Hud : MonoBehaviour
 			if (major)
 			{
 				string label = h switch { 0 => "N", 90 => "E", 180 => "S", 270 => "W", _ => $"{h:0}" };
-				_canvas.Text(new Vector2(x, y - 16), label, 14, text, TextAnchor.UpperCenter);
+				_canvas.Text(new Vector2(x, y - 16), label, HudLayout.Caption, text, TextAnchor.UpperCenter);
+			}
+		}
+
+		// The marks, under the scale
+		foreach ((float bearing, string label, bool sun) in marks)
+		{
+			float offset = Mathf.DeltaAngle(heading, bearing) * pixelsPerDegree;
+			bool off = Mathf.Abs(offset) > halfWidth;
+			float x = centreX + Mathf.Clamp(offset, -halfWidth, halfWidth);
+			Color colour = sun ? warning : line;
+			Vector2 at = new Vector2(x, y - 38);
+			if (sun)
+			{
+				_canvas.Circle(at, 5, colour, 1.5f);
+				_canvas.Circle(at, 1.5f, colour, 3);
+			}
+			else if (off)
+			{
+				float way = Mathf.Sign(offset);
+				_canvas.Line(at + new Vector2(way * 6, 0), at + new Vector2(-way * 2, 5), colour, 2);
+				_canvas.Line(at + new Vector2(way * 6, 0), at + new Vector2(-way * 2, -5), colour, 2);
+			}
+			else
+			{
+				_canvas.Line(at + new Vector2(0, 6), at + new Vector2(-6, -4), colour, 1.5f);
+				_canvas.Line(at + new Vector2(-6, -4), at + new Vector2(6, -4), colour, 1.5f);
+				_canvas.Line(at + new Vector2(6, -4), at + new Vector2(0, 6), colour, 1.5f);
+			}
+			if (label != null)
+			{
+				_canvas.Text(at + new Vector2(off ? -Mathf.Sign(offset) * 10 : 10, 0), label, HudLayout.Caption, text, off && offset > 0 ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft);
 			}
 		}
 
 		// Pointer and the heading itself
 		_canvas.Line(new Vector2(centreX - 6, y + 10), new Vector2(centreX, y + 2), line);
 		_canvas.Line(new Vector2(centreX + 6, y + 10), new Vector2(centreX, y + 2), line);
-		_canvas.Text(new Vector2(centreX, y + 12), $"{Mathf.Repeat(heading, 360):000}°", 16, text, TextAnchor.LowerCenter);
+		_canvas.Text(new Vector2(centreX, y + 12), $"{Mathf.Repeat(heading, 360):000}°", HudLayout.Title, text, TextAnchor.LowerCenter);
 	}
 
-	private const float PanelInset = 130;
-	private const float PanelWidth = 290;
-	private const float RowHeight = 24;
 
 	/// What Tab steps through: every charted target nearest first, the belt's hills as one stop (its nearest hill)
 	private List<NavTarget> TabStops()
@@ -622,28 +700,28 @@ public class Hud : MonoBehaviour
 		return stops;
 	}
 
-	/// A titled panel of rows, its top-left at topLeft, as tall as its rows need and at least PanelWidth wide, wider
+	/// A titled panel of rows, its top-left at topLeft, as tall as its rows need and at least HudLayout.PanelWidth wide, wider
 	/// if a row needs it (a long target name ran past the edge); a right-hand panel grows leftwards. Returns its rectangle
 	private Rect DrawPanel(Vector2 topLeft, string title, List<(string text, bool warn)> rows, bool alignRight = false)
 	{
-		float height = 40 + rows.Count * RowHeight + 8;
-		float width = PanelWidth;
-		width = Mathf.Max(width, TextWidth(title, 16) + 28);
+		float height = 40 + rows.Count * HudLayout.RowHeight + 8;
+		float width = HudLayout.PanelWidth;
+		width = Mathf.Max(width, TextWidth(title, HudLayout.Title) + 28);
 		foreach ((string label, bool _) in rows)
 		{
-			width = Mathf.Max(width, TextWidth(label, 15) + 28);
+			width = Mathf.Max(width, TextWidth(label, HudLayout.Row) + 28);
 		}
-		float left = alignRight ? topLeft.x + PanelWidth - width : topLeft.x;
+		float left = alignRight ? topLeft.x + HudLayout.PanelWidth - width : topLeft.x;
 		Rect rect = new Rect(left, topLeft.y - height, width, height);
 		_canvas.Panel(rect, line);
 		float x = rect.xMin + 14;
 		float y = rect.yMax - 12;
-		_canvas.Text(new Vector2(x, y), title, 16, line, TextAnchor.UpperLeft);
+		_canvas.Text(new Vector2(x, y), title, HudLayout.Title, line, TextAnchor.UpperLeft);
 		y -= 28;
 		foreach ((string label, bool warn) in rows)
 		{
-			_canvas.Text(new Vector2(x, y), label, 15, warn ? warning : text, TextAnchor.UpperLeft);
-			y -= RowHeight;
+			_canvas.Text(new Vector2(x, y), label, HudLayout.Row, warn ? warning : text, TextAnchor.UpperLeft);
+			y -= HudLayout.RowHeight;
 		}
 
 		return rect;
@@ -652,13 +730,8 @@ public class Hud : MonoBehaviour
 	/// Roughly how wide a line of the HUD's text is: IBM Plex Sans averages a little over half an em per character
 	private static float TextWidth(string s, float size) => string.IsNullOrEmpty(s) ? 0 : s.Length * size * 0.56f;
 
-	/// Top of a panel row (0 = first row under the title)
-	private static float RowTop(Rect panel, int row)
-	{
-		return panel.yMax - 40 - row * RowHeight;
-	}
-
-	private void DrawTargetMarker(NavTarget other, Color colour)
+	/// Brackets round a target in view; with its name and distance if named (the locked and aimed ones, crewmates)
+	private void DrawTargetMarker(NavTarget other, Color colour, bool named = true)
 	{
 		Vector3 markerAt = other.MarkerPosition;
 		float distance = (markerAt - _cam.transform.position).magnitude;
@@ -674,6 +747,12 @@ public class Hud : MonoBehaviour
 		if (half > _canvas.Size.y * 0.4f)
 		{
 			return;   // it fills the view; brackets would only get in the way
+		}
+
+		if (!named)
+		{
+			_canvas.Brackets(new Rect(centre - Vector2.one * half, Vector2.one * half * 2), Mathf.Max(5, half * 0.3f), colour);
+			return;
 		}
 
 		// Distant bodies often line up: skip any whose label would overlap one already drawn, except the ones
@@ -695,7 +774,7 @@ public class Hud : MonoBehaviour
 
 		_labels.Add(box);
 		_canvas.Brackets(new Rect(centre - Vector2.one * half, Vector2.one * half * 2), Mathf.Max(5, half * 0.3f), colour);
-		_canvas.Text(at, label, 14, colour);
+		_canvas.Text(at, label, HudLayout.Caption, colour);
 	}
 
 	// =================================================================== cockpit
@@ -706,8 +785,12 @@ public class Hud : MonoBehaviour
 		Vector3 position = rb.position;
 		Vector3 camPos = _cam.transform.position;
 
-		// Frame
-		_canvas.Brackets(new Rect(36, 36, size.x - 72, size.y - 72), 40, line, 2);
+		// Flying at night: the synthetic view ahead (ground grid, obstacles, radar altitude) in its framed window under
+		// the reticle, drawn before everything else
+		if (_ship.IsPiloted)
+		{
+			_night.Draw(_canvas, _cam, _ship, _sun, line, warning);
+		}
 
 		// The bodies and places, nearest surface first (for the list and Tab), and the one we're aiming at
 		if (LockedTarget != null && !LockedTarget.Exists)
@@ -745,12 +828,20 @@ public class Hud : MonoBehaviour
 			_byDistance.RemoveAll(t => !Charts.IsCharted(t));
 		}
 
-		// Reference for speeds: the locked target's body, else a habitat we're in, else the nearest surface; a locked
-		// place with no body of its own (a belt hill) is the reference itself
-		SpinHabitat habitat = SpinHabitat.Containing(position, out _, out _);
-		CelestialBody reference = LockedBody ? LockedBody : habitat ? habitat.Body : Ship.NearestSurface(position, out _);
-		NavTarget placeReference = LockedTarget != null && !LockedTarget.Body ? LockedTarget : null;
-		Vector3 relative = _ship.Velocity - (placeReference != null ? placeReference.VelocityAt(position) : reference ? reference.VelocityAt(position) : Vector3.zero);
+		// Looking through the telescope: its own view (Majeric's HUD pass: only the ring, the aimed body and charting)
+		if (_telescope)
+		{
+			DrawTelescope(size);
+			return;
+		}
+
+		// Frame
+		_canvas.Brackets(new Rect(36, 36, size.x - 72, size.y - 72), 40, line, 2);
+
+		// The one reference every speed is measured against (the nav ball's too)
+		SpinHabitat habitat = SpinHabitat.Containing(position, out _, out float floorHeight);
+		CelestialBody reference = Reference(position, out Vector3 referenceVelocity, out bool overGround);
+		Vector3 relative = _ship.Velocity - referenceVelocity;
 
 		// ---- markers on everything in view: the locked one amber, the aimed one brighter, the rest dim (nearest first).
 		// Places (the elevator dock) only when near, or with their body locked, as the dock's own marker always was
@@ -781,7 +872,7 @@ public class Hud : MonoBehaviour
 			{
 				continue;
 			}
-			DrawTargetMarker(target, dim);
+			DrawTargetMarker(target, dim, target.Kind == NavTargetKind.Crewmate);
 		}
 
 		// ---- flight-path marker: where we're heading relative to the reference body
@@ -801,125 +892,43 @@ public class Hud : MonoBehaviour
 		_canvas.Line(centre + new Vector2(14, 0), centre + new Vector2(40, 0), line);
 		_canvas.Circle(centre, 3, line, 1.2f);
 
-		// ---- the telescope: a ring round the view while it's up, and charting progress on an unknown body
-		if (_telescope)
-		{
-			_canvas.Circle(centre, size.y * 0.42f, dim, 1.2f);
-		}
+		// ---- an unknown body under the reticle: the telescope station charts it
 		if (_aimed != null && !Charts.IsCharted(_aimed))
 		{
 			string what = _aimed.Kind == NavTargetKind.Body ? "body" : "object";
-			string charting = _telescope
-				? $"Charting unknown {what}  {Mathf.Clamp01(_chartingFor / chartingTime):P0}"
-				: $"Unknown {what}  (chart it from the telescope station: 2)";
-			_canvas.Text(centre + new Vector2(-150, 60), charting, 16, text);
+			Vector2 at = centre + new Vector2(-120, -110);
+			_canvas.Text(at, $"Unknown {what}", HudLayout.Row, text, TextAnchor.MiddleLeft);
+			_canvas.KeyCap(at + new Vector2(TextWidth($"Unknown {what}", HudLayout.Row) + 12, 0), "2", "telescope", line);
 		}
 
-		// ---- target list (left): the charted bodies and places, nearest first. The belt's hills are grouped into one
-		// entry at the nearest hill's distance (there are many of them), with a locked hill shown under it
-		List<(string, bool)> list = new List<(string, bool)>();
-		bool beltListed = false;
-		int entries = 0;
-		foreach (NavTarget t in _byDistance)
+		// ---- the target card (left): what's locked, how far, how fast we're closing; Tab opens the list under it
+		Rect card = DrawTargetCard(position, new Vector2(HudLayout.Column, HudLayout.SlotTopY(size)), overGround || !_ship.IsPiloted || _ship.AftView);
+		if (ListOpen)
 		{
-			if (entries >= 9)
+			DrawTargetList(position, new Vector2(HudLayout.Column, card.yMin - 8));
+		}
+
+		// ---- how fast (left of the reticle) and how high (right of it); not in the docking view, whose panel has its own
+		if (_ship.IsPiloted && !_ship.AftView)
+		{
+			DrawSpeedBox(centre, relative.magnitude, reference, overGround, habitat);
+			if (!overGround && LockedTarget != null)
 			{
-				break;
-			}
-			if (t.Kind == NavTargetKind.Rock)
-			{
-				if (beltListed)
-				{
-					continue;
-				}
-				beltListed = true;
-				entries++;
-				int hills = _byDistance.Count(r => r.Kind == NavTargetKind.Rock);
-				bool beltLocked = LockedTarget != null && LockedTarget.Kind == NavTargetKind.Rock;
-				list.Add(($"{(beltLocked ? "> " : "  ")}Asteroid belt  {FormatDistance(t.SurfaceDistance(position))}  ({hills} hills)", beltLocked));
-				if (beltLocked)
-				{
-					list.Add(($"      {LockedTarget.Name}  {FormatDistance(LockedTarget.SurfaceDistance(position))}", true));
-				}
-				continue;
-			}
-
-			entries++;
-			string mark = t == LockedTarget ? "> " : "  ";
-			list.Add(($"{mark}{t.Name}  {FormatDistance(t.SurfaceDistance(position))}", t == LockedTarget));
-		}
-
-		// (Everything the telescope can chart: crewmates are always known)
-		int unknown = NavTargets.All.Count(t => Charts.ChartedOnItsOwn(t) && !Charts.IsCharted(t));
-		if (unknown > 0)
-		{
-			list.Add(($"{unknown} uncharted  (telescope station)", false));
-		}
-		list.Add(("Tab or click to lock", false));
-		DrawPanel(new Vector2(PanelInset, size.y * 0.5f + 190), "Targets", list);
-
-		// ---- flight data (left, lower)
-		float gravity = NBodySimulation.CalculateAcceleration(position).magnitude;
-		List<(string, bool)> flight = new List<(string, bool)>
-		{
-			($"Speed  {FormatSpeed(relative.magnitude)}", false),
-			($"Thrust  {(_ship.Afterburning ? "afterburner" : _ship.ThrusterInput == Vector3.zero ? "idle" : "firing")}", _ship.Afterburning),
-			($"Gravity  {gravity:F2} m/s²", false)
-		};
-		if (placeReference != null)
-		{
-			flight.Insert(0, ($"Relative to  {placeReference.Name}", false));
-		}
-		else if (reference)
-		{
-			flight.Insert(0, ($"Relative to  {reference.bodyName}", false));
-		}
-
-		// The cabin's air, what's outside the hull, and how hot or cold the hull's skin is
-		ShipCabin cabin = ShipCabin.Of(_ship);
-		if (cabin)
-		{
-			Surroundings.Conditions inside = cabin.Conditions;
-			flight.Add((Surroundings.Headline(inside), !inside.breathable));
-		}
-
-		Surroundings.Conditions outside = Surroundings.Outside(position);
-		flight.Add(($"Outside  {Surroundings.Headline(outside)}", false));
-		if (outside.medium == Medium.Air || outside.medium == Medium.Envelope)
-		{
-			flight.Add(($"  {Surroundings.FormatGases(outside.gases)}", false));
-			// How thick the air is, and how high in it (Majeric, 2026-10-06: the shuttle flies on its wings, low down
-			// where the air is: Humble Abode's halves about every 250 m)
-			flight.Add(($"  Density  {AirDensity(outside):F2} kg/m³", false));
-			CelestialBody below = Ship.NearestSurface(position, out _);
-			// In a spinning habitat down is out from its axis: the height is over its floor
-			if (SpinHabitat.Containing(position, out _, out float floorHeight))
-			{
-				flight.Add(($"Altitude  {FormatDistance(floorHeight)} over the floor", false));
-			}
-			else if (below)
-			{
-				float overSea = (position - below.Position).magnitude - below.radius;
-				float overGround = HeightOverGround(position, below);
-				flight.Add(($"Altitude  {FormatDistance(overSea)}{(float.IsNaN(overGround) ? "" : $"  ({FormatDistance(overGround)} over the ground)")}", false));
-			}
-		}
-
-		flight.Add(($"Hull  {SurfaceTemperature(outside)}", SurfaceTooHarsh(outside.surfaceTemperature)));
-
-		DrawPanel(new Vector2(PanelInset, size.y * 0.5f - 130), "Flight", flight);
-
-		// ---- target panel (right)
-		if (LockedTarget != null)
-		{
-			if (LockedTarget.Kind == NavTargetKind.Body)
-			{
-				DrawTargetPanel(LockedTarget.Body, position, _ship.Velocity, size);
+				DrawTargetBox(centre, position);
 			}
 			else
 			{
-				DrawPlacePanel(LockedTarget, position, _ship.Velocity, size);
+				DrawHeightBox(centre, position, relative, reference, habitat, floorHeight);
 			}
+		}
+
+		// ---- the ship's systems as three lights (bottom left)
+		DrawLights(ShipLights(position), false);
+
+		// ---- the context slot (right): a dock's approach when near it; in the docking view, the docking panel
+		if (LockedTarget is DockTarget dockTarget && !_ship.AftView && dockTarget.SurfaceDistance(position) < ApproachRange)
+		{
+			DrawApproachPanel(dockTarget, position, size);
 		}
 
 		// ---- the docking view's overlay
@@ -928,9 +937,8 @@ public class Hud : MonoBehaviour
 			DrawDocking(size);
 		}
 
-		// ---- status bars (top) and message bar (bottom)
+		// ---- status bars (top): a warning first, then the autopilot, cruise, station keeping, a port in range
 		List<(string, bool)> status = new List<(string, bool)>();
-		AutopilotLines(status);
 		if (_ship.CruiseEngaged)
 		{
 			status.Add(($"Cruise  x{_ship.CruiseMultiplier:F0}{(_ship.CruiseBraking ? "  auto-braking" : "")}", _ship.CruiseBraking));
@@ -941,31 +949,80 @@ public class Hud : MonoBehaviour
 			status.Add((_orbitTeleport.StationKeepingText, true));
 		}
 
-		// An airlock port in range, or docked at one: how to get to the docking view, and out
+		float y = size.y - HudLayout.BarsFromTop;
+		if (_ship.IsPiloted && _night.Warning != null)
+		{
+			DrawBar(new Vector2(size.x * 0.5f, y), _night.Warning, true);
+			y -= HudLayout.BarStep;
+		}
+		y = DrawAutopilotBar(y);
+		foreach ((string message, bool warn) in status)
+		{
+			DrawBar(new Vector2(size.x * 0.5f, y), message, warn);
+			y -= HudLayout.BarStep;
+		}
+
+		// An airlock port in range, or docked at one: the keys for the docking view, and out
 		ShipDocking docking = ShipDocking.Instance;
 		if (docking && docking.Nearby && !_ship.AftView)
 		{
 			AirlockPort port = docking.Nearby;
-			status.Add((port.Latched ? $"Docked at the {port.portName}  (V: docking view, K: undock)"
-				: $"{port.portName} in range  (V: docking camera)", false));
+			if (port.Latched)
+			{
+				DrawBar(new Vector2(size.x * 0.5f, y), $"Docked at the {port.portName}", false, ("V", "docking view"), ("K", "undock"));
+			}
+			else
+			{
+				DrawBar(new Vector2(size.x * 0.5f, y), $"{port.portName} in range", false, ("V", "docking view"));
+			}
 		}
 
-		float y = size.y - 60;
-		foreach ((string message, bool warn) in status)
+		// Entering or leaving air (the air of the nearest surface, whatever is locked)
+		CelestialBody airOf = habitat ? habitat.Body : Ship.NearestSurface(position, out _);
+		bool inAir = habitat ? habitat.InAir(position) : airOf && AirDensity(airOf, (position - airOf.Position).magnitude) > 0.001f;
+		if (inAir != _wasInAir && airOf)
 		{
-			DrawBar(new Vector2(size.x * 0.5f, y), message, warn);
-			y -= 34;
-		}
-
-		// Entering or leaving air
-		bool inAir = habitat ? habitat.InAir(position) : reference && AirDensity(reference, (position - reference.Position).magnitude) > 0.001f;
-		if (inAir != _wasInAir && reference)
-		{
-			ShowEvent(inAir ? $"Entering {reference.bodyName} atmosphere" : $"Leaving {reference.bodyName} atmosphere");
+			ShowEvent(inAir ? $"Entering {airOf.bodyName} atmosphere" : $"Leaving {airOf.bodyName} atmosphere");
 			_wasInAir = inAir;
 		}
 
-		string note = _orbitTeleport ? _orbitTeleport.Message : null;
+	}
+
+	/// The telescope's view: the ring round it, a crosshair, the aimed body named, charting progress on an unknown one,
+	/// and the autopilot's bar
+	private void DrawTelescope(Vector2 size)
+	{
+		Vector2 centre = size * 0.5f;
+		_canvas.Circle(centre, size.y * 0.42f, dim, 1.2f);
+		_canvas.Line(centre + new Vector2(-24, 0), centre + new Vector2(-8, 0), line);
+		_canvas.Line(centre + new Vector2(8, 0), centre + new Vector2(24, 0), line);
+		_canvas.Line(centre + new Vector2(0, -24), centre + new Vector2(0, -8), line);
+		_canvas.Line(centre + new Vector2(0, 8), centre + new Vector2(0, 24), line);
+		if (_aimed != null)
+		{
+			if (Charts.IsCharted(_aimed))
+			{
+				DrawTargetMarker(_aimed, _aimed == LockedTarget ? warning : text);
+			}
+			else
+			{
+				string what = _aimed.Kind == NavTargetKind.Body ? "body" : "object";
+				float done = Mathf.Clamp01(_chartingFor / chartingTime);
+				Vector2 at = centre + new Vector2(0, -70);
+				_canvas.Text(at, $"Charting unknown {what}  {done:P0}", HudLayout.Title, text, TextAnchor.MiddleCenter);
+				Rect bar = new Rect(centre.x - 100, at.y - 26, 200, 6);
+				_canvas.Box(bar, dim, 1);
+				_canvas.Fill(new Rect(bar.x, bar.y, bar.width * done, bar.height), line);
+			}
+		}
+		DrawStationBars();
+	}
+
+	/// The message bar at the foot of the view, in every mode: what just happened (an atmosphere entered, a body
+	/// charted, a region's story), or the orbit teleport's note
+	private void DrawMessage(Vector2 size)
+	{
+		string note = _ship && _orbitTeleport ? _orbitTeleport.Message : null;
 		if (note == null && Time.unscaledTime < _eventUntil)
 		{
 			note = _event;
@@ -973,92 +1030,441 @@ public class Hud : MonoBehaviour
 
 		if (note != null)
 		{
-			DrawBar(new Vector2(size.x * 0.5f, 80), note, true);
+			DrawBar(new Vector2(size.x * 0.5f, HudLayout.MessageY), note, true);
 		}
 	}
 
-	private void DrawTargetPanel(CelestialBody body, Vector3 position, Vector3 velocity, Vector2 size)
+	/// The ship's systems as lights: the cabin's air, the hull's skin, the engines. Each reads only when out of the
+	/// ordinary (bad air, a hull too hot or cold, the afterburner), amber; the full detail is at the engineering station
+	private List<(string name, string reading, bool warn, bool on, float level)> ShipLights(Vector3 position)
 	{
-		Vector3 r = position - body.Position;
-		Vector3 v = velocity - body.Velocity;
-		float surface = r.magnitude - body.radius;
-		float closing = -Vector3.Dot(v, r.normalized);
-		List<(string, bool)> rows = new List<(string, bool)>
+		List<(string, string, bool, bool, float)> lights = new List<(string, string, bool, bool, float)>();
+		ShipCabin cabin = ShipCabin.Of(_ship);
+		if (cabin)
 		{
-			($"Surface  {FormatDistance(surface)}", false),
-			($"Closing  {closing:+0;-0} m/s", closing > 0 && surface / Mathf.Max(closing, 1) < 20)
-		};
+			Surroundings.Conditions inside = cabin.Conditions;
+			lights.Add(("Cabin", inside.breathable ? null : Surroundings.Headline(inside), !inside.breathable, true, -1));
+		}
+		Surroundings.Conditions outside = Surroundings.Outside(position);
+		bool harsh = SurfaceTooHarsh(outside.surfaceTemperature);
+		lights.Add(("Hull", harsh ? SurfaceTemperature(outside) : null, harsh, true, -1));
+		bool firing = _ship.ThrusterInput != Vector3.zero;
+		lights.Add(("Engines", _ship.Afterburning ? "afterburner" : null, _ship.Afterburning, firing, -1));
+		return lights;
+	}
 
-		// Our orbit around it, from position and velocity (two-body): lowest and highest points above the surface
-		float mu = Universe.gravitationalConstant * body.Mass;
-		if (mu > 0)
+
+	/// A row of lights at the bottom left: a dot and a name each, amber with its reading when out of the ordinary, the
+	/// dot filled while the system is working (the engines firing), and a bar for a level (0..1; negative for none).
+	/// Only those out of the ordinary if onlyWarnings
+	private void DrawLights(List<(string name, string reading, bool warn, bool on, float level)> lights, bool onlyWarnings)
+	{
+		float x = HudLayout.Column;
+		foreach ((string name, string reading, bool warn, bool on, float level) in lights)
 		{
-			float energy = v.sqrMagnitude * 0.5f - mu / r.magnitude;
-			if (energy >= 0)
+			if (onlyWarnings && !warn)
 			{
-				rows.Add(("Orbit  escape trajectory", false));
+				continue;
 			}
-			else
+			string label = reading != null ? $"{name}  {reading}" : name;
+			float width = 30 + TextWidth(label, HudLayout.Caption) + 10 + (level >= 0 ? 70 : 0);
+			Rect rect = new Rect(x, HudLayout.LightsY - 13, width, 26);
+			Color colour = warn ? warning : line;
+			_canvas.Panel(rect, colour);
+			Vector2 dot = new Vector2(x + 15, HudLayout.LightsY);
+			_canvas.Circle(dot, 5, colour, 1.5f);
+			if (on || warn)
 			{
-				float h = Vector3.Cross(r, v).magnitude;
-				float e = Mathf.Sqrt(Mathf.Max(0, 1 + 2 * energy * h * h / (mu * mu)));
-				float a = -mu / (2 * energy);
-				float periapsis = a * (1 - e) - body.radius;
-				float apoapsis = a * (1 + e) - body.radius;
-				rows.Add((periapsis < 0 ? "Orbit  intersects the surface" : $"Orbit  low {FormatDistance(periapsis)}", periapsis < 0));
-				rows.Add(($"Orbit  high {FormatDistance(apoapsis)}", false));
+				_canvas.Circle(dot, 2, colour, 3);
+			}
+			_canvas.Text(new Vector2(x + 26, HudLayout.LightsY), label, HudLayout.Caption, warn ? warning : text, TextAnchor.MiddleLeft);
+			if (level >= 0)
+			{
+				Rect bar = new Rect(rect.xMax - 72, HudLayout.LightsY - 3, 60, 6);
+				_canvas.Box(bar, dim, 1);
+				_canvas.Fill(new Rect(bar.x, bar.y, bar.width * Mathf.Clamp01(level), bar.height), colour);
+			}
+			x += width + 8;
+		}
+	}
+
+	// Within this far of the ground (m), or in its air, speeds are over the ground; beyond, round a body's centre
+	private const float LowFlying = 2000;
+
+	/// What every speed on the screen is measured against (one speed, one named reference): in a spinning habitat its
+	/// floor; in a body's air or near its ground, the ground under the ship (its turning included); in space, the locked
+	/// target's body, else the body pulling hardest, by its centre. The nav ball measures against it too
+	public CelestialBody Reference(Vector3 position, out Vector3 velocity, out bool overGround)
+	{
+		overGround = true;
+		SpinHabitat habitat = SpinHabitat.Containing(position, out _, out _);
+		if (habitat)
+		{
+			velocity = habitat.Body.VelocityAt(position);
+			return habitat.Body;
+		}
+		CelestialBody below = Ship.NearestSurface(position, out float surface);
+		if (below && (surface < LowFlying || AirDensity(below, (position - below.Position).magnitude) > 0.001f))
+		{
+			velocity = below.VelocityAt(position);
+			return below;
+		}
+		overGround = false;
+		CelestialBody body = LockedBody ? LockedBody : Strongest(position);
+		velocity = body ? body.Velocity : Vector3.zero;
+		return body;
+	}
+
+	/// The body pulling hardest on a point
+	public static CelestialBody Strongest(Vector3 at)
+	{
+		CelestialBody strongest = null;
+		float most = 0f;
+		if (NBodySimulation.Bodies == null)
+		{
+			return null;
+		}
+		foreach (CelestialBody body in NBodySimulation.Bodies)
+		{
+			if (!body)
+			{
+				continue;
+			}
+			float pull = body.Mass / Mathf.Max((body.Position - at).sqrMagnitude, 1);
+			if (pull > most)
+			{
+				most = pull;
+				strongest = body;
 			}
 		}
+		return strongest;
+	}
 
-		if (body.TryGetComponent(out SpinHabitat spin))
+
+	/// A readout box by the reticle: a big number and its unit, a caption under them, and an optional second line;
+	/// on the left of the reticle it's right-aligned towards it, on the right left-aligned
+	private void DrawReadoutBox(Vector2 centre, bool left, string number, string unit, string caption, string second, bool secondWarn)
+	{
+		float x = left ? centre.x - HudLayout.BoxGap - HudLayout.BoxWidth : centre.x + HudLayout.BoxGap;
+		Rect rect = new Rect(x, centre.y - HudLayout.BoxHeight * 0.5f - (second != null ? 10 : 0), HudLayout.BoxWidth, HudLayout.BoxHeight + (second != null ? 20 : 0));
+		_canvas.Panel(rect, line);
+		float edge = left ? rect.xMax - 12 : rect.xMin + 12;
+		TextAnchor big = left ? TextAnchor.LowerRight : TextAnchor.LowerLeft;
+		TextAnchor small = left ? TextAnchor.UpperRight : TextAnchor.UpperLeft;
+		float top = rect.yMax - 8;
+		// The number, then its unit beside it in the caption's size
+		float numberWidth = TextWidth(number, HudLayout.Big);
+		float unitX = left ? edge : edge + numberWidth + 6;
+		float numberX = left ? edge - TextWidth(unit, HudLayout.Row) - 6 : edge;
+		_canvas.Text(new Vector2(numberX, top - 36), number, HudLayout.Big, text, big);
+		_canvas.Text(new Vector2(unitX, top - 38), unit, HudLayout.Row, text, big);
+		_canvas.Text(new Vector2(edge, top - 42), caption, HudLayout.Caption, line, small);
+		if (second != null)
 		{
-			rows.Add(($"Spin gravity  {spin.spinGravity / 9.81f:F2} g", false));
+			_canvas.Text(new Vector2(edge, top - 62), second, HudLayout.Row, secondWarn ? warning : text, small);
+		}
+	}
+
+	/// How fast, against the reference, named: over the ground, over a habitat's floor, round a body
+	private void DrawSpeedBox(Vector2 centre, float speed, CelestialBody reference, bool overGround, SpinHabitat habitat)
+	{
+		string number = speed >= 1000 ? $"{speed / 1000:F2}" : speed >= 100 ? $"{speed:F0}" : $"{speed:F1}";
+		string unit = speed >= 1000 ? "km/s" : "m/s";
+		string caption = !reference ? "" : habitat ? $"over {reference.bodyName}'s floor" : overGround ? "over the ground" : $"round {reference.bodyName}";
+		DrawReadoutBox(centre, true, number, unit, caption, null, false);
+	}
+
+	/// How high: over the ground or water below (the night display's radar altitude) when it's within reach, over a
+	/// habitat's floor, else above the reference's sea level; and the climb
+	private void DrawHeightBox(Vector2 centre, Vector3 position, Vector3 relative, CelestialBody reference, SpinHabitat habitat, float floorHeight)
+	{
+		if (!reference)
+		{
+			return;
+		}
+		Vector3 up = (position - reference.Position).normalized;
+		float climb = Vector3.Dot(relative, up);
+		string caption;
+		float height;
+		bool sinking = false;
+		if (habitat)
+		{
+			height = floorHeight;
+			caption = "over the floor";
+		}
+		else if (!float.IsNaN(_night.Height))
+		{
+			height = _night.Height;
+			climb = _night.Climb;
+			sinking = _night.Sinking;
+			caption = "over the surface";
 		}
 		else
 		{
-			rows.Add(($"Surface gravity  {body.surfaceGravity:F1} m/s²", false));
+			height = (position - reference.Position).magnitude - reference.radius;
+			caption = $"above {reference.bodyName}'s sea level";
 		}
-
-		if (body.TryGetComponent(out PlanetRotation rotation) && !float.IsInfinity(rotation.Period))
-		{
-			rows.Add(($"Day length  {FormatTime(Mathf.Abs(rotation.Period))}", false));
-		}
-		DrawPanel(new Vector2(size.x - PanelInset - PanelWidth, size.y * 0.5f + 190), $"Target  {body.bodyName}", rows, true);
+		string number = SplitDistance(height, out string unit);
+		DrawReadoutBox(centre, false, number, unit, caption, $"{climb:+0.0;-0.0} m/s climb", sinking);
 	}
 
-	/// A place that isn't a body (the elevator dock, a belt hill): how far, and how fast we're closing on it, measured
-	/// against the place itself (the dock turns with its planet, so against the dock's own motion, not the planet's
-	/// centre's), and how to come in. No orbit, gravity or day length: those belong to its body, which has its own panel
-	private void DrawPlacePanel(NavTarget place, Vector3 position, Vector3 velocity, Vector2 size)
+	/// In space, the locked target's distance and how fast we're closing on it (against its own motion: a dock turns
+	/// with its planet)
+	private void DrawTargetBox(Vector2 centre, Vector3 position)
 	{
-		Vector3 r = position - place.Position;
-		Vector3 v = velocity - place.VelocityAt(position);
-		float gap = place.SurfaceDistance(position);
+		NavTarget t = LockedTarget;
+		Vector3 r = position - t.Position;
+		Vector3 v = _ship.Velocity - t.VelocityAt(position);
+		float gap = t.SurfaceDistance(position);
 		float closing = -Vector3.Dot(v, r.normalized);
+		string number = SplitDistance(gap, out string unit);
+		DrawReadoutBox(centre, false, number, unit, t.Kind == NavTargetKind.Body ? "to its surface" : "to the target", $"closing {FormatClosing(closing)}", closing > 0 && gap / Mathf.Max(closing, 0.1f) < 20);
+	}
+
+	/// A distance as a number and its unit, for the big readouts
+	private static string SplitDistance(float metres, out string unit)
+	{
+		metres = Mathf.Abs(metres);
+		if (metres >= 1e6f)
+		{
+			unit = "Mm";
+			return $"{metres / 1e6f:F2}";
+		}
+		if (metres >= 1e3f)
+		{
+			unit = "km";
+			return metres >= 1e4f ? $"{metres / 1e3f:F1}" : $"{metres / 1e3f:F2}";
+		}
+		unit = "m";
+		return metres >= 10 ? $"{metres:F0}" : $"{metres:F1}";
+	}
+
+	/// The locked target in one small card: its name, how far it is and how fast we're closing on it (unless the box by
+	/// the reticle shows them, in space), and for a body its gravity and day; a key cap for Tab. Nothing locked, "No
+	/// target" and the key
+	private Rect DrawTargetCard(Vector3 position, Vector2 topLeft, bool withDistance)
+	{
+		NavTarget t = LockedTarget;
+		string name = t != null ? t.Name : "No target";
+		string facts = t != null ? TargetFacts(t) : null;
+		float cap = HudCanvas.KeyCapWidth("Tab", "next", HudLayout.Caption);
+		float width = Mathf.Max(HudLayout.PanelWidth, TextWidth(name, HudLayout.Title) + cap + 44);
+		float height = t == null ? 40 : 40 + (withDistance ? 26 : 0) + (facts != null ? 20 : 0);
+		Rect rect = new Rect(topLeft.x, topLeft.y - height, width, height);
+		_canvas.Panel(rect, line);
+		float x = rect.xMin + 14;
+		float y = rect.yMax - 12;
+		_canvas.Text(new Vector2(x, y), name, HudLayout.Title, t != null ? warning : text, TextAnchor.UpperLeft);
+		_canvas.KeyCap(new Vector2(rect.xMax - 12 - cap, y - 9), "Tab", "next", line);
+		if (t == null)
+		{
+			return rect;
+		}
+
+		if (withDistance)
+		{
+			Vector3 r = position - t.Position;
+			Vector3 v = _ship.Velocity - t.VelocityAt(position);
+			float gap = t.SurfaceDistance(position);
+			float closing = -Vector3.Dot(v, r.normalized);
+			y -= 26;
+			_canvas.Text(new Vector2(x, y), FormatDistance(gap), HudLayout.Row, text, TextAnchor.UpperLeft);
+			_canvas.Text(new Vector2(x + 110, y), $"closing {FormatClosing(closing)}", HudLayout.Row, closing > 0 && gap / Mathf.Max(closing, 0.1f) < 20 ? warning : text, TextAnchor.UpperLeft);
+		}
+		if (facts != null)
+		{
+			_canvas.Text(new Vector2(x, y - 22), facts, HudLayout.Caption, line, TextAnchor.UpperLeft);
+		}
+		return rect;
+	}
+
+	/// What's worth knowing about a target before going there: a body's gravity and day, a place's size
+	private static string TargetFacts(NavTarget t)
+	{
+		CelestialBody body = t.Kind == NavTargetKind.Body ? t.Body : null;
+		if (!body)
+		{
+			return t.Kind == NavTargetKind.Rock ? $"{FormatDistance(t.Radius * 2)} across" : null;
+		}
+		string gravity = body.TryGetComponent(out SpinHabitat spin) ? $"{spin.spinGravity / 9.81f:F2} g spin" : $"{body.surfaceGravity / 9.81f:F2} g";
+		return body.TryGetComponent(out PlanetRotation rotation) && !float.IsInfinity(rotation.Period)
+			? $"{gravity}   day {FormatTime(Mathf.Abs(rotation.Period))}"
+			: gravity;
+	}
+
+	/// Closing speed with its sign: one decimal under 100 m/s, km/s from 1,000
+	private static string FormatClosing(float metresPerSecond)
+	{
+		return Mathf.Abs(metresPerSecond) >= 1000 ? $"{metresPerSecond / 1000:+0.00;-0.00} km/s" : Mathf.Abs(metresPerSecond) >= 100 ? $"{metresPerSecond:+0;-0} m/s" : $"{metresPerSecond:+0.0;-0.0} m/s";
+	}
+
+	private const int MostListRows = 12;
+
+	/// The charted targets, opened by Tab for a few seconds (and while it's held): each planet with its moons and
+	/// places under it, the belt's hills as one entry, distances in a column, the locked one amber
+	private void DrawTargetList(Vector3 position, Vector2 topLeft)
+	{
+		List<(string name, float distance, bool locked, int depth)> rows = ListRows(position);
+		int unknown = NavTargets.All.Count(t => Charts.ChartedOnItsOwn(t) && !Charts.IsCharted(t));
+		int shown = Mathf.Min(rows.Count, MostListRows);
+		bool more = rows.Count > shown;
+		float width = HudLayout.PanelWidth;
+		for (int i = 0; i < shown; i++)
+		{
+			width = Mathf.Max(width, TextWidth(rows[i].name, HudLayout.Row) + rows[i].depth * 16 + 120);
+		}
+		int captions = (unknown > 0 ? 1 : 0) + (more ? 1 : 0) + 1;
+		float height = 12 + shown * HudLayout.RowHeight + captions * 20 + 8;
+		Rect rect = new Rect(topLeft.x, topLeft.y - height, width, height);
+		_canvas.Panel(rect, line);
+		float y = rect.yMax - 10;
+		for (int i = 0; i < shown; i++)
+		{
+			(string name, float distance, bool locked, int depth) = rows[i];
+			Color colour = locked ? warning : text;
+			_canvas.Text(new Vector2(rect.xMin + 14 + depth * 16, y), name, HudLayout.Row, colour, TextAnchor.UpperLeft);
+			_canvas.Text(new Vector2(rect.xMax - 14, y), FormatDistance(distance), HudLayout.Row, colour, TextAnchor.UpperRight);
+			y -= HudLayout.RowHeight;
+		}
+		y -= 2;
+		if (more)
+		{
+			_canvas.Text(new Vector2(rect.xMin + 14, y), $"and {rows.Count - shown} more", HudLayout.Caption, line, TextAnchor.UpperLeft);
+			y -= 20;
+		}
+		if (unknown > 0)
+		{
+			_canvas.Text(new Vector2(rect.xMin + 14, y), $"{unknown} uncharted: the telescope station charts them", HudLayout.Caption, line, TextAnchor.UpperLeft);
+			y -= 20;
+		}
+		_canvas.Text(new Vector2(rect.xMin + 14, y), "Click a marker to lock it", HudLayout.Caption, line, TextAnchor.UpperLeft);
+	}
+
+	/// The list's rows: groups in order of their nearest member, a planet first and its moons and places under it
+	private List<(string name, float distance, bool locked, int depth)> ListRows(Vector3 position)
+	{
+		List<NavTarget> tops = new List<NavTarget>();
+		Dictionary<NavTarget, List<NavTarget>> children = new Dictionary<NavTarget, List<NavTarget>>();
+		NavTarget belt = null;
+		int hills = 0;
+		foreach (NavTarget t in _byDistance)
+		{
+			if (t.Kind == NavTargetKind.Rock)
+			{
+				hills++;
+				if (belt == null)
+				{
+					belt = t;
+					tops.Add(t);
+				}
+				continue;
+			}
+			NavTarget top = GroupOf(t);
+			if (!children.ContainsKey(top))
+			{
+				children[top] = new List<NavTarget>();
+				tops.Add(top);
+			}
+			if (top != t)
+			{
+				children[top].Add(t);
+			}
+		}
+
+		List<(string, float, bool, int)> rows = new List<(string, float, bool, int)>();
+		foreach (NavTarget top in tops)
+		{
+			if (top == belt)
+			{
+				bool beltLocked = LockedTarget != null && LockedTarget.Kind == NavTargetKind.Rock;
+				rows.Add(($"Asteroid belt  ({hills} hills)", belt.SurfaceDistance(position), beltLocked, 0));
+				if (beltLocked)
+				{
+					rows.Add((LockedTarget.Name, LockedTarget.SurfaceDistance(position), true, 1));
+				}
+				continue;
+			}
+			rows.Add((top.Name, top.SurfaceDistance(position), top == LockedTarget, 0));
+			foreach (NavTarget child in children[top])
+			{
+				rows.Add((child.Name, child.SurfaceDistance(position), child == LockedTarget, 1));
+			}
+		}
+		return rows;
+	}
+
+	/// The listed target a target is grouped under: a moon's planet (a moon of a moon's too), a place's body (when
+	/// they're listed), else itself
+	private NavTarget GroupOf(NavTarget t)
+	{
+		CelestialBody parent = t.Kind == NavTargetKind.Body ? HillParent(t.Body) : t.Kind == NavTargetKind.Crewmate ? null : t.Body;
+		NavTarget group = t;
+		for (int depth = 0; depth < 3 && parent; depth++)
+		{
+			NavTarget above = NavTargets.Of(parent);
+			if (_byDistance.Contains(above))
+			{
+				group = above;
+			}
+			parent = HillParent(parent);
+		}
+		return group;
+	}
+
+	/// The planet a moon belongs to: the heavier body whose Hill sphere it's in (the sun's own planets have none)
+	private CelestialBody HillParent(CelestialBody body)
+	{
+		if (!body || !_sun)
+		{
+			return null;
+		}
+		CelestialBody best = null;
+		float bestHill = float.MaxValue;
+		foreach (CelestialBody other in NBodySimulation.Bodies)
+		{
+			if (!other || other == body || other == _sun || other.Mass <= body.Mass)
+			{
+				continue;
+			}
+			float hill = (other.Position - _sun.Position).magnitude * Mathf.Pow(other.Mass / (3 * _sun.Mass), 1f / 3);
+			if ((body.Position - other.Position).magnitude < hill && hill < bestHill)
+			{
+				best = other;
+				bestHill = hill;
+			}
+		}
+		return best;
+	}
+
+	// A locked dock's approach panel shows this near it (m)
+	private const float ApproachRange = 2000;
+
+	/// Coming in to a dock: how fast we drift across its line, where we are on its line, how to come in, and the pull
+	/// there (its distance and closing are on the card), in the context slot on the right
+	private void DrawApproachPanel(DockTarget dock, Vector3 position, Vector2 size)
+	{
+		Vector3 r = position - dock.Position;
+		Vector3 v = _ship.Velocity - dock.VelocityAt(position);
 		List<(string, bool)> rows = new List<(string, bool)>
 		{
-			($"{(place.Kind == NavTargetKind.Dock ? "Airlock" : "Surface")}  {FormatDistance(gap)}", false),
-			($"Closing  {closing:+0.0;-0.0} m/s", closing > 0 && gap / Mathf.Max(closing, 0.1f) < 20),
 			($"Drift  {Vector3.ProjectOnPlane(v, r.normalized).magnitude:F1} m/s across", false)
 		};
-
-		if (place is DockTarget dock && dock.Port)
+		AirlockPort port = dock.Port;
+		if (port)
 		{
 			// How far out along the airlock's line the ship is, and how far off that line (the approach is along it)
-			AirlockPort port = dock.Port;
 			Vector3 outward = port.Rotation * Vector3.forward;
 			float along = Vector3.Dot(position - port.Position, outward);
 			float off = Vector3.ProjectOnPlane(position - port.Position, outward).magnitude;
-			rows.Add(($"Out from the airlock  {FormatDistance(along)}  off its line {FormatDistance(off)}", along < 0));
-			rows.Add(($"Approach  hold {DockTarget.HoldOut:F0} m out, tail to the airlock (V: docking view)", false));
-			rows.Add(($"Pull at the station  {dock.Elevator.DockPull / 9.81f:F2} g  ({dock.Elevator.DockPull:F2} m/s²)", false));
+			rows.Add(($"Out from the airlock  {FormatDistance(along)}", along < 0));
+			rows.Add(($"Off its line  {FormatDistance(off)}", false));
+			rows.Add(($"Hold {DockTarget.HoldOut:F0} m out, tail to the airlock", false));
 		}
-		else
+		if (dock.Elevator)
 		{
-			rows.Add(($"Size  {FormatDistance(place.Radius * 2)} across", false));
+			rows.Add(($"Pull at the station  {dock.Elevator.DockPull / 9.81f:F2} g", false));
 		}
-
-		DrawPanel(new Vector2(size.x - PanelInset - PanelWidth, size.y * 0.5f + 190), $"Target  {place.Name}", rows, true);
+		DrawPanel(new Vector2(HudLayout.Right(size) - HudLayout.PanelWidth, HudLayout.SlotTopY(size)), "Approach", rows, true);
 	}
 
 	/// The docking view (V): the camera looks aft from the iris door along its line, so the view's centre is the iris.
@@ -1069,13 +1475,14 @@ public class Hud : MonoBehaviour
 	{
 		ShipDocking docking = ShipDocking.Instance;
 		AirlockPort port = docking ? docking.Nearby : null;
-		List<(string, bool)> rows = new List<(string, bool)>();
 		Vector2 centre = size * 0.5f;
+		Rect slot = new Rect(HudLayout.Right(size) - HudLayout.ContextWidth, 0, HudLayout.ContextWidth, HudLayout.SlotTopY(size));
 		if (!port)
 		{
-			rows.Add(("No airlock port in range", true));
-			rows.Add(("V: back to the cockpit view", false));
-			DrawPanel(new Vector2(size.x - PanelInset - PanelWidth, size.y * 0.5f - 130), "Docking view", rows, true);
+			Rect empty = new Rect(slot.xMin, slot.yMax - 70, HudLayout.ContextWidth, 70);
+			_canvas.Panel(empty, warning);
+			_canvas.Text(new Vector2(empty.xMin + 14, empty.yMax - 12), "No airlock port in range", HudLayout.Title, warning, TextAnchor.UpperLeft);
+			_canvas.KeyCap(new Vector2(empty.xMin + 14, empty.yMax - 52), "V", "cockpit view", line);
 			return;
 		}
 
@@ -1110,41 +1517,94 @@ public class Hud : MonoBehaviour
 		_canvas.Line(centre + new Vector2(-60, 0), centre + new Vector2(-30, 0), line);
 		_canvas.Line(centre + new Vector2(30, 0), centre + new Vector2(60, 0), line);
 
-		(string, bool) state = port.Now switch
+		// What to do now, as the title; then six gauges, each ticked inside the capture window (the tolerances are the
+		// ticks); the keys as key caps. The dock's own panel folds into this one
+		(string title, bool warn) = port.Now switch
 		{
 			AirlockPort.State.Capturing => ($"Captured: drawing in  {port.Progress * 100:F0}%", true),
-			AirlockPort.State.Latched => ("Docked: collar latched, ship anchored", false),
+			AirlockPort.State.Latched => ("Docked: collar latched", false),
 			AirlockPort.State.Retracting => ("Collar retracting", true),
 			_ => !port.Armed ? ("Released: move clear to dock again", true)
-				: aligned ? _ship.HasThrustInput ? ("In the window: thrusters off to be captured", true) : ("In the window: capturing", false)
+				: aligned ? _ship.HasThrustInput ? ("In the window: thrusters off", true) : ("In the window: capturing", false)
 				: ("Bring the tail to the collar", true)
 		};
-		rows.Add(state);
+		List<(string label, string value, bool ok)> gauges = new List<(string, string, bool)>();
 		if (port.Now == AirlockPort.State.Idle)
 		{
-			rows.Add(($"Gap  {r.gap:F2} m", r.gap > port.reach || r.gap < -0.05f));
-			rows.Add(($"Closing  {r.closing:+0.00;-0.00} m/s", Mathf.Abs(r.closing) > port.closingTolerance));
-			rows.Add(($"Offset  {Side(r.offset.x, "right", "left")}  {Side(r.offset.y, "high", "low")}", r.offset.magnitude > port.lateralTolerance));
-			rows.Add(($"Drift  {r.drift.magnitude:F2} m/s", r.drift.magnitude > port.driftTolerance));
-			rows.Add(($"Angle  {r.angle:F1}°   Roll  {r.roll:+0.0;-0.0}°", r.angle > port.angleTolerance || Mathf.Abs(r.roll) > port.angleTolerance));
-			rows.Add(($"Captures within {port.reach:F0} m, {port.lateralTolerance:F1} m, {port.angleTolerance:F0}°, closing under {port.closingTolerance:F1} m/s", false));
+			gauges.Add(("Gap", $"{r.gap:F2} m", r.gap <= port.reach && r.gap >= -0.05f));
+			gauges.Add(("Closing", $"{r.closing:+0.00;-0.00} m/s", Mathf.Abs(r.closing) <= port.closingTolerance));
+			gauges.Add(("Offset", $"{Side(r.offset.x, "right", "left")}  {Side(r.offset.y, "up", "down")}", r.offset.magnitude <= port.lateralTolerance));
+			gauges.Add(("Drift", $"{r.drift.magnitude:F2} m/s", r.drift.magnitude <= port.driftTolerance));
+			gauges.Add(("Angle", $"{r.angle:F1}°", r.angle <= port.angleTolerance));
+			gauges.Add(("Roll", $"{r.roll:+0.0;-0.0}°", Mathf.Abs(r.roll) <= port.angleTolerance));
 		}
 
-		rows.Add((port.Now == AirlockPort.State.Idle ? "V: cockpit view   WASD, Space, Shift: gentle thrust; keys up holds still" : "V: cockpit view   K: undock", false));
-		DrawPanel(new Vector2(size.x - PanelInset - PanelWidth, size.y * 0.5f - 130), $"Docking  {port.portName}", rows, true);
+		float height = 58 + gauges.Count * HudLayout.RowHeight + 38;
+		Rect rect = new Rect(slot.xMin, slot.yMax - height, HudLayout.ContextWidth, height);
+		_canvas.Panel(rect, warn ? warning : line);
+		float x = rect.xMin + 14;
+		float y = rect.yMax - 12;
+		_canvas.Text(new Vector2(x, y), port.portName, HudLayout.Caption, line, TextAnchor.UpperLeft);
+		_canvas.Text(new Vector2(x, y - 18), title, HudLayout.Title, warn ? warning : text, TextAnchor.UpperLeft);
+		y -= 46;
+		foreach ((string label, string value, bool ok) in gauges)
+		{
+			_canvas.Text(new Vector2(x, y), label, HudLayout.Row, line, TextAnchor.UpperLeft);
+			_canvas.Text(new Vector2(rect.xMax - 40, y), value, HudLayout.Row, ok ? text : warning, TextAnchor.UpperRight);
+			if (ok)
+			{
+				Vector2 tick = new Vector2(rect.xMax - 30, y - 12);
+				_canvas.Line(tick, tick + new Vector2(4, -4), line, 2);
+				_canvas.Line(tick + new Vector2(4, -4), tick + new Vector2(13, 6), line, 2);
+			}
+			y -= HudLayout.RowHeight;
+		}
+
+		float keys = rect.yMin + 20;
+		float at = x + _canvas.KeyCap(new Vector2(x, keys), "V", "cockpit view", line) + 18;
+		if (port.Now == AirlockPort.State.Idle)
+		{
+			at += _canvas.KeyCap(new Vector2(at, keys), "WASD", null, line) + 4;
+			at += _canvas.KeyCap(new Vector2(at, keys), "Space", null, line) + 4;
+			_canvas.KeyCap(new Vector2(at, keys), "Shift", "thrust", line);
+		}
+		else
+		{
+			_canvas.KeyCap(new Vector2(at, keys), "K", "undock", line);
+		}
 	}
+
 
 	private static string Side(float value, string positive, string negative)
 	{
 		return Mathf.Abs(value) < 0.005f ? $"0.00 m" : $"{Mathf.Abs(value):F2} m {(value > 0 ? positive : negative)}";
 	}
 
-	private void DrawBar(Vector2 centre, string message, bool warn)
+	/// A bar of one line at the top or foot of the view, centred, with key caps after its text if given
+	private void DrawBar(Vector2 centre, string message, bool warn, params (string key, string action)[] keys)
 	{
-		float width = Mathf.Max(260, message.Length * 8.5f + 40);
+		float caps = 0;
+		foreach ((string key, string action) in keys)
+		{
+			caps += 16 + HudCanvas.KeyCapWidth(key, action);
+		}
+		float textWidth = message.Length * 8.5f;
+		float width = Mathf.Max(260, textWidth + caps + 40);
 		Rect rect = new Rect(centre.x - width * 0.5f, centre.y - 13, width, 26);
 		_canvas.Panel(rect, warn ? warning : line);
-		_canvas.Text(centre, message, 15, warn ? warning : text, TextAnchor.MiddleCenter);
+		if (keys.Length == 0)
+		{
+			_canvas.Text(centre, message, HudLayout.Row, warn ? warning : text, TextAnchor.MiddleCenter);
+			return;
+		}
+		float x = centre.x - (textWidth + caps) * 0.5f;
+		_canvas.Text(new Vector2(x, centre.y), message, HudLayout.Row, warn ? warning : text, TextAnchor.MiddleLeft);
+		x += textWidth;
+		foreach ((string key, string action) in keys)
+		{
+			x += 16;
+			x += _canvas.KeyCap(new Vector2(x, centre.y), key, action, warn ? warning : line);
+		}
 	}
 
 	/// Holding an unknown body or place in the telescope's crosshair charts it (each place on its own)
@@ -1228,23 +1688,10 @@ public class Hud : MonoBehaviour
 		return best;
 	}
 
-	private static string FormatSpeed(float metresPerSecond)
-	{
-		return metresPerSecond >= 1000 ? $"{metresPerSecond / 1000:F2} km/s" : $"{metresPerSecond:F1} m/s";
-	}
-
 	// =================================================================== helpers
 	private static float Heading(Vector3 north, Vector3 direction, Vector3 up)
 	{
 		return Mathf.Repeat(Vector3.SignedAngle(north, direction, up), 360);
-	}
-
-	private float GroundHeight(Vector3 position, Vector3 up, float fallback)
-	{
-		Vector3 feet = position - up * 1f;
-		return Physics.Raycast(feet + up * 0.5f, -up, out RaycastHit hit, 5000, _player.walkableMask, QueryTriggerInteraction.Ignore)
-			? Mathf.Max(0, hit.distance - 0.5f)
-			: fallback;
 	}
 
 	/// The medium around the suit and its pressure, amber when it can't be breathed; and in a gas, what it's made of
@@ -1325,36 +1772,6 @@ public class Hud : MonoBehaviour
 	{
 		return p.x > 0 && p.y > 0 && p.x < size.x && p.y < size.y;
 	}
-
-	/// The air's density (kg/m³) from its pressure and temperature, for air's molar mass (0.029 kg/mol)
-	private static float AirDensity(Surroundings.Conditions air)
-	{
-		float kelvin = float.IsNaN(air.temperature) || air.temperature <= 0 ? 288 : air.temperature;
-		return air.pressure * 101325f * 0.029f / (8.314f * kelvin);
-	}
-
-	/// How far the ground is under a point, towards the body's centre (NaN beyond 3 km): the first hit that isn't the
-	/// flown craft itself
-	private float HeightOverGround(Vector3 position, CelestialBody body)
-	{
-		Vector3 down = (body.Position - position).normalized;
-		int hits = Physics.RaycastNonAlloc(position, down, GroundHits, 3000, ~0, QueryTriggerInteraction.Ignore);
-		float nearest = float.NaN;
-		for (int i = 0; i < hits; i++)
-		{
-			if (_ship && GroundHits[i].rigidbody == _ship.Rigidbody)
-			{
-				continue;
-			}
-			if (float.IsNaN(nearest) || GroundHits[i].distance < nearest)
-			{
-				nearest = GroundHits[i].distance;
-			}
-		}
-		return nearest;
-	}
-
-	private static readonly RaycastHit[] GroundHits = new RaycastHit[16];
 
 	public static string FormatDistance(float metres)
 	{
