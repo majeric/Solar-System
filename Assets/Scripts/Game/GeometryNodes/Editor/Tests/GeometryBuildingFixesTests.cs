@@ -132,8 +132,11 @@ namespace Heliopause.GeometryNodes.Editor
 		[Test]
 		public void RuinWallHasAColliderPerPiece()
 		{
+			// Its own flat ground at y 0: without one the wall settles on the open scene's colliders, and the Geometry
+			// Nodes Workshop's floor (3.86 m up) lifted it and failed the test (2026-10-04)
 			GraphResult r = Run(b => b.Output(b.Node("Town/Ruin Wall").Set("Gap", 0f).Set("Piece Length", 2f).Set("Seed", 2)
-				.From(b.Node("Curve/Curve From Points").Set("Points", "0,0,0; 10,0,0"), "Curve", "Curve"), "Mesh"));
+				.From(b.Node("Curve/Curve From Points").Set("Points", "0,0,0; 10,0,0"), "Curve", "Curve")
+				.From(b.Node("Mesh/Grid").Set("Size X", 40f).Set("Size Y", 40f), "Mesh", "Ground"), "Mesh"));
 			Assert.IsTrue(r.Ok, string.Join("; ", r.Errors));
 			Assert.AreEqual(5, r.Geometry.Colliders.Count, "five 2 m pieces, a box each");
 			BoxColliderData box = (BoxColliderData)r.Geometry.Colliders[0];

@@ -736,7 +736,8 @@ namespace Heliopause.GeometryNodes
 		{
 			GraphBuilder.NodeRef caseShape = SideProfile(b, HeadlightCaseProfile, 2f, HeadlightCase).Label("Headlight case");
 			GraphBuilder.NodeRef rim = b.Node("Mesh/Revolve").Set("Segments", 24).From(b.Node("Curve/Curve From Points").Setting("Cyclic", true).Set("Points", "0.329,0,8.04; 0.362,0,8.04; 0.362,0,8.18; 0.329,0,8.18"), "Curve", "Profile");
-			GraphBuilder.NodeRef lens = b.Node("Mesh/Revolve").Set("Segments", 24).From(b.Node("Curve/Curve From Points").Set("Points", "0,0,8.1; 0.329,0,8.1; 0.329,0,8.18; 0.309,0,8.22; 0.22,0,8.24; 0.089,0,8.26; 0,0,8.265"), "Curve", "Profile");
+			// The lens stops 9 mm inside the rim: at the rim's own inner radius the two fought (z-fighting, 2026-10-08)
+			GraphBuilder.NodeRef lens = b.Node("Mesh/Revolve").Set("Segments", 24).From(b.Node("Curve/Curve From Points").Set("Points", "0,0,8.1; 0.32,0,8.1; 0.32,0,8.18; 0.309,0,8.22; 0.22,0,8.24; 0.089,0,8.26; 0,0,8.265"), "Curve", "Profile");
 			GraphBuilder.NodeRef rimColour = Paint(b, rim, "Mesh", HeadlightRim);
 			GraphBuilder.NodeRef lensColour = Paint(b, b.Node("Mesh/Set Shade Smooth").From(lens, "Mesh", "Geometry"), "Geometry", HeadlightLens);
 			GraphBuilder.NodeRef lamp = b.Node("Geometry/Transform").Set("Translation", new Vector3(0, HeadlightY, 0)).From(Join(b, rimColour, lensColour), "Geometry", "Geometry").Label("Rim and lens");
@@ -775,7 +776,9 @@ namespace Heliopause.GeometryNodes
 		/// their straps against the hull's flat bottom (3.61 m up).
 		public const string TankProfile = "0,0,-1.62; 0.139,0,-1.62; 0.264,0,-1.58; 0.351,0,-1.55; 0.496,0,-1.46; 0.603,0,-1.37; 0.643,0,-1.24; 0.664,0,-1.12; " + "0.664,0,1.11; 0.543,0,1.36; 0.305,0,1.62; 0,0,1.62";
 
-		public static readonly string[] StrapProfiles = { "0.664,0,-0.57; 0.705,0,-0.55; 0.705,0,-0.28; 0.664,0,-0.24", "0.663,0,0.42; 0.705,0,0.45; 0.705,0,0.7; 0.663,0,0.74" };
+		// The straps' inner faces sit 1.4 cm inside the tank (Majeric, 2026-10-08: z-fighting on the jalopy): at the tank's own
+		// radius, the first strap's inner face and the tank's skin were one surface, and the dark strap fought the orange
+		public static readonly string[] StrapProfiles = { "0.65,0,-0.57; 0.705,0,-0.55; 0.705,0,-0.28; 0.65,0,-0.24", "0.65,0,0.42; 0.705,0,0.45; 0.705,0,0.7; 0.65,0,0.74" };
 		public static readonly Vector3 TankCentre = new(0.95f, Clearance - 0.705f, -0.1f);
 		public static readonly Color Straps = new(0.066f, 0.042f, 0.031f);
 

@@ -201,11 +201,23 @@ namespace HumbleAbode
 					top = Mathf.Max(top, p.y);
 				}
 				Color colour = part.material && part.material.HasProperty("_Color") ? part.material.GetColor("_Color") : Color.white;
+				// A vertex-coloured prototype (the code-built bushes and trees: one white material) takes its faces'
+				// colours from its vertices
+				Color[] vertexColours = part.material && part.material.HasProperty("_UseVertexColour") && part.material.GetFloat("_UseVertexColour") > 0.5f ? part.mesh.colors : null;
+				bool byVertex = vertexColours != null && vertexColours.Length == vertices.Length;
 				int[] triangles = part.mesh.GetTriangles(part.submesh);
 				for (int t = 0; t + 2 < triangles.Length; t += 3)
 				{
 					mesh.AddFace(first + triangles[t], first + triangles[t + 1], first + triangles[t + 2]);
-					colours.Add(colour);
+					if (byVertex)
+					{
+						Color face = (vertexColours[triangles[t]] + vertexColours[triangles[t + 1]] + vertexColours[triangles[t + 2]]) / 3;
+						colours.Add(new Color(face.r * colour.r, face.g * colour.g, face.b * colour.b, colour.a));
+					}
+					else
+					{
+						colours.Add(colour);
+					}
 				}
 			}
 			Geometry shape = null;

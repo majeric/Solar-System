@@ -48,6 +48,9 @@ public static class ShipFloodlights
 			light.spotAngle = angle;
 			light.innerSpotAngle = angle * 0.6f;
 			light.shadows = LightShadows.None;
+			// Not the ships themselves (their layer): with no shadows the light passed through the hull and lit up the
+			// cabin and the nose from inside (Majeric, 2026-10-08: "the flood lights are entering the cockpit")
+			light.cullingMask = ~(1 << root.gameObject.layer);
 
 			// The lamp's lens, facing the way it shines, just behind the light
 			GameObject glass = GameObject.CreatePrimitive(PrimitiveType.Sphere);

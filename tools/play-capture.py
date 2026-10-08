@@ -36,7 +36,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import unity  # noqa: E402  (tools/unity.py: ev, playing, EditorLock, refresh)
 
 GAME = "Assets/Scenes/LargeSolarSystem.unity"
-READY = "SpaceElevator.Instance && SpaceElevator.Instance.Built && HumbleAbode.PilotTown.Instance && HumbleAbode.PilotTown.Instance.Built"
+READY = "SpaceElevator.Instance && SpaceElevator.Instance.Built && (!HumbleAbode.PilotTown.Enabled || HumbleAbode.PilotTown.Instance && HumbleAbode.PilotTown.Instance.Built)"
 
 
 class Step(argparse.Action):

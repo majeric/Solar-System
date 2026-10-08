@@ -443,7 +443,7 @@ def cmd_add(data, a):
         if not iid and a.section == "next":
             iid = str(max((int(i) for i in ids if i.isdigit()), default=0) + 1)
         elif not iid:
-            iid = SLUG_PREFIX[a.section] + (today() + "-" if a.section == "done" else "") + slug(a.title)
+            iid = SLUG_PREFIX.get(a.section, "") + (today() + "-" if a.section == "done" else "") + slug(a.title)
     if iid in ids:
         raise SystemExit(f"id {iid!r} is taken; pass --id")
     it = {"id": iid, "title": a.title, "status": status, "requestedBy": a.requested_by, "date": a.date or today(), "body": a.body}

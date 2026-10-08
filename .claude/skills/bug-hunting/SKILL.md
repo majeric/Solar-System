@@ -30,8 +30,9 @@ flaky test.
 - **A distance threshold:** float precision, a level of detail switch, the camera split at 100 km.
 - **Order-dependent state:** tests or systems relying on what ran before (seats still held, anchors, docking views).
 - **A frame mismatch:** transform versus physics pose, a stale direction on a turning planet, a missing velocity match.
-- **Renders lying:** the sun's directional light aims at `Camera.main`, so a render camera far away is lit wrongly;
-  confirm a lighting bug in the game view before fixing it.
+- **Renders lying:** a render can differ from the game view (resolution, a camera without the post effects); since
+  2026-10-08 the sun aims at each camera as it renders (SunShadowCaster), so far render cameras are lit right, but
+  still confirm a lighting bug in the game view before fixing it.
 - **Shared code:** a change for one space breaking another.
 
 ## When fixed

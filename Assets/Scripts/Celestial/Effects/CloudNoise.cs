@@ -59,6 +59,30 @@ public static class CloudNoise
 		return detailTexture;
 	}
 
+#if UNITY_EDITOR
+	// The textures are DontSave and live in statics: a script reload (every time play starts) forgot them without freeing
+	// them, 18 MB a play session (2026-10-08)
+	[UnityEditor.InitializeOnLoadMethod]
+	private static void FreeBeforeReload()
+	{
+		UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += Free;
+	}
+#endif
+
+	private static void Free()
+	{
+		foreach (RenderTexture texture in new[] { shapeTexture, detailTexture })
+		{
+			if (texture != null)
+			{
+				texture.Release();
+				Object.DestroyImmediate(texture);
+			}
+		}
+		shapeTexture = null;
+		detailTexture = null;
+	}
+
 	private static void Ensure(ComputeShader compute)
 	{
 		if (compute == null)
