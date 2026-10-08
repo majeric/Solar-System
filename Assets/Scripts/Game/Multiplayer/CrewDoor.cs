@@ -115,7 +115,7 @@ public class CrewDoor : MonoBehaviour
 			return false;
 		}
 		_nextLook = Time.unscaledTime + 1;
-		_ship = FindFirstObjectByType<Ship>();
+		_ship = Ship.Main;
 		if (!_ship)
 		{
 			return false;

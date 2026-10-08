@@ -14,8 +14,8 @@ sleep 3
 python tools/unity.py compile >/dev/null || { python tools/unity.py compile; echo "not running network tests: the editor did not compile"; exit 1; }
 # The scene open before, put back at the end (it was left on the Frontend, and the next tests found no ship)
 before=$(python tools/unity.py eval 'return UnityEngine.SceneManagement.SceneManager.GetActiveScene().path;' 2>/dev/null | tail -1)
-python tools/unity.py eval 'UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Scenes/Frontend.unity"); return "ok";' >/dev/null 2>&1
-sleep 3
+# (refusing a scene with unsaved changes: opening over it would throw them away; waited for, not timed out)
+python tools/unity.py open-scene Assets/Scenes/Frontend.unity || { echo "not running network tests"; exit 1; }
 # Multiplayer Play Mode's virtual players start their quick start with this editor: switch it off before playing
 quick=$(python tools/unity.py eval 'return UnityEditor.EditorPrefs.GetBool("Heliopause.MultiplayerQuickStart", true).ToString();' 2>/dev/null | tail -1)
 [ "$quick" = "False" ] || quick=True
@@ -29,7 +29,9 @@ restore()
 {
 	unity command editor_stop --no-banner >/dev/null 2>&1
 	sleep 2
-	case "$before" in Assets/*.unity) [ "$before" != "Assets/Scenes/Frontend.unity" ] && python tools/unity.py eval "UnityEditor.SceneManagement.EditorSceneManager.OpenScene(\"$before\"); return \"back\";" >/dev/null 2>&1;; esac
+	# Back to the scene that was open, dropping what the run changed in the Frontend (it was left dirty, and the next
+	# tests refused to switch scenes: 2026-10-03)
+	case "$before" in Assets/*.unity) [ "$before" != "Assets/Scenes/Frontend.unity" ] && python tools/unity.py open-scene "$before" --discard >/dev/null;; esac
 	python tools/unity.py eval "UnityEditor.EditorPrefs.SetBool(\"Heliopause.MultiplayerQuickStart\", ${quick,,}); return \"restored\";" >/dev/null 2>&1
 	if [ -n "$virtual" ]; then
 		unity command editor_stop --no-banner >/dev/null 2>&1

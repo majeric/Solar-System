@@ -59,7 +59,7 @@ public class FeedbackSnapshot : MonoBehaviour
 		var sb = new StringBuilder();
 		string V(Vector3 v) => $"({v.x:F2}, {v.y:F2}, {v.z:F2})";
 		var player = FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include);
-		var ship = FindFirstObjectByType<Ship>();
+		var ship = Ship.Main;
 		var cam = Camera.main;
 		sb.AppendLine($"Heliopause snapshot, {System.DateTime.Now:yyyy-MM-dd HH:mm:ss}, game time {Time.time:F1} s, scene {UnityEngine.SceneManagement.SceneManager.GetActiveScene().name}");
 

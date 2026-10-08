@@ -14,7 +14,7 @@ public static class NavHologramChecks
 	/// change twice in a frame), the second moves to the navigation station
 	public static string Seat()
 	{
-		var ship = Object.FindFirstObjectByType<Ship>();
+		var ship = Ship.Main;
 		if (!ship)
 		{
 			return "no ship";
@@ -38,7 +38,7 @@ public static class NavHologramChecks
 	public static string FakeOrbit(string around = "Humble Abode", float speedFactor = 1, float orbits = 1.2f, int samples = 600)
 	{
 		var hologram = Hologram;
-		var ship = Object.FindFirstObjectByType<Ship>();
+		var ship = Ship.Main;
 		var bodies = NBodySimulation.Bodies;
 		var index = System.Array.FindIndex(bodies, b => b && b.bodyName == around);
 		if (!hologram || !ship || index < 0)

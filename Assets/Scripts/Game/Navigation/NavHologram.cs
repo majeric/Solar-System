@@ -152,7 +152,7 @@ public class NavHologram : MonoBehaviour
 	/// Over the navigation station's console (once per ship), under the cabin the seat belongs to, so it rides with it
 	private static void AddToShip()
 	{
-		Ship ship = FindFirstObjectByType<Ship>();
+		Ship ship = Ship.Main;
 		if (ship && !ship.GetComponent<NavAutopilot>())
 		{
 			ship.gameObject.AddComponent<NavAutopilot>();

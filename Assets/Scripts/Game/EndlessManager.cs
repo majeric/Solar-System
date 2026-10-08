@@ -16,12 +16,15 @@ public class EndlessManager : MonoBehaviour
 
 	private void Awake()
 	{
-		Ship ship = FindFirstObjectByType<Ship>();
 		PlayerController player = FindFirstObjectByType<PlayerController>();
 		CelestialBody[] bodies = FindObjectsByType<CelestialBody>(FindObjectsSortMode.InstanceID);
 
+		// Every ship, the crew's and any other craft (the shuttle)
 		physicsObjects = new List<Transform>();
-		physicsObjects.Add(ship.transform);
+		foreach (Ship craft in FindObjectsByType<Ship>(FindObjectsSortMode.InstanceID))
+		{
+			physicsObjects.Add(craft.transform);
+		}
 		physicsObjects.Add(player.transform);
 		foreach (CelestialBody c in bodies)
 		{

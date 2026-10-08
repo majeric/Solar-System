@@ -63,7 +63,8 @@ public class OrbitTeleport : MonoBehaviour
 
 	private void Update()
 	{
-		if (Time.timeScale == 0 || !DebugTools.Enabled || !Input.GetKeyDown(JumpKey))   // a debug tool (Settings)
+		// A debug tool (Settings). Every ship has one: only the craft being flown (else the crew's ship) answers J
+		if (Time.timeScale == 0 || !DebugTools.Enabled || !Input.GetKeyDown(JumpKey) || Ship.Flown != ship)
 		{
 			return;
 		}

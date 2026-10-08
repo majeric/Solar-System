@@ -36,8 +36,16 @@ public class OceanMaskRenderer : MonoBehaviour
 			}
 
 			oceanBodies = oceanBodiesList.ToArray();
-			FindFirstObjectByType<CustomPostProcessing>().onPostProcessingBegin -= RenderOceanMask;
-			FindFirstObjectByType<CustomPostProcessing>().onPostProcessingBegin += RenderOceanMask;
+			// Not every scene (or moment) has the post-processing to hook: the Frontend, a test scene. Without one it
+			// threw every frame; it's looked for again next frame instead
+			CustomPostProcessing post = FindFirstObjectByType<CustomPostProcessing>();
+			if (!post)
+			{
+				oceanBodies = null;
+				return;
+			}
+			post.onPostProcessingBegin -= RenderOceanMask;
+			post.onPostProcessingBegin += RenderOceanMask;
 		}
 	}
 

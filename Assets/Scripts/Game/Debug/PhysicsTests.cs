@@ -44,8 +44,15 @@ public class PhysicsTests : MonoBehaviour
 		("Air slows a coasting ship over Humble Abode", t => t.AirSlowsTheShip()),
 		("Ride the space elevator", t => t.RideElevator()),
 		("Dock through the airlock", t => t.DockThroughAirlock()),
+		("Dock the shuttle through the airlock", t => t.DockShuttleThroughAirlock()),
+		("The shuttle's wings carry it in air, not in vacuum", t => t.ShuttleWingsLift()),
+		("A jump off the ground leaves the shuttle steerable", t => t.SteerAfterJumpOffGround()),
+		("Walk up the shuttle's stair into its cabin", t => t.BoardShuttleUpItsStair()),
+		("Take off from the ground and the ship steers again", t => t.SteerAfterTakeOff()),
+		("Against a wall the ship still turns; on the ground it doesn't", t => t.TurnAgainstAWall()),
 		("Sit at and leave each station", t => t.SitAtStations()),
 		("Sit at a station by looking at its chair", t => t.SitByLookingAtChair()),
+		("Fly from the pilot's chair taken from outside its zone, and F stands up", t => t.PilotByLookingAtChair()),
 	};
 
 	/// Runs the tests whose names contain filter (all of them if it's empty)
@@ -191,7 +198,11 @@ public class PhysicsTests : MonoBehaviour
 	private void Note(string text) => _report.AppendLine("    " + text);
 
 	private static PlayerController Player => FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include);
-	private static Ship Ship => FindFirstObjectByType<Ship>();
+	private static Ship Ship => Ship.Main;
+
+	/// The astronaut's standing height in the crew ship's cabin, in the ship's frame: 1.14 m over the cabin floor, as it
+	/// was before the ship was halved (2026-10-06), when it was 2 m
+	private static float CabinStandY => Heliopause.GeometryNodes.ShipGraph.FloorTopMetres - 3 * Heliopause.GeometryNodes.ShipGraph.ShipScale + 1.14f;
 
 	private static IEnumerator Seconds(float seconds)
 	{
@@ -214,6 +225,8 @@ public class PhysicsTests : MonoBehaviour
 		{
 			yield break;
 		}
+		// On the pad (the game may start elsewhere: on Humble Abode, 2026-10-07)
+		yield return BackToTheStart();
 		yield return Seconds(1);
 		Vector3 start = habitat.ToLocal(player.Rigidbody.position);
 		float worst = 0f;
@@ -291,6 +304,10 @@ public class PhysicsTests : MonoBehaviour
 				yield break;
 			}
 
+			// Look at its chair, as a player would: in the half-size cabin the next station's chair is a step away, and
+			// the chair looked at takes the press (Interactable.Aimed)
+			player.LookAt(station.seatPoint.position - station.seatPoint.up * 0.45f);
+			yield return null;
 			// Alternate the order the zones hear the press in
 			PressF(i % 2 == 1);
 			yield return Seconds(0.5f);
@@ -337,10 +354,12 @@ public class PhysicsTests : MonoBehaviour
 		ship.TogglePiloting();
 		yield return Seconds(1);
 
-		// Across the aisle from the chair and a little aft of it
+		// Across the aisle from the chair and a little aft of it, by way of the cabin's middle (in the half-size cabin a
+		// straight line from the pilot's chair runs into the telescope's)
 		Rigidbody rb = ship.Rigidbody;
 		Vector3 chairLocal = Quaternion.Inverse(rb.rotation) * (station.seatPoint.position - station.seatPoint.up * 0.45f - rb.position);
-		Vector3 standLocal = chairLocal + new Vector3(-Mathf.Sign(chairLocal.x) * 1.5f, 0, -1.2f);
+		Vector3 standLocal = chairLocal + new Vector3(-Mathf.Sign(chairLocal.x) * 1.3f, 0, -0.8f);
+		yield return WalkTo(player, ship, () => rb.position + rb.rotation * new Vector3(0, CabinStandY, 1), 10, "the middle of the cabin");
 		yield return WalkTo(player, ship, () => rb.position + rb.rotation * standLocal, 10, "the spot across the aisle");
 		yield return Seconds(0.5f);
 		Vector3 chair = station.seatPoint.position - station.seatPoint.up * 0.45f;
@@ -370,6 +389,52 @@ public class PhysicsTests : MonoBehaviour
 		Interactable.Aimed.Press();
 		yield return Seconds(0.5f);
 		Check(!ship.SeatedAt && player.gameObject.activeInHierarchy, "F didn't stand the astronaut up again");
+	}
+
+	/// The pilot's seat taken by looking at its chair from outside its zone, then F must stand the astronaut up again
+	/// (Majeric, 2026-10-06: F didn't end piloting; the seat's zone never heard the astronaut, so the press went nowhere)
+	private IEnumerator PilotByLookingAtChair()
+	{
+		Ship ship = Ship;
+		PlayerController player = Player;
+		Interactable controls = ship.flightControls;
+		Check(controls && ship.pilotSeatPoint, "the ship has no flight controls or pilot's seat");
+		if (_failed)
+		{
+			yield break;
+		}
+		if (ship.SeatedAt)
+		{
+			ship.LeaveSeat();
+		}
+		yield return BackToTheStart();
+		if (!ship.IsPiloted)
+		{
+			ship.PilotShip();
+		}
+		yield return Seconds(1);
+		ship.TogglePiloting();
+		yield return Seconds(1);
+
+		// As when the chair is taken by sight from outside its zone: the zone doesn't know the astronaut is there (the
+		// half-size cabin's aisle is all in the stations' zones, so the look itself is the station test's; here the seat
+		// is taken as the look would take it)
+		controls.ForgetPlayer();
+		controls.Press();
+		yield return Seconds(0.5f);
+		Check(ship.IsPiloted, "pressing the flight controls didn't seat the pilot");
+		if (_failed)
+		{
+			yield break;
+		}
+		Check(Interactable.Aimed == controls, $"while flying, F goes to {(Interactable.Aimed ? Interactable.Aimed.name : "nothing")}, not the flight controls");
+		if (_failed)
+		{
+			yield break;
+		}
+		Interactable.Aimed.Press();
+		yield return Seconds(0.5f);
+		Check(!ship.IsPiloted && player.gameObject.activeInHierarchy, "F didn't stand the pilot up again");
 	}
 
 	private static int ZonesIn() => FindObjectsByType<Interactable>(FindObjectsSortMode.None).Count(z => z.PlayerInZone);
@@ -600,12 +665,12 @@ public class PhysicsTests : MonoBehaviour
 		Vector3 Local() => Quaternion.Inverse(rb.rotation) * (player.Rigidbody.position - rb.position);
 		Vector3 World(Vector3 local) => rb.position + rb.rotation * local;
 		float doorZ = ship.transform.InverseTransformPoint(ship.door.Centre).z;
-		yield return WalkTo(player, ship, () => World(new Vector3(0, 2, 1)), 10, "the middle of the cabin");
+		yield return WalkTo(player, ship, () => World(new Vector3(0, CabinStandY, 1)), 10, "the middle of the cabin");
 		if (_failed)
 		{
 			yield break;
 		}
-		Vector3 outside = new Vector3(0, 2, doorZ - 1.2f);
+		Vector3 outside = new Vector3(0, CabinStandY, doorZ - 1.2f);
 		yield return WalkTo(player, ship, () => World(outside), 4, null);
 		float z = Local().z;
 		Note($"door shut: stopped {z - doorZ:F2} m inside the door plane");
@@ -647,7 +712,7 @@ public class PhysicsTests : MonoBehaviour
 
 		// And back: walking at the ladder climbs it, over the lip and onto the porch, then through the door
 		climbed = false;
-		Vector3 inside = new Vector3(0, 2, doorZ + 1.5f);
+		Vector3 inside = new Vector3(0, CabinStandY, doorZ + 1.5f);
 		yield return WalkTo(player, ship, () => World(inside), 25, "the cabin, back up the ladder", () => climbed |= player.OnLadder);
 		if (_failed)
 		{
@@ -908,6 +973,520 @@ public class PhysicsTests : MonoBehaviour
 	/// the station's air, not vacuum), walks out through the collar and the chamber into the station's house, back
 	/// again into the cabin, shuts the door, takes the seat and undocks with K: the collar lets go and sends the ship
 	/// gently out from the port, and with no pad the ship never parks
+	/// The shuttle docks at the space elevator's port as the jalopy does (Majeric, 2026-10-05: "Do the docking. Do the
+	/// air read out"): flown tail first into the capture window in the docking view, the collar captures and latches it;
+	/// out of the seat, its iris opens and its own cabin breathes the station's air (its cabin, not the jalopy's), and
+	/// the astronaut walks from its cabin into the collar and back; the iris shut and the seat taken, it undocks. Then it
+	/// is set down beside the jalopy again
+	/// The shuttle's wings hold it up (Majeric, 2026-10-05): gliding unpowered 150 m over Humble Abode at 100 m/s (its
+	/// air thins fast: 0.43 atm at 300 m, 0.07 at 900), its nose 4 degrees up, it sinks less than half as far in 3 s as
+	/// it does with its wings switched off (falling at 12 m/s²); far out in space the wings push nothing. Then it is set
+	/// down beside the jalopy again
+	private IEnumerator ShuttleWingsLift()
+	{
+		Ship shuttle = System.Array.Find(FindObjectsByType<Ship>(FindObjectsSortMode.None), s => !s.crewShip);
+		WingLift wings = shuttle ? shuttle.GetComponent<WingLift>() : null;
+		CelestialBody planet = System.Array.Find(FindObjectsByType<CelestialBody>(FindObjectsSortMode.None), b => b.bodyName == "Humble Abode");
+		Check(shuttle && wings, "no shuttle with wings in the scene");
+		Check(planet, "no Humble Abode");
+		if (_failed)
+		{
+			yield break;
+		}
+		// Taken over from the start's berth, which would otherwise move the shuttle back beside the jalopy mid-glide
+		ShuttleBerth berth = shuttle.GetComponent<ShuttleBerth>();
+		if (berth)
+		{
+			berth.TakeOver();
+		}
+		if (shuttle.IsPiloted)
+		{
+			shuttle.TogglePiloting();
+		}
+		Rigidbody rb = shuttle.Rigidbody;
+
+		// Over the planet's sunward side, flying along its surface with the nose a little up
+		IEnumerator Glide(bool withWings, float height, System.Action<float, Vector3> done)
+		{
+			wings.enabled = withWings;
+			Vector3 centre = planet.Position;
+			Vector3 up = (Ship.Main.Rigidbody.position - centre).normalized;
+			Vector3 along = Vector3.Cross(up, Vector3.Cross(Vector3.up, up)).normalized;
+			if (along.sqrMagnitude < 0.5f)
+			{
+				along = Vector3.Cross(up, Vector3.right).normalized;
+			}
+			Vector3 start = centre + up * (planet.radius + height);
+			Vector3 nose = Quaternion.AngleAxis(-4, Vector3.Cross(up, along)) * along;
+			Quaternion facing = Quaternion.LookRotation(nose, Vector3.Cross(nose, Vector3.Cross(up, nose)));
+			shuttle.TeleportTo(start, planet.VelocityAt(start) + along * 100, facing);
+			Vector3 pushed = Vector3.zero;
+			int steps = 0;
+			for (float t0 = Time.time; Time.time - t0 < 3;)
+			{
+				yield return new WaitForFixedUpdate();
+				pushed += wings.Last;
+				steps++;
+			}
+			float sank = planet.radius + height - (rb.position - planet.Position).magnitude;
+			done(sank, steps > 0 ? pushed / steps : Vector3.zero);
+		}
+
+		float sankWith = 0, sankWithout = 0;
+		Vector3 liftWith = Vector3.zero;
+		const float height = 150;
+		Vector3 over = planet.Position + (Ship.Main.Rigidbody.position - planet.Position).normalized * (planet.radius + height);
+		float pressure = Surroundings.AirPressure(over, out _);
+		float clearance = Physics.Raycast(over, planet.Position - over, out RaycastHit ground, 1000, ~0, QueryTriggerInteraction.Ignore) ? ground.distance : 1000;
+		Check(clearance > 100, $"ground {clearance:F0} m under the glide: no room to fall");
+		if (_failed)
+		{
+			yield break;
+		}
+		yield return Glide(true, height, (d, f) => { sankWith = d; liftWith = f; });
+		float angle = wings.AngleOfAttack;
+		yield return Glide(false, height, (d, _) => sankWithout = d);
+		wings.enabled = true;
+		Vector3 vacuumPush = Vector3.zero;
+		yield return Glide(true, 400000, (_, f) => vacuumPush = f);
+		Note($"air {pressure:F2} atm: sank {sankWith:F1} m with wings (lift {liftWith.magnitude:F1} m/s², angle of attack {angle:F1} deg), {sankWithout:F1} m without; in space the wings pushed {vacuumPush.magnitude:F3} m/s²");
+		Check(pressure > 0.3f, $"the test's air is too thin ({pressure:F2} atm) to prove anything");
+		Check(sankWithout > 30, $"without wings it only sank {sankWithout:F1} m: the test isn't falling");
+		Check(sankWith < sankWithout * 0.5f, $"the wings didn't hold it up: sank {sankWith:F1} m with them, {sankWithout:F1} m without");
+		Check(vacuumPush.sqrMagnitude < 1e-6f, "the wings pushed in vacuum");
+
+		// Back beside the jalopy
+		shuttle.GetComponent<ShuttleBerth>().Berth();
+		yield return Seconds(1);
+	}
+
+	/// Set down on Humble Abode's ground beside the jalopy, the shuttle jumps (J) into orbit: it must touch nothing
+	/// afterwards. A teleport is never reported as leaving the ground, and the planet's terrain is too big for the
+	/// stale-contact check, so it once kept believing it was on the ground and wouldn't steer (Majeric, 2026-10-06:
+	/// "Jumping seems to muck my ability to steer")
+	private IEnumerator SteerAfterJumpOffGround()
+	{
+		Ship shuttle = System.Array.Find(FindObjectsByType<Ship>(FindObjectsSortMode.None), s => !s.crewShip);
+		CelestialBody planet = System.Array.Find(FindObjectsByType<CelestialBody>(FindObjectsSortMode.None), b => b.bodyName == "Humble Abode");
+		ShuttleBerth berth = shuttle ? shuttle.GetComponent<ShuttleBerth>() : null;
+		OrbitTeleport jump = shuttle ? shuttle.GetComponent<OrbitTeleport>() : null;
+		Check(shuttle && berth && jump && planet, "no shuttle with a berth and a jump, or no Humble Abode");
+		if (_failed)
+		{
+			yield break;
+		}
+		berth.TakeOver();
+		if (Ship.SeatedAt)
+		{
+			Ship.LeaveSeat();
+		}
+		if (Ship.IsPiloted)
+		{
+			Ship.TogglePiloting();
+		}
+
+		// The jalopy to the pilot town's path, the shuttle on the ground beside it
+		TestSites.Place("humble-abode-town", ship: true, player: false);
+		for (float end = Time.time + 20; Time.time < end && !Ship.IsParked;)
+		{
+			yield return new WaitForFixedUpdate();
+		}
+		bool onGround = berth.Berth();
+		for (float end = Time.time + 10; Time.time < end && shuttle.Touching == 0;)
+		{
+			yield return new WaitForFixedUpdate();
+		}
+		yield return Seconds(1);
+		int before = shuttle.Touching;
+		Check(onGround && before > 0, $"the shuttle isn't on Humble Abode's ground (berthed on ground {onGround}, touching {before})");
+		if (_failed)
+		{
+			yield break;
+		}
+
+		// Into its seat and jump to an orbit round the planet
+		shuttle.PilotShip();
+		yield return Seconds(0.5f);
+		jump.TeleportToOrbitAround(planet);
+		yield return Seconds(1);
+		Note($"touching {before} collider(s) on the ground; after the jump {shuttle.Touching}, {((shuttle.Rigidbody.position - planet.Position).magnitude - planet.radius) / 1000:F1} km up");
+		Check(shuttle.Touching == 0, $"after the jump the shuttle still believes it touches {shuttle.Touching} collider(s): it won't steer");
+
+		// Out: on foot, the HUD still follows the shuttle, the craft last flown (Majeric, 2026-10-07); then both back to
+		// the start
+		shuttle.TogglePiloting();
+		yield return Seconds(0.5f);
+		Check(!shuttle.IsPiloted && Ship.Flown == shuttle, $"on foot after flying the shuttle the HUD follows {(Ship.Flown ? Ship.Flown.name : "nothing")}, not the shuttle");
+		yield return BackToTheStart();
+		berth.Berth();
+		yield return Seconds(1);
+	}
+
+	/// The shuttle parked on Humble Abode's ground beside the jalopy, its stair out and iris open: the astronaut walks
+	/// from behind it up the stair, through the iris and into the cabin (Majeric, 2026-10-06: "I can't get into the
+	/// shuttle easily": they stuck in the doorway at the threshold)
+	/// Parked on Humble Abode's ground, then thrown up at 20 m/s (in the air for over 3 s): within 2.5 s, its ladder
+	/// stowed off the ground, the ship must touch
+	/// nothing, or the mouse doesn't turn it (Majeric, 2026-10-07: "can't use the mouse to turn on occasion"; a missed
+	/// "contact ended" left the planet's ground touched for good)
+	private IEnumerator SteerAfterTakeOff()
+	{
+		Ship ship = Ship;
+		if (ship.SeatedAt)
+		{
+			ship.LeaveSeat();
+		}
+		if (ship.IsPiloted)
+		{
+			ship.TogglePiloting();
+		}
+		// (as the ladder's planet test: the site's ground slopes, and the ship creeps a while before it parks)
+		for (float end = Time.time + 10; Time.time < end && !TestSites.Place("humble-abode-town", ship: true, player: false);)
+		{
+			yield return Seconds(1);
+		}
+		for (float end = Time.time + 45; Time.time < end && !ship.IsParked;)
+		{
+			yield return new WaitForFixedUpdate();
+		}
+		Check(ship.IsParked, $"the ship didn't park on the ground (parked {ship.IsParked}, touching {ship.Touching}: {ship.TouchingNames}; {ship.ParkingReport}; {TestSites.Report})");
+		if (_failed)
+		{
+			yield break;
+		}
+		ship.PilotShip();
+		yield return Seconds(0.5f);
+
+		// Up and away from the ground, as a take-off would
+		Rigidbody rb = ship.Rigidbody;
+		Vector3 up = rb.rotation * Vector3.up;
+		CelestialBody body = Ship.NearestSurface(rb.position, out _);
+		IRotatingFrame frame = body ? RotatingFrame.Of(body) : null;
+		Vector3 ground = frame != null ? frame.VelocityAt(rb.position) : body ? body.VelocityAt(rb.position) : Vector3.zero;
+		ship.SetVelocity(ground + up * 20);
+		float lifted = Time.time;
+		while (Time.time < lifted + 2.5f && (ship.Touching > 0 || ship.IsParked))
+		{
+			yield return new WaitForFixedUpdate();
+		}
+		Note($"{Time.time - lifted:F2} s after lifting off: touching {ship.Touching}, parked {ship.IsParked}, {ship.ParkingReport}");
+		Check(ship.Touching == 0 && !ship.IsParked, $"2.5 s after lifting off the ship still believes it touches {ship.Touching} collider(s) ({ship.TouchingNames}) or is parked ({ship.IsParked}): the mouse won't turn it");
+
+		ship.TogglePiloting();
+		yield return BackToTheStart();
+	}
+
+	/// Pressed against a wall in deep space the ship touches it but may still turn (so a crash into the trees doesn't
+	/// leave it stuck: Majeric, 2026-10-07); parked on the ground it may not
+	private IEnumerator TurnAgainstAWall()
+	{
+		Ship ship = Ship;
+		if (ship.SeatedAt)
+		{
+			ship.LeaveSeat();
+		}
+		if (ship.IsPiloted)
+		{
+			ship.TogglePiloting();
+		}
+		TestSites.Place("deep-space", ship: true, player: false);
+		yield return Seconds(1);
+		Rigidbody rb = ship.Rigidbody;
+		Vector3 side = rb.rotation * Vector3.right;
+		// A wall to the ship's right, as big as a cliff
+		GameObject wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+		wall.name = "Test wall";
+		wall.transform.SetPositionAndRotation(rb.position + side * 8, rb.rotation);
+		wall.transform.localScale = new Vector3(1, 40, 40);
+		// (on a layer the ship counts touches on: its grounded mask's first)
+		for (int layer = 0; layer < 32; layer++)
+		{
+			if ((ship.groundedMask.value & (1 << layer)) != 0)
+			{
+				wall.layer = layer;
+				break;
+			}
+		}
+		Rigidbody wallBody = wall.AddComponent<Rigidbody>();
+		wallBody.isKinematic = true;
+		ship.PilotShip();
+		// The wall closes in on the ship's side at 3 m/s, kept with the ship each step (orbital speed and the floating
+		// origin would leave a wall placed once far behind), then held pressing against it
+		float gap = 8;
+		float until = Time.time + 6;
+		float pressed = 0;
+		while (Time.time < until && pressed < 0.5f)
+		{
+			gap = Mathf.Max(0, gap - 3 * Time.fixedDeltaTime);
+			wallBody.MovePosition(rb.position + side * gap);
+			wallBody.MoveRotation(rb.rotation);
+			if (ship.Touching > 0)
+			{
+				pressed += Time.fixedDeltaTime;
+			}
+			yield return new WaitForFixedUpdate();
+		}
+		Note($"against the wall: touching {ship.Touching} ({ship.TouchingNames}), may turn {ship.CanTurn}");
+		Check(ship.Touching > 0, "the ship never reached the wall");
+		Check(ship.CanTurn, "against a wall the ship may not turn: a crash into the trees would leave it stuck");
+		Destroy(wall);
+		ship.TogglePiloting();
+		if (_failed)
+		{
+			yield return BackToTheStart();
+			yield break;
+		}
+
+		// On the ground, parked: no turning
+		yield return BackToTheStart();
+		ship.PilotShip();
+		yield return Seconds(0.5f);
+		Note($"parked on the pad: may turn {ship.CanTurn}");
+		Check(!ship.CanTurn, "parked on the ground the ship may still turn with the mouse");
+		ship.TogglePiloting();
+		yield return Seconds(0.5f);
+	}
+
+	private IEnumerator BoardShuttleUpItsStair()
+	{
+		Ship shuttle = System.Array.Find(FindObjectsByType<Ship>(FindObjectsSortMode.None), s => !s.crewShip);
+		ShuttleBerth berth = shuttle ? shuttle.GetComponent<ShuttleBerth>() : null;
+		PlayerController player = Player;
+		Check(shuttle && berth, "no shuttle with a berth in the scene");
+		if (_failed)
+		{
+			yield break;
+		}
+		if (Ship.SeatedAt)
+		{
+			Ship.LeaveSeat();
+		}
+		if (Ship.IsPiloted)
+		{
+			Ship.TogglePiloting();
+		}
+
+		// Where it's boarded in play: berthed beside the jalopy at the start, on Fair Weather's pad, parked with its
+		// stair out (put down beside the jalopy on Humble Abode it didn't park: a to-do bug), its iris open
+		yield return BackToTheStart();
+		bool onGround = berth.Berth();
+		for (float end = Time.time + 20; Time.time < end && !shuttle.IsParked;)
+		{
+			yield return new WaitForFixedUpdate();
+		}
+		Note($"shuttle parking: {shuttle.ParkingReport}");
+		if (!shuttle.HatchOpen)
+		{
+			shuttle.ToggleHatch();
+		}
+		yield return Seconds(2);
+		Check(onGround && shuttle.IsParked && shuttle.HatchOpen, $"the shuttle isn't parked on the ground with its iris open (on ground {onGround}, parked {shuttle.IsParked}, open {shuttle.HatchOpen})");
+		if (_failed)
+		{
+			yield break;
+		}
+
+		// Two metres behind the stair's foot, facing the iris, then up the stair to the middle of the cabin
+		Rigidbody rb = shuttle.Rigidbody;
+		Vector3 up = rb.rotation * Vector3.up;
+		Vector3 start = rb.position + rb.rotation * new Vector3(0, 1.1f, -7.6f);
+		player.transform.SetPositionAndRotation(start, Quaternion.LookRotation(rb.rotation * Vector3.forward, up));
+		player.Rigidbody.position = start;
+		player.Rigidbody.rotation = player.transform.rotation;
+		player.SetVelocity(shuttle.VelocityAt(start));
+		Physics.SyncTransforms();
+		yield return Seconds(1);
+		yield return WalkTo(player, shuttle, () => rb.position + rb.rotation * new Vector3(0, 1.73f, -3.2f), 15, "the shuttle's cabin");
+		Vector3 local = Quaternion.Inverse(rb.rotation) * (player.Rigidbody.position - rb.position);
+		Note($"ended at {local.ToString("F2")} in the shuttle's frame");
+		Check(local.z > -4.4f && local.y > 0.7f, $"the astronaut didn't get into the cabin: stopped at {local.ToString("F2")} (the threshold is at z -4.85, the cabin floor from -4.6)");
+
+		// Both back to the start
+		yield return BackToTheStart();
+		berth.Berth();
+		yield return Seconds(1);
+	}
+
+	private IEnumerator DockShuttleThroughAirlock()
+	{
+		SpaceElevator elevator = SpaceElevator.Instance;
+		for (float t0 = Time.time; elevator && !elevator.Built && Time.time - t0 < 10;)
+		{
+			yield return null;
+		}
+		Ship shuttle = System.Array.Find(FindObjectsByType<Ship>(FindObjectsSortMode.None), s => !s.crewShip);
+		Check(elevator && elevator.Built && elevator.Port, "no airlock port at the space elevator");
+		Check(shuttle, "no shuttle in the scene");
+		if (_failed)
+		{
+			yield break;
+		}
+		AirlockPort port = elevator.Port;
+		NavTarget dock = NavTargets.Dock;
+		Ship ship = Ship;
+		PlayerController player = Player;
+		ShipDocking docking = shuttle.GetComponent<ShipDocking>();
+		ShipCabin cabin = shuttle.GetComponent<ShipCabin>();
+		ShuttleIris iris = shuttle.GetComponentInChildren<ShuttleIris>();
+		ShuttleBerth berth = shuttle.GetComponent<ShuttleBerth>();
+		if (berth)
+		{
+			berth.TakeOver();
+		}
+		Check(docking && cabin && iris && shuttle.DoorTransform && dock != null, "the shuttle has no ShipDocking, ShipCabin or iris, or the dock isn't a target");
+		if (_failed)
+		{
+			yield break;
+		}
+
+		// Out of the jalopy's seats, into the shuttle's (its iris shuts)
+		if (ElevatorSeat.Occupied)
+		{
+			ElevatorSeat.Occupied.StandUp();
+		}
+		if (ship.SeatedAt)
+		{
+			ship.LeaveSeat();
+		}
+		if (ship.IsPiloted)
+		{
+			ship.TogglePiloting();
+		}
+		yield return Seconds(0.5f);
+		shuttle.PilotShip();
+		yield return Seconds(1);
+		Check(shuttle.IsPiloted && Ship.Flown == shuttle && ShipDocking.Instance == docking, "the shuttle isn't the craft being flown");
+		if (_failed)
+		{
+			yield break;
+		}
+
+		// At the hold point, tail to the port, moving with the dock, in the docking view
+		IRotatingFrame frame = port.Frame;
+		Rigidbody rb = shuttle.Rigidbody;
+		bool held = dock.TryGetHold(out Vector3 hold, out Vector3 holdVelocity, out _, out Vector3 holdUp);
+		bool facingKnown = dock.TryGetHoldFacing(out Vector3 holdFacing);
+		Check(held && facingKnown, "no hold point off the airlock");
+		if (_failed)
+		{
+			yield break;
+		}
+		shuttle.TeleportTo(hold, holdVelocity, Quaternion.LookRotation(holdFacing, holdUp));
+		rb.angularVelocity = frame.AngularVelocity;
+		docking.SetView(true);
+		Check(shuttle.AftView, "V didn't switch the shuttle to the docking view");
+		yield return new WaitForFixedUpdate();
+		Check(docking.Armed == port, "the docking view didn't arm the port (in range: " + (docking.Nearby ? docking.Nearby.portName : "none") + ")");
+		if (_failed)
+		{
+			yield break;
+		}
+
+		// In along the port's line, as the jalopy's test flies it: to stop 0.8 m short, a little off the line and square
+		const float goalGap = 0.8f;
+		float t1 = Time.time;
+		while (port.Now == AirlockPort.State.Idle && Time.time - t1 < 90)
+		{
+			if (!port.TryGetShipPose(shuttle, goalGap, out Vector3 goal, out Quaternion goalRotation))
+			{
+				break;
+			}
+			Vector3 aside = port.Rotation * new Vector3(0.3f, 0.2f, 0);
+			Quaternion skew = Quaternion.AngleAxis(3, port.Rotation * Vector3.up);
+			Vector3 at = rb.position;
+			rb.linearVelocity = frame.VelocityAt(at) + Vector3.ClampMagnitude((goal + aside - at) * 0.4f, 1.5f);
+			shuttle.SetTargetRotation(skew * goalRotation);
+			yield return new WaitForFixedUpdate();
+		}
+		port.Measure(shuttle, out AirlockPort.Readout atCapture);
+		Note($"captured after {Time.time - t1:F1} s: gap {atCapture.gap:F2} m, offset {atCapture.offset.magnitude:F2} m, angle {atCapture.angle:F1} deg");
+		Check(port.Now == AirlockPort.State.Capturing && shuttle.IsAnchored, $"the port never captured the shuttle (last gap {atCapture.gap:F2} m, offset {atCapture.offset.magnitude:F2} m, angle {atCapture.angle:F1} deg)");
+		if (_failed)
+		{
+			yield break;
+		}
+		for (float t0 = Time.time; !port.Latched && port.Now == AirlockPort.State.Capturing && Time.time - t0 < port.captureTimeMax + 3;)
+		{
+			yield return new WaitForFixedUpdate();
+		}
+		port.Measure(shuttle, out AirlockPort.Readout latched);
+		Note($"latched: collar out {port.Extension:F2} m, iris {latched.offset.magnitude:F3} m off the line, angle {latched.angle:F2} deg");
+		Check(port.Latched && shuttle.IsAnchored, "the collar didn't latch the shuttle (" + port.Now + ")");
+		Check(latched.offset.magnitude < 0.05f && latched.angle < 0.5f, "the collar didn't draw the shuttle square");
+		if (_failed)
+		{
+			yield break;
+		}
+
+		// Out of the seat, the iris open: the shuttle's own cabin breathes the station's air
+		Surroundings.Conditions shut = cabin.Conditions;
+		shuttle.TogglePiloting();
+		yield return Seconds(1);
+		Check(player.gameObject.activeInHierarchy && cabin.Contains(player.Rigidbody.position), "leaving the seat didn't stand the astronaut up in the shuttle's cabin");
+		shuttle.ToggleHatch();
+		for (float t0 = Time.time; iris.Amount < 1 && Time.time - t0 < 5;)
+		{
+			yield return null;
+		}
+		yield return null;
+		Surroundings.Conditions air = cabin.Conditions;
+		Surroundings.Conditions felt = Surroundings.At(player.Rigidbody.position);
+		Note($"shut: {Surroundings.Headline(shut)}; iris open: cabin {Surroundings.Headline(air)}, at the astronaut {Surroundings.Headline(felt)}");
+		Check(iris.Amount >= 1, "the iris didn't open in 5 s");
+		Check(!cabin.Sealed && air.medium == Medium.Air && air.breathable, "the open shuttle isn't breathing the station's air: " + Surroundings.Headline(air));
+		Check(felt.inCabin && felt.breathable, "the astronaut in the shuttle doesn't feel its cabin's air: " + Surroundings.Headline(felt));
+		if (_failed)
+		{
+			yield break;
+		}
+
+		// Walk out into the collar and back
+		Vector3 World(Vector3 local) => rb.position + rb.rotation * local;
+		Vector3 ShipUp() => rb.rotation * Vector3.up;
+		Vector3 Up() => port.Rotation * Vector3.up;
+		string Where() { Vector3 l = Quaternion.Inverse(rb.rotation) * (player.Rigidbody.position - rb.position); return $"shuttle ({l.x:F1}, {l.y:F1}, {l.z:F1})"; }
+		float doorZ = shuttle.transform.InverseTransformPoint(shuttle.DoorTransform.position).z;
+		yield return Walk(player, () => World(new Vector3(0, 1.75f, doorZ + 1.2f)), ShipUp, 10, "the back of the shuttle's cabin", Where);
+		if (_failed)
+		{
+			yield break;
+		}
+		yield return Walk(player, () => port.ToWorld(new Vector3(0, 0, -0.8f)), Up, 15, "the collar inside the port", Where);
+		if (_failed)
+		{
+			yield break;
+		}
+		Surroundings.Conditions inCollar = Surroundings.At(player.Rigidbody.position);
+		Note($"in the collar: {Surroundings.Headline(inCollar)}, {player.debugMode} on {player.debugGround}");
+		Check(inCollar.breathable, "the collar isn't holding air");
+		yield return Walk(player, () => World(new Vector3(0, 1.75f, doorZ + 2)), ShipUp, 15, "the shuttle's cabin, going back", Where);
+		if (_failed)
+		{
+			yield break;
+		}
+
+		// The iris shut, the seat taken, undocked
+		shuttle.ToggleHatch();
+		yield return Seconds(1.5f);
+		shuttle.PilotShip();
+		yield return Seconds(0.5f);
+		AirlockPort holding = docking.Holding;
+		if (holding)
+		{
+			holding.Undock();
+		}
+		yield return Seconds(3);
+		Note($"undocked: anchored {shuttle.IsAnchored}, collar {port.Now}");
+		Check(!shuttle.IsAnchored, "K didn't let the shuttle go");
+
+		// Back beside the jalopy, on foot
+		docking.SetView(false);
+		shuttle.TogglePiloting();
+		yield return Seconds(0.5f);
+		shuttle.GetComponent<ShuttleBerth>().Berth();
+		yield return Seconds(1);
+	}
+
 	private IEnumerator DockThroughAirlock()
 	{
 		SpaceElevator elevator = SpaceElevator.Instance;
@@ -1082,12 +1661,12 @@ public class PhysicsTests : MonoBehaviour
 		float doorZ = ship.transform.InverseTransformPoint(ship.door.Centre).z;
 		Vector3 ShipUp() => rb.rotation * Vector3.up;
 		string Where() { Vector3 l = Quaternion.Inverse(rb.rotation) * (player.Rigidbody.position - rb.position); float v = (player.Rigidbody.linearVelocity - frame.VelocityAt(player.Rigidbody.position)).magnitude; return $"ship ({l.x:F1}, {l.y:F1}, {l.z:F1}) v {v:F2}"; }
-		yield return Walk(player, () => World(new Vector3(0, 2, 1)), ShipUp, 10, "the middle of the cabin", Where);
+		yield return Walk(player, () => World(new Vector3(0, CabinStandY, 1)), ShipUp, 10, "the middle of the cabin", Where);
 		if (_failed)
 		{
 			yield break;
 		}
-		yield return Walk(player, () => World(new Vector3(0, 2, doorZ - 1.5f)), ShipUp, 10, "the collar outside the door", Where);
+		yield return Walk(player, () => World(new Vector3(0, CabinStandY, doorZ - 1.5f)), ShipUp, 10, "the collar outside the door", Where);
 		if (_failed)
 		{
 			yield break;
@@ -1148,7 +1727,7 @@ public class PhysicsTests : MonoBehaviour
 		{
 			yield break;
 		}
-		yield return Walk(player, () => World(new Vector3(0, 2, doorZ + 2)), ShipUp, 12, "the cabin again", Where);
+		yield return Walk(player, () => World(new Vector3(0, CabinStandY, doorZ + 2)), ShipUp, 12, "the cabin again", Where);
 		if (_failed)
 		{
 			yield break;
@@ -1172,7 +1751,7 @@ public class PhysicsTests : MonoBehaviour
 		{
 			yield return null;
 		}
-		yield return Walk(player, () => World(new Vector3(0, 2, 1)), ShipUp, 10, "the middle of the cabin, to sit down", Where);
+		yield return Walk(player, () => World(new Vector3(0, CabinStandY, 1)), ShipUp, 10, "the middle of the cabin, to sit down", Where);
 		ship.PilotShip();
 		yield return Seconds(1);
 		Check(ship.IsPiloted, "couldn't take the pilot's seat again");
@@ -1327,7 +1906,7 @@ public class PhysicsTests : MonoBehaviour
 
 		player.scriptedRoll = 0;
 		float perStep = player.rollSpeed * Time.fixedDeltaTime;
-		Note($"turned {turned:F0} degrees, the biggest step {biggestStep:F1} (a step's roll is {perStep:F1}), standing or not floating for {grounded} steps, mode {player.debugMode}");
+		Note($"turned {turned:F0} degrees, the biggest step {biggestStep:F1} (a step's roll is {perStep:F1}), standing or not floating for {grounded} steps, mode {player.debugMode} on {player.debugGround}, at {Quaternion.Inverse(rb.rotation) * (player.Rigidbody.position - rb.position):F2} in the ship, contacts {player.debugContacts}");
 		Check(grounded == 0, $"stood or stopped floating free for {grounded} steps");
 		Check(player.debugMode == "air", "moving as " + player.debugMode + ", not floating");
 		Check(turned > player.rollSpeed * 3.5f, $"only turned {turned:F0} degrees in 4 s");

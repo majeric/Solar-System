@@ -1216,7 +1216,7 @@ namespace Asteroids
 		/// first, or the astronaut is left behind.
 		public string TeleportShipToRock(int index = 0, float clearance = 300)
 		{
-			Ship ship = FindFirstObjectByType<Ship>();
+			Ship ship = Ship.Main;
 			if (!ship || !_ready)
 			{
 				return "no ship or belt";

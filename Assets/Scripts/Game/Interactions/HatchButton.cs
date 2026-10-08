@@ -2,7 +2,7 @@
 {
 	protected override void ShowInteractMessage()
 	{
-		Ship ship = FindFirstObjectByType<Ship>();
+		Ship ship = Ship.Main;
 		string action = ship.HatchOpen ? "close" : "open";
 		string contextualMessage = $"Press F to {action} hatch";
 		GameUI.DisplayInteractionInfo(contextualMessage);

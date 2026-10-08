@@ -5,11 +5,30 @@ using UnityEngine;
 /// whatever is outside the hatch: vacuum in space or on an airless body, the planet's air, and a liquid or a star's
 /// plasma pours in and fills it (a few seconds to fill; once shut again, the pumps clear it). Surroundings.At asks
 /// here for any point inside the cabin; CabinFlood draws the liquid filling it.
-/// Added to the ship when a scene loads.
+/// Added to every ship when a scene loads (the crew's and the shuttle: each has its own air).
 [RequireComponent(typeof(Ship))]
 public class ShipCabin : MonoBehaviour
 {
+	/// The crew's ship's cabin (the jalopy's)
 	public static ShipCabin Instance { get; private set; }
+
+	private static readonly List<ShipCabin> Cabins = new();
+
+	/// A ship's cabin
+	public static ShipCabin Of(Ship ship) => ship ? ship.GetComponent<ShipCabin>() : null;
+
+	/// The cabin a physics position is in, if any: any ship's
+	public static ShipCabin Containing(Vector3 point)
+	{
+		foreach (ShipCabin cabin in Cabins)
+		{
+			if (cabin.Contains(point))
+			{
+				return cabin;
+			}
+		}
+		return null;
+	}
 
 	[Tooltip("Seconds for a liquid (or plasma) to fill the cabin through the open hatch")]
 	public float fillTime = 3;
@@ -46,10 +65,13 @@ public class ShipCabin : MonoBehaviour
 
 	private static void AddToShip()
 	{
-		Ship ship = FindFirstObjectByType<Ship>();
-		if (ship && !ship.GetComponent<ShipCabin>())
+		// On every ship: the crew's and any other craft (the shuttle)
+		foreach (Ship ship in FindObjectsByType<Ship>(FindObjectsSortMode.InstanceID))
 		{
-			ship.gameObject.AddComponent<ShipCabin>();
+			if (!ship.GetComponent<ShipCabin>())
+			{
+				ship.gameObject.AddComponent<ShipCabin>();
+			}
 		}
 	}
 
@@ -91,11 +113,16 @@ public class ShipCabin : MonoBehaviour
 
 	private void OnEnable()
 	{
-		Instance = this;
+		Cabins.Add(this);
+		if (_ship && _ship.crewShip)
+		{
+			Instance = this;
+		}
 	}
 
 	private void OnDisable()
 	{
+		Cabins.Remove(this);
 		if (Instance == this)
 		{
 			Instance = null;
@@ -122,16 +149,18 @@ public class ShipCabin : MonoBehaviour
 			}
 			_hull.Add(collider);
 
-			// Its extent in the ship's own frame, from the corners of its world box (a loose fit, only a first check)
-			Bounds bounds = collider.bounds;
-			if (bounds.size == Vector3.zero)
+			// Its extent in the ship's own frame, from the corners of its own shape's box carried through the transforms (a
+			// loose fit, only a first check). Not from its world bounds: those are the physics scene's, which can lag the
+			// transforms, and with the network's passenger the cabin's box came out 19 m above the cabin, so nothing was
+			// ever inside (2026-10-06)
+			if (!ShapeBounds(collider, out Bounds shape))
 			{
 				continue;
 			}
 			for (int i = 0; i < 8; i++)
 			{
-				Vector3 corner = bounds.center + Vector3.Scale(bounds.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
-				Vector3 local = transform.InverseTransformPoint(corner);
+				Vector3 corner = shape.center + Vector3.Scale(shape.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+				Vector3 local = transform.InverseTransformPoint(collider.transform.TransformPoint(corner));
 				min = Vector3.Min(min, local);
 				max = Vector3.Max(max, local);
 			}
@@ -228,6 +257,60 @@ public class ShipCabin : MonoBehaviour
 		_testPoint = point;
 		_testInside = inside;
 		return inside;
+	}
+
+	/// A collider's shape's box in its own transform's frame
+	private static bool ShapeBounds(Collider collider, out Bounds shape)
+	{
+		switch (collider)
+		{
+			case BoxCollider box:
+				shape = new Bounds(box.center, box.size);
+				return true;
+			case SphereCollider sphere:
+				shape = new Bounds(sphere.center, Vector3.one * sphere.radius * 2);
+				return true;
+			case CapsuleCollider capsule:
+				Vector3 size = Vector3.one * capsule.radius * 2;
+				size[capsule.direction] = Mathf.Max(capsule.height, capsule.radius * 2);
+				shape = new Bounds(capsule.center, size);
+				return true;
+			case MeshCollider mesh when mesh.sharedMesh:
+				shape = mesh.sharedMesh.bounds;
+				return true;
+			default:
+				shape = default;
+				return false;
+		}
+	}
+
+	/// Why Contains says what it does about a point, for the tests: inside the hull's box or not, and on each of the six
+	/// sides the collider its ray meets first (or "-")
+	public string Explain(Vector3 point)
+	{
+		Rigidbody rb = _ship ? _ship.Rigidbody : null;
+		Vector3 position = rb ? rb.position : transform.position;
+		Quaternion rotation = rb ? rb.rotation : transform.rotation;
+		Vector3 local = Quaternion.Inverse(rotation) * (point - position);
+		Vector3 scale = transform.lossyScale;
+		local = new Vector3(local.x / scale.x, local.y / scale.y, local.z / scale.z);
+		System.Text.StringBuilder why = new System.Text.StringBuilder($"in the hull's box {_localBounds.Contains(local)} ({_localBounds.min:F2} to {_localBounds.max:F2}), {_hull.Count} colliders:");
+		foreach (Vector3 axis in Axes)
+		{
+			Ray ray = new Ray(point, rotation * axis);
+			string first = "-";
+			float nearest = float.MaxValue;
+			foreach (Collider collider in _hull)
+			{
+				if (collider && collider.enabled && collider.gameObject.activeInHierarchy && collider.Raycast(ray, out RaycastHit hit, _reach) && hit.distance < nearest)
+				{
+					nearest = hit.distance;
+					first = collider.name;
+				}
+			}
+			why.Append($" {axis:F0} {first}");
+		}
+		return why.ToString();
 	}
 
 	/// Contains, for a rendered position (the camera's): the rendered ship trails its physics pose by up to a step,

@@ -157,7 +157,7 @@ public class SolarSystemScalerWindow : EditorWindow
 
 		if (scaleCraft)
 		{
-			Ship ship = FindFirstObjectByType<Ship>();
+			Ship ship = Ship.Main;
 			if (ship)
 			{
 				Undo.RecordObject(ship, "Scale ship");

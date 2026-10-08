@@ -82,7 +82,7 @@ public class SolarSystemScale : MonoBehaviour
 		// leave the scaled masses and speeds on the original distances.
 		ApplyScaledPositions();
 
-		Ship ship = FindFirstObjectByType<Ship>();
+		Ship ship = Ship.Main;
 		if (ship)
 		{
 			KeepCraftOnSurface(ship.transform, ship.GetComponent<Rigidbody>(), originalPositions, originalVelocities, originalRadii);

@@ -123,6 +123,7 @@ public class NetworkBot
 	public void ShipState(ShipState state) => Send(state, Channel.Unreliable);
 	public void PressDoor(bool open, bool ladder) => Send(new ShipDoorState { Open = open, LadderWanted = ladder });
 	public void SendPlan(FlightPlanState plan) => Send(plan);
+	public void ClaimSeat(int seat) => Send(new SeatClaim { Seat = seat });
 	public void Event(byte kind, string key) => Send(new WorldEvent { Kind = kind, Key = key });
 
 	private void Send<T>(T message, Channel channel = Channel.Reliable) where T : struct, FishNet.Broadcast.IBroadcast

@@ -147,7 +147,7 @@ public class GameAudio : MonoBehaviour
 	{
 		_worldLookFrame = Time.frameCount;
 		_world = FindFirstObjectByType<NBodySimulation>();
-		_ship = _world ? FindFirstObjectByType<Ship>() : null;
+		_ship = _world ? Ship.Main : null;
 		_player = _world ? FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include) : null;
 	}
 
@@ -228,10 +228,10 @@ public class GameAudio : MonoBehaviour
 		{
 			_ear.point = _player.Rigidbody.position;
 			// Standing (or floating) in the cabin, the hull carries the ship's own sounds
-			ShipCabin cabin = ShipCabin.Instance;
-			if (_ship && cabin && cabin.Contains(_ear.point))
+			ShipCabin cabin = ShipCabin.Containing(_ear.point);
+			if (cabin)
 			{
-				_ear.vehicle = _ship.Rigidbody;
+				_ear.vehicle = cabin.Ship.Rigidbody;
 			}
 		}
 	}

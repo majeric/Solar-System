@@ -31,8 +31,17 @@ public class CrewClock : MonoBehaviour
 	/// How far this machine's bodies are from the host's at the same step, the worst of them (m; -1 not yet known)
 	public static double Divergence { get; private set; } = -1;
 
-	/// The time that timetables run by (the monorail): in a multiplayer game the shared step clock, else the game's
+	/// The time that timetables run by (the monorail, the elevator car, the street lamps, Geometry Nodes' Scene Time):
+	/// in a multiplayer game the shared step clock, else the game's
 	public static float WorldFixedTime => Step > 0 ? Step * Time.fixedDeltaTime : Time.fixedTime;
+
+	/// Geometry Nodes' Scene Time (animated graphs: the tram) on the world clock in play, so every player sees them in
+	/// the same place (Majeric, 2026-10-03: everything on the shared world clock)
+	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+	private static void ClockTheGraphs()
+	{
+		GeometryNodes.GeometryGraphRenderer.SceneClock = () => WorldFixedTime;
+	}
 
 	/// The time scale the clock is running at (1 on the host)
 	public static float Slew { get; private set; } = 1;

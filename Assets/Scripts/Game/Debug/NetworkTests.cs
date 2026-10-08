@@ -18,8 +18,10 @@ using UnityEngine;
 /// in the game, ending with a bot leaving. Run in play mode in the Frontend scene, with Multiplayer Play Mode's
 /// virtual players switched off: NetworkTests.Run() (or tools/network-tests.sh), then read Status and Report.
 public class NetworkTests : MonoBehaviour
-{
-	private static readonly int SeatId = Shader.PropertyToID("Seat");
+{
+	// Animator parameters: hashed with Animator.StringToHash (a Shader.PropertyToID id, which the code cleanup
+	// (6c9c16b) put here, is another number: the animators silently ignored it)
+	private static readonly int SeatId = Animator.StringToHash("Seat");
 
 	public static string Status = "idle";
 	public static string Report = "";
@@ -46,6 +48,7 @@ public class NetworkTests : MonoBehaviour
 		("Crewmate: a bot at a station shows there", t => t.SeatedCrewmate()),
 		("Crewmate: a bot's flashlight shines where it looks, and not from a seat", t => t.CrewFlashlight()),
 		("Door: two presses at once end the same everywhere", t => t.DoorRace()),
+		("Seats: two players at one free seat at once, only one sits", t => t.SeatRace()),
 		("Plan: the navigator's flight plan reaches everyone, on their own clocks", t => t.PlanShared()),
 		("Warp: the time warp stays off in a multiplayer game", t => t.NoWarp()),
 		("Follow: a passenger stays aboard while the pilot flies hard over a bad network", t => t.Follow()),
@@ -340,7 +343,7 @@ public class NetworkTests : MonoBehaviour
 
 	// ---------------------------------------------------------------- in the game
 
-	private static Ship Ship => FindFirstObjectByType<Ship>();
+	private static Ship Ship => Ship.Main;
 	private static PlayerController Player => FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include);
 
 	private IEnumerator SeatedCrewmate()
@@ -351,7 +354,9 @@ public class NetworkTests : MonoBehaviour
 		while (Time.unscaledTime < end)
 		{
 			_crew.Pose(new CrewPose { Seat = 3, Rotation = Quaternion.identity, Grounded = true });
-			crewmate = GameObject.Find("Crewmate Bot (2)")?.transform ?? GameObject.Find("Crewmate Bot")?.transform;
+			// By the crew bot's own lobby name (both bots are called Bot)
+			GameObject figure = GameObject.Find($"Crewmate {Host.Player(_crew.Id).Name}");
+			crewmate = figure ? figure.transform : null;
 			if (crewmate && Time.unscaledTime > end - 2)
 			{
 				break;
@@ -364,9 +369,13 @@ public class NetworkTests : MonoBehaviour
 		{
 			yield break;
 		}
+		// Measured once the frame's placing is done: crewmates are set in their seats in LateUpdate, and measured before
+		// it the moving ship had already gone a frame on under the figure (2 m at the test's speed: the 2.07 m failure)
+		yield return new WaitForEndOfFrame();
 		ShipStation station = Ship.GetComponentsInChildren<ShipStation>(true).First(s => s.kind == ShipStation.Kind.Engineering);
 		float distance = (crewmate.position - station.seatPoint.position).magnitude;
-		Note($"the crewmate is {distance:F2} m from the engineering seat's view point");
+		Transform shipFrame = Ship.transform;
+		Note($"the crewmate is {distance:F2} m from the engineering seat's view point: crewmate {shipFrame.InverseTransformPoint(crewmate.position):F2}, view point {shipFrame.InverseTransformPoint(station.seatPoint.position):F2} in the ship's space; baked graph {(Ship.transform.Find("Ship Model/Baked Ship Graph") ? "found" : "missing")}");
 		Check(distance < 1.2f, $"the seated crewmate is {distance:F2} m from its seat");
 		Animator animator = crewmate.GetComponentInChildren<Animator>();
 		Check(animator && animator.GetInteger(SeatId) == 1, "the seated crewmate isn't sitting");
@@ -639,6 +648,50 @@ public class NetworkTests : MonoBehaviour
 		Check(!lamp.enabled, "a seated crewmate's flashlight shines");
 	}
 
+	/// The crew bot takes the navigation seat a moment before the host's astronaut sits there, its pose not yet heard
+	/// (both saw the seat free): the host, deciding in the order the claims arrive, refuses the second, and the host's
+	/// astronaut stands up again. Once the bot gets up the host can sit (mp-seat-race, 2026-10-06)
+	private IEnumerator SeatRace()
+	{
+		Ship ship = Ship;
+		if (ship.IsPiloted)
+		{
+			ship.TogglePiloting();
+		}
+		if (ship.SeatedAt)
+		{
+			ship.LeaveSeat();
+		}
+		yield return Seconds(1);
+		ShipStation navigation = System.Array.Find(ship.GetComponentsInChildren<ShipStation>(), s => s.kind == ShipStation.Kind.Navigation);
+		CrewSeats seats = FindFirstObjectByType<CrewSeats>();
+		Check(navigation && seats, "no navigation station or no seat keeper");
+		if (_failed)
+		{
+			yield break;
+		}
+		int seat = CrewSync.SeatOf(navigation);
+		_crew.ClaimSeat(seat);
+		yield return Seconds(0.5f);
+		ship.SitAt(navigation);
+		yield return Seconds(1.5f);
+		Note($"the bot claimed seat {seat} first; the host keeper says {seats.HolderOf(seat)} (the bot is {_crew.Id}); the host's astronaut seated at {(ship.SeatedAt ? ship.SeatedAt.Name : "nothing")}");
+		Check(seats.HolderOf(seat) == _crew.Id, "the seat isn't the bot's, who claimed it first");
+		Check(!ship.SeatedAt, "the host's astronaut stayed in the seat the bot had taken");
+		if (_failed)
+		{
+			yield break;
+		}
+
+		_crew.ClaimSeat(-1);
+		yield return Seconds(0.5f);
+		ship.SitAt(navigation);
+		yield return Seconds(1);
+		Check(ship.SeatedAt == navigation, "with the bot up, the host's astronaut still couldn't sit");
+		ship.LeaveSeat();
+		yield return Seconds(0.5f);
+	}
+
 	private IEnumerator DoorRace()
 	{
 		// Both bots press within the same frame: one opens, one shuts
@@ -813,7 +866,7 @@ public class NetworkTests : MonoBehaviour
 		{
 			if (_outside == 0)
 			{
-				_firstOutside = $"first outside at {_flightTime:F2} s, at {local.ToString("F2")} in the ship's space, {(player.Rigidbody.linearVelocity - ship.VelocityAt(at)).magnitude:F1} m/s against the hull";
+				_firstOutside = $"first outside at {_flightTime:F2} s, at {local.ToString("F2")} in the ship's space, {(player.Rigidbody.linearVelocity - ship.VelocityAt(at)).magnitude:F1} m/s against the hull; {cabin.Explain(at)}";
 			}
 			_outside++;
 		}

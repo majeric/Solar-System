@@ -3,6 +3,61 @@ using System.Collections.Generic;
 
 public class Ship : GravityObject
 {
+	[Tooltip("The crew's ship (the jalopy): the one the HUD, the stations, the navigation, the sounds and the crew follow. Off for other craft (the shuttle), which fly the same way")]
+	public bool crewShip = true;
+
+	private static Ship _main;
+
+	/// The crew's ship (see crewShip). Everything that used to find "the" ship asks for this, so a second craft in the
+	/// scene (the shuttle) can't be taken for it
+	public static Ship Main
+	{
+		get
+		{
+			if (!_main || !_main.crewShip || !_main.isActiveAndEnabled)
+			{
+				_main = System.Array.Find(FindObjectsByType<Ship>(FindObjectsSortMode.InstanceID), s => s.crewShip);
+			}
+			return _main;
+		}
+	}
+
+	private static readonly List<Ship> Ships = new();
+
+	/// The craft the astronaut is flying or sitting in (the shuttle, while they fly it), else the last one they flew
+	/// (Majeric, 2026-10-07: on foot the suit's ship marker points at the ship you last flew), else the crew's ship: the
+	/// one the HUD, the nav ball and the path predictor follow
+	public static Ship Flown
+	{
+		get
+		{
+			foreach (Ship ship in Ships)
+			{
+				if (ship.IsPiloted || ship.SeatedAt)
+				{
+					return ship;
+				}
+			}
+			return LastFlown ? LastFlown : Main;
+		}
+	}
+
+	/// The craft this player last took the pilot's seat of (none yet: null)
+	public static Ship LastFlown { get; private set; }
+
+	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+	private static void ForgetLastFlown() => LastFlown = null;
+
+	private void OnEnable()
+	{
+		Ships.Add(this);
+	}
+
+	private void OnDisable()
+	{
+		Ships.Remove(this);
+	}
+
 	public InputSettings inputSettings;
 	[Tooltip("The old ship's ramp hatch (rotated open); unused when the ship has an iris door")]
 	public Transform hatch;
@@ -15,6 +70,8 @@ public class Ship : GravityObject
 	public GameObject window;
 
 	[Header("Handling")] public float thrustStrength = 20;
+	[Tooltip("The main engines' thrust with the afterburner lit, times their own; 1 for none. With one (the shuttle) Shift lights it and drives forward, and Left Ctrl takes over going down")]
+	public float afterburner = 1;
 	[Tooltip("Air drag: how fast the ship's speed over the ground fades in air of one atmosphere (per second; it scales " +
 	         "with the air's pressure, so thin air barely slows it and space not at all). A damper rather than real drag, " +
 	         "so the ship can't carry the speed of a long climb out of the air and into space (Majeric, 2026-10-03)")]
@@ -65,6 +122,27 @@ public class Ship : GravityObject
 	// zero for good, and steering (which waits for no touches) stopped working in open space. Entries whose collider
 	// is gone, off or out of reach are dropped each physics step
 	private readonly Dictionary<Collider, int> _touching = new();
+
+	/// When each touched collider last reported a contact (Time.fixedTime), and how long a touch may go quiet before it's
+	/// forgotten: a missed "contact ended" left the planet's ground touched for good (its bounds always hold the ship),
+	/// so in the seat the mouse never turned the ship (Majeric, 2026-10-07: "can't use the mouse to turn on occasion")
+	private readonly Dictionary<Collider, float> _lastContact = new();
+
+	/// When the ship last rested on something from below (a contact pushing up along the ship's own up, as the parking
+	/// reads ground): only that holds its turning, so a tree trunk or a wall against its side doesn't (Majeric,
+	/// 2026-10-07: "If i crash into the trees, I can get stuck")
+	private float _restedAt = float.NegativeInfinity;
+
+	/// The mouse turned the ship against something this frame (applied at the next physics step)
+	private bool _turnAgainst;
+
+	/// Touching nothing and not parked: the mouse turns the ship freely
+	private bool InFlight => _touching.Count == 0 && !_parked;
+
+	/// Whether the mouse may turn the ship now: in flight, and against something at its side, but not resting on the
+	/// ground or parked
+	public bool CanTurn => !_parked && Time.fixedTime - _restedAt > QuietTouch;
+	private const float QuietTouch = 0.1f;
 	private readonly List<Collider> _untouched = new();
 	private float _reach;
 	private bool _hatchOpen;
@@ -166,6 +244,7 @@ public class Ship : GravityObject
 		else
 		{
 			_cruiseEngaged = false;
+			_afterburning = false;
 		}
 
 		// Animate the door: the iris (which animates itself), or the old ship's ramp hatch
@@ -188,6 +267,7 @@ public class Ship : GravityObject
 	private void LockedOut()
 	{
 		_thrusterInput = Vector3.zero;
+		_afterburning = false;
 		bool trying = GetInputAxis(_leftKey, _rightKey) != 0 || GetInputAxis(_descendKey, _ascendKey) != 0 || GetInputAxis(_backwardKey, _forwardKey) != 0 ||
 		              GetInputAxis(_rollCounterKey, _rollClockwiseKey) != 0;
 		OrbitTeleport messages = GetComponent<OrbitTeleport>();
@@ -214,10 +294,13 @@ public class Ship : GravityObject
 
 	private void HandleMovement()
 	{
-		// Thruster input
+		// Thruster input. A craft with an afterburner (the shuttle; Majeric, 2026-10-06: "shift needs to be
+		// afterburners"): Shift lights it and drives forward, and Left Ctrl takes over going down; never while docking
+		bool burner = afterburner > 1;
+		_afterburning = burner && !_aftView && Input.GetKey(KeyCode.LeftShift);
 		int thrustInputX = GetInputAxis(_leftKey, _rightKey);
-		int thrustInputY = GetInputAxis(_descendKey, _ascendKey);
-		int thrustInputZ = GetInputAxis(_backwardKey, _forwardKey);
+		int thrustInputY = GetInputAxis(burner ? KeyCode.LeftControl : _descendKey, _ascendKey);
+		int thrustInputZ = _afterburning ? 1 : GetInputAxis(_backwardKey, _forwardKey);
 		_thrusterInput = new Vector3(thrustInputX, thrustInputY, thrustInputZ);
 
 		// Rotation input
@@ -235,16 +318,23 @@ public class Ship : GravityObject
 			rollInput = -rollInput;
 		}
 
-		// Calculate rotation
-		if (_touching.Count == 0)
+		// Calculate rotation: free in flight. Touching something, the physics turns the ship (so it settles level on
+		// landing), except that the mouse still turns it against a wall or a tree (Majeric, 2026-10-07: "If i crash
+		// into the trees, I can get stuck"), though not resting on the ground or parked
+		Quaternion yaw = Quaternion.AngleAxis(yawInput, transform.up);
+		Quaternion pitch = Quaternion.AngleAxis(-pitchInput, transform.right);
+		Quaternion roll = Quaternion.AngleAxis(-rollInput, transform.forward);
+		bool turning = yawInput != 0 || pitchInput != 0 || rollInput != 0;
+		if (InFlight)
 		{
-			Quaternion yaw = Quaternion.AngleAxis(yawInput, transform.up);
-			Quaternion pitch = Quaternion.AngleAxis(-pitchInput, transform.right);
-			Quaternion roll = Quaternion.AngleAxis(-rollInput, transform.forward);
-
 			_targetRot = yaw * pitch * roll * _targetRot;
-
 			_smoothedRot = Quaternion.Slerp(transform.rotation, _targetRot, Time.deltaTime * rotSmoothSpeed);
+		}
+		else if (turning && CanTurn)
+		{
+			_targetRot = yaw * pitch * roll * transform.rotation;
+			_smoothedRot = Quaternion.Slerp(transform.rotation, _targetRot, Time.deltaTime * rotSmoothSpeed);
+			_turnAgainst = true;
 		}
 		else
 		{
@@ -267,8 +357,13 @@ public class Ship : GravityObject
 		_rb.AddForce(LiquidBody.CalculateAcceleration(_rb.position, _rb.linearVelocity), ForceMode.Acceleration);
 		_rb.AddForce(AirDrag(), ForceMode.Acceleration);
 
-		// Thrusters
-		Vector3 thrustDir = transform.TransformVector(_thrusterInput);
+		// Thrusters (the main engines' forward thrust times the afterburner while it burns)
+		Vector3 input = _thrusterInput;
+		if (_afterburning && input.z > 0)
+		{
+			input.z *= afterburner;
+		}
+		Vector3 thrustDir = transform.TransformVector(input);
 		Vector3 thrust = thrustDir * thrustStrength * (_aftView ? dockingThrust : 1);
 		_cruiseMultiplier = 1;
 		if (_cruiseEngaged)
@@ -421,10 +516,11 @@ public class Ship : GravityObject
 
 		_touchingGround = false;
 
-		if (_touching.Count == 0)
+		if (InFlight || _turnAgainst)
 		{
 			_rb.MoveRotation(_smoothedRot);
 		}
+		_turnAgainst = false;
 	}
 
 	// Boosts thrust with distance from the nearest surface, and brakes automatically when the ship is closing on
@@ -756,6 +852,12 @@ public class Ship : GravityObject
 		_targetRot = rotation;
 		_smoothedRot = rotation;
 		_cruiseEngaged = false;
+		// Moved away, it touches nothing it touched. The physics engine never reports leaving the ground for a teleport,
+		// and a planet's terrain is too big for the stale-contact check (its bounds always hold the ship), so a jump off
+		// the ground left the ship thinking it was still on it, holding its heading: no steering (Majeric, 2026-10-06)
+		_touching.Clear();
+		_lastContact.Clear();
+		_touchingGround = false;
 	}
 
 	private void TeleportToBody(CelestialBody body)
@@ -841,12 +943,19 @@ public class Ship : GravityObject
 			_pilot = FindFirstObjectByType<PlayerController>();
 		}
 		_shipIsPiloted = true;
+		LastFlown = this;
 		_pilot.Camera.transform.parent = camViewPoint;
 		_pilot.Camera.transform.localPosition = Vector3.zero;
 		_pilot.Camera.transform.localRotation = Quaternion.identity;
 		_pilot.gameObject.SetActive(false);
-		// Only the flight controls' zone (which stands the pilot up) still hears F
+		// Only the flight controls' zone (which stands the pilot up) still hears F, even when the seat was taken by
+		// looking at its chair from outside the zone (as SitAt does for a station's: without it F went nowhere and the
+		// pilot couldn't leave, Majeric 2026-10-06)
 		ForgetZones(z => z is ShipStation or DoorButton);
+		if (flightControls)
+		{
+			flightControls.ForcePlayerInInteractionZone();
+		}
 		_hatchOpen = false;
 		if (window)
 		{
@@ -990,6 +1099,9 @@ public class Ship : GravityObject
 
 	/// Puts the astronaut back on their feet behind a seat. Facing the seat's way if alongSeat (a side station's seat
 	/// faces its console, so behind it is the aisle), else the ship's (the pilot's seat).
+	/// How far clear of everything standing up puts the astronaut's capsule (m)
+	private const float StandUpMargin = 0.05f;
+
 	private void StandUp(Transform seat, bool alongSeat)
 	{
 		// Place the astronaut from the ship's physics pose, not its transform. The transform is interpolated and trails
@@ -1011,7 +1123,9 @@ public class Ship : GravityObject
 		for (float step = 0f; step <= 4f; step += 0.1f)
 		{
 			Vector3 centre = seatPos + back * step;
-			if (!Physics.CheckCapsule(centre + up * halfLine, centre - up * halfLine, capsule.radius, ~0, QueryTriggerInteraction.Ignore))
+			// (with a few centimetres to spare: in the half-size cabin the first free spot could be a centimetre from the
+			// chairs, and the contact shoved the astronaut off at over a metre a second, 2026-10-06)
+			if (!Physics.CheckCapsule(centre + up * halfLine, centre - up * halfLine, capsule.radius + StandUpMargin, ~0, QueryTriggerInteraction.Ignore))
 			{
 				seatPos = centre;
 				break;
@@ -1038,6 +1152,7 @@ public class Ship : GravityObject
 			}
 			_touching.TryGetValue(other.collider, out int n);
 			_touching[other.collider] = n + 1;
+			_lastContact[other.collider] = Time.fixedTime;
 		}
 	}
 
@@ -1047,6 +1162,10 @@ public class Ship : GravityObject
 		{
 			return;
 		}
+		if (other.collider)
+		{
+			_lastContact[other.collider] = Time.fixedTime;
+		}
 
 		// Only real contact counts. With speculative collision detection the physics engine also reports contacts
 		// that the ship could reach within one step at its current speed, which near a fast-moving station is metres
@@ -1054,6 +1173,16 @@ public class Ship : GravityObject
 		{
 			if (other.GetContact(i).separation < 0.05f)
 			{
+				// (resting: any real contact pushing up along the ship's up)
+				for (int k = 0; k < other.contactCount; k++)
+				{
+					ContactPoint c = other.GetContact(k);
+					if (c.separation < 0.05f && Vector3.Dot(c.normal, transform.up) > 0.6f)
+					{
+						_restedAt = Time.fixedTime;
+						break;
+					}
+				}
 				_touchingGround = true;
 				_groundBody = other.collider.GetComponentInParent<CelestialBody>();
 				// Only contacts roughly facing up count as ground to level on, not a pad's rim, a wall or a person
@@ -1097,7 +1226,10 @@ public class Ship : GravityObject
 		_untouched.Clear();
 		foreach (Collider c in _touching.Keys)
 		{
-			if (!c || !c.enabled || !c.gameObject.activeInHierarchy || c.bounds.SqrDistance(_rb.position) > _reach * _reach)
+			// (a touch that has gone quiet too, unless the ship is held still or resting: parked (kinematic) or asleep,
+			// the physics engine reports no contacts at all)
+			bool quiet = !_rb.isKinematic && !_rb.IsSleeping() && (!_lastContact.TryGetValue(c, out float last) || Time.fixedTime - last > QuietTouch);
+			if (!c || !c.enabled || !c.gameObject.activeInHierarchy || c.bounds.SqrDistance(_rb.position) > _reach * _reach || quiet)
 			{
 				_untouched.Add(c);
 			}
@@ -1106,6 +1238,7 @@ public class Ship : GravityObject
 		foreach (Collider c in _untouched)
 		{
 			_touching.Remove(c);
+			_lastContact.Remove(c);
 		}
 	}
 
@@ -1124,6 +1257,16 @@ public class Ship : GravityObject
 
 	/// Settled on its skids and carried by the ground (kinematic); the ladder only comes out then
 	public bool IsParked => _parked;
+
+	/// The afterburner is lit (see afterburner)
+	public bool Afterburning => _afterburning;
+	private bool _afterburning;
+
+	/// How many colliders the ship believes it's touching (it doesn't steer while it touches any), for the tests
+	public int Touching => _touching.Count;
+
+	/// What it believes it touches, for the tests' reports
+	public string TouchingNames => string.Join(", ", System.Linq.Enumerable.Select(_touching.Keys, c => c ? c.name + " of " + c.transform.root.name : "(gone)"));
 
 	private float _lastSlide, _lastRock;
 

@@ -1,9 +1,11 @@
 using UnityEngine;
 
 public class PlayerController : GravityObject
-{
-	private static readonly int GroundedId = Shader.PropertyToID("Grounded");
-	private static readonly int SpeedId = Shader.PropertyToID("Speed");
+{
+	// Animator parameters: hashed with Animator.StringToHash (a Shader.PropertyToID id, which the code cleanup
+	// (6c9c16b) put here, is another number: the animators silently ignored it)
+	private static readonly int GroundedId = Animator.StringToHash("Grounded");
+	private static readonly int SpeedId = Animator.StringToHash("Speed");
 
 	// Exposed variables
 	[Header("Movement settings")] public float walkSpeed = 8;

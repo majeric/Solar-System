@@ -11,7 +11,7 @@ public static class ShipSnapshots
 	/// raw scene, which is enough to check geometry and placement)
 	public static string Capture(string path, Vector3 localPosition, Vector3 localTarget, float fov = 60, int width = 1600, int height = 900)
 	{
-		var ship = Object.FindFirstObjectByType<Ship>();
+		var ship = Ship.Main;
 		if (!ship)
 		{
 			return "no ship";
@@ -47,7 +47,7 @@ public static class ShipSnapshots
 
 	public static string State()
 	{
-		var ship = Object.FindFirstObjectByType<Ship>();
+		var ship = Ship.Main;
 		if (!ship)
 		{
 			return "no ship";

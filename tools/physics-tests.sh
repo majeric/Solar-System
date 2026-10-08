@@ -13,11 +13,8 @@ python tools/unity.py compile >/dev/null || { python tools/unity.py compile; ech
 # In the game scene: after the network tests the editor was left on the Frontend, the tests found no ship and hung
 # (2026-10-04)
 GAME="Assets/Scenes/LargeSolarSystem.unity"
-scene=$(python tools/unity.py eval 'return UnityEngine.SceneManagement.SceneManager.GetActiveScene().path;')
-if [ "$scene" != "$GAME" ]; then
-	r=$(python tools/unity.py eval "if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().isDirty) return \"unsaved\"; UnityEditor.SceneManagement.EditorSceneManager.OpenScene(\"$GAME\"); return \"opened\";")
-	[ "$r" = "opened" ] || { echo "the open scene ($scene) has unsaved changes: not switching to $GAME"; exit 1; }
-fi
+# (opened in a queued job and waited for: a big scene outlasts an eval, which once read as "unsaved changes")
+python tools/unity.py open-scene "$GAME" || exit 1
 unity command editor_play --no-banner >/dev/null 2>&1
 for i in $(seq 1 60); do
 	r=$(timeout 10 unity command eval --no-banner --code "return PhysicsTests.Run(\"$1\");" 2>&1 | grep -o '"result":"started"')

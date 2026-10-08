@@ -145,7 +145,7 @@ public class TrajectoryTests : MonoBehaviour
 
 	private void Note(string text) => _report.AppendLine("    " + text);
 
-	private static Ship Ship => FindFirstObjectByType<Ship>();
+	private static Ship Ship => Ship.Main;
 	private static CelestialBody Sun => FindObjectsByType<CelestialBody>(FindObjectsSortMode.None).First(b => b.bodyType == CelestialBody.BodyType.Sun);
 	private static CelestialBody Body(string name) => FindObjectsByType<CelestialBody>(FindObjectsSortMode.None).FirstOrDefault(b => b.bodyName == name);
 

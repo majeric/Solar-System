@@ -65,10 +65,11 @@ public class CatRescue : MonoBehaviour
 	private bool _prompting;
 	/// The new model is about 2 units from nose to tail; a cat is about half a metre
 	private const float Scale = 0.24f;
-	/// The model's beds lie 12 cm under the cat shelves' tops (beds at 5.75 m in the ship graph, the shelf's top at
-	/// 5.87: ShipGraph.CatShelf), so the cats lay half buried and showed only slivers through the netting: lifted
-	/// onto the shelf, with a centimetre to spare (Majeric, 2026-10-03)
-	private const float BedLift = 0.13f;
+	/// The model's beds lie 0.12 under the cat shelves' tops in the ship graph's numbers (beds at 5.75, the shelf's top
+	/// at 5.87: ShipGraph.CatShelf), so the cats lay half buried and showed only slivers through the netting: lifted
+	/// onto the shelf, with a centimetre to spare (Majeric, 2026-10-03), at the ship's scale (half: they floated 7 cm
+	/// over the shelves, 2026-10-06)
+	private const float BedLift = 0.12f * Heliopause.GeometryNodes.ShipGraph.ShipScale + 0.01f;
 	/// The telescope's ear: a share of the zoomed view's half-width either side of the aim, and how much further the aim
 	/// must swing from every cat before it can hear one again
 	private const float ScopeCone = 0.35f, ScopeRearm = 3f;
@@ -130,7 +131,7 @@ public class CatRescue : MonoBehaviour
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 	private static void Install()
 	{
-		if (FindFirstObjectByType<Ship>() && !FindFirstObjectByType<CatRescue>())
+		if (Ship.Main && !FindFirstObjectByType<CatRescue>())
 		{
 			new GameObject("Cat Rescue").AddComponent<CatRescue>();
 		}
@@ -152,7 +153,7 @@ public class CatRescue : MonoBehaviour
 		// Let the planets build their terrain and the town its meshes, so there is something to stand on
 		yield return new WaitForSeconds(2);
 		_player = FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include);
-		_ship = FindFirstObjectByType<Ship>();
+		_ship = Ship.Main;
 
 		foreach (Spot spot in Spots.Where(spot => !_rescued.Contains(spot.id)))
 		{

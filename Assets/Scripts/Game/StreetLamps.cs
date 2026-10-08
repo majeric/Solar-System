@@ -206,7 +206,8 @@ public class StreetLamps : MonoBehaviour
 		}
 
 		Vector3 cam = Camera.main ? Camera.main.transform.position : transform.position;
-		float now = Time.time;
+		// The world clock (the same for every player in a multiplayer game), for the lamps' small switching delays
+		float now = CrewClock.WorldFixedTime;
 		foreach (Lamp lamp in _lamps)
 		{
 			Vector3 toSun = (_sun.transform.position - lamp.transform.position).normalized;

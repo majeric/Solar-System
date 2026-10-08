@@ -18,10 +18,24 @@ namespace Heliopause.GeometryNodes.Editor
 	{
 		private const string ShipModelPath = "Assets/Graphics/Models/Ship/Ship.fbx";
 		private const float ShipDoorZ = -(ShipGraph.TailY + 0.15f);        // the transom slab's middle
-		private const float ShipDoorY = ShipGraph.FloorZ + ShipGraph.Aperture;
+		/// The standard door's radius in the model's numbers (it is a person's size in the half-size ship)
+		private const float ShipDoorRadius = ShipGraph.DoorRadius / ShipGraph.ShipScale;
+		private const float ShipDoorY = ShipGraph.FloorZ + ShipDoorRadius;
 
-		/// Evaluates a fresh ship graph with parameters, then frees the graph and its inner graphs
-		private static GraphResult ShipEvaluate(Dictionary<string, object> parameters = null, Action<long> ms = null)
+		/// The door at the model's size (its 1.3 m radius: Door Radius in metres at the ship's scale), for the tests that
+		/// match it piece by piece
+		private static readonly Dictionary<string, object> ShipModelDoor = new() { ["Door Radius"] = ShipGraph.Aperture * ShipGraph.ShipScale };
+
+		/// The anchors the half-size ship moved on purpose (2026-10-06): the stations' seats and zones (compact stations,
+		/// in metres), the door's panels (out beside the larger opening, one had come into the doorway) and the cat beds (lifted over the heads with their shelves, and in to the wall: ShipGraph.WallFittings)
+		private static bool ShipMovedAnchor(string name) => name.StartsWith("Seat_") || name is "Zone_Comms" or "Zone_Engineering" or "Zone_Telescope" or "Panel_DoorInside" or "Panel_DoorPorch";
+
+		private static Vector3 ShipBedLift(Vector3 model) => model + new Vector3(-Mathf.Sign(model.x) * 0.15f, 1.52f, 0);
+
+		/// Evaluates a fresh ship graph with parameters, then frees the graph and its inner graphs. The ship is drawn at
+		/// ShipGraph.ShipScale; the result is in the model's numbers (scaled back by 1/ShipScale) unless inMetres, so the
+		/// hull is checked against the model it is scaled from
+		private static GraphResult ShipEvaluate(Dictionary<string, object> parameters = null, Action<long> ms = null, bool inMetres = false)
 		{
 			GraphBuilder b = GraphBuilder.New("Ship");
 			ShipGraph.Build(b);
@@ -31,6 +45,10 @@ namespace Heliopause.GeometryNodes.Editor
 				GraphResult r = b.Graph.Evaluate(parameters);
 				ms?.Invoke(watch.ElapsedMilliseconds);
 				Assert.IsTrue(r.Ok, string.Join("; ", r.Errors));
+				if (!inMetres)
+				{
+					r.Geometry.Transform(Matrix4x4.Scale(Vector3.one / ShipGraph.ShipScale));
+				}
 				return r;
 			}
 			finally
@@ -156,19 +174,25 @@ namespace Heliopause.GeometryNodes.Editor
 		[Test]
 		public void ShipHasTheModelsNamedPartsAnchorsAndDoorColliders()
 		{
-			// The game finds the ship's parts by name: every empty it uses is an anchor where the model has it, turned
-			// the same way; the door's colliders match the model's COL_ shapes; the windscreen is its own object
+			// The game finds the ship's parts by name: every empty it uses is an anchor where the model has it (the door at
+			// the model's size), turned the same way, but those the half-size ship moved on purpose; the cat beds where
+			// their shelves went; the windscreen is its own object
 			GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(ShipModelPath);
 			Dictionary<string, Transform> real = model.GetComponentsInChildren<Transform>(true).ToDictionary(t => t.name);
-			GraphResult result = ShipEvaluate();
+			GraphResult result = ShipEvaluate(ShipModelDoor);
 			GeometryOutput output = GeometryOutput.From(result);
 			Dictionary<string, AnchorData> anchors = output.Anchors.ToDictionary(a => a.Name);
 			foreach ((string name, Vector3 _, Quaternion _) in ShipGraph.CabinAnchors.Concat(ShipGraph.TailAnchors))
 			{
 				Assert.IsTrue(anchors.ContainsKey(name), "no anchor " + name);
 				Assert.IsTrue(real.ContainsKey(name), name + " isn't in the model");
+				if (ShipMovedAnchor(name))
+				{
+					continue;
+				}
 				Matrix4x4 a = anchors[name].Matrix;
-				Assert.Less(((Vector3)a.GetColumn(3) - real[name].position).magnitude, 0.002f, name + " position");
+				Vector3 want = name.StartsWith("Bed_") ? ShipBedLift(real[name].position) : real[name].position;
+				Assert.Less(((Vector3)a.GetColumn(3) - want).magnitude, 0.002f, name + " position");
 				Assert.Less(Quaternion.Angle(a.rotation, real[name].rotation), 0.1f, name + " rotation");
 			}
 
@@ -179,21 +203,13 @@ namespace Heliopause.GeometryNodes.Editor
 				output.Build(parent.transform, null);
 				Physics.SyncTransforms();
 				Dictionary<string, Collider> built = parent.GetComponentsInChildren<Collider>().Where(c => c.name.StartsWith("COL_")).ToDictionary(c => c.name);
+				// The door's colliders are for the standard door (a person's size), checked by ShipDoorwayLetsTheAstronautThrough
 				foreach (string name in new[] { "COL_Door", "COL_Transom_L", "COL_Transom_R", "COL_Transom_T", "COL_Transom_B" }.Concat(Enumerable.Range(0, 8).Select(k => "COL_DoorFrame_" + k)))
 				{
 					Assert.IsTrue(built.ContainsKey(name), "no collider " + name);
-					Mesh mesh = real[name].GetComponent<MeshFilter>().sharedMesh;
-					Bounds want = new Bounds(real[name].TransformPoint(mesh.vertices[0]), Vector3.zero);
-					foreach (Vector3 v in mesh.vertices)
-					{
-						want.Encapsulate(real[name].TransformPoint(v));
-					}
-					Bounds got = built[name].bounds;
-					Assert.Less((got.center - want.center).magnitude, 0.01f, name + " centre");
-					Assert.Less((got.size - want.size).magnitude, 0.03f, name + " size");
 				}
 
-				foreach (string name in new[] { "COL_Floor", "COL_Terminal", "COL_PilotSeat", "COL_PilotSeatBack", "COL_Lockers", "COL_Threshold", "COL_Porch", "COL_CatShelf_P", "COL_CatShelf_S" })
+				foreach (string name in new[] { "COL_Floor", "COL_Terminal", "COL_PilotSeat", "COL_PilotSeatBack", "COL_Cubbies", "COL_Threshold", "COL_Porch", "COL_CatShelf_P", "COL_CatShelf_S", "COL_TelescopeSeat", "COL_CommsSeat", "COL_EngineeringSeat" })
 				{
 					Assert.IsTrue(built.ContainsKey(name), "no collider " + name);
 				}
@@ -791,8 +807,9 @@ namespace Heliopause.GeometryNodes.Editor
 		[Test]
 		public void ShipIrisBladesMatchTheModelsCoverTheDoorAndOpen()
 		{
+			// (the door at the model's size; the standard door is the same iris scaled: ShipDoorwayLetsTheAstronautThrough)
 			GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(ShipModelPath);
-			MeshData m = ShipEvaluate().Geometry.Mesh;
+			MeshData m = ShipEvaluate(ShipModelDoor).Geometry.Mesh;
 			float doorHeight = ShipGraph.FloorZ + ShipGraph.Aperture;
 			// Each model blade (at its pivot's depth) has the graph's blade over it: the same bounds within 3 cm
 			for (int i = 0; i < 12; i++)
@@ -842,7 +859,7 @@ namespace Heliopause.GeometryNodes.Editor
 			}
 
 			// Open, they swing clear of the opening: nothing within a metre of the centre
-			List<Vector2[]> open = ShipBladeTriangles(ShipEvaluate(new Dictionary<string, object> { ["Iris Open"] = 1f }).Geometry.Mesh, doorHeight);
+			List<Vector2[]> open = ShipBladeTriangles(ShipEvaluate(new Dictionary<string, object>(ShipModelDoor) { ["Iris Open"] = 1f }).Geometry.Mesh, doorHeight);
 			for (int a = 0; a < 360; a += 10)
 			{
 				for (float r = 0f; r <= 1f; r += 0.1f)
@@ -862,7 +879,8 @@ namespace Heliopause.GeometryNodes.Editor
 				float low = float.MaxValue;
 				foreach (Vector3 q in m.Positions)
 				{
-					if (Mathf.Abs(q.x) < 0.4f && Mathf.Abs(q.z - ShipGraph.LadderTopZ) < 0.12f && q.y < ShipGraph.LadderTopY)
+					// (the ladder is a person's width in the half-size ship: its foot bar 0.62 either side in the model's numbers)
+					if (Mathf.Abs(q.x) < 0.7f && Mathf.Abs(q.z - ShipGraph.LadderTopZ) < 0.12f && q.y < ShipGraph.LadderTopY)
 					{
 						low = Mathf.Min(low, q.y);
 					}
@@ -1072,12 +1090,6 @@ namespace Heliopause.GeometryNodes.Editor
 
 			Same(Model("Belly"), Graph((c, p) => c == ShipGraph.Dark && p.z > 1.55f && p.z < 4.745f && p.y < 3.95f && Mathf.Abs(p.x) < 2.7f && p.y > 2.4f), 0.03f, "belly");
 			Same(Model("Cube"), Graph((c, _) => c == ShipGraph.HeadlightCase), 0.03f, "headlight case");
-			// The pilot seat: pedestal, cushion and leaning back within 6 cm of the model's (the cushion's soft edges)
-			Same(Model("Cube.013"), Graph((c, p) => c == ShipGraph.Seat && p.z > 5.4f && p.z < 7.3f && Mathf.Abs(p.x) < 0.8f), 0.06f, "pilot seat");
-			Bounds cushion = Graph((c, p) => c == ShipGraph.Seat && p.z > 5.4f && p.z < 7.3f && Mathf.Abs(p.x) < 0.8f && p.y > 4.6f && p.y < 4.75f);
-			Assert.AreEqual(1.38f, cushion.size.x, 0.05f, "the cushion wider than the pedestal");
-			Bounds backTop = Graph((c, p) => c == ShipGraph.Seat && p.z > 5.4f && p.z < 6f && Mathf.Abs(p.x) < 0.8f && p.y > 5.75f);
-			Assert.AreEqual(5.55f, backTop.min.z, 0.06f, "the back leans back");
 			Same(Model("Circle.002"), Graph((c, _) => c == ShipGraph.HeadlightRim || c == ShipGraph.HeadlightLens), 0.03f, "headlight rim and lens");
 			// The belly's underside slopes up at its back: 3.0 m up at z 1.65, 2.5 m from z 3.3 forward
 			Bounds aft = Graph((c, p) => c == ShipGraph.Dark && p.z > 1.55f && p.z < 1.7f && Mathf.Abs(p.x) < 2.7f && p.y > 2.4f && p.y < 3.95f);
@@ -1141,73 +1153,14 @@ namespace Heliopause.GeometryNodes.Editor
 		}
 
 		[Test]
-		public void ShipCommsStationKeepsTheModelsOverheadCabinet()
-		{
-			GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(ShipModelPath);
-			MeshFilter mf = Array.Find(model.GetComponentsInChildren<MeshFilter>(true), x => x.name == "Console_Comms");
-			Material[] names = mf.GetComponent<MeshRenderer>().sharedMaterials;
-			Vector3[] verts = mf.sharedMesh.vertices;
-			Bounds Sub(string material)
-			{
-				int s = Array.FindIndex(names, x => x.name == material);
-				int[] idx = mf.sharedMesh.GetIndices(s);
-				Bounds b = new Bounds(mf.transform.TransformPoint(verts[idx[0]]), Vector3.zero);
-				foreach (int i in idx)
-				{
-					b.Encapsulate(mf.transform.TransformPoint(verts[i]));
-				}
-				return b;
-			}
-
-			MeshData m = ShipEvaluate().Geometry.Mesh;
-			Color[] colours = m.FaceAttrs.Get("color").Colors();
-			Bounds Built(Func<Color, Vector3, bool> which)
-			{
-				bool any = false;
-				Bounds b = new Bounds();
-				for (int f = 0; f < m.FaceCount; f++)
-				{
-					for (int i = 0; i < m.FaceSize[f]; i++)
-				{
-					Vector3 q = m.Positions[m.Corner(f, i)];
-					if (!which(colours[f], q))
-					{
-						continue;
-					}
-					if (!any) { b = new Bounds(q, Vector3.zero); any = true; }
-					else
-					{
-						b.Encapsulate(q);
-					}
-				}
-				}
-
-				Assert.IsTrue(any);
-				return b;
-			}
-
-			// The comms station (port, z -0.7 to 1.3): its overhead cabinet where the model's is (the desk and screen
-			// were moved for the seated crew: ShipStationsFitTheSeatedCrew)
-			Func<Vector3, bool> near = q => q.x < -1.3f && q.z > -0.8f && q.z < 1.4f;
-			Bounds cabinet = Built((c, q) => c == ShipGraph.Hull && near(q) && q.y > 5.6f && q.x > -2.9f);
-			foreach ((Bounds real, Bounds built, string what, float tolerance) in new[] { (Sub("Hull"), cabinet, "cabinet", 0.03f) })
-			{
-				for (int axis = 0; axis < 3; axis++)
-			{
-				Assert.AreEqual(real.min[axis], built.min[axis], tolerance, $"{what} min {"xyz"[axis]}");
-				Assert.AreEqual(real.max[axis], built.max[axis], tolerance, $"{what} max {"xyz"[axis]}");
-			}
-			}
-		}
-
-		[Test]
 		public void ShipInteriorPiecesAreWhereTheModelsAre()
 		{
 			MeshData m = ShipEvaluate().Geometry.Mesh;
-			// Every piece of the model's lockers, cat shelves, ducts and hangers has graph geometry
-			// filling the same box (within 3 cm): the graph's points inside the piece's box, grown 2 cm, span it
+			// Every piece of the model's cat shelves, ducts and hangers has graph geometry filling the same box (within 3
+			// cm): the graph's points inside the piece's box, grown 2 cm, span it. The shelves where they were lifted to
+			// (ShipBedLift); the lockers became cubbyholes (ShipCubbyholesAndShelvesFitTheHalfSizeCabin)
 			int checkedPieces = 0;
-			foreach (string part in new[] { "Lockers", "CatShelf_P", "CatShelf_S", "Overhead" })
+			foreach (string part in new[] { "CatShelf_P", "CatShelf_S", "Overhead" })
 			{
 				foreach (ModelPieces.Piece piece in ModelPieces.Split(ShipModelPath, part))
 				{
@@ -1216,7 +1169,12 @@ namespace Heliopause.GeometryNodes.Editor
 					{
 						continue;
 					}
-					Bounds grown = piece.Bounds;
+					Bounds want = piece.Bounds;
+					if (part.StartsWith("CatShelf"))
+					{
+						want.center = ShipBedLift(want.center);
+					}
+					Bounds grown = want;
 					grown.Expand(0.04f);
 					bool any = false;
 					Bounds built = new Bounds();
@@ -1233,20 +1191,20 @@ namespace Heliopause.GeometryNodes.Editor
 						}
 					}
 
-					Assert.IsTrue(any, $"{part} piece at {piece.Bounds.center} ({piece.Material})");
+					Assert.IsTrue(any, $"{part} piece at {want.center} ({piece.Material})");
 					for (int axis = 0; axis < 3; axis++)
 					{
-						Assert.AreEqual(piece.Bounds.min[axis], built.min[axis], 0.03f, $"{part} piece at {piece.Bounds.center} min {"xyz"[axis]}");
-						Assert.AreEqual(piece.Bounds.max[axis], built.max[axis], 0.03f, $"{part} piece at {piece.Bounds.center} max {"xyz"[axis]}");
+						Assert.AreEqual(want.min[axis], built.min[axis], 0.03f, $"{part} piece at {want.center} min {"xyz"[axis]}");
+						Assert.AreEqual(want.max[axis], built.max[axis], 0.03f, $"{part} piece at {want.center} max {"xyz"[axis]}");
 					}
 
 					checkedPieces++;
 				}
 			}
 
-			// Lockers 14, starboard shelf 38, port shelf 63, overhead 8 (its 18 rib plates aside); not the model's starboard
-			// fittings (Cube.012), the old ramp button's panel, taken out (Majeric, 2026-10-04)
-			Assert.AreEqual(123, checkedPieces);
+			// Starboard shelf 38, port shelf 63, overhead 8 (its 18 rib plates aside); not the model's starboard fittings
+			// (Cube.012), the old ramp button's panel, taken out (Majeric, 2026-10-04)
+			Assert.AreEqual(109, checkedPieces);
 			// The ribs: dark frames at each of the model's rib positions, reaching right round the cabin
 			Color[] colours = m.FaceAttrs.Get("color").Colors();
 			foreach (float z in ShipGraph.RibZ)
@@ -1343,68 +1301,26 @@ namespace Heliopause.GeometryNodes.Editor
 			Assert.AreEqual(3, bands);
 		}
 
-		[Test]
-		public void ShipStationConsolesMatchTheModelsPieceByPiece()
-		{
-			MeshData m = ShipEvaluate().Geometry.Mesh;
-			int compared = 0;
-			foreach (string part in new[] { "Console_Comms", "Console_Telescope", "Console_Engineering" })
-			{
-				foreach (ModelPieces.Piece piece in ModelPieces.Split(ShipModelPath, part))
-				{
-					// Only what stays on the wall (the cabinet, gauges, pipe and the telescope's column): the desks, screens,
-					// trays and knobs were moved for the seated crew (ShipStationsFitTheSeatedCrew)
-					if (Mathf.Abs(piece.Bounds.center.x) < 2.35f && piece.Bounds.size.y < 2f)
-					{
-						continue;
-					}
-					// and the comms console's tiny bracket isn't built
-					if (piece.Material.StartsWith("Hull Support") && piece.Bounds.size.y < 0.1f)
-					{
-						continue;
-					}
-					Bounds grown = piece.Bounds;
-					grown.Expand(0.04f);
-					bool any = false;
-					Bounds built = new Bounds();
-					foreach (Vector3 q in m.Positions)
-					{
-						if (!grown.Contains(q))
-						{
-							continue;
-						}
-						if (!any) { built = new Bounds(q, Vector3.zero); any = true; }
-						else
-						{
-							built.Encapsulate(q);
-						}
-					}
-
-					Assert.IsTrue(any, $"{part}: {piece.Material} at {piece.Bounds.center}");
-					for (int axis = 0; axis < 3; axis++)
-					{
-						Assert.AreEqual(piece.Bounds.min[axis], built.min[axis], 0.04f, $"{part}: {piece.Material} at {piece.Bounds.center} min {"xyz"[axis]}");
-						Assert.AreEqual(piece.Bounds.max[axis], built.max[axis], 0.04f, $"{part}: {piece.Material} at {piece.Bounds.center} max {"xyz"[axis]}");
-					}
-
-					compared++;
-				}
-			}
-
-			Assert.Greater(compared, 12);
-		}
+		/// The anchors of the ship in metres, by name
+		private static Dictionary<string, Vector3> ShipAnchorsInMetres(GraphResult result) => GeometryOutput.From(result).Anchors.ToDictionary(x => x.Name, x => (Vector3)x.Matrix.GetColumn(3));
 
 		[Test]
 		public void ShipStationsFitTheSeatedCrew()
 		{
-			// From each station's seated eye (the model's Seat_*_Point): the screen just below the eye, 0.6 to 1 m away
-			// and turned to face it; knee room under the desk; the desk 0.2 to 0.4 m over the seat; knobs in reach
-			MeshData m = ShipEvaluate().Geometry.Mesh;
+			// The compact stations in the half-size cabin (2026-10-06), in metres from each station's seated eye (its
+			// Seat_*_Point, 1.17 m over the floor): the screen just below the eye, 0.5 to 1 m away and turned to face it;
+			// knee room under the desk; the desk 0.2 to 0.4 m over the cushion; knobs in reach; the whole station inside
+			// the cabin's walls; and the chair's back clear of the aisle's middle, for an astronaut 0.3 m round
+			GraphResult result = ShipEvaluate(inMetres: true);
+			MeshData m = result.Geometry.Mesh;
 			Color[] colours = m.FaceAttrs.Get("color").Colors();
-			float seatTop = ShipGraph.FloorZ + 0.5f;
+			Dictionary<string, Vector3> anchors = ShipAnchorsInMetres(result);
+			float floor = ShipGraph.FloorTopMetres;
+			float cushionTop = floor + ShipGraph.CushionOverFloor;
 			foreach (string name in new[] { "Telescope", "Comms", "Engineering" })
 			{
-				Vector3 eye = ShipModelPoint("Seat_" + name + "_Point");
+				Vector3 eye = anchors["Seat_" + name + "_Point"];
+				Assert.AreEqual(floor + 1.17f, eye.y, 0.01f, name + ": the seated eye's height");
 				float side = Mathf.Sign(eye.x);
 				float screenArea = 0f;
 				Vector3 screenCentre = Vector3.zero;
@@ -1412,12 +1328,15 @@ namespace Heliopause.GeometryNodes.Editor
 				float deskTop = float.MinValue;
 				float deskFront = float.MaxValue;
 				float knob = float.MaxValue;
-				Bounds knees = new Bounds(new Vector3(side * (Mathf.Abs(eye.x) + 0.68f), (ShipGraph.FloorTop + 0.1f + 4.5f) / 2, eye.z), new Vector3(0.44f, 4.5f - ShipGraph.FloorTop - 0.1f, 0.6f));
+				// Knees: from the cushion's front edge (under the desk) to 0.12 m past it, up to just under the desk; the hull's
+				// frames at the wall are further out
+				float cushionFront = Mathf.Abs(eye.x) + 0.3f;
+				Bounds knees = new Bounds(new Vector3(side * (cushionFront + 0.08f), (floor + 0.1f + floor + 0.58f) / 2, eye.z), new Vector3(0.12f, 0.48f, 0.5f));
 				for (int f = 0; f < m.FaceCount; f++)
 				{
 					Vector3 c = m.FaceCentre(f);
 					Vector3 n = m.FaceNormal(f);
-					if (Mathf.Abs(c.z - eye.z) > 1.1f || c.x * side < 1f)
+					if (Mathf.Abs(c.z - eye.z) > 0.55f || c.x * side < Mathf.Abs(eye.x) + 0.2f || c.y < floor + 0.01f || c.y > floor + 1.45f)
 					{
 						continue;
 					}
@@ -1429,7 +1348,7 @@ namespace Heliopause.GeometryNodes.Editor
 						screenNormal += n * area;
 					}
 
-					if (colours[f] == ShipGraph.Terminal && n.y > 0.99f && c.y < 4.8f && c.x * side < 2.4f)
+					if (colours[f] == ShipGraph.Terminal && n.y > 0.99f)
 					{
 						deskTop = Mathf.Max(deskTop, c.y);
 						for (int i = 0; i < m.FaceSize[f]; i++)
@@ -1438,51 +1357,225 @@ namespace Heliopause.GeometryNodes.Editor
 						}
 					}
 
-					if ((colours[f] == ShipGraph.White || colours[f] == ShipGraph.Black) && c.y < 4.75f)
+					if ((colours[f] == ShipGraph.White || colours[f] == ShipGraph.Black) && c.y < cushionTop + 0.4f)
 					{
 						knob = Mathf.Min(knob, (c - eye).magnitude);
 					}
-					Bounds faceBounds = new Bounds(m.Positions[m.Corner(f, 0)], Vector3.zero);
-					for (int i = 1; i < m.FaceSize[f]; i++)
+					// (a corner or the middle of a face in it: the hull's big wall faces' boxes reach in, though they don't)
+					// (the hull's frames, in the support grey, slant through at the wall)
+					bool inKnees = colours[f] != ShipGraph.HullSupport && knees.Contains(c);
+					for (int i = 0; i < m.FaceSize[f] && colours[f] != ShipGraph.HullSupport; i++)
 					{
-						faceBounds.Encapsulate(m.Positions[m.Corner(f, i)]);
+						inKnees |= knees.Contains(m.Positions[m.Corner(f, i)]);
 					}
-					Assert.IsFalse(knees.Intersects(faceBounds), $"{name}: something at {c:F2} in the knee room");
+					Assert.IsFalse(inKnees, $"{name}: something at {c:F2} in the knee room");
+					// Inside the wall (the hull's inner skin at that height, 1 cm slack; the pedestals' feet go into the floor):
+					// the desk, cabinet, screen and chair (the hull's own frames are about here too)
+					bool own = colours[f] == ShipGraph.Terminal || colours[f] == ShipGraph.Screen || colours[f] == ShipGraph.Seat;
+					for (int i = 0; i < m.FaceSize[f] && own; i++)
+					{
+						Vector3 q = m.Positions[m.Corner(f, i)];
+						if (q.y < floor)
+						{
+							continue;
+						}
+						Assert.LessOrEqual(Mathf.Abs(q.x), ShipGraph.WallAt(q.y - floor) + 0.01f, $"{name}: {q:F2} is through the wall");
+					}
 				}
 
-				Assert.Greater(screenArea, 0.3f, name + ": a screen");
+				Assert.Greater(screenArea, 0.15f, name + ": a screen");
 				screenCentre /= screenArea;
 				Vector3 toEye = eye - screenCentre;
-				Assert.That(toEye.magnitude, Is.InRange(0.6f, 1f), $"{name}: the screen's distance from the eye");
+				Assert.That(toEye.magnitude, Is.InRange(0.5f, 1f), $"{name}: the screen's distance from the eye");
 				Assert.That(screenCentre.y - eye.y, Is.InRange(-0.3f, 0.05f), $"{name}: the screen just below the eye");
 				Assert.Less(Vector3.Angle(screenNormal, toEye), 20f, $"{name}: the screen faces the eye");
-				Assert.That(deskTop - seatTop, Is.InRange(0.2f, 0.4f), $"{name}: the desk over the seat");
+				Assert.That(deskTop - cushionTop, Is.InRange(0.2f, 0.4f), $"{name}: the desk over the seat");
 				Assert.Less(deskFront - Mathf.Abs(eye.x), 0.5f, $"{name}: the desk's front edge within reach");
 				Assert.Less(knob, 0.8f, $"{name}: knobs within reach");
+				Bounds chair = new Bounds();
+				bool anyChair = false;
+				for (int f = 0; f < m.FaceCount; f++)
+				{
+					Vector3 c = m.FaceCentre(f);
+					if (colours[f] != ShipGraph.Seat || Mathf.Abs(c.z - eye.z) > 0.6f || c.x * side < 0)
+					{
+						continue;
+					}
+					if (!anyChair) { chair = new Bounds(c, Vector3.zero); anyChair = true; }
+					else
+					{
+						chair.Encapsulate(c);
+					}
+				}
+				Assert.IsTrue(anyChair, name + ": a chair");
+				Assert.Greater(side > 0 ? chair.min.x : -chair.max.x, 0.3f, $"{name}: the chair's back clear of the aisle's middle");
 			}
+		}
+
+		[Test]
+		public void ShipCubbyholesAndShelvesFitTheHalfSizeCabin()
+		{
+			// The half-size cabin's wall things (2026-10-06), in metres: cubbyholes at chest height against the starboard
+			// wall and inside it; the cat shelves over the astronaut's head (1.93 m); the extinguisher its own size, its
+			// back to the wall where the model's was
+			GraphResult result = ShipEvaluate(inMetres: true);
+			MeshData m = result.Geometry.Mesh;
+			Color[] colours = m.FaceAttrs.Get("color").Colors();
+			float floor = ShipGraph.FloorTopMetres;
+			float k = ShipGraph.ShipScale;
+			Bounds Find(Func<Color, Vector3, bool> which)
+			{
+				bool any = false;
+				Bounds b = new Bounds();
+				for (int f = 0; f < m.FaceCount; f++)
+				{
+					for (int i = 0; i < m.FaceSize[f]; i++)
+					{
+						Vector3 q = m.Positions[m.Corner(f, i)];
+						if (!which(colours[f], q))
+						{
+							continue;
+						}
+						if (!any) { b = new Bounds(q, Vector3.zero); any = true; }
+						else
+						{
+							b.Encapsulate(q);
+						}
+					}
+				}
+				Assert.IsTrue(any);
+				return b;
+			}
+
+			Bounds cubbies = Find((c, q) => c == ShipGraph.Hull && q.x > 0.9f && q.z > -2.2f && q.z < -0.8f && q.y > floor + 0.7f && q.y < floor + 1.6f);
+			Assert.AreEqual(1.2f, cubbies.size.z, 0.03f, "the cubbyholes' length");
+			Assert.That(cubbies.min.y - floor, Is.InRange(0.8f, 0.9f), "at chest height");
+			Assert.LessOrEqual(cubbies.max.x, ShipGraph.WallAt(cubbies.max.y - floor) + 0.01f, "inside the wall");
+			Assert.GreaterOrEqual(cubbies.max.x, ShipGraph.WallAt(cubbies.center.y - floor) - 0.05f, "against the wall");
+			// The shelves (their colliders: shelf, brackets and netting) over the screens and shoulders, at the wall
+			GameObject parent = new GameObject("Ship colliders");
+			try
+			{
+				GeometryOutput.From(result).Build(parent.transform, null);
+				Physics.SyncTransforms();
+				foreach (string name in new[] { "COL_CatShelf_P", "COL_CatShelf_S" })
+				{
+					Bounds shelf = parent.GetComponentsInChildren<Collider>().Single(c => c.name == name).bounds;
+					Assert.Greater(shelf.min.y - floor, 1.4f, name + " over the screens");
+					Assert.Greater(Mathf.Min(Mathf.Abs(shelf.min.x), Mathf.Abs(shelf.max.x)), 1f, name + " at the wall, clear of the aisle");
+				}
+			}
+			finally { Object.DestroyImmediate(parent); }
+			GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(ShipModelPath);
+			MeshFilter mf = Array.Find(model.GetComponentsInChildren<MeshFilter>(true), x => x.name == "Fire extinguisher");
+			Bounds real = new Bounds(mf.transform.TransformPoint(mf.sharedMesh.vertices[0]), Vector3.zero);
+			foreach (Vector3 v in mf.sharedMesh.vertices)
+			{
+				real.Encapsulate(mf.transform.TransformPoint(v));
+			}
+			// Its own size, its back (+x) and foot where the model's are in the half-size ship
+			Bounds want = new Bounds(new Vector3(real.max.x * k - real.size.x / 2, real.min.y * k + real.size.y / 2, real.center.z * k), real.size);
+			Bounds grown = want;
+			grown.Expand(0.06f);
+			Bounds built = Find((_, q) => grown.Contains(q));
+			for (int axis = 0; axis < 3; axis++)
+			{
+				Assert.AreEqual(want.min[axis], built.min[axis], 0.06f, $"extinguisher min {"xyz"[axis]}");
+				Assert.AreEqual(want.max[axis], built.max[axis], 0.06f, $"extinguisher max {"xyz"[axis]}");
+			}
+		}
+
+		[Test]
+		public void ShipDoorwayLetsTheAstronautThrough()
+		{
+			// The standard door, in metres: a standing astronaut's capsule (0.3 m round, 1.93 m tall) on the threshold
+			// fits through the doorway's colliders, the shut door's disc aside; and the iris's middle (its pivots', where
+			// the game's door stands) is the opening's middle
+			GraphResult result = ShipEvaluate(inMetres: true);
+			Dictionary<string, Vector3> anchors = ShipAnchorsInMetres(result);
+			Vector3 pivots = Enumerable.Range(0, 12).Aggregate(Vector3.zero, (a, i) => a + anchors["IrisPivot_D_" + i]) / 12;
+			float doorCentre = (ShipGraph.FloorZ + ShipDoorRadius) * ShipGraph.ShipScale;
+			Assert.AreEqual(doorCentre, pivots.y, 0.01f, "the iris's middle at the door's");
+			GameObject parent = new GameObject("Ship colliders");
+			try
+			{
+				GeometryOutput.From(result).Build(parent.transform, null);
+				foreach (Collider c in parent.GetComponentsInChildren<Collider>())
+				{
+					c.enabled = c.name != "COL_Door" && !c.isTrigger;
+				}
+				Physics.SyncTransforms();
+				float threshold = ShipGraph.ThreshZ * ShipGraph.ShipScale;
+				for (float z = pivots.z - 0.4f; z <= pivots.z + 0.4f; z += 0.1f)
+				{
+					Vector3 foot = new Vector3(0, threshold + 0.02f + 0.3f, z), head = new Vector3(0, threshold + 1.93f - 0.3f, z);
+					Assert.IsFalse(Physics.CheckCapsule(foot, head, 0.3f, ~0, QueryTriggerInteraction.Ignore), $"the astronaut fits through the doorway at z {z:F2}");
+				}
+			}
+			finally { Object.DestroyImmediate(parent); }
 		}
 
 		[Test]
 		public void ShipPilotHasControlsAtHand()
 		{
-			// The pilot's console is 2 m from the seat: a joystick (right) and throttle (left) on the armrests, whose
-			// tops are 0.15 to 0.3 m over the cushion
-			MeshData m = ShipEvaluate().Geometry.Mesh;
+			// The pilot's chair, a person's size in metres (it was the model's 1.38 m cushion nearly a metre up: Majeric,
+			// "the captain's chair is a bit big"): a joystick (right) and throttle (left) on the armrests, whose tops are
+			// 0.15 to 0.3 m over the cushion; the cushion at a chair's height and width, the whole chair under 0.9 m across
+			// and 1.4 m high (a car seat's), and its back leaning back
+			MeshData m = ShipEvaluate(inMetres: true).Geometry.Mesh;
 			Color[] colours = m.FaceAttrs.Get("color").Colors();
-			float cushionTop = 4.8f;
+			Vector3 At(float x, float y, float z) => ShipGraph.PilotChairAt(new Vector3(x, y, z));
+			float cushionTop = At(0, ShipGraph.PilotCushionTop, 0).y;
+			float floor = ShipGraph.FloorTopMetres;
+			Bounds Graph(Func<Color, Vector3, bool> which)
+			{
+				bool any = false;
+				Bounds b = new Bounds();
+				for (int f = 0; f < m.FaceCount; f++)
+				{
+					for (int i = 0; i < m.FaceSize[f]; i++)
+					{
+						Vector3 q = m.Positions[m.Corner(f, i)];
+						if (!which(colours[f], q))
+						{
+							continue;
+						}
+						if (!any) { b = new Bounds(q, Vector3.zero); any = true; }
+						else
+						{
+							b.Encapsulate(q);
+						}
+					}
+				}
+				Assert.IsTrue(any);
+				return b;
+			}
+			Vector3 middle = At(ShipGraph.PilotSeatX, 0, ShipGraph.PilotCushionZ);
+			Bounds seat = Graph((c, p) => c == ShipGraph.Seat && Mathf.Abs(p.z - middle.z) < 0.95f && Mathf.Abs(p.x - middle.x) < 0.8f && p.y > floor - 0.05f);
+			Assert.Less(seat.size.x, 0.9f, "the pilot seat's width, armrests and all");
+			Assert.Less(seat.max.y - floor, 1.4f, "the pilot seat's height, headrest and all");
+			// (measured from the seat's own middle, inside its armrests)
+			Bounds cushion = Graph((c, p) => c == ShipGraph.Seat && Mathf.Abs(p.z - middle.z) < 0.32f && Mathf.Abs(p.x - middle.x) < 0.3f && Mathf.Abs(p.y - cushionTop) < 0.02f);
+			Assert.AreEqual(0.59f, cushion.size.x, 0.05f, "the cushion's top: 0.62 m wide less its softened edges");
+			Assert.AreEqual(floor + ShipGraph.CushionOverFloor, cushion.max.y, 0.02f, "the cushion's top over the floor");
+			// (behind the cushion, not as far as the stations' chairs)
+			Bounds backTop = Graph((c, p) => c == ShipGraph.Seat && p.z < middle.z - 0.25f && p.z > middle.z - 0.8f && Mathf.Abs(p.x - middle.x) < 0.3f && p.y > cushionTop + 0.7f);
+			Bounds backFoot = Graph((c, p) => c == ShipGraph.Seat && p.z < middle.z - 0.25f && p.z > middle.z - 0.8f && Mathf.Abs(p.x - middle.x) < 0.3f && p.y < cushionTop + 0.05f && p.y > cushionTop - 0.05f);
+			Assert.Less(backTop.min.z, backFoot.min.z, "the back leans back");
 			foreach (float side in new[] { -1f, 1f })
 			{
-				float x = ShipGraph.PilotSeatX + side * 0.76f;
+				float x = At(ShipGraph.PilotSeatX + side * ShipGraph.PilotArmOffset, 0, 0).x;
+				float zMin = At(0, 0, 6f).z, zMax = At(0, 0, 6.95f).z, yMax = At(0, 5.5f, 0).y;
 				float armTop = float.MinValue;
 				float control = float.MinValue;
 				for (int f = 0; f < m.FaceCount; f++)
 				{
 					Vector3 c = m.FaceCentre(f);
-					if (Mathf.Abs(c.x - x) > 0.08f || c.z < 6f || c.z > 6.95f || c.y > 5.5f)
+					if (Mathf.Abs(c.x - x) > 0.08f || c.z < zMin || c.z > zMax || c.y > yMax)
 					{
 						continue;
 					}
-					if (colours[f] == ShipGraph.Black && c.y > 5.05f)
+					if (colours[f] == ShipGraph.Black && c.y > cushionTop + 0.25f)
 					{
 						control = Mathf.Max(control, c.y);
 					}
@@ -1502,10 +1595,11 @@ namespace Heliopause.GeometryNodes.Editor
 		{
 			GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(ShipModelPath);
 			MeshData m = ShipEvaluate().Geometry.Mesh;
-			// Each control on the pilot's console, the extinguisher as a whole and the floor's seams: graph geometry
-			// filling the model's box for each (within 6 cm: dials, balls and the hose are approximated)
+			// Each control on the pilot's console and the floor's seams: graph geometry filling the model's box for each
+			// (within 6 cm: dials and balls are approximated). The extinguisher is a person's size:
+			// ShipCubbyholesAndShelvesFitTheHalfSizeCabin
 			List<string> parts = new List<string> { "Cube.002", "Cube.003", "Cube.004", "Cube.005", "Cube.006", "Cube.007", "Cube.008", "Cube.009", "Cube.010", "Cube.011",
-				"Cylinder.002", "Cylinder.003", "Cylinder.004", "Cylinder.005", "Cylinder.006", "Icosphere", "Sphere.002", "Sphere.003", "Fire extinguisher" };
+				"Cylinder.002", "Cylinder.003", "Cylinder.004", "Cylinder.005", "Cylinder.006", "Icosphere", "Sphere.002", "Sphere.003" };
 			List<(string, Bounds)> boxes = new List<(string, Bounds)>();
 			foreach (string part in parts)
 			{
@@ -1607,17 +1701,18 @@ namespace Heliopause.GeometryNodes.Editor
 		}
 
 		[Test]
-		public void ShipDoorOpeningIsClearFor2_6Metres()
+		public void ShipDoorOpeningIsClearFor2_2Metres()
 		{
-			// Nothing of the transom inside the 1.3 m aperture, and the opening's wall right on it
+			// Nothing of the transom inside the standard door's 1.1 m radius, and the opening's wall right on it (in the
+			// model's numbers: ShipDoorRadius)
 			MeshData m = ShipEvaluate().Geometry.Mesh;
 			List<float> radii = ShipTransomRadii(m, ShipDoorZ, ShipDoorY);
 			Assert.Greater(radii.Count, 20, "faces in the transom band");
 			int wall = 0;
 			foreach (float r in radii)
 			{
-				Assert.Greater(r, ShipGraph.Aperture - 0.05f, "a transom face intrudes into the door opening");
-				if (r < ShipGraph.Aperture + 0.05f)
+				Assert.Greater(r, ShipDoorRadius - 0.05f, "a transom face intrudes into the door opening");
+				if (r < ShipDoorRadius + 0.05f)
 				{
 					wall++;
 				}
@@ -1629,13 +1724,14 @@ namespace Heliopause.GeometryNodes.Editor
 		[Test]
 		public void ShipDoorRadiusInputResizesTheOpening()
 		{
-			MeshData m = ShipEvaluate(new Dictionary<string, object> { ["Door Radius"] = 1.0f }).Geometry.Mesh;
-			List<float> radii = ShipTransomRadii(m, ShipDoorZ, ShipGraph.FloorZ + 1.0f);
+			// 0.9 m, 1.8 in the model's numbers
+			MeshData m = ShipEvaluate(new Dictionary<string, object> { ["Door Radius"] = 0.9f }).Geometry.Mesh;
+			List<float> radii = ShipTransomRadii(m, ShipDoorZ, ShipGraph.FloorZ + 1.8f);
 			int wall = 0;
 			foreach (float r in radii)
 			{
-				Assert.Greater(r, 0.95f, "a transom face intrudes into the smaller opening");
-				if (r < 1.05f)
+				Assert.Greater(r, 1.75f, "a transom face intrudes into the smaller opening");
+				if (r < 1.85f)
 				{
 					wall++;
 				}
@@ -1658,7 +1754,7 @@ namespace Heliopause.GeometryNodes.Editor
 				int n = 0;
 				foreach (float r in ShipTransomRadii(longer.Mesh, z, ShipDoorY))
 				{
-					if (Mathf.Abs(r - ShipGraph.Aperture) < 0.05f)
+					if (Mathf.Abs(r - ShipDoorRadius) < 0.05f)
 					{
 						n++;
 					}
@@ -1682,14 +1778,15 @@ namespace Heliopause.GeometryNodes.Editor
 		[Test]
 		public void ShipSeatsSitWhereTheModelsAre()
 		{
-			// Each station's seat pan top lies under the model's Seat_*_Point (the seated eye, 1.17 m over the floor)
-			MeshData m = ShipEvaluate().Geometry.Mesh;
+			// Each station's chair (the pilot's without its controls) has its cushion's top under its Seat_*_Point (the
+			// seated eye, 1.17 m over the floor), in metres
+			GraphResult result = ShipEvaluate(inMetres: true);
+			MeshData m = result.Geometry.Mesh;
+			Dictionary<string, Vector3> anchors = ShipAnchorsInMetres(result);
 			foreach (string name in new[] { "Telescope", "Comms", "Engineering" })
 			{
-				Vector3 eye = ShipModelPoint("Seat_" + name + "_Point");
-				// The pan's top from the ship graph's own number: the chairs were lowered 0.16 m to fit the sitting clip
-				// (2026-10-03), and a fixed 0.5 m here left the test looking above them
-				Vector3 want = new Vector3(eye.x, ShipGraph.FloorZ + ShipGraph.StationSeatTop, eye.z);
+				Vector3 eye = anchors["Seat_" + name + "_Point"];
+				Vector3 want = new Vector3(eye.x, ShipGraph.FloorTopMetres + ShipGraph.CushionOverFloor, eye.z);
 				float best = float.MaxValue;
 				for (int f = 0; f < m.FaceCount; f++)
 				{

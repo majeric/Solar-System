@@ -28,22 +28,25 @@ public struct CrewPose : IBroadcast
 /// suit's humanoid avatar), painted in their lobby colour. Poses are relative to the ship, so this
 /// holds before the ship or the solar system are shared. Lives on the Lobby's object while a game is running.
 public class CrewSync : MonoBehaviour
-{
-	private static readonly int GroundedId = Shader.PropertyToID("Grounded");
-	private static readonly int SeatId = Shader.PropertyToID("Seat");
-	private static readonly int SpeedId = Shader.PropertyToID("Speed");
+{
+	// Animator parameters: hashed with Animator.StringToHash (a Shader.PropertyToID id, which the code cleanup
+	// (6c9c16b) put here, is another number: the animators silently ignored it)
+	private static readonly int GroundedId = Animator.StringToHash("Grounded");
+	private static readonly int SeatId = Animator.StringToHash("Seat");
+	private static readonly int SpeedId = Animator.StringToHash("Speed");
 
 	private const float SendInterval = 1f / 15, Delay = 0.12f, ForgetAfter = 3f;
 	// Beyond this from the ship's centre, a standing crewmate is sent in the body's frame, not the ship's
 	private const float OffShip = 20;
 	// Seated crewmates are placed by the chair, not the seat's camera (the pilot's is 2 m ahead of the seat): the hips
-	// bone just above the cushion and a little towards the back. The chairs, from ShipGraph (graph space): a station's
-	// pan top is FloorZ + StationSeatTop under its seat point, the back 0.32 m behind; the pilot's cushion top 4.8 m up at z 6.43.
+	// bone just above the cushion and a little towards the back. The chairs, from ShipGraph (graph space, metres since
+	// the ship was halved, 2026-10-06): every chair's cushion top is CushionOverFloor over the floor, a station's under
+	// its seat point; the pilot's is the pilot's chair's (ShipGraph.PilotChairAt).
 	// The hips bone, measured on the clips: (0.02, -0.60, -0.55) from the root sitting, (0.02, -0.58, -0.51) driving.
 	// (Placing by the camera sat them behind the chair's back, then sunk into it: Majeric's screenshots)
 	private const float HipsOverCushion = 0.1f, StationHipsBack = 0.12f;
 	private static readonly Vector3 StationHips = new(0.02f, -0.60f, -0.55f), DrivingHips = new(0.02f, -0.58f, -0.51f);
-	private static readonly Vector3 PilotHipsGraph = new(Heliopause.GeometryNodes.ShipGraph.PilotSeatX, 4.8f + HipsOverCushion, 6.3f);
+	private static readonly Vector3 PilotHipsGraph = Heliopause.GeometryNodes.ShipGraph.PilotChairAt(new Vector3(Heliopause.GeometryNodes.ShipGraph.PilotSeatX, Heliopause.GeometryNodes.ShipGraph.PilotCushionTop + HipsOverCushion, Heliopause.GeometryNodes.ShipGraph.PilotCushionZ - 0.13f));
 
 	private Lobby _lobby;
 	private NetworkManager _network;
@@ -222,7 +225,7 @@ public class CrewSync : MonoBehaviour
 			return false;
 		}
 		_nextLook = Time.time + 1;
-		_ship = FindFirstObjectByType<Ship>();
+		_ship = Ship.Main;
 		_player = FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include);
 		if (!_ship || !_player)
 		{
@@ -405,7 +408,7 @@ public class CrewSync : MonoBehaviour
 			return graph.TransformPoint(PilotHipsGraph);
 		}
 		Vector3 local = graph.InverseTransformPoint(seatPoint.position);
-		local.y = Heliopause.GeometryNodes.ShipGraph.FloorZ + Heliopause.GeometryNodes.ShipGraph.StationSeatTop + HipsOverCushion;
+		local.y = Heliopause.GeometryNodes.ShipGraph.FloorTopMetres + Heliopause.GeometryNodes.ShipGraph.CushionOverFloor + HipsOverCushion;
 		return graph.TransformPoint(local) - facing * Vector3.forward * StationHipsBack;
 	}
 

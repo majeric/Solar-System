@@ -109,11 +109,11 @@ public class SpinHabitat : MonoBehaviour, IRotatingFrame
 	private void Start()
 	{
 		List<Rigidbody> list = new List<Rigidbody>();
-		Ship ship = FindAnyObjectByType<Ship>();
 		PlayerController player = FindAnyObjectByType<PlayerController>(FindObjectsInactive.Include);
-		if (ship)
+		// Every ship, the crew's and any other craft (the shuttle)
+		foreach (Ship craft in FindObjectsByType<Ship>(FindObjectsSortMode.InstanceID))
 		{
-			list.Add(ship.GetComponent<Rigidbody>());
+			list.Add(craft.GetComponent<Rigidbody>());
 		}
 
 		if (player)

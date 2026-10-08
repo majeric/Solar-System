@@ -64,7 +64,7 @@ public class TimeWarp : MonoBehaviour
 
 	private static void AddToShip()
 	{
-		Ship ship = FindFirstObjectByType<Ship>();
+		Ship ship = Ship.Main;
 		if (ship && !ship.GetComponent<TimeWarp>())
 		{
 			ship.gameObject.AddComponent<TimeWarp>();

@@ -94,7 +94,7 @@ public partial class Frontend : MonoBehaviour
 
 	private static bool IsGameScene()
 	{
-		return FindFirstObjectByType<NBodySimulation>() && FindFirstObjectByType<Ship>() &&
+		return FindFirstObjectByType<NBodySimulation>() && Ship.Main &&
 		       FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include) &&
 		       !FindFirstObjectByType<PlanetWorkshop>() && !FindFirstObjectByType<BuildingWorkshop>();
 	}
@@ -744,7 +744,7 @@ public partial class Frontend : MonoBehaviour
 
 	private void FindWorld()
 	{
-		_ship = FindFirstObjectByType<Ship>();
+		_ship = Ship.Main;
 		_player = FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include);
 		_inputs.Clear();
 		if (_ship && _ship.inputSettings)

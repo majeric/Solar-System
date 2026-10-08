@@ -85,12 +85,7 @@ public class Hud : MonoBehaviour
 	private void Start()
 	{
 		_player = FindAnyObjectByType<PlayerController>(FindObjectsInactive.Include);
-		_ship = FindAnyObjectByType<Ship>();
-		if (_ship)
-		{
-			_orbitTeleport = _ship.GetComponent<OrbitTeleport>();
-			_ladder = _ship.GetComponentInChildren<Ladder>(true);
-		}
+		Follow();
 		foreach (CelestialBody body in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
 		{
 			if (body.bodyType == CelestialBody.BodyType.Sun)
@@ -107,8 +102,22 @@ public class Hud : MonoBehaviour
 		}
 	}
 
+	/// The ship the HUD reads: the craft the astronaut flies or sits in (the shuttle, flying it), else the crew's ship
+	private void Follow()
+	{
+		Ship flown = Ship.Flown;
+		if (flown == _ship)
+		{
+			return;
+		}
+		_ship = flown;
+		_orbitTeleport = _ship ? _ship.GetComponent<OrbitTeleport>() : null;
+		_ladder = _ship ? _ship.GetComponentInChildren<Ladder>(true) : null;
+	}
+
 	private void Update()
 	{
+		Follow();
 		if (Input.GetKeyDown(toggleKey))
 		{
 			_visible = !_visible;
@@ -353,7 +362,7 @@ public class Hud : MonoBehaviour
 		Vector2 size = _canvas.Size;
 		Vector3 position = _ship.Rigidbody.position;
 		List<(string, bool)> rows = new List<(string, bool)>();
-		ShipCabin cabin = ShipCabin.Instance;
+		ShipCabin cabin = ShipCabin.Of(_ship);
 		if (cabin)
 		{
 			Surroundings.Conditions inside = cabin.Conditions;
@@ -854,7 +863,7 @@ public class Hud : MonoBehaviour
 		List<(string, bool)> flight = new List<(string, bool)>
 		{
 			($"Speed  {FormatSpeed(relative.magnitude)}", false),
-			($"Thrust  {(_ship.ThrusterInput == Vector3.zero ? "idle" : "firing")}", false),
+			($"Thrust  {(_ship.Afterburning ? "afterburner" : _ship.ThrusterInput == Vector3.zero ? "idle" : "firing")}", _ship.Afterburning),
 			($"Gravity  {gravity:F2} m/s²", false)
 		};
 		if (placeReference != null)
@@ -867,7 +876,7 @@ public class Hud : MonoBehaviour
 		}
 
 		// The cabin's air, what's outside the hull, and how hot or cold the hull's skin is
-		ShipCabin cabin = ShipCabin.Instance;
+		ShipCabin cabin = ShipCabin.Of(_ship);
 		if (cabin)
 		{
 			Surroundings.Conditions inside = cabin.Conditions;
@@ -879,6 +888,21 @@ public class Hud : MonoBehaviour
 		if (outside.medium == Medium.Air || outside.medium == Medium.Envelope)
 		{
 			flight.Add(($"  {Surroundings.FormatGases(outside.gases)}", false));
+			// How thick the air is, and how high in it (Majeric, 2026-10-06: the shuttle flies on its wings, low down
+			// where the air is: Humble Abode's halves about every 250 m)
+			flight.Add(($"  Density  {AirDensity(outside):F2} kg/m³", false));
+			CelestialBody below = Ship.NearestSurface(position, out _);
+			// In a spinning habitat down is out from its axis: the height is over its floor
+			if (SpinHabitat.Containing(position, out _, out float floorHeight))
+			{
+				flight.Add(($"Altitude  {FormatDistance(floorHeight)} over the floor", false));
+			}
+			else if (below)
+			{
+				float overSea = (position - below.Position).magnitude - below.radius;
+				float overGround = HeightOverGround(position, below);
+				flight.Add(($"Altitude  {FormatDistance(overSea)}{(float.IsNaN(overGround) ? "" : $"  ({FormatDistance(overGround)} over the ground)")}", false));
+			}
 		}
 
 		flight.Add(($"Hull  {SurfaceTemperature(outside)}", SurfaceTooHarsh(outside.surfaceTemperature)));
@@ -1301,6 +1325,36 @@ public class Hud : MonoBehaviour
 	{
 		return p.x > 0 && p.y > 0 && p.x < size.x && p.y < size.y;
 	}
+
+	/// The air's density (kg/m³) from its pressure and temperature, for air's molar mass (0.029 kg/mol)
+	private static float AirDensity(Surroundings.Conditions air)
+	{
+		float kelvin = float.IsNaN(air.temperature) || air.temperature <= 0 ? 288 : air.temperature;
+		return air.pressure * 101325f * 0.029f / (8.314f * kelvin);
+	}
+
+	/// How far the ground is under a point, towards the body's centre (NaN beyond 3 km): the first hit that isn't the
+	/// flown craft itself
+	private float HeightOverGround(Vector3 position, CelestialBody body)
+	{
+		Vector3 down = (body.Position - position).normalized;
+		int hits = Physics.RaycastNonAlloc(position, down, GroundHits, 3000, ~0, QueryTriggerInteraction.Ignore);
+		float nearest = float.NaN;
+		for (int i = 0; i < hits; i++)
+		{
+			if (_ship && GroundHits[i].rigidbody == _ship.Rigidbody)
+			{
+				continue;
+			}
+			if (float.IsNaN(nearest) || GroundHits[i].distance < nearest)
+			{
+				nearest = GroundHits[i].distance;
+			}
+		}
+		return nearest;
+	}
+
+	private static readonly RaycastHit[] GroundHits = new RaycastHit[16];
 
 	public static string FormatDistance(float metres)
 	{

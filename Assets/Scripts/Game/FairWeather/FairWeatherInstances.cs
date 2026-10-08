@@ -440,7 +440,7 @@ namespace FairWeather
 			}
 			if (!_ship)
 			{
-				_ship = FindAnyObjectByType<Ship>()?.transform;
+				_ship = Ship.Main?.transform;
 			}
 			HashSet<int> wanted = new HashSet<int>();
 			foreach (Transform t in new[] { _player, _ship })

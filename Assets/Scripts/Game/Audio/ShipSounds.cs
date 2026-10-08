@@ -45,10 +45,13 @@ public class ShipSounds : MonoBehaviour
 
 	private static void AddToShip()
 	{
-		var ship = FindFirstObjectByType<Ship>();
-		if (ship && !ship.GetComponent<ShipSounds>())
+		// On every ship: the crew's and any other craft (the shuttle), each for its own pilot
+		foreach (Ship ship in FindObjectsByType<Ship>(FindObjectsSortMode.InstanceID))
 		{
-			ship.gameObject.AddComponent<ShipSounds>();
+			if (!ship.GetComponent<ShipSounds>())
+			{
+				ship.gameObject.AddComponent<ShipSounds>();
+			}
 		}
 	}
 

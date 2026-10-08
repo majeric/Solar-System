@@ -22,7 +22,7 @@ public class DoorButton : Interactable
 		}
 		if (!_ship)
 		{
-			_ship = FindFirstObjectByType<Ship>();
+			_ship = Ship.Main;
 		}
 		if (!_ladder && _ship)
 		{
@@ -40,7 +40,7 @@ public class DoorButton : Interactable
 	{
 		if (!_ship)
 		{
-			_ship = FindFirstObjectByType<Ship>();
+			_ship = Ship.Main;
 		}
 		if (!_ladder && _ship)
 		{
@@ -55,7 +55,7 @@ public class DoorButton : Interactable
 	{
 		if (!_ship)
 		{
-			_ship = FindFirstObjectByType<Ship>();
+			_ship = Ship.Main;
 		}
 		_ship.ToggleHatch();
 		base.Interact();

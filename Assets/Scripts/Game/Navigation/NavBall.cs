@@ -55,10 +55,13 @@ public class NavBall : MonoBehaviour
 
 	private static void AddToShip()
 	{
-		Ship ship = FindFirstObjectByType<Ship>();
-		if (ship && !ship.GetComponent<NavBall>())
+		// On every ship: the crew's and any other craft (the shuttle), each for its own pilot
+		foreach (Ship ship in FindObjectsByType<Ship>(FindObjectsSortMode.InstanceID))
 		{
-			ship.gameObject.AddComponent<NavBall>();
+			if (!ship.GetComponent<NavBall>())
+			{
+				ship.gameObject.AddComponent<NavBall>();
+			}
 		}
 	}
 

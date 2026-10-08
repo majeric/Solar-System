@@ -126,13 +126,13 @@ public static class Surroundings
 		}
 	}
 
-	/// What's around a point, taking the ship's cabin into account: inside it, the cabin's own air (or whatever came
+	/// What's around a point, taking the ships' cabins into account: inside it, the cabin's own air (or whatever came
 	/// in through the open hatch). Points are physics positions (a rigidbody's position), like the rest of the game's
 	/// queries.
 	public static Conditions At(Vector3 point)
 	{
-		ShipCabin cabin = ShipCabin.Instance;
-		if (cabin && cabin.Contains(point))
+		ShipCabin cabin = ShipCabin.Containing(point);
+		if (cabin)
 		{
 			return cabin.Conditions;
 		}

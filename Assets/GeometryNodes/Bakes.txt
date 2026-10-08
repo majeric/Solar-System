@@ -1,2 +1,3 @@
 Assets/GeometryNodes/Landscape/Landscape.unity
+Assets/Prefabs/Shuttle.prefab
 Assets/Prefabs/Space Ship (Geometry).prefab

@@ -168,6 +168,15 @@ public static class ShipStationsBuilder
 		ladder.top = Find(model, "LadderTop");
 		ladder.footZone = Find(model, "Zone_DoorLadder");
 		ladderObject.transform.SetPositionAndRotation(ladder.top.position, root.rotation);
+		if (graph)
+		{
+			// The graph's ladder is drawn at the ship's scale: its sections, overlap and the foot's step with it (its width
+			// is a person's, ShipGraph.LadderPart)
+			float k = Heliopause.GeometryNodes.ShipGraph.ShipScale;
+			ladder.sectionLength = Heliopause.GeometryNodes.ShipGraph.LadderSection * k;
+			ladder.overlap = 0.25f * k;
+			ladder.footClearance = 0.4f * k;
+		}
 		ladder.railMaterial = AssetDatabase.LoadAssetAtPath<Material>(MaterialFolder + "/Hull Support.mat");
 		ladder.rungMaterial = AssetDatabase.LoadAssetAtPath<Material>(MaterialFolder + "/Dark.mat");
 		log.AppendLine("ladder: hung at " + root.InverseTransformPoint(ladder.top.position).ToString("F2") + ", up to " + ladder.MaxLength.ToString("F1") + " m");
@@ -209,7 +218,10 @@ public static class ShipStationsBuilder
 		}
 
 		// The door's controls: inside beside the door, on the porch, under the tail, and at the ladder's foot. The
-		// zones are kept apart by more than the astronaut's width: a press heard in two zones toggles the door twice
+		// zones are kept apart by more than the astronaut's width: a press heard in two zones toggles the door twice.
+		// Their sizes are in metres (the graph ship's empties are drawn at its scale), the half-size ship's 0.7 of the
+		// full-size ship's, so they stay apart
+		float zoneSize = graph ? 0.7f : 1f;
 		foreach ((string name, Vector3 size) in new[] { ("Zone_DoorInside", new Vector3(2, 1.5f, 2.2f)), ("Zone_DoorPorch", new Vector3(2.4f, 1, 2.2f)), ("Zone_DoorOutside", new Vector3(3, 3, 2.6f)), ("Zone_DoorLadder", new Vector3(2.5f, 2.5f, 2.5f)) })
 		{
 			Transform zone = Find(model, name);
@@ -219,7 +231,7 @@ public static class ShipStationsBuilder
 				box = zone.gameObject.AddComponent<BoxCollider>();
 			}
 			box.isTrigger = true;
-			box.size = size;
+			box.size = size * zoneSize * InShip(root, zone);
 			if (!zone.GetComponent<DoorButton>())
 			{
 				zone.gameObject.AddComponent<DoorButton>().interactMessage = "#set from script#";
@@ -237,6 +249,8 @@ public static class ShipStationsBuilder
 			panelObject.layer = layer;
 			panelObject.transform.SetParent(point, false);
 			panelObject.transform.SetPositionAndRotation(point.position, root.rotation * Quaternion.LookRotation(facing, Vector3.up));
+			// A person's size, whatever the ship's empties are drawn at
+			panelObject.transform.localScale = Vector3.one * InShip(root, point);
 			DoorPanel panel = panelObject.AddComponent<DoorPanel>();
 			panel.plateMaterial = plate;
 			panel.buttonMaterial = button;
@@ -276,6 +290,10 @@ public static class ShipStationsBuilder
 			log.AppendLine("created " + path);
 		}
 	}
+
+	/// What undoes a transform's scale within the ship (the graph ship's empties are drawn at its scale): sizes given in
+	/// the ship's metres, times this, are those metres under it
+	private static float InShip(Transform root, Transform under) => root.lossyScale.x / Mathf.Max(0.0001f, under.lossyScale.x);
 
 	private static Transform Find(Transform root, string name)
 	{

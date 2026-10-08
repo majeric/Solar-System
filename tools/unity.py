@@ -5,6 +5,8 @@
     python tools/unity.py compile                  # refresh and compile; refuses while playing; prints errors
     python tools/unity.py play                     # refresh, compile, enter play mode and wait until the world is ready
     python tools/unity.py stop                     # leave play mode
+    python tools/unity.py open-scene Assets/Scenes/LargeSolarSystem.unity   # open a scene (refuses unsaved changes; waits for it)
+    python tools/unity.py open-scene Assets/Scenes/Foo.unity --discard      # ...dropping the open scene's changes (a test run's own)
     python tools/unity.py site humble-abode-town   # TestSites.Place: ship and astronaut to a standard site
     python tools/unity.py sun                      # the sun's height where the ship is (-1 midnight .. 1 noon)
     python tools/unity.py wait-sun 0.35 0.85       # wait until the sun's height at the ship is in that range
@@ -349,7 +351,7 @@ def main():
         ev("UnityEditor.EditorApplication.isPlaying = true; return \"play\";", quiet=True)
         time.sleep(25)
         for _ in range(40):
-            r = ev("return (Time.time > 3) + \" \" + (SpaceElevator.Instance && SpaceElevator.Instance.Built) + \" \" + (HumbleAbode.PilotTown.Instance && HumbleAbode.PilotTown.Instance.Built);".replace("Time.time", "UnityEngine.Time.time"), quiet=True)
+            r = ev("return (Time.time > 3) + \" \" + (SpaceElevator.Instance && SpaceElevator.Instance.Built) + \" \" + (!HumbleAbode.PilotTown.Enabled || HumbleAbode.PilotTown.Instance && HumbleAbode.PilotTown.Instance.Built);".replace("Time.time", "UnityEngine.Time.time"), quiet=True)
             if r == "True True True":
                 print("playing, world ready")
                 return 0
@@ -365,6 +367,31 @@ def main():
                 print("stopped")
                 return 0
         print("still playing")
+        return 1
+
+    if cmd == "open-scene":
+        # The unsaved check in one eval, the opening in a queued job: a big scene takes longer to open than an eval's
+        # 5 s, and a timed-out eval once read as "unsaved changes" and stopped the tests (2026-10-05)
+        target = rest[0]
+        discard = "--discard" in rest
+        here = ev("return UnityEngine.SceneManagement.SceneManager.GetActiveScene().path;", quiet=True)
+        if here == target:
+            print("open: " + target)
+            return 0
+        check = "" if discard else "if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().isDirty) return \"unsaved\"; "
+        r = ev(check +
+               "UnityEditor.EditorApplication.CallbackFunction f = null; f = () => { UnityEditor.EditorApplication.update -= f; "
+               f"UnityEditor.SceneManagement.EditorSceneManager.OpenScene(\"{target}\"); }}; "
+               "UnityEditor.EditorApplication.update += f; UnityEditor.EditorApplication.QueuePlayerLoopUpdate(); return \"queued\";", quiet=True)
+        if r == "unsaved":
+            print(f"the open scene ({here}) has unsaved changes: not switching to {target}")
+            return 1
+        for _ in range(60):
+            time.sleep(2)
+            if ev("return UnityEngine.SceneManagement.SceneManager.GetActiveScene().path;", quiet=True) == target:
+                print("opened " + target)
+                return 0
+        print(f"{target} didn't open in 2 minutes (the editor answered {r})")
         return 1
 
     if cmd == "site":
@@ -410,7 +437,7 @@ def main():
         return 0
 
     sun_at_ship = """
-var ship = UnityEngine.Object.FindFirstObjectByType<Ship>(); var p = ship.transform.position;
+var ship = Ship.Main; var p = ship.transform.position;
 CelestialBody near = null; float best = float.MaxValue;
 foreach (var b in UnityEngine.Object.FindObjectsByType<CelestialBody>(UnityEngine.FindObjectsSortMode.None))
 { if (b.bodyType == CelestialBody.BodyType.Sun) continue; var d = (b.Position - p).magnitude - b.radius; if (d < best) { best = d; near = b; } }
@@ -443,7 +470,7 @@ return UnityEngine.Vector3.Dot(up, (sun.Position - p).normalized).ToString("F2")
         right, up, forward = (float(x) for x in (rest[1:4] if len(rest) >= 4 else ("16", "5", "-18")))
         fov = rest[4] if len(rest) >= 5 else "60"
         r = ev(f"""
-var ship = UnityEngine.Object.FindFirstObjectByType<Ship>(); var t = ship.transform; var p = t.position;
+var ship = Ship.Main; var t = ship.transform; var p = t.position;
 var eye = p + t.right * {right}f + t.up * {up}f + t.forward * {forward}f;
 return SceneCapture.CaptureFrom(eye, UnityEngine.Quaternion.LookRotation((p - eye).normalized, t.up), "{path}", {fov});""")
         print(r)

@@ -18,7 +18,7 @@ public class GameSetUp : MonoBehaviour
 		// Planets generate their meshes and colliders in their own Start, so wait a frame before looking for ground
 		yield return null;
 
-		Ship ship = FindFirstObjectByType<Ship>();
+		Ship ship = Ship.Main;
 		PlayerController player = FindFirstObjectByType<PlayerController>();
 
 		if (startCondition == StartCondition.InShip)
@@ -49,6 +49,20 @@ public class GameSetUp : MonoBehaviour
 			{
 				StartInHabitat(habitat, player, ship);
 			}
+			else if (startBody && SpaceElevator.Instance && SpaceElevator.Instance.Body == startBody)
+			{
+				// The planet with the space elevator: at its base's clearing, past the ramp (Majeric, 2026-10-07: "a clear
+				// and obvious spot"), the ship parked there with its door open and the astronaut beside it, once the
+				// elevator stands (its clearing is found among its own colliders)
+				for (float wait = 0; wait < 20 && !TestSites.Place("elevator-base"); wait += 0.5f)
+				{
+					yield return new WaitForSeconds(0.5f);
+				}
+				if (!ship.HatchOpen)
+				{
+					ship.ToggleHatch();
+				}
+			}
 			else if (startBody)
 			{
 				Vector3 centre = startBody.transform.position;
@@ -60,10 +74,11 @@ public class GameSetUp : MonoBehaviour
 				player.transform.rotation = Quaternion.FromToRotation(player.transform.up, up) * player.transform.rotation;
 				player.SetVelocity(startBody.VelocityAt(player.Rigidbody.position));
 
-				Vector3 side = Vector3.Cross(up, Vector3.forward).normalized;
-				Vector3 shipGround = centre + (ground + side * 25 - centre).normalized * (ground - centre).magnitude;
-				Place(ship.transform, ship.Rigidbody, shipGround + up * 6);
-				ship.transform.rotation = Quaternion.FromToRotation(ship.transform.up, up) * ship.transform.rotation;
+				// The ship on ground of its own beside the astronaut: placed at the astronaut's height it hung over a hollow,
+				// or dropped into the sea off a coast (2026-10-06)
+				Vector3 shipGround = GroundBeside(startBody, ground, up, 25, out Vector3 shipUp);
+				Place(ship.transform, ship.Rigidbody, shipGround + shipUp * 6);
+				ship.transform.rotation = Quaternion.FromToRotation(ship.transform.up, shipUp) * ship.transform.rotation;
 				ship.Rigidbody.rotation = ship.transform.rotation;
 				ship.SetVelocity(startBody.VelocityAt(ship.Rigidbody.position));
 				ship.ToggleHatch();
@@ -153,6 +168,34 @@ public class GameSetUp : MonoBehaviour
 
 	// A point on dry land on the sunlit side of a body: rays are cast down onto the terrain from above, sweeping out
 	// from just off the subsolar point, and the first hit above sea level wins. Outputs local "up".
+	/// Dry, fairly level ground about distance from a spot on a body (tried round it in a ring, then further out),
+	/// with its up; with none found, the spot's own height that far off, as before
+	private static Vector3 GroundBeside(CelestialBody body, Vector3 spot, Vector3 spotUp, float distance, out Vector3 up)
+	{
+		Vector3 centre = body.transform.position;
+		CelestialBodyGenerator generator = body.GetComponentInChildren<CelestialBodyGenerator>();
+		float seaLevel = generator ? generator.GetOceanRadius() : 0;
+		float rayStart = body.radius * 2;
+		Vector3 sideA = Vector3.Cross(spotUp, Vector3.forward).sqrMagnitude > 1e-4f ? Vector3.Cross(spotUp, Vector3.forward).normalized : Vector3.Cross(spotUp, Vector3.right).normalized;
+		Vector3 sideB = Vector3.Cross(spotUp, sideA);
+		foreach (float reach in new[] { distance, distance * 1.6f, distance * 2.4f })
+		{
+			for (int i = 0; i < 12; i++)
+			{
+				float around = i / 12f * Mathf.PI * 2;
+				Vector3 at = spot + (sideA * Mathf.Cos(around) + sideB * Mathf.Sin(around)) * reach;
+				Vector3 dir = (at - centre).normalized;
+				if (Physics.Raycast(centre + dir * rayStart, -dir, out RaycastHit hit, rayStart, ~0, QueryTriggerInteraction.Ignore) && (hit.point - centre).magnitude > seaLevel + 2 && Vector3.Angle(hit.normal, dir) < 15)
+				{
+					up = dir;
+					return hit.point;
+				}
+			}
+		}
+		up = spotUp;
+		return centre + (spot + sideA * distance - centre).normalized * (spot - centre).magnitude;
+	}
+
 	private static Vector3 FindLandingSpot(CelestialBody startBody, out Vector3 up)
 	{
 		Vector3 centre = startBody.transform.position;
@@ -179,7 +222,7 @@ public class GameSetUp : MonoBehaviour
 			{
 				float around = i / 12f * Mathf.PI * 2;
 				Vector3 dir = (toSun * Mathf.Cos(tilt) + (tangentA * Mathf.Cos(around) + tangentB * Mathf.Sin(around)) * Mathf.Sin(tilt)).normalized;
-				if (Physics.Raycast(centre + dir * rayStart, -dir, out RaycastHit hit, rayStart) && (hit.point - centre).magnitude > seaLevel + 2)
+				if (Physics.Raycast(centre + dir * rayStart, -dir, out RaycastHit hit, rayStart, ~0, QueryTriggerInteraction.Ignore) && (hit.point - centre).magnitude > seaLevel + 2)
 				{
 					up = dir;
 					return hit.point;

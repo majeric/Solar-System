@@ -53,7 +53,8 @@ public static class GeometryShipBuilder
 
 			GameObject model = new GameObject(ModelName) { layer = root.layer };
 			model.transform.SetParent(root.transform, false);
-			model.transform.localPosition = new Vector3(0, -3, 0);
+			model.transform.localPosition = new Vector3(0, -3 * ShipGraph.ShipScale, 0);
+			FitToScale(root.transform, log);
 			GeometryGraphRenderer renderer = model.AddComponent<GeometryGraphRenderer>();
 			renderer.graph = graph;
 			renderer.materials = new System.Collections.Generic.List<Material>
@@ -63,6 +64,8 @@ public static class GeometryShipBuilder
 			renderer.SyncParameters();
 			GeometryBaking.BakeInContents(renderer, PrefabPath, root.transform);
 			log.AppendLine($"baked: {renderer.savedPieces.Count} moving pieces, {renderer.savedBake.GetComponentsInChildren<Collider>(true).Length} colliders");
+			// Two floodlights under the front of the hull, lighting the ground ahead and below (Majeric, 2026-10-07)
+			log.AppendLine(ShipFloodlights.Add(root.transform, model.transform, new[] { (-0.7f, 3.2f), (0.7f, 3.2f) }, 35, 45, 80));
 			PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
 			log.AppendLine("saved " + PrefabPath);
 		}
@@ -74,12 +77,63 @@ public static class GeometryShipBuilder
 		return log.ToString();
 	}
 
+	/// The prefab's own parts at the ship's scale (ShipGraph.ShipScale, 2026-10-06), from the four-station prefab's
+	/// places so a rebuild doesn't shrink them again: the hull's colliders and the flight controls' zone scaled about the
+	/// ship's origin, the lights and view points moved in (the cabin light's reach with them), and the pilot's seat
+	/// point on the pilot's chair, which keeps a person's size: at the seated eye, 1.17 m over the floor
+	private static void FitToScale(Transform root, StringBuilder log)
+	{
+		float k = ShipGraph.ShipScale;
+		GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(SourcePath);
+		foreach (string name in new[] { "Collider", "Interactables", "Light", "Spot Light", "View Point", "Landing View Point" })
+		{
+			Transform from = source.transform.Find(name), to = root.Find(name);
+			if (!from || !to)
+			{
+				continue;
+			}
+			to.localPosition = from.localPosition * k;
+			if (name is "Collider" or "Interactables")
+			{
+				to.localScale = from.localScale * k;
+			}
+			Light light = to.GetComponent<Light>();
+			if (light && light.type == LightType.Point)
+			{
+				light.range = from.GetComponent<Light>().range * k;
+			}
+			// (the headlight, a spot light, takes priority with the floodlights while the ship's flown: ShipLights)
+			if (light && light.type == LightType.Spot)
+			{
+				light.renderMode = LightRenderMode.Auto;
+			}
+		}
+		// The hull's lower side slabs lengthened along their slant to overlap the upper ones: between them a band of the
+		// walls 0.12 m high had no collider, and ShipCabin's rays out of the cabin through it found no wall, so a passenger
+		// at chest height by the wall with the door open counted as outside (network tests, 2026-10-06)
+		foreach (string slab in new[] { "Collider/Hull (2)", "Collider/Hull (4)" })
+		{
+			Transform from = source.transform.Find(slab), to = root.Find(slab);
+			if (from && to)
+			{
+				to.localScale = from.localScale + new Vector3(0.7f, 0, 0);
+			}
+		}
+		Transform seat = root.Find("Pilot Seat");
+		if (seat)
+		{
+			Vector3 eye = ShipGraph.PilotChairAt(new Vector3(ShipGraph.PilotSeatX, ShipGraph.FloorTop + 1.17f, ShipGraph.PilotCushionZ));
+			seat.localPosition = eye + new Vector3(0, -3 * k, 0);
+		}
+		log.AppendLine($"fitted to the ship's scale {k}");
+	}
+
 	/// After the ship's graph is baked (any route): colliders on the ship's layer and physics material, then the
 	/// game's parts wired to the new anchors (the old ones went with the old bake)
 	private static void Rewire(GeometryGraphRenderer renderer)
 	{
 		Ship ship = renderer.GetComponentInParent<Ship>(true);
-		if (!ship || !renderer.savedBake)
+		if (!ship || !ship.crewShip || !renderer.savedBake)
 		{
 			return;
 		}

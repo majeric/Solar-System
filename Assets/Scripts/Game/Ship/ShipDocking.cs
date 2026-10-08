@@ -4,12 +4,14 @@ using UnityEngine;
 /// the camera at the tail looking aft through the iris door, the controls turned round to match and gentle, the
 /// thrusters keeping station against the port's station (see Ship), the ship's held heading turning with the station,
 /// and the HUD's alignment overlay. A piloted ship in range of a port arms it: once the ship is roughly in line, close
-/// and slow with the thrusters off, the port captures it and draws it in. K lets go (thrust does too). Added to the
-/// ship when a scene loads.
+/// and slow with the thrusters off, the port captures it and draws it in. K lets go (thrust does too). Added to every
+/// ship when a scene loads (the shuttle docks as the jalopy does).
 [RequireComponent(typeof(Ship))]
 public class ShipDocking : MonoBehaviour
 {
-	public static ShipDocking Instance { get; private set; }
+	/// The docking of the craft being flown (Ship.Flown: the shuttle, flying it), else the crew's ship's: the one the
+	/// HUD shows and the ports line up with
+	public static ShipDocking Instance => Ship.Flown ? Ship.Flown.GetComponent<ShipDocking>() : null;
 
 	public KeyCode viewKey = KeyCode.V;
 	public KeyCode undockKey = KeyCode.K;
@@ -44,29 +46,19 @@ public class ShipDocking : MonoBehaviour
 
 	private static void AddToShip()
 	{
-		Ship ship = FindFirstObjectByType<Ship>();
-		if (ship && !ship.GetComponent<ShipDocking>())
+		// On every ship: the crew's and any other craft (the shuttle)
+		foreach (Ship ship in FindObjectsByType<Ship>(FindObjectsSortMode.InstanceID))
 		{
-			ship.gameObject.AddComponent<ShipDocking>();
+			if (!ship.GetComponent<ShipDocking>())
+			{
+				ship.gameObject.AddComponent<ShipDocking>();
+			}
 		}
 	}
 
 	private void Awake()
 	{
 		_ship = GetComponent<Ship>();
-	}
-
-	private void OnEnable()
-	{
-		Instance = this;
-	}
-
-	private void OnDisable()
-	{
-		if (Instance == this)
-		{
-			Instance = null;
-		}
 	}
 
 	private void Update()

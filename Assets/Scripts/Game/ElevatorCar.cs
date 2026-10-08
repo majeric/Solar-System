@@ -129,7 +129,8 @@ public class ElevatorCar : MonoBehaviour, IRotatingFrame
 			return;
 		}
 		Now = Phase.Closing;
-		_departAt = Time.fixedTime + DepartDelay;
+		// On the world clock, as the monorail's timetable: every player's car rides at the same moments
+		_departAt = CrewClock.WorldFixedTime + DepartDelay;
 		if (here)
 		{
 			Sent?.Invoke(this);
@@ -172,7 +173,7 @@ public class ElevatorCar : MonoBehaviour, IRotatingFrame
 		{
 			return;
 		}
-		Advance(Time.fixedTime + Time.fixedDeltaTime);
+		Advance(CrewClock.WorldFixedTime + Time.fixedDeltaTime);
 		Place(!_placed);
 		ShowDoors();
 	}

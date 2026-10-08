@@ -360,7 +360,7 @@ public class CrewShip : MonoBehaviour
 			return false;
 		}
 		_nextLook = Time.time + 1;
-		_ship = FindFirstObjectByType<Ship>();
+		_ship = Ship.Main;
 		_player = FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include);
 		return _ship;
 	}

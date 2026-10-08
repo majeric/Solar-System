@@ -103,7 +103,7 @@ namespace Asteroids
 		{
 			if (!_ship)
 			{
-				_ship = UnityEngine.Object.FindFirstObjectByType<Ship>();
+				_ship = Ship.Main;
 			}
 			if (!_player)
 			{

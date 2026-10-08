@@ -355,6 +355,7 @@ public partial class Lobby : MonoBehaviour
 		CrewSync.Install(this, _network);
 		CrewShip.Install(this, _network);
 		CrewDoor.Install(this, _network);
+		CrewSeats.Install(this, _network);
 		CrewClock.Install(this, _network);
 		CrewWorld.Install(this, _network);
 		CrewPlan.Install(this, _network);

@@ -71,9 +71,10 @@ public class TrajectoryPredictorRunner : MonoBehaviour
 		{
 			return;
 		}
-		if ((!_ship || !_simulation) && Time.unscaledTime >= _lookAgain)
+		// The path of the craft being flown (the shuttle, flying it), else the crew's ship's
+		_ship = Ship.Flown;
+		if (!_simulation && Time.unscaledTime >= _lookAgain)
 		{
-			_ship = FindFirstObjectByType<Ship>();
 			_simulation = FindFirstObjectByType<NBodySimulation>();
 			_lookAgain = Time.unscaledTime + 1;
 		}
@@ -90,6 +91,11 @@ public class TrajectoryPredictorRunner : MonoBehaviour
 
 		_planVersion = NavPlan.Version;
 		NavPlan.FillRelative(TrajectoryPredictor.PlannedBurns, GameClock.Now);
+		// The plan is the crew's ship's (its navigation station's): another craft's path has no burns in it
+		if (_ship != Ship.Main)
+		{
+			TrajectoryPredictor.PlannedBurns.Clear();
+		}
 
 		// A long plan (to another planet: hours) costs more to predict, so it's predicted less often: the worker busy
 		// at most a third of the time
