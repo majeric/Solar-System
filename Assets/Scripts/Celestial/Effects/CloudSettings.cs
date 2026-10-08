@@ -82,6 +82,10 @@ public class CloudSettings : ScriptableObject
 	[Range(0, 10)] public float hazeOpticalDepth;
 	[Tooltip("How quickly the haze thins out with altitude through the layer (0 = even all the way up)")]
 	[Range(0, 10)] public float hazeFalloff = 3;
+	[Tooltip("How much of each colour the haze absorbs, relative to what it scatters (black = none). A haze that only " +
+		"scatters turns white where it is thick (the limb, or seen from inside); one that absorbs keeps its colour there, " +
+		"the colour of scattering / (scattering + absorption)")]
+	public Color hazeAbsorption = Color.black;
 
 	[Header("Lighting")]
 	public Color colour = Color.white;
@@ -92,6 +96,9 @@ public class CloudSettings : ScriptableObject
 	[Range(0, 2)] public float ambientStrength = 0.1f;
 	[Tooltip("Tints the clouds with the colour of what lies beneath them. Use on gas giants so the clouds take on the colour of their bands.")]
 	[Range(0, 1)] public float surfaceTint;
+	[Tooltip("With a gas giant's flow bake: how much this layer's clouds take their colour from the gas's swirled band colours " +
+		"rather than their own colour")]
+	[Range(0, 1)] public float bandColour;
 	public float lightAbsorptionThroughCloud = 0.48f;
 	public float lightAbsorptionTowardSun = 0.25f;
 	[Range(0, 1)] public float darknessThreshold = 0.527f;
@@ -132,7 +139,7 @@ public class CloudSettings : ScriptableObject
 	}
 
 	/// This layer's own properties, packed as the cloud shader's per-layer vectors (see Clouds.shader)
-	public void GetLayer(out Vector4 shell, out Vector4 shape, out Vector4 layerColour, out Vector4 variety, out Vector4 motion, out Vector4 haze, out Vector4 hazeProfile, float absorption)
+	public void GetLayer(out Vector4 shell, out Vector4 shape, out Vector4 layerColour, out Vector4 variety, out Vector4 motion, out Vector4 haze, out Vector4 hazeProfile, out Vector4 hazeAbsorb, float absorption)
 	{
 		const float units = 200; // cloud units per planet radius
 		shell = new Vector4(shellRadius.x * units, shellRadius.y * units, bottomFade, topFade);
@@ -150,6 +157,8 @@ public class CloudSettings : ScriptableObject
 		float peak = Mathf.Max(0.001f, Mathf.Max(hazeColour.r, Mathf.Max(hazeColour.g, hazeColour.b)));
 		float profile = hazeFalloff > 0.001f ? (1 - Mathf.Exp(-hazeFalloff)) / hazeFalloff : 1;
 		haze = new Vector4(hazeColour.r / peak, hazeColour.g / peak, hazeColour.b / peak, hazeOpticalDepth / Mathf.Max(0.001f, thickness * units * profile));
-		hazeProfile = new Vector4(hazeFalloff, flowOffset * Mathf.Deg2Rad, 0, 0);
+		hazeProfile = new Vector4(hazeFalloff, flowOffset * Mathf.Deg2Rad, bandColour, 0);
+		// Absorption per unit haze density, in the same units as the normalised scattering colour
+		hazeAbsorb = new Vector4(hazeAbsorption.r, hazeAbsorption.g, hazeAbsorption.b, 0);
 	}
 }

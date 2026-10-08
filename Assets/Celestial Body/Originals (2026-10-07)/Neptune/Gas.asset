@@ -1,0 +1,93 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f63fac0700c78cf44bd58777132f1916, type: 3}
+  m_Name: Gas
+  m_EditorClassIdentifier: Assembly-CSharp::GasGiantSettings
+  enabled: 1
+  renderEnvelope: 0
+  gasShader: {fileID: 4800000, guid: 140396e62ca18ab45994da6108bee9f0, type: 3}
+  noiseCompute: {fileID: 7200000, guid: ba677241f53ca9d4da5a01cdf9f1527c, type: 3}
+  blueNoise: {fileID: 2800000, guid: 8886a14b14a1b44089f789c0b8c05643, type: 3}
+  steps: 14
+  noiseResolution: 96
+  gasScale: 0.12
+  density: 120
+  densityFalloff: 4
+  bandCount: 8
+  bandContrast: 0.4
+  bandTurbulence: 1.2
+  noiseScale: 1.1
+  swirlStrength: 0.3
+  detailStrength: 0.6
+  rotationSpeed: 0.004
+  jetSpeed: 0.006
+  flowCycle: 90
+  useFlowBake: 1
+  flowCompute: {fileID: 7200000, guid: dea343ef65488b0458b39f79be1abaa4, type: 3}
+  flowResolution: 1024
+  flowSeed: 5
+  flowSteps: 300
+  flowSupersample: 1
+  flowDuration: 1
+  flowJetStrength: 1.4
+  turbulenceStrength: 0.45
+  turbulenceScale: 3
+  turbulenceOctaves: 3
+  turbulenceEvolution: 1.2
+  vortexCount: 8
+  vortexSize: {x: 0.03, y: 0.1}
+  vortexSpin: 2.5
+  greatSpot: 1
+  colourNoise: 0.1
+  cloudHistory: 0.15
+  cloudSeedScale: 5
+  fineFlowTexels: 4
+  fineFlowStrength: 0
+  fineFlowOctaves: 4
+  fineFlowSpeed: 0.02
+  colours:
+    serializedVersion: 2
+    key0: {r: 0.1, g: 0.2, b: 0.6, a: 1}
+    key1: {r: 0.2, g: 0.35, b: 0.85, a: 1}
+    key2: {r: 0.4, g: 0.55, b: 0.95, a: 0}
+    key3: {r: 0.85, g: 0.9, b: 1, a: 0}
+    key4: {r: 0, g: 0, b: 0, a: 0}
+    key5: {r: 0, g: 0, b: 0, a: 0}
+    key6: {r: 0, g: 0, b: 0, a: 0}
+    key7: {r: 0, g: 0, b: 0, a: 0}
+    ctime0: 0
+    ctime1: 21845
+    ctime2: 43690
+    ctime3: 65535
+    ctime4: 0
+    ctime5: 0
+    ctime6: 0
+    ctime7: 0
+    atime0: 0
+    atime1: 65535
+    atime2: 0
+    atime3: 0
+    atime4: 0
+    atime5: 0
+    atime6: 0
+    atime7: 0
+    m_Mode: 0
+    m_ColorSpace: -1
+    m_NumColorKeys: 4
+    m_NumAlphaKeys: 2
+  hazeColour: {r: 0.4, g: 0.55, b: 0.95, a: 1}
+  hazeStrength: 0.6
+  sunIntensity: 1.2
+  ambient: 0.04
+  forwardScattering: 0.35
+  multipleScattering: 0.2
+  murkDepth: 4

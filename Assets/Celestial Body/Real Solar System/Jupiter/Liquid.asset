@@ -14,14 +14,25 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   depthMultiplier: 15
   alphaMultiplier: 23.6
-  colA: {r: 0.95512486, g: 0, b: 1, a: 1}
-  colB: {r: 0.3018868, g: 0.12103952, b: 0.23916261, a: 1}
+  colA: {r: 0.32, g: 0.2, b: 0.12, a: 1}
+  colB: {r: 0.08, g: 0.05, b: 0.03, a: 1}
   specularCol: {r: 0, g: 0, b: 0, a: 1}
   waveNormalA: {fileID: 2800000, guid: 22ce6bfd05a7041529cf1bc4de37ed57, type: 3}
   waveNormalB: {fileID: 2800000, guid: 2735e2726ca46411398278a9fa8a26d4, type: 3}
   waveStrength: 0
   waveScale: 20
   waveSpeed: 0.5
+  swellLength: 24
+  swellSteepness: 0.5
+  waterGravity: 9.81
+  detailScale: 40
+  detailStrength: 0.45
+  skyReflection: 0.6
+  foamColour: {r: 0.92, g: 0.95, b: 0.97, a: 1}
+  foamWidth: 0.8
+  surfSpacing: 1.2
+  surfDepth: 5
+  surfSpeed: 0.12
   smoothness: 0
   depthDarkening: 5.3
   testParams: {x: 0, y: 50, z: 20, w: 9.4}

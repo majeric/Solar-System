@@ -23,6 +23,14 @@ Shader "Hidden/PlanetClouds"
 	// seen through the haze is tinted the opposite way), and it scatters with the Rayleigh phase function, like
 	// Sebastian Lague's atmosphere. Light and transmittance are tracked per colour channel.
 	//
+	// Haze absorption: a haze that only scatters tends to white wherever it is thick (the limb, or looking through a layer
+	// from inside it), whatever its colour, because thick haze sends back all the light that falls on it. A haze that also
+	// absorbs (like the chromophores in Jupiter's clouds) keeps its colour there: thick haze takes the colour of its
+	// albedo, scattering / (scattering + absorption) per channel.
+	//
+	// Band colour: on a gas giant with a flow bake, a layer's clouds can take their colour from the gas's band pattern
+	// (the bake's colours, swirled by the same winds) instead of one flat colour.
+	//
 	// Lighting through the atmosphere: sunlight reaching each cloud sample is coloured by the planet's atmosphere
 	// (the same baked optical depth and scattering coefficients the atmosphere effect uses, via AtmosphereCommon), so
 	// clouds turn orange and red at sunset and dim past the terminator; shadowed parts get sky light rather than a
@@ -100,7 +108,8 @@ Shader "Hidden/PlanetClouds"
 			float4 layerVariety[MAX_LAYERS]; // weather scale, coverage variation, small cloud ratio, size variation
 			float4 layerMotion[MAX_LAYERS];  // wind speed (rad/s), speed relative to the gas deck, storm clouds, flow guide
 			float4 layerHaze[MAX_LAYERS];    // haze colour, haze density at the bottom of the layer
-			float4 layerHazeFalloff[MAX_LAYERS]; // x = how quickly the haze thins with height, y = flow offset (radians)
+			float4 layerHazeFalloff[MAX_LAYERS]; // x = how quickly the haze thins with height, y = flow offset (radians), z = band colour
+			float4 layerHazeAbsorption[MAX_LAYERS]; // haze absorption per colour channel, relative to its scattering
 
 			float atmosphereRadius01;  // top of the atmosphere in planet radii, 0 if none
 			float atmosphereBase01;    // where the atmosphere starts, in planet radii
@@ -194,8 +203,9 @@ Shader "Hidden/PlanetClouds"
 
 			// Density of cloud layer k at a point (r = distance from the planet's centre, in cloud units)
 			// Cloud density and haze density of layer k at a point
-			void layerMedium(int k, float3 rayPos, float r, out float cloud, out float haze)
+			void layerMedium(int k, float3 rayPos, float r, out float cloud, out float haze, out float3 colour)
 			{
+				colour = layerColour[k].rgb;
 				const float baseScale = 1 / 1000.0;
 				float4 shell = layerShell[k];
 				float4 shape = layerShape[k];
@@ -220,6 +230,8 @@ Shader "Hidden/PlanetClouds"
 					float4 flowB = UNITY_SAMPLE_TEX2DARRAY_LOD(_FlowB, faceUV, 0);
 					windPos = normalize(lerp(q, flowB.xyz, layerColour[k].w)) * r;
 					storm = flowB.w;
+					// The clouds take on the colour of the gas's bands where they are
+					colour = lerp(colour, flowA.rgb, layerHazeFalloff[k].z);
 
 					// What decides where this layer is thick: the carried cloud tracer, the bright zones or the dark belts
 					int guideType = (int)motion.w;
@@ -276,11 +288,13 @@ Shader "Hidden/PlanetClouds"
 			}
 
 			// The medium at a point, summed over the layers containing it: cloud density and colour (blended by density),
-			// and the haze's extinction per colour channel (each layer's scatter colour times its haze density)
-			void sampleMedium(float3 rayPos, out float cloud, out float3 cloudColour, out float3 hazeExtinction)
+			// and the haze's scattering and extinction per colour channel (each layer's scatter colour times its haze density,
+			// plus its absorption)
+			void sampleMedium(float3 rayPos, out float cloud, out float3 cloudColour, out float3 hazeScattering, out float3 hazeExtinction)
 			{
 				float r = length(rayPos);
 				cloud = 0;
+				hazeScattering = 0;
 				hazeExtinction = 0;
 				float3 weighted = 0;
 				[loop]
@@ -292,10 +306,12 @@ Shader "Hidden/PlanetClouds"
 					}
 
 					float layerCloud, layerHazeDensity;
-					layerMedium(k, rayPos, r, layerCloud, layerHazeDensity);
+					float3 colour;
+					layerMedium(k, rayPos, r, layerCloud, layerHazeDensity, colour);
 					cloud += layerCloud;
-					weighted += layerCloud * layerColour[k].rgb;
-					hazeExtinction += layerHazeDensity * layerHaze[k].rgb;
+					weighted += layerCloud * colour;
+					hazeScattering += layerHazeDensity * layerHaze[k].rgb;
+					hazeExtinction += layerHazeDensity * (layerHaze[k].rgb + layerHazeAbsorption[k].rgb);
 				}
 
 				cloudColour = cloud > 0 ? weighted / cloud : 1;
@@ -338,8 +354,8 @@ Shader "Hidden/PlanetClouds"
 				{
 					rayOrigin += dirToSun * stepSize;
 					float cloud;
-					float3 cloudColour, hazeExtinction;
-					sampleMedium(rayOrigin, cloud, cloudColour, hazeExtinction);
+					float3 cloudColour, hazeScattering, hazeExtinction;
+					sampleMedium(rayOrigin, cloud, cloudColour, hazeScattering, hazeExtinction);
 					cloudDepth += cloud;
 					hazeDepth += hazeExtinction;
 				}
@@ -490,14 +506,15 @@ Shader "Hidden/PlanetClouds"
 					}
 
 					float cloud;
-					float3 cloudColour, hazeExtinction;
-					sampleMedium(rayPos, cloud, cloudColour, hazeExtinction);
+					float3 cloudColour, hazeScattering, hazeExtinction;
+					sampleMedium(rayPos, cloud, cloudColour, hazeScattering, hazeExtinction);
 					if (inGas)
 					{
 						// The gas in front veils the cloud: it both lights and hides less of the scene, fading into the gas
 						gasDepth += gasExtinction(rayPos) * stepSize / UNITS;
 						float veil = exp(-gasDepth);
 						cloud *= veil;
+						hazeScattering *= veil;
 						hazeExtinction *= veil;
 					}
 
@@ -512,13 +529,14 @@ Shader "Hidden/PlanetClouds"
 							// on the night side the gas behind them is dark anyway.
 							float lit = saturate(max(sunColour.r, max(sunColour.g, sunColour.b)) * 4);
 							cloud *= lit;
+							hazeScattering *= lit;
 							hazeExtinction *= lit;
 						}
 
 						float3 sun = sunColour * lightmarch(rayPos);
 						// Light scattered towards the camera per unit length: clouds (grey scattering, tinted by their
 						// colour) and haze (scattering its own colour, with the sky's phase function)
-						float3 source = cloud * cloudColour * (sun * phaseVal + skyColour) + hazeExtinction * (sun * hazePhase + skyColour);
+						float3 source = cloud * cloudColour * (sun * phaseVal + skyColour) + hazeScattering * (sun * hazePhase + skyColour);
 						float3 extinction = cloud * lightAbsorptionThroughCloud + hazeExtinction;
 						float3 stepTransmittance = exp(-extinction * stepSize);
 						// Exact over the step for a constant medium; tends to source * stepSize for a thin one

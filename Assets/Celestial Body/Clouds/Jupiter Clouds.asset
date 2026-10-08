@@ -25,21 +25,23 @@ MonoBehaviour:
   coverageVariation: 6
   smallCloudRatio: 3
   sizeVariation: 0.35
-  flowGuide: 0
+  flowGuide: 1
   flowSpeed: 1
   flowOffset: 0
   flowWarp: 1
   stormClouds: 3
   bottomFade: 0.01
   topFade: 0.686
-  hazeColour: {r: 0.8867924, g: 0.7658288, b: 0.68182623, a: 1}
-  hazeOpticalDepth: 0.43
+  hazeColour: {r: 1, g: 0.95, b: 0.88, a: 1}
+  hazeOpticalDepth: 0.3
   hazeFalloff: 3
-  colour: {r: 0.6415094, g: 0.40674317, b: 0.23905303, a: 1}
+  hazeAbsorption: {r: 0.05, g: 0.2, b: 0.6, a: 1}
+  colour: {r: 0.97, g: 0.92, b: 0.84, a: 1}
   brightness: 1
   atmosphereInfluence: 1
   ambientStrength: 0.1
   surfaceTint: 0
+  bandColour: 0.9
   lightAbsorptionThroughCloud: 0.48
   lightAbsorptionTowardSun: 0.25
   darknessThreshold: 0.527

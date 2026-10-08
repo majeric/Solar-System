@@ -32,14 +32,16 @@ MonoBehaviour:
   stormClouds: 3
   bottomFade: 0.01
   topFade: 0.686
-  hazeColour: {r: 0.88, g: 0.76, b: 0.598, a: 1}
-  hazeOpticalDepth: 0.57
+  hazeColour: {r: 1, g: 0.9, b: 0.75, a: 1}
+  hazeOpticalDepth: 0.6
   hazeFalloff: 3
-  colour: {r: 0.8, g: 0.6, b: 0.33, a: 1}
+  hazeAbsorption: {r: 0.06, g: 0.25, b: 0.7, a: 1}
+  colour: {r: 0.78, g: 0.58, b: 0.32, a: 1}
   brightness: 1
   atmosphereInfluence: 1
   ambientStrength: 0.1
   surfaceTint: 0
+  bandColour: 0.4
   lightAbsorptionThroughCloud: 0.48
   lightAbsorptionTowardSun: 0.25
   darknessThreshold: 0.527

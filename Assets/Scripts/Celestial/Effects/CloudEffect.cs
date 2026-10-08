@@ -20,6 +20,7 @@ public class CloudEffect
 	private static readonly int GasRadius01Id = Shader.PropertyToID("gasRadius01");
 	private static readonly int LayerColourId = Shader.PropertyToID("layerColour");
 	private static readonly int LayerHazeId = Shader.PropertyToID("layerHaze");
+	private static readonly int LayerHazeAbsorptionId = Shader.PropertyToID("layerHazeAbsorption");
 	private static readonly int LayerHazeFalloffId = Shader.PropertyToID("layerHazeFalloff");
 	private static readonly int LayerMotionId = Shader.PropertyToID("layerMotion");
 	private static readonly int LayerShapeId = Shader.PropertyToID("layerShape");
@@ -50,6 +51,7 @@ public class CloudEffect
 	private readonly Vector4[] motions = new Vector4[MaxLayers];
 	private readonly Vector4[] hazes = new Vector4[MaxLayers];
 	private readonly Vector4[] hazeProfiles = new Vector4[MaxLayers];
+	private readonly Vector4[] hazeAbsorptions = new Vector4[MaxLayers];
 	private const int MaxLayers = 4;
 
 	/// ignoreLiquid: the liquid is hidden (Planet Workshop), so the clouds neither stop at it nor are shadowed by it
@@ -118,12 +120,12 @@ public class CloudEffect
 		{
 			if (i < count)
 			{
-				layers[i].GetLayer(out shells[i], out shapes[i], out colours[i], out varieties[i], out motions[i], out hazes[i], out hazeProfiles[i], settings.lightAbsorptionThroughCloud);
+				layers[i].GetLayer(out shells[i], out shapes[i], out colours[i], out varieties[i], out motions[i], out hazes[i], out hazeProfiles[i], out hazeAbsorptions[i], settings.lightAbsorptionThroughCloud);
 				shell = new Vector2(Mathf.Min(shell.x, layers[i].shellRadius.x), Mathf.Max(shell.y, layers[i].shellRadius.y));
 			}
 			else
 			{
-				shells[i] = shapes[i] = colours[i] = varieties[i] = motions[i] = hazes[i] = hazeProfiles[i] = Vector4.zero;
+				shells[i] = shapes[i] = colours[i] = varieties[i] = motions[i] = hazes[i] = hazeProfiles[i] = hazeAbsorptions[i] = Vector4.zero;
 			}
 		}
 
@@ -136,6 +138,7 @@ public class CloudEffect
 		cloudMaterial.SetVectorArray(LayerMotionId, motions);
 		cloudMaterial.SetVectorArray(LayerHazeId, hazes);
 		cloudMaterial.SetVectorArray(LayerHazeFalloffId, hazeProfiles);
+		cloudMaterial.SetVectorArray(LayerHazeAbsorptionId, hazeAbsorptions);
 		cloudMaterial.SetTexture(NoiseTexId, CloudNoise.Shape(shared.cloudNoiseCompute));
 		cloudMaterial.SetTexture(DetailNoiseTexId, CloudNoise.Detail(shared.cloudNoiseCompute));
 		cloudMaterial.SetTexture(BlueNoiseId, shared.cloudBlueNoise);
