@@ -1445,7 +1445,7 @@ Moves the selected faces by Offset x Offset Scale, building side walls. Offset l
 
 Key: `Mesh/Flip Faces` · Source: [FlipFacesNode.cs](../../Assets/Scripts/GeometryNodes/Nodes/Mesh/FlipFacesNode.cs)
 
-Reverses the winding of the selected faces, so they face the other way.
+Turns the selected faces inside out (their winding reversed), on the mesh and, as Blender's does, on the meshes of its instances: each instanced shape is flipped as a copy (instances share their shapes), its faces selected in its own space
 
 | Input | Kind | Default |
 |---|---|---|

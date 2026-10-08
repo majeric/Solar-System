@@ -823,13 +823,15 @@ namespace GeometryNodes
 				}
 			}
 
-			if (poisson && distanceMin > 0)
+			// Poisson: thinned to Distance Min apart, and by Density Factor, which applies with no distance too (as
+			// Blender's does: it once only scaled while thinning by distance)
+			if (poisson && (distanceMin > 0 || densityFactor < 1))
 			{
 				List<int> keepIndex = new List<int>();
-				int[] rep = Representatives(cloud.Positions, distanceMin, null);
+				int[] rep = distanceMin > 0 ? Representatives(cloud.Positions, distanceMin, null) : null;
 				for (int i = 0; i < cloud.Count; i++)
 				{
-					if (rep[i] == i && stream.Value() <= densityFactor)
+					if ((rep == null || rep[i] == i) && stream.Value() <= densityFactor)
 					{
 						keepIndex.Add(i);
 					}

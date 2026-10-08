@@ -5,6 +5,43 @@ namespace GeometryNodes.Editor
 	public partial class GeometryNodesTests
 	{
 		[Test]
+		public void PoissonDensityFactorThinsWithNoDistanceMin()
+		{
+			// Poisson with Distance Min 0 on a 20 m square at 10 a square metre: Density Factor 0.5 keeps about half
+			// the points Factor 1 does (it used to keep them all)
+			int Count(float factor) => Run(b =>
+			{
+				var grid = b.Node("Mesh/Grid").Set("Size X", 20f).Set("Size Y", 20f);
+				b.Output(b.Node("Point/Distribute Points on Faces").Setting("Mode", "Poisson Disk").Set("Distance Min", 0f).Set("Density Max", 10f).Set("Density Factor", factor).From(grid, "Mesh", "Mesh"), "Points");
+			}).Geometry.Points.Count;
+			int all = Count(1), half = Count(0.5f);
+			Assert.Greater(all, 3500, "about 4,000 points at full density");
+			Assert.AreEqual(0.5f, half / (float)all, 0.05f, $"{half} of {all} kept at half density");
+		}
+
+		[Test]
+		public void FlipFacesFlipsTheMeshesOfInstancesToo()
+		{
+			// A cube instanced on two points (both at the origin), then flipped and realised: every face of the copies
+			// faces in, towards the cube's middle, as a flipped plain cube's do (instances used to be left untouched)
+			var r = Run(b =>
+			{
+				var cube = b.Node("Mesh/Cube");
+				var points = b.Node("Mesh/Points").Set("Count", 2);
+				var placed = b.Node("Point/Instance on Points").From(points, "Points", "Points").From(cube, "Mesh", "Instance");
+				var flipped = b.Node("Mesh/Flip Faces").From(placed, "Instances", "Mesh");
+				b.Output(b.Node("Point/Realize Instances").From(flipped, "Mesh", "Geometry"), "Geometry");
+			});
+			var m = r.Geometry.Mesh;
+			Assert.IsNotNull(m, "the copies realised into a mesh");
+			Assert.AreEqual(12, m.FaceCount, "two cubes' faces");
+			for (var f = 0; f < m.FaceCount; f++)
+			{
+				Assert.Less(UnityEngine.Vector3.Dot(m.FaceNormal(f), m.FaceCentre(f)), 0, $"face {f} still faces out");
+			}
+		}
+
+		[Test]
 		public void ResampleCurveCarriesPointAttributesOntoItsNewPoints()
 		{
 			// A 10 m line whose points carry "weight" 0 and 10: resampled to 11 points, each new point's weight is

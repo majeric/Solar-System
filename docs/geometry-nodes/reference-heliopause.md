@@ -2,7 +2,7 @@
 
 The node types Heliopause adds to the Geometry Nodes package (assembly Heliopause.GeometryNodes, registered by its own module): what each does, its ports and its settings. The package's own nodes are in the [node reference](reference.md); start with the [guide](README.md).
 
-23 node types in 4 groups. **Generated from the code; don't edit by hand.** Regenerate with Tools > Geometry Nodes > Write Node Reference in the editor, or `python tools/geonodes-reference.py` from the shell (no editor needed). The descriptions are the `///` comments above the node classes.
+25 node types in 4 groups. **Generated from the code; don't edit by hand.** Regenerate with Tools > Geometry Nodes > Write Node Reference in the editor, or `python tools/geonodes-reference.py` from the shell (no editor needed). The descriptions are the `///` comments above the node classes.
 
 The key (the menu path) is what `GraphBuilder.Node("Mesh/Cube")` takes and what a graph asset saves. Every input except geometry is a **field**: a constant, or a value per element when linked to a field node such as Position. Port names are case-sensitive: GraphBuilder refuses one a node doesn't have and lists those it has.
 
@@ -10,7 +10,7 @@ The key (the menu path) is what `GraphBuilder.Node("Mesh/Cube")` takes and what 
 
 - [Building](#building): Barrel Vault, Crown, Doors, Floors, Footprint, Foundation, Inset Sweep, Plant Rim, Plot Frame, Prism, Roof Garden, Row Units, Settle on Ground
 - [Region](#region): Land Use
-- [Terrain](#terrain): Biome At, Biome Cells, Kerr Seeding
+- [Terrain](#terrain): Biome At, Biome Cells, Kerr Seeding, Planet Cells, Wild Plants
 - [Town](#town): Along Way, Plots Along Way, Ruin Wall, Stairs, Way, Worn Paving
 
 ## Building
@@ -422,6 +422,40 @@ Wesley Kerr's forest seeding (2004, written up in 2014; docs/procedural-trees/RE
 | Trees | Geometry |
 | Cover | Float |
 | Rounds | Int |
+
+### Planet Cells
+
+Key: `Terrain/Planet Cells` · Source: [PlanetCellsNode.cs](../../Assets/Scripts/Game/GeometryNodes/Nodes/Terrain/PlanetCellsNode.cs)
+
+Cells on a planet's ground round where the graph stands (td-planet-frame): a grid of Spacing over a square of Size about the graph's origin, in its plane (its y the planet's up there), each nudged within its cell by Jitter (so what grows there isn't in rows; the same every time, from Seed) and dropped along the planet's down onto its true ground (PlanetSurface: the planet's own shape, read back for the whole grid at once). Each point carries "normal" (from its neighbours), "up" (the planet's up there), "slope" (degrees between them), "height" (m over the sea; under 0 is sea), "wood" (0..1, the share of woods the wild has there, from the land-use map), "band" (the climate band, drawn across a blended edge) and "wetness" (0..1), all in the graph's space: cells for Kerr Seeding, or anything else that grows on a planet. No planet there, no points.
+
+| Input | Kind | Default |
+|---|---|---|
+| Size | Float | 160 |
+| Spacing | Float | 4 |
+| Jitter | Float | 0.8 |
+| Seed | Int | 0 |
+
+| Output | Kind |
+|---|---|
+| Points | Geometry |
+
+### Wild Plants
+
+Key: `Terrain/Wild Plants` · Source: [WildPlantsNode.cs](../../Assets/Scripts/Game/GeometryNodes/Nodes/Terrain/WildPlantsNode.cs)
+
+The wild's own plants on a planet's points (Terrain/Planet Cells, Kerr Seeding's trees): for each point the planet's plants of Kind in its climate band (IPlanetGround.Plants: Humble Abode's are its wild's catalogue, Fair Weather's models) that grow in its wetness, height over the sea and slope, one picked by their shares, stood upright along the planet's up, turned at random, sunk by its own sink and sized within its heights by "age" (1 the tallest; a random draw without it). Points with no plant that suits stay bare. With a Cell Area (square metres, each point's share of the ground) the points are thinned to the planet's density for the kind there (IPlanetGround.Density, per hectare): the understorey's cells; without one (0) every point gets a plant: Kerr's trees. Rocks and logs lean with the ground ("normal"). Out come instances named "Wild/&lt;model&gt;".
+
+| Input | Kind | Default |
+|---|---|---|
+| Points | Geometry |  |
+| Kind | String | `Tree` |
+| Cell Area | Float | 0 |
+| Seed | Int | 0 |
+
+| Output | Kind |
+|---|---|
+| Instances | Geometry |
 
 ## Town
 

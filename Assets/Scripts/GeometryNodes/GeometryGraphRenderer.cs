@@ -61,6 +61,12 @@ namespace GeometryNodes
 		private readonly List<GameObject> _built = new();
 		/// The graph and the graphs inside it, whose changes rebuild this (a group's body edited in the window)
 		private readonly HashSet<GeometryGraph> _subscribed = new();
+		/// Evaluate here and now, never on a worker: for graphs that read the moving world where they stand (a planet's
+		/// ground, Terrain/Planet Cells). A worker's job keeps the transform it started with while the world moves on (a
+		/// planet flies along its orbit), and its trees grew 200 m from where it stood (2026-10-06)
+		[Tooltip("Evaluate at once, never on a worker: for graphs that read the moving world where they stand (a planet's ground)")]
+		public bool evaluateAtOnce;
+
 		/// The evaluation running on a worker (RebuildInBackground), null when none is
 		[NonSerialized] private GraphJob _job;
 		/// Node outputs kept between evaluations in the editor, so a slider re-runs only what it reaches
@@ -421,7 +427,7 @@ namespace GeometryNodes
 			}
 
 			Subscribe();
-			if (graph == null || keepBakeWhenStale && HasSavedBake && !Application.isPlaying || SavedIsCurrent() || LiveInputs().Length > 0)
+			if (graph == null || evaluateAtOnce || keepBakeWhenStale && HasSavedBake && !Application.isPlaying || SavedIsCurrent() || LiveInputs().Length > 0)
 			{
 				Rebuild();
 				return;
