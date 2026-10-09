@@ -122,6 +122,14 @@ public class StarTest : MonoBehaviour
 	private void OnDisable()
 	{
 		Camera.onPreCull -= FollowCamera;
+#if UNITY_EDITOR
+		// Entering play, Unity drops this edit-mode copy without OnDestroy, and the sky's mesh (DontSave, about 20 MB)
+		// stayed in the editor's memory for good, one more every play session (2026-10-08)
+		if (!Application.isPlaying && UnityEditor.EditorApplication.isPlayingOrWillChangePlaymode)
+		{
+			FreeGenerated();
+		}
+#endif
 	}
 
 	private void OnValidate()
@@ -264,9 +272,35 @@ public class StarTest : MonoBehaviour
 			Destroy(runtimeGalaxyMat);
 		}
 
+		FreeGenerated();
+	}
+
+	/// The sky's mesh and galaxy texture are DontSave, so Unity never frees them by itself
+	private void FreeGenerated()
+	{
+		if (mesh)
+		{
+			DestroyGenerated(mesh);
+			mesh = null;
+		}
+
 		if (galaxyTexture != null)
 		{
 			galaxyTexture.Release();
+			DestroyGenerated(galaxyTexture);
+			galaxyTexture = null;
+		}
+	}
+
+	private static void DestroyGenerated(Object generated)
+	{
+		if (Application.isPlaying)
+		{
+			Destroy(generated);
+		}
+		else
+		{
+			DestroyImmediate(generated);
 		}
 	}
 

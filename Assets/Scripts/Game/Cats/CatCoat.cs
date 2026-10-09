@@ -46,6 +46,28 @@ public static class CatCoat
 	private static readonly Dictionary<Mesh, Mesh> Baked = new();
 	private static Shader _shader;
 
+#if UNITY_EDITOR
+	// The baked copies are DontSave and live in a static: a script reload (every time play starts) forgot them without
+	// freeing them, three more meshes every play session (2026-10-08)
+	[UnityEditor.InitializeOnLoadMethod]
+	private static void FreeBeforeReload()
+	{
+		UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += FreeBaked;
+	}
+
+	private static void FreeBaked()
+	{
+		foreach (KeyValuePair<Mesh, Mesh> pair in Baked)
+		{
+			if (pair.Value && pair.Value != pair.Key)
+			{
+				Object.DestroyImmediate(pair.Value);
+			}
+		}
+		Baked.Clear();
+	}
+#endif
+
 	public static string CoatName(string id) => Coats[Index(id)].name;
 
 	public static void Apply(GameObject cat, string id)

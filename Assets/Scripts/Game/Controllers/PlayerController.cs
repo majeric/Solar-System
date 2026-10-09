@@ -94,6 +94,13 @@ public class PlayerController : GravityObject
 	private CapsuleCollider _capsule;
 	private bool _wasGrounded;
 	private float _lastJumpTime = -1;
+	// The bodies' pull this step, and the gravity felt along down on the ground stood on (that pull less the ground's
+	// own acceleration, smoothed): high on the space elevator a turning planet's spin cancels most of its pull, so a
+	// step-up timed for 10 m/s² flew the astronaut up into the doorway's roof (2026-10-08)
+	private Vector3 _pull;
+	private float _feltGravity = 10;
+	private Object _groundBefore;
+	private Vector3 _underBefore;
 
 	// Steep surfaces touched in the last physics step (walls, and ledges low enough to step onto), from the collision
 	// callbacks; used and cleared by the next FixedUpdate
@@ -119,6 +126,8 @@ public class PlayerController : GravityObject
 	/// For the physics tests: a roll to hold (1 as Q, -1 as E), used instead of the keys while it is set
 	[System.NonSerialized] public float scriptedRoll;
 	public bool FloatingFree => _floatingFree;
+	/// The gravity felt along down on the ground stood on (m/s²), which step-ups are timed by
+	public float FeltGravity => _feltGravity;
 	private Object _debugGround;
 	private string _debugGroundKind;
 	public string debugGround => _debugGround ? _debugGroundKind + _debugGround.name : _debugGroundKind + "none";
@@ -409,6 +418,7 @@ public class PlayerController : GravityObject
 		Vector3 gravityOfNearestBody = Vector3.zero;
 		float nearestSurfaceDst = float.MaxValue;
 		Vector3 applied = Vector3.zero;   // the accelerations added this step, for the ladder to hold against
+		Vector3 pull = Vector3.zero;
 
 		// Gravity
 		foreach (CelestialBody body in bodies)
@@ -418,6 +428,7 @@ public class PlayerController : GravityObject
 			Vector3 acceleration = forceDir * Universe.gravitationalConstant * body.Mass / sqrDst;
 			_rb.AddForce(acceleration, ForceMode.Acceleration);
 			applied += acceleration;
+			pull += acceleration;
 
 			float dstToSurface = Mathf.Sqrt(sqrDst) - body.radius;
 
@@ -430,6 +441,7 @@ public class PlayerController : GravityObject
 			}
 		}
 
+		_pull = pull;
 		Vector3 liquid = LiquidBody.CalculateAcceleration(_rb.position, _rb.linearVelocity);
 		_rb.AddForce(liquid, ForceMode.Acceleration);
 		applied += liquid;
@@ -621,13 +633,21 @@ public class PlayerController : GravityObject
 		Vector3 relative = _rb.linearVelocity - under;
 		_debugGround = touching ? touching : inVehicle ? _vehicle : _referenceBody;
 		_debugGroundKind = touching ? "" : inVehicle ? "vehicle " : "reference ";
+		if (_debugGround && _debugGround == _groundBefore)
+		{
+			// One step's sample, kept within sane bounds (a ground that jumps speed for a step mustn't fling a step-up)
+			float felt = Mathf.Clamp(Vector3.Dot(_pull - (under - _underBefore) / dt, -up), 0, 30);
+			_feltGravity = Mathf.Lerp(_feltGravity, felt, Mathf.Clamp01(dt / 0.2f));
+		}
+		_groundBefore = _debugGround;
+		_underBefore = under;
 
 		// Where the player wants to go, with any push into a wall taken out: pushed into a steep face, the engine
 		// deflects the capsule along it, and that is how it climbed. A low ledge ahead with room above is stepped onto.
 		Vector3 wish = _smoothVelocity;
-		bool stepping = false;
+		float stepLift = 0;
 		float minUp = Mathf.Cos(maxSlopeAngle * Mathf.Deg2Rad);
-		wish = ClipAgainstWalls(wish, up, _isGrounded && !_swimming, ref stepping);
+		wish = ClipAgainstWalls(wish, up, _isGrounded && !_swimming, ref stepLift);
 
 		if (_swimming || !_isGrounded)
 		{
@@ -689,11 +709,12 @@ public class PlayerController : GravityObject
 		}
 
 		Vector3 velocity = under + alongGround - normal * groundPush;
-		if (stepping)
+		if (stepLift > 0)
 		{
-			// Lift over the ledge: enough upward speed to clear it
+			// Lift over the ledge: enough upward speed to clear it under the gravity felt here, and no more
 			float rise = Vector3.Dot(velocity - under, up);
-			velocity += up * Mathf.Max(0, Mathf.Sqrt(2 * 10 * stepHeight) - rise);
+			float g = Mathf.Max(_feltGravity, 0.5f);
+			velocity += up * Mathf.Max(0, Mathf.Sqrt(2 * g * stepLift) - rise);
 		}
 
 		// Standing still on turning ground (a habitat's floor, a rotating planet), hold the spot in the ground's own
@@ -728,8 +749,9 @@ public class PlayerController : GravityObject
 	}
 
 	/// A horizontal velocity with any part into the walls touched taken out (a ledge low enough to step onto isn't a
-	/// wall, if allowed). Repeated for the worst wall each time: in a corner, sliding off one wall can push into another.
-	private Vector3 ClipAgainstWalls(Vector3 v, Vector3 up, bool allowSteps, ref bool stepping)
+	/// wall, if allowed: lift, the most any of them needs, is how high to rise). Repeated for the worst wall each time: in
+	/// a corner, sliding off one wall can push into another.
+	private Vector3 ClipAgainstWalls(Vector3 v, Vector3 up, bool allowSteps, ref float lift)
 	{
 		for (int pass = 0; pass < 4; pass++)
 		{
@@ -750,9 +772,9 @@ public class PlayerController : GravityObject
 					continue;
 				}
 
-				if (allowSteps && IsStep(across, up))
+				if (allowSteps && IsStep(across, up, out float needed))
 				{
-					stepping = true;
+					lift = Mathf.Max(lift, needed);
 					continue;
 				}
 
@@ -833,12 +855,43 @@ public class PlayerController : GravityObject
 	/// Whether the wall facing across is a ledge low enough to step onto: something there just above the feet, and room
 	/// above the step height for the capsule to go forward. Tested with rays rather than the contact point, which on
 	/// fast-moving ground (a spinning habitat's floor moves ~100 m/s) is reported where the ground was a step ago.
-	private bool IsStep(Vector3 across, Vector3 up)
+	/// lift is how far to rise: the ledge's own height and a little more, no more than the room overhead allows (lifted
+	/// by the whole step height whatever the ledge, the head went up into a doorway's transom over a 19 cm threshold
+	/// and the astronaut wedged there, or was squeezed down through the threshold, 2026-10-08)
+	private bool IsStep(Vector3 across, Vector3 up, out float lift)
 	{
+		lift = 0;
 		float reach = _capsule.radius + 0.3f;
-		bool low = Physics.Raycast(Bottom + up * 0.05f, -across, reach, ~0, QueryTriggerInteraction.Ignore);
-		bool high = Physics.Raycast(Bottom + up * (stepHeight + 0.05f), -across, reach, ~0, QueryTriggerInteraction.Ignore);
-		return low && !high;
+		Vector3 bottom = Bottom;
+		if (!Physics.Raycast(bottom + up * 0.05f, -across, out RaycastHit face, reach, ~0, QueryTriggerInteraction.Ignore) ||
+		    Physics.Raycast(bottom + up * (stepHeight + 0.05f), -across, reach, ~0, QueryTriggerInteraction.Ignore))
+		{
+			return false;
+		}
+
+		// The ledge's top, just past its face (if it's too thin to find, the whole step height)
+		float ledge = stepHeight;
+		Vector3 over = bottom - across * (face.distance + 0.1f) + up * (stepHeight + 0.05f);
+		if (Physics.Raycast(over, -up, out RaycastHit top, stepHeight + 0.05f, ~0, QueryTriggerInteraction.Ignore))
+		{
+			ledge = Mathf.Max(0, stepHeight + 0.05f - top.distance);
+		}
+
+		// Room overhead, where the head is now (a cabin's roof by its door) and over the ledge (the doorway's transom)
+		float tall = _capsule.height;
+		float room = float.MaxValue;
+		if (Physics.Raycast(bottom + up * (tall + 0.01f), up, out RaycastHit roof, stepHeight + 0.1f, ~0, QueryTriggerInteraction.Ignore))
+		{
+			room = roof.distance + 0.01f;
+		}
+		Vector3 onLedge = over - up * (stepHeight + 0.05f - ledge);
+		if (Physics.Raycast(onLedge + up * 0.01f, up, out RaycastHit above, tall + 0.1f, ~0, QueryTriggerInteraction.Ignore))
+		{
+			room = Mathf.Min(room, above.distance + 0.01f - tall + ledge);
+		}
+
+		lift = Mathf.Min(ledge + 0.05f, room - 0.01f);
+		return lift >= ledge;
 	}
 
 	private void OnCollisionEnter(Collision collision)
