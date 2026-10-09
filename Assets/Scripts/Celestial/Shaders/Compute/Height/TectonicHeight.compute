@@ -1,0 +1,265 @@
+﻿#pragma kernel CSMain
+#pragma kernel CSPlates
+
+// Plate tectonics terrain: a few large plates, each continental or oceanic, drifting about their own Euler poles.
+// Land and sea come from the plates; mountains, trenches, island arcs, rifts and mid-ocean ridges come from how
+// neighbouring plates move against each other along their shared boundary. Heights are in Lague's units (0.01 of
+// the radius), so the Earth shading and ocean work as they do for EarthShape.
+//
+// Every boundary term is computed per pair of plates and blended by a smooth weight that is 1 for the two nearest
+// plates and fades for the others, so the height is continuous everywhere, triple junctions included.
+
+#include "../../Includes/FractalNoise.cginc"
+// Lague's moon craters (it brings Math.cginc with it)
+#include "../../Includes/Craters.cginc"
+
+#define MAX_PLATES 32
+
+StructuredBuffer<float3> vertices;
+RWStructuredBuffer<float> heights;
+// The plate debug view's data per vertex: nearest plate, second-nearest, distance from their boundary, closing speed
+RWStructuredBuffer<float4> plateInfo;
+uint numVertices;
+
+int numPlates;
+// xyz: the plate's centre on the unit sphere; w: 1 for continental, 0 for oceanic
+float4 plateCentres[MAX_PLATES];
+// xyz: the plate's angular velocity (its Euler pole times its speed); w: density (the denser plate subducts)
+float4 plateMotion[MAX_PLATES];
+
+float continentHeight;
+float oceanFloorHeight;
+float oceanDepthMultiplier;
+float coastWidth;
+float junctionSmoothing;
+float boundaryWarp;
+float speedScale;
+
+float mountainHeight;
+float mountainWidth;
+float coastalRangeHeight;
+float islandArcHeight;
+float trenchDepth;
+float trenchWidth;
+float riftDepth;
+float midOceanRidgeHeight;
+float plateauFraction;
+float uplandHeight;
+float detailStrength;
+float rangeShoulders;
+float smoothing;
+float craterDepthScale;
+float heightScale;
+
+float4 noiseParams_warp[3];
+float4 noiseParams_detail[3];
+float4 noiseParams_mountains[3];
+
+// The falloff from a boundary: rangeShoulders 2 is a Gaussian; lower is peaked, higher flat-topped
+float Bump(float u)
+{
+    return exp(-pow(abs(u), max(rangeShoulders, 1)));
+}
+
+// How fast plates a and b close on each other across their boundary at q, as a share of speedScale (negative: apart)
+float Closing(float3 q, int a, int b)
+{
+    float3 ab = plateCentres[a].xyz - plateCentres[b].xyz;
+    float3 tangent = -ab - dot(-ab, q) * q;
+    float3 normal = tangent / max(length(tangent), 1e-5);
+    float3 relative = cross(plateMotion[a].xyz - plateMotion[b].xyz, q);
+    return dot(relative, normal) / max(speedScale, 1e-4);
+}
+
+// The lookup position, warped so plate boundaries and coasts wander instead of running along straight Voronoi edges
+float3 Warp(float3 p)
+{
+    float3 warp = float3(
+        simpleNoise(p, noiseParams_warp),
+        simpleNoise(p + float3(31.7, 0, 0), noiseParams_warp),
+        simpleNoise(p + float3(0, 47.3, 0), noiseParams_warp));
+    return normalize(p + warp * boundaryWarp);
+}
+
+// The terms one pair of plates contributes at q: the base height across their boundary, uplift (shaped later by the
+// ridged noise into mountains or islands) and smooth relief (trenches, rifts, ridges)
+void PairTerms(float3 q, int a, int b, out float base, out float uplift, out float relief)
+{
+    float3 ca = plateCentres[a].xyz;
+    float3 cb = plateCentres[b].xyz;
+    float ka = plateCentres[a].w;
+    float kb = plateCentres[b].w;
+
+    // Signed distance from the bisecting great circle, positive on a's side
+    float3 ab = ca - cb;
+    float separation = max(length(ab), 1e-5);
+    float e = dot(q, ab) / separation;
+
+    float ha = lerp(oceanFloorHeight, continentHeight, ka);
+    float hb = lerp(oceanFloorHeight, continentHeight, kb);
+    base = lerp(hb, ha, smoothstep(-coastWidth, coastWidth, e));
+
+    float closing = Closing(q, a, b);
+    float convergent = saturate(closing);
+    float divergent = saturate(-closing);
+
+    uplift = 0;
+    relief = 0;
+    float width = max(mountainWidth, 1e-4);
+    float trench = max(trenchWidth, 1e-4);
+
+    if (ka > 0.5 && kb > 0.5)
+    {
+        // Continents collide: a broad range astride the boundary; pulling apart: a rift valley
+        uplift = mountainHeight * convergent * Bump(e / width);
+        relief = -riftDepth * divergent * Bump(e / (0.6 * width));
+    }
+    else
+    {
+        // The overriding plate is the continental one, or the lighter of two oceanic plates
+        bool aOverrides = (ka > 0.5) || (kb < 0.5 && plateMotion[a].w < plateMotion[b].w);
+        float x = aOverrides ? e : -e;
+        if (ka > 0.5 || kb > 0.5)
+        {
+            // Ocean dives under a continent: a coastal range inland and a trench offshore
+            uplift = coastalRangeHeight * convergent * Bump((x - coastWidth) / (0.6 * width));
+            relief = -trenchDepth * convergent * Bump((x + trench) / trench);
+        }
+        else
+        {
+            // Ocean under ocean: an island arc on the overriding side, a trench on the other; apart: a mid-ocean ridge
+            uplift = islandArcHeight * convergent * Bump((x - 0.5 * width) / (0.4 * width));
+            relief = -trenchDepth * convergent * Bump((x + trench) / trench) + midOceanRidgeHeight * divergent * Bump(e / width);
+        }
+    }
+}
+
+[numthreads(512,1,1)]
+void CSMain(uint id : SV_DispatchThreadID)
+{
+    if (id >= numVertices)
+    {
+        return;
+    }
+
+    float3 pos = vertices[id];
+    float3 p = normalize(pos);
+
+    float3 q = Warp(p);
+
+    // The two nearest plates' closeness (dot products), for the pair weights
+    int count = clamp(numPlates, 2, MAX_PLATES);
+    float first = -2;
+    float second = -2;
+    for (int i = 0; i < count; i++)
+    {
+        float g = dot(q, plateCentres[i].xyz);
+        if (g > first)
+        {
+            second = first;
+            first = g;
+        }
+        else if (g > second)
+        {
+            second = g;
+        }
+    }
+
+    float top = first + second;
+    float tau = max(junctionSmoothing, 1e-4);
+    float weightSum = 0;
+    float baseSum = 0;
+    float upliftSum = 0;
+    float reliefSum = 0;
+    for (int a = 0; a < count; a++)
+    {
+        float ga = dot(q, plateCentres[a].xyz);
+        // No pair with this plate can be near the top two
+        if (second - ga > 12 * tau)
+        {
+            continue;
+        }
+
+        for (int b = a + 1; b < count; b++)
+        {
+            float gap = top - ga - dot(q, plateCentres[b].xyz);
+            if (gap > 12 * tau)
+            {
+                continue;
+            }
+
+            float w = exp(-max(gap, 0) / tau);
+            float pairBase, pairUplift, pairRelief;
+            PairTerms(q, a, b, pairBase, pairUplift, pairRelief);
+            weightSum += w;
+            baseSum += w * pairBase;
+            upliftSum += w * pairUplift;
+            reliefSum += w * pairRelief;
+        }
+    }
+
+    weightSum = max(weightSum, 1e-6);
+    float baseHeight = baseSum / weightSum;
+    float uplift = upliftSum / weightSum;
+    float relief = reliefSum / weightSum;
+
+    // Lague's ridged noise gives the uplift its peaks and valleys; his continent noise the close-up detail
+    // Smoothing levels the peaks towards their mean and fades the detail, leaving the plates' own forms
+    float ridges = lerp(smoothedRidgidNoise(pos, noiseParams_mountains), 0.5, smoothing);
+    // Old worn-down hills over the continents' interiors, so they aren't flat between the ranges
+    float landMask = saturate(baseHeight / max(continentHeight, 1e-4));
+    float mountains = uplift * (plateauFraction + ridges) + uplandHeight * landMask * ridges;
+    float detail = simpleNoise(p, noiseParams_detail) * detailStrength * (1 - smoothing);
+
+    // As in EarthShape: the sea floor is levelled off (the trenches and ridges are added after), then everything below
+    // sea level is deepened, so coasts shelve gently and the floor drops away offshore
+    // Impact craters on top of the plates' forms (calculateCraterDepth is in radii; heights here are 0.01 of it)
+    float impacts = calculateCraterDepth(p) * 100 * craterDepthScale;
+    float h = smoothMax(baseHeight + mountains + detail, oceanFloorHeight, 0.5) + relief;
+    if (h < 0)
+    {
+        h *= 1 + oceanDepthMultiplier;
+    }
+
+    // Added after the deepening, so craters on the sea floor stay as shallow as those on land; one at a coast or
+    // deep enough on land floods as a round bay or a crater lake
+    h += impacts;
+
+    heights[id] = 1 + h * 0.01 * heightScale;
+}
+
+[numthreads(512,1,1)]
+void CSPlates(uint id : SV_DispatchThreadID)
+{
+    if (id >= numVertices)
+    {
+        return;
+    }
+
+    float3 q = Warp(normalize(vertices[id]));
+    int count = clamp(numPlates, 2, MAX_PLATES);
+    int first = 0;
+    int second = 1;
+    float firstDot = -2;
+    float secondDot = -2;
+    for (int i = 0; i < count; i++)
+    {
+        float g = dot(q, plateCentres[i].xyz);
+        if (g > firstDot)
+        {
+            second = first;
+            secondDot = firstDot;
+            first = i;
+            firstDot = g;
+        }
+        else if (g > secondDot)
+        {
+            second = i;
+            secondDot = g;
+        }
+    }
+
+    float3 ab = plateCentres[first].xyz - plateCentres[second].xyz;
+    float e = dot(q, ab) / max(length(ab), 1e-5);
+    plateInfo[id] = float4(first, second, e, Closing(q, first, second));
+}

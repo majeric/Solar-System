@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a71ed082339f435abfa68b3c4eddb1bc, type: 3}
+  m_Name: Sites
+  m_EditorClassIdentifier: Assembly-CSharp::PlanetSites
+  padCompute: {fileID: 7200000, guid: 8a6fd37952ec478da701cc2a2f74bf1d, type: 3}
+  showGizmos: 1
+  sites:
+  - name: Space Elevator
+    needs:
+      latitude: {x: 0, y: 0}
+      radius: 125
+      shoulder: 100
+      aboveSea: 20
+      maxSlope: 10
+      maxShoulder: 20
+      reliefScale: 10
+      fromCoast: 400
+      fromOthers: 2000
+      step: 25
+    found: 1
+    direction: {x: -0.4883637, y: 0, z: 0.8726402}
+    height: 1.021136
+    aboveSea: 126.816505
+    latLong: {x: 0, y: -29.233091}
+    slopeAndRelief: {x: 0.78369606, y: 8.561615}
+  bodyRadius: 6000
+  seaRadius: 6000
+  shapeSeed: 5748

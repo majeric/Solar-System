@@ -170,8 +170,8 @@ Camera:
     y: 0
     width: 1
     height: 1
-  near clip plane: 256
-  far clip plane: 5120000
+  near clip plane: 240
+  far clip plane: 4800000
   field of view: 60
   orthographic: 0
   orthographic size: 5
@@ -203,7 +203,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   oceanMaskShader: {fileID: 4800000, guid: 5c954f4bd730d46199b888d542aded55, type: 3}
-  oceanMaskTexture: {fileID: 963026058}
+  oceanMaskTexture: {fileID: 747209148}
 --- !u!114 &399832983
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -237,8 +237,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 399832980}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.10294043, y: -0.17269689, z: 0.018151173, w: 0.9794129}
-  m_LocalPosition: {x: 6423.286, y: 3991.9043, z: -17647.836}
+  m_LocalRotation: {x: 0.102940425, y: -0.1726969, z: 0.018151173, w: 0.9794129}
+  m_LocalPosition: {x: 6021.831, y: 3742.4102, z: -16544.846}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -256,8 +256,9 @@ GameObject:
   - component: {fileID: 479373280}
   - component: {fileID: 479373279}
   - component: {fileID: 479373282}
+  - component: {fileID: 479373283}
   m_Layer: 11
-  m_Name: Jupiter
+  m_Name: Humble Abode Tectonic
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -276,10 +277,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CelestialBody
   bodyType: 0
-  radius: 28000
+  radius: 6000
   surfaceGravity: 0
   initialVelocity: {x: 0, y: 0, z: 0}
-  bodyName: Jupiter
+  bodyName: Humble Abode Tectonic
 --- !u!54 &479373280
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -335,14 +336,31 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9ae04e28d2da8d74c84f866cbd2ead31, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlanetRenderLayers
-  surface: 0
+  surface: 1
   liquid: 1
   gas: 0
   clouds: 1
   cloudLayers: 01010101
-  atmosphere: 0
+  atmosphere: 1
   rings: 1
---- !u!84 &963026058
+--- !u!114 &479373283
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 479373278}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d9d156b877e14f3687b95948aa87fdc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TectonicPlateDebug
+  resolution: 220
+  lineWidth: 0.007
+  lift: 0.006
+  tintOpacity: 0.35
+  typeThreshold: 0.25
+--- !u!84 &747209148
 RenderTexture:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -354,8 +372,8 @@ RenderTexture:
     Hash: 00000000000000000000000000000000
   m_IsAlphaChannelOptional: 0
   serializedVersion: 6
-  m_Width: 776
-  m_Height: 485
+  m_Width: 806
+  m_Height: 504
   m_AntiAliasing: 1
   m_MipCount: -1
   m_DepthStencilFormat: 0
@@ -423,7 +441,7 @@ Light:
   m_Type: 2
   m_Color: {r: 1, g: 0.98721176, b: 0.7122642, a: 1}
   m_Intensity: 1
-  m_Range: 10240000
+  m_Range: 9600000
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 10, y: 10}
@@ -639,7 +657,7 @@ Transform:
   m_GameObject: {fileID: 1322280135}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 2889.5054, z: -16387.2}
+  m_LocalPosition: {x: 6021.831, y: 3742.4102, z: -16544.846}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -670,7 +688,7 @@ Transform:
   m_GameObject: {fileID: 1358961529}
   serializedVersion: 2
   m_LocalRotation: {x: 0.006671991, y: -0.77742654, z: 0.008247913, w: 0.62888426}
-  m_LocalPosition: {x: 2502944, y: 54313.25, z: 534715.1}
+  m_LocalPosition: {x: 2346510, y: 50918.67, z: 501295.47}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -718,7 +736,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1506223235}
-  m_Enabled: 0
+  m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -736,7 +754,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 75c9a22849854984d8eaff663ea2fd3d, type: 2}
+  - {fileID: 2100000, guid: 5a03dc1da23895745a6a133f5b9a8d82, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -795,7 +813,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 28000, y: 28000, z: 28000}
+  m_LocalScale: {x: 6000, y: 6000, z: 6000}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1506223236}
@@ -820,7 +838,7 @@ MonoBehaviour:
     collider: 290
   previewMode: 1
   logTimers: 0
-  body: {fileID: 11400000, guid: e9eef78e02d64c247a1d2c9ab4ecea9b, type: 2}
+  body: {fileID: 11400000, guid: 923e43b4ea8b4e94f881ea7f0f94223c, type: 2}
 --- !u!1 &1611982427
 GameObject:
   m_ObjectHideFlags: 0
@@ -1124,8 +1142,27 @@ MonoBehaviour:
       ringMaterial: {fileID: 0}
       ringRadius: {x: 0, y: 0}
       ringTilt: 0
-  systemIndex: 1
-  bodyIndex: 5
+  - name: Workshop
+    scenePath: 
+    bodies:
+    - name: Humble Abode
+      settings: {fileID: 11400000, guid: d127c8c2ea8c946d29d60dbd0028681a, type: 2}
+      radius: 6000
+      type: 0
+      hasRings: 0
+      ringMaterial: {fileID: 0}
+      ringRadius: {x: 0, y: 0}
+      ringTilt: 0
+    - name: Humble Abode Tectonic
+      settings: {fileID: 11400000, guid: 923e43b4ea8b4e94f881ea7f0f94223c, type: 2}
+      radius: 6000
+      type: 0
+      hasRings: 0
+      ringMaterial: {fileID: 0}
+      ringRadius: {x: 0, y: 0}
+      ringTilt: 0
+  systemIndex: 3
+  bodyIndex: 1
   planet: {fileID: 479373279}
   sun: {fileID: 1358961530}
   viewCamera: {fileID: 399832981}

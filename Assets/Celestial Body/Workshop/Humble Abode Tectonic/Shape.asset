@@ -1,0 +1,573 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 83543ff3b28142cca3425833c9e74fec, type: 3}
+  m_Name: Shape
+  m_EditorClassIdentifier: Assembly-CSharp::TectonicShape
+  randomize: 1
+  seed: 5748
+  heightMapCompute: {fileID: 7200000, guid: 76c3512d764943e3a35cb3606069a861, type: 3}
+  perturbVertices: 1
+  perturbCompute: {fileID: 7200000, guid: c95c667630d66481daf208e2a7a4d95d, type: 3}
+  perturbStrength: 0.684
+  sites: {fileID: 11400000, guid: ff5da743a45629242a5ca9c6809c6655, type: 2}
+  plateCount: 20
+  landFraction: 0.35
+  plateJitter: 0.6
+  continentClumping: 0.3
+  warpNoise:
+    numLayers: 5
+    lacunarity: 2.2
+    persistence: 0.55
+    scale: 1.2
+    elevation: 1
+    verticalShift: 0
+    offset: {x: 0, y: 0, z: 0}
+  speedScale: 0.6
+  junctionSmoothing: 0.04
+  planetRadius: 6000
+  heightScale: 1
+  continentHeight: 60
+  uplandHeight: 90
+  mountainHeight: 380
+  coastalRangeHeight: 260
+  islandArcHeight: 60
+  midOceanRidgeHeight: 100
+  riftDepth: 100
+  trenchDepth: 100
+  oceanFloorDepth: 380
+  oceanDepthMultiplier: 5
+  mountainWidth: 0.1
+  trenchWidth: 0.04
+  plateauFraction: 0.4
+  ridgeNoise:
+    numLayers: 5
+    lacunarity: 4
+    persistence: 0.5
+    scale: 1.5
+    power: 2.18
+    elevation: 1
+    gain: 0.8
+    verticalShift: 0
+    peakSmoothing: 1
+    offset: {x: 0, y: 0, z: 0}
+  coastWidth: 0.18
+  boundaryWarp: 0.25
+  coastRoughness: 1
+  rangeShoulders: 2
+  smoothing: 0
+  detailStrength: 1
+  detailNoise:
+    numLayers: 6
+    lacunarity: 2
+    persistence: 0.5
+    scale: 1.5
+    elevation: 1
+    verticalShift: 0
+    offset: {x: 0, y: 0, z: 0}
+  craterCount: 120
+  craterRadius: {x: 120, y: 720}
+  largeCraters: 0.4
+  craterDepth: 200
+  craterRim: 20
+  craterErosion: 0.7
+  freshCraters: 0.15
+  craters:
+    enabled: 1
+    craterSeed: 0
+    numCraters: 400
+    craterSizeMinMax: {x: 0.01, y: 0.1}
+    rimSteepness: 0.13
+    rimWidth: 0.7
+    smoothMinMax: {x: 0.2, y: 0.6}
+    sizeDistribution: 0.6
+    cachedCraters:
+    - centre: {x: 0.35096076, y: -0.39824468, z: 0.84748316}
+      size: 0.02971131
+      floorHeight: -0.92455536
+      smoothness: 0.5611548
+    - centre: {x: 0.941655, y: -0.21443668, z: -0.25942814}
+      size: 0.02728176
+      floorHeight: -0.922865
+      smoothness: 0.57087296
+    - centre: {x: -0.32095334, y: 0.5558, z: 0.7668607}
+      size: 0.023275957
+      floorHeight: -0.69427586
+      smoothness: 0.5868962
+    - centre: {x: 0.67359424, y: -0.09513624, z: 0.73295283}
+      size: 0.023135938
+      floorHeight: -1.1222854
+      smoothness: 0.5874563
+    - centre: {x: 0.14043213, y: 0.11083, z: -0.98386765}
+      size: 0.02071501
+      floorHeight: -0.52367544
+      smoothness: 0.59713995
+    - centre: {x: 0.79797506, y: 0.60128134, z: -0.041188598}
+      size: 0.020123674
+      floorHeight: -1.1939358
+      smoothness: 0.5995053
+    - centre: {x: -0.69123495, y: 0.20349205, z: 0.6933868}
+      size: 0.020716585
+      floorHeight: -0.4440507
+      smoothness: 0.5971337
+    - centre: {x: -0.76243716, y: 0.62167376, z: 0.17947519}
+      size: 0.024436783
+      floorHeight: -0.6119343
+      smoothness: 0.58225286
+    - centre: {x: -0.95886517, y: 0.2770853, z: -0.061656117}
+      size: 0.020600894
+      floorHeight: -0.68486935
+      smoothness: 0.5975964
+    - centre: {x: -0.050536215, y: 0.9619936, z: 0.2683551}
+      size: 0.022402216
+      floorHeight: -0.26322153
+      smoothness: 0.59039116
+    - centre: {x: -0.8327254, y: 0.35432416, z: -0.42546785}
+      size: 0.02744099
+      floorHeight: -1.1102709
+      smoothness: 0.5702361
+    - centre: {x: 0.28476942, y: -0.63629264, z: -0.7169645}
+      size: 0.02465434
+      floorHeight: -1.1272548
+      smoothness: 0.58138263
+    - centre: {x: -0.5474083, y: 0.8212736, z: 0.16079128}
+      size: 0.020243805
+      floorHeight: -0.908657
+      smoothness: 0.5990248
+    - centre: {x: -0.5867568, y: 0.739719, z: 0.32944223}
+      size: 0.048737235
+      floorHeight: -0.8362877
+      smoothness: 0.48505107
+    - centre: {x: 0.5059594, y: -0.11804839, z: -0.85444117}
+      size: 0.021764163
+      floorHeight: -1.0605013
+      smoothness: 0.5929434
+    - centre: {x: -0.09815643, y: 0.40730667, z: 0.9080014}
+      size: 0.021781081
+      floorHeight: -0.91462994
+      smoothness: 0.5928757
+    - centre: {x: 0.30013138, y: -0.3868579, z: -0.8719301}
+      size: 0.03330643
+      floorHeight: -1.0323814
+      smoothness: 0.5467743
+    - centre: {x: 0.58321613, y: 0.8084876, z: -0.07878268}
+      size: 0.034217674
+      floorHeight: -0.3614892
+      smoothness: 0.5431293
+    - centre: {x: 0.97023594, y: -0.18365577, z: 0.15783751}
+      size: 0.023808641
+      floorHeight: -0.7869715
+      smoothness: 0.58476543
+    - centre: {x: 0.66070724, y: 0.7386831, z: 0.1334666}
+      size: 0.032945488
+      floorHeight: -0.63813
+      smoothness: 0.5482181
+    - centre: {x: 0.26322094, y: 0.6116076, z: 0.7460904}
+      size: 0.021787602
+      floorHeight: -0.7957154
+      smoothness: 0.5928496
+    - centre: {x: -0.29063118, y: 0.5543296, z: -0.7799053}
+      size: 0.04236021
+      floorHeight: -0.48224577
+      smoothness: 0.5105592
+    - centre: {x: -0.342629, y: 0.5207112, z: -0.7819624}
+      size: 0.025160076
+      floorHeight: -0.6881758
+      smoothness: 0.5793597
+    - centre: {x: 0.45667687, y: 0.8452629, z: -0.2774471}
+      size: 0.06572278
+      floorHeight: -0.4837266
+      smoothness: 0.4171089
+    - centre: {x: 0.541739, y: 0.33335313, z: -0.7716181}
+      size: 0.03248251
+      floorHeight: -0.25317666
+      smoothness: 0.55007
+    - centre: {x: 0.9218551, y: -0.34052232, z: -0.18500745}
+      size: 0.021663623
+      floorHeight: -1.0303807
+      smoothness: 0.5933455
+    - centre: {x: -0.49649206, y: 0.54432225, z: 0.67617226}
+      size: 0.020144459
+      floorHeight: -0.93527466
+      smoothness: 0.5994222
+    - centre: {x: 0.5653197, y: 0.3465104, z: 0.7485614}
+      size: 0.020824911
+      floorHeight: -0.8671309
+      smoothness: 0.5967004
+    - centre: {x: 0.46079975, y: -0.3178852, z: 0.8286209}
+      size: 0.077502996
+      floorHeight: -0.38577
+      smoothness: 0.36998802
+    - centre: {x: -0.2759949, y: 0.95478314, z: 0.110525966}
+      size: 0.02395232
+      floorHeight: -0.57618284
+      smoothness: 0.5841907
+    - centre: {x: 0.6648643, y: -0.7092263, z: -0.23442185}
+      size: 0.048295237
+      floorHeight: -0.8634335
+      smoothness: 0.48681906
+    - centre: {x: -0.27300343, y: 0.9592157, z: -0.07330978}
+      size: 0.057878423
+      floorHeight: -0.22245659
+      smoothness: 0.44848633
+    - centre: {x: 0.19306917, y: -0.04615515, z: -0.98009896}
+      size: 0.029988848
+      floorHeight: -0.84224063
+      smoothness: 0.56004465
+    - centre: {x: -0.79203695, y: 0.6044987, z: -0.08519876}
+      size: 0.022772372
+      floorHeight: -1.1699135
+      smoothness: 0.5889105
+    - centre: {x: -0.9424298, y: -0.113155656, z: 0.31467745}
+      size: 0.021342816
+      floorHeight: -0.8907185
+      smoothness: 0.59462875
+    - centre: {x: -0.9045403, y: 0.38629758, z: -0.18050182}
+      size: 0.023999212
+      floorHeight: -0.9408039
+      smoothness: 0.5840032
+    - centre: {x: -0.16909014, y: -0.68581146, z: 0.7078638}
+      size: 0.020352405
+      floorHeight: -0.8676391
+      smoothness: 0.5985904
+    - centre: {x: 0.2598252, y: 0.69339734, z: 0.67207956}
+      size: 0.035881277
+      floorHeight: -0.26632926
+      smoothness: 0.53647494
+    - centre: {x: 0.2955822, y: -0.8449705, z: -0.4457084}
+      size: 0.021826304
+      floorHeight: -0.74584323
+      smoothness: 0.5926948
+    - centre: {x: 0.2934, y: -0.05357189, z: -0.95448756}
+      size: 0.02921292
+      floorHeight: -0.9668709
+      smoothness: 0.5631483
+    - centre: {x: 0.22362815, y: 0.14193831, z: -0.9642842}
+      size: 0.029198665
+      floorHeight: -0.94730365
+      smoothness: 0.56320536
+    - centre: {x: -0.39815813, y: 0.90681624, z: 0.13839924}
+      size: 0.026103996
+      floorHeight: -1.0169884
+      smoothness: 0.57558405
+    - centre: {x: -0.5640522, y: 0.33347222, z: -0.75540805}
+      size: 0.020545706
+      floorHeight: -0.48696616
+      smoothness: 0.5978172
+    - centre: {x: 0.542102, y: -0.78970444, z: -0.28721464}
+      size: 0.025872724
+      floorHeight: -1.0643463
+      smoothness: 0.5765091
+    - centre: {x: -0.21086136, y: -0.59568256, z: -0.77504826}
+      size: 0.09533035
+      floorHeight: -0.39469865
+      smoothness: 0.2986786
+    - centre: {x: 0.44441682, y: -0.81426805, z: 0.373445}
+      size: 0.060805477
+      floorHeight: -0.2
+      smoothness: 0.4367781
+    - centre: {x: -0.9438573, y: 0.07760959, z: 0.3211076}
+      size: 0.022033133
+      floorHeight: -0.43397132
+      smoothness: 0.5918675
+    - centre: {x: 0.6682954, y: -0.73906577, z: 0.0846349}
+      size: 0.04369304
+      floorHeight: -0.9342326
+      smoothness: 0.50522786
+    - centre: {x: -0.21026815, y: 0.7315021, z: -0.64860773}
+      size: 0.03557121
+      floorHeight: -1.0425414
+      smoothness: 0.5377152
+    - centre: {x: 0.24247773, y: -0.89471614, z: 0.37508342}
+      size: 0.020752313
+      floorHeight: -0.31014815
+      smoothness: 0.59699076
+    - centre: {x: 0.29444364, y: 0.31486002, z: -0.90231156}
+      size: 0.024172867
+      floorHeight: -0.35494044
+      smoothness: 0.5833086
+    - centre: {x: 0.5330599, y: -0.4816149, z: 0.69562507}
+      size: 0.023047857
+      floorHeight: -1.1167563
+      smoothness: 0.5878086
+    - centre: {x: 0.68790686, y: 0.6780053, z: -0.2590233}
+      size: 0.026899295
+      floorHeight: -0.61175233
+      smoothness: 0.57240283
+    - centre: {x: -0.7516804, y: -0.6591312, z: 0.022861362}
+      size: 0.022578616
+      floorHeight: -0.9660464
+      smoothness: 0.58968556
+    - centre: {x: 0.040606216, y: 0.6740207, z: -0.73759556}
+      size: 0.037117645
+      floorHeight: -0.94726807
+      smoothness: 0.5315294
+    - centre: {x: -0.8904765, y: 0.45031136, z: 0.06535447}
+      size: 0.023450969
+      floorHeight: -1.056807
+      smoothness: 0.5861961
+    - centre: {x: 0.44091976, y: -0.42424086, z: 0.7909548}
+      size: 0.049083512
+      floorHeight: -0.88487065
+      smoothness: 0.48366597
+    - centre: {x: -0.73972577, y: 0.22178169, z: -0.63530993}
+      size: 0.021488503
+      floorHeight: -0.928048
+      smoothness: 0.594046
+    - centre: {x: -0.09204306, y: -0.97648174, z: -0.19496548}
+      size: 0.030130137
+      floorHeight: -0.74303615
+      smoothness: 0.5594795
+    - centre: {x: 0.6438091, y: 0.6365446, z: -0.42464197}
+      size: 0.03501873
+      floorHeight: -0.5313672
+      smoothness: 0.5399251
+    - centre: {x: -0.84118193, y: 0.5256562, z: 0.12688005}
+      size: 0.020062024
+      floorHeight: -1.1576158
+      smoothness: 0.59975195
+    - centre: {x: -0.25309688, y: -0.4794996, z: -0.8402512}
+      size: 0.020179885
+      floorHeight: -1.1850109
+      smoothness: 0.5992805
+    - centre: {x: -0.77358955, y: -0.5899281, z: 0.23139584}
+      size: 0.030038467
+      floorHeight: -0.8515121
+      smoothness: 0.55984616
+    - centre: {x: -0.14730206, y: 0.9841978, z: -0.09826863}
+      size: 0.02162576
+      floorHeight: -1.1236608
+      smoothness: 0.593497
+    - centre: {x: -0.25195163, y: 0.8141518, z: 0.5231416}
+      size: 0.03678305
+      floorHeight: -0.6247542
+      smoothness: 0.5328678
+    - centre: {x: 0.09934484, y: -0.33776316, z: -0.93597364}
+      size: 0.021266714
+      floorHeight: -1.0990608
+      smoothness: 0.59493315
+    - centre: {x: 0.74602824, y: 0.6220216, z: 0.23776233}
+      size: 0.02832773
+      floorHeight: -0.7202385
+      smoothness: 0.56668913
+    - centre: {x: -0.7593263, y: -0.11621529, z: 0.64024806}
+      size: 0.061988037
+      floorHeight: -0.34683922
+      smoothness: 0.43204787
+    - centre: {x: 0.864504, y: -0.20604366, z: -0.45845282}
+      size: 0.02018983
+      floorHeight: -1.0338922
+      smoothness: 0.5992407
+    - centre: {x: -0.6187666, y: -0.73046726, z: 0.2890422}
+      size: 0.03622837
+      floorHeight: -0.8987445
+      smoothness: 0.5350865
+    - centre: {x: -0.7860073, y: -0.5564675, z: -0.26932585}
+      size: 0.028221339
+      floorHeight: -1.0964578
+      smoothness: 0.56711465
+    - centre: {x: -0.21851714, y: -0.8273556, z: 0.5174291}
+      size: 0.024642494
+      floorHeight: -0.61365706
+      smoothness: 0.5814301
+    - centre: {x: 0.44123796, y: 0.5185444, z: -0.73240757}
+      size: 0.03845173
+      floorHeight: -0.62344015
+      smoothness: 0.5261931
+    - centre: {x: 0.58129466, y: -0.7155431, z: 0.3874204}
+      size: 0.020258669
+      floorHeight: -1.1286309
+      smoothness: 0.59896535
+    - centre: {x: -0.20484571, y: -0.88208365, z: 0.42422482}
+      size: 0.033226054
+      floorHeight: -0.9249359
+      smoothness: 0.5470958
+    - centre: {x: -0.39198905, y: 0.7776655, z: 0.49150893}
+      size: 0.024821712
+      floorHeight: -1.104815
+      smoothness: 0.58071315
+    - centre: {x: -0.026904026, y: -0.41492727, z: 0.90945673}
+      size: 0.022323094
+      floorHeight: -1.0223054
+      smoothness: 0.59070766
+    - centre: {x: 0.9425277, y: 0.22462934, z: -0.24735224}
+      size: 0.0731767
+      floorHeight: -0.5442161
+      smoothness: 0.38729322
+    - centre: {x: 0.07376093, y: -0.5071385, z: 0.8587024}
+      size: 0.055332623
+      floorHeight: -0.7227998
+      smoothness: 0.45866954
+    - centre: {x: 0.9509593, y: 0.07372662, z: 0.30040094}
+      size: 0.026110874
+      floorHeight: -1.1225239
+      smoothness: 0.5755565
+    - centre: {x: -0.1437816, y: 0.801919, z: -0.5798731}
+      size: 0.027357407
+      floorHeight: -1.0754135
+      smoothness: 0.5705704
+    - centre: {x: -0.9904226, y: -0.06066665, z: -0.124026656}
+      size: 0.031722687
+      floorHeight: -1.047524
+      smoothness: 0.5531093
+    - centre: {x: 0.62270254, y: 0.7604689, z: -0.1841973}
+      size: 0.020256696
+      floorHeight: -1.1452886
+      smoothness: 0.5989732
+    - centre: {x: -0.82720584, y: -0.04785366, z: 0.5598576}
+      size: 0.031760506
+      floorHeight: -0.9997468
+      smoothness: 0.552958
+    - centre: {x: -0.11918146, y: 0.3011847, z: -0.94608855}
+      size: 0.021107456
+      floorHeight: -0.9329986
+      smoothness: 0.5955702
+    - centre: {x: -0.9409516, y: -0.33610135, z: 0.04057038}
+      size: 0.025438968
+      floorHeight: -1.0311732
+      smoothness: 0.57824415
+    - centre: {x: -0.5405919, y: 0.721298, z: -0.43300068}
+      size: 0.049096245
+      floorHeight: -0.71388024
+      smoothness: 0.48361504
+    - centre: {x: 0.70699275, y: 0.36658967, z: 0.6047919}
+      size: 0.021340406
+      floorHeight: -0.3199632
+      smoothness: 0.5946384
+    - centre: {x: 0.65857565, y: 0.7193059, z: 0.22108185}
+      size: 0.032005608
+      floorHeight: -0.9755877
+      smoothness: 0.5519776
+    - centre: {x: 0.41118637, y: 0.73783666, z: 0.5352783}
+      size: 0.02217683
+      floorHeight: -0.2269841
+      smoothness: 0.59129274
+    - centre: {x: 0.5801157, y: 0.09220906, z: 0.80929804}
+      size: 0.025002142
+      floorHeight: -1.1401801
+      smoothness: 0.57999146
+    - centre: {x: 0.24400797, y: -0.34239566, z: -0.90731764}
+      size: 0.025029715
+      floorHeight: -0.9426755
+      smoothness: 0.5798812
+    - centre: {x: -0.9495674, y: 0.27811995, z: -0.14481366}
+      size: 0.021827584
+      floorHeight: -1.1671422
+      smoothness: 0.5926897
+    - centre: {x: -0.21370038, y: -0.91290796, z: -0.34775174}
+      size: 0.074459136
+      floorHeight: -0.55808294
+      smoothness: 0.38216347
+    - centre: {x: -0.77149445, y: -0.2504791, z: 0.58485603}
+      size: 0.033565324
+      floorHeight: -0.6990346
+      smoothness: 0.5457387
+    - centre: {x: -0.011661743, y: 0.73412156, z: 0.6789179}
+      size: 0.03989983
+      floorHeight: -0.51093805
+      smoothness: 0.5204007
+    - centre: {x: -0.2278789, y: -0.10990085, z: -0.9674673}
+      size: 0.04821761
+      floorHeight: -0.46688274
+      smoothness: 0.48712957
+    - centre: {x: -0.2610751, y: -0.005601141, z: -0.9653022}
+      size: 0.037340514
+      floorHeight: -0.80898327
+      smoothness: 0.530638
+    - centre: {x: 0.14302206, y: -0.9843803, z: -0.10266483}
+      size: 0.023851473
+      floorHeight: -1.0137141
+      smoothness: 0.58459413
+    - centre: {x: 0.67105985, y: -0.15594962, z: 0.7248161}
+      size: 0.03508601
+      floorHeight: -0.66901976
+      smoothness: 0.539656
+    - centre: {x: -0.8390863, y: 0.07142927, z: -0.5392885}
+      size: 0.09327922
+      floorHeight: -0.2
+      smoothness: 0.30688313
+    - centre: {x: 0.8471368, y: -0.19341713, z: -0.49492323}
+      size: 0.02018583
+      floorHeight: -1.1175303
+      smoothness: 0.5992567
+    - centre: {x: -0.6448202, y: -0.33216453, z: 0.6883848}
+      size: 0.047172908
+      floorHeight: -0.8634216
+      smoothness: 0.49130836
+    - centre: {x: -0.6054782, y: -0.7006127, z: 0.377542}
+      size: 0.022205329
+      floorHeight: -0.50561243
+      smoothness: 0.5911787
+    - centre: {x: 0.064730756, y: 0.3831813, z: -0.9214022}
+      size: 0.021315688
+      floorHeight: -0.2
+      smoothness: 0.5947373
+    - centre: {x: -0.27803418, y: -0.39452535, z: 0.87581205}
+      size: 0.029150536
+      floorHeight: -0.7280767
+      smoothness: 0.5633979
+    - centre: {x: -0.33484918, y: -0.8058039, z: -0.48842204}
+      size: 0.020224044
+      floorHeight: -0.9256693
+      smoothness: 0.59910387
+    - centre: {x: 0.13988847, y: 0.98962146, z: 0.032872558}
+      size: 0.028590888
+      floorHeight: -0.8386322
+      smoothness: 0.56563646
+    - centre: {x: -0.39352858, y: 0.016678335, z: 0.9191611}
+      size: 0.032102387
+      floorHeight: -0.9799893
+      smoothness: 0.55159044
+    - centre: {x: -0.6878746, y: 0.72424006, z: 0.04800737}
+      size: 0.050161522
+      floorHeight: -0.2
+      smoothness: 0.47935393
+    - centre: {x: 0.953178, y: 0.1818978, z: -0.24158847}
+      size: 0.02146976
+      floorHeight: -0.97543305
+      smoothness: 0.594121
+    - centre: {x: -0.9288206, y: 0.3206446, z: 0.18568623}
+      size: 0.025963059
+      floorHeight: -0.867611
+      smoothness: 0.5761478
+    - centre: {x: 0.72343785, y: -0.63168144, z: 0.27859685}
+      size: 0.03329559
+      floorHeight: -0.5777647
+      smoothness: 0.54681766
+    - centre: {x: -0.66913825, y: -0.15505652, z: 0.7267816}
+      size: 0.024320198
+      floorHeight: -1.0956084
+      smoothness: 0.5827192
+    - centre: {x: -0.29026452, y: -0.8219393, z: -0.49006355}
+      size: 0.030536585
+      floorHeight: -0.6168546
+      smoothness: 0.5578537
+    - centre: {x: 0.10368202, y: -0.84872264, z: -0.51857495}
+      size: 0.027671972
+      floorHeight: -0.9703083
+      smoothness: 0.56931216
+    - centre: {x: 0.02134373, y: -0.99949133, z: 0.023697257}
+      size: 0.026444886
+      floorHeight: -0.7799392
+      smoothness: 0.5742205
+    - centre: {x: 0.6319474, y: -0.63858575, z: 0.43914768}
+      size: 0.020035572
+      floorHeight: -0.8403758
+      smoothness: 0.59985775
+    - centre: {x: -0.62306565, y: -0.4718006, z: -0.6238537}
+      size: 0.11964662
+      floorHeight: -0.2
+      smoothness: 0.20141354
+    - centre: {x: 0.7757333, y: 0.60869527, z: -0.16651714}
+      size: 0.028077852
+      floorHeight: -1.0988517
+      smoothness: 0.5676886
+  showPlates: 0
