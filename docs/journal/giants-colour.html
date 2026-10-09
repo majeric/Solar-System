@@ -1,0 +1,124 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Giants in Colour</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .diagram { overflow-x: auto; margin: 1.6rem 0; }
+  .diagram svg { display: block; width: 100%; min-width: 680px; height: auto; }
+  .diagram text { font-family: "IBM Plex Sans", sans-serif; fill: var(--ink); font-size: 13px; }
+  .diagram .small { font-size: 11px; fill: var(--muted); }
+  .diagram .mono { font-family: "JetBrains Mono", monospace; font-size: 11px; fill: var(--muted); }
+  .diagram .panel { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+  .diagram .haze { fill: var(--accent); fill-opacity: 0.12; stroke: var(--accent); stroke-width: 1; stroke-dasharray: 4 3; }
+  .diagram .light { stroke: var(--warm); stroke-width: 1.8; fill: none; }
+  .diagram .lost { stroke: var(--faint); stroke-width: 1.4; fill: none; stroke-dasharray: 2 3; }
+  .diagram .head { fill: var(--warm); }
+  .diagram .dot { fill: var(--ink); }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>The solar system &middot; gas giants</span>
+</nav>
+
+<header class="hero">
+  <img src="img/giants/hero.jpg" alt="Four gas giants against the stars after the fix: the Sleeping Giant in violet with rose-copper storm bands, Jupiter in cream and tan, Saturn in butterscotch inside its rings, and Neptune in deep blue">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; The solar system</div>
+    <h1>Giants in Colour</h1>
+    <p class="dek">The gas giants had gone pale: lilac bleached to white, with a white rim. Their haze scattered light and never kept any, so wherever it was thick it handed all of it back. Letting the haze absorb gave each giant its colour back, and a character of its own.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>5</b><span>gas giants, all drawn as cloud layers</span></div>
+      <div><b>2</b><span>new settings per layer, both off by default</span></div>
+      <div><b>0</b><span>changes to the rocky planets</span></div>
+      <div><b>1</b><span>command to put the old look back</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Celestial/Shaders/PostProcessing/Clouds.shader</code> &middot; <code>Celestial/Effects/CloudSettings.cs</code> &middot; the giants' cloud layer assets &middot; <code>tools/restore-gas-giants.py</code> (new)</p>
+
+    <h2>Washed out</h2>
+    <p>The gas giants are made of cloud layers: shells of clouds and haze, one inside another, that you can fly down through to a liquid core. <a href="gas-giants.html">Clouds All the Way Down</a> tells how they were built. On 7 October Majeric sent a screenshot of the Sleeping Giant from 18 km: its lilac bands bleached towards white, big white patches across it, and a bright white rim. A violet planet looked like a pale grey one.</p>
+    <p>The first places to look were the gas envelope's own colour and its scattering. They weren't it: all five giants draw their look with the cloud layers, not the gas envelope. And in the layers, the haze was doing exactly what it had been written to do.</p>
+
+    <h2>A haze that gave everything back</h2>
+    <p>Each layer's haze scatters light: some of the sunlight passing through it is turned towards your eye, tinted by the haze's colour. What it never did was absorb any. Light that went into thin haze mostly came out the other side, so the colour showed. But where the haze was thick (at the limb, where you look through a long slant of it; in the gaps between clouds; looking through a layer from inside) the light scattered again and again, and since none was ever lost, it all came back out. Everything that falls on a thick, non-absorbing haze comes back, so it goes white, whatever colour it's meant to be. Clouds in the real world are white for the same reason. The haze's colours had also been chosen close to white, which didn't help.</p>
+  </div>
+
+  <figure class="wide">
+    <div class="diagram">
+      <svg viewBox="0 0 900 250" role="img" aria-label="Two panels of sunlight entering a thick haze. Scatter only: light bounces many times and none is lost, so it all comes back out and the haze looks white. Scatter and absorb: each bounce loses some light of some colours, so what comes back keeps the colour scattering over scattering plus absorption.">
+        <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker></defs>
+        <rect class="panel" x="10" y="10" width="430" height="200" rx="8"/>
+        <rect class="panel" x="460" y="10" width="430" height="200" rx="8"/>
+        <text x="26" y="36" class="mono">scatter only</text>
+        <text x="476" y="36" class="mono">scatter and absorb</text>
+        <rect class="haze" x="140" y="56" width="270" height="118" rx="10"/>
+        <rect class="haze" x="590" y="56" width="270" height="118" rx="10"/>
+        <path class="light" d="M40 80 L170 110 L230 90 L280 140 L210 160 L150 130 L60 166" marker-end="url(#arr)"/>
+        <g class="dot"><circle cx="170" cy="110" r="3"/><circle cx="230" cy="90" r="3"/><circle cx="280" cy="140" r="3"/><circle cx="210" cy="160" r="3"/><circle cx="150" cy="130" r="3"/></g>
+        <text x="26" y="196" class="small">all of it comes back: white</text>
+        <path class="light" d="M490 80 L620 110 L680 90 L730 140" />
+        <path class="lost" d="M730 140 L800 168"/>
+        <path class="light" d="M730 140 L660 160 L600 130 L510 166" marker-end="url(#arr)" style="stroke-opacity:0.55"/>
+        <g class="dot"><circle cx="620" cy="110" r="3"/><circle cx="680" cy="90" r="3"/><circle cx="730" cy="140" r="3"/><circle cx="660" cy="160" r="3"/><circle cx="600" cy="130" r="3"/></g>
+        <text x="476" y="196" class="small">some colours lost at each bounce: the haze keeps its colour</text>
+        <text x="450" y="236" text-anchor="middle" class="small">Thick haze takes the colour scattering / (scattering + absorption), per colour channel.</text>
+      </svg>
+    </div>
+    <figcaption>Why thick haze went white, and what absorption changes.</figcaption>
+  </figure>
+
+  <div class="col">
+    <p>Real gas giants have colour because their clouds absorb: something in Jupiter's clouds soaks up blue light, which is why they're cream and brown, not white. So each layer's haze now has an absorption colour as well as a scattering one (<em>Haze Absorption</em>). Light lost to it is gone, and thick haze settles on the colour of scattering divided by scattering plus absorption, per colour channel, instead of on white. In the shader it's one more term in the medium the ray marches through:</p>
+<pre><code><span class="c">// Clouds.shader, sampleMedium (trimmed): each layer the point is in adds its cloud and its haze</span>
+hazeScattering += layerHazeDensity * layerHaze[k].rgb;
+hazeExtinction += layerHazeDensity * (layerHaze[k].rgb + layerHazeAbsorption[k].rgb);</code></pre>
+    <p>Before, extinction and scattering were the same number, so every bit of light the haze took out of the ray it put back in towards the eye. Now extinction can be bigger than scattering, and the difference is light the haze keeps.</p>
+    <p>The second setting is <em>Band Colour</em>. Each giant already has a swirled pattern of bands baked from its flow, which coloured the gas. A layer's clouds can now take their colour from that same pattern instead of their own single colour, so the clouds carry the belts and zones too.</p>
+    <p>Both settings default to off, so a planet with no haze in its clouds is untouched. Humble Abode was checked to be sure.</p>
+
+    <h2>A character each</h2>
+    <p>With colour possible again, each giant got a look of its own. The Sleeping Giant, the system's own giant, is violet with indigo belts and rose-copper storms. The giants of our own solar system in miniature were made to look like their real counterparts: Jupiter cream zones over tan and brown belts (its lower layer had been lime, its core magenta; they're ochre and brown now), Saturn butterscotch, Uranus a smooth cyan, Neptune a deep blue.</p>
+  </div>
+
+  <figure class="wide"><img src="img/giants/sleeping-giant.jpg" alt="The Sleeping Giant before and after, in six views each: from 10 radii, the whole sphere, the limb from 0.6 radii up, just above the cloud tops, inside the upper layer and inside the lower layer. Before, pale lilac with white patches and a white rim, the inside views grey-white; after, violet with rose-copper bands and a violet rim, the inside views violet and rose"><figcaption>The Sleeping Giant before (top) and after (bottom), from 10 radii down to inside its lower layer.</figcaption></figure>
+
+  <figure class="wide"><img src="img/giants/real.jpg" alt="Jupiter, Saturn, Uranus and Neptune, each before and after, in four views: the whole sphere, the limb, inside the upper layer and inside the lower layer. Before, Jupiter has lime and magenta patches and the others are pale with white rims; after, Jupiter is cream and tan, Saturn butterscotch, Uranus smooth cyan, Neptune deep blue, and the inside views keep their colour"><figcaption>The real solar system's giants, before and after each, from outside to inside their lower layers.</figcaption></figure>
+
+  <div class="col">
+    <h2>A way back</h2>
+    <p>Retuning five planets' worth of cloud layers is the kind of change that's hard to undo by hand, and Majeric might not like it. So before any value changed, the giants' original settings were copied into <code>Assets/Celestial Body/Originals (2026-10-07)</code>, each copy with a fresh GUID so nothing in the game points at it. <code>python tools/restore-gas-giants.py</code> copies them back over the live assets in one step, keeping the live assets' GUIDs so every reference survives; <code>--check</code> only reports what differs.</p>
+    <div class="callout"><p><strong>The lesson:</strong> before a look change across many assets, keep the originals and write the one command that restores them. It costs minutes, and it makes saying yes to the change cheap.</p></div>
+
+    <h2>What's still open</h2>
+    <p>Inside the cloud layers, and just above the tops, the clouds stand in vertical walls and stripes. That was there before this fix: the flow bake's guide is a flat map read the same at every height, with only a slight twist. It's on the bug list. And an old editor tool, Apply Layered Gas Giant Design, rebuilds every giant's layers from Jupiter's and resets their colours, without knowing the new settings; running it would bring the white back. So don't run it until it's updated.</p>
+  </div>
+
+  <figure class="wide"><img src="img/giants/far.jpg" alt="Jupiter, Saturn with its rings, Uranus and Neptune after the fix, each from 10 radii against the stars"><figcaption>Jupiter, Saturn, Uranus and Neptune from 10 radii, after.</figcaption></figure>
+
+  <div class="col">
+    <h2>Recap</h2>
+    <ol>
+      <li>A medium that only scatters goes white where it's thick. Colour needs absorption.</li>
+      <li>Find which part draws the look first: here the cloud layers, not the gas.</li>
+      <li>New settings that default to off can't change what you didn't mean to change.</li>
+      <li>Keep the originals and a one-step restore before a broad change of look.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="water.html"><small>Previous</small>Water That Turns</a>
+      <a class="next" href="hud-pass.html"><small>Next</small>Less on the Glass</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System and his cloud shader. Pictures are captures from the game. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>

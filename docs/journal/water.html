@@ -1,0 +1,203 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Water That Turns</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .diagram { overflow-x: auto; margin: 1.6rem 0; }
+  .diagram svg { display: block; width: 100%; min-width: 680px; height: auto; }
+  .diagram text { font-family: "IBM Plex Sans", sans-serif; fill: var(--ink); font-size: 13px; }
+  .diagram .small { font-size: 11px; fill: var(--muted); }
+  .diagram .mono { font-family: "JetBrains Mono", monospace; font-size: 11px; fill: var(--muted); }
+  .diagram .panel { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+  .diagram .planet { fill: var(--surface-2); stroke: var(--faint); stroke-width: 1.4; }
+  .diagram .wave { stroke: var(--accent); stroke-width: 1.6; fill: none; }
+  .diagram .wave.bad { stroke: var(--warm); }
+  .diagram .shore { fill: var(--warm); fill-opacity: 0.35; stroke: var(--warm); stroke-width: 1; }
+  .diagram .spin { stroke: var(--ink); stroke-width: 1.4; fill: none; }
+  .diagram .head { fill: var(--ink); }
+  .diagram .water { fill: var(--accent); fill-opacity: 0.14; stroke: var(--accent); stroke-width: 1.2; }
+  .diagram .bed { fill: var(--faint); fill-opacity: 0.3; stroke: var(--faint); stroke-width: 1.2; }
+  .diagram .ray { stroke: var(--ink); stroke-width: 1.4; stroke-dasharray: 5 4; fill: none; }
+  .diagram .foam { fill: var(--warm); }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Planets &middot; the sea</span>
+</nav>
+
+<header class="hero">
+  <img src="img/water/hero.jpg" alt="Humble Abode's sea from 100 m up: a blue-green surface of irregular travelling waves, darker over deep water and paler over a shallow bank, with a sun glint in the lower right and the curved horizon under a cloudy sky">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Planets</div>
+    <h1>Water That Turns</h1>
+    <p class="dek">Majeric liked the sea's reflection and its depth, and not the way it moved. A research agent found why: the waves stood still in space while the planet turned under them, at 63 m/s on the equator. Fixing that took one matrix. Then came real travelling waves, foam, a sky to reflect, surf you could see through the water, and a sea that looked like corduroy from high up.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>63 m/s</b><span>the waves raced past the equator's shore</span></div>
+      <div><b>1</b><span>matrix to make the sea turn with its planet</span></div>
+      <div><b>10</b><span>travelling waves, no two in step</span></div>
+      <div><b>3&ndash;12 m</b><span>of water over which the surf fades out</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Celestial/Shaders/Includes/WaterSurface.cginc</code> (new) &middot; <code>Shaders/PostProcessing/OceanEffect.shader</code> &middot; <code>HabitatWater.shader</code> &middot; <code>Celestial/OceanSettings.cs</code> &middot; the plan: <code>docs/water-strategy.html</code></p>
+
+    <h2>&ldquo;Awkward&rdquo;</h2>
+    <p>The sea is Lague's: a full-screen pass, not a mesh. For each pixel the view ray is met with a sphere at sea level; the colour comes from how far the ray goes through water before it reaches the sea bed, which gives the lovely depth shading over shallows; and the sun's glint is a soft highlight round its reflection. The waves were two normal maps projected onto the sphere and slid along. The same shader, adapted, draws Fair Weather's lakes. <a href="clouds.html">Ground, Sea, Cloud, Air</a> has where it sits among a planet's layers.</p>
+    <p>Majeric's review of it was exact:</p>
+    <div class="said">
+      <p>&ldquo;I like the light reflection. I like the depth shading. However, the way the water travels and the way the surface looks is awkward.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>&ldquo;Awkward&rdquo; is a feeling, not a bug report, so before changing anything a research agent read the shader line by line and the techniques that might fit, and wrote it up as a strategy with a step-by-step plan. Its first finding wasn't about technique at all.</p>
+
+    <h2>A sea that stood still</h2>
+    <p>The waves were read at the point where the view ray met the sea, measured from the planet's centre but along the world's axes. Humble Abode really turns, once every 600 seconds. So the wave pattern stood still in space while the sea turned under it. At the equator, where the elevator and the town are, a 6 km planet turning once in ten minutes carries its shore along at about 63 m/s, so the ripples raced past the beach at that speed, on top of their own slow drift. It also meant the waves' direction changed with which face of the triplanar projection you were on, and the sea ice's floes slid the same way.</p>
+  </div>
+
+  <figure class="wide">
+    <div class="diagram">
+      <svg viewBox="0 0 900 260" role="img" aria-label="Two views of the planet turning. Before: the wave pattern is drawn in the world's axes, so it stays put while the planet and its shore turn under it, and the waves pass the shore at 63 metres a second. After: the waves are drawn in the planet's own frame, from worldToPlanet, so they turn with the planet and the shore, and only their own travel moves them.">
+        <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker><clipPath id="clipA"><circle cx="225" cy="135" r="69"/></clipPath><clipPath id="clipB"><circle cx="675" cy="135" r="69"/></clipPath></defs>
+        <rect class="panel" x="10" y="10" width="430" height="220" rx="8"/>
+        <rect class="panel" x="460" y="10" width="430" height="220" rx="8"/>
+        <text x="26" y="36" class="mono">before: waves in the world's axes</text>
+        <text x="476" y="36" class="mono">after: waves in the planet's frame</text>
+        <circle class="planet" cx="225" cy="135" r="70"/>
+        <circle class="planet" cx="675" cy="135" r="70"/>
+        <path class="shore" d="M272 82 Q300 100 292 130 L286 128 Q290 104 266 88 Z"/>
+        <path class="shore" d="M722 82 Q750 100 742 130 L736 128 Q740 104 716 88 Z"/>
+        <g class="wave bad" clip-path="url(#clipA)"><path d="M160 80 l0 110 M180 70 l0 130 M200 66 l0 138 M220 65 l0 140 M240 66 l0 138 M260 70 l0 130 M280 80 l0 110"/></g>
+        <g clip-path="url(#clipB)"><g class="wave" transform="rotate(28 675 135)"><path d="M610 80 l0 110 M630 70 l0 130 M650 66 l0 138 M670 65 l0 140 M690 66 l0 138 M710 70 l0 130 M730 80 l0 110 M590 90 l0 90 M750 90 l0 90"/></g></g>
+        <path class="spin" d="M150 210 A90 30 0 0 0 300 210" marker-end="url(#arr)"/>
+        <path class="spin" d="M600 210 A90 30 0 0 0 750 210" marker-end="url(#arr)"/>
+        <text x="325" y="90" class="small">the shore turns</text>
+        <text x="325" y="105" class="small">under still waves:</text>
+        <text x="325" y="120" class="small">63 m/s at the equator</text>
+        <text x="775" y="90" class="small">the waves turn</text>
+        <text x="775" y="105" class="small">with the shore;</text>
+        <text x="775" y="120" class="small">only their own travel</text>
+        <text x="225" y="248" text-anchor="middle" class="small">Humble Abode turns once in 600 s</text>
+        <text x="675" y="248" text-anchor="middle" class="small">mul((float3x3)worldToPlanet, hitPoint)</text>
+      </svg>
+    </div>
+    <figcaption>The first fix: read the waves in the planet's own frame.</figcaption>
+  </figure>
+
+  <div class="col">
+    <p>The gas giants and the clouds already turned with their planets, because their shaders are given a <code>worldToPlanet</code> matrix; Fair Weather's lakes already drew in the ring's frame. The sea just needed the same:</p>
+<pre><code><span class="c">// OceanEffect.shader (trimmed): the hit point and the wave normal in the planet's own frame</span>
+float3 planetPos = mul((float3x3)worldToPlanet, rayOceanIntersectPos);
+<span class="c">// ... the waves, foam and sea ice all read planetPos ...</span>
+float3 waveNormal = normalize(mul(planetWaveNormal, (float3x3)worldToPlanet));</code></pre>
+    <div class="callout"><p><strong>The lesson:</strong> anything painted on a moving body must be painted in that body's frame. The leaves' dapple in <a href="wild.html">A Map of the Wild</a> made the same mistake the same week. When something on a planet seems to slide, ask first which frame it's drawn in.</p></div>
+
+    <h2>Waves that travel</h2>
+    <p>In the right frame, the sea still looked like two sheets of cling film dragged over each other: each normal map a picture slid in a straight line, nothing rising or falling. The strategy's next steps replaced them, one visible change at a time, in a new include, <code>WaterSurface.cginc</code>, which the planets' oceans and Fair Weather's lakes now share:</p>
+    <ul>
+      <li><strong>Travelling waves</strong>, computed rather than textured: a sum of Gerstner-style waves, each with its own direction and length, and each moving at the speed deep water gives a wave of that length, so the long swell outruns the short chop. That difference in speed is much of what makes a surface read as water.</li>
+      <li><strong>A wind</strong> blowing east&ndash;west, turned region by region by up to about 75 degrees, making the waves along it stronger. It fades to nothing at the poles, where east has no meaning and the sea is ice anyway.</li>
+      <li><strong>One normal map kept as fine detail</strong>, at two sizes with no simple ratio between them (1 : 0.382), so neither's repeat shows.</li>
+      <li><strong>Detail by distance</strong>: waves smaller than a pixel fade out of the normal, and the sun's glint widens by the slope they took with them. Far off, the sea gets a broad soft glint instead of a hard mirror spot.</li>
+      <li><strong>The sky's reflection</strong>, by Fresnel's rule: water reflects more of the sky the lower you look across it. The colour is the real sky's (the sky light's ambient), so it's a reflection of a real source, not a fill light. Before, the far sea was the darkest part of the view; real seas brighten towards the horizon.</li>
+      <li><strong>Foam and surf</strong> from the depth the shader already knew: a band of foam where the water is shallowest at the shore, and lines of surf at equal depths over the shallows, their depth falling as time passes so they roll in to the beach.</li>
+    </ul>
+
+    <h2>Surf through the water</h2>
+    <p>Sitting in the sea near a coast by day, Majeric saw something that shouldn't be there:</p>
+    <div class="said">
+      <p>&ldquo;The coast shader can be seen through the water.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>A white dashed line ran across open water, following the shape of the coast. The night display's ground grid lies on the water, and it was the first suspect, but it wasn't on. The line was the new surf. Its crests were worked out from the depth of the sea bed below the point where the view ray reaches the bed. Looking down into shallow water, that point is close to where the ray went in, and the surf lands where it should. Looking low across the water, the ray travels a long way through it before it reaches the bed, perhaps over a shallow bank far behind deep water. The bank's surf rows were painted at full strength on the surface in front, over water deep enough to hide the bank entirely.</p>
+  </div>
+
+  <figure class="wide">
+    <div class="diagram">
+      <svg viewBox="0 0 900 240" role="img" aria-label="Why the surf showed through the water. A low view ray enters the sea surface far from the shallow bank and reaches the bed at the bank, after a long path through water. The foam was worked out from the depth at the bank, so surf lines were drawn where the ray entered, over deep water. The fix fades the foam as the path through water grows from 3 to 12 metres.">
+        <defs><marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker></defs>
+        <path class="water" d="M20 80 L880 80 L880 210 L20 210 Z"/>
+        <path class="bed" d="M20 210 L20 200 Q300 200 470 170 Q600 140 700 100 Q780 82 880 80 L880 210 Z"/>
+        <text x="40" y="70" class="small">sea surface</text>
+        <text x="790" y="130" class="small">shallow bank</text>
+        <path class="ray" d="M60 24 L260 80 L640 120" marker-end="url(#arr2)"/>
+        <text x="60" y="18" class="small">camera, low over the water</text>
+        <rect class="foam" x="248" y="76" width="24" height="7" rx="2"/>
+        <text x="260" y="104" text-anchor="middle" class="small">surf drawn here</text>
+        <text x="440" y="134" class="small">a long path through water</text>
+        <text x="650" y="136" class="small">depth read here</text>
+        <text x="450" y="232" text-anchor="middle" class="small">Now the foam fades as the ray's path through water grows, from full at 3 m to none at 12 m: only where the bed is close under the surface along the view.</text>
+      </svg>
+    </div>
+    <figcaption>The depth belonged to the far end of the ray, the foam to the near end.</figcaption>
+  </figure>
+
+  <div class="col">
+    <p>The bed's depth is only known where the ray meets it, so the fix doesn't try to find the depth under the surface point. It trusts the depth only when the two are close: the foam fades as the ray's path through water grows from 3 m to 12 m.</p>
+<pre><code><span class="c">// WaterSurface.cginc, WaterFoam (trimmed): path is how far the view ray goes through water to the bed</span>
+if (depthBelow &lt; 0 || depthBelow &gt; max(surfDepth, foamWidth) * 1.5 || path &gt; 12)
+{
+    return 0;
+}
+<span class="c">// ... shore foam and lines of surf from depthBelow ...</span>
+return saturate(shore + surf * 0.85) * (1 - smoothstep(3, 12, path));</code></pre>
+
+    <h2>Corduroy from high up</h2>
+    <p>Up close the sea was moving well. From higher up, Majeric had a new note:</p>
+    <div class="said">
+      <p>&ldquo;Make the bump of the water irregular, because high up it looks too regular.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>From a few hundred metres the sea was corduroy: long parallel ribs to the horizon. There were three causes, and all three were in how the first six waves had been chosen. Their directions were all at right angles to the spin axis, so near the equator every one of them ran east&ndash;west with its crests side by side. They had the same strength everywhere. And their lengths stepped down by the same ratio, 0.6, so their crests kept falling back into step.</p>
+    <p>There are ten waves now. Their directions are a Fibonacci spiral over a hemisphere, turned off the spin axis, so wherever the water is, at least eight run along its surface at bearings all round the compass. Their lengths have no simple ratios between them. On top of that: patches of rough and calm water across the sea, with smaller gusts inside them; wave groups, each wave swelling and fading over a few of its own lengths, odd waves grouping where even ones fade so the sea is never calm everywhere at once; and crests bent by a slow field so they curve and break up instead of running straight to the horizon. Each wave's time is wrapped by its own period, so its phase keeps its precision however long the game runs.</p>
+  </div>
+
+  <div class="wide">
+    <div class="compare" data-left="Before" data-right="After">
+      <img src="img/water/after-100.jpg" alt="After, from 100 m: the sea's waves run in several directions, in groups and patches, a sun glint at the lower right and a shallow bank paler beneath">
+      <div class="over"><img src="img/water/before-100.jpg" alt="Before, from 100 m: the sea's surface a fine even texture in one direction, the shallow bank paler beneath"></div>
+    </div>
+    <p class="files" style="text-align:center">Drag across: from 100 m, before the irregular waves and after.</p>
+  </div>
+
+  <div class="wide">
+    <div class="compare" data-left="Before" data-right="After">
+      <img src="img/water/after-500.jpg" alt="After, from 500 m: the sea shows broken, curving wave groups and rough and calm patches over the deep water and the bank">
+      <div class="over"><img src="img/water/before-500.jpg" alt="Before, from 500 m: the sea a uniform texture of fine parallel ribs, like corduroy"></div>
+    </div>
+    <p class="files" style="text-align:center">From 500 m, where the corduroy showed most.</p>
+  </div>
+
+  <div class="col">
+    <p>From 2,000 m the two look almost the same, which is right: the waves are below a pixel there, and what's left is the glint and the colour.</p>
+    <p>One more bug came along. The triplanar blend weights were made with <code>pow</code> of the normal's components, and <code>pow</code> of a negative number is NaN on the graphics card. They're made from the components' size now.</p>
+
+    <h2>What's next</h2>
+    <p>Majeric has checked the irregular waves and the surf fix in the to-do list. The strategy has more in it that isn't built: a wobble of the sea bed seen through shallow water, flowing water for Fair Weather's canal and future rivers, caustics on the shallow bed. The sea is still flat to the eye: the waves bend the light, not the surface.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>When feedback is a feeling (&ldquo;awkward&rdquo;), research before you change: the biggest problem here was a bug, not a technique.</li>
+      <li>Draw on a moving body in its own frame. One matrix stopped a 63 m/s drift.</li>
+      <li>Waves that travel at the speed of their length read as water; pictures dragged along don't.</li>
+      <li>Reflect the real sky, by Fresnel, and the far sea brightens as real seas do, without a fake light.</li>
+      <li>A depth known at the far end of a ray is wrong at the near end. Trust it only when the path is short.</li>
+      <li>Regular from afar means something lines up: directions, strengths or ratios. Break all three.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="shuttle.html"><small>Previous</small>A Second Ship</a>
+      <a class="next" href="giants-colour.html"><small>Next</small>Giants in Colour</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System and his ocean shader. The value noise is after Inigo Quilez. Pictures are captures from the game. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>

@@ -1,0 +1,164 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Less on the Glass</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .diagram { overflow-x: auto; margin: 1.6rem 0; }
+  .diagram svg { display: block; width: 100%; min-width: 680px; height: auto; }
+  .diagram text { font-family: "IBM Plex Sans", sans-serif; fill: var(--ink); font-size: 13px; }
+  .diagram .small { font-size: 11px; fill: var(--muted); }
+  .diagram .mono { font-family: "JetBrains Mono", monospace; font-size: 11px; fill: var(--muted); }
+  .diagram .screen { fill: var(--surface); stroke: var(--line); stroke-width: 1.4; }
+  .diagram .slot { fill: var(--accent); fill-opacity: 0.1; stroke: var(--accent); stroke-width: 1.2; }
+  .diagram .slot.warm { fill: var(--warm); fill-opacity: 0.12; stroke: var(--warm); }
+  .diagram .slot.quiet { fill: none; stroke: var(--faint); stroke-dasharray: 4 3; }
+  .diagram .reticle { fill: none; stroke: var(--accent); stroke-width: 1.6; }
+  .diagram .col-line { stroke: var(--faint); stroke-width: 1; stroke-dasharray: 2 4; }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Under the hood &middot; the HUD pass</span>
+</nav>
+
+<header class="hero">
+  <img src="img/hudpass/hero.jpg" alt="The pilot's HUD in orbit over Humble Abode after the pass: a small card for the locked target Constant Companion on the left, a speed box and a height box either side of the reticle, the nav ball on the right with its orbit label, three status lights at the bottom left, over the curve of the blue and green planet">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Under the hood</div>
+    <h1>Less on the Glass</h1>
+    <p class="dek">Flying low at night, Majeric was flying blind, so the HUD got a night display: synthetic vision in its own frame. Then the HUD as a whole had grown too much to read: 21 rows of text on the left flying over the sea, and two speeds that disagreed. A design pass gave every piece of information a context and one place, and was built in ten steps.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>25</b><span>things the HUD could draw, audited</span></div>
+      <div><b>21</b><span>rows of text on the left, flying low over the sea</span></div>
+      <div><b>2 &rarr; 1</b><span>speeds on screen, against one reference</span></div>
+      <div><b>10</b><span>steps, each one Majeric could judge</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Game/UI/Hud/Hud.cs</code> &middot; <code>NightVision.cs</code> (new) &middot; <code>HudLayout.cs</code> (new) &middot; <code>HudCanvas.cs</code> &middot; <code>NavBall.cs</code> &middot; the proposal: <code>docs/hud-ux.html</code></p>
+
+    <h2>Flying blind</h2>
+    <p>The HUD is the teal, glowing display on the helmet and in the cockpit (<a href="hud.html">The Heads-Up Display</a>). By day it's fine. At night, flying low over Humble Abode, there's nothing to see: the ground is black, the trees are black, and the ship's floodlights reach 45 m. Majeric put it plainly:</p>
+    <div class="said">
+      <p>&ldquo;I'm flying completely blind in the dark and I could hit anything.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>The project's rule is no fake light: nothing glows unless a real lamp makes it. So the answer couldn't be to brighten the night. It's instruments instead, like an aircraft's synthetic vision: a picture of the ground ahead drawn from what the ship knows, not from light. <code>NightVision</code> lays a grid on the ground ahead from the colliders, fixed to the planet so it streams past as you fly, hidden behind hills, and on the water's surface over the sea. It adds a level line, marks on the trees, rocks and structures near the ship (amber when they're on the flight path), the nose and flight-path marks, a radar altitude (measured to the water over the sea), and warnings when the ground or an obstacle is a few seconds ahead. It comes on by itself while you're piloting with the sun down at the ship and the ground within 2.5 km; N steps it through automatic, on and off.</p>
+    <p>The first version drew all that over the whole view. Majeric loved it (&ldquo;amazing&rdquo;, in stronger words) and asked for one change: &ldquo;can I have it inside of a frame in the HUD.&rdquo; Laid over everything, a grid competes with whatever little you can see out of the window, and it's hard to tell which lines are real. In a 528 &times; 297 frame under the reticle it reads as an instrument.</p>
+  </div>
+
+  <figure class="wide"><img src="img/hudpass/night.jpg" alt="Four night views from the cockpit: before, over the sea by a cliff, a large green wireframe grid over the whole view with the Targets and Flight panels on the left; after, the same place with the grid in a framed window under the reticle lying on the water, radar height 13 m and a sink-rate warning; before, over land, the grid along the bottom of the view; after, the grid inside the frame with radar height 60 m"><figcaption>The night display, before (left) and after (right), over the sea by the cliff near the elevator (top) and over land (bottom).</figcaption></figure>
+
+  <div class="col">
+    <h2>&ldquo;Cluttered and messy&rdquo;</h2>
+    <p>The frame fixed the night display. It also made something else obvious. Look at the left of those pictures: the Targets panel, the Flight panel, a nav ball with its own label, a frame. Majeric:</p>
+    <div class="said">
+      <p>&ldquo;It's getting really cluttered and messy.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>Every feature of the last few weeks had added its panel or its row, each sensible on its own. Nobody had looked at the whole. So before any code changed, an agent read all of the HUD's code (<code>Hud.cs</code>, the canvas, the night display, the nav ball, the hologram and the planner, the prompts) and wrote a proposal, <code>docs/hud-ux.html</code>. Its audit counted 25 things the HUD can draw and, for each, when it shows and when it's actually needed. The findings were worse than they looked:</p>
+    <ul>
+      <li><strong>Two speeds, two references.</strong> The Flight panel measured speed against the locked target's body; the nav ball against the body pulling hardest. Lock a moon from a planet's orbit and they could differ several times over, and both just said &ldquo;speed&rdquo;.</li>
+      <li><strong>The same thing four times.</strong> In space the locked target appeared in the list, on its bracket, as the target panel's title and in its first row. Docking added a fifth. Altitude showed twice at night; the ship's position three times on foot.</li>
+      <li><strong>Things shown when they don't matter.</strong> Flying low over the sea, the left side had 21 rows of text: gravity, every gas in the air, air density, thrust &ldquo;idle&rdquo;. The target list included the planet under the ship.</li>
+      <li><strong>Plain bugs.</strong> With the debug tools on, Tab both stepped the target lock and toggled a debug list. The message bar was only drawn in the cockpit, so a Fair Weather region's story played its notice sound on foot and was never seen. The telescope drew the whole cockpit HUD over its view. Panels ran into each other.</li>
+    </ul>
+    <p>The fix proposed wasn't a new look. Keep the teal panels, the glow and amber for attention; decide when each thing matters, and give it one place. The top three: fold the target list into one small card for the locked target, with Tab to open the list; put speed and height by the reticle, once, against one body that the nav ball uses too; and stay quiet when everything is normal, with the cabin, hull and engines as three small lights that turn amber only when something is out of range.</p>
+  </div>
+
+  <figure class="wide">
+    <div class="diagram">
+      <svg viewBox="0 0 900 400" role="img" aria-label="The HUD's fixed slots on the screen, from HudLayout. Left column: the card for the locked target, with the Tab list opening under it, and the status lights at the bottom left. Centre: the reticle, with the speed box on its left and the height or target-distance box on its right, and the night display's frame below it. Top centre: status bars. Bottom centre: messages and prompts. Right column: a context slot for a dock's approach or the docking panel, and the nav ball at the bottom right.">
+        <rect class="screen" x="10" y="10" width="880" height="360" rx="10"/>
+        <path class="col-line" d="M70 20 L70 360"/><path class="col-line" d="M830 20 L830 360"/>
+        <text x="74" y="352" class="mono">column</text><text x="826" y="352" class="mono" text-anchor="end">column</text>
+        <rect class="slot" x="70" y="88" width="150" height="40" rx="5"/>
+        <text x="80" y="106">target card</text><text x="80" y="121" class="small">name, distance, closing</text>
+        <rect class="slot quiet" x="70" y="132" width="150" height="90" rx="5"/>
+        <text x="80" y="152" class="small">Tab: the list, grouped</text><text x="80" y="166" class="small">by planet, for 3 s</text>
+        <rect class="slot" x="70" y="316" width="150" height="24" rx="5"/>
+        <text x="80" y="332" class="small">cabin &middot; hull &middot; engines</text>
+        <circle class="reticle" cx="450" cy="150" r="36"/>
+        <rect class="slot" x="285" y="131" width="98" height="38" rx="5"/><text x="334" y="148" text-anchor="middle">speed</text><text x="334" y="162" text-anchor="middle" class="small">against one body</text>
+        <rect class="slot" x="517" y="131" width="98" height="38" rx="5"/><text x="566" y="148" text-anchor="middle">height</text><text x="566" y="162" text-anchor="middle" class="small">or the target</text>
+        <rect class="slot quiet" x="355" y="214" width="190" height="88" rx="5"/>
+        <text x="450" y="254" text-anchor="middle">night display</text><text x="450" y="270" text-anchor="middle" class="small">its own frame, only at night</text>
+        <rect class="slot warm" x="370" y="30" width="160" height="22" rx="5"/><text x="450" y="45" text-anchor="middle" class="small">status bars: autopilot, warnings</text>
+        <rect class="slot" x="360" y="320" width="180" height="22" rx="5"/><text x="450" y="335" text-anchor="middle" class="small">messages, in every mode</text>
+        <rect class="slot quiet" x="636" y="88" width="194" height="80" rx="5"/>
+        <text x="646" y="108">context slot</text><text x="646" y="123" class="small">a dock's approach (within 2 km),</text><text x="646" y="137" class="small">the docking panel</text>
+        <circle class="slot" cx="770" cy="282" r="44"/><text x="770" y="286" text-anchor="middle">nav ball</text>
+        <text x="450" y="392" text-anchor="middle" class="small">On a 1920 &times; 1080 reference; dashed slots appear only when they're needed. Sizes: 28 for the big numbers, 15&ndash;16 for panels, 13 for captions.</text>
+      </svg>
+    </div>
+    <figcaption>One place for each thing: <code>HudLayout</code>'s slots, so panels can't grow into each other.</figcaption>
+  </figure>
+
+  <div class="col">
+    <h2>Ten steps</h2>
+    <p>The proposal broke the work into ten steps, each small enough for Majeric to look at and say yes or no, and all ten were built:</p>
+    <ol>
+      <li>The target list folds into a card: the locked target's name, distance and closing speed. Tab steps the lock and opens the list for three seconds (or while held), with moons and places grouped under their planet and distances in a column. The debug list moved to F4.</li>
+      <li>The flight data goes quiet: thrust shows only on the afterburner; gravity, the gases and density leave.</li>
+      <li>Speed in a box left of the reticle, height in one on the right, against one reference (<code>Hud.Reference</code>: the ground within 2 km or in air, else the locked body, else the strongest pull). The nav ball uses the same reference and lost its own speed line; the night display's radar height moved into the right-hand box.</li>
+      <li>The docking view: the nav ball hidden, one docking panel with six ticked gauges and key caps.</li>
+      <li>Cabin, hull and engines as three lights at the bottom left.</li>
+      <li>Space: the right box becomes the target's distance and closing speed; the orbit's low and high points above the nav ball; one autopilot bar; unlocked bodies bracketed without names; a dock's approach panel only within 2 km.</li>
+      <li>The telescope: its ring, crosshair, the aimed body and charting progress, nothing else.</li>
+      <li>On foot: compass marks for the ship and the sun, a card for the place you're in, suit, air and jetpack lights, speed only when flying or falling, and messages in every mode.</li>
+      <li>In the cabin: the crosshair, prompts and messages only.</li>
+      <li><code>HudLayout</code>: three text sizes, two column lines and fixed slots, which the HUD and nav ball take their places from. Key caps drawn as keys.</li>
+    </ol>
+  </div>
+
+  <div class="wide">
+    <div class="compare" data-left="Before" data-right="After">
+      <img src="img/hudpass/low-after.jpg" alt="After, flying low at night: a small card for the elevator dock on the left with Tab's grouped list open under it, speed 0.0 m/s and height 1.5 m in boxes either side of the reticle, the night display framed below, the nav ball on the right and three lights at the bottom left">
+      <div class="over"><img src="img/hudpass/low-before.jpg" alt="Before, flying low at night: a Targets panel of eleven rows and a Flight panel of ten rows on the left, a target panel on the right, the night display framed below the reticle, and the nav ball with its speed label"></div>
+    </div>
+    <p class="files" style="text-align:center">Drag across: flying low at night by the elevator, before the pass and after (with Tab's list open).</p>
+  </div>
+
+  <div class="wide">
+    <div class="compare" data-left="Before" data-right="After">
+      <img src="img/hudpass/orbit-after.jpg" alt="After, in orbit: the target card for Constant Companion, speed and height boxes by the reticle, the nav ball with its orbit label and three lights">
+      <div class="over"><img src="img/hudpass/orbit-before.jpg" alt="Before, in orbit: Targets and Flight panels down the left, a target panel on the right and the nav ball with its own speed"></div>
+    </div>
+    <p class="files" style="text-align:center">In orbit over Humble Abode, before and after.</p>
+  </div>
+
+  <figure class="wide"><img src="img/hudpass/after.jpg" alt="Ten views of the HUD after the pass: flying low, with and without the Tab list; in orbit, with and without the list; near the dock, with its approach panel; the docking view with one docking panel; the telescope with only its ring and crosshair; on foot by the jalopy with a place card and compass; in the cabin with only the crosshair; and at the engineering station"><figcaption>Every context after the pass: flying low, orbit, near the dock, docking, the telescope, on foot, the cabin and engineering.</figcaption></figure>
+
+  <div class="col">
+    <p>Each step was rendered in the same nine views before Majeric looked, so a change in one context couldn't quietly break another. That's what the contact sheet above is: the last step's set.</p>
+    <div class="callout"><p><strong>The lesson:</strong> clutter grows one sensible addition at a time, so it can only be fixed by looking at the whole. Audit what's shown against when it's needed, give each thing one home, and let the normal case be quiet.</p></div>
+
+    <h2>Left over</h2>
+    <p>The pass left a short list. There's no heading strip at the top while flying low (the nav ball keeps heading and pitch). Icey and Fiery Twin are still two entries in the list. The telescope's aimed-body label and charting bar haven't been seen in a render. With a moon locked from a planet's orbit, the nav ball now reads the moon's orbit, which is what the one-reference rule says, and which may surprise. And the boxes' unit spacing is estimated from character counts. The night display's grid could reach farther, so hills ahead show sooner.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>No fake light at night: draw instruments from what the ship knows instead.</li>
+      <li>An overlay that covers the view competes with it; a framed instrument reads as one.</li>
+      <li>Audit before redesigning: 25 elements, when each shows, when each is needed.</li>
+      <li>Show each number once, against one stated reference.</li>
+      <li>Quiet when normal: lights that turn amber beat rows that are always there.</li>
+      <li>Fixed slots in one file stop panels growing into each other.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="giants-colour.html"><small>Previous</small>Giants in Colour</a>
+      <a class="next" href="night-of-bugs.html"><small>Next</small>A Night of Bugs</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Pictures are captures from the game. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>

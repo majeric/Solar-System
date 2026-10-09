@@ -1,0 +1,161 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A Second Ship</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .diagram { overflow-x: auto; margin: 1.6rem 0; }
+  .diagram svg { display: block; width: 100%; min-width: 680px; height: auto; }
+  .diagram text { font-family: "IBM Plex Sans", sans-serif; fill: var(--ink); font-size: 13px; }
+  .diagram .small { font-size: 11px; fill: var(--muted); }
+  .diagram .mono { font-family: "JetBrains Mono", monospace; font-size: 11px; fill: var(--muted); }
+  .diagram .panel { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+  .diagram .hull { fill: var(--surface-2); stroke: var(--faint); stroke-width: 1.4; }
+  .diagram .ring { fill: none; stroke: var(--accent); stroke-width: 2.4; }
+  .diagram .stair { stroke: var(--ink); stroke-width: 3; fill: none; stroke-linecap: round; }
+  .diagram .tread { stroke: var(--accent); stroke-width: 3; stroke-linecap: round; }
+  .diagram .ground { stroke: var(--faint); stroke-width: 1.2; }
+  .diagram .move { stroke: var(--warm); stroke-width: 1.4; fill: none; }
+  .diagram .head { fill: var(--warm); }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Ships &middot; the shuttle</span>
+</nav>
+
+<header class="hero">
+  <img src="img/shuttle/hero.jpg" alt="The shuttle parked on a green test ground: a white low-nosed craft with a long tinted bubble canopy, swept wings with blue solar panels, two ducted engines high at the rear under canted fins with green trim, cyan glowing strips along its chine, standing on four jointed legs with sled feet, the jalopy's legs at the edge of the frame">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Ships</div>
+    <h1>A Second Ship</h1>
+    <p class="dek">The crew's ship got a little sister: a one-seat shuttle with a three-panel console and a cat bed in the nose, an airstair that slides back and folds away, and floodlights. Along the way, the game learned that there can be more than one ship, and a ship that crashed into trees learned to turn away from them.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>1.4&times;</b><span>its design size, so the astronaut fits through its iris</span></div>
+      <div><b>3</b><span>nested sections in the airstair's stringers</span></div>
+      <div><b>4</b><span>pixel lights the planet's ground will take</span></div>
+      <div><b>5</b><span>colour themes, from Teal to Midnight</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Game/GeometryNodes/Ship/ShuttleGraph.cs</code> &middot; <code>Game/Editor/ShuttleBuilder.cs</code> &middot; <code>Game/Ship/ShuttleStair.cs</code>, <code>ShuttleIris.cs</code>, <code>ShuttleBerth.cs</code>, <code>ShipLights.cs</code> &middot; <code>Game/Editor/ShipFloodlights.cs</code> &middot; <code>Game/Controllers/Ship.cs</code></p>
+
+    <h2>A picture to build from</h2>
+    <p>The crew's ship is a four-seat craft with an iris door at the tail (<a href="ship.html">A Ship for Four</a>), and it has a nickname now: the jalopy. Majeric wanted a second craft beside it, built from a solarpunk picture of Majeric's. The shuttle is a Geometry Nodes graph, like the jalopy: a hull and canopy lofted through a series of cross-sections (a low pointed nose, a deep pod under a long tinted bubble, a sharp chine, a flat belly), swept wings with solar panels and intakes at their roots, two ducted engines high on the rear quarters under canted fins, and four jointed legs on sled feet.</p>
+    <p>Its first size was its design size, and the 2 m astronaut couldn't walk in. So the whole craft is 1.4 times bigger than drawn, with its iris blades scaled to a 2.2 m opening and the ring 3.3 m across, the same as the jalopy's, so it docks at the same ports. Inside, one wooden floor runs from the iris to the seat, which sits forward under the canopy behind a three-panel console with a stick in the floor. In the nose, under the glass, is a cat bed, for the cats the crew rescues.</p>
+  </div>
+
+  <figure class="wide"><img src="img/shuttle/views.jpg" alt="Six views of the shuttle on a green test ground: front three-quarter; rear three-quarter with the round iris open and a two-step stair; side; from behind, looking into the cabin through the iris to the seat; inside from the hatch, looking along the floor to the seat under the canopy; and from the seat, over the console"><figcaption>The shuttle as first built: outside, from the iris, and from the seat. The two grey steps at the iris came first, and didn't last.</figcaption></figure>
+
+  <div class="col">
+    <p>Its graph has a few inputs: Iris Open, which runs live; the hull and accent colours; a trim glow (strips along the chine and wings, in the intakes and round the iris); and the canopy's tint. Five themes set them in one go from the editor: Teal, Amber, Fern, Violet and Midnight.</p>
+  </div>
+
+  <figure class="wide"><img src="img/shuttle/cockpit.jpg" alt="Four close views: from the seat looking down at a three-panel console with screens and rows of cyan and green buttons and a white stick in the floor; the nose from outside, through the canopy, showing a teal ring-shaped cat bed on a wooden floor; and the shuttle from the front and the side with its cyan trim"><figcaption>The three-panel console and floor stick, and the cat bed in the nose under the canopy.</figcaption></figure>
+
+  <div class="col">
+    <h2>There's more than one ship now</h2>
+    <p>The shuttle flies with the same <code>Ship</code> code as the jalopy, so it flew from the first day. But everything that followed &ldquo;the&rdquo; ship had always meant the crew's ship: the pilot's HUD, the nav ball, the countdowns, the engine sound, the docking view, time warp. Majeric took the shuttle up, and the first flight went about as well as that suggests. He fell out of the open iris into space, and with no HUD he couldn't target a single planet.</p>
+    <p>The fix was to separate two ideas the code had run together: the crew's ship (<code>Ship.Main</code>) and the ship being flown (<code>Ship.Flown</code>). The HUD, nav ball, path predictor, engine sounds and docking now follow the one being flown, and every craft has its own docking and cabin air. Two physics tests dock each ship through an airlock. Later Majeric added a refinement: on foot, the HUD's marker for &ldquo;your ship&rdquo; should be the last ship you flew, not the crew's. <code>Ship.Flown</code> now falls back to <code>Ship.LastFlown</code>, set whenever someone takes a pilot's seat, before it falls back to the crew's ship.</p>
+    <p>A shuttle wants to go fast, so it has an afterburner. Majeric: &ldquo;There needs to be afterburners on the shuttle (shift needs to be after burners).&rdquo; Shift lights it at three times the main engines' forward thrust, with a real orange light in each exhaust while it burns, and on a craft with an afterburner Left Ctrl goes down instead. In air, the Flight panel gained the outside air's density and the height over the sea and the ground.</p>
+
+    <h2>The stairs that looked awful</h2>
+    <p>The first boarding stair was two grey blocks under the iris. Majeric's word for it was &ldquo;awful&rdquo;. It became a fold-down airstair hung from the iris's sill: slanted stringers in the hull's colour, two open treads with glowing nosings like the iris's light, and handrails, which Majeric then had taken off. The interesting part is where it goes in flight: it stows in two steps on take-off: the treads slide back up the stair as the stringers telescope, three nested sections, into a pack 0.35 m long; then the pack folds down about the sill and lies flat against the iris ring. Landing runs it backwards.</p>
+  </div>
+
+  <figure class="wide">
+    <div class="diagram">
+      <svg viewBox="0 0 900 250" role="img" aria-label="The shuttle's airstair stowing in two steps, seen from the side. Parked: the stair runs from the iris's sill down to the ground. Step one: the treads slide back up as the stringers telescope into a 0.35 metre pack at the sill. Step two: the pack folds down about the sill to hang flat against the iris ring, clear of the ground.">
+        <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker></defs>
+        <rect class="panel" x="10" y="10" width="280" height="200" rx="8"/>
+        <rect class="panel" x="310" y="10" width="280" height="200" rx="8"/>
+        <rect class="panel" x="610" y="10" width="280" height="200" rx="8"/>
+        <!-- parked: the hull's tail, the iris opening above the sill (y 130), the ring carrying on below it -->
+        <path class="hull" d="M30 40 L120 40 L120 176 L30 176 Z"/><path class="ring" d="M120 46 L120 170"/>
+        <path class="stair" d="M120 130 L210 190"/><path class="tread" d="M146 147 L158 147 M176 167 L188 167"/>
+        <path class="ground" d="M20 190 L280 190"/>
+        <text x="26" y="32" class="mono">parked</text>
+        <text x="132" y="80" class="small">iris opening</text>
+        <text x="132" y="126" class="small">sill</text>
+        <!-- telescoped -->
+        <path class="hull" d="M330 40 L420 40 L420 176 L330 176 Z"/><path class="ring" d="M420 46 L420 170"/>
+        <path class="stair" d="M420 130 L446 147"/><path class="tread" d="M427 134 L437 134 M432 140 L442 140"/>
+        <path class="move" d="M505 182 Q480 168 452 152" marker-end="url(#arr)"/>
+        <path class="ground" d="M320 190 L580 190"/>
+        <text x="326" y="32" class="mono">1. slide back</text>
+        <text x="460" y="100" class="small">treads slide up,</text>
+        <text x="460" y="114" class="small">stringers telescope</text>
+        <text x="460" y="128" class="small">into a 0.35 m pack</text>
+        <!-- folded -->
+        <path class="hull" d="M630 40 L720 40 L720 176 L630 176 Z"/><path class="ring" d="M720 46 L720 170"/>
+        <path class="stair" d="M725 132 L725 160"/>
+        <path class="move" d="M756 128 Q760 150 734 158" marker-end="url(#arr)"/>
+        <path class="ground" d="M620 190 L880 190"/>
+        <text x="626" y="32" class="mono">2. fold down</text>
+        <text x="768" y="132" class="small">turns down about the sill</text>
+        <text x="768" y="146" class="small">to lie flat on the ring,</text>
+        <text x="768" y="160" class="small">clear of the ground</text>
+        <text x="450" y="236" text-anchor="middle" class="small">Side view, not to scale. Landing runs the same steps backwards (the graph's live Stair Out input, 0.8 s).</text>
+      </svg>
+    </div>
+    <figcaption>How the airstair gets out of the way: slide back, then fold.</figcaption>
+  </figure>
+
+  <figure class="wide"><img src="img/shuttle/stair.jpg" alt="The airstair at the shuttle's iris in four renders: out to the ground when parked; slid back halfway, the treads drawn up to a short pack; folded down flat against the iris ring; and from behind, the folded stair lying across the bottom of the white ring under the closed iris"><figcaption>The real thing: out, slid back halfway, folded, and folded seen from behind.</figcaption></figure>
+
+  <div class="col">
+    <p>One bug from boarding is still open. Majeric got stuck in the doorway at the iris, leaning, coming up the stair. A new physics test walks the astronaut straight up the stair into the cabin from behind, and passes, with or without the threshold deepened to the height of the top step. The difference must be in how Majeric came at it, so that question went back to Majeric.</p>
+
+    <h2>&ldquo;We've lost the lights&rdquo;</h2>
+    <div class="said">
+      <p>&ldquo;Add flood lights to the jalopy and the shuttle. I feel like we've lost the lights.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>Two spotlights now hang under each hull, at the jalopy's front and the shuttle's nose: 45 m of reach, 80 degrees wide, tilted down 35 and 30 degrees, warm white, each with a glowing lens of the street lamps' glass where the light comes out. They're placed by a ray fired up through the baked model's own triangles, so they sit just under the skin wherever the hull happens to be.</p>
+    <p>But Majeric's &ldquo;lost&rdquo; was right in a second way. The jalopy already had a headlight, and at night it lit the bushes and left the ground black. Unity's forward renderer lights each object with only the few most important lights near it, four in this project's quality settings, and a planet's ground is one huge object. Every lamp anywhere near that one object competes for its four, and the ship's lamps lost. Each bush, a small object of its own, got its own four, so the bushes were lit and the ground under them wasn't.</p>
+    <p>Forcing the ship's lamps to always be per-pixel fixed the flight, and raised the next question: a parked jalopy beside a town would then crowd out the town's lamps. Majeric drew the line: &ldquo;the ship lights should take priority when you're flying&hellip; Not over the sun, but certainly over smaller lights.&rdquo; <code>ShipLights</code> marks a ship's spotlights Important only while it's piloted, and ordinary the rest of the time. The sun is the main directional light, which is always drawn per pixel, so it was never in the queue.</p>
+  </div>
+
+  <figure class="wide"><img src="img/shuttle/floodlights.jpg" alt="Night on Humble Abode: the jalopy's floodlights throwing a yellow-green pool of light across the ground ahead of it, the astronaut standing in the pool among dark bushes; from behind the jalopy, the beam lighting the ground; the shuttle at night with its nose lights throwing a beam ahead; and from behind the shuttle, its beam past the hull"><figcaption>The floodlights at night on Humble Abode: the jalopy (top) and the shuttle (bottom).</figcaption></figure>
+
+  <div class="col">
+    <p>They lit one thing too many: the ship. The floodlights cast no shadows, so their light passed straight through the hull and into the cabin, and blew out its lighting, and the nose glowed white from the inside. That's told in <a href="night-of-bugs.html">A Night of Bugs</a>.</p>
+
+    <h2>Stuck in the trees</h2>
+    <div class="said">
+      <p>&ldquo;If I crash into the trees, I can get stuck.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>The new wild has trunks with colliders (<a href="wild.html">A Map of the Wild</a>), and it turned out you could fly into them and never leave. The cause was an old rule in <code>Ship</code>: while the ship touched anything, the mouse's turning was held, so the ship settled level on its skis when it landed instead of being twisted by the pilot. A tree trunk counted as anything. Nose into a wood, and the only way out was the way you couldn't turn. Majeric's verdict on a ship you can't fly away from: that would make for a very boring game.</p>
+    <p>The rule now asks which way the touch is. The physics still turns the ship while it touches something, so it still levels on landing. But mouse input is held only when the ship rests on something from below, along its own up, or is parked; against a wall or a tree, you can turn away (<code>Ship.CanTurn</code>). A new physics test, &ldquo;Against a wall the ship still turns; on the ground it doesn't&rdquo;, checks both, and the landing, parking and take-off tests still pass.</p>
+
+    <h2>Small things that add up</h2>
+    <ul>
+      <li><strong>Sit by looking.</strong> From up to 3.5 m away, with nothing solid between, look at the pilot's or a station's chair and press F to sit there, without walking round into its zone. F at the pilot's seat stands you up again. Both have physics tests.</li>
+      <li><strong>Starting where the ships are.</strong> The game now starts on Humble Abode at the space elevator, with the jalopy in the clearing past the ramp (Majeric wanted &ldquo;a clear and obvious spot&rdquo;), its door open, and the shuttle's berth beside it.</li>
+    </ul>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>Build a vehicle at the player's size, not the picture's. The shuttle grew 1.4 times to fit its pilot.</li>
+      <li>&ldquo;The ship&rdquo; was two ideas: the crew's ship and the one being flown. Name both, and the second ship works.</li>
+      <li>Moving parts need a place to go. The airstair telescopes, then folds, so it's never in the way.</li>
+      <li>In forward rendering a huge object takes only a few lights. Give the lights that matter priority, and only while they matter.</li>
+      <li>A rule for one kind of contact (the ground) shouldn't catch every contact. Ask which way the touch is.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="wild.html"><small>Previous</small>A Map of the Wild</a>
+      <a class="next" href="water.html"><small>Next</small>Water That Turns</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. The shuttle follows Majeric's solarpunk picture; its model is built in code. Pictures are captures from the game. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>

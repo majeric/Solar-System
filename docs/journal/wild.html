@@ -1,0 +1,511 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A Map of the Wild</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .diagram { overflow-x: auto; margin: 1.6rem 0; }
+  .diagram svg { display: block; width: 100%; min-width: 680px; height: auto; }
+  .diagram text { font-family: "IBM Plex Sans", sans-serif; fill: var(--ink); font-size: 13px; }
+  .diagram .small { font-size: 11px; fill: var(--muted); }
+  .diagram .mono { font-family: "JetBrains Mono", monospace; font-size: 11px; fill: var(--muted); }
+  .diagram .bit { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+  .diagram .f-age { fill: var(--accent); fill-opacity: 0.28; stroke: var(--accent); }
+  .diagram .f-kind { fill: var(--accent); fill-opacity: 0.12; stroke: var(--accent); }
+  .diagram .f-ground { fill: var(--warm); fill-opacity: 0.18; stroke: var(--warm); }
+  .diagram .f-bush { fill: var(--warm); fill-opacity: 0.32; stroke: var(--warm); }
+  .diagram .f-rock { fill: var(--faint); fill-opacity: 0.35; stroke: var(--faint); }
+  .diagram .f-band { fill: var(--faint); fill-opacity: 0.15; stroke: var(--faint); }
+  .diagram .ground { fill: none; stroke: var(--faint); stroke-width: 1.4; }
+  .diagram .tree { fill: var(--accent); fill-opacity: 0.45; stroke: var(--accent); stroke-width: 1; }
+  .diagram .shrub { fill: var(--warm); fill-opacity: 0.4; stroke: var(--warm); stroke-width: 1; }
+  .diagram .herb { stroke: var(--warm); stroke-width: 1.4; }
+  .diagram .edge { stroke: var(--faint); stroke-width: 1; fill: none; stroke-dasharray: 3 3; }
+  figure.narrow img { max-width: 560px; margin-inline: auto; display: block; }
+  figure.narrow figcaption { text-align: center; }
+  .kerr-checks { margin-top: 10px; }
+  .kerr-check { display: flex !important; align-items: center; gap: 8px; color: var(--ink) !important; }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Humble Abode &middot; the wild</span>
+</nav>
+
+<header class="hero">
+  <img src="img/wild/hero.jpg" alt="Humble Abode from 120 m up: a green valley with woods in separate stands and glades between them, a region of orange autumn trees on the left beside green oakwoods, dark thickets along the woods' edges and a few pink blossom trees">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Humble Abode</div>
+    <h1>A Map of the Wild</h1>
+    <p class="dek">Humble Abode's wild used to be rolled like dice round the player. Now the whole planet's woods are grown once, by Kerr's seeding, into a map of 16-bit cells, and read back as you fly. Then came the rocks with a reason to be there, thickets instead of scatter, twelve bushes, ten trees, colours that aren't bleached, regions you can recognise, and dappled leaves.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>16 bits</b><span>for each 7 m cell of the planet</span></div>
+      <div><b>11.6 M</b><span>cells on six cube faces, 23 MB</span></div>
+      <div><b>388,000</b><span>trees on the planet, grown by Kerr's seeding</span></div>
+      <div><b>106 &rarr; 1.3 ms</b><span>to fill a cell, after the stutter fix</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Game/HumbleAbode/WildMap.cs</code> &middot; <code>HumbleAbode/Editor/WildMapBaker.cs</code> &middot; <code>WildScatter.cs</code> &middot; <code>WildPalette.cs</code> &middot; <code>WildCatalogue.cs</code> &middot; <code>Game/GeometryNodes/Nodes/Terrain/KerrSeedingNode.cs</code>, <code>RockGeology.cs</code>, <code>CubeSphereGrid.cs</code> &middot; <code>GeometryNodes/Editor/BushGraphs.cs</code> &middot; <code>Graphics/Materials/Dapple.cginc</code></p>
+
+    <h2>Dice round the player</h2>
+    <p>Humble Abode is the home planet, and its story is that the civilisation which lived there left recently, after restoring the wilderness. So most of it should be wild: woods, thickets, meadows and rock. Until this week that wild was made by <code>WildScatter</code>, which divides the ground near the player into cells, rolls random candidates in each, keeps the ones that suit the climate and the slope, and drops them again behind you. It streams well. But it rolls each cell on its own, so it can't make anything that depends on its neighbours, and woods depend on nothing else.</p>
+    <p>The forests that looked right were in the Geometry Nodes landscape scene, grown by <strong>Kerr's seeding</strong>: Wesley Kerr's forest-growing scheme, in which a few first trees drop seed around them, round after round, so stands fill in from their edges and glades stay open. It's a simulation over the whole area, run for dozens of rounds. That's fine for a test valley. It can't be run per cell as you fly, because a cell's trees depend on seed from cells you haven't reached.</p>
+    <p>Majeric's answer was to do the growing once, for the whole planet, and save the result as a picture:</p>
+    <div class="said">
+      <p>&ldquo;If we use each cell in a texture as an integer&hellip; bit math.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>Each texel of the map would be a number whose bits say what grows there, and the cell's own number would be the seed for how it's laid out. The open question was how many bits a cell would get. Majeric settled it: &ldquo;16 it is.&rdquo;</p>
+  </div>
+
+  <figure class="wide">
+    <div class="diagram">
+      <svg viewBox="0 0 900 220" role="img" aria-label="The 16 bits of one wild map cell, from bit 0 on the right to bit 15 on the left. Bits 0 to 4: the tree's age, 0 for none up to 31 for the first trees. Bits 5 to 7: which of the climate band's trees. Bits 8 and 9: the ground plants' share. Bit 10: a bush stands here. Bits 11 and 15: the rock's role, none, small stone, group member or parent boulder. Bits 12 to 14: the climate band.">
+        <text x="20" y="28" class="small">One cell of WildMap, 7 m across: a ushort, read with shifts and masks</text>
+        <!-- bit 15 at the left, x = 20 + (15 - bit) * 54 -->
+        <rect class="bit f-rock" x="20" y="44" width="54" height="56"/>
+        <rect class="bit f-band" x="74" y="44" width="54" height="56"/><rect class="bit f-band" x="128" y="44" width="54" height="56"/><rect class="bit f-band" x="182" y="44" width="54" height="56"/>
+        <rect class="bit f-rock" x="236" y="44" width="54" height="56"/>
+        <rect class="bit f-bush" x="290" y="44" width="54" height="56"/>
+        <rect class="bit f-ground" x="344" y="44" width="54" height="56"/><rect class="bit f-ground" x="398" y="44" width="54" height="56"/>
+        <rect class="bit f-kind" x="452" y="44" width="54" height="56"/><rect class="bit f-kind" x="506" y="44" width="54" height="56"/><rect class="bit f-kind" x="560" y="44" width="54" height="56"/>
+        <rect class="bit f-age" x="614" y="44" width="54" height="56"/><rect class="bit f-age" x="668" y="44" width="54" height="56"/><rect class="bit f-age" x="722" y="44" width="54" height="56"/><rect class="bit f-age" x="776" y="44" width="54" height="56"/><rect class="bit f-age" x="830" y="44" width="54" height="56"/>
+        <g class="mono" text-anchor="middle">
+          <text x="47" y="77">15</text><text x="101" y="77">14</text><text x="155" y="77">13</text><text x="209" y="77">12</text><text x="263" y="77">11</text><text x="317" y="77">10</text><text x="371" y="77">9</text><text x="425" y="77">8</text>
+          <text x="479" y="77">7</text><text x="533" y="77">6</text><text x="587" y="77">5</text><text x="641" y="77">4</text><text x="695" y="77">3</text><text x="749" y="77">2</text><text x="803" y="77">1</text><text x="857" y="77">0</text>
+        </g>
+        <g text-anchor="middle">
+          <text x="155" y="124">climate band</text><text x="155" y="140" class="small">tropical .. polar</text>
+          <text x="317" y="124">bush</text><text x="317" y="140" class="small">a thicket</text>
+          <text x="398" y="124">ground</text><text x="398" y="140" class="small">plants' share 0-3</text>
+          <text x="533" y="124">which tree</text><text x="533" y="140" class="small">of the band's 8</text>
+          <text x="749" y="124">tree age</text><text x="749" y="140" class="small">0 none, 31 the first</text>
+        </g>
+        <path class="edge" d="M47 102 L47 168 L263 168 L263 102"/>
+        <text x="155" y="190" text-anchor="middle">rock role (bits 11 and 15)</text>
+        <text x="155" y="206" text-anchor="middle" class="small">none, small stone, member, parent boulder</text>
+        <text x="880" y="206" text-anchor="end" class="small">where it stands, its size and turn: hashed from the cell's number</text>
+      </svg>
+    </div>
+    <figcaption>What one cell knows. Bit 15 was the spare; the rocks' role took it later.</figcaption>
+  </figure>
+
+  <div class="col">
+    <h2>A planet in six squares</h2>
+    <p>A sphere can't be one flat texture without stretching it at the poles, so the map is a <strong>cube-sphere</strong>: six square faces, each pushed out onto the sphere, at equal angles so the cells stay close to square. At 7 m a cell, each face is 1,392 cells across: 11.6 million cells, 23 MB, saved in <code>Resources</code> so a build carries it.</p>
+    <p><code>WildMapBaker</code> (Heliopause &gt; Humble Abode &gt; Bake wild map) builds it in the editor. It reads the ground's heights back from the graphics card, then the climate and the land use, then marks the cells where a tree could grow: above the sea, not too steep, in woods as often as the land-use region has them. Then it runs Kerr's seeding over all six faces at once, a face to a worker thread. The first bake took 16 seconds and grew 576,000 trees at 53% cover. That was too much: the forest by the elevator drew 4.2 million triangles, against 1.6 million for the old wild. At 30% cover and 150 first trees a square kilometre, the planet has 388,000 trees in stands with glades between them.</p>
+  </div>
+
+  <figure class="wide narrow"><img src="img/wild/map.jpg" alt="The baked wild map's six faces unfolded into a cross: blue seas, green and tan land, white polar ice at top and bottom, and the woods as dark green speckled patches across the continents"><figcaption>The bake's own picture for review: the six faces unfolded, the woods in dark green.</figcaption></figure>
+
+  <div class="col">
+    <p>At runtime nothing about streaming changed. <code>WildScatter</code> still fills cells near the player and drops them behind, with its levels of detail and instanced drawing. It just stopped rolling dice: for each of its cells it reads the map cells whose middles fall inside, puts a tree wherever the map has one (as tall as its age says), and hashes the map cell's number for the exact spot, size and turn. The same place always grows the same tree. The steps for growing your own map are in <a href="#build-a-seeded-wood">Build it yourself</a> below.</p>
+
+    <h2>The stutter</h2>
+    <p>Majeric flew over the new wild and it stuttered. Not a slow frame rate, but hitches: the game catching on something every so often as he flew. The suspects were easy to list. A whole cell filled in one frame, over its 1.5 ms budget. A raycast and a climate lookup for every small plant. A new list and set for every cell. Trunk colliders made as new objects near the player and destroyed behind. Garbage from all of it.</p>
+    <p>None of those were guessed at. The wild already has a timer for each cell it fills, and <code>PlayerSweep</code> flies the player across the forest at a steady 25 m/s for a test, so the first job was measuring. One number stood out: filling a cell took <strong>106 ms</strong>, all in one frame. The fault was a list that was never emptied. As the map fill placed each bush and rock, it checked for room against the plants already placed in that cell, and that list carried on from cell to cell. Every new bush was checked against every plant placed so far in the session. The more you flew, the slower it got.</p>
+    <p>Emptying it per cell (and caching each band's list of trees) took the cell fill to 1.3 ms on average, 2.1 at worst. Over the same sweep, hitches went from 49 to 2 and the slowest frame in a hundred from 156 ms to 19. One 119 ms frame remained in 20 seconds; the old wild had one too (196 ms), so it isn't the wild's.</p>
+    <div class="callout"><p><strong>The lesson:</strong> a stutter that gets worse the longer you play is something growing. Measure the piece that runs per cell before suspecting the expensive-sounding ones.</p></div>
+
+    <h2>Rocks with a reason</h2>
+    <p>Trees were now grouped, but the rocks and bushes still fell one per cell, by chance. A research agent read about 35 sources on how games and ecologists place things (they're in its report, <em>Wild by Design</em>), and its first finding put a name to what was wrong: random per cell looks random at any density. Real rocks have a cause. Tors sit on hilltops with clitter trailing down the slope, scree gathers below cliffs with the big stones at the foot, rounded stones lie in stream beds, and the odd boulder left by ice lies in a line across a valley.</p>
+    <p>&ldquo;Do the rocks from geology next!&rdquo; was Majeric's reply. <code>RockGeology</code> is a pass over each face's heights and slopes in the bake. It finds tors (the highest point in the 5 &times; 5 cells round it), outcrops on steep ridges, scree where the ground eases off below a cliff, stream beds from where water would gather (300 cells of catchment by steepest descent), and rare trains of erratics. Each rock cell gets a role in two bits: a small stone, a member of a group, or the parent boulder that the others gather round.</p>
+    <p>On a 593 m summit near the elevator it read sparse: one boulder on a hilltop isn't a tor. Majeric's note was short (&ldquo;make tors a stack of boulders&rdquo;), so a tor's summit and the four cells round it are now all parents, and the runtime, finding a parent with two others beside it, stacks three big boulders and lifts a fourth onto them. Rocks also stopped being placed on ground steeper than 40 degrees. There, the walking collider is coarser than the drawn ground, and rocks set on the collider hung in the air off the cliff face.</p>
+  </div>
+
+  <figure class="wide"><img src="img/wild/tor.jpg" alt="Four views of a tor on a hilltop: at eye height, a stack of grey boulders, some mossy, against the sky; from the side, the stack with smaller stones trailing down the slope; from 40 m and 200 m up, the boulders on the crest of a bare ridge above the sea"><figcaption>A tor on a summit: a stack of boulders with its clitter trailing down the slope, at eye height (top) and from 40 and 200 m (bottom).</figcaption></figure>
+
+  <div class="col">
+    <h2>No salt and pepper</h2>
+    <p>Majeric's next note was about everything else: &ldquo;Bushes would also be subject to Kerr's seeding&hellip; exaggerate the groupings of rocks. Less randomly scattered.&rdquo; So bushes got a Kerr's seeding of their own, a tighter one (15 m of seed, started mostly at the woods' edges, the <code>firstChance</code> input), and rocks went into hard-edged outcrops of one to three.</p>
+    <p>The research report had a second idea that fit: real woods don't stop at a line. Their edge is a stepped mantle: lower edge trees, then a belt of shrubs, then a fringe of tall herbs, then the meadow. Majeric picked that next. The bake now measures every cell's distance from the nearest tree (a two-pass chamfer over each face), and the runtime grows trees beside open ground at 80% height, lets thickets grow within three cells of a wood, and makes the ground plants twice as thick within four.</p>
+  </div>
+
+  <figure class="wide">
+    <div class="diagram">
+      <svg viewBox="0 0 900 230" role="img" aria-label="A woodland edge in profile, from the wood on the left to the meadow on the right: full-height trees, then edge trees at 80 percent height, then a shrub belt within 3 cells of the wood, then a herb fringe within 4 cells where ground plants grow twice as thick, then open meadow. Distances are counted in 7 m cells from the nearest tree.">
+        <path class="ground" d="M10 180 L890 180"/>
+        <g class="tree">
+          <rect x="40" y="110" width="6" height="70"/><circle cx="43" cy="92" r="32"/>
+          <rect x="110" y="110" width="6" height="70"/><circle cx="113" cy="88" r="34"/>
+          <rect x="180" y="112" width="6" height="68"/><circle cx="183" cy="92" r="32"/>
+          <rect x="262" y="126" width="5" height="54"/><circle cx="264" cy="110" r="26"/>
+        </g>
+        <g class="shrub">
+          <ellipse cx="320" cy="168" rx="22" ry="14"/><ellipse cx="356" cy="166" rx="20" ry="16"/><ellipse cx="392" cy="169" rx="22" ry="12"/><ellipse cx="428" cy="170" rx="16" ry="10"/>
+        </g>
+        <g class="herb">
+          <path d="M470 180 l0 -14 M480 180 l2 -18 M492 180 l-1 -12 M503 180 l1 -16 M515 180 l0 -13 M526 180 l2 -17 M538 180 l-1 -12 M549 180 l1 -15 M561 180 l0 -12 M573 180 l1 -14 M585 180 l0 -10"/>
+        </g>
+        <g class="herb" style="stroke-opacity:0.5">
+          <path d="M650 180 l0 -6 M700 180 l0 -5 M760 180 l0 -6 M830 180 l0 -5"/>
+        </g>
+        <path class="edge" d="M228 40 L228 200"/><path class="edge" d="M300 40 L300 200"/><path class="edge" d="M450 40 L450 200"/><path class="edge" d="M600 40 L600 200"/>
+        <text x="110" y="34" text-anchor="middle">the wood</text>
+        <text x="264" y="34" text-anchor="middle">edge trees</text><text x="264" y="50" text-anchor="middle" class="small">80% height</text>
+        <text x="375" y="34" text-anchor="middle">shrub belt</text><text x="375" y="50" text-anchor="middle" class="small">thickets within 3 cells</text>
+        <text x="525" y="34" text-anchor="middle">herb fringe</text><text x="525" y="50" text-anchor="middle" class="small">ground plants &times;2, within 4</text>
+        <text x="745" y="34" text-anchor="middle">meadow</text>
+        <text x="450" y="218" text-anchor="middle" class="small">Distance from the nearest tree, in 7 m cells, from KerrSeedingNode.DistanceToStands (not to scale)</text>
+      </svg>
+    </div>
+    <figcaption>A woodland edge as the bake grows it: the stepped mantle from the research report.</figcaption>
+  </figure>
+
+  <div class="col">
+    <p>It still wasn't right, and Majeric said so plainly:</p>
+    <div class="said">
+      <p>&ldquo;Everything looks scattered bush-wise.&rdquo; &ldquo;I don't want any salt-and-pepper scattering.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>The edges were grown, but each cell inside the belt still drew for itself whether it had a bush, so the belt came out speckled. Thickets now take whole zones: the woods' belt, and smooth 45 m patches of noise out in the open, never a cell on its own. A thicket cell holds six to eight bushes of one kind, a quarter bigger, allowed to touch. Ground plants grow in patches of four to seven about 1.5 m across, never singly. Measured round a temperate valley, there is no lone thicket cell left.</p>
+
+    <h2>Twelve bushes and ten trees</h2>
+    <p>Grouping only helps if the groups differ. &ldquo;We need more bush types,&rdquo; said Majeric, and asked for an agent to make them. It built twelve bushes as Geometry Nodes graphs, each with its own trick: hazel's catkins, holly's berries, hawthorn's blossom, gorse's yellow flowers, the spires of juniper and lavender, heather's purple, the low mats of arctic willow, bramble's arching canes. Each is baked at two seeds into the instance library the wild draws from, and the catalogue gives each climate band its own: tropical understorey and dry thicket, lavender scrub and gorse in the warm band, hazel, holly, hawthorn and bramble in the temperate, juniper and heath in the boreal, dwarf willow at the poles.</p>
+  </div>
+
+  <figure class="wide"><img src="img/wild/bushes.jpg" alt="Twelve code-built bushes in three rows, each at three sizes: broadleaf shrub, hazel, holly with red berries, hawthorn with white blossom, gorse with yellow flowers, tall blue-green juniper spires, heather with purple flowers, pale arctic willow, lavender with purple spikes, flat-topped thornbush, tropical understorey with long leaves and red centres, and bramble on arching canes"><figcaption>The twelve bushes, built in code from Geometry Nodes graphs.</figcaption></figure>
+
+  <div class="col">
+    <p>The trees came next, the same way: ten species in code (<code>WildTreeGraphs</code>), to give the regions shapes the CC0 pack doesn't have. A green maple and an autumn one, copper beech, golden larch, Italian cypress, olive, acacia, baobab, kapok, blue spruce and snowy krummholz. The map has three bits for which tree, so a band can have eight kinds at most; adding the autumn maple to the temperate band pushed out its golden birch. They're rough in places, and the notes say so: the olive's leaves come out a little icy blue, the kapok's crown is lumpy, the krummholz's snow is patchy, and the copper beech's dark domes can read as rocks from above.</p>
+  </div>
+
+  <figure class="wide"><img src="img/wild/trees.jpg" alt="The ten new tree species on a green ground under a blue sky, labelled: above, each at its typical height, from a 3 m krummholz and a 16 m blue spruce to a 34 m kapok with a wide crown on a tall bare trunk, a bottle-shaped baobab, a flat-topped acacia, a small olive, a thin Italian cypress, a golden larch, a dark red copper beech and orange and green maples; below, all ten at 8 m for a close look"><figcaption>The ten new species: at their typical heights (top) and all at 8 m (bottom).</figcaption></figure>
+
+  <div class="col">
+    <h2>Bleached</h2>
+    <p>With the wild filled in, Majeric looked at its colour:</p>
+    <div class="said">
+      <p>&ldquo;The trees look bleached out. We need to fix the lighting/shading for them.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>From above and far off the crowns were a pale mint. An old to-do from the end of September had noticed the same thing about the far trees and blamed the far stand-ins' material. The obvious place to look was the shader the wild draws with, which it shares with Fair Weather: its sky light, the sun's two lights, the bounce light Fair Weather adds. The bounce light was ruled out at once (the wild's material copies already switch it off). The shading was doing what it should.</p>
+    <p>The colours themselves were the problem. The CC0 trees' leaves have an albedo of 0.82 to 0.96: nearly white, pastel, which is right for flat art lit flat, and washed out under a real sun and a bright sky. The first fix was a blunt one: the wild's copies of the materials darkened to 0.6 and their saturation raised by 1.6. Better, but the same treatment for everything. Majeric asked for more care: &ldquo;review the tree colourings for things that make sense&hellip; saturated and vibrant colours would make this world pop.&rdquo;</p>
+    <p><code>WildPalette</code> maps each family's colours to its own. Oak and beech get vivid deep greens; pines a dark blue-green on red-brown bark; birches yellow-green on white with dark marks; willows soft green; palms bright green on tan; autumn trees orange and gold; blossom pink, apples red, bark brown instead of the pack's one pale pink. A shade of a source colour maps to the same shade of the new one, so the far stand-ins, whose vertex colours darken a crown's underside, keep their shading. That fixed the September to-do as well: from 150 and 500 m the far woods are green. Fair Weather keeps its own look.</p>
+  </div>
+
+  <div class="wide">
+    <div class="compare" data-left="Bleached" data-right="WildPalette">
+      <img src="img/wild/vivid.jpg" alt="After: the same valley with WildPalette's colours: deep green oaks, dark pines, white-barked birches, orange and gold autumn trees, brown trunks; from above the woods are green with orange flecks">
+      <div class="over"><img src="img/wild/bleached.jpg" alt="Before: a temperate valley at eye height and from above, the tree crowns pale mint and the trunks pale pink; from 200 m the woods are almost white"></div>
+    </div>
+    <p class="files" style="text-align:center">Drag across: a temperate valley with the pack's own colours (left) and with WildPalette's (right).</p>
+  </div>
+
+  <div class="col">
+    <p>One thing slipped through: the palette recoloured the new code-built trees too, whose colours were already final. It skips any family whose name starts <code>WildTree</code> now, as it already did for <code>WildBush</code>.</p>
+
+    <h2>&ldquo;That's X region&rdquo;</h2>
+    <p>A wild with the same mix everywhere is still the same everywhere. Majeric wanted the opposite, within reason:</p>
+    <div class="said">
+      <p>&ldquo;Regional looks to give real contrast. Don't go absolutely crazy&hellip; I should be able to fly over and say: that's X region, I've seen that before.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>Each climate band now has a handful of woodland themes, each a weight and the trees it favours. The temperate band has oakwood, birchwood, autumn wood, pinewood, blossom wood and willow carr; the boreal spruce and birch forests; the tropical rainforest, palm groves and savanna woods; the warm band olive groves, stone pine woods and autumn oaks. With the new species came maple wood, copper beech wood, golden larch, blue spruce, cypress and olive, and baobab grove. Each land-use region's woods take one theme, chosen in the bake from the region's own number, so a region keeps its look every time you come back.</p>
+  </div>
+
+  <figure class="wide"><img src="img/wild/regions.jpg" alt="A temperate valley from 120, 300, 500 and 900 m: an orange autumn region beside green oakwoods, the difference still visible as red-orange patches among green from 500 and 900 m, under haze and cloud"><figcaption>An autumn region beside green oakwoods, from 120, 300, 500 and 900 m.</figcaption></figure>
+
+  <div class="col">
+    <h2>Dappled leaves</h2>
+    <p>Humble Abode's ground already had its dapple: Lague's noise lightening and darkening the colour, with a scatter of circles over it (Majeric's &ldquo;noise and circles layered&rdquo;, from the start of the month). The leaves were flat. Majeric wanted them dappled too, because dappling conveys leaves, and because in a wood of mixed colours the circles let the colours mix. So the dapple moved into <code>Dapple.cginc</code>, shared by the ground's shader and the instanced shader the trees draw with, and each circle shifts both shade and hue a little: an orange autumn leaf mottles into reds and yellows, a green one into yellower and bluer greens. It's on for leaf materials only, and on the vertex-coloured models only where the vertex alpha is 1, so bark stays plain.</p>
+    <p>The instanced shader is also Fair Weather's, so the question came up whether the ring's trees should change too. Majeric: &ldquo;I care about consistency.&rdquo; Fair Weather's trees are dappled as well.</p>
+    <p>The first version moved. &ldquo;The dappling appears to be moving,&rdquo; said Majeric. The shader was meant to read each leaf's position in its own tree's frame, but it read it one step too late, after the vertex had already been carried out into the moving world. Humble Abode turns, and so does Fair Weather, so the trees travelled through a pattern that stood still, and the circles slid across their crowns. It was the same kind of mistake the sea would turn out to have (<a href="water.html">the next article but one</a>): something drawn in the wrong frame. The fix moved two lines up, so the dapple reads the position before the vertex is carried into the moving world:</p>
+<pre><code><span class="c">// FairWeatherInstanced.shader, vert (trimmed)</span>
+<span class="c">// The dapple's frame: the instance's own, in metres, shifted per instance (the habitat-frame position would</span>
+<span class="c">// lose its centimetres a planet's radius out), read before the vertex is carried into the moving world</span>
+float3 instanceOrigin = unity_ObjectToWorld._m03_m13_m23;
+o.dapplePos = mul((float3x3)unity_ObjectToWorld, v.vertex.xyz) + frac(instanceOrigin / 97) * 97;</code></pre>
+    <p>The <code>frac(instanceOrigin / 97) * 97</code> gives each tree a different offset into the pattern, so neighbouring trees aren't dappled alike, while keeping the numbers small. A position measured from Humble Abode's centre is millions of centimetres, and a float that size can't hold the centimetres the circles need.</p>
+  </div>
+
+  <figure class="wide"><img src="img/wild/dapple.jpg" alt="Four views: Humble Abode from 25 m, the tree crowns mottled with lighter and darker patches and an autumn maple in mixed reds and oranges; from 150 m and 500 m, woods in stands; and Fair Weather at night, its trees drawn by the same shader around the landing pad"><figcaption>Dappled leaves on Humble Abode from 25, 150 and 500 m, and Fair Weather at night with the same shader.</figcaption></figure>
+
+  <div class="col">
+    <h2>What's still open</h2>
+    <p>Every step here was checked by Majeric in the to-do list. The villages, stewardship posts, landmarks and the pilot town are switched off while the wild is built back up round them. Seed doesn't yet cross a cube face's edge, so a wood can stop at a seam. Grass and flower models for the open ground are still to come, and so are cheap forest shadows from the map.</p>
+  </div>
+
+  <div class="col">
+    <section class="tutorial" id="build-a-seeded-wood">
+      <div class="eyebrow">Build it yourself</div>
+      <h2>A wood grown by Kerr's seeding, baked into bits</h2>
+      <p>For C# developers who know Unity: how to grow believable woods on a grid with Kerr's seeding, save each cell in a few bits, and read it back when the player gets near. The idea in one sentence: trees make trees nearby, so let a few first trees seed the rest, round by round, and write down the result.</p>
+
+      <h3><span class="n">1</span>Cells, and where a tree can grow</h3>
+      <p>Lay a grid on the ground. For a planet, a cube-sphere: six faces of <code>size &times; size</code> cells, numbered face by face, row by row. For a test, one square face is enough. Mark each cell <code>fertile</code> if a tree could grow there (above the sea, not too steep, woods allowed by the land use). Everything after this only ever looks at fertile cells.</p>
+
+      <h3><span class="n">2</span>The first trees, from a hash</h3>
+      <p>Start a few trees at random among the fertile cells, as a density per square kilometre. Every random draw in the scheme comes from hashing the cell's number, the seed and a salt, never from a random-number stream, so the result doesn't depend on the order you visit cells, or on how many threads do it:</p>
+<pre><code><span class="c">// KerrSeedingNode.GrowGrid (trimmed)</span>
+float first = initialPerKm2 * cellSize * cellSize / 1e6f;
+for (int i = 0; i &lt; planted.Length; i++)
+{
+    if (fertile[i] &amp;&amp; GeoRandom.Value(i, seed, 1) &lt; first * (firstChance != null ? firstChance[i] : 1))
+    {
+        planted[i] = 0;   <span class="c">// planted in round 0; 255 means none</span>
+    }
+}</code></pre>
+      <p><code>firstChance</code> is optional: it lets stands prefer where to start. The bushes use it to start mostly at the woods' edges.</p>
+
+      <h3><span class="n">3</span>Where seed falls</h3>
+      <p>Each tree drops seed on the cells within the seed radius, less towards the edge. On a grid that's a fixed list of offsets, worked out once:</p>
+<pre><code>int reach = Mathf.FloorToInt(seedRadius / cellSize);
+for (int dj = -reach; dj &lt;= reach; dj++)
+{
+    for (int di = -reach; di &lt;= reach; di++)
+    {
+        float d = Mathf.Sqrt(di * di + dj * dj) * cellSize;
+        if ((di != 0 || dj != 0) &amp;&amp; d &lt;= seedRadius)
+        {
+            offsets.Add((di, dj, 1 - d / seedRadius));
+        }
+    }
+}</code></pre>
+
+      <h3><span class="n">4</span>Rounds: decay, sprout, seed</h3>
+      <p>Each round, the seed lying on every cell decays a little; an empty cell sprouts with a chance equal to the seed lying there; then every tree adds seed to its neighbours. Where several trees' seed overlaps it piles up, so a stand fills in from its edges and closes over, while a lone stand stays a stand:</p>
+<pre><code>seeds[i] *= keep;                                  <span class="c">// keep = 1 - decay</span>
+if (planted[i] == None &amp;&amp; seeds[i] &gt; 0 &amp;&amp; GeoRandom.Value(i, seed, 1000 + round) &lt; seeds[i])
+{
+    planted[i] = (byte)round;
+}
+<span class="c">// ... then, for every planted cell, for each offset:</span>
+seeds[target] += seedStrength * weight;</code></pre>
+      <div class="callout"><p><strong>The one rule that matters:</strong> a cell's chance of a tree must come from its neighbours, not from a dice roll of its own. That is the whole difference between a wood and salt and pepper. The age (the round it sprouted in) comes free, and makes the first trees the tallest.</p></div>
+
+      <h3><span class="n">5</span>Stop at a cover</h3>
+      <p>Stop when the planted share of fertile cells reaches the target cover, or after a maximum number of rounds. Kerr's intuitions for the knobs: the first trees set how many stands; a small seed radius gives tight clumps and a large one a looser wood; a high seed strength fills every seeded cell into round blobs; a high decay gives many small patches. Humble Abode's trees use an 18 m radius on 7 m cells, strength 0.15, decay 0.2, 30% cover and 150 first trees a km&sup2;.</p>
+
+      <h3><span class="n">6</span>Edges from distance</h3>
+      <p>For the shrub belt and the herb fringe you need each cell's distance from the nearest tree. Two passes over the grid do it (a chamfer): forwards, taking the smaller of a cell's own distance and its left and upper neighbours' plus one (plus 1.4 across a corner), then backwards from the other side. <code>DistanceToStands</code> caps it at 12 cells, which fits in a byte.</p>
+
+      <h3><span class="n">7</span>Pack it, and read it back</h3>
+      <p>Pack each cell into a <code>ushort</code> and save the array. At runtime, the cell under a direction from the planet's centre (in the planet's own frame, so it turns with it) gives you its bits, and a hash of its number gives the details:</p>
+<pre><code><span class="c">// WildMap.cs</span>
+public static ushort Pack(int age, int treePlant, int ground, bool bush, int rockRole, int band) =&gt;
+    (ushort)(Mathf.Clamp(age, 0, MaxAge) | (Mathf.Clamp(treePlant, 0, 7) &lt;&lt; 5) | (Mathf.Clamp(ground, 0, MaxGround) &lt;&lt; 8) | (bush ? 1 &lt;&lt; 10 : 0) |
+             ((rockRole &amp; 1) &lt;&lt; 11) | (Mathf.Clamp(band, 0, 7) &lt;&lt; 12) | (((rockRole &gt;&gt; 1) &amp; 1) &lt;&lt; 15));
+
+public static int Age(ushort cell) =&gt; cell &amp; 31;
+public static int TreePlant(ushort cell) =&gt; (cell &gt;&gt; 5) &amp; 7;
+public static bool Bush(ushort cell) =&gt; (cell &amp; (1 &lt;&lt; 10)) != 0;</code></pre>
+      <p>The rock's role is split across bits 11 and 15 because it began as one bit and grew to two after the other bits were taken; the spare at the top was all that was left. Leave a spare bit when you design yours.</p>
+
+      <div class="demo" id="kerr-demo">
+        <h3>Try it</h3>
+        <p>A JavaScript copy of <code>GrowGrid</code> and <code>DistanceToStands</code>, with the same hash as <code>GeoRandom</code> and the same rules, on one face of 140 &times; 84 cells of 7 m (about 1 km across), with a lake that can't grow. Darker trees are older. Switch the seeding off to see the first trees alone, or compare with the same cover drawn per cell at random.</p>
+        <canvas id="kerr-canvas" width="700" height="420" aria-label="A grid of cells with woods grown by Kerr's seeding"></canvas>
+        <div class="controls">
+          <label>Seed radius (m) <output id="k-radius-out">18</output><input id="k-radius" type="range" min="7" max="42" step="1" value="18"></label>
+          <label>Seed strength <output id="k-strength-out">0.15</output><input id="k-strength" type="range" min="0.02" max="0.6" step="0.01" value="0.15"></label>
+          <label>Decay <output id="k-decay-out">0.20</output><input id="k-decay" type="range" min="0" max="0.9" step="0.01" value="0.2"></label>
+          <label>Target cover <output id="k-cover-out">30%</output><input id="k-cover" type="range" min="0.05" max="0.8" step="0.01" value="0.3"></label>
+          <label>First trees a km&sup2; <output id="k-first-out">150</output><input id="k-first" type="range" min="10" max="600" step="10" value="150"></label>
+          <label>Seed <output id="k-seed-out">1</output><input id="k-seed" type="range" min="1" max="40" step="1" value="1"></label>
+        </div>
+        <div class="controls kerr-checks">
+          <label class="kerr-check"><input id="k-rounds" type="checkbox" checked> Step 4: seeding rounds</label>
+          <label class="kerr-check"><input id="k-edges" type="checkbox"> Step 6: shrub belt and herb fringe</label>
+          <label class="kerr-check"><input id="k-random" type="checkbox"> Compare: same cover, random per cell</label>
+        </div>
+        <div class="readout"><span>rounds <b id="k-r">0</b></span><span>trees <b id="k-t">0</b></span><span>cover <b id="k-c">0%</b></span></div>
+      </div>
+
+      <h3>Two bugs worth learning from</h3>
+      <p><strong>The list that never emptied.</strong> Filling a cell from the map checked each new bush and rock for room against the plants already placed, and that list was never cleared between cells. Each cell got slower than the last, until one took 106 ms. The fix was one line. The lesson: when something gets slower the longer it runs, look for a collection that only grows.</p>
+      <p><strong>Rocks in the air.</strong> Rocks were placed on the walking collider, which on cliff faces is coarser than the ground that's drawn, so on steep slopes they hung off the face in mid-air. Rocks no longer go on ground over 40 degrees. The lesson: if you place things on a collider, check that it's the surface people see.</p>
+
+      <h3>Recap</h3>
+      <ol>
+        <li>Grow anything that depends on its neighbours once, offline, and stream the result.</li>
+        <li>Hash every random draw from the cell's number: same result in any order, on any thread, every time.</li>
+        <li>Kerr's seeding: decay, sprout with the seed lying there, seed the neighbours, repeat to a cover.</li>
+        <li>Distance from the stands gives you edges for free.</li>
+        <li>Pack it small, read it with shifts and masks, keep a spare bit.</li>
+      </ol>
+
+      <h3>Next project ideas</h3>
+      <ul>
+        <li>Let seed cross the cube's face edges, so woods don't stop at a seam.</li>
+        <li>Read the map in a compute shader and feed the instanced drawing directly.</li>
+        <li>Use the map's tree ages for cheap far shadows and canopy colour from orbit.</li>
+      </ul>
+    </section>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>The wild is grown once for the whole planet and read back as you fly: 16 bits a 7 m cell, Majeric's idea and Majeric's number.</li>
+      <li>A stutter that grows with play time is something growing. Measure first: one cell took 106 ms.</li>
+      <li>Random per cell looks random at any density. Rocks come from geology, bushes from seeding, edges from distance.</li>
+      <li>Pastel art needs its own colours under a real sun; map each family's colour rather than darken everything.</li>
+      <li>Regions you can recognise come from choosing a theme per region, on purpose.</li>
+      <li>Anything drawn on a moving world must be read in that world's frame, the leaves' dapple included.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="geometry-nodes.html"><small>Previous</small>The Tool, Not the Town</a>
+      <a class="next" href="shuttle.html"><small>Next</small>A Second Ship</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Kerr's seeding is Wesley Kerr's. The trees in the pictures are partly CC0 models (credited in <a href="how-we-use-ai.html">How we use AI</a>) and partly built in code. Pictures are captures from the game. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>
+<script>
+(function () {
+  // A faithful port of KerrSeedingNode.GrowGrid and DistanceToStands (one face), with GeoRandom's hash
+  var canvas = document.getElementById("kerr-canvas");
+  if (!canvas) return;
+  var ctx = canvas.getContext("2d");
+  var W = 140, H = 84, CELL = 7, NONE = 255;
+
+  function hash1(x) {
+    x = x >>> 0;
+    x ^= x >>> 16; x = Math.imul(x, 0x7feb352d) >>> 0;
+    x ^= x >>> 15; x = Math.imul(x, 0x846ca68b) >>> 0;
+    x ^= x >>> 16;
+    return x >>> 0;
+  }
+  function hash2(a, b) { return hash1((Math.imul(a, 0x9E3779B1) >>> 0) ^ hash1((b + 0x632BE5AB) >>> 0)); }
+  function hash3(a, b, c) { return hash1(hash2(a, b) ^ hash1((c + 0x1B873593) >>> 0)); }
+  function value(id, seed, salt) { return (hash3(id, seed, salt) & 0xFFFFFF) / 16777216; }
+
+  // A lake that can't grow: an ellipse, with a wobbly shore
+  var fertile = new Array(W * H);
+  for (var j = 0; j < H; j++) {
+    for (var i = 0; i < W; i++) {
+      var dx = (i - 98) / 22, dy = (j - 48) / 15;
+      var wob = 0.12 * Math.sin(i * 0.4) + 0.1 * Math.cos(j * 0.5);
+      fertile[j * W + i] = dx * dx + dy * dy > 1 + wob;
+    }
+  }
+
+  function grow(p) {
+    var n = W * H, planted = new Uint8Array(n).fill(NONE);
+    var first = p.first * CELL * CELL / 1e6, fertileCells = 0, trees = 0, rounds = 0;
+    for (var i = 0; i < n; i++) {
+      if (!fertile[i]) continue;
+      fertileCells++;
+      if (value(i, p.seed, 1) < first) { planted[i] = 0; trees++; }
+    }
+    var offsets = [], reach = Math.floor(p.radius / CELL);
+    for (var dj = -reach; dj <= reach; dj++) {
+      for (var di = -reach; di <= reach; di++) {
+        var d = Math.sqrt(di * di + dj * dj) * CELL;
+        if ((di !== 0 || dj !== 0) && d <= p.radius) offsets.push([di, dj, 1 - d / p.radius]);
+      }
+    }
+    var seeds = new Float32Array(n), keep = Math.min(1, Math.max(0, 1 - p.decay));
+    var maxRounds = p.rounds ? 200 : 0;
+    for (var round = 1; round <= maxRounds; round++) {
+      if (trees / fertileCells >= p.cover) break;
+      rounds = round;
+      for (var k = 0; k < n; k++) {
+        if (!fertile[k]) continue;
+        seeds[k] *= keep;
+        if (planted[k] === NONE && seeds[k] > 0 && value(k, p.seed, 1000 + round) < seeds[k]) { planted[k] = round; trees++; }
+      }
+      for (var y = 0; y < H; y++) {
+        for (var x = 0; x < W; x++) {
+          if (planted[y * W + x] === NONE) continue;
+          for (var o = 0; o < offsets.length; o++) {
+            var tx = x + offsets[o][0], ty = y + offsets[o][1];
+            if (tx < 0 || ty < 0 || tx >= W || ty >= H) continue;
+            var t = ty * W + tx;
+            if (fertile[t] && planted[t] === NONE) seeds[t] += p.strength * offsets[o][2];
+          }
+        }
+      }
+    }
+    return { planted: planted, rounds: rounds, trees: trees, cover: trees / fertileCells };
+  }
+
+  function randomPerCell(p, cover) {
+    var n = W * H, planted = new Uint8Array(n).fill(NONE), trees = 0, cells = 0;
+    for (var i = 0; i < n; i++) {
+      if (!fertile[i]) continue;
+      cells++;
+      if (value(i, p.seed, 7) < cover) { planted[i] = 0; trees++; }
+    }
+    return { planted: planted, rounds: 0, trees: trees, cover: trees / cells };
+  }
+
+  function distance(planted, cap) {
+    var d = new Float32Array(W * H);
+    for (var k = 0; k < W * H; k++) d[k] = planted[k] !== NONE ? 0 : cap;
+    var C = 1.4142;
+    for (var j = 0; j < H; j++) for (var i = 0; i < W; i++) {
+      var k2 = j * W + i;
+      if (i > 0) d[k2] = Math.min(d[k2], d[k2 - 1] + 1);
+      if (j > 0) d[k2] = Math.min(d[k2], d[k2 - W] + 1);
+      if (i > 0 && j > 0) d[k2] = Math.min(d[k2], d[k2 - W - 1] + C);
+      if (i < W - 1 && j > 0) d[k2] = Math.min(d[k2], d[k2 - W + 1] + C);
+    }
+    for (var j2 = H - 1; j2 >= 0; j2--) for (var i2 = W - 1; i2 >= 0; i2--) {
+      var k3 = j2 * W + i2;
+      if (i2 < W - 1) d[k3] = Math.min(d[k3], d[k3 + 1] + 1);
+      if (j2 < H - 1) d[k3] = Math.min(d[k3], d[k3 + W] + 1);
+      if (i2 < W - 1 && j2 < H - 1) d[k3] = Math.min(d[k3], d[k3 + W + 1] + C);
+      if (i2 > 0 && j2 < H - 1) d[k3] = Math.min(d[k3], d[k3 + W - 1] + C);
+    }
+    return d;
+  }
+
+  function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  function $(id) { return document.getElementById(id); }
+
+  function draw() {
+    var p = {
+      radius: +$("k-radius").value, strength: +$("k-strength").value, decay: +$("k-decay").value,
+      cover: +$("k-cover").value, first: +$("k-first").value, seed: +$("k-seed").value, rounds: $("k-rounds").checked
+    };
+    $("k-radius-out").textContent = p.radius;
+    $("k-strength-out").textContent = p.strength.toFixed(2);
+    $("k-decay-out").textContent = p.decay.toFixed(2);
+    $("k-cover-out").textContent = Math.round(p.cover * 100) + "%";
+    $("k-first-out").textContent = p.first;
+    $("k-seed-out").textContent = p.seed;
+    var r = grow(p);
+    if ($("k-random").checked) r = randomPerCell(p, r.cover);
+    var edges = $("k-edges").checked ? distance(r.planted, 12) : null;
+    var s = canvas.width / W;
+    ctx.fillStyle = css("--surface-2") || "#223"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    var water = css("--line") || "#345", accent = css("--accent") || "#3cb", warm = css("--warm") || "#e93";
+    for (var j = 0; j < H; j++) for (var i = 0; i < W; i++) {
+      var k = j * W + i;
+      if (!fertile[k]) { ctx.fillStyle = water; ctx.globalAlpha = 1; ctx.fillRect(i * s, j * s, s, s); continue; }
+      var a = r.planted[k];
+      if (a !== NONE) {
+        var age = r.rounds > 0 ? 1 - a / r.rounds : 1;
+        ctx.fillStyle = accent; ctx.globalAlpha = 0.35 + 0.65 * age;
+        ctx.beginPath(); ctx.arc(i * s + s / 2, j * s + s / 2, s * 0.62, 0, 6.2832); ctx.fill();
+      } else if (edges) {
+        var dd = edges[k];
+        if (dd <= 3) { ctx.fillStyle = warm; ctx.globalAlpha = 0.55; ctx.fillRect(i * s + 1, j * s + 1, s - 2, s - 2); }
+        else if (dd <= 4) { ctx.fillStyle = warm; ctx.globalAlpha = 0.22; ctx.fillRect(i * s + 1, j * s + 1, s - 2, s - 2); }
+      }
+    }
+    ctx.globalAlpha = 1;
+    $("k-r").textContent = r.rounds;
+    $("k-t").textContent = r.trees;
+    $("k-c").textContent = Math.round(r.cover * 100) + "%";
+  }
+
+  var pending = false;
+  function schedule() { if (pending) return; pending = true; setTimeout(function () { pending = false; draw(); }, 16); }
+  ["k-radius", "k-strength", "k-decay", "k-cover", "k-first", "k-seed", "k-rounds", "k-edges", "k-random"].forEach(function (id) {
+    $(id).addEventListener("input", schedule);
+    $(id).addEventListener("change", schedule);
+  });
+  if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", schedule);
+  draw();
+})();
+</script>

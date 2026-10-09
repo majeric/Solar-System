@@ -1,0 +1,167 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A Night of Bugs</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .diagram { overflow-x: auto; margin: 1.6rem 0; }
+  .diagram svg { display: block; width: 100%; min-width: 640px; height: auto; }
+  .diagram text { font-family: "IBM Plex Sans", sans-serif; fill: var(--ink); font-size: 13px; }
+  .diagram .small { font-size: 11px; fill: var(--muted); }
+  .diagram .mono { font-family: "JetBrains Mono", monospace; font-size: 11px; fill: var(--muted); }
+  .diagram .axis { stroke: var(--line); stroke-width: 1.2; }
+  .diagram .grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; }
+  .diagram .bar { fill: var(--faint); fill-opacity: 0.5; }
+  .diagram .bar.bad { fill: var(--warm); fill-opacity: 0.8; }
+  .diagram .bar.good { fill: var(--accent); fill-opacity: 0.8; }
+  .diagram .panel { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+  .diagram .sun { fill: var(--warm); }
+  .diagram .cam { fill: var(--ink); }
+  .diagram .beam { stroke: var(--warm); stroke-width: 1.6; fill: none; }
+  .diagram .beam.wrong { stroke-dasharray: 5 4; }
+  .diagram .head { fill: var(--warm); }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Under the hood &middot; a night of bug fixing</span>
+</nav>
+
+<header class="hero">
+  <img src="img/bugs/hero.jpg" alt="Close under the jalopy's belly: an orange fuel tank with two dark straps round it, one of the ship's skids below, on green ground">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Under the hood</div>
+    <h1>A Night of Bugs</h1>
+    <p class="dek">One night's list, worked through to the small hours: a flicker on the ship found by searching the model for faces that share a plane, floodlights shining through the hull, a sun that only aimed at one camera, an editor that grew to 88 GB, and a rule for a game left running.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>0.664 m</b><span>where a tank strap and the tank's skin both were</span></div>
+      <div><b>27&deg;</b><span>off: the sun as a render elsewhere saw it</span></div>
+      <div><b>0.45 GB</b><span>leaked by the editor every time play started</span></div>
+      <div><b>5 min</b><span>without input, and a forgotten play stops</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Game/Editor/ShipFloodlights.cs</code> &middot; <code>Game/Lighting/SunShadowCaster.cs</code> &middot; <code>Celestial/Effects/CloudNoise.cs</code> &middot; <code>Game/Debug/InputIdle.cs</code> (new) &middot; <code>tools/unity.py</code> &middot; the ship graph (<code>ShipGraph</code>)</p>
+
+    <p>Bugs found along the way go on the to-do list, and the work carries on; that's one of Majeric's rules. By the night of 7 October the list had a run of them, some from Majeric's screenshots and some found in passing. This is that night.</p>
+
+    <h2>The flicker on the hull</h2>
+    <p>Majeric sent a screenshot of the jalopy close up from outside: dark patches flickering on the pale curved surface near the iris. Flicker that moves as the camera moves, on one surface, is almost always z-fighting: two faces in exactly the same place, and the depth buffer can't decide which is in front, so they take turns pixel by pixel. The guess was the iris ring or the door panels, lying on the hull.</p>
+    <p>Guessing which two of a few thousand faces coincide is slow. Searching for them isn't. A short job loaded the baked ship prefab, took every triangle of every visible mesh into the ship's own frame, and put each one in a bucket keyed by its plane: its normal (either way round) and its distance from the origin, both rounded. Two triangles in one bucket from different parts, overlapping, are a z-fight waiting to happen.</p>
+    <p>The search didn't find the iris. It found the first fuel tank's strap, whose inner face sat exactly on the tank's skin, at a radius of 0.664 m for both, and the headlight's lens, whose edge sat on its rim's inner face at 0.329 m. The straps now sink 1.4 cm into the tank and the lens 9 mm into its rim, so one face is always clearly in front. Both ships were rebuilt and the ship's 34 tests pass; close renders are clean.</p>
+  </div>
+
+  <figure class="wide"><img src="img/bugs/zfight.jpg" alt="Two renders under the jalopy after the fix: the tank's dark straps close up, sharp-edged on the orange tank with no flicker; and from below the belly, both tanks and their straps, with the astronaut standing in the floodlight beyond"><figcaption>The tank straps after the fix, close up and from below the belly.</figcaption></figure>
+
+  <div class="col">
+    <p>The honest part: those faces are under the belly and at the front, and Majeric's flicker was near the iris. The search also turned up small coincident patches inside the cabin's side walls and under the nose. If the flicker Majeric saw is still there, the next step is to ask exactly where, not to guess again.</p>
+    <div class="callout"><p><strong>The lesson:</strong> when the question is &ldquo;which two faces are in the same place?&rdquo;, ask the mesh, not your eyes. Bucket triangles by plane and the coincident ones fall out.</p></div>
+
+    <h2>Light through the hull</h2>
+    <p>The ships had just got floodlights (<a href="shuttle.html">A Second Ship</a>). Majeric's next screenshot was from inside the jalopy at night: the floodlights came into the cockpit and blew out its lighting, and the nose glowed white. The floodlights cast no shadows, and a light with no shadows lights every surface in its cone that faces it, whatever is in the way. The hull was in the way, and the light went straight through it to the cabin's walls.</p>
+    <p>The ships live on their own layer, 9, used by nothing but the jalopy and the shuttle. The floodlights' culling mask now leaves that layer out, so they light the ground, the trees and everything else, but not the ships. All four floodlights were checked after both prefabs were rebuilt. The cost, noted in the to-do list: one ship's floodlights won't light the other ship either.</p>
+
+    <h2>A sun that aimed at one camera</h2>
+    <p>This one had been on the list since the end of September, found by Claude, not Majeric: review renders taken somewhere other than the player had their shadows from the wrong side. The sun in Heliopause is a real body at the centre of the system, but Unity's sunlight is a directional light, the same direction everywhere. <code>SunShadowCaster</code> squares the two by turning the light every frame to point from the sun towards the camera, so wherever you are, the light comes from where the sun is.</p>
+    <p>&ldquo;The camera&rdquo; was <code>Camera.main</code>, found once at the start. A review camera somewhere else (another planet, a station) rendered with the light aimed at the player, far away. At the elevator's base on Humble Abode, with the main camera at Fair Weather, the light came in 27 degrees off and the station drew dark brown in its own shadow. Those are the renders Majeric judges the work by.</p>
+  </div>
+
+  <figure class="wide">
+    <div class="diagram">
+      <svg viewBox="0 0 900 230" role="img" aria-label="The sun's directional light aimed at the main camera. A review camera elsewhere gets light from the direction sun to main camera, 27 degrees off its own sun direction. After the fix, the light is turned to each camera just before it renders.">
+        <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker></defs>
+        <rect class="panel" x="10" y="10" width="430" height="190" rx="8"/>
+        <rect class="panel" x="460" y="10" width="430" height="190" rx="8"/>
+        <text x="26" y="34" class="mono">before: aimed at Camera.main</text>
+        <text x="476" y="34" class="mono">after: aimed at each camera (onPreCull)</text>
+        <circle class="sun" cx="70" cy="110" r="16"/><text x="70" y="146" text-anchor="middle" class="small">sun</text>
+        <circle class="cam" cx="380" cy="70" r="6"/><text x="380" y="56" text-anchor="middle" class="small">main camera</text>
+        <circle class="cam" cx="360" cy="156" r="6"/><text x="360" y="180" text-anchor="middle" class="small">review camera</text>
+        <path class="beam" d="M88 106 L370 72" marker-end="url(#arr)"/>
+        <path class="beam wrong" d="M232 170 L350 157" marker-end="url(#arr)"/>
+        <text x="26" y="176" class="small">it gets the main camera's direction,</text>
+        <text x="26" y="190" class="small">27&deg; off at the elevator</text>
+        <circle class="sun" cx="520" cy="110" r="16"/><text x="520" y="146" text-anchor="middle" class="small">sun</text>
+        <circle class="cam" cx="830" cy="70" r="6"/><text x="830" y="56" text-anchor="middle" class="small">main camera</text>
+        <circle class="cam" cx="810" cy="160" r="6"/><text x="810" y="184" text-anchor="middle" class="small">review camera</text>
+        <path class="beam" d="M538 106 L820 72" marker-end="url(#arr)"/>
+        <path class="beam" d="M538 116 L800 157" marker-end="url(#arr)"/>
+        <text x="640" y="190" class="small">each its own: 0.00&deg; off</text>
+        <text x="450" y="222" text-anchor="middle" class="small">One directional light, turned just before each camera draws, then back to the main camera between renders.</text>
+      </svg>
+    </div>
+  </figure>
+
+  <div class="col">
+    <p><code>SunShadowCaster</code> now turns the light for every camera just before it renders (<code>Camera.onPreCull</code>), the Scene view's included, and back to the main camera between renders. Checked in play: a probe camera by Fair Weather, 135 degrees round from the main camera, rendered with the sun 0.00 degrees off its own direction.</p>
+
+    <h2>88 GB</h2>
+    <p>The editor had been getting heavy for days. On 4 October it reached 57 GB committed after a series of Geometry Nodes rebuilds and renders, and then compiles failed outright with the .NET runtime out of memory. The suspects then were the node graphs' result caches, meshes from scenes loaded alongside, and render textures. By this night, after a day of tests and renders, it stood at <strong>88 GB</strong>.</p>
+    <p>This time the rule was to measure before fixing anything: the editor's committed memory before and after each kind of job. The answer moved the suspicion completely. A tree bake added nothing. A wild bake, 0.2 GB. Each time play started and stopped, about <strong>0.45 GB</strong>, and never came back. It wasn't the work; it was entering play mode, which agents do dozens of times a day for tests and renders.</p>
+  </div>
+
+  <figure class="wide">
+    <div class="diagram">
+      <svg viewBox="0 0 760 250" role="img" aria-label="Bar chart of the editor's committed memory growth per job, in gigabytes: a tree bake 0; a wild bake 0.2; one play and stop 0.45; one play and stop after the fix 0.08.">
+        <text x="20" y="24" class="small">Editor memory kept after each job (GB of commit), measured 8 October</text>
+        <path class="grid" d="M220 60 L220 210 M380 60 L380 210 M540 60 L540 210 M700 60 L700 210"/>
+        <path class="axis" d="M220 50 L220 214"/>
+        <text x="220" y="230" text-anchor="middle" class="mono">0</text><text x="380" y="230" text-anchor="middle" class="mono">0.15</text><text x="540" y="230" text-anchor="middle" class="mono">0.30</text><text x="700" y="230" text-anchor="middle" class="mono">0.45</text>
+        <text x="210" y="80" text-anchor="end">a tree bake</text>
+        <rect class="bar" x="220" y="68" width="2" height="20"/><text x="230" y="83" class="mono">0</text>
+        <text x="210" y="116" text-anchor="end">a wild bake</text>
+        <rect class="bar" x="220" y="104" width="213" height="20"/><text x="441" y="119" class="mono">0.2</text>
+        <text x="210" y="152" text-anchor="end">play and stop</text>
+        <rect class="bar bad" x="220" y="140" width="480" height="20"/><text x="708" y="155" class="mono">0.45</text>
+        <text x="210" y="188" text-anchor="end">play and stop, fixed</text>
+        <rect class="bar good" x="220" y="176" width="85" height="20"/><text x="313" y="191" class="mono">0.08</text>
+      </svg>
+    </div>
+    <figcaption>Not the bakes: entering play mode. Each play session kept 0.45 GB until the cloud textures were freed.</figcaption>
+  </figure>
+
+  <div class="col">
+    <p>What was kept was easy to count once it was clear where to look: objects marked DontSave, which Unity never frees by itself. About 1,500 meshes (1.8 GB of them), about 400 render textures, and 867 font atlas textures belonging to UI Toolkit itself. The cloud shader's two 3D noise textures were a clear case: held in static fields, made DontSave, and simply forgotten every time play mode reloaded the scripts, which happens each time play starts. They're freed just before each reload now. After that, a play cycle grew 0.08 GB instead of 0.45.</p>
+    <p>It isn't all fixed. About five meshes a session still leak (40 MB): unit spheres and one 220 km mesh, the edit-mode copies of the planets, dropped on entering play without their clean-up running. The next step is either to free them carefully as play begins, or for Majeric to decide on turning domain reload off, which needs an audit of every static in the code. Until then, the workaround is to restart the editor after a long day of tests.</p>
+    <div class="callout"><p><strong>The lesson:</strong> measure what each kind of job keeps before chasing a leak. The suspect from four days earlier, the node caches, kept nothing; the culprit was the one thing every job does first.</p></div>
+
+    <h2>A game left running</h2>
+    <p>Several agents share the one Unity editor with Majeric, and the first rule is never to disturb a player: if the editor is playing, an agent doesn't compile, refresh or save a script; it waits. That rule had a hole. If Majeric started the game and walked away, every agent waited, for hours if need be, behind a game nobody was playing. Majeric closed it:</p>
+    <div class="said">
+      <p>&ldquo;If the game has received no input longer than 5 minutes, assume I'm doing something else and stop the play.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p><code>InputIdle</code> notes the last key, mouse button, mouse movement or wheel. When <code>tools/unity.py</code> finds the editor playing, it asks how long it's been; past five minutes, it stops the play. A play session an agent started itself (for a test or a render, recorded by <code>unity.py play</code>) is never stopped this way, since an agent's test has no keyboard. The rule went into the project's rules and the editor skill, so every agent knows it.</p>
+
+    <h2>The rest of the list</h2>
+    <ul>
+      <li>Vertex-coloured models keep their own colours when the wild's ground places them (<code>HumbleAbodeGround.Shape</code>).</li>
+      <li>The Ruin Wall test brings its own ground, instead of depending on whichever scene is open.</li>
+      <li>The render tool's ready check allows for the pilot town being switched off.</li>
+      <li>Adding to the to-do list's backlog from the command line works.</li>
+    </ul>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>Z-fighting is two faces on one plane: bucket the triangles by plane to find them.</li>
+      <li>A light without shadows lights through walls. Leave out what it mustn't light with its culling mask.</li>
+      <li>A light aimed at &ldquo;the camera&rdquo; must be aimed at each camera as it renders.</li>
+      <li>Measure what each job keeps before fixing a leak; DontSave objects in statics outlive every reload.</li>
+      <li>A rule that says &ldquo;wait for the player&rdquo; needs a way to tell when the player has gone.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="hud-pass.html"><small>Previous</small>Less on the Glass</a>
+      <a class="next" href="index.html"><small>Back to</small>All entries</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Pictures are captures from the game. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>
