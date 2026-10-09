@@ -326,16 +326,29 @@ top. Order is by priority (the user can move anything up). Done items move to th
     hand-made patch beside the elevator base (6 grammar buildings, props, 9 real lamps), heights read back onto a 2 m
     grid and graded, fine ground mesh and collider, a TerrainHoles cut, blended edge. TestSites humble-abode-town and
     the ladder test use it; SettlementStreamer waits for it. Known hitch when cutting the hole.
-  - **td-ha-settlements. Humble Abode: villages, towns and cities** (Majeric, 2026-10-01): SettlementStreamer,
+  - **td-ha-settlements. Humble Abode: villages, towns and cities** [look] (Majeric, 2026-10-01): SettlementStreamer,
     Settlement, SettlementLayout, SettlementBuild, Appear: one patch per built region seeded from its name; height
     read-back over frames; layout, grading, TownGrammar buildings, worn paving, plants and pads on a worker; meshes in
     pieces, colliders baked on jobs, holes cut. Abandoned look (dark windows, few lamps, mossy slabs). Streaming radii
     1.8-4.5 km; under 10 ms per main-thread step; up to 1.3M triangles for a city; fades in with _Appear. The Hill
-    Town, Abandoned Lane and Garden City examples cover parts.
-  - **td-ha-pads. Humble Abode: landing pads** (Majeric, 2026-10-01): LandingPads: planned on a worker from the coarse
-    mesh, one per place on flat dry ground at its edge, kept 230 m from built regions, 180 m from posts, 200 m from
-    the elevator, 420 m apart, radius 15 m; built as Settlement patches (kit deck and box colliders); PadTarget makes
-    each a HUD target; TestSites pad-<place>.
+    Town, Abandoned Lane and Garden City examples cover parts. 2026-10-08: back on. Planned in the editor (Heliopause
+    > Humble Abode > Plan settlements -> Resources/HumbleAbode/Settlements.json, from the GPU heights, clear of the
+    elevator's terrace): 10 places, 47 patches (3 villages, 4 towns, 3 cities). Each has a hero: a village's
+    Glasshouse Dome, a town's Spire (40-50 m needle over the square), a city's Needle Tower; named hierarchy
+    (Tansyport > Centre > Buildings / Hero / Lamps / Tansyport Pad). The wild takes the edges back: young wild trees
+    and thickets of the band's own species thickening away from the buildings (SettlementBuild.EdgeWoods), and the
+    wild map keeps the footprints clear with woods closing in round them (wobbling ring). Bake surface menu runs
+    sites, land use, settlements, pad, wild map in order. A village adds about 2.6M triangles with shadows (1,480
+    plants). Awaiting Majeric's look.
+  - **td-ha-pads. Humble Abode: landing pads** [look] (Majeric, 2026-10-01): LandingPads: planned on a worker from the
+    coarse mesh, one per place on flat dry ground at its edge, kept 230 m from built regions, 180 m from posts, 200 m
+    from the elevator, 420 m apart, radius 15 m; built as Settlement patches (kit deck and box colliders); PadTarget
+    makes each a HUD target; TestSites pad-<place>. 2026-10-08: pads are built into their settlements now, named after
+    them ('Tansyport Pad', TestSites pad-tansyport): planned with the settlement at the end of the main street on
+    gentle dry ground (the street runs out to it, or a path joins it), levelled flat, the Geometry Nodes Landing Pad
+    graph baked into Resources/HumbleAbode/Landing Pad.asset (4 seeds, 2 box colliders, 4 real lights; Heliopause >
+    Humble Abode > Bake landing pad). All 10 pads build and the ship sets down on each. The elevator's and the posts'
+    pads are gone (posts are off). Awaiting Majeric's look.
   - **td-ha-landmarks. Humble Abode: stewardship posts and ruins** (Majeric, 2026-10-01): LandmarkBuilder,
     LandmarkPosts, LandmarkRuins, LandmarkShapes, LandmarkGround: posts (a grammar villa with a door lamp, plus a
     weather mast, seed station or solar flowers) and ruins (foundations, broken towers, columns, walls, rubble; no
@@ -353,45 +366,6 @@ top. Order is by priority (the user can move anything up). Done items move to th
     referenced by nothing; CC0 packs with no code references (Nature pack vol.3, textured_stylized_trees, Molten Maps,
     scifi_lab). Check with Majeric before removing. Priority pass with Majeric (2026-10-01): keep the unused prefabs
     and art packs for now.
-  - **td-ha-wild-map-bake. The wild's tree map: Kerr's seeding baked over the whole planet** [look] (Majeric,
-    2026-10-07): Part of td-ha-wild (the focus, 2026-10-07). A cube-sphere map of Humble Abode (six faces, a texel per
-    7 m cell, about 11 million): Kerr's seeding grown over it once in the editor where trees can grow (the land-use
-    map's woods, gentle ground above the sea, heights read back on the GPU), each texel the tree's age (0 none); saved
-    as an asset like the land-use map, with a picture to review. 2026-10-07: built. WildMap (16 bits a cell, Majeric's
-    choice: tree age 5 bits, which of the band's trees 3, understorey share 3, rock or log 1, climate band 3, 1 spare;
-    where in the cell, size and turn from hashing the cell's number) on a cube-sphere grid (CubeSphereGrid,
-    equal-angle) of 7 m cells: 6 faces of 1,392 x 1,392, 23 MB, Assets/Resources/HumbleAbode/WildMap.bytes.
-    WildMapBaker (Heliopause > Humble Abode > Bake wild map): ground on the GPU, climate, land use, then Kerr's
-    seeding on the grid (KerrSeedingNode.GrowGrid, faces in parallel): 16 s; 576,000 trees on 1.09 million cells that
-    can grow (53% cover, 8 rounds), 320,000 rocks and logs. Seed doesn't cross a cube face's edge yet. Tests:
-    CubeSphereGridFindsTheCellADirectionFallsIn, KerrGridGrowsStandsOnlyWhereTreesCanGrowToTheCover. Picture:
-    Temp/WildMap.png. Awaiting Majeric's look.
-  - **td-ha-wild-map-stream. The wild streamed from its tree map round the player** [look] (Majeric, 2026-10-07): Part
-    of td-ha-wild. Read the baked map's texels near the player and place the trees (the plant for the band and
-    wetness, jittered and sized from hashes, on the ground), the understorey thinned live; cells dropped behind; the
-    old WildScatter switched off where this one runs; budgeted per frame. Later: a compute shader reading the map to
-    feed GPU instancing. 2026-10-07: built. WildScatter now fills each of its cells from the baked WildMap
-    (WildSettings.fromMap, on; the old random candidates when there's no map): the map's 7 m cells whose middles fall
-    in the cell, a tree where the map has one (the band's tree it names, as tall as its age, never turned down for
-    crowding), its rock or log, bushes and ground plants at its understorey share; placement within the map cell,
-    model, turn and small sizes hashed from the map cell's number. Everything else is the old wild's: streaming, LODs,
-    instanced drawing, colliders, clearings. Rebaked with less cover (30%, 150 first trees a km²): 388,000 trees,
-    stands with glades. By the elevator's forest: 3,804 instances, 2.9 million triangles, 119 calls (the old wild
-    there 3,036, 1.6 million). Awaiting Majeric's look.
-  - **td-ha-wild-follows-land. The wild follows the land: rocks, bushes and ground plants** [look] (Majeric,
-    2026-10-07): Majeric (2026-10-07). Rocks gathered on steep ground in the bake (a quarter of the band's density on
-    the level to three times it from 28 degrees; 689,000 planet-wide, was 320,000); bushes at the woods' edges and
-    round the glades (no tree in the cell, trees within three cells: three times the density; under a crown 0.4, far
-    out in the open 0.5); ground plants by shade (WildShade on the catalogue's plants: ferns, woodland plants, logs
-    and stumps in the shade of trees, grasses and flowers in the open; new open-ground stand-ins: Tall grass, Meadow
-    plants, Heath plants). Not yet: rocks along streams (no streams in the land data), young clearings beyond the
-    glades. Sweep across the elevator's forest: cell fill 1.2 ms mean. Awaiting Majeric's look. 2026-10-07, Majeric
-    ('Bushes would also be subject [to] Kerr's seeding... exaggerate the groupings of rocks. Less randomly
-    scattered'): bushes now grown by Kerr's seeding on the grid (KerrSeedingNode.GrowGrid's new firstChance: first
-    bushes mostly at the woods' edges; seed radius 10 m, 18% cover; 433,000 thicket cells, 1-3 bushes each); rocks in
-    hard-edged outcrops (40 m noise, 0.01 to 9 times the density) of 1-3 (a boulder and smaller ones); ground plants'
-    share in 2 bits, patchy (25 m noise). WildMap bits: ground 8-9, bush 10, rock 11. Test:
-    KerrGridStartsItsStandsWhereTheFirstChanceIs. Awaiting Majeric's look.
   - **td-ha-wild-research-next. The wild: next steps from the landscaping research** (2026-10-07): From the research
     report 'Wild by Design' (2026-10-07, https://claude.ai/artifact/KizeS9sKpaRNCG78WeepCg), still to do after
     Kerr-seeded bushes and noise outcrops: (1) rocks from geology: rock parents baked from terrain (tors on convex
@@ -402,75 +376,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
     in the bake: curvature, flow accumulation, wetness index, aspect; (5) a hero feature per region (a tor, a veteran
     tree, an erratic) in a per-region list; (6) a clumping readout tool to check the bake (an extra: needs Majeric's
     yes); (7) leave the renderer alone until the counters say otherwise.
-  - **td-ha-wild-rock-geology. Rocks from geology** [look] (Majeric, 2026-10-07): Majeric (2026-10-07: 'Do the rocks
-    from geology next!'). RockGeology (Heliopause.GeometryNodes, a pure pass over a face's heights and slopes): tors
-    on hilltops and knolls (the highest of the 5 x 5 round them) with clitter trailing down the steepest way, outcrops
-    on steep ridges with shorter trails, scree below cliffs (only where the ground has eased off below the face;
-    bigger stones lower down, boulders at the foot), stones in stream beds (flow accumulation by steepest descent, 300
-    cells of catchment; not on a grid's border), and rare erratic trains; the rest bare. A cell's rock role (none,
-    small, member, parent) in the wild map's bits 11 and 15 (the spare bit); the runtime places a parent's boulder at
-    1.5-2.1 times the band's biggest rock with two or three stones by it. Rocks no longer set on ground over 40
-    degrees (the collider is coarser than the drawn ground on cliff faces and rocks hung in the air). 172,000 rock
-    cells planet-wide. Tests: GeometryRockGeologyTests (hill, cliff with talus, valley and sea). Seen on a 593 m
-    summit 1.9 km from the elevator: reads sparse; tors may want a stack of several boulders. Awaiting Majeric's look.
-    2026-10-07, Majeric ('make tors a stack of boulders'): a tor's summit and the four cells round it are all parents;
-    the runtime reads a parent beside two or more others as a tor's core and stacks three big boulders (1.8-2.4 times
-    the band's biggest rock) with a fourth lifted onto them; tor trails 14 cells. 186,000 rock cells. Awaiting
-    Majeric's look.
-  - **td-ha-wild-edges. Woodland edges: edge trees, shrub belt, herb fringe** [look] (Majeric, 2026-10-07): Majeric
-    (2026-10-07) chose woodland edges next, from the research report. The bake measures every cell's distance from the
-    nearest tree (KerrSeedingNode.DistanceToStands, a chamfer per face; test
-    DistanceToStandsCountsCellsFromTheNearestTree): Kerr's thickets may grow on any cell within 3 cells of a wood, the
-    land's bush share out to 8, 0.4 of it further out (265,000 thicket cells). The runtime grows edge trees (open
-    ground beside them) at 80% height, and on open ground within 4 cells of the woods ground plants twice as thick and
-    1.4 times as tall (the herb fringe). Seen at the elevator's forest. Awaiting Majeric's look. 2026-10-07, Majeric
-    ('Everything looks scattered bush-wise', 'I don't want any salt-and-pepper scattering'): thickets grow on whole
-    zones (the woods' belt within 3 cells, plus smooth 45 m noise patches in the open), not a per-cell draw; Kerr's
-    bushes reach 15 m with stronger seeding, 15% cover, few lone starts in the open; a thicket cell holds 6-8 bushes
-    of one kind, 1.25 times bigger, allowed to touch; ground plants grow in patches of 4-7 about 1.5 m across, never
-    singly (the fringe's size boost dropped). Measured round a temperate valley: no lone thicket cell. Awaiting
-    Majeric's look.
-  - **td-ha-wild-bush-styles. Twelve new bush styles in the wild** [look] (Majeric, 2026-10-07): Majeric (2026-10-07):
-    'we need more bush types... get an agent to work on creating bushes of different styles.' The bush agent built 12
-    Geometry Nodes bush graphs (Assets/Scripts/Game/GeometryNodes/Editor/BushGraphs.cs, saved in
-    Assets/GeometryNodes/Bushes/): broadleaf shrub, hazel with catkins, holly with berries, hawthorn with blossom,
-    gorse, juniper, heather, arctic willow, lavender, thornbush, tropical understorey, bramble; baked two seeds each
-    (24 prototypes WildBush_<Style>_<seed>, appended to Prototypes.asset only) by BushPrototypeBaker (Tools > Humble
-    Abode > Bake Bush Prototypes); tests GeometryBushTests (4 pass). In the catalogue (WildCatalogue.WildBush):
-    tropical Understory, Dry thicket; warm Scrub (lavender), Maquis (old), Gorse; temperate Hazel and holly, Hawthorn,
-    Bramble, Shrub; boreal Juniper, Heath; polar Dwarf willow. Seen in a temperate valley. Awaiting Majeric's look.
-  - **td-ha-wild-bleached-trees. The wild's trees look bleached out** [look] (Majeric, 2026-10-07): Majeric
-    (2026-10-07): 'The trees look bleached out. We need to fix the lighting/shading for them.' Pale mint crowns, worst
-    from above and far off (an older to-do noted the distant trees look pale). Look at the FairWeather/Instanced
-    shader's lighting (ambient from SkyLight, the sun's two lights, no self-shadowing or crown occlusion, the far
-    stand-ins' colours) against the CC0 models' own colours. 2026-10-07: not Fair Weather's bounce light (the wild
-    already turns it off on its material copies). The CC0 models' colours are near white (leaves 0.82-0.96 albedo),
-    pastel in flat art but washed out under the planet's real sun and sky ambient (the grass's shader takes no
-    ambient). The wild's own material copies now get their colours times WildSettings.albedo (0.6) with saturation
-    times WildSettings.saturation (1.6); Fair Weather keeps its look. Before and after renders of a temperate valley.
-    The far stand-ins are vertex-coloured: they get the darkening but not the saturation. Awaiting Majeric's look.
-    2026-10-07, Majeric ('review the tree colourings for things that make sense... saturated and vibrant colours would
-    make this world pop'): the global darkening replaced by WildPalette: each model family's source colours mapped to
-    its own (oak and beech vivid and deep greens, pines dark blue-green on red-brown bark, birches yellow-green on
-    white with dark marks, willows soft green, palms bright green on tan, autumn orange and gold, blossom pink, apples
-    red, brown bark), shades of a colour mapped to the same shade (the far stand-ins' vertex colours recoloured in
-    mesh copies), everything else a little richer; material copies cached per family. Seen in a temperate valley and
-    the tropical forest. Awaiting Majeric's look.
   - **td-ha-wild-map-shadows. Cheap forest shadows from the wild map** (Majeric, 2026-10-07): Majeric (2026-10-07):
     'Could we come up with cheap shadows for forests? ... shadows with dynamic moving lighting would be tough.' Idea:
     the wild map already says where every tree stands, so the planet's ground shader can sample it as a texture (the
     trees' cells, 6 faces of 1,392 squared, about 12 MB on the GPU) a crown's height towards the sun from each ground
     point: a soft shadow that moves with the sun, at any distance, for one or two texture reads a pixel; and a little
     ambient darkening under the canopy whatever the sun. Real shadows stay for the near trees.
-  - **td-ha-wild-regional-themes. Regional looks for the woods** [look] (Majeric, 2026-10-07): Majeric (2026-10-07):
-    'regional [looks] to give real contrast. Don't go absolutely crazy... I should be able to fly over and say: that's
-    X region, I've seen that before.' Each band has themes (WildTheme in WildCatalogue: a weight and the trees it
-    favours); every land-use region's woods take one, chosen in the bake from the region's number, weighting its
-    trees. Temperate: oakwood, birchwood, autumn wood, pinewood, blossom wood, willow carr; boreal: spruce, birch,
-    golden birch forests; tropical: rainforest, palm groves, savanna woods; warm: olive groves, stone pine woods,
-    autumn oaks. New tree entries Blossom (CommonTree@Blossom) and Golden birch (BirchTree_Autumn). Seen from 120-900
-    m over a temperate valley: an orange autumn region beside green oakwoods. Only the pack's tree shapes so far: new
-    species (an agent, like the bushes) would give each theme its own silhouette. Awaiting Majeric's look.
 
 - *Geometry Nodes:* **Landscape city: reach Majeric's city visual target** (Majeric, 2026-10-01): Majeric's city
   target (Temp/city-reference.webp, 2026-10-01): white-and-blue curved terraced towers overflowing with planting, a
@@ -752,114 +663,75 @@ top. Order is by priority (the user can move anything up). Done items move to th
   pilot's seat is taken) before the crew's ship. Checked in the physics test 'A jump off the ground leaves the shuttle
   steerable' (passes). Awaiting Majeric's look.
 
-- *Humble Abode:* **Start on Humble Abode at the elevator** [look] (Majeric, 2026-10-07): Majeric (2026-10-07): spawn
-  on Humble Abode with the ship, on the elevator pad ('a clear and obvious spot'). The scene's GameSetUp now starts
-  OnBody on Humble Abode (was Fair Weather); on the elevator's planet GameSetUp waits for the elevator and places the
-  ship and astronaut with TestSites.Place('elevator-base') (the clearing past the ramp; the landing pads are switched
-  off), door open; the shuttle's berth follows the jalopy. LargeSolarSystem.unity saved with it. Awaiting Majeric's
-  look.
-
-- *Ship, crew and flight:* **Floodlights on the jalopy and the shuttle** [look] (Majeric, 2026-10-07): Majeric
-  (2026-10-07): 'Add flood lights to the jalopy and the shuttle. I feel like we've lost the lights.' ShipFloodlights
-  (editor): two spot lights under each hull (the jalopy's front, the shuttle's nose), found on the hull's underside by
-  a ray through the baked model, tilted down 35 and 30 degrees, 45 m, 80 degrees wide, warm white, with lamp-glass
-  lenses; added by GeometryShipBuilder and ShuttleBuilder. The cause of the lost lights: the planet's ground is one
-  huge object that takes only the four most important lights near it (QualitySettings.pixelLightCount 4), so ship
-  lights lit bushes but not the ground; the floodlights and the jalopy's headlight are now ForcePixel. Both prefabs
-  rebuilt. Awaiting Majeric's look. 2026-10-07, Majeric ('the ship lights should take priority when you're flying...
-  Not over the sun, but certainly over smaller lights'): ShipLights (added by ShipFloodlights) makes a ship's spot
-  lights (floodlights and headlight) Important only while it's piloted, Auto otherwise; the sun, the main directional
-  light, is always per pixel and isn't displaced. Checked in play: jalopy flown, its lamps ForcePixel; the shuttle's
-  Auto. Awaiting Majeric's look.
-
 - *Story and puzzles:* **New location: a station holding alien artifacts, the first evidence of the wormhole**
   (Majeric, 2026-10-07): Majeric (2026-10-07): a new location idea. A station containing alien artifacts: the first
   evidence of the wormhole. Where it sits, who kept it (the departed civilisation's researchers?) and how the crew
   finds it are still open.
 
-- *Humble Abode:* **New tree species for the regional looks** [look] (Majeric, 2026-10-07): Ten code-built species
-  (WildTreeGraphs, TreePrototypeBaker): maple (green and autumn), copper beech, larch, Italian cypress, olive, acacia,
-  baobab, kapok, blue spruce, snowy krummholz; in the catalogue and themes (maple wood, copper beech wood, golden
-  larch, blue spruce, cypress and olive, baobab grove). Eight tree kinds per band at most (3 bits in the map), so
-  temperate's autumn maples join Turning broadleaf and its golden birch is gone. Rough: olive leaves a bit icy blue,
-  kapok crown lumpy, krummholz snow patchy; copper beech may be too common (dark domes read like rocks from above).
-  Awaiting Majeric's look.
-
-- *Humble Abode:* **Leaves dappled everywhere (Fair Weather and Humble Abode)** [look] (Majeric, 2026-10-07):
-  Dapple.cginc shared by GeometryNodes/Dappled and FairWeather/Instanced; leaf materials switched on by LeafDapple
-  (Heliopause > Foliage > Dapple Leaves), bark and stems vertex alpha 0; the circles' hue shift mixes autumn reds,
-  oranges and yellows and shades of green. Same on Fair Weather (Majeric: consistency). Dapple read in each instance's
-  own frame (the first version slid with the planet: fixed). Awaiting Majeric's look.
-
 - *Planets and the solar system:* **More interesting water: a strategy** [now] (Majeric, 2026-10-07): Majeric likes
   the reflection and depth shading; the way the water travels and the surface look are awkward. A research agent is
   writing docs/water-strategy.html with techniques and a step-by-step plan.
-  - **bug-surf-foam-through-water. Surf foam lines show through the water as a dashed white line** [fixed]
-    (2026-10-07): Majeric (2026-10-07, sitting in the sea near a coast by day): 'The coast shader can be seen through
-    the water.' A white dashed line ran across the sea following the coast's shape. It's the new surf foam
-    (OceanEffect.shader, WaterFoam in WaterSurface.cginc): its crests are drawn from the depth of the sea bed where
-    the view ray meets it, so at a low, grazing view the surf rows over a shallow bank are painted at full strength
-    over water that hides the bed. Not the night display (it wasn't on; its grid lies on the water). Likely fix: fade
-    the foam by the water the ray crosses before the bed (sceneDepth - dstToOcean), so it shows only where the bed is
-    close under the surface along the view. *2026-10-07:* Fixed: the foam fades as the view ray's path through the
-    water grows (3 to 12 m), since the bed's depth is known only where the ray meets it. Awaiting Majeric's look.
-  - **water-irregular-waves. Sea irregular from high up (no corduroy)** [look] (Majeric, 2026-10-07): Majeric
-    (2026-10-07): 'make the bump of the water irregular, because high up it looks too regular'. Cause: the six waves
-    all ran at right angles to the spin axis, so near the equator every one ran east-west with parallel crests, at one
-    strength everywhere, in wavelengths 0.6 apart. Now ten waves on directions spread round the sphere, non-harmonic
-    lengths, a wind field (east-west, turned per region) that strengthens waves along it, rough and calm patches
-    (seaPatchScale, seaPatchiness), wave groups (waveGroups), bent crests (crestBend), and the detail map at two sizes
-    (1 : 0.382). WaterSurface.cginc; awaiting Majeric's look.
-  - **bug-triplanar-pow-negative. triplanarNormal weights faces with pow(normal, 4) of a signed normal** [fixed]
-    (2026-10-08): Triplanar.cginc (near line 58): pow of a negative component is NaN unless the compiler turns it into
-    multiplications; the sea's detail now calls it twice per pixel. Use pow(abs(normal), 4). Shared by many shaders,
-    so check the planets after. Fixed 2026-10-08: pow(abs(normal), 4); all 66 project shaders compile (the three
-    TextMeshPro SSD errors are the vendor's, from before). Awaiting Majeric's look.
 
 - *Tools, tests and housekeeping:* **To-do items with images** (Majeric, 2026-10-07): Majeric (2026-10-07): the to-do
   list should include images. Let an item carry pictures (screenshots, renders) saved under docs/todo-images/, shown
   in todo.md; todo.py add/note take --image <path>.
 
-- *Menus, HUD and audio:* **HUD: night-flying display in a framed window** [look] (Majeric, 2026-10-07): Synthetic
-  vision for flying low in the dark (NightVision.cs): the ship's forward view drawn small in a 528x297 frame under the
-  reticle (ground grid from the colliders, lying on the water over the sea; level line; obstacle marks, amber on the
-  flight path; nose and flight-path marks; radar altitude, measured to the water over the sea; terrain, obstacle and
-  sink-rate warnings). On by itself piloting in the dark within 2.5 km of the ground; N cycles automatic, on, off.
-  Majeric (2026-10-07): 'The HUD is fucking amazing... can I have it inside of a frame in the HUD.' Night renders over
-  land and over the sea by the cliff near the elevator; awaiting Majeric's look
-  - **hud-night-grid-reach. Night display: grid reaches farther, so hills ahead show** [low priority] (2026-10-07):
-    The grid reaches about four times the height or eight seconds of flight (200 m at least): flying at 60 m and 20
-    m/s, a hill 1 km ahead isn't gridded in the window. A longer reach (or a second, coarser ring of cells) would show
-    it.
-
-- *Menus, HUD and audio:* **HUD UX pass: less clutter** [look] (Majeric, 2026-10-07): Proposal in docs/hud-ux.html
-  (audit, principles, mockups, ten steps). Top three: fold the target list into a locked-target card (Tab opens the
-  list); speed and altitude once, beside the reticle, against one body; quiet when normal (cabin, hull, engines as
-  three lights, amber rows only when out of range). First step: fold the target list (Hud.cs). Awaiting Majeric's
-  pick. Built 2026-10-08, all ten steps of docs/hud-ux.html. 1 target list folded into a card (name, distance,
-  closing; Tab steps the lock and opens the list for 3 s or while held, moons and places grouped under their planet,
-  distances in a column). 2 flight data quietened (thrust only on afterburner; gravity, gases, density gone). 3 speed
-  (left) and height (right) boxes by the reticle against one reference (Hud.Reference: the ground when within 2 km or
-  in air, else the locked body or the strongest pull); the nav ball uses it and lost its speed line; the night
-  display's radar altitude and climb moved into the right box. 4 docking view: nav ball hidden, one docking panel with
-  six ticked gauges and key caps. 5 cabin, hull and engines as lights bottom left. 6 space: right box is the target's
-  distance and closing, orbit low/high above the nav ball, one autopilot bar with a warp chip, unlocked bodies
-  bracketed without names, body target panel gone (gravity and day on the card), a dock's approach panel only within 2
-  km. 7 telescope: ring, crosshair, aimed body, charting progress only. 8 on foot: compass marks for the ship and the
-  sun, a place card, suit/air/jetpack lights (jetpack bar only in use or refilling), speed only flying or falling,
-  messages in every mode, rescues as a message with the count. 9 cabin: crosshair, prompts and messages only. 10
-  HudLayout.cs (three text sizes, columns, slots), key caps (HudCanvas.KeyCap), the nav ball on the right column.
-  Awaiting Majeric's look
-  - **hud-ux-pass-hud-pass-leftovers. HUD pass leftovers** (2026-10-08): From the HUD pass (2026-10-08): no heading
-    strip at the top while flying low (the nav ball keeps heading and pitch); Icey and Fiery Twin are still two list
-    entries; the telescope's aimed-body label and charting bar not seen in a render; with a moon locked from a
-    planet's orbit the nav ball reads that moon's orbit (Escaping Constant Companion), by the one-reference rule; the
-    readout boxes' unit spacing is estimated from character counts.
-
 57. *Tools, tests and housekeeping:* **Type-check with patched files standing in** (2026-10-08): A typecheck.py option
     to compile with files from a scratch folder standing in for their namesakes under Assets (the HUD pass used a
     scratch wrapper for this while others played), so patches can be prepared and checked without saving into Assets.
     Ask Majeric first. (Also: todo.py add backlog fails with KeyError 'backlog'.)
+
+- *Ship, crew and flight:* **Astronaut poses fixed: the avatar's T-pose rebuilt, locomotion speeds matched to the
+  feet, foot IK, seat heights** [look] (Majeric, 2026-10-08): Majeric (2026-10-08): animations and poses on the
+  astronaut look broken. Cause: the humanoid avatar's reference pose was the Spacesuit's resting stance (pelvis turned
+  27 degrees, left leg turned out 55, one foot ahead, knees bent), so every retargeted clip walked twisted, splayed
+  and bow-legged; the walk blend also mixed walk and jog at 6 m/s (the clips' feet move at 0.93, 5.9 and 8.4 m/s).
+  Fixed: avatar rebuilt from a true T-pose (HumanoidTPose.SaveAstronaut), Spacesuit.controller thresholds and time
+  scales match each clip's feet to the game's speeds, foot IK on the grounded and seated states, CrewSync's seated
+  hips re-measured (boots on the floor). Tools: AnimationSheet, AstronautPoseShots, HumanoidTPose,
+  tools/anim-sheet.py, the character-animation skill. Awaiting Majeric's look.
+
+- *Planets and the solar system:* **Plate-tectonics planet shape (TectonicShape), tried in the Planet Workshop**
+  [look] (Majeric, 2026-10-08): Majeric (2026-10-08): "I'm finding his land masses are too noisy"; "What can we
+  leverage that would work with Lague's existing system?"; "Yeah, work with it in the workshop." Later the same day: a
+  plate debug view, control over the smoothing, impact craters on top of the plates, heights in metres with restrained
+  defaults, and control over the crater count. Built: TectonicShape + TectonicHeight.compute (20 plates, continental
+  or oceanic, drifting about Euler poles; ranges, subduction coasts, trenches, island arcs, rifts and mid-ocean ridges
+  from the boundaries; Lague's noise only warps the edges and adds detail; Lague's moon craters, weathered),
+  TectonicPlateDebug (Show Plates overlay, workshop only), a copy of Humble Abode in Assets/Celestial
+  Body/Workshop/Humble Abode Tectonic/, and a Workshop system in the Planet Workshop (Humble Abode beside the tectonic
+  copy). Humble Abode itself is unchanged. *2026-10-08:* Defaults: highest peak 665 m, typical land 96 m, sea floor
+  -473 m, 36% land (Humble Abode now: 815 m, 132 m, -490 m, 46%). Swapping it into Humble Abode would move every coast
+  and mountain: the elevator site, the terrain holes, the test sites, the pilot town and the wild map, climate and
+  land-use bakes would all need redoing. Awaiting Majeric's look.
+
+- *Humble Abode:* **Sites: flat terraces built into the terrain for big things (the elevator first)** [look] (Majeric,
+  2026-10-08): Majeric (2026-10-08): 'Can we come up with some solution for generating terrain holes for planting big
+  things like the elevator?' Built: a per-planet sites asset (PlanetSites, on the shape) with each site's needs;
+  Heliopause > Sites > Bake sites searches the shape's raw heights once (footprint mean, fitted lean, relief, dry to
+  the coast, shoulder steepness) and bakes each site; the shape's height pass (SitePads.compute in
+  CelestialBodyShape.CalculateHeights) flattens each site to a terrace with a smooth shoulder, so mesh, collider,
+  colouring and bakes agree. The elevator, its wild clearing and the elevator-base test site read it; Scene view
+  gizmos show the terraces. The elevator moved about 940 m east along the equator (long -140 to -131, 273 m to 178 m
+  above the sea): the old spot had 54 m of relief under the base. Pad flat to +-6 cm across 125 m, shoulder at most 19
+  degrees, ramp foot on the terrace at about 112 m. Wild map rebaked. Tried on the tectonic workshop copy too (site at
+  long -29, 127 m, flat to 5 cm). Awaiting Majeric's look.
+
+59. *Tools, tests and housekeeping:* **A ground-profile and render tool for a spot on a planet** (2026-10-08):
+    2026-10-08: for the sites work a scratch script raycast the terrain's collider in six directions from the elevator
+    (heights every 10 m, steepest slope, biggest step), the flatness over the pad, and rendered 30 m and 150 m views.
+    As tools/unity.py commands ('profile <site>', 'look <site>') it would check any pad, clearing or town ground in
+    one line. Suggestion, for Majeric's say.
+
+- *Humble Abode:* **Space Elevator Pad on the elevator's base** [look] (Majeric, 2026-10-08): Majeric (2026-10-08): "I
+  think it would be good to have a pad there so that we can spawn ships and player there if need be. It should be on
+  the elevator's base itself." Built: the settlements' Landing Pad kit on the drum's top on the west side (away from
+  the ramp), its middle 80 m from the ribbon, facing the station; the drum's top ring is only 24 m wide, so the pad's
+  outer side stands on a white apron built out from the drum's rim at the same height (8 m), on three columns. Real
+  pad lights at night. A navigation target like the settlements' pads; test site pad-space-elevator (ship parked,
+  astronaut beside it); physics test 'Land on the Space Elevator Pad and park, the ladder out, and walk into the
+  station' (passes: parks in 4.4 s, ladder foot 0.2 m over the deck, walks into the lower station's west doorway).
+  Awaiting Majeric's look.
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
@@ -1054,19 +926,6 @@ The node graph system, the landscape test scene and the decoration it will drive
   the window (Back returns to where you were), and a graph opened for the first time frames all its nodes. Also: my
   check had put Fence on the Workshop's bench over Majeric's Bench; Bench is back on it (300 triangles, a 1.8 m
   bench). Awaiting Majeric's look.
-- **Editor memory grows with each Stylized Autumn rebuild and render** [bug] (2026-10-04): Repeated
-  StylizedAutumnGraphs.Create + Render (about 8 rounds, 2026-10-04) took the editor to 57 GB committed;
-  UnloadUnusedAssets + GC freed only 1.5 GB, and compiles then failed with CoreCLR out of memory (0x8007000E).
-  Suspects: graph/group result caches holding geometry, meshes from additive scenes not destroyed, render textures.
-  Measure commit before and after one Create+Render. 2026-10-08: measured. The editor leaks per PLAY SESSION, not per
-  bake: tree bakes 0 GB, a wild bake 0.2 GB, each play and stop about 0.45 GB of commit (88 GB after a day of tests
-  and renders). Live DontSave objects had piled up: ~1,500 meshes (1.8 GB), ~400 render textures, 867 font atlas
-  textures (UI Toolkit's own). Fixed: CloudNoise's two 3D noise textures (statics, orphaned by every script reload)
-  are freed before each reload; after that a play cycle grew 0.08 GB instead of 0.45. Still leaking: about 5 meshes
-  (40 MB) a session, unit spheres and a 220 km mesh: the edit-mode copies (BodyPlaceholder, the planets' generators)
-  are dropped on entering play without OnDestroy running. Next: free them in OnDisable when Unity is about to enter
-  play (EditorApplication.isPlayingOrWillChangePlaymode), carefully, or let Majeric decide on turning domain reload
-  off (a code audit of statics). Workaround: restart the editor after a long day of tests.
 
 ### Ship, crew and flight
 
@@ -1100,35 +959,48 @@ The ship and its stations, the astronaut aboard, flying, navigation and the auto
   ledge's real height, so a 9 cm threshold pops the head into the transom and it wedges there. Next: measure the
   capsule's bottom and top against the doorway at the stuck moment; if confirmed, lift only the ledge's measured
   height plus a margin, capped by the headroom (IsStep can ray down onto the ledge's top), then run the stair, ladder
-  and shuttle tests.
+  and shuttle tests. 2026-10-08 (bug-fixer), part fixed, part not. Measured: the gravity felt at the elevator's top
+  station is 0.53 m/s² (the planet's spin cancels most of its pull), but the step-up was timed for 10 m/s² and lifted
+  by the whole 0.6 m step whatever the ledge: 3.5 m/s up there would fly the astronaut about 11 m. Fixed in
+  PlayerController: it measures the gravity felt on the ground stood on (the bodies' pull less the ground's own
+  acceleration, smoothed), and IsStep measures the ledge's real height and the room overhead (here and over the ledge)
+  and lifts by the ledge plus 5 cm, no more than the room allows. With it the four step tests passed together once
+  (walk-out and ladder, the jalopy's airlock, the shuttle's airlock, the shuttle's stair; and the monorail). Still
+  failing, about 4 runs in 5, two other ways: (1) standing up from the pilot's seat (seat point at y 1.91, floor
+  COL_Belly at 0.73), the astronaut falls without any contact through the floor's surface and only touches COL_Belly
+  24 cm down (centre 1.49 instead of 1.73), then at the doorway drops out under the shuttle; the first step after
+  standing up reports a contact with the planet's Terrain Mesh (8 km below) and the controller then reads 'ground' and
+  pushes down at groundPush 0.5 m/s; (2) on the floor, it stops at shuttle z -4.3 against COL_Threshold with a
+  horizontal normal (the threshold's top is 0.69, under the floor) and COL_Engine_Left, 4.5 m short. Both look like
+  the shuttle's colliders being met somewhere other than where its physics pose puts them (the same family as the
+  elevator rider's shove: everything here moves at the station's orbital speed). The airlock test now notes the
+  stand-up's heights and contacts when it ends sunk, the path through the doorway, and checks the head stays under the
+  transom and the feet don't sink (new checks). Next: log the shuttle's collider poses (Physics.SyncTransforms,
+  collider.bounds against rb.position) at the stand-up and at the stuck spot; and stop the spurious Terrain Mesh
+  contact from counting as ground.
 - **Physics test: leaving the pilot's seat on Fair Weather's pad sometimes spikes** [bug] (2026-10-06): 'Leave the
   pilot's seat parked on the pad' fails about one run in three since 2026-10-06 (half-size jalopy): a single reading
   of up to 7.45 m/s against the ship (once at 5.09 s) while the astronaut stays within 0.23 m of the seat, so it looks
   like a measuring spike (the parked ship carried round by the ring, Ship.VelocityAt) rather than a shove.
   Ship.StandUp now keeps 5 cm clear of everything (StandUpMargin); that didn't remove it.
-- **F doesn't stop flying the jalopy** [fixed] (2026-10-06): Majeric (2026-10-06): F doesn't disengage flying. Cause:
-  since seats can be taken by looking at their chairs (2026-10-05), the pilot's seat could be taken from outside the
-  flight controls' zone; F while flying only goes to a seat whose zone holds the astronaut, and PilotShip never marked
-  the zone (SitAt does for a station's), so the press went nowhere. Fix: PilotShip forces the flight controls' zone
-  (also the shuttle's). New physics test 'Fly from the pilot's chair taken from outside its zone, and F stands up'
-  passes. Awaiting Majeric's look.
 - **Shuttle set down beside the jalopy on Humble Abode never parks, so its stair stays in** [bug] (2026-10-06): Found
   2026-10-06 writing the boarding test: ShuttleBerth.Berth() beside the jalopy on the pilot town's path leaves the
   shuttle 4 degrees off level and it never parks (40 s; ParkingReport: on ground True, off level smoothed 4.24 deg);
   at the elevator's clearing it didn't even touch the ground. The start's berth on Fair Weather's pad parks fine.
+  2026-10-08 (bug-fixer), not fixed, read only: Berth() takes the first spot whose single centre ray is within 10
+  degrees, and sets the shuttle on it at the jalopy's facing; parking then needs under 2 degrees off level, or 3 s
+  quiet and not improving under 6 degrees, and the levelling torque against uneven ground may keep it from ever being
+  quiet. Next: sample the ground at the skis' four corners before choosing a spot, and log rock/slide while it fails
+  to park (ParkingReport).
 - **Shuttle: the astronaut gets stuck in the iris doorway boarding** [bug] (2026-10-06): Majeric (2026-10-06,
   screenshot): stuck in the doorway at the iris boarding up the stair, leaning. Not reproduced: the new physics test
   'Walk up the shuttle's stair into its cabin' walks straight in from behind at the start's berth and passes, with or
   without the threshold deepened to the high step (kept deepened). Asked Majeric how they approached, where it caught,
-  and where the shuttle was.
-- **In the seat, the mouse sometimes won't turn the ship** [fixed] (2026-10-07): Majeric (2026-10-07): in a seat, the
-  mouse sometimes doesn't turn; nothing brings it back. Likely cause: the ship only turns when it believes it touches
-  nothing, and a touch is forgotten only on a 'contact ended' event or when its collider is far off; a planet's
-  terrain is never far (its bounds hold the ship), so one missed event left the ground touched for good. Fix: a touch
-  that reports no contact for 0.1 s is forgotten (not while parked or asleep, when the physics engine reports none),
-  and steering is held while parked as well as while touching. Not reproduced: new physics test 'Take off from the
-  ground and the ship steers again' passes (the touches clear at once). Parking, landing and seat tests pass (the pad
-  seat spike and the shuttle berth on Humble Abode stay flaky). Awaiting Majeric's look.
+  and where the shuttle was. 2026-10-08 (bug-fixer): likely the step-up: walking into a ledge it lifted by the whole
+  0.6 m step whatever the ledge, with the shuttle's transom 2.21 m over its threshold for a 2 m astronaut, so a step
+  at the doorway could put the head into the transom. Now it lifts by the ledge's measured height plus 5 cm, capped by
+  the room overhead, timed by the gravity felt there. The stair test ('Walk up the shuttle's stair into its cabin')
+  passes. Majeric: does boarding up the stair still catch at the iris?
 - **Crashed into trees, the ship can't turn away** [fixed] (2026-10-07): Majeric (2026-10-07): 'If i crash into the
   trees, I can get stuck.' The mouse's turning was held while the ship touched anything, a tree trunk too. Now the
   physics turns the ship while it touches something (so it still settles level on landing), but mouse input turns it
@@ -1192,6 +1064,21 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
   white gas giants: from inside a gas giant's cloud layers (and just above the tops) the clouds stand in vertical
   walls and stripes, because the flow bake's guide is a 2D map read the same at every height (only a slight twist with
   height). Was there before the fix too. Clouds.shader layerMedium.
+- **Planet Workshop: the sun's lights don't light the planet in play** [bug] (Claude's suggestion, 2026-10-08): Found
+  2026-10-08 (tectonic work): in PlanetWorkshop the Sun's two lights (Point Light (Sun), Sun Shadow Caster) have
+  culling mask 1847, which leaves out layer 11, the planet's layer, so in play the terrain renders unlit (near black).
+  The review renders set the lights' mask to everything for the render only. Probably the lights were copied from
+  RealSolarSystem after a layer change; the scene builder (PlanetWorkshopEditor.Build) copies them as they are.
+- **Planet Workshop: Rescan Scenes drops the Workshop system** [bug] (Claude's suggestion, 2026-10-08): Found
+  2026-10-08: the Workshop system (Humble Abode beside its tectonic copy) was added to the PlanetWorkshop scene's list
+  by hand; WorkshopCatalog.Scan only lists bodies found in scenes, so pressing Rescan Scenes removes it. Fix: have the
+  catalog also list body settings under Assets/Celestial Body/Workshop/. Also: the scene had been saved with the
+  planet's surface layer switched off (PlanetRenderLayers.surface), which hid every planet's terrain; it is now saved
+  on.
+- **Ocean surface shows a sawtooth edge near the horizon in close views** [bug] (Claude's suggestion, 2026-10-08):
+  Seen 2026-10-08 in the Planet Workshop (tectonic copy, clouds and atmosphere off): looking along the surface from
+  about 0.3 radii up, the ocean's far edge against the sky is jagged (a sawtooth) at the right of the frame. Not
+  chased; may be the ocean effect's depth at grazing angles.
 
 ### Humble Abode
 
@@ -1241,7 +1128,8 @@ The home planet: the wild, the towns, the space elevator.
   coarse terrain is shadowing the patch ground (the pilot town's ground probably too). By day it looks right.
   2026-09-30: seen again at mid sun in Ambersound, but only in renders taken a few seconds after moving the astronaut
   there; rendered again later the ground was lit. May be the shadow caster or sky light catching up to the camera, not
-  the ground.
+  the ground. 2026-10-08: Tansyport's patch ground also reads olive against the planet's bright green at mid sun
+  (0.6), seen from 400 m: the seam is the patch's rectangle. Thistlecombe's matched.
 - **Some town suburbs skipped for lack of room** [bug] (2026-09-30): SettlementStreamer: a patch's hole plus its 50 m
   edge band mustn't overlap another's, so a few suburbs whose sites crowd the centre get no patch (Junipersound 998,
   Larkstrand 920 and 776, Tansyport 421, Osierport 1556; see each Settlement.Report). Fix: shift the patch centre away
@@ -1257,6 +1145,27 @@ The home planet: the wild, the towns, the space elevator.
   builds 11 of 13 regions, Orielholm 12 of 16, Sorrelcombe 8 (only one district). The patches of neighbouring regions
   (about 475 m apart) can't all fit with their 50 m edge bands. Merging a city's core and districts into fewer, bigger
   patches would fix it.
+- **The elevator's ramp can end on something other than the ground** [bug] (2026-10-08): 2026-10-08: BuildRamp's
+  ground probe (Physics.Raycast, any collider under the planet but the elevator) took something 2.2 m above the
+  terrace on the tectonic workshop trial, so the ramp's foot hangs 2 m in the air there. On Humble Abode itself it
+  lands on the terrace. Probe the terrain's collider only (MeshCollider.Raycast), or the site's height now that the
+  ground is flat.
+- **Pad landing test fails after the ground-parking test** [bug] (2026-10-08): 2026-10-08: 'Land on Tansyport Pad and
+  park, the ladder out' passes alone (parked in 3.5 s, 0.1 m from the middle, level), but run after 'Park on Humble
+  Abode's ground and the ladder comes out' the ship never parks: it rocks and slides about 1.5 m/s and ends 8-28 m
+  from the middle. Placing by hand (elevator-base, then pad-tansyport) parked fine. Order-dependent: something the
+  ground test leaves (ladder out, parked state) or the town building while the ship waits at the elevator. 2026-10-08:
+  seen again after 'Walk out...' and 'Park on Humble Abode's ground...' (ship rocking, off level 15.7 deg); 'Land on
+  Tansyport Pad' passed alone straight after (parked in 5.8 s, 0.1 m from the middle).
+- **First settlement's hole cut hitches 36-89 ms** [bug] (2026-10-08): 2026-10-08: the first settlement built after
+  play starts reports its worst main-thread step at 'holes' (TerrainHoles.AddRange + SyncTransforms): 89, 39, 36 ms in
+  three runs; later settlements 5-14 ms. Probably a first-use cost in the planet's hole cut.
+- **Settlements over the triangle budget: far buildings and near plants** [high priority] (2026-10-08): 2026-10-08: at
+  Thistlecombe the frame drew 8.6M triangles, 6.1M without the settlements (the wild and the planet already over the
+  3M budget there). A village adds about 2.6M with shadows: its 1,480 plants are drawn in full within 320 m of the
+  patch centre, not per plant like the wild's stand-ins past 220 m. Settlements' building meshes are culled by the
+  frustum only, so ones below the horizon (kept by tests) still draw. Ideas: per-plant stand-ins, horizon culling,
+  fewer shadow casters.
 
 ### Fair Weather
 
@@ -1347,7 +1256,9 @@ The editor tools, the test suites, the to-do window, tidying.
     measured. From a fresh start at the elevator-base site the ship creeps 0.05-0.2 m/s on the 11 degree slope and
     parks after about 26 s. Straight after being parked at the humble-abode-town site and teleported here, it hadn't
     parked in 45 s: something carries over from the previous placement (the kinematic parked state, the ladder
-    retracting, a velocity). The planet-ground ladder test now checks the town site only.
+    retracting, a velocity). The planet-ground ladder test now checks the town site only. 2026-10-08: the
+    elevator-base site now stands on the elevator's flat terrace (was a 10-12 degree slope); 'Park on Humble Abode's
+    ground and the ladder comes out' parked in 3.5 s.
   - **bug-park-test-after-walk-out. Physics test 'Park on Humble Abode's ground' fails when run straight after the
     walk-out test** [fixed] (2026-10-03): 2026-10-03: run after 'Walk out through the door and down the ladder' the
     ship never parks at humble-abode-town in 45 s; run alone it parks in 22 s and passes. Not the collider change (the
@@ -1360,10 +1271,24 @@ The editor tools, the test suites, the to-do window, tidying.
     the ship didn't park on the pad in 20 s; both passed when run again straight after, unchanged. 2026-10-03: 'Land
     hard on a roof pad' is flaky too: with the air damper off it failed once (first landing 1.38 m below the parked
     height: the ship hadn't settled when the test began, parked tilt 4.1 deg in another run) and passed once.
+  - **bug-phystest-order-dependent-take-off-from. 'Take off from the ground' fails after the shuttle's jump test**
+    [bug] (2026-10-08): 2026-10-08: run straight after 'A jump off the ground leaves the shuttle steerable', 'Take off
+    from the ground and the ship steers again' fails: the ship at the elevator-base clearing touches the terrain but
+    never parks in 45 s (slide 1.00 m/s, rock 1.000 rad/s). Passes alone. Reproduced with the sites switched off (the
+    old elevator spot), so not the new terrace: order-dependent.
 - **Unity reports failed editor windows on entering Play** [bug] [low priority] (Codex, 2026-10-03): Frontend review:
   Editor.log reports Invalid editor window of type UnityEditor.FallbackEditorWindow, title Failed to load from
   WindowLayout.FinalizePlaymodeLayout. Runtime frontend renders and navigation checks pass. Investigate the editor
   layout separately.
+- **physics-tests.sh waits 10 minutes when play stops mid-run** [bug] (Claude's suggestion, 2026-10-08): Found
+  2026-10-08: play was stopped under a running test (an interruption), PhysicsTests.Status stayed 'running', and the
+  script polled for its 300 tries (10 minutes) holding the editor lock. It should stop polling (and say so) once the
+  editor is no longer playing. File: tools/physics-tests.sh (the status loop).
+- **The editor's managed heap grows with every play session** [bug] (Claude's suggestion, 2026-10-08): Measured
+  2026-10-08 after a day of tests: Mono heap 16 GB reserved, 3.3 GB used; commit still rises 0.3-0.7 GB a play cycle
+  after the star sky, cloud noise and cat coat leaks were fixed (see bug-editor-memory-grows-with-each). Suspects:
+  statics holding big arrays across domain reloads, or Unity's own heap not shrinking. Check with the Memory Profiler
+  package's snapshot compare across two cycles. Workaround: restart the editor after a long day.
 
 ## Backlog: retired, won't do
 
@@ -1421,6 +1346,24 @@ The ship and its stations, the astronaut aboard, flying, navigation and the auto
   they can seal face to face without changing either. Needs: the jalopy's iris as a port the shuttle lines up with
   (ShipDocking's view and capture), the shuttle held in the jalopy's moving frame while latched (Ship.Anchor holds a
   ship in a turning frame; the jalopy would be one), and the air shared between the cabins.
+- **Pilot crewmate's hands on the stick and throttle** (2026-10-08): Driving_Loop holds an imaginary steering wheel at
+  the chest; the ship has a stick and throttle at the armrests. Needs a code-made seated pose (bone rotations, or hand
+  IK onto the stick and throttle) for the Piloting state. Found 2026-10-08 checking the astronaut's poses. 2026-10-08
+  (hands fix): the fingers now grip properly (a fist), but the arms are still the Driving clip's steering-wheel pose;
+  this still needs hand IK to the stick and throttle or a made seated pose.
+- **Astronaut poses for swimming, floating, jetpacking and the ladder** (2026-10-08): Swimming, floating in space and
+  the jetpack all play the jump loop (arms flung out, knees up); the ladder plays the standing idle. UAL has
+  Swim_Idle_Loop and Swim_Fwd_Loop; no climb or float clip (Mesh2Motion's flying and glide clips might do once their
+  licence is checked). Needs Swimming/Floating/Climbing parameters set from PlayerController's public state and sent
+  in CrewPose for crewmates. Found 2026-10-08.
+- **Check the astronaut flicking into the jump pose over bumps** (2026-10-08): Locomotion goes to Airborne the moment
+  Grounded is false (0.2 s blend, no delay), so a grounded check that drops for a frame on steps or rough ground may
+  flash the arms-out jump loop. Not seen yet: worth watching in selfie mode (F5) on rough ground. Found 2026-10-08
+  reading the controller.
+- **Station crewmates: a slight curl for the hands resting on the console** [low priority] (2026-10-08): From the
+  hands fix (2026-10-08): seated at a station, the Sitting clip's hands lie flat with straight fingers on the console
+  (they were made to rest on the thighs). Natural enough, but a slight curl (a seated variant of Hands Relaxed in
+  HandPoses) might read better.
 
 ### Planets and the solar system
 
@@ -1451,6 +1394,132 @@ The editor tools, the test suites, the to-do window, tidying.
 
 ## Done
 
+- 2026-10-08: **triplanarNormal weights faces with pow(normal, 4) of a signed normal** (2026-10-08): Triplanar.cginc
+  (near line 58): pow of a negative component is NaN unless the compiler turns it into multiplications; the sea's
+  detail now calls it twice per pixel. Use pow(abs(normal), 4). Shared by many shaders, so check the planets after.
+  Fixed 2026-10-08: pow(abs(normal), 4); all 66 project shaders compile (the three TextMeshPro SSD errors are the
+  vendor's, from before). Awaiting Majeric's look. Done 2026-10-08: Verified by Majeric in the To-do window
+- 2026-10-08: **Surf foam lines show through the water as a dashed white line** (2026-10-07): Majeric (2026-10-07,
+  sitting in the sea near a coast by day): 'The coast shader can be seen through the water.' A white dashed line ran
+  across the sea following the coast's shape. It's the new surf foam (OceanEffect.shader, WaterFoam in
+  WaterSurface.cginc): its crests are drawn from the depth of the sea bed where the view ray meets it, so at a low,
+  grazing view the surf rows over a shallow bank are painted at full strength over water that hides the bed. Not the
+  night display (it wasn't on; its grid lies on the water). Likely fix: fade the foam by the water the ray crosses
+  before the bed (sceneDepth - dstToOcean), so it shows only where the bed is close under the surface along the view.
+  *2026-10-07:* Fixed: the foam fades as the view ray's path through the water grows (3 to 12 m), since the bed's
+  depth is known only where the ray meets it. Awaiting Majeric's look. Done 2026-10-08: Verified by Majeric in the
+  To-do window
+- 2026-10-08: **Sea irregular from high up (no corduroy)** (Majeric, 2026-10-07): Majeric (2026-10-07): 'make the bump
+  of the water irregular, because high up it looks too regular'. Cause: the six waves all ran at right angles to the
+  spin axis, so near the equator every one ran east-west with parallel crests, at one strength everywhere, in
+  wavelengths 0.6 apart. Now ten waves on directions spread round the sphere, non-harmonic lengths, a wind field
+  (east-west, turned per region) that strengthens waves along it, rough and calm patches (seaPatchScale,
+  seaPatchiness), wave groups (waveGroups), bent crests (crestBend), and the detail map at two sizes (1 : 0.382).
+  WaterSurface.cginc; awaiting Majeric's look. Done 2026-10-08: Verified by Majeric in the To-do window
+- 2026-10-08: **Regional looks for the woods** (Majeric, 2026-10-07): Majeric (2026-10-07): 'regional [looks] to give
+  real contrast. Don't go absolutely crazy... I should be able to fly over and say: that's X region, I've seen that
+  before.' Each band has themes (WildTheme in WildCatalogue: a weight and the trees it favours); every land-use
+  region's woods take one, chosen in the bake from the region's number, weighting its trees. Temperate: oakwood,
+  birchwood, autumn wood, pinewood, blossom wood, willow carr; boreal: spruce, birch, golden birch forests; tropical:
+  rainforest, palm groves, savanna woods; warm: olive groves, stone pine woods, autumn oaks. New tree entries Blossom
+  (CommonTree@Blossom) and Golden birch (BirchTree_Autumn). Seen from 120-900 m over a temperate valley: an orange
+  autumn region beside green oakwoods. Only the pack's tree shapes so far: new species (an agent, like the bushes)
+  would give each theme its own silhouette. Awaiting Majeric's look. Done 2026-10-08: Verified by Majeric in the To-do
+  window
+- 2026-10-08: **The wild's trees look bleached out** (Majeric, 2026-10-07): Majeric (2026-10-07): 'The trees look
+  bleached out. We need to fix the lighting/shading for them.' Pale mint crowns, worst from above and far off (an
+  older to-do noted the distant trees look pale). Look at the FairWeather/Instanced shader's lighting (ambient from
+  SkyLight, the sun's two lights, no self-shadowing or crown occlusion, the far stand-ins' colours) against the CC0
+  models' own colours. 2026-10-07: not Fair Weather's bounce light (the wild already turns it off on its material
+  copies). The CC0 models' colours are near white (leaves 0.82-0.96 albedo), pastel in flat art but washed out under
+  the planet's real sun and sky ambient (the grass's shader takes no ambient). The wild's own material copies now get
+  their colours times WildSettings.albedo (0.6) with saturation times WildSettings.saturation (1.6); Fair Weather
+  keeps its look. Before and after renders of a temperate valley. The far stand-ins are vertex-coloured: they get the
+  darkening but not the saturation. Awaiting Majeric's look. 2026-10-07, Majeric ('review the tree colourings for
+  things that make sense... saturated and vibrant colours would make this world pop'): the global darkening replaced
+  by WildPalette: each model family's source colours mapped to its own (oak and beech vivid and deep greens, pines
+  dark blue-green on red-brown bark, birches yellow-green on white with dark marks, willows soft green, palms bright
+  green on tan, autumn orange and gold, blossom pink, apples red, brown bark), shades of a colour mapped to the same
+  shade (the far stand-ins' vertex colours recoloured in mesh copies), everything else a little richer; material
+  copies cached per family. Seen in a temperate valley and the tropical forest. Awaiting Majeric's look. Done
+  2026-10-08: Verified by Majeric in the To-do window
+- 2026-10-08: **Twelve new bush styles in the wild** (Majeric, 2026-10-07): Majeric (2026-10-07): 'we need more bush
+  types... get an agent to work on creating bushes of different styles.' The bush agent built 12 Geometry Nodes bush
+  graphs (Assets/Scripts/Game/GeometryNodes/Editor/BushGraphs.cs, saved in Assets/GeometryNodes/Bushes/): broadleaf
+  shrub, hazel with catkins, holly with berries, hawthorn with blossom, gorse, juniper, heather, arctic willow,
+  lavender, thornbush, tropical understorey, bramble; baked two seeds each (24 prototypes WildBush_<Style>_<seed>,
+  appended to Prototypes.asset only) by BushPrototypeBaker (Tools > Humble Abode > Bake Bush Prototypes); tests
+  GeometryBushTests (4 pass). In the catalogue (WildCatalogue.WildBush): tropical Understory, Dry thicket; warm Scrub
+  (lavender), Maquis (old), Gorse; temperate Hazel and holly, Hawthorn, Bramble, Shrub; boreal Juniper, Heath; polar
+  Dwarf willow. Seen in a temperate valley. Awaiting Majeric's look. Done 2026-10-08: Verified by Majeric in the To-do
+  window
+- 2026-10-08: **Woodland edges: edge trees, shrub belt, herb fringe** (Majeric, 2026-10-07): Majeric (2026-10-07)
+  chose woodland edges next, from the research report. The bake measures every cell's distance from the nearest tree
+  (KerrSeedingNode.DistanceToStands, a chamfer per face; test DistanceToStandsCountsCellsFromTheNearestTree): Kerr's
+  thickets may grow on any cell within 3 cells of a wood, the land's bush share out to 8, 0.4 of it further out
+  (265,000 thicket cells). The runtime grows edge trees (open ground beside them) at 80% height, and on open ground
+  within 4 cells of the woods ground plants twice as thick and 1.4 times as tall (the herb fringe). Seen at the
+  elevator's forest. Awaiting Majeric's look. 2026-10-07, Majeric ('Everything looks scattered bush-wise', 'I don't
+  want any salt-and-pepper scattering'): thickets grow on whole zones (the woods' belt within 3 cells, plus smooth 45
+  m noise patches in the open), not a per-cell draw; Kerr's bushes reach 15 m with stronger seeding, 15% cover, few
+  lone starts in the open; a thicket cell holds 6-8 bushes of one kind, 1.25 times bigger, allowed to touch; ground
+  plants grow in patches of 4-7 about 1.5 m across, never singly (the fringe's size boost dropped). Measured round a
+  temperate valley: no lone thicket cell. Awaiting Majeric's look. Done 2026-10-08: Verified by Majeric in the To-do
+  window
+- 2026-10-08: **The wild follows the land: rocks, bushes and ground plants** (Majeric, 2026-10-07): Majeric
+  (2026-10-07). Rocks gathered on steep ground in the bake (a quarter of the band's density on the level to three
+  times it from 28 degrees; 689,000 planet-wide, was 320,000); bushes at the woods' edges and round the glades (no
+  tree in the cell, trees within three cells: three times the density; under a crown 0.4, far out in the open 0.5);
+  ground plants by shade (WildShade on the catalogue's plants: ferns, woodland plants, logs and stumps in the shade of
+  trees, grasses and flowers in the open; new open-ground stand-ins: Tall grass, Meadow plants, Heath plants). Not
+  yet: rocks along streams (no streams in the land data), young clearings beyond the glades. Sweep across the
+  elevator's forest: cell fill 1.2 ms mean. Awaiting Majeric's look. 2026-10-07, Majeric ('Bushes would also be
+  subject [to] Kerr's seeding... exaggerate the groupings of rocks. Less randomly scattered'): bushes now grown by
+  Kerr's seeding on the grid (KerrSeedingNode.GrowGrid's new firstChance: first bushes mostly at the woods' edges;
+  seed radius 10 m, 18% cover; 433,000 thicket cells, 1-3 bushes each); rocks in hard-edged outcrops (40 m noise, 0.01
+  to 9 times the density) of 1-3 (a boulder and smaller ones); ground plants' share in 2 bits, patchy (25 m noise).
+  WildMap bits: ground 8-9, bush 10, rock 11. Test: KerrGridStartsItsStandsWhereTheFirstChanceIs. Awaiting Majeric's
+  look. Done 2026-10-08: Verified by Majeric in the To-do window
+- 2026-10-08: **The wild streamed from its tree map round the player** (Majeric, 2026-10-07): Part of td-ha-wild. Read
+  the baked map's texels near the player and place the trees (the plant for the band and wetness, jittered and sized
+  from hashes, on the ground), the understorey thinned live; cells dropped behind; the old WildScatter switched off
+  where this one runs; budgeted per frame. Later: a compute shader reading the map to feed GPU instancing. 2026-10-07:
+  built. WildScatter now fills each of its cells from the baked WildMap (WildSettings.fromMap, on; the old random
+  candidates when there's no map): the map's 7 m cells whose middles fall in the cell, a tree where the map has one
+  (the band's tree it names, as tall as its age, never turned down for crowding), its rock or log, bushes and ground
+  plants at its understorey share; placement within the map cell, model, turn and small sizes hashed from the map
+  cell's number. Everything else is the old wild's: streaming, LODs, instanced drawing, colliders, clearings. Rebaked
+  with less cover (30%, 150 first trees a km²): 388,000 trees, stands with glades. By the elevator's forest: 3,804
+  instances, 2.9 million triangles, 119 calls (the old wild there 3,036, 1.6 million). Awaiting Majeric's look. Done
+  2026-10-08: Verified by Majeric in the To-do window
+- 2026-10-08: **The wild's tree map: Kerr's seeding baked over the whole planet** (Majeric, 2026-10-07): Part of
+  td-ha-wild (the focus, 2026-10-07). A cube-sphere map of Humble Abode (six faces, a texel per 7 m cell, about 11
+  million): Kerr's seeding grown over it once in the editor where trees can grow (the land-use map's woods, gentle
+  ground above the sea, heights read back on the GPU), each texel the tree's age (0 none); saved as an asset like the
+  land-use map, with a picture to review. 2026-10-07: built. WildMap (16 bits a cell, Majeric's choice: tree age 5
+  bits, which of the band's trees 3, understorey share 3, rock or log 1, climate band 3, 1 spare; where in the cell,
+  size and turn from hashing the cell's number) on a cube-sphere grid (CubeSphereGrid, equal-angle) of 7 m cells: 6
+  faces of 1,392 x 1,392, 23 MB, Assets/Resources/HumbleAbode/WildMap.bytes. WildMapBaker (Heliopause > Humble Abode >
+  Bake wild map): ground on the GPU, climate, land use, then Kerr's seeding on the grid (KerrSeedingNode.GrowGrid,
+  faces in parallel): 16 s; 576,000 trees on 1.09 million cells that can grow (53% cover, 8 rounds), 320,000 rocks and
+  logs. Seed doesn't cross a cube face's edge yet. Tests: CubeSphereGridFindsTheCellADirectionFallsIn,
+  KerrGridGrowsStandsOnlyWhereTreesCanGrowToTheCover. Picture: Temp/WildMap.png. Awaiting Majeric's look. Done
+  2026-10-08: Verified by Majeric in the To-do window
+- 2026-10-08: **Rocks from geology** (Majeric, 2026-10-07): Majeric (2026-10-07: 'Do the rocks from geology next!').
+  RockGeology (Heliopause.GeometryNodes, a pure pass over a face's heights and slopes): tors on hilltops and knolls
+  (the highest of the 5 x 5 round them) with clitter trailing down the steepest way, outcrops on steep ridges with
+  shorter trails, scree below cliffs (only where the ground has eased off below the face; bigger stones lower down,
+  boulders at the foot), stones in stream beds (flow accumulation by steepest descent, 300 cells of catchment; not on
+  a grid's border), and rare erratic trains; the rest bare. A cell's rock role (none, small, member, parent) in the
+  wild map's bits 11 and 15 (the spare bit); the runtime places a parent's boulder at 1.5-2.1 times the band's biggest
+  rock with two or three stones by it. Rocks no longer set on ground over 40 degrees (the collider is coarser than the
+  drawn ground on cliff faces and rocks hung in the air). 172,000 rock cells planet-wide. Tests:
+  GeometryRockGeologyTests (hill, cliff with talus, valley and sea). Seen on a 593 m summit 1.9 km from the elevator:
+  reads sparse; tors may want a stack of several boulders. Awaiting Majeric's look. 2026-10-07, Majeric ('make tors a
+  stack of boulders'): a tor's summit and the four cells round it are all parents; the runtime reads a parent beside
+  two or more others as a tor's core and stacks three big boulders (1.8-2.4 times the band's biggest rock) with a
+  fourth lifted onto them; tor trails 14 cells. 186,000 rock cells. Awaiting Majeric's look. Done 2026-10-08: Verified
+  by Majeric in the To-do window
 - 2026-10-05: **A new graph from Assets > Create has no Group Input or Output, and the node menu can't add them**
   (Claude's suggestion, 2026-10-04): Found writing the Geometry Nodes guide (2026-10-04): GeometryGraph starts with no
   nodes (only GraphBuilder adds the two group nodes), and NodeSearchProvider skips Group/Group Input and Group/Group
@@ -2784,6 +2853,30 @@ The editor tools, the test suites, the to-do window, tidying.
 
 The node graph system, the landscape test scene and the decoration it will drive (Fair Weather, Humble Abode).
 
+- 2026-10-08: [awaiting your look] **Editor memory grows with each Stylized Autumn rebuild and render** (2026-10-04):
+  Repeated StylizedAutumnGraphs.Create + Render (about 8 rounds, 2026-10-04) took the editor to 57 GB committed;
+  UnloadUnusedAssets + GC freed only 1.5 GB, and compiles then failed with CoreCLR out of memory (0x8007000E).
+  Suspects: graph/group result caches holding geometry, meshes from additive scenes not destroyed, render textures.
+  Measure commit before and after one Create+Render. 2026-10-08: measured. The editor leaks per PLAY SESSION, not per
+  bake: tree bakes 0 GB, a wild bake 0.2 GB, each play and stop about 0.45 GB of commit (88 GB after a day of tests
+  and renders). Live DontSave objects had piled up: ~1,500 meshes (1.8 GB), ~400 render textures, 867 font atlas
+  textures (UI Toolkit's own). Fixed: CloudNoise's two 3D noise textures (statics, orphaned by every script reload)
+  are freed before each reload; after that a play cycle grew 0.08 GB instead of 0.45. Still leaking: about 5 meshes
+  (40 MB) a session, unit spheres and a 220 km mesh: the edit-mode copies (BodyPlaceholder, the planets' generators)
+  are dropped on entering play without OnDestroy running. Next: free them in OnDisable when Unity is about to enter
+  play (EditorApplication.isPlayingOrWillChangePlaymode), carefully, or let Majeric decide on turning domain reload
+  off (a code audit of statics). Workaround: restart the editor after a long day of tests. 2026-10-08 (bug-fixer): the
+  meshes that piled up were the star sky's (StarTest: 242,502 vertices, about 20 MB each, 98 of them alive with one in
+  use), not the placeholders or planet generators (their counts held steady over four play cycles). The sky never
+  freed its mesh: not in OnDestroy (so every play session's copy stayed), and the edit-mode copy was dropped on
+  entering play. Fixed: StarTest frees its mesh and galaxy texture in OnDestroy and, only when Unity is about to enter
+  play (isPlayingOrWillChangePlaymode), in OnDisable; the edit-mode sky is rebuilt as before on returning. CatCoat's
+  baked rest-pose meshes (a static cache, three a session) are freed before each script reload, as CloudNoise's
+  textures are. Measured over two play cycles each, before and after: the sky meshes stayed at 98 (were +2 a cycle),
+  cat meshes +0 (were +3). Still growing, not fixed: the editor's managed heap (16 GB reserved, 3.3 GB used, after a
+  day), so commit still rises 0.3-0.7 GB a cycle; and small leftovers (Far Eye Depth and Gas Flow render-texture
+  shells, already released, and the frontend's two 256x144 vignettes, about 0.3 MB a cycle). The 97 orphaned sky
+  meshes already in memory (about 2 GB) go with the next editor restart. Awaiting Majeric's look.
 - 2026-10-08: [awaiting your look] **Ruin Wall test depends on the scene open in the editor** (2026-10-04):
   RuinWallHasAColliderPerPiece gives the wall no Ground, so it raycasts into the open scene's colliders: with the
   Geometry Nodes Workshop open, its floor (COL_Floor at y 3.86) lifts the wall and the test fails (2026-10-04). Give
@@ -3437,6 +3530,45 @@ The node graph system, the landscape test scene and the decoration it will drive
 
 The ship and its stations, the astronaut aboard, flying, navigation and the autopilot.
 
+- 2026-10-08: **Astronaut hands fixed: finger bones remapped, relaxed and loose-fist hand poses** (Majeric,
+  2026-10-08): Majeric (2026-10-08): "One area that's still broken is the model's hands." Cause: the Spacesuit's
+  fingers have four bones each, the first being the palm's bone (wrist to knuckle), and the avatar mapped that as the
+  first finger joint, so every clip's finger curl folded the palm at the wrist into a claw (and the fingers' spread
+  swung whole palm bones). Fixed: HumanoidTPose.ShiftFingers maps the last three bones as the phalanges (avatar
+  rebuilt, same GUID); the hands now match the library mannequin's in every clip. The library clips clench tight fists
+  when idle, walking, running and driving, so a Hands layer in Spacesuit.controller (fingers mask, synced to the base
+  layer, made by HandPoses.Build) plays a relaxed curl when idle or walking slowly and a loose fist from the game's
+  walking speed (which plays the jog clip) up; sitting, piloting and the jump keep their clips' hands (resting on the
+  thighs or console, gripping, open). Checked with hand close-up sheets (AnimationSheet.Hands, with finger-curl
+  numbers) and in play at the pilot's seat, navigation and on the ground. Awaiting Majeric's look. Done 2026-10-08.
+  Majeric, 2026-10-08: "You fixed the hands as I expected."
+- 2026-10-08: **In the seat, the mouse sometimes won't turn the ship** (2026-10-07): Majeric (2026-10-07): in a seat,
+  the mouse sometimes doesn't turn; nothing brings it back. Likely cause: the ship only turns when it believes it
+  touches nothing, and a touch is forgotten only on a 'contact ended' event or when its collider is far off; a
+  planet's terrain is never far (its bounds hold the ship), so one missed event left the ground touched for good. Fix:
+  a touch that reports no contact for 0.1 s is forgotten (not while parked or asleep, when the physics engine reports
+  none), and steering is held while parked as well as while touching. Not reproduced: new physics test 'Take off from
+  the ground and the ship steers again' passes (the touches clear at once). Parking, landing and seat tests pass (the
+  pad seat spike and the shuttle berth on Humble Abode stay flaky). Awaiting Majeric's look. Done 2026-10-08: Verified
+  by Majeric in the To-do window
+- 2026-10-08: **F doesn't stop flying the jalopy** (2026-10-06): Majeric (2026-10-06): F doesn't disengage flying.
+  Cause: since seats can be taken by looking at their chairs (2026-10-05), the pilot's seat could be taken from
+  outside the flight controls' zone; F while flying only goes to a seat whose zone holds the astronaut, and PilotShip
+  never marked the zone (SitAt does for a station's), so the press went nowhere. Fix: PilotShip forces the flight
+  controls' zone (also the shuttle's). New physics test 'Fly from the pilot's chair taken from outside its zone, and F
+  stands up' passes. Awaiting Majeric's look. Done 2026-10-08: Verified by Majeric in the To-do window
+- 2026-10-08: **Floodlights on the jalopy and the shuttle** (Majeric, 2026-10-07): Majeric (2026-10-07): 'Add flood
+  lights to the jalopy and the shuttle. I feel like we've lost the lights.' ShipFloodlights (editor): two spot lights
+  under each hull (the jalopy's front, the shuttle's nose), found on the hull's underside by a ray through the baked
+  model, tilted down 35 and 30 degrees, 45 m, 80 degrees wide, warm white, with lamp-glass lenses; added by
+  GeometryShipBuilder and ShuttleBuilder. The cause of the lost lights: the planet's ground is one huge object that
+  takes only the four most important lights near it (QualitySettings.pixelLightCount 4), so ship lights lit bushes but
+  not the ground; the floodlights and the jalopy's headlight are now ForcePixel. Both prefabs rebuilt. Awaiting
+  Majeric's look. 2026-10-07, Majeric ('the ship lights should take priority when you're flying... Not over the sun,
+  but certainly over smaller lights'): ShipLights (added by ShipFloodlights) makes a ship's spot lights (floodlights
+  and headlight) Important only while it's piloted, Auto otherwise; the sun, the main directional light, is always per
+  pixel and isn't displaced. Checked in play: jalopy flown, its lamps ForcePixel; the shuttle's Auto. Awaiting
+  Majeric's look. Done 2026-10-08: Verified by Majeric in the To-do window
 - 2026-10-08: [awaiting your look] **Floodlights light up the cabin and the nose** (Majeric, 2026-10-08): Majeric
   (2026-10-08, screenshot of the jalopy): the floodlights enter the cockpit and blow out its lighting; the nose glows
   white. They cast no shadows, so their light passes through the hull. Fix prepared: ShipFloodlights gives them a
@@ -3801,6 +3933,32 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-10-08: [awaiting your look] **Land use: the elevator's region from the baked site** (2026-10-08): 2026-10-08:
+  the elevator now stands on its baked site (long -131), but the land-use map's elevator region (LandUse.json, region
+  1007) was placed by PlanetLandUse.ElevatorSite's own search at the old spot (long -140), about 940 m west. Make
+  ElevatorSite read the shape's PlanetSites ('Space Elevator') when there is one, rebake the land use, then the wild
+  map. 2026-10-08: LandUseBaker takes the elevator's region from the shape's baked 'Space Elevator' site (falls back
+  to the old search); rebaked: only the elevator's region moved (1007 to 986), every place kept its name and centre;
+  settlements planned and wild map rebaked after it. Awaiting Majeric's look.
+- 2026-10-08: **Leaves dappled everywhere (Fair Weather and Humble Abode)** (Majeric, 2026-10-07): Dapple.cginc shared
+  by GeometryNodes/Dappled and FairWeather/Instanced; leaf materials switched on by LeafDapple (Heliopause > Foliage >
+  Dapple Leaves), bark and stems vertex alpha 0; the circles' hue shift mixes autumn reds, oranges and yellows and
+  shades of green. Same on Fair Weather (Majeric: consistency). Dapple read in each instance's own frame (the first
+  version slid with the planet: fixed). Awaiting Majeric's look. Done 2026-10-08: Verified by Majeric in the To-do
+  window
+- 2026-10-08: **New tree species for the regional looks** (Majeric, 2026-10-07): Ten code-built species
+  (WildTreeGraphs, TreePrototypeBaker): maple (green and autumn), copper beech, larch, Italian cypress, olive, acacia,
+  baobab, kapok, blue spruce, snowy krummholz; in the catalogue and themes (maple wood, copper beech wood, golden
+  larch, blue spruce, cypress and olive, baobab grove). Eight tree kinds per band at most (3 bits in the map), so
+  temperate's autumn maples join Turning broadleaf and its golden birch is gone. Rough: olive leaves a bit icy blue,
+  kapok crown lumpy, krummholz snow patchy; copper beech may be too common (dark domes read like rocks from above).
+  Awaiting Majeric's look. Done 2026-10-08: Verified by Majeric in the To-do window
+- 2026-10-08: **Start on Humble Abode at the elevator** (Majeric, 2026-10-07): Majeric (2026-10-07): spawn on Humble
+  Abode with the ship, on the elevator pad ('a clear and obvious spot'). The scene's GameSetUp now starts OnBody on
+  Humble Abode (was Fair Weather); on the elevator's planet GameSetUp waits for the elevator and places the ship and
+  astronaut with TestSites.Place('elevator-base') (the clearing past the ramp; the landing pads are switched off),
+  door open; the shuttle's berth follows the jalopy. LargeSolarSystem.unity saved with it. Awaiting Majeric's look.
+  Done 2026-10-08: Verified by Majeric in the To-do window
 - 2026-10-08: [awaiting your look] **Humble Abode's wild trees look pale mint in the distance** (Claude's suggestion,
   2026-09-29): With the wild scatter on (2026-09-29), trees beyond a couple of hundred metres draw pale mint-grey
   instead of green, while those close up are properly green (the sky light makes little difference). Likely the far
@@ -3867,6 +4025,40 @@ The cats left behind, finding them and bringing them aboard.
 
 The frontend, the HUD, music and sound.
 
+- 2026-10-08: **HUD: night-flying display in a framed window** (Majeric, 2026-10-07): Synthetic vision for flying low
+  in the dark (NightVision.cs): the ship's forward view drawn small in a 528x297 frame under the reticle (ground grid
+  from the colliders, lying on the water over the sea; level line; obstacle marks, amber on the flight path; nose and
+  flight-path marks; radar altitude, measured to the water over the sea; terrain, obstacle and sink-rate warnings). On
+  by itself piloting in the dark within 2.5 km of the ground; N cycles automatic, on, off. Majeric (2026-10-07): 'The
+  HUD is fucking amazing... can I have it inside of a frame in the HUD.' Night renders over land and over the sea by
+  the cliff near the elevator; awaiting Majeric's look Done 2026-10-08: Verified by Majeric in the To-do window
+  - **hud-night-grid-reach. Night display: grid reaches farther, so hills ahead show** [low priority] (2026-10-07):
+    The grid reaches about four times the height or eight seconds of flight (200 m at least): flying at 60 m and 20
+    m/s, a hill 1 km ahead isn't gridded in the window. A longer reach (or a second, coarser ring of cells) would show
+    it.
+- 2026-10-08: **HUD UX pass: less clutter** (Majeric, 2026-10-07): Proposal in docs/hud-ux.html (audit, principles,
+  mockups, ten steps). Top three: fold the target list into a locked-target card (Tab opens the list); speed and
+  altitude once, beside the reticle, against one body; quiet when normal (cabin, hull, engines as three lights, amber
+  rows only when out of range). First step: fold the target list (Hud.cs). Awaiting Majeric's pick. Built 2026-10-08,
+  all ten steps of docs/hud-ux.html. 1 target list folded into a card (name, distance, closing; Tab steps the lock and
+  opens the list for 3 s or while held, moons and places grouped under their planet, distances in a column). 2 flight
+  data quietened (thrust only on afterburner; gravity, gases, density gone). 3 speed (left) and height (right) boxes
+  by the reticle against one reference (Hud.Reference: the ground when within 2 km or in air, else the locked body or
+  the strongest pull); the nav ball uses it and lost its speed line; the night display's radar altitude and climb
+  moved into the right box. 4 docking view: nav ball hidden, one docking panel with six ticked gauges and key caps. 5
+  cabin, hull and engines as lights bottom left. 6 space: right box is the target's distance and closing, orbit
+  low/high above the nav ball, one autopilot bar with a warp chip, unlocked bodies bracketed without names, body
+  target panel gone (gravity and day on the card), a dock's approach panel only within 2 km. 7 telescope: ring,
+  crosshair, aimed body, charting progress only. 8 on foot: compass marks for the ship and the sun, a place card,
+  suit/air/jetpack lights (jetpack bar only in use or refilling), speed only flying or falling, messages in every
+  mode, rescues as a message with the count. 9 cabin: crosshair, prompts and messages only. 10 HudLayout.cs (three
+  text sizes, columns, slots), key caps (HudCanvas.KeyCap), the nav ball on the right column. Awaiting Majeric's look
+  Done 2026-10-08: Verified by Majeric in the To-do window
+  - **hud-ux-pass-hud-pass-leftovers. HUD pass leftovers** (2026-10-08): From the HUD pass (2026-10-08): no heading
+    strip at the top while flying low (the nav ball keeps heading and pitch); Icey and Fiery Twin are still two list
+    entries; the telescope's aimed-body label and charting bar not seen in a render; with a moon locked from a
+    planet's orbit the nav ball reads that moon's orbit (Escaping Constant Companion), by the one-reference rule; the
+    readout boxes' unit spacing is estimated from character counts.
 - 2026-10-08: [awaiting your look] **HUD: The telescope draws the whole cockpit HUD** (2026-10-07): Target list and
   flight data are drawn over the telescope's view (found by the HUD UX audit, 2026-10-07; docs/hud-ux.html). Fixed
   2026-10-08 (step 7): the telescope draws only its ring, a crosshair, the aimed body, charting progress and the

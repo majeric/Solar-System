@@ -85,8 +85,9 @@ Majeric often plays while agents work, and several agents may share the one edit
   `Assets/Scripts/Game/Debug/PhysicsTests.cs`), but **run only the tests the change touches**, not the whole suite,
   unless Majeric asks. Add a test for each new behaviour or fixed bug.
 - **Tests must be meaningful.** Set them up at a standard site: `TestSites.Place("<site>")`
-  (`Assets/Scripts/Game/Debug/TestSites.cs`: fair-weather-pad, humble-abode-town, elevator-base, elevator-dock,
-  humble-abode-orbit, deep-space), not wherever things happen to land. Dropping the ship onto trees tests nothing
+  (`Assets/Scripts/Game/Debug/TestSites.cs`: fair-weather-pad, humble-abode-town, elevator-base, pad-space-elevator,
+  elevator-dock, humble-abode-orbit, deep-space, and `pad-<settlement>` such as pad-tansyport), not wherever things
+  happen to land. Dropping the ship onto trees tests nothing
   Majeric cares about. Add a site there rather than improvising one.
 - **Geometry Nodes work: unit tests only** (`tools/geonodes-tests.sh`), no screenshots or visual checks, and no
   thinking time on extras: Majeric wants fast iteration there (2026-09-30).
@@ -140,8 +141,8 @@ Load the one that fits before starting: `unity-editor-ops` (driving the shared e
 `bug-hunting`, `safe-file-edits`, `review-renders`, `todo-list`, `commits`, `explaining-to-majeric`,
 `agent-briefing`, `real-lighting`, `shader-pitfalls`, `frames-and-origin`, `code-built-geometry`,
 `performance-budgets`, `hud-ui`, `ship-model`, `fair-weather-generator`, `humble-abode-decoration`, `asset-sourcing`,
-`journal-article`, `write-tutorial`, `trajectory-predictor` (the navigation predictor), and `solar-system-facts` for quick
-numbers.
+`journal-article`, `write-tutorial`, `trajectory-predictor` (the navigation predictor), `character-animation` (the
+astronaut's poses, avatar and clips), and `solar-system-facts` for quick numbers.
 
 ## Working with other agents
 
