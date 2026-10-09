@@ -42,10 +42,12 @@ public class CrewSync : MonoBehaviour
 	// bone just above the cushion and a little towards the back. The chairs, from ShipGraph (graph space, metres since
 	// the ship was halved, 2026-10-06): every chair's cushion top is CushionOverFloor over the floor, a station's under
 	// its seat point; the pilot's is the pilot's chair's (ShipGraph.PilotChairAt).
-	// The hips bone, measured on the clips: (0.02, -0.60, -0.55) from the root sitting, (0.02, -0.58, -0.51) driving.
+	// The hips bone, measured on the clips (AnimationSheet): (0.00, -0.545, -0.57) from the root sitting, (0.00, -0.525,
+	// -0.53) driving, and 0.47 m over the soles, so the hips sit 0.125 m over the 0.35 m cushion to put the boots on the
+	// floor (the avatar's T-pose rebuilt 2026-10-08, HumanoidTPose: straight legs stand the hips 5 cm higher than before).
 	// (Placing by the camera sat them behind the chair's back, then sunk into it: Majeric's screenshots)
-	private const float HipsOverCushion = 0.1f, StationHipsBack = 0.12f;
-	private static readonly Vector3 StationHips = new(0.02f, -0.60f, -0.55f), DrivingHips = new(0.02f, -0.58f, -0.51f);
+	private const float HipsOverCushion = 0.125f, StationHipsBack = 0.12f;
+	private static readonly Vector3 StationHips = new(0.00f, -0.545f, -0.57f), DrivingHips = new(0.00f, -0.525f, -0.53f);
 	private static readonly Vector3 PilotHipsGraph = Heliopause.GeometryNodes.ShipGraph.PilotChairAt(new Vector3(Heliopause.GeometryNodes.ShipGraph.PilotSeatX, Heliopause.GeometryNodes.ShipGraph.PilotCushionTop + HipsOverCushion, Heliopause.GeometryNodes.ShipGraph.PilotCushionZ - 0.13f));
 
 	private Lobby _lobby;
