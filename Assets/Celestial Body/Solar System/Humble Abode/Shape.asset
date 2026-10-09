@@ -18,6 +18,7 @@ MonoBehaviour:
   perturbVertices: 1
   perturbCompute: {fileID: 7200000, guid: c95c667630d66481daf208e2a7a4d95d, type: 3}
   perturbStrength: 0.684
+  sites: {fileID: 11400000, guid: 29625dc43b868b64c8e598dc283729dd, type: 2}
   oceanDepthMultiplier: 5
   oceanFloorDepth: 1.36
   oceanFloorSmoothing: 0.5

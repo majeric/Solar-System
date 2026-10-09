@@ -1,0 +1,45 @@
+﻿#pragma kernel ApplySites
+
+// The pad pass (PlanetSites.Apply): after a shape's own heights, blend each site to a flat terrace (a constant
+// radius) with a smooth shoulder out to the untouched land round it
+
+StructuredBuffer<float3> vertices;
+RWStructuredBuffer<float> heights;
+// Two per site: (centre direction xyz, terrace height as a multiple of the radius), (terrace radius, shoulder width,
+// both as angles in radians, 0, 0)
+StructuredBuffer<float4> sites;
+uint numVertices;
+uint numSites;
+
+[numthreads(512,1,1)]
+void ApplySites(uint id : SV_DispatchThreadID)
+{
+    if (id >= numVertices)
+    {
+        return;
+    }
+
+    float3 dir = vertices[id];
+    float len = length(dir);
+    if (len <= 0)
+    {
+        return;
+    }
+    dir /= len;
+
+    float h = heights[id];
+    for (uint s = 0; s < numSites; s++)
+    {
+        float4 centre = sites[s * 2];
+        float4 size = sites[s * 2 + 1];
+        // The angle from the centre through the chord, which keeps its precision near the centre (an acos of the dot
+        // product loses metres there in single precision)
+        float chord = length(dir - centre.xyz);
+        float angle = 2 * asin(min(1, chord * 0.5));
+        float t = saturate((angle - size.x) / max(size.y, 1e-7));
+        // Smootherstep: no kink where the shoulder meets the terrace or the land
+        float w = 1 - t * t * t * (t * (t * 6 - 15) + 10);
+        h = lerp(h, centre.w, w);
+    }
+    heights[id] = h;
+}
