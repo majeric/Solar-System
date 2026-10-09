@@ -30,7 +30,9 @@ public class SpaceElevator : MonoBehaviour
 	private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
 	private static readonly int GlossinessId = Shader.PropertyToID("_Glossiness");
 	private static readonly int ModeId = Shader.PropertyToID("_Mode");
+	private static readonly int PlanetCentreId = Shader.PropertyToID("_PlanetCentre");
 	private static readonly int SrcBlendId = Shader.PropertyToID("_SrcBlend");
+	private static readonly int ToSunId = Shader.PropertyToID("_ToSun");
 	private static readonly int ZWriteId = Shader.PropertyToID("_ZWrite");
 
 	public string bodyName = "Humble Abode";
@@ -55,6 +57,10 @@ public class SpaceElevator : MonoBehaviour
 	private readonly List<ElevatorCar> _cars = new();
 	private readonly PlatformDoor[,] _platformDoors = new PlatformDoor[2, 2];   // [stop, side (0 east, 1 west)]
 	private readonly ElevatorPanel[,] _callPanels = new ElevatorPanel[2, 2];
+	private Material _padStructure;
+	private readonly List<Light> _padLights = new();
+	private Transform _sun;
+	private HumbleAbode.PadTarget _padTarget;
 
 	/// The base's roof (the lower station's floor) above the ground, and the top station's floor above the dock's
 	/// centre (the hub's middle, on the ribbon)
@@ -100,6 +106,13 @@ public class SpaceElevator : MonoBehaviour
 
 	/// The top station's airlock port
 	public AirlockPort Port { get; private set; }
+
+	/// The landing pad on the base (Majeric, 2026-10-08: "a pad there so that we can spawn ships and player there if
+	/// need be. It should be on the elevator's base itself"): the settlements' Landing Pad kit on the drum's top, west of
+	/// the ribbon (away from the ramp), facing the station; a navigation target like theirs. Null until it's built, or
+	/// if the kit hasn't been baked
+	public HumbleAbode.PadPlan Pad { get; private set; }
+	public const string PadName = "Space Elevator Pad";
 
 	/// Whether it stands yet: it's built a second after load, once the terrain has a collider to find a site on (and
 	/// never, if no site is found)
@@ -212,11 +225,24 @@ public class SpaceElevator : MonoBehaviour
 		Build();
 		Physics.SyncTransforms();
 		BuildCars(mu, rotation);
+		if (Pad != null)
+		{
+			_padTarget = new HumbleAbode.PadTarget(Pad, _body);
+			NavTargets.Registered.Add(_padTarget);
+		}
 		Built = true;
 	}
 
 	private void OnDestroy()
 	{
+		if (_padTarget != null)
+		{
+			NavTargets.Registered.Remove(_padTarget);
+		}
+		if (_padStructure)
+		{
+			Destroy(_padStructure);
+		}
 		foreach (ElevatorCar car in _cars)
 		{
 			if (car)
@@ -226,11 +252,24 @@ public class SpaceElevator : MonoBehaviour
 		}
 	}
 
-	/// The highest dry land on the equator (the equator is the one line a ribbon can hang straight up from)
+	/// The elevator's site in its planet's sites (PlanetSites, on the shape): the flat terrace it stands on, found on the
+	/// equator by the site search (Heliopause &gt; Sites &gt; Bake sites) and built into the terrain
+	public const string SiteName = "Space Elevator";
+
+	/// The baked site; without one, the highest dry land on the equator (the equator is the one line a ribbon can hang
+	/// straight up from), found on the collider as before
 	private bool FindSite()
 	{
 		Transform planet = _body.transform;
 		CelestialBodyGenerator generator = _body.GetComponentInChildren<CelestialBodyGenerator>();
+		PlanetSites sites = generator && generator.body && generator.body.shape ? generator.body.shape.sites : null;
+		if (sites && sites.TryGet(SiteName, out PlanetSite site))
+		{
+			_radial = site.direction.normalized;
+			_ground = site.height * generator.BodyScale;
+			return true;
+		}
+
 		float sea = generator ? generator.GetOceanRadius() : 0;
 		float best = -1f;
 		for (int k = 0; k < 72; k++)
@@ -549,6 +588,7 @@ public class SpaceElevator : MonoBehaviour
 		BuildStation(0, "Base", up * StopFloor(0), up, east, north, ShaftEast + 0.1f, ShaftNorth + 0.1f);
 		BuildStation(1, "Top", up * StopFloor(1), up, east, north, 0.6f, half + 0.2f);
 		BuildAirlock(up * StopFloor(1), up, east, north);
+		BuildPad(up, east, north, baseCentre);
 	}
 
 	/// The top station's floor slab: a disc just wider than the house with a tongue out under the airlock chamber, as
@@ -805,6 +845,161 @@ public class SpaceElevator : MonoBehaviour
 		}
 
 		Part("Base Ramp", ramp, _white, true);
+	}
+
+	/// The drum's top (the deck the ramp comes up to) over the ground, its radius there and its facets, as Build makes
+	/// them
+	private const float DrumTop = 8;
+	private const float DrumRadius = 84;
+	private const int DrumSides = 40;
+
+	/// The pad's middle from the ribbon, west (m). The kit is 15 m in radius and the drum's top a ring only 24 m wide
+	/// (from the foot of the roof's sloped step at 60 m to the rim at 84 m), so the pad stands across the rim: its inner
+	/// edge 5 m clear of the step, its middle (where the ship parks) over the drum, its outer side on an apron built out
+	/// from the drum at the same height
+	private const float PadOut = 80;
+
+	/// The apron: how far round the drum's rim it reaches either side of west (degrees; the pad's rim crosses the drum's
+	/// at about 10), its depth (the deck's rim reaches 0.5 m down into it), and how finely its outer edge is faceted
+	private const float ApronHalfAngle = 13.5f;
+	private const float ApronDepth = 1.2f;
+	private const int ApronSegments = 24;
+
+	/// Which of the kit's decks (they differ in greening and fading): the base is still looked after
+	private const int PadSeed = 0;
+
+	/// The landing pad on the base's west side: the kit's deck, its two boxes to park on and its real edge lights, on the
+	/// drum's top and an apron out from the drum's rim under its outer side, carried on three columns. From the deck
+	/// the astronaut walks across the drum's top and up the roof's sloped step to the lower station's west doorway
+	private void BuildPad(Vector3 up, Vector3 east, Vector3 north, Vector3 baseCentre)
+	{
+		HumbleAbode.LandingPadKit kit = HumbleAbode.LandingPadKit.Load();
+		if (!kit)
+		{
+			Debug.LogWarning("Space Elevator: no Landing Pad kit (Heliopause > Humble Abode > Bake landing pad), so no pad on the base");
+			return;
+		}
+
+		Transform group = new GameObject("Base") { layer = gameObject.layer }.transform;
+		group.SetParent(transform, false);
+		Vector3 deckLevel = baseCentre + up * DrumTop;
+		Vector3 west = Vector3.Cross(up, north);   // the drum's facets turn from north towards here (Kit.Frustum)
+		Vector3 centre = deckLevel + west * PadOut;
+
+		// The apron's inner edge runs along the drum's rim, facet by facet, so its top meets the drum's top edge to edge
+		// (an overlap would flicker); its outer edge is an arc round the pad's middle through the inner edge's ends
+		Vector3 Facet(float degrees) => (north * Mathf.Cos(degrees * Mathf.Deg2Rad) + west * Mathf.Sin(degrees * Mathf.Deg2Rad)) * DrumRadius;
+		Vector3 Rim(float degrees)
+		{
+			const float step = 360f / DrumSides;
+			float k = Mathf.Floor(degrees / step);
+			return Vector3.Lerp(Facet(k * step), Facet((k + 1) * step), degrees / step - k);
+		}
+
+		Vector3 end = Rim(90 - ApronHalfAngle) - west * PadOut;
+		float reach = end.magnitude;
+		float endAngle = Mathf.Atan2(Vector3.Dot(end, north), Vector3.Dot(end, west));
+		Vector3 Inner(int i) => deckLevel + Rim(90 - ApronHalfAngle + 2 * ApronHalfAngle * i / ApronSegments);
+		Vector3 Outer(int i)
+		{
+			float a = endAngle * (1 - 2f * i / ApronSegments);
+			return centre + (west * Mathf.Cos(a) + north * Mathf.Sin(a)) * reach;
+		}
+
+		Kit apron = new Kit();
+		Vector3 below = up * ApronDepth;
+		for (int i = 0; i < ApronSegments; i++)
+		{
+			apron.Quad(Inner(i), Outer(i), Outer(i + 1), Inner(i + 1), up);
+			apron.Quad(Inner(i) - below, Outer(i) - below, Outer(i + 1) - below, Inner(i + 1) - below, -up);
+			apron.Quad(Outer(i), Outer(i + 1), Outer(i + 1) - below, Outer(i) - below, (Outer(i) + Outer(i + 1)) / 2 - centre);
+		}
+
+		Part("Pad Apron", apron, _white, true, group);
+		// Its columns, under the outer edge and clear of the drum's foot, down into the ground
+		Kit columns = new Kit();
+		foreach (float degrees in new[] { -50f, 0f, 50f })
+		{
+			float a = degrees * Mathf.Deg2Rad;
+			Vector3 at = centre + (west * Mathf.Cos(a) + north * Mathf.Sin(a)) * (reach - 2.5f);
+			columns.Frustum(at - up * (DrumTop + 1), at - below, 0.75f, 0.55f, 12, north);
+		}
+
+		Part("Pad Apron Columns", columns, _white, true, group);
+
+		// The pad, facing the station (its +z), built as a settlement's pad is (Settlement.Pad)
+		Transform pad = new GameObject(PadName) { layer = gameObject.layer }.transform;
+		pad.SetParent(group, false);
+		pad.localPosition = centre;
+		pad.localRotation = Quaternion.LookRotation(-west, up);
+		_padStructure = new Material(Shader.Find("HumbleAbode/Structure")) { name = PadName + " Structure" };
+		GameObject deck = new GameObject("Deck") { layer = gameObject.layer };
+		deck.transform.SetParent(pad, false);
+		deck.AddComponent<MeshFilter>().sharedMesh = kit.Deck(PadSeed);
+		deck.AddComponent<MeshRenderer>().sharedMaterial = _padStructure;
+		for (int k = 0; k < kit.boxes.Count; k++)
+		{
+			HumbleAbode.LandingPadKit.Box b = kit.boxes[k];
+			GameObject box = new GameObject($"Deck Collider {k + 1}") { layer = gameObject.layer };
+			box.transform.SetParent(pad, false);
+			box.transform.localPosition = b.centre;
+			box.transform.localRotation = b.rotation;
+			box.AddComponent<BoxCollider>().size = b.size;
+		}
+
+		Transform lights = new GameObject("Pad Lights") { layer = gameObject.layer }.transform;
+		lights.SetParent(pad, false);
+		for (int k = 0; k < kit.lights.Count; k++)
+		{
+			GameObject go = new GameObject($"Pad Light {k + 1}") { layer = gameObject.layer };
+			go.transform.SetParent(lights, false);
+			go.transform.localPosition = kit.lights[k];
+			Light light = go.AddComponent<Light>();
+			light.type = LightType.Point;
+			light.color = kit.lightColour;
+			light.range = kit.lightRange;
+			light.intensity = kit.lightIntensity;
+			light.shadows = LightShadows.None;
+			light.enabled = false;
+			_padLights.Add(light);
+		}
+
+		foreach (CelestialBody body in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+		{
+			if (body.bodyType == CelestialBody.BodyType.Sun)
+			{
+				_sun = body.transform;
+			}
+		}
+
+		// Where it is for the navigation, the test site and the HUD: its top's middle, the way up there and its facing
+		Vector3 top = centre + up * HumbleAbode.LandingPads.Top;
+		Pad = new HumbleAbode.PadPlan
+		{
+			name = PadName,
+			site = HumbleAbode.LandingPads.SiteOf(SiteName),
+			level = top.magnitude,
+			up = top.normalized,
+			north = Vector3.ProjectOnPlane(-west, top.normalized).normalized,
+		};
+	}
+
+	/// The pad's lights come on at night, as the settlements' do, and the glass on its posts with them
+	private void LateUpdate()
+	{
+		if (!_padStructure || !_body || Pad == null)
+		{
+			return;
+		}
+		Vector3 centre = _body.transform.position;
+		Vector3 toSun = _sun ? (_sun.position - centre).normalized : Vector3.zero;
+		_padStructure.SetVector(PlanetCentreId, centre);
+		_padStructure.SetVector(ToSunId, toSun);
+		bool night = _sun && Vector3.Dot(_body.transform.TransformDirection(Pad.Up), toSun) < 0.05f;
+		foreach (Light lamp in _padLights)
+		{
+			lamp.enabled = night;
+		}
 	}
 
 	/// A station: a round glass house round the ribbon with doorways east and west (and north at the top, into the

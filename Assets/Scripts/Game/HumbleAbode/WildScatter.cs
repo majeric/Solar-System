@@ -259,12 +259,21 @@ namespace HumbleAbode
 		private Vector3 _elevatorRadial;
 		private float _elevatorCos;
 
-		/// The space elevator's base and its ramp stand in a clearing (the elevator is built a second after load, so its
+		/// The space elevator's base and its ramp stand in a clearing: its baked site's flat terrace (sized to the base
+		/// and its ramp), or without one, the base's measured reach (the elevator is built a second after load, so its
 		/// direction is looked up when first needed)
 		private bool ElevatorClearing(Vector3 point)
 		{
 			if (_elevatorRadial == Vector3.zero)
 			{
+				PlanetSites sites = _generator && _generator.body && _generator.body.shape ? _generator.body.shape.sites : null;
+				if (sites && sites.TryGet(SpaceElevator.SiteName, out PlanetSite site))
+				{
+					_elevatorRadial = site.direction.normalized;
+					_elevatorCos = Mathf.Cos(site.needs.radius / (site.height * sites.bodyRadius));
+					return Vector3.Dot(point.normalized, _elevatorRadial) > _elevatorCos;
+				}
+
 				SpaceElevator elevator = SpaceElevator.Instance;
 				if (!elevator || !elevator.Built || elevator.Body != _body)
 				{

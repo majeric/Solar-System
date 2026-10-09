@@ -46,12 +46,17 @@ namespace HumbleAbode
 		public MeshKit kit;
 		public readonly List<Vector3> lamps = new();   // local space, where each running lamp's light hangs
 
-		/// A landing pad's own mesh (drawn, but not a mesh collider: it stands on box colliders, flat and simple for
-		/// the ship to park on), its boxes (local centre, turn, size), its edge lights (local) and its level
-		public MeshKit padKit;
-		public readonly List<(Vector3 centre, Quaternion rotation, Vector3 size)> padBoxes = new();
-		public readonly List<Vector3> padLights = new();
+		/// The landing pad, if the patch has one (the baked Landing Pad graph, LandingPadKit): its frame in the local
+		/// space (origin on the graded ground at its centre, turned so +z faces the settlement) and its graded level
+		/// (radius, m), 0 if none
+		public Vector3 padOrigin;
+		public Quaternion padRotation;
 		public float padLevel;
+
+		/// The hero building on its own mesh (its name and normals), or null
+		public MeshKit heroKit;
+		public string heroName;
+		public Vector3[] heroNormals;
 		public readonly List<SettlementPlant> plants = new();
 		public int buildings;
 		public Vector3 origin;          // the patch's local origin in the planet's space
@@ -69,7 +74,7 @@ namespace HumbleAbode
 		public static float Handed;
 
 		public static SettlementPatchData Build(SettlementPatch p, SettlementCoarse coarse, LandUseMap map, HashSet<int> built,
-			float sea, ClimateBand band, int seed, Dictionary<string, SettlementProto> protos)
+			float sea, ClimateBand band, int seed, Dictionary<string, SettlementProto> protos, WildBand wild)
 		{
 			Random rng = new Random(seed);
 			SettlementPatchData data = new SettlementPatchData { patch = p };
@@ -83,10 +88,6 @@ namespace HumbleAbode
 
 			// Layout, then grading: the square, the ways, the plots
 			SettlementLayout.Lay(p, map, built, sea, band, rng);
-			if (p.kind == SettlementKind.Pad)
-			{
-				data.padLevel = g.Level(Vector2.zero, Vector2.up, Vector2.one * (LandingPads.Radius + 2), 10);
-			}
 			if (p.hasSquare)
 			{
 				g.Level(p.squareCentre, Vector2.up, p.squareHalf, 5);
@@ -98,6 +99,12 @@ namespace HumbleAbode
 			foreach (SettlementLot lot in p.lots)
 			{
 				lot.level = g.Level(lot.centre, lot.front, lot.half + Vector2.one * 1.5f, 6);
+			}
+
+			// The pad last, so it stays dead flat where the ways run up to it
+			if (p.hasPad)
+			{
+				data.padLevel = g.Level(p.padAt, p.padFacing, Vector2.one * (LandingPads.Radius + LandingPads.Apron), 10);
 			}
 
 			data.ground = g.RenderData();
@@ -122,11 +129,19 @@ namespace HumbleAbode
 				Buildings.Building b = lot.building;
 				b.s = b.a = b.yaw = b.ground = 0;
 				b.plinth = -0.8f;
-				int start = kit.Count;
-				TownGrammar grammar = new TownGrammar(kit);
+				// The hero on a mesh of its own, so it's named in the hierarchy
+				MeshKit into = kit;
+				if (lot.hero)
+				{
+					data.heroKit ??= new MeshKit();
+					data.heroName = lot.heroName;
+					into = data.heroKit;
+				}
+				int start = into.Count;
+				TownGrammar grammar = new TownGrammar(into);
 				Frame(p, data, lot.centre, lot.front, lot.level, out Vector3 o, out Vector3 x, out Vector3 y, out Vector3 z);
 				grammar.Build(b, o, x, y, z);
-				Dark(kit, start);
+				Dark(into, start);
 				data.buildings++;
 				Plants(data, grammar.FramedPlantings, band, rng, protos);
 				Garden(data, lot, band, rng, protos);
@@ -148,9 +163,11 @@ namespace HumbleAbode
 				}
 			}
 
-			if (p.kind == SettlementKind.Pad)
+			if (p.hasPad)
 			{
-				PadGeometry(data, rng);
+				Frame(p, data, p.padAt, p.padFacing, data.padLevel, out Vector3 o, out _, out Vector3 y, out Vector3 z);
+				data.padOrigin = o;
+				data.padRotation = Quaternion.LookRotation(y, z);
 			}
 			foreach (SettlementWay way in p.ways)
 			{
@@ -165,9 +182,14 @@ namespace HumbleAbode
 			{
 				Grove(data, band, rng, protos);
 			}
+			EdgeWoods(data, wild, rng, protos);
 			foreach (MeshKit piece in data.kits)
 			{
 				data.kitNormals.Add(Normals(piece));
+			}
+			if (data.heroKit != null)
+			{
+				data.heroNormals = Normals(data.heroKit);
 			}
 			return data;
 		}
@@ -390,7 +412,7 @@ namespace HumbleAbode
 				{
 					continue;
 				}
-				if (p.kind == SettlementKind.Pad && at.magnitude < LandingPads.Radius + 1.5f)
+				if (p.OnPad(at, 1.5f))
 				{
 					continue;
 				}
@@ -425,85 +447,149 @@ namespace HumbleAbode
 		}
 
 		// ------------------------------------------------------------------------------------------------------------
-		// A landing pad
+		// The wild taking the edges back
 
-		private static readonly Color PadWhite = new(0.93f, 0.92f, 0.88f);
-		private static readonly Color PadBlue = new(0.22f, 0.42f, 0.70f);
+		/// How far from the nearest building or way the wild is as thick as it gets (m): it thins in to there from
+		/// the open, the edge wobbling by a noise (Wobble m) so no straight line or rectangle shows
+		public const float Creep = 45, Wobble = 30;
 
-		/// A round pad on the levelled ground: a white deck in rings of slabs (some greening at the seams), blue
-		/// markings (a ring, a centre disc, four dashes pointing the way to the place), a rim down into the ground, eight
-		/// edge fittings with glass tops (four with real lights), and two turned boxes for its collider
-		private static void PadGeometry(SettlementPatchData data, Random rng)
+		/// The edge plants' grid (m) and the share of them that are trees (the rest thickets): a village's edge woods
+		/// came to 1,000 trees and 2.4M triangles at 6 m and two thirds trees (2026-10-08), over the 3M budget alone
+		public const float Spacing = 9, TreeShare = 0.45f;
+
+		/// The wild taking the settlement's edges back: young trees and thickets of the band's own wild plants (the
+		/// ones in the woods round it) on the patch's own ground wherever nothing is built, thickest far from the
+		/// buildings and ways (where they meet the wild outside the patch), thinning towards the houses; off the ways,
+		/// the plots and the pad
+		private static void EdgeWoods(SettlementPatchData data, WildBand wild, Random rng, Dictionary<string, SettlementProto> protos)
 		{
+			if (wild == null)
+			{
+				return;
+			}
 			SettlementPatch p = data.patch;
-			MeshKit kit = new MeshKit();
-			data.padKit = kit;
-			Frame(p, data, Vector2.zero, Vector2.up, data.padLevel, out Vector3 o, out Vector3 x, out Vector3 y, out Vector3 z);
-			float top = LandingPads.Top;
-			Vector3 P(float r, float a, float h) => o + (x * Mathf.Cos(a) + y * Mathf.Sin(a)) * r + z * h;
-			const int segments = 48;
-			float[] radii = new[] { 0f, 3f, 5.2f, 9.5f, 11f, 12f, LandingPads.Radius };
-			for (int s = 0; s < segments; s++)
+			List<WildPlant> trees = wild.plants.FindAll(x => x.kind == WildKind.Tree && !x.IsStandIn);
+			List<WildPlant> bushes = wild.plants.FindAll(x => x.kind == WildKind.Bush && !x.IsStandIn);
+			if (trees.Count == 0)
 			{
-				float a0 = s * 2 * Mathf.PI / segments, a1 = (s + 1) * 2 * Mathf.PI / segments;
-				for (int ring = 0; ring < radii.Length - 1; ring++)
-				{
-					float r0 = radii[ring], r1 = radii[ring + 1];
-					Color colour = ring == 0 || ring == 4 ? PadBlue : PadWhite;
-					// Four dashes pointing along the axes (+y: the way to the place)
-					if (ring == 2 && s % 12 == 0)
-					{
-						colour = PadBlue;
-					}
-					// Weathered: the odd slab greening at its seams, the markings faded
-					float n = Mathf.PerlinNoise(s * 0.37f + 11, ring * 1.3f + 5) * 0.7f + (float)rng.NextDouble() * 0.3f;
-					if (colour == PadWhite && n > 0.62f)
-					{
-						colour = Color.Lerp(PadWhite, new Color(0.62f, 0.68f, 0.50f), (n - 0.62f) * 2.2f);
-					}
-					if (colour == PadBlue)
-					{
-						colour = Color.Lerp(PadBlue, PadWhite, n * 0.25f);
-					}
-					if (r0 <= 0)
-					{
-						kit.Triangle(P(0, 0, top), P(r1, a0, top), P(r1, a1, top), z, colour);
-					}
-					else
-					{
-						kit.Quad(P(r0, a0, top), P(r1, a0, top), P(r1, a1, top), P(r0, a1, top), z, colour);
-					}
-				}
-
-				// The rim, down into the ground
-				Vector3 outward = x * Mathf.Cos((a0 + a1) / 2) + y * Mathf.Sin((a0 + a1) / 2);
-				kit.Quad(P(LandingPads.Radius, a0, top), P(LandingPads.Radius, a1, top), P(LandingPads.Radius, a1, -0.5f), P(LandingPads.Radius, a0, -0.5f), outward, PadWhite);
+				return;
 			}
-
-			// Edge fittings: a low white post with a glass top that lights at night (cool light, like transit's)
-			for (int k = 0; k < 8; k++)
+			Rect hole = p.hole;
+			// A plant every Spacing m or so where it's wildest, thinned towards the houses and in clumps by a noise
+			for (float x = hole.xMin + 3; x < hole.xMax - 3; x += Spacing)
 			{
-				float a = (k + 0.5f) * Mathf.PI / 4;
-				Vector3 at = P(LandingPads.Radius - 0.6f, a, top);
-				Vector3 radial = x * Mathf.Cos(a) + y * Mathf.Sin(a);
-				Vector3 side = Vector3.Cross(z, radial);
-				kit.Tint = 0;
-				kit.Box(at + z * 0.12f, radial * 0.18f, side * 0.18f, z * 0.12f, PadWhite, false);
-				kit.Tint = 0.9f;
-				kit.Box(at + z * 0.32f, radial * 0.14f, side * 0.14f, z * 0.08f, TownGrammar.Lantern, true, 0);
-				kit.Tint = 0;
-				if (k % 2 == 0)
+				for (float y = hole.yMin + 3; y < hole.yMax - 3; y += Spacing)
 				{
-					data.padLights.Add(at + z * 0.6f);
+					Vector2 at = new Vector2(x + SettlementLayout.Range(rng, -0.4f, 0.4f) * Spacing, y + SettlementLayout.Range(rng, -0.4f, 0.4f) * Spacing);
+					float fromBuilt = FromBuilt(p, at) + (Mathf.PerlinNoise(at.x * 0.02f + 13, at.y * 0.02f + 57) - 0.5f) * 2 * Wobble;
+					float wildness = Mathf.Clamp01((fromBuilt - 4) / Creep);
+					if (wildness <= 0)
+					{
+						continue;
+					}
+					float clump = Mathf.PerlinNoise(at.x * 0.035f + 71, at.y * 0.035f + 29);
+					float chance = wildness * wildness * (0.3f + 0.9f * clump);
+					if (rng.NextDouble() > chance)
+					{
+						continue;
+					}
+					if (Taken(p, at, 3) || p.ground.TrueHeight(at.x, at.y) < p.frame.Radius + 1.5f)
+					{
+						continue;
+					}
+					bool tree = rng.NextDouble() < TreeShare * (0.4f + 0.6f * wildness);
+					List<WildPlant> kinds = tree || bushes.Count == 0 ? trees : bushes;
+					WildPlant plant = Pick(kinds, rng);
+					string proto = plant.prototypes[rng.Next(plant.prototypes.Length)];
+					// Young: the nearer the houses, the younger
+					float grown = tree ? Mathf.Lerp(0.35f, 0.85f, wildness) : 1;
+					float height = SettlementLayout.Range(rng, plant.height.x, plant.height.y) * grown;
+					Add(data, proto, Local(p, data, at, p.ground.Height(at.x, at.y) - plant.sink), height, rng, protos, tree);
 				}
 			}
+		}
 
-			// The collider: two squares turned 45 degrees to each other, their tops at the deck (an octagon inside the disc)
-			float side2 = LandingPads.Radius * Mathf.Sqrt(2);
-			Vector3 centre = o + z * (top - 0.35f);
-			Quaternion turn = Quaternion.LookRotation(y, z);
-			data.padBoxes.Add((centre, turn, new Vector3(side2, 0.7f, side2)));
-			data.padBoxes.Add((centre, Quaternion.AngleAxis(45, z) * turn, new Vector3(side2, 0.7f, side2)));
+		private static WildPlant Pick(List<WildPlant> plants, Random rng)
+		{
+			float total = 0;
+			foreach (WildPlant plant in plants)
+			{
+				total += plant.weight;
+			}
+			float pick = (float)rng.NextDouble() * total;
+			foreach (WildPlant plant in plants)
+			{
+				if ((pick -= plant.weight) <= 0)
+				{
+					return plant;
+				}
+			}
+			return plants[plants.Count - 1];
+		}
+
+		/// How far a map point is from the nearest plot, way, square or pad (m)
+		private static float FromBuilt(SettlementPatch p, Vector2 at)
+		{
+			float nearest = float.MaxValue;
+			foreach (SettlementLot lot in p.lots)
+			{
+				lot.LotRect(out Vector2 c, out Vector2 h);
+				Vector2 d = at - c;
+				float dx = Mathf.Abs(Vector2.Dot(d, lot.Side)) - h.x, dy = Mathf.Abs(Vector2.Dot(d, lot.front)) - h.y;
+				nearest = Mathf.Min(nearest, new Vector2(Mathf.Max(dx, 0), Mathf.Max(dy, 0)).magnitude);
+			}
+			foreach (SettlementWay way in p.ways)
+			{
+				for (int k = 0; k < way.line.Count; k += 2)
+				{
+					nearest = Mathf.Min(nearest, (way.line[k] - at).magnitude - way.halfWidth);
+				}
+			}
+			if (p.hasSquare)
+			{
+				Vector2 d = at - p.squareCentre;
+				nearest = Mathf.Min(nearest, new Vector2(Mathf.Max(Mathf.Abs(d.x) - p.squareHalf.x, 0), Mathf.Max(Mathf.Abs(d.y) - p.squareHalf.y, 0)).magnitude);
+			}
+			if (p.hasPad)
+			{
+				nearest = Mathf.Min(nearest, (at - p.padAt).magnitude - LandingPads.Radius - LandingPads.Apron);
+			}
+
+			return nearest;
+		}
+
+		/// On a plot, a way, the square or the pad (with a margin)
+		private static bool Taken(SettlementPatch p, Vector2 at, float margin)
+		{
+			if (SettlementLayout.Blocked(p, at, margin))
+			{
+				return true;
+			}
+			if (p.hasSquare && Mathf.Abs(at.x - p.squareCentre.x) < p.squareHalf.x + margin && Mathf.Abs(at.y - p.squareCentre.y) < p.squareHalf.y + margin)
+			{
+				return true;
+			}
+			foreach (SettlementWay way in p.ways)
+			{
+				foreach (Vector3 b in way.bed)
+				{
+					if (((Vector2)b - at).sqrMagnitude < (way.halfWidth + margin) * (way.halfWidth + margin))
+					{
+						return true;
+					}
+				}
+			}
+			foreach (SettlementLot lot in p.lots)
+			{
+				lot.LotRect(out Vector2 c, out Vector2 h);
+				Vector2 d = at - c;
+				if (Mathf.Abs(Vector2.Dot(d, lot.Side)) < h.x + margin && Mathf.Abs(Vector2.Dot(d, lot.front)) < h.y + margin)
+				{
+					return true;
+				}
+			}
+
+			return false;
 		}
 
 		/// A park's grove: trees over the open ground, off the paths and the pavilions, in clumps

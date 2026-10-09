@@ -134,7 +134,7 @@ namespace HumbleAbode
 
 		/// Statics outlive play mode with domain reload off: read the map afresh (a new bake) each time
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-		private static void Forget()
+		public static void Forget()
 		{
 			_loaded = null;
 			_tried = false;

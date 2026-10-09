@@ -47,7 +47,10 @@ namespace HumbleAbode
 			};
 
 			Stopwatch watch = Stopwatch.StartNew();
-			Vector3 elevator = PlanetLandUse.ElevatorSite(Heights, sea);
+			// The elevator's region where the elevator stands: its baked site (its terrace), else the old search
+			Vector3 elevator = shape.sites && shape.sites.TryGet(SpaceElevator.SiteName, out PlanetSite site)
+				? site.direction.normalized
+				: PlanetLandUse.ElevatorSite(Heights, sea);
 			LandUseMap map = PlanetLandUse.Generate(settings, climate, sea, elevator, Heights, log);
 			log.AppendLine($"generated in {watch.ElapsedMilliseconds} ms; elevator site {elevator}");
 
@@ -57,6 +60,7 @@ namespace HumbleAbode
 			{
 				AssetDatabase.ImportAsset(Output);
 			}
+			LandUseMap.Forget();
 
 			if (!string.IsNullOrEmpty(imageFolder))
 			{

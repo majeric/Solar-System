@@ -41,6 +41,11 @@ namespace HumbleAbode
 		/// chances scale with the land's rocks over this
 		public const float RockReference = 10;
 
+		/// The settlements' footprints (SettlementPlans): no wild inside a patch's hole and the 10 m round it (the
+		/// settlement grows its own plants there, and the game keeps the wild off it), and woods closing in round it, as
+		/// thick as this share of the cells out to ReclaimRing metres, thinning outwards to the land's own
+		public const float ReclaimWood = 0.85f, ReclaimRing = 60, FootprintMargin = 10;
+
 		[MenuItem("Heliopause/Humble Abode/Bake wild map")]
 		private static void BakeMenu()
 		{
@@ -60,10 +65,41 @@ namespace HumbleAbode
 			{
 				return "Wild map: no " + LandUseBaker.BodyName + " with a shape";
 			}
+			LandUseMap.Forget();
 			LandUseMap landUse = LandUseMap.Load();
 			if (landUse == null)
 			{
 				return "Wild map: bake the land use first";
+			}
+			SettlementPlans.Reload();
+			SettlementPlans plans = SettlementPlans.Load();
+			if (plans == null || !plans.Matches(landUse))
+			{
+				return "Wild map: plan the settlements first (Heliopause > Humble Abode > Plan settlements)";
+			}
+			List<(PatchFrame frame, Rect rect)> footprints = new List<(PatchFrame frame, Rect rect)>();
+			foreach ((PatchFrame frame, Rect hole) in plans.Footprints())
+			{
+				footprints.Add((frame, new Rect(hole.xMin - FootprintMargin, hole.yMin - FootprintMargin, hole.width + 2 * FootprintMargin, hole.height + 2 * FootprintMargin)));
+			}
+
+			// How far a direction is outside the nearest footprint (m; 0 or less inside, MaxValue far from all)
+			float OutsideTowns(Vector3 direction)
+			{
+				float nearest = float.MaxValue;
+				foreach ((PatchFrame frame, Rect rect) in footprints)
+				{
+					if (Vector3.Dot(direction, frame.Centre) < 0.995f)
+					{
+						continue;
+					}
+					Vector2 m = frame.ToMap(direction);
+					float dx = Mathf.Max(rect.xMin - m.x, m.x - rect.xMax);
+					float dy = Mathf.Max(rect.yMin - m.y, m.y - rect.yMax);
+					float d = dx <= 0 && dy <= 0 ? Mathf.Max(dx, dy) : new Vector2(Mathf.Max(dx, 0), Mathf.Max(dy, 0)).magnitude;
+					nearest = Mathf.Min(nearest, d);
+				}
+				return nearest;
 			}
 			// The climate as the wild feels it, the sea at the radius (the land-use baker's)
 			ClimateSettings climate = new ClimateSettings { planetRadius = radius, iceLatitude = shading && shading.polarIce ? shading.iceLatitude : 91 };
@@ -83,6 +119,17 @@ namespace HumbleAbode
 			bool[] fertile = new bool[cells.Length];
 			bool[] sea = new bool[cells.Length];
 			float[] bushShare = new float[cells.Length];
+			// Which regional look each cell's wood took (1 on, in the order of the bands' themes; 0 none), for the looks'
+			// picture (Majeric, 2026-10-08: "Draw those regions on the map. I want to see them")
+			byte[] themeOf = new byte[cells.Length];
+			List<WildTheme> allThemes = new List<WildTheme>();
+			foreach (WildBand b in bands)
+			{
+				if (b != null)
+				{
+					allThemes.AddRange(b.themes);
+				}
+			}
 			landUse.RegionAt(Vector3.up);
 			for (int f = 0; f < CubeSphereGrid.FaceCount; f++)
 			{
@@ -157,6 +204,7 @@ namespace HumbleAbode
 						// The band's tree that would stand here, if any suits, by their shares as the region's theme weights
 						// them (Majeric, 2026-10-07: regions you know again from the air)
 						WildTheme theme = wild?.ThemeFor(GeoRandom.Value(regionIndex, Seed, 20 + band));
+						themeOf[cell] = (byte)(allThemes.IndexOf(theme) + 1);
 						int tree = -1;
 						float total = 0;
 						List<WildPlant> trees = treesOf[band];
@@ -178,7 +226,22 @@ namespace HumbleAbode
 								}
 							}
 						}
-						fertile[cell] = tree >= 0 && slope < SteepestSlope && GeoRandom.Value(cell, Seed, 7) < WildScatter.WoodOf(region.Use);
+						// The settlements keep their ground; the woods close in round them, taking their edges back
+						float wood = WildScatter.WoodOf(region.Use);
+						float town = OutsideTowns(directions[k]);
+						if (town <= 0)
+						{
+							bushShare[cell] = 0;
+							wood = 0;
+						}
+						else if (town < 2 * ReclaimRing)
+						{
+							// The ring's reach wobbles (no rectangle round the town): from a fifth to twice ReclaimRing
+							float wobble = Mathf.Clamp01(0.5f + 1.5f * ClimateNoise.Fbm(directions[k] * (radius / 60), Seed + 71, 2));
+							float reach = ReclaimRing * Mathf.Lerp(0.2f, 2f, wobble);
+							wood = Mathf.Max(wood, ReclaimWood * Mathf.Clamp01(1 - town / reach));
+						}
+						fertile[cell] = tree >= 0 && slope < SteepestSlope && GeoRandom.Value(cell, Seed, 7) < wood;
 						cells[cell] = WildMap.Pack(0, Mathf.Max(0, tree), groundShare, false, 0, band);
 					}
 				});
@@ -272,6 +335,14 @@ namespace HumbleAbode
 			{
 				File.WriteAllBytes(picture, Picture(n, cells, sea));
 				log.AppendLine($"picture {picture}");
+				string looks = Path.Combine(Path.GetDirectoryName(picture) ?? "", Path.GetFileNameWithoutExtension(picture) + " Looks.png");
+				File.WriteAllBytes(looks, LooksPicture(n, cells, sea, themeOf, allThemes));
+				log.AppendLine($"looks picture {looks}");
+				foreach (WildTheme t in allThemes)
+				{
+					Color c = LookColour(t.name);
+					log.AppendLine($"look {t.name}: {ColorUtility.ToHtmlStringRGB(c)}");
+				}
 			}
 			return log.ToString();
 		}
@@ -284,6 +355,71 @@ namespace HumbleAbode
 		{
 			new(0.62f, 0.78f, 0.36f), new(0.82f, 0.74f, 0.46f), new(0.56f, 0.72f, 0.42f), new(0.5f, 0.6f, 0.5f), new(0.86f, 0.88f, 0.9f),
 		};
+
+		/// Each regional look's colour on the looks picture, chosen to say what it looks like from the air
+		private static Color LookColour(string look) => look switch
+		{
+			"Rainforest" => new Color(0.05f, 0.42f, 0.16f),
+			"Palm groves" => new Color(0.18f, 0.78f, 0.72f),
+			"Savanna woods" => new Color(0.86f, 0.72f, 0.32f),
+			"Baobab grove" => new Color(0.62f, 0.3f, 0.16f),
+			"Olive groves" => new Color(0.66f, 0.74f, 0.6f),
+			"Cypress and olive" => new Color(0.16f, 0.3f, 0.2f),
+			"Stone pine woods" => new Color(0.38f, 0.56f, 0.3f),
+			"Autumn oaks" => new Color(0.86f, 0.5f, 0.16f),
+			"Oakwood" => new Color(0.22f, 0.55f, 0.2f),
+			"Birchwood" => new Color(0.7f, 0.86f, 0.4f),
+			"Autumn wood" => new Color(0.92f, 0.26f, 0.1f),
+			"Maple wood" => new Color(0.42f, 0.76f, 0.2f),
+			"Copper beech wood" => new Color(0.48f, 0.12f, 0.22f),
+			"Pinewood" => new Color(0.12f, 0.36f, 0.36f),
+			"Blossom wood" => new Color(0.96f, 0.56f, 0.76f),
+			"Willow carr" => new Color(0.56f, 0.8f, 0.62f),
+			"Spruce forest" => new Color(0.08f, 0.24f, 0.18f),
+			"Birch forest" => new Color(0.82f, 0.88f, 0.62f),
+			"Golden birch forest" => new Color(0.96f, 0.8f, 0.2f),
+			"Golden larch" => new Color(0.84f, 0.62f, 0.1f),
+			"Blue spruce" => new Color(0.36f, 0.52f, 0.72f),
+			_ => new Color(0.5f, 0.5f, 0.5f),
+		};
+
+		/// The six faces as Picture draws them, the land coloured by the regional look its woods took (polar land, with
+		/// no looks, white; land where no wood grows paler); the sea blue
+		private static byte[] LooksPicture(int n, ushort[] cells, bool[] sea, byte[] themeOf, List<WildTheme> themes)
+		{
+			const int Block = 4;
+			int side = n / Block;
+			(int column, int row)[] places = { (2, 1), (0, 1), (1, 0), (1, 2), (1, 1), (3, 1) };
+			Texture2D texture = new Texture2D(side * 4, side * 3, TextureFormat.RGB24, false);
+			Color32[] pixels = new Color32[texture.width * texture.height];
+			for (int f = 0; f < CubeSphereGrid.FaceCount; f++)
+			{
+				for (int by = 0; by < side; by++)
+				{
+					for (int bx = 0; bx < side; bx++)
+					{
+						int seaIn = 0;
+						for (int dy = 0; dy < Block; dy++)
+						{
+							for (int dx = 0; dx < Block; dx++)
+							{
+								seaIn += sea[f * n * n + (by * Block + dy) * n + bx * Block + dx] ? 1 : 0;
+							}
+						}
+						int middle = f * n * n + (by * Block + Block / 2) * n + bx * Block + Block / 2;
+						int look = themeOf[middle];
+						Color colour = seaIn * 2 > Block * Block ? new Color(0.15f, 0.3f, 0.52f) : look > 0 ? LookColour(themes[look - 1].name) : new Color(0.88f, 0.9f, 0.92f);
+						int x = places[f].column * side + bx, y = (2 - places[f].row) * side + by;
+						pixels[y * texture.width + x] = colour;
+					}
+				}
+			}
+			texture.SetPixels32(pixels);
+			texture.Apply();
+			byte[] png = texture.EncodeToPNG();
+			Object.DestroyImmediate(texture);
+			return png;
+		}
 
 		/// The six faces unfolded as a cross (the top above, the bottom below, the four sides in a row), a pixel to each
 		/// block of cells: the sea blue, the land in its band's colour, darkened by the share of the block with trees

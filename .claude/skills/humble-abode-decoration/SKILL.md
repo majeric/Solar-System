@@ -1,6 +1,6 @@
 ---
 name: humble-abode-decoration
-description: Work on decorating the planet Humble Abode - the setting (a rewilded world the solarpunk civilisation just left), the Voronoi-regions plan, the pilot town, terrain holes, patch frames, climate bands and the runtime wild scatter. Use for anything under Assets/Scripts/Game/HumbleAbode/, Celestial/TerrainHoles.cs, or the planet's surface detail.
+description: Work on decorating the planet Humble Abode - the setting (a rewilded world the solarpunk civilisation just left), the Voronoi-regions plan, the pilot town, terrain holes, sites (flat terraces for big things like the elevator), patch frames, climate bands and the runtime wild scatter. Use for anything under Assets/Scripts/Game/HumbleAbode/, Celestial/TerrainHoles.cs, or the planet's surface detail.
 ---
 
 # Decorating Humble Abode
@@ -43,8 +43,9 @@ rewilding; a few working stewardship posts; the space elevator still runs. Decor
 - **Villages and towns:** `SettlementStreamer` / `Settlement` / `SettlementLayout` / `SettlementBuild`: a patch per
   built region (heights read back, graded, holes cut, built on a worker thread), streamed by distance, excluded from
   the wild. `TownGrammar.Build(building, origin, x, y, z)` builds in any frame.
-- **Going there:** `TestSites.Place("village-ploverley")`, `"city-ambersound"`, `"settlement-<Name>"`, or
-  `python tools/unity.py site ...`. Asked for, a place builds whatever the camera's distance: call again until true.
+- **Going there:** `TestSites.Place("village-ploverley")`, `"city-ambersound"`, `"settlement-<Name>"`,
+  `"pad-<name>"` (the ship on "<Name> Pad"), or `python tools/unity.py site ...`. Asked for, a place builds whatever
+  the camera's distance: call again until true.
 
 ## Settlements: villages, towns and cities
 
@@ -52,23 +53,39 @@ rewilding; a few working stewardship posts; the space elevator still runs. Decor
   one city patch: planning, height read-back, meshes, colliders, holes, the wild's exclusion), `SettlementLayout`
   (what goes where, per kind: pure C#), `SettlementBuild` (the worker thread: coarse surfaces, layout, grading, ground
   arrays, buildings from `TownGrammar` in the patch's frame, paving, plants).
-- **A patch per built region** (`Settlement.PlanPatches`, worker thread, coarse mesh only): turned to the contour
+- **Planned in the editor** (2026-10-08): Heliopause > Humble Abode > Plan settlements (`SettlementPlanBaker`,
+  `SettlementPlans.Plan`) plans every place from the GPU heights into `Resources/HumbleAbode/Settlements.json`; the
+  game builds only what's planned there (no planning in play; plans made on another land-use map are refused).
+  **Bake order** (each reads the one before): sites, land use, settlements, landing pad, wild map. Heliopause >
+  Humble Abode > Bake surface runs all five in that order; after changing any one, bake the ones after it.
+- **A patch per built region** (`Settlement.PlanPatches`, over a height reader): turned to the contour
   (a city's patches all take the core's axes), centred on its gentle dry ground, as big as its kind wants but no
-  more than half way to the next built region, cut back (one side at a time) where it would meet a hole already
-  there. Its seed comes from the place's name and its order, so it's the same every visit.
+  more than half way to the next built region, cut back (one side at a time) where it would meet room already taken
+  (the elevator's terrace and shoulder, the places planned before). Its seed comes from the place's name and its
+  order, so it's the same every visit.
+- **Pads built in** (`LandingPads.Plan`): one per place, "<Name> Pad", on gentle dry ground near the edge of the
+  centre's (or core's) patch, at the end of the main way where it can, facing the middle; the layout keeps plots,
+  ways and plants off it (`SettlementPatch.OnPad`) and joins it with a path (`SettlementLayout.PadPath`); graded flat
+  last. Its deck is the Geometry Nodes Landing Pad graph baked into `LandingPadKit` (Bake landing pad). Every pad is
+  a nav target from the start (`PadTarget`).
+- **Heroes** (`SettlementLayout.HeroLot`, built on their own mesh under Hero): a village's Glasshouse Dome, a town's
+  Spire (a 40-50 m needle over the square's uphill corner), a city's Needle Tower.
+- **The wild takes the edges back:** `SettlementBuild.EdgeWoods` grows the band's own wild trees and thickets on the
+  patch's ground away from the buildings and ways (`Creep`, `Wobble`, `Spacing`, `TreeShare`); the wild map keeps
+  each footprint clear and grows woods round it (`WildMapBaker.ReclaimWood`, `ReclaimRing`).
 - **Kinds** (`SettlementKind`, from the region's label via `Settlement.KindOf`): Village, TownCentre, Suburb,
   CityCore, CityDistrict, CityPark. Meadow and Orchard regions are the wild's. Each kind's layout is one function in
   `SettlementLayout`; its building mix is a picker there (`VillageHouse`, `TownBuilding`, `CoreTower`,
   `DistrictBlock`...). Plots keep off ground rising over `MaxRise` and within `AboveSea` of the sea.
-- **Streaming:** villages and towns whole within 3 km (dropped at 3.6 km). Cities patch by patch: planned whole
-  within 4.5 km (`CityPlans`), the core built within 2.6 km (for the skyline), the rest within 1.8 km, each dropped
+- **Streaming:** villages and towns whole within 3 km (dropped at 3.6 km). Cities patch by patch (the pad's patch
+  first when asked for), the core built within 2.6 km (for the skyline), the rest within 1.8 km, each dropped
   600 m past its reach. One build at a time; every main-thread step stays under about 10 ms (height read-back split
   over three frames, meshes in pieces of `KitVertices`, colliders baked on jobs, the planet's hole cut on a worker).
   Each settlement's `Report` gives buildings, plants, triangles, worker ms and its worst step.
 - **Abandoned:** windows dark (uv.x set to 1), 0-2 lamps still running with real lights, paving in slabs some mossy
   or missing, every grammar planting spot planted, wild gardens, meadow grass; parks get a grove.
-- **Budgets:** a village ~0.1M triangles (mostly the 2 m ground), a town 0.2-0.3M, a city 0.6-1.3M in all
-  (core ~0.2M).
+- **Budgets:** a village ~0.1M triangles of meshes (mostly the 2 m ground), a town 0.2-0.3M, a city 0.6-1.3M in all
+  (core ~0.2M); the plants on top (a village's 1,500 about 2.6M drawn with shadows, 2026-10-08: over budget, to-do).
 
 ### Adding or tuning a city
 
@@ -80,8 +97,47 @@ rewilding; a few working stewardship posts; the space elevator still runs. Decor
    specially.
 2. Look: `SettlementLayout.CityCore/CityDistrict/CityPark` (grid spacing, square size, building targets) and the
    pickers `CoreTower` / `DistrictBlock` (forms, floors). Patch sizes: `Settlement.Plan`'s `wanted`.
-3. Streaming: `SettlementStreamer` constants (`CityPlanReach`, `CoreReach`, `PatchReach`, `PatchDrop`).
+3. Streaming: `SettlementStreamer` constants (`CoreReach`, `PatchReach`, `PatchDrop`). Then Plan settlements and
+   Bake wild map (or Bake surface).
 4. Add a `city-<name>` site to `TestSites.Names` for tests and renders.
+
+## Sites: flat terraces for big things (2026-10-08)
+
+Big things (the space elevator; later spaceports, observatories) stand on **sites** built into the terrain itself, not
+in holes or on separate ground patches. Terrain holes stay for ground finer than the planet mesh (a town's paths).
+
+- **The asset:** `PlanetSites` (Create > Celestial Body > Planet Sites), on the shape's `sites` field
+  (Humble Abode: `Assets/Celestial Body/Solar System/Humble Abode/Sites.asset`). Each entry has a name, its needs
+  (`SiteNeeds`: latitude band, terrace radius, shoulder width, height above the sea, steepest raw lean over the
+  footprint, steepest shoulder, relief scale, distance from the coast and from other sites, candidate spacing) and
+  what the bake found (direction in the planet's frame, height as a multiple of the radius, and readable numbers).
+- **The search:** Heliopause > Sites > Bake sites, or `SiteBaker.BakeAll()` / `SiteBaker.Bake(shape, shading,
+  radius)` as an editor job (under a second). It scores candidates over the shape's **raw** heights
+  (`shape.CalculateRawHeights`): footprint mean for the terrace, a fitted plane for the lean, highest less lowest for
+  the relief, score = height above the sea / (1 + relief / relief scale); dry out to the coast distance; shoulder
+  steepness from the land at its outer edge. Deterministic from the shape's seed. The log names the site, its
+  numbers and how many candidates passed.
+- **The pad pass:** `CelestialBodyShape.CalculateHeights` runs `SitePads.compute` after the shape's own compute: each
+  site flat to its terrace, a smootherstep shoulder out to the land. So the mesh, the collider, the colouring and
+  every bake (land use, wild map, settlements, patches) see the same ground, for any shape (Earth, Tectonic).
+- **Reading a site:** `shape.sites.TryGet(name, out PlanetSite site)`: `site.direction` (planet frame),
+  `site.height * generator.BodyScale` for the ground radius, `site.needs.radius` for the flat part.
+- **Scene view:** each baked site draws its terrace (green; red when the shape's seed changed since the bake: bake
+  again), its shoulder (yellow) and a named mast. `showGizmos` on the asset turns it off.
+
+### Adding a site for a new big thing
+
+1. Measure its footprint from its own geometry (the elevator: drum 90 m, ramp foot about 112 m, so a 125 m terrace).
+2. Add an entry to the planet's Sites asset with those needs (or `CreateInstance` and `CreateAsset` for a new planet,
+   and set `shape.sites`). Order matters: earlier sites are placed first, later ones keep `fromOthers` away.
+3. Bake sites; read the log. Too few candidates passing: loosen the needs (a 15 degree shoulder found only far
+   lower ground on Humble Abode; 20 kept the elevator near its old spot).
+4. Read the site where the thing is built (`TryGet`), keep a fallback if there's none, and use the site's direction
+   for its clearing and test site too.
+5. Everything that read the old ground needs rebaking: the wild map (Bake wild map), and the land use if the site
+   moved (its elevator region is placed by its own search, `PlanetLandUse.ElevatorSite`).
+6. Check in play: raycasts against the terrain's collider across the terrace and the shoulder (flat to a few cm, the
+   shoulder under 20 degrees, no steps).
 
 ## Watch for
 

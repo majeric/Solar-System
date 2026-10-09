@@ -55,7 +55,7 @@ namespace HumbleAbode
 			_generator = generator;
 			Place = place;
 			_planned = planned;
-			name = "Settlement " + place.name + (unit != null ? " " + unit : "");
+			name = place.name + (unit != null ? " " + unit : "");
 			gameObject.layer = body.gameObject.layer;
 			transform.SetParent(body.transform, false);
 			StartCoroutine(Build());
@@ -81,39 +81,19 @@ namespace HumbleAbode
 
 			LandUseMap map = _streamer.Map;
 			float sea = _generator.GetOceanRadius();
-			float radius = _body.radius;
 			HashSet<int> built = BuiltRegions(map, Place);
 			List<string> skipped = new List<string>();
 
-			// The patches: planned already (a city's, one or a few at a time) or planned now on a worker thread from the
-			// planet's coarse mesh (no read-back needed for the lie of the land)
-			List<SettlementPatch> planned;
-			if (_planned != null)
+			// The patches as planned in the editor (SettlementPlans), laid out afresh
+			if (_planned == null || _planned.Count == 0)
 			{
-				planned = new List<SettlementPatch>();
-				foreach (SettlementPatch patch in _planned)
-				{
-					planned.Add(patch.Fresh());
-				}
+				Fail("nothing planned (Heliopause > Humble Abode > Plan settlements)");
+				yield break;
 			}
-			else
+			List<SettlementPatch> planned = new List<SettlementPatch>();
+			foreach (SettlementPatch patch in _planned)
 			{
-				List<(PatchFrame frame, Rect outer)> claims = Claims(_body);
-				SettlementCoarse coarseNow = _streamer.Coarse;
-				Task<List<SettlementPatch>> planning = Task.Run(() => PlanPatches(map, Place, coarseNow, sea, radius, claims, skipped));
-				Mark("plan");
-				while (!planning.IsCompleted)
-				{
-					yield return null;
-				}
-				step.Restart();
-				if (planning.IsFaulted)
-				{
-					Fail("planning failed: " + planning.Exception);
-					yield break;
-				}
-
-				planned = planning.Result;
+				planned.Add(patch.Fresh());
 			}
 
 			// The true heights from the GPU, a step a frame (each read-back stalls for a while)
@@ -141,13 +121,14 @@ namespace HumbleAbode
 			ClimateBand band = map.regions[Place.centre].Band;
 			SettlementCoarse coarse = _streamer.Coarse;
 			Dictionary<string, SettlementProto> protos = _streamer.Protos;
+			WildBand wild = WildCatalogue.Default()[band];
 			map.RegionAt(Vector3.up);   // its lookup grid made here, not raced for on the worker
 			Task<List<SettlementPatchData>> work = Task.Run(() =>
 			{
 				List<SettlementPatchData> results = new List<SettlementPatchData>();
 				foreach (SettlementPatch patch in patches)
 				{
-					results.Add(SettlementBuild.Build(patch, coarse, map, built, sea, band, patch.seed, protos));
+					results.Add(SettlementBuild.Build(patch, coarse, map, built, sea, band, patch.seed, protos, wild));
 				}
 				return results;
 			});
@@ -171,10 +152,13 @@ namespace HumbleAbode
 			List<(Mesh mesh, MeshCollider collider, JobHandle job)> bakes = new List<(Mesh mesh, MeshCollider collider, JobHandle job)>();
 			long triangles = 0;
 			int buildings = 0;
+			int patchNumber = 0;
 			foreach (SettlementPatchData data in work.Result)
 			{
 				Patches.Add(data);
-				Mesh groundMesh = new Mesh { name = name + " Ground", hideFlags = HideFlags.DontSave, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+				string part = PartName(data.patch.kind, patchNumber++, _planned.Count > 1);
+				string label = name + " " + part;
+				Mesh groundMesh = new Mesh { name = label + " Ground", hideFlags = HideFlags.DontSave, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
 				groundMesh.vertices = data.ground.vertices;
 				groundMesh.normals = data.ground.normals;
 				groundMesh.tangents = data.ground.tangents;
@@ -185,20 +169,20 @@ namespace HumbleAbode
 				Mark("ground mesh");
 				yield return null;
 				step.Restart();
-				Mesh colliderMesh = new Mesh { name = name + " Ground Collider", hideFlags = HideFlags.DontSave, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+				Mesh colliderMesh = new Mesh { name = label + " Ground Collider", hideFlags = HideFlags.DontSave, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
 				colliderMesh.vertices = data.collider.vertices;
 				colliderMesh.SetTriangles(data.collider.triangles, 0);
 				colliderMesh.RecalculateBounds();
 				_owned.Add(colliderMesh);
 
-				GameObject ground = new GameObject(name + " Ground") { layer = _generator.gameObject.layer };
+				GameObject ground = new GameObject(label + " Ground") { layer = _generator.gameObject.layer };
 				ground.transform.SetParent(_generator.transform, false);
 				ground.AddComponent<MeshFilter>().sharedMesh = groundMesh;
 				MeshRenderer groundRenderer = ground.AddComponent<MeshRenderer>();
 				groundRenderer.sharedMaterial = _generator.TerrainMaterial;
 				// It cast its shadow onto itself (the whole patch drew dark by day); gentle ground casts nothing worth it
 				groundRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-				GameObject groundCollider = new GameObject(name + " Ground Collider") { layer = _generator.gameObject.layer };
+				GameObject groundCollider = new GameObject(label + " Ground Collider") { layer = _generator.gameObject.layer };
 				groundCollider.transform.SetParent(_generator.transform, false);
 				MeshCollider gc = groundCollider.AddComponent<MeshCollider>();
 				gc.enabled = false;
@@ -210,12 +194,14 @@ namespace HumbleAbode
 				yield return null;
 				step.Restart();
 
-				Transform town = new GameObject(name + " Buildings") { layer = _body.gameObject.layer }.transform;
-				town.SetParent(_body.transform, false);
+				// The patch's own object (the settlement > Centre > Buildings, Hero, Pad, Lamps), in its local space
+				Transform town = new GameObject(part) { layer = _body.gameObject.layer }.transform;
+				town.SetParent(transform, false);
 				town.localPosition = data.origin;
 				town.localRotation = data.rotation;
 				_owned.Add(town.gameObject);
 				_towns.Add(town);
+				Transform buildingsGroup = Group(town, "Buildings");
 				for (int piece = 0; piece < data.kits.Count; piece++)
 				{
 					// One piece a frame
@@ -227,7 +213,7 @@ namespace HumbleAbode
 					}
 
 					MeshKit kit = data.kits[piece];
-					Mesh townMesh = new Mesh { name = name + " Buildings", hideFlags = HideFlags.DontSave };
+					Mesh townMesh = new Mesh { name = $"{label} Buildings {piece + 1}", hideFlags = HideFlags.DontSave };
 					townMesh.indexFormat = kit.Vertices.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
 					townMesh.SetVertices(kit.Vertices);
 					townMesh.SetColors(kit.Colours);
@@ -236,20 +222,26 @@ namespace HumbleAbode
 					townMesh.SetTriangles(kit.Triangles, 0);
 					townMesh.RecalculateBounds();
 					_owned.Add(townMesh);
-					GameObject holder = piece == 0 ? town.gameObject : new GameObject(name + " Buildings " + piece) { layer = _body.gameObject.layer };
-					if (piece > 0)
-					{
-						holder.transform.SetParent(town, false);
-					}
-					holder.AddComponent<MeshFilter>().sharedMesh = townMesh;
-					holder.AddComponent<MeshRenderer>().sharedMaterial = _structure;
-					// The collider on a child of its own: added beside the MeshFilter it would take the mesh and cook it at once
-					GameObject townCollider = new GameObject(name + " Buildings Collider") { layer = _body.gameObject.layer };
-					townCollider.transform.SetParent(town, false);
-					MeshCollider tc = townCollider.AddComponent<MeshCollider>();
-					tc.enabled = false;
-					bakes.Add((townMesh, tc, new BakeJob(townMesh.GetInstanceID()).Schedule()));
-					triangles += kit.Triangles.Count / 3;
+					triangles += MeshPiece(buildingsGroup, $"Buildings {piece + 1}", townMesh, bakes);
+				}
+
+				if (data.heroKit != null)
+				{
+					Mark("buildings mesh");
+					yield return null;
+					step.Restart();
+					MeshKit hero = data.heroKit;
+					Mesh heroMesh = new Mesh { name = $"{label} {data.heroName}", hideFlags = HideFlags.DontSave };
+					heroMesh.indexFormat = hero.Vertices.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
+					heroMesh.SetVertices(hero.Vertices);
+					heroMesh.SetColors(hero.Colours);
+					heroMesh.SetUVs(0, hero.Uvs);
+					heroMesh.SetNormals(data.heroNormals);
+					heroMesh.SetTriangles(hero.Triangles, 0);
+					heroMesh.RecalculateBounds();
+					_owned.Add(heroMesh);
+					triangles += MeshPiece(Group(town, "Hero"), data.heroName, heroMesh, bakes);
+					HeroName = data.heroName;
 				}
 
 				buildings += data.buildings;
@@ -257,15 +249,12 @@ namespace HumbleAbode
 				Mark("buildings mesh");
 				yield return null;
 				step.Restart();
-				foreach (Vector3 at in data.lamps)
+				Transform lamps = data.lamps.Count > 0 ? Group(town, "Lamps") : null;
+				for (int k = 0; k < data.lamps.Count; k++)
 				{
-					Lamp(town, at);
+					Lamp(lamps, data.lamps[k], $"Lamp {k + 1}");
 				}
-				foreach (Vector3 at in data.padLights)
-				{
-					Lamp(town, at, 10, 2.6f, new Color(0.72f, 0.9f, 1f));
-				}
-				if (data.padKit != null)
+				if (data.patch.hasPad)
 				{
 					Pad(town, data);
 				}
@@ -325,8 +314,9 @@ namespace HumbleAbode
 			{
 				plants += data.plants.Count;
 			}
-			Report = $"{name.Substring(11)} ({Place.kind}, {map.regions[Place.centre].Band}): {Patches.Count} patches, {buildings} buildings, " +
-			         $"{plants} plants, {_lamps.Count} lamps running, {triangles / 1000}k triangles; worker {workMs} ms, " +
+			Report = $"{name} ({Place.kind}, {map.regions[Place.centre].Band}): {Patches.Count} patches, {buildings} buildings, " +
+			         $"{plants} plants, {_lamps.Count} lamps running, {triangles / 1000}k triangles" +
+			         (HeroName != null ? $", hero {HeroName}" : "") + (PadLevel > 0 ? $", {PadName}" : "") + $"; worker {workMs} ms, " +
 			         $"all {total.ElapsedMilliseconds} ms over frames, worst main-thread step {WorstStepMs:F1} ms ({_worstStep})" +
 			         (skipped.Count > 0 ? "; skipped " + string.Join("; ", skipped) : "");
 			Debug.Log("Settlement: " + Report);
@@ -362,37 +352,11 @@ namespace HumbleAbode
 			_ => null,
 		};
 
-		/// Room already taken: the planet's holes (the pilot town, other settlements, landmarks), each with its
-		/// ground's edge band round it
-		public static List<(PatchFrame frame, Rect outer)> Claims(CelestialBody body)
-		{
-			float radius = body.radius;
-			List<(PatchFrame frame, Rect outer)> claims = new List<(PatchFrame frame, Rect outer)>();
-			foreach (TerrainHoles.Hole hole in TerrainHoles.For(body))
-			{
-				PatchFrame f = new PatchFrame(hole.centre, hole.east, radius);
-				claims.Add((f, Rect.MinMaxRect(hole.x.x * radius - SettlementPatch.Edge, hole.y.x * radius - SettlementPatch.Edge,
-					hole.x.y * radius + SettlementPatch.Edge, hole.y.y * radius + SettlementPatch.Edge)));
-			}
-
-			// The landing pads, built or not: planned first, the places make room round them
-			SettlementStreamer streamer = SettlementStreamer.Instance;
-			if (streamer && streamer.Pads != null)
-			{
-				foreach (PadPlan pad in streamer.Pads)
-				{
-					claims.Add((pad.patch.frame, pad.patch.ground.Outer));
-				}
-			}
-
-			return claims;
-		}
-
 		/// Every patch of a place, planned in a fixed order (the centre first, it gets the room it wants, then the rest
 		/// nearest it first), each kept to its half of the way to the next built region and clear of the room already
 		/// taken. Only the coarse mesh is read, so it runs on a worker thread; each patch gets its own seed from the
 		/// place's name and its order, so a patch built alone (a city's) is the same as when built with the rest
-		public static List<SettlementPatch> PlanPatches(LandUseMap map, LandUsePlace place, SettlementCoarse coarse, float sea,
+		public static List<SettlementPatch> PlanPatches(LandUseMap map, LandUsePlace place, PlanetLandUse.HeightReader heights, float sea,
 			float radius, List<(PatchFrame frame, Rect outer)> claims, List<string> skipped)
 		{
 			HashSet<int> built = BuiltRegions(map, place);
@@ -420,7 +384,7 @@ namespace HumbleAbode
 				// A city's patches all take the core's axes, so their squares sit side by side like blocks, not turned
 				// against each other (turned, half of them found no room)
 				Vector3? axis = place.kind == "city" && patches.Count > 0 ? patches[0].frame.East : null;
-				SettlementPatch patch = Plan(map, region, kind, sea, radius, claims, nearest / 2 - SettlementPatch.Edge - 5, coarse, out string why, axis);
+				SettlementPatch patch = Plan(map, region, kind, sea, radius, claims, nearest / 2 - SettlementPatch.Edge - 5, heights, out string why, axis);
 				if (patch == null)
 				{
 					lock (skipped)
@@ -468,7 +432,7 @@ namespace HumbleAbode
 		/// along the contour, y uphill) and moves its centre onto the gentle, dry ground near the site; the hole is as
 		/// big as the kind wants, cut back where it would meet room already taken
 		private static SettlementPatch Plan(LandUseMap map, int region, SettlementKind kind, float sea, float radius,
-			List<(PatchFrame frame, Rect outer)> claims, float maxHalf, SettlementCoarse coarse, out string why, Vector3? axis = null)
+			List<(PatchFrame frame, Rect outer)> claims, float maxHalf, PlanetLandUse.HeightReader heights, out string why, Vector3? axis = null)
 		{
 			why = "";
 			Vector3 site = map.regions[region].site.normalized;
@@ -479,15 +443,15 @@ namespace HumbleAbode
 			}
 			PatchFrame probeFrame = new PatchFrame(site, east, radius);
 			PatchGround probe = new PatchGround(probeFrame, new Rect(-200, -200, 400, 400), 0, 1, 10);
-			CoarseSurface surface = new CoarseSurface(coarse.nearVertices, coarse.nearNormals, coarse.nearUvs, coarse.nearTriangles, probeFrame, probe.CoarseArea);
-			probe.True = new float[probe.Nx * probe.Ny];
+			Vector3[] probeDirections = new Vector3[probe.Nx * probe.Ny];
 			for (int j = 0; j < probe.Ny; j++)
 			{
 				for (int i = 0; i < probe.Nx; i++)
 				{
-					probe.True[probe.Index(i, j)] = surface.Sample(probeFrame.Direction(probe.X(i), probe.Y(j)), out float t, out _, out _) ? t * coarse.scale : sea;
+					probeDirections[probe.Index(i, j)] = probeFrame.Direction(probe.X(i), probe.Y(j));
 				}
 			}
+			probe.True = heights(probeDirections);
 
 			// The lie of the land: a plane fitted to the heights within 150 m
 			double sx = 0, sy = 0, sh = 0, sxx = 0, syy = 0, sxy = 0, sxh = 0, syh = 0;
@@ -726,34 +690,84 @@ namespace HumbleAbode
 		// ------------------------------------------------------------------------------------------------------------
 		// Running
 
-		/// A real light under one of the few lamps still running, on at night
-		/// A landing pad's deck (drawn, not a mesh collider) and its two boxes
+		/// What a patch is called in the hierarchy: its kind, numbered where a place has several
+		private static string PartName(SettlementKind kind, int number, bool numbered) => kind switch
+		{
+			SettlementKind.Village => "Village",
+			SettlementKind.TownCentre => "Centre",
+			SettlementKind.CityCore => "Core",
+			SettlementKind.CityDistrict => numbered ? $"District {number}" : "District",
+			SettlementKind.CityPark => numbered ? $"Park {number}" : "Park",
+			_ => numbered ? $"Suburb {number}" : "Suburb",
+		};
+
+		/// An empty object grouping what's under it, in its parent's space
+		private Transform Group(Transform parent, string groupName)
+		{
+			Transform group = new GameObject(groupName) { layer = _body.gameObject.layer }.transform;
+			group.SetParent(parent, false);
+			return group;
+		}
+
+		/// A drawn mesh with its collider (on a child of its own: added beside the MeshFilter it would take the mesh and
+		/// cook it at once), baked on a job; returns its triangles
+		private int MeshPiece(Transform parent, string pieceName, Mesh mesh, List<(Mesh mesh, MeshCollider collider, JobHandle job)> bakes)
+		{
+			GameObject holder = new GameObject(pieceName) { layer = _body.gameObject.layer };
+			holder.transform.SetParent(parent, false);
+			holder.AddComponent<MeshFilter>().sharedMesh = mesh;
+			holder.AddComponent<MeshRenderer>().sharedMaterial = _structure;
+			GameObject collider = new GameObject(pieceName + " Collider") { layer = _body.gameObject.layer };
+			collider.transform.SetParent(holder.transform, false);
+			MeshCollider mc = collider.AddComponent<MeshCollider>();
+			mc.enabled = false;
+			bakes.Add((mesh, mc, new BakeJob(mesh.GetInstanceID()).Schedule()));
+			return mesh.triangles.Length / 3;
+		}
+
+		/// The landing pad built into the patch: the baked Landing Pad graph (LandingPadKit) on its graded ground, its
+		/// deck drawn, two turned boxes to park on (flat and simple for the ship), and its edge lights, named after the
+		/// settlement
 		private void Pad(Transform town, SettlementPatchData data)
 		{
-			MeshKit kit = data.padKit;
-			Mesh mesh = new Mesh { name = name + " Pad", hideFlags = HideFlags.DontSave };
-			mesh.SetVertices(kit.Vertices);
-			mesh.SetColors(kit.Colours);
-			mesh.SetUVs(0, kit.Uvs);
-			mesh.SetTriangles(kit.Triangles, 0);
-			mesh.RecalculateNormals();
-			mesh.RecalculateBounds();
-			_owned.Add(mesh);
-			GameObject deck = new GameObject(name + " Pad") { layer = _body.gameObject.layer };
-			deck.transform.SetParent(town, false);
-			deck.AddComponent<MeshFilter>().sharedMesh = mesh;
-			deck.AddComponent<MeshRenderer>().sharedMaterial = _structure;
-			foreach ((Vector3 centre, Quaternion rotation, Vector3 size) in data.padBoxes)
+			LandingPadKit kit = LandingPadKit.Load();
+			if (!kit)
 			{
-				GameObject box = new GameObject(name + " Pad Collider") { layer = _body.gameObject.layer };
-				box.transform.SetParent(town, false);
-				box.transform.localPosition = centre;
-				box.transform.localRotation = rotation;
-				box.AddComponent<BoxCollider>().size = size;
+				Debug.LogWarning($"Settlement: {name} has a pad but no Landing Pad kit (Heliopause > Humble Abode > Bake landing pad)");
+				return;
+			}
+			Transform pad = new GameObject(data.patch.padName ?? Place.name + " Pad") { layer = _body.gameObject.layer }.transform;
+			pad.SetParent(town, false);
+			pad.localPosition = data.padOrigin;
+			pad.localRotation = data.padRotation;
+			GameObject deck = new GameObject("Deck") { layer = _body.gameObject.layer };
+			deck.transform.SetParent(pad, false);
+			deck.AddComponent<MeshFilter>().sharedMesh = kit.Deck(data.patch.seed);
+			deck.AddComponent<MeshRenderer>().sharedMaterial = _structure;
+			for (int k = 0; k < kit.boxes.Count; k++)
+			{
+				LandingPadKit.Box b = kit.boxes[k];
+				GameObject box = new GameObject($"Deck Collider {k + 1}") { layer = _body.gameObject.layer };
+				box.transform.SetParent(pad, false);
+				box.transform.localPosition = b.centre;
+				box.transform.localRotation = b.rotation;
+				box.AddComponent<BoxCollider>().size = b.size;
+			}
+			Transform lights = Group(pad, "Pad Lights");
+			for (int k = 0; k < kit.lights.Count; k++)
+			{
+				Lamp(lights, kit.lights[k], $"Pad Light {k + 1}", kit.lightRange, kit.lightIntensity, kit.lightColour);
 			}
 
 			PadLevel = data.padLevel + LandingPads.Top;
+			PadName = pad.name;
 		}
+
+		/// The hero building's name, if the settlement has one built
+		public string HeroName { get; private set; }
+
+		/// The pad's name, if one is built
+		public string PadName { get; private set; }
 
 		/// How long the buildings take to dissolve in, and when the plants start to be drawn (after that)
 		public const float AppearSeconds = 1.5f;
@@ -762,10 +776,11 @@ namespace HumbleAbode
 		/// The built pad's top above the planet's centre (m), or 0
 		public float PadLevel { get; private set; }
 
-		private void Lamp(Transform town, Vector3 local, float range = 16, float intensity = 1.6f, Color? colour = null)
+		/// A real light under one of the few lamps still running, on at night
+		private void Lamp(Transform parent, Vector3 local, string lampName, float range = 16, float intensity = 1.6f, Color? colour = null)
 		{
-			GameObject go = new GameObject("Lamp Light") { layer = _body.gameObject.layer };
-			go.transform.SetParent(town, false);
+			GameObject go = new GameObject(lampName) { layer = _body.gameObject.layer };
+			go.transform.SetParent(parent, false);
 			go.transform.localPosition = local;
 			Light light = go.AddComponent<Light>();
 			light.type = LightType.Point;

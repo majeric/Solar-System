@@ -36,6 +36,10 @@ namespace HumbleAbode
 		public Buildings.Building building;
 		public float level;
 
+		/// The settlement's hero, the one building that answers "why am I here?" (Majeric, 2026-10-01), and what it's called
+		public bool hero;
+		public string heroName;
+
 		public Vector2 Side => new(front.y, -front.x);
 
 		/// The lot's rectangle: the footprint with 2 m each side, 1.5 m in front, and the garden behind
@@ -71,6 +75,11 @@ namespace HumbleAbode
 		public bool hasSquare;
 		public Vector2 squareCentre, squareHalf;
 
+		/// The settlement's landing pad, if it stands in this patch: its centre and the way it faces (map), and its name
+		public bool hasPad;
+		public Vector2 padAt, padFacing;
+		public string padName;
+
 		/// The fine ground's band past the hole's edge (a coarse collider triangle is about 47 m) and its blend inside
 		public const float Edge = 50, Blend = 20;
 
@@ -79,7 +88,11 @@ namespace HumbleAbode
 		{
 			region = region, kind = kind, frame = frame, hole = hole, step = step, seed = seed,
 			ground = new PatchGround(frame, hole, Edge, Blend, step),
+			hasPad = hasPad, padAt = padAt, padFacing = padFacing, padName = padName,
 		};
+
+		/// Whether a map point is on the pad or its apron (with a margin)
+		public bool OnPad(Vector2 at, float margin) => hasPad && (at - padAt).magnitude < LandingPads.Radius + LandingPads.Apron + margin;
 
 		/// Where the patch's centre is in the planet's space, at a given radius
 		public Vector3 Centre(float radius) => frame.Centre * radius;
@@ -106,8 +119,12 @@ namespace HumbleAbode
 				case SettlementKind.CityCore: CityCore(p, map, built, sea, rng); break;
 				case SettlementKind.CityDistrict: CityDistrict(p, map, built, sea, rng); break;
 				case SettlementKind.CityPark: CityPark(p, map, built, sea, rng); break;
-				case SettlementKind.Pad: Pad(p, sea, rng); break;
 				default: Suburb(p, map, built, sea, band, rng); break;
+			}
+
+			if (p.hasPad)
+			{
+				PadPath(p, sea);
 			}
 		}
 
@@ -132,9 +149,26 @@ namespace HumbleAbode
 			float greenX = Range(rng, -25, 25);
 			Vector2 greenAt = new Vector2(greenX, bend * Mathf.Sin(greenX / 45 + phase));
 			float upSide = rng.NextDouble() < 0.5 ? 1f : -1f;
+			// The hero: the village's glasshouse dome facing the green, else (no room) a fountain or pavilion on it
+			Buildings.Building glasshouse = new Buildings.Building { form = Form.Dome, purpose = Purpose.Work, length = 17, depth = 17, floors = 2, seed = rng.Next() };
+			bool dome = false;
+			foreach (float along in new[] { 0f, 14f, -14f, 28f, -28f })
+			{
+				foreach (float off in new[] { 13f, 16f })
+				{
+					Vector2 at = new Vector2(greenX + along, bend * Mathf.Sin((greenX + along) / 45 + phase) + upSide * off);
+					if (!dome && HeroLot(p, map, built, sea, at, new Vector2(0, -upSide), glasshouse, "Glasshouse Dome"))
+					{
+						dome = true;
+					}
+				}
+			}
 			Form greenForm = rng.NextDouble() < 0.5 ? Form.Fountain : Form.Pavilion;
-			TryLot(p, map, built, sea, greenAt + new Vector2(0, upSide * 9.5f), new Vector2(0, -upSide), 0,
-				new Buildings.Building { form = greenForm, purpose = Purpose.None, length = 9, depth = 9, floors = 1, seed = rng.Next() });
+			if (!dome)
+			{
+				TryLot(p, map, built, sea, greenAt + new Vector2(0, upSide * 9.5f), new Vector2(0, -upSide), 0,
+					new Buildings.Building { form = greenForm, purpose = Purpose.None, length = 9, depth = 9, floors = 1, seed = rng.Next() });
+			}
 
 			// A second lane off the green, up or down the slope (one lane alone read as a strip)
 			{
@@ -223,6 +257,11 @@ namespace HumbleAbode
 				}
 				AddWay(p, street, x == 0 ? 2.2f : 1.7f, x == 0, sea);
 			}
+
+			// The hero: the town's spire, a white needle over the square's uphill corner, seen from the pad and from afar
+			float spireSide = rng.NextDouble() < 0.5 ? 1f : -1f;
+			HeroLot(p, map, built, sea, new Vector2(spireSide * (p.squareHalf.x - 4), p.squareHalf.y - 4), new Vector2(0, -1),
+				new Buildings.Building { form = Form.Needle, purpose = Purpose.Work, length = 13, depth = 13, height = Range(rng, 40, 50), seed = rng.Next() }, "Spire", true);
 
 			// The square's buildings: a hall facing it from uphill, a fountain in it, a pavilion or dome to one side
 			TryLot(p, map, built, sea, new Vector2(Range(rng, -6, 6), p.squareHalf.y + 18), new Vector2(0, -1), 6,
@@ -364,8 +403,8 @@ namespace HumbleAbode
 			float side = rng.NextDouble() < 0.5 ? 1f : -1f;
 			TryLot(p, map, built, sea, Vector2.zero, Vector2.up, 0,
 				new Buildings.Building { form = Form.Fountain, purpose = Purpose.None, length = 12, depth = 12, floors = 1, seed = rng.Next() }, true);
-			TryLot(p, map, built, sea, new Vector2(side * 18, p.squareHalf.y - 9), new Vector2(0, -1), 0,
-				new Buildings.Building { form = Form.Needle, purpose = Purpose.Work, length = 14, depth = 14, height = Range(rng, 70, 95), seed = rng.Next() }, true);
+			HeroLot(p, map, built, sea, new Vector2(side * 18, p.squareHalf.y - 9), new Vector2(0, -1),
+				new Buildings.Building { form = Form.Needle, purpose = Purpose.Work, length = 14, depth = 14, height = Range(rng, 70, 95), seed = rng.Next() }, "Needle Tower", true);
 			TryLot(p, map, built, sea, new Vector2(-side * 20, -p.squareHalf.y + 11), new Vector2(0, 1), 0,
 				new Buildings.Building { form = Form.Dome, purpose = Purpose.Work, length = 18, depth = 18, floors = 2, seed = rng.Next() }, true);
 			int target = 28 + rng.Next(13);
@@ -430,18 +469,47 @@ namespace HumbleAbode
 			Lamps(p, rng, 36, 1);
 		}
 
-		/// A landing pad's patch: the pad at the origin (built by SettlementBuild), and a short path from its edge towards
-		/// the place it serves (+y)
-		private static void Pad(SettlementPatch p, float sea, System.Random rng)
+		/// The pad's way in, from its apron towards the middle until it meets a way already laid (none, if the main way
+		/// already runs out to the pad) or would cross a plot
+		private static void PadPath(SettlementPatch p, float sea)
 		{
-			Rect inner = p.ground.Inner;
+			Vector2 inward = p.padFacing.normalized;
 			List<Vector2> path = new List<Vector2>();
-			float bend = Range(rng, -4, 4);
-			for (float y = LandingPads.Radius + 0.5f; y <= inner.yMax - 2; y += 4)
+			for (float d = LandingPads.Radius + LandingPads.Apron + 0.5f; d < 90; d += 3)
 			{
-				path.Add(new Vector2(bend * Mathf.Sin((y - LandingPads.Radius) / 30), y));
+				Vector2 at = p.padAt + inward * d;
+				bool meets = false;
+				foreach (SettlementWay way in p.ways)
+				{
+					foreach (Vector2 q in way.line)
+					{
+						if ((q - at).sqrMagnitude < (way.halfWidth + 2.5f) * (way.halfWidth + 2.5f))
+						{
+							meets = true;
+							break;
+						}
+					}
+					if (meets)
+					{
+						break;
+					}
+				}
+
+				if (meets || (Blocked(p, at, 1.5f) && !p.OnPad(at, 1.5f)))
+				{
+					if (meets)
+					{
+						path.Add(at);
+					}
+					break;
+				}
+				path.Add(at);
 			}
-			AddWay(p, path, 1.5f, true, sea);
+
+			if (path.Count >= 2)
+			{
+				AddWay(p, path, 2f, true, sea);
+			}
 		}
 
 		private static Buildings.Building CoreTower(System.Random rng)
@@ -596,7 +664,7 @@ namespace HumbleAbode
 			int bestStart = 0, bestLength = 0, start = -1;
 			for (int k = 0; k <= line.Count; k++)
 			{
-				bool ok = k < line.Count && inner.Contains(line[k]) && p.ground.TrueHeight(line[k].x, line[k].y) > sea + 1.5f;
+				bool ok = k < line.Count && inner.Contains(line[k]) && p.ground.TrueHeight(line[k].x, line[k].y) > sea + 1.5f && !p.OnPad(line[k], 0.5f);
 				if (ok && start < 0)
 				{
 					start = k;
@@ -760,7 +828,28 @@ namespace HumbleAbode
 				return false;
 			}
 
+			// Clear of the landing pad and its apron, and of the open approach over it
+			float padClear = LandingPads.Radius + LandingPads.Apron + 2;
+			if (p.hasPad && Overlap(lc, lot.front, lh, p.padAt, p.padFacing, new Vector2(padClear, padClear)))
+			{
+				return false;
+			}
+
 			p.lots.Add(lot);
+			return true;
+		}
+
+		/// A plot for the settlement's hero building, marked so it's built and named on its own
+		private static bool HeroLot(SettlementPatch p, LandUseMap map, HashSet<int> built, float sea, Vector2 centre, Vector2 front,
+			Buildings.Building b, string heroName, bool inSquare = false)
+		{
+			if (!TryLot(p, map, built, sea, centre, front, 0, b, inSquare))
+			{
+				return false;
+			}
+			SettlementLot lot = p.lots[p.lots.Count - 1];
+			lot.hero = true;
+			lot.heroName = heroName;
 			return true;
 		}
 
@@ -862,6 +951,10 @@ namespace HumbleAbode
 		/// Inside a plot's footprint (with a margin)
 		public static bool Blocked(SettlementPatch p, Vector2 at, float margin)
 		{
+			if (p.OnPad(at, margin))
+			{
+				return true;
+			}
 			foreach (SettlementLot lot in p.lots)
 			{
 				Vector2 d = at - lot.centre;

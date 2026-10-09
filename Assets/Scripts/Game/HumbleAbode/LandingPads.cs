@@ -3,243 +3,159 @@ using UnityEngine;
 
 namespace HumbleAbode
 {
-	/// A landing pad planned for a place on the land-use map: where it goes (a patch of its own, its +y towards the
-	/// place), its level, and the place it serves. Planned for every place when the game starts (so every pad is a
-	/// navigation target from anywhere), built with the place's streaming, ahead of it.
+	/// A settlement's landing pad, built into the settlement (Majeric, 2026-10-08: "villages/towns/cities on Humble
+	/// Abode with integrated landing pads", "landing pads named after the cities"): where it stands in one of the
+	/// settlement's patches, which way it faces (towards the settlement's middle), its level, and its names. Planned with
+	/// the settlement in the editor (SettlementPlans), so every pad is a navigation target from anywhere; built with the
+	/// patch it stands in.
 	public class PadPlan
 	{
-		public int place;            // index into the map's places, or -1 for the elevator's base
-		public string name;          // "Ploverley pad"
-		public string site;          // TestSites' name: "pad-ploverley"
-		public SettlementPatch patch;
-		public float level;          // the pad's top above the planet's centre (m): estimated, then the built one
-		public LandUsePlace serves;  // the place (the elevator's base gets a stand-in)
+		public int place;            // index into the land-use map's places
+		public string name;          // "Junipersound Pad"
+		public string site;          // TestSites' name: "pad-junipersound"
+		public int patch;            // which of the place's patches it stands in
+		public Vector2 at;           // its centre in that patch's map
+		public Vector2 facing;       // the way its +z points in that map: towards the settlement's middle
+		public float level;          // the pad's top above the planet's centre (m): planned, then the built one
+		public Vector3 up;           // the way up at the pad, in the planet's own space
+		public Vector3 north;        // its facing, in the planet's own space
+		public LandUsePlace serves;
 
 		/// The pad's centre on its top, in the planet's own space
-		public Vector3 Centre => patch.frame.Centre * level;
+		public Vector3 Centre => up * level;
 
 		/// The way up at the pad, in the planet's own space
-		public Vector3 Up => patch.frame.Centre;
+		public Vector3 Up => up;
+
+		/// The way the pad faces (its nose-in direction, towards the settlement), in the planet's own space
+		public Vector3 North => north;
 	}
 
-	/// Plans a landing pad for each place: flat, dry ground at the edge of the place (outside its built regions, clear
-	/// of the other pads, the posts, the elevator's base and the holes already cut), as near the place as that allows.
-	/// Reads only the planet's coarse mesh, so it runs on a worker thread.
+	/// Finds a settlement's landing pad inside its own ground: on gentle, dry ground near the edge of one of its built
+	/// patches (the centre's first), at the end of the main way where it can (the main street runs out to the pad), facing
+	/// the settlement's middle. Pure arithmetic over a height reader, so the editor's plan bake runs it on the GPU's heights.
 	public static class LandingPads
 	{
-		/// The pad's radius (m; the ship is about 19 m across), and the top's height over the graded ground
+		/// The pad's radius (m; the ship is about 19 m across), and the deck's height over the graded ground, as the
+		/// Landing Pad graph builds them (LandmarkGraphs.PadRadius, PadTop)
 		public const float Radius = 15, Top = 0.3f;
 
-		/// The pad's own ground: the pad and a margin, and the path towards the place (map, pad at the origin)
-		public static readonly Rect Inner = new(-22, -22, 44, 44 + 75);
+		/// The pad's own ground round its deck (m): kept clear of plots, ways and plants, graded flat
+		public const float Apron = 3;
 
-		/// How far the pad's centre keeps from the places' built regions, the posts and the elevator's base (m): past
-		/// their own ground, so the pad sits at the edge of the place
-		public const float FromBuilt = 230, FromPost = 180, FromElevator = 200, FromPad = 420;
+		/// The most the true ground may rise across the pad's disc (m): more would be a deep cut
+		public const float MaxRelief = 4;
 
-		public static List<PadPlan> Plan(LandUseMap map, SettlementCoarse coarse, float sea, float radius, Vector3 elevator,
-			List<(PatchFrame frame, Rect outer)> claims, List<string> log)
+		/// A pad for a place among its planned patches, or null (and why, in log)
+		public static PadPlan Plan(LandUseMap map, int placeIndex, List<SettlementPatch> patches, PlanetLandUse.HeightReader heights, float sea,
+			List<string> log)
 		{
-			// What pads keep away from: every built region of every settlement, every post, the elevator's base
-			List<(Vector3 dir, float distance)> keep = new List<(Vector3 dir, float distance)>();
-			for (int i = 0; i < map.places.Length; i++)
+			LandUsePlace place = map.places[placeIndex];
+			HashSet<int> built = Settlement.BuiltRegions(map, place);
+			float reach = Radius + Apron;
+			for (int k = 0; k < patches.Count; k++)
 			{
-				LandUsePlace place = map.places[i];
-				if (place.kind == "post")
+				SettlementPatch p = patches[k];
+				Rect inner = p.ground.Inner;
+				if (inner.width < 2 * reach + 20 || inner.height < 2 * reach + 20)
 				{
-					keep.Add((map.regions[place.centre].site.normalized, FromPost));
+					continue;
 				}
-				else if (place.kind != "elevator")
+
+				// Candidates near the inner ground's edge: the ends of the main axis first (a way along x runs through
+				// the middle of every kind), then along the other sides
+				List<(Vector2 at, float penalty)> candidates = new List<(Vector2 at, float penalty)>();
+				float x0 = inner.xMin + reach + 4, x1 = inner.xMax - reach - 4;
+				float y0 = inner.yMin + reach + 4, y1 = inner.yMax - reach - 4;
+				foreach (float off in new[] { 0f, 14f, -14f, 28f, -28f })
 				{
-					foreach (int r in Settlement.BuiltRegions(map, place))
+					candidates.Add((new Vector2(x0, off), Mathf.Abs(off) * 0.1f));
+					candidates.Add((new Vector2(x1, off), Mathf.Abs(off) * 0.1f));
+				}
+				foreach (float off in new[] { 0f, 30f, -30f, 60f, -60f })
+				{
+					candidates.Add((new Vector2(off, y0), 4 + Mathf.Abs(off) * 0.05f));
+					candidates.Add((new Vector2(off, y1), 4 + Mathf.Abs(off) * 0.05f));
+				}
+				candidates.RemoveAll(c => !inner.Contains(c.at));
+
+				// The ground under each: its middle, a ring at 8 m and one past the rim, read in one batch
+				const int perCandidate = 19;
+				Vector3[] dirs = new Vector3[candidates.Count * perCandidate];
+				for (int c = 0; c < candidates.Count; c++)
+				{
+					for (int s = 0; s < perCandidate; s++)
 					{
-						keep.Add((map.regions[r].site.normalized, FromBuilt));
+						Vector2 q = candidates[c].at + RingPoint(s);
+						dirs[c * perCandidate + s] = p.frame.Direction(q.x, q.y);
 					}
 				}
-			}
+				float[] radii = heights(dirs);
 
-			if (elevator != Vector3.zero)
-			{
-				keep.Add((elevator.normalized, FromElevator));
-			}
-
-			List<PadPlan> pads = new List<PadPlan>();
-			float margin = SettlementPatch.Edge + SettlementPatch.Blend;
-			Rect hole = new Rect(Inner.xMin - margin, Inner.yMin - margin, Inner.width + 2 * margin, Inner.height + 2 * margin);
-			for (int i = -1; i < map.places.Length; i++)
-			{
-				LandUsePlace place;
-				Vector3 centre;
-				float from, to;
-				if (i < 0)
+				int best = -1;
+				float bestScore = float.MaxValue, bestLevel = 0;
+				for (int c = 0; c < candidates.Count; c++)
 				{
-					if (elevator == Vector3.zero)
+					if (!built.Contains(map.RegionAt(p.frame.Direction(candidates[c].at.x, candidates[c].at.y))))
 					{
 						continue;
 					}
-					place = new LandUsePlace { name = "Elevator base", kind = "elevator", centre = map.elevatorRegion, regions = new int[0] };
-					centre = elevator.normalized;
-					(from, to) = (FromElevator + 10, 500);
-				}
-				else
-				{
-					place = map.places[i];
-					if (place.kind == "elevator")
+					float min = float.MaxValue, max = float.MinValue, sum = 0;
+					for (int s = 0; s < perCandidate; s++)
+					{
+						float h = radii[c * perCandidate + s];
+						min = Mathf.Min(min, h);
+						max = Mathf.Max(max, h);
+						sum += h;
+					}
+					if (min < sea + 3 || max - min > MaxRelief)
 					{
 						continue;
 					}
-					centre = map.regions[place.centre].site.normalized;
-					(from, to) = place.kind == "post" ? (FromPost + 10, 500f) : (FromBuilt + 10, 900f);
-				}
-
-				// The ground round the place, from the coarse mesh
-				Tangents(centre, out Vector3 east, out _);
-				PatchFrame around = new PatchFrame(centre, east, radius);
-				Rect area = new Rect(-to - 250, -to - 250, 2 * to + 500, 2 * to + 500);
-				CoarseSurface surface = new CoarseSurface(coarse.nearVertices, coarse.nearNormals, coarse.nearUvs, coarse.nearTriangles, around, area);
-				float Height(Vector3 dir) => surface.Sample(dir, out float t, out _, out _) ? t * coarse.scale : 0;
-
-				PadPlan best = null;
-				float bestScore = float.MaxValue;
-				for (float r = from; r <= to; r += 30)
-				{
-					for (int a = 0; a < 24; a++)
+					float score = (max - min) * 4 + candidates[c].penalty;
+					if (score < bestScore)
 					{
-						float angle = a * Mathf.PI / 12;
-						Vector2 at = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * r;
-						Vector3 dir = around.Direction(at.x, at.y);
-						// Clear of the built places, the posts, the elevator and the other pads
-						bool clear = true;
-						foreach ((Vector3 k, float d) in keep)
-						{
-							if (Vector3.Dot(k, dir) > Mathf.Cos(d / radius))
-							{
-								clear = false;
-							}
-						}
-
-						foreach (PadPlan other in pads)
-						{
-							if (Vector3.Dot(other.Up, dir) > Mathf.Cos(FromPad / radius))
-							{
-								clear = false;
-							}
-						}
-
-						if (!clear)
-						{
-							continue;
-						}
-
-						// Its frame: +y towards the place
-						Vector3 toPlace = Vector3.ProjectOnPlane(centre - dir, dir).normalized;
-						PatchFrame frame = new PatchFrame(dir, Vector3.Cross(toPlace, dir), radius);
-
-						// Flat and dry under the pad and along its path
-						float min = float.MaxValue, max = float.MinValue, sum = 0;
-						int n = 0;
-						bool dry = true;
-						for (int k = 0; k <= 12; k++)
-						{
-							Vector2 p = k == 0 ? Vector2.zero : new Vector2(Mathf.Cos(k * Mathf.PI / 6), Mathf.Sin(k * Mathf.PI / 6)) * (Radius + 2);
-							float h = Height(frame.Direction(p.x, p.y));
-							if (h < sea + 3)
-							{
-								dry = false;
-							}
-							min = Mathf.Min(min, h);
-							max = Mathf.Max(max, h);
-							sum += h;
-							n++;
-						}
-
-						for (float y = Radius + 4; y < Inner.yMax; y += 10)
-						{
-							if (Height(frame.Direction(0, y)) < sea + 1.5f)
-							{
-								dry = false;
-							}
-						}
-
-						if (!dry || max - min > 3.5f)
-						{
-							continue;
-						}
-
-						// Clear of the holes already there (with the pad's edge band)
-						Rect outer = new Rect(hole.xMin - SettlementPatch.Edge, hole.yMin - SettlementPatch.Edge, hole.width + 2 * SettlementPatch.Edge, hole.height + 2 * SettlementPatch.Edge);
-						if (Hits(frame, outer, claims))
-						{
-							continue;
-						}
-
-						float score = r + (max - min) * 25;
-						if (score >= bestScore)
-						{
-							continue;
-						}
+						best = c;
 						bestScore = score;
-						best = new PadPlan
-						{
-							place = i, serves = place, level = sum / n + Top,
-							patch = new SettlementPatch
-							{
-								region = map.RegionAt(dir), kind = SettlementKind.Pad, frame = frame, hole = hole, step = 2,
-								seed = Settlement.Hash(place.name + " pad"),
-							},
-						};
+						bestLevel = sum / perCandidate;
 					}
 				}
 
-				if (best == null)
-				{
-					log.Add($"{place.name}: no flat, dry, clear ground for a pad within {to:F0} m");
-					continue;
-				}
-
-				best.patch.ground = new PatchGround(best.patch.frame, best.patch.hole, SettlementPatch.Edge, SettlementPatch.Blend);
-				best.name = (place.kind == "elevator" ? "Elevator base" : place.name) + " pad";
-				best.site = "pad-" + (place.kind == "elevator" ? "elevator" : place.name.ToLowerInvariant().Replace(' ', '-'));
-				claims.Add((best.patch.frame, best.patch.ground.Outer));
-				pads.Add(best);
-			}
-
-			return pads;
-		}
-
-		/// Whether a frame's rectangle meets any of the claims (turned rectangles, 4 m to spare)
-		private static bool Hits(PatchFrame frame, Rect rect, List<(PatchFrame frame, Rect outer)> claims)
-		{
-			foreach ((PatchFrame other, Rect outer) in claims)
-			{
-				if (Vector3.Dot(other.Centre, frame.Centre) < Mathf.Cos(2000 / frame.Radius))
+				if (best < 0)
 				{
 					continue;
 				}
-				Vector2 c0 = frame.ToMap(other.Direction(outer.xMin, outer.yMin));
-				Vector2 c1 = frame.ToMap(other.Direction(outer.xMax, outer.yMin));
-				Vector2 c3 = frame.ToMap(other.Direction(outer.xMin, outer.yMax));
-				Vector2 c2 = frame.ToMap(other.Direction(outer.xMax, outer.yMax));
-				Vector2 centre = (c0 + c1 + c2 + c3) / 4;
-				Vector2 half = new Vector2((c1 - c0).magnitude / 2 + 4, (c3 - c0).magnitude / 2 + 4);
-				if (SettlementLayout.Overlap(rect.center, Vector2.up, rect.size / 2, centre, (c3 - c0).normalized, half))
+
+				Vector2 at = candidates[best].at;
+				Vector2 facing = at.sqrMagnitude > 1 ? -at.normalized : Vector2.up;
+				Vector3 up = p.frame.Direction(at.x, at.y);
+				Vector3 north = Vector3.ProjectOnPlane(p.frame.East * facing.x + p.frame.North * facing.y, up).normalized;
+				string name = place.name + " Pad";
+				return new PadPlan
 				{
-					return true;
-				}
+					place = placeIndex, name = name, site = SiteOf(place.name), patch = k, at = at, facing = facing, level = bestLevel + Top,
+					up = up, north = north, serves = place,
+				};
 			}
 
-			return false;
+			log.Add($"{place.name}: no gentle, dry ground for a pad inside its patches");
+			return null;
 		}
 
-		private static void Tangents(Vector3 p, out Vector3 east, out Vector3 north)
+		/// TestSites' name for a place's pad: "pad-junipersound"
+		public static string SiteOf(string placeName) => "pad-" + placeName.ToLowerInvariant().Replace(' ', '-');
+
+		/// The middle, six points 8 m out and twelve just past the rim
+		private static Vector2 RingPoint(int s)
 		{
-			east = Vector3.Cross(Vector3.up, p);
-			if (east.sqrMagnitude < 1e-6f)
+			if (s == 0)
 			{
-				east = Vector3.right;
+				return Vector2.zero;
 			}
-			east.Normalize();
-			north = Vector3.Cross(p, east);
+			float r = s <= 6 ? 8 : Radius + 2;
+			int n = s <= 6 ? 6 : 12;
+			float a = (s <= 6 ? s - 1 : s - 7) * 2 * Mathf.PI / n;
+			return new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r;
 		}
 	}
 
@@ -303,11 +219,11 @@ namespace HumbleAbode
 			return true;
 		}
 
-		/// Nose towards the place the pad serves (down its path)
+		/// Nose towards the settlement the pad stands in
 		public override bool TryGetHoldFacing(out Vector3 forward)
 		{
 			IRotatingFrame frame = _body ? RotatingFrame.Of(_body) : null;
-			forward = frame != null ? frame.PhysicsRotation * _pad.patch.frame.North : Vector3.zero;
+			forward = frame != null ? frame.PhysicsRotation * _pad.North : Vector3.zero;
 			return frame != null;
 		}
 	}

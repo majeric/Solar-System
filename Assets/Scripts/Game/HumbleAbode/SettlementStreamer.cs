@@ -1,65 +1,56 @@
 using System.Collections;
 using System.Collections.Generic;
-using System.Threading.Tasks;
 using FairWeather;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace HumbleAbode
 {
-	/// Humble Abode's abandoned villages and towns (the land-use map's places of kind "village" and "town"), built as
-	/// the camera comes within BuildReach of one and dropped past DropReach: towns are kilometres apart and the horizon
-	/// is close, so only one or two are ever near. One builds at a time, spread over frames (see Settlement). Also
-	/// draws their plants (GPU instanced, from Fair Weather's plant library as the wild does). The pilot town beside
-	/// the elevator is separate and stays as it is.
+	/// Humble Abode's abandoned villages, towns and cities, each with its landing pad built in, as planned in the editor
+	/// (SettlementPlans: Heliopause &gt; Humble Abode &gt; Plan settlements): a village or town built whole as the camera
+	/// comes within BuildReach of it and dropped past DropReach; a city patch by patch. Towns are kilometres apart and
+	/// the horizon is close, so only one or two are ever near. One builds at a time, spread over frames (see
+	/// Settlement). Every pad is a navigation target from the start. Also draws the settlements' plants (GPU instanced,
+	/// from Fair Weather's plant library as the wild does).
 	public class SettlementStreamer : MonoBehaviour
 	{
 		private static readonly int OcclusionId = Shader.PropertyToID("_Occlusion");
 
-		// (off: Majeric, 2026-10-07: Humble Abode's surface decoration all switched off but the elevator and the wild, to build it back up)
-		public static bool Enabled = false;
+		// (Majeric, 2026-10-07: switched off with the rest of the surface decoration to build it back up; on again
+		// 2026-10-08 with the pads built in)
+		public static bool Enabled = true;
 		public static SettlementStreamer Instance { get; private set; }
 
 		/// Built when the camera is this near a place's centre (m), dropped past DropReach
 		public const float BuildReach = 3000, DropReach = 3600;
 
-		/// Cities stream patch by patch: planned whole once the camera is within CityPlanReach of the core, then each
-		/// patch built within PatchReach of it (the core within CoreReach, so its skyline shows from further off) and
-		/// dropped PatchDrop beyond that
-		public const float CityPlanReach = 4500, PatchReach = 1800, CoreReach = 2600, PatchDrop = 600;
+		/// Cities stream patch by patch: each patch built within PatchReach of it (the core within CoreReach, so its
+		/// skyline shows from further off) and dropped PatchDrop beyond that
+		public const float PatchReach = 1800, CoreReach = 2600, PatchDrop = 600;
 
-		/// Landing pads are built a little before the place they serve comes into reach (so the pad's ground is ready
-		/// first), and dropped a little after
-		public const float PadReach = 3300, PadDrop = 3900;
-
-		/// Every place's landing pad (planned once, a few seconds in, so each is a navigation target from anywhere),
-		/// and why any place has none
+		/// Every settlement's landing pad (from the plans, so each is a navigation target from anywhere), and why any
+		/// settlement has none
 		public List<PadPlan> Pads { get; private set; }
 		public readonly List<string> PadLog = new();
 		public readonly List<PadTarget> PadTargets = new();
-		private readonly HashSet<int> _requestedPads = new();
-
-		/// A pad's key in Live (negative: the places' keys are positive)
-		public static int PadKey(int pad) => -(pad + 1);
 
 		/// Plants drawn in full within this distance of a patch's centre (m), their stand-ins out to PlantReach
 		public const float PlantNear = 320, PlantReach = 1400;
 
 		public LandUseMap Map { get; private set; }
+		public SettlementPlans Plans { get; private set; }
 		public SettlementCoarse Coarse { get; private set; }
 		public Dictionary<string, SettlementProto> Protos { get; private set; }
 		public Transform Sun { get; private set; }
 		public bool Ready { get; private set; }
 
-		/// Every village, town and city, and the ones built or building now: a village or town by its place index times
-		/// 1000, a city's patch by that plus the patch's number plus one (see Key)
+		/// Every village, town and city (their land-use place indices), and the ones built or building now: a village or
+		/// town by its place index times 1000, a city's patch by that plus the patch's number plus one (see Key)
 		public readonly List<int> Places = new();
 		public readonly Dictionary<int, Settlement> Live = new();
 
-		/// Each city's plan (its patches, before anything is built on them), by place index
-		public readonly Dictionary<int, List<SettlementPatch>> CityPlans = new();
-
-		private readonly Dictionary<int, Task<List<SettlementPatch>>> _planning = new();
+		/// Each place's plan, by place index
+		public readonly Dictionary<int, PlannedPlace> Planned = new();
 
 		public static int Key(int place, int patch = -1) => place * 1000 + patch + 1;
 
@@ -99,31 +90,28 @@ namespace HumbleAbode
 			}
 		}
 
-		/// Build a place now whatever the camera's distance, and keep it (for tests and renders); its Settlement once
-		/// it's started, or null if there's no such place
-		/// Build a pad now whatever the camera's distance (tests), by its name or TestSites name; its Settlement once it's
-		/// started, or null
+		/// Build a pad's settlement (the patch the pad stands in) now whatever the camera's distance (tests), by the
+		/// pad's name or TestSites name; that patch's Settlement once it's started, or null
 		public Settlement RequestPad(string pad)
 		{
-			if (Pads == null)
+			PadPlan plan = FindPad(pad);
+			if (plan == null)
 			{
 				return null;
 			}
-			for (int k = 0; k < Pads.Count; k++)
-			{
-				if (Pads[k].name != pad && Pads[k].site != pad)
-				{
-					continue;
-				}
-				_requestedPads.Add(k);
-				_nextCheck = 0;
-				return Live.TryGetValue(PadKey(k), out Settlement s) ? s : null;
-			}
-
-			return null;
+			_requested.Add(plan.serves.name);
+			_nextCheck = 0;
+			return PadSettlement(plan);
 		}
 
 		public PadPlan FindPad(string pad) => Pads?.Find(p => p.name == pad || p.site == pad);
+
+		/// The settlement (a city's patch) a pad stands in, if it's built or building
+		public Settlement PadSettlement(PadPlan pad)
+		{
+			bool city = Map.places[pad.place].kind == "city";
+			return Live.TryGetValue(city ? Key(pad.place, pad.patch) : Key(pad.place), out Settlement s) ? s : null;
+		}
 
 		public Settlement Request(string placeName)
 		{
@@ -139,7 +127,7 @@ namespace HumbleAbode
 			int foundKey = int.MaxValue;
 			foreach ((int key, Settlement settlement) in Live)
 			{
-				if (key >= 0 && settlement && settlement.Place.name == placeName && key < foundKey)
+				if (settlement && settlement.Place.name == placeName && key < foundKey)
 				{
 					found = settlement;
 					foundKey = key;
@@ -153,9 +141,9 @@ namespace HumbleAbode
 		public List<Settlement> FindAll(string placeName)
 		{
 			List<Settlement> all = new List<Settlement>();
-			foreach ((int key, Settlement settlement) in Live)
+			foreach (Settlement settlement in Live.Values)
 			{
-				if (key >= 0 && settlement && settlement.Place.name == placeName)
+				if (settlement && settlement.Place.name == placeName)
 				{
 					all.Add(settlement);
 				}
@@ -180,11 +168,11 @@ namespace HumbleAbode
 				}
 			}
 
-			for (int i = 0; i < Map.places.Length; i++)
+			foreach (PlannedPlace planned in Planned.Values)
 			{
-				if (Map.places[i].name == placeName && Map.places[i].kind == "city" && _requested.Contains(placeName))
+				if (planned.name == placeName && planned.kind == "city" && _requested.Contains(placeName))
 				{
-					return CityPlans.TryGetValue(i, out List<SettlementPatch> plan) && all.Count >= plan.Count;
+					return all.Count >= planned.patches.Count;
 				}
 			}
 
@@ -197,7 +185,7 @@ namespace HumbleAbode
 			transform.SetParent(_body.transform, false);
 			gameObject.layer = _body.gameObject.layer;
 
-			// The planet's meshes (made in the first frames), the map and the plant library
+			// The planet's meshes (made in the first frames), the map, the plans and the plant library
 			while (true)
 			{
 				_generator = _body.GetComponentInChildren<CelestialBodyGenerator>();
@@ -209,19 +197,37 @@ namespace HumbleAbode
 			}
 
 			Map = LandUseMap.Load();
+			Plans = SettlementPlans.Load();
 			if (Map == null || Map.places == null)
 			{
 				Debug.LogWarning("Settlements: no land-use map; nothing built");
 				yield break;
 			}
-
-			for (int i = 0; i < Map.places.Length; i++)
+			if (Plans == null || !Plans.Matches(Map))
 			{
-				if (Map.places[i].kind is "village" or "town" or "city")
-				{
-					Places.Add(i);
-				}
+				Debug.LogWarning("Settlements: " + (Plans == null ? "no plans" : "the plans were made on another land-use map") +
+				                 " (Heliopause > Humble Abode > Plan settlements); nothing built");
+				yield break;
 			}
+
+			// The pads first: navigation targets from the start
+			Pads = new List<PadPlan>();
+			foreach (PlannedPlace planned in Plans.places)
+			{
+				Places.Add(planned.place);
+				Planned[planned.place] = planned;
+				PadPlan pad = SettlementPlans.PadOf(planned, Map, _body.radius);
+				if (pad == null)
+				{
+					PadLog.Add($"{planned.name}: no pad planned");
+					continue;
+				}
+				Pads.Add(pad);
+				PadTarget target = new PadTarget(pad, _body);
+				PadTargets.Add(target);
+				NavTargets.Registered.Add(target);
+			}
+			Debug.Log($"Settlements: {Places.Count} planned, {Pads.Count} landing pads" + (PadLog.Count > 0 ? "; " + string.Join("; ", PadLog) : ""));
 
 			// The coarse meshes' arrays, one read a frame (each is a copy of a million-odd vertices)
 			SettlementCoarse coarse = new SettlementCoarse { scale = _generator.BodyScale };
@@ -275,47 +281,6 @@ namespace HumbleAbode
 
 			SettlementBuild.Handed = Mathf.Sign(Vector3.Dot(Vector3.Cross(RingSpace.Along(0), Vector3.up), RingSpace.Up(0)));
 			Ready = true;
-
-			// The landing pads: planned once the elevator and the pilot town stand (they're room already taken)
-			for (float wait = 0f; wait < 30 && !(SpaceElevator.Instance && SpaceElevator.Instance.Built && PilotTown.Instance && PilotTown.Instance.Built); wait += Time.deltaTime)
-			{
-				yield return null;
-			}
-			for (float wait = 0f; wait < 5 && PilotTown.Instance && PilotTown.Instance.Built && TerrainHoles.For(_body).Count == 0; wait += Time.deltaTime)
-			{
-				yield return null;
-			}
-			Vector3 elevator = SpaceElevator.Instance && SpaceElevator.Instance.Built ? _body.transform.InverseTransformPoint(SpaceElevator.Instance.DockWorld).normalized : Vector3.zero;
-			List<(PatchFrame frame, Rect outer)> claims = Settlement.Claims(_body);
-			LandUseMap padMap = Map;
-			SettlementCoarse padCoarse = Coarse;
-			float padSea = _generator.GetOceanRadius();
-			float padRadius = _body.radius;
-			List<string> log = new List<string>();
-			Task<List<PadPlan>> planning = Task.Run(() => LandingPads.Plan(padMap, padCoarse, padSea, padRadius, elevator, claims, log));
-			while (!planning.IsCompleted)
-			{
-				yield return null;
-			}
-			if (planning.IsFaulted)
-			{
-				Debug.LogException(planning.Exception);
-				Pads = new List<PadPlan>();
-			}
-			else
-			{
-				Pads = planning.Result;
-			}
-
-			PadLog.AddRange(log);
-			foreach (PadPlan pad in Pads)
-			{
-				PadTarget target = new PadTarget(pad, _body);
-				PadTargets.Add(target);
-				NavTargets.Registered.Add(target);
-			}
-
-			Debug.Log($"Settlements: {Pads.Count} landing pads" + (log.Count > 0 ? "; " + string.Join("; ", log) : ""));
 		}
 
 		/// The library's parts with materials of our own (instanced, without Fair Weather's bounce), as the wild has them
@@ -359,36 +324,20 @@ namespace HumbleAbode
 			}
 			Vector3 camLocal = _body.transform.InverseTransformPoint(cam.transform.position);
 
-			// Nothing is planned before the pads are (the places make room round them)
-			if (Pads == null)
-			{
-				return;
-			}
-
 			// Drop the far ones
 			List<int> drop = new List<int>();
 			foreach ((int key, Settlement settlement) in Live)
 			{
-				if (key < 0)
-				{
-					int k = -key - 1;
-					if (!_requestedPads.Contains(k) && (settlement.Built || settlement.Failed) && PadDistance(k, camLocal) > PadDrop)
-					{
-						drop.Add(key);
-					}
-					continue;
-				}
-
 				int index = key / 1000;
 				int patch = key % 1000 - 1;
-				LandUsePlace place = Map.places[index];
-				if (_requested.Contains(place.name) || !(settlement.Built || settlement.Failed))
+				PlannedPlace planned = Planned[index];
+				if (_requested.Contains(planned.name) || !(settlement.Built || settlement.Failed))
 				{
 					continue;
 				}
 				bool far = patch < 0
-					? Distance(place, camLocal) > DropReach
-					: PatchDistance(index, patch, camLocal) > Reach(patch) + PatchDrop;
+					? Distance(planned, 0, camLocal) > DropReach
+					: Distance(planned, patch, camLocal) > Reach(patch) + PatchDrop;
 				if (far)
 				{
 					drop.Add(key);
@@ -401,42 +350,6 @@ namespace HumbleAbode
 				Live.Remove(key);
 			}
 
-			// Cities near enough are planned (on a worker thread, once)
-			foreach (int index in Places)
-			{
-				LandUsePlace place = Map.places[index];
-				if (place.kind != "city" || CityPlans.ContainsKey(index))
-				{
-					continue;
-				}
-				if (_planning.TryGetValue(index, out Task<List<SettlementPatch>> task))
-				{
-					if (!task.IsCompleted)
-					{
-						continue;
-					}
-					CityPlans[index] = task.IsFaulted ? new List<SettlementPatch>() : task.Result;
-					if (task.IsFaulted)
-					{
-						Debug.LogException(task.Exception);
-					}
-					_planning.Remove(index);
-					continue;
-				}
-
-				if (!_requested.Contains(place.name) && Distance(place, camLocal) > CityPlanReach)
-				{
-					continue;
-				}
-				List<(PatchFrame frame, Rect outer)> claims = Settlement.Claims(_body);
-				float sea = _generator.GetOceanRadius();
-				float radius = _body.radius;
-				SettlementCoarse coarse = Coarse;
-				LandUseMap map = Map;
-				Map.RegionAt(Vector3.up);
-				_planning[index] = Task.Run(() => Settlement.PlanPatches(map, place, coarse, sea, radius, claims, new List<string>()));
-			}
-
 			// One at a time: the nearest in reach (or asked for) not yet built
 			foreach (Settlement settlement in Live.Values)
 			{
@@ -446,47 +359,27 @@ namespace HumbleAbode
 				}
 			}
 
-			// Landing pads first: each one's ground is ready before its place is built
-			for (int k = 0; k < Pads.Count; k++)
-			{
-				if (Live.ContainsKey(PadKey(k)))
-				{
-					continue;
-				}
-				if (!_requestedPads.Contains(k) && PadDistance(k, camLocal) > PadReach)
-				{
-					continue;
-				}
-				PadPlan pad = Pads[k];
-				Settlement unit = new GameObject().AddComponent<Settlement>();
-				Live[PadKey(k)] = unit;
-				unit.Init(this, _body, _generator, pad.serves, new List<SettlementPatch> { pad.patch }, "pad");
-				return;
-			}
-
 			int best = -1;
 			float bestDistance = float.MaxValue;
 			foreach (int index in Places)
 			{
-				LandUsePlace place = Map.places[index];
-				bool asked = _requested.Contains(place.name);
-				if (place.kind == "city")
+				PlannedPlace planned = Planned[index];
+				bool asked = _requested.Contains(planned.name);
+				if (planned.kind == "city")
 				{
-					if (!CityPlans.TryGetValue(index, out List<SettlementPatch> plan))
-					{
-						continue;
-					}
-					for (int k = 0; k < plan.Count; k++)
+					for (int k = 0; k < planned.patches.Count; k++)
 					{
 						if (Live.ContainsKey(Key(index, k)))
 						{
 							continue;
 						}
-						float d = PatchDistance(index, k, camLocal);
-						if ((asked || d < Reach(k)) && (asked ? 0 : d) < bestDistance)
+						float d = Distance(planned, k, camLocal);
+						// Asked for: the pad's patch first (a test waits on it), then the core, then the rest
+						float order = asked ? (planned.hasPad && planned.pad.patch == k ? 0 : 1 + k) : d;
+						if ((asked || d < Reach(k)) && order < bestDistance)
 						{
 							best = Key(index, k);
-							bestDistance = asked ? 0 : d;
+							bestDistance = order;
 						}
 					}
 
@@ -497,7 +390,7 @@ namespace HumbleAbode
 				{
 					continue;
 				}
-				float distance = asked ? 0 : Distance(place, camLocal);
+				float distance = asked ? 0 : Distance(planned, 0, camLocal);
 				if (distance < BuildReach && distance < bestDistance)
 				{
 					best = Key(index);
@@ -514,32 +407,40 @@ namespace HumbleAbode
 			Live[best] = built;
 			int bestPlace = best / 1000;
 			int bestPatch = best % 1000 - 1;
+			PlannedPlace plan = Planned[bestPlace];
+			List<SettlementPatch> patches = SettlementPlans.Patches(plan, _body.radius);
 			if (bestPatch < 0)
 			{
-				built.Init(this, _body, _generator, Map.places[bestPlace]);
+				built.Init(this, _body, _generator, Map.places[bestPlace], patches);
 			}
 			else
 			{
-				SettlementPatch patch = CityPlans[bestPlace][bestPatch];
-				built.Init(this, _body, _generator, Map.places[bestPlace], new List<SettlementPatch> { patch },
-					$"{patch.kind} {bestPatch}");
+				built.Init(this, _body, _generator, Map.places[bestPlace], new List<SettlementPatch> { patches[bestPatch] },
+					PatchName(patches[bestPatch].kind, bestPatch));
 			}
 		}
 
-		private float PadDistance(int pad, Vector3 camLocal) => (camLocal - Pads[pad].Centre).magnitude;
+		/// A city patch's name after its place's: "Core", "District 3", "Park 7"
+		private static string PatchName(SettlementKind kind, int patch) => kind switch
+		{
+			SettlementKind.CityCore => "Core",
+			SettlementKind.CityPark => $"Park {patch}",
+			_ => $"District {patch}",
+		};
 
-		/// A built pad's exact level, once it stands (the plan's is an estimate from the coarse mesh)
+		/// A built pad's exact level, once it stands (the plan's is from the ungraded ground)
 		private void LateUpdatePads()
 		{
 			if (Pads == null)
 			{
 				return;
 			}
-			for (int k = 0; k < Pads.Count; k++)
+			foreach (PadPlan pad in Pads)
 			{
-				if (Live.TryGetValue(PadKey(k), out Settlement s) && s && s.Built && s.PadLevel > 0)
+				Settlement s = PadSettlement(pad);
+				if (s && s.Built && s.PadLevel > 0)
 				{
-					Pads[k].level = s.PadLevel;
+					pad.level = s.PadLevel;
 				}
 			}
 		}
@@ -547,20 +448,15 @@ namespace HumbleAbode
 		/// How near a city's patch the camera must come for it to be built: the core (patch 0) from further off
 		private static float Reach(int patch) => patch == 0 ? CoreReach : PatchReach;
 
-		private float PatchDistance(int place, int patch, Vector3 camLocal)
+		/// From the camera to a planned patch's centre on the ground
+		private float Distance(PlannedPlace planned, int patch, Vector3 camLocal)
 		{
-			if (!CityPlans.TryGetValue(place, out List<SettlementPatch> plan) || patch >= plan.Count)
+			if (patch >= planned.patches.Count)
 			{
 				return float.MaxValue;
 			}
-			SettlementPatch p = plan[patch];
-			return (camLocal - p.frame.Centre * (Map.seaRadius + Map.regions[p.region].height)).magnitude;
-		}
-
-		private float Distance(LandUsePlace place, Vector3 camLocal)
-		{
-			LandUseRegion region = Map.regions[place.centre];
-			return (camLocal - region.site.normalized * (Map.seaRadius + region.height)).magnitude;
+			PlannedPatch p = planned.patches[patch];
+			return (camLocal - p.centre.normalized * (Map.seaRadius + Map.regions[p.region].height)).magnitude;
 		}
 
 		// ------------------------------------------------------------------------------------------------------------

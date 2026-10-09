@@ -13,6 +13,8 @@ using UnityEngine;
 ///     humble-abode-town    the pilot town's graded path on Humble Abode (flat, cleared, the wild plants nothing there);
 ///                          the elevator's clearing while the pilot town is switched off
 ///     elevator-base        the clearing beside the space elevator's base, past its ramp
+///     pad-space-elevator   the ship parked on the Space Elevator Pad, on the base's west side, the astronaut beside it
+///                          on the drum's top
 ///     humble-abode-forest  a clearing in the land-use map's forest nearest the elevator (for the wild's trees)
 ///     elevator-dock        the ship holding off the elevator's top station, in line with its airlock
 ///     humble-abode-orbit   a low circular orbit round Humble Abode
@@ -24,8 +26,9 @@ using UnityEngine;
 ///                          the main way of a city's core (asked for, the whole city builds patch by patch: call again
 ///                          until it answers true)
 ///     settlement-&lt;name&gt;    the same for any village, town or city on the land-use map (settlement-osierport)
-///     pad-&lt;place&gt;          the ship parked on a place's landing pad (pad-elevator, pad-ploverley, pad-wren-post...;
-///                          asked for, the pad builds in a second or two: call again until it answers true)
+///     pad-&lt;settlement&gt;     the ship parked on a settlement's landing pad, "&lt;Settlement&gt; Pad", built into it
+///                          (pad-junipersound, pad-ploverley, pad-ambersound...; asked for, the settlement builds in a few
+///                          seconds: call again until it answers true)
 public static class TestSites
 {
 	/// Room for everything a pad's clearance check could touch, reused so the check doesn't allocate
@@ -36,6 +39,7 @@ public static class TestSites
 			"fair-weather-pad", "humble-abode-town", "elevator-base", "humble-abode-forest", "elevator-dock", "humble-abode-orbit", "deep-space",
 			"village-ploverley", "village-quillcombe", "village-thistlecombe",
 			"city-ambersound", "city-orielholm", "city-sorrelcombe",
+			"settlement-tansyport", "pad-tansyport", "pad-space-elevator",
 		};
 
 	/// What the last placement did, or why it couldn't
@@ -90,6 +94,8 @@ public static class TestSites
 				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => SettlementLane(b, "Quillcombe", out pt, out u, out f), "Quillcombe's lane");
 			case "village-thistlecombe":
 				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => SettlementLane(b, "Thistlecombe", out pt, out u, out f), "Thistlecombe's lane");
+			case ElevatorPadSite:
+				return OnGround(s, p, ship, player, ElevatorPad, SpaceElevator.PadName);
 			case not null when site.StartsWith("pad-"):
 				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => PadSpot(b, site, out pt, out u, out f), site);
 			case not null when site.StartsWith("settlement-") || site.StartsWith("city-"):
@@ -237,12 +243,31 @@ public static class TestSites
 		Settlement built = streamer.RequestPad(site);
 		if (!built || !built.Built)
 		{
-			Report = $"{pad.name} is building; place again in a second or two";
+			Report = built && built.Failed ? built.Report : $"{pad.name} is building; place again in a few seconds";
 			return false;
 		}
 
 		Vector3 world = body.transform.TransformPoint(pad.Centre);
-		Vector3 heading = body.transform.TransformDirection(pad.patch.frame.North);
+		Vector3 heading = body.transform.TransformDirection(pad.North);
+		return FlatClear(body, world, heading, 0, 4, out point, out up, out forward);
+	}
+
+	/// The space elevator's own pad (its site name, as LandingPads.SiteOf names it)
+	private const string ElevatorPadSite = "pad-space-elevator";
+
+	/// The middle of the Space Elevator Pad, the ship's nose towards the station
+	private static bool ElevatorPad(CelestialBody body, out Vector3 point, out Vector3 up, out Vector3 forward)
+	{
+		point = up = forward = Vector3.zero;
+		SpaceElevator elevator = SpaceElevator.Instance;
+		if (!elevator || !elevator.Built || elevator.Pad == null)
+		{
+			Report = !elevator || !elevator.Built ? "the elevator isn't built yet" : "the elevator has no pad (no Landing Pad kit baked)";
+			return false;
+		}
+
+		Vector3 world = body.transform.TransformPoint(elevator.Pad.Centre);
+		Vector3 heading = body.transform.TransformDirection(elevator.Pad.North);
 		return FlatClear(body, world, heading, 0, 4, out point, out up, out forward);
 	}
 
@@ -299,10 +324,19 @@ public static class TestSites
 		}
 
 		Vector3 radial = (elevator.DockWorld - body.Position).normalized;
+		// The ramp reaches about 109 m from the axis; the clearing goes 20 m past its reach
+		float fromAxis = 118;
+		// On the elevator's baked site, its flat terrace: north of the base, just inside the terrace's edge
+		CelestialBodyGenerator generator = body.GetComponentInChildren<CelestialBodyGenerator>();
+		PlanetSites sites = generator && generator.body && generator.body.shape ? generator.body.shape.sites : null;
+		if (sites && sites.TryGet(SpaceElevator.SiteName, out PlanetSite site))
+		{
+			radial = body.transform.TransformDirection(site.direction).normalized;
+			fromAxis = site.needs.radius - 7;
+		}
 		Vector3 east = Vector3.Cross(body.transform.up, radial).normalized;
 		Vector3 north = Vector3.Cross(radial, east);
-		// The ramp reaches about 109 m from the axis; the clearing goes 20 m past its reach
-		return FlatClear(body, body.Position + radial * body.radius + north * 118, north, 0, 60, out point, out up, out forward);
+		return FlatClear(body, body.Position + radial * body.radius + north * fromAxis, north, 0, 60, out point, out up, out forward);
 	}
 
 	/// A clearing near the middle of the land-use map's forest region nearest the elevator
