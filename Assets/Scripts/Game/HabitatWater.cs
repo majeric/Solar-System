@@ -24,7 +24,7 @@ public class HabitatWater : MonoBehaviour
 	public Shader shader;
 	[Tooltip("The look of the water: the planets' ocean settings")]
 	public OceanSettings ocean;
-	[Tooltip("The water's level, metres above the flat floor (negative: below it). Matches FairWeather.RingSpace.WaterLevel")]
+	[Tooltip("The water's level, metres above the flat floor (negative: below it). Matches FairWeather.GroundSpace.Ring.WaterLevel")]
 	public float waterLevel = -1f;
 	[Tooltip("Metres standing in for a planet's radius in the ocean settings' depth and wave scales")]
 	public float depthScale = 60;

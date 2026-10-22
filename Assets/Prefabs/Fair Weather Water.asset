@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0467bf655a1214b878d6510a0b2bb09f, type: 3}
+  m_Name: Fair Weather Water
+  m_EditorClassIdentifier: Assembly-CSharp::OceanSettings
+  depthMultiplier: 2.5
+  alphaMultiplier: 13
+  colA: {r: 0.42, g: 0.86, b: 0.8, a: 1}
+  colB: {r: 0.1, g: 0.35, b: 0.42, a: 1}
+  specularCol: {r: 0.97, g: 1, b: 0.95, a: 1}
+  swellLength: 3.5
+  swellSteepness: 0.35
+  waterGravity: 3.3
+  waveNormalA: {fileID: 2800000, guid: 22ce6bfd05a7041529cf1bc4de37ed57, type: 3}
+  detailScale: 6
+  detailStrength: 0.5
+  seaPatchScale: 60
+  seaPatchiness: 0.5
+  waveGroups: 0.6
+  crestBend: 0.5
+  skyReflection: 0.5
+  foamColour: {r: 0.94, g: 0.97, b: 0.98, a: 1}
+  foamWidth: 0.25
+  surfSpacing: 0.4
+  surfDepth: 1.2
+  surfSpeed: 0.2
+  smoothness: 0.93
+  depthDarkening: 0
+  testParams: {x: 0, y: 0, z: 0, w: 0}

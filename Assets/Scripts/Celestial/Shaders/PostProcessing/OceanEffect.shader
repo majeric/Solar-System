@@ -52,10 +52,6 @@
 
 
 			sampler2D waveNormalA;
-			sampler2D waveNormalB;
-			float waveStrength;
-			float waveNormalScale;
-			float waveSpeed;
 
 			sampler2D _MainTex;
 			float4 params;

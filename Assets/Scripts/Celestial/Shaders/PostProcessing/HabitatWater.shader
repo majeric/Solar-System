@@ -70,10 +70,6 @@ Shader "Hidden/HabitatWater"
 			float alphaMultiplier;
 			float smoothness;
 			sampler2D waveNormalA;
-			sampler2D waveNormalB;
-			float waveStrength;
-			float waveNormalScale;
-			float waveSpeed;
 			float depthDarkening;
 			float depthScale;       // metres: stands in for a planet's radius in the ocean's depth and wave scales
 
@@ -198,7 +194,11 @@ Shader "Hidden/HabitatWater"
 
 				float lit = sunlight(surfacePos + up * 1.5);
 				float diffuse = saturate(lerp(dot(up, dirToSun), dot(waveNormal, dirToSun), 0.6)) * saturate(dot(up, dirToSun) * 20) * lit;
-				float specularAngle = acos(saturate(dot(normalize(dirToSun - rayDir), waveNormal)));
+				// With the sun straight ahead, the half vector is the difference of two nearly equal directions and its
+				// normalize is a NaN the bloom spreads into black blotches (OceanEffect.shader guards the same way)
+				float3 halfVector = dirToSun - rayDir;
+				halfVector *= rsqrt(max(dot(halfVector, halfVector), 1e-12));
+				float specularAngle = acos(saturate(dot(halfVector, waveNormal)));
 				float glintWidth = WaterGlintWidth(smoothness, lostSlope);
 				float specularExponent = specularAngle / glintWidth;
 				float specularHighlight = exp(-specularExponent * specularExponent) * lit * (1 - smoothness) / glintWidth;

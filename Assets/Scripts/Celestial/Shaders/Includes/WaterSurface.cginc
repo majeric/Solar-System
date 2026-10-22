@@ -3,7 +3,8 @@
 // Everything here works in the water body's own frame (metres), so the sea turns with its planet or ring:
 //   - the wind: rough and calm patches across the sea, blowing east-west, turned region by region (WaterRoughness)
 //   - travelling waves: ten Gerstner-style waves, long swells faster than short chop (deep-water speed), along directions
-//     spread round the sphere, gathered into groups, stronger along the wind, their crests bent; no tiling
+//     spread round the sphere, gathered into groups, stronger along the wind, each one's crests bent at its own
+//     scale so they wander and break up; no tiling
 //   - one normal map kept as fine detail, at two sizes, drifting with the wind
 //   - detail by distance: waves smaller than a pixel fade out, and the glint widens by the slope they took with them
 //   - Fresnel reflection of the real sky's colour (SkyLight's ambient), lit by nothing else
@@ -11,6 +12,9 @@
 // From high up the sea looked like corduroy (Majeric, 2026-10-07: "make the bump of the water irregular, because high
 // up it looks too regular"): the waves' directions were all at right angles to the spin axis, so near the equator every
 // one ran east-west with its crests parallel, at the same strength everywhere, in wavelengths 0.6 apart
+// It came back (2026-10-20): the directions were spread, but the crests were only bent by one field at the swell's
+// scale, which shifts a 3 m wave bodily instead of bending it, so every short wave still ran straight to the
+// horizon. Each wave is now bent at its own scale
 #ifndef HELIOPAUSE_WATER_SURFACE_INCLUDED
 #define HELIOPAUSE_WATER_SURFACE_INCLUDED
 
@@ -104,11 +108,6 @@ float3 WaterSwell(float3 p, float3 up, float time, float footprint, float roughn
 	float3 q = mul(WaterTwist, p);
 	float turn = (WaterNoise(q / (max(seaPatchScale, 1) * 4) + 7.3) - 0.5) * 2.6;
 	float3 wind = east * cos(turn) + north * sin(turn);
-	// Crests bent: the waves are read at a point pushed about by a slow field a few wavelengths across, so they curve
-	// and break up instead of running straight to the horizon
-	float3 bendQ = q / (swellLength * 1.5);
-	float2 push = float2(WaterNoise(bendQ + 3.1), WaterNoise(bendQ + 11.7)) - 0.5;
-	float3 bent = p + (east * push.x + north * push.y) * (crestBend * swellLength * 1.6);
 	// Wave groups: each wave swells and fades over a few of its own lengths; long waves read the coarse field, short
 	// ones the fine
 	float3 groupQ = q / swellLength;
@@ -118,7 +117,15 @@ float3 WaterSwell(float3 p, float3 up, float time, float footprint, float roughn
 	for (int i = 0; i < WaveCount; i++)
 	{
 		float3 d = WaveDirections[i];
-		float waveLength = swellLength * WaveLengths[i];
+		float waveLength = max(swellLength, 0.01) * WaveLengths[i];
+		// Crests bent at the wave's own scale: the wave is read at a point pushed a wavelength and a half, the push's
+		// bearing turning over a field two and a half wavelengths across, so its crests wander and break into lengths
+		// of a few waves. One field at the swell's scale only shifted the short waves bodily, leaving them running
+		// dead straight to the horizon: from about 40 m up the whole sea went corduroy (Majeric, 2026-10-20)
+		float bearing = WaterNoise(q / (waveLength * 2.5) + i * 13.7) * 6.2831853;
+		float bendSin, bendCos;
+		sincos(bearing, bendSin, bendCos);
+		float3 bent = p + (east * bendCos + north * bendSin) * (crestBend * waveLength * 3);
 		// The wave's direction along the surface; where the surface faces along it, the wave would ring a pole: fade it
 		float3 along = d - up * dot(d, up);
 		float alongLength = sqrt(dot(along, along));

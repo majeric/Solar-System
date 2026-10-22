@@ -27,32 +27,25 @@ public class OceanSettings : ScriptableObject
 	private static readonly int SmoothnessId = Shader.PropertyToID("smoothness");
 	private static readonly int SpecularColId = Shader.PropertyToID("specularCol");
 	private static readonly int WaveNormalAId = Shader.PropertyToID("waveNormalA");
-	private static readonly int WaveNormalBId = Shader.PropertyToID("waveNormalB");
-	private static readonly int WaveNormalScaleId = Shader.PropertyToID("waveNormalScale");
-	private static readonly int WaveSpeedId = Shader.PropertyToID("waveSpeed");
-	private static readonly int WaveStrengthId = Shader.PropertyToID("waveStrength");
 
 	public float depthMultiplier = 10;
 	public float alphaMultiplier = 70;
 	public Color colA;
 	public Color colB;
 	public Color specularCol = Color.white;
-	[Header("Waves")] public Texture2D waveNormalA;
-	public Texture2D waveNormalB;
-	[Range(0, 1)] public float waveStrength = 0.15f;
-	public float waveScale = 15;
-	public float waveSpeed = 0.5f;
 
 	// The water's surface (WaterSurface.cginc; Majeric, 2026-10-07: "the way the water travels and the way the surface
 	// looks is awkward"): travelling waves, fine detail, the sky's reflection, foam and surf
 	[Header("Travelling waves")]
-	[Tooltip("The longest wave, in metres (nine shorter ones follow, down to 0.085 of it)")]
+	[Min(0.1f)] [Tooltip("The longest wave, in metres (nine shorter ones follow, down to 0.085 of it)")]
 	public float swellLength = 24;
 	[Range(0, 1)] [Tooltip("How sharp the crests are")]
 	public float swellSteepness = 0.5f;
 	[Tooltip("How fast waves travel for their length (deep water: speed = sqrt(g * length / 2 pi))")]
 	public float waterGravity = 9.81f;
-	[Tooltip("The detail map's tile, in metres (Wave A)")]
+	[Tooltip("The map of fine detail over the waves, in the body's own frame")]
+	public Texture2D waveNormalA;
+	[Tooltip("The detail map's tile, in metres")]
 	public float detailScale = 40;
 	[Range(0, 1)] public float detailStrength = 0.45f;
 	// Irregular from high up (Majeric, 2026-10-07: "make the bump of the water irregular, because high up it looks too
@@ -90,10 +83,6 @@ public class OceanSettings : ScriptableObject
 		material.SetFloat(AlphaMultiplierId, alphaMultiplier);
 
 		material.SetTexture(WaveNormalAId, waveNormalA);
-		material.SetTexture(WaveNormalBId, waveNormalB);
-		material.SetFloat(WaveStrengthId, waveStrength);
-		material.SetFloat(WaveNormalScaleId, waveScale);
-		material.SetFloat(WaveSpeedId, waveSpeed);
 		material.SetFloat(SmoothnessId, smoothness);
 		material.SetFloat(DepthDarkeningId, depthDarkening);
 		material.SetVector(ParamsId, testParams);

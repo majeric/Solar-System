@@ -17,10 +17,22 @@ MonoBehaviour:
   colA: {r: 1, g: 0.1909248, b: 0, a: 1}
   colB: {r: 1, g: 0.73324853, b: 0, a: 1}
   specularCol: {r: 1, g: 1, b: 1, a: 1}
+  swellLength: 14
+  swellSteepness: 0.16
+  waterGravity: 2.5
   waveNormalA: {fileID: 2800000, guid: 22ce6bfd05a7041529cf1bc4de37ed57, type: 3}
-  waveNormalB: {fileID: 2800000, guid: 2735e2726ca46411398278a9fa8a26d4, type: 3}
-  waveStrength: 0.166
-  waveScale: 18.6
-  waveSpeed: 0.5
+  detailScale: 18
+  detailStrength: 0.2
+  seaPatchScale: 250
+  seaPatchiness: 0.55
+  waveGroups: 0.8
+  crestBend: 0.6
+  skyReflection: 0.06
+  foamColour: {r: 0.92, g: 0.95, b: 0.97, a: 1}
+  foamWidth: 0
+  surfSpacing: 1
+  surfDepth: 0
+  surfSpeed: 0
   smoothness: 0.842
+  depthDarkening: 0
   testParams: {x: 0, y: 7.19, z: 0.7, w: 9.4}
