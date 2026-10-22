@@ -127,7 +127,8 @@ public static class LayeredGasGiantDesign
 			if (liquid && template && template.shading.oceanSettings)
 			{
 				OceanSettings source = template.shading.oceanSettings;
-				liquid.waveStrength = 0;
+				liquid.swellSteepness = 0;
+				liquid.detailStrength = 0;
 				liquid.specularCol = Color.black;
 				liquid.smoothness = 0;
 				liquid.depthMultiplier = source.depthMultiplier;

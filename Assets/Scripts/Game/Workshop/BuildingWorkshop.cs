@@ -74,9 +74,9 @@ public class BuildingWorkshop : MonoBehaviour
 	/// Stands the ring's start upright at the origin: ring space to this object's space
 	private static Matrix4x4 Placing()
 	{
-		Vector3 up = RingSpace.Up(0);
+		Vector3 up = GroundSpace.Ring.Up(0);
 		Quaternion turn = Quaternion.FromToRotation(up, Vector3.up);
-		return Matrix4x4.TRS(-(turn * RingSpace.ToLocal(0, 0, 0)), turn, Vector3.one);
+		return Matrix4x4.TRS(-(turn * GroundSpace.Ring.ToLocal(0, 0, 0)), turn, Vector3.one);
 	}
 
 	public void Rebuild()
@@ -104,7 +104,7 @@ public class BuildingWorkshop : MonoBehaviour
 			jetty = form == Buildings.Form.Boathouse ? 10 : 0,
 		};
 
-		MeshKit kit = new MeshKit();
+		MeshKit kit = new MeshKit(GroundSpace.Ring);
 		TownGrammar grammar = new TownGrammar(kit);
 		grammar.Build(building);
 		if (_mesh)
@@ -131,7 +131,7 @@ public class BuildingWorkshop : MonoBehaviour
 		_plantings.Clear();
 		foreach (Vector4 p in grammar.Plantings)
 		{
-			_plantings.Add(placing.MultiplyPoint3x4(RingSpace.ToLocal(p.x, p.y, p.z)) + Vector3.up * 0.5f * p.w);
+			_plantings.Add(placing.MultiplyPoint3x4(GroundSpace.Ring.ToLocal(p.x, p.y, p.z)) + Vector3.up * 0.5f * p.w);
 		}
 	}
 

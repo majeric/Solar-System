@@ -119,6 +119,43 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!84 &95309006
+RenderTexture:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  m_ImageContentsHash:
+    serializedVersion: 2
+    Hash: 00000000000000000000000000000000
+  m_IsAlphaChannelOptional: 0
+  serializedVersion: 6
+  m_Width: 1610
+  m_Height: 1006
+  m_AntiAliasing: 1
+  m_MipCount: -1
+  m_DepthStencilFormat: 0
+  m_ColorFormat: 48
+  m_MipMap: 0
+  m_GenerateMips: 1
+  m_SRGB: 0
+  m_UseDynamicScale: 0
+  m_UseDynamicScaleExplicit: 0
+  m_BindMS: 0
+  m_EnableCompatibleFormat: 1
+  m_EnableRandomWrite: 0
+  m_TextureSettings:
+    serializedVersion: 2
+    m_FilterMode: 1
+    m_Aniso: 1
+    m_MipBias: 0
+    m_WrapU: 1
+    m_WrapV: 1
+    m_WrapW: 1
+  m_Dimension: 2
+  m_VolumeDepth: 1
+  m_ShadowSamplingMode: 2
 --- !u!1 &399832980
 GameObject:
   m_ObjectHideFlags: 0
@@ -203,7 +240,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   oceanMaskShader: {fileID: 4800000, guid: 5c954f4bd730d46199b888d542aded55, type: 3}
-  oceanMaskTexture: {fileID: 747209148}
+  oceanMaskTexture: {fileID: 95309006}
 --- !u!114 &399832983
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -237,8 +274,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 399832980}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.102940425, y: -0.1726969, z: 0.018151173, w: 0.9794129}
-  m_LocalPosition: {x: 6021.831, y: 3742.4102, z: -16544.846}
+  m_LocalRotation: {x: 0.10294043, y: -0.1726969, z: 0.018151175, w: 0.9794129}
+  m_LocalPosition: {x: 6021.831, y: 3742.4104, z: -16544.846}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -257,8 +294,9 @@ GameObject:
   - component: {fileID: 479373279}
   - component: {fileID: 479373282}
   - component: {fileID: 479373283}
-  m_Layer: 11
-  m_Name: Humble Abode Tectonic
+  - component: {fileID: 479373284}
+  m_Layer: 10
+  m_Name: Humble Abode
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -280,7 +318,7 @@ MonoBehaviour:
   radius: 6000
   surfaceGravity: 0
   initialVelocity: {x: 0, y: 0, z: 0}
-  bodyName: Humble Abode Tectonic
+  bodyName: Humble Abode
 --- !u!54 &479373280
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -360,43 +398,22 @@ MonoBehaviour:
   lift: 0.006
   tintOpacity: 0.35
   typeThreshold: 0.25
---- !u!84 &747209148
-RenderTexture:
+--- !u!114 &479373284
+MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 479373278}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90b8738f1f149c24fa388ba5db57fe1a, type: 3}
   m_Name: 
-  m_ImageContentsHash:
-    serializedVersion: 2
-    Hash: 00000000000000000000000000000000
-  m_IsAlphaChannelOptional: 0
-  serializedVersion: 6
-  m_Width: 806
-  m_Height: 504
-  m_AntiAliasing: 1
-  m_MipCount: -1
-  m_DepthStencilFormat: 0
-  m_ColorFormat: 48
-  m_MipMap: 0
-  m_GenerateMips: 1
-  m_SRGB: 0
-  m_UseDynamicScale: 0
-  m_UseDynamicScaleExplicit: 0
-  m_BindMS: 0
-  m_EnableCompatibleFormat: 1
-  m_EnableRandomWrite: 0
-  m_TextureSettings:
-    serializedVersion: 2
-    m_FilterMode: 1
-    m_Aniso: 1
-    m_MipBias: 0
-    m_WrapU: 1
-    m_WrapV: 1
-    m_WrapW: 1
-  m_Dimension: 2
-  m_VolumeDepth: 1
-  m_ShadowSamplingMode: 2
+  m_EditorClassIdentifier: Assembly-CSharp::PlanetRotation
+  rotationPeriod: 600
+  axialTilt: 15
+  tiltDirection: 0
+  tidallyLocked: 0
 --- !u!1 &1313539356
 GameObject:
   m_ObjectHideFlags: 0
@@ -657,7 +674,7 @@ Transform:
   m_GameObject: {fileID: 1322280135}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 6021.831, y: 3742.4102, z: -16544.846}
+  m_LocalPosition: {x: 6021.831, y: 3742.4104, z: -16544.846}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -687,8 +704,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1358961529}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.006671991, y: -0.77742654, z: 0.008247913, w: 0.62888426}
-  m_LocalPosition: {x: 2346510, y: 50918.67, z: 501295.47}
+  m_LocalRotation: {x: 0.21315141, y: -0.16953205, z: 0.037584353, w: 0.96146387}
+  m_LocalPosition: {x: 743941.4, y: 1014283.9, z: -2043961.8}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -707,7 +724,7 @@ GameObject:
   - component: {fileID: 1506223236}
   - component: {fileID: 1506223238}
   - component: {fileID: 1506223237}
-  m_Layer: 11
+  m_Layer: 10
   m_Name: Terrain Mesh
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -754,7 +771,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 5a03dc1da23895745a6a133f5b9a8d82, type: 2}
+  - {fileID: 2100000, guid: 6b6d3f5beddd942d18a71a6456de5da5, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -796,7 +813,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1534307370}
   - component: {fileID: 1534307371}
-  m_Layer: 11
+  m_Layer: 10
   m_Name: Body Generator
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -838,7 +855,7 @@ MonoBehaviour:
     collider: 290
   previewMode: 1
   logTimers: 0
-  body: {fileID: 11400000, guid: 923e43b4ea8b4e94f881ea7f0f94223c, type: 2}
+  body: {fileID: 11400000, guid: d127c8c2ea8c946d29d60dbd0028681a, type: 2}
 --- !u!1 &1611982427
 GameObject:
   m_ObjectHideFlags: 0
@@ -1161,8 +1178,8 @@ MonoBehaviour:
       ringMaterial: {fileID: 0}
       ringRadius: {x: 0, y: 0}
       ringTilt: 0
-  systemIndex: 3
-  bodyIndex: 1
+  systemIndex: 0
+  bodyIndex: 2
   planet: {fileID: 479373279}
   sun: {fileID: 1358961530}
   viewCamera: {fileID: 399832981}
@@ -1176,14 +1193,20 @@ MonoBehaviour:
   referenceRadius: 200
   maxResolution: 600
   maxColliderResolution: 290
-  sunAngle: 77.940926
-  sunElevation: 1.215685
+  sunAngle: 160
+  sunElevation: 25
   sunDistance: 400
   sunOrbitSpeed: 0
   viewYaw: -20
   viewPitch: 12
   viewDistance: 3
   spinSpeed: 0
+  keyTurnSpeed: 50
+  keyZoomSpeed: 6
+  shiftMultiplier: 5
+  showOverlay: 1
+  decorations: 1
+  wildPrototypes: {fileID: 11400000, guid: 7efe1a0f634453144b366cdacdedee82, type: 2}
 --- !u!4 &1611982429
 Transform:
   m_ObjectHideFlags: 0

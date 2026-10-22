@@ -8,6 +8,9 @@ using UnityEngine;
 
 /// Lists the solar systems (scenes) in the project and the bodies in each, for the Planet Workshop. Scenes are read
 /// as text so nothing has to be opened: a body is a CelestialBody whose child BodyPlaceholder names its settings.
+/// Every body with settings is listed, a sun included if it has them (the large system's sun is a plain material
+/// sphere, so it does not appear). Fair Weather never appears either: it is a ring habitat rather than a celestial
+/// body, so there is nothing to put on the workshop's sphere.
 public static class WorkshopCatalog
 {
 	private const string SceneFolder = "Assets/Scenes";
@@ -114,10 +117,6 @@ public static class WorkshopCatalog
 					radius = Float(Field(bodyInfo.text, "radius")),
 					type = (CelestialBody.BodyType)int.Parse(Field(bodyInfo.text, "bodyType") ?? "0")
 				};
-				if (entry.type == CelestialBody.BodyType.Sun)
-				{
-					continue;
-				}
 
 				if (rings.TryGetValue(bodyObject, out string ringText))
 				{
@@ -131,7 +130,8 @@ public static class WorkshopCatalog
 				found.Add((entry, bodyInfo.position));
 			}
 
-			// Planets in order out from the sun, each followed by its moons (the moon's nearest planet)
+			// Planets in order out from the sun, each followed by its moons (the moon's nearest planet). A sun with
+			// settings sorts first, being the point the distances are measured from.
 			List<(PlanetWorkshop.BodyEntry entry, Vector3 position)> planets = found.Where(f => f.entry.type != CelestialBody.BodyType.Moon).OrderBy(f => (f.position - sunPosition).sqrMagnitude).ToList();
 			List<(PlanetWorkshop.BodyEntry entry, Vector3 position)> moons = found.Where(f => f.entry.type == CelestialBody.BodyType.Moon).ToList();
 			foreach ((PlanetWorkshop.BodyEntry entry, Vector3 position) planet in planets)

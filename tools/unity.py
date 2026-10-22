@@ -12,6 +12,7 @@
     python tools/unity.py wait-sun 0.35 0.85       # wait until the sun's height at the ship is in that range
     python tools/unity.py shoot out.png 16 5 -18   # render from the ship's frame (right, up, forward metres), looking at it
     python tools/unity.py sheet out.png a.png b.png --labels "A" "B"   # contact sheet (two columns)
+    python tools/unity.py sheet out.png a.png b.png c.png d.png --columns 4 --labels ...   # ...or as many as you like
     python tools/unity.py gn-examples              # refresh, compile, then Geometry Nodes: Create Examples, as a job
     python tools/unity.py locked "what" -- CMD...  # run any commands holding the editor lock (see below)
     python tools/unity.py lock-status              # who holds the editor lock, doing what, for how long
@@ -532,13 +533,18 @@ return SceneCapture.CaptureFrom(eye, UnityEngine.Quaternion.LookRotation((p - ey
         if "--labels" in files:
             i = files.index("--labels")
             files, labels = files[:i], files[i + 1:]
+        columns = 2
+        if "--columns" in files:
+            i = files.index("--columns")
+            columns = max(1, int(files[i + 1]))
+            files = files[:i] + files[i + 2:]
         w, h = 800, 450
-        rows = (len(files) + 1) // 2
-        sheet = Image.new("RGB", (w * 2, h * rows), "black")
+        rows = (len(files) + columns - 1) // columns
+        sheet = Image.new("RGB", (w * columns, h * rows), "black")
         draw = ImageDraw.Draw(sheet)
         for i, f in enumerate(files):
             im = Image.open(f).convert("RGB").resize((w, h))
-            x, y = (i % 2) * w, (i // 2) * h
+            x, y = (i % columns) * w, (i // columns) * h
             sheet.paste(im, (x, y))
             if i < len(labels):
                 draw.rectangle([x, y, x + 8 + 7 * len(labels[i]), y + 22], fill="black")

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 /// A stage for tuning one planet at a time. Pick a solar system and one of its bodies, and the workshop loads that
@@ -6,10 +6,12 @@ using UnityEngine;
 /// scene. The assets are the same ones the solar system scenes use, so every edit made here shows up there too.
 ///
 /// Works in edit mode (terrain regenerates live as settings change; orbit with the Scene view or the view sliders)
-/// and in play mode (drag with the right mouse button to orbit, scroll to zoom, [ ] for the previous/next body,
-/// PageUp/PageDown for the previous/next system, R to spin the planet, L to toggle sun orbiting, Shift + right-drag
-/// or middle-drag to swing the sun around the planet). In the Scene view, the gimbal drawn at the planet while this
-/// object is selected turns the sun, and the sun marker can be dragged.
+/// and in play mode: drag with either mouse button to turn the planet, W A S D to turn it from the keyboard, Q and E
+/// to pull out and push in, the wheel to zoom, Shift to do all of that faster, [ ] for the previous/next body (or a
+/// click in the list on the right), PageUp/PageDown for the previous/next system, R to spin the planet, L to toggle
+/// sun orbiting, middle-drag or Shift + right-drag to swing the sun around the planet, and H to hide the key list.
+/// In the Scene view, the gimbal drawn at the planet while this object is selected turns the sun, and the sun
+/// marker can be dragged.
 [ExecuteAlways]
 public class PlanetWorkshop : MonoBehaviour
 {
@@ -39,6 +41,8 @@ public class PlanetWorkshop : MonoBehaviour
 	[HideInInspector] public int bodyIndex;
 
 	[Header("Scene References")]
+	[Tooltip("The planet on the stand. It must stand on the celestial bodies' layer (10), the one the sun's " +
+		"lights reach: on the sun's own layer (11) nothing on it is lit at all, and the land draws black under the haze")]
 	public CelestialBody planet;
 	public Transform sun;
 	public Camera viewCamera;
@@ -65,15 +69,52 @@ public class PlanetWorkshop : MonoBehaviour
 	[Header("View")]
 	[Range(-180, 180)] public float viewYaw = -20;
 	[Range(-89, 89)] public float viewPitch = 12;
-	[Tooltip("Distance of the camera from the planet's centre, in planet radii")]
-	[Min(1.001f)] public float viewDistance = 3;
+	[Tooltip("Height of the camera above the ground under it, in planet radii (1 is standing on it)")]
+	[Min(1f)] public float viewDistance = 3;
 	[Tooltip("Degrees per second the planet spins (play mode)")]
 	public float spinSpeed;
+
+	[Header("Controls (play mode)")]
+	[Tooltip("Degrees per second W A S D turn the planet")]
+	public float keyTurnSpeed = 50;
+	[Tooltip("Zoom steps per second Q and E take, a step being one notch of the wheel")]
+	public float keyZoomSpeed = 6;
+	[Tooltip("How much faster Shift makes turning and zooming")]
+	public float shiftMultiplier = 5;
+	[Tooltip("Show the keys and the list of bodies over the view")]
+	public bool showOverlay = true;
+	[Tooltip("Stream the wild, the settlements and the ruins round the view while Humble Abode is on the stand")]
+	public bool decorations = true;
+	[Tooltip("Fair Weather's prototype library: the plants the wild and the settlements draw. Without it the wild switches itself off and no settlement is built")]
+	public FairWeather.InstancePrototypes wildPrototypes;
 
 	private CelestialBodyGenerator generator;
 	private int loadedSystem = -1;
 	private int loadedBody = -1;
 	private float rebuildTime = -1;
+	private Vector2 keyTurn;
+	private Vector2 keyTurnEase;
+	private float keyZoom;
+	private float keyZoomEase;
+	private GUIStyle panelStyle;
+	private GUIStyle textStyle;
+	private GUIStyle bodyStyle;
+	private GUIStyle chosenBodyStyle;
+	private bool decorationsShown;
+	private bool prototypesHanded;
+	private static Texture2D panelBackground;
+
+	/// The one body with decorations to stream
+	private const string HumbleAbodeName = "Humble Abode";
+
+	private const string Keys =
+		"Drag either button   turn the planet\n" +
+		"W A S D   turn            Q E   out / in\n" +
+		"Wheel   zoom             Shift   faster\n" +
+		"[  ]   body                 PgUp PgDn   system\n" +
+		"Middle-drag, or Shift + right-drag   sun\n" +
+		"R   spin the planet    L   sun goes round\n" +
+		"H   hide this";
 
 	public SystemEntry CurrentSystem => systemIndex >= 0 && systemIndex < systems.Count ? systems[systemIndex] : null;
 
@@ -224,6 +265,7 @@ public class PlanetWorkshop : MonoBehaviour
 		}
 
 		RefreshEffects();
+		SetUpDecorations();
 	}
 
 	/// Play mode: terrain settings only apply when the generator builds, so rebuild shortly after the last change
@@ -259,6 +301,8 @@ public class PlanetWorkshop : MonoBehaviour
 			{
 				Generator.SetLOD(0);
 			}
+
+			SetUpDecorations();
 
 			sunAngle = Mathf.Repeat(sunAngle + sunOrbitSpeed * Time.deltaTime + 180, 360) - 180;
 			if (planet && spinSpeed != 0)
@@ -296,27 +340,151 @@ public class PlanetWorkshop : MonoBehaviour
 		{
 			sunOrbitSpeed = sunOrbitSpeed == 0 ? 20 : 0;
 		}
+		if (Input.GetKeyDown(KeyCode.H))
+		{
+			showOverlay = !showOverlay;
+		}
+
+		bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+		// Shift only ever makes things faster. The sun stays on the middle button and on Shift + right-drag, so
+		// holding Shift to zoom quickly never moves the sun by itself.
+		float fast = shift ? Mathf.Max(1, shiftMultiplier) : 1;
+		float step = Time.unscaledDeltaTime;
 
 		// Swing the sun around the planet (the lighting angle)
-		bool turnSun = Input.GetMouseButton(2) || (Input.GetMouseButton(1) && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)));
+		bool turnSun = Input.GetMouseButton(2) || (Input.GetMouseButton(1) && shift);
 		if (turnSun)
 		{
 			sunAngle = Mathf.Repeat(sunAngle + Input.GetAxis("Mouse X") * 3 + 180, 360) - 180;
 			sunElevation = Mathf.Clamp(sunElevation + Input.GetAxis("Mouse Y") * 3, -85, 85);
 		}
-		else if (Input.GetMouseButton(1))
+		else if ((Input.GetMouseButton(0) || Input.GetMouseButton(1)) && GUIUtility.hotControl == 0)
 		{
-			viewYaw = Mathf.Repeat(viewYaw + Input.GetAxis("Mouse X") * 3 + 180, 360) - 180;
-			viewPitch = Mathf.Clamp(viewPitch - Input.GetAxis("Mouse Y") * 3, -89, 89);
+			// Either button grabs the planet, so the obvious drag works. A press the overlay has taken (a body in
+			// the list) holds a control, and must not nudge the view as well.
+			Turn(Input.GetAxis("Mouse X") * 3, -Input.GetAxis("Mouse Y") * 3);
 		}
 
-		// Zoom in proportion to the altitude, so it is as easy to skim the surface as to back away
+		// The keys do what a drag does, eased in and out so the view glides rather than jumping
+		Vector2 wantedTurn = new Vector2(
+			(Input.GetKey(KeyCode.D) ? 1 : 0) - (Input.GetKey(KeyCode.A) ? 1 : 0),
+			(Input.GetKey(KeyCode.S) ? 1 : 0) - (Input.GetKey(KeyCode.W) ? 1 : 0));
+		keyTurn = Vector2.SmoothDamp(keyTurn, wantedTurn, ref keyTurnEase, 0.1f, Mathf.Infinity, step);
+		if (keyTurn.sqrMagnitude > 1e-5f)
+		{
+			Turn(keyTurn.x * keyTurnSpeed * fast * step, keyTurn.y * keyTurnSpeed * fast * step);
+		}
+
+		float wantedZoom = (Input.GetKey(KeyCode.Q) ? -1 : 0) + (Input.GetKey(KeyCode.E) ? 1 : 0);
+		keyZoom = Mathf.SmoothDamp(keyZoom, wantedZoom, ref keyZoomEase, 0.1f, Mathf.Infinity, step);
+		if (Mathf.Abs(keyZoom) > 1e-3f)
+		{
+			Zoom(keyZoom * keyZoomSpeed * fast * step);
+		}
+
 		float scroll = Input.mouseScrollDelta.y;
 		if (scroll != 0)
 		{
-			float altitude = viewDistance - 1;
-			viewDistance = 1 + Mathf.Clamp(altitude * Mathf.Pow(0.9f, scroll), 0.002f, 50);
+			Zoom(scroll * fast);
 		}
+	}
+
+	/// Turns the planet under the camera, in degrees: round its axis, and up or down towards the poles
+	private void Turn(float round, float upDown)
+	{
+		viewYaw = Mathf.Repeat(viewYaw + round + 180, 360) - 180;
+		viewPitch = Mathf.Clamp(viewPitch + upDown, -89, 89);
+	}
+
+	/// Zooms in proportion to the altitude, so skimming the surface is as easy as backing away. One step is one
+	/// notch of the wheel. The floor is a person's height above the land, so the decorations can be looked at from
+	/// where someone would stand among them.
+	private void Zoom(float steps)
+	{
+		float radius = planet ? Mathf.Max(1, planet.radius) : 1;
+		float altitude = (viewDistance - 1) * radius;
+		viewDistance = 1 + Mathf.Clamp(altitude * Mathf.Pow(0.9f, steps), 1.7f, radius * 50) / radius;
+	}
+
+	/// The keys and the body list, drawn over the view in play mode so nothing has to be remembered
+	private void OnGUI()
+	{
+		if (!Application.isPlaying)
+		{
+			return;
+		}
+
+		EnsureStyles();
+		if (!showOverlay)
+		{
+			GUI.Label(new Rect(12, Screen.height - 26, 200, 20), "H  keys", textStyle);
+			return;
+		}
+
+		Vector2 size = panelStyle.CalcSize(new GUIContent(Keys));
+		GUI.Box(new Rect(12, Screen.height - size.y - 12, size.x, size.y), Keys, panelStyle);
+		DrawBodyList();
+	}
+
+	/// Every body of the current system, so one can be picked without stepping through the lot
+	private void DrawBodyList()
+	{
+		SystemEntry system = CurrentSystem;
+		if (system == null)
+		{
+			return;
+		}
+
+		GUILayout.BeginArea(new Rect(Screen.width - 192, 12, 180, Screen.height - 24));
+		GUILayout.BeginVertical(panelStyle);
+		GUILayout.Label(system.name, textStyle);
+		for (int i = 0; i < system.bodies.Count; i++)
+		{
+			if (GUILayout.Button(system.bodies[i].name, i == bodyIndex ? chosenBodyStyle : bodyStyle))
+			{
+				Select(systemIndex, i);
+			}
+		}
+
+		GUILayout.EndVertical();
+		GUILayout.EndArea();
+	}
+
+	private void EnsureStyles()
+	{
+		if (panelStyle != null)
+		{
+			return;
+		}
+
+		if (!panelBackground)
+		{
+			// A plain dark wash, so the text stays readable over a sunlit planet
+			panelBackground = new Texture2D(1, 1) { hideFlags = HideFlags.HideAndDontSave };
+			panelBackground.SetPixel(0, 0, new Color(0, 0, 0, 0.62f));
+			panelBackground.Apply();
+		}
+
+		panelStyle = new GUIStyle(GUI.skin.box)
+		{
+			alignment = TextAnchor.UpperLeft,
+			padding = new RectOffset(10, 10, 8, 8),
+			border = new RectOffset(0, 0, 0, 0),
+			richText = false
+		};
+		panelStyle.normal.background = panelBackground;
+		panelStyle.normal.textColor = new Color(0.92f, 0.94f, 0.96f);
+
+		textStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperLeft };
+		textStyle.normal.textColor = new Color(0.65f, 0.72f, 0.78f);
+
+		bodyStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, padding = new RectOffset(6, 2, 1, 1) };
+		bodyStyle.normal.textColor = new Color(0.86f, 0.89f, 0.92f);
+		bodyStyle.hover.textColor = Color.white;
+
+		chosenBodyStyle = new GUIStyle(bodyStyle) { fontStyle = FontStyle.Bold };
+		chosenBodyStyle.normal.textColor = new Color(0.45f, 0.86f, 1);
+		chosenBodyStyle.hover.textColor = new Color(0.45f, 0.86f, 1);
 	}
 
 	private void PlaceSunAndCamera()
@@ -338,7 +506,11 @@ public class PlanetWorkshop : MonoBehaviour
 			{
 				if (light.type == LightType.Point)
 				{
-					light.range = radius * sunDistance * 4;
+					// The sun's point light is there for the falloff across a whole solar system, where a planet lies far
+					// outside its 1,600 km range and only the directional light reaches its surface. On the stand the sun
+					// stands a few hundred radii off, so a range that reached would add about 40 per cent on top of the
+					// directional and wash the ground flat and acid. The directional alone is what the game's surface sees.
+					light.enabled = false;
 				}
 				else
 				{
@@ -349,13 +521,106 @@ public class PlanetWorkshop : MonoBehaviour
 
 		if (viewCamera)
 		{
-			Vector3 offset = Quaternion.Euler(viewPitch, viewYaw, 0) * Vector3.back * radius * viewDistance;
-			viewCamera.transform.position = centre + offset;
-			viewCamera.transform.rotation = Quaternion.LookRotation(-offset);
-			// Near plane follows the altitude so close-ups aren't clipped and distant views keep depth precision
+			// Height is measured from the land, not from the sea: Humble Abode's ground stands hundreds of metres
+			// proud of its sea level, so a camera placed by sea level alone ends up inside the hills
+			Vector3 direction = Quaternion.Euler(viewPitch, viewYaw, 0) * Vector3.back;
 			float altitude = Mathf.Max(0, (viewDistance - 1) * radius);
-			viewCamera.nearClipPlane = Mathf.Clamp(altitude * 0.02f, 0.05f, radius * 0.05f);
+			viewCamera.transform.position = centre + direction * (GroundRadius(direction, centre, radius) + altitude);
+			viewCamera.transform.rotation = Quaternion.LookRotation(-direction);
+			// Near plane follows the altitude so close-ups aren't clipped and distant views keep depth precision
+			viewCamera.nearClipPlane = Mathf.Clamp(altitude * 0.02f, 0.03f, radius * 0.05f);
 			viewCamera.farClipPlane = Mathf.Max(radius * sunDistance * 2, 1e5f);
+		}
+	}
+
+	/// How far the ground is from the centre along a direction, read from the planet's own collider (the surface the
+	/// player walks on). Falls back to the sea where there is no collider yet, or where the land lies below it.
+	private float GroundRadius(Vector3 direction, Vector3 centre, float radius)
+	{
+		int mask = planet ? 1 << planet.gameObject.layer : Physics.DefaultRaycastLayers;
+		if (Physics.Raycast(centre + direction * radius * 2, -direction, out RaycastHit hit, radius, mask, QueryTriggerInteraction.Ignore))
+		{
+			return Mathf.Max(radius, (hit.point - centre).magnitude);
+		}
+
+		return radius;
+	}
+
+	/// The wild, the settlements and the ruins install themselves when a scene loads, on a celestial body called
+	/// Humble Abode that carries a PlanetRotation, and from then on they stream round Camera.main. The workshop's
+	/// planet is that body whenever Humble Abode is on the stand, so all it needs is to carry the PlanetRotation; it
+	/// is kept switched off, since the workshop turns the planet itself (R). While another body is loaded the
+	/// streamers are put away, or they would decorate it with Humble Abode's towns.
+	private void SetUpDecorations()
+	{
+		if (!planet)
+		{
+			return;
+		}
+
+		if (!planet.TryGetComponent(out PlanetRotation rotation))
+		{
+			rotation = planet.gameObject.AddComponent<PlanetRotation>();
+		}
+
+		rotation.enabled = false;
+
+		bool wanted = Application.isPlaying && decorations && Current != null && Current.name == HumbleAbodeName;
+
+		// The settlements draw Fair Weather's plants as the wild does, and their start-up waits for the library before
+		// anything is built; hand it over as soon as the streamer installs itself, which may be a frame after us
+		if (wanted && !prototypesHanded)
+		{
+			HumbleAbode.SettlementStreamer settlements = FindFirstObjectByType<HumbleAbode.SettlementStreamer>(FindObjectsInactive.Include);
+			if (settlements)
+			{
+				if (!settlements.prototypes)
+				{
+					settlements.prototypes = wildPrototypes;
+				}
+
+				prototypesHanded = true;
+			}
+		}
+		if (wanted == decorationsShown)
+		{
+			return;
+		}
+
+		decorationsShown = wanted;
+		Show<HumbleAbode.SettlementStreamer>(wanted);
+		Show<HumbleAbode.RuinStreamer>(wanted);
+		Show<HumbleAbode.LandmarkBuilder>(wanted);
+
+		// The wild draws Fair Weather's models, and switches itself off when it cannot find the library (there is no
+		// Fair Weather in this scene to take it from). Hand it the asset before it looks.
+		HumbleAbode.WildScatter wild = FindFirstObjectByType<HumbleAbode.WildScatter>(FindObjectsInactive.Include);
+		if (wanted && !wild)
+		{
+			wild = HumbleAbode.WildScatter.Install(HumbleAbodeName);
+		}
+
+		if (!wild)
+		{
+			return;
+		}
+
+		if (!wild.prototypes)
+		{
+			wild.prototypes = wildPrototypes;
+		}
+
+		wild.gameObject.SetActive(wanted);
+		wild.enabled = wanted && wild.prototypes;
+	}
+
+	/// Puts a streamer's own object away, or brings it back; it keeps its place in the scene either way
+	private static void Show<T>(bool on) where T : MonoBehaviour
+	{
+		T streamer = FindFirstObjectByType<T>(FindObjectsInactive.Include);
+		if (streamer && streamer.gameObject.activeSelf != on)
+		{
+			streamer.gameObject.SetActive(on);
 		}
 	}
 

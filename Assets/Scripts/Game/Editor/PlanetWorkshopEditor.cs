@@ -494,7 +494,11 @@ public class PlanetWorkshopEditor : Editor
 		PlanetWorkshop.BodyEntry current = workshop.Current;
 		string systemName = workshop.CurrentSystem?.name;
 		Undo.RecordObject(workshop, "Rescan Scenes");
+
+		// Systems with no scene behind them were put together by hand in the inspector, so a rescan keeps them
+		List<PlanetWorkshop.SystemEntry> handMade = workshop.systems.Where(s => string.IsNullOrEmpty(s.scenePath)).ToList();
 		workshop.systems = WorkshopCatalog.Scan();
+		workshop.systems.AddRange(handMade);
 
 		// Keep the same body selected if it still exists
 		int system = Mathf.Max(0, workshop.systems.FindIndex(s => s.name == systemName));
