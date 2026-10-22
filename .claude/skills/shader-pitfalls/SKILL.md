@@ -13,6 +13,14 @@ rays that miss the ring "hit" it (Fair Weather's flickering, then steady, bright
 small quantity directly (the ray's closest approach to an axis), work relative to the object, and simulate the maths
 in float32 (numpy) across distances before trusting it.
 
+## Patterns slide in world space
+
+Anything sampled by position (noise, a dapple, waves, triplanar textures) must be read in the frame of the thing it's
+on, never world space: planets turn and the floating origin moves the world, so a world-space pattern slides over
+the surface. It happened three times on 2026-10-07/08: the ocean's waves (fixed with a worldToPlanet matrix), the
+instanced leaves' dapple (read the position before the vertex is carried into the world), and GeometryNodes/Dappled
+on the ruins (object space, times the object's scale). Stills look fine; it only shows in motion, so check by moving.
+
 ## NaNs spread
 
 A NaN pixel is black, and the bloom smears it into blotches (Icey Twin in front of the sun). Guard `normalize` of

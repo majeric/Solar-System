@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>City Generation</title>
+<style>
+:root {
+	--bg: #fbfaf7; --fg: #22252a; --muted: #5d636d; --line: #d9dcd6; --card: #ffffff;
+	--accent: #1f7a8c; --built: #7a5a8c; --street: #8a8f98; --green: #3f7d3a; --warn: #a3542a; --civic: #1b3f66;
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--bg: #15181c; --fg: #e4e6e9; --muted: #a2a8b1; --line: #343a42; --card: #1c2026;
+		--accent: #5cc3d6; --built: #c0a0d4; --street: #767c85; --green: #8cc784; --warn: #e3936a; --civic: #7aa7dc;
+	}
+}
+:root[data-theme="dark"] {
+	--bg: #15181c; --fg: #e4e6e9; --muted: #a2a8b1; --line: #343a42; --card: #1c2026;
+	--accent: #5cc3d6; --built: #c0a0d4; --street: #767c85; --green: #8cc784; --warn: #e3936a; --civic: #7aa7dc;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 1.8rem; margin: 0 0 4px; }
+h2 { font-size: 1.25rem; margin: 36px 0 8px; border-top: 1px solid var(--line); padding-top: 20px; }
+h3 { font-size: 1.02rem; margin: 20px 0 4px; }
+p, li { margin: 6px 0; }
+.sub { color: var(--muted); margin: 0 0 20px; }
+code { font: 0.88em ui-monospace, Consolas, monospace; background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; margin: 12px 0; }
+.tldr { border-left: 4px solid var(--accent); }
+.slice { border-left: 4px solid var(--warn); }
+.decide { border-left: 4px solid var(--civic); }
+.meta { color: var(--muted); font-size: 0.9rem; }
+ol.steps > li { margin: 12px 0; }
+blockquote { margin: 10px 0; padding: 2px 0 2px 14px; border-left: 3px solid var(--line); }
+blockquote .who { color: var(--muted); font-size: 0.9rem; }
+svg { width: 100%; height: auto; display: block; margin: 8px 0; }
+svg text { fill: var(--fg); font: 12px system-ui, sans-serif; }
+svg .m { fill: var(--muted); }
+svg .s { font-size: 10px; }
+a { color: var(--accent); }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.wrap { overflow-x: auto; }
+.no { color: var(--warn); }
+.yes { color: var(--green); }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Cities that read as places</h1>
+<p class="sub">For Majeric, 22 October 2026. One design for Humble Abode's settlements, weighed against what Fair Weather's generator already does. Research and a plan; nothing built, no generator touched.</p>
+
+<blockquote>
+At the moment the cities are just random buildings on streets with a hero building&hellip; which is cool&hellip; But it's not really representative of a city or a town or a village. Those are just visual targets. We need something that genuinely looks like it's a place that's lived in.
+<div class="who">&mdash; Majeric, 22 October 2026</div>
+</blockquote>
+
+<div class="card tldr">
+<strong>In short.</strong> Humble Abode's settlements have everything below the waist &mdash; ways, plots that face them, the building grammar, streaming &mdash; and nothing above it. A building's type is a dice roll made before its position is known: <code>SettlementLayout.FillAlong</code> calls <code>TownBuilding(rng, band, main)</code>, which knows the random stream, the climate band and whether the street is a main one, and nothing else. That is why a laboratory can stand between a villa and a greenhouse anywhere in any town.
+<br><br>
+<strong>The design is one thing with two halves.</strong> Above the lot, a <strong>quarter</strong>: a named part of a settlement with a job, a centre and reach, a density and an age. Below it, the grammar stops being a picker and becomes a generator: the quarter hands each lot a <strong>brief</strong> &mdash; use, frontage width, depth, floors, age, how tight to the street, what its neighbours do &mdash; and the building is <em>derived</em> from that brief. The form becomes an outcome, never a choice from a list of seven. Fair Weather, Humble Abode and the Geometry Nodes landscape all read the same quarter record and keep their own planners.
+<br><br>
+The first slice is a high street in Tansyport: one file, one session, nothing rebaked.
+</div>
+
+<h2>1. What we already have</h2>
+
+<p>Three settlement generators, which was the first surprise of the day and changes the question.</p>
+
+<ul>
+	<li><strong>Fair Weather's</strong> (<code>Assets/Scripts/Game/FairWeather/</code>, generation nodes under <code>Editor/Generation/</code>): eight levels from land use to validation, about 7,700 lines, baked once in the editor and read at load. The deep one.</li>
+	<li><strong>Humble Abode's settlements</strong> (<code>Assets/Scripts/Game/HumbleAbode/Settlement*.cs</code>): about 3,000 lines, planned once into <code>Settlements.json</code> and streamed round the player. Ten places. The one you are unhappy with.</li>
+	<li><strong>The Geometry Nodes landscape</strong> (<code>LandscapeMap.cs</code>, <code>LandscapeGraphs.Settlements.cs</code>): the 1 km test landscape's city, town, village, ruins and post, all from graphs. In it sits a <code>District</code> graph &mdash; one quarter of a settlement with its own biomes, a weighted mix of four building slots, an inner/outer block filter (<code>Within</code>, <code>Beyond</code>), a kept-clear square radius, street trees, lamps, benches, hedges and its own hero.</li>
+</ul>
+
+<p>That District graph is the thing the other two are missing, and it already exists and works. Most of what follows is about promoting it.</p>
+
+<p>There is also more procedural vocabulary already written than I expected: a Building node family (<code>Footprint</code>, <code>Foundation</code>, <code>Floors</code>, <code>Doors</code>, <code>RowUnits</code>, <code>Crown</code>, <code>BarrelVault</code>, <code>InsetSweep</code>, <code>PlantRim</code>, <code>RoofGarden</code>, <code>PlotFrame</code>, <code>SettleOnGround</code>), the city vocabulary in <code>CityGraphs</code>, <code>CivicGraphs</code> and <code>HomesGraphs</code>, and eleven code-built wild tree species in <code>WildTreeGraphs</code> already baked into the instance library. Section 7 is about what that means for the static models.</p>
+
+<h2>2. What Fair Weather really does, against the criteria</h2>
+
+<p>The research guide's spine &mdash; data first and meshes second; terrain constrains arterials, arterials make districts, minor streets make blocks, blocks make lots, lots make buildings; deterministic locally-stable variation; constraints before cosmetics &mdash; describes Fair Weather fairly closely. That is not a coincidence; it was built that way. Stage by stage, read off the code rather than the plan:</p>
+
+<div class="wrap">
+<table>
+<tr><th>The criteria's stage</th><th>Fair Weather</th><th>Humble Abode</th></tr>
+<tr><td>Terrain fields: height, slope, water, suitability</td><td>Real grids at 2 m (<code>Terrain.Height</code>, <code>Terrain.Fields</code>), read by every stage below</td><td>The planet's own heights read back per patch; slope and wetness tested per lot, but no fields</td></tr>
+<tr><td>District planning: centres, zoning, demand</td><td class="yes">A Voronoi partition given uses <em>by community</em>: cities on the canal round their stations, suburbs sized to their people, farmland sized to feed them, a lake and weekend woods within reach of each. Each city carries a <code>population</code></td><td class="no">A region label becomes a <code>SettlementKind</code>. No centres, no demand, no quarters</td></tr>
+<tr><td>Arterials from the terrain</td><td>The canal and the monorail are the fixed spine; the stations decide where towns are</td><td class="no">A template: streets at a constant 56 m along the contour and up the slope, the same in every town</td></tr>
+<tr><td>Local streets</td><td class="yes">Twelve named layers in a fixed order (monorail, stations, pads, footbridges, bank lines, cross streets, closes, farm tracks, trails, loops, skywalks, and <code>JoinFeet</code> joining every stair and bridge foot to the ground)</td><td>Two or three sine curves per kind, trimmed to their longest run on dry land (<code>AddWay</code>)</td></tr>
+<tr><td>Planarisation and validation</td><td class="yes"><code>Validation.Checks</code> writes <code>validation.txt</code> on every run</td><td class="no">None</td></tr>
+<tr><td>Blocks as faces of a planar graph</td><td class="no">Deliberately not done: <q>by rule rather than by polygon splitting, since the networks here are simple</q></td><td class="no">Not done</td></tr>
+<tr><td>Parcels with a frontage rule</td><td class="yes">Plots walked along each route with a front-garden offset and a yaw facing it, so frontage is structural; tighter near the town, looser and greener further out (<code>ParcelBuilder.Suburbs</code>)</td><td>The same walk (<code>FillAlong</code>), but a constant setback and no grading</td></tr>
+<tr><td>Land use and development rules</td><td class="yes">A <code>Purpose</code> per building and a <strong>census</strong>: terraced towers and mid-rise blocks are turned over to homes until the planned population is housed, so long as a job's worth of workplace is kept for every working person. The loop closes</td><td class="no">A <code>Purpose</code> set by the picker and never read again</td></tr>
+<tr><td>Massing and semantics</td><td>Thirty-five forms in <code>TownGrammar</code>, built as meshes through <code>MeshKit</code> &mdash; no prefabs &mdash; each in its own frame, doors and planting spots reported back</td><td>The same grammar, called in the patch's frame</td></tr>
+<tr><td>Streaming and levels of detail</td><td>96 chunks, <code>ChunkLod</code> past 1 km</td><td class="yes">Patch by patch round the player, planned once in the editor, every main-thread step under about 10 ms</td></tr>
+</table>
+</div>
+
+<h3>Where Fair Weather is ahead of the research</h3>
+<p>Two places, and the design below takes both. First, <strong>demand closes the loop</strong>. The guide stops at "land-use and development rules"; <code>BuildingNode.Assign</code> actually counts what was built and adjusts it. That is the difference between a zoning map and a town that could function. Second, <strong>the mix varies with position</strong>: <code>PickCityPlot</code> carries a <code>_core</code> number, and away from the core the city steps down &mdash; mid-rise blocks and gardens take over from towers. Suburbs do the same with <code>fromTown</code>: tighter terraces near the town, looser and greener further out.</p>
+
+<h3>Where it is missing something</h3>
+<ul>
+	<li><strong>No districts with character.</strong> A Fair Weather city has a station square, a needle, a civic hall and then one undifferentiated mix packed along two bands. The <code>_core</code> dial grades <em>height</em>, not <em>use</em>.</li>
+	<li><strong>Mixed use is counted but not seen.</strong> <code>Purpose.Mixed</code> exists and the census believes in it, but nothing makes a mixed building <em>look</em> mixed: no shop-front, no awning, no sign band, no different ground floor.</li>
+	<li><strong>No age.</strong> Every street was laid at once. Fair Weather can defend that &mdash; a habitat built to a plan &mdash; and Humble Abode cannot.</li>
+	<li><strong>No frayed edge.</strong> Country uses sit in their own Voronoi cells rather than grading out of the suburb that needs them.</li>
+</ul>
+
+<h2>3. Why Tansyport reads as buildings on streets</h2>
+
+<p>Specifically, and it is a short list. All of it is in <a href="../Assets/Scripts/Game/HumbleAbode/SettlementLayout.cs">SettlementLayout.cs</a>.</p>
+
+<ol>
+	<li><strong>A building's type is chosen before its position is known.</strong> <code>FillAlong</code> (line 692) walks a way and at each step calls <code>pick(rng)</code>. The picker for a town, <code>TownBuilding</code> (line 593), takes the random stream, the climate band, and one boolean for whether the street is a main one. Nothing else. So: 35&nbsp;% mid-rise if main, then a crescent, a terrace row, a terraced tower, a lab, a greenhouse, a villa. A laboratory can stand between a house and a greenhouse at the edge of town or beside the square with equal probability. <strong>This is your complaint, in one line of code.</strong></li>
+	<li><strong>Every town has the same street plan.</strong> <code>Centre</code> (line 201) lays streets along the contour at 0, 56, 112&hellip; metres and up the slope every 56 m. <code>CityCore</code> (line 400) asks for 62 m and <code>CityDistrict</code> (line 421) for 54 m; otherwise they both call the same <code>Grid</code> function (line 333). A village gets a sine lane and one branch. The kinds differ by three constants &mdash; which is "a city scaled down", quite literally.</li>
+	<li><strong>The square is at the patch's centre by definition</strong> (<code>p.squareCentre = Vector2.zero</code>), not where the movement is. The middle of a map is a different thing from the heart of a town &mdash; and the pad, where the player actually arrives, is placed at the edge afterwards and joined with a path.</li>
+	<li><strong>The civic set is stamped.</strong> Hall 18 m uphill of the square, fountain in the middle, a dome or a school 14 m below on a random side, a pavilion opposite. The instincts are right; the offsets are fixed, so the arrangement answers to nothing on the ground.</li>
+	<li><strong>The settlement has no size of its own.</strong> Its extent comes from how big a patch happened to fit in the land-use region, and its building count from <code>20 + rng.Next(21)</code>. Nothing says how many people lived here, so nothing can be in proportion to anything else.</li>
+	<li><strong>The edge stops dead.</strong> <code>FillAlong</code> simply runs out of street. Past the last house: a mown margin of about 30 m, then the wild. No back lane, no allotment, no paddock, no yard, no gate.</li>
+</ol>
+
+<p>What is <em>not</em> wrong matters too, because it is why the fix is small. The ways are real polylines. The lots are set back from them and face them, so frontage is structural rather than checked. Plots refuse steep and wet ground. The grammar builds real geometry. The hero is deliberate. The whole thing is planned once and streams inside its budget. The machine is sound; it is being told nothing.</p>
+
+<h2>4. What makes a place look lived in</h2>
+
+<p>This is not the same question as "is the pipeline right". A place reads as a place when every element looks as though somebody chose it <em>for a reason you can read off the ground</em>. Variety is not the ingredient; legible decisions are. Four of them, and then a complication that is ours alone.</p>
+
+<h3>It has a reason to be where it is, and its shape shows it</h3>
+<p>Real settlements sit at harbours, crossings, mines, bridges, springs, a terrace of good land. The reason sets the shape: a harbour village is one street running down to the water with everything facing the quay; a crossing town is two ways meeting, with the square at the meeting and the best frontage on the four corners; a terrace farm village is one street along the contour with fields below and the wood above. Tansyport's name says harbour and it is a grid on a plateau.</p>
+<p>We have the data to do this properly, which we did not a fortnight ago: coast distance, the climate's wetness, the land-use map, the wild map and the site terraces. A settlement's plan comes from a small set of named <strong>armatures</strong> chosen by what the planner finds around it. <q>Generated places pick their hero on purpose, not by chance</q> is already the rule; the same holds for the street plan.</p>
+
+<h3>It grew in layers, not all at once</h3>
+<p>The strongest visual difference between a grid and a town is age. An old core has short irregular blocks, narrow lanes, buildings tight to the street with no setback and no front garden, and plot widths that vary because they were divided by hand. Later growth has long regular blocks, a consistent setback, wider plots, taller buildings. Almost all of that comes from <strong>one number per building</strong>: how old its part of town is, from a radial field about the original centre with a little noise. That number drives setback, plot width, frontage continuity and height.</p>
+
+<h3>Uses cluster and grade into one another</h3>
+<p>Nobody sprinkles a laboratory among houses. Shop-fronts crowd the square and thin out along the main street; homes do the reverse; workshops and sheds collect where the goods road leaves town; the glasshouses are together because the water is. That is a gradient, not a dice roll, and Fair Weather already proves the pattern works.</p>
+
+<h3>The edges fray before the wild</h3>
+<p>Between the last house and the countryside there is a zone that is neither: back lanes, allotments with their sheds and water butts, a paddock with a gate, polytunnels, a wood yard, a compost heap, the drying green, the bin store. Nearly all of it is small and flat and cheap, and it does more for "this is a place" at eye level than another building would. Today Humble Abode goes house, 30 m of mown grass, wild. That hard line is the most artificial read in the whole settlement.</p>
+
+<h3>And the complication: the people left</h3>
+<p>Everything above describes a living town, and ours are not. The civilisation restored the wilderness and went; the janitors and their drones keep the towns tidy. So "lived in" here means <strong>recently left and still maintained</strong>, which is a harder and better target than a generic living city. What makes it read:</p>
+<ul>
+	<li><strong>The traces of use stay; the users are gone.</strong> A full bike rack, bare washing lines, market stalls folded and stacked against a wall, cafe chairs stacked and strapped, the last notice still pinned to the board, a barrow by the allotment gate, a ball in the corner of the school yard.</li>
+	<li><strong>The maintenance <em>is</em> the inhabitant.</strong> This part is ours and nobody else's: the drones are the residents, so show them. A charging post on the green. Mown stripes that stop at a clipped hedge with the clippings in a neat pile. A tool store with the door shut. Gravel raked. The reason the place looks cared for should be visible, not inferred.</li>
+	<li><strong>One light on.</strong> Windows are dark (<code>uv.x</code> set to 1) and we keep nought to two lamps running. Add one lit window per place &mdash; a janitor working tonight &mdash; and the darkness everywhere else stops reading as unfinished and starts reading as deliberate. The hero item answers "why am I here?"; the one lit window answers "who still comes here?".</li>
+</ul>
+
+<h3>A village is not a city scaled down</h3>
+
+<svg viewBox="0 0 720 300" role="img" aria-label="Plans of a village, a town and a city: a village is one lane with a green and allotments at its ends; a town is two ways meeting at a square with tight frontage near it, back lanes and yards at the edge; a city is a core with quarters that each have a job">
+	<text x="4" y="14" font-weight="700">Three structures, not three spacings</text>
+
+	<text x="110" y="36" text-anchor="middle" class="m">Village &mdash; 8 to 14 buildings</text>
+	<path d="M 24 120 C 70 100 140 140 196 118" fill="none" stroke="var(--street)" stroke-width="7"/>
+	<circle cx="112" cy="128" r="16" fill="none" stroke="var(--green)" stroke-width="1.5"/>
+	<text x="112" y="131" text-anchor="middle" class="s">green</text>
+	<rect x="96" y="80" width="26" height="20" fill="var(--civic)" opacity="0.5"/>
+	<text x="109" y="74" text-anchor="middle" class="s">dome</text>
+	<rect x="46" y="88" width="16" height="13" fill="var(--built)" opacity="0.6"/>
+	<rect x="68" y="96" width="16" height="13" fill="var(--built)" opacity="0.6"/>
+	<rect x="140" y="98" width="16" height="13" fill="var(--built)" opacity="0.6"/>
+	<rect x="164" y="92" width="16" height="13" fill="var(--built)" opacity="0.6"/>
+	<rect x="56" y="134" width="16" height="13" fill="var(--built)" opacity="0.6"/>
+	<rect x="140" y="140" width="16" height="13" fill="var(--built)" opacity="0.6"/>
+	<g stroke="var(--green)" stroke-width="1" fill="none">
+		<rect x="18" y="140" width="28" height="9"/><rect x="18" y="152" width="28" height="9"/>
+		<rect x="180" y="134" width="28" height="9"/><rect x="180" y="146" width="28" height="9"/>
+	</g>
+	<text x="32" y="172" text-anchor="middle" class="s m">allotments</text>
+	<text x="194" y="168" text-anchor="middle" class="s m">paddock</text>
+	<text x="110" y="196" text-anchor="middle" class="s">One lane along the contour, a green,</text>
+	<text x="110" y="208" text-anchor="middle" class="s">the hero facing it. No square, no grid.</text>
+	<text x="110" y="226" text-anchor="middle" class="s m">Both ends fray into allotments</text>
+	<text x="110" y="238" text-anchor="middle" class="s m">and a paddock before the wild.</text>
+
+	<text x="360" y="36" text-anchor="middle" class="m">Town &mdash; 40 to 80 buildings</text>
+	<path d="M 270 130 L 450 130" fill="none" stroke="var(--street)" stroke-width="8"/>
+	<path d="M 360 56 L 360 196" fill="none" stroke="var(--street)" stroke-width="6"/>
+	<path d="M 290 96 L 440 96" fill="none" stroke="var(--street)" stroke-width="3"/>
+	<path d="M 290 166 L 440 166" fill="none" stroke="var(--street)" stroke-width="3"/>
+	<rect x="336" y="108" width="48" height="36" fill="var(--accent)" opacity="0.22"/>
+	<text x="360" y="129" text-anchor="middle" class="s">square</text>
+	<g fill="var(--built)" opacity="0.75">
+		<rect x="306" y="112" width="27" height="14"/><rect x="306" y="134" width="27" height="14"/>
+		<rect x="387" y="112" width="27" height="14"/><rect x="387" y="134" width="27" height="14"/>
+		<rect x="338" y="80" width="26" height="13"/><rect x="368" y="80" width="22" height="13"/>
+	</g>
+	<g fill="var(--built)" opacity="0.5">
+		<rect x="276" y="110" width="18" height="12"/><rect x="276" y="138" width="18" height="12"/>
+		<rect x="424" y="110" width="18" height="12"/><rect x="424" y="138" width="18" height="12"/>
+		<rect x="300" y="76" width="16" height="11"/><rect x="408" y="76" width="16" height="11"/>
+		<rect x="300" y="176" width="16" height="11"/><rect x="408" y="176" width="16" height="11"/>
+	</g>
+	<path d="M 352 56 L 352 44" stroke="var(--civic)" stroke-width="4"/>
+	<text x="352" y="38" text-anchor="middle" class="s">spire</text>
+	<g stroke="var(--green)" stroke-width="1" fill="none">
+		<rect x="266" y="186" width="30" height="9"/><rect x="266" y="198" width="30" height="9"/>
+		<rect x="424" y="192" width="26" height="9"/>
+	</g>
+	<text x="360" y="226" text-anchor="middle" class="s">Two ways meeting; the square at the meeting,</text>
+	<text x="360" y="238" text-anchor="middle" class="s">not at the middle of the map.</text>
+	<text x="360" y="256" text-anchor="middle" class="s m">Solid frontage round it, loosening outwards;</text>
+	<text x="360" y="268" text-anchor="middle" class="s m">back lanes, then yards and allotments.</text>
+
+	<text x="610" y="36" text-anchor="middle" class="m">City &mdash; quarters with jobs</text>
+	<circle cx="610" cy="126" r="30" fill="var(--accent)" opacity="0.2"/>
+	<text x="610" y="124" text-anchor="middle" class="s">core</text>
+	<text x="610" y="136" text-anchor="middle" class="s m">tallest</text>
+	<path d="M 610 96 L 610 54 M 610 156 L 610 198 M 580 126 L 522 126 M 640 126 L 698 126" stroke="var(--street)" stroke-width="5" fill="none"/>
+	<circle cx="610" cy="70" r="20" fill="none" stroke="var(--line)"/>
+	<text x="610" y="73" text-anchor="middle" class="s">civic</text>
+	<circle cx="548" cy="126" r="22" fill="none" stroke="var(--line)"/>
+	<text x="548" y="129" text-anchor="middle" class="s">market</text>
+	<circle cx="672" cy="126" r="22" fill="none" stroke="var(--line)"/>
+	<text x="672" y="124" text-anchor="middle" class="s">work-</text>
+	<text x="672" y="135" text-anchor="middle" class="s">shops</text>
+	<circle cx="610" cy="182" r="22" fill="none" stroke="var(--green)"/>
+	<text x="610" y="185" text-anchor="middle" class="s">park</text>
+	<path d="M 606 54 L 606 44" stroke="var(--civic)" stroke-width="4"/>
+	<text x="606" y="38" text-anchor="middle" class="s">needle</text>
+	<text x="610" y="226" text-anchor="middle" class="s">Each quarter has a job, its own brief</text>
+	<text x="610" y="238" text-anchor="middle" class="s">and its own hero; the core is the tallest.</text>
+	<text x="610" y="256" text-anchor="middle" class="s m">This is what the District graph already does</text>
+	<text x="610" y="268" text-anchor="middle" class="s m">in the Geometry Nodes landscape.</text>
+
+	<text x="4" y="292" class="m s">Today all three are the same function with the spacing changed: 56 m for a town, 62 m for a city core, 54 m for a district.</text>
+</svg>
+
+<h2>5. The design</h2>
+
+<div class="card decide">
+<strong>The decision.</strong> Humble Abode keeps its own planner and Fair Weather keeps its. They share one new layer of plan data &mdash; the <strong>quarter</strong> &mdash; and one new interface below it &mdash; the <strong>brief</strong>, which replaces the building picker everywhere. The generator code is not merged, moved or ported. Section 9 says what else was considered and why it is not here.
+</div>
+
+<svg viewBox="0 0 720 320" role="img" aria-label="Fair Weather's pipeline has a land-use and demand stage above its plots and a census below; Humble Abode's goes straight from a region label to a dice roll per building; the design adds a quarter layer, a brief per lot and a roll call">
+	<text x="4" y="14" font-weight="700">Where the intent lives</text>
+
+	<text x="104" y="36" text-anchor="middle" class="m">Fair Weather</text>
+	<text x="360" y="36" text-anchor="middle" class="m">Humble Abode today</text>
+	<text x="616" y="36" text-anchor="middle" class="m">Humble Abode, the design</text>
+
+	<rect x="24" y="46" width="160" height="26" rx="4" fill="none" stroke="var(--accent)"/>
+	<text x="104" y="63" text-anchor="middle" class="s">Voronoi cells, uses by community</text>
+	<rect x="24" y="80" width="160" height="26" rx="4" fill="none" stroke="var(--accent)"/>
+	<text x="104" y="97" text-anchor="middle" class="s">population, farmland to feed it</text>
+	<rect x="24" y="114" width="160" height="26" rx="4" fill="none" stroke="var(--accent)"/>
+	<text x="104" y="131" text-anchor="middle" class="s">canal spine, 12 street layers</text>
+	<rect x="24" y="148" width="160" height="32" rx="4" fill="none" stroke="var(--accent)"/>
+	<text x="104" y="162" text-anchor="middle" class="s">plots along the ways, the mix</text>
+	<text x="104" y="174" text-anchor="middle" class="s">graded by distance from the core</text>
+	<rect x="24" y="188" width="160" height="26" rx="4" fill="none" stroke="var(--built)"/>
+	<text x="104" y="205" text-anchor="middle" class="s">TownGrammar: 35 forms</text>
+	<rect x="24" y="222" width="160" height="26" rx="4" fill="none" stroke="var(--green)"/>
+	<text x="104" y="239" text-anchor="middle" class="s">census: residents and jobs</text>
+	<path d="M 104 248 l 0 16 l -92 0 l 0 -171 l 12 0" fill="none" stroke="var(--green)" stroke-dasharray="3 3"/>
+	<text x="104" y="280" text-anchor="middle" class="s m">the loop closes</text>
+
+	<rect x="280" y="46" width="160" height="26" rx="4" fill="none" stroke="var(--accent)"/>
+	<text x="360" y="63" text-anchor="middle" class="s">region label &rarr; SettlementKind</text>
+	<text x="360" y="97" text-anchor="middle" class="s m">&mdash; nothing here &mdash;</text>
+	<rect x="280" y="114" width="160" height="26" rx="4" fill="none" stroke="var(--warn)"/>
+	<text x="360" y="131" text-anchor="middle" class="s">template grid at 56 m</text>
+	<rect x="280" y="148" width="160" height="32" rx="4" fill="none" stroke="var(--warn)" stroke-width="2"/>
+	<text x="360" y="162" text-anchor="middle" class="s">FillAlong &rarr; pick(rng):</text>
+	<text x="360" y="174" text-anchor="middle" class="s">one dice roll per building</text>
+	<rect x="280" y="188" width="160" height="26" rx="4" fill="none" stroke="var(--built)"/>
+	<text x="360" y="205" text-anchor="middle" class="s">TownGrammar: 35 forms</text>
+	<text x="360" y="239" text-anchor="middle" class="s m">&mdash; nothing read back &mdash;</text>
+
+	<rect x="536" y="46" width="160" height="26" rx="4" fill="none" stroke="var(--accent)"/>
+	<text x="616" y="63" text-anchor="middle" class="s">region label &rarr; SettlementKind</text>
+	<rect x="536" y="80" width="160" height="26" rx="4" fill="none" stroke="var(--civic)" stroke-width="2.5"/>
+	<text x="616" y="92" text-anchor="middle" class="s" font-weight="700">quarters: a job, a centre,</text>
+	<text x="616" y="103" text-anchor="middle" class="s" font-weight="700">a density, an age</text>
+	<rect x="536" y="114" width="160" height="26" rx="4" fill="none" stroke="var(--accent)"/>
+	<text x="616" y="131" text-anchor="middle" class="s">armature from its reason to exist</text>
+	<rect x="536" y="148" width="160" height="32" rx="4" fill="none" stroke="var(--civic)" stroke-width="2.5"/>
+	<text x="616" y="162" text-anchor="middle" class="s" font-weight="700">plots along the ways, and</text>
+	<text x="616" y="174" text-anchor="middle" class="s" font-weight="700">a brief per lot &mdash; no picker</text>
+	<rect x="536" y="188" width="160" height="26" rx="4" fill="none" stroke="var(--built)"/>
+	<text x="616" y="205" text-anchor="middle" class="s">6 envelopes, derived, as graphs</text>
+	<rect x="536" y="222" width="160" height="26" rx="4" fill="none" stroke="var(--green)"/>
+	<text x="616" y="239" text-anchor="middle" class="s">roll call: homes, work, kept</text>
+	<path d="M 616 248 l 0 16 l 92 0 l 0 -171 l -12 0" fill="none" stroke="var(--green)" stroke-dasharray="3 3"/>
+	<text x="616" y="280" text-anchor="middle" class="s m">the same loop, on the planet</text>
+
+	<text x="4" y="306" class="m s">The new boxes are the two with heavy blue outlines. Everything else already exists on one side or the other.</text>
+</svg>
+
+<h3>Above the lot: the quarter</h3>
+<p>A quarter is a named part of a settlement carrying:</p>
+<ul>
+	<li>a <strong>job</strong> &mdash; market, civic, workshops, homes, allotments, transit; a city's core, its districts, its park;</li>
+	<li>a <strong>centre and a reach</strong>, so everything in it knows how far it stands from the heart;</li>
+	<li>a <strong>density and an age</strong>: how tight to the street, how wide the plots, how tall, how regular.</li>
+</ul>
+<p>It is a dozen numbers. On Humble Abode it rides in <code>Settlements.json</code> beside <code>PlannedPatch</code>, baked once by <code>Plan settlements</code>, so determinism and streaming are unaffected by construction: a quarter is planned with the patch, and the patch's own seed still drives every draw within it. In Fair Weather it is a new layer at the end of <code>Macro.LandUse</code>, which the byte-identical rule allows &mdash; new work goes in a new layer at the end. In the landscape it is what the District graph's parameters already are.</p>
+
+<h3>Below the lot: a brief, not a picker</h3>
+<p>This is the half that answers <q>I want procedurally generated content. I want to remove more static models.</q> A grammar that picks form 7 of 35 is a prefab chooser with extra steps, even when every form is honestly built in code &mdash; and it is precisely what makes a street read as a shuffled bag. So the picker goes, and what the layout hands the grammar is a brief:</p>
+
+<div class="wrap">
+<table>
+<tr><th>The brief</th><th>Where it comes from</th></tr>
+<tr><td><strong>Use</strong>: homes, work, mixed, kept (a shed, a store)</td><td>The quarter's job and the lot's distance along its gradient</td></tr>
+<tr><td><strong>Frontage</strong> and <strong>depth</strong></td><td>The room left on the way between its neighbours, and the quarter's plot width</td></tr>
+<tr><td><strong>Floors</strong> and <strong>height</strong></td><td>The quarter's density, falling with distance from the centre</td></tr>
+<tr><td><strong>Age</strong></td><td>The radial field about the settlement's original centre</td></tr>
+<tr><td><strong>Attachment</strong>: detached, end of a row, mid-row</td><td>What the two neighbouring lots did &mdash; a row happens because lots agree, not because a <code>TerraceRow</code> form was drawn</td></tr>
+<tr><td><strong>Ground floor</strong>: shop-front, door, blank, yard gate</td><td>The way's role and whether this side faces it</td></tr>
+<tr><td><strong>Site</strong>: the rise across the plot, which way is downhill</td><td>The patch's ground, as now</td></tr>
+</table>
+</div>
+
+<p>Thirty-five named forms collapse into about six <strong>envelopes</strong> &mdash; block, row unit, tower, hall, vault, shelter &mdash; and the brief chooses the envelope by arithmetic rather than by dice: eight metres of frontage, three floors, mid-row, shop-front below is a row unit and could not be anything else. Everything that made the thirty-five forms distinct survives as the numbers inside the envelope. A crescent is a row with a curve; a farmhouse is a block with a steep roof and a yard gate; a mid-rise is a block with a shop-front. <strong>No list is consulted at any point.</strong></p>
+
+<svg viewBox="0 0 720 230" role="img" aria-label="Today a die picks one of seven named forms; in the proposal a brief of seven numbers drives a chain of graph parts that derive the building">
+	<text x="4" y="14" font-weight="700">The grammar stops choosing and starts deriving</text>
+
+	<text x="150" y="38" text-anchor="middle" class="m">Today</text>
+	<circle cx="40" cy="92" r="16" fill="none" stroke="var(--warn)" stroke-width="2"/>
+	<text x="40" y="96" text-anchor="middle" class="s">rng</text>
+	<path d="M 58 92 L 84 92" stroke="var(--warn)" stroke-width="2"/>
+	<path d="M 78 87 l 8 5 l -8 5" fill="var(--warn)" stroke="none"/>
+	<rect x="88" y="52" width="124" height="82" rx="4" fill="none" stroke="var(--warn)"/>
+	<text x="150" y="66" text-anchor="middle" class="s">MidRise  Crescent</text>
+	<text x="150" y="79" text-anchor="middle" class="s">TerraceRow  Villa</text>
+	<text x="150" y="92" text-anchor="middle" class="s">TerracedTower</text>
+	<text x="150" y="105" text-anchor="middle" class="s">Lab  Greenhouse</text>
+	<text x="150" y="124" text-anchor="middle" class="s m">one of seven, by weight</text>
+	<path d="M 150 138 L 150 158" stroke="var(--warn)" stroke-width="2"/>
+	<path d="M 145 152 l 5 8 l 5 -8" fill="var(--warn)" stroke="none"/>
+	<rect x="110" y="164" width="80" height="22" rx="3" fill="var(--built)" opacity="0.6"/>
+	<text x="150" y="204" text-anchor="middle" class="s m">Nothing about the lot</text>
+	<text x="150" y="216" text-anchor="middle" class="s m">reaches the building.</text>
+
+	<text x="490" y="38" text-anchor="middle" class="m">Proposed</text>
+	<rect x="286" y="52" width="116" height="94" rx="4" fill="none" stroke="var(--civic)" stroke-width="2"/>
+	<text x="344" y="66" text-anchor="middle" class="s">use: mixed</text>
+	<text x="344" y="78" text-anchor="middle" class="s">frontage: 8.4 m</text>
+	<text x="344" y="90" text-anchor="middle" class="s">floors: 3</text>
+	<text x="344" y="102" text-anchor="middle" class="s">age: old core</text>
+	<text x="344" y="114" text-anchor="middle" class="s">attach: mid-row</text>
+	<text x="344" y="126" text-anchor="middle" class="s">ground: shop-front</text>
+	<text x="344" y="140" text-anchor="middle" class="s m">the brief</text>
+	<path d="M 406 99 L 430 99" stroke="var(--civic)" stroke-width="2"/>
+	<path d="M 424 94 l 8 5 l -8 5" fill="var(--civic)" stroke="none"/>
+	<g fill="none" stroke="var(--accent)">
+		<rect x="436" y="52" width="104" height="20" rx="3"/>
+		<rect x="436" y="76" width="104" height="20" rx="3"/>
+		<rect x="436" y="100" width="104" height="20" rx="3"/>
+		<rect x="436" y="124" width="104" height="20" rx="3"/>
+	</g>
+	<text x="488" y="66" text-anchor="middle" class="s">Plinth</text>
+	<text x="488" y="90" text-anchor="middle" class="s">Shell &mdash; footprint, mass</text>
+	<text x="488" y="114" text-anchor="middle" class="s">Frontage &mdash; ground, upper</text>
+	<text x="488" y="138" text-anchor="middle" class="s">Roof &mdash; crown, planting</text>
+	<path d="M 546 99 L 570 99" stroke="var(--accent)" stroke-width="2"/>
+	<path d="M 564 94 l 8 5 l -8 5" fill="var(--accent)" stroke="none"/>
+	<rect x="576" y="80" width="56" height="38" rx="2" fill="var(--built)" opacity="0.6"/>
+	<rect x="576" y="106" width="56" height="12" fill="var(--accent)" opacity="0.45"/>
+	<text x="636" y="100" class="s">derived</text>
+	<text x="490" y="204" text-anchor="middle" class="s m">Named parts, each a node group under 25 nodes.</text>
+	<text x="490" y="216" text-anchor="middle" class="s m">Change a number and the building changes with it.</text>
+</svg>
+
+<h3>How the grammar is organised</h3>
+<p>The envelopes are built as Geometry Nodes graphs, under the rule that a graph over about 25 nodes splits into named groups, with the <code>Part(b, name, build)</code> helper that <code>ShipGraph</code>, <code>ShuttleGraph</code>, <code>CityGraphs</code> and <code>PropGraphs</code> already use. One Building graph, five parts, nested where a part needs it:</p>
+<ul>
+	<li><strong>Plinth</strong> &mdash; the foot taking up the rise across the plot (<code>Foundation</code>, <code>SettleOnGround</code>).</li>
+	<li><strong>Shell</strong> &gt; Footprint, Mass &mdash; the envelope from frontage, depth and attachment (<code>Footprint</code>, <code>Prism</code>, <code>InsetSweep</code>).</li>
+	<li><strong>Floors</strong> &mdash; storey lines and setbacks from the floor count (<code>Floors</code>, <code>RowUnits</code>).</li>
+	<li><strong>Frontage</strong> &gt; Ground Floor, Upper Floors &mdash; the half that is missing today, and the one that makes <code>Purpose.Mixed</code> visible for the first time: shop-front, awning and sign band below, windows and balconies above, and it knows which side faces the street because the lot does (<code>Doors</code>).</li>
+	<li><strong>Roof</strong> &gt; Crown, Planting &mdash; (<code>Crown</code>, <code>BarrelVault</code>, <code>RoofGarden</code>, <code>PlantRim</code>).</li>
+</ul>
+<p>Every one of those node types already exists in <code>Assets/Scripts/Game/GeometryNodes/Nodes/Building/</code>. This is assembly, not invention. The C# grammar in <code>TownGrammar</code> stays as it is and keeps working while the graphs grow beside it; the brief is the interface both honour, so a form can move from one to the other a piece at a time without a flag day.</p>
+
+<h3>Hitting the look on purpose</h3>
+<p>Generated geometry drifts if nothing holds it: towards smooth realism if you keep adding segments, towards a chunky cartoon if you do not. The three dials that keep it in Quaternius's middle ground are already proven on the wild trees: a <strong>triangle budget per piece</strong> (<code>WildTreeGraphs.BudgetTriangles</code> is 2,000 for a tree, 80 for its far stand-in), <strong>flat shading with vertex colours</strong> and no textures, and a <strong>small fixed palette</strong> &mdash; white structure, blue glass, cyan only for transit, lights and railings. Each envelope gets its own budget, checked by a unit test rather than by eye.</p>
+
+<h2>6. Everything is generated: what the plan retires</h2>
+
+<p>The honest audit. In a Humble Abode settlement as it stands today:</p>
+
+<div class="wrap">
+<table>
+<tr><th>What you see</th><th>Where it comes from</th></tr>
+<tr><td>Buildings, including the heroes</td><td class="yes">Built in code &mdash; <code>TownGrammar</code> through <code>MeshKit</code>, vertex-coloured, no prefabs</td></tr>
+<tr><td>Lamps, benches, bins, fingerposts, planters, cafe tables, hedges, canopies, boats</td><td class="yes">Built in code &mdash; <code>TownGrammar.Props.cs</code></td></tr>
+<tr><td>Ground, paving, the square, the ways, the landing pad</td><td class="yes">Generated; the pad from the Geometry Nodes Landing Pad graph</td></tr>
+<tr><td>Street trees, garden trees, bushes, ground tufts, crops</td><td class="no"><strong>Imported CC0 models</strong>, through <code>InstancePrototypes</code> and <code>WildCatalogue</code></td></tr>
+</table>
+</div>
+
+<p>So the plants are the only static models left in a settlement, and the retreat has already started outside it: <code>WildTreeGraphs</code> builds eleven species from code &mdash; Maple, Copper Beech, Larch, Italian Cypress, Olive, Acacia, Baobab, Kapok, Blue Spruce, Krummholz &mdash; each under 2,000 triangles against the CC0 trees' 1,700 to 2,900, baked into the same library by <code>TreePrototypeBaker</code> and already named in <code>WildCatalogue</code>. <code>BushGraphs</code> does the same below them.</p>
+
+<p><strong>What this plan retires:</strong> the CC0 trees and bushes inside settlements. A settlement's street trees, garden trees and hedging switch to the code-built species the wild already uses, chosen by the quarter rather than by the band alone &mdash; an avenue is one species, a garden is two or three, and that consistency is itself a thing that makes a street read as planned.</p>
+
+<p><strong>What it cannot retire yet, and why:</strong></p>
+<ul>
+	<li><strong>Crops</strong> (the Nature Crops Pack) for the allotments, polytunnels and fields in step 2. A procedural crop row is a job of its own and a good one &mdash; <code>LandscapeMap.Field</code> already names nine crops and the direction their rows run, so the graph has somewhere to go &mdash; but it is not this plan's work, and allotments with bought crops are better than no allotments.</li>
+	<li><strong>Ground tufts and undergrowth</strong> (<code>Plant_1</code>, <code>Plant_3</code>&hellip;). Hundreds per cell, so the swap has to be measured against the budget before it is made, not after.</li>
+	<li><strong>The astronaut, the animals and the ship</strong> &mdash; characters and hand-made models, out of scope.</li>
+	<li><strong>The unused packs</strong> (KayKit Space Base Bits, Molten Maps, the textured stylised trees, Nature pack vol.3). Already referenced by nothing; <code>td-unused-art</code> records your decision on 1 October to keep them for now, and nothing here changes that.</li>
+</ul>
+
+<h2>7. The plan, one visible step at a time</h2>
+
+<ol class="steps">
+	<li><strong>A high street in Tansyport.</strong> The brief comes from where the lot is. Described in full in the last section; this is the slice.</li>
+	<li><strong>The edge frays.</strong> Past the last lot on each way: a back lane, allotment strips with sheds and water butts, a paddock and gate, a wood yard, the drying green, a compost heap, and the drone charging post that says who still keeps the place. All props and flat ground through the existing instanced path, no new buildings. <em>What you would see:</em> walking out of Tansyport you pass through something before the wild starts.</li>
+	<li><strong>The frontage part, and the plants swapped.</strong> The Frontage group of the Building graph &mdash; shop-front, awning and sign band below, windows and balconies above &mdash; so mixed use is visible for the first time; and a settlement's trees move to the code-built species. <em>What you would see:</em> the high street of step 1 gets a ground floor, and the street trees stop being someone else's trees.</li>
+	<li><strong>A reason to be here.</strong> Five or six armatures &mdash; harbour, crossing, contour terrace, head of valley, works gate &mdash; chosen by the planner from coast distance, slope, the land-use neighbours and the pad's direction, replacing the fixed grid; the square moves to where the two main ways meet. <em>What you would see:</em> the ten settlements stop looking like ten copies.</li>
+	<li><strong>Age.</strong> The radial field, driving setback, plot width, frontage continuity and height. <em>What you would see:</em> a town with a middle.</li>
+	<li><strong>The quarter record, shared.</strong> Promote what steps 1, 4 and 5 have grown into a <code>Quarter</code> in <code>Settlements.json</code>; give the cities real districts with different jobs; make the landscape's District graph and Fair Weather's land use read the same shape. This is the step that serves to-do 24 and <code>td-fw-generator</code>.</li>
+	<li><strong>The roll call.</strong> A population per settlement, from which the building count, plot sizes and extent follow; and a validation pass per place in the spirit of <code>validation.txt</code> (every lot has frontage, no lot on a way, every quarter has its hero, no quarter empty). <em>What you would see:</em> nothing directly &mdash; but it is what stops the next ten places needing to be checked by eye.</li>
+</ol>
+
+<p>Steps 1, 2, 3 and 5 are each about a session. Step 4 is two. Step 6 is larger and should not start until 1 and 5 have earned their keep. Step 7 is small and comes last.</p>
+
+<h3>The budget, honestly</h3>
+<p>Settlements are already over the triangle budget: a village adds about 2.6M triangles with shadows, mostly plants, against a 3M whole-frame target. So nothing here adds buildings. Step 1 places roughly the same number in different places. Step 2's props are small and must go through the instanced path with a cap per settlement. Step 3's plant swap is a small win near the camera (2,000 against up to 2,900 triangles a tree) and a small loss far away (the code-built stand-ins are 80 triangles against the CC0 ones' 36 to 60), so it must be measured, not assumed. If anything here starts costing triangles it has gone wrong, and each settlement's <code>Report</code> is how we would see it.</p>
+
+<h2>8. What to leave alone</h2>
+
+<ul>
+	<li><strong>Fair Weather's generator</strong>, until the quarter has proved itself on Humble Abode. Experiments there are expensive: an 80-second full run, the byte-identical rule, and a working city at the other end. When its turn comes the change is one new layer at the end of <code>Macro.LandUse</code>.</li>
+	<li><strong>The streaming and the plan-once discipline.</strong> Planning in the editor into <code>Settlements.json</code> and building only what is planned is right, and it already matches the research's advice on stable seeds. Nothing here plans in play.</li>
+	<li><strong>The C# grammar in <code>TownGrammar</code>.</strong> It keeps working while the graphs grow beside it. Forms move one at a time behind the brief; there is no flag day.</li>
+	<li><strong>The janitor rule.</strong> Nothing overgrown, the tidy margin, the mown edge, ruins kept like a heritage site. The plan leans on it rather than against it.</li>
+	<li><strong>The pads, the nav targets and the hero rule.</strong> All three already work and all three get more useful as the rest improves.</li>
+	<li><strong>The unused art packs.</strong> Your call of 1 October stands.</li>
+</ul>
+
+<h2>9. Considered and left out</h2>
+
+<ul>
+	<li><strong>Porting Fair Weather's generator onto the sphere</strong> (to-do 6's original plan). Its nodes are editor-only code bound to <code>RingSpace</code>, <code>RingGrid</code> and a fixed 96 chunks, under a rule that a refactor must regenerate byte for byte because a node's layers share one random stream. Humble Abode's layout has the opposite shape: pure C# with no Unity objects, on a worker thread, laid out afresh every time a patch streams in. It is the largest and least visible route available and it would cost us the streaming. Left out.</li>
+	<li><strong>Letting the two stay separate and merely borrow ideas.</strong> They would drift, and you have asked twice for the opposite &mdash; to-do 24 wants a hierarchy of dependencies, and on <code>td-fw-generator</code>: <q>I really want to do this. I believe geometry nodes will genuinely add the polish that Fair Weather is lacking.</q> Left out.</li>
+	<li><strong>Block extraction as bounded faces of a planar graph, with half-edges, then parcel subdivision.</strong> This is the research guide's headline recommendation. Our settlements have a handful of ways, so the faces would be few and enormous &mdash; a 56 by 56 metre block is one face, which we would immediately subdivide back into the frontage strips we already get for free by walking each way. Fair Weather reached the same conclusion in its own comments. If we ever want a dense irregular old core with courtyards reached through arches, that is when to build it, and it belongs in the way network (<code>gn-way-network</code>) rather than in C#. Left out.</li>
+	<li><strong>Tensor or direction fields for street orientation</strong> (Chen et al. 2008). Our patches are 200 to 600 m across with two to six ways; the contour and the direction the player arrives from give all the orientation we need. Revisit only for a city of several square kilometres. Left out.</li>
+	<li><strong>L-system arterial roads</strong> (Parish and M&uuml;ller 2001). What we lack is not a way of growing roads but a <em>reason</em> for their shape. Named armatures chosen from the ground do more, read better in code, and stay deterministic. Left out.</li>
+	<li><strong>Manual overrides in the plan.</strong> A planned place is JSON, so pinning a quarter's job or a hero by hand is a line of data rather than a feature. Worth having one day; not needed to make any of this work. Left out for now.</li>
+</ul>
+
+<h2>10. The first slice: Tansyport's high street</h2>
+
+<div class="card slice">
+<strong>The smallest change that makes Tansyport read as a place:</strong> give every lot its brief &mdash; which way it stands on, how far it is from the square, and what its neighbour did &mdash; and derive its building and its setback from that instead of from the dice. Nothing else changes: same ways, same grammar, same streaming, same budget, nothing rebaked.
+</div>
+
+<h3>What it is</h3>
+<p><code>FillAlong</code> already knows where it is standing when it places a lot; it simply does not tell the grammar. So:</p>
+<ul>
+	<li>Each way laid by <code>Centre</code> gains a role &mdash; <em>high street</em> (between the pad and the square), <em>cross street</em>, <em>back lane</em> &mdash; instead of one <code>main</code> boolean.</li>
+	<li><code>FillAlong</code> builds a brief per lot: the role, the distance from the square, the room left between the neighbours, and whether the last lot attached.</li>
+	<li><code>TownBuilding</code> stops being a weighted table and becomes the derivation. On the high street within about 80 m of the square: mixed use, 6 to 9 m of frontage, three floors, attached to its neighbours, 1 m setback, no front garden, shop-front below. From 80 to 160 m: homes, wider frontage, two or three floors, detached or end-of-row, 3 m setback, small gardens. Beyond that and on the back lanes: homes with today's gardens. At the ends of the cross streets and nearest the goods way: the kept uses &mdash; glasshouse, barn, shed, store &mdash; together.</li>
+	<li>The envelope follows from the brief as section 5 describes, so this step is also where the picker dies. For now it maps onto the existing <code>TownGrammar</code> forms, which is what lets it be one session's work; the graph envelopes arrive in step 3 behind the same brief.</li>
+	<li>The civic pieces stay where they are &mdash; they are already right relative to the square.</li>
+</ul>
+
+<svg viewBox="0 0 720 270" role="img" aria-label="The main street now, with buildings of random type at random setbacks and gaps, against the proposal, with continuous frontage near the square stepping back to houses with gardens and yards at the pad end">
+	<text x="4" y="14" font-weight="700">Tansyport's main street, from the pad to the square</text>
+
+	<text x="4" y="40" class="m">Now</text>
+	<path d="M 60 74 L 690 74" stroke="var(--street)" stroke-width="12"/>
+	<text x="36" y="78" text-anchor="middle" class="s m">pad</text>
+	<rect x="668" y="56" width="22" height="36" fill="var(--accent)" opacity="0.25"/>
+	<text x="679" y="104" text-anchor="middle" class="s m">square</text>
+	<g fill="var(--built)" opacity="0.7">
+		<rect x="74" y="36" width="34" height="16"/>
+		<rect x="140" y="28" width="18" height="24"/>
+		<rect x="196" y="40" width="44" height="12"/>
+		<rect x="300" y="32" width="20" height="20"/>
+		<rect x="366" y="42" width="30" height="10"/>
+		<rect x="470" y="30" width="22" height="22"/>
+		<rect x="540" y="40" width="40" height="12"/>
+		<rect x="112" y="98" width="20" height="20"/>
+		<rect x="188" y="96" width="42" height="12"/>
+		<rect x="286" y="98" width="24" height="16"/>
+		<rect x="392" y="96" width="18" height="18"/>
+		<rect x="452" y="100" width="36" height="12"/>
+		<rect x="576" y="96" width="20" height="18"/>
+	</g>
+	<text x="91" y="30" text-anchor="middle" class="s m">lab</text>
+	<text x="149" y="22" text-anchor="middle" class="s m">villa</text>
+	<text x="218" y="34" text-anchor="middle" class="s m">terrace</text>
+	<text x="310" y="26" text-anchor="middle" class="s m">tower</text>
+	<text x="381" y="36" text-anchor="middle" class="s m">glasshouse</text>
+	<text x="481" y="24" text-anchor="middle" class="s m">villa</text>
+	<text x="560" y="34" text-anchor="middle" class="s m">mid-rise</text>
+	<text x="60" y="134" class="s">Type drawn per building before its place is known; gaps of 3&ndash;7 m; setback always 4 m. No side of the street,</text>
+	<text x="60" y="146" class="s">and no part of the town, is different from any other.</text>
+
+	<text x="4" y="182" class="m">After</text>
+	<path d="M 60 216 L 690 216" stroke="var(--street)" stroke-width="12"/>
+	<text x="36" y="220" text-anchor="middle" class="s m">pad</text>
+	<rect x="668" y="198" width="22" height="36" fill="var(--accent)" opacity="0.25"/>
+	<g fill="var(--built)" opacity="0.7">
+		<rect x="74" y="178" width="26" height="14"/>
+		<rect x="104" y="178" width="18" height="14"/>
+		<rect x="150" y="182" width="30" height="12"/>
+		<rect x="196" y="182" width="24" height="12"/>
+		<rect x="262" y="186" width="34" height="14"/>
+		<rect x="300" y="186" width="30" height="14"/>
+		<rect x="334" y="186" width="26" height="14"/>
+		<rect x="430" y="192" width="38" height="16"/>
+		<rect x="470" y="192" width="36" height="16"/>
+		<rect x="510" y="192" width="40" height="16"/>
+		<rect x="554" y="192" width="34" height="16"/>
+		<rect x="592" y="192" width="38" height="16"/>
+		<rect x="634" y="192" width="30" height="16"/>
+	</g>
+	<g fill="var(--built)" opacity="0.7">
+		<rect x="430" y="224" width="36" height="16"/>
+		<rect x="470" y="224" width="40" height="16"/>
+		<rect x="514" y="224" width="34" height="16"/>
+		<rect x="552" y="224" width="38" height="16"/>
+		<rect x="594" y="224" width="36" height="16"/>
+		<rect x="634" y="224" width="30" height="16"/>
+	</g>
+	<g fill="var(--built)" opacity="0.5">
+		<rect x="262" y="230" width="22" height="14"/>
+		<rect x="312" y="230" width="22" height="14"/>
+		<rect x="366" y="230" width="22" height="14"/>
+		<rect x="150" y="232" width="26" height="12"/>
+		<rect x="196" y="232" width="20" height="12"/>
+	</g>
+	<g stroke="var(--green)" stroke-width="1" fill="none">
+		<rect x="74" y="230" width="30" height="8"/><rect x="74" y="240" width="30" height="8"/>
+	</g>
+	<text x="528" y="186" text-anchor="middle" class="s">mixed use, shop-fronts, shoulder to shoulder</text>
+	<text x="310" y="180" text-anchor="middle" class="s">homes, stepping back, gardens</text>
+	<text x="120" y="258" text-anchor="middle" class="s">yards, glasshouses, allotments</text>
+	<text x="528" y="258" text-anchor="middle" class="s m">the last 80 m: solid frontage both sides</text>
+	<text x="679" y="258" text-anchor="middle" class="s m">square</text>
+</svg>
+
+<h3>What it touches</h3>
+<p>One file: <a href="../Assets/Scripts/Game/HumbleAbode/SettlementLayout.cs">SettlementLayout.cs</a>. <code>SettlementWay</code> gains a role in place of its <code>main</code> flag; <code>Centre</code> labels its ways; <code>FillAlong</code> builds the brief; <code>TownBuilding</code> becomes the derivation; <code>TryLot</code>'s setback and garden come from the brief rather than from <code>Purpose</code>. Nothing in <code>SettlementBuild</code>, <code>SettlementStreamer</code>, <code>Settlement</code>, the plan baker or <code>Settlements.json</code> changes, because the layout already runs afresh from the plan on every stream-in. No editor time, no rebake, no new assets, no new meta files, no Geometry Nodes work.</p>
+
+<p>There is about twenty lines of plumbing in that &mdash; the way roles and the brief &mdash; and I would rather say so than pretend otherwise. But it is plumbing inside the function it serves, so there is something to look at by the end of the same session.</p>
+
+<h3>What it would look like</h3>
+<p>You land on Tansyport Pad and walk up the main street. First a yard and a glasshouse. Then houses with gardens, set back, spaced. Then the gardens stop, the buildings come forward to the pavement and run shoulder to shoulder on both sides for the last eighty metres, three storeys, until the street opens into the square with the hall above it and the Spire over its corner. Turning round at the square, the town falls away from you instead of continuing at the same density in every direction.</p>
+
+<h3>How we would know it worked</h3>
+<ul>
+	<li><strong>Your eye, first.</strong> Two renders from the pad (eye level, day) and one aerial, before and after, at the <code>pad-tansyport</code> site. If the high street does not read, nothing else in this document is worth doing.</li>
+	<li><strong>Frontage continuity:</strong> the longest unbroken run of built frontage within 80 m of the square goes from roughly 30 m today to over 60 m. One number off the layout, no editor needed.</li>
+	<li><strong>Clustering:</strong> no glasshouse, barn, shed or store within 60 m of the square; nothing over two floors beyond 200 m of it. Both checkable in the layout.</li>
+	<li><strong>Budget unchanged:</strong> the settlement's own <code>Report</code> &mdash; buildings, triangles, worker milliseconds, worst step &mdash; within about 10&nbsp;% of today's, with the worst main-thread step still under 10 ms.</li>
+	<li><strong>No physics test.</strong> This is geometry and placement, not physics (your rule of 30 September). The paving, grading and colliders all come from the same code paths as today.</li>
+</ul>
+
+<p class="meta">Credit where it is due: the framing of the problem, the hero-item rule, the janitors who keep everything tidy, the direction towards generated content and away from static models, and the words quoted throughout are all Majeric's. The research guide weighed in sections 2 and 9 was supplied by him; where I have disagreed with it, section 9 says why.</p>
+
+</main>
+</body>
+</html>

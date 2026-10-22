@@ -72,7 +72,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
    Humble Abode's surface decoration switched off but the space elevator and the wild, to build it back up:
    SettlementStreamer.Enabled (villages, towns, cities and the landing pads), LandmarkBuilder.Enabled (posts, ruins),
    PilotTown.Enabled, all false; code kept. The humble-abode-town test site stands in at the elevator's clearing while
-   the town is off; tools/unity.py play no longer waits for the town.
+   the town is off; tools/unity.py play no longer waits for the town. 2026-10-22: the research in
+   docs/city-generation.html recommends NOT doing the main work described above (swapping Fair Weather's RingSpace for
+   a sphere's). Fair Weather's generator is editor-only, ring-bound and under the byte-identical rule; Humble Abode's
+   layout must stay pure C# on a worker thread for streaming. Instead the two share one thin layer of plan data (the
+   quarter: ha-quarters) and Humble Abode keeps its own planner. The decoration pass this item asks for is covered by
+   ha-places-read's children. Majeric's call whether to narrow this item to the decoration itself.
 
 26. *Humble Abode:* **Better tree placement on Humble Abode** (Majeric, 2026-09-29): From research (2026-09-29:
     Horizon Zero Dawn's GPU placement, Poisson-disc sampling, Deussen et al. 1998 ecosystems, Williams et al. 2020
@@ -186,7 +191,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
     Country, Civic, Machine, Props, Links). Order unchanged, so a regeneration should give byte-identical
     networks.json and parcels.json: that is the test. Unused PadRoads removed. Map:
     docs/fair-weather/generator-structure.md. Next: land use and ecology. *2026-10-03:* Priority pass: was 'now' but
-    nobody is on it; back to todo.
+    nobody is on it; back to todo. 2026-10-22: ha-quarters is the Humble Abode half of this - one shared Quarter
+    record (job, centre and reach, weighted mix, density and age) read by Fair Weather's land use, Humble Abode's
+    settlement plans and the Geometry Nodes landscape's District graph, which already has that shape. See
+    docs/city-generation.html section 4.
 
 37. *Geometry Nodes:* **Geometry Nodes: reading the world and proximity** (Majeric, 2026-09-30): Category. Majeric
     (2026-09-30) asked for a geometry nodes category with a task per node, built with unit tests and examples in the
@@ -267,7 +275,17 @@ top. Order is by priority (the user can move anything up). Done items move to th
     country), Building, Ecology (with PrototypeBaker), Prop, Validation. About 80 s per run; 96 chunks, 2 m cells.
     Must regenerate byte for byte (shared random stream order inside a node; new work in new layers). Large: the
     Garden City and Plots examples are a start. Priority pass with Majeric (2026-10-01): Majeric: "I really want to do
-    this. I believe geometry nodes will genuinely add the polish that Fair Weather is lacking."
+    this. I believe geometry nodes will genuinely add the polish that Fair Weather is lacking." 2026-10-22:
+    docs/city-generation.html audits what the eight nodes actually do against the procedural-city criteria. Fair
+    Weather comes out ahead of the research on demand (city populations and BuildingNode.Assign's census) and on
+    grading the mix by position (_core, fromTown); it is missing districts with character, a visible mixed-use ground
+    floor, age and a frayed edge. Leave it alone until the quarter has proved itself on Humble Abode (ha-quarters);
+    the change here is then one new layer at the end of Macro.LandUse. 2026-10-22: the byte-identical rule is retired
+    (Majeric: 'The only thing I care about preserving on fair weather is the river down the middle with the train').
+    The generator now works in a GroundSpace chart with two grounds, the ring and a planet patch, and nothing reads a
+    static 'current space' - see one-generator. A full regeneration from Macro.LandUse after the refactor came out
+    byte for byte the same anyway, bar two props whose height printed one digit differently and the usual stamps and
+    validation date.
   - **td-fw-runtime. Fair Weather: runtime builders from baked graph output** (Majeric, 2026-10-01):
     FairWeatherTerrain (chunk meshes, 4-level LODGroup, MeshCollider, FairWeather/Terrain shader), FairWeatherPaths
     (swept decks, no collider), FairWeatherStructures (monorail, stations, bridges, skywalks, pads with convex wedge
@@ -321,7 +339,21 @@ top. Order is by priority (the user can move anything up). Done items move to th
     compute shader feeding GPU instancing. 2026-10-07, Majeric: in future a map cell can mean more than trees: other
     kinds of geometry (ruins, old paths, fences, fields...), each read by its own interpreter (ideally a Geometry
     Nodes graph laying it out from the cell's number); the spare bit could flag a cell that holds something other than
-    the wild, its other bits read differently. Keep WildMap's format open for it.
+    the wild, its other bits read differently. Keep WildMap's format open for it. 2026-10-20: a real edge band from
+    distance to the stand edge (the landscaping research's item 2). WoodlandEdge
+    (Assets/Scripts/Game/GeometryNodes/Nodes/Terrain/WoodlandEdge.cs) holds the one notion both the bake and the game
+    read: a cell's depth from the wood's edge in cells, positive into the wood, negative out in the open, from a
+    two-pass chamfer (KerrSeedingNode.DistanceToStands now calls it too). Across it: trees fall from full height to
+    0.6 at the last ring (4 cells, 28 m), the shrub belt starts Kerr's thickets strongly 1-2 cells out and fades by 5,
+    the herb fringe grows twice the meadow's ground-plant patches just outside the trees and thins to the meadow's own
+    by 5 cells. WildScatter builds the depths once a fill over a window of the face widened by the band's reach, which
+    unit tests show gives the same depths as the whole face; OpenBeside and TreeNear are gone, the shade test reads
+    the band. Tests: WoodlandEdgeDepthsCountFromTheStandsEdge, WoodlandEdgeDepthsInAWindowMatchTheWholeFace,
+    WoodlandEdgeFadesTheWildOutAcrossTheBand (21 wild and Kerr tests pass). Awaiting Majeric's look 2026-10-20: the
+    wild map rebaked with the graduated belt (6 faces of 1392 x 1392 at 7 m): 382,416 trees on 1,060,333 cells that
+    can grow (36% cover, 10 rounds), 128,383 thicket cells (17% cover, 6 rounds), 186,401 rock cells. Seen in play at
+    humble-abode-forest: the stands' outer trees come down in size, a belt of shrubs stands in front of them and round
+    the glades, and the ground plants thin out into the meadow. Awaiting Majeric's look
   - **td-ha-pilot-town. Humble Abode: PilotTown** (Majeric, 2026-10-01): PilotTown, PatchFrame, PatchGround: the
     hand-made patch beside the elevator base (6 grammar buildings, props, 9 real lamps), heights read back onto a 2 m
     grid and graded, fine ground mesh and collider, a TerrainHoles cut, blended edge. TestSites humble-abode-town and
@@ -339,7 +371,11 @@ top. Order is by priority (the user can move anything up). Done items move to th
     and thickets of the band's own species thickening away from the buildings (SettlementBuild.EdgeWoods), and the
     wild map keeps the footprints clear with woods closing in round them (wobbling ring). Bake surface menu runs
     sites, land use, settlements, pad, wild map in order. A village adds about 2.6M triangles with shadows (1,480
-    plants). Awaiting Majeric's look.
+    plants). Awaiting Majeric's look. 2026-10-22: Majeric on the settlements as built - "just random buildings on
+    streets with a hero building... not really representative of a city or a town or a village". The cause and the
+    plan are in docs/city-generation.html; the work is ha-places-read and its children, starting with a high street in
+    Tansyport (ha-high-street). Nothing here is wrong below the waist: the ways, plots, frontages, grammar and
+    streaming all stand.
   - **td-ha-pads. Humble Abode: landing pads** [look] (Majeric, 2026-10-01): LandingPads: planned on a worker from the
     coarse mesh, one per place on flat dry ground at its edge, kept 230 m from built regions, 180 m from posts, 200 m
     from the elevator, 420 m apart, radius 15 m; built as Settlement patches (kit deck and box colliders); PadTarget
@@ -365,7 +401,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
   - **td-unused-art. Unused art and prefabs** (Majeric, 2026-10-01): Assets/Prefabs/Tree1, Tree2, Rock1, Rock2 are
     referenced by nothing; CC0 packs with no code references (Nature pack vol.3, textured_stylized_trees, Molten Maps,
     scifi_lab). Check with Majeric before removing. Priority pass with Majeric (2026-10-01): keep the unused prefabs
-    and art packs for now.
+    and art packs for now. 2026-10-22: audit for docs/city-generation.html - the only static models left in a Humble
+    Abode settlement are the plants (InstancePrototypes / WildCatalogue). Buildings, heroes, props (lamps, benches,
+    bins, fingerposts, planters, cafe tables, hedges, canopies), paving, ways and the pad are all generated already.
+    ha-building-brief retires the CC0 trees and bushes inside settlements in favour of WildTreeGraphs' code-built
+    species. The crops, the ground tufts and the character models stay for now, with reasons in section 6 of the
+    document. The unused packs stay per your call of 2026-10-01.
   - **td-ha-wild-research-next. The wild: next steps from the landscaping research** (2026-10-07): From the research
     report 'Wild by Design' (2026-10-07, https://claude.ai/artifact/KizeS9sKpaRNCG78WeepCg), still to do after
     Kerr-seeded bushes and noise outcrops: (1) rocks from geology: rock parents baked from terrain (tors on convex
@@ -390,7 +431,10 @@ top. Order is by priority (the user can move anything up). Done items move to th
   trees everywhere. Pieces as children. 2026-10-02: the core had lost every building (the needle too): with the spokes
   widened to 9.5 m corridors, its 30 x 28 m plots no longer fitted between them inside 60 m. The core now reaches 75 m
   (LandscapeMap.Label); the needle and two disc towers are back. The core still holds only three buildings. Awaiting
-  Majeric's look.
+  Majeric's look. 2026-10-22: the District graph in LandscapeGraphs.Settlements.cs is the best district abstraction in
+  the project - its own biomes, four weighted building slots, Within/Beyond inner and outer blocks, a clear radius and
+  its own hero. ha-quarters proposes the same shape as a shared record so Humble Abode's settlements and Fair Weather
+  read it too. Nothing to change here; noted so the two don't diverge.
   - **land-city-greenery. Planting on and round the buildings** (2026-10-01): Vines down the facades, shrubs and
     flowers on every terrace edge and roof, blossom trees (pink, white) among the street trees, planters in the
     plazas; far denser than now. *2026-10-02:* Graphs ready for wiring: City/Facade Vines (Curve = a roof or balcony
@@ -464,7 +508,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
   lamps and benches stand beyond the lane. Skywalks: the Skywalk graph (a raised way with stairs at both ends) beside
   every other spoke from the core out over the tram boulevard, in the network as skywalk ways (plots step back from
   them: Plots Along Way's new Push Back; piers keep off way edges). Not yet built and looked at (C: full). Majeric,
-  2026-10-04: a landscape/town feature (a use of the tool), not part of Geometry Nodes 1.0.
+  2026-10-04: a landscape/town feature (a use of the tool), not part of Geometry Nodes 1.0. 2026-10-22:
+  docs/city-generation.html recommends skipping the research guide's block extraction (planar graph, half-edges,
+  faces, parcel subdivision) for our settlements - a 56 m block is one face and we would subdivide it straight back
+  into the frontage strips we already get by walking each way. If we ever want a dense irregular old core with
+  courtyards reached through arches, that is the place for it, and it belongs here in the way network rather than in
+  C#.
 
 - *Geometry Nodes:* **Junctions and crossings where ways meet** (Majeric, 2026-10-02): Majeric (2026-10-02): where
   paths intersect, what does it look like? A tram track crossing a path still needs its rails, and the path must be
@@ -668,9 +717,55 @@ top. Order is by priority (the user can move anything up). Done items move to th
   evidence of the wormhole. Where it sits, who kept it (the departed civilisation's researchers?) and how the crew
   finds it are still open.
 
-- *Planets and the solar system:* **More interesting water: a strategy** [now] (Majeric, 2026-10-07): Majeric likes
+- *Planets and the solar system:* **More interesting water: a strategy** [look] (Majeric, 2026-10-07): Majeric likes
   the reflection and depth shading; the way the water travels and the surface look are awkward. A research agent is
-  writing docs/water-strategy.html with techniques and a step-by-step plan.
+  writing docs/water-strategy.html with techniques and a step-by-step plan. *2026-10-20:* Checked the plan
+  (docs/water-strategy.html section 3) against the shared include
+  Assets/Scripts/Celestial/Shaders/Includes/WaterSurface.cginc, and looked at every space that uses it. WHAT IS IN:
+  step 1 (the sea turns with its planet: worldToPlanet, rotation only, from OceanEffect.cs; the waves, the foam noise
+  and the sea ice all read in the planet's frame); step 2 (the colour lit by the wave normal, lerp 0.6 from the sphere
+  normal, plus Schlick Fresnel against unity_AmbientSky); step 3 (ten Gerstner-style waves on a Fibonacci spread of
+  directions, deep-water speeds, an east-west wind turned region by region, rough and calm patches, wave groups, bent
+  crests, and one normal map kept as fine detail at two sizes); step 4 (shore foam and lines of surf from the water's
+  depth over the bed, faded by how far the ray went through water and beyond 1.5-4 km); step 5 (waves smaller than a
+  pixel fade out and the glint widens by the slope they took away). The doc's footnote about triplanarNormal's pow of
+  a negative is fixed too (abs in Triplanar.cginc). WHAT IS NOT IN: step 6, all of it - no shallow-water refraction
+  wobble, no flow along Fair Weather's canal, no caustics. Majeric picks whether any of those are worth doing.
+  *2026-10-20:* Also found while reading: the shaders no longer read waveStrength, waveScale (waveNormalScale),
+  waveSpeed or the second map waveNormalB - OceanSettings still sets them and every ocean asset still carries them,
+  but WaterSurface.cginc ignores them. And no ocean .asset carries the new fields (swellLength, swellSteepness,
+  seaPatchiness, skyReflection, foam and surf), so every body falls back to the C# defaults: Humble Abode, Fair
+  Weather's lakes and canal, Cyclops, both Twins and the Sleeping Giant all have the same 24 m swell at steepness 0.5.
+  That quietly undoes the old per-body tuning - the Icey Twin's near-flat sea (waveStrength 0.075), the Fiery Twin's
+  lava (0.166) and the Sleeping Giant's dead-calm liquid (0) included. *2026-10-21:* Checked in every space that uses
+  the shared surface (CLAUDE.md's rule for a shared shader), day and night, with a contact sheet of 18 views at
+  Temp/water (sites: settlement-tansyport's coast and other coasts picked by the sun's height, humble-abode-orbit,
+  fair-weather-pad). HUMBLE ABODE: at eye level and 10 m up the sea reads well - travelling ripples, a glint path in
+  the shallows, a white edge along the beach and lines of surf in the shallows; at 100 m the coastline reads nicely;
+  at about 40 m the whole sea goes corduroy (fine parallel ripples all one way) - the look Majeric complained of from
+  high up, back again at that height (logged as bug-the-sea-goes-corduroy-from). From orbit no soft broad sunglint
+  shows, since the Fresnel reflects unity_AmbientSky and that is near black in space. At night the sea is nearly
+  black, which is honest with no moon. FAIR WEATHER: the canal and the lakes draw correctly, turn with the ring and
+  show the same ripples and surf bands; in ring night they are black with the quay lights on them; the water is far
+  too dark for a canal and a swimming lake (logged as bug-fair-weathers-lakes-and-canal). CYCLOPS: cyan ocean through
+  the clouds, no artefacts. ICEY TWIN: its frozen sea is a flat white sheet, waves invisible (depthMultiplier 216).
+  FIERY TWIN: the lava seas read flat orange, waves invisible. SLEEPING GIANT: the liquid stays under the gas
+  envelope, nothing to see from orbit. No NaN, no black water, no water standing still and no water showing through
+  terrain anywhere. *2026-10-21:* One fix made, in Fair Weather's shader only: HabitatWater.shader took
+  acos(saturate(dot(normalize(dirToSun - rayDir), waveNormal))) without guarding the normalize, so looking straight
+  along the sun across the ring's water would have made a NaN and the bloom would have spread it into black blotches.
+  It now uses the same rsqrt(max(dot, 1e-12)) guard as OceanEffect.shader. Everything else left alone: the three
+  things above are matters of taste or tuning, for Majeric to judge from the sheet. Awaiting Majeric's look.
+  [2026-10-22] The three things logged on 2026-10-20 are done. (1) The corduroy: see bug-the-sea-goes-corduroy-from -
+  each wave's crests are now bent at its own scale, not all by one field at the swell's. (2) Per-body character: every
+  ocean asset now carries the new fields, so no body runs on the C# defaults any more. Humble Abode keeps its sea (24
+  m swell, steepness 0.5) under its own 12 m/s2; Cyclops a longer, heavier one (42 m, 0.6, 21 m/s2, slow surf); the
+  Icey Twin a frozen sea (70 m swell at steepness 0.05, almost no detail, no foam or surf); the Fiery Twin thick lava
+  (14 m swell at 0.16, waves travelling as if under 2.5 m/s2, no foam, almost no sky reflection); the Sleeping Giant's
+  liquid dead calm (steepness 0, no detail, no sky). The Planet Workshop's copy of Humble Abode matches Humble Abode.
+  (3) Fair Weather has its own settings: see bug-fair-weathers-lakes-and-canal. Also retired: waveStrength, waveScale,
+  waveSpeed and waveNormalB, which nothing had read since the new surface landed - they are gone from OceanSettings,
+  from both shaders' uniforms and from every asset (waveNormalA stays, as the detail map). Awaiting Majeric's look.
 
 - *Tools, tests and housekeeping:* **To-do items with images** (Majeric, 2026-10-07): Majeric (2026-10-07): the to-do
   list should include images. Let an item carry pictures (screenshots, renders) saved under docs/todo-images/, shown
@@ -732,6 +827,480 @@ top. Order is by priority (the user can move anything up). Done items move to th
   astronaut beside it); physics test 'Land on the Space Elevator Pad and park, the ladder out, and walk into the
   station' (passes: parks in 4.4 s, ladder foot 0.2 m over the deck, walks into the lower station's west doorway).
   Awaiting Majeric's look.
+
+- *Humble Abode:* **Humble Abode: older ruins (viaduct, lighthouse, gantry, arcology)** [look] (Majeric, 2026-10-08):
+  Majeric (2026-10-08): "Let's elaborate on ruins on Humble Abode. Rather than just broken walls." Four kinds built,
+  one of each, placed on purpose by Heliopause > Humble Abode > Plan ruins (RuinPlanBaker, RuinPlans.json; in Bake
+  surface before the wild map): Harrowmere Viaduct, Cape Stillwater Light, Larkmoor Gantry, Fernhallow Dome. Each a
+  Geometry Nodes graph (Resources/HumbleAbode/Ruins) on a game node (Nodes/Ruins), streamed in by RuinStreamer, a nav
+  target, a ruin-<name> test site. Awaiting Majeric's look. *2026-10-08:* Three traditional ruins added (Majeric's
+  request): Wrenscar Castle, Greenmantle Pyramid, Snowcairn Temple; the planner now reads the climate and the land
+  use's wood. Awaiting Majeric's look.
+  - **td-ha-ruin-viaduct. Harrowmere Viaduct: a collapsed viaduct over a sea inlet** [look] (2026-10-08): 280 m of
+    stone arches 55 m over a sea inlet (the deepest valley a 120-320 m bridge crosses), two spans fallen with their
+    piers broken, pieces and rubble in the water, bushes and saplings on the deck, ivy on piers. 6.7k triangles, 243
+    boxes; graph 77 ms on a worker, 17 ms main thread over frames (worst 6 ms). Awaiting Majeric's look.
+  - **td-ha-ruin-lighthouse. Cape Stillwater Light: a broken lighthouse on a sea cliff** [look] (2026-10-08): A 28 m
+    limewashed tower with a faded red band on a cliff top 89 m over the sea, its seaward wall fallen to about half
+    height over the spiral stair (walkable steps), the gallery and lamp room's iron frame open to the sky, the
+    keeper's cottage roofless with a tree inside, a broken boundary wall. 3.5k triangles, 200 boxes; 39 ms worker, 10
+    ms main over frames (worst 2 ms). Awaiting Majeric's look.
+  - **td-ha-ruin-gantry. Larkmoor Gantry: a rusted launch tower on an open plain** [look] (2026-10-08): An 80 m rusted
+    lattice tower with a lightning mast on the flattest plain far from everything (level to 1.3 m), a cracked raised
+    pad with a 9 m blast pit and deflector, two service arms over the pit and one fallen across the pad, a crawlerway
+    running 200 m off going green. No grading: the pad is its own hardstand. 5.9k triangles, 24 boxes; 73 ms worker, 3
+    ms main. Awaiting Majeric's look.
+  - **td-ha-ruin-arcology. Fernhallow Dome: an arcology's ribs with a wood inside** [look] (2026-10-08): 20 ribs 220 m
+    across and 62 m high on low hills, some broken off and lying inside, hoops rusted through, a few panes of glass
+    left, a broken wall with four gates, a dry basin and toppled column in the middle; the wild map grows a dense wood
+    inside (grove). 7.1k triangles, 250 boxes; 56 ms worker, 12 ms main over frames (worst 2 ms). Awaiting Majeric's
+    look.
+  - **idea-ruin-dam. Ruins: an overgrown dam** (2026-10-08): A dam across a valley, its spillway cracked, a lake
+    behind it gone to reed beds (Majeric, 2026-10-08: more kinds of ruins)
+  - **idea-ruin-amphitheatre. Ruins: a sunken amphitheatre** (2026-10-08): Stone tiers cut into a hillside bowl, grass
+    in the joints, a stage platform at the foot (Majeric, 2026-10-08: more kinds of ruins)
+  - **idea-ruin-turbines. Ruins: toppled wind turbines** (2026-10-08): A line of old turbines along a ridge, some
+    standing bladeless, some fallen with blades in the grass (Majeric, 2026-10-08: more kinds of ruins)
+  - **idea-ruin-observatory. Ruins: an old observatory** (2026-10-08): A domed observatory on a summit, its dome half
+    open and rusted, the telescope mount inside (Majeric, 2026-10-08: more kinds of ruins)
+  - **idea-ruin-minehead. Ruins: a mine head** (2026-10-08): A headframe over a shaft, spoil heaps going green, rails
+    and a collapsed winding house (Majeric, 2026-10-08: more kinds of ruins)
+  - **idea-ruin-terraces. Ruins: farm terraces** (2026-10-08): Stepped terrace walls round a hillside, broken here and
+    there, gone to meadow and scrub (Majeric, 2026-10-08: more kinds of ruins)
+  - **td-ha-ruin-castle. Wrenscar Castle: a ruined castle on a crag** [look] (Majeric, 2026-10-08): Majeric
+    (2026-10-08): "Can I get 3 traditional ruins: a castle, a pyramid and a temple high up in the mountains like a
+    Tibetan temple." On the steepest-sided hilltop found (62 m above the sea, falling 43 m on average within 100 m on
+    every side; temperate): a seven-sided curtain wall with merlons and a walkable wall walk, round hollow towers
+    (some fallen to stumps), a breach, a gatehouse with a ramp down the gentlest side, a broken keep with a tree
+    inside, trees in the court, ivy, rubble down the slopes. Ruins/Hill Castle (CastleNode). 4.5k triangles, 270
+    boxes; graph about 50-200 ms on a worker, under 10 ms worst main-thread frame. Walked: up the wall stair onto the
+    wall walk. Awaiting Majeric's look.
+  - **td-ha-ruin-pyramid. Greenmantle Pyramid: a stepped temple pyramid in the jungle** [look] (Majeric, 2026-10-08):
+    The stepped (Mesoamerican) kind, as it stands in the tropical rainforest band (9 degrees from the equator, 20 m
+    above the sea, land 100% wooded): nine mossy limestone tiers 36 m up, 72 m across, a 45-degree stair between
+    balustrades up the +z face, a shrine with three doorways and a broken roof comb on top (47 m in all), vines down
+    the faces, trees on the lower terraces, a corner of the shrine fallen; the wild map plants the jungle outright
+    round it (the plan's new jungle radius). Ruins/Step Pyramid (PyramidNode). 10.8k triangles, 46 boxes. Walked: from
+    the stair's foot to the platform (36 m climb, 14 s). Awaiting Majeric's look.
+  - **td-ha-ruin-temple. Snowcairn Temple: a mountain monastery in the snow** [look] (Majeric, 2026-10-08): On the
+    highest suitable ledge found under a peak (499 m above the sea, 127 m under the peak, polar by height: full snow):
+    three whitewashed halls stepping up the slope with leaning walls, maroon bands, flat roofs and small dark windows
+    (the top hall red, a faded gilt pavilion on it; the middle one roofless; a corner of the lowest's roof fallen in),
+    two stupas (one spire fallen), a switchback stair up from 90 m below to the door, prayer-flag lines (one fallen),
+    snow on roofs, ledges and steps. Ruins/Mountain Temple (TempleNode). 9.5k triangles, about 190 boxes. Awaiting
+    Majeric's look.
+
+60. *Humble Abode:* **Places kept, not overgrown (Humble Abode)** [look] (2026-10-08): Majeric 2026-10-08: the
+    janitors and drones keep every place; nothing overgrown. Code done 2026-10-08: the wild map's reclaim ring, the
+    dome's grove and the pyramid's jungle replaced by a mown margin (WildMapBaker.TidyMargin 30 m, wild back over
+    WildEdge 40 m); the dome's whole floor cleared in its plan; settlements' edge woods, meadow scatter, mossy and
+    missing paving and cracked-paving tufts gone, gardens neat; ruin nodes lose their trees, bushes, ivy, vines and
+    green decks, moss toned to RuinWriter.Weathering; ruin tests now assert nothing grows (Overgrown == 0). Still to
+    do once the editor is back: Create Ruin Graphs, Plan ruins, Bake wild map, the ruin tests, after renders. Fair
+    Weather checked: nothing overgrown, unchanged. Awaiting Majeric's look. 2026-10-09: rebaked (ruin graphs, ruin
+    plans, wild map) and checked: no trees or thickets within 20-40 m of any ruin or settlement footprint (before: up
+    to 88% trees by the pyramid, 13-21% in the dome's ring); the 8 ruin tests pass with nothing overgrown.
+    Before/after sheets of the castle, pyramid, dome and viaduct, after sheets of Tansyport and Thistlecombe (their
+    before renders were lost to the crash). Awaiting Majeric's look.
+
+61. *Geometry Nodes:* **Geometry graph XML interchange with Ada3D** [look] (Majeric, 2026-10-11): Assets > Geometry
+    Nodes > Export as XML… / Import XML… (Assets/Scripts/GeometryNodes/Editor/GeometryGraphXml.cs): the shared XML
+    file Ada3D also reads and writes, in Unity's frame. Built from Ada3D's side (format:
+    Ada3D/GEOMETRY_NODES_UNITY_COMPAT.md, 'The shared file'). Type-checked with tools/typecheck.py; not yet run in the
+    editor: export a graph, import it back, compare. Awaiting Majeric's look.
+
+- *Ship, crew and flight:* **Shuttle graph reorganised into named parts** [look] (2026-10-11): ShuttleGraph builds
+  every part as its own node group (Part helper, as the jalopy's): top level 16 nodes (Hull, Canopy, Cabin Lining,
+  Wings, Engines, Light Strips, Iris Door, Cabin, Legs, Boarding Stair), nested down to Cowl and Intake, Pilot Console
+  > Left Panel, each stair section; largest graph 24 nodes (was one flat graph). Bake identical vertex for vertex per
+  material; 17 moving pieces. Each part now bakes as its own named child (25 to 42 meshes in the model, a few more
+  draw calls). Awaiting Majeric's look.
+
+62. *Planets and the solar system:* **Planet Workshop: turn any body under the mouse** [look] (Majeric, 2026-10-20):
+    Majeric: "a control that allows me to rotate Humble Abode up and down with the mouse or asdwqe and the mouse wheel
+    zooms in and out. shift moves in and out faster", and then every celestial body selectable bar Fair Weather.
+    Extended the existing Planet Workshop scene rather than building a new one. Drag with either mouse button turns
+    the planet; W A S D turn it from the keyboard (what a drag does, eased in and out), Q and E pull out and push in;
+    the wheel zooms in proportion to altitude; Shift makes turning and zooming five times faster and never moves the
+    sun by itself. The system's bodies are listed down the right of the play view and can be clicked, [ ] still step
+    through them, and the keys are written in the corner (H hides them). The scene opens on LargeSolarSystem / Humble
+    Abode. Fair Weather is not a celestial body so it never appears; the large system's sun is a plain material sphere
+    with no settings, so it has nothing to show in the workshop either. awaiting Majeric's look Second piece
+    (2026-10-21): the point is seeing Humble Abode's decorations, not just turning the globe. The wild, settlements
+    and ruins install themselves at scene load on a CelestialBody called Humble Abode carrying a PlanetRotation, and
+    stream round Camera.main; the workshop's planet had no PlanetRotation, so the workshop showed a bare globe. It now
+    carries one (switched off, so the workshop's own R still does the turning), and the workshop hands the wild Fair
+    Weather's prototype library (Assets/Generated/FairWeather/Prototypes.asset) - without it the wild switches itself
+    off, which is why nothing grew. Zoom is now measured from the land, not the sea, and goes down to 1.7 m, so the
+    view can stand among the trees. Verified: 647 cells, 6,317 instances, 315k triangles at 300 m over woodland; 459
+    instances at 25 m. Streamers are put away when another body is on the stand. awaiting Majeric's look The workshop
+    is usable for reviewing the surface now (2026-10-21): the planet stands on the celestial bodies' layer, so the sun
+    lights it. Woodland, the space elevator and its pad, the Harrowmere Viaduct and the Cape Stillwater coast all
+    render from 45 to 500 m (workshop-content.png). Two things still rough: settlements and their pads never build
+    there (bug-settlements-do-not-build-in, cause now noted on that item), and the sun shines about 40 per cent too
+    bright (bug-planet-workshop-the-sun-lights). Saving the scene with the layer fix also put Humble Abode itself back
+    on the stand in place of the Humble Abode Tectonic copy, and wrote the new control fields, which had never been
+    saved.
+
+- *Planets and the solar system:* **Open ground by region: meadow, desert, tundra** [look] (Majeric, 2026-10-21):
+  Majeric (2026-10-21), looking at the Planet Workshop's content sheet: the open ground away from trees is one uniform
+  green everywhere. 'We could change the meadow based on latitude... or how far you are from ocean? I mean there are
+  different regions on the planet. Meadow, desert, tundra.' Both axes already exist in Climate
+  (Assets/Scripts/Game/HumbleAbode/Climate.cs): latitude from the spin axis, cooled by height and wobbled by noise,
+  giving five ClimateBands (Tropical, Warm, Temperate, Boreal, Polar); and wetness, meant to come from the distance to
+  the sea. Two things are missing. (1) seaDistance is passed as -1 everywhere, so coast falls back to 0.5 and the
+  whole planet is treated as half-way to the sea: the dry interior never gets dry. A distance-to-coast field baked
+  beside the wild map would fix it. (2) Nothing reads the climate for the GROUND itself - the bands pick which trees
+  and plants grow, but the ground colour, its cover and its ground-plant mix are the same in every band. Wanted: open
+  country that reads as its region - meadow, dry grassland and desert where it is warm and far from the sea, tundra
+  and bare ground towards the poles, lush where it is wet - in the ground colour, the ground-plant mix and how much
+  bare earth or rock shows. Related: td-ha-wild (the wild), td-ha-ground-colour (ground colour and far-view overlay),
+  docs/humble-abode-decoration-plan.md (latitude already shapes decoration elsewhere). 2026-10-21, step 1 done
+  (latitude): Earth.shader's biome blend between the two flat palettes was driven by _TestParams, which nothing ever
+  set, so every latitude took the same colour - and A and B were near-identical greens in Humble Abode's
+  Shading.asset. That is the uniform green. The blend now follows the sine of the latitude about the spin axis (as
+  PolarIce.cginc takes it), wobbled by the terrain noise so the change is not a clean ring. New controls on
+  EarthShading: biomeLatitude (middle of the change, degrees), biomeBlend (degrees it blends across) and biomeNoise.
+  Humble Abode set to 45 degrees +/- 26, palette B retuned to a tundra olive-grey (low 0.60,0.59,0.44; high
+  0.34,0.33,0.27). Checked at 14N, 36N and 52N from 180 m and 60 m in the Planet Workshop: the cold band reads as
+  muted olive-grey tundra, the warm ones stay green, the dappled texturing unchanged. Two false starts worth knowing:
+  aiming at the highest ground gives snowy peaks, not open country; and a cold band above 66 degrees hides under the
+  ice cap. Only Humble Abode, a template and the tectonic workshop copy use EarthShading, so no other body is
+  affected. Step 2 (real distance to the sea, so warm and dry reads as desert rather than meadow) not started: 14N and
+  36N are still identical, because latitude alone cannot tell meadow from desert. awaiting Majeric's look 2026-10-21,
+  step 2a done (rainfall by latitude), after Majeric asked whether distance to the ocean was a real thing: it is
+  (continentality), but it is not what makes the great deserts - the Sahara, Arabian, Kalahari and Australian all sit
+  near 30 degrees under the Hadley cells' sinking air, and that is a function of latitude alone, no bake needed.
+  Earth.shader now has a third flat palette C (dry) and a Rainfall(latitude) curve: rain where air rises at the
+  equator and again at the polar front, dry in the belt between and over the poles. Warm ground parches towards C by
+  its dryness before the cold palette B takes over towards the poles. Controls on EarthShading: rainFloor,
+  rainEquatorWidth, rainFrontLatitude, rainFrontWidth, dryStrength, dryNoise. Humble Abode: floor 0.08, equator 18
+  deg, front 58 +/- 16, dry palette straw (low 0.80,0.72,0.46; high 0.60,0.49,0.30). Seen at 6N (lush green), 28N
+  (sandy, bare), 45N (olive) and 58N (grey-green tundra with snow patches) from 180 m. Still to do: the CPU side -
+  Climate.Rainfall kept in step with the shader's, so the plants agree with the ground and no forest grows in the
+  desert (the shader knows about the dry belt, the wild does not yet); and the coast-distance field, which Majeric
+  asked to include, as the second-order modifier that keeps a coastal strip green at 30 degrees while the interior
+  goes to sand. awaiting Majeric's look 2026-10-21, step 2b (the plants) in place, not yet baked: Climate.Rainfall is
+  the same curve as the shader's, and Climate.Sample's wetness is now that rain with the sea's damp on top (coastDamp
+  replaces inlandWetness; with no coast distance known a place gets its rain and nothing more, so the belt works
+  before the coast field exists). Test: ClimateRainfallTests in the game's editor assembly, four tests pinning the
+  curve's shape and its defaults against the shader's, since CPU and GPU cannot share the code (the Geometry Nodes
+  test assembly cannot see HumbleAbode, so it could not live with the other wild tests; that assembly has no
+  command-line runner, unlike tools/geonodes-tests.sh, which is a gap worth filling). Values checked independently:
+  1.0 at the equator, 0.54 at 15, 0.137 at 30, 0.56 at 45, 1.0 at 58, 0.097 at the pole. NOT DONE and waiting on
+  Majeric: the wild map still holds trees placed under the old wetness, which was a flat 0.65 everywhere (the old code
+  treated the whole planet as half-way to the sea). The new wetness moves by -0.51 at the dry belt, -0.55 at the poles
+  and +0.35 at the equator and the polar front, so a rebake will move the forests noticeably - including the forest
+  Majeric looked at and approved this morning. Needs his word before rebaking. The coast-distance field is also still
+  to do. 2026-10-21, rebaked at Majeric's word, and the first rebake found the real gap. My warning that the forests
+  would move a lot was wrong: the map changed in only 0.35 per cent of its bytes and the tree count did not move at
+  all (382,416 both times). The reason is that wetness only chose WHICH tree suits a cell (WildMapBaker's Suits),
+  while whether any tree stands there came from the land use's wood share alone (fertile[cell] = ... GeoRandom.Value <
+  wood). So the dry belt kept its forests and merely swapped their species. Fixed: the wood share is now scaled by a
+  rainfall term, fading between wetness 0.2 (no wood at all) and 0.45 (the land use's own share in full), with the
+  wetness noise fraying the edge so the woods go over a few degrees of latitude rather than at a line (DriestWood and
+  WoodedWetness on WildMapBaker). Rebaked: 284,656 trees on 821,932 cells that can grow, down from 382,416 on
+  1,060,333 - a quarter of the planet's wooded land gone, all of it in the dry belt and near the poles; cover within
+  the woods that remain is unchanged at 35 per cent, so the forests are as thick as they were, there are simply fewer
+  of them. Seen from 600 m at 6N, 28N, 45N and 58N: the dry belt is bare sand with no trees at all, the other three
+  keep their woods. The old map is kept at %TMP%/WildMap.before.bytes in case the loss is too severe for Majeric's
+  taste. Note the surface still washes pale at 600 m (the atmosphere's in-scatter); the 180 m views are crisp. Still
+  to do: the coast-distance field, so a shore stays green inside the dry belt while the interior goes to sand.
+  awaiting Majeric's look 2026-10-21, step 3 done (the coast-distance field), which finishes ground-by-region. Baked:
+  how far every place lies from the sea, on a 50 m cube-sphere grid (195 x 195 a face, 456 kB,
+  Assets/Resources/HumbleAbode/CoastMap.bytes) plus an RFloat texture of the same field for the ground shader. New
+  SphereDistance (GeometryNodes/Nodes/Terrain) measures it over the WHOLE sphere, the face seams crossed properly: no
+  adjacency table is needed, because CubeSphereGrid.CellDirection extrapolates past a face's edge, so feeding that
+  direction back through CubeSphereGrid.Cell IS the neighbour on the next face. Read by WildMapBaker (the trees and
+  the wood share), WildScatter (replacing 32 raycasts a cell, and reaching past its old 4 km cap), HumbleAbodeGround
+  and Earth.shader. The shader finds its face with the same arithmetic as CubeSphereGrid.Locate and is guarded by a
+  _HasCoastMap float, because an unset texture samples black, reads as zero metres, and would put every place on the
+  shore. THE MEASUREMENT CHANGED THE DESIGN: Humble Abode's land lies 492 m from the sea on average and nowhere more
+  than 1,853 m, so Earth's 1,500 m continentality made every place a shore - the dry belt's wood term went 0.193 to
+  0.972 (x5) and the trees jumped back to 381,374, abolishing the desert outright. On a 6 km world continentality can
+  only ever be a local effect. A sweep against the real field set coastReach to 200 m on both ClimateSettings and
+  EarthShading; if the planet's radius ever changes this number must change with it, since it is a fraction of the
+  land's own width and not a constant. At 200 m: wetness 0.559 to 0.621, wood term x1.15 over the planet and x2.50 in
+  the dry belt, 39 per cent of the belt more than 0.1 wetter, 55 per cent of it still bare. Rebaked: 319,159 trees on
+  912,764 cells that can grow, up from 284,656 on 821,932, cover unchanged at 35 per cent; the old map is kept at
+  %TMP%/WildMap.coast-before.bytes. Seen in the Planet Workshop from 180 m, a pair at 28N: 197 m from the sea there
+  are woods, thickets and greener ground; 1,373 m inland (as far inland as this planet goes) there is nothing at all.
+  The ground colour shifts too but gently - measured on bare pixels, r minus b goes 0.092 on the coast to 0.072
+  inland, against 0.152 at the equator and 0.037 at 45N - because at 197 m a place is already 65 per cent of the way
+  to the dry palette. The strip is unmistakable in the plants and subtle in the ground; widening it means a longer
+  reach, which the measurement shows costs the desert. Majeric's call. Tests: tools/geonodes-tests.sh SphereDistance,
+  2 passed (a shore reads about nothing and the pole a quarter circumference; a sea cell on a face edge is one cell
+  from its neighbour across the seam). Not a physics change. awaiting Majeric's look
+
+- *Planets and the solar system:* **Weather: rain and snow from the clouds overhead** (Majeric, 2026-10-21): Majeric
+  (2026-10-21): 'I was thinking rain and snow. It doesn't need to be entirely simulated, just thinking the cloud
+  density above and the region and RNG means sometimes it rains, sometimes it snows.' So: not a simulation, a local
+  verdict. Three inputs, all of which already exist. (1) Cloud density overhead - the atmosphere takes stacked cloud
+  layers (CelestialBodyShading.cloudSettings and extraCloudLayers, each with its own height, colour and character), so
+  the cover above a point can be sampled rather than invented. (2) The region - Climate.Sample already gives coldness,
+  the five bands and wetness at any point, which decides rain against snow (and the shading's snowLine already knows
+  where snow lies on high ground). Wetter regions should see more wet days. (3) RNG, seeded by place and time so the
+  same spot on the same day agrees for everyone - this matters for multiplayer, where everything runs off the shared
+  world clock (see mp-shared-world-time). Related: the ground-by-region rainfall curve gives 'what it is usually like
+  here', and weather is 'what is happening today' on top of it; the water surface already carries a wind field
+  (east-west, turned region by region, with rough and calm patches), so one wind read by the sea, the clouds and the
+  trees would be one thing rather than three. Open: whether this is weather you stand in (rain, fog, a storm over the
+  town) or weather you see from orbit (cloud bands that move) - the first is much the bigger job.
+
+- *Humble Abode:* **Settlements that read as places, not buildings on streets** [high priority] (Majeric, 2026-10-22):
+  Majeric (2026-10-22): "at the moment the cities are just random buildings on streets with a hero building... which
+  is cool... But it's not really representative of a city or a town or a village. Those are just visual targets. We
+  need something that genuinely looks like it's a place that's lived in." Research and plan: docs/city-generation.html
+  (22 October 2026). Diagnosis: Humble Abode's settlements have ways, plots, frontages, the grammar and streaming, but
+  nothing above them - SettlementLayout.FillAlong (line 692) calls TownBuilding(rng, band, main) (line 593), so every
+  building's type is a dice roll made before its position is known, and every town uses the same 56 m template grid
+  (Centre, line 201). Fair Weather already has what is missing: a demand model (city populations and a census of
+  residents and jobs, BuildingNode.Assign) and a mix graded by position (PickCityPlot's _core, Suburbs' fromTown).
+  Recommendation: do NOT port Fair Weather's generator onto the sphere (editor-only, ring-bound, byte-identical rule);
+  keep two planners and share one thin layer of plan data, a quarter - a named part of a settlement with a job, a
+  centre and reach, a weighted mix and a density/age - which the Geometry Nodes landscape's District graph already is.
+  Children are the plan, one visible step at a time. 2026-10-22, two steers from Majeric that settled the design. (1)
+  "I want one solution by the end of it": the decision is that Humble Abode keeps its own planner and Fair Weather
+  keeps its, and they share TWO things - the quarter above the lot, and a BRIEF below it. Porting Fair Weather's
+  generator to the sphere, leaving the two separate, block extraction, tensor fields and L-system roads were all
+  considered and are written up under 'Considered and left out' in the document, not in the plan. (2) "I want
+  procedurally generated content. I want to remove more static models": so the building grammar must GENERATE, not
+  choose. The picker goes. The quarter hands each lot a brief (use, frontage, depth, floors, age, attachment, ground
+  floor, site) and the building is derived from it; 35 named forms collapse to about 6 envelopes - block, row unit,
+  tower, hall, vault, shelter - chosen by arithmetic. A crescent is a row with a curve; a farmhouse is a block with a
+  steep roof and a yard gate. Built as Geometry Nodes graphs with Part(b, name, build) groups (Plinth, Shell, Floors,
+  Frontage, Roof), each under 25 nodes, from the Building node family that already exists in
+  Assets/Scripts/Game/GeometryNodes/Nodes/Building/.
+  - **ha-high-street. First slice: a high street in Tansyport (the mix from where the lot is)** (Claude's suggestion,
+    2026-10-22): The smallest change that makes a town read as a place, and the first thing to do. Give every lot two
+    numbers - which way it stands on and how far it is from the square - and pick its building and its setback from
+    those instead of from the dice. One file, Assets/Scripts/Game/HumbleAbode/SettlementLayout.cs: SettlementWay gains
+    a role (high street / cross street / back lane) in place of its 'main' flag; Centre labels its ways; FillAlong
+    passes the role and the distance to the picker; TownBuilding becomes a gradient; TryLot's setback and garden come
+    from the gradient rather than from Purpose. Within about 80 m of the square on the high street: mid-rise and
+    terrace rows only, shoulder to shoulder, 1 m setback, no front garden, Purpose.Mixed. 80-160 m: the same forms
+    stepping back, 3 m setback, small gardens, homes. Beyond, and on the back lanes: villas and farmhouses with
+    today's gardens. At the ends of the cross streets: the greenhouses, barns, sheds and the lab, together. Nothing in
+    SettlementBuild, SettlementStreamer, Settlement, the plan baker or Settlements.json changes (the layout runs
+    afresh from the plan on every stream-in), so no rebake and no editor time. About 20 lines of plumbing inside the
+    function it serves. How we know it worked: Majeric's eye on before/after renders from pad-tansyport (eye level
+    day, plus one aerial); the longest unbroken run of built frontage within 80 m of the square goes from about 30 m
+    to over 60 m; no greenhouse, barn, shed or lab within 60 m of the square and no mid-rise beyond 200 m; the
+    settlement's Report within about 10% of today's triangles with the worst main-thread step still under 10 ms. No
+    physics test (placement, not physics). 2026-10-22: restated after Majeric's steer on procedural content. What
+    FillAlong passes the grammar is a BRIEF, not a request for a form: the way's role, the distance from the square,
+    the room left between the neighbours, and whether the last lot attached. TownBuilding stops being a weighted table
+    and becomes the derivation - high street within 80 m of the square: mixed use, 6-9 m frontage, 3 floors, attached,
+    1 m setback, no front garden, shop-front below; 80-160 m: homes, wider frontage, 2-3 floors, detached or
+    end-of-row, 3 m setback, small gardens; beyond and on the back lanes: homes with today's gardens; the ends of the
+    cross streets: the kept uses (glasshouse, barn, shed, store) together. For this step the brief still maps onto the
+    existing TownGrammar forms, which is what keeps it to one session; the derived envelopes as graphs arrive in
+    ha-building-brief behind the same brief. This step is where the picker dies.
+  - **ha-frayed-edge. The edge frays: back lanes, allotments and paddocks before the wild** (Claude's suggestion,
+    2026-10-22): Today a settlement goes house, about 30 m of mown margin (WildMapBaker.TidyMargin), wild. That hard
+    line is the most artificial read at eye level. Past the last lot on each way, add the zone that is neither town
+    nor country: a back lane, allotment strips with sheds and water butts, a paddock and gate, a wood yard, the drying
+    green, a compost heap, and the drone charging post that says who still keeps the place (Majeric's janitors,
+    2026-10-08). All props and flat ground - no new buildings - through the existing instanced prop path
+    (SettlementProp / Props.Kind), with a cap per settlement, because settlements are already over the triangle budget
+    (a village is about 2.6M triangles with shadows, mostly plants). Also the traces of use that say recently left
+    rather than empty: a full bike rack, bare washing lines, market stalls folded and stacked, cafe chairs stacked,
+    the last notice on the noticeboard, a barrow by the allotment gate. And one lit window per place (today every
+    window is dark, uv.x = 1): the hero answers 'why am I here?', the one lit window answers 'who still comes here?'.
+    See docs/city-generation.html section 5.
+  - **ha-building-brief. The building grammar generates from a brief, as graphs (and the plants stop being bought)**
+    [look] (Majeric, 2026-10-22): Majeric (2026-10-22): "I want procedurally generated content. I want to remove more
+    static models." A grammar that picks form 7 of 35 is a prefab chooser with extra steps, even though TownGrammar
+    honestly builds every form in code through MeshKit. Replace the choice with a derivation: the brief from
+    ha-high-street (use, frontage, depth, floors, age, attachment, ground floor, site) drives about six envelopes -
+    block, row unit, tower, hall, vault, shelter - chosen by arithmetic, with everything that made the 35 forms
+    distinct surviving as numbers inside the envelope. Built as Geometry Nodes graphs with the Part(b, name, build)
+    helper (as ShipGraph, ShuttleGraph, CityGraphs and PropGraphs do), five named groups each under 25 nodes: Plinth
+    (Foundation, SettleOnGround), Shell > Footprint and Mass (Footprint, Prism, InsetSweep), Floors (Floors,
+    RowUnits), Frontage > Ground Floor and Upper Floors (Doors), Roof > Crown and Planting (Crown, BarrelVault,
+    RoofGarden, PlantRim). Every one of those node types already exists in
+    Assets/Scripts/Game/GeometryNodes/Nodes/Building/, so this is assembly, not invention. The Frontage group is the
+    half that is missing today and the one that makes Purpose.Mixed visible for the first time (shop-front, awning and
+    sign band below, windows and balconies above). TownGrammar stays and keeps working beside the graphs; forms move
+    one at a time behind the brief, no flag day. Static models: the only ones left in a settlement are the plants
+    (InstancePrototypes / WildCatalogue). Switch a settlement's street trees, garden trees and hedging to the
+    code-built species the wild already uses (WildTreeGraphs' 11 species, under 2,000 triangles each against the CC0
+    trees' 1,700-2,900, baked by TreePrototypeBaker; BushGraphs below them), chosen by the quarter so an avenue is one
+    species. Measure it: the code-built far stand-ins are 80 triangles against the CC0 ones' 36-60, so the far view is
+    a small loss. Not retired yet and why: the CC0 crops (a procedural crop row is its own job; LandscapeMap.Field
+    already names nine crops and their row direction), the ground tufts and undergrowth (hundreds per cell - measure
+    before swapping), the astronaut and animals (characters), and the unused packs (td-unused-art: Majeric said keep
+    them, 2026-10-01). Look: keep Quaternius's middle ground on purpose - a triangle budget per envelope checked by a
+    unit test, flat shading with vertex colours and no textures, the fixed palette (white structure, blue glass, cyan
+    only for transit, lights and railings). Geometry Nodes work is unit tests only, no screenshots (Majeric
+    2026-09-30). See docs/city-generation.html sections 5 and 6. Built 2026-10-22. BuildingBrief
+    (Assets/Scripts/Game/GeometryNodes/Building/BuildingBrief.cs) is the seam: a planner sets use, frontage, depth,
+    floors, age, attachment, ground floor and the plot's fall, plus character numbers where a form needs them (height,
+    curve, span, glazed, open, pitch); the brief derives the envelope by arithmetic and derives WindowWidth,
+    PierWidth, Proud, Balconies, PlinthHeight, Tint, CrownKind and Shuttered from age, so two buildings differ because
+    their briefs differ. Six envelope graphs (BuildingGraphs: Block, Row Unit, Tower, Hall, Vault, Shelter), each
+    13-16 nodes and split into Plinth, Shell, Floors, Frontage and Roof node groups, all under 25. Twenty-six of the
+    old thirty-five forms map onto them in a unit test; the other nine (fountain, sculpture, playground, monitor,
+    vent, pylon, hatch and the rest) were fittings, not buildings, and stay props. Two new nodes: Building/Ground
+    Floor (shop-front with a stall riser, bays, awning, sign band and shutters; doorway; blank; yard gate - the half
+    that was missing, and what makes Mixed visible) and Building/Pitched Roof (eight triangles, gable to hip).
+    Triangles at the standard brief: Block 1,650, Row Unit 1,376, Tower 3,144, Hall 1,072, Vault 254, Shelter 68, each
+    with a budget checked by a test; a street of seven lots is 7,668 against 35,324 for the old named-form graphs.
+    Plants: settlements now plant the code-built species (TownPlanting.cs; SettlementBuild's four lists call it),
+    which costs nothing near (temperate garden trees 1,674 against 1,904 triangles, shrubs 429 against 580) but 18
+    triangles a tree and 12 a bush at distance (78 against 60, 36 against 24). Tufts, crops and characters stay
+    bought, as planned. Tests: tools/geonodes-tests.sh, 398 pass; the one failure is the ship's Live ladder test
+    (bug-ship-live-ladder-section), unrelated. TownGrammar and Settlement*.cs are untouched beyond those four list
+    lines: the envelopes are not wired into the settlement builder yet, which is the next step and belongs with the
+    planner. Awaiting Majeric's look. 2026-10-22, later: Majeric dropped the rewilded 'the people left' premise for a
+    worked, inhabited English landscape, so the premise was taken out of this work. What leaned on it and has changed:
+    BuildingBrief's doc (age now means a place built in layers over centuries - an old core of tight frontages and
+    heavy walls inside later, more regular building - and is read as a date, not a state of repair; the derivations
+    themselves were already right and are unchanged); Shuttered no longer rises with age to 0.7 (a street put to bed)
+    but is a flat 0.18 (a stock room, a unit between tenants); a new Sign number, 0.4 to 1 with age, hangs a painted
+    board out over the pavement on a bracket, ten triangles, through a new Sign input on Building/Ground Floor; the
+    test AgeReadsAsKeptUpRatherThanDecayed is replaced by AgeIsADateRatherThanAStateOfRepair and
+    AShopFrontReadsAsAStreetInUse; the comments in GroundFloorNode, TownPlanting and BuildingSheet that mentioned
+    janitors or the people leaving are gone. The six envelopes, the derivation and the graphs are unchanged by the
+    premise - they were never about emptiness. Still awaiting Majeric's look.
+  - **ha-armatures. A reason to be here: street plans chosen by what is around the place** (Claude's suggestion,
+    2026-10-22): Every town uses the same template today (SettlementLayout.Centre: streets at a constant 56 m along
+    the contour and up the slope; CityCore 62 m, CityDistrict 54 m through the same Grid function), and the square
+    sits at the patch's centre by definition (p.squareCentre = Vector2.zero) rather than where the movement is. A
+    settlement's shape should show why it is there. Five or six named armatures - harbour, crossing, contour terrace,
+    head of valley, works gate - chosen by the planner (SettlementPlans.Plan / SettlementPlanBaker) from the data we
+    now have: coast distance, slope, the land-use neighbours, the climate's wetness and the pad's direction. The
+    square moves to where the two main ways meet. Not an L-system: a handful of recognisable shapes picked on purpose,
+    the same rule as 'generated places pick their hero on purpose, not by chance' (Majeric 2026-10-01). Tansyport's
+    name says harbour and it is a grid on a plateau. What you would see: the ten settlements stop looking like ten
+    copies. See docs/city-generation.html sections 5 and 7.
+  - **ha-town-age. Age: an old core with tight frontage, regular streets outside it** (Claude's suggestion,
+    2026-10-22): Places grow in layers, and age is the strongest single visual difference between a grid and a town.
+    One number per building - how old its part of town is, from a radial field about the place's original centre with
+    a little noise - drives setback, plot width, frontage continuity and height: short irregular blocks, narrow lanes,
+    buildings tight to the street and no front gardens in the old core; regular blocks, a consistent setback and wider
+    plots outside it. Cheap, and not in the research guide Majeric supplied. Builds on ha-high-street (which
+    introduces the distance-from-the-square number this generalises) and on ha-armatures (which decides where the
+    original centre is). See docs/city-generation.html section 5.
+  - **ha-quarters. The quarter, shared by all three generators** (Claude's suggestion, 2026-10-22): Promote what
+    ha-high-street, ha-armatures and ha-town-age grow into one record: a Quarter - a named part of a settlement with a
+    job (market, civic, workshops, homes, allotments, transit; a city's core, districts and park), a centre and reach,
+    a weighted mix of a few building slots, and a density and age. On Humble Abode it rides in
+    Resources/HumbleAbode/Settlements.json beside PlannedPatch, baked once by Plan settlements, so determinism and
+    streaming are untouched (the patch's own seed still drives every draw). Cities get real districts with different
+    jobs instead of three copies of Grid with different spacings. The Geometry Nodes landscape's District graph
+    (LandscapeGraphs.Settlements.cs) already IS this shape - Biomes, Within/Beyond, four weighted building slots,
+    Clear Radius, a hero - so it should read the same record. In Fair Weather it is a new layer at the end of
+    Macro.LandUse, which the byte-identical rule allows. This is the step that serves item 24 (modular generation with
+    a hierarchy of dependencies) and td-fw-generator. Do not start it until ha-high-street and ha-town-age have earned
+    their keep. See docs/city-generation.html section 4. 2026-10-22: the layer below the quarter is now in place - one
+    chart (FairWeather.GroundSpace) with two grounds, so Fair Weather's grammar builds Humble Abode's lots from (s, a,
+    yaw, ground) rather than from a frame worked out by hand. The quarter is the layer above, and it is now the thing
+    that stops this being one generator: two planners still sit between the chart and the grammar. See one-generator.
+  - **ha-roll-call. A roll call: a population per settlement, and a validation pass** (Claude's suggestion,
+    2026-10-22): Fair Weather closes the loop (BuildingNode.Assign counts residents and jobs off the floor area
+    actually built and turns towers over to homes until the planned population is housed, keeping a job's worth of
+    workplace per working person); Humble Abode sets a Purpose and never reads it again, and takes its building count
+    from rng.Next(21). Give each settlement a population, and let the building count, plot sizes and extent follow
+    from it. Then a validation pass per place in the spirit of Fair Weather's validation.txt: every lot has frontage
+    on a way, no lot stands on a way or the pad, every quarter has its hero, no quarter is empty, the triangle count
+    per place is reported. Nothing to see directly - this is what stops the next ten places needing to be checked by
+    eye. Last of the six steps. See docs/city-generation.html sections 2 and 7.
+  - **regions-farmland. Regions between the towns: farms, orchards, pasture - on both worlds** (Majeric, 2026-10-22):
+    Majeric (2026-10-22): 'I want the different regions like farms etc... but I've wanted that on humble abode as
+    well.' So the region layer is not only quarters INSIDE a settlement - it is the countryside between them:
+    farmland, orchards, pasture, market gardens, coppice, and whatever a solarpunk civilisation's working land looks
+    like. Wanted on Fair Weather AND Humble Abode, which makes it another argument for the one-generator direction
+    (ha-places-read, the quarter shared by all three generators): a region is a region whether it sits on a ring or a
+    sphere, and only its inputs differ. What exists already: Fair Weather has LandUse.cs and, tellingly,
+    TownGrammar.Country.cs, so it already has a notion of country beyond the town; Humble Abode has PlanetLandUse.cs
+    and a baked land-use map, plus (as of today) a climate table, a rainfall curve with a dry belt near 30 degrees and
+    a coast-distance field, which are exactly the inputs that should decide what farms where - you do not grow the
+    same thing in the dry belt as on a wet temperate coast. The premise matters too: the civilisation LEFT recently
+    and janitors and drone robots keep everything tidy, so these are working fields still being maintained with nobody
+    farming them - kept, not abandoned, and not overgrown. Open questions for Majeric: how much of a planet should
+    read as farmed rather than wild, given that the wild is the point of a rewilded world; and whether fields belong
+    to a settlement (its own hinterland) or stand on their own. 2026-10-22, Majeric answers the open question: 'Fields
+    should be an extension of settlements but take up more room.' So a settlement is town plus hinterland, and the
+    hinterland is the larger part - the fields belong to the place, radiating out from it, rather than standing on
+    their own somewhere in the landscape. That settles the ownership question and leaves the other one open (how much
+    of a rewilded planet should read as farmed at all). Three consequences that follow and should be designed for
+    rather than discovered: (1) a settlement's footprint in the world becomes much bigger than its buildings, so
+    SettlementStreamer's reach, its budget and its level-of-detail distances are all sized for the wrong thing -
+    fields must stream too, and they are cheap per hectare but there are a lot of hectares; (2) the wild has to stay
+    outside the FIELDS, not just outside the town, so WildMapBaker's tidy margin and its wood share need to know about
+    the hinterland the way they already know about the town's footprint; (3) ten settlements each with a hinterland
+    several times their own size may start to crowd, or to collide with each other and with the wild's best woods, so
+    settlement spacing in SettlementPlans wants checking against the new footprints. Also: the fields grade out from
+    the place - kitchen gardens and allotments at the edge of the houses, then the worked fields, then rougher pasture
+    and coppice, then the wild - which is the same frayed-edge idea as ha-frayed-edge and should probably be one
+    mechanism rather than two. 2026-10-22, settled: a settlement's hinterland is a BIGGER PATCH ON THE SAME CHART as
+    its town, not a second chart beside it. The one-system session asked and recommended it; the reasoning holds. One
+    chart per settlement covering town and hinterland together, graded by distance out from the centre, because: it is
+    what 'fields are an extension of settlements' means in chart terms; the grading is then one mechanism that also
+    covers ha-frayed-edge rather than two; and a single chart keeps the hedgerow network continuous from the
+    back-garden wall to the open field, where two charts would put a seam exactly where the eye follows a hedge. The
+    cost is a large chart per settlement, hundreds of metres to a kilometre or two, which pushes on chunking and
+    streaming rather than on the maths - and the chart already cuts itself into chunks for that reason. Where the
+    blocker actually is, from the same session: PlanetPatch.Over takes an arbitrary map rectangle, so a
+    hinterland-sized chart costs nothing there; the sizing comes from the patch's terrain hole plus a 60 m margin,
+    which is the TOWN's patch. So the work is in SettlementPatch and SettlementPlans (the hole, the streamer's radius,
+    the plan baked into Settlements.json), upstream of the chart. Also from that session, and useful: Fair Weather's
+    Networks.Route vocabulary (a kind, a width, a polyline in chart coordinates, the cell it belongs to, with a layer
+    table and themed builders) now reads in either chart, so a hedgerow is a route kind on a planet patch built by the
+    same code that builds a lane on the ring. The field boundary layer needs no second system.
+  - **hedge-run-geometry. A hedge is one run, not a line of bushes** (Majeric, 2026-10-22): From the building session,
+    2026-10-22, and it is a performance point as much as a look one: a 60 m hedgerow built as instanced bushes costs
+    about 20 x 400 = 8,000 triangles; built as one clipped run from a graph it would be a few hundred. Since the
+    tended-landscape premise makes hedgerows, shelterbelts, coppice and orchard rows the structure that reads as lived
+    in from a distance (Majeric, 2026-10-22: 'even the wild looked taken care of'), there will be a great many of
+    them, and the instanced-bush form will not pay. Wanted: a graph that builds a run of hedge along a polyline -
+    clipped or grown, with gaps, gates and the odd standard tree left in it as real hedgerows have - as one mesh. Two
+    pieces are needed in all and only this one is the building side's: the PLACEMENT along field boundaries and track
+    edges belongs to the planner (see regions-farmland, where Networks.Route already gives the vocabulary - a hedgerow
+    is a route kind on a planet patch, built by the same code that builds a lane on the ring). The species swap inside
+    settlements is already done: SettlementBuild plants in lines for garden hedge rows and front beds, and those now
+    use the code-built species.
+
+- *Fair Weather:* **One generator, two grounds: the static space is gone and a planet patch stands beside the ring**
+  [look] [high priority] (Majeric, 2026-10-22): Majeric (2026-10-22): "I want fair weather and humble abode aligned
+  and functioning under one system"; "the constraints and shape are how fair weather and humble abode will deviate.
+  They are effectively different inputs for the landscaping systems"; and "The only thing I care about preserving on
+  fair weather is the river down the middle with the train. Anything else can change." That last one retires the
+  byte-identical rule for Fair Weather's generator (the fair-weather-generator skill is rewritten to match).  Step 1,
+  the static space killed. RingSpace (a static facade) and StripSpace.Current (a static mutable "the place being built
+  now") are deleted. In their place GroundSpace: an abstract chart in (s, a, h) with RingStrip (Fair Weather's ring,
+  closed in s) and HumbleAbode.PlanetPatch beside it. Every class that works in a chart is handed the one it works in:
+  a GenNode gets Space from the run (GenContext.Space, set by GenGraph.Run on a fresh node instance per run), builders
+  hold their context's, a MeshKit is constructed with one, TownGrammar takes its kit's, RingGrid, CellLookup and
+  InstanceData take one, and LandUse.At, Parcels.Parcel.Contains and Instance.Matrix ask for one. About 460 call sites
+  across 45 files; nothing can fight over a global any more, which is what two places streaming at once needs.  Step
+  2, the planet patch. GroundSpace gained Across(s, a) beside Up and Along, so a building is put together from three
+  chart directions rather than from Vector3.up (the ring's axis). PlanetPatch wraps the existing PatchFrame: s east
+  across the patch, a north of its centre line, h above a datum sphere, open at both ends, up leaning about a degree
+  every hundred metres, and it hands out positions in the patch's own local space so nothing is computed a million
+  metres from the origin.  Step 3, Tansyport through the shared path. SettlementBuild no longer builds each house in a
+  frame it works out by hand (and no longer needs the Handed fudge for buildings): the lot's place is said in the
+  chart (b.s, b.a, b.yaw, b.ground) and Fair Weather's TownGrammar.Build(b) does the rest - the same code reading
+  different inputs. A test pins that the chart's frame is the one the hand-made code produced, to a millimetre.  In
+  place of byte-identical: Assets/Scripts/Game/FairWeather/Editor/GroundSpaceTests.cs, run by tools/geonodes-tests.sh
+  "Chart|Canal|Monorail|Patch|Plots" - the canal cut down the middle and under water the whole way round, one monorail
+  looping the ring over it, both charts round-tripping, the patch leaning where the ring does not, the patch frame
+  matching the old hand-built one, and no overlapping plots. *2026-10-22:* Not done here, and plainly: the
+  editor-versus-streaming split is still two code paths. Fair Weather bakes through GenGraph in the editor and loads
+  the baked JSON; Humble Abode streams SettlementLayout round the player. Under one system the bake should become a
+  CACHE of the same generator's output. What it would take: GenNode.Run already takes the chart and a scope of chunks,
+  which is what streaming asks for, so the shape is right; what is missing is (1) a GenStore that can keep its output
+  in memory rather than in Assets/Generated, (2) the nodes' editor-only calls (AssetDatabase,
+  EditorUtility.DisplayProgressBar, the prefab writing in Terrain.Surface) moved behind the store so the node bodies
+  are plain code, and (3) the planner above the lot - Fair Weather's LandUse/Parcels against Humble Abode's
+  SettlementLayout - sharing the quarter record (ha-quarters). Until then this is one vocabulary and one grammar over
+  two planners, not one generator.  Also left: Humble Abode's props, paving and plants still go through the hand-made
+  frame (SettlementBuild.Frame) rather than the chart; only the buildings were moved. PilotTown and LandmarkShapes
+  still build in the ring's frame at s = 0 and re-base, which GroundSpace.Ring now makes explicit rather than hidden.
+  A village/town/city 'structurally different' test and a 'ways connected, lots do not overlap' test for Humble Abode
+  need a layout harness that can run SettlementLayout without the GPU heights; there is none yet. Awaiting Majeric's
+  look.
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
@@ -1007,6 +1576,23 @@ The ship and its stations, the astronaut aboard, flying, navigation and the auto
   against a wall or a tree; only resting on something from below (along the ship's up) or parked holds it
   (Ship.CanTurn). New physics test 'Against a wall the ship still turns; on the ground it doesn't' passes, as do the
   landing, parking and take-off tests. Awaiting Majeric's look.
+- **Jalopy: the ladder button shows it out while the ladder stays stowed** [bug] (Majeric, 2026-10-08): Majeric,
+  2026-10-08: landed, the ladder button's state said stowed or extended but the model stayed stowed. Checked in play
+  at elevator-base: when the ship is parked the model follows exactly (sections 1-4 drop from 1.98 to 0.75 m and back;
+  Ladder Down 1 and 0). The ladder only comes out while the ship counts as parked (Ladder.cs: IsParked, not anchored,
+  not in the aft view), and the button shows what was asked for (Wanted), not what the ladder is doing; so landed but
+  not yet parked (still settling, a slope, a spot where it never parks) the button says out and nothing moves. Fix:
+  the button shows waiting (amber, 'waiting for the ship to settle') until the ladder can move, and find where Majeric
+  was (F8 snapshot) in case the ship never parks there.
+- **Stale Shuttle Model~0 baked meshes** [bug] [low priority] (2026-10-11): Assets/Prefabs/Shuttle.Baked/Shuttle
+  Model~0 (18 meshes, 5 Oct) is no longer referenced by Shuttle.prefab; rebuilding doesn't clear it. Delete it, and
+  check whether the bake should clean old folders.
+- **The ship's Live ladder test fails: the bottom section slides 1.23 m, not past 2 m** [bug] (2026-10-22): Found
+  2026-10-22 by the building-envelopes session while running tools/geonodes-tests.sh.
+  RendererBakesALiveGraphAndOnlyPosesWhenALiveInputChanges (GeometryShipEngineTests.cs) fails at 'the bottom section
+  slid up': 1.23 m of the 2 m it wants, with the blade swinging open as it should. Nothing in that session's work
+  touches baking, Live inputs or the ship, and ShuttleGraph.cs with the Shuttle prefab and graph asset are modified
+  uncommitted by another session, so it is either pre-existing or theirs. Every other Geometry Nodes test passes.
 
 ### Multiplayer
 
@@ -1025,6 +1611,10 @@ Playing together: the crew, the shared ship, the shared world.
   on Seat, Speed and Grounded did nothing (crewmates' figures, and the player's own astronaut's walk and landing).
   Fixed in CrewSync, PlayerController and NetworkTests; the other 400-odd PropertyToID ids are material and compute
   shader properties, which are right. Awaiting Majeric's look.
+- **CrewVoice logs 'NetworkManager not found' every frame** [bug] (2026-10-08): 2026-10-08: with no FishNet
+  NetworkManager in the scene, CrewVoice.Update (Assets/Scripts/Game/Multiplayer/CrewVoice.cs:72) calls
+  InstanceFinder.NetworkManager, which logs 'NetworkManager not found in any open scenes' with a stack trace every
+  frame: Editor.log reached 1.2 GB in one session. Cache the lookup or check quietly.
 
 ### Planets and the solar system
 
@@ -1079,6 +1669,20 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
   Seen 2026-10-08 in the Planet Workshop (tectonic copy, clouds and atmosphere off): looking along the surface from
   about 0.3 radii up, the ocean's far edge against the sky is jagged (a sawtooth) at the right of the frame. Not
   chased; may be the ocean effect's depth at grazing angles.
+- **Shore foam traces the sea bed's triangles** [bug] (Claude's suggestion, 2026-10-20): Seen 2026-10-20. The shore
+  foam and the lines of surf come from the vertical depth of the sea bed under the view ray (WaterFoam in
+  Assets/Scripts/Celestial/Shaders/Includes/WaterSurface.cginc), and the bed is the planet's mesh, so from 10-100 m up
+  the white band is made of straight segments and sharp steps that follow the terrain's triangles rather than the
+  shape of the beach. Worst where the bed is nearly flat and a single triangle spans tens of metres. Breaking the
+  depth up with noise before the smoothstep, or widening the band, might hide it. Renders: the 10 m, 40 m and 100 m
+  frames of the water contact sheet.
+- **Planet Workshop: switching to another body and back leaves the planet's water and sky wrong** [bug] (2026-10-21):
+  In play mode, picking another body (Fiery Twin) and then Humble Abode again leaves Humble Abode's land drawn as if
+  it were under the sea - dark teal over the hills - and the sky black with stars, no atmosphere. The settlements, the
+  wild and the ruins themselves come back correctly and still sit on the ground, so it is the post-process effects
+  (ocean and atmosphere) that RefreshEffects leaves set for the body that was on the stand before, or set from a
+  generator that has since been replaced. A fresh play on Humble Abode renders correctly, so it only shows after a
+  switch. Found while fixing bug-settlements-do-not-build-in.
 
 ### Humble Abode
 
@@ -1166,6 +1770,27 @@ The home planet: the wild, the towns, the space elevator.
   patch centre, not per plant like the wild's stand-ins past 220 m. Settlements' building meshes are culled by the
   frustum only, so ones below the horizon (kept by tests) still draw. Ideas: per-plant stand-ins, horizon culling,
   fewer shadow casters.
+- **Dappled material slides (animated) on Humble Abode** [fixed] (Majeric, 2026-10-08): Majeric, 2026-10-08: "The
+  material is animated again". GeometryNodes/Dappled (Landscape Earth and Plants materials, used by the ruins) read
+  its dapple in world space, which slides as the planet turns and the floating origin moves. Fixed: it reads the
+  object's own frame in metres (vertex times the object's scale). Compiled, no shader errors; not yet watched in
+  motion. Lesson added to the shader-pitfalls skill. Awaiting Majeric's look.
+- **Ruins (and likely other Standard-shaded structures) lit at night on Humble Abode** [bug] (2026-10-08): Renders of
+  the ruins with the sun 20 degrees or more below the horizon (2026-10-08): the viaduct's piers and the lighthouse
+  tower show pale and lit with cast shadows while the ground and trees are black; the gantry (dark rust) and arcology
+  less so. Looks like the sun's light reaching the night side through the planet (no planet shadow); not checked
+  whether settlements show the same. Renders in the ruins agent's scratch folder.
+- **Snowcairn Temple's stair: the astronaut doesn't always make it to the door** [bug] (Majeric, 2026-10-08): A
+  scripted walk up the switchback stair (2026-10-08) climbed 49 m through 43 of its 48 flights, then stepped off at
+  the hairpin by the door; another run went off at flight 20 onto the terrain, which may stand over the steps there
+  (the stair's heights come from the planned 4 m ground grid, not the terrain mesh). The castle's wall stair and the
+  pyramid's stair walk end to end.
+- **Trees drawn in the sky over Humble Abode's sea** [bug] (Claude's suggestion, 2026-10-21): Seen 2026-10-21 while
+  rendering the water from heights over the sea 1 km north of the elevator's base (WaterShots.Shot at 40 m and 60 m).
+  A raft of wild-scatter trees and a strip of grass are drawn high in the sky above the horizon, in the top right of
+  the frame, nowhere near any ground. Only at some heights, so it looks like the scatter's patch frame or its LOD
+  billboards being placed in the wrong frame when the camera is moved a long way in one step (the render teleports the
+  player). Renders: the water ladder's after-40 and after-60 frames.
 
 ### Fair Weather
 
@@ -1222,7 +1847,13 @@ The editor tools, the test suites, the to-do window, tidying.
   the door', 2.0-5.9 m short, about 1 in 6-8 runs; WalkTo now notes the astronaut's state when stuck). Awaiting
   Majeric's look. 2026-10-06 full suite (17 tests, after the code cleanup and tonight's fixes): 15 pass; 'Roll in the
   cabin in orbit' (1 step not floating) and 'Dock through the airlock' (drawn in at 1.54 m/s, limit 1.5) failed in the
-  suite and both passed run alone straight after.
+  suite and both passed run alone straight after. 2026-10-09: in a batch of the eight Humble Abode tests (ladder on
+  the ground, walk-out, elevator ride, Tansyport Pad, Space Elevator Pad, stand still, take off, park across a seam)
+  the two pad landings, 'Take off from the ground' and the seam test's ship parking failed the same way, the ship
+  never settling (slides about 0.1-3 m/s and rocks) after 'Ride the space elevator'; each passed alone straight after.
+  Same in four batches, with and without the seam contact fix. Not checked on the old code in the same batch.
+  2026-10-09, correction to the note above: the pad landings failed in all four batches; the take-off and the seam
+  test's ship only in the last three (the first batch, before the seam fixes, passed them).
   - **bug-the-ship-doesnt-park-at. The ship doesn't park at the elevator dock when earlier physics tests have run**
     [bug] (Claude's suggestion, 2026-09-29): Run alone, 'Dock at the space elevator' parks in about 10 s and the
     gangplank deploys (7.5 m at 30 deg, foot 0.00 m). In the full suite, after the earlier tests, the ship stays
@@ -1288,7 +1919,29 @@ The editor tools, the test suites, the to-do window, tidying.
   2026-10-08 after a day of tests: Mono heap 16 GB reserved, 3.3 GB used; commit still rises 0.3-0.7 GB a play cycle
   after the star sky, cloud noise and cat coat leaks were fixed (see bug-editor-memory-grows-with-each). Suspects:
   statics holding big arrays across domain reloads, or Unity's own heap not shrinking. Check with the Memory Profiler
-  package's snapshot compare across two cycles. Workaround: restart the editor after a long day.
+  package's snapshot compare across two cycles. Workaround: restart the editor after a long day. 2026-10-09 (memory
+  agent): still grows. Mono reserve 2,645 -> 2,775 MB in a session on the old code, 2,775 -> 2,949 on the tiled
+  collider, and 2,949 -> 4,745 MB over about ten physics-test sessions (about 180 MB a session); commit near 11 GB
+  before play by the end. Removed several big per-session copies (the settlements' copies of the near mesh's vertices,
+  the collider's triangles copied on every read, 35 MB new arrays for every cut, a 17 MB tangent temporary), but the
+  growth didn't change measurably. The heap in use climbs about 13-15 MB a second in play (0.19 MB a frame with the
+  profiler on): something allocates every frame. Seen in the profiler: Physics.InvokeOnCollisionEvents about 19 KB a
+  frame (Physics.reuseCollisionCallbacks is off, so every OnCollision call makes a new Collision;
+  PlayerController.RecordContacts also builds debugContacts strings for every contact every step), WildScatter.Update
+  about 6 KB a frame; the rest wasn't attributed. Next: a proper profiler capture of GC.Alloc by caller in play, then
+  the worst one or two.
+- **TestSites' FlatClear can pick the sea floor** [bug] (2026-10-08): Placing near Harrowmere Viaduct (its valley is a
+  sea inlet) put the ship and astronaut 8 m below sea level: FlatClear's spiral takes the first flat ground hit, even
+  under water. Worked round by planning the ruin's visit point on dry rim ground; FlatClear itself should skip ground
+  below the sea.
+- **The editor lock lets another agent in while someone's play session runs** [bug] (Claude's suggestion, 2026-10-20):
+  Seen 2026-10-20 (the wild session): the workshop session was in play mode in PlanetWorkshop.unity but took and
+  released Temp/editor.lock per command, so 'python tools/unity.py --who wild locked ...' was handed the lock while
+  play was still running. Everything inside it that needs the editor out of play then fails: open-scene queued and
+  never happened ('didn't open in 2 minutes'), and the wild map bake could not run. A play session holds the editor
+  whether or not its owner is holding the lock, so the lock should know about it: have unity.py play record its
+  session in the lock (or have locked wait while Temp/play-owner.json names someone else's live play session), and
+  have open-scene say plainly that play mode is why it refused.
 
 ## Backlog: retired, won't do
 
@@ -1373,6 +2026,15 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
   > Apply Layered Gas Giant Design rebuilds every giant's cloud layers from Jupiter's and resets their colours, and it
   doesn't know the new haze absorption or band colour, so running it would bring back the white look. Update it to the
   new values, or retire it.
+- **The dry belt's ground colour barely moves between a coast and the interior** [won't do] [low priority]
+  (2026-10-21): 2026-10-21, found while finishing ground-by-region. The coast-distance field works end to end, but the
+  GROUND reads the difference only faintly: measured on bare pixels from 180 m at 28N, r minus b goes 0.092 at 197 m
+  from the sea to 0.072 at 1,373 m inland, against 0.152 at the equator and 0.037 at 45N. The reason is the planet's
+  size: with coastReach 200 m a place 197 m from the water is already 65 per cent of the way to the dry palette, so a
+  shore is never properly lush. The plants carry the contrast instead (woods and thickets on the shore, nothing
+  inland). Widening the strip means a longer reach, and the measurement says a longer reach abolishes the desert: at
+  Earth's 1,500 m the dry belt's wood term went 0.193 to 0.972. The other levers are a stronger coastDamp at the
+  water's edge, or a dry palette that reads more as sand. Needs Majeric's eye on which he wants.
 
 ### Humble Abode
 
@@ -3907,6 +4569,53 @@ Playing together: the crew, the shared ship, the shared world.
 
 The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacing.
 
+- 2026-10-22: [awaiting your look] **The sea goes corduroy from 40 m up** (Claude's suggestion, 2026-10-20): Seen
+  2026-10-20 while checking the water strategy across every space (docs/water-strategy.html). From about 40 m above
+  Humble Abode's sea the whole surface shows fine parallel ripples all running the same way, like corduroy - the look
+  Majeric complained about from high up on 2026-10-07 and that WaterSurface.cginc's header says was fixed. It is gone
+  again by 100 m and at eye level, so it is the band of waves right at the fade threshold: WaterSwell's keep =
+  smoothstep(1.5, 4, waveLength / footprint) with WaterFootprint stretched by 1/|dot(rayDir, up)| at grazing angles.
+  Likely wants a wider fade, or the fade applied per wave direction. Renders: the 40 m and 100 m frames of the water
+  contact sheet (2026-10-20). *2026-10-22:* Fixed, awaiting Majeric's look. Cause: the crests were bent by ONE noise
+  field at the swell's scale (36 m across, pushing 19 m), which bends the 24 m swell but only shifts a 3 m chop wave
+  bodily - so every short wave ran dead straight to the horizon, and from a height, where a whole kilometre of sea is
+  in frame, those straight parallel trains read as corduroy. The earlier fix spread the waves' directions, which was
+  necessary but not enough. Now each wave is bent at its own scale in WaterSurface.cginc: one noise lookup per wave
+  turns the bearing of a push a wavelength and a half long, over a field two and a half wavelengths across, so every
+  wave's crests wander and break into lengths of a few waves. Cost: ten WaterNoise lookups a pixel in place of the two
+  the old global bend used. Checked with a numpy model of the shader (it reproduces the corduroy and loses it with the
+  fix) and in the editor with a ladder of renders over the same patch of sea at 1.8, 10, 25, 40, 60, 100 and 300 m,
+  before and after, matched on the sun's height.
+- 2026-10-21: [awaiting your look] **Planet Workshop: the sun lights the surface about 40 per cent too brightly**
+  (2026-10-21): Found while fixing bug-humble-abodes-surface-is-washed (2026-10-21), left alone.
+  PlanetWorkshop.PlaceSunAndCamera gives the sun's point light a range of radius x sunDistance x 4 and parks the sun
+  at radius x sunDistance, so the point light reaches the planet at about 39 per cent of its intensity on top of the
+  Sun Shadow Caster's full directional. In the solar system scenes Humble Abode is far outside the point light's 1,600
+  km range, so only the directional lights it. The workshop's ground therefore comes out about 1.4 times as bright as
+  the game's: a flat acid green with the relief washed out, and sunlit slopes (Harrowmere Viaduct, Cape Stillwater)
+  blown to white. Turning the point light off in play gives a picture that matches the game, relief and all
+  (probe-nopoint.png). A one-line change if Majeric wants it. Fixed (2026-10-21): PlaceSunAndCamera no longer
+  stretches the sun's point light to reach the stand; it switches it off, leaving the Sun Shadow Caster's directional
+  as the one light on the surface, which is all the game's surface sees (Humble Abode lies far outside the point
+  light's 1,600 km range). The point light is for the falloff across a whole solar system and has nothing to measure
+  on a one-planet stage. At 25 and 60 m the workshop's ground now matches the game's olive green with its shadows,
+  instead of the flat acid lime (sun-check.png: the game, the layer fix alone, and both fixes). Higher up the workshop
+  is still a little paler than the game, mostly different cloud cover - the workshop's planet is frozen while the
+  game's turns - and a touch more haze; not chased. awaiting Majeric's look
+- 2026-10-21: [awaiting your look] **Humble Abode's surface is washed out close up, near-black lower down**
+  (2026-10-21): Seen in the Planet Workshop (2026-10-21) flying the view down onto woodland in daylight with the sun
+  20 degrees off vertical: from 300 m the whole scene is fogged to near-white, the trees barely darker than the sky;
+  at 25 m it goes near-black with the canopies just visible. The planet reads correctly from orbit. Not chased: the
+  ocean, atmosphere and water shaders were being changed in another session at the time, so this may be that work in
+  progress. Worth a look once those settle. *2026-10-21:* The workshop's, not the game's. The Planet Workshop stood
+  its planet on layer 11, the sun's own layer, which the sun's two lights do not light (their culling mask, 1847, is
+  the same one the solar system scenes use, and it covers layer 10, where every celestial body lives). So nothing on
+  the workshop's planet got any sunlight at all: the terrain, the wild's trees and the elevator all drew black, and
+  the atmosphere's haze over black land is the near-white fog from 300 m and the near-black close up. The planet, its
+  Body Generator and its Terrain Mesh now stand on layer 10, like a celestial body in the game, and PlanetWorkshop's
+  planet field says why. Proved by rendering the same four altitudes (25, 60, 300 and 1,000 m) over
+  humble-abode-forest with the sun 22 degrees off vertical in both LargeSolarSystem and PlanetWorkshop: the game read
+  right all along. Sheet: washout-before-after.png. awaiting Majeric's look
 - 2026-10-08: [awaiting your look] **Ocean waves and sea ice don't turn with the planet** (2026-10-07):
   OceanEffect.shader samples its wave normal maps and sea-ice noise at the world-space hit point
   (rayOceanIntersectPos, oceanSphereNormal; lines 116-136, 179), never in the planet's frame. Humble Abode really
@@ -3933,6 +4642,45 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-10-21: [awaiting your look] **Settlements do not build in the Planet Workshop** (2026-10-21): The
+  SettlementStreamer and RuinStreamer install in the Planet Workshop and find their plans (FindPad("pad-tansyport")
+  returns Tansyport Pad), but after RequestPad and 30 s at 900 m over the pad's own direction, Live is 0 and nothing
+  is built; the view showed open ocean where the pad should be. The wild streams fine in the same scene, so the
+  planet, the collider and the camera are all right. Either the settlement plan's directions do not line up with the
+  workshop planet's frame (the workshop keeps its PlanetRotation switched off, so the planet's transform is identity
+  rather than the game's tilted base rotation), or the streamer needs something else the workshop has not got. Found
+  while making the workshop show the decorations (item 62). Cause found while fixing the washout (2026-10-21), not
+  fixed: SettlementStreamer's start-up waits in a loop for a FairWeatherInstances component in the scene to get the
+  prototype library, and the Planet Workshop has no Fair Weather, so it never reaches Ready and no settlement (or
+  landing pad) ever builds there. The ruins do build in the workshop, and the wild does, because the workshop hands
+  WildScatter the Prototypes asset itself. The same hand-off would do for the settlements. Fixed 2026-10-21: two
+  causes, one behind the other. The streamer's start-up waited for a FairWeatherInstances to get Fair Weather's plant
+  library, and the workshop has none - it now takes a prototypes field, which the workshop hands the same Prototypes
+  asset it hands the wild. Past that, the coroutine still died with a MissingReferenceException reading the planet's
+  near mesh across frames: the workshop rebuilds its planet's generator on the first play frame and destroys the mesh
+  the streamer had hold of, so nothing was ever built and Ready stayed False. The coarse read now checks after each
+  frame that it is still reading the planet's own mesh and starts afresh on the new one (MeshesReady, StillReading).
+  Verified in play mode: Tansyport, Ploverley and Ambersound (13 patches) all build in the workshop with their pads,
+  and the streamers are still put away while another body is on the stand. Sheet: settlements-in-the-workshop.png.
+  awaiting Majeric's look
+- 2026-10-09: [awaiting your look] **Editor crashed out of memory building a village's collider in play**
+  (2026-10-08): 2026-10-08, a renders session (my own play, after visiting the viaduct, pyramid, dome and castle
+  ruins): placing at village-thistlecombe, Unity died with 'Could not allocate memory: System out of memory! Trying to
+  allocate 277339832B, MemoryLabel: Physics' in PhysX GuBV4Build.cpp (a mesh collider's BVH of ~277 MB). ALLOC_DEFAULT
+  was 3.6 GB, ALLOC_GFX 2.5 GB. Suspect a huge mesh collider baked for Thistlecombe's patch or the planet's near
+  collider with its hole, or ruins' and settlements' memory not freed after visiting several places in one session.
+  Crash report in %TEMP%/Unity/Editor/Crashes/Crash_2026-10-09_055631525. 2026-10-09: cause: Humble Abode's walking
+  collider was one MeshCollider of the whole near mesh (2.9 million triangles, a 277 MB tree), and every hole a
+  settlement cut baked a second whole copy beside it (another 277 MB, plus about 70 MB of fresh arrays a cut). Fixed:
+  the collider is now 24 tiles (CelestialBodyGenerator, 'Terrain Colliders' > 'Terrain Collider 1'..24, about 120,000
+  triangles each); a cut re-bakes only the tiles a hole reaches (2 of 24 at each settlement), so the biggest physics
+  allocation is about 12 MB. Measured over a session visiting Thistlecombe, Tansyport and Ploverley: cut on the main
+  thread 64-82 ms before, 23-39 ms after; whole cut 464-634 ms before, 184-379 ms after; reserved native memory rose
+  191 MB over the visits before, 63-112 MB after (peak 4,339 MB before, 4,268 after). Seams: walking past a corner of
+  the next tile caught the astronaut (lost 1 m/s in a step, jolted 3.5 m/s up); fixed by giving walkers' contacts on
+  seam faces the face's normal and taking the feet's ground normal from a ray, not the sphere cast. New test 'Park
+  across a seam of Humble Abode's collider tiles, and walk across one with no catch' (site terrain-seam): passes
+  (worst step 0.04 m/s, jolt 0.27 m/s). Awaiting Majeric's look
 - 2026-10-08: [awaiting your look] **Land use: the elevator's region from the baked site** (2026-10-08): 2026-10-08:
   the elevator now stands on its baked site (long -131), but the land-use map's elevator region (LandUse.json, region
   1007) was placed by PlanetLandUse.ElevatorSite's own search at the old spot (long -140), about 940 m west. Make
@@ -4003,6 +4751,24 @@ The home planet: the wild, the towns, the space elevator.
   right; outside it reads vacuum. Seen in renders from inside the collar (a dark cap at its end) and outside (the cap
   and its red lamp). A thin sliver of space shows at the cap's top edge (its facets against the tube's?). Awaiting
   Majeric's look.
+
+### Fair Weather
+
+The ring habitat's garden city.
+
+- 2026-10-22: [awaiting your look] **Fair Weather's lakes and canal are as dark as deep ocean** (Claude's suggestion,
+  2026-10-20): Seen 2026-10-20 checking the water across every space. Fair Weather's HabitatWater uses Humble Abode's
+  Ocean.asset (Assets/Prefabs/Fair Weather.prefab, the HabitatWater component) with depthScale 60 standing in for a
+  planet radius, so depthMultiplier 15 and alphaMultiplier 70 take the colour to the deep-sea colB (0.06, 0.16, 0.36)
+  within a metre or two of water. A canal 3 m deep and a lake people swim and sail in read as navy-black against the
+  bright solarpunk greens. It wants either its own OceanSettings for the ring or a larger depthScale. Not a bug in the
+  shader, a mismatch of settings - Majeric to judge from the water contact sheet (2026-10-20), the Fair Weather
+  daylight frames. *2026-10-22:* Fixed, awaiting Majeric's look. Fair Weather has its own water settings now
+  (Assets/Prefabs/Fair Weather Water.asset, on the prefab's HabitatWater) instead of borrowing Humble Abode's ocean:
+  depthMultiplier 2.5 and alphaMultiplier 13 in place of 15 and 70, a bright shallow colour (0.42, 0.86, 0.80) over a
+  mid teal, and the waves a canal's rather than a sea's - a 3.5 m swell at steepness 0.35 travelling in the ring's 3.3
+  m/s2 spin gravity, a 6 m detail tile, 60 m patches, and small surf (foam 0.25 m, surf 1.2 m deep, 0.4 m apart). The
+  canal and the lakes now read as clear water with the bed showing through.
 
 ### Cats
 

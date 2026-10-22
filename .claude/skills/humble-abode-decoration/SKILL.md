@@ -11,7 +11,7 @@ Majeric's open questions.
 ## The setting (Majeric)
 
 An advanced solarpunk civilisation restored the wilderness and left recently (the players were asleep). So: mostly
-wild by design; a few abandoned towns, intact and lightly overgrown; older ruins from what was taken down for the
+wild by design; a few abandoned towns, intact and maintained (never overgrown: janitors and drone robots keep them, Majeric 2026-10-08); older ruins from what was taken down for the
 rewilding; a few working stewardship posts; the space elevator still runs. Decorations reflect latitude.
 
 ## The pieces
@@ -70,9 +70,9 @@ rewilding; a few working stewardship posts; the space elevator still runs. Decor
   a nav target from the start (`PadTarget`).
 - **Heroes** (`SettlementLayout.HeroLot`, built on their own mesh under Hero): a village's Glasshouse Dome, a town's
   Spire (a 40-50 m needle over the square's uphill corner), a city's Needle Tower.
-- **The wild takes the edges back:** `SettlementBuild.EdgeWoods` grows the band's own wild trees and thickets on the
-  patch's ground away from the buildings and ways (`Creep`, `Wobble`, `Spacing`, `TreeShare`); the wild map keeps
-  each footprint clear and grows woods round it (`WildMapBaker.ReclaimWood`, `ReclaimRing`).
+- **Kept, never overgrown** (Majeric, 2026-10-08: the janitors and their drones look after every place): no wild
+  inside a patch; the wild map keeps each footprint clear and a mown margin round it (`WildMapBaker.TidyMargin`,
+  about 30 m, wobbling), the wild coming back over `WildEdge` (40 m) past that. Ruins get the same margin.
 - **Kinds** (`SettlementKind`, from the region's label via `Settlement.KindOf`): Village, TownCentre, Suburb,
   CityCore, CityDistrict, CityPark. Meadow and Orchard regions are the wild's. Each kind's layout is one function in
   `SettlementLayout`; its building mix is a picker there (`VillageHouse`, `TownBuilding`, `CoreTower`,
@@ -82,8 +82,9 @@ rewilding; a few working stewardship posts; the space elevator still runs. Decor
   600 m past its reach. One build at a time; every main-thread step stays under about 10 ms (height read-back split
   over three frames, meshes in pieces of `KitVertices`, colliders baked on jobs, the planet's hole cut on a worker).
   Each settlement's `Report` gives buildings, plants, triangles, worker ms and its worst step.
-- **Abandoned:** windows dark (uv.x set to 1), 0-2 lamps still running with real lights, paving in slabs some mossy
-  or missing, every grammar planting spot planted, wild gardens, meadow grass; parks get a grove.
+- **Abandoned but kept:** windows dark (uv.x set to 1), 0-2 lamps still running with real lights, clean whole paving
+  in 2 m slabs, every grammar planting spot planted, kept gardens (a clipped row at the back, a fruit tree or two, a
+  bed along the front), mown ground; parks get their trees.
 - **Budgets:** a village ~0.1M triangles of meshes (mostly the 2 m ground), a town 0.2-0.3M, a city 0.6-1.3M in all
   (core ~0.2M); the plants on top (a village's 1,500 about 2.6M drawn with shadows, 2026-10-08: over budget, to-do).
 
@@ -138,6 +139,46 @@ in holes or on separate ground patches. Terrain holes stay for ground finer than
    moved (its elevator region is placed by its own search, `PlanetLandUse.ElevatorSite`).
 6. Check in play: raycasts against the terrain's collider across the terrace and the shoulder (flat to a few cm, the
    shoulder under 20 degrees, no steps).
+
+## Ruins: the older age (2026-10-08)
+
+- **Kinds:** Harrowmere Viaduct (a collapsed stone viaduct over a sea inlet), Cape Stillwater Light (a lighthouse on
+  a sea cliff, broken open over its stair, the cottage roofless), Larkmoor Gantry (an 80 m rusted launch tower, pad,
+  blast pit, crawlerway), Fernhallow Dome (an arcology's ribs over a mown floor). Each is one game node
+  (`Game/GeometryNodes/Nodes/Ruins/`: ViaductNode, LighthouseNode, GantryNode, ArcologyNode, all writing through
+  `RuinWriter`: faces with a material each, named boxes) wrapped in a graph with its fallen
+  blocks (`LandmarkGraphs.Ruins.cs`, saved to `Assets/Resources/HumbleAbode/Ruins/<kind>.asset`; Tools > Geometry
+  Nodes > Create Ruin Graphs). Every graph takes Ground (a mesh in its frame), Seed and Planet Radius.
+- **Planned once:** Heliopause > Humble Abode > Plan ruins (`RuinPlanBaker`) searches the whole planet's heights for
+  the best spot of each kind, clear of settlements, posts, the elevator and each other, reads the ground under it into
+  the plan, and writes `Resources/HumbleAbode/RuinPlans.json`. Bake surface runs it after the pad, before the wild
+  map. Draw ruins map writes `Temp/RuinsMap.png` and a .json of the marks. A new kind: a node, a graph, a `Plan<Kind>`
+  search, names in `Names`, a test site in TestSites.Names.
+- **Frame:** `PlannedRuin`: x = east, y = up, z = their cross; `ToPlanet`/`ToLocal`; the lighthouse's +z is the sea,
+  the gantry's crawlerway runs along +x. No grading: the ruins stand on the planet's own ground (the gantry's pad is
+  its own raised hardstand on the flattest plain found).
+- **Kept like a heritage site** (Majeric, 2026-10-08): ruins stay broken, but nothing grows on or in them (no trees,
+  bushes, ivy or vines; old stone weathers only to `RuinWriter.Weathering`, which the ruin tests' `Overgrown` count
+  checks). The plan's `clear` rectangles (the dome's whole floor too) go into the wild map with its mown margin
+  (`WildMapBaker`, rebake after planning) and `WildScatter.Exclusions` at run time.
+- **Streaming:** `RuinStreamer` builds a ruin within 3 km (the gantry 4.5 km) from its graph on a worker
+  (`GraphJob`), the mesh arrays on a worker too (`MeshArrays`), and makes meshes and colliders over a few frames
+  (40 colliders a frame). Each is a nav target (`RuinTarget`). `RuinStreamer.Instance.Request("ruin-<name>")`,
+  `TestSites.Place("ruin-<name>")`; the Ruin's `Report` gives triangles and timings.
+- **The traditional three** (2026-10-08, Majeric: "a castle, a pyramid and a temple high up in the mountains"):
+  Wrenscar Castle (Ruins/Hill Castle, CastleNode: curtain, round towers, gatehouse and ramp along +z, keep, wall
+  stair), Greenmantle Pyramid (Ruins/Step Pyramid, PyramidNode: nine weathered tiers, the stair up +z, shrine and
+  roof comb, in a clearing in the rainforest), Snowcairn Temple (Ruins/Mountain
+  Temple, TempleNode: three halls up a slope falling to +z, stupas, a switchback stair, prayer flags; its Snow input
+  from the climate's coldness). Shared pieces in `RuinParts` (Hexa from eight corners, battered wall Pieces, Slope
+  colliders, Flight: even steps between two heights with one sloping collider through the nosings, Shell).
+- **Choosing by climate:** the planners get `climate(direction, aboveSea)` (Climate.Sample with the planet's settings)
+  and the land use's wood (`WildScatter.WoodOf`), so a kind can want a band (the pyramid tropical and wooded, the
+  temple boreal or polar, the castle temperate).
+- **Walkable checks in play:** a stair is one sloping box per flight through its nosings (keep it under 45 degrees;
+  the astronaut's limit is 50). To walk one in play, start a coroutine from an eval that sets
+  `PlayerController.scriptedWalk` towards each of the ruin's named colliders' tops in turn (as PhysicsTests' WalkTo
+  does); no physics tests for ruins.
 
 ## Watch for
 

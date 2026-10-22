@@ -86,7 +86,8 @@ Majeric often plays while agents work, and several agents may share the one edit
   unless Majeric asks. Add a test for each new behaviour or fixed bug.
 - **Tests must be meaningful.** Set them up at a standard site: `TestSites.Place("<site>")`
   (`Assets/Scripts/Game/Debug/TestSites.cs`: fair-weather-pad, humble-abode-town, elevator-base, pad-space-elevator,
-  elevator-dock, humble-abode-orbit, deep-space, and `pad-<settlement>` such as pad-tansyport), not wherever things
+  elevator-dock, humble-abode-orbit, deep-space, terrain-seam (across the planet collider's tiles), and
+  `pad-<settlement>` such as pad-tansyport), not wherever things
   happen to land. Dropping the ship onto trees tests nothing
   Majeric cares about. Add a site there rather than improvising one.
 - **Geometry Nodes work: unit tests only** (`tools/geonodes-tests.sh`), no screenshots or visual checks, and no
@@ -108,9 +109,33 @@ Majeric often plays while agents work, and several agents may share the one edit
 - Organic surfaces use Humble Abode's dappled noise texturing (the Earth shader's look).
 - Fair Weather's brief: a hard-SF megastructure holding a soft, optimistic solarpunk civilisation (white curved
   terraced buildings, planting everywhere, blue glass, cyan only for transit, lights and railings; paths, no roads).
-- Humble Abode's setting: the solarpunk civilisation left recently (the players were asleep) after restoring the
-  wilderness. Mostly wild; a few abandoned towns being reclaimed; older ruins; a few working stewardship posts.
-  Decorations reflect latitude. Plan: `docs/humble-abode-decoration-plan.md`.
+- **The solarpunk aesthetic is the house style everywhere, not just on the ring** (Majeric, 2026-10-22: "Don't
+  forget our solarpunk aesthetic for the buildings"). Humble Abode's villages, towns and cities are built in it too:
+  white curved terraces, planting on roofs and terraces, blue glass, cyan only for transit. The managed landscape
+  below says the country is looked after; solarpunk is what stands in it. Hedges and stone walls in the landscape are
+  wanted; what a BUILDING is made of is the open question (see the roof below).
+- **Humble Abode's setting: nothing is completely wild** (Majeric, 2026-10-22, replacing the old "rewilded, the
+  people left" premise: "Let go of the wild concept... I think it's continued to block my efforts in creating an
+  interesting and compelling procedurally generated environment. I want forests and trees and wild lands yes. I want
+  cities and settlements. I want to look across the landscape and see that it's lived in"). He pointed at England as
+  shorthand and then said plainly what he meant: "'English Landscape' is just a reference to the idea that nothing is
+  completely wild. Even their forests look manicured. It's not about the English aesthetic." So the rule is
+  **everything reads as looked after**, forests included — not a style. A managed wood has tended edges rather than
+  ragged fringes, thinned and evenly spaced stands, a clear understorey with no tangle or deadfall, rides and paths
+  through it, and deliberate boundaries where it meets open ground. The wild is one region among several, not the
+  matrix everything else sits in. Boundaries and the network between places (walls, shelterbelts, lanes with verges,
+  copses in field corners, footpaths) are what make country read as looked after from a distance. **Hedges and stone
+  walls are wanted** (Majeric, 2026-10-22: "I do like the hedges and stone walls etc. that would look cool") — not
+  because they are English, but because they look good and they are the enclosure pattern that reads as managed. **Fields are an extension of a settlement and take up more room than it does**
+  (Majeric, 2026-10-22), grading outward — gardens and allotments by the houses, then worked fields, then rougher
+  pasture and coppice, then wild. Towns are built in layers over time, so an old core sits inside later, more regular
+  building. **But no clutter** (Majeric, 2026-10-22): "Items would have been tidied away by robots. It would be clean
+  pristine environments but empty." So lived-in reads at the LANDSCAPE scale and pristine at the PROP scale — the
+  fields, hedges, walls, gates and lanes say the place is worked; the close-up has nothing lying about. Build the
+  structure of use (walls, gates, hedges, outbuildings, lean-tos, signs, awnings) and not the litter of it (gear in
+  yards, tools, crates, washing, bins left out). Clean, swept and empty.
+  Decorations reflect latitude and rainfall. Plan: `docs/humble-abode-decoration-plan.md` (written to the
+  old premise in places), `docs/city-generation.html`.
 
 ## Code
 
@@ -118,6 +143,11 @@ Majeric often plays while agents work, and several agents may share the one edit
   Name what a thing is and group it under what made it (City > Core > Lamps > Lamp 3), so the hierarchy reads like
   the place.
 
+- **Graphs stay small and grouped** (Majeric, 2026-10-11): every Geometry Nodes graph must be well organised and
+  readable. A graph of more than about **25 nodes** (one screen) gets split into named node groups, nested as deep
+  as needed, each a meaningful part (Shuttle > Engine > Cowl and Intake). Build them with a `Part(b, name, build)`
+  helper, as `ShipGraph` and `ShuttleGraph` do; it forwards only the inputs a part uses. Check a graph's counts after
+  building it.
 - **Code style follows Rider** (Majeric, 2026-10-04: clear the yellow): Rider's inspections are the standard, and code
   should leave no warnings in its Problems view. Tabs, Allman braces, and **braces on every `if`, `else`, `for`,
   `foreach` and `while` body**, even one line. **Explicit types, not `var`**, in new and edited code. `///` comments

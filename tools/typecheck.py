@@ -1,7 +1,8 @@
 """Type-checks the game's C# outside Unity, so code can be checked while the editor is busy or someone is playing.
 
-    python tools/typecheck.py            # every assembly: runtime ones first, then the editor ones against them
-    python tools/typecheck.py runtime    # just the runtime assemblies
+    python tools/typecheck.py              # every assembly: runtime ones first, then the editor ones against them
+    python tools/typecheck.py runtime      # just the runtime assemblies
+    python tools/typecheck.py keep-going   # carry on past a broken assembly (another agent's work in progress)
 
 It compiles the project's assemblies with the .NET SDK's Roslyn compiler, against the references in Unity's
 generated .csproj files: each assembly definition (.asmdef) under Assets/Scripts (GeometryNodes, GeometryNodes.Editor,
@@ -96,10 +97,11 @@ def build(name, project, sources, extra_refs, out_dll):
     return not errors
 
 
-def build_all(temp, runtime_only=False):
+def build_all(temp, runtime_only=False, keep_going=False):
     """Builds the assemblies into temp, runtime asmdefs first (they can't see Assembly-CSharp), then Assembly-CSharp,
     editor asmdefs, then Assembly-CSharp-Editor, each against everything built before it. The built dlls, or None
-    when one doesn't compile."""
+    when one doesn't compile. With keep_going, a broken assembly is reported and the rest are still built (useful
+    when another agent's files are mid-edit); the result is still None, so an && chain still stops."""
     defs = asmdefs()
     # Every source, by assembly (the .csproj's own list too, for anything outside Assets/Scripts)
     sources = {}
@@ -118,6 +120,7 @@ def build_all(temp, runtime_only=False):
 
     order = [d for d in defs if not d[2]] + [("Assembly-CSharp", None, False, None)] + [d for d in defs if d[2]] + [("Assembly-CSharp-Editor", None, True, None)]
     built = {}
+    broken = False
     for name, _, editor, references in order:
         if editor and runtime_only:
             break
@@ -128,13 +131,17 @@ def build_all(temp, runtime_only=False):
         # An asmdef sees only what it references (never Assembly-CSharp); Assembly-CSharp(-Editor) sees everything
         refs = list(built.values()) if references is None else [built[r] for r in references if r in built]
         if not build(name, project, sources[name], refs, out):
-            return None
+            if not keep_going:
+                return None
+            broken = True
+            continue
         built[name] = out
-    return list(built.values())
+    return None if broken else list(built.values())
 
 
 def main():
-    built = build_all(tempfile.mkdtemp(prefix="typecheck-"), len(sys.argv) > 1 and sys.argv[1] == "runtime")
+    args = sys.argv[1:]
+    built = build_all(tempfile.mkdtemp(prefix="typecheck-"), "runtime" in args, "keep-going" in args)
     sys.exit(0 if built is not None else 1)
 
 

@@ -72,9 +72,9 @@ couple of kilometres across, so the flat projection stretches distances by well 
 **Between regions.** Roads, paths, a rail line and rivers cross region borders, so they're laid out first, at the
 planet scale: rivers run downhill from the hills to the sea; roads and rail join the towns, the elevator base and the
 villages, taking the gentlest line (PathFinder on the planet's heights). Each region then finds these ways already
-crossing it and builds its streets from them, as Fair Weather's streets start from the canal and the stations. The
-corridor space already built (`StripSpace`, open and curved) is the natural frame for a river or a rail line with its
-banks and verges.
+crossing it and builds its streets from them, as Fair Weather's streets start from the canal and the stations. A
+`GroundSpace` chart that is open rather than closed (as `PlanetPatch` is) is the natural frame for a river or a rail
+line with its banks and verges.
 
 **The wild** fills every region that isn't built on, and the gaps inside the ones that are, at runtime near the camera
 (`WildScatter`): nothing stored per tree, the same every visit from a seed per cell.
@@ -146,8 +146,8 @@ floating origin moves it for free.
   Known: a 1.4 s hitch cutting the hole; the new shader needs including in builds.
 - **Sky light** (`Environment/SkyLight.cs`): under a planet's sky, faces turned from the sun are lit by the sky and
   the sunlit ground (they drew black before); the planets' own surface shaders leave it out.
-- **StripSpace**: Fair Weather's ring coordinates generalised (open, curved strips for rivers and rail later).
-  Fair Weather regenerates identically but for a last-digit rounding in 220 height cells.
+- **GroundSpace** (was StripSpace): Fair Weather's ring coordinates generalised into a chart with two grounds,
+  the ring and `PlanetPatch` (2026-10-22); the static "current space" is gone, so two places can build at once.
 - **Climate bands and the wild** (`HumbleAbode/Climate*.cs`, `Wild*.cs`): the band table, and trees, bushes, rocks
   and ground plants scattered near the camera by band, with a spacing rule (trees on a jittered grid a crown apart,
   the rest clear of trunks) and a clearing round the elevator's base. Palms and cacti are in the plant library.

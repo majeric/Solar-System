@@ -2,14 +2,15 @@
 
 The node types Heliopause adds to the Geometry Nodes package (assembly Heliopause.GeometryNodes, registered by its own module): what each does, its ports and its settings. The package's own nodes are in the [node reference](reference.md); start with the [guide](README.md).
 
-25 node types in 4 groups. **Generated from the code; don't edit by hand.** Regenerate with Tools > Geometry Nodes > Write Node Reference in the editor, or `python tools/geonodes-reference.py` from the shell (no editor needed). The descriptions are the `///` comments above the node classes.
+34 node types in 5 groups. **Generated from the code; don't edit by hand.** Regenerate with Tools > Geometry Nodes > Write Node Reference in the editor, or `python tools/geonodes-reference.py` from the shell (no editor needed). The descriptions are the `///` comments above the node classes.
 
 The key (the menu path) is what `GraphBuilder.Node("Mesh/Cube")` takes and what a graph asset saves. Every input except geometry is a **field**: a constant, or a value per element when linked to a field node such as Position. Port names are case-sensitive: GraphBuilder refuses one a node doesn't have and lists those it has.
 
 ## Groups
 
-- [Building](#building): Barrel Vault, Crown, Doors, Floors, Footprint, Foundation, Inset Sweep, Plant Rim, Plot Frame, Prism, Roof Garden, Row Units, Settle on Ground
+- [Building](#building): Barrel Vault, Crown, Doors, Floors, Footprint, Foundation, Ground Floor, Inset Sweep, Pitched Roof, Plant Rim, Plot Frame, Prism, Roof Garden, Row Units, Settle on Ground
 - [Region](#region): Land Use
+- [Ruins](#ruins): Arcology Frame, Hill Castle, Launch Gantry, Mountain Temple, Sea Lighthouse, Step Pyramid, Viaduct
 - [Terrain](#terrain): Biome At, Biome Cells, Kerr Seeding, Planet Cells, Wild Plants
 - [Town](#town): Along Way, Plots Along Way, Ruin Wall, Stairs, Way, Worn Paving
 
@@ -176,6 +177,36 @@ Stands a building on uneven ground, the way Fair Weather's generator does: sampl
 | Low | Float |
 | Is Hit | Bool |
 
+### Ground Floor
+
+Key: `Building/Ground Floor` · Source: [GroundFloorNode.cs](../../Assets/Scripts/Game/GeometryNodes/Nodes/Building/GroundFloorNode.cs)
+
+What the street sees at eye level, the half of the grammar that was missing: the ground storey's frontage, built along the runs of a footprint that face the street. Kind is a number, not a setting, so one graph serves every brief: 0 a shop-front (a stall riser, a band of glass in bays between slim piers, an awning and a sign band over it), 1 a doorway (a shallow reveal and a lintel at the frontmost bay), 2 blank wall, 3 a yard gate (gate piers and a slatted gate across an opening, for a farmyard or a works).  A shop in use is what the eye reads as a lived-in street, and most of the signs of use are cheap geometry: an awning over the pavement, a sign band, and with Sign a board hung out on a bracket over the way. Shuttered puts a solid panel in a share of the bays - a stock room, a unit between tenants - which a working street has one or two of. The bays are counted along the run, so a wide frontage gets more of them and two neighbours of different frontage never line up the same way.  Doors outputs a point at each way in, facing out, for paths to run to, as Building/Doors does.
+
+| Input | Kind | Default |
+|---|---|---|
+| Footprint | Geometry |  |
+| Base Height | Float | 0 |
+| Height | Float | 3.5 |
+| Front | Vector | (0, 0, 1) |
+| Face Towards | Geometry |  |
+| Kind | Int | 0 |
+| Bay Width | Float | 2.6 |
+| Shuttered | Float | 0 |
+| Sign | Float | 0 |
+| Awning | Float | 0.9 |
+| Frame Color | Color | (0.97, 0.97, 0.96) |
+| Glass Color | Color | (0.2, 0.42, 0.68) |
+| Shutter Color | Color | (0.93, 0.93, 0.91) |
+| Gate Color | Color | (0.56, 0.41, 0.28) |
+| Sign Color | Color | (0.14, 0.29, 0.22) |
+| Seed | Int | 0 |
+
+| Output | Kind |
+|---|---|
+| Mesh | Geometry |
+| Doors | Geometry |
+
 ### Inset Sweep
 
 Key: `Building/Inset Sweep` · Source: [InsetSweepNode.cs](../../Assets/Scripts/Game/GeometryNodes/Nodes/Building/InsetSweepNode.cs)
@@ -191,6 +222,27 @@ A profile swept round a footprint, the way a leaning cob wall or a roof's rim is
 |---|---|
 | Mesh | Geometry |
 | Inner | Geometry |
+
+### Pitched Roof
+
+Key: `Building/Pitched Roof` · Source: [PitchedRoofNode.cs](../../Assets/Scripts/Game/GeometryNodes/Nodes/Building/PitchedRoofNode.cs)
+
+A pitched roof over a footprint or a roof outline, for the buildings that are not flat-topped: a farmhouse is a block with a steep roof, a byre or a field shelter is a shelter with one. Eight triangles and no more: two slopes, two ends and a soffit under the eaves.  Pitch is the rise over the half-span, so 0 is flat (nothing is built), 0.5 a farm roof, 1 steep. Hip runs from 0, a gable whose ridge reaches both ends, to 1, a hip whose ridge shrinks to a point; in between the ridge is short and the ends lean in, which is the shape most of Humble Abode's farm buildings want. The ridge runs along x, the frontage, because that is how the envelopes are built.  Set over a roof outline at its own height (Building/Floors' Roof) or over a footprint with Base Height.
+
+| Input | Kind | Default |
+|---|---|---|
+| Outline | Geometry |  |
+| Base Height | Float | 0 |
+| Pitch | Float | 0.5 |
+| Hip | Float | 0.35 |
+| Overhang | Float | 0.4 |
+| Color | Color | (0.42, 0.44, 0.47) |
+| End Color | Color | (0.97, 0.97, 0.96) |
+
+| Output | Kind |
+|---|---|
+| Mesh | Geometry |
+| Top | Float |
 
 ### Plant Rim
 
@@ -364,6 +416,149 @@ Tags regions with land uses by growth through neighbours, the way a settlement s
 | Setting | Options | Default |
 |---|---|---|
 | Colour | on or off | on |
+
+## Ruins
+
+### Arcology Frame
+
+Key: `Ruins/Arcology Frame` · Source: [ArcologyNode.cs](../../Assets/Scripts/Game/GeometryNodes/Nodes/Ruins/ArcologyNode.cs)
+
+The frame of a vast domed habitat, centred on the origin on the Ground (a mesh in the same frame; none: flat at 0): Ribs ribs springing from footings on a ring Radius out, each a quarter ellipse up to the oculus ring Rise over the ground's mean, tied by hoops at four heights; the glass long gone but for a few panes low down; some ribs broken off part way, their fallen lengths lying inside, and hoops rusted through between them; a broken stone wall round the foot with four gates, and a dry basin with a toppled column at the middle. The rib k springs at angle 2πk/Ribs from +x (so the plan knows where the footings are). Its floor is kept clear and mown (the plan keeps the wild off it; Majeric, 2026-10-08: no forest inside the dome). Rubble: blocks from the wall and the fallen ribs. Colliders: the footings, the wall, the ribs' lowest lengths, the fallen ribs, the basin.
+
+| Input | Kind | Default |
+|---|---|---|
+| Ground | Geometry |  |
+| Radius | Float | 110 |
+| Rise | Float | 62 |
+| Ribs | Int | 20 |
+| Seed | Int | 0 |
+| Colliders | Bool | true |
+
+| Output | Kind |
+|---|---|
+| Mesh | Geometry |
+| Rubble | Geometry |
+
+### Hill Castle
+
+Key: `Ruins/Hill Castle` · Source: [CastleNode.cs](../../Assets/Scripts/Game/GeometryNodes/Nodes/Ruins/CastleNode.cs)
+
+A ruined castle on a hilltop, centred on the origin on the Ground (a mesh in the same frame; none: flat at 0), its gate towards +z: a curtain wall of seven sides about Radius out round the brow, Wall Height over the ground inside, 2.4 m thick with a wall walk and merlons on its outer edge, its feet sunk into the slope so it stands tall from below; round towers at the corners, hollow, some fallen to jagged stumps; a breach or two where a run of the wall has come down; a gatehouse of two square towers over the gate passage, and a ramp descending from it along +z down the hill (a causeway where the hill falls faster, its end fallen if it never reaches the ground); a square keep Keep Height tall at the back, one wall broken open; a stair up to the wall walk inside; the court kept clear and mown, nothing growing on the walls (Majeric, 2026-10-08: the ruins are looked after). Rubble: blocks down the slopes below the breaches and fallen towers, and round the court. Colliders: boxes for every wall block, its merlons' parapet, the towers' sides and decks, the gatehouse, the ramp, the stair and the keep.
+
+| Input | Kind | Default |
+|---|---|---|
+| Ground | Geometry |  |
+| Radius | Float | 30 |
+| Wall Height | Float | 8 |
+| Keep Height | Float | 22 |
+| Seed | Int | 0 |
+| Colliders | Bool | true |
+
+| Output | Kind |
+|---|---|
+| Mesh | Geometry |
+| Rubble | Geometry |
+
+### Launch Gantry
+
+Key: `Ruins/Launch Gantry` · Source: [GantryNode.cs](../../Assets/Scripts/Game/GeometryNodes/Nodes/Ruins/GantryNode.cs)
+
+A launch gantry from the rocket age before the elevator, its pad centred on the origin on the Ground (a mesh in the same frame; none: flat at 0): a raised hardstand Pad Size square, its top just over the highest ground under it, cracked into slabs, a few gone, weathered, round a blast pit going down 9 m; a rusted square lattice tower Height tall on its base block at the pad's -z edge, its levels braced, platforms every third level, a lightning mast on top, two service arms swung out over the pit and a third fallen across the pad; and the crawlerway, two gravel lanes running Crawlerway metres off along +x from a ramp down off the pad, following the ground, weathered. Nothing grows on it (Majeric, 2026-10-08: the ruins are looked after). Rubble: spalled concrete round the pad and the tower's foot. Colliders: the pad round the pit, the pit's floor, the tower's base, legs and platforms, the fallen arm.
+
+| Input | Kind | Default |
+|---|---|---|
+| Ground | Geometry |  |
+| Height | Float | 80 |
+| Pad Size | Float | 56 |
+| Crawlerway | Float | 200 |
+| Seed | Int | 0 |
+| Colliders | Bool | true |
+
+| Output | Kind |
+|---|---|
+| Mesh | Geometry |
+| Rubble | Geometry |
+
+### Mountain Temple
+
+Key: `Ruins/Mountain Temple` · Source: [TempleNode.cs](../../Assets/Scripts/Game/GeometryNodes/Nodes/Ruins/TempleNode.cs)
+
+A mountain monastery on a slope, after Tibet's, on the Ground (a mesh in the same frame; none: flat at 0), the slope falling towards +z, the front of its lowest hall at the origin: three halls stepping up the slope in tiers, whitewashed walls leaning in as they rise (the top hall red), each under a dark maroon band and a flat roof, small dark windows under maroon lintels, their feet going down to the rock below so they stand tall from downhill; the middle hall roofless and broken, a corner of the lowest hall's roof fallen in, a faded gilt pavilion on the top hall's roof; two stupas (one by the lowest hall, one by the stair's foot, its spire fallen); a long stair of even steps zig-zagging up the slope to the lowest hall's door; prayer-flag lines in faded colours strung from poles and the roofs, one fallen. Snow (0..1) lies on the roofs, the ledges and the steps. Rubble: downhill of the broken walls, in the roofless hall, along the stair. Colliders: boxes for the walls, the halls' plinths and roofs, the stair's flights and landings, the stupas and the poles.
+
+| Input | Kind | Default |
+|---|---|---|
+| Ground | Geometry |  |
+| Snow | Float | 0.6 |
+| Seed | Int | 0 |
+| Colliders | Bool | true |
+
+| Output | Kind |
+|---|---|
+| Mesh | Geometry |
+| Rubble | Geometry |
+
+### Sea Lighthouse
+
+Key: `Ruins/Sea Lighthouse` · Source: [LighthouseNode.cs](../../Assets/Scripts/Game/GeometryNodes/Nodes/Ruins/LighthouseNode.cs)
+
+A lighthouse on a sea cliff, its foot at the origin on the Ground (a mesh in the same frame; none: flat at 0), the sea towards +z: a sixteen-sided tower Height tall tapering from Base Radius to Top Radius, white with a faded red band, its upper wall fallen away on the seaward side down to about half its height so the spiral stair round its newel shows inside; the gallery and the lamp room's frame (mullions, a ring, the cupola's ribs, no glass) open to the sky over the wall still standing; a roofless keeper's cottage landward of it, gabled, with a chimney stack, its floor kept clear; a broken boundary wall round them on the landward sides. Rubble: the blocks fallen from the tower towards the sea, and from the walls. Colliders: boxes for the tower's sides, its steps and newel, the gallery, the cottage's and the boundary's walls.
+
+| Input | Kind | Default |
+|---|---|---|
+| Ground | Geometry |  |
+| Height | Float | 28 |
+| Base Radius | Float | 4.6 |
+| Top Radius | Float | 3.3 |
+| Seed | Int | 0 |
+| Colliders | Bool | true |
+
+| Output | Kind |
+|---|---|
+| Mesh | Geometry |
+| Rubble | Geometry |
+
+### Step Pyramid
+
+Key: `Ruins/Step Pyramid` · Source: [PyramidNode.cs](../../Assets/Scripts/Game/GeometryNodes/Nodes/Ruins/PyramidNode.cs)
+
+A stepped temple pyramid in the rainforest, centred on the origin on the Ground (a mesh in the same frame; none: flat at 0), its stair up the +z face: Tiers tiers of battered limestone from a square Base wide at the lowest ground up to the top platform Height over it (a third of the base or so across), each tier's face in blocks, some slumped or fallen at the corners, its terrace weathered and kept clear (Majeric, 2026-10-08: the ruins are looked after, nothing grows on them); a stair of even steps between two sloping balustrades from the ground to the top tier, a few steps broken; on the platform a shrine with three doorways under a flat roof and a pierced roof comb over its back, the comb's top broken and a corner of the shrine fallen. Rubble: the fallen casing round the foot, on the terraces and the platform. Colliders: a box for every tier (its terrace on top), the stair's slope, its top landing, the balustrades, the platform, the shrine's walls and roof.
+
+| Input | Kind | Default |
+|---|---|---|
+| Ground | Geometry |  |
+| Height | Float | 36 |
+| Base | Float | 72 |
+| Tiers | Int | 9 |
+| Seed | Int | 0 |
+| Colliders | Bool | true |
+
+| Output | Kind |
+|---|---|
+| Mesh | Geometry |
+| Rubble | Geometry |
+
+### Viaduct
+
+Key: `Ruins/Viaduct` · Source: [ViaductNode.cs](../../Assets/Scripts/Game/GeometryNodes/Nodes/Ruins/ViaductNode.cs)
+
+A collapsed stone viaduct along x, centred on the origin, across a valley in the Ground (a mesh in the same frame; none: flat ground Deck Level less 25 m down): Length between its abutments in round arches of about Span, its deck at Deck Level (falling away x²/2R with Planet Radius, so it stays level on a planet), Width across. Tall tapering piers with pilasters and string courses, voussoir rings in their own shades, a weathered stone deck with broken parapets. A run of Fallen spans over the deepest ground is gone: the piers inside it broken off low, the deck ends ragged, great pieces of deck and arch lying on the valley floor. Nothing grows on it (kept clear, as a heritage site is). Rubble: points on the ground for fallen blocks (under the gap, below the parapets' gaps). Colliders: boxes for the piers, the deck, the arches' haunches, the parapets, the abutments and the big fallen pieces.
+
+| Input | Kind | Default |
+|---|---|---|
+| Ground | Geometry |  |
+| Length | Float | 220 |
+| Deck Level | Float | 30 |
+| Span | Float | 18 |
+| Width | Float | 7 |
+| Fallen | Int | 2 |
+| Planet Radius | Float | 0 |
+| Seed | Int | 0 |
+| Colliders | Bool | true |
+
+| Output | Kind |
+|---|---|
+| Mesh | Geometry |
+| Rubble | Geometry |
 
 ## Terrain
 

@@ -11,9 +11,27 @@ grammar split by family. `docs/fair-weather/procedural-plan.md` is the plan of r
 
 ## Coordinates
 
-`RingSpace` (a facade over `StripSpace.Current`): s is arc length round the ring (wraps at the circumference), a is
-across the floor (+-200 m, 0 at the canal's centre), h is up. 96 chunks of about 98 m. Grids are `RingGrid`s (2 m
-cells). `TownGrammar` builds each building in its own frame and meets the ring only in `Build()`/`Build(prop)`.
+`GroundSpace` (Assets/Scripts/Game/FairWeather/GroundSpace.cs) is the chart every layer works in: s along the
+spine, a across it (0 on the spine), h up. Two grounds implement it and the difference between them is the
+difference between the two places:
+
+- `GroundSpace.Ring` (a `RingStrip`): Fair Weather's ring, closed in s, 1500 m radius, a 400 m floor in 96 facets
+  of about 98 m, the canal 44 m wide down a = 0, water 1 m below the floor.
+- `HumbleAbode.PlanetPatch`: a patch of a planet's surface through a `PatchFrame`, open at both ends, up leaning
+  about a degree every hundred metres. `PlanetPatch.Over(frame, mapRect, datum, sea, chunkLength, origin, rotation)`
+  gives out positions in the patch's own local space.
+
+**There is no current space.** Every class that works in a chart is handed the one it works in: a `GenNode` gets
+`Space` from the run (`GenContext.Space`, set by `GenGraph.Run` on a fresh node instance), a builder holds the
+chart its context gave it, a `MeshKit` is constructed with one, `TownGrammar` takes its kit's, and `RingGrid`,
+`CellLookup` and `InstanceData` take one too. `LandUse.At`, `Parcels.Parcel.Contains` and `Instance.Matrix` ask for
+a chart as an argument. Two places can be built or streamed at once without fighting over a global (the old
+`RingSpace`/`StripSpace.Current` pair is gone).
+
+Grids are `RingGrid`s (2 m cells), now per chart: `grid.S(chunk, i)`, `grid.A(j)`, `grid.CellAlong` are instance
+members. `TownGrammar` builds each building from the chart in `Build()`/`Build(prop)`, using `Along`, `Across` and
+`Up` at the building's own (s, a), so the same grammar stands a building correctly on either ground; the
+`Build(b, o, x, y, z)` overload with a hand-made frame remains for callers that have one.
 
 ## Regenerating
 
@@ -22,7 +40,7 @@ From the CLI (a long job: use the update-callback pattern from the `unity-editor
 ```csharp
 FairWeather.Generation.GenGraph.Run(
     FairWeather.Generation.GenGraph.Get("Networks.Routes"),   // or "Macro.LandUse" for everything
-    FairWeather.Generation.GenScope.All, true,                // true: everything downstream too
+    FairWeather.Generation.GenScope.All(FairWeather.GroundSpace.Ring), true,   // true: everything downstream too
     FairWeather.Generation.GenContext.Load());
 ```
 
@@ -36,15 +54,24 @@ that don't depend on each other), never add a random draw in the middle of an ex
 from their needs: the needs are checked against the written order, not used to produce it. New work goes in a new
 layer at the end, or draws from its own seeded stream (`GenContext.Seed(nodeId, item)`).
 
-## Proving a refactor changes nothing
+## What a refactor has to keep
 
-1. Start from committed, current output (`git status Assets/Generated` clean, and generated after the last change to
-   the generator code, or make a fresh baseline with the old code).
-2. Regenerate from the highest node the change could affect (usually `Macro.LandUse`).
-3. `git status Assets/Generated Assets/Prefabs`: only `state.json` (stamps), `validation.txt` (its date) and at most
-   prefab serialisation noise should change. Compare grids numerically if they differ (a float32 array after an
-   8-byte header); last-digit rounding from constants moved from compile time to run time is the one accepted
-   difference so far.
+Majeric, 2026-10-22: "The only thing I care about preserving on fair weather is the river down the middle with the
+train. Anything else can change." So **byte-identical regeneration is no longer the rule** (it was, and the whole
+section that explained how to prove it is gone). What stands in its place:
+
+1. `tools/geonodes-tests.sh "Chart|Canal|Monorail|Patch|Plots"` -
+   `Assets/Scripts/Game/FairWeather/Editor/GroundSpaceTests.cs` pins the canal cut down the middle and full of
+   water, one monorail looping the whole ring over the canal, both charts round-tripping, a planet patch's frame
+   matching the one settlements used to build by hand, and no overlapping plots.
+2. Regenerate from the highest node the change could affect (usually `Macro.LandUse`) and look at it: Fair Weather
+   has to read as itself against the brief (white curved terraced buildings, planting everywhere, blue glass, cyan
+   only for transit, paths not roads). `FairWeather.FairWeatherReview.Capture(degrees, axial, eye, yaw, pitch,
+   path)` renders from any spot on the ring in play mode.
+3. Where output really must not move (a change meant to be structural only), `git status Assets/Generated
+   Assets/Prefabs` still tells you: only `state.json` (stamps) and `validation.txt` (its date) should change.
+
+The layers' order still matters for repeatability within a seed (see above).
 
 ## Ecology and the plant library
 

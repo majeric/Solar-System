@@ -32,8 +32,10 @@ land use. Every region exists for a reason in the lives of the people who live t
 
 ## Coordinates: ring space
 
-Everything is generated in *ring space* and converted to Fair Weather's local 3D space only when drawn
-(`FairWeather.RingSpace`):
+Everything is generated in *ring space* and converted to Fair Weather's local 3D space only when drawn.
+Ring space is one chart of `FairWeather.GroundSpace` (`GroundSpace.Ring`, a `RingStrip`); the other is
+`HumbleAbode.PlanetPatch`, a patch of a planet's surface, so the same generator builds either (2026-10-22).
+There is no "current" space: every class that works in a chart is handed the one it works in.
 
 | Axis | Range | Meaning |
 |---|---|---|
@@ -335,7 +337,7 @@ types, a second pass on each district's look in renders.
 
 | Piece | Files | Notes |
 |---|---|---|
-| Ring space, grids | `RingSpace.cs`, `RingGrid.cs` | Coordinates, facets, chunks; per-chunk fields, binary `.bytes` |
+| The charts, grids | `GroundSpace.cs` (`RingStrip`), `HumbleAbode/PlanetPatch.cs`, `RingGrid.cs` | Coordinates, facets, chunks; per-chunk fields, binary `.bytes` |
 | Generator framework | `Editor/Generation/GenCore.cs`, `GeneratorWindow.cs`, `GenerationSettings.cs` | Nodes, scopes, seeds, stale state; one settings section per node |
 | Level 1 | `FairWeatherPlan.cs` (inputs), `LandUse.cs` (data, `CellLookup`), `Editor/Generation/LandUseNode.cs` | `landuse.json`, `cell` grid, `landuse.png` |
 | Level 2 | `Editor/Generation/TerrainNodes.cs` (`TerrainShape`, `Farm`), `FairWeatherTerrain.cs` | `height`, `slope`, `water`, `use`, `colour` grids |
