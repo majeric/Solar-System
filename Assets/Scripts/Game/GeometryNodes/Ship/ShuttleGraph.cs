@@ -220,25 +220,64 @@ namespace Heliopause.GeometryNodes
 		/// The shuttle built into b's graph (an asset's, for GeometryNodesExamples.CreateGraphAt)
 		public static void Build(GraphBuilder b)
 		{
-			b.Parameter("Iris Open", ValueKind.Float, 0f, 0, 1, true, "The iris door: 0 shut, 1 open (Live: the shuttle's code sets it in play)");
-			b.Graph.Input("Iris Open").live = true;
-			b.Parameter("Stair Out", ValueKind.Float, 1f, 0, 1, true, "The boarding stair: 1 out, 0 folded away (Live: out only while parked on the ground)");
-			b.Graph.Input("Stair Out").live = true;
-			b.Parameter("Hull Colour", ValueKind.Color, Hull, 0, 1, false, "The hull, the wings, the engines, the fins and the iris's ring")
-				.Parameter("Accent Colour", ValueKind.Color, Leaf, 0, 1, false, "The fins' leading edges")
-				.Parameter("Trim Glow", ValueKind.Color, TealGlow, 0, 1, false, "The light strips along the hull and wings, in the intakes and round the iris")
-				.Parameter("Canopy Tint", ValueKind.Color, Glass, 0, 1, false, "The canopy's glass: its colour, and in its alpha how dark it is");
-			GraphBuilder.NodeRef outside = Join(b, Body(b), Canopy(b), Lining(b), Wings(b), Engines(b), Trim(b));
+			foreach ((string Name, ValueKind Kind, object Value, bool Live, string Tip) input in ShuttleInputs)
+			{
+				b.Parameter(input.Name, input.Kind, input.Value, 0, 1, input.Kind == ValueKind.Float, input.Tip);
+				b.Graph.Input(input.Name).live = input.Live;
+			}
+
+			// The shell, drawn in the design's units (the sketch's), then grown to metres
+			GraphBuilder.NodeRef outside = Join(b, Part(b, "Hull", Body), Part(b, "Canopy", Canopy), Part(b, "Cabin Lining", Lining), Part(b, "Wings", Wings),
+				Part(b, "Engines", Engines), Part(b, "Light Strips", Trim)).Label("The shell");
 			GraphBuilder.NodeRef scaled = b.Node("Geometry/Transform").Set("Scale", Vector3.one * Scale).From(outside, "Geometry", "Geometry").Label("To metres");
-			GraphBuilder.NodeRef craft = Join(b, scaled, Iris(b), Interior(b), Legs(b), Stair(b));
+			// What's built in metres: the door, the cabin, the legs and the stair
+			GraphBuilder.NodeRef craft = Join(b, scaled, Part(b, "Iris Door", Iris), Part(b, "Cabin", Interior), Part(b, "Legs", Legs), Part(b, "Boarding Stair", Stair)).Label("The shuttle");
 			b.Output(b.Node("Geometry/Transform").Set("Translation", new Vector3(0, AxisHeight, 0)).From(craft, "Geometry", "Geometry").Label("On its feet"));
+		}
+
+		/// The shuttle's inputs: name, kind, default, Live (the bake keeps what it moves as moving pieces), tooltip
+		private static readonly (string Name, ValueKind Kind, object Value, bool Live, string Tip)[] ShuttleInputs =
+		{
+			("Iris Open", ValueKind.Float, 0f, true, "The iris door: 0 shut, 1 open (Live: the shuttle's code sets it in play)"),
+			("Stair Out", ValueKind.Float, 1f, true, "The boarding stair: 1 out, 0 folded away (Live: out only while parked on the ground)"),
+			("Hull Colour", ValueKind.Color, Hull, false, "The hull, the wings, the engines, the fins and the iris's ring"),
+			("Accent Colour", ValueKind.Color, Leaf, false, "The fins' leading edges"),
+			("Trim Glow", ValueKind.Color, TealGlow, false, "The light strips along the hull and wings, in the intakes and round the iris"),
+			("Canopy Tint", ValueKind.Color, Glass, false, "The canopy's glass: its colour, and in its alpha how dark it is"),
+		};
+
+		/// A named part of the shuttle as a node group of its own (Majeric, 2026-10-11: the flat graph was "miserable and
+		/// unreadable"), as the jalopy's parts are: build makes it inside its own graph, which takes whichever of the
+		/// shuttle's inputs it uses, passed down from b's. Parts nest (the cabin's seat inside the cabin), and
+		/// GeometryNodesExamples saves each part's graph inside the shuttle's asset and lays it out
+		private static GraphBuilder.NodeRef Part(GraphBuilder b, string name, System.Func<GraphBuilder, GraphBuilder.NodeRef> build)
+		{
+			GraphBuilder inner = GraphBuilder.New(name);
+			inner.Graph.hideFlags = HideFlags.DontSave;
+			inner.Output(build(inner), "Geometry");
+			int inputId = inner.Input.Data.id;
+			foreach ((string Name, ValueKind Kind, object Value, bool Live, string Tip) input in ShuttleInputs)
+			{
+				if (inner.Graph.links.Exists(l => l.fromNode == inputId && l.fromPort == input.Name))
+				{
+					inner.Parameter(input.Name, input.Kind, input.Value, 0, 1, input.Kind == ValueKind.Float, input.Tip);
+				}
+			}
+
+			GraphBuilder.NodeRef group = b.Node("Group/Node Group").Set("Graph", inner.Graph).Label(name);
+			foreach (GraphParameter input in inner.Graph.inputs)
+			{
+				group.FromInput(input.name, input.name);
+			}
+
+			return group;
 		}
 
 		/// The lofted hull, open over the cockpit, its transom a plate round the iris's opening
 		private static GraphBuilder.NodeRef Body(GraphBuilder b)
 		{
-			GraphBuilder.NodeRef hull = Paint(b, CanopyCut(b, Loft(b, HullSections, 28, 20, false)), "Hull Colour").Label("Hull");
-			GraphBuilder.NodeRef transom = Paint(b, Between(b, Ring(HullSections[^1], 20, false), DoorCircle(TransomZ, 20)), "Hull Colour").Label("Transom");
+			GraphBuilder.NodeRef hull = Part(b, "Hull Surface", p => Paint(p, CanopyCut(p, Loft(p, HullSections, 28, 20, false)), "Hull Colour").Label("Hull"));
+			GraphBuilder.NodeRef transom = Part(b, "Transom", p => Paint(p, Between(p, Ring(HullSections[^1], 20, false), DoorCircle(TransomZ, 20)), "Hull Colour").Label("Transom"));
 			return Join(b, hull, transom).Label("Body");
 		}
 
@@ -246,9 +285,9 @@ namespace Heliopause.GeometryNodes
 		/// inside round the hatch
 		private static GraphBuilder.NodeRef Lining(GraphBuilder b)
 		{
-			GraphBuilder.NodeRef walls = Paint(b, b.Node("Mesh/Flip Faces").From(CanopyCut(b, Loft(b, LiningSections, 24, 20, false)), "Geometry", "Mesh"), Cockpit, "Mesh").Label("Lining");
+			GraphBuilder.NodeRef walls = Part(b, "Lining Walls", p => Paint(p, p.Node("Mesh/Flip Faces").From(CanopyCut(p, Loft(p, LiningSections, 24, 20, false)), "Geometry", "Mesh"), Cockpit, "Mesh").Label("Lining"));
 			float back = LiningSections[^1].Along;
-			GraphBuilder.NodeRef wall = Paint(b, b.Node("Mesh/Flip Faces").From(Between(b, Ring(LiningSections[^1], 20, false), DoorCircle(back, 20)), "Geometry", "Mesh"), Cockpit, "Mesh").Label("Back wall");
+			GraphBuilder.NodeRef wall = Part(b, "Back Wall", p => Paint(p, p.Node("Mesh/Flip Faces").From(Between(p, Ring(LiningSections[^1], 20, false), DoorCircle(back, 20)), "Geometry", "Mesh"), Cockpit, "Mesh").Label("Back wall"));
 			return Join(b, walls, wall).Label("Cabin lining");
 		}
 
@@ -312,13 +351,13 @@ namespace Heliopause.GeometryNodes
 		private static GraphBuilder.NodeRef Interior(GraphBuilder b)
 		{
 			const string floorOutline = "-0.85,0,-4.55; 0.85,0,-4.55; 0.95,0,-1.09; 0.75,0,0.41; -0.75,0,0.41; -0.95,0,-1.09";
-			GraphBuilder.NodeRef floor = Moved(b, Plate(b, floorOutline, 0.08f, Wood), new Vector3(0, FloorY - 0.08f, 0), Vector3.zero).Label("Floor");
-			GraphBuilder.NodeRef seat = Join(b,
-				Box(b, new Vector3(0.3f, 0.33f, 0.4f), new Vector3(0, FloorY + 0.165f, SeatZ), Console).Label("Seat base"),
-				Box(b, new Vector3(0.56f, 0.12f, 0.55f), new Vector3(0, FloorY + 0.39f, SeatZ), Seat).Label("Seat cushion"),
-				Box(b, new Vector3(0.56f, 0.8f, 0.12f), new Vector3(0, FloorY + 0.82f, SeatZ - 0.28f), Seat, new Vector3(-12, 0, 0)).Label("Seat back"),
-				Box(b, new Vector3(0.34f, 0.22f, 0.1f), new Vector3(0, FloorY + 1.32f, SeatZ - 0.38f), Seat).Label("Headrest")).Label("Seat");
-			return Join(b, floor, seat, PilotConsole(b), CatBed(b)).Label("Cabin");
+			GraphBuilder.NodeRef floor = Part(b, "Floor", p => Moved(p, Plate(p, floorOutline, 0.08f, Wood), new Vector3(0, FloorY - 0.08f, 0), Vector3.zero).Label("Floor"));
+			GraphBuilder.NodeRef seat = Part(b, "Seat", p => Join(p,
+				Box(p, new Vector3(0.3f, 0.33f, 0.4f), new Vector3(0, FloorY + 0.165f, SeatZ), Console).Label("Seat base"),
+				Box(p, new Vector3(0.56f, 0.12f, 0.55f), new Vector3(0, FloorY + 0.39f, SeatZ), Seat).Label("Seat cushion"),
+				Box(p, new Vector3(0.56f, 0.8f, 0.12f), new Vector3(0, FloorY + 0.82f, SeatZ - 0.28f), Seat, new Vector3(-12, 0, 0)).Label("Seat back"),
+				Box(p, new Vector3(0.34f, 0.22f, 0.1f), new Vector3(0, FloorY + 1.32f, SeatZ - 0.38f), Seat).Label("Headrest")).Label("Seat"));
+			return Join(b, floor, seat, Part(b, "Pilot Console", PilotConsole), Part(b, "Cat Bed", CatBed)).Label("Cabin");
 		}
 
 		/// A round cat bed on the floor in the nose, ahead of the console (Majeric, 2026-10-06): a cushion in a soft rim,
@@ -344,7 +383,7 @@ namespace Heliopause.GeometryNodes
 		{
 			const float top = FloorY + 0.55f, tilt = -30f;
 			// at: the pedestal's foot on the floor's line (its y is 0, the heights are the console's)
-			GraphBuilder.NodeRef Panel(string name, Vector3 at, float yaw, float width)
+			GraphBuilder.NodeRef Panel(GraphBuilder b, string name, Vector3 at, float yaw, float width)
 			{
 				Quaternion turn = Quaternion.Euler(0, yaw, 0);
 				Vector3 Along(float across, float up, float forward) => at + turn * new Vector3(across, up, forward);
@@ -365,12 +404,12 @@ namespace Heliopause.GeometryNodes
 				return Join(b, parts.ToArray()).Label(name);
 			}
 
-			GraphBuilder.NodeRef middle = Panel("Middle panel", new Vector3(0, 0, SeatZ + 0.68f), 0, 0.6f);
-			GraphBuilder.NodeRef left = Panel("Left panel", new Vector3(-0.5f, 0, SeatZ + 0.5f), -40, 0.42f);
-			GraphBuilder.NodeRef right = Panel("Right panel", new Vector3(0.5f, 0, SeatZ + 0.5f), 40, 0.42f);
-			GraphBuilder.NodeRef stick = Join(b,
-				b.Node("Group/Node Group").Set("Graph", ShipGraph.Strut()).Set("Start", new Vector3(0, FloorY, SeatZ + 0.36f)).Set("End", new Vector3(0, FloorY + 0.6f, SeatZ + 0.33f)).Set("Thickness", 0.03f).Set("Sides", 6).Set("Color", Console).Label("Shaft"),
-				Box(b, new Vector3(0.05f, 0.12f, 0.06f), new Vector3(0, FloorY + 0.64f, SeatZ + 0.33f), Seat).Label("Grip")).Label("Stick");
+			GraphBuilder.NodeRef middle = Part(b, "Middle Panel", p => Panel(p, "Middle panel", new Vector3(0, 0, SeatZ + 0.68f), 0, 0.6f));
+			GraphBuilder.NodeRef left = Part(b, "Left Panel", p => Panel(p, "Left panel", new Vector3(-0.5f, 0, SeatZ + 0.5f), -40, 0.42f));
+			GraphBuilder.NodeRef right = Part(b, "Right Panel", p => Panel(p, "Right panel", new Vector3(0.5f, 0, SeatZ + 0.5f), 40, 0.42f));
+			GraphBuilder.NodeRef stick = Part(b, "Stick", p => Join(p,
+				p.Node("Group/Node Group").Set("Graph", ShipGraph.Strut()).Set("Start", new Vector3(0, FloorY, SeatZ + 0.36f)).Set("End", new Vector3(0, FloorY + 0.6f, SeatZ + 0.33f)).Set("Thickness", 0.03f).Set("Sides", 6).Set("Color", Console).Label("Shaft"),
+				Box(p, new Vector3(0.05f, 0.12f, 0.06f), new Vector3(0, FloorY + 0.64f, SeatZ + 0.33f), Seat).Label("Grip")).Label("Stick"));
 			return Join(b, middle, left, right, stick).Label("Console");
 		}
 
@@ -453,12 +492,15 @@ namespace Heliopause.GeometryNodes
 		private static GraphBuilder.NodeRef Wings(GraphBuilder b)
 		{
 			const float y = -0.28f, thickness = 0.14f;
-			GraphBuilder.NodeRef wing = Moved(b, Plate(b, WingOutline, thickness, "Hull Colour"), new Vector3(0, y, 0), Vector3.zero).Label("Wing");
-			GraphBuilder.NodeRef panel = Moved(b, Plate(b, PanelOutline, 0.02f, Cells), new Vector3(0, y + thickness, 0), Vector3.zero).Label("Solar panel");
-			Vector3 at = new Vector3(1.12f, -0.1f, -0.2f);
-			GraphBuilder.NodeRef cowl = Ring(b, 0.25f, 0.05f, 0.5f, at, "Hull Colour").Label("Intake cowl");
-			GraphBuilder.NodeRef throat = Cyl(b, 12, 0.2f, 0.04f, at + new Vector3(0, 0, 0.1f), Dark).Label("Intake throat");
-			GraphBuilder.NodeRef side = Join(b, wing, panel, cowl, throat);
+			GraphBuilder.NodeRef side = Part(b, "Wing", p =>
+			{
+				GraphBuilder.NodeRef wing = Moved(p, Plate(p, WingOutline, thickness, "Hull Colour"), new Vector3(0, y, 0), Vector3.zero).Label("Wing");
+				GraphBuilder.NodeRef panel = Moved(p, Plate(p, PanelOutline, 0.02f, Cells), new Vector3(0, y + thickness, 0), Vector3.zero).Label("Solar panel");
+				Vector3 at = new Vector3(1.12f, -0.1f, -0.2f);
+				GraphBuilder.NodeRef cowl = Ring(p, 0.25f, 0.05f, 0.5f, at, "Hull Colour").Label("Intake cowl");
+				GraphBuilder.NodeRef throat = Cyl(p, 12, 0.2f, 0.04f, at + new Vector3(0, 0, 0.1f), Dark).Label("Intake throat");
+				return Join(p, wing, panel, cowl, throat).Label("Wing, its panel and intake");
+			});
 			return b.Node("Mesh/Mirror").Setting("Axis", "X").From(side, "Geometry", "Geometry").Label("Wings");
 		}
 
@@ -497,15 +539,30 @@ namespace Heliopause.GeometryNodes
 		{
 			Vector3 at = new Vector3(1.2f, 0.75f, -2.4f);
 			const float length = 1.6f;
-			GraphBuilder.NodeRef cowl = Ring(b, 0.42f, 0.06f, length, at, "Hull Colour").Label("Engine cowl");
-			GraphBuilder.NodeRef lip = OnGlow(b, Ring(b, 0.385f, 0.02f, 0.06f, at + new Vector3(0, 0, length / 2 - 0.06f), "Trim Glow")).Label("Intake light");
-			GraphBuilder.NodeRef fan = Cyl(b, 16, 0.37f, 0.04f, at + new Vector3(0, 0, length / 2 - 0.25f), Dark).Label("Fan");
-			GraphBuilder.NodeRef spinner = Cone(b, 12, 0.13f, 0.22f, at + new Vector3(0, 0, length / 2 - 0.12f), new Vector3(90, 0, 0), Metal).Label("Spinner");
-			GraphBuilder.NodeRef core = Cyl(b, 16, 0.37f, 0.04f, at + new Vector3(0, 0, -length / 2 + 0.3f), Dark).Label("Exhaust");
-			GraphBuilder.NodeRef cone = Cone(b, 12, 0.22f, 0.4f, at + new Vector3(0, 0, -length / 2 + 0.1f), new Vector3(-90, 0, 0), Metal).Label("Exhaust cone");
-			GraphBuilder.NodeRef pylon = Box(b, new Vector3(0.35f, 0.3f, 1.2f), at + new Vector3(-0.3f, -0.15f, 0), "Hull Colour").Label("Pylon");
-			GraphBuilder.NodeRef fin = Moved(b, Join(b, Plate(b, FinOutline, 0.07f, "Hull Colour"), Moved(b, Plate(b, FinEdgeOutline, 0.08f, "Accent Colour"), new Vector3(0, -0.005f, 0), Vector3.zero)), new Vector3(at.x + 0.05f, at.y + 0.38f, 0), new Vector3(0, 0, 75)).Label("Fin");
-			GraphBuilder.NodeRef side = Join(b, cowl, lip, fan, spinner, core, cone, pylon, fin).Label("Engine");
+			GraphBuilder.NodeRef side = Part(b, "Engine", e =>
+			{
+				GraphBuilder.NodeRef intake = Part(e, "Cowl and Intake", p =>
+				{
+					GraphBuilder.NodeRef cowl = Ring(p, 0.42f, 0.06f, length, at, "Hull Colour").Label("Engine cowl");
+					GraphBuilder.NodeRef lip = OnGlow(p, Ring(p, 0.385f, 0.02f, 0.06f, at + new Vector3(0, 0, length / 2 - 0.06f), "Trim Glow")).Label("Intake light");
+					GraphBuilder.NodeRef fan = Cyl(p, 16, 0.37f, 0.04f, at + new Vector3(0, 0, length / 2 - 0.25f), Dark).Label("Fan");
+					GraphBuilder.NodeRef spinner = Cone(p, 12, 0.13f, 0.22f, at + new Vector3(0, 0, length / 2 - 0.12f), new Vector3(90, 0, 0), Metal).Label("Spinner");
+					return Join(p, cowl, lip, fan, spinner).Label("Cowl and intake");
+				});
+				GraphBuilder.NodeRef exhaust = Part(e, "Exhaust", p =>
+				{
+					GraphBuilder.NodeRef core = Cyl(p, 16, 0.37f, 0.04f, at + new Vector3(0, 0, -length / 2 + 0.3f), Dark).Label("Exhaust");
+					GraphBuilder.NodeRef cone = Cone(p, 12, 0.22f, 0.4f, at + new Vector3(0, 0, -length / 2 + 0.1f), new Vector3(-90, 0, 0), Metal).Label("Exhaust cone");
+					return Join(p, core, cone).Label("Exhaust");
+				});
+				GraphBuilder.NodeRef mount = Part(e, "Pylon and Fin", p =>
+				{
+					GraphBuilder.NodeRef pylon = Box(p, new Vector3(0.35f, 0.3f, 1.2f), at + new Vector3(-0.3f, -0.15f, 0), "Hull Colour").Label("Pylon");
+					GraphBuilder.NodeRef fin = Moved(p, Join(p, Plate(p, FinOutline, 0.07f, "Hull Colour"), Moved(p, Plate(p, FinEdgeOutline, 0.08f, "Accent Colour"), new Vector3(0, -0.005f, 0), Vector3.zero)), new Vector3(at.x + 0.05f, at.y + 0.38f, 0), new Vector3(0, 0, 75)).Label("Fin");
+					return Join(p, pylon, fin).Label("Pylon and fin");
+				});
+				return Join(e, intake, exhaust, mount).Label("Engine");
+			});
 			return b.Node("Mesh/Mirror").Setting("Axis", "X").From(side, "Geometry", "Geometry").Label("Engines");
 		}
 
@@ -516,12 +573,19 @@ namespace Heliopause.GeometryNodes
 		{
 			Vector3 door = DoorCentre;
 			float ringWidth = 0.66f * IrisScale;
-			GraphBuilder.NodeRef ring = Ring(b, DoorRadius + ringWidth / 2, ringWidth, ShipGraph.RingDepth, door + new Vector3(0, 0, -0.005f - ShipGraph.RingDepth / 2), "Hull Colour").Label("Iris ring");
-			GraphBuilder.NodeRef light = OnGlow(b, Ring(b, DoorRadius + 0.03f, 0.03f, 0.03f, door + new Vector3(0, 0, -0.02f - ShipGraph.RingDepth), "Trim Glow")).Label("Iris light");
-			GraphBuilder.NodeRef blades = b.Node("Group/Repeat").Set("Iterations", 12).Set("Graph", ShipGraph.IrisBlade()).From(ShipGraph.BladeShape(b), "Geometry", "Blade").FromInput("Iris Open", "Open").Set("Height", door.y).Set("Scale", IrisScale).Label("Iris blades");
-			// The jalopy's blades stack aft of its door plane: moved onto this transom
-			GraphBuilder.NodeRef placed = Moved(b, blades, new Vector3(0, 0, door.z + ShipGraph.DoorY), Vector3.zero).Label("On the transom");
-			return Join(b, ring, light, placed).Label("Iris door");
+			GraphBuilder.NodeRef collar = Part(b, "Iris Ring", p =>
+			{
+				GraphBuilder.NodeRef ring = Ring(p, DoorRadius + ringWidth / 2, ringWidth, ShipGraph.RingDepth, door + new Vector3(0, 0, -0.005f - ShipGraph.RingDepth / 2), "Hull Colour").Label("Iris ring");
+				GraphBuilder.NodeRef light = OnGlow(p, Ring(p, DoorRadius + 0.03f, 0.03f, 0.03f, door + new Vector3(0, 0, -0.02f - ShipGraph.RingDepth), "Trim Glow")).Label("Iris light");
+				return Join(p, ring, light).Label("Ring and light");
+			});
+			GraphBuilder.NodeRef placed = Part(b, "Iris Blades", p =>
+			{
+				GraphBuilder.NodeRef blades = p.Node("Group/Repeat").Set("Iterations", 12).Set("Graph", ShipGraph.IrisBlade()).From(ShipGraph.BladeShape(p), "Geometry", "Blade").FromInput("Iris Open", "Open").Set("Height", door.y).Set("Scale", IrisScale).Label("Iris blades");
+				// The jalopy's blades stack aft of its door plane: moved onto this transom
+				return Moved(p, blades, new Vector3(0, 0, door.z + ShipGraph.DoorY), Vector3.zero).Label("On the transom");
+			});
+			return Join(b, collar, placed).Label("Iris door");
 		}
 
 		/// A fold-down airstair hung from the iris's sill to the ground behind the ring, in metres (Majeric, 2026-10-06:
@@ -545,17 +609,18 @@ namespace Heliopause.GeometryNodes
 			Vector3 upStair = -down;
 
 			// How far out: the slide (1 out .. 0 slid back) over the first half, the fold (1 out .. 0 hanging) over the second
-			GraphBuilder.NodeRef slide = b.Node("Utility/Clamp").From(b.Node("Utility/Math").Setting("Operation", "Multiply Add").FromInput("Stair Out", "A").Set("B", 2f).Set("C", -1f), "Value", "Value").Set("Min", 0f).Set("Max", 1f).Label("Slide");
 			GraphBuilder.NodeRef fold = b.Node("Utility/Clamp").From(b.Node("Utility/Math").Setting("Operation", "Multiply").FromInput("Stair Out", "A").Set("B", 2f), "Value", "Value").Set("Min", 0f).Set("Max", 1f).Label("Fold");
 
-			// A part slid back up the stair by distance when the slide is 0, not at all at 1
-			GraphBuilder.NodeRef Slid(GraphBuilder.NodeRef part, float distance)
+			// A part slid back up the stair by distance when the slide is 0, not at all at 1; each stringer section and
+			// tread works out the slide for itself, so each is a part of its own
+			GraphBuilder.NodeRef Slid(GraphBuilder p, GraphBuilder.NodeRef part, float distance)
 			{
-				GraphBuilder.NodeRef by = b.Node("Utility/Math").Setting("Operation", "Multiply Add").From(slide, "Result", "A").Set("B", -distance).Set("C", distance);
-				GraphBuilder.NodeRef y = b.Node("Utility/Math").Setting("Operation", "Multiply").From(by, "Value", "A").Set("B", upStair.y);
-				GraphBuilder.NodeRef z = b.Node("Utility/Math").Setting("Operation", "Multiply").From(by, "Value", "A").Set("B", upStair.z);
-				GraphBuilder.NodeRef offset = b.Node("Utility/Combine XYZ").From(y, "Value", "Y").From(z, "Value", "Z");
-				return b.Node("Geometry/Transform").From(part, "Geometry", "Geometry").From(offset, "Vector", "Translation");
+				GraphBuilder.NodeRef slide = p.Node("Utility/Clamp").From(p.Node("Utility/Math").Setting("Operation", "Multiply Add").FromInput("Stair Out", "A").Set("B", 2f).Set("C", -1f), "Value", "Value").Set("Min", 0f).Set("Max", 1f).Label("Slide");
+				GraphBuilder.NodeRef by = p.Node("Utility/Math").Setting("Operation", "Multiply Add").From(slide, "Result", "A").Set("B", -distance).Set("C", distance);
+				GraphBuilder.NodeRef y = p.Node("Utility/Math").Setting("Operation", "Multiply").From(by, "Value", "A").Set("B", upStair.y);
+				GraphBuilder.NodeRef z = p.Node("Utility/Math").Setting("Operation", "Multiply").From(by, "Value", "A").Set("B", upStair.z);
+				GraphBuilder.NodeRef offset = p.Node("Utility/Combine XYZ").From(y, "Value", "Y").From(z, "Value", "Z");
+				return p.Node("Geometry/Transform").From(part, "Geometry", "Geometry").From(offset, "Vector", "Translation");
 			}
 
 			List<GraphBuilder.NodeRef> parts = new List<GraphBuilder.NodeRef>();
@@ -567,13 +632,17 @@ namespace Heliopause.GeometryNodes
 			};
 			foreach ((float from, float to, float width, float depth, string name) in sections)
 			{
-				List<GraphBuilder.NodeRef> pair = new List<GraphBuilder.NodeRef>();
-				foreach (float side in new[] { -1f, 1f })
+				float slideBy = from - sections[0].from - (from > 0 ? 0.02f : 0);
+				parts.Add(Part(b, name, p =>
 				{
-					Vector3 middle = new Vector3(side * half, 0, 0) + down * ((from + to) / 2) + surface * 0.04f;
-					pair.Add(Box(b, new Vector3(width, depth, to - from), middle, "Hull Colour", new Vector3(-slope, 0, 0)));
-				}
-				parts.Add(Slid(Join(b, pair.ToArray()), from - sections[0].from - (from > 0 ? 0.02f : 0)).Label(name));
+					List<GraphBuilder.NodeRef> pair = new List<GraphBuilder.NodeRef>();
+					foreach (float side in new[] { -1f, 1f })
+					{
+						Vector3 middle = new Vector3(side * half, 0, 0) + down * ((from + to) / 2) + surface * 0.04f;
+						pair.Add(Box(p, new Vector3(width, depth, to - from), middle, "Hull Colour", new Vector3(-slope, 0, 0)));
+					}
+					return Slid(p, Join(p, pair.ToArray()), slideBy).Label(name);
+				}));
 			}
 
 			// The treads, open between (an airstair's), each with a glowing nosing on its outer edge, slid back to stack
@@ -581,9 +650,12 @@ namespace Heliopause.GeometryNodes
 			foreach ((float top, float middle, float slideBy, string name) in new[] { (0.46f, -0.17f, 0.16f, "High tread"), (0.23f, -0.47f, 0.4f, "Low tread") })
 			{
 				float y = top - sillHeight;
-				GraphBuilder.NodeRef plate = Box(b, new Vector3(2 * half - 0.04f, 0.04f, 0.3f), new Vector3(0, y - 0.02f, middle), Metal);
-				GraphBuilder.NodeRef nosing = OnGlow(b, Box(b, new Vector3(2 * half - 0.1f, 0.012f, 0.025f), new Vector3(0, y + 0.003f, middle - 0.135f), "Trim Glow")).Label("Nosing light");
-				parts.Add(Slid(Join(b, plate, nosing), slideBy).Label(name));
+				parts.Add(Part(b, name, p =>
+				{
+					GraphBuilder.NodeRef plate = Box(p, new Vector3(2 * half - 0.04f, 0.04f, 0.3f), new Vector3(0, y - 0.02f, middle), Metal);
+					GraphBuilder.NodeRef nosing = OnGlow(p, Box(p, new Vector3(2 * half - 0.1f, 0.012f, 0.025f), new Vector3(0, y + 0.003f, middle - 0.135f), "Trim Glow")).Label("Nosing light");
+					return Slid(p, Join(p, plate, nosing), slideBy).Label(name);
+				}));
 			}
 
 			// Folded down about the sill: from the stair's slope to hanging straight down against the ring
@@ -598,10 +670,10 @@ namespace Heliopause.GeometryNodes
 		private static GraphBuilder.NodeRef Legs(GraphBuilder b)
 		{
 			const float sole = -AxisHeight;
-			GraphBuilder.NodeRef side = Join(b, Leg(0.8f, -1.0f, 1.0f, 1.2f), Leg(1.0f, -0.85f, 1.35f, -2.6f));
+			GraphBuilder.NodeRef side = Join(b, Part(b, "Front Leg", p => Leg(p, 0.8f, -1.0f, 1.0f, 1.2f)), Part(b, "Rear Leg", p => Leg(p, 1.0f, -0.85f, 1.35f, -2.6f)));
 			return b.Node("Mesh/Mirror").Setting("Axis", "X").From(side, "Geometry", "Geometry").Label("Legs");
 
-			GraphBuilder.NodeRef Leg(float hipX, float hipY, float footX, float z)
+			GraphBuilder.NodeRef Leg(GraphBuilder b, float hipX, float hipY, float footX, float z)
 			{
 				Vector3 foot = new Vector3(footX, sole + 0.14f, z);
 				GraphBuilder.NodeRef front = Strut(b, new Vector3(hipX, hipY, z + 0.35f), foot);

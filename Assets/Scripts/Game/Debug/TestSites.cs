@@ -29,6 +29,10 @@ using UnityEngine;
 ///     pad-&lt;settlement&gt;     the ship parked on a settlement's landing pad, "&lt;Settlement&gt; Pad", built into it
 ///                          (pad-junipersound, pad-ploverley, pad-ambersound...; asked for, the settlement builds in a few
 ///                          seconds: call again until it answers true)
+///     ruin-&lt;name&gt;          on the ground in view of one of Humble Abode's older ruins, facing it (ruin-harrowmere-viaduct;
+///                          asked for, it builds in a second or two: call again until it answers true)
+///     terrain-seam         the ship standing across a seam between two of Humble Abode's collider tiles, its nose
+///                          across it, on clear, gentle, dry ground (SeamLocal and SeamAcross say where the seam is)
 public static class TestSites
 {
 	/// Room for everything a pad's clearance check could touch, reused so the check doesn't allocate
@@ -40,6 +44,8 @@ public static class TestSites
 			"village-ploverley", "village-quillcombe", "village-thistlecombe",
 			"city-ambersound", "city-orielholm", "city-sorrelcombe",
 			"settlement-tansyport", "pad-tansyport", "pad-space-elevator",
+			"ruin-harrowmere-viaduct", "ruin-cape-stillwater-light", "ruin-larkmoor-gantry", "ruin-fernhallow-dome",
+			"ruin-wrenscar-castle", "ruin-greenmantle-pyramid", "ruin-snowcairn-temple", "terrain-seam",
 		};
 
 	/// What the last placement did, or why it couldn't
@@ -84,6 +90,8 @@ public static class TestSites
 				return OnGround(s, p, ship, player, Forest, "the forest nearest the elevator");
 			case "elevator-dock":
 				return ElevatorDock(s, ship);
+			case "terrain-seam":
+				return OnGround(s, p, ship, player, SeamSpot, "a seam between Humble Abode's collider tiles");
 			case "humble-abode-orbit":
 				return Orbit(s, player);
 			case "deep-space":
@@ -98,6 +106,8 @@ public static class TestSites
 				return OnGround(s, p, ship, player, ElevatorPad, SpaceElevator.PadName);
 			case not null when site.StartsWith("pad-"):
 				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => PadSpot(b, site, out pt, out u, out f), site);
+			case not null when site.StartsWith("ruin-"):
+				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => RuinSpot(b, site, out pt, out u, out f), site);
 			case not null when site.StartsWith("settlement-") || site.StartsWith("city-"):
 			{
 				string name = site.Substring(site.IndexOf('-') + 1);
@@ -310,6 +320,166 @@ public static class TestSites
 
 		Report = $"{place} has no lane";
 		return false;
+	}
+
+	/// In view of a ruin (RuinPlans): the plan's spot to stand, facing the ruin, once it's built
+	private static bool RuinSpot(CelestialBody body, string site, out Vector3 point, out Vector3 up, out Vector3 forward)
+	{
+		point = up = forward = Vector3.zero;
+		RuinStreamer streamer = RuinStreamer.Instance;
+		if (!streamer || !streamer.Ready)
+		{
+			Report = "the ruins aren't ready yet";
+			return false;
+		}
+
+		PlannedRuin plan = streamer.Plans.Find(site);
+		if (plan == null)
+		{
+			Report = $"no ruin '{site}': " + string.Join(", ", streamer.Plans.ruins.ConvertAll(r => r.Site));
+			return false;
+		}
+		RuinStreamer.Ruin ruin = streamer.Request(site);
+		if (ruin == null || !ruin.Built)
+		{
+			Report = ruin != null && ruin.Failed ? ruin.Report : $"{plan.name} is building; place again in a second or two";
+			return false;
+		}
+
+		Vector3 at = body.transform.TransformPoint(plan.ToPlanet(plan.visit));
+		Vector3 mark = body.transform.TransformPoint(plan.ToPlanet(plan.mark));
+		Vector3 radial = (at - body.Position).normalized;
+		// Forward away from the ruin, as the astronaut is set facing back along it (towards the ship, or the ruin)
+		Vector3 heading = Vector3.ProjectOnPlane(at - mark, radial).normalized;
+		return FlatClear(body, at, heading, 0, 40, out point, out up, out forward);
+	}
+
+	/// The seams between Humble Abode's collider tiles lie on these great circles (in the planet's frame): the cube
+	/// faces' middles (the three axis planes) and their edges (the six diagonal planes)
+	private static readonly Vector3[] SeamPlanes =
+		{
+			Vector3.right, Vector3.up, Vector3.forward,
+			new Vector3(1, 1, 0).normalized, new Vector3(1, -1, 0).normalized, new Vector3(0, 1, 1).normalized,
+			new Vector3(0, 1, -1).normalized, new Vector3(1, 0, 1).normalized, new Vector3(1, 0, -1).normalized,
+		};
+
+	/// The seam the terrain-seam site found, in the planet's frame (PlanetRotation's ToLocal, metres): a point on the
+	/// ground on it, and the direction across it, towards the far tile
+	public static Vector3 SeamLocal { get; private set; }
+	public static Vector3 SeamAcross { get; private set; }
+
+	/// Beside a seam between two of Humble Abode's collider tiles, the one nearest the elevator's base with dry ground
+	/// no steeper than MaxSlope and nothing standing on it for 14 m either side, in the ship's lane and in a walking lane
+	/// 16 m beside it: the ship on the seam, its nose across it. Trees' colliders are only made near the
+	/// player, so a test that finds its lane blocked once there asks again (the search then skips that spot)
+	private static bool SeamSpot(CelestialBody body, out Vector3 point, out Vector3 up, out Vector3 forward)
+	{
+		point = up = forward = Vector3.zero;
+		CelestialBodyGenerator generator = body.GetComponentInChildren<CelestialBodyGenerator>();
+		IRotatingFrame frame = RotatingFrame.Of(body);
+		if (!generator || !generator.TerrainReady || frame == null)
+		{
+			Report = "Humble Abode's collider isn't made yet";
+			return false;
+		}
+
+		PlanetSites sites = generator.body && generator.body.shape ? generator.body.shape.sites : null;
+		Vector3 start = sites && sites.TryGet(SpaceElevator.SiteName, out PlanetSite site) ? site.direction.normalized : Vector3.up;
+		float radius = body.radius;
+		float sea = generator.GetOceanRadius();
+		foreach (Vector3 n in SeamPlanes.OrderBy(p => Mathf.Abs(Vector3.Dot(p, start))))
+		{
+			Vector3 nearest = Vector3.ProjectOnPlane(start, n).normalized;
+			Vector3 along = Vector3.Cross(n, nearest);
+			for (float s = 0; s <= 4000; s += 20)
+			{
+				foreach (float side in new[] { s, -s })
+				{
+					float angle = side / radius;
+					Vector3 q = nearest * Mathf.Cos(angle) + along * Mathf.Sin(angle);
+					// Off the elevator's terrace, whose shoulder's crease would jolt a walker as much as a seam could
+					if (Vector3.Angle(q, start) * Mathf.Deg2Rad * radius < 400)
+					{
+						continue;
+					}
+					float step = 30 / radius;
+					int before = CelestialBodyGenerator.TileOf(q - n * step), after = CelestialBodyGenerator.TileOf(q + n * step);
+					if (before == after)
+					{
+						continue;
+					}
+					// Across from the tile it starts in to the other
+					if (SeamLane(body, frame, q, n, along, 0, sea, out Vector3 ground, out Vector3 normal) && SeamLane(body, frame, q, n, along, 16, sea, out _, out _))
+					{
+						SeamLocal = frame.ToLocal(ground);
+						SeamAcross = n;
+						up = frame.PhysicsRotation * q;
+						forward = Vector3.ProjectOnPlane(frame.PhysicsRotation * n, up).normalized;
+						point = ground;
+						return true;
+					}
+					if (s == 0)
+					{
+						break;
+					}
+				}
+			}
+		}
+
+		Report = "no flat, clear, dry seam between the collider's tiles within 4 km of the elevator";
+		return false;
+	}
+
+	/// A lane across a seam (lateral metres along it from q), checked every 2 m from 14 m before to 14 m after: the
+	/// planet's own collider under it (no settlement, no hole), above the sea, gentle and smooth (no crease of over 4
+	/// degrees, which would jolt a walker as a catch on the seam would), nothing standing on it. The world point where
+	/// the lane's middle meets the ground
+	private static bool SeamLane(CelestialBody body, IRotatingFrame frame, Vector3 q, Vector3 across, Vector3 along, float lateral, float sea,
+		out Vector3 ground, out Vector3 normal)
+	{
+		ground = normal = Vector3.zero;
+		Ship ship = Ship.Main;
+		float radius = body.radius;
+		Vector3 first = Vector3.zero;
+		for (float a = -14; a <= 14; a += 2)
+		{
+			Vector3 local = (q + across * (a / radius) + along * (lateral / radius)).normalized;
+			Vector3 radial = frame.PhysicsRotation * local;
+			Vector3 top = frame.ToWorld(local * (radius + 1000));
+			if (!Physics.Raycast(top, -radial, out RaycastHit hit, 2000, ~0, QueryTriggerInteraction.Ignore) || !CelestialBodyGenerator.IsTerrain(hit.collider))
+			{
+				return false;
+			}
+			if ((hit.point - body.Position).magnitude < sea + 2 || Vector3.Angle(hit.normal, radial) > MaxSlope)
+			{
+				return false;
+			}
+			// The ground's own normal in the planet's frame, so the lanes' samples compare across the turning planet
+			Vector3 surface = Quaternion.Inverse(frame.PhysicsRotation) * hit.normal;
+			if (first == Vector3.zero)
+			{
+				first = surface;
+			}
+			else if (Vector3.Angle(first, surface) > 4)
+			{
+				return false;
+			}
+			foreach (Collider c in Overlaps.Take(Physics.OverlapSphereNonAlloc(hit.point + radial * 4.5f, 3.5f, Overlaps, ~0, QueryTriggerInteraction.Ignore)))
+			{
+				if (CelestialBodyGenerator.IsTerrain(c) || (ship && c.transform.IsChildOf(ship.transform)) || c.GetComponentInParent<PlayerController>())
+				{
+					continue;
+				}
+				return false;
+			}
+			if (a == 0)
+			{
+				ground = hit.point;
+				normal = hit.normal;
+			}
+		}
+
+		return true;
 	}
 
 	/// Beside the space elevator's base, just past the end of its ramp, where the wild leaves a clearing

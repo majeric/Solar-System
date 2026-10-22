@@ -1,7 +1,8 @@
 // Geometry Nodes' vertex-coloured meshes, dappled (Majeric, 2026-10-01: "noise and circles layered"): the default
 // material's look (HumbleAbode/Structure: vertex colours, alpha 0 marks glass) with the dapple (Dapple.cginc: Lague's
-// noise read in world space and a scatter of circles). Glass is left clean. For plants (more hue jitter: an orange leaf
-// colour mottles into reds and yellows) and earthen walls (stucco).
+// noise and a scatter of circles), read in the object's own frame in metres, so it stays on the object as a planet
+// turns and the floating origin moves (in world space it slid over the ruins on Humble Abode, 2026-10-08). Glass is
+// left clean. For plants (more hue jitter: an orange leaf colour mottles into reds and yellows) and earthen walls.
 Shader "GeometryNodes/Dappled"
 {
 	Properties
@@ -23,7 +24,7 @@ Shader "GeometryNodes/Dappled"
 		Tags { "RenderType" = "Opaque" }
 
 		CGPROGRAM
-		#pragma surface surf Standard fullforwardshadows
+		#pragma surface surf Standard fullforwardshadows vertex:vert
 		#pragma target 3.5
 		#include "Assets/Graphics/Materials/Dapple.cginc"
 
@@ -32,14 +33,23 @@ Shader "GeometryNodes/Dappled"
 		struct Input
 		{
 			float4 color : COLOR;
-			float3 worldPos;
-			float3 worldNormal;
+			float3 dapplePos;
+			float3 dappleNormal;
 		};
+
+		void vert(inout appdata_full v, out Input o)
+		{
+			UNITY_INITIALIZE_OUTPUT(Input, o);
+			// The object's own frame, scaled to metres (the object's scale, its matrix's first column)
+			float scale = length(unity_ObjectToWorld._m00_m10_m20);
+			o.dapplePos = v.vertex.xyz * scale;
+			o.dappleNormal = v.normal;
+		}
 
 		void surf(Input IN, inout SurfaceOutputStandard o)
 		{
 			float glass = 1 - IN.color.a;
-			float3 colour = Dapple(IN.color.rgb, IN.worldPos, normalize(IN.worldNormal));
+			float3 colour = Dapple(IN.color.rgb, IN.dapplePos, normalize(IN.dappleNormal));
 			o.Albedo = lerp(colour, IN.color.rgb, glass);
 			o.Smoothness = lerp(_Glossiness, _GlassGlossiness, glass);
 			o.Metallic = 0;

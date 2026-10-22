@@ -67,6 +67,7 @@ public class NetworkTests : MonoBehaviour
 		{
 			Destroy(existing.gameObject);
 		}
+		PlayerController.TraceContacts = true;
 		NetworkTests runner = new GameObject("Network Tests").AddComponent<NetworkTests>();
 		DontDestroyOnLoad(runner.gameObject);
 		runner.StartCoroutine(runner.RunAll(filter ?? ""));

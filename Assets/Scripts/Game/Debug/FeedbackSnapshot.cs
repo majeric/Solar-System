@@ -84,7 +84,7 @@ public class FeedbackSnapshot : MonoBehaviour
 			var habitat = nearest.GetComponent<SpinHabitat>();
 			if (habitat)
 			{
-				var ring = FairWeather.RingSpace.FromLocal(habitat.transform.InverseTransformPoint(at));
+				var ring = FairWeather.GroundSpace.Ring.FromLocal(habitat.transform.InverseTransformPoint(at));
 				sb.AppendLine($"Fair Weather ring coordinates: s {ring.x:F1} m along, a {ring.y:F1} m across, h {ring.z:F1} m up");
 			}
 		}

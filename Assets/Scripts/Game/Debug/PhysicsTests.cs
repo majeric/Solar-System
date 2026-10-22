@@ -51,6 +51,7 @@ public class PhysicsTests : MonoBehaviour
 		("A jump off the ground leaves the shuttle steerable", t => t.SteerAfterJumpOffGround()),
 		("Walk up the shuttle's stair into its cabin", t => t.BoardShuttleUpItsStair()),
 		("Take off from the ground and the ship steers again", t => t.SteerAfterTakeOff()),
+		("Park across a seam of Humble Abode's collider tiles, and walk across one with no catch", t => t.CrossTileSeam()),
 		("Against a wall the ship still turns; on the ground it doesn't", t => t.TurnAgainstAWall()),
 		("Sit at and leave each station", t => t.SitAtStations()),
 		("Sit at a station by looking at its chair", t => t.SitByLookingAtChair()),
@@ -69,6 +70,7 @@ public class PhysicsTests : MonoBehaviour
 		{
 			Destroy(existing.gameObject);
 		}
+		PlayerController.TraceContacts = true;
 		PhysicsTests runner = new GameObject("Physics Tests").AddComponent<PhysicsTests>();
 		runner.StartCoroutine(runner.RunAll(filter ?? ""));
 		return "started";
@@ -1318,6 +1320,192 @@ public class PhysicsTests : MonoBehaviour
 
 		ship.TogglePiloting();
 		yield return BackToTheStart();
+	}
+
+	/// Humble Abode's collider is in tiles (CelestialBodyGenerator: one collider of the whole planet needed 277 MB, and
+	/// every hole a settlement cut baked a second one beside it, until the editor ran out of memory). Separate colliders
+	/// share no edges, so something crossing a seam could catch on the next tile's edge (a ghost contact). At the
+	/// terrain-seam site (smooth ground, no crease over 4 degrees) the ship, set down across a seam with a skid on each
+	/// tile, settles and parks; the astronaut walks across one at 6 m/s and never loses more than 0.3 m/s in a step nor
+	/// is jolted up or down by more than 0.6 m/s (the ground's own creases could give 0.4)
+	private IEnumerator CrossTileSeam()
+	{
+		Ship ship = Ship;
+		PlayerController player = Player;
+		if (ship.SeatedAt)
+		{
+			ship.LeaveSeat();
+		}
+		if (ship.IsPiloted)
+		{
+			ship.TogglePiloting();
+		}
+		CelestialBody body = FindObjectsByType<CelestialBody>(FindObjectsSortMode.None).FirstOrDefault(b => b.bodyName == "Humble Abode");
+		IRotatingFrame frame = RotatingFrame.Of(body);
+		Check(body && frame != null, "no Humble Abode");
+		if (_failed)
+		{
+			yield break;
+		}
+
+		// The site checks its lanes for anything standing there, but the wild's trunks only get colliders near the
+		// player: placed, a moment for them to appear, and asked again until it settles on the same seam
+		Vector3 seam = Vector3.zero;
+		bool settled = false;
+		for (int attempt = 0; attempt < 5 && !settled; attempt++)
+		{
+			bool placed = false;
+			for (float end = Time.time + 10; Time.time < end && !(placed = TestSites.Place("terrain-seam", ship: true, player: false));)
+			{
+				yield return Seconds(1);
+			}
+			Check(placed, $"couldn't place the ship at a tile seam: {TestSites.Report}");
+			if (_failed)
+			{
+				yield break;
+			}
+			settled = attempt > 0 && (TestSites.SeamLocal - seam).magnitude < 1;
+			seam = TestSites.SeamLocal;
+			yield return Seconds(3);
+		}
+		Vector3 across = TestSites.SeamAcross;
+		Vector3 along = Vector3.Cross(across, seam.normalized).normalized;
+		Note($"{TestSites.Report}");
+
+		// The ship: set down standing across the seam, its skids on both tiles, it settles and parks (its skids'
+		// friction holds it where it lands: from 8 m/s it stopped in under 0.3 s, so it can't be slid across)
+		Check(TestSites.Place("terrain-seam", ship: true, player: false), $"couldn't place the ship on the seam again: {TestSites.Report}");
+		HashSet<string> touched = new HashSet<string>();
+		for (float end = Time.time + 20; Time.time < end && !ship.IsParked;)
+		{
+			yield return new WaitForFixedUpdate();
+			foreach (string name in ship.TouchingNames.Split(", "))
+			{
+				if (name.StartsWith("Terrain Collider"))
+				{
+					touched.Add(name.Substring(0, name.IndexOf(" of ", StringComparison.Ordinal)));
+				}
+			}
+		}
+		Note($"the ship, set down on the seam: parked {ship.IsParked}, touching {string.Join(" and ", touched)} on the way; {ship.ParkingReport}");
+		Check(ship.IsParked, $"the ship didn't park on the seam in 20 s ({ship.ParkingReport})");
+		Check(touched.Count >= 2, $"the ship didn't stand on both tiles ({string.Join(", ", touched)}): the test isn't on a seam");
+
+		// The astronaut: in the walking lane 16 m along the seam, 13 m short of it, walking across to 12 m past it (the
+		// tiles' real edge wanders a few metres either side of the line)
+		Vector3 start = (seam.normalized + across * (-13 / body.radius) + along * (16 / body.radius)).normalized;
+		Vector3 up = frame.PhysicsRotation * start;
+		Vector3 at = frame.ToWorld(start * (seam.magnitude + 50));
+		if (Physics.Raycast(at, -up, out RaycastHit ground, 100, ~0, QueryTriggerInteraction.Ignore))
+		{
+			at = ground.point;
+		}
+		Vector3 walk = Vector3.ProjectOnPlane(frame.PhysicsRotation * across, up).normalized;
+		Quaternion facing = Quaternion.LookRotation(walk, up);
+		Rigidbody walker = player.Rigidbody;
+		player.transform.SetPositionAndRotation(at + up * 1.1f, facing);
+		walker.position = at + up * 1.1f;
+		walker.rotation = facing;
+		player.SetVelocity(frame.VelocityAt(at));
+		yield return Seconds(2);
+		Check(player.debugMode == "ground", $"the astronaut isn't standing on the ground before the walk: {player.debugMode} on {player.debugGround}");
+		if (_failed)
+		{
+			yield break;
+		}
+		yield return Crossing(walker, frame, seam, across, 12, () => walker.position, "the astronaut", 0.3f, 0.6f,
+			() => player.scriptedWalk = Vector3.ProjectOnPlane(frame.PhysicsRotation * across, walker.position - body.Position).normalized,
+			() => $"[{player.debugMode} on {player.debugGround}; {player.debugContacts}]");
+		player.scriptedWalk = Vector3.zero;
+		Check(player.debugMode == "ground", $"the astronaut isn't on the ground after crossing: {player.debugMode}");
+
+		yield return BackToTheStart();
+	}
+
+	/// Watches a body cross a seam (in the planet's frame: a point on it and the direction across) until it is past by
+	/// pastBy metres or stops (up to 8 s), each physics step: its speed over the ground, its speed up or down, and which
+	/// tile is under it. The tiles' real edge zigzags along their triangles, metres either side of the seam's line (a
+	/// walker can pass a corner of the next tile without stepping on it), so on the site's smooth ground the whole way is
+	/// held to it, after its first half second while it gets going: no step may lose more than maxDrop m/s, nor jolt it
+	/// up or down by more than maxJolt m/s. The worst steps are noted, with what describe says of them
+	private IEnumerator Crossing(Rigidbody rb, IRotatingFrame frame, Vector3 seam, Vector3 across, float pastBy, Func<Vector3> point, string what,
+		float maxDrop, float maxJolt, Action eachStep = null, Func<string> describe = null)
+	{
+		List<(float d, float speed, float vertical, string state)> track = new List<(float d, float speed, float vertical, string state)>();
+		float started = Time.time;
+		int gettingGoing = 0;
+		Collider tileBefore = null;
+		float crossedAt = float.NaN;
+		for (float end = Time.time + 8; Time.time < end;)
+		{
+			eachStep?.Invoke();
+			yield return new WaitForFixedUpdate();
+			Vector3 local = frame.ToLocal(point());
+			float d = Vector3.Dot(local - seam, across);
+			Vector3 up = frame.PhysicsRotation * local.normalized;
+			Vector3 relative = rb.linearVelocity - frame.VelocityAt(point());
+			track.Add((d, Vector3.ProjectOnPlane(relative, up).magnitude, Vector3.Dot(relative, up), describe != null ? describe() : ""));
+			// (the tile under it: the nearest terrain hit, past the body's own collider)
+			Collider under = null;
+			float nearest = float.MaxValue;
+			foreach (RaycastHit hit in Hits.Take(Physics.RaycastNonAlloc(point() + up * 1.5f, -up, Hits, 4, ~0, QueryTriggerInteraction.Ignore)))
+			{
+				if (hit.distance < nearest && CelestialBodyGenerator.IsTerrain(hit.collider))
+				{
+					nearest = hit.distance;
+					under = hit.collider;
+				}
+			}
+			if (under)
+			{
+				if (tileBefore && under != tileBefore && float.IsNaN(crossedAt))
+				{
+					crossedAt = d;
+				}
+				tileBefore = under;
+			}
+			if (Time.time - started < 0.5f)
+			{
+				gettingGoing = track.Count;
+			}
+			if (d > pastBy || (track.Count > 25 && track[^1].speed < 0.2f))
+			{
+				break;
+			}
+		}
+
+		float startD = track.Count > 0 ? track[0].d : 0, endD = track.Count > 0 ? track[^1].d : 0;
+		float worstDrop = 0, worstJolt = 0;
+		string atDrop = "", atJolt = "";
+		for (int i = gettingGoing + 1; i < track.Count; i++)
+		{
+			float drop = track[i - 1].speed - track[i].speed;
+			float jolt = Mathf.Abs(track[i].vertical - track[i - 1].vertical);
+			string state = $"at {track[i].d:F2} m: {track[i - 1].state} then {track[i].state}";
+			if (drop > worstDrop)
+			{
+				worstDrop = drop;
+				atDrop = state;
+			}
+			if (jolt > worstJolt)
+			{
+				worstJolt = jolt;
+				atJolt = state;
+			}
+		}
+
+		float atSeam = track.Count > 0 ? track.OrderBy(t => Mathf.Abs(t.d)).First().speed : 0;
+		string tiles = float.IsNaN(crossedAt) ? "never onto the next tile" : $"onto the next tile at {crossedAt:F1} m";
+		Note($"{what}: from {startD:F1} m to {endD:F1} m across the seam's line in {track.Count} steps, {tiles}, {atSeam:F2} m/s at the line; " +
+		     $"largest drop in speed a step {worstDrop:F3} m/s, largest jolt up or down {worstJolt:F3} m/s");
+		if (describe != null)
+		{
+			Note($"{what}'s worst steps: the drop {atDrop}; the jolt {atJolt}");
+		}
+		Check(startD < -1 && endD > 1, $"{what} didn't cross the seam (from {startD:F1} m to {endD:F1} m)");
+		Check(!float.IsNaN(crossedAt), $"{what} never stepped from one tile onto the next: the test proves nothing");
+		Check(worstDrop <= maxDrop, $"{what} caught: lost {worstDrop:F2} m/s in a step");
+		Check(worstJolt <= maxJolt, $"{what} was jolted: {worstJolt:F2} m/s up or down in a step");
 	}
 
 	/// Pressed against a wall in deep space the ship touches it but may still turn (so a crash into the trees doesn't

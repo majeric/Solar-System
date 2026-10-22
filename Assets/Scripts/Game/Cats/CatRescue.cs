@@ -201,8 +201,8 @@ public class CatRescue : MonoBehaviour
 		else if (habitat)
 		{
 			Transform t = habitat.transform;
-			above = t.TransformPoint(FairWeather.RingSpace.ToLocal(spot.s, spot.a, 150));
-			up = t.TransformDirection(FairWeather.RingSpace.Up(spot.s));
+			above = t.TransformPoint(FairWeather.GroundSpace.Ring.ToLocal(spot.s, spot.a, 150));
+			up = t.TransformDirection(FairWeather.GroundSpace.Ring.Up(spot.s));
 			down = -up;
 		}
 		else

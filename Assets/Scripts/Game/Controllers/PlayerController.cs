@@ -119,8 +119,14 @@ public class PlayerController : GravityObject
 	// For the physics tests' reports: whether the last step was on the ground, in the air or swimming, and what it
 	// measured its speed against
 	[System.NonSerialized] public string debugMode;
-	/// For the physics tests: the contacts recorded in the last step (collider, its normal against up, separation)
+	/// For the physics tests: the contacts recorded in the last step (collider, its normal against up, separation).
+	/// Only written while TraceContacts is on: a string for every contact every step was garbage the editor's managed
+	/// heap kept growing on (2026-10-09)
 	[System.NonSerialized] public string debugContacts = "";
+
+	/// Whether debugContacts is kept: the test suites turn it on (PhysicsTests.Run, NetworkTests.Run); a domain reload
+	/// turns it off again
+	public static bool TraceContacts;
 	/// For the physics tests: a world-space direction to walk in, used instead of the keys while it is set
 	[System.NonSerialized] public Vector3 scriptedWalk;
 	/// For the physics tests: a roll to hold (1 as Q, -1 as E), used instead of the keys while it is set
@@ -190,6 +196,8 @@ public class PlayerController : GravityObject
 		// Frictionless: the controller sets the walking velocity itself, and friction would only make the capsule cling
 		// to walls it brushes against
 		_capsule = GetComponent<CapsuleCollider>();
+		// Its contacts where a planet's collider tiles meet are put right (no catching on the next tile's edge)
+		CelestialBodyGenerator.SmoothSeamsFor(_capsule);
 		_capsule.material = new PhysicsMaterial("Astronaut")
 		{
 			dynamicFriction = 0,
@@ -359,6 +367,21 @@ public class PlayerController : GravityObject
 		}
 	}
 
+	/// The ground's normal where the feet's sphere cast met it. Meeting the edge of one of a planet's collider tiles
+	/// (separate meshes, sharing no edges: CelestialBodyGenerator), a cast reports the edge's normal, tilted up to 20
+	/// degrees off the ground, and walking along that tilted plane jolted the astronaut 2 m/s up at a seam; a ray down
+	/// there gives the face's own
+	private Vector3 FaceNormal(RaycastHit hit)
+	{
+		if (!CelestialBodyGenerator.IsTerrainTile(hit.collider))
+		{
+			return hit.normal;
+		}
+		Vector3 up = transform.up;
+		return Physics.Raycast(hit.point + up * 0.2f, -up, out RaycastHit face, 0.5f, walkableMask, QueryTriggerInteraction.Ignore) &&
+		       CelestialBodyGenerator.IsTerrainTile(face.collider) ? face.normal : hit.normal;
+	}
+
 	private bool IsGrounded()
 	{
 		// Sphere must not overlay terrain at origin otherwise no collision will be detected
@@ -386,11 +409,12 @@ public class PlayerController : GravityObject
 				Vector3 rayDir = -transform.up;
 
 				float minUp = Mathf.Cos(maxSlopeAngle * Mathf.Deg2Rad);
-				if (Physics.SphereCast(rayOrigin, rayRadius, rayDir, out hit, groundedRayDst, walkableMask, QueryTriggerInteraction.Ignore) &&
-				    Vector3.Dot(hit.normal, transform.up) >= minUp)
+				bool cast = Physics.SphereCast(rayOrigin, rayRadius, rayDir, out hit, groundedRayDst, walkableMask, QueryTriggerInteraction.Ignore);
+				Vector3 castNormal = cast ? FaceNormal(hit) : Vector3.zero;
+				if (cast && Vector3.Dot(castNormal, transform.up) >= minUp)
 				{
 					grounded = true;
-					_groundNormal = hit.normal;
+					_groundNormal = castNormal;
 				}
 				// Also standing if touching a flat enough surface underneath: perched on an edge (the ship's console), the
 				// probe under the centre misses while the edge holds the side of the capsule up
@@ -935,7 +959,10 @@ public class PlayerController : GravityObject
 			{
 				normal = -normal;
 			}
-			debugContacts += $"{collision.collider.name} {Vector3.Dot(normal, up):F2} {contact.separation:F3}; ";
+			if (TraceContacts)
+			{
+				debugContacts += $"{collision.collider.name} {Vector3.Dot(normal, up):F2} {contact.separation:F3}; ";
+			}
 
 			bool vehicle = collision.rigidbody && (collision.rigidbody.GetComponent<Ship>() || collision.rigidbody.GetComponent<FairWeather.MonorailCar>() ||
 			                                       collision.rigidbody.GetComponent<ElevatorCar>());

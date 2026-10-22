@@ -123,7 +123,7 @@ public class PlayerSounds : MonoBehaviour
 			Random.Range(0.9f, 1.1f));
 	}
 
-	/// Whether what's under the boots is natural ground: a planet's terrain ("Terrain Mesh", CelestialBodyGenerator) or
+	/// Whether what's under the boots is natural ground: a planet's terrain (its collider or tiles, CelestialBodyGenerator) or
 	/// Fair Weather's land (FairWeatherTerrain's chunks). Anything else underfoot is built
 	private bool NaturalGround(Transform feet)
 	{
@@ -146,6 +146,6 @@ public class PlayerSounds : MonoBehaviour
 		{
 			return false;
 		}
-		return nearest.name == "Terrain Mesh" || nearest.GetComponentInParent<FairWeather.FairWeatherTerrain>() != null;
+		return CelestialBodyGenerator.IsTerrain(nearest) || nearest.GetComponentInParent<FairWeather.FairWeatherTerrain>() != null;
 	}
 }

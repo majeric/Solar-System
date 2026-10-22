@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading.Tasks;
+using Unity.Collections;
 using Unity.Jobs;
 using UnityEngine;
 using Debug = UnityEngine.Debug;
@@ -69,9 +70,9 @@ public class CelestialBodyGenerator : MonoBehaviour
 			FinishCut();
 		}
 
-		if (bakingCollider && colliderBake.IsCompleted)
+		if (bakingTiles.Count > 0 && TileBakesDone())
 		{
-			FinishColliderBake(true);
+			FinishTileBakes();
 		}
 
 		if (Input.GetKeyDown(KeyCode.O))
@@ -120,16 +121,9 @@ public class CelestialBodyGenerator : MonoBehaviour
 			GameObject terrainHolder = GetOrCreateMeshObject("Terrain Mesh", null, terrainMatInstance);
 			terrainMeshFilter = terrainHolder.GetComponent<MeshFilter>();
 
-			// Add collider
-			MeshCollider collider;
-			if (!terrainHolder.TryGetComponent(out collider))
-			{
-				collider = terrainHolder.AddComponent<MeshCollider>();
-			}
-
+			// Add the collider (in tiles on a big planet)
 			Stopwatch collisionBakeTimer = Stopwatch.StartNew();
-			MeshBaker.BakeMeshImmediate(collisionMesh);
-			collider.sharedMesh = collisionMesh;
+			BuildColliders(terrainHolder);
 			LogTimer(collisionBakeTimer, "Mesh collider");
 
 			// Opt-in holes where finer ground takes over (none on most planets, which are then left as they are)
@@ -323,7 +317,7 @@ public class CelestialBodyGenerator : MonoBehaviour
 		// This is needed (even though normal mapping is being done with triplanar)
 		// because surfaceshader wants normals in tangent space
 		Vector3[] normals = mesh.normals;
-		Vector4[] crudeTangents = new Vector4[mesh.vertices.Length];
+		Vector4[] crudeTangents = new Vector4[vertices.Length];
 		for (int i = 0; i < vertices.Length; i++)
 		{
 			Vector3 normal = normals[i];
@@ -342,10 +336,13 @@ public class CelestialBodyGenerator : MonoBehaviour
 		// drawn, and crewmates, trees and players' feet sank into it or floated over it
 		if (resolution == resolutionSettings.lod0 && lodMeshes != null && lodMeshes[0])
 		{
+			// Its arrays are the near mesh's too, read once and shared by everything that reads either (never written)
 			Mesh near = lodMeshes[0];
+			nearVertices = colliderVertices = near.vertices;
+			uncutNear = colliderTriangles = near.triangles;
 			CreateMesh(ref collisionMesh, near.vertexCount);
-			collisionMesh.vertices = near.vertices;
-			collisionMesh.triangles = near.triangles;
+			collisionMesh.vertices = colliderVertices;
+			collisionMesh.triangles = colliderTriangles;
 			return;
 		}
 
@@ -506,20 +503,401 @@ public class CelestialBodyGenerator : MonoBehaviour
 	/// The terrain's material instance (for ground that must shade exactly like the planet's)
 	public Material TerrainMaterial => terrainMatInstance;
 
-	/// The near mesh's triangles before any hole was cut, kept once the first hole is cut
+	/// The near mesh's triangles before any hole was cut (read once; where the collider is the near mesh, its array)
 	private int[] uncutNear;
 
-	/// The near mesh's and the collider's whole triangle lists, holes or not (the generated collider mesh is never cut:
-	/// the collider takes a cut copy of it)
-	public int[] UncutNearTriangles => uncutNear ?? NearMesh?.triangles;
+	/// The near mesh's and the collider's vertices and whole triangle lists, holes or not, read once and shared: each is
+	/// a copy of millions of numbers, and reading them again for every reader filled the managed heap, which never
+	/// gives memory back. Read only: nothing may write into them
+	public int[] UncutNearTriangles => uncutNear ??= NearMesh?.triangles;
 
-	public int[] UncutColliderTriangles => collisionMesh?.triangles;
+	public int[] UncutColliderTriangles => colliderTriangles ??= collisionMesh?.triangles;
 
-	/// The collider's cut copy while it bakes on a job, and the one in use once it's done. Baking the whole planet's
-	/// collider on the main thread held the game up for a quarter of a second
-	private Mesh bakingCollider, cutCollider;
+	public Vector3[] NearVertices => nearVertices ??= NearMesh?.vertices;
 
-	private JobHandle colliderBake;
+	public Vector3[] ColliderVertices => colliderVertices ??= collisionMesh?.vertices;
+
+	private Vector3[] nearVertices, colliderVertices;
+	private int[] colliderTriangles;
+
+	/// The group of a big planet's collider tiles, and its tiles' names ("Terrain Collider 1".."Terrain Collider 24")
+	public const string CollidersName = "Terrain Colliders";
+
+	/// A collider with more triangles than this is split into tiles: one MeshCollider of Humble Abode's whole near
+	/// mesh (2.9 million triangles) needed about 277 MB for its tree, and cutting a hole meant baking a second one
+	/// beside it; the editor ran out of memory doing that at a village
+	private const int TiledAbove = 300000;
+
+	/// Tiles across each face of the cube the sphere is made from: 2 gives 24 tiles of about 120,000 triangles. Few
+	/// and big, so a body seldom crosses a seam
+	private const int TileGrid = 2;
+
+	/// One piece of the planet's collider: its own mesh (the uncut one, and a cut copy while a hole touches it), its
+	/// vertices and triangles as cut from the whole (in the generator's unit space), and the cone of directions it
+	/// covers, so a hole far from it is never looked at
+	private class ColliderTile
+	{
+		public MeshCollider collider;
+		public Mesh uncut, cut, baking;
+		public Vector3[] vertices;
+		public int[] triangles, cutBuffer;
+		/// Which of its vertices it shares with another tile
+		public bool[] seam;
+		/// Two buffers for cuts, taken in turn: the contacts' fix (ModifyTerrainContacts) reads the triangles of the mesh
+		/// in use while the next cut is written into the other
+		public readonly int[][] cutBuffers = new int[2][];
+		public int nextBuffer;
+		public int cutCount;
+		public Vector3 centre;
+		public float reach;
+		public JobHandle bake;
+		public readonly List<TerrainHoles.Hole> applied = new(), pending = new();
+		public TerrainHoles.Hole[] cuts;
+
+		/// Whether a hole could hold any of the tile's triangles: the hole's cone of directions (its rectangle's
+		/// furthest corner from its centre) meets the tile's
+		public bool Touches(TerrainHoles.Hole hole)
+		{
+			float x = Mathf.Max(Mathf.Abs(hole.x.x), Mathf.Abs(hole.x.y));
+			float y = Mathf.Max(Mathf.Abs(hole.y.x), Mathf.Abs(hole.y.y));
+			float holeReach = Mathf.Atan(Mathf.Sqrt(x * x + y * y));
+			float apart = Mathf.Acos(Mathf.Clamp(Vector3.Dot(centre, hole.centre.normalized), -1, 1));
+			return apart <= reach + holeReach + 0.01f;
+		}
+	}
+
+	private ColliderTile[] tiles;
+	private readonly List<ColliderTile> bakingTiles = new();
+	private readonly List<ColliderTile> recut = new();
+
+	/// Whether the planet's collider is in place (made in its first frames in play)
+	public bool TerrainReady => tiles != null;
+
+	/// Whether a collider is a planet's own ground: its whole collider ("Terrain Mesh") or one of its tiles
+	public static bool IsTerrain(Collider collider)
+	{
+		return collider && (IsTerrainTile(collider) || collider.name == "Terrain Mesh");
+	}
+
+	/// Whether a collider is one of a big planet's collider tiles (cheap: no name read, for every physics step)
+	public static bool IsTerrainTile(Collider collider)
+	{
+		return collider && Shapes.ContainsKey(collider.GetInstanceID());
+	}
+
+	/// Which tile a direction (in the generator's unit space) falls in: the cube face its largest axis points to,
+	/// then the cell of a TileGrid by TileGrid grid on that face. A triangle belongs to the tile of its centre
+	public static int TileOf(Vector3 direction)
+	{
+		float ax = Mathf.Abs(direction.x), ay = Mathf.Abs(direction.y), az = Mathf.Abs(direction.z);
+		int face;
+		float u, v;
+		if (ax >= ay && ax >= az)
+		{
+			face = direction.x > 0 ? 0 : 1;
+			u = direction.y / ax;
+			v = direction.z / ax;
+		}
+		else if (ay >= az)
+		{
+			face = direction.y > 0 ? 2 : 3;
+			u = direction.x / ay;
+			v = direction.z / ay;
+		}
+		else
+		{
+			face = direction.z > 0 ? 4 : 5;
+			u = direction.x / az;
+			v = direction.y / az;
+		}
+
+		int i = Mathf.Clamp((int)((u + 1) * 0.5f * TileGrid), 0, TileGrid - 1);
+		int j = Mathf.Clamp((int)((v + 1) * 0.5f * TileGrid), 0, TileGrid - 1);
+		return (face * TileGrid + j) * TileGrid + i;
+	}
+
+	/// The tile collider a direction (in the generator's unit space) falls in, or the whole collider
+	public MeshCollider TerrainColliderAt(Vector3 direction)
+	{
+		if (tiles == null)
+		{
+			return null;
+		}
+		return tiles.Length == 1 ? tiles[0].collider : tiles[TileOf(direction)].collider;
+	}
+
+	/// A ray against the planet's own collider only (all its tiles), never anything standing on it: the nearest hit.
+	/// The tile under the ray's start is tried first (most rays come down from above), then only tiles whose boxes
+	/// the ray enters before that hit
+	public bool RaycastTerrain(Ray ray, out RaycastHit hit, float maxDistance)
+	{
+		hit = default;
+		if (tiles == null)
+		{
+			return false;
+		}
+		MeshCollider first = tiles.Length == 1 ? tiles[0].collider : tiles[TileOf(transform.InverseTransformPoint(ray.origin))].collider;
+		bool found = first.Raycast(ray, out hit, maxDistance);
+		foreach (ColliderTile tile in tiles)
+		{
+			float reach = found ? hit.distance : maxDistance;
+			if (tile.collider == first || !tile.collider.bounds.IntersectRay(ray, out float entry) || entry > reach)
+			{
+				continue;
+			}
+			if (tile.collider.Raycast(ray, out RaycastHit tileHit, reach))
+			{
+				hit = tileHit;
+				found = true;
+			}
+		}
+
+		return found;
+	}
+
+	/// The collider: one MeshCollider on "Terrain Mesh" for a small body, or for a big one tiles under "Terrain
+	/// Colliders", each its own mesh of the triangles whose centres fall in it (their vertices copied, so the seams
+	/// are exactly the same points on both sides), baked together on jobs
+	private void BuildColliders(GameObject terrainHolder)
+	{
+		Stopwatch timer = Stopwatch.StartNew();
+		int[] triangles = UncutColliderTriangles;
+		if (triangles.Length / 3 <= TiledAbove)
+		{
+			MeshCollider single = terrainHolder.TryGetComponent(out MeshCollider existing) ? existing : terrainHolder.AddComponent<MeshCollider>();
+			MeshBaker.BakeMeshImmediate(collisionMesh);
+			single.sharedMesh = collisionMesh;
+			tiles = new[] { new ColliderTile { collider = single, uncut = collisionMesh, centre = Vector3.up, reach = Mathf.PI } };
+			return;
+		}
+
+		if (terrainHolder.TryGetComponent(out MeshCollider whole))
+		{
+			Destroy(whole);
+		}
+
+		Vector3[] vertices = ColliderVertices;
+		int count = 6 * TileGrid * TileGrid;
+		int[] sizes = new int[count];
+		for (int t = 0; t < triangles.Length; t += 3)
+		{
+			sizes[TileOf(vertices[triangles[t]] + vertices[triangles[t + 1]] + vertices[triangles[t + 2]])] += 3;
+		}
+
+		int[][] tileTriangles = new int[count][];
+		for (int k = 0; k < count; k++)
+		{
+			tileTriangles[k] = new int[sizes[k]];
+			sizes[k] = 0;
+		}
+		for (int t = 0; t < triangles.Length; t += 3)
+		{
+			int k = TileOf(vertices[triangles[t]] + vertices[triangles[t + 1]] + vertices[triangles[t + 2]]);
+			int[] into = tileTriangles[k];
+			into[sizes[k]++] = triangles[t];
+			into[sizes[k]++] = triangles[t + 1];
+			into[sizes[k]++] = triangles[t + 2];
+		}
+
+		// The vertices on the seams, used by more than one tile: only contacts on faces touching them can meet another
+		// tile's edge (ModifyTerrainContacts)
+		int[] firstTile = new int[vertices.Length];
+		System.Array.Fill(firstTile, -1);
+		bool[] onSeam = new bool[vertices.Length];
+		for (int k = 0; k < count; k++)
+		{
+			foreach (int global in tileTriangles[k])
+			{
+				if (firstTile[global] < 0)
+				{
+					firstTile[global] = k;
+				}
+				else if (firstTile[global] != k)
+				{
+					onSeam[global] = true;
+				}
+			}
+		}
+
+		// Each tile's vertices, renumbered: local[] maps the whole mesh's index to the tile's, put back to -1 after
+		int[] local = new int[vertices.Length];
+		System.Array.Fill(local, -1);
+		List<int> used = new List<int>();
+		Transform group = new GameObject(CollidersName).transform;
+		group.SetParent(transform, false);
+		group.gameObject.layer = terrainHolder.layer;
+		group.gameObject.tag = terrainHolder.tag;
+		tiles = new ColliderTile[count];
+		for (int k = 0; k < count; k++)
+		{
+			int[] tileTris = tileTriangles[k];
+			used.Clear();
+			for (int i = 0; i < tileTris.Length; i++)
+			{
+				int global = tileTris[i];
+				if (local[global] < 0)
+				{
+					local[global] = used.Count;
+					used.Add(global);
+				}
+				tileTris[i] = local[global];
+			}
+
+			Vector3[] tileVertices = new Vector3[used.Count];
+			bool[] tileSeam = new bool[used.Count];
+			Vector3 sum = Vector3.zero;
+			for (int i = 0; i < used.Count; i++)
+			{
+				tileVertices[i] = vertices[used[i]];
+				tileSeam[i] = onSeam[used[i]];
+				sum += tileVertices[i].normalized;
+				local[used[i]] = -1;
+			}
+			Vector3 centre = sum.normalized;
+			float nearest = 1;
+			foreach (Vector3 vertex in tileVertices)
+			{
+				nearest = Mathf.Min(nearest, Vector3.Dot(vertex.normalized, centre));
+			}
+
+			string tileName = "Terrain Collider " + (k + 1);
+			Mesh mesh = TileMesh(tileName, tileVertices, tileTris, tileTris.Length);
+			GameObject tileObject = new GameObject(tileName) { layer = terrainHolder.layer, tag = terrainHolder.tag };
+			tileObject.transform.SetParent(group, false);
+			tiles[k] = new ColliderTile
+			{
+				collider = tileObject.AddComponent<MeshCollider>(),
+				uncut = mesh,
+				vertices = tileVertices,
+				triangles = tileTris,
+				seam = tileSeam,
+				centre = centre,
+				reach = Mathf.Acos(Mathf.Clamp(nearest, -1, 1)),
+			};
+		}
+
+		// One after another: baked all at once on jobs, the physics engine's working memory for 24 trees at a time stayed
+		// reserved after (about 300 MB more at the start of play)
+		foreach (ColliderTile tile in tiles)
+		{
+			MeshBaker.BakeMeshImmediate(tile.uncut);
+			tile.collider.sharedMesh = tile.uncut;
+			tile.collider.hasModifiableContacts = true;
+			Shapes[tile.collider.GetInstanceID()] = new TileShape(tile.vertices, tile.triangles, tile.triangles.Length, tile.seam);
+		}
+		Physics.ContactModifyEvent -= ModifyTerrainContacts;
+		Physics.ContactModifyEvent += ModifyTerrainContacts;
+		LastCut = $"collider made in {count} tiles in {timer.ElapsedMilliseconds} ms";
+	}
+
+	/// A tile's triangles as its collider has them now (the face indices of its contacts count into these), and which
+	/// of its vertices it shares with another tile
+	private sealed class TileShape
+	{
+		public readonly Vector3[] vertices;
+		public readonly int[] triangles;
+		public readonly int count;
+		public readonly bool[] seam;
+
+		public TileShape(Vector3[] vertices, int[] triangles, int count, bool[] seam)
+		{
+			this.vertices = vertices;
+			this.triangles = triangles;
+			this.count = count;
+			this.seam = seam;
+		}
+	}
+
+	/// The tiles' shapes by their colliders' instance IDs, and the walkers' colliders whose contacts with them are put
+	/// right. Read on the physics engine's threads during a step and only changed between steps, so plain collections
+	/// are safe
+	private static readonly Dictionary<int, TileShape> Shapes = new();
+	private static readonly HashSet<int> Walkers = new();
+
+	/// A contact this far (cosine) from the face it's on is on an edge or corner, not the face (a face's own contacts
+	/// have its normal to within rounding)
+	private static readonly float EdgeContactCos = Mathf.Cos(2 * Mathf.Deg2Rad);
+
+	/// Puts right a walker's contacts with the planets' collider tiles where they meet (ModifyTerrainContacts): the
+	/// astronaut's capsule
+	public static void SmoothSeamsFor(Collider walker)
+	{
+		if (walker)
+		{
+			Walkers.Add(walker.GetInstanceID());
+		}
+	}
+
+	/// Separate colliders share no edges, so where a walker crossing a seam touches the next tile's boundary edge, the
+	/// physics engine gives the contact the edge's normal, tilted up to tens of degrees off the ground (inside one mesh
+	/// it knows the faces either side and drops such contacts). Walking past a corner of the next tile, the astronaut
+	/// met its edge at 34 degrees off the ground and was stopped 1 m/s in a step and thrown 3.5 m/s up. Each of a
+	/// walker's contacts on a face at a seam is given that face's normal instead. Only walkers': the ships park across
+	/// seams without it, and their skids' contacts are left as the engine makes them
+	private static void ModifyTerrainContacts(PhysicsScene scene, NativeArray<ModifiableContactPair> pairs)
+	{
+		for (int p = 0; p < pairs.Length; p++)
+		{
+			ModifiableContactPair pair = pairs[p];
+			Quaternion rotation;
+			if (Walkers.Contains(pair.otherColliderInstanceID) && Shapes.TryGetValue(pair.colliderInstanceID, out TileShape shape))
+			{
+				rotation = pair.rotation;
+			}
+			else if (Walkers.Contains(pair.colliderInstanceID) && Shapes.TryGetValue(pair.otherColliderInstanceID, out shape))
+			{
+				rotation = pair.otherRotation;
+			}
+			else
+			{
+				continue;
+			}
+
+			for (int i = 0; i < pair.contactCount; i++)
+			{
+				int face = (int)pair.GetFaceIndex(i);
+				if (face < 0 || face * 3 + 2 >= shape.count)
+				{
+					continue;
+				}
+				int ia = shape.triangles[face * 3], ib = shape.triangles[face * 3 + 1], ic = shape.triangles[face * 3 + 2];
+				// Away from the seams the engine knows the faces either side: left alone
+				if (!shape.seam[ia] && !shape.seam[ib] && !shape.seam[ic])
+				{
+					continue;
+				}
+				// (normalised by hand: the generator's space is the unit sphere, where a triangle's cross product is about
+				// 1e-5 long, and Vector3.normalized turns anything that short into zero)
+				Vector3 a = shape.vertices[ia], b = shape.vertices[ib], c = shape.vertices[ic];
+				Vector3 cross = Vector3.Cross(b - a, c - a);
+				float length = cross.magnitude;
+				if (length <= 0)
+				{
+					continue;
+				}
+				Vector3 faceNormal = rotation * (cross / length);
+				Vector3 normal = pair.GetNormal(i);
+				float along = Vector3.Dot(normal, faceNormal);
+				if (Mathf.Abs(along) < EdgeContactCos)
+				{
+					pair.SetNormal(i, along >= 0 ? faceNormal : -faceNormal);
+				}
+			}
+		}
+	}
+
+	private static Mesh TileMesh(string meshName, Vector3[] vertices, int[] triangles, int triangleCount)
+	{
+		Mesh mesh = new Mesh
+		{
+			name = meshName,
+			hideFlags = HideFlags.DontSave,
+			indexFormat = vertices.Length < 65535 ? UnityEngine.Rendering.IndexFormat.UInt16 : UnityEngine.Rendering.IndexFormat.UInt32,
+		};
+		mesh.SetVertices(vertices);
+		mesh.SetTriangles(triangles, 0, triangleCount, 0, true);
+		return mesh;
+	}
 
 	private void OnHolesChanged(CelestialBody changed)
 	{
@@ -529,39 +907,43 @@ public class CelestialBodyGenerator : MonoBehaviour
 		}
 	}
 
-	/// The near mesh's and the collider's vertices and the collider's triangles as generated, read once when the first
-	/// hole is cut: the cut runs on a worker thread from these. Reading them from the meshes each time cost more than
-	/// the cut itself
-	private Vector3[] nearVertices, colliderVertices;
-	private int[] colliderTriangles;
-
-	/// The cut running on a worker thread (the near mesh's triangles, the collider's), and whether the holes changed
-	/// again while it ran
-	private Task<(int[] near, int[] collider)> cutting;
-	private bool cutAgain;
+	/// The cut running on a worker thread (the near mesh's triangles kept, into nearCut; and the tiles' in recut), and
+	/// whether the holes changed again while it ran or the tiles baked. One cut at a time, so the buffers are reused:
+	/// a fresh 35 MB array for every cut piled up in the managed heap
+	private Task<int> cutting;
+	private int[] nearCut;
+	private bool cutAgain, everCut;
 	private Stopwatch cutTimer;
+	private double cutMainMs;
+
+	/// The last cut's timings (ms): the main thread's share and the whole cut, start to the colliders swapped in, and
+	/// how many collider tiles it re-baked (before any cut, how long the tiles took to make)
+	public string LastCut { get; private set; } = "";
 
 	/// Leave out the triangles of the near mesh and the collider whose centres fall inside a registered hole
 	/// (TerrainHoles). The far meshes (LOD1, LOD2) keep theirs: from that far the finer ground is under a pixel.
-	/// Does nothing on a body that has never had a hole. The cut runs on a worker thread (it took over 100 ms on the
-	/// main thread, a hitch each time a settlement came into reach) and is put in by FinishCut, from Update.
+	/// Does nothing on a body that has never had a hole. Only the collider tiles a hole can reach are cut and baked
+	/// again; the rest keep their meshes. The cut runs on a worker thread (it took over 100 ms on the main thread, a
+	/// hitch each time a settlement came into reach), is put in by FinishCut, and the tiles' bakes by FinishTileBakes,
+	/// both from Update.
 	private void ApplyHoles()
 	{
 		IReadOnlyList<TerrainHoles.Hole> holes = TerrainHoles.For(GetComponentInParent<CelestialBody>());
-		if (holes.Count == 0 && uncutNear == null)
+		if (holes.Count == 0 && !everCut)
 		{
 			return;
 		}
-		if (NearMesh == null || collisionMesh == null)
+		if (NearMesh == null || tiles == null)
 		{
 			return;
 		}
-		if (cutting != null)
+		if (cutting != null || bakingTiles.Count > 0)
 		{
 			cutAgain = true;
 			return;
 		}
 
+		everCut = true;
 		cutTimer = Stopwatch.StartNew();
 		TerrainHoles.Hole[] cuts = new TerrainHoles.Hole[holes.Count];
 		for (int i = 0; i < cuts.Length; i++)
@@ -569,46 +951,150 @@ public class CelestialBodyGenerator : MonoBehaviour
 			cuts[i] = holes[i];
 		}
 
-		uncutNear ??= NearMesh.triangles;
-		nearVertices ??= NearMesh.vertices;
-		colliderVertices ??= collisionMesh.vertices;
-		colliderTriangles ??= collisionMesh.triangles;
-		Vector3[] near = nearVertices;
-		int[] nearTriangles = uncutNear;
-		Vector3[] collider = colliderVertices;
-		int[] triangles = colliderTriangles;
-		cutting = Task.Run(() => (CutHoles(near, nearTriangles, cuts), CutHoles(collider, triangles, cuts)));
+		recut.Clear();
+		foreach (ColliderTile tile in tiles)
+		{
+			tile.pending.Clear();
+			foreach (TerrainHoles.Hole hole in cuts)
+			{
+				if (tile.Touches(hole))
+				{
+					tile.pending.Add(hole);
+				}
+			}
+			if (SameHoles(tile.pending, tile.applied))
+			{
+				continue;
+			}
+
+			// (only the single collider of a small body has no arrays of its own: they are the whole collider's)
+			tile.vertices ??= ColliderVertices;
+			tile.triangles ??= UncutColliderTriangles;
+			if (tile.pending.Count > 0)
+			{
+				tile.cutBuffer = tile.cutBuffers[tile.nextBuffer] ??= new int[tile.triangles.Length];
+				tile.nextBuffer ^= 1;
+			}
+			tile.cuts = tile.pending.ToArray();
+			recut.Add(tile);
+		}
+
+		Vector3[] near = NearVertices;
+		int[] nearTriangles = UncutNearTriangles;
+		nearCut ??= new int[nearTriangles.Length];
+		int[] into = nearCut;
+		ColliderTile[] work = recut.ToArray();
+		cutting = Task.Run(() =>
+		{
+			foreach (ColliderTile tile in work)
+			{
+				if (tile.cuts.Length > 0)
+				{
+					tile.cutCount = CutHoles(tile.vertices, tile.triangles, tile.cuts, tile.cutBuffer);
+				}
+			}
+			return CutHoles(near, nearTriangles, cuts, into);
+		});
 	}
 
-	/// Put a finished cut in: the near mesh's triangles now, the collider's cut copy once it has baked on a job
-	/// (FinishColliderBake). Then cut again if the holes changed meanwhile
-	private void FinishCut()
+	private static bool SameHoles(List<TerrainHoles.Hole> a, List<TerrainHoles.Hole> b)
 	{
-		Task<(int[] near, int[] collider)> task = cutting;
-		cutting = null;
-		if (task.IsFaulted)
+		if (a.Count != b.Count)
 		{
-			Debug.LogException(task.Exception);
+			return false;
 		}
-		else if (NearMesh != null && collisionMesh != null)
+		foreach (TerrainHoles.Hole hole in a)
 		{
-			(int[] near, int[] collider) = task.Result;
-			Stopwatch timer = Stopwatch.StartNew();
-			NearMesh.SetTriangles(near, 0, true);
-
-			// The collider keeps its old mesh until the cut copy has baked (FinishColliderBake, from Update)
-			FinishColliderBake(false);
-			bakingCollider = new Mesh { name = collisionMesh.name + " (holes)", hideFlags = collisionMesh.hideFlags, indexFormat = collisionMesh.indexFormat };
-			bakingCollider.vertices = colliderVertices;
-			bakingCollider.triangles = collider;
-			colliderBake = new BakeJob(bakingCollider.GetInstanceID()).Schedule();
-			LogTimer(timer, "Terrain holes (main thread)");
-			if (cutTimer != null)
+			if (!b.Contains(hole))
 			{
-				LogTimer(cutTimer, "Terrain holes (in all)");
+				return false;
 			}
 		}
 
+		return true;
+	}
+
+	/// Put a finished cut in: the near mesh's triangles now, each re-cut tile's mesh once it has baked on a job
+	/// (FinishTileBakes); a tile no hole touches any more goes back to its uncut mesh
+	private void FinishCut()
+	{
+		Task<int> task = cutting;
+		cutting = null;
+		Stopwatch timer = Stopwatch.StartNew();
+		if (task.IsFaulted)
+		{
+			Debug.LogException(task.Exception);
+			recut.Clear();
+		}
+		else if (NearMesh != null)
+		{
+			NearMesh.SetTriangles(nearCut, 0, task.Result, 0, true);
+			foreach (ColliderTile tile in recut)
+			{
+				tile.baking = tile.cuts.Length == 0 ? tile.uncut : TileMesh(tile.uncut.name + " (holes)", tile.vertices, tile.cutBuffer, tile.cutCount);
+				tile.bake = new BakeJob(tile.baking.GetInstanceID()).Schedule();
+				bakingTiles.Add(tile);
+			}
+			recut.Clear();
+		}
+
+		cutMainMs = timer.Elapsed.TotalMilliseconds;
+		LogTimer(timer, "Terrain holes (main thread)");
+		if (bakingTiles.Count == 0)
+		{
+			FinishedCutting(0);
+		}
+	}
+
+	private bool TileBakesDone()
+	{
+		foreach (ColliderTile tile in bakingTiles)
+		{
+			if (!tile.bake.IsCompleted)
+			{
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/// Swap the baked tiles in, and drop the cut copies they replace
+	private void FinishTileBakes()
+	{
+		Stopwatch timer = Stopwatch.StartNew();
+		int count = bakingTiles.Count;
+		foreach (ColliderTile tile in bakingTiles)
+		{
+			tile.bake.Complete();
+			tile.collider.sharedMesh = tile.baking;
+			if (tile.collider.hasModifiableContacts)
+			{
+				bool whole = tile.baking == tile.uncut;
+				Shapes[tile.collider.GetInstanceID()] = new TileShape(tile.vertices, whole ? tile.triangles : tile.cutBuffer, whole ? tile.triangles.Length : tile.cutCount, tile.seam);
+			}
+			if (tile.cut && tile.cut != tile.baking)
+			{
+				DestroyGenerated(tile.cut);
+			}
+			tile.cut = tile.baking == tile.uncut ? null : tile.baking;
+			tile.baking = null;
+			tile.applied.Clear();
+			tile.applied.AddRange(tile.pending);
+		}
+		bakingTiles.Clear();
+		cutMainMs += timer.Elapsed.TotalMilliseconds;
+		FinishedCutting(count);
+	}
+
+	private void FinishedCutting(int tilesBaked)
+	{
+		double total = cutTimer != null ? cutTimer.Elapsed.TotalMilliseconds : 0;
+		LastCut = $"main thread {cutMainMs:F1} ms, in all {total:F0} ms, {tilesBaked} of {tiles.Length} collider tiles baked";
+		if (logTimers)
+		{
+			Debug.Log("Terrain holes: " + LastCut);
+		}
 		if (cutAgain)
 		{
 			cutAgain = false;
@@ -616,39 +1102,12 @@ public class CelestialBodyGenerator : MonoBehaviour
 		}
 	}
 
-	/// Puts the collider's cut copy in once its bake is done, or (use false) throws away one still baking
-	private void FinishColliderBake(bool use)
-	{
-		if (!bakingCollider)
-		{
-			return;
-		}
-
-		colliderBake.Complete();
-		if (!use)
-		{
-			DestroyGenerated(bakingCollider);
-			bakingCollider = null;
-			return;
-		}
-
-		Transform terrain = transform.Find("Terrain Mesh");
-		if (terrain && terrain.TryGetComponent(out MeshCollider meshCollider))
-		{
-			meshCollider.sharedMesh = bakingCollider;
-		}
-
-		DestroyGenerated(cutCollider);
-		cutCollider = bakingCollider;
-		bakingCollider = null;
-	}
-
 	/// The same test as TerrainHoles.Hole.Contains, written out in floats: it runs for every one of the near mesh's
 	/// three million triangles, where the vector maths took half a second. The triangle's centre needs no normalising,
-	/// as the test is the same for any length of the direction
-	private static int[] CutHoles(Vector3[] vertices, int[] triangles, TerrainHoles.Hole[] holes)
+	/// as the test is the same for any length of the direction. The triangles kept go into kept (as long as
+	/// triangles); returns how many indices it holds
+	private static int CutHoles(Vector3[] vertices, int[] triangles, TerrainHoles.Hole[] holes, int[] kept)
 	{
-		int[] kept = new int[triangles.Length];
 		int count = 0;
 		for (int t = 0; t < triangles.Length; t += 3)
 		{
@@ -678,16 +1137,38 @@ public class CelestialBodyGenerator : MonoBehaviour
 			kept[count++] = c;
 		}
 
-		System.Array.Resize(ref kept, count);
-		return kept;
+		return count;
 	}
 
 	private void OnDestroy()
 	{
 		TerrainHoles.Changed -= OnHolesChanged;
 		cutting = null;
-		FinishColliderBake(false);
-		DestroyGenerated(cutCollider);
+		foreach (ColliderTile tile in bakingTiles)
+		{
+			tile.bake.Complete();
+			if (tile.baking != tile.uncut)
+			{
+				DestroyGenerated(tile.baking);
+			}
+		}
+		bakingTiles.Clear();
+		if (tiles != null)
+		{
+			foreach (ColliderTile tile in tiles)
+			{
+				if (tile.collider)
+				{
+					Shapes.Remove(tile.collider.GetInstanceID());
+				}
+				DestroyGenerated(tile.cut);
+				if (tile.uncut != collisionMesh)
+				{
+					DestroyGenerated(tile.uncut);
+				}
+			}
+			tiles = null;
+		}
 		ReleaseAllBuffers();
 
 		// Generated meshes and materials are marked DontSave, which also means Unity never frees them by itself: without
