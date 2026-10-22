@@ -14,6 +14,9 @@ namespace FairWeather.Generation
 	/// pads. Pure function of the land use and the settings.
 	public class TerrainShape
 	{
+		/// The chart the shape is measured in, from the run's context
+		private readonly GroundSpace Space;
+
 		private readonly LandUse _land;
 		private readonly CellLookup _cells;
 		private readonly GenerationSettings.TerrainSettings _settings;
@@ -26,8 +29,9 @@ namespace FairWeather.Generation
 
 		public TerrainShape(GenContext context, LandUse land)
 		{
+			Space = context.Space;
 			_land = land;
-			_cells = new CellLookup(land);
+			_cells = new CellLookup(Space, land);
 			_settings = context.Settings.terrain;
 			_roll = new float[Enum.GetValues(typeof(LandUse.Use)).Length];
 			for (int u = 0; u < _roll.Length; u++)
@@ -39,7 +43,7 @@ namespace FairWeather.Generation
 			for (int i = 0; i < _settings.hillCount; i++)
 			{
 				int side = rng.Next(2) == 0 ? 1 : -1;
-				_hills.Add(((float)rng.NextDouble() * RingSpace.Circumference, side * Lerp(rng, 70, 205),
+				_hills.Add(((float)rng.NextDouble() * Space.Length, side * Lerp(rng, 70, 205),
 					Lerp(rng, _settings.hillRadius.x, _settings.hillRadius.y), Lerp(rng, _settings.hillHeight.x, _settings.hillHeight.y)));
 			}
 
@@ -54,7 +58,7 @@ namespace FairWeather.Generation
 				{
 					float offset = along * peak.radius * peak.stretch * Lerp(prng, 0.45f, 0.7f);
 					float inward = Lerp(prng, 0, 0.2f) * peak.radius;
-					_summits.Add((RingSpace.Wrap(peak.s + offset), peak.a - side * inward, peak.radius * Lerp(prng, 0.55f, 0.75f),
+					_summits.Add((Space.Wrap(peak.s + offset), peak.a - side * inward, peak.radius * Lerp(prng, 0.55f, 0.75f),
 						peak.height * Lerp(prng, 0.45f, 0.7f), peak.stretch * 0.8f));
 				}
 			}
@@ -70,7 +74,7 @@ namespace FairWeather.Generation
 				}
 				float angle = (float)lrng.NextDouble() * Mathf.PI * 2;
 				float r = lake.radius * Lerp(lrng, 0.1f, 0.35f);
-				_islands.Add((RingSpace.Wrap(lake.s + Mathf.Cos(angle) * r * lake.stretch), lake.a + Mathf.Sin(angle) * r, lake.radius * Lerp(lrng, 0.16f, 0.26f)));
+				_islands.Add((Space.Wrap(lake.s + Mathf.Cos(angle) * r * lake.stretch), lake.a + Mathf.Sin(angle) * r, lake.radius * Lerp(lrng, 0.16f, 0.26f)));
 			}
 		}
 
@@ -109,12 +113,12 @@ namespace FairWeather.Generation
 			float abs = Mathf.Abs(a);
 
 			// The canal and its paths are the fixed frame
-			if (abs < RingSpace.CanalHalfWidth)
+			if (abs < Space.CanalHalfWidth)
 			{
-				return -Mathf.Lerp(_settings.quayDrop, _settings.canalDepth, Smooth(RingSpace.CanalHalfWidth, 10, abs));
+				return -Mathf.Lerp(_settings.quayDrop, _settings.canalDepth, Smooth(Space.CanalHalfWidth, 10, abs));
 			}
 
-			if (abs <= RingSpace.PathOuter)
+			if (abs <= Space.PathOuter)
 			{
 				return 0;
 			}
@@ -123,7 +127,7 @@ namespace FairWeather.Generation
 			float hills = 0;
 			foreach ((float hs, float ha, float radius, float height) in _hills)
 			{
-				float ds = RingSpace.Delta(s, hs);
+				float ds = Space.Delta(s, hs);
 				if (Mathf.Abs(ds) > radius * 3)
 				{
 					continue;
@@ -137,7 +141,7 @@ namespace FairWeather.Generation
 			// Foothills: a broad low skirt round each massif, so it rises out of the land rather than sitting on it
 			foreach (LandUse.Place peak in _land.peaks)
 			{
-				float ds = RingSpace.Delta(s, peak.s);
+				float ds = Space.Delta(s, peak.s);
 				float reach = peak.radius * peak.stretch * 2.2f;
 				if (Mathf.Abs(ds) > reach)
 				{
@@ -145,14 +149,14 @@ namespace FairWeather.Generation
 				}
 				ds /= peak.stretch;
 				float d2 = ds * ds + (a - peak.a) * (a - peak.a);
-				h += peak.height * _settings.foothills * Mathf.Exp(-d2 / (2 * peak.radius * peak.radius * 0.8f)) * Smooth(RingSpace.PathOuter, RingSpace.PathOuter + 30, abs);
+				h += peak.height * _settings.foothills * Mathf.Exp(-d2 / (2 * peak.radius * peak.radius * 0.8f)) * Smooth(Space.PathOuter, Space.PathOuter + 30, abs);
 			}
 
 			// Mountains: the highest of the massif's summits, with ridged crags on the upper faces
 			float mountain = 0;
 			foreach ((float ps, float pa, float radius, float height, float stretch) in _summits)
 			{
-				float ds = RingSpace.Delta(s, ps);
+				float ds = Space.Delta(s, ps);
 				if (Mathf.Abs(ds) >= radius * stretch)
 				{
 					continue;
@@ -174,15 +178,15 @@ namespace FairWeather.Generation
 				float ridge = 1 - Mathf.Abs(2 * n - 1);
 				float upper = Mathf.InverseLerp(8, 30, mountain);
 				float crag = 1 + _settings.cragStrength * upper * (ridge * 2 - 1);
-				h = Mathf.Max(h, h * 0.5f + mountain * crag * Smooth(RingSpace.PathOuter, RingSpace.PathOuter + 25, abs));
+				h = Mathf.Max(h, h * 0.5f + mountain * crag * Smooth(Space.PathOuter, Space.PathOuter + 25, abs));
 			}
 
 			// The falls cut a gully down the flank to the lake
 			foreach (LandUse.Fall fall in _land.falls)
 			{
-				float fs = RingSpace.Delta(fall.topS, s);
+				float fs = Space.Delta(fall.topS, s);
 				float fa = a - fall.topA;
-				float ls = RingSpace.Delta(fall.topS, fall.bottomS);
+				float ls = Space.Delta(fall.topS, fall.bottomS);
 				float la = fall.bottomA - fall.topA;
 				float along = Mathf.Clamp01((fs * ls + fa * la) / (ls * ls + la * la));
 				float off = new Vector2(fs - ls * along, fa - la * along).magnitude;
@@ -196,7 +200,7 @@ namespace FairWeather.Generation
 			for (int k = 0; k < _land.lakes.Count; k++)
 			{
 				LandUse.Place lake = _land.lakes[k];
-				float ds = RingSpace.Delta(lake.s, s);
+				float ds = Space.Delta(lake.s, s);
 				float da = a - lake.a;
 				if (Mathf.Abs(ds) > lake.radius * lake.stretch * 2 || Mathf.Abs(da) > lake.radius * 2)
 				{
@@ -209,17 +213,17 @@ namespace FairWeather.Generation
 				{
 					continue;
 				}
-				float basin = RingSpace.WaterLevel - lake.height * (1 - Smooth(0.35f * shore, shore, d));
+				float basin = Space.WaterLevel - lake.height * (1 - Smooth(0.35f * shore, shore, d));
 				basin += 2f * Smooth(shore * 0.9f, shore * 1.2f, d);
 				h = Mathf.Lerp(h, Mathf.Min(h, basin), 1 - Smooth(shore * 1.1f, shore * 1.5f, d));
 			}
 
 			foreach ((float ls, float la, float radius) in _islands)
 			{
-				float d = RingSpace.Distance(s, a, ls, la);
+				float d = Space.Distance(s, a, ls, la);
 				if (d < radius)
 				{
-					h = Mathf.Max(h, RingSpace.WaterLevel - 0.4f + 2.2f * (1 - Smooth(radius * 0.4f, radius, d)));
+					h = Mathf.Max(h, Space.WaterLevel - 0.4f + 2.2f * (1 - Smooth(radius * 0.4f, radius, d)));
 				}
 			}
 
@@ -232,7 +236,7 @@ namespace FairWeather.Generation
 					continue; // on a station's roof, over the canal
 				}
 				float clearing = k == 0 ? _settings.padClearing : _settings.depotClearing;
-				float padD = RingSpace.Distance(s, a, port.s, port.a);
+				float padD = Space.Distance(s, a, port.s, port.a);
 				if (padD < clearing * 1.6f)
 				{
 					h = Mathf.Lerp(h, 0, 1 - Smooth(clearing, clearing * 1.6f, padD));
@@ -305,10 +309,10 @@ namespace FairWeather.Generation
 			{
 				for (int i = 0; i < RingGrid.VertsAlong; i++)
 				{
-					float s = RingGrid.S(chunk, i);
+					float s = grid.S(chunk, i);
 					for (int j = 0; j < RingGrid.VertsAcross; j++)
 					{
-						grid.Set(chunk, i, j, shape.Height(s, RingGrid.A(j)));
+						grid.Set(chunk, i, j, shape.Height(s, grid.A(j)));
 					}
 				}
 			}
@@ -338,15 +342,15 @@ namespace FairWeather.Generation
 			{
 				for (int i = 0; i < RingGrid.VertsAlong; i++)
 				{
-					float s = RingGrid.S(chunk, i);
+					float s = height.S(chunk, i);
 					for (int j = 0; j < RingGrid.VertsAcross; j++)
 					{
-						float a = RingGrid.A(j);
+						float a = height.A(j);
 						float h = height.Get(chunk, i, j);
 						float dS = (height.Sample(s + 1, a) - height.Sample(s - 1, a)) / 2;
 						float dA = (height.Sample(s, a + 1) - height.Sample(s, a - 1)) / 2;
 						slope.Set(chunk, i, j, Mathf.Atan(Mathf.Sqrt(dS * dS + dA * dA)) * Mathf.Rad2Deg);
-						water.Set(chunk, i, j, Mathf.Max(0, RingSpace.WaterLevel - h));
+						water.Set(chunk, i, j, Mathf.Max(0, Space.WaterLevel - h));
 						use.Set(chunk, i, j, (float)land.cells[(int)cells.Get(chunk, i, j)].use);
 					}
 				}
@@ -396,10 +400,10 @@ namespace FairWeather.Generation
 			{
 				for (int i = 0; i < RingGrid.VertsAlong; i++)
 				{
-					float s = RingGrid.S(chunk, i);
+					float s = height.S(chunk, i);
 					for (int j = 0; j < RingGrid.VertsAcross; j++)
 					{
-						Color c = Colour(surface, s, RingGrid.A(j), height.Get(chunk, i, j), slope.Get(chunk, i, j), (LandUse.Use)use.Get(chunk, i, j),
+						Color c = Colour(surface, s, height.A(j), height.Get(chunk, i, j), slope.Get(chunk, i, j), (LandUse.Use)use.Get(chunk, i, j),
 							out float planted, out int crop);
 						int way = (int)paving.Get(chunk, i, j) - 1;
 						int plot = (int)plots.Get(chunk, i, j) - 1;
@@ -409,7 +413,7 @@ namespace FairWeather.Generation
 						}
 						if (plot is (int)Parcels.Kind.StationSquare or (int)Parcels.Kind.NeedleTower)
 						{
-							c = Plaza(surface, plazas, s, RingGrid.A(j), c);
+							c = Plaza(surface, plazas, s, height.A(j), c);
 						}
 						if (way >= 0)
 						{
@@ -440,22 +444,22 @@ namespace FairWeather.Generation
 
 		/// How natural a colour is, in its alpha: 1 for ground the shader colours in Humble Abode's language, 0 for what
 		/// people made, which keeps its painted colour
-		private static Color Natural(Color c, float natural)
+		private Color Natural(Color c, float natural)
 		{
 			c.a = natural;
 			return c;
 		}
 
 		/// A plaza's pattern: round its middle a ring of lawn, cut by four paths to the centre
-		private static Color Plaza(GenerationSettings.SurfaceSettings surface, List<Parcels.Parcel> plazas, float s, float a, Color paved)
+		private Color Plaza(GenerationSettings.SurfaceSettings surface, List<Parcels.Parcel> plazas, float s, float a, Color paved)
 		{
 			foreach (Parcels.Parcel p in plazas)
 			{
-				if (!p.Contains(s, a))
+				if (!p.Contains(Space, s, a))
 				{
 					continue;
 				}
-				Vector2 d = new Vector2(RingSpace.Delta(p.s, s), a - p.a);
+				Vector2 d = new Vector2(Space.Delta(p.s, s), a - p.a);
 				float x = Vector2.Dot(d, p.Along);
 				float y = Vector2.Dot(d, p.Front);
 				float r = Mathf.Sqrt(x * x + y * y);
@@ -469,7 +473,7 @@ namespace FairWeather.Generation
 		}
 
 		/// Plazas are paved, yards gravelled, aprons concrete; gardens stay green
-		private static Color Plot(GenerationSettings.SurfaceSettings surface, Parcels.Kind kind, Color ground) => kind switch
+		private Color Plot(GenerationSettings.SurfaceSettings surface, Parcels.Kind kind, Color ground) => kind switch
 		{
 			Parcels.Kind.StationSquare or Parcels.Kind.NeedleTower => Natural(surface.stone, 0),
 			Parcels.Kind.Farmyard => Natural(surface.gravel, 0),
@@ -480,7 +484,7 @@ namespace FairWeather.Generation
 			_ => ground,
 		};
 
-		private static Color Paving(GenerationSettings.SurfaceSettings surface, Networks.Kind kind, Color ground) => kind switch
+		private Color Paving(GenerationSettings.SurfaceSettings surface, Networks.Kind kind, Color ground) => kind switch
 		{
 			Networks.Kind.Walkway or Networks.Kind.MainStreet or Networks.Kind.Street or Networks.Kind.Close => Natural(surface.stone, 0),
 			Networks.Kind.Lane or Networks.Kind.PadRoad => Natural(surface.gravel, 0),
@@ -488,17 +492,17 @@ namespace FairWeather.Generation
 			_ => Natural(surface.footpath, 0),
 		};
 
-		private static Color Colour(GenerationSettings.SurfaceSettings surface, float s, float a, float h, float slope, LandUse.Use use,
+		private Color Colour(GenerationSettings.SurfaceSettings surface, float s, float a, float h, float slope, LandUse.Use use,
 			out float planted, out int cropIndex)
 		{
 			planted = 0;
 			cropIndex = 0;
 			float abs = Mathf.Abs(a);
-			if (abs < RingSpace.CanalHalfWidth)
+			if (abs < Space.CanalHalfWidth)
 			{
 				return Natural(surface.canalBed, 0);
 			}
-			if (abs <= RingSpace.PathOuter)
+			if (abs <= Space.PathOuter)
 			{
 				return Natural(surface.path, 0);
 			}
@@ -513,7 +517,7 @@ namespace FairWeather.Generation
 
 			// Farmland: strips of crops in hedged blocks (orchards stand on grass)
 			int crops = Mathf.Min(surface.cropKinds.Count, 8);
-			if (use == LandUse.Use.Farmland && !Farm.Orchard(s, a) && crops > 0 && abs > RingSpace.PathOuter + 6)
+			if (use == LandUse.Use.Farmland && !Farm.Orchard(s, a) && crops > 0 && abs > Space.PathOuter + 6)
 			{
 				cropIndex = Farm.Crop(s, a, crops, out float edge, out float stripEdge);
 				Color crop = surface.cropKinds[cropIndex].leaf;
@@ -524,11 +528,11 @@ namespace FairWeather.Generation
 			}
 
 			c = Color.Lerp(c, surface.darkGrass, Mathf.InverseLerp(160, 185, abs));
-			if (h < RingSpace.WaterLevel + 2.5f)
+			if (h < Space.WaterLevel + 2.5f)
 			{
-				c = Color.Lerp(c, surface.wetland, Mathf.InverseLerp(RingSpace.WaterLevel + 2.5f, RingSpace.WaterLevel + 1.0f, h) * 0.8f);
+				c = Color.Lerp(c, surface.wetland, Mathf.InverseLerp(Space.WaterLevel + 2.5f, Space.WaterLevel + 1.0f, h) * 0.8f);
 			}
-			c = Color.Lerp(c, surface.shore, 1 - Mathf.InverseLerp(RingSpace.WaterLevel - 0.2f, RingSpace.WaterLevel + 0.9f, h));
+			c = Color.Lerp(c, surface.shore, 1 - Mathf.InverseLerp(Space.WaterLevel - 0.2f, Space.WaterLevel + 0.9f, h));
 			c = Color.Lerp(c, surface.rock, Mathf.InverseLerp(surface.rockFrom, surface.rockFull, slope));
 			float n = Mathf.PerlinNoise(s / 9 + 300, a / 9 + 300) * 2 - 1;
 			c *= 1 + surface.variation * n;

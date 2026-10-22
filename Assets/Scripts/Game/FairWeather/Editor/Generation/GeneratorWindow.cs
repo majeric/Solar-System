@@ -33,18 +33,18 @@ namespace FairWeather.Generation
 			switch (_mode)
 			{
 				case ScopeMode.Degrees:
-					return GenScope.Degrees(_from, _to);
+					return GenScope.Degrees(_context.Space, _from, _to);
 				case ScopeMode.AroundSceneCamera:
 					Camera camera = SceneView.lastActiveSceneView ? SceneView.lastActiveSceneView.camera : null;
 					SpinHabitat habitat = FindFirstObjectByType<SpinHabitat>();
 					if (!camera || !habitat)
 					{
-						return new GenScope();
+						return new GenScope(_context.Space);
 					}
 					Vector3 local = habitat.transform.InverseTransformPoint(camera.transform.position);
-					return GenScope.Around(RingSpace.FromLocal(local).x, _radius);
+					return GenScope.Around(_context.Space, _context.Space.FromLocal(local).x, _radius);
 				default:
-					return GenScope.All;
+					return GenScope.All(_context.Space);
 			}
 		}
 

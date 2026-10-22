@@ -13,6 +13,10 @@ namespace FairWeather
 	[ExecuteAlways]
 	public class FairWeatherStructures : MonoBehaviour
 	{
+		/// The chart this builds in: Fair Weather's ring (see GroundSpace). Set it before the object is
+		/// enabled to build into another ground.
+		public GroundSpace Space { get; set; } = GroundSpace.Ring;
+
 		public TextAsset networks;
 		public TextAsset heightGrid;
 		public Material material;
@@ -100,10 +104,10 @@ namespace FairWeather
 			{
 				return false;
 			}
-			int chunk = RingSpace.ChunkOf(s);
+			int chunk = Space.ChunkOf(s);
 			for (int c = chunk - 1; c <= chunk + 1; c++)
 			{
-				List<Networks.Route> list = _raisedWays[(c + RingSpace.Chunks) % RingSpace.Chunks];
+				List<Networks.Route> list = _raisedWays[(c + Space.Chunks) % Space.Chunks];
 				if (list == null)
 				{
 					continue;
@@ -119,8 +123,8 @@ namespace FairWeather
 					{
 						Vector3 p0 = route.points[k];
 						Vector3 p1 = route.points[(k + 1) % route.points.Count];
-						Vector2 seg = new Vector2(RingSpace.Delta(p0.x, p1.x), p1.y - p0.y);
-						Vector2 rel = new Vector2(RingSpace.Delta(p0.x, s), a - p0.y);
+						Vector2 seg = new Vector2(Space.Delta(p0.x, p1.x), p1.y - p0.y);
+						Vector2 rel = new Vector2(Space.Delta(p0.x, s), a - p0.y);
 						float t = seg.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(rel, seg) / seg.sqrMagnitude) : 0;
 						if ((rel - seg * t).magnitude >= route.width / 2 + clearance)
 						{
@@ -143,10 +147,10 @@ namespace FairWeather
 			{
 				return false;
 			}
-			int chunk = RingSpace.ChunkOf(s);
+			int chunk = Space.ChunkOf(s);
 			for (int c = chunk - 1; c <= chunk + 1; c++)
 			{
-				List<Networks.Route> list = _groundWays[(c + RingSpace.Chunks) % RingSpace.Chunks];
+				List<Networks.Route> list = _groundWays[(c + Space.Chunks) % Space.Chunks];
 				if (list == null)
 				{
 					continue;
@@ -158,8 +162,8 @@ namespace FairWeather
 					{
 						Vector3 p0 = route.points[k];
 						Vector3 p1 = route.points[(k + 1) % route.points.Count];
-						Vector2 seg = new Vector2(RingSpace.Delta(p0.x, p1.x), p1.y - p0.y);
-						Vector2 rel = new Vector2(RingSpace.Delta(p0.x, s), a - p0.y);
+						Vector2 seg = new Vector2(Space.Delta(p0.x, p1.x), p1.y - p0.y);
+						Vector2 rel = new Vector2(Space.Delta(p0.x, s), a - p0.y);
 						float t = seg.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(rel, seg) / seg.sqrMagnitude) : 0;
 						if ((rel - seg * t).magnitude < route.width / 2 + clearance)
 						{
@@ -181,21 +185,21 @@ namespace FairWeather
 			{
 				return;
 			}
-			_height = heightGrid ? RingGrid.Load(heightGrid.bytes) : null;
-			_groundWays = new List<Networks.Route>[RingSpace.Chunks];
+			_height = heightGrid ? RingGrid.Load(Space, heightGrid.bytes) : null;
+			_groundWays = new List<Networks.Route>[Space.Chunks];
 			foreach (Networks.Route route in data.routes.Where(r => !r.elevated && Networks.Paved(r.kind)))
 			{
-				foreach (int c in route.points.Select(p => RingSpace.ChunkOf(p.x)).Distinct())
+				foreach (int c in route.points.Select(p => Space.ChunkOf(p.x)).Distinct())
 				{
 					(_groundWays[c] ??= new List<Networks.Route>()).Add(route);
 				}
 			}
 
 			// Stairs whose top lands on the side of another raised way: that way's railing opens for them
-			_raisedWays = new List<Networks.Route>[RingSpace.Chunks];
+			_raisedWays = new List<Networks.Route>[Space.Chunks];
 			foreach (Networks.Route route in data.routes.Where(r => r.elevated && r.kind is not (Kind.Monorail or Kind.PadDeck)))
 			{
-				foreach (int c in route.points.Select(p => RingSpace.ChunkOf(p.x)).Distinct())
+				foreach (int c in route.points.Select(p => Space.ChunkOf(p.x)).Distinct())
 				{
 					(_raisedWays[c] ??= new List<Networks.Route>()).Add(route);
 				}
@@ -208,7 +212,7 @@ namespace FairWeather
 			MeshKit[] farKits = BuildKits(data, true);
 
 			Lod ??= new ChunkLod(transform);
-			for (int c = 0; c < RingSpace.Chunks; c++)
+			for (int c = 0; c < Space.Chunks; c++)
 			{
 				if (kits[c] == null || kits[c].Count == 0)
 				{
@@ -249,8 +253,8 @@ namespace FairWeather
 		private MeshKit[] BuildKits(Networks data, bool far)
 		{
 			_far = far;
-			MeshKit[] kits = new MeshKit[RingSpace.Chunks];
-			MeshKit Kit(float s) => kits[RingSpace.ChunkOf(s)] ??= new MeshKit { Far = far };
+			MeshKit[] kits = new MeshKit[Space.Chunks];
+			MeshKit Kit(float s) => kits[Space.ChunkOf(s)] ??= new MeshKit(Space) { Far = far };
 
 			foreach (Networks.Route route in data.routes.Where(r => r.elevated))
 			{
@@ -284,14 +288,14 @@ namespace FairWeather
 		}
 
 		/// Splits a route's segments among the chunks they start in
-		private static void Pieces(Networks.Route route, System.Func<float, MeshKit> kit, System.Action<MeshKit, int, int> sweep)
+		private void Pieces(Networks.Route route, System.Func<float, MeshKit> kit, System.Action<MeshKit, int, int> sweep)
 		{
 			int n = route.loop ? route.points.Count : route.points.Count - 1;
 			int start = 0;
-			int chunk = RingSpace.ChunkOf(route.points[0].x);
+			int chunk = Space.ChunkOf(route.points[0].x);
 			for (int k = 1; k <= n; k++)
 			{
-				int c = k < n ? RingSpace.ChunkOf(route.points[k].x) : -1;
+				int c = k < n ? Space.ChunkOf(route.points[k].x) : -1;
 				if (c == chunk)
 				{
 					continue;
@@ -361,8 +365,8 @@ namespace FairWeather
 				Vector3 prev = route.points[(k - 1 + n) % n];
 				Vector3 here = route.points[k];
 				Vector3 next = route.points[(k + 1) % n];
-				Vector2 d0 = new Vector2(RingSpace.Delta(prev.x, here.x), here.y - prev.y);
-				Vector2 d1 = new Vector2(RingSpace.Delta(here.x, next.x), next.y - here.y);
+				Vector2 d0 = new Vector2(Space.Delta(prev.x, here.x), here.y - prev.y);
+				Vector2 d1 = new Vector2(Space.Delta(here.x, next.x), next.y - here.y);
 				if (d0.sqrMagnitude > 1e-4f && d1.sqrMagnitude > 1e-4f && Vector2.Angle(d0, d1) > 45)
 				{
 					Landing(kit(here.x), here, route.width * 0.8f);
@@ -380,21 +384,21 @@ namespace FairWeather
 			{
 				Vector3 p0 = route.points[k];
 				Vector3 p1 = route.points[(k + 1) % route.points.Count];
-				float length = new Vector2(RingSpace.Delta(p0.x, p1.x), p1.y - p0.y).magnitude;
+				float length = new Vector2(Space.Delta(p0.x, p1.x), p1.y - p0.y).magnitude;
 				while (travelled < length)
 				{
 					float t = travelled / length;
-					float s = p0.x + RingSpace.Delta(p0.x, p1.x) * t;
+					float s = p0.x + Space.Delta(p0.x, p1.x) * t;
 					float a = Mathf.Lerp(p0.y, p1.y, t);
 					float h = Mathf.Lerp(p0.z, p1.z, t);
 					float ground = Ground(s, a);
-					if (h - ground > 2 && Mathf.Abs(a) > RingSpace.CanalHalfWidth + 1)
+					if (h - ground > 2 && Mathf.Abs(a) > Space.CanalHalfWidth + 1)
 					{
 						// Keep off the paths below: slide the pier along the way a little, or leave it out
 						foreach (float shift in new[] { 0f, 2f, -2f, 4f, -4f })
 						{
 							float tt = Mathf.Clamp01(t + shift / length);
-							float ss = p0.x + RingSpace.Delta(p0.x, p1.x) * tt;
+							float ss = p0.x + Space.Delta(p0.x, p1.x) * tt;
 							float aa = Mathf.Lerp(p0.y, p1.y, tt);
 							if (OnGroundWay(ss, aa, 0.6f) || UnderRaisedWay(ss, aa, Mathf.Lerp(p0.z, p1.z, tt) - 0.5f, route, 0.6f))
 							{
@@ -444,14 +448,14 @@ namespace FairWeather
 				{
 					continue;
 				}
-				Vector2 offset = new Vector2(RingSpace.Delta(at.x, top.x), top.y - at.y);
+				Vector2 offset = new Vector2(Space.Delta(at.x, top.x), top.y - at.y);
 				if (offset.magnitude > route.width / 2 + 1 || offset.magnitude < route.width / 2 - 1.5f)
 				{
 					continue;
 				}
-				Vector3 here = RingSpace.ToLocal(at.x, at.y, at.z);
-				Vector3 toStairs = RingSpace.ToLocal(top.x, top.y, at.z) - here;
-				Vector3 rightDir = Vector3.Cross(RingSpace.Up(at.x), tangent);
+				Vector3 here = Space.ToLocal(at.x, at.y, at.z);
+				Vector3 toStairs = Space.ToLocal(top.x, top.y, at.z) - here;
+				Vector3 rightDir = Vector3.Cross(Space.Up(at.x), tangent);
 				joins.Add((arc, Vector3.Dot(rightDir, toStairs) > 0, half));
 			}
 
@@ -462,15 +466,15 @@ namespace FairWeather
 				{
 					continue;
 				}
-				Vector2 offset = new Vector2(RingSpace.Delta(at.x, b.linkTo.x), b.linkTo.y - at.y);
+				Vector2 offset = new Vector2(Space.Delta(at.x, b.linkTo.x), b.linkTo.y - at.y);
 				if (offset.magnitude > route.width / 2 + 1)
 				{
 					continue;
 				}
 				// Which side the building lies: towards its end of the link, against the way's right as MeshKit.Sweep takes it
-				Vector3 here = RingSpace.ToLocal(at.x, at.y, at.z);
-				Vector3 toBuilding = RingSpace.ToLocal(b.linkFrom.x, b.linkFrom.y, at.z) - here;
-				Vector3 rightDir = Vector3.Cross(RingSpace.Up(at.x), tangent);
+				Vector3 here = Space.ToLocal(at.x, at.y, at.z);
+				Vector3 toBuilding = Space.ToLocal(b.linkFrom.x, b.linkFrom.y, at.z) - here;
+				Vector3 rightDir = Vector3.Cross(Space.Up(at.x), tangent);
 				joins.Add((arc, Vector3.Dot(rightDir, toBuilding) > 0, LinkGapHalf));
 			}
 
@@ -494,7 +498,7 @@ namespace FairWeather
 
 		/// Adds a point at a distance along the way and returns its index (or the index of a point already within 5 cm),
 		/// shifting the gap segments recorded so far to match; -1 if the distance is off the way's ends
-		private static int Insert(List<Vector3> points, bool loop, float arc, HashSet<int> left, HashSet<int> right)
+		private int Insert(List<Vector3> points, bool loop, float arc, HashSet<int> left, HashSet<int> right)
 		{
 			int n = points.Count;
 			int segments = loop ? n : n - 1;
@@ -503,7 +507,7 @@ namespace FairWeather
 			{
 				Vector3 p0 = points[k];
 				Vector3 p1 = points[(k + 1) % n];
-				Vector2 d = new Vector2(RingSpace.Delta(p0.x, p1.x), p1.y - p0.y);
+				Vector2 d = new Vector2(Space.Delta(p0.x, p1.x), p1.y - p0.y);
 				float length = d.magnitude;
 				if (arc <= travelled + length)
 				{
@@ -516,7 +520,7 @@ namespace FairWeather
 					{
 						return k + 1;
 					}
-					points.Insert(k + 1, new Vector3(RingSpace.Wrap(p0.x + d.x * t), p0.y + d.y * t, Mathf.Lerp(p0.z, p1.z, t)));
+					points.Insert(k + 1, new Vector3(Space.Wrap(p0.x + d.x * t), p0.y + d.y * t, Mathf.Lerp(p0.z, p1.z, t)));
 					// Segment k is now two (k and k + 1); a gap that covered it covers both, and later ones move up one
 					Shift(left, k);
 					Shift(right, k);
@@ -545,7 +549,7 @@ namespace FairWeather
 
 		/// The point of a way nearest a ring-space position: its distance along the way (arc), the point and the way's
 		/// direction there (local space)
-		private static bool NearestOnWay(List<Vector3> points, bool loop, Vector2 target, out float arc, out Vector3 at, out Vector3 tangent)
+		private bool NearestOnWay(List<Vector3> points, bool loop, Vector2 target, out float arc, out Vector3 at, out Vector3 tangent)
 		{
 			arc = 0;
 			at = default;
@@ -558,21 +562,21 @@ namespace FairWeather
 			{
 				Vector3 p0 = points[k];
 				Vector3 p1 = points[(k + 1) % n];
-				Vector2 d = new Vector2(RingSpace.Delta(p0.x, p1.x), p1.y - p0.y);
+				Vector2 d = new Vector2(Space.Delta(p0.x, p1.x), p1.y - p0.y);
 				float length = d.magnitude;
 				if (length < 1e-4f)
 				{
 					continue;
 				}
-				Vector2 rel = new Vector2(RingSpace.Delta(p0.x, target.x), target.y - p0.y);
+				Vector2 rel = new Vector2(Space.Delta(p0.x, target.x), target.y - p0.y);
 				float t = Mathf.Clamp01(Vector2.Dot(rel, d) / (length * length));
 				float dist = (rel - d * t).magnitude;
 				if (dist < best)
 				{
 					best = dist;
 					arc = travelled + length * t;
-					at = new Vector3(RingSpace.Wrap(p0.x + d.x * t), p0.y + d.y * t, Mathf.Lerp(p0.z, p1.z, t));
-					tangent = (RingSpace.ToLocal(p1.x, p1.y, p1.z) - RingSpace.ToLocal(p0.x, p0.y, p0.z)).normalized;
+					at = new Vector3(Space.Wrap(p0.x + d.x * t), p0.y + d.y * t, Mathf.Lerp(p0.z, p1.z, t));
+					tangent = (Space.ToLocal(p1.x, p1.y, p1.z) - Space.ToLocal(p0.x, p0.y, p0.z)).normalized;
 				}
 
 				travelled += length;
@@ -628,7 +632,7 @@ namespace FairWeather
 			kit.Sweep(points, half - 0.15f, half + 0.05f, 1.1f, 1.2f, TownGrammar.Lantern, false, true, null, 0, -1, 0);
 			float top = Networks.PadHeight - 1.2f;
 			float s0 = points[0].x;
-			float length = RingSpace.Delta(s0, points[^1].x);
+			float length = Space.Delta(s0, points[^1].x);
 			for (float d = 6f; d < length - 4; d += 12)
 			{
 				foreach (float a in new[] { -half + 2.5f, half - 2.5f })
@@ -655,18 +659,18 @@ namespace FairWeather
 				mark.Add(new Vector3(c.x + Mathf.Cos(angle) * r * 0.62f, c.y + Mathf.Sin(angle) * r * 0.62f, c.z));
 			}
 
-			Vector3 centre = RingSpace.ToLocal(c.x, c.y, c.z);
-			Vector3 below = RingSpace.ToLocal(c.x, c.y, c.z - 1.2f);
-			Vector3 up = RingSpace.Up(c.x);
+			Vector3 centre = Space.ToLocal(c.x, c.y, c.z);
+			Vector3 below = Space.ToLocal(c.x, c.y, c.z - 1.2f);
+			Vector3 up = Space.Up(c.x);
 			for (int k = 0; k < n; k++)
 			{
 				Vector3 p0 = ring[k];
 				Vector3 p1 = ring[(k + 1) % n];
-				kit.Triangle(centre, RingSpace.ToLocal(p0.x, p0.y, p0.z), RingSpace.ToLocal(p1.x, p1.y, p1.z), up, deck);
-				kit.Triangle(below, RingSpace.ToLocal(p0.x, p0.y, p0.z - 1.2f), RingSpace.ToLocal(p1.x, p1.y, p1.z - 1.2f), -up, concrete);
+				kit.Triangle(centre, Space.ToLocal(p0.x, p0.y, p0.z), Space.ToLocal(p1.x, p1.y, p1.z), up, deck);
+				kit.Triangle(below, Space.ToLocal(p0.x, p0.y, p0.z - 1.2f), Space.ToLocal(p1.x, p1.y, p1.z - 1.2f), -up, concrete);
 				if (!_far)
 				{
-					PadSolid(RingSpace.ChunkOf(c.x), centre, RingSpace.ToLocal(p0.x, p0.y, p0.z), RingSpace.ToLocal(p1.x, p1.y, p1.z), up * 1.2f);
+					PadSolid(Space.ChunkOf(c.x), centre, Space.ToLocal(p0.x, p0.y, p0.z), Space.ToLocal(p1.x, p1.y, p1.z), up * 1.2f);
 				}
 				// Light panels under the deck, lighting the platform below
 				if (k % 2 == 0)
@@ -675,8 +679,8 @@ namespace FairWeather
 					Vector3 q1 = Vector3.Lerp(new Vector3(c.x, c.y, c.z), p1, 0.35f);
 					Vector3 q2 = Vector3.Lerp(new Vector3(c.x, c.y, c.z), p1, 0.55f);
 					Vector3 q3 = Vector3.Lerp(new Vector3(c.x, c.y, c.z), p0, 0.55f);
-					kit.Quad(RingSpace.ToLocal(q0.x, q0.y, q0.z - 1.25f), RingSpace.ToLocal(q1.x, q1.y, q1.z - 1.25f),
-						RingSpace.ToLocal(q2.x, q2.y, q2.z - 1.25f), RingSpace.ToLocal(q3.x, q3.y, q3.z - 1.25f), -up, TownGrammar.Lantern, 0);
+					kit.Quad(Space.ToLocal(q0.x, q0.y, q0.z - 1.25f), Space.ToLocal(q1.x, q1.y, q1.z - 1.25f),
+						Space.ToLocal(q2.x, q2.y, q2.z - 1.25f), Space.ToLocal(q3.x, q3.y, q3.z - 1.25f), -up, TownGrammar.Lantern, 0);
 				}
 			}
 
@@ -684,7 +688,7 @@ namespace FairWeather
 			HashSet<int> gaps = new HashSet<int>();
 			foreach ((Vector2 top, Vector2 _, float half) in _stairTops)
 			{
-				Vector2 d = new Vector2(RingSpace.Delta(c.x, top.x), top.y - c.y);
+				Vector2 d = new Vector2(Space.Delta(c.x, top.x), top.y - c.y);
 				if (Mathf.Abs(d.magnitude - r) > 1.5f)
 				{
 					continue;
@@ -757,15 +761,15 @@ namespace FairWeather
 			}
 
 			// A hair above the ways' decks, so the landing reads as one surface where they meet
-			Vector3 centre = RingSpace.ToLocal(c.x, c.y, c.z + 0.01f);
-			Vector3 below = RingSpace.ToLocal(c.x, c.y, c.z - 0.5f);
-			Vector3 up = RingSpace.Up(c.x);
+			Vector3 centre = Space.ToLocal(c.x, c.y, c.z + 0.01f);
+			Vector3 below = Space.ToLocal(c.x, c.y, c.z - 0.5f);
+			Vector3 up = Space.Up(c.x);
 			for (int k = 0; k < n; k++)
 			{
 				Vector3 p0 = ring[k];
 				Vector3 p1 = ring[(k + 1) % n];
-				kit.Triangle(centre, RingSpace.ToLocal(p0.x, p0.y, p0.z + 0.01f), RingSpace.ToLocal(p1.x, p1.y, p1.z + 0.01f), up, deck);
-				kit.Triangle(below, RingSpace.ToLocal(p0.x, p0.y, p0.z - 0.5f), RingSpace.ToLocal(p1.x, p1.y, p1.z - 0.5f), -up, concrete);
+				kit.Triangle(centre, Space.ToLocal(p0.x, p0.y, p0.z + 0.01f), Space.ToLocal(p1.x, p1.y, p1.z + 0.01f), up, deck);
+				kit.Triangle(below, Space.ToLocal(p0.x, p0.y, p0.z - 0.5f), Space.ToLocal(p1.x, p1.y, p1.z - 0.5f), -up, concrete);
 			}
 
 			kit.Sweep(ring, -0.05f, 0.25f, -0.5f, 0.01f, concrete, true);
@@ -786,8 +790,8 @@ namespace FairWeather
 						{
 							Vector3 p0 = other.points[k];
 							Vector3 p1 = other.points[(k + 1) % other.points.Count];
-							Vector2 seg = new Vector2(RingSpace.Delta(p0.x, p1.x), p1.y - p0.y);
-							Vector2 rel = new Vector2(RingSpace.Delta(p0.x, end.x), end.y - p0.y);
+							Vector2 seg = new Vector2(Space.Delta(p0.x, p1.x), p1.y - p0.y);
+							Vector2 rel = new Vector2(Space.Delta(p0.x, end.x), end.y - p0.y);
 							float t = seg.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(rel, seg) / seg.sqrMagnitude) : 0;
 							float h = Mathf.Lerp(p0.z, p1.z, t);
 							met = (rel - seg * t).magnitude < other.width / 2 + 1 && Mathf.Abs(h - end.z) < 1.5f;
@@ -824,8 +828,8 @@ namespace FairWeather
 				float h = Mathf.Lerp(top.z, foot.z, t1);
 				List<Vector3> line = new List<Vector3>
 				{
-					new(top.x + RingSpace.Delta(top.x, foot.x) * t0, Mathf.Lerp(top.y, foot.y, t0), h),
-					new(top.x + RingSpace.Delta(top.x, foot.x) * t1, Mathf.Lerp(top.y, foot.y, t1), h),
+					new(top.x + Space.Delta(top.x, foot.x) * t0, Mathf.Lerp(top.y, foot.y, t0), h),
+					new(top.x + Space.Delta(top.x, foot.x) * t1, Mathf.Lerp(top.y, foot.y, t1), h),
 				};
 				kit.Sweep(line, -half, half, -0.12f, 0.06f, deck);
 			}
@@ -837,7 +841,7 @@ namespace FairWeather
 		/// An arch over the canal from quay to quay, carrying the monorail's beam at its crown
 		private void Arch(float s, MeshKit kit)
 		{
-			float span = RingSpace.CanalHalfWidth + 1.5f;
+			float span = Space.CanalHalfWidth + 1.5f;
 			float crown = Networks.MonorailHeight - 1.8f;
 			List<Vector3> points = new List<Vector3>();
 			int steps = _far ? 10 : 20;
@@ -850,7 +854,7 @@ namespace FairWeather
 			// All four faces even far away: across the canal the sweep's "underside" may be the arch's outer face
 			bool far = kit.Far;
 			kit.Far = false;
-			kit.Sweep(points, -0.6f, 0.6f, -1.0f, 0, concrete, false, true, RingSpace.Along(s));
+			kit.Sweep(points, -0.6f, 0.6f, -1.0f, 0, concrete, false, true, Space.Along(s));
 			kit.Far = far;
 		}
 	}

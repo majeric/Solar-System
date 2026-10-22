@@ -51,7 +51,7 @@ namespace FairWeather.Generation
 
 		// ---- slopes
 
-		private static void Slopes(Networks networks, RingGrid height, StringBuilder report, List<string> log)
+		private void Slopes(Networks networks, RingGrid height, StringBuilder report, List<string> log)
 		{
 			List<(string name, float grade, Vector2 at)> steep = new List<(string name, float grade, Vector2 at)>();
 			float checkedLength = 0f;
@@ -65,7 +65,7 @@ namespace FairWeather.Generation
 				{
 					Vector3 p0 = points[k - 2];
 					Vector3 p1 = points[k];
-					float run = new Vector2(RingSpace.Delta(p0.x, p1.x), p1.y - p0.y).magnitude;
+					float run = new Vector2(Space.Delta(p0.x, p1.x), p1.y - p0.y).magnitude;
 					if (run < 1)
 					{
 						continue;
@@ -93,7 +93,7 @@ namespace FairWeather.Generation
 			report.AppendLine($"SLOPES: {steep.Count} paths have stretches steeper than 1 in {1 / MaxGrade:F0} ({steepLength:F0} m of {checkedLength / 1000:F1} km checked)");
 			foreach ((string name, float grade, Vector2 at) in steep.OrderByDescending(x => x.grade).Take(25))
 			{
-				report.AppendLine($"  1 in {1 / grade:F1}  {name}  at s {RingSpace.Wrap(at.x):F0}, a {at.y:F0}");
+				report.AppendLine($"  1 in {1 / grade:F1}  {name}  at s {Space.Wrap(at.x):F0}, a {at.y:F0}");
 			}
 
 			log.Add($"validation: {steep.Count} steep paths ({steepLength:F0} m steeper than 1 in {1 / MaxGrade:F0})");
@@ -101,7 +101,7 @@ namespace FairWeather.Generation
 
 		// ---- reachability
 
-		private static void Reachability(Networks networks, Buildings buildings, LandUse land, StringBuilder report, List<string> log)
+		private void Reachability(Networks networks, Buildings buildings, LandUse land, StringBuilder report, List<string> log)
 		{
 			// Everything walkable: the ground's ways, the door paths, and the raised ways people use (skywalks, stairs,
 			// station bridges and decks, footbridges, the pads)
@@ -128,7 +128,7 @@ namespace FairWeather.Generation
 					: Sample(routes[r], 1.5f);
 				foreach (Vector3 p in points)
 				{
-					(int, int) key = ((int)Mathf.Floor(RingSpace.Wrap(p.x) / cell), (int)Mathf.Floor(p.y / cell));
+					(int, int) key = ((int)Mathf.Floor(Space.Wrap(p.x) / cell), (int)Mathf.Floor(p.y / cell));
 					if (!hash.TryGetValue(key, out List<(int route, Vector3 p, float half)> list))
 					{
 						hash[key] = list = new List<(int, Vector3, float)>();
@@ -137,7 +137,7 @@ namespace FairWeather.Generation
 				}
 			}
 
-			int columns = Mathf.CeilToInt(RingSpace.Circumference / cell);
+			int columns = Mathf.CeilToInt(Space.Length / cell);
 			foreach (((int i, int j), List<(int route, Vector3 p, float half)> list) in hash)
 			{
 				// Far enough to see the widest joins: a bridge meets a 20 m station deck 10 m off its centre line, and
@@ -158,7 +158,7 @@ namespace FairWeather.Generation
 							{
 								continue;
 							}
-							float d = new Vector2(RingSpace.Delta(a.p.x, b.p.x), b.p.y - a.p.y).magnitude;
+							float d = new Vector2(Space.Delta(a.p.x, b.p.x), b.p.y - a.p.y).magnitude;
 							if (d < a.half + b.half + 0.5f && Mathf.Abs(a.p.z - b.p.z) < 1.5f)
 							{
 								Union(a.route, b.route);
@@ -177,10 +177,10 @@ namespace FairWeather.Generation
 				Union(decks[0], decks[k]);
 			}
 
-			List<IGrouping<int, (Networks.Route r, int root)>> groups = routes.Select((r, k) => (r, root: Find(k))).GroupBy(x => x.root).OrderByDescending(g => g.Sum(x => NetworkNode.Length(x.r))).ToList();
+			List<IGrouping<int, (Networks.Route r, int root)>> groups = routes.Select((r, k) => (r, root: Find(k))).GroupBy(x => x.root).OrderByDescending(g => g.Sum(x => NetworkNode.Length(Space, x.r))).ToList();
 			int main = groups[0].Key;
-			float mainLength = groups[0].Sum(x => NetworkNode.Length(x.r));
-			float total = routes.Sum(NetworkNode.Length);
+			float mainLength = groups[0].Sum(x => NetworkNode.Length(Space, x.r));
+			float total = routes.Sum(r => NetworkNode.Length(Space, r));
 
 			report.AppendLine();
 			report.AppendLine($"REACHABILITY: {onFoot} separate networks on foot alone; with the monorail joining the stations, " +
@@ -201,10 +201,10 @@ namespace FairWeather.Generation
 			}
 
 			report.AppendLine(cut.Count == 0 ? "  every station is on the main network" : $"  stations cut off: {string.Join(", ", cut)}");
-			foreach (IGrouping<int, (Networks.Route r, int root)> group in groups.Skip(1).Where(g => g.Sum(x => NetworkNode.Length(x.r)) > 40).Take(20))
+			foreach (IGrouping<int, (Networks.Route r, int root)> group in groups.Skip(1).Where(g => g.Sum(x => NetworkNode.Length(Space, x.r)) > 40).Take(20))
 			{
 				Networks.Route first = group.First().r;
-				report.AppendLine($"  cut off: {group.Count()} ways, {group.Sum(x => NetworkNode.Length(x.r)):F0} m, e.g. {first.name} at s {RingSpace.Wrap(first.points[0].x):F0}, a {first.points[0].y:F0}");
+				report.AppendLine($"  cut off: {group.Count()} ways, {group.Sum(x => NetworkNode.Length(Space, x.r)):F0} m, e.g. {first.name} at s {Space.Wrap(first.points[0].x):F0}, a {first.points[0].y:F0}");
 			}
 
 			log.Add($"validation: {groups.Count} networks by foot and monorail (main {mainLength / total:P0} of the ways), {cut.Count} stations cut off");
@@ -225,7 +225,7 @@ namespace FairWeather.Generation
 		}
 
 		/// A route's points every step metres or so (s unwrapped along the way), with heights
-		private static List<Vector3> Sample(Networks.Route route, float step)
+		private List<Vector3> Sample(Networks.Route route, float step)
 		{
 			List<Vector3> points = new List<Vector3>();
 			int n = route.loop ? route.points.Count : route.points.Count - 1;
@@ -234,7 +234,7 @@ namespace FairWeather.Generation
 			{
 				Vector3 p0 = route.points[k];
 				Vector3 p1 = route.points[(k + 1) % route.points.Count];
-				float ds = RingSpace.Delta(p0.x, p1.x);
+				float ds = Space.Delta(p0.x, p1.x);
 				float length = new Vector2(ds, p1.y - p0.y).magnitude;
 				int count = Mathf.Max(1, Mathf.CeilToInt(length / step));
 				for (int i = 0; i < count; i++)

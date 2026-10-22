@@ -15,7 +15,7 @@ namespace FairWeather
 		private void SkywalkLink(Buildings.Building b)
 		{
 			float z = b.linkHeight - b.ground;
-			Vector3 from = RingSpace.ToLocal(b.linkTo.x, b.linkTo.y, b.linkHeight);
+			Vector3 from = Space.ToLocal(b.linkTo.x, b.linkTo.y, b.linkHeight);
 			Vector3 origin = from + _z * 1.3f;
 			Vector3 toward = P(0, 0, z + 1.3f) - origin;
 			toward -= _z * Vector3.Dot(toward, _z);
@@ -49,16 +49,16 @@ namespace FairWeather
 			}
 			else
 			{
-				end = RingSpace.ToLocal(b.linkFrom.x, b.linkFrom.y, b.linkHeight);
+				end = Space.ToLocal(b.linkFrom.x, b.linkFrom.y, b.linkHeight);
 			}
 
-			Vector3 ring = RingSpace.FromLocal(end);
+			Vector3 ring = Space.FromLocal(end);
 			// From the skywalk's edge, not its middle, so the link's railings don't run across the skywalk
-			Vector3 start = RingSpace.FromLocal(from + dir * 2.05f);
+			Vector3 start = Space.FromLocal(from + dir * 2.05f);
 			List<Vector3> points = new List<Vector3>
 			{
 				new(start.x, start.y, b.linkHeight),
-				new(start.x + RingSpace.Delta(start.x, ring.x), ring.y, b.linkHeight),
+				new(start.x + Space.Delta(start.x, ring.x), ring.y, b.linkHeight),
 			};
 			_kit.Sweep(points, -1.5f, 1.5f, -0.5f, 0, WarmWhite);
 			_kit.Sweep(points, -1.5f, -1.4f, 0, 1.1f, Glass);

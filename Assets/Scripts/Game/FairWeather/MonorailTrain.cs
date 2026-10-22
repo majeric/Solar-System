@@ -17,6 +17,10 @@ namespace FairWeather
 	[DefaultExecutionOrder(-800)]
 	public class MonorailTrain : MonoBehaviour
 	{
+		/// The chart this builds in: Fair Weather's ring (see GroundSpace). Set it before the object is
+		/// enabled to build into another ground.
+		public GroundSpace Space { get; set; } = GroundSpace.Ring;
+
 		public TextAsset networks;
 		public Material material;
 		[Tooltip("Trains on the loop: 0 for one per station")]
@@ -47,7 +51,7 @@ namespace FairWeather
 				return;
 			}
 			_stops.AddRange(data.routes.Where(r => r.kind == Networks.Kind.StationDeck)
-				.Select(r => RingSpace.Wrap(r.points[0].x + RingSpace.Delta(r.points[0].x, r.points[^1].x) / 2)).OrderBy(s => s));
+				.Select(r => Space.Wrap(r.points[0].x + Space.Delta(r.points[0].x, r.points[^1].x) / 2)).OrderBy(s => s));
 			if (_stops.Count == 0)
 			{
 				_stops.Add(0);
@@ -55,10 +59,10 @@ namespace FairWeather
 			for (int k = 0; k < _stops.Count; k++)
 			{
 				float next = _stops[(k + 1) % _stops.Count];
-				float distance = Mathf.Repeat(next - _stops[k], RingSpace.Circumference);
+				float distance = Mathf.Repeat(next - _stops[k], Space.Length);
 				if (distance < 1)
 				{
-					distance = RingSpace.Circumference;
+					distance = Space.Length;
 				}
 				_legs.Add((_stops[k], distance, Travel(distance)));
 				_cycle += Travel(distance) + dwell;
@@ -125,10 +129,10 @@ namespace FairWeather
 			foreach (MonorailCar car in _cars)
 			{
 				float head = Head(time + car.train * _cycle / trains);
-				float s = RingSpace.Wrap(head - car.index * (carLength + 0.8f));
+				float s = Space.Wrap(head - car.index * (carLength + 0.8f));
 				// A hand's breadth above the platform, so a passenger stands on the car, not on the deck under it
-				Vector3 localPosition = RingSpace.ToLocal(s, 0, Networks.PlatformHeight + floorLift);
-				Quaternion localRotation = Quaternion.LookRotation(RingSpace.Along(s), RingSpace.Up(s));
+				Vector3 localPosition = Space.ToLocal(s, 0, Networks.PlatformHeight + floorLift);
+				Quaternion localRotation = Quaternion.LookRotation(Space.Along(s), Space.Up(s));
 				Vector3 position = ringPosition + ringRotation * localPosition;
 				Quaternion rotation = ringRotation * localRotation;
 				car.Move(position, rotation, dt, teleport || (car.Body.position - position).magnitude > jump, _habitat.AngularVelocity);
@@ -224,7 +228,7 @@ namespace FairWeather
 
 		private Mesh CarMesh()
 		{
-			MeshKit kit = new MeshKit();
+			MeshKit kit = new MeshKit(Space);
 			float half = carLength / 2;
 			Color white = new Color(0.95f, 0.95f, 0.93f);
 			Color glass = new Color(0.35f, 0.55f, 0.75f, 0);

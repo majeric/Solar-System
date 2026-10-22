@@ -35,15 +35,15 @@ namespace FairWeather.Generation
 			AssetDatabase.ImportAsset(JsonPath, ImportAssetOptions.ForceUpdate);
 
 			RingGrid grid = context.Store.Grid(CellGrid);
-			CellLookup sites = new CellLookup(land.cells.Select(c => new Vector2(c.siteS, c.siteA)).ToList());
+			CellLookup sites = new CellLookup(Space, land.cells.Select(c => new Vector2(c.siteS, c.siteA)).ToList());
 			foreach (int chunk in scope.Each())
 			{
 				for (int i = 0; i < RingGrid.VertsAlong; i++)
 				{
-					float s = RingGrid.S(chunk, i);
+					float s = grid.S(chunk, i);
 					for (int j = 0; j < RingGrid.VertsAcross; j++)
 					{
-						grid.Set(chunk, i, j, sites.Nearest(s, RingGrid.A(j)));
+						grid.Set(chunk, i, j, sites.Nearest(s, grid.A(j)));
 					}
 				}
 			}
@@ -66,7 +66,7 @@ namespace FairWeather.Generation
 			return _cached = File.Exists(JsonPath) ? LandUse.FromJson(File.ReadAllText(JsonPath)) : null;
 		}
 
-		private static string Summary(LandUse land)
+		private string Summary(LandUse land)
 		{
 			IEnumerable<string> counts = land.cells.GroupBy(c => c.use).OrderBy(g => g.Key).Select(g => $"{g.Count()} {g.Key}");
 			return $"{land.cells.Count} cells ({string.Join(", ", counts)}); cities {string.Join(", ", land.cities.Select(c => c.name))}";
@@ -78,21 +78,25 @@ namespace FairWeather.Generation
 		/// The floor sampled on a regular raster, each sample labelled with its cell
 		private class Raster
 		{
+			/// The chart the raster covers
+			private readonly GroundSpace Space;
+
 			public readonly int Along, Across;
 			public readonly float StepS, StepA;
 			public readonly int[] Cell;
 
-			public Raster(float step)
+			public Raster(GroundSpace space, float step)
 			{
-				Along = Mathf.CeilToInt(RingSpace.Circumference / step);
-				Across = Mathf.CeilToInt(2 * RingSpace.HalfWidth / step);
-				StepS = RingSpace.Circumference / Along;
-				StepA = 2 * RingSpace.HalfWidth / Across;
+				Space = space;
+				Along = Mathf.CeilToInt(space.Length / step);
+				Across = Mathf.CeilToInt(2 * space.HalfWidth / step);
+				StepS = space.Length / Along;
+				StepA = 2 * space.HalfWidth / Across;
 				Cell = new int[Along * Across];
 			}
 
 			public float S(int i) => (i + 0.5f) * StepS;
-			public float A(int j) => -RingSpace.HalfWidth + (j + 0.5f) * StepA;
+			public float A(int j) => -Space.HalfWidth + (j + 0.5f) * StepA;
 
 			public void Label(CellLookup sites)
 			{
@@ -112,6 +116,9 @@ namespace FairWeather.Generation
 
 		private class Work
 		{
+			/// The chart the cells are laid out in
+			public GroundSpace Space;
+
 			public FairWeatherPlan.LandUseInputs Inputs;
 			public GenerationSettings.LandUseSettings Settings;
 			public LandUse Land;
@@ -138,7 +145,7 @@ namespace FairWeather.Generation
 			public IEnumerable<int> FreeAround(IEnumerable<int> cells) =>
 				cells.SelectMany(c => this[c].neighbours).Distinct().Where(n => !Claimed[n]);
 
-			public float RingDistance(LandUse.Cell cell, float s, float a = 0) => RingSpace.Distance(cell.s, cell.a, s, a);
+			public float RingDistance(LandUse.Cell cell, float s, float a = 0) => Space.Distance(cell.s, cell.a, s, a);
 
 			/// Cells within some steps of a set, by breadth-first search over the adjacency graph
 			public Dictionary<int, int> Steps(IEnumerable<int> from, int reach)
@@ -173,16 +180,17 @@ namespace FairWeather.Generation
 			}
 		}
 
-		public static LandUse Generate(GenContext context)
+		public LandUse Generate(GenContext context)
 		{
 			Work w = new Work
 			{
+				Space = Space,
 				Inputs = context.Plan.landUse,
 				Settings = context.Settings.landUse,
 				Land = new LandUse { seed = context.Plan.seed },
 				Rng = new Random(context.Seed("Macro.LandUse", "layout")),
 				Names = new Names(new Random(context.Seed("Macro.LandUse", "names"))),
-				PadS = RingSpace.SFromDegrees(180),
+				PadS = Space.SFromDegrees(180),
 				PadA = -100,
 			};
 
@@ -203,31 +211,31 @@ namespace FairWeather.Generation
 
 		/// Sites on a jittered grid (two or so rows across the floor), pins fixed, then relaxed; measured on a raster
 		/// for area, centroid, neighbours and what each cell touches
-		private static void BuildCells(Work w)
+		private void BuildCells(Work w)
 		{
 			List<FairWeatherPlan.Pin> pins = w.Inputs.pins;
 			int free = Mathf.Max(4, w.Inputs.cells - pins.Count);
-			int rows = Mathf.Max(1, Mathf.RoundToInt(Mathf.Sqrt(free * 2 * RingSpace.HalfWidth / RingSpace.Circumference)));
+			int rows = Mathf.Max(1, Mathf.RoundToInt(Mathf.Sqrt(free * 2 * Space.HalfWidth / Space.Length)));
 			int cols = Mathf.CeilToInt((float)free / rows);
 			List<Vector2> points = new List<Vector2>();
 			int fixedCount = pins.Count;
 			foreach (FairWeatherPlan.Pin pin in pins)
 			{
-				points.Add(new Vector2(RingSpace.SFromDegrees(pin.degrees), Mathf.Clamp(pin.axial, -RingSpace.HalfWidth + 1, RingSpace.HalfWidth - 1)));
+				points.Add(new Vector2(Space.SFromDegrees(pin.degrees), Mathf.Clamp(pin.axial, -Space.HalfWidth + 1, Space.HalfWidth - 1)));
 			}
 			for (int k = 0; k < free; k++)
 			{
 				int row = k % rows;
 				int col = k / rows;
-				float s = (col + 0.5f + w.Settings.jitter * ((float)w.Rng.NextDouble() - 0.5f)) * RingSpace.Circumference / cols;
-				float a = -RingSpace.HalfWidth + (row + 0.5f + w.Settings.jitter * ((float)w.Rng.NextDouble() - 0.5f)) * 2 * RingSpace.HalfWidth / rows;
-				points.Add(new Vector2(RingSpace.Wrap(s), a));
+				float s = (col + 0.5f + w.Settings.jitter * ((float)w.Rng.NextDouble() - 0.5f)) * Space.Length / cols;
+				float a = -Space.HalfWidth + (row + 0.5f + w.Settings.jitter * ((float)w.Rng.NextDouble() - 0.5f)) * 2 * Space.HalfWidth / rows;
+				points.Add(new Vector2(Space.Wrap(s), a));
 			}
 
-			Raster raster = new Raster(w.Settings.rasterStep);
+			Raster raster = new Raster(w.Space, w.Settings.rasterStep);
 			for (int pass = 0; pass <= w.Settings.lloydIterations; pass++)
 			{
-				raster.Label(new CellLookup(points));
+				raster.Label(new CellLookup(Space, points));
 				if (pass == w.Settings.lloydIterations)
 				{
 					break;
@@ -240,7 +248,7 @@ namespace FairWeather.Generation
 					for (int j = 0; j < raster.Across; j++)
 					{
 						int c = raster.Cell[i * raster.Across + j];
-						sumS[c] += RingSpace.Delta(points[c].x, raster.S(i));
+						sumS[c] += Space.Delta(points[c].x, raster.S(i));
 						sumA[c] += raster.A(j);
 						count[c]++;
 					}
@@ -252,8 +260,8 @@ namespace FairWeather.Generation
 					{
 						continue;
 					}
-					points[c] = new Vector2(RingSpace.Wrap(points[c].x + (float)(sumS[c] / count[c])),
-						Mathf.Clamp((float)(sumA[c] / count[c]), -RingSpace.HalfWidth + 1, RingSpace.HalfWidth - 1));
+					points[c] = new Vector2(Space.Wrap(points[c].x + (float)(sumS[c] / count[c])),
+						Mathf.Clamp((float)(sumA[c] / count[c]), -Space.HalfWidth + 1, Space.HalfWidth - 1));
 				}
 			}
 
@@ -271,14 +279,14 @@ namespace FairWeather.Generation
 				{
 					int c = raster.Cell[i * raster.Across + j];
 					float a = raster.A(j);
-					sS[c] += RingSpace.Delta(points[c].x, raster.S(i));
+					sS[c] += Space.Delta(points[c].x, raster.S(i));
 					sA[c] += a;
 					cnt[c]++;
-					if (Mathf.Abs(a) < RingSpace.CanalHalfWidth)
+					if (Mathf.Abs(a) < Space.CanalHalfWidth)
 					{
 						w.TouchesCanal[c] = true;
 					}
-					if (Mathf.Abs(a) > RingSpace.HalfWidth - 12)
+					if (Mathf.Abs(a) > Space.HalfWidth - 12)
 					{
 						w.TouchesWall[c] = true;
 					}
@@ -305,7 +313,7 @@ namespace FairWeather.Generation
 					id = c,
 					siteS = points[c].x,
 					siteA = points[c].y,
-					s = RingSpace.Wrap(points[c].x + (float)(sS[c] / Mathf.Max(1, cnt[c]))),
+					s = Space.Wrap(points[c].x + (float)(sS[c] / Mathf.Max(1, cnt[c]))),
 					a = (float)(sA[c] / Mathf.Max(1, cnt[c])),
 					area = cnt[c] * raster.StepS * raster.StepA,
 					pinned = c < fixedCount,
@@ -335,12 +343,12 @@ namespace FairWeather.Generation
 
 		/// Cities spaced round the ring with a little jitter, the first round the ship's pad; each claims the cell on
 		/// the canal at its centre and, if large, a neighbour or two along the canal
-		private static void PlaceCities(Work w)
+		private void PlaceCities(Work w)
 		{
 			List<float> populations = w.Inputs.cityPopulations;
 			List<int> cityPins = Enumerable.Range(0, w.Inputs.pins.Count).Where(k => w.Inputs.pins[k].use == Use.City).ToList();
 			int count = Mathf.Max(populations.Count, cityPins.Count + 1);
-			float spacing = RingSpace.Circumference / count;
+			float spacing = Space.Length / count;
 			for (int k = 0; k < count; k++)
 			{
 				float population = k < populations.Count ? populations[k] : populations.LastOrDefault();
@@ -353,9 +361,9 @@ namespace FairWeather.Generation
 				}
 				else
 				{
-					s = k == 0 ? w.PadS : RingSpace.Wrap(w.PadS + k * spacing + ((float)w.Rng.NextDouble() * 2 - 1) * w.Settings.cityJitter * spacing);
+					s = k == 0 ? w.PadS : Space.Wrap(w.PadS + k * spacing + ((float)w.Rng.NextDouble() * 2 - 1) * w.Settings.cityJitter * spacing);
 					centre = w.Land.cells.Where(c => !w.Claimed[c.id] && w.TouchesCanal[c.id])
-						.OrderBy(c => RingSpace.Distance(c.siteS, c.siteA, s, 0)).First().id;
+						.OrderBy(c => Space.Distance(c.siteS, c.siteA, s, 0)).First().id;
 				}
 
 				LandUse.City city = new LandUse.City { population = population, s = s, centre = centre };
@@ -373,7 +381,7 @@ namespace FairWeather.Generation
 				if (k == 0)
 				{
 					// The ship's pad is the first city's spaceport
-					int pad = w.Land.CellAt(w.PadS, w.PadA);
+					int pad = w.Land.CellAt(Space, w.PadS, w.PadA);
 					if (!w.Claimed[pad])
 					{
 						w.Claim(pad, Use.City, 0);
@@ -423,7 +431,7 @@ namespace FairWeather.Generation
 
 		/// Mountains in the widest gaps between cities, against a wall: they serve the cities either side of the gap
 		/// and separate them. A massif is a cell or two on one bank; its peak leans on the wall.
-		private static void PlaceMountains(Work w)
+		private void PlaceMountains(Work w)
 		{
 			List<int> order = Enumerable.Range(0, w.Land.cities.Count).OrderBy(k => w.Land.cities[k].s).ToList();
 			List<(float mid, float span, int a, int b)> gaps = new List<(float mid, float span, int a, int b)>();
@@ -431,12 +439,12 @@ namespace FairWeather.Generation
 			{
 				int a = order[k];
 				int b = order[(k + 1) % order.Count];
-				float span = Mathf.Repeat(w.Land.cities[b].s - w.Land.cities[a].s, RingSpace.Circumference);
+				float span = Mathf.Repeat(w.Land.cities[b].s - w.Land.cities[a].s, Space.Length);
 				if (order.Count == 1)
 				{
-					span = RingSpace.Circumference;
+					span = Space.Length;
 				}
-				gaps.Add((RingSpace.Wrap(w.Land.cities[a].s + span / 2), span, a, b));
+				gaps.Add((Space.Wrap(w.Land.cities[a].s + span / 2), span, a, b));
 			}
 
 			// Pinned mountains keep their place; the rest go in the widest gaps
@@ -450,10 +458,10 @@ namespace FairWeather.Generation
 			foreach ((float mid, float span, int a, int b) gap in gaps.OrderByDescending(g => g.span).Take(Mathf.Max(0, w.Inputs.mountains - placed)))
 			{
 				// Midway between the two stations nearest the gap's middle, so no station stands in a mountainside
-				float mid = RingSpace.Wrap(w.PadS + (Mathf.Floor(RingSpace.Delta(w.PadS, gap.mid) / between) + 0.5f) * between);
+				float mid = Space.Wrap(w.PadS + (Mathf.Floor(Space.Delta(w.PadS, gap.mid) / between) + 0.5f) * between);
 				int side = w.Rng.Next(2) == 0 ? 1 : -1;
 				LandUse.Cell cell = w.Free.Where(c => w.TouchesWall[c.id] && Mathf.Abs(c.a) > 40)
-					.OrderBy(c => Mathf.Abs(RingSpace.Delta(mid, c.s)) + (Mathf.Sign(c.a) == side ? 0 : 60))
+					.OrderBy(c => Mathf.Abs(Space.Delta(mid, c.s)) + (Mathf.Sign(c.a) == side ? 0 : 60))
 					.FirstOrDefault();
 				if (cell == null)
 				{
@@ -464,10 +472,10 @@ namespace FairWeather.Generation
 			}
 		}
 
-		private static (int a, int b) Nearest(List<(float mid, float span, int a, int b)> gaps, float s) =>
-			gaps.OrderBy(g => Mathf.Abs(RingSpace.Delta(g.mid, s))).Select(g => (g.a, g.b)).FirstOrDefault();
+		private (int a, int b) Nearest(List<(float mid, float span, int a, int b)> gaps, float s) =>
+			gaps.OrderBy(g => Mathf.Abs(Space.Delta(g.mid, s))).Select(g => (g.a, g.b)).FirstOrDefault();
 
-		private static void AddMassif(Work w, int first, (int a, int b) serves)
+		private void AddMassif(Work w, int first, (int a, int b) serves)
 		{
 			LandUse.Cell cell = w[first];
 			int side = cell.a >= 0 ? 1 : -1;
@@ -495,12 +503,12 @@ namespace FairWeather.Generation
 			}
 
 			// The peak over the massif's middle, leaning on its wall; a lower shoulder on a second cell
-			float s = cells.Count == 1 ? cell.s : RingSpace.Wrap(cell.s + RingSpace.Delta(cell.s, w[cells[1]].s) * 0.35f);
+			float s = cells.Count == 1 ? cell.s : Space.Wrap(cell.s + Space.Delta(cell.s, w[cells[1]].s) * 0.35f);
 			float radius = Lerp(w.Rng, w.Settings.peakRadius);
 			w.Land.peaks.Add(new LandUse.Place
 			{
 				s = s,
-				a = side * (RingSpace.HalfWidth - w.Settings.peakFromWall),
+				a = side * (Space.HalfWidth - w.Settings.peakFromWall),
 				cell = first,
 				radius = radius,
 				height = Lerp(w.Rng, w.Settings.peakHeight),
@@ -511,7 +519,7 @@ namespace FairWeather.Generation
 
 		/// Every city needs a lake within reach of its streets (shared where one is near enough), and each mountain a
 		/// lake at its foot where its falls come down
-		private static void PlaceLakes(Work w)
+		private void PlaceLakes(Work w)
 		{
 			foreach (LandUse.Cell pinned in w.Land.cells.Where(c => c.pinned && c.use == Use.Lake))
 			{
@@ -543,7 +551,7 @@ namespace FairWeather.Generation
 				{
 					LandUse.Place peak = w.Land.peaks[m];
 					List<int> massif = w.Land.cells.Where(c => c.use == Use.Mountain && c.massif == m).Select(c => c.id).ToList();
-					int lake = w.FreeAround(massif).OrderBy(c => Mathf.Abs(w[c].a - Mathf.Sign(peak.a) * 100) + Mathf.Abs(RingSpace.Delta(peak.s, w[c].s)))
+					int lake = w.FreeAround(massif).OrderBy(c => Mathf.Abs(w[c].a - Mathf.Sign(peak.a) * 100) + Mathf.Abs(Space.Delta(peak.s, w[c].s)))
 						.DefaultIfEmpty(-1).First();
 					if (lake < 0)
 					{
@@ -570,13 +578,13 @@ namespace FairWeather.Generation
 		}
 
 		/// A lake's water in its cell: clear of the canal and the wall, pulled towards the mountain it lies under
-		private static void AddLake(Work w, int id, LandUse.Place under = null)
+		private void AddLake(Work w, int id, LandUse.Place under = null)
 		{
 			LandUse.Cell cell = w[id];
 			float side = Mathf.Abs(cell.a) < 5 ? (w.Rng.Next(2) == 0 ? 1 : -1) : Mathf.Sign(cell.a);
 			float radius = Mathf.Clamp(Mathf.Sqrt(cell.area) * 0.28f, w.Settings.lakeRadius.x, w.Settings.lakeRadius.y);
-			float inner = RingSpace.PathOuter + 20 + radius;
-			float outer = RingSpace.HalfWidth - 18 - radius;
+			float inner = Space.PathOuter + 20 + radius;
+			float outer = Space.HalfWidth - 18 - radius;
 			float stretch = Lerp(w.Rng, w.Settings.lakeStretch);
 			float s = cell.s;
 			float a = side * Mathf.Clamp(Mathf.Abs(cell.a), Mathf.Min(inner, outer), Mathf.Max(inner, outer));
@@ -586,8 +594,8 @@ namespace FairWeather.Generation
 				// flank
 				side = Mathf.Sign(under.a);
 				a = side * Mathf.Clamp(Mathf.Abs(under.a) - 60, Mathf.Min(inner, outer), Mathf.Max(inner, outer));
-				float along = Mathf.Sign(RingSpace.Delta(under.s, cell.s));
-				s = RingSpace.Wrap(under.s + along * (under.radius * under.stretch * 0.75f + radius * stretch));
+				float along = Mathf.Sign(Space.Delta(under.s, cell.s));
+				s = Space.Wrap(under.s + along * (under.radius * under.stretch * 0.75f + radius * stretch));
 			}
 
 			LandUse.Place lake = new LandUse.Place
@@ -606,7 +614,7 @@ namespace FairWeather.Generation
 			}
 
 			// The falls: down the flank facing the lake, from high on the mountain to the lake's shore
-			float dirS = RingSpace.Delta(under.s, lake.s);
+			float dirS = Space.Delta(under.s, lake.s);
 			float dirA = lake.a - under.a;
 			float length = Mathf.Sqrt(dirS * dirS + dirA * dirA);
 			dirS /= length;
@@ -616,9 +624,9 @@ namespace FairWeather.Generation
 			float down = lake.Reach(-toLake) * 0.85f;
 			w.Land.falls.Add(new LandUse.Fall
 			{
-				topS = RingSpace.Wrap(under.s + dirS * up),
+				topS = Space.Wrap(under.s + dirS * up),
 				topA = under.a + dirA * up,
-				bottomS = RingSpace.Wrap(lake.s - dirS * down),
+				bottomS = Space.Wrap(lake.s - dirS * down),
 				bottomA = lake.a - dirA * down,
 				peak = w.Land.peaks.IndexOf(under),
 				lake = w.Land.lakes.Count - 1,
@@ -660,23 +668,23 @@ namespace FairWeather.Generation
 			}
 		}
 
-		private static int NearestCity(Work w, float s) =>
-			Enumerable.Range(0, w.Land.cities.Count).OrderBy(k => Mathf.Abs(RingSpace.Delta(s, w.Land.cities[k].s))).First();
+		private int NearestCity(Work w, float s) =>
+			Enumerable.Range(0, w.Land.cities.Count).OrderBy(k => Mathf.Abs(Space.Delta(s, w.Land.cities[k].s))).First();
 
 		/// The distance round the ring between neighbouring stations (the plan's pad spacing)
-		private static float StationStep(Work w) =>
-			RingSpace.Circumference / Mathf.Max(1, Mathf.RoundToInt(360 / Mathf.Max(5, w.Inputs.padSpacing)));
+		private float StationStep(Work w) =>
+			Space.Length / Mathf.Max(1, Mathf.RoundToInt(360 / Mathf.Max(5, w.Inputs.padSpacing)));
 
 		/// A monorail station every step round the ring from the ship's, over the canal: a city's own where the
 		/// city stands round it, otherwise a country halt
-		private static void PlaceStations(Work w)
+		private void PlaceStations(Work w)
 		{
 			float step = StationStep(w);
-			int count = Mathf.RoundToInt(RingSpace.Circumference / step);
+			int count = Mathf.RoundToInt(Space.Length / step);
 			for (int i = 0; i < count; i++)
 			{
-				float s = RingSpace.Wrap(w.PadS + i * step);
-				LandUse.Cell[] banks = new[] { w.Land.At(s, 60), w.Land.At(s, -60), w.Land.At(s, 0) };
+				float s = Space.Wrap(w.PadS + i * step);
+				LandUse.Cell[] banks = new[] { w.Land.At(Space, s, 60), w.Land.At(Space, s, -60), w.Land.At(Space, s, 0) };
 				LandUse.Cell city = banks.FirstOrDefault(c => c.use == Use.City && c.city >= 0);
 				int k = city?.city ?? NearestCity(w, s);
 				bool inCity = city != null && !w.Land.stations.Any(st => st.inCity && st.city == k);
@@ -684,7 +692,7 @@ namespace FairWeather.Generation
 				{
 					w.Land.cities[k].s = s;
 				}
-				w.Land.stations.Add(new LandUse.Place { s = s, a = 0, cell = w.Land.CellAt(s, 0), city = k, inCity = inCity, height = 14 });
+				w.Land.stations.Add(new LandUse.Place { s = s, a = 0, cell = w.Land.CellAt(w.Space, s, 0), city = k, inCity = inCity, height = 14 });
 			}
 
 			// A city whose own cells missed its station's exact spot still has that station as its own
@@ -695,7 +703,7 @@ namespace FairWeather.Generation
 					continue;
 				}
 				LandUse.City city = w.Land.cities[k];
-				LandUse.Place nearest = w.Land.stations.Where(st => !st.inCity).OrderBy(st => Mathf.Abs(RingSpace.Delta(st.s, city.s))).FirstOrDefault();
+				LandUse.Place nearest = w.Land.stations.Where(st => !st.inCity).OrderBy(st => Mathf.Abs(Space.Delta(st.s, city.s))).FirstOrDefault();
 				if (nearest == null)
 				{
 					continue;
@@ -714,14 +722,14 @@ namespace FairWeather.Generation
 
 		/// A landing pad on every station's roof: a round deck over the canal, above the platform, reached by stairs
 		/// from it, so the pads take no ground. In a city it is the city's spaceport; in the country a depot.
-		private static void PlaceSpaceports(Work w)
+		private void PlaceSpaceports(Work w)
 		{
-			List<LandUse.Place> stations = w.Land.stations.OrderBy(st => Mathf.Repeat(st.s - w.PadS, RingSpace.Circumference)).ToList();
+			List<LandUse.Place> stations = w.Land.stations.OrderBy(st => Mathf.Repeat(st.s - w.PadS, Space.Length)).ToList();
 			foreach (LandUse.Place station in stations)
 			{
 				float s = station.s;
 				float a = 0f;
-				LandUse.Cell at = w.Land.At(s, a);
+				LandUse.Cell at = w.Land.At(w.Space, s, a);
 				w.Land.spaceports.Add(new LandUse.Place
 				{
 					s = s,
@@ -738,7 +746,7 @@ namespace FairWeather.Generation
 		// ---------------------------------------------------------------------------------------------------------
 		// Names and stories
 
-		private static void NameAndTell(Work w)
+		private void NameAndTell(Work w)
 		{
 			LandUse land = w.Land;
 			foreach (LandUse.Cell cell in land.cells.Where(c => c.name != null))
@@ -803,7 +811,7 @@ namespace FairWeather.Generation
 			foreach (LandUse.Place port in land.spaceports)
 			{
 				port.name = port.inCity ? $"{CityName(port.city)} Spaceport" : w.Names.Depot();
-				LandUse.Place halt = land.stations.Find(st => !st.inCity && st.name == null && Mathf.Abs(RingSpace.Delta(st.s, port.s)) < 1);
+				LandUse.Place halt = land.stations.Find(st => !st.inCity && st.name == null && Mathf.Abs(Space.Delta(st.s, port.s)) < 1);
 				if (halt != null)
 				{
 					halt.name = port.name.Replace(" Depot", "") + " Halt";
@@ -839,7 +847,7 @@ namespace FairWeather.Generation
 			}
 		}
 
-		private static string Tell(Work w, LandUse.Cell cell)
+		private string Tell(Work w, LandUse.Cell cell)
 		{
 			LandUse land = w.Land;
 			string CityName(int k) => k >= 0 ? land.cities[k].name : "the ring";
@@ -865,12 +873,12 @@ namespace FairWeather.Generation
 				}
 				case Use.Suburb:
 				{
-					LandUse.Place station = land.stations.Where(st => st.city == cell.city).OrderBy(st => RingSpace.Distance(st.s, 0, cell.s, cell.a)).FirstOrDefault();
+					LandUse.Place station = land.stations.Where(st => st.city == cell.city).OrderBy(st => Space.Distance(st.s, 0, cell.s, cell.a)).FirstOrDefault();
 					if (station == null)
 					{
 						return $"{cell.name}: where {CityName(cell.city)}'s workers live.";
 					}
-					int minutes = Mathf.Max(5, Mathf.RoundToInt(RingSpace.Distance(station.s, 0, cell.s, cell.a) / w.Settings.walkSpeed / 5) * 5);
+					int minutes = Mathf.Max(5, Mathf.RoundToInt(Space.Distance(station.s, 0, cell.s, cell.a) / w.Settings.walkSpeed / 5) * 5);
 					return $"{cell.name}: where {CityName(cell.city)}'s workers live, {Minutes(minutes)} walk from the monorail.";
 				}
 				case Use.Farmland:
@@ -907,7 +915,7 @@ namespace FairWeather.Generation
 			}
 		}
 
-		private static (int before, int after) CitiesEitherSide(LandUse land, float s)
+		private (int before, int after) CitiesEitherSide(LandUse land, float s)
 		{
 			int before = -1;
 			int after = -1;
@@ -915,8 +923,8 @@ namespace FairWeather.Generation
 			float bestAfter = float.MaxValue;
 			for (int k = 0; k < land.cities.Count; k++)
 			{
-				float back = Mathf.Repeat(s - land.cities[k].s, RingSpace.Circumference);
-				float ahead = Mathf.Repeat(land.cities[k].s - s, RingSpace.Circumference);
+				float back = Mathf.Repeat(s - land.cities[k].s, Space.Length);
+				float ahead = Mathf.Repeat(land.cities[k].s - s, Space.Length);
 				if (back < bestBefore)
 				{
 					(bestBefore, before) = (back, k);
@@ -1038,16 +1046,17 @@ namespace FairWeather.Generation
 			_ => new Color(0.16f, 0.45f, 0.22f),
 		};
 
-		private static void WriteMap(LandUse land, CellLookup sites) => WriteMap(land, sites, MapPath, null, 4);
+		private void WriteMap(LandUse land, CellLookup sites) => WriteMap(Space, land, sites, MapPath, null, 4);
 
 		/// The map, with more drawn over it: draw(s, a, radius, colour) puts a dot
-		public static void WriteMap(LandUse land, CellLookup sites, string path, Action<Action<float, float, float, Color>> extra, float metresPerPixel)
+		public static void WriteMap(GroundSpace space, LandUse land, CellLookup sites, string path,
+			Action<Action<float, float, float, Color>> extra, float metresPerPixel)
 		{
 			const int rows = 4;
 			const int gap = 10;
-			float rowLength = RingSpace.Circumference / rows;
+			float rowLength = space.Length / rows;
 			int width = Mathf.CeilToInt(rowLength / metresPerPixel);
-			int rowHeight = Mathf.CeilToInt(2 * RingSpace.HalfWidth / metresPerPixel);
+			int rowHeight = Mathf.CeilToInt(2 * space.HalfWidth / metresPerPixel);
 			int height = rows * rowHeight + (rows - 1) * gap;
 			Color32[] pixels = new Color32[width * height];
 			for (int p = 0; p < pixels.Length; p++)
@@ -1063,7 +1072,7 @@ namespace FairWeather.Generation
 					for (int y = 0; y < rowHeight; y++)
 					{
 						float s = r * rowLength + (x + 0.5f) * metresPerPixel;
-						float a = RingSpace.HalfWidth - (y + 0.5f) * metresPerPixel;
+						float a = space.HalfWidth - (y + 0.5f) * metresPerPixel;
 						ids[x, y] = sites.Nearest(s, a);
 					}
 				}
@@ -1074,13 +1083,13 @@ namespace FairWeather.Generation
 					{
 						LandUse.Cell cell = land.cells[ids[x, y]];
 						Color c = UseColour(cell.use);
-						float a = RingSpace.HalfWidth - (y + 0.5f) * metresPerPixel;
+						float a = space.HalfWidth - (y + 0.5f) * metresPerPixel;
 						bool edge = (x + 1 < width && ids[x + 1, y] != ids[x, y]) || (y + 1 < rowHeight && ids[x, y + 1] != ids[x, y]);
 						if (edge)
 						{
 							c *= 0.55f;
 						}
-						if (Mathf.Abs(a) < RingSpace.CanalHalfWidth)
+						if (Mathf.Abs(a) < space.CanalHalfWidth)
 						{
 							c = Color.Lerp(c, new Color(0.2f, 0.45f, 0.8f), 0.75f);
 						}
@@ -1094,10 +1103,10 @@ namespace FairWeather.Generation
 
 			void Dot(float s, float a, float radiusMetres, Color colour, bool ring)
 			{
-				s = RingSpace.Wrap(s);
+				s = space.Wrap(s);
 				int r = Mathf.Min(rows - 1, (int)(s / rowLength));
 				float cx = (s - r * rowLength) / metresPerPixel;
-				float cy = (RingSpace.HalfWidth - a) / metresPerPixel;
+				float cy = (space.HalfWidth - a) / metresPerPixel;
 				float rad = Mathf.Max(1.5f, radiusMetres / metresPerPixel);
 				for (int x = Mathf.FloorToInt(cx - rad); x <= cx + rad; x++)
 				{
@@ -1146,7 +1155,7 @@ namespace FairWeather.Generation
 			{
 				for (float t = 0f; t <= 1; t += 0.05f)
 				{
-					Dot(fall.topS + RingSpace.Delta(fall.topS, fall.bottomS) * t, Mathf.Lerp(fall.topA, fall.bottomA, t), 3, new Color(0.6f, 0.85f, 1f), false);
+					Dot(fall.topS + space.Delta(fall.topS, fall.bottomS) * t, Mathf.Lerp(fall.topA, fall.bottomA, t), 3, new Color(0.6f, 0.85f, 1f), false);
 				}
 			}
 

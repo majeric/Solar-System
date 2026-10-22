@@ -10,6 +10,10 @@ namespace FairWeather
 	[ExecuteAlways]
 	public class FairWeatherTown : MonoBehaviour
 	{
+		/// The chart this builds in: Fair Weather's ring (see GroundSpace). Set it before the object is
+		/// enabled to build into another ground.
+		public GroundSpace Space { get; set; } = GroundSpace.Ring;
+
 		public TextAsset buildings;
 		public TextAsset props;
 		[Tooltip("The land use (landuse.json): the regions' names and stories, for the HUD")]
@@ -68,12 +72,12 @@ namespace FairWeather
 					continue;
 				}
 				Transform habitat = town.transform.parent ? town.transform.parent : town.transform;
-				Vector3 ring = RingSpace.FromLocal(habitat.InverseTransformPoint(world));
-				if (Mathf.Abs(ring.y) > RingSpace.HalfWidth || ring.z < -20 || ring.z > 400)
+				Vector3 ring = town.Space.FromLocal(habitat.InverseTransformPoint(world));
+				if (Mathf.Abs(ring.y) > town.Space.HalfWidth || ring.z < -20 || ring.z > 400)
 				{
 					continue;
 				}
-				return town._land.At(ring.x, ring.y);
+				return town._land.At(town.Space, ring.x, ring.y);
 			}
 
 			return null;
@@ -134,12 +138,12 @@ namespace FairWeather
 			}
 
 			// Each thing is built twice by the grammar: in full, and its far version (same randoms, fewer faces)
-			MeshKit[] kits = new MeshKit[RingSpace.Chunks];
-			MeshKit[] farKits = new MeshKit[RingSpace.Chunks];
+			MeshKit[] kits = new MeshKit[Space.Chunks];
+			MeshKit[] farKits = new MeshKit[Space.Chunks];
 			(MeshKit near, MeshKit far) Kits(float s)
 			{
-				int c = RingSpace.ChunkOf(s);
-				return (kits[c] ??= new MeshKit(), farKits[c] ??= new MeshKit { Far = true });
+				int c = Space.ChunkOf(s);
+				return (kits[c] ??= new MeshKit(Space), farKits[c] ??= new MeshKit(Space) { Far = true });
 			}
 
 			foreach (Buildings.Building building in data.buildings)
@@ -168,7 +172,7 @@ namespace FairWeather
 			}
 
 			Lod ??= new ChunkLod(transform);
-			for (int c = 0; c < RingSpace.Chunks; c++)
+			for (int c = 0; c < Space.Chunks; c++)
 			{
 				if (kits[c] == null || kits[c].Count == 0)
 				{

@@ -51,7 +51,7 @@ namespace FairWeather.Generation
 			AssetDatabase.ImportAsset(JsonPath, ImportAssetOptions.ForceUpdate);
 			_cached = parcels;
 			Rasterise(context, parcels);
-			NetworkNode.WriteMap(land, networks, MapPath, dot =>
+			NetworkNode.WriteMap(Space, land, networks, MapPath, dot =>
 			{
 				foreach (Parcels.Parcel p in parcels.parcels)
 				{
@@ -71,7 +71,7 @@ namespace FairWeather.Generation
 							{
 								continue;
 							}
-							Vector2 q = p.Point(x, y);
+							Vector2 q = p.Point(Space, x, y);
 							dot(q.x, q.y, 1, colour);
 						}
 					}
@@ -81,37 +81,37 @@ namespace FairWeather.Generation
 			context.Log.Add($"{parcels.parcels.Count} plots ({string.Join(", ", counts)})");
 		}
 
-		private static void Rasterise(GenContext context, Parcels parcels)
+		private void Rasterise(GenContext context, Parcels parcels)
 		{
 			RingGrid grid = context.Store.Grid(PlotGrid);
-			for (int c = 0; c < RingSpace.Chunks; c++)
+			for (int c = 0; c < Space.Chunks; c++)
 			{
 				Array.Clear(grid.Chunk(c), 0, grid.Chunk(c).Length);
 			}
 			foreach (Parcels.Parcel p in parcels.parcels)
 			{
 				float reach = Mathf.Sqrt(p.halfLength * p.halfLength + p.halfDepth * p.halfDepth);
-				int gi0 = Mathf.FloorToInt((p.s - reach) / RingGrid.CellAlong);
-				int gi1 = Mathf.CeilToInt((p.s + reach) / RingGrid.CellAlong);
-				int j0 = Mathf.Max(0, Mathf.FloorToInt((p.a - reach + RingSpace.HalfWidth) / RingGrid.CellAcross));
-				int j1 = Mathf.Min(RingGrid.VertsAcross - 1, Mathf.CeilToInt((p.a + reach + RingSpace.HalfWidth) / RingGrid.CellAcross));
-				int total = RingSpace.Chunks * RingGrid.CellsAlong;
+				int gi0 = Mathf.FloorToInt((p.s - reach) / grid.CellAlong);
+				int gi1 = Mathf.CeilToInt((p.s + reach) / grid.CellAlong);
+				int j0 = Mathf.Max(0, Mathf.FloorToInt((p.a - reach + Space.HalfWidth) / grid.CellAcross));
+				int j1 = Mathf.Min(RingGrid.VertsAcross - 1, Mathf.CeilToInt((p.a + reach + Space.HalfWidth) / grid.CellAcross));
+				int total = Space.Chunks * RingGrid.CellsAlong;
 				for (int gi = gi0; gi <= gi1; gi++)
 				{
 					int g = ((gi % total) + total) % total;
 					int chunk = g / RingGrid.CellsAlong;
 					int i = g % RingGrid.CellsAlong;
-					float s = RingGrid.S(chunk, i);
+					float s = grid.S(chunk, i);
 					for (int j = j0; j <= j1; j++)
 					{
-						if (!p.Contains(s, RingGrid.A(j)))
+						if (!p.Contains(Space, s, grid.A(j)))
 						{
 							continue;
 						}
 						grid.Set(chunk, i, j, (int)p.kind + 1);
 						if (i == 0)
 						{
-							grid.Set((chunk + RingSpace.Chunks - 1) % RingSpace.Chunks, RingGrid.CellsAlong, j, (int)p.kind + 1);
+							grid.Set((chunk + Space.Chunks - 1) % Space.Chunks, RingGrid.CellsAlong, j, (int)p.kind + 1);
 						}
 					}
 				}
@@ -123,6 +123,9 @@ namespace FairWeather.Generation
 		/// The layers' shared state and plot placing; the layers themselves are in ParcelBuilder.*.cs
 		private partial class Builder
 		{
+			/// The chart this builds in, from the run's context
+			private readonly GroundSpace Space;
+
 			private readonly GenContext _context;
 
 			private readonly LandUse _land;
@@ -150,10 +153,11 @@ namespace FairWeather.Generation
 
 			public Builder(GenContext context, LandUse land, Networks networks)
 			{
+				Space = context.Space;
 				_context = context;
 				_land = land;
 				_net = networks;
-				_cells = new CellLookup(land);
+				_cells = new CellLookup(Space, land);
 				_height = context.Store.Grid("height");
 				_water = context.Store.Grid("water");
 				_slope = context.Store.Grid("slope");
@@ -161,7 +165,7 @@ namespace FairWeather.Generation
 				_ways = context.Settings.networks;
 				_rng = new Random(context.Seed("Parcels.Plots", "layout"));
 
-				int buckets = Mathf.CeilToInt(RingSpace.Circumference / Bucket);
+				int buckets = Mathf.CeilToInt(Space.Length / Bucket);
 				_segments = new List<(Vector2, Vector2, float, Networks.Kind)>[buckets];
 				_placed = new List<Parcels.Parcel>[buckets];
 				for (int b = 0; b < buckets; b++)
@@ -186,7 +190,7 @@ namespace FairWeather.Generation
 						{
 							continue;
 						}
-						(Vector2, Vector2, float, Networks.Kind kind) seg = (new Vector2(p0.x, p0.y), new Vector2(p0.x + RingSpace.Delta(p0.x, p1.x), p1.y), route.width / 2, route.kind);
+						(Vector2, Vector2, float, Networks.Kind kind) seg = (new Vector2(p0.x, p0.y), new Vector2(p0.x + Space.Delta(p0.x, p1.x), p1.y), route.width / 2, route.kind);
 						int b0 = Mathf.FloorToInt(Mathf.Min(seg.Item1.x, seg.Item2.x) / Bucket);
 						int b1 = Mathf.FloorToInt(Mathf.Max(seg.Item1.x, seg.Item2.x) / Bucket);
 						for (int b = b0; b <= b1; b++)
@@ -197,7 +201,7 @@ namespace FairWeather.Generation
 				}
 			}
 
-			private int BucketOf(float s) => Mathf.Clamp((int)(RingSpace.Wrap(s) / Bucket), 0, _segments.Length - 1);
+			private int BucketOf(float s) => Mathf.Clamp((int)(Space.Wrap(s) / Bucket), 0, _segments.Length - 1);
 
 			private float Range(Vector2 r) => r.x + (float)_rng.NextDouble() * (r.y - r.x);
 
@@ -207,7 +211,7 @@ namespace FairWeather.Generation
 
 			private LandUse.Cell CellAt(float s, float a) => _land.cells[_cells.Nearest(s, a)];
 
-			private bool Wet(float s, float a) => _water.Sample(s, a) > 0.02f || _height.Sample(s, a) < RingSpace.WaterLevel + 0.5f;
+			private bool Wet(float s, float a) => _water.Sample(s, a) > 0.02f || _height.Sample(s, a) < Space.WaterLevel + 0.5f;
 
 			/// The layers, in the order they run. Every plot is placed only where no earlier one stands, so each layer takes
 			/// the room the ones before it leave, and names the layers it must come after; Build checks the order. The order
@@ -247,7 +251,7 @@ namespace FairWeather.Generation
 			private Parcels.Parcel Plot(Kind kind, float s, float a, float length, float depth, float yaw, bool round = false) => new()
 			{
 				kind = kind,
-				s = RingSpace.Wrap(s),
+				s = Space.Wrap(s),
 				a = a,
 				halfLength = length / 2,
 				halfDepth = round ? length / 2 : depth / 2,
@@ -270,7 +274,7 @@ namespace FairWeather.Generation
 						{
 							continue;
 						}
-						yield return p.Point(x, y);
+						yield return p.Point(Space, x, y);
 					}
 				}
 			}
@@ -281,7 +285,7 @@ namespace FairWeather.Generation
 			{
 				foreach (Vector2 q in Samples(p))
 				{
-					if (Mathf.Abs(q.y) < RingSpace.PathOuter + 2 || Mathf.Abs(q.y) > RingSpace.HalfWidth - 2)
+					if (Mathf.Abs(q.y) < Space.PathOuter + 2 || Mathf.Abs(q.y) > Space.HalfWidth - 2)
 					{
 						return false;
 					}
@@ -297,7 +301,7 @@ namespace FairWeather.Generation
 					{
 						continue; // on a station's roof
 					}
-					if (RingSpace.Distance(port.s, port.a, p.s, p.a) < port.radius + Mathf.Max(p.halfLength, p.halfDepth) * (p.round ? 1 : 0.7f))
+					if (Space.Distance(port.s, port.a, p.s, p.a) < port.radius + Mathf.Max(p.halfLength, p.halfDepth) * (p.round ? 1 : 0.7f))
 					{
 						return false;
 					}
@@ -332,7 +336,7 @@ namespace FairWeather.Generation
 				return true;
 			}
 
-			private static bool SegmentTouches(Parcels.Parcel p, Vector2 p0, Vector2 p1, float margin)
+			private bool SegmentTouches(Parcels.Parcel p, Vector2 p0, Vector2 p1, float margin)
 			{
 				float ds = p1.x - p0.x;
 				float da = p1.y - p0.y;
@@ -341,7 +345,7 @@ namespace FairWeather.Generation
 				for (int k = 0; k <= steps; k++)
 				{
 					float t = (float)k / steps;
-					if (p.Contains(p0.x + ds * t, p0.y + da * t, margin))
+					if (p.Contains(Space, p0.x + ds * t, p0.y + da * t, margin))
 					{
 						return true;
 					}
@@ -352,11 +356,11 @@ namespace FairWeather.Generation
 
 			private bool Overlaps(Parcels.Parcel p, Parcels.Parcel q, float gap)
 			{
-				if (RingSpace.Distance(p.s, p.a, q.s, q.a) > (Mathf.Max(p.halfLength, p.halfDepth) + Mathf.Max(q.halfLength, q.halfDepth)) * 1.42f + gap)
+				if (Space.Distance(p.s, p.a, q.s, q.a) > (Mathf.Max(p.halfLength, p.halfDepth) + Mathf.Max(q.halfLength, q.halfDepth)) * 1.42f + gap)
 				{
 					return false;
 				}
-				return Samples(p).Any(x => q.Contains(x.x, x.y, gap)) || Samples(q).Any(x => p.Contains(x.x, x.y, gap));
+				return Samples(p).Any(x => q.Contains(Space, x.x, x.y, gap)) || Samples(q).Any(x => p.Contains(Space, x.x, x.y, gap));
 			}
 
 			private Parcels.Parcel Place(Parcels.Parcel p, string name = null)
@@ -420,20 +424,20 @@ namespace FairWeather.Generation
 					float da = p1.y - p0.y;
 					float len2 = Mathf.Max(1e-4f, ds * ds + da * da);
 					Vector2 local = new Vector2(p.s - p0.x, p.a - p0.y);
-					local.x = RingSpace.Delta(p0.x, p.s);
+					local.x = Space.Delta(p0.x, p.s);
 					float t = Mathf.Clamp01((local.x * ds + local.y * da) / len2);
 					Vector2 q = new Vector2(p0.x + ds * t, p0.y + da * t);
-					float d = RingSpace.Distance(q.x, q.y, p.s, p.a);
+					float d = Space.Distance(q.x, q.y, p.s, p.a);
 					if (d < best && d < reach)
 					{
 						best = d;
 						p.skywalk = true;
-						p.skywalkAt = new Vector2(RingSpace.Wrap(q.x), q.y);
+						p.skywalkAt = new Vector2(Space.Wrap(q.x), q.y);
 					}
 				}
 			}
 
-			private static bool Within(float s, float s0, float s1) => Mathf.Repeat(s - s0, RingSpace.Circumference) <= s1 - s0;
+			private bool Within(float s, float s0, float s1) => Mathf.Repeat(s - s0, Space.Length) <= s1 - s0;
 
 			// ---- landmarks: one or so per district, so places can be told apart
 
@@ -448,7 +452,7 @@ namespace FairWeather.Generation
 					for (int k = 0; k < steps; k++)
 					{
 						float angle = phase + 2 * Mathf.PI * k / steps;
-						Vector2 p = new Vector2(RingSpace.Wrap(s + Mathf.Cos(angle) * r), a + Mathf.Sin(angle) * r);
+						Vector2 p = new Vector2(Space.Wrap(s + Mathf.Cos(angle) * r), a + Mathf.Sin(angle) * r);
 						if (ok != null && !ok(p))
 						{
 							continue;

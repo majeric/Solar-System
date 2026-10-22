@@ -35,7 +35,7 @@ namespace FairWeather.Generation
 								continue;
 							}
 							Vector3 q = route.points[k - 1];
-							Vector2 dir = new Vector2(RingSpace.Delta(q.x, p.x), p.y - q.y).normalized;
+							Vector2 dir = new Vector2(Space.Delta(q.x, p.x), p.y - q.y).normalized;
 							spots.Add((new Vector2(p.x, p.y), dir, route.width / 2));
 						}
 					}
@@ -46,7 +46,7 @@ namespace FairWeather.Generation
 						{
 							break;
 						}
-						if (placed.Any(p => RingSpace.Distance(p.x, p.y, at.x, at.y) < _set.homesteadSpacing))
+						if (placed.Any(p => Space.Distance(p.x, p.y, at.x, at.y) < _set.homesteadSpacing))
 						{
 							continue;
 						}
@@ -65,7 +65,7 @@ namespace FairWeather.Generation
 					if (placed.Count == 0)
 					{
 						float side = Mathf.Sign(cell.a);
-						Parcels.Parcel plot = Plot(kind, cell.s, side * (RingSpace.PathOuter + 10 + size.y / 2), size.x, size.y, side > 0 ? 180 : 0);
+						Parcels.Parcel plot = Plot(kind, cell.s, side * (Space.PathOuter + 10 + size.y / 2), size.x, size.y, side > 0 ? 180 : 0);
 						TryPlace(plot, 2, 6, name, 0.85f, 2);
 					}
 				}
@@ -127,7 +127,7 @@ namespace FairWeather.Generation
 						bool placedOne = false;
 						foreach (Vector3 p in loop.OrderBy(_ => _rng.Next()).Take(12))
 						{
-							Vector2 toCentre = new Vector2(RingSpace.Delta(p.x, cell.s), cell.a - p.y).normalized;
+							Vector2 toCentre = new Vector2(Space.Delta(p.x, cell.s), cell.a - p.y).normalized;
 							Vector2 centre = new Vector2(p.x, p.y) + toCentre * (_ways.pathWidth / 2 + 3 + size.y / 2);
 							float yaw = Mathf.Atan2(toCentre.y, toCentre.x) * Mathf.Rad2Deg - 90 + 180;
 							if (TryPlace(Plot(kind, centre.x, centre.y, size.x, size.y, yaw), 1, 4, null, 1, 1, record: false) != null)

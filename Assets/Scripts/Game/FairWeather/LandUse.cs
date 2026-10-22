@@ -77,9 +77,9 @@ namespace FairWeather
 			public string narrative;
 
 			/// Distance from the centre in units of the place's own radius (1 at its edge), honouring its stretch
-			public float Normalised(float ps, float pa)
+			public float Normalised(GroundSpace space, float ps, float pa)
 			{
-				float ds = RingSpace.Delta(s, ps) / (radius * Mathf.Max(0.01f, stretch));
+				float ds = space.Delta(s, ps) / (radius * Mathf.Max(0.01f, stretch));
 				float da = (pa - a) / radius;
 				return Mathf.Sqrt(ds * ds + da * da);
 			}
@@ -118,13 +118,13 @@ namespace FairWeather
 
 		/// The cell a ring-space point lies in (nearest site, wrapping round the ring). Prefer the cell grid where
 		/// it is loaded; this is exact and needs nothing else.
-		public int CellAt(float s, float a)
+		public int CellAt(GroundSpace space, float s, float a)
 		{
 			int best = -1;
 			float bestD = float.MaxValue;
 			foreach (Cell cell in cells)
 			{
-				float ds = RingSpace.Delta(s, cell.siteS);
+				float ds = space.Delta(s, cell.siteS);
 				float da = a - cell.siteA;
 				float d = ds * ds + da * da;
 				if (d < bestD)
@@ -137,9 +137,9 @@ namespace FairWeather
 			return best;
 		}
 
-		public Cell At(float s, float a)
+		public Cell At(GroundSpace space, float s, float a)
 		{
-			int id = CellAt(s, a);
+			int id = CellAt(space, s, a);
 			return id < 0 ? null : cells[id];
 		}
 	}
@@ -152,10 +152,14 @@ namespace FairWeather
 		private readonly List<int>[] _buckets;
 		private readonly int _reach;
 
-		public CellLookup(List<Vector2> points)
+		/// The chart the sites live in: its wrap decides whether the buckets run round or stop
+		private readonly GroundSpace _space;
+
+		public CellLookup(GroundSpace space, List<Vector2> points)
 		{
+			_space = space;
 			Points = points;
-			int n = Mathf.CeilToInt(RingSpace.Circumference / Bucket);
+			int n = Mathf.CeilToInt(_space.Length / Bucket);
 			_buckets = new List<int>[n];
 			for (int b = 0; b < n; b++)
 			{
@@ -168,22 +172,22 @@ namespace FairWeather
 
 			// Look far enough along the ring that the nearest site is always found: the largest gap between sites
 			// along s, plus the floor's width
-			List<float> sorted = points.Select(p => RingSpace.Wrap(p.x)).OrderBy(x => x).ToList();
+			List<float> sorted = points.Select(p => _space.Wrap(p.x)).OrderBy(x => x).ToList();
 			float gap = 0f;
 			for (int k = 0; k < sorted.Count; k++)
 			{
-				float next = k + 1 < sorted.Count ? sorted[k + 1] : sorted[0] + RingSpace.Circumference;
+				float next = k + 1 < sorted.Count ? sorted[k + 1] : sorted[0] + _space.Length;
 				gap = Mathf.Max(gap, next - sorted[k]);
 			}
 
-			_reach = Mathf.Min(n / 2, Mathf.CeilToInt((gap + 2 * RingSpace.HalfWidth) / Bucket) + 1);
+			_reach = Mathf.Min(n / 2, Mathf.CeilToInt((gap + 2 * _space.HalfWidth) / Bucket) + 1);
 		}
 
-		private int BucketOf(float s) => Mathf.Clamp((int)(RingSpace.Wrap(s) / Bucket), 0, _buckets.Length - 1);
+		private int BucketOf(float s) => Mathf.Clamp((int)(_space.Wrap(s) / Bucket), 0, _buckets.Length - 1);
 
 		public int Nearest(float s, float a)
 		{
-			s = RingSpace.Wrap(s);
+			s = _space.Wrap(s);
 			int centre = BucketOf(s);
 			int best = -1;
 			float bestD = float.MaxValue;
@@ -193,13 +197,13 @@ namespace FairWeather
 				{
 					Vector2 p = Points[i];
 					float ds = p.x - s;
-					if (ds > RingSpace.Circumference / 2)
+					if (ds > _space.Length / 2)
 					{
-						ds -= RingSpace.Circumference;
+						ds -= _space.Length;
 					}
-					else if (ds < -RingSpace.Circumference / 2)
+					else if (ds < -_space.Length / 2)
 					{
-						ds += RingSpace.Circumference;
+						ds += _space.Length;
 					}
 					float d = ds * ds + (p.y - a) * (p.y - a);
 					if (d < bestD)
@@ -213,7 +217,8 @@ namespace FairWeather
 			return best;
 		}
 
-		public CellLookup(LandUse land) : this(land.cells.Select(c => new Vector2(c.siteS, c.siteA)).ToList())
+		public CellLookup(GroundSpace space, LandUse land)
+			: this(space, land.cells.Select(c => new Vector2(c.siteS, c.siteA)).ToList())
 		{
 		}
 
@@ -223,7 +228,7 @@ namespace FairWeather
 		{
 			ids.Clear();
 			weights.Clear();
-			s = RingSpace.Wrap(s);
+			s = _space.Wrap(s);
 			int centre = BucketOf(s);
 			int nearest = -1;
 			float nearestD = float.MaxValue;
@@ -265,13 +270,13 @@ namespace FairWeather
 		{
 			Vector2 p = Points[i];
 			float ds = p.x - s;
-			if (ds > RingSpace.Circumference / 2)
+			if (ds > _space.Length / 2)
 			{
-				ds -= RingSpace.Circumference;
+				ds -= _space.Length;
 			}
-			else if (ds < -RingSpace.Circumference / 2)
+			else if (ds < -_space.Length / 2)
 			{
-				ds += RingSpace.Circumference;
+				ds += _space.Length;
 			}
 			return Mathf.Sqrt(ds * ds + (p.y - a) * (p.y - a));
 		}

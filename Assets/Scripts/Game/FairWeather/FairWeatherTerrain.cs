@@ -9,6 +9,10 @@ namespace FairWeather
 	[ExecuteAlways]
 	public class FairWeatherTerrain : MonoBehaviour
 	{
+		/// The chart this builds in: Fair Weather's ring (see GroundSpace). Set it before the object is
+		/// enabled to build into another ground.
+		public GroundSpace Space { get; set; } = GroundSpace.Ring;
+
 		private static readonly int FlatHighAId = Shader.PropertyToID("_FlatHighA");
 		private static readonly int FlatHighBId = Shader.PropertyToID("_FlatHighB");
 		private static readonly int FlatLowAId = Shader.PropertyToID("_FlatLowA");
@@ -35,7 +39,7 @@ namespace FairWeather
 		public float skirtDepth = 3;
 
 		private RingGrid _height, _colour, _ground;
-		private readonly GameObject[] _chunks = new GameObject[RingSpace.Chunks];
+		private GameObject[] _chunks;
 		private readonly List<Mesh> _meshes = new();
 		private Material _material;
 
@@ -69,7 +73,7 @@ namespace FairWeather
 		private void OnEnable()
 		{
 			Load();
-			for (int c = 0; c < RingSpace.Chunks; c++)
+			for (int c = 0; c < Space.Chunks; c++)
 			{
 				Build(c);
 			}
@@ -77,7 +81,7 @@ namespace FairWeather
 
 		private void OnDisable()
 		{
-			for (int c = 0; c < RingSpace.Chunks; c++)
+			for (int c = 0; c < Space.Chunks; c++)
 			{
 				if (_chunks[c])
 				{
@@ -105,9 +109,10 @@ namespace FairWeather
 
 		private void Load()
 		{
-			_height = heightGrid ? RingGrid.Load(heightGrid.bytes) : null;
-			_colour = colourGrid ? RingGrid.Load(colourGrid.bytes) : null;
-			_ground = groundGrid ? RingGrid.Load(groundGrid.bytes) : null;
+			_chunks ??= new GameObject[Space.Chunks];
+			_height = heightGrid ? RingGrid.Load(Space, heightGrid.bytes) : null;
+			_colour = colourGrid ? RingGrid.Load(Space, colourGrid.bytes) : null;
+			_ground = groundGrid ? RingGrid.Load(Space, groundGrid.bytes) : null;
 		}
 
 		/// Reload the grids and rebuild some chunks (null: all)
@@ -117,7 +122,7 @@ namespace FairWeather
 			if (chunks == null)
 			{
 				OnDisable();
-				for (int c = 0; c < RingSpace.Chunks; c++)
+				for (int c = 0; c < Space.Chunks; c++)
 				{
 					Build(c);
 				}
@@ -151,10 +156,10 @@ namespace FairWeather
 			{
 				return new Color32(200, 200, 200, 0);
 			}
-			s = RingSpace.Wrap(s);
-			int chunk = RingSpace.ChunkOf(s);
-			int i = Mathf.Clamp(Mathf.RoundToInt((s - RingSpace.ChunkStart(chunk)) / RingGrid.CellAlong), 0, RingGrid.CellsAlong);
-			int j = Mathf.Clamp(Mathf.RoundToInt((a + RingSpace.HalfWidth) / RingGrid.CellAcross), 0, RingGrid.CellsAcross);
+			s = Space.Wrap(s);
+			int chunk = Space.ChunkOf(s);
+			int i = Mathf.Clamp(Mathf.RoundToInt((s - Space.ChunkStart(chunk)) / _colour.CellAlong), 0, RingGrid.CellsAlong);
+			int j = Mathf.Clamp(Mathf.RoundToInt((a + Space.HalfWidth) / _colour.CellAcross), 0, RingGrid.CellsAcross);
 			return RingGrid.UnpackColour(_colour.Get(chunk, i, j));
 		}
 
@@ -200,10 +205,10 @@ namespace FairWeather
 		private Vector3 Normal(float s, float a)
 		{
 			const float d = 1.5f;
-			Vector3 along = RingSpace.ToLocal(s + d, a, _height.Sample(s + d, a)) - RingSpace.ToLocal(s - d, a, _height.Sample(s - d, a));
-			Vector3 across = RingSpace.ToLocal(s, a + d, _height.Sample(s, a + d)) - RingSpace.ToLocal(s, a - d, _height.Sample(s, a - d));
+			Vector3 along = Space.ToLocal(s + d, a, _height.Sample(s + d, a)) - Space.ToLocal(s - d, a, _height.Sample(s - d, a));
+			Vector3 across = Space.ToLocal(s, a + d, _height.Sample(s, a + d)) - Space.ToLocal(s, a - d, _height.Sample(s, a - d));
 			Vector3 n = Vector3.Cross(along, across).normalized;
-			return Vector3.Dot(n, RingSpace.Up(s)) < 0 ? -n : n;
+			return Vector3.Dot(n, Space.Up(s)) < 0 ? -n : n;
 		}
 
 		private Mesh BuildMesh(int chunk, int stride, bool forCollision)
@@ -220,12 +225,12 @@ namespace FairWeather
 			for (int i = 0; i < nAlong; i++)
 			{
 				int gi = i * stride;
-				float s = RingGrid.S(chunk, gi);
+				float s = _height.S(chunk, gi);
 				for (int j = 0; j < nAcross; j++)
 				{
 					int gj = j * stride;
-					float a = RingGrid.A(gj);
-					vertices[i * nAcross + j] = RingSpace.ToLocal(s, a, _height.Get(chunk, gi, gj));
+					float a = _height.A(gj);
+					vertices[i * nAcross + j] = Space.ToLocal(s, a, _height.Get(chunk, gi, gj));
 					normals[i * nAcross + j] = Normal(s, a);
 					colours[i * nAcross + j] = RingGrid.UnpackColour(_colour.Get(chunk, gi, gj));
 					ring[i * nAcross + j] = new Vector3(s, a, _height.Get(chunk, gi, gj));
@@ -255,7 +260,7 @@ namespace FairWeather
 				for (int e = 0; e < 2; e++)
 				{
 					int i = e == 0 ? 0 : nAlong - 1;
-					Vector3 down = -RingSpace.Up(RingGrid.S(chunk, i * stride)) * skirtDepth;
+					Vector3 down = -Space.Up(_height.S(chunk, i * stride)) * skirtDepth;
 					for (int j = 0; j < nAcross; j++)
 					{
 						vertices[baseIndex + e * nAcross + j] = vertices[i * nAcross + j] + down;

@@ -54,6 +54,9 @@ namespace FairWeather
 
 		private readonly MeshKit _kit;
 
+		/// The chart the building stands in, from the kit it is built into
+		private GroundSpace Space => _kit.Space;
+
 		private Vector3 _origin, _x, _y, _z;
 
 		private Random _rng;
@@ -188,11 +191,12 @@ namespace FairWeather
 		public void Build(Buildings.Building b)
 		{
 			float yaw = b.yaw * Mathf.Deg2Rad;
-			Vector3 along = RingSpace.Along(b.s);
-			_origin = RingSpace.ToLocal(b.s, b.a, b.ground);
-			_x = along * Mathf.Cos(yaw) + Vector3.up * Mathf.Sin(yaw);
-			_y = along * -Mathf.Sin(yaw) + Vector3.up * Mathf.Cos(yaw);
-			_z = RingSpace.Up(b.s);
+			Vector3 along = Space.Along(b.s, b.a);
+			_origin = Space.ToLocal(b.s, b.a, b.ground);
+			Vector3 across = Space.Across(b.s, b.a);
+			_x = along * Mathf.Cos(yaw) + across * Mathf.Sin(yaw);
+			_y = along * -Mathf.Sin(yaw) + across * Mathf.Cos(yaw);
+			_z = Space.Up(b.s, b.a);
 			UseFrame();
 			_rng = new Random(b.seed);
 			_faceSeed = b.seed;
@@ -791,9 +795,9 @@ namespace FairWeather
 			// Report doors at the ground, so paths can be run to them
 			if (z0 < 1.2f && !_framed)
 			{
-				Vector3 door = RingSpace.FromLocal(P(at, 0));
-				Vector3 step = RingSpace.FromLocal(P(at + normal * 3, 0));
-				Doors.Add(new Vector4(RingSpace.Wrap(door.x), door.y, door.x + RingSpace.Delta(door.x, step.x), step.y));
+				Vector3 door = Space.FromLocal(P(at, 0));
+				Vector3 step = Space.FromLocal(P(at + normal * 3, 0));
+				Doors.Add(new Vector4(Space.Wrap(door.x), door.y, door.x + Space.Delta(door.x, step.x), step.y));
 			}
 
 			Vector3 n = Dir(normal);
@@ -844,7 +848,7 @@ namespace FairWeather
 			float yaw = _b.yaw * Mathf.Deg2Rad;
 			float ds = xy.x * Mathf.Cos(yaw) - xy.y * Mathf.Sin(yaw);
 			float da = xy.x * Mathf.Sin(yaw) + xy.y * Mathf.Cos(yaw);
-			Plantings.Add(new Vector4(RingSpace.Wrap(_b.s + ds), _b.a + da, _b.ground + z, size));
+			Plantings.Add(new Vector4(Space.Wrap(_b.s + ds), _b.a + da, _b.ground + z, size));
 		}
 
 		/// A planted rim: shrubs and small trees at even spacing along the edge of a roof (or a bed round a building's

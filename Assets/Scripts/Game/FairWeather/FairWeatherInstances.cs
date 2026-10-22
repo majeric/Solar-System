@@ -12,6 +12,10 @@ namespace FairWeather
 	[ExecuteAlways]
 	public class FairWeatherInstances : MonoBehaviour
 	{
+		/// The chart this builds in: Fair Weather's ring (see GroundSpace). Set it before the object is
+		/// enabled to build into another ground.
+		public GroundSpace Space { get; set; } = GroundSpace.Ring;
+
 		public InstancePrototypes prototypes;
 		public List<TextAsset> layers = new();
 		[Tooltip("Within this distance (m) the full meshes are drawn; beyond it the stand-ins")]
@@ -120,8 +124,8 @@ namespace FairWeather
 		private void BuildHlod()
 		{
 			ClearHlod();
-			_hlodTrees = new Mesh[RingSpace.Chunks];
-			_hlodSmall = new Mesh[RingSpace.Chunks];
+			_hlodTrees = new Mesh[Space.Chunks];
+			_hlodSmall = new Mesh[Space.Chunks];
 			_hlodMaterial = null;
 			Color[] leaf = new Color[prototypes.prototypes.Count];
 			float[] radius = new float[prototypes.prototypes.Count];
@@ -150,7 +154,7 @@ namespace FairWeather
 				leaf[p] = cs.Length > top ? cs[top] : Color.green;
 			}
 
-			for (int c = 0; c < RingSpace.Chunks; c++)
+			for (int c = 0; c < Space.Chunks; c++)
 			{
 				foreach (bool small in new[] { false, true })
 				{
@@ -214,21 +218,21 @@ namespace FairWeather
 		{
 			ClearColliders();
 			_block ??= new MaterialPropertyBlock();
-			_buckets = new Bucket[RingSpace.Chunks][];
-			_chunkBounds = new Bounds[RingSpace.Chunks];
-			_instances = new List<Instance>[RingSpace.Chunks];
+			_buckets = new Bucket[Space.Chunks][];
+			_chunkBounds = new Bounds[Space.Chunks];
+			_instances = new List<Instance>[Space.Chunks];
 			if (!prototypes)
 			{
 				return;
 			}
 
-			List<Matrix4x4>[][] lists = new List<Matrix4x4>[RingSpace.Chunks][];
-			for (int c = 0; c < RingSpace.Chunks; c++)
+			List<Matrix4x4>[][] lists = new List<Matrix4x4>[Space.Chunks][];
+			for (int c = 0; c < Space.Chunks; c++)
 			{
 				lists[c] = new List<Matrix4x4>[prototypes.prototypes.Count];
 				_instances[c] = new List<Instance>();
-				float mid = RingSpace.ChunkStart(c) + RingSpace.ChunkLength / 2;
-				_chunkBounds[c] = new Bounds(RingSpace.ToLocal(mid, 0, 0), Vector3.zero);
+				float mid = Space.ChunkStart(c) + Space.ChunkLength / 2;
+				_chunkBounds[c] = new Bounds(Space.ToLocal(mid, 0, 0), Vector3.zero);
 			}
 
 			foreach (TextAsset layer in layers)
@@ -237,8 +241,8 @@ namespace FairWeather
 				{
 					continue;
 				}
-				InstanceData data = InstanceData.Load(layer.bytes);
-				for (int c = 0; c < RingSpace.Chunks; c++)
+				InstanceData data = InstanceData.Load(Space, layer.bytes);
+				for (int c = 0; c < Space.Chunks; c++)
 				{
 					foreach (Instance instance in data.Chunk(c))
 					{
@@ -247,17 +251,17 @@ namespace FairWeather
 							continue;
 						}
 						InstancePrototypes.Prototype prototype = prototypes.prototypes[instance.prototype];
-						Matrix4x4 matrix = instance.Matrix() * prototype.model;
+						Matrix4x4 matrix = instance.Matrix(Space) * prototype.model;
 						(lists[c][instance.prototype] ??= new List<Matrix4x4>()).Add(matrix);
 						_instances[c].Add(instance);
-						Vector3 top = RingSpace.ToLocal(instance.s, instance.a, instance.h + prototype.height * instance.scale);
+						Vector3 top = Space.ToLocal(instance.s, instance.a, instance.h + prototype.height * instance.scale);
 						_chunkBounds[c].Encapsulate(matrix.GetColumn(3));
 						_chunkBounds[c].Encapsulate(top);
 					}
 				}
 			}
 
-			for (int c = 0; c < RingSpace.Chunks; c++)
+			for (int c = 0; c < Space.Chunks; c++)
 			{
 				_buckets[c] = new Bucket[prototypes.prototypes.Count];
 				for (int p = 0; p < prototypes.prototypes.Count; p++)
@@ -301,7 +305,7 @@ namespace FairWeather
 			Vector3 camLocal = transform.InverseTransformPoint(cam.transform.position);
 			Plane[] planes = GeometryUtility.CalculateFrustumPlanes(cam);
 
-			for (int c = 0; c < RingSpace.Chunks; c++)
+			for (int c = 0; c < Space.Chunks; c++)
 			{
 				Bounds bounds = _chunkBounds[c];
 				float distance = Mathf.Sqrt(bounds.SqrDistance(camLocal));
@@ -450,7 +454,7 @@ namespace FairWeather
 					continue;
 				}
 				Vector3 local = transform.InverseTransformPoint(t.position);
-				for (int c = 0; c < RingSpace.Chunks; c++)
+				for (int c = 0; c < Space.Chunks; c++)
 				{
 					if (_chunkBounds[c].SqrDistance(local) < colliderDistance * colliderDistance)
 					{
@@ -490,8 +494,8 @@ namespace FairWeather
 					float height = prototype.height * instance.scale;
 					GameObject trunk = new GameObject("Trunk");
 					trunk.transform.SetParent(holder.transform, false);
-					trunk.transform.localPosition = RingSpace.ToLocal(instance.s, instance.a, instance.h);
-					trunk.transform.localRotation = RingSpace.Upright(instance.s);
+					trunk.transform.localPosition = Space.ToLocal(instance.s, instance.a, instance.h);
+					trunk.transform.localRotation = Space.Upright(instance.s);
 					CapsuleCollider capsule = trunk.AddComponent<CapsuleCollider>();
 					capsule.radius = Mathf.Max(0.2f, prototype.trunkRadius * height);
 					capsule.height = height * 0.5f;

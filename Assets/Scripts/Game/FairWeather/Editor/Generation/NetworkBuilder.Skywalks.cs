@@ -54,7 +54,7 @@ namespace FairWeather.Generation
 						{
 							continue;
 						}
-						Vector3 target = loop.points.OrderBy(p => Mathf.Abs(RingSpace.Delta(p.x, join.x)) + Mathf.Abs(p.y - join.y) * 0.3f).First();
+						Vector3 target = loop.points.OrderBy(p => Mathf.Abs(Space.Delta(p.x, join.x)) + Mathf.Abs(p.y - join.y) * 0.3f).First();
 						AddElevated(Kind.Skywalk, city.name + " Skywalk Link", _set.skywalkWidth, new[] { join, new Vector3(join.x, target.y, height), target });
 					}
 
@@ -65,7 +65,7 @@ namespace FairWeather.Generation
 					{
 						Vector3 p0 = loop.points[k - 1];
 						Vector3 p1 = loop.points[k];
-						Vector2 step = new Vector2(RingSpace.Delta(p0.x, p1.x), p1.y - p0.y);
+						Vector2 step = new Vector2(Space.Delta(p0.x, p1.x), p1.y - p0.y);
 						travelled += step.magnitude;
 						if (travelled < next)
 						{

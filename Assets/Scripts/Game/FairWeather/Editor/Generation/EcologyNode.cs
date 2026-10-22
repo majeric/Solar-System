@@ -33,11 +33,11 @@ namespace FairWeather.Generation
 			RingGrid height = context.Store.Grid("height");
 			RingGrid slope = context.Store.Grid("slope");
 			RingGrid water = context.Store.Grid("water");
-			InstanceData trees = InstanceData.Load(TreesPath);
-			InstanceData undergrowth = InstanceData.Load(UndergrowthPath);
+			InstanceData trees = InstanceData.Load(Space, TreesPath);
+			InstanceData undergrowth = InstanceData.Load(Space, UndergrowthPath);
 			int planSeed = context.Seed(Id);
 			LandUse land = LandUseNode.Load() ?? throw new InvalidOperationException("Run Macro.LandUse first");
-			CellLookup cells = new CellLookup(land);
+			CellLookup cells = new CellLookup(Space, land);
 			List<int> blendIds = new List<int>();
 			List<float> blendWeights = new List<float>();
 
@@ -80,7 +80,7 @@ namespace FairWeather.Generation
 				for (int k = 0; k < land.lakes.Count; k++)
 				{
 					LandUse.Place lake = land.lakes[k];
-					float ds = RingSpace.Delta(lake.s, s);
+					float ds = Space.Delta(lake.s, s);
 					float da = a - lake.a;
 					if (Mathf.Abs(ds) > lake.radius * lake.stretch * 2.2f || Mathf.Abs(da) > lake.radius * 2.2f)
 					{
@@ -99,7 +99,7 @@ namespace FairWeather.Generation
 				float best = 0f;
 				foreach (LandUse.Place peak in land.peaks)
 				{
-					float d = peak.Normalised(s, a);
+					float d = peak.Normalised(Space, s, a);
 					best = Mathf.Max(best, 1 - Mathf.InverseLerp(0.6f, 1.9f, d));
 				}
 
@@ -120,12 +120,12 @@ namespace FairWeather.Generation
 				return kind >= 0 && (Parcels.Kind)kind is not (Parcels.Kind.CityGarden or Parcels.Kind.Villa or Parcels.Kind.Terrace
 					or Parcels.Kind.Crescent or Parcels.Kind.Homestead);
 			}
-			float lampStep = RingSpace.Circumference / 192;
+			float lampStep = Space.Length / 192;
 
 			bool Clear(float s, float a, float margin)
 			{
 				float abs = Mathf.Abs(a);
-				if (abs < RingSpace.PathOuter + 3 + margin || abs > RingSpace.HalfWidth - 3 - margin)
+				if (abs < Space.PathOuter + 3 + margin || abs > Space.HalfWidth - 3 - margin)
 				{
 					return false;
 				}
@@ -136,7 +136,7 @@ namespace FairWeather.Generation
 					{
 						continue; // on a station's roof
 					}
-					if (RingSpace.Distance(s, a, port.s, port.a) < (k == 0 ? settings.padClearing : settings.depotClearing) + margin)
+					if (Space.Distance(s, a, port.s, port.a) < (k == 0 ? settings.padClearing : settings.depotClearing) + margin)
 					{
 						return false;
 					}
@@ -146,7 +146,7 @@ namespace FairWeather.Generation
 				{
 					int i = (int)lamp + k;
 					float lampA = (((i % 2) + 2) % 2 == 0 ? 1 : -1) * 46f;
-					if (RingSpace.Distance(s, a, i * lampStep, lampA) < 4 + margin)
+					if (Space.Distance(s, a, i * lampStep, lampA) < 4 + margin)
 					{
 						return false;
 					}
@@ -185,7 +185,7 @@ namespace FairWeather.Generation
 				float s = (gi + 0.2f + 0.6f * rng.Next()) * groveSpacing;
 				float a = (gj + 0.2f + 0.6f * rng.Next()) * groveSpacing;
 				float abs = Mathf.Abs(a);
-				if (abs > RingSpace.PathOuter + 4 && abs < RingSpace.HalfWidth - 4 && water.Sample(s, a) <= 0)
+				if (abs > Space.PathOuter + 4 && abs < Space.HalfWidth - 4 && water.Sample(s, a) <= 0)
 				{
 					LandUse.Cell centreCell = land.cells[cells.Nearest(s, a)];
 					GenerationSettings.GroveRecipe recipe = settings.Recipe(centreCell.use);
@@ -246,7 +246,7 @@ namespace FairWeather.Generation
 						{
 							continue;
 						}
-						float d = RingSpace.Distance(s, a, g.Value.s, g.Value.a) / g.Value.radius;
+						float d = Space.Distance(s, a, g.Value.s, g.Value.a) / g.Value.radius;
 						float w = d < 1 ? 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.55f, 1, d)) : d < 1.35f ? settings.seedlings : 0;
 						if (w > bestWeight)
 						{
@@ -266,14 +266,14 @@ namespace FairWeather.Generation
 				List<Instance> shrubList = undergrowth.Chunk(chunk);
 				treeList.Clear();
 				shrubList.Clear();
-				float s0 = RingSpace.ChunkStart(chunk);
-				float s1 = s0 + RingSpace.ChunkLength;
+				float s0 = Space.ChunkStart(chunk);
+				float s1 = s0 + Space.ChunkLength;
 
 				// ---- trees: the groves, and orchards in rows on the farms
 				float cell = settings.treeCell;
 				for (int ci = Mathf.FloorToInt(s0 / cell); ci * cell < s1; ci++)
 				{
-					for (int cj = Mathf.FloorToInt(-RingSpace.HalfWidth / cell); cj * cell < RingSpace.HalfWidth; cj++)
+					for (int cj = Mathf.FloorToInt(-Space.HalfWidth / cell); cj * cell < Space.HalfWidth; cj++)
 					{
 						CellRandom rng = new CellRandom(planSeed, ci, cj, 1);
 						float s = (ci + 0.15f + 0.7f * rng.Next()) * cell;
@@ -332,7 +332,7 @@ namespace FairWeather.Generation
 				cell = settings.shrubCell;
 				for (int ci = Mathf.FloorToInt(s0 / cell); ci * cell < s1; ci++)
 				{
-					for (int cj = Mathf.FloorToInt(-RingSpace.HalfWidth / cell); cj * cell < RingSpace.HalfWidth; cj++)
+					for (int cj = Mathf.FloorToInt(-Space.HalfWidth / cell); cj * cell < Space.HalfWidth; cj++)
 					{
 						CellRandom rng = new CellRandom(planSeed, ci, cj, 2);
 						float s = (ci + 0.1f + 0.8f * rng.Next()) * cell;
@@ -402,7 +402,7 @@ namespace FairWeather.Generation
 
 		/// Plants on the buildings, where the grammar says they belong: shrubs along the terraces' edges, small
 		/// trees on the terraces and roofs, trees in the courtyards. The forest moves upward into the city.
-		private static void BuildingPlants(GenContext context, GenScope scope, InstancePrototypes library, InstanceData trees,
+		private void BuildingPlants(GenContext context, GenScope scope, InstancePrototypes library, InstanceData trees,
 			InstanceData undergrowth, int seed)
 		{
 			if (!File.Exists(BuildingNode.JsonPath))
@@ -414,7 +414,7 @@ namespace FairWeather.Generation
 			for (int k = 0; k < buildings.plantings.Count; k++)
 			{
 				Vector4 spot = buildings.plantings[k];
-				int chunk = RingSpace.ChunkOf(spot.x);
+				int chunk = Space.ChunkOf(spot.x);
 				if (!scope.Has(chunk))
 				{
 					continue;
@@ -444,7 +444,7 @@ namespace FairWeather.Generation
 		/// (pavilions, sculptures, picnic shelters), willows along the lake shore paths, evenly spaced trees along
 		/// the farms' hedgerows, a tree or two in each garden's back corners, a row behind each homestead, rings in
 		/// the city gardens. (Street trees and orchards are planted elsewhere, the same way.)
-		private static void PlantedByPeople(GenContext context, GenScope scope, Networks networks, LandUse land, CellLookup cells,
+		private void PlantedByPeople(GenContext context, GenScope scope, Networks networks, LandUse land, CellLookup cells,
 			RingGrid height, RingGrid water, RingGrid clear, InstancePrototypes library, InstanceData trees, int seed,
 			Func<float, float, bool> built)
 		{
@@ -454,10 +454,10 @@ namespace FairWeather.Generation
 
 			void Plant(string name, float s, float a, float size = 0)
 			{
-				s = RingSpace.Wrap(s);
-				int chunk = RingSpace.ChunkOf(s);
+				s = Space.Wrap(s);
+				int chunk = Space.ChunkOf(s);
 				index++;
-				if (!scope.Has(chunk) || Mathf.Abs(a) < RingSpace.PathOuter + 3 || Mathf.Abs(a) > RingSpace.HalfWidth - 3)
+				if (!scope.Has(chunk) || Mathf.Abs(a) < Space.PathOuter + 3 || Mathf.Abs(a) > Space.HalfWidth - 3)
 				{
 					return;
 				}
@@ -484,7 +484,7 @@ namespace FairWeather.Generation
 				{
 					Vector3 p0 = route.points[k - 1];
 					Vector3 p1 = route.points[k % route.points.Count];
-					Vector2 step = new Vector2(RingSpace.Delta(p0.x, p1.x), p1.y - p0.y);
+					Vector2 step = new Vector2(Space.Delta(p0.x, p1.x), p1.y - p0.y);
 					float length = step.magnitude;
 					if (length < 0.01f)
 					{
@@ -530,20 +530,20 @@ namespace FairWeather.Generation
 				}
 				Vector3 p0 = route.points[0];
 				Vector3 p1 = route.points[Mathf.Min(1, route.points.Count - 1)];
-				Vector2 across = new Vector2(-(p1.y - p0.y), RingSpace.Delta(p0.x, p1.x)).normalized;
-				Vector2 toLake = new Vector2(RingSpace.Delta(p0.x, lake.s), lake.a - p0.y);
+				Vector2 across = new Vector2(-(p1.y - p0.y), Space.Delta(p0.x, p1.x)).normalized;
+				Vector2 toLake = new Vector2(Space.Delta(p0.x, lake.s), lake.a - p0.y);
 				Line(route, settings.shoreWillowSpacing, 2.5f, _ => "Willow", 1, Vector2.Dot(across, toLake) > 0 ? 1 : -1);
 			}
 
 			// Farms: trees evenly spaced along the hedgerows at the field blocks' ends (the tracks take the others)
-			for (int m = 1; m * 80 < RingSpace.Circumference; m += 2)
+			for (int m = 1; m * 80 < Space.Length; m += 2)
 			{
 				foreach (int side in new[] { 1, -1 })
 				{
-					for (float abs = RingSpace.PathOuter + 6; abs <= RingSpace.HalfWidth - 6; abs += settings.hedgeTreeSpacing)
+					for (float abs = Space.PathOuter + 6; abs <= Space.HalfWidth - 6; abs += settings.hedgeTreeSpacing)
 					{
 						float a = side * abs;
-						float s = RingSpace.Wrap(m * 80 - Mathf.PerlinNoise(a / 60, 5) * 30);
+						float s = Space.Wrap(m * 80 - Mathf.PerlinNoise(a / 60, 5) * 30);
 						if (UseAt(s, a) != LandUse.Use.Farmland || Farm.Orchard(s, a)) { index++; continue; }
 						Plant(((int)(abs / settings.hedgeTreeSpacing)) % 3 == 0 ? "Willow" : "Common", s, a);
 					}
@@ -568,7 +568,7 @@ namespace FairWeather.Generation
 						for (int k = 0; k < count; k++)
 						{
 							float angle = 2 * Mathf.PI * k / count;
-							Vector2 q = new Vector2(RingSpace.Wrap(p.s + Mathf.Cos(angle) * radius), p.a + Mathf.Sin(angle) * radius);
+							Vector2 q = new Vector2(Space.Wrap(p.s + Mathf.Cos(angle) * radius), p.a + Mathf.Sin(angle) * radius);
 							Plant(name, q.x, q.y);
 						}
 
@@ -580,7 +580,7 @@ namespace FairWeather.Generation
 						List<GenerationSettings.Weighted> mix = settings.Community(LandUse.Use.Suburb).treeMix;
 						foreach (int x in new[] { -1, 1 })
 						{
-							Vector2 q = p.Point(x * (p.halfLength - 2.5f), -p.halfDepth + 2.5f);
+							Vector2 q = p.Point(Space, x * (p.halfLength - 2.5f), -p.halfDepth + 2.5f);
 							Plant(mix[(p.id + (x > 0 ? 1 : 0)) % mix.Count].name, q.x, q.y);
 						}
 
@@ -591,7 +591,7 @@ namespace FairWeather.Generation
 					{
 						for (int k = 0; k < 4; k++)
 						{
-							Vector2 q = p.Point(-p.halfLength + 3 + k * (2 * p.halfLength - 6) / 3, -p.halfDepth + 2);
+							Vector2 q = p.Point(Space, -p.halfLength + 3 + k * (2 * p.halfLength - 6) / 3, -p.halfDepth + 2);
 							Plant(k % 2 == 0 ? "Common" : "Apple", q.x, q.y);
 						}
 
@@ -608,7 +608,7 @@ namespace FairWeather.Generation
 						for (int k = 0; k < 6; k++)
 						{
 							float angle = 2 * Mathf.PI * k / 6;
-							Vector2 q = p.Point(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius);
+							Vector2 q = p.Point(Space, Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius);
 							Plant("Blossom", q.x, q.y);
 						}
 
@@ -619,7 +619,7 @@ namespace FairWeather.Generation
 		}
 
 		/// Street trees: in rows along both sides of the city and suburb streets and walkways
-		private static void StreetTrees(GenContext context, GenScope scope, Networks networks, LandUse land, CellLookup cells, RingGrid height,
+		private void StreetTrees(GenContext context, GenScope scope, Networks networks, LandUse land, CellLookup cells, RingGrid height,
 			RingGrid clear, InstancePrototypes library, InstanceData trees, int seed)
 		{
 			RingGrid built = context.Store.Grid(BuildingNode.BuiltGrid);
@@ -638,7 +638,7 @@ namespace FairWeather.Generation
 				{
 					Vector3 p0 = route.points[k - 1];
 					Vector3 p1 = route.points[k];
-					Vector2 step = new Vector2(RingSpace.Delta(p0.x, p1.x), p1.y - p0.y);
+					Vector2 step = new Vector2(Space.Delta(p0.x, p1.x), p1.y - p0.y);
 					float length = step.magnitude;
 					if (length < 0.01f)
 					{
@@ -652,9 +652,9 @@ namespace FairWeather.Generation
 						{
 							index++;
 							float offset = route.width / 2 + settings.streetTreeOffset;
-							float s = RingSpace.Wrap(p0.x + step.x * t + across.x * offset * side);
+							float s = Space.Wrap(p0.x + step.x * t + across.x * offset * side);
 							float a = p0.y + step.y * t + across.y * offset * side;
-							int chunk = RingSpace.ChunkOf(s);
+							int chunk = Space.ChunkOf(s);
 							if (!scope.Has(chunk) || clear.Sample(s, a) < settings.streetTreeOffset - 1 || built.Sample(s, a) > 0.2f)
 							{
 								continue;

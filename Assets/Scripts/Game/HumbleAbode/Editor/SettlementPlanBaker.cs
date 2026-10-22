@@ -11,7 +11,7 @@ namespace HumbleAbode
 	/// Plans every settlement on Humble Abode from the planet's own heights (read on the GPU, in edit mode) into
 	/// Assets/Resources/HumbleAbode/Settlements.json (SettlementPlans): each village's, town's and city's patches and the
 	/// landing pad built into it. Needs the land use; the wild map reads it, so bake that afterwards. Bake surface runs
-	/// the whole chain in its one order: sites, land use, settlements, the landing pad, the wild map.
+	/// the whole chain in its one order: sites, land use, settlements, the landing pad, the ruins, the wild map.
 	public static class SettlementPlanBaker
 	{
 		public const string Output = "Assets/Resources/" + SettlementPlans.ResourcePath + ".json";
@@ -27,7 +27,7 @@ namespace HumbleAbode
 			Debug.Log(Bake());
 		}
 
-		[MenuItem("Heliopause/Humble Abode/Bake surface (sites, land use, settlements, pad, wild map)")]
+		[MenuItem("Heliopause/Humble Abode/Bake surface (sites, land use, settlements, pad, ruins, wild map)")]
 		private static void BakeSurfaceMenu()
 		{
 			if (EditorApplication.isPlaying)
@@ -39,15 +39,19 @@ namespace HumbleAbode
 		}
 
 		/// Everything on Humble Abode's surface that's baked, in the order each needs the one before: the sites
-		/// (terraces in the heights), the land use (reads the elevator's site), the settlements (on the land use), the
-		/// landing pad's kit, and the wild map (keeps off the settlements). Returns the logs.
+		/// (terraces in the heights), the coast field (how far each place is from the sea, from the heights alone), the
+		/// land use (reads the elevator's site), the settlements (on the land use), the landing pad's kit, the ruins
+		/// (clear of the settlements), and the wild map (reads the coast field, keeps off the settlements and the
+		/// ruins). Returns the logs.
 		public static string BakeSurface(string wildPicture)
 		{
 			StringBuilder log = new StringBuilder();
 			log.AppendLine(SiteBaker.BakeAll());
+			log.AppendLine(CoastMapBaker.Bake(null));
 			log.AppendLine(LandUseBaker.Bake(null));
 			log.AppendLine(Bake());
 			log.AppendLine(LandingPadBaker.Bake());
+			log.AppendLine(RuinPlanBaker.Bake());
 			log.AppendLine(WildMapBaker.Bake(wildPicture));
 			return log.ToString();
 		}

@@ -66,7 +66,9 @@ namespace HumbleAbode
 	/// The worker-thread half of building a settlement's patch (no Unity objects are touched): the coarse surfaces
 	/// sampled, the layout, the grading, the ground's arrays, the buildings, paving and props from Fair Weather's
 	/// grammar (in a frame, TownGrammar.Build with an origin and axes), and the plants: the grammar's plantings on
-	/// roofs and terraces, and more of them, since the gardens have run wild
+	/// roofs and terraces, and the gardens. All of it worked and lived in (Majeric, 2026-10-22: a tended landscape in
+	/// the English manner, where even the rough ground reads as managed): swept paving, kept gardens, mown ground,
+	/// and country rather than wilderness beyond the patch
 	public static class SettlementBuild
 	{
 		/// The ring frame's handedness (+1 or -1): which way round the grammar's x, y and z go, so a building carried
@@ -74,7 +76,7 @@ namespace HumbleAbode
 		public static float Handed;
 
 		public static SettlementPatchData Build(SettlementPatch p, SettlementCoarse coarse, LandUseMap map, HashSet<int> built,
-			float sea, ClimateBand band, int seed, Dictionary<string, SettlementProto> protos, WildBand wild)
+			float sea, ClimateBand band, int seed, Dictionary<string, SettlementProto> protos)
 		{
 			Random rng = new Random(seed);
 			SettlementPatchData data = new SettlementPatchData { patch = p };
@@ -113,7 +115,15 @@ namespace HumbleAbode
 			// The buildings' local space
 			data.origin = p.frame.Centre * p.frame.Radius;
 			data.rotation = Quaternion.LookRotation(p.frame.North, p.frame.Centre);
-			MeshKit kit = new MeshKit();
+
+			// The chart this patch is built in: the planet's ground, in the patch's own local space. Fair Weather's
+			// ring is the other chart; the grammar below is the same code reading these coordinates instead of its
+			// own (see FairWeather.GroundSpace). A margin round the hole, so nothing on the edge is clamped.
+			Rect chartArea = new Rect(p.hole.xMin - Margin, p.hole.yMin - Margin,
+				p.hole.width + 2 * Margin, p.hole.height + 2 * Margin);
+			PlanetPatch space = PlanetPatch.Over(p.frame, chartArea, p.frame.Radius, sea, 60, data.origin, data.rotation);
+
+			MeshKit kit = new MeshKit(space);
 			data.kit = kit;
 			data.kits.Add(kit);
 
@@ -121,29 +131,33 @@ namespace HumbleAbode
 			{
 				if (kit.Count > KitVertices)
 				{
-					kit = new MeshKit();
+					kit = new MeshKit(space);
 					data.kit = kit;
 					data.kits.Add(kit);
 				}
 
+				// The lot's place on the planet, said in the chart: the grammar needs nothing else
 				Buildings.Building b = lot.building;
-				b.s = b.a = b.yaw = b.ground = 0;
+				Vector2 at = space.Chart(lot.centre);
+				b.s = at.x;
+				b.a = at.y;
+				b.yaw = PlanetPatch.Yaw(lot.front);
+				b.ground = lot.level - space.DatumRadius;
 				b.plinth = -0.8f;
 				// The hero on a mesh of its own, so it's named in the hierarchy
 				MeshKit into = kit;
 				if (lot.hero)
 				{
-					data.heroKit ??= new MeshKit();
+					data.heroKit ??= new MeshKit(space);
 					data.heroName = lot.heroName;
 					into = data.heroKit;
 				}
 				int start = into.Count;
 				TownGrammar grammar = new TownGrammar(into);
-				Frame(p, data, lot.centre, lot.front, lot.level, out Vector3 o, out Vector3 x, out Vector3 y, out Vector3 z);
-				grammar.Build(b, o, x, y, z);
+				grammar.Build(b);
 				Dark(into, start);
 				data.buildings++;
-				Plants(data, grammar.FramedPlantings, band, rng, protos);
+				Plants(data, Local(space, grammar.Plantings), band, rng, protos);
 				Garden(data, lot, band, rng, protos);
 			}
 
@@ -171,18 +185,16 @@ namespace HumbleAbode
 			}
 			foreach (SettlementWay way in p.ways)
 			{
-				Paving(data, way, rng, protos);
+				Paving(data, way, rng);
 			}
 			if (p.hasSquare)
 			{
 				Square(data, rng);
 			}
-			Meadow(data, rng, protos);
 			if (p.kind == SettlementKind.CityPark)
 			{
 				Grove(data, band, rng, protos);
 			}
-			EdgeWoods(data, wild, rng, protos);
 			foreach (MeshKit piece in data.kits)
 			{
 				data.kitNormals.Add(Normals(piece));
@@ -196,6 +208,23 @@ namespace HumbleAbode
 
 		/// About how many vertices go in one piece of a patch's buildings mesh (made in one frame on the main thread)
 		public const int KitVertices = 30000;
+
+		/// How far past the hole the chart reaches, metres, so nothing standing on the edge is clamped to it
+		private const float Margin = 60;
+
+		/// Plant spots the grammar reported in chart coordinates (s, a, h; w = size), carried into the patch's own
+		/// local space, where the planting expects them
+		private static List<Vector4> Local(GroundSpace space, List<Vector4> spots)
+		{
+			List<Vector4> local = new List<Vector4>(spots.Count);
+			foreach (Vector4 spot in spots)
+			{
+				Vector3 at = space.ToLocal(spot.x, spot.y, spot.z);
+				local.Add(new Vector4(at.x, at.y, at.z, spot.w));
+			}
+
+			return local;
+		}
 
 		/// A thing's frame in the patch's local space: standing at a map point at a radius, upright on the radial, its
 		/// front towards a map direction
@@ -224,23 +253,19 @@ namespace HumbleAbode
 		}
 
 		// ------------------------------------------------------------------------------------------------------------
-		// Paving, grassing over
+		// Paving
 
 		private static readonly Color Paved = new(0.80f, 0.78f, 0.72f);
-		private static readonly Color Moss = new(0.52f, 0.60f, 0.38f);
-		private static readonly Color Grass = new(0.38f, 0.52f, 0.26f);
 
-		/// A slab's colour where the grass is coming through: clean paving, mossy, or (where it's taken over) not
-		/// drawn at all, so the planet's own grass shows through the gap
-		private static bool Worn(Vector2 at, Random rng, float edge, out Color colour)
+		/// A slab's colour: the paving kept clean and whole, each slab a shade apart from its neighbours
+		private static Color Kept(Random rng)
 		{
-			float n = Mathf.PerlinNoise(at.x * 0.09f + 311, at.y * 0.09f + 97) * 0.75f + (float)rng.NextDouble() * 0.25f + edge;
-			colour = n < 0.55f ? Paved : n < 0.7f ? Color.Lerp(Paved, Moss, (n - 0.55f) / 0.15f) : Color.Lerp(Moss, Grass, Mathf.Clamp01((n - 0.7f) / 0.1f));
-			return n < 0.8f;
+			float f = SettlementLayout.Range(rng, 0.95f, 1.03f);
+			return new Color(Paved.r * f, Paved.g * f, Paved.b * f);
 		}
 
-		/// A paved way along its bed, in slabs 2 m long split across its width, the grass coming through; tufts on it
-		private static void Paving(SettlementPatchData data, SettlementWay way, Random rng, Dictionary<string, SettlementProto> protos)
+		/// A paved way along its bed, in slabs 2 m long split across its width
+		private static void Paving(SettlementPatchData data, SettlementWay way, Random rng)
 		{
 			SettlementPatch p = data.patch;
 			Quaternion toLocal = Quaternion.Inverse(data.rotation);
@@ -260,19 +285,8 @@ namespace HumbleAbode
 				{
 					float w0 = -way.halfWidth + 2 * way.halfWidth * s / strips;
 					float w1 = -way.halfWidth + 2 * way.halfWidth * (s + 1) / strips;
-					float edge = (s == 0 || s == strips - 1) ? 0.12f : 0;
-					if (!Worn((a + b) / 2 + across * ((w0 + w1) / 2), rng, edge, out Color colour))
-					{
-						continue;
-					}
 					Vector2 a0 = a + across * w0, a1 = a + across * w1, b0 = b + across * w0, b1 = b + across * w1;
-					Slab(data, a0, a1, b1, b0, up, colour);
-				}
-
-				// Tufts where the paving has cracked
-				if (rng.NextDouble() < 0.25)
-				{
-					Tuft(data, a + across * SettlementLayout.Range(rng, -way.halfWidth, way.halfWidth), rng, protos);
+					Slab(data, a0, a1, b1, b0, up, Kept(rng));
 				}
 			}
 		}
@@ -294,7 +308,7 @@ namespace HumbleAbode
 			}
 		}
 
-		/// The square, in 2 m slabs, the grass coming up between them
+		/// The square, in 2 m slabs
 		private static void Square(SettlementPatchData data, Random rng)
 		{
 			SettlementPatch p = data.patch;
@@ -304,14 +318,8 @@ namespace HumbleAbode
 			{
 				for (float y = -h.y; y < h.y - 0.01f; y += 2)
 				{
-					Vector2 c = p.squareCentre + new Vector2(x + 1, y + 1);
-					float edge = Mathf.Min(h.x - Mathf.Abs(x + 1), h.y - Mathf.Abs(y + 1)) < 2.5f ? 0.1f : 0;
-					if (!Worn(c, rng, edge - 0.08f, out Color colour))
-					{
-						continue;
-					}
 					Vector2 o = p.squareCentre;
-					Slab(data, o + new Vector2(x, y), o + new Vector2(x + 2, y), o + new Vector2(x + 2, y + 2), o + new Vector2(x, y + 2), up, colour);
+					Slab(data, o + new Vector2(x, y), o + new Vector2(x + 2, y), o + new Vector2(x + 2, y + 2), o + new Vector2(x, y + 2), up, Kept(rng));
 				}
 			}
 		}
@@ -319,22 +327,12 @@ namespace HumbleAbode
 		// ------------------------------------------------------------------------------------------------------------
 		// Plants
 
-		private static string[] Shrubs => new[] { "Bush_1", "Bush_2", "BushBerries_1", "BushBerries_2" };
-		private static string[] Tufts => new[] { "Plant_1", "Plant_3", "Plant_4", "Plant_5" };
-
-		private static string[] SmallTrees(ClimateBand band) => band switch
-		{
-			ClimateBand.Tropical => new[] { "PalmTree_2", "PalmTree_4", "Orange_4" },
-			ClimateBand.Warm => new[] { "Orange_4", "Apple_4", "CommonTree_4" },
-			_ => new[] { "CommonTree_1@Blossom", "CommonTree_4@Blossom", "Apple_4", "BirchTree_1" },
-		};
-
-		private static string[] GardenTrees(ClimateBand band) => band switch
-		{
-			ClimateBand.Tropical => new[] { "PalmTree_1", "PalmTree_3", "Orange_4", "PalmTree_2" },
-			ClimateBand.Warm => new[] { "Orange_4", "Apple_4", "CommonTree_2", "CommonTree_5" },
-			_ => new[] { "Apple_4", "CommonTree_2@Blossom", "CommonTree_3", "BirchTree_2", "CommonTree_5" },
-		};
+		// The settlements' trees and bushes are the code-built species the wild uses (TownPlanting); only the ground
+		// tufts are still bought models
+		private static string[] Shrubs(ClimateBand band) => TownPlanting.Shrubs(band);
+		private static string[] Tufts => TownPlanting.Tufts;
+		private static string[] SmallTrees(ClimateBand band) => TownPlanting.SmallTrees(band);
+		private static string[] GardenTrees(ClimateBand band) => TownPlanting.GardenTrees(band);
 
 		/// The grammar's plantings on a building (roof rims, terraces, beds at its foot), all of them grown up
 		private static void Plants(SettlementPatchData data, List<Vector4> spots, ClimateBand band, Random rng,
@@ -344,8 +342,8 @@ namespace HumbleAbode
 			{
 				Vector3 local = new Vector3(spot.x, spot.y, spot.z);
 				float size = spot.w;
-				// Gardens run wild: every spot planted, some twice
-				string[] names = size >= 3 ? GardenTrees(band) : size >= 2 ? SmallTrees(band) : Shrubs;
+				// Every spot planted, some with a ground plant beside it
+				string[] names = size >= 3 ? GardenTrees(band) : size >= 2 ? SmallTrees(band) : Shrubs(band);
 				float height = size >= 3 ? SettlementLayout.Range(rng, 5, 8) : size >= 2 ? SettlementLayout.Range(rng, 2.5f, 4.5f) : SettlementLayout.Range(rng, 0.9f, 1.8f);
 				Add(data, names[rng.Next(names.Length)], local, height, rng, protos, size >= 2);
 				if (rng.NextDouble() < 0.4)
@@ -357,7 +355,8 @@ namespace HumbleAbode
 			}
 		}
 
-		/// A garden gone wild behind a house and along its sides: shrubs, tall grass and a fruit tree or two
+		/// A kept garden behind a house (Majeric, 2026-10-22: a landscape that is worked and lived in): a row of clipped
+		/// shrubs along its far end, a fruit tree or two down its middle, and a bed of shrubs along the house's front
 		private static void Garden(SettlementPatchData data, SettlementLot lot, ClimateBand band, Random rng, Dictionary<string, SettlementProto> protos)
 		{
 			if (lot.building.form is Form.Fountain or Form.Pavilion or Form.CivicHall or Form.Dome)
@@ -368,14 +367,14 @@ namespace HumbleAbode
 			Vector2 side = lot.Side;
 			// Behind: from the back wall to the garden's end
 			Vector2 back = lot.centre - lot.front * (lot.half.y + lot.garden / 2 + 0.5f);
-			float area = lot.half.x * 2 * lot.garden;
-			int shrubs = Mathf.RoundToInt(area / 14);
-			for (int k = 0; k < shrubs; k++)
+			// The far end's row: one kind of shrub, evenly spaced and of a height
+			Vector2 end = lot.centre - lot.front * (lot.half.y + lot.garden - 0.3f);
+			string[] shrubs = Shrubs(band);
+			string hedge = shrubs[rng.Next(shrubs.Length)];
+			float hedgeHigh = SettlementLayout.Range(rng, 1.1f, 1.5f);
+			for (float x = -lot.half.x + 1; x <= lot.half.x - 1 + 0.01f; x += 2.2f)
 			{
-				Vector2 at = back + side * SettlementLayout.Range(rng, -lot.half.x, lot.half.x) + lot.front * SettlementLayout.Range(rng, -lot.garden / 2 + 0.5f, lot.garden / 2 - 0.5f);
-				bool tuft = rng.NextDouble() < 0.5;
-				Add(data, tuft ? Tufts[rng.Next(Tufts.Length)] : Shrubs[rng.Next(Shrubs.Length)], Ground(p, data, at),
-					tuft ? SettlementLayout.Range(rng, 0.6f, 1.3f) : SettlementLayout.Range(rng, 1.0f, 2.2f), rng, protos, false);
+				Add(data, hedge, Ground(p, data, end + side * x), hedgeHigh, rng, protos, false);
 			}
 
 			int trees = lot.garden > 8 ? 1 + rng.Next(2) : rng.Next(2);
@@ -386,210 +385,14 @@ namespace HumbleAbode
 				Add(data, names[rng.Next(names.Length)], Ground(p, data, at), SettlementLayout.Range(rng, 4, 7.5f), rng, protos, true);
 			}
 
-			// Along the front: a bed of shrubs gone leggy
-			for (float x = -lot.half.x + 1; x < lot.half.x - 1; x += SettlementLayout.Range(rng, 2, 4))
+			// Along the front: a bed of one kind of shrub, evenly spaced, clipped to a height
+			string bed = shrubs[rng.Next(shrubs.Length)];
+			float bedHigh = SettlementLayout.Range(rng, 0.8f, 1.0f);
+			for (float x = -lot.half.x + 1; x < lot.half.x - 1; x += 2.5f)
 			{
-				if (rng.NextDouble() < 0.35)
-				{
-					continue;
-				}
 				Vector2 at = lot.centre + side * x + lot.front * (lot.half.y + 1.1f);
-				Add(data, Shrubs[rng.Next(Shrubs.Length)], Ground(p, data, at), SettlementLayout.Range(rng, 0.7f, 1.4f), rng, protos, false);
+				Add(data, bed, Ground(p, data, at), bedHigh, rng, protos, false);
 			}
-		}
-
-		/// The lawns gone to meadow: tall grass and flowers scattered over the patch's own ground, off the paths,
-		/// the square and the buildings (the wild grows its trees and bushes round the patch, not in it)
-		private static void Meadow(SettlementPatchData data, Random rng, Dictionary<string, SettlementProto> protos)
-		{
-			SettlementPatch p = data.patch;
-			Rect inner = p.ground.Inner;
-			int count = Mathf.RoundToInt(inner.width * inner.height / 60);
-			for (int k = 0; k < count; k++)
-			{
-				Vector2 at = new Vector2(SettlementLayout.Range(rng, inner.xMin, inner.xMax), SettlementLayout.Range(rng, inner.yMin, inner.yMax));
-				if (SettlementLayout.Blocked(p, at, 1))
-				{
-					continue;
-				}
-				if (p.OnPad(at, 1.5f))
-				{
-					continue;
-				}
-				if (p.hasSquare && Mathf.Abs(at.x - p.squareCentre.x) < p.squareHalf.x + 1 && Mathf.Abs(at.y - p.squareCentre.y) < p.squareHalf.y + 1)
-				{
-					continue;
-				}
-				bool onWay = false;
-				foreach (SettlementWay way in p.ways)
-				{
-					foreach (Vector3 b in way.bed)
-					{
-						if (((Vector2)b - at).sqrMagnitude < (way.halfWidth + 0.8f) * (way.halfWidth + 0.8f))
-						{
-							onWay = true;
-							break;
-						}
-					}
-
-					if (onWay)
-					{
-						break;
-					}
-				}
-
-				if (onWay || p.ground.TrueHeight(at.x, at.y) < p.frame.Radius + 1)
-				{
-					continue;
-				}
-				Add(data, Tufts[rng.Next(Tufts.Length)], Local(p, data, at, p.ground.Height(at.x, at.y) - 0.05f), SettlementLayout.Range(rng, 0.5f, 1.4f), rng, protos, false);
-			}
-		}
-
-		// ------------------------------------------------------------------------------------------------------------
-		// The wild taking the edges back
-
-		/// How far from the nearest building or way the wild is as thick as it gets (m): it thins in to there from
-		/// the open, the edge wobbling by a noise (Wobble m) so no straight line or rectangle shows
-		public const float Creep = 45, Wobble = 30;
-
-		/// The edge plants' grid (m) and the share of them that are trees (the rest thickets): a village's edge woods
-		/// came to 1,000 trees and 2.4M triangles at 6 m and two thirds trees (2026-10-08), over the 3M budget alone
-		public const float Spacing = 9, TreeShare = 0.45f;
-
-		/// The wild taking the settlement's edges back: young trees and thickets of the band's own wild plants (the
-		/// ones in the woods round it) on the patch's own ground wherever nothing is built, thickest far from the
-		/// buildings and ways (where they meet the wild outside the patch), thinning towards the houses; off the ways,
-		/// the plots and the pad
-		private static void EdgeWoods(SettlementPatchData data, WildBand wild, Random rng, Dictionary<string, SettlementProto> protos)
-		{
-			if (wild == null)
-			{
-				return;
-			}
-			SettlementPatch p = data.patch;
-			List<WildPlant> trees = wild.plants.FindAll(x => x.kind == WildKind.Tree && !x.IsStandIn);
-			List<WildPlant> bushes = wild.plants.FindAll(x => x.kind == WildKind.Bush && !x.IsStandIn);
-			if (trees.Count == 0)
-			{
-				return;
-			}
-			Rect hole = p.hole;
-			// A plant every Spacing m or so where it's wildest, thinned towards the houses and in clumps by a noise
-			for (float x = hole.xMin + 3; x < hole.xMax - 3; x += Spacing)
-			{
-				for (float y = hole.yMin + 3; y < hole.yMax - 3; y += Spacing)
-				{
-					Vector2 at = new Vector2(x + SettlementLayout.Range(rng, -0.4f, 0.4f) * Spacing, y + SettlementLayout.Range(rng, -0.4f, 0.4f) * Spacing);
-					float fromBuilt = FromBuilt(p, at) + (Mathf.PerlinNoise(at.x * 0.02f + 13, at.y * 0.02f + 57) - 0.5f) * 2 * Wobble;
-					float wildness = Mathf.Clamp01((fromBuilt - 4) / Creep);
-					if (wildness <= 0)
-					{
-						continue;
-					}
-					float clump = Mathf.PerlinNoise(at.x * 0.035f + 71, at.y * 0.035f + 29);
-					float chance = wildness * wildness * (0.3f + 0.9f * clump);
-					if (rng.NextDouble() > chance)
-					{
-						continue;
-					}
-					if (Taken(p, at, 3) || p.ground.TrueHeight(at.x, at.y) < p.frame.Radius + 1.5f)
-					{
-						continue;
-					}
-					bool tree = rng.NextDouble() < TreeShare * (0.4f + 0.6f * wildness);
-					List<WildPlant> kinds = tree || bushes.Count == 0 ? trees : bushes;
-					WildPlant plant = Pick(kinds, rng);
-					string proto = plant.prototypes[rng.Next(plant.prototypes.Length)];
-					// Young: the nearer the houses, the younger
-					float grown = tree ? Mathf.Lerp(0.35f, 0.85f, wildness) : 1;
-					float height = SettlementLayout.Range(rng, plant.height.x, plant.height.y) * grown;
-					Add(data, proto, Local(p, data, at, p.ground.Height(at.x, at.y) - plant.sink), height, rng, protos, tree);
-				}
-			}
-		}
-
-		private static WildPlant Pick(List<WildPlant> plants, Random rng)
-		{
-			float total = 0;
-			foreach (WildPlant plant in plants)
-			{
-				total += plant.weight;
-			}
-			float pick = (float)rng.NextDouble() * total;
-			foreach (WildPlant plant in plants)
-			{
-				if ((pick -= plant.weight) <= 0)
-				{
-					return plant;
-				}
-			}
-			return plants[plants.Count - 1];
-		}
-
-		/// How far a map point is from the nearest plot, way, square or pad (m)
-		private static float FromBuilt(SettlementPatch p, Vector2 at)
-		{
-			float nearest = float.MaxValue;
-			foreach (SettlementLot lot in p.lots)
-			{
-				lot.LotRect(out Vector2 c, out Vector2 h);
-				Vector2 d = at - c;
-				float dx = Mathf.Abs(Vector2.Dot(d, lot.Side)) - h.x, dy = Mathf.Abs(Vector2.Dot(d, lot.front)) - h.y;
-				nearest = Mathf.Min(nearest, new Vector2(Mathf.Max(dx, 0), Mathf.Max(dy, 0)).magnitude);
-			}
-			foreach (SettlementWay way in p.ways)
-			{
-				for (int k = 0; k < way.line.Count; k += 2)
-				{
-					nearest = Mathf.Min(nearest, (way.line[k] - at).magnitude - way.halfWidth);
-				}
-			}
-			if (p.hasSquare)
-			{
-				Vector2 d = at - p.squareCentre;
-				nearest = Mathf.Min(nearest, new Vector2(Mathf.Max(Mathf.Abs(d.x) - p.squareHalf.x, 0), Mathf.Max(Mathf.Abs(d.y) - p.squareHalf.y, 0)).magnitude);
-			}
-			if (p.hasPad)
-			{
-				nearest = Mathf.Min(nearest, (at - p.padAt).magnitude - LandingPads.Radius - LandingPads.Apron);
-			}
-
-			return nearest;
-		}
-
-		/// On a plot, a way, the square or the pad (with a margin)
-		private static bool Taken(SettlementPatch p, Vector2 at, float margin)
-		{
-			if (SettlementLayout.Blocked(p, at, margin))
-			{
-				return true;
-			}
-			if (p.hasSquare && Mathf.Abs(at.x - p.squareCentre.x) < p.squareHalf.x + margin && Mathf.Abs(at.y - p.squareCentre.y) < p.squareHalf.y + margin)
-			{
-				return true;
-			}
-			foreach (SettlementWay way in p.ways)
-			{
-				foreach (Vector3 b in way.bed)
-				{
-					if (((Vector2)b - at).sqrMagnitude < (way.halfWidth + margin) * (way.halfWidth + margin))
-					{
-						return true;
-					}
-				}
-			}
-			foreach (SettlementLot lot in p.lots)
-			{
-				lot.LotRect(out Vector2 c, out Vector2 h);
-				Vector2 d = at - c;
-				if (Mathf.Abs(Vector2.Dot(d, lot.Side)) < h.x + margin && Mathf.Abs(Vector2.Dot(d, lot.front)) < h.y + margin)
-				{
-					return true;
-				}
-			}
-
-			return false;
 		}
 
 		/// A park's grove: trees over the open ground, off the paths and the pavilions, in clumps
@@ -635,12 +438,6 @@ namespace HumbleAbode
 				}
 				Add(data, names[rng.Next(names.Length)], Ground(p, data, at), SettlementLayout.Range(rng, 5, 9), rng, protos, true);
 			}
-		}
-
-		private static void Tuft(SettlementPatchData data, Vector2 at, Random rng, Dictionary<string, SettlementProto> protos)
-		{
-			Vector3 local = Local(data.patch, data, at, data.patch.ground.Height(at.x, at.y) + 0.05f);
-			Add(data, Tufts[rng.Next(Tufts.Length)], local, SettlementLayout.Range(rng, 0.4f, 0.9f), rng, protos, false);
 		}
 
 		private static Vector3 Ground(SettlementPatch p, SettlementPatchData data, Vector2 at) =>

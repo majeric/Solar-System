@@ -36,7 +36,7 @@ namespace FairWeather.Generation
 			RingGrid water = context.Store.Grid("water");
 			RingGrid built = context.Store.Grid(BuildingNode.BuiltGrid);
 			RingGrid clear = context.Store.Grid(NetworkNode.ClearGrid);
-			CellLookup cells = new CellLookup(land);
+			CellLookup cells = new CellLookup(Space, land);
 			Random rng = new Random(context.Seed(Id, "props"));
 			Props result = new Props();
 			Use UseAt(float s, float a) => land.cells[cells.Nearest(s, a)].use;
@@ -44,11 +44,11 @@ namespace FairWeather.Generation
 
 			void Add(Kind kind, float s, float a, float yaw, bool check = true)
 			{
-				if (check && (Wet(s, a) || built.Sample(s, a) > 0.2f || Mathf.Abs(a) > RingSpace.HalfWidth - 1))
+				if (check && (Wet(s, a) || built.Sample(s, a) > 0.2f || Mathf.Abs(a) > Space.HalfWidth - 1))
 				{
 					return;
 				}
-				result.props.Add(new Props.Prop { kind = kind, s = RingSpace.Wrap(s), a = a, h = height.Sample(s, a), yaw = yaw, seed = rng.Next() });
+				result.props.Add(new Props.Prop { kind = kind, s = Space.Wrap(s), a = a, h = height.Sample(s, a), yaw = yaw, seed = rng.Next() });
 			}
 
 			// ---- along the ways: lamps (alternating sides), benches and bins on the walkways and paths
@@ -118,7 +118,7 @@ namespace FairWeather.Generation
 					{
 						float angle = 2 * Mathf.PI * k / count + (float)rng.NextDouble() * 0.3f;
 						float r = Mathf.Min(p.halfLength, p.halfDepth) * (0.45f + 0.3f * (float)rng.NextDouble());
-						Vector2 q = p.Point(Mathf.Cos(angle) * r, Mathf.Sin(angle) * r * 0.8f);
+						Vector2 q = p.Point(Space, Mathf.Cos(angle) * r, Mathf.Sin(angle) * r * 0.8f);
 						Add(Kind.CafeTable, q.x, q.y, (float)rng.NextDouble() * 360);
 					}
 				}
@@ -134,16 +134,16 @@ namespace FairWeather.Generation
 					{
 						foreach (int x in new[] { -1, 1 })
 						{
-							Vector2 q = p.Point(x * (p.halfLength - 7), -p.halfDepth + 7);
+							Vector2 q = p.Point(Space, x * (p.halfLength - 7), -p.halfDepth + 7);
 							Add(Kind.Pod, q.x, q.y, p.yaw);
 						}
 
-						Vector2 c = p.Point(0, -p.halfDepth + 6);
+						Vector2 c = p.Point(Space, 0, -p.halfDepth + 6);
 						Add(Kind.Canopy, c.x, c.y, p.yaw);
 					}
 					else if (p.kind == Parcels.Kind.CityGarden && p.halfLength > 8)
 					{
-						Vector2 q = p.Point(p.halfLength - 4, -p.halfDepth + 4);
+						Vector2 q = p.Point(Space, p.halfLength - 4, -p.halfDepth + 4);
 						Add(Kind.Pod, q.x, q.y, p.yaw);
 					}
 				}
@@ -151,9 +151,9 @@ namespace FairWeather.Generation
 
 			foreach (int side in new[] { 1, -1 })
 			{
-				for (float s = 40f; s < RingSpace.Circumference; s += set.promenadePods)
+				for (float s = 40f; s < Space.Length; s += set.promenadePods)
 				{
-					float a = side * (RingSpace.PathOuter + 6);
+					float a = side * (Space.PathOuter + 6);
 					if (UseAt(s, side * 70) != Use.City || clear.Sample(s, a) < 2)
 					{
 						continue;
@@ -220,15 +220,15 @@ namespace FairWeather.Generation
 			// ---- the promenade: benches facing the canal, planters between them, in the cities and suburbs
 			foreach (int side in new[] { 1, -1 })
 			{
-				for (float s = 0f; s < RingSpace.Circumference; s += set.promenadeBenches)
+				for (float s = 0f; s < Space.Length; s += set.promenadeBenches)
 				{
-					float a = side * (RingSpace.PathOuter - 2.5f);
+					float a = side * (Space.PathOuter - 2.5f);
 					Use use = UseAt(s, side * 70);
 					if (use is not (Use.City or Use.Suburb or Use.Parkland))
 					{
 						continue;
 					}
-					if (networks.routes.Any(r => r.elevated && r.kind is Way.Footbridge or Way.StationBridge && r.points.Any(p => Mathf.Abs(RingSpace.Delta(p.x, s)) < 5 && Mathf.Abs(p.y - a) < 8)))
+					if (networks.routes.Any(r => r.elevated && r.kind is Way.Footbridge or Way.StationBridge && r.points.Any(p => Mathf.Abs(Space.Delta(p.x, s)) < 5 && Mathf.Abs(p.y - a) < 8)))
 					{
 						continue;
 					}
@@ -245,18 +245,18 @@ namespace FairWeather.Generation
 			crossings.AddRange(networks.arches);
 			foreach (int side in new[] { 1, -1 })
 			{
-				for (float s = 0f; s < RingSpace.Circumference; s += (float)(set.mooringSpacing.x + rng.NextDouble() * (set.mooringSpacing.y - set.mooringSpacing.x)))
+				for (float s = 0f; s < Space.Length; s += (float)(set.mooringSpacing.x + rng.NextDouble() * (set.mooringSpacing.y - set.mooringSpacing.x)))
 				{
 					if (UseAt(s, side * 60) is not (Use.City or Use.Suburb))
 					{
 						continue;
 					}
-					if (crossings.Any(c => Mathf.Abs(RingSpace.Delta(c, s)) < 14))
+					if (crossings.Any(c => Mathf.Abs(Space.Delta(c, s)) < 14))
 					{
 						continue;
 					}
 					Kind kind = rng.NextDouble() < set.sailShare ? Kind.Sailboat : Kind.Rowboat;
-					result.props.Add(new Props.Prop { kind = kind, s = s, a = side * (RingSpace.CanalHalfWidth - 3.2f), h = RingSpace.WaterLevel, yaw = rng.Next(2) * 180, seed = rng.Next() });
+					result.props.Add(new Props.Prop { kind = kind, s = s, a = side * (Space.CanalHalfWidth - 3.2f), h = Space.WaterLevel, yaw = rng.Next(2) * 180, seed = rng.Next() });
 				}
 			}
 
@@ -273,7 +273,7 @@ namespace FairWeather.Generation
 					{
 						continue;
 					}
-					result.props.Add(new Props.Prop { kind = Kind.Rowboat, s = RingSpace.Wrap(p.x), a = p.y, h = RingSpace.WaterLevel, yaw = b.yaw + 90, seed = rng.Next() });
+					result.props.Add(new Props.Prop { kind = Kind.Rowboat, s = Space.Wrap(p.x), a = p.y, h = Space.WaterLevel, yaw = b.yaw + 90, seed = rng.Next() });
 				}
 			}
 
@@ -289,7 +289,7 @@ namespace FairWeather.Generation
 					{
 						continue;
 					}
-					result.props.Add(new Props.Prop { kind = Kind.Sailboat, s = RingSpace.Wrap(s), a = a, h = RingSpace.WaterLevel, yaw = (float)rng.NextDouble() * 360, seed = rng.Next() });
+					result.props.Add(new Props.Prop { kind = Kind.Sailboat, s = Space.Wrap(s), a = a, h = Space.WaterLevel, yaw = (float)rng.NextDouble() * 360, seed = rng.Next() });
 				}
 			}
 
@@ -297,12 +297,12 @@ namespace FairWeather.Generation
 			foreach (LandUse.Fall fall in land.falls)
 			{
 				Props.Fall stream = new Props.Fall { name = land.peaks[fall.peak].name.Split(' ').First(w => w != "Mount") + " Falls", width = set.fallWidth };
-				float ds = RingSpace.Delta(fall.topS, fall.bottomS);
+				float ds = Space.Delta(fall.topS, fall.bottomS);
 				for (float t = 0f; t <= 1.001f; t += 0.04f)
 				{
 					float s = fall.topS + ds * t;
 					float a = Mathf.Lerp(fall.topA, fall.bottomA, t);
-					stream.points.Add(new Vector3(s, a, Mathf.Max(height.Sample(s, a), RingSpace.WaterLevel) + 0.25f));
+					stream.points.Add(new Vector3(s, a, Mathf.Max(height.Sample(s, a), Space.WaterLevel) + 0.25f));
 				}
 
 				result.falls.Add(stream);
@@ -318,7 +318,7 @@ namespace FairWeather.Generation
 		private static float Yaw(Vector2 front) => Mathf.Atan2(front.y, front.x) * Mathf.Rad2Deg - 90;
 
 		/// Calls back every so far along a route with the point, its direction and a running count
-		private static void Along(Networks.Route route, float spacing, Action<float, float, Vector2, int> at)
+		private void Along(Networks.Route route, float spacing, Action<float, float, Vector2, int> at)
 		{
 			if (spacing <= 0)
 			{
@@ -332,7 +332,7 @@ namespace FairWeather.Generation
 			{
 				Vector3 p0 = route.points[k - 1];
 				Vector3 p1 = route.points[k % route.points.Count];
-				Vector2 step = new Vector2(RingSpace.Delta(p0.x, p1.x), p1.y - p0.y);
+				Vector2 step = new Vector2(Space.Delta(p0.x, p1.x), p1.y - p0.y);
 				float length = step.magnitude;
 				if (length < 0.01f)
 				{

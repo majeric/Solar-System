@@ -11,15 +11,25 @@ namespace FairWeather
 		public const int CellsAcross = 200;
 		public const int VertsAlong = CellsAlong + 1;
 		public const int VertsAcross = CellsAcross + 1;
-		public static float CellAlong => RingSpace.ChunkLength / CellsAlong;
-		public static float CellAcross => 2 * RingSpace.HalfWidth / CellsAcross;
 
-		public readonly float[][] Chunks = new float[RingSpace.Chunks][];
+		/// The chart the field covers: its cells are the chart's chunks divided up
+		public readonly GroundSpace Space;
+
+		public float CellAlong => Space.ChunkLength / CellsAlong;
+		public float CellAcross => 2 * Space.HalfWidth / CellsAcross;
+
+		public readonly float[][] Chunks;
+
+		public RingGrid(GroundSpace space)
+		{
+			Space = space;
+			Chunks = new float[space.Chunks][];
+		}
 
 		public float[] Chunk(int chunk) => Chunks[chunk] ??= new float[VertsAlong * VertsAcross];
 
-		public static float S(int chunk, int i) => RingSpace.ChunkStart(chunk) + i * CellAlong;
-		public static float A(int j) => -RingSpace.HalfWidth + j * CellAcross;
+		public float S(int chunk, int i) => Space.ChunkStart(chunk) + i * CellAlong;
+		public float A(int j) => -Space.HalfWidth + j * CellAcross;
 
 		public void Set(int chunk, int i, int j, float value) => Chunk(chunk)[i * VertsAcross + j] = value;
 		public float Get(int chunk, int i, int j) => Chunk(chunk)[i * VertsAcross + j];
@@ -27,10 +37,10 @@ namespace FairWeather
 		/// Bilinear sample at any ring-space point
 		public float Sample(float s, float a)
 		{
-			s = RingSpace.Wrap(s);
-			var chunk = RingSpace.ChunkOf(s);
-			var fi = (s - RingSpace.ChunkStart(chunk)) / CellAlong;
-			var fj = (Mathf.Clamp(a, -RingSpace.HalfWidth, RingSpace.HalfWidth) + RingSpace.HalfWidth) / CellAcross;
+			s = Space.Wrap(s);
+			var chunk = Space.ChunkOf(s);
+			var fi = (s - Space.ChunkStart(chunk)) / CellAlong;
+			var fj = (Mathf.Clamp(a, -Space.HalfWidth, Space.HalfWidth) + Space.HalfWidth) / CellAcross;
 			var i = Mathf.Clamp((int)fi, 0, CellsAlong - 1);
 			var j = Mathf.Clamp((int)fj, 0, CellsAcross - 1);
 			var ti = Mathf.Clamp01(fi - i);
@@ -57,7 +67,7 @@ namespace FairWeather
 			using var writer = new BinaryWriter(File.Create(path));
 			writer.Write(VertsAlong);
 			writer.Write(VertsAcross);
-			for (var c = 0; c < RingSpace.Chunks; c++)
+			for (var c = 0; c < Space.Chunks; c++)
 			{
 				var data = Chunk(c);
 				foreach (var v in data)
@@ -67,9 +77,10 @@ namespace FairWeather
 			}
 		}
 
-		public static RingGrid Load(string path) => File.Exists(path) ? Load(File.ReadAllBytes(path)) : null;
+		public static RingGrid Load(GroundSpace space, string path) =>
+			File.Exists(path) ? Load(space, File.ReadAllBytes(path)) : null;
 
-		public static RingGrid Load(byte[] bytes)
+		public static RingGrid Load(GroundSpace space, byte[] bytes)
 		{
 			if (bytes == null || bytes.Length < 8)
 			{
@@ -80,8 +91,8 @@ namespace FairWeather
 			{
 				return null;
 			}
-			var grid = new RingGrid();
-			for (var c = 0; c < RingSpace.Chunks; c++)
+			var grid = new RingGrid(space);
+			for (var c = 0; c < space.Chunks; c++)
 			{
 				var data = grid.Chunk(c);
 				for (var k = 0; k < data.Length; k++)

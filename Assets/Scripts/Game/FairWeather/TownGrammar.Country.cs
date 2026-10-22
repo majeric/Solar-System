@@ -51,7 +51,7 @@ namespace FairWeather
 			Vault(hx + 0.4f, hy + 0.4f, 2.4f, 2.8f, White, Wood, null, 10);
 
 			// The jetty: a deck just above the water, out from the front on posts
-			float deck = RingSpace.WaterLevel + 0.8f - b.ground;
+			float deck = Space.WaterLevel + 0.8f - b.ground;
 			float length = b.jetty;
 			List<Vector2> jetty = RoundedRect(1.4f, length / 2, 0.01f, 0, 0, hy + length / 2);
 			Prism(jetty, deck - 0.25f, deck, Wood, Wood);

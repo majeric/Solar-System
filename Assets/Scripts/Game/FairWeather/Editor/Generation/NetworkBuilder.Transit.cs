@@ -16,16 +16,16 @@ namespace FairWeather.Generation
 			private void Monorail()
 			{
 				List<Vector3> points = new List<Vector3>();
-				for (float s = 0f; s < RingSpace.Circumference - 1; s += 10)
+				for (float s = 0f; s < Space.Length - 1; s += 10)
 				{
 					points.Add(new Vector3(s, 0, Networks.MonorailHeight));
 				}
 				AddElevated(Kind.Monorail, "The Monorail", 3, points, true);
 
 				// Arches every so often, except where a station deck carries the track
-				for (float s = _set.archSpacing / 2; s < RingSpace.Circumference - _set.archSpacing / 2; s += _set.archSpacing)
+				for (float s = _set.archSpacing / 2; s < Space.Length - _set.archSpacing / 2; s += _set.archSpacing)
 				{
-					bool station = _land.stations.Any(st => Mathf.Abs(RingSpace.Delta(st.s, s)) < DeckLength(st) / 2 + 6);
+					bool station = _land.stations.Any(st => Mathf.Abs(Space.Delta(st.s, s)) < DeckLength(st) / 2 + 6);
 					if (!station)
 					{
 						_net.arches.Add(s);
@@ -52,11 +52,11 @@ namespace FairWeather.Generation
 					foreach ((int end, int side) in new[] { (1, 1), (-1, -1) })
 					{
 						float a = side * (_set.deckWidth / 2 - 2.5f);
-						float top = RingSpace.Wrap(port.s + end * Mathf.Sqrt(Mathf.Max(0, inset * inset - a * a)));
+						float top = Space.Wrap(port.s + end * Mathf.Sqrt(Mathf.Max(0, inset * inset - a * a)));
 						Networks.Route stairs = AddElevated(Kind.Skywalk, port.name + " Stairs", _set.stairWidth, new[]
 						{
 							new Vector3(top, a, port.height),
-							new Vector3(RingSpace.Wrap(top + end * run), a, Networks.PlatformHeight),
+							new Vector3(Space.Wrap(top + end * run), a, Networks.PlatformHeight),
 						});
 						stairs.stairs = true;
 					}
@@ -105,13 +105,13 @@ namespace FairWeather.Generation
 						// pads' stairs. Their foot joins the nearest path (JoinFeet)
 						// Its top against the side of the bridge's crossing, 2 m in from the corner, where a gap opens in the
 						// crossing's railing for it (FairWeatherStructures.LinkGaps)
-						float stairTop = RingSpace.Wrap(station.s + side * (_set.rampWidth / 2 - 0.1f));
+						float stairTop = Space.Wrap(station.s + side * (_set.rampWidth / 2 - 0.1f));
 						float stairA = a - side * 2.5f;
 						float stairRun = (Networks.PlatformHeight - Mathf.Max(0, Ground(stairTop + side * 24, stairA))) * 1.6f;
 						Networks.Route flight = AddElevated(Kind.Skywalk, $"{station.name} {(side > 0 ? "North" : "South")} Stairs", _set.stairWidth, new[]
 						{
 							new Vector3(stairTop, stairA, Networks.PlatformHeight),
-							new Vector3(RingSpace.Wrap(stairTop + side * stairRun), stairA, Ground(stairTop + side * stairRun, stairA)),
+							new Vector3(Space.Wrap(stairTop + side * stairRun), stairA, Ground(stairTop + side * stairRun, stairA)),
 						});
 						flight.stairs = true;
 					}
@@ -141,12 +141,12 @@ namespace FairWeather.Generation
 				}
 
 				float s = Spacing(0) / 2;
-				while (s < RingSpace.Circumference - Spacing(s) * 0.5f)
+				while (s < Space.Length - Spacing(s) * 0.5f)
 				{
 					// Midway between two arches, clear of the stations' decks and bridges
 					float k = Mathf.Round((s - _set.archSpacing) / _set.archSpacing);
 					float at = (k + 1) * _set.archSpacing;
-					if (!_land.stations.Any(st => Mathf.Abs(RingSpace.Delta(st.s, at)) < DeckLength(st) / 2 + 40))
+					if (!_land.stations.Any(st => Mathf.Abs(Space.Delta(st.s, at)) < DeckLength(st) / 2 + 40))
 					{
 						List<Vector3> points = new List<Vector3>();
 						for (float a = -30f; a <= 30.01f; a += 3)

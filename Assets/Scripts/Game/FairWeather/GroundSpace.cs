@@ -2,84 +2,66 @@ using UnityEngine;
 
 namespace FairWeather
 {
-	/// A strip of ground the Fair Weather generator works on, in (s, a, h) coordinates (see RingSpace and the
-	/// "Corridor space" section of docs/humble-abode-decoration-plan.md):
-	///   s  distance along the spine, 0 to Length metres (wrapping when the strip is closed)
-	///   a  offset across it, -HalfWidth to +HalfWidth metres (0 is the canal's centre line)
-	///   h  height above the floor, metres
-	/// The ring is a closed strip round a circle. A corridor on a planet will be an open strip along a curve; for now
-	/// only Wrap and Delta know the difference, and the geometry is the ring's circle for both.
-	/// RingSpace's static members forward to Current, which is the ring unless a corridor is being built.
-	public sealed class StripSpace
+	/// A chart of ground the generator builds into, in (s, a, h) coordinates:
+	///   s  distance along the spine, 0 to Length metres (wrapping when the ground is closed)
+	///   a  offset across it, -HalfWidth to +HalfWidth metres (0 is the spine: Fair Weather's canal)
+	///   h  height above the datum, metres
+	/// Every layer of the generator - land use, terrain, networks, parcels, buildings, ecology, props - works in this
+	/// chart and nothing else, so the same code builds any ground that can answer these questions. Fair Weather's ring
+	/// is a RingStrip: closed in s, a flat faceted floor round a circle. A town on a planet is a PlanetPatch: open in
+	/// both axes, its frame the planet's own gnomonic patch. What a space answers one way and another answers the
+	/// other is exactly the difference between the two places.
+	/// There is no "current" space: every class that works in a chart is given the one it works in, so two places can
+	/// be built or streamed at the same time without fighting over it.
+	public abstract class GroundSpace
 	{
-		// The ring's numbers, as constants, so its fields hold exactly the values the old RingSpace constants had
-		private const float RingRadius = 1500;
-		private const float RingHalfWidth = 200;
-		private const int RingChunks = 96;
-		private const float RingCircumference = 2 * Mathf.PI * RingRadius;
-		private const float RingChunkLength = RingCircumference / RingChunks;
-		private const float RingFacetStep = 2 * Mathf.PI / RingChunks;
+		/// Fair Weather's ring, the one closed strip in the game
+		public static readonly RingStrip Ring = RingStrip.FairWeather();
 
-		/// Fair Weather's ring
-		public static readonly StripSpace Ring = new StripSpace(true, RingRadius, RingHalfWidth, RingChunks,
-			RingCircumference, RingChunkLength, RingFacetStep, 22, 40, -1.0f);
-
-		/// The strip the generator is working on now (the ring unless a corridor is being built)
-		public static StripSpace Current = Ring;
-
-		/// Closed strips wrap round (the ring); open ones stop at their ends
+		/// Closed grounds wrap round in s (the ring); open ones stop at their ends
 		public readonly bool IsClosed;
 
-		/// The spine's radius (the ring's floor corners; the circle its floor is faceted round)
-		public readonly float Radius;
-		public readonly float HalfWidth;
-		public readonly int Chunks;
-
-		/// The spine's length: the ring's circumference
+		/// The spine's length in metres: the ring's circumference, a patch's east-west reach
 		public readonly float Length;
+
+		/// Half the ground's width across the spine, metres
+		public readonly float HalfWidth;
+
+		/// How many slices along the spine the ground is cut into, for streaming and for staleness
+		public readonly int Chunks;
 		public readonly float ChunkLength;
 
-		// The canal and its paths (the fixed frame)
+		/// The spine's own water: Fair Weather's canal, half its width in metres (0 where there is none)
 		public readonly float CanalHalfWidth;
+
+		/// How far out the paths beside the spine reach, metres (0 where there are none)
 		public readonly float PathOuter;
 
-		/// Water's level, metres above the flat floor (negative: below it)
+		/// Water's level, metres above the datum (negative: below it). Any hollow deeper than this fills.
 		public readonly float WaterLevel;
 
-		/// The angle each flat floor facet spans
-		private readonly float facetStep;
+		/// The radius the chart is projected on: the ring's floor, or the planet's
+		public readonly float Radius;
 
-		private StripSpace(bool closed, float radius, float halfWidth, int chunks, float length, float chunkLength,
-			float facetStep, float canalHalfWidth, float pathOuter, float waterLevel)
+		protected GroundSpace(bool closed, float length, float halfWidth, int chunks, float chunkLength,
+			float canalHalfWidth, float pathOuter, float waterLevel, float radius)
 		{
 			IsClosed = closed;
-			Radius = radius;
+			Length = length;
 			HalfWidth = halfWidth;
 			Chunks = chunks;
-			Length = length;
 			ChunkLength = chunkLength;
-			this.facetStep = facetStep;
 			CanalHalfWidth = canalHalfWidth;
 			PathOuter = pathOuter;
 			WaterLevel = waterLevel;
+			Radius = radius;
 		}
 
-		/// An open strip of a given length, cut into chunks of about chunkLength (its spine is still to come; until
-		/// then its geometry is a circle of the given radius)
-		public static StripSpace Open(float length, float halfWidth, float chunkLength, float radius,
-			float canalHalfWidth, float pathOuter, float waterLevel)
-		{
-			int chunks = Mathf.Max(1, Mathf.CeilToInt(length / chunkLength));
-			return new StripSpace(false, radius, halfWidth, chunks, length, length / chunks, 2 * Mathf.PI / chunks,
-				canalHalfWidth, pathOuter, waterLevel);
-		}
+		// ---- along the spine (the same for every ground: only IsClosed tells them apart)
 
-		public float Theta(float s) => s / Radius;
-		public float S(float theta) => Mathf.Repeat(theta, 2 * Mathf.PI) * Radius;
-		public float SFromDegrees(float degrees) => Mathf.Repeat(degrees, 360) * Mathf.Deg2Rad * Radius;
 		public float Wrap(float s) => IsClosed ? Mathf.Repeat(s, Length) : Mathf.Clamp(s, 0, Length);
 
-		/// Shortest signed distance along the strip from s0 to s1 (round either way on a closed strip)
+		/// Shortest signed distance along the spine from s0 to s1 (round either way where it is closed)
 		public float Delta(float s0, float s1)
 		{
 			if (!IsClosed)
@@ -100,6 +82,65 @@ namespace FairWeather
 		public int ChunkOf(float s) => Mathf.Clamp((int)(Wrap(s) / ChunkLength), 0, Chunks - 1);
 		public float ChunkStart(int chunk) => chunk * ChunkLength;
 
+		/// Metres along the spine for a fraction of the way round, in degrees (the ring's angle; a patch's arc)
+		public float SFromDegrees(float degrees) => Mathf.Repeat(degrees, 360) * Mathf.Deg2Rad * Radius;
+
+		// ---- the frame (what every ground has to answer for itself)
+
+		/// Position in the place's own space of a chart point
+		public abstract Vector3 ToLocal(float s, float a, float h);
+
+		/// Chart point (s, a, h) of a position in the place's own space
+		public abstract Vector3 FromLocal(Vector3 local);
+
+		/// Which way is up at a chart point. On the ring this is the same all the way across the floor; on a planet
+		/// patch it leans by a degree every hundred metres, so both coordinates matter.
+		public abstract Vector3 Up(float s, float a);
+
+		/// Which way the spine runs (increasing s) at a chart point
+		public abstract Vector3 Along(float s, float a);
+
+		/// Which way across the ground (increasing a) at a chart point. On the ring this is the spin axis, the same
+		/// everywhere; on a planet patch it is north, which turns with the point. Everything built in a chart needs
+		/// all three, so a building put together from along, across and up stands correctly on either ground.
+		public abstract Vector3 Across(float s, float a);
+
+		public Vector3 Up(float s) => Up(s, 0);
+		public Vector3 Along(float s) => Along(s, 0);
+		public Vector3 Across(float s) => Across(s, 0);
+
+		/// A rotation standing upright on the ground, facing along the spine, turned by yaw (degrees) about up
+		public Quaternion Upright(float s, float a, float yawDegrees)
+		{
+			Vector3 up = Up(s, a);
+			return Quaternion.AngleAxis(yawDegrees, up) * Quaternion.LookRotation(Along(s, a), up);
+		}
+
+		public Quaternion Upright(float s, float yawDegrees = 0) => Upright(s, 0, yawDegrees);
+	}
+
+	/// A strip of ground closed round a circle: Fair Weather's ring. Its floor is flat facets, one per chunk (the
+	/// walls and hull are faceted to match), so "the floor" at an angle is the facet's surface, not a true circle.
+	/// The spin axis is along +Y and the floor round it in XZ, so a point is radial(s / R) * (floor radius - h) + Y * a.
+	public sealed class RingStrip : GroundSpace
+	{
+		/// The angle each flat floor facet spans
+		private readonly float facetStep;
+
+		private RingStrip(float radius, float halfWidth, int chunks, float canalHalfWidth, float pathOuter,
+			float waterLevel)
+			: base(true, 2 * Mathf.PI * radius, halfWidth, chunks, 2 * Mathf.PI * radius / chunks,
+				canalHalfWidth, pathOuter, waterLevel, radius)
+		{
+			facetStep = 2 * Mathf.PI / chunks;
+		}
+
+		/// Fair Weather's own ring: 1.5 km across, a 400 m floor in 96 facets, its canal 44 m wide
+		public static RingStrip FairWeather() => new RingStrip(1500, 200, 96, 22, 40, -1.0f);
+
+		public float Theta(float s) => s / Radius;
+		public float S(float theta) => Mathf.Repeat(theta, 2 * Mathf.PI) * Radius;
+
 		/// Distance from the axis to the flat floor facet under an angle (facet corners at Radius)
 		public float FacetRadius(float theta)
 		{
@@ -115,16 +156,14 @@ namespace FairWeather
 			return new Vector3(Mathf.Cos(theta), 0, Mathf.Sin(theta));
 		}
 
-		/// Local position of a strip-space point
-		public Vector3 ToLocal(float s, float a, float h)
+		public override Vector3 ToLocal(float s, float a, float h)
 		{
 			float theta = Theta(s);
 			Vector3 radial = new Vector3(Mathf.Cos(theta), 0, Mathf.Sin(theta));
 			return radial * (FacetRadius(theta) - h) + Vector3.up * a;
 		}
 
-		/// Strip-space point of a local position
-		public Vector3 FromLocal(Vector3 local)
+		public override Vector3 FromLocal(Vector3 local)
 		{
 			float theta = Mathf.Atan2(local.z, local.x);
 			float r = new Vector2(local.x, local.z).magnitude;
@@ -132,21 +171,16 @@ namespace FairWeather
 			return new Vector3(s, local.y, FacetRadius(Theta(s)) - r);
 		}
 
-		/// Local "up" (towards the axis) at a position along the strip
-		public Vector3 Up(float s) => -Radial(s);
+		/// Up is towards the spin axis, the same all the way across the floor
+		public override Vector3 Up(float s, float a) => -Radial(s);
 
-		/// Local direction along the strip (increasing s)
-		public Vector3 Along(float s)
+		public override Vector3 Along(float s, float a)
 		{
 			float theta = Theta(s);
 			return new Vector3(-Mathf.Sin(theta), 0, Mathf.Cos(theta));
 		}
 
-		/// A rotation standing upright on the floor at s, facing along the strip, turned by yaw (degrees) about up
-		public Quaternion Upright(float s, float yawDegrees = 0)
-		{
-			Vector3 up = Up(s);
-			return Quaternion.AngleAxis(yawDegrees, up) * Quaternion.LookRotation(Along(s), up);
-		}
+		/// Across the floor is along the spin axis
+		public override Vector3 Across(float s, float a) => Vector3.up;
 	}
 }

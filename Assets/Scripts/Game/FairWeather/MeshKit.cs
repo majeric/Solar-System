@@ -8,6 +8,14 @@ namespace FairWeather
 	/// per-face random for which windows are lit at night.
 	public class MeshKit
 	{
+		/// The chart this mesh is built in: every point given as (s, a, h) is placed through it
+		public readonly GroundSpace Space;
+
+		public MeshKit(GroundSpace space)
+		{
+			Space = space;
+		}
+
 		public readonly List<Vector3> Vertices = new();
 		public readonly List<Color> Colours = new();
 		public readonly List<Vector2> Uvs = new();
@@ -88,10 +96,10 @@ namespace FairWeather
 		/// A post standing on the floor at a ring-space point, from h0 to h1, square of the given size
 		public void Post(float s, float a, float h0, float h1, float size, Color colour, float lit = 1)
 		{
-			Vector3 up = RingSpace.Up(s);
-			Vector3 along = RingSpace.Along(s);
-			Vector3 centre = RingSpace.ToLocal(s, a, (h0 + h1) / 2);
-			Box(centre, along * size / 2, up * (h1 - h0) / 2, Vector3.up * size / 2, colour, false, lit);
+			Vector3 up = Space.Up(s);
+			Vector3 along = Space.Along(s);
+			Vector3 centre = Space.ToLocal(s, a, (h0 + h1) / 2);
+			Box(centre, along * size / 2, up * (h1 - h0) / 2, Space.Across(s, a) * size / 2, colour, false, lit);
 		}
 
 		/// Sweep a rectangle along a polyline in ring space (x = s, y = a, z = h). The rectangle spans x0..x1 across
@@ -108,7 +116,7 @@ namespace FairWeather
 			Vector3[] points = new Vector3[n];
 			for (int k = 0; k < n; k++)
 			{
-				points[k] = RingSpace.ToLocal(ring[k].x, ring[k].y, ring[k].z);
+				points[k] = Space.ToLocal(ring[k].x, ring[k].y, ring[k].z);
 			}
 
 			Vector3[] right = new Vector3[n];
@@ -119,11 +127,11 @@ namespace FairWeather
 				Vector3 prev = loop ? points[(k - 1 + n) % n] : points[Mathf.Max(0, k - 1)];
 				Vector3 next = loop ? points[(k + 1) % n] : points[Mathf.Min(n - 1, k + 1)];
 				Vector3 tangent = (next - prev).normalized;
-				Vector3 up = RingSpace.Up(ring[k].x);
+				Vector3 up = Space.Up(ring[k].x);
 				Vector3 r = side ?? Vector3.Cross(up, tangent);
 				if (r.sqrMagnitude < 1e-6f)
 				{
-					r = Vector3.Cross(up, RingSpace.Along(ring[k].x));
+					r = Vector3.Cross(up, Space.Along(ring[k].x));
 				}
 				r = r.normalized;
 				Vector3 u = Vector3.Cross(tangent, r).normalized;

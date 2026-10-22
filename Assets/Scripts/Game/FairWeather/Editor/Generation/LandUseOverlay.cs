@@ -48,7 +48,7 @@ namespace FairWeather.Generation
 			}
 			var t = habitat.transform;
 			var camera = view.camera.transform.position;
-			Vector3 World(float s, float a, float h) => t.TransformPoint(RingSpace.ToLocal(s, a, h));
+			Vector3 World(float s, float a, float h) => t.TransformPoint(GroundSpace.Ring.ToLocal(s, a, h));
 
 			var style = new GUIStyle(EditorStyles.boldLabel) { alignment = TextAnchor.MiddleCenter, fontSize = 12 };
 			foreach (var cell in land.cells)
@@ -61,7 +61,7 @@ namespace FairWeather.Generation
 				}
 				var colour = LandUseNode.UseColour(cell.use);
 				Handles.color = colour;
-				Handles.DrawSolidDisc(World(cell.s, cell.a, 1), t.TransformDirection(RingSpace.Up(cell.s)), 6);
+				Handles.DrawSolidDisc(World(cell.s, cell.a, 1), t.TransformDirection(GroundSpace.Ring.Up(cell.s)), 6);
 				style.normal.textColor = colour;
 				var label = distance < 600 ? $"{cell.name}\n<size=10>{cell.use}</size>" : cell.name;
 				style.richText = true;

@@ -121,14 +121,13 @@ namespace HumbleAbode
 			ClimateBand band = map.regions[Place.centre].Band;
 			SettlementCoarse coarse = _streamer.Coarse;
 			Dictionary<string, SettlementProto> protos = _streamer.Protos;
-			WildBand wild = WildCatalogue.Default()[band];
 			map.RegionAt(Vector3.up);   // its lookup grid made here, not raced for on the worker
 			Task<List<SettlementPatchData>> work = Task.Run(() =>
 			{
 				List<SettlementPatchData> results = new List<SettlementPatchData>();
 				foreach (SettlementPatch patch in patches)
 				{
-					results.Add(SettlementBuild.Build(patch, coarse, map, built, sea, band, patch.seed, protos, wild));
+					results.Add(SettlementBuild.Build(patch, coarse, map, built, sea, band, patch.seed, protos));
 				}
 				return results;
 			});

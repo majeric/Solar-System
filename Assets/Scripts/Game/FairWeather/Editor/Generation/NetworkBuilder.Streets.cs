@@ -18,7 +18,7 @@ namespace FairWeather.Generation
 			private void BankLines()
 			{
 				const float step = 8;
-				int n = Mathf.CeilToInt(RingSpace.Circumference / step);
+				int n = Mathf.CeilToInt(Space.Length / step);
 				foreach (int side in new[] { 1, -1 })
 				{
 					int[] key = new int[n];       // 0 wild, 1 city street, 2 suburb street, 3 lane
@@ -52,7 +52,7 @@ namespace FairWeather.Generation
 						{
 							a -= side * 4;
 						}
-						if (Wet(s, a) || Mathf.Abs(a) < RingSpace.PathOuter + 8)
+						if (Wet(s, a) || Mathf.Abs(a) < Space.PathOuter + 8)
 						{
 							key[k] = 0;
 						}
@@ -114,7 +114,7 @@ namespace FairWeather.Generation
 						if (!_rampFeet.Any(r => r.side == side && Within(s, r.s0 - 6, r.s1 + 6)))
 						{
 							List<Vector2> points = new List<Vector2>();
-							for (float a = RingSpace.PathOuter; a <= RingSpace.HalfWidth - 8; a += 6)
+							for (float a = Space.PathOuter; a <= Space.HalfWidth - 8; a += 6)
 							{
 								Use use = UseAt(s, side * a);
 								if (use is not (Use.City or Use.Suburb) || Wet(s, side * a))
@@ -151,13 +151,13 @@ namespace FairWeather.Generation
 						string name = CellAt(b0 + length / 2, side * 80).name;
 						float wander = Mathf.Min(0.08f, 6 / length);
 						Curve(Kind.Walkway, name + " Walk", _set.walkwayWidth,
-							new Vector2(b0 + length * Range(new Vector2(0.5f - wander, 0.5f + wander)), side * (RingSpace.PathOuter + 1)),
+							new Vector2(b0 + length * Range(new Vector2(0.5f - wander, 0.5f + wander)), side * (Space.PathOuter + 1)),
 							new Vector2(b0 + length * Range(new Vector2(0.5f - wander * 2, 0.5f + wander * 2)), side * 76),
 							new Vector2(b0 + length * Range(new Vector2(0.5f - wander, 0.5f + wander)), side * (_set.mainStreetA - _set.cityStreetWidth / 2)));
 						Curve(Kind.Walkway, name + " Garden Walk", _set.walkwayWidth,
 							new Vector2(b0 + length * Range(new Vector2(0.5f - wander, 0.5f + wander)), side * (_set.mainStreetA + _set.cityStreetWidth / 2)),
 							new Vector2(b0 + length * Range(new Vector2(0.5f - wander * 2, 0.5f + wander * 2)), side * 150),
-							new Vector2(b0 + length * Range(new Vector2(0.5f - wander, 0.5f + wander)), side * (RingSpace.HalfWidth - 14)));
+							new Vector2(b0 + length * Range(new Vector2(0.5f - wander, 0.5f + wander)), side * (Space.HalfWidth - 14)));
 					}
 				}
 			}
@@ -176,14 +176,14 @@ namespace FairWeather.Generation
 					for (int k = 1; k < route.points.Count; k++)
 					{
 						Vector3 p = route.points[k];
-						travelled += new Vector2(RingSpace.Delta(route.points[k - 1].x, p.x), p.y - route.points[k - 1].y).magnitude;
+						travelled += new Vector2(Space.Delta(route.points[k - 1].x, p.x), p.y - route.points[k - 1].y).magnitude;
 						if (travelled >= walkNext)
 						{
 							walkNext += Range(new Vector2(180, 260));
 							Curve(Kind.Walkway, CellAt(p.x, p.y).name + " Walk", _set.walkwayWidth,
 								new Vector2(p.x, p.y - side * _set.suburbStreetWidth / 2),
-								new Vector2(p.x + Range(new Vector2(-15, 15)), (p.y + side * RingSpace.PathOuter) / 2),
-								new Vector2(p.x + Range(new Vector2(-10, 10)), side * (RingSpace.PathOuter + 1)));
+								new Vector2(p.x + Range(new Vector2(-15, 15)), (p.y + side * Space.PathOuter) / 2),
+								new Vector2(p.x + Range(new Vector2(-10, 10)), side * (Space.PathOuter + 1)));
 						}
 
 						if (travelled < along)
@@ -195,7 +195,7 @@ namespace FairWeather.Generation
 						int dir = towardsWall ? side : -side;
 						towardsWall = !towardsWall;
 						float endA = p.y + dir * length;
-						endA = side * Mathf.Clamp(Mathf.Abs(endA), RingSpace.PathOuter + 16, RingSpace.HalfWidth - 14);
+						endA = side * Mathf.Clamp(Mathf.Abs(endA), Space.PathOuter + 16, Space.HalfWidth - 14);
 						float bend = Range(new Vector2(-14, 14));
 						Vector2 end = new Vector2(p.x + bend, endA);
 						if (UseAt(end.x, end.y) != Use.Suburb || Mathf.Abs(endA - p.y) < 20)
@@ -216,7 +216,7 @@ namespace FairWeather.Generation
 			/// Farm tracks along the hedges between the field blocks, from the canal path to the wall
 			private void FarmTracks()
 			{
-				for (int m = 0; m * 80 < RingSpace.Circumference; m += 2)
+				for (int m = 0; m * 80 < Space.Length; m += 2)
 				{
 					foreach (int side in new[] { 1, -1 })
 					{
@@ -230,10 +230,10 @@ namespace FairWeather.Generation
 							run.Clear();
 						}
 
-						for (float abs = RingSpace.PathOuter + 4; abs <= RingSpace.HalfWidth - 8; abs += 6)
+						for (float abs = Space.PathOuter + 4; abs <= Space.HalfWidth - 8; abs += 6)
 						{
 							float a = side * abs;
-							float s = RingSpace.Wrap(m * 80 - Mathf.PerlinNoise(a / 60, 5) * 30);
+							float s = Space.Wrap(m * 80 - Mathf.PerlinNoise(a / 60, 5) * 30);
 							if (UseAt(s, a) == Use.Farmland && !Farm.Orchard(s, a) && !Wet(s, a))
 							{
 								run.Add(new Vector2(s, a));

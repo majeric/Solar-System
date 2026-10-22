@@ -221,7 +221,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HabitatWater
   shader: {fileID: 4800000, guid: c88e50b931a63be4a8313aef0173bd62, type: 3}
-  ocean: {fileID: 11400000, guid: 2dda04ece1bc5461c9c060d959433048, type: 2}
+  ocean: {fileID: 11400000, guid: b5fb2782f97a925429aca67d5f445f49, type: 2}
   waterLevel: -1
   depthScale: 60
   wallThickness: 20

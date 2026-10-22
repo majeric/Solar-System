@@ -183,7 +183,7 @@ namespace FairWeather
 			Color foam = new Color(0.9f, 0.95f, 1f, 0);
 			_kit.Sweep(fall.points, -fall.width / 2, fall.width / 2, -0.1f, 0.05f, new Color(0.55f, 0.75f, 0.88f, 0));
 			Vector3 end = fall.points[^1];
-			Frame(end.x, end.y, RingSpace.WaterLevel, 0, 1);
+			Frame(end.x, end.y, Space.WaterLevel, 0, 1);
 			Frustum(fall.width * 0.9f, fall.width * 0.6f, -0.1f, 0.25f, 10, foam, foam);
 		}
 	}

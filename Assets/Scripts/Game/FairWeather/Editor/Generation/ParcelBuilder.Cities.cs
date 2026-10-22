@@ -22,26 +22,26 @@ namespace FairWeather.Generation
 				{
 					int side = street.points[0].y > 0 ? 1 : -1;
 					float s0 = street.points[0].x;
-					float s1 = s0 + RingSpace.Delta(s0, street.points[^1].x);
+					float s1 = s0 + Space.Delta(s0, street.points[^1].x);
 					if (s1 < s0)
 					{
-						s1 += RingSpace.Circumference;
+						s1 += Space.Length;
 					}
 					List<float> cuts = crosses.Where(c => Mathf.Sign(c.points[0].y) == side)
-						.Select(c => s0 + Mathf.Repeat(c.points[0].x - s0, RingSpace.Circumference))
+						.Select(c => s0 + Mathf.Repeat(c.points[0].x - s0, Space.Length))
 						.Where(s => s > s0 && s < s1).OrderBy(s => s).ToList();
 					cuts.Insert(0, s0);
 					cuts.Add(s1);
 
 					int city = CellAt((s0 + s1) / 2, side * 80).city;
 					LandUse.Place station = _land.stations.Where(st => st.inCity && st.city == city)
-						.OrderBy(st => Mathf.Abs(RingSpace.Delta(st.s, (s0 + s1) / 2))).FirstOrDefault();
+						.OrderBy(st => Mathf.Abs(Space.Delta(st.s, (s0 + s1) / 2))).FirstOrDefault();
 					int yaw = side > 0 ? 180 : 0;   // fronts face the canal
 
 					// The station square on the canal side, round the foot of the station's crossing
 					if (station != null && Within(station.s, s0, s1))
 					{
-						Parcels.Parcel square = Plot(Kind.StationSquare, station.s, side * (RingSpace.PathOuter + 30), 64, 44, yaw);
+						Parcels.Parcel square = Plot(Kind.StationSquare, station.s, side * (Space.PathOuter + 30), 64, 44, yaw);
 						Place(square, station.name + " Square");
 					}
 
@@ -74,12 +74,12 @@ namespace FairWeather.Generation
 
 					Vector2 frontA = new Vector2(_ways.skywalkInner + _ways.skywalkWander + _ways.skywalkWidth / 2 + 2,
 						_ways.skywalkOuter - _ways.skywalkWander - _ways.skywalkWidth / 2 - 2);
-					Vector2 backA = new Vector2(_ways.mainStreetA + _ways.cityStreetWidth / 2 + 3, RingSpace.HalfWidth - 3);
+					Vector2 backA = new Vector2(_ways.mainStreetA + _ways.cityStreetWidth / 2 + 3, Space.HalfWidth - 3);
 					for (int k = 1; k < cuts.Count; k++)
 					{
 						float b0 = cuts[k - 1] + (k == 1 ? 3 : _ways.crossStreetWidth / 2 + 3);
 						float b1 = cuts[k] - (k == cuts.Count - 1 ? 3 : _ways.crossStreetWidth / 2 + 3);
-						float core = station != null ? 1 - Mathf.Clamp01(Mathf.Abs(RingSpace.Delta(station.s, (b0 + b1) / 2)) / 280) : 0.5f;
+						float core = station != null ? 1 - Mathf.Clamp01(Mathf.Abs(Space.Delta(station.s, (b0 + b1) / 2)) / 280) : 0.5f;
 						PackBand(side, b0, b1, frontA, yaw, true, core);
 						PackBand(side, b0, b1, backA, yaw, false, core);
 					}

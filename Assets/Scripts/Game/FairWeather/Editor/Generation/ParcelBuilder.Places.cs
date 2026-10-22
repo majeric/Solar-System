@@ -108,7 +108,7 @@ namespace FairWeather.Generation
 					float bestH = float.MinValue;
 					for (int t = 0; t < 40; t++)
 					{
-						Vector2 p = new Vector2(RingSpace.Wrap(cell.s + Range(-90, 90)), Mathf.Clamp(cell.a + Range(-60, 60), -185, 185));
+						Vector2 p = new Vector2(Space.Wrap(cell.s + Range(-90, 90)), Mathf.Clamp(cell.a + Range(-60, 60), -185, 185));
 						if (_cells.Nearest(p.x, p.y) != cell.id || Mathf.Abs(p.y) < 60)
 						{
 							continue;

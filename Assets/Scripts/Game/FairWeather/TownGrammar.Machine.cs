@@ -109,11 +109,12 @@ namespace FairWeather
 		private void Frame(float s, float a, float h, float yaw, int seed)
 		{
 			float turn = yaw * Mathf.Deg2Rad;
-			Vector3 along = RingSpace.Along(s);
-			_origin = RingSpace.ToLocal(s, a, h);
-			_x = along * Mathf.Cos(turn) + Vector3.up * Mathf.Sin(turn);
-			_y = along * -Mathf.Sin(turn) + Vector3.up * Mathf.Cos(turn);
-			_z = RingSpace.Up(s);
+			Vector3 along = Space.Along(s, a);
+			Vector3 across = Space.Across(s, a);
+			_origin = Space.ToLocal(s, a, h);
+			_x = along * Mathf.Cos(turn) + across * Mathf.Sin(turn);
+			_y = along * -Mathf.Sin(turn) + across * Mathf.Cos(turn);
+			_z = Space.Up(s, a);
 			UseFrame();
 			_rng = new System.Random(seed);
 			_faceSeed = seed;

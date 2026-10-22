@@ -26,7 +26,7 @@ namespace FairWeather.Generation
 						{
 							Vector3 p0 = route.points[k - 1];
 							Vector3 p1 = route.points[k];
-							Vector2 step = new Vector2(RingSpace.Delta(p0.x, p1.x), p1.y - p0.y);
+							Vector2 step = new Vector2(Space.Delta(p0.x, p1.x), p1.y - p0.y);
 							float length = step.magnitude;
 							if (length < 0.01f)
 							{
@@ -39,7 +39,7 @@ namespace FairWeather.Generation
 								float t = (travelled - total) / length;
 								Vector2 at = new Vector2(p0.x + step.x * t, p0.y + step.y * t);
 								// Tighter near the town (more terraces), looser and greener further out
-								float fromTown = Mathf.Clamp01(_land.cities.Min(c => Mathf.Abs(RingSpace.Delta(c.s, at.x))) / 500f);
+								float fromTown = Mathf.Clamp01(_land.cities.Min(c => Mathf.Abs(Space.Delta(c.s, at.x))) / 500f);
 								bool terrace = !close && Chance(_set.terraceShare * (1.6f - 1.2f * fromTown));
 								int units = terrace ? _rng.Next(3, 6) : 1;
 								float lotLength = terrace ? units * Range(6.5f, 8) : Range(_set.villaLength) * (1 + 0.35f * fromTown);
@@ -71,7 +71,7 @@ namespace FairWeather.Generation
 					// Round the turning circle: a crescent facing it, or a few villas
 					Vector3 end = route.points[^1];
 					Vector3 before = route.points[^2];
-					Vector2 outDir = new Vector2(RingSpace.Delta(before.x, end.x), end.y - before.y).normalized;
+					Vector2 outDir = new Vector2(Space.Delta(before.x, end.x), end.y - before.y).normalized;
 					float baseYaw = Mathf.Atan2(outDir.y, outDir.x) * Mathf.Rad2Deg;
 					if (Chance(_set.crescentShare))
 					{

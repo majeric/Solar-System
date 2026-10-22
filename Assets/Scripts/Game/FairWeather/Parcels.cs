@@ -78,16 +78,16 @@ namespace FairWeather
 			public Vector2 Front => new(-Mathf.Sin(yaw * Mathf.Deg2Rad), Mathf.Cos(yaw * Mathf.Deg2Rad));
 
 			/// A point on the plot from local coordinates (x along its front, y towards its front), in ring space
-			public Vector2 Point(float x, float y)
+			public Vector2 Point(GroundSpace space, float x, float y)
 			{
 				Vector2 p = Along * x + Front * y;
-				return new Vector2(RingSpace.Wrap(s + p.x), a + p.y);
+				return new Vector2(space.Wrap(s + p.x), a + p.y);
 			}
 
 			/// Whether a ring-space point lies on the plot, with a margin
-			public bool Contains(float ps, float pa, float margin = 0)
+			public bool Contains(GroundSpace space, float ps, float pa, float margin = 0)
 			{
-				Vector2 d = new Vector2(RingSpace.Delta(s, ps), pa - a);
+				Vector2 d = new Vector2(space.Delta(s, ps), pa - a);
 				if (round)
 				{
 					return d.magnitude <= halfLength + margin;

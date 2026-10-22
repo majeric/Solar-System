@@ -21,6 +21,11 @@ namespace HumbleAbode
 		public static bool Enabled = true;
 		public static SettlementStreamer Instance { get; private set; }
 
+		/// Fair Weather's models (the plants the settlements draw): taken from the scene's Fair Weather when it has one,
+		/// or handed over by a scene that has not, as the Planet Workshop does
+		[Tooltip("Fair Weather's prototype library (its meshes and materials); found from the scene's Fair Weather if empty")]
+		public InstancePrototypes prototypes;
+
 		/// Built when the camera is this near a place's centre (m), dropped past DropReach
 		public const float BuildReach = 3000, DropReach = 3600;
 
@@ -179,6 +184,18 @@ namespace HumbleAbode
 			return true;
 		}
 
+		/// The generator on the planet now, with its meshes made. It is looked up again each time rather than kept,
+		/// since the Planet Workshop replaces its planet's generator when a body is picked.
+		private bool MeshesReady()
+		{
+			_generator = _body ? _body.GetComponentInChildren<CelestialBodyGenerator>() : null;
+			return _generator && _generator.NearMesh && _generator.ColliderMesh;
+		}
+
+		/// Whether the mesh being read across several frames is still the planet's own (a rebuilt planet destroys it,
+		/// and reading a destroyed mesh used to kill this coroutine, leaving nothing ever built)
+		private bool StillReading(Mesh near) => near && MeshesReady() && _generator.NearMesh == near;
+
 		private IEnumerator Start()
 		{
 			Instance = this;
@@ -186,13 +203,8 @@ namespace HumbleAbode
 			gameObject.layer = _body.gameObject.layer;
 
 			// The planet's meshes (made in the first frames), the map, the plans and the plant library
-			while (true)
+			while (!MeshesReady())
 			{
-				_generator = _body.GetComponentInChildren<CelestialBodyGenerator>();
-				if (_generator && _generator.NearMesh && _generator.ColliderMesh)
-				{
-					break;
-				}
 				yield return null;
 			}
 
@@ -229,30 +241,71 @@ namespace HumbleAbode
 			}
 			Debug.Log($"Settlements: {Places.Count} planned, {Pads.Count} landing pads" + (PadLog.Count > 0 ? "; " + string.Join("; ", PadLog) : ""));
 
-			// The coarse meshes' arrays, one read a frame (each is a copy of a million-odd vertices)
-			SettlementCoarse coarse = new SettlementCoarse { scale = _generator.BodyScale };
-			Mesh near = _generator.NearMesh;
-			coarse.nearVertices = near.vertices;
-			yield return null;
-			coarse.nearNormals = near.normals;
-			yield return null;
-			coarse.nearUvs = new List<Vector4>();
-			near.GetUVs(0, coarse.nearUvs);
-			yield return null;
-			coarse.nearTriangles = _generator.UncutNearTriangles;
-			yield return null;
-			coarse.colliderVertices = _generator.ColliderMesh.vertices;
-			coarse.colliderTriangles = _generator.UncutColliderTriangles;
-			Coarse = coarse;
-			yield return null;
+			// The coarse meshes' arrays: the vertices and triangles the generator's own (read once, shared), the normals and
+			// shading data copies, one read a frame (each a million-odd values). The planet can be generated again between
+			// those frames - the Planet Workshop rebuilds its planet whenever a body is picked, destroying the old meshes
+			// with it - so each step checks that it is still reading the same mesh and starts afresh on the new one if not.
+			while (Coarse == null)
+			{
+				while (!MeshesReady())
+				{
+					yield return null;
+				}
 
+				SettlementCoarse coarse = new SettlementCoarse { scale = _generator.BodyScale };
+				Mesh near = _generator.NearMesh;
+				coarse.nearVertices = _generator.NearVertices;
+				yield return null;
+				if (!StillReading(near))
+				{
+					continue;
+				}
+
+				coarse.nearNormals = near.normals;
+				yield return null;
+				if (!StillReading(near))
+				{
+					continue;
+				}
+
+				coarse.nearUvs = new List<Vector4>();
+				near.GetUVs(0, coarse.nearUvs);
+				yield return null;
+				if (!StillReading(near))
+				{
+					continue;
+				}
+
+				coarse.nearTriangles = _generator.UncutNearTriangles;
+				yield return null;
+				if (!StillReading(near))
+				{
+					continue;
+				}
+
+				coarse.colliderVertices = _generator.ColliderVertices;
+				coarse.colliderTriangles = _generator.UncutColliderTriangles;
+				Coarse = coarse;
+				yield return null;
+			}
+
+			// The plant library: handed to us in a scene without a Fair Weather (the Planet Workshop), otherwise waited for,
+			// since the habitat loads in its own time
 			while (!_library)
 			{
-				FairWeatherInstances town = FindAnyObjectByType<FairWeatherInstances>();
-				if (town)
+				if (prototypes)
 				{
-					_library = town.prototypes;
+					_library = prototypes;
 				}
+				else
+				{
+					FairWeatherInstances town = FindAnyObjectByType<FairWeatherInstances>();
+					if (town)
+					{
+						_library = town.prototypes;
+					}
+				}
+
 				if (!_library)
 				{
 					yield return null;
@@ -279,7 +332,7 @@ namespace HumbleAbode
 				}
 			}
 
-			SettlementBuild.Handed = Mathf.Sign(Vector3.Dot(Vector3.Cross(RingSpace.Along(0), Vector3.up), RingSpace.Up(0)));
+			SettlementBuild.Handed = Mathf.Sign(Vector3.Dot(Vector3.Cross(GroundSpace.Ring.Along(0), Vector3.up), GroundSpace.Ring.Up(0)));
 			Ready = true;
 		}
 

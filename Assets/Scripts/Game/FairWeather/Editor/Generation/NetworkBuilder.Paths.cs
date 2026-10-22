@@ -20,7 +20,7 @@ namespace FairWeather.Generation
 			{
 				foreach ((int side, float s0, float s1) in _trailRuns)
 				{
-					if (s1 - s0 < 20 || s1 - s0 > RingSpace.Circumference - 50)
+					if (s1 - s0 < 20 || s1 - s0 > Space.Length - 50)
 					{
 						continue;
 					}
@@ -41,8 +41,8 @@ namespace FairWeather.Generation
 					float side = Mathf.Sign(peak.a);
 					// Start on the flank away from the falls
 					LandUse.Fall fall = _land.falls.Find(f => f.peak == k);
-					float away = fall != null ? -Mathf.Sign(RingSpace.Delta(peak.s, fall.bottomS)) : 1;
-					Vector2 foot = new Vector2(RingSpace.Wrap(peak.s + away * peak.radius * peak.stretch * 1.05f), side * 90);
+					float away = fall != null ? -Mathf.Sign(Space.Delta(peak.s, fall.bottomS)) : 1;
+					Vector2 foot = new Vector2(Space.Wrap(peak.s + away * peak.radius * peak.stretch * 1.05f), side * 90);
 					if (Wet(foot.x, foot.y))
 					{
 						foot.y = side * 70;
@@ -76,7 +76,7 @@ namespace FairWeather.Generation
 						float ds = Mathf.Cos(t * Mathf.Deg2Rad);
 						float da = Mathf.Sin(t * Mathf.Deg2Rad);
 						float r = TerrainShape.Shore(lake, ds, da, k) * 1.12f;
-						points.Add(new Vector2(RingSpace.Wrap(lake.s + ds * (r * lake.stretch + 8)), lake.a + da * (r + 8)));
+						points.Add(new Vector2(Space.Wrap(lake.s + ds * (r * lake.stretch + 8)), lake.a + da * (r + 8)));
 					}
 
 					AddLoop(Kind.Path, lake.name + " Shore Path", _set.pathWidth, points, lake.cell);
@@ -86,13 +86,13 @@ namespace FairWeather.Generation
 				{
 					Random rng = new Random(_context.Seed("Networks.Routes", "loop" + cell.id));
 					int radius = cell.use == Use.Parkland ? 38 : 55;
-					float a0 = Mathf.Sign(cell.a) * Mathf.Clamp(Mathf.Abs(cell.a), RingSpace.PathOuter + radius * 0.8f + 10, RingSpace.HalfWidth - radius * 0.8f - 10);
+					float a0 = Mathf.Sign(cell.a) * Mathf.Clamp(Mathf.Abs(cell.a), Space.PathOuter + radius * 0.8f + 10, Space.HalfWidth - radius * 0.8f - 10);
 					List<Vector2> points = new List<Vector2>();
 					float phase = (float)rng.NextDouble() * 10;
 					for (float t = 0f; t < 360; t += 8)
 					{
 						float wobble = 1 + 0.25f * (Mathf.PerlinNoise(phase + Mathf.Cos(t * Mathf.Deg2Rad), phase + Mathf.Sin(t * Mathf.Deg2Rad)) * 2 - 1);
-						points.Add(new Vector2(RingSpace.Wrap(cell.s + Mathf.Cos(t * Mathf.Deg2Rad) * radius * 1.4f * wobble),
+						points.Add(new Vector2(Space.Wrap(cell.s + Mathf.Cos(t * Mathf.Deg2Rad) * radius * 1.4f * wobble),
 							a0 + Mathf.Sin(t * Mathf.Deg2Rad) * radius * 0.8f * wobble));
 					}
 
@@ -131,7 +131,7 @@ namespace FairWeather.Generation
 					{
 						continue; // lands on a platform, not the ground
 					}
-					Vector2 dir = new Vector2(RingSpace.Delta(from.x, foot.x), foot.y - from.y).normalized;
+					Vector2 dir = new Vector2(Space.Delta(from.x, foot.x), foot.y - from.y).normalized;
 					Vector2 start = new Vector2(foot.x, foot.y) + dir * 1.5f;
 					float best = float.MaxValue;
 					Vector2 nearest = Vector2.zero;
@@ -143,8 +143,8 @@ namespace FairWeather.Generation
 						{
 							Vector3 p0 = route.points[k];
 							Vector3 p1 = route.points[(k + 1) % route.points.Count];
-							Vector2 seg = new Vector2(RingSpace.Delta(p0.x, p1.x), p1.y - p0.y);
-							Vector2 rel = new Vector2(RingSpace.Delta(p0.x, start.x), start.y - p0.y);
+							Vector2 seg = new Vector2(Space.Delta(p0.x, p1.x), p1.y - p0.y);
+							Vector2 rel = new Vector2(Space.Delta(p0.x, start.x), start.y - p0.y);
 							float t = seg.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(rel, seg) / seg.sqrMagnitude) : 0;
 							float d = (rel - seg * t).magnitude - route.width / 2;
 							if (d >= best)
@@ -166,7 +166,7 @@ namespace FairWeather.Generation
 					{
 						continue;
 					}
-					points.Add(new Vector2(start.x + RingSpace.Delta(start.x, nearest.x), nearest.y));
+					points.Add(new Vector2(start.x + Space.Delta(start.x, nearest.x), nearest.y));
 					Add(Kind.Path, name + " Path", _set.pathWidth, points);
 				}
 			}
@@ -184,8 +184,8 @@ namespace FairWeather.Generation
 					{
 						Vector3 p0 = route.points[k];
 						Vector3 p1 = route.points[(k + 1) % route.points.Count];
-						Vector2 seg = new Vector2(RingSpace.Delta(p0.x, p1.x), p1.y - p0.y);
-						Vector2 rel = new Vector2(RingSpace.Delta(p0.x, p.x), p.y - p0.y);
+						Vector2 seg = new Vector2(Space.Delta(p0.x, p1.x), p1.y - p0.y);
+						Vector2 rel = new Vector2(Space.Delta(p0.x, p.x), p.y - p0.y);
 						float t = seg.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(rel, seg) / seg.sqrMagnitude) : 0;
 						float d = (rel - seg * t).magnitude;
 						if (d >= best || Wet(p0.x + seg.x * t, p0.y + seg.y * t))
@@ -193,7 +193,7 @@ namespace FairWeather.Generation
 							continue;
 						}
 						best = d;
-						nearest = new Vector2(RingSpace.Wrap(p0.x + seg.x * t), p0.y + seg.y * t);
+						nearest = new Vector2(Space.Wrap(p0.x + seg.x * t), p0.y + seg.y * t);
 					}
 				}
 

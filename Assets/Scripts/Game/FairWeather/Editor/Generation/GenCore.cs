@@ -12,58 +12,64 @@ namespace FairWeather.Generation
 	/// neighbours.
 	public class GenScope
 	{
-		public readonly bool[] Chunks = new bool[RingSpace.Chunks];
+		/// The chart the run covers: its chunks are this chart's slices
+		public readonly GroundSpace Space;
+
+		public readonly bool[] Chunks;
 		public string Item;
 
-		public static GenScope All
+		public GenScope(GroundSpace space)
 		{
-			get
-			{
-				GenScope scope = new GenScope();
-				for (int i = 0; i < RingSpace.Chunks; i++)
-				{
-					scope.Chunks[i] = true;
-				}
-				return scope;
-			}
+			Space = space;
+			Chunks = new bool[space.Chunks];
 		}
 
-		/// Chunks covering an arc of the ring, in degrees (wrapping)
-		public static GenScope Degrees(float from, float to)
+		public static GenScope All(GroundSpace space)
 		{
-			GenScope scope = new GenScope();
-			float s0 = RingSpace.SFromDegrees(from);
-			float span = Mathf.Repeat(to - from, 360) * Mathf.Deg2Rad * RingSpace.Radius;
-			if (Mathf.Approximately(span, 0))
+			GenScope scope = new GenScope(space);
+			for (int i = 0; i < space.Chunks; i++)
 			{
-				span = RingSpace.Circumference;
+				scope.Chunks[i] = true;
 			}
-			for (float d = 0f; d <= span; d += RingSpace.ChunkLength * 0.5f)
-			{
-				scope.Chunks[RingSpace.ChunkOf(s0 + d)] = true;
-			}
-
-			scope.Chunks[RingSpace.ChunkOf(s0 + span)] = true;
 			return scope;
 		}
 
-		public static GenScope Around(float s, float radius)
+		/// Chunks covering an arc of the chart, in degrees (wrapping where it is closed)
+		public static GenScope Degrees(GroundSpace space, float from, float to)
 		{
-			GenScope scope = new GenScope();
-			for (float d = -radius; d <= radius; d += RingSpace.ChunkLength * 0.5f)
+			GenScope scope = new GenScope(space);
+			float s0 = space.SFromDegrees(from);
+			float span = Mathf.Repeat(to - from, 360) * Mathf.Deg2Rad * space.Radius;
+			if (Mathf.Approximately(span, 0))
 			{
-				scope.Chunks[RingSpace.ChunkOf(s + d)] = true;
+				span = space.Length;
+			}
+			for (float d = 0f; d <= span; d += space.ChunkLength * 0.5f)
+			{
+				scope.Chunks[space.ChunkOf(s0 + d)] = true;
 			}
 
-			scope.Chunks[RingSpace.ChunkOf(s + radius)] = true;
+			scope.Chunks[space.ChunkOf(s0 + span)] = true;
+			return scope;
+		}
+
+		public static GenScope Around(GroundSpace space, float s, float radius)
+		{
+			GenScope scope = new GenScope(space);
+			for (float d = -radius; d <= radius; d += space.ChunkLength * 0.5f)
+			{
+				scope.Chunks[space.ChunkOf(s + d)] = true;
+			}
+
+			scope.Chunks[space.ChunkOf(s + radius)] = true;
 			return scope;
 		}
 
 		/// The same scope grown by some chunks each way (for nodes that look at their neighbours)
 		public GenScope Grown(int chunks)
 		{
-			GenScope scope = new GenScope { Item = Item };
-			for (int i = 0; i < RingSpace.Chunks; i++)
+			GenScope scope = new GenScope(Space) { Item = Item };
+			for (int i = 0; i < Space.Chunks; i++)
 			{
 				if (!Chunks[i])
 				{
@@ -72,11 +78,11 @@ namespace FairWeather.Generation
 				for (int k = -chunks; k <= chunks; k++)
 				{
 					int j = i + k;
-					if (!StripSpace.Current.IsClosed && (j < 0 || j >= RingSpace.Chunks))
+					if (!Space.IsClosed && (j < 0 || j >= Space.Chunks))
 					{
 						continue;
 					}
-					scope.Chunks[(j + RingSpace.Chunks) % RingSpace.Chunks] = true;
+					scope.Chunks[(j + Space.Chunks) % Space.Chunks] = true;
 				}
 			}
 
@@ -85,7 +91,7 @@ namespace FairWeather.Generation
 
 		public bool Has(int chunk) => Chunks[chunk];
 		public bool Everything => Chunks.All(c => c);
-		public IEnumerable<int> Each() => Enumerable.Range(0, RingSpace.Chunks).Where(i => Chunks[i]);
+		public IEnumerable<int> Each() => Enumerable.Range(0, Space.Chunks).Where(i => Chunks[i]);
 		public int Count => Chunks.Count(c => c);
 
 		public override string ToString()
@@ -102,6 +108,9 @@ namespace FairWeather.Generation
 	/// Nodes are found by reflection; declare what a node reads in Inputs and the graph works out what depends on it.
 	public abstract class GenNode
 	{
+		/// The chart this run builds into, set by the graph before Run (see GroundSpace)
+		public GroundSpace Space { get; internal set; } = GroundSpace.Ring;
+
 		public abstract string Id { get; }
 		public abstract int Level { get; }
 		public abstract string Description { get; }
@@ -116,18 +125,23 @@ namespace FairWeather.Generation
 	/// What a node runs with: the plan, the settings, and the store its outputs go in
 	public class GenContext
 	{
+		/// The ground this run builds into: Fair Weather's ring in the editor
+		public GroundSpace Space = GroundSpace.Ring;
+
 		public FairWeatherPlan Plan;
 		public GenerationSettings Settings;
 		public GenStore Store;
 		public readonly List<string> Log = new();
 
-		public static GenContext Load()
+		public static GenContext Load(GroundSpace space = null)
 		{
+			space ??= GroundSpace.Ring;
 			GenContext context = new GenContext
 			{
+				Space = space,
 				Plan = GenStore.LoadOrCreate<FairWeatherPlan>(GenStore.PlanPath, p => p.FillDefault()),
 				Settings = GenStore.LoadOrCreate<GenerationSettings>(GenStore.SettingsPath, null),
-				Store = new GenStore(),
+				Store = new GenStore(space),
 			};
 			return context;
 		}
@@ -164,7 +178,7 @@ namespace FairWeather.Generation
 		{
 			public string id;
 			public string fingerprint;
-			public long[] stamps = new long[RingSpace.Chunks];
+			public long[] stamps;
 		}
 
 		[Serializable]
@@ -177,8 +191,12 @@ namespace FairWeather.Generation
 		private State _state;
 		private readonly Dictionary<string, RingGrid> _grids = new();
 
-		public GenStore()
+		/// The chart the stored grids and stamps cover
+		private readonly GroundSpace _space;
+
+		public GenStore(GroundSpace space)
 		{
+			_space = space;
 			EnsureFolder(Root);
 			_state = File.Exists(StatePath) ? JsonUtility.FromJson<State>(File.ReadAllText(StatePath)) : new State();
 		}
@@ -217,7 +235,7 @@ namespace FairWeather.Generation
 			{
 				return grid;
 			}
-			grid = RingGrid.Load($"{Root}/{name}.bytes") ?? new RingGrid();
+			grid = RingGrid.Load(_space, $"{Root}/{name}.bytes") ?? new RingGrid(_space);
 			return _grids[name] = grid;
 		}
 
@@ -235,8 +253,18 @@ namespace FairWeather.Generation
 			NodeState record = _state.nodes.Find(n => n.id == id);
 			if (record == null)
 			{
-				record = new NodeState { id = id };
+				record = new NodeState { id = id, stamps = new long[_space.Chunks] };
 				_state.nodes.Add(record);
+			}
+
+			if (record.stamps == null || record.stamps.Length != _space.Chunks)
+			{
+				long[] stamps = new long[_space.Chunks];
+				for (int c = 0; c < stamps.Length && record.stamps != null && c < record.stamps.Length; c++)
+				{
+					stamps[c] = record.stamps[c];
+				}
+				record.stamps = stamps;
 			}
 
 			return record;
@@ -260,10 +288,10 @@ namespace FairWeather.Generation
 		/// Chunks where this node's output is out of date: never run, its settings changed since, or an input ran after
 		public bool[] Stale(GenNode node, GenContext context)
 		{
-			bool[] stale = new bool[RingSpace.Chunks];
+			bool[] stale = new bool[_space.Chunks];
 			NodeState record = NodeRecord(node.Id);
 			bool fingerprintChanged = record.fingerprint != node.Fingerprint(context);
-			for (int c = 0; c < RingSpace.Chunks; c++)
+			for (int c = 0; c < _space.Chunks; c++)
 			{
 				stale[c] = fingerprintChanged || record.stamps[c] == 0;
 				foreach (string input in node.Inputs)
@@ -361,7 +389,9 @@ namespace FairWeather.Generation
 			{
 				for (int k = 0; k < chain.Count; k++)
 				{
-					GenNode node = chain[k];
+					// A fresh instance per run, handed the chart, so nothing is left over from the last one
+					GenNode node = (GenNode)Activator.CreateInstance(chain[k].GetType());
+					node.Space = context.Space;
 					EditorUtility.DisplayProgressBar("Fair Weather", $"{node.Id} over {scope}", (float)k / chain.Count);
 					DateTime t0 = DateTime.Now;
 					node.Run(context, scope);

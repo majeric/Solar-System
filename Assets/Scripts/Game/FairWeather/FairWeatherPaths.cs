@@ -15,6 +15,10 @@ namespace FairWeather
 	[RequireComponent(typeof(FairWeatherTerrain))]
 	public class FairWeatherPaths : MonoBehaviour
 	{
+		/// The chart this builds in: Fair Weather's ring (see GroundSpace). Set it before the object is
+		/// enabled to build into another ground.
+		public GroundSpace Space { get; set; } = GroundSpace.Ring;
+
 		public TextAsset networks;
 		[Tooltip("The buildings (for the short paths out from their doors)")]
 		public TextAsset buildings;
@@ -74,7 +78,7 @@ namespace FairWeather
 				return;
 			}
 
-			Kit[] kits = new Kit[RingSpace.Chunks];
+			Kit[] kits = new Kit[Space.Chunks];
 			List<Networks.Route> routes = new List<Networks.Route>(data.routes);
 			Buildings built = buildings ? Buildings.FromJson(buildings.text) : null;
 			if (built?.paths != null)
@@ -99,7 +103,7 @@ namespace FairWeather
 				}
 			}
 
-			for (int c = 0; c < RingSpace.Chunks; c++)
+			for (int c = 0; c < Space.Chunks; c++)
 			{
 				Kit kit = kits[c];
 				if (kit == null || kit.Triangles.Count == 0)
@@ -139,7 +143,7 @@ namespace FairWeather
 			{
 				Vector3 p0 = points[k];
 				Vector3 p1 = points[(k + 1) % points.Count];
-				float ds = RingSpace.Delta(p0.x, p1.x);
+				float ds = Space.Delta(p0.x, p1.x);
 				float da = p1.y - p0.y;
 				float length = Mathf.Sqrt(ds * ds + da * da);
 				int count = Mathf.Max(1, Mathf.CeilToInt(length / step));
@@ -156,17 +160,17 @@ namespace FairWeather
 			return line;
 		}
 
-		private Kit KitAt(Kit[] kits, float s) => kits[RingSpace.ChunkOf(s)] ??= new Kit();
+		private Kit KitAt(Kit[] kits, float s) => kits[Space.ChunkOf(s)] ??= new Kit();
 
 		private int Vertex(Kit kit, float s, float a, float lift, Vector3 normalTilt, float weight)
 		{
 			float ground = _terrain.Height(s, a);
 			Color32 colour = _terrain.Colour(s, a);
 			colour.a = 0;   // painted ground, not natural
-			kit.Vertices.Add(RingSpace.ToLocal(s, a, ground + lift));
+			kit.Vertices.Add(Space.ToLocal(s, a, ground + lift));
 			kit.Normals.Add(normalTilt);
 			kit.Colours.Add(colour);
-			kit.Ring.Add(new Vector3(RingSpace.Wrap(s), a, ground));
+			kit.Ring.Add(new Vector3(Space.Wrap(s), a, ground));
 			kit.Ground.Add(new Vector3(weight, 0, 0));
 			return kit.Vertices.Count - 1;
 		}
@@ -195,9 +199,9 @@ namespace FairWeather
 			Vector2 next = line[Mathf.Min(line.Count - 1, k + 1)];
 			Vector2 dir = (next - prev).normalized;
 			Vector2 side = new Vector2(-dir.y, dir.x);
-			Vector3 up = RingSpace.Up(p.x);
+			Vector3 up = Space.Up(p.x);
 			Vector3 across = Vector3.up;   // +a in station space
-			Vector3 along = RingSpace.Along(p.x);
+			Vector3 along = Space.Along(p.x);
 			Vector3 sideLocal = (along * side.x + across * side.y).normalized;
 			float slope = bevel / Mathf.Max(bevel, 0.05f);
 			int left = Vertex(kit, p.x - side.x * (half + bevel), p.y - side.y * (half + bevel), -bevel, (up - sideLocal * slope).normalized, weight);
@@ -213,7 +217,7 @@ namespace FairWeather
 			Kit kit = KitAt(kits, centre.x);
 			outward = outward.sqrMagnitude > 1e-6f ? outward.normalized : Vector2.right;
 			Vector2 side = new Vector2(-outward.y, outward.x);
-			Vector3 up = RingSpace.Up(centre.x);
+			Vector3 up = Space.Up(centre.x);
 			int middle = Vertex(kit, centre.x, centre.y, deckHeight, up, weight);
 			int n = whole ? 24 : 12;
 			float span = whole ? 2 * Mathf.PI : Mathf.PI;
@@ -222,7 +226,7 @@ namespace FairWeather
 			{
 				float angle = -span / 2 + span * k / n;
 				Vector2 d = outward * Mathf.Cos(angle) + side * Mathf.Sin(angle);
-				Vector3 dLocal = (RingSpace.Along(centre.x) * d.x + Vector3.up * d.y).normalized;
+				Vector3 dLocal = (Space.Along(centre.x) * d.x + Vector3.up * d.y).normalized;
 				int top = Vertex(kit, centre.x + d.x * radius, centre.y + d.y * radius, deckHeight, up, weight);
 				int edge = Vertex(kit, centre.x + d.x * (radius + bevel), centre.y + d.y * (radius + bevel), -bevel, (up + dLocal).normalized, weight);
 				if (k > 0)

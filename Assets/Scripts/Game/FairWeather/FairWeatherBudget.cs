@@ -160,9 +160,9 @@ namespace FairWeather
 			text.AppendLine($"Fair Weather chunk meshes: {all:N0} triangles in full, {allFar:N0} far ({(all > 0 ? 100f * allFar / all : 0):0}%). Busiest:");
 			foreach (var (index, t) in totals.OrderByDescending(kv => kv.Value.near).Take(count).Select(kv => (kv.Key, kv.Value)))
 			{
-				var s = RingSpace.ChunkStart(index) + RingSpace.ChunkLength / 2;
-				var world = t.owner.TransformPoint(RingSpace.ToLocal(s, 0, 0));
-				text.AppendLine($"  chunk {index} (s {s:0} m, {s / RingSpace.Radius * Mathf.Rad2Deg:0} degrees): {t.near:N0} -> {t.far:N0} far; " +
+				var s = GroundSpace.Ring.ChunkStart(index) + GroundSpace.Ring.ChunkLength / 2;
+				var world = t.owner.TransformPoint(GroundSpace.Ring.ToLocal(s, 0, 0));
+				text.AppendLine($"  chunk {index} (s {s:0} m, {s / GroundSpace.Ring.Radius * Mathf.Rad2Deg:0} degrees): {t.near:N0} -> {t.far:N0} far; " +
 				                $"canal centre at world {world}");
 			}
 
