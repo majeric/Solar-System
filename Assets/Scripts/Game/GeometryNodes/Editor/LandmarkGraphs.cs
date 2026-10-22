@@ -17,7 +17,7 @@ namespace Heliopause.GeometryNodes.Editor
 	/// the Landing Pad (its Path output a stub towards its place along +Z); and the ruins, a Ruin Site built round a
 	/// point (Site, Yaw, Size, Seed) out of piece graphs (Ruin Foundation, Tower Stump, Colonnade), and Ruins, the
 	/// same as a For Each Region body (Region, Seed, Paths). Saved to Assets/GeometryNodes/Landmarks.
-	public static class LandmarkGraphs
+	public static partial class LandmarkGraphs
 	{
 		public const string Folder = "Assets/GeometryNodes/Landmarks";
 

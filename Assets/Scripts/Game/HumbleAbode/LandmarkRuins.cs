@@ -19,7 +19,7 @@ namespace HumbleAbode
 		{
 			var g = l.Ground;
 			var rng = new System.Random(l.Region * 104729 + 3);
-			var kit = new MeshKit();
+			var kit = new MeshKit(GroundSpace.Ring);
 			var taken = new List<Vector3>();
 
 			var foundations = 3 + rng.Next(3);

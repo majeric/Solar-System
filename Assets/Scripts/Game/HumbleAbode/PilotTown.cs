@@ -158,7 +158,7 @@ namespace HumbleAbode
 			_owned.Add(_town.gameObject);
 			_structure = new Material(Shader.Find("HumbleAbode/Structure")) { name = "Pilot Town Structure" };
 			_owned.Add(_structure);
-			MeshKit kit = new MeshKit();
+			MeshKit kit = new MeshKit(GroundSpace.Ring);
 			int buildings = 0;
 			foreach (Lot p in plan)
 			{
@@ -168,7 +168,7 @@ namespace HumbleAbode
 				b.yaw = 0;
 				b.ground = 0;
 				b.plinth = -0.8f;
-				MeshKit one = new MeshKit();
+				MeshKit one = new MeshKit(GroundSpace.Ring);
 				new TownGrammar(one).Build(b);
 				Place(one, kit, p.plot.center, p.front, p.level);
 				buildings++;
@@ -310,7 +310,7 @@ namespace HumbleAbode
 			{
 				float y = spine + (n++ % 2 == 0 ? 4 : -4);
 				float h = Ground.Height(x, y);
-				MeshKit one = new MeshKit();
+				MeshKit one = new MeshKit(GroundSpace.Ring);
 				new TownGrammar(one).Build(new Props.Prop { kind = Props.Kind.Lamp, seed = 17 + n });
 				Place(one, kit, new Vector2(x, y), new Vector2(0, y > spine ? -1 : 1), h);
 				Lamp(new Vector2(x, y), h + 4.2f);
@@ -320,7 +320,7 @@ namespace HumbleAbode
 			foreach ((float x, float dy) in new[] { (-44f, -3.8f), (-28f, -3.8f), (-78f, -3.8f), (-62f, -3.8f), (10f, 3.8f) })
 			{
 				float y = spine + dy;
-				MeshKit one = new MeshKit();
+				MeshKit one = new MeshKit(GroundSpace.Ring);
 				new TownGrammar(one).Build(new Props.Prop { kind = Props.Kind.Bench, seed = 101 + count });
 				Place(one, kit, new Vector2(x, y), new Vector2(0, dy > 0 ? -1 : 1), Ground.Height(x, y));
 				count++;
@@ -336,10 +336,10 @@ namespace HumbleAbode
 		/// standing on the radial at a radius, its front towards a map direction, into the town's mesh
 		private void Place(MeshKit from, MeshKit into, Vector2 at, Vector2 front, float radius)
 		{
-			Vector3 ringOrigin = RingSpace.ToLocal(0, 0, 0);
-			Vector3 rx = RingSpace.Along(0);
+			Vector3 ringOrigin = GroundSpace.Ring.ToLocal(0, 0, 0);
+			Vector3 rx = GroundSpace.Ring.Along(0);
 			Vector3 ry = Vector3.up;
-			Vector3 rz = RingSpace.Up(0);
+			Vector3 rz = GroundSpace.Ring.Up(0);
 			float handed = Mathf.Sign(Vector3.Dot(Vector3.Cross(rx, ry), rz));
 
 			Vector3 z = Frame.Direction(at.x, at.y);

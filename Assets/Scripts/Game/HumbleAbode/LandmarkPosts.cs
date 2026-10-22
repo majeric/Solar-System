@@ -32,12 +32,12 @@ namespace HumbleAbode
 		{
 			LandmarkGround g = l.Ground;
 			Random rng = new Random(l.Region * 7919 + 17);
-			MeshKit kit = new MeshKit();
-			MeshKit beacon = new MeshKit();
+			MeshKit kit = new MeshKit(GroundSpace.Ring);
+			MeshKit beacon = new MeshKit(GroundSpace.Ring);
 
 			// The house, its plinth sunk to the lowest ground under it
 			float baseY = Footing(g, Vector2.zero, new Vector2(HouseHalfX + 1, HouseHalfZ + 1), 0, out float drop);
-			MeshKit house = new MeshKit();
+			MeshKit house = new MeshKit(GroundSpace.Ring);
 			new TownGrammar(house).Build(new Buildings.Building
 			{
 				form = Form.Villa, purpose = Purpose.Work, length = 2 * HouseHalfX, depth = 2 * HouseHalfZ, floors = 1,
@@ -232,7 +232,7 @@ namespace HumbleAbode
 			Vector2 domeAt = new Vector2(13, -1);
 			const float domeR = 5;
 			float dy = Footing(g, domeAt, new Vector2(domeR + 0.5f, domeR + 0.5f), 0, out float drop);
-			MeshKit dome = new MeshKit();
+			MeshKit dome = new MeshKit(GroundSpace.Ring);
 			new TownGrammar(dome).Build(new Buildings.Building
 			{
 				form = Form.Dome, purpose = Purpose.Work, length = 2 * domeR, depth = 2 * domeR, floors = 1, seed = rng.Next(), plinth = -drop,
@@ -246,7 +246,7 @@ namespace HumbleAbode
 			{
 				Vector2 at = new Vector2(-12.5f, -8 - k * 4.2f);
 				float sy = Footing(g, at, new Vector2(1.8f, 1.8f), 0, out float sd);
-				MeshKit silo = new MeshKit();
+				MeshKit silo = new MeshKit(GroundSpace.Ring);
 				new TownGrammar(silo).Build(new Buildings.Building
 				{
 					form = Form.Silo, length = 3.2f, depth = 3.2f, height = 7 + k, seed = rng.Next(), plinth = -sd,

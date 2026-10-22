@@ -181,10 +181,10 @@ namespace HumbleAbode
 		/// dark: none of its windows light at night (nobody lives at a post; only its lamps are lit)
 		public static void FromGrammar(MeshKit from, MeshKit into, Vector3 offset, float yaw, bool dark)
 		{
-			Vector3 origin = RingSpace.ToLocal(0, 0, 0);
-			Vector3 rx = RingSpace.Along(0);
+			Vector3 origin = GroundSpace.Ring.ToLocal(0, 0, 0);
+			Vector3 rx = GroundSpace.Ring.Along(0);
 			Vector3 ry = Vector3.up;
-			Vector3 rz = RingSpace.Up(0);
+			Vector3 rz = GroundSpace.Ring.Up(0);
 			// The ring's frame may be either hand; mirror x so the whole map keeps the faces' winding
 			float handed = Mathf.Sign(Vector3.Dot(Vector3.Cross(rx, ry), rz));
 			Quaternion turn = Quaternion.AngleAxis(yaw, Vector3.up);

@@ -89,7 +89,7 @@ namespace HumbleAbode
 		internal LandUseMap Map;
 		internal Material Structure, Beacon, SolarFrame, SolarPanel;
 
-		private MeshCollider _terrain;
+		private CelestialBodyGenerator _terrain;
 		private Transform _root, _sun;
 		private IEnumerator _job;
 		private Landmark _jobFor;
@@ -144,19 +144,12 @@ namespace HumbleAbode
 			{
 				return false;
 			}
-			// The planet's own collider: the largest (the pilot town's ground has a collider of its own)
-			foreach (MeshCollider c in generator.GetComponentsInChildren<MeshCollider>())
-			{
-				if (c.sharedMesh && (!_terrain || c.sharedMesh.bounds.size.sqrMagnitude > _terrain.sharedMesh.bounds.size.sqrMagnitude))
-				{
-					_terrain = c;
-				}
-			}
-
-			if (!_terrain)
+			// The planet's own collider, its tiles (never the settlements' or the pilot town's ground, colliders of their own)
+			if (!generator.TerrainReady)
 			{
 				return false;
 			}
+			_terrain = generator;
 			Frame = RotatingFrame.Of(Body);
 			if (Frame == null)
 			{
@@ -293,7 +286,7 @@ namespace HumbleAbode
 			Vector3 up = at.normalized;
 			Vector3 top = Frame.ToWorld(up * (Sea + 1500));
 			Vector3 centre = Frame.ToWorld(Vector3.zero);
-			if (_terrain.Raycast(new Ray(top, (centre - top).normalized), out RaycastHit hit, 2500))
+			if (_terrain.RaycastTerrain(new Ray(top, (centre - top).normalized), out RaycastHit hit, 2500))
 			{
 				point = Frame.ToLocal(hit.point);
 				normal = Quaternion.Inverse(Frame.PhysicsRotation) * hit.normal;

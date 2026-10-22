@@ -34,8 +34,10 @@ namespace Heliopause.GeometryNodes
 			m.Add(() => new FloorsNode());
 			m.Add(() => new FootprintNode());
 			m.Add(() => new FoundationNode());
+			m.Add(() => new GroundFloorNode());
 			m.Add(() => new InsetSweepNode());
 			m.Add(() => new PlantRimNode());
+			m.Add(() => new PitchedRoofNode());
 			m.Add(() => new PlotFrameNode());
 			m.Add(() => new PrismNode());
 			m.Add(() => new RoofGardenNode());
@@ -56,6 +58,14 @@ namespace Heliopause.GeometryNodes
 			m.Add(() => new StairsNode());
 			m.Add(() => new WayNode());
 			m.Add(() => new WornPavingNode());
+
+			m.Add(() => new ArcologyNode());
+			m.Add(() => new GantryNode());
+			m.Add(() => new LighthouseNode());
+			m.Add(() => new ViaductNode());
+			m.Add(() => new CastleNode());
+			m.Add(() => new PyramidNode());
+			m.Add(() => new TempleNode());
 		}
 	}
 }
