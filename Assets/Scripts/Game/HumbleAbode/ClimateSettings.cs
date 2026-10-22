@@ -26,10 +26,24 @@ namespace HumbleAbode
 		public float lapse = 6;
 
 		[Header("Wetness")]
-		[Tooltip("How far inland the sea's damp reaches (m, the distance for it to fall to about a third)")]
-		public float coastReach = 1500;
-		[Tooltip("Wetness far from the sea (0 dry .. 1 wet); by the sea it's 1")]
-		[Range(0, 1)] public float inlandWetness = 0.3f;
+		[Tooltip("Air rises and rains at the equator and again at the polar front, and sinks dry between them and " +
+		         "over the poles: that belt of sinking air near 30 degrees is where Earth keeps its great deserts. " +
+		         "How much rain the driest latitude still gets (0 bone dry .. 1 as wet as the equator)")]
+		[Range(0, 1)] public float rainFloor = 0.08f;
+		[Tooltip("How many degrees of latitude the equator's rain belt reaches either side")]
+		public float rainEquatorWidth = 18;
+		[Tooltip("Latitude of the second rain belt, where warm and polar air meet (degrees)")]
+		public float rainFrontLatitude = 58;
+		[Tooltip("How many degrees of latitude that second belt reaches either side")]
+		public float rainFrontWidth = 16;
+		[Tooltip("How far inland the sea's damp reaches (m, the distance for it to fall to about a third). Scaled to " +
+		         "this planet and not to Earth: Humble Abode is 6 km in radius, its land lies 518 m from the sea on " +
+		         "average and nowhere more than 1,870 m, so Earth's hundreds of kilometres of continentality would " +
+		         "make every place a shore and leave the dry belt no desert at all")]
+		public float coastReach = 200;
+		[Tooltip("How wet the sea can make the shore whatever the latitude brings (0 none .. 1 soaking), so a coast " +
+		         "stays green inside the dry belt while the interior goes to sand")]
+		[Range(0, 1)] public float coastDamp = 0.6f;
 		[Tooltip("How much a noise moves the wetness up or down (about ±half this), so each band has damp and dry country")]
 		public float wetNoise = 0.5f;
 

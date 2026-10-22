@@ -22,6 +22,23 @@ Shader "Celestial/Earth"
 		_FlatLowB("Flat Low B", Color) = (0,0,0,1)
 		_FlatHighB("Flat High B", Color) = (0,0,0,1)
 
+		_FlatLowC("Flat Low C (dry)", Color) = (0,0,0,1)
+		_FlatHighC("Flat High C (dry)", Color) = (0,0,0,1)
+
+		[HideInInspector] _BiomeLatitude ("Biome latitude (sine)", Float) = 0.55
+		[HideInInspector] _BiomeBlend ("Biome blend", Float) = 0.25
+		[HideInInspector] _BiomeNoise ("Biome noise", Float) = 0.12
+		[HideInInspector] _RainBase ("Rain floor", Float) = 0.1
+		[HideInInspector] _RainEquatorWidth ("Equator rain width (deg)", Float) = 18
+		[HideInInspector] _RainFrontLatitude ("Polar front latitude (deg)", Float) = 58
+		[HideInInspector] _RainFrontWidth ("Polar front width (deg)", Float) = 16
+		[HideInInspector] _DryStrength ("Dry strength", Float) = 1
+		[HideInInspector] _DryNoise ("Dry noise", Float) = 0.1
+		[HideInInspector] _CoastMap ("Coast distance field", 2D) = "black" {}
+		[HideInInspector] _HasCoastMap ("Has a coast field", Float) = 0
+		[HideInInspector] _CoastReach ("Coast reach (m)", Float) = 1500
+		[HideInInspector] _CoastDamp ("Coast damp", Float) = 0.6
+
 		_FlatColBlend("Colour Blend", Range(0,3)) = 1.5
 		_FlatColBlendNoise("Blend Noise", Range(0,1)) = 0.3
 		_ShoreHeight("Shore Height", Range(0,0.2)) = 0.05
@@ -129,6 +146,84 @@ Shader "Celestial/Earth"
 		float4 _FlatLowB;
 		float4 _FlatHighB;
 
+		float _BiomeLatitude;
+		float _BiomeBlend;
+		float _BiomeNoise;
+
+		float4 _FlatLowC;
+		float4 _FlatHighC;
+		float _RainBase;
+		float _RainEquatorWidth;
+		float _RainFrontLatitude;
+		float _RainFrontWidth;
+		float _DryStrength;
+		float _DryNoise;
+
+		// How much rain a latitude gets, 0 dry .. 1 wet. Air rises and rains at the equator and again at the polar
+		// front, and sinks dry between them and over the poles: that belt of sinking air near 30 degrees is where
+		// Earth keeps the Sahara, the Arabian, the Kalahari and the Australian deserts. Kept in step with
+		// Climate.Rainfall on the CPU, which the plants read
+		float Rainfall(float latitude)
+		{
+			float equator = exp(-pow(latitude / max(1, _RainEquatorWidth), 2));
+			float front = exp(-pow((latitude - _RainFrontLatitude) / max(1, _RainFrontWidth), 2));
+			return saturate(_RainBase + (1 - _RainBase) * max(equator, front));
+		}
+
+		// How far a place lies from the sea, in metres: the baked field (HumbleAbode's CoastMapBaker), its six
+		// cube-sphere faces laid out in a row, a texel a cell. The face and the place on it are found exactly as
+		// CubeSphereGrid.Locate finds them on the CPU, so the ground agrees with the plants standing on it
+		sampler2D _CoastMap;
+		float4 _CoastMap_TexelSize;
+		float _HasCoastMap;
+		float _CoastReach;
+		float _CoastDamp;
+
+		float CoastMetres(float3 d)
+		{
+			float3 a = abs(d);
+			float3 n, u, v;
+			float face;
+			if (a.x >= a.y && a.x >= a.z)
+			{
+				face = d.x >= 0 ? 0 : 1;
+				n = float3(d.x >= 0 ? 1 : -1, 0, 0);
+				u = float3(0, 0, d.x >= 0 ? -1 : 1);
+				v = float3(0, 1, 0);
+			}
+			else if (a.y >= a.z)
+			{
+				face = d.y >= 0 ? 2 : 3;
+				n = float3(0, d.y >= 0 ? 1 : -1, 0);
+				u = float3(1, 0, 0);
+				v = float3(0, 0, d.y >= 0 ? -1 : 1);
+			}
+			else
+			{
+				face = d.z >= 0 ? 4 : 5;
+				n = float3(0, 0, d.z >= 0 ? 1 : -1);
+				u = float3(d.z >= 0 ? 1 : -1, 0, 0);
+				v = float3(0, 1, 0);
+			}
+			float across = dot(d, n);
+			float s = atan(dot(d, u) / across) / (PI / 4);
+			float t = atan(dot(d, v) / across) / (PI / 4);
+			// Half a cell in from the face's own border, so the filter never blends one face into the next: a texel of
+			// the whole row is a sixth of a cell of one face
+			float inset = _CoastMap_TexelSize.x * 3;
+			float2 st = clamp(float2(s, t) * 0.5 + 0.5, inset, 1 - inset);
+			return tex2D(_CoastMap, float2((face + st.x) / 6, st.y)).r;
+		}
+
+		// How wet a place is, 0 dry .. 1 wet: what the circulation brings its latitude, with the sea's damp on top, so
+		// a coast stays green inside the dry belt while the interior goes to sand. Climate.Sample on the CPU does the
+		// same sum for the plants
+		float Wetness(float latitude, float3 d)
+		{
+			float coast = _HasCoastMap > 0.5 ? exp(-CoastMetres(d) / max(1, _CoastReach)) : 0;
+			return saturate(lerp(Rainfall(latitude), 1, coast * _CoastDamp));
+		}
+
 		float _FlatColBlend;
 		float _FlatColBlendNoise;
 		float _ShoreHeight;
@@ -204,11 +299,23 @@ Shader "Celestial/Earth"
 			flatTerrainColA = lerp(flatTerrainColA, (_FlatLowA + _FlatHighA) / 2, texNoise.a);
 			float3 flatTerrainColB = lerp(_FlatLowB, _FlatHighB, flatColBlendWeight);
 			flatTerrainColB = lerp(flatTerrainColB, (_FlatLowB + _FlatHighB) / 2, texNoise.a);
+			float3 flatTerrainColC = lerp(_FlatLowC, _FlatHighC, flatColBlendWeight);
+			flatTerrainColC = lerp(flatTerrainColC, (_FlatLowC + _FlatHighC) / 2, texNoise.a);
 
-			// Biome
-			float biomeWeight = Blend(_TestParams.x, _TestParams.y,IN.terrainData.x);
-			biomeWeight = Blend(0, _TestParams.z, IN.vertPos.x + IN.terrainData.x * _TestParams.x + IN.terrainData.y * _TestParams.y);
-			float3 flatTerrainCol = lerp(flatTerrainColA, flatTerrainColB, biomeWeight);
+			// Biome: the warm palette (A) gives way to the cold one (B) towards the poles. The sine of the latitude
+			// about the spin axis, as PolarIce.cginc takes it, with the noise wobbling the edge so the change is not a
+			// clean ring (Climate.cs wobbles its own bands the same way). It used to blend on _TestParams, which
+			// nothing ever set, so every latitude took the same colour
+			float sinLatitude = abs(normalize(IN.vertPos).y);
+			float biomeWeight = Blend(_BiomeLatitude, _BiomeBlend, sinLatitude + (texNoise.r - 0.5) * _BiomeNoise);
+
+			// The dry belt: warm ground parches where there is no rain to keep it, so the lush palette gives way to the
+			// dry one (C) before the cold one (B) takes over towards the poles. The sea's damp holds a green strip along
+			// the shore inside the belt, which is why Earth's Mediterranean coast is not the Sahara behind it
+			float latitude = degrees(asin(saturate(sinLatitude)));
+			float dryness = saturate((1 - Wetness(latitude, normalize(IN.vertPos))) * _DryStrength + (texNoise.g - 0.5) * _DryNoise);
+			float3 warmTerrainCol = lerp(flatTerrainColA, flatTerrainColC, dryness);
+			float3 flatTerrainCol = lerp(warmTerrainCol, flatTerrainColB, biomeWeight);
 
 			// Shore
 			float shoreBlendWeight = 1-Blend(_ShoreHeight, _ShoreBlend, flatHeight01);

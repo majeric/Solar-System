@@ -116,5 +116,99 @@ namespace Heliopause.GeometryNodes.Editor
 			}
 			Assert.Greater(firsts, 0);
 		}
+
+		[Test]
+		public void WoodlandEdgeDepthsCountFromTheStandsEdge()
+		{
+			// One window of 21 by 21 cells with a square stand of trees in the middle, from 6 to 14 either way
+			const int n = 21;
+			bool[] treed = new bool[n * n];
+			for (int j = 6; j <= 14; j++)
+			{
+				for (int i = 6; i <= 14; i++)
+				{
+					treed[j * n + i] = true;
+				}
+			}
+			sbyte[] depth = WoodlandEdge.Depths(treed, n, n);
+			Assert.AreEqual(5, depth[10 * n + 10], "the middle of the stand: five cells in");
+			Assert.AreEqual(1, depth[10 * n + 6], "the last trees: one cell in");
+			Assert.AreEqual(-1, depth[10 * n + 5], "the first open cell");
+			Assert.AreEqual(-3, depth[10 * n + 3], "three cells out in the open");
+			Assert.AreEqual(-WoodlandEdge.Reach, depth[0], "far from the wood: the band's reach");
+			// Coming out along a row the depth falls by one a cell, through the edge and out into the open
+			for (int i = 10; i > 0; i--)
+			{
+				Assert.LessOrEqual(depth[10 * n + i - 1], depth[10 * n + i], $"cell {i - 1} is no deeper in the wood than {i}");
+			}
+		}
+
+		[Test]
+		public void WoodlandEdgeDepthsInAWindowMatchTheWholeFace()
+		{
+			// A face of 60 by 60 with woods in patches; the band read over a window widened by its reach must give the
+			// depths the whole face gives inside it (the bake works over the face, the game over a window round the player)
+			const int n = 60, from = 20, to = 39;
+			bool[] treed = new bool[n * n];
+			for (int j = 0; j < n; j++)
+			{
+				for (int i = 0; i < n; i++)
+				{
+					treed[j * n + i] = Mathf.Sin(i * 0.4f) + Mathf.Cos(j * 0.37f) > 0.2f;
+				}
+			}
+			sbyte[] whole = WoodlandEdge.Depths(treed, n, n);
+			int lo = from - WoodlandEdge.Reach, side = to + WoodlandEdge.Reach - lo + 1;
+			bool[] window = new bool[side * side];
+			for (int j = 0; j < side; j++)
+			{
+				for (int i = 0; i < side; i++)
+				{
+					window[j * side + i] = treed[(lo + j) * n + lo + i];
+				}
+			}
+			sbyte[] inWindow = WoodlandEdge.Depths(window, side, side);
+			for (int j = from; j <= to; j++)
+			{
+				for (int i = from; i <= to; i++)
+				{
+					Assert.AreEqual(whole[j * n + i], inWindow[(j - lo) * side + i - lo], $"cell {i}/{j}");
+				}
+			}
+		}
+
+		[Test]
+		public void WoodlandEdgeFadesTheWildOutAcrossTheBand()
+		{
+			// Trees: full-grown in the wood's body, lower at every step towards its edge
+			Assert.AreEqual(1, WoodlandEdge.TreeHeight(WoodlandEdge.Body), 0.001f, "full-grown in the body");
+			Assert.AreEqual(1, WoodlandEdge.TreeHeight(WoodlandEdge.Reach), 0.001f, "and deeper in");
+			Assert.AreEqual(WoodlandEdge.EdgeTree, WoodlandEdge.TreeHeight(1), 0.001f, "the last ring of trees");
+			for (int d = 1; d < WoodlandEdge.Body; d++)
+			{
+				Assert.Less(WoodlandEdge.TreeHeight(d), WoodlandEdge.TreeHeight(d + 1), $"lower at {d} than at {d + 1}");
+			}
+
+			// The shrub belt: none under the trees, full where their shelter ends, gone by the belt's reach
+			Assert.AreEqual(0, WoodlandEdge.ShrubBelt(1), 0.001f, "no thicket under the trees");
+			Assert.AreEqual(1, WoodlandEdge.ShrubBelt(-1), 0.001f, "the first open cells");
+			Assert.AreEqual(1, WoodlandEdge.ShrubBelt(-WoodlandEdge.BeltInner), 0.001f, "the belt itself");
+			Assert.AreEqual(0, WoodlandEdge.ShrubBelt(-WoodlandEdge.Belt), 0.001f, "gone by the belt's reach");
+			Assert.AreEqual(0, WoodlandEdge.ShrubBelt(-WoodlandEdge.Reach), 0.001f, "and further out");
+			for (int d = WoodlandEdge.BeltInner; d < WoodlandEdge.Belt; d++)
+			{
+				Assert.Greater(WoodlandEdge.ShrubBelt(-d), WoodlandEdge.ShrubBelt(-d - 1), $"thinner at {d + 1} cells out than at {d}");
+			}
+
+			// The herb fringe: thickest just outside the trees, the meadow's own further out, the shade plants' within
+			Assert.AreEqual(WoodlandEdge.FringeMost, WoodlandEdge.HerbFringe(-1), 0.001f, "just outside the trees");
+			Assert.AreEqual(1, WoodlandEdge.HerbFringe(-WoodlandEdge.Fringe), 0.001f, "open meadow");
+			Assert.AreEqual(1, WoodlandEdge.HerbFringe(-WoodlandEdge.Reach), 0.001f, "and further out");
+			Assert.AreEqual(WoodlandEdge.UnderTrees, WoodlandEdge.HerbFringe(2), 0.001f, "under the trees");
+			for (int d = 1; d < WoodlandEdge.Fringe; d++)
+			{
+				Assert.Greater(WoodlandEdge.HerbFringe(-d), WoodlandEdge.HerbFringe(-d - 1), $"thinner at {d + 1} cells out than at {d}");
+			}
+		}
 	}
 }

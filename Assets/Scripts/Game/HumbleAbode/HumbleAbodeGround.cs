@@ -97,8 +97,10 @@ namespace HumbleAbode
 		{
 			ClimateSettings settings = WildScatter.Instance ? WildScatter.Instance.climate : DefaultClimate;
 			settings.planetRadius = SeaRadius > 0 ? SeaRadius : _body.radius;
-			// (the sea's distance isn't known here: the climate takes it as half-way)
-			ClimateSample here = Climate.Sample(direction, heightAboveSea, -1, settings);
+			// The sea's damp on top of the latitude's own rain, from the baked field; without it a place gets its rain
+			// alone, and a shore inside the dry belt would read as desert while the ground beside it reads green
+			CoastMap coast = CoastMap.Load();
+			ClimateSample here = Climate.Sample(direction, heightAboveSea, coast != null ? coast.At(direction) : -1, settings);
 			wetness = here.wetness;
 			float[] weights = { here.tropical, here.warm, here.temperate, here.boreal, here.polar };
 			for (int b = 0; b < weights.Length; b++)

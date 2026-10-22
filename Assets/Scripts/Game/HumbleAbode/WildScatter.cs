@@ -108,10 +108,14 @@ namespace HumbleAbode
 
 		private CelestialBody _body;
 		private CelestialBodyGenerator _generator;
-		private MeshCollider _terrain;
 		private Rigidbody _rb;
 		private float _sea;
 		private bool _hasSea;
+
+		/// How far every place lies from the sea (m), baked over the whole planet: the sea's damp is the second thing
+		/// that decides how wet a place is, after what the circulation brings its latitude. Null before it is baked,
+		/// and then the rings of raycasts below stand in for it
+		private CoastMap _coast;
 		private int _perFace;
 		private Proto[] _protos;
 		private readonly Dictionary<WildPlant, int[]> _resolved = new();
@@ -313,7 +317,7 @@ namespace HumbleAbode
 		/// Wait for the planet's collider (built in the first frames), then find everything needed
 		private bool Ready()
 		{
-			if (_terrain && _protos != null)
+			if (_generator && _generator.TerrainReady && _protos != null)
 			{
 				return true;
 			}
@@ -345,20 +349,10 @@ namespace HumbleAbode
 			{
 				return false;
 			}
-			if (!_terrain)
+			// The planet's own collider (in tiles), made in its first frames
+			if (!_generator.TerrainReady)
 			{
-				foreach (MeshCollider collider in _generator.GetComponentsInChildren<MeshCollider>())
-				{
-					if (collider.sharedMesh)
-					{
-						_terrain = collider;
-					}
-				}
-
-				if (!_terrain)
-				{
-					return false;
-				}
+				return false;
 			}
 
 			// Wait for the elevator too, so no cell is filled before its clearing is known
@@ -380,6 +374,7 @@ namespace HumbleAbode
 				_sea = _body.radius;
 			}
 			climate.planetRadius = _sea;
+			_coast = CoastMap.Load();
 			CelestialBodyShading shading = _generator.body ? _generator.body.shading : null;
 			climate.iceLatitude = shading && shading.polarIce ? shading.iceLatitude : 91;
 			_perFace = WildCell.PerFace(_sea, settings.cellSize);
@@ -672,7 +667,7 @@ namespace HumbleAbode
 		{
 			Vector3 top = direction * (_sea * 1.2f);
 			Ray ray = new Ray(toWorld.MultiplyPoint3x4(top), toWorld.MultiplyVector(-direction).normalized);
-			if (_terrain.Raycast(ray, out RaycastHit hit, _sea * 0.4f))
+			if (_generator.RaycastTerrain(ray, out RaycastHit hit, _sea * 0.4f))
 			{
 				point = toLocal.MultiplyPoint3x4(hit.point);
 				normal = toLocal.MultiplyVector(hit.normal).normalized;
@@ -683,12 +678,25 @@ namespace HumbleAbode
 			return false;
 		}
 
-		/// How far it is to the sea from a cell (m, roughly): rings of samples, widening, until one is under water
+		/// How far it is to the sea from a direction in the planet's own frame (m), or -1 if nothing knows: the baked
+		/// field, which measures it over the whole planet and so agrees with the ground's own colouring
+		private float CoastDistance(Vector3 localDirection)
+		{
+			return _coast != null ? _coast.At(localDirection) : -1;
+		}
+
+		/// How far it is to the sea from a cell (m, roughly): the baked field where there is one, else rings of samples,
+		/// widening, until one is under water. The rings stop at 4 km and cost 32 raycasts a cell, which is why the
+		/// field is worth baking
 		private float SeaDistance(Vector3 centreDir, Matrix4x4 toWorld, Matrix4x4 toLocal)
 		{
 			if (!_hasSea)
 			{
 				return 1e5f;
+			}
+			if (_coast != null)
+			{
+				return _coast.At(centreDir);
 			}
 			Vector3 east = Vector3.Cross(Vector3.up, centreDir);
 			if (east.sqrMagnitude < 1e-6f)
@@ -948,6 +956,9 @@ namespace HumbleAbode
 				}
 			}
 			inside.Sort();
+			// The woodland's edge band (WoodlandEdge): how deep in the wood, or how far out in the open, each map cell
+			// lies, so the trees, the shrubs and the ground plants fade out across it instead of the wood stopping dead
+			EdgeBand edges = EdgeBand.Over(map, inside);
 
 			// Trees first, so the small things keep clear of their trunks
 			for (int pass = 0; pass < 2; pass++)
@@ -980,11 +991,8 @@ namespace HumbleAbode
 							{
 								WildPlant tree = trees[which];
 								float height = Mathf.Lerp(tree.height.x, tree.height.y, age / (float)WildMap.MaxAge);
-								// Edge trees, open ground beside them, grow lower (Majeric, 2026-10-07: woodland edges)
-								if (OpenBeside(map, f, ci, cj))
-								{
-									height *= 0.8f;
-								}
+								// Edge trees grow lower the nearer the wood's edge they stand (Majeric, 2026-10-07: woodland edges)
+								height *= WoodlandEdge.TreeHeight(edges.Depth(c));
 								Place(WildKind.Tree, tree, At(10, settings.treeJitter), height, Draw(12) * 360, Draw(13), false, toWorld, toLocal, cell, groups);
 							}
 						}
@@ -994,7 +1002,7 @@ namespace HumbleAbode
 					// Following the land (Majeric, 2026-10-07): rocks from the ground's geology (a parent boulder with
 					// smaller stones by it, a group's members, small stones), bushes in Kerr's thickets (one to three a cell),
 					// shade plants, logs and stumps under and beside trees, grasses and flowers in the open
-					bool shaded = age > 0 || TreeNear(map, f, ci, cj, 1);
+					bool shaded = edges.Depth(c) >= -1;
 					int role = WildMap.RockRole(bits);
 					// A tor's core (a parent beside two or more others, RockGeology): a stack, three big boulders on the
 					// ground and a fourth lifted onto them
@@ -1039,10 +1047,9 @@ namespace HumbleAbode
 					}
 					// Ground plants in clumps, never one by one (Majeric, 2026-10-07: "I don't want any salt-and-pepper
 					// scattering"): a cell that draws one grows a patch of four to seven of a kind about 1.5 m across, at a fifth
-					// of the chance, so the land's density is kept; twice as many patches in the herb fringe, the open ground
-					// within four cells of the woods
-					bool fringe = !shaded && TreeNear(map, f, ci, cj, 4);
-					if (Draw(40) < band.ground * WildMap.GroundShare(bits) * (shaded ? 1.5f : fringe ? 2 : 1) * mapCellHa / 5)
+					// of the chance, so the land's density is kept; most patches in the herb fringe just outside the trees,
+					// thinning to the open meadow's own a few cells further out (WoodlandEdge.HerbFringe)
+					if (Draw(40) < band.ground * WildMap.GroundShare(bits) * WoodlandEdge.HerbFringe(edges.Depth(c)) * mapCellHa / 5)
 					{
 						Vector3 middle = At(41, 0.7f);
 						Vector3 across = Vector3.Cross(middle, Mathf.Abs(middle.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
@@ -1063,22 +1070,92 @@ namespace HumbleAbode
 
 		private readonly Dictionary<WildBand, List<WildPlant>> _treesOf = new();
 
-		/// Whether any of a map cell's eight neighbours on its face has no tree (open ground beside a tree: an edge)
-		private static bool OpenBeside(WildMap map, int face, int i, int j)
+		/// The woodland edge band over one patch's map cells (WoodlandEdge): a window of each face the patch's cells fall
+		/// on, widened by the band's reach so every depth in it is the one the whole face would give, chamfered once a
+		/// fill. The bake reads the band through the same class, so the two agree.
+		private sealed class EdgeBand
 		{
-			int n = map.Resolution;
-			for (int dj = -1; dj <= 1; dj++)
+			private readonly int _n;
+			private readonly List<Window> _windows = new();
+
+			private readonly struct Window
 			{
-				for (int di = -1; di <= 1; di++)
+				public readonly int Face, FromI, FromJ, Width, Height;
+				public readonly sbyte[] Depths;
+
+				public Window(WildMap map, int face, int fromI, int fromJ, int width, int height)
 				{
-					int a = i + di, b = j + dj;
-					if ((di != 0 || dj != 0) && a >= 0 && b >= 0 && a < n && b < n && WildMap.Age(map.Cells[(face * n + b) * n + a]) == 0)
+					Face = face;
+					FromI = fromI;
+					FromJ = fromJ;
+					Width = width;
+					Height = height;
+					int n = map.Resolution;
+					bool[] treed = new bool[width * height];
+					for (int j = 0; j < height; j++)
 					{
-						return true;
+						for (int i = 0; i < width; i++)
+						{
+							treed[j * width + i] = WildMap.Age(map.Cells[(face * n + (fromJ + j)) * n + fromI + i]) > 0;
+						}
+					}
+					Depths = WoodlandEdge.Depths(treed, width, height);
+				}
+
+				public bool Holds(int face, int i, int j) =>
+					face == Face && i >= FromI && j >= FromJ && i < FromI + Width && j < FromJ + Height;
+
+				public float Depth(int i, int j) => Depths[(j - FromJ) * Width + i - FromI];
+			}
+
+			/// The band over the map cells of one patch
+			public static EdgeBand Over(WildMap map, List<int> inside)
+			{
+				EdgeBand band = new EdgeBand(map);
+				int n = map.Resolution;
+				// The cells' bounds on each face they fall on (a patch at a face's edge falls on two)
+				Dictionary<int, Vector4> bounds = new Dictionary<int, Vector4>();
+				foreach (int c in inside)
+				{
+					int f = c / (n * n), i = c % n, j = c / n % n;
+					if (bounds.TryGetValue(f, out Vector4 box))
+					{
+						bounds[f] = new Vector4(Mathf.Min(box.x, i), Mathf.Min(box.y, j), Mathf.Max(box.z, i), Mathf.Max(box.w, j));
+					}
+					else
+					{
+						bounds[f] = new Vector4(i, j, i, j);
 					}
 				}
+				foreach (KeyValuePair<int, Vector4> face in bounds)
+				{
+					int fromI = Mathf.Max(0, (int)face.Value.x - WoodlandEdge.Reach);
+					int fromJ = Mathf.Max(0, (int)face.Value.y - WoodlandEdge.Reach);
+					int toI = Mathf.Min(n - 1, (int)face.Value.z + WoodlandEdge.Reach);
+					int toJ = Mathf.Min(n - 1, (int)face.Value.w + WoodlandEdge.Reach);
+					band._windows.Add(new Window(map, face.Key, fromI, fromJ, toI - fromI + 1, toJ - fromJ + 1));
+				}
+				return band;
 			}
-			return false;
+
+			private EdgeBand(WildMap map)
+			{
+				_n = map.Resolution;
+			}
+
+			/// A map cell's depth from the wood's edge, in cells (positive in the wood, negative in the open)
+			public float Depth(int cell)
+			{
+				int face = cell / (_n * _n), i = cell % _n, j = cell / _n % _n;
+				foreach (Window window in _windows)
+				{
+					if (window.Holds(face, i, j))
+					{
+						return window.Depth(i, j);
+					}
+				}
+				return WoodlandEdge.Reach;
+			}
 		}
 
 		/// How many of a map cell's four neighbours on its face are rock parents
@@ -1110,24 +1187,6 @@ namespace HumbleAbode
 			return most;
 		}
 
-		/// Whether a tree stands within reach cells of a map cell, on its own face (across a face's edge isn't looked at)
-		private static bool TreeNear(WildMap map, int face, int i, int j, int reach)
-		{
-			int n = map.Resolution;
-			for (int dj = -reach; dj <= reach; dj++)
-			{
-				for (int di = -reach; di <= reach; di++)
-				{
-					int a = i + di, b = j + dj;
-					if ((di != 0 || dj != 0) && a >= 0 && b >= 0 && a < n && b < n && WildMap.Age(map.Cells[(face * n + b) * n + a]) > 0)
-					{
-						return true;
-					}
-				}
-			}
-			return false;
-		}
-
 		/// A band's trees, in the catalogue's order (the map's tree bits number them)
 		private List<WildPlant> TreesOf(WildBand band)
 		{
@@ -1144,7 +1203,7 @@ namespace HumbleAbode
 		private void PlaceSmall(WildKind kind, WildBand band, Vector3 dir, float pickPlant, float pickHeight, float yaw, float pickVariant, bool shaded,
 			Cell cell, Dictionary<int, List<Matrix4x4>> groups, Matrix4x4 toWorld, Matrix4x4 toLocal, float sizeScale = 1, float lift = 0, bool room = true)
 		{
-			float wetness = Climate.Sample(dir, Mathf.Max(0, cell.centre.magnitude - _sea), -1, climate).wetness;
+			float wetness = Climate.Sample(dir, Mathf.Max(0, cell.centre.magnitude - _sea), CoastDistance(dir), climate).wetness;
 			bool Grows(WildPlant p) => p.kind == kind && wetness >= p.wetness.x && wetness <= p.wetness.y &&
 			                          (p.shade == WildShade.Any || p.shade == (shaded ? WildShade.Shade : WildShade.Open));
 			float total = 0;

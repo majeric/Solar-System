@@ -88,6 +88,24 @@ namespace HumbleAbode
 			return Mathf.Asin(Mathf.Clamp(Mathf.Abs(d.y), 0, 1)) * Mathf.Rad2Deg;
 		}
 
+		/// How much rain a latitude gets, 0 dry .. 1 wet. Air rises and rains at the equator and again at the polar
+		/// front, and sinks dry between them and over the poles: that belt of sinking air near 30 degrees is where
+		/// Earth keeps the Sahara, the Arabian, the Kalahari and the Australian deserts. Distance from the sea matters
+		/// too, but it is the second effect, not this one.
+		/// Kept in step with Rainfall() in Assets/Scripts/Celestial/Shaders/Surface/Earth.shader, which colours the
+		/// ground the plants stand on; ClimateRainfallTests pins its shape so the two cannot drift apart silently
+		public static float Rainfall(float latitude, ClimateSettings settings)
+		{
+			float equator = Mathf.Exp(-Sqr(latitude / Mathf.Max(1, settings.rainEquatorWidth)));
+			float front = Mathf.Exp(-Sqr((latitude - settings.rainFrontLatitude) / Mathf.Max(1, settings.rainFrontWidth)));
+			return Mathf.Clamp01(settings.rainFloor + (1 - settings.rainFloor) * Mathf.Max(equator, front));
+		}
+
+		private static float Sqr(float x)
+		{
+			return x * x;
+		}
+
 		/// The climate at a direction in the planet's frame (need not be normalised), at a height above the sea (m),
 		/// with an estimate of the distance to the sea (m; negative if not known)
 		public static ClimateSample Sample(Vector3 localDirection, float heightAboveSea, float seaDistance, ClimateSettings settings)
@@ -125,10 +143,14 @@ namespace HumbleAbode
 				sample.polar /= sum;
 			}
 
-			// Wet by the sea, drying inland, with a noise so a band has damp and dry country both
-			float coast = seaDistance < 0 ? 0.5f : Mathf.Exp(-seaDistance / Mathf.Max(1, settings.coastReach));
+			// What the circulation brings this latitude, then the sea's damp on top of it: at the shore a place is wet
+			// whatever the latitude, and inland it gets only its own rain, so a coast stays green inside the dry belt
+			// while the interior goes to sand. A noise so each band has damp and dry country both.
+			// With no coast distance known (seaDistance below 0) a place gets its rain and nothing more
+			float rain = Rainfall(sample.latitude, settings);
+			float coast = seaDistance < 0 ? 0 : Mathf.Exp(-seaDistance / Mathf.Max(1, settings.coastReach));
 			float damp = ClimateNoise.Fbm(p * 1.7f + new Vector3(31.7f, 0, 0), settings.seed + 7, 2) * settings.wetNoise;
-			sample.wetness = Mathf.Clamp01(Mathf.Lerp(settings.inlandWetness, 1, coast) + damp);
+			sample.wetness = Mathf.Clamp01(Mathf.Lerp(rain, 1, coast * settings.coastDamp) + damp);
 
 			// The ice cap, where the polar ice shader lays it (true latitude, not height: snow on peaks is the shader's)
 			float iceEdge = settings.iceLatitude + ClimateNoise.Value(p * 3, settings.seed + 13) * settings.iceNoise;

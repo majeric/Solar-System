@@ -291,8 +291,8 @@ namespace Heliopause.GeometryNodes
 		}
 
 		/// How far each cell of GrowGrid's faces is from the nearest planted one, in cells (0 a planted cell, capped at cap):
-		/// a two-pass chamfer over each face (a step 1 along a row or column, 1.4 across a corner), on its own face only.
-		/// For woodland edges: the shrub belt and the herb fringe go by it (Majeric, 2026-10-07)
+		/// a chamfer over each face, on its own face only (WoodlandEdge.Distance). For woodland edges: the shrub belt and the
+		/// herb fringe go by it (Majeric, 2026-10-07)
 		public static byte[] DistanceToStands(int faces, int size, byte[] planted, int cap)
 		{
 			int perFace = size * size;
@@ -300,61 +300,15 @@ namespace Heliopause.GeometryNodes
 			System.Threading.Tasks.Parallel.For(0, faces, f =>
 			{
 				int start = f * perFace;
-				float[] d = new float[perFace];
+				bool[] stands = new bool[perFace];
 				for (int k = 0; k < perFace; k++)
 				{
-					d[k] = planted[start + k] != 255 ? 0 : cap;
+					stands[k] = planted[start + k] != 255;
 				}
-				const float Corner = 1.4142f;
-				for (int j = 0; j < size; j++)
-				{
-					for (int i = 0; i < size; i++)
-					{
-						int k = j * size + i;
-						if (i > 0)
-						{
-							d[k] = Mathf.Min(d[k], d[k - 1] + 1);
-						}
-						if (j > 0)
-						{
-							d[k] = Mathf.Min(d[k], d[k - size] + 1);
-						}
-						if (i > 0 && j > 0)
-						{
-							d[k] = Mathf.Min(d[k], d[k - size - 1] + Corner);
-						}
-						if (i < size - 1 && j > 0)
-						{
-							d[k] = Mathf.Min(d[k], d[k - size + 1] + Corner);
-						}
-					}
-				}
-				for (int j = size - 1; j >= 0; j--)
-				{
-					for (int i = size - 1; i >= 0; i--)
-					{
-						int k = j * size + i;
-						if (i < size - 1)
-						{
-							d[k] = Mathf.Min(d[k], d[k + 1] + 1);
-						}
-						if (j < size - 1)
-						{
-							d[k] = Mathf.Min(d[k], d[k + size] + 1);
-						}
-						if (i < size - 1 && j < size - 1)
-						{
-							d[k] = Mathf.Min(d[k], d[k + size + 1] + Corner);
-						}
-						if (i > 0 && j < size - 1)
-						{
-							d[k] = Mathf.Min(d[k], d[k + size - 1] + Corner);
-						}
-					}
-				}
+				byte[] distance = WoodlandEdge.Distance(stands, size, size, cap);
 				for (int k = 0; k < perFace; k++)
 				{
-					result[start + k] = (byte)Mathf.Min(cap, Mathf.RoundToInt(d[k]));
+					result[start + k] = distance[k];
 				}
 			});
 			return result;
