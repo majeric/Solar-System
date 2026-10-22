@@ -60,7 +60,7 @@ namespace HumbleAbode
 		[Tooltip("Suburbs round a town's centre: at most, and at least (fewer and it's no place for a town)")]
 		public int suburbs = 6;
 		public int minSuburbs = 2;
-		[Tooltip("The old farmland round a town: at most this many regions")]
+		[Tooltip("The fields a town works, radiating out from it: at most this many regions")]
 		public int farmland = 12;
 		[Tooltip("The steepest farmland (degrees)")]
 		public float farmSlope = 22;
@@ -93,7 +93,7 @@ namespace HumbleAbode
 
 	/// Divides a planet into Voronoi regions and labels each from its ground, its climate and its neighbours: nearly
 	/// all wild (by latitude band, height, slope and wetness), with a few towns where it's flat by the water, their
-	/// suburbs and old farmland round them, villages, ruins, the elevator's base and a few stewardship posts.
+	/// suburbs and the fields they work, villages, ruins, the elevator's base and a few stewardship posts.
 	///
 	/// The steps: sites on a Fibonacci spiral, jittered, then relaxed (Lloyd) so the regions are about one size; an
 	/// even spread of samples over the sphere, each given to its nearest site, gives every region its share of the
@@ -567,7 +567,7 @@ namespace HumbleAbode
 					town.Add(j);
 				}
 
-				// The old farmland beyond: gentle land round the town, gone to meadow and orchard
+				// The fields beyond: gentle land round the town, meadow and orchard, worked and kept
 				List<int> farms = new List<int>();
 				foreach (int t in town.ToArray())
 				{

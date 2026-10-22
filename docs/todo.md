@@ -1302,6 +1302,25 @@ top. Order is by priority (the user can move anything up). Done items move to th
   need a layout harness that can run SettlementLayout without the GPU heights; there is none yet. Awaiting Majeric's
   look.
 
+- *Humble Abode:* **Provinces: broad regions standing in for countries, carrying culture** [high priority] (Majeric,
+  2026-10-22): Majeric (2026-10-22): 'Add the broader province regions we can add cultural details. They can be
+  standing for countries etc.' The planet's chain today is region (a Voronoi cell of LandUse: sea, forest, mountain,
+  meadow, town centre, suburb...) then place (LandUsePlace: a name, a kind, a centre region and the regions belonging
+  to it). It stops there. A region is land COVER, not identity, and nothing above a single settlement names or
+  characterises a tract of the world. A province is the same idea as the quarter one level up - quarter is to a
+  settlement what a province is to a planet: a named part with a job and a character - and it is where CULTURE lives.
+  Each province stands in for a country: its own building tier and materials, wall and boundary kinds, field shapes
+  and sizes, planting and crops, roof pitches, colours within the solarpunk palette, place-name style, and whatever
+  else distinguishes one people's landscape from another's. That gives neighbouring settlements a family resemblance,
+  which is what makes real countryside read as SOMEWHERE rather than anywhere; latitude and rainfall already
+  differentiate the planet but they do it in bands, and bands alone read as a gradient. Provinces should be drawn from
+  the terrain - a river basin, a coastal strip, the ground inside a range - rather than sketched arbitrarily, so the
+  border between two cultures has a reason (a watershed, a range, a sea). Open: how many for a 6 km planet with ten
+  settlements; whether a province can span the ring as well as the planet, since one generator now serves both and a
+  ring's segments could be as culturally distinct as a planet's provinces; and whether culture is a weighted blend at
+  a border or a hard edge. Related: ha-quarters (the layer below), regions-farmland, 33 (a flat Voronoi test scene,
+  one region type per cell), ha-places-read.
+
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
 Majeric's direction for what the game becomes. Not yet broken into tasks; each needs a design pass with Majeric first.

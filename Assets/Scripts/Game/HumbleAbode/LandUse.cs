@@ -3,8 +3,8 @@ using UnityEngine;
 
 namespace HumbleAbode
 {
-	/// What a region of Humble Abode is: nearly all of it wild by design (the civilisation restored the wilderness
-	/// before it left), a few places left behind, and the few that still work. The order is kept stable: the stored
+	/// What a region of Humble Abode is: worked country, the wild that is kept rather than left alone, and the
+	/// places themselves. Nothing here is completely wild (Majeric, 2026-10-22). The order is kept stable: the stored
 	/// map holds these as numbers.
 	public enum LandUse
 	{
@@ -22,7 +22,8 @@ namespace HumbleAbode
 		Tundra,
 		Ice,
 
-		// The old farmland round the towns, gone to meadow and orchard
+		// The worked land round a settlement, which takes up more room than the settlement does (Majeric,
+		// 2026-10-22: "Fields should be an extension of settlements but take up more room")
 		Meadow,
 		Orchard,
 
@@ -75,7 +76,8 @@ namespace HumbleAbode
 		public ClimateBand Band => (ClimateBand)band;
 	}
 
-	/// A named place: a town (centre, suburbs, old farmland), a village, a stewardship post or the elevator's base
+	/// A named place: a town (centre, suburbs and the fields it works), a village, a stewardship post or the
+	/// elevator's base
 	[Serializable]
 	public class LandUsePlace
 	{

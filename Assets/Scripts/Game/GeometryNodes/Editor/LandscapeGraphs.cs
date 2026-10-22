@@ -231,7 +231,7 @@ namespace Heliopause.GeometryNodes.Editor
 			PlaceWild(b, Keep(b, Cells(b, "Grassland", 5, 1, 37), 0.3f, 4), "Tussock", 0.5f, 0.9f, 38),
 			MixedTrees(b, Keep(b, Cells(b, "Grassland", 28, 1, 35), 0.35f, 3), 7, 10, 36, "Cypress", "Umbrella Pine")));
 
-		/// Old fields gone to meadow: grass and flowers, an old boundary tree here and there
+		/// Meadow: grass and flowers, kept, with a boundary tree here and there
 		private static void Meadow(GraphBuilder b)
 		{
 			Pts plants = Keep(b, Cells(b, "Meadow", 1.6f, 1, 41), 0.5f, 4);
