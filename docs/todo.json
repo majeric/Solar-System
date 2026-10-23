@@ -1630,7 +1630,7 @@
         {
           "id": "provinces",
           "title": "Provinces: broad regions standing in for countries, carrying culture",
-          "status": "now",
+          "status": "look",
           "priority": "high",
           "project": "humble-abode",
           "requestedBy": "Majeric",
@@ -1645,18 +1645,46 @@
             {
               "date": "2026-10-22",
               "text": "2026-10-22, the next step and the cheapest one: wire the provinces into the settlements. All the parts exist. The six are baked with tint, trim, enclosure, field size, field order, orchard share, roof pitch, solar share and grandeur. TownEnclosure.TierOf(SettlementKind) is the single place a tier is decided, and the building session has said a province can hand it Tint, Trim and Stone and it will take them straight - about a line each side. The result is two settlements on the planet that look like they come from different countries, visible in the Planet Workshop the same session, and it proves the province data is shaped right before anything else depends on it. Do this BEFORE bake-or-stream, which is plumbing with nothing to look at."
+            },
+            {
+              "date": "2026-10-22",
+              "text": "2026-10-22: provinces wired into the settlements. SettlementBuild.Build now looks up the patch's province (SettlementBuild.ProvinceOf: the patch region's province index on the land-use map) and, after each building is built from the grammar, Dress() recolours that building's vertex colours: the white family (walls, bands, terraces) takes the province's tint relative to PlanetProvinces' base white, and timber (TownGrammar.Wood) its trim; glass, cyan, planting and stone are left alone, so it stays in the solarpunk palette. No rebake needed (provinces are already in LandUse.json). Not yet used: roof pitch, solar, enclosure, field size, orchards, grandeur (the grammar decides those, and it lives in FairWeather); TownEnclosure's editor walls still read the tier. Renders: hill-country Carrowmoor (Thistlecombe, Osierport) builds in cream sandstone, coast Saltmere and green Appleforth stay near white, Dryfield warm in between; the difference is real but mild, because the provinces' tints are mild and the buildings are mostly blue glass. Next if wanted: stronger per-province difference (roof pitch and form mix through the layout pickers). Awaiting Majeric's look"
             }
           ]
         },
         {
           "id": "bake-or-stream",
           "title": "Bake or stream: the gate everything queues behind",
-          "status": "todo",
+          "status": "look",
           "priority": "high",
           "project": "humble-abode",
           "requestedBy": "Majeric",
           "date": "2026-10-22",
-          "body": "The one-system session unified the CHART but not the BUILD PATH, and named this as the open question. State as of 2026-10-22: GroundSpace (was StripSpace) and PlanetPatch are shared - Fair Weather's GenCore, LandUseNode, NetworkNode, ParcelNode and TerrainNodes all read GroundSpace, and SettlementBuild builds a PlanetPatch over a settlement's frame and takes its lot yaw from it. So both worlds answer 'where does a thing stand and which way is up' through one piece of code. But SettlementBuild line 156 is still 'new TownGrammar(into)': three builders now sit on one chart - Fair Weather's generator (editor-only, bakes), TownGrammar (runtime, what the streamer calls), and the landscape's City/Town/District/Village graphs (editor-only, reachable from neither). THE GATE: the landscape graphs and Fair Weather's generator are editor-only while Humble Abode streams, so a streamed settlement cannot be built through the landscape's Town graph until baking becomes a CACHE of the same generator rather than a separate code path. Everything queues behind it - ha-quarters (adopting the District graph), regions-farmland (walls round fields), provinces reaching the buildings, and td-fw-runtime. Worth half an hour of reading before designing: the answer may be that the landscape graphs bake per patch into the same form the streamer already consumes, in which case it is far smaller than it sounds. Note the Planet Workshop displays whatever the streamers build, so it needs no work of its own - the moment the streamer builds through the graphs, the workshop shows it."
+          "updated": "2026-10-22",
+          "body": "The one-system session unified the CHART but not the BUILD PATH, and named this as the open question. State as of 2026-10-22: GroundSpace (was StripSpace) and PlanetPatch are shared - Fair Weather's GenCore, LandUseNode, NetworkNode, ParcelNode and TerrainNodes all read GroundSpace, and SettlementBuild builds a PlanetPatch over a settlement's frame and takes its lot yaw from it. So both worlds answer 'where does a thing stand and which way is up' through one piece of code. But SettlementBuild line 156 is still 'new TownGrammar(into)': three builders now sit on one chart - Fair Weather's generator (editor-only, bakes), TownGrammar (runtime, what the streamer calls), and the landscape's City/Town/District/Village graphs (editor-only, reachable from neither). THE GATE: the landscape graphs and Fair Weather's generator are editor-only while Humble Abode streams, so a streamed settlement cannot be built through the landscape's Town graph until baking becomes a CACHE of the same generator rather than a separate code path. Everything queues behind it - ha-quarters (adopting the District graph), regions-farmland (walls round fields), provinces reaching the buildings, and td-fw-runtime. Worth half an hour of reading before designing: the answer may be that the landscape graphs bake per patch into the same form the streamer already consumes, in which case it is far smaller than it sounds. Note the Planet Workshop displays whatever the streamers build, so it needs no work of its own - the moment the streamer builds through the graphs, the workshop shows it.",
+          "notes": [
+            {
+              "date": "2026-10-22",
+              "text": "2026-10-22, design read: don't bake, stream through the graph at runtime as RuinStreamer already does (GraphJob.Start with the patch ground as a Ground parameter, realise, then MeshArrays.Split). Only the graph-building C# is editor-only; nodes and evaluator are runtime. Three ties to the Landscape scene to cut first: (1) Foundation/Settle on Ground/Plots Along Way raycast the scene when Ground is empty - read an evaluation-wide ground instead; (2) Biome At reads the flat LandscapeMap - needs a planet hook; (3) the graph assets are outside Resources. Then a second stage in Settlement.Build for one settlement (humble-abode-town) as a before/after against TownGrammar, with worker time. Risks: Town graph cost unmeasured; realise flattens trees and lamps (map them to SettlementPlant and lamps); flat graph on a curved patch. Fair Weather untouched, so regeneration stays byte-identical."
+            },
+            {
+              "date": "2026-10-22",
+              "text": "2026-10-22, steps 1-2 done: Foundation, Settle on Ground and the Way sampler (Plots Along Way) read an evaluation-wide ground from the graph context 'Ground' before falling back to raycasts; Biome At has a pluggable static Source (default LandscapeMap). Tests: GeometryEvaluationContextTests, 49 Geometry Nodes tests pass. Rough: GraphJob.Start takes no context yet; BiomeAtNode.Source is global, so a streamer and the editor's Landscape graphs would share it."
+            },
+            {
+              "date": "2026-10-22",
+              "text": "2026-10-22, steps 3-4 done for one town, Osierport (the humble-abode-town site is the elevator clearing while the pilot town is off; pad-osierport is the one to use). Graphs shipped by Resources/HumbleAbode/SettlementGraphs.asset (SettlementGraphs: references Landscape/Graphs/Town.asset and the Plants and Earth materials; no graph regenerated). GraphJob.Start takes an optional GraphContext; Settlement.Build runs the Town graph for the town centre patch of Settlement.GraphTown (default Osierport, null for none) over the patch's ground as the evaluation-wide Ground, Biome At answering town on the dry inner patch off the pad, and builds Town Graph > Buildings, Plants, Earth, Colliders, Lamps under the patch. Numbers: graph 4.8 s on a worker plus 0.45 s realise/split, 381k triangles in 17 meshes, 53 lamps, 0 colliders; the grammar's centre was 55k triangles in 5 meshes plus 769 instanced plants. Worst main-thread step 14 ms. Sheet: scratchpad townGraph/osierport-grammar-vs-town-graph.png. Rough edges in town-graph-rough. Awaiting Majeric's look."
+            }
+          ],
+          "children": [
+            {
+              "id": "town-graph-rough",
+              "title": "Town graph on the planet: what's rough",
+              "status": "wontdo",
+              "date": "2026-10-22",
+              "body": "Osierport's centre built through the Town graph (Settlement.GraphTown) has: no box colliders (0 from the graph: the astronaut walks through its buildings); its streets run across the landing pad (the graph knows nothing of the pad; only plots are kept off it by Biome At); only the near level of detail kept (MeshArrays.Split level 0) and no LODGroup, so 381k triangles at any distance; its trees realised into ten 60k-vertex Plants meshes instead of instanced SettlementPlants; 53 real lamps (the grammar's town runs 5); suburbs still by the grammar; Biome At answers town over the whole inner patch, not the land-use regions."
+            }
+          ]
         }
       ]
     },
@@ -2581,7 +2609,38 @@
           "status": "bug",
           "project": "flight",
           "date": "2026-10-22",
-          "body": "Found 2026-10-22 by the building-envelopes session while running tools/geonodes-tests.sh. RendererBakesALiveGraphAndOnlyPosesWhenALiveInputChanges (GeometryShipEngineTests.cs) fails at 'the bottom section slid up': 1.23 m of the 2 m it wants, with the blade swinging open as it should. Nothing in that session's work touches baking, Live inputs or the ship, and ShuttleGraph.cs with the Shuttle prefab and graph asset are modified uncommitted by another session, so it is either pre-existing or theirs. Every other Geometry Nodes test passes."
+          "updated": "2026-10-22",
+          "body": "Found 2026-10-22 by the building-envelopes session while running tools/geonodes-tests.sh. RendererBakesALiveGraphAndOnlyPosesWhenALiveInputChanges (GeometryShipEngineTests.cs) fails at 'the bottom section slid up': 1.23 m of the 2 m it wants, with the blade swinging open as it should. Nothing in that session's work touches baking, Live inputs or the ship, and ShuttleGraph.cs with the Shuttle prefab and graph asset are modified uncommitted by another session, so it is either pre-existing or theirs. Every other Geometry Nodes test passes.",
+          "notes": [
+            {
+              "date": "2026-10-22",
+              "text": "2026-10-22: cause is the half-size ship (ShipScale 0.5, 2026-10-07): the slide is (3.96 - 1.5) x 0.5 = 1.23 m exactly, so the test's 2 m is stale, not the baking. See gn-tests-envelope-live."
+            }
+          ]
+        },
+        {
+          "id": "bug-unitypy-sheet-fails-under-the",
+          "title": "unity.py sheet fails under the default python (no PIL)",
+          "status": "bug",
+          "priority": "low",
+          "project": "tools",
+          "date": "2026-10-22",
+          "body": "Found 2026-10-22 rendering provinces: 'python' on PATH is C:/Python315, which has no PIL (or numpy), so 'python tools/unity.py sheet ...' dies on import; 'python3' (the Store 3.10) has PIL and worked. Either install Pillow into the default python (a download: ask Majeric) or have sheet re-run itself under an interpreter that has PIL."
+        },
+        {
+          "id": "gn-tests-envelope-live",
+          "title": "Two Geometry Nodes tests fail: envelope buried, live graph section",
+          "status": "bug",
+          "project": "geometry-nodes",
+          "date": "2026-10-22",
+          "updated": "2026-10-22",
+          "body": "2026-10-22, run after the GraphJob context argument (unrelated to it): EveryEnvelopeStandsOnItsGroundAndIsAsTallAsAsked (Block not buried: -14.3 vs >= -1.5) and RendererBakesALiveGraphAndOnlyPosesWhenALiveInputChanges (bottom section slid 1.23, expected > 2). 405 passed. Possibly the uncommitted Foundation/Settle on Ground edits.",
+          "notes": [
+            {
+              "date": "2026-10-22",
+              "text": "2026-10-22, cause found; neither is the context-ground change. (1) Envelope: the test builds with no Ground, so Foundation casts at the open scene's colliders; the editor had Assets/GeometryNodes/Landscape/Landscape.unity open, whose Terrain Tile 0 0 sits at y = -14 under the origin, so the Block's plinth went down to -14.3. Fix: the test (GeometryEnvelopeTests.Built) should pass a flat Ground mesh so it doesn't depend on the open scene. (2) Ladder: stale since ShipScale = 0.5 (2026-10-07): section 4 slides the full reach, (LadderTopY 3.96 - 1.5) x 0.5 = 1.23 m; the test still wants the full-size 2 m (see bug-ship-live-ladder-section). Fix: expect about 1.2 m or scale by ShipGraph.ShipScale."
+            }
+          ]
         }
       ]
     },
