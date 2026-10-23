@@ -71,6 +71,11 @@ namespace HumbleAbode
 		/// The land-use map's seed and region count it was planned on (a different map: plan again)
 		public int landUseSeed;
 		public int landUseRegions;
+		/// A fingerprint of where that map put its places. The seed and the count are not enough on their own:
+		/// anything the land use reads can move the towns while leaving both unchanged, and on 2026-10-22 the new
+		/// rainfall curve did exactly that - every settlement went on building its streets over ground that was no
+		/// longer its own and laid no buildings at all, because a lot must fall in one of its place's regions
+		public int placeFingerprint;
 		public float radius;
 		public List<PlannedPlace> places = new();
 		public List<string> log = new();
@@ -100,7 +105,33 @@ namespace HumbleAbode
 		}
 
 		/// Whether these plans were made on this land-use map
-		public bool Matches(LandUseMap map) => map != null && map.seed == landUseSeed && map.regions.Length == landUseRegions;
+		public bool Matches(LandUseMap map) => map != null && map.seed == landUseSeed
+		                                       && map.regions.Length == landUseRegions
+		                                       && Fingerprint(map) == placeFingerprint;
+
+		/// Where the map's places are, boiled down to one number: their names, kinds and centre regions, in order.
+		/// Any of those moving means the plans were made for a different planet
+		public static int Fingerprint(LandUseMap map)
+		{
+			if (map?.places == null)
+			{
+				return 0;
+			}
+
+			unchecked
+			{
+				int hash = 17;
+				foreach (LandUsePlace place in map.places)
+				{
+					hash = hash * 31 + (place.name?.GetHashCode() ?? 0);
+					hash = hash * 31 + (place.kind?.GetHashCode() ?? 0);
+					hash = hash * 31 + place.centre;
+					hash = hash * 31 + (place.regions?.Length ?? 0);
+				}
+
+				return hash;
+			}
+		}
 
 		/// Plans every village, town and city on the map, in the map's order: each place's patches (clear of the room
 		/// already taken: the elevator's terrace and the places planned before it) and its pad inside them. Heights
@@ -108,7 +139,13 @@ namespace HumbleAbode
 		public static SettlementPlans Plan(LandUseMap map, float sea, float radius, PlanetLandUse.HeightReader heights,
 			List<(PatchFrame frame, Rect outer)> claims)
 		{
-			SettlementPlans plans = new SettlementPlans { landUseSeed = map.seed, landUseRegions = map.regions.Length, radius = radius };
+			SettlementPlans plans = new SettlementPlans
+			{
+				landUseSeed = map.seed,
+				landUseRegions = map.regions.Length,
+				placeFingerprint = Fingerprint(map),
+				radius = radius,
+			};
 			for (int i = 0; i < map.places.Length; i++)
 			{
 				LandUsePlace place = map.places[i];
