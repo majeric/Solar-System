@@ -40,6 +40,8 @@ namespace Heliopause.GeometryNodes.Editor
 			said.Add(Group(Path.Combine(dir, "civic-hall.png"), CivicCorner(), 44, 24));
 			said.Add(Group(Path.Combine(dir, "farm.png"), Farmyard(), 74, 34));
 			said.Add(ShopFront(Path.Combine(dir, "shop-front.png")));
+			said.Add(Tiers(Path.Combine(dir, "tiers.png")));
+			said.Add(Boundaries(Path.Combine(dir, "walls-and-gates.png")));
 			return string.Join("; ", said);
 		}
 
@@ -59,6 +61,82 @@ namespace Heliopause.GeometryNodes.Editor
 				Ground(root, new Vector3(0, 0, 11), 40, 14, Paving);
 				Ground(root, new Vector3(0, -0.02f, -6), 40, 40, Grass);
 			});
+		}
+
+
+		/// One brief in each of the three authored styles, side by side: a village in cob and timber, a town between,
+		/// a city in white and blue. A village, a town and a city should differ in material as well as in shape.
+		private static string Tiers(string path)
+		{
+			return Shot(path, new Vector3(-14, 7.5f, 34), new Vector3(0, 4, -4), 50, 1500, 700, 80, 40, root =>
+			{
+				float x = -22;
+				foreach (BuildingTier tier in new[] { BuildingTier.Village, BuildingTier.Town, BuildingTier.City })
+				{
+					BuildingBrief brief = new BuildingBrief
+					{
+						tier = tier, use = BuildingUse.Mixed, frontage = 11, depth = 10, floors = 3, age = 0.7f,
+						ground = BuildingGroundFloor.ShopFront, pitch = tier == BuildingTier.Village ? 0.5f : 0, seed = 40,
+					};
+					Build(root, brief, new Vector3(x, 0, -5 - brief.depth / 2), tier + " shop");
+					x += 22;
+				}
+
+				Ground(root, new Vector3(0, 0, -12), 90, 60, Grass);
+				Ground(root, new Vector3(0, 0.02f, 1.5f), 90, 7, Paving);
+			});
+		}
+
+		/// Enclosure: a stone field wall with its piers running away with a field gate in it, and a low garden wall
+		/// along the near side. The boundaries are what make country read as looked after from a distance.
+		private static string Boundaries(string path)
+		{
+			// A wall stops either side of its gateway: a gate is a gap in the run, not something stood in front of it
+			return Shot(path, new Vector3(-9, 3.4f, 15), new Vector3(1, 1.2f, -11), 55, 1500, 700, 90, 70, root =>
+			{
+				Wall(root, "Field Wall", Run(new Vector3(-30, 0, -20), new Vector3(-2.2f, 0, -20)), "Field wall, west of the gate");
+				Wall(root, "Field Wall", Run(new Vector3(2.2f, 0, -20), new Vector3(30, 0, -20)), "Field wall, east of the gate");
+				Wall(root, "Field Wall", Run(new Vector3(-30, 0, -20), new Vector3(-30, 0, 4)), "Field wall, the return");
+				Gate(root, "Field Gate", new Vector3(0, 0, -20), 0, "The field gate");
+				Wall(root, "Garden Wall", Run(new Vector3(-14, 0, 1), new Vector3(-3.9f, 0, 1)), "Garden wall, left of the gate");
+				Wall(root, "Garden Wall", Run(new Vector3(-2.1f, 0, 1), new Vector3(9, 0, 1)), "Garden wall, right of the gate");
+				Gate(root, "Gate", new Vector3(-3, 0, 1), 0, "The garden gate");
+				Ground(root, Vector3.zero, 100, 80, Grass);
+			});
+		}
+
+		/// A straight run of curve for a wall to follow, as a planner would hand it a field boundary
+		private static Geometry Run(Vector3 from, Vector3 to)
+		{
+			CurveData curves = new CurveData();
+			curves.AddSpline(new List<Vector3> { from, to }, false);
+			return new Geometry { Curves = curves };
+		}
+
+		private static Dictionary<string, GeometryGraph> _boundaries;
+
+		private static void Wall(GameObject root, string name, Geometry run, string label)
+		{
+			_boundaries ??= BoundaryGraphs.CreateAll(save: false);
+			Place(root, _boundaries[name].Build(new Dictionary<string, object> { ["Curve"] = run, ["Seed"] = 4 }), Vector3.zero, label);
+		}
+
+		private static void Gate(GameObject root, string name, Vector3 at, float turn, string label)
+		{
+			_boundaries ??= BoundaryGraphs.CreateAll(save: false);
+			GameObject go = new GameObject(label);
+			go.transform.SetParent(root.transform, false);
+			go.transform.localPosition = at;
+			go.transform.localRotation = Quaternion.Euler(0, turn, 0);
+			_boundaries[name].Build(new Dictionary<string, object> { ["Seed"] = 4 }).Build(go.transform, null, colliders: false);
+		}
+
+		private static void Place(GameObject root, GeometryOutput output, Vector3 at, string label)
+		{
+			GameObject go = new GameObject(label);
+			go.transform.SetParent(root.transform, false);
+			go.transform.localPosition = at;
+			output.Build(go.transform, null, colliders: false);
 		}
 
 		// ------------------------------------------------------------------------------------------------------------
@@ -94,6 +172,7 @@ namespace Heliopause.GeometryNodes.Editor
 					floors = floors[k],
 					age = ages[k],
 					attachment = joins[k],
+					tier = BuildingTier.Town,
 					ground = eyeLevel[k],
 					pitch = k == 6 ? 0.55f : 0,
 					seed = 31 + k * 17,
@@ -106,8 +185,8 @@ namespace Heliopause.GeometryNodes.Editor
 		/// A village house: a block with a steep roof and a shed behind it
 		private static List<(BuildingBrief, Vector3)> VillageHouse() => new List<(BuildingBrief, Vector3)>
 		{
-			(new BuildingBrief { use = BuildingUse.Homes, frontage = 12, depth = 9, floors = 2, age = 0.8f, pitch = 0.55f, ground = BuildingGroundFloor.Door, seed = 5 }, new Vector3(-3, 0, 2)),
-			(new BuildingBrief { use = BuildingUse.Kept, frontage = 5.5f, depth = 3.6f, floors = 1, height = 2.6f, pitch = 0.5f, ground = BuildingGroundFloor.Door, seed = 9 }, new Vector3(8, 0, -6)),
+			(new BuildingBrief { tier = BuildingTier.Village, use = BuildingUse.Homes, frontage = 12, depth = 9, floors = 2, age = 0.8f, pitch = 0.55f, ground = BuildingGroundFloor.Door, seed = 5 }, new Vector3(-3, 0, 2)),
+			(new BuildingBrief { tier = BuildingTier.Village, use = BuildingUse.Kept, frontage = 5.5f, depth = 3.6f, floors = 1, height = 2.6f, pitch = 0.5f, ground = BuildingGroundFloor.Door, seed = 9 }, new Vector3(8, 0, -6)),
 		};
 
 		/// A civic hall on its corner, with a shuttered row of shops facing it
@@ -121,9 +200,9 @@ namespace Heliopause.GeometryNodes.Editor
 		/// work the farm regions will want
 		private static List<(BuildingBrief, Vector3)> Farmyard() => new List<(BuildingBrief, Vector3)>
 		{
-			(new BuildingBrief { use = BuildingUse.Work, frontage = 17, depth = 10, floors = 1, span = 10, height = 7, age = 0.6f, ground = BuildingGroundFloor.YardGate, seed = 11 }, new Vector3(-14, 0, 3)),
-			(new BuildingBrief { use = BuildingUse.Work, frontage = 15, depth = 7.5f, floors = 1, span = 7.5f, height = 4.6f, glazed = 1, seed = 12 }, new Vector3(6, 0, 4)),
-			(new BuildingBrief { use = BuildingUse.Kept, frontage = 6, depth = 4.5f, floors = 1, height = 3, open = 0.75f, pitch = 0.5f, ground = BuildingGroundFloor.Blank, seed = 13 }, new Vector3(20, 0, 0)),
+			(new BuildingBrief { use = BuildingUse.Work, frontage = 17, depth = 10, floors = 1, span = 10, height = 7, age = 0.6f, ground = BuildingGroundFloor.YardGate, seed = 11, tier = BuildingTier.Village }, new Vector3(-14, 0, 3)),
+			(new BuildingBrief { use = BuildingUse.Work, frontage = 15, depth = 7.5f, floors = 1, span = 7.5f, height = 4.6f, glazed = 1, seed = 12, tier = BuildingTier.Village }, new Vector3(6, 0, 4)),
+			(new BuildingBrief { use = BuildingUse.Kept, frontage = 6, depth = 4.5f, floors = 1, height = 3, open = 0.75f, pitch = 0.5f, ground = BuildingGroundFloor.Blank, seed = 13, tier = BuildingTier.Village }, new Vector3(20, 0, 0)),
 		};
 
 		// ------------------------------------------------------------------------------------------------------------

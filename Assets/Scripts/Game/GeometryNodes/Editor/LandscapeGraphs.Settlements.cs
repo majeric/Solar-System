@@ -157,9 +157,17 @@ namespace Heliopause.GeometryNodes.Editor
 			GraphBuilder.NodeRef myHedges = b.Node("Geometry/Separate Geometry").Setting("Domain", "Point").From(hedgeSpots, "Points", "Geometry").From(here, "Is", "Selection");
 			b.Output(Join(b, buildingsA, buildingsB, buildingsC, buildingsD, hero, trees, lamps,
 				PlaceAlong(b, myBenches, "Selection", "Bench").Label("Benches"),
-				PlaceAlong(b, myHedges, "Selection", "Hedge").Label("Hedges")));
+				Hedges(b, myHedges).Label("Hedges")));
 			AddOutput(b, mine, "Selection", "Plots");
 		}
+
+		/// The clipped hedges beside a way. Each spot carries a piece of hedge as long as the spacing, so consecutive
+		/// pieces abut into one run: a swept section rather than the props' subdivided block, which is 20 triangles a
+		/// piece against 192 (Majeric, 2026-10-22: boundaries are wanted everywhere, so they have to be cheap).
+		private static GraphBuilder.NodeRef Hedges(GraphBuilder b, GraphBuilder.NodeRef spots) =>
+			b.Node("Point/Instance on Points").From(spots, "Selection", "Points")
+				.From(b.Node("Group/Node Group").Set("Graph", BoundaryGraphs.Load("Hedge Run") ?? BoundaryGraphs.CreateAll(save: false)["Hedge Run"])
+					.FromInput("Hedge Spacing", "Length").Label("Hedge Run"), "Geometry", "Instance");
 
 		/// A loaded District graph: one quarter's settings
 		private static GraphBuilder.NodeRef Quarter(GraphBuilder b, GraphBuilder.NodeRef paths, string label, string biomes, float wayWidth, float length, float depth,

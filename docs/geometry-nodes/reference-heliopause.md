@@ -236,8 +236,10 @@ A pitched roof over a footprint or a roof outline, for the buildings that are no
 | Pitch | Float | 0.5 |
 | Hip | Float | 0.35 |
 | Overhang | Float | 0.4 |
-| Color | Color | (0.42, 0.44, 0.47) |
+| Solar | Float | 0 |
+| Color | Color | (0.86, 0.87, 0.85) |
 | End Color | Color | (0.97, 0.97, 0.96) |
+| Solar Color | Color | (0.14, 0.2, 0.38) |
 
 | Output | Kind |
 |---|---|
