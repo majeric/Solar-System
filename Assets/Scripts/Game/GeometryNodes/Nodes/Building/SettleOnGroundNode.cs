@@ -8,8 +8,8 @@ namespace Heliopause.GeometryNodes
 	/// building (to-do gn-foundations-grounded: "quite a bit of floating"). A piece is a run of mesh parts that touch
 	/// (a barrel's hoops and staves, a bench's legs and seat). Each is moved up or down so its foot sits on the highest
 	/// ground under it, then its foot's points are pulled down to the ground under each (less Sink), so on a slope a
-	/// wall or a barrel reaches down on its low side instead of hanging over the ground. The ground is a mesh (Ground) or, with none, the scene's colliders along the
-	/// graph's down, as Foundation reads it. Pieces with no ground under them stay where they are; box colliders and
+	/// wall or a barrel reaches down on its low side instead of hanging over the ground. The ground is a mesh (Ground), the evaluation-wide ground or, with neither, the
+	/// scene's colliders along the graph's down, as Foundation reads it. Pieces with no ground under them stay where they are; box colliders and
 	/// lamps over a piece move with it. Mode Reach Down never lifts: it only pulls feet down, for pieces fixed to a
 	/// building (a pergola at its door, a sail tied to its wall) and for a whole building's leftovers (posts, steps,
 	/// shrubs) after its Foundation; a piece standing on one point (a shrub's ball) is lowered whole instead of drawn
@@ -34,14 +34,7 @@ namespace Heliopause.GeometryNodes
 		{
 			var g = ctx.Geometry();
 			var m = g.Mesh;
-			var ground = ctx.GeometryRead("Ground");
-			ProximityTree tree = null;
-			if (ground.Mesh != null && ground.Mesh.FaceCount > 0)
-			{
-				var prims = new ProximityPrimitives();
-				prims.AddFaces(ground.Mesh);
-				tree = new ProximityTree(prims);
-			}
+			ProximityTree tree = FoundationNode.GroundTree(ctx);
 
 			var toWorld = ctx.Evaluator?.LocalToWorld ?? Matrix4x4.identity;
 			var toLocal = toWorld.inverse;

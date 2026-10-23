@@ -54,8 +54,10 @@ namespace GeometryNodes
 		}
 
 		/// Starts evaluating graph on a worker (on the main thread). realise also merges instances there, which is
-		/// the slow part of making meshes; cache keeps what a parameter change doesn't reach (may be null).
-		public static GraphJob Start(GeometryGraph graph, IDictionary<string, object> parameters, Matrix4x4 localToWorld, GraphCache cache = null, bool realise = false, Action<GraphJob> completed = null)
+		/// the slow part of making meshes; cache keeps what a parameter change doesn't reach (may be null); context is
+		/// what the evaluation starts in (GraphContext.With: an evaluation-wide value such as a streamed place's ground).
+		public static GraphJob Start(GeometryGraph graph, IDictionary<string, object> parameters, Matrix4x4 localToWorld, GraphCache cache = null, bool realise = false,
+			Action<GraphJob> completed = null, GraphContext context = null)
 		{
 			MainThread.Capture();
 			GeometryGraph.Prepare(graph, parameters);
@@ -65,7 +67,7 @@ namespace GeometryNodes
 				job.Completed += completed;
 			}
 			var values = parameters != null ? new Dictionary<string, object>(parameters) : new Dictionary<string, object>();
-			var evaluator = new GraphEvaluator { LocalToWorld = localToWorld, Cancel = job._cancel.Token, Progress = job.Progress, Cache = cache };
+			var evaluator = new GraphEvaluator { LocalToWorld = localToWorld, Cancel = job._cancel.Token, Progress = job.Progress, Cache = cache, Context = context };
 			lock (Running)
 			{
 				Running.Add(job);

@@ -8,8 +8,8 @@ namespace Heliopause.GeometryNodes
 	/// footprint (its outline, points along its edges and a grid inside), puts the building's base on the highest
 	/// point and fills a stone plinth from just below the lowest point up to it. The low point is read under the
 	/// plinth's own outline (Margin out from the footprint), so on a slope its outer edge doesn't float either. The ground is a mesh in the graph
-	/// (Ground connected) or, with nothing connected, the scene's colliders (a Unity Terrain, a planet), cast along
-	/// the graph's own down: the renderer's, which on a planet points at its centre.
+	/// (Ground connected), else the evaluation-wide ground (GroundContext) when one is set, else the scene's colliders
+	/// (a Unity Terrain, a planet), cast along the graph's own down: the renderer's, which on a planet points at its centre.
 	[GeoNode("Building/Foundation")]
 	public class FoundationNode : GeoNode
 	{
@@ -34,16 +34,9 @@ namespace Heliopause.GeometryNodes
 		public override void Run(NodeContext ctx)
 		{
 			var outlines = BuildingOps.Outlines(ctx.GeometryRead("Footprint"));
-			var ground = ctx.GeometryRead("Ground");
 			var spacing = Mathf.Max(0.25f, ctx.Float("Spacing"));
 			var rayHeight = Mathf.Max(0.1f, ctx.Float("Ray Height"));
-			ProximityTree tree = null;
-			if (ground.Mesh != null && ground.Mesh.FaceCount > 0)
-			{
-				var prims = new ProximityPrimitives();
-				prims.AddFaces(ground.Mesh);
-				tree = new ProximityTree(prims);
-			}
+			ProximityTree tree = GroundTree(ctx);
 
 			var toWorld = ctx.Evaluator?.LocalToWorld ?? Matrix4x4.identity;
 			var toLocal = toWorld.inverse;
@@ -108,6 +101,38 @@ namespace Heliopause.GeometryNodes
 			ctx.Set("Base Height", high);
 			ctx.Set("Low", low);
 			ctx.Set("Is Hit", hits > 0);
+		}
+
+		/// The context name of the evaluation-wide ground: a Geometry set by a Set Context node of this name, or by the
+		/// caller on GraphEvaluator.Context, that every node standing things on the ground reads when its own Ground
+		/// input is empty, before falling back to the scene's colliders. A streamed place passes its planned ground this
+		/// way, so nothing casts at a planet's coarse collider or needs the main thread.
+		public const string GroundContext = "Ground";
+
+		private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<MeshData, ProximityTree> SharedTrees = new();
+
+		/// The ground to sample, as a tree: the Ground input when it has faces, else the evaluation-wide ground when one
+		/// is set (its tree built once and shared by every node reading it), else null for the scene's colliders
+		public static ProximityTree GroundTree(NodeContext ctx, string port = "Ground")
+		{
+			Geometry ground = ctx.GeometryRead(port);
+			if (ground.Mesh != null && ground.Mesh.FaceCount > 0)
+			{
+				ProximityPrimitives prims = new ProximityPrimitives();
+				prims.AddFaces(ground.Mesh);
+				return new ProximityTree(prims);
+			}
+
+			if (ctx.ReadContext(GroundContext, out bool set) is not Geometry shared || !set || shared.Mesh == null || shared.Mesh.FaceCount == 0)
+			{
+				return null;
+			}
+			return SharedTrees.GetValue(shared.Mesh, mesh =>
+			{
+				ProximityPrimitives prims = new ProximityPrimitives();
+				prims.AddFaces(mesh);
+				return new ProximityTree(prims);
+			});
 		}
 
 		/// The outline's points, points every spacing along its edges, and a grid inside it

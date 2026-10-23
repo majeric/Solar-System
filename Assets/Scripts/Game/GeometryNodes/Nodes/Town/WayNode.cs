@@ -738,14 +738,8 @@ namespace Heliopause.GeometryNodes
 			{
 				_evaluator = ctx.Evaluator;
 				_mask = ctx.Node.Input("Layer Mask") != null ? ctx.Int("Layer Mask") : -1;
-				Geometry ground = ctx.GeometryRead("Ground");
-				if (ground.Mesh != null && ground.Mesh.FaceCount > 0)
-				{
-					ProximityPrimitives prims = new ProximityPrimitives();
-					prims.AddFaces(ground.Mesh);
-					_tree = new ProximityTree(prims);
-				}
-
+				// The Ground input, else the evaluation-wide ground (FoundationNode.GroundContext)
+				_tree = FoundationNode.GroundTree(ctx);
 				_scene = _tree == null && !ctx.IsConnected("Ground");
 				_toWorld = ctx.Evaluator?.LocalToWorld ?? Matrix4x4.identity;
 				_toLocal = _scene ? _toWorld.inverse : Matrix4x4.identity;
