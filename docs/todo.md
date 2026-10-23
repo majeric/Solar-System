@@ -1162,7 +1162,36 @@ top. Order is by priority (the user can move anything up). Done items move to th
     test AgeReadsAsKeptUpRatherThanDecayed is replaced by AgeIsADateRatherThanAStateOfRepair and
     AShopFrontReadsAsAStreetInUse; the comments in GroundFloorNode, TownPlanting and BuildingSheet that mentioned
     janitors or the people leaving are gone. The six envelopes, the derivation and the graphs are unchanged by the
-    premise - they were never about emptiness. Still awaiting Majeric's look.
+    premise - they were never about emptiness. Still awaiting Majeric's look. 2026-10-22, later still: the roof, the
+    three tiers and the first enclosure. (1) Pitched roofs are PALE (0.86,0.87,0.85), not slate, with solar on the
+    sunward slope through a new Solar input on Building/Pitched Roof; the brief derives Solar (0.75 village and town,
+    0.45 city, 0 for a tower, which gives its roof to a terrace). (2) BuildingBrief now carries a BuildingTier
+    (Village, Town, City) and derives Tint, Trim and Stone from it, taking the colours VillageGraphs, TownGraphs and
+    CivicGraphs already author (cob and timber, lime render and timber, white and white) rather than inventing a
+    second version; so a village, a town and a city differ in material as well as shape, and the warm shop woodwork
+    turns out to have been the village tier arrived at independently. (3) New BoundaryGraphs
+    (Assets/GeometryNodes/Boundaries, Tools > Geometry Nodes > Create Boundary Graphs): Field Wall, Garden Wall, Gate
+    and Field Gate. A wall is one battered section under a coping swept along its Curve with Curve to Mesh, the way
+    VillageGraphs' Garden Wall already does it, its foot 0.5 m below the ground so a slope shows no daylight under it,
+    with stouter piers every Pier Spacing metres (0 means none). A gate is piers, bars and two stiles at the origin
+    facing +z. 120 m of field wall with piers plus two gates is 542 triangles, against a budget of 40 a metre and 220
+    a gate, both checked by tests. A gate is a GAP in the run: the planner stops the wall either side of it. Tests:
+    404 pass, 1 fails (bug-ship-live-ladder-section, unrelated). Still to come: lean-tos and extensions, and the hedge
+    run. Awaiting Majeric's look. 2026-10-22, fourth pass: the hedge run, and a correction. MEASURED: the props' Hedge
+    is a 6 m subdivided block of 192 triangles, not a 400-triangle bush, so my earlier '8,000 triangles a hedgerow'
+    was wrong - a 60 m hedgerow was about 1,344. The new BoundaryGraphs 'Hedge Run' (a clipped section swept along its
+    length, on the dappled plant slot) is 20 triangles for a 6.5 m piece, so the same hedgerow is now about 140: a
+    real 9.6x win, not the 20x I claimed. LandscapeGraphs.Settlements now instances Hedge Run at the existing
+    hedgeSpots with Length from Hedge Spacing, so consecutive pieces abut into one run and all the existing filtering
+    (district, clearance from crossings, every 4th left out) is kept. It loses the old block's lumpy displacement, so
+    the hedge is smoother and tidier than before - which suits a clipped hedge but is a change worth looking at. Also
+    TownEnclosure (Assets/Scripts/Game/HumbleAbode/Editor/TownEnclosure.cs, Heliopause > Sites > Wall the Settlements)
+    derives enclosure from a built settlement's real plan: a garden wall along each lot's front with a gateway where
+    the path comes in, and a field wall round the patch with a field gate wherever a way crosses it, both following
+    the real ground sampled every 2 m, gates as gaps in the run. NOT YET SHOWN ON THE PLANET: settlements only build
+    in play mode (PlanetWorkshop.cs:568 gates decorations on Application.isPlaying), so seeing it needs the Planet
+    Workshop scene opened and play entered in the shared editor while other sessions are working - raised rather than
+    done unilaterally. Tests 404 pass, 1 fails (bug-ship-live-ladder-section, unrelated). Awaiting Majeric's look.
   - **ha-armatures. A reason to be here: street plans chosen by what is around the place** (Claude's suggestion,
     2026-10-22): Every town uses the same template today (SettlementLayout.Centre: streets at a constant 56 m along
     the contour and up the slope; CityCore 62 m, CityDistrict 54 m through the same Grid function), and the square
@@ -1197,6 +1226,22 @@ top. Order is by priority (the user can move anything up). Done items move to th
     chart (FairWeather.GroundSpace) with two grounds, so Fair Weather's grammar builds Humble Abode's lots from (s, a,
     yaw, ground) rather than from a frame worked out by hand. The quarter is the layer above, and it is now the thing
     that stops this being one generator: two planners still sit between the chart and the grammar. See one-generator.
+    2026-10-22, Majeric: 'Look to landscape for city structures.' Looked, and the quarter already exists there, fully
+    parameterised - this item should ADOPT it, not build a second one. LandscapeGraphs.Settlements has a District
+    graph ('one quarter of a settlement along its Paths') taking: the paths and the other ways to keep clear of, the
+    biomes it builds on, way width, plot length and depth, setback, gap min and max, clear radius (a square kept
+    open), WITHIN and BEYOND (only plots within or beyond so many metres of the centre - which is exactly the mix
+    graded by position that Humble Abode lacks), push back, max rise, four building graphs with shares (A, B share, C
+    share, D share), a hero graph with a count, and tree, lamp, bench and hedge spacings. The Town graph then lays a
+    street grid once (main streets round the square, back streets) and loads TWO quarters: 'Centre (hero: the town
+    hall)' with town terraces, corner houses and shop houses, and 'Suburbs' with villas, farmhouses and greenhouses -
+    plus a real square with a fountain, a walk round it, cafe tables, benches, planters and market stalls. City and
+    Village do the same with their own quarters, and Suburb serves both City and Town. Against that, Humble Abode's
+    SettlementLayout rolls each building's type before its position is known (TownBuilding at line 593, called from
+    FillAlong at 692) on one 56 m template grid (Centre, line 201) for every town. The work is therefore to make
+    Humble Abode's settlements build through these graphs, not to write a quarter. Related: td-fw-generator, 24
+    (modular generation with a hierarchy of dependencies), provinces (which should hand a quarter its building mix and
+    palette).
   - **ha-roll-call. A roll call: a population per settlement, and a validation pass** (Claude's suggestion,
     2026-10-22): Fair Weather closes the loop (BuildingNode.Assign counts residents and jobs off the floor area
     actually built and turns towers over to homes until the planned population is housed, keeping a job's worth of
@@ -1260,7 +1305,13 @@ top. Order is by priority (the user can move anything up). Done items move to th
     edges belongs to the planner (see regions-farmland, where Networks.Route already gives the vocabulary - a hedgerow
     is a route kind on a planet patch, built by the same code that builds a lane on the ring). The species swap inside
     settlements is already done: SettlementBuild plants in lines for garden hedge rows and front beds, and those now
-    use the code-built species.
+    use the code-built species. 2026-10-22, correction from the building session: the 8,000-triangle figure above was
+    wrong and came from me. The props' Hedge is not a bush but a 6 m subdivided block of 192 triangles, so a 60 m
+    hedgerow was about 1,344, not 8,000. The new swept Hedge Run is 20 triangles for a 6.5 m piece, so that hedgerow
+    is now about 140 - a real 9.6x win rather than the 20x claimed. The swap is DONE: LandscapeGraphs.Settlements
+    instances Hedge Run at the existing hedgeSpots with Length from Hedge Spacing, so pieces abut into a run and every
+    filter is kept. It loses the old block's lumpy displacement, which is smoother and tidier and suits a clipped
+    hedge, but is a visible change.
 
 - *Fair Weather:* **One generator, two grounds: the static space is gone and a planet patch stands beside the ring**
   [look] [high priority] (Majeric, 2026-10-22): Majeric (2026-10-22): "I want fair weather and humble abode aligned
@@ -1302,12 +1353,12 @@ top. Order is by priority (the user can move anything up). Done items move to th
   need a layout harness that can run SettlementLayout without the GPU heights; there is none yet. Awaiting Majeric's
   look.
 
-- *Humble Abode:* **Provinces: broad regions standing in for countries, carrying culture** [high priority] (Majeric,
-  2026-10-22): Majeric (2026-10-22): 'Add the broader province regions we can add cultural details. They can be
-  standing for countries etc.' The planet's chain today is region (a Voronoi cell of LandUse: sea, forest, mountain,
-  meadow, town centre, suburb...) then place (LandUsePlace: a name, a kind, a centre region and the regions belonging
-  to it). It stops there. A region is land COVER, not identity, and nothing above a single settlement names or
-  characterises a tract of the world. A province is the same idea as the quarter one level up - quarter is to a
+- *Humble Abode:* **Provinces: broad regions standing in for countries, carrying culture** [now] [high priority]
+  (Majeric, 2026-10-22): Majeric (2026-10-22): 'Add the broader province regions we can add cultural details. They can
+  be standing for countries etc.' The planet's chain today is region (a Voronoi cell of LandUse: sea, forest,
+  mountain, meadow, town centre, suburb...) then place (LandUsePlace: a name, a kind, a centre region and the regions
+  belonging to it). It stops there. A region is land COVER, not identity, and nothing above a single settlement names
+  or characterises a tract of the world. A province is the same idea as the quarter one level up - quarter is to a
   settlement what a province is to a planet: a named part with a job and a character - and it is where CULTURE lives.
   Each province stands in for a country: its own building tier and materials, wall and boundary kinds, field shapes
   and sizes, planting and crops, roof pitches, colours within the solarpunk palette, place-name style, and whatever
@@ -1319,7 +1370,36 @@ top. Order is by priority (the user can move anything up). Done items move to th
   settlements; whether a province can span the ring as well as the planet, since one generator now serves both and a
   ring's segments could be as culturally distinct as a planet's provinces; and whether culture is a weighted blend at
   a border or a hard edge. Related: ha-quarters (the layer below), regions-farmland, 33 (a flat Voronoi test scene,
-  one region type per cell), ha-places-read.
+  one region type per cell), ha-places-read. 2026-10-22, Majeric: 'Start with 6 and see how we like it.' So six
+  provinces on Humble Abode to begin with, treated as a number to tune rather than a settled answer - the point of six
+  is to find out whether the planet reads as six countries or as one place with six accents. With ten settlements that
+  is roughly one or two each, which is enough for a family resemblance to show between neighbours and few enough that
+  each province can be given real character by hand-set rules rather than generated blandly. The deliverable is a
+  comparison Majeric can judge: the same KIND of settlement - say a village - seen in three or four different
+  provinces, so the cultural difference reads at a glance, plus one wide view showing where the borders fall and
+  whether they follow the terrain. 2026-10-22, the next step and the cheapest one: wire the provinces into the
+  settlements. All the parts exist. The six are baked with tint, trim, enclosure, field size, field order, orchard
+  share, roof pitch, solar share and grandeur. TownEnclosure.TierOf(SettlementKind) is the single place a tier is
+  decided, and the building session has said a province can hand it Tint, Trim and Stone and it will take them
+  straight - about a line each side. The result is two settlements on the planet that look like they come from
+  different countries, visible in the Planet Workshop the same session, and it proves the province data is shaped
+  right before anything else depends on it. Do this BEFORE bake-or-stream, which is plumbing with nothing to look at.
+
+- *Humble Abode:* **Bake or stream: the gate everything queues behind** [high priority] (Majeric, 2026-10-22): The
+  one-system session unified the CHART but not the BUILD PATH, and named this as the open question. State as of
+  2026-10-22: GroundSpace (was StripSpace) and PlanetPatch are shared - Fair Weather's GenCore, LandUseNode,
+  NetworkNode, ParcelNode and TerrainNodes all read GroundSpace, and SettlementBuild builds a PlanetPatch over a
+  settlement's frame and takes its lot yaw from it. So both worlds answer 'where does a thing stand and which way is
+  up' through one piece of code. But SettlementBuild line 156 is still 'new TownGrammar(into)': three builders now sit
+  on one chart - Fair Weather's generator (editor-only, bakes), TownGrammar (runtime, what the streamer calls), and
+  the landscape's City/Town/District/Village graphs (editor-only, reachable from neither). THE GATE: the landscape
+  graphs and Fair Weather's generator are editor-only while Humble Abode streams, so a streamed settlement cannot be
+  built through the landscape's Town graph until baking becomes a CACHE of the same generator rather than a separate
+  code path. Everything queues behind it - ha-quarters (adopting the District graph), regions-farmland (walls round
+  fields), provinces reaching the buildings, and td-fw-runtime. Worth half an hour of reading before designing: the
+  answer may be that the landscape graphs bake per patch into the same form the streamer already consumes, in which
+  case it is far smaller than it sounds. Note the Planet Workshop displays whatever the streamers build, so it needs
+  no work of its own - the moment the streamer builds through the graphs, the workshop shows it.
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
@@ -4661,6 +4741,14 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-10-22: [awaiting your look] **Settlements build ways but zero lots: no buildings anywhere** (2026-10-22): Found
+  2026-10-22 by the building session, in play mode in LargeSolarSystem. SettlementStreamer.RequestPad('pad-tansyport')
+  builds Tansyholm fine - 3 patches, ground, paving, 5 lamps, 201k triangles - but every patch reports lots=0 while
+  ways are laid normally (TownCentre 7 ways, two Suburbs 2 each). Its own report says '0 buildings, 0 plants'. So
+  every settlement on the planet is currently streets and lamps on bare ground. Not investigated:
+  SettlementLayout.FillAlong's TryLot is the place to look, and the one-system session was refactoring the planner and
+  GroundSpace the same day, so it is most likely from that in-flight work. It blocks anything that needs real lots,
+  including the garden walls in ha-building-brief.
 - 2026-10-21: [awaiting your look] **Settlements do not build in the Planet Workshop** (2026-10-21): The
   SettlementStreamer and RuinStreamer install in the Planet Workshop and find their plans (FindPad("pad-tansyport")
   returns Tansyport Pad), but after RequestPad and 30 s at 900 m over the pad's own direction, Live is 0 and nothing
