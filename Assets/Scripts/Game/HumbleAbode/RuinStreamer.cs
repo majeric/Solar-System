@@ -414,8 +414,9 @@ namespace HumbleAbode
 		public readonly List<Color> Colours = new();
 		public readonly List<int> Triangles = new();
 
-		/// A mesh's faces split by material (and into MaxVertices pieces)
-		public static List<MeshArrays> Split(MeshData m)
+		/// A mesh's faces split by material (and into MaxVertices pieces); with a level of detail given (0 near), only
+		/// the faces of that level and those with none (a graph's Level of Detail node marks the rest)
+		public static List<MeshArrays> Split(MeshData m, int level = -1)
 		{
 			List<MeshArrays> all = new List<MeshArrays>();
 			if (m == null || m.FaceCount == 0)
@@ -426,11 +427,12 @@ namespace HumbleAbode
 			Color[] faceColour = m.FaceAttrs.Get("color")?.Colors();
 			Color[] cornerColour = m.CornerAttrs.Get("color")?.Colors();
 			Color[] pointColour = m.PointAttrs.Get("color")?.Colors();
+			int[] levels = level >= 0 ? m.FaceAttrs.Get(Geometry.LevelAttribute)?.Ints() : null;
 			Dictionary<int, MeshArrays> open = new Dictionary<int, MeshArrays>();
 			for (int f = 0; f < m.FaceCount; f++)
 			{
 				int n = m.FaceSize[f];
-				if (n < 3)
+				if (n < 3 || (levels != null && levels[f] != level))
 				{
 					continue;
 				}

@@ -75,8 +75,11 @@ namespace HumbleAbode
 		/// to the planet isn't mirrored (as PilotTown.Place has it)
 		public static float Handed;
 
+		/// byGraph: the patch's town is built afterwards by a Geometry Nodes graph on the main thread's say
+		/// (Settlement.GraphTown), so only its ground (ungraded but for the pad) and pad are made here, not the
+		/// grammar's lots, props, paving or plants
 		public static SettlementPatchData Build(SettlementPatch p, SettlementCoarse coarse, LandUseMap map, HashSet<int> built,
-			float sea, ClimateBand band, int seed, Dictionary<string, SettlementProto> protos)
+			float sea, ClimateBand band, int seed, Dictionary<string, SettlementProto> protos, bool byGraph = false)
 		{
 			Random rng = new Random(seed);
 			SettlementPatchData data = new SettlementPatchData { patch = p };
@@ -90,6 +93,10 @@ namespace HumbleAbode
 
 			// Layout, then grading: the square, the ways, the plots
 			SettlementLayout.Lay(p, map, built, sea, band, rng);
+			if (byGraph)
+			{
+				return ByGraph(p, data, g);
+			}
 			if (p.hasSquare)
 			{
 				g.Level(p.squareCentre, Vector2.up, p.squareHalf, 5);
@@ -126,6 +133,7 @@ namespace HumbleAbode
 			MeshKit kit = new MeshKit(space);
 			data.kit = kit;
 			data.kits.Add(kit);
+			LandUseProvince province = ProvinceOf(map, p.region);
 
 			foreach (SettlementLot lot in p.lots)
 			{
@@ -156,6 +164,7 @@ namespace HumbleAbode
 				TownGrammar grammar = new TownGrammar(into);
 				grammar.Build(b);
 				Dark(into, start);
+				Dress(into, start, province);
 				data.buildings++;
 				Plants(data, Local(space, grammar.Plantings), band, rng, protos);
 				Garden(data, lot, band, rng, protos);
@@ -206,6 +215,26 @@ namespace HumbleAbode
 			return data;
 		}
 
+		/// A patch whose town a graph builds: the pad graded, the ground's arrays, the local space and the pad's frame
+		private static SettlementPatchData ByGraph(SettlementPatch p, SettlementPatchData data, PatchGround g)
+		{
+			if (p.hasPad)
+			{
+				data.padLevel = g.Level(p.padAt, p.padFacing, Vector2.one * (LandingPads.Radius + LandingPads.Apron), 10);
+			}
+			data.ground = g.RenderData();
+			data.collider = g.ColliderData();
+			data.origin = p.frame.Centre * p.frame.Radius;
+			data.rotation = Quaternion.LookRotation(p.frame.North, p.frame.Centre);
+			if (p.hasPad)
+			{
+				Frame(p, data, p.padAt, p.padFacing, data.padLevel, out Vector3 o, out _, out Vector3 y, out Vector3 z);
+				data.padOrigin = o;
+				data.padRotation = Quaternion.LookRotation(y, z);
+			}
+			return data;
+		}
+
 		/// About how many vertices go in one piece of a patch's buildings mesh (made in one frame on the main thread)
 		public const int KitVertices = 30000;
 
@@ -249,6 +278,49 @@ namespace HumbleAbode
 			for (int k = start; k < kit.Uvs.Count; k++)
 			{
 				kit.Uvs[k] = new Vector2(1, kit.Uvs[k].y);
+			}
+		}
+
+		/// The province a patch's region lies in, or null on a map baked before provinces existed
+		public static LandUseProvince ProvinceOf(LandUseMap map, int region)
+		{
+			if (map?.provinces == null || map.regions == null || region < 0 || region >= map.regions.Length)
+			{
+				return null;
+			}
+			int index = map.regions[region].province;
+			return index >= 0 && index < map.provinces.Length ? map.provinces[index] : null;
+		}
+
+		/// The white the provinces' tints are measured from (PlanetProvinces.Set): a wall at this white takes the
+		/// province's tint exactly, and the grammar's warmer and cooler whites keep their shade relative to it
+		private static readonly Color ProvinceWhite = new(0.94f, 0.95f, 0.95f);
+
+		/// Builds from start on in the province's own colours: its walls take the province's tint and its woodwork
+		/// its trim, so a settlement looks like its neighbours and unlike the ones over the border. Glass (alpha 0),
+		/// cyan, planting and stone are left as the grammar made them, which keeps it inside the solarpunk palette
+		private static void Dress(MeshKit kit, int start, LandUseProvince province)
+		{
+			if (province == null)
+			{
+				return;
+			}
+			Color wall = new Color(province.tint.r / ProvinceWhite.r, province.tint.g / ProvinceWhite.g, province.tint.b / ProvinceWhite.b);
+			for (int k = start; k < kit.Colours.Count; k++)
+			{
+				Color c = kit.Colours[k];
+				if (c.a < 0.5f)
+				{
+					continue;
+				}
+				if (c.r > 0.85f && c.g > 0.85f && c.b > 0.8f && c.r - c.b < 0.15f)
+				{
+					kit.Colours[k] = new Color(c.r * wall.r, c.g * wall.g, c.b * wall.b, c.a);
+				}
+				else if (c == TownGrammar.Wood)
+				{
+					kit.Colours[k] = new Color(province.trim.r, province.trim.g, province.trim.b, c.a);
+				}
 			}
 		}
 

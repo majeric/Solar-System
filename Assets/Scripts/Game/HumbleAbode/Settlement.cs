@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading.Tasks;
 using FairWeather;
+using GeometryNodes;
+using Heliopause.GeometryNodes;
 using Unity.Jobs;
 using UnityEngine;
 using Debug = UnityEngine.Debug;
@@ -25,6 +27,18 @@ namespace HumbleAbode
 		public bool Failed { get; private set; }
 		public string Report { get; private set; } = "Not built";
 		public readonly List<SettlementPatchData> Patches = new();
+
+		/// The one place whose town centre is built by the landscape's Town graph (SettlementGraphs) instead of the
+		/// grammar, streamed through the graph as the ruins are (to-do bake-or-stream); null builds every place by the
+		/// grammar. A trial: one town until the graph's town is judged against the grammar's
+		public static string GraphTown = "Osierport";
+
+		/// A place's heart: the one patch its graph builds (a village's only patch, a town's centre, a city's core)
+		private static bool IsHeart(SettlementKind kind) =>
+			kind == SettlementKind.Village || kind == SettlementKind.TownCentre || kind == SettlementKind.CityCore;
+
+		/// What the Town graph's stage made and cost, for the place built through it (else empty)
+		public string GraphReport { get; private set; } = "";
 
 		/// The largest single stretch of main-thread work while building (ms), for the hitch budget
 		public float WorstStepMs { get; private set; }
@@ -117,7 +131,20 @@ namespace HumbleAbode
 				yield break;
 			}
 
-			// The rest on a worker thread
+			// The rest on a worker thread (for the graph's town, only its ground and pad)
+			// A place's own graph (Resources/HumbleAbode/Settlements/<name>) wins; else the trial town's Town graph
+			GeometryGraph placeGraph = Resources.Load<GeometryGraph>(SettlementGraphs.PlaceFolder + Place.name);
+			SettlementGraphs graphs = placeGraph || Place.name == GraphTown ? SettlementGraphs.Load() : null;
+			if (!placeGraph && graphs)
+			{
+				placeGraph = graphs.town;
+			}
+			if (graphs && !placeGraph)
+			{
+				Debug.LogWarning($"Settlement: {Place.name} is to be built by a graph but there is none; built by the grammar");
+				graphs = null;
+			}
+			bool byGraph = graphs;
 			ClimateBand band = map.regions[Place.centre].Band;
 			SettlementCoarse coarse = _streamer.Coarse;
 			Dictionary<string, SettlementProto> protos = _streamer.Protos;
@@ -127,7 +154,7 @@ namespace HumbleAbode
 				List<SettlementPatchData> results = new List<SettlementPatchData>();
 				foreach (SettlementPatch patch in patches)
 				{
-					results.Add(SettlementBuild.Build(patch, coarse, map, built, sea, band, patch.seed, protos));
+					results.Add(SettlementBuild.Build(patch, coarse, map, built, sea, band, patch.seed, protos, byGraph && IsHeart(patch.kind)));
 				}
 				return results;
 			});
@@ -143,6 +170,23 @@ namespace HumbleAbode
 			{
 				Fail("build failed: " + work.Exception);
 				yield break;
+			}
+
+			// The graph's town, evaluated on a worker over the patch's own ground
+			Dictionary<SettlementPatchData, GraphBuilt> graphBuilt = new Dictionary<SettlementPatchData, GraphBuilt>();
+			if (byGraph)
+			{
+				foreach (SettlementPatchData data in work.Result)
+				{
+					if (IsHeart(data.patch.kind))
+					{
+						GraphBuilt made = new GraphBuilt();
+						graphBuilt[data] = made;
+						Mark("before the graph");
+						yield return RunGraph(placeGraph, data, sea, made);
+						step.Restart();
+					}
+				}
 			}
 
 			// The meshes, one patch a frame
@@ -257,6 +301,17 @@ namespace HumbleAbode
 				{
 					Pad(town, data);
 				}
+				if (graphBuilt.TryGetValue(data, out GraphBuilt fromGraph))
+				{
+					Mark("lamps and plants");
+					yield return null;
+					step.Restart();
+					GraphStats stats = new GraphStats();
+					yield return MakeGraphTown(town, label, graphs, fromGraph, Mark, step, stats);
+					triangles += stats.Triangles;
+					GraphReport = fromGraph.Error ?? $"Town graph: {stats.Triangles / 1000f:F1}k triangles in {stats.Meshes} meshes, {stats.Colliders} box colliders, " +
+					              $"{stats.Lamps} lamps; graph {fromGraph.GraphMs} ms and realise/split {fromGraph.SplitMs} ms on workers";
+				}
 				Plants.Add((data.origin, Group(data.plants, true), Group(data.plants, false)));
 				Mark("lamps and plants");
 				yield return null;
@@ -317,7 +372,7 @@ namespace HumbleAbode
 			         $"{plants} plants, {_lamps.Count} lamps running, {triangles / 1000}k triangles" +
 			         (HeroName != null ? $", hero {HeroName}" : "") + (PadLevel > 0 ? $", {PadName}" : "") + $"; worker {workMs} ms, " +
 			         $"all {total.ElapsedMilliseconds} ms over frames, worst main-thread step {WorstStepMs:F1} ms ({_worstStep})" +
-			         (skipped.Count > 0 ? "; skipped " + string.Join("; ", skipped) : "");
+			         (skipped.Count > 0 ? "; skipped " + string.Join("; ", skipped) : "") + (GraphReport != "" ? "; " + GraphReport : "");
 			Debug.Log("Settlement: " + Report);
 			// Dissolve the buildings in rather than let them pop; the plants follow once they have
 			// foreach (var town in _towns) Appear.On(town.gameObject, AppearSeconds);   // waits on Appear.cs compiling in Unity
@@ -722,6 +777,180 @@ namespace HumbleAbode
 			mc.enabled = false;
 			bakes.Add((mesh, mc, new BakeJob(mesh.GetInstanceID()).Schedule()));
 			return mesh.triangles.Length / 3;
+		}
+
+		// ------------------------------------------------------------------------------------------------------------
+		// The town through the landscape's Town graph
+
+		/// What the Town graph made for a patch (on workers) and what it cost
+		private class GraphBuilt
+		{
+			public List<MeshArrays> Meshes;
+			public List<IColliderData> Colliders;
+			public List<PointLightData> Lights;
+			public long GraphMs, SplitMs;
+			public string Error;
+		}
+
+		/// What its objects came to
+		private class GraphStats
+		{
+			public int Triangles, Meshes, Colliders, Lamps;
+		}
+
+		/// The Town graph evaluated over a patch: its ground (the patch's, in the patch's local space) as the
+		/// evaluation-wide Ground every node standing things on the ground reads, its Centre the patch's centre, and
+		/// Biome At answering the town wherever the patch's inner ground is dry and off the pad (the global source
+		/// put back once it's done); then realised, its near level kept and split by material on a worker
+		private IEnumerator RunGraph(GeometryGraph graph, SettlementPatchData data, float sea, GraphBuilt into)
+		{
+			SettlementPatch p = data.patch;
+			PatchGround g = p.ground;
+			Rect inner = g.Inner;
+			Vector3 origin = data.origin;
+			Quaternion rotation = data.rotation;
+			// The ground's vertices are in the generator's space (the unit sphere, scaled by its transform)
+			Matrix4x4 toBody = _body.transform.worldToLocalMatrix * _generator.transform.localToWorldMatrix;
+			Task<MeshData> groundTask = Task.Run(() => LocalGround(data, toBody));
+			while (!groundTask.IsCompleted)
+			{
+				yield return null;
+			}
+			if (groundTask.IsFaulted)
+			{
+				into.Error = "Town graph: its ground failed: " + groundTask.Exception;
+				yield break;
+			}
+
+			int town = (int)LandscapeMap.Biome.TownCentre;
+			int open = (int)LandscapeMap.Biome.Grassland;
+			BiomeAtNode.BiomeSource source = (position, _) =>
+			{
+				Vector2 at = p.frame.ToMap((origin + rotation * position).normalized);
+				return inner.Contains(at) && !p.OnPad(at, 4) && g.TrueHeight(at.x, at.y) > sea + 1.5f ? town : open;
+			};
+			BiomeAtNode.BiomeSource previous = BiomeAtNode.Source;
+			BiomeAtNode.Source = source;
+			Stopwatch watch = Stopwatch.StartNew();
+			GraphJob job = GraphJob.Start(graph, new Dictionary<string, object> { ["Centre"] = Vector3.zero, ["Seed"] = p.seed }, Matrix4x4.identity, null, true, null,
+				GraphContext.With(null, FoundationNode.GroundContext, new Geometry { Mesh = groundTask.Result }));
+			try
+			{
+				while (!job.IsDone)
+				{
+					yield return null;
+				}
+			}
+			finally
+			{
+				if (BiomeAtNode.Source == source)
+				{
+					BiomeAtNode.Source = previous;
+				}
+			}
+			into.GraphMs = watch.ElapsedMilliseconds;
+			GraphResult result = job.Result;
+			if (result == null || !result.Ok)
+			{
+				into.Error = "Town graph failed: " + (job.Failure?.Message ?? (result == null ? "no result" : string.Join("; ", result.Errors)));
+				Debug.LogWarning($"Settlement: {name}: {into.Error}");
+				yield break;
+			}
+
+			watch.Restart();
+			Task split = Task.Run(() =>
+			{
+				Geometry realised = RealizeInstancesNode.Realize(result.Geometry, 0);
+				into.Meshes = MeshArrays.Split(realised.Mesh, 0);
+				into.Colliders = new List<IColliderData>(realised.Colliders);
+				into.Lights = new List<PointLightData>(realised.Lights);
+			});
+			while (!split.IsCompleted)
+			{
+				yield return null;
+			}
+			into.SplitMs = watch.ElapsedMilliseconds;
+			if (split.IsFaulted)
+			{
+				into.Error = "Town graph: its meshes failed: " + split.Exception;
+				Debug.LogWarning($"Settlement: {name}: {into.Error}");
+			}
+		}
+
+		/// The patch's ground (its drawn surface) carried from the generator's space into the patch's local space,
+		/// where the graph builds
+		private static MeshData LocalGround(SettlementPatchData data, Matrix4x4 toBody)
+		{
+			MeshData m = new MeshData();
+			Quaternion toLocal = Quaternion.Inverse(data.rotation);
+			foreach (Vector3 v in data.ground.vertices)
+			{
+				m.AddPoint(toLocal * (toBody.MultiplyPoint3x4(v) - data.origin));
+			}
+			int[] t = data.ground.triangles;
+			for (int k = 0; k + 2 < t.Length; k += 3)
+			{
+				m.AddFace(t[k], t[k + 1], t[k + 2]);
+			}
+			return m;
+		}
+
+		/// The graph's town as objects under the patch's: Town Graph &gt; Buildings, Plants, Earth (a mesh per material
+		/// piece), Colliders and Lamps (real lights), over frames
+		private IEnumerator MakeGraphTown(Transform town, string label, SettlementGraphs graphs, GraphBuilt built,
+			System.Action<string> mark, Stopwatch step, GraphStats stats)
+		{
+			if (built.Error != null || built.Meshes == null)
+			{
+				yield break;
+			}
+			Transform root = Group(town, "Town Graph");
+			string[] slots = { "Buildings", "Plants", "Earth" };
+			Material[] materials = { _structure, graphs.plants ? graphs.plants : _structure, graphs.earth ? graphs.earth : _structure };
+			Dictionary<int, Transform> groups = new Dictionary<int, Transform>();
+			int[] numbers = new int[slots.Length];
+			foreach (MeshArrays arrays in built.Meshes)
+			{
+				int slot = Mathf.Clamp(arrays.Material, 0, slots.Length - 1);
+				if (!groups.TryGetValue(slot, out Transform group))
+				{
+					groups[slot] = group = Group(root, slots[slot]);
+				}
+				string pieceName = $"{slots[slot]} {++numbers[slot]}";
+				Mesh mesh = arrays.ToMesh($"{label} Town Graph {pieceName}");
+				_owned.Add(mesh);
+				GameObject go = new GameObject(pieceName) { layer = _body.gameObject.layer };
+				go.transform.SetParent(group, false);
+				go.AddComponent<MeshFilter>().sharedMesh = mesh;
+				go.AddComponent<MeshRenderer>().sharedMaterial = materials[slot];
+				stats.Triangles += arrays.Triangles.Count / 3;
+				stats.Meshes++;
+				mark("graph mesh");
+				yield return null;
+				step.Restart();
+			}
+
+			Transform colliders = built.Colliders.Count > 0 ? Group(root, "Colliders") : null;
+			foreach (IColliderData collider in built.Colliders)
+			{
+				if (stats.Colliders > 0 && stats.Colliders % 40 == 0)
+				{
+					mark("graph colliders");
+					yield return null;
+					step.Restart();
+				}
+				GameObject go = new GameObject(string.IsNullOrEmpty(collider.Name) ? "Box" : collider.Name) { layer = _body.gameObject.layer };
+				go.transform.SetParent(colliders, false);
+				collider.Build(go);
+				stats.Colliders++;
+			}
+
+			Transform lamps = built.Lights.Count > 0 ? Group(root, "Lamps") : null;
+			foreach (PointLightData light in built.Lights)
+			{
+				Lamp(lamps, light.Position, $"Lamp {++stats.Lamps}", light.Range, light.Intensity, light.Color);
+			}
+			mark("graph colliders and lamps");
 		}
 
 		/// The landing pad built into the patch: the baked Landing Pad graph (LandingPadKit) on its graded ground, its

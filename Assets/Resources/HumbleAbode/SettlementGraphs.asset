@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5faf3d9e40cb4cd8a26233b023463e64, type: 3}
+  m_Name: SettlementGraphs
+  m_EditorClassIdentifier: Assembly-CSharp::HumbleAbode.SettlementGraphs
+  town: {fileID: 11400000, guid: b2acc3487560222479db36bfb2861cba, type: 2}
+  plants: {fileID: 2100000, guid: d4d604730108d0b408ecc2e078a3934a, type: 2}
+  earth: {fileID: 2100000, guid: a8888b1d5531f964e9d931d2a41f3f92, type: 2}
