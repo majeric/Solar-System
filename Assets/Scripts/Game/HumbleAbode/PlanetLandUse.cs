@@ -872,6 +872,17 @@ namespace HumbleAbode
 
 			map.places = places.ToArray();
 
+			// The provinces last: grown over the finished land, and they need the places to know which
+			// settlements stand in each of them (PlanetProvinces)
+			string[] provinceLog = PlanetProvinces.Grow(map, s.seed);
+			if (log != null)
+			{
+				foreach (string line in provinceLog)
+				{
+					log.AppendLine(line);
+				}
+			}
+
 			if (log != null)
 			{
 				List<float> land = new List<float>();

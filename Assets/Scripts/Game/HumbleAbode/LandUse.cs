@@ -70,10 +70,69 @@ namespace HumbleAbode
 		public int[] neighbours;
 		/// The settlement it belongs to (index into LandUseMap.places), or -1
 		public int place = -1;
+		/// The province it belongs to (index into LandUseMap.provinces), or -1 for open sea
+		public int province = -1;
 
 		public LandUse Use => (LandUse)use;
 		public LandUse Wild => (LandUse)wild;
 		public ClimateBand Band => (ClimateBand)band;
+	}
+
+	/// What a province's boundaries are made of: the thing that most marks one culture's country off from
+	/// another's when you look across it
+	public enum Enclosure
+	{
+		/// Dry-built stone, the walls following the ground
+		StoneWall,
+		/// Clipped hedge, thick and low
+		Hedge,
+		/// A raised earth bank, often with a hedge along its top
+		Bank,
+		/// Little enclosure at all: open country divided by tracks and planting alone
+		Open,
+	}
+
+	/// A province of Humble Abode: a broad tract of country standing in for a country, holding several settlements
+	/// and giving them a family resemblance (Majeric, 2026-10-22: "Add the broader province regions we can add
+	/// cultural details. They can be standing for countries etc."). Latitude and rainfall already differ the
+	/// planet, but they do it in bands, and bands read as a gradient; what makes country read as somewhere rather
+	/// than anywhere is that neighbouring settlements resemble each other and differ from the ones over the hill.
+	/// A province is to a planet what a quarter is to a settlement: a named part with a character
+	[Serializable]
+	public class LandUseProvince
+	{
+		public string name;
+		/// The region its growth started from, and every region that belongs to it
+		public int centre;
+		public int[] regions;
+		/// The settlements standing in it (indices into LandUseMap.places)
+		public int[] places;
+
+		/// What its country is like, in a sentence, for people reading the file
+		public string character;
+
+		/// How its buildings lean within the village/town/city tiers the graphs already author: 0 keeps every
+		/// settlement at its own tier, below 0 builds plainer than its size suggests, above 0 grander
+		public float grandeur;
+		/// Its walls, trim and woodwork, within the solarpunk palette (white walls, blue glass, cyan for transit)
+		public Color tint, trim;
+		/// How steep its roofs are, 0 flat to 1 steep, and the share of a roof it gives to solar
+		public float roofPitch, solar;
+
+		/// What divides its fields (an Enclosure, stored as its number)
+		public int enclosure;
+		/// How big its fields are (m across) and how regular, 0 wandering to 1 ruled
+		public float fieldSize, fieldOrder;
+		/// How much of its worked land is orchard rather than open field, 0 to 1
+		public float orchards;
+
+		/// Its mean height above the sea (m), latitude, wetness and distance from the sea (m): what the land itself
+		/// is like, which is where its culture came from
+		public float height, latitude, wetness, seaDistance;
+		/// Its mean slope (degrees): rough ground makes a different people from flat
+		public float roughness;
+
+		public Enclosure Enclosure => (Enclosure)enclosure;
 	}
 
 	/// A named place: a town (centre, suburbs and the fields it works), a village, a stewardship post or the
@@ -102,6 +161,8 @@ namespace HumbleAbode
 		public float seaRadius, regionArea;
 		public LandUseRegion[] regions;
 		public LandUsePlace[] places;
+		/// The provinces, grown over the land after the places are placed (empty on a map baked before they existed)
+		public LandUseProvince[] provinces = System.Array.Empty<LandUseProvince>();
 		/// The elevator's base region, or -1
 		public int elevatorRegion = -1;
 		/// How many samples of the planet's heights the labels were made from
