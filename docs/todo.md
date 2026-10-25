@@ -1653,7 +1653,20 @@ top. Order is by priority (the user can move anything up). Done items move to th
   unexplained 4.7 s stall in a 3.7 GB editor), it couldn't reproduce the falling-through bug, and it stopped another
   agent's play once. Mixed. *2026-10-25:* Railway fixes (Opus, normal effort): walk-in train fitted and working,
   stations aligned, clearance down to 6 near-misses, about 3 h across restarts and permission outages. Underground
-  stations, junctions in tunnels and run-ins were left. Good on what it did; scope only partly finished.
+  stations, junctions in tunnels and run-ins were left. Good on what it did; scope only partly finished. *2026-10-25:*
+  Loading research (Sonnet, medium effort): useful doc in about 20 min and honest about thin sources; found a likely
+  popping cause by reading our own code. Good value. *2026-10-25:* Countryside fixes (Opus, normal effort): found both
+  real causes with evidence (interpolated planet pose for floaters; patch arrivals clearing live cells for popping),
+  proved one load and one unload per cell, cut triangles 50-70%. Excellent. *2026-10-25:* Pose fix (Sonnet, medium
+  effort): shared PlanetPose helper and a careful audit in about 45 min, honest that the dark towers weren't
+  reproduced. Good. *2026-10-25:* Cells contain (Opus, normal effort): done in about 45 min, with before/after pairs,
+  checks re-run, and the gash traced to plan lake 28. Good. *2026-10-25:* Rail holes and articulated train (Opus,
+  normal effort): articulated cars working (floors within 0.08 m), land cut at most places, tunnel ground hits 468 to
+  29, in about 2 h. Left the junction tunnel hits. Good. *2026-10-25:* Rail holes second pass (Opus, normal effort):
+  tunnel ground hits to 15 (all genuine plan clashes), coarse-level hits to 0; honest about what it couldn't fix or
+  confirm. Good. *2026-10-25:* Rail clashes (Opus, normal effort): fixed the clashes and found the real 'pit' cause
+  (fake river viaducts), but charged ahead without researching crossing types, and its trade-off pushed a platform 27
+  m underground and added plan failures. This led to the new research-before-solving rule.
 
 63. *Geometry Nodes:* **Railway kit: geometry built, awaiting Majeric's look** [look] (Majeric, 2026-10-23): Rail
     graphs (Track, Viaduct, Bore, Mountain Portal, Glass Tunnel, Shore Portal, Station, Train, Demo) in
@@ -1696,11 +1709,42 @@ top. Order is by priority (the user can move anything up). Done items move to th
   2 ms slices; patch colliders kept until the planet's ground is back; settlements share the coarse arrays (300 ms GC
   frames gone) and bake ground on a job; rail chunks finished in 3 ms slices. Test 'Stand on fine ground while its
   hole is cut and closed again' passes. Numbers and what is left in docs/world-performance.md; switches
-  GroundPatch.Gradual and CelestialBodyGenerator.SliceTileWork. Awaiting Majeric's look
+  GroundPatch.Gradual and CelestialBodyGenerator.SliceTileWork. Awaiting Majeric's look 2026-10-25, Majeric:
+  'Framerate is still really slow.' and 'Maybe you should research some loading strategies. Racing games are a good
+  candidate. Flight simulators are another.' 2026-10-25: research written to docs/loading-strategies.md (sources thin
+  for racing games and flight sims: many talks are members-only). Top five: always-resident far stand-ins (HLOD) so
+  nothing vanishes; one shared streaming policy (speed-aware hysteresis, focus ahead of the velocity, screen-size
+  priority); one shared per-frame budget across streamers that backs off when frames are slow, plus pooling; replace
+  on/off height gates with a detail ramp and dither fades; a cheaper countryside every frame (cached visibility, no
+  far shadows, tree impostors).
 
 65. *Humble Abode:* **Walk-in train model** [look] (Majeric, 2026-10-24): Rail Train Walk-in (TrainGraphs.cs): 3 cars
     you can board, walk through and sit in, sliding doors, two cabs, gangways, box colliders; swap into the railway
     and add boarding, seats and cab control. Built and unit-tested (9k triangles); awaiting Majeric's look
+
+- *Humble Abode:* **Cells contain their type, they don't fill it** [look] [high priority] (Majeric, 2026-10-25):
+  Majeric, 2026-10-25: 'when defining biomes/region types for every Voronoi cell, the idea was that the cell contained
+  a type of that object. It didn't necessarily occupy the whole of that cell. The consequence of that decision was
+  that every cell was filled up. Like a cell should contain a farm or two, not that the cell should be a farm. We
+  could dial back the landscaping further by following this idea. The only exception to this is the settlements. Keep
+  them the full size.' 2026-10-25: a farm cell now holds one or two compact holdings (40-130 m a side by use, on the
+  best dry, level ground found, a yard beside, the province's walls or hedges with a gate, crops or a grazed sward
+  with field shelters, long ones split into two fields); works get their own ground (a wind farm a 300 m strip, solar
+  140x90, single works ~70 m); open-forest copses 1-2, wild shrubs 1.6x apart; the rest is open grass with a few
+  Kerr-seeded hedgerow and specimen trees. Settlements untouched. Switch: CountrysideRecipes.Contain
+  (CountrysideViews.Contain(false) for before renders; CountrysideViews.Plots(cell) lists a cell's plots). Countryside
+  at the survey views (main camera): Appleforth 1.11M to 0.34M triangles, 175 to 144 draws; Dryfield 2.48M to 0.62M,
+  152 to 128; Thwaite 0.64M to 0.17M, 94 to 97. Fly-through: 310 loads, 0 twice; floaters 24/6393 over 0.5 m, all in
+  woods and wild. Renders: scratchpad world/contain/*-pair.png. Awaiting Majeric's look.
+
+- *Tools, tests and housekeeping:* **The shared world check (Heliopause > World > World Check)** [look] (Majeric,
+  2026-10-25): One check every agent passes before calling world work done: at seven standard places where the layers
+  meet (TestSites.WorldPlaces: Teakside's station, a field beside the railway, a tunnel mouth, an ancient site, a
+  river mouth, a settlement edge, a lake shore) it checks floaters and sunk pieces in every layer, things standing in
+  water, cliffs cut by ground edits, the railway's clearance, a fly-through for anything streamed in twice, the frame
+  at two views, and daylight views on one contact sheet. World.WorldCheck.Run(quick) from an eval; report
+  Temp/world-check.txt, views Temp/world-check/. Awaiting Majeric's look. Built 2026-10-25; baseline run pending the
+  editor; awaiting Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
@@ -2224,6 +2268,71 @@ The home planet: the wild, the towns, the space elevator.
   before their holes and stay until the tiles are back. Switches to rule the new code out: World.GroundPatch.Gradual =
   false, CelestialBodyGenerator.SliceTileWork = false. Need from Majeric: where (planet, place, on foot or in the
   ship) and what he was doing.
+- **Countryside: floating pieces, repeated popping, too dense** [look] [high priority] (Majeric, 2026-10-25): Majeric,
+  2026-10-25, after playing: 'There's still quite a bit of landscaping that is floating in the air.' 'I'm also seeing
+  landscaping loading in, disappearing and loading again. It's popping in multiple times.' 'Framerate is still really
+  slow.' 'I think it's okay to be a bit more spartan with the landscape. This is where I wanted copses of trees and
+  not entire Voronoi cells filled with trees. There is a lot of promise. I am loving seeing the ancient ruins etc.'
+  So: ground every piece on the final ground (fine patches arrive later and must re-seat what stands on them); stop
+  load/unload thrash with hysteresis and stable tile ownership; make forest and wild cells mostly open ground with
+  copses, specimen trees and hedgerow trees, keeping a few true woods; lower the countryside's draw and triangle cost
+  accordingly. Countryside fix (2026-10-25). Floating: the planet's rigidbody is interpolated, so its transform stood
+  ~3 m from its colliders and every ground raycast was turned into the planet frame with the wrong pose; ground is now
+  read in the physics pose, patches win over the tile under them, steep-ground probes kick in at 0.8 m, long rows are
+  halved where they would bridge a dip. Anchors over 0.5 m at five towns: 487/49/29445/467/2464 before (plus 11k-22k
+  sunk), 0/1/6/0/0 after (Ambersound's 3.8k are hedges deliberately on banks). Popping: every patch arriving or
+  leaving cleared the cells under it (100-440 cleared and rebuilt per stop); now nothing is cleared: pieces are
+  re-seated in place, remakes swap atomically, new cells grow in over 0.6 s. Low fly-through at 70 m/s: 456 cells
+  loaded once each, 667 dropped once each, none twice. Spartan: 1 in 8 forest cells a true wood (deepest in big
+  forests, never adjacent), the rest open with 1-3 Kerr-seeded copses, Kerr-seeded specimens (one the great tree) and
+  edge trees; hedgerow, cypress, garden-edge and parkland trees all Kerr-seeded; wild cells mostly open; crop plants
+  thinned past half their reach. Countryside triangles at the towns 6.81/4.32/3.30/1.89/4.46M ->
+  2.17/2.01/1.77/0.94/1.48M, draw calls 140/162/89/110/103 -> 107/150/80/99/88. Tools: CountrysideViews.Fly, Events,
+  Floaters (seat-based, physics pose). Awaiting Majeric's look. 2026-10-25, coordinator after the aerial render: the
+  far copse stand-ins are pale cones packed tightly into blocks, which reads as a solid patch from altitude. Thin them
+  and soften their colour, or use impostors.
+- **Gingerfalls houses stand 28-57 m above the ground at its cliff edge** [bug] (agent, 2026-10-25): Found 2026-10-25
+  measuring floaters: Stilted Saddle House 9 and 10 and Pavilion 1 in Gingerfalls have their lowest point 28 to 57 m
+  above the height field (GroundEdits.Sample). Not the pose bug: settlements place from the height field. Likely plots
+  on a cliff edge where the plot's mean level is far above the ground at its corners.
+- **Railway: cut the land where the track meets it, and articulate the train** [look] [high priority] (Majeric,
+  2026-10-25): Majeric, 2026-10-25: 'continue to work on until fixed is the train paths. You need to cut holes where
+  the tracks intersect the land. Also, the train itself will intersect the land, I suspect that's because the train
+  itself is a single rigid model that doesn't follow the path so occasionally the nose or tail pushes into the
+  ground.' Work on this until it's fixed. 2026-10-25 agent: the cars now ride on their own bogies (RailTrain: three
+  kinematic cars, each placed from two bogie points on the line, rider carried by whichever car's floor,
+  seats/cabs/doors per car), the line's levels rounded into vertical curves (RailLine.VerticalCurves). Ride test
+  passes: cars' floors at most 0.077 m off the line (one rigid train: 1.76 m). Land: bores get a never-cut cover (hill
+  kept 1 m over the crown), cuttings stop square 2 m past a portal in fine ground, coarse cuttings widened 1.5x.
+  Clearance now also tests the drawn terrain (RailClearance.SweepRendered: lod0/1/2, fine heights, near view):
+  fine-ground hits in bores 468 -> 29, open-line hits 0 at every level (lod1/lod2 were 81/86 small ones), colliders 0.
+  Left: 29 fine and ~380 lod0 bore samples where another line's cutting or a junction cuts the hill over a bore (Lines
+  1, 6, 35, 40). Renders in the scratchpad world/railholes. Awaiting Majeric's look. 2026-10-25 agent, second pass:
+  bores' covers now go back on after every cutting (never on another line's floor, nor at the portals), on the near
+  mesh and fine ground; cuttings' sides gentler (0.45, out to 40 m), the tunnel mound gentler (0.35); RailLevels reads
+  the smoothed levels; far levels' cuttings widened twice the spacing. Clearance: ground over the open line 0,
+  colliders 0, near level 0 (was 326), fine ground in bores 15 (was 468), far levels 14 and 10 hits of at most 0.4 m
+  on open line (drawn only beyond 8 km). The 15 fine and 9 near hits are plan clashes, not land: Line 21's track runs
+  through Line 1's bore at 1655-1690 m, Line 11's viaduct through Line 6's bore at 2540-2565 m, and Line 9's bore runs
+  under Teakside's ground at 280-320 m. Ride test passes (floors within 0.077 m). Awaiting Majeric's look. 2026-10-25
+  agent: the plan clashes behind the last bore hits are fixed (rail-plan-line-clashes): fine-ground hits in bores 15
+  -> 2, near 9 -> 8 (all River 213's trench over Line 9 near Teakside, a water bug). Ride test passes. Awaiting
+  Majeric's look.
+- **Lake basins cut a steep smooth gash into hillsides** [bug] (2026-10-25): Seen 2026-10-25 in the countryside
+  renders (Appleforth farmland, plan cell 4273, looking at bearing 35): a steep, smooth wall is cut into the hillside
+  down to a pond. It is plan lake 28 (394 m away, area 235,000 m2): the lake's ground edit carves a level basin into
+  sloping ground and leaves a cliff on the uphill side. Not the countryside's; belongs to the lake ground patches
+  (World/Ground). Render: scratchpad world/contain/mid-after.png.
+- **River window channels cut sheer trenches through hills** [bug] (agent, 2026-10-25): Found 2026-10-25 by the rail
+  clearance check: River 213's window (WaterStreamer) keeps its bed falling monotonically, so where the river crosses
+  a rise it digs a sawtooth, sheer-sided trench through the hill (near Teakside, over Line 9's bore at 280-315 m, 4.5
+  m into it; the 'dark trench' near Central). The bed should follow the ground or the river be rerouted. Renders:
+  scratchpad world/railclash/c-above.png.
+- **Kingfisherthwaite's platform below ground after the junction fix** [bug] (agent, 2026-10-25): 2026-10-25: Line 21
+  runs on Line 1's alignment for its last 250 m at the opposite grade; holding it level with Line 1 there puts
+  Kingfisherthwaite's platform ~27 m under the ground. Fix the curve (the branch should leave Line 1 sooner,
+  RailCorridorBuilder.Junction's Slide) or the routes. Also lines 14 and 47 now end in tunnels that fake river
+  viaducts used to hide.
 
 ### Fair Weather
 
@@ -2538,6 +2647,20 @@ The home planet: the wild, the towns, the space elevator.
   the same data could feed the night city-lights map. Middle: impostor cards for tall things (trees, towers, hero
   buildings). Near: real assets dither-fade in as the paint fades out. Expected to remove most of the countryside's
   far cost (1-5M triangles).
+- **Railways: double track, passing loops and block signals** (Majeric, 2026-10-25): Majeric, 2026-10-25: 'If Player A
+  leaves City X headed towards City Y and Player B leaves City Y heading towards City X... there's going to be a
+  problem.' Proposed: main lines double track; branches single track with passing loops at stations; a simple block
+  signal rule (a train can't enter an occupied section; on single track it waits at a loop), with the multiplayer host
+  owning the blocks. It widens the route corridors (double-track bed about 8-9 m), so it belongs in the plan first:
+  see docs/world-plan.md, 'Lines and corridors'.
+- **Elevator base: integrate it as Teakside's centre, with Central Station inside** (Majeric, 2026-10-25): Majeric,
+  2026-10-25: 'I love the shape of the elevator base... However, we need to integrate it. It's a special edge case. I
+  would like it to house a train station, and incorporate the elevator room. There's a lot of volume we can work with.
+  That would have to be a separate project that we can detail later.' Today the base is a ~84 m drum on a ~100 m
+  reserved octagon that eats almost half of Teakside's 6.75 ha, with Central Station placed outside it. Wanted: the
+  base's volume holds Central Station (tracks entering the drum) and the elevator room, so the base becomes the city's
+  working heart instead of a block in its way. Also discussed: Teakside should probably be larger (10-20 cells) as the
+  capital. To be detailed later.
 
 ### Tools, tests and housekeeping
 
@@ -5140,6 +5263,53 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-10-25: [awaiting your look] **Railway plan: lines that run through each other's tunnels** (agent, 2026-10-25):
+  Found by the rendered clearance check (2026-10-25): the plan's curves put Line 21's track through Line 1's bore
+  (Line 1 1655-1690 m, 2.8 m over its rail), Line 11's viaduct through Line 6's bore (Line 6 2540-2565 m, deck below
+  its rail), and Line 9's bore under Teakside's ground at 280-320 m. No ground edit can fix these: the planner
+  (RailCorridorBuilder) should keep lines apart in height or turn the stretch into a shared cut-and-cover box.
+  2026-10-25 agent: all three were junctions, not crossings: the branch ran in beside the line it joins at another
+  level or kind. The planner (RailCorridorBuilder) now holds a branch level with the line it joins wherever their beds
+  overlap (centres under 9 m), as hard as its ends; clears true crossings by 6.5-8.5 m (bridging open over open);
+  opens both lines where one is open beside the other; and no longer makes a viaduct where a river lies over a deep
+  tunnel (Line 11 was a fake viaduct 45 m under a stream, its bed digging a sheer pit beside Line 6). New PlanChecks
+  rule 'lines crossing clear of each other' caught 20 overlaps on the old plan and passes now. Clearance: fine ground
+  in bores 15 -> 2 (Lines 48 and 50, single portal samples), near 9 -> 8: all Line 9 at 280-315 m, which is not a
+  line: River 213's window channel cuts a sawtooth trench through the hill over the bore (logged separately). Costs:
+  Kingfisherthwaite's platform on Line 21 is now below ground (Line 21 shared Line 1's alignment for 250 m at the
+  opposite grade; no level fits both), and lines 14 and 47 end in tunnels the fake viaducts had hidden. Ride test
+  passes. Renders: scratchpad world/railclash/railclash-sheet.png. Awaiting Majeric's look.
+- 2026-10-25: **Dark towers floating in the sky west of Teakside** (2026-10-25): Seen in a countryside render from
+  cell 10513 (2026-10-25, scratchpad world/countryside2/after-fieldedge.png): several dark cylindrical towers with a
+  blue band and white cap hang tens of metres above the ground; in an earlier render the same kind stood as tall
+  pillars to the ground. Not countryside pieces (its seats are all on the ground); likely a settlement or far stand-in
+  layer. 2026-10-25: could not reproduce. Rendered round cell 10513 (403 m from Teakside) in daylight from four
+  headings, before and after the pose fix, and swept the live scene: no dark towers, no countryside piece taller than
+  12 m except the wind turbine (52 m), countryside floaters 0 over 2 m. The picture matches a Fair Weather style
+  building (blue band, white planted cap) on a tall dark stem, not any piece the countryside now builds (Farmhouse,
+  Silo, Barn are grounded and short); most likely a stale prototype in the countryside agent's earlier session, gone
+  with the rebuild. Separate finding: Gingerfalls houses stand 28-57 m above the height field at a cliff edge (Stilted
+  Saddle House 9 and 10, Pavilion 1). Awaiting Majeric's look 2026-10-25: not reproduced after the countryside fixes;
+  possibly a stale piece from an earlier session. Majeric: do you still see them after a fresh play? 2026-10-25,
+  Majeric during review, with a screenshot near Teakside's railway: 'there are still building floating in the middle
+  of the sky.' Several brown domed buildings with spires, pergolas and balconies hang tens of metres up, some
+  upside-down. Still happening after the pose fix, so not the interpolated-pose cause. Frame at the time: CPU main
+  44.6 ms, 958 batches, 802 SetPass calls, 5.7M triangles.
+- 2026-10-25: [awaiting your look] **Ground raycasts read in the planet's interpolated transform pose** (2026-10-25):
+  Found fixing the countryside (2026-10-25): Humble Abode's rigidbody is interpolated, so body.transform stands up to
+  ~3 m from where its colliders are (rbPos vs transform differed 2.9 m in one sample). Anything that raycasts the
+  ground and converts the hit with body.transform (InverseTransformPoint) places things up to that far above or below
+  the ground, varying with direction. The countryside now uses the rigidbody's pose
+  (CountrysideStreamer.PhysicsToWorld); other streamers (wild scatter, sites, settlements, rail, SiteViews.Point)
+  should be checked for the same mistake. 2026-10-25: new World.PlanetPose (LocalToPhysics, ToPhysics, ToLocal,
+  direction versions) is the one place to convert between the planet's frame and where its colliders are. Switched to
+  it: CountrysideStreamer, WildScatter, SpaceElevator (ramp foot and the fallback site search),
+  GroundEditDemo.PlotSpot, SiteViews.Point, RailNetwork.PlaceAstronaut, CountrysideViews. Checked and left alone
+  because they place from the height field (GroundEdits.Sample), not from hits: SettlementBuild3D, SettlementGeometry,
+  rail lines, AncientSiteStreamer, WaterStreamer; LandmarkBuilder and RailClearance already used the physics pose.
+  Pose gap measured 1.6 to 3.4 m; ground read through the transform was off by about twice as much as through the pose
+  (1.6 vs 0.8 m mean at one spot). Ride test passes. Rule for next time: a hit point goes into the planet's frame with
+  PlanetPose, never body.transform. Awaiting Majeric's look
 - 2026-10-24: [awaiting your look] **Train flings its rider into space** (Majeric, 2026-10-24): Majeric, 2026-10-24,
   on the first test ride: 'I got knocked out of the trains so violently, I got flung into space... haha.' He ended up
   in vacuum about 9.9 km above Humble Abode. Likely the physics engine pushing the player out of a moving kinematic
