@@ -18,6 +18,14 @@ public abstract class CelestialBodyShape : ScriptableObject
 
 	public event System.Action OnSettingChanged;
 
+	/// Edits to the ground by the world's builders (World.GroundEdits: levelled plots, river channels, terraces, graded
+	/// beds), run on the heights after the sites' terraces: (shape, directions, heights as multiples of the radius)
+	public static System.Action<CelestialBodyShape, ComputeBuffer, ComputeBuffer> HeightEdits;
+
+	/// While the generator works out the heights of one of its own meshes: how far apart its vertices can be, on the
+	/// unit sphere (0 otherwise). Edits use it to keep a graded bed under every triangle over it (GroundEdits).
+	[System.NonSerialized] public float MeshSpacing;
+
 	private ComputeBuffer heightBuffer;
 
 	/// The heights (multiples of the radius) for each direction in the buffer, with the sites' terraces blended in
@@ -46,6 +54,10 @@ public abstract class CelestialBodyShape : ScriptableObject
 		if (withSites && sites)
 		{
 			sites.Apply(vertexBuffer, heightBuffer);
+		}
+		if (withSites)
+		{
+			HeightEdits?.Invoke(this, vertexBuffer, heightBuffer);
 		}
 
 		// Get heights

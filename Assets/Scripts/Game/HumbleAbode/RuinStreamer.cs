@@ -55,7 +55,7 @@ namespace HumbleAbode
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 		private static void Install()
 		{
-			if (!Enabled)
+			if (!Enabled || !OldSystems.Ruins)
 			{
 				return;
 			}

@@ -183,7 +183,7 @@ namespace HumbleAbode
 		/// Put the wild on a planet (Humble Abode by default); does nothing if it's already there
 		public static WildScatter Install(string bodyName = "Humble Abode")
 		{
-			if (Instance)
+			if (Instance || !OldSystems.WildScatter)
 			{
 				return Instance;
 			}

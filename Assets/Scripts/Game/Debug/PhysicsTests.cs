@@ -23,7 +23,7 @@ public class PhysicsTests : MonoBehaviour
 
 	/// Slow tests run only when the filter names them (Majeric, 2026-10-01: skip the elevator ride from now on; it
 	/// was three minutes of an eight-minute run)
-	private static readonly string[] Slow = { "Ride the space elevator" };
+	private static readonly string[] Slow = { "Ride the space elevator", "Ride the train from Central Station to the next station" };
 
 	/// Room for every hit or overlap a test's probe could meet, reused so the probes don't allocate
 	private static readonly RaycastHit[] Hits = new RaycastHit[256];
@@ -45,6 +45,7 @@ public class PhysicsTests : MonoBehaviour
 		("Stand still on a planet", t => t.StandStillOnPlanet()),
 		("Air slows a coasting ship over Humble Abode", t => t.AirSlowsTheShip()),
 		("Ride the space elevator", t => t.RideElevator()),
+		("Ride the train from Central Station to the next station", t => t.RideTrain()),
 		("Dock through the airlock", t => t.DockThroughAirlock()),
 		("Dock the shuttle through the airlock", t => t.DockShuttleThroughAirlock()),
 		("The shuttle's wings carry it in air, not in vacuum", t => t.ShuttleWingsLift()),
@@ -2461,6 +2462,112 @@ public class PhysicsTests : MonoBehaviour
 		// Put the astronaut back beside the ship for the tests after
 		GameSetUp.PlacePlayerOnSurface(habitat.Body, player);
 		yield return Seconds(2);
+	}
+
+	/// Riding the train from Central Station (Teakside, the elevator's city) to the next station on its line: carried
+	/// by the car's floor all the way, never moving against it, whatever the line runs through (the first ride threw
+	/// Majeric out into space where a hillside stood over the line, 2026-10-24), and aboard when it stops there
+	private IEnumerator RideTrain()
+	{
+		TestSites.Place("elevator-base");
+		World.RailNetwork network = World.RailNetwork.Instance;
+		for (float end = Time.time + 90; Time.time < end && (!network || !network.Train); network = World.RailNetwork.Instance)
+		{
+			yield return Seconds(1);
+		}
+
+		Check(network && network.Train, "no train at Central Station");
+		if (!network || !network.Train)
+		{
+			yield break;
+		}
+
+		World.RailTrain train = network.Train;
+		World.RailStop from = train.Line.Stops.Find(s => s.Name == "Central Station");
+		World.RailStop to = train.Line.Stops.Find(s => s != from && s.S > (from?.S ?? 0));
+		Check(from != null && to != null, "no next station on the train's line");
+		if (from == null || to == null)
+		{
+			yield break;
+		}
+
+		train.Stand(from.S);
+		yield return Seconds(1);
+		// The line must be clear before anyone rides it: nothing in the train's loading gauge between the stations
+		List<World.RailClearance.Hit> hits = World.RailClearance.Sweep(network, out string clearance, train.Line.Name, from.S, to.S);
+		Note(clearance);
+		List<string> solid = hits.Where(h => h.Layer == "ground").Take(4).Concat(hits.Where(h => h.Layer == "collider").Take(6)).Select(h => h.ToString()).ToList();
+		if (solid.Count > 0)
+		{
+			Note("in the gauge: " + string.Join("; ", solid));
+		}
+
+		Note(train.Board());
+		yield return Seconds(2);
+		PlayerController player = Player;
+		Rigidbody rb = player.Rigidbody;
+		Check(train.Aboard(rb.position), "not aboard after boarding");
+		train.Press(1);
+		float t0 = Time.time, worst = 0, worstAt = 0, offAt = -1;
+		bool asked = false;
+		StringBuilder log = new StringBuilder();
+		while (Time.time - t0 < 240 && (train.Direction != 0 || Time.time - t0 < 2))
+		{
+			yield return new WaitForFixedUpdate();
+			if (!asked && to.S - train.S < 900)
+			{
+				train.Press(1);
+				asked = true;
+			}
+
+			float speed = (rb.linearVelocity - train.Car.VelocityAt(rb.position)).magnitude;
+			bool first = speed > 5 && worst <= 5;
+			if (Time.time - t0 > 0.5f && speed > worst)
+			{
+				worst = speed;
+				worstAt = train.S;
+			}
+
+			if (offAt < 0 && !train.Aboard(rb.position))
+			{
+				offAt = train.S;
+			}
+
+			if (first)
+			{
+				// What threw them: everything round the astronaut but the train and themselves
+				int n = Physics.OverlapCapsuleNonAlloc(rb.position + rb.rotation * Vector3.up * 0.3f, rb.position + rb.rotation * Vector3.up * 1.6f, 0.6f, Overlaps, ~0,
+					QueryTriggerInteraction.Ignore);
+				List<string> near = new List<string>();
+				for (int k = 0; k < n; k++)
+				{
+					if (Overlaps[k].attachedRigidbody != rb)
+					{
+						near.Add(Overlaps[k].name + (Overlaps[k].attachedRigidbody == train.Car.Body ? " (train)" : ""));
+					}
+				}
+
+				int i = Mathf.Clamp((int)(train.S / World.RailLine.Spacing), 0, train.Line.Count - 1);
+				Note($"thrown at {train.S:F0} m ({train.Line.Kind[i]}, ground {train.Line.Ground[i] - train.Line.Level[i]:F1} m over the line), touching: {string.Join(", ", near)}");
+			}
+
+			if (speed > 1 && log.Length < 1200)
+			{
+				log.Append($"[{train.S:F0} m, {train.Speed:F1} m/s: against the car {speed:F2}, on {player.debugGround}] ");
+			}
+		}
+
+		if (log.Length > 0)
+		{
+			Note(log.ToString());
+		}
+
+		Note($"rode {train.S - from.S:F0} m to {to.Name} in {Time.time - t0:F0} s; fastest against the car {worst:F2} m/s at {worstAt:F0} m");
+		Check(worst < 1f, $"moved against the car at up to {worst:F2} m/s at {worstAt:F0} m along the line");
+		Check(offAt < 0, $"left the train at {offAt:F0} m along the line");
+		Check(train.Direction == 0 && Mathf.Abs(train.S - to.S) < 5, $"stopped at {train.S:F0} m, not at {to.Name} ({to.S:F0} m)");
+		Check(train.Aboard(rb.position), "not aboard at the end of the ride");
+		Check(solid.Count == 0, "the line isn't clear between the stations (see the notes)");
 	}
 }
 #endif

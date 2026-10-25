@@ -274,8 +274,10 @@ public class CelestialBodyGenerator : MonoBehaviour
 
 		float edgeLength = (vertices[triangles[0]] - vertices[triangles[1]]).magnitude;
 
-		// Set heights
+		// Set heights (a perturbed vertex moves up to half an edge times the strength, after its height is set)
+		body.shape.MeshSpacing = edgeLength * (1 + (body.shape.perturbVertices ? body.shape.perturbStrength : 0) * 0.5f) * 1.2f;
 		float[] heights = body.shape.CalculateHeights(vertexBuffer);
+		body.shape.MeshSpacing = 0;
 
 		// Perturb vertices to give terrain a less perfectly smooth appearance
 		if (body.shape.perturbVertices && body.shape.perturbCompute)
@@ -350,7 +352,9 @@ public class CelestialBodyGenerator : MonoBehaviour
 		ComputeHelper.CreateStructuredBuffer(ref vertexBuffer, vertices);
 
 		// Set heights
+		body.shape.MeshSpacing = (vertices[triangles[0]] - vertices[triangles[1]]).magnitude * 1.2f;
 		float[] heights = body.shape.CalculateHeights(vertexBuffer);
+		body.shape.MeshSpacing = 0;
 		for (int i = 0; i < vertices.Length; i++)
 		{
 			float height = heights[i];

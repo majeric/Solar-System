@@ -21,6 +21,10 @@ namespace HumbleAbode
 		public static bool Enabled = true;
 		public static SettlementStreamer Instance { get; private set; }
 
+		/// Places the new world builder has taken over (World.WorldStreamer): true for a place's centre direction
+		/// (planet space) means it is not built here
+		public static System.Func<Vector3, bool> TakenOver;
+
 		/// Fair Weather's models (the plants the settlements draw): taken from the scene's Fair Weather when it has one,
 		/// or handed over by a scene that has not, as the Planet Workshop does
 		[Tooltip("Fair Weather's prototype library (its meshes and materials); found from the scene's Fair Weather if empty")]
@@ -81,7 +85,7 @@ namespace HumbleAbode
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 		private static void Install()
 		{
-			if (!Enabled)
+			if (!Enabled || !OldSystems.Settlements)
 			{
 				return;
 			}
@@ -417,6 +421,11 @@ namespace HumbleAbode
 			foreach (int index in Places)
 			{
 				PlannedPlace planned = Planned[index];
+				if (TakenOver != null && planned.patches.Count > 0 && TakenOver(planned.patches[0].centre.normalized))
+				{
+					continue;
+				}
+
 				bool asked = _requested.Contains(planned.name);
 				if (planned.kind == "city")
 				{

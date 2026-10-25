@@ -45,7 +45,7 @@ public static class TestSites
 			"city-ambersound", "city-orielholm", "city-sorrelcombe",
 			"settlement-tansyport", "pad-tansyport", "pad-space-elevator",
 			"ruin-harrowmere-viaduct", "ruin-cape-stillwater-light", "ruin-larkmoor-gantry", "ruin-fernhallow-dome",
-			"ruin-wrenscar-castle", "ruin-greenmantle-pyramid", "ruin-snowcairn-temple", "terrain-seam",
+			"ruin-wrenscar-castle", "ruin-greenmantle-pyramid", "ruin-snowcairn-temple", "terrain-seam", "ground-edits-plot",
 		};
 
 	/// What the last placement did, or why it couldn't
@@ -86,6 +86,9 @@ public static class TestSites
 				return PilotTown.Enabled ? OnGround(s, p, ship, player, TownPath, "the pilot town's path") : OnGround(s, p, ship, player, ElevatorClearing, "the elevator's base clearing (the pilot town is off)");
 			case "elevator-base":
 				return OnGround(s, p, ship, player, ElevatorClearing, "the elevator's base clearing");
+			case "ground-edits-plot":
+				// (World.GroundEditDemo.Build() first)
+				return OnGround(s, p, ship, player, World.GroundEditDemo.PlotSpot, "the ground edits' levelled plot");
 			case "humble-abode-forest":
 				return OnGround(s, p, ship, player, Forest, "the forest nearest the elevator");
 			case "elevator-dock":

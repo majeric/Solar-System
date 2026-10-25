@@ -1,0 +1,145 @@
+# World performance: measurements (2026-10-24)
+
+Measured for Majeric's `world-performance` to-do. Measurement only: no layer code was changed. Tools: `python tools/perf-survey.py`
+and `Assets/Scripts/Game/World/Editor/PerfSurvey.cs` (stand on a place, measure frame times, render counters, each layer switched off in turn,
+lights, mesh memory; or watch streaming for hitches). Raw numbers: `Temp/perf/*.json`. Renders (numbers in the names) are in the session scratch
+folder `scratchpad/perf/`.
+
+**Read these first.**
+- Measured in the editor (Game view, play mode, ultra quality, 4 shadow cascades to 150 m), so absolute ms are pessimistic; the ratios are what matter.
+  The machine is CPU bound everywhere: CPU frame time equals frame time, GPU is 7-15 ms.
+- Unity's triangle counter counts every pass (depth, 4 shadow cascades, the near and far camera of the split), so "counted" triangles are
+  roughly 8x the geometry on screen. "In view" figures are the mesh triangles of renderers inside the frustum (one pass). Instanced countryside is
+  the streamer's own count (main camera).
+- Per-layer figures come from switching a layer off for 3 s and diffing. Triangle deltas are stable; draw-call deltas are fair; frame-ms deltas are
+  noisy (+-5 ms) and shown only as a hint.
+- Day and night differ: Teakside, Thwaite and the elevator base were at night (sun shadows off, lamps on); Ambersound, the Appleforth farmland and
+  Sorrelcombe's neighbours in daylight. Time was not frozen.
+
+## Per view
+
+| View | Avg ms | p95 | Worst | Counted tris | Draw calls | SetPass | Shadow casters | Real lights |
+|---|---|---|---|---|---|---|---|---|
+| Humble Abode from 2.5 km up (orbit-ish, falling) | 42.5 | 71 | 85 | 29.9M | 2,119 | 1,677 | 198 | 24 |
+| Ambersound, a city in Saltmere (day) | 39.4 | 73 | 97 | 60.7M | 1,006 | 909 | 257 | 30 |
+| Teakside, Thwaite (night) | 23.1 | 38 | 83 | 51.0M | 2,343 | 1,837 | 476 | 37 |
+| Appleforth farmland line (day) | 22.4 | 42 | 91 | 38.0M | 1,226 | 766 | 293 | 24 |
+| Elevator base (night) | 23.9 | 43 | 80 | 45.4M | 1,664 | 1,227 | 407 | 35 |
+| Sorrelcombe, Carrowmoor (night) | 17.6 | 32 | 81 | 36.8M | 889 | 536 | 217 | 24 |
+| Dryfield farmland line (night) | 15.5 | 17 | 22 | 36.4M | 1,194 | 768 | 112 | 24 |
+| Thwaite tea terraces (night) | 15.7 | 18 | 58 | 28.0M | 976 | 653 | 50 | 28 |
+| Harrowmere Viaduct, ancient site | 13.0 | 16 | 55 | 25.6M | 612 | 439 | 76 | 24 |
+| (baseline: every world streamer switched off, planet only) | 11.1 | | 44 | | | | | |
+
+Lights: 24-37 enabled, of which only 2 cast shadows (the sun, one spot); the rest are 17-30 unshadowed point lamps (the lamps add ~1 pass
+cost each in forward). Settled frames are the cost; the worst frames in the table are mostly the first seconds after arriving.
+
+## Per layer (in view, one pass, plus what removing it saved)
+
+Settlement meshes are one mesh per building. Mesh memory is the CPU+GPU copy Unity reports.
+
+| View | Layer | Renderers (unique meshes) | In-view tris | Mesh MB | Counted tris saved | Draw calls saved |
+|---|---|---|---|---|---|---|
+| Teakside | planet (one near mesh) | 1 | 2.88M | 231 | 31.8M | ~10 |
+| | countryside (instanced) | 41,510 instances | 4.0M | | 8.9M | 423 |
+| | ground patches | 13 (13) | 0.86M | 80 | 8.7M | 133 |
+| | settlements | 212 (205) | 63k | 50 | 0.7M | 281 |
+| | railways | 176 (145) | 24k | 36 | 0.3M | 136 |
+| | ancient sites | 5 | 9k | 3 | 0.3M | 57 |
+| | water | 8 | 2k | 0.2 | 0.2M | 46 |
+| | space elevator | 45 | 2k | 1 | 0.1M | 39 |
+| Ambersound | planet | 1 | 2.86M | 230 | 28.7M | 5 |
+| | ground patches | 16 (16) | 2.71M | 254 | 26.2M | 100 |
+| | countryside | 20,867 instances | 1.9M | | 4.6M | 340 |
+| | settlements | 343 (328) | 78k | 85 | 0.5M | 270 |
+| | railways | 102 (98) | 100k | 37 | 0.3M | 108 |
+| Appleforth farmland | planet | 1 | 2.88M | 231 | 22.9M | |
+| | countryside | 39,112 | 2.9M | | 6.3M | 620 |
+| | ground patches | 11 (11) | 0.99M | 106 | 7.5M | |
+| | settlements | 296 (281) | 43k | 70 | 0.3M | 235 |
+| Dryfield farmland | countryside | 25,617 | 3.7M | | 10.3M | 612 |
+| Sorrelcombe | countryside | 40,581 | 4.9M | | 10.5M | 421 |
+
+Mesh memory in all (renderer meshes): about 385-610 MB, of which the planet's near mesh is 231 MB and ground patches 40-254 MB.
+Countryside: 51-169 pieces (graphs done 39-93 of 169), 270-420 live cells, 20-46k instances, 56-190 instanced calls, 0.45M-4.9M main-camera triangles
+(1.0M at Thwaite's terraces, 2.9M at eye level over farmland, the records are Sorrelcombe 4.9M and Teakside 4.0M). Wild scatter is negligible now (7 calls).
+
+### Shadows (sun shadows and the one spot; shadows switched off with QualitySettings)
+
+| View | Counted tris, shadows on | off | Draw calls on | off | Casters | Frame ms on / off |
+|---|---|---|---|---|---|---|
+| Teakside (night: only the one spot shadow) | 44.9M | 29.95M | 1,251 | 948 | 317 | 18.2 / 17.9 |
+| Ambersound (day) | 49.7M | 37.0M | 915 | 780 | 234 | 15.4 / 16.1 |
+| Appleforth farmland (day) | 48.2M | 33.1M | 1,030 | 859 | 252 | 17.8 / 17.7 |
+
+So shadow casting is about **25-33% of the triangles and 15-25% of the draw calls**, and moves frame time very little here (the machine is CPU
+bound by other things and the GPU has room); it will matter on weaker GPUs. Teakside's number is the night spot alone: expect the sun cascades to add
+more by day. Who casts: the planet itself (the near mesh is drawn into every cascade: it is most of the shadow triangles), settlement buildings,
+ancient sites and ground patches (default on); countryside only in its near band.
+
+## Streaming (teleporting between neighbouring towns)
+
+Ambersound to Gullness, all layers on (`s1`): over 60 s, 214 frames over 30 ms. A 2.2 s run of near-freezes at the arrival (frames of
+478, 437, 366, 711, 160 ms; `Update.ScriptRunBehaviourUpdate` 315-690 ms in those frames), plus Gullness's own build: "built in 7.1 s, 324 ms on the main
+thread, worst frame 120 ms (start a graph)". Repeat with the countryside off (`s2`): still bad, and later a 7.3 s freeze when the planet's collider
+tiles were rebaked ("Source mesh has over 2,097,152 triangles" warning), then 800-900 ms frames for another 3 s.
+
+Isolation (same teleport, 40 s each, worst frame / average):
+
+| Streamers running | Worst frame | Average | Hitches over 90 ms |
+|---|---|---|---|
+| none (planet only) | 44 ms | 11.1 ms | 0 |
+| settlements only (WorldStreamer) | 38 ms | 11.4 ms | 0 |
+| countryside only | 67 ms | 19.3 ms | 0 |
+| all but the countryside (settlements, rail, water, sites) | 7,345 ms | 16.4 ms | 13 (300-7,345 ms) |
+| everything | 711 ms | 20.7 ms | 7 (100-711 ms) |
+
+So the stalls come from **rail, water and ancient-site ground patches** (each cuts a hole in the planet's terrain and rebakes the collider tiles on
+the main thread) arriving together at a teleport; the settlements' own build is spread well (worst 120 ms), and the countryside costs a steady
++8 ms per frame rather than hitches. The layers' own logs agree: ancient sites 2-9 ms on the main thread, settlement build 324 ms in total,
+countryside worst fill step 79 ms and worst graph start 186 ms. The editor has no per-layer markers (`WorldStreamer.Update()` etc. did not show as
+recorder names), so attributing within a frame needs the Unity profiler (Rider's profiler tools were not connected): the isolation runs above are the
+evidence.
+
+## Top 10 costs, ranked, with levers
+
+1. **The planet's near mesh: 2.9M triangles, 231 MB, one renderer**, drawn in every pass (about 23-32M of the counted 30-60M triangles). Lever:
+   cull and LOD it per tile (it is already cut into 24 colliders; give the render mesh the same tiles and a horizon/frustum cull), coarser tiles
+   beyond the player, and do not draw it into the shadow cascades beyond the first (or draw a 5%-triangle copy).
+2. **Rebaking the planet's collider tiles for holes (ground patches from water, sites, rails): up to 7.3 s and 300-900 ms frames.** Lever: bake meshes
+   off the main thread (`Physics.BakeMesh` in a job, as the pilot-town fix did), re-bake one tile per frame at most, queue holes so a teleport does
+   not start them all, and keep each hole's replacement collider small.
+3. **Ground patches: 0.2M to 2.7M triangles in view, 40-254 MB, up to 16 unique meshes.** Ambersound's patches alone are about the planet's size
+   again. Lever: build them lower resolution away from the camera, a distance LOD, and share the planet's tile for the far view.
+4. **Countryside: 1-4.9M triangles, 120-190 instanced calls, +8 ms/frame average CPU** (it sorts and culls every cell each camera each frame, per
+   camera including shadow and scene cameras). Lever: cull by tile (cache the per-tile visible lists between frames), cheaper far stand-ins
+   (impostors; billboards for trees past a few hundred metres), fewer unique variants per piece, and drop the heaviest pieces' triangles (Tea Row
+   455k, Tomato 161k each, Kale 160k, Fruit Tree 160k in a single cell).
+5. **Shadow casting: 25-33% of triangles, 15-25% of draw calls.** Levers in order of payoff: (a) no casting for small props and for far stand-ins (a
+   flag on the layers that default to cast); (b) a lower-triangle mesh for shadows (the planet; far countryside); (c) 2 cascades instead of 4 and a
+   shorter shadow distance (150 m is a lot for a walking view). Settlement buildings, sites and ground patches should have casting chosen on purpose.
+6. **Settlements: one unique mesh per building (205-409 for 212-447 renderers), 50-109 MB, 135-560 draw calls.** Lever: share building meshes
+   (instance a pool of variants with a per-instance colour), or merge a settlement's static meshes into a few per-material tile meshes; far LOD stand-ins
+   for the outskirts. Teakside also built 273k then 237k triangles on a build.
+7. **Railways: 48-176 renderers (145 unique meshes), 36 MB, 100-275 draw calls, never fewer than 100 while a line is near.** Lever: merge per
+   line segment, share the track and sleeper meshes by instancing, and cull lines beyond a distance (the far ribbon already exists).
+8. **Draw-call count at spawn and from altitude: 1,000-2,350, setpass 440-1,840.** Mostly the sum of 6 and 7 plus lamps (17-30 unshadowed point lights
+   as lamps). Lever: batching per above; combine lamp emitters into fewer lights or fade lights by distance (real lights stay, fewer of them near).
+9. **View from altitude (42 ms avg):** everything remains alive and drawn at 2.5 km; the countryside, settlements and rail keep drawing and building
+   while you are far above. Lever: a quality gate by altitude (stop countryside past 1 km, stop streaming builds, swap to the planet's far mesh).
+10. **Mesh memory: 385-610 MB of renderer meshes** (231 MB planet, up to 254 MB patches), a 2.9 GB managed heap in the editor. Lever: share meshes,
+    drop readable copies (`Mesh.UploadMeshData(markNoLongerReadable)`) after building, keep patches at the resolution they are seen at.
+
+## Smaller finds
+
+- `NetworkManager not found in any open scenes.` is logged on every frame (about 50 per second): log spam and per-frame cost; goes on the to-do list.
+- Frame-time deltas per layer are within noise, so the ranking above leans on triangle and draw-call deltas; re-run once the cheap
+  levers (1, 5, 8) are in, and use `Rider`'s or the Unity profiler's capture for per-streamer timings.
+
+## Re-running
+
+```
+python tools/unity.py play
+python tools/perf-survey.py view NAME "<C# that stands the astronaut somewhere>" [--seconds 10] [--no-ablate]   # PERF_SHOTS=<folder> for a render
+python tools/perf-survey.py watch NAME 40                                                                         # teleport right after, then read Temp/perf/NAME.json
+```

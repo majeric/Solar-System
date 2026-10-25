@@ -1,0 +1,196 @@
+#pragma kernel ApplyEdits
+
+// The ground edits (World.GroundEdits.Apply): after a shape's own heights and its sites, each edit in order reshapes
+// the heights near it. Everything is worked in metres in the edit's own flat map (gnomonic about its centre), which
+// keeps millimetres at a 6 km radius: heights as metres above the body's radius, map points from the dot products.
+
+StructuredBuffer<float3> vertices;
+RWStructuredBuffer<float> heights;
+// Five per edit: centre (xyz, reach as a chord of the unit sphere), east (xyz, kind), north (xyz, first point),
+// (point count, skirt, depth, slope), (0, 0, 0, 0)
+StructuredBuffer<float4> edits;
+// Per point: map x, y (m), level (m above the radius), half width or disc radius (m)
+StructuredBuffer<float4> points;
+uint numVertices;
+uint numEdits;
+float radius;
+// How far apart the vertices being worked can be (m): a planet's own coarse mesh, or 0 for fine ground
+float spacing;
+
+#define LEVEL 0
+#define CHANNEL 1
+#define BASIN 2
+#define TERRACES 3
+#define GRADE 4
+
+float Smoother(float t)
+{
+    t = saturate(t);
+    return t * t * t * (t * (t * 6 - 15) + 10);
+}
+
+// Signed distance to a polygon (negative inside), or to a disc when it has one point
+float PolygonDistance(float2 p, uint first, uint count)
+{
+    if (count == 1)
+    {
+        float4 disc = points[first];
+        return length(p - disc.xy) - disc.w;
+    }
+    float d = 1e20;
+    bool inside = false;
+    for (uint i = 0, j = count - 1; i < count; j = i++)
+    {
+        float2 a = points[first + j].xy;
+        float2 b = points[first + i].xy;
+        float2 ab = b - a;
+        float t = saturate(dot(p - a, ab) / max(dot(ab, ab), 1e-6));
+        d = min(d, length(p - (a + ab * t)));
+        if ((b.y > p.y) != (a.y > p.y) && p.x < (a.x - b.x) * (p.y - b.y) / (a.y - b.y) + b.x)
+        {
+            inside = !inside;
+        }
+    }
+    return inside ? -d : d;
+}
+
+// Distance to a polyline, with its level and half width interpolated at the nearest point
+float LineDistance(float2 p, uint first, uint count, out float level, out float halfWidth)
+{
+    float d = 1e20;
+    level = points[first].z;
+    halfWidth = points[first].w;
+    for (uint i = 0; i + 1 < count; i++)
+    {
+        float4 a = points[first + i];
+        float4 b = points[first + i + 1];
+        float2 ab = b.xy - a.xy;
+        float t = saturate(dot(p - a.xy, ab) / max(dot(ab, ab), 1e-6));
+        float s = length(p - (a.xy + ab * t));
+        if (s < d)
+        {
+            d = s;
+            level = lerp(a.z, b.z, t);
+            halfWidth = lerp(a.w, b.w, t);
+        }
+    }
+    return d;
+}
+
+[numthreads(512,1,1)]
+void ApplyEdits(uint id : SV_DispatchThreadID)
+{
+    if (id >= numVertices)
+    {
+        return;
+    }
+
+    float3 dir = vertices[id];
+    float len = length(dir);
+    if (len <= 0)
+    {
+        return;
+    }
+    dir /= len;
+
+    float h = (heights[id] - 1) * radius;
+    bool touched = false;
+    for (uint e = 0; e < numEdits; e++)
+    {
+        float4 c = edits[e * 5];
+        if (length(dir - c.xyz) > c.w)
+        {
+            continue;
+        }
+        touched = true;
+        float4 east = edits[e * 5 + 1];
+        float4 north = edits[e * 5 + 2];
+        float4 shape = edits[e * 5 + 3];
+        int kind = (int)round(east.w);
+        uint first = (uint)round(north.w);
+        uint count = (uint)round(shape.x);
+        float skirt = max(shape.y, 0.01);
+        float depth = shape.z;
+        float slope = shape.w;
+        float facing = dot(dir, c.xyz);
+        float2 p = float2(dot(dir, east.xyz), dot(dir, north.xyz)) * (radius / facing);
+
+        if (kind == LEVEL)
+        {
+            // Flat at the level inside, easing back to the ground over the skirt
+            float d = PolygonDistance(p, first, count);
+            h = lerp(h, points[first].z, 1 - Smoother(d / skirt));
+        }
+        else if (kind == CHANNEL)
+        {
+            // A bed that only cuts: rounded across its width, easing up to the ground over the skirt
+            float bed, halfWidth;
+            float d = LineDistance(p, first, count, bed, halfWidth);
+            float across = d / max(halfWidth, 0.01);
+            float bank = bed + 0.5 * depth;
+            float target = d <= halfWidth ? bed + 0.5 * depth * across * across : lerp(bank, h, Smoother((d - halfWidth) / skirt));
+            h = min(h, target);
+        }
+        else if (kind == BASIN)
+        {
+            // A lake's bed: deepest in the middle, the shore at the water's level, easing to the ground over the skirt
+            float d = PolygonDistance(p, first, count);
+            float level = points[first].z;
+            float target = d <= 0 ? level - depth * Smoother(-d / skirt) : lerp(level, h, Smoother(d / skirt));
+            h = min(h, target);
+        }
+        else if (kind == TERRACES)
+        {
+            // Flat treads cut along the contours, each riser taking the slope's share of a band
+            float d = PolygonDistance(p, first, count);
+            float base = points[first].z;
+            float step = max(depth, 0.1);
+            float q = (h - base) / step;
+            float k = floor(q);
+            float riser = saturate(slope);
+            float f = q - k;
+            float rise = riser > 0 ? smoothstep(1 - riser, 1, f) : 0;
+            float stepped = base + step * (k + rise);
+            h = lerp(h, stepped, 1 - Smoother(d / skirt));
+        }
+        else if (kind == GRADE && depth < 0.5)
+        {
+            // A flat bed along the line: here its embankment up from the ground at the side slope; its cutting comes
+            // after every edit (below), so where beds meet at different levels each is cut clear of the other's bank
+            float bed, halfWidth;
+            float d = LineDistance(p, first, count, bed, halfWidth);
+            if (d <= skirt + halfWidth && h < bed)
+            {
+                h = max(h, bed - max(d - halfWidth, 0) * max(slope, 0.01));
+            }
+        }
+    }
+
+    // The beds' cuttings, last (cuttings only when depth is 1: a viaduct's or a tube's bed). On a coarse mesh the
+    // cutting's floor is widened by the vertex spacing, so every triangle over the line has its corners on the bed and
+    // lies under it too.
+    for (uint g = 0; g < numEdits; g++)
+    {
+        float4 c = edits[g * 5];
+        float4 east = edits[g * 5 + 1];
+        if ((int)round(east.w) != GRADE || length(dir - c.xyz) > c.w + spacing / radius)
+        {
+            continue;
+        }
+        touched = true;
+        float4 north = edits[g * 5 + 2];
+        float4 shape = edits[g * 5 + 3];
+        float facing = dot(dir, c.xyz);
+        float2 p = float2(dot(dir, east.xyz), dot(dir, north.xyz)) * (radius / facing);
+        float bed, halfWidth;
+        float d = LineDistance(p, (uint)round(north.w), (uint)round(shape.x), bed, halfWidth);
+        if (d <= max(shape.y, 0.01) + halfWidth + spacing && h > bed)
+        {
+            h = min(h, bed + max(d - halfWidth - spacing, 0) * max(shape.w, 0.01));
+        }
+    }
+    if (touched)
+    {
+        heights[id] = 1 + h / radius;
+    }
+}
