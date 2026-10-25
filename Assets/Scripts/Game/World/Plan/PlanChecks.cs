@@ -1,0 +1,415 @@
+using System;
+using System.Collections.Generic;
+
+namespace World
+{
+	/// The plan's invariants, checked after every run (the master builder adds the result to its log): the counts
+	/// per province, a city's 3 cells joined, a town's 2, no cell claimed twice, rivers running downhill, railway
+	/// steps between neighbouring cells, the elevator inside a city; and inside each settlement (layers 7 and 8) no
+	/// plot over a path, every building reached from a path, blocks inside the settlement, buildings inside their
+	/// plots and on dry ground. Each failure is a line starting "FAIL".
+	public static class PlanChecks
+	{
+		public static List<string> Run(PlanContext ctx)
+		{
+			List<string> fails = new List<string>();
+			PlanCell[] cells = ctx.Cells;
+			WorldPlan plan = ctx.Plan;
+
+			foreach (PlanProvince p in plan.provinces)
+			{
+				bool polar = p.name == SettlementBuilder.Polar;
+				int minCities = polar ? 1 : 2, minTowns = polar ? 2 : 4, minSmall = polar ? 3 : 5;
+				if (p.cities < minCities || p.cities > 2 || p.towns < minTowns || p.towns > 6 || p.villages + p.stations < minSmall ||
+				    p.villages + p.stations > 10 || polar && p.villages > 0)
+				{
+					fails.Add($"FAIL {p.name}: {p.cities} cities, {p.towns} towns, {p.villages} villages, {p.stations} stations");
+				}
+			}
+
+			int[] owner = new int[cells.Length];
+			for (int c = 0; c < owner.Length; c++)
+			{
+				owner[c] = -1;
+			}
+
+			bool elevatorCity = false;
+			foreach (PlanSettlement s in plan.settlements)
+			{
+				int size = s.Kind == SettlementKind.City ? 3 : s.Kind == SettlementKind.Town ? 2 : 1;
+				if (s.cells.Length - s.railCells.Length != size)
+				{
+					fails.Add($"FAIL {s.name}: {s.cells.Length} cells for a {s.Kind}");
+				}
+
+				foreach (int c in s.cells)
+				{
+					if (owner[c] >= 0)
+					{
+						fails.Add($"FAIL cell {c} claimed by {plan.settlements[owner[c]].name} and {s.name}");
+					}
+
+					owner[c] = s.id;
+					if (cells[c].claim != (int)ClaimKind.Settlement || cells[c].owner != s.id || !cells[c].Dry)
+					{
+						fails.Add($"FAIL {s.name}: cell {c} not its own dry settlement cell in the claims map");
+					}
+				}
+
+				if (!Connected(cells, s.cells))
+				{
+					fails.Add($"FAIL {s.name}: its cells are not adjacent");
+				}
+
+				elevatorCity |= s.elevator && s.Kind == SettlementKind.City &&
+				                Array.IndexOf(s.cells, ctx.CellOf[ctx.Ground.IndexOf(ctx.Ground.Elevator)]) >= 0;
+			}
+
+			if (!elevatorCity)
+			{
+				fails.Add("FAIL the elevator's foot is not inside a city");
+			}
+
+			foreach (PlanCell c in cells)
+			{
+				if (c.claim == (int)ClaimKind.Settlement && owner[c.id] < 0)
+				{
+					fails.Add($"FAIL cell {c.id} is a settlement cell no settlement lists");
+				}
+
+				if (c.Dry && c.claim == (int)ClaimKind.None)
+				{
+					fails.Add($"FAIL dry cell {c.id} left unclaimed");
+					break;
+				}
+			}
+
+			foreach (PlanRiver r in plan.rivers)
+			{
+				for (int i = 1; i < r.heights.Length; i++)
+				{
+					if (r.heights[i] > r.heights[i - 1] + 0.01f)
+					{
+						fails.Add($"FAIL river {r.id} climbs at point {i}");
+						break;
+					}
+				}
+			}
+
+			// Each line's curve unbroken, and running through its route: every route cell's site (where it was
+			// planned) within the corridor the curve was kept to
+			foreach (PlanRail r in plan.rails)
+			{
+				Vec3[] p = RailCorridorBuilder.PointsOf(r);
+				for (int i = 1; i < p.Length; i++)
+				{
+					if (ctx.Metres(p[i - 1], p[i]) > RailCorridorBuilder.Step * 1.5)
+					{
+						fails.Add($"FAIL rail {r.id} jumps between points {i - 1} and {i}");
+						break;
+					}
+				}
+
+				foreach (int c in r.cells)
+				{
+					double nearest = double.MaxValue;
+					Vec3 site = ctx.RouteSites != null && ctx.RouteSites.TryGetValue(c, out Vec3 was) ? was : cells[c].Direction;
+					foreach (Vec3 q in p)
+					{
+						nearest = Math.Min(nearest, ctx.Metres(q, site));
+					}
+
+					if (nearest > RailCorridorBuilder.Tube + 150)
+					{
+						fails.Add($"FAIL rail {r.id} strays {nearest:F0} m from its route's cell {c}");
+						break;
+					}
+				}
+			}
+
+			Rails(ctx, fails);
+			Layouts(ctx, fails);
+			if (fails.Count == 0)
+			{
+				fails.Add("Checks: all passed (counts per province, settlement cells adjacent and unshared, every dry cell claimed, " +
+				          "rivers downhill, railways continuous, the elevator in a city; rail curves and grades within limits, no farm, " +
+				          "industry, forest or wild cell across an open-line corridor; no plot over a path or an open-line corridor, " +
+				          "every building reached from a path, blocks inside their settlement, buildings inside their plots and on dry ground)");
+			}
+
+			return fails;
+		}
+
+		private static List<V2> Points(float[] f)
+		{
+			List<V2> pts = new List<V2>(f.Length / 2);
+			for (int i = 0; i + 1 < f.Length; i += 2)
+			{
+				pts.Add(new V2(f[i], f[i + 1]));
+			}
+
+			return pts;
+		}
+
+		/// Layers 7 and 8, per settlement: plots clear of every path's body on the ground (a strip its width, short of the
+		/// junction squares at its ends, where a bend or a wider road's end meets the next path unmitred), each building's
+		/// plot within reach of a walkable path, every block corner nearer the settlement's own cells than any other,
+		/// each building's corners inside its plot and on dry ground
+		private static void Layouts(PlanContext ctx, List<string> fails)
+		{
+			if (ctx.Plan.layouts == null)
+			{
+				return;
+			}
+
+			int failed = 0;
+			int[] totals = new int[6];
+			foreach (PlanLayout lay in ctx.Plan.layouts)
+			{
+				PlanSettlement s = ctx.Plan.settlements[lay.settlement];
+				LocalFrame f = new LocalFrame(new Vec3(s.x, s.y, s.z), ctx.Ground.Radius);
+				LayoutGround ground = null;
+				foreach (LayoutWork w in ctx.Layouts)
+				{
+					if (w.S == s)
+					{
+						ground = w.Ground;
+					}
+				}
+
+				HashSet<int> own = new HashSet<int>(s.cells);
+				HashSet<int> near = new HashSet<int>();
+				foreach (int c in s.cells)
+				{
+					foreach (int n in ctx.Cells[c].neighbours)
+					{
+						near.Add(n);
+						foreach (int m in ctx.Cells[n].neighbours)
+						{
+							near.Add(m);
+						}
+					}
+				}
+
+				int outside = 0;
+				foreach (PlanBlock b in lay.blocks)
+				{
+					foreach (V2 v in Points(b.pts))
+					{
+						Vec3 d = f.ToDirection(v);
+						double bestOwn = double.MaxValue, bestOther = double.MaxValue;
+						foreach (int c in near)
+						{
+							double a = d.Angle(ctx.Cells[c].Direction) * ctx.Ground.Radius;
+							if (own.Contains(c))
+							{
+								bestOwn = Math.Min(bestOwn, a);
+							}
+							else
+							{
+								bestOther = Math.Min(bestOther, a);
+							}
+						}
+
+						outside += bestOwn > bestOther + 0.5 ? 1 : 0;
+					}
+				}
+
+				List<(V2 A, V2 B, double Half, bool Walk)> paths = new List<(V2, V2, double, bool)>();
+				foreach (PlanPath p in lay.paths)
+				{
+					PathKind k = (PathKind)p.kind;
+					if ((p.flags & 4) != 0 || k == PathKind.SkyTram)
+					{
+						continue;
+					}
+
+					paths.Add((new V2(p.pts[0], p.pts[1]), new V2(p.pts[2], p.pts[3]), p.width / 2.0, k != PathKind.Rail));
+				}
+
+				// The open line nearby, in the settlement's frame
+				List<(V2 A, V2 B)> line = new List<(V2, V2)>();
+				Vec3 o = new Vec3(s.x, s.y, s.z);
+				foreach (PlanRail r in ctx.Plan.rails)
+				{
+					Vec3[] rp = RailCorridorBuilder.PointsOf(r);
+					for (int i = 0; i + 1 < rp.Length; i++)
+					{
+						if (RailCorridorBuilder.Open(r.segs[i]) && ctx.Metres(rp[i], o) < 1500)
+						{
+							line.Add((f.ToLocal(rp[i]), f.ToLocal(rp[i + 1])));
+						}
+					}
+				}
+
+				int over = 0, unreached = 0, spill = 0, wet = 0, onLine = 0;
+				string lineExample = "";
+				string example = "";
+				foreach (PlanPlot p in lay.plots)
+				{
+					List<V2> poly = Points(p.pts);
+					// A station and its forecourt stand at the line by design (at a terminus, on its end)
+					bool station = lay.blocks[p.block].cls == (int)BlockClass.Station;
+					foreach ((V2 a, V2 b) in station ? new List<(V2, V2)>() : line)
+					{
+						if (Poly.SegmentPolygon(a, b, poly) < RailCorridorBuilder.Corridor - 0.15)
+						{
+							onLine++;
+							lineExample = p.piece >= 0 ? ctx.Plan.pieceNames[p.piece] : "an open plot";
+							break;
+						}
+					}
+
+					bool reached = false;
+					foreach ((V2 a, V2 b, double half, bool walk) in paths)
+					{
+						double gap = Poly.SegmentPolygon(a, b, poly);
+						V2 along = (b - a).Normalised * Math.Min(half, (b - a).Length * 0.45);
+						over += gap < half - 0.15 && Poly.Overlap(Poly.Strip(a + along, b - along, half - 0.15), poly) ? 1 : 0;
+						reached |= walk && gap <= half + 0.6;
+					}
+
+					if (p.piece < 0)
+					{
+						continue;
+					}
+
+					unreached += reached ? 0 : 1;
+					double yaw = p.yaw * Math.PI / 180;
+					V2 front = V2.Angle(yaw), side = front.Left, c = new V2(p.x, p.y);
+					foreach (V2 k in new[] { c + side * (p.w / 2) + front * (p.d / 2), c - side * (p.w / 2) + front * (p.d / 2),
+						         c - side * (p.w / 2) - front * (p.d / 2), c + side * (p.w / 2) - front * (p.d / 2) })
+					{
+						spill += Poly.Contains(poly, k, 0.15) ? 0 : 1;
+						if (ground != null && ground.Wet(k))
+						{
+							wet++;
+							example = ctx.Plan.pieceNames[p.piece];
+						}
+					}
+				}
+
+				totals[0] += over;
+				totals[1] += unreached;
+				totals[2] += outside;
+				totals[3] += spill;
+				totals[4] += wet;
+				totals[5] += onLine;
+				if (outside + over + unreached + spill + wet + onLine > 0)
+				{
+					failed++;
+					if (failed <= 6)
+					{
+						fails.Add($"FAIL {s.name}: {over} plot-path overlaps, {onLine} plots on the open line's corridor {lineExample}, {unreached} buildings with no path, " +
+						          $"{outside} block corners outside, {spill} building corners outside their plots, {wet} on wet ground {example}");
+					}
+				}
+			}
+
+			if (failed > 0)
+			{
+				fails.Add($"FAIL layouts in {failed} settlements, in all: {totals[0]} plot-path overlaps, {totals[5]} plots on the open line, {totals[1]} buildings with no path, " +
+				          $"{totals[2]} block corners outside, {totals[3]} building corners outside their plots, {totals[4]} on wet ground");
+			}
+		}
+
+		/// The railway's lines: each curve no tighter than its grade allows and no steeper than the steepest grade, and
+		/// no farm, industry, forest or wild cell lying across the open line's corridor (the cells either side of it,
+		/// a corridor's width out, are not the same cell)
+		private static void Rails(PlanContext ctx, List<string> fails)
+		{
+			PlanCell[] cells = ctx.Cells;
+			Vec3[] sites = new Vec3[cells.Length];
+			for (int c = 0; c < cells.Length; c++)
+			{
+				sites[c] = cells[c].Direction;
+			}
+
+			SphereBuckets buckets = new SphereBuckets(sites, BiomeCellBuilder.Spacing / ctx.Ground.Radius * 1.5);
+			double offset = RailCorridorBuilder.Corridor / ctx.Ground.Radius;
+			int tightLines = 0, tightPoints = 0, steepLines = 0, across = 0;
+			string tightExample = "", acrossExample = "";
+			foreach (PlanRail r in ctx.Plan.rails)
+			{
+				if (r.points == null || r.segs == null)
+				{
+					fails.Add($"FAIL rail {r.id} has no curve");
+					continue;
+				}
+
+				double least = RailCorridorBuilder.LeastRadius(ctx, r, out int tight);
+				if (tight > 0)
+				{
+					tightLines++;
+					tightPoints += tight;
+					tightExample = $"rail {r.id} {least:F0} m";
+				}
+
+				if (RailCorridorBuilder.SteepestGrade(ctx, r) > RailwayBuilder.MaxGrade + 1e-3)
+				{
+					steepLines++;
+				}
+
+				Vec3[] p = RailCorridorBuilder.PointsOf(r);
+				for (int i = 1; i + 1 < p.Length; i++)
+				{
+					if (!RailCorridorBuilder.Open(r.segs[i - 1]) || !RailCorridorBuilder.Open(r.segs[i]))
+					{
+						continue;
+					}
+
+					Vec3 t = p[i + 1] - p[i - 1];
+					Vec3 side = new Vec3(p[i].Y * t.Z - p[i].Z * t.Y, p[i].Z * t.X - p[i].X * t.Z, p[i].X * t.Y - p[i].Y * t.X).Normalised;
+					int left = buckets.Nearest((p[i] + side * offset).Normalised);
+					int right = buckets.Nearest((p[i] - side * offset).Normalised);
+					ClaimKind k = (ClaimKind)cells[left].claim;
+					if (left == right && (k == ClaimKind.Farm || k == ClaimKind.Industry || k == ClaimKind.Forest || k == ClaimKind.Wild))
+					{
+						across++;
+						acrossExample = $"rail {r.id} point {i} in {k} cell {left}";
+					}
+				}
+			}
+
+			if (tightLines > 0)
+			{
+				fails.Add($"FAIL rail curves tighter than their grade allows: {tightPoints} points on {tightLines} lines (e.g. {tightExample})");
+			}
+
+			if (steepLines > 0)
+			{
+				fails.Add($"FAIL {steepLines} rail lines steeper than {RailwayBuilder.MaxGrade * 100:F0}%");
+			}
+
+			if (across > 0)
+			{
+				fails.Add($"FAIL {across} open-line points with a farm, forest or wild cell across the corridor (e.g. {acrossExample})");
+			}
+		}
+
+		private static bool Connected(PlanCell[] cells, int[] group)
+		{
+			if (group.Length <= 1)
+			{
+				return true;
+			}
+
+			HashSet<int> seen = new HashSet<int> { group[0] };
+			Stack<int> stack = new Stack<int>();
+			stack.Push(group[0]);
+			while (stack.Count > 0)
+			{
+				int c = stack.Pop();
+				foreach (int m in cells[c].neighbours)
+				{
+					if (Array.IndexOf(group, m) >= 0 && seen.Add(m))
+					{
+						stack.Push(m);
+					}
+				}
+			}
+
+			return seen.Count == group.Length;
+		}
+	}
+}

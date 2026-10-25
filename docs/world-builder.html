@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World Builder Design</title>
+<style>
+:root {
+	--bg: #fbfaf7; --fg: #22252a; --muted: #5d636d; --line: #d9dcd6; --card: #ffffff;
+	--accent: #1f7a8c; --built: #7a5a8c; --street: #8a8f98; --green: #3f7d3a; --warn: #a3542a; --civic: #1b3f66; --water: #2f6fa8;
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--bg: #15181c; --fg: #e4e6e9; --muted: #a2a8b1; --line: #343a42; --card: #1c2026;
+		--accent: #5cc3d6; --built: #c0a0d4; --street: #767c85; --green: #8cc784; --warn: #e3936a; --civic: #7aa7dc; --water: #6fa8dc;
+	}
+}
+:root[data-theme="dark"] {
+	--bg: #15181c; --fg: #e4e6e9; --muted: #a2a8b1; --line: #343a42; --card: #1c2026;
+	--accent: #5cc3d6; --built: #c0a0d4; --street: #767c85; --green: #8cc784; --warn: #e3936a; --civic: #7aa7dc; --water: #6fa8dc;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 780px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 1.8rem; margin: 0 0 4px; }
+h2 { font-size: 1.25rem; margin: 36px 0 8px; border-top: 1px solid var(--line); padding-top: 20px; }
+h3 { font-size: 1.02rem; margin: 20px 0 4px; }
+p, li { margin: 6px 0; }
+.sub { color: var(--muted); margin: 0 0 20px; }
+code { font: 0.88em ui-monospace, Consolas, monospace; background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; margin: 12px 0; }
+.tldr { border-left: 4px solid var(--accent); }
+.decide { border-left: 4px solid var(--civic); }
+.warn { border-left: 4px solid var(--warn); }
+blockquote { margin: 10px 0; padding: 2px 0 2px 14px; border-left: 3px solid var(--line); }
+blockquote .who { color: var(--muted); font-size: 0.9rem; }
+svg { width: 100%; height: auto; display: block; margin: 8px 0; }
+svg text { fill: var(--fg); font: 12px system-ui, sans-serif; }
+svg .m { fill: var(--muted); }
+svg .box { fill: var(--card); stroke: var(--line); }
+svg .hot { fill: var(--card); stroke: var(--accent); stroke-width: 2; }
+svg .arrow { stroke: var(--muted); fill: none; stroke-width: 1.4; }
+a { color: var(--accent); }
+.wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+ol.q > li { margin: 10px 0; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Building a world, not a town</h1>
+<p class="sub">For Majeric, 22 October 2026. The design for rebuilding Humble Abode and Fair Weather from a clean slate: one master builder handing the world down a hierarchy of builders, from provinces to buildings. A plan; nothing built yet.</p>
+
+<blockquote>
+I am seeing a lot of repetition of the same cities&hellip; I would like to see more diversity. &hellip; Stop fixing what is broken, and really innovate and change Humble Abode and Fairweather.
+<div class="who">Majeric, 22 October 2026</div>
+</blockquote>
+
+<div class="card tldr">
+<strong>In short.</strong> Everything that decorates Humble Abode and Fair Weather today, and the landscape test scene, becomes reference only and is switched off. A new master builder lays the world down in order: water first, then provinces (Humble Abode) or regions (Fair Weather), then a finer Voronoi of biome cells, then settlements claimed from those cells (city 3 cells, town 2, village 1) with farms and industry around them, then railways between places, then paths inside each settlement, and finally buildings that fill the blocks the paths leave. Each layer has its own builder; they share one <em>claims map</em>, so a forest knows where a city starts. Climate decides the biome on Humble Abode; the original builders decided it on Fair Weather, which keeps its central river and tram. Each province has its own architecture, its own names and its own farms, all under a solarpunk roof.
+</div>
+
+<h2>Why start again</h2>
+<p>Every settlement on Humble Abode came out of one builder with one vocabulary: TownGrammar, written for Fair Weather's ring. It put the same blue-and-white striped towers on the same street grid whatever the climate, the province or the size of the place. Provinces arrived as a tint over the same buildings. The variety Majeric likes (barns among crop rows, solar flowers, a stone clock tower, a fountain plaza, terraced shops with roof gardens) lived in the landscape test scene, where the planet could not reach it. Meanwhile each session picked the next piece of plumbing over a new place to look at. This design fixes the order: the first thing built is a whole world with variety in it, and the polish comes after.</p>
+
+<h2>What stays and what goes</h2>
+<div class="wrap"><table>
+<tr><th>Stays</th><th>Reference only, switched off, deleted when done</th></tr>
+<tr><td>
+<ul>
+<li>The space elevator, untouched.</li>
+<li>Humble Abode's terrain, sea, climate bands and the six provinces.</li>
+<li>Fair Weather's ring, its regions, and <strong>the central river with the central tram</strong>.</li>
+<li>Every structure, tree and prop made for the landscape scene, reused as parts.</li>
+<li>Settlement names, reused for new places.</li>
+<li>Humble Abode's ancient buildings and ruins (the castle, step pyramid, mountain temple, viaduct, sea lighthouse, launch gantry, arcology frame, foundations and tower stumps), in the kit and placed by the plan as ancient sites.</li>
+</ul>
+</td><td>
+<ul>
+<li>Humble Abode's land use, settlement plans, TownGrammar towns, the old ruin placement (not the ruins themselves), wild scatter and the current pads.</li>
+<li>Fair Weather's current buildings and decoration.</li>
+<li>The landscape test scene's layout (its parts stay).</li>
+</ul>
+</td></tr>
+</table></div>
+
+<h2>The hierarchy</h2>
+<p>The world is a nest of areas, each cut from the one above. One master builder runs the order; a builder per layer does the work, so a slow or fragile layer can be rebuilt alone.</p>
+
+<svg viewBox="0 0 760 420" role="img" aria-label="The builders in order, from water down to buildings and lights">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" class="m"/></marker></defs>
+<rect class="hot" x="280" y="10" width="200" height="34" rx="6"/><text x="380" y="32" text-anchor="middle">Master builder</text>
+<rect class="box" x="20" y="70" width="170" height="34" rx="6"/><text x="105" y="92" text-anchor="middle">1. Water (rivers, lakes)</text>
+<rect class="box" x="200" y="70" width="170" height="34" rx="6"/><text x="285" y="92" text-anchor="middle">2. Provinces / regions</text>
+<rect class="box" x="380" y="70" width="170" height="34" rx="6"/><text x="465" y="92" text-anchor="middle">3. Biome cells (Voronoi)</text>
+<rect class="box" x="560" y="70" width="180" height="34" rx="6"/><text x="650" y="92" text-anchor="middle">4. Settlements claimed</text>
+<rect class="box" x="20" y="150" width="170" height="34" rx="6"/><text x="105" y="172" text-anchor="middle">5. Farms and industry</text>
+<rect class="box" x="200" y="150" width="170" height="34" rx="6"/><text x="285" y="172" text-anchor="middle">6. Railways between</text>
+<rect class="box" x="380" y="150" width="170" height="34" rx="6"/><text x="465" y="172" text-anchor="middle">7. Paths inside</text>
+<rect class="box" x="560" y="150" width="180" height="34" rx="6"/><text x="650" y="172" text-anchor="middle">8. Blocks into buildings</text>
+<rect class="box" x="20" y="230" width="170" height="34" rx="6"/><text x="105" y="252" text-anchor="middle">9. Forests and wild</text>
+<rect class="box" x="200" y="230" width="170" height="34" rx="6"/><text x="285" y="252" text-anchor="middle">10. Planting and props</text>
+<rect class="box" x="380" y="230" width="170" height="34" rx="6"/><text x="465" y="252" text-anchor="middle">11. Lights (three tiers)</text>
+<rect class="box" x="560" y="230" width="180" height="34" rx="6"/><text x="650" y="252" text-anchor="middle">12. Streaming and LOD</text>
+<path class="arrow" d="M190 87 H200" marker-end="url(#ah)"/><path class="arrow" d="M370 87 H380" marker-end="url(#ah)"/><path class="arrow" d="M550 87 H560" marker-end="url(#ah)"/>
+<path class="arrow" d="M650 104 V127 H105 V150" marker-end="url(#ah)"/>
+<path class="arrow" d="M190 167 H200" marker-end="url(#ah)"/><path class="arrow" d="M370 167 H380" marker-end="url(#ah)"/><path class="arrow" d="M550 167 H560" marker-end="url(#ah)"/>
+<path class="arrow" d="M650 184 V207 H105 V230" marker-end="url(#ah)"/>
+<path class="arrow" d="M190 247 H200" marker-end="url(#ah)"/><path class="arrow" d="M370 247 H380" marker-end="url(#ah)"/><path class="arrow" d="M550 247 H560" marker-end="url(#ah)"/>
+<rect class="hot" x="160" y="310" width="440" height="60" rx="8"/>
+<text x="380" y="334" text-anchor="middle">Claims map: every cell, path and block says who owns it</text>
+<text x="380" y="354" text-anchor="middle" class="m">read by every builder, written only by the layer that owns it</text>
+<path class="arrow" d="M380 290 V310" marker-end="url(#ah)"/>
+</svg>
+
+<h3>The claims map: how builders stay out of each other's way</h3>
+<p>Every builder writes what it takes into one shared map and reads everyone else's. A cell is claimed by a city before a forest is grown, so the forest builder sees the city's edge and stops short of it, and grows a <em>tended</em> edge there (a ride, a hedge, a row of standards) rather than trees up to the walls. Water is claimed first of all, so nothing is built in a river. A railway claims a corridor before the paths and fields are laid, so a field is cut to fit the line, not the other way round. This is what lets the layers be separate builders without fighting.</p>
+
+<h3>Plan once, build near</h3>
+<p>Performance is a requirement, so the plan and the geometry are split. Layers 1 to 7 are a <strong>plan</strong>: small data (cells, claims, lines), worked out for the whole world in one go and saved. Layers 8 to 10 make <strong>geometry</strong>, and only for what is near the player, streamed in and out as the ruins and settlements are today. A place far away costs nothing but its lights (see <a href="#night">night</a>).</p>
+
+<h2>1. Water first</h2>
+<p>Rivers have to obey the ground, so they are laid before anything else. Each river rises on high ground with enough rain, runs downhill along the steepest descent, gathers tributaries, and ends in a lake or the sea. Where a river can't get out of a hollow, the hollow fills to a lake. Then the Voronoi cells are laid over the result and every later builder sees which cells hold water, which touch it and which are dry. Settlements like rivers: a town at a crossing, a village at a confluence, a mill at a fall.</p>
+<p><strong>On Fair Weather</strong> the water is already decided: the central river and its tram run the whole way round and stay exactly as they are. Side canals, ponds and lakes are designed features, fed from it.</p>
+
+<h2>2. Provinces and regions</h2>
+<p>Humble Abode keeps its six provinces: Dryfield, Saltmere, Thwaite, Carrowmoor, Appleforth and Wintermarch. Fair Weather keeps its existing regions. A province is a <em>culture</em>: its architecture, its names, its walls and its farming habits. It does not decide the biome.</p>
+
+<h2>3. Biome cells</h2>
+<p>Each province or region is cut into a finer Voronoi, and each cell gets a biome.</p>
+<ul>
+<li><strong>Humble Abode:</strong> the climate decides. The climate bands (tropical, warm, temperate, boreal, polar), split by wetness and height, give rainforest, mangrove and paddy country in the wet tropics; savanna, scrub and olive country in the dry warm band; broadleaf woods, meadow and heath in the temperate band; conifer forest and bog in the boreal; tundra and ice at the poles. A province that spans two bands has two kinds of country.</li>
+<li><strong>Fair Weather:</strong> the original builders chose. The ring is artificial, so its biomes are a curated set, each a deliberate exhibit of a kind of country: an orchard valley, a wetland, a bamboo grove, a dry garden, a meadow. They can sit side by side in a way nature would never allow, because people put them there.</li>
+</ul>
+
+<h2>4. Settlements</h2>
+<p>Settlements claim cells: a <strong>city takes 3 adjacent cells, a town 2, a village 1</strong>. Each province gets <strong>2 cities, 4 to 6 towns and 5 to 10 villages</strong>, chosen by suitability: flat enough to build on, near water, not under ice, spaced so they don't touch, with cities on the best ground and villages on what's left. The cells around each settlement are claimed for its farms and industry (layer 5). Every settlement gets a landing pad and a name in its province's naming style (old names are reused where they fit). Each picks a <strong>hero</strong> on purpose: the one thing that answers "why am I here?".</p>
+
+<h3>Provincial architecture</h3>
+<p>Everything is solarpunk (planting everywhere, light walls, blue glass, solar on every roof, cyan only for transit), but each province carries a different real-world building tradition through it, matched to its climate.</p>
+<div class="wrap"><table>
+<tr><th>Province</th><th>Country</th><th>Lineage</th><th>What you see</th></tr>
+<tr><td>Dryfield</td><td>open dry, warm</td><td>Mediterranean and North African courtyard houses, Yazd wind-catchers, Hassan Fathy's earth vaults</td><td>thick white rammed-earth walls, courtyards, vaulted roofs, wind towers, shade sails, solar pergolas</td></tr>
+<tr><td>Saltmere</td><td>coast, prosperous</td><td>Dutch canal houses, Venetian lagoon towns, stilt houses</td><td>tall narrow gables on quays, houses on piers, boathouses, harbours, salt pans, lighthouses</td></tr>
+<tr><td>Thwaite</td><td>wet tropical hills</td><td>Balinese terraces, Toraja and Minangkabau saddle roofs, bamboo building</td><td>soaring curved roofs, bamboo frames, rice terraces stepping down the valleys</td></tr>
+<tr><td>Carrowmoor</td><td>temperate hills, stone</td><td>Alpine villages, Norwegian turf roofs, Italian hill towns</td><td>stone bases, steep green roofs, towns crowning hills, dry stone walls following the contours</td></tr>
+<tr><td>Appleforth</td><td>green lowland, orchards</td><td>the Garden City movement, Japanese timber houses and engawa verandas</td><td>low timber-and-glass houses in gardens, deep eaves, radial greens, blossom everywhere</td></tr>
+<tr><td>Wintermarch</td><td>cold high country</td><td>Nordic and Sámi building, polar research stations, Icelandic turf</td><td>domes and long insulated halls, geothermal glasshouses glowing in the snow</td></tr>
+</table></div>
+<p>Fair Weather's regions get their own lineages the same way, kept to the ring's brief: white curved terraced buildings, planting everywhere, blue glass.</p>
+
+<h2>5. Farms and industry</h2>
+<p>The cells around a settlement are worked, grading outward: gardens and allotments, then fields, then pasture and coppice, then the wild. Each cell is designated, and the designation follows the biome and the province's habits:</p>
+<ul>
+<li><strong>Arable:</strong> wheat and barley in strips; rice in terraced paddies; tea on wet slopes.</li>
+<li><strong>Trees:</strong> orchards, vineyards, olive groves, date palms, managed coppice and forestry, bamboo groves.</li>
+<li><strong>Animals:</strong> sheepfolds on the hills, dairy pasture, fish ponds and aquaculture, kelp lines off the coast.</li>
+<li><strong>Glass:</strong> glasshouses and vertical farms, heated by geothermal power in the cold.</li>
+<li><strong>Energy:</strong> solar-flower fields, wind farms on ridges, small hydro at river falls.</li>
+<li><strong>Making:</strong> quarries, brick and tile works, salt pans, timber yards, a rail depot.</li>
+<li><strong>Other:</strong> a research campus, an observatory on a peak, a monastery or retreat, a seed bank, a festival ground.</li>
+</ul>
+<p>The landscape scene's barns, silos, wind turbines, solar flowers and crop rows are the start of this kit, not the whole of it.</p>
+
+<h2>6. Railways between places</h2>
+<p>Trains connect the settlements over land. The line is planned as a network over the cells: cities first, then towns, then villages on branch lines, routed along gentle ground and river valleys, crossing water on bridges and cutting through hills where it must. Every settlement on the network has a station, and the station is part of its plan, not added later. Lanes and tracks link the places the railway misses. On Fair Weather the central tram is the spine, and nothing replaces it.</p>
+
+<h2>7. Paths inside a settlement</h2>
+<p>A settlement's cells are cut by its paths, each with a job:</p>
+<ul>
+<li><strong>Walkways:</strong> the most and the finest, the real fabric.</li>
+<li><strong>Cycle lanes</strong> beside the main routes.</li>
+<li><strong>Roads:</strong> few and narrow, for deliveries and the odd vehicle.</li>
+<li><strong>Farm tracks</strong> leading out to the fields.</li>
+<li><strong>Sky trams</strong> on raised lines through towns and cities (cyan, as transit is).</li>
+<li><strong>Canals</strong> where the province likes water.</li>
+</ul>
+<p>The layout of the paths follows the province too: a radial plan in Appleforth, contour lanes and switchbacks in Carrowmoor, quays and canals in Saltmere, tight courtyard lanes in Dryfield. Cities get an old core of organic streets inside a later, more regular ring.</p>
+
+<h2>8. Blocks into buildings</h2>
+<p>Whatever the paths leave between them is a block, and the block <em>becomes</em> buildings. They are cut to fill its shape, not stamped onto it: a terrace follows a curved street, a courtyard house fills an awkward corner, a big block becomes a hall or a garden around a ring of houses. The building builder chooses from the province's kit. Every structure from the landscape scene is in that kit, and new forms are added for each province.</p>
+
+<h2>9 and 10. Forests, the wild, planting and props</h2>
+<p>Forests, lakes and wild land are cells too, and region-specific: a mangrove on the tropical coast, a beech hanger in Carrowmoor, a bamboo grove in Thwaite, a pine wood in the boreal north. Every tree already made is in use. Forests read the claims map and stop at a tended edge where they meet a field or a town. Planting and props come last: street trees, hedges, walls, benches and lamps, all in the province's style. As always, it's clean and empty at the scale of props, and plainly lived in at the scale of the landscape.</p>
+
+<h2 id="night">11. Night: lights in three tiers</h2>
+<p>From orbit, Humble Abode's night side should show its cities as patterns of light, the way Earth's do.</p>
+<ul>
+<li><strong>Near:</strong> real lights. A small pool of real street lamps around the player, lit for whatever is closest.</li>
+<li><strong>Middle:</strong> emissive. Lamps and windows beyond that glow from emissive surfaces, with no light cast.</li>
+<li><strong>Far:</strong> the map of lights. From orbit, a city-lights texture drawn from the settlement plans (their streets and blocks) glows on the planet's night side. It's cheap and always there.</li>
+</ul>
+<p>The near tier is real light, so it keeps to the rule of only real light sources; the two far tiers are emissive surfaces standing in for lamps that really exist in the plan.</p>
+
+<h2>12. Performance</h2>
+<p>Six provinces of up to 18 places each is roughly 80 to 100 settlements on a planet with about 220 km² of land. That is only possible if:</p>
+<ul>
+<li>the plan is small data, made once;</li>
+<li>only places near the player become geometry;</li>
+<li>every building has levels of detail and repeated parts are instanced;</li>
+<li>colliders are simple boxes;</li>
+<li>and far places are nothing but their lights.</li>
+</ul>
+<p>Budgets are set per layer and reported, so a slow builder shows up by name.</p>
+
+<h2>Order of work</h2>
+<p>Each step ends with something to look at.</p>
+<ol>
+<li><strong>The plan as a map.</strong> Water, provinces, biome cells, settlements, farms and railways for the whole planet, drawn as one picture with names. The first look: does the world read right before anything is built?</li>
+<li><strong>One settlement of each size</strong> in one province, built from the plan down to buildings, with its pad and station.</li>
+<li><strong>The same sizes in a second province</strong>, to show the architecture differs.</li>
+<li><strong>Railways and trains</strong> between them.</li>
+<li><strong>The rest of the planet,</strong> then night lights.</li>
+<li><strong>Fair Weather</strong> through the same builders.</li>
+<li><strong>Remove the old systems.</strong></li>
+</ol>
+
+<h2>Decided (Majeric, 22 October 2026)</h2>
+<div class="card decide">
+<ol class="q">
+<li><strong>Smaller cells.</strong> Settlement cells about 150 m across: a village about 150 m, a town about 250 m, a city about 400 m. Biome cells stay larger.</li>
+<li><strong>Wintermarch is the exception:</strong> one city and two towns, its villages replaced by research stations, all built as polar settlements (sheltered, compact, glasshouses glowing in the snow).</li>
+<li><strong>The elevator's foot is a city</strong> with the railway's central station.</li>
+<li><strong>Fair Weather is scaled down:</strong> its cells are smaller than Humble Abode's, so its cities, towns and villages are naturally smaller equivalents by the same 3/2/1 rule.</li>
+<li><strong>Province styles blend</strong> over a cell or two at a border.</li>
+<li><strong>The ground is shaped</strong> (rivers, terraces, level plots): important and necessary. Railways tunnel through mountains, and under the sea in <strong>glass-walled tunnels</strong>.</li>
+<li><strong>Trains are the player's:</strong> passenger cars between settlements are started and stopped by the player, so the simulation tracks no timetable.</li>
+</ol>
+</div>
+
+<h2>Still open</h2>
+<div class="card">
+<ul>
+<li>Should sky trams and boats move, and does anything tend the fields?</li>
+<li>Should any buildings have interiors, or are they all solid blocks to walk round?</li>
+<li>Seeds: one for the world, with a way to reroll a single province or settlement.</li>
+</ul>
+</div>
+
+</main>
+</body>
+</html>

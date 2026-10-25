@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runs Heliopause's world planner (Assets/Scripts/Game/World/Plan) outside Unity, from the baked ground field:
+       dotnet run -c Release -project tools/world-plan  (writes Assets/Resources/World/HumbleAbodePlan.json) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <BaseOutputPath>$(TEMP)\heliopause-world-plan\bin\</BaseOutputPath>
+    <BaseIntermediateOutputPath>$(TEMP)\heliopause-world-plan\obj\</BaseIntermediateOutputPath>
+    <NoWarn>CS0649;CS1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/Scripts/Game/World/Plan/**/*.cs" />
+  </ItemGroup>
+</Project>
