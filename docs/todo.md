@@ -2661,6 +2661,9 @@ The home planet: the wild, the towns, the space elevator.
   base's volume holds Central Station (tracks entering the drum) and the elevator room, so the base becomes the city's
   working heart instead of a block in its way. Also discussed: Teakside should probably be larger (10-20 cells) as the
   capital. To be detailed later.
+- **Old world sits on unedited ground** [low priority] (2026-10-25): With World.GroundEdits.Off (2026-10-25) the old
+  railway, water and settlements no longer get their cuttings, beds, basins and terraces, so track can run into
+  hillsides. Expected while the old world is set aside; goes away when the planned ground edits layer replaces it.
 
 ### Tools, tests and housekeeping
 
@@ -5263,6 +5266,36 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-10-25: [checked] **World layout: the height framework (world triangles, vertex heights, barycentric query)**
+  (2026-10-25): The first layer of the V3 world plan (docs/world-plan.md, The base layer). Steps: 1 the world
+  triangles lookup, 2 bake one height per vertex, 3 the height query, 4 the height map, 5 proof, 6 the World Layout
+  window. Majeric reviews each layer before the next. *2026-10-25:* Step 1 built:
+  Assets/Scripts/Game/Layout/WorldTriangles.cs finds any direction's triangle on the planet's own SphereMesh grid (600
+  divisions, ~16 m triangles, 2.9 million) by arithmetic then a short walk, with central-projection weights that agree
+  across edges and work on a jittered grid like the drawn ground's. 9 tests pass (tools/layout-tests.sh). Review
+  picture from Layout.LayoutPictures.Triangles. Awaiting Majeric's look. *2026-10-25:* Step 2 built: Humble Abode's
+  heights baked (Layout.WorldHeightsBaker.BakeAndSave) to Assets/Generated/Layout/Humble Abode Heights.bytes, 22 MB:
+  the shape's heights with the elevator's terrace, without the old world's edits, corners jittered by the shape's own
+  perturb pass. 16 tests pass, including a fresh bake matching the file and no triangle folded by the jitter. Majeric
+  asked that the framework also serve Fair Weather: the grid becomes a swappable part from step 3 (noted in
+  docs/world-plan.md). Awaiting Majeric's look. *2026-10-25:* Step 3 built: the height query (WorldHeights.HeightAt,
+  GroundAt) reads the flat facet a point's up line passes through, in double precision: corners back to within half a
+  millimetre, no step at any edge, 100,000 queries in about 0.2 s. The grid is now swappable (ISurfaceGrid,
+  SphereGrid) for Fair Weather's ring later; heights stored in metres; file format version 2, rebaked. 20 tests pass.
+  Awaiting Majeric's look. *2026-10-25:* Step 4 built: the whole-world height map (WorldHeightMap,
+  WorldHeightsBaker.BakeHeightMap), each pixel the height query in the grid's own map projection (added to
+  ISurfaceGrid, so the ring will have its own). Humble Abode 4096 x 2048, 9.2 m a pixel, 4 s: float EXR of metres (30
+  MB) and a shaded PNG (9 MB) in Assets/Generated/Layout. 23 tests pass. Awaiting Majeric's look. *2026-10-25:* Step 5
+  run: Layout.GroundAgreement.Check in play. 99.3% of the near mesh's vertices and 99% of collider rays match within 1
+  cm. The rest (10,543 vertices, up to 117 m) are the old world code's ground edits (RailBeds' permanent edits, the
+  streamers' live ones) still applied in play; the edits installed now explain 1,371, the others were in place when
+  the planet was built. Needs Majeric's call: switch the old world's ground edits off so the drawn ground is the
+  planned ground. *2026-10-25:* Step 5 done: with the old world's ground edits switched off (World.GroundEdits.Off =
+  true, Majeric's choice), all 1,444,806 near-mesh vertices match the framework within 1 mm and 19,971 collider rays
+  within 12 mm (mean 2 mm). Awaiting Majeric's look. *2026-10-25:* Step 6 built: the World Layout window (Heliopause >
+  World Layout) with the ground's panel: body, grid, baked heights and range, map width, Bake heights and map, Rebuild
+  the map only, the height map with the height under the cursor; later layers listed greyed out. All six steps built.
+  Awaiting Majeric's look. Majeric tried the World Layout window, 2026-10-25: it works. All six steps looked at.
 - 2026-10-25: [awaiting your look] **Railway plan: lines that run through each other's tunnels** (agent, 2026-10-25):
   Found by the rendered clearance check (2026-10-25): the plan's curves put Line 21's track through Line 1's bore
   (Line 1 1655-1690 m, 2.8 m over its rail), Line 11's viaduct through Line 6's bore (Line 6 2540-2565 m, deck below
