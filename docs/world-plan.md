@@ -184,7 +184,7 @@ Built so far (`Assets/Scripts/Game/Layout/`, tests `tools/layout-tests.sh`):
 Talked through 2026-10-25, the order revised the same day. Once the height map is fixed, the world can be decided
 from it in order:
 
-1. **The Voronoi cells over the whole planet,** land and sea alike, all about one size (~150 m, roughly 200,000
+1. **The Voronoi cells over the whole planet,** land and sea alike, all about one size (~150 m, roughly 20,000
    cells on Humble Abode).
 2. **The shoreline:** sea level against the height map labels each cell by what it contains: land, shore, sea or
    deep sea. **Cells stay whole** (Majeric): the coast runs through the shore cells rather than cutting them.
@@ -204,6 +204,18 @@ the cells near the shore already carry jetties, moorings and lighthouses, open s
 Weather (all land) works the same way.
 
 Open: whether rivers cut the cells they cross, as corridors do, or run through them like the coast.
+
+**The cells, built 2026-10-25** (`SphereVoronoi`, `WorldCells`, the World Layout window's Cells panel): a Fibonacci
+lattice of seeds, as many as the cell size asks for, each nudged at random (irregularity), relaxed toward its cell's
+centre (Lloyd's), then exact spherical Voronoi cells, each corner shared by three cells. Settings in the window: size,
+irregularity, relaxation, random seed. Humble Abode at 150 m: 20,106 cells, 2.25 ha on average (1.06 to 3.65), made
+in under a second; each cell records its area and its ground's lowest, mean and highest height. Clicking the height map
+draws a close-up with the cells over the ground.
+
+**Found: the ground is steep at cell scale.** Humble Abode's hills are a kilometre or two across and hundreds of
+metres high, so most cells hold a lot of relief: under 10 m in 783 cells, 10-25 m in 2,101, 25-50 m in 3,524, 50-100 m
+in 5,813, 100-200 m in 6,224 and over 200 m in 1,661. Only about one cell in seven is gentle enough for an ordinary
+field. To talk through: terraces and pasture on the slopes, smoother ground, or a gentler shape.
 
 ## Lines and corridors
 
