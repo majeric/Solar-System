@@ -3502,6 +3502,15 @@
           "project": "humble-abode",
           "date": "2026-10-25",
           "body": "With World.GroundEdits.Off (2026-10-25) the old railway, water and settlements no longer get their cuttings, beds, basins and terraces, so track can run into hillsides. Expected while the old world is set aside; goes away when the planned ground edits layer replaces it."
+        },
+        {
+          "id": "world-layout-build-step",
+          "title": "World layout: bake heights in a pre-build step, and choose how a build ships them",
+          "status": "todo",
+          "project": "tools",
+          "requestedBy": "Majeric",
+          "date": "2026-10-25",
+          "body": "The generated heights and maps are out of git (Assets/Generated/Layout, 2026-10-25). Add an IPreprocessBuildWithReport step, like GeometryBakeBuildStep (GeometryBaking.cs), that bakes them when missing or stale. Also decide how the player finds them in a build (StreamingAssets, Resources or a referenced TextAsset): needed once the game first reads the layout."
         }
       ]
     },
@@ -3509,6 +3518,27 @@
       "id": "done",
       "title": "Done",
       "items": [
+        {
+          "id": "world-layout-cells",
+          "title": "World layout: the cells (Voronoi over the whole planet)",
+          "status": "checked",
+          "priority": "high",
+          "project": "humble-abode",
+          "date": "2026-10-25",
+          "updated": "2026-10-25",
+          "completed": "2026-10-25",
+          "body": "Layer 2 of the world plan (docs/world-plan.md). Seeds on a jittered Fibonacci lattice, Lloyd relaxation, exact spherical Voronoi (SphereVoronoi, WorldCells), per-cell area and ground heights; settings and a click-to-close-up view in the World Layout window. Humble Abode: 20,106 cells of 150 m. 15 tests. Found: most cells hold 50-200 m of relief. Awaiting Majeric's look.",
+          "notes": [
+            {
+              "date": "2026-10-25",
+              "text": "Added the whole-world cells map (LayoutPictures.CellsMap), like the old tools/world_map.py: each cell one flat colour for its mean height over the ground's shading, with thin edges; the sea at the level the game draws now until the shoreline layer sets it. Shown in the Cells panel, made with the cells (about 4.6 s), hover for a cell's ground, click for a close-up. Awaiting Majeric's look."
+            },
+            {
+              "date": "2026-10-25",
+              "text": "Majeric tried the Cells panel and the cells map, 2026-10-25: it works."
+            }
+          ]
+        },
         {
           "id": "world-layout-height-framework",
           "title": "World layout: the height framework (world triangles, vertex heights, barycentric query)",

@@ -2677,6 +2677,11 @@ The editor tools, the test suites, the to-do window, tidying.
   by the countryside agent: 'python tools/unity.py stop' deletes Temp/play-owner.json even when the play session
   belongs to another agent, so that agent's session can then be stopped as if it were Majeric's idle game. Delete the
   owner file only when it belongs to the caller (--who).
+- **World layout: bake heights in a pre-build step, and choose how a build ships them** (Majeric, 2026-10-25): The
+  generated heights and maps are out of git (Assets/Generated/Layout, 2026-10-25). Add an IPreprocessBuildWithReport
+  step, like GeometryBakeBuildStep (GeometryBaking.cs), that bakes them when missing or stale. Also decide how the
+  player finds them in a build (StreamingAssets, Resources or a referenced TextAsset): needed once the game first
+  reads the layout.
 
 ## Done
 
@@ -5266,6 +5271,15 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-10-25: [checked] **World layout: the cells (Voronoi over the whole planet)** (2026-10-25): Layer 2 of the world
+  plan (docs/world-plan.md). Seeds on a jittered Fibonacci lattice, Lloyd relaxation, exact spherical Voronoi
+  (SphereVoronoi, WorldCells), per-cell area and ground heights; settings and a click-to-close-up view in the World
+  Layout window. Humble Abode: 20,106 cells of 150 m. 15 tests. Found: most cells hold 50-200 m of relief. Awaiting
+  Majeric's look. *2026-10-25:* Added the whole-world cells map (LayoutPictures.CellsMap), like the old
+  tools/world_map.py: each cell one flat colour for its mean height over the ground's shading, with thin edges; the
+  sea at the level the game draws now until the shoreline layer sets it. Shown in the Cells panel, made with the cells
+  (about 4.6 s), hover for a cell's ground, click for a close-up. Awaiting Majeric's look. Majeric tried the Cells
+  panel and the cells map, 2026-10-25: it works.
 - 2026-10-25: [checked] **World layout: the height framework (world triangles, vertex heights, barycentric query)**
   (2026-10-25): The first layer of the V3 world plan (docs/world-plan.md, The base layer). Steps: 1 the world
   triangles lookup, 2 bake one height per vertex, 3 the height query, 4 the height map, 5 proof, 6 the World Layout
