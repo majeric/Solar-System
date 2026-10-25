@@ -48,6 +48,8 @@ namespace World
 		public double Radius;
 		public double[] WedgeAngles;
 		public V2 StationAt, PadAt, ElevatorAt;
+		/// The station's centre on its line (the plot stands beside it)
+		public V2 StationLine;
 		public bool HasStation, HasPad, HasElevator;
 		public List<PlanPath> Paths = new List<PlanPath>();
 		/// The railway and river corridors' centrelines and half widths, for keeping sites off them
@@ -656,55 +658,61 @@ namespace World
 				return;
 			}
 
-			V2 site = w.F.ToLocal(ctx.Cells[w.S.station].Direction);
-			V2 through = new V2(1, 0);
 			bool halt = w.S.Kind == SettlementKind.Village || w.S.Kind == SettlementKind.ResearchStation;
 			double depth = halt ? 15 : 24;
-			// Along the nearest line's curve; beside it where the line runs past (the station's cell split), at its
-			// end where the line ends here
+			// Beside the station's straight on its line, along it (Majeric, 2026-10-24: a platform plot stood across the
+			// track, others 20 m off it): the straight's centre is where the lines through the station's cell come nearest
+			// the cell's site as the railway planned it (the split since may have moved the site), or for Central Station
+			// nearest the elevator, its straight running square to it. The plot stands on the town's side, Central
+			// Station's between the line and the elevator.
+			Vec3 key = w.S.elevator ? ctx.Ground.Elevator
+				: ctx.RouteSites != null && ctx.RouteSites.TryGetValue(w.S.station, out Vec3 planned) ? planned : ctx.Cells[w.S.station].Direction;
+			V2 site = w.F.ToLocal(key);
+			bool onRoute = Array.Exists(ctx.Plan.rails, r => Array.IndexOf(r.cells, w.S.station) >= 0);
 			double nearest = double.MaxValue;
-			V2 beside = site;
+			V2 at = site, through = new V2(1, 0), foot = site;
 			foreach (PlanRail r in ctx.Plan.rails)
 			{
-				Vec3[] p = RailCorridorBuilder.PointsOf(r);
-				for (int i = 0; i < p.Length; i++)
+				if (onRoute && Array.IndexOf(r.cells, w.S.station) < 0)
 				{
-					V2 q = w.F.ToLocal(p[i]);
-					double d = (q - site).Length;
-					if (d >= nearest || d > 200)
+					continue;
+				}
+
+				Vec3[] p = RailCorridorBuilder.PointsOf(r);
+				for (int i = 0; i + 1 < p.Length; i++)
+				{
+					if (ctx.Metres(p[i], key) > 400)
 					{
 						continue;
 					}
 
-					nearest = d;
-					V2 a = w.F.ToLocal(p[Math.Max(0, i - 2)]), b = w.F.ToLocal(p[Math.Min(p.Length - 1, i + 2)]);
-					through = (b - a).Normalised;
-					beside = site;
-					if (SplitBy(ctx, w.S.station, r.id))
+					V2 a = w.F.ToLocal(p[i]), b = w.F.ToLocal(p[i + 1]);
+					V2 ab = b - a;
+					double t = Math.Max(0, Math.Min(1, (site - a).Dot(ab) / Math.Max(1e-9, ab.Dot(ab))));
+					V2 q = a + ab * t;
+					double d = (q - site).Length;
+					if (d < nearest)
 					{
-						V2 side = through.Left;
-						if (side.Dot(site - q) < 0)
-						{
-							side = -side;
-						}
-
-						beside = q + side * (depth / 2 + RailCorridorBuilder.Corridor + 1);
+						nearest = d;
+						foot = q;
+						through = ab.Normalised;
 					}
 				}
 			}
 
-			V2 at = beside;
-			if (w.HasElevator && (site - w.ElevatorAt).Length < 135)
+			if (nearest < 200)
 			{
+				V2 home = w.HasElevator ? w.ElevatorAt : new V2(0, 0);
 				V2 side = through.Left;
-				if (side.Dot(-w.ElevatorAt) < 0)
+				if (side.Dot(home - foot) < 0)
 				{
 					side = -side;
 				}
 
-				at = w.ElevatorAt + side * 128;
+				at = foot + side * (depth / 2 + RailCorridorBuilder.Corridor + 1);
 			}
 
+			w.StationLine = foot;
 			w.StationAt = at;
 			w.HasStation = true;
 			Carve(w, halt ? Rect(at, through, 34, 15) : Rect(at, through, 62, 24), halt ? PathKind.Walkway : PathKind.Road, BlockClass.Station,
@@ -765,7 +773,7 @@ namespace World
 					bool station = w.HasStation && c == w.S.station;
 					if (station || startsIn || endsIn)
 					{
-						V2 from = station ? w.StationAt : startsIn ? q[first] : q[last];
+						V2 from = station ? w.StationLine : startsIn ? q[first] : q[last];
 						if (!startsIn)
 						{
 							Ray(w, c, from, entry, half, done);

@@ -356,7 +356,34 @@ namespace World
 				radius = next;
 			}
 
+			// Over the open railway the deck keeps the train's headroom under it, and ramps up to that at a steady
+			// grade (Majeric, 2026-10-24: Teakside's sky tram crossed Line 9 too low)
+			const float Ramp = 0.08f;
 			float half = width * 0.5f + 0.3f;
+			bool raised = false;
+			for (int i = 0; i < n; i++)
+			{
+				float top = RailLevels.Highest(f.Direction(line[i].x, line[i].y), half + RailClearance.HalfWidth + RailClearance.Margin + 5);
+				if (top > float.NegativeInfinity && radius[i] < top + RailLevels.Headroom + thick + 0.3f)
+				{
+					radius[i] = top + RailLevels.Headroom + thick + 0.3f;
+					raised = true;
+				}
+			}
+
+			for (int pass = 0; raised && pass < 2; pass++)
+			{
+				for (int i = 1; i < n; i++)
+				{
+					radius[i] = Mathf.Max(radius[i], radius[i - 1] - Ramp * (line[i] - line[i - 1]).magnitude);
+				}
+
+				for (int i = n - 2; i >= 0; i--)
+				{
+					radius[i] = Mathf.Max(radius[i], radius[i + 1] - Ramp * (line[i] - line[i + 1]).magnitude);
+				}
+			}
+
 			float along = 0;
 			float nextColumn = column * 0.5f;
 			for (int i = 0; i + 1 < n; i++)
@@ -386,7 +413,14 @@ namespace World
 				{
 					float t = 1 - (along - nextColumn) / Mathf.Max(length, 0.01f);
 					Vector2 p2 = Vector2.Lerp(a2, b2, Mathf.Clamp01(t));
-					float top = Mathf.Lerp(radius[i], radius[i + 1], Mathf.Clamp01(t)) - thick;
+					// No column on the railway: the deck spans it (Line 8 and 9 ran into columns, 2026-10-24)
+					if (RailLevels.Highest(f.Direction(p2.x, p2.y), RailClearance.HalfWidth + RailClearance.Margin + 0.45f + 5) > float.NegativeInfinity)
+					{
+						nextColumn += column;
+						continue;
+					}
+
+					float top =Mathf.Lerp(radius[i], radius[i + 1], Mathf.Clamp01(t)) - thick;
 					float foot = f.Ground(p2.x, p2.y) - 0.5f;
 					Vector3 pUp = f.Up(p2.x, p2.y);
 					Vector3 centre = f.AtRadius(p2.x, p2.y, (top + foot) * 0.5f);

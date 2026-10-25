@@ -53,6 +53,7 @@ public class PhysicsTests : MonoBehaviour
 		("Walk up the shuttle's stair into its cabin", t => t.BoardShuttleUpItsStair()),
 		("Take off from the ground and the ship steers again", t => t.SteerAfterTakeOff()),
 		("Park across a seam of Humble Abode's collider tiles, and walk across one with no catch", t => t.CrossTileSeam()),
+		("Stand on fine ground while its hole is cut and closed again", t => t.StandWhileGroundPatches()),
 		("Against a wall the ship still turns; on the ground it doesn't", t => t.TurnAgainstAWall()),
 		("Sit at and leave each station", t => t.SitAtStations()),
 		("Sit at a station by looking at its chair", t => t.SitByLookingAtChair()),
@@ -1423,6 +1424,129 @@ public class PhysicsTests : MonoBehaviour
 		yield return BackToTheStart();
 	}
 
+	/// The astronaut stands still on open ground (the terrain-seam site) while fine ground (a GroundPatch) is built under
+	/// them and its hole cut in the planet, then taken away and the hole closed, three times over. The patch's collider
+	/// must be in before the planet's ground goes, and stay until it is back (the collider tiles are re-cut and baked on
+	/// jobs, a few frames later): the astronaut never falls, nor leaves the ground
+	private IEnumerator StandWhileGroundPatches()
+	{
+		Ship ship = Ship;
+		PlayerController player = Player;
+		if (ship.SeatedAt)
+		{
+			ship.LeaveSeat();
+		}
+		if (ship.IsPiloted)
+		{
+			ship.TogglePiloting();
+		}
+		CelestialBody body = FindObjectsByType<CelestialBody>(FindObjectsSortMode.None).FirstOrDefault(b => b.bodyName == "Humble Abode");
+		IRotatingFrame frame = RotatingFrame.Of(body);
+		CelestialBodyGenerator generator = body ? body.GetComponentInChildren<CelestialBodyGenerator>() : null;
+		Check(body && frame != null && generator, "no Humble Abode");
+		if (_failed)
+		{
+			yield break;
+		}
+		bool placed = false;
+		for (float end = Time.time + 10; Time.time < end && !(placed = TestSites.Place("terrain-seam", ship: true, player: false));)
+		{
+			yield return Seconds(1);
+		}
+		Check(placed, $"couldn't place the ship at the site: {TestSites.Report}");
+		if (_failed)
+		{
+			yield break;
+		}
+
+		// The astronaut 25 m along the seam from the ship, on the ground
+		Vector3 seam = TestSites.SeamLocal;
+		Vector3 along = Vector3.Cross(TestSites.SeamAcross, seam.normalized).normalized;
+		Vector3 spot = (seam.normalized + along * (25 / body.radius)).normalized;
+		Vector3 up = frame.PhysicsRotation * spot;
+		Vector3 at = frame.ToWorld(spot * (seam.magnitude + 50));
+		if (Physics.Raycast(at, -up, out RaycastHit ground, 100, ~0, QueryTriggerInteraction.Ignore))
+		{
+			at = ground.point;
+		}
+		Rigidbody walker = player.Rigidbody;
+		Quaternion facing = Quaternion.LookRotation(Vector3.ProjectOnPlane(frame.PhysicsRotation * TestSites.SeamAcross, up).normalized, up);
+		player.transform.SetPositionAndRotation(at + up * 1.1f, facing);
+		walker.position = at + up * 1.1f;
+		walker.rotation = facing;
+		player.SetVelocity(frame.VelocityAt(at));
+		yield return Seconds(2);
+		Check(player.debugMode == "ground", $"the astronaut isn't standing on the ground before the patches: {player.debugMode} on {player.debugGround}");
+		if (_failed)
+		{
+			yield break;
+		}
+
+		// A small levelled disc's bounds round the spot (the edit is not installed: the patch is the ground as it is)
+		Vector3 east = Vector3.ProjectOnPlane(TestSites.SeamAcross, spot).normalized;
+		World.GroundEdit edit = World.GroundEdits.LevelDisc("Physics Test Patch", spot, east, Vector2.zero, 10, 0, 5);
+		float startRadius = frame.ToLocal(walker.position).magnitude;
+		float lowest = startRadius;
+		int airborne = 0, gaps = 0;
+		for (int round = 1; round <= 3 && !_failed; round++)
+		{
+			World.GroundPatch patch = new World.GroundPatch(edit);
+			patch.Begin(body, generator);
+			for (float end = Time.time + 20; Time.time < end && !patch.Step();)
+			{
+				yield return null;
+				lowest = Mathf.Min(lowest, frame.ToLocal(walker.position).magnitude);
+				airborne += player.debugMode == "ground" ? 0 : 1;
+				gaps += GroundUnder(walker.position, frame) == "nothing" ? 1 : 0;
+			}
+			Check(patch.Ready, $"round {round}: the patch wasn't built in 20 s: {patch.Report}");
+			for (float end = Time.time + 10; Time.time < end && (generator.HolesBusy || Time.time < end - 9);)
+			{
+				yield return null;
+				lowest = Mathf.Min(lowest, frame.ToLocal(walker.position).magnitude);
+				airborne += player.debugMode == "ground" ? 0 : 1;
+				gaps += GroundUnder(walker.position, frame) == "nothing" ? 1 : 0;
+			}
+			string under = GroundUnder(walker.position, frame);
+			Note($"round {round}: {patch.Report}; standing on {under}");
+			// (on the patch, or on fine ground over it: a river's window can reach the site)
+			Check(under.Contains("Ground Collider"), $"round {round}: the astronaut isn't on fine ground once the patch's hole is cut: on {under}");
+			patch.Remove();
+			for (float end = Time.time + 10; Time.time < end && (generator.HolesBusy || Time.time < end - 9);)
+			{
+				yield return null;
+				lowest = Mathf.Min(lowest, frame.ToLocal(walker.position).magnitude);
+				airborne += player.debugMode == "ground" ? 0 : 1;
+				gaps += GroundUnder(walker.position, frame) == "nothing" ? 1 : 0;
+			}
+			yield return Seconds(0.5f);
+			under = GroundUnder(walker.position, frame);
+			Check(!under.Contains("Physics Test Patch") && under != "nothing", $"round {round}: after the patch was taken away the astronaut is on {under}");
+		}
+		Note($"lowest {startRadius - lowest:F2} m under the start, {airborne} frames off the ground, {gaps} frames with no ground under");
+		Check(gaps == 0, $"for {gaps} frames there was no collider under the astronaut while the ground was patched");
+		Check(startRadius - lowest < 1.5f, $"the astronaut sank {startRadius - lowest:F1} m while the ground was patched: fell through a hole");
+		Check(airborne < 10, $"the astronaut was off the ground for {airborne} frames while the ground was patched");
+		yield return BackToTheStart();
+	}
+
+	/// The nearest collider under a point (not the astronaut's own): its name, or "nothing"
+	private static string GroundUnder(Vector3 point, IRotatingFrame frame)
+	{
+		Vector3 up = frame.PhysicsRotation * frame.ToLocal(point).normalized;
+		string name = "nothing";
+		float nearest = float.MaxValue;
+		foreach (RaycastHit hit in Hits.Take(Physics.RaycastNonAlloc(point + up * 0.5f, -up, Hits, 6, ~0, QueryTriggerInteraction.Ignore)))
+		{
+			if (hit.distance < nearest && !hit.collider.GetComponentInParent<PlayerController>())
+			{
+				nearest = hit.distance;
+				name = hit.collider.name;
+			}
+		}
+		return name;
+	}
+
 	/// Watches a body cross a seam (in the planet's frame: a point on it and the direction across) until it is past by
 	/// pastBy metres or stops (up to 8 s), each physics step: its speed over the ground, its speed up or down, and which
 	/// tile is under it. The tiles' real edge zigzags along their triangles, metres either side of the seam's line (a
@@ -2567,6 +2691,9 @@ public class PhysicsTests : MonoBehaviour
 		Check(offAt < 0, $"left the train at {offAt:F0} m along the line");
 		Check(train.Direction == 0 && Mathf.Abs(train.S - to.S) < 5, $"stopped at {train.S:F0} m, not at {to.Name} ({to.S:F0} m)");
 		Check(train.Aboard(rb.position), "not aboard at the end of the ride");
+		// The walk-in train's doors open at the station
+		yield return Seconds(2);
+		Check(train.DoorsOpen, $"the doors didn't open at {to.Name}");
 		Check(solid.Count == 0, "the line isn't clear between the stations (see the notes)");
 	}
 }

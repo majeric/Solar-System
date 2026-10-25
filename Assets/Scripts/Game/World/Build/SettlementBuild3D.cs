@@ -130,6 +130,7 @@ namespace World
 
 			CelestialBodyShape shape = _generator.body.shape;
 			float bodyRadius = _body.radius;
+			RailLevels.Use(_plan, bodyRadius);
 			Vector3 o = new Vector3(Settlement.x, Settlement.y, Settlement.z).normalized;
 			SettlementFrame plain = new SettlementFrame(o, _plan.radius, Vector3.zero, (x, y) => bodyRadius);
 			// The ground edits' map has its y the other way to the plan's (its north is centre x east)
@@ -267,10 +268,11 @@ namespace World
 				yield break;
 			}
 
-			Vector3[] nearVertices = near.vertices, nearNormals = near.normals, colliderVertices = coarseCollider.vertices, colliderNormals = coarseCollider.normals;
-			List<Vector4> nearUVs = new List<Vector4>(), colliderUVs = new List<Vector4>();
-			near.GetUVs(0, nearUVs);
-			coarseCollider.GetUVs(0, colliderUVs);
+			// (the generator's shared copies: copying the near mesh's millions of vertices for every settlement allocated
+			// 150 MB a time, and the garbage collection it set off was a 300 ms frame)
+			Vector3[] nearVertices = _generator.NearVertices, nearNormals = _generator.NearNormals;
+			Vector3[] colliderVertices = _generator.ColliderVertices, colliderNormals = _generator.ColliderNormals;
+			List<Vector4> nearUVs = _generator.NearShading, colliderUVs = _generator.ColliderShading;
 			int[] nearTriangles = _generator.UncutNearTriangles, colliderTriangles = _generator.UncutColliderTriangles;
 			float bodyScale = _generator.BodyScale;
 			PatchGround reading = _ground;
@@ -446,6 +448,16 @@ namespace World
 			groundCollider.RecalculateBounds();
 			_owned.Add(groundMesh);
 			_owned.Add(groundCollider);
+			// The collider baked on a job, not in AddComponent on the main thread (30 ms and more)
+			Unity.Jobs.JobHandle bake = Unity.Jobs.IJobExtensions.Schedule(new BakeJob(groundCollider.GetInstanceID()));
+			Unity.Jobs.JobHandle.ScheduleBatchedJobs();
+			while (!bake.IsCompleted)
+			{
+				yield return null;
+			}
+
+			bake.Complete();
+			_step.Restart();
 			GameObject groundObject = new GameObject($"{Settlement.name} Ground") { layer = _generator.gameObject.layer };
 			groundObject.transform.SetParent(_generator.transform, false);
 			groundObject.AddComponent<MeshFilter>().sharedMesh = groundMesh;

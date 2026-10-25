@@ -28,7 +28,7 @@ namespace World
 		/// Trees keep this far from the line's centre (m)
 		private const float Clearance = 12;
 		/// Open track's bed is graded, with fine ground over it, within GradeReach of the camera (m); taken away past
-		/// GradeDrop. Each stretch's fine ground is read on the main thread, so one a check.
+		/// GradeDrop. One stretch's fine ground is built at a time, over several frames (GroundPatch).
 		private const float GradeReach = 450, GradeDrop = 700;
 
 		public readonly List<RailLine> Lines = new();
@@ -156,6 +156,8 @@ namespace World
 				return;
 			}
 
+			StepGrading();
+			FinishSome();
 			if (Time.unscaledTime < _nextCheck)
 			{
 				return;
@@ -261,13 +263,14 @@ namespace World
 			}
 
 			Report = $"Railways: {Lines.Count} lines ({fromPlan} on the plan's curves), {total / 1000:F1} km (viaducts {bridges / 1000:F1}, tunnels {tunnels / 1000:F1}, undersea {undersea / 1000:F1} km), " +
-			         $"{_chunks.Count} chunks, {stops} stops ({_stations.Count} stations built by the railway, the rest by their settlements), planned in {timer.ElapsedMilliseconds} ms";
+			         $"{_chunks.Count} chunks, {stops} stops ({_stations.Count} stations), planned in {timer.ElapsedMilliseconds} ms";
 			Debug.Log(Report);
 			MakeTrain(plan);
 		}
 
-		/// A settlement's own station plot from its layout, if it is one built by the world streamer: its centre and the
-		/// axis along the plot's width (the side the station's front looks across). Every place is built when Only is empty.
+		/// A settlement's station forecourt from its layout, if it is one built by the world streamer: its centre and the
+		/// axis along its length (it lies beside the line and along it, so the line's stop is the sample nearest it and the
+		/// platform faces it). Every place is built when Only is empty.
 		private static (Vector3 Centre, Vector3 Axis)? StationPlot(WorldPlan plan, PlanSettlement s, float radius)
 		{
 			if (WorldStreamer.Only.Count > 0 && !WorldStreamer.Only.Contains(s.name))
@@ -275,7 +278,6 @@ namespace World
 				return null;
 			}
 
-			int piece = System.Array.IndexOf(plan.pieceNames, "Rail Station");
 			foreach (PlanLayout layout in plan.layouts)
 			{
 				if (layout.settlement != s.id)
@@ -283,18 +285,32 @@ namespace World
 					continue;
 				}
 
-				foreach (PlanPlot plot in layout.plots)
+				foreach (PlanBlock block in layout.blocks)
 				{
-					if (plot.piece != piece || piece < 0)
+					int corners = block.pts.Length / 2;
+					if (block.cls != (int)BlockClass.Station || corners < 3)
 					{
 						continue;
 					}
 
-					SettlementFrame f = new SettlementFrame(new Vector3(s.x, s.y, s.z), plan.radius, Vector3.zero, (x, y) => radius);
-					float a = plot.yaw * Mathf.Deg2Rad;
-					Vector3 front = f.East(plot.x, plot.y) * Mathf.Cos(a) + f.North(plot.x, plot.y) * Mathf.Sin(a);
-					Vector3 up = f.Up(plot.x, plot.y);
-					return (f.Direction(plot.x, plot.y) * radius, Vector3.Cross(up, front).normalized);
+					float x = 0, y = 0, longest = 0;
+					Vector2 along = Vector2.right;
+					for (int k = 0; k < corners; k++)
+					{
+						Vector2 a = new Vector2(block.pts[2 * k], block.pts[2 * k + 1]);
+						Vector2 b = new Vector2(block.pts[(2 * k + 2) % block.pts.Length], block.pts[(2 * k + 3) % block.pts.Length]);
+						x += a.x / corners;
+						y += a.y / corners;
+						if ((b - a).magnitude > longest)
+						{
+							longest = (b - a).magnitude;
+							along = (b - a).normalized;
+						}
+					}
+
+					SettlementFrame f = new SettlementFrame(new Vector3(s.x, s.y, s.z), plan.radius, Vector3.zero, (_, _) => radius);
+					Vector3 axis = f.East(x, y) * along.x + f.North(x, y) * along.y;
+					return (f.Direction(x, y) * radius, axis.normalized);
 				}
 			}
 
@@ -354,16 +370,23 @@ namespace World
 
 			foreach (RailStop stop in line.Stops)
 			{
-				// A station on two lines is built once, by the first
-				if (stop.SettlementBuilt || !_stations.Add(stop.Name))
+				// A station on two lines is built once, by the first: at the track, along it, its platform (on the
+				// piece's right) towards the settlement's forecourt
+				if (!_stations.Add(stop.Name))
 				{
 					continue;
 				}
 
+				Vector3 at = line.Point(stop.Sample, radius), up = line.Up[stop.Sample], forward = line.Tangent(stop.Sample, radius);
+				if (stop.Forecourt != Vector3.zero && Vector3.Dot(Vector3.Cross(up, forward), stop.Forecourt - at) < 0)
+				{
+					forward = -forward;
+				}
+
 				_chunks.Add(new Chunk
 				{
-					Line = line, Graph = "Rail Station", Name = stop.Name, From = stop.Sample, To = stop.Sample, Shared = true, Origin = line.Point(stop.Sample, radius),
-					Rotation = Quaternion.LookRotation(line.Tangent(stop.Sample, radius), line.Up[stop.Sample]),
+					Line = line, Graph = "Rail Station", Name = stop.Name, From = stop.Sample, To = stop.Sample, Shared = true, Origin = at,
+					Rotation = Quaternion.LookRotation(forward, up),
 				});
 			}
 		}
@@ -496,16 +519,9 @@ namespace World
 			int running = 0;
 			foreach (Chunk c in _chunks)
 			{
-				if (c.Busy)
+				if (c.Busy && !c.Done)
 				{
-					if (c.Done)
-					{
-						Finish(c);
-					}
-					else
-					{
-						running++;
-					}
+					running++;
 				}
 			}
 
@@ -531,7 +547,7 @@ namespace World
 				{
 					Ungrade(c);
 				}
-				else if (c.Patch == null && !c.NoPatch && d < gradeD)
+				else if (c.Patch == null && !c.NoPatch && d < gradeD && _grading == null)
 				{
 					gradeD = d;
 					grade = c;
@@ -604,22 +620,41 @@ namespace World
 				}
 			}
 
-			GroundPatch patch = new GroundPatch(c.Edit);
-			if (patch.Build(_body, _generator))
+			c.Patch = new GroundPatch(c.Edit);
+			c.Patch.Begin(_body, _generator);
+			_grading = c;
+		}
+
+		/// The stretch whose fine ground is being built, if any
+		private Chunk _grading;
+
+		/// A step of the stretch's fine ground being built, every frame
+		private void StepGrading()
+		{
+			Chunk c = _grading;
+			if (c == null || !c.Patch.Step())
 			{
-				c.Patch = patch;
+				return;
 			}
-			else
+
+			_grading = null;
+			if (c.Patch.Failed)
 			{
+				Debug.LogWarning($"Railways: {c.Edit.name}: {c.Patch.Report}");
+				c.Patch.Remove();
+				c.Patch = null;
 				c.NoPatch = true;
-				Debug.LogWarning($"Railways: {c.Edit.name}: {patch.Report}");
 			}
 		}
 
-		private static void Ungrade(Chunk c)
+		private void Ungrade(Chunk c)
 		{
 			c.Patch?.Remove();
 			c.Patch = null;
+			if (_grading == c)
+			{
+				_grading = null;
+			}
 		}
 
 		/// An open stretch's bed: flat across the track's width at the line's level less the ballast, with cuttings
@@ -822,6 +857,27 @@ namespace World
 
 				c.Done = true;
 			});
+		}
+
+		/// Main-thread time a frame may spend putting finished chunks in (ms; at least one a frame). All of a check's
+		/// chunks at once were frames of 50 ms and more
+		private const double FinishSliceMs = 3;
+
+		/// Put in what the workers have finished, a slice a frame
+		private void FinishSome()
+		{
+			Stopwatch timer = Stopwatch.StartNew();
+			foreach (Chunk c in _chunks)
+			{
+				if (c.Busy && c.Done)
+				{
+					Finish(c);
+					if (timer.Elapsed.TotalMilliseconds > FinishSliceMs)
+					{
+						return;
+					}
+				}
+			}
 		}
 
 		private void Finish(Chunk c)

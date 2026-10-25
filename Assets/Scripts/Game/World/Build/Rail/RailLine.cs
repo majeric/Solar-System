@@ -10,8 +10,8 @@ namespace World
 		public string Name;
 		public int Sample;
 		public float S;
-		/// Built by the settlement (its own station plot), not by the railway
-		public bool SettlementBuilt;
+		/// The settlement's station forecourt beside the line (planet space), which the platform faces; zero if none
+		public Vector3 Forecourt;
 	}
 
 	/// One plan railway as a smooth line on the planet: the plan's cell-to-cell steps rounded off (corner cutting,
@@ -221,7 +221,7 @@ namespace World
 					Name = string.IsNullOrEmpty(settlement.stationName) ? settlement.name + " Station" : settlement.stationName,
 					Sample = best,
 					S = best * Spacing,
-					SettlementBuilt = own,
+					Forecourt = own ? centre : Vector3.zero,
 				});
 			}
 
@@ -308,7 +308,7 @@ namespace World
 					Name = string.IsNullOrEmpty(settlement.stationName) ? settlement.name + " Station" : settlement.stationName,
 					Sample = best,
 					S = best * Spacing,
-					SettlementBuilt = plot.HasValue,
+					Forecourt = plot.HasValue ? plot.Value.Centre : Vector3.zero,
 				});
 			}
 

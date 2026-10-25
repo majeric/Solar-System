@@ -241,7 +241,6 @@ namespace World
 		}
 
 		/// The plots clear of the open line's corridor: one the corridor reaches is left empty, its ground a verge
-		/// (the station's own block excepted, which stands at the line on purpose)
 		private static List<PlanPlot> OffTheLine(PlanContext ctx, LayoutWork w, List<PlanBlock> blocks, List<PlanPlot> plots)
 		{
 			List<(V2 A, V2 B)> line = new List<(V2, V2)>();
@@ -262,22 +261,19 @@ namespace World
 			foreach (PlanPlot plot in plots)
 			{
 				bool clear = true;
-				if (blocks[plot.block].cls != (int)BlockClass.Station)
+				List<V2> poly = new List<V2>();
+				for (int i = 0; i + 1 < plot.pts.Length; i += 2)
 				{
-					List<V2> poly = new List<V2>();
-					for (int i = 0; i + 1 < plot.pts.Length; i += 2)
-					{
-						poly.Add(new V2(plot.pts[i], plot.pts[i + 1]));
-					}
+					poly.Add(new V2(plot.pts[i], plot.pts[i + 1]));
+				}
 
-					foreach ((V2 a, V2 b) in line)
+				foreach ((V2 a, V2 b) in line)
+				{
+					if (Poly.SegmentPolygon(a, b, poly) < RailCorridorBuilder.Corridor)
 					{
-						if (Poly.SegmentPolygon(a, b, poly) < RailCorridorBuilder.Corridor)
-						{
-							clear = false;
-							w.OnLine++;
-							break;
-						}
+						clear = false;
+						w.OnLine++;
+						break;
 					}
 				}
 
@@ -794,7 +790,7 @@ namespace World
 					return;
 				}
 				case BlockClass.Station:
-					Fit(w, b.Shape, blockIndex, "Rail Station", 20, 60, 8, 18, 1, 0.5, plots, names, index, true);
+					// The forecourt beside the line: the railway builds the platform itself, at the track and along it
 					return;
 				case BlockClass.Pad:
 					Feature(w, b, blockIndex, "Landing Pad", 22, plots, names, index);

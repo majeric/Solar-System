@@ -53,10 +53,74 @@ namespace World
 		/// for the whole train past the stop)
 		private const double StationHalf = 45, StationTail = 40;
 
-		/// The stretch of Central Station's straight the lines planned so far run over (m along its axis)
-		private static double _centralFrom, _centralTo;
-		private static Vec3 _centralCentre, _centralAxis, _centralPlot;
+		/// A station's straight (Majeric, 2026-10-24: stations lie along the line): its centre, the axis its platform
+		/// runs along, the stretch of it (m along the axis) the lines planned so far run over, and its level (m above
+		/// the sea), set by the first line through it
+		private sealed class Straight
+		{
+			public Vec3 Centre, Axis;
+			public double From, To, Level = double.NaN;
+			public bool Used;
+			/// The lines (ids) whose straight it is
+			public readonly HashSet<int> Lines = new HashSet<int>();
+		}
+
+		/// Every station's straight by its cell, and the settlement each station cell serves
+		private static Dictionary<int, Straight> _straights = new Dictionary<int, Straight>();
+		private static Dictionary<int, PlanSettlement> _stationOf = new Dictionary<int, PlanSettlement>();
+		/// The straights the line being planned runs over (from Curve to Profile)
+		private static List<Straight> _lineStraights = new List<Straight>();
+		/// The lines whose curves are the earlier curves a line is planned against, in the same order
+		private static List<PlanRail> _earlierRails = new List<PlanRail>();
+		private static Vec3 _centralAxis, _centralPlot;
 		private static bool _centralUsed;
+
+		/// Whether a line has an end on no other line and at no station
+		private static bool Loose(PlanContext ctx, List<Vec3[]> curves, int k)
+		{
+			Vec3[] c = curves[k];
+			foreach (Vec3 end in new[] { c[0], c[^1] })
+			{
+				bool met = StationNear(ctx, end) >= 0;
+				for (int j = 0; j < curves.Count && !met; j++)
+				{
+					if (j == k)
+					{
+						continue;
+					}
+
+					foreach (Vec3 q in curves[j])
+					{
+						if (ctx.Metres(q, end) < 6)
+						{
+							met = true;
+							break;
+						}
+					}
+				}
+
+				if (!met)
+				{
+					return true;
+				}
+			}
+
+			return false;
+		}
+
+		/// The station whose straight's centre lies within a platform's length of a point (its cell), or -1
+		public static int StationNear(PlanContext ctx, Vec3 p)
+		{
+			foreach ((int cell, Straight s) in _straights)
+			{
+				if (s.Used && ctx.Metres(s.Centre, p) <= StationHalf + 1)
+				{
+					return cell;
+				}
+			}
+
+			return -1;
+		}
 
 		/// The least curve radius a line of a grade may have (m)
 		public static double MinRadius(string grade) => grade == "main" ? 400 : 300;
@@ -78,13 +142,44 @@ namespace World
 
 			int[] before = Runs(ctx, rails, false, out double[] beforeKm);
 			_centralUsed = false;
+			_straights = new Dictionary<int, Straight>();
+			_stationOf = new Dictionary<int, PlanSettlement>();
+			foreach (PlanSettlement s in ctx.Plan.settlements)
+			{
+				if (s.station >= 0)
+				{
+					_stationOf[s.station] = s;
+				}
+			}
+
 			List<PlanRail> done = new List<PlanRail>();
 			foreach (PlanRail r in rails)
 			{
+				_earlierRails = done;
 				Vec3[] curve = Curve(ctx, r, curves);
 				curves.Add(curve);
 				Profile(ctx, r, curve, done);
 				done.Add(r);
+			}
+
+			// A line whose end meets a line planned after it is planned again with every other line in place, so it
+			// joins it (Majeric, 2026-10-24: lines ended short of the line they were meant to meet)
+			int replanned = 0;
+			for (int k = 0; k < rails.Length; k++)
+			{
+				if (!Loose(ctx, curves, k))
+				{
+					continue;
+				}
+
+				List<Vec3[]> others = new List<Vec3[]>(curves);
+				others.RemoveAt(k);
+				List<PlanRail> rest = new List<PlanRail>(rails);
+				rest.RemoveAt(k);
+				_earlierRails = rest;
+				curves[k] = Curve(ctx, rails[k], others);
+				Profile(ctx, rails[k], curves[k], rest);
+				replanned++;
 			}
 
 			int[] after = Runs(ctx, rails, true, out double[] afterKm);
@@ -102,7 +197,7 @@ namespace World
 			            $"{before[2]} / {beforeKm[2]:F1} km -> {after[2]} / {afterKm[2]:F1} km, undersea {before[3]} / {beforeKm[3]:F1} km -> " +
 			            $"{after[3]} / {afterKm[3]:F1} km, surface {beforeKm[0]:F1} -> {afterKm[0]:F1} km; least radius {worstRadius:F0} m, " +
 			            $"steepest grade {worstGrade * 100:F1}%; {split} cells split ({made} new), {changed} cells changed in all; " +
-			            $"{joined} cells joined to the elevator city under Central Station");
+			            $"{joined} cells joined to the elevator city under Central Station; {replanned} lines planned again to meet a later line");
 		}
 
 		// ------------------------------------------------------------------------------------------------------------
@@ -113,21 +208,61 @@ namespace World
 		/// branch leaves the line along its direction, and is cut at the junction
 		private static Vec3[] Curve(PlanContext ctx, PlanRail r, List<Vec3[]> earlier)
 		{
+			// A station no earlier line set takes its straight from a first try at the line without it, centred where
+			// that comes nearest the station's site and along it there, so the straight doesn't kink the line
+			bool fresh = false;
+			foreach (int c in r.cells)
+			{
+				fresh |= _stationOf.TryGetValue(c, out PlanSettlement s) && !s.elevator && !_straights.ContainsKey(c);
+			}
+
+			Vec3[] trial = fresh ? Shape(ctx, r, earlier, null) : null;
+			return Shape(ctx, r, earlier, trial);
+		}
+
+		/// The curve, every station's straight but the ones still to be set held fixed on a trial (trial null), and
+		/// those set from the trial's curve otherwise
+		private static Vec3[] Shape(PlanContext ctx, PlanRail r, List<Vec3[]> earlier, Vec3[] trial)
+		{
+			bool commit = trial != null || Array.TrueForAll(r.cells, c => !_stationOf.ContainsKey(c) || _straights.ContainsKey(c));
 			double radius = ctx.Ground.Radius;
-			// Central Station's cell is replaced by the platform's straight beside the elevator's base, held fixed
-			bool central = Central(ctx, r, out int centralCell, out Vec3 elevator, out Vec3 centre, out Vec3 axis);
+			// Every station's cell is replaced by its platform's straight, held fixed (Central Station's beside the
+			// elevator's base)
+			bool central = Central(ctx, out Vec3 elevator);
 			List<Vec3> route = new List<Vec3>();
 			List<bool> straight = new List<bool>();
-			bool startsCentral = false, endsCentral = false;
-			int at = central ? Array.IndexOf(r.cells, centralCell) : -1;
-			List<Vec3> platform = at >= 0 ? CentralStraight(ctx, r, at, centre, axis) : null;
+			bool startsStation = false, endsStation = false;
+			Dictionary<int, List<Vec3>> platforms = new Dictionary<int, List<Vec3>>();
+			_lineStraights = new List<Straight>();
+			for (int i = 0; i < r.cells.Length; i++)
+			{
+				Straight known = StraightFor(ctx, r, i, trial);
+				if (known == null)
+				{
+					continue;
+				}
+
+				// Two stations too close together on one route keep only the first's straight
+				bool crowded = false;
+				foreach (Straight s in _lineStraights)
+				{
+					crowded |= ctx.Metres(s.Centre, known.Centre) < 2 * StationHalf + 20;
+				}
+
+				if (!crowded)
+				{
+					platforms[i] = StationStraight(ctx, r, i, known, commit);
+					_lineStraights.Add(known);
+				}
+			}
+
 			for (int i = 0; i < r.cells.Length; i++)
 			{
 				Vec3 d = ctx.Cells[r.cells[i]].Direction;
-				if (i == at)
+				if (platforms.TryGetValue(i, out List<Vec3> platform))
 				{
-					startsCentral = i == 0;
-					endsCentral = i == r.cells.Length - 1;
+					startsStation |= i == 0;
+					endsStation |= i == r.cells.Length - 1;
 					foreach (Vec3 q in platform)
 					{
 						route.Add(q);
@@ -137,8 +272,14 @@ namespace World
 					continue;
 				}
 
-				// Cells that would turn the line back over the platform go (the route's cells are coarser than it)
-				if (platform != null && (i < at ? Behind(d, platform[0], platform[0] - platform[1], radius) : Behind(d, platform[^1], platform[^1] - platform[^2], radius)))
+				// Cells that would turn the line back over a platform go (the route's cells are coarser than it)
+				bool behind = false;
+				foreach ((int at, List<Vec3> plat) in platforms)
+				{
+					behind |= i < at ? Behind(d, plat[0], plat[0] - plat[1], radius) : Behind(d, plat[^1], plat[^1] - plat[^2], radius);
+				}
+
+				if (behind)
 				{
 					continue;
 				}
@@ -148,8 +289,8 @@ namespace World
 			}
 
 			int last = route.Count - 1;
-			List<Vec3> before = startsCentral ? null : Junction(ctx, route[0], route[Math.Min(5, last)], earlier);
-			List<Vec3> after = endsCentral ? null : Junction(ctx, route[last], route[Math.Max(0, last - 5)], earlier);
+			List<Vec3> before = startsStation ? null : Junction(ctx, route[0], route[Math.Min(5, last)], earlier, r.cells[0]);
+			List<Vec3> after = endsStation ? null : Junction(ctx, route[last], route[Math.Max(0, last - 5)], earlier, r.cells[^1]);
 			List<Vec3> ctrl = new List<Vec3>();
 			List<bool> ctrlFixed = new List<bool>();
 			if (before != null)
@@ -334,18 +475,23 @@ namespace World
 
 		/// Whether a route's end cell lies on an earlier line (not near its ends): if so, that line's points from the
 		/// nearest onwards, the way a train runs on from the route (the approach from the route's next cell)
-		private static List<Vec3> Junction(PlanContext ctx, Vec3 end, Vec3 next, List<Vec3[]> earlier)
+		private static List<Vec3> Junction(PlanContext ctx, Vec3 end, Vec3 next, List<Vec3[]> earlier, int cell)
 		{
 			const int Run = Slide + 15;
-			double best = 60;
+			double best = double.MaxValue;
 			Vec3[] line = null;
 			int at = -1;
-			foreach (Vec3[] curve in earlier)
+			for (int c = 0; c < earlier.Count; c++)
 			{
+				Vec3[] curve = earlier[c];
+				// A line whose route has the end's cell is met even where its curve strays from the cell's site (as far
+				// as its tube lets it); any other only where it passes close (Majeric, 2026-10-24: lines ended short)
+				bool meant = c < _earlierRails.Count && Array.IndexOf(_earlierRails[c].cells, cell) >= 0;
+				double reach = meant ? Tube + 150 : 60;
 				for (int i = 3; i < curve.Length - 3; i++)
 				{
 					double m = ctx.Metres(curve[i], end);
-					if (m < best)
+					if (m < reach && m < best)
 					{
 						best = m;
 						line = curve;
@@ -376,38 +522,50 @@ namespace World
 			return run.Count > Slide + 1 ? run : null;
 		}
 
-		/// Central Station (Majeric, 2026-10-24: it stood inside the elevator's base): the elevator city's station cell,
-		/// the elevator, the station's centre and the axis its platforms run along. The first line to reach it sets
-		/// them: the axis along that line's way through, the centre CentralOut metres from the elevator square to it
-		/// on the city's side, which is where SettlementPathsBuilder.Reserve puts the station's plot for a line running
-		/// that way. False if the plan has no elevator city on the railway.
-		private static bool Central(PlanContext ctx, PlanRail r, out int cell, out Vec3 elevator, out Vec3 centre, out Vec3 axis)
+		/// The elevator, if the plan has an elevator city on the railway (no line comes nearer it than KeepOff)
+		private static bool Central(PlanContext ctx, out Vec3 elevator)
 		{
-			cell = -1;
-			elevator = centre = axis = default;
+			elevator = default;
 			foreach (PlanSettlement s in ctx.Plan.settlements)
 			{
-				if (!s.elevator || s.station < 0)
+				if (s.elevator && s.station >= 0)
 				{
-					continue;
-				}
-
-				cell = s.station;
-				elevator = ctx.Ground.Elevator;
-				if (_centralUsed)
-				{
-					centre = _centralCentre;
-					axis = _centralAxis;
+					elevator = ctx.Ground.Elevator;
 					return true;
 				}
+			}
 
-				int i = Array.IndexOf(r.cells, cell);
-				if (i < 0)
-				{
-					return true;
-				}
+			return false;
+		}
 
-				Vec3 a = ctx.Cells[r.cells[Math.Max(0, i - 4)]].Direction, b = ctx.Cells[r.cells[Math.Min(r.cells.Length - 1, i + 4)]].Direction;
+		/// The straight of the station at route step i, if the step's cell is a station's: the one an earlier line set,
+		/// or a new one along the route's way through the cell. A new one's centre is the cell's site, except Central
+		/// Station's (Majeric, 2026-10-24: it stood inside the elevator's base): CentralOut + Beside metres from the
+		/// elevator, square to the axis, on the city's side, which is where SettlementPathsBuilder.Reserve puts its plot.
+		/// Null if the cell is no station's.
+		private static Straight StraightFor(PlanContext ctx, PlanRail r, int i, Vec3[] trial)
+		{
+			int cell = r.cells[i];
+			if (!_stationOf.TryGetValue(cell, out PlanSettlement s))
+			{
+				return null;
+			}
+
+			if (_straights.TryGetValue(cell, out Straight known))
+			{
+				return known;
+			}
+
+			Vec3 a = ctx.Cells[r.cells[Math.Max(0, i - 4)]].Direction, b = ctx.Cells[r.cells[Math.Min(r.cells.Length - 1, i + 4)]].Direction;
+			if ((b - a).Length < 1e-9)
+			{
+				return null;
+			}
+
+			Straight made = new Straight();
+			if (s.elevator)
+			{
+				Vec3 elevator = ctx.Ground.Elevator;
 				Vec3 through = b - a;
 				through = (through - elevator * through.Dot(elevator)).Normalised;
 				Vec3 side = Cross(elevator, through).Normalised;
@@ -416,13 +574,38 @@ namespace World
 					side = side * -1;
 				}
 
-				centre = _centralCentre = Along(elevator, side, (CentralOut + Beside) / ctx.Ground.Radius);
-				axis = _centralAxis = Cross(centre, centre - elevator).Normalised;
+				made.Centre = Along(elevator, side, (CentralOut + Beside) / ctx.Ground.Radius);
+				made.Axis = Cross(made.Centre, made.Centre - elevator).Normalised;
+				_centralAxis = made.Axis;
 				_centralPlot = Along(elevator, side, CentralOut / ctx.Ground.Radius);
-				return true;
+				_centralUsed = true;
+			}
+			else if (trial == null)
+			{
+				return null;
+			}
+			else
+			{
+				Vec3 site = ctx.Cells[cell].Direction;
+				int j = 0;
+				for (int k = 1; k < trial.Length; k++)
+				{
+					j = trial[k].Dot(site) > trial[j].Dot(site) ? k : j;
+				}
+
+				Vec3 centre = trial[j];
+				Vec3 through = trial[Math.Min(trial.Length - 1, j + 3)] - trial[Math.Max(0, j - 3)];
+				if (through.Dot(b - a) < 0)
+				{
+					through = through * -1;
+				}
+
+				made.Centre = centre;
+				made.Axis = (through - centre * through.Dot(centre)).Normalised;
 			}
 
-			return false;
+			_straights[cell] = made;
+			return made;
 		}
 
 		/// The cells under Central Station's plot (its centre and both ends of its 62 m) join the elevator city, so its
@@ -471,39 +654,34 @@ namespace World
 			return joined;
 		}
 
-		/// The fixed points of Central Station's straight on a line that reaches it at route step i: the platform's
-		/// length either side of its centre (only a train's room behind it where the line ends there), in the line's
-		/// direction of travel. A line ending where an earlier one already runs starts or stops at the end of the
-		/// earlier one's straight instead, so the two meet end to end there rather than lying one over the other.
-		private static List<Vec3> CentralStraight(PlanContext ctx, PlanRail r, int i, Vec3 centre, Vec3 axis)
+		/// The fixed points of a station's straight on a line that reaches it at route step i: the platform's length
+		/// either side of its centre (and a train's room past it where the line ends there), in the line's direction of
+		/// travel. A line ending where an earlier one already runs starts or stops at the end of the earlier one's
+		/// straight instead, so the two meet end to end there rather than lying one over the other.
+		private static List<Vec3> StationStraight(PlanContext ctx, PlanRail r, int i, Straight straight, bool commit)
 		{
 			int last = r.cells.Length - 1;
+			Vec3 centre = straight.Centre, axis = straight.Axis;
 			Vec3 a = ctx.Cells[r.cells[Math.Max(0, i - 4)]].Direction, b = ctx.Cells[r.cells[Math.Min(last, i + 4)]].Direction;
 			double sign = (b - a).Dot(axis) >= 0 ? 1 : -1;
 			// From and to along the axis (m), in the order the line runs
 			double from = -sign * (i == 0 ? StationTail : StationHalf), to = sign * (i == last ? StationTail : StationHalf);
-			if (_centralUsed && (i == 0 || i == last))
+			if (straight.Used && !straight.Lines.Contains(r.id) && (i == 0 || i == last))
 			{
+				// Only the joint is held: the line leaves it as its route goes, as at a turnout past the platform's end
 				double free = i == 0 ? to : from;
-				double joint = free < _centralFrom ? _centralFrom : free > _centralTo ? _centralTo : double.NaN;
-				if (!double.IsNaN(joint))
-				{
-					if (i == 0)
-					{
-						from = joint;
-						to = joint + sign * 10;
-					}
-					else
-					{
-						to = joint;
-						from = joint - sign * 10;
-					}
-				}
+				double joint = free < straight.From ? straight.From : free > straight.To ? straight.To : free >= 0 ? straight.To : straight.From;
+				Vec3 end = Along(centre, joint >= 0 ? axis : axis * -1, Math.Abs(joint) / ctx.Ground.Radius);
+				return new List<Vec3> { end, end };
 			}
 
-			_centralFrom = _centralUsed ? Math.Min(_centralFrom, Math.Min(from, to)) : Math.Min(from, to);
-			_centralTo = _centralUsed ? Math.Max(_centralTo, Math.Max(from, to)) : Math.Max(from, to);
-			_centralUsed = true;
+			if (commit)
+			{
+				straight.From = straight.Used ? Math.Min(straight.From, Math.Min(from, to)) : Math.Min(from, to);
+				straight.To = straight.Used ? Math.Max(straight.To, Math.Max(from, to)) : Math.Max(from, to);
+				straight.Used = true;
+				straight.Lines.Add(r.id);
+			}
 			List<Vec3> points = new List<Vec3>();
 			int steps = Math.Max(1, (int)Math.Round(Math.Abs(to - from) / 35));
 			for (int k = 0; k <= steps; k++)
@@ -757,38 +935,133 @@ namespace World
 				for (int k = i; k <= j; k++)
 				{
 					tube[k] = deep;
-					if (deep)
-					{
-						grade[k] = SeaTrack;
-						held[k] = true;
-					}
 				}
 
 				i = j;
 			}
 
 			double[] rise = new double[n];
+			double[] reach = new double[n];
 			for (int i = 1; i < n; i++)
 			{
 				rise[i] = RailwayBuilder.MaxGrade * ctx.Metres(curve[i - 1], curve[i]) * 0.995;
+				reach[i] = reach[i - 1] + rise[i] * 0.999;
 			}
 
-			// Held to the steepest grade; if an end held to an earlier line's level can't be reached at that grade, it
-			// is let go (the junction then steps, as before ends were held)
-			double[] eased = (double[])grade.Clone();
-			if (!Limit(grade, held, rise))
+			// The levels are held in turn, each only as far as it can be reached from those held before it at the steepest
+			// grade (Majeric, 2026-10-24: Line 9 met Line 1 at Central Station 30 m low, stepping down to reach its tube):
+			// the ends on earlier lines first (if both can't be, the far one is let go and steps); then each station's
+			// platform, level and at grade, at the ground's mean there if it can be, else as near it as it can (a cutting
+			// or a bank, its bed levelled); then the sea tubes just under the waves, where they can be reached: short of
+			// that the line comes down to the tube over the sea, on a viaduct and then in the glass tube rising out of it
+			List<(int At, double Level)> holds = new List<(int, double)>();
+			if (held[0])
 			{
-				held[0] = tube[0];
-				held[n - 1] = tube[n - 1];
-				grade = eased;
-				Limit(grade, held, rise);
+				holds.Add((0, grade[0]));
 			}
+
+			if (held[n - 1] && (!held[0] || Math.Abs(grade[n - 1] - grade[0]) <= reach[n - 1]))
+			{
+				holds.Add((n - 1, grade[n - 1]));
+			}
+
+			bool Room(int i, out double lo, out double hi)
+			{
+				lo = double.MinValue;
+				hi = double.MaxValue;
+				foreach ((int at, double level) in holds)
+				{
+					double d = Math.Abs(reach[i] - reach[at]);
+					lo = Math.Max(lo, level - d);
+					hi = Math.Min(hi, level + d);
+				}
+
+				return lo <= hi;
+			}
+
+			bool[] released = new bool[n];
+			List<(int, double)> under = new List<(int, double)>();
+			for (int i = 0; i < n; i++)
+			{
+				if (!tube[i])
+				{
+					continue;
+				}
+
+				if (Room(i, out double lo, out double hi) && SeaTrack >= lo && SeaTrack <= hi)
+				{
+					under.Add((i, SeaTrack));
+				}
+				else
+				{
+					released[i] = true;
+					tube[i] = false;
+				}
+			}
+
+			holds.AddRange(under);
+			bool[] platform = new bool[n];
+			double radius = ctx.Ground.Radius;
+			foreach (Straight s in _lineStraights)
+			{
+				List<int> on = new List<int>();
+				double sum = 0;
+				for (int i = 0; i < n; i++)
+				{
+					Vec3 d = curve[i] - s.Centre;
+					double u = d.Dot(s.Axis);
+					Vec3 off = d - s.Axis * u - s.Centre * d.Dot(s.Centre);
+					if (Math.Abs(u) * radius <= StationHalf + 0.5 && off.Length * radius < 1.5)
+					{
+						on.Add(i);
+						sum += ground[i];
+					}
+				}
+
+				double lo = double.MinValue, hi = double.MaxValue;
+				foreach (int i in on)
+				{
+					Room(i, out double a, out double b);
+					lo = Math.Max(lo, a);
+					hi = Math.Min(hi, b);
+				}
+
+				if (on.Count == 0 || lo > hi)
+				{
+					continue;
+				}
+
+				double want = double.IsNaN(s.Level) ? Math.Max(DryLevel + 1, sum / on.Count) : s.Level;
+				double level = Math.Max(lo, Math.Min(hi, want));
+				s.Level = double.IsNaN(s.Level) ? level : s.Level;
+				// A platform the line can't bring to the ground (a cutting or bank past the limits) stays a tunnel or
+				// viaduct, and the plan's checks name it
+				bool atGrade = level - sum / on.Count <= MaxBank && sum / on.Count - level <= MaxCut;
+				foreach (int i in on)
+				{
+					holds.Add((i, level));
+					platform[i] = atGrade;
+				}
+			}
+
+			for (int i = 0; i < n; i++)
+			{
+				held[i] = false;
+			}
+
+			foreach ((int at, double level) in holds)
+			{
+				grade[at] = level;
+				held[at] = true;
+			}
+
+			Limit(grade, held, rise);
 
 			// A bridged sea crossing keeps its deck clear of the waves
 			bool lifted = false;
 			for (int i = 0; i < n; i++)
 			{
-				if (water[i] == 1 && !tube[i] && grade[i] < BridgeDeck)
+				if (water[i] == 1 && !tube[i] && !released[i] && grade[i] < BridgeDeck)
 				{
 					grade[i] = BridgeDeck;
 					held[i] = lifted = true;
@@ -823,6 +1096,15 @@ namespace World
 					kinds[i] = 'T';
 				}
 				else
+				{
+					kinds[i] = 'S';
+				}
+			}
+
+			// A platform on dry ground is open track, whatever the ground does under it (its bed is levelled)
+			for (int i = 0; i < kinds.Length; i++)
+			{
+				if (platform[i] && platform[i + 1] && water[i] == 0 && water[i + 1] == 0)
 				{
 					kinds[i] = 'S';
 				}

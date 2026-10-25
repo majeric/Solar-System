@@ -128,11 +128,14 @@ namespace World
 			}
 
 			Rails(ctx, fails);
+			Joints(ctx, fails);
+			Stations(ctx, fails);
 			Layouts(ctx, fails);
 			if (fails.Count == 0)
 			{
 				fails.Add("Checks: all passed (counts per province, settlement cells adjacent and unshared, every dry cell claimed, " +
-				          "rivers downhill, railways continuous, the elevator in a city; rail curves and grades within limits, no farm, " +
+				          "rivers downhill, railways continuous, the elevator in a city; rail curves and grades within limits, junctions level and on open line, every line ending at a station or a junction, " +
+				          "every station beside a straight of open line, no farm, " +
 				          "industry, forest or wild cell across an open-line corridor; no plot over a path or an open-line corridor, " +
 				          "every building reached from a path, blocks inside their settlement, buildings inside their plots and on dry ground)");
 			}
@@ -248,9 +251,7 @@ namespace World
 				foreach (PlanPlot p in lay.plots)
 				{
 					List<V2> poly = Points(p.pts);
-					// A station and its forecourt stand at the line by design (at a terminus, on its end)
-					bool station = lay.blocks[p.block].cls == (int)BlockClass.Station;
-					foreach ((V2 a, V2 b) in station ? new List<(V2, V2)>() : line)
+					foreach ((V2 a, V2 b) in line)
 					{
 						if (Poly.SegmentPolygon(a, b, poly) < RailCorridorBuilder.Corridor - 0.15)
 						{
@@ -384,6 +385,211 @@ namespace World
 			if (across > 0)
 			{
 				fails.Add($"FAIL {across} open-line points with a farm, forest or wild cell across the corridor (e.g. {acrossExample})");
+			}
+		}
+
+		/// Where lines meet (Majeric, 2026-10-24: Line 9 met Line 1 at Central Station 30 m lower; Line 24 ended inside
+		/// its tunnel): a line's end on another line is at that line's level and on open line, both of them; an end on
+		/// no line is a station's, on open line
+		private static void Joints(PlanContext ctx, List<string> fails)
+		{
+			int stepped = 0, buried = 0, loose = 0;
+			string steppedExample = "", buriedExample = "", looseExample = "";
+			PlanRail[] rails = ctx.Plan.rails;
+			foreach (PlanRail r in rails)
+			{
+				Vec3[] p = RailCorridorBuilder.PointsOf(r);
+				if (p.Length < 2 || string.IsNullOrEmpty(r.segs))
+				{
+					continue;
+				}
+
+				foreach (int e in new[] { 0, p.Length - 1 })
+				{
+					char own = r.segs[Math.Min(e, r.segs.Length - 1)];
+					double best = 6;
+					PlanRail other = null;
+					int at = -1;
+					foreach (PlanRail o in rails)
+					{
+						if (o == r || o.points == null)
+						{
+							continue;
+						}
+
+						Vec3[] q = RailCorridorBuilder.PointsOf(o);
+						for (int k = 0; k < q.Length; k++)
+						{
+							double m = ctx.Metres(q[k], p[e]);
+							if (m < best)
+							{
+								best = m;
+								other = o;
+								at = k;
+							}
+						}
+					}
+
+					if (other != null)
+					{
+						char theirs = other.segs[Math.Min(at, other.segs.Length - 1)];
+						if (Math.Abs(other.grades[at] - r.grades[e]) > 0.5)
+						{
+							stepped++;
+							steppedExample = $"rail {r.id} meets rail {other.id} {r.grades[e] - other.grades[at]:F1} m off";
+						}
+
+						if (!RailCorridorBuilder.Open(own) || !RailCorridorBuilder.Open(theirs))
+						{
+							buried++;
+							buriedExample = $"rail {r.id} meets rail {other.id} in a {(own == 'U' || theirs == 'U' ? "tube" : "tunnel")}";
+						}
+
+						continue;
+					}
+
+					if (!RailCorridorBuilder.Open(own) || RailCorridorBuilder.StationNear(ctx, p[e]) < 0)
+					{
+						loose++;
+						looseExample = $"rail {r.id} ends {(RailCorridorBuilder.Open(own) ? "away from a station" : "underground")}";
+					}
+				}
+			}
+
+			if (stepped > 0)
+			{
+				fails.Add($"FAIL {stepped} line ends off the level of the line they meet (e.g. {steppedExample})");
+			}
+
+			if (buried > 0)
+			{
+				fails.Add($"FAIL {buried} junctions in a tunnel or tube (e.g. {buriedExample})");
+			}
+
+			if (loose > 0)
+			{
+				fails.Add($"FAIL {loose} line ends at no station or junction, or underground (e.g. {looseExample})");
+			}
+		}
+
+		/// Every station (Majeric, 2026-10-24: a platform plot stood across the track, others 20 m off it): its plot
+		/// beside its line and along it, clear of the corridor, and the line under the platform straight and open
+		private static void Stations(PlanContext ctx, List<string> fails)
+		{
+			const double Platform = 40, Bow = 0.25;
+			int bad = 0;
+			string example = "";
+			foreach (LayoutWork w in ctx.Layouts)
+			{
+				if (!w.HasStation)
+				{
+					continue;
+				}
+
+				string why = null;
+				V2 foot = w.StationLine, beside = w.StationAt - w.StationLine;
+				V2 axis = beside.Left.Normalised;
+				Vec3 o = new Vec3(w.S.x, w.S.y, w.S.z);
+				double[] worst = new double[3];
+				int[] near = { 0, 0, 0 };
+				int[] open = { 0, 0, 0 };
+				foreach (PlanRail r in ctx.Plan.rails)
+				{
+					Vec3[] p = RailCorridorBuilder.PointsOf(r);
+					for (int i = 0; i + 1 < p.Length; i++)
+					{
+						if (ctx.Metres(p[i], o) > 2500)
+						{
+							continue;
+						}
+
+						V2 a = w.F.ToLocal(p[i]), b = w.F.ToLocal(p[i + 1]);
+						// The line under the platform: at its middle and both ends, the line within Bow of the axis
+						for (int k = 0; k < 3; k++)
+						{
+							V2 spot = foot + axis * ((k - 1) * Platform);
+							double d = Poly.PointSegment(spot, a, b);
+							if (d < 1.5)
+							{
+								near[k]++;
+								open[k] += RailCorridorBuilder.Open(r.segs[i]) ? 1 : 0;
+							}
+						}
+					}
+				}
+
+				for (int k = 0; k < 3; k++)
+				{
+					if (near[k] == 0)
+					{
+						why = $"the line isn't under its platform's {(k == 1 ? "middle" : "end")}";
+					}
+				}
+
+				// Straightness: the line within Bow of the platform's axis all along it
+				if (why == null)
+				{
+					foreach (PlanRail r in ctx.Plan.rails)
+					{
+						Vec3[] p = RailCorridorBuilder.PointsOf(r);
+						for (int i = 0; i < p.Length; i++)
+						{
+							V2 q = w.F.ToLocal(p[i]) - foot;
+							double u = q.Dot(axis), v = Math.Abs(q.Dot(axis.Left));
+							if (Math.Abs(u) <= Platform && v < 4 && v > Bow)
+							{
+								why = $"its line bows {v:F2} m from the platform";
+							}
+						}
+					}
+				}
+
+				if (why == null && (open[0] == 0 || open[1] == 0 || open[2] == 0))
+				{
+					why = "its platform is in a tunnel or tube";
+				}
+
+				// The forecourt clear of the corridor
+				foreach (PlanLayout lay in ctx.Plan.layouts)
+				{
+					if (lay.settlement != w.S.id || why != null)
+					{
+						continue;
+					}
+
+					foreach (PlanBlock b in lay.blocks)
+					{
+						if (b.cls != (int)BlockClass.Station)
+						{
+							continue;
+						}
+
+						List<V2> poly = Points(b.pts);
+						foreach (PlanRail r in ctx.Plan.rails)
+						{
+							Vec3[] p = RailCorridorBuilder.PointsOf(r);
+							for (int i = 0; i + 1 < p.Length && why == null; i++)
+							{
+								if (RailCorridorBuilder.Open(r.segs[i]) && ctx.Metres(p[i], o) < 2500 &&
+								    Poly.SegmentPolygon(w.F.ToLocal(p[i]), w.F.ToLocal(p[i + 1]), poly) < RailCorridorBuilder.Corridor - 0.15)
+								{
+									why = "its forecourt is on the line's corridor";
+								}
+							}
+						}
+					}
+				}
+
+				if (why != null)
+				{
+					bad++;
+					example = $"{w.S.name}: {why}";
+				}
+			}
+
+			if (bad > 0)
+			{
+				fails.Add($"FAIL {bad} stations not beside a straight of open line (e.g. {example})");
 			}
 		}
 

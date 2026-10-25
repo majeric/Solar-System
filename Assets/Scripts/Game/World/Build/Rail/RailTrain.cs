@@ -22,8 +22,8 @@ namespace World
 		public const float Cruise = 22, Accelerate = 0.8f, Brake = 1.0f;
 		/// Half the train's length, and how far before a line's end it stops (m): none, as a terminus stands at the end of its line
 		private const float Half = 34, EndMargin = 0;
-		/// The floor's top above the rails' foot line (the platform's top is 0.95)
-		private const float FloorTop = 1.0f;
+		/// The floor's top above the rails' foot line, level with the platform's top
+		private const float FloorTop = 0.95f;
 
 		public RailLine Line { get; private set; }
 		public float S { get; private set; }
@@ -44,6 +44,13 @@ namespace World
 		private Collider[] _playerColliders;
 		private readonly HashSet<Collider> _ignored = new();
 		private static readonly Collider[] Near = new Collider[256];
+		private readonly List<(Transform Door, Vector3 Shut, Vector3 Slide, BoxCollider Block)> _doors = new();
+		private readonly List<Light> _lamps = new();
+		private float _open = 1;
+
+		/// The walk-in train's graph (TrainGraphs.GraphName), and how long its doors take to slide (s)
+		private const string GraphPath = "Assets/GeometryNodes/World/Rail/Rail Train Walk-in.asset";
+		private const float DoorTime = 1.5f, LightReach = 60;
 
 		/// Builds the train standing at a stop
 		public static RailTrain Make(RailNetwork network, RailLine line, RailStop stop)
@@ -74,103 +81,148 @@ namespace World
 			}
 
 			train.BuildBody();
-			train.BuildColliders();
 			train.Place(true);
 			return train;
 		}
 
-		/// The kit's train graph, its shell given again turned inwards so it shows from inside
+		/// The walk-in train (TrainGraphs: three cars with seats, cabs, sliding doors and cabin lights), built from its graph
+		/// with the doors shut and again with them open, so each door knows how far it slides
 		private void BuildBody()
 		{
-			GeometryGraph graph = WorldGraphs.Find("Rail Train");
+			GeometryGraph graph = null;
+#if UNITY_EDITOR
+			graph = UnityEditor.AssetDatabase.LoadAssetAtPath<GeometryGraph>(GraphPath);
+#endif
 			if (!graph)
 			{
-				Debug.LogWarning("Railways: no Rail Train graph");
+				Debug.LogWarning("Railways: no walk-in train graph at " + GraphPath);
 				return;
 			}
 
-			GraphJob job = GraphJob.Start(graph, new Dictionary<string, object> { ["Seed"] = 1 }, Matrix4x4.identity, null, true);
+			GeometryOutput shut = Run(graph, 0), open = Run(graph, 1);
+			if (shut == null || open == null)
+			{
+				return;
+			}
+
+			Transform holder = new GameObject("Cars") { layer = gameObject.layer }.transform;
+			holder.SetParent(transform, false);
+			Material[] materials = new Material[6];
+			for (int k = 0; k < materials.Length; k++)
+			{
+				materials[k] = _network.MaterialFor(k);
+			}
+
+			shut.Build(holder, materials, true, gameObject.layer);
+			Dictionary<string, Transform> named = new Dictionary<string, Transform>();
+			foreach (Transform t in holder.GetComponentsInChildren<Transform>(true))
+			{
+				named.TryAdd(t.name, t);
+				if (t.TryGetComponent(out MeshFilter filter) && filter.sharedMesh)
+				{
+					_meshes.Add(filter.sharedMesh);
+				}
+			}
+
+			// The doors: each slides from shut to open; shut, a thin box stands in its opening
+			Dictionary<string, Vector3> openAt = new Dictionary<string, Vector3>();
+			foreach ((string name, List<GeometryOutput.MeshPart> meshes, GeometryGraph _) in open.Objects)
+			{
+				openAt[name] = Centre(meshes);
+			}
+
+			foreach ((string name, List<GeometryOutput.MeshPart> meshes, GeometryGraph _) in shut.Objects)
+			{
+				if (!name.Contains(" Door ") || !named.TryGetValue(name, out Transform door) || !openAt.TryGetValue(name, out Vector3 to))
+				{
+					continue;
+				}
+
+				Vector3 at = Centre(meshes);
+				GameObject block = new GameObject(name + " Shut") { layer = gameObject.layer };
+				block.transform.SetParent(transform, false);
+				block.transform.localPosition = at;
+				BoxCollider box = block.AddComponent<BoxCollider>();
+				box.size = new Vector3(0.1f, 2.1f, 1.5f);
+				_doors.Add((door, door.localPosition, to - at, box));
+			}
+
+			// F at each cab's control panel drives the train that way
+			foreach ((string end, int direction) in new[] { ("Front", 1), ("Rear", -1) })
+			{
+				if (named.TryGetValue(end + " Cab Control", out Transform control))
+				{
+					Cab(end + " Cab", new Vector3(0, FloorTop + 1, control.localPosition.z - 0.7f * direction), direction);
+				}
+			}
+
+			// A seat at every seat anchor: the cars' benches and the driver's seat in each cab
+			foreach (Transform anchor in named.Values)
+			{
+				if (anchor.name.Contains(" Seat") && !anchor.name.Contains("Seat Back"))
+				{
+					Seat(anchor);
+				}
+			}
+
+			_lamps.AddRange(holder.GetComponentsInChildren<Light>(true));
+		}
+
+		private static GeometryOutput Run(GeometryGraph graph, float doors)
+		{
+			GraphJob job = GraphJob.Start(graph, new Dictionary<string, object> { ["Doors Open"] = doors }, Matrix4x4.identity, null, true);
 			GraphResult result = job.Complete(30);
 			if (result == null || !result.Ok)
 			{
 				Debug.LogWarning("Railways: the train's graph failed: " + (result == null ? "no result" : string.Join("; ", result.Errors)));
-				return;
+				return null;
 			}
 
-			Geometry realised = RealizeInstancesNode.Realize(result.Geometry, 0);
-			Transform holder = new GameObject("Cars") { layer = gameObject.layer }.transform;
-			holder.SetParent(transform, false);
-			foreach (MeshArrays arrays in MeshArrays.Split(realised.Mesh, 0))
-			{
-				if (arrays.Material == 0)
-				{
-					// The inside: every face again, wound the other way
-					int count = arrays.Triangles.Count, vertices = arrays.Vertices.Count;
-					for (int v = 0; v < vertices; v++)
-					{
-						arrays.Vertices.Add(arrays.Vertices[v]);
-						arrays.Normals.Add(-arrays.Normals[v]);
-						arrays.Colours.Add(arrays.Colours[v] * 0.92f);
-					}
-
-					for (int t = 0; t < count; t += 3)
-					{
-						arrays.Triangles.Add(arrays.Triangles[t] + vertices);
-						arrays.Triangles.Add(arrays.Triangles[t + 2] + vertices);
-						arrays.Triangles.Add(arrays.Triangles[t + 1] + vertices);
-					}
-				}
-
-				Mesh mesh = arrays.ToMesh($"Rail Train {arrays.Material}");
-				_meshes.Add(mesh);
-				GameObject part = new GameObject(arrays.Material == 0 ? "Body" : arrays.Material == 4 ? "Headlights" : "Trim") { layer = gameObject.layer };
-				part.transform.SetParent(holder, false);
-				part.AddComponent<MeshFilter>().sharedMesh = mesh;
-				part.AddComponent<MeshRenderer>().sharedMaterial = _network.MaterialFor(arrays.Material);
-			}
+			return GeometryOutput.From(result);
 		}
 
-		/// Floor, roof and walls as boxes, with the doors open, and a cab panel at each end
-		private void BuildColliders()
+		private static Vector3 Centre(List<GeometryOutput.MeshPart> meshes)
 		{
-			void Box(string name, Vector3 centre, Vector3 size)
+			Bounds b = new Bounds();
+			bool any = false;
+			foreach (GeometryOutput.MeshPart part in meshes)
 			{
-				GameObject go = new GameObject(name) { layer = gameObject.layer };
-				go.transform.SetParent(transform, false);
-				go.transform.localPosition = centre;
-				go.AddComponent<BoxCollider>().size = size;
-			}
-
-			const float length = 63f, wallX = 1.38f, roof = 3.5f;
-			Box("Floor", new Vector3(0, FloorTop - 0.15f, 0), new Vector3(2.8f, 0.3f, length));
-			Box("Roof", new Vector3(0, roof + 0.1f, 0), new Vector3(2.8f, 0.2f, length));
-			Box("Front End", new Vector3(0, 2.2f, length / 2), new Vector3(2.8f, 2.6f, 0.2f));
-			Box("Back End", new Vector3(0, 2.2f, -length / 2), new Vector3(2.8f, 2.6f, 0.2f));
-			// The doors: two a side on each car, 1.2 m wide, at 3.28 m either side of its middle
-			List<float> gaps = new List<float>();
-			foreach (float car in new[] { -21f, 0f, 21f })
-			{
-				gaps.Add(car - 3.28f);
-				gaps.Add(car + 3.28f);
-			}
-
-			gaps.Sort();
-			foreach (int side in new[] { -1, 1 })
-			{
-				float from = -length / 2;
-				int n = 0;
-				foreach (float gap in gaps)
+				if (!part.Mesh)
 				{
-					float to = gap - 0.65f;
-					Box($"{(side < 0 ? "Left" : "Right")} Wall {++n}", new Vector3(side * wallX, 2.25f, (from + to) / 2), new Vector3(0.12f, 2.5f, to - from));
-					from = gap + 0.65f;
+					continue;
 				}
 
-				Box($"{(side < 0 ? "Left" : "Right")} Wall {++n}", new Vector3(side * wallX, 2.25f, (from + length / 2) / 2), new Vector3(0.12f, 2.5f, length / 2 - from));
+				if (any)
+				{
+					b.Encapsulate(part.Mesh.bounds);
+				}
+				else
+				{
+					b = part.Mesh.bounds;
+					any = true;
+				}
 			}
 
-			Cab("Front Cab", new Vector3(0, FloorTop + 1, length / 2 - 2.2f), 1);
-			Cab("Back Cab", new Vector3(0, FloorTop + 1, -length / 2 + 2.2f), -1);
+			return b.center;
+		}
+
+		private void Seat(Transform anchor)
+		{
+			GameObject zone = new GameObject(anchor.name + " Zone") { layer = gameObject.layer };
+			zone.transform.SetParent(transform, false);
+			zone.transform.localPosition = anchor.localPosition;
+			zone.transform.localRotation = anchor.localRotation;
+			BoxCollider trigger = zone.AddComponent<BoxCollider>();
+			trigger.isTrigger = true;
+			trigger.size = new Vector3(0.8f, 1.4f, 0.9f);
+			Transform eye = new GameObject("Eye").transform;
+			eye.SetParent(zone.transform, false);
+			eye.localPosition = new Vector3(0, 0.72f, 0.05f);
+			RailSeat seat = zone.AddComponent<RailSeat>();
+			seat.train = this;
+			seat.eye = eye;
+			// Up in the aisle beside the seat (a capsule centre)
+			seat.standLocal = new Vector3(0, FloorTop + 0.95f, anchor.localPosition.z);
 		}
 
 		private void Cab(string name, Vector3 at, int direction)
@@ -180,11 +232,37 @@ namespace World
 			zone.transform.localPosition = at;
 			BoxCollider trigger = zone.AddComponent<BoxCollider>();
 			trigger.isTrigger = true;
-			trigger.size = new Vector3(2.6f, 2.2f, 3.5f);
+			trigger.size = new Vector3(2.4f, 2.2f, 2.0f);
 			RailCab cab = zone.AddComponent<RailCab>();
 			cab.train = this;
 			cab.direction = direction;
 		}
+
+		/// The doors open while it stands at a station and shut before it moves; the cabin lights are lit only while the
+		/// astronaut is near (real lamps are few)
+		private void Update()
+		{
+			bool atStation = Direction == 0 && StoppingAt != null;
+			_open = Mathf.MoveTowards(_open, atStation ? 1 : 0, Time.deltaTime / DoorTime);
+			foreach ((Transform door, Vector3 shut, Vector3 slide, BoxCollider block) in _doors)
+			{
+				door.localPosition = shut + slide * _open;
+				block.enabled = _open < 0.5f;
+			}
+
+			Camera cam = Camera.main;
+			bool near = cam && (cam.transform.position - transform.position).sqrMagnitude < LightReach * LightReach;
+			foreach (Light lamp in _lamps)
+			{
+				if (lamp && lamp.enabled != near)
+				{
+					lamp.enabled = near;
+				}
+			}
+		}
+
+		/// Whether the doors are open (fully, or near enough to walk through)
+		public bool DoorsOpen => _open >= 0.5f;
 
 		/// What a cab says
 		public string Message(int direction)
@@ -276,6 +354,11 @@ namespace World
 
 				float allowed = Mathf.Sqrt(2 * Brake * Mathf.Max(0, left));
 				float target = _stopping && StoppingAt == null ? 0 : Mathf.Min(Cruise, allowed);
+				// It moves only once its doors are shut
+				if (_open > 0 && Speed < 0.01f)
+				{
+					target = 0;
+				}
 				Speed = Speed < target ? Mathf.Min(target, Speed + Accelerate * dt) : Mathf.Max(target, Speed - Brake * dt);
 				S += Direction * Speed * dt;
 				if (Speed < 0.05f && (left < 0.5f || _stopping))
@@ -304,7 +387,7 @@ namespace World
 		public bool Aboard(Vector3 world)
 		{
 			Vector3 local = Car.ToLocal(world);
-			return Mathf.Abs(local.x) < 1.6f && local.y > 0.3f && local.y < 3.6f && Mathf.Abs(local.z) < 32;
+			return Mathf.Abs(local.x) < 1.6f && local.y > 0.3f && local.y < 3.6f && Mathf.Abs(local.z) < 33;
 		}
 
 		/// The train is kinematic and goes through whatever the line isn't clear of (a hillside over a cutting, a
@@ -324,7 +407,8 @@ namespace World
 				_playerColliders = _player.GetComponentsInChildren<Collider>();
 			}
 
-			if (!Aboard(_player.Rigidbody.position))
+			// Seated, the astronaut is switched off and rides in the seat: still aboard
+			if (RailSeat.Occupied == null && !Aboard(_player.Rigidbody.position))
 			{
 				foreach (Collider c in _ignored)
 				{
@@ -466,6 +550,144 @@ namespace World
 
 			train.Press(direction);
 			GameUI.DisplayInteractionInfo(train.Message(direction));
+		}
+
+		private void OnValidate()
+		{
+			interactMessage = "#set from script#";
+		}
+	}
+
+	/// A seat in the train, as in the elevator's cars (ElevatorSeat): F sits the astronaut down (the camera to the seat's
+	/// eye, the astronaut switched off, riding with the train), F again stands them up in the aisle beside it, moving
+	/// with the train. Seated, the mouse looks around.
+	public class RailSeat : Interactable
+	{
+		public RailTrain train;
+		public Transform eye;
+		/// Where the astronaut stands up, in the train's own space (a capsule centre)
+		public Vector3 standLocal;
+
+		/// The seat the astronaut is sitting in, if any
+		public static RailSeat Occupied { get; private set; }
+
+		private static int _changedFrame = -1;
+		private PlayerController _rider;
+		private float _yaw, _pitch;
+
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+		private static void ResetStatics()
+		{
+			Occupied = null;
+			_changedFrame = -1;
+		}
+
+		protected override bool Holds => Occupied == this;
+
+		protected override void ShowInteractMessage()
+		{
+			GameUI.DisplayInteractionInfo(Occupied == this ? "Press F to stand up" : "Press F to sit");
+		}
+
+		protected override void Interact()
+		{
+			base.Interact();
+			if (_changedFrame == Time.frameCount)
+			{
+				return;
+			}
+
+			if (Occupied == this)
+			{
+				StandUp();
+			}
+			else if (!Occupied)
+			{
+				Sit();
+			}
+		}
+
+		/// Sits the astronaut down here (tests and renders too)
+		public void Sit()
+		{
+			PlayerController player = FindFirstObjectByType<PlayerController>();
+			if (!player || !player.gameObject.activeInHierarchy || !eye)
+			{
+				return;
+			}
+
+			_changedFrame = Time.frameCount;
+			Occupied = this;
+			_rider = player;
+			_yaw = 0;
+			_pitch = 0;
+			eye.localRotation = Quaternion.identity;
+			Transform cam = player.Camera.transform;
+			cam.parent = eye;
+			cam.localPosition = Vector3.zero;
+			cam.localRotation = Quaternion.identity;
+			player.gameObject.SetActive(false);
+			ForgetZones(this);
+			ForcePlayerInInteractionZone();
+			GameUI.DisplayInteractionInfo("Press F to stand up. Look around with the mouse");
+		}
+
+		/// Stands the astronaut up in the aisle, placed from the train's physics pose and moving with it
+		public void StandUp()
+		{
+			if (Occupied != this || !_rider)
+			{
+				return;
+			}
+
+			_changedFrame = Time.frameCount;
+			Occupied = null;
+			Rigidbody rb = train.Car.Body;
+			Vector3 up = rb.rotation * Vector3.up;
+			Vector3 forward = rb.rotation * (transform.localRotation * Vector3.forward);
+			Vector3 spot = rb.position + rb.rotation * standLocal;
+			Quaternion rotation = Quaternion.LookRotation(forward, up);
+			_rider.transform.SetPositionAndRotation(spot, rotation);
+			ForgetZones(null);
+			_rider.gameObject.SetActive(true);
+			_rider.Rigidbody.position = spot;
+			_rider.Rigidbody.rotation = rotation;
+			_rider.Rigidbody.linearVelocity = train.Car.VelocityAt(spot);
+			_rider.ExitFromSpaceship(rb);
+			_rider = null;
+		}
+
+		private static void ForgetZones(Interactable except)
+		{
+			foreach (Interactable zone in FindObjectsByType<Interactable>(FindObjectsSortMode.None))
+			{
+				if (zone != except)
+				{
+					zone.ForgetPlayer();
+				}
+			}
+		}
+
+		protected override void Update()
+		{
+			base.Update();
+			if (Occupied != this || !_rider || !eye || Time.timeScale == 0)
+			{
+				return;
+			}
+
+			float sensitivity = (_rider.inputSettings ? _rider.inputSettings.mouseSensitivity : 100) / 10 * _rider.mouseSensitivityMultiplier;
+			_yaw = Mathf.Clamp(_yaw + Input.GetAxisRaw("Mouse X") * sensitivity, -160, 160);
+			_pitch = Mathf.Clamp(_pitch - Input.GetAxisRaw("Mouse Y") * sensitivity, -85, 85);
+			eye.localRotation = Quaternion.Euler(_pitch, _yaw, 0);
+		}
+
+		private void OnDestroy()
+		{
+			if (Occupied == this)
+			{
+				Occupied = null;
+			}
 		}
 
 		private void OnValidate()
