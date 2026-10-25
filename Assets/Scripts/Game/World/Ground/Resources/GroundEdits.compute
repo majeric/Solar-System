@@ -7,7 +7,7 @@
 StructuredBuffer<float3> vertices;
 RWStructuredBuffer<float> heights;
 // Five per edit: centre (xyz, reach as a chord of the unit sphere), east (xyz, kind), north (xyz, first point),
-// (point count, skirt, depth, slope), (0, 0, 0, 0)
+// (point count, skirt, depth, slope), (square start, square end, 0, 0)
 StructuredBuffer<float4> edits;
 // Per point: map x, y (m), level (m above the radius), half width or disc radius (m)
 StructuredBuffer<float4> points;
@@ -16,6 +16,8 @@ uint numEdits;
 float radius;
 // How far apart the vertices being worked can be (m): a planet's own coarse mesh, or 0 for fine ground
 float spacing;
+// The near mesh's spacing (m): the bores' covers are put back on it and on fine ground, not on coarser levels
+float nearSpacing;
 
 #define LEVEL 0
 #define CHANNEL 1
@@ -54,27 +56,69 @@ float PolygonDistance(float2 p, uint first, uint count)
     return inside ? -d : d;
 }
 
-// Distance to a polyline, with its level and half width interpolated at the nearest point
-float LineDistance(float2 p, uint first, uint count, out float level, out float halfWidth)
+// Distance to a polyline, with its level and half width interpolated at the nearest point, and whether that point
+// is the line's first or last point with p more than two metres beyond it (past the start: -1, past the end: 1, else
+// 0): a portal's face wall stands that deep, so a cutting squared at a portal reaches it
+float LineDistanceEnds(float2 p, uint first, uint count, out float level, out float halfWidth, out int beyond)
 {
     float d = 1e20;
     level = points[first].z;
     halfWidth = points[first].w;
+    beyond = 0;
     for (uint i = 0; i + 1 < count; i++)
     {
         float4 a = points[first + i];
         float4 b = points[first + i + 1];
         float2 ab = b.xy - a.xy;
-        float t = saturate(dot(p - a.xy, ab) / max(dot(ab, ab), 1e-6));
+        float raw = dot(p - a.xy, ab) / max(dot(ab, ab), 1e-6);
+        float t = saturate(raw);
         float s = length(p - (a.xy + ab * t));
         if (s < d)
         {
             d = s;
             level = lerp(a.z, b.z, t);
             halfWidth = lerp(a.w, b.w, t);
+            float past = 2 / max(length(ab), 1e-3);
+            beyond = i == 0 && raw < -past ? -1 : i + 2 == count && raw > 1 + past ? 1 : 0;
         }
     }
     return d;
+}
+
+// Distance to a polyline, with its level and half width interpolated at the nearest point, how far along the line
+// that point is and the line's whole length (m)
+float LineDistanceAlong(float2 p, uint first, uint count, out float level, out float halfWidth, out float along, out float total)
+{
+    float d = 1e20;
+    level = points[first].z;
+    halfWidth = points[first].w;
+    along = 0;
+    total = 0;
+    for (uint i = 0; i + 1 < count; i++)
+    {
+        float4 a = points[first + i];
+        float4 b = points[first + i + 1];
+        float2 ab = b.xy - a.xy;
+        float length2 = max(dot(ab, ab), 1e-6);
+        float t = saturate(dot(p - a.xy, ab) / length2);
+        float s = length(p - (a.xy + ab * t));
+        if (s < d)
+        {
+            d = s;
+            level = lerp(a.z, b.z, t);
+            halfWidth = lerp(a.w, b.w, t);
+            along = total + t * sqrt(length2);
+        }
+        total += sqrt(length2);
+    }
+    return d;
+}
+
+// Distance to a polyline, with its level and half width interpolated at the nearest point
+float LineDistance(float2 p, uint first, uint count, out float level, out float halfWidth)
+{
+    int beyond;
+    return LineDistanceEnds(p, first, count, level, halfWidth, beyond);
 }
 
 [numthreads(512,1,1)]
@@ -153,12 +197,17 @@ void ApplyEdits(uint id : SV_DispatchThreadID)
             float stepped = base + step * (k + rise);
             h = lerp(h, stepped, 1 - Smoother(d / skirt));
         }
-        else if (kind == GRADE && depth < 0.5)
+        else if (kind == GRADE && (depth < 0.5 || depth > 1.5))
         {
             // A flat bed along the line: here its embankment up from the ground at the side slope; its cutting comes
-            // after every edit (below), so where beds meet at different levels each is cut clear of the other's bank
+            // after every edit (below), so where beds meet at different levels each is cut clear of the other's bank.
+            // Depth 2 is a cover only (the hill kept over a bore), never cut
             float bed, halfWidth;
             float d = LineDistance(p, first, count, bed, halfWidth);
+            // A cover's top is widened by the vertex spacing on the near mesh, as a cutting's floor is, so its ground
+            // over a bore stays over the crown between its corners (no more on the coarser levels, never drawn round
+            // a bore, where it heaped ground over the open lines beside)
+            halfWidth += depth > 1.5 ? min(spacing, nearSpacing) : 0;
             if (d <= skirt + halfWidth && h < bed)
             {
                 h = max(h, bed - max(d - halfWidth, 0) * max(slope, 0.01));
@@ -166,9 +215,11 @@ void ApplyEdits(uint id : SV_DispatchThreadID)
         }
     }
 
-    // The beds' cuttings, last (cuttings only when depth is 1: a viaduct's or a tube's bed). On a coarse mesh the
-    // cutting's floor is widened by the vertex spacing, so every triangle over the line has its corners on the bed and
-    // lies under it too.
+    // The beds' cuttings, last (cuttings only when depth is 1: a viaduct's or a tube's bed; none for a bore's cover).
+    // On a coarse mesh the cutting's floor is widened by the vertex spacing, so every triangle over the line has its
+    // corners on the bed and lies under it too. A squared end (at a tunnel's portal) stops the cutting at the end's
+    // face in fine ground, so the hill stands over the bore from the portal on; a coarse mesh can't hold that face,
+    // and its cutting runs on past the end into the hill as before (fine ground takes over there near the camera).
     for (uint g = 0; g < numEdits; g++)
     {
         float4 c = edits[g * 5];
@@ -180,13 +231,75 @@ void ApplyEdits(uint id : SV_DispatchThreadID)
         touched = true;
         float4 north = edits[g * 5 + 2];
         float4 shape = edits[g * 5 + 3];
+        float4 ends = edits[g * 5 + 4];
+        if (shape.z > 1.5)
+        {
+            continue;
+        }
         float facing = dot(dir, c.xyz);
         float2 p = float2(dot(dir, east.xyz), dot(dir, north.xyz)) * (radius / facing);
         float bed, halfWidth;
-        float d = LineDistance(p, (uint)round(north.w), (uint)round(shape.x), bed, halfWidth);
+        int beyond;
+        float d = LineDistanceEnds(p, (uint)round(north.w), (uint)round(shape.x), bed, halfWidth, beyond);
+        if (spacing <= 0 && (beyond < 0 && ends.x > 0.5 || beyond > 0 && ends.y > 0.5))
+        {
+            continue;
+        }
         if (d <= max(shape.y, 0.01) + halfWidth + spacing && h > bed)
         {
             h = min(h, bed + max(d - halfWidth - spacing, 0) * max(shape.w, 0.01));
+        }
+    }
+
+    // The bores' covers once more, after every cutting: over a bore's footprint (its cover's top, widened by the vertex
+    // spacing on a coarse mesh) the ground goes back up to the cover's top, so no other cutting (a junction's, a line
+    // alongside) opens the bore, at any level of detail. Not on another line's floor lower than the cover (that line
+    // keeps its bed; its floor widened by the spacing too), and not within two metres (and the spacing) of the bore's
+    // ends, where its own cutting meets the portal's face.
+    // (Not on the coarse levels past the near one: they are drawn only beyond 8 km or from space, never round anyone
+    // in a bore, and their wide footprints buried the open lines beside a bore.)
+    for (uint q = 0; q < numEdits && spacing <= nearSpacing * 1.01 + 0.01; q++)
+    {
+        float4 c = edits[q * 5];
+        float4 east = edits[q * 5 + 1];
+        float4 shape = edits[q * 5 + 3];
+        if ((int)round(east.w) != GRADE || shape.z < 1.5 || length(dir - c.xyz) > c.w + spacing / radius)
+        {
+            continue;
+        }
+        float4 north = edits[q * 5 + 2];
+        float facing = dot(dir, c.xyz);
+        float2 p = float2(dot(dir, east.xyz), dot(dir, north.xyz)) * (radius / facing);
+        float top, halfWidth, along, total;
+        float d = LineDistanceAlong(p, (uint)round(north.w), (uint)round(shape.x), top, halfWidth, along, total);
+        // (a cover is laid in pieces: only the ends marked square are the bore's own ends)
+        float4 ends = edits[q * 5 + 4];
+        float keep = 2 + spacing;
+        if (h >= top || d > halfWidth + spacing || ends.x > 0.5 && along < keep || ends.y > 0.5 && along > total - keep)
+        {
+            continue;
+        }
+        bool onFloor = false;
+        for (uint g = 0; g < numEdits && !onFloor; g++)
+        {
+            float4 gc = edits[g * 5];
+            float4 ge = edits[g * 5 + 1];
+            float4 gs = edits[g * 5 + 3];
+            if ((int)round(ge.w) != GRADE || gs.z > 1.5 || length(dir - gc.xyz) > gc.w)
+            {
+                continue;
+            }
+            float4 gn = edits[g * 5 + 2];
+            float gf = dot(dir, gc.xyz);
+            float2 gp = float2(dot(dir, ge.xyz), dot(dir, gn.xyz)) * (radius / gf);
+            float bed, floorHalf;
+            float gd = LineDistance(gp, (uint)round(gn.w), (uint)round(gs.x), bed, floorHalf);
+            onFloor = gd <= floorHalf + spacing && bed < top;
+        }
+        if (!onFloor)
+        {
+            h = top;
+            touched = true;
         }
     }
     if (touched)

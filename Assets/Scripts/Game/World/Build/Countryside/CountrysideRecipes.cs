@@ -17,12 +17,74 @@ namespace World
 		/// Grow woods and the wild's trees by Kerr's seeding (off: the even lattice of the first pass, for comparisons)
 		public static bool KerrWoods = true;
 
+		/// A cell holds its use rather than being filled by it (Majeric, 2026-10-25: "a cell should contain a farm or
+		/// two, not that the cell should be a farm"): a farm cell one or two compact holdings, a works its own ground,
+		/// the rest open tended ground (off: every cell filled edge to edge, for comparisons)
+		public static bool Contain = true;
+
 		/// Everything a filler needs besides the cell
 		public sealed class Context
 		{
 			public CountrysideLibrary Library;
 			public WorldPlan Plan;
 			public float Sea;
+
+			/// The forest cells grown as true woods (ChooseWoods); the rest are open ground with copses
+			public HashSet<int> Woods = new();
+		}
+
+		/// The share of forest cells that are true woods, the rest open tended ground with copses (Majeric, 2026-10-25:
+		/// "copses of trees and not entire Voronoi cells filled with trees")
+		public const float WoodShare = 1 / 8f;
+
+		/// The forest cells to grow as true woods: an eighth of them, those deepest in the plan's big forests (the most
+		/// forest neighbours), a little shuffled, and never two side by side, so a big forest reads as woods standing
+		/// in open country rather than one solid block
+		public static HashSet<int> ChooseWoods(WorldPlan plan)
+		{
+			List<(float score, int id)> forests = new List<(float score, int id)>();
+			foreach (PlanCell c in plan.cells)
+			{
+				if (!c.Dry || !IsForest((Use)c.use) || c.neighbours == null || c.neighbours.Length == 0)
+				{
+					continue;
+				}
+
+				int forest = 0;
+				foreach (int n in c.neighbours)
+				{
+					if (IsForest((Use)plan.cells[n].use))
+					{
+						forest++;
+					}
+				}
+
+				forests.Add((forest / (float)c.neighbours.Length + 0.35f * Unit(c.id, 60), c.id));
+			}
+
+			forests.Sort((a, b) => b.score.CompareTo(a.score));
+			HashSet<int> woods = new HashSet<int>();
+			int count = Mathf.CeilToInt(forests.Count * WoodShare);
+			foreach ((float _, int id) in forests)
+			{
+				if (woods.Count >= count)
+				{
+					break;
+				}
+
+				bool beside = false;
+				foreach (int n in plan.cells[id].neighbours)
+				{
+					beside |= woods.Contains(n);
+				}
+
+				if (!beside)
+				{
+					woods.Add(id);
+				}
+			}
+
+			return woods;
 		}
 
 		/// Is this use one the countryside builds (farms, industry, woods, the wild)
@@ -96,6 +158,9 @@ namespace World
 		private static readonly Crop Lavender = new() { Ridge = "Lavender ridge", Colour = new Color(0.52f, 0.44f, 0.70f, 1), Spacing = 2.4f, Width = 1.0f, Height = 0.6f, Detail = new[] { "Lavender Rows" }, DetailHeight = 0.6f };
 		private static readonly Crop Sunflowers = new() { Ridge = "Sunflower ridge", Colour = new Color(0.62f, 0.62f, 0.18f, 1), Spacing = 2.6f, Width = 1.0f, Height = 1.5f, Detail = new[] { "Sunflower" }, DetailHeight = 1.9f };
 		private static readonly Crop Garden = new() { Ridge = "Garden ridge", Colour = new Color(0.34f, 0.52f, 0.24f, 1), Spacing = 2.0f, Width = 1.1f, Height = 0.45f, Detail = new[] { "Kale", "Tomato", "Pumpkin", "Greens", "Lavender Rows" }, DetailHeight = 0.6f };
+
+		/// A held pasture's grazed sward: low, wide, a richer green than the open ground (no plants made near)
+		private static readonly Crop Sward = new() { Ridge = "Pasture sward", Colour = new Color(0.40f, 0.56f, 0.24f, 1), Spacing = 5f, Width = 5.3f, Height = 0.28f, Detail = new[] { "Tussock" }, DetailHeight = 0.4f };
 
 		private static CountrysidePiece Ridge(Context ctx, Crop crop)
 		{
@@ -202,17 +267,10 @@ namespace World
 			return list.OrderByDescending(k => (k.Provinces & province) != 0).ThenByDescending(k => k.Hero).ToList();
 		}
 
-		private static void Farm(CountrysideCell cell, Context ctx, Use use)
+		/// The direction on the cell's plane towards the settlement that works it
+		private static Vector2 Toward(CountrysideCell cell, Context ctx)
 		{
 			PlanCell c = cell.Plan;
-			KitBands band = BandOf(c);
-			KitProvinces province = ProvinceOf(ctx.Plan, c);
-			string provinceName = c.province >= 0 ? ctx.Plan.provinces[c.province].name : "";
-			float sea = ctx.Sea;
-			Vector2 axis = cell.Axis;
-			Vector2 across = new Vector2(-axis.y, axis.x);
-
-			// The yard: in from the edge towards the settlement that works the cell
 			Vector2 toward = -cell.Centroid;
 			if (c.owner >= 0 && c.owner < ctx.Plan.settlements.Length)
 			{
@@ -223,14 +281,224 @@ namespace World
 
 			if (toward.sqrMagnitude < 1e-6f)
 			{
-				toward = axis;
+				toward = cell.Axis;
 			}
 
-			toward.Normalize();
+			return toward.normalized;
+		}
+
+		private static void Farm(CountrysideCell cell, Context ctx, Use use)
+		{
+			cell.Plots.Clear();
+			string provinceName = cell.Plan.province >= 0 ? ctx.Plan.provinces[cell.Plan.province].name : "";
+			if (!Contain)
+			{
+				Work(cell, ctx, use, 0, null);
+				Enclose(cell, ctx, provinceName, Toward(cell, ctx));
+				return;
+			}
+
+			Vector2 toward = Toward(cell, ctx);
+			cell.Plots.AddRange(PlotsFor(cell, ctx, use, toward));
+			for (int j = 0; j < cell.Plots.Count; j++)
+			{
+				CountrysideCell.Plot plot = cell.Plots[j];
+				Vector2? yard = plot.Holding ? YardBeside(cell, ctx, plot, toward, j) : null;
+				cell.Narrow(plot);
+				try
+				{
+					Work(cell, ctx, use, j, yard);
+					if (plot.Holding)
+					{
+						EncloseHolding(cell, ctx, provinceName, use, plot, toward);
+					}
+				}
+				finally
+				{
+					cell.Widen();
+				}
+			}
+
+			OpenGround(cell, ctx, provinceName);
+		}
+
+		/// A plot's size (m along and across the cell's axis), whether it is a farm's holding (fields in a boundary,
+		/// a yard beside) or a feature's ground, and how many a cell may hold
+		private static (float along, float across, bool holding, int most) PlotSize(Use use) => use switch
+		{
+			Use.Gardens => (50, 40, true, 2),
+			Use.Arable => (110, 80, true, 2),
+			Use.Paddies or Use.TeaTerraces or Use.DatePalms => (70, 50, true, 2),
+			Use.Orchard or Use.Coppice => (80, 60, true, 2),
+			Use.Vineyard => (90, 60, true, 2),
+			Use.OliveGrove => (90, 70, true, 2),
+			Use.Bamboo => (50, 40, true, 2),
+			Use.Sheepfold or Use.Dairy => (110, 80, true, 2),
+			Use.RoughPasture => (130, 100, true, 1),
+			Use.FishPonds => (70, 50, true, 2),
+			Use.Glasshouses => (70, 45, true, 2),
+			Use.TimberYard => (100, 70, false, 1),
+			Use.WindFarm => (300, 60, false, 1),
+			Use.SolarFlowers => (140, 90, false, 1),
+			Use.ResearchCampus or Use.FestivalGround => (130, 100, false, 1),
+			_ => (70, 70, false, 1),
+		};
+
+		/// The plots a cell holds: one, or two in a roomy cell, each placed on the best ground found (dry, clear of
+		/// the railway and fairly level), the first tried towards the settlement, apart from each other
+		private static List<CountrysideCell.Plot> PlotsFor(CountrysideCell cell, Context ctx, Use use, Vector2 toward)
+		{
+			PlanCell c = cell.Plan;
+			(float along, float across, bool holding, int most) = PlotSize(use);
+			float grow = 0.8f + 0.4f * Unit(c.id, 70);
+			Vector2 half = new Vector2(along, across) * (0.5f * grow);
+			int count = most > 1 && Unit(c.id, 71) < 0.6f && cell.Area() > 8 * along * across * grow * grow ? 2 : 1;
+			List<CountrysideCell.Plot> plots = new List<CountrysideCell.Plot>();
+			for (int j = 0; j < count; j++)
+			{
+				float best = float.MaxValue;
+				CountrysideCell.Plot chosen = default;
+				for (int t = 0; t < 16; t++)
+				{
+					Vector2 centre;
+					if (t == 0 && j == 0)
+					{
+						centre = cell.Centroid + toward * (cell.Reach * 0.25f);
+					}
+					else
+					{
+						float angle = Unit(c.id, 200 + j * 50 + t) * Mathf.PI * 2, far = Mathf.Sqrt(Unit(c.id, 300 + j * 50 + t)) * cell.Reach * 0.65f;
+						centre = cell.Centroid + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * far;
+					}
+
+					for (int size = 0; size < 2; size++)
+					{
+						CountrysideCell.Plot plot = new CountrysideCell.Plot { Centre = centre, Axis = cell.Axis, Half = half * (size == 0 ? 1 : 0.75f), Holding = holding };
+						float score = PlotScore(cell, ctx, plot, plots) + size * 0.1f;
+						if (score < best)
+						{
+							best = score;
+							chosen = plot;
+						}
+					}
+				}
+
+				if (best < float.MaxValue)
+				{
+					plots.Add(chosen);
+				}
+			}
+
+			return plots;
+		}
+
+		/// How poor a plot's ground is (lower is better), or MaxValue where it won't do: outside the cell, near
+		/// another plot, or more than a tenth of it wet, on the railway or without ground
+		private static float PlotScore(CountrysideCell cell, Context ctx, CountrysideCell.Plot plot, List<CountrysideCell.Plot> others)
+		{
+			foreach (Vector2 corner in plot.Corners())
+			{
+				if (!cell.Inside(corner, 6))
+				{
+					return float.MaxValue;
+				}
+			}
+
+			foreach (CountrysideCell.Plot o in others)
+			{
+				Vector2 d = plot.Centre - o.Centre;
+				if (Mathf.Abs(Vector2.Dot(d, o.Axis)) < o.Half.x + plot.Half.x + 25 && Mathf.Abs(Vector2.Dot(d, o.Across)) < o.Half.y + plot.Half.y + 25)
+				{
+					return float.MaxValue;
+				}
+			}
+
+			int blocked = 0;
+			float low = float.MaxValue, high = float.MinValue;
+			for (int i = 0; i < 5; i++)
+			{
+				for (int k = 0; k < 5; k++)
+				{
+					Vector2 p = plot.Centre + plot.Axis * (plot.Half.x * (i / 2f - 1)) + plot.Across * (plot.Half.y * (k / 2f - 1));
+					if (cell.Blocked(p, ctx.Sea))
+					{
+						blocked++;
+						continue;
+					}
+
+					float r = cell.Ground(p);
+					low = Mathf.Min(low, r);
+					high = Mathf.Max(high, r);
+				}
+			}
+
+			if (blocked > 2 || high < low)
+			{
+				return float.MaxValue;
+			}
+
+			return blocked / 25f + (high - low) / (plot.Half.magnitude * 2);
+		}
+
+		/// The farm's yard beside its holding: on the side towards the settlement, else either flank, else the far
+		/// side; null where there's no room on any (the yard then goes inside the holding)
+		private static Vector2? YardBeside(CountrysideCell cell, Context ctx, CountrysideCell.Plot plot, Vector2 toward, int index)
+		{
+			Vector2[] sides = { toward, new(-toward.y, toward.x), new(toward.y, -toward.x), -toward };
+			foreach (Vector2 side in sides)
+			{
+				float along = Mathf.Abs(Vector2.Dot(side, plot.Axis)), across = Mathf.Abs(Vector2.Dot(side, plot.Across));
+				float t = Mathf.Min(along > 1e-3f ? plot.Half.x / along : 1e6f, across > 1e-3f ? plot.Half.y / across : 1e6f) + 14;
+				Vector2 yard = plot.Centre + side * t;
+				if (!cell.Inside(yard, 10) || cell.Blocked(yard, ctx.Sea))
+				{
+					continue;
+				}
+
+				bool clear = true;
+				for (int j = 0; j < cell.Plots.Count; j++)
+				{
+					clear &= j == index || !cell.Plots[j].Near(yard, 10);
+				}
+
+				if (clear)
+				{
+					return yard;
+				}
+			}
+
+			return null;
+		}
+
+		/// Inside any of the cell's plots, or within margin of one
+		private static bool InPlots(CountrysideCell cell, Vector2 p, float margin)
+		{
+			foreach (CountrysideCell.Plot plot in cell.Plots)
+			{
+				if (plot.Near(p, margin))
+				{
+					return true;
+				}
+			}
+
+			return false;
+		}
+
+		/// The cell's work on its ground (the whole cell, or the plot it is narrowed to): structures, a farm's in its
+		/// yard (beside the holding where given), and what the ground grows
+		private static void Work(CountrysideCell cell, Context ctx, Use use, int index, Vector2? yardBeside)
+		{
+			PlanCell c = cell.Plan;
+			KitBands band = BandOf(c);
+			KitProvinces province = ProvinceOf(ctx.Plan, c);
+			float sea = ctx.Sea;
+			Vector2 axis = cell.Axis;
+			Vector2 across = new Vector2(-axis.y, axis.x);
+			Vector2 toward = Toward(cell, ctx);
 			List<(Vector2 at, float radius)> yards = new List<(Vector2 at, float radius)>();
 			bool industry = c.claim == (int)ClaimKind.Industry;
 			List<KitItem> structures = Structures(KitUseOf(use), band, province);
-			int pick = (int)(Unit(c.id, 1) * 1000);
+			int pick = Pick(c, index);
 
 			// The structures: industry's hero in the middle, a farm's one or two in its yard
 			void Structure(KitItem k, Vector2 at, Vector2 facing)
@@ -243,8 +511,8 @@ namespace World
 				}
 			}
 
-			Vector2 yard = cell.Centroid + toward * 30;
-			for (int tries = 0; tries < 6 && !cell.Inside(yard, 18); tries++)
+			Vector2 yard = yardBeside ?? cell.Centroid + toward * 30;
+			for (int tries = 0; tries < 6 && yardBeside == null && !cell.Inside(yard, 18); tries++)
 			{
 				yard = Vector2.Lerp(yard, cell.Centroid, 0.4f);
 			}
@@ -277,8 +545,11 @@ namespace World
 						if (!industry && structures.Count > 1)
 						{
 							KitItem second = structures[(pick + 1) % structures.Count];
-							Vector2 beside = at + across * (Mathf.Max(main.Footprint.x, second.Footprint.x) * 0.5f + 8);
-							if (cell.Inside(beside, 10))
+							// Beside the first: along the holding's side when the yard is outside it
+							Vector2 outward = (yard - cell.Centroid).normalized;
+							Vector2 by = yardBeside != null ? new Vector2(-outward.y, outward.x) : across;
+							Vector2 beside = at + by * (Mathf.Max(main.Footprint.x, second.Footprint.x) * 0.5f + 8);
+							if (yardBeside != null || cell.Inside(beside, 10))
 							{
 								Structure(second, beside, toward);
 							}
@@ -292,15 +563,16 @@ namespace World
 			switch (use)
 			{
 				case Use.Arable:
-				{
-					Crop crop = (province & KitProvinces.Dryfield) != 0 ? (pick % 2 == 0 ? Lavender : Sunflowers)
-						: pick % 4 == 0 ? Greens : pick % 4 == 1 ? Barley : Wheat;
-					CropRows(cell, ctx, crop, yards);
+					CropRows(cell, ctx, CropOf(province, pick), yards);
 					break;
-				}
 				case Use.Gardens:
 					CropRows(cell, ctx, Garden, yards);
-					Edge(cell, 9, 4, (p, x) => cell.Add(ctx.Library.Kit("Fruit Tree", (int)(p.x * 7), CountrysideTier.Tree), p, x, 4.2f, sea));
+					for (int e = 0; e < cell.Poly.Count; e++)
+					{
+						EdgeTrees(cell, cell.Poly[e], cell.Poly[(e + 1) % cell.Poly.Count], 4, 9, 0.45f, 70 + e, p => !cell.Blocked(p, sea) && !Avoided(p, yards),
+							(p, i, age) => cell.Add(ctx.Library.Kit("Fruit Tree", i, CountrysideTier.Tree), p, Vector2.right, 4.2f * (0.85f + 0.2f * age), sea));
+					}
+
 					break;
 				case Use.Paddies:
 					Grid(cell, 15, 0, 6, (p, _) => cell.Add(ctx.Library.Kit("Paddy Terrace", 0, CountrysideTier.Field), p, axis, 1, sea, false, 0.4f), yards, axis, 9);
@@ -363,30 +635,136 @@ namespace World
 				case Use.SeedBank:
 				case Use.Kelp:
 					// The structure is the place; the rest is kept grass with a few trees
-					Grid(cell, 30, 0.4f, 12, (p, i) => Specimen(cell, ctx, p, i, band), yards);
+					Specimens(cell, ctx, 30, 0.12f, p => !Avoided(p, yards), band);
 					break;
 				case Use.Sheepfold:
 				case Use.Dairy:
 				case Use.RoughPasture:
 					// Parkland pasture: a few big trees standing in the grass
-					Grid(cell, 48, 0.5f, 12, (p, i) =>
+					Specimens(cell, ctx, 40, 0.2f, p => !Avoided(p, yards), band);
+					if (Contain)
 					{
-						if (Unit(i, 15) < 0.5f)
+						// A held pasture reads as grazed: a greener sward than the open ground round it, and a field
+						// shelter in a corner of each of its fields
+						CropRows(cell, ctx, Sward, yards);
+						for (int f = -1; f <= 1; f += 2)
 						{
-							Specimen(cell, ctx, p, i, band);
+							Vector2 corner = cell.Centroid + axis * (f * (Vector2.Distance(cell.Poly[0], cell.Poly[1]) * 0.5f - 9)) + across * (Vector2.Distance(cell.Poly[1], cell.Poly[2]) * 0.5f - 7) * f;
+							cell.Add(ctx.Library.Kit("Envelope Shelter", pick + f, CountrysideTier.Building), corner, -axis * f, 3.5f, sea, false, 0.2f);
 						}
-					}, yards);
+					}
+
 					break;
 				case Use.FestivalGround:
 					Grid(cell, 40, 0.2f, 15, (p, i) => cell.Add(ctx.Library.Kit(i % 2 == 0 ? "Pavilion" : "Sports Stand", 0, CountrysideTier.Building), p, toward, 7, sea), yards);
 					break;
 			}
 
-			Enclose(cell, ctx, provinceName, use, toward);
 		}
 
-		/// A single tree that suits the band, for parkland and the margins of a works
-		private static void Specimen(CountrysideCell cell, Context ctx, Vector2 p, int i, KitBands band)
+		private static int Pick(PlanCell c, int index) => (int)(Unit(c.id, 1) * 1000) + index * 3;
+
+		/// An arable field's crop: lavender or sunflowers in Dryfield, otherwise greens, barley or wheat
+		private static Crop CropOf(KitProvinces province, int pick) =>
+			(province & KitProvinces.Dryfield) != 0 ? (pick % 2 == 0 ? Lavender : Sunflowers) : pick % 4 == 0 ? Greens : pick % 4 == 1 ? Barley : Wheat;
+
+		/// The open ground round a cell's plots: the planet's own grass, with a few hedgerow trees seeded along some
+		/// of its edges (each shared edge by one cell) and a few specimen trees standing in it, all by Kerr's seeding
+		private static void OpenGround(CountrysideCell cell, Context ctx, string provinceName)
+		{
+			PlanCell c = cell.Plan;
+			KitBands band = BandOf(c);
+			float sea = ctx.Sea;
+			Enclosure kind = EnclosureOf(provinceName);
+			List<KitItem> trees = KitCatalogue.Trees(KitBiomes.Meadow | KitBiomes.Grassland | KitBiomes.Broadleaf).Where(k => (k.Bands & band) != 0).ToList();
+			for (int e = 0; e < cell.Poly.Count; e++)
+			{
+				int other = cell.EdgeOwner[e];
+				if (other < 0 || Unit(c.id, 120 + e) > 0.4f)
+				{
+					continue;
+				}
+
+				Use beyond = (Use)ctx.Plan.cells[other].use;
+				if (!ctx.Plan.cells[other].Dry || IsFarm(beyond) && other < c.id)
+				{
+					continue;
+				}
+
+				Vector2 a = cell.Poly[e], b = cell.Poly[(e + 1) % cell.Poly.Count];
+				Vector2 u = (b - a).normalized;
+				EdgeTrees(cell, a, b, 4, 12, 0.25f, 120 + e, p => !cell.Blocked(p, sea) && !InPlots(cell, p, 8), (p, i, age) =>
+				{
+					switch (kind)
+					{
+						case Enclosure.Open:
+						{
+							bool pine = Unit(i, 22) < 0.3f;
+							cell.Add(ctx.Library.Kit(pine ? "Umbrella Pine" : "Italian Cypress", i, CountrysideTier.Tree), p, u, pine ? 9 : (12 + 3 * age) * (0.95f + 0.1f * Unit(i, 21)), sea);
+							break;
+						}
+						case Enclosure.Wall when trees.Count > 0:
+						{
+							KitItem t = trees[(c.id + i) % trees.Count];
+							cell.Add(ctx.Library.Kit(t.Name, i, CountrysideTier.Tree), p, u, t.Height * (0.75f + 0.35f * age), sea);
+							break;
+						}
+						default:
+						{
+							bool oak = Unit(i, 23) < 0.7f;
+							cell.Add(ctx.Library.Kit(oak ? "Oak" : "Hawthorn", i, oak ? CountrysideTier.Tree : CountrysideTier.Shrub), p, u, oak ? 9 + 3 * age : 3, sea);
+							break;
+						}
+					}
+				});
+			}
+
+			Specimens(cell, ctx, 50, 0.05f, p => !InPlots(cell, p, 10), band);
+		}
+
+		/// A holding's boundary of the province's kind round all four sides, a gate in the side facing the settlement,
+		/// and across the middle of a long holding of crops or stock a second boundary with its own gate (two fields)
+		private static void EncloseHolding(CountrysideCell cell, Context ctx, string provinceName, Use use, CountrysideCell.Plot plot, Vector2 toward)
+		{
+			Enclosure kind = EnclosureOf(provinceName);
+			List<Vector2> corners = plot.Corners();
+			int gateEdge = 0;
+			float best = -2;
+			for (int e = 0; e < 4; e++)
+			{
+				Vector2 a = corners[e], b = corners[(e + 1) % 4];
+				float facing = Vector2.Dot(((a + b) * 0.5f - plot.Centre).normalized, toward);
+				if (facing > best)
+				{
+					best = facing;
+					gateEdge = e;
+				}
+			}
+
+			for (int e = 0; e < 4; e++)
+			{
+				Vector2 a = corners[e], b = corners[(e + 1) % 4];
+				Vector2 gateAt = (a + b) * 0.5f;
+				bool gate = e == gateEdge;
+				Boundary(cell, ctx, kind, a, b, gate ? gateAt : new Vector2(float.NaN, 0), e);
+				if (gate)
+				{
+					cell.Add(ctx.Library.Kit("Field Gate", 0, CountrysideTier.Boundary), gateAt, (b - a).normalized, 1.5f, ctx.Sea, true, 0.05f);
+				}
+			}
+
+			if (use is Use.Arable or Use.Sheepfold or Use.Dairy or Use.RoughPasture && plot.Half.x > 45 && kind != Enclosure.Open)
+			{
+				Vector2 a = plot.Centre - plot.Across * plot.Half.y, b = plot.Centre + plot.Across * plot.Half.y;
+				Vector2 gateAt = Vector2.Lerp(a, b, 0.3f + 0.4f * Unit(cell.Plan.id, 130));
+				Boundary(cell, ctx, kind, a, b, gateAt, 4);
+				cell.Add(ctx.Library.Kit("Field Gate", 0, CountrysideTier.Boundary), gateAt, (b - a).normalized, 1.5f, ctx.Sea, true, 0.05f);
+			}
+		}
+
+		/// Single trees that suit the band standing in the grass (parkland, the margins of a works), seeded by Kerr's
+		/// model over a coarse lattice to a low cover, so they come out few, apart and now and then in twos and threes
+		private static void Specimens(CountrysideCell cell, Context ctx, float spacing, float cover, System.Func<Vector2, bool> canGrow, KitBands band)
 		{
 			List<KitItem> trees = KitCatalogue.Trees(KitBiomes.Meadow | KitBiomes.Grassland | KitBiomes.Broadleaf).Where(k => (k.Bands & band) != 0).ToList();
 			if (trees.Count == 0)
@@ -399,8 +777,11 @@ namespace World
 				return;
 			}
 
-			KitItem t = trees[(cell.Plan.id + i) % trees.Count];
-			cell.Add(ctx.Library.Kit(t.Name, i, CountrysideTier.Tree), p, Vector2.right, t.Height * (0.8f + 0.3f * Unit(i, 11)), ctx.Sea);
+			Kerr(cell, spacing, 0.4f, cover, 1, 1.6f, 0.2f, 0.3f, p => canGrow(p) && cell.Inside(p, 8) && !cell.Blocked(p, ctx.Sea), (p, i, age) =>
+			{
+				KitItem t = trees[(cell.Plan.id + i) % trees.Count];
+				cell.Add(ctx.Library.Kit(t.Name, i, CountrysideTier.Tree), p, Vector2.right, t.Height * (0.75f + 0.35f * age + 0.1f * Unit(i, 11)), ctx.Sea);
+			}, 15);
 		}
 
 		private static void CropRows(CountrysideCell cell, Context ctx, Crop crop, List<(Vector2 at, float radius)> yards)
@@ -416,12 +797,41 @@ namespace World
 		public static void Details(CountrysideCell cell, Context ctx, int part)
 		{
 			Use use = (Use)cell.Plan.use;
+			if (Contain && IsFarm(use))
+			{
+				// On each holding only; the open ground round them has none
+				for (int j = 0; j < cell.Plots.Count; j++)
+				{
+					if (!cell.Plots[j].Holding)
+					{
+						continue;
+					}
+
+					cell.Narrow(cell.Plots[j]);
+					try
+					{
+						PlotDetails(cell, ctx, part, j);
+					}
+					finally
+					{
+						cell.Widen();
+					}
+				}
+
+				return;
+			}
+
+			PlotDetails(cell, ctx, part, 0);
+		}
+
+		private static void PlotDetails(CountrysideCell cell, Context ctx, int part, int index)
+		{
+			Use use = (Use)cell.Plan.use;
 			Crop crop = null;
-			int pick = (int)(Unit(cell.Plan.id, 1) * 1000);
 			KitProvinces province = ProvinceOf(ctx.Plan, cell.Plan);
 			if (use == Use.Arable)
 			{
-				crop = (province & KitProvinces.Dryfield) != 0 ? (pick % 2 == 0 ? Lavender : Sunflowers) : pick % 4 == 0 ? Greens : pick % 4 == 1 ? Barley : Wheat;
+				crop = CropOf(province, Pick(cell.Plan, index));
 			}
 			else if (use == Use.Gardens)
 			{
@@ -442,7 +852,8 @@ namespace World
 				return;
 			}
 
-			if (use is Use.Sheepfold or Use.Dairy or Use.RoughPasture or Use.WildHeath or Use.WildTundra or Use.WildMeadow or Use.Fell)
+			if (use is Use.Sheepfold or Use.Dairy or Use.RoughPasture or Use.WildHeath or Use.WildTundra or Use.WildMeadow or Use.Fell ||
+			    IsForest(use) && !ctx.Woods.Contains(cell.Plan.id))
 			{
 				string tuft = use == Use.WildMeadow ? "Flower" : "Tussock";
 				Grid(cell, 2.6f, 0.9f, 3, (p, i) =>
@@ -460,7 +871,7 @@ namespace World
 
 		/// The province's boundary on every edge this cell owns (shared farm edges by the lower id, so once), a gate in
 		/// the edge facing the settlement
-		private static void Enclose(CountrysideCell cell, Context ctx, string provinceName, Use use, Vector2 toward)
+		private static void Enclose(CountrysideCell cell, Context ctx, string provinceName, Vector2 toward)
 		{
 			Enclosure kind = EnclosureOf(provinceName);
 			PlanCell[] cells = ctx.Plan.cells;
@@ -531,13 +942,12 @@ namespace World
 						return;
 					}
 
-					int n = 0;
-					for (float t = 4; t < length - 4; t += 11)
+					// A line of cypress seeded along the edge: mostly full, with gaps, an umbrella pine now and then
+					EdgeTrees(cell, a, b, 0, 11, 0.75f, 20 + edge, p => !cell.Blocked(p, sea), (p, i, age) =>
 					{
-						Vector2 p = a + u * t;
-						cell.Add(ctx.Library.Kit(n % 5 == 4 ? "Umbrella Pine" : "Italian Cypress", n, CountrysideTier.Tree), p, u, n % 5 == 4 ? 9 : 13 + Unit(n, 21) * 3, sea);
-						n++;
-					}
+						bool pine = Unit(i, 22) < 0.2f;
+						cell.Add(ctx.Library.Kit(pine ? "Umbrella Pine" : "Italian Cypress", i, CountrysideTier.Tree), p, u, pine ? 9 : (12 + 3 * age) * (0.95f + 0.1f * Unit(i, 21)), sea);
+					});
 
 					return;
 				}
@@ -582,16 +992,15 @@ namespace World
 						}
 					}
 
-					// Hedgerow standards in the hedged country
+					// Hedgerow standards in the hedged country, seeded along the hedge: oaks in loose runs, a hawthorn here and there
 					if (kind != Enclosure.Wall)
 					{
-						int n = 0;
-						for (float t = 15 + Unit(cell.Plan.id, edge) * 20; t < length - 5; t += 38)
+						EdgeTrees(cell, a, b, 0, 12, 0.22f, 30 + edge, p => !cell.Blocked(p, sea) && !InGap(p, p), (p, i, age) =>
 						{
-							cell.Add(ctx.Library.Kit(n % 2 == 0 ? "Oak" : "Hawthorn", n + edge, n % 2 == 0 ? CountrysideTier.Tree : CountrysideTier.Shrub),
-								a + u * t, u, n % 2 == 0 ? 11 : 3, sea);
-							n++;
-						}
+							bool oak = Unit(i, 23) < 0.7f;
+							cell.Add(ctx.Library.Kit(oak ? "Oak" : "Hawthorn", i, oak ? CountrysideTier.Tree : CountrysideTier.Shrub), p, u,
+								oak ? 9 + 3 * age : 3, sea);
+						});
 					}
 
 					return;
@@ -631,6 +1040,12 @@ namespace World
 			PlanCell c = cell.Plan;
 			float sea = ctx.Sea;
 			KitBands band = BandOf(c);
+			if (!ctx.Woods.Contains(c.id))
+			{
+				OpenForest(cell, ctx, use, band);
+				return;
+			}
+
 			if (use == Use.BambooGrove)
 			{
 				Grid(cell, 7, 0.2f, 4, (p, i) => cell.Add(ctx.Library.Kit(i % 9 == 0 ? "Bamboo Grove" : "Bamboo Clump", i, CountrysideTier.Tree), p, cell.Axis,
@@ -713,7 +1128,7 @@ namespace World
 				// Kerr's seeding over the wood's ground: a few seed trees, then rounds of seed and sprouting, to a managed
 				// cover (thinned: three quarters of the ground that may grow), on a lattice at the wood's spacing so the
 				// stands come out evenly spaced
-				Kerr(cell, spacing, 0.18f, 0.72f, cell.Area() / 2500f, 2.6f, 0.35f, 0.2f, CanGrow, Plant);
+				Kerr(cell, spacing, 0.18f, 0.6f, cell.Area() / 2500f, 2.6f, 0.35f, 0.2f, CanGrow, Plant);
 			}
 			else
 			{
@@ -747,6 +1162,66 @@ namespace World
 			}
 		}
 
+		/// A forest cell that isn't one of the true woods: open tended ground (the planet's own grass and heath) with a
+		/// few copses, a scatter of specimen trees, one of them the cell's great tree, and trees along its edges where it
+		/// meets fields. Every tree by Kerr's seeding: copses constrained to a small patch, specimens over a coarse
+		/// lattice at a low cover, edge trees along a line
+		private static void OpenForest(CountrysideCell cell, Context ctx, Use use, KitBands band)
+		{
+			PlanCell c = cell.Plan;
+			float sea = ctx.Sea;
+			List<KitItem> trees = use == Use.BambooGrove ? new List<KitItem> { KitCatalogue.Find("Bamboo Clump") } : WoodTrees(use, band);
+			trees.RemoveAll(k => k == null);
+			if (trees.Count == 0)
+			{
+				return;
+			}
+
+			int pick = (int)(Unit(c.id, 31) * 997);
+			KitItem first = trees[pick % trees.Count], second = trees[(pick + 1 + (int)(Unit(c.id, 32) * 5)) % trees.Count];
+			bool CanGrow(Vector2 p) => !cell.Blocked(p, sea);
+			void Plant(KitItem k, Vector2 p, int i, float age) =>
+				cell.Add(ctx.Library.Kit(k.Name, i, CountrysideTier.Tree), p, cell.Axis, k.Height * (0.7f + 0.35f * age + 0.1f * Unit(i, 33)), sea);
+
+			// Copses: one to three, each a small patch seeded from one or two trees to 5-25 trees
+			int copses = Mathf.Clamp(Mathf.RoundToInt(cell.Area() / 50000f * (0.6f + 0.8f * Unit(c.id, 34))), 1, Contain ? 2 : 3);
+			for (int j = 0; j < copses; j++)
+			{
+				KitItem k = j % 2 == 0 ? first : second;
+				float radius = 11 + 9 * Unit(c.id, 35 + j);
+				float spacing = Mathf.Clamp(k.Footprint.x * 0.75f, 4, 7);
+				Copse(cell, radius, spacing, 0.4f + 0.45f * Unit(c.id, 40 + j), 50 + j, CanGrow, (p, i, age) => Plant(k, p, i, age));
+			}
+
+			// Specimens: a few lone trees over the cell; the oldest is the cell's great tree where the biome has one
+			List<KitItem> heroes = KitCatalogue.Trees(BiomeOf(use)).Where(k => k.Hero && (k.Bands & band) != 0).ToList();
+			KitItem hero = heroes.Count > 0 ? heroes[c.id % heroes.Count] : null;
+			bool heroPlanted = false;
+			Kerr(cell, 36, 0.4f, 0.05f, 1, 1.6f, 0.2f, 0.3f, p => CanGrow(p) && cell.Inside(p, 10), (p, i, age) =>
+			{
+				if (hero != null && !heroPlanted && age >= 1)
+				{
+					heroPlanted = true;
+					cell.Add(ctx.Library.Kit(hero.Name, c.id, CountrysideTier.Tree), p, cell.Axis, hero.Height * 1.4f, sea);
+					return;
+				}
+
+				Plant(i % 3 == 0 ? second : first, p, i, age);
+			}, 16);
+
+			// Trees along the edges where the cell meets fields or a town (the wood's old margin, kept)
+			for (int e = 0; e < cell.Poly.Count; e++)
+			{
+				int other = cell.EdgeOwner[e];
+				if (other < 0 || IsForest((Use)ctx.Plan.cells[other].use) || Unit(c.id, 80 + e) > 0.5f)
+				{
+					continue;
+				}
+
+				EdgeTrees(cell, cell.Poly[e], cell.Poly[(e + 1) % cell.Poly.Count], 5, 9, 0.3f, 90 + e, CanGrow, (p, i, age) => Plant(first, p, i, age));
+			}
+		}
+
 		private static KitBiomes BiomeOf(Use use) => use switch
 		{
 			Use.Rainforest => KitBiomes.Rainforest,
@@ -772,18 +1247,28 @@ namespace World
 			List<KitItem> shrubs = KitCatalogue.Shrubs(biome).Where(k => (k.Bands & band) != 0).ToList();
 			List<KitItem> trees = KitCatalogue.Trees(biome).Where(k => (k.Bands & band) != 0).ToList();
 			bool rocky = use is Use.Fell or Use.Ice or Use.WildTundra;
-			bool kerrTrees = KerrWoods && use != Use.Ice && trees.Count > 0;
-			if (kerrTrees)
+			if (use != Use.Ice && trees.Count > 0)
 			{
-				float cover = use is Use.WildSavanna or Use.WildMeadow ? 0.16f : use is Use.Fell or Use.WildTundra ? 0.05f : 0.09f;
-				Kerr(cell, 9, 0.35f, cover, Mathf.Max(1, cell.Area() / 9000f), 2.2f, 0.25f, 0.35f, p => !cell.Blocked(p, sea), (p, i, age) =>
+				// Trees by Kerr's seeding only: a copse or two where the ground is kindest, and a few lone trees
+				bool open = use is Use.WildSavanna or Use.WildMeadow;
+				bool bare = use is Use.Fell or Use.WildTundra;
+				int copses = open ? 1 + (Unit(cell.Plan.id, 44) < 0.5f ? 1 : 0) : Unit(cell.Plan.id, 44) < (bare ? 0.3f : 0.6f) ? 1 : 0;
+				void Plant(Vector2 p, int i, float age)
 				{
 					KitItem t = trees[(i + cell.Plan.id) % trees.Count];
 					cell.Add(ctx.Library.Kit(t.Name, i, CountrysideTier.Tree), p, Vector2.right, t.Height * (0.7f + 0.35f * age + 0.1f * Unit(i, 42)), sea);
-				});
+				}
+
+				for (int j = 0; j < copses; j++)
+				{
+					Copse(cell, 9 + 7 * Unit(cell.Plan.id, 45 + j), 5.5f, 0.35f + 0.35f * Unit(cell.Plan.id, 47 + j), 60 + j, p => !cell.Blocked(p, sea), Plant);
+				}
+
+				Kerr(cell, 34, 0.4f, open ? 0.07f : bare ? 0.015f : 0.03f, 1, 1.6f, 0.2f, 0.3f, p => !cell.Blocked(p, sea) && cell.Inside(p, 8), Plant, 17);
 			}
 
-			float spacing = use == Use.Ice ? 30 : use == Use.Fell ? 16 : 11;
+			// Mostly open: shrubs and rocks further apart when the cell holds rather than fills
+			float spacing = (use == Use.Ice ? 30 : use == Use.Fell ? 16 : 11) * (Contain ? 1.6f : 1);
 			Grid(cell, spacing, 0.6f, 3, (p, i) =>
 			{
 				float r = Unit(i, 40);
@@ -791,12 +1276,7 @@ namespace World
 				{
 					cell.Add(ctx.Library.Kit("CC0 Rocks", i, CountrysideTier.Shrub), p, Vector2.right, 0.8f + Unit(i, 41) * 1.6f, sea, true, 0.3f);
 				}
-				else if (!kerrTrees && use != Use.Ice && trees.Count > 0 && r > (use is Use.WildSavanna or Use.WildMeadow ? 0.86f : 0.93f))
-				{
-					KitItem t = trees[(i + cell.Plan.id) % trees.Count];
-					cell.Add(ctx.Library.Kit(t.Name, i, CountrysideTier.Tree), p, Vector2.right, t.Height * (0.8f + 0.3f * Unit(i, 42)), sea);
-				}
-				else if (use != Use.Ice && shrubs.Count > 0 && r > 0.4f)
+				else if (use != Use.Ice && shrubs.Count > 0 && r > 0.8f)
 				{
 					KitItem s = shrubs[(i * 7 + cell.Plan.id) % shrubs.Count];
 					cell.Add(ctx.Library.Kit(s.Name, i, CountrysideTier.Shrub), p, Vector2.right, s.Height * (0.8f + 0.4f * Unit(i, 43)), sea);
@@ -812,7 +1292,7 @@ namespace World
 		/// cover is reached. Each planted point is jittered a little within its lattice square and handed its age
 		/// (1 for the seed trees, towards 0 for the last round's)
 		private static void Kerr(CountrysideCell cell, float spacing, float jitter, float cover, float initial, float seedRadiusInSpacings,
-			float seedStrength, float decay, System.Func<Vector2, bool> canGrow, System.Action<Vector2, int, float> plant)
+			float seedStrength, float decay, System.Func<Vector2, bool> canGrow, System.Action<Vector2, int, float> plant, int salt = 0)
 		{
 			Vector2 axis = cell.Axis, across = new Vector2(-axis.y, axis.x);
 			List<Vector2> points = new List<Vector2>();
@@ -829,10 +1309,18 @@ namespace World
 					}
 
 					points.Add(p);
-					ids.Add((Mathf.RoundToInt(u / spacing) * 1000 + Mathf.RoundToInt(v / spacing) + cell.Plan.id * 7919) & 0x7FFFFFFF);
+					ids.Add((Mathf.RoundToInt(u / spacing) * 1000 + Mathf.RoundToInt(v / spacing) + cell.Plan.id * 7919 + salt * 104729) & 0x7FFFFFFF);
 				}
 			}
 
+			Seed(points, ids, spacing, jitter, cover, initial, seedRadiusInSpacings, seedStrength, decay, cell.Plan.id * 31 + 7 + salt, canGrow, plant);
+		}
+
+		/// Kerr's seeding on given points: grow, then hand each planted point (jittered within its spacing) to plant
+		/// with its age
+		private static void Seed(List<Vector2> points, List<int> ids, float spacing, float jitter, float cover, float initial, float seedRadiusInSpacings,
+			float seedStrength, float decay, int seed, System.Func<Vector2, bool> canGrow, System.Action<Vector2, int, float> plant)
+		{
 			if (points.Count == 0)
 			{
 				return;
@@ -847,7 +1335,7 @@ namespace World
 			}
 
 			int[] planted = KerrSeedingNode.Grow(cells, fertile, Mathf.Max(1, Mathf.RoundToInt(initial)), spacing * seedRadiusInSpacings, seedStrength, decay, cover,
-				200, cell.Plan.id * 31 + 7, out int rounds, out float _);
+				200, seed, out int rounds, out float _);
 			for (int k = 0; k < points.Count; k++)
 			{
 				if (planted[k] < 0)
@@ -859,6 +1347,89 @@ namespace World
 				float age = rounds > 0 ? 1 - planted[k] / (float)rounds : 1;
 				plant(p, ids[k], age);
 			}
+		}
+
+		/// A copse: Kerr's seeding constrained to a small round patch of the cell (radius m) somewhere it can grow,
+		/// from one tree (two in a big one) to a cover of the patch's lattice: about 5 to 25 trees
+		private static void Copse(CountrysideCell cell, float radius, float spacing, float cover, int salt, System.Func<Vector2, bool> canGrow,
+			System.Action<Vector2, int, float> plant)
+		{
+			// Where: a few tries for a spot well inside the cell on growing ground
+			Vector2 centre = cell.Centroid;
+			bool found = false;
+			for (int t = 0; t < 8 && !found; t++)
+			{
+				float angle = Unit(cell.Plan.id, salt * 17 + t) * Mathf.PI * 2, far = Mathf.Sqrt(Unit(cell.Plan.id, salt * 19 + t)) * cell.Reach * 0.7f;
+				Vector2 p = cell.Centroid + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * far;
+				if (cell.Inside(p, radius * 0.6f) && canGrow(p))
+				{
+					centre = p;
+					found = true;
+				}
+			}
+
+			if (!found)
+			{
+				return;
+			}
+
+			List<Vector2> points = new List<Vector2>();
+			List<int> ids = new List<int>();
+			int steps = Mathf.CeilToInt(radius / spacing);
+			for (int j = -steps; j <= steps; j++)
+			{
+				for (int i = -steps; i <= steps; i++)
+				{
+					// A hexagonal lattice reads less planted than a square one
+					Vector2 offset = new Vector2((i + 0.5f * (j & 1)) * spacing, j * spacing * 0.866f);
+					if (offset.magnitude > radius)
+					{
+						continue;
+					}
+
+					Vector2 p = centre + offset;
+					if (!cell.Inside(p, 2))
+					{
+						continue;
+					}
+
+					points.Add(p);
+					ids.Add(((i + 64) * 131 + (j + 64) + cell.Plan.id * 7919 + salt * 104729) & 0x7FFFFFFF);
+				}
+			}
+
+			Seed(points, ids, spacing, 0.35f, cover, radius > 16 ? 2 : 1, 2.2f, 0.45f, 0.2f, cell.Plan.id * 31 + salt, canGrow, plant);
+		}
+
+		/// Trees along a line (a hedge, a field's edge, inset into the cell): Kerr's seeding on points every spacing
+		/// along it, so they come in loose runs with gaps
+		private static void EdgeTrees(CountrysideCell cell, Vector2 a, Vector2 b, float inset, float spacing, float cover, int salt, System.Func<Vector2, bool> canGrow,
+			System.Action<Vector2, int, float> plant)
+		{
+			float length = (b - a).magnitude;
+			if (length < spacing * 2)
+			{
+				return;
+			}
+
+			Vector2 u = (b - a) / length;
+			Vector2 inward = new Vector2(-u.y, u.x) * inset;
+			List<Vector2> points = new List<Vector2>();
+			List<int> ids = new List<int>();
+			int n = 0;
+			for (float t = spacing * 0.5f; t < length - spacing * 0.5f; t += spacing)
+			{
+				Vector2 p = a + u * t + inward;
+				if (cell.Inside(p, Mathf.Min(1, inset * 0.5f)))
+				{
+					points.Add(p);
+					ids.Add((n * 37 + cell.Plan.id * 7919 + salt * 104729) & 0x7FFFFFFF);
+				}
+
+				n++;
+			}
+
+			Seed(points, ids, spacing, 0.15f, cover, Mathf.Max(1, points.Count / 10f), 2.5f, 0.4f, 0.25f, cell.Plan.id * 31 + salt, canGrow, plant);
 		}
 
 		/// An even lattice over the cell (aligned to an axis), each point jittered by a share of the spacing, kept in
@@ -947,26 +1518,6 @@ namespace World
 					}
 
 					run(a, b);
-				}
-			}
-		}
-
-		/// Points along the cell's edges, inset, every spacing
-		private static void Edge(CountrysideCell cell, float spacing, float inset, System.Action<Vector2, Vector2> place)
-		{
-			for (int e = 0; e < cell.Poly.Count; e++)
-			{
-				Vector2 a = cell.Poly[e], b = cell.Poly[(e + 1) % cell.Poly.Count];
-				float length = (b - a).magnitude;
-				Vector2 u = (b - a) / Mathf.Max(0.01f, length);
-				Vector2 inward = new Vector2(-u.y, u.x) * inset;
-				for (float t = spacing; t < length - spacing * 0.5f; t += spacing)
-				{
-					Vector2 p = a + u * t + inward;
-					if (cell.Inside(p, 1))
-					{
-						place(p, u);
-					}
 				}
 			}
 		}

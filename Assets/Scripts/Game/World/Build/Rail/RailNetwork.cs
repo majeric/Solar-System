@@ -658,7 +658,7 @@ namespace World
 		}
 
 		/// An open stretch's bed: flat across the track's width at the line's level less the ballast, with cuttings
-		/// and embankments at a side slope of 0.6 out to 30 m. The same beds are the planet's permanent edits (RailBeds,
+		/// and embankments at a side slope of 0.45 out to 40 m. The same beds are the planet's permanent edits (RailBeds,
 		/// installed before it is made); this one is what the stretch's fine ground is laid over, and joins the live
 		/// edits only if the permanent ones are missing.
 		private GroundEdit Bed(Chunk c)
@@ -666,7 +666,7 @@ namespace World
 			Vector3 centre = c.Line.Up[(c.From + c.To) / 2];
 			Vector3 east = Vector3.ProjectOnPlane(c.Rotation * Vector3.right, centre).normalized;
 			PatchFrame frame = new PatchFrame(centre, east, _body.radius);
-			GroundEdit edit = new GroundEdit { name = $"{c.Line.Name} {c.Name} Bed", kind = GroundEditKind.Grade, centre = centre, east = east, skirt = 30, slope = 0.6f };
+			GroundEdit edit = new GroundEdit { name = $"{c.Line.Name} {c.Name} Bed", kind = GroundEditKind.Grade, centre = centre, east = east, skirt = 40, slope = 0.45f };
 			for (int i = c.From; i <= c.To; i++)
 			{
 				Vector2 map = frame.ToMap(c.Line.Up[i]);
@@ -740,8 +740,8 @@ namespace World
 			Vector3 local = line.Point(sample, _body.radius) + line.Up[sample] * lift;
 			BuildNear(local, Reach);
 			Rigidbody rb = player.GetComponent<Rigidbody>();
-			Vector3 at = _body.transform.TransformPoint(local);
-			Quaternion upright = Quaternion.LookRotation(_body.transform.TransformDirection(line.Tangent(sample, _body.radius)), _body.transform.TransformDirection(line.Up[sample]));
+			Vector3 at = PlanetPose.ToPhysics(_body, local);
+			Quaternion upright = Quaternion.LookRotation(PlanetPose.DirectionToPhysics(_body, line.Tangent(sample, _body.radius)), PlanetPose.DirectionToPhysics(_body, line.Up[sample]));
 			rb.position = at;
 			rb.rotation = upright;
 			player.transform.SetPositionAndRotation(at, upright);

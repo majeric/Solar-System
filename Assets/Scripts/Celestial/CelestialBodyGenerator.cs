@@ -528,6 +528,9 @@ public class CelestialBodyGenerator : MonoBehaviour
 
 	public Mesh ColliderMesh => collisionMesh;
 
+	/// A level of detail's whole mesh as generated (0 near, 1 coarse, 2 far), or null: for checks of what is drawn
+	public Mesh LodMesh(int level) => lodMeshes != null && level >= 0 && level < lodMeshes.Length ? lodMeshes[level] : null;
+
 	/// The terrain's material instance (for ground that must shade exactly like the planet's)
 	public Material TerrainMaterial => terrainMatInstance;
 

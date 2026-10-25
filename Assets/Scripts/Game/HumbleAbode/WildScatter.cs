@@ -658,9 +658,7 @@ namespace HumbleAbode
 		}
 
 		/// World pose of the planet's frame as the physics has it (the collider's pose)
-		private Matrix4x4 PhysicsToWorld => _rb
-			? Matrix4x4.TRS(_rb.position, _rb.rotation, _body.transform.lossyScale)
-			: _body.transform.localToWorldMatrix;
+		private Matrix4x4 PhysicsToWorld => World.PlanetPose.LocalToPhysics(_body);
 
 		/// The ground under a direction (planet frame): the point and its normal, from the planet's collider
 		private bool Ground(Vector3 direction, Matrix4x4 toWorld, Matrix4x4 toLocal, out Vector3 point, out Vector3 normal)

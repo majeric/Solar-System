@@ -36,10 +36,12 @@ namespace World
 		public List<Vector4> points = new();
 		[Tooltip("How far the edit eases back to the ground (m); for Grade, how far past the bed its cuttings and embankments may reach")]
 		public float skirt = 10;
-		[Tooltip("Channel: depth below the banks; Basin: depth at the middle; Terraces: the height of one step (m); Grade: 1 for cuttings only (no embankment)")]
+		[Tooltip("Channel: depth below the banks; Basin: depth at the middle; Terraces: the height of one step (m); Grade: 1 for cuttings only (no embankment), 2 for a cover (embankment only, never cut)")]
 		public float depth;
 		[Tooltip("Grade: the side slope (rise over run); Terraces: the share of a band taken by its riser (0..1)")]
 		public float slope;
+		[Tooltip("Grade: the cutting stops square at the line's first or last point in fine ground (a tunnel's portal), not rounding on past it")]
+		public bool squareStart, squareEnd;
 
 		/// The map's north
 		public Vector3 North => Vector3.Cross(centre.normalized, Vector3.ProjectOnPlane(east, centre).normalized);

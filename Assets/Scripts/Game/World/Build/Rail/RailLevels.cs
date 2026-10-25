@@ -36,18 +36,22 @@ namespace World
 						continue;
 					}
 
-					int n = r.grades.Length;
-					for (int i = 0; i < n; i++)
+					// The line as the railway lays it: the plan's curve every 5 m with its grades rounded into vertical
+					// curves (RailLine.Sampled), so a crossing keeps clear of the track actually built
+					RailLine line = RailLine.Sampled(r, bodyRadius);
+					if (line == null)
 					{
-						char kind = r.segs[Mathf.Min(i, r.segs.Length - 1)];
-						char before = r.segs[Mathf.Clamp(i - 1, 0, r.segs.Length - 1)];
-						if (!RailCorridorBuilder.Open(kind) && !RailCorridorBuilder.Open(before))
+						continue;
+					}
+
+					for (int i = 0; i < line.Count; i++)
+					{
+						if (!RailCorridorBuilder.Open(line.Kind[i]) && !RailCorridorBuilder.Open(line.Kind[Mathf.Max(0, i - 1)]))
 						{
 							continue;
 						}
 
-						Vector3 d = new Vector3(r.points[3 * i], r.points[3 * i + 1], r.points[3 * i + 2]).normalized;
-						Vector3 p = d * bodyRadius;
+						Vector3 p = line.Up[i] * bodyRadius;
 						Vector3Int key = Vector3Int.FloorToInt(p / Cell);
 						if (!hash.TryGetValue(key, out List<(Vector3, float)> list))
 						{
@@ -55,7 +59,7 @@ namespace World
 							hash[key] = list;
 						}
 
-						list.Add((p, bodyRadius + r.grades[i]));
+						list.Add((p, bodyRadius + line.Level[i]));
 					}
 				}
 

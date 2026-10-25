@@ -171,15 +171,15 @@ namespace World
 				return false;
 			}
 			Vector3 direction = Direction(PlotCentre);
-			Vector3 worldUp = _body.transform.TransformDirection(direction).normalized;
-			Vector3 from = _body.transform.TransformPoint(direction * (_body.radius + 1000));
+			Vector3 worldUp = PlanetPose.DirectionToPhysics(_body, direction).normalized;
+			Vector3 from = PlanetPose.ToPhysics(_body, direction * (_body.radius + 1000));
 			if (!Physics.Raycast(from, -worldUp, out RaycastHit hit, 1500, ~0, QueryTriggerInteraction.Ignore))
 			{
 				return false;
 			}
 			point = hit.point;
 			up = worldUp;
-			forward = Vector3.ProjectOnPlane(_body.transform.TransformDirection(_east), up).normalized;
+			forward = Vector3.ProjectOnPlane(PlanetPose.DirectionToPhysics(_body, _east), up).normalized;
 			return true;
 		}
 

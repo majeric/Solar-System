@@ -261,7 +261,7 @@ namespace World
 			line.Up.Add(P(n - 1));
 			levels.Add(rail.grades[n - 1]);
 			kinds.Add(Seg(n - 2));
-			line.Level = levels.ToArray();
+			line.Level = VerticalCurves(levels.ToArray());
 			line.Kind = kinds.ToArray();
 			line.Ground = new float[line.Count];
 			return line;
@@ -314,6 +314,35 @@ namespace World
 
 			line.Stops.Sort((x, y) => x.Sample.CompareTo(y.Sample));
 			return line;
+		}
+
+		/// The plan's levels with their changes of grade rounded into vertical curves (a moving average over 65 m, twice):
+		/// straight between kinks, a car 25 m long on bogies 13 m apart hung its ends 0.3 m into the track at a sag
+		/// where the grade changed by 5% at once; over these curves (about 1.5 km radius) it stays within a few centimetres
+		private static float[] VerticalCurves(float[] levels)
+		{
+			const int reach = 6;
+			for (int pass = 0; pass < 2; pass++)
+			{
+				float[] smooth = new float[levels.Length];
+				for (int i = 0; i < levels.Length; i++)
+				{
+					int a = Mathf.Max(0, i - reach), b = Mathf.Min(levels.Length - 1, i + reach);
+					// (symmetric near the ends, so a line's end keeps its level)
+					int k = Mathf.Min(i - a, b - i);
+					float sum = 0;
+					for (int j = i - k; j <= i + k; j++)
+					{
+						sum += levels[j];
+					}
+
+					smooth[i] = sum / (2 * k + 1);
+				}
+
+				levels = smooth;
+			}
+
+			return levels;
 		}
 
 		/// Levels and kinds from the ground under each sample (m above the radius)

@@ -68,11 +68,12 @@ namespace World
 			return GroundEdits.Sample(generator.body.shape, Body.radius, new[] { direction.normalized })[0];
 		}
 
-		/// The world point at a height over the ground at a direction
+		/// The world point at a height over the ground at a direction, where physics has the planet (the astronaut is put
+		/// there, and the colliders are there, not where the interpolated transform is drawn)
 		public static Vector3 Point(Vector3 direction, float above)
 		{
 			Vector3 d = direction.normalized;
-			return Body.transform.TransformPoint(d * (Body.radius + Ground(d) + above));
+			return PlanetPose.ToPhysics(Body, d * (Body.radius + Ground(d) + above));
 		}
 
 		/// Puts the astronaut (30 m up, to fall to the ground as it forms) over a direction

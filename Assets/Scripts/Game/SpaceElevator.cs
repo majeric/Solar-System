@@ -276,8 +276,9 @@ public class SpaceElevator : MonoBehaviour
 		{
 			float angle = k * 5f;
 			Vector3 local = Quaternion.AngleAxis(angle, Vector3.up) * Vector3.forward;
-			Vector3 world = planet.TransformDirection(local);
-			if (!Physics.Raycast(planet.position + world * _body.radius * 1.5f, -world, out RaycastHit hit, _body.radius * 1.5f))
+			Vector3 world = World.PlanetPose.DirectionToPhysics(_body, local);
+			Vector3 centre = World.PlanetPose.ToPhysics(_body, Vector3.zero);
+			if (!Physics.Raycast(centre + world * _body.radius * 1.5f, -world, out RaycastHit hit, _body.radius * 1.5f))
 			{
 				continue;
 			}
@@ -285,7 +286,7 @@ public class SpaceElevator : MonoBehaviour
 			{
 				continue;
 			}
-			float r = (hit.point - planet.position).magnitude;
+			float r = (hit.point - centre).magnitude;
 			// Prefer land a little above the sea, and flat
 			float flat = Vector3.Dot(hit.normal, world);
 			float score = (r - sea) * flat;
@@ -811,7 +812,7 @@ public class SpaceElevator : MonoBehaviour
 		for (float d = 100f; d <= 220; d += 5)
 		{
 			Vector3 probe = baseCentre + east * d + up * 80;
-			if (!Physics.Raycast(planet.TransformPoint(probe), planet.TransformDirection(-up), out RaycastHit hit, 200))
+			if (!Physics.Raycast(World.PlanetPose.ToPhysics(_body, probe), World.PlanetPose.DirectionToPhysics(_body, -up), out RaycastHit hit, 200))
 			{
 				continue;
 			}
@@ -819,7 +820,7 @@ public class SpaceElevator : MonoBehaviour
 			{
 				continue;
 			}
-			float h = Vector3.Dot(planet.InverseTransformPoint(hit.point) - baseCentre, up);
+			float h = Vector3.Dot(World.PlanetPose.ToLocal(_body, hit.point) - baseCentre, up);
 			if (Mathf.Abs(top - h) / (d - drum) <= Mathf.Tan(22 * Mathf.Deg2Rad))
 			{
 				footOut = d;

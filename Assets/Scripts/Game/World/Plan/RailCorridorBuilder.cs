@@ -70,6 +70,7 @@ namespace World
 		private static Dictionary<int, PlanSettlement> _stationOf = new Dictionary<int, PlanSettlement>();
 		/// The straights the line being planned runs over (from Curve to Profile)
 		private static List<Straight> _lineStraights = new List<Straight>();
+		private static Dictionary<PlanRail, List<Straight>> _straightsOf = new Dictionary<PlanRail, List<Straight>>();
 		/// The lines whose curves are the earlier curves a line is planned against, in the same order
 		private static List<PlanRail> _earlierRails = new List<PlanRail>();
 		private static Vec3 _centralAxis, _centralPlot;
@@ -143,6 +144,7 @@ namespace World
 			int[] before = Runs(ctx, rails, false, out double[] beforeKm);
 			_centralUsed = false;
 			_straights = new Dictionary<int, Straight>();
+			_straightsOf = new Dictionary<PlanRail, List<Straight>>();
 			_stationOf = new Dictionary<int, PlanSettlement>();
 			foreach (PlanSettlement s in ctx.Plan.settlements)
 			{
@@ -157,6 +159,7 @@ namespace World
 			{
 				_earlierRails = done;
 				Vec3[] curve = Curve(ctx, r, curves);
+				_straightsOf[r] = _lineStraights;
 				curves.Add(curve);
 				Profile(ctx, r, curve, done);
 				done.Add(r);
@@ -178,10 +181,30 @@ namespace World
 				rest.RemoveAt(k);
 				_earlierRails = rest;
 				curves[k] = Curve(ctx, rails[k], others);
+				_straightsOf[rails[k]] = _lineStraights;
 				Profile(ctx, rails[k], curves[k], rest);
 				replanned++;
 			}
 
+			// A crossing the later line couldn't clear (no room in its grades) is cleared by the earlier one, its levels
+			// planned again with every other line in place
+			int regraded = 0;
+			for (int k = 0; k < rails.Length; k++)
+			{
+				if (!Uncleared(ctx, rails, k))
+				{
+					continue;
+				}
+
+				List<PlanRail> rest = new List<PlanRail>(rails);
+				rest.RemoveAt(k);
+				_earlierRails = rest;
+				_lineStraights = _straightsOf[rails[k]];
+				Profile(ctx, rails[k], curves[k], rest);
+				regraded++;
+			}
+
+			int opened = OpenJunctions(ctx, rails);
 			int[] after = Runs(ctx, rails, true, out double[] afterKm);
 			Split(ctx, curves, out int split, out int changed, out int made);
 			int joined = JoinCentral(ctx);
@@ -197,7 +220,9 @@ namespace World
 			            $"{before[2]} / {beforeKm[2]:F1} km -> {after[2]} / {afterKm[2]:F1} km, undersea {before[3]} / {beforeKm[3]:F1} km -> " +
 			            $"{after[3]} / {afterKm[3]:F1} km, surface {beforeKm[0]:F1} -> {afterKm[0]:F1} km; least radius {worstRadius:F0} m, " +
 			            $"steepest grade {worstGrade * 100:F1}%; {split} cells split ({made} new), {changed} cells changed in all; " +
-			            $"{joined} cells joined to the elevator city under Central Station; {replanned} lines planned again to meet a later line");
+			            $"{joined} cells joined to the elevator city under Central Station; {replanned} lines planned again to meet a later line, " +
+			            $"{regraded} regraded to clear a crossing, " +
+			            $"{opened} steps opened beside an open line at a junction");
 		}
 
 		// ------------------------------------------------------------------------------------------------------------
@@ -868,6 +893,399 @@ namespace World
 		}
 
 		// ------------------------------------------------------------------------------------------------------------
+		// Crossings
+
+		/// A stretch of one line (its points From to To) whose corridor overlaps another line's (Other, near its points
+		/// OtherFrom to OtherTo), the lines' centres at least Least (m) apart; a junction if the stretch reaches a
+		/// joint, where one line's end lies on the other
+		public readonly struct Overlap
+		{
+			public readonly PlanRail Other;
+			public readonly int From, To, OtherFrom, OtherTo;
+			public readonly double Least;
+			public readonly bool Junction;
+
+			public Overlap(PlanRail other, int from, int to, int otherFrom, int otherTo, double least, bool junction)
+			{
+				Other = other;
+				From = from;
+				To = to;
+				OtherFrom = otherFrom;
+				OtherTo = otherTo;
+				Least = least;
+				Junction = junction;
+			}
+		}
+
+		/// Whether a line crosses another without the clearance between them
+		private static bool Uncleared(PlanContext ctx, PlanRail[] rails, int k)
+		{
+			Vec3[] p = PointsOf(rails[k]);
+			for (int j = 0; j < rails.Length; j++)
+			{
+				if (j == k)
+				{
+					continue;
+				}
+
+				foreach (Overlap c in Overlaps(ctx, p, rails[j], out double[] level, out int[] at, out double[] apart))
+				{
+					if (!c.Junction && Clashing(rails[k], c, level, at, apart, out double _) > 0)
+					{
+						return true;
+					}
+				}
+			}
+
+			return false;
+		}
+
+		/// Rail to rail (m) a line passing over another must clear it by, by the upper line's kind: open track's
+		/// ballast over the lower bore's 5.6 m crown, a viaduct's 2 m deck, or a bore's 2.6 m invert
+		public static double Clearance(char upper) => upper == 'B' ? 8 : upper == 'T' || upper == 'U' ? 8.5 : 6.5;
+
+		/// Where two corridors overlap: the lines' centres nearer than this (m)
+		public const double Overlapping = 2 * Corridor;
+
+		/// Where a line's points (p) come nearer another line than Overlapping, per point the other's level there, its
+		/// nearest point and how far off it is (m; NaN, -1 and MaxValue elsewhere), and the stretches of them
+		public static List<Overlap> Overlaps(PlanContext ctx, Vec3[] p, PlanRail o, out double[] level, out int[] at, out double[] apart)
+		{
+			int n = p.Length;
+			level = new double[n];
+			at = new int[n];
+			apart = new double[n];
+			for (int i = 0; i < n; i++)
+			{
+				level[i] = double.NaN;
+				at[i] = -1;
+				apart[i] = double.MaxValue;
+			}
+
+			List<Overlap> found = new List<Overlap>();
+			Vec3[] q = PointsOf(o);
+			if (q.Length < 2 || o.grades == null || n < 2)
+			{
+				return found;
+			}
+
+			double radius = ctx.Ground.Radius;
+			double reach = Math.Cos((Overlapping + 2 * Step) / radius);
+			for (int i = 0; i < n; i++)
+			{
+				double best = double.MaxValue;
+				for (int k = 0; k + 1 < q.Length; k++)
+				{
+					if (p[i].Dot(q[k]) < reach && p[i].Dot(q[k + 1]) < reach)
+					{
+						continue;
+					}
+
+					Vec3 ab = q[k + 1] - q[k];
+					double t = Math.Max(0, Math.Min(1, (p[i] - q[k]).Dot(ab) / Math.Max(1e-18, ab.Dot(ab))));
+					double m = (p[i] - (q[k] + ab * t)).Length * radius;
+					if (m < best)
+					{
+						best = m;
+						at[i] = t < 0.5 ? k : k + 1;
+						level[i] = o.grades[k] * (1 - t) + o.grades[k + 1] * t;
+					}
+				}
+
+				if (best >= Overlapping)
+				{
+					level[i] = double.NaN;
+					at[i] = -1;
+				}
+				else
+				{
+					apart[i] = best;
+				}
+			}
+
+			for (int i = 0; i < n; i++)
+			{
+				if (at[i] < 0)
+				{
+					continue;
+				}
+
+				int j = i;
+				int lo = at[i], hi = at[i];
+				double least = apart[i];
+				while (j + 1 < n && at[j + 1] >= 0)
+				{
+					j++;
+					lo = Math.Min(lo, at[j]);
+					hi = Math.Max(hi, at[j]);
+					least = Math.Min(least, apart[j]);
+				}
+
+				bool junction = i == 0 || j == n - 1 || lo == 0 || hi == q.Length - 1;
+				found.Add(new Overlap(o, i, j, lo, hi, least, junction));
+				i = j;
+			}
+
+			return found;
+		}
+
+		/// The points of an overlap where the two lines are nearer in level than the upper one's clearance (at a
+		/// junction only where their beds overlap, and unless they are level within JoinTolerance and both open or
+		/// both closed; elsewhere if their
+		/// beds meet anywhere along it, since lines side by side with their beds apart are kept by a wall), and the
+		/// worst shortfall (m)
+		public static int Clashing(PlanRail r, Overlap c, double[] level, int[] at, double[] apart, out double shortfall)
+		{
+			int count = 0;
+			shortfall = 0;
+			if (!c.Junction && c.Least >= Tied)
+			{
+				return 0;
+			}
+
+			for (int i = c.From; i <= c.To; i++)
+			{
+				if (double.IsNaN(level[i]))
+				{
+					continue;
+				}
+
+				double own = r.grades[i];
+				if (c.Junction && apart[i] >= Tied)
+				{
+					continue;
+				}
+
+				if (c.Junction && Math.Abs(own - level[i]) <= JoinTolerance)
+				{
+					// Level side by side: both open or both closed, or one's cutting opens the other's bore
+					if (Openness(r.segs, i) * Openness(c.Other.segs, at[i]) < 0)
+					{
+						count++;
+						shortfall = Math.Max(shortfall, Clearance('T'));
+					}
+
+					continue;
+				}
+
+				bool over = own >= level[i];
+				char upper = over ? r.segs[Math.Min(i, r.segs.Length - 1)] : KindAt(c.Other, c);
+				double need = Clearance(upper) - Math.Abs(own - level[i]);
+				if (need > 0)
+				{
+					count++;
+					shortfall = Math.Max(shortfall, need);
+				}
+			}
+
+			return count;
+		}
+
+		/// Where two lines' beds overlap at a junction, both open if either is (2026-10-25: Line 11 bridged a stream
+		/// beside Line 6, whose bore ran through the same valley; Line 21's cutting opened Line 1's bore): the closed
+		/// one's steps either side of the point take the open one's kind. Returns how many steps were opened.
+		private static int OpenJunctions(PlanContext ctx, PlanRail[] rails)
+		{
+			int opened = 0;
+			for (int pass = 0; pass < 6; pass++)
+			{
+				int before = opened;
+				for (int a = 0; a < rails.Length; a++)
+				{
+					Vec3[] p = PointsOf(rails[a]);
+					for (int b = 0; b < rails.Length; b++)
+					{
+						if (a == b)
+						{
+							continue;
+						}
+
+						PlanRail o = rails[b];
+						foreach (Overlap c in Overlaps(ctx, p, o, out double[] level, out int[] at, out double[] apart))
+						{
+							if (!c.Junction)
+							{
+								continue;
+							}
+
+							for (int i = c.From; i <= c.To; i++)
+							{
+								if (apart[i] >= Tied || Math.Abs(rails[a].grades[i] - level[i]) > JoinTolerance ||
+								    Openness(rails[a].segs, i) * Openness(o.segs, at[i]) >= 0)
+								{
+									continue;
+								}
+
+								bool ownClosed = Openness(rails[a].segs, i) < 0;
+								PlanRail shut = ownClosed ? rails[a] : o;
+								int point = ownClosed ? i : at[i];
+								char open = ownClosed ? OpenKind(o.segs, at[i]) : OpenKind(rails[a].segs, i);
+								char[] kinds = shut.segs.ToCharArray();
+								foreach (int k in new[] { point - 1, point })
+								{
+									if (k >= 0 && k < kinds.Length && !Open(kinds[k]) && kinds[k] != 'U')
+									{
+										kinds[k] = open;
+										opened++;
+									}
+								}
+
+								shut.segs = new string(kinds);
+							}
+						}
+					}
+				}
+
+				if (opened == before)
+				{
+					break;
+				}
+			}
+
+			return opened;
+		}
+
+		/// The open kind of a point's steps (the one after it if both are)
+		private static char OpenKind(string segs, int point)
+		{
+			char after = segs[Math.Min(point, segs.Length - 1)];
+			return Open(after) ? after : segs[Math.Max(0, Math.Min(point - 1, segs.Length - 1))];
+		}
+
+		/// Whether a point's steps either side are open (1), closed (-1) or one of each (0, a portal)
+		private static int Openness(string segs, int point)
+		{
+			bool before = Open(segs[Math.Max(0, Math.Min(point - 1, segs.Length - 1))]);
+			bool after = Open(segs[Math.Min(point, segs.Length - 1)]);
+			return before && after ? 1 : !before && !after ? -1 : 0;
+		}
+
+		/// Lines side by side at a junction may differ in level by this much (m), and must keep to it while their
+		/// centres are nearer than Tied (m: their beds overlap); further apart a wall can stand between them
+		public const double JoinTolerance = 1, Tied = 2 * HalfWidth;
+
+		/// At a junction (2026-10-25: Line 21 ran in beside Line 1 and over its bore, 2.8 m above its rail), the
+		/// points of the line being planned whose bed overlaps an earlier line's there, with that line's level, nearest
+		/// the joint first
+		private static List<(int At, double Level)> Ties(PlanContext ctx, Vec3[] curve, List<PlanRail> earlier)
+		{
+			List<(int At, double Level, int Order)> ties = new List<(int At, double Level, int Order)>();
+			foreach (PlanRail o in earlier)
+			{
+				if (o.grades == null)
+				{
+					continue;
+				}
+
+				foreach (Overlap c in Overlaps(ctx, curve, o, out double[] level, out int[] at, out double[] apart))
+				{
+					if (!c.Junction)
+					{
+						continue;
+					}
+
+					// The joint is at whichever end of the stretch is nearest the other line
+					bool fromStart = apart[c.From] <= apart[c.To];
+					for (int i = c.From; i <= c.To; i++)
+					{
+						if (apart[i] < Tied && at[i] >= 0)
+						{
+							ties.Add((i, level[i], fromStart ? i - c.From : c.To - i));
+						}
+					}
+				}
+			}
+
+			return ties.OrderBy(t => t.Order).Select(t => (t.At, t.Level)).ToList();
+		}
+
+		/// Where the line being planned crosses an earlier line: if it doesn't clear it yet, the ways over and under it
+		/// by the clearance, the nearer first, held a few points either side so the rounded profile keeps it
+		private sealed class Shared
+		{
+			public PlanRail Other;
+			public int From, To, OtherFrom, OtherTo;
+			public bool Crossing;
+			public double OtherLevel;
+			public readonly List<List<(int At, double Level)>> Ways = new List<List<(int At, double Level)>>();
+		}
+
+		private static List<Shared> SharedWith(PlanContext ctx, Vec3[] curve, double[] grade, List<PlanRail> earlier)
+		{
+			List<Shared> found = new List<Shared>();
+			int n = curve.Length;
+			foreach (PlanRail o in earlier)
+			{
+				if (o.segs == null || o.grades == null)
+				{
+					continue;
+				}
+
+				foreach (Overlap c in Overlaps(ctx, curve, o, out double[] level, out int[] _, out double[] _))
+				{
+					if (c.Junction || c.Least >= Tied)
+					{
+						continue;
+					}
+
+					Shared s = new Shared { Other = o, From = c.From, To = c.To, OtherFrom = c.OtherFrom, OtherTo = c.OtherTo, Crossing = true };
+					double theirs = 0;
+					for (int i = c.From; i <= c.To; i++)
+					{
+						theirs += level[i];
+					}
+
+					s.OtherLevel = theirs / (c.To - c.From + 1);
+					found.Add(s);
+					// The least lift over it and drop under it, the line's own grades kept
+					double under = Clearance(KindAt(o, c)), over = Clearance('T');
+					double lift = double.MinValue, drop = double.MaxValue;
+					bool clear = true;
+					for (int i = c.From; i <= c.To; i++)
+					{
+						double dz = grade[i] - level[i];
+						clear &= dz >= 0 ? dz >= over : -dz >= under;
+						lift = Math.Max(lift, level[i] + over - grade[i]);
+						drop = Math.Min(drop, level[i] - under - grade[i]);
+					}
+
+					if (clear)
+					{
+						continue;
+					}
+
+					List<(int At, double Level)> up = new List<(int At, double Level)>();
+					List<(int At, double Level)> down = new List<(int At, double Level)>();
+					for (int i = Math.Max(0, c.From - 3); i <= Math.Min(n - 1, c.To + 3); i++)
+					{
+						up.Add((i, grade[i] + Math.Max(0, lift)));
+						down.Add((i, grade[i] + Math.Min(0, drop)));
+					}
+
+					s.Ways.Add(lift <= -drop ? up : down);
+					s.Ways.Add(lift <= -drop ? down : up);
+				}
+			}
+
+			return found;
+		}
+
+		/// The other line's kind over a crossing (the most demanding of its steps there)
+		private static char KindAt(PlanRail o, Overlap c)
+		{
+			char worst = 'S';
+			for (int k = Math.Max(0, c.OtherFrom - 1); k <= Math.Min(o.segs.Length - 1, c.OtherTo); k++)
+			{
+				if (Clearance(o.segs[k]) > Clearance(worst))
+				{
+					worst = o.segs[k];
+				}
+			}
+
+			return worst;
+		}
+
+		// ------------------------------------------------------------------------------------------------------------
 		// The profile and the kinds
 
 		/// The rail's grade along the curve (the ground, eased and held to the steepest grade), and each step's kind
@@ -965,6 +1383,17 @@ namespace World
 				holds.Add((n - 1, grade[n - 1]));
 			}
 
+			// Where it runs in beside an earlier line at a junction, level with it while their beds overlap: held next
+			// after the ends, as hard as they are (2026-10-25: held after the platforms, six branches couldn't follow
+			// the line they join; held first, Kingfisherthwaite's platform on Line 21 goes below the ground)
+			foreach ((int at, double level) in Ties(ctx, curve, earlier))
+			{
+				if (Room(at, out double lo, out double hi) && level >= lo - JoinTolerance / 2 && level <= hi + JoinTolerance / 2)
+				{
+					holds.Add((at, Math.Max(lo, Math.Min(hi, level))));
+				}
+			}
+
 			bool Room(int i, out double lo, out double hi)
 			{
 				lo = double.MinValue;
@@ -1044,33 +1473,76 @@ namespace World
 				}
 			}
 
-			for (int i = 0; i < n; i++)
-			{
-				held[i] = false;
-			}
+			double[] eased = (double[])grade.Clone();
 
-			foreach ((int at, double level) in holds)
+			void Solve()
 			{
-				grade[at] = level;
-				held[at] = true;
-			}
-
-			Limit(grade, held, rise);
-
-			// A bridged sea crossing keeps its deck clear of the waves
-			bool lifted = false;
-			for (int i = 0; i < n; i++)
-			{
-				if (water[i] == 1 && !tube[i] && !released[i] && grade[i] < BridgeDeck)
+				Array.Copy(eased, grade, n);
+				for (int i = 0; i < n; i++)
 				{
-					grade[i] = BridgeDeck;
-					held[i] = lifted = true;
+					held[i] = false;
+				}
+
+				foreach ((int at, double level) in holds)
+				{
+					grade[at] = level;
+					held[at] = true;
+				}
+
+				Limit(grade, held, rise);
+
+				// A bridged sea crossing keeps its deck clear of the waves
+				bool lifted = false;
+				for (int i = 0; i < n; i++)
+				{
+					if (water[i] == 1 && !tube[i] && !released[i] && grade[i] < BridgeDeck)
+					{
+						grade[i] = BridgeDeck;
+						held[i] = lifted = true;
+					}
+				}
+
+				if (lifted)
+				{
+					Limit(grade, held, rise);
 				}
 			}
 
-			if (lifted)
+			Solve();
+
+			// Then where it crosses an earlier line, over or under it by the clearance (the nearer way the line can reach,
+			// else the other)
+			List<Shared> crossings = new List<Shared>();
+			for (int pass = 0; pass < 3; pass++)
 			{
-				Limit(grade, held, rise);
+				bool moved = false;
+				crossings.Clear();
+				foreach (Shared s in SharedWith(ctx, curve, grade, earlier))
+				{
+					crossings.Add(s);
+					foreach (List<(int At, double Level)> way in s.Ways)
+					{
+						bool reached = true;
+						foreach ((int at, double level) in way)
+						{
+							reached &= Room(at, out double lo, out double hi) && level >= lo - 1e-6 && level <= hi + 1e-6;
+						}
+
+						if (reached)
+						{
+							holds.AddRange(way);
+							moved = true;
+							break;
+						}
+					}
+				}
+
+				if (!moved)
+				{
+					break;
+				}
+
+				Solve();
 			}
 
 			char[] kinds = new char[Math.Max(0, n - 1)];
@@ -1087,8 +1559,10 @@ namespace World
 					// Under the sea's level on land: in a tunnel down to the tube
 					kinds[i] = 'T';
 				}
-				else if (water[i] >= 1 || water[i + 1] >= 1 || above < -MaxBank)
+				else if ((water[i] >= 1 || water[i + 1] >= 1) && above <= MaxCut || above < -MaxBank)
 				{
+					// A river or lake is bridged, unless the line runs deep under it (2026-10-25: Line 11, 45 m under a
+					// stream, was made a viaduct there, and its bed dug a sheer pit down to it beside Line 6's bore)
 					kinds[i] = 'B';
 				}
 				else if (above > MaxCut)
@@ -1133,6 +1607,45 @@ namespace World
 				}
 
 				i = j - 1;
+			}
+
+			// Open line passing over open line bridges it, a step either side
+			foreach (Shared s in crossings)
+			{
+				bool over = (grade[s.From] + grade[s.To]) / 2 > s.OtherLevel;
+				bool ownOpen = false, theirsOpen = false;
+				for (int i = Math.Max(0, s.From - 1); i <= Math.Min(kinds.Length - 1, s.To); i++)
+				{
+					ownOpen |= Open(kinds[i]);
+				}
+
+				char[] theirs = s.Other.segs.ToCharArray();
+				for (int k = Math.Max(0, s.OtherFrom - 1); k <= Math.Min(theirs.Length - 1, s.OtherTo); k++)
+				{
+					theirsOpen |= Open(theirs[k]);
+				}
+
+				if (!ownOpen || !theirsOpen)
+				{
+					continue;
+				}
+
+				if (over)
+				{
+					for (int i = Math.Max(0, s.From - 2); i <= Math.Min(kinds.Length - 1, s.To + 1); i++)
+					{
+						kinds[i] = Open(kinds[i]) ? 'B' : kinds[i];
+					}
+				}
+				else
+				{
+					for (int k = Math.Max(0, s.OtherFrom - 2); k <= Math.Min(theirs.Length - 1, s.OtherTo + 1); k++)
+					{
+						theirs[k] = Open(theirs[k]) ? 'B' : theirs[k];
+					}
+
+					s.Other.segs = new string(theirs);
+				}
 			}
 
 			float[] points = new float[n * 3];

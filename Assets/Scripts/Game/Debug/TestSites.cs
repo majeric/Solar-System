@@ -33,6 +33,9 @@ using UnityEngine;
 ///                          asked for, it builds in a second or two: call again until it answers true)
 ///     terrain-seam         the ship standing across a seam between two of Humble Abode's collider tiles, its nose
 ///                          across it, on clear, gentle, dry ground (SeamLocal and SeamAcross say where the seam is)
+///     world-station, world-farm-rail, world-river-mouth, world-tunnel-mouth, world-settlement-edge, world-ancient,
+///     world-lake-shore     the world check's places (World.WorldCheck), where the world plan's layers meet: each the
+///                          nearest of its kind to Teakside's station, the astronaut looking at it (WorldPlace)
 public static class TestSites
 {
 	/// Room for everything a pad's clearance check could touch, reused so the check doesn't allocate
@@ -46,7 +49,12 @@ public static class TestSites
 			"settlement-tansyport", "pad-tansyport", "pad-space-elevator",
 			"ruin-harrowmere-viaduct", "ruin-cape-stillwater-light", "ruin-larkmoor-gantry", "ruin-fernhallow-dome",
 			"ruin-wrenscar-castle", "ruin-greenmantle-pyramid", "ruin-snowcairn-temple", "terrain-seam", "ground-edits-plot",
+			"world-station", "world-farm-rail", "world-river-mouth", "world-tunnel-mouth", "world-settlement-edge", "world-ancient", "world-lake-shore",
 		};
+
+	/// The world check's places (World.WorldCheck), in the order it visits them
+	public static readonly string[] WorldPlaces =
+		{ "world-station", "world-farm-rail", "world-tunnel-mouth", "world-ancient", "world-river-mouth", "world-settlement-edge", "world-lake-shore" };
 
 	/// What the last placement did, or why it couldn't
 	public static string Report { get; private set; } = "";
@@ -109,6 +117,8 @@ public static class TestSites
 				return OnGround(s, p, ship, player, ElevatorPad, SpaceElevator.PadName);
 			case not null when site.StartsWith("pad-"):
 				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => PadSpot(b, site, out pt, out u, out f), site);
+			case not null when site.StartsWith("world-"):
+				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => WorldSpot(b, site, out pt, out u, out f), site);
 			case not null when site.StartsWith("ruin-"):
 				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => RuinSpot(b, site, out pt, out u, out f), site);
 			case not null when site.StartsWith("settlement-") || site.StartsWith("city-"):
@@ -643,6 +653,343 @@ public static class TestSites
 
 		teleport.TeleportToOrbitAround(body);
 		Report = "in low orbit round Humble Abode" + (player ? " (the astronaut stays aboard)" : "");
+		return true;
+	}
+
+	// ---- The world plan's seams (World.WorldCheck)
+
+	/// The home city: Teakside, else the space elevator's city, else the first with a station
+	private static World.PlanSettlement Home(World.WorldPlan plan)
+	{
+		return plan.settlements.FirstOrDefault(x => x.name == "Teakside") ?? plan.settlements.FirstOrDefault(x => x.elevator) ??
+		       plan.settlements.FirstOrDefault(x => x.station >= 0);
+	}
+
+	private static Vector3 Dir(float x, float y, float z) => new Vector3(x, y, z).normalized;
+
+	private static Vector3 CellDir(World.PlanCell c) => Dir(c.x, c.y, c.z);
+
+	private static float Metres(Vector3 a, Vector3 b, float radius) => Mathf.Acos(Mathf.Clamp(Vector3.Dot(a, b), -1f, 1f)) * radius;
+
+	/// A direction metres from another towards a third, along the great circle
+	private static Vector3 Toward(Vector3 from, Vector3 to, float metres, float radius)
+	{
+		Vector3 t = to - from * Vector3.Dot(from, to);
+		if (t.sqrMagnitude < 1e-12f)
+		{
+			t = Vector3.Cross(from, Vector3.up);
+		}
+
+		float angle = metres / radius;
+		return (from * Mathf.Cos(angle) + t.normalized * Mathf.Sin(angle)).normalized;
+	}
+
+	/// A direction metres to the side of another, square to the way towards a third
+	private static Vector3 Aside(Vector3 from, Vector3 along, float metres, float radius)
+	{
+		return Toward(from, from + Vector3.Cross(from, along - from).normalized, metres, radius);
+	}
+
+	private static Vector3 RailPoint(World.PlanRail rail, int i) => Dir(rail.points[3 * i], rail.points[3 * i + 1], rail.points[3 * i + 2]);
+
+	/// The rail point nearest a direction (on open track only, if asked): the rail, its index and distance (m)
+	private static (World.PlanRail Rail, int Index, float Metres) NearestRail(World.WorldPlan plan, Vector3 to, bool open)
+	{
+		(World.PlanRail, int, float) best = (null, -1, float.MaxValue);
+		foreach (World.PlanRail rail in plan.rails)
+		{
+			if (rail.points == null)
+			{
+				continue;
+			}
+
+			for (int i = 0; i < rail.points.Length / 3; i++)
+			{
+				if (open && (rail.segs == null || i >= rail.segs.Length || rail.segs[i] != 'S'))
+				{
+					continue;
+				}
+
+				float m = Metres(RailPoint(rail, i), to, plan.radius);
+				if (m < best.Item3)
+				{
+					best = (rail, i, m);
+				}
+			}
+		}
+
+		return best;
+	}
+
+	/// A point metres along a rail from an index (either way, kept on the line), and the step that got there
+	private static Vector3 AlongRail(World.PlanRail rail, int i, int steps)
+	{
+		int n = rail.points.Length / 3;
+		return RailPoint(rail, Mathf.Clamp(i + steps, 0, n - 1));
+	}
+
+	private static readonly System.Collections.Generic.Dictionary<string, (Vector3 Spot, Vector3 Target, string Label)> WorldPlaceCache = new();
+
+	/// One of the world check's places in the plan: where to stand and what to look at (unit directions in the planet's
+	/// frame), and what it is. Each is the nearest of its kind to the home city's station, so the set shares one sky
+	/// and one trip. False if the plan isn't loaded or has none of that kind
+	public static bool WorldPlace(string site, out Vector3 spot, out Vector3 target, out string label)
+	{
+		spot = target = Vector3.zero;
+		label = "";
+		World.WorldPlan plan = World.WorldStreamer.Instance ? World.WorldStreamer.Instance.Plan : null;
+		if (plan == null)
+		{
+			return false;
+		}
+
+		if (WorldPlaceCache.TryGetValue(site, out (Vector3 Spot, Vector3 Target, string Label) cached))
+		{
+			(spot, target, label) = cached;
+			return true;
+		}
+
+		float r = plan.radius;
+		World.PlanSettlement home = Home(plan);
+		if (home == null)
+		{
+			return false;
+		}
+
+		Vector3 homeDir = home.station >= 0 ? CellDir(plan.cells[home.station]) : Dir(home.x, home.y, home.z);
+		const float Near = 6000;
+		switch (site)
+		{
+			case "world-station":
+			{
+				// From beside the line 100 m out, looking along it into the station
+				(World.PlanRail rail, int i, float _) = NearestRail(plan, homeDir, false);
+				if (rail == null)
+				{
+					return false;
+				}
+
+				target = RailPoint(rail, i);
+				Vector3 back = AlongRail(rail, i, i >= rail.points.Length / 6 ? -10 : 10);
+				spot = Aside(back, target, 8, r);
+				label = $"{home.name}'s {home.stationName ?? "station"}";
+				break;
+			}
+			case "world-farm-rail":
+			{
+				// The worked field nearest home with open track within 110 m, looking at the track
+				World.Use[] farms =
+				{
+					World.Use.Arable, World.Use.Paddies, World.Use.TeaTerraces, World.Use.Orchard, World.Use.Vineyard, World.Use.OliveGrove,
+					World.Use.DatePalms, World.Use.Sheepfold, World.Use.Dairy, World.Use.RoughPasture,
+				};
+				float best = float.MaxValue;
+				foreach (World.PlanCell c in plan.cells)
+				{
+					Vector3 d = CellDir(c);
+					float m = Metres(d, homeDir, r);
+					if (m > Near || m > best || !farms.Contains((World.Use)c.use))
+					{
+						continue;
+					}
+
+					(World.PlanRail rail, int i, float metres) = NearestRail(plan, d, true);
+					if (rail != null && metres < 110)
+					{
+						best = m;
+						spot = d;
+						target = RailPoint(rail, i);
+						label = $"{plan.useNames[c.use]} cell {c.id} beside the railway";
+					}
+				}
+
+				break;
+			}
+			case "world-tunnel-mouth":
+			{
+				// A portal (open track meeting a bore), from 100 m out on the open side, beside the line
+				float best = float.MaxValue;
+				foreach (World.PlanRail rail in plan.rails)
+				{
+					if (rail.segs == null)
+					{
+						continue;
+					}
+
+					for (int i = 1; i < rail.segs.Length; i++)
+					{
+						char a = rail.segs[i - 1], b = rail.segs[i];
+						if (a == b || !(a == 'S' && b == 'T' || a == 'T' && b == 'S'))
+						{
+							continue;
+						}
+
+						Vector3 portal = RailPoint(rail, i);
+						float m = Metres(portal, homeDir, r);
+						if (m < best)
+						{
+							best = m;
+							target = portal;
+							spot = Aside(AlongRail(rail, i, a == 'S' ? -10 : 10), portal, 8, r);
+							label = $"rail {rail.id}'s tunnel mouth";
+						}
+					}
+				}
+
+				break;
+			}
+			case "world-ancient":
+			{
+				World.PlanAncient a = plan.ancients.OrderBy(x => Metres(Dir(x.x, x.y, x.z), homeDir, r)).FirstOrDefault();
+				if (a == null)
+				{
+					return false;
+				}
+
+				target = Dir(a.x, a.y, a.z);
+				spot = Toward(target, homeDir, 100, r);
+				label = a.name;
+				break;
+			}
+			case "world-river-mouth":
+			{
+				// Where a river meets the sea, from 120 m upstream and 40 m to the side
+				float best = float.MaxValue;
+				foreach (World.PlanRiver river in plan.rivers)
+				{
+					int n = river.points == null ? 0 : river.points.Length / 3;
+					if (river.end != "sea" || n < 2)
+					{
+						continue;
+					}
+
+					Vector3 mouth = Dir(river.points[3 * n - 3], river.points[3 * n - 2], river.points[3 * n - 1]);
+					float m = Metres(mouth, homeDir, r);
+					if (m >= best)
+					{
+						continue;
+					}
+
+					int k = n - 1;
+					while (k > 0 && Metres(Dir(river.points[3 * k], river.points[3 * k + 1], river.points[3 * k + 2]), mouth, r) < 120)
+					{
+						k--;
+					}
+
+					best = m;
+					target = mouth;
+					spot = Aside(Dir(river.points[3 * k], river.points[3 * k + 1], river.points[3 * k + 2]), mouth, 40, r);
+					label = $"river {river.id}'s mouth";
+				}
+
+				break;
+			}
+			case "world-settlement-edge":
+			{
+				// The nearest other settlement's edge, from its fields
+				float best = float.MaxValue;
+				foreach (World.PlanCell c in plan.cells)
+				{
+					if (c.owner < 0 || c.ring != 0 || c.owner == home.id || c.neighbours == null)
+					{
+						continue;
+					}
+
+					Vector3 d = CellDir(c);
+					float m = Metres(d, homeDir, r);
+					if (m >= best)
+					{
+						continue;
+					}
+
+					foreach (int nb in c.neighbours)
+					{
+						World.PlanCell field = plan.cells[nb];
+						if (field.owner == c.owner && field.ring > 0)
+						{
+							best = m;
+							target = d;
+							spot = CellDir(field);
+							label = $"{plan.settlements.First(x => x.id == c.owner).name}'s edge";
+							break;
+						}
+					}
+				}
+
+				break;
+			}
+			case "world-lake-shore":
+			{
+				float best = float.MaxValue;
+				foreach (World.PlanCell c in plan.cells)
+				{
+					if (!c.Dry || c.neighbours == null)
+					{
+						continue;
+					}
+
+					Vector3 d = CellDir(c);
+					float m = Metres(d, homeDir, r);
+					if (m >= best)
+					{
+						continue;
+					}
+
+					foreach (int nb in c.neighbours)
+					{
+						if (plan.cells[nb].lake)
+						{
+							best = m;
+							spot = d;
+							target = CellDir(plan.cells[nb]);
+							label = $"a lake's shore ({plan.useNames[c.use]} cell {c.id})";
+							break;
+						}
+					}
+				}
+
+				break;
+			}
+			default:
+				return false;
+		}
+
+		if (spot == Vector3.zero)
+		{
+			return false;
+		}
+
+		WorldPlaceCache[site] = (spot, target, label);
+		return true;
+	}
+
+	/// The astronaut at a world place's spot, facing what it looks at
+	private static bool WorldSpot(CelestialBody body, string site, out Vector3 point, out Vector3 up, out Vector3 forward)
+	{
+		point = up = forward = Vector3.zero;
+		if (!WorldPlace(site, out Vector3 spot, out Vector3 target, out string label))
+		{
+			Report = $"no {site} in the world plan (or it isn't loaded yet)";
+			return false;
+		}
+
+		up = World.PlanetPose.DirectionToPhysics(body, spot).normalized;
+		Vector3 top = World.PlanetPose.ToPhysics(body, spot * (body.radius + 2000));
+		if (!Physics.Raycast(top, -up, out RaycastHit hit, 4000, ~0, QueryTriggerInteraction.Ignore))
+		{
+			Report = $"no ground at {site}";
+			return false;
+		}
+
+		point = hit.point;
+		Vector3 at = World.PlanetPose.ToPhysics(body, target * body.radius);
+		forward = Vector3.ProjectOnPlane(at - point, up).normalized;
+		if (forward.sqrMagnitude < 0.5f)
+		{
+			forward = Vector3.ProjectOnPlane(body.transform.up, up).normalized;
+		}
+
+		Report = label;
 		return true;
 	}
 

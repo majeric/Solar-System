@@ -24,6 +24,7 @@ namespace World
 		private static readonly int NumEditsId = Shader.PropertyToID("numEdits");
 		private static readonly int RadiusId = Shader.PropertyToID("radius");
 		private static readonly int SpacingId = Shader.PropertyToID("spacing");
+		private static readonly int NearSpacingId = Shader.PropertyToID("nearSpacing");
 
 		public List<GroundEdit> edits = new();
 
@@ -31,6 +32,11 @@ namespace World
 		private static readonly Dictionary<CelestialBodyShape, (GroundEdits edits, float radius)> Installed = new();
 		/// The permanent edits on each shape, with the body's radius (m)
 		private static readonly Dictionary<CelestialBodyShape, (GroundEdits edits, float radius)> Permanent = new();
+		/// The spacing of each shape's near mesh (m): the finest coarse mesh it has made
+		private static readonly Dictionary<CelestialBodyShape, float> NearSpacing = new();
+
+		/// How far a cutting's floor or a bore's cover is widened on a shape's near mesh (m), or 0 before it is made
+		public static float NearSpacingOf(CelestialBodyShape shape) => shape && NearSpacing.TryGetValue(shape, out float spacing) ? spacing : 0;
 		private static ComputeShader _compute;
 		private static ComputeBuffer _editBuffer, _pointBuffer;
 		private static bool _dirty = true;
@@ -133,7 +139,24 @@ namespace World
 			_compute.SetInt(NumVerticesId, vertices.count);
 			_compute.SetInt(NumEditsId, _editBuffer.count / 5);
 			_compute.SetFloat(RadiusId, radius);
-			_compute.SetFloat(SpacingId, shape.MeshSpacing * radius);
+			// (half as much again: the sphere's triangles vary in size, and the coarse levels' cuttings came out a few
+			// centimetres short of the line where theirs were bigger than the one measured)
+			float spacing = shape.MeshSpacing * radius * 1.5f;
+			if (spacing > 0 && (!NearSpacing.TryGetValue(shape, out float finest) || spacing < finest))
+			{
+				NearSpacing[shape] = spacing;
+			}
+
+			// (the levels past the near one, twice as much again: their bigger triangles still stood a few decimetres
+			// over the open line here and there)
+			if (NearSpacing.TryGetValue(shape, out float nearest) && spacing > nearest * 1.01f)
+			{
+				spacing *= 2;
+			}
+
+			_compute.SetFloat(SpacingId, spacing);
+
+			_compute.SetFloat(NearSpacingId, NearSpacing.TryGetValue(shape, out float near) ? near : spacing);
 			ComputeHelper.Run(_compute, vertices.count);
 		}
 
@@ -166,7 +189,7 @@ namespace World
 				e.Add(new Vector4(east.x, east.y, east.z, (int)edit.kind));
 				e.Add(new Vector4(north.x, north.y, north.z, p.Count));
 				e.Add(new Vector4(edit.points.Count, edit.skirt, edit.depth, edit.slope));
-				e.Add(Vector4.zero);
+				e.Add(new Vector4(edit.squareStart ? 1 : 0, edit.squareEnd ? 1 : 0, 0, 0));
 				p.AddRange(edit.points);
 			}
 			if (e.Count == 0)
@@ -209,6 +232,14 @@ namespace World
 				ComputeHelper.Release(buffer);
 				shape.ReleaseBuffers();
 			}
+		}
+
+		/// Ground kept up to a level along a line (map x, y, level, half width per point), falling away at the side slope
+		/// out to reach metres past its edge, and never cut: the hill over a bore, so its ground is never lower than the
+		/// bore's crown
+		public static GroundEdit Cover(string name, Vector3 centre, Vector3 east, List<Vector4> points, float sideSlope, float reach)
+		{
+			return new GroundEdit { name = name, kind = GroundEditKind.Grade, centre = centre, east = east, skirt = reach, slope = sideSlope, depth = 2, points = points };
 		}
 
 		/// Flat at a level inside a polygon (map points), easing back to the ground over the skirt

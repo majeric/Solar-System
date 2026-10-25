@@ -128,13 +128,14 @@ namespace World
 			}
 
 			Rails(ctx, fails);
+			Crossings(ctx, fails);
 			Joints(ctx, fails);
 			Stations(ctx, fails);
 			Layouts(ctx, fails);
 			if (fails.Count == 0)
 			{
 				fails.Add("Checks: all passed (counts per province, settlement cells adjacent and unshared, every dry cell claimed, " +
-				          "rivers downhill, railways continuous, the elevator in a city; rail curves and grades within limits, junctions level and on open line, every line ending at a station or a junction, " +
+				          "rivers downhill, railways continuous, the elevator in a city; rail curves and grades within limits, junctions level and on open line, lines crossing clear of each other, every line ending at a station or a junction, " +
 				          "every station beside a straight of open line, no farm, " +
 				          "industry, forest or wild cell across an open-line corridor; no plot over a path or an open-line corridor, " +
 				          "every building reached from a path, blocks inside their settlement, buildings inside their plots and on dry ground)");
@@ -385,6 +386,40 @@ namespace World
 			if (across > 0)
 			{
 				fails.Add($"FAIL {across} open-line points with a farm, forest or wild cell across the corridor (e.g. {acrossExample})");
+			}
+		}
+
+		/// Where lines cross (2026-10-25: Line 21's track ran through Line 1's bore, Line 11's viaduct through Line 6's):
+		/// where two lines' corridors overlap, one passes over the other by the upper one's clearance, or at a junction
+		/// they run side by side at the same level
+		private static void Crossings(PlanContext ctx, List<string> fails)
+		{
+			int clashes = 0;
+			string example = "";
+			PlanRail[] rails = ctx.Plan.rails;
+			for (int a = 0; a < rails.Length; a++)
+			{
+				Vec3[] p = RailCorridorBuilder.PointsOf(rails[a]);
+				for (int b = a + 1; b < rails.Length; b++)
+				{
+					foreach (RailCorridorBuilder.Overlap c in RailCorridorBuilder.Overlaps(ctx, p, rails[b], out double[] level, out int[] at, out double[] apart))
+					{
+						int n = RailCorridorBuilder.Clashing(rails[a], c, level, at, apart, out double shortfall);
+						if (n == 0)
+						{
+							continue;
+						}
+
+						clashes++;
+						example = $"{(c.Junction ? "junction" : "crossing")} rail {rails[a].id} at {c.From * RailCorridorBuilder.Step:F0}-{c.To * RailCorridorBuilder.Step:F0} m and rail {c.Other.id} at " +
+						          $"{c.OtherFrom * RailCorridorBuilder.Step:F0}-{c.OtherTo * RailCorridorBuilder.Step:F0} m, {shortfall:F1} m too close in level";
+					}
+				}
+			}
+
+			if (clashes > 0)
+			{
+				fails.Add($"FAIL {clashes} places where lines overlap neither level at a junction nor clear of each other (e.g. {example})");
 			}
 		}
 

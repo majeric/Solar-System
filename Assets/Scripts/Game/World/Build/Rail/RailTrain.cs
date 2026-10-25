@@ -12,18 +12,26 @@ namespace World
 	/// passenger cars are "started and stopped by the player, that way you don't have to keep track of them in the
 	/// sim").
 	///
-	/// It rides as the monorail's cars do: one kinematic rigidbody (a MonorailCar, which the astronaut already takes as
-	/// ground and frame) moved each physics step to its place on the line carried by the planet's end-of-step pose,
-	/// so a passenger is carried by its floor. The three cars are one rigid body: on the line's curves the ends stand a
-	/// little off the rails.
+	/// Each car rides as the monorail's cars do: its own kinematic rigidbody (a MonorailCar, which the astronaut already
+	/// takes as ground and frame) moved each physics step to its place on the line, carried by the planet's end-of-step
+	/// pose, so a passenger is carried by the floor of whichever car they stand in. A car stands on two bogies 13 m
+	/// apart, each on the line: its middle halfway between them and its axis from one to the other, so it follows the
+	/// line's curves and grades. As one rigid body 68 m long, the train's nose and tail left the rails on curves and
+	/// grade changes and pushed into the ground (Majeric, 2026-10-25). The gangways ride with the middle car, hidden
+	/// between the car ends.
 	[DefaultExecutionOrder(-800)]
 	public class RailTrain : MonoBehaviour
 	{
 		public const float Cruise = 22, Accelerate = 0.8f, Brake = 1.0f;
-		/// Half the train's length, and how far before a line's end it stops (m): none, as a terminus stands at the end of its line
-		private const float Half = 34, EndMargin = 0;
+		/// How far before a line's end it stops (m): none, as a terminus stands at the end of its line
+		private const float EndMargin = 0;
 		/// The floor's top above the rails' foot line, level with the platform's top
 		private const float FloorTop = 0.95f;
+		/// The cars' middles along the train (front, middle, rear: TrainGraphs.CarPitch apart) and each car's bogies'
+		/// distance either side of its middle (m)
+		public const float Pitch = 21, Bogie = 6.5f;
+		/// How far each car reaches either side of its middle (m): the cabs' noses past the gangway ends
+		private const float CarReach = 12.6f;
 
 		public RailLine Line { get; private set; }
 		public float S { get; private set; }
@@ -31,13 +39,20 @@ namespace World
 		/// +1 ahead along the line, -1 back, 0 standing
 		public int Direction { get; private set; }
 		public RailStop StoppingAt { get; private set; }
+		/// The middle car (the train's own object): where the astronaut boards
 		public MonorailCar Car { get; private set; }
 
+		/// The cars, front to rear, and where each one's middle is along the train (m ahead of the middle car's)
+		public IReadOnlyList<MonorailCar> Cars => _cars;
+		public static readonly float[] Offsets = { Pitch, 0, -Pitch };
+		private static readonly string[] CarNames = { "Front Car", "Middle Car", "Rear Car" };
+
+		private readonly MonorailCar[] _cars = new MonorailCar[3];
+		private readonly Quaternion[] _lastLocal = { Quaternion.identity, Quaternion.identity, Quaternion.identity };
 		private RailNetwork _network;
 		private PlanetRotation _frame;
 		private CelestialBody _body;
 		private bool _placed;
-		private Quaternion _lastLocal = Quaternion.identity;
 		private bool _stopping;
 		private readonly List<Mesh> _meshes = new();
 		private PlayerController _player;
@@ -55,7 +70,8 @@ namespace World
 		/// Builds the train standing at a stop
 		public static RailTrain Make(RailNetwork network, RailLine line, RailStop stop)
 		{
-			GameObject go = new GameObject($"Train at {stop.Name}") { layer = network.gameObject.layer };
+			string name = $"Train at {stop.Name}";
+			GameObject go = new GameObject(name) { layer = network.gameObject.layer };
 			RailTrain train = go.AddComponent<RailTrain>();
 			train._network = network;
 			train._body = network.Body;
@@ -63,30 +79,41 @@ namespace World
 			train.Line = line;
 			train.S = stop.S;
 			train.StoppingAt = stop;
-			Rigidbody rb = go.AddComponent<Rigidbody>();
-			rb.isKinematic = true;
-			rb.interpolation = RigidbodyInterpolation.Interpolate;
-			rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
-			MonorailCar car = go.AddComponent<MonorailCar>();
-			car.Body = rb;
-			car.Ring = network.Body;
-			train.Car = car;
 			// Shifted with the floating origin like everything else: left out, the train stayed behind at each shift,
 			// was put back by a teleport that zeroes the car's velocity for a step, and the astronaut standing in it was
 			// left at rest while the car's walls came on at the planet's 400 m/s (the second ride, 2026-10-24)
 			EndlessManager endless = FindFirstObjectByType<EndlessManager>();
-			if (endless)
+			for (int k = 0; k < 3; k++)
 			{
-				endless.AddPhysicsObject(go.transform);
+				// The middle car is the train's own object; the others stand beside it, laid out as the graph builds them
+				GameObject carObject = k == 1 ? go : new GameObject($"{name}, {CarNames[k]}") { layer = go.layer };
+				carObject.transform.position = new Vector3(0, 0, Offsets[k]);
+				Rigidbody rb = carObject.AddComponent<Rigidbody>();
+				rb.isKinematic = true;
+				rb.interpolation = RigidbodyInterpolation.Interpolate;
+				rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+				MonorailCar car = carObject.AddComponent<MonorailCar>();
+				car.Body = rb;
+				car.Ring = network.Body;
+				// (not one of Fair Weather's monorail trains, which are numbered from 0)
+				car.train = -1;
+				car.index = k;
+				train._cars[k] = car;
+				if (endless)
+				{
+					endless.AddPhysicsObject(carObject.transform);
+				}
 			}
 
+			train.Car = train._cars[1];
 			train.BuildBody();
 			train.Place(true);
 			return train;
 		}
 
 		/// The walk-in train (TrainGraphs: three cars with seats, cabs, sliding doors and cabin lights), built from its graph
-		/// with the doors shut and again with them open, so each door knows how far it slides
+		/// with the doors shut and again with them open, so each door knows how far it slides, then shared out among the
+		/// cars by where each piece stands
 		private void BuildBody()
 		{
 			GeometryGraph graph = null;
@@ -105,7 +132,8 @@ namespace World
 				return;
 			}
 
-			Transform holder = new GameObject("Cars") { layer = gameObject.layer }.transform;
+			// Built in the train's frame about the middle car, which stands at the world's origin until placed
+			Transform holder = new GameObject("Built").transform;
 			holder.SetParent(transform, false);
 			Material[] materials = new Material[6];
 			for (int k = 0; k < materials.Length; k++)
@@ -124,6 +152,20 @@ namespace World
 				}
 			}
 
+			// Each piece to its car: by the car its node group is named for, else by where it stands along the train
+			List<Transform> pieces = new List<Transform>();
+			foreach (Transform piece in holder)
+			{
+				pieces.Add(piece);
+			}
+
+			foreach (Transform piece in pieces)
+			{
+				piece.SetParent(_cars[CarOf(piece)].transform, true);
+			}
+
+			Destroy(holder.gameObject);
+
 			// The doors: each slides from shut to open; shut, a thin box stands in its opening
 			Dictionary<string, Vector3> openAt = new Dictionary<string, Vector3>();
 			foreach ((string name, List<GeometryOutput.MeshPart> meshes, GeometryGraph _) in open.Objects)
@@ -138,10 +180,12 @@ namespace World
 					continue;
 				}
 
+				// (both centres in the train's frame, as the door's own holders are: the slide is the same in either)
 				Vector3 at = Centre(meshes);
+				Transform car = door.GetComponentInParent<MonorailCar>().transform;
 				GameObject block = new GameObject(name + " Shut") { layer = gameObject.layer };
-				block.transform.SetParent(transform, false);
-				block.transform.localPosition = at;
+				block.transform.SetParent(car, false);
+				block.transform.localPosition = car.InverseTransformPoint(at);
 				BoxCollider box = block.AddComponent<BoxCollider>();
 				box.size = new Vector3(0.1f, 2.1f, 1.5f);
 				_doors.Add((door, door.localPosition, to - at, box));
@@ -152,20 +196,58 @@ namespace World
 			{
 				if (named.TryGetValue(end + " Cab Control", out Transform control))
 				{
-					Cab(end + " Cab", new Vector3(0, FloorTop + 1, control.localPosition.z - 0.7f * direction), direction);
+					Cab(end + " Cab", control.GetComponentInParent<MonorailCar>().transform, new Vector3(0, FloorTop + 1, control.position.z - 0.7f * direction), direction);
 				}
 			}
 
 			// A seat at every seat anchor: the cars' benches and the driver's seat in each cab
 			foreach (Transform anchor in named.Values)
 			{
-				if (anchor.name.Contains(" Seat") && !anchor.name.Contains("Seat Back"))
+				if (anchor && anchor.name.Contains(" Seat") && !anchor.name.Contains("Seat Back"))
 				{
 					Seat(anchor);
 				}
 			}
 
-			_lamps.AddRange(holder.GetComponentsInChildren<Light>(true));
+			foreach (MonorailCar car in _cars)
+			{
+				_lamps.AddRange(car.GetComponentsInChildren<Light>(true));
+			}
+		}
+
+		/// Which car a built piece belongs to (0 front, 1 middle, 2 rear): its node group's name, else its middle's place
+		/// along the train (the gangways and the pantograph ride with the middle car)
+		private static int CarOf(Transform piece)
+		{
+			for (int k = 0; k < 3; k++)
+			{
+				if (piece.name.StartsWith(CarNames[k]))
+				{
+					return k;
+				}
+			}
+
+			float z = piece.position.z;
+			if (piece.TryGetComponent(out Collider collider) && collider is BoxCollider box)
+			{
+				z = piece.TransformPoint(box.center).z;
+			}
+			else
+			{
+				Renderer[] renderers = piece.GetComponentsInChildren<Renderer>(true);
+				if (renderers.Length > 0)
+				{
+					Bounds b = renderers[0].bounds;
+					foreach (Renderer r in renderers)
+					{
+						b.Encapsulate(r.bounds);
+					}
+
+					z = b.center.z;
+				}
+			}
+
+			return z > Pitch / 2 + 0.25f ? 0 : z < -Pitch / 2 - 0.25f ? 2 : 1;
 		}
 
 		private static GeometryOutput Run(GeometryGraph graph, float doors)
@@ -206,12 +288,13 @@ namespace World
 			return b.center;
 		}
 
+		/// A seat's zone in the car the anchor stands in (the cars still laid out in the train's frame at the origin)
 		private void Seat(Transform anchor)
 		{
+			MonorailCar car = anchor.GetComponentInParent<MonorailCar>();
 			GameObject zone = new GameObject(anchor.name + " Zone") { layer = gameObject.layer };
-			zone.transform.SetParent(transform, false);
-			zone.transform.localPosition = anchor.localPosition;
-			zone.transform.localRotation = anchor.localRotation;
+			zone.transform.SetParent(car.transform, false);
+			zone.transform.SetPositionAndRotation(anchor.position, anchor.rotation);
 			BoxCollider trigger = zone.AddComponent<BoxCollider>();
 			trigger.isTrigger = true;
 			trigger.size = new Vector3(0.8f, 1.4f, 0.9f);
@@ -220,16 +303,17 @@ namespace World
 			eye.localPosition = new Vector3(0, 0.72f, 0.05f);
 			RailSeat seat = zone.AddComponent<RailSeat>();
 			seat.train = this;
+			seat.car = car;
 			seat.eye = eye;
 			// Up in the aisle beside the seat (a capsule centre)
-			seat.standLocal = new Vector3(0, FloorTop + 0.95f, anchor.localPosition.z);
+			seat.standLocal = new Vector3(0, FloorTop + 0.95f, zone.transform.localPosition.z);
 		}
 
-		private void Cab(string name, Vector3 at, int direction)
+		private void Cab(string name, Transform car, Vector3 at, int direction)
 		{
 			GameObject zone = new GameObject(name) { layer = gameObject.layer };
-			zone.transform.SetParent(transform, false);
-			zone.transform.localPosition = at;
+			zone.transform.SetParent(car, false);
+			zone.transform.position = at;
 			BoxCollider trigger = zone.AddComponent<BoxCollider>();
 			trigger.isTrigger = true;
 			trigger.size = new Vector3(2.4f, 2.2f, 2.0f);
@@ -383,12 +467,23 @@ namespace World
 			_placed = false;
 		}
 
-		/// Whether the astronaut is inside the train
-		public bool Aboard(Vector3 world)
+		/// The car a point is inside, or null
+		public MonorailCar CarAt(Vector3 world)
 		{
-			Vector3 local = Car.ToLocal(world);
-			return Mathf.Abs(local.x) < 1.6f && local.y > 0.3f && local.y < 3.6f && Mathf.Abs(local.z) < 33;
+			foreach (MonorailCar car in _cars)
+			{
+				Vector3 local = car.ToLocal(world);
+				if (Mathf.Abs(local.x) < 1.6f && local.y > 0.3f && local.y < 3.6f && Mathf.Abs(local.z) < (car == Car ? 11.2f : CarReach))
+				{
+					return car;
+				}
+			}
+
+			return null;
 		}
+
+		/// Whether the astronaut is inside the train
+		public bool Aboard(Vector3 world) => CarAt(world);
 
 		/// The train is kinematic and goes through whatever the line isn't clear of (a hillside over a cutting, a
 		/// building at a station): while the astronaut is aboard, nothing but the train touches them, or the hill
@@ -430,66 +525,121 @@ namespace World
 				return;
 			}
 
-			// Along the whole train and well ahead of it either way, so what it runs into is let through before it arrives
-			int n = Physics.OverlapBoxNonAlloc(Car.ToWorld(new Vector3(0, 2.2f, 0)), new Vector3(1.8f, 1.6f, 45), Near, Car.Body.rotation, ~0,
-				QueryTriggerInteraction.Ignore);
-			for (int k = 0; k < n; k++)
+			// Along each car, and well ahead of the end cars either way, so what the train runs into is let through
+			// before it arrives
+			for (int k = 0; k < 3; k++)
 			{
-				Collider c = Near[k];
-				if (c.attachedRigidbody == Car.Body || c.attachedRigidbody == _player.Rigidbody || _ignored.Contains(c))
+				MonorailCar car = _cars[k];
+				float ahead = k == 0 ? 12 : k == 2 ? -12 : 0;
+				int n = Physics.OverlapBoxNonAlloc(car.ToWorld(new Vector3(0, 2.2f, ahead)), new Vector3(1.8f, 1.6f, 13 + Mathf.Abs(ahead)), Near, car.Body.rotation, ~0,
+					QueryTriggerInteraction.Ignore);
+				for (int i = 0; i < n; i++)
 				{
-					continue;
-				}
-
-				foreach (Collider own in _playerColliders)
-				{
-					if (own && !own.isTrigger)
+					Collider c = Near[i];
+					if (c.attachedRigidbody == _player.Rigidbody || _ignored.Contains(c) || c.attachedRigidbody && c.attachedRigidbody.TryGetComponent(out MonorailCar own) && Owns(own))
 					{
-						Physics.IgnoreCollision(own, c, true);
+						continue;
 					}
-				}
 
-				_ignored.Add(c);
+					foreach (Collider mine in _playerColliders)
+					{
+						if (mine && !mine.isTrigger)
+						{
+							Physics.IgnoreCollision(mine, c, true);
+						}
+					}
+
+					_ignored.Add(c);
+				}
 			}
 		}
 
-		/// Moves the train to its place on the line at the end of this step, carried by the planet's end-of-step pose
+		private bool Owns(MonorailCar car) => System.Array.IndexOf(_cars, car) >= 0;
+
+		/// A point on the line (the planet's space) and its up, carried straight on past either end along the end's
+		/// direction, so a car standing at a terminus keeps its shape
+		public Vector3 Track(float s, out Vector3 up)
+		{
+			float radius = _network.Radius;
+			if (s >= 0 && s <= Line.Length)
+			{
+				return Line.PointAt(s, radius, out up);
+			}
+
+			float end = s < 0 ? 0 : Line.Length;
+			float back = s < 0 ? RailLine.Spacing : -RailLine.Spacing;
+			Vector3 at = Line.PointAt(end, radius, out up), inside = Line.PointAt(end + back, radius, out _);
+			return at + (at - inside) / RailLine.Spacing * Mathf.Abs(s - end);
+		}
+
+		/// A car's pose in the planet's space: its middle halfway between its bogies on the line, its axis from the rear
+		/// bogie to the front one, upright between their ups
+		public void CarPose(int k, out Vector3 position, out Quaternion rotation)
+		{
+			float middle = S + Offsets[k];
+			Vector3 front = Track(middle + Bogie, out Vector3 upFront), rear = Track(middle - Bogie, out Vector3 upRear);
+			Vector3 forward = front - rear;
+			position = (front + rear) * 0.5f;
+			rotation = Quaternion.LookRotation(forward.sqrMagnitude > 1e-4f ? forward : Vector3.Cross(upFront, Vector3.right), upFront + upRear);
+		}
+
+		/// How far the cars' floors stand off the line (m), the worst over every car's ends and middle: across it and up
+		/// or down from it, both in the planet's space
+		public void OffTrack(out float vertical, out float across)
+		{
+			vertical = across = 0;
+			for (int k = 0; k < 3; k++)
+			{
+				CarPose(k, out Vector3 position, out Quaternion rotation);
+				float reach = k == 1 ? 10 : CarReach;
+				for (float z = -reach; z <= reach + 0.01f; z += reach)
+				{
+					Vector3 floor = position + rotation * new Vector3(0, 0, z);
+					Vector3 track = Track(S + Offsets[k] + z, out Vector3 up);
+					Vector3 off = floor - track;
+					vertical = Mathf.Max(vertical, Mathf.Abs(Vector3.Dot(off, up)));
+					across = Mathf.Max(across, Vector3.ProjectOnPlane(off, up).magnitude);
+				}
+			}
+		}
+
+		/// Moves the cars to their places on the line at the end of this step, carried by the planet's end-of-step pose
 		/// (as ElevatorCar.Place)
 		private void Place(bool teleport)
 		{
 			float dt = Time.fixedDeltaTime;
-			float radius = _network.Radius;
-			Vector3 local = Line.PointAt(S, radius, out Vector3 up);
-			Vector3 ahead = Line.PointAt(S + 20, radius, out _), behind = Line.PointAt(S - 20, radius, out _);
-			Vector3 forward = Vector3.ProjectOnPlane(ahead - behind, up);
-			Quaternion localRotation = Quaternion.LookRotation(forward.sqrMagnitude > 1e-4f ? forward : Vector3.Cross(up, Vector3.right), up);
-
 			Vector3 w = _frame.AngularVelocity;
 			Quaternion turn = w.sqrMagnitude > 0 ? Quaternion.AngleAxis(w.magnitude * Mathf.Rad2Deg * dt, w) : Quaternion.identity;
 			Quaternion planetRotation = turn * _frame.PhysicsRotation;
 			Vector3 planetPosition = _body.Position + _body.Velocity * dt;
-			Vector3 position = planetPosition + planetRotation * local;
-			Quaternion rotation = planetRotation * localRotation;
-			float jump = (_body.Velocity.magnitude + w.magnitude * radius + Cruise) * dt * 3 + 50;
-			// The train's own turning on the line's curves, with the planet's: a rider 20 m from its middle on a 150 m
-			// curve moves a metre a second across it, which the car's frame must know of
-			Vector3 own = Vector3.zero;
-			if (_placed)
+			float jump = (_body.Velocity.magnitude + w.magnitude * _network.Radius + Cruise) * dt * 3 + 50;
+			for (int k = 0; k < 3; k++)
 			{
-				(Quaternion.Inverse(_lastLocal) * localRotation).ToAngleAxis(out float degrees, out Vector3 axis);
-				if (degrees > 180)
+				MonorailCar car = _cars[k];
+				CarPose(k, out Vector3 local, out Quaternion localRotation);
+				Vector3 position = planetPosition + planetRotation * local;
+				Quaternion rotation = planetRotation * localRotation;
+				// The car's own turning on the line's curves, with the planet's: a rider 10 m from its middle on a 150 m
+				// curve moves half a metre a second across it, which the car's frame must know of
+				Vector3 own = Vector3.zero;
+				if (_placed)
 				{
-					degrees -= 360;
+					(Quaternion.Inverse(_lastLocal[k]) * localRotation).ToAngleAxis(out float degrees, out Vector3 axis);
+					if (degrees > 180)
+					{
+						degrees -= 360;
+					}
+
+					if (!float.IsNaN(axis.x) && Mathf.Abs(degrees) > 1e-5f)
+					{
+						own = planetRotation * (_lastLocal[k] * axis) * (degrees * Mathf.Deg2Rad / dt);
+					}
 				}
 
-				if (!float.IsNaN(axis.x) && Mathf.Abs(degrees) > 1e-5f)
-				{
-					own = planetRotation * (_lastLocal * axis) * (degrees * Mathf.Deg2Rad / dt);
-				}
+				_lastLocal[k] = localRotation;
+				car.Move(position, rotation, dt, teleport || (car.Body.position - position).magnitude > jump, w + own);
 			}
 
-			_lastLocal = localRotation;
-			Car.Move(position, rotation, dt, teleport || (Car.Body.position - position).magnitude > jump, w + own);
 			_placed = true;
 		}
 
@@ -521,6 +671,14 @@ namespace World
 				if (m)
 				{
 					Destroy(m);
+				}
+			}
+
+			foreach (MonorailCar car in _cars)
+			{
+				if (car && car.gameObject != gameObject)
+				{
+					Destroy(car.gameObject);
 				}
 			}
 		}
@@ -564,6 +722,8 @@ namespace World
 	public class RailSeat : Interactable
 	{
 		public RailTrain train;
+		/// The car the seat is in, whose floor the astronaut stands up on
+		public MonorailCar car;
 		public Transform eye;
 		/// Where the astronaut stands up, in the train's own space (a capsule centre)
 		public Vector3 standLocal;
@@ -642,7 +802,8 @@ namespace World
 
 			_changedFrame = Time.frameCount;
 			Occupied = null;
-			Rigidbody rb = train.Car.Body;
+			MonorailCar seatCar = car ? car : train.Car;
+			Rigidbody rb = seatCar.Body;
 			Vector3 up = rb.rotation * Vector3.up;
 			Vector3 forward = rb.rotation * (transform.localRotation * Vector3.forward);
 			Vector3 spot = rb.position + rb.rotation * standLocal;
@@ -652,7 +813,7 @@ namespace World
 			_rider.gameObject.SetActive(true);
 			_rider.Rigidbody.position = spot;
 			_rider.Rigidbody.rotation = rotation;
-			_rider.Rigidbody.linearVelocity = train.Car.VelocityAt(spot);
+			_rider.Rigidbody.linearVelocity = seatCar.VelocityAt(spot);
 			_rider.ExitFromSpaceship(rb);
 			_rider = null;
 		}

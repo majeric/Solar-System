@@ -2590,7 +2590,9 @@ public class PhysicsTests : MonoBehaviour
 
 	/// Riding the train from Central Station (Teakside, the elevator's city) to the next station on its line: carried
 	/// by the car's floor all the way, never moving against it, whatever the line runs through (the first ride threw
-	/// Majeric out into space where a hillside stood over the line, 2026-10-24), and aboard when it stops there
+	/// Majeric out into space where a hillside stood over the line, 2026-10-24), and aboard when it stops there. Every
+	/// car rides on its own bogies, so no car's floor leaves the line (the one rigid train's nose and tail pushed into
+	/// the ground on curves and grades, 2026-10-25)
 	private IEnumerator RideTrain()
 	{
 		TestSites.Place("elevator-base");
@@ -2632,7 +2634,7 @@ public class PhysicsTests : MonoBehaviour
 		Rigidbody rb = player.Rigidbody;
 		Check(train.Aboard(rb.position), "not aboard after boarding");
 		train.Press(1);
-		float t0 = Time.time, worst = 0, worstAt = 0, offAt = -1;
+		float t0 = Time.time, worst = 0, worstAt = 0, offAt = -1, offTrack = 0, offTrackAt = 0, across = 0, rigid = 0;
 		bool asked = false;
 		StringBuilder log = new StringBuilder();
 		while (Time.time - t0 < 240 && (train.Direction != 0 || Time.time - t0 < 2))
@@ -2644,7 +2646,22 @@ public class PhysicsTests : MonoBehaviour
 				asked = true;
 			}
 
-			float speed = (rb.linearVelocity - train.Car.VelocityAt(rb.position)).magnitude;
+			MonorailCar riding = train.CarAt(rb.position);
+			if (!riding)
+			{
+				riding = train.Car;
+			}
+
+			float speed = (rb.linearVelocity - riding.VelocityAt(rb.position)).magnitude;
+			train.OffTrack(out float vertical, out float sideways);
+			across = Mathf.Max(across, sideways);
+			rigid = Mathf.Max(rigid, RigidOffTrack(train));
+			if (vertical > offTrack)
+			{
+				offTrack = vertical;
+				offTrackAt = train.S;
+			}
+
 			bool first = speed > 5 && worst <= 5;
 			if (Time.time - t0 > 0.5f && speed > worst)
 			{
@@ -2667,7 +2684,7 @@ public class PhysicsTests : MonoBehaviour
 				{
 					if (Overlaps[k].attachedRigidbody != rb)
 					{
-						near.Add(Overlaps[k].name + (Overlaps[k].attachedRigidbody == train.Car.Body ? " (train)" : ""));
+						near.Add(Overlaps[k].name + (Overlaps[k].attachedRigidbody && Overlaps[k].attachedRigidbody.GetComponent<MonorailCar>() ? " (train)" : ""));
 					}
 				}
 
@@ -2689,12 +2706,31 @@ public class PhysicsTests : MonoBehaviour
 		Note($"rode {train.S - from.S:F0} m to {to.Name} in {Time.time - t0:F0} s; fastest against the car {worst:F2} m/s at {worstAt:F0} m");
 		Check(worst < 1f, $"moved against the car at up to {worst:F2} m/s at {worstAt:F0} m along the line");
 		Check(offAt < 0, $"left the train at {offAt:F0} m along the line");
+		Note($"the cars' floors stood off the line by at most {offTrack:F3} m up or down (at {offTrackAt:F0} m) and {across:F2} m across (a curve's overhang); one rigid train would have been {rigid:F2} m");
+		Check(offTrack < 0.1f, $"a car's floor left the line by {offTrack:F2} m at {offTrackAt:F0} m");
 		Check(train.Direction == 0 && Mathf.Abs(train.S - to.S) < 5, $"stopped at {train.S:F0} m, not at {to.Name} ({to.S:F0} m)");
 		Check(train.Aboard(rb.position), "not aboard at the end of the ride");
 		// The walk-in train's doors open at the station
 		yield return Seconds(2);
 		Check(train.DoorsOpen, $"the doors didn't open at {to.Name}");
 		Check(solid.Count == 0, "the line isn't clear between the stations (see the notes)");
+	}
+
+	/// How far the old rigid train's ends (68 m long, level with the line's middle under it) would stand off the line
+	/// where the train is now, up or down (m): the comparison for the cars' bogies
+	private static float RigidOffTrack(World.RailTrain train)
+	{
+		Vector3 middle = train.Track(train.S, out Vector3 up);
+		Vector3 forward = Vector3.ProjectOnPlane(train.Track(train.S + 20, out _) - train.Track(train.S - 20, out _), up).normalized;
+		float worst = 0;
+		foreach (float z in new[] { -33.6f, 33.6f })
+		{
+			Vector3 end = middle + forward * z;
+			Vector3 track = train.Track(train.S + z, out Vector3 there);
+			worst = Mathf.Max(worst, Mathf.Abs(Vector3.Dot(end - track, there)));
+		}
+
+		return worst;
 	}
 }
 #endif

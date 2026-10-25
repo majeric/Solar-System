@@ -18,7 +18,8 @@ namespace World
 
 			string report = RailClearance.Report(RailNetwork.Instance, 5000);
 			System.IO.File.WriteAllText("Temp/rail-clearance.txt", report);
-			Debug.Log(report.Split('\n')[0] + " (every hit in Temp/rail-clearance.txt)");
+			string[] lines = report.Split('\n');
+			Debug.Log(lines[0] + "\n" + lines[1] + " (every hit in Temp/rail-clearance.txt)");
 		}
 	}
 }

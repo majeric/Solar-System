@@ -26,10 +26,53 @@ namespace World
 		/// The farthest corner from the centroid (m)
 		public float Reach { get; private set; }
 
+		/// The plots the cell holds (a farm's fields, a works' ground), kept so the crop plants are made on them again
+		public readonly List<Plot> Plots = new();
+
+		/// A rectangle on the cell's plane: its centre, its long direction and its half sizes along and across it
+		public struct Plot
+		{
+			public Vector2 Centre, Axis, Half;
+
+			/// Whether this is a farm's holding (fields with a boundary) rather than a feature's ground
+			public bool Holding;
+
+			public Vector2 Across => new(-Axis.y, Axis.x);
+
+			/// The corners, anticlockwise
+			public List<Vector2> Corners() => new()
+			{
+				Centre - Axis * Half.x - Across * Half.y, Centre + Axis * Half.x - Across * Half.y,
+				Centre + Axis * Half.x + Across * Half.y, Centre - Axis * Half.x + Across * Half.y,
+			};
+
+			/// Inside, or within margin of it
+			public bool Near(Vector2 p, float margin)
+			{
+				Vector2 d = p - Centre;
+				return Mathf.Abs(Vector2.Dot(d, Axis)) < Half.x + margin && Mathf.Abs(Vector2.Dot(d, Across)) < Half.y + margin;
+			}
+		}
+
+		private readonly List<Vector2> _outline = new();
+		private readonly List<int> _owners = new();
+		private Vector2 _centroid, _axis;
+		private float _reach;
+		private bool _narrowed;
+
 		/// The instances made: per piece, their matrices in the planet's frame; Detail separately (made near only)
 		public readonly Dictionary<CountrysidePiece, List<Matrix4x4>> Groups = new();
 		public readonly Dictionary<CountrysidePiece, List<Matrix4x4>> Details = new();
+
+		/// Each instance's seat, beside its matrix: its direction from the planet's centre (xyz) and the ground's
+		/// distance from the centre under it when placed (w), so it can be moved up or down in place when the ground
+		/// under it changes (a patch of fine ground arriving or leaving) instead of the cell being built again
+		public readonly Dictionary<CountrysidePiece, List<Vector4>> GroupSeats = new();
+		public readonly Dictionary<CountrysidePiece, List<Vector4>> DetailSeats = new();
 		public bool DetailMade;
+
+		/// When the cell, and its crop plants, first appeared (unscaled seconds): they grow in over a moment
+		public float Born, DetailBorn;
 		public Bounds Bounds;
 		public Vector3 Centre;
 		public int Instances;
@@ -52,10 +95,13 @@ namespace World
 		/// differ by more than Steep metres (between them the grid would hold a thing in the air)
 		public static System.Func<Vector3, float> Probe;
 
-		public const float Steep = 2.5f;
+		public const float Steep = 0.8f;
 
 		/// Whether a stretch is drawn across ground that dips or rises under it by more than this (m): it isn't
 		public const float Span = 1.2f;
+
+		/// How far a stretch's middle may stand off (or into) the ground before it is halved (m)
+		public const float Sag = 0.3f;
 
 		private Rect _grid;
 		private int _nx, _ny;
@@ -135,7 +181,54 @@ namespace World
 
 			Poly.AddRange(poly);
 			EdgeOwner.AddRange(owner);
+			Shape();
+		}
 
+		/// Lay out within a plot instead of the whole cell (Inside, Clip, Poly, Centroid, Axis and Reach become the
+		/// plot's, its edges owned by no neighbour) until Widen
+		public void Narrow(Plot plot)
+		{
+			if (!_narrowed)
+			{
+				_outline.Clear();
+				_outline.AddRange(Poly);
+				_owners.Clear();
+				_owners.AddRange(EdgeOwner);
+				_centroid = Centroid;
+				_axis = Axis;
+				_reach = Reach;
+				_narrowed = true;
+			}
+
+			Poly.Clear();
+			Poly.AddRange(plot.Corners());
+			EdgeOwner.Clear();
+			EdgeOwner.AddRange(new[] { -1, -1, -1, -1 });
+			Centroid = plot.Centre;
+			Axis = plot.Axis;
+			Reach = plot.Half.magnitude;
+		}
+
+		/// Back to the whole cell
+		public void Widen()
+		{
+			if (!_narrowed)
+			{
+				return;
+			}
+
+			Poly.Clear();
+			Poly.AddRange(_outline);
+			EdgeOwner.Clear();
+			EdgeOwner.AddRange(_owners);
+			Centroid = _centroid;
+			Axis = _axis;
+			Reach = _reach;
+			_narrowed = false;
+		}
+
+		private void Shape()
+		{
 			// Centroid and the long axis (the outline's principal direction)
 			Vector2 sum = Vector2.zero;
 			foreach (Vector2 p in Poly)
@@ -371,16 +464,24 @@ namespace World
 			float s = piece.ScaleFor(height);
 			Vector3 scale = stretch == default ? Vector3.one * s : stretch;
 			Matrix4x4 m = Matrix4x4.TRS(point - up * sink, Quaternion.LookRotation(forward, up), scale) * piece.Model;
+			Keep(piece, m, point.normalized, point.magnitude, detail);
+			Grow(point, up, Mathf.Max(height, 2));
+			return true;
+		}
+
+		private void Keep(CountrysidePiece piece, Matrix4x4 m, Vector3 direction, float ground, bool detail)
+		{
 			Dictionary<CountrysidePiece, List<Matrix4x4>> into = detail ? Details : Groups;
+			Dictionary<CountrysidePiece, List<Vector4>> seats = detail ? DetailSeats : GroupSeats;
 			if (!into.TryGetValue(piece, out List<Matrix4x4> list))
 			{
 				into[piece] = list = new List<Matrix4x4>();
+				seats[piece] = new List<Vector4>();
 			}
 
 			list.Add(m);
+			seats[piece].Add(new Vector4(direction.x, direction.y, direction.z, ground));
 			Instances++;
-			Grow(point, up, Mathf.Max(height, 2));
-			return true;
 		}
 
 		/// A piece that runs from a to b (a wall's length, a crop ridge), stretched along x to fit, tilted with the ground
@@ -393,9 +494,18 @@ namespace World
 			}
 
 			Vector3 mid = (pa + pb) * 0.5f;
-			// Not bridged over a dip or through a rise (a channel, a cutting, a bank)
 			Vector2 middle = (a + b) * 0.5f;
-			if (Mathf.Abs(Ground(middle) - mid.magnitude) > Span)
+			float sag = Mathf.Abs(Ground(middle) - mid.magnitude);
+			// Over rolling ground a long straight piece stands off it in the middle: halved until it follows the ground
+			if (sag > Sag && (b - a).magnitude >= 4)
+			{
+				bool first = Run(piece, a, middle, sea, pieceLength, sink, stretchAll, width, height);
+				bool second = Run(piece, middle, b, sea, pieceLength, sink, stretchAll, width, height);
+				return first || second;
+			}
+
+			// Not bridged over a dip or through a rise (a channel, a cutting, a bank)
+			if (sag > Span)
 			{
 				return false;
 			}
@@ -413,15 +523,72 @@ namespace World
 			Vector3 forward = Vector3.Cross(x, up);
 			Vector3 scale = stretchAll ? new Vector3(length, height, width) : new Vector3(length / pieceLength, 1, 1);
 			Matrix4x4 m = Matrix4x4.TRS(mid - up * sink, Quaternion.LookRotation(forward, up), scale) * piece.Model;
-			if (!Groups.TryGetValue(piece, out List<Matrix4x4> list))
-			{
-				Groups[piece] = list = new List<Matrix4x4>();
-			}
-
-			list.Add(m);
-			Instances++;
+			Keep(piece, m, Dir(middle), Ground(middle), false);
 			Grow(mid, up, 3);
 			return true;
+		}
+
+		/// The ground grid's points standing inside a box (planet frame), by index: to read again when the ground there
+		/// changed
+		public List<int> RaysIn(Bounds box)
+		{
+			List<int> found = new List<int>();
+			for (int j = 0; j < _ny; j++)
+			{
+				for (int i = 0; i < _nx; i++)
+				{
+					int k = j * _nx + i;
+					float r = _radius[k] > 0 ? _radius[k] : R;
+					if (box.Contains(RayDirection(k) * r))
+					{
+						found.Add(k);
+					}
+				}
+			}
+
+			return found;
+		}
+
+		/// A ground grid point's direction from the planet's centre
+		public Vector3 RayDirection(int index) => Dir(new Vector2(_grid.xMin + index % _nx * Step, _grid.yMin + index / _nx * Step));
+
+		/// Move every instance seated inside a box up or down onto the ground as the grid now has it (read the grid's
+		/// points there again first); returns how many moved
+		public int Reseat(Bounds box) => Reseat(Groups, GroupSeats, box) + Reseat(Details, DetailSeats, box);
+
+		private int Reseat(Dictionary<CountrysidePiece, List<Matrix4x4>> groups, Dictionary<CountrysidePiece, List<Vector4>> seats, Bounds box)
+		{
+			int moved = 0;
+			foreach ((CountrysidePiece piece, List<Matrix4x4> matrices) in groups)
+			{
+				if (!seats.TryGetValue(piece, out List<Vector4> list))
+				{
+					continue;
+				}
+
+				for (int k = 0; k < list.Count; k++)
+				{
+					Vector4 seat = list[k];
+					Vector3 d = new Vector3(seat.x, seat.y, seat.z);
+					if (!box.Contains(d * seat.w))
+					{
+						continue;
+					}
+
+					float r = Ground(ToPlane(d));
+					if (r <= 0 || Mathf.Abs(r - seat.w) < 0.02f)
+					{
+						continue;
+					}
+
+					matrices[k] = Matrix4x4.Translate(d * (r - seat.w)) * matrices[k];
+					seat.w = r;
+					list[k] = seat;
+					moved++;
+				}
+			}
+
+			return moved;
 		}
 
 		/// The cell's area (m²)
@@ -441,6 +608,16 @@ namespace World
 		{
 			Groups.Clear();
 			Details.Clear();
+			GroupSeats.Clear();
+			DetailSeats.Clear();
+		}
+
+		/// Drop the crop plants (made again when the camera comes near)
+		public void ClearDetails()
+		{
+			Details.Clear();
+			DetailSeats.Clear();
+			DetailMade = false;
 		}
 	}
 }

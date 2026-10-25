@@ -10,7 +10,7 @@ namespace World
 	/// whole of every open line), the colliders that exist now (what is streamed in near the camera, from every layer),
 	/// and the renderers that exist now (by their bounds, so a hit there is a candidate). The railway's own pieces and
 	/// the train don't count. Run from Heliopause > World > Railway Clearance (play mode), and by the train's ride test.
-	public static class RailClearance
+	public static partial class RailClearance
 	{
 		/// The loading gauge round the line (m): half its width, its floor above the top of the ballast and its roof,
 		/// and the margin added all round
@@ -80,7 +80,8 @@ namespace World
 			}
 
 			// What exists now: colliders and renderers inside the gauge's box at every sample
-			Transform own = network.transform, train = network.Train ? network.Train.transform : null;
+			Transform own = network.transform;
+			RailTrain train = network.Train;
 			Collider[] overlaps = new Collider[256];
 			List<Renderer> renderers = new List<Renderer>();
 			foreach (Renderer r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
@@ -179,7 +180,8 @@ namespace World
 		public static string Report(RailNetwork network, int most = 400)
 		{
 			List<Hit> hits = Sweep(network, out string summary);
-			StringBuilder text = new StringBuilder(summary).AppendLine();
+			hits.AddRange(SweepRendered(network, out string drawn, out List<Surface> _));
+			StringBuilder text = new StringBuilder(summary).AppendLine().AppendLine(drawn);
 			for (int k = 0; k < hits.Count && k < most; k++)
 			{
 				text.AppendLine(hits[k].ToString());
@@ -193,7 +195,29 @@ namespace World
 			return text.ToString();
 		}
 
-		private static bool Own(Transform t, Transform network, Transform train) => t.IsChildOf(network) || (train && t.IsChildOf(train));
+		/// The railway's own pieces and the train's cars (each its own object)
+		private static bool Own(Transform t, Transform network, RailTrain train)
+		{
+			if (t.IsChildOf(network))
+			{
+				return true;
+			}
+
+			if (!train)
+			{
+				return false;
+			}
+
+			foreach (FairWeather.MonorailCar car in train.Cars)
+			{
+				if (car && t.IsChildOf(car.transform))
+				{
+					return true;
+				}
+			}
+
+			return false;
+		}
 
 		private static string Path(Transform t)
 		{

@@ -95,8 +95,30 @@ namespace World
 		private readonly Dictionary<int, Bounds> _grounds = new();
 		private readonly RaycastHit[] _hits = new RaycastHit[32];
 
-		/// Cells filled again because the ground under them changed
+		/// Cells whose pieces were moved onto new ground in place (a patch arrived or left under them), and how many
+		/// pieces moved
 		public int Refilled { get; private set; }
+		public int Reseated { get; private set; }
+
+		/// Cells built and drawn whose contents must be made again (the railway arrived, a switch changed): the old
+		/// contents keep drawing until the new are ready, then swap, so nothing goes missing in between
+		private readonly HashSet<int> _stale = new();
+
+		/// Cells waiting to have their pieces re-seated, with the box (planet frame) where the ground changed
+		private readonly Dictionary<int, Bounds> _reseats = new();
+
+		/// Recent changes of ground (box, frame), so a cell whose fill was under way when one came is re-seated after
+		private readonly List<(Bounds box, int frame)> _changes = new();
+		private int _fillStarted;
+
+		/// How long a new cell, or a cell's crop plants, take to grow in (s)
+		public const float FadeTime = 0.6f;
+
+		/// Every cell load, drop, swap and re-seat, for fly-through checks (CountrysideViews.Events)
+		public readonly List<string> EventLog = new();
+		public readonly Dictionary<int, int> Loads = new(), Drops = new();
+		public int Swaps { get; private set; }
+		private const int MostEvents = 20000;
 
 		private bool _railReady;
 		private System.Reflection.PropertyInfo _railInstance, _railReadyProperty;
@@ -202,7 +224,7 @@ namespace World
 
 			Library = new CountrysideLibrary(prototypes);
 			CountrysideCell.Probe = direction => GroundOnPatches ? GroundRadius(direction) : 0;
-			_ctx = new CountrysideRecipes.Context { Library = Library, Plan = Plan, Sea = _sea };
+			_ctx = new CountrysideRecipes.Context { Library = Library, Plan = Plan, Sea = _sea, Woods = CountrysideRecipes.ChooseWoods(Plan) };
 			foreach (PlanCell c in Plan.cells)
 			{
 				if (c.Dry && CountrysideRecipes.Builds((Use)c.use))
@@ -328,7 +350,7 @@ namespace World
 			{
 				if (_filling == null)
 				{
-					if (!NextDetail(focus) && !NextFill())
+					if (!NextDetail(focus) && !NextReseat() && !NextFill())
 					{
 						break;
 					}
@@ -342,7 +364,7 @@ namespace World
 				if (ms > WorstFillMs)
 				{
 					WorstFillMs = ms;
-					WorstFillStep = _fillingCell >= 0 ? $"{(more ? "ground of" : "contents of")} {Plan.useNames[Plan.cells[_fillingCell].use]} cell {_fillingCell}" : "crop plants";
+					WorstFillStep = _fillingCell >= 0 ? $"{(more ? "ground of" : "contents of")} {Plan.useNames[Plan.cells[_fillingCell].use]} cell {_fillingCell}" : "crop plants or re-seating";
 				}
 				if (!more)
 				{
@@ -367,7 +389,7 @@ namespace World
 					continue;
 				}
 
-				Bounds b = TransformBounds(_body.transform.worldToLocalMatrix, c.bounds);
+				Bounds b = TransformBounds(PhysicsToWorld().inverse, c.bounds);
 				_grounds[id] = b;
 				// The planet's own tiles (a good part of the planet across) aren't patches
 				if (b.size.magnitude < Plan.radius * 0.5f)
@@ -399,50 +421,120 @@ namespace World
 				return;
 			}
 
-			List<int> refill = new List<int>();
-			foreach ((int id, CountrysideCell cell) in _live)
+			// Never clear a cell for new ground: the pieces under the changed box move up or down in place
+			foreach (Bounds b in changed)
 			{
-				foreach (Bounds b in changed)
+				Bounds grown = b;
+				grown.Expand(20);
+				_changes.Add((grown, Time.frameCount));
+				foreach ((int id, CountrysideCell cell) in _live)
 				{
-					Bounds grown = b;
-					grown.Expand(20);
 					if (grown.Intersects(cell.Bounds))
 					{
-						refill.Add(id);
-						break;
+						Reseat(id, grown);
 					}
 				}
 			}
 
-			foreach (int id in refill)
+			_changes.RemoveAll(c => Time.frameCount - c.frame > 3000);
+		}
+
+		private void Reseat(int id, Bounds box)
+		{
+			if (_reseats.TryGetValue(id, out Bounds had))
 			{
-				_live.Remove(id);
+				had.Encapsulate(box);
+				box = had;
 			}
 
-			Refilled += refill.Count;
+			_reseats[id] = box;
+		}
+
+		/// The next cell waiting to be re-seated
+		private bool NextReseat()
+		{
+			if (_reseats.Count == 0)
+			{
+				return false;
+			}
+
+			int id = -1;
+			Bounds box = default;
+			foreach ((int key, Bounds value) in _reseats)
+			{
+				id = key;
+				box = value;
+				break;
+			}
+
+			_reseats.Remove(id);
+			if (_live.TryGetValue(id, out CountrysideCell cell))
+			{
+				_filling = Reseating(cell, box);
+			}
+
+			return true;
+		}
+
+		private IEnumerator<bool> Reseating(CountrysideCell cell, Bounds box)
+		{
+			List<int> rays = cell.RaysIn(box);
+			for (int i = 0; i < rays.Count; i++)
+			{
+				cell.SetGround(rays[i], GroundRadius(cell.RayDirection(rays[i])));
+				if (i % 24 == 23)
+				{
+					yield return true;
+				}
+			}
+
+			int moved = cell.Reseat(box);
+			Refilled++;
+			Reseated += moved;
+			Log(cell.Plan.id, $"reseat ({moved} pieces moved, {rays.Count} ground points read)");
+			yield return false;
 		}
 
 		/// The ground under a direction: the nearest hit on anything the generator holds (the planet's tiles and the
 		/// fine patches that stand in for them inside their holes), never a tree or a building
+		/// A patch is the ground inside its hole: where one is hit, it has the last word over the planet's tile (whose
+		/// hole may not be cut yet, or is being put back)
 		private float GroundRadius(Vector3 direction)
 		{
-			Matrix4x4 toWorld = _body.transform.localToWorldMatrix;
+			Matrix4x4 toWorld = PhysicsToWorld();
 			Vector3 top = direction * (_sea * 1.15f);
 			Ray ray = new Ray(toWorld.MultiplyPoint3x4(top), toWorld.MultiplyVector(-direction).normalized);
 			int n = GroundOnPatches ? Physics.RaycastNonAlloc(ray, _hits, _sea * 0.4f, ~0, QueryTriggerInteraction.Ignore) : 0;
-			float best = float.MaxValue;
-			Vector3 point = Vector3.zero;
+			float best = float.MaxValue, bestPatch = float.MaxValue;
+			Vector3 point = Vector3.zero, patchPoint = Vector3.zero;
 			Transform generator = _generator.transform;
+			float patchSize = Plan.radius * 0.5f;
 			for (int k = 0; k < n; k++)
 			{
-				if (_hits[k].distance < best && _hits[k].collider.transform.IsChildOf(generator))
+				Collider c = _hits[k].collider;
+				if (!c.transform.IsChildOf(generator))
+				{
+					continue;
+				}
+
+				if (_hits[k].distance < best)
 				{
 					best = _hits[k].distance;
 					point = _hits[k].point;
 				}
+
+				if (_hits[k].distance < bestPatch && c.bounds.size.sqrMagnitude < patchSize * patchSize)
+				{
+					bestPatch = _hits[k].distance;
+					patchPoint = _hits[k].point;
+				}
 			}
 
-			if (best >= float.MaxValue)
+			if (bestPatch < float.MaxValue)
+			{
+				point = patchPoint;
+			}
+			else if (best >= float.MaxValue)
 			{
 				if (!_generator.RaycastTerrain(ray, out RaycastHit hit, _sea * 0.4f))
 				{
@@ -452,7 +544,15 @@ namespace World
 				point = hit.point;
 			}
 
-			return _body.transform.InverseTransformPoint(point).magnitude;
+			return toWorld.inverse.MultiplyPoint3x4(point).magnitude;
+		}
+
+		/// The planet as physics has it. Its rigidbody is interpolated, so the transform drawn this frame stands up to a
+		/// few metres from where its colliders are: ground read by a raycast is taken into the planet's frame with this
+		/// pose, never the transform's, or pieces stand that far above or below it
+		private Matrix4x4 PhysicsToWorld()
+		{
+			return PlanetPose.LocalToPhysics(_body);
 		}
 
 		/// The plan's rivers and lakes near a cell, onto its plane
@@ -517,11 +617,39 @@ namespace World
 			}
 		}
 
-		/// Throw away every filled cell, so they fill again (after changing a switch)
+		/// Make every filled cell again (the railway arrived, a switch changed); each keeps drawing until its new
+		/// contents are ready
 		public void RefillAll()
 		{
-			_live.Clear();
+			foreach (int id in _live.Keys)
+			{
+				_stale.Add(id);
+			}
+
 			_nextCheck = 0;
+		}
+
+		private void Log(int cell, string what)
+		{
+			if (EventLog.Count >= MostEvents)
+			{
+				return;
+			}
+
+			Camera cam = Camera.main;
+			Vector3 focus = Focus ?? (cam ? _body.transform.InverseTransformPoint(cam.transform.position) : Vector3.zero);
+			PlanCell c = Plan.cells[cell];
+			float distance = Mathf.Acos(Mathf.Clamp(Vector3.Dot(focus.normalized, new Vector3(c.x, c.y, c.z).normalized), -1, 1)) * Plan.radius;
+			EventLog.Add($"{Time.unscaledTime:F1} s, frame {Time.frameCount}: cell {cell} {what} at {distance:F0} m, camera {focus.magnitude - _sea:F0} m up");
+		}
+
+		/// Forget the events so far (before a fly-through)
+		public void ClearEvents()
+		{
+			EventLog.Clear();
+			Loads.Clear();
+			Drops.Clear();
+			Swaps = 0;
 		}
 
 		/// Which cells are wanted: the near ones queued nearest first, the far ones dropped
@@ -541,6 +669,14 @@ namespace World
 					if (dot < cosDrop)
 					{
 						_live.Remove(id);
+						_stale.Remove(id);
+						_reseats.Remove(id);
+						Drops[id] = Drops.TryGetValue(id, out int n) ? n + 1 : 1;
+						Log(id, "drop");
+					}
+					else if (_stale.Contains(id) && dot > cosFill && id != _fillingCell)
+					{
+						_queue.Add((id, Mathf.Acos(Mathf.Clamp(dot, -1, 1)) * Plan.radius));
 					}
 
 					continue;
@@ -564,12 +700,13 @@ namespace World
 
 			int id = _queue[_queue.Count - 1].cell;
 			_queue.RemoveAt(_queue.Count - 1);
-			if (_live.ContainsKey(id))
+			if (_live.ContainsKey(id) && !_stale.Contains(id))
 			{
 				return true;
 			}
 
 			_fillingCell = id;
+			_fillStarted = Time.frameCount;
 			_filling = Fill(id);
 			return true;
 		}
@@ -584,8 +721,7 @@ namespace World
 				float distance = Mathf.Sqrt(cell.Bounds.SqrDistance(focus));
 				if (cell.DetailMade && distance > DetailDrop)
 				{
-					cell.Details.Clear();
-					cell.DetailMade = false;
+					cell.ClearDetails();
 				}
 				else if (!cell.DetailMade && distance < best)
 				{
@@ -600,6 +736,7 @@ namespace World
 			}
 
 			nearest.DetailMade = true;
+			nearest.DetailBorn = Time.unscaledTime;
 			_filling = Detail(nearest);
 			return true;
 		}
@@ -636,8 +773,33 @@ namespace World
 
 			CountrysideRecipes.Fill(cell, _ctx);
 			cell.Centre = cell.Dir(cell.Centroid) * cell.Ground(cell.Centroid);
+			if (_live.TryGetValue(id, out CountrysideCell old))
+			{
+				// A remake: swapped in place, already grown
+				cell.Born = old.Born;
+				Swaps++;
+				Log(id, "swap");
+			}
+			else
+			{
+				cell.Born = Time.unscaledTime;
+				Loads[id] = Loads.TryGetValue(id, out int n) ? n + 1 : 1;
+				Log(id, "load");
+			}
+
+			_stale.Remove(id);
 			_live[id] = cell;
 			CellsFilled++;
+
+			// Ground that changed while this cell's was being read
+			foreach ((Bounds box, int frame) in _changes)
+			{
+				if (frame >= _fillStarted && box.Intersects(cell.Bounds))
+				{
+					Reseat(id, box);
+				}
+			}
+
 			yield return false;
 		}
 
@@ -731,10 +893,10 @@ namespace World
 
 				worldMin = Vector3.Min(worldMin, world.min);
 				worldMax = Vector3.Max(worldMax, world.max);
-				Sort(cell.Groups, distance);
+				Sort(cell.Groups, distance, Growth(cell.Born), camLocal, false);
 				if (cell.DetailMade)
 				{
-					Sort(cell.Details, distance);
+					Sort(cell.Details, distance, Growth(cell.DetailBorn), camLocal, true);
 				}
 			}
 
@@ -810,7 +972,16 @@ namespace World
 			}
 		}
 
-		private void Sort(Dictionary<CountrysidePiece, List<Matrix4x4>> groups, float distance)
+		/// How far a cell born at a time has grown in (0..1, eased)
+		private static float Growth(float born)
+		{
+			float t = Mathf.Clamp01((Time.unscaledTime - born) / FadeTime);
+			return t >= 1 ? 1 : Mathf.Max(0.05f, t * t * (3 - 2 * t));
+		}
+
+		/// A cell's lists into the near, far and shadow lists by its distance; crop plants by their own distance, every
+		/// other one in the far half of their reach; a cell still growing in, scaled about each piece's foot
+		private void Sort(Dictionary<CountrysidePiece, List<Matrix4x4>> groups, float distance, float grow, Vector3 camLocal, bool detail)
 		{
 			foreach ((CountrysidePiece piece, List<Matrix4x4> matrices) in groups)
 			{
@@ -825,19 +996,48 @@ namespace World
 					continue;
 				}
 
-				if (distance < shadow)
+				List<Matrix4x4> into = distance < shadow ? _shadow[piece.Id] : distance < near ? _near[piece.Id] : _far[piece.Id];
+				if (detail)
 				{
-					_shadow[piece.Id].AddRange(matrices);
+					float all = far * far * 0.25f, most = far * far;
+					for (int k = 0; k < matrices.Count; k++)
+					{
+						Matrix4x4 m = matrices[k];
+						float d2 = (new Vector3(m.m03, m.m13, m.m23) - camLocal).sqrMagnitude;
+						if (d2 > most || (d2 > all && (k & 1) == 1))
+						{
+							continue;
+						}
+
+						into.Add(grow >= 1 ? m : Grown(m, grow));
+					}
 				}
-				else if (distance < near)
+				else if (grow >= 1)
 				{
-					_near[piece.Id].AddRange(matrices);
+					into.AddRange(matrices);
 				}
 				else
 				{
-					_far[piece.Id].AddRange(matrices);
+					foreach (Matrix4x4 m in matrices)
+					{
+						into.Add(Grown(m, grow));
+					}
 				}
 			}
+		}
+
+		private static Matrix4x4 Grown(Matrix4x4 m, float f)
+		{
+			m.m00 *= f;
+			m.m10 *= f;
+			m.m20 *= f;
+			m.m01 *= f;
+			m.m11 *= f;
+			m.m21 *= f;
+			m.m02 *= f;
+			m.m12 *= f;
+			m.m22 *= f;
+			return m;
 		}
 
 		private void Submit(Camera cam, Bounds worldBounds, CountrysidePiece.Part[] parts, List<Matrix4x4> matrices, bool shadows)
