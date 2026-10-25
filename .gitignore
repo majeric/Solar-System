@@ -78,3 +78,7 @@ __pycache__/
 # Geometry Nodes bakes: re-made by the editor and the build (their meshes keep stable ids, so prefabs find them again)
 *.Baked/
 *.Baked.meta
+
+# The world layout's generated heights and maps: rebuilt from Heliopause > World Layout
+/Assets/Generated/Layout/
+/Assets/Generated/Layout.meta

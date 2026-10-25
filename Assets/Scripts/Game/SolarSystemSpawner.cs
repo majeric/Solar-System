@@ -69,7 +69,8 @@ public class SolarSystemSpawner : MonoBehaviour
 		Debug.Log("Generation time: " + sw.ElapsedMilliseconds + " ms.");
 	}
 
-	private CelestialBodyGenerator.ResolutionSettings GetResolutionSettings(float radius)
+	/// A body's mesh resolutions, scaled with its radius (the world layout reads the near mesh's from here too)
+	public CelestialBodyGenerator.ResolutionSettings GetResolutionSettings(float radius)
 	{
 		if (!scaleResolutionWithRadius || referenceRadius <= 0)
 		{

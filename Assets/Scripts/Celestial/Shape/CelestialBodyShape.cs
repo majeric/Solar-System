@@ -31,16 +31,23 @@ public abstract class CelestialBodyShape : ScriptableObject
 	/// The heights (multiples of the radius) for each direction in the buffer, with the sites' terraces blended in
 	public virtual float[] CalculateHeights(ComputeBuffer vertexBuffer)
 	{
-		return CalculateHeights(vertexBuffer, true);
+		return CalculateHeights(vertexBuffer, true, true);
 	}
 
 	/// The shape's own heights, without the sites' terraces (for the site search)
 	public float[] CalculateRawHeights(ComputeBuffer vertexBuffer)
 	{
-		return CalculateHeights(vertexBuffer, false);
+		return CalculateHeights(vertexBuffer, false, false);
 	}
 
-	private float[] CalculateHeights(ComputeBuffer vertexBuffer, bool withSites)
+	/// The shape's heights with the sites' terraces but none of the world's edits (HeightEdits): the ground the world
+	/// layout plans from (Layout.WorldHeights), its edits planned later as a layer of their own
+	public float[] CalculatePlannedHeights(ComputeBuffer vertexBuffer)
+	{
+		return CalculateHeights(vertexBuffer, true, false);
+	}
+
+	private float[] CalculateHeights(ComputeBuffer vertexBuffer, bool withSites, bool withEdits)
 	{
 		//Debug.Log (System.Environment.StackTrace);
 		// Set data
@@ -55,7 +62,7 @@ public abstract class CelestialBodyShape : ScriptableObject
 		{
 			sites.Apply(vertexBuffer, heightBuffer);
 		}
-		if (withSites)
+		if (withEdits)
 		{
 			HeightEdits?.Invoke(this, vertexBuffer, heightBuffer);
 		}
