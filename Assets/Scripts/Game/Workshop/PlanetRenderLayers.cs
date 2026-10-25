@@ -41,7 +41,7 @@ public class PlanetRenderLayers : MonoBehaviour
 		// flags in PlanetEffects
 		foreach (MeshRenderer meshRenderer in GetComponentsInChildren<MeshRenderer>(true))
 		{
-			if (meshRenderer.gameObject.name == "Terrain Mesh")
+			if (meshRenderer.gameObject.name == "Terrain Mesh" || meshRenderer.gameObject.name.StartsWith("Terrain Tile"))
 			{
 				meshRenderer.enabled = surface;
 			}
@@ -65,7 +65,7 @@ public class PlanetRenderLayers : MonoBehaviour
 		// Leave the planet fully visible when the component is switched off or removed
 		foreach (MeshRenderer meshRenderer in GetComponentsInChildren<MeshRenderer>(true))
 		{
-			if (meshRenderer.gameObject.name == "Terrain Mesh")
+			if (meshRenderer.gameObject.name == "Terrain Mesh" || meshRenderer.gameObject.name.StartsWith("Terrain Tile"))
 			{
 				meshRenderer.enabled = true;
 			}

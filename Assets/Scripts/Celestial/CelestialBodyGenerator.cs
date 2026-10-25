@@ -70,9 +70,19 @@ public class CelestialBodyGenerator : MonoBehaviour
 			FinishCut();
 		}
 
-		if (bakingTiles.Count > 0 && TileBakesDone())
+		if (tilesToMesh.Count > 0)
+		{
+			MeshTiles();
+		}
+
+		if (bakingTiles.Count > 0)
 		{
 			FinishTileBakes();
+		}
+
+		if (afterCut.Count > 0 && !HolesBusy)
+		{
+			RunAfterCut();
 		}
 
 		if (Input.GetKeyDown(KeyCode.O))
@@ -120,6 +130,7 @@ public class CelestialBodyGenerator : MonoBehaviour
 			body.shading.SetPolarIceProperties(terrainMatInstance);
 			GameObject terrainHolder = GetOrCreateMeshObject("Terrain Mesh", null, terrainMatInstance);
 			terrainMeshFilter = terrainHolder.GetComponent<MeshFilter>();
+			renderTiles = PlanetRenderTiles.Create(transform, terrainHolder.layer, lodMeshes[0], lodMeshes[1], terrainMatInstance, heightMinMax, BodyScale, NearVertices, UncutNearTriangles);
 
 			// Add the collider (in tiles on a big planet)
 			Stopwatch collisionBakeTimer = Stopwatch.StartNew();
@@ -204,12 +215,25 @@ public class CelestialBodyGenerator : MonoBehaviour
 
 	public void SetLOD(int lodIndex)
 	{
-		if (lodIndex != activeLODIndex && terrainMeshFilter)
+		// The near level of a big body is drawn in tiles (PlanetRenderTiles), the one renderer drawing nothing
+		bool tiled = renderTiles != null && PlanetRenderTiles.Enabled && lodIndex == 0;
+		if ((lodIndex != activeLODIndex || tiled != tilesShown) && terrainMeshFilter)
 		{
 			activeLODIndex = lodIndex;
-			terrainMeshFilter.sharedMesh = lodMeshes[lodIndex];
+			tilesShown = tiled;
+			terrainMeshFilter.sharedMesh = tiled ? null : lodMeshes[lodIndex];
+			renderTiles?.Show(tiled);
+			if (!tiled && lodIndex == 0 && nearCutStale)
+			{
+				ApplyHoles();
+			}
 		}
 	}
+
+	/// The near mesh's tiles, if it is drawn in them, whether they are showing, and whether the near mesh itself
+	/// has missed cuts while they were (it is cut only when it is drawn)
+	private PlanetRenderTiles renderTiles;
+	private bool tilesShown, nearCutStale;
 
 	/// Re-reads the settings (after the body or resolution has been swapped) and regenerates in edit mode
 	public void Regenerate()
@@ -520,6 +544,30 @@ public class CelestialBodyGenerator : MonoBehaviour
 	public Vector3[] NearVertices => nearVertices ??= NearMesh?.vertices;
 
 	public Vector3[] ColliderVertices => colliderVertices ??= collisionMesh?.vertices;
+
+	/// The near mesh's and the collider's normals and shading data (UV0), read once and shared like the vertices, for
+	/// fine ground that meets them (ground patches read them on worker threads)
+	public Vector3[] NearNormals => nearNormals ??= NearMesh?.normals;
+
+	public Vector3[] ColliderNormals => colliderNormals ??= collisionMesh?.normals;
+
+	public List<Vector4> NearShading => nearShading ??= ReadShading(NearMesh);
+
+	public List<Vector4> ColliderShading => colliderShading ??= ReadShading(collisionMesh);
+
+	private Vector3[] nearNormals, colliderNormals;
+	private List<Vector4> nearShading, colliderShading;
+
+	private static List<Vector4> ReadShading(Mesh mesh)
+	{
+		if (!mesh)
+		{
+			return null;
+		}
+		List<Vector4> uvs = new List<Vector4>(mesh.vertexCount);
+		mesh.GetUVs(0, uvs);
+		return uvs;
+	}
 
 	private Vector3[] nearVertices, colliderVertices;
 	private int[] colliderTriangles;
@@ -941,7 +989,7 @@ public class CelestialBodyGenerator : MonoBehaviour
 		{
 			return;
 		}
-		if (cutting != null || bakingTiles.Count > 0)
+		if (HolesBusy)
 		{
 			cutAgain = true;
 			return;
@@ -988,8 +1036,12 @@ public class CelestialBodyGenerator : MonoBehaviour
 		nearCut ??= new int[nearTriangles.Length];
 		int[] into = nearCut;
 		ColliderTile[] work = recut.ToArray();
+		PlanetRenderTiles render = renderTiles;
+		render?.PrepareCut(cuts);
+		bool cutNear = render == null || !PlanetRenderTiles.Enabled;
 		cutting = Task.Run(() =>
 		{
+			render?.RunCut();
 			foreach (ColliderTile tile in work)
 			{
 				if (tile.cuts.Length > 0)
@@ -997,7 +1049,7 @@ public class CelestialBodyGenerator : MonoBehaviour
 					tile.cutCount = CutHoles(tile.vertices, tile.triangles, tile.cuts, tile.cutBuffer);
 				}
 			}
-			return CutHoles(near, nearTriangles, cuts, into);
+			return cutNear ? CutHoles(near, nearTriangles, cuts, into) : -1;
 		});
 	}
 
@@ -1032,44 +1084,99 @@ public class CelestialBodyGenerator : MonoBehaviour
 		}
 		else if (NearMesh != null)
 		{
-			NearMesh.SetTriangles(nearCut, 0, task.Result, 0, true);
-			foreach (ColliderTile tile in recut)
+			// (-1: drawn in tiles, so the near mesh's own cut was skipped)
+			nearCutStale = task.Result < 0;
+			if (!nearCutStale)
 			{
-				tile.baking = tile.cuts.Length == 0 ? tile.uncut : TileMesh(tile.uncut.name + " (holes)", tile.vertices, tile.cutBuffer, tile.cutCount);
-				tile.bake = new BakeJob(tile.baking.GetInstanceID()).Schedule();
-				bakingTiles.Add(tile);
+				NearMesh.SetTriangles(nearCut, 0, task.Result, 0, true);
 			}
+			renderTiles?.FinishCut();
+			tilesToMesh.AddRange(recut);
 			recut.Clear();
 		}
 
 		cutMainMs = timer.Elapsed.TotalMilliseconds;
+		cutTilesBaked = 0;
 		LogTimer(timer, "Terrain holes (main thread)");
-		if (bakingTiles.Count == 0)
+		if (tilesToMesh.Count == 0)
 		{
 			FinishedCutting(0);
 		}
 	}
 
-	private bool TileBakesDone()
-	{
-		foreach (ColliderTile tile in bakingTiles)
-		{
-			if (!tile.bake.IsCompleted)
-			{
-				return false;
-			}
-		}
+	/// Main-thread time a frame may spend making re-cut tiles' meshes, and swapping baked ones in (ms): at least one
+	/// tile a frame either way. All at once, a teleport's dozen re-cut tiles were frames of hundreds of ms
+	private const double TileSliceMs = 2;
 
-		return true;
+	/// Off: re-cut tiles are meshed in one go and swapped in together once all have baked, as before 2026-10-24 (a
+	/// switch to rule the slicing out when ground misbehaves)
+	public static bool SliceTileWork = true;
+
+	/// Re-cut tiles waiting for their meshes, the number swapped in so far in this cut, and what to do once the holes
+	/// are all in (WhenHolesCut)
+	private readonly List<ColliderTile> tilesToMesh = new();
+	private int cutTilesBaked;
+	private readonly List<System.Action> afterCut = new();
+
+	/// Whether holes are being cut or the cut tiles baked and swapped in
+	public bool HolesBusy => cutting != null || tilesToMesh.Count > 0 || bakingTiles.Count > 0 || cutAgain;
+
+	/// Run an action once the holes changed now are cut into the near mesh and every collider tile (next frame at the
+	/// soonest): a patch whose hole is closed keeps its ground and collider until the planet's own are back under it,
+	/// so nothing falls through between
+	public void WhenHolesCut(System.Action action)
+	{
+		afterCut.Add(action);
 	}
 
-	/// Swap the baked tiles in, and drop the cut copies they replace
+	private void RunAfterCut()
+	{
+		System.Action[] run = afterCut.ToArray();
+		afterCut.Clear();
+		foreach (System.Action action in run)
+		{
+			action();
+		}
+	}
+
+	/// Make re-cut tiles' meshes and start their bakes on jobs, a slice a frame
+	private void MeshTiles()
+	{
+		Stopwatch timer = Stopwatch.StartNew();
+		int made = 0;
+		while (tilesToMesh.Count > 0 && (made == 0 || !SliceTileWork || timer.Elapsed.TotalMilliseconds < TileSliceMs))
+		{
+			ColliderTile tile = tilesToMesh[0];
+			tilesToMesh.RemoveAt(0);
+			tile.baking = tile.cuts.Length == 0 ? tile.uncut : TileMesh(tile.uncut.name + " (holes)", tile.vertices, tile.cutBuffer, tile.cutCount);
+			tile.bake = new BakeJob(tile.baking.GetInstanceID()).Schedule();
+			bakingTiles.Add(tile);
+			made++;
+		}
+		JobHandle.ScheduleBatchedJobs();
+		cutMainMs += timer.Elapsed.TotalMilliseconds;
+	}
+
+	/// Swap baked tiles in as their bakes finish, a slice a frame, and drop the cut copies they replace. Each tile is
+	/// whole by itself: a hole's own ground and collider are in before it is cut (GroundPatch), and stay until the
+	/// tiles are back (WhenHolesCut)
 	private void FinishTileBakes()
 	{
 		Stopwatch timer = Stopwatch.StartNew();
-		int count = bakingTiles.Count;
-		foreach (ColliderTile tile in bakingTiles)
+		int swapped = 0;
+		if (!SliceTileWork && (tilesToMesh.Count > 0 || bakingTiles.Exists(t => !t.bake.IsCompleted)))
 		{
+			return;
+		}
+		for (int i = 0; i < bakingTiles.Count && (swapped == 0 || !SliceTileWork || timer.Elapsed.TotalMilliseconds < TileSliceMs); i++)
+		{
+			ColliderTile tile = bakingTiles[i];
+			if (!tile.bake.IsCompleted)
+			{
+				continue;
+			}
+			bakingTiles.RemoveAt(i--);
+			swapped++;
 			tile.bake.Complete();
 			tile.collider.sharedMesh = tile.baking;
 			if (tile.collider.hasModifiableContacts)
@@ -1086,9 +1193,12 @@ public class CelestialBodyGenerator : MonoBehaviour
 			tile.applied.Clear();
 			tile.applied.AddRange(tile.pending);
 		}
-		bakingTiles.Clear();
+		cutTilesBaked += swapped;
 		cutMainMs += timer.Elapsed.TotalMilliseconds;
-		FinishedCutting(count);
+		if (bakingTiles.Count == 0 && tilesToMesh.Count == 0)
+		{
+			FinishedCutting(cutTilesBaked);
+		}
 	}
 
 	private void FinishedCutting(int tilesBaked)
@@ -1147,6 +1257,8 @@ public class CelestialBodyGenerator : MonoBehaviour
 	private void OnDestroy()
 	{
 		TerrainHoles.Changed -= OnHolesChanged;
+		renderTiles?.Dispose();
+		renderTiles = null;
 		cutting = null;
 		foreach (ColliderTile tile in bakingTiles)
 		{

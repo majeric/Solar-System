@@ -114,8 +114,11 @@ namespace HumbleAbode
 				return false;
 			}
 			Rect area = CoarseArea;
-			CoarseSurface render = new CoarseSurface(near, generator.UncutNearTriangles, Frame, area);
-			CoarseSurface physics = new CoarseSurface(collider, generator.UncutColliderTriangles, Frame, area);
+			// (from the generator's shared copies of the arrays: reading a mesh's millions of vertices for every patch filled
+			// the managed heap)
+			CoarseSurface render = new CoarseSurface(generator.NearVertices, generator.NearNormals, generator.NearShading, generator.UncutNearTriangles, Frame, area);
+			CoarseSurface physics = new CoarseSurface(generator.ColliderVertices, generator.ColliderNormals, generator.ColliderShading, generator.UncutColliderTriangles, Frame,
+				area);
 			ReadCoarse(render, physics, generator.BodyScale);
 			return true;
 		}

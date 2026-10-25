@@ -11,7 +11,8 @@ namespace World
 	/// water surface (HumbleAbode/World Water) laid in it: a ribbon following the bed and falling with it. The whole
 	/// window is one patch because a patch's rim eases to the planet's coarse mesh, which would hide a neighbouring
 	/// patch's channel; the window is rebuilt as the camera moves along. A lake is a Basin at the level of its lowest
-	/// shore with a flat disc of water at it. Rough: a rebuild is a hitch of half a second or so.
+	/// shore with a flat disc of water at it. One window or lake is built at a time, over several frames (GroundPatch):
+	/// the new window's ground goes in, then the old one comes out.
 	public class WaterStreamer : MonoBehaviour
 	{
 		public static bool Enabled = true;
@@ -28,7 +29,7 @@ namespace World
 		{
 			public int Centre, From, To;
 			public GroundEdit Edit;
-			public StepPatch Patch;
+			public GroundPatch Patch;
 			public GameObject Water;
 		}
 
@@ -39,7 +40,7 @@ namespace World
 			public bool Prepared;
 			public Vector3[] Dir;
 			public float[] Bed, HalfWidth;
-			public Window Live;
+			public Window Live, Pending;
 		}
 
 		private class Lake
@@ -49,7 +50,7 @@ namespace World
 			public float Radius, Level;
 			public bool Prepared;
 			public GroundEdit Edit;
-			public StepPatch Patch;
+			public GroundPatch Patch;
 			public GameObject Water;
 		}
 
@@ -65,6 +66,9 @@ namespace World
 		private readonly List<River> _rivers = new();
 		private readonly List<Lake> _lakes = new();
 		private float _nextCheck;
+		/// The one river window or lake being built
+		private River _buildingRiver;
+		private Lake _buildingLake;
 
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 		private static void Install()
@@ -157,7 +161,13 @@ namespace World
 				return;
 			}
 
-			if (!_generator || !_generator.NearMesh || Time.unscaledTime < _nextCheck)
+			if (!_generator || !_generator.NearMesh)
+			{
+				return;
+			}
+
+			StepBuild();
+			if (Time.unscaledTime < _nextCheck)
 			{
 				return;
 			}
@@ -174,8 +184,8 @@ namespace World
 			Vector3 camDir = camLocal.normalized;
 			CelestialBodyShape shape = _generator.body.shape;
 			Stopwatch watch = Stopwatch.StartNew();
-			List<TerrainHoles.Hole> add = new List<TerrainHoles.Hole>(), remove = new List<TerrainHoles.Hole>();
-			bool editsChanged = false;
+			List<TerrainHoles.Hole> remove = new List<TerrainHoles.Hole>();
+			bool editsChanged = false, prepared = false;
 
 			// Rivers: take away the far windows; prepare and move the near ones, one rebuild a tick
 			River rebuild = null;
@@ -187,20 +197,17 @@ namespace World
 				float rough = high ? float.MaxValue : RoughDistance(river, camDir);
 				if (rough > Reach + 300)
 				{
-					if (river.Live != null)
-					{
-						editsChanged |= Drop(river.Live, remove);
-						river.Live = null;
-					}
-
+					editsChanged |= DropAll(river, remove);
 					continue;
 				}
 
 				if (!river.Prepared)
 				{
-					if (rebuild == null)
+					// (one a tick: each reads its bed's heights back from the GPU)
+					if (!prepared)
 					{
 						PrepareRiver(river, shape);
+						prepared = true;
 					}
 
 					continue;
@@ -225,12 +232,7 @@ namespace World
 
 				if (nearestD > Reach)
 				{
-					if (river.Live != null)
-					{
-						editsChanged |= Drop(river.Live, remove);
-						river.Live = null;
-					}
-
+					editsChanged |= DropAll(river, remove);
 					continue;
 				}
 
@@ -244,6 +246,11 @@ namespace World
 					}
 				}
 
+				if (river.Pending != null || Building)
+				{
+					continue;
+				}
+
 				if (nearestD < rebuildDistance)
 				{
 					rebuild = river;
@@ -252,17 +259,10 @@ namespace World
 				}
 			}
 
-			if (rebuild != null && _generator.NearMesh)
+			if (rebuild != null)
 			{
-				Window old = rebuild.Live;
-				Window made = MakeWindow(rebuild, rebuildCentre, add);
-				if (old != null)
-				{
-					editsChanged |= Drop(old, remove);
-				}
-
-				rebuild.Live = made;
-				live += old == null ? 1 : 0;
+				rebuild.Pending = BeginWindow(rebuild, rebuildCentre);
+				_buildingRiver = rebuild;
 				editsChanged = true;
 			}
 
@@ -275,10 +275,23 @@ namespace World
 				{
 					if (lake.Patch != null)
 					{
-						remove.Add(lake.Patch.Hole);
+						if (lake.Patch.Hole != null)
+						{
+							remove.Add(lake.Patch.Hole);
+						}
+
 						lake.Patch.Remove(false);
 						lake.Patch = null;
-						Destroy(lake.Water);
+						if (_buildingLake == lake)
+						{
+							_buildingLake = null;
+						}
+
+						if (lake.Water)
+						{
+							Destroy(lake.Water);
+						}
+
 						Edits.edits.Remove(lake.Edit);
 						editsChanged = true;
 					}
@@ -290,7 +303,7 @@ namespace World
 				{
 					lakes++;
 				}
-				else if (d < Reach + lake.Radius && rebuild == null)
+				else if (d < Reach + lake.Radius && !Building)
 				{
 					if (!lake.Prepared)
 					{
@@ -300,38 +313,20 @@ namespace World
 					Edits.edits.Add(lake.Edit);
 					GroundEdits.Install(shape, _body.radius, Edits);
 					GroundEdits.Changed();
-					StepPatch patch = new StepPatch(lake.Edit, LakeGrid);
-					if (!patch.Build(_body, _generator, false))
-					{
-						Debug.LogWarning("Water: " + patch.Report);
-						Edits.edits.Remove(lake.Edit);
-						continue;
-					}
-
-					lake.Patch = patch;
-					add.Add(patch.Hole);
-					lake.Water = MakeWater("Lake " + lake.Plan.id, LakeMesh(lake));
+					lake.Patch = new GroundPatch(lake.Edit, LakeGrid);
+					lake.Patch.Begin(_body, _generator, false);
+					_buildingLake = lake;
 					lakes++;
 					editsChanged = true;
-					break;
 				}
 			}
 
 			RiversLive = live;
 			LakesLive = lakes;
-			if (add.Count > 0 || remove.Count > 0)
+			if (remove.Count > 0)
 			{
-				if (remove.Count > 0)
-				{
-					TerrainHoles.RemoveRange(_body, remove);
-				}
-
-				if (add.Count > 0)
-				{
-					TerrainHoles.AddRange(_body, add);
-				}
-
-				Report = $"{add.Count} patches in {watch.ElapsedMilliseconds} ms, {live} river windows and {lakes} lakes live";
+				TerrainHoles.RemoveRange(_body, remove);
+				Report = $"{remove.Count} patches taken away in {watch.ElapsedMilliseconds} ms, {live} river windows and {lakes} lakes live";
 			}
 
 			if (editsChanged)
@@ -340,12 +335,109 @@ namespace World
 			}
 		}
 
+		private bool Building => _buildingRiver != null || _buildingLake != null;
+
+		/// A step of the window or lake being built, every frame; once its ground is in, its hole is cut and its water
+		/// laid (and a river's old window taken out)
+		private void StepBuild()
+		{
+			if (_buildingRiver != null && _buildingRiver.Pending == null)
+			{
+				_buildingRiver = null;
+			}
+
+			if (_buildingRiver != null && _buildingRiver.Pending.Patch.Step())
+			{
+				River river = _buildingRiver;
+				_buildingRiver = null;
+				Window made = river.Pending;
+				river.Pending = null;
+				List<TerrainHoles.Hole> remove = new List<TerrainHoles.Hole>();
+				if (river.Live != null)
+				{
+					Drop(river.Live, remove);
+				}
+
+				if (made.Patch.Ready)
+				{
+					made.Water = MakeWater($"River {river.Plan.id} Water", RiverMesh(river, made.From, made.To));
+				}
+				else
+				{
+					Debug.LogWarning("Water: " + made.Patch.Report);
+					made.Patch.Remove(false);
+					made.Patch = null;
+				}
+
+				river.Live = made;
+				if (remove.Count > 0)
+				{
+					TerrainHoles.RemoveRange(_body, remove);
+				}
+
+				if (made.Patch != null)
+				{
+					TerrainHoles.Add(_body, made.Patch.Hole);
+					Report = $"river {river.Plan.id}: {made.Patch.Report}";
+				}
+
+				GroundEdits.Changed();
+			}
+
+			if (_buildingLake != null && _buildingLake.Patch == null)
+			{
+				_buildingLake = null;
+			}
+
+			if (_buildingLake != null && _buildingLake.Patch.Step())
+			{
+				Lake lake = _buildingLake;
+				_buildingLake = null;
+				if (lake.Patch.Ready)
+				{
+					lake.Water = MakeWater("Lake " + lake.Plan.id, LakeMesh(lake));
+					TerrainHoles.Add(_body, lake.Patch.Hole);
+					Report = $"lake {lake.Plan.id}: {lake.Patch.Report}";
+				}
+				else
+				{
+					// (left without fine ground; not tried again until it goes out of reach and comes back)
+					Debug.LogWarning("Water: " + lake.Patch.Report);
+					Edits.edits.Remove(lake.Edit);
+					GroundEdits.Changed();
+				}
+			}
+		}
+
+		/// Takes a river's live and pending windows away; true if the edits changed
+		private bool DropAll(River river, List<TerrainHoles.Hole> remove)
+		{
+			bool changed = false;
+			if (river.Live != null)
+			{
+				changed |= Drop(river.Live, remove);
+				river.Live = null;
+			}
+
+			if (river.Pending != null)
+			{
+				changed |= Drop(river.Pending, remove);
+				river.Pending = null;
+			}
+
+			return changed;
+		}
+
 		/// Removes a window's edit, fine ground and water (its hole to be taken out by the caller); true if the edits changed
 		private bool Drop(Window window, List<TerrainHoles.Hole> remove)
 		{
 			if (window.Patch != null)
 			{
-				remove.Add(window.Patch.Hole);
+				if (window.Patch.Hole != null)
+				{
+					remove.Add(window.Patch.Hole);
+				}
+
 				window.Patch.Remove(false);
 			}
 
@@ -435,8 +527,8 @@ namespace World
 			return Vector3.Cross(tangent, dir[i]).normalized;
 		}
 
-		/// Cuts a window of the river round a dense point, with its fine ground and water; its hole goes in add
-		private Window MakeWindow(River river, int centre, List<TerrainHoles.Hole> add)
+		/// Starts a window of the river round a dense point: its edit in, its fine ground building (StepBuild finishes it)
+		private Window BeginWindow(River river, int centre)
 		{
 			int n = river.Dir.Length;
 			Window w = new Window { Centre = centre, From = Mathf.Max(0, centre - Half), To = Mathf.Min(n - 1, centre + Half) };
@@ -457,18 +549,8 @@ namespace World
 			Edits.edits.Add(edit);
 			GroundEdits.Install(_generator.body.shape, radius, Edits);
 			GroundEdits.Changed();
-			StepPatch patch = new StepPatch(edit, RiverGrid);
-			if (patch.Build(_body, _generator, false))
-			{
-				w.Patch = patch;
-				add.Add(patch.Hole);
-				w.Water = MakeWater($"River {river.Plan.id} Water", RiverMesh(river, w.From, w.To));
-			}
-			else
-			{
-				Debug.LogWarning("Water: " + patch.Report);
-			}
-
+			w.Patch = new GroundPatch(edit, RiverGrid);
+			w.Patch.Begin(_body, _generator, false);
 			return w;
 		}
 
@@ -610,17 +692,18 @@ namespace World
 				List<TerrainHoles.Hole> remove = new List<TerrainHoles.Hole>();
 				foreach (River river in _rivers)
 				{
-					if (river.Live != null)
-					{
-						Drop(river.Live, remove);
-					}
+					DropAll(river, remove);
 				}
 
 				foreach (Lake lake in _lakes)
 				{
 					if (lake.Patch != null)
 					{
-						remove.Add(lake.Patch.Hole);
+						if (lake.Patch.Hole != null)
+						{
+							remove.Add(lake.Patch.Hole);
+						}
+
 						lake.Patch.Remove(false);
 						Edits.edits.Remove(lake.Edit);
 					}

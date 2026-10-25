@@ -136,6 +136,43 @@ evidence.
 - Frame-time deltas per layer are within noise, so the ranking above leans on triangle and draw-call deltas; re-run once the cheap
   levers (1, 5, 8) are in, and use `Rider`'s or the Unity profiler's capture for per-streamer timings.
 
+## After: the planet drawn in tiles (2026-10-24)
+
+`Assets/Scripts/Celestial/PlanetRenderTiles.cs`: any body whose near mesh is over 300k triangles (every body in the scene) draws it as
+216 tiles (6 x 6 per cube face, about 1.6 km on Humble Abode), each with its own bounds, so the frustum and each shadow cascade cull it piece
+by piece. Per camera (`Camera.onPreCull`, so every camera and every client does its own), tiles past that camera's horizon (plus a 0.15 rad,
+~900 m margin) are switched off, and tiles more than 8 km away draw the coarse mesh's (LOD1, 1/9 the triangles) triangles. Every tile hangs
+a 40 m skirt under its edges so a fine tile beside a coarse one shows no crack. Holes are cut from the tiles they reach; the near mesh itself
+is no longer drawn (it stays as the data the builders read) and no longer cut on the main thread. `PlanetRenderTiles.Enabled = false` brings
+the old single mesh back for comparison. Renders of the same views (eye level by the elevator, 500 m and 2.5 km up, day) show no difference.
+
+Same session, same sun, switched at runtime:
+
+| View | Avg ms | p95 | Counted tris | Draw calls | SetPass | Casters |
+|---|---|---|---|---|---|---|
+| Elevator base, eye level (day), single mesh | 27.1 | 38.6 | 48.1M | 2,984 | 2,016 | 883 |
+| tiles | 24.9 | 37.0 | **18.8M** | 3,146 | 2,102 | 910 |
+| 2.5 km up over the elevator (falling), single mesh | 41.6 | 72.5 | 23.3M | 152 | 132 | 28 |
+| tiles | 44.0 | 70.3 | **14.6M** | 575 | 361 | 116 |
+
+- Triangles: down 61% at eye level, 37% from 2.5 km. The planet's tiles drawn for the camera at the elevator base: 1.27M triangles
+  (was 2.9M, in every pass).
+- Frame time did not measurably move (the differences are within this survey's +-5 ms noise): this machine is CPU bound by the streamers
+  and draw calls, not by the planet's triangles. The gain is GPU and shadow-pass work, which matters on weaker GPUs.
+- Draw calls went up (+5% at eye level, 152 to 575 from 2.5 km): each visible tile is drawn in depth, colour and its shadow cascades.
+  Fewer, bigger tiles (Grid 4) would trade some of that back.
+- Shadow cascades: an earlier (invalid) run suggested 2 instead of 4 saved little; not re-measured, left at 4.
+- Memory (Unity's estimate): near mesh 231 MB (kept: every builder reads it) plus the tiles in use 204 MB, so planet mesh memory went up.
+  The tiles are GPU-only (no CPU copy); the near mesh is no longer drawn, so its GPU copy may never be made, but the counter can't tell.
+
+What went wrong on the way: the first tiles were built with `SetVertexBufferData` and their bounds came out empty, so every tile was culled as
+a point at the planet's centre and only the tile under the camera drew (from height, the ocean showed over the land). Bounds are now set by
+hand. Check a generated mesh's `bounds` when building it from raw vertex buffers.
+
+**Not done: casting off for small props and ground.** A central helper was written and then withdrawn while chasing the bug above, on the
+suspicion that a renderer that casts no shadow is also left out of the camera depth texture the ocean and atmosphere read (built-in pipeline).
+That is unverified; test it with one prop before using casting-off as a lever.
+
 ## Re-running
 
 ```
@@ -143,3 +180,35 @@ python tools/unity.py play
 python tools/perf-survey.py view NAME "<C# that stands the astronaut somewhere>" [--seconds 10] [--no-ablate]   # PERF_SHOTS=<folder> for a render
 python tools/perf-survey.py watch NAME 40                                                                         # teleport right after, then read Temp/perf/NAME.json
 ```
+
+## After the streaming pass (2026-10-24, later)
+
+What moved off the main thread: ground patches (rail beds, river windows, lakes) build over several frames (`GroundPatch.Begin`/`Step`: the
+height read-back in two short steps, coarse surfaces and both meshes' arrays on a worker, the collider baked on a job, one patch step a frame
+between all patches; at most 90k grid nodes a patch, so a big lake is read coarser instead of a 2-million-triangle collider baked in place, the
+cause of the 7.3 s freeze). The patch's collider goes in before its hole is cut, and stays after it is taken away until the planet's tiles are
+back (`CelestialBodyGenerator.WhenHolesCut`). The planet's re-cut collider tiles are meshed and swapped in a 2 ms slice a frame. Settlements read
+the generator's shared coarse arrays (copying them set off 300 ms garbage collections) and bake their ground collider on a job; railway chunks
+are put in a 3 ms slice a frame. Switches if ground misbehaves: `World.GroundPatch.Gradual = false`, `CelestialBodyGenerator.SliceTileWork = false`.
+
+| Ambersound to Gullness, teleport, 40 s | Worst frame | Frames over 33 ms | Time in them | Over 100 ms | Average |
+|---|---|---|---|---|---|
+| before (`b1-before`) | 543 ms | 213 | 11.8 s | 6 | 21.4 ms |
+| patches gradual only (`a1-after`) | 427 ms | 266 | 12.5 s | 6 | 21.8 ms |
+| all of the pass (`a2-after`) | 4,695 ms (one editor-wide stall, see below) | 335 | 20.8 s | 4 | 31.0 ms |
+
+Read with care: the after runs were in an editor at 3.7 GB with another agent's planet changes in, and the frames over 33 ms are mostly the
+countryside's steady cost, not streaming. The profiler (`World.ProfileHotspots`, below) is the better evidence: patch steps are now at most
+2-7 ms of main thread, settlement builds' worst frames fell from 120 ms to 30-40 ms (Gullness 324 ms of main thread to 168 ms), and the 51-58 ms
+railway frames are sliced. The 4.7 s stall in `a2` showed no script time in its frame (probably a full garbage collection of the editor's heap); not
+reproduced. Flying the same route at 150 m/s, 60 m up (`f2-fly`, after only): average 48 ms, worst 250 ms, 10 frames over 100 ms; every frame, 9
+rays round the astronaut found ground (no gaps).
+
+Steady views after: Ambersound 18.4 ms average (p95 30 ms), Gullness 19.9 ms (p95 32 ms).
+
+Left: the countryside's 15-30 ms a frame while moving (the biggest cost now), ancient sites and settlements loading assets synchronously
+(`Loading.ReadObject` 20-40 ms frames), the near mesh's own cut (`SetTriangles` of 2.9M triangles, now the render tiles' business), and
+`terrain-seam`'s site now lies under River 214's window (the seam test walks on the river's fine ground and proves nothing).
+
+Attributing hitches: `World.ProfileHotspots.Start()` before, `Stop()` and `Report("NAME", 50f, 4f, 12)` after, from evals in play: the slow
+frames' samples, nested, in `Temp/perf/NAME-hotspots.txt`.
