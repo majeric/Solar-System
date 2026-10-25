@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 namespace World
@@ -101,9 +101,14 @@ namespace World
 
 		private static CelestialBodyShape _packedFor;
 
+		/// The old world's edits are switched off while the planned world (Layout) is built: they made the drawn ground
+		/// differ from the planned heights by up to 117 m (Majeric, 2026-10-25). The plan's own ground edits come back
+		/// as a layer of their own (docs/world-plan.md). Set false to have the old edits again
+		public static bool Off = true;
+
 		private static void Apply(CelestialBodyShape shape, ComputeBuffer vertices, ComputeBuffer heights)
 		{
-			if (!shape)
+			if (Off || !shape)
 			{
 				return;
 			}
