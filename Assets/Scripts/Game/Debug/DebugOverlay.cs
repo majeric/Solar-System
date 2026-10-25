@@ -5,7 +5,9 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
 /// Debug readouts in UI Toolkit, only while the debug tools are on (DebugTools.Enabled): F4 shows the pull of every
-/// body at the camera, strongest first (was GravityDebugUI), F3 the frame rate (was FPSTest). Hidden under the menus.
+/// body at the camera, strongest first (was GravityDebugUI), F3 hides or shows the frame rate (was FPSTest), which is
+/// on by default and coloured green at 60 fps or more, yellow from 30 to 60 and red below 30, with a reminder that F8
+/// saves a feedback snapshot. Hidden under the menus.
 /// Installed whenever a game scene loads; nothing in the scene.
 public class DebugOverlay : MonoBehaviour
 {
@@ -14,6 +16,9 @@ public class DebugOverlay : MonoBehaviour
 	private const KeyCode FpsKey = KeyCode.F3;
 	private const float RefreshSeconds = 0.25f;
 	private const int FrameWindow = 30;
+	private static readonly Color GoodColour = new Color(0.36f, 0.95f, 0.45f);
+	private static readonly Color FairColour = new Color(1f, 0.85f, 0.25f);
+	private static readonly Color PoorColour = new Color(1f, 0.35f, 0.3f);
 
 	private static DebugOverlay _instance;
 
@@ -21,7 +26,7 @@ public class DebugOverlay : MonoBehaviour
 	private Label _fps;
 	private Label _gravity;
 	private bool _showGravity;
-	private bool _showFps;
+	private bool _showFps = true;
 	private float _refreshAt;
 	private readonly float[] _frameTimes = new float[FrameWindow];
 	private int _frame;
@@ -98,6 +103,7 @@ public class DebugOverlay : MonoBehaviour
 		if (showFps)
 		{
 			_fps.text = FrameRateText();
+			_fps.style.color = FrameRateColour();
 		}
 
 		_gravity.style.display = showGravity ? DisplayStyle.Flex : DisplayStyle.None;
@@ -129,7 +135,32 @@ public class DebugOverlay : MonoBehaviour
 		_text.Append("   best ").Append((1 / Mathf.Max(best, 1e-5f)).ToString("F0"));
 		_text.Append("   worst ").Append((1 / Mathf.Max(worst, 1e-5f)).ToString("F0"));
 		_text.Append("\nFrame  ").Append((average * 1000).ToString("F1")).Append(" ms");
+		_text.Append("\nF8 saves a snapshot");
 		return _text.ToString();
+	}
+
+	/// Green at 60 fps or more, yellow from 30 to 60, red below 30 (by the average over the window)
+	private Color FrameRateColour()
+	{
+		int count = Mathf.Min(_frame, FrameWindow);
+		if (count == 0)
+		{
+			return GoodColour;
+		}
+
+		float sum = 0;
+		for (int i = 0; i < count; i++)
+		{
+			sum += _frameTimes[i];
+		}
+
+		float fps = count / Mathf.Max(sum, 1e-5f);
+		if (fps >= 60)
+		{
+			return GoodColour;
+		}
+
+		return fps >= 30 ? FairColour : PoorColour;
 	}
 
 	/// The pull of every body at the camera, strongest first
