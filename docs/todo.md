@@ -1441,6 +1441,235 @@ top. Order is by priority (the user can move anything up). Done items move to th
     SettlementPlants; 53 real lamps (the grammar's town runs 5); suburbs still by the grammar; Biome At answers town
     over the whole inner patch, not the land-use regions.
 
+- *Humble Abode:* **World builder: rebuild Humble Abode and Fair Weather from a clean slate** [now] [high priority]
+  (Majeric, 2026-10-22): Majeric, 2026-10-22, overriding all earlier rules and design principles: keep the landscape
+  scene, Fair Weather's and Humble Abode's current landscaping as reference only (switched off, deleted when done,
+  never seen again). One master builder with a builder per layer, sharing a claims map so e.g. forests don't encroach
+  on cities: water first (rivers obey geography), provinces (Humble Abode) / regions (Fair Weather, keeping the
+  central river and central tram), a finer Voronoi of biome cells (climate decides on Humble Abode; designed,
+  artificial on Fair Weather), settlements claimed from cells (city 3 adjacent cells, town 2, village 1; per province
+  2 cities, 4-6 towns, 5-10 villages), surrounding cells farms/industry with a designated farm type, trains between
+  places over land, paths inside settlements (walkways, roads, tracks, sky trams), blocks between paths turned into
+  buildings that fill them, solarpunk with a researched architectural lineage per province, provincial names (reuse
+  old names), every landscape structure and tree used plus more, region-specific lakes and forests, a landing pad per
+  settlement, keep the space elevator, night lights in three tiers (real near, emissive middle, city-lights map from
+  orbit). Performance is a requirement. Design: docs/world-builder.html. 2026-10-22, Majeric's answers: smaller cells
+  (settlement cells ~150 m); Wintermarch gets one city, two towns and research stations instead of villages, built as
+  polar settlements; the elevator's foot is a city with the central station; Fair Weather scaled down (smaller cells,
+  smaller equivalents); province styles blend at borders; shaping the ground is necessary; trains tunnel through
+  mountains and under the sea in glass-walled tunnels; passenger trains are started and stopped by the player, not
+  simulated. Step 1, the plan as a map (2026-10-22): Assets/Scripts/Game/World/Plan (pure C#: WaterBuilder,
+  ProvinceBuilder, BiomeCellBuilder, SettlementBuilder, AncientSiteBuilder, FarmBuilder, ForestBuilder, RailwayBuilder
+  over one ClaimsMap, run by WorldBuilder, checked by PlanChecks) plans Humble Abode in about 1.6 s from a ground
+  field baked from the planet (Heliopause > World > Bake ground field / Plan Humble Abode, or dotnet run -c Release
+  --project tools/world-plan). Plan in Assets/Resources/World/HumbleAbodePlan.json; map by python3 tools/world_map.py
+  <folder>. 20,106 cells, 289 rivers, 154 lakes, 78 settlements, 22 ancient sites, ~99 km of railway. Rough: biomes
+  are cell-averaged, lakes have no water surfaces yet, railways run cell centre to cell centre with many viaducts on
+  the rugged ground, heroes are labels. Awaiting Majeric's look. *2026-10-22:* Layers 7 and 8 built
+  (SettlementPathsBuilder, BlockBuilder in World/Plan; 0.7 s + 0.5 s): paths in each province's plan (Appleforth
+  spokes and rings, Carrowmoor/Thwaite contour lanes, Saltmere quays and canals, Dryfield courtyard lanes, Wintermarch
+  sheltered spine, cities an organic core in a ring), blocks classed and cut into plots with kit pieces fitted. 3621
+  blocks, 6603 plots, 2930 buildings; 0 dead ends. Close-ups: python3 tools/world_map.py <out> --settlements
+  Teakside,Osierport. Rough: 55% of plots are open, stations swamp villages, 85 path overlaps at junctions and 97
+  buildings left facing dropped wet paths still fail PlanChecks. Awaiting Majeric's look *2026-10-22:* Rough edges
+  fixed: PlanChecks 0 failures (was 85 overlaps, 97 unreached, 23 spills, 2 wet); plots 74% built (was 45%) by merging
+  leftovers and fallback forms; village halts; river quays drawn as paths; Thwaite terraces cut unbroken; no water
+  blocks. v2 sheets in the session scratchpad. Awaiting Majeric's look Ground shaping (2026-10-22): World.GroundEdits
+  in Assets/Scripts/Game/World/Ground applies levelled plots, river channels that always fall, lake basins, terraces
+  and graded beds with cuttings and embankments. They run on the GPU inside the planet's height pass, through a new
+  hook (CelestialBodyShape.HeightEdits), so the mesh, the collider and every height read agree. GroundPatch lays 2 m
+  fine ground over each edit. Demo: World.GroundEditDemo.Build() beside the elevator, plus the test site
+  ground-edits-plot. It compiles but hasn't been run: the editor had Landscape.unity open with unsaved changes, and
+  the render session couldn't switch scenes. Next: run scratchpad session.sh (renders before and after) when
+  LargeSolarSystem can be opened. Awaiting Majeric's look. Ground shaping ran (2026-10-22). Renders show the levelled
+  plot, the river channel to the sea, the terraces and the rail bed with its cutting. The player stands on the plot's
+  own collider. Fine ground for all four takes 4.3 s at build (main thread) and nothing per frame. Rough: the wild's
+  trees still stand in the channel and on the rail bed, nothing draws water in the channel, and the rail bed's far end
+  has a dark spike. Awaiting Majeric's look. *2026-10-22:* Step 2 started: Teakside built in 3D from the plan by
+  World.WorldStreamer (Assets/Scripts/Game/World/Build): plots levelled and the river channelled with the ground
+  edits, fine ground over the whole city, paths by kind (sky tram raised on columns with cyan rails, bridges, railway,
+  quays), block surfaces, all 68 plots' buildings from their graphs (no stand-ins), box colliders, near lamps at
+  night. 273k triangles, 93 renderers, built in about 6 s, worst main-thread frame 157 ms (copying the coarse mesh).
+  The old settlement system gives way within 650 m of it (SettlementStreamer.TakenOver). Awaiting Majeric's look.
+  2026-10-23, Majeric: 'Rough everything in and we can refine later.' So breadth before polish: every settlement, the
+  countryside, railways, ancient sites and water on Humble Abode, and Fair Weather's plan, all roughed in; rough edges
+  go on the list. Fair Weather's ring plan roughed in (2026-10-24): Assets/Resources/World/FairWeatherPlan.json from
+  dotnet run -c Release --project tools/ring-plan; 84 old regions made exhibits, 545 biome cells, 4 cities at the
+  central stations, 4 towns at the halts, 16 villages each with a tram halt; the canal and tram claimed first and
+  untouched. Maps: python tools/ring_map.py <out> [--settlements A,B]. Rough edges in fw-plan-rough. Awaiting
+  Majeric's look. *2026-10-24:* All-settlement streaming coded (WorldStreamer: nearest first, MaxLive 4, Only empty =
+  all) and OldSystems flags (Settlements, Ruins, WildScatter) added, type-checks clean; NOT yet run in the editor (it
+  was in Safe Mode). Awaiting Majeric's look *2026-10-24:* Ancient sites (22, from the plan, streamed like
+  RuinStreamer) and water (289 rivers, 154 lakes: Channel and Basin edits, fine ground, HumbleAbode/World Water
+  ribbons and discs) built roughly in World/Build/Sites; renders in scratchpad/world/sites; awaiting Majeric's look
+  Railways split cells (2026-10-24): RailCorridorBuilder (new layer after railways) keeps the 50 routes but sweeps
+  each as a smooth curve (points every 10 m, grade, S/B/T/U per step: rails[].points/grades/segs/splits), re-derives
+  tunnels (>8 m cut) and viaducts (>10 m bank), and splits every land cell the open line crosses into two Voronoi
+  cells (mirrored sites), re-running biome, settlement claims (both halves kept, railCells), farms, forests and wild
+  there. 1,196 of 20,106 cells changed (all within 300 m of a line), 381 new. New checks still fail in places: 113
+  tight-curve points at 13 junctions, 401 open-line points where a cell straddles the corridor (crossings and junction
+  throats), 13 plots on the corridor in 8 settlements. Maps in the session scratchpad railsplit/final. Awaiting
+  Majeric's look Rail splits round 2 (2026-10-24): crossings and junction throats mended by splitting again (cells
+  left across a corridor split along that line, up to 16 rounds); junction run-ins lengthened (700 m slide) and the
+  tube let out where a bend is too tight; plots the corridor reaches are dropped. Checks: tight curves 113 points/13
+  lines -> 9 points on rail 4 (379 m against 400); cells across the corridor 401 -> 18 points; plots on the corridor
+  13 -> 0 (55 plots left empty). 1,293 of 20,106 cells changed, all within 302 m of a line; 680 new, 20 of them
+  smaller than a ground sample. Long parallel run-ins at some junctions look odd. Awaiting Majeric's look Railways in
+  3D (rail-3d, 2026-10-24): World/Build/Rail (RailNetwork, RailLine, RailTrain, RailClearance,
+  Editor/RailClearanceMenu) sweeps the rail kit along the plan's own curves (points, grades, segs): track, viaducts,
+  bores with mountain portals, glass tubes with shore portals, 7 stations where no settlement builds one; streamed by
+  chunk (816) within 1.4 km, a far ribbon for the rest, beds graded with Grade edits and fine ground near the camera;
+  RailNetwork.Corridor(point, margin) for the other layers. One train at Central Station, F at a cab to go/stop;
+  physics test 'Ride the train from Central Station to the next station' (rider within 0.3 m/s of the car all the way,
+  aboard at the end; fails on the line's clearance, see the plan bugs). Heliopause > World > Railway Clearance.
+  Renders in the scratchpad's world/rail3d; awaiting Majeric's look Countryside built (2026-10-24):
+  World/Build/Countryside - every farm, industry, wood and wild cell of the plan filled near the camera from the kit
+  (crop rows on the long axis, the use's farm and industry structures in a yard toward the settlement, province
+  boundaries: walls, hedges, banks with hedges, open cypress lines in Dryfield; woods and wild trees by Kerr's seeding
+  with rides, tended edges and a row of standards, a hero tree per wood), GPU-instanced in the planet's frame with far
+  stand-ins; the old wild keeps off every cell it builds (CountrysideStreamer.ClearOldWild). Views from the CLI:
+  World.CountrysideViews (Go, Shoot, ShootToward, Sunniest, Floaters, FloaterView, Switch, Kerr, Status). Budget:
+  aerial 2.4M triangles/163 calls, eye level 1.8-3.3M; Thwaite's bamboo and tea push to 5M (rough edges in
+  world-builder-countryside-rough-edges). Awaiting Majeric's look. 2026-10-24, railway plan: undersea glass tubes now
+  run just under the waves (track 6 m below the sea, crown 0.7 m under), with bores down to them and a shore portal
+  facing the sea where they meet; sea crossings under 500 m are bridged instead (3 tubes, 3.0 km). Central Station
+  moved out of the elevator's base: lines keep 112 m off the elevator, the station plot sits 128 m out on the town
+  side with the line 20 m beyond it, and the plot's cells join Teakside; a line's end on an earlier line takes its
+  level where the grade allows. Curves within limits (only the old rail 4 bend). Renders in the rail-clear scratch
+  folder. Awaiting Majeric's look.
+  - **world-builder-world-plan-teaksides. World plan: Teakside's elevator site is smaller than the elevator's base**
+    [fixed] (2026-10-22): The plan's Hero block at Teakside is about 66 m across (4,367 m2) but the Space Elevator's
+    Base Station is roughly 150 m across, so the Rail Station plot, both Station blocks and some walkways sit under or
+    against the base dome; the station can't be seen. The planner should claim the base's real footprint (read from
+    the elevator) before laying paths. *2026-10-24:* Elevator site now an octagon 100 m in radius plus a 24 m ramp
+    strip 100-220 m east (SettlementPathsBuilder.Reserve); station moved to 128 m out; planner re-run, checks pass,
+    map redrawn. Awaiting Majeric's look
+  - **world-builder-world-streamer-night. World streamer: night windows don't glow in Teakside** [bug] [low priority]
+    (2026-10-22): Teakside's buildings set uv.x 0.75 for the structure shader's window light, but at night the windows
+    stay dark (only the 9 graph lamps light anything). Check what the province graphs' glass colour alpha and the
+    shader need.
+  - **world-builder-world-streamer-graphs. World streamer: graphs from the asset database only in the editor**
+    (2026-10-22): WorldGraphs loads kit graphs through AssetDatabase and makes the unsaved province forms, envelopes
+    and rail kit in memory through the editor (WorldGraphsEditor), so a player build would build only stand-ins. The
+    graphs need saving (Resources or a referenced library) once their agents finish them.
+  - **fw-plan-rough. Fair Weather's ring plan: rough edges** (2026-10-24): From the first ring plan (tools/ring-plan,
+    World/FairWeather): (1) settlements are only on one side of the canal; cities could straddle it at their
+    footbridge. (2) Paths are straight lines with small tilts; no curved terraces yet, and the walkways stop at the
+    settlement's cells (no footpaths through the country). (3) Industry kinds are de-duplicated by a fixed list, so
+    Linford got a timber yard among olive groves. (4) Lakes are whole lake-region cells, not the generator's lake
+    shapes; one 25 m² sliver of Hazel End is uncelled. (5) Plots have no kit piece (piece -1) and blocks are not yet
+    fitted to the Fair Weather kit. (6) No Unity menu yet: the plan runs only from dotnet run --project
+    tools/ring-plan.
+  - **world-sites-water-rough. Ancient sites and water: rough edges** (2026-10-24): Rivers: each window rebuild (every
+    ~150 m walked) is a 0.4-0.6 s main-thread hitch (StepPatch 3 m grid), the windows are only 600 m long, a river
+    stops ~100 m short of the sea (plan points end at the coast), no banks or foam, wild scatter and trees still grow
+    in channels and lakes, patches of different rivers within 90 m hide each other's channel. Lakes are discs at the
+    lowest shore level (Basin edit), pale glare edges in sun. Sites: stand on the planet's own ground, unlevelled and
+    with no apron, so the castle and temple sit on bare steep slopes; Larkmoor Gantry and Harrowmere Viaduct not yet
+    rendered; the shader HumbleAbode/World Water is found by name (add to Always Included Shaders).
+    Sites/WaterStreamer and AncientSiteStreamer take their plan from WorldStreamer.Instance.
+  - **world-builder-countryside-rough-edges. Countryside rough edges (first pass)** [won't do] (2026-10-24): Logged by
+    the countryside agent, 2026-10-24. (1) Crop ridges read as solid brown walls at eye level: hide them within the
+    crop-plant reach and let the plants carry the field. (2) No colliders on countryside walls, hedges, trees or farm
+    buildings yet (walk-through). (3) Paddy terraces and tea rows don't step down slopes; they follow the ground. (4)
+    Far stand-ins are boxes (buildings, walls) and cones/blobs (graph trees): crude past 1-1.5 km. (5) Triangles near
+    heavy pieces (tea rows, staked tomatoes, CC0 pine trees) pushed views to 3-5M: near distances now scale with a
+    piece's weight; re-measure. (6) Water patches arriving and leaving refill cells a lot (hundreds per session): fill
+    only the part under the patch. (7) First graph evaluations cost a 130 ms frame (crop graphs built in memory). (8)
+    Lavender Clumps needs points (unused). (9) Saltmere's banks: the hedge on top is lifted, not fitted. (10) Wheat
+    crop plants are sparse spikes up close.
+  - **world-builder-plan-undersea-rail. Plan: undersea rail stretches are graded ~250 m above the sea** [bug] [high
+    priority] (2026-10-24): Line 9 Teakside to Snowness: segs U at points 303-335 but grades 261 to 231 m, so the
+    glass tube is built in the sky over the sea. U grades must dive under the water (crown below the surface, on or
+    near the bed).
+  - **world-builder-plan-central-station. Plan: Central Station sits inside the space elevator's base** [bug]
+    (2026-10-24): Line 1 and 9 start at Teakside's station cell, inside the elevator base building; the train stands
+    inside it and the clearance sweep hits Space Elevator/Base Station at 65-70 m. Move the station off the base (the
+    paths builder's 58 m offset isn't reaching the plot) or run the line past it.
+  - **world-builder-plan-viaduct-b. Plan: viaduct (B) steps with ground over the grade** [bug] (2026-10-24): Clearance
+    sweep over the plan's curves: ground over the line at 534 open samples (405 on B stretches, median 4 m, up to 16
+    m, e.g. Line 1 at 810 m). B stretches whose ground is above the grade should be T, or the grade raised.
+  - **world-builder-railway-the-planets. Railway: the planet's coarse terrain colliders aren't graded** [bug] [high
+    priority] (2026-10-24): Bed Grade edits are installed when the network is planned, after the planet made its
+    meshes, so only the fine ground patches near the camera (450 m) carry the cuttings; the coarse Terrain Colliders
+    cross the loading gauge at ~3,800 samples. Install the plan's beds before the planet builds its meshes (from the
+    plan alone: points and grades), or patch ahead of the train. The train's rider shield (RailTrain.Shield) keeps
+    riders safe meanwhile.
+  - **world-builder-railway-rough-edges. Railway rough edges** (2026-10-24): No instancing of repeated rail parts
+    (graphs realise them); the three cars are one rigid body (ends stand off the rails on curves); viaduct pier rays
+    run synchronously on the main thread (hitch); fine-ground patches per chunk overlap their neighbours; Teakside's
+    Rail Station plot runs across the line (the graph's track follows the plot's front, the line its width); a line
+    ending at a terminus stops the train with half of it past the track's end.
+
+- *Tools, tests and housekeeping:* **Trial: cheaper models for subagents** [low priority] (Majeric, 2026-10-22):
+  Majeric, 2026-10-22: 'Please make this a rule and we will see how it goes. Check back in with me to see how
+  effective it is.' The rule is in CLAUDE.md under Working with other agents: Haiku and low effort for runs and
+  checks, Sonnet and medium effort for investigations, catalogues and pattern-following code, Opus for designs and
+  foundations. Log each agent here: model, task, and whether its work held up or needed redoing. Check back with
+  Majeric after about a week, or ten agents, with the tally. 2026-10-22, first batch: Opus normal for the world plan,
+  the kit catalogue (started before the rule) and ground shaping (hard, shared terrain shaders). Sonnet medium for
+  province forms A (Dryfield, Thwaite, Wintermarch), province forms B (Saltmere, Carrowmoor, Appleforth) and the rail
+  kit (pattern-following graphs). Outcome to be recorded per agent. *2026-10-22:* Kit catalogue (Opus, normal effort):
+  delivered 242 pieces, the gap list and two contact sheets in about 19 min; held up, nothing redone. It had a
+  Sonnet-shaped task, so it's a baseline for comparison. *2026-10-22:* World plan (Opus, normal effort): every layer
+  built and mapped in about 35 min; held up. Forms A (Sonnet) held the editor lock for over 11 min on one compile,
+  which blocked the world plan's editor run, so watch lock hogging by cheaper agents. *2026-10-22:* Forms B (Sonnet,
+  medium effort) held the editor lock 18+ min on 'compile and tests', blocking five agents. Second lock hog from a
+  Sonnet agent (Forms A held it 11 min). Briefs for cheaper agents need an explicit 'filtered tests only, short holds'
+  line. *2026-10-22:* Ground shaping (Opus, normal effort): worked first time once it could run; lost about 1.5 h to
+  the editor queue and the scene-discard permission block, not to quality. *2026-10-22:* Crops (Sonnet, medium
+  effort): 8 of 9 graphs in about 1 h 50 m (mostly the editor queue). Quality mixed: vines and tea read as hedges,
+  rice hills are cones, and the paddy bund was half its specified width. It loosened its own test to match instead of
+  finding the cause, a quality slip worth noting for Sonnet. *2026-10-22:* Industry (Sonnet, medium effort): all 8
+  structures plus 9 ruin and landmark catalogue entries, about 1 h 50 m (over an hour of it in the editor queue).
+  Pieces read clearly but are plain, and seeds barely vary them; the lighthouse lamp is weak. Acceptable for a first
+  kit. *2026-10-22:* Forms B (Sonnet, medium effort): all 6 forms, clearly distinct, with tests, in about 2 h (nearly
+  1 h of it in the editor queue). Good quality for the tier; weaknesses are thin seed variation, pale roofs and flat
+  windows. It held the editor lock 18+ min once. *2026-10-22:* Teakside 3D (Opus, normal effort): end to end in about
+  75 min, all 68 plots built with real graphs, ground edits used; held up well. *2026-10-23:* Forms A (Sonnet, medium
+  effort): 5 forms with tests in about 2 h 30 m. It skipped the briefed box colliders and didn't say so until its
+  report; each form is one monolithic node rather than a graph of parts. Sonnet tends to drop brief items silently.
+  *2026-10-24:* Fair Weather plan (Opus, normal effort): finished in about 8 min after the resume; held up. The weekly
+  usage limit stopped all six agents overnight. *2026-10-24:* Ancient sites and water (Sonnet, medium effort): all 22
+  sites and all water streaming, with renders, in about 1 h; good. It correctly traced the floating objects to another
+  layer. *2026-10-24:* Rail-split planner (Opus, normal effort): two rounds, about 1 h; got the plan checks from 527
+  failures down to 27; held up. *2026-10-24:* Countryside (Opus, normal effort): delivered all of it including the
+  three fixes, in about 2.5 h; but broke the build for 15 min, held the editor lock about 10 min per render session
+  (over the 5 min brief), and may have deleted another agent's play-owner file. Quality good, editor manners poor.
+  *2026-10-24:* Railways 3D (Opus, normal effort): found the real fling cause (the floating origin) and built the
+  clearance tool; well past its 2.5 h time box, mostly in editor waits. Good diagnosis. *2026-10-24:* Rail kit
+  (Sonnet, medium effort): all 9 graphs with tests and renders; good quality. Its last node-budget fix wasn't
+  re-tested because the editor went into play. *2026-10-24:* Performance survey (Sonnet, medium effort): solid numbers
+  and a clear ranking in about 45 min, found the biggest cost was the planet itself; its renders were dark. Good
+  value. *2026-10-24:* Rail clearance (Opus, normal effort): fixed all three causes and found the clearance tool
+  itself was wrong, in about 65 min; it added an unrequested rule (sea crossings under 500 m become bridges) and said
+  so. Good.
+
+63. *Geometry Nodes:* **Railway kit: geometry built, awaiting Majeric's look** [look] (Majeric, 2026-10-23): Rail
+    graphs (Track, Viaduct, Bore, Mountain Portal, Glass Tunnel, Shore Portal, Station, Train, Demo) in
+    Assets/GeometryNodes/World/Rail, built by RailGraphs*.cs; RailBench renders a demo line. Rough: lamps barely
+    visible in the bore, rail curves are not banked, ground needs terrain holes for the bore, tunnels float over
+    uneven ground, ballast has no collider. Awaiting Majeric's look
+
+64. **Landscaping props for both worlds** [look] (Majeric, 2026-10-23): Majeric requested more landscaping props for
+    Humble Abode and Fair Weather. Add terraced planter seating and matching garden retaining walls to the shared
+    Geometry Nodes catalogue, keeping both places tended. *2026-10-23:* Built Terraced Planter Seat and Garden
+    Retaining Wall as saved Geometry Nodes props, registered for both worlds in KitCatalogue. Six assemblies
+    type-check clean; Unity compile clean; three targeted prop tests pass. Preview: Temp/landscaping-props.png. Not
+    yet placed in either world; awaiting Majeric's look
+
+- *Humble Abode:* **World builder: performance pass on Humble Abode** [high priority] (Majeric, 2026-10-24): Majeric,
+  2026-10-24: 'We are really going to have to spend some time investing in performance. I LOVE what we're doing with
+  Humble Abode... but it's expensive performance wise.' Profile the new world (settlements, countryside, rail, sites,
+  water) at a busy view and from orbit. Known costs: Teakside 273k triangles and ~93 draw calls with 65 of 68
+  buildings distinct meshes, worst frame 157 ms; ground patches built on the main thread; bamboo grove ~12k triangles.
+  Levers to look at: shared building meshes and instancing, levels of detail and far impostors, ground patches and
+  graph realisation off the main thread, merged static meshes per tile, countryside culled by tile, and a budget
+  report per layer. *2026-10-24:* Measured (docs/world-performance.md): worst settled views Ambersound city 39 ms,
+  orbit 42 ms; planet near mesh 2.9M tris in every pass is the top cost, then collider rebakes for ground-patch holes
+  (up to 7 s freeze at a teleport), ground patches, countryside; shadows 25-33% of triangles. Measuring tool:
+  tools/perf-survey.py + World/Editor/PerfSurvey.cs. Awaiting Majeric's look
+
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
 Majeric's direction for what the game becomes. Not yet broken into tasks; each needs a design pass with Majeric first.
@@ -1644,6 +1873,15 @@ The node graph system, the landscape test scene and the decoration it will drive
   pass a flat Ground mesh so it doesn't depend on the open scene. (2) Ladder: stale since ShipScale = 0.5
   (2026-10-07): section 4 slides the full reach, (LadderTopY 3.96 - 1.5) x 0.5 = 1.23 m; the test still wants the
   full-size 2 m (see bug-ship-live-ladder-section). Fix: expect about 1.2 m or scale by ShipGraph.ShipScale.
+- **Stale landscape graph assets: Tower, House, Elevator Base** [bug] [low priority] (2026-10-22):
+  Assets/GeometryNodes/Landscape/Graphs/Tower.asset, House.asset and Elevator Base.asset have no builder in
+  LandscapeGraphs any more (found while cataloguing the world kit); probably stale, check and delete.
+- **Civic, Homes and Town RenderSheet resave their graphs** [bug] [low priority] (2026-10-22):
+  CivicGraphs/HomesGraphs/TownGraphs.RenderSheet call CreateAll(), which rewrites the saved assets just to render a
+  sheet; they should load the saved graphs or build with save: false like CityGraphs. World/Kit/Editor/KitSheet
+  renders saved graphs without saving.
+- **Industry kit rough edges** [bug] [low priority] (2026-10-22): Seeds barely vary the pieces; lighthouse lantern
+  reads dark by day in the sheet; polar station legs and stair need a look in play.
 
 ### Ship, crew and flight
 
@@ -1942,6 +2180,8 @@ The home planet: the wild, the towns, the space elevator.
   the frame, nowhere near any ground. Only at some heights, so it looks like the scatter's patch frame or its LOD
   billboards being placed in the wrong frame when the camera is moved a long way in one step (the render teleports the
   player). Renders: the water ladder's after-40 and after-60 frames.
+- **Log spam: 'NetworkManager not found in any open scenes.' every frame** [bug] (agent, 2026-10-24): Found while
+  measuring (world-performance): logged about every frame in play mode. Find the caller and log once or not at all.
 
 ### Fair Weather
 
@@ -2097,6 +2337,10 @@ The editor tools, the test suites, the to-do window, tidying.
   rendering provinces: 'python' on PATH is C:/Python315, which has no PIL (or numpy), so 'python tools/unity.py sheet
   ...' dies on import; 'python3' (the Store 3.10) has PIL and worked. Either install Pillow into the default python (a
   download: ask Majeric) or have sheet re-run itself under an interpreter that has PIL.
+- **Editor lock starves long play sessions** [bug] (2026-10-22): The editor lock has no queue: whoever polls first
+  after a release wins (2 s polls), so the ground agent's play-and-render session waited 45 minutes behind other
+  agents' compile and test runs and gave up (2026-10-22). A first-come ticket queue in tools/unity.py EditorLock would
+  fix it.
 
 ## Backlog: retired, won't do
 
@@ -2129,6 +2373,11 @@ The node graph system, the landscape test scene and the decoration it will drive
   skeleton, so the current animations keep working. Needs an output that parents each part to its bone (or writes skin
   weights for a SkinnedMeshRenderer). Majeric (2026-09-30): rigid parts per bone won't work; not pursuing this
   approach. Retired 2026-10-03: won't do. Retired by Majeric in the To-do window
+- **Crop graphs: roughness** [won't do] [low priority] (2026-10-22): Rice hills are bare cones (want sheaves), paddy
+  bank only 0.35 m wide each side (profile looks halved), fan palm fans are flat plates, tea and vines read as hedges.
+- **Province forms A: box colliders and emissive glass** [won't do] [low priority] (2026-10-23): Forms A (Dryfield
+  Courtyard House and Wind Catcher, Thwaite Stilted Saddle House, Wintermarch Long Hall and Glasshouse) were built
+  without the box colliders the brief asked for, and the glass has no emission. Add both.
 
 ### Ship, crew and flight
 
@@ -2199,6 +2448,18 @@ The home planet: the wild, the towns, the space elevator.
   Prototypes.asset) has no grass or flower models: the wild's open-ground plants (Tall grass, Meadow plants, Heath
   plants, Dry grass tufts, Tussock) stand in with the generic Plant_1-5. Add CC0 grasses and wildflowers (Quaternius's
   Ultimate Nature pack has them; see asset-sourcing) to the library, append-only, and point those plants at them.
+- **World plan: lakes need real water surfaces** (2026-10-22): The world plan (step 1) fills every hollow 4 m deep or
+  more to a lake (154 lakes, 585 cells of ~150 m). The planet's terrain and sea shader hold no water there, so
+  building them needs a lake surface at the planned level (or shaping the ground). Found 2026-10-22 while planning.
+- **Rail Halt graph for villages** [won't do] [low priority] (2026-10-22): The world plan gives village and
+  research-station halts a 34 x 15 m station block and fits the Rail Station graph there for now; a small halt graph
+  (platform, shelter) would suit them.
+- **Rail plan: last check failures and parallel tunnels at junctions** [won't do] [low priority] (2026-10-24): After
+  the railway-splits-cells change (2026-10-24), two plan checks remain just above zero: 9 points on main rail 4 at a
+  379 m radius against the 400 m limit (mid-line, on a viaduct), and 18 open-line points where a cell still straddles
+  a corridor. At junctions a branch can run beside the main line for up to about 700 m before merging, and at
+  Sumacote's junction two tunnels run side by side for about 1 km, which looks odd. 55 house plots on corridors were
+  dropped rather than moved.
 
 ### Tools, tests and housekeeping
 
@@ -2208,6 +2469,10 @@ The editor tools, the test suites, the to-do window, tidying.
   in RealSolarSystem, python tools/unity.py play waits about 2.5 minutes for SpaceElevator and the pilot town, which
   that scene doesn't have, then reports not ready (play is running fine). It could skip those checks when the scene
   has no elevator.
+- **unity.py stop deletes another agent's play-owner file** [won't do] [low priority] (2026-10-24): Found 2026-10-24
+  by the countryside agent: 'python tools/unity.py stop' deletes Temp/play-owner.json even when the play session
+  belongs to another agent, so that agent's session can then be stopped as if it were Majeric's idle game. Delete the
+  owner file only when it belongs to the caller (--who).
 
 ## Done
 
@@ -4797,6 +5062,40 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-10-24: [awaiting your look] **Train flings its rider into space** (Majeric, 2026-10-24): Majeric, 2026-10-24,
+  on the first test ride: 'I got knocked out of the trains so violently, I got flung into space... haha.' He ended up
+  in vacuum about 9.9 km above Humble Abode. Likely the physics engine pushing the player out of a moving kinematic
+  collider. Cars should move as kinematic bodies in FixedUpdate and carry the rider in their frame like ElevatorCar,
+  with a physics test riding Teakside to the next station. 2026-10-24, Majeric: 'ultimately we need to ensure that the
+  train doesn't intersect other geometry.' Cause found by the rail agent: an ungraded 13-15 m cutting on Line 1 at
+  about 1.56 km, so the terrain collider passed through the kinematic train; the board helper also put the feet 1 m
+  up. Fix must be a clear line: grade the whole open line (else tunnel or viaduct), every layer keeps out of the
+  corridor, and a clearance sweep of the train's envelope along every line against all geometry, as a test and a menu
+  tool, with a target of zero hits. 2026-10-24, rail clearance pass: the railway's beds are now permanent ground edits
+  (RailBeds) installed before Humble Abode is made, so the coarse mesh and its collider carry every cutting (a coarse
+  mesh's cutting floor widened by its vertex spacing; cuttings applied after all banks so lines at different levels
+  clear each other); RailClearance now sweeps colliders at the planet's rigidbody pose (the interpolated transform had
+  put the gauge 1-3 m off). Clearance: ground hits 534 -> 0, colliders 3,835 -> 20 (11 coarse-terrain samples, 7
+  Teakside sky tram deck over Line 9, 2 Teakside station platform). Ride test Central Station to Lotusrise passes
+  (1,775 m, 0.29 m/s against the car). Left: Teakside's settlement-built Rail Station stands across the line (its plot
+  yaw puts the 76 m platform perpendicular to the track), the sky tram deck in Line 9's gauge, Line 8 joins Line 1 at
+  Central Station 30 m lower (its end can't reach the tube at 5%), Line 24 ends inside its tube, a catenary wire runs
+  off across a cutting bank on Line 6. Awaiting Majeric's look.
+- 2026-10-24: [awaiting your look] **World builder: planting on water, and things floating in the air** (Majeric,
+  2026-10-24): Majeric, 2026-10-24: 'landscaping intersecting with water (and planted on top of water)' and 'I'm
+  seeing a lot of things floating in the middle of the air.' Countryside rows, trees and walls are placed over rivers
+  and lakes: they should read the plan's water claims and the ground edits, and keep a bank. Objects hang in the air
+  (seen: stone blocks above the pyramid and the lake): likely placed against the un-edited planet height, or in the
+  wrong frame, or graph pieces not grounded. Every layer should place against the edited ground. 2026-10-24, Majeric
+  after a test ride: 'It seems like the landscaping needs to accommodate the train track and clear it.' The train ran
+  into a wall and the rider was knocked out. Landscaping must keep the railway corridors clear, using one keep-clear
+  mask with the water. Countryside side (2026-10-24): one keep-clear mask every placement checks - the plan's lakes
+  (+8 m bank), rivers (+22 m bank, widest cut), the sea (+1.5 m) and the railway corridor (RailNetwork.Corridor, +5 m,
+  field gates either side where a wall or hedge meets the line). Ground is read from whatever the generator holds
+  (planet tiles and the water/site patches), exactly by raycast where the 10 m grid is steep (cliffs, channels),
+  stretches that would bridge a dip are dropped, and cells refill when a ground patch comes or goes. Measured: no
+  countryside instance more than about 7 m over the ground (was up to 113 m on Wintermarch fells); renders lake-after,
+  rail-after in the countryside scratch folder. Awaiting Majeric's look.
 - 2026-10-22: [awaiting your look] **Settlements build ways but zero lots: no buildings anywhere** (2026-10-22): Found
   2026-10-22 by the building session, in play mode in LargeSolarSystem. SettlementStreamer.RequestPad('pad-tansyport')
   builds Tansyholm fine - 3 patches, ground, paving, 5 lamps, 201k triangles - but every patch reports lots=0 while
