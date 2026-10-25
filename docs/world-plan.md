@@ -16,12 +16,17 @@ own slice) produced competing systems and fixes that broke each other. So now:
   defer to me... let's see if we can find the right answers together."
 - **No agents without asking.**
 - **Done means Majeric has seen it.**
+- **Built in layers, reviewed at each one** (Majeric, 2026-10-25: "I want to build this out in layers so I want to
+  review the results at each layer"). Each layer ends with a result Majeric can look at; the next starts after.
 - **Research first, solve the seams, step back at checkpoints:** the `research-before-solving` skill and CLAUDE.md.
 
 **The principle.** Plan everything (location and layout, as data), then build what the plan says. The builder never
 decides where something goes. Macro to detail.
 
-**The next step.** Build the height framework (see "The base layer" below), as a fresh system in its own folder,
+**Progress (2026-10-25):** the height framework below is built, steps 1 to 6 (see "Built so far" under The base
+layer). The next layer is the cells over the whole planet (see "From the height map to the cells").
+
+**The first step.** Build the height framework (see "The base layer" below), as a fresh system in its own folder,
 separate from the old world code:
 
 1. **The world triangles:** the planet's existing octahedron sphere grid. A direction from the centre finds its
@@ -137,21 +142,68 @@ Open:
 
 How detail is added on top of the world triangles is a separate conversation.
 
+**It must serve Fair Weather too** (Majeric, 2026-10-25: "I want to make sure that this solution is modularised
+enough that we can apply it to Fairweather as well"). Only the grid is shape-specific: a planet's is the octahedron
+sphere, the ring's will be a strip round the inside of a cylinder. Each grid answers the same questions (its corners,
+its triangles, which triangle a point is in and with what weights, which way is up), and everything above it (the
+heights, the query, the height map, the window, every later layer) reads only those answers. Heights are measured up
+from the grid's base surface, which on the ring points inward, toward the axis.
+
+Built so far (`Assets/Scripts/Game/Layout/`, tests `tools/layout-tests.sh`):
+
+1. **The world triangles** (`WorldTriangles`): the planet's own grid; a direction finds its triangle by arithmetic and
+   a step or two of walking, weights by central projection. Reviewed 2026-10-25.
+2. **The vertex heights** (`WorldHeights`, `Editor/WorldHeightsBaker`): Humble Abode baked at 600 divisions, 1.44
+   million corners, -490 to +820 m, 22 MB in `Assets/Generated/Layout/`. Heights from the shape with the sites'
+   terraces, without the old world's edits; the corners jittered by the shape's own perturb pass, as drawn.
+   Reviewed 2026-10-25.
+3. **The height query** (`WorldHeights.HeightAt`, `GroundAt`): the height where a point's up line meets its
+   triangle's flat facet, worked in double precision, so it is the drawn ground itself (a plain blend of the corner
+   heights is up to about 0.4 m off on steep ground). The grid is behind `ISurfaceGrid` (`SphereGrid` for planets),
+   so Fair Weather's ring can plug in its own. Heights are stored in metres above the base surface. 100,000 queries
+   take about 0.2 s.
+   Reviewed 2026-10-25.
+4. **The height map** (`WorldHeightMap`, `WorldHeightsBaker.BakeHeightMap`): every pixel the query at its centre, in
+   the grid's own map projection (a planet's is longitude by latitude, longitude 0 at +z, 90 east at +x, north at
+   the top). Humble Abode at 4096 x 2048, 9.2 m a pixel at the equator, built in about 4 s: a float EXR of metres
+   (30 MB, for Blender or GIMP) and a shaded PNG (9 MB), both in `Assets/Generated/Layout/`.
+5. **The proof** (`Editor/GroundAgreement.Check`, run in play): 99.3% of the near mesh's 1.44 million vertices and
+   99% of 20,000 rays dropped on the collider match the framework to within a centimetre. The rest (10,543 vertices,
+   up to 117 m out, in clusters) is the old world code still editing the ground in play: its rail beds install
+   permanent edits before the planet is made, and its streamers install live ones. The edits in place now account for
+   1,371 of them; the rest were in place when the planet was built. Majeric chose to switch them off
+   (`World.GroundEdits.Off`, true for now): then every one of the 1.44 million vertices matches within 1 mm, and the
+   collider within 12 mm (mean 2 mm, physics rounding). The framework is the ground as drawn and walked on.
+6. **The World Layout window** (Heliopause > World Layout, `Editor/WorldLayoutWindow`): pick a body; the ground's
+   panel shows the grid, the baked heights and their range, the map's width, "Bake heights and map" and "Rebuild the
+   map only", and the height map with the height under the cursor. The layers to come are listed below it, greyed
+   out, each to get its own panel.
+
 ## From the height map to the cells
 
-Talked through 2026-10-25. Once the height map is fixed, the world can be decided from it in order:
+Talked through 2026-10-25, the order revised the same day. Once the height map is fixed, the world can be decided
+from it in order:
 
-1. **The shoreline:** sea level against the height map.
-2. **Climate:** from latitude, height and distance from the sea; nothing new to invent.
-3. **Natural lines (rivers):** water follows the height map downhill; hollows fill to lakes.
-4. **Regions:** borders settle on ridges, coasts and rivers.
-5. **The preliminary Voronoi cells** in each region, cut along the coast, rivers and region borders so each cell is
-   one kind of land in one region.
+1. **The Voronoi cells over the whole planet,** land and sea alike, all about one size (~150 m, roughly 200,000
+   cells on Humble Abode).
+2. **The shoreline:** sea level against the height map labels each cell by what it contains: land, shore, sea or
+   deep sea. **Cells stay whole** (Majeric): the coast runs through the shore cells rather than cutting them.
+3. **Climate:** from latitude, height and distance from the sea; nothing new to invent.
+4. **Natural lines (rivers):** water follows the height map downhill; hollows fill to lakes.
+5. **Regions, grown over the cells:** each region is a group of whole cells, grown out from seed cells, with
+   crossing a ridge or river made costly so borders settle along the cell edges nearest them. Regions can take in
+   their coastal waters.
 6. **Settlements.**
 7. **Human lines (railways, lanes, roads).**
 
-Open: whether rivers should come before regions (Claude's view: yes, rivers make natural borders) or later,
-alongside the routes. "Rivers are like routes between places."
+Why cells before regions (Majeric, 2026-10-25: "I think we got the region and voronoi subdivision backwards"):
+borders then fall on cell edges with nothing cut, which is how Azgaar's Fantasy Map Generator and Paradox's
+provinces work; and changing the number of regions only regroups the cells, leaving everything under them in place.
+Why the whole planet (Majeric: "We can just label the ocean more for sea and deep sea"): one structure everywhere,
+the cells near the shore already carry jetties, moorings and lighthouses, open sea costs almost nothing, and Fair
+Weather (all land) works the same way.
+
+Open: whether rivers cut the cells they cross, as corridors do, or run through them like the coast.
 
 ## Lines and corridors
 
@@ -211,9 +263,13 @@ up artificially."
 | Settlement and coast | harbour, seawall, promenade |
 | Anything and rock outcrop | built round, or quarried |
 
-- **Water's edge.** Majeric's ideas: the edge between a land cell and water is a beach (an edge corridor whose kind
-  depends on the water, slope and climate: sand, shingle, dunes, cliff, reeds, mangrove, salt marsh, a grassy river
-  bank). And the cells extend into the water, populated only near the shore ("one's near the beach, we could have
+- **Water's edge.** Majeric's ideas: the edge between land and water is a beach (its kind depends on the water,
+  slope and climate: sand, shingle, dunes, cliff, reeds, mangrove, salt marsh, a grassy river bank). Since cells stay
+  whole, the beach lies inside the shore cells along the coastline, not on a cell edge. **Shore cells are a kind of
+  their own, with their own models** (Majeric, 2026-10-25: "The shore cells represent opportunities to populate them
+  with unique models"): what they hold follows the beach's kind and what's next to them, for example a lido on sand,
+  a lighthouse on a cliff, a boardwalk over salt marsh, a harbour beside a settlement, a lone boathouse on a wild
+  cove. And the cells extend into the water, populated only near the shore ("one's near the beach, we could have
   fun with"): jetties, moorings, fish farms, kelp lines, a lido, a lighthouse on a rock. Open water cells stay
   empty and cost nothing.
 
@@ -398,10 +454,10 @@ A first draft of the order. Each needs talking through: what it decides, what it
 what it hands down.
 
 1. The ground
-2. Climate
-3. Water
-4. Regions (provinces)
-5. The landscape grain (cells and biomes)
+2. The landscape grain (cells over the whole planet, labelled land, shore, sea, deep sea)
+3. Climate
+4. Water
+5. Regions (provinces), grown over the cells
 6. Settlements
 7. Routes between places
 8. Land use around settlements
