@@ -1536,7 +1536,9 @@ top. Order is by priority (the user can move anything up). Done items move to th
   moved out of the elevator's base: lines keep 112 m off the elevator, the station plot sits 128 m out on the town
   side with the line 20 m beyond it, and the plot's cells join Teakside; a line's end on an earlier line takes its
   level where the grade allows. Curves within limits (only the old rail 4 bend). Renders in the rail-clear scratch
-  folder. Awaiting Majeric's look.
+  folder. Awaiting Majeric's look. 2026-10-24 rail fix: stations along their lines, walk-in train in RailTrain, sky
+  tram headroom over the railway, new plan checks (station alignment, junction levels, buried junctions, loose ends);
+  see rail-plan-last-check-failures. Awaiting Majeric's look.
   - **world-builder-world-plan-teaksides. World plan: Teakside's elevator site is smaller than the elevator's base**
     [fixed] (2026-10-22): The plan's Hero block at Teakside is about 66 m across (4,367 m2) but the Space Elevator's
     Base Station is roughly 150 m across, so the Rail Station plot, both Station blocks and some walkways sit under or
@@ -1643,7 +1645,15 @@ top. Order is by priority (the user can move anything up). Done items move to th
   and a clear ranking in about 45 min, found the biggest cost was the planet itself; its renders were dark. Good
   value. *2026-10-24:* Rail clearance (Opus, normal effort): fixed all three causes and found the clearance tool
   itself was wrong, in about 65 min; it added an unrequested rule (sea crossings under 500 m become bridges) and said
-  so. Good.
+  so. Good. *2026-10-24:* Planet tiles (Opus, normal effort): first version shipped with a bounds bug that made tiles
+  vanish (Majeric saw it), and it saved under Assets while he played; fixed on the second pass. The win is triangles
+  only (-61% at eye level, -37% at 2.5 km), with no frame-time change on this CPU-bound machine and +204 MB memory.
+  Mixed. *2026-10-24:* Streaming freeze (Opus, normal effort): moved patch, collider and rail work into slices and
+  found the 7.3 s cause (one lake collider of 2M triangles). But the end-to-end travel numbers came out worse (an
+  unexplained 4.7 s stall in a 3.7 GB editor), it couldn't reproduce the falling-through bug, and it stopped another
+  agent's play once. Mixed. *2026-10-25:* Railway fixes (Opus, normal effort): walk-in train fitted and working,
+  stations aligned, clearance down to 6 near-misses, about 3 h across restarts and permission outages. Underground
+  stations, junctions in tunnels and run-ins were left. Good on what it did; scope only partly finished.
 
 63. *Geometry Nodes:* **Railway kit: geometry built, awaiting Majeric's look** [look] (Majeric, 2026-10-23): Rail
     graphs (Track, Viaduct, Bore, Mountain Portal, Glass Tunnel, Shore Portal, Station, Train, Demo) in
@@ -1668,7 +1678,29 @@ top. Order is by priority (the user can move anything up). Done items move to th
   report per layer. *2026-10-24:* Measured (docs/world-performance.md): worst settled views Ambersound city 39 ms,
   orbit 42 ms; planet near mesh 2.9M tris in every pass is the top cost, then collider rebakes for ground-patch holes
   (up to 7 s freeze at a teleport), ground patches, countryside; shadows 25-33% of triangles. Measuring tool:
-  tools/perf-survey.py + World/Editor/PerfSurvey.cs. Awaiting Majeric's look
+  tools/perf-survey.py + World/Editor/PerfSurvey.cs. Awaiting Majeric's look 2026-10-24, Majeric's idea: 'low-ground
+  assets could be a capture of the entire Voronoi cell that's temporarily textured on to the ground... and it fades
+  out and fades in the actual assets as the user gets closer.' Plan, in three tiers. Far: the planet's ground shader
+  paints each cell from the plan (farm colour, row stripes at the countryside's own spacing and direction, wood canopy
+  tone, paths and walls), with nothing stored per cell; the same data feeds the night city-lights map. Middle:
+  impostor cards for tall things (trees, towers, hero buildings). Near: real assets dither-fade in over a few seconds
+  as the paint fades out. The paint must use the countryside builder's exact row spacing and direction so the handover
+  is invisible. Expected to remove most of the countryside's far cost (1-5M triangles). Do after the collider-freeze
+  and planet-tile fixes. 2026-10-24: the ground-painting idea is moved to its own back-burner item,
+  ground-painting-lod, at Majeric's request; it's not part of this pass. *2026-10-24:* Planet drawn in 216 tiles per
+  body (PlanetRenderTiles): per-camera horizon cull and coarse LOD past 8 km, skirts, holes cut per tile. Counted
+  triangles -61% at eye level, -37% from 2.5 km; draw calls up; frame time unchanged on this CPU-bound machine; planet
+  mesh memory up (near mesh kept as data). Renders before/after identical. docs/world-performance.md updated. Awaiting
+  Majeric's look *2026-10-24:* Streaming pass (perf-stream): ground patches (rail, rivers, lakes) built over frames on
+  workers with jobs-baked colliders, capped at 90k nodes (the 7.3 s lake freeze); collider tiles re-cut and swapped in
+  2 ms slices; patch colliders kept until the planet's ground is back; settlements share the coarse arrays (300 ms GC
+  frames gone) and bake ground on a job; rail chunks finished in 3 ms slices. Test 'Stand on fine ground while its
+  hole is cut and closed again' passes. Numbers and what is left in docs/world-performance.md; switches
+  GroundPatch.Gradual and CelestialBodyGenerator.SliceTileWork. Awaiting Majeric's look
+
+65. *Humble Abode:* **Walk-in train model** [look] (Majeric, 2026-10-24): Rail Train Walk-in (TrainGraphs.cs): 3 cars
+    you can board, walk through and sit in, sliding doors, two cabs, gangways, box colliders; swap into the railway
+    and add boarding, seats and cab control. Built and unit-tested (9k triangles); awaiting Majeric's look
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
@@ -2182,6 +2214,16 @@ The home planet: the wild, the towns, the space elevator.
   player). Renders: the water ladder's after-40 and after-60 frames.
 - **Log spam: 'NetworkManager not found in any open scenes.' every frame** [bug] (agent, 2026-10-24): Found while
   measuring (world-performance): logged about every frame in play mode. Find the caller and log once or not at all.
+- **Falling through the world during the performance work** [bug] [high priority] (Majeric, 2026-10-24): Majeric,
+  2026-10-24, playing during the performance pass: 'I'm seeing a lot of falling through worlds.' Prime suspect:
+  collider rebakes moved off the main thread (a hole cut, or a tile collider swapped out, before its replacement is
+  assigned). The planet-tile change touched rendering only, but check it too. Fix so a collider is always under the
+  player, with a physics test. *2026-10-24:* perf-stream: not reproduced. The new test at terrain-seam (patch built,
+  hole cut and closed 3 times under a standing astronaut) passes with no frame lacking ground; flying Ambersound to
+  Gullness at 150 m/s, 9 rays a frame round the astronaut found ground every frame (565 frames). Patch colliders go in
+  before their holes and stay until the tiles are back. Switches to rule the new code out: World.GroundPatch.Gradual =
+  false, CelestialBodyGenerator.SliceTileWork = false. Need from Majeric: where (planet, place, on foot or in the
+  ship) and what he was doing.
 
 ### Fair Weather
 
@@ -2422,6 +2464,19 @@ The ship and its stations, the astronaut aboard, flying, navigation and the auto
   (they were made to rest on the thighs). Natural enough, but a slight curl (a seated variant of Hands Relaxed in
   HandPoses) might read better.
 
+### Multiplayer
+
+Playing together: the crew, the shared ship, the shared world.
+
+- **Network relevance tiers: far players are just a coordinate** (Majeric, 2026-10-24): Majeric, 2026-10-24: 'Given
+  the space spanning nature of the game, presumably if they aren't anywhere in the neighbourhood, a lot of networking
+  info could be dropped for a single coordinate?' Interest management in three tiers. Nearby (same craft or within a
+  few hundred metres): full pose and animation at 15 Hz, as now. Same body (on the same planet or ring, out of sight):
+  position and frame about once a second for HUD markers. Elsewhere: one coordinate (body plus position relative to
+  it) every few seconds for the map and navigation. Shared-state events (doors, cats) and the step clock still go to
+  everyone. Bodies follow deterministic orbits and the world builds from the same plan, so nothing else needs sending.
+  See docs/multiplayer-physics-strategy.md.
+
 ### Planets and the solar system
 
 The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacing.
@@ -2439,6 +2494,13 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
   inland). Widening the strip means a longer reach, and the measurement says a longer reach abolishes the desert: at
   Earth's 1,500 m the dry belt's wood term went 0.193 to 0.972. The other levers are a stronger coastDamp at the
   water's edge, or a dry palette that reads more as sand. Needs Majeric's eye on which he wants.
+- **Visible eclipses: bodies' shadows on each other** [low priority] (Majeric, 2026-10-24): Majeric, 2026-10-24,
+  asking whether planets cast shadows. They do for nearby terrain (Unity shadows within 150 m on Ultra) and the night
+  side is lit dark, but one body never visibly shadows another. Surroundings.cs already knows when a point is eclipsed
+  (it drives temperature), yet nothing darkens the ground when Constant Companion crosses the sun. Wanted: a cheap
+  analytic eclipse in the planet surface, ocean, atmosphere and cloud shaders - per pixel, test the ray to the sun
+  against a few nearby bodies' spheres (umbra and penumbra), the same test Surroundings uses, so visuals and
+  temperature agree.
 
 ### Humble Abode
 
@@ -2454,12 +2516,28 @@ The home planet: the wild, the towns, the space elevator.
 - **Rail Halt graph for villages** [won't do] [low priority] (2026-10-22): The world plan gives village and
   research-station halts a 34 x 15 m station block and fits the Rail Station graph there for now; a small halt graph
   (platform, shelter) would suit them.
-- **Rail plan: last check failures and parallel tunnels at junctions** [won't do] [low priority] (2026-10-24): After
-  the railway-splits-cells change (2026-10-24), two plan checks remain just above zero: 9 points on main rail 4 at a
-  379 m radius against the 400 m limit (mid-line, on a viaduct), and 18 open-line points where a cell still straddles
-  a corridor. At junctions a branch can run beside the main line for up to about 700 m before merging, and at
-  Sumacote's junction two tunnels run side by side for about 1 km, which looks odd. 55 house plots on corridors were
-  dropped rather than moved.
+- **Rail plan: last check failures and parallel tunnels at junctions** [look] [low priority] (2026-10-24): After the
+  railway-splits-cells change (2026-10-24), two plan checks remain just above zero: 9 points on main rail 4 at a 379 m
+  radius against the 400 m limit (mid-line, on a viaduct), and 18 open-line points where a cell still straddles a
+  corridor. At junctions a branch can run beside the main line for up to about 700 m before merging, and at Sumacote's
+  junction two tunnels run side by side for about 1 km, which looks odd. 55 house plots on corridors were dropped
+  rather than moved. 2026-10-24 rail fix: stations now sit on a fixed straight along their line, forecourt beside it,
+  the railway builds every platform at the track facing it; junction levels held so no line meets another off its
+  level (was 5, now 0; Line 9 met Line 1 at Central 31 m low); dangling branch ends now aim at the line their route
+  meets (19 to 12 loose/underground ends); sky trams keep the train's headroom and no column stands on the line;
+  walk-in train swapped in (doors open at stations, cab F, seats, lights near the player). Still failing: 12 stations
+  whose platform ends up in a tunnel (need an underground platform/cavern piece), 12 junctions in tunnels, rail 4's
+  364 m bend, 21 straddling cells, parallel run-ins unchanged, Line 6 catenary not seen. Clearance network-wide: 4
+  coarse terrain collider hits 5-12 km from the camera where the edited ground is below the line (coarse collider,
+  replaced by fine ground near the train) and 2 forecourt bounds candidates. Awaiting Majeric's look.
+- **Ground painting LOD: paint far cells, fade real assets in** [low priority] (Majeric, 2026-10-24): Majeric,
+  2026-10-24: 'low-ground assets could be a capture of the entire Voronoi cell that's temporarily textured on to the
+  ground... and it fades out and fades in the actual assets as the user gets closer.' Put on the back burner the same
+  day. Plan in three tiers. Far: the planet's ground shader paints each cell from the plan (farm colour, row stripes
+  at the countryside's own spacing and direction, wood canopy tone, paths and walls), with nothing stored per cell;
+  the same data could feed the night city-lights map. Middle: impostor cards for tall things (trees, towers, hero
+  buildings). Near: real assets dither-fade in as the paint fades out. Expected to remove most of the countryside's
+  far cost (1-5M triangles).
 
 ### Tools, tests and housekeeping
 

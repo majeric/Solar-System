@@ -1,5 +1,5 @@
 {
-  "updated": "2026-10-24",
+  "updated": "2026-10-25",
   "intro": "The working list. New suggestions are added here rather than done at once; work always continues on the item at the top. Order is by priority (the user can move anything up). Done items move to the bottom with the date.",
   "projects": [
     {
@@ -1760,6 +1760,10 @@
             {
               "date": "2026-10-24",
               "text": "2026-10-24, railway plan: undersea glass tubes now run just under the waves (track 6 m below the sea, crown 0.7 m under), with bores down to them and a shore portal facing the sea where they meet; sea crossings under 500 m are bridged instead (3 tubes, 3.0 km). Central Station moved out of the elevator's base: lines keep 112 m off the elevator, the station plot sits 128 m out on the town side with the line 20 m beyond it, and the plot's cells join Teakside; a line's end on an earlier line takes its level where the grade allows. Curves within limits (only the old rail 4 bend). Renders in the rail-clear scratch folder. Awaiting Majeric's look."
+            },
+            {
+              "date": "2026-10-24",
+              "text": "2026-10-24 rail fix: stations along their lines, walk-in train in RailTrain, sky tram headroom over the railway, new plan checks (station alignment, junction levels, buried junctions, loose ends); see rail-plan-last-check-failures. Awaiting Majeric's look."
             }
           ],
           "children": [
@@ -1860,7 +1864,7 @@
           "project": "tools",
           "requestedBy": "Majeric",
           "date": "2026-10-22",
-          "updated": "2026-10-24",
+          "updated": "2026-10-25",
           "body": "Majeric, 2026-10-22: 'Please make this a rule and we will see how it goes. Check back in with me to see how effective it is.' The rule is in CLAUDE.md under Working with other agents: Haiku and low effort for runs and checks, Sonnet and medium effort for investigations, catalogues and pattern-following code, Opus for designs and foundations. Log each agent here: model, task, and whether its work held up or needed redoing. Check back with Majeric after about a week, or ten agents, with the tally.",
           "notes": [
             {
@@ -1934,6 +1938,18 @@
             {
               "date": "2026-10-24",
               "text": "Rail clearance (Opus, normal effort): fixed all three causes and found the clearance tool itself was wrong, in about 65 min; it added an unrequested rule (sea crossings under 500 m become bridges) and said so. Good."
+            },
+            {
+              "date": "2026-10-24",
+              "text": "Planet tiles (Opus, normal effort): first version shipped with a bounds bug that made tiles vanish (Majeric saw it), and it saved under Assets while he played; fixed on the second pass. The win is triangles only (-61% at eye level, -37% at 2.5 km), with no frame-time change on this CPU-bound machine and +204 MB memory. Mixed."
+            },
+            {
+              "date": "2026-10-24",
+              "text": "Streaming freeze (Opus, normal effort): moved patch, collider and rail work into slices and found the 7.3 s cause (one lake collider of 2M triangles). But the end-to-end travel numbers came out worse (an unexplained 4.7 s stall in a 3.7 GB editor), it couldn't reproduce the falling-through bug, and it stopped another agent's play once. Mixed."
+            },
+            {
+              "date": "2026-10-25",
+              "text": "Railway fixes (Opus, normal effort): walk-in train fitted and working, stations aligned, clearance down to 6 near-misses, about 3 h across restarts and permission outages. Underground stations, junctions in tunnels and run-ins were left. Good on what it did; scope only partly finished."
             }
           ]
         },
@@ -1975,8 +1991,33 @@
             {
               "date": "2026-10-24",
               "text": "Measured (docs/world-performance.md): worst settled views Ambersound city 39 ms, orbit 42 ms; planet near mesh 2.9M tris in every pass is the top cost, then collider rebakes for ground-patch holes (up to 7 s freeze at a teleport), ground patches, countryside; shadows 25-33% of triangles. Measuring tool: tools/perf-survey.py + World/Editor/PerfSurvey.cs. Awaiting Majeric's look"
+            },
+            {
+              "date": "2026-10-24",
+              "text": "2026-10-24, Majeric's idea: 'low-ground assets could be a capture of the entire Voronoi cell that's temporarily textured on to the ground... and it fades out and fades in the actual assets as the user gets closer.' Plan, in three tiers. Far: the planet's ground shader paints each cell from the plan (farm colour, row stripes at the countryside's own spacing and direction, wood canopy tone, paths and walls), with nothing stored per cell; the same data feeds the night city-lights map. Middle: impostor cards for tall things (trees, towers, hero buildings). Near: real assets dither-fade in over a few seconds as the paint fades out. The paint must use the countryside builder's exact row spacing and direction so the handover is invisible. Expected to remove most of the countryside's far cost (1-5M triangles). Do after the collider-freeze and planet-tile fixes."
+            },
+            {
+              "date": "2026-10-24",
+              "text": "2026-10-24: the ground-painting idea is moved to its own back-burner item, ground-painting-lod, at Majeric's request; it's not part of this pass."
+            },
+            {
+              "date": "2026-10-24",
+              "text": "Planet drawn in 216 tiles per body (PlanetRenderTiles): per-camera horizon cull and coarse LOD past 8 km, skirts, holes cut per tile. Counted triangles -61% at eye level, -37% from 2.5 km; draw calls up; frame time unchanged on this CPU-bound machine; planet mesh memory up (near mesh kept as data). Renders before/after identical. docs/world-performance.md updated. Awaiting Majeric's look"
+            },
+            {
+              "date": "2026-10-24",
+              "text": "Streaming pass (perf-stream): ground patches (rail, rivers, lakes) built over frames on workers with jobs-baked colliders, capped at 90k nodes (the 7.3 s lake freeze); collider tiles re-cut and swapped in 2 ms slices; patch colliders kept until the planet's ground is back; settlements share the coarse arrays (300 ms GC frames gone) and bake ground on a job; rail chunks finished in 3 ms slices. Test 'Stand on fine ground while its hole is cut and closed again' passes. Numbers and what is left in docs/world-performance.md; switches GroundPatch.Gradual and CelestialBodyGenerator.SliceTileWork. Awaiting Majeric's look"
             }
           ]
+        },
+        {
+          "id": "65",
+          "title": "Walk-in train model",
+          "status": "look",
+          "project": "humble-abode",
+          "requestedBy": "Majeric",
+          "date": "2026-10-24",
+          "body": "Rail Train Walk-in (TrainGraphs.cs): 3 cars you can board, walk through and sit in, sliding doors, two cabs, gangways, box colliders; swap into the railway and add boarding, seats and cab control. Built and unit-tested (9k triangles); awaiting Majeric's look"
         }
       ]
     },
@@ -2977,6 +3018,23 @@
           "requestedBy": "agent",
           "date": "2026-10-24",
           "body": "Found while measuring (world-performance): logged about every frame in play mode. Find the caller and log once or not at all."
+        },
+        {
+          "id": "bug-falling-through-world",
+          "title": "Falling through the world during the performance work",
+          "status": "bug",
+          "priority": "high",
+          "project": "humble-abode",
+          "requestedBy": "Majeric",
+          "date": "2026-10-24",
+          "updated": "2026-10-24",
+          "body": "Majeric, 2026-10-24, playing during the performance pass: 'I'm seeing a lot of falling through worlds.' Prime suspect: collider rebakes moved off the main thread (a hole cut, or a tile collider swapped out, before its replacement is assigned). The planet-tile change touched rendering only, but check it too. Fix so a collider is always under the player, with a physics test.",
+          "notes": [
+            {
+              "date": "2026-10-24",
+              "text": "perf-stream: not reproduced. The new test at terrain-seam (patch built, hole cut and closed 3 times under a standing astronaut) passes with no frame lacking ground; flying Ambersound to Gullness at 150 m/s, 9 rays a frame round the astronaut found ground every frame (565 frames). Patch colliders go in before their holes and stay until the tiles are back. Switches to rule the new code out: World.GroundPatch.Gradual = false, CelestialBodyGenerator.SliceTileWork = false. Need from Majeric: where (planet, place, on foot or in the ship) and what he was doing."
+            }
+          ]
         }
       ]
     },
@@ -3217,11 +3275,18 @@
         {
           "id": "rail-plan-last-check-failures",
           "title": "Rail plan: last check failures and parallel tunnels at junctions",
-          "status": "wontdo",
+          "status": "look",
           "priority": "low",
           "project": "humble-abode",
           "date": "2026-10-24",
-          "body": "After the railway-splits-cells change (2026-10-24), two plan checks remain just above zero: 9 points on main rail 4 at a 379 m radius against the 400 m limit (mid-line, on a viaduct), and 18 open-line points where a cell still straddles a corridor. At junctions a branch can run beside the main line for up to about 700 m before merging, and at Sumacote's junction two tunnels run side by side for about 1 km, which looks odd. 55 house plots on corridors were dropped rather than moved."
+          "updated": "2026-10-24",
+          "body": "After the railway-splits-cells change (2026-10-24), two plan checks remain just above zero: 9 points on main rail 4 at a 379 m radius against the 400 m limit (mid-line, on a viaduct), and 18 open-line points where a cell still straddles a corridor. At junctions a branch can run beside the main line for up to about 700 m before merging, and at Sumacote's junction two tunnels run side by side for about 1 km, which looks odd. 55 house plots on corridors were dropped rather than moved.",
+          "notes": [
+            {
+              "date": "2026-10-24",
+              "text": "2026-10-24 rail fix: stations now sit on a fixed straight along their line, forecourt beside it, the railway builds every platform at the track facing it; junction levels held so no line meets another off its level (was 5, now 0; Line 9 met Line 1 at Central 31 m low); dangling branch ends now aim at the line their route meets (19 to 12 loose/underground ends); sky trams keep the train's headroom and no column stands on the line; walk-in train swapped in (doors open at stations, cab F, seats, lights near the player). Still failing: 12 stations whose platform ends up in a tunnel (need an underground platform/cavern piece), 12 junctions in tunnels, rail 4's 364 m bend, 21 straddling cells, parallel run-ins unchanged, Line 6 catenary not seen. Clearance network-wide: 4 coarse terrain collider hits 5-12 km from the camera where the edited ground is below the line (coarse collider, replaced by fine ground near the train) and 2 forecourt bounds candidates. Awaiting Majeric's look."
+            }
+          ]
         },
         {
           "id": "unitypy-stop-deletes-another-agents",
@@ -3231,6 +3296,35 @@
           "project": "tools",
           "date": "2026-10-24",
           "body": "Found 2026-10-24 by the countryside agent: 'python tools/unity.py stop' deletes Temp/play-owner.json even when the play session belongs to another agent, so that agent's session can then be stopped as if it were Majeric's idle game. Delete the owner file only when it belongs to the caller (--who)."
+        },
+        {
+          "id": "network-relevance-tiers-far-players",
+          "title": "Network relevance tiers: far players are just a coordinate",
+          "status": "idea",
+          "project": "multiplayer",
+          "requestedBy": "Majeric",
+          "date": "2026-10-24",
+          "body": "Majeric, 2026-10-24: 'Given the space spanning nature of the game, presumably if they aren't anywhere in the neighbourhood, a lot of networking info could be dropped for a single coordinate?' Interest management in three tiers. Nearby (same craft or within a few hundred metres): full pose and animation at 15 Hz, as now. Same body (on the same planet or ring, out of sight): position and frame about once a second for HUD markers. Elsewhere: one coordinate (body plus position relative to it) every few seconds for the map and navigation. Shared-state events (doors, cats) and the step clock still go to everyone. Bodies follow deterministic orbits and the world builds from the same plan, so nothing else needs sending. See docs/multiplayer-physics-strategy.md."
+        },
+        {
+          "id": "ground-painting-lod",
+          "title": "Ground painting LOD: paint far cells, fade real assets in",
+          "status": "idea",
+          "priority": "low",
+          "project": "humble-abode",
+          "requestedBy": "Majeric",
+          "date": "2026-10-24",
+          "body": "Majeric, 2026-10-24: 'low-ground assets could be a capture of the entire Voronoi cell that's temporarily textured on to the ground... and it fades out and fades in the actual assets as the user gets closer.' Put on the back burner the same day. Plan in three tiers. Far: the planet's ground shader paints each cell from the plan (farm colour, row stripes at the countryside's own spacing and direction, wood canopy tone, paths and walls), with nothing stored per cell; the same data could feed the night city-lights map. Middle: impostor cards for tall things (trees, towers, hero buildings). Near: real assets dither-fade in as the paint fades out. Expected to remove most of the countryside's far cost (1-5M triangles)."
+        },
+        {
+          "id": "visible-eclipses",
+          "title": "Visible eclipses: bodies' shadows on each other",
+          "status": "idea",
+          "priority": "low",
+          "project": "planets",
+          "requestedBy": "Majeric",
+          "date": "2026-10-24",
+          "body": "Majeric, 2026-10-24, asking whether planets cast shadows. They do for nearby terrain (Unity shadows within 150 m on Ultra) and the night side is lit dark, but one body never visibly shadows another. Surroundings.cs already knows when a point is eclipsed (it drives temperature), yet nothing darkens the ground when Constant Companion crosses the sun. Wanted: a cheap analytic eclipse in the planet surface, ocean, atmosphere and cloud shaders - per pixel, test the ray to the sun against a few nearby bodies' spheres (umbra and penumbra), the same test Surroundings uses, so visuals and temperature agree."
         }
       ]
     },
