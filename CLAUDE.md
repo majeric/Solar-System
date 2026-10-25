@@ -8,6 +8,14 @@ developer is **Majeric**; credit them by that name in anything published (journa
 These rules come from Majeric's corrections over many sessions. Follow them exactly; they apply to every agent,
 including subagents.
 
+## Research first, and solve the seams
+
+Majeric (2026-10-25): "Before reinventing the wheel check to see if there's an existing solution." Before a
+non-trivial fix or a new system, find how the real world and other games already solve it, itemise the options, then
+pick one; show Majeric the options when the choice is big. And when work is split into layers or agents, visit
+where the slices meet and solve that seam on purpose: one owner per place, and every change passes the shared world
+check, not only its own. See the `research-before-solving` skill.
+
 ## The most important rule: leave tools behind
 
 As you build new things, create the **skills** (`.claude/skills/`), **rules** (this file) and **tools** (`tools/`,
@@ -167,7 +175,8 @@ Majeric often plays while agents work, and several agents may share the one edit
 
 ## Skills (in .claude/skills/)
 
-Load the one that fits before starting: `unity-editor-ops` (driving the shared editor), `physics-tests`,
+Load the one that fits before starting: `research-before-solving` (find existing solutions, solve the seams
+between layers), `unity-editor-ops` (driving the shared editor), `physics-tests`,
 `bug-hunting`, `safe-file-edits`, `review-renders`, `todo-list`, `commits`, `explaining-to-majeric`,
 `agent-briefing`, `real-lighting`, `shader-pitfalls`, `frames-and-origin`, `code-built-geometry`,
 `performance-budgets`, `hud-ui`, `ship-model`, `fair-weather-generator`, `humble-abode-decoration`, `asset-sourcing`,

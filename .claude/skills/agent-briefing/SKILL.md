@@ -22,7 +22,10 @@ cover the points below. Short beats vague: list facts with file paths.
 6. **Limits:** time-box (stop and report after ~20 minutes stuck); side bugs to the to-do list via
    `tools/todo.py`; no commits; no downloads; no scene saves with unsaved changes; only real lights; art from code
    or CC0.
-7. **The report:** concise, with files changed, what was verified and how, what's still rough, tests run, to-do items
+7. **The world check:** any work on Humble Abode's world (plan, ground, countryside, settlements, rail, water, sites)
+   must pass Heliopause > World > World Check (`World.WorldCheck.Run()`, report in Temp/world-check.txt, views on
+   Temp/world-check/sheet.png) before it is called done, and the report quotes its summary line.
+8. **The report:** concise, with files changed, what was verified and how, what's still rough, tests run, to-do items
    added, render paths.
 
 ## Choosing agents

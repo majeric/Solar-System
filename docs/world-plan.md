@@ -1,0 +1,420 @@
+# The world plan
+
+Majeric and Claude, working it out together. Started 2026-10-25. A living document: what we've agreed, what's still
+open, and what we haven't talked about yet. Nothing here is built until we agree it.
+
+## Handover: start here in a new session
+
+Written 2026-10-25 at the end of the planning conversation, so a fresh session can pick up the plan without the
+noise of the session that made it.
+
+**How we're working now.** Majeric is guiding. The previous approach (many agents, fast rough-ins, each fixing its
+own slice) produced competing systems and fixes that broke each other. So now:
+
+- **One thing at a time.** Talk it through before building; don't run ahead of the conversation.
+- **Majeric decides; Claude offers an honest view.** Majeric: "I don't know what the right answer is... so don't
+  defer to me... let's see if we can find the right answers together."
+- **No agents without asking.**
+- **Done means Majeric has seen it.**
+- **Research first, solve the seams, step back at checkpoints:** the `research-before-solving` skill and CLAUDE.md.
+
+**The principle.** Plan everything (location and layout, as data), then build what the plan says. The builder never
+decides where something goes. Macro to detail.
+
+**The next step.** Build the height framework (see "The base layer" below), as a fresh system in its own folder,
+separate from the old world code:
+
+1. **The world triangles:** the planet's existing octahedron sphere grid. A direction from the centre finds its
+   triangle by arithmetic: which of the 8 faces, then which cell of the face grid.
+2. **One height per vertex,** taken from the planet's own terrain at each vertex direction (reusing the planet's
+   shape code), baked to a file.
+3. **The query:** any point's height as the barycentric blend of its triangle's three corners.
+4. **The output:** a height map of the whole world (an image plus the raw numbers).
+5. **Proof:** tests showing the exact vertex heights come back, in-between values are sensible, and it agrees with
+   the planet as drawn.
+6. **The interface:** a Unity window, "World Layout", with this layer's panel (resolution, bake, the height map
+   image). Later layers add panels; the ocean's height comes with the next layer (the shoreline).
+
+Open before starting:
+
+- **Triangle size.** Claude suggests the planet's near-mesh resolution, so the drawn ground and the framework agree
+  exactly.
+- **Who builds it.** Claude suggests doing it itself, step by step, so Majeric sees each part.
+
+**Where things are in the code:**
+
+- **The planet's mesh:** `Assets/Scripts/Celestial/SphereMesh.cs` (octahedron, subdivided per face).
+  `Assets/Scripts/Celestial/CelestialBodyGenerator.cs` builds the LOD meshes (`resolutionSettings`, `GetLODResolution`)
+  and the collider. The terrain height comes from the body's shape compute (`Assets/Scripts/Celestial/Shape/
+  CelestialBodyShape.cs`, which also has the `HeightEdits` hook used by the ground edits).
+- **The old world code, set aside but mined as needed:** `Assets/Scripts/Game/World/` (Plan, Build, Ground, Kit,
+  FairWeather), plus `docs/world-builder.html`, `docs/world-kit.md`, `docs/world-performance.md` and
+  `docs/loading-strategies.md`.
+- **Worth keeping:**
+  - `World.PlanetPose` (convert between the planet's frame and physics using the rigidbody pose, never
+    `body.transform`);
+  - the kit catalogue (`World/Kit`) and the building graphs;
+  - the railway clearance check;
+  - the performance survey (`tools/perf-survey.py`, `World/Editor/PerfSurvey.cs`);
+  - `CountrysideViews` render helpers;
+  - the coloured frame-rate readout (F3) and F8 snapshots.
+
+**Lessons from the session that made this plan:**
+
+- **Floating objects:** the planet's rigidbody is interpolated, so its transform sits up to ~3 m from its colliders.
+  Things placed through `body.transform` floated or sank. Some floating buildings near Teakside are still
+  unexplained (to-do `floating-dark-towers-teakside`).
+- **Popping:** ground patches arriving or leaving cleared and rebuilt the cells under them. Never clear live
+  content to rebuild it.
+- **Railway structures were derived after the route was chosen** (deep cutting became a tunnel, high bank a
+  viaduct), giving accidental tunnels under rivers, huge viaducts and lines through each other. Route by cost
+  instead (see "How routing should work").
+- **Several sources of ground height disagreed** (coarse mesh, baked samples, fine patches, raycasts). Hence one
+  height authority.
+- **Cells were filled instead of containing things;** settlements shrank by accident when the cells did.
+- **Agents working in separate slices broke each other's work;** a fix passing its own check isn't done.
+
+## Where we are
+
+2026-10-25: the layout plan is enough to build a foundation layer. Decided:
+
+- **The first thing to build is the height framework:** the world triangles, one height per vertex, barycentric
+  interpolation for any point, and a height map of the whole world back out of it.
+- **The existing world-building code is set aside.** We build a new, unified system and pull in and adapt the old
+  code as each layer needs it.
+- **Every layer is tunable by a person.** Majeric: "If I want 7 regions instead of 6, I'd like to be able to open an
+  interface that gave me that kind of control. The height of the ocean." Each layer's settings live in one Unity
+  window, layer by layer, and changing them re-plans from that layer down.
+
+## Why this document
+
+There are a lot of competing ideas, from the broad to the specific, and several systems built on different
+assumptions. Fitting them together has been the hard part. This page irons them out from the macroscopic to the
+detail.
+
+## Agreed so far
+
+1. **Plan first, then build.** Everything is planned (where it goes and how it's laid out) before anything is built.
+   "One needs to plan where everything goes before one can build the thing that actually goes there."
+2. **Two separate jobs.**
+   - **Planning** decides location and layout. It's map data only (points, outlines, lines, heights, labels), cheap,
+     deterministic, and covers the whole planet.
+   - **Building** turns the plan into geometry near the player. It makes no location decisions: it only reads the
+     plan.
+3. **The builder never decides where something goes.** If it needs to, that decision belongs in the plan.
+4. **A cell's type is what it contains, not what fills it** (a farm or two, a copse). Only settlements fill their
+   cells.
+5. **The Voronoi cells are part of the look.** "There's something about Voronoi and low-poly together... when you
+   fly over real landscapes, you see it all subdivided where humans exist." So the cells stay visible as a
+   patchwork where people live and work (each cell its own tint, some edges marked by hedges, walls, tracks or tree
+   lines), and fade where they don't (woods and wild land blur together). How exactly is still open.
+
+## Open questions
+
+- **How detailed is the plan?** Claude's view: the plan holds anything another layer must avoid (outlines and lines:
+  field boundaries, copse outlines, track corridors, plots), and the builder fills them (individual trees, crop plants,
+  wall pieces). Not yet agreed.
+- **The order of the planning layers** (below): is it right?
+- **Ground shaping:** planned as edits by each layer and cut once, together, by the builder?
+
+## The base layer: the world triangles
+
+Agreed 2026-10-25.
+
+- **A definitive layout.** Laying things out on a planet's surface needs one definitive layout that everything
+  reads, with heights included.
+- **The base world is a fixed set of triangles over the whole planet** (a regularly subdivided sphere, so each
+  vertex's place on the sphere follows from its index).
+- **One height per vertex,** stored in a texture or array indexed by the vertex. Triangles share vertices, so
+  nothing is stored twice and there are no cracks.
+- **The height anywhere** is found by locating the triangle a point falls in and blending its three corner heights
+  (barycentric interpolation): exact on a flat facet, and in keeping with the low-poly look.
+- **This is the one source for the ground's height.** Everything else reads it.
+
+Open:
+
+- **How big the base triangles are,** which sets the planet's own shape detail.
+
+How detail is added on top of the world triangles is a separate conversation.
+
+## From the height map to the cells
+
+Talked through 2026-10-25. Once the height map is fixed, the world can be decided from it in order:
+
+1. **The shoreline:** sea level against the height map.
+2. **Climate:** from latitude, height and distance from the sea; nothing new to invent.
+3. **Natural lines (rivers):** water follows the height map downhill; hollows fill to lakes.
+4. **Regions:** borders settle on ridges, coasts and rivers.
+5. **The preliminary Voronoi cells** in each region, cut along the coast, rivers and region borders so each cell is
+   one kind of land in one region.
+6. **Settlements.**
+7. **Human lines (railways, lanes, roads).**
+
+Open: whether rivers should come before regions (Claude's view: yes, rivers make natural borders) or later,
+alongside the routes. "Rivers are like routes between places."
+
+## Lines and corridors
+
+Talked through 2026-10-25.
+
+- **A line is a corridor:** a centreline plus a width, which can change along its length (a river widens downstream;
+  a railway widens at stations and junctions). It claims its own strip of land; cells end at its edges and nothing
+  else is placed on it.
+- **Rivers and railways are the same kind of thing in the layout:** lines across the land that connect places and
+  split the cells they cross. The difference is what decides them: the ground decides rivers, people decide
+  railways.
+- **Cell edges have a width too** (Majeric: "I keep wondering if the lines that define Voronoi cells should also have
+  a width"). So the land is cells separated by corridors of different widths, from about zero in wild land, to a
+  few metres for a hedge or wall, a lane's width, a railway's, and a river's. Each cell owns its interior and each
+  corridor owns its strip; nothing placed in a cell may cross into a corridor.
+- **The cell edges are the countryside's lanes.** Majeric: "I've wanted to add lanes between farms... maybe a stone
+  wall... or a fence or a hedge, or some combination of all three... with the idea that vehicles can travel along
+  those paths. We have roads in cities from Point A to Point B... but once the city ends, the roads end and it
+  never really quite made sense to me." The edges form a connected network, so a chosen connected subset of them
+  are lanes (settlement to settlement, to farms' gates and to stations), with walls, fences or hedges by province,
+  and town roads carry on into them. The other edges are just boundaries.
+- **Railways need double track where trains can meet.** Majeric: "If Player A leaves City X headed towards City Y
+  and Player B leaves City Y heading towards City X... there's going to be a problem." Proposed: main lines double
+  track; branches single track with passing loops at stations; a simple block signal rule everywhere, with the
+  multiplayer host owning the blocks. This matters to the layout because it sets how wide the route corridors
+  are (a double-track bed is about 8-9 m against 4.5 m for single).
+
+## Natural and artificial division
+
+Majeric, 2026-10-25: "There's how the world is divided up naturally... and then there's how the world is divided
+up artificially."
+
+- **Natural division** (decided by the ground and climate): height, the coast and sea, climate, rivers and lakes, and
+  natural regions such as valleys, ridges, plains and forests. These follow the ground, with organic edges.
+- **Artificial division** (decided by people): provinces, settlements and their rings, trunk routes, the Voronoi
+  cells as property boundaries (fields, hedges, walls, lanes), and plots and inner routes.
+- **The general rule.** Majeric: "Artificial regions dictate what artificial models populate that region. The
+  natural world regions define what natural landscape like vegetation, rocks etc. populate that area."
+- **How they meet.** Majeric: "Humans carve out spaces. They'll cut down trees or move rocks. They will follow the
+  contour of the landscape... you can't just cut off the river, so you have to build a bridge over it." The natural
+  world has two kinds:
+  - **Natural structure** (ground, water, cliffs, ridges) can't be removed, so the artificial layer adapts to it
+    (follows contours, bridges rivers, terraces slopes, reroutes or tunnels). Natural structure always wins.
+  - **Natural cover** (trees, shrubs, rocks, ground cover) is cleared where people build, often leaving a trace (a
+    hedgerow, a lone tree, a cleared edge).
+- **Each meeting has a human solution,** mostly centuries old, so each type is researched, not invented. The
+  catalogue, to fill in together one type at a time:
+
+| Artificial meets natural | The usual human answer |
+|---|---|
+| Road or rail and river | bridge, ford, culvert |
+| Road or rail and slope | follow the contour, switchbacks, cutting, embankment, tunnel |
+| Field and slope | terraces, or pasture instead of crops on steep ground |
+| Field and wood | clearing, with a hedge or tree line left at the edge |
+| Settlement and slope | stepped streets, terraces, retaining walls |
+| Settlement and river | quays, embankments, bridges, a mill |
+| Settlement and coast | harbour, seawall, promenade |
+| Anything and rock outcrop | built round, or quarried |
+
+- **Water's edge.** Majeric's ideas: the edge between a land cell and water is a beach (an edge corridor whose kind
+  depends on the water, slope and climate: sand, shingle, dunes, cliff, reeds, mangrove, salt marsh, a grassy river
+  bank). And the cells extend into the water, populated only near the shore ("one's near the beach, we could have
+  fun with"): jetties, moorings, fish farms, kelp lines, a lido, a lighthouse on a rock. Open water cells stay
+  empty and cost nothing.
+
+Open:
+
+- **Are the Voronoi cells purely the human layer,** laid over a natural map with its own shapes? If so, biomes come
+  from the natural map, not from cells, and the patchwork fades over wild land.
+
+## Four path layers
+
+Majeric, 2026-10-25: "It seems we have three different path layers here... they all need dedicated allocations...
+they all inform exclusive regions where they shouldn't overlap," then "conceptually we could separate them". Four
+layers, each decided by something different, each claiming its strip in turn and working round the ones before it:
+
+1. **Rivers,** decided by the ground.
+2. **Trunk routes** (railways, main roads), decided by the settlements they connect; laid across the land, they cut
+   new cell edges.
+3. **Edge routes** (lanes, hedges, walls, fences), decided by the cells; along the cell edges left after the trunk
+   routes have cut them.
+4. **Inner routes** (streets, farm tracks, paths), decided by what's inside a cell; they join the edge routes at
+   nodes.
+
+One shared claims map: a later layer never takes a place from an earlier one, and every meeting between two layers
+is a typed intersection node (below).
+
+"Settlements" means villages, towns and cities.
+
+## Settlements
+
+- **Settlements are measured in cells; their sizes go up.** One cell is about 2.25 ha (about 150 m across). The
+  old 3/2/1 (city/town/village) dates from when cells were ~475 m; when the cells shrank to 150 m the places
+  shrank with them, which was a miscommunication. Proposed, Majeric agreeing in principle:
+
+| Settlement | Cells | Area | Across |
+|---|---|---|---|
+| Village | 1-2 | 2-4.5 ha | 150-210 m |
+| Town | 5-8 | 11-18 ha | 340-430 m |
+| City | 20-30 | 45-68 ha | 680-830 m |
+| Teakside (capital, with the elevator) | 40 | 90 ha | ~950 m |
+
+  With six provinces of 2 cities, 5 towns and 7 villages each, that's about 6% of the land.
+- **Cities are layered,** densest at the centre, by rings of cells from the centre cell:
+  1. **Downtown core** (2-4 cells): "ridiculously tall" towers; the city's hero, seen from far away (needs far
+     stand-ins from the start).
+  2. **Inner city:** mid-rise in the province's style, with the squares, the station and the civic buildings.
+  3. **Suburbs:** town buildings.
+  4. **Outskirts:** village buildings and gardens.
+  5. **Farms surround it all,** grading out into the countryside.
+
+  Towns and villages reuse their own kits inside cities, so a city only adds the core and inner ring.
+- **The elevator base is a special case.** Majeric: "I love the shape of the elevator base... However, we need to
+  integrate it... I would like it to house a train station, and incorporate the elevator room. There's a lot of
+  volume we can work with." A separate project to detail later (to-do `elevator-base-station`); in the layout, the
+  base is Teakside's centre and Central Station's site, not an obstacle beside them.
+
+## How routing should work
+
+Talked through 2026-10-25. Majeric likes the viaducts, trestles and tunnels, and asked when to tunnel, bridge, or go
+round water rather than through it.
+
+- **Today:** routes are drawn cell centre to cell centre, smoothed, and only then labelled from the ground profile
+  (cutting deeper than 8 m becomes a tunnel, bank higher than 10 m a viaduct). Nothing ever asks whether going round
+  would be better.
+- **Proposed: route by cost,** as real engineers and transport games do. Each way of crossing the land has a price
+  per metre:
+  - plain track on gentle ground: cheap;
+  - cuttings and embankments: grow with depth and height;
+  - a tunnel: expensive, but a flat price per metre;
+  - a viaduct or trestle: expensive, growing with height;
+  - a bridge: grows with its span;
+  - a sea or lake crossing: very expensive;
+  - going round: cheap per metre, but longer.
+
+  The router finds the cheapest path, so tunnel, bridge or detour is one consistent decision.
+- **Bias the costs for the look we want:** price viaducts and tunnels a little below real life so they appear more
+  often, but always where they make sense.
+
+## Intersections
+
+Majeric, 2026-10-25: "We also need to identify route intersections and allocate space for those route
+intersections."
+
+- **Corridors are edges; intersections are nodes, with their own claimed area.** Every place where corridors meet
+  gets a small area, decided before the corridors and cells round it: corridors run into its edge, and cells keep
+  clear of it.
+- **The kind of node comes from what meets:**
+
+| What meets | Node | Space it needs |
+|---|---|---|
+| Lane and lane | crossroads, T-junction, small green | about the lanes' widths, plus the corners |
+| Lane and railway | level crossing, or a bridge where the grades differ | a bridge needs approach ramps |
+| Railway and railway, joining | junction with points | long and narrow: a few hundred metres |
+| Railway and railway, crossing | bridge or tunnel (grade separation) | ramps for the height difference |
+| River and lane or railway | bridge or ford | abutments and approaches |
+| Cell corners where hedges or walls meet | a simple corner | almost nothing |
+
+- **Space also depends on angle and grade:** a shallow crossing angle needs a longer node, and a height difference
+  stretches it along the line with ramps.
+- **Some nodes become places:** a level crossing with a lodge, a bridge with a mill, a crossroads with a chapel.
+- **Order:** lines first, then intersections found, typed and claimed, then corridors trimmed to meet them, then
+  cells cut from what's left.
+
+Open:
+
+- The minimum sizes and ramp lengths for each kind, and which kinds the game supports at first.
+
+## Corridor questions still open
+
+- **Corridor widths by kind:** wild edge, hedge, wall, fence, field lane, main lane, single and double track,
+  river by size.
+- **Earthworks:** do a cutting's or embankment's sides count as part of the corridor, or must neighbouring cells
+  allow for them?
+
+## Accuracy inside cells: per-cell images
+
+Majeric, 2026-10-25: "I still want to be careful about height placement... I worry about placement within a v-cell
+as being accurate and the accuracy of routes that cross cells as being accurate. I wonder if we could have an
+image-per-vcell that defined placement," and "those individual images could be used by the streamer to stream each
+v-cell."
+
+- **Three parts to the layout:**
+  - **World triangles** give height (above).
+  - **Shapes give routes and outlines:** lines with widths for corridors, polygons for nodes, plots, fields and
+    copses. These are the truth.
+  - **Per-cell images are drawn from both,** and used for placement.
+- **A cell's image:** a small high-resolution map in a local frame laid on the planet at the cell's centre (for
+  example 256 x 256 over about 200 m, under a metre a pixel). Its channels:
+  - **Fine height:** the world triangles plus that cell's planned edits.
+  - **A claims mask:** corridor, node, plot, field or open ground.
+  - **Perhaps ground cover:** for the tint and patchwork.
+
+  Placing anything reads one pixel.
+- **Derived, not the source of truth.** Routes and outlines live as shapes; each cell's image is drawn from them.
+  A route crossing two cells therefore lines up exactly at the seam, because both cells draw the same line and read
+  the same heights.
+- **The cell is the unit of streaming.** When a cell comes into range its image is drawn (or loaded) and its
+  contents placed from it; when it leaves it is dropped whole: one load and one unload per cell.
+- **Levels of detail fall out of the image's smaller versions:**
+  - **Near cells:** full resolution, everything placed.
+  - **Middle:** a smaller copy, only the tall things.
+  - **Far:** the smallest copy, painted on the ground as the cell's patchwork colour, fields and edges. This is
+    the back-burnered ground-painting idea, now part of the design.
+- **Multiplayer:** each machine streams the cells round its own camera from the same layout.
+
+- **What belongs near, middle or far.** Majeric: "How do we evaluate that?" By how big a thing looks on screen (its
+  size over its distance), as Unity, flight simulators and most open-world games do, not by what kind of thing it
+  is. Each object is drawn while it would cover more than a few pixels, so each has its own visible distance in
+  proportion to its size:
+
+| Object | Size | Worth drawing out to (roughly) |
+|---|---|---|
+| Downtown tower | 100 m | many kilometres, always |
+| Space elevator | huge | always |
+| Large tree, barn | 10-15 m | 1-2 km |
+| House | 6-8 m | ~1 km |
+| Hedge, wall | 1-2 m high but long | a few hundred metres |
+| Crop plant, bench, lamp | under 1 m | 50-100 m |
+
+  The bands are distances from the camera, not object categories:
+  - **Near:** everything is placed.
+  - **Middle:** only what's big enough to still show.
+  - **Far:** only what stands out on the skyline, plus the cell's image painted on the ground.
+
+  Two refinements:
+  - **Colour or silhouette:** things that matter as colour (crops, fields, ground cover) go into the painted image;
+    things that matter as shape against the sky (towers, ridge-top trees, heroes) get cheap stand-ins and keep
+    their outline.
+  - **Importance:** heroes and landmarks get extra distance on purpose, so they never pop.
+
+  So each kit object records its size and its role (colour or silhouette), and its bands follow by rule.
+- **Store them; don't draw them at run time.** Majeric: "Definitely store them. Hard drive space is cheap, per-frame
+  CPU cost is expensive." The images are baked once when the layout is planned, with every level of detail, and
+  the streamer only loads them. Roughly 1.7 GB for all land cells at 256 x 256, before compression.
+
+Open:
+
+- **Image size and resolution.**
+
+## The planning layers, macro to detail
+
+A first draft of the order. Each needs talking through: what it decides, what it reads from the layers above, and
+what it hands down.
+
+1. The ground
+2. Climate
+3. Water
+4. Regions (provinces)
+5. The landscape grain (cells and biomes)
+6. Settlements
+7. Routes between places
+8. Land use around settlements
+9. Woods and wild
+10. Special places (ruins, heroes)
+11. Ground edits (what the ground must become)
+12. Inside settlements (paths, blocks, plots)
+
+## The building layers
+
+To be talked through after the plan.
+
+## What exists today, and what to do with it
+
+To be filled in once the plan is agreed: each existing system, which idea it serves, and whether it stays, changes or
+goes.
