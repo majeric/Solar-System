@@ -1,0 +1,832 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-9093786372674406283
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Court House
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 0}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 580, y: 33}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: World/Courtyard House
+    position: {x: 290, y: 0}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Width
+    toNode: 3
+    toPort: Width
+  - fromNode: 1
+    fromPort: Depth
+    toNode: 3
+    toPort: Depth
+  - fromNode: 1
+    fromPort: Storeys
+    toNode: 3
+    toPort: Storeys
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 3
+    toPort: Seed
+  - fromNode: 3
+    fromPort: Mesh
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Width
+    kind: 0
+    defaultValue:
+      port: Width
+      kind: 0
+      x: 16
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The block's width, along x (metres)
+    bodyInterface: {fileID: 0}
+  - name: Depth
+    kind: 0
+    defaultValue:
+      port: Depth
+      kind: 0
+      x: 14
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The block's depth, along z; the front is +z (metres)
+    bodyInterface: {fileID: 0}
+  - name: Storeys
+    kind: 1
+    defaultValue:
+      port: Storeys
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: How many storeys
+    bodyInterface: {fileID: 0}
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: Makes a different one
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 4
+  notes: 
+  formatVersion: 1
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Courtyard House
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 110.888885}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 1160, y: 56}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Group/Node Group
+    position: {x: 580, y: 0}
+    label: Court House
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: -9093786372674406283}
+    debugView: 0
+  - id: 4
+    type: Group/Node Group
+    position: {x: 290, y: 178}
+    label: Wind Catcher
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 689099449066968477}
+    debugView: 0
+  - id: 5
+    type: Utility/Switch
+    position: {x: 580, y: 200}
+    label: Wind catcher, if wanted
+    settings:
+    - name: Type
+      value: Geometry
+    defaults: []
+    debugView: 0
+  - id: 6
+    type: Geometry/Join Geometry
+    position: {x: 870, y: 34}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Width
+    toNode: 3
+    toPort: Width
+  - fromNode: 1
+    fromPort: Depth
+    toNode: 3
+    toPort: Depth
+  - fromNode: 1
+    fromPort: Storeys
+    toNode: 3
+    toPort: Storeys
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 3
+    toPort: Seed
+  - fromNode: 1
+    fromPort: Width
+    toNode: 4
+    toPort: Width
+  - fromNode: 1
+    fromPort: Depth
+    toNode: 4
+    toPort: Depth
+  - fromNode: 1
+    fromPort: Storeys
+    toNode: 4
+    toPort: Storeys
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 4
+    toPort: Seed
+  - fromNode: 1
+    fromPort: Wind Catcher
+    toNode: 5
+    toPort: Switch
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 5
+    toPort: True
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 6
+    toPort: Geometry 1
+  - fromNode: 5
+    fromPort: Output
+    toNode: 6
+    toPort: Geometry 2
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Width
+    kind: 0
+    defaultValue:
+      port: Width
+      kind: 0
+      x: 16
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 6
+    max: 40
+    hasRange: 1
+    live: 0
+    tooltip: The block's width, along x (metres)
+    bodyInterface: {fileID: 0}
+  - name: Depth
+    kind: 0
+    defaultValue:
+      port: Depth
+      kind: 0
+      x: 14
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 6
+    max: 30
+    hasRange: 1
+    live: 0
+    tooltip: The block's depth, along z; the front is +z (metres)
+    bodyInterface: {fileID: 0}
+  - name: Storeys
+    kind: 1
+    defaultValue:
+      port: Storeys
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 1
+    max: 3
+    hasRange: 1
+    live: 0
+    tooltip: How many storeys
+    bodyInterface: {fileID: 0}
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 100
+    hasRange: 1
+    live: 0
+    tooltip: Makes a different one
+    bodyInterface: {fileID: 0}
+  - name: Wind Catcher
+    kind: 2
+    defaultValue:
+      port: Wind Catcher
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: A wind catcher on a corner of the roof
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 7
+  notes: 
+  formatVersion: 1
+--- !u!114 &689099449066968477
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Wind Catcher
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 279}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 2700, y: 45}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Utility/Math
+    position: {x: 290, y: 534}
+    label: 
+    settings:
+    - name: Operation
+      value: Minimum
+    defaults: []
+    debugView: 0
+  - id: 4
+    type: Utility/Math
+    position: {x: 580, y: 534}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.11
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Utility/Math
+    position: {x: 870, y: 534}
+    label: 
+    settings:
+    - name: Operation
+      value: Maximum
+    defaults:
+    - port: A
+      kind: 0
+      x: 1.9
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 6
+    type: Utility/Math
+    position: {x: 870, y: 0}
+    label: 
+    settings:
+    - name: Operation
+      value: Minimum
+    defaults: []
+    debugView: 0
+  - id: 7
+    type: Utility/Math
+    position: {x: 1160, y: 0}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.34
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 8
+    type: Utility/Math
+    position: {x: 1450, y: 0}
+    label: 
+    settings:
+    - name: Operation
+      value: Minimum
+    defaults:
+    - port: B
+      kind: 0
+      x: 6.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 9
+    type: Utility/Math
+    position: {x: 1740, y: 0}
+    label: 
+    settings:
+    - name: Operation
+      value: Maximum
+    defaults:
+    - port: A
+      kind: 0
+      x: 3.4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 10
+    type: Utility/Math
+    position: {x: 1450, y: 356}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 11
+    type: Utility/Math
+    position: {x: 1160, y: 712}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 12
+    type: Utility/Math
+    position: {x: 1450, y: 712}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 13
+    type: Utility/Math
+    position: {x: 1740, y: 356}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults: []
+    debugView: 0
+  - id: 14
+    type: Utility/Math
+    position: {x: 1450, y: 534}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 15
+    type: Utility/Math
+    position: {x: 1160, y: 890}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 16
+    type: Utility/Math
+    position: {x: 1450, y: 890}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 17
+    type: Utility/Math
+    position: {x: 1740, y: 534}
+    label: 
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults: []
+    debugView: 0
+  - id: 18
+    type: Utility/Math
+    position: {x: 1740, y: 178}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 3.1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 19
+    type: Group/Node Group
+    position: {x: 2030, y: 0}
+    label: Wind Catcher
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: b9b54670a6353cb43add40cfd8952481, type: 2}
+    debugView: 0
+  - id: 20
+    type: Utility/Combine XYZ
+    position: {x: 2030, y: 178}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 21
+    type: Geometry/Transform
+    position: {x: 2320, y: 12}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Width
+    toNode: 3
+    toPort: A
+  - fromNode: 1
+    fromPort: Depth
+    toNode: 3
+    toPort: B
+  - fromNode: 3
+    fromPort: Value
+    toNode: 4
+    toPort: A
+  - fromNode: 4
+    fromPort: Value
+    toNode: 5
+    toPort: B
+  - fromNode: 1
+    fromPort: Width
+    toNode: 6
+    toPort: A
+  - fromNode: 1
+    fromPort: Depth
+    toNode: 6
+    toPort: B
+  - fromNode: 6
+    fromPort: Value
+    toNode: 7
+    toPort: A
+  - fromNode: 7
+    fromPort: Value
+    toNode: 8
+    toPort: A
+  - fromNode: 8
+    fromPort: Value
+    toNode: 9
+    toPort: B
+  - fromNode: 1
+    fromPort: Width
+    toNode: 10
+    toPort: A
+  - fromNode: 5
+    fromPort: Value
+    toNode: 11
+    toPort: A
+  - fromNode: 11
+    fromPort: Value
+    toNode: 12
+    toPort: A
+  - fromNode: 10
+    fromPort: Value
+    toNode: 13
+    toPort: A
+  - fromNode: 12
+    fromPort: Value
+    toNode: 13
+    toPort: B
+  - fromNode: 1
+    fromPort: Depth
+    toNode: 14
+    toPort: A
+  - fromNode: 5
+    fromPort: Value
+    toNode: 15
+    toPort: A
+  - fromNode: 15
+    fromPort: Value
+    toNode: 16
+    toPort: A
+  - fromNode: 14
+    fromPort: Value
+    toNode: 17
+    toPort: A
+  - fromNode: 16
+    fromPort: Value
+    toNode: 17
+    toPort: B
+  - fromNode: 1
+    fromPort: Storeys
+    toNode: 18
+    toPort: A
+  - fromNode: 5
+    fromPort: Value
+    toNode: 19
+    toPort: Width
+  - fromNode: 9
+    fromPort: Value
+    toNode: 19
+    toPort: Height
+  - fromNode: 1
+    fromPort: Seed
+    toNode: 19
+    toPort: Seed
+  - fromNode: 13
+    fromPort: Value
+    toNode: 20
+    toPort: X
+  - fromNode: 18
+    fromPort: Value
+    toNode: 20
+    toPort: Y
+  - fromNode: 17
+    fromPort: Value
+    toNode: 20
+    toPort: Z
+  - fromNode: 19
+    fromPort: Geometry
+    toNode: 21
+    toPort: Geometry
+  - fromNode: 20
+    fromPort: Vector
+    toNode: 21
+    toPort: Translation
+  - fromNode: 21
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Width
+    kind: 0
+    defaultValue:
+      port: Width
+      kind: 0
+      x: 16
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The block's width, along x (metres)
+    bodyInterface: {fileID: 0}
+  - name: Depth
+    kind: 0
+    defaultValue:
+      port: Depth
+      kind: 0
+      x: 14
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The block's depth, along z; the front is +z (metres)
+    bodyInterface: {fileID: 0}
+  - name: Storeys
+    kind: 1
+    defaultValue:
+      port: Storeys
+      kind: 1
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: How many storeys
+    bodyInterface: {fileID: 0}
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: Makes a different one
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 22
+  notes: 
+  formatVersion: 1

@@ -1,0 +1,247 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using GeometryNodes;
+
+namespace Heliopause.GeometryNodes
+{
+	/// Which sides of a box to write: a box standing on something needs no bottom, one under a roof no top
+	[Flags]
+	public enum BoxSides
+	{
+		None = 0, Front = 1, Back = 2, Left = 4, Right = 8, Top = 16, Bottom = 32,
+		Walls = Front | Back | Left | Right,
+		Standing = Walls | Top,
+		All = Standing | Bottom,
+	}
+
+	/// The small drawing kit Saltmere's, Carrowmoor's and Appleforth's building forms share: boxes, flat quads on a
+	/// wall, windows, roofs, solar panels and shrubs, all written as flat-coloured faces into a PrismWriter. Front is
+	/// +z, a building stands on y = 0 and is centred on x = 0, z = 0.
+	public static class FormKitB
+	{
+		// The solarpunk base: light walls, blue glass (alpha 0 so the shaders leave it clean), pale roofs, cyan only
+		// for railings, green for everything planted
+		public static readonly Color White = new(0.97f, 0.97f, 0.96f);
+		public static readonly Color Cream = new(0.95f, 0.92f, 0.85f);
+		public static readonly Color Glass = new(0.20f, 0.42f, 0.68f, 0);
+		public static readonly Color Railing = new(0.45f, 0.86f, 0.95f, 0);
+		public static readonly Color Stone = new(0.62f, 0.60f, 0.56f);
+		public static readonly Color DarkStone = new(0.46f, 0.45f, 0.43f);
+		public static readonly Color Wood = new(0.56f, 0.41f, 0.28f);
+		public static readonly Color DarkWood = new(0.38f, 0.28f, 0.20f);
+		public static readonly Color LightWood = new(0.80f, 0.68f, 0.50f);
+		public static readonly Color Roof = PitchedRoofNode.Pale;
+		public static readonly Color Panel = PitchedRoofNode.Panel;
+		public static readonly Color Green = new(0.36f, 0.58f, 0.27f);
+		public static readonly Color Hedge = new(0.28f, 0.48f, 0.23f);
+		public static readonly Color Dark = new(0.14f, 0.15f, 0.17f);
+
+		public static Vector3 V(float x, float y, float z) => new(x, y, z);
+
+		/// A flat quad on a plane of constant z, facing s (+1 front, -1 back)
+		public static void QuadZ(PrismWriter w, float x0, float x1, float y0, float y1, float z, int s, Color c) =>
+			w.Polygon(new[] { V(x0, y0, z), V(x1, y0, z), V(x1, y1, z), V(x0, y1, z) }, new Vector3(0, 0, s), c);
+
+		/// A flat quad on a plane of constant x, facing s
+		public static void QuadX(PrismWriter w, float z0, float z1, float y0, float y1, float x, int s, Color c) =>
+			w.Polygon(new[] { V(x, y0, z0), V(x, y0, z1), V(x, y1, z1), V(x, y1, z0) }, new Vector3(s, 0, 0), c);
+
+		/// A flat quad on a plane of constant y, facing s (+1 up)
+		public static void QuadY(PrismWriter w, float x0, float x1, float z0, float z1, float y, int s, Color c) =>
+			w.Polygon(new[] { V(x0, y, z0), V(x1, y, z0), V(x1, y, z1), V(x0, y, z1) }, new Vector3(0, s, 0), c);
+
+		/// A flat outline that may be concave (a stepped gable), ear-clipped, facing the way given
+		public static void Fill(PrismWriter w, List<Vector3> points, Vector3 facing, Color c)
+		{
+			MeshData temp = new MeshData();
+			FillCurveNode.Fill(temp, points);
+			for (int f = 0; f < temp.FaceCount; f++)
+			{
+				List<Vector3> face = new List<Vector3>();
+				for (int i = 0; i < temp.FaceSize[f]; i++)
+				{
+					face.Add(temp.Positions[temp.Corner(f, i)]);
+				}
+
+				w.Polygon(face, facing, c);
+			}
+		}
+
+		/// A closed box between two corners, the sides given
+		public static void Box(PrismWriter w, Vector3 min, Vector3 max, Color c, BoxSides sides = BoxSides.Standing, Color? top = null)
+		{
+			if (max.x - min.x < 1e-4f || max.y - min.y < 1e-4f || max.z - min.z < 1e-4f)
+			{
+				return;
+			}
+			if ((sides & BoxSides.Front) != 0)
+			{
+				QuadZ(w, min.x, max.x, min.y, max.y, max.z, 1, c);
+			}
+			if ((sides & BoxSides.Back) != 0)
+			{
+				QuadZ(w, min.x, max.x, min.y, max.y, min.z, -1, c);
+			}
+			if ((sides & BoxSides.Left) != 0)
+			{
+				QuadX(w, min.z, max.z, min.y, max.y, min.x, -1, c);
+			}
+			if ((sides & BoxSides.Right) != 0)
+			{
+				QuadX(w, min.z, max.z, min.y, max.y, max.x, 1, c);
+			}
+			if ((sides & BoxSides.Top) != 0)
+			{
+				QuadY(w, min.x, max.x, min.z, max.z, max.y, 1, top ?? c);
+			}
+			if ((sides & BoxSides.Bottom) != 0)
+			{
+				QuadY(w, min.x, max.x, min.z, max.z, min.y, -1, c);
+			}
+		}
+
+		public static void Box(PrismWriter w, float x0, float x1, float y0, float y1, float z0, float z1, Color c, BoxSides sides = BoxSides.Standing, Color? top = null) =>
+			Box(w, V(x0, y0, z0), V(x1, y1, z1), c, sides, top);
+
+		/// A window on a wall facing s along z: a frame quad, the glass on it and a mullion down the middle
+		public static void WindowZ(PrismWriter w, float cx, float cy, float z, int s, float ww, float wh, Color frame, Color glass)
+		{
+			QuadZ(w, cx - ww / 2 - 0.07f, cx + ww / 2 + 0.07f, cy - wh / 2 - 0.07f, cy + wh / 2 + 0.07f, z + s * 0.02f, s, frame);
+			QuadZ(w, cx - ww / 2, cx + ww / 2, cy - wh / 2, cy + wh / 2, z + s * 0.04f, s, glass);
+			QuadZ(w, cx - 0.025f, cx + 0.025f, cy - wh / 2, cy + wh / 2, z + s * 0.05f, s, frame);
+		}
+
+		/// A window on a wall facing s along x
+		public static void WindowX(PrismWriter w, float cz, float cy, float x, int s, float ww, float wh, Color frame, Color glass)
+		{
+			QuadX(w, cz - ww / 2 - 0.07f, cz + ww / 2 + 0.07f, cy - wh / 2 - 0.07f, cy + wh / 2 + 0.07f, x + s * 0.02f, s, frame);
+			QuadX(w, cz - ww / 2, cz + ww / 2, cy - wh / 2, cy + wh / 2, x + s * 0.04f, s, glass);
+			QuadX(w, cz - 0.025f, cz + 0.025f, cy - wh / 2, cy + wh / 2, x + s * 0.05f, s, frame);
+		}
+
+		/// A flat door-shaped quad with a round head (an arch) on a wall facing s along z
+		public static void ArchZ(PrismWriter w, float cx, float y0, float width, float height, float z, int s, Color c, int steps = 6)
+		{
+			float r = width / 2;
+			float spring = height - r;
+			List<Vector3> pts = new List<Vector3> { V(cx - r, y0, z), V(cx + r, y0, z) };
+			for (int i = 0; i <= steps; i++)
+			{
+				float a = Mathf.PI * i / steps;
+				pts.Add(V(cx + Mathf.Cos(a) * r, y0 + spring + Mathf.Sin(a) * r, z));
+			}
+
+			w.Polygon(pts, new Vector3(0, 0, s), c);
+		}
+
+		/// A roof over an eave rectangle (half sizes hx, hz about cx, cz, at height yEave) rising to a ridge along x of
+		/// half length rl and height yRidge: a gable when rl = hx, a hip when it is shorter. Slopes face out and up, the
+		/// ends are written in end colour when they are vertical, and a flat soffit closes the underside.
+		public static void RoofX(PrismWriter w, float cx, float cz, float hx, float hz, float yEave, float yRidge, float rl, Color slope, Color end, bool soffit = true)
+		{
+			rl = Mathf.Clamp(rl, 0, hx);
+			float rise = yRidge - yEave;
+			Vector3 a = V(cx - hx, yEave, cz + hz), b = V(cx + hx, yEave, cz + hz), c = V(cx + hx, yEave, cz - hz), d = V(cx - hx, yEave, cz - hz);
+			Vector3 rf0 = V(cx - rl, yRidge, cz), rf1 = V(cx + rl, yRidge, cz);
+			w.Polygon(new[] { a, b, rf1, rf0 }, new Vector3(0, hz, rise), slope);
+			w.Polygon(new[] { c, d, rf0, rf1 }, new Vector3(0, hz, -rise), slope);
+			bool hip = hx > rl + 1e-3f;
+			Color endC = hip ? slope : end;
+			float lean = hip ? (hx - rl) / Mathf.Max(0.01f, rise) : 0;
+			w.Polygon(new[] { d, a, rf0 }, new Vector3(-1, lean, 0), endC);
+			w.Polygon(new[] { b, c, rf1 }, new Vector3(1, lean, 0), endC);
+			if (soffit)
+			{
+				w.Polygon(new[] { d, c, b, a }, Vector3.down, end);
+			}
+		}
+
+		/// A roof whose ridge runs along z (a gable facing front): the same with x and z swapped
+		public static void RoofZ(PrismWriter w, float cx, float cz, float hx, float hz, float yEave, float yRidge, Color slope, Color end, bool soffit = true)
+		{
+			float rise = yRidge - yEave;
+			Vector3 a = V(cx - hx, yEave, cz + hz), b = V(cx + hx, yEave, cz + hz), c = V(cx + hx, yEave, cz - hz), d = V(cx - hx, yEave, cz - hz);
+			Vector3 f = V(cx, yRidge, cz + hz), r = V(cx, yRidge, cz - hz);
+			w.Polygon(new[] { d, a, f, r }, new Vector3(-rise, hx, 0), slope);
+			w.Polygon(new[] { b, c, r, f }, new Vector3(rise, hx, 0), slope);
+			w.Polygon(new[] { a, b, f }, Vector3.forward, end);
+			w.Polygon(new[] { c, d, r }, Vector3.back, end);
+			if (soffit)
+			{
+				w.Polygon(new[] { d, c, b, a }, Vector3.down, end);
+			}
+		}
+
+		/// A solar panel laid on a roof slope given by four of its corners, lifted 4 cm along its normal
+		public static void PanelOn(PrismWriter w, Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, Color c)
+		{
+			Vector3 n = Vector3.Cross(p1 - p0, p3 - p0).normalized;
+			if (n.y < 0)
+			{
+				n = -n;
+			}
+
+			Vector3 lift = n * 0.04f;
+			w.Polygon(new[] { p0 + lift, p1 + lift, p2 + lift, p3 + lift }, n, c);
+		}
+
+		/// A chimney stack with a cap
+		public static void Chimney(PrismWriter w, float x, float z, float y0, float y1, float size, Color stone, Color cap)
+		{
+			Box(w, x - size / 2, x + size / 2, y0, y1, z - size / 2, z + size / 2, stone, BoxSides.Walls);
+			Box(w, x - size / 2 - 0.06f, x + size / 2 + 0.06f, y1, y1 + 0.12f, z - size / 2 - 0.06f, z + size / 2 + 0.06f, cap, BoxSides.Standing | BoxSides.Bottom);
+		}
+
+		/// A low-poly shrub: a squashed dome of six sides standing at a point. Colour varies by face so a row of
+		/// them is not a row of identical lumps.
+		public static void Shrub(PrismWriter w, Vector3 at, float radius, float height, Color c, int seed)
+		{
+			const int n = 6;
+			Vector3[] low = new Vector3[n];
+			Vector3[] mid = new Vector3[n];
+			float turn = (seed % 7) * 0.2f;
+			for (int i = 0; i < n; i++)
+			{
+				float a = turn + i * Mathf.PI * 2 / n;
+				low[i] = at + V(Mathf.Cos(a) * radius * 0.7f, 0, Mathf.Sin(a) * radius * 0.7f);
+				float a2 = a + Mathf.PI / n;
+				mid[i] = at + V(Mathf.Cos(a2) * radius, height * 0.5f, Mathf.Sin(a2) * radius);
+			}
+
+			Vector3 apex = at + V(0, height, 0);
+			for (int i = 0; i < n; i++)
+			{
+				int j = (i + 1) % n;
+				Color shade = Tone(c, 0.88f + 0.12f * ((i + seed) % 3) / 2f);
+				Vector3 mouth = (low[i] + low[j] + mid[i] + mid[j]) / 4 - at;
+				w.Polygon(new[] { low[i], low[j], mid[j], mid[i] }, new Vector3(mouth.x, 0.2f, mouth.z), shade);
+				Vector3 crown = (mid[i] + mid[j] + apex) / 3 - at;
+				w.Polygon(new[] { mid[i], mid[j], apex }, new Vector3(crown.x, 1, crown.z), Tone(c, 1.08f));
+			}
+		}
+
+		/// A colour scaled lighter or darker, opaque
+		public static Color Tone(Color c, float k) => new(Mathf.Clamp01(c.r * k), Mathf.Clamp01(c.g * k), Mathf.Clamp01(c.b * k), c.a);
+
+		/// A planter along x: a wood box and a green top, from z to z + depth
+		public static void Planter(PrismWriter w, float cx, float y, float z, float length, float depth, Color box, Color plants)
+		{
+			Box(w, cx - length / 2, cx + length / 2, y, y + 0.22f, z, z + depth, box, BoxSides.Walls);
+			Box(w, cx - length / 2 + 0.03f, cx + length / 2 - 0.03f, y + 0.22f, y + 0.4f, z + 0.03f, z + depth - 0.03f, plants, BoxSides.Standing);
+		}
+
+		/// A 0 to 1 number from a seed and a salt, the same everywhere
+		public static float Hash(int seed, int salt)
+		{
+			unchecked
+			{
+				uint h = (uint)(seed * 73856093) ^ (uint)(salt * 19349663);
+				h ^= h >> 13;
+				h *= 0x5bd1e995;
+				h ^= h >> 15;
+				return (h & 0xFFFFFF) / (float)0x1000000;
+			}
+		}
+	}
+}

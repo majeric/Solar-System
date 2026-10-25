@@ -1,0 +1,155 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using GeometryNodes;
+using static Heliopause.GeometryNodes.Editor.CityGraphs;
+
+namespace Heliopause.GeometryNodes.Editor
+{
+	/// Portals and the glass tunnel (see RailGraphs). A portal stands at the origin with its opening looking towards -z
+	/// and its body running back to +z, so it sits where a line enters a hill; turn it half way round to end a bore.
+	public static partial class RailGraphs
+	{
+		private const float MountainWallTop = 10f, ShoreWallTop = 8f, PortalBottom = -1.2f, PortalHalfWidth = 9f;
+		private const float TubeRadius = 3.9f, TubeCentre = 1.4f;
+
+		/// A portal set into a slope for the bore: a white wall with the horseshoe opening and a stone ring round it,
+		/// wing walls running back into the hill, and planting on top
+		private static void MountainPortalGraph(GraphBuilder b)
+		{
+			Seed(b);
+			b.Output(Join(b,
+				Part(b, "Face", p => Slot(p, WallWithOpening(p, Horseshoe(BoreHalfWidth, BoreSpring, 14), PortalBottom, PortalHalfWidth, MountainWallTop, 1.8f, Concrete), Plain)),
+				Part(b, "Ring", p => PortalRing(p, Horseshoe(BoreHalfWidth + 0.45f, BoreSpring, 14), PortalStone)),
+				Part(b, "Wings", p => PortalWings(p, MountainWallTop)),
+				Part(b, "Planting", p => PortalPlanting(p, MountainWallTop)),
+				Part(b, "Dressing", p => PortalDressing(p, MountainWallTop, BoreHalfWidth + 0.9f))), "Geometry");
+		}
+
+		/// The shore end of the undersea tunnel: a white headwall with a round opening, standing where the beach drops
+		/// away. The glass tube carries on seaward from behind it.
+		private static void ShorePortalGraph(GraphBuilder b)
+		{
+			Seed(b);
+			List<Vector2> opening = Arc(0, TubeCentre, TubeRadius + 0.1f, 268, -88, 28);
+			List<Vector2> ring = Arc(0, TubeCentre, TubeRadius + 0.55f, 268, -88, 28);
+			b.Output(Join(b,
+				Part(b, "Face", p => Slot(p, WallWithOpening(p, opening, -3f, PortalHalfWidth, ShoreWallTop, 1.8f, Concrete), Plain)),
+				Part(b, "Ring", p => PortalRing(p, ring, Concrete)),
+				Part(b, "Wings", p => PortalWings(p, ShoreWallTop)),
+				Part(b, "Planting", p => PortalPlanting(p, ShoreWallTop)),
+				Part(b, "Dressing", p => PortalDressing(p, ShoreWallTop, TubeRadius + 0.9f)),
+				Part(b, "Cyan Ring", p => Slot(p, Paint(p, Sweep(p, Path(p, Arc(0, TubeCentre, TubeRadius + 0.2f, 268, -88, 28).Select(q => new Vector3(q.x, q.y, -0.38f))),
+					Rect(p, -0.06f, 0.06f, -0.06f, 0.06f)), Accent), CyanSlot).Label("Cyan light ring"))), "Geometry");
+		}
+
+		/// The band round an opening, swept along its outline and standing proud of the face
+		private static GraphBuilder.NodeRef PortalRing(GraphBuilder b, List<Vector2> outline, Color colour)
+		{
+			GraphBuilder.NodeRef path = Path(b, outline.Select(p => new Vector3(p.x, p.y, 0)));
+			return Slot(b, Paint(b, Sweep(b, path, Rect(b, -0.4f, 0.4f, -0.4f, 0.4f)), colour), Plain).Label("Ring round the opening");
+		}
+
+		/// A stone cornice under the turf, stone footings either side of the opening, and a living wall panel on each side
+		private static GraphBuilder.NodeRef PortalDressing(GraphBuilder b, float top, float opening)
+		{
+			float outer = PortalHalfWidth + 0.1f;
+			float footing = outer - opening;
+			GraphBuilder.NodeRef stone = Join(b,
+				BoxAt(b, new Vector3(2 * outer, 0.45f, 2.3f), new Vector3(0, top - 0.2f, 0.5f), PortalStone).Label("Cornice"),
+				BoxAt(b, new Vector3(footing, 1.3f, 2.2f), new Vector3(-(opening + footing / 2), PortalBottom + 0.65f, 0.4f), PortalStone).Label("Left footing"),
+				BoxAt(b, new Vector3(footing, 1.3f, 2.2f), new Vector3(opening + footing / 2, PortalBottom + 0.65f, 0.4f), PortalStone).Label("Right footing"));
+			GraphBuilder.NodeRef green = Pair(b, new Vector3(3.2f, top - 4.5f, 0.24f), new Vector3(6.3f, 1.4f + (top - 4.5f) / 2, -0.1f), Garden).Label("Living wall panels");
+			return Join(b, Slot(b, stone, Plain), Slot(b, green, Dappled));
+		}
+
+		/// Wing walls flaring back along the slope from each edge of the face
+		private static GraphBuilder.NodeRef PortalWings(GraphBuilder b, float top)
+		{
+			float height = top * 0.62f;
+			GraphBuilder.NodeRef Wing(float side)
+			{
+				Vector3 dir = new Vector3(side * Mathf.Sin(22f * Mathf.Deg2Rad), 0, Mathf.Cos(22f * Mathf.Deg2Rad));
+				Vector3 centre = new Vector3(side * PortalHalfWidth, PortalBottom + height / 2, 0) + dir * 4.5f;
+				return Paint(b, Move(b, Box(b, Vector3.one), centre, new Vector3(0.9f, height, 9f), new Vector3(0, side * 22f, 0)), Concrete).Label(side < 0 ? "Left wing" : "Right wing");
+			}
+
+			return Slot(b, Join(b, Wing(-1), Wing(1)), Plain);
+		}
+
+		/// A turf cap on the face with shrubs along it
+		private static GraphBuilder.NodeRef PortalPlanting(GraphBuilder b, float top)
+		{
+			GraphBuilder.NodeRef cap = Paint(b, Move(b, Box(b, Vector3.one), new Vector3(0, top + 0.25f, 0.9f), new Vector3(2 * PortalHalfWidth + 0.4f, 0.5f, 2.6f)), Grass).Label("Turf cap");
+			GraphBuilder.NodeRef row = b.Node("Curve/Curve Line").Set("Start", new Vector3(-8f, top + 0.5f, 0.9f)).Set("End", new Vector3(8f, top + 0.5f, 0.9f));
+			GraphBuilder.NodeRef spots = b.Node("Curve/Curve to Points").Setting("Mode", "Count").Set("Count", 6).From(row, "Curve", "Curve");
+			GraphBuilder.NodeRef shrub = Paint(b, Move(b, Ico(b, 1f, 1), new Vector3(0, 0.45f, 0), new Vector3(1.5f, 0.9f, 1.2f)), Hedge).Label("Shrub");
+			GraphBuilder.NodeRef shrubs = Realize(b, b.Node("Point/Instance on Points").From(spots, "Points", "Points").From(shrub, Out(shrub), "Instance")
+				.From(Vec(b, 0f, Rand(b, 0, 360, 3), 0f).Node, "Vector", "Rotation").Label("Shrubs"));
+			return Slot(b, Join(b, cap, shrubs), Dappled);
+		}
+
+		// ------------------------------------------------------------------------------------------------------------
+		// Undersea glass tunnel
+
+		/// The glass tube: blue-tinted glass seen from both sides on a slim white frame, a concrete invert carrying the
+		/// track, ribs every Rib Spacing, cyan strips along the floor edges and a real lamp every Light Spacing. The
+		/// tube is a round arch of 3.9 m radius whose lower part is the invert.
+		private static void GlassTunnelGraph(GraphBuilder b)
+		{
+			Param(b, "Curve", ValueKind.Geometry, null, "The line the tunnel follows: the top of the ballast");
+			Param(b, "Segment Length", ValueKind.Float, 4f, "The longest piece swept at a time (m)", 1, 10, true);
+			Param(b, "Rib Spacing", ValueKind.Float, 10f, "Between ribs (m)", 4, 30, true);
+			Param(b, "Light Spacing", ValueKind.Float, 25f, "A lamp every so many metres", 8, 100, true);
+			b.Output(Join(b, TrackGroup(b, 0f, 4.8f), Part(b, "Glass", TubeGlass), Part(b, "Frame", TubeFrame), Part(b, "Ribs", TubeRibs), Part(b, "Floor", TubeFloor), Part(b, "Lighting", TubeLighting)), "Geometry");
+		}
+
+		/// The base of the arch: the angle at which a circle of the tube's radius crosses the floor
+		private static float FloorAngle => Mathf.Asin((-0.05f - TubeCentre) / TubeRadius) * Mathf.Rad2Deg;
+
+		private static List<Vector3> TubeArc(float radius, int steps) =>
+			Arc(0, TubeCentre, radius, FloorAngle, 180 - FloorAngle, steps).Select(p => new Vector3(p.x, p.y, 0)).ToList();
+
+		/// The glass, swept as one open section and given again with its faces turned, so it shows from inside and out
+		private static GraphBuilder.NodeRef TubeGlass(GraphBuilder b)
+		{
+			GraphBuilder.NodeRef outside = Paint(b, Sweep(b, Line(b), Path(b, TubeArc(TubeRadius, 16))), SeaGlass).Label("Glass");
+			GraphBuilder.NodeRef inside = b.Node("Mesh/Flip Faces").From(outside, "Geometry", "Mesh").Label("Glass, turned");
+			return Slot(b, Join(b, outside, inside), GlassSlot);
+		}
+
+		/// The ribs round the glass, one every Rib Spacing
+		private static GraphBuilder.NodeRef TubeRibs(GraphBuilder b) =>
+			Slot(b, Along(b, Spots(b, Line(b), "Rib Spacing", 4f), Paint(b, Sweep(b, Path(b, TubeArc(TubeRadius + 0.04f, 16)), Rect(b, -0.12f, 0.12f, -0.17f, 0.17f)), Concrete).Label("A rib"), "Ribs"), Plain);
+
+		/// The frame: three slim stringers along the glass, and the invert it stands on
+		private static GraphBuilder.NodeRef TubeFrame(GraphBuilder b)
+		{
+			GraphBuilder.NodeRef line = Line(b);
+			List<Vector2> stringers = new List<Vector2> { Arc(0, TubeCentre, TubeRadius + 0.04f, 90, 90, 0)[0], Arc(0, TubeCentre, TubeRadius + 0.04f, 35, 35, 0)[0], Arc(0, TubeCentre, TubeRadius + 0.04f, 145, 145, 0)[0] };
+			GraphBuilder.NodeRef beams = Sweep(b, line, Join(b, stringers.Select(s => Rect(b, s.x - 0.1f, s.x + 0.1f, s.y - 0.1f, s.y + 0.1f)).ToArray()));
+			GraphBuilder.NodeRef invert = Sweep(b, line, Poly(b, -3.62f, -0.05f, 3.62f, -0.05f, 3.5f, -0.6f, 2.8f, -1.6f, 1.3f, -2.3f, -1.3f, -2.3f, -2.8f, -1.6f, -3.5f, -0.6f)).Label("Invert");
+			return Slot(b, Join(b, Paint(b, beams, Concrete), Paint(b, invert, Floor)), Plain);
+		}
+
+		/// What you walk on: a box collider every piece of the invert, not drawn
+		private static GraphBuilder.NodeRef TubeFloor(GraphBuilder b)
+		{
+			GraphBuilder.NodeRef spots = Spots(b, Line(b), "Segment Length", 2f);
+			return Along(b, spots, Walkable(b, Move(b, Box(b, Vector3.one), new Vector3(0, -0.55f, 0), new Vector3(7f, 1f, 4.4f)), "Tunnel Floor"), "Floor colliders");
+		}
+
+		/// Cyan strips at the floor edges (transit light) and a cool white lamp on the crown every Light Spacing
+		private static GraphBuilder.NodeRef TubeLighting(GraphBuilder b)
+		{
+			GraphBuilder.NodeRef line = Line(b);
+			GraphBuilder.NodeRef strips = Slot(b, Paint(b, Sweep(b, line, Join(b, Rect(b, -3.45f, -3.3f, -0.05f, 0.05f), Rect(b, 3.3f, 3.45f, -0.05f, 0.05f))), Accent), CyanSlot).Label("Cyan strips");
+			GraphBuilder.NodeRef spots = Spots(b, line, "Light Spacing", 8f);
+			float crown = TubeCentre + TubeRadius;
+			GraphBuilder.NodeRef fixture = BoxAt(b, new Vector3(0.5f, 0.12f, 1.0f), new Vector3(0, crown - 0.25f, 0), White).Label("Lamp fixture");
+			GraphBuilder.NodeRef lights = b.Node("Geometry/Point Light").Setting("Mode", "At Points").Set("Position", new Vector3(0, crown - 0.9f, 0)).Set("Color", new Color(0.8f, 0.92f, 1f))
+				.Set("Range", 30f).Set("Intensity", 1.1f).From(spots, "Points", "Geometry").Label("Lamps");
+			return Join(b, strips, Slot(b, Along(b, spots, fixture, "Fixtures"), Plain), lights);
+		}
+	}
+}
