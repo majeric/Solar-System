@@ -134,6 +134,135 @@ namespace Layout
 			return picture;
 		}
 
+		/// The whole world's cells as a patchwork, in the grid's map projection: each cell one flat colour for its mean
+		/// height (sea blues below the sea level, then lowland greens, upland olives, fell browns and grey peaks), a
+		/// touch lighter or darker at random so neighbours tell apart, over the ground's shading, with thin edges
+		public static Texture2D CellsMap(WorldHeights heights, WorldCells cells, float seaLevel, int width)
+		{
+			ISurfaceGrid grid = heights.Grid;
+			int height = Mathf.Max(1, Mathf.RoundToInt(width / grid.MapAspect));
+			float[,] ground = new float[width, height];
+			int[,] cellOf = new int[width, height];
+			float[,] fromEdge = new float[width, height];
+			System.Threading.Tasks.Parallel.For(0, height, y =>
+			{
+				for (int x = 0; x < width; x++)
+				{
+					Vector3 point = WorldHeightMap.PixelPoint(grid, width, height, x, y);
+					ground[x, y] = heights.HeightAt(point);
+					cellOf[x, y] = cells.CellAt(point, out float edge);
+					fromEdge[x, y] = edge;
+				}
+			});
+
+			float low = float.PositiveInfinity;
+			float high = float.NegativeInfinity;
+			for (int c = 0; c < cells.Count; c++)
+			{
+				low = Mathf.Min(low, cells.Mean[c]);
+				high = Mathf.Max(high, cells.Mean[c]);
+			}
+			Color[] colours = new Color[cells.Count];
+			System.Random random = new System.Random(cells.Settings.Seed);
+			for (int c = 0; c < cells.Count; c++)
+			{
+				colours[c] = CellColour(cells.Mean[c], seaLevel, low, high) * (0.93f + 0.14f * (float)random.NextDouble());
+			}
+
+			float pixelMetres = Vector3.Distance(WorldHeightMap.PixelPoint(grid, width, height, 0, height / 2), WorldHeightMap.PixelPoint(grid, width, height, 1, height / 2));
+			Vector3 light = new Vector3(-1, 1, 1.2f).normalized;
+			Color line = new Color(0.1f, 0.1f, 0.12f);
+			Color32[] pixels = new Color32[width * height];
+			System.Threading.Tasks.Parallel.For(0, height, y =>
+			{
+				for (int x = 0; x < width; x++)
+				{
+					int c = cellOf[x, y];
+					Color colour = colours[c];
+					if (cells.Mean[c] > seaLevel)
+					{
+						float dx = ground[(x + 1) % width, y] - ground[(x + width - 1) % width, y];
+						float dy = ground[x, Mathf.Min(y + 1, height - 1)] - ground[x, Mathf.Max(y - 1, 0)];
+						Vector3 normal = new Vector3(-dx, -dy, 2 * pixelMetres * 0.1f).normalized;
+						colour *= Mathf.Lerp(0.7f, 1.12f, Mathf.Clamp01(Vector3.Dot(normal, light)));
+					}
+					if (fromEdge[x, y] < pixelMetres * 0.5f)
+					{
+						colour = Color.Lerp(colour, line, cells.Mean[c] > seaLevel ? 0.35f : 0.15f);
+					}
+					colour.a = 1;
+					pixels[y * width + x] = colour;
+				}
+			});
+			Texture2D picture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+			picture.SetPixels32(pixels);
+			picture.Apply();
+			return picture;
+		}
+
+		/// A cell's colour for its mean height: blues under the sea, deeper darker; then green to olive to brown to grey
+		private static Color CellColour(float mean, float seaLevel, float low, float high)
+		{
+			if (mean <= seaLevel)
+			{
+				float depth = Mathf.InverseLerp(seaLevel, low, mean);
+				return Color.Lerp(new Color(0.42f, 0.62f, 0.82f), new Color(0.12f, 0.24f, 0.45f), Mathf.Sqrt(depth));
+			}
+			Color[] land = { new Color(0.55f, 0.72f, 0.38f), new Color(0.45f, 0.62f, 0.32f), new Color(0.62f, 0.6f, 0.38f), new Color(0.55f, 0.47f, 0.38f), new Color(0.72f, 0.7f, 0.68f), new Color(0.93f, 0.94f, 0.95f) };
+			float t = Mathf.InverseLerp(seaLevel, high, mean) * (land.Length - 1);
+			int k = Mathf.Min((int)t, land.Length - 2);
+			return Color.Lerp(land[k], land[k + 1], t - k);
+		}
+
+		/// A close look at one place, straight down, north up: the ground shaded and coloured over its own range, and the
+		/// cells' edges drawn on it where there are cells
+		public static Texture2D CloseUp(WorldHeights heights, WorldCells cells, Vector3 centre, float metres, int size, out float low, out float high)
+		{
+			float radius = ((SphereGrid)heights.Grid).Radius;
+			Vector3 up = centre.normalized;
+			Vector3 east = Vector3.Cross(Vector3.up, up).sqrMagnitude > 1e-6f ? Vector3.Cross(Vector3.up, up).normalized : Vector3.right;
+			Vector3 north = Vector3.Cross(up, east);
+			float pixel = metres / size;
+			float[,] ground = new float[size, size];
+			float[,] edges = new float[size, size];
+			System.Threading.Tasks.Parallel.For(0, size, y =>
+			{
+				for (int x = 0; x < size; x++)
+				{
+					Vector3 point = (up + (east * ((x + 0.5f) / size - 0.5f) + north * ((y + 0.5f) / size - 0.5f)) * (metres / radius)).normalized * radius;
+					ground[x, y] = heights.HeightAt(point);
+					edges[x, y] = float.PositiveInfinity;
+					if (cells != null)
+					{
+						cells.CellAt(point, out float fromEdge);
+						edges[x, y] = fromEdge;
+					}
+				}
+			});
+			low = float.PositiveInfinity;
+			high = float.NegativeInfinity;
+			foreach (float h in ground)
+			{
+				low = Mathf.Min(low, h);
+				high = Mathf.Max(high, h);
+			}
+			Texture2D picture = new Texture2D(size, size, TextureFormat.RGB24, false);
+			Paint(picture, ground, 0, low, Mathf.Max(high, low + 1), pixel * 0.5f);
+			Color line = new Color(0.08f, 0.08f, 0.1f);
+			for (int y = 0; y < size; y++)
+			{
+				for (int x = 0; x < size; x++)
+				{
+					if (edges[x, y] < pixel * 0.8f)
+					{
+						picture.SetPixel(x, y, Color.Lerp(picture.GetPixel(x, y), line, 0.75f));
+					}
+				}
+			}
+			picture.Apply();
+			return picture;
+		}
+
 		/// A direction's height (m), from the query
 		private static float Sample(WorldHeights heights, Vector3 direction)
 		{
