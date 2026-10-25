@@ -179,6 +179,15 @@ astronaut's poses, avatar and clips), and `solar-system-facts` for quick numbers
 When you brief a subagent, use the `agent-briefing` skill: it lists what every brief must say (ownership of files,
 the editor protocol, what not to run, time-boxes, how to report).
 
+**Use the cheapest model that keeps the quality** (Majeric, 2026-10-22, on trial; review its effectiveness with him):
+- **Haiku, low effort:** running tests or scripts and reporting results, lookups, and collecting screenshots.
+- **Sonnet, medium effort:** read-only investigations, catalogues, carrying out a written design, and code that
+  follows an existing pattern.
+- **Opus, the default:** new designs, hard algorithms, and work other agents build on.
+
+Quality comes from the brief: exact files, a definition of done, and the checks the agent must run. Review a cheaper
+agent's work before reporting it to Majeric.
+
 ## The web
 
 Be polite to small sites (OpenGameArt and similar): one request at a time with pauses, only the pages you need. Never

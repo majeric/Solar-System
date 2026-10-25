@@ -29,6 +29,10 @@ cover the points below. Short beats vague: list facts with file paths.
 
 - Only one agent should hold the editor for long; give the others work that type-checks outside it.
 - Fable (the big model) only for hard problems, and only with Majeric's yes.
+- Pick the cheapest model that keeps the quality (CLAUDE.md, "Working with other agents"): Haiku and low effort for
+  runs, checks and lookups; Sonnet and medium effort for investigations, catalogues and pattern-following code; Opus
+  for new designs, hard algorithms and foundations. Note each agent's model, and whether its work needed redoing, in
+  the to-do item `agent-model-trial`.
 - Don't duplicate a running agent's topic; message it instead (SendMessage to its name).
 
 ## While they run
