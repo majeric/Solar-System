@@ -12,7 +12,7 @@ namespace Layout
 	{
 		private static readonly string[] comingLayers =
 		{
-			"Regions (grown over the cells)", "Settlements", "Routes", "Land use", "Woods and wild", "Special places",
+			"Settlements", "Routes", "Land use", "Woods and wild", "Special places",
 			"Ground edits", "Inside settlements",
 		};
 
@@ -33,6 +33,10 @@ namespace Layout
 		private bool shoreOpen = true;
 		private bool climateOpen = true;
 		private bool riversOpen = true;
+		private bool regionsOpen = true;
+		private WorldRegions regions;
+		private string regionsNote;
+		private Texture2D regionsImage;
 		private WorldRivers rivers;
 		private Texture2D riversImage;
 		private WorldClimate climate;
@@ -129,11 +133,19 @@ namespace Layout
 			EditorGUILayout.EndFoldoutHeaderGroup();
 
 			EditorGUILayout.Space();
+			regionsOpen = EditorGUILayout.BeginFoldoutHeaderGroup(regionsOpen, "6. Regions: provinces grown over the cells");
+			if (regionsOpen)
+			{
+				DrawRegions();
+			}
+			EditorGUILayout.EndFoldoutHeaderGroup();
+
+			EditorGUILayout.Space();
 			using (new EditorGUI.DisabledScope(true))
 			{
 				for (int i = 0; i < comingLayers.Length; i++)
 				{
-					EditorGUILayout.LabelField($"{i + 6}. {comingLayers[i]}: not built yet", EditorStyles.wordWrappedLabel);
+					EditorGUILayout.LabelField($"{i + 7}. {comingLayers[i]}: not built yet", EditorStyles.wordWrappedLabel);
 				}
 			}
 			settings?.ApplyModifiedProperties();
@@ -601,6 +613,46 @@ namespace Layout
 			}
 		}
 
+		private void DrawRegions()
+		{
+			if (Rivers() == null)
+			{
+				EditorGUILayout.HelpBox("Work out the rivers first.", MessageType.Info);
+				return;
+			}
+			DrawChildren(Layout().FindProperty("regions"));
+			using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+			{
+				if (GUILayout.Button("Grow the regions"))
+				{
+					Apply();
+					Run(() => WorldRegionsBaker.GrowAndSave(bodyName, Settings().regions));
+				}
+			}
+
+			if (regions == null)
+			{
+				try
+				{
+					regions = WorldRegionsBaker.Load(bodyName);
+					regionsNote = regions != null ? $"{regions.Seats.Length} regions; land {WorldRegionsBaker.Areas(regions, Cells(), Shore())}; international ice {WorldRegionsBaker.International(regions, Cells(), Shore()) / 100:F1} km²" : null;
+				}
+				catch (System.Exception e)
+				{
+					lastResult = "Could not read the regions: " + e.Message;
+				}
+			}
+			if (regions != null)
+			{
+				Line(regionsNote);
+				DrawMap(LoadImage(ref regionsImage, WorldRegionsBaker.MapPathFor(bodyName)), "Each region its own colour, the international ice white, coastal waters tinted with their owner's colour, borders dark, each seat a ringed dot");
+			}
+			else
+			{
+				EditorGUILayout.HelpBox("No regions grown yet.", MessageType.Info);
+			}
+		}
+
 		private WorldRivers Rivers()
 		{
 			Heights();
@@ -709,6 +761,12 @@ namespace Layout
 			shore = null;
 			climate = null;
 			rivers = null;
+			regions = null;
+			if (regionsImage)
+			{
+				DestroyImmediate(regionsImage);
+			}
+			regionsImage = null;
 			if (riversImage)
 			{
 				DestroyImmediate(riversImage);

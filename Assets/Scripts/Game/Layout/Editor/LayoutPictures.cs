@@ -276,6 +276,44 @@ namespace Layout
 			return picture;
 		}
 
+		private static readonly Color[] regionColours =
+		{
+			new Color(0.86f, 0.52f, 0.42f), new Color(0.52f, 0.7f, 0.42f), new Color(0.46f, 0.6f, 0.84f), new Color(0.9f, 0.76f, 0.38f),
+			new Color(0.7f, 0.5f, 0.78f), new Color(0.42f, 0.74f, 0.72f), new Color(0.84f, 0.6f, 0.7f), new Color(0.66f, 0.66f, 0.4f),
+			new Color(0.56f, 0.56f, 0.74f), new Color(0.78f, 0.66f, 0.52f), new Color(0.5f, 0.78f, 0.56f), new Color(0.86f, 0.46f, 0.58f),
+		};
+
+		/// A region's colour on the maps
+		public static Color RegionColour(int region) => regionColours[region % regionColours.Length];
+
+		/// The regions: each its own colour over the ground's shading, the international ice white, coastal waters tinted
+		/// with their owner's colour, open sea blue, the borders drawn, and each seat marked
+		public static Texture2D RegionsMap(WorldHeights heights, WorldCells cells, WorldShore shore, WorldRegions regions, int width)
+		{
+			Color sea = new Color(0.2f, 0.34f, 0.56f);
+			Color[] colours = new Color[cells.Count];
+			bool[] shaded = new bool[cells.Count];
+			System.Random random = new System.Random(cells.Settings.Seed);
+			for (int c = 0; c < cells.Count; c++)
+			{
+				int r = regions.Region[c];
+				bool land = WorldRegions.IsLand(shore, c);
+				Color own = r == WorldRegions.International ? new Color(0.93f, 0.95f, 1f) : r >= 0 ? RegionColour(r) : sea;
+				Color colour = r == WorldRegions.OpenSea ? sea : land ? own : Color.Lerp(sea, own, 0.3f);
+				colours[c] = colour * Vary(random);
+				shaded[c] = land;
+			}
+			Texture2D picture = Patchwork(heights, cells, colours, shaded, shore.Settings.SeaLevel, width, regions.Region);
+			foreach (int seat in regions.Seats)
+			{
+				Vector2 uv = heights.Grid.MapPosition(cells.Seeds[seat]);
+				Dot(picture, uv.x * width, uv.y * picture.height, 7, Color.white);
+				Dot(picture, uv.x * width, uv.y * picture.height, 4.5f, new Color(0.15f, 0.08f, 0.12f));
+			}
+			picture.Apply();
+			return picture;
+		}
+
 		/// A filled round dot on a map, wrapping round its left and right edges
 		private static void Dot(Texture2D picture, float cx, float cy, float radius, Color colour)
 		{
@@ -303,7 +341,7 @@ namespace Layout
 
 		/// Cells filled with their colours over the ground's shading (where shaded), thin edges, and a line where the
 		/// ground crosses a level (NaN: none)
-		private static Texture2D Patchwork(WorldHeights heights, WorldCells cells, Color[] colours, bool[] shadedCells, float lineLevel, int width)
+		private static Texture2D Patchwork(WorldHeights heights, WorldCells cells, Color[] colours, bool[] shadedCells, float lineLevel, int width, int[] groups = null)
 		{
 			ISurfaceGrid grid = heights.Grid;
 			int height = Mathf.Max(1, Mathf.RoundToInt(width / grid.MapAspect));
@@ -341,6 +379,17 @@ namespace Layout
 					if (fromEdge[x, y] < pixelMetres * 0.5f)
 					{
 						colour = Color.Lerp(colour, line, shadedCells[c] ? 0.35f : 0.15f);
+					}
+					// Borders between groups (regions): where the next pixel along or up is another group's
+					if (groups != null)
+					{
+						int group = groups[c];
+						int right = groups[cellOf[(x + 1) % width, y]];
+						int up = groups[cellOf[x, Mathf.Min(y + 1, height - 1)]];
+						if ((right != group || up != group) && (group >= 0 || right >= 0 || up >= 0))
+						{
+							colour = Color.Lerp(colour, new Color(0.15f, 0.08f, 0.12f), 0.85f);
+						}
 					}
 					if (!float.IsNaN(lineLevel))
 					{

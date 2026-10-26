@@ -27,5 +27,8 @@ namespace Layout
 
 		[Header("5. Rivers and lakes")]
 		public RiverSettings rivers = RiverSettings.Default;
+
+		[Header("6. Regions")]
+		public RegionSettings regions = RegionSettings.Default;
 	}
 }

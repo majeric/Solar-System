@@ -44,3 +44,13 @@ MonoBehaviour:
     RiverFrom: 15
     LakeDepth: 3
     SourceWidth: 3
+  regions:
+    Count: 6
+    RidgeCost: 4
+    RiverCost: 300
+    SeaCost: 6
+    Balance: 0.5
+    CoastalWaters: 2
+    SeatShare: 0.04
+    IceFrom: 0.5
+    Seed: 1
