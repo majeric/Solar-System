@@ -30,5 +30,8 @@ namespace Layout
 
 		[Header("6. Regions")]
 		public RegionSettings regions = RegionSettings.Default;
+
+		[Header("7. Settlements")]
+		public SettlementSettings settlements = SettlementSettings.Default;
 	}
 }

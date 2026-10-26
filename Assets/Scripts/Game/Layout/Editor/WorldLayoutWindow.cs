@@ -12,7 +12,7 @@ namespace Layout
 	{
 		private static readonly string[] comingLayers =
 		{
-			"Settlements", "Routes", "Land use", "Woods and wild", "Special places",
+			"Routes", "Land use", "Woods and wild", "Special places",
 			"Ground edits", "Inside settlements",
 		};
 
@@ -34,6 +34,10 @@ namespace Layout
 		private bool climateOpen = true;
 		private bool riversOpen = true;
 		private bool regionsOpen = true;
+		private bool settlementsOpen = true;
+		private WorldSettlements settlements;
+		private string settlementsNote;
+		private Texture2D settlementsImage;
 		private WorldRegions regions;
 		private string regionsNote;
 		private Texture2D regionsImage;
@@ -141,11 +145,19 @@ namespace Layout
 			EditorGUILayout.EndFoldoutHeaderGroup();
 
 			EditorGUILayout.Space();
+			settlementsOpen = EditorGUILayout.BeginFoldoutHeaderGroup(settlementsOpen, "7. Settlements: cities, towns, villages and research stations");
+			if (settlementsOpen)
+			{
+				DrawSettlements();
+			}
+			EditorGUILayout.EndFoldoutHeaderGroup();
+
+			EditorGUILayout.Space();
 			using (new EditorGUI.DisabledScope(true))
 			{
 				for (int i = 0; i < comingLayers.Length; i++)
 				{
-					EditorGUILayout.LabelField($"{i + 7}. {comingLayers[i]}: not built yet", EditorStyles.wordWrappedLabel);
+					EditorGUILayout.LabelField($"{i + 8}. {comingLayers[i]}: not built yet", EditorStyles.wordWrappedLabel);
 				}
 			}
 			settings?.ApplyModifiedProperties();
@@ -653,6 +665,50 @@ namespace Layout
 			}
 		}
 
+		private void DrawSettlements()
+		{
+			if (regions == null)
+			{
+				regions = WorldRegionsBaker.Load(bodyName);
+			}
+			if (regions == null)
+			{
+				EditorGUILayout.HelpBox("Grow the regions first.", MessageType.Info);
+				return;
+			}
+			DrawChildren(Layout().FindProperty("settlements"));
+			using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+			{
+				if (GUILayout.Button("Place the settlements"))
+				{
+					Apply();
+					Run(() => WorldSettlementsBaker.PlaceAndSave(bodyName, Settings().settlements));
+				}
+			}
+
+			if (settlements == null)
+			{
+				try
+				{
+					settlements = WorldSettlementsBaker.Load(bodyName);
+					settlementsNote = settlements != null ? WorldSettlementsBaker.Summary(settlements) : null;
+				}
+				catch (System.Exception e)
+				{
+					lastResult = "Could not read the settlements: " + e.Message;
+				}
+			}
+			if (settlements != null)
+			{
+				Line(settlementsNote);
+				DrawMap(LoadImage(ref settlementsImage, WorldSettlementsBaker.MapPathFor(bodyName)), "Capital deep red (large ringed dot), cities red, towns orange, villages gold, research stations pink, each outlined; provinces faded behind");
+			}
+			else
+			{
+				EditorGUILayout.HelpBox("No settlements placed yet.", MessageType.Info);
+			}
+		}
+
 		private WorldRivers Rivers()
 		{
 			Heights();
@@ -762,6 +818,12 @@ namespace Layout
 			climate = null;
 			rivers = null;
 			regions = null;
+			settlements = null;
+			if (settlementsImage)
+			{
+				DestroyImmediate(settlementsImage);
+			}
+			settlementsImage = null;
 			if (regionsImage)
 			{
 				DestroyImmediate(regionsImage);

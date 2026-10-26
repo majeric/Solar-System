@@ -54,3 +54,15 @@ MonoBehaviour:
     SeatShare: 0.04
     IceFrom: 0.5
     Seed: 1
+  settlements:
+    CitiesPerProvince: 2
+    TownsPerProvince: 5
+    VillagesPerProvince: 7
+    ResearchStations: 3
+    CityCells: 24
+    CapitalCells: 40
+    TownCells: 6
+    VillageCells: 2
+    StationCells: 1
+    Spacing: 2.5
+    CapitalSite: Space Elevator

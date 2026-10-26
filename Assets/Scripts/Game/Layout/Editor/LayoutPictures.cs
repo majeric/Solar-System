@@ -314,6 +314,45 @@ namespace Layout
 			return picture;
 		}
 
+		/// The colour of each kind of settlement on the maps, in SettlementKind's order
+		public static readonly Color[] SettlementColours =
+		{
+			new Color(0.62f, 0.05f, 0.12f), new Color(0.85f, 0.18f, 0.2f), new Color(0.95f, 0.5f, 0.2f), new Color(0.96f, 0.76f, 0.25f), new Color(0.9f, 0.3f, 0.7f),
+		};
+
+		/// The settlements: each place's cells in its kind's colour and outlined, over its province's colour faded, the
+		/// sea blue; each centre a dot, the planet's capital a large ringed one
+		public static Texture2D SettlementsMap(WorldHeights heights, WorldCells cells, WorldShore shore, WorldRegions regions, WorldSettlements settlements, int width)
+		{
+			Color sea = new Color(0.22f, 0.36f, 0.58f);
+			Color[] colours = new Color[cells.Count];
+			bool[] shaded = new bool[cells.Count];
+			for (int c = 0; c < cells.Count; c++)
+			{
+				int r = regions.Region[c];
+				bool land = WorldRegions.IsLand(shore, c);
+				Color own = r == WorldRegions.International ? new Color(0.93f, 0.95f, 1f) : r >= 0 ? RegionColour(r) : sea;
+				Color colour = land ? Color.Lerp(own, new Color(0.92f, 0.92f, 0.9f), 0.55f) : sea;
+				int s = settlements.SettlementOf[c];
+				if (s >= 0)
+				{
+					colour = SettlementColours[(int)settlements.Places[s].kind];
+				}
+				colours[c] = colour;
+				shaded[c] = land;
+			}
+			Texture2D picture = Patchwork(heights, cells, colours, shaded, shore.Settings.SeaLevel, width, settlements.SettlementOf);
+			foreach (Settlement place in settlements.Places)
+			{
+				Vector2 uv = heights.Grid.MapPosition(cells.Seeds[place.centre]);
+				bool capital = place.kind == SettlementKind.Capital;
+				Dot(picture, uv.x * width, uv.y * picture.height, capital ? 9 : 4, Color.white);
+				Dot(picture, uv.x * width, uv.y * picture.height, capital ? 6 : 2.5f, new Color(0.1f, 0.05f, 0.08f));
+			}
+			picture.Apply();
+			return picture;
+		}
+
 		/// A filled round dot on a map, wrapping round its left and right edges
 		private static void Dot(Texture2D picture, float cx, float cy, float radius, Color colour)
 		{
