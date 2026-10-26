@@ -330,6 +330,20 @@ railway point closer to a river than both widths and a 7 m clearance is pushed t
 (each moved once, so every line meeting there still meets), then the line is drawn smooth again, until nothing moves.
 Railway on a river's ground went from 2% to 0.16% (a few points beside crossings that shifted as lines moved).
 
+**The ground edits, built 2026-10-25** (`WorldGroundEdits`, `Editor/WorldGroundEditsBaker`, the window's Ground edits
+panel). Majeric: "the claim regions in a voronoi cell is going to better define the bounds of a ground edit than
+mapping it on a texture." So the edits are shapes bounded by claims, not a height texture. Railway beds sit at the
+fitted track height; a cutting's face rises at 1 in 2 from the bed's edge until it meets the ground, an embankment's
+falls the same way, sized from the ground at both outer edges (side-hills) up to 30 m, beyond which the side stands as
+a retaining wall. Tunnels and viaducts leave the ground alone, and a tunnel claims no surface. The railway claims widen
+to hold their earthworks. Settlements are terraced in 4 m benches; river channels run 2 m below the lowest ground
+upstream, never rising downstream, the banks blending back; junctions get level pads. Where lines meet, rivers cut
+first (the lowest wins), then the nearest railway sets its bed over the ground as already edited. Pipeline order:
+curves, ground edits, lanes, claims, cell plans. Each cell plan carries its pieces of the edits (CellPack version 2),
+and `CellPlan.EditedHeight` gives a point's edited ground from the plan alone, the same as the whole world's edits.
+Humble Abode: 78 railway beds, 172 river channels, 19 pads; worked out in about a second. Open: the terraces make big
+plates with 4 m steps on gentle ground and a cliff at the settlement's edge (to-do world-layout-terrace-edges).
+
 **The cells, built 2026-10-25** (`SphereVoronoi`, `WorldCells`, the World Layout window's Cells panel): a Fibonacci
 lattice of seeds, as many as the cell size asks for, each nudged at random (irregularity), relaxed toward its cell's
 centre (Lloyd's), then exact spherical Voronoi cells, each corner shared by three cells. Settings in the window: size,

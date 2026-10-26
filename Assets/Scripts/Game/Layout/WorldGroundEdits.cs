@@ -1,0 +1,412 @@
+﻿using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+namespace Layout
+{
+	/// The ground edits layer's settings, tunable in the World Layout window
+	[System.Serializable]
+	public struct GroundEditSettings
+	{
+		[Tooltip("A cutting's or embankment's sides: metres out for each metre down or up (2 is 1 in 2)")]
+		[Range(0.5f, 4)] public float SideSlope;
+
+		[Tooltip("The furthest a cutting's or embankment's side reaches (m): where the hill is too steep for the slope to meet it sooner, the side stands steeper there, as a retaining wall")]
+		[Range(5, 80)] public float MaxSides;
+
+		[Tooltip("Settlements are terraced in benches this high (m), following the hill: no cut or fill more than half of it")]
+		[Range(1, 12)] public float TerraceStep;
+
+		[Tooltip("How far a river's bed lies below the lowest ground upstream (m)")]
+		[Range(0.5f, 6)] public float ChannelDepth;
+
+		[Tooltip("A junction's pad is level out to this share of its radius, then blends to the ground")]
+		[Range(0, 1)] public float PadFlat;
+
+		public static GroundEditSettings Default => new GroundEditSettings { SideSlope = 2, MaxSides = 30, TerraceStep = 4, ChannelDepth = 2, PadFlat = 0.6f };
+	}
+
+	/// One line's edit, in whatever frame the caller uses: points along it, the half width of its bed or channel, its
+	/// sides beyond that (a railway's earthworks, a river's banks), and the height it sets (a railway's track, a
+	/// river's bed). NaN height: no edit at that point (a tunnel, a viaduct)
+	public class LineEdit
+	{
+		public bool railway;
+		public Vector3[] points;
+		public float[] half;
+		public float[] sides;
+		public float[] height;
+	}
+
+	/// A level pad round a point
+	public class PadEdit
+	{
+		public Vector3 centre;
+		public float radius;
+		public float height;
+	}
+
+	/// Ground edits: what the ground must become under what has been planned, each bounded by its claim (Majeric,
+	/// 2026-10-25: "the claim regions in a voronoi cell is going to better define the bounds of a ground edit than
+	/// mapping it on a texture"). Railway beds at their fitted track height, measured now against the true ground: a
+	/// cutting or embankment gets sloping sides out to where they meet the ground, and its claim widens to hold them; a
+	/// tunnel or viaduct leaves the ground alone. Settlements are terraced in benches that follow the hill. River
+	/// channels run a little below the lowest ground upstream, never rising downstream, the banks blending back. Junctions
+	/// get a level pad. Shapes, not a texture: the edited height of any point is worked out from them
+	public class WorldGroundEdits
+	{
+		private const int Magic = 0x45475049; // "IPGE"
+		private const int Version = 1;
+
+		public readonly GroundEditSettings Settings;
+
+		/// One per corridor, in WorldCorridors' order
+		public readonly LineEdit[] Lines;
+
+		public readonly PadEdit[] Pads;
+
+		public WorldGroundEdits(GroundEditSettings settings, LineEdit[] lines, PadEdit[] pads)
+		{
+			Settings = settings;
+			Lines = lines;
+			Pads = pads;
+		}
+
+		public static WorldGroundEdits Work(WorldHeights heights, WorldCorridors corridors, RouteSettings routeSettings, ClaimSettings claimSettings, GroundEditSettings settings)
+		{
+			LineEdit[] lines = new LineEdit[corridors.Corridors.Length];
+			for (int k = 0; k < lines.Length; k++)
+			{
+				Corridor corridor = corridors.Corridors[k];
+				int n = corridor.points.Length;
+				LineEdit line = new LineEdit
+				{
+					railway = WorldCorridors.IsRailway(corridor.kind), points = corridor.points, half = new float[n], sides = new float[n], height = new float[n],
+				};
+				if (line.railway)
+				{
+					for (int i = 0; i < n; i++)
+					{
+						float ground = heights.HeightAt(corridor.points[i]);
+						float offset = corridor.track[i] - ground;
+						line.half[i] = corridor.widths[i] / 2 + claimSettings.RailwayMargin;
+						bool tunnel = offset <= -routeSettings.TunnelFrom;
+						bool structure = tunnel || offset >= routeSettings.ViaductFrom;
+						line.height[i] = structure ? float.NaN : corridor.track[i];
+						line.sides[i] = structure ? 0 : Mathf.Min(Mathf.Abs(offset) * settings.SideSlope, settings.MaxSides);
+						// On a side-hill the uphill side must reach further: sized from the ground out at both edges too,
+						// over again as the edges move out, with a metre to spare (the face itself stops at the ground)
+						if (!structure && n > 1)
+						{
+							Vector3 up = corridor.points[i].normalized;
+							Vector3 side = Vector3.Cross(up, corridor.points[Mathf.Min(i + 1, n - 1)] - corridor.points[Mathf.Max(i - 1, 0)]).normalized;
+							float radius = corridor.points[i].magnitude;
+							for (int pass = 0; pass < 8; pass++)
+							{
+								float reach = line.half[i] + line.sides[i];
+								float worst = Mathf.Abs(offset);
+								foreach (float sign in new[] { 1f, -1f })
+								{
+									Vector3 edge = (corridor.points[i] + side * (sign * reach)).normalized * radius;
+									worst = Mathf.Max(worst, Mathf.Abs(corridor.track[i] - heights.HeightAt(edge)));
+								}
+								line.sides[i] = Mathf.Min(worst * settings.SideSlope + 1, settings.MaxSides);
+							}
+						}
+						// A tunnel takes no ground on the surface
+						if (tunnel)
+						{
+							line.half[i] = 0;
+						}
+					}
+				}
+				else
+				{
+					// The bed: the lowest ground so far down the course, less the depth, so it never rises downstream
+					float lowest = float.PositiveInfinity;
+					for (int i = 0; i < n; i++)
+					{
+						lowest = Mathf.Min(lowest, heights.HeightAt(corridor.points[i]));
+						line.half[i] = corridor.widths[i] / 2;
+						line.sides[i] = claimSettings.RiverBank;
+						line.height[i] = lowest - settings.ChannelDepth;
+					}
+				}
+				lines[k] = line;
+			}
+
+			List<PadEdit> pads = new List<PadEdit>();
+			foreach (Node node in corridors.Nodes)
+			{
+				if (node.kind == NodeKind.Junction)
+				{
+					pads.Add(new PadEdit { centre = node.centre, radius = node.radius, height = heights.HeightAt(node.centre) });
+				}
+			}
+			return new WorldGroundEdits(settings, lines, pads.ToArray());
+		}
+
+		/// A point's height once the edits are made, from the natural ground there: the settlement's terraces first, then
+		/// a junction's pad, a river's channel (the lowest) and a railway's bed over them (the nearest decides). The
+		/// lines are given as candidates near the point (all of them will do, slowly)
+		public static float Edited(Vector3 point, float ground, bool settled, float terraceStep, IEnumerable<LineEdit> lines, IEnumerable<PadEdit> pads, float padFlat, float sideSlope)
+		{
+			float height = ground;
+			if (settled && terraceStep > 0)
+			{
+				height = Mathf.Round(ground / terraceStep) * terraceStep;
+			}
+			foreach (PadEdit pad in pads)
+			{
+				float d = Vector3.Distance(pad.centre, point);
+				if (d < pad.radius)
+				{
+					float flat = pad.radius * padFlat;
+					float blend = d <= flat ? 1 : 1 - (d - flat) / Mathf.Max(0.01f, pad.radius - flat);
+					height = Mathf.Lerp(height, pad.height, blend);
+				}
+			}
+			// Rivers cut their channels (the lowest wins); then the nearest railway reaching the point sets its bed or side
+			float nearestRailway = float.PositiveInfinity;
+			float railwayHeight = float.NaN;
+			foreach (LineEdit line in lines)
+			{
+				if (!Nearest(line, point, out float d, out float half, out float sides, out float target) || float.IsNaN(target) || d > half + sides)
+				{
+					continue;
+				}
+				if (!line.railway)
+				{
+					// A river's banks blend back to the ground
+					height = Mathf.Min(height, d <= half ? target : Mathf.Lerp(target, ground, (d - half) / Mathf.Max(0.01f, sides)));
+					continue;
+				}
+				// A cutting's face rises from the bed's edge at the side slope until it meets the ground (as terraced or
+				// channelled), an embankment's falls the same way; a side cut short by its furthest reach stands there as a wall
+				float rise = Mathf.Max(0, d - half) / sideSlope;
+				float edited = height > target ? Mathf.Min(height, target + rise) : Mathf.Max(height, target - rise);
+				if (d < nearestRailway)
+				{
+					nearestRailway = d;
+					railwayHeight = edited;
+				}
+			}
+			return float.IsNaN(railwayHeight) ? height : railwayHeight;
+		}
+
+		/// The nearest point of a line to a point: its distance, and the half width, sides and height there
+		private static bool Nearest(LineEdit line, Vector3 point, out float distance, out float half, out float sides, out float height)
+		{
+			distance = float.PositiveInfinity;
+			half = 0;
+			sides = 0;
+			height = float.NaN;
+			for (int s = 0; s < line.points.Length - 1; s++)
+			{
+				Vector3 a = line.points[s];
+				Vector3 ab = line.points[s + 1] - a;
+				float t = Mathf.Clamp01(Vector3.Dot(point - a, ab) / Mathf.Max(1e-6f, ab.sqrMagnitude));
+				float d = Vector3.Distance(a + ab * t, point);
+				if (d < distance)
+				{
+					distance = d;
+					half = Mathf.Lerp(line.half[s], line.half[s + 1], t);
+					sides = Mathf.Lerp(line.sides[s], line.sides[s + 1], t);
+					// A point on a structure's stretch takes no edit; between a structure and earth, the earth's height
+					float h0 = line.height[s];
+					float h1 = line.height[s + 1];
+					height = float.IsNaN(h0) ? h1 : float.IsNaN(h1) ? h0 : Mathf.Lerp(h0, h1, t);
+					if (float.IsNaN(h0) && float.IsNaN(h1))
+					{
+						height = float.NaN;
+					}
+				}
+			}
+			return !float.IsPositiveInfinity(distance);
+		}
+
+		/// Each cell's own pieces of the lines: for every line, the runs of its segments whose edit (with its sides)
+		/// reaches the cell, as lines of their own; with each piece's line and first point, for the cell plans
+		public List<(LineEdit piece, int line, int first)>[] ByCell(WorldCells cells)
+		{
+			List<(LineEdit, int, int)>[] byCell = new List<(LineEdit, int, int)>[cells.Count];
+			for (int l = 0; l < Lines.Length; l++)
+			{
+				LineEdit line = Lines[l];
+				Dictionary<int, List<int>> segmentsOf = new Dictionary<int, List<int>>();
+				for (int s = 0; s < line.points.Length - 1; s++)
+				{
+					float reach = Mathf.Max(line.half[s] + line.sides[s], line.half[s + 1] + line.sides[s + 1]);
+					foreach (int c in Reached(cells, line.points[s], line.points[s + 1], reach))
+					{
+						(segmentsOf.TryGetValue(c, out List<int> list) ? list : segmentsOf[c] = new List<int>()).Add(s);
+					}
+				}
+				foreach (KeyValuePair<int, List<int>> entry in segmentsOf)
+				{
+					List<int> segments = entry.Value;
+					int run = 0;
+					while (run < segments.Count)
+					{
+						int end = run;
+						while (end + 1 < segments.Count && segments[end + 1] == segments[end] + 1)
+						{
+							end++;
+						}
+						int first = segments[run];
+						int last = segments[end] + 1;
+						(byCell[entry.Key] ??= new List<(LineEdit, int, int)>()).Add((Piece(line, first, last), l, first));
+						run = end + 1;
+					}
+				}
+			}
+			return byCell;
+		}
+
+		/// A line's points from one to another, as a line of its own
+		public static LineEdit Piece(LineEdit line, int first, int last)
+		{
+			int n = last - first + 1;
+			LineEdit piece = new LineEdit { railway = line.railway, points = new Vector3[n], half = new float[n], sides = new float[n], height = new float[n] };
+			System.Array.Copy(line.points, first, piece.points, 0, n);
+			System.Array.Copy(line.half, first, piece.half, 0, n);
+			System.Array.Copy(line.sides, first, piece.sides, 0, n);
+			System.Array.Copy(line.height, first, piece.height, 0, n);
+			return piece;
+		}
+
+		/// The cells a segment, or its reach either side, touches: its ends and middle, moved out sideways too
+		public static HashSet<int> Reached(WorldCells cells, Vector3 a, Vector3 b, float reach)
+		{
+			HashSet<int> found = new HashSet<int>();
+			Vector3 along = b - a;
+			Vector3 up = ((a + b) / 2).normalized;
+			Vector3 side = along.sqrMagnitude > 1e-6f ? Vector3.Cross(up, along).normalized : Vector3.Cross(up, Vector3.right).normalized;
+			Vector3 forward = along.sqrMagnitude > 1e-6f ? along.normalized : Vector3.Cross(side, up);
+			foreach (Vector3 p in new[] { a, (a + b) / 2, b })
+			{
+				found.Add(cells.CellAt(p));
+				found.Add(cells.CellAt(p + side * reach));
+				found.Add(cells.CellAt(p - side * reach));
+			}
+			found.Add(cells.CellAt(a - forward * reach));
+			found.Add(cells.CellAt(b + forward * reach));
+			return found;
+		}
+
+		/// The pads reaching each cell
+		public List<PadEdit>[] PadsByCell(WorldCells cells)
+		{
+			List<PadEdit>[] byCell = new List<PadEdit>[cells.Count];
+			foreach (PadEdit pad in Pads)
+			{
+				foreach (int c in Reached(cells, pad.centre, pad.centre, pad.radius))
+				{
+					(byCell[c] ??= new List<PadEdit>()).Add(pad);
+				}
+			}
+			return byCell;
+		}
+
+		/// The most any edit cuts down or builds up, for reading: deepest cutting, highest bank (railways)
+		public void Extremes(WorldHeights heights, out float deepest, out float highest, out float widestSides)
+		{
+			deepest = 0;
+			highest = 0;
+			widestSides = 0;
+			foreach (LineEdit line in Lines)
+			{
+				if (!line.railway)
+				{
+					continue;
+				}
+				for (int i = 0; i < line.points.Length; i++)
+				{
+					if (float.IsNaN(line.height[i]))
+					{
+						continue;
+					}
+					float offset = line.height[i] - heights.HeightAt(line.points[i]);
+					deepest = Mathf.Min(deepest, offset);
+					highest = Mathf.Max(highest, offset);
+					widestSides = Mathf.Max(widestSides, line.sides[i]);
+				}
+			}
+		}
+
+		public byte[] ToBytes()
+		{
+			using MemoryStream stream = new MemoryStream();
+			using BinaryWriter writer = new BinaryWriter(stream);
+			writer.Write(Magic);
+			writer.Write(Version);
+			writer.Write(JsonUtility.ToJson(Settings));
+			writer.Write(Lines.Length);
+			foreach (LineEdit line in Lines)
+			{
+				writer.Write(line.railway);
+				writer.Write(line.points.Length);
+				for (int i = 0; i < line.points.Length; i++)
+				{
+					writer.Write(line.points[i].x);
+					writer.Write(line.points[i].y);
+					writer.Write(line.points[i].z);
+					writer.Write(line.half[i]);
+					writer.Write(line.sides[i]);
+					writer.Write(line.height[i]);
+				}
+			}
+			writer.Write(Pads.Length);
+			foreach (PadEdit pad in Pads)
+			{
+				writer.Write(pad.centre.x);
+				writer.Write(pad.centre.y);
+				writer.Write(pad.centre.z);
+				writer.Write(pad.radius);
+				writer.Write(pad.height);
+			}
+			writer.Flush();
+			return stream.ToArray();
+		}
+
+		public static WorldGroundEdits FromBytes(byte[] bytes)
+		{
+			using MemoryStream stream = new MemoryStream(bytes);
+			using BinaryReader reader = new BinaryReader(stream);
+			if (reader.ReadInt32() != Magic)
+			{
+				throw new InvalidDataException("not a ground edits file");
+			}
+			int version = reader.ReadInt32();
+			if (version != Version)
+			{
+				throw new InvalidDataException($"ground edits version {version}, expected {Version}: work them out again");
+			}
+			GroundEditSettings settings = JsonUtility.FromJson<GroundEditSettings>(reader.ReadString());
+			LineEdit[] lines = new LineEdit[reader.ReadInt32()];
+			for (int k = 0; k < lines.Length; k++)
+			{
+				LineEdit line = new LineEdit { railway = reader.ReadBoolean() };
+				int n = reader.ReadInt32();
+				line.points = new Vector3[n];
+				line.half = new float[n];
+				line.sides = new float[n];
+				line.height = new float[n];
+				for (int i = 0; i < n; i++)
+				{
+					line.points[i] = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+					line.half[i] = reader.ReadSingle();
+					line.sides[i] = reader.ReadSingle();
+					line.height[i] = reader.ReadSingle();
+				}
+				lines[k] = line;
+			}
+			PadEdit[] pads = new PadEdit[reader.ReadInt32()];
+			for (int i = 0; i < pads.Length; i++)
+			{
+				pads[i] = new PadEdit { centre = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle()), radius = reader.ReadSingle(), height = reader.ReadSingle() };
+			}
+			return new WorldGroundEdits(settings, lines, pads);
+		}
+	}
+}

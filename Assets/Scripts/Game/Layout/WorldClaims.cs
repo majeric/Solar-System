@@ -100,7 +100,7 @@ namespace Layout
 		}
 
 		public static WorldClaims Gather(WorldCells cells, WorldRivers rivers, WorldSettlements settlements, WorldRoutes routes, WorldSpecialPlaces special,
-			ClaimSettings settings, WorldCorridors corridors = null, WorldLanes lanes = null, WorldCells edgeCells = null)
+			ClaimSettings settings, WorldCorridors corridors = null, WorldLanes lanes = null, WorldGroundEdits edits = null)
 		{
 			int count = cells.Count;
 			List<LineClaim> lines = new List<LineClaim>();
@@ -109,8 +109,21 @@ namespace Layout
 			// With the curves and crossings shaped, the strips follow the curves and each crossing claims its ground
 			if (corridors != null)
 			{
-				foreach (Corridor corridor in corridors.Corridors)
+				for (int k = 0; k < corridors.Corridors.Length; k++)
 				{
+					Corridor corridor = corridors.Corridors[k];
+					if (edits != null && WorldCorridors.IsRailway(corridor.kind))
+					{
+						// The bed (with its margin) and the earthworks' sides each way; over a tunnel, nothing
+						LineEdit edit = edits.Lines[k];
+						float[] widths = new float[corridor.points.Length];
+						for (int i = 0; i < widths.Length; i++)
+						{
+							widths[i] = 2 * (edit.half[i] + edit.sides[i]);
+						}
+						lines.Add(new LineClaim { kind = corridor.kind, points = corridor.points, widths = widths, margin = 0 });
+						continue;
+					}
 					lines.Add(new LineClaim
 					{
 						kind = corridor.kind, points = corridor.points, widths = corridor.widths,

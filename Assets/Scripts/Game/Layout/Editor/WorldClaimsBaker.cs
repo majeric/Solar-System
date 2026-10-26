@@ -22,7 +22,7 @@ namespace Layout
 				return "Make every layer up to the settlements first";
 			}
 			WorldClaims claims = WorldClaims.Gather(cells, rivers, settlements, WorldRoutesBaker.Load(bodyName), WorldSpecialPlacesBaker.Load(bodyName), settings,
-				WorldCorridorsBaker.Load(bodyName), WorldLanesBaker.Load(bodyName));
+				WorldCorridorsBaker.Load(bodyName), WorldLanesBaker.Load(bodyName), WorldGroundEditsBaker.Load(bodyName));
 			System.IO.File.WriteAllBytes(PathFor(bodyName), claims.ToBytes());
 			long gathered = timer.ElapsedMilliseconds;
 			Texture2D map = LayoutPictures.ClaimsMap(WorldHeightsBaker.Load(bodyName), cells, shore, claims, 4096);

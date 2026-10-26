@@ -12,7 +12,7 @@ namespace Layout
 	{
 		private static readonly string[] comingLayers =
 		{
-			"Ground edits", "Inside settlements",
+			"Inside settlements",
 		};
 
 		private const string BodyPref = "Layout.Body";
@@ -42,6 +42,8 @@ namespace Layout
 		private bool corridorsOpen = true;
 		private bool lanesOpen = true;
 		private bool packOpen = true;
+		private bool editsOpen = true;
+		private string editsNote;
 		private string packNote;
 		private string lanesNote;
 		private Texture2D lanesImage;
@@ -219,7 +221,15 @@ namespace Layout
 			EditorGUILayout.EndFoldoutHeaderGroup();
 
 			EditorGUILayout.Space();
-			lanesOpen = EditorGUILayout.BeginFoldoutHeaderGroup(lanesOpen, "13. Lanes, hedges and walls: the cell edges");
+			editsOpen = EditorGUILayout.BeginFoldoutHeaderGroup(editsOpen, "13. Ground edits: beds, terraces, channels and pads");
+			if (editsOpen)
+			{
+				DrawEdits();
+			}
+			EditorGUILayout.EndFoldoutHeaderGroup();
+
+			EditorGUILayout.Space();
+			lanesOpen = EditorGUILayout.BeginFoldoutHeaderGroup(lanesOpen, "14. Lanes, hedges and walls: the cell edges");
 			if (lanesOpen)
 			{
 				DrawLanes();
@@ -227,7 +237,7 @@ namespace Layout
 			EditorGUILayout.EndFoldoutHeaderGroup();
 
 			EditorGUILayout.Space();
-			claimsOpen = EditorGUILayout.BeginFoldoutHeaderGroup(claimsOpen, "14. Claims: the ground the layers have taken");
+			claimsOpen = EditorGUILayout.BeginFoldoutHeaderGroup(claimsOpen, "15. Claims: the ground the layers have taken");
 			if (claimsOpen)
 			{
 				DrawClaims();
@@ -235,7 +245,7 @@ namespace Layout
 			EditorGUILayout.EndFoldoutHeaderGroup();
 
 			EditorGUILayout.Space();
-			packOpen = EditorGUILayout.BeginFoldoutHeaderGroup(packOpen, "15. Cell plans: every cell predefined, in one pack");
+			packOpen = EditorGUILayout.BeginFoldoutHeaderGroup(packOpen, "16. Cell plans: every cell predefined, in one pack");
 			if (packOpen)
 			{
 				DrawPack();
@@ -247,7 +257,7 @@ namespace Layout
 			{
 				for (int i = 0; i < comingLayers.Length; i++)
 				{
-					EditorGUILayout.LabelField($"{i + 16}. {comingLayers[i]}: not built yet", EditorStyles.wordWrappedLabel);
+					EditorGUILayout.LabelField($"{i + 17}. {comingLayers[i]}: not built yet", EditorStyles.wordWrappedLabel);
 				}
 			}
 			settings?.ApplyModifiedProperties();
@@ -1035,6 +1045,27 @@ namespace Layout
 			DrawMap(LoadImage(ref lanesImage, WorldLanesBaker.MapPathFor(bodyName)), "Lanes as pale tracks over the land use; in the close-up (click a map) lanes tan, hedges dark green, walls grey, fences brown, their crossings white. Laying them gathers the claims again");
 		}
 
+		private void DrawEdits()
+		{
+			DrawChildren(Layout().FindProperty("groundEdits"));
+			using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+			{
+				if (GUILayout.Button("Work out the ground edits"))
+				{
+					Apply();
+					Run(() => WorldGroundEditsBaker.WorkAndSave(bodyName, Settings().groundEdits) + "\n" + WorldClaimsBaker.GatherAndSave(bodyName, Settings().claims) + "\n" +
+					          CellPackBaker.CutAndSave(bodyName));
+				}
+			}
+			if (editsNote == null)
+			{
+				WorldGroundEdits worked = WorldGroundEditsBaker.Load(bodyName);
+				editsNote = worked != null && Heights() != null ? WorldGroundEditsBaker.Summary(worked, Heights()) : "Not worked out yet.";
+			}
+			Line(editsNote);
+			Line("Working them out gathers the claims and writes the cell plans again (the railways' claims widen for their earthworks).");
+		}
+
 		private void DrawPack()
 		{
 			Line("Each cell's plan stands alone: its outline and edges, what it is, and its pieces of every strip, spot and special place that reaches it, in its own frame. One file holds them all, with an index to read any cell directly.");
@@ -1217,6 +1248,7 @@ namespace Layout
 			corridorsNote = null;
 			lanesNote = null;
 			packNote = null;
+			editsNote = null;
 			if (lanesImage)
 			{
 				DestroyImmediate(lanesImage);

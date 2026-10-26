@@ -3185,6 +3185,14 @@
           "requestedBy": "agent",
           "date": "2026-10-25",
           "body": "2026-10-25: Line 21 runs on Line 1's alignment for its last 250 m at the opposite grade; holding it level with Line 1 there puts Kingfisherthwaite's platform ~27 m under the ground. Fix the curve (the branch should leave Line 1 sooner, RailCorridorBuilder.Junction's Slide) or the routes. Also lines 14 and 47 now end in tunnels that fake river viaducts used to hide."
+        },
+        {
+          "id": "world-layout-terrace-edges",
+          "title": "World layout: settlement terraces are 4 m plates with a cliff at the settlement's edge",
+          "status": "bug",
+          "project": "humble-abode",
+          "date": "2026-10-25",
+          "body": "Seen in the first ground edits pictures (2026-10-25): rounding a settlement's ground to 4 m benches makes big flat plates with 4 m steps on gentle slopes, and a cliff of up to 2 m where the settlement's cells meet untouched ground. Likely wants benches per block or plot (the inside-settlements layer) and a blend back to the ground at the edge."
         }
       ]
     },
@@ -3527,6 +3535,24 @@
       "id": "done",
       "title": "Done",
       "items": [
+        {
+          "id": "world-layout-ground-edits",
+          "title": "World layout: ground edits bounded by claims (rail beds, terraces, river channels, pads)",
+          "status": "checked",
+          "priority": "high",
+          "project": "humble-abode",
+          "requestedBy": "Majeric",
+          "date": "2026-10-25",
+          "updated": "2026-10-25",
+          "completed": "2026-10-25",
+          "body": "Majeric, 2026-10-25: the claim regions in a Voronoi cell define a ground edit's bounds better than a texture. WorldGroundEdits: railway beds at the fitted track height, cuttings and embankments as straight 1 in 2 faces from the bed's edge until they meet the ground (sized from the ground at both edges, up to 30 m; beyond that the side stands as a retaining wall); tunnels and viaducts leave the ground alone and a tunnel claims no surface. Railway claims widen to hold the earthworks. Settlements terraced in 4 m benches. River channels 2 m below the lowest ground upstream, never rising, banks blending back. Level pads at junctions. Each cell plan carries its pieces of the edits (CellPack version 2) and CellPlan.EditedHeight gives the same ground from the plan alone as the whole world (0 of 3,312 test points disagree). 113 layout tests pass. Awaiting Majeric's look.",
+          "notes": [
+            {
+              "date": "2026-10-25",
+              "text": "Majeric, 2026-10-25: looks good; commit, then fix the terrace plates and edge cliffs."
+            }
+          ]
+        },
         {
           "id": "world-layout-rail-on-river",
           "title": "World layout: railways run on top of rivers where both follow a valley",

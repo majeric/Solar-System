@@ -1,0 +1,243 @@
+﻿using System.Collections.Generic;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Layout
+{
+	/// The ground edits: railway beds at the track, their sides meeting the ground, terraces close to the hill, river
+	/// beds never rising downstream, the railways' claims holding their earthworks, and a cell's own plan giving the same
+	/// edited ground as the whole world's edits. Needs every layer up to the cell plans made
+	public class WorldGroundEditsTests
+	{
+		private static WorldHeights heights;
+		private static WorldCells cells;
+		private static WorldGroundEdits edits;
+
+		private static void Load()
+		{
+			heights ??= WorldHeightsBaker.Load("Humble Abode");
+			cells ??= WorldCellsBaker.Load("Humble Abode");
+			edits ??= WorldGroundEditsBaker.Load("Humble Abode");
+		}
+
+		private static float EditedInWorld(Vector3 point, float ground, bool settled)
+		{
+			List<LineEdit> near = new List<LineEdit>();
+			foreach (LineEdit line in edits.Lines)
+			{
+				for (int i = 0; i < line.points.Length; i += 4)
+				{
+					if ((line.points[i] - point).sqrMagnitude < 400 * 400)
+					{
+						near.Add(line);
+						break;
+					}
+				}
+			}
+			return WorldGroundEdits.Edited(point, ground, settled, edits.Settings.TerraceStep, near, edits.Pads, edits.Settings.PadFlat, edits.Settings.SideSlope);
+		}
+
+		/// On a railway's centreline, taken alone, the ground is the track (to a centimetre)
+		[Test]
+		public void BedIsTheTrack()
+		{
+			Load();
+			int checkedPoints = 0;
+			foreach (LineEdit line in edits.Lines)
+			{
+				if (!line.railway)
+				{
+					continue;
+				}
+				for (int i = 0; i < line.points.Length; i += 7)
+				{
+					if (float.IsNaN(line.height[i]))
+					{
+						continue;
+					}
+					float edited = WorldGroundEdits.Edited(line.points[i], heights.HeightAt(line.points[i]), false, 0, new[] { line }, new PadEdit[0], 0, edits.Settings.SideSlope);
+					Assert.AreEqual(line.height[i], edited, 0.01f, $"railway point {i}");
+					checkedPoints++;
+				}
+			}
+			Assert.Greater(checkedPoints, 500);
+		}
+
+		/// Across a railway the edited ground has no cliff: from the centre out past its sides, each small step changes
+		/// it no more than the natural ground's own change plus the side's slope (and the track's gradient) allows
+		[Test]
+		public void SidesMeetTheGround()
+		{
+			Load();
+			int checkedPoints = 0;
+			foreach (LineEdit line in edits.Lines)
+			{
+				if (!line.railway)
+				{
+					continue;
+				}
+				for (int i = 1; i < line.points.Length - 1; i += 17)
+				{
+					// A side at its furthest stands steeper, as a retaining wall
+					if (float.IsNaN(line.height[i - 1] + line.height[i] + line.height[i + 1]) || line.sides[i] < 1 || Mathf.Max(line.sides[i - 1], line.sides[i], line.sides[i + 1]) >= edits.Settings.MaxSides - 0.01f)
+					{
+						continue;
+					}
+					Vector3 up = line.points[i].normalized;
+					Vector3 side = Vector3.Cross(up, line.points[i + 1] - line.points[i - 1]).normalized;
+					const float step = 0.25f;
+					// On a curve the nearest point of the track slides along it as the point moves out, so its gradient
+					// adds a little
+					float grade = Mathf.Abs(line.height[i + 1] - line.height[i - 1]) / Mathf.Max(0.1f, Vector3.Distance(line.points[i + 1], line.points[i - 1]));
+					float lastGround = 0;
+					float lastEdited = 0;
+					for (float d = 0; d < line.half[i] + line.sides[i] + 3; d += step)
+					{
+						Vector3 p = (line.points[i] + side * d).normalized * line.points[i].magnitude;
+						float ground = heights.HeightAt(p);
+						float edited = WorldGroundEdits.Edited(p, ground, false, 0, new[] { line }, new PadEdit[0], 0, edits.Settings.SideSlope);
+						if (d > 0)
+						{
+							Assert.LessOrEqual(Mathf.Abs(edited - lastEdited), Mathf.Abs(ground - lastGround) + step * (1 / edits.Settings.SideSlope + 2 * grade) + 0.05f, $"railway point {i}, {d:F2} m out: edited {lastEdited:F3} to {edited:F3}, ground {lastGround:F3} to {ground:F3}, track {line.height[i]:F3}, half {line.half[i]:F2}, sides {line.sides[i]:F2}, line of {line.points.Length}");
+						}
+						lastGround = ground;
+						lastEdited = edited;
+					}
+					Assert.AreEqual(lastGround, lastEdited, 1e-4f, $"railway point {i}: the ground past the sides is untouched");
+					checkedPoints++;
+				}
+			}
+			Assert.Greater(checkedPoints, 100);
+		}
+
+		/// Terraces never cut or fill more than half a step
+		[Test]
+		public void TerracesStayCloseToTheHill()
+		{
+			Load();
+			float step = edits.Settings.TerraceStep;
+			for (float ground = -20; ground < 600; ground += 0.37f)
+			{
+				float edited = WorldGroundEdits.Edited(Vector3.up * 1000, ground, true, step, new LineEdit[0], new PadEdit[0], 0, edits.Settings.SideSlope);
+				Assert.LessOrEqual(Mathf.Abs(edited - ground), step / 2 + 1e-3f, $"ground {ground}");
+			}
+		}
+
+		/// A river's bed only ever falls downstream, and lies below the ground at its line
+		[Test]
+		public void RiverBedsNeverRise()
+		{
+			Load();
+			int rivers = 0;
+			foreach (LineEdit line in edits.Lines)
+			{
+				if (line.railway)
+				{
+					continue;
+				}
+				for (int i = 1; i < line.height.Length; i++)
+				{
+					Assert.LessOrEqual(line.height[i], line.height[i - 1], $"river point {i}");
+					Assert.Less(line.height[i], heights.HeightAt(line.points[i]), $"river point {i} below its ground");
+				}
+				rivers++;
+			}
+			Assert.Greater(rivers, 10);
+		}
+
+		/// Every point a railway's earthworks change (bed and sides) is claimed
+		[Test]
+		public void ClaimsHoldTheEarthworks()
+		{
+			Load();
+			WorldClaims claims = WorldClaimsBaker.Load("Humble Abode");
+			claims.Candidates(cells, out List<int>[] lineCandidates, out List<int>[] spotCandidates);
+			List<int> none = new List<int>();
+			int checkedPoints = 0;
+			foreach (LineEdit line in edits.Lines)
+			{
+				if (!line.railway)
+				{
+					continue;
+				}
+				for (int i = 1; i < line.points.Length - 1; i += 13)
+				{
+					if (float.IsNaN(line.height[i]) || line.sides[i] < 2)
+					{
+						continue;
+					}
+					Vector3 up = line.points[i].normalized;
+					Vector3 side = Vector3.Cross(up, line.points[i + 1] - line.points[i - 1]).normalized;
+					for (float d = -line.half[i] - line.sides[i]; d <= line.half[i] + line.sides[i]; d += 1)
+					{
+						Vector3 p = (line.points[i] + side * d).normalized * line.points[i].magnitude;
+						float ground = heights.HeightAt(p);
+						if (Mathf.Abs(WorldGroundEdits.Edited(p, ground, false, 0, new[] { line }, new PadEdit[0], 0, edits.Settings.SideSlope) - ground) < 0.01f)
+						{
+							continue;
+						}
+						int c = cells.CellAt(p);
+						Assert.AreNotEqual(ClaimKind.None, claims.ClaimAt(p, c, lineCandidates[c] ?? none, spotCandidates[c] ?? none), $"railway point {i}, {d:F0} m across");
+						checkedPoints++;
+					}
+				}
+			}
+			Assert.Greater(checkedPoints, 1000);
+		}
+
+		/// A cell's plan alone gives the same edited ground as the whole world's edits (to a centimetre), at points all
+		/// over the cells that have edits
+		[Test]
+		public void CellPlanGivesTheWorldsGround()
+		{
+			Load();
+			using CellPack.Reader reader = new CellPack.Reader(CellPackBaker.PathFor("Humble Abode"));
+			System.Random random = new System.Random(7);
+			int samples = 0;
+			int edited = 0;
+			int disagree = 0;
+			for (int c = 0; c < cells.Count; c += 7)
+			{
+				CellPlan plan = reader.Read(c);
+				if (plan.pieces.Count == 0 && plan.terraceStep == 0)
+				{
+					continue;
+				}
+				for (int k = 0; k < 12; k++)
+				{
+					// A point anywhere inside the cell: part way from the seed to a corner, then towards the next
+					int corner = random.Next(plan.corners.Length);
+					Vector2 local = Vector2.Lerp(Vector2.Lerp(Vector2.zero, plan.corners[corner], (float)random.NextDouble()),
+						plan.corners[(corner + 1) % plan.corners.Length], (float)random.NextDouble() * 0.5f);
+					Vector3 p = plan.ToWorld(local);
+					if (cells.CellAt(p) != c)
+					{
+						continue;
+					}
+					float ground = heights.HeightAt(p);
+					float world = EditedInWorld(p, ground, plan.settlement >= 0);
+					float fromPlan = plan.EditedHeight(local, ground, edits.Settings.PadFlat, edits.Settings.SideSlope);
+					samples++;
+					edited += Mathf.Abs(world - ground) > 0.01f ? 1 : 0;
+					disagree += Mathf.Abs(world - fromPlan) > 0.01f ? 1 : 0;
+				}
+			}
+			Debug.Log($"ground edits: {samples} points, {edited} edited, {disagree} where the plan disagrees");
+			Assert.Greater(edited, 1000);
+			Assert.LessOrEqual(disagree, samples / 1000, $"{disagree} of {samples} points disagree");
+		}
+
+		[Test]
+		public void EditsRoundTripThroughBytes()
+		{
+			Load();
+			WorldGroundEdits back = WorldGroundEdits.FromBytes(edits.ToBytes());
+			Assert.AreEqual(edits.Lines.Length, back.Lines.Length);
+			Assert.AreEqual(edits.Pads.Length, back.Pads.Length);
+			LineEdit a = edits.Lines[edits.Lines.Length / 2];
+			LineEdit b = back.Lines[edits.Lines.Length / 2];
+			Assert.AreEqual(a.points[1], b.points[1]);
+			Assert.AreEqual(a.sides[1], b.sides[1]);
+		}
+	}
+}

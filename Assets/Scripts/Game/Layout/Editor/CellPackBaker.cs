@@ -23,8 +23,9 @@ namespace Layout
 			WorldClaims claims = WorldClaimsBaker.Load(bodyName);
 			WorldCorridors corridors = WorldCorridorsBaker.Load(bodyName);
 			WorldSpecialPlaces special = WorldSpecialPlacesBaker.Load(bodyName);
+			WorldGroundEdits edits = WorldGroundEditsBaker.Load(bodyName);
 			if (cells == null || shore == null || climate == null || regions == null || settlements == null || landUse == null || cover == null || lanes == null ||
-			    claims == null || corridors == null || special == null)
+			    claims == null || corridors == null || special == null || edits == null)
 			{
 				return null;
 			}
@@ -45,6 +46,7 @@ namespace Layout
 					cell = c, seed = cells.Seeds[c], corners = new Vector2[corners], neighbours = new int[corners], edges = new EdgeKind[corners], use = landUse.Uses[c],
 					cover = cover.Covers[c], shore = shore.Kinds[c], band = climate.Bands[c], wetness = climate.Wetness[c], usable = claims.Usable[c],
 					region = regions.Region[c], settlement = settlements.SettlementOf[c], ring = settlements.Ring[c],
+					terraceStep = settlements.SettlementOf[c] >= 0 ? edits.Settings.TerraceStep : 0,
 				};
 				for (int k = 0; k < corners; k++)
 				{
@@ -56,58 +58,63 @@ namespace Layout
 				plans.Add(plan);
 			}
 
-			// The strips: each corridor's segments, given to every cell they or their width reach, as runs of segments
-			foreach (Corridor corridor in corridors.Corridors)
+			// The strips: each corridor's pieces reaching each cell, with their widths, track and ground edit (the edits'
+			// pieces reach as far as their earthworks, so a cell has every bit of strip or bank that touches it)
+			List<(LineEdit piece, int line, int first)>[] editPieces = edits.ByCell(cells);
+			for (int c = 0; c < cells.Count; c++)
 			{
-				float margin = corridor.kind == ClaimKind.River ? claims.Settings.RiverBank : claims.Settings.RailwayMargin;
-				Dictionary<int, List<int>> segmentsOf = new Dictionary<int, List<int>>();
-				for (int s = 0; s < corridor.points.Length - 1; s++)
+				if (editPieces[c] == null)
 				{
-					foreach (int cell in Reached(cells, corridor.points[s], corridor.points[s + 1], corridor.widths[s] / 2 + margin))
-					{
-						(segmentsOf.TryGetValue(cell, out List<int> list) ? list : segmentsOf[cell] = new List<int>()).Add(s);
-					}
+					continue;
 				}
-				foreach (KeyValuePair<int, List<int>> entry in segmentsOf)
+				CellPlan plan = plans[c];
+				foreach ((LineEdit edit, int l, int first) in editPieces[c])
 				{
-					CellPlan plan = plans[entry.Key];
-					List<int> segments = entry.Value;
-					int run = 0;
-					while (run < segments.Count)
+					Corridor corridor = corridors.Corridors[l];
+					int n = edit.points.Length;
+					CellPiece piece = new CellPiece
 					{
-						int end = run;
-						while (end + 1 < segments.Count && segments[end + 1] == segments[end] + 1)
+						kind = corridor.kind, margin = corridor.kind == ClaimKind.River ? claims.Settings.RiverBank : claims.Settings.RailwayMargin, points = new Vector2[n],
+						widths = new float[n], track = corridor.track != null ? new float[n] : null, editHalf = edit.half, editSides = edit.sides, editHeight = edit.height,
+					};
+					for (int i = 0; i < n; i++)
+					{
+						piece.points[i] = CellPlan.ToLocal(plan.seed, corridor.points[first + i]);
+						piece.widths[i] = corridor.widths[first + i];
+						if (piece.track != null)
 						{
-							end++;
+							piece.track[i] = corridor.track[first + i];
 						}
-						int first = segments[run];
-						int last = segments[end] + 1;
-						CellPiece piece = new CellPiece
-						{
-							kind = corridor.kind, margin = margin, points = new Vector2[last - first + 1], widths = new float[last - first + 1],
-							track = corridor.track != null ? new float[last - first + 1] : null,
-						};
-						for (int i = first; i <= last; i++)
-						{
-							piece.points[i - first] = CellPlan.ToLocal(plan.seed, corridor.points[i]);
-							piece.widths[i - first] = corridor.widths[i];
-							if (piece.track != null)
-							{
-								piece.track[i - first] = corridor.track[i];
-							}
-						}
-						plan.pieces.Add(piece);
-						run = end + 1;
 					}
+					plan.pieces.Add(piece);
 				}
 			}
-
 			// The spots: crossings, landmarks, ancient sites and lane crossings, given to every cell they reach
 			foreach (SpotClaim spot in claims.Spots)
 			{
 				foreach (int cell in Reached(cells, spot.centre, spot.centre, spot.radius))
 				{
 					plans[cell].spots.Add(new CellSpot { kind = spot.kind, centre = CellPlan.ToLocal(plans[cell].seed, spot.centre), radius = spot.radius });
+				}
+			}
+
+			// The junctions' pads, levelling their spots
+			List<PadEdit>[] pads = edits.PadsByCell(cells);
+			for (int c = 0; c < cells.Count; c++)
+			{
+				if (pads[c] == null)
+				{
+					continue;
+				}
+				foreach (PadEdit pad in pads[c])
+				{
+					foreach (CellSpot spot in plans[c].spots)
+					{
+						if ((plans[c].ToWorld(spot.centre) - pad.centre).sqrMagnitude < 0.01f)
+						{
+							spot.level = pad.height;
+						}
+					}
 				}
 			}
 
@@ -119,24 +126,7 @@ namespace Layout
 			return plans;
 		}
 
-		/// The cells a segment, or its width either side, reaches: its ends and middle, and those points moved out sideways
-		private static HashSet<int> Reached(WorldCells cells, Vector3 a, Vector3 b, float reach)
-		{
-			HashSet<int> found = new HashSet<int>();
-			Vector3 along = b - a;
-			Vector3 up = ((a + b) / 2).normalized;
-			Vector3 side = along.sqrMagnitude > 1e-6f ? Vector3.Cross(up, along).normalized : Vector3.Cross(up, Vector3.right).normalized;
-			Vector3 forward = along.sqrMagnitude > 1e-6f ? along.normalized : Vector3.Cross(side, up);
-			foreach (Vector3 p in new[] { a, (a + b) / 2, b })
-			{
-				found.Add(cells.CellAt(p));
-				found.Add(cells.CellAt(p + side * reach));
-				found.Add(cells.CellAt(p - side * reach));
-			}
-			found.Add(cells.CellAt(a - forward * reach));
-			found.Add(cells.CellAt(b + forward * reach));
-			return found;
-		}
+		private static HashSet<int> Reached(WorldCells cells, Vector3 a, Vector3 b, float reach) => WorldGroundEdits.Reached(cells, a, b, reach);
 
 		/// Cut and write; returns a line for the log
 		public static string CutAndSave(string bodyName)

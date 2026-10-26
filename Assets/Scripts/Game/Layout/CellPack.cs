@@ -13,6 +13,11 @@ namespace Layout
 		public float[] widths;
 		public float[] track;
 		public float margin;
+
+		/// The ground edit along it: the bed's or channel's half width, the sides beyond, the height set (NaN: none)
+		public float[] editHalf;
+		public float[] editSides;
+		public float[] editHeight;
 	}
 
 	/// A spot within one cell: a crossing, a landmark or an ancient site, in the cell's frame
@@ -21,6 +26,9 @@ namespace Layout
 		public ClaimKind kind;
 		public Vector2 centre;
 		public float radius;
+
+		/// A pad's level (m), or NaN where the spot levels nothing
+		public float level = float.NaN;
 	}
 
 	/// A special place within one cell, in the cell's frame
@@ -50,6 +58,10 @@ namespace Layout
 		public int region;
 		public int settlement;
 		public int ring;
+
+		/// A settled cell's terrace step (m), or 0
+		public float terraceStep;
+
 		public List<CellPiece> pieces = new List<CellPiece>();
 		public List<CellSpot> spots = new List<CellSpot>();
 		public List<CellSpecial> specials = new List<CellSpecial>();
@@ -71,6 +83,38 @@ namespace Layout
 			Vector3 onPlane = point * (seed.sqrMagnitude / Vector3.Dot(point, seed));
 			Vector3 d = onPlane - seed;
 			return new Vector2(Vector3.Dot(d, east), Vector3.Dot(d, north));
+		}
+
+		/// A point's height in this cell once the edits are made, from the natural ground there: worked out from this plan
+		/// alone, the same as the whole world's edits give
+		public float EditedHeight(Vector2 local, float ground, float padFlat, float sideSlope)
+		{
+			List<LineEdit> lines = new List<LineEdit>();
+			foreach (CellPiece piece in pieces)
+			{
+				if (piece.editHeight == null)
+				{
+					continue;
+				}
+				LineEdit line = new LineEdit
+				{
+					railway = WorldCorridors.IsRailway(piece.kind), points = new Vector3[piece.points.Length], half = piece.editHalf, sides = piece.editSides, height = piece.editHeight,
+				};
+				for (int i = 0; i < piece.points.Length; i++)
+				{
+					line.points[i] = ToWorld(piece.points[i]);
+				}
+				lines.Add(line);
+			}
+			List<PadEdit> pads = new List<PadEdit>();
+			foreach (CellSpot spot in spots)
+			{
+				if (!float.IsNaN(spot.level))
+				{
+					pads.Add(new PadEdit { centre = ToWorld(spot.centre), radius = spot.radius, height = spot.level });
+				}
+			}
+			return WorldGroundEdits.Edited(ToWorld(local), ground, terraceStep > 0, terraceStep, lines, pads, padFlat, sideSlope);
 		}
 
 		/// A point in this cell's frame back onto the planet's base surface
@@ -101,12 +145,14 @@ namespace Layout
 			writer.Write(region);
 			writer.Write(settlement);
 			writer.Write(ring);
+			writer.Write(terraceStep);
 			writer.Write(pieces.Count);
 			foreach (CellPiece piece in pieces)
 			{
 				writer.Write((byte)piece.kind);
 				writer.Write(piece.margin);
 				writer.Write(piece.track != null);
+				writer.Write(piece.editHeight != null);
 				writer.Write(piece.points.Length);
 				for (int i = 0; i < piece.points.Length; i++)
 				{
@@ -117,6 +163,12 @@ namespace Layout
 					{
 						writer.Write(piece.track[i]);
 					}
+					if (piece.editHeight != null)
+					{
+						writer.Write(piece.editHalf[i]);
+						writer.Write(piece.editSides[i]);
+						writer.Write(piece.editHeight[i]);
+					}
 				}
 			}
 			writer.Write(spots.Count);
@@ -126,6 +178,7 @@ namespace Layout
 				writer.Write(spot.centre.x);
 				writer.Write(spot.centre.y);
 				writer.Write(spot.radius);
+				writer.Write(spot.level);
 			}
 			writer.Write(specials.Count);
 			foreach (CellSpecial special in specials)
@@ -158,15 +211,23 @@ namespace Layout
 			plan.region = reader.ReadInt32();
 			plan.settlement = reader.ReadInt32();
 			plan.ring = reader.ReadInt32();
+			plan.terraceStep = reader.ReadSingle();
 			int pieces = reader.ReadInt32();
 			for (int p = 0; p < pieces; p++)
 			{
 				CellPiece piece = new CellPiece { kind = (ClaimKind)reader.ReadByte(), margin = reader.ReadSingle() };
 				bool track = reader.ReadBoolean();
+				bool edit = reader.ReadBoolean();
 				int n = reader.ReadInt32();
 				piece.points = new Vector2[n];
 				piece.widths = new float[n];
 				piece.track = track ? new float[n] : null;
+				if (edit)
+				{
+					piece.editHalf = new float[n];
+					piece.editSides = new float[n];
+					piece.editHeight = new float[n];
+				}
 				for (int i = 0; i < n; i++)
 				{
 					piece.points[i] = new Vector2(reader.ReadSingle(), reader.ReadSingle());
@@ -175,13 +236,22 @@ namespace Layout
 					{
 						piece.track[i] = reader.ReadSingle();
 					}
+					if (edit)
+					{
+						piece.editHalf[i] = reader.ReadSingle();
+						piece.editSides[i] = reader.ReadSingle();
+						piece.editHeight[i] = reader.ReadSingle();
+					}
 				}
 				plan.pieces.Add(piece);
 			}
 			int spots = reader.ReadInt32();
 			for (int s = 0; s < spots; s++)
 			{
-				plan.spots.Add(new CellSpot { kind = (ClaimKind)reader.ReadByte(), centre = new Vector2(reader.ReadSingle(), reader.ReadSingle()), radius = reader.ReadSingle() });
+				plan.spots.Add(new CellSpot
+				{
+					kind = (ClaimKind)reader.ReadByte(), centre = new Vector2(reader.ReadSingle(), reader.ReadSingle()), radius = reader.ReadSingle(), level = reader.ReadSingle(),
+				});
 			}
 			int specials = reader.ReadInt32();
 			for (int s = 0; s < specials; s++)
@@ -206,7 +276,7 @@ namespace Layout
 	public class CellPack
 	{
 		private const int Magic = 0x4B435049; // "IPCK"
-		private const int Version = 1;
+		private const int Version = 2;
 
 		/// Writes every plan to a file: the header, the index of record offsets, then the records
 		public static void Save(string path, IReadOnlyList<CellPlan> plans)

@@ -572,6 +572,64 @@ namespace Layout
 			return (a + ab * along - p).magnitude;
 		}
 
+		/// A close look at the ground once the edits are made, beside the same ground as it was: straight down, north up,
+		/// each coloured over the pair's range and lit from the north-west with the relief doubled, so terraces, cuttings,
+		/// banks and channels show
+		public static Texture2D EditsCloseUp(WorldHeights heights, WorldCells cells, WorldSettlements settlements, WorldGroundEdits edits, Vector3 centre, float metres, int size)
+		{
+			float radius = ((SphereGrid)heights.Grid).Radius;
+			Vector3 up = centre.normalized;
+			Vector3 east = Vector3.Cross(Vector3.up, up).sqrMagnitude > 1e-6f ? Vector3.Cross(Vector3.up, up).normalized : Vector3.right;
+			Vector3 north = Vector3.Cross(up, east);
+			List<(LineEdit piece, int line, int first)>[] byCell = edits.ByCell(cells);
+			List<PadEdit>[] pads = edits.PadsByCell(cells);
+			List<PadEdit> noPads = new List<PadEdit>();
+			float[,] before = new float[size, size];
+			float[,] after = new float[size, size];
+			System.Threading.Tasks.Parallel.For(0, size, y =>
+			{
+				List<LineEdit> lines = new List<LineEdit>();
+				for (int x = 0; x < size; x++)
+				{
+					Vector3 point = (up + (east * ((x + 0.5f) / size - 0.5f) + north * ((y + 0.5f) / size - 0.5f)) * (metres / radius)).normalized * radius;
+					float ground = heights.HeightAt(point);
+					int cell = cells.CellAt(point);
+					lines.Clear();
+					if (byCell[cell] != null)
+					{
+						foreach ((LineEdit piece, int _, int _) in byCell[cell])
+						{
+							lines.Add(piece);
+						}
+					}
+					before[x, y] = ground;
+					after[x, y] = WorldGroundEdits.Edited(point, ground, settlements.SettlementOf[cell] >= 0, edits.Settings.TerraceStep, lines, pads[cell] ?? noPads, edits.Settings.PadFlat, edits.Settings.SideSlope);
+				}
+			});
+			float low = float.PositiveInfinity;
+			float high = float.NegativeInfinity;
+			foreach (float h in before)
+			{
+				low = Mathf.Min(low, h);
+				high = Mathf.Max(high, h);
+			}
+			foreach (float h in after)
+			{
+				low = Mathf.Min(low, h);
+				high = Mathf.Max(high, h);
+			}
+			Texture2D picture = new Texture2D(size * 2, size, TextureFormat.RGB24, false);
+			float pixel = metres / size;
+			Paint(picture, before, 0, low, Mathf.Max(high, low + 1), pixel * 0.5f);
+			Paint(picture, after, size, low, Mathf.Max(high, low + 1), pixel * 0.5f);
+			for (int y = 0; y < size; y++)
+			{
+				picture.SetPixel(size, y, Color.white);
+			}
+			picture.Apply();
+			return picture;
+		}
+
 		/// The colour of each kind of settlement on the maps, in SettlementKind's order
 		public static readonly Color[] SettlementColours =
 		{

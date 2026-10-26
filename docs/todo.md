@@ -2333,6 +2333,10 @@ The home planet: the wild, the towns, the space elevator.
   Kingfisherthwaite's platform ~27 m under the ground. Fix the curve (the branch should leave Line 1 sooner,
   RailCorridorBuilder.Junction's Slide) or the routes. Also lines 14 and 47 now end in tunnels that fake river
   viaducts used to hide.
+- **World layout: settlement terraces are 4 m plates with a cliff at the settlement's edge** [bug] (2026-10-25): Seen
+  in the first ground edits pictures (2026-10-25): rounding a settlement's ground to 4 m benches makes big flat plates
+  with 4 m steps on gentle slopes, and a cliff of up to 2 m where the settlement's cells meet untouched ground. Likely
+  wants benches per block or plot (the inside-settlements layer) and a blend back to the ground at the edge.
 
 ### Fair Weather
 
@@ -5274,6 +5278,16 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-10-25: [checked] **World layout: ground edits bounded by claims (rail beds, terraces, river channels, pads)**
+  (Majeric, 2026-10-25): Majeric, 2026-10-25: the claim regions in a Voronoi cell define a ground edit's bounds better
+  than a texture. WorldGroundEdits: railway beds at the fitted track height, cuttings and embankments as straight 1 in
+  2 faces from the bed's edge until they meet the ground (sized from the ground at both edges, up to 30 m; beyond that
+  the side stands as a retaining wall); tunnels and viaducts leave the ground alone and a tunnel claims no surface.
+  Railway claims widen to hold the earthworks. Settlements terraced in 4 m benches. River channels 2 m below the
+  lowest ground upstream, never rising, banks blending back. Level pads at junctions. Each cell plan carries its
+  pieces of the edits (CellPack version 2) and CellPlan.EditedHeight gives the same ground from the plan alone as the
+  whole world (0 of 3,312 test points disagree). 113 layout tests pass. Awaiting Majeric's look. Majeric, 2026-10-25:
+  looks good; commit, then fix the terrace plates and edge cliffs.
 - 2026-10-25: [checked] **World layout: railways run on top of rivers where both follow a valley** (2026-10-25): Found
   2026-10-25 drawing cell plans: where a railway's route follows a river's valley through the same cells, the two
   corridors lie on each other (about 2% of railway length within 5 m of a river); only true crossings become bridges.
