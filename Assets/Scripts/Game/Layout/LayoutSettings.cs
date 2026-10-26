@@ -36,5 +36,8 @@ namespace Layout
 
 		[Header("8. Routes")]
 		public RouteSettings routes = RouteSettings.Default;
+
+		[Header("9. Land use")]
+		public LandUseSettings landUse = LandUseSettings.Default;
 	}
 }

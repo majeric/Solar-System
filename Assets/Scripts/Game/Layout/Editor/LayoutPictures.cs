@@ -314,6 +314,51 @@ namespace Layout
 			return picture;
 		}
 
+		/// The colour of each land use on the maps, in LandUse's order (after the old world map's)
+		public static readonly Color[] LandUseColours =
+		{
+			new Color(0.82f, 0.2f, 0.22f), new Color(0.67f, 0.82f, 0.43f), new Color(0.89f, 0.81f, 0.47f), new Color(0.59f, 0.77f, 0.31f),
+			new Color(0.42f, 0.66f, 0.38f), new Color(0.76f, 0.86f, 0.6f), new Color(0.77f, 0.75f, 0.51f), new Color(0.26f, 0.47f, 0.25f),
+			new Color(0.62f, 0.62f, 0.44f), new Color(0.6f, 0.59f, 0.58f), new Color(0.93f, 0.95f, 0.97f), new Color(0.3f, 0.58f, 0.86f), new Color(0.2f, 0.33f, 0.55f),
+		};
+
+		/// Land use: each cell its use's colour over the ground's shading, the railways drawn over it
+		public static Texture2D LandUseMap(WorldHeights heights, WorldCells cells, WorldShore shore, WorldLandUse landUse, WorldRoutes routes, int width)
+		{
+			Color[] colours = new Color[cells.Count];
+			bool[] shaded = new bool[cells.Count];
+			System.Random random = new System.Random(cells.Settings.Seed);
+			for (int c = 0; c < cells.Count; c++)
+			{
+				LandUse use = landUse.Uses[c];
+				colours[c] = LandUseColours[(int)use] * Vary(random);
+				shaded[c] = use != LandUse.Sea && use != LandUse.Lake;
+			}
+			Texture2D picture = Patchwork(heights, cells, colours, shaded, shore.Settings.SeaLevel, width);
+			if (routes != null)
+			{
+				ISurfaceGrid grid = heights.Grid;
+				int height = picture.height;
+				float pixelMetres = Vector3.Distance(WorldHeightMap.PixelPoint(grid, width, height, 0, height / 2), WorldHeightMap.PixelPoint(grid, width, height, 1, height / 2));
+				foreach (Route route in routes.Routes)
+				{
+					for (int i = 1; i < route.cells.Length; i++)
+					{
+						Vector3 from = cells.Seeds[route.cells[i - 1]];
+						Vector3 to = cells.Seeds[route.cells[i]];
+						int steps = Mathf.CeilToInt(Vector3.Distance(from, to) / pixelMetres) + 1;
+						for (int s = 0; s <= steps; s++)
+						{
+							Vector2 uv = grid.MapPosition(Vector3.Lerp(from, to, s / (float)steps));
+							Dot(picture, uv.x * width, uv.y * height, route.main ? 1.6f : 1f, new Color(0.1f, 0.1f, 0.12f));
+						}
+					}
+				}
+				picture.Apply();
+			}
+			return picture;
+		}
+
 		/// The colour of each kind of settlement on the maps, in SettlementKind's order
 		public static readonly Color[] SettlementColours =
 		{

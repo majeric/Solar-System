@@ -80,3 +80,13 @@ MonoBehaviour:
     SeaCost: 25
     MainWidth: 9
     BranchWidth: 4.5
+  landUse:
+    VillageReach: 400
+    GardenShare: 0.2
+    RoughReach: 2.2
+    FieldSlope: 10
+    PastureSlope: 20
+    TerraceSlope: 30
+    RockSlope: 50
+    ClimbCost: 2
+    Seed: 1

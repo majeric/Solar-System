@@ -12,8 +12,7 @@ namespace Layout
 	{
 		private static readonly string[] comingLayers =
 		{
- "Land use", "Woods and wild", "Special places",
-			"Ground edits", "Inside settlements",
+			"Woods and wild", "Special places", "Ground edits", "Inside settlements",
 		};
 
 		private const string BodyPref = "Layout.Body";
@@ -36,6 +35,10 @@ namespace Layout
 		private bool regionsOpen = true;
 		private bool settlementsOpen = true;
 		private bool routesOpen = true;
+		private bool landUseOpen = true;
+		private WorldLandUse landUse;
+		private string landUseNote;
+		private Texture2D landUseImage;
 		private WorldRoutes routes;
 		private string routesNote;
 		private Texture2D routesImage;
@@ -165,11 +168,19 @@ namespace Layout
 			EditorGUILayout.EndFoldoutHeaderGroup();
 
 			EditorGUILayout.Space();
+			landUseOpen = EditorGUILayout.BeginFoldoutHeaderGroup(landUseOpen, "9. Land use: gardens, fields, pasture, woods and wild");
+			if (landUseOpen)
+			{
+				DrawLandUse();
+			}
+			EditorGUILayout.EndFoldoutHeaderGroup();
+
+			EditorGUILayout.Space();
 			using (new EditorGUI.DisabledScope(true))
 			{
 				for (int i = 0; i < comingLayers.Length; i++)
 				{
-					EditorGUILayout.LabelField($"{i + 9}. {comingLayers[i]}: not built yet", EditorStyles.wordWrappedLabel);
+					EditorGUILayout.LabelField($"{i + 10}. {comingLayers[i]}: not built yet", EditorStyles.wordWrappedLabel);
 				}
 			}
 			settings?.ApplyModifiedProperties();
@@ -765,6 +776,50 @@ namespace Layout
 			}
 		}
 
+		private void DrawLandUse()
+		{
+			if (settlements == null)
+			{
+				settlements = WorldSettlementsBaker.Load(bodyName);
+			}
+			if (settlements == null)
+			{
+				EditorGUILayout.HelpBox("Place the settlements first.", MessageType.Info);
+				return;
+			}
+			DrawChildren(Layout().FindProperty("landUse"));
+			using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+			{
+				if (GUILayout.Button("Work out the land use"))
+				{
+					Apply();
+					Run(() => WorldLandUseBaker.WorkAndSave(bodyName, Settings().landUse));
+				}
+			}
+
+			if (landUse == null)
+			{
+				try
+				{
+					landUse = WorldLandUseBaker.Load(bodyName);
+					landUseNote = landUse != null ? WorldLandUseBaker.Summary(landUse) : null;
+				}
+				catch (System.Exception e)
+				{
+					lastResult = "Could not read the land use: " + e.Message;
+				}
+			}
+			if (landUse != null)
+			{
+				Line(landUseNote);
+				DrawMap(LoadImage(ref landUseImage, WorldLandUseBaker.MapPathFor(bodyName)), "Settlements red, gardens light green, fields straw, orchards green, terraces mid green, pasture pale green, rough pasture khaki, woodland dark green, wild heath olive, rock grey, ice white; railways dark");
+			}
+			else
+			{
+				EditorGUILayout.HelpBox("No land use worked out yet.", MessageType.Info);
+			}
+		}
+
 		private WorldRivers Rivers()
 		{
 			Heights();
@@ -876,6 +931,12 @@ namespace Layout
 			regions = null;
 			settlements = null;
 			routes = null;
+			landUse = null;
+			if (landUseImage)
+			{
+				DestroyImmediate(landUseImage);
+			}
+			landUseImage = null;
 			if (routesImage)
 			{
 				DestroyImmediate(routesImage);
