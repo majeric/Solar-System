@@ -3519,6 +3519,44 @@
       "title": "Done",
       "items": [
         {
+          "id": "world-layout-climate",
+          "title": "World layout: the climate (bands, wetness, ice per cell)",
+          "status": "checked",
+          "priority": "high",
+          "project": "humble-abode",
+          "date": "2026-10-25",
+          "updated": "2026-10-25",
+          "completed": "2026-10-25",
+          "body": "Layer 4 of the world plan. Each cell from the game's own climate table (HumbleAbode.Climate.Sample) with its height above the sea and its distance from the sea across the cells; the climate map in the World Layout window. 5 tests. Settings are the game's defaults, with no saved home yet. Awaiting Majeric's look.",
+          "notes": [
+            {
+              "date": "2026-10-25",
+              "text": "Settings moved into one asset per planet (LayoutSettings, Humble Abode Layout.asset beside the shape, in git) holding every layer's settings; the window edits it with undo and the bakes read it. 44 layout tests pass. The old Wild Scatter in play still uses the climate's code defaults."
+            },
+            {
+              "date": "2026-10-25",
+              "text": "Majeric tried the climate panel and the settings asset, 2026-10-25: it works."
+            }
+          ]
+        },
+        {
+          "id": "world-layout-shoreline",
+          "title": "World layout: the shoreline (land, shore, sea, deep sea)",
+          "status": "checked",
+          "priority": "high",
+          "project": "humble-abode",
+          "date": "2026-10-25",
+          "updated": "2026-10-25",
+          "completed": "2026-10-25",
+          "body": "Layer 3 of the world plan. Cells labelled by the sea against their ground (WorldShore); sea level shared with the planet's own ocean (Set the planet's ocean); deep sea depth tunable; the shoreline map in the World Layout window. Humble Abode at 0 m: 7,923 land, 2,805 shore, 686 sea, 8,692 deep. 6 tests. Awaiting Majeric's look.",
+          "notes": [
+            {
+              "date": "2026-10-25",
+              "text": "Majeric tried the Shoreline panel, 2026-10-25: it works. The window's per-redraw work (reloading the heights for the sea level) was cached: redraws about 3 ms, the Repaint dialog gone."
+            }
+          ]
+        },
+        {
           "id": "world-layout-cells",
           "title": "World layout: the cells (Voronoi over the whole planet)",
           "status": "checked",

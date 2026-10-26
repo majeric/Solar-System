@@ -5271,6 +5271,19 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-10-25: [checked] **World layout: the climate (bands, wetness, ice per cell)** (2026-10-25): Layer 4 of the
+  world plan. Each cell from the game's own climate table (HumbleAbode.Climate.Sample) with its height above the sea
+  and its distance from the sea across the cells; the climate map in the World Layout window. 5 tests. Settings are
+  the game's defaults, with no saved home yet. Awaiting Majeric's look. *2026-10-25:* Settings moved into one asset
+  per planet (LayoutSettings, Humble Abode Layout.asset beside the shape, in git) holding every layer's settings; the
+  window edits it with undo and the bakes read it. 44 layout tests pass. The old Wild Scatter in play still uses the
+  climate's code defaults. Majeric tried the climate panel and the settings asset, 2026-10-25: it works.
+- 2026-10-25: [checked] **World layout: the shoreline (land, shore, sea, deep sea)** (2026-10-25): Layer 3 of the
+  world plan. Cells labelled by the sea against their ground (WorldShore); sea level shared with the planet's own
+  ocean (Set the planet's ocean); deep sea depth tunable; the shoreline map in the World Layout window. Humble Abode
+  at 0 m: 7,923 land, 2,805 shore, 686 sea, 8,692 deep. 6 tests. Awaiting Majeric's look. Majeric tried the Shoreline
+  panel, 2026-10-25: it works. The window's per-redraw work (reloading the heights for the sea level) was cached:
+  redraws about 3 ms, the Repaint dialog gone.
 - 2026-10-25: [checked] **World layout: the cells (Voronoi over the whole planet)** (2026-10-25): Layer 2 of the world
   plan (docs/world-plan.md). Seeds on a jittered Fibonacci lattice, Lloyd relaxation, exact spherical Voronoi
   (SphereVoronoi, WorldCells), per-cell area and ground heights; settings and a click-to-close-up view in the World
