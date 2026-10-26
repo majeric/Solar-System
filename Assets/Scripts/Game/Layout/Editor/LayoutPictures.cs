@@ -139,6 +139,93 @@ namespace Layout
 		/// touch lighter or darker at random so neighbours tell apart, over the ground's shading, with thin edges
 		public static Texture2D CellsMap(WorldHeights heights, WorldCells cells, float seaLevel, int width)
 		{
+			float low = float.PositiveInfinity;
+			float high = float.NegativeInfinity;
+			for (int c = 0; c < cells.Count; c++)
+			{
+				low = Mathf.Min(low, cells.Mean[c]);
+				high = Mathf.Max(high, cells.Mean[c]);
+			}
+			Color[] colours = new Color[cells.Count];
+			bool[] shaded = new bool[cells.Count];
+			System.Random random = new System.Random(cells.Settings.Seed);
+			for (int c = 0; c < cells.Count; c++)
+			{
+				colours[c] = CellColour(cells.Mean[c], seaLevel, low, high) * Vary(random);
+				shaded[c] = cells.Mean[c] > seaLevel;
+			}
+			return Patchwork(heights, cells, colours, shaded, float.NaN, width);
+		}
+
+		/// The shoreline: land cells coloured for their mean height as in the cells map, shore cells sand, sea pale
+		/// blue and deep sea dark, with the coast itself drawn through the shore cells
+		public static Texture2D ShoreMap(WorldHeights heights, WorldCells cells, WorldShore shore, int width)
+		{
+			float sea = shore.Settings.SeaLevel;
+			float high = float.NegativeInfinity;
+			for (int c = 0; c < cells.Count; c++)
+			{
+				high = Mathf.Max(high, cells.Mean[c]);
+			}
+			Color[] colours = new Color[cells.Count];
+			bool[] shaded = new bool[cells.Count];
+			System.Random random = new System.Random(cells.Settings.Seed);
+			for (int c = 0; c < cells.Count; c++)
+			{
+				Color colour = shore.Kinds[c] switch
+				{
+					CellKind.Land => CellColour(cells.Mean[c], sea, sea, high),
+					CellKind.Shore => new Color(0.86f, 0.8f, 0.58f),
+					CellKind.Sea => new Color(0.45f, 0.66f, 0.85f),
+					_ => new Color(0.14f, 0.27f, 0.5f),
+				};
+				colours[c] = colour * Vary(random);
+				shaded[c] = shore.Kinds[c] == CellKind.Land || shore.Kinds[c] == CellKind.Shore;
+			}
+			return Patchwork(heights, cells, colours, shaded, sea, width);
+		}
+
+		/// The climate: land and shore cells coloured by their band (tropical deep green, warm olive, temperate green,
+		/// boreal dark blue-green, polar grey), drier ones faded toward sand, the ice white; the sea as in the shoreline
+		public static Texture2D ClimateMap(WorldHeights heights, WorldCells cells, WorldShore shore, WorldClimate climate, int width)
+		{
+			Color[] bands =
+			{
+				new Color(0.12f, 0.5f, 0.22f), new Color(0.6f, 0.62f, 0.25f), new Color(0.38f, 0.66f, 0.3f), new Color(0.2f, 0.42f, 0.36f), new Color(0.6f, 0.6f, 0.58f),
+			};
+			Color dry = new Color(0.86f, 0.76f, 0.52f);
+			Color[] colours = new Color[cells.Count];
+			bool[] shaded = new bool[cells.Count];
+			System.Random random = new System.Random(cells.Settings.Seed);
+			for (int c = 0; c < cells.Count; c++)
+			{
+				Color colour;
+				if (shore.Kinds[c] == CellKind.Sea)
+				{
+					colour = new Color(0.45f, 0.66f, 0.85f);
+				}
+				else if (shore.Kinds[c] == CellKind.DeepSea)
+				{
+					colour = new Color(0.14f, 0.27f, 0.5f);
+				}
+				else
+				{
+					colour = Color.Lerp(bands[(int)climate.Bands[c]], dry, (1 - climate.Wetness[c]) * 0.75f);
+					colour = Color.Lerp(colour, new Color(0.95f, 0.96f, 0.98f), climate.Ice[c]);
+					shaded[c] = true;
+				}
+				colours[c] = colour * Vary(random);
+			}
+			return Patchwork(heights, cells, colours, shaded, shore.Settings.SeaLevel, width);
+		}
+
+		/// A touch lighter or darker, so neighbouring cells tell apart
+		private static float Vary(System.Random random) => 0.93f + 0.14f * (float)random.NextDouble();
+
+		/// Cells filled with their colours over the ground's shading (where shaded), thin edges, and a line where the
+		/// ground crosses a level (NaN: none)
+		private static Texture2D Patchwork(WorldHeights heights, WorldCells cells, Color[] colours, bool[] shadedCells, float lineLevel, int width)
+		{
 			ISurfaceGrid grid = heights.Grid;
 			int height = Mathf.Max(1, Mathf.RoundToInt(width / grid.MapAspect));
 			float[,] ground = new float[width, height];
@@ -155,20 +242,6 @@ namespace Layout
 				}
 			});
 
-			float low = float.PositiveInfinity;
-			float high = float.NegativeInfinity;
-			for (int c = 0; c < cells.Count; c++)
-			{
-				low = Mathf.Min(low, cells.Mean[c]);
-				high = Mathf.Max(high, cells.Mean[c]);
-			}
-			Color[] colours = new Color[cells.Count];
-			System.Random random = new System.Random(cells.Settings.Seed);
-			for (int c = 0; c < cells.Count; c++)
-			{
-				colours[c] = CellColour(cells.Mean[c], seaLevel, low, high) * (0.93f + 0.14f * (float)random.NextDouble());
-			}
-
 			float pixelMetres = Vector3.Distance(WorldHeightMap.PixelPoint(grid, width, height, 0, height / 2), WorldHeightMap.PixelPoint(grid, width, height, 1, height / 2));
 			Vector3 light = new Vector3(-1, 1, 1.2f).normalized;
 			Color line = new Color(0.1f, 0.1f, 0.12f);
@@ -179,7 +252,7 @@ namespace Layout
 				{
 					int c = cellOf[x, y];
 					Color colour = colours[c];
-					if (cells.Mean[c] > seaLevel)
+					if (shadedCells[c])
 					{
 						float dx = ground[(x + 1) % width, y] - ground[(x + width - 1) % width, y];
 						float dy = ground[x, Mathf.Min(y + 1, height - 1)] - ground[x, Mathf.Max(y - 1, 0)];
@@ -188,7 +261,15 @@ namespace Layout
 					}
 					if (fromEdge[x, y] < pixelMetres * 0.5f)
 					{
-						colour = Color.Lerp(colour, line, cells.Mean[c] > seaLevel ? 0.35f : 0.15f);
+						colour = Color.Lerp(colour, line, shadedCells[c] ? 0.35f : 0.15f);
+					}
+					if (!float.IsNaN(lineLevel))
+					{
+						bool above = ground[x, y] > lineLevel;
+						if (above != ground[(x + 1) % width, y] > lineLevel || above != ground[x, Mathf.Min(y + 1, height - 1)] > lineLevel)
+						{
+							colour = new Color(0.1f, 0.18f, 0.32f);
+						}
 					}
 					colour.a = 1;
 					pixels[y * width + x] = colour;

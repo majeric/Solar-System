@@ -217,14 +217,18 @@ namespace Layout
 	public struct CellSettings
 	{
 		/// Metres across: the square root of a cell's mean area (150 m is about 2.25 ha)
-		public float Size;
+		[Tooltip("Metres across: the square root of a cell's mean area (150 m is about 2.25 ha)")]
+		[Range(50, 500)] public float Size;
 
 		/// 0 an even lattice of seeds, 1 each seed nudged up to a whole cell's width
-		public float Irregularity;
+		[Tooltip("0 an even lattice of seeds; 1 each seed nudged up to a whole cell's width")]
+		[Range(0, 1)] public float Irregularity;
 
 		/// Passes of Lloyd's relaxation, each moving every seed to its cell's centre: evens the sizes out
-		public int Relaxation;
+		[Tooltip("Passes moving each seed to its cell's centre: evens the sizes out")]
+		[Range(0, 5)] public int Relaxation;
 
+		[Tooltip("The random seed: another number, another patchwork")]
 		public int Seed;
 
 		public static CellSettings Default => new CellSettings { Size = 150, Irregularity = 0.6f, Relaxation = 1, Seed = 1 };

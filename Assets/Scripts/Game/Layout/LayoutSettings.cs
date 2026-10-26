@@ -1,0 +1,28 @@
+﻿using UnityEngine;
+
+namespace Layout
+{
+	/// One planet's world layout settings, every layer's in one asset kept in git beside the planet's shape and shading,
+	/// so the plan is the same on every machine and is remade from what is saved here. Edited in the World Layout
+	/// window (Heliopause > World Layout); each layer's bake reads its part
+	[CreateAssetMenu(menuName = "Heliopause/World Layout Settings")]
+	public class LayoutSettings : ScriptableObject
+	{
+		[Tooltip("The body these settings plan (its name in the scene)")]
+		public string body = "Humble Abode";
+
+		[Header("1. The ground")]
+		[Tooltip("The whole-world height map's width in pixels (its height is half that)")]
+		public int mapWidth = 4096;
+
+		[Header("2. Cells")]
+		public CellSettings cells = CellSettings.Default;
+
+		[Header("3. Shoreline")]
+		public ShoreSettings shore = new ShoreSettings { SeaLevel = 0, DeepBelow = 100 };
+
+		[Header("4. Climate")]
+		[Tooltip("The climate table's settings (HumbleAbode.Climate); the radius and ice are filled in from the planet when used")]
+		public HumbleAbode.ClimateSettings climate = new HumbleAbode.ClimateSettings();
+	}
+}

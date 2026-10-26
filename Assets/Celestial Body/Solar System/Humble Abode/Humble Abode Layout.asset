@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 827ce08ab06346b5b9c0fa4350d348a0, type: 3}
+  m_Name: Humble Abode Layout
+  m_EditorClassIdentifier: Assembly-CSharp::Layout.LayoutSettings
+  body: Humble Abode
+  mapWidth: 4096
+  cells:
+    Size: 150
+    Irregularity: 0.6
+    Relaxation: 1
+    Seed: 1
+  shore:
+    SeaLevel: 0
+    DeepBelow: 100
+  climate:
+    bandEdges: {x: 15, y: 35, z: 55, w: 66}
+    edgeBlend: 3
+    edgeNoise: 10
+    edgeNoiseScale: 1500
+    lapse: 6
+    rainFloor: 0.08
+    rainEquatorWidth: 18
+    rainFrontLatitude: 58
+    rainFrontWidth: 16
+    coastReach: 200
+    coastDamp: 0.6
+    wetNoise: 0.5
+    iceLatitude: 66
+    iceMargin: 1.5
+    iceNoise: 2
+    planetRadius: 6000
+    seed: 290926

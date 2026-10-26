@@ -12,19 +12,33 @@ namespace Layout
 	{
 		private static readonly string[] comingLayers =
 		{
-			"Shoreline (land, shore, sea, deep sea)", "Climate", "Rivers and lakes",
+			"Rivers and lakes",
 			"Regions (grown over the cells)", "Settlements", "Routes", "Land use", "Woods and wild", "Special places",
 			"Ground edits", "Inside settlements",
 		};
 
 		private const string BodyPref = "Layout.Body";
-		private const string MapWidthPref = "Layout.MapWidth";
 		private static readonly int[] mapWidths = { 1024, 2048, 4096, 8192 };
 
 		private string bodyName;
 		private Vector2 scroll;
 		private bool groundOpen = true;
+		private List<string> bodyNames;
+		private CelestialBody body;
+		private CelestialBodyShading shading;
+		private int divisions;
+		private float lowest;
+		private float highest;
+		private string bakedNote;
 		private bool cellsOpen = true;
+		private bool shoreOpen = true;
+		private bool climateOpen = true;
+		private WorldClimate climate;
+		private Texture2D climateImage;
+		private SerializedObject layout;
+		private bool climateSettingsOpen;
+		private WorldShore shore;
+		private Texture2D shoreImage;
 
 		private WorldCells cells;
 		private Vector3 closeUpCentre;
@@ -50,10 +64,12 @@ namespace Layout
 		{
 			bodyName = EditorPrefs.GetString(BodyPref, "Humble Abode");
 			wantsMouseMove = true;
+			EditorApplication.hierarchyChanged += HierarchyChanged;
 		}
 
 		private void OnDisable()
 		{
+			EditorApplication.hierarchyChanged -= HierarchyChanged;
 			if (mapImage)
 			{
 				DestroyImmediate(mapImage);
@@ -68,6 +84,8 @@ namespace Layout
 		{
 			scroll = EditorGUILayout.BeginScrollView(scroll);
 			DrawBody();
+			SerializedObject settings = Layout();
+			settings?.Update();
 			EditorGUILayout.Space();
 			groundOpen = EditorGUILayout.BeginFoldoutHeaderGroup(groundOpen, "1. The ground: heights");
 			if (groundOpen)
@@ -85,33 +103,67 @@ namespace Layout
 			EditorGUILayout.EndFoldoutHeaderGroup();
 
 			EditorGUILayout.Space();
+			shoreOpen = EditorGUILayout.BeginFoldoutHeaderGroup(shoreOpen, "3. Shoreline: land, shore, sea and deep sea");
+			if (shoreOpen)
+			{
+				DrawShore();
+			}
+			EditorGUILayout.EndFoldoutHeaderGroup();
+
+			EditorGUILayout.Space();
+			climateOpen = EditorGUILayout.BeginFoldoutHeaderGroup(climateOpen, "4. Climate: bands, wetness and ice");
+			if (climateOpen)
+			{
+				DrawClimate();
+			}
+			EditorGUILayout.EndFoldoutHeaderGroup();
+
+			EditorGUILayout.Space();
 			using (new EditorGUI.DisabledScope(true))
 			{
 				for (int i = 0; i < comingLayers.Length; i++)
 				{
-					EditorGUILayout.LabelField($"{i + 3}. {comingLayers[i]}: not built yet", EditorStyles.wordWrappedLabel);
+					EditorGUILayout.LabelField($"{i + 5}. {comingLayers[i]}: not built yet", EditorStyles.wordWrappedLabel);
 				}
 			}
+			settings?.ApplyModifiedProperties();
 			EditorGUILayout.EndScrollView();
+		}
+
+		/// The scene's planets, found once and again only when the hierarchy changes (not on every redraw)
+		private List<string> BodyNames()
+		{
+			if (bodyNames != null)
+			{
+				return bodyNames;
+			}
+			bodyNames = new List<string>();
+			foreach (CelestialBody candidate in FindObjectsByType<CelestialBody>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+			{
+				BodyPlaceholder placeholder = candidate.GetComponentInChildren<BodyPlaceholder>(true);
+				if (placeholder && placeholder.bodySettings && placeholder.bodySettings.shape)
+				{
+					bodyNames.Add(candidate.bodyName);
+				}
+			}
+			bodyNames.Sort();
+			return bodyNames;
+		}
+
+		private void HierarchyChanged()
+		{
+			bodyNames = null;
+			body = null;
 		}
 
 		private void DrawBody()
 		{
-			List<string> names = new List<string>();
-			foreach (CelestialBody body in FindObjectsByType<CelestialBody>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-			{
-				BodyPlaceholder placeholder = body.GetComponentInChildren<BodyPlaceholder>(true);
-				if (placeholder && placeholder.bodySettings && placeholder.bodySettings.shape)
-				{
-					names.Add(body.bodyName);
-				}
-			}
+			List<string> names = BodyNames();
 			if (names.Count == 0)
 			{
 				EditorGUILayout.HelpBox("No planets in the open scene: open LargeSolarSystem.", MessageType.Info);
 				return;
 			}
-			names.Sort();
 			int index = Mathf.Max(0, names.IndexOf(bodyName));
 			int chosen = EditorGUILayout.Popup("Body", index, names.ToArray());
 			if (names[chosen] != bodyName)
@@ -119,66 +171,100 @@ namespace Layout
 				bodyName = names[chosen];
 				EditorPrefs.SetString(BodyPref, bodyName);
 				lastResult = null;
+				layout = null;
+			}
+			if (Layout() != null)
+			{
+				EditorGUILayout.BeginHorizontal();
+				Line($"Settings: {AssetDatabase.GetAssetPath(layout.targetObject)} (in git; every layer's)");
+				if (GUILayout.Button("Select", GUILayout.Width(70)))
+				{
+					Selection.activeObject = layout.targetObject;
+					EditorGUIUtility.PingObject(layout.targetObject);
+				}
+				EditorGUILayout.EndHorizontal();
+			}
+		}
+
+		/// The chosen planet's layout settings asset, made the first time (null without the body)
+		private SerializedObject Layout()
+		{
+			if (layout != null && layout.targetObject && ((LayoutSettings)layout.targetObject).body == bodyName)
+			{
+				return layout;
+			}
+			if (!Body())
+			{
+				return null;
+			}
+			layout = new SerializedObject(LayoutSettingsAssets.For(bodyName));
+			return layout;
+		}
+
+		private LayoutSettings Settings() => (LayoutSettings)Layout()?.targetObject;
+
+		/// Saves the settings' changes before a bake reads them
+		private void Apply()
+		{
+			if (layout != null)
+			{
+				layout.ApplyModifiedProperties();
+				AssetDatabase.SaveAssetIfDirty(layout.targetObject);
+			}
+		}
+
+		/// A settings group's fields, each with its own slider and tooltip
+		private static void DrawChildren(SerializedProperty group)
+		{
+			SerializedProperty end = group.GetEndProperty();
+			SerializedProperty field = group.Copy();
+			bool more = field.NextVisible(true);
+			while (more && !SerializedProperty.EqualContents(field, end))
+			{
+				EditorGUILayout.PropertyField(field, true);
+				more = field.NextVisible(false);
 			}
 		}
 
 		private void DrawGround()
 		{
-			CelestialBody body;
-			try
-			{
-				body = WorldHeightsBaker.Find(bodyName);
-			}
-			catch (System.ArgumentException)
+			if (!Body())
 			{
 				return;
 			}
 
-			Line($"Grid: an octahedron sphere of {WorldHeightsBaker.Divisions(body)} divisions, the near mesh's own (the spawner sets it); radius {body.radius:F0} m");
+			Line($"Grid: an octahedron sphere of {divisions} divisions, the near mesh's own (the spawner sets it); radius {body.radius:F0} m");
 
-			string path = WorldHeightsBaker.PathFor(bodyName);
-			bool baked = File.Exists(path);
+			WorldHeights loaded = Heights();
+			bool baked = loaded != null;
 			if (baked)
 			{
-				FileInfo file = new FileInfo(path);
-				Line($"Heights baked {file.LastWriteTime:yyyy-MM-dd HH:mm} ({file.Length / 1048576f:F1} MB)");
-				WorldHeights loaded = Heights();
-				if (loaded != null)
-				{
-					float low = float.PositiveInfinity;
-					float high = float.NegativeInfinity;
-					foreach (float m in loaded.Metres)
-					{
-						low = Mathf.Min(low, m);
-						high = Mathf.Max(high, m);
-					}
-					Line($"{loaded.Metres.Length:N0} corners, from {low:F1} to {high:F1} m");
-				}
+				Line(bakedNote);
+				Line($"{loaded.Metres.Length:N0} corners, from {lowest:F1} to {highest:F1} m");
 			}
 			else
 			{
 				EditorGUILayout.HelpBox("No heights baked for this body yet.", MessageType.Info);
 			}
 
-			int width = EditorPrefs.GetInt(MapWidthPref, 4096);
-			int widthIndex = Mathf.Max(0, System.Array.IndexOf(mapWidths, width));
+			SerializedProperty width = Layout().FindProperty("mapWidth");
+			int widthIndex = Mathf.Max(0, System.Array.IndexOf(mapWidths, width.intValue));
 			int newIndex = EditorGUILayout.Popup("Height map width", widthIndex, System.Array.ConvertAll(mapWidths, w => $"{w} x {w / 2}"));
-			if (newIndex != widthIndex)
-			{
-				EditorPrefs.SetInt(MapWidthPref, mapWidths[newIndex]);
-			}
+			width.intValue = mapWidths[newIndex];
 
 			using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
 			{
 				EditorGUILayout.BeginHorizontal();
 				if (GUILayout.Button("Bake heights and map"))
 				{
+					Apply();
 					Run(() => WorldHeightsBaker.BakeAndSave(bodyName) + "\n" + WorldHeightsBaker.BakeHeightMap(bodyName, mapWidths[newIndex]));
 				}
 				using (new EditorGUI.DisabledScope(!baked))
 				{
 					if (GUILayout.Button("Rebuild the map only"))
 					{
+						Apply();
 						Run(() => WorldHeightsBaker.BakeHeightMap(bodyName, mapWidths[newIndex]));
 					}
 				}
@@ -241,35 +327,13 @@ namespace Layout
 			}
 		}
 
-		private const string CellsPref = "Layout.Cells.";
-
-		private CellSettings CellSettingsFromPrefs()
-		{
-			CellSettings d = CellSettings.Default;
-			return new CellSettings
-			{
-				Size = EditorPrefs.GetFloat(CellsPref + "Size", d.Size),
-				Irregularity = EditorPrefs.GetFloat(CellsPref + "Irregularity", d.Irregularity),
-				Relaxation = EditorPrefs.GetInt(CellsPref + "Relaxation", d.Relaxation),
-				Seed = EditorPrefs.GetInt(CellsPref + "Seed", d.Seed),
-			};
-		}
-
 		private void DrawCells()
 		{
-			CellSettings settings = CellSettingsFromPrefs();
-			EditorGUI.BeginChangeCheck();
-			settings.Size = EditorGUILayout.Slider(new GUIContent("Cell size (m)", "Across: the square root of a cell's mean area (150 m is about 2.25 ha)"), settings.Size, 50, 500);
-			settings.Irregularity = EditorGUILayout.Slider(new GUIContent("Irregularity", "0 an even lattice; 1 each seed nudged up to a whole cell's width"), settings.Irregularity, 0, 1);
-			settings.Relaxation = EditorGUILayout.IntSlider(new GUIContent("Relaxation", "Passes moving each seed to its cell's centre: evens the sizes out"), settings.Relaxation, 0, 5);
-			settings.Seed = EditorGUILayout.IntField("Random seed", settings.Seed);
-			if (EditorGUI.EndChangeCheck())
+			if (Layout() == null)
 			{
-				EditorPrefs.SetFloat(CellsPref + "Size", settings.Size);
-				EditorPrefs.SetFloat(CellsPref + "Irregularity", settings.Irregularity);
-				EditorPrefs.SetInt(CellsPref + "Relaxation", settings.Relaxation);
-				EditorPrefs.SetInt(CellsPref + "Seed", settings.Seed);
+				return;
 			}
+			DrawChildren(Layout().FindProperty("cells"));
 
 			WorldCells made = Cells();
 			if (made != null)
@@ -284,12 +348,13 @@ namespace Layout
 			{
 				if (GUILayout.Button("Make cells"))
 				{
-					Run(() => WorldCellsBaker.MakeAndSave(bodyName, settings));
+					Apply();
+					Run(() => WorldCellsBaker.MakeAndSave(bodyName, Settings().cells));
 					MakeCloseUp();
 				}
 			}
 
-			DrawMap(CellsImage(), $"Each cell one colour for its mean height: blues under the sea (the level the game draws now, {WorldCellsBaker.SeaLevelNow(bodyName):F0} m, until the shoreline layer sets it), greens, olives, browns and grey peaks above; over the ground's shading");
+			DrawMap(CellsImage(), $"Each cell one colour for its mean height: blues under the sea (the level the game draws now, {PlanetSea():F0} m, until the shoreline layer sets it), greens, olives, browns and grey peaks above; over the ground's shading");
 
 			EditorGUILayout.Space();
 			float metres = EditorGUILayout.Slider(new GUIContent("Close-up across (m)"), closeUpMetres, 300, 6000);
@@ -386,6 +451,15 @@ namespace Layout
 				try
 				{
 					heights = WorldHeightsBaker.Load(bodyName);
+					lowest = float.PositiveInfinity;
+					highest = float.NegativeInfinity;
+					foreach (float m in heights.Metres)
+					{
+						lowest = Mathf.Min(lowest, m);
+						highest = Mathf.Max(highest, m);
+					}
+					FileInfo file = new FileInfo(WorldHeightsBaker.PathFor(bodyName));
+					bakedNote = $"Heights baked {file.LastWriteTime:yyyy-MM-dd HH:mm} ({file.Length / 1048576f:F1} MB)";
 				}
 				catch (System.Exception e)
 				{
@@ -399,6 +473,131 @@ namespace Layout
 		private Texture2D MapImage()
 		{
 			return LoadImage(ref mapImage, WorldHeightsBaker.MapPathFor(bodyName) + ".png");
+		}
+
+		private void DrawShore()
+		{
+			WorldHeights loaded = Heights();
+			WorldCells made = Cells();
+			if (loaded == null || made == null || made.Mean == null)
+			{
+				EditorGUILayout.HelpBox("Bake the heights and make the cells first.", MessageType.Info);
+				return;
+			}
+			float planetSea = PlanetSea();
+			SerializedProperty sea = Layout().FindProperty("shore.SeaLevel");
+			SerializedProperty deep = Layout().FindProperty("shore.DeepBelow");
+			sea.floatValue = EditorGUILayout.Slider(new GUIContent("Sea level (m)", "From the lowest ground up to the planet's radius: the range the planet's ocean can take"), sea.floatValue, lowest, 0);
+			EditorGUILayout.PropertyField(deep, new GUIContent("Deep sea below (m)"));
+			ShoreSettings settings = new ShoreSettings { SeaLevel = sea.floatValue, DeepBelow = deep.floatValue };
+
+			bool differs = Mathf.Abs(planetSea - settings.SeaLevel) > 0.05f;
+			Line($"The planet's ocean, as the game draws it: {planetSea:F1} m" + (differs ? $". This sea level differs: set the planet's ocean to it so the plan and the game agree." : ", the same as this sea level."));
+			using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+			{
+				EditorGUILayout.BeginHorizontal();
+				if (GUILayout.Button("Label cells"))
+				{
+					Apply();
+					Run(() => WorldShoreBaker.LabelAndSave(bodyName, settings));
+				}
+				using (new EditorGUI.DisabledScope(!differs))
+				{
+					if (GUILayout.Button($"Set the planet's ocean to {settings.SeaLevel:F1} m"))
+					{
+						Run(() => WorldShoreBaker.SetPlanetSea(bodyName, settings.SeaLevel));
+					}
+				}
+				EditorGUILayout.EndHorizontal();
+			}
+
+			WorldShore labelled = Shore();
+			if (labelled != null)
+			{
+				int[] counts = labelled.Counts();
+				Line($"Labelled with the sea at {labelled.Settings.SeaLevel:F1} m and deep sea below {labelled.Settings.DeepBelow:F0} m: " +
+				     $"{counts[0]:N0} land, {counts[1]:N0} shore, {counts[2]:N0} sea and {counts[3]:N0} deep sea cells");
+				DrawMap(ShoreImage(), "Land coloured for its height, shore cells sand with the coast drawn through them, sea pale blue, deep sea dark");
+			}
+			else
+			{
+				EditorGUILayout.HelpBox("No shoreline labelled yet.", MessageType.Info);
+			}
+		}
+
+		private void DrawClimate()
+		{
+			if (Shore() == null)
+			{
+				EditorGUILayout.HelpBox("Label the shoreline first.", MessageType.Info);
+				return;
+			}
+			climateSettingsOpen = EditorGUILayout.Foldout(climateSettingsOpen, "Climate settings: bands, height, rain, the coast's damp, ice", true);
+			if (climateSettingsOpen)
+			{
+				EditorGUI.indentLevel++;
+				DrawChildren(Layout().FindProperty("climate"));
+				EditorGUI.indentLevel--;
+			}
+			using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+			{
+				if (GUILayout.Button("Work out the climate"))
+				{
+					Apply();
+					Run(() => WorldClimateBaker.WorkAndSave(bodyName));
+				}
+			}
+
+			WorldClimate worked = Climate();
+			if (worked != null)
+			{
+				int[] counts = worked.Counts(Shore());
+				Line($"Land and shore cells: {counts[0]:N0} tropical, {counts[1]:N0} warm, {counts[2]:N0} temperate, {counts[3]:N0} boreal, {counts[4]:N0} polar");
+				DrawMap(LoadImage(ref climateImage, WorldClimateBaker.MapPathFor(bodyName)), "Tropical deep green, warm olive, temperate green, boreal dark blue-green, polar grey; drier cells faded toward sand, the ice white");
+			}
+			else
+			{
+				EditorGUILayout.HelpBox("No climate worked out yet.", MessageType.Info);
+			}
+		}
+
+		private WorldClimate Climate()
+		{
+			Heights();
+			if (climate == null)
+			{
+				try
+				{
+					climate = WorldClimateBaker.Load(bodyName);
+				}
+				catch (System.Exception e)
+				{
+					lastResult = "Could not read the climate: " + e.Message;
+				}
+			}
+			return climate;
+		}
+
+		private WorldShore Shore()
+		{
+			Heights();
+			if (shore == null)
+			{
+				try
+				{
+					shore = WorldShoreBaker.Load(bodyName);
+				}
+				catch (System.Exception e)
+				{
+					lastResult = "Could not read the shoreline: " + e.Message;
+				}
+			}
+			return shore;
+		}
+
+		private Texture2D ShoreImage()
+		{
+			return LoadImage(ref shoreImage, WorldShoreBaker.MapPathFor(bodyName));
 		}
 
 		private Texture2D CellsImage()
@@ -418,10 +617,50 @@ namespace Layout
 			return image;
 		}
 
+		/// The chosen body, found once (not on every redraw)
+		private bool Body()
+		{
+			if (body && body.bodyName == bodyName)
+			{
+				return true;
+			}
+			try
+			{
+				body = WorldHeightsBaker.Find(bodyName);
+				divisions = WorldHeightsBaker.Divisions(body);
+				BodyPlaceholder placeholder = body.GetComponentInChildren<BodyPlaceholder>(true);
+				shading = placeholder && placeholder.bodySettings ? placeholder.bodySettings.shading : null;
+				return true;
+			}
+			catch (System.ArgumentException)
+			{
+				body = null;
+				return false;
+			}
+		}
+
+		/// The sea the game draws now (m): from the shading's ocean level and the lowest ground, both at hand
+		private float PlanetSea()
+		{
+			return Body() && shading && heights != null ? WorldShoreBaker.SeaLevelFor(lowest, shading.oceanLevel) : 0;
+		}
+
 		private void Forget()
 		{
 			heights = null;
 			cells = null;
+			shore = null;
+			climate = null;
+			if (climateImage)
+			{
+				DestroyImmediate(climateImage);
+			}
+			climateImage = null;
+			if (shoreImage)
+			{
+				DestroyImmediate(shoreImage);
+			}
+			shoreImage = null;
 			if (mapImage)
 			{
 				DestroyImmediate(mapImage);
