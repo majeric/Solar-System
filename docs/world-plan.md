@@ -316,6 +316,17 @@ How the layers are stored so far: one whole-planet file of shapes per layer (cur
 and track heights; crossings as kind, centre and radius; cell edges as two corner numbers, two cells and a kind; claims
 as strips, spots and whole cells), about 4 MB above the heights. Next: cutting them into the predefined per-cell files.
 
+**The cell plans, built 2026-10-25** (`CellPack`, `CellPlan`, `Editor/CellPackBaker`, the window's Cell plans panel):
+every layer cut into the predefined per-cell plans. Each plan stands alone in its own frame (metres east and north of
+its seed on the plane touching the planet there, taken along the line from the centre so it goes back exactly): its
+outline, its neighbours and what runs along each edge; its use, cover, shore kind, climate, usable share, region,
+settlement and ring; its pieces of every river and railway that it or their width reaches (points every 10 m, widths,
+track heights); its crossings, landmarks and lane crossings; its special places. Heights are not copied: the world
+heights answer any point. One pack file with an index, so the streamer opens it once and reads any cell straight
+off. Humble Abode: 20,106 plans, 3.1 MB, 0.16 KB a cell on average, 1.3 KB the largest; cut and written in 1.5
+seconds. Drawing cells from their plans alone showed railways lying on rivers where both follow a valley (to-do
+world-layout-rail-on-river).
+
 **The cells, built 2026-10-25** (`SphereVoronoi`, `WorldCells`, the World Layout window's Cells panel): a Fibonacci
 lattice of seeds, as many as the cell size asks for, each nudged at random (irregularity), relaxed toward its cell's
 centre (Lloyd's), then exact spherical Voronoi cells, each corner shared by three cells. Settings in the window: size,
