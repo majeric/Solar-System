@@ -116,6 +116,16 @@ MonoBehaviour:
     GradeCrossingRadius: 30
     JunctionRadius: 50
     RiverClearance: 7
+  groundEdits:
+    SideSlope: 2
+    MaxSides: 30
+    TerraceStep: 4
+    BenchDepth: 25
+    LeastStep: 0.5
+    EdgeBlend: 20
+    BankWidth: 4
+    ChannelDepth: 2
+    PadFlat: 0.6
   lanes:
     LaneWidth: 4
     HedgeWidth: 1.5
@@ -135,3 +145,15 @@ MonoBehaviour:
     LandmarkRadius: 20
     AncientRadius: 30
     SampleSpacing: 5
+  streets:
+    StreetWidth: 6
+    EdgePathWidth: 4
+    TerracePathWidth: 2.5
+    CorePlot: 150
+    OuterPlot: 700
+    OuterRing: 4
+    PlotDepth: 22
+    CoreJitter: 0.3
+    OuterJitter: 0.05
+    SmallestPlot: 40
+    Seed: 1

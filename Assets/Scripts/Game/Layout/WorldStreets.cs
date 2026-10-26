@@ -245,6 +245,13 @@ namespace Layout
 		/// the benches of the point's cell, whose seed gives the frame
 		public static float LevelAt(Vector3 seed, Vector3 point, List<Bench> benches)
 		{
+			return LevelAt(seed, point, benches, out float _);
+		}
+
+		/// As LevelAt, also giving how far inside its bench's edge the point lies (m), for the bench's bank
+		public static float LevelAt(Vector3 seed, Vector3 point, List<Bench> benches, out float fromEdge)
+		{
+			fromEdge = 0;
 			if (benches == null)
 			{
 				return float.NaN;
@@ -259,10 +266,25 @@ namespace Layout
 				}
 				if (Inside(corners, local))
 				{
+					fromEdge = FromEdge(corners, local);
 					return bench.level;
 				}
 			}
 			return float.NaN;
+		}
+
+		/// How far a point lies from a polygon's nearest side (m)
+		public static float FromEdge(IReadOnlyList<Vector2> polygon, Vector2 p)
+		{
+			float nearest = float.PositiveInfinity;
+			for (int i = 0; i < polygon.Count; i++)
+			{
+				Vector2 a = polygon[i];
+				Vector2 ab = polygon[(i + 1) % polygon.Count] - a;
+				float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / Mathf.Max(1e-6f, ab.sqrMagnitude));
+				nearest = Mathf.Min(nearest, (a + ab * t - p).magnitude);
+			}
+			return nearest;
 		}
 
 		public static bool Inside(IReadOnlyList<Vector2> polygon, Vector2 p)

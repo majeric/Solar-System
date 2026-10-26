@@ -95,7 +95,7 @@ Majeric often plays while agents work, and several agents may share the one edit
 - **Tests must be meaningful.** Set them up at a standard site: `TestSites.Place("<site>")`
   (`Assets/Scripts/Game/Debug/TestSites.cs`: fair-weather-pad, humble-abode-town, elevator-base, pad-space-elevator,
   elevator-dock, humble-abode-orbit, deep-space, terrain-seam (across the planet collider's tiles), and
-  `pad-<settlement>` such as pad-tansyport), not wherever things
+  `pad-<settlement>` such as pad-tansyport, and `layout-cell-<n>` for any cell of the world layout), not wherever things
   happen to land. Dropping the ship onto trees tests nothing
   Majeric cares about. Add a site there rather than improvising one.
 - **Geometry Nodes work: unit tests only** (`tools/geonodes-tests.sh`), no screenshots or visual checks, and no

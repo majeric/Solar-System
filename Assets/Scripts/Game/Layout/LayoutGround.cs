@@ -20,6 +20,9 @@ namespace Layout
 
 		public static string Report { get; private set; } = "Not installed";
 
+		/// Whether the edits are on a planet's height pass now
+		public static bool Installed => shape != null;
+
 		private static CelestialBodyShape shape;
 		private static float radius;
 		private static WorldCells cells;
@@ -140,8 +143,9 @@ namespace Layout
 					return count;
 				}
 				float ground = (heights[i] - 1) * radius;
-				float level = WorldStreets.LevelAt(cells.Seeds[c], point, benches[c]);
-				float weight = float.IsNaN(level) ? 0 : WorldGroundEdits.TerraceWeight(point, outlines[c] ?? noOutline, edits.Settings.EdgeBlend);
+				float level = WorldStreets.LevelAt(cells.Seeds[c], point, benches[c], out float fromEdge);
+				float weight = float.IsNaN(level) ? 0 : WorldGroundEdits.TerraceWeight(point, outlines[c] ?? noOutline, edits.Settings.EdgeBlend) *
+				                                        WorldGroundEdits.Bank(fromEdge, edits.Settings.BankWidth);
 				float height = WorldGroundEdits.Edited(point, ground, level, weight, lines[c] ?? noLines, pads[c] ?? noPads, edits.Settings.PadFlat, edits.Settings.SideSlope);
 				if (Mathf.Abs(height - ground) < 1e-3f)
 				{

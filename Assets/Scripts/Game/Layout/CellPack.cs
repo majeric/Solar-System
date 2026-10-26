@@ -153,15 +153,17 @@ namespace Layout
 				edge.Add(ToWorld(p));
 			}
 			float level = float.NaN;
+			float fromEdge = 0;
 			foreach (CellBench bench in benches)
 			{
 				if (WorldStreets.Inside(bench.corners, local))
 				{
 					level = bench.level;
+					fromEdge = WorldStreets.FromEdge(bench.corners, local);
 					break;
 				}
 			}
-			float weight = float.IsNaN(level) ? 0 : WorldGroundEdits.TerraceWeight(point, edge, settings.EdgeBlend);
+			float weight = float.IsNaN(level) ? 0 : WorldGroundEdits.TerraceWeight(point, edge, settings.EdgeBlend) * WorldGroundEdits.Bank(fromEdge, settings.BankWidth);
 			return WorldGroundEdits.Edited(point, ground, level, weight, lines, pads, settings.PadFlat, settings.SideSlope);
 		}
 

@@ -119,6 +119,9 @@ public static class TestSites
 				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => PadSpot(b, site, out pt, out u, out f), site);
 			case not null when site.StartsWith("world-"):
 				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => WorldSpot(b, site, out pt, out u, out f), site);
+			case not null when site.StartsWith("layout-cell-"):
+				// (any cell of the world layout by its number: "layout-cell-8672"; the Cell Inspector gives numbers)
+				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => LayoutCell(b, site, out pt, out u, out f), site);
 			case not null when site.StartsWith("ruin-"):
 				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => RuinSpot(b, site, out pt, out u, out f), site);
 			case not null when site.StartsWith("settlement-") || site.StartsWith("city-"):
@@ -385,6 +388,43 @@ public static class TestSites
 	/// no steeper than MaxSlope and nothing standing on it for 14 m either side, in the ship's lane and in a walking lane
 	/// 16 m beside it: the ship on the seam, its nose across it. Trees' colliders are only made near the
 	/// player, so a test that finds its lane blocked once there asks again (the search then skips that spot)
+	/// The world layout's cells (Layout.WorldCells), read once
+	private static Layout.WorldCells _layoutCells;
+
+	/// The ground at the middle of a world layout cell ("layout-cell-N"), facing north
+	private static bool LayoutCell(CelestialBody body, string site, out Vector3 point, out Vector3 up, out Vector3 forward)
+	{
+		point = up = forward = Vector3.zero;
+		IRotatingFrame frame = RotatingFrame.Of(body);
+		if (frame == null || !int.TryParse(site.Substring("layout-cell-".Length), out int cell))
+		{
+			Report = $"no cell number in '{site}', or Humble Abode isn't turning";
+			return false;
+		}
+		string path = "Assets/Generated/Layout/Humble Abode Cells.bytes";
+		if (_layoutCells == null && System.IO.File.Exists(path))
+		{
+			_layoutCells = Layout.WorldCells.FromBytes(System.IO.File.ReadAllBytes(path));
+		}
+		if (_layoutCells == null || cell < 0 || cell >= _layoutCells.Count)
+		{
+			Report = _layoutCells == null ? "the world layout's cells aren't made (the World Layout window)" : $"no cell {cell}";
+			return false;
+		}
+		Vector3 local = _layoutCells.Seeds[cell].normalized;
+		Vector3 radial = frame.PhysicsRotation * local;
+		Vector3 top = frame.ToWorld(local * (body.radius + 1000));
+		if (!Physics.Raycast(top, -radial, out RaycastHit hit, 2000, ~0, QueryTriggerInteraction.Ignore))
+		{
+			Report = $"no ground under cell {cell}";
+			return false;
+		}
+		point = hit.point;
+		up = radial;
+		forward = Vector3.ProjectOnPlane(frame.PhysicsRotation * Vector3.up, up).normalized;
+		return true;
+	}
+
 	private static bool SeamSpot(CelestialBody body, out Vector3 point, out Vector3 up, out Vector3 forward)
 	{
 		point = up = forward = Vector3.zero;

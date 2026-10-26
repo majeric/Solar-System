@@ -371,6 +371,14 @@ the capital's stays at its centre (Central Station, in the elevator base). Every
 station and goes round the place's other cells (a step into a town cell costs four times as much). The station cell
 is claimed whole: no plots, one level bench at the track's height. Humble Abode: 42 stations.
 
+**The ground in play, 2026-10-26.** The old world's streamers are switched off on Humble Abode (Majeric: "It would be
+easier if the previous bake wasn't there"); the Space Elevator stays. `LayoutGround` runs the layout's edits in the
+shape's height pass, so the planet's meshes and collider carry them (in outline at their 16-30 m triangles), and
+`LayoutFineGround` keeps one fine patch round the camera (World.GroundPatch: 240 m of its own on a 2 m grid, rebuilt
+when the camera moves 60 m), where they come out sharp. Bench edges ease into 4 m banks: a sheer step on a 2 m grid
+draws as a zigzag, so a bank must span at least two grid squares. Open: steeper edges (capped cutting sides, the
+station's bench) still zigzag; the edit pass runs on the main thread (a 75-166 ms frame when a patch is built).
+
 **The cells, built 2026-10-25** (`SphereVoronoi`, `WorldCells`, the World Layout window's Cells panel): a Fibonacci
 lattice of seeds, as many as the cell size asks for, each nudged at random (irregularity), relaxed toward its cell's
 centre (Lloyd's), then exact spherical Voronoi cells, each corner shared by three cells. Settings in the window: size,

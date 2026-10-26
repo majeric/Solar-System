@@ -26,13 +26,16 @@ namespace Layout
 		[Tooltip("The terraces fade back into the natural ground over this distance inside the settlement's outline (m)")]
 		[Range(0, 60)] public float EdgeBlend;
 
+		[Tooltip("A bench's bank (m): inside its edge the bench eases from the natural ground to its level over this, so the step between benches is a bank, not a sheer drop (at least two of the fine ground's grid squares, or it draws as a zigzag)")]
+		[Range(0, 8)] public float BankWidth;
+
 		[Tooltip("How far a river's bed lies below the lowest ground upstream (m)")]
 		[Range(0.5f, 6)] public float ChannelDepth;
 
 		[Tooltip("A junction's pad is level out to this share of its radius, then blends to the ground")]
 		[Range(0, 1)] public float PadFlat;
 
-		public static GroundEditSettings Default => new GroundEditSettings { SideSlope = 2, MaxSides = 30, TerraceStep = 4, BenchDepth = 25, LeastStep = 0.5f, EdgeBlend = 20, ChannelDepth = 2, PadFlat = 0.6f };
+		public static GroundEditSettings Default => new GroundEditSettings { SideSlope = 2, MaxSides = 30, TerraceStep = 4, BenchDepth = 25, LeastStep = 0.5f, EdgeBlend = 20, BankWidth = 4, ChannelDepth = 2, PadFlat = 0.6f };
 	}
 
 	/// One line's edit, in whatever frame the caller uses: points along it, the half width of its bed or channel, its
@@ -211,6 +214,12 @@ namespace Layout
 				nearest = Mathf.Min(nearest, Vector3.Distance(a + ab * t, point));
 			}
 			return Mathf.SmoothStep(0, 1, Mathf.Clamp01(nearest / edgeBlend));
+		}
+
+		/// How far a bench holds a point a given distance inside its edge: none at the edge, all of it a bank's width in
+		public static float Bank(float fromEdge, float bankWidth)
+		{
+			return bankWidth <= 0 ? 1 : Mathf.SmoothStep(0, 1, Mathf.Clamp01(fromEdge / bankWidth));
 		}
 
 		/// The pairs of a settlement's outline near each of its cells (within the fade of the cell): all a cell needs to

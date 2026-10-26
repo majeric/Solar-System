@@ -2336,6 +2336,11 @@ The home planet: the wild, the towns, the space elevator.
 - **World Layout window: an error listing bodies (BodyNames) once** [bug] [low priority] (2026-10-25): Seen in the
   editor log 2026-10-25: a NullReferenceException in WorldLayoutWindow.BodyNames, then a GUI layout error in DrawBody,
   probably while the scene changed under the window. Not reproduced; the window works otherwise.
+- **Fine ground: zigzags where an edit's edge is steeper than the grid can draw** [bug] (2026-10-26): Seen 2026-10-26
+  in layout-cell-8727 after the bench banks: sawtooth edges remain along the railway and at the station's edge. Likely
+  the cuttings' sides cut short at 30 m (MaxSides: a sheer retaining wall) and the station bench, levelled at the
+  track's height and so up to several metres off the ground, meeting it in a 4 m bank. Wants a wall as geometry (or a
+  minimum bank) wherever an edit's edge is steeper than about 1 in 1 over two grid squares.
 
 ### Fair Weather
 
@@ -5277,6 +5282,17 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-10-26: [checked] **Fine ground near the player from the world layout** (Majeric, 2026-10-25): Built 2026-10-25:
+  Layout.LayoutFineGround keeps one fine patch (World.GroundPatch, 242x242 nodes at 2.5 m, the fine ground's own
+  square 300 m) centred on the camera on Humble Abode, rebuilt over several frames when the camera moves 75 m and
+  swapped in with the old hole closed in the same frame. Its heights come through the shape's height pass, so the
+  layout's edits are in it (LayoutGround). About 0.75 s a patch; the worst single frame 75-166 ms, nearly all the CPU
+  edit pass (LayoutGround.Apply) on the main thread. New test site layout-cell-<n> (TestSites) puts the ship at any
+  layout cell. Seen: bench edges are sheer steps, which a 2.5 m grid draws as zigzags; terraces want a bank or wall a
+  metre or two wide. Awaiting Majeric's look. 2026-10-26: bench edges now have 4 m banks
+  (GroundEditSettings.BankWidth, on the layout asset), and the fine patch is 240 m on a 2 m grid (a bank must span two
+  grid squares or it draws as a zigzag). Town bench edges read as banks in play. Awaiting Majeric's look. Majeric,
+  2026-10-26: give the bench edges banks, then commit.
 - 2026-10-25: [checked] **Humble Abode cleared of the old world; the layout's edits on the planet's ground** (Majeric,
   2026-10-25): Majeric, 2026-10-25: 'Can we clear humble abode? It would be easier if the previous bake wasn't there.'
   Switched off (not deleted; each Enabled flag set false with a note): WorldStreamer, RailNetwork, WaterStreamer,

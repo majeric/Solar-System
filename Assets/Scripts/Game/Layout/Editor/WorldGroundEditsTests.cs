@@ -40,8 +40,9 @@ namespace Layout
 					}
 				}
 			}
-			float level = WorldStreets.LevelAt(cells.Seeds[cell], point, benches[cell]);
-			float weight = float.IsNaN(level) ? 0 : WorldGroundEdits.TerraceWeight(point, edits.Outlines[settlement], edits.Settings.EdgeBlend);
+			float level = WorldStreets.LevelAt(cells.Seeds[cell], point, benches[cell], out float fromEdge);
+			float weight = float.IsNaN(level) ? 0 : WorldGroundEdits.TerraceWeight(point, edits.Outlines[settlement], edits.Settings.EdgeBlend) *
+			                                        WorldGroundEdits.Bank(fromEdge, edits.Settings.BankWidth);
 			return WorldGroundEdits.Edited(point, ground, level, weight, near, edits.Pads, edits.Settings.PadFlat, edits.Settings.SideSlope);
 		}
 
@@ -147,6 +148,53 @@ namespace Layout
 				Assert.GreaterOrEqual(bench.level, low - 1, $"bench {i}");
 				Assert.LessOrEqual(bench.level, high + 1, $"bench {i}");
 			}
+		}
+
+		/// No sheer step between benches: across a bench's edge the edited ground keeps to the natural ground's own change
+		/// plus a bank's slope (the bench's offset from the ground over the bank's width)
+		[Test]
+		public void BenchesMeetInBanks()
+		{
+			Load();
+			float bank = edits.Settings.BankWidth;
+			Assert.Greater(bank, 0);
+			int checkedBenches = 0;
+			for (int i = 0; i < streets.Benches.Length; i += 7)
+			{
+				Bench bench = streets.Benches[i];
+				Vector3 seed = cells.Seeds[bench.cell];
+				Vector3 a = bench.corners[0];
+				Vector3 b = bench.corners[1];
+				Vector3 middle = (a + b) / 2;
+				Vector3 centre = Vector3.zero;
+				foreach (Vector3 p in bench.corners)
+				{
+					centre += p / bench.corners.Length;
+				}
+				Vector3 inward = (centre - middle).normalized;
+				float lastGround = 0;
+				float lastEdited = 0;
+				float steepest = 0;
+				float offset = 0;
+				for (float d = -1; d <= bank + 1; d += 0.25f)
+				{
+					Vector3 p = (middle + inward * d).normalized * seed.magnitude;
+					float ground = heights.HeightAt(p);
+					float level = WorldStreets.LevelAt(seed, p, benches[bench.cell], out float fromEdge);
+					float edited = float.IsNaN(level) ? ground : Mathf.Lerp(ground, level, WorldGroundEdits.Bank(fromEdge, bank));
+					offset = float.IsNaN(level) ? offset : Mathf.Max(offset, Mathf.Abs(level - ground));
+					if (d > -1)
+					{
+						steepest = Mathf.Max(steepest, Mathf.Abs(edited - lastEdited) - Mathf.Abs(ground - lastGround));
+					}
+					lastGround = ground;
+					lastEdited = edited;
+				}
+				// The smooth step's steepest is half again its mean: the bench's offset from the ground over the bank
+				Assert.LessOrEqual(steepest, 0.25f * 1.5f * offset / bank + 0.05f, $"bench {i}");
+				checkedBenches++;
+			}
+			Assert.Greater(checkedBenches, 100);
 		}
 
 		/// Every plot of a terraced settlement sits on one bench: its corners (drawn in a little) all on the same one
