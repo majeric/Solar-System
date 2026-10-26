@@ -5274,6 +5274,11 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-10-25: [checked] **World layout: lanes, hedges and walls** (2026-10-25): The edge routes (WorldLanes): lanes
+  joining every settlement and giving every farmed cell a gate; walls, hedges and fences between farmed cells by
+  slope, height, dryness and climate; level crossings, bridges over and under the line, fords and river bridges; all
+  claimed. Humble Abode: 4,414 lane edges, 1,116 hedges, 1,924 walls, 504 fences, 79 crossings. 6 tests. Awaiting
+  Majeric's look. Majeric, 2026-10-25: lanes look good.
 - 2026-10-25: [checked] **World layout: curves and crossings** (2026-10-25): Rivers joined into whole courses and
   rounded; railways merged into one network and each stretch smoothed within its radius and a stray limit; bridges,
   junctions, confluences and grade crossings found and claimed (WorldCorridors); claims follow the curves. Humble

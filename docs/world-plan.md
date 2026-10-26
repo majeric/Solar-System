@@ -302,6 +302,20 @@ railways truly cross (none on Humble Abode: crossings beside a shared station or
 its ground. Humble Abode: 172 river courses, 78 railway stretches, 59 bridges, 19 junctions, 43 confluences; 15
 stretches keep a curve tighter than their kind allows where the stray limit holds them near their path.
 
+**Lanes, hedges and walls, built 2026-10-25** (`WorldLanes`, `Editor/WorldLanesBaker`, the window's Lanes panel; the
+claims take them in). Every cell edge stored once (its two corners, the two cells it parts, what runs along it). Lanes
+join every settlement on each landmass along the cheapest edges (climbing, rivers and railways dear), then every farmed
+cell gets a lane along one of its edges, its gate. The other edges between farmed cells are boundaries: dry-stone
+walls on steep (18 degrees), high (250 m) or dry ground, fences in the tropics, hedges elsewhere; edges among woods and
+wild are left open. Where a lane meets a railway it crosses on the level, or over or under a bridge where the track is
+in a cutting or up on a bank; a narrow river is forded, a wider one bridged. Humble Abode: 4,414 lane edges, 1,116
+hedges, 1,924 walls, 504 fences; 79 lane crossings (4 level, 23 over the line, 29 under it, 16 fords, 7 river
+bridges); laid in 1.6 seconds.
+
+How the layers are stored so far: one whole-planet file of shapes per layer (curves as points every 10 m with widths
+and track heights; crossings as kind, centre and radius; cell edges as two corner numbers, two cells and a kind; claims
+as strips, spots and whole cells), about 4 MB above the heights. Next: cutting them into the predefined per-cell files.
+
 **The cells, built 2026-10-25** (`SphereVoronoi`, `WorldCells`, the World Layout window's Cells panel): a Fibonacci
 lattice of seeds, as many as the cell size asks for, each nudged at random (irregularity), relaxed toward its cell's
 centre (Lloyd's), then exact spherical Voronoi cells, each corner shared by three cells. Settings in the window: size,

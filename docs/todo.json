@@ -3528,6 +3528,23 @@
       "title": "Done",
       "items": [
         {
+          "id": "world-layout-lanes",
+          "title": "World layout: lanes, hedges and walls",
+          "status": "checked",
+          "priority": "high",
+          "project": "humble-abode",
+          "date": "2026-10-25",
+          "updated": "2026-10-25",
+          "completed": "2026-10-25",
+          "body": "The edge routes (WorldLanes): lanes joining every settlement and giving every farmed cell a gate; walls, hedges and fences between farmed cells by slope, height, dryness and climate; level crossings, bridges over and under the line, fords and river bridges; all claimed. Humble Abode: 4,414 lane edges, 1,116 hedges, 1,924 walls, 504 fences, 79 crossings. 6 tests. Awaiting Majeric's look.",
+          "notes": [
+            {
+              "date": "2026-10-25",
+              "text": "Majeric, 2026-10-25: lanes look good."
+            }
+          ]
+        },
+        {
           "id": "world-layout-curves-crossings",
           "title": "World layout: curves and crossings",
           "status": "checked",
