@@ -386,6 +386,26 @@ namespace Layout
 			return Patchwork(heights, cells, colours, shaded, shore.Settings.SeaLevel, width);
 		}
 
+		/// Special places over the woods and wild: settlement heroes small white dots, landmarks gold, ancient sites
+		/// violet, each ringed dark
+		public static Texture2D SpecialPlacesMap(WorldHeights heights, WorldCells cells, WorldShore shore, WorldLandUse landUse, WorldCover cover, WorldSpecialPlaces special, int width)
+		{
+			Texture2D picture = CoverMap(heights, cells, shore, landUse, cover, width);
+			Color ring = new Color(0.1f, 0.06f, 0.08f);
+			foreach (SpecialPlace place in special.Places)
+			{
+				Vector2 uv = heights.Grid.MapPosition(cells.Seeds[place.cell]);
+				bool hero = WorldSpecialPlaces.IsHero(place.kind);
+				bool ancient = WorldSpecialPlaces.IsAncient(place.kind);
+				float radius = hero ? 4 : 7;
+				Color colour = hero ? Color.white : ancient ? new Color(0.62f, 0.35f, 0.9f) : new Color(1f, 0.8f, 0.15f);
+				Dot(picture, uv.x * width, uv.y * picture.height, radius + 2, ring);
+				Dot(picture, uv.x * width, uv.y * picture.height, radius, colour);
+			}
+			picture.Apply();
+			return picture;
+		}
+
 		/// The colour of each kind of settlement on the maps, in SettlementKind's order
 		public static readonly Color[] SettlementColours =
 		{

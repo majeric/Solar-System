@@ -12,7 +12,7 @@ namespace Layout
 	{
 		private static readonly string[] comingLayers =
 		{
-			"Special places", "Ground edits", "Inside settlements",
+			"Ground edits", "Inside settlements",
 		};
 
 		private const string BodyPref = "Layout.Body";
@@ -37,6 +37,10 @@ namespace Layout
 		private bool routesOpen = true;
 		private bool landUseOpen = true;
 		private bool coverOpen = true;
+		private bool specialOpen = true;
+		private WorldSpecialPlaces special;
+		private string specialNote;
+		private Texture2D specialImage;
 		private WorldCover cover;
 		private string coverNote;
 		private Texture2D coverImage;
@@ -188,11 +192,19 @@ namespace Layout
 			EditorGUILayout.EndFoldoutHeaderGroup();
 
 			EditorGUILayout.Space();
+			specialOpen = EditorGUILayout.BeginFoldoutHeaderGroup(specialOpen, "11. Special places: heroes, landmarks and ancient sites");
+			if (specialOpen)
+			{
+				DrawSpecialPlaces();
+			}
+			EditorGUILayout.EndFoldoutHeaderGroup();
+
+			EditorGUILayout.Space();
 			using (new EditorGUI.DisabledScope(true))
 			{
 				for (int i = 0; i < comingLayers.Length; i++)
 				{
-					EditorGUILayout.LabelField($"{i + 11}. {comingLayers[i]}: not built yet", EditorStyles.wordWrappedLabel);
+					EditorGUILayout.LabelField($"{i + 12}. {comingLayers[i]}: not built yet", EditorStyles.wordWrappedLabel);
 				}
 			}
 			settings?.ApplyModifiedProperties();
@@ -876,6 +888,50 @@ namespace Layout
 			}
 		}
 
+		private void DrawSpecialPlaces()
+		{
+			if (cover == null)
+			{
+				cover = WorldCoverBaker.Load(bodyName);
+			}
+			if (cover == null)
+			{
+				EditorGUILayout.HelpBox("Work out the woods and wild first.", MessageType.Info);
+				return;
+			}
+			DrawChildren(Layout().FindProperty("specialPlaces"));
+			using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+			{
+				if (GUILayout.Button("Find the special places"))
+				{
+					Apply();
+					Run(() => WorldSpecialPlacesBaker.FindAndSave(bodyName, Settings().specialPlaces));
+				}
+			}
+
+			if (special == null)
+			{
+				try
+				{
+					special = WorldSpecialPlacesBaker.Load(bodyName);
+					specialNote = special != null ? WorldSpecialPlacesBaker.Summary(special) : null;
+				}
+				catch (System.Exception e)
+				{
+					lastResult = "Could not read the special places: " + e.Message;
+				}
+			}
+			if (special != null)
+			{
+				Line(specialNote);
+				DrawMap(LoadImage(ref specialImage, WorldSpecialPlacesBaker.MapPathFor(bodyName)), "Settlement heroes small white dots, landmarks gold, ancient sites violet, over the woods and wild");
+			}
+			else
+			{
+				EditorGUILayout.HelpBox("No special places found yet.", MessageType.Info);
+			}
+		}
+
 		private WorldRivers Rivers()
 		{
 			Heights();
@@ -989,6 +1045,12 @@ namespace Layout
 			routes = null;
 			landUse = null;
 			cover = null;
+			special = null;
+			if (specialImage)
+			{
+				DestroyImmediate(specialImage);
+			}
+			specialImage = null;
 			if (coverImage)
 			{
 				DestroyImmediate(coverImage);

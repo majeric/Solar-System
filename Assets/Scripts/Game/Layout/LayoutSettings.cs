@@ -42,5 +42,8 @@ namespace Layout
 
 		[Header("10. Woods and wild")]
 		public CoverSettings cover = CoverSettings.Default;
+
+		[Header("11. Special places")]
+		public SpecialPlaceSettings specialPlaces = SpecialPlaceSettings.Default;
 	}
 }

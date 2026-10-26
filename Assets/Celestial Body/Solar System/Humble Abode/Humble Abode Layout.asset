@@ -95,3 +95,14 @@ MonoBehaviour:
     DryBelow: 0.35
     ManagedWithin: 1.5
     FellFrom: 250
+  specialPlaces:
+    Summits: 8
+    LakeFollies: 6
+    Lighthouses: 10
+    Waterfalls: 8
+    WaterfallDrop: 20
+    GreatViaducts: 4
+    AncientTrees: 6
+    AncientPerProvince: 3
+    Spacing: 700
+    Seed: 1
