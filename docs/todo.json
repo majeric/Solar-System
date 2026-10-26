@@ -3528,6 +3528,23 @@
       "title": "Done",
       "items": [
         {
+          "id": "world-layout-special-places",
+          "title": "World layout: special places (heroes, landmarks, ancient sites)",
+          "status": "checked",
+          "priority": "high",
+          "project": "humble-abode",
+          "date": "2026-10-25",
+          "updated": "2026-10-25",
+          "completed": "2026-10-25",
+          "body": "Layer 11 of the world plan (WorldSpecialPlaces). A hero per settlement by its setting, landmarks at summits, lakes, capes, waterfalls, viaducts and big woods, ancient sites in each province's wild. Humble Abode: 144. 5 tests. Awaiting Majeric's look.",
+          "notes": [
+            {
+              "date": "2026-10-25",
+              "text": "Majeric, 2026-10-25: special places look good."
+            }
+          ]
+        },
+        {
           "id": "world-layout-woods-wild",
           "title": "World layout: woods and wild",
           "status": "checked",

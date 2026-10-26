@@ -272,6 +272,16 @@ warm, meadow (wet) and heath in the temperate, bog and heath in the boreal, tund
 beside the rock; the rock itself crag. Humble Abode: 1,425 coppice, 326 rainforest, 202 mangrove, 172 evergreen, 165
 oak, 174 birch, 69 beech, 23 pine; 394 savanna, 323 heath, 245 bog, 203 meadow, 182 tundra, 326 fell, 1,698 crag.
 
+**Special places, built 2026-10-25** (`WorldSpecialPlaces`, `Editor/WorldSpecialPlacesBaker`, the window's Special places
+panel), as Majeric agreed: every settlement's hero at its centre, chosen by its setting (cities their downtown; towns a
+bridge house by a river, a harbour light on the coast, a clock tower on high ground, else a market hall; villages a
+mill, a harbour light, a chapel, a great tree among woods, else a well); landmarks at the planet's notable features
+(the highest local summits, island follies in the largest lakes, lighthouses on the sharpest capes, waterfalls where
+rivers drop furthest, the highest viaducts, ancient trees in the biggest natural woods); and ancient sites (ruins,
+temples, standing stones, old gantries on the coast) in each province's woods, wild and rock, far from its places,
+never on farmland. Landmarks and sites keep 700 m apart and stand outside settlements; each will claim its spot when
+cells are laid out. Humble Abode: 144 special places, 84 of them heroes. Names to come.
+
 **The cells, built 2026-10-25** (`SphereVoronoi`, `WorldCells`, the World Layout window's Cells panel): a Fibonacci
 lattice of seeds, as many as the cell size asks for, each nudged at random (irregularity), relaxed toward its cell's
 centre (Lloyd's), then exact spherical Voronoi cells, each corner shared by three cells. Settings in the window: size,

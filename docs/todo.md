@@ -5274,6 +5274,10 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-10-25: [checked] **World layout: special places (heroes, landmarks, ancient sites)** (2026-10-25): Layer 11 of
+  the world plan (WorldSpecialPlaces). A hero per settlement by its setting, landmarks at summits, lakes, capes,
+  waterfalls, viaducts and big woods, ancient sites in each province's wild. Humble Abode: 144. 5 tests. Awaiting
+  Majeric's look. Majeric, 2026-10-25: special places look good.
 - 2026-10-25: [checked] **World layout: woods and wild** (2026-10-25): Layer 10 of the world plan. What grows on each
   wood, wild and rock cell from its climate (WorldCover): rainforest, mangrove, bamboo, evergreen, beech, oak, birch,
   pine, managed coppice; savanna, scrub, meadow, heath, bog, tundra, fell, crag. 4 tests. Awaiting Majeric's look.
