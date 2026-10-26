@@ -2087,14 +2087,6 @@
               "text": "Built 2026-10-25; baseline run pending the editor; awaiting Majeric's look"
             }
           ]
-        },
-        {
-          "id": "world-layout-rail-on-river",
-          "title": "World layout: railways run on top of rivers where both follow a valley",
-          "status": "bug",
-          "project": "humble-abode",
-          "date": "2026-10-25",
-          "body": "Found 2026-10-25 drawing cell plans: where a railway's route follows a river's valley through the same cells, the two corridors lie on each other (about 2% of railway length within 5 m of a river); only true crossings become bridges. A later layer must keep clear of an earlier one's claim: offset the railway beside the river (or route it with the river's strip priced as taken)."
         }
       ]
     },
@@ -3535,6 +3527,26 @@
       "id": "done",
       "title": "Done",
       "items": [
+        {
+          "id": "world-layout-rail-on-river",
+          "title": "World layout: railways run on top of rivers where both follow a valley",
+          "status": "checked",
+          "project": "humble-abode",
+          "date": "2026-10-25",
+          "updated": "2026-10-25",
+          "completed": "2026-10-25",
+          "body": "Found 2026-10-25 drawing cell plans: where a railway's route follows a river's valley through the same cells, the two corridors lie on each other (about 2% of railway length within 5 m of a river); only true crossings become bridges. A later layer must keep clear of an earlier one's claim: offset the railway beside the river (or route it with the river's strip priced as taken).",
+          "notes": [
+            {
+              "date": "2026-10-25",
+              "text": "Fixed 2026-10-25: WorldCorridors keeps railways off rivers. True crossings stay (bridges); every other railway point closer than both widths plus a 7 m clearance (RiverClearance) is pushed to the bank it is on, stations too (each moved once so every line still meets), then re-smoothed, repeated until nothing moves. Railway on a river's ground: 2% before, 0.16% after (24 points beside crossings that moved as the lines were pushed). Awaiting Majeric's look."
+            },
+            {
+              "date": "2026-10-25",
+              "text": "Majeric, 2026-10-25: looks right."
+            }
+          ]
+        },
         {
           "id": "world-layout-cell-plans",
           "title": "World layout: the predefined cell plans",

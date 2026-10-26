@@ -1746,12 +1746,6 @@ top. Order is by priority (the user can move anything up). Done items move to th
   Temp/world-check.txt, views Temp/world-check/. Awaiting Majeric's look. Built 2026-10-25; baseline run pending the
   editor; awaiting Majeric's look
 
-- *Humble Abode:* **World layout: railways run on top of rivers where both follow a valley** [bug] (2026-10-25): Found
-  2026-10-25 drawing cell plans: where a railway's route follows a river's valley through the same cells, the two
-  corridors lie on each other (about 2% of railway length within 5 m of a river); only true crossings become bridges.
-  A later layer must keep clear of an earlier one's claim: offset the railway beside the river (or route it with the
-  river's strip priced as taken).
-
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
 Majeric's direction for what the game becomes. Not yet broken into tasks; each needs a design pass with Majeric first.
@@ -5280,6 +5274,15 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-10-25: [checked] **World layout: railways run on top of rivers where both follow a valley** (2026-10-25): Found
+  2026-10-25 drawing cell plans: where a railway's route follows a river's valley through the same cells, the two
+  corridors lie on each other (about 2% of railway length within 5 m of a river); only true crossings become bridges.
+  A later layer must keep clear of an earlier one's claim: offset the railway beside the river (or route it with the
+  river's strip priced as taken). Fixed 2026-10-25: WorldCorridors keeps railways off rivers. True crossings stay
+  (bridges); every other railway point closer than both widths plus a 7 m clearance (RiverClearance) is pushed to the
+  bank it is on, stations too (each moved once so every line still meets), then re-smoothed, repeated until nothing
+  moves. Railway on a river's ground: 2% before, 0.16% after (24 points beside crossings that moved as the lines were
+  pushed). Awaiting Majeric's look. Majeric, 2026-10-25: looks right.
 - 2026-10-25: [checked] **World layout: the predefined cell plans** (2026-10-25): Every layer cut into one
   self-contained plan per cell, in its own frame, in one indexed pack (CellPack). Humble Abode: 20,106 plans, 3.1 MB.
   5 tests. Awaiting Majeric's look. Majeric, 2026-10-25: committed; next, railways off rivers.

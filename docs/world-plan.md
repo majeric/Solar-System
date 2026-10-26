@@ -325,7 +325,10 @@ track heights); its crossings, landmarks and lane crossings; its special places.
 heights answer any point. One pack file with an index, so the streamer opens it once and reads any cell straight
 off. Humble Abode: 20,106 plans, 3.1 MB, 0.16 KB a cell on average, 1.3 KB the largest; cut and written in 1.5
 seconds. Drawing cells from their plans alone showed railways lying on rivers where both follow a valley (to-do
-world-layout-rail-on-river).
+world-layout-rail-on-river). Fixed the same day: railways keep off rivers. True crossings stay as bridges; every other
+railway point closer to a river than both widths and a 7 m clearance is pushed to the bank it is on, stations too
+(each moved once, so every line meeting there still meets), then the line is drawn smooth again, until nothing moves.
+Railway on a river's ground went from 2% to 0.16% (a few points beside crossings that shifted as lines moved).
 
 **The cells, built 2026-10-25** (`SphereVoronoi`, `WorldCells`, the World Layout window's Cells panel): a Fibonacci
 lattice of seeds, as many as the cell size asks for, each nudged at random (irregularity), relaxed toward its cell's
