@@ -5271,6 +5271,12 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-10-25: [checked] **World layout: rivers and lakes** (2026-10-25): Layer 5 of the world plan. Priority-flood
+  from the sea, lakes in hollows deeper than a set depth, rain gathered downhill from the climate's wetness, rivers
+  past a threshold (WorldRivers); settings in the layout asset; the rivers map in the World Layout window. Humble
+  Abode: 151 rivers, 109 reaching the sea, 32 lakes. 6 tests. Awaiting Majeric's look. *2026-10-25:* Decided with
+  Majeric: cells stay whole, every exclusion is a claim (shape with a kind) over them, and rivers run through cells,
+  not along their edges (docs/world-plan.md). Majeric, 2026-10-25: looks good.
 - 2026-10-25: [checked] **World layout: the climate (bands, wetness, ice per cell)** (2026-10-25): Layer 4 of the
   world plan. Each cell from the game's own climate table (HumbleAbode.Climate.Sample) with its height above the sea
   and its distance from the sea across the cells; the climate map in the World Layout window. 5 tests. Settings are

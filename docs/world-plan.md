@@ -203,7 +203,20 @@ Why the whole planet (Majeric: "We can just label the ocean more for sea and dee
 the cells near the shore already carry jetties, moorings and lighthouses, open sea costs almost nothing, and Fair
 Weather (all land) works the same way.
 
-Open: whether rivers cut the cells they cross, as corridors do, or run through them like the coast.
+**Decided 2026-10-25: cells stay whole; every exclusion is a claim** (Majeric: "Regardless if the rivers cut the cells
+or not, they have to be exclusionary areas... it entirely depends on how we manage exclusionary areas within a cell",
+then "Keep the cell whole"). A claim is a shape with a kind: a line with a width (river, railway, lane, hedge) or an
+outline (lake, junction, cliff, plot). Each layer adds its claims in plan order, and a later layer never takes ground
+an earlier one claimed (the shared claims map). A cell's usable ground is the cell less the claims on it; a cell
+crossed by a river has two usable parts, one each side. The per-cell images' claims channel is drawn from the claim
+shapes, which stay the truth. Cell topology never changes, so regions, lanes and streaming keep their cells whatever
+a later layer claims. A river's width grows with the square root of its flow (Leopold and Maddock's hydraulic
+geometry), so its claim widens downstream; banks (towpaths, reeds) are a margin per kind, to settle with the other
+corridor widths.
+
+Decided the same day: **rivers run through the cells**, not along their edges (Majeric: "running along the cell edges
+might be weird. The geometry might not work as nicely"). A river crossing a cell claims its strip, leaving a usable
+part on each bank.
 
 **The cells, built 2026-10-25** (`SphereVoronoi`, `WorldCells`, the World Layout window's Cells panel): a Fibonacci
 lattice of seeds, as many as the cell size asks for, each nudged at random (irregularity), relaxed toward its cell's
@@ -246,6 +259,14 @@ the cells' size, irregularity, relaxation and seed, the shoreline's sea level an
 table's settings. The World Layout window edits it (with undo) and every bake reads it, so the plan is the same on
 every machine. One seam left open: the old wild planting (Wild Scatter, made in play) still uses the climate's code
 defaults, so tuning the climate here changes the plan but not that old planting until a builder reads the plan.
+
+**Rivers and lakes, built 2026-10-25** (`WorldRivers`, `Editor/WorldRiversBaker`, the window's Rivers panel): every
+hollow filled from the sea inward (priority-flood), so each land cell drains to one neighbour on its way to the sea;
+hollows filled deeper than a set depth (3 m) are lakes at the level they spill over; each cell's rain (its area times
+its wetness from the climate) is passed downhill and added up, and where it passes a threshold there is a river, wider
+as its flow grows. Humble Abode at 15 wet hectares: 151 rivers rising, 109 reaching the sea, 470 river cells, 32 lakes
+over 183 cells. The land drains through almost 2,000 short streams, since on a small planet the sea is never far, so
+the threshold is low. The rivers are a network from cell to cell; their courses as corridors come later.
 
 ## Lines and corridors
 

@@ -3519,6 +3519,27 @@
       "title": "Done",
       "items": [
         {
+          "id": "world-layout-rivers",
+          "title": "World layout: rivers and lakes",
+          "status": "checked",
+          "priority": "high",
+          "project": "humble-abode",
+          "date": "2026-10-25",
+          "updated": "2026-10-25",
+          "completed": "2026-10-25",
+          "body": "Layer 5 of the world plan. Priority-flood from the sea, lakes in hollows deeper than a set depth, rain gathered downhill from the climate's wetness, rivers past a threshold (WorldRivers); settings in the layout asset; the rivers map in the World Layout window. Humble Abode: 151 rivers, 109 reaching the sea, 32 lakes. 6 tests. Awaiting Majeric's look.",
+          "notes": [
+            {
+              "date": "2026-10-25",
+              "text": "Decided with Majeric: cells stay whole, every exclusion is a claim (shape with a kind) over them, and rivers run through cells, not along their edges (docs/world-plan.md)."
+            },
+            {
+              "date": "2026-10-25",
+              "text": "Majeric, 2026-10-25: looks good."
+            }
+          ]
+        },
+        {
           "id": "world-layout-climate",
           "title": "World layout: the climate (bands, wetness, ice per cell)",
           "status": "checked",
