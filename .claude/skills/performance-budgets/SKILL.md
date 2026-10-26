@@ -7,6 +7,10 @@ description: Keep Heliopause within its rendering budgets - draw calls and trian
 
 ## Targets
 
+**60 fps** (Majeric, 2026-10-26: "My target is 60fps"): a frame of **16.7 ms**, on the CPU's main thread as much as the
+GPU. Judge it in a build, or in the editor with the editor's own share known: the Scene view, gizmos and the editor's
+windows cost 8-10 ms of an editor frame (profile of 2026-10-26), so editor play at 45-50 fps is the game at about 90.
+
 Under about **1,500 draw calls** and **3 million triangles in view**. The frame at Fair Weather's spawn measured 5.7M
 triangles and about 1,760 draw calls before the far level of detail; the town alone is 689k triangles full and 182k
 far. The wild on Humble Abode adds about 0.3M standing, 45 draw calls.
@@ -16,6 +20,14 @@ far. The wild on Humble Abode adds about 0.3M standing, 45 draw calls.
 - `FairWeatherBudget`: triangles per chunk, near and far, the busiest chunk, a table.
 - `WildScatter.DrawnInstances / DrawCalls / DrawnTriangles`, and `settings.logBudget`.
 - `PerfProbe`: frame times, hitches, GC per frame, origin shifts (in the editor log).
+- `FrameProfile` (`Assets/Scripts/Game/Debug/FrameProfile.cs`, editor only): records a stretch of play and writes
+  where the frame goes. In play: `FrameProfile.Begin("label", 200)`, then read `Temp/frameprofile-label.txt` (main,
+  render and job threads by marker, self and inclusive ms a frame, main-thread call paths) and open
+  `Temp/frameprofile-label.data` in the Profiler window. Set `FrameProfile.profile = false` first for clean fps,
+  CPU and GPU times and counters without the profiler's own 4-5 ms. Measure at a standard site (`python
+  tools/unity.py site ...`), standing still, and say which views were open.
+- A streamer's own report: `Layout.LayoutEdges.Report` gives a cell's build cost over frames, its slowest single
+  step and what it was.
 
 ## Techniques in use
 
@@ -25,6 +37,13 @@ far. The wild on Humble Abode adds about 0.3M standing, 45 draw calls.
   canopy layer).
 - **Cull by horizon:** on a small planet most things are below it.
 - **Build lazily:** near the camera, a few cells per frame within a time budget (1.5 ms), not everything at load.
+- **Build in steps, the heavy parts off the main thread** (`LayoutEdges`, 2026-10-26: a cell from 57 ms in one frame
+  to 4.6 ms over several): the build is an iterator of small steps run until the frame's budget (3 ms) is spent; plan
+  reading on a worker; Geometry Nodes graphs evaluated on workers with `GraphJob.Start(..., realise: true)` and their
+  meshes made after (`GeometryOutput.From`); repeated things built once as an inactive template and copied with
+  `Instantiate`; long runs in short stretches; graph assets loaded and graphs warmed while the game loads (a big
+  tree graph's first load is 120 ms). Report the slowest single step, not only the average: one-off warm-ups hide
+  there.
 
 ## Hitches
 

@@ -1746,6 +1746,16 @@ top. Order is by priority (the user can move anything up). Done items move to th
   Temp/world-check.txt, views Temp/world-check/. Awaiting Majeric's look. Built 2026-10-25; baseline run pending the
   editor; awaiting Majeric's look
 
+- *Performance:* **Reach 60 fps on Humble Abode** [high priority] (Majeric, 2026-10-26): Majeric, 2026-10-26: 'My
+  target is 60fps', and to keep monitoring and expanding the profiling. The frame profile (FrameProfile, 2026-10-26,
+  editor play at elevator-base and layout-cell-8727): 47-53 fps in the editor with the Scene view open; the game's own
+  main thread 10.4-11.8 ms, render thread 1.4, GPU about 4; 8-10 ms of each frame the editor's (Scene view, gizmos,
+  windows). Triangles in the Game view's stats 5.9 million idle (both cameras and the shadow passes; likely mostly the
+  planet's near mesh, 2.9M for the whole sphere: to measure). Wins named: the cabin's surroundings (done,
+  perf-shipcabin-update), the HUD repainting every frame (about 2 ms), physics stepping 2.3 times a frame at 0.01 s
+  (1.4 ms; a physics change, Majeric's call), draw-call submission (about 3 ms for 1,000-1,300 a view). First: measure
+  in a build, and a profile with the Scene view closed.
+
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
 Majeric's direction for what the game becomes. Not yet broken into tasks; each needs a design pass with Majeric first.
