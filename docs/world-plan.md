@@ -251,6 +251,19 @@ it made lines spiral back over their own cells to change height, and took 35 to 
 (it takes a quarter of a second). Humble Abode: 14 main lines and 30 branches, 178 km, of which 66 km viaducts and
 50 km tunnels; 22 lines join places too far apart in height for their grade and climb steeper (rack sections).
 
+**Land use, built 2026-10-25** (`WorldLandUse`, `Editor/WorldLandUseBaker`, the window's Land use panel). Land use
+says what each whole cell is for; a cell crossed by a river or a railway can still be a farm, and the claims inside it
+come later, when cells are laid out (Majeric: "you could have a farm claim a cell with a river, it would just need to
+accommodate the river"). Each land cell is worked from its nearest place over the ground (climbing makes it further),
+in multiples of that place's reach (a village's 400 m, larger places by the square root of their size): gardens and
+allotments nearest, then fields on gentle ground (under 10 degrees), pasture and orchards on the gentler slopes,
+terraces on the steeper (to 30), woods above; then rough pasture and managed woods out to 2.2 reaches; then the wild;
+bare rock wherever the ground is steeper than the rock slope. Humble Abode with rock from 38 degrees: 571 settlement,
+181 gardens, 673 fields, 272 orchards, 665 terraces, 578 pasture, 651 rough pasture, 1,300 woodland, 1,069 wild,
+3,564 rock cells: nearly half the land is bare rock. **Decided: rock from 50 degrees** (Majeric: "steep slopes become
+woods and wild instead"): 1,698 rock, 2,339 woodland, 1,896 wild; what kind of wood or wild each is comes with the
+next layer.
+
 **The cells, built 2026-10-25** (`SphereVoronoi`, `WorldCells`, the World Layout window's Cells panel): a Fibonacci
 lattice of seeds, as many as the cell size asks for, each nudged at random (irregularity), relaxed toward its cell's
 centre (Lloyd's), then exact spherical Voronoi cells, each corner shared by three cells. Settings in the window: size,

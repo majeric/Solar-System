@@ -5274,6 +5274,11 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-10-25: [checked] **World layout: land use** (2026-10-25): Layer 9 of the world plan. Each land cell worked from
+  its nearest place, graded outward: gardens, fields, orchards and pasture, terraces, woods; rough pasture; the wild;
+  rock on the steepest (WorldLandUse). 5 tests. Open: nearly half the land is rock with rock from 38 degrees. Awaiting
+  Majeric's look. *2026-10-25:* Majeric chose rock from 50 degrees: 1,698 rock, 2,339 woodland, 1,896 wild. Wild
+  recoloured heath olive so it reads apart from rock grey. Majeric, 2026-10-25: land use looks good.
 - 2026-10-25: [checked] **World layout: routes (railways by cost)** (2026-10-25): Layer 8 of the world plan. Main
   lines over the capital and cities (relative neighbourhood graph), branches to every town, each the cheapest cell
   path with its climbs priced in, then a profile fitted within the grade and labelled plain, cutting, embankment,

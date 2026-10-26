@@ -3528,6 +3528,27 @@
       "title": "Done",
       "items": [
         {
+          "id": "world-layout-land-use",
+          "title": "World layout: land use",
+          "status": "checked",
+          "priority": "high",
+          "project": "humble-abode",
+          "date": "2026-10-25",
+          "updated": "2026-10-25",
+          "completed": "2026-10-25",
+          "body": "Layer 9 of the world plan. Each land cell worked from its nearest place, graded outward: gardens, fields, orchards and pasture, terraces, woods; rough pasture; the wild; rock on the steepest (WorldLandUse). 5 tests. Open: nearly half the land is rock with rock from 38 degrees. Awaiting Majeric's look.",
+          "notes": [
+            {
+              "date": "2026-10-25",
+              "text": "Majeric chose rock from 50 degrees: 1,698 rock, 2,339 woodland, 1,896 wild. Wild recoloured heath olive so it reads apart from rock grey."
+            },
+            {
+              "date": "2026-10-25",
+              "text": "Majeric, 2026-10-25: land use looks good."
+            }
+          ]
+        },
+        {
           "id": "world-layout-routes",
           "title": "World layout: routes (railways by cost)",
           "status": "checked",
