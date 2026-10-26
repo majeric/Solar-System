@@ -43,6 +43,18 @@ public class ShipCabin : MonoBehaviour
 	private Surroundings.Conditions _floodedWith;
 	private Surroundings.Conditions _conditions;
 
+	/// How often the outside is asked about (s). What waits past an open door, or the sunlight on a shut hull, changes
+	/// slowly, and the door shuts itself on take-off, so an open door means parked or docked; the cabins take turns, no
+	/// more than one asking in a frame (Majeric, 2026-10-26: "we don't have to do an update every frame... like one per
+	/// second"). Opening or shutting the door, or docking, asks at once
+	public const float RefreshEvery = 1;
+
+	private Surroundings.Conditions _outside;
+	private float _nextRefresh;
+	private bool _refreshedSealed;
+	private AirlockPort _refreshedPort;
+	private static int _lastRefreshFrame = -1;
+
 	// The last containment test, as the HUD, the flood effect and sound may ask about the same point in a frame
 	private int _testFrame = -1;
 	private Vector3 _testPoint;
@@ -76,7 +88,7 @@ public class ShipCabin : MonoBehaviour
 	}
 
 	/// Whether the cabin is closed to the outside: the door is shut. Docked through an airlock with the door open, the
-	/// cabin is open, but onto the station's air (see OutsideTheDoor), not the vacuum round the ship
+	/// cabin is open, but onto the station's air (see Update), not the vacuum round the ship
 	public bool Sealed => !_ship.HatchOpen;
 
 	public Ship Ship => _ship;
@@ -102,13 +114,6 @@ public class ShipCabin : MonoBehaviour
 			}
 			return rb.position + rb.rotation * Vector3.Scale(transform.InverseTransformPoint(door), transform.lossyScale);
 		}
-	}
-
-	/// What waits past the door: an airlock's air when the ship is docked through one, else whatever is out there
-	private Surroundings.Conditions OutsideTheDoor()
-	{
-		AirlockPort port = AirlockPort.DockedAt(_ship);
-		return port ? port.AirAt(HatchPoint) : Surroundings.Outside(HatchPoint);
 	}
 
 	private void OnEnable()
@@ -182,8 +187,20 @@ public class ShipCabin : MonoBehaviour
 			return;
 		}
 
+		// What's outside, asked again once a second (one cabin a frame), or at once when the door or the docking changes
+		AirlockPort port = AirlockPort.DockedAt(_ship);
+		bool changed = Sealed != _refreshedSealed || port != _refreshedPort;
+		if (changed || (Time.time >= _nextRefresh && _lastRefreshFrame != Time.frameCount))
+		{
+			_outside = port ? port.AirAt(HatchPoint) : Surroundings.Outside(HatchPoint);
+			_refreshedSealed = Sealed;
+			_refreshedPort = port;
+			_nextRefresh = Time.time + RefreshEvery;
+			_lastRefreshFrame = Time.frameCount;
+		}
+
 		// A liquid, a gas giant's gas or a star's plasma at the open hatch pours in; shut, the pumps clear it
-		Surroundings.Conditions outside = OutsideTheDoor();
+		Surroundings.Conditions outside = _outside;
 		bool pouring = !Sealed && outside.Fills;
 		if (pouring)
 		{
@@ -206,7 +223,7 @@ public class ShipCabin : MonoBehaviour
 		}
 		else
 		{
-			_conditions = Surroundings.SealedCabin(transform.position);
+			_conditions = Surroundings.SealedCabin(outside);
 		}
 
 		_conditions.inCabin = true;

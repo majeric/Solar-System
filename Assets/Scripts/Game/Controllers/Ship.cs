@@ -133,6 +133,12 @@ public class Ship : GravityObject
 	/// 2026-10-07: "If i crash into the trees, I can get stuck")
 	private float _restedAt = float.NegativeInfinity;
 
+	/// Resting on the ground at the last physics step, for the door's shutting on take-off
+	private bool _wasResting;
+
+	/// Off the ground this long (s) after resting on it is a take-off
+	private const float TakeOffAfter = 0.5f;
+
 	/// The mouse turned the ship against something this frame (applied at the next physics step)
 	private bool _turnAgainst;
 
@@ -351,6 +357,15 @@ public class Ship : GravityObject
 			return;
 		}
 		ForgetStaleTouches();
+		// The door shuts itself on take-off, from resting on the ground to off it, so an open door means the ship is
+		// parked or docked (Majeric, 2026-10-26; ShipCabin asks what's outside only once a second). A parked ship's hold
+		// isn't a take-off
+		bool resting = !_parked && Time.fixedTime - _restedAt < TakeOffAfter;
+		if (_wasResting && !resting && !_parked && _hatchOpen)
+		{
+			_hatchOpen = false;
+		}
+		_wasResting = resting;
 		// Gravity
 		Vector3 gravity = NBodySimulation.CalculateAcceleration(_rb.position);
 		_rb.AddForce(gravity, ForceMode.Acceleration);

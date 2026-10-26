@@ -267,7 +267,12 @@ public static class Surroundings
 	/// The air of a sealed cabin: the ship's life support keeps it breathable and at room temperature
 	public static Conditions SealedCabin(Vector3 point)
 	{
-		Conditions outside = Outside(point);
+		return SealedCabin(Outside(point));
+	}
+
+	/// A sealed cabin's air, given what's outside it (only its sunlight and body are taken from that)
+	public static Conditions SealedCabin(Conditions outside)
+	{
 		return new Conditions
 		{
 			medium = Medium.Air,
