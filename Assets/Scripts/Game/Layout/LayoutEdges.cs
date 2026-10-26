@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System.Collections;
+using System.Collections.Generic;
 using GeometryNodes;
 using UnityEngine;
 
@@ -20,10 +21,11 @@ namespace Layout
 		/// How far round the camera cells are built (m), how far it moves before the set is worked out again (m), how far
 		/// apart a wall's points follow the ground (m), and how many cells are built a frame
 		private const float Reach = 300, Recentre = 60, Step = 4;
-		private const int CellsPerFrame = 1;
+		/// Each frame builds for at most this long (ms), a step at a time (a path, a wall, a hedge, a tree)
+		private const double Budget = 3;
 
-		/// A hedge's pieces are about this long (m), each standing on the ground at its middle
-		private const float HedgePiece = 6;
+		/// A border's runs are built in stretches no longer than this (m)
+		private const float LongestStretch = 48;
 
 		/// A lane's path follows the ground every so many metres (the fine ground's grid), lifted this much off it (m)
 		private const float PathStep = 2, PathLift = 0.12f;
@@ -40,18 +42,41 @@ namespace Layout
 		private CelestialBodyGenerator generator;
 		private WorldCells cells;
 		private CellPack.Reader reader;
+		private CellPack.Reader workerReader;
 		private GeometryGraph wall;
 		private GeometryGraph garden;
 		private GeometryGraph hedge;
 		private readonly Dictionary<int, GameObject> built = new Dictionary<int, GameObject>();
 		private readonly List<int> waiting = new List<int>();
-		private readonly Dictionary<int, GeometryOutput> hedgePieces = new Dictionary<int, GeometryOutput>();
-		private readonly Dictionary<string, GeometryOutput> features = new Dictionary<string, GeometryOutput>();
 		private Vector3 centre;
 		private float nextCheck;
 		private int cellsMade;
+		private IEnumerator building;
+		private int buildingCell = -1;
+		private double cellMs;
+		private double slowestStepMs;
+		private double slowestSettledMs;
+
+		/// What the last step built, and what the slowest settled step was, for the report
+		private string lastStep = "";
+		private string slowestStep = "";
+
+		/// Each tree's and signpost's built objects, made once and copied (inactive, under Templates)
+		private readonly Dictionary<string, GameObject> templates = new Dictionary<string, GameObject>();
+		private readonly Dictionary<string, GeometryGraph> featureGraphs = new Dictionary<string, GeometryGraph>();
+		private Transform templateHolder;
 		private double slowestMs;
 		private double totalMs;
+
+		/// Where the build time goes, in total (ms): reading the plan, the ground, paths, walls and fences, hedges, features
+		private readonly double[] spent = new double[6];
+		private readonly System.Diagnostics.Stopwatch part = new System.Diagnostics.Stopwatch();
+
+		private void Spent(int what)
+		{
+			spent[what] += part.Elapsed.TotalMilliseconds;
+			part.Restart();
+		}
 		private Transform group;
 
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -86,9 +111,31 @@ namespace Layout
 			}
 			cells = WorldCells.FromBytes(System.IO.File.ReadAllBytes(cellsPath));
 			reader = new CellPack.Reader(packPath);
+			workerReader = new CellPack.Reader(packPath);
 			wall = Graph("Field Wall");
 			garden = Graph("Garden Wall");
-			hedge = Graph("Hedge Run");
+			hedge = Graph("Hedge Line");
+			// The trees' and signpost's graphs, loaded now while the game loads: the biggest takes a tenth of a second
+			System.Diagnostics.Stopwatch loading = System.Diagnostics.Stopwatch.StartNew();
+			foreach (string species in LaneSides.Species)
+			{
+				featureGraphs["Trees/" + species] = FeatureGraph("Trees/" + species);
+			}
+			featureGraphs["Props/Fingerpost"] = FeatureGraph("Props/Fingerpost");
+			// The walls' and hedges' graphs warmed with a short stretch each, so the first one met in play isn't slow
+			foreach (GeometryGraph graph in new[] { wall, garden, hedge })
+			{
+				CurveData warm = new CurveData();
+				warm.AddSpline(new List<Vector3> { Vector3.zero, Vector3.forward * 4 }, false);
+				graph.Build(new Dictionary<string, object> { ["Curve"] = new Geometry { Curves = warm } });
+			}
+			Debug.Log($"Layout edges: the trees' and signpost's graphs loaded and the borders' warmed in {loading.ElapsedMilliseconds} ms");
+
+			// The paths' material is made on first use, about a tenth of a second: made now, while the game loads
+			if (!GeometryOutput.DefaultMaterial)
+			{
+				Debug.LogWarning("Layout edges: no default material for the paths");
+			}
 			if (!wall || !garden || !hedge)
 			{
 				Report = $"The boundary graphs aren't saved in {GraphFolder} (BoundaryGraphs.CreateAll)";
@@ -99,6 +146,15 @@ namespace Layout
 
 		/// A boundary graph by name: from the asset database in the editor (a player build will want them in Resources,
 		/// as World.WorldGraphs notes)
+		private static GeometryGraph FeatureGraph(string path)
+		{
+#if UNITY_EDITOR
+			return UnityEditor.AssetDatabase.LoadAssetAtPath<GeometryGraph>($"Assets/GeometryNodes/{path}.asset");
+#else
+			return null;
+#endif
+		}
+
 		private static GeometryGraph Graph(string graphName)
 		{
 #if UNITY_EDITOR
@@ -114,19 +170,49 @@ namespace Layout
 			{
 				return;
 			}
-			for (int n = 0; n < CellsPerFrame && waiting.Count > 0; n++)
+			// The cells in line, a few steps at a time: no more than the frame's budget, at least one step
+			System.Diagnostics.Stopwatch frame = System.Diagnostics.Stopwatch.StartNew();
+			while (frame.Elapsed.TotalMilliseconds < Budget)
 			{
-				int cell = waiting[0];
-				waiting.RemoveAt(0);
-				if (!built.ContainsKey(cell))
+				if (building == null)
 				{
-					System.Diagnostics.Stopwatch timer = System.Diagnostics.Stopwatch.StartNew();
-					built[cell] = Build(cell);
-					double ms = timer.Elapsed.TotalMilliseconds;
+					if (waiting.Count == 0)
+					{
+						break;
+					}
+					buildingCell = waiting[0];
+					waiting.RemoveAt(0);
+					if (built.ContainsKey(buildingCell))
+					{
+						continue;
+					}
+					GameObject holder = new GameObject($"Cell {buildingCell}") { layer = gameObject.layer };
+					holder.transform.SetParent(group, false);
+					built[buildingCell] = holder;
+					building = Build(buildingCell, holder);
+					cellMs = 0;
+				}
+				System.Diagnostics.Stopwatch step = System.Diagnostics.Stopwatch.StartNew();
+				int collections = System.GC.CollectionCount(0);
+				bool more = building.MoveNext();
+				bool collected = System.GC.CollectionCount(0) != collections;
+				double ms = step.Elapsed.TotalMilliseconds;
+				cellMs += ms;
+				slowestStepMs = System.Math.Max(slowestStepMs, ms);
+				if (cellsMade >= 5 && ms > slowestSettledMs)
+				{
+					slowestSettledMs = ms;
+					slowestStep = lastStep + (collected ? ", with a garbage collection" : "");
+				}
+				if (!more)
+				{
+					building = null;
 					cellsMade++;
-					totalMs += ms;
-					slowestMs = System.Math.Max(slowestMs, ms);
-					Report = $"{built.Count} cells' edges built, {waiting.Count} waiting; {cellsMade} made, {totalMs / cellsMade:F1} ms a cell on average, the slowest {slowestMs:F1} ms";
+					totalMs += cellMs;
+					slowestMs = System.Math.Max(slowestMs, cellMs);
+					Report = $"{built.Count} cells' edges built, {waiting.Count} waiting; {cellsMade} made, {totalMs / cellsMade:F1} ms a cell on average over frames, the slowest {slowestMs:F1} ms, " +
+					         $"the slowest single step {slowestStepMs:F1} ms ({slowestSettledMs:F1} ms after the first five cells, the graphs warmed up: {slowestStep}); a cell: plan {spent[0] / cellsMade:F1}, ground {spent[1] / cellsMade:F1}, paths {spent[2] / cellsMade:F1}, " +
+					         $"walls {spent[3] / cellsMade:F1}, hedges {spent[4] / cellsMade:F1}, features {spent[5] / cellsMade:F1} ms";
 				}
 			}
 			if (Time.unscaledTime < nextCheck)
@@ -186,6 +272,10 @@ namespace Layout
 			}
 			foreach (int c in gone)
 			{
+				if (c == buildingCell && building != null)
+				{
+					building = null;
+				}
 				if (built[c])
 				{
 					Destroy(built[c]);
@@ -209,11 +299,19 @@ namespace Layout
 
 		/// One cell's share of the lanes and their sides, under "Cell N": the paths of the lanes it owns (each lane by
 		/// the lower-numbered of its two cells), its own borders along its sides, and the trees and signposts it owns
-		private GameObject Build(int cell)
+		/// A cell's plan read and laid out as points to ask the ground for: every piece's points along it (a path's three
+		/// lines, a border's run), then the features'. Pure arithmetic on its own reader, so it runs on a worker thread
+		private class Prepared
 		{
-			CellPlan plan = reader.Read(cell);
-			GameObject holder = new GameObject($"Cell {cell}") { layer = gameObject.layer };
-			holder.transform.SetParent(group, false);
+			public CellPlan plan;
+			public List<(string what, EdgeKind kind, int from, int count, float length)> pieces;
+			public List<Vector3> directions;
+			public int featureStart;
+		}
+
+		private static Prepared Prepare(CellPack.Reader source, int cell)
+		{
+			CellPlan plan = source.Read(cell);
 			float lane = plan.laneWidth > 0 ? plan.laneWidth : 4;
 			int count = plan.corners.Length;
 
@@ -228,12 +326,11 @@ namespace Layout
 					return;
 				}
 				float step = kind == EdgeKind.Lane ? PathStep : Step;
-				int n = kind == EdgeKind.Hedge ? Mathf.Max(1, Mathf.RoundToInt(length / HedgePiece)) : Mathf.Max(1, Mathf.CeilToInt(length / step)) + 1;
+				int n = Mathf.Max(1, Mathf.CeilToInt(length / step)) + 1;
 				pieces.Add((what, kind, directions.Count, n, length));
 				for (int i = 0; i < n; i++)
 				{
-					float s = kind == EdgeKind.Hedge ? (i + 0.5f) / n : i / (float)(n - 1);
-					directions.Add(plan.ToWorld(Vector2.Lerp(a, b, s)).normalized);
+					directions.Add(plan.ToWorld(Vector2.Lerp(a, b, i / (float)(n - 1))).normalized);
 				}
 			}
 
@@ -245,8 +342,6 @@ namespace Layout
 				Vector2 b = plan.corners[(k + 1) % count];
 				Vector2 along = (b - a).normalized;
 				Vector2 normal = new Vector2(-along.y, along.x);
-				// Into this cell: toward its seed, the frame's origin
-				Vector2 inward = Vector2.Dot(-a, normal) >= 0 ? normal : -normal;
 				bool isLane = plan.edges[k] == EdgeKind.Lane;
 
 				// The lane's path, by the lower-numbered cell: its two sides and its middle, carried on half its width past
@@ -264,24 +359,22 @@ namespace Layout
 					}
 				}
 
-				// This cell's border on its side: back from the path along a lane, on the edge between two fields; kept
-				// short of the corners by as much, so it never stands across another lane's path
+				// This cell's border on its side, along the line the plan cut its runs on (LaneSides.BorderLine)
 				EdgeSide side = plan.sides != null ? plan.sides[k] : null;
-				if (side == null || side.kind == EdgeKind.None)
-				{
-					continue;
-				}
-				float back = isLane ? lane / 2 + 0.8f : 0;
-				float trim = isLane ? lane / 2 + 0.8f : 0.5f;
-				Vector2 start = a + inward * back + along * trim;
-				Vector2 end = b + inward * back - along * trim;
-				if (Vector2.Dot(end - start, along) <= 1)
+				if (side == null || side.kind == EdgeKind.None || !LaneSides.BorderLine(plan, k, out Vector2 start, out Vector2 end))
 				{
 					continue;
 				}
 				foreach (Vector2 run in side.runs)
 				{
-					Along(Vector2.Lerp(start, end, run.x), Vector2.Lerp(start, end, run.y), $"{side.kind} {++borders}", side.kind);
+					// A long run in stretches, ends meeting, so no one stretch's meshes take long to make
+					Vector2 runStart = Vector2.Lerp(start, end, run.x);
+					Vector2 runEnd = Vector2.Lerp(start, end, run.y);
+					int stretches = Mathf.Max(1, Mathf.CeilToInt((runEnd - runStart).magnitude / LongestStretch));
+					for (int s = 0; s < stretches; s++)
+					{
+						Along(Vector2.Lerp(runStart, runEnd, s / (float)stretches), Vector2.Lerp(runStart, runEnd, (s + 1) / (float)stretches), $"{side.kind} {++borders}", side.kind);
+					}
 				}
 			}
 			int featureStart = directions.Count;
@@ -289,13 +382,46 @@ namespace Layout
 			{
 				directions.Add(plan.ToWorld(feature.at).normalized);
 			}
+			return new Prepared { plan = plan, pieces = pieces, directions = directions, featureStart = featureStart };
+		}
+
+		private IEnumerator Build(int cell, GameObject holder)
+		{
+			// Read and laid out on a worker (its own reader), waited for a frame at a time
+			System.Threading.Tasks.Task<Prepared> task = System.Threading.Tasks.Task.Run(() =>
+			{
+				lock (workerReader)
+				{
+					return Prepare(workerReader, cell);
+				}
+			});
+			while (!task.IsCompleted)
+			{
+				yield return null;
+			}
+			if (task.IsFaulted)
+			{
+				Debug.LogWarning($"Layout edges: cell {cell} couldn't be read: {task.Exception?.GetBaseException().Message}");
+				yield break;
+			}
+			part.Restart();
+			Prepared prepared = task.Result;
+			CellPlan plan = prepared.plan;
+			List<(string what, EdgeKind kind, int from, int count, float length)> pieces = prepared.pieces;
+			List<Vector3> directions = prepared.directions;
+			int featureStart = prepared.featureStart;
 			if (directions.Count == 0)
 			{
-				return holder;
+				yield break;
 			}
 
 			// The ground at every point (metres from the planet's centre), then each piece
+			Spent(0);
+			lastStep = $"cell {cell}, the ground for {directions.Count} points";
 			Vector3[] points = Ground(directions);
+			Spent(1);
+			yield return null;
+			part.Restart();
 			for (int p = 0; p < pieces.Count; p++)
 			{
 				(string what, EdgeKind kind, int from, int n, float length) = pieces[p];
@@ -304,15 +430,25 @@ namespace Layout
 					// A path is three lines of points, a side, its middle and the other side, one after another
 					(string _, EdgeKind _, int middle, int _, float _) = pieces[++p];
 					(string _, EdgeKind _, int other, int _, float _) = pieces[++p];
+					lastStep = $"cell {cell}, the path {what}";
 					Path(holder.transform, points, new[] { from, middle, other }, n, what);
-				}
-				else if (kind == EdgeKind.Hedge)
-				{
-					Hedge(holder.transform, points, from, n, length / n, what);
+					Spent(2);
+					yield return null;
+					part.Restart();
 				}
 				else
 				{
-					Run(holder.transform, kind == EdgeKind.Wall ? wall : garden, kind, points, from, n, what);
+					lastStep = $"cell {cell}, {what}, {n} points";
+					IEnumerator run = Run(holder.transform, kind == EdgeKind.Wall ? wall : kind == EdgeKind.Hedge ? hedge : garden, kind, points, from, n, what);
+					while (run.MoveNext())
+					{
+						Spent(kind == EdgeKind.Hedge ? 4 : 3);
+						yield return null;
+						part.Restart();
+					}
+					Spent(kind == EdgeKind.Hedge ? 4 : 3);
+					yield return null;
+					part.Restart();
 				}
 			}
 			for (int f = 0; f < plan.features.Count; f++)
@@ -321,9 +457,31 @@ namespace Layout
 				Vector3 at = points[featureStart + f];
 				Vector2 facing = new Vector2(Mathf.Cos(feature.facing), Mathf.Sin(feature.facing));
 				Vector3 forward = Vector3.ProjectOnPlane(plan.ToWorld(feature.at + facing) - plan.ToWorld(feature.at), at.normalized);
-				Feature(holder.transform, feature, at, forward, $"{(feature.kind == CellFeatureKind.Tree ? LaneSides.Species[feature.species] : "Signpost")} {f + 1}");
+				string label = $"{(feature.kind == CellFeatureKind.Tree ? LaneSides.Species[feature.species] : "Signpost")} {f + 1}";
+				// A tree or signpost not seen before: its graph evaluated on a worker (GraphJob), waited for a frame at a
+				// time, its meshes made once into a template; every one after is a copy of it
+				string key = FeatureKey(feature, label, out string graphName, out int variant);
+				if (!templates.ContainsKey(key))
+				{
+					featureGraphs.TryGetValue(graphName, out GeometryGraph graph);
+					lastStep = $"cell {cell}, starting {key}'s job";
+					GraphJob job = graph ? GraphJob.Start(graph, new Dictionary<string, object> { ["Seed"] = variant + 1 }, Matrix4x4.identity, realise: true) : null;
+					while (job != null && !job.IsDone)
+					{
+						yield return null;
+					}
+					part.Restart();
+					lastStep = $"cell {cell}, {key}'s template";
+					MakeTemplate(key, job != null && job.Result != null && job.Failure == null ? GeometryOutput.From(job.Result) : null, holder.layer);
+					yield return null;
+					part.Restart();
+				}
+				lastStep = $"cell {cell}, feature {f + 1} ({feature.kind}, species {feature.species})";
+				Feature(holder.transform, feature, at, forward, label);
+				Spent(5);
+				yield return null;
+				part.Restart();
 			}
-			return holder;
 		}
 
 		/// A lane's path: a strip over its lines of points (a side, its middle, the other side), lifted a little off the
@@ -375,27 +533,43 @@ namespace Layout
 			go.AddComponent<MeshRenderer>().sharedMaterial = GeometryOutput.DefaultMaterial;
 		}
 
-		/// A tree or a signpost standing on the ground, turned to face along the lane
+		/// A feature's template's name, with its graph and the variant (one of three, by its label)
+		private static string FeatureKey(CellFeature feature, string label, out string graphName, out int variant)
+		{
+			variant = Mathf.Abs(label.GetHashCode()) % 3;
+			graphName = feature.kind == CellFeatureKind.Tree ? "Trees/" + LaneSides.Species[feature.species] : "Props/Fingerpost";
+			return graphName + variant;
+		}
+
+		/// A tree's or signpost's built objects, kept inactive under Templates to be copied (none if its graph failed)
+		private void MakeTemplate(string key, GeometryOutput output, int layer)
+		{
+			if (!templateHolder)
+			{
+				templateHolder = new GameObject("Templates").transform;
+				templateHolder.SetParent(transform, false);
+				templateHolder.gameObject.SetActive(false);
+			}
+			GameObject template = null;
+			if (output != null)
+			{
+				template = new GameObject(key) { layer = layer };
+				template.transform.SetParent(templateHolder, false);
+				output.Build(template.transform, null, colliders: true, layer: layer);
+			}
+			templates[key] = template;
+		}
+
+		/// A tree or a signpost standing on the ground, turned to face along the lane: a copy of its template
 		private void Feature(Transform holder, CellFeature feature, Vector3 at, Vector3 forward, string label)
 		{
-			int variant = Mathf.Abs(label.GetHashCode()) % 3;
-			string graphName = feature.kind == CellFeatureKind.Tree ? "Trees/" + LaneSides.Species[feature.species] : "Props/Fingerpost";
-			string key = graphName + variant;
-			if (!features.TryGetValue(key, out GeometryOutput output))
-			{
-				GeometryGraph graph = null;
-#if UNITY_EDITOR
-				graph = UnityEditor.AssetDatabase.LoadAssetAtPath<GeometryGraph>($"Assets/GeometryNodes/{graphName}.asset");
-#endif
-				output = graph ? graph.Build(new Dictionary<string, object> { ["Seed"] = variant + 1 }) : null;
-				features[key] = output;
-			}
-			if (output == null)
+			string key = FeatureKey(feature, label, out string _, out int variant);
+			if (!templates.TryGetValue(key, out GameObject template) || !template)
 			{
 				return;
 			}
-			GameObject go = new GameObject(label) { layer = holder.gameObject.layer };
-			go.transform.SetParent(holder, false);
+			GameObject go = Instantiate(template, holder, false);
+			go.name = label;
 			go.transform.localPosition = at;
 			go.transform.localRotation = Quaternion.LookRotation(forward.sqrMagnitude > 1e-6f ? forward : Vector3.Cross(at, Vector3.up), at.normalized);
 			if (feature.kind == CellFeatureKind.Tree)
@@ -403,8 +577,8 @@ namespace Layout
 				// The tree's graph is a metre tall: grown to its species' height, a little more or less for each
 				go.transform.localScale = Vector3.one * (LaneSides.Heights[feature.species] * (0.9f + 0.1f * variant));
 			}
-			output.Build(go.transform, null, colliders: true, layer: go.layer);
 		}
+
 
 		/// The ground under each direction (body-local, metres), read from the planet's height pass on the GPU
 		private Vector3[] Ground(List<Vector3> directions)
@@ -431,8 +605,9 @@ namespace Layout
 			return points;
 		}
 
-		/// A wall or fence swept along its points, in a frame standing at its middle (up from the planet)
-		private void Run(Transform holder, GeometryGraph graph, EdgeKind kind, Vector3[] points, int from, int count, string label)
+		/// A wall, fence or hedge swept along its points, in a frame standing at its middle (up from the planet): its graph
+		/// evaluated on a worker (GraphJob), waited for a frame at a time, then its meshes made here
+		private IEnumerator Run(Transform holder, GeometryGraph graph, EdgeKind kind, Vector3[] points, int from, int count, string label)
 		{
 			Vector3 middle = (points[from] + points[from + count - 1]) / 2;
 			Quaternion frame = Quaternion.LookRotation(Vector3.ProjectOnPlane(points[from + count - 1] - points[from], middle.normalized), middle.normalized);
@@ -456,42 +631,32 @@ namespace Layout
 				inputs["Thickness"] = 0.2f;
 				inputs["Colour"] = new Color(0.50f, 0.34f, 0.20f);
 			}
+			GraphJob job = GraphJob.Start(graph, inputs, Matrix4x4.identity, realise: true);
+			while (!job.IsDone)
+			{
+				yield return null;
+			}
+			if (job.Result == null || job.Failure != null || !holder)
+			{
+				yield break;
+			}
 			GameObject go = new GameObject(label) { layer = holder.gameObject.layer };
 			go.transform.SetParent(holder, false);
 			go.transform.localPosition = middle;
 			go.transform.localRotation = frame;
-			graph.Build(inputs).Build(go.transform, null, colliders: true, layer: go.layer);
-		}
-
-		/// A hedge in pieces, each standing on the ground at its middle and turned along the edge (the graph builds a
-		/// piece across x, centred)
-		private void Hedge(Transform holder, Vector3[] points, int from, int count, float piece, string label)
-		{
-			int key = Mathf.RoundToInt(piece * 4);
-			if (!hedgePieces.TryGetValue(key, out GeometryOutput output))
-			{
-				output = hedge.Build(new Dictionary<string, object> { ["Length"] = key / 4f + 0.1f });
-				hedgePieces[key] = output;
-			}
-			GameObject run = new GameObject(label) { layer = holder.gameObject.layer };
-			run.transform.SetParent(holder, false);
-			for (int i = 0; i < count; i++)
-			{
-				Vector3 at = points[from + i];
-				Vector3 along = count > 1 ? points[from + Mathf.Min(i + 1, count - 1)] - points[from + Mathf.Max(i - 1, 0)] : Vector3.Cross(at, Vector3.up);
-				Vector3 up = at.normalized;
-				Vector3 x = Vector3.ProjectOnPlane(along, up).normalized;
-				GameObject go = new GameObject($"Piece {i + 1}") { layer = run.layer };
-				go.transform.SetParent(run.transform, false);
-				go.transform.localPosition = at;
-				go.transform.localRotation = Quaternion.LookRotation(Vector3.Cross(x, up), up);
-				output.Build(go.transform, null, colliders: true, layer: go.layer);
-			}
+			GeometryOutput.From(job.Result).Build(go.transform, null, colliders: true, layer: go.layer);
 		}
 
 		private void OnDestroy()
 		{
 			reader?.Dispose();
+			if (workerReader != null)
+			{
+				lock (workerReader)
+				{
+					workerReader.Dispose();
+				}
+			}
 		}
 	}
 }

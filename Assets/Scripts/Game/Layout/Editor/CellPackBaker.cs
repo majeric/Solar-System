@@ -163,7 +163,7 @@ namespace Layout
 				}
 			}
 
-			Sides(plans, cells, lanes, climate, shore, LayoutSettingsAssets.For(bodyName).lanes);
+			Sides(plans, cells, lanes, climate, shore, claims, LayoutSettingsAssets.For(bodyName).lanes);
 
 			// The special places, at their cells
 			foreach (SpecialPlace place in special.Places)
@@ -180,8 +180,11 @@ namespace Layout
 		/// into it; between two fields with no lane the lower-numbered cell's border stands on the edge, now and then
 		/// with a gap; where three or more lanes meet a signpost or a tree, and now and then a tree at a lane's bend, on
 		/// the lowest-numbered land cell there
-		private static void Sides(List<CellPlan> plans, WorldCells cells, WorldLanes lanes, WorldClimate climate, WorldShore shore, LaneSettings settings)
+		private static void Sides(List<CellPlan> plans, WorldCells cells, WorldLanes lanes, WorldClimate climate, WorldShore shore, WorldClaims claims,
+			LaneSettings settings)
 		{
+			claims.Candidates(cells, out List<int>[] lineCandidates, out List<int>[] spotCandidates);
+			List<int> none = new List<int>();
 			// How many lanes meet at each corner, and the lowest-numbered cell round it
 			Dictionary<int, int> lanesAt = new Dictionary<int, int>();
 			foreach (CellEdge edge in lanes.Edges)
@@ -240,6 +243,16 @@ namespace Layout
 							side.runs.Add(new Vector2(0, 1));
 						}
 					}
+					// Cut back wherever the ground is already taken (Majeric, 2026-10-26: the cells are "a thing you can query
+					// to determine if you can place an object in that particular location")
+					if (side.runs.Count > 0 && LaneSides.BorderLine(plan, k, out Vector2 start, out Vector2 end))
+					{
+						side.runs = Unclaimed(side.runs, plan, start, end, claims, lineCandidates[c] ?? none, spotCandidates[c] ?? none);
+					}
+					else
+					{
+						side.runs.Clear();
+					}
 					if (side.runs.Count == 0)
 					{
 						side.kind = EdgeKind.None;
@@ -269,6 +282,44 @@ namespace Layout
 					});
 				}
 			}
+		}
+
+		/// A border's runs with whatever crosses claimed ground taken out: tried every half metre along its line, against
+		/// the strips and spots (rivers, railways, crossings, landmarks, other lanes' paths and their crossings; not the
+		/// borders' own claims along the edges), each cut a metre clear and nothing under three metres kept
+		private static List<Vector2> Unclaimed(List<Vector2> runs, CellPlan plan, Vector2 start, Vector2 end, WorldClaims claims, List<int> lines, List<int> spots)
+		{
+			const float Sample = 0.5f, Clear = 1, Shortest = 3;
+			float length = (end - start).magnitude;
+			List<Vector2> kept = new List<Vector2>();
+			foreach (Vector2 run in runs)
+			{
+				float from = run.x * length;
+				float to = run.y * length;
+				float openFrom = float.NaN;
+				for (float s = from; s <= to + 1e-3f; s += Sample)
+				{
+					float at = Mathf.Min(s, to);
+					ClaimKind taken = claims.StripAt(plan.ToWorld(Vector2.Lerp(start, end, at / length)), lines, spots, true);
+					bool blocked = taken != ClaimKind.None && taken != ClaimKind.Hedge && taken != ClaimKind.Wall && taken != ClaimKind.Fence;
+					if (!blocked && float.IsNaN(openFrom))
+					{
+						openFrom = at;
+					}
+					bool last = s + Sample > to + 1e-3f;
+					if (!float.IsNaN(openFrom) && (blocked || last))
+					{
+						float a = openFrom + (openFrom > from ? Clear : 0);
+						float b = (blocked ? at - Clear : at);
+						if (b - a >= Shortest)
+						{
+							kept.Add(new Vector2(a / length, b / length));
+						}
+						openFrom = float.NaN;
+					}
+				}
+			}
+			return kept;
 		}
 
 		private static float Length(CellPlan plan, int k) => (plan.corners[(k + 1) % plan.corners.Length] - plan.corners[k]).magnitude;

@@ -22,7 +22,7 @@ namespace Heliopause.GeometryNodes.Editor
 	{
 		public const string Folder = "Assets/GeometryNodes/Boundaries";
 
-		public static readonly string[] Names = { "Field Wall", "Garden Wall", "Gate", "Field Gate", "Hedge Run" };
+		public static readonly string[] Names = { "Field Wall", "Garden Wall", "Gate", "Field Gate", "Hedge Run", "Hedge Line" };
 
 		/// The field stone VillageGraphs and TownGraphs already use for walls and footings
 		public static readonly Color FieldStone = new(0.66f, 0.60f, 0.50f);
@@ -59,6 +59,7 @@ namespace Heliopause.GeometryNodes.Editor
 				["Gate"] = Make(Folder, "Gate", Gate, save),
 				["Field Gate"] = Make(Folder, "Field Gate", FieldGate, save),
 			["Hedge Run"] = Make(Folder, "Hedge Run", HedgeRun, save),
+				["Hedge Line"] = Make(Folder, "Hedge Line", HedgeLine, save),
 			};
 			if (save)
 			{
@@ -162,6 +163,25 @@ namespace Heliopause.GeometryNodes.Editor
 					.Set("Points", "-0.5,-0.12,0; -0.5,0.82,0; -0.33,0.98,0; 0.33,0.98,0; 0.5,0.82,0; 0.5,-0.12,0"), "Curve", "Geometry")
 				.From(b.Node("Utility/Combine XYZ").FromInput("Width", "X").FromInput("Height", "Y").Set("Z", 1f), "Vector", "Scale").Label("A clipped section");
 			b.Output(Slot(b, Paint(b, Sweep(b, line, section), "Colour"), Dappled), "Geometry");
+		}
+
+		/// A clipped hedge along its Curve: Hedge Run's section swept along the whole line, which follows the ground, so a
+		/// hedge reads as one organic run up and down a slope rather than a row of level blocks (Majeric, 2026-10-26: "the
+		/// hedge look stepped or terraced... rather than an organic contiguous shape. The stone walls look right")
+		private static void HedgeLine(GraphBuilder b)
+		{
+			Param(b, "Curve", ValueKind.Geometry, null, "The line the hedge follows (a default curve when none)");
+			Param(b, "Height", ValueKind.Float, 1.25f, "How high it is clipped (m)", 0.5f, 2.5f, true);
+			Param(b, "Width", ValueKind.Float, 0.9f, "How thick it is (m)", 0.3f, 2f, true);
+			Colour(b, Hedge, "the hedge's green");
+			Seed(b);
+			GraphBuilder.NodeRef curve = CurveIn(b, DefaultArc(b, 9, 1.2f));
+			// A clipped section: square sides, the top corners taken off, the foot a little below the ground
+			GraphBuilder.NodeRef section = b.Node("Geometry/Transform")
+				.From(b.Node("Curve/Curve From Points").Setting("Cyclic", true)
+					.Set("Points", "-0.5,-0.12,0; -0.5,0.82,0; -0.33,0.98,0; 0.33,0.98,0; 0.5,0.82,0; 0.5,-0.12,0"), "Curve", "Geometry")
+				.From(b.Node("Utility/Combine XYZ").FromInput("Width", "X").FromInput("Height", "Y").Set("Z", 1f), "Vector", "Scale").Label("A clipped section");
+			b.Output(Slot(b, Paint(b, Sweep(b, curve, section), "Colour"), Dappled), "Geometry");
 		}
 
 		// ------------------------------------------------------------------------------------------------------------

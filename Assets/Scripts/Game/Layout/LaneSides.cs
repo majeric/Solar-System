@@ -55,6 +55,26 @@ namespace Layout
 		/// A corner piece is this long (m), a gap into the cell this wide (m)
 		private const float CornerLeast = 12, CornerMost = 25, Gap = 4;
 
+		/// Where a cell's border along an edge stands, in the cell's frame, from its start to its end: along a lane, set
+		/// back from the path on the cell's own side; between two fields, on the edge. Kept short of the corners by as
+		/// much, so a border never stands across another lane's path. The plan cuts its runs along this line (against
+		/// the claims) and the builder builds along the same line
+		public static bool BorderLine(CellPlan plan, int k, out Vector2 start, out Vector2 end)
+		{
+			float lane = plan.laneWidth > 0 ? plan.laneWidth : 4;
+			Vector2 a = plan.corners[k];
+			Vector2 b = plan.corners[(k + 1) % plan.corners.Length];
+			Vector2 along = (b - a).normalized;
+			Vector2 normal = new Vector2(-along.y, along.x);
+			Vector2 inward = Vector2.Dot(-a, normal) >= 0 ? normal : -normal;
+			bool isLane = plan.edges[k] == EdgeKind.Lane;
+			float back = isLane ? lane / 2 + 0.8f : 0;
+			float trim = isLane ? lane / 2 + 0.8f : 0.5f;
+			start = a + inward * back + along * trim;
+			end = b + inward * back - along * trim;
+			return Vector2.Dot(end - start, along) > 1;
+		}
+
 		/// A tree's species for its climate: willow on wet ground, otherwise the band's own
 		public static byte SpeciesFor(ClimateBand band, float wetness, System.Random random)
 		{

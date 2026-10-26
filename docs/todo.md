@@ -2507,13 +2507,6 @@ The editor tools, the test suites, the to-do window, tidying.
   agents' compile and test runs and gave up (2026-10-22). A first-come ticket queue in tools/unity.py EditorLock would
   fix it.
 
-### Performance
-
-- **Edge building costs about 30 ms a cell** (2026-10-26): Measured 2026-10-26 (LayoutEdges.Report): 29.5 ms a cell on
-  average, 323 ms the first (graph warm-up). Likely the synchronous GPU height read-back per cell, a Geometry Nodes
-  evaluation per wall run, and a collider per hedge piece. Ideas: one batched AsyncGPUReadback for all waiting cells,
-  wall runs built off the main thread or cached by shape, hedges as instanced pieces, a per-frame time budget.
-
 ## Backlog: retired, won't do
 
 Items Majeric retired (the To-do window's Retire button, or `todo.py retire`), kept for the record.
@@ -5295,6 +5288,22 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-10-26: [checked] **Lane borders are planned across claimed ground (a hedge across a path)** (Majeric,
+  2026-10-26): Majeric, 2026-10-26, in play: 'a hedge is attempted to intersect an exclusionary area... this is what
+  the voronoi cell data is all about. It's meant to be a thing you can query to determine if you can place an object
+  in that particular location.' LaneSides plans every border run without asking the claims; runs must be cut where
+  they cross a river, railway, crossing, station or other claimed ground (and the lane paths themselves). Fixed
+  2026-10-26: the plan cuts every border run where its line (LaneSides.BorderLine, the same line the builder uses)
+  crosses claimed ground, tried every half metre against the strips and spots (rivers, railways, crossings, landmarks,
+  other lanes' paths and crossings; not the borders' own edge claims), a metre clear, nothing under 3 m kept. 290
+  border sides dropped, others cut back. Not checked at the spot Majeric saw: awaiting Majeric's look. Majeric,
+  2026-10-26: commit.
+- 2026-10-26: [checked] **Hedges look stepped, not one organic run** (Majeric, 2026-10-26): Majeric, 2026-10-26: 'the
+  hedge look stepped or terraced... rather than an organic contiguous shape. The stone walls look right.' Hedges are
+  level 6 m Hedge Run pieces each at its middle's height; walls are swept along a curve through ground-following
+  points. Fix: a hedge section swept along the same kind of curve. Fixed 2026-10-26: Hedge Line, a boundary graph
+  sweeping the clipped hedge section along a ground-following curve (points every 4 m), as the walls are; unit test
+  AHedgeLineFollowsItsCurveUpASlope. Awaiting Majeric's look. Majeric, 2026-10-26: commit.
 - 2026-10-26: [checked] **Walls, hedges and fences along the cell edges, from the cell plans** (Majeric, 2026-10-26):
   Built 2026-10-26: Layout.LayoutEdges builds the cells within 300 m of the camera on Humble Abode (nearest first, one
   a frame; cells left behind come down), each edge once by its lower-numbered cell: walls swept with the Field Wall
@@ -5887,6 +5896,17 @@ The editor tools, the test suites, the to-do window, tidying.
 
 ### Performance
 
+- 2026-10-26: [checked] **Edge building costs about 30 ms a cell** (2026-10-26): Measured 2026-10-26
+  (LayoutEdges.Report): 29.5 ms a cell on average, 323 ms the first (graph warm-up). Likely the synchronous GPU height
+  read-back per cell, a Geometry Nodes evaluation per wall run, and a collider per hedge piece. Ideas: one batched
+  AsyncGPUReadback for all waiting cells, wall runs built off the main thread or cached by shape, hedges as instanced
+  pieces, a per-frame time budget. Fixed 2026-10-26 (all in play, frame time while new cells are built; nothing while
+  standing still): a cell 57 ms in one frame before, now 4.6 ms spread over frames; each frame builds for at most 3
+  ms, a step at a time, the slowest single step 4.6 ms once warmed. How: hedges one swept run each (Hedge Line)
+  instead of 6 m pieces; plans read and laid out on a worker; walls', hedges', trees' and signposts' graphs evaluated
+  on workers (GraphJob), meshes made after; trees and signposts built once as templates and copied; long borders in
+  stretches of at most 48 m; the feature graphs loaded and the border graphs warmed at start (288 ms, once, while the
+  game loads). Awaiting Majeric's look. Majeric, 2026-10-26: commit.
 - 2026-10-26: [checked] **ShipCabin.Update costs about 1.1 ms per frame on the surface** (2026-10-26): Frame profile
   (Humble Abode, elevator-base and layout-cell-8727): ShipCabin.Update() self time 1.08 ms per frame, the largest
   single script in BehaviourUpdate (2.4 ms), larger than StreetLamps.Update (0.44) and EndlessManager.LateUpdate

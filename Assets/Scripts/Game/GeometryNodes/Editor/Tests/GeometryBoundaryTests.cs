@@ -64,6 +64,26 @@ namespace Heliopause.GeometryNodes.Editor
 			Assert.Greater(thicker.Geometry.Bounds().size.z, r.Geometry.Bounds().size.z + 0.2f, "and thicker when asked");
 		}
 
+		/// A hedge along a line follows it as one run, up a slope too: its top keeps the clipped height over the curve the
+		/// whole way, rather than stepping
+		[Test]
+		public void AHedgeLineFollowsItsCurveUpASlope()
+		{
+			GraphResult r = Wall("Hedge Line", Line(new Vector3(-20, 0, 0), new Vector3(20, 8, 0)), new Dictionary<string, object> { ["Height"] = 1.25f, ["Width"] = 0.9f });
+			Bounds box = r.Geometry.Bounds();
+			Assert.AreEqual(40f, box.size.x, 1.2f, "it runs the length of its curve");
+			Assert.AreEqual(8 + 1.25f, box.max.y, 0.1f, "its top at the clipped height over the high end");
+			Assert.Less(box.min.y, -0.05f, "its foot a little below the ground");
+			MeshData m = r.Geometry.Mesh;
+			// Every vertex within a hedge's height of the slope under it: one sloping run, not level blocks
+			for (int v = 0; v < m.Positions.Count; v++)
+			{
+				Vector3 p = m.Positions[v];
+				float slope = (p.x + 20) / 40 * 8;
+				Assert.That(p.y - slope, Is.InRange(-0.3f, 1.4f), $"vertex {v} rides the slope");
+			}
+		}
+
 		/// A wall round a field is the cheapest thing in the landscape, and it has to stay that way: one section swept
 		/// along the run, so the cost is per metre and not per bush
 		[Test]
