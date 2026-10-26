@@ -40,3 +40,7 @@ MonoBehaviour:
     iceNoise: 2
     planetRadius: 6000
     seed: 290926
+  rivers:
+    RiverFrom: 15
+    LakeDepth: 3
+    SourceWidth: 3

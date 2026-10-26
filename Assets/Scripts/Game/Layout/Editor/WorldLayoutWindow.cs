@@ -12,7 +12,6 @@ namespace Layout
 	{
 		private static readonly string[] comingLayers =
 		{
-			"Rivers and lakes",
 			"Regions (grown over the cells)", "Settlements", "Routes", "Land use", "Woods and wild", "Special places",
 			"Ground edits", "Inside settlements",
 		};
@@ -33,6 +32,9 @@ namespace Layout
 		private bool cellsOpen = true;
 		private bool shoreOpen = true;
 		private bool climateOpen = true;
+		private bool riversOpen = true;
+		private WorldRivers rivers;
+		private Texture2D riversImage;
 		private WorldClimate climate;
 		private Texture2D climateImage;
 		private SerializedObject layout;
@@ -119,11 +121,19 @@ namespace Layout
 			EditorGUILayout.EndFoldoutHeaderGroup();
 
 			EditorGUILayout.Space();
+			riversOpen = EditorGUILayout.BeginFoldoutHeaderGroup(riversOpen, "5. Rivers and lakes");
+			if (riversOpen)
+			{
+				DrawRivers();
+			}
+			EditorGUILayout.EndFoldoutHeaderGroup();
+
+			EditorGUILayout.Space();
 			using (new EditorGUI.DisabledScope(true))
 			{
 				for (int i = 0; i < comingLayers.Length; i++)
 				{
-					EditorGUILayout.LabelField($"{i + 5}. {comingLayers[i]}: not built yet", EditorStyles.wordWrappedLabel);
+					EditorGUILayout.LabelField($"{i + 6}. {comingLayers[i]}: not built yet", EditorStyles.wordWrappedLabel);
 				}
 			}
 			settings?.ApplyModifiedProperties();
@@ -561,6 +571,53 @@ namespace Layout
 			}
 		}
 
+		private void DrawRivers()
+		{
+			if (Climate() == null)
+			{
+				EditorGUILayout.HelpBox("Work out the climate first.", MessageType.Info);
+				return;
+			}
+			DrawChildren(Layout().FindProperty("rivers"));
+			using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+			{
+				if (GUILayout.Button("Work out the rivers and lakes"))
+				{
+					Apply();
+					Run(() => WorldRiversBaker.WorkAndSave(bodyName, Settings().rivers));
+				}
+			}
+
+			WorldRivers worked = Rivers();
+			if (worked != null)
+			{
+				Line($"{worked.Sources():N0} rivers rising, {worked.Mouths():N0} reaching the sea, {WorldRiversBaker.RiverCells(worked):N0} river cells; " +
+				     $"{worked.LakeSurface.Length:N0} lakes over {WorldRiversBaker.LakeCells(worked):N0} cells");
+				DrawMap(LoadImage(ref riversImage, WorldRiversBaker.MapPathFor(bodyName)), "Rivers dark blue, wider as they gather water (drawn three times their width, to show at this scale); lakes clear blue; land faded");
+			}
+			else
+			{
+				EditorGUILayout.HelpBox("No rivers worked out yet.", MessageType.Info);
+			}
+		}
+
+		private WorldRivers Rivers()
+		{
+			Heights();
+			if (rivers == null)
+			{
+				try
+				{
+					rivers = WorldRiversBaker.Load(bodyName);
+				}
+				catch (System.Exception e)
+				{
+					lastResult = "Could not read the rivers: " + e.Message;
+				}
+			}
+			return rivers;
+		}
+
 		private WorldClimate Climate()
 		{
 			Heights();
@@ -651,6 +708,12 @@ namespace Layout
 			cells = null;
 			shore = null;
 			climate = null;
+			rivers = null;
+			if (riversImage)
+			{
+				DestroyImmediate(riversImage);
+			}
+			riversImage = null;
 			if (climateImage)
 			{
 				DestroyImmediate(climateImage);

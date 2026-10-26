@@ -24,5 +24,8 @@ namespace Layout
 		[Header("4. Climate")]
 		[Tooltip("The climate table's settings (HumbleAbode.Climate); the radius and ice are filled in from the planet when used")]
 		public HumbleAbode.ClimateSettings climate = new HumbleAbode.ClimateSettings();
+
+		[Header("5. Rivers and lakes")]
+		public RiverSettings rivers = RiverSettings.Default;
 	}
 }

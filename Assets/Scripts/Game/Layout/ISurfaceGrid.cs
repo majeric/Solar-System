@@ -35,6 +35,9 @@ namespace Layout
 		/// The point on the base surface a map position shows: u across and v up, each 0 to 1
 		Vector3 MapPoint(float u, float v);
 
+		/// Where a point shows on the map: u across and v up, each 0 to 1 (MapPoint's inverse)
+		Vector2 MapPosition(Vector3 point);
+
 		/// The grid's kind, for the file ("sphere")
 		string Kind { get; }
 

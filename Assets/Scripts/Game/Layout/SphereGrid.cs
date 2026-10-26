@@ -25,6 +25,14 @@ namespace Layout
 		{
 		}
 
+		public Vector2 MapPosition(Vector3 point)
+		{
+			Vector3 d = point.normalized;
+			float u = Mathf.Atan2(d.x, d.z) / (2 * Mathf.PI) + 0.5f;
+			float v = Mathf.Asin(Mathf.Clamp(d.y, -1, 1)) / Mathf.PI + 0.5f;
+			return new Vector2(u, v);
+		}
+
 		public int CornerCount => World.Corners.Length;
 
 		public int TriangleCount => World.TriangleCount;

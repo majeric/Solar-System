@@ -219,6 +219,85 @@ namespace Layout
 			return Patchwork(heights, cells, colours, shaded, shore.Settings.SeaLevel, width);
 		}
 
+		/// Rivers and lakes: land faded so the water stands out, shore sand, sea blue, lakes a clear blue, and each river
+		/// drawn from cell to cell downhill, wider as its flow grows
+		public static Texture2D RiversMap(WorldHeights heights, WorldCells cells, WorldShore shore, WorldRivers rivers, int width)
+		{
+			float sea = shore.Settings.SeaLevel;
+			float high = float.NegativeInfinity;
+			for (int c = 0; c < cells.Count; c++)
+			{
+				high = Mathf.Max(high, cells.Mean[c]);
+			}
+			Color lakeBlue = new Color(0.3f, 0.58f, 0.86f);
+			Color[] colours = new Color[cells.Count];
+			bool[] shaded = new bool[cells.Count];
+			System.Random random = new System.Random(cells.Settings.Seed);
+			for (int c = 0; c < cells.Count; c++)
+			{
+				Color colour = shore.Kinds[c] switch
+				{
+					CellKind.Land => Color.Lerp(CellColour(cells.Mean[c], sea, sea, high), new Color(0.9f, 0.9f, 0.86f), 0.45f),
+					CellKind.Shore => new Color(0.88f, 0.84f, 0.68f),
+					CellKind.Sea => new Color(0.45f, 0.66f, 0.85f),
+					_ => new Color(0.14f, 0.27f, 0.5f),
+				};
+				if (rivers.Lake[c] >= 0)
+				{
+					colour = lakeBlue;
+				}
+				colours[c] = colour * Vary(random);
+				shaded[c] = shore.Kinds[c] != CellKind.Sea && shore.Kinds[c] != CellKind.DeepSea && rivers.Lake[c] < 0;
+			}
+			Texture2D picture = Patchwork(heights, cells, colours, shaded, sea, width);
+
+			ISurfaceGrid grid = heights.Grid;
+			int height = picture.height;
+			float pixelMetres = Vector3.Distance(WorldHeightMap.PixelPoint(grid, width, height, 0, height / 2), WorldHeightMap.PixelPoint(grid, width, height, 1, height / 2));
+			Color river = new Color(0.08f, 0.3f, 0.75f);
+			for (int c = 0; c < cells.Count; c++)
+			{
+				if (!rivers.IsRiver(c))
+				{
+					continue;
+				}
+				Vector3 from = cells.Seeds[c];
+				Vector3 to = cells.Seeds[rivers.Downstream[c]];
+				// At least three pixels across, so the smallest streams show at a whole-world scale (wider than they are)
+				float radius = Mathf.Max(1.5f, rivers.Width(c) / pixelMetres / 2 * 3);
+				int steps = Mathf.CeilToInt(Vector3.Distance(from, to) / (pixelMetres * 0.5f)) + 1;
+				for (int s = 0; s <= steps; s++)
+				{
+					Vector2 uv = grid.MapPosition(Vector3.Lerp(from, to, s / (float)steps));
+					Dot(picture, uv.x * width, uv.y * height, radius, river);
+				}
+			}
+			picture.Apply();
+			return picture;
+		}
+
+		/// A filled round dot on a map, wrapping round its left and right edges
+		private static void Dot(Texture2D picture, float cx, float cy, float radius, Color colour)
+		{
+			int reach = Mathf.CeilToInt(radius);
+			for (int dy = -reach; dy <= reach; dy++)
+			{
+				for (int dx = -reach; dx <= reach; dx++)
+				{
+					if (dx * dx + dy * dy > radius * radius + 0.25f)
+					{
+						continue;
+					}
+					int x = ((Mathf.FloorToInt(cx) + dx) % picture.width + picture.width) % picture.width;
+					int y = Mathf.FloorToInt(cy) + dy;
+					if (y >= 0 && y < picture.height)
+					{
+						picture.SetPixel(x, y, colour);
+					}
+				}
+			}
+		}
+
 		/// A touch lighter or darker, so neighbouring cells tell apart
 		private static float Vary(System.Random random) => 0.93f + 0.14f * (float)random.NextDouble();
 
