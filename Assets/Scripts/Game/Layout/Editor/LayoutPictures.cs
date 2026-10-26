@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using UnityEngine;
 
 namespace Layout
 {
@@ -406,6 +407,39 @@ namespace Layout
 			return picture;
 		}
 
+		/// The colour of each claim on the maps, in ClaimKind's order
+		public static readonly Color[] ClaimColours =
+		{
+			Color.clear, new Color(0.15f, 0.45f, 0.9f), new Color(0.1f, 0.1f, 0.12f), new Color(0.3f, 0.3f, 0.34f), new Color(0.85f, 0.25f, 0.25f),
+			new Color(0.3f, 0.58f, 0.86f), new Color(1f, 0.8f, 0.15f), new Color(0.62f, 0.35f, 0.9f),
+		};
+
+		/// The claims at a whole-world scale: each cell shaded by how much of it is still usable (white all of it, deep
+		/// red none), settlements and lakes in their colours, the sea blue
+		public static Texture2D ClaimsMap(WorldHeights heights, WorldCells cells, WorldShore shore, WorldClaims claims, int width)
+		{
+			Color[] colours = new Color[cells.Count];
+			bool[] shaded = new bool[cells.Count];
+			for (int c = 0; c < cells.Count; c++)
+			{
+				bool water = shore.Kinds[c] == CellKind.Sea || shore.Kinds[c] == CellKind.DeepSea;
+				if (water)
+				{
+					colours[c] = new Color(0.2f, 0.33f, 0.55f);
+				}
+				else if (claims.WholeCell[c] != ClaimKind.None)
+				{
+					colours[c] = ClaimColours[(int)claims.WholeCell[c]];
+				}
+				else
+				{
+					colours[c] = Color.Lerp(new Color(0.55f, 0.08f, 0.1f), new Color(0.95f, 0.95f, 0.92f), claims.Usable[c]);
+				}
+				shaded[c] = !water;
+			}
+			return Patchwork(heights, cells, colours, shaded, shore.Settings.SeaLevel, width);
+		}
+
 		/// The colour of each kind of settlement on the maps, in SettlementKind's order
 		public static readonly Color[] SettlementColours =
 		{
@@ -612,8 +646,16 @@ namespace Layout
 
 		/// A close look at one place, straight down, north up: the ground shaded and coloured over its own range, and the
 		/// cells' edges drawn on it where there are cells
-		public static Texture2D CloseUp(WorldHeights heights, WorldCells cells, Vector3 centre, float metres, int size, out float low, out float high)
+		public static Texture2D CloseUp(WorldHeights heights, WorldCells cells, Vector3 centre, float metres, int size, out float low, out float high, WorldClaims claims = null)
 		{
+			List<int>[] lineCandidates = null;
+			List<int>[] spotCandidates = null;
+			if (claims != null && cells != null)
+			{
+				claims.Candidates(cells, out lineCandidates, out spotCandidates);
+			}
+			List<int> none = new List<int>();
+			ClaimKind[,] claimed = new ClaimKind[size, size];
 			float radius = ((SphereGrid)heights.Grid).Radius;
 			Vector3 up = centre.normalized;
 			Vector3 east = Vector3.Cross(Vector3.up, up).sqrMagnitude > 1e-6f ? Vector3.Cross(Vector3.up, up).normalized : Vector3.right;
@@ -630,8 +672,12 @@ namespace Layout
 					edges[x, y] = float.PositiveInfinity;
 					if (cells != null)
 					{
-						cells.CellAt(point, out float fromEdge);
+						int cell = cells.CellAt(point, out float fromEdge);
 						edges[x, y] = fromEdge;
+						if (lineCandidates != null)
+						{
+							claimed[x, y] = claims.ClaimAt(point, cell, lineCandidates[cell] ?? none, spotCandidates[cell] ?? none);
+						}
 					}
 				}
 			});
@@ -649,6 +695,10 @@ namespace Layout
 			{
 				for (int x = 0; x < size; x++)
 				{
+					if (claimed[x, y] != ClaimKind.None)
+					{
+						picture.SetPixel(x, y, Color.Lerp(picture.GetPixel(x, y), ClaimColours[(int)claimed[x, y]], claimed[x, y] == ClaimKind.Settlement ? 0.45f : 0.85f));
+					}
 					if (edges[x, y] < pixel * 0.8f)
 					{
 						picture.SetPixel(x, y, Color.Lerp(picture.GetPixel(x, y), line, 0.75f));

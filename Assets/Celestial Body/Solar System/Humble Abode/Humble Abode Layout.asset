@@ -106,3 +106,9 @@ MonoBehaviour:
     AncientPerProvince: 3
     Spacing: 700
     Seed: 1
+  claims:
+    RiverBank: 4
+    RailwayMargin: 3
+    LandmarkRadius: 20
+    AncientRadius: 30
+    SampleSpacing: 5

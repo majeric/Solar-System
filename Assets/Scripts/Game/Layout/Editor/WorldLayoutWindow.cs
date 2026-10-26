@@ -12,7 +12,7 @@ namespace Layout
 	{
 		private static readonly string[] comingLayers =
 		{
-			"Ground edits", "Inside settlements",
+			"Ground edits", "Lanes, hedges and walls", "Inside settlements",
 		};
 
 		private const string BodyPref = "Layout.Body";
@@ -38,6 +38,10 @@ namespace Layout
 		private bool landUseOpen = true;
 		private bool coverOpen = true;
 		private bool specialOpen = true;
+		private bool claimsOpen = true;
+		private WorldClaims claims;
+		private string claimsNote;
+		private Texture2D claimsImage;
 		private WorldSpecialPlaces special;
 		private string specialNote;
 		private Texture2D specialImage;
@@ -200,11 +204,19 @@ namespace Layout
 			EditorGUILayout.EndFoldoutHeaderGroup();
 
 			EditorGUILayout.Space();
+			claimsOpen = EditorGUILayout.BeginFoldoutHeaderGroup(claimsOpen, "12. Claims: the ground the layers have taken");
+			if (claimsOpen)
+			{
+				DrawClaims();
+			}
+			EditorGUILayout.EndFoldoutHeaderGroup();
+
+			EditorGUILayout.Space();
 			using (new EditorGUI.DisabledScope(true))
 			{
 				for (int i = 0; i < comingLayers.Length; i++)
 				{
-					EditorGUILayout.LabelField($"{i + 12}. {comingLayers[i]}: not built yet", EditorStyles.wordWrappedLabel);
+					EditorGUILayout.LabelField($"{i + 13}. {comingLayers[i]}: not built yet", EditorStyles.wordWrappedLabel);
 				}
 			}
 			settings?.ApplyModifiedProperties();
@@ -473,7 +485,7 @@ namespace Layout
 			{
 				DestroyImmediate(closeUp);
 			}
-			closeUp = LayoutPictures.CloseUp(loaded, Cells(), closeUpCentre, closeUpMetres, 900, out float low, out float high);
+			closeUp = LayoutPictures.CloseUp(loaded, Cells(), closeUpCentre, closeUpMetres, 900, out float low, out float high, Claims());
 			closeUp.hideFlags = HideFlags.HideAndDontSave;
 			closeUpNote = closeUpNote?.Split('(')[0].Trim() + $" ({low:F0} to {high:F0} m)";
 			Repaint();
@@ -932,6 +944,56 @@ namespace Layout
 			}
 		}
 
+		private void DrawClaims()
+		{
+			if (special == null)
+			{
+				special = WorldSpecialPlacesBaker.Load(bodyName);
+			}
+			if (special == null)
+			{
+				EditorGUILayout.HelpBox("Find the special places first.", MessageType.Info);
+				return;
+			}
+			DrawChildren(Layout().FindProperty("claims"));
+			using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+			{
+				if (GUILayout.Button("Gather the claims"))
+				{
+					Apply();
+					Run(() => WorldClaimsBaker.GatherAndSave(bodyName, Settings().claims));
+					MakeCloseUp();
+				}
+			}
+			if (Claims() != null)
+			{
+				Line(claimsNote);
+				DrawMap(LoadImage(ref claimsImage, WorldClaimsBaker.MapPathFor(bodyName)), "Each cell by how much of it is still usable (white all, deep red none), settlements red, lakes blue; the close-up shows the strips and spots themselves: rivers blue, railways dark, landmarks gold, ancient sites violet");
+			}
+			else
+			{
+				EditorGUILayout.HelpBox("No claims gathered yet.", MessageType.Info);
+			}
+		}
+
+		private WorldClaims Claims()
+		{
+			Heights();
+			if (claims == null)
+			{
+				try
+				{
+					claims = WorldClaimsBaker.Load(bodyName);
+					claimsNote = claims != null ? WorldClaimsBaker.Summary(claims, Cells()) : null;
+				}
+				catch (System.Exception e)
+				{
+					lastResult = "Could not read the claims: " + e.Message;
+				}
+			}
+			return claims;
+		}
+
 		private WorldRivers Rivers()
 		{
 			Heights();
@@ -1046,6 +1108,12 @@ namespace Layout
 			landUse = null;
 			cover = null;
 			special = null;
+			claims = null;
+			if (claimsImage)
+			{
+				DestroyImmediate(claimsImage);
+			}
+			claimsImage = null;
 			if (specialImage)
 			{
 				DestroyImmediate(specialImage);

@@ -45,5 +45,8 @@ namespace Layout
 
 		[Header("11. Special places")]
 		public SpecialPlaceSettings specialPlaces = SpecialPlaceSettings.Default;
+
+		[Header("12. Claims")]
+		public ClaimSettings claims = ClaimSettings.Default;
 	}
 }
