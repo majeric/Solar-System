@@ -1,0 +1,491 @@
+﻿using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+namespace Layout
+{
+	/// The kinds of path inside a settlement: streets on the cell edges between its cells, a path round its outline,
+	/// and terrace paths along the slope between benches
+	public enum PathKind : byte
+	{
+		None,
+		Street,
+		Edge,
+		Terrace,
+	}
+
+	/// The inside-settlements layer's settings, tunable in the World Layout window
+	[System.Serializable]
+	public struct StreetSettings
+	{
+		[Tooltip("A street's width (m), on the cell edges between a settlement's cells")]
+		[Range(2, 16)] public float StreetWidth;
+
+		[Tooltip("The path round a settlement's outline (m wide)")]
+		[Range(1, 10)] public float EdgePathWidth;
+
+		[Tooltip("A terrace path's width (m), along the slope between benches")]
+		[Range(1, 6)] public float TerracePathWidth;
+
+		[Tooltip("The plot size aimed at in the old core, the settlement's centre (m²)")]
+		[Range(50, 1000)] public float CorePlot;
+
+		[Tooltip("The plot size aimed at from the outer ring on (m²): later building, on larger, more regular plots")]
+		[Range(100, 3000)] public float OuterPlot;
+
+		[Tooltip("The ring of cells (counted out from the centre) where the plots reach their outer size")]
+		[Range(1, 10)] public int OuterRing;
+
+		[Tooltip("A block deeper than twice this (m) is first cut lengthwise, so every plot keeps a street in front")]
+		[Range(8, 60)] public float PlotDepth;
+
+		[Tooltip("How irregular the old core's cuts are (share of a cut's length it may move, and its turn)")]
+		[Range(0, 0.5f)] public float CoreJitter;
+
+		[Tooltip("How irregular the outer rings' cuts are")]
+		[Range(0, 0.5f)] public float OuterJitter;
+
+		[Tooltip("Plots smaller than this (m²) are left as open ground")]
+		[Range(5, 200)] public float SmallestPlot;
+
+		[Tooltip("Change for a different cut of plots")]
+		public int Seed;
+
+		public static StreetSettings Default => new StreetSettings
+		{
+			StreetWidth = 6, EdgePathWidth = 4, TerracePathWidth = 2.5f, CorePlot = 150, OuterPlot = 700, OuterRing = 4, PlotDepth = 22, CoreJitter = 0.3f,
+			OuterJitter = 0.05f, SmallestPlot = 40, Seed = 1,
+		};
+	}
+
+	/// A straight path inside a settlement, on the planet
+	public class StreetPath
+	{
+		public PathKind kind;
+		public Vector3 a;
+		public Vector3 b;
+		public float width;
+	}
+
+	/// A plot: a settlement's piece of ground with a path in front of it, for one building and its garden
+	public class Plot
+	{
+		public int settlement;
+		public int cell;
+		public int ring;
+		public Vector3[] corners;
+	}
+
+	/// Inside the settlements: streets on the cell edges between a settlement's cells and a path round its outline,
+	/// terrace paths along the slope where it is terraced, and the blocks between them cut into plots. A block is its
+	/// cell (Voronoi cells are convex) drawn in from each edge by half the path there, then split into strips by the
+	/// terrace paths; each strip is cut in two again and again across its length, as CityEngine and Watabou's city
+	/// generator cut lots, until the plots are the size aimed at: small and irregular in the old core, larger and
+	/// regular in the later rings round it (Majeric, 2026-10-22: towns are built in layers over time). A block deeper
+	/// than twice the plot depth is first cut once lengthwise, so every plot keeps a path in front. Plots that would
+	/// lie on a railway, river, crossing or other claimed spot are left as open ground
+	public class WorldStreets
+	{
+		private const int Magic = 0x54535049; // "IPST"
+		private const int Version = 1;
+
+		public readonly StreetSettings Settings;
+		public readonly StreetPath[] Paths;
+		public readonly Plot[] Plots;
+
+		public WorldStreets(StreetSettings settings, StreetPath[] paths, Plot[] plots)
+		{
+			Settings = settings;
+			Paths = paths;
+			Plots = plots;
+		}
+
+		public static WorldStreets Lay(WorldHeights heights, WorldCells cells, WorldSettlements settlements, WorldClaims claims, WorldGroundEdits edits, StreetSettings settings)
+		{
+			claims.Candidates(cells, out List<int>[] lineCandidates, out List<int>[] spotCandidates);
+			List<int> none = new List<int>();
+			List<StreetPath> paths = new List<StreetPath>();
+			List<Plot> plots = new List<Plot>();
+			for (int c = 0; c < cells.Count; c++)
+			{
+				int s = settlements.SettlementOf[c];
+				if (s < 0)
+				{
+					continue;
+				}
+				Vector3 seed = cells.Seeds[c];
+				int corners = cells.CornerCount(c);
+				Vector2[] outline = new Vector2[corners];
+				for (int k = 0; k < corners; k++)
+				{
+					outline[k] = CellPlan.ToLocal(seed, cells.Corner(c, k));
+				}
+
+				// The block: the cell drawn in from each edge by half the path along it
+				List<Vector2> block = new List<Vector2>(outline);
+				for (int k = 0; k < corners; k++)
+				{
+					Vector2 a = outline[k];
+					Vector2 b = outline[(k + 1) % corners];
+					bool inside = settlements.SettlementOf[cells.Neighbour(c, k)] == s;
+					float width = inside ? settings.StreetWidth : settings.EdgePathWidth;
+					if (!inside || c < cells.Neighbour(c, k))
+					{
+						paths.Add(new StreetPath { kind = inside ? PathKind.Street : PathKind.Edge, a = cells.Corner(c, k), b = cells.Corner(c, (k + 1) % corners), width = width });
+					}
+					block = Clip(block, a, Inward(a, b, outline), width / 2);
+				}
+				if (block.Count < 3)
+				{
+					continue;
+				}
+
+				// Terrace paths along the slope, one bench apart, where the settlement is terraced
+				List<List<Vector2>> strips = new List<List<Vector2>> { block };
+				if (edits != null && edits.Steps[s] > 0)
+				{
+					const float probe = 20;
+					float hx = heights.HeightAt(CellPlan.ToWorld(seed, new Vector2(probe, 0))) - heights.HeightAt(CellPlan.ToWorld(seed, new Vector2(-probe, 0)));
+					float hy = heights.HeightAt(CellPlan.ToWorld(seed, new Vector2(0, probe))) - heights.HeightAt(CellPlan.ToWorld(seed, new Vector2(0, -probe)));
+					Vector2 uphill = new Vector2(hx, hy) / (2 * probe);
+					if (uphill.magnitude > 0.01f)
+					{
+						strips = Terraces(block, uphill.normalized, edits.Settings.BenchDepth, settings.TerracePathWidth, seed, paths);
+					}
+				}
+
+				// Each strip cut into plots, the size aimed at growing ring by ring out from the centre
+				int ring = Mathf.Max(0, settlements.Ring[c]);
+				float share = Mathf.Clamp01((float)ring / settings.OuterRing);
+				float target = Mathf.Lerp(settings.CorePlot, settings.OuterPlot, share);
+				float jitter = Mathf.Lerp(settings.CoreJitter, settings.OuterJitter, share);
+				System.Random random = new System.Random(c * 7919 + settings.Seed);
+				List<List<Vector2>> pieces = new List<List<Vector2>>();
+				foreach (List<Vector2> strip in strips)
+				{
+					Cut(strip, target, jitter, settings.PlotDepth, false, random, pieces);
+				}
+				foreach (List<Vector2> piece in pieces)
+				{
+					if (Area(piece) < settings.SmallestPlot)
+					{
+						continue;
+					}
+					Vector3[] world = new Vector3[piece.Count];
+					for (int i = 0; i < piece.Count; i++)
+					{
+						world[i] = CellPlan.ToWorld(seed, piece[i]);
+					}
+					if (OnClaim(world, claims, lineCandidates[c] ?? none, spotCandidates[c] ?? none))
+					{
+						continue;
+					}
+					plots.Add(new Plot { settlement = s, cell = c, ring = ring, corners = world });
+				}
+			}
+			return new WorldStreets(settings, paths.ToArray(), plots.ToArray());
+		}
+
+		/// The unit normal of an edge pointing into the convex outline it belongs to
+		private static Vector2 Inward(Vector2 a, Vector2 b, Vector2[] outline)
+		{
+			Vector2 along = (b - a).normalized;
+			Vector2 normal = new Vector2(-along.y, along.x);
+			Vector2 centre = Vector2.zero;
+			foreach (Vector2 p in outline)
+			{
+				centre += p;
+			}
+			centre /= outline.Length;
+			return Vector2.Dot(centre - a, normal) >= 0 ? normal : -normal;
+		}
+
+		/// A convex polygon's part on the inner side of a line, drawn in by an offset: the points p with
+		/// (p - point)·normal at least the offset (Sutherland and Hodgman's clipping, one edge)
+		public static List<Vector2> Clip(List<Vector2> polygon, Vector2 point, Vector2 normal, float offset)
+		{
+			List<Vector2> kept = new List<Vector2>();
+			for (int i = 0; i < polygon.Count; i++)
+			{
+				Vector2 p = polygon[i];
+				Vector2 q = polygon[(i + 1) % polygon.Count];
+				float dp = Vector2.Dot(p - point, normal) - offset;
+				float dq = Vector2.Dot(q - point, normal) - offset;
+				if (dp >= 0)
+				{
+					kept.Add(p);
+				}
+				if ((dp >= 0) != (dq >= 0))
+				{
+					kept.Add(Vector2.Lerp(p, q, dp / (dp - dq)));
+				}
+			}
+			return kept;
+		}
+
+		/// A block cut into strips by terrace paths across the slope, one bench apart; the paths are added (as long as
+		/// they cross the block)
+		private static List<List<Vector2>> Terraces(List<Vector2> block, Vector2 uphill, float bench, float width, Vector3 seed, List<StreetPath> paths)
+		{
+			float low = float.PositiveInfinity;
+			float high = float.NegativeInfinity;
+			foreach (Vector2 p in block)
+			{
+				low = Mathf.Min(low, Vector2.Dot(p, uphill));
+				high = Mathf.Max(high, Vector2.Dot(p, uphill));
+			}
+			List<float> cuts = new List<float>();
+			int count = Mathf.FloorToInt((high - low) / bench + 0.5f);
+			for (int k = 1; k < count; k++)
+			{
+				cuts.Add(low + (high - low) * k / count);
+			}
+			List<List<Vector2>> strips = new List<List<Vector2>>();
+			Vector2 origin = Vector2.zero;
+			for (int k = 0; k <= cuts.Count; k++)
+			{
+				List<Vector2> strip = block;
+				if (k > 0)
+				{
+					strip = Clip(strip, origin, uphill, cuts[k - 1] + width / 2);
+				}
+				if (k < cuts.Count)
+				{
+					strip = Clip(strip, origin, -uphill, -cuts[k] + width / 2);
+					if (Chord(block, uphill, cuts[k], out Vector2 a, out Vector2 b))
+					{
+						paths.Add(new StreetPath { kind = PathKind.Terrace, a = CellPlan.ToWorld(seed, a), b = CellPlan.ToWorld(seed, b), width = width });
+					}
+				}
+				if (strip.Count >= 3)
+				{
+					strips.Add(strip);
+				}
+			}
+			return strips;
+		}
+
+		/// Where the line of points p with p·normal = level crosses a convex polygon
+		private static bool Chord(List<Vector2> polygon, Vector2 normal, float level, out Vector2 a, out Vector2 b)
+		{
+			List<Vector2> found = new List<Vector2>();
+			for (int i = 0; i < polygon.Count; i++)
+			{
+				Vector2 p = polygon[i];
+				Vector2 q = polygon[(i + 1) % polygon.Count];
+				float dp = Vector2.Dot(p, normal) - level;
+				float dq = Vector2.Dot(q, normal) - level;
+				if ((dp >= 0) != (dq >= 0))
+				{
+					found.Add(Vector2.Lerp(p, q, dp / (dp - dq)));
+				}
+			}
+			a = found.Count > 0 ? found[0] : Vector2.zero;
+			b = found.Count > 1 ? found[1] : a;
+			return found.Count >= 2;
+		}
+
+		/// Cut a convex piece in two across its length, again and again, until it is no bigger than half again the size
+		/// aimed at. A piece deeper than twice the plot depth is first cut once lengthwise (only once, so each half keeps
+		/// its long side on the path)
+		private static void Cut(List<Vector2> piece, float target, float jitter, float depth, bool cutLengthwise, System.Random random, List<List<Vector2>> plots)
+		{
+			float area = Area(piece);
+			if (area <= target * 1.5f || piece.Count < 3)
+			{
+				plots.Add(piece);
+				return;
+			}
+			Bounds2(piece, out Vector2 axis, out Vector2 centre, out float length, out float width);
+			bool lengthwise = !cutLengthwise && width > 2 * depth;
+			Vector2 across = new Vector2(-axis.y, axis.x);
+			Vector2 normal = lengthwise ? across : axis;
+			float span = lengthwise ? width : length;
+			float turn = ((float)random.NextDouble() * 2 - 1) * jitter * 30 * Mathf.Deg2Rad;
+			normal = new Vector2(normal.x * Mathf.Cos(turn) - normal.y * Mathf.Sin(turn), normal.x * Mathf.Sin(turn) + normal.y * Mathf.Cos(turn));
+			Vector2 at = centre + (lengthwise ? across : axis) * (((float)random.NextDouble() * 2 - 1) * jitter * span * 0.5f);
+			List<Vector2> one = Clip(piece, at, normal, 0);
+			List<Vector2> other = Clip(piece, at, -normal, 0);
+			if (one.Count < 3 || other.Count < 3)
+			{
+				plots.Add(piece);
+				return;
+			}
+			Cut(one, target, jitter, depth, cutLengthwise || lengthwise, random, plots);
+			Cut(other, target, jitter, depth, cutLengthwise || lengthwise, random, plots);
+		}
+
+		/// The smallest rectangle round a convex polygon, by trying each edge's direction: its long axis, centre, length
+		/// along the axis and width across it
+		public static void Bounds2(List<Vector2> polygon, out Vector2 axis, out Vector2 centre, out float length, out float width)
+		{
+			axis = Vector2.right;
+			centre = Vector2.zero;
+			length = 0;
+			width = 0;
+			float best = float.PositiveInfinity;
+			for (int i = 0; i < polygon.Count; i++)
+			{
+				Vector2 u = polygon[(i + 1) % polygon.Count] - polygon[i];
+				if (u.sqrMagnitude < 1e-6f)
+				{
+					continue;
+				}
+				u.Normalize();
+				Vector2 v = new Vector2(-u.y, u.x);
+				float uMin = float.PositiveInfinity;
+				float uMax = float.NegativeInfinity;
+				float vMin = float.PositiveInfinity;
+				float vMax = float.NegativeInfinity;
+				foreach (Vector2 p in polygon)
+				{
+					uMin = Mathf.Min(uMin, Vector2.Dot(p, u));
+					uMax = Mathf.Max(uMax, Vector2.Dot(p, u));
+					vMin = Mathf.Min(vMin, Vector2.Dot(p, v));
+					vMax = Mathf.Max(vMax, Vector2.Dot(p, v));
+				}
+				float area = (uMax - uMin) * (vMax - vMin);
+				if (area < best)
+				{
+					best = area;
+					bool longAlongU = uMax - uMin >= vMax - vMin;
+					axis = longAlongU ? u : v;
+					length = longAlongU ? uMax - uMin : vMax - vMin;
+					width = longAlongU ? vMax - vMin : uMax - uMin;
+					centre = u * ((uMin + uMax) / 2) + v * ((vMin + vMax) / 2);
+				}
+			}
+		}
+
+		public static float Area(IReadOnlyList<Vector2> polygon)
+		{
+			float twice = 0;
+			for (int i = 0; i < polygon.Count; i++)
+			{
+				Vector2 p = polygon[i];
+				Vector2 q = polygon[(i + 1) % polygon.Count];
+				twice += p.x * q.y - q.x * p.y;
+			}
+			return Mathf.Abs(twice) / 2;
+		}
+
+		/// Whether a plot lies on a railway, river, crossing or other claimed spot: tried at its corners, the middles of
+		/// its sides, its centre and halfway from its centre to each corner (lanes and walls on the cell edges give way
+		/// to the streets)
+		private static bool OnClaim(Vector3[] corners, WorldClaims claims, List<int> lines, List<int> spots)
+		{
+			Vector3 centre = Vector3.zero;
+			foreach (Vector3 p in corners)
+			{
+				centre += p;
+			}
+			centre /= corners.Length;
+			if (claims.StripAt(centre, lines, spots, false) != ClaimKind.None)
+			{
+				return true;
+			}
+			for (int i = 0; i < corners.Length; i++)
+			{
+				Vector3 p = corners[i];
+				Vector3 q = corners[(i + 1) % corners.Length];
+				if (claims.StripAt(p, lines, spots, false) != ClaimKind.None || claims.StripAt((p + q) / 2, lines, spots, false) != ClaimKind.None ||
+				    claims.StripAt((p + centre) / 2, lines, spots, false) != ClaimKind.None)
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+
+		/// The paths reaching each cell, and each cell's plots
+		public void ByCell(WorldCells cells, out List<StreetPath>[] paths, out List<Plot>[] plots)
+		{
+			paths = new List<StreetPath>[cells.Count];
+			plots = new List<Plot>[cells.Count];
+			foreach (StreetPath path in Paths)
+			{
+				foreach (int c in WorldGroundEdits.Reached(cells, path.a, path.b, path.width / 2))
+				{
+					(paths[c] ??= new List<StreetPath>()).Add(path);
+				}
+			}
+			foreach (Plot plot in Plots)
+			{
+				(plots[plot.cell] ??= new List<Plot>()).Add(plot);
+			}
+		}
+
+		public byte[] ToBytes()
+		{
+			using MemoryStream stream = new MemoryStream();
+			using BinaryWriter writer = new BinaryWriter(stream);
+			writer.Write(Magic);
+			writer.Write(Version);
+			writer.Write(JsonUtility.ToJson(Settings));
+			writer.Write(Paths.Length);
+			foreach (StreetPath path in Paths)
+			{
+				writer.Write((byte)path.kind);
+				Write(writer, path.a);
+				Write(writer, path.b);
+				writer.Write(path.width);
+			}
+			writer.Write(Plots.Length);
+			foreach (Plot plot in Plots)
+			{
+				writer.Write(plot.settlement);
+				writer.Write(plot.cell);
+				writer.Write(plot.ring);
+				writer.Write(plot.corners.Length);
+				foreach (Vector3 p in plot.corners)
+				{
+					Write(writer, p);
+				}
+			}
+			writer.Flush();
+			return stream.ToArray();
+		}
+
+		public static WorldStreets FromBytes(byte[] bytes)
+		{
+			using MemoryStream stream = new MemoryStream(bytes);
+			using BinaryReader reader = new BinaryReader(stream);
+			if (reader.ReadInt32() != Magic)
+			{
+				throw new InvalidDataException("not a streets file");
+			}
+			int version = reader.ReadInt32();
+			if (version != Version)
+			{
+				throw new InvalidDataException($"streets version {version}, expected {Version}: lay them out again");
+			}
+			StreetSettings settings = JsonUtility.FromJson<StreetSettings>(reader.ReadString());
+			StreetPath[] paths = new StreetPath[reader.ReadInt32()];
+			for (int i = 0; i < paths.Length; i++)
+			{
+				paths[i] = new StreetPath { kind = (PathKind)reader.ReadByte(), a = Read(reader), b = Read(reader), width = reader.ReadSingle() };
+			}
+			Plot[] plots = new Plot[reader.ReadInt32()];
+			for (int i = 0; i < plots.Length; i++)
+			{
+				Plot plot = new Plot { settlement = reader.ReadInt32(), cell = reader.ReadInt32(), ring = reader.ReadInt32() };
+				plot.corners = new Vector3[reader.ReadInt32()];
+				for (int k = 0; k < plot.corners.Length; k++)
+				{
+					plot.corners[k] = Read(reader);
+				}
+				plots[i] = plot;
+			}
+			return new WorldStreets(settings, paths, plots);
+		}
+
+		private static void Write(BinaryWriter writer, Vector3 v)
+		{
+			writer.Write(v.x);
+			writer.Write(v.y);
+			writer.Write(v.z);
+		}
+
+		private static Vector3 Read(BinaryReader reader) => new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+	}
+}

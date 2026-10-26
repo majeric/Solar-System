@@ -260,9 +260,21 @@ namespace Layout
 			{
 				return WholeCell[cell];
 			}
+			return StripAt(point, segmentCandidates, spotCandidates, true);
+		}
+
+		/// The strip or spot covering a point, or None, whatever its cell is; lanes, hedges, walls, fences and their
+		/// crossings only when asked for
+		public ClaimKind StripAt(Vector3 point, List<int> segmentCandidates, List<int> spotCandidates, bool lanes)
+		{
+			NumberSegments();
 			foreach (int i in segmentCandidates)
 			{
 				LineClaim line = Lines[lineOf[i]];
+				if (!lanes && line.kind >= ClaimKind.Lane)
+				{
+					continue;
+				}
 				int s = segmentAt[i];
 				Vector3 a = line.points[s];
 				Vector3 ab = line.points[s + 1] - a;
@@ -274,6 +286,10 @@ namespace Layout
 			}
 			foreach (int s in spotCandidates)
 			{
+				if (!lanes && Spots[s].kind >= ClaimKind.Lane)
+				{
+					continue;
+				}
 				if ((Spots[s].centre - point).sqrMagnitude <= Sqr(Spots[s].radius))
 				{
 					return Spots[s].kind;

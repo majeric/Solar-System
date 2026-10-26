@@ -347,6 +347,18 @@ every bench is about as deep whatever the hill (the gentlest of 87 towns steps 1
 natural ground over the last 20 m inside the settlement's outline, measured to the whole outline so neighbouring cells
 agree; each settled cell's plan carries its piece of the outline.
 
+**Inside settlements, built 2026-10-25** (`WorldStreets`, `Editor/WorldStreetsBaker`, the window's Inside settlements
+panel with a town map). Streets run on the cell edges between a settlement's cells (6 m), a path round its outline
+(4 m), and terrace paths across the slope one bench apart where the settlement is terraced (2.5 m). A block is its
+cell (Voronoi cells are convex) drawn in by half the path along each edge, split into strips by the terrace paths;
+each strip is cut in two across its length again and again until the plots are the size aimed at, as CityEngine and
+Watabou's city generator cut lots. A block deeper than twice the plot depth (22 m) is first cut once lengthwise, so
+every plot keeps a path in front. Plots aim at 150 m² with irregular cuts in the old core and grow to about 700 m²,
+regular, by the fourth ring (towns built in layers over time). Plots that would lie on a railway, river or crossing
+are left open. Humble Abode: 28,883 plots, 98 km of streets; every cell plan carries its paths and plots. Open: the
+ground's terraces follow the contours while the terrace paths are straight, so the two don't line up yet; no squares
+or greens; the street web is the cells' web.
+
 **The cells, built 2026-10-25** (`SphereVoronoi`, `WorldCells`, the World Layout window's Cells panel): a Fibonacci
 lattice of seeds, as many as the cell size asks for, each nudged at random (irregularity), relaxed toward its cell's
 centre (Lloyd's), then exact spherical Voronoi cells, each corner shared by three cells. Settings in the window: size,

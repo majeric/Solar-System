@@ -31,6 +31,22 @@ namespace Layout
 		public float level = float.NaN;
 	}
 
+	/// A path inside a settlement reaching one cell, in the cell's frame
+	public class CellPath
+	{
+		public PathKind kind;
+		public Vector2 a;
+		public Vector2 b;
+		public float width;
+	}
+
+	/// One of a settled cell's plots, in the cell's frame, with the ring of the settlement it lies in
+	public class CellPlot
+	{
+		public int ring;
+		public Vector2[] corners;
+	}
+
 	/// A special place within one cell, in the cell's frame
 	public class CellSpecial
 	{
@@ -68,6 +84,8 @@ namespace Layout
 		public List<CellPiece> pieces = new List<CellPiece>();
 		public List<CellSpot> spots = new List<CellSpot>();
 		public List<CellSpecial> specials = new List<CellSpecial>();
+		public List<CellPath> paths = new List<CellPath>();
+		public List<CellPlot> plots = new List<CellPlot>();
 
 		/// The cell's frame: east and north across the plane touching the planet at its seed (the same as the claims'
 		/// sampling, so both agree)
@@ -128,7 +146,10 @@ namespace Layout
 		}
 
 		/// A point in this cell's frame back onto the planet's base surface
-		public Vector3 ToWorld(Vector2 local)
+		public Vector3 ToWorld(Vector2 local) => ToWorld(seed, local);
+
+		/// A point in a frame round a seed back onto the planet's base surface
+		public static Vector3 ToWorld(Vector3 seed, Vector2 local)
 		{
 			Frame(seed, out Vector3 east, out Vector3 north);
 			return (seed + east * local.x + north * local.y).normalized * seed.magnitude;
@@ -202,6 +223,27 @@ namespace Layout
 				writer.Write((byte)special.kind);
 				writer.Write(special.at.x);
 				writer.Write(special.at.y);
+			}
+			writer.Write(paths.Count);
+			foreach (CellPath path in paths)
+			{
+				writer.Write((byte)path.kind);
+				writer.Write(path.a.x);
+				writer.Write(path.a.y);
+				writer.Write(path.b.x);
+				writer.Write(path.b.y);
+				writer.Write(path.width);
+			}
+			writer.Write(plots.Count);
+			foreach (CellPlot plot in plots)
+			{
+				writer.Write(plot.ring);
+				writer.Write(plot.corners.Length);
+				foreach (Vector2 p in plot.corners)
+				{
+					writer.Write(p.x);
+					writer.Write(p.y);
+				}
 			}
 		}
 
@@ -279,6 +321,26 @@ namespace Layout
 			{
 				plan.specials.Add(new CellSpecial { kind = (SpecialKind)reader.ReadByte(), at = new Vector2(reader.ReadSingle(), reader.ReadSingle()) });
 			}
+			int paths = reader.ReadInt32();
+			for (int i = 0; i < paths; i++)
+			{
+				plan.paths.Add(new CellPath
+				{
+					kind = (PathKind)reader.ReadByte(), a = new Vector2(reader.ReadSingle(), reader.ReadSingle()), b = new Vector2(reader.ReadSingle(), reader.ReadSingle()),
+					width = reader.ReadSingle(),
+				});
+			}
+			int plots = reader.ReadInt32();
+			for (int i = 0; i < plots; i++)
+			{
+				CellPlot plot = new CellPlot { ring = reader.ReadInt32() };
+				plot.corners = new Vector2[reader.ReadInt32()];
+				for (int k = 0; k < plot.corners.Length; k++)
+				{
+					plot.corners[k] = new Vector2(reader.ReadSingle(), reader.ReadSingle());
+				}
+				plan.plots.Add(plot);
+			}
 			return plan;
 		}
 
@@ -297,7 +359,7 @@ namespace Layout
 	public class CellPack
 	{
 		private const int Magic = 0x4B435049; // "IPCK"
-		private const int Version = 3;
+		private const int Version = 4;
 
 		/// Writes every plan to a file: the header, the index of record offsets, then the records
 		public static void Save(string path, IReadOnlyList<CellPlan> plans)

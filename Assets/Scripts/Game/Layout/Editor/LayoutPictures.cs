@@ -635,6 +635,131 @@ namespace Layout
 			return picture;
 		}
 
+		/// A town's paths and plots from above, north up, over its ground and claims: plots by age (the old core
+		/// red-brown, the later rings paler) with dark outlines, streets white, terrace paths sand
+		public static Texture2D TownMap(string bodyName, int settlement, int size)
+		{
+			WorldHeights heights = WorldHeightsBaker.Load(bodyName);
+			WorldCells cells = WorldCellsBaker.Load(bodyName);
+			WorldSettlements settlements = WorldSettlementsBaker.Load(bodyName);
+			WorldClaims claims = WorldClaimsBaker.Load(bodyName);
+			WorldStreets streets = WorldStreetsBaker.Load(bodyName);
+			if (heights == null || cells == null || settlements == null || streets == null || settlement >= settlements.Places.Length)
+			{
+				return null;
+			}
+			Vector3 centre = Vector3.zero;
+			foreach (int c in settlements.Places[settlement].cells)
+			{
+				centre += cells.Seeds[c];
+			}
+			centre /= settlements.Places[settlement].cells.Length;
+			float reach = 0;
+			foreach (int c in settlements.Places[settlement].cells)
+			{
+				for (int k = 0; k < cells.CornerCount(c); k++)
+				{
+					reach = Mathf.Max(reach, Vector3.Distance(centre, cells.Corner(c, k)));
+				}
+			}
+			float metres = Mathf.Max(200, reach * 2.4f);
+			Texture2D picture = CloseUp(heights, cells, centre, metres, size, out float _, out float _, claims);
+			float radius = centre.magnitude;
+			Vector3 up = centre.normalized;
+			Vector3 east = Vector3.Cross(Vector3.up, up).sqrMagnitude > 1e-6f ? Vector3.Cross(Vector3.up, up).normalized : Vector3.right;
+			Vector3 north = Vector3.Cross(up, east);
+			float pixel = metres / size;
+			Vector2 ToPixel(Vector3 p)
+			{
+				Vector3 d = p.normalized * radius - up * radius;
+				return new Vector2(Vector3.Dot(d, east) / pixel + size / 2f, Vector3.Dot(d, north) / pixel + size / 2f);
+			}
+			Color core = new Color(0.62f, 0.30f, 0.22f);
+			Color outer = new Color(0.93f, 0.86f, 0.72f);
+			Color outline = new Color(0.12f, 0.1f, 0.1f);
+			foreach (Plot plot in streets.Plots)
+			{
+				if (plot.settlement != settlement)
+				{
+					continue;
+				}
+				Vector2[] corners = new Vector2[plot.corners.Length];
+				Vector2 min = new Vector2(float.MaxValue, float.MaxValue);
+				Vector2 max = new Vector2(float.MinValue, float.MinValue);
+				for (int k = 0; k < corners.Length; k++)
+				{
+					corners[k] = ToPixel(plot.corners[k]);
+					min = Vector2.Min(min, corners[k]);
+					max = Vector2.Max(max, corners[k]);
+				}
+				Color fill = Color.Lerp(core, outer, Mathf.Clamp01((float)plot.ring / streets.Settings.OuterRing));
+				for (int y = Mathf.Max(0, (int)min.y); y <= Mathf.Min(size - 1, (int)max.y + 1); y++)
+				{
+					for (int x = Mathf.Max(0, (int)min.x); x <= Mathf.Min(size - 1, (int)max.x + 1); x++)
+					{
+						Vector2 p = new Vector2(x + 0.5f, y + 0.5f);
+						if (!Inside(corners, p))
+						{
+							continue;
+						}
+						float edge = float.PositiveInfinity;
+						for (int k = 0; k < corners.Length; k++)
+						{
+							edge = Mathf.Min(edge, DistanceToSegment(p, corners[k], corners[(k + 1) % corners.Length]));
+						}
+						picture.SetPixel(x, y, edge < 0.9f ? outline : fill);
+					}
+				}
+			}
+			// The rivers, railways and crossings running through the town, over its plots (the close-up shows only the
+			// settlement's whole-cell claim there)
+			if (claims != null)
+			{
+				claims.Candidates(cells, out List<int>[] lineCandidates, out List<int>[] spotCandidates);
+				List<int> none = new List<int>();
+				Color[] pixels = picture.GetPixels();
+				System.Threading.Tasks.Parallel.For(0, size, y =>
+				{
+					for (int x = 0; x < size; x++)
+					{
+						Vector3 point = (up + (east * ((x + 0.5f) / size - 0.5f) + north * ((y + 0.5f) / size - 0.5f)) * (metres / radius)).normalized * radius;
+						int cell = cells.CellAt(point);
+						if (settlements.SettlementOf[cell] != settlement)
+						{
+							continue;
+						}
+						ClaimKind kind = claims.StripAt(point, lineCandidates[cell] ?? none, spotCandidates[cell] ?? none, false);
+						if (kind != ClaimKind.None)
+						{
+							pixels[y * size + x] = Color.Lerp(pixels[y * size + x], ClaimColours[(int)kind], 0.85f);
+						}
+					}
+				});
+				picture.SetPixels(pixels);
+			}
+			foreach (StreetPath path in streets.Paths)
+			{
+				Vector2 a = ToPixel(path.a);
+				Vector2 b = ToPixel(path.b);
+				float half = Mathf.Max(0.6f, path.width / 2 / pixel);
+				Color colour = path.kind == PathKind.Terrace ? new Color(0.85f, 0.75f, 0.5f) : Color.white;
+				Vector2 min = Vector2.Min(a, b) - Vector2.one * (half + 1);
+				Vector2 max = Vector2.Max(a, b) + Vector2.one * (half + 1);
+				for (int y = Mathf.Max(0, (int)min.y); y <= Mathf.Min(size - 1, (int)max.y); y++)
+				{
+					for (int x = Mathf.Max(0, (int)min.x); x <= Mathf.Min(size - 1, (int)max.x); x++)
+					{
+						if (DistanceToSegment(new Vector2(x + 0.5f, y + 0.5f), a, b) <= half)
+						{
+							picture.SetPixel(x, y, colour);
+						}
+					}
+				}
+			}
+			picture.Apply();
+			return picture;
+		}
+
 		/// The colour of each kind of settlement on the maps, in SettlementKind's order
 		public static readonly Color[] SettlementColours =
 		{

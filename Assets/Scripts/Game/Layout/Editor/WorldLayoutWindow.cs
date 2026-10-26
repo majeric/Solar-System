@@ -12,7 +12,7 @@ namespace Layout
 	{
 		private static readonly string[] comingLayers =
 		{
-			"Inside settlements",
+			"Buildings on the plots",
 		};
 
 		private const string BodyPref = "Layout.Body";
@@ -42,6 +42,10 @@ namespace Layout
 		private bool corridorsOpen = true;
 		private bool lanesOpen = true;
 		private bool packOpen = true;
+		private bool streetsOpen = true;
+		private string streetsNote;
+		private Texture2D townImage;
+		private int town;
 		private bool editsOpen = true;
 		private string editsNote;
 		private string packNote;
@@ -245,7 +249,15 @@ namespace Layout
 			EditorGUILayout.EndFoldoutHeaderGroup();
 
 			EditorGUILayout.Space();
-			packOpen = EditorGUILayout.BeginFoldoutHeaderGroup(packOpen, "16. Cell plans: every cell predefined, in one pack");
+			streetsOpen = EditorGUILayout.BeginFoldoutHeaderGroup(streetsOpen, "16. Inside settlements: streets, terrace paths and plots");
+			if (streetsOpen)
+			{
+				DrawStreets();
+			}
+			EditorGUILayout.EndFoldoutHeaderGroup();
+
+			EditorGUILayout.Space();
+			packOpen = EditorGUILayout.BeginFoldoutHeaderGroup(packOpen, "17. Cell plans: every cell predefined, in one pack");
 			if (packOpen)
 			{
 				DrawPack();
@@ -257,7 +269,7 @@ namespace Layout
 			{
 				for (int i = 0; i < comingLayers.Length; i++)
 				{
-					EditorGUILayout.LabelField($"{i + 17}. {comingLayers[i]}: not built yet", EditorStyles.wordWrappedLabel);
+					EditorGUILayout.LabelField($"{i + 18}. {comingLayers[i]}: not built yet", EditorStyles.wordWrappedLabel);
 				}
 			}
 			settings?.ApplyModifiedProperties();
@@ -1066,6 +1078,44 @@ namespace Layout
 			Line("Working them out gathers the claims and writes the cell plans again (the railways' claims widen for their earthworks).");
 		}
 
+		private void DrawStreets()
+		{
+			DrawChildren(Layout().FindProperty("streets"));
+			using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+			{
+				if (GUILayout.Button("Lay out the streets and plots"))
+				{
+					Apply();
+					Run(() => WorldStreetsBaker.LayAndSave(bodyName, Settings().streets) + "\n" + CellPackBaker.CutAndSave(bodyName));
+					if (townImage)
+					{
+						DestroyImmediate(townImage);
+					}
+					townImage = null;
+				}
+			}
+			if (streetsNote == null)
+			{
+				WorldStreets laid = WorldStreetsBaker.Load(bodyName);
+				streetsNote = laid != null ? WorldStreetsBaker.Summary(laid) : "Not laid out yet.";
+			}
+			Line(streetsNote);
+			int chosen = EditorGUILayout.IntField("Town to draw (settlement number)", town);
+			if (chosen != town || GUILayout.Button("Draw the town"))
+			{
+				town = Mathf.Max(0, chosen);
+				if (townImage)
+				{
+					DestroyImmediate(townImage);
+				}
+				townImage = LayoutPictures.TownMap(bodyName, town, 768);
+			}
+			if (townImage)
+			{
+				DrawMap(townImage, "Plots by age (the old core red-brown, the later rings paler), streets white, terrace paths sand, railways dark and rivers blue over the ground");
+			}
+		}
+
 		private void DrawPack()
 		{
 			Line("Each cell's plan stands alone: its outline and edges, what it is, and its pieces of every strip, spot and special place that reaches it, in its own frame. One file holds them all, with an index to read any cell directly.");
@@ -1249,6 +1299,7 @@ namespace Layout
 			lanesNote = null;
 			packNote = null;
 			editsNote = null;
+			streetsNote = null;
 			if (lanesImage)
 			{
 				DestroyImmediate(lanesImage);

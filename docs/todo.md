@@ -5274,6 +5274,18 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-10-25: [checked] **World layout: inside settlements (streets, terrace paths, blocks, plots)** (Majeric,
+  2026-10-25): Built 2026-10-25 (WorldStreets, Editor/WorldStreetsBaker, the window's Inside settlements panel with a
+  town map). Streets on the cell edges between a settlement's cells (6 m), a path round its outline (4 m), terrace
+  paths across the slope one bench apart where it is terraced (2.5 m). Blocks are the cells drawn in by half the
+  paths; plots are cut by repeated splits across the length (CityEngine and Watabou's method), a block deeper than
+  twice 22 m first cut once lengthwise so every plot keeps a path in front: 150 m² and irregular in the old core
+  growing to about 700 m² and regular by the fourth ring. Plots on railways, rivers and crossings are left open.
+  Humble Abode: 28,883 plots, 98 km of streets, 445 km of terrace paths; cell plans carry each cell's paths and plots
+  (pack version 4). 122 layout tests pass; 99.4% of plots have a path in front. Open: the ground's terraces follow
+  contours while terrace paths are straight, so they don't line up yet; no squares or greens; the street web is the
+  Voronoi web. Awaiting Majeric's look. Majeric, 2026-10-25: streets and plots look good; commit, then make the
+  ground's terraces follow the terrace paths.
 - 2026-10-25: [checked] **World layout: settlement terraces are 4 m plates with a cliff at the settlement's edge**
   (2026-10-25): Seen in the first ground edits pictures (2026-10-25): rounding a settlement's ground to 4 m benches
   makes big flat plates with 4 m steps on gentle slopes, and a cliff of up to 2 m where the settlement's cells meet

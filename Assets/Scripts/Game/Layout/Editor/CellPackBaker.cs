@@ -24,8 +24,9 @@ namespace Layout
 			WorldCorridors corridors = WorldCorridorsBaker.Load(bodyName);
 			WorldSpecialPlaces special = WorldSpecialPlacesBaker.Load(bodyName);
 			WorldGroundEdits edits = WorldGroundEditsBaker.Load(bodyName);
+			WorldStreets streets = WorldStreetsBaker.Load(bodyName);
 			if (cells == null || shore == null || climate == null || regions == null || settlements == null || landUse == null || cover == null || lanes == null ||
-			    claims == null || corridors == null || special == null || edits == null)
+			    claims == null || corridors == null || special == null || edits == null || streets == null)
 			{
 				return null;
 			}
@@ -132,6 +133,26 @@ namespace Layout
 				}
 			}
 
+			// The paths inside the settlements reaching each cell, and each settled cell's plots
+			streets.ByCell(cells, out List<StreetPath>[] cellPaths, out List<Plot>[] cellPlots);
+			for (int c = 0; c < cells.Count; c++)
+			{
+				CellPlan plan = plans[c];
+				foreach (StreetPath path in cellPaths[c] ?? new List<StreetPath>())
+				{
+					plan.paths.Add(new CellPath { kind = path.kind, a = CellPlan.ToLocal(plan.seed, path.a), b = CellPlan.ToLocal(plan.seed, path.b), width = path.width });
+				}
+				foreach (Plot plot in cellPlots[c] ?? new List<Plot>())
+				{
+					Vector2[] corners = new Vector2[plot.corners.Length];
+					for (int k = 0; k < corners.Length; k++)
+					{
+						corners[k] = CellPlan.ToLocal(plan.seed, plot.corners[k]);
+					}
+					plan.plots.Add(new CellPlot { ring = plot.ring, corners = corners });
+				}
+			}
+
 			// The special places, at their cells
 			foreach (SpecialPlace place in special.Places)
 			{
@@ -149,7 +170,7 @@ namespace Layout
 			List<CellPlan> plans = Cut(bodyName);
 			if (plans == null)
 			{
-				return "Make every layer up to the lanes and claims first";
+				return "Make every layer up to the claims and the paths and plots inside the settlements first";
 			}
 			long cut = timer.ElapsedMilliseconds;
 			string path = PathFor(bodyName);

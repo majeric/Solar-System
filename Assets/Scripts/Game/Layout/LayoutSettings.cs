@@ -57,5 +57,8 @@ namespace Layout
 
 		[Header("15. Claims")]
 		public ClaimSettings claims = ClaimSettings.Default;
+
+		[Header("16. Inside settlements")]
+		public StreetSettings streets = StreetSettings.Default;
 	}
 }
