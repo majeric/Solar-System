@@ -3550,6 +3550,14 @@
             {
               "date": "2026-10-25",
               "text": "Majeric, 2026-10-25: the Cell Inspector works."
+            },
+            {
+              "date": "2026-10-25",
+              "text": "2026-10-25, Majeric: it needs to pick a cell on the map. Added: the planet's land use map (click a place) and the ground round the click with every cell drawn, the chosen one pink; click a cell to inspect it, the area follows the chosen cell, its width from 300 m to 6 km. Awaiting Majeric's look."
+            },
+            {
+              "date": "2026-10-25",
+              "text": "Majeric, 2026-10-25: picking a cell on the map works."
             }
           ]
         },

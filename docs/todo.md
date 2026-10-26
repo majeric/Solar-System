@@ -5285,6 +5285,10 @@ The home planet: the wild, the towns, the space elevator.
   the arrows, by finding the next cell with a settlement, railway, river or special place, by clicking a neighbour (in
   the picture or the list), or from the World Layout window (Inspect cell N after clicking a map; Open the Cell
   Inspector in the Cell plans panel). Awaiting Majeric's look. Majeric, 2026-10-25: the Cell Inspector works.
+  2026-10-25, Majeric: it needs to pick a cell on the map. Added: the planet's land use map (click a place) and the
+  ground round the click with every cell drawn, the chosen one pink; click a cell to inspect it, the area follows the
+  chosen cell, its width from 300 m to 6 km. Awaiting Majeric's look. Majeric, 2026-10-25: picking a cell on the map
+  works.
 - 2026-10-25: [checked] **World layout: the ground's terraces follow the terrace paths (benches)** (Majeric,
   2026-10-25): Built 2026-10-25: in a terraced settlement each strip between terrace paths (the block drawn in from
   its streets) is a bench, levelled at its middle's height; the paths and streets keep the natural slope, so the steps
