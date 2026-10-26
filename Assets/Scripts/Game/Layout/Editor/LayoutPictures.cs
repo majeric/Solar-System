@@ -412,6 +412,7 @@ namespace Layout
 		{
 			Color.clear, new Color(0.15f, 0.45f, 0.9f), new Color(0.1f, 0.1f, 0.12f), new Color(0.3f, 0.3f, 0.34f), new Color(0.85f, 0.25f, 0.25f),
 			new Color(0.3f, 0.58f, 0.86f), new Color(1f, 0.8f, 0.15f), new Color(0.62f, 0.35f, 0.9f),
+			new Color(0.6f, 0.36f, 0.16f), new Color(0.9f, 0.45f, 0.1f), new Color(0.4f, 0.8f, 0.95f), new Color(0.95f, 0.85f, 0.2f),
 		};
 
 		/// The claims at a whole-world scale: each cell shaded by how much of it is still usable (white all of it, deep

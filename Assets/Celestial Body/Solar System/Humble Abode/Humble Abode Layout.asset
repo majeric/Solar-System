@@ -106,6 +106,15 @@ MonoBehaviour:
     AncientPerProvince: 3
     Spacing: 700
     Seed: 1
+  corridors:
+    MainRadius: 200
+    BranchRadius: 100
+    MaxStray: 60
+    RiverRounding: 3
+    Spacing: 10
+    BridgeApproach: 15
+    GradeCrossingRadius: 30
+    JunctionRadius: 50
   claims:
     RiverBank: 4
     RailwayMargin: 3

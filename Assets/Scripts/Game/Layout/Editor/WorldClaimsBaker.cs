@@ -21,7 +21,8 @@ namespace Layout
 			{
 				return "Make every layer up to the settlements first";
 			}
-			WorldClaims claims = WorldClaims.Gather(cells, rivers, settlements, WorldRoutesBaker.Load(bodyName), WorldSpecialPlacesBaker.Load(bodyName), settings);
+			WorldClaims claims = WorldClaims.Gather(cells, rivers, settlements, WorldRoutesBaker.Load(bodyName), WorldSpecialPlacesBaker.Load(bodyName), settings,
+				WorldCorridorsBaker.Load(bodyName));
 			System.IO.File.WriteAllBytes(PathFor(bodyName), claims.ToBytes());
 			long gathered = timer.ElapsedMilliseconds;
 			Texture2D map = LayoutPictures.ClaimsMap(WorldHeightsBaker.Load(bodyName), cells, shore, claims, 4096);
@@ -39,6 +40,11 @@ namespace Layout
 			{
 				rivers += line.kind == ClaimKind.River ? 1 : 0;
 				railways += line.kind != ClaimKind.River ? 1 : 0;
+			}
+			int crossings = 0;
+			foreach (SpotClaim spot in claims.Spots)
+			{
+				crossings += spot.kind >= ClaimKind.Bridge ? 1 : 0;
 			}
 			int whole = 0;
 			int crossed = 0;
@@ -58,7 +64,7 @@ namespace Layout
 					}
 				}
 			}
-			return $"{rivers} river stretches, {railways} railway lines and {claims.Spots.Length} spots claimed; {whole:N0} whole cells (settlements and lakes); " +
+			return $"{rivers} river courses or stretches, {railways} railway lines, {crossings} crossings and {claims.Spots.Length - crossings} other spots claimed; {whole:N0} whole cells (settlements and lakes); " +
 			       $"{crossed:N0} cells partly claimed, {claimed / 10000:F0} ha of them";
 		}
 

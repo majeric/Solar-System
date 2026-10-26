@@ -15,6 +15,10 @@ namespace Layout
 		Lake,
 		Landmark,
 		AncientSite,
+		Bridge,
+		GradeCrossing,
+		Confluence,
+		Junction,
 	}
 
 	/// The claims layer's settings, tunable in the World Layout window
@@ -91,13 +95,38 @@ namespace Layout
 		}
 
 		public static WorldClaims Gather(WorldCells cells, WorldRivers rivers, WorldSettlements settlements, WorldRoutes routes, WorldSpecialPlaces special,
-			ClaimSettings settings)
+			ClaimSettings settings, WorldCorridors corridors = null)
 		{
 			int count = cells.Count;
 			List<LineClaim> lines = new List<LineClaim>();
+			List<SpotClaim> spots = new List<SpotClaim>();
 
-			// Rivers: each river cell to the next one down, its width there and there
-			for (int c = 0; c < count; c++)
+			// With the curves and crossings shaped, the strips follow the curves and each crossing claims its ground
+			if (corridors != null)
+			{
+				foreach (Corridor corridor in corridors.Corridors)
+				{
+					lines.Add(new LineClaim
+					{
+						kind = corridor.kind, points = corridor.points, widths = corridor.widths,
+						margin = corridor.kind == ClaimKind.River ? settings.RiverBank : settings.RailwayMargin,
+					});
+				}
+				foreach (Node node in corridors.Nodes)
+				{
+					ClaimKind kind = node.kind switch
+					{
+						NodeKind.Bridge => ClaimKind.Bridge,
+						NodeKind.GradeCrossing => ClaimKind.GradeCrossing,
+						NodeKind.Junction => ClaimKind.Junction,
+						_ => ClaimKind.Confluence,
+					};
+					spots.Add(new SpotClaim { kind = kind, centre = node.centre, radius = node.radius });
+				}
+			}
+
+			// Without them, straight strips: rivers from each river cell to the next one down, its width there and there
+			for (int c = 0; c < count && corridors == null; c++)
 			{
 				if (rivers.IsRiver(c))
 				{
@@ -111,7 +140,7 @@ namespace Layout
 			}
 
 			// Railways: each line through its cells, its corridor's width all along
-			if (routes != null)
+			if (routes != null && corridors == null)
 			{
 				foreach (Route route in routes.Routes)
 				{
@@ -135,7 +164,6 @@ namespace Layout
 			}
 
 			// Spots: the landmarks and ancient sites outside the settlements (heroes stand in their settlement's cells)
-			List<SpotClaim> spots = new List<SpotClaim>();
 			if (special != null)
 			{
 				foreach (SpecialPlace place in special.Places)
@@ -157,25 +185,48 @@ namespace Layout
 			return claims;
 		}
 
-		/// The claim covering a point, or None: whole cells first, then strips, then spots (for drawing and sampling)
-		public ClaimKind ClaimAt(Vector3 point, int cell, List<int> lineCandidates, List<int> spotCandidates)
+		/// Every strip's segments, numbered across all the strips: segment i is segment segmentAt[i] of line lineOf[i]
+		private int[] lineOf;
+		private int[] segmentAt;
+
+		private void NumberSegments()
+		{
+			if (lineOf != null)
+			{
+				return;
+			}
+			List<int> lines = new List<int>();
+			List<int> segments = new List<int>();
+			for (int l = 0; l < Lines.Length; l++)
+			{
+				for (int s = 0; s < Lines[l].points.Length - 1; s++)
+				{
+					lines.Add(l);
+					segments.Add(s);
+				}
+			}
+			lineOf = lines.ToArray();
+			segmentAt = segments.ToArray();
+		}
+
+		/// The claim covering a point, or None: whole cells first, then strips, then spots (for drawing and sampling).
+		/// The strip candidates are numbered segments (from Candidates), so only the few near the point are tried
+		public ClaimKind ClaimAt(Vector3 point, int cell, List<int> segmentCandidates, List<int> spotCandidates)
 		{
 			if (WholeCell[cell] != ClaimKind.None)
 			{
 				return WholeCell[cell];
 			}
-			foreach (int l in lineCandidates)
+			foreach (int i in segmentCandidates)
 			{
-				LineClaim line = Lines[l];
-				for (int s = 0; s < line.points.Length - 1; s++)
+				LineClaim line = Lines[lineOf[i]];
+				int s = segmentAt[i];
+				Vector3 a = line.points[s];
+				Vector3 ab = line.points[s + 1] - a;
+				float along = Mathf.Clamp01(Vector3.Dot(point - a, ab) / Mathf.Max(1e-6f, ab.sqrMagnitude));
+				if ((a + ab * along - point).sqrMagnitude <= Sqr(line.HalfWidth(s, along)))
 				{
-					Vector3 a = line.points[s];
-					Vector3 ab = line.points[s + 1] - a;
-					float along = Mathf.Clamp01(Vector3.Dot(point - a, ab) / Mathf.Max(1e-6f, ab.sqrMagnitude));
-					if ((a + ab * along - point).sqrMagnitude <= Sqr(line.HalfWidth(s, along)))
-					{
-						return line.kind;
-					}
+					return line.kind;
 				}
 			}
 			foreach (int s in spotCandidates)
@@ -190,9 +241,11 @@ namespace Layout
 
 		private static float Sqr(float x) => x * x;
 
-		/// Which strips and spots might reach each cell: those touching it or its neighbours
+		/// Which strip segments (numbered across all strips) and spots might reach each cell: those touching it or its
+		/// neighbours
 		public void Candidates(WorldCells cells, out List<int>[] lineCandidates, out List<int>[] spotCandidates)
 		{
+			NumberSegments();
 			int count = cells.Count;
 			lineCandidates = new List<int>[count];
 			spotCandidates = new List<int>[count];
@@ -214,12 +267,12 @@ namespace Layout
 					Add(lists, cells.Neighbour(cell, k), claim);
 				}
 			}
-			for (int l = 0; l < Lines.Length; l++)
+			for (int i = 0; i < lineOf.Length; i++)
 			{
-				foreach (Vector3 p in Lines[l].points)
-				{
-					Around(lines, cells.CellAt(p), l);
-				}
+				LineClaim line = Lines[lineOf[i]];
+				int s = segmentAt[i];
+				Around(lines, cells.CellAt(line.points[s]), i);
+				Around(lines, cells.CellAt(line.points[s + 1]), i);
 			}
 			for (int s = 0; s < Spots.Length; s++)
 			{

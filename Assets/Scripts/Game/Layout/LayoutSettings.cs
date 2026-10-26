@@ -46,7 +46,10 @@ namespace Layout
 		[Header("11. Special places")]
 		public SpecialPlaceSettings specialPlaces = SpecialPlaceSettings.Default;
 
-		[Header("12. Claims")]
+		[Header("12. Curves and crossings")]
+		public CorridorSettings corridors = CorridorSettings.Default;
+
+		[Header("13. Claims")]
 		public ClaimSettings claims = ClaimSettings.Default;
 	}
 }

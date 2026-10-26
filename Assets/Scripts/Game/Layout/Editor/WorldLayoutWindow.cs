@@ -39,6 +39,8 @@ namespace Layout
 		private bool coverOpen = true;
 		private bool specialOpen = true;
 		private bool claimsOpen = true;
+		private bool corridorsOpen = true;
+		private string corridorsNote;
 		private WorldClaims claims;
 		private string claimsNote;
 		private Texture2D claimsImage;
@@ -204,7 +206,15 @@ namespace Layout
 			EditorGUILayout.EndFoldoutHeaderGroup();
 
 			EditorGUILayout.Space();
-			claimsOpen = EditorGUILayout.BeginFoldoutHeaderGroup(claimsOpen, "12. Claims: the ground the layers have taken");
+			corridorsOpen = EditorGUILayout.BeginFoldoutHeaderGroup(corridorsOpen, "12. Curves and crossings: the long lines' final shapes");
+			if (corridorsOpen)
+			{
+				DrawCorridors();
+			}
+			EditorGUILayout.EndFoldoutHeaderGroup();
+
+			EditorGUILayout.Space();
+			claimsOpen = EditorGUILayout.BeginFoldoutHeaderGroup(claimsOpen, "13. Claims: the ground the layers have taken");
 			if (claimsOpen)
 			{
 				DrawClaims();
@@ -216,7 +226,7 @@ namespace Layout
 			{
 				for (int i = 0; i < comingLayers.Length; i++)
 				{
-					EditorGUILayout.LabelField($"{i + 13}. {comingLayers[i]}: not built yet", EditorStyles.wordWrappedLabel);
+					EditorGUILayout.LabelField($"{i + 14}. {comingLayers[i]}: not built yet", EditorStyles.wordWrappedLabel);
 				}
 			}
 			settings?.ApplyModifiedProperties();
@@ -944,6 +954,36 @@ namespace Layout
 			}
 		}
 
+		private void DrawCorridors()
+		{
+			if (special == null)
+			{
+				special = WorldSpecialPlacesBaker.Load(bodyName);
+			}
+			if (special == null)
+			{
+				EditorGUILayout.HelpBox("Find the special places first.", MessageType.Info);
+				return;
+			}
+			DrawChildren(Layout().FindProperty("corridors"));
+			using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+			{
+				if (GUILayout.Button("Shape the curves and find the crossings"))
+				{
+					Apply();
+					Run(() => WorldCorridorsBaker.ShapeAndSave(bodyName, Settings().corridors) + "\n" + WorldClaimsBaker.GatherAndSave(bodyName, Settings().claims));
+					MakeCloseUp();
+				}
+			}
+			if (corridorsNote == null)
+			{
+				WorldCorridors shaped = WorldCorridorsBaker.Load(bodyName);
+				corridorsNote = shaped != null ? WorldCorridorsBaker.Summary(shaped) : "Not shaped yet.";
+			}
+			Line(corridorsNote);
+			Line("The curves and crossings show in the close-up (click a map): rivers blue, railways dark, bridges brown, grade crossings orange, confluences pale blue, junctions yellow. Shaping them gathers the claims again.");
+		}
+
 		private void DrawClaims()
 		{
 			if (special == null)
@@ -1109,6 +1149,7 @@ namespace Layout
 			cover = null;
 			special = null;
 			claims = null;
+			corridorsNote = null;
 			if (claimsImage)
 			{
 				DestroyImmediate(claimsImage);

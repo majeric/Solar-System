@@ -1,0 +1,638 @@
+﻿using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+namespace Layout
+{
+	/// What meets at a crossing
+	public enum NodeKind : byte
+	{
+		/// A railway over a river
+		Bridge,
+
+		/// Two railways crossing out in the country: one bridged over the other
+		GradeCrossing,
+
+		/// A river joining another
+		Confluence,
+
+		/// Railways parting out in the country: points, and the room for them
+		Junction,
+	}
+
+	/// The curves and crossings layer's settings, tunable in the World Layout window
+	[System.Serializable]
+	public struct CorridorSettings
+	{
+		[Tooltip("The tightest curve a main line may take (m of radius)")]
+		[Range(30, 1000)] public float MainRadius;
+
+		[Tooltip("The tightest curve a branch line may take (m of radius)")]
+		[Range(20, 600)] public float BranchRadius;
+
+		[Tooltip("How far a railway's curve may stray from its cells' path (m), so smoothing never carries it into the sea or over a hill")]
+		[Range(10, 150)] public float MaxStray;
+
+		[Tooltip("Passes of corner cutting that round a river's course")]
+		[Range(0, 6)] public int RiverRounding;
+
+		[Tooltip("Points along every curve, this far apart (m)")]
+		[Range(2, 30)] public float Spacing;
+
+		[Tooltip("A bridge's abutments and approaches: the ground claimed each side of the river (m)")]
+		[Range(0, 60)] public float BridgeApproach;
+
+		[Tooltip("The ground claimed round a crossing of two railways (m of radius)")]
+		[Range(5, 100)] public float GradeCrossingRadius;
+
+		[Tooltip("The ground claimed round a junction where railways part out in the country (m of radius)")]
+		[Range(5, 150)] public float JunctionRadius;
+
+		public static CorridorSettings Default => new CorridorSettings
+		{
+			MainRadius = 200, BranchRadius = 100, MaxStray = 60, RiverRounding = 3, Spacing = 10, BridgeApproach = 15, GradeCrossingRadius = 30, JunctionRadius = 50,
+		};
+	}
+
+	/// One corridor: a river or a railway as a smooth curve on the base surface (m, the body's frame), its width at each
+	/// point, and for railways the track's height (m) at each
+	[System.Serializable]
+	public class Corridor
+	{
+		public ClaimKind kind;
+		public Vector3[] points;
+		public float[] widths;
+		public float[] track;
+	}
+
+	/// One crossing: what meets there, where, the ground it claims round it, and the corridors meeting
+	[System.Serializable]
+	public class Node
+	{
+		public NodeKind kind;
+		public Vector3 centre;
+		public float radius;
+		public int first;
+		public int second;
+	}
+
+	/// Curves and crossings: the long lines' final shapes, decided whole before they are cut into the cells they cross
+	/// (docs/world-plan.md: lines first, then the intersections found, typed and claimed). Rivers are joined from their
+	/// stretches into whole courses, source to mouth or confluence, and rounded by corner cutting. Railways are
+	/// smoothed until no curve is tighter than their kind allows, never straying further than a set distance from the
+	/// cells they were routed through, and their track's height carried along. Railways sharing cells share one
+	/// corridor: the lines are first merged into one network, each stretch between stations and junctions smoothed once
+	/// (a main line if any main line uses it), with a junction where lines part out in the country. Then every place
+	/// two corridors meet is found and typed: a bridge where a railway crosses a river, a grade crossing where two
+	/// railways cross, a confluence where rivers join; each claims its ground
+	public class WorldCorridors
+	{
+		private const int Magic = 0x52575049; // "IWPR"
+		private const int Version = 1;
+
+		public readonly CorridorSettings Settings;
+		public readonly Corridor[] Corridors;
+		public readonly Node[] Nodes;
+
+		public WorldCorridors(CorridorSettings settings, Corridor[] corridors, Node[] nodes)
+		{
+			Settings = settings;
+			Corridors = corridors;
+			Nodes = nodes;
+		}
+
+		public static bool IsRailway(ClaimKind kind) => kind == ClaimKind.MainLine || kind == ClaimKind.BranchLine;
+
+		public static WorldCorridors Shape(WorldCells cells, WorldRivers rivers, WorldRoutes routes, WorldSettlements settlements, CorridorSettings settings)
+		{
+			List<Corridor> corridors = new List<Corridor>();
+			corridors.AddRange(RiverCourses(cells, rivers, settings));
+			List<Node> junctions = new List<Node>();
+			if (routes != null)
+			{
+				corridors.AddRange(RailNetwork(cells, routes, settlements, settings, junctions));
+			}
+			List<Node> nodes = FindCrossings(corridors, cells, settlements, settings);
+			nodes.AddRange(junctions);
+			return new WorldCorridors(settings, corridors.ToArray(), nodes.ToArray());
+		}
+
+		/// The railways merged into one network over the cells: every step any line takes is one edge, a main line's if
+		/// any main line takes it, the track's height in each cell the mean of the lines through it. Stretches run between
+		/// the network's nodes (stations, and cells where lines part) and each is smoothed once; where lines part out in
+		/// the country there is a junction
+		private static List<Corridor> RailNetwork(WorldCells cells, WorldRoutes routes, WorldSettlements settlements, CorridorSettings settings, List<Node> junctions)
+		{
+			Dictionary<int, HashSet<int>> links = new Dictionary<int, HashSet<int>>();
+			HashSet<(int, int)> mainSteps = new HashSet<(int, int)>();
+			Dictionary<int, (float sum, int count)> heights = new Dictionary<int, (float, int)>();
+			HashSet<int> stations = new HashSet<int>();
+			foreach (Route route in routes.Routes)
+			{
+				stations.Add(route.cells[0]);
+				stations.Add(route.cells[route.cells.Length - 1]);
+				for (int i = 0; i < route.cells.Length; i++)
+				{
+					int c = route.cells[i];
+					heights[c] = heights.TryGetValue(c, out (float sum, int count) h) ? (h.sum + route.track[i], h.count + 1) : (route.track[i], 1);
+					if (i == 0)
+					{
+						continue;
+					}
+					int b = route.cells[i - 1];
+					(links.TryGetValue(c, out HashSet<int> lc) ? lc : links[c] = new HashSet<int>()).Add(b);
+					(links.TryGetValue(b, out HashSet<int> lb) ? lb : links[b] = new HashSet<int>()).Add(c);
+					if (route.main)
+					{
+						mainSteps.Add((Mathf.Min(b, c), Mathf.Max(b, c)));
+					}
+				}
+			}
+
+			bool IsNode(int c) => stations.Contains(c) || links[c].Count != 2;
+			List<Corridor> corridors = new List<Corridor>();
+			HashSet<(int, int)> walked = new HashSet<(int, int)>();
+			foreach (int start in links.Keys)
+			{
+				if (!IsNode(start))
+				{
+					continue;
+				}
+				foreach (int first in links[start])
+				{
+					if (walked.Contains((start, first)))
+					{
+						continue;
+					}
+					// Walk the stretch to the next node
+					List<int> stretch = new List<int> { start };
+					int previous = start;
+					int here = first;
+					bool main = false;
+					while (true)
+					{
+						walked.Add((previous, here));
+						walked.Add((here, previous));
+						main |= mainSteps.Contains((Mathf.Min(previous, here), Mathf.Max(previous, here)));
+						stretch.Add(here);
+						if (IsNode(here))
+						{
+							break;
+						}
+						int next = -1;
+						foreach (int n in links[here])
+						{
+							if (n != previous)
+							{
+								next = n;
+							}
+						}
+						previous = here;
+						here = next;
+					}
+					List<Vector3> path = new List<Vector3>();
+					List<float> track = new List<float>();
+					foreach (int c in stretch)
+					{
+						path.Add(cells.Seeds[c]);
+						track.Add(heights[c].sum / heights[c].count);
+					}
+					corridors.Add(Railway(path, track, main, routes.Settings, settings));
+				}
+			}
+
+			// Junctions: where three or more stretches meet out in the country
+			foreach (KeyValuePair<int, HashSet<int>> node in links)
+			{
+				if (node.Value.Count >= 3 && settlements.SettlementOf[node.Key] < 0)
+				{
+					junctions.Add(new Node { kind = NodeKind.Junction, centre = cells.Seeds[node.Key], radius = settings.JunctionRadius, first = -1, second = -1 });
+				}
+			}
+			return corridors;
+		}
+
+		/// The rivers as whole courses: from each source (or each confluence) down to where the river ends or joins
+		/// another, each course rounded by corner cutting with its ends held
+		private static List<Corridor> RiverCourses(WorldCells cells, WorldRivers rivers, CorridorSettings settings)
+		{
+			int count = cells.Count;
+			int[] feeders = new int[count];
+			for (int c = 0; c < count; c++)
+			{
+				if (rivers.IsRiver(c))
+				{
+					feeders[rivers.Downstream[c]]++;
+				}
+			}
+			List<Corridor> courses = new List<Corridor>();
+			for (int c = 0; c < count; c++)
+			{
+				// A course starts at a river cell nothing feeds (a source) or where two or more join (below a confluence)
+				if (!rivers.IsRiver(c) || feeders[c] == 1)
+				{
+					continue;
+				}
+				List<Vector3> points = new List<Vector3>();
+				List<float> widths = new List<float>();
+				int here = c;
+				while (true)
+				{
+					points.Add(cells.Seeds[here]);
+					widths.Add(rivers.IsRiver(here) ? rivers.Width(here) : widths[widths.Count - 1]);
+					int next = rivers.Downstream[here];
+					if (!rivers.IsRiver(here) || next < 0)
+					{
+						break;
+					}
+					// Stop at the next confluence (it starts its own course) or where the river leaves the river cells
+					if (feeders[next] != 1 || !rivers.IsRiver(next))
+					{
+						points.Add(cells.Seeds[next]);
+						widths.Add(rivers.IsRiver(next) ? rivers.Width(next) : widths[widths.Count - 1]);
+						break;
+					}
+					here = next;
+				}
+				if (points.Count < 2)
+				{
+					continue;
+				}
+				Round(points, widths, settings.RiverRounding);
+				Resample(points, widths, null, settings.Spacing, out Vector3[] p, out float[] w, out float[] _);
+				courses.Add(new Corridor { kind = ClaimKind.River, points = p, widths = w });
+			}
+			return courses;
+		}
+
+		/// Chaikin's corner cutting: each pass replaces every corner by two points a quarter of the way along its sides,
+		/// the ends held, back on the sphere
+		private static void Round(List<Vector3> points, List<float> widths, int passes)
+		{
+			float radius = points[0].magnitude;
+			for (int pass = 0; pass < passes; pass++)
+			{
+				List<Vector3> p = new List<Vector3> { points[0] };
+				List<float> w = new List<float> { widths[0] };
+				for (int i = 0; i < points.Count - 1; i++)
+				{
+					p.Add(Vector3.Lerp(points[i], points[i + 1], 0.25f).normalized * radius);
+					p.Add(Vector3.Lerp(points[i], points[i + 1], 0.75f).normalized * radius);
+					w.Add(Mathf.Lerp(widths[i], widths[i + 1], 0.25f));
+					w.Add(Mathf.Lerp(widths[i], widths[i + 1], 0.75f));
+				}
+				p.Add(points[points.Count - 1]);
+				w.Add(widths[widths.Count - 1]);
+				points.Clear();
+				points.AddRange(p);
+				widths.Clear();
+				widths.AddRange(w);
+			}
+		}
+
+		/// Points evenly spaced along a polyline, the widths (and track heights) carried along
+		private static void Resample(List<Vector3> points, List<float> widths, List<float> track, float spacing, out Vector3[] p, out float[] w, out float[] t)
+		{
+			float radius = points[0].magnitude;
+			float[] along = new float[points.Count];
+			for (int i = 1; i < points.Count; i++)
+			{
+				along[i] = along[i - 1] + Vector3.Distance(points[i - 1], points[i]);
+			}
+			float total = along[points.Count - 1];
+			int n = Mathf.Max(2, Mathf.CeilToInt(total / spacing) + 1);
+			p = new Vector3[n];
+			w = new float[n];
+			t = track != null ? new float[n] : null;
+			int segment = 0;
+			for (int k = 0; k < n; k++)
+			{
+				float d = total * k / (n - 1);
+				while (segment < points.Count - 2 && along[segment + 1] < d)
+				{
+					segment++;
+				}
+				float length = Mathf.Max(1e-6f, along[segment + 1] - along[segment]);
+				float f = Mathf.Clamp01((d - along[segment]) / length);
+				p[k] = Vector3.Lerp(points[segment], points[segment + 1], f).normalized * radius;
+				w[k] = Mathf.Lerp(widths[segment], widths[segment + 1], f);
+				if (t != null)
+				{
+					t[k] = Mathf.Lerp(track[segment], track[segment + 1], f);
+				}
+			}
+		}
+
+		/// A railway as a curve: its cells' path resampled, then smoothed pass by pass (each point drawn toward its
+		/// neighbours' middle) while any curve is tighter than the kind allows, no point straying further than the limit
+		/// from the path it was routed along; the track's height carried with it
+		private static Corridor Railway(List<Vector3> path, List<float> track, bool main, RouteSettings routeSettings, CorridorSettings settings)
+		{
+			List<float> widths = new List<float>();
+			float width = main ? routeSettings.MainWidth : routeSettings.BranchWidth;
+			foreach (Vector3 _ in path)
+			{
+				widths.Add(width);
+			}
+			Resample(path, widths, track, settings.Spacing, out Vector3[] p, out float[] w, out float[] t);
+			Vector3[] original = (Vector3[])p.Clone();
+			float radius = p[0].magnitude;
+			float tightest = main ? settings.MainRadius : settings.BranchRadius;
+			for (int pass = 0; pass < 400; pass++)
+			{
+				if (TightestCurve(p) >= tightest)
+				{
+					break;
+				}
+				Vector3[] next = (Vector3[])p.Clone();
+				for (int i = 1; i < p.Length - 1; i++)
+				{
+					Vector3 moved = Vector3.Lerp(p[i], (p[i - 1] + p[i + 1]) / 2, 0.5f).normalized * radius;
+					// Held near its own stretch of the routed path
+					Vector3 offset = moved - original[i];
+					if (offset.magnitude > settings.MaxStray)
+					{
+						moved = (original[i] + offset.normalized * settings.MaxStray).normalized * radius;
+					}
+					next[i] = moved;
+				}
+				p = next;
+			}
+			return new Corridor { kind = main ? ClaimKind.MainLine : ClaimKind.BranchLine, points = p, widths = w, track = t };
+		}
+
+		/// The tightest radius along a curve (m): the circle through each point and its neighbours
+		public static float TightestCurve(Vector3[] points)
+		{
+			float tightest = float.PositiveInfinity;
+			for (int i = 1; i < points.Length - 1; i++)
+			{
+				tightest = Mathf.Min(tightest, CurveRadius(points[i - 1], points[i], points[i + 1]));
+			}
+			return tightest;
+		}
+
+		/// The radius of the circle through three points (infinite when they are in a line)
+		public static float CurveRadius(Vector3 a, Vector3 b, Vector3 c)
+		{
+			float ab = Vector3.Distance(a, b);
+			float bc = Vector3.Distance(b, c);
+			float ca = Vector3.Distance(c, a);
+			float area2 = Vector3.Cross(b - a, c - a).magnitude;
+			return area2 < 1e-6f ? float.PositiveInfinity : ab * bc * ca / (2 * area2);
+		}
+
+		/// Every place two corridors meet, typed: segments are bucketed by cell, and each pair near enough is tested
+		private static List<Node> FindCrossings(List<Corridor> corridors, WorldCells cells, WorldSettlements settlements, CorridorSettings settings)
+		{
+			List<Node> nodes = new List<Node>();
+			Dictionary<int, List<(int corridor, int segment)>> byCell = new Dictionary<int, List<(int, int)>>();
+			for (int k = 0; k < corridors.Count; k++)
+			{
+				Vector3[] p = corridors[k].points;
+				for (int s = 0; s < p.Length - 1; s++)
+				{
+					int cell = cells.CellAt((p[s] + p[s + 1]) / 2);
+					if (!byCell.TryGetValue(cell, out List<(int, int)> list))
+					{
+						list = new List<(int, int)>();
+						byCell[cell] = list;
+					}
+					list.Add((k, s));
+				}
+			}
+
+			// Each pair of segments once (a bucket's neighbours overlap the next bucket's)
+			HashSet<(int, int, int, int)> seen = new HashSet<(int, int, int, int)>();
+			foreach (KeyValuePair<int, List<(int corridor, int segment)>> bucket in byCell)
+			{
+				// Segments in this cell against those in this cell and its neighbours
+				List<(int corridor, int segment)> near = new List<(int, int)>(bucket.Value);
+				for (int n = 0; n < cells.CornerCount(bucket.Key); n++)
+				{
+					if (byCell.TryGetValue(cells.Neighbour(bucket.Key, n), out List<(int, int)> more))
+					{
+						near.AddRange(more);
+					}
+				}
+				foreach ((int a, int sa) in bucket.Value)
+				{
+					foreach ((int b, int sb) in near)
+					{
+						if (b <= a)
+						{
+							continue;
+						}
+						if (!seen.Add((a, sa, b, sb)))
+						{
+							continue;
+						}
+						Corridor ca = corridors[a];
+						Corridor cb = corridors[b];
+						if (!Cross(ca.points[sa], ca.points[sa + 1], cb.points[sb], cb.points[sb + 1], out Vector3 at))
+						{
+							continue;
+						}
+						Node node = Type(ca, cb, a, b, at, sa, sb, cells, settlements, settings);
+						if (node != null)
+						{
+							nodes.Add(node);
+						}
+					}
+				}
+			}
+
+			// Confluences: a river course's end lying on another course
+			for (int a = 0; a < corridors.Count; a++)
+			{
+				if (corridors[a].kind != ClaimKind.River)
+				{
+					continue;
+				}
+				Vector3 end = corridors[a].points[corridors[a].points.Length - 1];
+				for (int b = 0; b < corridors.Count; b++)
+				{
+					if (b == a || corridors[b].kind != ClaimKind.River)
+					{
+						continue;
+					}
+					Vector3 start = corridors[b].points[0];
+					if (Vector3.Distance(end, start) < 1)
+					{
+						nodes.Add(new Node { kind = NodeKind.Confluence, centre = end, radius = corridors[b].widths[0], first = a, second = b });
+						break;
+					}
+				}
+			}
+			return nodes;
+		}
+
+		/// What a meeting of two corridors is, or null for none worth a node (railways meeting in a town meet at its
+		/// station; rivers crossing each other only ever join)
+		private static Node Type(Corridor a, Corridor b, int ia, int ib, Vector3 at, int sa, int sb, WorldCells cells, WorldSettlements settlements,
+			CorridorSettings settings)
+		{
+			bool railA = IsRailway(a.kind);
+			bool railB = IsRailway(b.kind);
+			if (railA != railB)
+			{
+				Corridor river = railA ? b : a;
+				int segment = railA ? sb : sa;
+				float width = (river.widths[segment] + river.widths[segment + 1]) / 2;
+				return new Node { kind = NodeKind.Bridge, centre = at, radius = width / 2 + settings.BridgeApproach, first = ia, second = ib };
+			}
+			if (railA && railB)
+			{
+				if (settlements.SettlementOf[cells.CellAt(at)] >= 0 || InThroat(a, b, at, settings.JunctionRadius * 4))
+				{
+					return null;
+				}
+				return new Node { kind = NodeKind.GradeCrossing, centre = at, radius = settings.GradeCrossingRadius, first = ia, second = ib };
+			}
+			return null;
+		}
+
+		/// Whether a crossing of two railways lies within a reach of an end they share: their station or junction's
+		/// throat, where stretches leaving the same node may swap sides, part of that node rather than a crossing
+		private static bool InThroat(Corridor a, Corridor b, Vector3 at, float reach)
+		{
+			foreach (Vector3 ea in new[] { a.points[0], a.points[a.points.Length - 1] })
+			{
+				foreach (Vector3 eb in new[] { b.points[0], b.points[b.points.Length - 1] })
+				{
+					if (Vector3.Distance(ea, eb) < 1 && Vector3.Distance(ea, at) < reach)
+					{
+						return true;
+					}
+				}
+			}
+			return false;
+		}
+
+		/// Whether two short segments on the sphere cross, and where: in the tangent plane at their middle
+		public static bool Cross(Vector3 a0, Vector3 a1, Vector3 b0, Vector3 b1, out Vector3 at)
+		{
+			at = Vector3.zero;
+			Vector3 mid = (a0 + a1 + b0 + b1) / 4;
+			Vector3 up = mid.normalized;
+			Vector3 east = Vector3.Cross(Mathf.Abs(up.y) < 0.9f ? Vector3.up : Vector3.right, up).normalized;
+			Vector3 north = Vector3.Cross(up, east);
+			Vector2 P(Vector3 v) => new Vector2(Vector3.Dot(v - mid, east), Vector3.Dot(v - mid, north));
+			Vector2 p = P(a0);
+			Vector2 r = P(a1) - p;
+			Vector2 q = P(b0);
+			Vector2 s = P(b1) - q;
+			float denominator = r.x * s.y - r.y * s.x;
+			if (Mathf.Abs(denominator) < 1e-9f)
+			{
+				return false;
+			}
+			Vector2 qp = q - p;
+			float t = (qp.x * s.y - qp.y * s.x) / denominator;
+			float u = (qp.x * r.y - qp.y * r.x) / denominator;
+			if (t < 0 || t > 1 || u < 0 || u > 1)
+			{
+				return false;
+			}
+			at = Vector3.Lerp(a0, a1, t).normalized * a0.magnitude;
+			return true;
+		}
+
+		/// How many nodes of each kind, in NodeKind's order
+		public int[] Counts()
+		{
+			int[] counts = new int[4];
+			foreach (Node node in Nodes)
+			{
+				counts[(int)node.kind]++;
+			}
+			return counts;
+		}
+
+		public byte[] ToBytes()
+		{
+			using MemoryStream stream = new MemoryStream();
+			using BinaryWriter writer = new BinaryWriter(stream);
+			writer.Write(Magic);
+			writer.Write(Version);
+			writer.Write(JsonUtility.ToJson(Settings));
+			writer.Write(Corridors.Length);
+			foreach (Corridor corridor in Corridors)
+			{
+				writer.Write((byte)corridor.kind);
+				writer.Write(corridor.track != null);
+				writer.Write(corridor.points.Length);
+				for (int i = 0; i < corridor.points.Length; i++)
+				{
+					writer.Write(corridor.points[i].x);
+					writer.Write(corridor.points[i].y);
+					writer.Write(corridor.points[i].z);
+					writer.Write(corridor.widths[i]);
+					if (corridor.track != null)
+					{
+						writer.Write(corridor.track[i]);
+					}
+				}
+			}
+			writer.Write(Nodes.Length);
+			foreach (Node node in Nodes)
+			{
+				writer.Write((byte)node.kind);
+				writer.Write(node.centre.x);
+				writer.Write(node.centre.y);
+				writer.Write(node.centre.z);
+				writer.Write(node.radius);
+				writer.Write(node.first);
+				writer.Write(node.second);
+			}
+			writer.Flush();
+			return stream.ToArray();
+		}
+
+		public static WorldCorridors FromBytes(byte[] bytes)
+		{
+			using MemoryStream stream = new MemoryStream(bytes);
+			using BinaryReader reader = new BinaryReader(stream);
+			if (reader.ReadInt32() != Magic)
+			{
+				throw new InvalidDataException("not a world corridors file");
+			}
+			int version = reader.ReadInt32();
+			if (version != Version)
+			{
+				throw new InvalidDataException($"world corridors version {version}, expected {Version}: shape them again");
+			}
+			CorridorSettings settings = JsonUtility.FromJson<CorridorSettings>(reader.ReadString());
+			Corridor[] corridors = new Corridor[reader.ReadInt32()];
+			for (int k = 0; k < corridors.Length; k++)
+			{
+				Corridor corridor = new Corridor { kind = (ClaimKind)reader.ReadByte() };
+				bool hasTrack = reader.ReadBoolean();
+				int n = reader.ReadInt32();
+				corridor.points = new Vector3[n];
+				corridor.widths = new float[n];
+				corridor.track = hasTrack ? new float[n] : null;
+				for (int i = 0; i < n; i++)
+				{
+					corridor.points[i] = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+					corridor.widths[i] = reader.ReadSingle();
+					if (hasTrack)
+					{
+						corridor.track[i] = reader.ReadSingle();
+					}
+				}
+				corridors[k] = corridor;
+			}
+			Node[] nodes = new Node[reader.ReadInt32()];
+			for (int i = 0; i < nodes.Length; i++)
+			{
+				nodes[i] = new Node
+				{
+					kind = (NodeKind)reader.ReadByte(), centre = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle()), radius = reader.ReadSingle(),
+					first = reader.ReadInt32(), second = reader.ReadInt32(),
+				};
+			}
+			return new WorldCorridors(settings, corridors, nodes);
+		}
+	}
+}
