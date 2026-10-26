@@ -5271,6 +5271,11 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-10-25: [checked] **World layout: settlements** (2026-10-25): Layer 7 of the world plan. The capital round the
+  elevator, each province's cities, towns and villages sited on gentle ground near rivers and coasts with room for
+  their footprints, research stations on the ice (WorldSettlements); settings in the layout asset; the settlements map
+  in the World Layout window. Humble Abode: 1 capital, 11 cities, 30 towns, 42 villages, 3 stations, 571 cells. 7
+  tests. Awaiting Majeric's look. Majeric, 2026-10-25: settlements look good.
 - 2026-10-25: [checked] **World layout: regions grown over the cells** (2026-10-25): Layer 6 of the world plan. Seats
   spread over the land, regions grown cheapest first (ridges, rivers and water dear, balance by land), coastal waters
   taken (WorldRegions); settings in the layout asset; the regions map in the World Layout window. Humble Abode: six

@@ -231,6 +231,15 @@ don't grow over it, and its coastal waters are international too (coastal waters
 coast). Research stations go there in the settlements layer. Humble Abode now: six provinces of 23 to 61 km² of land,
 and 24 km² of international ice.
 
+**Settlements, built 2026-10-25** (`WorldSettlements`, `Editor/WorldSettlementsBaker`, the window's Settlements panel):
+each land cell scored for founding a place (gentle ground most, then a river, the coast, a kind climate; never ice),
+the planet's capital (Teakside) round the elevator's site, then each province's cities, towns and villages, biggest
+first, each at the best free cell that keeps its distance from places already there and has room for its whole
+footprint; research stations spread over the international ice. Each place grows from its centre over its gentlest
+neighbours in its province and records each cell's ring out from the centre (for core, inner, suburbs, outskirts).
+Humble Abode: the capital (40 cells), 11 cities (24), 30 towns (6), 42 villages (2) and 3 research stations, 571
+cells. Names to come.
+
 **The cells, built 2026-10-25** (`SphereVoronoi`, `WorldCells`, the World Layout window's Cells panel): a Fibonacci
 lattice of seeds, as many as the cell size asks for, each nudged at random (irregularity), relaxed toward its cell's
 centre (Lloyd's), then exact spherical Voronoi cells, each corner shared by three cells. Settings in the window: size,
