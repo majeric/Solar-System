@@ -3528,6 +3528,23 @@
       "title": "Done",
       "items": [
         {
+          "id": "world-layout-claims",
+          "title": "World layout: claims (strips, spots, whole cells)",
+          "status": "checked",
+          "priority": "high",
+          "project": "humble-abode",
+          "date": "2026-10-25",
+          "updated": "2026-10-25",
+          "completed": "2026-10-25",
+          "body": "The claims map (WorldClaims): river and railway strips with widths and margins, spots round landmarks and ancient sites, settlements and lakes as whole cells; each cell's usable share; claims drawn in the close-up. 5 tests. Strips still straight cell to cell (curves and crossings later). Awaiting Majeric's look.",
+          "notes": [
+            {
+              "date": "2026-10-25",
+              "text": "Majeric, 2026-10-25: claims look good."
+            }
+          ]
+        },
+        {
           "id": "world-layout-special-places",
           "title": "World layout: special places (heroes, landmarks, ancient sites)",
           "status": "checked",

@@ -5274,6 +5274,10 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-10-25: [checked] **World layout: claims (strips, spots, whole cells)** (2026-10-25): The claims map
+  (WorldClaims): river and railway strips with widths and margins, spots round landmarks and ancient sites,
+  settlements and lakes as whole cells; each cell's usable share; claims drawn in the close-up. 5 tests. Strips still
+  straight cell to cell (curves and crossings later). Awaiting Majeric's look. Majeric, 2026-10-25: claims look good.
 - 2026-10-25: [checked] **World layout: special places (heroes, landmarks, ancient sites)** (2026-10-25): Layer 11 of
   the world plan (WorldSpecialPlaces). A hero per settlement by its setting, landmarks at summits, lakes, capes,
   waterfalls, viaducts and big woods, ancient sites in each province's wild. Humble Abode: 144. 5 tests. Awaiting

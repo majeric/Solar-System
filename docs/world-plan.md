@@ -282,6 +282,14 @@ temples, standing stones, old gantries on the coast) in each province's woods, w
 never on farmland. Landmarks and sites keep 700 m apart and stand outside settlements; each will claim its spot when
 cells are laid out. Humble Abode: 144 special places, 84 of them heroes. Names to come.
 
+**Claims, built 2026-10-25** (`WorldClaims`, `Editor/WorldClaimsBaker`, the window's Claims panel): the ground the layers
+have taken. Strips for each river stretch (its width, growing downstream, plus 4 m banks each side) and each railway
+(9 m main, 4.5 m branch, plus 3 m margins); spots round landmarks (20 m) and ancient sites (30 m); whole cells for
+settlements and lakes. Each cell's usable share is measured by sampling it every 5 m. Humble Abode: 470 river
+stretches, 44 railway lines and 60 spots; 754 whole cells; 1,423 cells partly claimed, 262 ha of them. The strips are
+straight from cell centre to cell centre for now, so they bend sharply at each centre; smoothing them into curves (and
+the bridges where they cross) belongs to the corridors and intersections still to come.
+
 **The cells, built 2026-10-25** (`SphereVoronoi`, `WorldCells`, the World Layout window's Cells panel): a Fibonacci
 lattice of seeds, as many as the cell size asks for, each nudged at random (irregularity), relaxed toward its cell's
 centre (Lloyd's), then exact spherical Voronoi cells, each corner shared by three cells. Settings in the window: size,
