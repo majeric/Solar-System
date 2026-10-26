@@ -264,6 +264,14 @@ bare rock wherever the ground is steeper than the rock slope. Humble Abode with 
 woods and wild instead"): 1,698 rock, 2,339 woodland, 1,896 wild; what kind of wood or wild each is comes with the
 next layer.
 
+**Woods and wild, built 2026-10-25** (`WorldCover`, `Editor/WorldCoverBaker`, the window's Woods and wild panel): what
+grows on each wood, wild and rock cell, from its climate band and wetness. Woods: rainforest, mangrove on wet tropical
+shores, bamboo where the tropics are dry, evergreen in the warm band, beech (wet) and oak in the temperate, birch (wet)
+and pine in the boreal; woods within 1.5 reaches of a place are managed coppice. Wild: savanna and scrub where dry and
+warm, meadow (wet) and heath in the temperate, bog and heath in the boreal, tundra in the cold, fell on high ground
+beside the rock; the rock itself crag. Humble Abode: 1,425 coppice, 326 rainforest, 202 mangrove, 172 evergreen, 165
+oak, 174 birch, 69 beech, 23 pine; 394 savanna, 323 heath, 245 bog, 203 meadow, 182 tundra, 326 fell, 1,698 crag.
+
 **The cells, built 2026-10-25** (`SphereVoronoi`, `WorldCells`, the World Layout window's Cells panel): a Fibonacci
 lattice of seeds, as many as the cell size asks for, each nudged at random (irregularity), relaxed toward its cell's
 centre (Lloyd's), then exact spherical Voronoi cells, each corner shared by three cells. Settings in the window: size,

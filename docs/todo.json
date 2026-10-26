@@ -3528,6 +3528,23 @@
       "title": "Done",
       "items": [
         {
+          "id": "world-layout-woods-wild",
+          "title": "World layout: woods and wild",
+          "status": "checked",
+          "priority": "high",
+          "project": "humble-abode",
+          "date": "2026-10-25",
+          "updated": "2026-10-25",
+          "completed": "2026-10-25",
+          "body": "Layer 10 of the world plan. What grows on each wood, wild and rock cell from its climate (WorldCover): rainforest, mangrove, bamboo, evergreen, beech, oak, birch, pine, managed coppice; savanna, scrub, meadow, heath, bog, tundra, fell, crag. 4 tests. Awaiting Majeric's look.",
+          "notes": [
+            {
+              "date": "2026-10-25",
+              "text": "Majeric, 2026-10-25: woods and wild look good."
+            }
+          ]
+        },
+        {
           "id": "world-layout-land-use",
           "title": "World layout: land use",
           "status": "checked",

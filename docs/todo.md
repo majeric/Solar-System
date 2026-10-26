@@ -5274,6 +5274,10 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-10-25: [checked] **World layout: woods and wild** (2026-10-25): Layer 10 of the world plan. What grows on each
+  wood, wild and rock cell from its climate (WorldCover): rainforest, mangrove, bamboo, evergreen, beech, oak, birch,
+  pine, managed coppice; savanna, scrub, meadow, heath, bog, tundra, fell, crag. 4 tests. Awaiting Majeric's look.
+  Majeric, 2026-10-25: woods and wild look good.
 - 2026-10-25: [checked] **World layout: land use** (2026-10-25): Layer 9 of the world plan. Each land cell worked from
   its nearest place, graded outward: gardens, fields, orchards and pasture, terraces, woods; rough pasture; the wild;
   rock on the steepest (WorldLandUse). 5 tests. Open: nearly half the land is rock with rock from 38 degrees. Awaiting
