@@ -217,6 +217,36 @@ metres high, so most cells hold a lot of relief: under 10 m in 783 cells, 10-25 
 in 5,813, 100-200 m in 6,224 and over 200 m in 1,661. Only about one cell in seven is gentle enough for an ordinary
 field. To talk through: terraces and pasture on the slopes, smoother ground, or a gentler shape.
 
+**Decided 2026-10-25: keep the planet's shape as it is** (Majeric: "I think I want to stick to the original"). Trials
+on copies of the shape (`Editor/SlopeSurvey`, which never touches the asset) showed the steepness comes from how high
+and how widespread the mountains are, not their fine layers. Of the land now, 17% is under 10 degrees and 38% under
+20 (46% of the planet is land). Fewer mountains with flatter bases (mask shift -0.6, ridge power 4) gave 54% and 82%,
+but cost a third of the land and most of the ranges; lowering the sea only uncovers the steep coasts. So the slopes
+stay, and the layers above deal with them: land use follows the slope (fields on the gentle ground, pasture and
+terraces on the hillsides, woods and rock above), and the ground-edits layer terraces where settlements meet slopes.
+
+**The shoreline, built 2026-10-25** (`WorldShore`, `Editor/WorldShoreBaker`, the window's Shoreline panel): each cell
+labelled land (wholly above the sea), shore (the coast runs through it), sea, or deep sea (its mean ground more than a
+set depth under the sea, 100 m by default). The sea level has one owner, the planet's own ocean: the panel reads it,
+and "Set the planet's ocean" writes it back (the shading's ocean level, from the lowest ground at 0 to the radius at
+1), so the planned sea and the drawn sea agree. Humble Abode with the sea at 0 m: 7,923 land, 2,805 shore, 686 sea and
+8,692 deep sea cells: little shallow sea, since the coasts drop steeply. A land cell never borders a sea cell (they
+share corners). A few small hollows inland dip below the sea and show as shore cells; in the game the ocean fills them.
+
+**The climate, built 2026-10-25** (`WorldClimate`, `Editor/WorldClimateBaker`, the window's Climate panel): each cell
+from the game's one climate table (`HumbleAbode.Climate.Sample`, which the wild planting and the ground's colouring
+read too), with its height above the sea and its distance from the sea measured across the cells from the shore inward.
+Each cell keeps its band, wetness, ice and distance to the sea. Humble Abode's land and shore cells: 1,389 tropical,
+3,082 warm, 3,019 temperate, 1,265 boreal, 1,973 polar. The settings are the game's own defaults (Wild Scatter is
+made in play with them).
+
+**Every layer's settings in one asset per planet** (Majeric, 2026-10-25), in git beside the planet's shape:
+`Assets/Celestial Body/Solar System/Humble Abode/Humble Abode Layout.asset` (`LayoutSettings`): the height map's width,
+the cells' size, irregularity, relaxation and seed, the shoreline's sea level and deep-sea depth, and the climate
+table's settings. The World Layout window edits it (with undo) and every bake reads it, so the plan is the same on
+every machine. One seam left open: the old wild planting (Wild Scatter, made in play) still uses the climate's code
+defaults, so tuning the climate here changes the plan but not that old planting until a builder reads the plan.
+
 ## Lines and corridors
 
 Talked through 2026-10-25.
