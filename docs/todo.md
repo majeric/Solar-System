@@ -2341,6 +2341,12 @@ The home planet: the wild, the towns, the space elevator.
   the cuttings' sides cut short at 30 m (MaxSides: a sheer retaining wall) and the station bench, levelled at the
   track's height and so up to several metres off the ground, meeting it in a 4 m bank. Wants a wall as geometry (or a
   minimum bank) wherever an edit's edge is steeper than about 1 in 1 over two grid squares.
+- **Fine ground swapped in under a landing ship makes it slide** [bug] (2026-10-26): Seen 2026-10-26: the physics test
+  'Take off from the ground and the ship steers again' failed in a batch (passes alone): placed at the elevator's
+  clearing right after another test elsewhere, the ship came down while LayoutFineGround was building and swapping its
+  patch round the new camera position, and it slid (1.4 m/s) and rocked on the new collider instead of parking. A
+  patch swap should wait while a ship or the astronaut is settling on the ground under it, or keep the new collider
+  exactly on the old where they meet.
 
 ### Fair Weather
 
@@ -2500,6 +2506,13 @@ The editor tools, the test suites, the to-do window, tidying.
   after a release wins (2 s polls), so the ground agent's play-and-render session waited 45 minutes behind other
   agents' compile and test runs and gave up (2026-10-22). A first-come ticket queue in tools/unity.py EditorLock would
   fix it.
+
+### Performance
+
+- **Edge building costs about 30 ms a cell** (2026-10-26): Measured 2026-10-26 (LayoutEdges.Report): 29.5 ms a cell on
+  average, 323 ms the first (graph warm-up). Likely the synchronous GPU height read-back per cell, a Geometry Nodes
+  evaluation per wall run, and a collider per hedge piece. Ideas: one batched AsyncGPUReadback for all waiting cells,
+  wall runs built off the main thread or cached by shape, hedges as instanced pieces, a per-frame time budget.
 
 ## Backlog: retired, won't do
 
@@ -5282,6 +5295,22 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-10-26: [checked] **Walls, hedges and fences along the cell edges, from the cell plans** (Majeric, 2026-10-26):
+  Built 2026-10-26: Layout.LayoutEdges builds the cells within 300 m of the camera on Humble Abode (nearest first, one
+  a frame; cells left behind come down), each edge once by its lower-numbered cell: walls swept with the Field Wall
+  graph, fences with the Garden Wall graph thin and in timber, hedges as Hedge Run pieces about 6 m long. The ground
+  under them is read from the planet's height pass (the fine ground's own heights, edits included). The boundary
+  graphs are now saved as assets (Assets/GeometryNodes/Boundaries). Not yet: lanes' surfaces, gates. Rough: about 30
+  ms a cell to build (323 ms the first, the graphs warming up), so moving into new cells stutters; hedge pieces step
+  on slopes. Awaiting Majeric's look. 2026-10-26, Majeric's recipe: a lane is a contiguous path with borders on either
+  side (hedge, stone wall or wooden fence), each side the cell's own, not always contiguous (whole side, corners only,
+  or none), gaps into each farmed cell, a region's tree or a signpost where lanes meet; people walk on the path, not
+  the hedges. Rebuilt that way: LaneSides decides every cell's side of every edge and the lane-meeting features in the
+  cell plans (pack version 7: 9,550 lined sides, 909 trees, 267 signposts on Humble Abode); LayoutEdges builds the
+  path (a strip on the ground every 2 m, carried past each corner so lanes meet unbroken), the borders set back on
+  each side, field borders on the edge, and trees grown to their species' height. Recipe in docs/world-plan.md. Rough:
+  beyond the fine ground the coarse ground shows through the path; about 57 ms a cell to build. Awaiting Majeric's
+  look. Majeric, 2026-10-26: the lanes look right; commit, then fix the build cost.
 - 2026-10-26: [checked] **Fine ground near the player from the world layout** (Majeric, 2026-10-25): Built 2026-10-25:
   Layout.LayoutFineGround keeps one fine patch (World.GroundPatch, 242x242 nodes at 2.5 m, the fine ground's own
   square 300 m) centred on the camera on Humble Abode, rebuilt over several frames when the camera moves 75 m and
@@ -5855,3 +5884,22 @@ The editor tools, the test suites, the to-do window, tidying.
   no harm, as auto-refresh is off). Should exit non-zero unless the answer is False. *2026-10-03:* Fixed: exits 0 only
   when the answer is False (True or no answer: 1). The test scripts read its output, unchanged. Awaiting Majeric's
   look. *2026-10-04:* Verified by Majeric in the To-do window
+
+### Performance
+
+- 2026-10-26: [checked] **ShipCabin.Update costs about 1.1 ms per frame on the surface** (2026-10-26): Frame profile
+  (Humble Abode, elevator-base and layout-cell-8727): ShipCabin.Update() self time 1.08 ms per frame, the largest
+  single script in BehaviourUpdate (2.4 ms), larger than StreetLamps.Update (0.44) and EndlessManager.LateUpdate
+  (0.39). Also FixedUpdate at 100 Hz runs 2.3 physics steps per frame (1.4 ms). Majeric, 2026-10-26: 'shouldn't we
+  only care if the door is open... auto close the door on take off... we don't have to do an update every frame...
+  spread out the updates across multiple frames... like one per second.' Plan: shut, the cabin's air is fixed and only
+  'sunlit' comes from outside, refreshed once a second; open, the outside refreshed once a second, the ships staggered
+  across frames, the flood level still eased every frame toward the latest target; an immediate refresh when the door
+  opens or shuts; the door closes itself on take-off, so an open door means parked or docked. About 1.1 ms a frame
+  down to one query a second. Done 2026-10-26: ShipCabin asks what's outside once a second (RefreshEvery), the cabins
+  taking turns (one a frame), and at once when the door opens or shuts or the docking changes; the sealed cabin's air
+  is made from that answer (Surroundings.SealedCabin(Conditions)) instead of asking again. The door shuts itself on
+  take-off: Ship.FixedUpdate, from resting on the ground to off it for 0.5 s, not while parked. Physics tests: walk
+  out down the ladder, dock through the airlock, dock the shuttle, the shuttle's stair, take off and steer again: all
+  pass (take-off alone; in the batch it failed on the fine ground, see world-layout-fine-ground-swap).
+  SurroundingsTests all ok. Awaiting Majeric's look. Majeric, 2026-10-26: commit.

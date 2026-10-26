@@ -702,6 +702,29 @@ what it hands down.
 
 To be talked through after the plan.
 
+### Recipes
+
+Majeric, 2026-10-26: "I imagine each thing we build is going to have a 'recipe' that we'll have to discuss." Every
+thing the builders make gets its recipe agreed here first: what it is, its parts, where and how they go, what varies
+by region. The plan decides; the builder only reads it.
+
+**The lane** (agreed 2026-10-26; built: `LaneSides`, `LayoutEdges`). Majeric: "A lane isn't intersecting hedges. It's
+a path between hedges on either side and the path is contiguous... people don't walk on hedges."
+
+- **The path** is the lane: about 4 m wide down the middle of a cell edge, and it runs on unbroken, through every
+  corner where lanes meet. People walk on the path.
+- **The borders** line the path on each side, and each side belongs to the cell there: a hedge, a dry stone wall or
+  a wooden fence (the cell's own: walls on steep, high or dry ground, fences in the tropics, hedges otherwise), set
+  back from the path. A border need not be contiguous: it runs the whole side, or lines only the cell's corners, or
+  is left out.
+- **Gaps:** every farmed cell has a gap in its border onto a lane, so a traveller can get in.
+- **Where lanes meet:** now and then a single tree of the region's own kind (by climate band; willows on wet
+  ground), or a wooden signpost where three or more meet.
+- **Between two fields with no lane:** a border on the edge itself, now and then with a gap.
+
+Open: the path is a mesh over the ground, so beyond the fine ground the coarse ground shows through it in places;
+no gates yet (the gaps are open); building a cell costs too much (to-do world-layout-edges-cost).
+
 ## What exists today, and what to do with it
 
 To be filled in once the plan is agreed: each existing system, which idea it serves, and whether it stays, changes or

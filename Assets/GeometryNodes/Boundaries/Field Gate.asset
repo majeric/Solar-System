@@ -1,0 +1,1296 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Field Gate
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 179}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 960, y: 45}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Group/Node Group
+    position: {x: 290, y: 0}
+    label: Piers
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 6154044881314080570}
+    debugView: 0
+  - id: 4
+    type: Group/Node Group
+    position: {x: 290, y: 178}
+    label: Bars
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 3137261174139555555}
+    debugView: 0
+  - id: 5
+    type: Group/Node Group
+    position: {x: 290, y: 378}
+    label: Stiles
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 8532585371103242407}
+    debugView: 0
+  - id: 6
+    type: Geometry/Join Geometry
+    position: {x: 670, y: 12}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Width
+    toNode: 3
+    toPort: Width
+  - fromNode: 1
+    fromPort: Height
+    toNode: 3
+    toPort: Height
+  - fromNode: 1
+    fromPort: Stone
+    toNode: 3
+    toPort: Stone
+  - fromNode: 1
+    fromPort: Width
+    toNode: 4
+    toPort: Width
+  - fromNode: 1
+    fromPort: Colour
+    toNode: 4
+    toPort: Colour
+  - fromNode: 1
+    fromPort: Height
+    toNode: 4
+    toPort: Height
+  - fromNode: 1
+    fromPort: Bars
+    toNode: 4
+    toPort: Bars
+  - fromNode: 1
+    fromPort: Height
+    toNode: 5
+    toPort: Height
+  - fromNode: 1
+    fromPort: Width
+    toNode: 5
+    toPort: Width
+  - fromNode: 1
+    fromPort: Colour
+    toNode: 5
+    toPort: Colour
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 6
+    toPort: Geometry 1
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 6
+    toPort: Geometry 2
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 6
+    toPort: Geometry 3
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Width
+    kind: 0
+    defaultValue:
+      port: Width
+      kind: 0
+      x: 3.6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0.8
+    max: 6
+    hasRange: 1
+    live: 0
+    tooltip: The opening between the piers (m)
+    bodyInterface: {fileID: 0}
+  - name: Height
+    kind: 0
+    defaultValue:
+      port: Height
+      kind: 0
+      x: 1.3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0.8
+    max: 2.2
+    hasRange: 1
+    live: 0
+    tooltip: How high the gate stands (m)
+    bodyInterface: {fileID: 0}
+  - name: Bars
+    kind: 1
+    defaultValue:
+      port: Bars
+      kind: 1
+      x: 5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 2
+    max: 8
+    hasRange: 1
+    live: 0
+    tooltip: How many bars across it
+    bodyInterface: {fileID: 0}
+  - name: Stone
+    kind: 4
+    defaultValue:
+      port: Stone
+      kind: 4
+      x: 0.66
+      y: 0.6
+      z: 0.5
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The piers' stone
+    bodyInterface: {fileID: 0}
+  - name: Colour
+    kind: 4
+    defaultValue:
+      port: Colour
+      kind: 4
+      x: 0.5
+      y: 0.34
+      z: 0.2
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 'The main colour: the gate'
+    bodyInterface: {fileID: 0}
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 100
+    hasRange: 1
+    live: 0
+    tooltip: Makes a different one
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 7
+  notes: 
+  formatVersion: 1
+--- !u!114 &3137261174139555555
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Bars
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 185.25}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 2390, y: 77}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Utility/Math
+    position: {x: 290, y: 142}
+    label: Between the posts
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.12
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
+    type: Geometry/Transform
+    position: {x: 960, y: 44}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 5
+    type: Mesh/Cube
+    position: {x: 580, y: 77}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 6
+    type: Utility/Combine XYZ
+    position: {x: 580, y: 165}
+    label: 
+    settings: []
+    defaults:
+    - port: Y
+      kind: 0
+      x: 0.09
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Z
+      kind: 0
+      x: 0.07
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Mesh/Set Color
+    position: {x: 1340, y: 43}
+    label: A bar
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 8
+    type: Utility/Math
+    position: {x: 290, y: 320}
+    label: The top bar
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.92
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 9
+    type: Geometry/Transform
+    position: {x: 960, y: 211}
+    label: Up the gate
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 10
+    type: Curve/Curve Line
+    position: {x: 580, y: 429}
+    label: 
+    settings: []
+    defaults:
+    - port: Start
+      kind: 3
+      x: 0
+      y: 0.18
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: End
+      kind: 3
+      x: 0
+      y: 1
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 11
+    type: Utility/Combine XYZ
+    position: {x: 580, y: 297}
+    label: 
+    settings: []
+    defaults:
+    - port: X
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Z
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 12
+    type: Curve/Curve to Points
+    position: {x: 1340, y: 199}
+    label: A point per bar
+    settings:
+    - name: Mode
+      value: Count
+    defaults: []
+    debugView: 0
+  - id: 13
+    type: Input/Vector
+    position: {x: 1340, y: 377}
+    label: No turn
+    settings: []
+    defaults:
+    - port: Value
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 14
+    type: Point/Instance on Points
+    position: {x: 1720, y: 0}
+    label: The bars
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 15
+    type: Point/Realize Instances
+    position: {x: 2100, y: 77}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Width
+    toNode: 3
+    toPort: A
+  - fromNode: 5
+    fromPort: Mesh
+    toNode: 4
+    toPort: Geometry
+  - fromNode: 3
+    fromPort: Value
+    toNode: 6
+    toPort: X
+  - fromNode: 6
+    fromPort: Vector
+    toNode: 4
+    toPort: Scale
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 7
+    toPort: Geometry
+  - fromNode: 1
+    fromPort: Colour
+    toNode: 7
+    toPort: Color
+  - fromNode: 1
+    fromPort: Height
+    toNode: 8
+    toPort: A
+  - fromNode: 10
+    fromPort: Curve
+    toNode: 9
+    toPort: Geometry
+  - fromNode: 8
+    fromPort: Value
+    toNode: 11
+    toPort: Y
+  - fromNode: 11
+    fromPort: Vector
+    toNode: 9
+    toPort: Scale
+  - fromNode: 9
+    fromPort: Geometry
+    toNode: 12
+    toPort: Curve
+  - fromNode: 1
+    fromPort: Bars
+    toNode: 12
+    toPort: Count
+  - fromNode: 12
+    fromPort: Points
+    toNode: 14
+    toPort: Points
+  - fromNode: 7
+    fromPort: Geometry
+    toNode: 14
+    toPort: Instance
+  - fromNode: 13
+    fromPort: Value
+    toNode: 14
+    toPort: Rotation
+  - fromNode: 14
+    fromPort: Instances
+    toNode: 15
+    toPort: Geometry
+  - fromNode: 15
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Width
+    kind: 0
+    defaultValue:
+      port: Width
+      kind: 0
+      x: 3.6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The opening between the piers (m)
+    bodyInterface: {fileID: 0}
+  - name: Colour
+    kind: 4
+    defaultValue:
+      port: Colour
+      kind: 4
+      x: 0.5
+      y: 0.34
+      z: 0.2
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 'The main colour: the gate'
+    bodyInterface: {fileID: 0}
+  - name: Height
+    kind: 0
+    defaultValue:
+      port: Height
+      kind: 0
+      x: 1.3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: How high the gate stands (m)
+    bodyInterface: {fileID: 0}
+  - name: Bars
+    kind: 1
+    defaultValue:
+      port: Bars
+      kind: 1
+      x: 5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: How many bars across it
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 16
+  notes: 
+  formatVersion: 1
+--- !u!114 &6154044881314080570
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Piers
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 199.6}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 2590, y: 34}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Utility/Math
+    position: {x: 580, y: 353}
+    label: Out to the pier
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
+    type: Utility/Math
+    position: {x: 290, y: 353}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.34
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Utility/Math
+    position: {x: 870, y: 297}
+    label: Half its height
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 6
+    type: Utility/Combine XYZ
+    position: {x: 1160, y: 122}
+    label: A gatepost
+    settings: []
+    defaults:
+    - port: X
+      kind: 0
+      x: 0.34
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Z
+      kind: 0
+      x: 0.34
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Utility/Math
+    position: {x: 870, y: 99}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 1.2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 8
+    type: Geometry/Transform
+    position: {x: 1540, y: 1}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 9
+    type: Mesh/Cube
+    position: {x: 1160, y: 34}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 10
+    type: Utility/Combine XYZ
+    position: {x: 1160, y: 254}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 11
+    type: Mesh/Set Color
+    position: {x: 1920, y: 0}
+    label: Left post
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 12
+    type: Utility/Math
+    position: {x: 870, y: 475}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: -1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 13
+    type: Geometry/Transform
+    position: {x: 1540, y: 157}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 14
+    type: Mesh/Cube
+    position: {x: 1160, y: 518}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 15
+    type: Utility/Combine XYZ
+    position: {x: 1160, y: 386}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 16
+    type: Mesh/Set Color
+    position: {x: 1920, y: 156}
+    label: Right post
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 17
+    type: Geometry/Join Geometry
+    position: {x: 2300, y: 12}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Width
+    toNode: 4
+    toPort: A
+  - fromNode: 4
+    fromPort: Value
+    toNode: 3
+    toPort: A
+  - fromNode: 1
+    fromPort: Height
+    toNode: 5
+    toPort: A
+  - fromNode: 1
+    fromPort: Height
+    toNode: 7
+    toPort: A
+  - fromNode: 7
+    fromPort: Value
+    toNode: 6
+    toPort: Y
+  - fromNode: 9
+    fromPort: Mesh
+    toNode: 8
+    toPort: Geometry
+  - fromNode: 6
+    fromPort: Vector
+    toNode: 8
+    toPort: Scale
+  - fromNode: 3
+    fromPort: Value
+    toNode: 10
+    toPort: X
+  - fromNode: 5
+    fromPort: Value
+    toNode: 10
+    toPort: Y
+  - fromNode: 10
+    fromPort: Vector
+    toNode: 8
+    toPort: Translation
+  - fromNode: 8
+    fromPort: Geometry
+    toNode: 11
+    toPort: Geometry
+  - fromNode: 1
+    fromPort: Stone
+    toNode: 11
+    toPort: Color
+  - fromNode: 3
+    fromPort: Value
+    toNode: 12
+    toPort: A
+  - fromNode: 14
+    fromPort: Mesh
+    toNode: 13
+    toPort: Geometry
+  - fromNode: 6
+    fromPort: Vector
+    toNode: 13
+    toPort: Scale
+  - fromNode: 12
+    fromPort: Value
+    toNode: 15
+    toPort: X
+  - fromNode: 5
+    fromPort: Value
+    toNode: 15
+    toPort: Y
+  - fromNode: 15
+    fromPort: Vector
+    toNode: 13
+    toPort: Translation
+  - fromNode: 13
+    fromPort: Geometry
+    toNode: 16
+    toPort: Geometry
+  - fromNode: 1
+    fromPort: Stone
+    toNode: 16
+    toPort: Color
+  - fromNode: 11
+    fromPort: Geometry
+    toNode: 17
+    toPort: Geometry 1
+  - fromNode: 16
+    fromPort: Geometry
+    toNode: 17
+    toPort: Geometry 2
+  - fromNode: 17
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Width
+    kind: 0
+    defaultValue:
+      port: Width
+      kind: 0
+      x: 3.6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The opening between the piers (m)
+    bodyInterface: {fileID: 0}
+  - name: Height
+    kind: 0
+    defaultValue:
+      port: Height
+      kind: 0
+      x: 1.3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: How high the gate stands (m)
+    bodyInterface: {fileID: 0}
+  - name: Stone
+    kind: 4
+    defaultValue:
+      port: Stone
+      kind: 4
+      x: 0.66
+      y: 0.6
+      z: 0.5
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The piers' stone
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 18
+  notes: 
+  formatVersion: 1
+--- !u!114 &8532585371103242407
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Stiles
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 193}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 2590, y: 34}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Utility/Combine XYZ
+    position: {x: 1160, y: 254}
+    label: A stile
+    settings: []
+    defaults:
+    - port: X
+      kind: 0
+      x: 0.1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Z
+      kind: 0
+      x: 0.08
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
+    type: Utility/Math
+    position: {x: 870, y: 231}
+    label: Half its height
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Utility/Math
+    position: {x: 580, y: 254}
+    label: Out to the stile
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 6
+    type: Utility/Math
+    position: {x: 290, y: 254}
+    label: Between the posts
+    settings:
+    - name: Operation
+      value: Subtract
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.12
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Geometry/Transform
+    position: {x: 1540, y: 1}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 8
+    type: Mesh/Cube
+    position: {x: 1160, y: 34}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 9
+    type: Utility/Combine XYZ
+    position: {x: 1160, y: 122}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 10
+    type: Mesh/Set Color
+    position: {x: 1920, y: 0}
+    label: Hanging stile
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 11
+    type: Utility/Math
+    position: {x: 870, y: 409}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: -1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 12
+    type: Geometry/Transform
+    position: {x: 1540, y: 157}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 13
+    type: Mesh/Cube
+    position: {x: 1160, y: 518}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 1
+      y: 1
+      z: 1
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 14
+    type: Utility/Combine XYZ
+    position: {x: 1160, y: 386}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 15
+    type: Mesh/Set Color
+    position: {x: 1920, y: 156}
+    label: Shutting stile
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 16
+    type: Geometry/Join Geometry
+    position: {x: 2300, y: 12}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Height
+    toNode: 3
+    toPort: Y
+  - fromNode: 1
+    fromPort: Height
+    toNode: 4
+    toPort: A
+  - fromNode: 1
+    fromPort: Width
+    toNode: 6
+    toPort: A
+  - fromNode: 6
+    fromPort: Value
+    toNode: 5
+    toPort: A
+  - fromNode: 8
+    fromPort: Mesh
+    toNode: 7
+    toPort: Geometry
+  - fromNode: 3
+    fromPort: Vector
+    toNode: 7
+    toPort: Scale
+  - fromNode: 5
+    fromPort: Value
+    toNode: 9
+    toPort: X
+  - fromNode: 4
+    fromPort: Value
+    toNode: 9
+    toPort: Y
+  - fromNode: 9
+    fromPort: Vector
+    toNode: 7
+    toPort: Translation
+  - fromNode: 7
+    fromPort: Geometry
+    toNode: 10
+    toPort: Geometry
+  - fromNode: 1
+    fromPort: Colour
+    toNode: 10
+    toPort: Color
+  - fromNode: 5
+    fromPort: Value
+    toNode: 11
+    toPort: A
+  - fromNode: 13
+    fromPort: Mesh
+    toNode: 12
+    toPort: Geometry
+  - fromNode: 3
+    fromPort: Vector
+    toNode: 12
+    toPort: Scale
+  - fromNode: 11
+    fromPort: Value
+    toNode: 14
+    toPort: X
+  - fromNode: 4
+    fromPort: Value
+    toNode: 14
+    toPort: Y
+  - fromNode: 14
+    fromPort: Vector
+    toNode: 12
+    toPort: Translation
+  - fromNode: 12
+    fromPort: Geometry
+    toNode: 15
+    toPort: Geometry
+  - fromNode: 1
+    fromPort: Colour
+    toNode: 15
+    toPort: Color
+  - fromNode: 10
+    fromPort: Geometry
+    toNode: 16
+    toPort: Geometry 1
+  - fromNode: 15
+    fromPort: Geometry
+    toNode: 16
+    toPort: Geometry 2
+  - fromNode: 16
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Height
+    kind: 0
+    defaultValue:
+      port: Height
+      kind: 0
+      x: 1.3
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: How high the gate stands (m)
+    bodyInterface: {fileID: 0}
+  - name: Width
+    kind: 0
+    defaultValue:
+      port: Width
+      kind: 0
+      x: 3.6
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The opening between the piers (m)
+    bodyInterface: {fileID: 0}
+  - name: Colour
+    kind: 4
+    defaultValue:
+      port: Colour
+      kind: 4
+      x: 0.5
+      y: 0.34
+      z: 0.2
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: 'The main colour: the gate'
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 17
+  notes: 
+  formatVersion: 1

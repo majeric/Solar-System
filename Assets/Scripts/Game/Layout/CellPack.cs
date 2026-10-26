@@ -98,6 +98,15 @@ namespace Layout
 		public List<CellPlot> plots = new List<CellPlot>();
 		public List<CellBench> benches = new List<CellBench>();
 
+		/// The lanes' width (m), for the builder to keep the borders off the path
+		public float laneWidth;
+
+		/// This cell's side of each edge (in the corners' order): what lines it and where (LaneSides)
+		public EdgeSide[] sides;
+
+		/// Trees and signposts where lanes meet, that this cell owns
+		public List<CellFeature> features = new List<CellFeature>();
+
 		/// The cell's frame: east and north across the plane touching the planet at its seed (the same as the claims'
 		/// sampling, so both agree)
 		public static void Frame(Vector3 seed, out Vector3 east, out Vector3 north)
@@ -279,6 +288,27 @@ namespace Layout
 					writer.Write(p.y);
 				}
 			}
+			writer.Write(laneWidth);
+			for (int k = 0; k < corners.Length; k++)
+			{
+				EdgeSide side = sides != null && sides[k] != null ? sides[k] : new EdgeSide();
+				writer.Write((byte)side.kind);
+				writer.Write((byte)side.runs.Count);
+				foreach (Vector2 run in side.runs)
+				{
+					writer.Write(run.x);
+					writer.Write(run.y);
+				}
+			}
+			writer.Write(features.Count);
+			foreach (CellFeature feature in features)
+			{
+				writer.Write((byte)feature.kind);
+				writer.Write(feature.at.x);
+				writer.Write(feature.at.y);
+				writer.Write(feature.species);
+				writer.Write(feature.facing);
+			}
 		}
 
 		public static CellPlan Read(BinaryReader reader)
@@ -387,6 +417,26 @@ namespace Layout
 				}
 				plan.benches.Add(bench);
 			}
+			plan.laneWidth = reader.ReadSingle();
+			plan.sides = new EdgeSide[plan.corners.Length];
+			for (int k = 0; k < plan.corners.Length; k++)
+			{
+				EdgeSide side = new EdgeSide { kind = (EdgeKind)reader.ReadByte() };
+				int runs = reader.ReadByte();
+				for (int r = 0; r < runs; r++)
+				{
+					side.runs.Add(new Vector2(reader.ReadSingle(), reader.ReadSingle()));
+				}
+				plan.sides[k] = side;
+			}
+			int features = reader.ReadInt32();
+			for (int i = 0; i < features; i++)
+			{
+				plan.features.Add(new CellFeature
+				{
+					kind = (CellFeatureKind)reader.ReadByte(), at = new Vector2(reader.ReadSingle(), reader.ReadSingle()), species = reader.ReadByte(), facing = reader.ReadSingle(),
+				});
+			}
 			return plan;
 		}
 
@@ -405,7 +455,7 @@ namespace Layout
 	public class CellPack
 	{
 		private const int Magic = 0x4B435049; // "IPCK"
-		private const int Version = 6;
+		private const int Version = 7;
 
 		/// Writes every plan to a file: the header, the index of record offsets, then the records
 		public static void Save(string path, IReadOnlyList<CellPlan> plans)

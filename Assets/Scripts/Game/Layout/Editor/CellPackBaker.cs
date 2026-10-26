@@ -163,6 +163,8 @@ namespace Layout
 				}
 			}
 
+			Sides(plans, cells, lanes, climate, shore, LayoutSettingsAssets.For(bodyName).lanes);
+
 			// The special places, at their cells
 			foreach (SpecialPlace place in special.Places)
 			{
@@ -172,6 +174,104 @@ namespace Layout
 		}
 
 		private static HashSet<int> Reached(WorldCells cells, Vector3 a, Vector3 b, float reach) => WorldGroundEdits.Reached(cells, a, b, reach);
+
+		/// Every cell's side of each edge and the features where lanes meet (LaneSides): along a lane a farmed cell lines
+		/// its side with its own border, the whole way, at the corners or not at all, and one of its lane sides has a gap
+		/// into it; between two fields with no lane the lower-numbered cell's border stands on the edge, now and then
+		/// with a gap; where three or more lanes meet a signpost or a tree, and now and then a tree at a lane's bend, on
+		/// the lowest-numbered land cell there
+		private static void Sides(List<CellPlan> plans, WorldCells cells, WorldLanes lanes, WorldClimate climate, WorldShore shore, LaneSettings settings)
+		{
+			// How many lanes meet at each corner, and the lowest-numbered cell round it
+			Dictionary<int, int> lanesAt = new Dictionary<int, int>();
+			foreach (CellEdge edge in lanes.Edges)
+			{
+				if (edge.kind == EdgeKind.Lane)
+				{
+					lanesAt[edge.from] = lanesAt.TryGetValue(edge.from, out int a) ? a + 1 : 1;
+					lanesAt[edge.to] = lanesAt.TryGetValue(edge.to, out int b) ? b + 1 : 1;
+				}
+			}
+			Dictionary<int, int> ownerAt = new Dictionary<int, int>();
+			for (int c = 0; c < cells.Count; c++)
+			{
+				for (int k = 0; k < cells.CornerCount(c); k++)
+				{
+					int corner = cells.CellCorners[cells.Start[c] + k];
+					if (shore.Kinds[c] == CellKind.Land && plans[c].settlement < 0 && (!ownerAt.TryGetValue(corner, out int owner) || c < owner))
+					{
+						ownerAt[corner] = c;
+					}
+				}
+			}
+
+			for (int c = 0; c < cells.Count; c++)
+			{
+				CellPlan plan = plans[c];
+				int count = plan.corners.Length;
+				plan.laneWidth = settings.LaneWidth;
+				plan.sides = new EdgeSide[count];
+				bool farmed = WorldLanes.Farmed(plan.use) && plan.settlement < 0;
+				EdgeKind own = farmed ? WorldLanes.BorderFor(cells, climate, shore, c, settings) : EdgeKind.None;
+				// The gate: the longest of its lane edges
+				int gate = -1;
+				for (int k = 0; k < count; k++)
+				{
+					if (plan.edges[k] == EdgeKind.Lane && (gate < 0 || Length(plan, k) > Length(plan, gate)))
+					{
+						gate = k;
+					}
+				}
+				for (int k = 0; k < count; k++)
+				{
+					System.Random random = new System.Random(c * 7919 + k * 104729 + 17);
+					EdgeSide side = new EdgeSide();
+					if (plan.edges[k] == EdgeKind.Lane && own != EdgeKind.None)
+					{
+						side.kind = own;
+						side.runs = LaneSides.Runs(Length(plan, k), random, k == gate);
+					}
+					else if (plan.edges[k] != EdgeKind.Lane && plan.edges[k] != EdgeKind.None && c < plan.neighbours[k])
+					{
+						side.kind = plan.edges[k];
+						side.runs = LaneSides.Runs(Length(plan, k), random, random.NextDouble() < 0.25);
+						if (side.runs.Count == 0)
+						{
+							side.runs.Add(new Vector2(0, 1));
+						}
+					}
+					if (side.runs.Count == 0)
+					{
+						side.kind = EdgeKind.None;
+					}
+					plan.sides[k] = side;
+
+					// Where lanes meet at this corner, if this cell owns it
+					int corner = cells.CellCorners[cells.Start[c] + k];
+					if (!lanesAt.TryGetValue(corner, out int meeting) || meeting < 2 || !ownerAt.TryGetValue(corner, out int owner) || owner != c)
+					{
+						continue;
+					}
+					System.Random roll = new System.Random(corner * 31 + 5);
+					double chance = roll.NextDouble();
+					CellFeatureKind? kind = meeting >= 3 ? chance < 0.5 ? CellFeatureKind.Signpost : chance < 0.85 ? CellFeatureKind.Tree : null : chance < 0.25 ? CellFeatureKind.Tree : null;
+					if (kind == null)
+					{
+						continue;
+					}
+					// Off the path, into this cell from the corner
+					Vector2 at = plan.corners[k];
+					Vector2 inward = (-at).normalized;
+					plan.features.Add(new CellFeature
+					{
+						kind = kind.Value, at = at + inward * (settings.LaneWidth / 2 + 2.5f), species = LaneSides.SpeciesFor(plan.band, plan.wetness, roll),
+						facing = Mathf.Atan2(-inward.y, -inward.x),
+					});
+				}
+			}
+		}
+
+		private static float Length(CellPlan plan, int k) => (plan.corners[(k + 1) % plan.corners.Length] - plan.corners[k]).magnitude;
 
 		/// Cut and write; returns a line for the log
 		public static string CutAndSave(string bodyName)

@@ -417,6 +417,18 @@ namespace Layout
 			return path;
 		}
 
+		/// One cell's own border's kind, by the same rule as a boundary's: a wall on steep, high or dry ground, a fence in
+		/// the tropics, a hedge otherwise
+		public static EdgeKind BorderFor(WorldCells cells, WorldClimate climate, WorldShore shore, int cell, LaneSettings settings)
+		{
+			float above = cells.Mean[cell] - shore.Settings.SeaLevel;
+			if (WorldLandUse.Slope(cells, cell) >= settings.WallSlope || above >= settings.WallHeight || climate.Wetness[cell] < 0.35f)
+			{
+				return EdgeKind.Wall;
+			}
+			return climate.Bands[cell] == ClimateBand.Tropical ? EdgeKind.Fence : EdgeKind.Hedge;
+		}
+
 		/// A boundary's kind: a wall on steep, high or dry ground, a fence in the tropics, a hedge otherwise
 		private static EdgeKind Boundary(WorldCells cells, WorldClimate climate, WorldShore shore, CellEdge edge, LaneSettings settings)
 		{
