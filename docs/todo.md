@@ -2333,6 +2333,9 @@ The home planet: the wild, the towns, the space elevator.
   Kingfisherthwaite's platform ~27 m under the ground. Fix the curve (the branch should leave Line 1 sooner,
   RailCorridorBuilder.Junction's Slide) or the routes. Also lines 14 and 47 now end in tunnels that fake river
   viaducts used to hide.
+- **World Layout window: an error listing bodies (BodyNames) once** [bug] [low priority] (2026-10-25): Seen in the
+  editor log 2026-10-25: a NullReferenceException in WorldLayoutWindow.BodyNames, then a GUI layout error in DrawBody,
+  probably while the scene changed under the window. Not reproduced; the window works otherwise.
 
 ### Fair Weather
 
@@ -5274,6 +5277,14 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-10-25: [checked] **Cell Inspector: look inside any cell's plan** (Majeric, 2026-10-25): Majeric, 2026-10-25: 'I
+  would like to be able to inspect the cell data visually.' Heliopause > Cell Inspector (CellInspectorWindow): reads
+  one cell's plan straight from the pack, draws it with switchable layers (edges, strips with their earthworks, spots,
+  special places, benches shaded by level, plots by age, streets and terrace paths), reads out what lies under the
+  pointer with the natural and edited ground height, and lists everything the plan holds. Pick a cell by number, with
+  the arrows, by finding the next cell with a settlement, railway, river or special place, by clicking a neighbour (in
+  the picture or the list), or from the World Layout window (Inspect cell N after clicking a map; Open the Cell
+  Inspector in the Cell plans panel). Awaiting Majeric's look. Majeric, 2026-10-25: the Cell Inspector works.
 - 2026-10-25: [checked] **World layout: the ground's terraces follow the terrace paths (benches)** (Majeric,
   2026-10-25): Built 2026-10-25: in a terraced settlement each strip between terrace paths (the block drawn in from
   its streets) is a bench, levelled at its middle's height; the paths and streets keep the natural slope, so the steps

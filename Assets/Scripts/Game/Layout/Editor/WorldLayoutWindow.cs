@@ -93,6 +93,7 @@ namespace Layout
 		private Texture2D mapImage;
 		private Texture2D cellsImage;
 		private string loadedFor;
+		private int clickedCell = -1;
 
 		[MenuItem("Heliopause/World Layout")]
 		public static void Open()
@@ -458,11 +459,16 @@ namespace Layout
 			}
 			EditorGUILayout.LabelField(readout, EditorStyles.wordWrappedLabel);
 			EditorGUILayout.LabelField(legend + ". Click for a close-up", EditorStyles.wordWrappedMiniLabel);
+			if (clickedCell >= 0 && GUILayout.Button($"Inspect cell {clickedCell} (the last clicked)"))
+			{
+				CellInspectorWindow.Inspect(bodyName, clickedCell);
+			}
 			if (e.type == EventType.MouseDown && rect.Contains(e.mousePosition) && loaded != null)
 			{
 				float u = (e.mousePosition.x - rect.x) / rect.width;
 				float v = 1 - (e.mousePosition.y - rect.y) / rect.height;
 				closeUpCentre = loaded.Grid.MapPoint(u, v);
+				clickedCell = Cells() != null ? Cells().CellAt(closeUpCentre) : -1;
 				closeUpNote = $"latitude {(v - 0.5f) * 180:F2}, longitude {(u - 0.5f) * 360:F2}";
 				MakeCloseUp();
 				e.Use();
@@ -1119,6 +1125,10 @@ namespace Layout
 		private void DrawPack()
 		{
 			Line("Each cell's plan stands alone: its outline and edges, what it is, and its pieces of every strip, spot and special place that reaches it, in its own frame. One file holds them all, with an index to read any cell directly.");
+			if (GUILayout.Button("Open the Cell Inspector"))
+			{
+				CellInspectorWindow.Inspect(bodyName, Mathf.Max(0, clickedCell));
+			}
 			using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
 			{
 				if (GUILayout.Button("Write the cell plans"))

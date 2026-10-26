@@ -5,6 +5,21 @@ namespace Layout
 {
 	/// Pictures of the world layout for review, drawn from the lookup itself: every pixel asks WorldTriangles which
 	/// triangle it falls in, so what shows is what the layers will read
+	/// The layers a cell's picture can show, each switched on and off in the Cell Inspector
+	[System.Flags]
+	public enum CellLayers
+	{
+		None = 0,
+		Edges = 1,
+		Strips = 2,
+		Spots = 4,
+		Specials = 8,
+		Benches = 16,
+		Plots = 32,
+		Paths = 64,
+		All = Edges | Strips | Spots | Specials | Benches | Plots | Paths,
+	}
+
 	public static class LayoutPictures
 	{
 		private static readonly Color[] faceColours =
@@ -472,20 +487,56 @@ namespace Layout
 		/// One cell drawn from its plan alone (nothing else read): its ground in its use's or cover's colour, its edges
 		/// in what runs along them at their widths, its strips and spots at theirs, its special places as dots; the
 		/// neighbouring ground pale. North up, the seed in the middle
-		public static Texture2D CellFromPlan(CellPlan plan, float metres, int size, LaneSettings laneWidths)
+		public static Texture2D CellFromPlan(CellPlan plan, float metres, int size, LaneSettings laneWidths, CellLayers layers = CellLayers.All)
 		{
 			Texture2D picture = new Texture2D(size, size, TextureFormat.RGB24, false);
 			Color[] pixels = new Color[size * size];
 			Color ground = plan.cover != Cover.None ? CoverColours[(int)plan.cover] : LandUseColours[(int)plan.use];
 			Color outside = new Color(0.93f, 0.93f, 0.9f);
 			float pixel = metres / size;
-			for (int y = 0; y < size; y++)
+			float lowBench = float.PositiveInfinity;
+			float highBench = float.NegativeInfinity;
+			foreach (CellBench bench in plan.benches)
+			{
+				lowBench = Mathf.Min(lowBench, bench.level);
+				highBench = Mathf.Max(highBench, bench.level);
+			}
+			Color plotCore = new Color(0.62f, 0.30f, 0.22f);
+			Color plotOuter = new Color(0.93f, 0.86f, 0.72f);
+			System.Threading.Tasks.Parallel.For(0, size, y =>
 			{
 				for (int x = 0; x < size; x++)
 				{
 					Vector2 p = new Vector2((x + 0.5f - size / 2f) * pixel, (y + 0.5f - size / 2f) * pixel);
 					bool inside = Inside(plan.corners, p);
 					Color colour = inside ? ground : outside;
+					if ((layers & CellLayers.Benches) != 0)
+					{
+						foreach (CellBench bench in plan.benches)
+						{
+							if (Inside(bench.corners, p))
+							{
+								float t = highBench > lowBench ? (bench.level - lowBench) / (highBench - lowBench) : 0.5f;
+								colour = Color.Lerp(new Color(0.35f, 0.45f, 0.30f), new Color(0.85f, 0.9f, 0.6f), t);
+							}
+						}
+					}
+					if ((layers & CellLayers.Plots) != 0)
+					{
+						foreach (CellPlot plot in plan.plots)
+						{
+							if (!Inside(plot.corners, p))
+							{
+								continue;
+							}
+							float edge = float.PositiveInfinity;
+							for (int k = 0; k < plot.corners.Length; k++)
+							{
+								edge = Mathf.Min(edge, DistanceToSegment(p, plot.corners[k], plot.corners[(k + 1) % plot.corners.Length]));
+							}
+							colour = edge < pixel * 0.9f ? new Color(0.12f, 0.1f, 0.1f) : Color.Lerp(plotCore, plotOuter, Mathf.Clamp01(plot.ring / 4f));
+						}
+					}
 					for (int k = 0; k < plan.corners.Length; k++)
 					{
 						EdgeKind kind = plan.edges[k];
@@ -498,7 +549,7 @@ namespace Layout
 							_ => 0,
 						} / 2;
 						float d = DistanceToSegment(p, plan.corners[k], plan.corners[(k + 1) % plan.corners.Length]);
-						if (kind != EdgeKind.None && d <= Mathf.Max(half, pixel * 0.7f))
+						if ((layers & CellLayers.Edges) != 0 && kind != EdgeKind.None && d <= Mathf.Max(half, pixel * 0.7f))
 						{
 							colour = ClaimColours[(int)ClaimKind.Lane + (int)kind - 1];
 						}
@@ -507,7 +558,7 @@ namespace Layout
 							colour = Color.Lerp(colour, Color.black, 0.6f);
 						}
 					}
-					foreach (CellPiece piece in plan.pieces)
+					foreach (CellPiece piece in (layers & CellLayers.Strips) != 0 ? plan.pieces : new List<CellPiece>())
 					{
 						for (int i = 0; i < piece.points.Length - 1; i++)
 						{
@@ -524,16 +575,27 @@ namespace Layout
 							{
 								colour = Color.Lerp(colour, ClaimColours[(int)piece.kind], 0.35f);
 							}
+							else if (piece.editSides != null && d <= Mathf.Lerp(piece.editHalf[i] + piece.editSides[i], piece.editHalf[i + 1] + piece.editSides[i + 1], along))
+							{
+								colour = Color.Lerp(colour, ClaimColours[(int)piece.kind], 0.18f);
+							}
 						}
 					}
-					foreach (CellSpot spot in plan.spots)
+					foreach (CellPath path in (layers & CellLayers.Paths) != 0 ? plan.paths : new List<CellPath>())
+					{
+						if (DistanceToSegment(p, path.a, path.b) <= Mathf.Max(path.width / 2, pixel * 0.6f))
+						{
+							colour = path.kind == PathKind.Terrace ? new Color(0.85f, 0.75f, 0.5f) : Color.white;
+						}
+					}
+					foreach (CellSpot spot in (layers & CellLayers.Spots) != 0 ? plan.spots : new List<CellSpot>())
 					{
 						if ((spot.centre - p).magnitude <= spot.radius)
 						{
 							colour = Color.Lerp(colour, ClaimColours[(int)spot.kind], 0.6f);
 						}
 					}
-					foreach (CellSpecial special in plan.specials)
+					foreach (CellSpecial special in (layers & CellLayers.Specials) != 0 ? plan.specials : new List<CellSpecial>())
 					{
 						if ((special.at - p).magnitude <= pixel * 5)
 						{
@@ -546,7 +608,7 @@ namespace Layout
 					}
 					pixels[y * size + x] = colour;
 				}
-			}
+			});
 			picture.SetPixels(pixels);
 			picture.Apply();
 			return picture;
