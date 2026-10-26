@@ -12,7 +12,7 @@ namespace Layout
 	{
 		private static readonly string[] comingLayers =
 		{
-			"Woods and wild", "Special places", "Ground edits", "Inside settlements",
+			"Special places", "Ground edits", "Inside settlements",
 		};
 
 		private const string BodyPref = "Layout.Body";
@@ -36,6 +36,10 @@ namespace Layout
 		private bool settlementsOpen = true;
 		private bool routesOpen = true;
 		private bool landUseOpen = true;
+		private bool coverOpen = true;
+		private WorldCover cover;
+		private string coverNote;
+		private Texture2D coverImage;
 		private WorldLandUse landUse;
 		private string landUseNote;
 		private Texture2D landUseImage;
@@ -176,11 +180,19 @@ namespace Layout
 			EditorGUILayout.EndFoldoutHeaderGroup();
 
 			EditorGUILayout.Space();
+			coverOpen = EditorGUILayout.BeginFoldoutHeaderGroup(coverOpen, "10. Woods and wild: what grows there");
+			if (coverOpen)
+			{
+				DrawCover();
+			}
+			EditorGUILayout.EndFoldoutHeaderGroup();
+
+			EditorGUILayout.Space();
 			using (new EditorGUI.DisabledScope(true))
 			{
 				for (int i = 0; i < comingLayers.Length; i++)
 				{
-					EditorGUILayout.LabelField($"{i + 10}. {comingLayers[i]}: not built yet", EditorStyles.wordWrappedLabel);
+					EditorGUILayout.LabelField($"{i + 11}. {comingLayers[i]}: not built yet", EditorStyles.wordWrappedLabel);
 				}
 			}
 			settings?.ApplyModifiedProperties();
@@ -820,6 +832,50 @@ namespace Layout
 			}
 		}
 
+		private void DrawCover()
+		{
+			if (landUse == null)
+			{
+				landUse = WorldLandUseBaker.Load(bodyName);
+			}
+			if (landUse == null)
+			{
+				EditorGUILayout.HelpBox("Work out the land use first.", MessageType.Info);
+				return;
+			}
+			DrawChildren(Layout().FindProperty("cover"));
+			using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+			{
+				if (GUILayout.Button("Work out the woods and wild"))
+				{
+					Apply();
+					Run(() => WorldCoverBaker.WorkAndSave(bodyName, Settings().cover));
+				}
+			}
+
+			if (cover == null)
+			{
+				try
+				{
+					cover = WorldCoverBaker.Load(bodyName);
+					coverNote = cover != null ? WorldCoverBaker.Summary(cover) : null;
+				}
+				catch (System.Exception e)
+				{
+					lastResult = "Could not read the woods and wild: " + e.Message;
+				}
+			}
+			if (cover != null)
+			{
+				Line(coverNote);
+				DrawMap(LoadImage(ref coverImage, WorldCoverBaker.MapPathFor(bodyName)), "Woods in greens (rainforest darkest, coppice brightest), wild in straws, heath mauve, bog olive, tundra pale, fell and crag greys; worked land and settlements faded");
+			}
+			else
+			{
+				EditorGUILayout.HelpBox("No woods and wild worked out yet.", MessageType.Info);
+			}
+		}
+
 		private WorldRivers Rivers()
 		{
 			Heights();
@@ -932,6 +988,12 @@ namespace Layout
 			settlements = null;
 			routes = null;
 			landUse = null;
+			cover = null;
+			if (coverImage)
+			{
+				DestroyImmediate(coverImage);
+			}
+			coverImage = null;
 			if (landUseImage)
 			{
 				DestroyImmediate(landUseImage);

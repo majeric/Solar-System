@@ -359,6 +359,33 @@ namespace Layout
 			return picture;
 		}
 
+		/// The colour of each cover on the maps, in Cover's order (after the old world map's)
+		public static readonly Color[] CoverColours =
+		{
+			Color.clear, new Color(0.09f, 0.39f, 0.2f), new Color(0.2f, 0.43f, 0.35f), new Color(0.35f, 0.59f, 0.16f), new Color(0.35f, 0.47f, 0.27f),
+			new Color(0.27f, 0.47f, 0.2f), new Color(0.24f, 0.43f, 0.22f), new Color(0.16f, 0.33f, 0.24f), new Color(0.43f, 0.55f, 0.39f), new Color(0.39f, 0.55f, 0.27f),
+			new Color(0.78f, 0.75f, 0.43f), new Color(0.75f, 0.67f, 0.47f), new Color(0.75f, 0.8f, 0.47f), new Color(0.59f, 0.47f, 0.51f), new Color(0.47f, 0.47f, 0.35f),
+			new Color(0.67f, 0.69f, 0.63f), new Color(0.53f, 0.49f, 0.45f), new Color(0.6f, 0.59f, 0.58f),
+		};
+
+		/// Woods and wild: each wood, wild and rock cell its cover's colour, the rest as on the land use map, the
+		/// worked land and settlements faded so the woods and wild stand out (the sea, lakes and ice as they are)
+		public static Texture2D CoverMap(WorldHeights heights, WorldCells cells, WorldShore shore, WorldLandUse landUse, WorldCover cover, int width)
+		{
+			Color[] colours = new Color[cells.Count];
+			bool[] shaded = new bool[cells.Count];
+			System.Random random = new System.Random(cells.Settings.Seed);
+			for (int c = 0; c < cells.Count; c++)
+			{
+				LandUse use = landUse.Uses[c];
+				bool water = use == LandUse.Sea || use == LandUse.Lake || use == LandUse.Ice;
+				Color colour = cover.Covers[c] != Cover.None ? CoverColours[(int)cover.Covers[c]] : water ? LandUseColours[(int)use] : Color.Lerp(LandUseColours[(int)use], new Color(0.92f, 0.92f, 0.9f), 0.5f);
+				colours[c] = colour * Vary(random);
+				shaded[c] = use != LandUse.Sea && use != LandUse.Lake;
+			}
+			return Patchwork(heights, cells, colours, shaded, shore.Settings.SeaLevel, width);
+		}
+
 		/// The colour of each kind of settlement on the maps, in SettlementKind's order
 		public static readonly Color[] SettlementColours =
 		{

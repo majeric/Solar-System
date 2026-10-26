@@ -90,3 +90,8 @@ MonoBehaviour:
     RockSlope: 50
     ClimbCost: 2
     Seed: 1
+  cover:
+    WetFrom: 0.6
+    DryBelow: 0.35
+    ManagedWithin: 1.5
+    FellFrom: 250

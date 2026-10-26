@@ -39,5 +39,8 @@ namespace Layout
 
 		[Header("9. Land use")]
 		public LandUseSettings landUse = LandUseSettings.Default;
+
+		[Header("10. Woods and wild")]
+		public CoverSettings cover = CoverSettings.Default;
 	}
 }
