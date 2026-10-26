@@ -575,13 +575,18 @@ v-cell."
   - **Importance:** heroes and landmarks get extra distance on purpose, so they never pop.
 
   So each kit object records its size and its role (colour or silhouette), and its bands follow by rule.
-- **Store them; don't draw them at run time.** Majeric: "Definitely store them. Hard drive space is cheap, per-frame
-  CPU cost is expensive." The images are baked once when the layout is planned, with every level of detail, and
-  the streamer only loads them. Roughly 1.7 GB for all land cells at 256 x 256, before compression.
-
-Open:
-
-- **Image size and resolution.**
+- ~~Store them; don't draw them at run time.~~ Superseded below. (Majeric had said: "Definitely store them. Hard drive
+  space is cheap, per-frame CPU cost is expensive.")
+- **Decided 2026-10-25: store shapes per cell, not images** (Majeric: "Instead of using images, we had a file that
+  defined each item in the cell... Essentially vector data"). Measured on Humble Abode: the largest cell is 278 m
+  across its bounding square (median 201 m); images at 1 m a pixel for the 11,414 land, shore and shallow cells would
+  be 1.9 GB raw, 2.5 GB with smaller copies (under 1 GB compressed). The same content as shapes in each cell's local
+  frame (about 1 KB a countryside cell, 5-10 KB a settlement cell) is about 20 MB, plus the 22 MB of world heights,
+  which already answer any point's height. So each cell's file holds its shapes: outlines (fields, copses, plots,
+  claimed strips), lines (hedges, walls, lanes) and placed items (gates, barns, buildings, landmarks), as the truth.
+  When a cell streams in, its image (fine height, claims, cover) is drawn from its shapes on a worker thread, a few
+  milliseconds once per cell, never per frame, and placement reads that cache. Only the far distance's painted
+  ground may want small stored copies (about 64 x 64 a cell, some 180 MB), or those too are drawn at load.
 
 ## The planning layers, macro to detail
 
