@@ -240,6 +240,17 @@ neighbours in its province and records each cell's ring out from the centre (for
 Humble Abode: the capital (40 cells), 11 cities (24), 30 towns (6), 42 villages (2) and 3 research stations, 571
 cells. Names to come.
 
+**Routes (railways), built 2026-10-25** (`WorldRoutes`, `Editor/WorldRoutesBaker`, the window's Routes panel): main lines
+join the capital and the cities as a relative neighbourhood graph (two are joined unless a third is nearer both);
+branches join each town, nearest first, to the nearest place already on the network; villages wait for the lanes.
+Each line is the cheapest path over the cells with each step's climb priced in: beyond the grade (3% main, 4%
+branch), the cheaper of the earthworks it would need or a tunnel or viaduct, plus bridges, lakes and undersea
+crossings. Then the track's profile is fitted within the grade and each stretch labelled from its height over the
+ground. A first try searched the track's height too, so the search itself chose each structure; on ground this steep
+it made lines spiral back over their own cells to change height, and took 35 to 60 seconds, so Majeric chose this way
+(it takes a quarter of a second). Humble Abode: 14 main lines and 30 branches, 178 km, of which 66 km viaducts and
+50 km tunnels; 22 lines join places too far apart in height for their grade and climb steeper (rack sections).
+
 **The cells, built 2026-10-25** (`SphereVoronoi`, `WorldCells`, the World Layout window's Cells panel): a Fibonacci
 lattice of seeds, as many as the cell size asks for, each nudged at random (irregularity), relaxed toward its cell's
 centre (Lloyd's), then exact spherical Voronoi cells, each corner shared by three cells. Settings in the window: size,

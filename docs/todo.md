@@ -2682,6 +2682,9 @@ The editor tools, the test suites, the to-do window, tidying.
   step, like GeometryBakeBuildStep (GeometryBaking.cs), that bakes them when missing or stale. Also decide how the
   player finds them in a build (StreamingAssets, Resources or a referenced TextAsset): needed once the game first
   reads the layout.
+- **World layout: the routes map takes 15 s to draw** [low priority] (2026-10-25): LayoutPictures draws lines with
+  Texture2D.SetPixel a dot at a time; the routes map takes about 15 s (the routing itself 0.3 s), freezing the editor.
+  Draw into a Color32 array instead.
 
 ## Done
 
@@ -5271,6 +5274,11 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-10-25: [checked] **World layout: routes (railways by cost)** (2026-10-25): Layer 8 of the world plan. Main
+  lines over the capital and cities (relative neighbourhood graph), branches to every town, each the cheapest cell
+  path with its climbs priced in, then a profile fitted within the grade and labelled plain, cutting, embankment,
+  viaduct, tunnel, bridge or undersea (WorldRoutes). Humble Abode: 14 main, 30 branches, 178 km; 22 lines need rack
+  grades. 6 tests. Awaiting Majeric's look. Majeric, 2026-10-25: railways look good.
 - 2026-10-25: [checked] **World layout: settlements** (2026-10-25): Layer 7 of the world plan. The capital round the
   elevator, each province's cities, towns and villages sited on gentle ground near rivers and coasts with room for
   their footprints, research stations on the ice (WorldSettlements); settings in the layout asset; the settlements map

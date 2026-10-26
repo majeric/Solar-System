@@ -3511,6 +3511,15 @@
           "requestedBy": "Majeric",
           "date": "2026-10-25",
           "body": "The generated heights and maps are out of git (Assets/Generated/Layout, 2026-10-25). Add an IPreprocessBuildWithReport step, like GeometryBakeBuildStep (GeometryBaking.cs), that bakes them when missing or stale. Also decide how the player finds them in a build (StreamingAssets, Resources or a referenced TextAsset): needed once the game first reads the layout."
+        },
+        {
+          "id": "world-layout-maps-slow",
+          "title": "World layout: the routes map takes 15 s to draw",
+          "status": "todo",
+          "priority": "low",
+          "project": "tools",
+          "date": "2026-10-25",
+          "body": "LayoutPictures draws lines with Texture2D.SetPixel a dot at a time; the routes map takes about 15 s (the routing itself 0.3 s), freezing the editor. Draw into a Color32 array instead."
         }
       ]
     },
@@ -3518,6 +3527,23 @@
       "id": "done",
       "title": "Done",
       "items": [
+        {
+          "id": "world-layout-routes",
+          "title": "World layout: routes (railways by cost)",
+          "status": "checked",
+          "priority": "high",
+          "project": "humble-abode",
+          "date": "2026-10-25",
+          "updated": "2026-10-25",
+          "completed": "2026-10-25",
+          "body": "Layer 8 of the world plan. Main lines over the capital and cities (relative neighbourhood graph), branches to every town, each the cheapest cell path with its climbs priced in, then a profile fitted within the grade and labelled plain, cutting, embankment, viaduct, tunnel, bridge or undersea (WorldRoutes). Humble Abode: 14 main, 30 branches, 178 km; 22 lines need rack grades. 6 tests. Awaiting Majeric's look.",
+          "notes": [
+            {
+              "date": "2026-10-25",
+              "text": "Majeric, 2026-10-25: railways look good."
+            }
+          ]
+        },
         {
           "id": "world-layout-settlements",
           "title": "World layout: settlements",
