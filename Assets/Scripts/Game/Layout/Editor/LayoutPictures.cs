@@ -469,6 +469,109 @@ namespace Layout
 			return picture;
 		}
 
+		/// One cell drawn from its plan alone (nothing else read): its ground in its use's or cover's colour, its edges
+		/// in what runs along them at their widths, its strips and spots at theirs, its special places as dots; the
+		/// neighbouring ground pale. North up, the seed in the middle
+		public static Texture2D CellFromPlan(CellPlan plan, float metres, int size, LaneSettings laneWidths)
+		{
+			Texture2D picture = new Texture2D(size, size, TextureFormat.RGB24, false);
+			Color[] pixels = new Color[size * size];
+			Color ground = plan.cover != Cover.None ? CoverColours[(int)plan.cover] : LandUseColours[(int)plan.use];
+			Color outside = new Color(0.93f, 0.93f, 0.9f);
+			float pixel = metres / size;
+			for (int y = 0; y < size; y++)
+			{
+				for (int x = 0; x < size; x++)
+				{
+					Vector2 p = new Vector2((x + 0.5f - size / 2f) * pixel, (y + 0.5f - size / 2f) * pixel);
+					bool inside = Inside(plan.corners, p);
+					Color colour = inside ? ground : outside;
+					for (int k = 0; k < plan.corners.Length; k++)
+					{
+						EdgeKind kind = plan.edges[k];
+						float half = kind switch
+						{
+							EdgeKind.Lane => laneWidths.LaneWidth,
+							EdgeKind.Hedge => laneWidths.HedgeWidth,
+							EdgeKind.Wall => laneWidths.WallWidth,
+							EdgeKind.Fence => laneWidths.FenceWidth,
+							_ => 0,
+						} / 2;
+						float d = DistanceToSegment(p, plan.corners[k], plan.corners[(k + 1) % plan.corners.Length]);
+						if (kind != EdgeKind.None && d <= Mathf.Max(half, pixel * 0.7f))
+						{
+							colour = ClaimColours[(int)ClaimKind.Lane + (int)kind - 1];
+						}
+						else if (d <= pixel * 0.6f)
+						{
+							colour = Color.Lerp(colour, Color.black, 0.6f);
+						}
+					}
+					foreach (CellPiece piece in plan.pieces)
+					{
+						for (int i = 0; i < piece.points.Length - 1; i++)
+						{
+							Vector2 a = piece.points[i];
+							Vector2 ab = piece.points[i + 1] - a;
+							float along = Mathf.Clamp01(Vector2.Dot(p - a, ab) / Mathf.Max(1e-6f, ab.sqrMagnitude));
+							float half = Mathf.Lerp(piece.widths[i], piece.widths[i + 1], along) / 2;
+							float d = (a + ab * along - p).magnitude;
+							if (d <= half)
+							{
+								colour = ClaimColours[(int)piece.kind];
+							}
+							else if (d <= half + piece.margin)
+							{
+								colour = Color.Lerp(colour, ClaimColours[(int)piece.kind], 0.35f);
+							}
+						}
+					}
+					foreach (CellSpot spot in plan.spots)
+					{
+						if ((spot.centre - p).magnitude <= spot.radius)
+						{
+							colour = Color.Lerp(colour, ClaimColours[(int)spot.kind], 0.6f);
+						}
+					}
+					foreach (CellSpecial special in plan.specials)
+					{
+						if ((special.at - p).magnitude <= pixel * 5)
+						{
+							colour = WorldSpecialPlaces.IsHero(special.kind) ? Color.white : new Color(1f, 0.8f, 0.15f);
+						}
+					}
+					if (!inside)
+					{
+						colour = Color.Lerp(colour, outside, 0.55f);
+					}
+					pixels[y * size + x] = colour;
+				}
+			}
+			picture.SetPixels(pixels);
+			picture.Apply();
+			return picture;
+		}
+
+		private static bool Inside(Vector2[] polygon, Vector2 p)
+		{
+			bool inside = false;
+			for (int i = 0, j = polygon.Length - 1; i < polygon.Length; j = i++)
+			{
+				if ((polygon[i].y > p.y) != (polygon[j].y > p.y) && p.x < (polygon[j].x - polygon[i].x) * (p.y - polygon[i].y) / (polygon[j].y - polygon[i].y) + polygon[i].x)
+				{
+					inside = !inside;
+				}
+			}
+			return inside;
+		}
+
+		private static float DistanceToSegment(Vector2 p, Vector2 a, Vector2 b)
+		{
+			Vector2 ab = b - a;
+			float along = Mathf.Clamp01(Vector2.Dot(p - a, ab) / Mathf.Max(1e-6f, ab.sqrMagnitude));
+			return (a + ab * along - p).magnitude;
+		}
+
 		/// The colour of each kind of settlement on the maps, in SettlementKind's order
 		public static readonly Color[] SettlementColours =
 		{

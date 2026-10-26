@@ -41,6 +41,8 @@ namespace Layout
 		private bool claimsOpen = true;
 		private bool corridorsOpen = true;
 		private bool lanesOpen = true;
+		private bool packOpen = true;
+		private string packNote;
 		private string lanesNote;
 		private Texture2D lanesImage;
 		private string corridorsNote;
@@ -233,11 +235,19 @@ namespace Layout
 			EditorGUILayout.EndFoldoutHeaderGroup();
 
 			EditorGUILayout.Space();
+			packOpen = EditorGUILayout.BeginFoldoutHeaderGroup(packOpen, "15. Cell plans: every cell predefined, in one pack");
+			if (packOpen)
+			{
+				DrawPack();
+			}
+			EditorGUILayout.EndFoldoutHeaderGroup();
+
+			EditorGUILayout.Space();
 			using (new EditorGUI.DisabledScope(true))
 			{
 				for (int i = 0; i < comingLayers.Length; i++)
 				{
-					EditorGUILayout.LabelField($"{i + 15}. {comingLayers[i]}: not built yet", EditorStyles.wordWrappedLabel);
+					EditorGUILayout.LabelField($"{i + 16}. {comingLayers[i]}: not built yet", EditorStyles.wordWrappedLabel);
 				}
 			}
 			settings?.ApplyModifiedProperties();
@@ -1025,6 +1035,20 @@ namespace Layout
 			DrawMap(LoadImage(ref lanesImage, WorldLanesBaker.MapPathFor(bodyName)), "Lanes as pale tracks over the land use; in the close-up (click a map) lanes tan, hedges dark green, walls grey, fences brown, their crossings white. Laying them gathers the claims again");
 		}
 
+		private void DrawPack()
+		{
+			Line("Each cell's plan stands alone: its outline and edges, what it is, and its pieces of every strip, spot and special place that reaches it, in its own frame. One file holds them all, with an index to read any cell directly.");
+			using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+			{
+				if (GUILayout.Button("Write the cell plans"))
+				{
+					Run(() => CellPackBaker.CutAndSave(bodyName));
+				}
+			}
+			packNote ??= CellPackBaker.Summary(CellPackBaker.PathFor(bodyName));
+			Line(packNote);
+		}
+
 		private void DrawClaims()
 		{
 			if (special == null)
@@ -1192,6 +1216,7 @@ namespace Layout
 			claims = null;
 			corridorsNote = null;
 			lanesNote = null;
+			packNote = null;
 			if (lanesImage)
 			{
 				DestroyImmediate(lanesImage);

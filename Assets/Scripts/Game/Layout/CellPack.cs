@@ -1,0 +1,282 @@
+﻿using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+namespace Layout
+{
+	/// A strip's piece within one cell: its kind and its points in the cell's own frame, with the width (and for
+	/// railways the track's height, NaN otherwise) at each
+	public class CellPiece
+	{
+		public ClaimKind kind;
+		public Vector2[] points;
+		public float[] widths;
+		public float[] track;
+		public float margin;
+	}
+
+	/// A spot within one cell: a crossing, a landmark or an ancient site, in the cell's frame
+	public class CellSpot
+	{
+		public ClaimKind kind;
+		public Vector2 centre;
+		public float radius;
+	}
+
+	/// A special place within one cell, in the cell's frame
+	public class CellSpecial
+	{
+		public SpecialKind kind;
+		public Vector2 at;
+	}
+
+	/// Everything planned for one cell, standing alone: its outline and what runs along each edge, what it is, and the
+	/// pieces of every layer that reach into it, all in its own frame (metres east and north of its seed, on the plane
+	/// touching the planet there). The ground's height comes from the world heights, never copied here. Every cell is
+	/// predefined (Majeric, 2026-10-25); the builder and streamer only read these
+	public class CellPlan
+	{
+		public int cell;
+		public Vector3 seed;
+		public Vector2[] corners;
+		public int[] neighbours;
+		public EdgeKind[] edges;
+		public LandUse use;
+		public Cover cover;
+		public CellKind shore;
+		public HumbleAbode.ClimateBand band;
+		public float wetness;
+		public float usable;
+		public int region;
+		public int settlement;
+		public int ring;
+		public List<CellPiece> pieces = new List<CellPiece>();
+		public List<CellSpot> spots = new List<CellSpot>();
+		public List<CellSpecial> specials = new List<CellSpecial>();
+
+		/// The cell's frame: east and north across the plane touching the planet at its seed (the same as the claims'
+		/// sampling, so both agree)
+		public static void Frame(Vector3 seed, out Vector3 east, out Vector3 north)
+		{
+			Vector3 up = seed.normalized;
+			east = Vector3.Cross(Mathf.Abs(up.y) < 0.9f ? Vector3.up : Vector3.right, up).normalized;
+			north = Vector3.Cross(up, east);
+		}
+
+		/// A point of the planet into this cell's frame: along its line from the planet's centre onto the plane touching
+		/// the planet at the seed, so ToWorld takes it back exactly
+		public static Vector2 ToLocal(Vector3 seed, Vector3 point)
+		{
+			Frame(seed, out Vector3 east, out Vector3 north);
+			Vector3 onPlane = point * (seed.sqrMagnitude / Vector3.Dot(point, seed));
+			Vector3 d = onPlane - seed;
+			return new Vector2(Vector3.Dot(d, east), Vector3.Dot(d, north));
+		}
+
+		/// A point in this cell's frame back onto the planet's base surface
+		public Vector3 ToWorld(Vector2 local)
+		{
+			Frame(seed, out Vector3 east, out Vector3 north);
+			return (seed + east * local.x + north * local.y).normalized * seed.magnitude;
+		}
+
+		public void Write(BinaryWriter writer)
+		{
+			writer.Write(cell);
+			WriteVector(writer, seed);
+			writer.Write((byte)corners.Length);
+			for (int k = 0; k < corners.Length; k++)
+			{
+				writer.Write(corners[k].x);
+				writer.Write(corners[k].y);
+				writer.Write(neighbours[k]);
+				writer.Write((byte)edges[k]);
+			}
+			writer.Write((byte)use);
+			writer.Write((byte)cover);
+			writer.Write((byte)shore);
+			writer.Write((byte)band);
+			writer.Write(wetness);
+			writer.Write(usable);
+			writer.Write(region);
+			writer.Write(settlement);
+			writer.Write(ring);
+			writer.Write(pieces.Count);
+			foreach (CellPiece piece in pieces)
+			{
+				writer.Write((byte)piece.kind);
+				writer.Write(piece.margin);
+				writer.Write(piece.track != null);
+				writer.Write(piece.points.Length);
+				for (int i = 0; i < piece.points.Length; i++)
+				{
+					writer.Write(piece.points[i].x);
+					writer.Write(piece.points[i].y);
+					writer.Write(piece.widths[i]);
+					if (piece.track != null)
+					{
+						writer.Write(piece.track[i]);
+					}
+				}
+			}
+			writer.Write(spots.Count);
+			foreach (CellSpot spot in spots)
+			{
+				writer.Write((byte)spot.kind);
+				writer.Write(spot.centre.x);
+				writer.Write(spot.centre.y);
+				writer.Write(spot.radius);
+			}
+			writer.Write(specials.Count);
+			foreach (CellSpecial special in specials)
+			{
+				writer.Write((byte)special.kind);
+				writer.Write(special.at.x);
+				writer.Write(special.at.y);
+			}
+		}
+
+		public static CellPlan Read(BinaryReader reader)
+		{
+			CellPlan plan = new CellPlan { cell = reader.ReadInt32(), seed = ReadVector(reader) };
+			int corners = reader.ReadByte();
+			plan.corners = new Vector2[corners];
+			plan.neighbours = new int[corners];
+			plan.edges = new EdgeKind[corners];
+			for (int k = 0; k < corners; k++)
+			{
+				plan.corners[k] = new Vector2(reader.ReadSingle(), reader.ReadSingle());
+				plan.neighbours[k] = reader.ReadInt32();
+				plan.edges[k] = (EdgeKind)reader.ReadByte();
+			}
+			plan.use = (LandUse)reader.ReadByte();
+			plan.cover = (Cover)reader.ReadByte();
+			plan.shore = (CellKind)reader.ReadByte();
+			plan.band = (HumbleAbode.ClimateBand)reader.ReadByte();
+			plan.wetness = reader.ReadSingle();
+			plan.usable = reader.ReadSingle();
+			plan.region = reader.ReadInt32();
+			plan.settlement = reader.ReadInt32();
+			plan.ring = reader.ReadInt32();
+			int pieces = reader.ReadInt32();
+			for (int p = 0; p < pieces; p++)
+			{
+				CellPiece piece = new CellPiece { kind = (ClaimKind)reader.ReadByte(), margin = reader.ReadSingle() };
+				bool track = reader.ReadBoolean();
+				int n = reader.ReadInt32();
+				piece.points = new Vector2[n];
+				piece.widths = new float[n];
+				piece.track = track ? new float[n] : null;
+				for (int i = 0; i < n; i++)
+				{
+					piece.points[i] = new Vector2(reader.ReadSingle(), reader.ReadSingle());
+					piece.widths[i] = reader.ReadSingle();
+					if (track)
+					{
+						piece.track[i] = reader.ReadSingle();
+					}
+				}
+				plan.pieces.Add(piece);
+			}
+			int spots = reader.ReadInt32();
+			for (int s = 0; s < spots; s++)
+			{
+				plan.spots.Add(new CellSpot { kind = (ClaimKind)reader.ReadByte(), centre = new Vector2(reader.ReadSingle(), reader.ReadSingle()), radius = reader.ReadSingle() });
+			}
+			int specials = reader.ReadInt32();
+			for (int s = 0; s < specials; s++)
+			{
+				plan.specials.Add(new CellSpecial { kind = (SpecialKind)reader.ReadByte(), at = new Vector2(reader.ReadSingle(), reader.ReadSingle()) });
+			}
+			return plan;
+		}
+
+		private static void WriteVector(BinaryWriter writer, Vector3 v)
+		{
+			writer.Write(v.x);
+			writer.Write(v.y);
+			writer.Write(v.z);
+		}
+
+		private static Vector3 ReadVector(BinaryReader reader) => new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+	}
+
+	/// Every cell's plan in one file: an index of where each cell's record starts, then the records. The streamer opens
+	/// it once and reads any cell by seeking to its record; each record stands alone (CellPlan)
+	public class CellPack
+	{
+		private const int Magic = 0x4B435049; // "IPCK"
+		private const int Version = 1;
+
+		/// Writes every plan to a file: the header, the index of record offsets, then the records
+		public static void Save(string path, IReadOnlyList<CellPlan> plans)
+		{
+			using MemoryStream records = new MemoryStream();
+			using BinaryWriter recordWriter = new BinaryWriter(records);
+			long[] offsets = new long[plans.Count];
+			for (int c = 0; c < plans.Count; c++)
+			{
+				offsets[c] = records.Position;
+				plans[c].Write(recordWriter);
+			}
+			recordWriter.Flush();
+			using FileStream file = File.Create(path);
+			using BinaryWriter writer = new BinaryWriter(file);
+			writer.Write(Magic);
+			writer.Write(Version);
+			writer.Write(plans.Count);
+			long start = 12 + 8L * plans.Count;
+			foreach (long offset in offsets)
+			{
+				writer.Write(start + offset);
+			}
+			writer.Write(records.ToArray());
+		}
+
+		/// One open pack, read a cell at a time
+		public class Reader : System.IDisposable
+		{
+			private readonly FileStream file;
+			private readonly BinaryReader reader;
+			private readonly long[] offsets;
+
+			public Reader(string path)
+			{
+				file = File.OpenRead(path);
+				reader = new BinaryReader(file);
+				if (reader.ReadInt32() != Magic)
+				{
+					throw new InvalidDataException("not a cell pack");
+				}
+				int version = reader.ReadInt32();
+				if (version != Version)
+				{
+					throw new InvalidDataException($"cell pack version {version}, expected {Version}: write it again");
+				}
+				offsets = new long[reader.ReadInt32()];
+				for (int c = 0; c < offsets.Length; c++)
+				{
+					offsets[c] = reader.ReadInt64();
+				}
+			}
+
+			public int Count => offsets.Length;
+
+			/// One cell's plan, read straight from its record
+			public CellPlan Read(int cell)
+			{
+				file.Position = offsets[cell];
+				return CellPlan.Read(reader);
+			}
+
+			/// How many bytes a cell's record takes
+			public long Size(int cell) => (cell + 1 < offsets.Length ? offsets[cell + 1] : file.Length) - offsets[cell];
+
+			public void Dispose()
+			{
+				reader.Dispose();
+				file.Dispose();
+			}
+		}
+	}
+}
