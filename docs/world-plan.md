@@ -365,6 +365,12 @@ fall along their edges and every plot sits on one bench. This replaces the conto
 out with the streets, so the pipeline is ground edits (railways, rivers, pads, each settlement's step), claims,
 streets and benches, cell plans; a cell's plan carries its benches.
 
+**Stations, 2026-10-25.** Majeric: "We do need to ear-mark certain cells as train stations", then "have them end at
+the first cell it enters in the settlement." Each place's station is the first of its cells its first line enters;
+the capital's stays at its centre (Central Station, in the elevator base). Every later line to a place ends at that
+station and goes round the place's other cells (a step into a town cell costs four times as much). The station cell
+is claimed whole: no plots, one level bench at the track's height. Humble Abode: 42 stations.
+
 **The cells, built 2026-10-25** (`SphereVoronoi`, `WorldCells`, the World Layout window's Cells panel): a Fibonacci
 lattice of seeds, as many as the cell size asks for, each nudged at random (irregularity), relaxed toward its cell's
 centre (Lloyd's), then exact spherical Voronoi cells, each corner shared by three cells. Settings in the window: size,

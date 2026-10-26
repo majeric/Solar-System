@@ -113,7 +113,8 @@ namespace Layout
 			Benches = benches;
 		}
 
-		public static WorldStreets Lay(WorldHeights heights, WorldCells cells, WorldSettlements settlements, WorldClaims claims, WorldGroundEdits edits, StreetSettings settings)
+		public static WorldStreets Lay(WorldHeights heights, WorldCells cells, WorldSettlements settlements, WorldClaims claims, WorldGroundEdits edits, WorldRoutes routes,
+			StreetSettings settings)
 		{
 			claims.Candidates(cells, out List<int>[] lineCandidates, out List<int>[] spotCandidates);
 			List<int> none = new List<int>();
@@ -151,6 +152,19 @@ namespace Layout
 				}
 				if (block.Count < 3)
 				{
+					continue;
+				}
+
+				// A station's cell is one level bench at the track's height there, with no plots
+				int station = routes != null ? System.Array.IndexOf(routes.Stations, c) : -1;
+				if (station >= 0)
+				{
+					Vector3[] level = new Vector3[block.Count];
+					for (int i = 0; i < block.Count; i++)
+					{
+						level[i] = CellPlan.ToWorld(seed, block[i]);
+					}
+					benches.Add(new Bench { cell = c, level = routes.StationLevels[station], corners = level });
 					continue;
 				}
 

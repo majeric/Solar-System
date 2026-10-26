@@ -271,7 +271,8 @@ namespace Layout
 					}
 					Vector3 up = line.points[i].normalized;
 					Vector3 side = Vector3.Cross(up, line.points[i + 1] - line.points[i - 1]).normalized;
-					for (float d = -line.half[i] - line.sides[i]; d <= line.half[i] + line.sides[i]; d += 1)
+					// Up to a quarter metre inside the claim's edge, where a side cut short stands as a wall
+					for (float d = -line.half[i] - line.sides[i] + 0.25f; d <= line.half[i] + line.sides[i] - 0.25f; d += 1)
 					{
 						Vector3 p = (line.points[i] + side * d).normalized * line.points[i].magnitude;
 						float ground = heights.HeightAt(p);

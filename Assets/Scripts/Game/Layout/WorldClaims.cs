@@ -24,6 +24,7 @@ namespace Layout
 		Wall,
 		Fence,
 		LaneCrossing,
+		Station,
 	}
 
 	/// The claims layer's settings, tunable in the World Layout window
@@ -174,11 +175,21 @@ namespace Layout
 				}
 			}
 
-			// Whole cells: the settlements fill theirs; lakes cover theirs
+			// Whole cells: the settlements fill theirs, a station its own; lakes cover theirs
 			ClaimKind[] whole = new ClaimKind[count];
 			for (int c = 0; c < count; c++)
 			{
 				whole[c] = settlements.SettlementOf[c] >= 0 ? ClaimKind.Settlement : rivers.Lake[c] >= 0 ? ClaimKind.Lake : ClaimKind.None;
+			}
+			if (routes != null)
+			{
+				foreach (int station in routes.Stations)
+				{
+					if (station >= 0)
+					{
+						whole[station] = ClaimKind.Station;
+					}
+				}
 			}
 
 			// Lanes and boundaries along the cell edges, and the lanes' crossings
@@ -271,7 +282,7 @@ namespace Layout
 			foreach (int i in segmentCandidates)
 			{
 				LineClaim line = Lines[lineOf[i]];
-				if (!lanes && line.kind >= ClaimKind.Lane)
+				if (!lanes && IsLaneWork(line.kind))
 				{
 					continue;
 				}
@@ -286,7 +297,7 @@ namespace Layout
 			}
 			foreach (int s in spotCandidates)
 			{
-				if (!lanes && Spots[s].kind >= ClaimKind.Lane)
+				if (!lanes && IsLaneWork(Spots[s].kind))
 				{
 					continue;
 				}
@@ -299,6 +310,9 @@ namespace Layout
 		}
 
 		private static float Sqr(float x) => x * x;
+
+		/// Lanes, hedges, walls, fences and the lanes' crossings: the claims along the cell edges
+		public static bool IsLaneWork(ClaimKind kind) => kind >= ClaimKind.Lane && kind <= ClaimKind.LaneCrossing;
 
 		/// Which strip segments (numbered across all strips) and spots might reach each cell: those touching it or its
 		/// neighbours
@@ -330,6 +344,16 @@ namespace Layout
 			{
 				LineClaim line = Lines[lineOf[i]];
 				int s = segmentAt[i];
+				// A wide strip (a railway's earthworks) reaches cells beyond its ends' neighbours: its sides too
+				float half = Mathf.Max(line.HalfWidth(s, 0), line.HalfWidth(s, 1));
+				if (half > 10)
+				{
+					foreach (int c in WorldGroundEdits.Reached(cells, line.points[s], line.points[s + 1], half))
+					{
+						Around(lines, c, i);
+					}
+					continue;
+				}
 				Around(lines, cells.CellAt(line.points[s]), i);
 				Around(lines, cells.CellAt(line.points[s + 1]), i);
 			}

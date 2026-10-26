@@ -300,7 +300,7 @@ namespace Layout
 				foreach ((string label, System.Func<CellPlan, bool> wanted) in new (string, System.Func<CellPlan, bool>)[]
 				         {
 					         ("a settlement", p => p.settlement >= 0), ("a railway", p => p.pieces.Exists(x => WorldCorridors.IsRailway(x.kind))),
-					         ("a river", p => p.pieces.Exists(x => x.kind == ClaimKind.River)), ("a special place", p => p.specials.Count > 0),
+					         ("a river", p => p.pieces.Exists(x => x.kind == ClaimKind.River)), ("a station", p => p.station), ("a special place", p => p.specials.Count > 0),
 				         })
 				{
 					if (GUILayout.Button(label))
@@ -481,7 +481,7 @@ namespace Layout
 			text.AppendLine($"Cell {plan.cell}: {size} bytes in the pack, {plan.corners.Length} corners, {WorldStreets.Area(plan.corners) / 10000:F2} ha");
 			text.AppendLine($"Use {plan.use}, cover {plan.cover}, shore {plan.shore}, climate {plan.band} (wetness {plan.wetness:F2}), usable {plan.usable:P0}");
 			text.AppendLine($"Region {plan.region}, settlement {(plan.settlement >= 0 ? $"{plan.settlement}, ring {plan.ring}" : "none")}" +
-			                (plan.terraceStep > 0 ? $", terraced (step {plan.terraceStep:F2} m)" : ""));
+			                (plan.station ? ", its railway station" : "") + (plan.terraceStep > 0 ? $", terraced (step {plan.terraceStep:F2} m)" : ""));
 			Dictionary<string, int> edges = new Dictionary<string, int>();
 			foreach (EdgeKind edge in plan.edges)
 			{

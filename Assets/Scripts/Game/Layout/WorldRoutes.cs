@@ -90,11 +90,17 @@ namespace Layout
 	/// neighbourhood graph (two are joined unless a third is nearer both), branches join each town to the nearest place
 	/// already on the network. Each line is the cheapest path over the cells with each step's climb priced in (the
 	/// earthworks, tunnel or viaduct it would need beyond the grade), so going round is weighed against going through;
-	/// then the track's profile is fitted within the grade and each stretch labelled from its height over the ground
+	/// then the track's profile is fitted within the grade and each stretch labelled from its height over the ground.
+	/// Each place's station is the first of its cells its first line enters (Majeric, 2026-10-25: "have them end at the
+	/// first cell it enters in the settlement"); the capital's stays at its centre, the elevator base's Central Station.
+	/// Every later line to a place ends at that station, going round the place's other cells rather than through them
 	public class WorldRoutes
 	{
 		private const int Magic = 0x4C575048; // "HPWL"
-		private const int Version = 2;
+		private const int Version = 3;
+
+		/// A step into a settlement's cell, other than to its station, costs this many times more: lines go round towns
+		private const float ThroughTown = 4;
 
 		/// Within this of the ground (m) the track is plain; beyond it, a cutting or an embankment
 		private const float Plain = 1.25f;
@@ -102,11 +108,20 @@ namespace Layout
 		public readonly RouteSettings Settings;
 		public readonly Route[] Routes;
 
-		public WorldRoutes(RouteSettings settings, Route[] routes)
+		/// Each settlement's station cell, -1 where no line reaches it, and the track's height there
+		public readonly int[] Stations;
+		public readonly float[] StationLevels;
+
+		public WorldRoutes(RouteSettings settings, Route[] routes, int[] stations, float[] stationLevels)
 		{
 			Settings = settings;
 			Routes = routes;
+			Stations = stations;
+			StationLevels = stationLevels;
 		}
+
+		/// Whether a cell is a station
+		public bool IsStation(int cell) => System.Array.IndexOf(Stations, cell) >= 0;
 
 		/// The track's ground in a cell for routing: the sea's level over the sea, a lake's surface over a lake,
 		/// otherwise the cell's mean ground
@@ -142,6 +157,37 @@ namespace Layout
 
 			List<Route> routes = new List<Route>();
 			Vector3 At(int s) => cells.Seeds[settlements.Places[s].centre];
+			int places = settlements.Places.Length;
+			int[] stations = new int[places];
+			float[] stationLevels = new float[places];
+			for (int s = 0; s < places; s++)
+			{
+				stations[s] = settlements.Places[s].kind == SettlementKind.Capital ? settlements.Places[s].centre : -1;
+			}
+
+			// A line between two places: from and to each one's station, or where there is none yet from its centre, cut
+			// back to the first of its cells the line enters, which becomes its station
+			Route Connect(int a, int b, float grade)
+			{
+				Route route = Search(cells, shore, rivers, settings, stations[a] >= 0 ? stations[a] : settlements.Places[a].centre,
+					stations[b] >= 0 ? stations[b] : settlements.Places[b].centre, grade, settlements.SettlementOf, stations[a] < 0 ? a : -1, stations[b] < 0 ? b : -1,
+					stations);
+				if (route == null)
+				{
+					return null;
+				}
+				if (stations[a] < 0)
+				{
+					stations[a] = route.cells[0];
+					stationLevels[a] = route.track[0];
+				}
+				if (stations[b] < 0)
+				{
+					stations[b] = route.cells[route.cells.Length - 1];
+					stationLevels[b] = route.track[route.cells.Length - 1];
+				}
+				return route;
+			}
 
 			// Main lines: the relative neighbourhood graph over the capital and the cities
 			for (int i = 0; i < hubs.Count; i++)
@@ -159,7 +205,7 @@ namespace Layout
 					}
 					if (joined)
 					{
-						Route route = Search(cells, shore, rivers, settings, settlements.Places[hubs[i]].centre, settlements.Places[hubs[j]].centre, settings.MainGrade);
+						Route route = Connect(hubs[i], hubs[j], settings.MainGrade);
 						if (route != null)
 						{
 							route.main = true;
@@ -193,7 +239,7 @@ namespace Layout
 					}
 				}
 				waiting.Remove(bestTown);
-				Route route = Search(cells, shore, rivers, settings, settlements.Places[bestTown].centre, settlements.Places[bestTo].centre, settings.BranchGrade);
+				Route route = Connect(bestTown, bestTo, settings.BranchGrade);
 				if (route != null)
 				{
 					route.main = false;
@@ -203,15 +249,34 @@ namespace Layout
 					connected.Add(bestTown);
 				}
 			}
-			return new WorldRoutes(settings, routes.ToArray());
+			// The capital's station level, from the lines reaching it
+			for (int s = 0; s < places; s++)
+			{
+				foreach (Route route in routes)
+				{
+					if (route.cells[0] == stations[s])
+					{
+						stationLevels[s] = route.track[0];
+					}
+					else if (route.cells[route.cells.Length - 1] == stations[s])
+					{
+						stationLevels[s] = route.track[route.cells.Length - 1];
+					}
+				}
+			}
+			return new WorldRoutes(settings, routes.ToArray(), stations, stationLevels);
 		}
 
 		/// The cheapest line between two cells over the cells (A*, the straight distance as the estimate). A step costs its
 		/// length times what carries it: on water a lake crossing or an undersea one; on land plain track, plus for any
 		/// climb steeper than the grade allows the cheaper of the earthworks that would take it up (their depth growing
 		/// with the climb) or a tunnel or viaduct, plus a bridge across a river. So the route is chosen knowing what its
-		/// climbs will cost, without ever doubling back to change height. Then the track's profile is fitted
-		public static Route Search(WorldCells cells, WorldShore shore, WorldRivers rivers, RouteSettings settings, int start, int goal, float grade)
+		/// climbs will cost, without ever doubling back to change height. With the settlements given, a step into one's cell
+		/// costs more (lines go round towns), except into the places the line leaves from or goes to that have no station
+		/// yet, or into a station; and the line is cut back at those places to the first of their cells it enters. Then
+		/// the track's profile is fitted
+		public static Route Search(WorldCells cells, WorldShore shore, WorldRivers rivers, RouteSettings settings, int start, int goal, float grade, int[] settlementOf = null,
+			int cutFrom = -1, int cutTo = -1, int[] stations = null)
 		{
 			int count = cells.Count;
 			float[] best = new float[count];
@@ -238,7 +303,13 @@ namespace Layout
 				for (int k = 0; k < cells.CornerCount(c); k++)
 				{
 					int n = cells.Neighbour(c, k);
-					float through = best[c] + StepCost(c, n, cells, shore, rivers, settings, grade);
+					float step = StepCost(c, n, cells, shore, rivers, settings, grade);
+					if (settlementOf != null && settlementOf[n] >= 0 && settlementOf[n] != cutFrom && settlementOf[n] != cutTo &&
+					    (stations == null || stations[settlementOf[n]] != n))
+					{
+						step *= ThroughTown;
+					}
+					float through = best[c] + step;
 					if (through < best[n])
 					{
 						open.Remove((best[n] + Vector3.Distance(cells.Seeds[n], goalAt), n));
@@ -259,6 +330,23 @@ namespace Layout
 				path.Add(c);
 			}
 			path.Reverse();
+			// Cut back to the first cell the line enters in each place without a station yet
+			if (settlementOf != null)
+			{
+				int first = 0;
+				while (cutFrom >= 0 && first + 1 < path.Count && settlementOf[path[first + 1]] == cutFrom)
+				{
+					first++;
+				}
+				int last = path.Count - 1;
+				while (cutTo >= 0 && last - 1 > first && settlementOf[path[last - 1]] == cutTo)
+				{
+					last--;
+				}
+				path = path.GetRange(first, last - first + 1);
+				start = path[0];
+				goal = path[path.Count - 1];
+			}
 			// A line too short to climb between its ends at the grade climbs at the grade it needs
 			float length = 0;
 			for (int i = 1; i < path.Count; i++)
@@ -415,6 +503,12 @@ namespace Layout
 					writer.Write((byte)route.structures[i]);
 				}
 			}
+			writer.Write(Stations.Length);
+			for (int s = 0; s < Stations.Length; s++)
+			{
+				writer.Write(Stations[s]);
+				writer.Write(StationLevels[s]);
+			}
 			writer.Flush();
 			return stream.ToArray();
 		}
@@ -449,7 +543,14 @@ namespace Layout
 				}
 				routes[r] = route;
 			}
-			return new WorldRoutes(settings, routes);
+			int[] stations = new int[reader.ReadInt32()];
+			float[] stationLevels = new float[stations.Length];
+			for (int s = 0; s < stations.Length; s++)
+			{
+				stations[s] = reader.ReadInt32();
+				stationLevels[s] = reader.ReadSingle();
+			}
+			return new WorldRoutes(settings, routes, stations, stationLevels);
 		}
 	}
 }

@@ -75,8 +75,8 @@ namespace Layout
 			Load();
 			foreach (Route route in routes.Routes)
 			{
-				Assert.AreEqual(settlements.Places[route.from].centre, route.cells[0]);
-				Assert.AreEqual(settlements.Places[route.to].centre, route.cells[route.cells.Length - 1]);
+				Assert.AreEqual(routes.Stations[route.from], route.cells[0], $"line {route.from}-{route.to} leaves from its station");
+				Assert.AreEqual(routes.Stations[route.to], route.cells[route.cells.Length - 1], $"line {route.from}-{route.to} arrives at its station");
 				for (int i = 1; i < route.cells.Length; i++)
 				{
 					bool neighbour = false;
@@ -85,6 +85,49 @@ namespace Layout
 						neighbour |= cells.Neighbour(route.cells[i - 1], k) == route.cells[i];
 					}
 					Assert.IsTrue(neighbour, $"line {route.from}-{route.to}, step {i}");
+				}
+			}
+		}
+
+		/// Every place on the network has one station, a cell of its own; the capital's at its centre (the elevator base's
+		/// Central Station), every other's where its first line enters it (the line's next cell outside the place)
+		[Test]
+		public void EachPlaceHasItsStation()
+		{
+			Load();
+			int stations = 0;
+			for (int s = 0; s < settlements.Places.Length; s++)
+			{
+				int station = routes.Stations[s];
+				if (station < 0)
+				{
+					continue;
+				}
+				stations++;
+				Assert.AreEqual(s, settlements.SettlementOf[station], $"place {s}'s station is its own cell");
+				if (settlements.Places[s].kind == SettlementKind.Capital)
+				{
+					Assert.AreEqual(settlements.Places[s].centre, station);
+				}
+			}
+			Assert.Greater(stations, 10);
+			System.Collections.Generic.HashSet<int> firstEntered = new System.Collections.Generic.HashSet<int>();
+			foreach (Route route in routes.Routes)
+			{
+				if (route.cells.Length > 1 && settlements.SettlementOf[route.cells[1]] != route.from)
+				{
+					firstEntered.Add(route.cells[0]);
+				}
+				if (route.cells.Length > 1 && settlements.SettlementOf[route.cells[route.cells.Length - 2]] != route.to)
+				{
+					firstEntered.Add(route.cells[route.cells.Length - 1]);
+				}
+			}
+			for (int s = 0; s < settlements.Places.Length; s++)
+			{
+				if (routes.Stations[s] >= 0 && settlements.Places[s].kind != SettlementKind.Capital)
+				{
+					Assert.IsTrue(firstEntered.Contains(routes.Stations[s]), $"place {s}'s station is where a line enters it");
 				}
 			}
 		}

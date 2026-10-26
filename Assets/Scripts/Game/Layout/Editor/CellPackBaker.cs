@@ -47,7 +47,7 @@ namespace Layout
 					cell = c, seed = cells.Seeds[c], corners = new Vector2[corners], neighbours = new int[corners], edges = new EdgeKind[corners], use = landUse.Uses[c],
 					cover = cover.Covers[c], shore = shore.Kinds[c], band = climate.Bands[c], wetness = climate.Wetness[c], usable = claims.Usable[c],
 					region = regions.Region[c], settlement = settlements.SettlementOf[c], ring = settlements.Ring[c],
-					terraceStep = settlements.SettlementOf[c] >= 0 ? edits.Steps[settlements.SettlementOf[c]] : 0,
+					terraceStep = settlements.SettlementOf[c] >= 0 ? edits.Steps[settlements.SettlementOf[c]] : 0, station = claims.WholeCell[c] == ClaimKind.Station,
 				};
 				for (int k = 0; k < corners; k++)
 				{

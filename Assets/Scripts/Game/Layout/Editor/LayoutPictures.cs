@@ -429,6 +429,7 @@ namespace Layout
 			new Color(0.3f, 0.58f, 0.86f), new Color(1f, 0.8f, 0.15f), new Color(0.62f, 0.35f, 0.9f),
 			new Color(0.6f, 0.36f, 0.16f), new Color(0.9f, 0.45f, 0.1f), new Color(0.4f, 0.8f, 0.95f), new Color(0.95f, 0.85f, 0.2f),
 			new Color(0.86f, 0.74f, 0.5f), new Color(0.12f, 0.36f, 0.14f), new Color(0.55f, 0.55f, 0.52f), new Color(0.45f, 0.3f, 0.18f), new Color(1f, 1f, 1f),
+			new Color(0.75f, 0.75f, 0.8f),
 		};
 
 		/// The claims at a whole-world scale: each cell shaded by how much of it is still usable (white all of it, deep
@@ -509,8 +510,8 @@ namespace Layout
 				{
 					Vector2 p = new Vector2((x + 0.5f - size / 2f) * pixel, (y + 0.5f - size / 2f) * pixel);
 					bool inside = Inside(plan.corners, p);
-					Color colour = inside ? ground : outside;
-					if ((layers & CellLayers.Benches) != 0)
+					Color colour = inside ? plan.station ? ClaimColours[(int)ClaimKind.Station] : ground : outside;
+					if ((layers & CellLayers.Benches) != 0 && !plan.station)
 					{
 						foreach (CellBench bench in plan.benches)
 						{
@@ -727,7 +728,8 @@ namespace Layout
 			}
 			float metres = Mathf.Max(200, reach * 2.4f);
 			Texture2D picture = CloseUp(heights, cells, centre, metres, size, out float _, out float _, claims);
-			float radius = centre.magnitude;
+			// The planet's radius (a seed's), not the averaged centre's, which lies below the surface across a city
+			float radius = cells.Seeds[settlements.Places[settlement].centre].magnitude;
 			Vector3 up = centre.normalized;
 			Vector3 east = Vector3.Cross(Vector3.up, up).sqrMagnitude > 1e-6f ? Vector3.Cross(Vector3.up, up).normalized : Vector3.right;
 			Vector3 north = Vector3.Cross(up, east);

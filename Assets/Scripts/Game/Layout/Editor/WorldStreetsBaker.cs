@@ -20,7 +20,7 @@ namespace Layout
 			{
 				return "Work out the ground edits and gather the claims first";
 			}
-			WorldStreets streets = WorldStreets.Lay(heights, cells, settlements, claims, edits, settings);
+			WorldStreets streets = WorldStreets.Lay(heights, cells, settlements, claims, edits, WorldRoutesBaker.Load(bodyName), settings);
 			System.IO.File.WriteAllBytes(PathFor(bodyName), streets.ToBytes());
 			return $"{bodyName}: {Summary(streets)}; laid out in {timer.ElapsedMilliseconds} ms";
 		}

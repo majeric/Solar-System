@@ -85,6 +85,9 @@ namespace Layout
 		/// A settled cell's terrace step (m), or 0
 		public float terraceStep;
 
+		/// Whether the cell is its settlement's railway station
+		public bool station;
+
 		/// Its settlement's outline near it, as pairs of points, for fading the terraces at the edge
 		public List<Vector2> outline = new List<Vector2>();
 
@@ -194,6 +197,7 @@ namespace Layout
 			writer.Write(settlement);
 			writer.Write(ring);
 			writer.Write(terraceStep);
+			writer.Write(station);
 			writer.Write(outline.Count);
 			foreach (Vector2 p in outline)
 			{
@@ -298,6 +302,7 @@ namespace Layout
 			plan.settlement = reader.ReadInt32();
 			plan.ring = reader.ReadInt32();
 			plan.terraceStep = reader.ReadSingle();
+			plan.station = reader.ReadBoolean();
 			int outline = reader.ReadInt32();
 			for (int i = 0; i < outline; i++)
 			{
@@ -398,7 +403,7 @@ namespace Layout
 	public class CellPack
 	{
 		private const int Magic = 0x4B435049; // "IPCK"
-		private const int Version = 5;
+		private const int Version = 6;
 
 		/// Writes every plan to a file: the header, the index of record offsets, then the records
 		public static void Save(string path, IReadOnlyList<CellPlan> plans)

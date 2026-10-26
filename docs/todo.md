@@ -5277,6 +5277,17 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-10-25: [checked] **World layout: station cells (lines end at the first cell they enter)** (Majeric,
+  2026-10-25): Majeric, 2026-10-25: 'We do need to ear-mark certain cells as train stations', then 'have them end at
+  the first cell it enters in the settlement.' Each place's station is the first of its cells its first line enters
+  (the capital's stays at its centre, the elevator base's Central Station); every later line to it ends at that
+  station and goes round the place's other cells (a step into a town cell costs four times). The station cell is
+  claimed whole (ClaimKind.Station): no plots, one level bench at the track's height there; cell plans mark it (pack
+  version 6) and the Cell Inspector finds and shows it. Humble Abode: 42 stations; 182 km of railway (was 178), lines
+  going round towns. Also fixed on the way: wide strips (earthworks to 30 m) were missing from the claims' cell lookup
+  beyond their ends' neighbours, and the town map drew rivers and railways only in small towns (it worked below the
+  surface across a city). 124 layout tests pass. Awaiting Majeric's look. Majeric, 2026-10-25: the stations look
+  right.
 - 2026-10-25: [checked] **Cell Inspector: look inside any cell's plan** (Majeric, 2026-10-25): Majeric, 2026-10-25: 'I
   would like to be able to inspect the cell data visually.' Heliopause > Cell Inspector (CellInspectorWindow): reads
   one cell's plan straight from the pack, draws it with switchable layers (edges, strips with their earthworks, spots,
