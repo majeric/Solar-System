@@ -218,6 +218,19 @@ Decided the same day: **rivers run through the cells**, not along their edges (M
 might be weird. The geometry might not work as nicely"). A river crossing a cell claims its strip, leaving a usable
 part on each bank.
 
+**Regions, built 2026-10-25** (`WorldRegions`, `Editor/WorldRegionsBaker`, the window's Regions panel): seats spread as
+far apart as they can be over the land (only on landmasses with a fair share of it), then each region grown over the
+cells cheapest first: distance, plus climbing either way (borders settle on ridges), plus crossing rivers (dearer as
+they widen), plus going over water; a region with more than its share of land grows more slowly (balance). Each takes
+the sea two cells out from its coast; the open sea is nobody's. Humble Abode with six: 61, 43, 32, 49, 31 and 25 km² of
+land. First look: the two ice caps each made a whole region, and regions reach across straits to islands.
+
+**The ice caps are one international region** (Majeric, 2026-10-25: "They can be an 'international region' with
+research stations"): land at least half icy (the climate's ice) belongs to no province; seats stay off it, provinces
+don't grow over it, and its coastal waters are international too (coastal waters go to whoever holds the nearest
+coast). Research stations go there in the settlements layer. Humble Abode now: six provinces of 23 to 61 km² of land,
+and 24 km² of international ice.
+
 **The cells, built 2026-10-25** (`SphereVoronoi`, `WorldCells`, the World Layout window's Cells panel): a Fibonacci
 lattice of seeds, as many as the cell size asks for, each nudged at random (irregularity), relaxed toward its cell's
 centre (Lloyd's), then exact spherical Voronoi cells, each corner shared by three cells. Settings in the window: size,

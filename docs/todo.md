@@ -5271,6 +5271,13 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-10-25: [checked] **World layout: regions grown over the cells** (2026-10-25): Layer 6 of the world plan. Seats
+  spread over the land, regions grown cheapest first (ridges, rivers and water dear, balance by land), coastal waters
+  taken (WorldRegions); settings in the layout asset; the regions map in the World Layout window. Humble Abode: six
+  regions, 25-61 km² of land. 6 tests. Open: the ice caps make whole regions. Awaiting Majeric's look. *2026-10-25:*
+  The ice caps are now one international region (Majeric): land at least half icy belongs to no province, seats off
+  it, its waters international; coastal waters go to the nearest coast's owner. Six provinces of 23-61 km², 24 km² of
+  international ice. Research stations to place in the settlements layer. Majeric, 2026-10-25: regions look good.
 - 2026-10-25: [checked] **World layout: rivers and lakes** (2026-10-25): Layer 5 of the world plan. Priority-flood
   from the sea, lakes in hollows deeper than a set depth, rain gathered downhill from the climate's wetness, rivers
   past a threshold (WorldRivers); settings in the layout asset; the rivers map in the World Layout window. Humble

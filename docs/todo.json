@@ -3519,6 +3519,27 @@
       "title": "Done",
       "items": [
         {
+          "id": "world-layout-regions",
+          "title": "World layout: regions grown over the cells",
+          "status": "checked",
+          "priority": "high",
+          "project": "humble-abode",
+          "date": "2026-10-25",
+          "updated": "2026-10-25",
+          "completed": "2026-10-25",
+          "body": "Layer 6 of the world plan. Seats spread over the land, regions grown cheapest first (ridges, rivers and water dear, balance by land), coastal waters taken (WorldRegions); settings in the layout asset; the regions map in the World Layout window. Humble Abode: six regions, 25-61 km² of land. 6 tests. Open: the ice caps make whole regions. Awaiting Majeric's look.",
+          "notes": [
+            {
+              "date": "2026-10-25",
+              "text": "The ice caps are now one international region (Majeric): land at least half icy belongs to no province, seats off it, its waters international; coastal waters go to the nearest coast's owner. Six provinces of 23-61 km², 24 km² of international ice. Research stations to place in the settlements layer."
+            },
+            {
+              "date": "2026-10-25",
+              "text": "Majeric, 2026-10-25: regions look good."
+            }
+          ]
+        },
+        {
           "id": "world-layout-rivers",
           "title": "World layout: rivers and lakes",
           "status": "checked",
