@@ -12,17 +12,21 @@ namespace Layout
 		private static WorldHeights heights;
 		private static WorldCells cells;
 		private static WorldGroundEdits edits;
+		private static WorldStreets streets;
+		private static List<Bench>[] benches;
 
 		private static void Load()
 		{
 			heights ??= WorldHeightsBaker.Load("Humble Abode");
 			cells ??= WorldCellsBaker.Load("Humble Abode");
 			edits ??= WorldGroundEditsBaker.Load("Humble Abode");
+			streets ??= WorldStreetsBaker.Load("Humble Abode");
+			benches ??= streets.BenchesByCell(cells);
 		}
 
-		/// The edited ground from the whole world's edits: every line near the point, every pad, the settlement's whole
-		/// outline
-		private static float EditedInWorld(Vector3 point, float ground, int settlement)
+		/// The edited ground from the whole world's edits: every line near the point, every pad, the bench it is on and the
+		/// settlement's whole outline
+		private static float EditedInWorld(Vector3 point, float ground, int cell, int settlement)
 		{
 			List<LineEdit> near = new List<LineEdit>();
 			foreach (LineEdit line in edits.Lines)
@@ -36,9 +40,9 @@ namespace Layout
 					}
 				}
 			}
-			float step = settlement >= 0 ? edits.Steps[settlement] : 0;
-			float weight = step > 0 ? WorldGroundEdits.TerraceWeight(point, edits.Outlines[settlement], edits.Settings.EdgeBlend) : 0;
-			return WorldGroundEdits.Edited(point, ground, step, weight, near, edits.Pads, edits.Settings.PadFlat, edits.Settings.SideSlope);
+			float level = WorldStreets.LevelAt(cells.Seeds[cell], point, benches[cell]);
+			float weight = float.IsNaN(level) ? 0 : WorldGroundEdits.TerraceWeight(point, edits.Outlines[settlement], edits.Settings.EdgeBlend);
+			return WorldGroundEdits.Edited(point, ground, level, weight, near, edits.Pads, edits.Settings.PadFlat, edits.Settings.SideSlope);
 		}
 
 		/// On a railway's centreline, taken alone, the ground is the track (to a centimetre)
@@ -59,7 +63,7 @@ namespace Layout
 					{
 						continue;
 					}
-					float edited = WorldGroundEdits.Edited(line.points[i], heights.HeightAt(line.points[i]), 0, 0, new[] { line }, new PadEdit[0], 0, edits.Settings.SideSlope);
+					float edited = WorldGroundEdits.Edited(line.points[i], heights.HeightAt(line.points[i]), float.NaN, 0, new[] { line }, new PadEdit[0], 0, edits.Settings.SideSlope);
 					Assert.AreEqual(line.height[i], edited, 0.01f, $"railway point {i}");
 					checkedPoints++;
 				}
@@ -99,7 +103,7 @@ namespace Layout
 					{
 						Vector3 p = (line.points[i] + side * d).normalized * line.points[i].magnitude;
 						float ground = heights.HeightAt(p);
-						float edited = WorldGroundEdits.Edited(p, ground, 0, 0, new[] { line }, new PadEdit[0], 0, edits.Settings.SideSlope);
+						float edited = WorldGroundEdits.Edited(p, ground, float.NaN, 0, new[] { line }, new PadEdit[0], 0, edits.Settings.SideSlope);
 						if (d > 0)
 						{
 							Assert.LessOrEqual(Mathf.Abs(edited - lastEdited), Mathf.Abs(ground - lastGround) + step * (1 / edits.Settings.SideSlope + 2 * grade) + 0.05f, $"railway point {i}, {d:F2} m out: edited {lastEdited:F3} to {edited:F3}, ground {lastGround:F3} to {ground:F3}, track {line.height[i]:F3}, half {line.half[i]:F2}, sides {line.sides[i]:F2}, line of {line.points.Length}");
@@ -114,7 +118,8 @@ namespace Layout
 			Assert.Greater(checkedPoints, 100);
 		}
 
-		/// Terraces never cut or fill more than half a step, and no settlement's step is more than the most allowed
+		/// Each bench is level within the ground it covers (between the lowest and highest of its corners and middle), and
+		/// no settlement's step is more than the most allowed
 		[Test]
 		public void TerracesStayCloseToTheHill()
 		{
@@ -123,12 +128,55 @@ namespace Layout
 			{
 				Assert.LessOrEqual(step, edits.Settings.TerraceStep + 1e-4f);
 			}
-			float most = edits.Settings.TerraceStep;
-			for (float ground = -20; ground < 600; ground += 0.37f)
+			Assert.Greater(streets.Benches.Length, 100);
+			for (int i = 0; i < streets.Benches.Length; i += 3)
 			{
-				float edited = WorldGroundEdits.Edited(Vector3.up * 1000, ground, most, 1, new LineEdit[0], new PadEdit[0], 0, edits.Settings.SideSlope);
-				Assert.LessOrEqual(Mathf.Abs(edited - ground), most / 2 + 1e-3f, $"ground {ground}");
+				Bench bench = streets.Benches[i];
+				Vector3 middle = Vector3.zero;
+				foreach (Vector3 p in bench.corners)
+				{
+					middle += p / bench.corners.Length;
+				}
+				float low = heights.HeightAt(middle);
+				float high = low;
+				foreach (Vector3 p in bench.corners)
+				{
+					low = Mathf.Min(low, heights.HeightAt(p));
+					high = Mathf.Max(high, heights.HeightAt(p));
+				}
+				Assert.GreaterOrEqual(bench.level, low - 1, $"bench {i}");
+				Assert.LessOrEqual(bench.level, high + 1, $"bench {i}");
 			}
+		}
+
+		/// Every plot of a terraced settlement sits on one bench: its corners (drawn in a little) all on the same one
+		[Test]
+		public void PlotsSitOnOneBench()
+		{
+			Load();
+			int checkedPlots = 0;
+			for (int i = 0; i < streets.Plots.Length; i += 5)
+			{
+				Plot plot = streets.Plots[i];
+				if (edits.Steps[plot.settlement] <= 0)
+				{
+					continue;
+				}
+				Vector3 centre = Vector3.zero;
+				foreach (Vector3 p in plot.corners)
+				{
+					centre += p / plot.corners.Length;
+				}
+				Vector3 seed = cells.Seeds[plot.cell];
+				float level = WorldStreets.LevelAt(seed, centre, benches[plot.cell]);
+				Assert.IsFalse(float.IsNaN(level), $"plot {i} on a bench");
+				foreach (Vector3 p in plot.corners)
+				{
+					Assert.AreEqual(level, WorldStreets.LevelAt(seed, Vector3.Lerp(p, centre, 0.05f), benches[plot.cell]), 1e-4f, $"plot {i}");
+				}
+				checkedPlots++;
+			}
+			Assert.Greater(checkedPlots, 500);
 		}
 
 		/// Benches are about as deep as asked: a settlement's step is its slope times the bench depth (so gentle ground
@@ -170,7 +218,7 @@ namespace Layout
 					Vector3 p = (outline[i] + outline[i + 1]) / 2;
 					float ground = heights.HeightAt(p);
 					float weight = WorldGroundEdits.TerraceWeight(p, outline, edits.Settings.EdgeBlend);
-					float edited = WorldGroundEdits.Edited(p, ground, edits.Steps[s], weight, new LineEdit[0], new PadEdit[0], 0, edits.Settings.SideSlope);
+					float edited = WorldGroundEdits.Edited(p, ground, ground + edits.Steps[s], weight, new LineEdit[0], new PadEdit[0], 0, edits.Settings.SideSlope);
 					Assert.AreEqual(ground, edited, 1e-3f, $"settlement {s}, outline edge {i / 2}");
 					checkedPoints++;
 				}
@@ -227,7 +275,7 @@ namespace Layout
 					{
 						Vector3 p = (line.points[i] + side * d).normalized * line.points[i].magnitude;
 						float ground = heights.HeightAt(p);
-						if (Mathf.Abs(WorldGroundEdits.Edited(p, ground, 0, 0, new[] { line }, new PadEdit[0], 0, edits.Settings.SideSlope) - ground) < 0.01f)
+						if (Mathf.Abs(WorldGroundEdits.Edited(p, ground, float.NaN, 0, new[] { line }, new PadEdit[0], 0, edits.Settings.SideSlope) - ground) < 0.01f)
 						{
 							continue;
 						}
@@ -270,7 +318,7 @@ namespace Layout
 						continue;
 					}
 					float ground = heights.HeightAt(p);
-					float world = EditedInWorld(p, ground, plan.settlement);
+					float world = EditedInWorld(p, ground, c, plan.settlement);
 					float fromPlan = plan.EditedHeight(local, ground, edits.Settings);
 					samples++;
 					edited += Mathf.Abs(world - ground) > 0.01f ? 1 : 0;
@@ -278,7 +326,7 @@ namespace Layout
 				}
 			}
 			Debug.Log($"ground edits: {samples} points, {edited} edited, {disagree} where the plan disagrees");
-			Assert.Greater(edited, 1000);
+			Assert.Greater(edited, 800);
 			Assert.LessOrEqual(disagree, samples / 1000, $"{disagree} of {samples} points disagree");
 		}
 

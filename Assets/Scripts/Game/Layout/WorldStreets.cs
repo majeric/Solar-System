@@ -76,6 +76,15 @@ namespace Layout
 		public Vector3[] corners;
 	}
 
+	/// A bench: one strip of a terraced settlement's block, between its terrace paths, levelled at the ground's height
+	/// at its middle
+	public class Bench
+	{
+		public int cell;
+		public float level;
+		public Vector3[] corners;
+	}
+
 	/// Inside the settlements: streets on the cell edges between a settlement's cells and a path round its outline,
 	/// terrace paths along the slope where it is terraced, and the blocks between them cut into plots. A block is its
 	/// cell (Voronoi cells are convex) drawn in from each edge by half the path there, then split into strips by the
@@ -83,21 +92,25 @@ namespace Layout
 	/// generator cut lots, until the plots are the size aimed at: small and irregular in the old core, larger and
 	/// regular in the later rings round it (Majeric, 2026-10-22: towns are built in layers over time). A block deeper
 	/// than twice the plot depth is first cut once lengthwise, so every plot keeps a path in front. Plots that would
-	/// lie on a railway, river, crossing or other claimed spot are left as open ground
+	/// lie on a railway, river, crossing or other claimed spot are left as open ground. In a terraced settlement each
+	/// strip is a bench, levelled at its middle's height; the terrace paths keep the natural slope between them, so
+	/// the ground's terraces follow the paths and every plot sits on one bench
 	public class WorldStreets
 	{
 		private const int Magic = 0x54535049; // "IPST"
-		private const int Version = 1;
+		private const int Version = 2;
 
 		public readonly StreetSettings Settings;
 		public readonly StreetPath[] Paths;
 		public readonly Plot[] Plots;
+		public readonly Bench[] Benches;
 
-		public WorldStreets(StreetSettings settings, StreetPath[] paths, Plot[] plots)
+		public WorldStreets(StreetSettings settings, StreetPath[] paths, Plot[] plots, Bench[] benches)
 		{
 			Settings = settings;
 			Paths = paths;
 			Plots = plots;
+			Benches = benches;
 		}
 
 		public static WorldStreets Lay(WorldHeights heights, WorldCells cells, WorldSettlements settlements, WorldClaims claims, WorldGroundEdits edits, StreetSettings settings)
@@ -106,6 +119,7 @@ namespace Layout
 			List<int> none = new List<int>();
 			List<StreetPath> paths = new List<StreetPath>();
 			List<Plot> plots = new List<Plot>();
+			List<Bench> benches = new List<Bench>();
 			for (int c = 0; c < cells.Count; c++)
 			{
 				int s = settlements.SettlementOf[c];
@@ -154,6 +168,22 @@ namespace Layout
 					}
 				}
 
+				// Each strip of a terraced settlement a bench, level at its middle's height
+				if (edits != null && edits.Steps[s] > 0)
+				{
+					foreach (List<Vector2> strip in strips)
+					{
+						Vector2 middle = Vector2.zero;
+						Vector3[] world = new Vector3[strip.Count];
+						for (int i = 0; i < strip.Count; i++)
+						{
+							middle += strip[i] / strip.Count;
+							world[i] = CellPlan.ToWorld(seed, strip[i]);
+						}
+						benches.Add(new Bench { cell = c, level = heights.HeightAt(CellPlan.ToWorld(seed, middle)), corners = world });
+					}
+				}
+
 				// Each strip cut into plots, the size aimed at growing ring by ring out from the centre
 				int ring = Mathf.Max(0, settlements.Ring[c]);
 				float share = Mathf.Clamp01((float)ring / settings.OuterRing);
@@ -183,7 +213,55 @@ namespace Layout
 					plots.Add(new Plot { settlement = s, cell = c, ring = ring, corners = world });
 				}
 			}
-			return new WorldStreets(settings, paths.ToArray(), plots.ToArray());
+			return new WorldStreets(settings, paths.ToArray(), plots.ToArray(), benches.ToArray());
+		}
+
+		/// Each cell's benches
+		public List<Bench>[] BenchesByCell(WorldCells cells)
+		{
+			List<Bench>[] byCell = new List<Bench>[cells.Count];
+			foreach (Bench bench in Benches)
+			{
+				(byCell[bench.cell] ??= new List<Bench>()).Add(bench);
+			}
+			return byCell;
+		}
+
+		/// The level of the bench a point is on, or NaN off every bench (on a path, or outside a terraced settlement):
+		/// the benches of the point's cell, whose seed gives the frame
+		public static float LevelAt(Vector3 seed, Vector3 point, List<Bench> benches)
+		{
+			if (benches == null)
+			{
+				return float.NaN;
+			}
+			Vector2 local = CellPlan.ToLocal(seed, point);
+			foreach (Bench bench in benches)
+			{
+				Vector2[] corners = new Vector2[bench.corners.Length];
+				for (int i = 0; i < corners.Length; i++)
+				{
+					corners[i] = CellPlan.ToLocal(seed, bench.corners[i]);
+				}
+				if (Inside(corners, local))
+				{
+					return bench.level;
+				}
+			}
+			return float.NaN;
+		}
+
+		public static bool Inside(IReadOnlyList<Vector2> polygon, Vector2 p)
+		{
+			bool inside = false;
+			for (int i = 0, j = polygon.Count - 1; i < polygon.Count; j = i++)
+			{
+				if ((polygon[i].y > p.y) != (polygon[j].y > p.y) && p.x < (polygon[j].x - polygon[i].x) * (p.y - polygon[i].y) / (polygon[j].y - polygon[i].y) + polygon[i].x)
+				{
+					inside = !inside;
+				}
+			}
+			return inside;
 		}
 
 		/// The unit normal of an edge pointing into the convex outline it belongs to
@@ -442,6 +520,17 @@ namespace Layout
 					Write(writer, p);
 				}
 			}
+			writer.Write(Benches.Length);
+			foreach (Bench bench in Benches)
+			{
+				writer.Write(bench.cell);
+				writer.Write(bench.level);
+				writer.Write(bench.corners.Length);
+				foreach (Vector3 p in bench.corners)
+				{
+					Write(writer, p);
+				}
+			}
 			writer.Flush();
 			return stream.ToArray();
 		}
@@ -476,7 +565,18 @@ namespace Layout
 				}
 				plots[i] = plot;
 			}
-			return new WorldStreets(settings, paths, plots);
+			Bench[] benches = new Bench[reader.ReadInt32()];
+			for (int i = 0; i < benches.Length; i++)
+			{
+				Bench bench = new Bench { cell = reader.ReadInt32(), level = reader.ReadSingle() };
+				bench.corners = new Vector3[reader.ReadInt32()];
+				for (int k = 0; k < bench.corners.Length; k++)
+				{
+					bench.corners[k] = Read(reader);
+				}
+				benches[i] = bench;
+			}
+			return new WorldStreets(settings, paths, plots, benches);
 		}
 
 		private static void Write(BinaryWriter writer, Vector3 v)

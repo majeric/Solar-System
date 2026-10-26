@@ -135,6 +135,7 @@ namespace Layout
 
 			// The paths inside the settlements reaching each cell, and each settled cell's plots
 			streets.ByCell(cells, out List<StreetPath>[] cellPaths, out List<Plot>[] cellPlots);
+			List<Bench>[] cellBenches = streets.BenchesByCell(cells);
 			for (int c = 0; c < cells.Count; c++)
 			{
 				CellPlan plan = plans[c];
@@ -150,6 +151,15 @@ namespace Layout
 						corners[k] = CellPlan.ToLocal(plan.seed, plot.corners[k]);
 					}
 					plan.plots.Add(new CellPlot { ring = plot.ring, corners = corners });
+				}
+				foreach (Bench bench in cellBenches[c] ?? new List<Bench>())
+				{
+					Vector2[] corners = new Vector2[bench.corners.Length];
+					for (int k = 0; k < corners.Length; k++)
+					{
+						corners[k] = CellPlan.ToLocal(plan.seed, bench.corners[k]);
+					}
+					plan.benches.Add(new CellBench { level = bench.level, corners = corners });
 				}
 			}
 

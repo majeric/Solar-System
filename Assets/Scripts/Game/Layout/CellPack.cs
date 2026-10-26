@@ -47,6 +47,13 @@ namespace Layout
 		public Vector2[] corners;
 	}
 
+	/// One of a terraced cell's benches, in the cell's frame, with its level (m)
+	public class CellBench
+	{
+		public float level;
+		public Vector2[] corners;
+	}
+
 	/// A special place within one cell, in the cell's frame
 	public class CellSpecial
 	{
@@ -86,6 +93,7 @@ namespace Layout
 		public List<CellSpecial> specials = new List<CellSpecial>();
 		public List<CellPath> paths = new List<CellPath>();
 		public List<CellPlot> plots = new List<CellPlot>();
+		public List<CellBench> benches = new List<CellBench>();
 
 		/// The cell's frame: east and north across the plane touching the planet at its seed (the same as the claims'
 		/// sampling, so both agree)
@@ -141,8 +149,17 @@ namespace Layout
 			{
 				edge.Add(ToWorld(p));
 			}
-			float weight = terraceStep > 0 ? WorldGroundEdits.TerraceWeight(point, edge, settings.EdgeBlend) : 0;
-			return WorldGroundEdits.Edited(point, ground, terraceStep, weight, lines, pads, settings.PadFlat, settings.SideSlope);
+			float level = float.NaN;
+			foreach (CellBench bench in benches)
+			{
+				if (WorldStreets.Inside(bench.corners, local))
+				{
+					level = bench.level;
+					break;
+				}
+			}
+			float weight = float.IsNaN(level) ? 0 : WorldGroundEdits.TerraceWeight(point, edge, settings.EdgeBlend);
+			return WorldGroundEdits.Edited(point, ground, level, weight, lines, pads, settings.PadFlat, settings.SideSlope);
 		}
 
 		/// A point in this cell's frame back onto the planet's base surface
@@ -245,6 +262,17 @@ namespace Layout
 					writer.Write(p.y);
 				}
 			}
+			writer.Write(benches.Count);
+			foreach (CellBench bench in benches)
+			{
+				writer.Write(bench.level);
+				writer.Write(bench.corners.Length);
+				foreach (Vector2 p in bench.corners)
+				{
+					writer.Write(p.x);
+					writer.Write(p.y);
+				}
+			}
 		}
 
 		public static CellPlan Read(BinaryReader reader)
@@ -341,6 +369,17 @@ namespace Layout
 				}
 				plan.plots.Add(plot);
 			}
+			int benches = reader.ReadInt32();
+			for (int i = 0; i < benches; i++)
+			{
+				CellBench bench = new CellBench { level = reader.ReadSingle() };
+				bench.corners = new Vector2[reader.ReadInt32()];
+				for (int k = 0; k < bench.corners.Length; k++)
+				{
+					bench.corners[k] = new Vector2(reader.ReadSingle(), reader.ReadSingle());
+				}
+				plan.benches.Add(bench);
+			}
 			return plan;
 		}
 
@@ -359,7 +398,7 @@ namespace Layout
 	public class CellPack
 	{
 		private const int Magic = 0x4B435049; // "IPCK"
-		private const int Version = 4;
+		private const int Version = 5;
 
 		/// Writes every plan to a file: the header, the index of record offsets, then the records
 		public static void Save(string path, IReadOnlyList<CellPlan> plans)

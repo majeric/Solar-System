@@ -235,17 +235,17 @@ namespace Layout
 			return byCell;
 		}
 
-		/// A point's height once the edits are made, from the natural ground there: the settlement's terraces first (its
-		/// step, 0 for none, held as far as the weight says), then a junction's pad, a river's channel (the lowest) and a
-		/// railway's bed over them (the nearest decides). The lines are given as candidates near the point (all of them
-		/// will do, slowly)
-		public static float Edited(Vector3 point, float ground, float terraceStep, float terraceWeight, IEnumerable<LineEdit> lines, IEnumerable<PadEdit> pads, float padFlat,
+		/// A point's height once the edits are made, from the natural ground there: the settlement's terraces first (the
+		/// level of the bench it is on, NaN off every bench, held as far as the weight says), then a junction's pad, a
+		/// river's channel (the lowest) and a railway's bed over them (the nearest decides). The lines are given as
+		/// candidates near the point (all of them will do, slowly)
+		public static float Edited(Vector3 point, float ground, float benchLevel, float terraceWeight, IEnumerable<LineEdit> lines, IEnumerable<PadEdit> pads, float padFlat,
 			float sideSlope)
 		{
 			float height = ground;
-			if (terraceStep > 0)
+			if (!float.IsNaN(benchLevel))
 			{
-				height = Mathf.Lerp(ground, Mathf.Round(ground / terraceStep) * terraceStep, terraceWeight);
+				height = Mathf.Lerp(ground, benchLevel, terraceWeight);
 			}
 			foreach (PadEdit pad in pads)
 			{

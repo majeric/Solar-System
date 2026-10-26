@@ -359,6 +359,12 @@ are left open. Humble Abode: 28,883 plots, 98 km of streets; every cell plan car
 ground's terraces follow the contours while the terrace paths are straight, so the two don't line up yet; no squares
 or greens; the street web is the cells' web.
 
+**The terraces follow the paths, 2026-10-25.** In a terraced settlement each strip between terrace paths is now a
+bench, levelled at the ground's height at its middle; the paths and streets keep the natural slope, so the steps
+fall along their edges and every plot sits on one bench. This replaces the contour terraces. The benches are laid
+out with the streets, so the pipeline is ground edits (railways, rivers, pads, each settlement's step), claims,
+streets and benches, cell plans; a cell's plan carries its benches.
+
 **The cells, built 2026-10-25** (`SphereVoronoi`, `WorldCells`, the World Layout window's Cells panel): a Fibonacci
 lattice of seeds, as many as the cell size asks for, each nudged at random (irregularity), relaxed toward its cell's
 centre (Lloyd's), then exact spherical Voronoi cells, each corner shared by three cells. Settings in the window: size,

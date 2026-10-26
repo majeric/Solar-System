@@ -3528,6 +3528,24 @@
       "title": "Done",
       "items": [
         {
+          "id": "world-layout-benches",
+          "title": "World layout: the ground's terraces follow the terrace paths (benches)",
+          "status": "checked",
+          "priority": "high",
+          "project": "humble-abode",
+          "requestedBy": "Majeric",
+          "date": "2026-10-25",
+          "updated": "2026-10-25",
+          "completed": "2026-10-25",
+          "body": "Built 2026-10-25: in a terraced settlement each strip between terrace paths (the block drawn in from its streets) is a bench, levelled at its middle's height; the paths and streets keep the natural slope, so the steps fall along their edges and every plot sits on one bench. The fade at the settlement's outline stays. The benches are laid out with the streets (WorldStreets.Benches) and each cell plan carries its own (pack version 5); CellPlan.EditedHeight still matches the whole world at every test point. 123 layout tests pass. Awaiting Majeric's look.",
+          "notes": [
+            {
+              "date": "2026-10-25",
+              "text": "Majeric, 2026-10-25: the benches look right."
+            }
+          ]
+        },
+        {
           "id": "world-layout-inside-settlements",
           "title": "World layout: inside settlements (streets, terrace paths, blocks, plots)",
           "status": "checked",

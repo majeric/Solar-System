@@ -1066,7 +1066,7 @@ namespace Layout
 				{
 					Apply();
 					Run(() => WorldGroundEditsBaker.WorkAndSave(bodyName, Settings().groundEdits) + "\n" + WorldClaimsBaker.GatherAndSave(bodyName, Settings().claims) + "\n" +
-					          CellPackBaker.CutAndSave(bodyName));
+					          WorldStreetsBaker.LayAndSave(bodyName, Settings().streets) + "\n" + CellPackBaker.CutAndSave(bodyName));
 				}
 			}
 			if (editsNote == null)
@@ -1075,7 +1075,7 @@ namespace Layout
 				editsNote = worked != null && Heights() != null ? WorldGroundEditsBaker.Summary(worked, Heights()) : "Not worked out yet.";
 			}
 			Line(editsNote);
-			Line("Working them out gathers the claims and writes the cell plans again (the railways' claims widen for their earthworks).");
+			Line("Working them out gathers the claims, lays out the settlements' streets and benches and writes the cell plans again (the railways' claims widen for their earthworks; a terraced settlement's benches are the strips between its terrace paths).");
 		}
 
 		private void DrawStreets()

@@ -575,7 +575,8 @@ namespace Layout
 		/// A close look at the ground once the edits are made, beside the same ground as it was: straight down, north up,
 		/// each coloured over the pair's range and lit from the north-west with the relief doubled, so terraces, cuttings,
 		/// banks and channels show
-		public static Texture2D EditsCloseUp(WorldHeights heights, WorldCells cells, WorldSettlements settlements, WorldGroundEdits edits, Vector3 centre, float metres, int size)
+		public static Texture2D EditsCloseUp(WorldHeights heights, WorldCells cells, WorldSettlements settlements, WorldGroundEdits edits, WorldStreets streets, Vector3 centre,
+			float metres, int size)
 		{
 			float radius = ((SphereGrid)heights.Grid).Radius;
 			Vector3 up = centre.normalized;
@@ -586,6 +587,7 @@ namespace Layout
 			List<PadEdit> noPads = new List<PadEdit>();
 			List<Vector3>[] outlines = edits.OutlineByCell(cells, settlements);
 			List<Vector3> noOutline = new List<Vector3>();
+			List<Bench>[] benches = streets.BenchesByCell(cells);
 			float[,] before = new float[size, size];
 			float[,] after = new float[size, size];
 			System.Threading.Tasks.Parallel.For(0, size, y =>
@@ -605,10 +607,9 @@ namespace Layout
 						}
 					}
 					before[x, y] = ground;
-					int settlement = settlements.SettlementOf[cell];
-					float step = settlement >= 0 ? edits.Steps[settlement] : 0;
-					float weight = step > 0 ? WorldGroundEdits.TerraceWeight(point, outlines[cell] ?? noOutline, edits.Settings.EdgeBlend) : 0;
-					after[x, y] = WorldGroundEdits.Edited(point, ground, step, weight, lines, pads[cell] ?? noPads, edits.Settings.PadFlat, edits.Settings.SideSlope);
+					float level = WorldStreets.LevelAt(cells.Seeds[cell], point, benches[cell]);
+					float weight = float.IsNaN(level) ? 0 : WorldGroundEdits.TerraceWeight(point, outlines[cell] ?? noOutline, edits.Settings.EdgeBlend);
+					after[x, y] = WorldGroundEdits.Edited(point, ground, level, weight, lines, pads[cell] ?? noPads, edits.Settings.PadFlat, edits.Settings.SideSlope);
 				}
 			});
 			float low = float.PositiveInfinity;

@@ -5274,6 +5274,13 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-10-25: [checked] **World layout: the ground's terraces follow the terrace paths (benches)** (Majeric,
+  2026-10-25): Built 2026-10-25: in a terraced settlement each strip between terrace paths (the block drawn in from
+  its streets) is a bench, levelled at its middle's height; the paths and streets keep the natural slope, so the steps
+  fall along their edges and every plot sits on one bench. The fade at the settlement's outline stays. The benches are
+  laid out with the streets (WorldStreets.Benches) and each cell plan carries its own (pack version 5);
+  CellPlan.EditedHeight still matches the whole world at every test point. 123 layout tests pass. Awaiting Majeric's
+  look. Majeric, 2026-10-25: the benches look right.
 - 2026-10-25: [checked] **World layout: inside settlements (streets, terrace paths, blocks, plots)** (Majeric,
   2026-10-25): Built 2026-10-25 (WorldStreets, Editor/WorldStreetsBaker, the window's Inside settlements panel with a
   town map). Streets on the cell edges between a settlement's cells (6 m), a path round its outline (4 m), terrace
