@@ -115,6 +115,19 @@ MonoBehaviour:
     BridgeApproach: 15
     GradeCrossingRadius: 30
     JunctionRadius: 50
+  lanes:
+    LaneWidth: 4
+    HedgeWidth: 1.5
+    WallWidth: 1
+    FenceWidth: 0.3
+    ClimbCost: 3
+    RiverCost: 400
+    RailwayCost: 300
+    WallSlope: 18
+    WallHeight: 250
+    FordWidth: 5
+    BridgeFrom: 3
+    CrossingRadius: 10
   claims:
     RiverBank: 4
     RailwayMargin: 3

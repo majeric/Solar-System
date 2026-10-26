@@ -1,0 +1,549 @@
+﻿using System.Collections.Generic;
+using System.IO;
+using HumbleAbode;
+using UnityEngine;
+
+namespace Layout
+{
+	/// What runs along a cell edge
+	public enum EdgeKind : byte
+	{
+		None,
+		Lane,
+		Hedge,
+		Wall,
+		Fence,
+	}
+
+	/// What a lane meets
+	public enum LaneCrossing : byte
+	{
+		/// Across the rails on the level
+		LevelCrossing,
+
+		/// Over the railway, where the track is in a cutting
+		OverBridge,
+
+		/// Under the railway, where the track is on an embankment or a viaduct
+		UnderBridge,
+
+		/// Through a narrow river
+		Ford,
+
+		/// Over a wider river
+		LaneBridge,
+	}
+
+	/// The lanes layer's settings, tunable in the World Layout window
+	[System.Serializable]
+	public struct LaneSettings
+	{
+		[Tooltip("A lane's width (m)")]
+		[Range(2, 8)] public float LaneWidth;
+
+		[Tooltip("A hedge's width (m)")]
+		[Range(0.5f, 4)] public float HedgeWidth;
+
+		[Tooltip("A dry-stone wall's width (m)")]
+		[Range(0.3f, 2)] public float WallWidth;
+
+		[Tooltip("A fence's width (m)")]
+		[Range(0.1f, 1)] public float FenceWidth;
+
+		[Tooltip("How much climbing costs a lane, per metre up or down against a metre along: higher keeps lanes to the gentle edges")]
+		[Range(0, 20)] public float ClimbCost;
+
+		[Tooltip("What crossing a river costs a lane (in metres of lane)")]
+		[Range(0, 2000)] public float RiverCost;
+
+		[Tooltip("What crossing a railway costs a lane (in metres of lane)")]
+		[Range(0, 2000)] public float RailwayCost;
+
+		[Tooltip("Boundaries are walls on ground steeper than this (degrees)")]
+		[Range(5, 40)] public float WallSlope;
+
+		[Tooltip("Boundaries are walls on ground higher than this (m above the sea)")]
+		[Range(0, 800)] public float WallHeight;
+
+		[Tooltip("A river narrower than this (m) is forded; wider ones are bridged")]
+		[Range(1, 20)] public float FordWidth;
+
+		[Tooltip("The track this far below (or above) the ground (m) takes the lane over (or under) it rather than across")]
+		[Range(1, 10)] public float BridgeFrom;
+
+		[Tooltip("The ground a lane's crossing claims round it (m of radius)")]
+		[Range(3, 40)] public float CrossingRadius;
+
+		public static LaneSettings Default => new LaneSettings
+		{
+			LaneWidth = 4, HedgeWidth = 1.5f, WallWidth = 1, FenceWidth = 0.3f, ClimbCost = 3, RiverCost = 400, RailwayCost = 300, WallSlope = 18, WallHeight = 250,
+			FordWidth = 5, BridgeFrom = 3, CrossingRadius = 10,
+		};
+	}
+
+	/// One cell edge: its two corners, the two cells it parts, and what runs along it
+	[System.Serializable]
+	public struct CellEdge
+	{
+		public int from;
+		public int to;
+		public int left;
+		public int right;
+		public EdgeKind kind;
+	}
+
+	/// Where a lane meets a river or a railway
+	[System.Serializable]
+	public struct LaneNode
+	{
+		public LaneCrossing kind;
+		public Vector3 centre;
+		public int edge;
+	}
+
+	/// Lanes, hedges and walls: the edge routes (docs/world-plan.md), what makes the country read as looked after from
+	/// a distance. The cell edges form a network; on it, lanes join every settlement on each landmass (cheapest edges
+	/// first: climbing, rivers and railways dear), then give every farmed cell a lane along one of its edges, its gate.
+	/// The other edges between farmed cells are boundaries: dry-stone walls on steep, high or dry ground, hedges on the
+	/// wetter lowland, fences in the tropics. Among the woods and wild the edges are left open. Where a lane meets a
+	/// railway it crosses on the level, or over or under a bridge where the track is in a cutting or up on a bank; where
+	/// it meets a river it fords a narrow one and bridges a wider
+	public class WorldLanes
+	{
+		private const int Magic = 0x4E575049; // "IWPN"
+		private const int Version = 1;
+
+		public readonly LaneSettings Settings;
+		public readonly CellEdge[] Edges;
+		public readonly LaneNode[] Nodes;
+
+		public WorldLanes(LaneSettings settings, CellEdge[] edges, LaneNode[] nodes)
+		{
+			Settings = settings;
+			Edges = edges;
+			Nodes = nodes;
+		}
+
+		public float WidthOf(EdgeKind kind) => kind switch
+		{
+			EdgeKind.Lane => Settings.LaneWidth,
+			EdgeKind.Hedge => Settings.HedgeWidth,
+			EdgeKind.Wall => Settings.WallWidth,
+			EdgeKind.Fence => Settings.FenceWidth,
+			_ => 0,
+		};
+
+		/// Farmed ground, which wants a gate and is bounded
+		public static bool Farmed(LandUse use) => use == LandUse.Gardens || use == LandUse.Fields || use == LandUse.Orchards || use == LandUse.Terraces ||
+		                                          use == LandUse.Pasture || use == LandUse.RoughPasture;
+
+		/// Ground a lane may run beside: land, not a lake or the ice
+		private static bool Passable(LandUse use) => use != LandUse.Sea && use != LandUse.Lake && use != LandUse.Ice;
+
+		/// Where each corridor crosses each cell edge: the edge, the point, and for railways the track's height over the
+		/// ground there (NaN for rivers), with the river's width
+		private struct EdgeCrossing
+		{
+			public int edge;
+			public Vector3 at;
+			public bool railway;
+			public float offset;
+			public float width;
+		}
+
+		public static WorldLanes Lay(WorldCells cells, WorldShore shore, WorldClimate climate, WorldSettlements settlements, WorldLandUse landUse,
+			WorldCorridors corridors, LaneSettings settings)
+		{
+			List<CellEdge> edges = AllEdges(cells);
+			List<int>[] edgesOfCell = new List<int>[cells.Count];
+			for (int e = 0; e < edges.Count; e++)
+			{
+				(edgesOfCell[edges[e].left] ??= new List<int>()).Add(e);
+				(edgesOfCell[edges[e].right] ??= new List<int>()).Add(e);
+			}
+			List<EdgeCrossing> crossings = Crossings(cells, edges, corridors);
+			float[] riverWidth = new float[edges.Count];
+			bool[] railway = new bool[edges.Count];
+			foreach (EdgeCrossing crossing in crossings)
+			{
+				if (crossing.railway)
+				{
+					railway[crossing.edge] = true;
+				}
+				else
+				{
+					riverWidth[crossing.edge] = Mathf.Max(riverWidth[crossing.edge], crossing.width);
+				}
+			}
+
+			// The corner graph: each passable edge a link, priced by its length, its climb and what it crosses
+			Dictionary<int, List<(int to, int edge)>> links = new Dictionary<int, List<(int, int)>>();
+			float[] cost = new float[edges.Count];
+			for (int e = 0; e < edges.Count; e++)
+			{
+				CellEdge edge = edges[e];
+				if (!Passable(landUse.Uses[edge.left]) || !Passable(landUse.Uses[edge.right]))
+				{
+					cost[e] = float.PositiveInfinity;
+					continue;
+				}
+				float length = Vector3.Distance(cells.Corners[edge.from], cells.Corners[edge.to]);
+				float climb = Mathf.Abs(cells.Mean[edge.left] - cells.Mean[edge.right]);
+				cost[e] = length + settings.ClimbCost * climb + (riverWidth[e] > 0 ? settings.RiverCost : 0) + (railway[e] ? settings.RailwayCost : 0);
+				(links.TryGetValue(edge.from, out List<(int, int)> a) ? a : links[edge.from] = new List<(int, int)>()).Add((edge.to, e));
+				(links.TryGetValue(edge.to, out List<(int, int)> b) ? b : links[edge.to] = new List<(int, int)>()).Add((edge.from, e));
+			}
+
+			bool[] lane = new bool[edges.Count];
+			HashSet<int> network = new HashSet<int>();
+			void Pave(List<int> path)
+			{
+				foreach (int e in path)
+				{
+					lane[e] = true;
+					network.Add(edges[e].from);
+					network.Add(edges[e].to);
+				}
+			}
+
+			// Each settlement's corners
+			List<int>[] cornersOf = new List<int>[settlements.Places.Length];
+			for (int s = 0; s < settlements.Places.Length; s++)
+			{
+				HashSet<int> set = new HashSet<int>();
+				foreach (int c in settlements.Places[s].cells)
+				{
+					for (int k = 0; k < cells.CornerCount(c); k++)
+					{
+						set.Add(cells.CellCorners[cells.Start[c] + k]);
+					}
+				}
+				cornersOf[s] = new List<int>(set);
+			}
+
+			// Join the settlements: from one settlement, keep adding the nearest one not yet joined by its cheapest path
+			// from the network (Prim's over shortest paths); a landmass done, start again on the next
+			List<int> waiting = new List<int>();
+			for (int s = 0; s < settlements.Places.Length; s++)
+			{
+				if (settlements.Places[s].kind != SettlementKind.ResearchStation)
+				{
+					waiting.Add(s);
+				}
+			}
+			while (waiting.Count > 0)
+			{
+				int first = waiting[0];
+				waiting.RemoveAt(0);
+				network.UnionWith(cornersOf[first]);
+				while (waiting.Count > 0)
+				{
+					Dictionary<int, int> settlementAt = new Dictionary<int, int>();
+					foreach (int s in waiting)
+					{
+						foreach (int c in cornersOf[s])
+						{
+							settlementAt[c] = s;
+						}
+					}
+					List<int> path = Nearest(network, settlementAt.Keys, links, cost, edges, out int reached);
+					if (path == null)
+					{
+						break;
+					}
+					Pave(path);
+					int joined = settlementAt[reached];
+					waiting.Remove(joined);
+					network.UnionWith(cornersOf[joined]);
+				}
+			}
+
+			// Every farmed cell a gate: if none of its edges is a lane, the cheapest way from one of its corners to the
+			// network, and the cheapest of its own edges at that corner as the gate
+			for (int c = 0; c < cells.Count; c++)
+			{
+				if (!Farmed(landUse.Uses[c]) || edgesOfCell[c] == null || edgesOfCell[c].Exists(e => lane[e]))
+				{
+					continue;
+				}
+				List<int> mine = new List<int>();
+				for (int k = 0; k < cells.CornerCount(c); k++)
+				{
+					mine.Add(cells.CellCorners[cells.Start[c] + k]);
+				}
+				int at = -1;
+				foreach (int corner in mine)
+				{
+					if (network.Contains(corner))
+					{
+						at = corner;
+						break;
+					}
+				}
+				if (at < 0)
+				{
+					// Searched outward from this cell's few corners until the network is met (not from the whole network)
+					List<int> path = Nearest(mine, network, links, cost, edges, out int _);
+					if (path != null && path.Count > 0)
+					{
+						Pave(path);
+						at = mine.Contains(edges[path[0]].from) ? edges[path[0]].from : edges[path[0]].to;
+					}
+				}
+				// The gate: this cell's cheapest passable edge at that corner (or anywhere, if the cell stands alone)
+				int gate = -1;
+				foreach (int e in edgesOfCell[c])
+				{
+					bool atCorner = at < 0 || edges[e].from == at || edges[e].to == at;
+					if (atCorner && !float.IsPositiveInfinity(cost[e]) && (gate < 0 || cost[e] < cost[gate]))
+					{
+						gate = e;
+					}
+				}
+				if (gate >= 0)
+				{
+					Pave(new List<int> { gate });
+				}
+			}
+
+			// What runs along each edge: lanes; boundaries between farmed cells; nothing elsewhere
+			for (int e = 0; e < edges.Count; e++)
+			{
+				CellEdge edge = edges[e];
+				if (lane[e])
+				{
+					edge.kind = EdgeKind.Lane;
+				}
+				else if (Farmed(landUse.Uses[edge.left]) && Farmed(landUse.Uses[edge.right]))
+				{
+					edge.kind = Boundary(cells, climate, shore, edge, settings);
+				}
+				edges[e] = edge;
+			}
+
+			// Where lanes meet the rivers and railways
+			List<LaneNode> nodes = new List<LaneNode>();
+			foreach (EdgeCrossing crossing in crossings)
+			{
+				if (!lane[crossing.edge])
+				{
+					continue;
+				}
+				LaneCrossing kind = crossing.railway
+					? crossing.offset <= -settings.BridgeFrom ? LaneCrossing.OverBridge : crossing.offset >= settings.BridgeFrom ? LaneCrossing.UnderBridge : LaneCrossing.LevelCrossing
+					: crossing.width < settings.FordWidth ? LaneCrossing.Ford : LaneCrossing.LaneBridge;
+				nodes.Add(new LaneNode { kind = kind, centre = crossing.at, edge = crossing.edge });
+			}
+			return new WorldLanes(settings, edges.ToArray(), nodes.ToArray());
+		}
+
+		/// Every cell edge once, with its two corners and the two cells it parts
+		public static List<CellEdge> AllEdges(WorldCells cells)
+		{
+			List<CellEdge> edges = new List<CellEdge>();
+			for (int c = 0; c < cells.Count; c++)
+			{
+				int corners = cells.CornerCount(c);
+				for (int k = 0; k < corners; k++)
+				{
+					int other = cells.Neighbour(c, k);
+					if (other < c)
+					{
+						continue;
+					}
+					edges.Add(new CellEdge { from = cells.CellCorners[cells.Start[c] + k], to = cells.CellCorners[cells.Start[c] + (k + 1) % corners], left = c, right = other });
+				}
+			}
+			return edges;
+		}
+
+		/// The cheapest path of edges from any source corner to any target corner (Dijkstra, kept to the corners it
+		/// reaches), the edges in order from the source, and the target reached; null when no target can be reached
+		private static List<int> Nearest(ICollection<int> sources, ICollection<int> targets, Dictionary<int, List<(int to, int edge)>> links, float[] cost,
+			List<CellEdge> edges, out int reached)
+		{
+			reached = -1;
+			HashSet<int> goal = new HashSet<int>(targets);
+			if (goal.Count == 0)
+			{
+				return null;
+			}
+			Dictionary<int, float> best = new Dictionary<int, float>();
+			Dictionary<int, int> cameBy = new Dictionary<int, int>();
+			SortedSet<(float cost, int corner)> open = new SortedSet<(float, int)>();
+			foreach (int s in sources)
+			{
+				best[s] = 0;
+				open.Add((0, s));
+			}
+			while (open.Count > 0)
+			{
+				(float here, int c) = open.Min;
+				open.Remove(open.Min);
+				if (goal.Contains(c))
+				{
+					reached = c;
+					break;
+				}
+				if (!links.TryGetValue(c, out List<(int to, int edge)> next))
+				{
+					continue;
+				}
+				foreach ((int to, int edge) in next)
+				{
+					float through = here + cost[edge];
+					if (!best.TryGetValue(to, out float known) || through < known)
+					{
+						if (best.ContainsKey(to))
+						{
+							open.Remove((known, to));
+						}
+						best[to] = through;
+						cameBy[to] = edge;
+						open.Add((through, to));
+					}
+				}
+			}
+			if (reached < 0)
+			{
+				return null;
+			}
+			List<int> path = new List<int>();
+			for (int c = reached; cameBy.TryGetValue(c, out int e); c = edges[e].from == c ? edges[e].to : edges[e].from)
+			{
+				path.Add(e);
+			}
+			path.Reverse();
+			return path;
+		}
+
+		/// A boundary's kind: a wall on steep, high or dry ground, a fence in the tropics, a hedge otherwise
+		private static EdgeKind Boundary(WorldCells cells, WorldClimate climate, WorldShore shore, CellEdge edge, LaneSettings settings)
+		{
+			float slope = Mathf.Max(WorldLandUse.Slope(cells, edge.left), WorldLandUse.Slope(cells, edge.right));
+			float above = Mathf.Max(cells.Mean[edge.left], cells.Mean[edge.right]) - shore.Settings.SeaLevel;
+			float wetness = (climate.Wetness[edge.left] + climate.Wetness[edge.right]) / 2;
+			if (slope >= settings.WallSlope || above >= settings.WallHeight || wetness < 0.35f)
+			{
+				return EdgeKind.Wall;
+			}
+			return climate.Bands[edge.left] == ClimateBand.Tropical ? EdgeKind.Fence : EdgeKind.Hedge;
+		}
+
+		/// Where each corridor crosses a cell edge: following each curve, every step from one cell into its neighbour
+		private static List<EdgeCrossing> Crossings(WorldCells cells, List<CellEdge> edges, WorldCorridors corridors)
+		{
+			List<EdgeCrossing> crossings = new List<EdgeCrossing>();
+			if (corridors == null)
+			{
+				return crossings;
+			}
+			Dictionary<(int, int), int> edgeOf = new Dictionary<(int, int), int>();
+			for (int e = 0; e < edges.Count; e++)
+			{
+				edgeOf[(Mathf.Min(edges[e].left, edges[e].right), Mathf.Max(edges[e].left, edges[e].right))] = e;
+			}
+			foreach (Corridor corridor in corridors.Corridors)
+			{
+				bool rail = WorldCorridors.IsRailway(corridor.kind);
+				int previous = cells.CellAt(corridor.points[0]);
+				for (int i = 1; i < corridor.points.Length; i++)
+				{
+					int here = cells.CellAt(corridor.points[i]);
+					if (here != previous && edgeOf.TryGetValue((Mathf.Min(here, previous), Mathf.Max(here, previous)), out int e))
+					{
+						float ground = (cells.Mean[here] + cells.Mean[previous]) / 2;
+						crossings.Add(new EdgeCrossing
+						{
+							edge = e, at = (corridor.points[i - 1] + corridor.points[i]) / 2, railway = rail, offset = rail ? corridor.track[i] - ground : float.NaN,
+							width = corridor.widths[i],
+						});
+					}
+					previous = here;
+				}
+			}
+			return crossings;
+		}
+
+		/// How many edges of each kind, in EdgeKind's order
+		public int[] Counts()
+		{
+			int[] counts = new int[5];
+			foreach (CellEdge edge in Edges)
+			{
+				counts[(int)edge.kind]++;
+			}
+			return counts;
+		}
+
+		/// How many crossings of each kind, in LaneCrossing's order
+		public int[] CrossingCounts()
+		{
+			int[] counts = new int[5];
+			foreach (LaneNode node in Nodes)
+			{
+				counts[(int)node.kind]++;
+			}
+			return counts;
+		}
+
+		public byte[] ToBytes()
+		{
+			using MemoryStream stream = new MemoryStream();
+			using BinaryWriter writer = new BinaryWriter(stream);
+			writer.Write(Magic);
+			writer.Write(Version);
+			writer.Write(JsonUtility.ToJson(Settings));
+			writer.Write(Edges.Length);
+			foreach (CellEdge edge in Edges)
+			{
+				writer.Write(edge.from);
+				writer.Write(edge.to);
+				writer.Write(edge.left);
+				writer.Write(edge.right);
+				writer.Write((byte)edge.kind);
+			}
+			writer.Write(Nodes.Length);
+			foreach (LaneNode node in Nodes)
+			{
+				writer.Write((byte)node.kind);
+				writer.Write(node.centre.x);
+				writer.Write(node.centre.y);
+				writer.Write(node.centre.z);
+				writer.Write(node.edge);
+			}
+			writer.Flush();
+			return stream.ToArray();
+		}
+
+		public static WorldLanes FromBytes(byte[] bytes)
+		{
+			using MemoryStream stream = new MemoryStream(bytes);
+			using BinaryReader reader = new BinaryReader(stream);
+			if (reader.ReadInt32() != Magic)
+			{
+				throw new InvalidDataException("not a world lanes file");
+			}
+			int version = reader.ReadInt32();
+			if (version != Version)
+			{
+				throw new InvalidDataException($"world lanes version {version}, expected {Version}: lay them again");
+			}
+			LaneSettings settings = JsonUtility.FromJson<LaneSettings>(reader.ReadString());
+			CellEdge[] edges = new CellEdge[reader.ReadInt32()];
+			for (int e = 0; e < edges.Length; e++)
+			{
+				edges[e] = new CellEdge { from = reader.ReadInt32(), to = reader.ReadInt32(), left = reader.ReadInt32(), right = reader.ReadInt32(), kind = (EdgeKind)reader.ReadByte() };
+			}
+			LaneNode[] nodes = new LaneNode[reader.ReadInt32()];
+			for (int i = 0; i < nodes.Length; i++)
+			{
+				nodes[i] = new LaneNode
+				{
+					kind = (LaneCrossing)reader.ReadByte(), centre = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle()), edge = reader.ReadInt32(),
+				};
+			}
+			return new WorldLanes(settings, edges, nodes);
+		}
+	}
+}

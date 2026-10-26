@@ -49,7 +49,10 @@ namespace Layout
 		[Header("12. Curves and crossings")]
 		public CorridorSettings corridors = CorridorSettings.Default;
 
-		[Header("13. Claims")]
+		[Header("13. Lanes, hedges and walls")]
+		public LaneSettings lanes = LaneSettings.Default;
+
+		[Header("14. Claims")]
 		public ClaimSettings claims = ClaimSettings.Default;
 	}
 }

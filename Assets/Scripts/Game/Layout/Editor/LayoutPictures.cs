@@ -413,6 +413,7 @@ namespace Layout
 			Color.clear, new Color(0.15f, 0.45f, 0.9f), new Color(0.1f, 0.1f, 0.12f), new Color(0.3f, 0.3f, 0.34f), new Color(0.85f, 0.25f, 0.25f),
 			new Color(0.3f, 0.58f, 0.86f), new Color(1f, 0.8f, 0.15f), new Color(0.62f, 0.35f, 0.9f),
 			new Color(0.6f, 0.36f, 0.16f), new Color(0.9f, 0.45f, 0.1f), new Color(0.4f, 0.8f, 0.95f), new Color(0.95f, 0.85f, 0.2f),
+			new Color(0.86f, 0.74f, 0.5f), new Color(0.12f, 0.36f, 0.14f), new Color(0.55f, 0.55f, 0.52f), new Color(0.45f, 0.3f, 0.18f), new Color(1f, 1f, 1f),
 		};
 
 		/// The claims at a whole-world scale: each cell shaded by how much of it is still usable (white all of it, deep
@@ -439,6 +440,33 @@ namespace Layout
 				shaded[c] = !water;
 			}
 			return Patchwork(heights, cells, colours, shaded, shore.Settings.SeaLevel, width);
+		}
+
+		/// The lanes over the land use: lanes drawn as pale tracks along the cell edges, the rest as on the land use map
+		public static Texture2D LanesMap(WorldHeights heights, WorldCells cells, WorldShore shore, WorldLandUse landUse, WorldLanes lanes, int width)
+		{
+			Texture2D picture = LandUseMap(heights, cells, shore, landUse, null, width);
+			ISurfaceGrid grid = heights.Grid;
+			int height = picture.height;
+			float pixelMetres = Vector3.Distance(WorldHeightMap.PixelPoint(grid, width, height, 0, height / 2), WorldHeightMap.PixelPoint(grid, width, height, 1, height / 2));
+			Color lane = new Color(0.98f, 0.92f, 0.75f);
+			foreach (CellEdge edge in lanes.Edges)
+			{
+				if (edge.kind != EdgeKind.Lane)
+				{
+					continue;
+				}
+				Vector3 from = cells.Corners[edge.from];
+				Vector3 to = cells.Corners[edge.to];
+				int steps = Mathf.CeilToInt(Vector3.Distance(from, to) / pixelMetres) + 1;
+				for (int s = 0; s <= steps; s++)
+				{
+					Vector2 uv = grid.MapPosition(Vector3.Lerp(from, to, s / (float)steps));
+					Dot(picture, uv.x * width, uv.y * height, 0.8f, lane);
+				}
+			}
+			picture.Apply();
+			return picture;
 		}
 
 		/// The colour of each kind of settlement on the maps, in SettlementKind's order

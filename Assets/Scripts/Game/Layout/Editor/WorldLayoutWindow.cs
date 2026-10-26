@@ -12,7 +12,7 @@ namespace Layout
 	{
 		private static readonly string[] comingLayers =
 		{
-			"Ground edits", "Lanes, hedges and walls", "Inside settlements",
+			"Ground edits", "Inside settlements",
 		};
 
 		private const string BodyPref = "Layout.Body";
@@ -40,6 +40,9 @@ namespace Layout
 		private bool specialOpen = true;
 		private bool claimsOpen = true;
 		private bool corridorsOpen = true;
+		private bool lanesOpen = true;
+		private string lanesNote;
+		private Texture2D lanesImage;
 		private string corridorsNote;
 		private WorldClaims claims;
 		private string claimsNote;
@@ -214,7 +217,15 @@ namespace Layout
 			EditorGUILayout.EndFoldoutHeaderGroup();
 
 			EditorGUILayout.Space();
-			claimsOpen = EditorGUILayout.BeginFoldoutHeaderGroup(claimsOpen, "13. Claims: the ground the layers have taken");
+			lanesOpen = EditorGUILayout.BeginFoldoutHeaderGroup(lanesOpen, "13. Lanes, hedges and walls: the cell edges");
+			if (lanesOpen)
+			{
+				DrawLanes();
+			}
+			EditorGUILayout.EndFoldoutHeaderGroup();
+
+			EditorGUILayout.Space();
+			claimsOpen = EditorGUILayout.BeginFoldoutHeaderGroup(claimsOpen, "14. Claims: the ground the layers have taken");
 			if (claimsOpen)
 			{
 				DrawClaims();
@@ -226,7 +237,7 @@ namespace Layout
 			{
 				for (int i = 0; i < comingLayers.Length; i++)
 				{
-					EditorGUILayout.LabelField($"{i + 14}. {comingLayers[i]}: not built yet", EditorStyles.wordWrappedLabel);
+					EditorGUILayout.LabelField($"{i + 15}. {comingLayers[i]}: not built yet", EditorStyles.wordWrappedLabel);
 				}
 			}
 			settings?.ApplyModifiedProperties();
@@ -984,6 +995,36 @@ namespace Layout
 			Line("The curves and crossings show in the close-up (click a map): rivers blue, railways dark, bridges brown, grade crossings orange, confluences pale blue, junctions yellow. Shaping them gathers the claims again.");
 		}
 
+		private void DrawLanes()
+		{
+			if (landUse == null)
+			{
+				landUse = WorldLandUseBaker.Load(bodyName);
+			}
+			if (landUse == null)
+			{
+				EditorGUILayout.HelpBox("Work out the land use first.", MessageType.Info);
+				return;
+			}
+			DrawChildren(Layout().FindProperty("lanes"));
+			using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+			{
+				if (GUILayout.Button("Lay the lanes, hedges and walls"))
+				{
+					Apply();
+					Run(() => WorldLanesBaker.LayAndSave(bodyName, Settings().lanes) + "\n" + WorldClaimsBaker.GatherAndSave(bodyName, Settings().claims));
+					MakeCloseUp();
+				}
+			}
+			if (lanesNote == null)
+			{
+				WorldLanes laid = WorldLanesBaker.Load(bodyName);
+				lanesNote = laid != null ? WorldLanesBaker.Summary(laid) : "Not laid yet.";
+			}
+			Line(lanesNote);
+			DrawMap(LoadImage(ref lanesImage, WorldLanesBaker.MapPathFor(bodyName)), "Lanes as pale tracks over the land use; in the close-up (click a map) lanes tan, hedges dark green, walls grey, fences brown, their crossings white. Laying them gathers the claims again");
+		}
+
 		private void DrawClaims()
 		{
 			if (special == null)
@@ -1150,6 +1191,12 @@ namespace Layout
 			special = null;
 			claims = null;
 			corridorsNote = null;
+			lanesNote = null;
+			if (lanesImage)
+			{
+				DestroyImmediate(lanesImage);
+			}
+			lanesImage = null;
 			if (claimsImage)
 			{
 				DestroyImmediate(claimsImage);

@@ -19,6 +19,11 @@ namespace Layout
 		GradeCrossing,
 		Confluence,
 		Junction,
+		Lane,
+		Hedge,
+		Wall,
+		Fence,
+		LaneCrossing,
 	}
 
 	/// The claims layer's settings, tunable in the World Layout window
@@ -95,7 +100,7 @@ namespace Layout
 		}
 
 		public static WorldClaims Gather(WorldCells cells, WorldRivers rivers, WorldSettlements settlements, WorldRoutes routes, WorldSpecialPlaces special,
-			ClaimSettings settings, WorldCorridors corridors = null)
+			ClaimSettings settings, WorldCorridors corridors = null, WorldLanes lanes = null, WorldCells edgeCells = null)
 		{
 			int count = cells.Count;
 			List<LineClaim> lines = new List<LineClaim>();
@@ -161,6 +166,31 @@ namespace Layout
 			for (int c = 0; c < count; c++)
 			{
 				whole[c] = settlements.SettlementOf[c] >= 0 ? ClaimKind.Settlement : rivers.Lake[c] >= 0 ? ClaimKind.Lake : ClaimKind.None;
+			}
+
+			// Lanes and boundaries along the cell edges, and the lanes' crossings
+			if (lanes != null)
+			{
+				foreach (CellEdge edge in lanes.Edges)
+				{
+					if (edge.kind == EdgeKind.None)
+					{
+						continue;
+					}
+					float width = lanes.WidthOf(edge.kind);
+					ClaimKind kind = edge.kind switch
+					{
+						EdgeKind.Lane => ClaimKind.Lane,
+						EdgeKind.Hedge => ClaimKind.Hedge,
+						EdgeKind.Wall => ClaimKind.Wall,
+						_ => ClaimKind.Fence,
+					};
+					lines.Add(new LineClaim { kind = kind, points = new[] { cells.Corners[edge.from], cells.Corners[edge.to] }, widths = new[] { width, width }, margin = 0 });
+				}
+				foreach (LaneNode node in lanes.Nodes)
+				{
+					spots.Add(new SpotClaim { kind = ClaimKind.LaneCrossing, centre = node.centre, radius = lanes.Settings.CrossingRadius });
+				}
 			}
 
 			// Spots: the landmarks and ancient sites outside the settlements (heroes stand in their settlement's cells)
