@@ -115,6 +115,7 @@ MonoBehaviour:
     BridgeApproach: 15
     GradeCrossingRadius: 30
     JunctionRadius: 50
+    RiverClearance: 7
   lanes:
     LaneWidth: 4
     HedgeWidth: 1.5

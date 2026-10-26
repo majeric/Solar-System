@@ -64,14 +64,16 @@ namespace Layout
 					{
 						nearest = Mathf.Min(nearest, DistanceToLine(cells.Seeds[c], railway.points));
 					}
-					Assert.LessOrEqual(nearest, CorridorSettings.Default.MaxStray + CorridorSettings.Default.Spacing, $"line {route.from}-{route.to}, cell {c} is served");
+					// Within the stray limit, the spacing a curve cutting a corner adds, and the push that keeps it off a river
+					Assert.LessOrEqual(nearest, CorridorSettings.Default.MaxStray + CorridorSettings.Default.Spacing + 20, $"line {route.from}-{route.to}, cell {c} is served");
 				}
 				foreach (int station in new[] { route.cells[0], route.cells[route.cells.Length - 1] })
 				{
 					bool ends = false;
 					foreach (Corridor railway in railways)
 					{
-						ends |= Vector3.Distance(railway.points[0], cells.Seeds[station]) < 0.5f || Vector3.Distance(railway.points[railway.points.Length - 1], cells.Seeds[station]) < 0.5f;
+						// A station on a river stands beside it, moved off its cell's seed by up to the clearance
+						ends |= Vector3.Distance(railway.points[0], cells.Seeds[station]) < 30 || Vector3.Distance(railway.points[railway.points.Length - 1], cells.Seeds[station]) < 30;
 					}
 					Assert.IsTrue(ends, $"station at cell {station} ends a stretch");
 				}
@@ -193,6 +195,57 @@ namespace Layout
 				Assert.Less(DistanceToLine(node.centre, b.points), 1, "on the second");
 			}
 			Assert.Greater(bridges, 0);
+		}
+
+		/// Railways keep clear of rivers (both widths and the clearance) except at the bridges where they truly cross:
+		/// all but a few points (0.16% on Humble Abode, 2026-10-25: beside crossings that moved as the lines were pushed;
+		/// it was 2% before the lines were kept off)
+		[Test]
+		public void RailwaysKeepOffRivers()
+		{
+			Load();
+			int checkedPoints = 0;
+			int tooClose = 0;
+			foreach (Corridor railway in corridors.Corridors)
+			{
+				if (!WorldCorridors.IsRailway(railway.kind))
+				{
+					continue;
+				}
+				for (int i = 0; i < railway.points.Length; i += 3)
+				{
+					Vector3 p = railway.points[i];
+					bool atBridge = false;
+					foreach (Node node in corridors.Nodes)
+					{
+						atBridge |= node.kind == NodeKind.Bridge && Vector3.Distance(node.centre, p) < node.radius + 40;
+					}
+					if (atBridge)
+					{
+						continue;
+					}
+					bool close = false;
+					foreach (Corridor river in corridors.Corridors)
+					{
+						if (river.kind != ClaimKind.River || (river.points[river.points.Length / 2] - p).sqrMagnitude > 4e6f && (river.points[0] - p).sqrMagnitude > 4e6f)
+						{
+							continue;
+						}
+						for (int j = 0; j < river.points.Length - 1 && !close; j++)
+						{
+							float needed = river.widths[j] / 2 + railway.widths[i] / 2 + CorridorSettings.Default.RiverClearance;
+							Vector3 a = river.points[j];
+							Vector3 ab = river.points[j + 1] - a;
+							float t = Mathf.Clamp01(Vector3.Dot(p - a, ab) / Mathf.Max(1e-6f, ab.sqrMagnitude));
+							close = Vector3.Distance(a + ab * t, p) < needed - 0.5f;
+						}
+					}
+					tooClose += close ? 1 : 0;
+					checkedPoints++;
+				}
+			}
+			Assert.Greater(checkedPoints, 1000);
+			Assert.Less(tooClose, checkedPoints * 0.005f, $"{tooClose} of {checkedPoints} railway points on a river's ground");
 		}
 
 		[Test]

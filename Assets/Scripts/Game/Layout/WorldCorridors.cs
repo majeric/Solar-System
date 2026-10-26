@@ -48,9 +48,12 @@ namespace Layout
 		[Tooltip("The ground claimed round a junction where railways part out in the country (m of radius)")]
 		[Range(5, 150)] public float JunctionRadius;
 
+		[Tooltip("How far a railway keeps off a river beyond both their widths (m): the river's banks and the line's margin")]
+		[Range(0, 30)] public float RiverClearance;
+
 		public static CorridorSettings Default => new CorridorSettings
 		{
-			MainRadius = 200, BranchRadius = 100, MaxStray = 60, RiverRounding = 3, Spacing = 10, BridgeApproach = 15, GradeCrossingRadius = 30, JunctionRadius = 50,
+			MainRadius = 200, BranchRadius = 100, MaxStray = 60, RiverRounding = 3, Spacing = 10, BridgeApproach = 15, GradeCrossingRadius = 30, JunctionRadius = 50, RiverClearance = 7,
 		};
 	}
 
@@ -111,6 +114,7 @@ namespace Layout
 			if (routes != null)
 			{
 				corridors.AddRange(RailNetwork(cells, routes, settlements, settings, junctions));
+				KeepRailwaysOffRivers(corridors, settings);
 			}
 			List<Node> nodes = FindCrossings(corridors, cells, settlements, settings);
 			nodes.AddRange(junctions);
@@ -359,6 +363,230 @@ namespace Layout
 				p = next;
 			}
 			return new Corridor { kind = main ? ClaimKind.MainLine : ClaimKind.BranchLine, points = p, widths = w, track = t };
+		}
+
+		/// A river's segments near a point, found through a coarse grid of boxes
+		private class RiverIndex
+		{
+			private readonly List<Corridor> corridors;
+			private readonly Dictionary<(int, int, int), List<(int corridor, int segment)>> boxes = new Dictionary<(int, int, int), List<(int, int)>>();
+			private const float Box = 60;
+
+			public RiverIndex(List<Corridor> corridors)
+			{
+				this.corridors = corridors;
+				for (int k = 0; k < corridors.Count; k++)
+				{
+					if (corridors[k].kind != ClaimKind.River)
+					{
+						continue;
+					}
+					Vector3[] p = corridors[k].points;
+					for (int s = 0; s < p.Length - 1; s++)
+					{
+						(int, int, int) key = Key((p[s] + p[s + 1]) / 2);
+						if (!boxes.TryGetValue(key, out List<(int, int)> list))
+						{
+							list = new List<(int, int)>();
+							boxes[key] = list;
+						}
+						list.Add((k, s));
+					}
+				}
+			}
+
+			private static (int, int, int) Key(Vector3 p) => (Mathf.FloorToInt(p.x / Box), Mathf.FloorToInt(p.y / Box), Mathf.FloorToInt(p.z / Box));
+
+			/// The nearest river to a point within the boxes round it: the closest point on it, its half width there and
+			/// the direction it flows
+			public bool Nearest(Vector3 point, out Vector3 closest, out float halfWidth, out Vector3 along)
+			{
+				closest = Vector3.zero;
+				halfWidth = 0;
+				along = Vector3.zero;
+				float best = float.PositiveInfinity;
+				(int x, int y, int z) = Key(point);
+				for (int i = x - 1; i <= x + 1; i++)
+				{
+					for (int j = y - 1; j <= y + 1; j++)
+					{
+						for (int k = z - 1; k <= z + 1; k++)
+						{
+							if (!boxes.TryGetValue((i, j, k), out List<(int corridor, int segment)> list))
+							{
+								continue;
+							}
+							foreach ((int c, int s) in list)
+							{
+								Corridor river = corridors[c];
+								Vector3 a = river.points[s];
+								Vector3 ab = river.points[s + 1] - a;
+								float t = Mathf.Clamp01(Vector3.Dot(point - a, ab) / Mathf.Max(1e-6f, ab.sqrMagnitude));
+								Vector3 q = a + ab * t;
+								float d = (q - point).sqrMagnitude;
+								if (d < best)
+								{
+									best = d;
+									closest = q;
+									halfWidth = Mathf.Lerp(river.widths[s], river.widths[s + 1], t) / 2;
+									along = ab.normalized;
+								}
+							}
+						}
+					}
+				}
+				return !float.IsPositiveInfinity(best);
+			}
+		}
+
+		/// A later layer keeps clear of an earlier one's ground (docs/world-plan.md): railways run beside rivers, not on
+		/// them. Where a line truly crosses a river it stays (a bridge); everywhere else each point closer to a river than
+		/// both widths and the clearance is pushed out to the bank it is on, stations too (each moved once, so every line
+		/// meeting there still meets), then the line is drawn smooth again; repeated until nothing moves
+		private static void KeepRailwaysOffRivers(List<Corridor> corridors, CorridorSettings settings)
+		{
+			RiverIndex rivers = new RiverIndex(corridors);
+			List<Corridor> railways = corridors.FindAll(c => IsRailway(c.kind));
+
+			// The true crossings, where a line goes from one bank to the other: left as they are, for the bridges
+			List<Vector3> crossings = new List<Vector3>();
+			foreach (Corridor railway in railways)
+			{
+				foreach (Corridor river in corridors)
+				{
+					if (river.kind != ClaimKind.River)
+					{
+						continue;
+					}
+					for (int i = 0; i < railway.points.Length - 1; i++)
+					{
+						for (int j = 0; j < river.points.Length - 1; j++)
+						{
+							if ((railway.points[i] - river.points[j]).sqrMagnitude > 400 * 400)
+							{
+								j += 20;
+								continue;
+							}
+							if (Cross(railway.points[i], railway.points[i + 1], river.points[j], river.points[j + 1], out Vector3 at))
+							{
+								crossings.Add(at);
+							}
+						}
+					}
+				}
+			}
+			bool NearCrossing(Vector3 p, float reach)
+			{
+				foreach (Vector3 c in crossings)
+				{
+					if ((c - p).sqrMagnitude < reach * reach)
+					{
+						return true;
+					}
+				}
+				return false;
+			}
+
+			// Where a point must be to clear the river beside it, or the point itself when it is clear
+			Vector3 Cleared(Vector3 point, float railHalf, Vector3 sideHint)
+			{
+				if (!rivers.Nearest(point, out Vector3 closest, out float riverHalf, out Vector3 along))
+				{
+					return point;
+				}
+				float needed = riverHalf + railHalf + settings.RiverClearance;
+				Vector3 away = point - closest;
+				if (away.magnitude >= needed)
+				{
+					return point;
+				}
+				Vector3 up = point.normalized;
+				Vector3 normal = Vector3.Cross(up, along).normalized;
+				float side = Vector3.Dot(away, normal);
+				if (Mathf.Abs(side) < 0.5f)
+				{
+					side = Vector3.Dot(sideHint, normal);
+				}
+				float radius = point.magnitude;
+				return (closest + normal * (side >= 0 ? needed : -needed)).normalized * radius;
+			}
+
+			// Stations first: each end shared by several lines is moved once, to the bank its lines mostly leave by
+			Dictionary<Vector3, Vector3> movedEnds = new Dictionary<Vector3, Vector3>();
+			foreach (Corridor railway in railways)
+			{
+				foreach (int end in new[] { 0, railway.points.Length - 1 })
+				{
+					Vector3 at = railway.points[end];
+					if (movedEnds.ContainsKey(at))
+					{
+						continue;
+					}
+					Vector3 leaving = Vector3.zero;
+					foreach (Corridor other in railways)
+					{
+						if (other.points[0] == at)
+						{
+							leaving += other.points[Mathf.Min(5, other.points.Length - 1)] - at;
+						}
+						else if (other.points[other.points.Length - 1] == at)
+						{
+							leaving += other.points[Mathf.Max(0, other.points.Length - 6)] - at;
+						}
+					}
+					movedEnds[at] = Cleared(at, railway.widths[end] / 2, leaving);
+				}
+			}
+			foreach (Corridor railway in railways)
+			{
+				railway.points[0] = movedEnds[railway.points[0]];
+				railway.points[railway.points.Length - 1] = movedEnds[railway.points[railway.points.Length - 1]];
+			}
+
+			// Then the lines: pushed out, drawn smooth, again until nothing moves
+			for (int pass = 0; pass < 30; pass++)
+			{
+				float moved = 0;
+				foreach (Corridor railway in railways)
+				{
+					Vector3[] p = railway.points;
+					float radius = p[0].magnitude;
+					for (int i = 1; i < p.Length - 1; i++)
+					{
+						float half = railway.widths[i] / 2;
+						if (NearCrossing(p[i], half + settings.BridgeApproach + 20))
+						{
+							continue;
+						}
+						Vector3 cleared = Cleared(p[i], half, p[i] - p[i - 1] + (p[i + 1] - p[i]));
+						moved = Mathf.Max(moved, Vector3.Distance(cleared, p[i]));
+						p[i] = cleared;
+					}
+					// A light smoothing pass, so the pushed stretch rejoins the line without a kink
+					Vector3[] next = (Vector3[])p.Clone();
+					for (int i = 1; i < p.Length - 1; i++)
+					{
+						next[i] = Vector3.Lerp(p[i], (p[i - 1] + p[i + 1]) / 2, 0.3f).normalized * radius;
+					}
+					System.Array.Copy(next, p, p.Length);
+				}
+				if (moved < 0.05f)
+				{
+					break;
+				}
+			}
+			// A last push, so the smoothing leaves nothing on a bank
+			foreach (Corridor railway in railways)
+			{
+				Vector3[] p = railway.points;
+				for (int i = 1; i < p.Length - 1; i++)
+				{
+					if (!NearCrossing(p[i], railway.widths[i] / 2 + settings.BridgeApproach + 20))
+					{
+						p[i] = Cleared(p[i], railway.widths[i] / 2, p[i + 1] - p[i - 1]);
+					}
+				}
+			}
 		}
 
 		/// The tightest radius along a curve (m): the circle through each point and its neighbours
