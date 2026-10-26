@@ -290,6 +290,18 @@ stretches, 44 railway lines and 60 spots; 754 whole cells; 1,423 cells partly cl
 straight from cell centre to cell centre for now, so they bend sharply at each centre; smoothing them into curves (and
 the bridges where they cross) belongs to the corridors and intersections still to come.
 
+**Curves and crossings, built 2026-10-25** (`WorldCorridors`, `Editor/WorldCorridorsBaker`, the window's Curves and
+crossings panel; the claims now follow them). The long lines' final shapes, decided whole before they are cut into the
+cells. Rivers are joined from their stretches into whole courses (source or confluence to mouth or confluence) and
+rounded by corner cutting. Railways sharing cells share one corridor: the lines are merged into one network over the
+cells, and each stretch between stations and junctions is smoothed once, a main line if any main line uses it, until no
+curve is tighter than 200 m (main) or 100 m (branch), never straying more than 60 m from the cells it was routed
+through; the track's height is carried along. Then the crossings are found and typed: a bridge where a railway crosses
+a river, a junction where lines part out in the country, a confluence where rivers join, a grade crossing where two
+railways truly cross (none on Humble Abode: crossings beside a shared station or junction belong to it). Each claims
+its ground. Humble Abode: 172 river courses, 78 railway stretches, 59 bridges, 19 junctions, 43 confluences; 15
+stretches keep a curve tighter than their kind allows where the stray limit holds them near their path.
+
 **The cells, built 2026-10-25** (`SphereVoronoi`, `WorldCells`, the World Layout window's Cells panel): a Fibonacci
 lattice of seeds, as many as the cell size asks for, each nudged at random (irregularity), relaxed toward its cell's
 centre (Lloyd's), then exact spherical Voronoi cells, each corner shared by three cells. Settings in the window: size,
@@ -587,6 +599,9 @@ v-cell."
   When a cell streams in, its image (fine height, claims, cover) is drawn from its shapes on a worker thread, a few
   milliseconds once per cell, never per frame, and placement reads that cache. Only the far distance's painted
   ground may want small stored copies (about 64 x 64 a cell, some 180 MB), or those too are drawn at load.
+  **Every cell is predefined** (Majeric: "I want all the cells predefined"): the shapes for every cell on the planet
+  are planned and saved ahead of time; nothing about what a cell holds is decided while the game runs. The image
+  drawn at load is only a drawing of shapes already decided, the same every time.
 
 ## The planning layers, macro to detail
 

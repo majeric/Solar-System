@@ -3528,6 +3528,23 @@
       "title": "Done",
       "items": [
         {
+          "id": "world-layout-curves-crossings",
+          "title": "World layout: curves and crossings",
+          "status": "checked",
+          "priority": "high",
+          "project": "humble-abode",
+          "date": "2026-10-25",
+          "updated": "2026-10-25",
+          "completed": "2026-10-25",
+          "body": "Rivers joined into whole courses and rounded; railways merged into one network and each stretch smoothed within its radius and a stray limit; bridges, junctions, confluences and grade crossings found and claimed (WorldCorridors); claims follow the curves. Humble Abode: 172 courses, 78 stretches, 59 bridges, 19 junctions, 43 confluences. 6 tests. Awaiting Majeric's look.",
+          "notes": [
+            {
+              "date": "2026-10-25",
+              "text": "Majeric, 2026-10-25: curves and crossings look good."
+            }
+          ]
+        },
+        {
           "id": "world-layout-claims",
           "title": "World layout: claims (strips, spots, whole cells)",
           "status": "checked",

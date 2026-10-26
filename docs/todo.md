@@ -5274,6 +5274,11 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-10-25: [checked] **World layout: curves and crossings** (2026-10-25): Rivers joined into whole courses and
+  rounded; railways merged into one network and each stretch smoothed within its radius and a stray limit; bridges,
+  junctions, confluences and grade crossings found and claimed (WorldCorridors); claims follow the curves. Humble
+  Abode: 172 courses, 78 stretches, 59 bridges, 19 junctions, 43 confluences. 6 tests. Awaiting Majeric's look.
+  Majeric, 2026-10-25: curves and crossings look good.
 - 2026-10-25: [checked] **World layout: claims (strips, spots, whole cells)** (2026-10-25): The claims map
   (WorldClaims): river and railway strips with widths and margins, spots round landmarks and ancient sites,
   settlements and lakes as whole cells; each cell's usable share; claims drawn in the close-up. 5 tests. Strips still
