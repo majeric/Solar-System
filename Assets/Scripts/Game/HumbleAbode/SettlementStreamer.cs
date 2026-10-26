@@ -18,7 +18,9 @@ namespace HumbleAbode
 
 		// (Majeric, 2026-10-07: switched off with the rest of the surface decoration to build it back up; on again
 		// 2026-10-08 with the pads built in)
-		public static bool Enabled = true;
+		// (Majeric, 2026-10-25: the old world cleared off Humble Abode while the world layout's building layers are made;
+		// set true to have it back)
+		public static bool Enabled = false;
 		public static SettlementStreamer Instance { get; private set; }
 
 		/// Places the new world builder has taken over (World.WorldStreamer): true for a place's centre direction

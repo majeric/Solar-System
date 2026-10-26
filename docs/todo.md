@@ -5277,6 +5277,16 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-10-25: [checked] **Humble Abode cleared of the old world; the layout's edits on the planet's ground** (Majeric,
+  2026-10-25): Majeric, 2026-10-25: 'Can we clear humble abode? It would be easier if the previous bake wasn't there.'
+  Switched off (not deleted; each Enabled flag set false with a note): WorldStreamer, RailNetwork, WaterStreamer,
+  AncientSiteStreamer, CountrysideStreamer, RuinStreamer, SettlementStreamer, and WildScatter.InstallOnLoad. The Space
+  Elevator stays. And the coarse ground step: Layout.LayoutGround runs the world layout's ground edits in the shape's
+  height pass (HeightEdits), so the planet's meshes and collider carry rail beds, channels, pads and benches (near
+  mesh: 38,747 of 1.44 million vertices edited in 0.45 s; the layout read in 1 s at play start). At 16-30 m triangles
+  they show only in outline; the fine ground near the player is next. Side effect: test sites on old pads
+  (pad-<settlement>) and tests using them won't find their pads while the settlements are off. Awaiting Majeric's
+  look. Majeric, 2026-10-25: clearing looks right; commit, then the fine ground near the player.
 - 2026-10-25: [checked] **World layout: station cells (lines end at the first cell they enter)** (Majeric,
   2026-10-25): Majeric, 2026-10-25: 'We do need to ear-mark certain cells as train stations', then 'have them end at
   the first cell it enters in the settlement.' Each place's station is the first of its cells its first line enters

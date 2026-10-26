@@ -26,7 +26,9 @@ namespace HumbleAbode
 		private static readonly int ColorId = Shader.PropertyToID("_Color");
 
 		/// Switch on to install the wild on Humble Abode when a scene loads (off: it's not reviewed yet)
-		public static bool InstallOnLoad = true;
+		// (Majeric, 2026-10-25: the old world cleared off Humble Abode while the world layout's building layers are made;
+		// set true to have it back)
+		public static bool InstallOnLoad = false;
 
 		public static WildScatter Instance { get; private set; }
 

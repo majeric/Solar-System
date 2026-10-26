@@ -18,7 +18,9 @@ namespace World
 	/// (ClearOldWild).
 	public class CountrysideStreamer : MonoBehaviour
 	{
-		public static bool Enabled = true;
+		// (Majeric, 2026-10-25: the old world cleared off Humble Abode while the world layout's building layers are made;
+		// set true to have it back)
+		public static bool Enabled = false;
 
 		/// Keep the old wild scatter off every cell the countryside builds
 		public static bool ClearOldWild = true;

@@ -14,7 +14,9 @@ namespace HumbleAbode
 	/// ground each one stands on.
 	public class RuinStreamer : MonoBehaviour
 	{
-		public static bool Enabled = true;
+		// (Majeric, 2026-10-25: the old world cleared off Humble Abode while the world layout's building layers are made;
+		// set true to have it back)
+		public static bool Enabled = false;
 		public static RuinStreamer Instance { get; private set; }
 
 		/// Built within this distance of the camera (m), dropped past DropReach; the tall ones (TallReach) sooner

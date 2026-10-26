@@ -11,7 +11,9 @@ namespace World
 	/// wild keeps off them. Lamps: real lights only for the few nearest the camera at night.
 	public class WorldStreamer : MonoBehaviour
 	{
-		public static bool Enabled = true;
+		// (Majeric, 2026-10-25: the old world cleared off Humble Abode while the world layout's building layers are made;
+		// set true to have it back)
+		public static bool Enabled = false;
 		public static WorldStreamer Instance { get; private set; }
 
 		/// When not empty, only these places are built (tests); empty builds every settlement in the plan

@@ -3537,6 +3537,23 @@
       "title": "Done",
       "items": [
         {
+          "id": "world-layout-old-world-cleared",
+          "title": "Humble Abode cleared of the old world; the layout's edits on the planet's ground",
+          "status": "checked",
+          "project": "humble-abode",
+          "requestedBy": "Majeric",
+          "date": "2026-10-25",
+          "updated": "2026-10-25",
+          "completed": "2026-10-25",
+          "body": "Majeric, 2026-10-25: 'Can we clear humble abode? It would be easier if the previous bake wasn't there.' Switched off (not deleted; each Enabled flag set false with a note): WorldStreamer, RailNetwork, WaterStreamer, AncientSiteStreamer, CountrysideStreamer, RuinStreamer, SettlementStreamer, and WildScatter.InstallOnLoad. The Space Elevator stays. And the coarse ground step: Layout.LayoutGround runs the world layout's ground edits in the shape's height pass (HeightEdits), so the planet's meshes and collider carry rail beds, channels, pads and benches (near mesh: 38,747 of 1.44 million vertices edited in 0.45 s; the layout read in 1 s at play start). At 16-30 m triangles they show only in outline; the fine ground near the player is next. Side effect: test sites on old pads (pad-<settlement>) and tests using them won't find their pads while the settlements are off. Awaiting Majeric's look.",
+          "notes": [
+            {
+              "date": "2026-10-25",
+              "text": "Majeric, 2026-10-25: clearing looks right; commit, then the fine ground near the player."
+            }
+          ]
+        },
+        {
           "id": "world-layout-stations",
           "title": "World layout: station cells (lines end at the first cell they enter)",
           "status": "checked",

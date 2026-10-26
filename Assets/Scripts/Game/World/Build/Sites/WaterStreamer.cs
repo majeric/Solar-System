@@ -15,7 +15,9 @@ namespace World
 	/// the new window's ground goes in, then the old one comes out.
 	public class WaterStreamer : MonoBehaviour
 	{
-		public static bool Enabled = true;
+		// (Majeric, 2026-10-25: the old world cleared off Humble Abode while the world layout's building layers are made;
+		// set true to have it back)
+		public static bool Enabled = false;
 		public static WaterStreamer Instance { get; private set; }
 
 		/// Fine ground and water exist for a river or lake within this of the camera (m)
