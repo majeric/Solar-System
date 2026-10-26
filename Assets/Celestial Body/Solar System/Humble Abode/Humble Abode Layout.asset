@@ -66,3 +66,17 @@ MonoBehaviour:
     StationCells: 1
     Spacing: 2.5
     CapitalSite: Space Elevator
+  routes:
+    MainGrade: 0.03
+    BranchGrade: 0.04
+    EarthworkPerMetre: 0.15
+    ViaductFrom: 10
+    ViaductCost: 3
+    ViaductPerMetre: 0.08
+    TunnelFrom: 10
+    TunnelCost: 6
+    BridgePerMetre: 8
+    LakeCost: 10
+    SeaCost: 25
+    MainWidth: 9
+    BranchWidth: 4.5

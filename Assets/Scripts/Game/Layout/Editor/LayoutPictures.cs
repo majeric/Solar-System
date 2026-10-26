@@ -320,6 +320,62 @@ namespace Layout
 			new Color(0.62f, 0.05f, 0.12f), new Color(0.85f, 0.18f, 0.2f), new Color(0.95f, 0.5f, 0.2f), new Color(0.96f, 0.76f, 0.25f), new Color(0.9f, 0.3f, 0.7f),
 		};
 
+		/// The railways over the settlements: main lines thick, branches thin, plain track and earthworks dark, viaducts
+		/// and bridges brown, tunnels dashed, sea crossings cyan and dashed, each station ringed
+		public static Texture2D RoutesMap(WorldHeights heights, WorldCells cells, WorldShore shore, WorldRegions regions, WorldSettlements settlements, WorldRoutes routes, int width)
+		{
+			Texture2D picture = SettlementsMap(heights, cells, shore, regions, settlements, width);
+			ISurfaceGrid grid = heights.Grid;
+			int height = picture.height;
+			float pixelMetres = Vector3.Distance(WorldHeightMap.PixelPoint(grid, width, height, 0, height / 2), WorldHeightMap.PixelPoint(grid, width, height, 1, height / 2));
+			Color dark = new Color(0.08f, 0.08f, 0.1f);
+			Color brown = new Color(0.55f, 0.3f, 0.12f);
+			Color cyan = new Color(0.1f, 0.85f, 0.95f);
+			foreach (Route route in routes.Routes)
+			{
+				float radius = route.main ? 2.6f : 1.5f;
+				float travelled = 0;
+				for (int i = 1; i < route.cells.Length; i++)
+				{
+					Vector3 from = cells.Seeds[route.cells[i - 1]];
+					Vector3 to = cells.Seeds[route.cells[i]];
+					RouteStructure structure = route.structures[i];
+					Color colour = structure switch
+					{
+						RouteStructure.Viaduct => brown,
+						RouteStructure.Bridge => brown,
+						RouteStructure.SeaCrossing => cyan,
+						_ => dark,
+					};
+					bool dashed = structure == RouteStructure.Tunnel || structure == RouteStructure.SeaCrossing;
+					float length = Vector3.Distance(from, to);
+					int steps = Mathf.CeilToInt(length / (pixelMetres * 0.5f)) + 1;
+					for (int s = 0; s <= steps; s++)
+					{
+						float along = travelled + length * s / steps;
+						if (dashed && (int)(along / (pixelMetres * 6)) % 2 == 1)
+						{
+							continue;
+						}
+						Vector2 uv = grid.MapPosition(Vector3.Lerp(from, to, s / (float)steps));
+						Dot(picture, uv.x * width, uv.y * height, radius, colour);
+					}
+					travelled += length;
+				}
+			}
+			foreach (Route route in routes.Routes)
+			{
+				foreach (int end in new[] { route.cells[0], route.cells[route.cells.Length - 1] })
+				{
+					Vector2 uv = grid.MapPosition(cells.Seeds[end]);
+					Dot(picture, uv.x * width, uv.y * height, 4.5f, dark);
+					Dot(picture, uv.x * width, uv.y * height, 2.5f, Color.white);
+				}
+			}
+			picture.Apply();
+			return picture;
+		}
+
 		/// The settlements: each place's cells in its kind's colour and outlined, over its province's colour faded, the
 		/// sea blue; each centre a dot, the planet's capital a large ringed one
 		public static Texture2D SettlementsMap(WorldHeights heights, WorldCells cells, WorldShore shore, WorldRegions regions, WorldSettlements settlements, int width)

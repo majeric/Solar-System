@@ -12,7 +12,7 @@ namespace Layout
 	{
 		private static readonly string[] comingLayers =
 		{
-			"Routes", "Land use", "Woods and wild", "Special places",
+ "Land use", "Woods and wild", "Special places",
 			"Ground edits", "Inside settlements",
 		};
 
@@ -35,6 +35,10 @@ namespace Layout
 		private bool riversOpen = true;
 		private bool regionsOpen = true;
 		private bool settlementsOpen = true;
+		private bool routesOpen = true;
+		private WorldRoutes routes;
+		private string routesNote;
+		private Texture2D routesImage;
 		private WorldSettlements settlements;
 		private string settlementsNote;
 		private Texture2D settlementsImage;
@@ -153,11 +157,19 @@ namespace Layout
 			EditorGUILayout.EndFoldoutHeaderGroup();
 
 			EditorGUILayout.Space();
+			routesOpen = EditorGUILayout.BeginFoldoutHeaderGroup(routesOpen, "8. Routes: railways, routed by cost");
+			if (routesOpen)
+			{
+				DrawRoutes();
+			}
+			EditorGUILayout.EndFoldoutHeaderGroup();
+
+			EditorGUILayout.Space();
 			using (new EditorGUI.DisabledScope(true))
 			{
 				for (int i = 0; i < comingLayers.Length; i++)
 				{
-					EditorGUILayout.LabelField($"{i + 8}. {comingLayers[i]}: not built yet", EditorStyles.wordWrappedLabel);
+					EditorGUILayout.LabelField($"{i + 9}. {comingLayers[i]}: not built yet", EditorStyles.wordWrappedLabel);
 				}
 			}
 			settings?.ApplyModifiedProperties();
@@ -709,6 +721,50 @@ namespace Layout
 			}
 		}
 
+		private void DrawRoutes()
+		{
+			if (settlements == null)
+			{
+				settlements = WorldSettlementsBaker.Load(bodyName);
+			}
+			if (settlements == null)
+			{
+				EditorGUILayout.HelpBox("Place the settlements first.", MessageType.Info);
+				return;
+			}
+			DrawChildren(Layout().FindProperty("routes"));
+			using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+			{
+				if (GUILayout.Button("Route the railways"))
+				{
+					Apply();
+					Run(() => WorldRoutesBaker.RouteAndSave(bodyName, Settings().routes));
+				}
+			}
+
+			if (routes == null)
+			{
+				try
+				{
+					routes = WorldRoutesBaker.Load(bodyName);
+					routesNote = routes != null ? WorldRoutesBaker.Summary(routes, Cells()) : null;
+				}
+				catch (System.Exception e)
+				{
+					lastResult = "Could not read the routes: " + e.Message;
+				}
+			}
+			if (routes != null)
+			{
+				Line(routesNote);
+				DrawMap(LoadImage(ref routesImage, WorldRoutesBaker.MapPathFor(bodyName)), "Main lines thick, branches thin; plain track, cuttings and embankments dark, viaducts and bridges brown, tunnels dashed, undersea crossings cyan and dashed; stations ringed");
+			}
+			else
+			{
+				EditorGUILayout.HelpBox("No railways routed yet.", MessageType.Info);
+			}
+		}
+
 		private WorldRivers Rivers()
 		{
 			Heights();
@@ -819,6 +875,12 @@ namespace Layout
 			rivers = null;
 			regions = null;
 			settlements = null;
+			routes = null;
+			if (routesImage)
+			{
+				DestroyImmediate(routesImage);
+			}
+			routesImage = null;
 			if (settlementsImage)
 			{
 				DestroyImmediate(settlementsImage);

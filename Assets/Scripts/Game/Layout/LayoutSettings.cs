@@ -33,5 +33,8 @@ namespace Layout
 
 		[Header("7. Settlements")]
 		public SettlementSettings settlements = SettlementSettings.Default;
+
+		[Header("8. Routes")]
+		public RouteSettings routes = RouteSettings.Default;
 	}
 }
