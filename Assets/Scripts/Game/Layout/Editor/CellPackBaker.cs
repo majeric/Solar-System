@@ -46,7 +46,7 @@ namespace Layout
 					cell = c, seed = cells.Seeds[c], corners = new Vector2[corners], neighbours = new int[corners], edges = new EdgeKind[corners], use = landUse.Uses[c],
 					cover = cover.Covers[c], shore = shore.Kinds[c], band = climate.Bands[c], wetness = climate.Wetness[c], usable = claims.Usable[c],
 					region = regions.Region[c], settlement = settlements.SettlementOf[c], ring = settlements.Ring[c],
-					terraceStep = settlements.SettlementOf[c] >= 0 ? edits.Settings.TerraceStep : 0,
+					terraceStep = settlements.SettlementOf[c] >= 0 ? edits.Steps[settlements.SettlementOf[c]] : 0,
 				};
 				for (int k = 0; k < corners; k++)
 				{
@@ -95,6 +95,20 @@ namespace Layout
 				foreach (int cell in Reached(cells, spot.centre, spot.centre, spot.radius))
 				{
 					plans[cell].spots.Add(new CellSpot { kind = spot.kind, centre = CellPlan.ToLocal(plans[cell].seed, spot.centre), radius = spot.radius });
+				}
+			}
+
+			// Each settled cell's piece of its settlement's outline
+			List<Vector3>[] outlines = edits.OutlineByCell(cells, settlements);
+			for (int c = 0; c < cells.Count; c++)
+			{
+				if (outlines[c] == null || plans[c].terraceStep <= 0)
+				{
+					continue;
+				}
+				foreach (Vector3 p in outlines[c])
+				{
+					plans[c].outline.Add(CellPlan.ToLocal(plans[c].seed, p));
 				}
 			}
 

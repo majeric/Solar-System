@@ -62,6 +62,9 @@ namespace Layout
 		/// A settled cell's terrace step (m), or 0
 		public float terraceStep;
 
+		/// Its settlement's outline near it, as pairs of points, for fading the terraces at the edge
+		public List<Vector2> outline = new List<Vector2>();
+
 		public List<CellPiece> pieces = new List<CellPiece>();
 		public List<CellSpot> spots = new List<CellSpot>();
 		public List<CellSpecial> specials = new List<CellSpecial>();
@@ -87,7 +90,7 @@ namespace Layout
 
 		/// A point's height in this cell once the edits are made, from the natural ground there: worked out from this plan
 		/// alone, the same as the whole world's edits give
-		public float EditedHeight(Vector2 local, float ground, float padFlat, float sideSlope)
+		public float EditedHeight(Vector2 local, float ground, GroundEditSettings settings)
 		{
 			List<LineEdit> lines = new List<LineEdit>();
 			foreach (CellPiece piece in pieces)
@@ -114,7 +117,14 @@ namespace Layout
 					pads.Add(new PadEdit { centre = ToWorld(spot.centre), radius = spot.radius, height = spot.level });
 				}
 			}
-			return WorldGroundEdits.Edited(ToWorld(local), ground, terraceStep > 0, terraceStep, lines, pads, padFlat, sideSlope);
+			Vector3 point = ToWorld(local);
+			List<Vector3> edge = new List<Vector3>(outline.Count);
+			foreach (Vector2 p in outline)
+			{
+				edge.Add(ToWorld(p));
+			}
+			float weight = terraceStep > 0 ? WorldGroundEdits.TerraceWeight(point, edge, settings.EdgeBlend) : 0;
+			return WorldGroundEdits.Edited(point, ground, terraceStep, weight, lines, pads, settings.PadFlat, settings.SideSlope);
 		}
 
 		/// A point in this cell's frame back onto the planet's base surface
@@ -146,6 +156,12 @@ namespace Layout
 			writer.Write(settlement);
 			writer.Write(ring);
 			writer.Write(terraceStep);
+			writer.Write(outline.Count);
+			foreach (Vector2 p in outline)
+			{
+				writer.Write(p.x);
+				writer.Write(p.y);
+			}
 			writer.Write(pieces.Count);
 			foreach (CellPiece piece in pieces)
 			{
@@ -212,6 +228,11 @@ namespace Layout
 			plan.settlement = reader.ReadInt32();
 			plan.ring = reader.ReadInt32();
 			plan.terraceStep = reader.ReadSingle();
+			int outline = reader.ReadInt32();
+			for (int i = 0; i < outline; i++)
+			{
+				plan.outline.Add(new Vector2(reader.ReadSingle(), reader.ReadSingle()));
+			}
 			int pieces = reader.ReadInt32();
 			for (int p = 0; p < pieces; p++)
 			{
@@ -276,7 +297,7 @@ namespace Layout
 	public class CellPack
 	{
 		private const int Magic = 0x4B435049; // "IPCK"
-		private const int Version = 2;
+		private const int Version = 3;
 
 		/// Writes every plan to a file: the header, the index of record offsets, then the records
 		public static void Save(string path, IReadOnlyList<CellPlan> plans)

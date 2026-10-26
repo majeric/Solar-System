@@ -341,8 +341,11 @@ upstream, never rising downstream, the banks blending back; junctions get level 
 first (the lowest wins), then the nearest railway sets its bed over the ground as already edited. Pipeline order:
 curves, ground edits, lanes, claims, cell plans. Each cell plan carries its pieces of the edits (CellPack version 2),
 and `CellPlan.EditedHeight` gives a point's edited ground from the plan alone, the same as the whole world's edits.
-Humble Abode: 78 railway beds, 172 river channels, 19 pads; worked out in about a second. Open: the terraces make big
-plates with 4 m steps on gentle ground and a cliff at the settlement's edge (to-do world-layout-terrace-edges).
+Humble Abode: 78 railway beds, 172 river channels, 19 pads; worked out in about a second. The first terraces made big plates with 4 m steps on gentle ground and a cliff at the settlement's edge;
+fixed the same day. Each settlement's step is its slope times a 25 m bench depth, up to 4 m and none under 0.5 m, so
+every bench is about as deep whatever the hill (the gentlest of 87 towns steps 1.9 m). The terraces fade into the
+natural ground over the last 20 m inside the settlement's outline, measured to the whole outline so neighbouring cells
+agree; each settled cell's plan carries its piece of the outline.
 
 **The cells, built 2026-10-25** (`SphereVoronoi`, `WorldCells`, the World Layout window's Cells panel): a Fibonacci
 lattice of seeds, as many as the cell size asks for, each nudged at random (irregularity), relaxed toward its cell's

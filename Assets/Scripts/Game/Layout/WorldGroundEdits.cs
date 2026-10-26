@@ -14,8 +14,17 @@ namespace Layout
 		[Tooltip("The furthest a cutting's or embankment's side reaches (m): where the hill is too steep for the slope to meet it sooner, the side stands steeper there, as a retaining wall")]
 		[Range(5, 80)] public float MaxSides;
 
-		[Tooltip("Settlements are terraced in benches this high (m), following the hill: no cut or fill more than half of it")]
+		[Tooltip("The highest a settlement's bench steps (m): no cut or fill more than half of it")]
 		[Range(1, 12)] public float TerraceStep;
+
+		[Tooltip("How deep each bench is, front to back (m): a settlement's step is its slope times this, so gentle ground gets low steps, not wide plates")]
+		[Range(5, 80)] public float BenchDepth;
+
+		[Tooltip("A step lower than this (m) isn't worth terracing: the settlement keeps its natural ground")]
+		[Range(0, 2)] public float LeastStep;
+
+		[Tooltip("The terraces fade back into the natural ground over this distance inside the settlement's outline (m)")]
+		[Range(0, 60)] public float EdgeBlend;
 
 		[Tooltip("How far a river's bed lies below the lowest ground upstream (m)")]
 		[Range(0.5f, 6)] public float ChannelDepth;
@@ -23,7 +32,7 @@ namespace Layout
 		[Tooltip("A junction's pad is level out to this share of its radius, then blends to the ground")]
 		[Range(0, 1)] public float PadFlat;
 
-		public static GroundEditSettings Default => new GroundEditSettings { SideSlope = 2, MaxSides = 30, TerraceStep = 4, ChannelDepth = 2, PadFlat = 0.6f };
+		public static GroundEditSettings Default => new GroundEditSettings { SideSlope = 2, MaxSides = 30, TerraceStep = 4, BenchDepth = 25, LeastStep = 0.5f, EdgeBlend = 20, ChannelDepth = 2, PadFlat = 0.6f };
 	}
 
 	/// One line's edit, in whatever frame the caller uses: points along it, the half width of its bed or channel, its
@@ -56,7 +65,7 @@ namespace Layout
 	public class WorldGroundEdits
 	{
 		private const int Magic = 0x45475049; // "IPGE"
-		private const int Version = 1;
+		private const int Version = 2;
 
 		public readonly GroundEditSettings Settings;
 
@@ -65,14 +74,23 @@ namespace Layout
 
 		public readonly PadEdit[] Pads;
 
-		public WorldGroundEdits(GroundEditSettings settings, LineEdit[] lines, PadEdit[] pads)
+		/// Each settlement's bench step (m), 0 where it keeps its natural ground
+		public readonly float[] Steps;
+
+		/// Each settlement's outline, as the cell edges it shares with ground outside it: pairs of points
+		public readonly Vector3[][] Outlines;
+
+		public WorldGroundEdits(GroundEditSettings settings, LineEdit[] lines, PadEdit[] pads, float[] steps, Vector3[][] outlines)
 		{
 			Settings = settings;
 			Lines = lines;
 			Pads = pads;
+			Steps = steps;
+			Outlines = outlines;
 		}
 
-		public static WorldGroundEdits Work(WorldHeights heights, WorldCorridors corridors, RouteSettings routeSettings, ClaimSettings claimSettings, GroundEditSettings settings)
+		public static WorldGroundEdits Work(WorldHeights heights, WorldCells cells, WorldSettlements settlements, WorldCorridors corridors, RouteSettings routeSettings,
+			ClaimSettings claimSettings, GroundEditSettings settings)
 		{
 			LineEdit[] lines = new LineEdit[corridors.Corridors.Length];
 			for (int k = 0; k < lines.Length; k++)
@@ -143,18 +161,91 @@ namespace Layout
 					pads.Add(new PadEdit { centre = node.centre, radius = node.radius, height = heights.HeightAt(node.centre) });
 				}
 			}
-			return new WorldGroundEdits(settings, lines, pads.ToArray());
+			// Each settlement's step from its slope (the steepest climb from each cell's seed to its corners, averaged), so
+			// a bench is about as deep as asked whatever the hill; and its outline
+			int places = settlements.Places.Length;
+			float[] steps = new float[places];
+			Vector3[][] outlines = new Vector3[places][];
+			for (int s = 0; s < places; s++)
+			{
+				float slope = 0;
+				List<Vector3> outline = new List<Vector3>();
+				foreach (int c in settlements.Places[s].cells)
+				{
+					float seedHeight = heights.HeightAt(cells.Seeds[c]);
+					float steepest = 0;
+					int corners = cells.CornerCount(c);
+					for (int k = 0; k < corners; k++)
+					{
+						Vector3 corner = cells.Corner(c, k);
+						steepest = Mathf.Max(steepest, Mathf.Abs(heights.HeightAt(corner) - seedHeight) / Mathf.Max(1, Vector3.Distance(corner, cells.Seeds[c])));
+						if (settlements.SettlementOf[cells.Neighbour(c, k)] != s)
+						{
+							outline.Add(corner);
+							outline.Add(cells.Corner(c, (k + 1) % corners));
+						}
+					}
+					slope += steepest / settlements.Places[s].cells.Length;
+				}
+				float step = Mathf.Min(slope * settings.BenchDepth, settings.TerraceStep);
+				steps[s] = step < settings.LeastStep ? 0 : step;
+				outlines[s] = outline.ToArray();
+			}
+			return new WorldGroundEdits(settings, lines, pads.ToArray(), steps, outlines);
 		}
 
-		/// A point's height once the edits are made, from the natural ground there: the settlement's terraces first, then
-		/// a junction's pad, a river's channel (the lowest) and a railway's bed over them (the nearest decides). The
-		/// lines are given as candidates near the point (all of them will do, slowly)
-		public static float Edited(Vector3 point, float ground, bool settled, float terraceStep, IEnumerable<LineEdit> lines, IEnumerable<PadEdit> pads, float padFlat, float sideSlope)
+		/// How far the terraces hold at a point, from 0 on the settlement's outline to 1 once the fade is passed: the
+		/// outline given as pairs of points (all of it, or the pairs near the point)
+		public static float TerraceWeight(Vector3 point, IReadOnlyList<Vector3> outline, float edgeBlend)
+		{
+			if (edgeBlend <= 0)
+			{
+				return 1;
+			}
+			float nearest = float.PositiveInfinity;
+			for (int i = 0; i + 1 < outline.Count; i += 2)
+			{
+				Vector3 a = outline[i];
+				Vector3 ab = outline[i + 1] - a;
+				float t = Mathf.Clamp01(Vector3.Dot(point - a, ab) / Mathf.Max(1e-6f, ab.sqrMagnitude));
+				nearest = Mathf.Min(nearest, Vector3.Distance(a + ab * t, point));
+			}
+			return Mathf.SmoothStep(0, 1, Mathf.Clamp01(nearest / edgeBlend));
+		}
+
+		/// The pairs of a settlement's outline near each of its cells (within the fade of the cell): all a cell needs to
+		/// weigh its terraces the same as the whole outline does
+		public List<Vector3>[] OutlineByCell(WorldCells cells, WorldSettlements settlements)
+		{
+			List<Vector3>[] byCell = new List<Vector3>[cells.Count];
+			for (int s = 0; s < Outlines.Length; s++)
+			{
+				Vector3[] outline = Outlines[s];
+				for (int i = 0; i + 1 < outline.Length; i += 2)
+				{
+					foreach (int c in Reached(cells, outline[i], outline[i + 1], Settings.EdgeBlend + 1))
+					{
+						if (settlements.SettlementOf[c] == s)
+						{
+							(byCell[c] ??= new List<Vector3>()).AddRange(new[] { outline[i], outline[i + 1] });
+						}
+					}
+				}
+			}
+			return byCell;
+		}
+
+		/// A point's height once the edits are made, from the natural ground there: the settlement's terraces first (its
+		/// step, 0 for none, held as far as the weight says), then a junction's pad, a river's channel (the lowest) and a
+		/// railway's bed over them (the nearest decides). The lines are given as candidates near the point (all of them
+		/// will do, slowly)
+		public static float Edited(Vector3 point, float ground, float terraceStep, float terraceWeight, IEnumerable<LineEdit> lines, IEnumerable<PadEdit> pads, float padFlat,
+			float sideSlope)
 		{
 			float height = ground;
-			if (settled && terraceStep > 0)
+			if (terraceStep > 0)
 			{
-				height = Mathf.Round(ground / terraceStep) * terraceStep;
+				height = Mathf.Lerp(ground, Mathf.Round(ground / terraceStep) * terraceStep, terraceWeight);
 			}
 			foreach (PadEdit pad in pads)
 			{
@@ -365,6 +456,18 @@ namespace Layout
 				writer.Write(pad.radius);
 				writer.Write(pad.height);
 			}
+			writer.Write(Steps.Length);
+			for (int s = 0; s < Steps.Length; s++)
+			{
+				writer.Write(Steps[s]);
+				writer.Write(Outlines[s].Length);
+				foreach (Vector3 p in Outlines[s])
+				{
+					writer.Write(p.x);
+					writer.Write(p.y);
+					writer.Write(p.z);
+				}
+			}
 			writer.Flush();
 			return stream.ToArray();
 		}
@@ -406,7 +509,18 @@ namespace Layout
 			{
 				pads[i] = new PadEdit { centre = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle()), radius = reader.ReadSingle(), height = reader.ReadSingle() };
 			}
-			return new WorldGroundEdits(settings, lines, pads);
+			float[] steps = new float[reader.ReadInt32()];
+			Vector3[][] outlines = new Vector3[steps.Length][];
+			for (int s = 0; s < steps.Length; s++)
+			{
+				steps[s] = reader.ReadSingle();
+				outlines[s] = new Vector3[reader.ReadInt32()];
+				for (int i = 0; i < outlines[s].Length; i++)
+				{
+					outlines[s][i] = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+				}
+			}
+			return new WorldGroundEdits(settings, lines, pads, steps, outlines);
 		}
 	}
 }

@@ -3185,14 +3185,6 @@
           "requestedBy": "agent",
           "date": "2026-10-25",
           "body": "2026-10-25: Line 21 runs on Line 1's alignment for its last 250 m at the opposite grade; holding it level with Line 1 there puts Kingfisherthwaite's platform ~27 m under the ground. Fix the curve (the branch should leave Line 1 sooner, RailCorridorBuilder.Junction's Slide) or the routes. Also lines 14 and 47 now end in tunnels that fake river viaducts used to hide."
-        },
-        {
-          "id": "world-layout-terrace-edges",
-          "title": "World layout: settlement terraces are 4 m plates with a cliff at the settlement's edge",
-          "status": "bug",
-          "project": "humble-abode",
-          "date": "2026-10-25",
-          "body": "Seen in the first ground edits pictures (2026-10-25): rounding a settlement's ground to 4 m benches makes big flat plates with 4 m steps on gentle slopes, and a cliff of up to 2 m where the settlement's cells meet untouched ground. Likely wants benches per block or plot (the inside-settlements layer) and a blend back to the ground at the edge."
         }
       ]
     },
@@ -3535,6 +3527,26 @@
       "id": "done",
       "title": "Done",
       "items": [
+        {
+          "id": "world-layout-terrace-edges",
+          "title": "World layout: settlement terraces are 4 m plates with a cliff at the settlement's edge",
+          "status": "checked",
+          "project": "humble-abode",
+          "date": "2026-10-25",
+          "updated": "2026-10-25",
+          "completed": "2026-10-25",
+          "body": "Seen in the first ground edits pictures (2026-10-25): rounding a settlement's ground to 4 m benches makes big flat plates with 4 m steps on gentle slopes, and a cliff of up to 2 m where the settlement's cells meet untouched ground. Likely wants benches per block or plot (the inside-settlements layer) and a blend back to the ground at the edge.",
+          "notes": [
+            {
+              "date": "2026-10-25",
+              "text": "Fixed 2026-10-25: each settlement's step is now its slope times a 25 m bench depth (BenchDepth), up to 4 m, none under 0.5 m (LeastStep), so gentle towns get low steps rather than plates (gentlest of 87: 1.9 m). The terraces fade into the natural ground over the last 20 m inside the settlement's outline (EdgeBlend), measured to the whole outline so cells agree; cell plans carry their piece of the outline (pack version 3). 115 layout tests pass, including no cliff at the outline and plan equals world. Awaiting Majeric's look."
+            },
+            {
+              "date": "2026-10-25",
+              "text": "Majeric, 2026-10-25: the terraces look right."
+            }
+          ]
+        },
         {
           "id": "world-layout-ground-edits",
           "title": "World layout: ground edits bounded by claims (rail beds, terraces, river channels, pads)",

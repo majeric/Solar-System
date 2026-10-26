@@ -1,4 +1,6 @@
-﻿namespace Layout
+﻿using UnityEngine;
+
+namespace Layout
 {
 	/// Works out a body's ground edits and saves them (Assets/Generated/Layout, out of git)
 	public static class WorldGroundEditsBaker
@@ -12,12 +14,14 @@
 			WorldHeights heights = WorldHeightsBaker.Load(bodyName);
 			WorldCorridors corridors = WorldCorridorsBaker.Load(bodyName);
 			WorldRoutes routes = WorldRoutesBaker.Load(bodyName);
-			if (heights == null || corridors == null || routes == null)
+			WorldCells cells = WorldCellsBaker.Load(bodyName);
+			WorldSettlements settlements = WorldSettlementsBaker.Load(bodyName);
+			if (heights == null || corridors == null || routes == null || cells == null || settlements == null)
 			{
 				return "Shape the curves and crossings first";
 			}
 			LayoutSettings layout = LayoutSettingsAssets.For(bodyName);
-			WorldGroundEdits edits = WorldGroundEdits.Work(heights, corridors, routes.Settings, layout.claims, settings);
+			WorldGroundEdits edits = WorldGroundEdits.Work(heights, cells, settlements, corridors, routes.Settings, layout.claims, settings);
 			System.IO.File.WriteAllBytes(PathFor(bodyName), edits.ToBytes());
 			return $"{bodyName}: {Summary(edits, heights)}; worked out in {timer.ElapsedMilliseconds} ms";
 		}
@@ -26,6 +30,13 @@
 		public static string Summary(WorldGroundEdits edits, WorldHeights heights)
 		{
 			edits.Extremes(heights, out float deepest, out float highest, out float widestSides);
+			int terraced = 0;
+			float steepest = 0;
+			foreach (float step in edits.Steps)
+			{
+				terraced += step > 0 ? 1 : 0;
+				steepest = Mathf.Max(steepest, step);
+			}
 			int railways = 0;
 			int rivers = 0;
 			foreach (LineEdit line in edits.Lines)
@@ -34,7 +45,7 @@
 				rivers += line.railway ? 0 : 1;
 			}
 			return $"{railways} railway beds (deepest cutting {-deepest:F0} m, highest bank {highest:F0} m, sides out to {widestSides:F0} m), {rivers} river channels, " +
-			       $"{edits.Pads.Length} junction pads, settlements terraced in {edits.Settings.TerraceStep:F0} m benches";
+			       $"{edits.Pads.Length} junction pads, {terraced} of {edits.Steps.Length} settlements terraced (steps up to {steepest:F1} m, benches {edits.Settings.BenchDepth:F0} m deep)";
 		}
 
 		public static WorldGroundEdits Load(string bodyName)

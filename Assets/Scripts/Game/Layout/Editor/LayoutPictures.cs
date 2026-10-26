@@ -584,6 +584,8 @@ namespace Layout
 			List<(LineEdit piece, int line, int first)>[] byCell = edits.ByCell(cells);
 			List<PadEdit>[] pads = edits.PadsByCell(cells);
 			List<PadEdit> noPads = new List<PadEdit>();
+			List<Vector3>[] outlines = edits.OutlineByCell(cells, settlements);
+			List<Vector3> noOutline = new List<Vector3>();
 			float[,] before = new float[size, size];
 			float[,] after = new float[size, size];
 			System.Threading.Tasks.Parallel.For(0, size, y =>
@@ -603,7 +605,10 @@ namespace Layout
 						}
 					}
 					before[x, y] = ground;
-					after[x, y] = WorldGroundEdits.Edited(point, ground, settlements.SettlementOf[cell] >= 0, edits.Settings.TerraceStep, lines, pads[cell] ?? noPads, edits.Settings.PadFlat, edits.Settings.SideSlope);
+					int settlement = settlements.SettlementOf[cell];
+					float step = settlement >= 0 ? edits.Steps[settlement] : 0;
+					float weight = step > 0 ? WorldGroundEdits.TerraceWeight(point, outlines[cell] ?? noOutline, edits.Settings.EdgeBlend) : 0;
+					after[x, y] = WorldGroundEdits.Edited(point, ground, step, weight, lines, pads[cell] ?? noPads, edits.Settings.PadFlat, edits.Settings.SideSlope);
 				}
 			});
 			float low = float.PositiveInfinity;
