@@ -26,6 +26,11 @@ far. The wild on Humble Abode adds about 0.3M standing, 45 draw calls.
   `Temp/frameprofile-label.data` in the Profiler window. Set `FrameProfile.profile = false` first for clean fps,
   CPU and GPU times and counters without the profiler's own 4-5 ms. Measure at a standard site (`python
   tools/unity.py site ...`), standing still, and say which views were open.
+- `Temp/refresh.log` (`RefreshLog`, reset each play): one line each for the fine ground, edges, rivers, generator and
+  tiles (time, frame, metres moved, who, what). Fly the test camera over a stretch (`tools/unity.py --mine cam fly`)
+  and look for the same cell built twice: it found the rebuilds that building each cell once (own fine ground only)
+  removed, and the render-tile re-meshing that GPU cell hiding removed (350 to 0 on a 1.5 km fly-over; cut time
+  548 to 67 ms).
 - A streamer's own report: `Layout.LayoutEdges.Report` gives a cell's build cost over frames, its slowest single
   step and what it was.
 

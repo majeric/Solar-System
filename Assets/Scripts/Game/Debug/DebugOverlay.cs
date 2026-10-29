@@ -6,7 +6,8 @@ using UnityEngine.UIElements;
 
 /// Debug readouts in UI Toolkit, only while the debug tools are on (DebugTools.Enabled): F4 shows the pull of every
 /// body at the camera, strongest first (was GravityDebugUI), F3 hides or shows the frame rate (was FPSTest), which is
-/// on by default and coloured green at 60 fps or more, yellow from 30 to 60 and red below 30, with a reminder that F8
+/// on by default and coloured green at 60 fps or more, yellow from 30 to 60 and red below 30, its worst the lowest since
+/// it started (kept until a lower one; loading excluded), with a reminder that F8
 /// saves a feedback snapshot. Hidden under the menus.
 /// Installed whenever a game scene loads; nothing in the scene.
 public class DebugOverlay : MonoBehaviour
@@ -30,6 +31,12 @@ public class DebugOverlay : MonoBehaviour
 	private float _refreshAt;
 	private readonly float[] _frameTimes = new float[FrameWindow];
 	private int _frame;
+
+	/// The worst frame since the readout started, kept until a worse one comes (Majeric, 2026-10-26: "'Worst' shouldn't
+	/// change.. unless it gets lower"); the first seconds of a scene, while it loads, don't count
+	private float _worst;
+	private float _countFrom;
+	private const float SettleSeconds = 5;
 	private readonly StringBuilder _text = new();
 	private readonly List<(float acceleration, string name)> _pulls = new();
 
@@ -41,7 +48,20 @@ public class DebugOverlay : MonoBehaviour
 		InstallInScene();
 	}
 
-	private static void OnSceneLoaded(Scene scene, LoadSceneMode mode) => InstallInScene();
+	private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+	{
+		InstallInScene();
+		if (_instance)
+		{
+			_instance.ResetWorst();
+		}
+	}
+
+	private void ResetWorst()
+	{
+		_worst = 0;
+		_countFrom = Time.unscaledTime + SettleSeconds;
+	}
 
 	private static void InstallInScene()
 	{
@@ -52,6 +72,7 @@ public class DebugOverlay : MonoBehaviour
 		var go = new GameObject("Debug Overlay");
 		go.SetActive(false);
 		var overlay = go.AddComponent<DebugOverlay>();
+		overlay.ResetWorst();
 		var document = GamePanels.AddDocument(go, GamePanels.Create("Debug Overlay Panel Settings", 20), "Game/DebugOverlay");
 		go.SetActive(true);
 
@@ -79,6 +100,10 @@ public class DebugOverlay : MonoBehaviour
 		}
 
 		_frameTimes[_frame++ % FrameWindow] = Time.unscaledDeltaTime;
+		if (Time.unscaledTime >= _countFrom && Time.timeScale > 0)
+		{
+			_worst = Mathf.Max(_worst, Time.unscaledDeltaTime);
+		}
 		var enabledTools = DebugTools.Enabled;
 		if (enabledTools && Input.GetKeyDown(GravityKey))
 		{
@@ -87,6 +112,7 @@ public class DebugOverlay : MonoBehaviour
 		if (enabledTools && Input.GetKeyDown(FpsKey))
 		{
 			_showFps = !_showFps;
+			ResetWorst();
 		}
 
 		var showFps = enabledTools && _showFps;
@@ -120,14 +146,14 @@ public class DebugOverlay : MonoBehaviour
 		{
 			return "";
 		}
-		float sum = 0, best = float.MaxValue, worst = 0;
+		float sum = 0, best = float.MaxValue;
 		for (var i = 0; i < count; i++)
 		{
 			var dt = _frameTimes[i];
 			sum += dt;
 			best = Mathf.Min(best, dt);
-			worst = Mathf.Max(worst, dt);
 		}
+		float worst = _worst > 0 ? _worst : sum / count;
 
 		var average = sum / count;
 		_text.Clear();
