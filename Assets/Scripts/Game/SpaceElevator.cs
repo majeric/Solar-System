@@ -101,6 +101,9 @@ public class SpaceElevator : MonoBehaviour
 	public float DockPull { get; private set; }
 	public CelestialBody Body => _body;
 
+	/// The elevator's direction from the planet's centre, in the planet's own space
+	public Vector3 Radial => _radial;
+
 	/// The two cars: [0] on the ribbon's east face, starting at the base; [1] on its west face, starting at the top
 	public IReadOnlyList<ElevatorCar> Cars => _cars;
 

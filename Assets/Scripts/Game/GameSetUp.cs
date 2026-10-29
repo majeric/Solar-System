@@ -51,6 +51,14 @@ public class GameSetUp : MonoBehaviour
 			}
 			else if (startBody && SpaceElevator.Instance && SpaceElevator.Instance.Body == startBody)
 			{
+				// In the morning there (Majeric, 2026-10-27: "Can you start the elevator base in day time?"), once the
+				// elevator has found its site: turned before, it aimed at no place and started at night
+				for (float wait = 0; wait < 20 && SpaceElevator.Instance.Radial == Vector3.zero; wait += 0.1f)
+				{
+					yield return new WaitForSeconds(0.1f);
+				}
+				MorningAt(startBody, SpaceElevator.Instance.Radial);
+
 				// The planet with the space elevator: at its base's clearing, past the ramp (Majeric, 2026-10-07: "a clear
 				// and obvious spot"), the ship parked there with its door open and the astronaut beside it, once the
 				// elevator stands (its clearing is found among its own colliders)
@@ -61,6 +69,20 @@ public class GameSetUp : MonoBehaviour
 				if (!ship.HatchOpen)
 				{
 					ship.ToggleHatch();
+				}
+
+				// In the shuttle's pilot seat once it has berthed beside the ship, so the flying starts at once (Majeric,
+				// 2026-10-27: "Start me in the small shuttle by the way... that way I don't have to walk to it")
+				Ship shuttle = System.Array.Find(FindObjectsByType<Ship>(FindObjectsSortMode.None), s => !s.crewShip);
+				ShuttleBerth berth = shuttle ? shuttle.GetComponent<ShuttleBerth>() : null;
+				for (float wait = 0; berth && !berth.Done && wait < 30; wait += 0.5f)
+				{
+					yield return new WaitForSeconds(0.5f);
+				}
+				if (shuttle && (!berth || berth.Done))
+				{
+					yield return new WaitForSeconds(1);
+					shuttle.PilotShip();
 				}
 			}
 			else if (startBody)
@@ -85,6 +107,36 @@ public class GameSetUp : MonoBehaviour
 				Physics.SyncTransforms();
 			}
 		}
+	}
+
+	/// How far before noon a start in the morning is (degrees of the planet's turn): the sun well up and still rising
+	private const float BeforeNoon = 40;
+
+	/// Turns a planet on its axis at once, before anything stands on it, so a place on it (a direction in its own space)
+	/// is in the morning
+	private static void MorningAt(CelestialBody body, Vector3 local)
+	{
+		PlanetRotation spin = body.GetComponent<PlanetRotation>();
+		CelestialBody sun = null;
+		foreach (CelestialBody b in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+		{
+			if (b.bodyType == CelestialBody.BodyType.Sun)
+			{
+				sun = b;
+			}
+		}
+		if (!spin || !sun || spin.AngularSpeed == 0)
+		{
+			return;
+		}
+		Vector3 axis = spin.Axis;
+		Vector3 up = Vector3.ProjectOnPlane(body.transform.TransformDirection(local), axis);
+		Vector3 toSun = Vector3.ProjectOnPlane(sun.transform.position - body.transform.position, axis);
+		// The turn that brings the place to noon, less a morning's worth in the way the planet turns
+		float noon = Vector3.SignedAngle(up, toSun, axis);
+		float turn = noon - BeforeNoon * Mathf.Sign(spin.AngularSpeed);
+		spin.AdvanceOnRails(turn * Mathf.Deg2Rad / spin.AngularSpeed);
+		Physics.SyncTransforms();
 	}
 
 	/// From the pilot's seat to a station's (role 1 to 3: ShipStation.Kind's order), whole frames apart (the ship won't

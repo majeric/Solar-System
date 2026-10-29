@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// Sets the shuttle down beside the crew's ship when a game starts, so it waits there to be tried (Majeric, 2026-10-05:
@@ -70,36 +71,106 @@ public class ShuttleBerth : MonoBehaviour
 		Wake();
 	}
 
-	/// Puts the shuttle beside the crew's ship (see the class's note); true when it found ground
+	/// Puts the shuttle beside the crew's ship (see the class's note): the first spot, on rings round it widening from
+	/// Distance, that is near level, about the jalopy's height and clear of anything else for the shuttle's size; true
+	/// when one was found. Four spots and a blind guess weren't enough: at the elevator's base all four fell on the
+	/// station or its slopes and the guess dropped the shuttle on the station's curved roof, on its side (2026-10-26,
+	/// Majeric: "work on your parking skills"). With no spot it stays out of the world rather than go somewhere unlooked at
 	public bool Berth()
 	{
-		Wake();
 		Ship main = Ship.Main;
 		Ship shuttle = GetComponent<Ship>();
 		if (!main || main == shuttle)
 		{
+			Wake();
 			return false;
 		}
 		Transform jalopy = main.transform;
 		Vector3 up = main.Rigidbody.rotation * Vector3.up;
 		Vector3 centre = main.Rigidbody.position;
 		Quaternion facing = main.Rigidbody.rotation;
-		foreach (Vector3 side in new[] { jalopy.right, -jalopy.right, jalopy.forward, -jalopy.forward })
+		float radius = Radius(shuttle);
+		for (float reach = distance; reach <= distance * 4; reach += 8)
 		{
-			Vector3 above = centre + side * distance + up * 20;
-			if (!Physics.Raycast(above, -up, out RaycastHit hit, 60, ~0, QueryTriggerInteraction.Ignore) || hit.rigidbody == shuttle.Rigidbody || hit.rigidbody == main.Rigidbody)
+			for (int k = 0; k < Spots; k++)
 			{
-				continue;
+				// Right and left first, then round the ring
+				float angle = (k % 2 == 0 ? 1 : -1) * (90 + (k / 2) * (360f / Spots));
+				Vector3 side = Quaternion.AngleAxis(angle, up) * jalopy.forward;
+				Vector3 above = centre + side * reach + up * 20;
+				if (!Physics.Raycast(above, -up, out RaycastHit hit, 60, ~0, QueryTriggerInteraction.Ignore) || hit.rigidbody == shuttle.Rigidbody || hit.rigidbody == main.Rigidbody)
+				{
+					continue;
+				}
+				if (Vector3.Angle(hit.normal, up) > steepest || Mathf.Abs(Vector3.Dot(hit.point - centre, up)) > HeightRange || !Footing(hit, up, radius, jalopy.forward, out List<Collider> ground) ||
+				    !Clear(hit, up, radius, ground, shuttle, main))
+				{
+					continue;
+				}
+				Wake();
+				shuttle.TeleportTo(hit.point + up * 0.1f, main.VelocityAt(hit.point), facing);
+				return true;
 			}
-			if (Vector3.Angle(hit.normal, up) > steepest || Mathf.Abs(Vector3.Dot(hit.point - centre, up)) > 8)
-			{
-				continue;
-			}
-			shuttle.TeleportTo(hit.point + up * 0.1f, main.VelocityAt(hit.point), facing);
-			return true;
 		}
-
-		shuttle.TeleportTo(centre + jalopy.right * (distance + 6), main.VelocityAt(centre), facing);
+		Debug.LogWarning($"Shuttle berth: no level, clear ground within {distance * 4:F0} m of the ship; the shuttle stays out of the world");
 		return false;
+	}
+
+	/// How many spots each ring tries
+	private const int Spots = 16;
+
+	/// How far above or below the jalopy a spot may be (m): the elevator's pad stands on the base station, the ground
+	/// beside it 12 m lower
+	private const float HeightRange = 20;
+
+	/// The shuttle's reach from its middle across the ground (m), from its colliders
+	private static float Radius(Ship shuttle)
+	{
+		float radius = 4;
+		foreach (Collider part in shuttle.GetComponentsInChildren<Collider>())
+		{
+			if (!part.isTrigger)
+			{
+				Vector3 offset = part.bounds.center - shuttle.transform.position;
+				radius = Mathf.Max(radius, new Vector2(offset.x, offset.z).magnitude + Mathf.Max(part.bounds.extents.x, part.bounds.extents.z));
+			}
+		}
+		return Mathf.Min(radius, 12);
+	}
+
+	/// Ground under the whole of the shuttle: at eight points round its reach the ground is within a metre of the spot's
+	/// (not the edge of a roof or a terrace); the colliders found are the ground
+	private static bool Footing(RaycastHit hit, Vector3 up, float radius, Vector3 forward, out List<Collider> ground)
+	{
+		ground = new List<Collider> { hit.collider };
+		for (int k = 0; k < 8; k++)
+		{
+			Vector3 offset = Quaternion.AngleAxis(k * 45, up) * forward * radius;
+			if (!Physics.Raycast(hit.point + offset + up * 10, -up, out RaycastHit edge, 20, ~0, QueryTriggerInteraction.Ignore) ||
+			    Mathf.Abs(Vector3.Dot(edge.point - hit.point, up)) > 1 + radius * Mathf.Tan(10 * Mathf.Deg2Rad))
+			{
+				return false;
+			}
+			if (!ground.Contains(edge.collider))
+			{
+				ground.Add(edge.collider);
+			}
+		}
+		return true;
+	}
+
+	/// Nothing but the ground within the shuttle's reach of a spot, from a little above it up to its height
+	private static bool Clear(RaycastHit hit, Vector3 up, float radius, List<Collider> ground, Ship shuttle, Ship main)
+	{
+		Vector3 bottom = hit.point + up * (radius * Mathf.Tan(10 * Mathf.Deg2Rad) + 0.5f + radius);
+		Collider[] found = Physics.OverlapCapsule(bottom, bottom + up * 4, radius, ~0, QueryTriggerInteraction.Ignore);
+		foreach (Collider other in found)
+		{
+			if (!ground.Contains(other) && other.attachedRigidbody != shuttle.Rigidbody && other.attachedRigidbody != main.Rigidbody)
+			{
+				return false;
+			}
+		}
+		return true;
 	}
 }
