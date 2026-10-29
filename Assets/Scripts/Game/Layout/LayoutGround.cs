@@ -30,6 +30,9 @@ namespace Layout
 		private static List<LineEdit>[] lines;
 		private static List<PadEdit>[] pads;
 		private static List<Bench>[] benches;
+
+		/// Each cell's benches' corners in the cell's own frame, worked out once, with their levels
+		private static List<(Vector2[] corners, float level)>[] benchFrames;
 		private static List<Vector3>[] outlines;
 		private static bool[] touched;
 
@@ -102,6 +105,24 @@ namespace Layout
 			}
 			pads = edits.PadsByCell(cells);
 			benches = streets.BenchesByCell(cells);
+			benchFrames = new List<(Vector2[], float)>[cells.Count];
+			for (int c = 0; c < cells.Count; c++)
+			{
+				if (benches[c] == null)
+				{
+					continue;
+				}
+				benchFrames[c] = new List<(Vector2[], float)>();
+				foreach (Bench bench in benches[c])
+				{
+					Vector2[] local = new Vector2[bench.corners.Length];
+					for (int i = 0; i < local.Length; i++)
+					{
+						local[i] = CellPlan.ToLocal(cells.Seeds[c], bench.corners[i]);
+					}
+					benchFrames[c].Add((local, bench.level));
+				}
+			}
 			outlines = edits.OutlineByCell(cells, settlements);
 			touched = new bool[cells.Count];
 			for (int c = 0; c < cells.Count; c++)
@@ -125,6 +146,22 @@ namespace Layout
 			float[] heights = new float[heightBuffer.count];
 			vertexBuffer.GetData(directions);
 			heightBuffer.GetData(heights);
+			int changed = Edit(directions, heights);
+			heightBuffer.SetData(heights);
+			if (directions.Length > 10000)
+			{
+				Debug.Log($"Layout ground: {changed:N0} of {directions.Length:N0} vertices edited in {timer.ElapsedMilliseconds} ms");
+			}
+		}
+
+		/// The layout's edits on heights (multiples of the radius) at directions, in place; how many changed. Pure
+		/// arithmetic on what Load read, so it may run on a worker thread (LayoutEdges asks for the ground this way)
+		public static int Edit(Vector3[] directions, float[] heights)
+		{
+			if (Off || cells == null)
+			{
+				return 0;
+			}
 			float baseRadius = cells.Seeds[0].magnitude;
 			List<PadEdit> noPads = new List<PadEdit>();
 			List<LineEdit> noLines = new List<LineEdit>();
@@ -143,7 +180,21 @@ namespace Layout
 					return count;
 				}
 				float ground = (heights[i] - 1) * radius;
-				float level = WorldStreets.LevelAt(cells.Seeds[c], point, benches[c], out float fromEdge);
+				float level = float.NaN;
+				float fromEdge = 0;
+				if (benchFrames[c] != null)
+				{
+					Vector2 local = CellPlan.ToLocal(cells.Seeds[c], point);
+					foreach ((Vector2[] corners, float benchLevel) in benchFrames[c])
+					{
+						if (WorldStreets.Inside(corners, local))
+						{
+							level = benchLevel;
+							fromEdge = WorldStreets.FromEdge(corners, local);
+							break;
+						}
+					}
+				}
 				float weight = float.IsNaN(level) ? 0 : WorldGroundEdits.TerraceWeight(point, outlines[c] ?? noOutline, edits.Settings.EdgeBlend) *
 				                                        WorldGroundEdits.Bank(fromEdge, edits.Settings.BankWidth);
 				float height = WorldGroundEdits.Edited(point, ground, level, weight, lines[c] ?? noLines, pads[c] ?? noPads, edits.Settings.PadFlat, edits.Settings.SideSlope);
@@ -154,11 +205,7 @@ namespace Layout
 				heights[i] = 1 + height / radius;
 				return count + 1;
 			}, count => System.Threading.Interlocked.Add(ref changed, count));
-			heightBuffer.SetData(heights);
-			if (directions.Length > 10000)
-			{
-				Debug.Log($"Layout ground: {changed:N0} of {directions.Length:N0} vertices edited in {timer.ElapsedMilliseconds} ms");
-			}
+			return changed;
 		}
 	}
 }

@@ -12,6 +12,7 @@ namespace Layout
 			System.Text.StringBuilder report = new System.Text.StringBuilder();
 			int passed = 0;
 			int failed = 0;
+			int skipped = 0;
 			string[] wanted = (filter ?? "").Split('|').Select(f => f.Trim()).Where(f => f.Length > 0).ToArray();
 			foreach (System.Type type in typeof(LayoutTests).Assembly.GetTypes().Where(t => t.Namespace == "Layout" && t.IsClass && !t.IsAbstract))
 			{
@@ -34,6 +35,12 @@ namespace Layout
 						passed++;
 						report.AppendLine($"pass {method.Name} ({timer.ElapsedMilliseconds} ms)");
 					}
+					catch (System.Exception e) when ((e.InnerException ?? e) is IgnoreException)
+					{
+						// Assert.Ignore: a test that has nothing to test as the layout stands (terracing off)
+						skipped++;
+						report.AppendLine("skip " + method.Name + ": " + (e.InnerException ?? e).Message);
+					}
 					catch (System.Exception e)
 					{
 						failed++;
@@ -43,7 +50,7 @@ namespace Layout
 				}
 			}
 
-			report.AppendLine($"{passed} passed, {failed} failed");
+			report.AppendLine($"{passed} passed, {failed} failed" + (skipped > 0 ? $", {skipped} skipped" : ""));
 			return report.ToString();
 		}
 	}

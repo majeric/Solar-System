@@ -12,6 +12,9 @@ Shader "Celestial/Earth"
 		[HideInInspector] _IceLatitude ("Ice latitude (sine)", Float) = 1
 		[HideInInspector] _SnowLine ("Snow line", Float) = 2
 		[HideInInspector] _IceColour ("Ice colour", Color) = (0.92, 0.95, 1, 1)
+		// The world layout's cells whose triangles are folded away (PlanetRenderTiles.HideCells): the fine ground's
+		[HideInInspector] _CellHiding ("Cell hiding", Float) = 0
+		[HideInInspector] _HiddenCells ("Hidden cells", 2D) = "black" {}
 
 		[Header(Flat Terrain)]
 		_ShoreLow("Shore Low", Color) = (0,0,0,1)
@@ -93,7 +96,8 @@ Shader "Celestial/Earth"
 		CGPROGRAM
 
 		// Physically based Standard lighting model, and enable shadows on all light types
-		#pragma surface surf Standard fullforwardshadows vertex:vert noambient
+		// (addshadow: the shadow and depth passes run vert too, so a hidden cell casts nothing)
+		#pragma surface surf Standard fullforwardshadows vertex:vert noambient addshadow
 		#pragma target 3.5
 
 		#include "../Includes/Triplanar.cginc"
@@ -106,6 +110,9 @@ Shader "Celestial/Earth"
 		float _FresnelStrengthFar;
 		float _FresnelPow;
 		float bodyScale;
+		float _CellHiding;
+		sampler2D _HiddenCells;
+		float4 _HiddenCells_TexelSize;
 
 		struct Input
 		{
@@ -121,6 +128,19 @@ Shader "Celestial/Earth"
 		void vert (inout appdata_full v, out Input o)
 		{
 			UNITY_INITIALIZE_OUTPUT(Input, o);
+			// A hidden cell's vertex (uv3.x is its cell plus one; 0 for none) moves to the centre: its triangles,
+			// whose corners are all that cell's, fold to nothing and are not drawn
+			if (_CellHiding > 0.5 && v.texcoord3.x > 0.5)
+			{
+				float c = v.texcoord3.x - 1;
+				float width = _HiddenCells_TexelSize.z;
+				float row = floor((c + 0.5) / width);
+				float2 uv = (float2(c - row * width, row) + 0.5) * _HiddenCells_TexelSize.xy;
+				if (tex2Dlod(_HiddenCells, float4(uv, 0, 0)).r > 0.5)
+				{
+					v.vertex = float4(0, 0, 0, 1);
+				}
+			}
 			o.vertPos = v.vertex;
 			o.normal = v.normal;
 			o.terrainData = v.texcoord;

@@ -49,6 +49,7 @@ namespace Layout
 		private bool editsOpen = true;
 		private string editsNote;
 		private string packNote;
+		private string lakesNote;
 		private string lanesNote;
 		private Texture2D lanesImage;
 		private string corridorsNote;
@@ -741,6 +742,24 @@ namespace Layout
 			{
 				EditorGUILayout.HelpBox("No rivers worked out yet.", MessageType.Info);
 			}
+
+			// The lakes and ponds on the height grid: hollows a cell or so across that the cells' rivers can't see
+			DrawChildren(Layout().FindProperty("lakes"));
+			using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+			{
+				if (GUILayout.Button("Find the lakes and ponds"))
+				{
+					Apply();
+					Run(() => WorldLakesBaker.WorkAndSave(bodyName, Settings().lakes, Settings().rivers));
+					lakesNote = null;
+				}
+			}
+			if (lakesNote == null)
+			{
+				WorldLakes found = WorldLakesBaker.Load(bodyName);
+				lakesNote = found != null ? WorldLakesBaker.Summary(found, Heights()) : "No lakes found yet.";
+			}
+			Line(lakesNote);
 		}
 
 		private void DrawRegions()

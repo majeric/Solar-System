@@ -24,6 +24,16 @@ namespace Layout
 			benches ??= streets.BenchesByCell(cells);
 		}
 
+		/// The terraces' tests have nothing to test while terracing is off (GroundEditSettings.Terraces; Majeric,
+		/// 2026-10-26: "revert the terracing for now"): skipped, not failed
+		private static void IfTerraced()
+		{
+			if (!edits.Settings.Terraces)
+			{
+				Assert.Ignore("terracing is off (GroundEditSettings.Terraces)");
+			}
+		}
+
 		/// The edited ground from the whole world's edits: every line near the point, every pad, the bench it is on and the
 		/// settlement's whole outline
 		private static float EditedInWorld(Vector3 point, float ground, int cell, int settlement)
@@ -125,6 +135,7 @@ namespace Layout
 		public void TerracesStayCloseToTheHill()
 		{
 			Load();
+			IfTerraced();
 			foreach (float step in edits.Steps)
 			{
 				Assert.LessOrEqual(step, edits.Settings.TerraceStep + 1e-4f);
@@ -156,6 +167,7 @@ namespace Layout
 		public void BenchesMeetInBanks()
 		{
 			Load();
+			IfTerraced();
 			float bank = edits.Settings.BankWidth;
 			Assert.Greater(bank, 0);
 			int checkedBenches = 0;
@@ -202,6 +214,7 @@ namespace Layout
 		public void PlotsSitOnOneBench()
 		{
 			Load();
+			IfTerraced();
 			int checkedPlots = 0;
 			for (int i = 0; i < streets.Plots.Length; i += 5)
 			{
@@ -233,6 +246,7 @@ namespace Layout
 		public void StepsFollowTheSlope()
 		{
 			Load();
+			IfTerraced();
 			int terraced = 0;
 			int gentle = 0;
 			for (int s = 0; s < edits.Steps.Length; s++)
@@ -253,6 +267,7 @@ namespace Layout
 		public void TerracesFadeAtTheEdge()
 		{
 			Load();
+			IfTerraced();
 			int checkedPoints = 0;
 			for (int s = 0; s < edits.Steps.Length; s++)
 			{
@@ -375,7 +390,8 @@ namespace Layout
 				}
 			}
 			Debug.Log($"ground edits: {samples} points, {edited} edited, {disagree} where the plan disagrees");
-			Assert.Greater(edited, 800);
+			// (enough points to mean something: about 270 with the terraces off, 800 and more with them)
+			Assert.Greater(edited, 200);
 			Assert.LessOrEqual(disagree, samples / 1000, $"{disagree} of {samples} points disagree");
 		}
 

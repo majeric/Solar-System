@@ -47,6 +47,23 @@ public abstract class CelestialBodyShape : ScriptableObject
 		return CalculateHeights(vertexBuffer, true, false);
 	}
 
+	/// The shape's heights with the sites' terraces (multiples of the radius), asked for without waiting: worked out
+	/// on the GPU into the caller's own buffer and handed to done when they come back (AsyncGPUReadback), a frame or
+	/// two later, null if the read failed. The world's edits (HeightEdits) are not made: the caller makes its own
+	public void RequestPlannedHeights(ComputeBuffer vertexBuffer, ComputeBuffer heights, System.Action<float[]> done)
+	{
+		SetShapeData();
+		heightMapCompute.SetInt(NumVerticesId, vertexBuffer.count);
+		heightMapCompute.SetBuffer(0, VerticesId, vertexBuffer);
+		heightMapCompute.SetBuffer(0, "heights", heights);
+		ComputeHelper.Run(heightMapCompute, vertexBuffer.count);
+		if (sites)
+		{
+			sites.Apply(vertexBuffer, heights);
+		}
+		UnityEngine.Rendering.AsyncGPUReadback.Request(heights, request => done(request.hasError ? null : request.GetData<float>().ToArray()));
+	}
+
 	private float[] CalculateHeights(ComputeBuffer vertexBuffer, bool withSites, bool withEdits)
 	{
 		//Debug.Log (System.Environment.StackTrace);

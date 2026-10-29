@@ -14,6 +14,9 @@ namespace Layout
 		[Tooltip("The furthest a cutting's or embankment's side reaches (m): where the hill is too steep for the slope to meet it sooner, the side stands steeper there, as a retaining wall")]
 		[Range(5, 80)] public float MaxSides;
 
+		[Tooltip("Whether settlements are terraced at all: off, every settlement keeps its natural ground (the railways' stations keep their level benches). Off for now (Majeric, 2026-10-26: \"revert the terracing for now... an added complication that doesn't really work\")")]
+		public bool Terraces;
+
 		[Tooltip("The highest a settlement's bench steps (m): no cut or fill more than half of it")]
 		[Range(1, 12)] public float TerraceStep;
 
@@ -35,7 +38,7 @@ namespace Layout
 		[Tooltip("A junction's pad is level out to this share of its radius, then blends to the ground")]
 		[Range(0, 1)] public float PadFlat;
 
-		public static GroundEditSettings Default => new GroundEditSettings { SideSlope = 2, MaxSides = 30, TerraceStep = 4, BenchDepth = 25, LeastStep = 0.5f, EdgeBlend = 20, BankWidth = 4, ChannelDepth = 2, PadFlat = 0.6f };
+		public static GroundEditSettings Default => new GroundEditSettings { Terraces = false, SideSlope = 2, MaxSides = 30, TerraceStep = 4, BenchDepth = 25, LeastStep = 0.5f, EdgeBlend = 20, BankWidth = 4, ChannelDepth = 2, PadFlat = 0.6f };
 	}
 
 	/// One line's edit, in whatever frame the caller uses: points along it, the half width of its bed or channel, its
@@ -92,9 +95,34 @@ namespace Layout
 			Outlines = outlines;
 		}
 
+		/// Where a lane passes under the railway (a bank), the bank is left open this far each side of the lane's middle
+		/// (m) and the track crosses on a short deck, as a farm underpass does
+		private const float UnderpassReach = 12;
+
 		public static WorldGroundEdits Work(WorldHeights heights, WorldCells cells, WorldSettlements settlements, WorldCorridors corridors, RouteSettings routeSettings,
-			ClaimSettings claimSettings, GroundEditSettings settings)
+			ClaimSettings claimSettings, GroundEditSettings settings, WorldLanes lanes = null)
 		{
+			List<Vector3> underpasses = new List<Vector3>();
+			if (lanes != null)
+			{
+				foreach (LaneNode node in lanes.Nodes)
+				{
+					if (node.kind == LaneCrossing.UnderBridge)
+					{
+						underpasses.Add(node.centre);
+					}
+				}
+			}
+			// Where a line crosses a river it is a bridge: the bed isn't levelled across the channel, the river keeps its
+			// channel and water, and the track crosses on a deck over its spot (the corridors' bridge, its radius)
+			List<Node> bridges = new List<Node>();
+			foreach (Node node in corridors.Nodes)
+			{
+				if (node.kind == NodeKind.Bridge)
+				{
+					bridges.Add(node);
+				}
+			}
 			LineEdit[] lines = new LineEdit[corridors.Corridors.Length];
 			for (int k = 0; k < lines.Length; k++)
 			{
@@ -112,7 +140,9 @@ namespace Layout
 						float offset = corridor.track[i] - ground;
 						line.half[i] = corridor.widths[i] / 2 + claimSettings.RailwayMargin;
 						bool tunnel = offset <= -routeSettings.TunnelFrom;
-						bool structure = tunnel || offset >= routeSettings.ViaductFrom;
+						Vector3 at = corridor.points[i];
+						bool structure = tunnel || offset >= routeSettings.ViaductFrom || (offset > 0 && underpasses.Exists(u => (u - at).sqrMagnitude < UnderpassReach * UnderpassReach)) ||
+						                 bridges.Exists(b => (b.centre - at).sqrMagnitude < b.radius * b.radius);
 						line.height[i] = structure ? float.NaN : corridor.track[i];
 						line.sides[i] = structure ? 0 : Mathf.Min(Mathf.Abs(offset) * settings.SideSlope, settings.MaxSides);
 						// On a side-hill the uphill side must reach further: sized from the ground out at both edges too,
@@ -191,7 +221,7 @@ namespace Layout
 					slope += steepest / settlements.Places[s].cells.Length;
 				}
 				float step = Mathf.Min(slope * settings.BenchDepth, settings.TerraceStep);
-				steps[s] = step < settings.LeastStep ? 0 : step;
+				steps[s] = !settings.Terraces || step < settings.LeastStep ? 0 : step;
 				outlines[s] = outline.ToArray();
 			}
 			return new WorldGroundEdits(settings, lines, pads.ToArray(), steps, outlines);

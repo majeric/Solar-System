@@ -12,8 +12,9 @@ namespace Layout
 	/// in, the old one's hole closed in the same frame
 	public class LayoutFineGround : MonoBehaviour
 	{
-		/// Set false to leave the planet's coarse ground alone
-		public static bool Enabled = true;
+		/// Set false to leave the planet's coarse ground alone. Off since 2026-10-27: the fine ground is fixed to the world
+		/// in cells (LayoutCellGround), so the same spot always has the same triangles
+		public static bool Enabled = false;
 
 		/// The fine ground's own square (m; the patch reaches 150 m further for its seam), how far the camera may go
 		/// from its centre before a new one is built (m), and the grid's spacing (m). GroundPatch keeps a patch within

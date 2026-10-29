@@ -16,7 +16,9 @@
 			{
 				return "Make every layer up to the railways first";
 			}
-			WorldCorridors corridors = WorldCorridors.Shape(cells, rivers, WorldRoutesBaker.Load(bodyName), settlements, settings);
+			// The rivers' courses traced on the height grid (through the lakes) when they have been found; else cell to cell
+			WorldLakes lakes = WorldLakesBaker.Load(bodyName);
+			WorldCorridors corridors = WorldCorridors.Shape(cells, rivers, WorldRoutesBaker.Load(bodyName), settlements, settings, lakes?.Rivers);
 			System.IO.File.WriteAllBytes(PathFor(bodyName), corridors.ToBytes());
 			return $"{bodyName}: {Summary(corridors)}; shaped in {timer.ElapsedMilliseconds} ms";
 		}
@@ -40,7 +42,7 @@
 			}
 			int[] counts = corridors.Counts();
 			string held = tight > 0 ? $"; {tight} stretches keep a curve tighter than their kind allows, held near their path" : "; every railway's curves within its kind's radius";
-			return $"{rivers} river courses and {railways} railway stretches shaped; {counts[0]} bridges, {counts[1]} grade crossings, {counts[2]} confluences, {counts[3]} junctions{held}";
+			return $"{rivers} river courses and {railways} railway stretches shaped; {counts[0]} bridges, {counts[1]} grade crossings, {counts[2]} confluences, {counts[3]} junctions, {counts[4]} springs{held}";
 		}
 
 		public static WorldCorridors Load(string bodyName)

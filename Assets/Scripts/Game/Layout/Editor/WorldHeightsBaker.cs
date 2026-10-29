@@ -3,8 +3,8 @@
 namespace Layout
 {
 	/// Bakes a planet's world heights from its shape in the open scene, the way CelestialBodyGenerator makes its near
-	/// mesh (GenerateTerrainMesh): the same grid, heights at the grid directions (with the sites' terraces, without
-	/// the old world's edits), then the same perturb pass on the directions. Edit mode only; uses the GPU.
+	/// mesh (GenerateTerrainMesh): the same grid, the same perturb pass on the directions, then heights at the moved
+	/// directions (with the sites' terraces, without the old world's edits). Edit mode only; uses the GPU.
 	public static class WorldHeightsBaker
 	{
 		private static readonly int PointsId = Shader.PropertyToID("points");
@@ -62,8 +62,6 @@ namespace Layout
 				shape.CalculatePlannedHeights(buffer);
 
 				ComputeHelper.CreateStructuredBuffer(ref buffer, corners);
-				float[] heights = shape.CalculatePlannedHeights(buffer);
-
 				if (shape.perturbVertices && shape.perturbCompute)
 				{
 					float edgeLength = (corners[sphere.Triangles[0]] - corners[sphere.Triangles[1]]).magnitude;
@@ -74,6 +72,7 @@ namespace Layout
 					ComputeHelper.Run(perturb, corners.Length);
 					buffer.GetData(corners);
 				}
+				float[] heights = shape.CalculatePlannedHeights(buffer);
 
 				float[] metres = new float[heights.Length];
 				for (int i = 0; i < heights.Length; i++)

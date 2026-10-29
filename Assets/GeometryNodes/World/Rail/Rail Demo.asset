@@ -1,0 +1,2985 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Rail Demo
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 447.8095}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 870, y: 133}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Group/Node Group
+    position: {x: 290, y: 0}
+    label: Open Track
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 1361004929489907296}
+    debugView: 0
+  - id: 4
+    type: Group/Node Group
+    position: {x: 290, y: 354}
+    label: Viaduct and Bore
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 4540666837625828221}
+    debugView: 0
+  - id: 5
+    type: Group/Node Group
+    position: {x: 290, y: 620}
+    label: Tunnel
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 5934905877186372279}
+    debugView: 0
+  - id: 6
+    type: Group/Node Group
+    position: {x: 290, y: 820}
+    label: Station
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 2818833188742004667}
+    debugView: 0
+  - id: 7
+    type: Group/Node Group
+    position: {x: 290, y: 998}
+    label: Portals
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 8471579643124330391}
+    debugView: 0
+  - id: 8
+    type: Geometry/Join Geometry
+    position: {x: 580, y: 78}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 3
+    toPort: Curve
+  - fromNode: 1
+    fromPort: Station Ends At
+    toNode: 3
+    toPort: Station Ends At
+  - fromNode: 1
+    fromPort: Track Ends At
+    toNode: 3
+    toPort: Track Ends At
+  - fromNode: 1
+    fromPort: Cutting Ends At
+    toNode: 3
+    toPort: Cutting Ends At
+  - fromNode: 1
+    fromPort: Viaduct Ends At
+    toNode: 3
+    toPort: Viaduct Ends At
+  - fromNode: 1
+    fromPort: Coast Ends At
+    toNode: 3
+    toPort: Coast Ends At
+  - fromNode: 1
+    fromPort: Bore Ends At
+    toNode: 3
+    toPort: Bore Ends At
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 4
+    toPort: Curve
+  - fromNode: 1
+    fromPort: Viaduct Ends At
+    toNode: 4
+    toPort: Viaduct Ends At
+  - fromNode: 1
+    fromPort: Track Ends At
+    toNode: 4
+    toPort: Track Ends At
+  - fromNode: 1
+    fromPort: Bore Ends At
+    toNode: 4
+    toPort: Bore Ends At
+  - fromNode: 1
+    fromPort: Cutting Ends At
+    toNode: 4
+    toPort: Cutting Ends At
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 5
+    toPort: Curve
+  - fromNode: 1
+    fromPort: Tunnel Ends At
+    toNode: 5
+    toPort: Tunnel Ends At
+  - fromNode: 1
+    fromPort: Coast Ends At
+    toNode: 5
+    toPort: Coast Ends At
+  - fromNode: 1
+    fromPort: Station Ends At
+    toNode: 6
+    toPort: Station Ends At
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 6
+    toPort: Curve
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 7
+    toPort: Curve
+  - fromNode: 1
+    fromPort: Cutting Ends At
+    toNode: 7
+    toPort: Cutting Ends At
+  - fromNode: 1
+    fromPort: Bore Ends At
+    toNode: 7
+    toPort: Bore Ends At
+  - fromNode: 1
+    fromPort: Coast Ends At
+    toNode: 7
+    toPort: Coast Ends At
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 8
+    toPort: Geometry 1
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 8
+    toPort: Geometry 2
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 8
+    toPort: Geometry 3
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 8
+    toPort: Geometry 4
+  - fromNode: 7
+    fromPort: Geometry
+    toNode: 8
+    toPort: Geometry 5
+  - fromNode: 8
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Curve
+    kind: 6
+    defaultValue:
+      port: Curve
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The line to lay the kit along (a default one when none)
+    bodyInterface: {fileID: 0}
+  - name: Station Ends At
+    kind: 0
+    defaultValue:
+      port: Station Ends At
+      kind: 0
+      x: 110
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 5000
+    hasRange: 1
+    live: 0
+    tooltip: How far along the line this stretch ends (m)
+    bodyInterface: {fileID: 0}
+  - name: Track Ends At
+    kind: 0
+    defaultValue:
+      port: Track Ends At
+      kind: 0
+      x: 270
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 5000
+    hasRange: 1
+    live: 0
+    tooltip: How far along the line this stretch ends (m)
+    bodyInterface: {fileID: 0}
+  - name: Viaduct Ends At
+    kind: 0
+    defaultValue:
+      port: Viaduct Ends At
+      kind: 0
+      x: 400
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 5000
+    hasRange: 1
+    live: 0
+    tooltip: How far along the line this stretch ends (m)
+    bodyInterface: {fileID: 0}
+  - name: Cutting Ends At
+    kind: 0
+    defaultValue:
+      port: Cutting Ends At
+      kind: 0
+      x: 430
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 5000
+    hasRange: 1
+    live: 0
+    tooltip: How far along the line this stretch ends (m)
+    bodyInterface: {fileID: 0}
+  - name: Bore Ends At
+    kind: 0
+    defaultValue:
+      port: Bore Ends At
+      kind: 0
+      x: 600
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 5000
+    hasRange: 1
+    live: 0
+    tooltip: How far along the line this stretch ends (m)
+    bodyInterface: {fileID: 0}
+  - name: Coast Ends At
+    kind: 0
+    defaultValue:
+      port: Coast Ends At
+      kind: 0
+      x: 690
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 5000
+    hasRange: 1
+    live: 0
+    tooltip: How far along the line this stretch ends (m)
+    bodyInterface: {fileID: 0}
+  - name: Tunnel Ends At
+    kind: 0
+    defaultValue:
+      port: Tunnel Ends At
+      kind: 0
+      x: 900
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 5000
+    hasRange: 1
+    live: 0
+    tooltip: How far along the line this stretch ends (m)
+    bodyInterface: {fileID: 0}
+  - name: Seed
+    kind: 1
+    defaultValue:
+      port: Seed
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 100
+    hasRange: 1
+    live: 0
+    tooltip: Makes a different one
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 9
+  notes: 
+  formatVersion: 1
+--- !u!114 &1361004929489907296
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Open Track
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 337.4}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 2120, y: 67}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Group/Node Group
+    position: {x: 1540, y: 0}
+    label: Track
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 6b32ce250d2d84b4897316fbd3229928, type: 2}
+    debugView: 0
+  - id: 4
+    type: Curve/Quadratic Bezier
+    position: {x: 580, y: 34}
+    label: Default curve
+    settings: []
+    defaults:
+    - port: Resolution
+      kind: 1
+      x: 16
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Start
+      kind: 3
+      x: -400
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Middle
+      kind: 3
+      x: 0
+      y: 0
+      z: 80
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: End
+      kind: 3
+      x: 400
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Input/Domain Size
+    position: {x: 290, y: 189}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 6
+    type: Utility/Compare
+    position: {x: 580, y: 188}
+    label: 
+    settings:
+    - name: Operation
+      value: Greater Than
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Utility/Switch
+    position: {x: 960, y: 33}
+    label: The curve, or a default one
+    settings:
+    - name: Type
+      value: Geometry
+    defaults: []
+    debugView: 0
+  - id: 8
+    type: Curve/Trim Curve
+    position: {x: 1250, y: 33}
+    label: To Station Ends At
+    settings:
+    - name: Mode
+      value: Length
+    defaults: []
+    debugView: 0
+  - id: 9
+    type: Group/Node Group
+    position: {x: 1540, y: 222}
+    label: Track
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 6b32ce250d2d84b4897316fbd3229928, type: 2}
+    debugView: 0
+  - id: 10
+    type: Curve/Quadratic Bezier
+    position: {x: 580, y: 656}
+    label: Default curve
+    settings: []
+    defaults:
+    - port: Resolution
+      kind: 1
+      x: 16
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Start
+      kind: 3
+      x: -400
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Middle
+      kind: 3
+      x: 0
+      y: 0
+      z: 80
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: End
+      kind: 3
+      x: 400
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 11
+    type: Input/Domain Size
+    position: {x: 290, y: 345}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 12
+    type: Utility/Compare
+    position: {x: 580, y: 344}
+    label: 
+    settings:
+    - name: Operation
+      value: Greater Than
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 13
+    type: Utility/Switch
+    position: {x: 960, y: 255}
+    label: The curve, or a default one
+    settings:
+    - name: Type
+      value: Geometry
+    defaults: []
+    debugView: 0
+  - id: 14
+    type: Curve/Trim Curve
+    position: {x: 1250, y: 255}
+    label: To Track Ends At
+    settings:
+    - name: Mode
+      value: Length
+    defaults: []
+    debugView: 0
+  - id: 15
+    type: Group/Node Group
+    position: {x: 1540, y: 444}
+    label: Track
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 6b32ce250d2d84b4897316fbd3229928, type: 2}
+    debugView: 0
+  - id: 16
+    type: Curve/Quadratic Bezier
+    position: {x: 580, y: 966}
+    label: Default curve
+    settings: []
+    defaults:
+    - port: Resolution
+      kind: 1
+      x: 16
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Start
+      kind: 3
+      x: -400
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Middle
+      kind: 3
+      x: 0
+      y: 0
+      z: 80
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: End
+      kind: 3
+      x: 400
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 17
+    type: Input/Domain Size
+    position: {x: 290, y: 501}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 18
+    type: Utility/Compare
+    position: {x: 580, y: 500}
+    label: 
+    settings:
+    - name: Operation
+      value: Greater Than
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 19
+    type: Utility/Switch
+    position: {x: 960, y: 477}
+    label: The curve, or a default one
+    settings:
+    - name: Type
+      value: Geometry
+    defaults: []
+    debugView: 0
+  - id: 20
+    type: Curve/Trim Curve
+    position: {x: 1250, y: 477}
+    label: To Cutting Ends At
+    settings:
+    - name: Mode
+      value: Length
+    defaults: []
+    debugView: 0
+  - id: 21
+    type: Group/Node Group
+    position: {x: 1540, y: 666}
+    label: Track
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 6b32ce250d2d84b4897316fbd3229928, type: 2}
+    debugView: 0
+  - id: 22
+    type: Curve/Quadratic Bezier
+    position: {x: 580, y: 1120}
+    label: Default curve
+    settings: []
+    defaults:
+    - port: Resolution
+      kind: 1
+      x: 16
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Start
+      kind: 3
+      x: -400
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Middle
+      kind: 3
+      x: 0
+      y: 0
+      z: 80
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: End
+      kind: 3
+      x: 400
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 23
+    type: Input/Domain Size
+    position: {x: 290, y: 811}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 24
+    type: Utility/Compare
+    position: {x: 580, y: 810}
+    label: 
+    settings:
+    - name: Operation
+      value: Greater Than
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 25
+    type: Utility/Switch
+    position: {x: 960, y: 699}
+    label: The curve, or a default one
+    settings:
+    - name: Type
+      value: Geometry
+    defaults: []
+    debugView: 0
+  - id: 26
+    type: Curve/Trim Curve
+    position: {x: 1250, y: 699}
+    label: To Coast Ends At
+    settings:
+    - name: Mode
+      value: Length
+    defaults: []
+    debugView: 0
+  - id: 27
+    type: Geometry/Join Geometry
+    position: {x: 1830, y: 23}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 5
+    toPort: Geometry
+  - fromNode: 5
+    fromPort: Spline Count
+    toNode: 6
+    toPort: A
+  - fromNode: 6
+    fromPort: Result
+    toNode: 7
+    toPort: Switch
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 7
+    toPort: True
+  - fromNode: 4
+    fromPort: Curve
+    toNode: 7
+    toPort: False
+  - fromNode: 7
+    fromPort: Output
+    toNode: 8
+    toPort: Curve
+  - fromNode: 1
+    fromPort: Station Ends At
+    toNode: 8
+    toPort: End
+  - fromNode: 8
+    fromPort: Curve
+    toNode: 3
+    toPort: Curve
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 11
+    toPort: Geometry
+  - fromNode: 11
+    fromPort: Spline Count
+    toNode: 12
+    toPort: A
+  - fromNode: 12
+    fromPort: Result
+    toNode: 13
+    toPort: Switch
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 13
+    toPort: True
+  - fromNode: 10
+    fromPort: Curve
+    toNode: 13
+    toPort: False
+  - fromNode: 13
+    fromPort: Output
+    toNode: 14
+    toPort: Curve
+  - fromNode: 1
+    fromPort: Track Ends At
+    toNode: 14
+    toPort: End
+  - fromNode: 1
+    fromPort: Station Ends At
+    toNode: 14
+    toPort: Start
+  - fromNode: 14
+    fromPort: Curve
+    toNode: 9
+    toPort: Curve
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 17
+    toPort: Geometry
+  - fromNode: 17
+    fromPort: Spline Count
+    toNode: 18
+    toPort: A
+  - fromNode: 18
+    fromPort: Result
+    toNode: 19
+    toPort: Switch
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 19
+    toPort: True
+  - fromNode: 16
+    fromPort: Curve
+    toNode: 19
+    toPort: False
+  - fromNode: 19
+    fromPort: Output
+    toNode: 20
+    toPort: Curve
+  - fromNode: 1
+    fromPort: Cutting Ends At
+    toNode: 20
+    toPort: End
+  - fromNode: 1
+    fromPort: Viaduct Ends At
+    toNode: 20
+    toPort: Start
+  - fromNode: 20
+    fromPort: Curve
+    toNode: 15
+    toPort: Curve
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 23
+    toPort: Geometry
+  - fromNode: 23
+    fromPort: Spline Count
+    toNode: 24
+    toPort: A
+  - fromNode: 24
+    fromPort: Result
+    toNode: 25
+    toPort: Switch
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 25
+    toPort: True
+  - fromNode: 22
+    fromPort: Curve
+    toNode: 25
+    toPort: False
+  - fromNode: 25
+    fromPort: Output
+    toNode: 26
+    toPort: Curve
+  - fromNode: 1
+    fromPort: Coast Ends At
+    toNode: 26
+    toPort: End
+  - fromNode: 1
+    fromPort: Bore Ends At
+    toNode: 26
+    toPort: Start
+  - fromNode: 26
+    fromPort: Curve
+    toNode: 21
+    toPort: Curve
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 27
+    toPort: Geometry 1
+  - fromNode: 9
+    fromPort: Geometry
+    toNode: 27
+    toPort: Geometry 2
+  - fromNode: 15
+    fromPort: Geometry
+    toNode: 27
+    toPort: Geometry 3
+  - fromNode: 21
+    fromPort: Geometry
+    toNode: 27
+    toPort: Geometry 4
+  - fromNode: 27
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Curve
+    kind: 6
+    defaultValue:
+      port: Curve
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The curve to follow (a default curve when none)
+    bodyInterface: {fileID: 0}
+  - name: Curve
+    kind: 6
+    defaultValue:
+      port: Curve
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The curve to follow (a default curve when none)
+    bodyInterface: {fileID: 0}
+  - name: Curve
+    kind: 6
+    defaultValue:
+      port: Curve
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The curve to follow (a default curve when none)
+    bodyInterface: {fileID: 0}
+  - name: Curve
+    kind: 6
+    defaultValue:
+      port: Curve
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The curve to follow (a default curve when none)
+    bodyInterface: {fileID: 0}
+  - name: Curve
+    kind: 6
+    defaultValue:
+      port: Curve
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The curve to follow (a default curve when none)
+    bodyInterface: {fileID: 0}
+  - name: Station Ends At
+    kind: 0
+    defaultValue:
+      port: Station Ends At
+      kind: 0
+      x: 110
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: How far along the line this stretch ends (m)
+    bodyInterface: {fileID: 0}
+  - name: Track Ends At
+    kind: 0
+    defaultValue:
+      port: Track Ends At
+      kind: 0
+      x: 270
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: How far along the line this stretch ends (m)
+    bodyInterface: {fileID: 0}
+  - name: Cutting Ends At
+    kind: 0
+    defaultValue:
+      port: Cutting Ends At
+      kind: 0
+      x: 430
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: How far along the line this stretch ends (m)
+    bodyInterface: {fileID: 0}
+  - name: Viaduct Ends At
+    kind: 0
+    defaultValue:
+      port: Viaduct Ends At
+      kind: 0
+      x: 400
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: How far along the line this stretch ends (m)
+    bodyInterface: {fileID: 0}
+  - name: Coast Ends At
+    kind: 0
+    defaultValue:
+      port: Coast Ends At
+      kind: 0
+      x: 690
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: How far along the line this stretch ends (m)
+    bodyInterface: {fileID: 0}
+  - name: Bore Ends At
+    kind: 0
+    defaultValue:
+      port: Bore Ends At
+      kind: 0
+      x: 600
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: How far along the line this stretch ends (m)
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 28
+  notes: 
+  formatVersion: 1
+--- !u!114 &2818833188742004667
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Station
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 252}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 3170, y: 33}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Group/Node Group
+    position: {x: 2210, y: 10}
+    label: Station
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 4a3c76fe11562d446b3dfd3e2b4e8d60, type: 2}
+    debugView: 0
+  - id: 4
+    type: Group/Node Group
+    position: {x: 2210, y: 322}
+    label: Train
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: a1d0a62dd84f4f74084ba4afc218178f, type: 2}
+    debugView: 0
+  - id: 5
+    type: Geometry/Join Geometry
+    position: {x: 2500, y: 11}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 6
+    type: Utility/Math
+    position: {x: 960, y: 66}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Curve/Quadratic Bezier
+    position: {x: 580, y: 245}
+    label: Default curve
+    settings: []
+    defaults:
+    - port: Resolution
+      kind: 1
+      x: 16
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Start
+      kind: 3
+      x: -400
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Middle
+      kind: 3
+      x: 0
+      y: 0
+      z: 80
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: End
+      kind: 3
+      x: 400
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 8
+    type: Input/Domain Size
+    position: {x: 290, y: 400}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 9
+    type: Utility/Compare
+    position: {x: 580, y: 399}
+    label: 
+    settings:
+    - name: Operation
+      value: Greater Than
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 10
+    type: Utility/Switch
+    position: {x: 960, y: 244}
+    label: The curve, or a default one
+    settings:
+    - name: Type
+      value: Geometry
+    defaults: []
+    debugView: 0
+  - id: 11
+    type: Curve/Sample Curve
+    position: {x: 1250, y: 54}
+    label: 
+    settings:
+    - name: Mode
+      value: Length
+    defaults: []
+    debugView: 0
+  - id: 12
+    type: Utility/Separate XYZ
+    position: {x: 1540, y: 167}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 13
+    type: Utility/Math
+    position: {x: 1920, y: 144}
+    label: 
+    settings:
+    - name: Operation
+      value: Arctan2
+    defaults: []
+    debugView: 0
+  - id: 14
+    type: Utility/Math
+    position: {x: 2210, y: 144}
+    label: 
+    settings:
+    - name: Operation
+      value: To Degrees
+    defaults: []
+    debugView: 0
+  - id: 15
+    type: Geometry/Transform
+    position: {x: 2790, y: 0}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 16
+    type: Utility/Combine XYZ
+    position: {x: 2500, y: 143}
+    label: 
+    settings: []
+    defaults:
+    - port: X
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Z
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  links:
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 5
+    toPort: Geometry 1
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 5
+    toPort: Geometry 2
+  - fromNode: 1
+    fromPort: Station Ends At
+    toNode: 6
+    toPort: A
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 8
+    toPort: Geometry
+  - fromNode: 8
+    fromPort: Spline Count
+    toNode: 9
+    toPort: A
+  - fromNode: 9
+    fromPort: Result
+    toNode: 10
+    toPort: Switch
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 10
+    toPort: True
+  - fromNode: 7
+    fromPort: Curve
+    toNode: 10
+    toPort: False
+  - fromNode: 10
+    fromPort: Output
+    toNode: 11
+    toPort: Curves
+  - fromNode: 6
+    fromPort: Value
+    toNode: 11
+    toPort: Length
+  - fromNode: 11
+    fromPort: Tangent
+    toNode: 12
+    toPort: Vector
+  - fromNode: 12
+    fromPort: X
+    toNode: 13
+    toPort: A
+  - fromNode: 12
+    fromPort: Z
+    toNode: 13
+    toPort: B
+  - fromNode: 13
+    fromPort: Value
+    toNode: 14
+    toPort: A
+  - fromNode: 5
+    fromPort: Geometry
+    toNode: 15
+    toPort: Geometry
+  - fromNode: 11
+    fromPort: Position
+    toNode: 15
+    toPort: Translation
+  - fromNode: 14
+    fromPort: Value
+    toNode: 16
+    toPort: Y
+  - fromNode: 16
+    fromPort: Vector
+    toNode: 15
+    toPort: Rotation
+  - fromNode: 15
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Curve
+    kind: 6
+    defaultValue:
+      port: Curve
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The curve to follow (a default curve when none)
+    bodyInterface: {fileID: 0}
+  - name: Station Ends At
+    kind: 0
+    defaultValue:
+      port: Station Ends At
+      kind: 0
+      x: 110
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: How far along the line this stretch ends (m)
+    bodyInterface: {fileID: 0}
+  - name: Curve
+    kind: 6
+    defaultValue:
+      port: Curve
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The curve to follow (a default curve when none)
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 17
+  notes: 
+  formatVersion: 1
+--- !u!114 &4540666837625828221
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Viaduct and Bore
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 119.125}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 2120, y: 56}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Group/Node Group
+    position: {x: 1540, y: 0}
+    label: Viaduct
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 53883eac189cd54418fd9045106d68fb, type: 2}
+    debugView: 0
+  - id: 4
+    type: Curve/Quadratic Bezier
+    position: {x: 580, y: 23}
+    label: Default curve
+    settings: []
+    defaults:
+    - port: Resolution
+      kind: 1
+      x: 16
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Start
+      kind: 3
+      x: -400
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Middle
+      kind: 3
+      x: 0
+      y: 0
+      z: 80
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: End
+      kind: 3
+      x: 400
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Input/Domain Size
+    position: {x: 290, y: 178}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 6
+    type: Utility/Compare
+    position: {x: 580, y: 177}
+    label: 
+    settings:
+    - name: Operation
+      value: Greater Than
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Utility/Switch
+    position: {x: 960, y: 22}
+    label: The curve, or a default one
+    settings:
+    - name: Type
+      value: Geometry
+    defaults: []
+    debugView: 0
+  - id: 8
+    type: Curve/Trim Curve
+    position: {x: 1250, y: 22}
+    label: To Viaduct Ends At
+    settings:
+    - name: Mode
+      value: Length
+    defaults: []
+    debugView: 0
+  - id: 9
+    type: Group/Node Group
+    position: {x: 1540, y: 200}
+    label: Bore
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: de5b3c5e959c82645a19d6205dd00a4e, type: 2}
+    debugView: 0
+  - id: 10
+    type: Curve/Quadratic Bezier
+    position: {x: 580, y: 489}
+    label: Default curve
+    settings: []
+    defaults:
+    - port: Resolution
+      kind: 1
+      x: 16
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Start
+      kind: 3
+      x: -400
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Middle
+      kind: 3
+      x: 0
+      y: 0
+      z: 80
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: End
+      kind: 3
+      x: 400
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 11
+    type: Input/Domain Size
+    position: {x: 290, y: 334}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 12
+    type: Utility/Compare
+    position: {x: 580, y: 333}
+    label: 
+    settings:
+    - name: Operation
+      value: Greater Than
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 13
+    type: Utility/Switch
+    position: {x: 960, y: 211}
+    label: The curve, or a default one
+    settings:
+    - name: Type
+      value: Geometry
+    defaults: []
+    debugView: 0
+  - id: 14
+    type: Curve/Trim Curve
+    position: {x: 1250, y: 211}
+    label: To Bore Ends At
+    settings:
+    - name: Mode
+      value: Length
+    defaults: []
+    debugView: 0
+  - id: 15
+    type: Geometry/Join Geometry
+    position: {x: 1830, y: 34}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 5
+    toPort: Geometry
+  - fromNode: 5
+    fromPort: Spline Count
+    toNode: 6
+    toPort: A
+  - fromNode: 6
+    fromPort: Result
+    toNode: 7
+    toPort: Switch
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 7
+    toPort: True
+  - fromNode: 4
+    fromPort: Curve
+    toNode: 7
+    toPort: False
+  - fromNode: 7
+    fromPort: Output
+    toNode: 8
+    toPort: Curve
+  - fromNode: 1
+    fromPort: Viaduct Ends At
+    toNode: 8
+    toPort: End
+  - fromNode: 1
+    fromPort: Track Ends At
+    toNode: 8
+    toPort: Start
+  - fromNode: 8
+    fromPort: Curve
+    toNode: 3
+    toPort: Curve
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 11
+    toPort: Geometry
+  - fromNode: 11
+    fromPort: Spline Count
+    toNode: 12
+    toPort: A
+  - fromNode: 12
+    fromPort: Result
+    toNode: 13
+    toPort: Switch
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 13
+    toPort: True
+  - fromNode: 10
+    fromPort: Curve
+    toNode: 13
+    toPort: False
+  - fromNode: 13
+    fromPort: Output
+    toNode: 14
+    toPort: Curve
+  - fromNode: 1
+    fromPort: Bore Ends At
+    toNode: 14
+    toPort: End
+  - fromNode: 1
+    fromPort: Cutting Ends At
+    toNode: 14
+    toPort: Start
+  - fromNode: 14
+    fromPort: Curve
+    toNode: 9
+    toPort: Curve
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 15
+    toPort: Geometry 1
+  - fromNode: 9
+    fromPort: Geometry
+    toNode: 15
+    toPort: Geometry 2
+  - fromNode: 15
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Curve
+    kind: 6
+    defaultValue:
+      port: Curve
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The curve to follow (a default curve when none)
+    bodyInterface: {fileID: 0}
+  - name: Curve
+    kind: 6
+    defaultValue:
+      port: Curve
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The curve to follow (a default curve when none)
+    bodyInterface: {fileID: 0}
+  - name: Curve
+    kind: 6
+    defaultValue:
+      port: Curve
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The curve to follow (a default curve when none)
+    bodyInterface: {fileID: 0}
+  - name: Viaduct Ends At
+    kind: 0
+    defaultValue:
+      port: Viaduct Ends At
+      kind: 0
+      x: 400
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: How far along the line this stretch ends (m)
+    bodyInterface: {fileID: 0}
+  - name: Track Ends At
+    kind: 0
+    defaultValue:
+      port: Track Ends At
+      kind: 0
+      x: 270
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: How far along the line this stretch ends (m)
+    bodyInterface: {fileID: 0}
+  - name: Bore Ends At
+    kind: 0
+    defaultValue:
+      port: Bore Ends At
+      kind: 0
+      x: 600
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: How far along the line this stretch ends (m)
+    bodyInterface: {fileID: 0}
+  - name: Cutting Ends At
+    kind: 0
+    defaultValue:
+      port: Cutting Ends At
+      kind: 0
+      x: 430
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: How far along the line this stretch ends (m)
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 16
+  notes: 
+  formatVersion: 1
+--- !u!114 &5934905877186372279
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Tunnel
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 61.75}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 1830, y: 56}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Group/Node Group
+    position: {x: 1540, y: 0}
+    label: Glass Tunnel
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 686da1e1eec56c740a793e406217a29e, type: 2}
+    debugView: 0
+  - id: 4
+    type: Curve/Quadratic Bezier
+    position: {x: 580, y: 23}
+    label: Default curve
+    settings: []
+    defaults:
+    - port: Resolution
+      kind: 1
+      x: 16
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Start
+      kind: 3
+      x: -400
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Middle
+      kind: 3
+      x: 0
+      y: 0
+      z: 80
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: End
+      kind: 3
+      x: 400
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Input/Domain Size
+    position: {x: 290, y: 178}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 6
+    type: Utility/Compare
+    position: {x: 580, y: 177}
+    label: 
+    settings:
+    - name: Operation
+      value: Greater Than
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Utility/Switch
+    position: {x: 960, y: 22}
+    label: The curve, or a default one
+    settings:
+    - name: Type
+      value: Geometry
+    defaults: []
+    debugView: 0
+  - id: 8
+    type: Curve/Trim Curve
+    position: {x: 1250, y: 22}
+    label: To Tunnel Ends At
+    settings:
+    - name: Mode
+      value: Length
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 5
+    toPort: Geometry
+  - fromNode: 5
+    fromPort: Spline Count
+    toNode: 6
+    toPort: A
+  - fromNode: 6
+    fromPort: Result
+    toNode: 7
+    toPort: Switch
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 7
+    toPort: True
+  - fromNode: 4
+    fromPort: Curve
+    toNode: 7
+    toPort: False
+  - fromNode: 7
+    fromPort: Output
+    toNode: 8
+    toPort: Curve
+  - fromNode: 1
+    fromPort: Tunnel Ends At
+    toNode: 8
+    toPort: End
+  - fromNode: 1
+    fromPort: Coast Ends At
+    toNode: 8
+    toPort: Start
+  - fromNode: 8
+    fromPort: Curve
+    toNode: 3
+    toPort: Curve
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Curve
+    kind: 6
+    defaultValue:
+      port: Curve
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The curve to follow (a default curve when none)
+    bodyInterface: {fileID: 0}
+  - name: Curve
+    kind: 6
+    defaultValue:
+      port: Curve
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The curve to follow (a default curve when none)
+    bodyInterface: {fileID: 0}
+  - name: Tunnel Ends At
+    kind: 0
+    defaultValue:
+      port: Tunnel Ends At
+      kind: 0
+      x: 900
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: How far along the line this stretch ends (m)
+    bodyInterface: {fileID: 0}
+  - name: Coast Ends At
+    kind: 0
+    defaultValue:
+      port: Coast Ends At
+      kind: 0
+      x: 690
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: How far along the line this stretch ends (m)
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 9
+  notes: 
+  formatVersion: 1
+--- !u!114 &8471579643124330391
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Portals
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 248.77777}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 3930, y: 57}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Group/Node Group
+    position: {x: 2970, y: 167}
+    label: Mountain Portal
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: 696551cd903460c4e9a2ec2853eca916, type: 2}
+    debugView: 0
+  - id: 4
+    type: Group/Node Group
+    position: {x: 2970, y: 565}
+    label: Shore Portal
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 11400000, guid: c224215ff1bc288488317b3ffd5fafdb, type: 2}
+    debugView: 0
+  - id: 5
+    type: Curve/Quadratic Bezier
+    position: {x: 960, y: 24}
+    label: Default curve
+    settings: []
+    defaults:
+    - port: Resolution
+      kind: 1
+      x: 16
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Start
+      kind: 3
+      x: -400
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Middle
+      kind: 3
+      x: 0
+      y: 0
+      z: 80
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: End
+      kind: 3
+      x: 400
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 6
+    type: Input/Domain Size
+    position: {x: 580, y: 179}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 7
+    type: Utility/Compare
+    position: {x: 960, y: 178}
+    label: 
+    settings:
+    - name: Operation
+      value: Greater Than
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 8
+    type: Utility/Switch
+    position: {x: 1340, y: 23}
+    label: The curve, or a default one
+    settings:
+    - name: Type
+      value: Geometry
+    defaults: []
+    debugView: 0
+  - id: 9
+    type: Curve/Sample Curve
+    position: {x: 1630, y: 0}
+    label: 
+    settings:
+    - name: Mode
+      value: Length
+    defaults: []
+    debugView: 0
+  - id: 10
+    type: Utility/Separate XYZ
+    position: {x: 2010, y: 35}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 11
+    type: Utility/Math
+    position: {x: 2390, y: 12}
+    label: 
+    settings:
+    - name: Operation
+      value: Arctan2
+    defaults: []
+    debugView: 0
+  - id: 12
+    type: Utility/Math
+    position: {x: 2680, y: 12}
+    label: 
+    settings:
+    - name: Operation
+      value: To Degrees
+    defaults: []
+    debugView: 0
+  - id: 13
+    type: Geometry/Transform
+    position: {x: 3260, y: 24}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 14
+    type: Utility/Combine XYZ
+    position: {x: 2970, y: 35}
+    label: 
+    settings: []
+    defaults:
+    - port: X
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Z
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 15
+    type: Curve/Quadratic Bezier
+    position: {x: 580, y: 645}
+    label: Default curve
+    settings: []
+    defaults:
+    - port: Resolution
+      kind: 1
+      x: 16
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Start
+      kind: 3
+      x: -400
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Middle
+      kind: 3
+      x: 0
+      y: 0
+      z: 80
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: End
+      kind: 3
+      x: 400
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 16
+    type: Input/Domain Size
+    position: {x: 290, y: 335}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 17
+    type: Utility/Compare
+    position: {x: 580, y: 334}
+    label: 
+    settings:
+    - name: Operation
+      value: Greater Than
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 18
+    type: Utility/Switch
+    position: {x: 960, y: 334}
+    label: The curve, or a default one
+    settings:
+    - name: Type
+      value: Geometry
+    defaults: []
+    debugView: 0
+  - id: 19
+    type: Curve/Sample Curve
+    position: {x: 1340, y: 210}
+    label: 
+    settings:
+    - name: Mode
+      value: Length
+    defaults: []
+    debugView: 0
+  - id: 20
+    type: Utility/Separate XYZ
+    position: {x: 1630, y: 301}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 21
+    type: Utility/Math
+    position: {x: 2010, y: 278}
+    label: 
+    settings:
+    - name: Operation
+      value: Arctan2
+    defaults: []
+    debugView: 0
+  - id: 22
+    type: Utility/Math
+    position: {x: 2390, y: 278}
+    label: 
+    settings:
+    - name: Operation
+      value: To Degrees
+    defaults: []
+    debugView: 0
+  - id: 23
+    type: Utility/Math
+    position: {x: 2680, y: 278}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 180
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 24
+    type: Geometry/Transform
+    position: {x: 3260, y: 178}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 25
+    type: Utility/Combine XYZ
+    position: {x: 2970, y: 301}
+    label: 
+    settings: []
+    defaults:
+    - port: X
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Z
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 26
+    type: Curve/Quadratic Bezier
+    position: {x: 960, y: 646}
+    label: Default curve
+    settings: []
+    defaults:
+    - port: Resolution
+      kind: 1
+      x: 16
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Start
+      kind: 3
+      x: -400
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Middle
+      kind: 3
+      x: 0
+      y: 0
+      z: 80
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: End
+      kind: 3
+      x: 400
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 27
+    type: Input/Domain Size
+    position: {x: 580, y: 491}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 28
+    type: Utility/Compare
+    position: {x: 960, y: 490}
+    label: 
+    settings:
+    - name: Operation
+      value: Greater Than
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 29
+    type: Utility/Switch
+    position: {x: 1340, y: 456}
+    label: The curve, or a default one
+    settings:
+    - name: Type
+      value: Geometry
+    defaults: []
+    debugView: 0
+  - id: 30
+    type: Curve/Sample Curve
+    position: {x: 1630, y: 433}
+    label: 
+    settings:
+    - name: Mode
+      value: Length
+    defaults: []
+    debugView: 0
+  - id: 31
+    type: Utility/Separate XYZ
+    position: {x: 2010, y: 479}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 32
+    type: Utility/Math
+    position: {x: 2390, y: 456}
+    label: 
+    settings:
+    - name: Operation
+      value: Arctan2
+    defaults: []
+    debugView: 0
+  - id: 33
+    type: Utility/Math
+    position: {x: 2680, y: 456}
+    label: 
+    settings:
+    - name: Operation
+      value: To Degrees
+    defaults: []
+    debugView: 0
+  - id: 34
+    type: Geometry/Transform
+    position: {x: 3260, y: 332}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 35
+    type: Utility/Combine XYZ
+    position: {x: 2970, y: 433}
+    label: 
+    settings: []
+    defaults:
+    - port: X
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Z
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 36
+    type: Geometry/Join Geometry
+    position: {x: 3640, y: 24}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 6
+    toPort: Geometry
+  - fromNode: 6
+    fromPort: Spline Count
+    toNode: 7
+    toPort: A
+  - fromNode: 7
+    fromPort: Result
+    toNode: 8
+    toPort: Switch
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 8
+    toPort: True
+  - fromNode: 5
+    fromPort: Curve
+    toNode: 8
+    toPort: False
+  - fromNode: 8
+    fromPort: Output
+    toNode: 9
+    toPort: Curves
+  - fromNode: 1
+    fromPort: Cutting Ends At
+    toNode: 9
+    toPort: Length
+  - fromNode: 9
+    fromPort: Tangent
+    toNode: 10
+    toPort: Vector
+  - fromNode: 10
+    fromPort: X
+    toNode: 11
+    toPort: A
+  - fromNode: 10
+    fromPort: Z
+    toNode: 11
+    toPort: B
+  - fromNode: 11
+    fromPort: Value
+    toNode: 12
+    toPort: A
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 13
+    toPort: Geometry
+  - fromNode: 9
+    fromPort: Position
+    toNode: 13
+    toPort: Translation
+  - fromNode: 12
+    fromPort: Value
+    toNode: 14
+    toPort: Y
+  - fromNode: 14
+    fromPort: Vector
+    toNode: 13
+    toPort: Rotation
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 16
+    toPort: Geometry
+  - fromNode: 16
+    fromPort: Spline Count
+    toNode: 17
+    toPort: A
+  - fromNode: 17
+    fromPort: Result
+    toNode: 18
+    toPort: Switch
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 18
+    toPort: True
+  - fromNode: 15
+    fromPort: Curve
+    toNode: 18
+    toPort: False
+  - fromNode: 18
+    fromPort: Output
+    toNode: 19
+    toPort: Curves
+  - fromNode: 1
+    fromPort: Bore Ends At
+    toNode: 19
+    toPort: Length
+  - fromNode: 19
+    fromPort: Tangent
+    toNode: 20
+    toPort: Vector
+  - fromNode: 20
+    fromPort: X
+    toNode: 21
+    toPort: A
+  - fromNode: 20
+    fromPort: Z
+    toNode: 21
+    toPort: B
+  - fromNode: 21
+    fromPort: Value
+    toNode: 22
+    toPort: A
+  - fromNode: 22
+    fromPort: Value
+    toNode: 23
+    toPort: A
+  - fromNode: 3
+    fromPort: Geometry
+    toNode: 24
+    toPort: Geometry
+  - fromNode: 19
+    fromPort: Position
+    toNode: 24
+    toPort: Translation
+  - fromNode: 23
+    fromPort: Value
+    toNode: 25
+    toPort: Y
+  - fromNode: 25
+    fromPort: Vector
+    toNode: 24
+    toPort: Rotation
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 27
+    toPort: Geometry
+  - fromNode: 27
+    fromPort: Spline Count
+    toNode: 28
+    toPort: A
+  - fromNode: 28
+    fromPort: Result
+    toNode: 29
+    toPort: Switch
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 29
+    toPort: True
+  - fromNode: 26
+    fromPort: Curve
+    toNode: 29
+    toPort: False
+  - fromNode: 29
+    fromPort: Output
+    toNode: 30
+    toPort: Curves
+  - fromNode: 1
+    fromPort: Coast Ends At
+    toNode: 30
+    toPort: Length
+  - fromNode: 30
+    fromPort: Tangent
+    toNode: 31
+    toPort: Vector
+  - fromNode: 31
+    fromPort: X
+    toNode: 32
+    toPort: A
+  - fromNode: 31
+    fromPort: Z
+    toNode: 32
+    toPort: B
+  - fromNode: 32
+    fromPort: Value
+    toNode: 33
+    toPort: A
+  - fromNode: 4
+    fromPort: Geometry
+    toNode: 34
+    toPort: Geometry
+  - fromNode: 30
+    fromPort: Position
+    toNode: 34
+    toPort: Translation
+  - fromNode: 33
+    fromPort: Value
+    toNode: 35
+    toPort: Y
+  - fromNode: 35
+    fromPort: Vector
+    toNode: 34
+    toPort: Rotation
+  - fromNode: 13
+    fromPort: Geometry
+    toNode: 36
+    toPort: Geometry 1
+  - fromNode: 24
+    fromPort: Geometry
+    toNode: 36
+    toPort: Geometry 2
+  - fromNode: 34
+    fromPort: Geometry
+    toNode: 36
+    toPort: Geometry 3
+  - fromNode: 36
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Curve
+    kind: 6
+    defaultValue:
+      port: Curve
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The curve to follow (a default curve when none)
+    bodyInterface: {fileID: 0}
+  - name: Curve
+    kind: 6
+    defaultValue:
+      port: Curve
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The curve to follow (a default curve when none)
+    bodyInterface: {fileID: 0}
+  - name: Curve
+    kind: 6
+    defaultValue:
+      port: Curve
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The curve to follow (a default curve when none)
+    bodyInterface: {fileID: 0}
+  - name: Curve
+    kind: 6
+    defaultValue:
+      port: Curve
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The curve to follow (a default curve when none)
+    bodyInterface: {fileID: 0}
+  - name: Cutting Ends At
+    kind: 0
+    defaultValue:
+      port: Cutting Ends At
+      kind: 0
+      x: 430
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: How far along the line this stretch ends (m)
+    bodyInterface: {fileID: 0}
+  - name: Bore Ends At
+    kind: 0
+    defaultValue:
+      port: Bore Ends At
+      kind: 0
+      x: 600
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: How far along the line this stretch ends (m)
+    bodyInterface: {fileID: 0}
+  - name: Coast Ends At
+    kind: 0
+    defaultValue:
+      port: Coast Ends At
+      kind: 0
+      x: 690
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: How far along the line this stretch ends (m)
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 37
+  notes: 
+  formatVersion: 1

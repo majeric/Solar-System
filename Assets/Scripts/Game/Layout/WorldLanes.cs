@@ -141,7 +141,7 @@ namespace Layout
 		private static bool Passable(LandUse use) => use != LandUse.Sea && use != LandUse.Lake && use != LandUse.Ice;
 
 		/// Where each corridor crosses each cell edge: the edge, the point, and for railways the track's height over the
-		/// ground there (NaN for rivers), with the river's width
+		/// ground there (NaN for rivers), with the river's width and the sine of the angle between them (1 square on)
 		private struct EdgeCrossing
 		{
 			public int edge;
@@ -149,7 +149,13 @@ namespace Layout
 			public bool railway;
 			public float offset;
 			public float width;
+			public float sine;
 		}
+
+		/// A crossing's price grows as its angle flattens (over the sine squared, from this sine down held there), as a
+		/// road is laid to cross a river or a line square on: a shallow crossing is a long skewed bridge, or a level
+		/// crossing the lane runs along
+		private const float ShallowestSine = 0.2f;
 
 		public static WorldLanes Lay(WorldCells cells, WorldShore shore, WorldClimate climate, WorldSettlements settlements, WorldLandUse landUse,
 			WorldCorridors corridors, LaneSettings settings)
@@ -164,19 +170,28 @@ namespace Layout
 			List<EdgeCrossing> crossings = Crossings(cells, edges, corridors);
 			float[] riverWidth = new float[edges.Count];
 			bool[] railway = new bool[edges.Count];
+			float[] riverSine = new float[edges.Count];
+			float[] railSine = new float[edges.Count];
+			for (int e = 0; e < edges.Count; e++)
+			{
+				riverSine[e] = railSine[e] = 1;
+			}
 			foreach (EdgeCrossing crossing in crossings)
 			{
+				float sine = Mathf.Max(crossing.sine, ShallowestSine);
 				if (crossing.railway)
 				{
 					railway[crossing.edge] = true;
+					railSine[crossing.edge] = Mathf.Min(railSine[crossing.edge], sine);
 				}
 				else
 				{
 					riverWidth[crossing.edge] = Mathf.Max(riverWidth[crossing.edge], crossing.width);
+					riverSine[crossing.edge] = Mathf.Min(riverSine[crossing.edge], sine);
 				}
 			}
 
-			// The corner graph: each passable edge a link, priced by its length, its climb and what it crosses
+			// The corner graph: each passable edge a link, priced by its length, its climb and what it crosses, and at what angle
 			Dictionary<int, List<(int to, int edge)>> links = new Dictionary<int, List<(int, int)>>();
 			float[] cost = new float[edges.Count];
 			for (int e = 0; e < edges.Count; e++)
@@ -189,7 +204,8 @@ namespace Layout
 				}
 				float length = Vector3.Distance(cells.Corners[edge.from], cells.Corners[edge.to]);
 				float climb = Mathf.Abs(cells.Mean[edge.left] - cells.Mean[edge.right]);
-				cost[e] = length + settings.ClimbCost * climb + (riverWidth[e] > 0 ? settings.RiverCost : 0) + (railway[e] ? settings.RailwayCost : 0);
+				cost[e] = length + settings.ClimbCost * climb + (riverWidth[e] > 0 ? settings.RiverCost / (riverSine[e] * riverSine[e]) : 0) +
+				          (railway[e] ? settings.RailwayCost / (railSine[e] * railSine[e]) : 0);
 				(links.TryGetValue(edge.from, out List<(int, int)> a) ? a : links[edge.from] = new List<(int, int)>()).Add((edge.to, e));
 				(links.TryGetValue(edge.to, out List<(int, int)> b) ? b : links[edge.to] = new List<(int, int)>()).Add((edge.from, e));
 			}
@@ -465,10 +481,12 @@ namespace Layout
 					if (here != previous && edgeOf.TryGetValue((Mathf.Min(here, previous), Mathf.Max(here, previous)), out int e))
 					{
 						float ground = (cells.Mean[here] + cells.Mean[previous]) / 2;
+						Vector3 runs = (corridor.points[i] - corridor.points[i - 1]).normalized;
+						Vector3 side = (cells.Corners[edges[e].to] - cells.Corners[edges[e].from]).normalized;
 						crossings.Add(new EdgeCrossing
 						{
 							edge = e, at = (corridor.points[i - 1] + corridor.points[i]) / 2, railway = rail, offset = rail ? corridor.track[i] - ground : float.NaN,
-							width = corridor.widths[i],
+							width = corridor.widths[i], sine = Vector3.Cross(runs, side).magnitude,
 						});
 					}
 					previous = here;

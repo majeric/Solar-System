@@ -28,6 +28,9 @@ namespace Layout
 		[Header("5. Rivers and lakes")]
 		public RiverSettings rivers = RiverSettings.Default;
 
+		[Tooltip("The lakes and ponds on the height grid itself: hollows too small for the cells to see")]
+		public LakeSettings lakes = LakeSettings.Default;
+
 		[Header("6. Regions")]
 		public RegionSettings regions = RegionSettings.Default;
 

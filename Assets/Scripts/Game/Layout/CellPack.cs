@@ -38,6 +38,33 @@ namespace Layout
 		public Vector2 a;
 		public Vector2 b;
 		public float width;
+
+		/// Where the way's paving starts at each end (m in from a, m back from b; Junctions): short of a node where it
+		/// meets other ways, past one where it ends
+		public float trimA, trimB;
+
+		/// Where its verges start at each end, the side to its left (looking from a to b) first, then its right
+		public Vector2 vergeA, vergeB;
+	}
+
+	/// A patch where ways meet, in the cell's frame: the node, then its outline round it (anticlockwise), to be fanned
+	/// from the node; paved where town ways meet, a lane's earth where lanes do
+	public class CellJunction
+	{
+		public bool paved;
+		public Vector2[] points;
+	}
+
+	/// Where a lane crosses a river or a railway, on one of the cell's edges (by the lower-numbered of its two cells):
+	/// what it is (LaneCrossing), its middle, which way the lane runs, and how far along the lane what it crosses
+	/// reaches (m: a river's channel and banks, a railway's bed and the slopes of its cutting or bank)
+	public class CellCrossing
+	{
+		public LaneCrossing kind;
+		public int edge;
+		public Vector2 centre;
+		public Vector2 along;
+		public float span;
 	}
 
 	/// One of a settled cell's plots, in the cell's frame, with the ring of the settlement it lies in
@@ -106,6 +133,16 @@ namespace Layout
 
 		/// Trees and signposts where lanes meet, that this cell owns
 		public List<CellFeature> features = new List<CellFeature>();
+
+		/// Where each edge's lane path starts and ends (m from its first corner, m back from its next; Junctions): short of
+		/// a corner where lanes meet, past it where a lane ends. Null in plans made before junctions
+		public Vector2[] laneEnds;
+
+		/// The patches where lanes or town ways meet, at the nodes this cell owns
+		public List<CellJunction> junctions = new List<CellJunction>();
+
+		/// Where this cell's lanes cross rivers and railways
+		public List<CellCrossing> crossings = new List<CellCrossing>();
 
 		/// The cell's frame: east and north across the plane touching the planet at its seed (the same as the claims'
 		/// sampling, so both agree)
@@ -265,6 +302,12 @@ namespace Layout
 				writer.Write(path.b.x);
 				writer.Write(path.b.y);
 				writer.Write(path.width);
+				writer.Write(path.trimA);
+				writer.Write(path.trimB);
+				writer.Write(path.vergeA.x);
+				writer.Write(path.vergeA.y);
+				writer.Write(path.vergeB.x);
+				writer.Write(path.vergeB.y);
 			}
 			writer.Write(plots.Count);
 			foreach (CellPlot plot in plots)
@@ -308,6 +351,34 @@ namespace Layout
 				writer.Write(feature.at.y);
 				writer.Write(feature.species);
 				writer.Write(feature.facing);
+			}
+			for (int k = 0; k < corners.Length; k++)
+			{
+				Vector2 ends = laneEnds != null ? laneEnds[k] : Vector2.zero;
+				writer.Write(ends.x);
+				writer.Write(ends.y);
+			}
+			writer.Write(junctions.Count);
+			foreach (CellJunction junction in junctions)
+			{
+				writer.Write(junction.paved);
+				writer.Write(junction.points.Length);
+				foreach (Vector2 p in junction.points)
+				{
+					writer.Write(p.x);
+					writer.Write(p.y);
+				}
+			}
+			writer.Write(crossings.Count);
+			foreach (CellCrossing crossing in crossings)
+			{
+				writer.Write((byte)crossing.kind);
+				writer.Write((byte)crossing.edge);
+				writer.Write(crossing.centre.x);
+				writer.Write(crossing.centre.y);
+				writer.Write(crossing.along.x);
+				writer.Write(crossing.along.y);
+				writer.Write(crossing.span);
 			}
 		}
 
@@ -392,7 +463,8 @@ namespace Layout
 				plan.paths.Add(new CellPath
 				{
 					kind = (PathKind)reader.ReadByte(), a = new Vector2(reader.ReadSingle(), reader.ReadSingle()), b = new Vector2(reader.ReadSingle(), reader.ReadSingle()),
-					width = reader.ReadSingle(),
+					width = reader.ReadSingle(), trimA = reader.ReadSingle(), trimB = reader.ReadSingle(), vergeA = new Vector2(reader.ReadSingle(), reader.ReadSingle()),
+					vergeB = new Vector2(reader.ReadSingle(), reader.ReadSingle()),
 				});
 			}
 			int plots = reader.ReadInt32();
@@ -437,6 +509,31 @@ namespace Layout
 					kind = (CellFeatureKind)reader.ReadByte(), at = new Vector2(reader.ReadSingle(), reader.ReadSingle()), species = reader.ReadByte(), facing = reader.ReadSingle(),
 				});
 			}
+			plan.laneEnds = new Vector2[plan.corners.Length];
+			for (int k = 0; k < plan.corners.Length; k++)
+			{
+				plan.laneEnds[k] = new Vector2(reader.ReadSingle(), reader.ReadSingle());
+			}
+			int junctions = reader.ReadInt32();
+			for (int i = 0; i < junctions; i++)
+			{
+				CellJunction junction = new CellJunction { paved = reader.ReadBoolean() };
+				junction.points = new Vector2[reader.ReadInt32()];
+				for (int k = 0; k < junction.points.Length; k++)
+				{
+					junction.points[k] = new Vector2(reader.ReadSingle(), reader.ReadSingle());
+				}
+				plan.junctions.Add(junction);
+			}
+			int crossings = reader.ReadInt32();
+			for (int i = 0; i < crossings; i++)
+			{
+				plan.crossings.Add(new CellCrossing
+				{
+					kind = (LaneCrossing)reader.ReadByte(), edge = reader.ReadByte(), centre = new Vector2(reader.ReadSingle(), reader.ReadSingle()),
+					along = new Vector2(reader.ReadSingle(), reader.ReadSingle()), span = reader.ReadSingle(),
+				});
+			}
 			return plan;
 		}
 
@@ -455,7 +552,7 @@ namespace Layout
 	public class CellPack
 	{
 		private const int Magic = 0x4B435049; // "IPCK"
-		private const int Version = 7;
+		private const int Version = 10;
 
 		/// Writes every plan to a file: the header, the index of record offsets, then the records
 		public static void Save(string path, IReadOnlyList<CellPlan> plans)

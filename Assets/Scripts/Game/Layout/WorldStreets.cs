@@ -144,7 +144,7 @@ namespace Layout
 					Vector2 b = outline[(k + 1) % corners];
 					bool inside = settlements.SettlementOf[cells.Neighbour(c, k)] == s;
 					float width = inside ? settings.StreetWidth : settings.EdgePathWidth;
-					if (!inside || c < cells.Neighbour(c, k))
+					if ((!inside || c < cells.Neighbour(c, k)) && !OverRailBridge(cells.Corner(c, k), cells.Corner(c, (k + 1) % corners), width, claims, spotCandidates[c] ?? none))
 					{
 						paths.Add(new StreetPath { kind = inside ? PathKind.Street : PathKind.Edge, a = cells.Corner(c, k), b = cells.Corner(c, (k + 1) % corners), width = width });
 					}
@@ -481,6 +481,27 @@ namespace Layout
 				twice += p.x * q.y - q.x * p.y;
 			}
 			return Mathf.Abs(twice) / 2;
+		}
+
+		/// Whether a path from a to b would run over a railway's bridge, where a line crosses a river: a path doesn't cross
+		/// the line on its bridge (Majeric, 2026-10-28), so that stretch is left out and its ground stays open
+		private static bool OverRailBridge(Vector3 a, Vector3 b, float width, WorldClaims claims, List<int> spots)
+		{
+			Vector3 s = b - a;
+			foreach (int i in spots)
+			{
+				SpotClaim spot = claims.Spots[i];
+				if (spot.kind != ClaimKind.Bridge)
+				{
+					continue;
+				}
+				float t = s.sqrMagnitude > 0 ? Mathf.Clamp01(Vector3.Dot(spot.centre - a, s) / s.sqrMagnitude) : 0;
+				if ((a + s * t - spot.centre).magnitude < spot.radius + width / 2)
+				{
+					return true;
+				}
+			}
+			return false;
 		}
 
 		/// Whether a plot lies on a railway, river, crossing or other claimed spot: tried at its corners, the middles of

@@ -63,6 +63,47 @@ namespace Layout
 			}
 		}
 
+		/// Where lanes meet (Junctions): every lane keeps some path of its own between its ends, stops short of a corner
+		/// where it meets another and goes past one where it ends; every patch starts at a corner of a cell round it and
+		/// stays within a few lane widths of it; and there are patches at all
+		[Test]
+		public void LanesMeetAtJunctions()
+		{
+			Load();
+			int patches = 0;
+			for (int c = 0; c < cells.Count; c += 7)
+			{
+				CellPlan plan = reader.Read(c);
+				Assert.IsNotNull(plan.laneEnds, $"cell {c} has its lane ends (cell plans version 8)");
+				for (int k = 0; k < plan.corners.Length; k++)
+				{
+					if (plan.edges[k] != EdgeKind.Lane)
+					{
+						continue;
+					}
+					float length = (plan.corners[(k + 1) % plan.corners.Length] - plan.corners[k]).magnitude;
+					Vector2 ends = plan.laneEnds[k];
+					Assert.Less(ends.x + ends.y, length, $"cell {c}, edge {k}: some path between its ends");
+					Assert.GreaterOrEqual(ends.x, -plan.laneWidth / 2 - 1e-3f, $"cell {c}, edge {k}");
+					Assert.GreaterOrEqual(ends.y, -plan.laneWidth / 2 - 1e-3f, $"cell {c}, edge {k}");
+				}
+				foreach (CellJunction junction in plan.junctions)
+				{
+					patches++;
+					Assert.GreaterOrEqual(junction.points.Length, 4, $"cell {c}: a patch has the node and three points round it at least");
+					foreach (Vector2 p in junction.points)
+					{
+						Assert.Less((p - junction.points[0]).magnitude, 30, $"cell {c}: a patch stays near its node");
+					}
+				}
+				foreach (CellPath way in plan.paths)
+				{
+					Assert.Less(way.trimA + way.trimB, (way.b - way.a).magnitude + 1e-3f, $"cell {c}: a town way keeps some paving between its ends");
+				}
+			}
+			Assert.Greater(patches, 0);
+		}
+
 		/// Every railway point lies on a piece of railway in the plan of the cell it falls in, so the strips carry on
 		/// unbroken from cell to cell
 		[Test]

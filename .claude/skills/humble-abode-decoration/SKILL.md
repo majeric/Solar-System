@@ -20,6 +20,11 @@ rewilding; a few working stewardship posts; the space elevator still runs. Decor
   600 s day, horizon 155 m standing. Heights for any directions: `shape.CalculateHeights` on a buffer, read back.
 - **TerrainHoles** (`Celestial/TerrainHoles.cs`): register a rectangle on the sphere; `CelestialBodyGenerator`
   drops the near mesh's and collider's triangles inside it (the collider baked on a job). Opt-in: no hole, no change.
+  A hole can be `CollidersOnly` (only the collider tiles are cut; `TerrainHoles.Replace` adds and removes in one
+  change). The world layout's fine ground does this and hides the drawn triangles on the GPU instead: fine tile
+  vertices carry their layout cell in TexCoord3 and the Earth shader collapses hidden cells from `_HiddenCells`
+  (`LayoutCellGround.HideOnGpu`), so render tiles are never re-meshed. Check `Temp/refresh.log` (`RefreshLog`) for
+  cells rebuilt more often than they need to be.
 - **PatchFrame / PatchGround** (`HumbleAbode/`): a flat local map round a centre direction; heights read, graded,
   meshed at 2 m with a blended edge onto the planet's own surface, using the planet's terrain material.
 - **PilotTown:** the hand-made test town beside the elevator's base (6 buildings from Fair Weather's grammar, props,

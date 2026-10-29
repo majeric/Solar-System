@@ -24,7 +24,8 @@ namespace Heliopause.GeometryNodes.Editor
 
 		public static readonly string[] Names =
 		{
-			"Rail Track", "Rail Viaduct", "Rail Bore", "Rail Mountain Portal", "Rail Glass Tunnel", "Rail Shore Portal", "Rail Station", "Rail Train", "Rail Demo",
+			"Rail Track", "Rail Viaduct", "Rail Viaduct Deck", "Rail Pier", "Rail Bore", "Rail Mountain Portal", "Rail Glass Tunnel", "Rail Shore Portal", "Rail Station", "Rail Train", "Rail Demo",
+			"Lane Bridge", "Rail Level Crossing",
 		};
 
 		public const int GlassSlot = 3, LampSlot = 4, CyanSlot = 5;
@@ -58,6 +59,8 @@ namespace Heliopause.GeometryNodes.Editor
 			_made = new Dictionary<string, GeometryGraph>();
 			Add("Rail Track", TrackGraph);
 			Add("Rail Viaduct", ViaductGraph);
+			Add("Rail Viaduct Deck", ViaductDeckGraph);
+			Add("Rail Pier", PierGraph);
 			Add("Rail Bore", BoreGraph);
 			Add("Rail Mountain Portal", MountainPortalGraph);
 			Add("Rail Glass Tunnel", GlassTunnelGraph);
@@ -65,6 +68,8 @@ namespace Heliopause.GeometryNodes.Editor
 			Add("Rail Station", StationGraph);
 			Add("Rail Train", TrainGraph);
 			Add("Rail Demo", DemoGraph);
+			Add("Lane Bridge", LaneBridgeGraph);
+			Add("Rail Level Crossing", LevelCrossingGraph);
 			if (save)
 			{
 				AssetDatabase.SaveAssets();
@@ -234,6 +239,19 @@ namespace Heliopause.GeometryNodes.Editor
 			Param(b, "Reach", ValueKind.Float, 120f, "How far below the deck to look for ground (m)", 10, 300, true);
 			b.Output(Join(b, TrackGroup(b, 40f, 5.2f), Part(b, "Deck", ViaductDeck), Part(b, "Walkway", ViaductWalkway), Part(b, "Piers", ViaductPiers), Part(b, "Caps", ViaductCaps), Part(b, "Arches", ViaductArches)), "Geometry");
 		}
+
+		/// The viaduct without its piers, for a builder that stands its own piers on ground it already knows
+		/// (Layout.LayoutEdges): the full viaduct finds the ground by physics raycast, which only works on the main thread
+		private static void ViaductDeckGraph(GraphBuilder b)
+		{
+			Param(b, "Curve", ValueKind.Geometry, null, "The line the viaduct carries: the top of the ballast");
+			Param(b, "Segment Length", ValueKind.Float, 4f, "The longest piece swept at a time (m)", 1, 10, true);
+			b.Output(Join(b, TrackGroup(b, 40f, 5.2f), Part(b, "Deck", ViaductDeck), Part(b, "Walkway", ViaductWalkway)), "Geometry");
+		}
+
+		/// One pier: twin columns a metre high hanging from the deck's underside (the origin), a copy of it scaled to
+		/// reach the ground
+		private static void PierGraph(GraphBuilder b) => b.Output(Slot(b, Part(b, "Pier Columns", PierColumns), Plain), "Geometry");
 
 		/// The deck: a tray section with parapets, and a planted strip each side of the ballast
 		private static GraphBuilder.NodeRef ViaductDeck(GraphBuilder b)

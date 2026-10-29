@@ -20,18 +20,27 @@ namespace Layout
 		[Tooltip("A river's width where it starts (m); it widens with the square root of its flow")]
 		[Range(1, 20)] public float SourceWidth;
 
-		public static RiverSettings Default => new RiverSettings { RiverFrom = 15, LakeDepth = 3, SourceWidth = 3 };
+		/// The shortest river kept (m): a branch shorter than this from its spring to where it joins another, a lake or
+		/// the sea is left out, so rivers don't start out of nowhere a stone's throw from their end
+		[Tooltip("The shortest river kept (m), from its spring to where it joins another, a lake or the sea; shorter branches are left out")]
+		[Range(0, 5000)] public float ShortestRiver;
+
+		public static RiverSettings Default => new RiverSettings { RiverFrom = 15, LakeDepth = 3, SourceWidth = 3, ShortestRiver = 1000 };
 
 		public void Write(BinaryWriter writer)
 		{
 			writer.Write(RiverFrom);
 			writer.Write(LakeDepth);
 			writer.Write(SourceWidth);
+			writer.Write(ShortestRiver);
 		}
 
 		public static RiverSettings Read(BinaryReader reader)
 		{
-			return new RiverSettings { RiverFrom = reader.ReadSingle(), LakeDepth = reader.ReadSingle(), SourceWidth = reader.ReadSingle() };
+			return new RiverSettings
+			{
+				RiverFrom = reader.ReadSingle(), LakeDepth = reader.ReadSingle(), SourceWidth = reader.ReadSingle(), ShortestRiver = reader.ReadSingle(),
+			};
 		}
 	}
 
@@ -43,7 +52,7 @@ namespace Layout
 	public class WorldRivers
 	{
 		private const int Magic = 0x52575048; // "HPWR"
-		private const int Version = 1;
+		private const int Version = 2;
 
 		public readonly RiverSettings Settings;
 

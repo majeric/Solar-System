@@ -18,6 +18,9 @@ namespace Layout
 
 		/// Railways parting out in the country: points, and the room for them
 		Junction,
+
+		/// Where a river rises: its spring, capped with rocks
+		Spring,
 	}
 
 	/// The curves and crossings layer's settings, tunable in the World Layout window
@@ -106,10 +109,11 @@ namespace Layout
 
 		public static bool IsRailway(ClaimKind kind) => kind == ClaimKind.MainLine || kind == ClaimKind.BranchLine;
 
-		public static WorldCorridors Shape(WorldCells cells, WorldRivers rivers, WorldRoutes routes, WorldSettlements settlements, CorridorSettings settings)
+		public static WorldCorridors Shape(WorldCells cells, WorldRivers rivers, WorldRoutes routes, WorldSettlements settlements, CorridorSettings settings,
+			RiverCourse[] gridRivers = null)
 		{
 			List<Corridor> corridors = new List<Corridor>();
-			corridors.AddRange(RiverCourses(cells, rivers, settings));
+			corridors.AddRange(gridRivers != null ? GridCourses(gridRivers, cells, settings) : RiverCourses(cells, rivers, settings));
 			List<Node> junctions = new List<Node>();
 			if (routes != null)
 			{
@@ -118,6 +122,10 @@ namespace Layout
 			}
 			List<Node> nodes = FindCrossings(corridors, cells, settlements, settings);
 			nodes.AddRange(junctions);
+			if (gridRivers != null)
+			{
+				nodes.AddRange(Springs(gridRivers, cells));
+			}
 			return new WorldCorridors(settings, corridors.ToArray(), nodes.ToArray());
 		}
 
@@ -268,6 +276,46 @@ namespace Layout
 			}
 			return courses;
 		}
+
+		/// The rivers traced on the height grid (WorldLakes), each rounded by corner cutting and resampled as the cells'
+		/// courses are, onto the cells' base surface
+		private static List<Corridor> GridCourses(RiverCourse[] gridRivers, WorldCells cells, CorridorSettings settings)
+		{
+			float seedRadius = cells.Seeds[0].magnitude;
+			List<Corridor> courses = new List<Corridor>();
+			foreach (RiverCourse course in gridRivers)
+			{
+				List<Vector3> points = new List<Vector3>(course.points.Length);
+				foreach (Vector3 p in course.points)
+				{
+					points.Add(p.normalized * seedRadius);
+				}
+				List<float> widths = new List<float>(course.widths);
+				Round(points, widths, settings.RiverRounding);
+				Resample(points, widths, null, settings.Spacing, out Vector3[] p2, out float[] w, out float[] _);
+				if (p2.Length >= 2)
+				{
+					courses.Add(new Corridor { kind = ClaimKind.River, points = p2, widths = w });
+				}
+			}
+			return courses;
+		}
+
+		/// Where each river traced on the grid rises, on the cells' base surface
+		private static IEnumerable<Node> Springs(RiverCourse[] gridRivers, WorldCells cells)
+		{
+			float seedRadius = cells.Seeds[0].magnitude;
+			foreach (RiverCourse course in gridRivers)
+			{
+				if (course.spring && course.points.Length >= 2)
+				{
+					yield return new Node { kind = NodeKind.Spring, centre = course.points[0].normalized * seedRadius, radius = SpringRadius, first = -1, second = -1 };
+				}
+			}
+		}
+
+		/// The ground a spring keeps round it (m), for its rocks
+		private const float SpringRadius = 4;
 
 		/// Chaikin's corner cutting: each pass replaces every corner by two points a quarter of the way along its sides,
 		/// the ends held, back on the sphere
@@ -769,7 +817,7 @@ namespace Layout
 		/// How many nodes of each kind, in NodeKind's order
 		public int[] Counts()
 		{
-			int[] counts = new int[4];
+			int[] counts = new int[System.Enum.GetValues(typeof(NodeKind)).Length];
 			foreach (Node node in Nodes)
 			{
 				counts[(int)node.kind]++;

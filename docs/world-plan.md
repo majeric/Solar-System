@@ -429,6 +429,17 @@ as its flow grows. Humble Abode at 15 wet hectares: 151 rivers rising, 109 reach
 over 183 cells. The land drains through almost 2,000 short streams, since on a small planet the sea is never far, so
 the threshold is low. The rivers are a network from cell to cell; their courses as corridors come later.
 
+**Lakes, ponds and rivers on the height grid, 2026-10-26** (`WorldLakes`, `Editor/WorldLakesBaker`, the Rivers panel's
+"Find the lakes and ponds"). Cell to cell, a river ran straight across a hollow about a cell wide, down into it and
+back up the far side (Majeric: "See how the river goes down the basin and then back up?"), and cutting a channel
+through the rim was the wrong answer: water fills a hollow to its lowest rim and spills on from there. So the same
+priority-flood runs on the height grid's 1.44 million corners (about 18 m apart): every hollow a metre deep or more is a
+lake or pond at its spill level, and each corner's rain is passed to the corner its water goes to, so rivers traced on
+the grid run into a lake and out at its outlet, never over a rim. Those courses are the river corridors; the cells'
+rivers still serve the coarse decisions (settlement sites, regions, railway costs). Humble Abode: 576 lakes and ponds
+(304 deeper than 3 m, 946 ha), 267 river courses, 81 km. The builder (`LayoutRivers`) gives a lake flat water, the
+riverbeds' dappled bed thinning out up the shore, and reeds and tussocks round it.
+
 ## Lines and corridors
 
 Talked through 2026-10-25.
@@ -724,6 +735,122 @@ a path between hedges on either side and the path is contiguous... people don't 
 
 Open: the path is a mesh over the ground, so beyond the fine ground the coarse ground shows through it in places;
 no gates yet (the gaps are open); building a cell costs too much (to-do world-layout-edges-cost).
+
+**Where ways meet** (built 2026-10-28, Majeric: "work on path intersections"; `Layout.Junctions`, in the cell plans
+version 9). The road builders' method: at each node every way's edge runs on until it meets the next way's edge round
+the node, each way stops there, and one patch fills the middle (a mitre round the outside of a bend, a bevel where a
+way runs straight on). Lanes' patches sit in the plan of the corner's lowest-numbered cell; a town's paved patches in
+the plan of every cell with a way there, laid once by place. A way's verge stops where its own side leaves the patch,
+so it stops at a crossing street and runs on along a straight one. The tree where lanes meet stands in a field's corner
+on the line halving it, clear of the paths.
+
+**The railway** (built 2026-10-28, Majeric: "add the tracks for the train"; in `LayoutEdges` from the cell plans'
+railway pieces). On its bed (the plan's ground edit sets its height): the rail kit's track (ballast, sleepers, rails,
+masts and wire). Where the plan leaves the ground alone and the line is above it: the viaduct's deck carrying the track
+(Rail Viaduct Deck) and a pier every 20 m, one template a metre tall stretched to the ground. Open: tunnels (the
+track stops at the hillside; Rail Bore and Rail Mountain Portal exist), level crossings, stations.
+
+**The town's ways** (proposed 2026-10-26, Majeric: "Try it"; built in `LayoutEdges` from the cell plans' paths).
+
+- **Streets:** 6 m, on the cell edges between a town's cells, in pale stone paving (paths, not roads), running on
+  unbroken and meeting the lanes where they leave the town.
+- **The edge path:** 4 m round the town's outline, the same paving; the lanes join it.
+- **Terrace paths:** 2.5 m between the benches, keeping the natural slope, the benches' banks either side. Off with the terraces (Majeric, 2026-10-26: "revert the terracing for now... an added complication that doesn't really work"; GroundEditSettings.Terraces).
+- **Verges:** a metre of low planting either side of every way (the house style's planting everywhere): flat
+  strips for now, nothing on the paths.
+- **Not yet:** lamps, steps, railings, cyan transit marks; what stands on the plots.
+
+Open: town paths run across railways and rivers (to-do world-layout-town-paths-cross-claims); the verges mostly sit
+on the benches' banks and barely show.
+
+**The river** (proposed 2026-10-26; Majeric added the grass and the rocks).
+
+- **The water:** a ribbon following the course, a little below the banks, the plan's width (growing downstream);
+  lakes flat at their level.
+- **The bed and banks:** the channel the ground edits already carve; the banks' look by climate (grass, reeds, stone
+  through towns).
+- **River grass in seeded clumps** along the banks (Majeric: "river grass along the bank in seed clumps"): grown by
+  Kerr seeding from a few parents, so it gathers in clumps rather than an even strip; thickest on the inside of
+  bends and on slow, wide stretches, thinner where the bank is steep.
+- **Rocks where rivers leave them** (Majeric: "rocks in places where they would gather at turns"), by how real
+  rivers sort their load: gravel and pebble bars on the inside of bends, where the water slows; bigger rocks at the
+  foot of the cut bank on the outside, where it is fastest; boulders in the stream on steep stretches (rapids); a
+  gravel bar below a confluence.
+- **Crossings:** bridges where the plan has them, fords where narrow lanes cross.
+- **Not yet:** flowing water, waterfalls, mills.
+
+### The ground and what lies on it (decided 2026-10-27)
+
+Majeric, after paths clipped the ground and rivers didn't meet their lakes: "I'm frustrated that we can't seem to
+achieve the level of polish that this project deserves... The only tool you really have in your toolbox is ensuring
+the precision from the start in math and code." Screenshots can't find every seam, and anything that only shows in
+motion is out of their reach; precision has to be built in.
+
+Why it clipped: the ground and everything laid on it were separate surfaces of flat triangles through their own points
+(the ground's vertices 2 m or 30 m apart, a path's every 2 m), each a guess at the same curved ground, agreeing only
+where they shared points; the carving only moved Lague's fixed vertices up or down, so a feature's edges fell
+between them (sawtooth banks, or a narrow channel not cut at all); and the fine patch followed the player, laid out
+from wherever they stood, so the same spot got different triangles at every rebuild. Painting paths into the ground
+was rejected ("Painting is avoiding the problem").
+
+The rule (Majeric): wherever two ground triangles meet along an edge and a path runs over it, the path has an edge
+right above that one. So every piece of what lies on the ground sits over one ground triangle, parallel to it, a fixed
+lift above, and the two can never cross. Not the same vertices: parallel facets.
+
+1. **Fine ground fixed to the world:** each cell near the player has its own fine mesh, always laid out the same way
+   from the cell and stitched to its neighbours'; loaded and unloaded, never changed. (Replaces the patch that
+   follows the player.)
+2. **Everything flat is cut to the ground's triangles:** paths, verges, riverbeds, lake beds and lanes split at every
+   ground edge they cross, each piece's corners on that triangle's plane plus the lift; cut once, against the cell's
+   fixed triangles.
+3. **Beyond the fine cells, Lague's near mesh:** its triangles are fixed too, so what is drawn there is cut against them
+   the same way; at the coarser levels paths are too small to draw.
+4. **Water meets water by numbers:** a river's level pinned to a lake's surface where it enters and leaves it, its
+   ribbon ending on the lake's shoreline; a layout test checks every river and lake.
+5. **Objects stand on the same triangles:** walls, trees and rocks take their heights from the triangle under them.
+
+First step when work starts: the fixed fine ground per cell.
+
+**Built 2026-10-27 (overnight), awaiting Majeric's look:**
+
+- **Fixed fine ground** (`Layout.LayoutCellGround`, replacing `LayoutFineGround`'s moving patch): a cell's fine ground
+  is the planet's near triangles whose centres lie in it (the generator's own hole test, so they agree triangle for
+  triangle), each cut 9 a side (about 2 m), always the same way from its corners in the order of their numbers, so a
+  point two cells share is the same to the last bit. Corners are the near mesh's own vertices; normals are shared
+  with whichever neighbour is built later. Cells whose seeds are within 250 m are fine; round them a border ring is
+  cut out too and drawn with the near mesh's own triangles, split only along edges that touch a fine cell, so it meets
+  both the fine cells and the planet's untouched triangles exactly. Colliders go in at once (a cell's collider hole is
+  exactly its triangles, `TerrainHoles.Hole.Only`); anyone standing where a cell turns fine is lifted onto it (a near
+  triangle's chord lies a metre or two under the true ground). About 2 ms of main thread a fine cell.
+- **Hiding the planet's drawn triangles on the GPU** (2026-10-27, replacing cutting them out of the render tiles): each
+  fine tile vertex carries its layout cell (+1) in TexCoord3 and the Earth shader's vertex stage reads a small R8
+  texture, `_HiddenCells`, collapsing the triangles of hidden cells (`addshadow`, so shadows match). The holes are now
+  `CollidersOnly`, so only collider tiles are re-baked; `TerrainHoles.Replace` adds and removes in one change.
+  `LayoutCellGround.HideOnGpu` (default true) switches it back to cutting. It recentres every 80 m (was 30) and waits
+  for the planet's cut before a new round. On a 1.5 km fly-over: render-tile re-meshes 350 to 0, main-thread cut time
+  548 to 67 ms.
+- **Laid on the ground, never through it:** `LayoutCellGround.GroundSurface.ConformTriangles` cuts flat things at every
+  edge of the fine ground they cross; each piece lies in its small triangle's plane, lifted 4 cm straight up (not along
+  the normal: that leaned into the next triangle where the ground folds), pieces welded. The lanes, town ways, verges
+  (`LayoutEdges`) and the river and lake beds (`LayoutRivers`) are laid this way; walls, hedges, fences, trees, grass and
+  stones stand on the ground as drawn (`GroundAt`). They are built only on fine cells.
+- **Each cell is built once** (2026-10-27): a cell reads its neighbours' plans too, but lays its paths, ways, verges,
+  river beds and river stones only over its own fine ground (`LayoutCellGround.Surface(int cell)`); river water stays
+  with the stretch's owning cell. Nothing is rebuilt when a neighbour turns fine or goes. Fly-over: edge builds 54 to
+  34, river builds 115 to 34.
+- **Finding redundant refreshes:** `Temp/refresh.log` (`RefreshLog`: time, frame, metres moved, who, what; reset each
+  play) is written by the fine ground, edges, rivers, generator and tiles. Fly the test camera over a stretch
+  (`tools/unity.py --mine cam fly ...`) and look for the same cell built twice with little movement between.
+- **Water meets water by numbers:** a river flowing into a lake ends where its level comes down to the lake's surface,
+  its last cross-section at exactly that level; a river flowing out is cut along the near triangles' edges where the
+  lake's triangles end (`ClipByNearTriangles`), its level eased from the surface. Lake water and beds use the near
+  mesh's own vertices (the lakes file now carries each point's corner number).
+- **Checks to run** (in play, as a queued job): `LayoutCellGround.CheckSeams()` (every vertex on a fine cell's open
+  edge matches a neighbour's, normal included) and `CheckLaid(root, names)` (every laid vertex measured straight down
+  to the drawn ground). Overnight: 2,600 seam vertices, 0 unmatched; 40,788 bed and 16,120 path vertices all 3.8 to
+  4.4 cm above the ground, none below.
+- **Not yet:** where rivers join, their water still overlaps (a first try at cutting it is switched off:
+  `LayoutRivers.ShapeConfluences`); paths and beds end at the fine cells' edge (about 250 m).
 
 ## What exists today, and what to do with it
 

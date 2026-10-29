@@ -1,0 +1,2152 @@
+﻿using System.Collections;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using Unity.Jobs;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Layout
+{
+	/// Fine ground fixed to the world, cell by cell, round the player on Humble Abode (docs/world-plan.md, "The ground and
+	/// what lies on it"). Before, one fine patch followed the camera, laid out from wherever it stood, so the same spot
+	/// got different triangles at every rebuild and nothing laid on the ground could match it for long.
+	///
+	/// A cell's fine ground is the planet's own near triangles whose centres lie in the cell (the same test the
+	/// generator's hole uses, so the two agree triangle for triangle), each cut Cuts times a side. The cutting is done
+	/// one way only, from each triangle's corners in the order of their numbers, so a point on an edge two triangles
+	/// share comes out the same to the last bit whichever triangle (or cell) makes it: neighbouring cells meet exactly.
+	/// Corners are the near mesh's own vertices. Heights come from the shape's height pass with the layout's edits
+	/// (LayoutGround), shading data from the near mesh's corners, normals from the fine triangles round each point,
+	/// reaching into the triangles next door, and shared with whichever neighbour is built later (so lighting meets too).
+	///
+	/// Round the fine cells, a border ring of cells is cut out too and drawn with the near mesh's own triangles, only the
+	/// edges that touch a fine cell split at the fine points (each such triangle a fan from its middle): exact against
+	/// the fine cells on one side and the planet's untouched triangles on the other. Fine cells never change; only the
+	/// border is rebuilt as the player moves. Everything is built before it is shown, then swapped in at once
+	public class LayoutCellGround : MonoBehaviour
+	{
+		/// Set false to leave the planet's coarse ground alone
+		public static bool Enabled = true;
+
+		/// Each near triangle (about 19 m across on Humble Abode) is cut this many times a side: about 2 m
+		public const int Cuts = 9;
+
+		/// Cells whose seeds are within Reach of the camera are fine (m): settable in play, a new round following (the
+		/// search for the best distance, Majeric 2026-10-27). The set is worked out again when the camera has moved
+		/// Recentre (m); above Highest over the radius (m) nothing is built
+		public static float Reach = 1000;
+		private const float Recentre = 80, Highest = 1500;
+
+		/// The most fine cells a round makes before it shows them
+		private const int Batch = 12;
+
+		/// How far past the reach a cell already shown stays (m) before it goes
+		public const float Margin = 200;
+
+		/// The most fine cells kept built (shown or not), half as many again as are shown; the furthest go first
+		private int KeptFine => Mathf.Max(48, shownFine.Count * 3 / 2);
+
+		/// The reach the last round was planned for
+		private float plannedReach;
+
+		/// Whether everything wanted is built and shown, nothing waiting
+		public bool Settled => building == null && !replan && plannedReach == Reach;
+
+		/// Each frame builds for at most this long (ms), a step at a time
+		private const double Budget = 3;
+
+		private const string Folder = "Assets/Generated/Layout";
+
+		public string Report { get; private set; } = "";
+
+		private CelestialBody body;
+		private CelestialBodyGenerator generator;
+		private WorldCells cells;
+		private float seedRadius;
+		private float radius;
+		private Vector3[] nearVertices;
+		private Vector3[] nearNormals;
+		private Vector4[] nearShading;
+		private int[] nearTriangles;
+
+		/// Each cell's near triangles (by number), and each near triangle's cell, worked out on a worker at the start
+		private int[][] cellTriangles;
+		private int[] triangleCell;
+		private Task indexing;
+		private Transform holder;
+
+		/// One cell's ground: fine or border, its meshes and objects, its hole, and (a border's) the fine neighbours it
+		/// was built against
+		private class Piece
+		{
+			public int cell;
+			public bool fine;
+			public GameObject render;
+			public GameObject collider;
+			public Mesh renderMesh;
+			public Mesh colliderMesh;
+			public string around = "";
+
+			/// A fine cell's ground, for laying things on it exactly
+			public FineData data;
+		}
+
+		/// What a fine cell's ground is made of, read-only once made (safe on workers): each of its lattice points by
+		/// key, where it is (the generator's unit space) and its normal; and its near triangles with each one's middle
+		/// and reach, for finding the triangles under a thing quickly
+		public class FineData
+		{
+			public int cell;
+			public Dictionary<long, int> point;
+			public Vector3[] positions;
+			public Vector3[] normals;
+			public int[] triangles;
+			public Vector3[] middles;
+			public float[] cosReach;
+			public float[] sinReach;
+		}
+
+		/// A point a fine cell shares with its neighbours (a near vertex or a point on a near triangle's edge): where it
+		/// is, its normal and shading data, so the neighbour built later uses the same
+		private struct Shared
+		{
+			public Vector3 position;
+			public Vector3 normal;
+			public Vector4 shading;
+		}
+
+		private readonly Dictionary<int, Piece> fine = new Dictionary<int, Piece>();
+		private readonly Dictionary<int, Piece> border = new Dictionary<int, Piece>();
+		private readonly Dictionary<long, Shared> shared = new Dictionary<long, Shared>();
+		private readonly Dictionary<int, TerrainHoles.Hole> holes = new Dictionary<int, TerrainHoles.Hole>();
+
+		/// The fine and border cells shown now
+		private readonly HashSet<int> shownFine = new HashSet<int>();
+		private readonly HashSet<int> shownBorder = new HashSet<int>();
+
+		private Vector3 centre;
+		private float nextCheck;
+		private IEnumerator building;
+		private bool replan;
+		private double slowestStepMs;
+		private string slowestStep = "";
+		private string lastStep = "";
+		private int cellsMade;
+		private double cellMs;
+
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+		private static void Install()
+		{
+			if (!Enabled)
+			{
+				return;
+			}
+			foreach (CelestialBody found in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+			{
+				if (found.bodyName == "Humble Abode" && found.GetComponent<PlanetRotation>() && !FindFirstObjectByType<LayoutCellGround>())
+				{
+					new GameObject("Layout Cell Ground").AddComponent<LayoutCellGround>().body = found;
+				}
+			}
+		}
+
+		private void Start()
+		{
+			Instance = this;
+			transform.SetParent(body.transform, false);
+			generator = body.GetComponentInChildren<CelestialBodyGenerator>();
+			radius = body.radius;
+			string cellsPath = $"{Folder}/{body.bodyName} Cells.bytes";
+			if (!System.IO.File.Exists(cellsPath))
+			{
+				Report = "The world layout isn't built (the World Layout window makes it)";
+				enabled = false;
+				return;
+			}
+			cells = WorldCells.FromBytes(System.IO.File.ReadAllBytes(cellsPath));
+			seedRadius = cells.Seeds[0].magnitude;
+			// The seed index is made on first use: now, before the workers ask
+			cells.CellAt(Vector3.up * seedRadius);
+		}
+
+		/// The cell a near triangle belongs to, from its centre as the generator's cut has it (the sum of its corners)
+		/// Set false to cut the fine cells from the planet's drawing as holes, as before 2026-10-27, rather than hide them
+		/// on the GPU (a switch for comparing; read at the start of play)
+		public static bool HideOnGpu = true;
+
+		/// Whether the planet's drawing hides the fine cells itself (their holes then cut only its colliders)
+		private bool Hiding => HideOnGpu && generator.RenderTiles != null && generator.RenderTiles.CellsReady;
+
+		private bool labelled;
+
+		private int CellOf(Vector3 sum)
+		{
+			return cells.CellAt(sum.normalized * seedRadius);
+		}
+
+		private void Update()
+		{
+			if (cells == null || !generator)
+			{
+				return;
+			}
+			if (nearVertices == null)
+			{
+				// The planet's near mesh, once it is made: its arrays read once, each cell's triangles found on a worker
+				if (generator.NearMesh == null || generator.NearVertices == null)
+				{
+					return;
+				}
+				nearVertices = generator.NearVertices;
+				nearNormals = generator.NearNormals;
+				nearShading = generator.NearShading.ToArray();
+				nearTriangles = generator.UncutNearTriangles;
+				holder = new GameObject("Cells") { layer = generator.gameObject.layer }.transform;
+				holder.SetParent(generator.transform, false);
+				indexing = Task.Run(Index);
+				return;
+			}
+			if (!indexing.IsCompleted)
+			{
+				return;
+			}
+			if (indexing.IsFaulted)
+			{
+				Report = "Indexing the near triangles failed: " + indexing.Exception?.GetBaseException().Message;
+				Debug.LogWarning("Layout cell ground: " + Report);
+				enabled = false;
+				return;
+			}
+
+			// The planet's tiles given each triangle's cell (built again a few a frame), so the fine cells are hidden
+			// from its drawing on the GPU rather than cut as holes, which re-meshed tiles at every move
+			PlanetRenderTiles tiles = generator.RenderTiles;
+			if (HideOnGpu && tiles != null && !tiles.CellsReady)
+			{
+				if (!labelled)
+				{
+					tiles.SetCells(triangleCell, cells.Count);
+					labelled = true;
+				}
+				if (!generator.HolesBusy)
+				{
+					tiles.Relabel(Budget);
+				}
+				return;
+			}
+
+			System.Diagnostics.Stopwatch frame = System.Diagnostics.Stopwatch.StartNew();
+			while (building != null && frame.Elapsed.TotalMilliseconds < Budget)
+			{
+				System.Diagnostics.Stopwatch step = System.Diagnostics.Stopwatch.StartNew();
+				bool more = building.MoveNext();
+				if (step.Elapsed.TotalMilliseconds > slowestStepMs)
+				{
+					slowestStepMs = step.Elapsed.TotalMilliseconds;
+					slowestStep = lastStep;
+				}
+				if (!more)
+				{
+					building = null;
+				}
+				else if (building.Current != null)
+				{
+					// (a wait: a worker or the GPU)
+					break;
+				}
+			}
+
+			if (Time.unscaledTime < nextCheck)
+			{
+				return;
+			}
+			nextCheck = Time.unscaledTime + 0.5f;
+			RefreshLog.Body = body.transform;
+			Camera cam = Camera.main;
+			if (!cam)
+			{
+				return;
+			}
+			Vector3 local = body.transform.InverseTransformPoint(cam.transform.position);
+			if (local.magnitude > body.radius + Highest)
+			{
+				return;
+			}
+			Vector3 direction = local.normalized;
+			float moved = centre == Vector3.zero ? 0 : Vector3.Angle(direction, centre) * Mathf.Deg2Rad * body.radius;
+			if (plannedReach != Reach && centre != Vector3.zero)
+			{
+				replan = true;
+			}
+			if (centre != Vector3.zero && moved < Recentre && !replan)
+			{
+				return;
+			}
+			if (building != null || generator.HolesBusy)
+			{
+				// Finish what is being built, and the planet its cut, first; plan again after
+				if (!replan)
+				{
+					RefreshLog.Write("fine ground", $"moved {moved:F0} m from the round's centre; {(building != null ? "the round under way" : "the planet's cut")} finishes first");
+				}
+				replan = true;
+				return;
+			}
+			RefreshLog.Write("fine ground", $"new round: moved {moved:F0} m from the last centre{(replan ? " (waited for the last round)" : "")}");
+			replan = false;
+			plannedReach = Reach;
+			centre = direction;
+			building = Build(direction);
+		}
+
+		/// Each near triangle's cell, and each cell's triangles
+		private void Index()
+		{
+			int triangles = nearTriangles.Length / 3;
+			int[] cellOf = new int[triangles];
+			Parallel.For(0, triangles, t =>
+			{
+				Vector3 va = nearVertices[nearTriangles[t * 3]], vb = nearVertices[nearTriangles[t * 3 + 1]], vc = nearVertices[nearTriangles[t * 3 + 2]];
+				float x = va.x + vb.x + vc.x, y = va.y + vb.y + vc.y, z = va.z + vb.z + vc.z;
+				cellOf[t] = CellOf(new Vector3(x, y, z));
+			});
+			int[] counts = new int[cells.Count];
+			foreach (int c in cellOf)
+			{
+				counts[c]++;
+			}
+			int[][] lists = new int[cells.Count][];
+			for (int c = 0; c < lists.Length; c++)
+			{
+				lists[c] = new int[counts[c]];
+				counts[c] = 0;
+			}
+			for (int t = 0; t < triangles; t++)
+			{
+				lists[cellOf[t]][counts[cellOf[t]]++] = t;
+			}
+			cellTriangles = lists;
+			triangleCell = cellOf;
+		}
+
+		// ------------------------------------------------------------------ planning
+
+		/// One round: the fine cells round a direction and the border round them; whatever is missing built (fine cells
+		/// first, nearest first, then the border), then all swapped in at once
+		private IEnumerator Build(Vector3 direction)
+		{
+			Vector3 at = direction * seedRadius;
+			int start = cells.CellAt(at);
+			HashSet<int> wantFine = new HashSet<int> { start };
+			Queue<int> open = new Queue<int>();
+			open.Enqueue(start);
+			while (open.Count > 0)
+			{
+				int c = open.Dequeue();
+				for (int k = 0; k < cells.CornerCount(c); k++)
+				{
+					int n = cells.Neighbour(c, k);
+					// Within reach, or shown already and not yet Margin beyond it: once made, a cell stays until well past
+					// the reach (Majeric, 2026-10-27: "once something is instantiated, there should be a margin before it's
+					// destroyed"), so cells on the edge don't come and go
+					float distance = Vector3.Distance(cells.Seeds[n], at);
+					if (!wantFine.Contains(n) && (distance < Reach || shownFine.Contains(n) && distance < Reach + Margin))
+					{
+						wantFine.Add(n);
+						open.Enqueue(n);
+					}
+				}
+			}
+			// The fine cells missing, nearest first
+			List<int> missing = new List<int>();
+			foreach (int c in wantFine)
+			{
+				if (!fine.ContainsKey(c))
+				{
+					missing.Add(c);
+				}
+			}
+			missing.Sort((a, b) => Vector3.Distance(cells.Seeds[a], at).CompareTo(Vector3.Distance(cells.Seeds[b], at)));
+			// A batch at a time, nearest first, each shown as soon as it is made: a round of hundreds (a long reach, or a
+			// jump) showed nothing new for a minute. The rest wait for the next round, which follows straight away
+			if (missing.Count > Batch)
+			{
+				for (int i = Batch; i < missing.Count; i++)
+				{
+					wantFine.Remove(missing[i]);
+				}
+				missing.RemoveRange(Batch, missing.Count - Batch);
+				replan = true;
+			}
+			HashSet<int> wantBorder = new HashSet<int>();
+			foreach (int c in wantFine)
+			{
+				for (int k = 0; k < cells.CornerCount(c); k++)
+				{
+					int n = cells.Neighbour(c, k);
+					if (!wantFine.Contains(n))
+					{
+						wantBorder.Add(n);
+					}
+				}
+			}
+
+			RefreshLog.Write("fine ground", $"round: {wantFine.Count} fine wanted, {missing.Count} to make ({string.Join(",", missing)}), {wantBorder.Count} border");
+			foreach (int c in missing)
+			{
+				lastStep = $"fine cell {c}";
+				IEnumerator making = MakeFine(c);
+				while (making.MoveNext())
+				{
+					yield return making.Current;
+				}
+			}
+
+			// The border, each against the fine cells beside it now
+			Dictionary<int, Piece> newBorder = new Dictionary<int, Piece>();
+			foreach (int b in wantBorder)
+			{
+				string around = Around(b, wantFine);
+				if (border.TryGetValue(b, out Piece built) && built.around == around)
+				{
+					continue;
+				}
+				RefreshLog.Write("fine ground", built != null ? $"border cell {b} made again: fine neighbours {built.around} -> {around}" : $"border cell {b} made (fine neighbours {around})");
+				lastStep = $"border cell {b}";
+				newBorder[b] = MakeBorder(b, wantFine, around);
+				yield return false;
+			}
+
+			// The planet's last cut finished before this one starts: holes changed mid-cut were cut all over again
+			while (generator.HolesBusy)
+			{
+				lastStep = "waiting for the planet's cut";
+				yield return true;
+			}
+			lastStep = "the swap";
+			System.Diagnostics.Stopwatch swapTimer = System.Diagnostics.Stopwatch.StartNew();
+			Swap(wantFine, wantBorder, newBorder);
+			RefreshLog.Write("fine ground", $"the swap took {swapTimer.Elapsed.TotalMilliseconds:F1} ms");
+			Forget(at);
+			Report = $"{shownFine.Count} fine cells and {shownBorder.Count} border cells shown, {fine.Count} fine built; {cellsMade} made, {cellMs / Mathf.Max(1, cellsMade):F1} ms a fine cell on the main thread, " +
+			         $"the slowest step {slowestStepMs:F1} ms ({slowestStep})";
+		}
+
+		/// A border cell's fine neighbours, as a key
+		private string Around(int b, HashSet<int> wantFine)
+		{
+			List<int> list = new List<int>();
+			for (int k = 0; k < cells.CornerCount(b); k++)
+			{
+				int n = cells.Neighbour(b, k);
+				if (wantFine.Contains(n))
+				{
+					list.Add(n);
+				}
+			}
+			list.Sort();
+			return string.Join(",", list);
+		}
+
+		/// Shows the new set: the new meshes on and the old ones off at once where a cell's hole is already cut; where it
+		/// is newly cut, on once the planet's own triangles are out (so the two never draw over each other); anything whose
+		/// hole closes stays until the planet's own ground is back under it
+		private void Swap(HashSet<int> wantFine, HashSet<int> wantBorder, Dictionary<int, Piece> newBorder)
+		{
+			List<TerrainHoles.Hole> add = new List<TerrainHoles.Hole>();
+			List<TerrainHoles.Hole> remove = new List<TerrainHoles.Hole>();
+			List<Piece> afterCut = new List<Piece>();
+			List<Piece> showAfterCut = new List<Piece>();
+			bool hiding = Hiding;
+			string change = $"swap: fine +[{Except(wantFine, shownFine)}] -[{Except(shownFine, wantFine)}], border +[{Except(wantBorder, shownBorder)}] -[{Except(shownBorder, wantBorder)}], {newBorder.Count} border made";
+
+			foreach (int c in wantFine)
+			{
+				if (hiding || holes.ContainsKey(c))
+				{
+					Show(fine[c], true);
+				}
+				else
+				{
+					// The collider in now (nothing to fall through while the planet's is cut), the drawing once it is
+					ShowCollider(fine[c]);
+					showAfterCut.Add(fine[c]);
+				}
+			}
+			foreach (KeyValuePair<int, Piece> entry in newBorder)
+			{
+				if (border.TryGetValue(entry.Key, out Piece old))
+				{
+					Destroy(old);
+				}
+				border[entry.Key] = entry.Value;
+			}
+			foreach (int b in wantBorder)
+			{
+				if (hiding || holes.ContainsKey(b))
+				{
+					Show(border[b], true);
+				}
+				else
+				{
+					ShowCollider(border[b]);
+					showAfterCut.Add(border[b]);
+				}
+			}
+			// Off: fine cells now border or further (kept built), border cells now fine (gone)
+			foreach (int c in shownFine)
+			{
+				if (!wantFine.Contains(c))
+				{
+					if (wantBorder.Contains(c))
+					{
+						Show(fine[c], false);
+					}
+					else
+					{
+						afterCut.Add(fine[c]);
+					}
+				}
+			}
+			List<int> goneBorder = new List<int>();
+			foreach (KeyValuePair<int, Piece> entry in border)
+			{
+				if (wantBorder.Contains(entry.Key))
+				{
+					continue;
+				}
+				goneBorder.Add(entry.Key);
+				if (wantFine.Contains(entry.Key))
+				{
+					Destroy(entry.Value);
+				}
+				else
+				{
+					afterCut.Add(entry.Value);
+				}
+			}
+			foreach (int b in goneBorder)
+			{
+				border.Remove(b);
+			}
+
+			// The holes: every fine and border cell cut, no other
+			HashSet<int> wantCut = new HashSet<int>(wantFine);
+			wantCut.UnionWith(wantBorder);
+			if (hiding)
+			{
+				// The drawing changes now, all at once: the planet's own triangles hidden under the new set and shown again
+				// under what goes, whose drawing goes with them; only their colliders stay until the planet's are back
+				generator.RenderTiles.HideCells(wantCut);
+				foreach (Piece piece in afterCut)
+				{
+					if (piece.render)
+					{
+						piece.render.SetActive(false);
+					}
+				}
+			}
+			foreach (int c in wantCut)
+			{
+				if (!holes.ContainsKey(c))
+				{
+					TerrainHoles.Hole hole = Hole(c);
+					holes[c] = hole;
+					add.Add(hole);
+				}
+			}
+			List<int> uncut = new List<int>();
+			foreach (KeyValuePair<int, TerrainHoles.Hole> entry in holes)
+			{
+				if (!wantCut.Contains(entry.Key))
+				{
+					uncut.Add(entry.Key);
+					remove.Add(entry.Value);
+				}
+			}
+			foreach (int c in uncut)
+			{
+				holes.Remove(c);
+			}
+			TerrainHoles.Replace(body, add, remove);
+			if (afterCut.Count > 0 || showAfterCut.Count > 0)
+			{
+				generator.WhenHolesCut(() =>
+				{
+					RefreshLog.Write("fine ground", $"holes cut: {showAfterCut.Count} pieces drawn, {afterCut.Count} put away");
+					foreach (Piece piece in showAfterCut)
+					{
+						// (unless it has gone again in the meantime)
+						bool current = piece.fine ? shownFine.Contains(piece.cell) && fine.TryGetValue(piece.cell, out Piece f) && f == piece
+							: shownBorder.Contains(piece.cell) && border.TryGetValue(piece.cell, out Piece b) && b == piece;
+						if (current)
+						{
+							Show(piece, true);
+						}
+					}
+					foreach (Piece piece in afterCut)
+					{
+						if (piece.fine)
+						{
+							// (unless it has come back in the meantime)
+							if (!shownFine.Contains(piece.cell))
+							{
+								Show(piece, false);
+							}
+						}
+						else
+						{
+							Destroy(piece);
+						}
+					}
+				});
+			}
+			shownFine.Clear();
+			shownFine.UnionWith(wantFine);
+			shownBorder.Clear();
+			shownBorder.UnionWith(wantBorder);
+			Physics.SyncTransforms();
+			LiftOntoNewGround(wantFine, wantBorder);
+			RefreshLog.Write("fine ground", change + $", holes +{add.Count} -{remove.Count}");
+			FineChanged?.Invoke();
+		}
+
+		/// The cells in one set and not the other, for the log
+		private static string Except(HashSet<int> a, HashSet<int> b)
+		{
+			List<int> list = new List<int>();
+			foreach (int c in a)
+			{
+				if (!b.Contains(c))
+				{
+					list.Add(c);
+				}
+			}
+			list.Sort();
+			return string.Join(",", list);
+		}
+
+		// ------------------------------------------------------------------ laying things on the ground
+
+		/// The one on Humble Abode, or null
+		public static LayoutCellGround Instance { get; private set; }
+
+		/// Raised after each swap, when the fine cells shown have changed
+		public event System.Action FineChanged;
+
+		/// Whether a cell's fine ground is shown now
+		public bool IsFine(int cell) => shownFine.Contains(cell) && fine.ContainsKey(cell);
+
+		/// The cells whose fine ground is shown now
+		public IReadOnlyCollection<int> FineCells => shownFine;
+
+		/// From the generator's unit space (the ground's meshes) to the body's own (main thread: the two move together)
+		public Matrix4x4 UnitToBody => body.transform.worldToLocalMatrix * generator.transform.localToWorldMatrix;
+
+		/// Whether the near triangles are indexed by cell yet (NearTriangleAt and ClipByNearTriangles need it)
+		public bool Indexed => cellTriangles != null && triangleCell != null;
+
+		/// A near triangle's corners as one number (lowest first), the same whichever way round its corners are listed
+		public static long CornersKey(int a, int b, int c)
+		{
+			if (a > b)
+			{
+				(a, b) = (b, a);
+			}
+			if (b > c)
+			{
+				(b, c) = (c, b);
+			}
+			if (a > b)
+			{
+				(a, b) = (b, a);
+			}
+			return ((long)a << 42) | ((long)b << 21) | (long)c;
+		}
+
+		/// A near triangle's corners as one number
+		public long TriangleKey(int triangle) => CornersKey(nearTriangles[triangle * 3], nearTriangles[triangle * 3 + 1], nearTriangles[triangle * 3 + 2]);
+
+		/// The near triangle a direction passes through, or -1 (safe on a worker once Indexed)
+		public int NearTriangleAt(Vector3 direction)
+		{
+			Vector3 d = direction.normalized;
+			int cell = cells.CellAt(d * seedRadius);
+			for (int k = -1; k < cells.CornerCount(cell); k++)
+			{
+				int c = k < 0 ? cell : cells.Neighbour(cell, k);
+				foreach (int t in cellTriangles[c])
+				{
+					if (Inside(t, d))
+					{
+						return t;
+					}
+				}
+			}
+			return -1;
+		}
+
+		/// Whether a direction passes through a near triangle (its corners' directions, either way round)
+		private bool Inside(int t, Vector3 d)
+		{
+			Vector3 a = nearVertices[nearTriangles[t * 3]], b = nearVertices[nearTriangles[t * 3 + 1]], c = nearVertices[nearTriangles[t * 3 + 2]];
+			float s0 = Vector3.Dot(Vector3.Cross(a, b), d), s1 = Vector3.Dot(Vector3.Cross(b, c), d), s2 = Vector3.Dot(Vector3.Cross(c, a), d);
+			return s0 >= 0 && s1 >= 0 && s2 >= 0 || s0 <= 0 && s1 <= 0 && s2 <= 0;
+		}
+
+		/// Triangles cut along the planet's near triangles' edges, the pieces in the near triangles a test keeps: so a
+		/// thing can end exactly where something built on near triangles begins (a river's water at a lake's). Out come
+		/// directions (on the unit sphere) with the attributes carried across each input triangle. Safe on a worker
+		public GroundSurface.Laid ClipByNearTriangles(IReadOnlyList<Vector3> directions, IReadOnlyList<Vector4> attributes, System.Func<int, bool> keep)
+		{
+			GroundSurface.Laid cut = new GroundSurface.Laid();
+			List<Vector2d> polygon = new List<Vector2d>(8);
+			List<Vector2d> clipped = new List<Vector2d>(8);
+			for (int tri = 0; tri + 2 < directions.Count; tri += 3)
+			{
+				Vector3 da = directions[tri].normalized, db = directions[tri + 1].normalized, dc = directions[tri + 2].normalized;
+				Vector3 middle = (da + db + dc).normalized;
+				float reach = Mathf.Max(Vector3.Angle(middle, da), Mathf.Max(Vector3.Angle(middle, db), Vector3.Angle(middle, dc))) * Mathf.Deg2Rad + 1e-5f;
+				Frame frame = new Frame(middle);
+				Vector2d a = frame.Project(da), b = frame.Project(db), c = frame.Project(dc);
+				Vector4 wa = attributes[tri], wb = attributes[tri + 1], wc = attributes[tri + 2];
+				if (Vector2d.Cross(b - a, c - a) < 0)
+				{
+					(b, c) = (c, b);
+					(wb, wc) = (wc, wb);
+				}
+				double area = Vector2d.Cross(b - a, c - a);
+				if (area <= 0)
+				{
+					continue;
+				}
+				int cell = cells.CellAt(middle * seedRadius);
+				for (int k = -1; k < cells.CornerCount(cell); k++)
+				{
+					int around = k < 0 ? cell : cells.Neighbour(cell, k);
+					foreach (int t in cellTriangles[around])
+					{
+						Vector3 ta = nearVertices[nearTriangles[t * 3]].normalized, tb = nearVertices[nearTriangles[t * 3 + 1]].normalized, tc = nearVertices[nearTriangles[t * 3 + 2]].normalized;
+						Vector3 tm = (ta + tb + tc).normalized;
+						// (near triangles are about 19 m across: within reach of the input's own reach and 20 m)
+						if (Vector3.Angle(tm, middle) * Mathf.Deg2Rad > reach + 20 / radius || !keep(t))
+						{
+							continue;
+						}
+						Vector2d g0 = frame.Project(ta), g1 = frame.Project(tb), g2 = frame.Project(tc);
+						if (Vector2d.Cross(g1 - g0, g2 - g0) < 0)
+						{
+							(g1, g2) = (g2, g1);
+						}
+						polygon.Clear();
+						polygon.Add(a);
+						polygon.Add(b);
+						polygon.Add(c);
+						ClipLeft(polygon, g0, g1, clipped);
+						ClipLeft(clipped, g1, g2, polygon);
+						ClipLeft(polygon, g2, g0, clipped);
+						if (clipped.Count < 3)
+						{
+							continue;
+						}
+						int first = cut.vertices.Count;
+						foreach (Vector2d x in clipped)
+						{
+							cut.vertices.Add(frame.Unproject(x).ToVector3());
+							cut.normals.Add(Vector3.zero);
+							double v1 = Vector2d.Cross(c - a, x - a) / -area, v2 = Vector2d.Cross(b - a, x - a) / area;
+							cut.attributes.Add(wa * (float)(1 - v1 - v2) + wb * (float)v1 + wc * (float)v2);
+						}
+						for (int m = 1; m + 1 < clipped.Count; m++)
+						{
+							cut.triangles.Add(first);
+							cut.triangles.Add(first + m);
+							cut.triangles.Add(first + m + 1);
+						}
+					}
+				}
+			}
+			return cut;
+		}
+
+		/// Sutherland-Hodgman: the part of a convex polygon on the left of the line from a to b
+		private static void ClipLeft(List<Vector2d> input, Vector2d a, Vector2d b, List<Vector2d> output)
+		{
+			output.Clear();
+			if (input.Count == 0)
+			{
+				return;
+			}
+			Vector2d edge = b - a;
+			for (int k = 0; k < input.Count; k++)
+			{
+				Vector2d from = input[k], to = input[(k + 1) % input.Count];
+				double sf = Vector2d.Cross(edge, from - a), st = Vector2d.Cross(edge, to - a);
+				if (sf >= 0)
+				{
+					output.Add(from);
+				}
+				if (sf >= 0 != st >= 0)
+				{
+					output.Add(from + (to - from) * (sf / (sf - st)));
+				}
+			}
+		}
+
+		/// The fine ground shown now, as data to lay things on (read it on a worker; it doesn't change under you)
+		public GroundSurface Surface()
+		{
+			Dictionary<int, FineData> shown = new Dictionary<int, FineData>();
+			foreach (int c in shownFine)
+			{
+				if (fine.TryGetValue(c, out Piece piece) && piece.data != null)
+				{
+					shown[c] = piece.data;
+				}
+			}
+			return new GroundSurface(this, shown);
+		}
+
+		/// One shown cell's fine ground alone, to lay a cell's things on: what lies over other cells is theirs to lay, so no
+		/// cell is built again when the cells round it change
+		public GroundSurface Surface(int cell)
+		{
+			Dictionary<int, FineData> shown = new Dictionary<int, FineData>();
+			if (shownFine.Contains(cell) && fine.TryGetValue(cell, out Piece piece) && piece.data != null)
+			{
+				shown[cell] = piece.data;
+			}
+			return new GroundSurface(this, shown);
+		}
+
+		/// The fine ground of the cells shown when it was taken, and how to lay a flat thing on it so that it can never
+		/// cross the ground: each piece of it over one of the ground's own small triangles, in that triangle's plane, a
+		/// lift above it (straight up); cut at every edge of the ground it crosses (Majeric, 2026-10-27: "where two ground
+		/// triangles meet along an edge, if a path runs through it, then there needs to also be an edge in the path that
+		/// aligns with that common ground tri edge"). Parts over no fine ground are left out
+		public class GroundSurface
+		{
+			private readonly LayoutCellGround owner;
+			private readonly Dictionary<int, FineData> fine;
+
+			public GroundSurface(LayoutCellGround owner, Dictionary<int, FineData> fine)
+			{
+				this.owner = owner;
+				this.fine = fine;
+			}
+
+			public bool Covers(int cell) => fine.ContainsKey(cell);
+
+			/// What ConformTriangles makes: in the generator's unit space, each vertex with the ground's normal and the
+			/// thing's own attribute where it lies
+			public class Laid
+			{
+				public readonly List<Vector3> vertices = new List<Vector3>();
+				public readonly List<Vector3> normals = new List<Vector3>();
+				public readonly List<Vector4> attributes = new List<Vector4>();
+				public readonly List<int> triangles = new List<int>();
+			}
+
+			/// A lattice point of a near triangle, if its cell's fine ground is here
+			private bool Point(int t, int p, int q, int r, int i, int j, out Vector3 position, out Vector3 normal)
+			{
+				position = normal = Vector3.zero;
+				if (!fine.TryGetValue(owner.triangleCell[t], out FineData data))
+				{
+					return false;
+				}
+				if (!data.point.TryGetValue(PointKey(t, p, q, r, i, j), out int n))
+				{
+					return false;
+				}
+				position = data.positions[n];
+				normal = data.normals[n];
+				return true;
+			}
+
+			/// The fine near triangles whose reach meets a cap of the sphere (a middle direction and its reach's cos and sin)
+			private void Candidates(Vector3 middle, float cosReach, float sinReach, List<int> found)
+			{
+				found.Clear();
+				int cell = owner.cells.CellAt(middle * owner.seedRadius);
+				for (int k = -1; k < owner.cells.CornerCount(cell); k++)
+				{
+					int c = k < 0 ? cell : owner.cells.Neighbour(cell, k);
+					if (!fine.TryGetValue(c, out FineData data))
+					{
+						continue;
+					}
+					for (int n = 0; n < data.triangles.Length; n++)
+					{
+						// Within reach of each other: the angle between the middles at most the two reaches together
+						float cosSum = cosReach * data.cosReach[n] - sinReach * data.sinReach[n];
+						if (Vector3.Dot(middle, data.middles[n]) >= cosSum)
+						{
+							found.Add(data.triangles[n]);
+						}
+					}
+				}
+			}
+
+			/// Lays triangles (three directions each, with an attribute at each corner) on the fine ground, a lift above it
+			/// (m). Each comes out cut into pieces that each lie over one small triangle of the ground, in its plane
+			public Laid ConformTriangles(IReadOnlyList<Vector3> directions, IReadOnlyList<Vector4> attributes, float lift)
+			{
+				Laid laid = new Laid();
+				List<int> candidates = new List<int>();
+				double liftUnit = lift / (double)owner.radius;
+				Vector2d[] lattice = new Vector2d[(Cuts + 1) * (Cuts + 2) / 2];
+				Vector3[] latticePositions = new Vector3[lattice.Length];
+				Vector3[] latticeNormals = new Vector3[lattice.Length];
+				bool[] latticeHere = new bool[lattice.Length];
+				List<Vector2d> polygon = new List<Vector2d>(8);
+				List<Vector2d> clipped = new List<Vector2d>(8);
+				for (int tri = 0; tri + 2 < directions.Count; tri += 3)
+				{
+					Vector3 da = directions[tri].normalized, db = directions[tri + 1].normalized, dc = directions[tri + 2].normalized;
+					Vector3 middle = (da + db + dc).normalized;
+					float reach = Mathf.Max(Vector3.Angle(middle, da), Mathf.Max(Vector3.Angle(middle, db), Vector3.Angle(middle, dc))) * Mathf.Deg2Rad * 1.01f + 1e-6f;
+					Candidates(middle, Mathf.Cos(reach), Mathf.Sin(reach), candidates);
+					if (candidates.Count == 0)
+					{
+						continue;
+					}
+					// A gnomonic frame about the triangle's middle: lines on the ground's triangles stay straight in it
+					Frame frame = new Frame(middle);
+					Vector2d a = frame.Project(da), b = frame.Project(db), c = frame.Project(dc);
+					if (Vector2d.Cross(b - a, c - a) < 0)
+					{
+						(b, c) = (c, b);
+					}
+					Vector4 wa = attributes[tri], wb = attributes[tri + 1], wc = attributes[tri + 2];
+					bool swapped = Vector2d.Cross(frame.Project(db) - frame.Project(da), frame.Project(dc) - frame.Project(da)) < 0;
+					if (swapped)
+					{
+						(wb, wc) = (wc, wb);
+					}
+					double minX = System.Math.Min(a.x, System.Math.Min(b.x, c.x)), maxX = System.Math.Max(a.x, System.Math.Max(b.x, c.x));
+					double minY = System.Math.Min(a.y, System.Math.Min(b.y, c.y)), maxY = System.Math.Max(a.y, System.Math.Max(b.y, c.y));
+					double area = Vector2d.Cross(b - a, c - a);
+					if (area <= 0)
+					{
+						continue;
+					}
+
+					foreach (int t in candidates)
+					{
+						owner.Sorted(t, out int p, out int q, out int r);
+						// The near triangle's lattice in the frame
+						int n = 0;
+						for (int i = 0; i <= Cuts; i++)
+						{
+							for (int j = 0; j <= Cuts - i; j++)
+							{
+								latticeHere[n] = Point(t, p, q, r, i, j, out latticePositions[n], out latticeNormals[n]);
+								lattice[n] = latticeHere[n] ? frame.Project(latticePositions[n]) : default;
+								n++;
+							}
+						}
+						for (int i = 0; i < Cuts; i++)
+						{
+							for (int j = 0; j < Cuts - i; j++)
+							{
+								Small(Index(i, j), Index(i + 1, j), Index(i, j + 1));
+								if (j < Cuts - i - 1)
+								{
+									Small(Index(i + 1, j), Index(i + 1, j + 1), Index(i, j + 1));
+								}
+							}
+						}
+					}
+
+					// One small triangle of the ground (lattice numbers): the thing clipped to it, each corner of what is left
+					// put on its plane
+					void Small(int s0, int s1, int s2)
+					{
+						if (!latticeHere[s0] || !latticeHere[s1] || !latticeHere[s2])
+						{
+							return;
+						}
+						Vector2d g0 = lattice[s0], g1 = lattice[s1], g2 = lattice[s2];
+						if (System.Math.Max(g0.x, System.Math.Max(g1.x, g2.x)) < minX || System.Math.Min(g0.x, System.Math.Min(g1.x, g2.x)) > maxX ||
+						    System.Math.Max(g0.y, System.Math.Max(g1.y, g2.y)) < minY || System.Math.Min(g0.y, System.Math.Min(g1.y, g2.y)) > maxY)
+						{
+							return;
+						}
+						int i0 = s0, i1 = s1, i2 = s2;
+						if (Vector2d.Cross(g1 - g0, g2 - g0) < 0)
+						{
+							(g1, g2) = (g2, g1);
+							(i1, i2) = (i2, i1);
+						}
+						polygon.Clear();
+						polygon.Add(a);
+						polygon.Add(b);
+						polygon.Add(c);
+						Clip(polygon, g0, g1, clipped);
+						Clip(clipped, g1, g2, polygon);
+						Clip(polygon, g2, g0, clipped);
+						if (clipped.Count < 3)
+						{
+							return;
+						}
+						// The small triangle's plane, facing out
+						Vector3d p0 = new Vector3d(latticePositions[i0]), p1 = new Vector3d(latticePositions[i1]), p2 = new Vector3d(latticePositions[i2]);
+						Vector3d normal = Vector3d.Cross(p1 - p0, p2 - p0).Normalized;
+						if (Vector3d.Dot(normal, p0) < 0)
+						{
+							normal = normal * -1;
+						}
+						double groundArea = Vector2d.Cross(g1 - g0, g2 - g0);
+						int first = laid.vertices.Count;
+						foreach (Vector2d x in clipped)
+						{
+							Vector3d direction = frame.Unproject(x);
+							double along = Vector3d.Dot(normal, p0) / Vector3d.Dot(normal, direction);
+							// Lifted straight up (along the direction), not along the triangle's normal: the same height over the
+							// ground at every point, and a piece leaning on its normal can't dip into the next triangle's slope
+							// where the ground folds up (a channel's floor meeting its bank)
+							Vector3d at = direction * (along + liftUnit);
+							laid.vertices.Add(at.ToVector3());
+							// The ground's own normals across the small triangle, the thing's attributes across itself
+							double u1 = Vector2d.Cross(g2 - g0, x - g0) / -groundArea, u2 = Vector2d.Cross(g1 - g0, x - g0) / groundArea;
+							Vector3 n0 = latticeNormals[i0], n1 = latticeNormals[i1], n2 = latticeNormals[i2];
+							laid.normals.Add((n0 * (float)(1 - u1 - u2) + n1 * (float)u1 + n2 * (float)u2).normalized);
+							double v1 = Vector2d.Cross(c - a, x - a) / -area, v2 = Vector2d.Cross(b - a, x - a) / area;
+							laid.attributes.Add(wa * (float)(1 - v1 - v2) + wb * (float)v1 + wc * (float)v2);
+						}
+						for (int k = 1; k + 1 < clipped.Count; k++)
+						{
+							Vector3 pa = laid.vertices[first], pb = laid.vertices[first + k], pc = laid.vertices[first + k + 1];
+							bool outward = Vector3.Dot(Vector3.Cross(pb - pa, pc - pa), pa) > 0;
+							laid.triangles.Add(first);
+							laid.triangles.Add(outward ? first + k : first + k + 1);
+							laid.triangles.Add(outward ? first + k + 1 : first + k);
+						}
+					}
+				}
+				return Weld(laid);
+			}
+
+			/// Pieces meeting along an edge each work out the points on it from their own side, a fraction of a millimetre
+			/// apart in floats: hairlines the ground shows through. Points within a millionth of the radius (6 mm) of each other become one (and
+			/// any triangle that collapses goes)
+			private static Laid Weld(Laid laid)
+			{
+				// Buckets twice the weld distance across; a point is looked for in its own and the 26 round it, so no pair
+				// within the distance is missed for falling either side of a bucket's edge
+				const double distance = 1e-6, bucket = 2e-6;
+				Laid welded = new Laid();
+				Dictionary<(long, long, long), List<int>> buckets = new Dictionary<(long, long, long), List<int>>();
+				int[] remap = new int[laid.vertices.Count];
+				for (int i = 0; i < laid.vertices.Count; i++)
+				{
+					Vector3 v = laid.vertices[i];
+					long bx = (long)System.Math.Floor(v.x / bucket), by = (long)System.Math.Floor(v.y / bucket), bz = (long)System.Math.Floor(v.z / bucket);
+					int at = -1;
+					for (long x = bx - 1; x <= bx + 1 && at < 0; x++)
+					{
+						for (long y = by - 1; y <= by + 1 && at < 0; y++)
+						{
+							for (long z = bz - 1; z <= bz + 1 && at < 0; z++)
+							{
+								if (!buckets.TryGetValue((x, y, z), out List<int> near))
+								{
+									continue;
+								}
+								foreach (int w in near)
+								{
+									if ((welded.vertices[w] - v).sqrMagnitude <= distance * distance)
+									{
+										at = w;
+										break;
+									}
+								}
+							}
+						}
+					}
+					if (at < 0)
+					{
+						at = welded.vertices.Count;
+						welded.vertices.Add(v);
+						welded.normals.Add(laid.normals[i]);
+						welded.attributes.Add(laid.attributes[i]);
+						if (!buckets.TryGetValue((bx, by, bz), out List<int> list))
+						{
+							buckets[(bx, by, bz)] = list = new List<int>();
+						}
+						list.Add(at);
+					}
+					remap[i] = at;
+				}
+				for (int t = 0; t < laid.triangles.Count; t += 3)
+				{
+					int a = remap[laid.triangles[t]], b = remap[laid.triangles[t + 1]], c = remap[laid.triangles[t + 2]];
+					if (a != b && b != c && a != c)
+					{
+						welded.triangles.Add(a);
+						welded.triangles.Add(b);
+						welded.triangles.Add(c);
+					}
+				}
+				return welded;
+			}
+
+			/// A lattice point's number in the triangle's rows (i towards q, j towards r)
+			private static int Index(int i, int j)
+			{
+				return i * (Cuts + 1) - i * (i - 1) / 2 + j;
+			}
+
+			/// The point of the fine ground under (or over) a direction, and its normal; false if no fine ground is there
+			public bool GroundAt(Vector3 direction, out Vector3 position, out Vector3 normal)
+			{
+				position = normal = Vector3.zero;
+				Vector3 d = direction.normalized;
+				List<int> candidates = new List<int>();
+				Candidates(d, 1, 1e-6f, candidates);
+				Frame frame = new Frame(d);
+				Vector2d x = new Vector2d(0, 0);
+				Vector3 foundPosition = Vector3.zero, foundNormal = Vector3.zero;
+				foreach (int t in candidates)
+				{
+					owner.Sorted(t, out int p, out int q, out int r);
+					for (int i = 0; i < Cuts; i++)
+					{
+						for (int j = 0; j < Cuts - i; j++)
+						{
+							if (Try(i, j, i + 1, j, i, j + 1) || j < Cuts - i - 1 && Try(i + 1, j, i + 1, j + 1, i, j + 1))
+							{
+								position = foundPosition;
+								normal = foundNormal;
+								return true;
+							}
+						}
+					}
+
+					bool Try(int ai, int aj, int bi, int bj, int ci, int cj)
+					{
+						if (!Point(t, p, q, r, ai, aj, out Vector3 pa, out Vector3 na) || !Point(t, p, q, r, bi, bj, out Vector3 pb, out Vector3 nb) ||
+						    !Point(t, p, q, r, ci, cj, out Vector3 pc, out Vector3 nc))
+						{
+							return false;
+						}
+						Vector2d g0 = frame.Project(pa), g1 = frame.Project(pb), g2 = frame.Project(pc);
+						double area = Vector2d.Cross(g1 - g0, g2 - g0);
+						double u1 = Vector2d.Cross(x - g0, g2 - g0) / area, u2 = Vector2d.Cross(g1 - g0, x - g0) / area;
+						if (u1 < -1e-6 || u2 < -1e-6 || u1 + u2 > 1 + 1e-6)
+						{
+							return false;
+						}
+						Vector3d p0 = new Vector3d(pa);
+						Vector3d plane = Vector3d.Cross(new Vector3d(pb) - p0, new Vector3d(pc) - p0).Normalized;
+						Vector3d direction = new Vector3d(d);
+						foundPosition = (direction * (Vector3d.Dot(plane, p0) / Vector3d.Dot(plane, direction))).ToVector3();
+						foundNormal = (na * (float)(1 - u1 - u2) + nb * (float)u1 + nc * (float)u2).normalized;
+						return true;
+					}
+				}
+				return false;
+			}
+
+			/// Sutherland-Hodgman: the part of a convex polygon on the left of the line from a to b
+			private static void Clip(List<Vector2d> input, Vector2d a, Vector2d b, List<Vector2d> output)
+			{
+				output.Clear();
+				if (input.Count == 0)
+				{
+					return;
+				}
+				Vector2d edge = b - a;
+				for (int k = 0; k < input.Count; k++)
+				{
+					Vector2d from = input[k], to = input[(k + 1) % input.Count];
+					double sf = Vector2d.Cross(edge, from - a), st = Vector2d.Cross(edge, to - a);
+					if (sf >= 0)
+					{
+						output.Add(from);
+					}
+					if (sf >= 0 != st >= 0)
+					{
+						output.Add(from + (to - from) * (sf / (sf - st)));
+					}
+				}
+			}
+		}
+
+		/// A gnomonic frame about a direction, in doubles: a point's direction to the plane touching the sphere there and
+		/// back. Straight lines in it are great circles, so the ground's triangle edges stay straight
+		private readonly struct Frame
+		{
+			private readonly Vector3d middle, east, north;
+
+			public Frame(Vector3 direction)
+			{
+				middle = new Vector3d(direction.normalized);
+				Vector3d e = Vector3d.Cross(new Vector3d(Vector3.up), middle);
+				if (e.Length < 1e-9)
+				{
+					e = Vector3d.Cross(new Vector3d(Vector3.right), middle);
+				}
+				east = e.Normalized;
+				north = Vector3d.Cross(middle, east);
+			}
+
+			public Vector2d Project(Vector3 point)
+			{
+				Vector3d p = new Vector3d(point);
+				double along = Vector3d.Dot(p, middle);
+				return new Vector2d(Vector3d.Dot(p, east) / along, Vector3d.Dot(p, north) / along);
+			}
+
+			public Vector3d Unproject(Vector2d x)
+			{
+				return (middle + east * x.x + north * x.y).Normalized;
+			}
+		}
+
+		private readonly struct Vector2d
+		{
+			public readonly double x, y;
+
+			public Vector2d(double x, double y)
+			{
+				this.x = x;
+				this.y = y;
+			}
+
+			public static Vector2d operator +(Vector2d a, Vector2d b) => new Vector2d(a.x + b.x, a.y + b.y);
+			public static Vector2d operator -(Vector2d a, Vector2d b) => new Vector2d(a.x - b.x, a.y - b.y);
+			public static Vector2d operator *(Vector2d a, double s) => new Vector2d(a.x * s, a.y * s);
+			public static double Cross(Vector2d a, Vector2d b) => a.x * b.y - a.y * b.x;
+		}
+
+		private readonly struct Vector3d
+		{
+			public readonly double x, y, z;
+
+			public Vector3d(double x, double y, double z)
+			{
+				this.x = x;
+				this.y = y;
+				this.z = z;
+			}
+
+			public Vector3d(Vector3 v) : this(v.x, v.y, v.z)
+			{
+			}
+
+			public double Length => System.Math.Sqrt(x * x + y * y + z * z);
+			public Vector3d Normalized => this * (1 / Length);
+			public Vector3 ToVector3() => new Vector3((float)x, (float)y, (float)z);
+			public static Vector3d operator +(Vector3d a, Vector3d b) => new Vector3d(a.x + b.x, a.y + b.y, a.z + b.z);
+			public static Vector3d operator -(Vector3d a, Vector3d b) => new Vector3d(a.x - b.x, a.y - b.y, a.z - b.z);
+			public static Vector3d operator *(Vector3d a, double s) => new Vector3d(a.x * s, a.y * s, a.z * s);
+			public static double Dot(Vector3d a, Vector3d b) => a.x * b.x + a.y * b.y + a.z * b.z;
+			public static Vector3d Cross(Vector3d a, Vector3d b) => new Vector3d(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+		}
+
+		/// Anything standing on the ground a swap replaced is lifted onto the new ground if it now lies under it: a near
+		/// triangle cuts a straight chord under the true ground, so where a coarse or border cell turns fine its ground
+		/// can come up a metre or two under whoever stands there (an astronaut who had just arrived fell through,
+		/// 2026-10-27). Inside the fine cells this never happens: the cell the player is in is already fine
+		private void LiftOntoNewGround(HashSet<int> wantFine, HashSet<int> wantBorder)
+		{
+			List<Rigidbody> bodies = new List<Rigidbody>();
+			PlayerController player = FindFirstObjectByType<PlayerController>();
+			if (player && player.GetComponent<Rigidbody>())
+			{
+				bodies.Add(player.GetComponent<Rigidbody>());
+			}
+			foreach (Ship ship in FindObjectsByType<Ship>(FindObjectsSortMode.None))
+			{
+				if (ship.Rigidbody)
+				{
+					bodies.Add(ship.Rigidbody);
+				}
+			}
+			foreach (Rigidbody rigidbody in bodies)
+			{
+				if (!rigidbody.gameObject.activeInHierarchy)
+				{
+					continue;
+				}
+				Vector3 up = (rigidbody.position - body.Position).normalized;
+				Vector3 local = body.transform.InverseTransformPoint(rigidbody.position);
+				int cell = cells.CellAt(local.normalized * seedRadius);
+				Piece piece = wantFine.Contains(cell) && fine.TryGetValue(cell, out Piece f) ? f : wantBorder.Contains(cell) && border.TryGetValue(cell, out Piece b) ? b : null;
+				if (piece == null || !piece.collider)
+				{
+					continue;
+				}
+				// Its lowest point along up, from its colliders' bounds
+				float bottom = float.MaxValue;
+				foreach (Collider part in rigidbody.GetComponentsInChildren<Collider>())
+				{
+					if (!part.isTrigger && part.enabled)
+					{
+						Bounds bounds = part.bounds;
+						bottom = Mathf.Min(bottom, Vector3.Dot(bounds.center - rigidbody.position, up) - Mathf.Abs(Vector3.Dot(bounds.extents, new Vector3(Mathf.Abs(up.x), Mathf.Abs(up.y), Mathf.Abs(up.z)))));
+					}
+				}
+				if (bottom == float.MaxValue)
+				{
+					continue;
+				}
+				MeshCollider ground = piece.collider.GetComponent<MeshCollider>();
+				if (ground.Raycast(new Ray(rigidbody.position + up * 30, -up), out RaycastHit hit, 60))
+				{
+					float under = Vector3.Dot(hit.point - rigidbody.position, up) - bottom;
+					if (under > 0 && under < 10)
+					{
+						rigidbody.position += up * (under + 0.05f);
+						rigidbody.transform.position = rigidbody.position;
+					}
+				}
+			}
+			Physics.SyncTransforms();
+		}
+
+		/// Fine cells beyond the most kept, furthest first, go (those not shown)
+		private void Forget(Vector3 at)
+		{
+			if (fine.Count <= KeptFine)
+			{
+				return;
+			}
+			List<int> spare = new List<int>();
+			foreach (int c in fine.Keys)
+			{
+				if (!shownFine.Contains(c) && !shownBorder.Contains(c))
+				{
+					spare.Add(c);
+				}
+			}
+			spare.Sort((a, b) => Vector3.Distance(cells.Seeds[b], at).CompareTo(Vector3.Distance(cells.Seeds[a], at)));
+			for (int i = 0; i < spare.Count && fine.Count > KeptFine; i++)
+			{
+				RefreshLog.Write("fine ground", $"fine cell {spare[i]} forgotten");
+				Destroy(fine[spare[i]]);
+				fine.Remove(spare[i]);
+			}
+		}
+
+		/// A piece's collider on, ahead of its drawing
+		private static void ShowCollider(Piece piece)
+		{
+			if (piece.collider)
+			{
+				piece.collider.SetActive(true);
+			}
+		}
+
+		private static void Show(Piece piece, bool on)
+		{
+			if (piece.render)
+			{
+				piece.render.SetActive(on);
+			}
+			if (piece.collider)
+			{
+				piece.collider.SetActive(on);
+			}
+		}
+
+		private static void Destroy(Piece piece)
+		{
+			if (piece.render)
+			{
+				Object.Destroy(piece.render);
+			}
+			if (piece.collider)
+			{
+				Object.Destroy(piece.collider);
+			}
+			if (piece.renderMesh)
+			{
+				Object.Destroy(piece.renderMesh);
+			}
+			if (piece.colliderMesh)
+			{
+				Object.Destroy(piece.colliderMesh);
+			}
+		}
+
+		/// A cell's hole: its near triangles exactly (the generator's own centre test against the cell), within a
+		/// rectangle about its seed that holds all their corners
+		private TerrainHoles.Hole Hole(int cell)
+		{
+			Vector3 middle = cells.Seeds[cell].normalized;
+			Vector3 east = Vector3.Cross(Vector3.up, middle);
+			east = east.sqrMagnitude > 1e-8f ? east.normalized : Vector3.right;
+			Vector3 north = Vector3.Cross(middle, east);
+			float uMin = float.MaxValue, uMax = float.MinValue, vMin = float.MaxValue, vMax = float.MinValue;
+			foreach (int t in cellTriangles[cell])
+			{
+				for (int k = 0; k < 3; k++)
+				{
+					Vector3 d = nearVertices[nearTriangles[t * 3 + k]];
+					float along = Vector3.Dot(d, middle);
+					float u = Vector3.Dot(d, east) / along;
+					float v = Vector3.Dot(d, north) / along;
+					uMin = Mathf.Min(uMin, u);
+					uMax = Mathf.Max(uMax, u);
+					vMin = Mathf.Min(vMin, v);
+					vMax = Mathf.Max(vMax, v);
+				}
+			}
+			const float margin = 1e-5f;
+			return new TerrainHoles.Hole
+			{
+				centre = middle, east = east, north = north, x = new Vector2(uMin - margin, uMax + margin), y = new Vector2(vMin - margin, vMax + margin),
+				Only = sum => CellOf(sum) == cell,
+				CollidersOnly = Hiding,
+			};
+		}
+
+		// ------------------------------------------------------------------ the fine lattice
+
+		/// Keys for the points of the fine lattice: a near vertex is its own number; a point on a near triangle's edge is
+		/// the edge's two vertices (lower first) and how many steps along from the lower; a point inside, its triangle and
+		/// place
+		private const long EdgeKeys = 1L << 50, InsideKeys = 1L << 56;
+
+		private static long EdgeKey(int u, int v, int k)
+		{
+			return EdgeKeys | ((long)u << 25) | ((long)v << 4) | (long)k;
+		}
+
+		private static long InsideKey(int triangle, int i, int j)
+		{
+			return InsideKeys | ((long)triangle << 8) | ((long)i << 4) | (long)j;
+		}
+
+		/// A triangle's corners in the order of their numbers
+		private void Sorted(int triangle, out int p, out int q, out int r)
+		{
+			int a = nearTriangles[triangle * 3], b = nearTriangles[triangle * 3 + 1], c = nearTriangles[triangle * 3 + 2];
+			if (a > b)
+			{
+				(a, b) = (b, a);
+			}
+			if (b > c)
+			{
+				(b, c) = (c, b);
+			}
+			if (a > b)
+			{
+				(a, b) = (b, a);
+			}
+			p = a;
+			q = b;
+			r = c;
+		}
+
+		/// A lattice point of a triangle (sorted corners p, q, r; i steps towards q, j towards r): its key, and which
+		/// near vertices and weights make it (one, two or three)
+		private static long PointKey(int triangle, int p, int q, int r, int i, int j)
+		{
+			int a = Cuts - i - j;
+			if (i == 0 && j == 0)
+			{
+				return p;
+			}
+			if (a == 0 && j == 0)
+			{
+				return q;
+			}
+			if (a == 0 && i == 0)
+			{
+				return r;
+			}
+			if (a == 0)
+			{
+				return EdgeKey(q, r, j);
+			}
+			if (i == 0)
+			{
+				return EdgeKey(p, r, j);
+			}
+			if (j == 0)
+			{
+				return EdgeKey(p, q, i);
+			}
+			return InsideKey(triangle, i, j);
+		}
+
+		/// A lattice point's direction and shading data, made one way only for each key (an edge's from its two vertices,
+		/// lower first), so whichever triangle or cell makes it, it is the same
+		private void PointOf(long key, int triangle, int p, int q, int r, int i, int j, out Vector3 direction, out Vector4 shading)
+		{
+			if (key < EdgeKeys)
+			{
+				int v = (int)key;
+				direction = nearVertices[v].normalized;
+				shading = nearShading[v];
+				return;
+			}
+			if (key < InsideKeys)
+			{
+				int u = (int)((key >> 25) & 0x1FFFFFF);
+				int v = (int)((key >> 4) & 0x1FFFFF);
+				int k = (int)(key & 0xF);
+				direction = (nearVertices[u].normalized * (Cuts - k) + nearVertices[v].normalized * k).normalized;
+				shading = (nearShading[u] * (Cuts - k) + nearShading[v] * k) / Cuts;
+				return;
+			}
+			int a = Cuts - i - j;
+			direction = (nearVertices[p].normalized * a + nearVertices[q].normalized * i + nearVertices[r].normalized * j).normalized;
+			shading = (nearShading[p] * a + nearShading[q] * i + nearShading[r] * j) / Cuts;
+		}
+
+		/// The lattice over a set of triangles: every point once (key, direction, shading), and every small triangle as
+		/// three point numbers (with which near triangle it belongs to)
+		private class Lattice
+		{
+			public readonly List<long> keys = new List<long>();
+			public readonly Dictionary<long, int> index = new Dictionary<long, int>();
+			public readonly List<Vector3> directions = new List<Vector3>();
+			public readonly List<Vector4> shading = new List<Vector4>();
+			public readonly List<int> small = new List<int>();
+			public readonly List<int> smallOf = new List<int>();
+		}
+
+		private Lattice MakeLattice(IEnumerable<int> triangles)
+		{
+			Lattice lattice = new Lattice();
+			int[,] grid = new int[Cuts + 1, Cuts + 1];
+			foreach (int t in triangles)
+			{
+				Sorted(t, out int p, out int q, out int r);
+				for (int i = 0; i <= Cuts; i++)
+				{
+					for (int j = 0; j <= Cuts - i; j++)
+					{
+						long key = PointKey(t, p, q, r, i, j);
+						if (!lattice.index.TryGetValue(key, out int n))
+						{
+							n = lattice.keys.Count;
+							lattice.index[key] = n;
+							lattice.keys.Add(key);
+							PointOf(key, t, p, q, r, i, j, out Vector3 direction, out Vector4 shading);
+							lattice.directions.Add(direction);
+							lattice.shading.Add(shading);
+						}
+						grid[i, j] = n;
+					}
+				}
+				for (int i = 0; i < Cuts; i++)
+				{
+					for (int j = 0; j < Cuts - i; j++)
+					{
+						lattice.small.Add(grid[i, j]);
+						lattice.small.Add(grid[i + 1, j]);
+						lattice.small.Add(grid[i, j + 1]);
+						lattice.smallOf.Add(t);
+						if (j < Cuts - i - 1)
+						{
+							lattice.small.Add(grid[i + 1, j]);
+							lattice.small.Add(grid[i + 1, j + 1]);
+							lattice.small.Add(grid[i, j + 1]);
+							lattice.smallOf.Add(t);
+						}
+					}
+				}
+			}
+			return lattice;
+		}
+
+		/// A cell's triangles and those next to them (sharing a corner), from its own and its neighbours' lists
+		private List<int> Ring(int cell, HashSet<int> own)
+		{
+			HashSet<int> corners = new HashSet<int>();
+			foreach (int t in own)
+			{
+				corners.Add(nearTriangles[t * 3]);
+				corners.Add(nearTriangles[t * 3 + 1]);
+				corners.Add(nearTriangles[t * 3 + 2]);
+			}
+			List<int> ring = new List<int>();
+			for (int k = 0; k < cells.CornerCount(cell); k++)
+			{
+				foreach (int t in cellTriangles[cells.Neighbour(cell, k)])
+				{
+					if (corners.Contains(nearTriangles[t * 3]) || corners.Contains(nearTriangles[t * 3 + 1]) || corners.Contains(nearTriangles[t * 3 + 2]))
+					{
+						ring.Add(t);
+					}
+				}
+			}
+			return ring;
+		}
+
+		// ------------------------------------------------------------------ building
+
+		/// A render vertex as the planet's own: position, normal, tangent and the shading data in UV0
+		[StructLayout(LayoutKind.Sequential)]
+		private struct RenderVertex
+		{
+			public Vector3 position, normal;
+			public Vector4 tangent, shading;
+		}
+
+		private static readonly VertexAttributeDescriptor[] RenderLayout =
+		{
+			new VertexAttributeDescriptor(VertexAttribute.Position), new VertexAttributeDescriptor(VertexAttribute.Normal),
+			new VertexAttributeDescriptor(VertexAttribute.Tangent, VertexAttributeFormat.Float32, 4),
+			new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 4),
+		};
+
+		private static readonly VertexAttributeDescriptor[] ColliderLayout = { new VertexAttributeDescriptor(VertexAttribute.Position) };
+
+		/// What a fine cell's worker makes: the mesh's arrays, and the points it shares with its neighbours
+		private class FineArrays
+		{
+			public RenderVertex[] render;
+			public Vector3[] collider;
+			public int[] triangles;
+			public Bounds bounds;
+			public List<(long key, Shared point)> boundary;
+			public FineData data;
+		}
+
+		/// A fine cell: its lattice and its neighbours' first ring on a worker, the heights asked of the planet's height
+		/// pass (the layout's edits made on a worker), then its points, normals and meshes on a worker, the collider baked
+		/// on a job, and the objects made (not shown until the swap)
+		private IEnumerator MakeFine(int cell)
+		{
+			System.Diagnostics.Stopwatch main = new System.Diagnostics.Stopwatch();
+			HashSet<int> own = new HashSet<int>(cellTriangles[cell]);
+			Task<(Lattice lattice, HashSet<int> mine)> laying = Task.Run(() =>
+			{
+				List<int> all = new List<int>(own);
+				all.AddRange(Ring(cell, own));
+				return (MakeLattice(all), own);
+			});
+			while (!laying.IsCompleted)
+			{
+				yield return null;
+			}
+			if (laying.IsFaulted)
+			{
+				Debug.LogWarning($"Layout cell ground: cell {cell} couldn't be laid out: {laying.Exception?.GetBaseException().Message}");
+				yield break;
+			}
+			Lattice lattice = laying.Result.lattice;
+
+			// Heights for every point that isn't a near vertex (those are the near mesh's own)
+			main.Start();
+			Vector3[] directions = lattice.directions.ToArray();
+			float[] heights = null;
+			bool answered = false;
+			ComputeBuffer directionBuffer = new ComputeBuffer(directions.Length, sizeof(float) * 3);
+			ComputeBuffer heightBuffer = new ComputeBuffer(directions.Length, sizeof(float));
+			directionBuffer.SetData(directions);
+			generator.body.shape.RequestPlannedHeights(directionBuffer, heightBuffer, got =>
+			{
+				heights = got;
+				answered = true;
+			});
+			main.Stop();
+			while (!answered)
+			{
+				yield return null;
+			}
+			directionBuffer.Release();
+			heightBuffer.Release();
+			if (heights == null)
+			{
+				Debug.LogWarning($"Layout cell ground: cell {cell}'s heights couldn't be read");
+				yield break;
+			}
+
+			// The points a neighbour built already made: theirs, exactly
+			Dictionary<long, Shared> known = new Dictionary<long, Shared>();
+			for (int n = 0; n < lattice.keys.Count; n++)
+			{
+				if (lattice.keys[n] < InsideKeys && shared.TryGetValue(lattice.keys[n], out Shared point))
+				{
+					known[lattice.keys[n]] = point;
+				}
+			}
+			Task<FineArrays> meshing = Task.Run(() =>
+			{
+				LayoutGround.Edit(directions, heights);
+				return FineMesh(lattice, laying.Result.mine, directions, heights, known);
+			});
+			while (!meshing.IsCompleted)
+			{
+				yield return null;
+			}
+			if (meshing.IsFaulted)
+			{
+				Debug.LogWarning($"Layout cell ground: cell {cell} couldn't be meshed: {meshing.Exception?.GetBaseException().Message}");
+				yield break;
+			}
+			FineArrays arrays = meshing.Result;
+
+			main.Start();
+			foreach ((long key, Shared point) in arrays.boundary)
+			{
+				shared.TryAdd(key, point);
+			}
+			Mesh colliderMesh = MakeMesh($"Cell {cell} Ground Collider", arrays.collider, ColliderLayout, arrays.triangles, arrays.bounds);
+			JobHandle bake = new BakeJob(colliderMesh.GetInstanceID()).Schedule();
+			JobHandle.ScheduleBatchedJobs();
+			main.Stop();
+			while (!bake.IsCompleted)
+			{
+				yield return null;
+			}
+			bake.Complete();
+
+			main.Start();
+			arrays.data.cell = cell;
+			Piece piece = new Piece { cell = cell, fine = true, colliderMesh = colliderMesh, data = arrays.data };
+			piece.renderMesh = MakeMesh($"Cell {cell} Ground", arrays.render, RenderLayout, arrays.triangles, arrays.bounds);
+			MakeObjects(piece, $"Cell {cell} Ground");
+			fine[cell] = piece;
+			main.Stop();
+			cellsMade++;
+			cellMs += main.Elapsed.TotalMilliseconds;
+			RefreshLog.Write("fine ground", $"fine cell {cell} made, {main.Elapsed.TotalMilliseconds:F1} ms on the main thread");
+		}
+
+		/// A fine cell's meshes from its lattice: positions (the near vertices themselves at the corners), normals from
+		/// every small triangle round each point (the neighbours' first ring included), unless a neighbour already made
+		/// them; only the cell's own small triangles go in the mesh
+		private FineArrays FineMesh(Lattice lattice, HashSet<int> own, Vector3[] directions, float[] heights, Dictionary<long, Shared> known)
+		{
+			int count = lattice.keys.Count;
+			Vector3[] positions = new Vector3[count];
+			for (int n = 0; n < count; n++)
+			{
+				long key = lattice.keys[n];
+				positions[n] = key < EdgeKeys ? nearVertices[(int)key] : known.TryGetValue(key, out Shared point) ? point.position : directions[n] * heights[n];
+			}
+			// Normals in metres (double), about the first point: unit space is too fine to difference in floats
+			Vector3 origin = positions[0];
+			double[] nx = new double[count], ny = new double[count], nz = new double[count];
+			for (int s = 0; s < lattice.smallOf.Count; s++)
+			{
+				int a = lattice.small[s * 3], b = lattice.small[s * 3 + 1], c = lattice.small[s * 3 + 2];
+				double ax = (positions[a].x - origin.x) * (double)radius, ay = (positions[a].y - origin.y) * (double)radius, az = (positions[a].z - origin.z) * (double)radius;
+				double bx = (positions[b].x - origin.x) * (double)radius - ax, by = (positions[b].y - origin.y) * (double)radius - ay, bz = (positions[b].z - origin.z) * (double)radius - az;
+				double cx = (positions[c].x - origin.x) * (double)radius - ax, cy = (positions[c].y - origin.y) * (double)radius - ay, cz = (positions[c].z - origin.z) * (double)radius - az;
+				double fx = by * cz - bz * cy, fy = bz * cx - bx * cz, fz = bx * cy - by * cx;
+				// Facing out from the planet
+				if (fx * positions[a].x + fy * positions[a].y + fz * positions[a].z < 0)
+				{
+					fx = -fx;
+					fy = -fy;
+					fz = -fz;
+				}
+				foreach (int v in new[] { a, b, c })
+				{
+					nx[v] += fx;
+					ny[v] += fy;
+					nz[v] += fz;
+				}
+			}
+
+			// The cell's own points, in the mesh's order
+			Dictionary<int, int> meshIndex = new Dictionary<int, int>();
+			List<int> order = new List<int>();
+			List<int> triangles = new List<int>();
+			for (int s = 0; s < lattice.smallOf.Count; s++)
+			{
+				if (!own.Contains(lattice.smallOf[s]))
+				{
+					continue;
+				}
+				int a = lattice.small[s * 3], b = lattice.small[s * 3 + 1], c = lattice.small[s * 3 + 2];
+				int[] corners = { a, b, c };
+				int[] at = new int[3];
+				for (int k = 0; k < 3; k++)
+				{
+					if (!meshIndex.TryGetValue(corners[k], out at[k]))
+					{
+						at[k] = meshIndex[corners[k]] = order.Count;
+						order.Add(corners[k]);
+					}
+				}
+				Vector3 pa = positions[a], pb = positions[b], pc = positions[c];
+				bool outward = Vector3.Dot(Vector3.Cross(pb - pa, pc - pa), pa) > 0;
+				triangles.Add(at[0]);
+				triangles.Add(outward ? at[1] : at[2]);
+				triangles.Add(outward ? at[2] : at[1]);
+			}
+
+			FineArrays arrays = new FineArrays
+			{
+				render = new RenderVertex[order.Count], collider = new Vector3[order.Count], triangles = triangles.ToArray(),
+				boundary = new List<(long, Shared)>(),
+			};
+			Vector3 min = Vector3.positiveInfinity, max = Vector3.negativeInfinity;
+			for (int m = 0; m < order.Count; m++)
+			{
+				int n = order[m];
+				long key = lattice.keys[n];
+				Vector3 normal;
+				Vector4 shading = lattice.shading[n];
+				if (key < InsideKeys && known.TryGetValue(key, out Shared point))
+				{
+					normal = point.normal;
+					shading = point.shading;
+				}
+				else
+				{
+					normal = new Vector3((float)nx[n], (float)ny[n], (float)nz[n]).normalized;
+					if (key < InsideKeys)
+					{
+						arrays.boundary.Add((key, new Shared { position = positions[n], normal = normal, shading = shading }));
+					}
+				}
+				Vector3 tangent = Vector3.Cross(normal, Vector3.up);
+				tangent = tangent.sqrMagnitude > 1e-8f ? tangent.normalized : Vector3.right;
+				arrays.render[m] = new RenderVertex { position = positions[n], normal = normal, tangent = new Vector4(tangent.x, tangent.y, tangent.z, 1), shading = shading };
+				arrays.collider[m] = positions[n];
+				min = Vector3.Min(min, positions[n]);
+				max = Vector3.Max(max, positions[n]);
+			}
+			arrays.bounds.SetMinMax(min, max);
+
+			// The ground as data, for laying things on it
+			FineData data = new FineData { point = new Dictionary<long, int>(order.Count), positions = arrays.collider, normals = new Vector3[order.Count] };
+			for (int m = 0; m < order.Count; m++)
+			{
+				data.point[lattice.keys[order[m]]] = m;
+				data.normals[m] = arrays.render[m].normal;
+			}
+			List<int> mine = new List<int>(own);
+			data.triangles = mine.ToArray();
+			data.middles = new Vector3[mine.Count];
+			data.cosReach = new float[mine.Count];
+			data.sinReach = new float[mine.Count];
+			for (int k = 0; k < mine.Count; k++)
+			{
+				int t = mine[k];
+				Vector3 a = nearVertices[nearTriangles[t * 3]].normalized, b = nearVertices[nearTriangles[t * 3 + 1]].normalized, c = nearVertices[nearTriangles[t * 3 + 2]].normalized;
+				Vector3 middle = (a + b + c).normalized;
+				float reach = Mathf.Max(Vector3.Angle(middle, a), Mathf.Max(Vector3.Angle(middle, b), Vector3.Angle(middle, c))) * Mathf.Deg2Rad * 1.01f;
+				data.middles[k] = middle;
+				data.cosReach[k] = Mathf.Cos(reach);
+				data.sinReach[k] = Mathf.Sin(reach);
+			}
+			arrays.data = data;
+			return arrays;
+		}
+
+		/// A border cell: the near mesh's own triangles, those with an edge on a fine cell split along it at the fine
+		/// cell's own points (from what the fine cell shared) as a fan from the triangle's middle. Small: made in one step
+		private Piece MakeBorder(int cell, HashSet<int> wantFine, string around)
+		{
+			// The triangles across each edge, from this cell's and its neighbours' lists, and the corners of fine triangles
+			Dictionary<long, List<int>> byEdge = new Dictionary<long, List<int>>();
+			HashSet<int> fineTriangles = new HashSet<int>();
+			HashSet<int> fineCorners = new HashSet<int>();
+			void AddEdges(int t)
+			{
+				for (int k = 0; k < 3; k++)
+				{
+					int u = nearTriangles[t * 3 + k], v = nearTriangles[t * 3 + (k + 1) % 3];
+					long edge = u < v ? ((long)u << 21) | (long)v : ((long)v << 21) | (long)u;
+					if (!byEdge.TryGetValue(edge, out List<int> list))
+					{
+						byEdge[edge] = list = new List<int>();
+					}
+					list.Add(t);
+				}
+			}
+			foreach (int t in cellTriangles[cell])
+			{
+				AddEdges(t);
+			}
+			for (int k = 0; k < cells.CornerCount(cell); k++)
+			{
+				int n = cells.Neighbour(cell, k);
+				bool isFine = wantFine.Contains(n);
+				foreach (int t in cellTriangles[n])
+				{
+					AddEdges(t);
+					if (isFine)
+					{
+						fineTriangles.Add(t);
+						fineCorners.Add(nearTriangles[t * 3]);
+						fineCorners.Add(nearTriangles[t * 3 + 1]);
+						fineCorners.Add(nearTriangles[t * 3 + 2]);
+					}
+				}
+			}
+
+			List<RenderVertex> vertices = new List<RenderVertex>();
+			List<int> triangles = new List<int>();
+			Dictionary<long, int> index = new Dictionary<long, int>();
+			int missingPoints = 0;
+			int Vertex(long key, Vector3 position, Vector3 normal, Vector4 shading)
+			{
+				if (key >= 0 && index.TryGetValue(key, out int at))
+				{
+					return at;
+				}
+				at = vertices.Count;
+				if (key >= 0)
+				{
+					index[key] = at;
+				}
+				Vector3 tangent = Vector3.Cross(normal, Vector3.up);
+				tangent = tangent.sqrMagnitude > 1e-8f ? tangent.normalized : Vector3.right;
+				vertices.Add(new RenderVertex { position = position, normal = normal, tangent = new Vector4(tangent.x, tangent.y, tangent.z, 1), shading = shading });
+				return at;
+			}
+			int Corner(int v)
+			{
+				// A corner a fine cell touches takes the fine cell's normal; any other the near mesh's
+				if (fineCorners.Contains(v) && shared.TryGetValue(v, out Shared point))
+				{
+					return Vertex(v, point.position, point.normal, point.shading);
+				}
+				return Vertex(v, nearVertices[v], nearNormals[v], nearShading[v]);
+			}
+			void Triangle(int a, int b, int c)
+			{
+				Vector3 pa = vertices[a].position, pb = vertices[b].position, pc = vertices[c].position;
+				bool outward = Vector3.Dot(Vector3.Cross(pb - pa, pc - pa), pa) > 0;
+				triangles.Add(a);
+				triangles.Add(outward ? b : c);
+				triangles.Add(outward ? c : b);
+			}
+
+			foreach (int t in cellTriangles[cell])
+			{
+				int[] corner = { nearTriangles[t * 3], nearTriangles[t * 3 + 1], nearTriangles[t * 3 + 2] };
+				// Each edge's points from one corner to the next, the corner first
+				List<int> loop = new List<int>();
+				bool split = false;
+				for (int k = 0; k < 3; k++)
+				{
+					int u = corner[k], v = corner[(k + 1) % 3];
+					loop.Add(Corner(u));
+					long edge = u < v ? ((long)u << 21) | (long)v : ((long)v << 21) | (long)u;
+					bool onFine = false;
+					foreach (int other in byEdge[edge])
+					{
+						onFine |= other != t && fineTriangles.Contains(other);
+					}
+					if (!onFine)
+					{
+						continue;
+					}
+					split = true;
+					for (int s = 1; s < Cuts; s++)
+					{
+						// Steps along from u towards v: the key counts from the lower-numbered end
+						int k2 = u < v ? s : Cuts - s;
+						long key = EdgeKey(Mathf.Min(u, v), Mathf.Max(u, v), k2);
+						if (shared.TryGetValue(key, out Shared point))
+						{
+							loop.Add(Vertex(key, point.position, point.normal, point.shading));
+						}
+						else
+						{
+							missingPoints++;
+						}
+					}
+				}
+				if (!split)
+				{
+					Triangle(loop[0], loop[1], loop[2]);
+					continue;
+				}
+				// A fan from the middle, on the near triangle's own plane
+				Vector3 middle = (nearVertices[corner[0]] + nearVertices[corner[1]] + nearVertices[corner[2]]) / 3;
+				Vector3 middleNormal = (nearNormals[corner[0]] + nearNormals[corner[1]] + nearNormals[corner[2]]).normalized;
+				Vector4 middleShading = (nearShading[corner[0]] + nearShading[corner[1]] + nearShading[corner[2]]) / 3;
+				int centre = Vertex(-1, middle, middleNormal, middleShading);
+				for (int k = 0; k < loop.Count; k++)
+				{
+					Triangle(centre, loop[k], loop[(k + 1) % loop.Count]);
+				}
+			}
+			if (missingPoints > 0)
+			{
+				Debug.LogWarning($"Layout cell ground: border cell {cell} met {missingPoints} fine points not made yet");
+			}
+
+			RenderVertex[] render = vertices.ToArray();
+			Vector3[] collider = new Vector3[render.Length];
+			Vector3 min = Vector3.positiveInfinity, max = Vector3.negativeInfinity;
+			for (int i = 0; i < render.Length; i++)
+			{
+				collider[i] = render[i].position;
+				min = Vector3.Min(min, collider[i]);
+				max = Vector3.Max(max, collider[i]);
+			}
+			Bounds bounds = new Bounds();
+			bounds.SetMinMax(min, max);
+			int[] indices = triangles.ToArray();
+			Piece piece = new Piece { cell = cell, fine = false, around = around };
+			piece.renderMesh = MakeMesh($"Cell {cell} Border Ground", render, RenderLayout, indices, bounds);
+			piece.colliderMesh = MakeMesh($"Cell {cell} Border Ground Collider", collider, ColliderLayout, indices, bounds);
+			// (a few hundred triangles: baked in place)
+			Physics.BakeMesh(piece.colliderMesh.GetEntityId(), false);
+			MakeObjects(piece, $"Cell {cell} Border Ground");
+			return piece;
+		}
+
+		/// The render and collider objects under the generator (its unit space), off until the swap
+		private void MakeObjects(Piece piece, string label)
+		{
+			int layer = generator.gameObject.layer;
+			piece.render = new GameObject(label) { layer = layer };
+			piece.render.SetActive(false);
+			piece.render.transform.SetParent(holder, false);
+			piece.render.AddComponent<MeshFilter>().sharedMesh = piece.renderMesh;
+			piece.render.AddComponent<MeshRenderer>().sharedMaterial = generator.TerrainMaterial;
+			piece.collider = new GameObject(label + " Collider") { layer = layer };
+			piece.collider.SetActive(false);
+			piece.collider.transform.SetParent(holder, false);
+			piece.collider.AddComponent<MeshCollider>().sharedMesh = piece.colliderMesh;
+		}
+
+		/// A mesh straight from packed arrays: one copy each, no validation or recalculation on the main thread
+		private static Mesh MakeMesh<T>(string meshName, T[] vertices, VertexAttributeDescriptor[] layout, int[] triangles, Bounds bounds) where T : struct
+		{
+			const MeshUpdateFlags quiet = MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontNotifyMeshUsers;
+			Mesh mesh = new Mesh { name = meshName, hideFlags = HideFlags.DontSave };
+			mesh.SetVertexBufferParams(vertices.Length, layout);
+			mesh.SetVertexBufferData(vertices, 0, 0, vertices.Length, 0, quiet);
+			mesh.SetIndexBufferParams(triangles.Length, IndexFormat.UInt32);
+			mesh.SetIndexBufferData(triangles, 0, 0, triangles.Length, quiet);
+			mesh.subMeshCount = 1;
+			mesh.SetSubMesh(0, new SubMeshDescriptor(0, triangles.Length) { bounds = bounds, vertexCount = vertices.Length }, quiet);
+			mesh.bounds = bounds;
+			return mesh;
+		}
+
+		/// The check that what is laid on the ground never crosses it (for a test or an eval): every vertex of the meshes
+		/// under a root whose names pass a test, measured straight down to the fine ground as drawn. Laid things should
+		/// all stand their lift above it (LayoutEdges' and LayoutRivers' 4 cm); none below
+		public string CheckLaid(Transform root, System.Func<string, bool> which)
+		{
+			GroundSurface surface = Surface();
+			Matrix4x4 toUnit = UnitToBody.inverse;
+			int checkedCount = 0, below = 0, off = 0;
+			float lowest = float.MaxValue, highest = float.MinValue;
+			foreach (MeshFilter filter in root.GetComponentsInChildren<MeshFilter>())
+			{
+				if (!which(filter.name))
+				{
+					continue;
+				}
+				foreach (Vector3 v in filter.sharedMesh.vertices)
+				{
+					// (the meshes are in the body's frame under their holders)
+					Vector3 unit = toUnit.MultiplyPoint3x4(body.transform.InverseTransformPoint(filter.transform.TransformPoint(v)));
+					if (!surface.GroundAt(unit, out Vector3 ground, out Vector3 _))
+					{
+						off++;
+						continue;
+					}
+					float over = (unit.magnitude - ground.magnitude) * radius;
+					checkedCount++;
+					lowest = Mathf.Min(lowest, over);
+					highest = Mathf.Max(highest, over);
+					below += over < 0 ? 1 : 0;
+				}
+			}
+			return $"{checkedCount} vertices over the fine ground: {lowest:F4} to {highest:F4} m above it, {below} below it; {off} over no fine ground";
+		}
+
+		/// The check that the cells meet exactly (for a test or an eval): every vertex on the open edge of a shown fine
+		/// cell's mesh must be a vertex of another shown cell's, with the same normal, to the last bit. Returns a line
+		/// per fine cell and a summary
+		public string CheckSeams()
+		{
+			List<(string name, Dictionary<Vector3, Vector3> normals)> shown = new List<(string, Dictionary<Vector3, Vector3>)>();
+			List<(string name, Mesh mesh)> fineMeshes = new List<(string, Mesh)>();
+			foreach (Transform t in holder)
+			{
+				if (!t.gameObject.activeSelf || !t.TryGetComponent(out MeshFilter filter))
+				{
+					continue;
+				}
+				Mesh mesh = filter.sharedMesh;
+				Vector3[] vertices = mesh.vertices;
+				Vector3[] normals = mesh.normals;
+				Dictionary<Vector3, Vector3> byPosition = new Dictionary<Vector3, Vector3>();
+				for (int i = 0; i < vertices.Length; i++)
+				{
+					byPosition[vertices[i]] = normals[i];
+				}
+				shown.Add((t.name, byPosition));
+				if (!t.name.Contains("Border"))
+				{
+					fineMeshes.Add((t.name, mesh));
+				}
+			}
+			System.Text.StringBuilder report = new System.Text.StringBuilder();
+			int totalEdge = 0, totalUnmatched = 0, totalNormals = 0;
+			foreach ((string name, Mesh mesh) in fineMeshes)
+			{
+				int[] triangles = mesh.triangles;
+				Vector3[] vertices = mesh.vertices;
+				Vector3[] normals = mesh.normals;
+				Dictionary<long, int> uses = new Dictionary<long, int>();
+				for (int i = 0; i < triangles.Length; i += 3)
+				{
+					for (int k = 0; k < 3; k++)
+					{
+						int a = triangles[i + k], b = triangles[i + (k + 1) % 3];
+						long key = a < b ? ((long)a << 32) | (uint)b : ((long)b << 32) | (uint)a;
+						uses[key] = uses.TryGetValue(key, out int n) ? n + 1 : 1;
+					}
+				}
+				HashSet<int> edge = new HashSet<int>();
+				foreach (KeyValuePair<long, int> entry in uses)
+				{
+					if (entry.Value == 1)
+					{
+						edge.Add((int)(entry.Key >> 32));
+						edge.Add((int)(entry.Key & 0xFFFFFFFF));
+					}
+				}
+				int unmatched = 0, normalsOff = 0;
+				foreach (int i in edge)
+				{
+					bool found = false;
+					bool sameNormal = false;
+					foreach ((string other, Dictionary<Vector3, Vector3> byPosition) in shown)
+					{
+						if (other != name && byPosition.TryGetValue(vertices[i], out Vector3 normal))
+						{
+							found = true;
+							sameNormal |= normal == normals[i];
+						}
+					}
+					unmatched += found ? 0 : 1;
+					normalsOff += found && !sameNormal ? 1 : 0;
+				}
+				totalEdge += edge.Count;
+				totalUnmatched += unmatched;
+				totalNormals += normalsOff;
+				report.AppendLine($"{name}: {edge.Count} edge vertices, {unmatched} unmatched, {normalsOff} with another normal");
+			}
+			report.AppendLine($"{fineMeshes.Count} fine cells: {totalEdge} edge vertices, {totalUnmatched} unmatched, {totalNormals} with another normal");
+			return report.ToString();
+		}
+
+		private void OnDestroy()
+		{
+			if (Instance == this)
+			{
+				Instance = null;
+			}
+			if (body && holes.Count > 0)
+			{
+				TerrainHoles.RemoveRange(body, holes.Values);
+			}
+		}
+	}
+}

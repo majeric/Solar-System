@@ -9,6 +9,8 @@ Shader "HumbleAbode/World Water"
 		_Shallow ("Shallow colour", Color) = (0.32, 0.62, 0.64, 1)
 		_Glossiness ("Smoothness", Range(0, 1)) = 0.78
 		_Flow ("Flow speed", Float) = 0.5
+		// How much of it has appeared (0-1): water streamed in fades in over a second or two (Appear.cs)
+		[HideInInspector] _Appear ("Appear", Range(0, 1)) = 1
 	}
 	SubShader
 	{
@@ -26,7 +28,7 @@ Shader "HumbleAbode/World Water"
 
 		fixed4 _Deep, _Shallow;
 		half _Glossiness;
-		float _Flow;
+		float _Flow, _Appear;
 
 		void vert(inout appdata_full v, out Input o)
 		{
@@ -41,7 +43,7 @@ Shader "HumbleAbode/World Water"
 			o.Albedo = lerp(_Shallow.rgb, _Deep.rgb, depth) * (0.97 + 0.03 * ripple);
 			o.Metallic = 0;
 			o.Smoothness = _Glossiness - 0.05 * ripple;
-			o.Alpha = saturate(IN.color.a);
+			o.Alpha = saturate(IN.color.a) * _Appear;
 		}
 		ENDCG
 	}

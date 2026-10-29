@@ -44,6 +44,10 @@ MonoBehaviour:
     RiverFrom: 15
     LakeDepth: 3
     SourceWidth: 3
+    ShortestRiver: 1000
+  lakes:
+    PondDepth: 1
+    SmallestPond: 1
   regions:
     Count: 6
     RidgeCost: 4
@@ -119,6 +123,7 @@ MonoBehaviour:
   groundEdits:
     SideSlope: 2
     MaxSides: 30
+    Terraces: 0
     TerraceStep: 4
     BenchDepth: 25
     LeastStep: 0.5

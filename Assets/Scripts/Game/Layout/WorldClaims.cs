@@ -25,6 +25,7 @@ namespace Layout
 		Fence,
 		LaneCrossing,
 		Station,
+		Spring,
 	}
 
 	/// The claims layer's settings, tunable in the World Layout window
@@ -138,6 +139,7 @@ namespace Layout
 						NodeKind.Bridge => ClaimKind.Bridge,
 						NodeKind.GradeCrossing => ClaimKind.GradeCrossing,
 						NodeKind.Junction => ClaimKind.Junction,
+						NodeKind.Spring => ClaimKind.Spring,
 						_ => ClaimKind.Confluence,
 					};
 					spots.Add(new SpotClaim { kind = kind, centre = node.centre, radius = node.radius });

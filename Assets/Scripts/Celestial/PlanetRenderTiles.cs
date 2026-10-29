@@ -12,6 +12,11 @@ using UnityEngine.Rendering;
 /// then drew over the land. Every tile hangs a skirt under its edges so
 /// a fine tile beside a coarse one shows no crack. Holes (TerrainHoles) are cut from the tiles they reach.
 /// The near mesh itself stays as the data every builder reads; only the drawing changes.
+///
+/// Given each near triangle's world layout cell (SetCells), every fine vertex carries its cell's number (vertices on a
+/// cell's edge copied, one for each cell), and the shader (Celestial/Earth) folds away the triangles of the cells
+/// HideCells names: the fine ground's cells move with the player without re-meshing a tile (cutting them as holes
+/// re-meshed two to four tiles, both levels, about 14 ms, at every move).
 public sealed class PlanetRenderTiles
 {
 	/// Switch for comparing (false draws the whole near mesh as before)
@@ -43,6 +48,31 @@ public sealed class PlanetRenderTiles
 		public Vector4 tangent;
 		public Vector4 uv;
 	}
+
+	/// A tile's vertex: the generator's, and its cell's number plus one in uv3 (0: none, never hidden)
+	private struct TileVertex
+	{
+		public Vector3 position;
+		public Vector3 normal;
+		public Vector4 tangent;
+		public Vector4 uv;
+		public float cell;
+	}
+
+	private static readonly VertexAttributeDescriptor[] TileLayout =
+	{
+		new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
+		new VertexAttributeDescriptor(VertexAttribute.Normal, VertexAttributeFormat.Float32, 3),
+		new VertexAttributeDescriptor(VertexAttribute.Tangent, VertexAttributeFormat.Float32, 4),
+		new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 4),
+		new VertexAttributeDescriptor(VertexAttribute.TexCoord3, VertexAttributeFormat.Float32, 1),
+	};
+
+	/// The hidden cells' texture is this many texels wide (one byte a cell)
+	private const int HiddenWidth = 256;
+
+	private static readonly int CellHidingId = Shader.PropertyToID("_CellHiding");
+	private static readonly int HiddenCellsId = Shader.PropertyToID("_HiddenCells");
 
 	/// One of the source meshes (fine or coarse), with its arrays read once
 	private sealed class Level
@@ -84,6 +114,14 @@ public sealed class PlanetRenderTiles
 	private readonly float _minHeight, _maxHeight;
 	private readonly List<Part> _recut = new();
 	private bool _shown;
+	private readonly Material _material;
+
+	/// Each near triangle's cell (null until SetCells), the tiles whose fine meshes are still to be given them, and
+	/// the hidden cells, a byte each
+	private int[] _triangleCell;
+	private readonly Queue<Tile> _relabel = new();
+	private Texture2D _hidden;
+	private byte[] _hiddenBytes;
 
 	/// Tiles for a body whose near mesh is big enough to need them, or null (small bodies, or meshes laid out
 	/// otherwise, keep their one renderer)
@@ -102,6 +140,7 @@ public sealed class PlanetRenderTiles
 		Vector3[] nearVertices, int[] nearTriangles)
 	{
 		_body = body;
+		_material = material;
 		_minHeight = heightMinMax.x;
 		_maxHeight = Mathf.Max(heightMinMax.y, heightMinMax.x + 1e-6f);
 		float drop = SkirtMetres / Mathf.Max(scale, 1);
@@ -198,6 +237,7 @@ public sealed class PlanetRenderTiles
 			{
 				tile.showingFine = fine;
 				tile.filter.sharedMesh = fine ? tile.fine.mesh : tile.coarse.mesh;
+				RefreshLog.Write("planet", $"tile {tile.name} {(fine ? "fine" : "coarse")} at {Mathf.Sqrt(distanceSq):F0} m");
 			}
 			drawn += (fine ? tile.fine.triangles.Length : tile.coarse.triangles.Length);
 		}
@@ -223,7 +263,7 @@ public sealed class PlanetRenderTiles
 		part.pending.Clear();
 		foreach (TerrainHoles.Hole hole in holes)
 		{
-			if (Touches(tile.centre, tile.reach, hole))
+			if (!hole.CollidersOnly && Touches(tile.centre, tile.reach, hole))
 			{
 				part.pending.Add(hole);
 			}
@@ -290,12 +330,14 @@ public sealed class PlanetRenderTiles
 					}
 					Mesh old = part.mesh;
 					bool any = part.cuts.Length > 0;
-					part.mesh = BuildMesh(part, part.level.source == near ? fineVertices : roughVertices, _skirtDrop, old.name, any ? part.keep : null);
+					bool fine = part.level.source == near;
+					part.mesh = BuildMesh(part, fine ? fineVertices : roughVertices, _skirtDrop, old.name, any ? part.keep : null, fine ? _triangleCell : null);
 					if (tile.filter.sharedMesh == old)
 					{
 						tile.filter.sharedMesh = part.mesh;
 					}
 					Object.Destroy(old);
+					RefreshLog.Write("planet", $"tile {tile.name} {(part == tile.fine ? "fine" : "coarse")} mesh cut again");
 					part.applied.Clear();
 					part.applied.AddRange(part.pending);
 				}
@@ -305,9 +347,87 @@ public sealed class PlanetRenderTiles
 		_recut.Clear();
 	}
 
+	// ---- hiding cells
+
+	/// Each near triangle's cell (by triangle number in the near mesh's uncut list): the fine tiles are built again
+	/// with them, a few each call of Relabel
+	public void SetCells(int[] triangleCell, int cellCount)
+	{
+		_triangleCell = triangleCell;
+		int rows = (cellCount + HiddenWidth - 1) / HiddenWidth;
+		_hidden = new Texture2D(HiddenWidth, Mathf.Max(1, rows), TextureFormat.R8, false, true)
+			{ name = "Hidden Cells", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
+		_hiddenBytes = new byte[HiddenWidth * Mathf.Max(1, rows)];
+		_hidden.SetPixelData(_hiddenBytes, 0);
+		_hidden.Apply(false);
+		_material.SetTexture(HiddenCellsId, _hidden);
+		_material.SetFloat(CellHidingId, 1);
+		_relabel.Clear();
+		foreach (Tile tile in _tiles)
+		{
+			_relabel.Enqueue(tile);
+		}
+	}
+
+	/// Whether every fine tile carries its cells
+	public bool CellsReady => _triangleCell != null && _relabel.Count == 0;
+
+	/// Builds fine tiles again with their cells for about this long (ms), at least one; not while a cut is running
+	/// (it writes the parts' kept triangles on a worker)
+	public void Relabel(double ms)
+	{
+		if (_relabel.Count == 0)
+		{
+			return;
+		}
+		System.Diagnostics.Stopwatch timer = System.Diagnostics.Stopwatch.StartNew();
+		Tile first = _relabel.Peek();
+		Mesh near = first.fine.level.source;
+		using (Mesh.MeshDataArray fineData = Mesh.AcquireReadOnlyMeshData(near))
+		{
+			NativeArray<Vertex> fineVertices = fineData[0].GetVertexData<Vertex>();
+			while (_relabel.Count > 0 && (timer.Elapsed.TotalMilliseconds < ms || _relabel.Peek() == first))
+			{
+				Tile tile = _relabel.Dequeue();
+				Part part = tile.fine;
+				Mesh old = part.mesh;
+				bool any = part.cuts != null && part.cuts.Length > 0;
+				part.mesh = BuildMesh(part, fineVertices, _skirtDrop, old.name, any ? part.keep : null, _triangleCell);
+				if (tile.filter.sharedMesh == old)
+				{
+					tile.filter.sharedMesh = part.mesh;
+				}
+				Object.Destroy(old);
+			}
+		}
+	}
+
+	/// The cells whose fine triangles are not drawn, from now on (all others drawn)
+	public void HideCells(IEnumerable<int> cells)
+	{
+		if (_hidden == null)
+		{
+			return;
+		}
+		System.Array.Clear(_hiddenBytes, 0, _hiddenBytes.Length);
+		foreach (int c in cells)
+		{
+			if (c >= 0 && c < _hiddenBytes.Length)
+			{
+				_hiddenBytes[c] = 255;
+			}
+		}
+		_hidden.SetPixelData(_hiddenBytes, 0);
+		_hidden.Apply(false);
+	}
+
 	public void Dispose()
 	{
 		Camera.onPreCull -= OnPreCull;
+		if (_hidden)
+		{
+			Object.Destroy(_hidden);
+		}
 		foreach (Tile tile in _tiles)
 		{
 			DestroyObject(tile.fine?.mesh);
@@ -412,23 +532,33 @@ public sealed class PlanetRenderTiles
 		}
 	}
 
-	private static Vertex[] _vertexBuffer = new Vertex[1024];
+	private static TileVertex[] _vertexBuffer = new TileVertex[1024];
 	private static int[] _indexBuffer = new int[4096];
+	private static int[] _triangleStart = new int[1024];
 	private static readonly List<int> Used = new();
+	private static readonly List<int> UsedCell = new();
+	private static readonly Dictionary<long, int> OtherCell = new();
 
 	/// A part's mesh: its kept triangles (all, if keep is null) renumbered, plus a skirt hanging under each border
-	/// edge. Uploaded and let go of on the CPU side: nothing reads it back
-	private static Mesh BuildMesh(Part part, NativeArray<Vertex> source, float drop, string meshName, bool[] keep = null)
+	/// edge. With each triangle's cell (triangleCell), a vertex is shared only by triangles of one cell. Uploaded and
+	/// let go of on the CPU side: nothing reads it back
+	private static Mesh BuildMesh(Part part, NativeArray<Vertex> source, float drop, string meshName, bool[] keep = null, int[] triangleCell = null)
 	{
 		Level level = part.level;
 		int[] triangles = level.triangles;
 		int[] map = level.localMap;
 		Used.Clear();
+		UsedCell.Clear();
+		OtherCell.Clear();
 		int indexCount = 0;
 		int needed = part.triangles.Length * 3 + part.skirts.Length * 6;
 		if (_indexBuffer.Length < needed)
 		{
 			_indexBuffer = new int[needed];
+		}
+		if (_triangleStart.Length < part.triangles.Length)
+		{
+			_triangleStart = new int[part.triangles.Length];
 		}
 
 		for (int i = 0; i < part.triangles.Length; i++)
@@ -438,21 +568,24 @@ public sealed class PlanetRenderTiles
 				continue;
 			}
 			int t = part.triangles[i] * 3;
+			int cell = triangleCell != null ? triangleCell[part.triangles[i]] + 1 : 0;
+			_triangleStart[i] = indexCount;
 			for (int s = 0; s < 3; s++)
 			{
-				_indexBuffer[indexCount++] = Local(triangles[t + s], map);
+				_indexBuffer[indexCount++] = Local(triangles[t + s], cell, map);
 			}
 		}
 
 		int surfaceVertices = Used.Count;
 		if (_vertexBuffer.Length < surfaceVertices + part.skirts.Length * 2)
 		{
-			_vertexBuffer = new Vertex[surfaceVertices + part.skirts.Length * 2];
+			_vertexBuffer = new TileVertex[surfaceVertices + part.skirts.Length * 2];
 		}
 		int vertexCount = 0;
-		foreach (int global in Used)
+		for (int k = 0; k < Used.Count; k++)
 		{
-			_vertexBuffer[vertexCount++] = source[global];
+			Vertex v = source[Used[k]];
+			_vertexBuffer[vertexCount++] = new TileVertex { position = v.position, normal = v.normal, tangent = v.tangent, uv = v.uv, cell = UsedCell[k] };
 		}
 
 		// Skirts: two vertices under the edge's ends, and two triangles facing out of the tile
@@ -463,8 +596,7 @@ public sealed class PlanetRenderTiles
 			{
 				continue;
 			}
-			int t = part.triangles[i] * 3;
-			int a = map[triangles[t + s]], b = map[triangles[t + (s + 1) % 3]];
+			int a = _indexBuffer[_triangleStart[i] + s], b = _indexBuffer[_triangleStart[i] + (s + 1) % 3];
 			int a2 = vertexCount, b2 = vertexCount + 1;
 			_vertexBuffer[vertexCount] = Lowered(_vertexBuffer[a], drop);
 			_vertexBuffer[vertexCount + 1] = Lowered(_vertexBuffer[b], drop);
@@ -483,7 +615,7 @@ public sealed class PlanetRenderTiles
 		}
 
 		Mesh mesh = new Mesh { name = meshName, hideFlags = HideFlags.DontSave };
-		mesh.SetVertexBufferParams(vertexCount, level.layout);
+		mesh.SetVertexBufferParams(vertexCount, TileLayout);
 		mesh.SetVertexBufferData(_vertexBuffer, 0, 0, vertexCount);
 		IndexFormat format = vertexCount < 65535 ? IndexFormat.UInt16 : IndexFormat.UInt32;
 		mesh.indexFormat = format;
@@ -501,18 +633,34 @@ public sealed class PlanetRenderTiles
 		return mesh;
 	}
 
-	private static int Local(int global, int[] map)
+	/// A vertex's number in the mesh being built, for a triangle of one cell: a vertex already used by another cell's
+	/// triangle is copied
+	private static int Local(int global, int cell, int[] map)
 	{
-		if (map[global] < 0)
+		int first = map[global];
+		if (first < 0)
 		{
 			map[global] = Used.Count;
 			Used.Add(global);
+			UsedCell.Add(cell);
+			return map[global];
 		}
-
-		return map[global];
+		if (UsedCell[first] == cell)
+		{
+			return first;
+		}
+		long key = (long)global << 24 | (uint)cell;
+		if (!OtherCell.TryGetValue(key, out int copy))
+		{
+			copy = Used.Count;
+			Used.Add(global);
+			UsedCell.Add(cell);
+			OtherCell[key] = copy;
+		}
+		return copy;
 	}
 
-	private static Vertex Lowered(Vertex vertex, float drop)
+	private static TileVertex Lowered(TileVertex vertex, float drop)
 	{
 		float length = vertex.position.magnitude;
 		if (length > 0)
@@ -598,7 +746,7 @@ public sealed class PlanetRenderTiles
 			}
 			float u = (x * hole.east.x + y * hole.east.y + z * hole.east.z) / along;
 			float v = (x * hole.north.x + y * hole.north.y + z * hole.north.z) / along;
-			if (u >= hole.x.x && u <= hole.x.y && v >= hole.y.x && v <= hole.y.y)
+			if (u >= hole.x.x && u <= hole.x.y && v >= hole.y.x && v <= hole.y.y && (hole.Only == null || hole.Only(new Vector3(x, y, z))))
 			{
 				return true;
 			}

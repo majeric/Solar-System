@@ -233,6 +233,9 @@ public class CelestialBodyGenerator : MonoBehaviour
 	/// The near mesh's tiles, if it is drawn in them, whether they are showing, and whether the near mesh itself
 	/// has missed cuts while they were (it is cut only when it is drawn)
 	private PlanetRenderTiles renderTiles;
+
+	/// The near mesh's drawing in tiles, or null (small bodies, or tiles switched off)
+	public PlanetRenderTiles RenderTiles => PlanetRenderTiles.Enabled ? renderTiles : null;
 	private bool tilesShown, nearCutStale;
 
 	/// Re-reads the settings (after the body or resolution has been swapped) and regenerates in edit mode
@@ -298,12 +301,10 @@ public class CelestialBodyGenerator : MonoBehaviour
 
 		float edgeLength = (vertices[triangles[0]] - vertices[triangles[1]]).magnitude;
 
-		// Set heights (a perturbed vertex moves up to half an edge times the strength, after its height is set)
-		body.shape.MeshSpacing = edgeLength * (1 + (body.shape.perturbVertices ? body.shape.perturbStrength : 0) * 0.5f) * 1.2f;
-		float[] heights = body.shape.CalculateHeights(vertexBuffer);
-		body.shape.MeshSpacing = 0;
-
-		// Perturb vertices to give terrain a less perfectly smooth appearance
+		// Perturb vertices to give terrain a less perfectly smooth appearance: moved first (up to half an edge times the
+		// strength), so each takes the height where it ends up. Moved after its height, a vertex on a slope kept the
+		// height of a spot metres away, and the fine ground round it (its own points at their true heights) showed a
+		// bump or a dip at every vertex (Majeric, 2026-10-28: "those regular bumps and divots in my scene")
 		if (body.shape.perturbVertices && body.shape.perturbCompute)
 		{
 			ComputeShader perturbShader = body.shape.perturbCompute;
@@ -316,6 +317,11 @@ public class CelestialBodyGenerator : MonoBehaviour
 			ComputeHelper.Run(perturbShader, vertices.Length);
 			vertexBuffer.GetData(vertices);
 		}
+
+		// Set heights, at the moved vertices
+		body.shape.MeshSpacing = edgeLength * (1 + (body.shape.perturbVertices ? body.shape.perturbStrength : 0) * 0.5f) * 1.2f;
+		float[] heights = body.shape.CalculateHeights(vertexBuffer);
+		body.shape.MeshSpacing = 0;
 
 		// Calculate terrain min/max height and set heights of vertices
 		float minHeight = float.PositiveInfinity;
@@ -994,6 +1000,10 @@ public class CelestialBodyGenerator : MonoBehaviour
 		}
 		if (HolesBusy)
 		{
+			if (!cutAgain)
+			{
+				RefreshLog.Write("planet", "holes changed while cutting: cut again after");
+			}
 			cutAgain = true;
 			return;
 		}
@@ -1042,6 +1052,7 @@ public class CelestialBodyGenerator : MonoBehaviour
 		PlanetRenderTiles render = renderTiles;
 		render?.PrepareCut(cuts);
 		bool cutNear = render == null || !PlanetRenderTiles.Enabled;
+		RefreshLog.Write("planet", $"cutting {cuts.Length} holes, {work.Length} collider tiles to cut again");
 		cutting = Task.Run(() =>
 		{
 			render?.RunCut();
@@ -1208,6 +1219,7 @@ public class CelestialBodyGenerator : MonoBehaviour
 	{
 		double total = cutTimer != null ? cutTimer.Elapsed.TotalMilliseconds : 0;
 		LastCut = $"main thread {cutMainMs:F1} ms, in all {total:F0} ms, {tilesBaked} of {tiles.Length} collider tiles baked";
+		RefreshLog.Write("planet", "holes cut: " + LastCut);
 		if (logTimers)
 		{
 			Debug.Log("Terrain holes: " + LastCut);
@@ -1242,7 +1254,7 @@ public class CelestialBodyGenerator : MonoBehaviour
 				}
 				float u = (x * hole.east.x + y * hole.east.y + z * hole.east.z) / along;
 				float v = (x * hole.north.x + y * hole.north.y + z * hole.north.z) / along;
-				inside = u >= hole.x.x && u <= hole.x.y && v >= hole.y.x && v <= hole.y.y;
+				inside = u >= hole.x.x && u <= hole.x.y && v >= hole.y.x && v <= hole.y.y && (hole.Only == null || hole.Only(new Vector3(x, y, z)));
 			}
 
 			if (inside)

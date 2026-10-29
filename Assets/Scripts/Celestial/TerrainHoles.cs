@@ -16,6 +16,16 @@ public static class TerrainHoles
 		public Vector3 centre, east, north;
 		public Vector2 x, y;   // min, max
 
+		/// Optional: of the triangles whose centres fall in the rectangle, only those this accepts, given the centre as
+		/// the cut has it (the sum of the triangle's three vertices in the generator's unit space, unnormalised); the
+		/// rectangle then only bounds the hole. A world layout cell's hole (Layout.LayoutCellGround) is exactly the
+		/// triangles whose centres lie in the cell. Called on worker threads
+		public System.Func<Vector3, bool> Only;
+
+		/// Cut from the colliders only: the drawing hides these triangles itself (the fine ground's cells, hidden on the
+		/// GPU by PlanetRenderTiles.HideCells, so moving them re-meshes no terrain tile)
+		public bool CollidersOnly;
+
 		public bool Contains(Vector3 direction)
 		{
 			float c = Vector3.Dot(direction, centre);
@@ -25,7 +35,7 @@ public static class TerrainHoles
 			}
 			float u = Vector3.Dot(direction, east) / c;
 			float v = Vector3.Dot(direction, north) / c;
-			return u >= x.x && u <= x.y && v >= y.x && v <= y.y;
+			return u >= x.x && u <= x.y && v >= y.x && v <= y.y && (Only == null || Only(direction));
 		}
 	}
 
@@ -82,6 +92,31 @@ public static class TerrainHoles
 			removed |= list.Remove(hole);
 		}
 		if (removed)
+		{
+			Changed?.Invoke(body);
+		}
+	}
+
+	/// Some holes in and others out as one change, so the body's ground is cut once (as two changes, the second came
+	/// while the first was being cut and the whole cut was done again)
+	public static void Replace(CelestialBody body, IEnumerable<Hole> add, IEnumerable<Hole> remove)
+	{
+		if (!body)
+		{
+			return;
+		}
+		if (!Holes.TryGetValue(body, out List<Hole> list))
+		{
+			Holes[body] = list = new List<Hole>();
+		}
+		bool changed = false;
+		foreach (Hole hole in remove)
+		{
+			changed |= list.Remove(hole);
+		}
+		int count = list.Count;
+		list.AddRange(add);
+		if (changed || list.Count != count)
 		{
 			Changed?.Invoke(body);
 		}
