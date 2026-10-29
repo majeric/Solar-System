@@ -26,6 +26,15 @@ you add small, correct and up to date; fix it when it turns out wrong.
 
 ## How Majeric likes to work
 
+**Two modes** (Majeric, 2026-10-27). Know which one you are in:
+
+- **Interactive developer mode** (Majeric is here, talking with you): Majeric asks, you build it, **Majeric tests
+  it**. Don't run your own tests, fly-overs or screenshots; implement, compile, say "ready to test" and what to look
+  for. Once Majeric is happy, you may ask to build, set up or run automated tests before committing.
+- **Independent agent mode** (Majeric is away, e.g. asleep, and has left you work): test judiciously. Don't spend
+  tokens testing every micro step; make a substantive change, then test it. Adjust how often you test until it
+  balances the cost of fixing bugs found late against overspending tokens on testing.
+
 - **Check with Majeric before non-essential extras.** Before doing work beyond the explicit request that is not
   necessary to complete it, briefly explain the extra task and wait for approval. This includes optional features,
   refactors, documentation, tools, skills and additional validation. Keep essential implementation and proportionate
@@ -156,6 +165,14 @@ Majeric often plays while agents work, and several agents may share the one edit
   as needed, each a meaningful part (Shuttle > Engine > Cowl and Intake). Build them with a `Part(b, name, build)`
   helper, as `ShipGraph` and `ShuttleGraph` do; it forwards only the inputs a part uses. Check a graph's counts after
   building it.
+- **Build models modularly** (Majeric, 2026-10-28): look for ways to make a model from a kit of shared parts that are
+  mixed, scaled and turned — tree variants on the same trunk, buildings from blocks mixed and matched — rather than a
+  one-off mesh each. Batched drawing costs by the number of distinct parts in view, not of objects, so variety stays
+  cheap. Keep the parts as instances drawn in batches per area (as `WildScatter` does), not a GameObject per part.
+- **Ready for URP** (Majeric, 2026-10-28): we may move to the Universal Render Pipeline, so don't make the port
+  bigger. New shaders are plain vertex/fragment shaders, not surface shaders, with their maths in shared `.hlsl`
+  includes that don't depend on the pipeline. New code avoids built-in-only hooks: `OnRenderImage`, `OnPreRender` /
+  `OnPostRender`, camera command buffers, `GrabPass`.
 - **Code style follows Rider** (Majeric, 2026-10-04: clear the yellow): Rider's inspections are the standard, and code
   should leave no warnings in its Problems view. Tabs, Allman braces, and **braces on every `if`, `else`, `for`,
   `foreach` and `while` body**, even one line. **Explicit types, not `var`**, in new and edited code. `///` comments
