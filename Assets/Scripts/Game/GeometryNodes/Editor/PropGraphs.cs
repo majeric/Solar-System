@@ -29,7 +29,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 		public static readonly string[] Props =
 		{
-			"Lamp", "Bench", "Bin", "Planter", "Fingerpost", "Cafe Table", "Picnic Table", "Kiosk", "Canopy", "Shuttle Stop", "Hedge", "Rowboat", "Sailboat",
+			"Terraced Planter Seat", "Garden Retaining Wall", "Lamp", "Bench", "Bin", "Planter", "Fingerpost", "Cafe Table", "Picnic Table", "Kiosk", "Canopy", "Shuttle Stop", "Hedge", "Rowboat", "Sailboat",
 		};
 
 		public static readonly string[] Wild =
@@ -101,6 +101,8 @@ namespace Heliopause.GeometryNodes.Editor
 			_hull = Make(PartsFolder, "Boat Hull", BoatHull);
 			Dictionary<string, GeometryGraph> all = new Dictionary<string, GeometryGraph>
 			{
+				["Terraced Planter Seat"] = Make(PropsFolder, "Terraced Planter Seat", TerracedPlanterSeat),
+				["Garden Retaining Wall"] = Make(PropsFolder, "Garden Retaining Wall", GardenRetainingWall),
 				["Lamp"] = Make(PropsFolder, "Lamp", Lamp),
 				["Bench"] = Make(PropsFolder, "Bench", Bench),
 				["Bin"] = Make(PropsFolder, "Bin", Bin),
@@ -148,6 +150,60 @@ namespace Heliopause.GeometryNodes.Editor
 			b.Graph.hideFlags = HideFlags.DontSave;
 			build(b);
 			return b.Graph;
+		}
+
+
+		[MenuItem("Tools/Geometry Nodes/Create Landscaping Props")]
+		public static void CreateLandscapingProps()
+		{
+			_save = true;
+			Make(PropsFolder, "Terraced Planter Seat", TerracedPlanterSeat);
+			Make(PropsFolder, "Garden Retaining Wall", GardenRetainingWall);
+			AssetDatabase.SaveAssets();
+		}
+
+		private static GraphBuilder.NodeRef LandscapeSolid(GraphBuilder b, Vector3 size, Vector3 centre, Color colour, string name)
+		{
+			GraphBuilder.NodeRef mesh = Paint(b, Move(b, Box(b, size), centre), colour);
+			return b.Node("Geometry/Box Collider").Set("Name", name).From(mesh, Out(mesh), "Geometry");
+		}
+
+		private static void TerracedPlanterSeat(GraphBuilder b)
+		{
+			Seed(b);
+			Colour(b, Hedge, "The clipped planting");
+			// A 46 cm seat and a raised bed behind it keep the planting clear of the sitter.
+			GraphBuilder.NodeRef baseWall = Part(b, "Seat Plinth", p => LandscapeSolid(p,
+				new Vector3(3.6f, 0.40f, 0.56f), new Vector3(0, 0.20f, 0.55f), White, "Seat plinth"));
+			GraphBuilder.NodeRef slats = Part(b, "Timber Seat", p => Slot(p, Row(p,
+				Paint(p, Box(p, new Vector3(3.56f, 0.06f, 0.12f)), Wood), 4,
+				new Vector3(0, 0.43f, 0.34f), new Vector3(0, 0.43f, 0.76f), "Seat slats"), Dappled));
+			GraphBuilder.NodeRef bed = Part(b, "Raised Bed", p => LandscapeSolid(p,
+				new Vector3(3.6f, 0.85f, 0.9f), new Vector3(0, 0.425f, -0.17f), White, "Raised bed"));
+			GraphBuilder.NodeRef soil = Part(b, "Planting Surface", p => Slot(p, Paint(p,
+				Move(p, Box(p, new Vector3(3.34f, 0.025f, 0.65f)), new Vector3(0, 0.856f, -0.17f)), Bark), Dappled));
+			GraphBuilder.NodeRef plants = Part(b, "Clipped Shrubs", p => Slot(p, Row(p,
+				Paint(p, Bevelled(p, new Vector3(0.86f, 0.38f, 0.48f), 0.10f), "Colour"), 3,
+				new Vector3(-1.08f, 1.05f, -0.17f), new Vector3(1.08f, 1.05f, -0.17f), "Shrubs"), Dappled));
+			b.Output(Join(b, baseWall, slats, bed, soil, plants));
+		}
+
+		private static void GardenRetainingWall(GraphBuilder b)
+		{
+			Seed(b);
+			Colour(b, Stone, "The retaining wall stone");
+			GraphBuilder.NodeRef wall = Part(b, "Stone Wall", p =>
+			{
+				GraphBuilder.NodeRef mesh = Paint(p, Move(p, Box(p, new Vector3(3.6f, 0.84f, 0.4f)),
+					new Vector3(0, 0.42f, 0)), "Colour");
+				return p.Node("Geometry/Box Collider").Set("Name", "Retaining wall").From(mesh, Out(mesh), "Geometry");
+			});
+			GraphBuilder.NodeRef cap = Part(b, "White Coping", p => LandscapeSolid(p,
+				new Vector3(3.6f, 0.10f, 0.52f), new Vector3(0, 0.89f, 0), White, "Coping"));
+			GraphBuilder.NodeRef courses = Part(b, "Stone Courses", p => Row(p,
+				Paint(p, Box(p, new Vector3(3.6f, 0.018f, 0.012f)), Slate), 3,
+				new Vector3(0, 0.21f, 0.202f), new Vector3(0, 0.63f, 0.202f), "Course joints"));
+			b.Output(Join(b, wall, cap, courses));
 		}
 
 		// ---- street furniture

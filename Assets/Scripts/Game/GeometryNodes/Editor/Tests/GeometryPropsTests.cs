@@ -17,6 +17,8 @@ namespace Heliopause.GeometryNodes.Editor
 		/// and under 300 triangles, light enough to scatter in thousands
 		private static readonly Dictionary<string, (int Budget, float MinHeight, float MaxHeight, float MaxWidth)> PropSizes = new()
 		{
+			["Terraced Planter Seat"] = (500, 1.23f, 1.25f, 3.61f),
+			["Garden Retaining Wall"] = (100, 0.93f, 0.95f, 3.61f),
 			["Lamp"] = (400, 4.4f, 4.5f, 1),
 			["Bench"] = (300, 0.85f, 0.95f, 2.2f),
 			["Bin"] = (150, 0.8f, 0.85f, 0.6f),
@@ -33,7 +35,7 @@ namespace Heliopause.GeometryNodes.Editor
 		};
 
 		/// Props that are the same whatever the seed
-		private static readonly string[] SameEverySeed = { "Lamp", "Bin", "Picnic Table", "Kiosk", "Shuttle Stop" };
+		private static readonly string[] SameEverySeed = { "Terraced Planter Seat", "Garden Retaining Wall", "Lamp", "Bin", "Picnic Table", "Kiosk", "Shuttle Stop" };
 
 		private const int WildTriangleBudget = 300;
 
