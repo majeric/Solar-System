@@ -1756,6 +1756,229 @@ top. Order is by priority (the user can move anything up). Done items move to th
   (1.4 ms; a physics change, Majeric's call), draw-call submission (about 3 ms for 1,000-1,300 a view). First: measure
   in a build, and a profile with the Scene view closed.
 
+- *Humble Abode:* **The town's streets, edge path and terrace paths in play, with verges** [look] (Majeric,
+  2026-10-26): Built 2026-10-26 to the proposed recipe (Majeric: 'Try it'): LayoutEdges builds each town way from the
+  cell plans' paths, pale paving following the ground (6 m streets, 4 m edge path, 2.5 m terrace paths), carried half
+  its width past each end so ways meet, with a metre of planted verge either side; a street shared by two cells built
+  once (keyed by its middle). The ground is now asked of the planet without waiting
+  (CelestialBodyShape.RequestPlannedHeights, AsyncGPUReadback) and the layout's edits made on a worker
+  (LayoutGround.Edit), so a town cell's ground went from 25 ms to 0.2 ms on the main thread; a town cell 6.4 ms over
+  frames, the slowest step 5.7 ms. Recipe in docs/world-plan.md. Seen: paths across the railway's cutting; verges
+  barely show on the banks. Awaiting Majeric's look.
+
+66. *Humble Abode:* **Rivers built: water, seeded river grass and rocks** [look] (2026-10-26): Built 2026-10-26 to the
+    river's recipe (docs/world-plan.md, Recipes; Majeric added the grass and rocks): Layout.LayoutRivers builds each
+    cell's stretches of river round the player (300 m) from the cell plans: the water a ribbon 1.2 m above the
+    channel's bed on the World Water shader; river grass (Wild Tussock, Reeds by the water) grown by Kerr's seeding on
+    each bank, reaching further on the inside of bends, starting higher on the cut outside; gravel on the inside of
+    bends, rocks at the foot of the outer bank, boulders where the bed falls steeply, a gravel bar at confluences.
+    Grass and stones combined into a mesh per material per cell. Cost 3.4 ms a cell over frames, slowest step 6.6 ms.
+    Not yet: bridges and fords, colliders on the rocks, flowing water. Awaiting Majeric's look. *2026-10-26:*
+    Riverbeds (Majeric: 'Riverbeds should have a different dappled texture. Browns and greys'): a strip over the
+    channel's bed and 0.8 m up the banks past the water, on the ground, vertex colours mixed from three browns and
+    three greys, on the ruins' dappled stone material with bigger, bolder circles (pebbles); GeometryNodes/Dappled got
+    _Appear so it dissolves in too. *2026-10-26:* Bank edge softened (Majeric: 'the land to river transition is a bit
+    severe'): the bed reaches 2.5 m past the water and over its outermost stretch breaks up into the grass by the
+    noise (GeometryNodes/Dappled's new Ragged edge toggle, cover in uv2.x, read in the object's frame so it doesn't
+    swim); 15 points across and lifted 0.2 m so the bank's ground no longer pokes through in steps.
+
+67. *Humble Abode:* **Streamed lanes and rivers dissolve in instead of popping** [look] (2026-10-26): Majeric,
+    2026-10-26: 'Can we fade dynamically loaded things in so they don't harshly pop in?' The existing
+    HumbleAbode.Appear (a dither dissolve over 1.5 s on shaders with _Appear; written for the old towns but never
+    switched on) now runs on every path, verge, wall, hedge, fence, tree and signpost LayoutEdges builds, and on
+    LayoutRivers' water and banks; the World Water shader got _Appear (alpha). Checked in play with the clock slowed:
+    175 things fading at once, all done after. Not yet: their shadows still appear at once (the shadow pass doesn't
+    dither), and cells left behind still vanish at once (no fade out). Awaiting Majeric's look. *2026-10-26:* Shadows
+    (Majeric: 'Shadows are expensive, aren't they?'; Ultra draws the sun's shadow in 4 cascades out to 150 m): now
+    cast only by things big enough to show them. Off for the river grass, reeds and gravel (combined apart from the
+    big rocks), the lanes' and town ways' strips and verges, and signposts; on for rocks of scale 0.6 and up, walls,
+    hedges, fences and trees. Checked in play.
+
+68. *Humble Abode:* **Fine ground: ease in instead of popping (geomorphing)** (2026-10-26): Majeric, 2026-10-26: 'I
+    really don't like how the detailed land pops in. Would it be really bad if it were just the default land?'
+    Dropping it loses the narrow edits (river channels 4-10 m, terrace banks, cuttings, paths) on the coarse 16-30 m
+    triangles. Suggested instead: when LayoutFineGround's patch is rebuilt, start its heights at the coarse ground's
+    and ease them to the fine ones over about a second (geomorphing, as CDLOD terrain does), and a bigger patch so it
+    rebuilds less often. Plan (2026-10-27), to build after Majeric's 2000 m test: geomorphing by time per cell, as
+    CDLOD/Proland do. Each fine vertex also stores where the coarse planet triangle under it is (its barycentric point
+    on the near triangle: the fine lattice is that triangle cut 9 ways, so this is exact) as an offset in
+    TexCoord3.yzw (x stays the cell for hiding, 0 for fine pieces), and the coarse face normal in the tangent channel
+    if the Earth shader leaves it free. The Earth shader's vert (and shadows, addshadow) lerps from coarse to fine by
+    a per-piece _Morph (MaterialPropertyBlock). At the swap a cell's _Morph is 0, so it looks exactly like the planet
+    it replaces, then rises to 1 over about 1.5 s. Border cells: vertices on edges with fine cells new this round
+    carry the same offsets and morph with them; edges with settled fine cells carry none (no cracks). Lanes and rivers
+    are laid only once their cell's morph is done (FineChanged fired after it), so the ground settles first and the
+    things on it fade in after: big things first. Fallback if it looks wrong: dithered cross-fade using fade values in
+    _HiddenCells (draws both for the second).
+
+69. *Humble Abode:* **Terracing switched off** [look] (2026-10-26): Majeric, 2026-10-26: 'can we revert the terracing
+    for now? I think it's an added complication that doesn't really work. Leave the river and train track shaping but
+    remove the terracing.' New GroundEditSettings.Terraces (off; a tick box in the World Layout window's ground
+    edits). Re-baked ground edits, claims, streets and cell plans: 0 of 87 settlements terraced, no terrace paths,
+    32,590 plots; railway beds, stations' benches and river channels unchanged. Checked at layout-cell-10470: the town
+    on its natural ground. Awaiting Majeric's look.
+
+70. *Humble Abode:* **Lakes: water, bed and shore** [look] (2026-10-26): Majeric, 2026-10-26, seeing a hollow: 'is it
+    because lakes aren't done?' (that one was a terrace cut; the 32 planned lakes have no water yet). Build them as
+    the rivers are (LayoutRivers): flat water at the lake's level on the World Water shader, the dappled bed in browns
+    and greys with its ragged edge, river grass and stones round the shore by Kerr seeding. Also ponds (Majeric's
+    capture, 2026-10-26, a round grassy hollow ~150 m across where two rivers meet, no lake planned): hollows smaller
+    than a cell never register with the cell-by-cell lake planner; find them in the heights and fill them as ponds to
+    their lowest rim. And where rivers meet, their water ribbons overlap in a doubled, darker patch: join them at the
+    confluence. Step 1 built 2026-10-26: Layout.WorldLakes floods the height grid's 1.44 million corners from the sea
+    (priority-flood, its own binary heap, 1.3 s) and keeps every hollow at least PondDepth (1 m) deep over
+    SmallestPond (4) corners as a lake at its spill level, with its triangles (the wet corners and a dry ring round
+    them) stored for the builder; World Layout window, Rivers panel: Find the lakes and ponds. Humble Abode: 440 lakes
+    and ponds, 295 deeper than 3 m, 939 ha. LayoutRivers builds them per cell: flat water (deeper and less clear over
+    deeper ground), the dappled bed with its ragged edge up the shore, reeds and tussocks round the shore by Kerr
+    seeding, a little gravel. Majeric's basin by cell 8431 is a ~1 ha pond. Not yet (step 2): rivers still traced cell
+    to cell, so they cross the pond's water and the rim instead of spilling at its lowest point; lanes and plots don't
+    keep off lakes (no claims yet); shore grass sparse. Awaiting Majeric's look. Step 2 built 2026-10-26: the flood
+    also gives each corner the corner its water goes to; each corner's rain (its cell's wetness over its share of the
+    area) is passed down, and river courses are traced on the grid from sources, confluences and lake outlets to the
+    next confluence, a lake or the sea (WorldLakes.Rivers); WorldCorridors uses them for the river corridors (rounded
+    and resampled as before) when the lakes are found. SmallestPond now 1 (every hollow a metre deep holds a pond):
+    576 lakes and ponds, 267 courses, 81 km, no course climbs (test RiversNeverClimb). Re-baked corridors, ground
+    edits, claims, lanes, streets, cell plans. The cells' rivers (WorldRivers) still serve the coarse decisions
+    (settlement sites, regions, railway costs). Layout tests: 121 pass, 5 terrace tests skipped while terracing is off
+    (runner now reports skips), 2 fail (logged). Awaiting Majeric's look.
+
+71. *Humble Abode:* **Fine ground fixed to the world, and paths and beds laid on its triangles** [look] [high
+    priority] (2026-10-27): Built overnight 2026-10-27 to the agreed plan (docs/world-plan.md, 'The ground and what
+    lies on it'): Layout.LayoutCellGround (fixed fine cells cut from the near triangles 9 a side, a border ring
+    stitched exactly to both sides, holes exactly a cell's triangles), GroundSurface.ConformTriangles (paths, verges,
+    river and lake beds cut at every ground edge, each piece in its triangle's plane 4 cm up),
+    walls/trees/grass/stones on the drawn ground, rivers meeting lakes at the lake's level (inflow cut where its level
+    reaches the surface, outflow cut on the lake triangles' edge). Checks in play: CheckSeams 2,600 seam vertices 0
+    unmatched; CheckLaid 40,788 bed + 16,120 path vertices 3.8-4.4 cm above the ground, none below. Layout tests: 121
+    pass, 2 known failures (logged), 5 terrace tests skipped. Awaiting Majeric's look.
+
+72. *Tools, tests and housekeeping:* **Test camera that ignores physics** [look] [high priority] (Majeric,
+    2026-10-27): A camera agents can place anywhere (in the sky, at any angle) and fly along a path, with no player
+    body falling or colliding, for judging landscaping accurately and for repeatable fly-overs (e.g. the refresh log).
+    Majeric, 2026-10-27: 'You need an accurate means of looking around when landscaping.' *2026-10-27:* TestCamera
+    (Game/Debug) and unity.py cam over/fly/wait/where/shot/release; the astronaut held in the planet's frame
+    meanwhile. Flew 1.5 km at 40 m/s over the elevator base, logging refreshes. Awaiting Majeric's look.
+
+73. *Tools, tests and housekeeping:* **Frame rate dip capture** [look] (2026-10-27): PerfCapture writes a report and a
+    picture to Temp/perf-capture/<play start>/ whenever the frame rate dips (under 45 fps over half a second, under
+    30, or a frame over 50 ms): CPU/GPU timings, the worst frame's markers, render counters, the camera's place, the
+    builders' last lines, what is drawn grouped by what made it. Written while Majeric was playing: not compiled or
+    tried yet. Awaiting Majeric's look. *2026-10-27:* Compiled and tried on an 80 m/s fly-over: 11 dips captured with
+    reports and pictures. The pictures come out the right way up but with a grey band down the left in the editor (the
+    Game view's capture size), a small thing.
+
+74. *Humble Abode:* **Fine detail arrives in the distance, big things first** [high priority] (2026-10-27): Majeric,
+    2026-10-27: 'The terrain fine detail comes in way too freaking short... I should be seeing things off at a
+    distance snapping in. We can prioritize objects fading in from the macroscopic to the fine detail. The big ticket
+    items to the minor issues.' Fine ground and its lanes and rivers reach 250 m today. Steps: 1) reach 600 m,
+    measured; 2) big things (ground, water, lanes, hedges) over the whole reach before small ones (grass, stones),
+    small ones nearer; 3) fade in rather than snap (to-do 68). *2026-10-27:* Done so far: reach 2000 m
+    (LayoutCellGround.Reach), a cell once shown stays until 200 m past it (Margin), rivers and lanes of cells leaving
+    kept hidden and shown again rather than rebuilt and faded again; the elevator base starts mid-morning
+    (GameSetUp.MorningAt). Not yet: big things before small, the ground fading in. Not measured: Majeric testing.
+
+75. *Humble Abode:* **Fine ground smooth between the planet's points (option 2)** [look] (2026-10-28): Majeric,
+    2026-10-28: 'Why is the fine terrain very bumpy?' The height noise's finest layer makes 10-20 m lumps the 19 m
+    planet mesh never showed. Option 2 (built): the fine ground follows a smooth surface (Phong) through the planet's
+    own points, plus only the layout's edits (LayoutCellGround.SmoothBetween). Fallback if Majeric doesn't like it
+    (option 1): drop the finest noise layer from the planet's height and re-bake the layout. Watch: river water and
+    lake levels come from the unsmoothed heights. Awaiting Majeric's look.
+
+76. *Performance:* **Performance: every trick for a 2000 m world** [high priority] (2026-10-28): Majeric, 2026-10-28:
+    'I think you need to find every performance trick in the book to let me populate this environment with what I
+    want. Maybe that's tonight's project.' Independent mode overnight: research the tricks, build them by payoff,
+    measure each at 2000 m, report in the morning. Starting point: docs/perf-findings-2026-10-28.md (CPU-bound; 8-9k
+    draw calls once ~450 fine cells are shown; GC hitches).
+    - **76a. Reuse objects from the shared palette (pooling and instancing)** [look] (Majeric, 2026-10-28): Majeric,
+      2026-10-28: since most things come from a common asset palette, reuse objects. Pool cells' trees, posts and
+      border pieces instead of creating and destroying them, and draw repeated palette meshes instanced (as
+      WildScatter does): fewer allocations (GC) and fewer draw calls. *2026-10-28:* Built: TemplatePool
+      (Layout/TemplatePool.cs), a pile of spares per template. The lanes' trees and signposts go back to it when a
+      cell is taken down and are handed out again instead of Instantiate/Destroy. The edges' report gives
+      made/reused/spare. Rivers already merge into one mesh per material; hedges and walls are unique meshes, not
+      poolable by type. Awaiting Majeric's look *2026-10-28:* Merging built: two seconds after a cell's lanes are done
+      (its pieces dissolved in), its paths and borders are merged into one mesh per material and shadow setting
+      (Layout/MergedMeshes.cs), colliders kept; the merged meshes go back to a pile when the cell goes and are
+      reshaped for the next. Also stops the pieces' meshes leaking when a cell is taken down. The edges' report gives
+      cells merged and meshes made/reshaped. Awaiting Majeric's look *2026-10-28:* Batching: Appear now takes its
+      property block off when the dissolve ends (where the renderer had none before), so copies sharing a mesh and an
+      instancing material (lane trees, signposts, anything streamed in from shared meshes) are drawn instanced in
+      every pass. Awaiting Majeric's look
+    - **76b. Modular models: a kit of shared parts, drawn in batches** [won't do] (Majeric, 2026-10-28): Majeric,
+      2026-10-28: batching made it clear our models should be more modular, drawing components of a model from the
+      same object: tree variants sharing a trunk, buildings made of blocks mixed and matched. With instancing the cost
+      is the number of distinct parts in view, not of objects. Draw the parts as instanced batches per area (no
+      GameObject per part; WildScatter's way), using the Geometry Nodes instances the graphs already place instead of
+      realising them into one mesh per object (GeometryOutput's InstancedCopies path).
+
+77. *Performance:* **Paint the layout into the ground far away, geometry fades in near** [high priority] (2026-10-28):
+    Majeric, 2026-10-28: 'we could start by painting the paths on the ground... with different texture dappling... and
+    then fade in the geometry as per normal load over top. That would give the hint of the voronoi cells from great
+    distances and then close up we add the geometry as necessary.' Cheap: one or two texture samples in the Earth
+    shader, no draw calls (the game is CPU-bound). Start: a planet-wide paint map baked with the layout (8192x4096,
+    about 4.6 m a pixel: lanes, hedge and wall lines, field tints), like the claims map; later, if crisper is wanted
+    near, a clipmap around the player at 1-2 m a pixel drawn from the cell plans.
+
+78. *Humble Abode:* **Path intersections: one patch where ways meet** [look] (Majeric, 2026-10-28): Majeric,
+    2026-10-28: work on path intersections. Built: Layout.Junctions (the road builders' method: each way's edges run
+    on to meet the next way's, each way stops there, one patch fills the middle; unit tests JunctionsTests). The cell
+    plans (version 9) carry each lane's ends and each town way's ends and verge ends, and the patches: lanes' at the
+    corner's lowest-numbered cell, towns' paved patches in every plan with a way there, laid once by place. Lane bends
+    are mitred, no notches or spikes; streets' verges stop at the crossing street and run on along a straight one. The
+    junction tree now stands in the field's corner on the line halving it, clear of the paths (it stood in the
+    junction). Test LanesMeetAtJunctions over the baked plans. Awaiting Majeric's look
+
+79. *Humble Abode:* **Railway track, viaducts and piers on Humble Abode** [look] (Majeric, 2026-10-28): Majeric,
+    2026-10-28: add the tracks for the train. Built in Layout.LayoutEdges from the cell plans' railway pieces: the
+    rail kit's Rail Track graph (ballast, sleepers, rails, masts, wire) where the plan's ground edit gives the line a
+    bed (about 35% of it), and where the plan leaves the ground alone and the line is above it (about 38%) a new Rail
+    Viaduct Deck graph (the viaduct without its raycast piers) with a Rail Pier template (a metre tall) copied and
+    stretched to the ground every 20 m. Tunnels (about 28%) not built: the track ends at the hillside. The rail kit's
+    graphs are now saved assets (RailGraphs.CreateAll). Awaiting Majeric's look
+
+80. *Humble Abode:* **Railway tunnels: portals and bores** (2026-10-28): The line's tunnel stretches (about 28% of it)
+    aren't built: the track stops at the hillside with no portal. The rail kit has Rail Bore and Rail Mountain Portal
+    graphs; the ground needs holes where a portal meets it (to-do rail-holes-and-articulated-train did this for the
+    old world).
+
+81. *Humble Abode:* **Level crossings where lanes and streets cross the railway** [look] (2026-10-28): Seen
+    2026-10-28: lanes and town ways run across the track on the ground with nothing where they meet. The plan has
+    LaneCrossing claims; a crossing wants the way's surface between the rails (rails set into it), or a bridge where
+    the grades differ (world-plan Intersections). Built 2026-10-28 (Majeric: 'make a plan and fix the others'):
+    crossings found where each lane or town way meets a river or railway piece in the cell plans (Layout.WayCrossings;
+    plans version 10 carry the lanes' CellCrossings). River: a white Lane Bridge from bank to bank, humped, on a pier
+    when long; railway on its bed: Rail Level Crossing panels at rail-head height with cyan edges; railway in a
+    cutting: the lane bridge rim to rim; railway on a bank: the bank left open 12 m each side of the lane
+    (WorldGroundEdits underpasses) and the track carried on a short pier-less deck; over a tunnel or under a viaduct
+    nothing. Fords are bridges too (the channels are 2 m deep with 1.2 m of water). Awaiting Majeric's look. Crossings
+    are now pieces of their own (Majeric 2026-10-28: build the intersections separately rather than overlap): the lane
+    or street stops at each end, verges too, and the bridge or level crossing is built to the way's width (Width input
+    on both graphs). Awaiting Majeric's look
+
+82. *Humble Abode:* **Rivers have a source: they don't just start** [look] (2026-10-28): Majeric (2026-10-28): rivers
+    just *start*, so they look odd. Real rivers begin at a spring, a pond or a lake, or as a thin stream that widens
+    as tributaries join. To revisit with the open river bugs (trenches, climbing over a rise, overlapping joins).
+    *2026-10-28:* Majeric: start each river at a local peak, drop short rivers, and cap the source with a cluster of
+    rocks or a small pool. Built 2026-10-28: grid rivers carried up from where they gather to the peak or ridge they
+    drain (WorldLakes.Headwaters), branches under RiverSettings.ShortestRiver (1000 m) left out (LeaveOutShort), 1 m
+    wide at the spring; each spring a NodeKind/ClaimKind.Spring spot, capped in LayoutRivers with a ring of boulders
+    and pebbles. Rebaked: 251 courses, 139 km, 45 springs. Awaiting Majeric's look.
+
+83. *Humble Abode:* **Fords and lane bridges where lanes cross rivers** [look] (2026-10-28): The lane plan marks every
+    lane-river crossing (58 fords, 7 river bridges in the last bake; LaneCrossing.Ford and LaneBridge) but nothing
+    builds them: the lane strip and the river overlap. Build a ford (stepping stones or a paved splash with the bed
+    raised) under the narrow width and a small bridge over the wider ones. Raised by Majeric's question, 2026-10-28.
+    Built 2026-10-28 (Majeric: 'make a plan and fix the others'): crossings found where each lane or town way meets a
+    river or railway piece in the cell plans (Layout.WayCrossings; plans version 10 carry the lanes' CellCrossings).
+    River: a white Lane Bridge from bank to bank, humped, on a pier when long; railway on its bed: Rail Level Crossing
+    panels at rail-head height with cyan edges; railway in a cutting: the lane bridge rim to rim; railway on a bank:
+    the bank left open 12 m each side of the lane (WorldGroundEdits underpasses) and the track carried on a short
+    pier-less deck; over a tunnel or under a viaduct nothing. Fords are bridges too (the channels are 2 m deep with
+    1.2 m of water). Awaiting Majeric's look. Crossings are now pieces of their own (Majeric 2026-10-28: build the
+    intersections separately rather than overlap): the lane or street stops at each end, verges too, and the bridge or
+    level crossing is built to the way's width (Width input on both graphs). Awaiting Majeric's look
+
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
 Majeric's direction for what the game becomes. Not yet broken into tasks; each needs a design pass with Majeric first.
@@ -2357,6 +2580,76 @@ The home planet: the wild, the towns, the space elevator.
   patch round the new camera position, and it slid (1.4 m/s) and rocked on the new collider instead of parking. A
   patch swap should wait while a ship or the astronaut is settling on the ground under it, or keep the new collider
   exactly on the old where they meet.
+- **The layout-cell test site sets the ship on a hedge** [bug] (2026-10-26): Seen 2026-10-26 at layout-cell-10470 (a
+  coastal town): the ship sat on top of a long dark hedge (the hedge reads as a huge zigzag ridge at eye level).
+  TestSites.LayoutCell raycasts the cell's middle and takes whatever it hits; it should skip the lanes' borders, or
+  the middle of a town cell should not have a hedge. Checked 2026-10-26: not a hedge. The ship stands on the planet's
+  terrain collider; the ridge is the ground itself, a straight, sawtooth-topped bank some 10-20 m high running beside
+  a planned river (a river claim about 60 m from the ship, 4 m wide). Likely the river's ground edit raising instead
+  of carving, or its banks (compare river-window-trenches, lake-basin-gash). Top view: layout-cell-10470, shoot 0 60
+  60. *2026-10-26:* Majeric: a carved ground issue. Checked: within 60 m of the ship (layout-cell-10470) the world
+  heights, the layout's edited heights (LayoutGround.Edit) and the terrain collider all agree, flat at 178 m (sea
+  level about 168); no railway or river edit reaches it (nearest river 145 m). So the ridge is only in the DRAWN
+  ground: the visible mesh (coarse ground or the fine patch's edge) disagrees with the plan and the collider. Next:
+  compare the coarse tile's and the fine patch's vertex heights there with the edited heights. *2026-10-26:* Seen
+  again from a better angle (ship parked on the elevator's pad, astronaut at layout-cell-10470, daylight): it's a
+  TRENCH, a long straight sawtooth-sided gash about 10 m wide and several metres deep through the town, the astronaut
+  standing in it; the 'ridge' was its far wall. My 4 m height samples missed it, so recheck with a finer line across
+  it. FOUND 2026-10-26: the trench is a RIVER CHANNEL (LayoutRivers now puts water in it). The bed is held at 2 m
+  below the lowest ground upstream and never rises downstream (WorldGroundEdits.Work), so where the ground downstream
+  is higher (here a terraced town) the channel is cut 10 m or more deep, but its banks blend back over only 4 m
+  (ClaimSettings.RiverBank): a sheer gorge, its walls sawtoothed by the 2 m fine ground. Likely fix: size a river's
+  banks from its depth as the railway's cuttings are (1 in 2), and/or let the bed follow the ground more closely.
+- **River climbs over a rise: its channel isn't cut into the ground near the player** [bug] (2026-10-26): Majeric,
+  2026-10-26 (his capture by cell 8431, a village nearby): 'See how the river goes down the basin and then back up?'
+  River 99 (ground edits' line), points 14-25: the plan's ground rises 55 to 62 m over a small rise; the bed is held
+  level at 53.2 m (water 54.4), as it should be. The edit maths gives 53.2 there (WorldGroundEdits.Edited and
+  LayoutGround.Edit), and so does the shape's own height pass (CelestialBodyShape.CalculateHeights with the edits) -
+  but the ground built near the player (the fine patch's and the coarse colliders, by raycast) stands at 58-61 m along
+  points 17-21, uncut, while points 12-16 and 22-25 are cut. So the water ribbon runs under the ground there and the
+  bed strip and grass go up over the rise. Same on river 91, points 31-37. Not found yet: where between the height
+  pass and the built ground the cut is lost (GroundPatch's collider sampling coarser than a 6 m channel?). Also: a
+  channel cut 8 m through a rise needs sloping sides, as railway cuttings have.
+- **Town plots without a path in front since the terraces went** [bug] (2026-10-26): Since terracing was switched off
+  (2026-10-26) the blocks aren't split by terrace paths, so many plots have no path along any side: layout test
+  PlotsHaveAPathInFront, 4,404 of ~11,000 sampled (wants 97%). WorldStreets' plot cutting needs its own frontage rule
+  (cut each block so every plot touches its edge, or add lanes through deep blocks) independent of the terraces.
+- **A few points where a cell plan's ground disagrees with the world's** [bug] (2026-10-26): Layout test
+  CellPlanGivesTheWorldsGround after the grid-traced rivers (2026-10-26): 4 of 3,324 sampled points disagree (allowed
+  3). Likely rivers that run close together or end in a lake, whose pieces a cell's plan misses
+  (WorldGroundEdits.ByCell reach). Find the points and fix the piece cutting.
+- **The plan's height grid and the drawn near mesh disagree at 7% of corners** [bug] (2026-10-27): Found 2026-10-27
+  building the fixed fine ground: WorldHeights' grid and the planet's near mesh have the same triangles index for
+  index, but about 7% of corners (sampled 14,901 of 206,401) sit up to 2.93 m apart in direction (e.g. vertex 77); the
+  rest agree to under a millimetre. WorldHeights claims to match the drawn ground exactly. Anything planned from the
+  grid (lake triangles and shorelines, heights) is out by up to ~3 m there. Find which jitter or seam treatment
+  differs (SphereGrid's jittered corners vs SphereMesh) and make them one.
+- **Where rivers join, their water overlaps (paler)** [bug] (2026-10-27): At a confluence the ribbons of the rivers
+  flowing in and of the river below overlap, drawn twice (transparent), so the overlap is paler. A stencil 'draw once'
+  won't do (a near river would hide a far lake). Tried 2026-10-27: cut the river below's first stretch (and the wider
+  inflow's last) out of each inflow's ribbon by convex subtraction (LayoutRivers.ConfluenceAt / ShapeWater /
+  Subtract), levels eased to the river below's: left dry gaps and steps at the first junction tried (by cell 8431,
+  just above the pond), so it is off (LayoutRivers.ShapeConfluences). Likely the river below's stations near the
+  junction aren't where its ribbon is drawn, or the cut reaches too far.
+- **Fine ground swap costs ~12 ms on the main thread (the planet's hole cut)** [bug] [low priority] (2026-10-27):
+  Measured 2026-10-27: LayoutCellGround's swap (every 30 m of travel) takes about 12 ms on the main thread, ~10 ms of
+  it in TerrainHoles.AddRange/RemoveRange -> CelestialBodyGenerator.ApplyHoles (its main-thread share: tiles against
+  holes, buffers; the first swap 52 ms with one-off allocations). Under a 60 fps frame alone but a hitch with the
+  rest. Look at moving ApplyHoles' preparation to the worker it already uses, or batching hole changes.
+- **Ledge in the ground by a lane corner** [bug] (2026-10-27): A short raised step with brown bank in the ground at
+  the end of the test fly-over (elevator base, heading 90, 1500 m), seen before and after the GPU hiding: a
+  fine/coarse step or an edit's bank. Look closer with the test camera.
+- **Lanes look broken into dashes in the distance** [bug] (2026-10-28): Seen in Majeric's screenshot, 2026-10-28, at
+  dusk from the shuttle: far lanes drawn as dashes with gaps. Not investigated.
+- **Regular bumps and divots in the fine ground** [fixed] (2026-10-28): Majeric, 2026-10-28. Cause: Lague's perturb
+  pass moved each planet vertex sideways (up to ~6.5 m) AFTER its height was taken, so on a slope every vertex kept
+  the height of a spot metres away; the fine ground's own points (true heights) showed a bump or dip at every vertex,
+  every ~19 m. Fix: perturb first, then heights at the moved vertices (CelestialBodyGenerator.GenerateTerrainMesh and
+  WorldHeightsBaker.Bake), layout re-baked (WorldLayoutBakeAll). Option 2 (smoothing) was tried and removed; the
+  dropped noise layer was put back. Checked from above the elevator base: smooth. Awaiting Majeric's look.
+- **Hairline seams across town paving** [bug] (2026-10-28): Seen 2026-10-28 from 35 m: thin dotted lines across the
+  pale paving of town streets, away from the junctions (probably where a way's strip is cut between cells' grounds or
+  where two laid pieces meet). Related: bug-lanes-look-broken-into-dashes.
 
 ### Fair Weather
 
@@ -2368,6 +2661,22 @@ The ring habitat's garden city.
   Majeric's screenshot (a pole in the middle of the Linford Arcades stairs): the raised walkways' piers avoided the
   ground paths but not other raised ways, so a pier could stand inside a flight of stairs. Piers now also keep clear
   of any raised way whose deck passes below their top. Rocks and lamps: still need a snapshot (F8) of one.
+
+### Menus, HUD and audio
+
+The frontend, the HUD, music and sound.
+
+- **Shuttle set down on its side at the elevator base** [fixed] (2026-10-26): Majeric, 2026-10-26: 'I think you need
+  to work on your parking skills' (the shuttle on its side on the base station's roof). ShuttleBerth tried four spots
+  24 m round the ship and, finding none at the elevator's pad, dropped it unchecked 30 m to the side. Now rings of 16
+  spots out to 96 m; a spot must be level, within 20 m of the ship's height (the pad stands 12 m above the ground
+  beside the base), have ground under the shuttle's whole footprint (eight rays at its reach within a metre), and
+  nothing else within its reach; with none it stays out of the world (logged). Checked: at the elevator start it parks
+  upright on the ground 26 m from the ship. Awaiting Majeric's look.
+- **Frame-rate readout: worst kept as a record** [fixed] (2026-10-26): Majeric, 2026-10-26: 'Worst shouldn't change..
+  unless it gets lower.' DebugOverlay's worst is now the slowest frame since the readout started (F3 or a new scene
+  restarts it; the first 5 s of a scene, loading, don't count), not the slowest of the last 30 frames. Type-checked;
+  awaiting Majeric's look.
 
 ### Tools, tests and housekeeping
 
@@ -2516,6 +2825,19 @@ The editor tools, the test suites, the to-do window, tidying.
   after a release wins (2 s polls), so the ground agent's play-and-render session waited 45 minutes behind other
   agents' compile and test runs and gave up (2026-10-22). A first-come ticket queue in tools/unity.py EditorLock would
   fix it.
+- **python on PATH has no Pillow** [bug] (2026-10-27): python now resolves to C:\Python315, which lacks PIL: unity.py
+  sheet fails. C:\Python313 has it.
+- **Test site moves don't stick: the ship ends up back near the start** [bug] (2026-10-28): Seen 2026-10-28 in an
+  agent's own play session started with unity.py play (the start in the shuttle): unity.py site layout-cell-15184
+  reported True on layout-cell-15184, but Ship.Main and the camera stayed over cell 10191, 6.4 km away, so the fine
+  ground and the lanes never rebuilt there. Earlier the same day site moves worked. Something (the shuttle start or
+  the berth?) puts the ship back.
+
+### Performance
+
+- **Fine ground swap spikes** [bug] (2026-10-27): Refresh log: most swaps take about 2 ms, but the first takes 150 ms
+  (9 cells at once) and some 30 ms. Find what in the swap (collider activation, Physics.SyncTransforms, the lift)
+  costs it.
 
 ## Backlog: retired, won't do
 
@@ -2639,6 +2961,13 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- **A river's spring sits on the railway by the elevator base** [won't do] (2026-10-28): Seen 2026-10-28 at the level
+  crossing in cell 10191 by the elevator base: a river starts on the railway line, and its spring's cap of rocks lies
+  on the lane's level crossing. A spring should be kept off other claims (railways, lanes), or the river's head walked
+  back until it is clear of them. Retired 2026-10-28: won't do. Wrong diagnosis (2026-10-28): cell 10191 has no
+  spring. The rocks are the river's own stream boulders. What is there is a town path crossing the railway right where
+  the railway crosses the river (a rail bridge spot, r17 m). A guard keeping springs 30 m clear of railways
+  (WorldCorridors.KeepSpringsOffRailways) was added and changed nothing: no spring was that close.
 - **Grass and flower models for the wild's open ground** (2026-10-07): The prototype library (Fair Weather's
   Prototypes.asset) has no grass or flower models: the wild's open-ground plants (Tall grass, Meadow plants, Heath
   plants, Dry grass tufts, Tussock) stand in with the generic Plant_1-5. Add CC0 grasses and wildflowers (Quaternius's
@@ -2688,6 +3017,8 @@ The home planet: the wild, the towns, the space elevator.
 - **Old world sits on unedited ground** [low priority] (2026-10-25): With World.GroundEdits.Off (2026-10-25) the old
   railway, water and settlements no longer get their cuttings, beds, basins and terraces, so track can run into
   hillsides. Expected while the old world is set aside; goes away when the planned ground edits layer replaces it.
+- **Landscape on the test world, bake both** (Majeric, 2026-10-27): Do landscaping work on the test world environment,
+  then bake both worlds: more camera control to judge results. Majeric, 2026-10-27.
 
 ### Tools, tests and housekeeping
 
@@ -2709,6 +3040,17 @@ The editor tools, the test suites, the to-do window, tidying.
 - **World layout: the routes map takes 15 s to draw** [low priority] (2026-10-25): LayoutPictures draws lines with
   Texture2D.SetPixel a dot at a time; the routes map takes about 15 s (the routing itself 0.3 s), freezing the editor.
   Draw into a Color32 array instead.
+
+### Performance
+
+- **Prepare for a move to URP** [won't do] [low priority] (Majeric, 2026-10-28): Majeric, 2026-10-28: how do we
+  prepare for a URP change? (New shaders and code already follow the 'Ready for URP' rule in CLAUDE.md.) Steps: 1)
+  inventory every shader, overlay effect (OnRenderImage) and built-in-only camera hook, with a size for each; 2) move
+  shared maths (dapple, atmosphere scattering, ocean) into pipeline-neutral .hlsl includes, shaders thin shells round
+  them; 3) put the overlay effects (atmosphere, ocean, clouds, aurora, cabin flood...) behind one list of passes, each
+  a material and its inputs, so each becomes one URP renderer feature; 4) reference pictures at the standard test
+  sites (ground, Fair Weather, cabin, space; day and night) to check a port against; 5) a small URP trial on a branch
+  with one simple scene to measure the real gain first. See docs/perf-tricks.md item 17.
 
 ## Done
 
@@ -5298,6 +5640,53 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-10-28: [awaiting your look] **Railways cross rivers on the ground, with no bridge** (2026-10-28): Seen
+  2026-10-28 by the elevator base (cell 10191, the Bridge spot at -38,-11): the track runs across the river's bed on
+  the level. The water stops short of the line and the bed is dry gravel under the rails. The corridors count 46 rail
+  bridges, but none is built as a deck over the channel. 2026-10-28: Fixed. A railway's points inside a corridors
+  bridge spot (a line over a river, its radius) are now a structure in the ground edits (WorldGroundEdits.Work): the
+  bed isn't levelled across the channel, the river keeps its water, and the track crosses on the viaduct deck. Seen at
+  the spot by the elevator base. Awaiting Majeric's look
+- 2026-10-28: [awaiting your look] **A town path crosses the railway where the railway crosses a river** (2026-10-28):
+  Seen 2026-10-28 by the elevator base (cell 10191): a town way's level crossing sits on the railway's bridge over a
+  river, so its panels lie over the river bed with the stream's boulders on them, and the river's water stops at the
+  line. A way should cross the line clear of a rail bridge (or the rail bridge should carry the way too). 2026-10-28:
+  Streets and edge paths whose stretch would run over a railway's bridge spot are left out, their ground left open
+  (WorldStreets.OverRailBridge); 0.2 km of streets and 0.4 km of edge paths in all. The spring guard tried first was
+  taken out again (it changed nothing). Awaiting Majeric's look
+- 2026-10-28: [awaiting your look] **Crossings: shallow river bridges and a skewed level crossing** (2026-10-28): A
+  lane meeting a river at a shallow angle gets a long kinked bridge laid along the bank (the span grows up to 3x as
+  the angle flattens). A level crossing near the elevator base is a skewed wedge over a river's gravel, with the rails
+  cutting through it. 2026-10-28: The lane planner now prices a crossing over the sine squared of its angle
+  (WorldLanes, held from a sine of 0.2), so lanes cross square on. River crossings went from 65 to 55, the longest
+  bridge from 41 to 28 m, and bridges over 25 m from 10 to 1. Level crossings are laid flat at the track's bed
+  (WayCrossings.TrackAt), not the ground. Left at the elevator base: the lane there still meets the line and the river
+  at a shallow angle, and a river's spring sits on the railway with its rocks on the crossing (logged separately).
+  Awaiting Majeric's look
+- 2026-10-28: [awaiting your look] **Town paths run across railways and rivers** (2026-10-26): Seen 2026-10-26 in play
+  (layout-cell-8727): a terrace path runs down into the railway's cutting and out again. The inside-settlements layer
+  (WorldStreets) keeps plots off claimed strips but not its paths; paths must stop short of a railway or river (or
+  cross at a bridge), as the lane borders now do (world-layout-borders-on-claims). Built 2026-10-28 (Majeric: 'make a
+  plan and fix the others'): crossings found where each lane or town way meets a river or railway piece in the cell
+  plans (Layout.WayCrossings; plans version 10 carry the lanes' CellCrossings). River: a white Lane Bridge from bank
+  to bank, humped, on a pier when long; railway on its bed: Rail Level Crossing panels at rail-head height with cyan
+  edges; railway in a cutting: the lane bridge rim to rim; railway on a bank: the bank left open 12 m each side of the
+  lane (WorldGroundEdits underpasses) and the track carried on a short pier-less deck; over a tunnel or under a
+  viaduct nothing. Fords are bridges too (the channels are 2 m deep with 1.2 m of water). Awaiting Majeric's look.
+- 2026-10-27: [awaiting your look] **Paths and rivers rebuilt when neighbours change** (2026-10-27): Refresh log of a
+  1.5 km fly-over: rivers built 111 times for about 40 cells, paths 66 for about 28, because a cell is rebuilt
+  whenever its fine neighbours change (its strips reach into them). Fix: each cell lays only what lies over its own
+  ground, so it is built once. *2026-10-27:* Each cell now reads its neighbours' plans too and lays paths, ways, river
+  beds and stones only over its own fine ground (LayoutCellGround.Surface(cell)); river water stays with the cell
+  owning the stretch. Same 1.5 km fly-over: edges 54 builds -> 34, rivers 115 -> 34, no cell built twice; build time
+  1218 -> 796 ms (edges), 654 -> 332 ms (rivers). Awaiting Majeric's look.
+- 2026-10-27: [awaiting your look] **Paths beyond the fine ground sink under the coarse ground** (2026-10-26): Seen
+  2026-10-26: lanes and town paths are strips on the planet's true heights; past the fine patch (about 120 m) the
+  coarse mesh's 16-30 m triangles stand over them in places and they break up. Options: build paths only within the
+  fine ground, lift far ones, or make the far ground follow them. Majeric, 2026-10-26, playing: 'Paths are still
+  clipping the ground too much.. but that seems like a polish task.' Polish, not urgent. 2026-10-27: paths are now
+  laid on the fine ground's own triangles and built only on fine cells (LayoutCellGround), so none can sink under
+  coarse ground; checked 16,120 path vertices, all 3.8-4.4 cm above the drawn ground. Awaiting Majeric's look.
 - 2026-10-26: [checked] **Lane borders are planned across claimed ground (a hedge across a path)** (Majeric,
   2026-10-26): Majeric, 2026-10-26, in play: 'a hedge is attempted to intersect an exclusionary area... this is what
   the voronoi cell data is all about. It's meant to be a thing you can query to determine if you can place an object
@@ -5906,6 +6295,13 @@ The editor tools, the test suites, the to-do window, tidying.
 
 ### Performance
 
+- 2026-10-27: [awaiting your look] **Hole cuts re-mesh both detail levels of each tile** (2026-10-27): Each
+  fine-ground swap re-meshes 2-4 terrain render tiles at both the fine and the coarse level (about 14 ms main thread a
+  cut); tiles near the camera only show fine, so the coarse cut could wait until a tile switches to coarse.
+  *2026-10-27:* Superseded: the fine cells are now hidden from the planet's drawing on the GPU
+  (PlanetRenderTiles.SetCells/HideCells, Earth shader), so no tile is re-meshed; holes cut colliders only. Same
+  fly-over: tile re-meshes 158 -> 0, main-thread cut time 246 -> 67 ms. Switch: LayoutCellGround.HideOnGpu. Awaiting
+  Majeric's look.
 - 2026-10-26: [checked] **Edge building costs about 30 ms a cell** (2026-10-26): Measured 2026-10-26
   (LayoutEdges.Report): 29.5 ms a cell on average, 323 ms the first (graph warm-up). Likely the synchronous GPU height
   read-back per cell, a Geometry Nodes evaluation per wall run, and a collider per hedge piece. Ideas: one batched
