@@ -85,11 +85,30 @@ place by a fixed radius (the ground on Humble Abode is 200-300 m above its 6 km 
 player underground). Set the rigidbody's position and give it the ground's velocity
 (`planetRigidbody.GetPointVelocity(p)`), or the turning planet flings them.
 
+## The test camera (looking round without physics)
+
+`python tools/unity.py --mine cam over 80 0 30` takes the game's own camera off the astronaut (who is held still in the
+planet's frame) and holds it 80 m over them, heading 0 (north), 30 degrees down; it turns with the planet and the
+floating origin follows it. `cam fly <heading> <metres> <m/s> <height> <pitch>` flies a straight line at a height over
+the ground, the same every time (`cam wait` until it's done); `cam shot out.png`, `cam where`, `cam release`. Your own
+session only. With `Temp/refresh.log` (RefreshLog: who rebuilt what, and why) a fly-over shows the streaming's
+refreshes in order: cut the log from the line "test camera flying".
+
 ## Waiting for daylight (Humble Abode)
 
-The day is 600 s. Poll the sun's height at the spot, `dot(up, (sun.Position - spot).normalized)`, every ~8 s from a
-shell loop until it's between about 0.35 and 0.85 (day) or below -0.3 (night). Don't sleep blindly; don't re-save
-positions between polls. A time scale (Time.timeScale) would speed it up but changes physics for everything running.
+The day is 600 s. `python tools/unity.py sun` gives the sun's height at the ship (-1 midnight .. 1 noon); daylight for
+renders is about 0.35 to 0.85, night below -0.3. Don't sleep blindly; don't re-save positions between polls.
+
+**Speed time up in your own session** (Majeric, 2026-10-26: use time acceleration for debugging, "like accelerate
+time to have daylight come around faster"): `python tools/unity.py --mine wait-sun 0.35 0.85` runs the clock 20x
+(`Time.timeScale`) until the sun is there, so any time of day is at most 30 s away, then puts it back to 1. A third
+number sets the rate. `--mine` only after your own `play` succeeded: the tool refuses it in a session no agent's
+`play` started (2026-10-26: an agent pressed on after `play` got no answer, and its `--mine` moved Majeric's ship,
+sped up his clock and stopped his game). Only with `--mine`: never in Majeric's game (without it, wait-sun just waits). The game's own
+TimeWarp (`.` and `,`) can't be used for this: it runs on rails and refuses within 1 km of a surface, since a landed
+ship would be left behind; the time scale steps the same physics more often per frame, so the parked ship and the
+planet's spin stay right. Near the poles the sun may never reach the range (pick a site within about 30 degrees of the equator), and a wait
+that is killed leaves the clock fast: put it back with `--mine eval 'Time.timeScale = 1; return "";'`. The same trick serves any wait on game time (a train's round, a day's lights coming on).
 
 ## Physics tests
 

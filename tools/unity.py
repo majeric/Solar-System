@@ -8,10 +8,15 @@
     python tools/unity.py open-scene Assets/Scenes/LargeSolarSystem.unity   # open a scene (refuses unsaved changes; waits for it)
     python tools/unity.py open-scene Assets/Scenes/Foo.unity --discard      # ...dropping the open scene's changes (a test run's own)
     python tools/unity.py site humble-abode-town   # TestSites.Place: ship and astronaut to a standard site
-    python tools/unity.py sun                      # the sun's height where the ship is (-1 midnight .. 1 noon)
+    python tools/unity.py sun                      # the sun's height where the ship is, or the astronaut when the ship is away (-1 .. 1)
     python tools/unity.py wait-sun 0.35 0.85       # wait until the sun's height at the ship is in that range
+    python tools/unity.py --mine wait-sun 0.35 0.85 [rate]   # ...in your own session, time sped up (20x) meanwhile
     python tools/unity.py shoot out.png 16 5 -18   # render from the ship's frame (right, up, forward metres), looking at it
+                                                   # (the astronaut's instead when the ship is away, parked on the elevator's pad)
     python tools/unity.py sheet out.png a.png b.png --labels "A" "B"   # contact sheet (two columns)
+    python tools/unity.py --mine cam over 80 0 30      # TestCamera: the game's camera off the astronaut, 80 m over it, heading 0 (north), 30 down
+    python tools/unity.py --mine cam fly 90 1500 40 60 15   # ...fly heading 90 for 1500 m at 40 m/s, 60 m over the ground, 15 down
+    python tools/unity.py --mine cam where | shot out.png | release   # where it is; a render from it; give it back
     python tools/unity.py sheet out.png a.png b.png c.png d.png --columns 4 --labels ...   # ...or as many as you like
     python tools/unity.py gn-examples              # refresh, compile, then Geometry Nodes: Create Examples, as a job
     python tools/unity.py locked "what" -- CMD...  # run any commands holding the editor lock (see below)
@@ -20,7 +25,8 @@
     python tools/unity.py players on 2             # launch virtual Player 2 (a second editor); "off 2 3" stops them
 
 Every command that changes the editor checks play mode first and stops if someone else is playing (pass --mine
-if you entered play mode yourself). A play session no agent started (Majeric's) that has had no input for 5 minutes
+if you entered play mode yourself with play; --mine is refused unless the running session is the one an agent's play
+started, and stop refuses Majeric's game unless it has been idle 5 minutes). A play session no agent started (Majeric's) that has had no input for 5 minutes
 is stopped instead (Majeric, 2026-10-07: "assume I'm doing something else and stop the play"); `play` records the
 agent that started a session (Temp/play-owner.json), so agents' own sessions are never stopped this way. Exit code 0 on success, 1 on failure, so it chains in shell scripts.
 
@@ -240,6 +246,31 @@ def _agent_playing():
     return owner
 
 
+def _session_is_agents():
+    """True when the play session running now is the one an agent started with play: Temp/play-owner.json names a
+    live agent and the game's own clock says it began then. A game started from the editor's button after an agent
+    stopped with that button (the owner file left behind) doesn't match, since its start time differs"""
+    owner = _agent_playing()
+    if not owner:
+        return False
+    since = ev("return UnityEngine.Time.unscaledTimeAsDouble.ToString(\"F0\");", quiet=True)
+    try:
+        started = time.time() - float(since)
+    except (TypeError, ValueError):
+        return False
+    return abs(started - owner.get("since", 0)) < 120
+
+
+def require_mine():
+    """--mine skips the play check, so it must really be an agent's session (Majeric, 2026-10-26: an agent's --mine
+    moved his ship, sped up his clock and stopped his game). Not playing: nothing to disturb"""
+    state = playing()
+    if state is None:
+        sys.exit("the editor didn't answer: not touching it")
+    if state == "True" and not _session_is_agents():
+        sys.exit("--mine, but this play session wasn't started by an agent's play (Majeric's game?): not touching it")
+
+
 def stop_if_idle(state):
     """Majeric's rule: a play session no agent started that's had no input for IDLE_LIMIT seconds is stopped. Returns
     the play state after (False once stopped)"""
@@ -318,6 +349,8 @@ def main():
         print(__doc__)
         return 1
     cmd, rest = args[0], args[1:]
+    if mine and cmd not in ("playing", "lock-status", "sheet"):
+        require_mine()
 
     if cmd == "playing":
         # Exits 0 only when nobody is playing, so "playing && <touch the editor>" stops on True or no answer
@@ -405,6 +438,14 @@ def main():
         return 1
 
     if cmd == "stop":
+        # Only an agent's own session, or Majeric's after 5 minutes without input (stop_if_idle stops that itself)
+        if not mine:
+            state = stop_if_idle(playing())
+            if state == "False":
+                print("stopped")
+                return 0
+            if state is None or not _session_is_agents():
+                sys.exit("this play session wasn't started by an agent (Majeric's game?): not stopping it")
         try:
             os.remove(OWNER)
         except OSError:
@@ -487,6 +528,8 @@ def main():
 
     sun_at_ship = """
 var ship = Ship.Main; var p = ship.transform.position;
+var astronaut = UnityEngine.Object.FindFirstObjectByType<PlayerController>();
+if (astronaut && astronaut.gameObject.activeInHierarchy && (astronaut.transform.position - p).magnitude > 100) p = astronaut.transform.position;
 CelestialBody near = null; float best = float.MaxValue;
 foreach (var b in UnityEngine.Object.FindObjectsByType<CelestialBody>(UnityEngine.FindObjectsSortMode.None))
 { if (b.bodyType == CelestialBody.BodyType.Sun) continue; var d = (b.Position - p).magnitude - b.radius; if (d < best) { best = d; near = b; } }
@@ -500,19 +543,30 @@ return UnityEngine.Vector3.Dot(up, (sun.Position - p).normalized).ToString("F2")
 
     if cmd == "wait-sun":
         lo, hi = float(rest[0]), float(rest[1])
-        for _ in range(120):
-            r = ev(sun_at_ship, quiet=True)
-            try:
-                h = float(r)
-            except (TypeError, ValueError):
-                h = None
-            if h is not None and lo <= h <= hi:
-                print("sun height", h)
-                return 0
-            print(r, end=" ", flush=True)
-            time.sleep(8)
-        print("\nthe sun didn't reach", lo, "to", hi)
-        return 1
+        # In your own session (--mine) the clock runs 20x while waiting, so a day passes in 30 s, and is put back
+        # after. The game's TimeWarp runs on rails and refuses near a surface; Time.timeScale steps the same physics
+        # more often per frame, so a parked ship and the planet's spin stay as they are. Never in Majeric's game.
+        rate = float(rest[2]) if len(rest) >= 3 else 20.0
+        fast = mine and rate > 1
+        if fast:
+            ev(f"Time.timeScale = {rate}f; return Time.timeScale.ToString();", quiet=True)
+        try:
+            for _ in range(600 if fast else 120):
+                r = ev(sun_at_ship, quiet=True)
+                try:
+                    h = float(r)
+                except (TypeError, ValueError):
+                    h = None
+                if h is not None and lo <= h <= hi:
+                    print("sun height", h)
+                    return 0
+                print(r, end=" ", flush=True)
+                time.sleep(0.5 if fast else 8)
+            print("\nthe sun didn't reach", lo, "to", hi)
+            return 1
+        finally:
+            if fast:
+                ev("Time.timeScale = 1f; return Time.timeScale.ToString();", quiet=True)
 
     if cmd == "shoot":
         path = os.path.abspath(rest[0]).replace("\\", "/")
@@ -520,10 +574,46 @@ return UnityEngine.Vector3.Dot(up, (sun.Position - p).normalized).ToString("F2")
         fov = rest[4] if len(rest) >= 5 else "60"
         r = ev(f"""
 var ship = Ship.Main; var t = ship.transform; var p = t.position;
+var astronaut = UnityEngine.Object.FindFirstObjectByType<PlayerController>();
+if (astronaut && astronaut.gameObject.activeInHierarchy && (astronaut.transform.position - p).magnitude > 100) {{ t = astronaut.transform; p = t.position; }}
 var eye = p + t.right * {right}f + t.up * {up}f + t.forward * {forward}f;
 return SceneCapture.CaptureFrom(eye, UnityEngine.Quaternion.LookRotation((p - eye).normalized, t.up), "{path}", {fov});""")
         print(r)
         return 0 if r and r.startswith("Saved") else 1
+
+    if cmd == "cam":
+        # TestCamera: a camera free of physics, held in the body's frame (only in your own session: --mine)
+        if not mine:
+            print("cam takes the game's camera: only in your own play session (--mine)")
+            return 1
+        sub, a = rest[0], rest[1:]
+        if sub == "over":
+            h, heading, pitch = (a + ["80", "0", "30"][len(a):])[:3]
+            r = ev(f"return TestCamera.AboveAstronaut({h}f, {heading}f, {pitch}f);")
+        elif sub == "fly":
+            heading, dist, speed, h, pitch = (a + ["0", "1000", "30", "60", "15"][len(a):])[:5]
+            r = ev(f"return TestCamera.Fly({heading}f, {dist}f, {speed}f, {h}f, {pitch}f);")
+        elif sub == "wait":
+            r = None
+            for _ in range(600):
+                r = ev("return TestCamera.Flying.ToString();", quiet=True)
+                if r != "True":
+                    break
+                time.sleep(2)
+            r = ev("return TestCamera.Where();")
+        elif sub == "where":
+            r = ev("return TestCamera.Where();")
+        elif sub == "shot":
+            path = os.path.abspath(a[0]).replace("\\", "/")
+            fov = a[1] if len(a) > 1 else "60"
+            r = ev(f"var c = UnityEngine.Camera.main; return SceneCapture.CaptureFrom(c.transform.position, c.transform.rotation, \"{path}\", {fov});")
+        elif sub == "release":
+            r = ev("return TestCamera.Release();")
+        else:
+            print("cam over|fly|wait|where|shot|release")
+            return 1
+        print(r)
+        return 0 if r and not r.startswith(("no ", "not ", "take ")) else 1
 
     if cmd == "sheet":
         from PIL import Image, ImageDraw

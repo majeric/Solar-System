@@ -5,6 +5,8 @@ using UnityEngine;
 /// Standard places round the solar system for tests, renders and checks, so nobody improvises (an agent once kept
 /// testing the ship's ladder by dropping the ship onto trees). Each site finds safe ground itself (by ray, flat and
 /// clear), and places the ship and/or the astronaut there moving with it. Play mode only.
+/// On Humble Abode's ground sites the ship parks on the elevator's pad and only the astronaut goes to the site (but
+/// for pad-&lt;name&gt;, terrain-seam and ground-edits-plot, which are about the ship itself).
 ///
 ///     TestSites.Place("humble-abode-town", ship: true, player: true)   // from a test or a CLI eval
 ///
@@ -84,6 +86,10 @@ public static class TestSites
 		{
 			s.TogglePiloting();
 		}
+
+		// The ship waits on the elevator's pad for every ground site but those about the ship itself (Majeric, 2026-10-26:
+		// "For testing purposes put the ships on the landing pad"): set down anywhere else it landed on whatever was there
+		_parkOnPad = site != null && !site.StartsWith("pad-") && site != "terrain-seam" && site != "ground-edits-plot";
 
 		switch (site)
 		{
@@ -179,6 +185,9 @@ public static class TestSites
 
 	private delegate bool GroundFinder(CelestialBody body, out Vector3 point, out Vector3 up, out Vector3 forward);
 
+	/// Whether this placement parks the ship on the elevator's pad and sets only the astronaut at the site
+	private static bool _parkOnPad;
+
 	/// The ship parked on flat, clear ground found by the finder, the astronaut a few paces off its nose
 	private static bool OnGround(Ship ship, PlayerController player, bool placeShip, bool placePlayer, GroundFinder find, string where)
 	{
@@ -194,6 +203,15 @@ public static class TestSites
 
 		IRotatingFrame frame = RotatingFrame.Of(body);
 		Vector3 Velocity(Vector3 point) => frame != null ? frame.VelocityAt(point) : body.VelocityAt(point);
+		if (placeShip && _parkOnPad)
+		{
+			_parkOnPad = false;
+			if (!OnGround(ship, player, true, false, ElevatorPad, SpaceElevator.PadName))
+			{
+				return false;
+			}
+			placeShip = false;
+		}
 		if (placeShip)
 		{
 			Vector3 shipPos = ground + up * 4;
