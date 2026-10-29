@@ -1,0 +1,194 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Laid on the Ground</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .diagram { overflow-x: auto; margin: 1.6rem 0; }
+  .diagram svg { display: block; width: 100%; min-width: 640px; height: auto; }
+  .diagram text { font-family: "IBM Plex Sans", sans-serif; fill: var(--ink); font-size: 13px; }
+  .diagram .small { font-size: 11px; fill: var(--muted); }
+  .diagram .mono { font-family: "JetBrains Mono", monospace; font-size: 11px; fill: var(--muted); }
+  .diagram .panel { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+  .diagram .ground { fill: none; stroke: var(--ink); stroke-width: 2; }
+  .diagram .vert { fill: var(--ink); }
+  .diagram .edge { stroke: var(--faint); stroke-width: 1; stroke-dasharray: 3 4; }
+  .diagram .path { fill: none; stroke: var(--accent); stroke-width: 3; }
+  .diagram .path.bad { stroke: var(--warm); stroke-dasharray: 6 4; }
+  .diagram .dot { fill: var(--accent); }
+  .diagram .dot.bad { fill: var(--warm); }
+  .diagram .under { fill: var(--warm); fill-opacity: 0.25; }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Humble Abode &middot; the ground and what lies on it</span>
+</nav>
+
+<header class="hero">
+  <img src="img/ground/hero.jpg" alt="Humble Abode from above: a winding river of pale blue water between grey-brown banks with tufts of grass, white lanes meeting at corners with dark hedges and walls along them, a purple tree at one junction, and a lake and mountains beyond">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Humble Abode</div>
+    <h1>Laid on the Ground</h1>
+    <p class="dek">Lanes between hedges, rivers with banks and lakes at their ends, and the night we stopped guessing where the ground was. One rule from Majeric made every path sit on the land instead of through it.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>4 cm</b><span>every path and riverbed above the ground, straight up</span></div>
+      <div><b>0</b><span>of 2,600 seam vertices between cells unmatched</span></div>
+      <div><b>~2 m</b><span>the fine ground's triangles, each near triangle cut 9 a side</span></div>
+      <div><b>56,908</b><span>laid vertices measured: none below the ground</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Game/Layout/LayoutCellGround.cs</code> (new) &middot; <code>Game/Layout/LayoutRivers.cs</code> (new) &middot; <code>Game/Layout/WorldLakes.cs</code> (new) &middot; <code>Game/Layout/LayoutEdges.cs</code> &middot; <code>Game/Layout/LaneSides.cs</code> &middot; <code>docs/world-plan.md</code> (Recipes)</p>
+
+    <p>Since the clean slate of 22 October, Humble Abode is being planned from the top down: provinces, then cells, then what each cell holds, all as data, before anything is built. By 26 October the plan was detailed enough to build the first things that lie on the land: the lanes between cells, the streets of the towns, and the rivers. Each got a <em>recipe</em> first, agreed in <code>docs/world-plan.md</code> before a line was written (Majeric: &ldquo;I imagine each thing we build is going to have a &lsquo;recipe&rsquo; that we'll have to discuss&rdquo;).</p>
+
+    <h2>A lane is a path, not two hedges</h2>
+    <p>The first lanes came out as hedges meeting at the cells' corners, and Majeric put the recipe straight:</p>
+    <div class="said">
+      <p>&ldquo;A lane isn't intersecting hedges. It's a path between hedges on either side and the path is contiguous... people don't walk on hedges.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>So now the path is the lane, about 4 m wide down the middle of a cell edge, running unbroken through every corner. Each side of it belongs to the cell on that side, and that cell says what lines it: a hedge, a dry stone wall on steep, high or dry ground, a wooden fence in the tropics. Every farmed cell leaves a gap onto a lane so you can get in, and where lanes meet there is now and then a tree of the region's own kind, or a signpost where three or more come together. The plan says all of it (<code>LaneSides</code>); the builder only reads.</p>
+  </div>
+
+  <figure class="wide"><img src="img/ground/lane.jpg" alt="Close over a lane from a few metres up: a pale brown path running across green dappled ground, a dark hedge line on each side set back from it, with a gap in one side; a river with grass on its bank in the distance"><figcaption>A lane: the path runs on, each side lined by its own cell, with a gap into a field.</figcaption></figure>
+
+  <div class="col">
+    <h2>Rivers with banks</h2>
+    <p>The river's recipe was Claude's proposal, and Majeric added to it: &ldquo;river grass along the bank in seed clumps&rdquo;, and &ldquo;rocks in places where they would gather at turns&rdquo;. The grass is grown by Kerr's seeding, the same process that places the planet's forests, from a few parents, so it gathers in clumps instead of an even strip; thickest on the inside of bends. The rocks follow how real rivers sort their load: gravel on the inside of a bend where the water slows, bigger rocks at the foot of the outer bank where it runs fastest, boulders mid-stream on steep stretches, a gravel bar below a confluence.</p>
+    <p>The first beds were the grass colour. Majeric: &ldquo;Riverbeds should have a different dappled texture. Browns and greys.&rdquo; The bed is now a strip mixed point by point from three browns and three greys, with the dappled shader's bigger, bolder circles reading as pebbles. Then: &ldquo;the land to river transition is a bit severe.&rdquo; So the bed reaches 2.5 m up the banks past the water and thins out raggedly into the grass, and a lake's bed does the same up its shore.</p>
+  </div>
+
+  <figure class="wide"><img src="img/ground/bank.jpg" alt="Eye level at a river: clear blue water with pale rocks, the near bank a brown and grey pebbled strip fading into grass with spiky grass tufts and bulrushes; the far bank a grey pebbled slope with grass and bulrushes along its top; the astronaut wading mid-stream"><figcaption>Browns and greys on the bed, the bank thinning into grass, river grass and bulrushes in clumps.</figcaption></figure>
+
+  <div class="col">
+    <h2>&ldquo;Painting is avoiding the problem&rdquo;</h2>
+    <p>Then came the night of 26 October. Paths clipped into the ground, slipping under it on one slope and floating on the next. Rivers didn't meet their lakes. Each fix found a new seam, and each screenshot found one problem but missed the next. Majeric:</p>
+    <div class="said">
+      <p>&ldquo;I'm frustrated that we can't seem to achieve the level of polish that this project deserves... The only tool you really have in your toolbox is ensuring the precision from the start in math and code.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>Painting the paths into the ground's texture was suggested, and Majeric turned it down: &ldquo;Painting is avoiding the problem.&rdquo; So we went back to why it clipped at all. The ground and everything on it were separate surfaces, each made of flat triangles through its own points: the ground's vertices 2 m or 30 m apart, a path's every 2 m along it. Each was a guess at the same curved hill, and the guesses only agreed where they happened to share a point. Between those points a path's straight chord could pass under the ground's fold. On top of that, the fine ground round the player was laid out from wherever the player stood, so the same spot got different triangles at every rebuild, and a path that fitted once didn't fit the next time.</p>
+    <p>Majeric put the rule in one sentence:</p>
+    <div class="said">
+      <p>&ldquo;Where two ground triangles meet along an edge, if a path runs through it, then there needs to also be an edge in the path that aligns with that common ground tri edge.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>Not the same vertices: parallel facets. If every piece of a path lies over exactly one ground triangle, in that triangle's plane, a fixed lift above it, then the two surfaces can't cross anywhere.</p>
+  </div>
+
+  <figure class="wide">
+    <div class="diagram">
+      <svg viewBox="0 0 900 260" role="img" aria-label="Cross-section of ground made of three straight segments meeting at two folds. Left: a path with its own points every few metres cuts straight across a fold and dips under the ground. Right: the path is cut wherever a ground edge lies beneath it, each piece parallel to the ground segment below, a fixed lift above, so it never crosses.">
+        <rect class="panel" x="10" y="10" width="430" height="210" rx="8"/>
+        <rect class="panel" x="460" y="10" width="430" height="210" rx="8"/>
+        <text x="26" y="34" class="mono">before: the path's own points</text>
+        <text x="476" y="34" class="mono">after: cut at every ground edge</text>
+        <!-- left ground -->
+        <path class="edge" d="M150 60 L150 200 M300 60 L300 200"/>
+        <path class="ground" d="M30 150 L150 100 L300 140 L420 100"/>
+        <circle class="vert" cx="150" cy="100" r="3.5"/><circle class="vert" cx="300" cy="140" r="3.5"/>
+        <path class="path bad" d="M30 142 L230 118 L340 126 L420 92"/>
+        <circle class="dot bad" cx="30" cy="142" r="3.5"/><circle class="dot bad" cx="230" cy="118" r="3.5"/><circle class="dot bad" cx="340" cy="126" r="3.5"/><circle class="dot bad" cx="420" cy="92" r="3.5"/>
+        <text x="100" y="160" class="small">dips under the fold</text>
+        <text x="26" y="196" class="small">two guesses at the same hill, through</text>
+        <text x="26" y="210" class="small">different points: they cross between them</text>
+        <!-- right ground -->
+        <path class="edge" d="M600 60 L600 200 M750 60 L750 200"/>
+        <path class="ground" d="M480 150 L600 100 L750 140 L870 100"/>
+        <circle class="vert" cx="600" cy="100" r="3.5"/><circle class="vert" cx="750" cy="140" r="3.5"/>
+        <path class="path" d="M480 142 L600 92 L750 132 L870 92"/>
+        <circle class="dot" cx="480" cy="142" r="3.5"/><circle class="dot" cx="600" cy="92" r="3.5"/><circle class="dot" cx="750" cy="132" r="3.5"/><circle class="dot" cx="870" cy="92" r="3.5"/>
+        <text x="612" y="78" class="small">a vertex over every ground edge</text>
+        <text x="476" y="196" class="small">each piece parallel to the triangle under it,</text>
+        <text x="476" y="210" class="small">4 cm above, lifted straight up: never through</text>
+        <text x="450" y="246" text-anchor="middle" class="small">The plain line is the ground, dots its vertices; dashed lines are the ground's edges seen end-on; the path in colour.</text>
+      </svg>
+    </div>
+    <figcaption>Majeric's rule in cross-section: the path gets an edge wherever the ground has one.</figcaption>
+  </figure>
+
+  <div class="col">
+    <h2>Ground fixed to the world</h2>
+    <p>The rule needs ground that doesn't move, so the first step was to fix the fine ground to the world layout's cells instead of to the player (<code>LayoutCellGround</code>). A cell's fine ground is the planet's own near triangles whose centres lie in the cell, using the generator's own test, so the two agree triangle for triangle. Each near triangle is cut nine a side, about 2 m, always the same way: from its corners taken in the order of their numbers. So a point two cells share is computed identically by both, to the last bit, whichever is built first. Cells within 250 m of the player are fine; round them a border ring uses the near mesh's own triangles, split only along edges that touch a fine cell, so it meets both sides exactly. A cell's fine ground is loaded and unloaded but never changed.</p>
+    <p>Then everything flat (lanes, town ways, verges, river and lake beds) goes through one function, <code>GroundSurface.ConformTriangles</code>, which cuts each of its triangles at every edge of the fine ground it crosses and puts each piece in the plane of the small triangle under it. The steps are <a href="#build-a-conforming-path">below</a> for anyone who wants to do the same.</p>
+    <p>One detail took a second try. The first version lifted each piece 4 cm along its triangle's normal. Where the ground folds sharply, a channel's floor meeting its bank, a piece leaning out along its normal pushed into the next triangle's slope. Lifting straight up, along the direction from the planet's centre, keeps the same height over the ground at every point and can't lean into a neighbour.</p>
+
+    <h2>Water meets water by numbers</h2>
+    <p>The rivers that didn't meet their lakes got the same treatment: numbers, not looking. A river flowing into a lake ends exactly where its level comes down to the lake's surface, its last cross-section at that level. A river flowing out is cut along the near triangles' edges where the lake's triangles end, its level eased from the surface. The lake's water and bed use the near mesh's own vertices, so the lakes file now records which corner each point stands for.</p>
+
+    <h2>Checking without looking</h2>
+    <p>Screenshots can't find every seam, and nothing that only shows in motion. So two checks measure instead. <code>CheckSeams</code> confirms every vertex on a fine cell's open edge matches a neighbour's, normal included: 2,600 seam vertices, 0 unmatched. <code>CheckLaid</code> measures every laid vertex straight down to the drawn ground: 40,788 bed and 16,120 path vertices, all between 3.8 and 4.4 cm above it, none below.</p>
+    <div class="callout"><p><strong>The lesson:</strong> two surfaces that each approximate the same shape will cross somewhere between their points. Don't make the guesses closer; make one surface follow the other's facets exactly, and prove it with a measurement rather than a picture.</p></div>
+    <p>Not done yet: where two rivers join, their water still overlaps (a first try at cutting it left gaps and steps, and is switched off), and paths and beds stop at the edge of the fine cells, about 250 m out.</p>
+  </div>
+
+  <div class="col">
+    <section class="tutorial" id="build-a-conforming-path">
+      <div class="eyebrow">Build it yourself</div>
+      <h2>A path that never sinks into the ground</h2>
+      <p>For Unity developers with a terrain mesh and something flat to lay on it: a road, a decal mesh, a riverbed. The idea in one sentence: clip the thing against every ground triangle under it, and put each clipped piece on that triangle's plane.</p>
+
+      <h3><span class="n">1</span>Find the ground triangles underneath</h3>
+      <p>Work in a 2D frame looking straight down. On a sphere, Heliopause uses a gnomonic projection about the triangle's middle (a tangent plane, projecting through the centre), because straight edges on the ground stay straight in it. On flat terrain, plain x and z will do. For each triangle of the path, gather the ground triangles whose bounds overlap it; Heliopause compares angular reaches on the sphere, then skips small triangles by a bounding box.</p>
+
+      <h3><span class="n">2</span>Clip to each one</h3>
+      <p>Sutherland&ndash;Hodgman clipping: cut the path triangle by each of the ground triangle's three edges in turn, keeping the part on the inside. What's left is a convex polygon of up to six corners that lies wholly over that one ground triangle.</p>
+<pre><code>polygon.Clear();
+polygon.Add(a); polygon.Add(b); polygon.Add(c);
+Clip(polygon, g0, g1, clipped);   <span class="c">// keep what is left of each edge</span>
+Clip(clipped, g1, g2, polygon);
+Clip(polygon, g2, g0, clipped);
+if (clipped.Count &lt; 3) { return; }</code></pre>
+
+      <h3><span class="n">3</span>Put each corner on the ground's plane, then lift it</h3>
+      <p>Each corner of the clipped polygon becomes a ray from the planet's centre; intersect it with the ground triangle's plane, then add the lift along that same ray.</p>
+<pre><code>Vector3d direction = frame.Unproject(x);
+double along = Vector3d.Dot(normal, p0) / Vector3d.Dot(normal, direction);
+<span class="c">// Lifted straight up, not along the triangle's normal: a piece leaning</span>
+<span class="c">// on its normal can dip into the next triangle's slope where the ground folds</span>
+Vector3d at = direction * (along + liftUnit);</code></pre>
+      <div class="callout"><p><strong>The one rule that matters:</strong> the ground must be the same triangles every time you lay on it. If the ground is rebuilt with different triangles, the path conforms to ground that's no longer there.</p></div>
+
+      <h3><span class="n">4</span>Weld the pieces</h3>
+      <p>Neighbouring pieces each compute the points on their shared edge from their own side, a fraction of a millimetre apart in floats, and the ground shows through as hairlines. Merge points within a tiny distance of each other (Heliopause uses a millionth of the radius, 6 mm) into one vertex. Fan-triangulate each polygon and check its winding faces outward.</p>
+
+      <h3>Two bugs worth learning from</h3>
+      <p><strong>The lift along the normal.</strong> Pieces at the foot of a river's bank dipped into the bank. Each was 4 cm above its own triangle, but leaning along a tilted normal it crossed into the next one. Lift along the up direction instead.</p>
+      <p><strong>Ground laid out from the player.</strong> Paths fitted, then didn't, after walking a little way. The fine ground was cut fresh round wherever the player stood, so the same spot got new triangles. Tie the ground to the world, not the viewer.</p>
+
+      <h3>Next project ideas</h3>
+      <ul>
+        <li>Cut where two rivers join, so the water doesn't overlap.</li>
+        <li>Carry paths beyond the fine cells onto the coarser ground the same way.</li>
+      </ul>
+    </section>
+  </div>
+
+  <div class="col">
+    <h2>Recap</h2>
+    <ol>
+      <li>Every built thing gets a recipe, agreed first; the plan decides and the builder reads.</li>
+      <li>A lane is a contiguous path, each side lined by its own cell.</li>
+      <li>Rivers sort their stones like real ones and fade into the grass at the bank.</li>
+      <li>The fine ground is fixed to the world's cells, cut the same way every time.</li>
+      <li>Everything flat is cut at every ground edge and lies parallel to it, 4 cm up.</li>
+      <li>Seams and lifts are measured, not eyeballed.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="night-of-bugs.html"><small>Previous</small>A Night of Bugs</a>
+      <a class="next" href="refresh.html"><small>Next</small>Why at All?</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Pictures are captures from the game. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>

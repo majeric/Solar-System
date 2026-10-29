@@ -1,0 +1,234 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Why at All?</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .diagram { overflow-x: auto; margin: 1.6rem 0; }
+  .diagram svg { display: block; width: 100%; min-width: 640px; height: auto; }
+  .diagram text { font-family: "IBM Plex Sans", sans-serif; fill: var(--ink); font-size: 13px; }
+  .diagram .small { font-size: 11px; fill: var(--muted); }
+  .diagram .mono { font-family: "JetBrains Mono", monospace; font-size: 11px; fill: var(--muted); }
+  .diagram .axis { stroke: var(--line); stroke-width: 1.2; }
+  .diagram .bar { fill: var(--faint); fill-opacity: 0.5; }
+  .diagram .bar.bad { fill: var(--warm); fill-opacity: 0.8; }
+  .diagram .bar.mid { fill: var(--warm); fill-opacity: 0.4; }
+  .diagram .bar.good { fill: var(--accent); fill-opacity: 0.8; }
+  .diagram .panel { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+  .diagram .tri { fill: var(--faint); fill-opacity: 0.25; stroke: var(--line); stroke-width: 1; }
+  .diagram .tri.hid { fill: none; stroke: var(--warm); stroke-dasharray: 3 3; }
+  .diagram .fold { fill: var(--warm); }
+  .diagram .arrow { stroke: var(--muted); stroke-width: 1.4; fill: none; }
+  .diagram .head { fill: var(--muted); }
+  .diagram .cell { fill: none; stroke: var(--ink); stroke-width: 1.4; }
+  .diagram .own { fill: var(--accent); fill-opacity: 0.18; stroke: var(--accent); stroke-width: 2; }
+  .diagram .path { fill: none; stroke: var(--warm); stroke-width: 5; stroke-linecap: round; }
+  .diagram .path.mine { stroke: var(--accent); }
+  .diagram .path.theirs { stroke: var(--faint); stroke-dasharray: 2 6; }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Under the hood &middot; chasing redundant refreshes</span>
+</nav>
+
+<header class="hero">
+  <img src="img/refresh/hero.jpg" alt="Humble Abode from above with the fine ground switched off: the planet's own surface is gone in cell-shaped patches, each a dark blue hole bounded by white lanes, with a river crossing them; beyond, the untouched green ground with a jagged edge where its triangles stop">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Under the hood</div>
+    <h1>Why at All?</h1>
+    <p class="dek">The landscape kept rebuilding as Majeric flew over it. A log of every refresh, a camera that flies the same route every time, and a question that beat an optimisation: not how to cut holes faster, but why cut them at all.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>350 &rarr; 0</b><span>terrain tiles re-meshed on one 1.5 km fly-over</span></div>
+      <div><b>548 &rarr; 67 ms</b><span>main-thread time spent cutting holes</span></div>
+      <div><b>115 &rarr; 34</b><span>river builds on the same route</span></div>
+      <div><b>0</b><span>cells built twice</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Game/Debug/RefreshLog.cs</code> (new) &middot; <code>Game/Debug/TestCamera.cs</code> (new) &middot; <code>Game/Debug/FrameProfile.cs</code> &middot; <code>Game/Layout/LayoutCellGround.cs</code> &middot; <code>Celestial/PlanetRenderTiles.cs</code> &middot; <code>Celestial/Shaders/Surface/Earth.shader</code> &middot; <code>Celestial/TerrainHoles.cs</code> &middot; <code>Game/Layout/LayoutEdges.cs</code> &middot; <code>Game/Layout/LayoutRivers.cs</code></p>
+
+    <h2>60 frames a second</h2>
+    <p>On 26 October Majeric set the target: &ldquo;My target is 60fps.&rdquo; That's 16.7 ms a frame for everything. We built a tool to see where the frame goes, <code>FrameProfile</code>: it records a stretch of play in the editor and writes out the time by thread and by marker, with CPU, GPU and counters. Its first reading at the elevator's base gave 47 to 53 fps in the editor, of which 8 to 10 ms a frame was the editor itself (the Scene view, gizmos, windows). The game's own main thread took 10 to 12 ms.</p>
+    <p>The lanes from <a href="ground.html">the previous entry</a> were the first thing it caught. Building one cell's lanes took 57 ms in one frame, a visible hitch. Spreading it out (plans read on a worker thread, graphs evaluated on workers, trees and signposts copied from templates, long borders built in 48 m stretches) brought it to 4.6 ms over several frames, never more than 3 ms in any one.</p>
+
+    <h2>&ldquo;Not on a distance threshold&rdquo;</h2>
+    <p>A day later the ground had been fixed to the world's cells, and everything flat laid to its triangles. Then Majeric flew over it:</p>
+    <div class="said">
+      <p>&ldquo;I see the terrain tiles pop in... I'm also seeing the landscaping repeatedly refresh as I'm flying over it and I'm pretty sure it's not on a distance threshold. I think you need to do some logging and sequence how refreshing is occuring to eliminating redundancy.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>A frame profile tells you how long something took, not how often it happened or why. And a screenshot shows one moment; a refresh that shouldn't have happened looks exactly like one that should. So we built two tools first.</p>
+    <p><code>RefreshLog</code> writes one line to <code>Temp/refresh.log</code> every time anything rebuilds ground or what lies on it: the time, the frame, how far the camera has moved since the last line, who did it, and what. The fine ground, the lanes, the rivers, the planet's generator and its tiles all write to it. Reading it, the question becomes simple: is the same cell built twice with little movement in between?</p>
+    <p>The second tool came from Majeric too: &ldquo;You need an accurate means of looking around when landscaping.&rdquo; <code>TestCamera</code> takes the game's camera off the astronaut, free of physics, and flies a straight line over the ground at a set height and speed. Every measurement below is the same route: 1.5 km at 40 m/s, 60 m up. Change one thing, fly it again, compare the logs.</p>
+
+    <h2>The baseline</h2>
+    <p>The first flight: 36 rounds of fine-ground changes, 62 hole cuts in the planet (16 of them the same holes cut twice), 350 terrain tiles re-meshed, and 548 ms of main-thread time spent cutting.</p>
+    <p>Holes, because the fine ground replaces the planet's own drawn surface. Where a cell turns fine, the planet's triangles there have to go, or they'd show through. They were cut out of the planet's render tiles and colliders, and every cut re-meshed the tiles it touched.</p>
+    <p>The log showed why there were so many rounds. The fine set was worked out again every 30 m of travel, so at 40 m/s that was more than once a second. A new round could begin before the planet had finished the last cut. And adding the new holes and removing the old ones were two separate changes, each with its own re-mesh. So the first fix was three small ones: recentre every 80 m, wait for the planet's cut before starting a new round, and add and remove holes in one change (<code>TerrainHoles.Replace</code>). Flying again: 17 rounds, 17 cuts, none twice, 158 tile re-meshes, 246 ms.</p>
+
+    <h2>Majeric's two questions</h2>
+    <p>That was a good result, and it might have stopped there. Majeric read the numbers and asked:</p>
+    <div class="said">
+      <p>&ldquo;17 separate holes or same hole 17 times?&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>Separate holes; the rounds were right now. And then the better question:</p>
+    <div class="said">
+      <p>&ldquo;Why are we cutting holes multiple times at all?&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+    <p>The work had been how to cut holes less often. But the planet's drawn surface never needed to change shape. It only needed to not be <em>drawn</em> where the fine ground was. That's a job for the GPU.</p>
+    <p>Each vertex of the planet's near render tiles now carries the number of the layout cell it belongs to (in TexCoord3, plus one so that zero means none). Vertices on a cell's edge are copied, one per cell, so all three corners of every triangle carry the same number. A small texture, <code>_HiddenCells</code>, holds one byte a cell. In the Earth shader's vertex stage, a vertex whose cell is marked hidden is moved to the mesh's origin. All three corners of its triangle land on the same point, the triangle has no area, and nothing is drawn. The shader uses <code>addshadow</code>, so the shadow pass runs the same vertex code and a hidden cell casts no shadow either.</p>
+  </div>
+
+  <figure class="wide">
+    <div class="diagram">
+      <svg viewBox="0 0 900 270" role="img" aria-label="How a cell is hidden on the GPU. Left: a strip of planet triangles, each vertex labelled with its cell number. Middle: a row of bytes, the hidden cells texture, with cell 7 set. Right: cell 7's triangles drawn dashed, their corners collapsed to one point, while cells 6 and 8 still draw.">
+        <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker></defs>
+        <rect class="panel" x="10" y="10" width="300" height="220" rx="8"/>
+        <rect class="panel" x="330" y="10" width="220" height="220" rx="8"/>
+        <rect class="panel" x="570" y="10" width="320" height="220" rx="8"/>
+        <text x="26" y="34" class="mono">tile vertices carry a cell (uv3)</text>
+        <text x="346" y="34" class="mono">_HiddenCells: a byte a cell</text>
+        <text x="586" y="34" class="mono">vertex stage: hidden &rarr; folded</text>
+        <!-- left triangles: cells 6,7,8 -->
+        <path class="tri" d="M30 180 L90 80 L120 180 Z"/><text x="80" y="160" class="small">6</text>
+        <path class="tri" d="M120 180 L150 80 L210 180 Z"/><text x="160" y="160" class="small">7</text>
+        <path class="tri" d="M210 180 L240 80 L295 180 Z"/><text x="245" y="160" class="small">8</text>
+        <text x="26" y="210" class="small">edge vertices copied, one per cell</text>
+        <!-- texture -->
+        <rect x="350" y="100" width="28" height="28" class="tri"/><text x="364" y="119" text-anchor="middle" class="mono">0</text>
+        <rect x="380" y="100" width="28" height="28" class="tri"/><text x="394" y="119" text-anchor="middle" class="mono">0</text>
+        <rect x="410" y="100" width="28" height="28" class="fold"/><text x="424" y="119" text-anchor="middle" class="mono">1</text>
+        <rect x="440" y="100" width="28" height="28" class="tri"/><text x="454" y="119" text-anchor="middle" class="mono">0</text>
+        <rect x="470" y="100" width="28" height="28" class="tri"/><text x="484" y="119" text-anchor="middle" class="mono">0</text>
+        <text x="364" y="146" text-anchor="middle" class="small">5</text><text x="394" y="146" text-anchor="middle" class="small">6</text><text x="424" y="146" text-anchor="middle" class="small">7</text><text x="454" y="146" text-anchor="middle" class="small">8</text><text x="484" y="146" text-anchor="middle" class="small">9</text>
+        <text x="346" y="190" class="small">cell 7 turned fine: set its byte.</text>
+        <text x="346" y="205" class="small">No mesh is touched.</text>
+        <path class="arrow" d="M300 130 L345 115" marker-end="url(#arr)"/>
+        <path class="arrow" d="M505 115 L580 115" marker-end="url(#arr)"/>
+        <!-- right -->
+        <path class="tri" d="M590 180 L650 80 L680 180 Z"/><text x="640" y="160" class="small">6</text>
+        <path class="tri hid" d="M680 180 L710 80 L770 180 Z"/>
+        <circle class="fold" cx="725" cy="130" r="4"/>
+        <path class="arrow" d="M690 170 L719 136 M712 90 L723 122 M760 172 L731 136" marker-end="url(#arr)"/>
+        <path class="tri" d="M770 180 L800 80 L855 180 Z"/><text x="805" y="160" class="small">8</text>
+        <text x="586" y="210" class="small">3 corners on one point: no area, nothing drawn</text>
+        <text x="450" y="256" text-anchor="middle" class="small">The same in the shadow pass (addshadow). Only the colliders are still cut, and their tiles are far fewer.</text>
+      </svg>
+    </div>
+    <figcaption>Hiding a cell is one byte in a texture; the vertex shader folds its triangles away.</figcaption>
+  </figure>
+
+  <div class="col">
+<pre><code><span class="c">// A hidden cell's vertex (uv3.x is its cell plus one; 0 for none)</span>
+<span class="c">// moves to the centre: its triangles, whose corners are all that</span>
+<span class="c">// cell's, fold to nothing and are not drawn</span>
+if (_CellHiding &gt; 0.5 &amp;&amp; v.texcoord3.x &gt; 0.5)
+{
+	float c = v.texcoord3.x - 1;
+	float width = _HiddenCells_TexelSize.z;
+	float row = floor((c + 0.5) / width);
+	float2 uv = (float2(c - row * width, row) + 0.5)
+		* _HiddenCells_TexelSize.xy;
+	if (tex2Dlod(_HiddenCells, float4(uv, 0, 0)).r &gt; 0.5)
+	{
+		v.vertex = float4(0, 0, 0, 1);
+	}
+}</code></pre>
+    <p>Only the colliders still need real holes, since physics can't be told to ignore triangles in a shader. On the same flight: 0 render tiles re-meshed, and 67 ms of cutting in total, all of it collider tiles.</p>
+  </div>
+
+  <figure class="wide"><img src="img/refresh/gpu-compare.jpg" alt="Two renders of the same hillside with white lanes and a river, side by side, labelled before: holes cut, and after: hidden on the GPU; they look the same"><figcaption>Before and after, from the same place. They should look identical, and they do: the change is only in what it costs.</figcaption></figure>
+
+  <div class="col">
+    <h2>Built once, not every time a neighbour arrives</h2>
+    <p>With the ground quiet, the log showed the next thing: lanes and rivers were rebuilt when a <em>neighbouring</em> cell turned fine. A lane runs down the edge between two cells, so its strip lies half over each. When it was laid, the half over a cell that wasn't fine yet had nothing to lie on; when that cell turned fine, the lane was built again to cover it. Rivers wander across cell edges, so they did it even more.</p>
+    <p>The fix was to change who owns what. Each cell now reads its neighbours' plans as well as its own, but lays only the pieces that lie over its own fine ground. A lane on an edge between cells A and B is laid in two halves, A's by A and B's by B, whenever each turns fine. Nothing needs rebuilding when a neighbour comes or goes. River water, which isn't laid on the ground, stays with the cell that owns that stretch.</p>
+  </div>
+
+  <figure class="wide">
+    <div class="diagram">
+      <svg viewBox="0 0 900 230" role="img" aria-label="Two neighbouring cells A and B with a lane on the edge between them. Before: A lays the whole lane, and again when B turns fine. After: A lays only the part over its own ground, B lays the rest when it turns fine; each built once.">
+        <rect class="panel" x="10" y="10" width="430" height="190" rx="8"/>
+        <rect class="panel" x="460" y="10" width="430" height="190" rx="8"/>
+        <text x="26" y="34" class="mono">before: whole strip, rebuilt</text>
+        <text x="476" y="34" class="mono">after: each lays its own ground</text>
+        <path class="own" d="M40 60 L220 60 L220 170 L40 170 Z"/>
+        <path class="cell" d="M220 60 L400 60 L400 170 L220 170 Z"/>
+        <text x="60" y="80">A (fine)</text><text x="300" y="80">B</text>
+        <path class="path" d="M220 60 L220 170"/>
+        <text x="26" y="188" class="small">A lays all of it; B turns fine: A builds again</text>
+        <path class="own" d="M490 60 L670 60 L670 170 L490 170 Z"/>
+        <path class="cell" d="M670 60 L850 60 L850 170 L670 170 Z"/>
+        <text x="510" y="80">A (fine)</text><text x="750" y="80">B</text>
+        <path class="path mine" d="M667 60 L667 170"/>
+        <path class="path theirs" d="M673 60 L673 170"/>
+        <text x="476" y="188" class="small">A lays its half once; B lays the other half, once</text>
+        <text x="450" y="220" text-anchor="middle" class="small">Every cell reads its neighbours' plans, but builds only over its own fine ground.</text>
+      </svg>
+    </div>
+  </figure>
+
+  <div class="col">
+    <p>On the same flight: lane builds 54 to 34, river builds 115 to 34, no cell built twice. Build time for the lanes went from 1,218 to 796 ms, for the rivers from 654 to 332 ms, spread over the whole flight.</p>
+  </div>
+
+  <figure class="wide">
+    <div class="diagram">
+      <svg viewBox="0 0 760 290" role="img" aria-label="Bar chart of work done on the same 1.5 km fly-over. Terrain tile re-meshes: 350 at baseline, 158 after fewer rounds, 0 after GPU hiding. Main-thread hole cutting in milliseconds: 548, 246, 67. River builds: 115 before the own-ground rule, 34 after. Lane builds: 54, then 34.">
+        <text x="20" y="24" class="small">The same 1.5 km route at 40 m/s, 60 m up</text>
+        <path class="axis" d="M230 40 L230 270"/>
+        <text x="220" y="58" text-anchor="end">tile re-meshes</text>
+        <rect class="bar bad" x="230" y="44" width="440" height="12"/><text x="678" y="55" class="mono">350</text>
+        <rect class="bar mid" x="230" y="58" width="199" height="12"/><text x="437" y="69" class="mono">158</text>
+        <rect class="bar good" x="230" y="72" width="2" height="12"/><text x="240" y="83" class="mono">0</text>
+        <text x="220" y="118" text-anchor="end">hole cutting (ms)</text>
+        <rect class="bar bad" x="230" y="104" width="440" height="12"/><text x="678" y="115" class="mono">548</text>
+        <rect class="bar mid" x="230" y="118" width="198" height="12"/><text x="436" y="129" class="mono">246</text>
+        <rect class="bar good" x="230" y="132" width="54" height="12"/><text x="292" y="143" class="mono">67</text>
+        <text x="220" y="180" text-anchor="end">river builds</text>
+        <rect class="bar bad" x="230" y="170" width="440" height="12"/><text x="678" y="181" class="mono">115</text>
+        <rect class="bar good" x="230" y="184" width="130" height="12"/><text x="368" y="195" class="mono">34</text>
+        <text x="220" y="230" text-anchor="end">lane builds</text>
+        <rect class="bar bad" x="230" y="220" width="207" height="12"/><text x="445" y="231" class="mono">54</text>
+        <rect class="bar good" x="230" y="234" width="130" height="12"/><text x="368" y="245" class="mono">34</text>
+        <rect class="bar bad" x="470" y="262" width="10" height="10"/><text x="486" y="271" class="small">baseline</text>
+        <rect class="bar mid" x="550" y="262" width="10" height="10"/><text x="566" y="271" class="small">fewer rounds</text>
+        <rect class="bar good" x="650" y="262" width="10" height="10"/><text x="666" y="271" class="small">final</text>
+      </svg>
+    </div>
+    <figcaption>Re-meshes and cutting each on their own scale; river and lane builds share one. The big drop in tile re-meshes came from not cutting at all.</figcaption>
+  </figure>
+
+  <figure class="wide"><img src="img/refresh/once-compare.jpg" alt="Two renders of the same lanes and river on a green hillside, the first from the earlier flight and the second after each cell builds only its own ground; the lanes and river are complete and meet at their corners in both"><figcaption>The end of the flight before the build-once change (left) and after (right): the lanes and river are still complete across cell edges, each half laid by its own cell. The dark band on the right is the space elevator's shadow, the second picture taken later in the day.</figcaption></figure>
+
+  <div class="col">
+    <div class="callout"><p><strong>The lesson:</strong> log the sequence before optimising. A list of who rebuilt what, and how far the camera had moved, showed the redundancy at once. And when the numbers come down, ask why the work happens at all: &ldquo;why at all?&rdquo; took tile re-meshes to zero, where &ldquo;how to do it less&rdquo; had halved them.</p></div>
+    <p>Not checked yet: the terrain tiles popping in, the first thing Majeric mentioned, is a separate matter: fine ground arriving at once instead of easing in, on the to-do list as geomorphing. The frame rate itself still needs measuring in a build rather than the editor.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>A frame profile says how long; a refresh log says how often and why.</li>
+      <li>Fly the same route every time with a camera free of physics, so before and after compare.</li>
+      <li>Recentre less often, wait for the last change to finish, and make add-and-remove one change.</li>
+      <li>Don't cut the planet's drawn surface: fold hidden cells' triangles away in the vertex shader.</li>
+      <li>Each cell lays only what lies over its own ground, so a neighbour arriving rebuilds nothing.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="ground.html"><small>Previous</small>Laid on the Ground</a>
+      <a class="next" href="architecture.html"><small>Next</small>How It Fits Together</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Pictures are captures from the game. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>

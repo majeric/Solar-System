@@ -33,12 +33,12 @@
     <p class="dek">How big Heliopause has got, counted: lines of code, assets, days, prompts and tests. First what Sebastian Lague's Solar System was when we started, then what Majeric has added on top of it.</p>
 
     <div class="glance">
-      <div><b>10&times;</b><span>the code: 12,400 lines at Lague's last commit, 124,500 now</span></div>
-      <div><b>1,328</b><span>prompts from Majeric</span></div>
-      <div><b>16</b><span>days, 23 September to 8 October 2026</span></div>
-      <div><b>332</b><span>tests (Lague's project had none)</span></div>
+      <div><b>19&times;</b><span>the code: 12,400 lines at Lague's last commit, 235,500 now</span></div>
+      <div><b>1,745</b><span>prompts from Majeric</span></div>
+      <div><b>27</b><span>days with work, between 23 September and 27 October 2026</span></div>
+      <div><b>332</b><span>tests as of 3 October (Lague's project had none)</span></div>
     </div>
-    <p class="files"><strong>Counted from:</strong> git at Lague's last commit (<code>0c60882</code>, 17 September 2020) and the working tree on 3 October 2026, uncommitted work included &middot; the Claude Code session transcripts (prompts and days to 8 October 2026) &middot; <code>docs/todo.json</code>. How each number was counted is at the end.</p>
+    <p class="files"><strong>Counted from:</strong> git at Lague's last commit (<code>0c60882</code>, 17 September 2020) and the working tree, uncommitted work included &middot; the Claude Code session transcripts &middot; <code>docs/todo.json</code>. Updated on 27 October 2026: the lines of code, commits, prompts, sessions and days were recounted then; the per-folder chart, assets, tests, to-do and journal counts, and Lague's surviving lines, are still as counted on 3 October. How each number was counted is at the end.</p>
 
     <h2>Why count</h2>
     <div class="said">
@@ -67,13 +67,13 @@
     </div>
 
     <h2>Lines of code</h2>
-    <p>At Lague's last commit the project had <strong>7,747 lines of C#</strong> in 108 files and <strong>4,624 lines of shader code</strong> (shaders, compute shaders and includes) in 44 files: 12,371 in all. Today it has <strong>112,559 lines of C#</strong> in 614 files, <strong>10,169 lines of shaders</strong> in 85 files and 1,793 lines of UI Toolkit layout and style in 16 files: 124,521 in all, about ten times as much.</p>
-    <p>Lague's code is still the core. Ignoring whitespace, about 9,100 of his 12,371 lines are still exactly as he wrote them; 3,300 have been changed or removed. Only 5 of his 152 code files are gone, though 132 have been touched in some way.</p>
+    <p>At Lague's last commit the project had <strong>7,747 lines of C#</strong> in 108 files and <strong>4,624 lines of shader code</strong> (shaders, compute shaders and includes) in 44 files: 12,371 in all. On 27 October it has <strong>222,312 lines of C#</strong> in 921 files, <strong>11,372 lines of shaders</strong> in 93 files and 1,857 lines of UI Toolkit layout and style in 16 files: 235,541 in all, about nineteen times as much (on 3 October it was 124,521, about ten times).</p>
+    <p>Lague's code is still the core. As counted on 3 October, ignoring whitespace, about 9,100 of his 12,371 lines are still exactly as he wrote them; 3,300 have been changed or removed. Only 5 of his 152 code files are gone, though 132 have been touched in some way.</p>
   </div>
 
   <figure class="wide diagram" aria-labelledby="fig-loc">
-    <svg viewBox="0 0 900 500" role="img" aria-label="Bar chart of lines of C# by area today. Lague's whole project at his last commit was 7,747 lines. Today: Geometry Nodes 47,668 (24,790 runtime and nodes, 13,000 example graphs, 9,878 tests), Fair Weather 12,768, Humble Abode 8,456, game core 6,223, UI 4,877, editor tools 4,860, debugging and tests 4,859, planets and atmospheres 4,321, navigation 3,717, player and ship controllers 2,994, asteroid belt 2,339, multiplayer 2,163, audio 1,405, air and surroundings 1,388, post-processing 1,121, everything else 3,400">
-      <text class="level" x="20" y="22">LINES OF C#, BY FOLDER</text>
+    <svg viewBox="0 0 900 500" role="img" aria-label="Bar chart of lines of C# by area on 3 October. Lague's whole project at his last commit was 7,747 lines. Then: Geometry Nodes 47,668 (24,790 runtime and nodes, 13,000 example graphs, 9,878 tests), Fair Weather 12,768, Humble Abode 8,456, game core 6,223, UI 4,877, editor tools 4,860, debugging and tests 4,859, planets and atmospheres 4,321, navigation 3,717, player and ship controllers 2,994, asteroid belt 2,339, multiplayer 2,163, audio 1,405, air and surroundings 1,388, post-processing 1,121, everything else 3,400">
+      <text class="level" x="20" y="22">LINES OF C#, BY FOLDER (3 OCTOBER)</text>
       <line class="axis" x1="270" y1="32" x2="270" y2="470"/>
 
       <text x="250" y="52" text-anchor="end">Lague's whole project, 2020</text>
@@ -114,16 +114,16 @@
       <rect class="bar" x="270" y="410" width="30.4" height="16" rx="2"/><text class="num" x="307" y="422">2,793</text>
       <text x="250" y="448" text-anchor="end">Post-processing; everything else</text>
       <rect class="bar" x="270" y="436" width="49.3" height="16" rx="2"/><text class="num" x="326" y="448">4,521</text>
-      <text class="small" x="270" y="490">Each area today includes whatever of Lague's code lives in it. The bundled Triangle library is left out of both.</text>
+      <text class="small" x="270" y="490">Each area includes whatever of Lague's code lives in it. The bundled Triangle library is left out of both.</text>
     </svg>
-    <figcaption>Where the C# is today, by folder under <code>Assets/Scripts</code>. Lague's whole project is the orange bar at the top.</figcaption>
+    <figcaption>Where the C# was on 3 October, by folder under <code>Assets/Scripts</code>. Lague's whole project is the orange bar at the top.</figcaption>
   </figure>
 
   <div class="col">
     <p>Geometry Nodes is the biggest single part because it's a whole tool: a node system like Blender's, about 150 kinds of node, the graphs that build props, ruins, trees and towns from them, and their tests. Outside the game there's more code still: 1,846 lines of Python, shell and C# in <code>tools/</code> (the editor's command line, the type-checker, the to-do list, the test runners) and 1,702 lines of Blender Python that build the ship and Fair Weather's ring.</p>
 
     <h2>Assets</h2>
-    <p>Counted under <code>Assets/</code>, leaving out third-party packages (TextMesh Pro, the FishNet Steam transport) and the CC0 art packs, which get their own line.</p>
+    <p>Counted on 3 October under <code>Assets/</code>, leaving out third-party packages (TextMesh Pro, the FishNet Steam transport) and the CC0 art packs, which get their own line.</p>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Kind</th><th class="n">Lague</th><th class="n">Now</th><th>Notes</th></tr></thead>
@@ -140,51 +140,71 @@
         </tbody>
       </table>
     </div>
-    <p>The ratio is the point. Code grew about ten times; hand-made models grew by seven. Fair Weather's buildings, Humble Abode's ruins and the ship's stations aren't model files at all: they're made when the game runs, by code. The credits for every pack are in <a href="how-we-use-ai.html">How We Use AI</a>.</p>
+    <p>The ratio is the point. By 3 October the code had grown about ten times; hand-made models grew by seven. Fair Weather's buildings, Humble Abode's ruins and the ship's stations aren't model files at all: they're made when the game runs, by code. The credits for every pack are in <a href="how-we-use-ai.html">How We Use AI</a>.</p>
 
     <h2>Days and commits</h2>
     <p>Lague's 11 commits ran from 9 May to 17 September 2020, 131 days, though those are the dates the videos' code was published, not working days.</p>
     <p>Majeric's first commit was on 26 May 2021, removing a flicker; 1,956 days ago. Five more followed in 2022: a walking-jitter fix from HoveringGoat's fork, a clean-up and the move to Unity 2021. Then the project slept for almost four years.</p>
-    <p>Heliopause itself began with the first prompt at 11:26 pm on 23 September 2026. Every one of the 16 days since has had work in it, and 100 commits landed on 12 of them, with more work in the tree not yet committed. Commits here are large and grouped by subject after Majeric has looked (42 of them landed on 29 September alone), so they say more about when things were checked than when they were made. The prompts are the better clock.</p>
+    <p>Heliopause itself began with the first prompt at 11:26 pm on 23 September 2026. The first 16 days all had work in them; after 8 October there were three short days and a pause, then work again from 20 October. In all, 27 of the 35 days to 27 October have prompts, and 184 commits landed on 16 of them, with more work in the tree not yet committed. Commits here are large and grouped by subject after Majeric has looked (42 of them landed on 29 September alone), so they say more about when things were checked than when they were made. The prompts are the better clock.</p>
 
     <h2>Prompts and sessions</h2>
-    <p>Majeric sent <strong>1,328 prompts</strong> in 9 sessions: four long ones (158, 114, 316 and 690 prompts), one of 44, and four short side sessions of one or two. Claude also launched agents of its own for parallel work: at least 102 of their transcripts are on disk, and none of their messages are counted here. (Prompts, days and commits were recounted on 8 October; the lines of code, assets and tests on this page are still as counted on 3 October. Recounted the same way, the eleven days to 3 October come to 976 rather than the first count&rsquo;s 965: the two counts match up a prompt recorded twice slightly differently. The days below are the recount.)</p>
+    <p>Majeric sent <strong>1,745 prompts</strong> in 14 sessions: eight substantial ones (714, 316, 217, 158, 120, 114, 54 and 44 prompts) and six short side sessions of one or two. Counting every transcript file, including sessions that held no prompt of Majeric&rsquo;s, there are 24. Claude also launched agents of its own for parallel work: 160 of their transcripts are stored with the sessions. Their messages are not counted as Majeric&rsquo;s prompts, but their work is in the totals that follow. Across the 24 sessions and the 160 agents, Claude made about 27,400 replies (15,800 in the sessions, 11,600 in the agents), mostly Opus with some Sonnet and Fable. That used about 16.9 million output tokens, 178 million tokens written to the cache and 9.6 billion read back from it. Two sessions run from a scratch folder, for clearing disk space, are not counted. (Everything here was recounted on 27 October. On 8 October the page counted 1,328 prompts in 9 sessions over 16 days; 8 October itself has grown from 35 prompts, counted to 2:43 pm, to 54 for the whole day. Days are Pacific time.)</p>
   </div>
 
   <figure class="wide diagram" aria-labelledby="fig-prompts">
-    <svg viewBox="0 0 900 260" role="img" aria-label="Prompts per day, Pacific time: 23 September 6, 24 September 76, 25 September 104, 26 September 68, 27 September 107, 28 September 78, 29 September 121, 30 September 139, 1 October 90, 2 October 100, 3 October 129, 4 October 97, 5 October 43, 6 October 65, 7 October 70, 8 October 35">
+    <svg viewBox="0 0 900 260" role="img" aria-label="Prompts per day, Pacific time: 23 September 6, 24 September 76, 25 September 104, 26 September 68, 27 September 107, 28 September 78, 29 September 121, 30 September 139, 1 October 90, 2 October 100, 3 October 129, 4 October 97, 5 October 43, 6 October 65, 7 October 70, 8 October 54, 9 October 1, 10 October 2, 11 October 2, 20 October 8, 21 October 18, 22 October 41, 23 October 1, 24 October 40, 25 October 165, 26 October 70, 27 October 50">
       <text class="level" x="20" y="22">PROMPTS PER DAY (PACIFIC TIME)</text>
       <line class="axis" x1="40" y1="210" x2="870" y2="210"/>
-      <rect class="bar" x="53.9" y="203.1" width="34" height="6.9" rx="2"/><text class="num" x="70.9" y="197" text-anchor="middle">6</text><text class="small" x="70.9" y="228" text-anchor="middle">23 Sep</text>
-      <rect class="bar" x="105.8" y="122.5" width="34" height="87.5" rx="2"/><text class="num" x="122.8" y="117" text-anchor="middle">76</text><text class="small" x="122.8" y="228" text-anchor="middle">24</text>
-      <rect class="bar" x="157.7" y="90.3" width="34" height="119.7" rx="2"/><text class="num" x="174.7" y="84" text-anchor="middle">104</text><text class="small" x="174.7" y="228" text-anchor="middle">25</text>
-      <rect class="bar" x="209.6" y="131.7" width="34" height="78.3" rx="2"/><text class="num" x="226.6" y="126" text-anchor="middle">68</text><text class="small" x="226.6" y="228" text-anchor="middle">26</text>
-      <rect class="bar" x="261.4" y="86.8" width="34" height="123.2" rx="2"/><text class="num" x="278.4" y="81" text-anchor="middle">107</text><text class="small" x="278.4" y="228" text-anchor="middle">27</text>
-      <rect class="bar" x="313.3" y="120.2" width="34" height="89.8" rx="2"/><text class="num" x="330.3" y="114" text-anchor="middle">78</text><text class="small" x="330.3" y="228" text-anchor="middle">28</text>
-      <rect class="bar" x="365.2" y="70.7" width="34" height="139.3" rx="2"/><text class="num" x="382.2" y="65" text-anchor="middle">121</text><text class="small" x="382.2" y="228" text-anchor="middle">29</text>
-      <rect class="bar" x="417.1" y="50.0" width="34" height="160.0" rx="2"/><text class="num" x="434.1" y="44" text-anchor="middle">139</text><text class="small" x="434.1" y="228" text-anchor="middle">30</text>
-      <rect class="bar" x="468.9" y="106.4" width="34" height="103.6" rx="2"/><text class="num" x="485.9" y="100" text-anchor="middle">90</text><text class="small" x="485.9" y="228" text-anchor="middle">1 Oct</text>
-      <rect class="bar" x="520.8" y="94.9" width="34" height="115.1" rx="2"/><text class="num" x="537.8" y="89" text-anchor="middle">100</text><text class="small" x="537.8" y="228" text-anchor="middle">2</text>
-      <rect class="bar" x="572.7" y="61.5" width="34" height="148.5" rx="2"/><text class="num" x="589.7" y="56" text-anchor="middle">129</text><text class="small" x="589.7" y="228" text-anchor="middle">3</text>
-      <rect class="bar" x="624.6" y="98.3" width="34" height="111.7" rx="2"/><text class="num" x="641.6" y="92" text-anchor="middle">97</text><text class="small" x="641.6" y="228" text-anchor="middle">4</text>
-      <rect class="bar" x="676.4" y="160.5" width="34" height="49.5" rx="2"/><text class="num" x="693.4" y="155" text-anchor="middle">43</text><text class="small" x="693.4" y="228" text-anchor="middle">5</text>
-      <rect class="bar" x="728.3" y="135.2" width="34" height="74.8" rx="2"/><text class="num" x="745.3" y="129" text-anchor="middle">65</text><text class="small" x="745.3" y="228" text-anchor="middle">6</text>
-      <rect class="bar" x="780.2" y="129.4" width="34" height="80.6" rx="2"/><text class="num" x="797.2" y="123" text-anchor="middle">70</text><text class="small" x="797.2" y="228" text-anchor="middle">7</text>
-      <rect class="bar" x="832.1" y="169.7" width="34" height="40.3" rx="2"/><text class="num" x="849.1" y="164" text-anchor="middle">35</text><text class="small" x="849.1" y="228" text-anchor="middle">8</text>
-      <text class="small" x="50" y="252">The first evening was six prompts; 8 October is counted to 2:43 pm.</text>
+      <text class="small" x="51.9" y="228" text-anchor="middle">23 Sep</text>
+      <rect class="bar" x="43.6" y="204.2" width="16.6" height="5.8" rx="2"/><text class="num" x="51.9" y="199.2" text-anchor="middle">6</text>
+      <rect class="bar" x="67.3" y="136.3" width="16.6" height="73.7" rx="2"/><text class="num" x="75.6" y="131.3" text-anchor="middle">76</text>
+      <text class="small" x="99.3" y="228" text-anchor="middle">25</text>
+      <rect class="bar" x="91.0" y="109.2" width="16.6" height="100.8" rx="2"/><text class="num" x="99.3" y="104.2" text-anchor="middle">104</text>
+      <rect class="bar" x="114.7" y="144.1" width="16.6" height="65.9" rx="2"/><text class="num" x="123.0" y="139.1" text-anchor="middle">68</text>
+      <rect class="bar" x="138.4" y="106.2" width="16.6" height="103.8" rx="2"/><text class="num" x="146.7" y="101.2" text-anchor="middle">107</text>
+      <rect class="bar" x="162.1" y="134.4" width="16.6" height="75.6" rx="2"/><text class="num" x="170.4" y="129.4" text-anchor="middle">78</text>
+      <rect class="bar" x="185.8" y="92.7" width="16.6" height="117.3" rx="2"/><text class="num" x="194.1" y="87.7" text-anchor="middle">121</text>
+      <text class="small" x="217.9" y="228" text-anchor="middle">30</text>
+      <rect class="bar" x="209.6" y="75.2" width="16.6" height="134.8" rx="2"/><text class="num" x="217.9" y="70.2" text-anchor="middle">139</text>
+      <text class="small" x="241.6" y="228" text-anchor="middle">1 Oct</text>
+      <rect class="bar" x="233.3" y="122.7" width="16.6" height="87.3" rx="2"/><text class="num" x="241.6" y="117.7" text-anchor="middle">90</text>
+      <rect class="bar" x="257.0" y="113.0" width="16.6" height="97.0" rx="2"/><text class="num" x="265.3" y="108.0" text-anchor="middle">100</text>
+      <rect class="bar" x="280.7" y="84.9" width="16.6" height="125.1" rx="2"/><text class="num" x="289.0" y="79.9" text-anchor="middle">129</text>
+      <rect class="bar" x="304.4" y="115.9" width="16.6" height="94.1" rx="2"/><text class="num" x="312.7" y="110.9" text-anchor="middle">97</text>
+      <text class="small" x="336.4" y="228" text-anchor="middle">5</text>
+      <rect class="bar" x="328.1" y="168.3" width="16.6" height="41.7" rx="2"/><text class="num" x="336.4" y="163.3" text-anchor="middle">43</text>
+      <rect class="bar" x="351.8" y="147.0" width="16.6" height="63.0" rx="2"/><text class="num" x="360.1" y="142.0" text-anchor="middle">65</text>
+      <rect class="bar" x="375.6" y="142.1" width="16.6" height="67.9" rx="2"/><text class="num" x="383.9" y="137.1" text-anchor="middle">70</text>
+      <rect class="bar" x="399.3" y="157.6" width="16.6" height="52.4" rx="2"/><text class="num" x="407.6" y="152.6" text-anchor="middle">54</text>
+      <rect class="bar" x="423.0" y="207.5" width="16.6" height="2.5" rx="2"/><text class="num" x="431.3" y="202.5" text-anchor="middle">1</text>
+      <text class="small" x="455.0" y="228" text-anchor="middle">10</text>
+      <rect class="bar" x="446.7" y="207.5" width="16.6" height="2.5" rx="2"/><text class="num" x="455.0" y="202.5" text-anchor="middle">2</text>
+      <rect class="bar" x="470.4" y="207.5" width="16.6" height="2.5" rx="2"/><text class="num" x="478.7" y="202.5" text-anchor="middle">2</text>
+      <text class="small" x="573.6" y="228" text-anchor="middle">15</text>
+      <text class="small" x="692.1" y="228" text-anchor="middle">20</text>
+      <rect class="bar" x="683.8" y="202.2" width="16.6" height="7.8" rx="2"/><text class="num" x="692.1" y="197.2" text-anchor="middle">8</text>
+      <rect class="bar" x="707.6" y="192.5" width="16.6" height="17.5" rx="2"/><text class="num" x="715.9" y="187.5" text-anchor="middle">18</text>
+      <rect class="bar" x="731.3" y="170.2" width="16.6" height="39.8" rx="2"/><text class="num" x="739.6" y="165.2" text-anchor="middle">41</text>
+      <rect class="bar" x="755.0" y="207.5" width="16.6" height="2.5" rx="2"/><text class="num" x="763.3" y="202.5" text-anchor="middle">1</text>
+      <rect class="bar" x="778.7" y="171.2" width="16.6" height="38.8" rx="2"/><text class="num" x="787.0" y="166.2" text-anchor="middle">40</text>
+      <text class="small" x="810.7" y="228" text-anchor="middle">25</text>
+      <rect class="bar" x="802.4" y="50.0" width="16.6" height="160.0" rx="2"/><text class="num" x="810.7" y="45.0" text-anchor="middle">165</text>
+      <rect class="bar" x="826.1" y="142.1" width="16.6" height="67.9" rx="2"/><text class="num" x="834.4" y="137.1" text-anchor="middle">70</text>
+      <rect class="bar" x="849.8" y="161.5" width="16.6" height="48.5" rx="2"/><text class="num" x="858.1" y="156.5" text-anchor="middle">50</text>
+      <text class="small" x="50" y="252">The first evening was six prompts; days with no bar had none. 27 October is counted to 11:52 pm.</text>
     </svg>
-    <figcaption>Every day had work in it. The busiest, 30 September, was the four-station ship and the start of Geometry Nodes.</figcaption>
+    <figcaption>The first 16 days all had work in them. The busiest, 25 October, had 165 prompts; the busiest of the first stretch, 30 September, was the four-station ship and the start of Geometry Nodes.</figcaption>
   </figure>
 
   <div class="col">
-    <p><a href="how-we-use-ai.html">How We Use AI</a> used to have its own table, 726 prompts to 1 October; it now uses these counts. Counted the same way for the same days, we get 737. The two tables also put some prompts on different days: that one used UTC dates, this one uses Majeric's own clock, Pacific time, the same as the commits. A prompt sent at 11:26 pm in California is already the next day in UTC, which is why that table starts on 24 September. Day by day in UTC the counts agree exactly for the first two days and within a few after that. The largest gap is 1 October (93 there, 101 here), most likely because that count was made before the day was over.</p>
+    <p><a href="how-we-use-ai.html">How We Use AI</a> used to have its own table, 726 prompts to 1 October; it now uses these counts. Counted the same way for the same days, we got 737 when that was written. The two tables also put some prompts on different days: that one used UTC dates, this one uses Majeric's own clock, Pacific time, the same as the commits. A prompt sent at 11:26 pm in California is already the next day in UTC, which is why that table starts on 24 September. Day by day in UTC the counts agree exactly for the first two days and within a few after that. The largest gap is 1 October (93 there, 101 here), most likely because that count was made before the day was over.</p>
 
     <h2>Everything else</h2>
     <div class="table-wrap">
       <table>
         <thead><tr><th>What</th><th class="n">Lague</th><th class="n">Now</th><th>Notes</th></tr></thead>
         <tbody>
-          <tr><td>Tests</td><td class="n">0</td><td class="n">332</td><td>283 edit-mode unit tests (282 for Geometry Nodes, 1 for the ship's prefab); 35 play-mode tests (14 physics, 13 networking, 8 trajectory); 14 checks of the surroundings model. 56 files, 12,494 lines</td></tr>
+          <tr><td>Tests</td><td class="n">0</td><td class="n">332</td><td>As of 3 October: 283 edit-mode unit tests (282 for Geometry Nodes, 1 for the ship's prefab); 35 play-mode tests (14 physics, 13 networking, 8 trajectory); 14 checks of the surroundings model. 56 files, 12,494 lines</td></tr>
           <tr><td>To-do items</td><td class="n">&ndash;</td><td class="n">333</td><td>199 done and checked; 9 waiting on Majeric's look; 122 open (49 to do, 36 bugs, 31 ideas, 5 now, 1 blocked); 3 won't do</td></tr>
           <tr><td>Journal entries</td><td class="n">&ndash;</td><td class="n">31</td><td>Before this one; 10,666 lines of HTML in <code>docs/</code></td></tr>
           <tr><td>Skills</td><td class="n">&ndash;</td><td class="n">24</td><td>Written instructions in <code>.claude/skills</code>, so each new agent starts knowing how the project works</td></tr>
@@ -207,10 +227,10 @@
 
     <h2>Recap</h2>
     <ol>
-      <li>Lague's project: about 12,400 lines of code, eight bodies, three videos. Majeric's: about 124,500 lines, built over 11 days of prompts.</li>
+      <li>Lague's project: about 12,400 lines of code, eight bodies, three videos. Majeric's: about 235,500 lines on 27 October (124,500 on 3 October), built over 27 days of prompts.</li>
       <li>Three quarters of Lague's lines are still as he wrote them. The new work sits on top of his, not in place of it.</li>
       <li>Code grew ten times; hand-made models barely grew. The places are built by code, and the static art comes from CC0 packs.</li>
-      <li>1,328 prompts in 9 sessions, over 16 days.</li>
+      <li>1,745 prompts in 14 sessions, over 27 days of work in 35.</li>
       <li>332 tests where there were none, most of them for the newest tool, Geometry Nodes.</li>
     </ol>
 
@@ -218,7 +238,7 @@
       <a href="index.html"><small>Back to</small>All entries</a>
       <a class="next" href="how-we-use-ai.html"><small>Also read</small>How We Use AI</a>
     </nav>
-    <p class="credit">Built on Sebastian Lague's Solar System. Every number counted from the repository and the session transcripts on 3 October 2026. Written by Majeric and Claude.</p>
+    <p class="credit">Built on Sebastian Lague's Solar System. Numbers counted from the repository and the session transcripts on 3 October 2026, with the lines of code, commits, prompts, sessions and days recounted on 27 October 2026 from the project's own session folder and its 160 agent transcripts. Written by Majeric and Claude.</p>
   </div>
 </main>
 

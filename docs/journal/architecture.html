@@ -1,0 +1,462 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>How It Fits Together</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .diagram { overflow-x: auto; margin: 1.6rem 0; }
+  .diagram svg { display: block; width: 100%; min-width: 760px; height: auto; }
+  .diagram text { font-family: "IBM Plex Sans", sans-serif; fill: var(--ink); font-size: 13px; }
+  .diagram .t { font-weight: 600; }
+  .diagram .small { font-size: 11px; fill: var(--muted); }
+  .diagram .mono { font-family: "JetBrains Mono", monospace; font-size: 10.5px; fill: var(--muted); }
+  .diagram .col-h { font-family: "JetBrains Mono", monospace; font-size: 11px; letter-spacing: 0.08em; fill: var(--muted); }
+  .diagram .box { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+  .diagram .box.time { stroke: var(--warm); }
+  .diagram .box.world { stroke: var(--accent); }
+  .diagram .box.file { fill: var(--faint); fill-opacity: 0.18; stroke: var(--line); stroke-dasharray: 4 3; }
+  .diagram .arrow { stroke: var(--muted); stroke-width: 1.4; fill: none; }
+  .diagram .arrow.feed { stroke: var(--accent); }
+  .diagram .bus { stroke: var(--warm); stroke-width: 2; fill: none; }
+  .diagram .head { fill: var(--muted); }
+  .diagram .head.feed { fill: var(--accent); }
+  .diagram .head.bus { fill: var(--warm); }
+  .subsys { border-top: 1px solid var(--line); padding-top: 0.4rem; }
+  .subsys h3 { margin-top: 1.6rem; }
+  .subsys p { margin: 0.5rem 0; }
+  .subsys .meta { font-size: 0.9rem; color: var(--muted); }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Under the hood &middot; a map of the code</span>
+</nav>
+
+<header class="hero">
+  <img src="img/architecture/hero.jpg" alt="Humble Abode's land-use map, baked in the editor: continents of small Voronoi cells on a blue sea, coloured by use: red settlements, yellow and green fields and woods, grey-brown uplands, white ice at the poles, blue lakes, and thin black railway lines joining the towns">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Under the hood</div>
+    <h1>How It Fits Together</h1>
+    <p class="dek">A snapshot of Heliopause's code as it stands at the end of October 2026: the solar system that moves everything, the subsystems that ride on it, and the bake that works the world out in the editor so the game only has to build what is near the player.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>~1,000</b><span>C# files under <code>Assets/Scripts</code></span></div>
+      <div><b>18</b><span>bake steps for Humble Abode's layout, one panel each</span></div>
+      <div><b>20,106</b><span>Voronoi cells on Humble Abode, each with its own plan</span></div>
+      <div><b>16.7 ms</b><span>a frame: Majeric's 60 fps target</span></div>
+    </div>
+    <p class="files"><strong>Where to look:</strong> <code>Assets/Scripts/Game</code> (the game) &middot; <code>Assets/Scripts/Celestial</code> (planets, from Lague) &middot; <code>Assets/Scripts/GeometryNodes</code> (the node-graph tool) &middot; <code>Assets/Scripts/Post Processing</code> (planet effects) &middot; <code>Assets/Generated</code> (baked data) &middot; <code>tools/</code> (scripts that drive the editor and tests)</p>
+
+    <h2>Why a snapshot</h2>
+    <p>Majeric asked on 27 October for &ldquo;a current snapshot of the architectural overview of the current system. Both the bake system for building things and each major subsystem.&rdquo; Every other entry in this journal tells the story of one part. This one is the map that sits over them: what each part is for, which classes do the work, what it leans on, what it costs a frame, and where it is still weak. It describes the code as it is today, not how it got there; each section links to the entry with that story.</p>
+    <p>The game began as Sebastian Lague's Solar System, and its core is still his: planets pulled along by n-body gravity, generated from noise on the graphics card, with atmospheres and oceans drawn as image effects. Everything since sits on that core. One idea runs through all of it: <strong>everything moves</strong>. Planets orbit and spin, the ring habitat turns, the elevator cars climb, the ship flies. So positions are kept relative to whatever you are standing on, and almost every subsystem asks the same two questions first: which body am I on, and how is it moving?</p>
+  </div>
+
+  <figure class="wide">
+    <div class="diagram">
+      <svg viewBox="0 0 960 590" role="img" aria-label="Overview of Heliopause's subsystems in four rows. Row one, time and motion: the clock and time warp drive the n-body simulation, which drives the rotating frames; the floating origin shifts everything. A bus carries every body's pose, spin and frame down to row two, the places: planets, Humble Abode's world, the Fair Weather ring and the space elevator. Planets pass their colliders down to row three, the people and craft: ship, shuttle and astronaut, navigation, the HUD and multiplayer. Row four is the support: Geometry Nodes feeds Humble Abode's world builders, baked data feeds both Humble Abode's world and Fair Weather, plus rendering and the debug and test tools.">
+        <defs>
+          <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker>
+          <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head feed"/></marker>
+          <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head bus"/></marker>
+        </defs>
+        <text x="10" y="24" class="col-h">TIME AND MOTION (FIXED STEP, 0.01 s)</text>
+        <rect class="box time" x="10" y="34" width="220" height="80" rx="8"/>
+        <text x="24" y="56" class="t">Clock and time warp</text>
+        <text x="24" y="76" class="mono">GameClock.Now</text>
+        <text x="24" y="91" class="mono">TimeWarp: on rails, &le;6 ms</text>
+        <text x="24" y="106" class="mono">a step, up to x1000</text>
+        <rect class="box time" x="250" y="34" width="220" height="80" rx="8"/>
+        <text x="264" y="56" class="t">N-body simulation</text>
+        <text x="264" y="76" class="mono">NBodySimulation.FixedUpdate</text>
+        <text x="264" y="91" class="mono">CelestialBody: double</text>
+        <text x="264" y="106" class="mono">SimPosition, SimVelocity</text>
+        <rect class="box time" x="490" y="34" width="220" height="80" rx="8"/>
+        <text x="504" y="56" class="t">Rotating frames</text>
+        <text x="504" y="76" class="mono">IRotatingFrame:</text>
+        <text x="504" y="91" class="mono">PlanetRotation, SpinHabitat,</text>
+        <text x="504" y="106" class="mono">ElevatorCar</text>
+        <rect class="box time" x="730" y="34" width="220" height="80" rx="8"/>
+        <text x="744" y="56" class="t">Floating origin</text>
+        <text x="744" y="76" class="mono">EndlessManager: at 1 km</text>
+        <text x="744" y="91" class="mono">from the origin, shift every</text>
+        <text x="744" y="106" class="mono">body, ship and player back</text>
+        <path class="arrow" d="M230 74 L248 74" marker-end="url(#a1)"/>
+        <path class="arrow" d="M470 74 L488 74" marker-end="url(#a1)"/>
+        <!-- bus -->
+        <path class="bus" d="M360 114 L360 140 M600 114 L600 140 M120 140 L840 140"/>
+        <text x="480" y="134" text-anchor="middle" class="small">every body's pose, spin and frame</text>
+        <path class="bus" d="M120 140 L120 166" marker-end="url(#a3)"/>
+        <path class="bus" d="M360 140 L360 166" marker-end="url(#a3)"/>
+        <path class="bus" d="M600 140 L600 166" marker-end="url(#a3)"/>
+        <path class="bus" d="M840 140 L840 166" marker-end="url(#a3)"/>
+        <!-- row 2: places -->
+        <rect class="box world" x="10" y="170" width="220" height="86" rx="8"/>
+        <text x="24" y="192" class="t">Planets</text>
+        <text x="24" y="212" class="mono">CelestialBodyGenerator</text>
+        <text x="24" y="227" class="mono">PlanetRenderTiles (216 tiles)</text>
+        <text x="24" y="242" class="mono">collider tiles, TerrainHoles</text>
+        <rect class="box world" x="250" y="170" width="220" height="86" rx="8"/>
+        <text x="264" y="192" class="t">Humble Abode's world</text>
+        <text x="264" y="212" class="mono">LayoutGround (height pass)</text>
+        <text x="264" y="227" class="mono">LayoutCellGround, LayoutEdges</text>
+        <text x="264" y="242" class="mono">LayoutRivers, WildScatter</text>
+        <rect class="box world" x="490" y="170" width="220" height="86" rx="8"/>
+        <text x="504" y="192" class="t">Fair Weather ring</text>
+        <text x="504" y="212" class="mono">SpinHabitat (1.5 km radius)</text>
+        <text x="504" y="227" class="mono">FairWeatherTown, Structures</text>
+        <text x="504" y="242" class="mono">FairWeatherInstances, ChunkLod</text>
+        <rect class="box world" x="730" y="170" width="220" height="86" rx="8"/>
+        <text x="744" y="192" class="t">Space elevator</text>
+        <text x="744" y="212" class="mono">SpaceElevator (built at load)</text>
+        <text x="744" y="227" class="mono">ElevatorCar x2 on the ribbon</text>
+        <text x="744" y="242" class="mono">AirlockPort at the top dock</text>
+        <path class="arrow" d="M232 213 L248 213" marker-start="url(#a1)" marker-end="url(#a1)"/>
+        <!-- planets to people -->
+        <path class="arrow" d="M120 256 L120 304" marker-end="url(#a1)"/>
+        <text x="128" y="285" class="small">colliders to stand on</text>
+        <!-- row 3: people and craft -->
+        <rect class="box" x="10" y="308" width="220" height="86" rx="8"/>
+        <text x="24" y="330" class="t">Ship, shuttle, astronaut</text>
+        <text x="24" y="350" class="mono">Ship, PlayerController</text>
+        <text x="24" y="365" class="mono">ShipStation, IrisDoor, Ladder</text>
+        <text x="24" y="380" class="mono">Surroundings, ShipCabin</text>
+        <rect class="box" x="250" y="308" width="220" height="86" rx="8"/>
+        <text x="264" y="330" class="t">Navigation</text>
+        <text x="264" y="350" class="mono">TrajectoryPredictor:</text>
+        <text x="264" y="365" class="mono">Capture (main), Solve (worker)</text>
+        <text x="264" y="380" class="mono">NavPlanner, NavAutopilot</text>
+        <rect class="box" x="490" y="308" width="220" height="86" rx="8"/>
+        <text x="504" y="330" class="t">HUD and menus</text>
+        <text x="504" y="350" class="mono">HudCanvas (UI Toolkit)</text>
+        <text x="504" y="365" class="mono">HudLayout, Hud.Reference</text>
+        <text x="504" y="380" class="mono">UI/Frontend</text>
+        <rect class="box" x="730" y="308" width="220" height="86" rx="8"/>
+        <text x="744" y="330" class="t">Multiplayer</text>
+        <text x="744" y="350" class="mono">FishNet over Steam</text>
+        <text x="744" y="365" class="mono">CrewClock, CrewFrames</text>
+        <text x="744" y="380" class="mono">CrewSync, CrewShip, CrewPlan</text>
+        <!-- row 4: support -->
+        <text x="10" y="438" class="col-h">SUPPORT</text>
+        <rect class="box" x="10" y="448" width="220" height="86" rx="8"/>
+        <text x="24" y="470" class="t">Geometry Nodes</text>
+        <text x="24" y="490" class="mono">GeometryGraph assets</text>
+        <text x="24" y="505" class="mono">GraphEvaluator</text>
+        <text x="24" y="520" class="mono">GraphJob (worker threads)</text>
+        <rect class="box file" x="250" y="448" width="220" height="86" rx="8"/>
+        <text x="264" y="470" class="t">Baked data</text>
+        <text x="264" y="490" class="mono">Assets/Generated/Layout</text>
+        <text x="264" y="505" class="mono">Assets/Generated/FairWeather</text>
+        <text x="264" y="520" class="mono">Assets/Resources/HumbleAbode</text>
+        <rect class="box" x="490" y="448" width="220" height="86" rx="8"/>
+        <text x="504" y="470" class="t">Rendering</text>
+        <text x="504" y="490" class="mono">CameraSplit: near &le;100 km</text>
+        <text x="504" y="505" class="mono">PlanetEffects (image effects)</text>
+        <text x="504" y="520" class="mono">SunShadowCaster, Bloom</text>
+        <rect class="box" x="730" y="448" width="220" height="86" rx="8"/>
+        <text x="744" y="470" class="t">Debug and tests</text>
+        <text x="744" y="490" class="mono">TestSites, PhysicsTests</text>
+        <text x="744" y="505" class="mono">FrameProfile, RefreshLog</text>
+        <text x="744" y="520" class="mono">tools/unity.py, typecheck.py</text>
+        <!-- feeds up the gaps -->
+        <path class="arrow feed" d="M120 448 L120 428 L240 428 L240 236 L252 236" marker-end="url(#a2)"/>
+        <text x="236" y="420" text-anchor="end" class="small">graphs</text>
+        <path class="arrow feed" d="M360 448 L360 428 L480 428 L480 226 L472 226" marker-end="url(#a2)"/>
+        <path class="arrow feed" d="M480 244 L488 244" marker-end="url(#a2)"/>
+        <text x="486" y="420" class="small">read at start</text>
+        <text x="480" y="568" text-anchor="middle" class="small">Orange: motion every physics step. Teal: data fed to the places' builders. Rendering, HUD and the tools read from everything.</text>
+      </svg>
+    </div>
+    <figcaption>The subsystems and how data flows between them. Time and motion at the top drive everything below; the support row feeds the builders that make the places.</figcaption>
+  </figure>
+
+  <div class="col">
+    <h2>Time and motion</h2>
+
+    <div class="subsys">
+      <h3>The n-body solar system</h3>
+      <p><strong>For:</strong> moving the sun, planets and moons under each other's gravity. This is Lague's core, kept and extended.</p>
+      <p><strong>How:</strong> <code>NBodySimulation.FixedUpdate</code> runs a fixed step of 0.01 s (<code>Universe.physicsTimeStep</code>). It first updates every body's velocity from every other body's pull, then moves each one. Positions and velocities are held in double precision (<code>CelestialBody.SimPosition</code>, <code>SimVelocity</code>); each body's kinematic rigidbody is moved to match. <code>PlanetRotation</code> spins each body about its axis. <code>SolarSystemSpawner</code> builds the bodies at load from their placeholders. Ships and the astronaut ask <code>NBodySimulation.CalculateAcceleration</code> for the gravity where they are.</p>
+      <p><strong>Time:</strong> <code>GameClock.Now</code> is game time, never Unity's own. <code>TimeWarp</code> puts the world &ldquo;on rails&rdquo; for warps of up to a thousand times: physics switches to script mode and the step loop runs as many steps as fit in 6 ms a frame.</p>
+      <p class="meta"><strong>Depends on:</strong> nothing. <strong>Used by:</strong> everything. <strong>Cost:</strong> small (a dozen or so bodies, n&sup2; pairs). <strong>Weak spot:</strong> shader time (<code>_Time</code>) and the elevator aren't yet on the shared multiplayer clock. <strong>Story:</strong> <a href="solar-system.html">A Bigger Solar System</a>, <a href="ember.html">A Second Sun</a>, <a href="lague-fixes.html">Fixes to Lague's Baseline</a>.</p>
+    </div>
+
+    <div class="subsys">
+      <h3>Floating origin and rotating frames</h3>
+      <p><strong>For:</strong> keeping numbers small enough for single-precision floats, and letting things stand on moving ground.</p>
+      <p><strong>How:</strong> <code>EndlessManager</code> runs first every physics step. When the camera is more than 1 km from the origin it moves the whole world back: the simulation's double positions, every body, ship and player. It does this at most once a frame and then raises <code>PostFloatingOriginUpdate</code> for anything that keeps world positions. Anything that turns implements <code>IRotatingFrame</code> (<code>PlanetRotation</code>, <code>SpinHabitat</code>, <code>ElevatorCar</code>). It answers <code>ToLocal</code>, <code>ToWorld</code> and <code>VelocityAt</code>, so a ship placed on a planet can be given the ground's velocity. The rules: keep positions relative to a body, parent to it, and read a rigidbody's physics pose, not its transform.</p>
+      <p class="meta"><strong>Depends on:</strong> the n-body bodies. <strong>Used by:</strong> the ship, the astronaut, crew sync, the elevator and every builder that places things. <strong>Weak spot:</strong> many hard bugs live at this seam, which is why the physics tests exist. <strong>Story:</strong> <a href="physics.html">Standing on Moving Things</a>, <a href="spin-gravity.html">A World That Spins</a>.</p>
+    </div>
+
+    <div class="subsys">
+      <h3>The camera split</h3>
+      <p><strong>For:</strong> drawing a footstep and a planet 12,000 km away in the same frame without the depth buffer running out of precision.</p>
+      <p><strong>How:</strong> <code>CameraSplit</code> installs itself on the main camera. That camera draws from 10 cm to 100 km and carries the shadows and image effects. A second &ldquo;Far Camera&rdquo; draws everything beyond, with a 10% overlap, and writes its depth to <code>_FarEyeDepth</code> so the planet effects can see both. <code>RenderInto</code> renders both for review pictures.</p>
+      <p class="meta"><strong>Depends on:</strong> nothing. <strong>Used by:</strong> every shader that reads depth (through <code>SceneDepth.cginc</code>). <strong>Weak spot:</strong> an effect drawn by both cameras can double in the overlap; each new one has to be checked. <strong>Story:</strong> <a href="camera-split.html">Two Cameras</a>.</p>
+    </div>
+
+    <h2>The places</h2>
+
+    <div class="subsys">
+      <h3>Planet generation and rendering</h3>
+      <p><strong>For:</strong> every planet and moon's ground: its shape, its colours, what is drawn and what you stand on.</p>
+      <p><strong>How:</strong> <code>CelestialBodyGenerator</code> builds each body when the scene loads. A shape asset (<code>CelestialBodyShape</code> and its kinds: Earth, Moon, Tectonic, Gas Giant and others) runs compute-shader height passes over a sphere mesh, and a shading asset colours it. C# can add its own height edits (<code>CelestialBodyShape.HeightEdits</code>), which is how Humble Abode's railways and terraces get into the ground. Humble Abode's near mesh is about 2.9 million triangles. <code>PlanetRenderTiles</code> draws it as 216 tiles, each culled against the view, the shadow cascades and the horizon, fine within 8 km and coarser beyond. The collider is 24 tiles (<code>ColliderTile</code>, baked by <code>MeshBaker</code> on a job). <code>TerrainHoles</code> lists holes cut out of the colliders. Where Humble Abode's fine ground takes over, the drawn surface isn't cut at all: each vertex knows its layout cell, and <code>Earth.shader</code> folds away the triangles of any cell marked in a small &ldquo;hidden cells&rdquo; texture.</p>
+      <p class="meta"><strong>Depends on:</strong> the n-body bodies; Humble Abode's layout for its height edits. <strong>Used by:</strong> physics, the world builders, the planet effects. <strong>Cost:</strong> the near mesh is the biggest single cost in a frame (39 to 42 ms in the worst views measured on 24 October). <strong>Weak spot:</strong> other planets' colliders are coarser than their drawn ground (290 against 600 divisions), so feet sink or float. <strong>Story:</strong> <a href="refresh.html">Why at All?</a>, <a href="texturing.html">One Visual Language</a>.</p>
+    </div>
+
+    <div class="subsys">
+      <h3>Humble Abode's world layout</h3>
+      <p><strong>For:</strong> making the home planet look lived in: provinces, settlements, fields, woods, rivers, lakes, railways, lanes with hedges and walls.</p>
+      <p><strong>How:</strong> the whole planet is planned in the editor (the bake, below) and only built at play time. The planet is divided into 20,106 Voronoi cells of about 150 m, grouped into six provinces and an ice region. Each cell gets a <code>CellPlan</code>: its outline, its neighbours, its use, cover, climate, region and settlement, the pieces of river and railway crossing it, its ground edits, streets and plots, and what lines each side of each edge. In play, four builders work round the camera:</p>
+      <ul>
+        <li><code>LayoutGround</code> adds the layout's ground edits (railway beds, settlement benches) to the planet's height pass before any mesh is made.</li>
+        <li><code>LayoutCellGround</code> builds fine ground (about 2 m triangles) for the cells within 250 m and hides the planet's own triangles there.</li>
+        <li><code>LayoutEdges</code> lays lanes, verges, hedges, dry stone walls, fences and signposts within 300 m.</li>
+        <li><code>LayoutRivers</code> lays river and lake water, beds, banks, rocks and river grass within 300 m.</li>
+      </ul>
+      <p>Each cell is built once and lays only what lies over its own ground. Flat things are laid on the fine triangles themselves (<code>GroundSurface.ConformTriangles</code>), so they never sink. <code>WildScatter</code>, the older wild, still grows trees and rocks out to 1.3 km from a baked wild map until the new countryside replaces it.</p>
+      <p class="meta"><strong>Depends on:</strong> the planet, the baked layout files, Geometry Nodes. <strong>Used by:</strong> the player, landing, test sites. <strong>Weak spots:</strong> a fine-ground swap still costs about 12 ms on the main thread; lanes and river beds end where the fine cells end; and the runtime reads its files straight from <code>Assets/Generated</code>, so a standalone build can't load them yet. <strong>Story:</strong> <a href="ground.html">Laid on the Ground</a>, <a href="refresh.html">Why at All?</a>, <a href="wild.html">A Map of the Wild</a>.</p>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Builder</th><th>Reach</th><th>Rebuilds after</th><th>Main-thread budget</th><th>Off the main thread</th></tr></thead>
+        <tbody>
+          <tr><td><code>LayoutCellGround</code></td><td>250 m</td><td>80 m moved</td><td>3 ms a frame</td><td>lattice and mesh on <code>Task.Run</code></td></tr>
+          <tr><td><code>LayoutEdges</code></td><td>300 m</td><td>60 m moved</td><td>3 ms a frame</td><td>plans, graphs (<code>GraphJob</code>)</td></tr>
+          <tr><td><code>LayoutRivers</code></td><td>300 m</td><td>60 m moved</td><td>2 ms a frame</td><td>preparation</td></tr>
+          <tr><td><code>WildScatter</code></td><td>1.3 km</td><td>each 100 m cell</td><td>1.5 ms a frame</td><td>none</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="meta">How Humble Abode's builders keep within the frame. Each stops when its budget for the frame is spent and carries on in the next. Nothing is built more than 1.5 km up.</p>
+
+    <div class="subsys">
+      <h3>Fair Weather, the ring habitat</h3>
+      <p><strong>For:</strong> the solarpunk garden city on the inside of a spinning ring, 1.5 km in radius and 400 m wide.</p>
+      <p><strong>How:</strong> <code>SpinHabitat</code> is a celestial body that spins on a kinematic rigidbody, so its gravity is real: you are carried round by the floor, and Coriolis comes free. The city is made offline by the Fair Weather generator, a graph of ten steps (land use, height, fields, routes, plots, surface, buildings, plants, props, checks) that writes its results as files. At load, <code>FairWeatherTown</code> turns the list of buildings into one mesh per ring chunk with the building grammar (<code>TownGrammar</code>). <code>FairWeatherStructures</code> builds the raised ways, <code>FairWeatherPaths</code> the path decks, and <code>FairWeatherInstances</code> draws trees and props with GPU instancing. <code>ChunkLod</code> swaps each chunk for a simpler one beyond about a kilometre.</p>
+      <p class="meta"><strong>Depends on:</strong> its baked files, the rotating frame. <strong>Used by:</strong> the monorail, the pad and the physics tests. <strong>Cost:</strong> <code>FairWeatherBudget.Report</code> counts triangles, batches and shadow casters. <strong>Weak spot:</strong> two of the generator's steps are still about a thousand lines each and due to be split. <strong>Story:</strong> <a href="landscape.html">Growing a Landscape</a>, <a href="generator.html">Taking the Generator Apart</a>, <a href="buildings.html">Solarpunk by Rule</a>, <a href="monorail.html">The Monorail</a>.</p>
+    </div>
+
+    <div class="subsys">
+      <h3>The space elevator</h3>
+      <p><strong>For:</strong> a ribbon from Humble Abode's equator up past geostationary height (15.8 km from the centre), with a dock where the ship can park.</p>
+      <p><strong>How:</strong> <code>SpaceElevator</code> builds the ribbon, the base station, its ramp and the top station in code at load. It is part of the planet's own kinematic body, so it turns with the planet and the dock hangs still over the base. Two <code>ElevatorCar</code>s ride the ribbon's faces. Each is a rotating frame whose height is a pure function of time since it left, so a rider stands on it like any turning floor. The top station's dock is an <code>AirlockPort</code>: a collar that takes hold of a ship and draws it in.</p>
+      <p class="meta"><strong>Depends on:</strong> the planet's rotation, the floating origin. <strong>Weak spot:</strong> a rider gets shoved as the car slows into the top station. <strong>Story:</strong> <a href="space-elevator.html">The Space Elevator</a>.</p>
+    </div>
+
+    <h2>People and craft</h2>
+
+    <div class="subsys">
+      <h3>The ship, the shuttle and the astronaut</h3>
+      <p><strong>For:</strong> everything the player flies or walks as.</p>
+      <p><strong>How:</strong> <code>Ship</code> is the crew's craft: thrust, landing, four stations (<code>ShipStation</code>, keys 1 to 4), an iris door, a ladder, docking (<code>ShipDocking</code>). The shuttle reuses the craft code with its own parts (<code>ShuttleBerth</code>, <code>ShuttleStair</code>, <code>WingLift</code>). <code>PlayerController</code> is the astronaut, animated by the spacesuit's animator. Both feel gravity from the n-body simulation and stand on whatever frame is beneath them. <code>Surroundings</code> answers &ldquo;what am I standing in?&rdquo; anywhere: vacuum, a planet's air, habitat air or a sealed cabin. <code>ShipCabin</code> keeps the cabin's own air, asking once a second, one cabin a frame. The ship's hull is a Geometry Nodes graph (<code>ShipGraph</code>, <code>ShuttleGraph</code>) baked into its prefab.</p>
+      <p class="meta"><strong>Depends on:</strong> gravity, frames, colliders. <strong>Used by:</strong> navigation, the HUD, multiplayer. <strong>Weak spot:</strong> a few physics tests pass alone and fail in the full suite (walking out, the ladder, the pilot's seat). <strong>Story:</strong> <a href="ship.html">A Ship for Four</a>, <a href="shuttle.html">A Second Ship</a>, <a href="contacts.html">Ghost Contacts</a>, <a href="air.html">What's Outside</a>.</p>
+    </div>
+
+    <div class="subsys">
+      <h3>Navigation and the autopilot</h3>
+      <p><strong>For:</strong> showing where the ship is going and flying it there.</p>
+      <p><strong>How:</strong> <code>TrajectoryPredictor</code> steps the whole solar system forward, sun-relative, with the ship's planned burns. It is split in two: <code>Capture</code> copies the scene on the main thread (about 0.25 ms) and <code>Solve</code> works on the copy on any thread. <code>TrajectoryPredictorRunner</code> re-solves every quarter second on a worker, only while someone is using it. <code>NavPlanner</code> finds burns, <code>NavAutopilot</code> flies them with the ship's ordinary thrust, and <code>NavHologram</code> draws the solar system at the navigation station.</p>
+      <p class="meta"><strong>Depends on:</strong> the n-body data, <code>GameClock</code>. <strong>Used by:</strong> the HUD, the nav ball, <code>CrewPlan</code>. <strong>Cost:</strong> about 18 ms a solve, all on a worker; never call <code>Predict</code> on the main thread every frame. <strong>Weak spot:</strong> no mid-course corrections yet. <strong>Story:</strong> <a href="navigation.html">A Map That Flies the Ship</a>, <a href="autopilot.html">Taking the Controls</a>.</p>
+    </div>
+
+    <div class="subsys">
+      <h3>The HUD and menus</h3>
+      <p><strong>For:</strong> the helmet and cockpit display, and the game's menus.</p>
+      <p><strong>How:</strong> <code>HudCanvas</code> draws immediate-mode on a UI Toolkit panel: everything is asked for afresh each frame between <code>Begin</code> and <code>End</code>, lines painted with <code>Painter2D</code>, text from a pool of labels. <code>HudLayout</code> fixes the slots and three text sizes. Every number is read against one named reference (<code>Hud.Reference</code>). The menus (<code>UI/Frontend</code>) are UI Toolkit too.</p>
+      <p class="meta"><strong>Depends on:</strong> the ship, navigation, surroundings. <strong>Weak spot:</strong> no heading strip when flying low. <strong>Story:</strong> <a href="hud.html">The Heads-Up Display</a>, <a href="hud-pass.html">Less on the Glass</a>, <a href="menus.html">Menus in UI Toolkit</a>.</p>
+    </div>
+
+    <div class="subsys">
+      <h3>Multiplayer</h3>
+      <p><strong>For:</strong> up to four friends in one ship.</p>
+      <p><strong>How:</strong> FishNet over Steam lobbies. The shared state lives in the <code>Crew*</code> classes: <code>CrewClock</code> (one world clock), <code>CrewFrames</code> and <code>CrewSync</code> (where a crewmate is, relative to their ship or the body under them, not in world space), <code>CrewShip</code>, <code>CrewSeats</code>, <code>CrewDoor</code> and <code>CrewPlan</code> (the shared navigation plan).</p>
+      <p class="meta"><strong>Depends on:</strong> frames, the ship. <strong>Weak spot:</strong> a late joiner gets the plan only when it next changes. <strong>Story:</strong> <a href="multiplayer.html">Planning for Four</a>, <a href="crew.html">A Crew of Four, Built</a>.</p>
+    </div>
+
+    <h2>Support</h2>
+
+    <div class="subsys">
+      <h3>Geometry Nodes</h3>
+      <p><strong>For:</strong> procedural meshes from node graphs, in the manner of Blender's: hedges, walls, signposts, trees, ruins, rail, the ship's hull.</p>
+      <p><strong>How:</strong> a tool in its own assembly (<code>GeometryNodes</code>) that knows nothing of the game; the game's own nodes are in <code>Heliopause.GeometryNodes</code>. A <code>GeometryGraph</code> is an asset. Most are written in C# with <code>GraphBuilder</code>, split into named parts, and saved by a menu (Tools &gt; Geometry Nodes &gt; Create &hellip; Graphs) into <code>Assets/GeometryNodes/</code>. <code>GraphEvaluator</code> runs a graph; <code>GraphJob</code> runs it on a worker thread and hands the result back on the main thread, where the meshes are made. <code>GeometryOutput</code> gives one flat-shaded mesh per material, with vertex colours and box colliders.</p>
+      <p class="meta"><strong>Used by:</strong> the lanes and rivers, settlements, rail, the ship and shuttle. <strong>Weak spot:</strong> two of its tests fail and some stale graph assets want deleting. <strong>Story:</strong> <a href="geometry-nodes.html">The Tool, Not the Town</a>.</p>
+    </div>
+
+    <div class="subsys">
+      <h3>Atmosphere, clouds, water and light</h3>
+      <p><strong>For:</strong> everything drawn over the ground: air, sea, clouds, gas giants, aurorae.</p>
+      <p><strong>How:</strong> image effects on the near camera, as in Lague's original. <code>CustomPostProcessing</code> runs a list of effects; <code>PlanetEffects</code> draws, for each planet in view and big enough on screen, its ocean, ray-marched atmosphere and clouds (at half resolution, then composited). Bloom and FXAA follow. The sun is two lights: a shadowless point light and a directional light that <code>SunShadowCaster</code> aims at each camera before it draws. <code>SkyLight</code> sets the ambient light from the sky, and only inside an atmosphere. There are no fill lights: only real sources.</p>
+      <p class="meta"><strong>Depends on:</strong> the camera split's depth. <strong>Weak spot:</strong> the Earth, ocean and atmosphere shaders are shared by several places, so a change for one must be checked in all. <strong>Story:</strong> <a href="clouds.html">Ground, Sea, Cloud, Air</a>, <a href="water.html">Water That Turns</a>, <a href="glitches.html">Ghosts in the Frame</a>, <a href="sun.html">The Sun, Twice</a>.</p>
+    </div>
+
+    <div class="subsys">
+      <h3>Debug and test tooling</h3>
+      <p><strong>For:</strong> letting Majeric and every agent check a change quickly and the same way each time.</p>
+      <p><strong>How:</strong> <code>TestSites.Place</code> puts the player at a named standard place (the Fair Weather pad, the elevator's base, a town, a layout cell). Play-mode suites (<code>PhysicsTests</code>, <code>TrajectoryTests</code>, <code>SurroundingsTests</code>, <code>NetworkTests</code>) and the layout and Geometry Nodes unit tests run from shell scripts in <code>tools/</code>. <code>tools/unity.py</code> drives the shared editor and takes turns through an editor lock, so nobody recompiles under a player. <code>tools/typecheck.py</code> compiles every assembly outside Unity. For speed: <code>FrameProfile</code> records where a frame goes, <code>RefreshLog</code> logs every ground rebuild, <code>TestCamera</code> flies a fixed route, and <code>PerfCapture</code> notes what was happening when the frame rate dipped.</p>
+      <p class="meta"><strong>Story:</strong> <a href="ahead.html">Starting Ahead</a>, <a href="refresh.html">Why at All?</a>.</p>
+    </div>
+
+    <h2 id="the-bake">The bake</h2>
+    <p>The biggest architectural choice of the last month is a rule from <code>docs/world-plan.md</code>: <strong>plan everything, then build what the plan says; the builder never decides where something goes.</strong> Working out a planet's layout is slow and global (a river needs the whole watershed, a railway the whole province). Building what is near the player must be fast and local. So the slow, global work happens once in the editor, is written to files, and the game reads those files and builds only round the camera.</p>
+  </div>
+
+  <figure class="wide">
+    <div class="diagram">
+      <svg viewBox="0 0 980 520" role="img" aria-label="The bake in three columns. Editor tools on the left write files in the middle, which runtime builders on the right read. Row one: the World Layout window's 17 layer bakers and the cell-plan baker write Assets/Generated/Layout, which the four Layout builders read. Row two: the Humble Abode bakers write the wild and coast maps to Assets/Resources/HumbleAbode, read by WildScatter. Row three: the Fair Weather generator writes Assets/Generated/FairWeather, read by Fair Weather's builders at load. Row four: the graph builders write graph assets to Assets/GeometryNodes, evaluated by GraphJob on workers. Row five: Geometry baking writes meshes into Baked folders beside the ship and shuttle prefabs, which the prefabs use as they load.">
+        <defs>
+          <marker id="b1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="head"/></marker>
+        </defs>
+        <text x="10" y="26" class="col-h">IN THE EDITOR (ONCE)</text>
+        <text x="345" y="26" class="col-h">FILES ON DISK</text>
+        <text x="680" y="26" class="col-h">IN PLAY, ROUND THE PLAYER</text>
+        <!-- row 1 -->
+        <rect class="box" x="10" y="40" width="270" height="80" rx="8"/>
+        <text x="24" y="62" class="t">World Layout window</text>
+        <text x="24" y="82" class="mono">Heliopause &gt; World Layout</text>
+        <text x="24" y="97" class="mono">17 layer bakers, then</text>
+        <text x="24" y="112" class="mono">CellPackBaker (last)</text>
+        <rect class="box file" x="345" y="40" width="270" height="80" rx="8"/>
+        <text x="359" y="62" class="t">Assets/Generated/Layout</text>
+        <text x="359" y="82" class="mono">17 .bytes layers + Cells Plan.pack</text>
+        <text x="359" y="97" class="mono">map previews (.png, .exr)</text>
+        <text x="359" y="112" class="mono">160 MB, kept out of git</text>
+        <rect class="box world" x="680" y="40" width="270" height="80" rx="8"/>
+        <text x="694" y="62" class="t">Humble Abode's builders</text>
+        <text x="694" y="82" class="mono">LayoutGround: edits, height pass</text>
+        <text x="694" y="97" class="mono">LayoutCellGround, LayoutEdges</text>
+        <text x="694" y="112" class="mono">LayoutRivers</text>
+        <!-- row 2 -->
+        <rect class="box" x="10" y="135" width="270" height="80" rx="8"/>
+        <text x="24" y="157" class="t">Humble Abode bakers</text>
+        <text x="24" y="177" class="mono">Heliopause &gt; Humble Abode &gt;</text>
+        <text x="24" y="192" class="mono">Bake wild map, Bake coast map</text>
+        <text x="24" y="207" class="mono">WildMapBaker, CoastMapBaker</text>
+        <rect class="box file" x="345" y="135" width="270" height="80" rx="8"/>
+        <text x="359" y="157" class="t">Assets/Resources/HumbleAbode</text>
+        <text x="359" y="177" class="mono">WildMap.bytes (16 bits a cell)</text>
+        <text x="359" y="192" class="mono">CoastMap.bytes</text>
+        <text x="359" y="207" class="mono">in Resources: builds carry it</text>
+        <rect class="box world" x="680" y="135" width="270" height="80" rx="8"/>
+        <text x="694" y="157" class="t">The wild</text>
+        <text x="694" y="177" class="mono">WildScatter: 100 m cells</text>
+        <text x="694" y="192" class="mono">out to 1.3 km</text>
+        <!-- row 3 -->
+        <rect class="box" x="10" y="230" width="270" height="80" rx="8"/>
+        <text x="24" y="252" class="t">Fair Weather generator</text>
+        <text x="24" y="272" class="mono">Tools &gt; Fair Weather &gt; Generator</text>
+        <text x="24" y="287" class="mono">GenGraph: ten steps,</text>
+        <text x="24" y="302" class="mono">about 80 s from land use</text>
+        <rect class="box file" x="345" y="230" width="270" height="80" rx="8"/>
+        <text x="359" y="252" class="t">Assets/Generated/FairWeather</text>
+        <text x="359" y="272" class="mono">landuse, networks, parcels,</text>
+        <text x="359" y="287" class="mono">buildings, props (.json)</text>
+        <text x="359" y="302" class="mono">2 m grids (.bytes), 44 MB</text>
+        <rect class="box world" x="680" y="230" width="270" height="80" rx="8"/>
+        <text x="694" y="252" class="t">Fair Weather at load</text>
+        <text x="694" y="272" class="mono">FairWeatherTown, Structures</text>
+        <text x="694" y="287" class="mono">FairWeatherPaths, Instances</text>
+        <text x="694" y="302" class="mono">ChunkLod</text>
+        <!-- row 4 -->
+        <rect class="box" x="10" y="325" width="270" height="80" rx="8"/>
+        <text x="24" y="347" class="t">Graph builders (C#)</text>
+        <text x="24" y="367" class="mono">Tools &gt; Geometry Nodes &gt;</text>
+        <text x="24" y="382" class="mono">Create &hellip; Graphs</text>
+        <text x="24" y="397" class="mono">PropGraphs, TreeGraphs, &hellip;</text>
+        <rect class="box file" x="345" y="325" width="270" height="80" rx="8"/>
+        <text x="359" y="347" class="t">Assets/GeometryNodes</text>
+        <text x="359" y="367" class="mono">graph assets by kind:</text>
+        <text x="359" y="382" class="mono">Boundaries, Trees, Props,</text>
+        <text x="359" y="397" class="mono">Water, World, Groups &hellip;</text>
+        <rect class="box" x="680" y="325" width="270" height="80" rx="8"/>
+        <text x="694" y="347" class="t">GraphJob on workers</text>
+        <text x="694" y="367" class="mono">hedges, walls, signposts,</text>
+        <text x="694" y="382" class="mono">river parts, rail, settlements</text>
+        <text x="694" y="397" class="mono">meshes made on the main thread</text>
+        <!-- row 5 -->
+        <rect class="box" x="10" y="420" width="270" height="80" rx="8"/>
+        <text x="24" y="442" class="t">Geometry baking</text>
+        <text x="24" y="462" class="mono">GeometryBaking, from the</text>
+        <text x="24" y="477" class="mono">renderer or graph editor;</text>
+        <text x="24" y="492" class="mono">targets listed in Bakes.txt</text>
+        <rect class="box file" x="345" y="420" width="270" height="80" rx="8"/>
+        <text x="359" y="442" class="t">.Baked folders</text>
+        <text x="359" y="462" class="mono">meshes beside Shuttle.prefab,</text>
+        <text x="359" y="477" class="mono">Space Ship (Geometry).prefab</text>
+        <text x="359" y="492" class="mono">kept out of git, re-made</text>
+        <rect class="box" x="680" y="420" width="270" height="80" rx="8"/>
+        <text x="694" y="442" class="t">Prefabs as they load</text>
+        <text x="694" y="462" class="mono">the ship's and shuttle's</text>
+        <text x="694" y="477" class="mono">hulls: no graph runs in play</text>
+        <!-- arrows -->
+        <path class="arrow" d="M282 80 L343 80" marker-end="url(#b1)"/>
+        <path class="arrow" d="M617 80 L678 80" marker-end="url(#b1)"/>
+        <path class="arrow" d="M282 175 L343 175" marker-end="url(#b1)"/>
+        <path class="arrow" d="M617 175 L678 175" marker-end="url(#b1)"/>
+        <path class="arrow" d="M282 270 L343 270" marker-end="url(#b1)"/>
+        <path class="arrow" d="M617 270 L678 270" marker-end="url(#b1)"/>
+        <path class="arrow" d="M282 365 L343 365" marker-end="url(#b1)"/>
+        <path class="arrow" d="M617 365 L678 365" marker-end="url(#b1)"/>
+        <path class="arrow" d="M282 460 L343 460" marker-end="url(#b1)"/>
+        <path class="arrow" d="M617 460 L678 460" marker-end="url(#b1)"/>
+        <path class="arrow" d="M952 365 L968 365 L968 80 L954 80" marker-end="url(#b1)" stroke-dasharray="3 4"/>
+        <text x="312" y="74" text-anchor="middle" class="small">write</text>
+        <text x="647" y="74" text-anchor="middle" class="small">read</text>
+      </svg>
+    </div>
+    <figcaption>What is worked out once in the editor, where it is written, and what reads it back in play. The dashed arrow: Humble Abode's builders evaluate the saved graphs through <code>GraphJob</code>.</figcaption>
+  </figure>
+
+  <div class="col">
+    <h3>The world layout bake</h3>
+    <p>Heliopause &gt; World Layout opens one window with a panel for each layer: its settings, a Bake button and a map of the result. Every layer is a pair of classes, the data (<code>Layout/WorldShore.cs</code>) and its baker (<code>Layout/Editor/WorldShoreBaker.cs</code>), with tests beside them (<code>tools/layout-tests.sh</code>). All the settings live in one asset, <code>Humble Abode Layout.asset</code>, which is in git; the baked files are not, so the same settings bake the same world on any machine. The layers run macro to detail, each reading the ones before it:</p>
+    <ol>
+      <li><strong>Heights</strong>: the planet's own terrain sampled at every corner of its triangle grid (600 divisions, 1.44 million corners, 22 MB), plus a height map image. The slow one, a few seconds.</li>
+      <li><strong>Cells</strong>: a jittered, relaxed spherical Voronoi of 20,106 cells, in under a second.</li>
+      <li><strong>Shore, climate, rivers, lakes</strong>: land and sea, temperature and rain, rivers down the slopes, lakes by priority-flood on the corner grid.</li>
+      <li><strong>Regions, settlements, routes, land use, cover, special places</strong>: the provinces, where towns go, the railways between them, what each cell is used for and covered by, and the landmarks.</li>
+      <li><strong>Corridors and ground edits</strong>: the smoothed river and rail curves and their crossings, and the beds and cuttings they need in the ground.</li>
+      <li><strong>Lanes, claims, streets</strong>: lanes with what lines each side, the ground each thing claims so nothing overlaps, and the streets and benches inside settlements.</li>
+      <li><strong>Cell plans</strong>: <code>CellPackBaker</code> reads every layer and writes one self-contained plan per cell into <code>Humble Abode Cells Plan.pack</code> (20,106 plans in 1.5 s; 6.2 MB). A plan is in its own frame, metres east and north of its cell's seed, so a builder can read one cell without the rest.</li>
+    </ol>
+    <p>In play, the four layout builders read only six of these files: <code>Cells.bytes</code> (which cell is where), <code>Cells Plan.pack</code> (what each cell holds) and <code>Lakes.bytes</code>, and, for the height pass, <code>Settlements</code>, <code>Ground Edits</code> and <code>Streets</code>. Everything else is there for the later bake steps and for checking. The heights aren't copied into the plans; the planet's own height pass, with the layout's edits added, answers any point.</p>
+
+    <h3>The other bakes</h3>
+    <p><strong>The wild map</strong> (Heliopause &gt; Humble Abode &gt; Bake wild map) grows the whole planet's woods once by Kerr's seeding into a cube-sphere map of 16-bit cells, which <code>WildScatter</code> reads in play. It sits in <code>Resources</code>, so unlike the layout it already travels with a build.</p>
+    <p><strong>Fair Weather's generator</strong> (Tools &gt; Fair Weather &gt; Generator) runs its ten steps and writes JSON lists (land use, networks, parcels, buildings, props) and 2 m grids (height, slope, water, paving, trees and more) to <code>Assets/Generated/FairWeather</code>. The ring's builders read them when the scene loads. Its steps share one random stream, so their order is fixed.</p>
+    <p><strong>Geometry Nodes graphs</strong> are written in C# and saved as assets by their menus, keeping each asset's id so references survive a rebuild. Don't edit them by hand: the next rebuild overwrites them.</p>
+    <p><strong>Geometry baking</strong> turns a graph's output into saved meshes beside the prefab or scene that owns it (the ship, the shuttle, the landscape test scene). The <code>.Baked</code> folders are kept out of git; <code>Bakes.txt</code> lists what was baked where so the editor can re-make missing ones.</p>
+    <p><strong>Not baked:</strong> the planets themselves are generated on the graphics card each time the scene loads, and the space elevator is built in code at load. Both are quick enough that baking them hasn't been worth it.</p>
+
+    <div class="callout"><p><strong>The rule that holds it together:</strong> the editor decides, the game builds. A builder that finds itself choosing where something goes is a sign the plan is missing something, and the fix belongs in a bake step, not in the builder.</p></div>
+    <p>What isn't settled: how a standalone build will ship the layout's files. The game reads them from <code>Assets/Generated/Layout</code> with plain file reads, which only works in the editor, and builds don't yet bake the heights first. Both are on the to-do list.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>Lague's n-body core moves everything; a floating origin and rotating frames keep positions relative to what you stand on.</li>
+      <li>Two cameras split the depth at 100 km; the planet effects are image effects on the near one.</li>
+      <li>Planets are generated at load; Humble Abode's layout is baked in the editor in 18 steps and built cell by cell round the player within a few milliseconds a frame.</li>
+      <li>Fair Weather is generated offline into files and built at load on a spinning rigidbody.</li>
+      <li>Heavy work runs off the main thread: trajectory solves, graph evaluation, fine-ground meshes.</li>
+      <li>The tools (test sites, the editor lock, the type-checker, the frame profile and refresh log) are part of the architecture: they are how a change gets checked.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="refresh.html"><small>Previous</small>Why at All?</a>
+      <a class="next" href="index.html"><small>Back to</small>All entries</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>
