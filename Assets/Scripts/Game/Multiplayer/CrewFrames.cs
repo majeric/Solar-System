@@ -25,7 +25,7 @@ public static class CrewFrames
 		{
 			return frame;
 		}
-		foreach (CelestialBody body in NBodySimulation.Bodies)
+		foreach (CelestialBody body in GameWorld.Current.Bodies)
 		{
 			if (body.bodyName == bodyName)
 			{

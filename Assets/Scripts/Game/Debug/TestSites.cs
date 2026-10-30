@@ -11,7 +11,8 @@ using UnityEngine;
 ///     TestSites.Place("humble-abode-town", ship: true, player: true)   // from a test or a CLI eval
 ///
 /// Sites (TestSites.Names):
-///     fair-weather-pad     the start: the ship on Fair Weather's pad, the astronaut on the deck beside it
+///     fair-weather-pad     the physics tests' start (PhysicsTests.Reset): the ship on Fair Weather's pad, the astronaut
+///                          on the deck beside it
 ///     humble-abode-town    the pilot town's graded path on Humble Abode (flat, cleared, the wild plants nothing there);
 ///                          the elevator's clearing while the pilot town is switched off
 ///     elevator-base        the clearing beside the space elevator's base, past its ramp
@@ -66,7 +67,7 @@ public static class TestSites
 	public static bool Place(string site, bool ship = true, bool player = true)
 	{
 		Ship s = Ship.Main;
-		PlayerController p = Object.FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include);
+		PlayerController p = GameWorld.CurrentOrScene.Player;
 		if (!s || !p)
 		{
 			Report = "no ship or astronaut in the scene";
@@ -74,18 +75,7 @@ public static class TestSites
 		}
 
 		// Out of every seat and view first, so the placement isn't undone by something still holding on
-		if (ElevatorSeat.Occupied)
-		{
-			ElevatorSeat.Occupied.StandUp();
-		}
-		if (s.SeatedAt)
-		{
-			s.LeaveSeat();
-		}
-		if (s.IsPiloted)
-		{
-			s.TogglePiloting();
-		}
+		StandUp();
 
 		// The ship waits on the elevator's pad for every ground site but those about the ship itself (Majeric, 2026-10-26:
 		// "For testing purposes put the ships on the landing pad"): set down anywhere else it landed on whatever was there
@@ -128,6 +118,9 @@ public static class TestSites
 			case not null when site.StartsWith("layout-cell-"):
 				// (any cell of the world layout by its number: "layout-cell-8672"; the Cell Inspector gives numbers)
 				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => LayoutCell(b, site, out pt, out u, out f), site);
+			case not null when site.StartsWith("tunnel-portal-"):
+				// (a railway tunnel's end by its number, on the track 30 m out from the portal, facing it: "tunnel-portal-12")
+				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => TunnelPortal(b, site, out pt, out u, out f), site);
 			case not null when site.StartsWith("ruin-"):
 				return OnGround(s, p, ship, player, (CelestialBody b, out Vector3 pt, out Vector3 u, out Vector3 f) => RuinSpot(b, site, out pt, out u, out f), site);
 			case not null when site.StartsWith("settlement-") || site.StartsWith("city-"):
@@ -139,6 +132,36 @@ public static class TestSites
 			default:
 				Report = $"no site '{site}': " + string.Join(", ", Names);
 				return false;
+		}
+	}
+
+	/// Stands the astronaut up from whatever seat holds them: an elevator car's, a train's, or any craft's pilot's seat or
+	/// station (the shuttle's too: the game starts seated in it, and a placement that only knew the crew ship's seats
+	/// moved an astronaut still switched off in the shuttle)
+	public static void StandUp()
+	{
+		if (ElevatorSeat.Occupied)
+		{
+			ElevatorSeat.Occupied.StandUp();
+		}
+		if (World.RailSeat.Occupied)
+		{
+			World.RailSeat.Occupied.StandUp();
+		}
+		foreach (Ship craft in GameWorld.CurrentOrScene.Ships.All)
+		{
+			if (!craft)
+			{
+				continue;
+			}
+			if (craft.SeatedAt)
+			{
+				craft.LeaveSeat();
+			}
+			if (craft.IsPiloted)
+			{
+				craft.TogglePiloting();
+			}
 		}
 	}
 
@@ -440,6 +463,25 @@ public static class TestSites
 		point = hit.point;
 		up = radial;
 		forward = Vector3.ProjectOnPlane(frame.PhysicsRotation * Vector3.up, up).normalized;
+		return true;
+	}
+
+	/// The bed in front of a railway portal ("tunnel-portal-N"), facing it
+	private static bool TunnelPortal(CelestialBody body, string site, out Vector3 point, out Vector3 up, out Vector3 forward)
+	{
+		point = up = forward = Vector3.zero;
+		IRotatingFrame frame = RotatingFrame.Of(body);
+		System.Collections.Generic.List<Layout.PadEdit> portals = new System.Collections.Generic.List<Layout.PadEdit>(Layout.LayoutGround.Portals());
+		if (frame == null || !int.TryParse(site.Substring("tunnel-portal-".Length), out int number) || number < 0 || number >= portals.Count)
+		{
+			Report = $"no portal '{site}': there are {portals.Count}";
+			return false;
+		}
+		Layout.PadEdit portal = portals[number];
+		Vector3 local = (portal.centre - portal.forward * 30).normalized;
+		up = frame.PhysicsRotation * local;
+		point = frame.ToWorld(local * (body.radius + portal.height + 0.3f));
+		forward = frame.PhysicsRotation * portal.forward;
 		return true;
 	}
 

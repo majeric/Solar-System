@@ -30,7 +30,9 @@ started, and stop refuses Majeric's game unless it has been idle 5 minutes). A p
 is stopped instead (Majeric, 2026-10-07: "assume I'm doing something else and stop the play"); `play` records the
 agent that started a session (Temp/play-owner.json), so agents' own sessions are never stopped this way. Exit code 0 on success, 1 on failure, so it chains in shell scripts.
 
-The editor lock: several agents share one editor. compile and gn-examples each hold a lock file
+The editor lock: several agents share one editor. Waiters are served first come, first served (Temp/editor-queue), and
+nobody is let in while another agent's play session runs (Temp/play-owner.json; your own, or --mine, is not held up).
+`play` takes its turn in the line too, then lets go once play has begun. compile and gn-examples each hold a lock file
 (Temp/editor.lock) only while they run; anyone else asking waits in line, printing who has it. To keep the editor
 for a sequence (compile, then tests, then examples), wrap it:
     python tools/unity.py --who me locked "skid" -- bash -c "python tools/unity.py compile && bash tools/geonodes-tests.sh"
@@ -48,7 +50,9 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOCK = os.path.join(ROOT, "Temp", "editor.lock")
+QUEUE = os.path.join(ROOT, "Temp", "editor-queue")
 HELD = "EDITOR_LOCK_HELD"
+MINE = False   # set by --mine: the caller's own play session, which must not wait for itself
 STALE_SECONDS = 30 * 60
 WHO = os.environ.get("EDITOR_LOCK_WHO", "")
 LOG = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Unity", "Editor", "Editor.log")
@@ -167,9 +171,71 @@ def _restore_views_code(saved):
             'return moved.ToString();')
 
 
+def _me():
+    """The name this process is known by in the lock and in Temp/play-owner.json"""
+    return WHO or f"pid {os.getppid()}"
+
+
+def _queue_ahead(ticket):
+    """Live tickets older than ours (first come, first served: Temp/editor-queue). Tickets of dead processes are
+    removed. Older callers of this tool that don't queue still race for the lock file, as before"""
+    ahead = []
+    try:
+        names = sorted(os.listdir(QUEUE))
+    except OSError:
+        return ahead
+    for name in names:
+        try:
+            pid = int(name.split("-")[1].split(".")[0])
+        except (IndexError, ValueError):
+            continue
+        if not _alive(pid):
+            try:
+                os.remove(os.path.join(QUEUE, name))
+            except OSError:
+                pass
+            continue
+        if name < ticket:
+            ahead.append(name)
+    return ahead
+
+
+def _queue_status():
+    """(who, what) of each live waiter, oldest first"""
+    waiting = []
+    try:
+        names = sorted(os.listdir(QUEUE))
+    except OSError:
+        return waiting
+    for name in names:
+        try:
+            with open(os.path.join(QUEUE, name), encoding="utf-8") as f:
+                info = json.load(f)
+        except (OSError, ValueError):
+            continue
+        if _alive(info.get("pid")):
+            waiting.append((info.get("who"), info.get("what")))
+    return waiting
+
+
+def _foreign_play():
+    """Another agent's play session that is running now (a play session holds the editor between commands, when its
+    owner holds no lock), or None. Majeric's own game is not counted here: the commands' play checks deal with it"""
+    if MINE:
+        return None
+    owner = _agent_playing()
+    if not owner or owner.get("who") == _me():
+        return None
+    if playing() != "True" or not _session_is_agents():
+        return None
+    return owner
+
+
 class EditorLock:
-    """Holds Temp/editor.lock while a command uses the editor; waits in line if someone else holds it. Commands run
-    under `locked` (EDITOR_LOCK_HELD set) already hold it, so they don't wait on themselves."""
+    """Holds Temp/editor.lock while a command uses the editor; waits in line if someone else holds it. The line is
+    first come, first served (Temp/editor-queue), so a long play session isn't starved by shorter jobs, and nobody
+    is let in while another agent's play session runs. Commands run under `locked` (EDITOR_LOCK_HELD set) already
+    hold it, so they don't wait on themselves."""
 
     def __init__(self, what, timeout=45 * 60):
         self.what, self.timeout, self.mine = what, timeout, False
@@ -178,17 +244,24 @@ class EditorLock:
         if os.environ.get(HELD):
             return self
         os.makedirs(os.path.dirname(LOCK), exist_ok=True)
+        os.makedirs(QUEUE, exist_ok=True)
+        ticket = f"{time.time_ns():020d}-{os.getpid()}.json"
+        ticket_path = os.path.join(QUEUE, ticket)
+        with open(ticket_path, "w", encoding="utf-8") as f:
+            json.dump({"who": _me(), "what": self.what, "pid": os.getpid(), "since": time.time()}, f)
+        try:
+            return self._wait(ticket)
+        finally:
+            try:
+                os.remove(ticket_path)
+            except OSError:
+                pass
+
+    def _wait(self, ticket):
         start, told = time.time(), None
         while True:
-            try:
-                fd = os.open(LOCK, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-                with os.fdopen(fd, "w", encoding="utf-8") as f:
-                    json.dump({"who": WHO or f"pid {os.getppid()}", "what": self.what, "pid": os.getpid(), "since": time.time()}, f)
-                self.mine = True
-                # Majeric's view of the scene, to put back when done
-                self.views = ev(SAVE_VIEWS, quiet=True)
-                return self
-            except FileExistsError:
+            note = None
+            if os.path.exists(LOCK):
                 held = _read_lock()
                 if held is None or not _alive(held.get("pid")) or time.time() - held.get("since", 0) > STALE_SECONDS:
                     try:
@@ -197,13 +270,33 @@ class EditorLock:
                         pass
                     time.sleep(0.2)
                     continue
-                note = f"{held.get('who')}: {held.get('what')}"
-                if note != told:
-                    print(f"waiting for the editor ({note}, {time.time() - held.get('since', 0):.0f} s so far)", flush=True)
-                    told = note
-                if time.time() - start > self.timeout:
-                    sys.exit("gave up waiting for the editor lock")
-                time.sleep(2)
+                note = f"{held.get('who')}: {held.get('what')}, {time.time() - held.get('since', 0):.0f} s so far"
+            if note is None:
+                ahead = _queue_ahead(ticket)
+                if ahead:
+                    note = f"{len(ahead)} ahead in the queue"
+            if note is None:
+                play = _foreign_play()
+                if play:
+                    note = f"{play.get('who')}'s play session is running"
+            if note is None:
+                try:
+                    fd = os.open(LOCK, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                except FileExistsError:
+                    time.sleep(0.2)
+                    continue
+                with os.fdopen(fd, "w", encoding="utf-8") as f:
+                    json.dump({"who": _me(), "what": self.what, "pid": os.getpid(), "since": time.time()}, f)
+                self.mine = True
+                # Majeric's view of the scene, to put back when done
+                self.views = ev(SAVE_VIEWS, quiet=True)
+                return self
+            if note.split(",")[0] != (told or "").split(",")[0]:
+                print(f"waiting for the editor ({note})", flush=True)
+                told = note
+            if time.time() - start > self.timeout:
+                sys.exit("gave up waiting for the editor lock")
+            time.sleep(2)
 
     def __exit__(self, *exc):
         if self.mine and getattr(self, "views", None):
@@ -335,10 +428,27 @@ def compile_errors():
     return sorted(set(l for l in lines if "error CS" in l))[-20:]
 
 
+def _sheet_elsewhere():
+    """sheet needs Pillow, which the default python on PATH may lack: run again under another interpreter that has it
+    (python3, the py launcher), or say plainly what is missing. Nothing is installed here"""
+    if os.environ.get("UNITY_SHEET_RETRY"):
+        print("sheet needs Pillow (pip install pillow), which none of the python interpreters found has")
+        return 1
+    for exe in (["python3"], ["py", "-3"], ["py"]):
+        try:
+            if subprocess.run(exe + ["-c", "import PIL"], capture_output=True).returncode == 0:
+                return subprocess.run(exe + [os.path.abspath(__file__)] + sys.argv[1:], env=dict(os.environ, UNITY_SHEET_RETRY="1")).returncode
+        except OSError:
+            continue
+    print(f"sheet needs Pillow, and {sys.executable} has none (nor python3 or py). Install it: pip install pillow")
+    return 1
+
+
 def main():
-    global WHO
+    global WHO, MINE
     args = sys.argv[1:]
     mine = "--mine" in args
+    MINE = mine
     args = [a for a in args if a != "--mine"]
     if "--who" in args:
         i = args.index("--who")
@@ -376,6 +486,11 @@ def main():
         else:
             state = "" if _alive(held.get("pid")) else " (its process has ended: stale)"
             print(f"{held.get('who')}: {held.get('what')}, {time.time() - held.get('since', 0):.0f} s{state}")
+        owner = _agent_playing()
+        if owner:
+            print(f"play session: {owner.get('who')}, {time.time() - owner.get('since', 0):.0f} s (Temp/play-owner.json)")
+        for who, what in _queue_status():
+            print(f"waiting: {who}: {what}")
         return 0
 
     if cmd == "locked":
@@ -420,13 +535,16 @@ def main():
             return 0 if result == "ok" else 1
 
     if cmd == "play":
-        require_not_playing(mine)
-        # Auto-refresh is off: pick up changed files first
-        if not refresh():
-            return 1
-        with open(OWNER, "w", encoding="utf-8") as f:
-            json.dump({"who": WHO or f"pid {os.getppid()}", "pid": os.getppid(), "since": time.time()}, f)
-        ev("UnityEditor.EditorApplication.isPlaying = true; return \"play\";", quiet=True)
+        # Takes its turn in the line like compile (it used to take no lock). The lock is let go once play has begun;
+        # the play-owner file then keeps the others out while the session runs
+        with EditorLock("play"):
+            require_not_playing(mine)
+            # Auto-refresh is off: pick up changed files first
+            if not refresh():
+                return 1
+            with open(OWNER, "w", encoding="utf-8") as f:
+                json.dump({"who": _me(), "pid": os.getppid(), "since": time.time()}, f)
+            ev("UnityEditor.EditorApplication.isPlaying = true; return \"play\";", quiet=True)
         time.sleep(25)
         for _ in range(40):
             r = ev("return (Time.time > 3) + \" \" + (SpaceElevator.Instance && SpaceElevator.Instance.Built) + \" \" + (!HumbleAbode.PilotTown.Enabled || HumbleAbode.PilotTown.Instance && HumbleAbode.PilotTown.Instance.Built);".replace("Time.time", "UnityEngine.Time.time"), quiet=True)
@@ -616,7 +734,10 @@ return SceneCapture.CaptureFrom(eye, UnityEngine.Quaternion.LookRotation((p - ey
         return 0 if r and not r.startswith(("no ", "not ", "take ")) else 1
 
     if cmd == "sheet":
-        from PIL import Image, ImageDraw
+        try:
+            from PIL import Image, ImageDraw
+        except ImportError:
+            return _sheet_elsewhere()
         out = rest[0]
         labels = []
         files = rest[1:]

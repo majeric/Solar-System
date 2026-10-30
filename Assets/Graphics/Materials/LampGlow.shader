@@ -7,7 +7,10 @@ Shader "Custom/Lamp Glow"
 	// from hundreds of kilometres landed on the same few pixels, and their glows added up to a blob brighter than the
 	// sun (Majeric, 2026-10-03).
 	// Otherwise it stays where it is: a pool of light lying on the ground.
-	// Drawn at the end of the opaque queue, before the planet effects, so the station's air hazes distant lamps.
+	// Drawn after the planet effects (queue 2510, past the image effects' opaque cut-off at 2500), so neither air nor
+	// cloud covers a glow. Drawn before them, the effects would have hidden it wherever the glow stands in front of
+	// what they read from depth: a glow writes none, so the sea, the clouds and the whole sky's haze were laid over a
+	// near lamp as if it were not there (2026-10-29).
 	Properties
 	{
 		[HDR] _Color ("Colour", Color) = (1, 0.78, 0.5, 1)

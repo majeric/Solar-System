@@ -32,6 +32,10 @@ namespace Layout
 
 		/// Over a wider river
 		LaneBridge,
+
+		/// Nothing: it wouldn't meet cleanly, so the way stops short each side (Majeric, 2026-10-30: "Sometimes if you can't
+		/// make an intersection fit. Just end one of the paths")
+		Refused,
 	}
 
 	/// The lanes layer's settings, tunable in the World Layout window
@@ -71,13 +75,19 @@ namespace Layout
 		[Tooltip("The track this far below (or above) the ground (m) takes the lane over (or under) it rather than across")]
 		[Range(1, 10)] public float BridgeFrom;
 
+		[Tooltip("How far off square a bridge or a level crossing may meet what it crosses (degrees); past it the way stops short")]
+		[Range(5, 45)] public float SquareWithin;
+
 		[Tooltip("The ground a lane's crossing claims round it (m of radius)")]
 		[Range(3, 40)] public float CrossingRadius;
+
+		/// The least sine a crossing may meet at (SquareWithin; the default where saved settings lack it)
+		public float SquareSine => Mathf.Cos((SquareWithin > 0 ? SquareWithin : 20) * Mathf.Deg2Rad);
 
 		public static LaneSettings Default => new LaneSettings
 		{
 			LaneWidth = 4, HedgeWidth = 1.5f, WallWidth = 1, FenceWidth = 0.3f, ClimbCost = 3, RiverCost = 400, RailwayCost = 300, WallSlope = 18, WallHeight = 250,
-			FordWidth = 5, BridgeFrom = 3, CrossingRadius = 10,
+			FordWidth = 5, BridgeFrom = 3, CrossingRadius = 10, SquareWithin = 20,
 		};
 	}
 
@@ -111,18 +121,61 @@ namespace Layout
 	public class WorldLanes
 	{
 		private const int Magic = 0x4E575049; // "IWPN"
-		private const int Version = 1;
+		private const int Version = 2;
 
 		public readonly LaneSettings Settings;
 		public readonly CellEdge[] Edges;
 		public readonly LaneNode[] Nodes;
 
-		public WorldLanes(LaneSettings settings, CellEdge[] edges, LaneNode[] nodes)
+		/// The corners merged into one junction with their neighbours (Junctions.Merge), by corner, and where that junction
+		/// is: every way at such a corner, lane or town way, runs from there instead (Majeric, 2026-10-29: "merge close
+		/// junctions"). Corners not listed are their own nodes
+		public readonly Dictionary<int, Vector3> Merged;
+
+		public WorldLanes(LaneSettings settings, CellEdge[] edges, LaneNode[] nodes, Dictionary<int, Vector3> merged = null)
 		{
 			Settings = settings;
 			Edges = edges;
 			Nodes = nodes;
+			Merged = merged ?? new Dictionary<int, Vector3>();
 		}
+
+		/// Where the ways at a corner meet: the corner, or the junction it was merged into
+		public Vector3 NodeAt(WorldCells cells, int corner) => Merged.TryGetValue(corner, out Vector3 at) ? at : cells.Corners[corner];
+
+		/// Whether an edge's two corners were merged into one junction: no way runs along it any more
+		public bool Collapsed(CellEdge edge) => Merged.TryGetValue(edge.from, out Vector3 a) && Merged.TryGetValue(edge.to, out Vector3 b) && a == b;
+
+		/// The ways along the cell edges, for merging close junctions: every lane, and every edge of a settled cell (a
+		/// street inside its settlement, an edge path on its outline), each with its half width (the widest on an edge)
+		private static Dictionary<int, Vector3> MergeJunctions(WorldCells cells, WorldSettlements settlements, List<CellEdge> edges, bool[] lane, LaneSettings settings,
+			StreetSettings streets, out int merged, out int refused)
+		{
+			List<(int a, int b, float half)> ways = new List<(int, int, float)>();
+			List<(int a, int b)> links = new List<(int, int)>();
+			for (int e = 0; e < edges.Count; e++)
+			{
+				CellEdge edge = edges[e];
+				int left = settlements.SettlementOf[edge.left], right = settlements.SettlementOf[edge.right];
+				float half = lane[e] ? settings.LaneWidth / 2 : 0;
+				if (left >= 0 || right >= 0)
+				{
+					half = Mathf.Max(half, (left == right ? streets.StreetWidth : streets.EdgePathWidth) / 2);
+				}
+				if (half > 0)
+				{
+					ways.Add((edge.from, edge.to, half));
+				}
+				else
+				{
+					links.Add((edge.from, edge.to));
+				}
+			}
+			return Junctions.Merge(cells.Corners, ways, out merged, out refused, links);
+		}
+
+		/// How many junctions were merged and refused when these lanes were laid (for the log)
+		public int MergedCount, RefusedCount;
 
 		public float WidthOf(EdgeKind kind) => kind switch
 		{
@@ -139,6 +192,77 @@ namespace Layout
 
 		/// Ground a lane may run beside: land, not a lake or the ice
 		private static bool Passable(LandUse use) => use != LandUse.Sea && use != LandUse.Lake && use != LandUse.Ice;
+
+		/// The lakes' shore discs (WorldLakes.ShoreDiscs) by place, for asking whether a way reaches them
+		private class ShoreIndex
+		{
+			private const float Size = 32;
+			private readonly Dictionary<Vector3Int, List<(Vector3 centre, float radius)>> discs = new Dictionary<Vector3Int, List<(Vector3, float)>>();
+			private readonly List<(Vector3 centre, float radius)> big = new List<(Vector3, float)>();
+
+			private float biggest;
+
+			public ShoreIndex(List<SpotClaim> all)
+			{
+				foreach (SpotClaim spot in all)
+				{
+					// (a big spot, the elevator's site, is held apart and always asked)
+					if (spot.radius > Size)
+					{
+						big.Add((spot.centre, spot.radius));
+						biggest = Mathf.Max(biggest, spot.radius);
+						continue;
+					}
+					Vector3Int key = Vector3Int.FloorToInt(spot.centre / Size);
+					if (!discs.TryGetValue(key, out List<(Vector3, float)> list))
+					{
+						discs[key] = list = new List<(Vector3, float)>();
+					}
+					list.Add((spot.centre, spot.radius));
+				}
+			}
+
+			/// Whether a way this far either side of the line from a to b reaches a disc
+			public bool Reaches(Vector3 a, Vector3 b, float half)
+			{
+				Vector3 ab = b - a;
+				foreach ((Vector3 centre, float radius) in big)
+				{
+					float t = ab.sqrMagnitude > 0 ? Mathf.Clamp01(Vector3.Dot(centre - a, ab) / ab.sqrMagnitude) : 0;
+					if ((a + ab * t - centre).magnitude < radius + half)
+					{
+						return true;
+					}
+				}
+				int steps = Mathf.Max(1, Mathf.CeilToInt(ab.magnitude / Size));
+				for (int i = 0; i <= steps; i++)
+				{
+					Vector3Int key = Vector3Int.FloorToInt((a + ab * (i / (float)steps)) / Size);
+					for (int x = -1; x <= 1; x++)
+					{
+						for (int y = -1; y <= 1; y++)
+						{
+							for (int z = -1; z <= 1; z++)
+							{
+								if (!discs.TryGetValue(key + new Vector3Int(x, y, z), out List<(Vector3 centre, float radius)> list))
+								{
+									continue;
+								}
+								foreach ((Vector3 centre, float radius) in list)
+								{
+									float t = ab.sqrMagnitude > 0 ? Mathf.Clamp01(Vector3.Dot(centre - a, ab) / ab.sqrMagnitude) : 0;
+									if ((a + ab * t - centre).magnitude < radius + half)
+									{
+										return true;
+									}
+								}
+							}
+						}
+					}
+				}
+				return false;
+			}
+		}
 
 		/// Where each corridor crosses each cell edge: the edge, the point, and for railways the track's height over the
 		/// ground there (NaN for rivers), with the river's width and the sine of the angle between them (1 square on)
@@ -158,9 +282,11 @@ namespace Layout
 		private const float ShallowestSine = 0.2f;
 
 		public static WorldLanes Lay(WorldCells cells, WorldShore shore, WorldClimate climate, WorldSettlements settlements, WorldLandUse landUse,
-			WorldCorridors corridors, LaneSettings settings)
+			WorldCorridors corridors, LaneSettings settings, StreetSettings? streets = null, List<SpotClaim> reserved = null, ClaimRules rules = null)
 		{
 			List<CellEdge> edges = AllEdges(cells);
+			ClaimRules table = rules ?? ClaimRules.Default;
+			ShoreIndex kept = reserved != null ? new ShoreIndex(reserved.FindAll(spot => table.Excludes(spot.kind, false, Occupant.Way))) : null;
 			List<int>[] edgesOfCell = new List<int>[cells.Count];
 			for (int e = 0; e < edges.Count; e++)
 			{
@@ -176,8 +302,13 @@ namespace Layout
 			{
 				riverSine[e] = railSine[e] = 1;
 			}
+			bool[] skewed = new bool[edges.Count];
+			int[] riversCrossed = new int[edges.Count];
 			foreach (EdgeCrossing crossing in crossings)
 			{
+				bool level = crossing.railway && Mathf.Abs(crossing.offset) < settings.BridgeFrom;
+				riversCrossed[crossing.edge] += crossing.railway ? 0 : 1;
+				skewed[crossing.edge] |= (!crossing.railway || level) && crossing.sine < settings.SquareSine || riversCrossed[crossing.edge] > 1;
 				float sine = Mathf.Max(crossing.sine, ShallowestSine);
 				if (crossing.railway)
 				{
@@ -197,7 +328,12 @@ namespace Layout
 			for (int e = 0; e < edges.Count; e++)
 			{
 				CellEdge edge = edges[e];
-				if (!Passable(landUse.Uses[edge.left]) || !Passable(landUse.Uses[edge.right]))
+				// (a lake's water spills past the cells marked as lake: its claim keeps ways off the real shore)
+				// (nor is a lane laid where it would meet a river or the rails on the skew, or a river twice: Majeric, 2026-10-30:
+				// "bridges over rivers should be orthogonal to the river within a certain angle tolerance")
+				if (!Passable(landUse.Uses[edge.left]) || !Passable(landUse.Uses[edge.right]) ||
+				    kept != null && kept.Reaches(cells.Corners[edge.from], cells.Corners[edge.to], settings.LaneWidth / 2) ||
+				    skewed[e])
 				{
 					cost[e] = float.PositiveInfinity;
 					continue;
@@ -350,7 +486,10 @@ namespace Layout
 					: crossing.width < settings.FordWidth ? LaneCrossing.Ford : LaneCrossing.LaneBridge;
 				nodes.Add(new LaneNode { kind = kind, centre = crossing.at, edge = crossing.edge });
 			}
-			return new WorldLanes(settings, edges.ToArray(), nodes.ToArray());
+
+			// Junctions too close together for their patches merged into one, lanes' and town ways' alike
+			Dictionary<int, Vector3> merged = MergeJunctions(cells, settlements, edges, lane, settings, streets ?? StreetSettings.Default, out int merges, out int refused);
+			return new WorldLanes(settings, edges.ToArray(), nodes.ToArray(), merged) { MergedCount = merges, RefusedCount = refused };
 		}
 
 		/// Every cell edge once, with its two corners and the two cells it parts
@@ -542,6 +681,14 @@ namespace Layout
 				writer.Write(node.centre.z);
 				writer.Write(node.edge);
 			}
+			writer.Write(Merged.Count);
+			foreach (KeyValuePair<int, Vector3> entry in Merged)
+			{
+				writer.Write(entry.Key);
+				writer.Write(entry.Value.x);
+				writer.Write(entry.Value.y);
+				writer.Write(entry.Value.z);
+			}
 			writer.Flush();
 			return stream.ToArray();
 		}
@@ -573,7 +720,13 @@ namespace Layout
 					kind = (LaneCrossing)reader.ReadByte(), centre = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle()), edge = reader.ReadInt32(),
 				};
 			}
-			return new WorldLanes(settings, edges, nodes);
+			Dictionary<int, Vector3> merged = new Dictionary<int, Vector3>();
+			int count = reader.ReadInt32();
+			for (int i = 0; i < count; i++)
+			{
+				merged[reader.ReadInt32()] = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+			}
+			return new WorldLanes(settings, edges, nodes, merged);
 		}
 	}
 }

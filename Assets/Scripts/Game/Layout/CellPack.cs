@@ -18,6 +18,21 @@ namespace Layout
 		public float[] editHalf;
 		public float[] editSides;
 		public float[] editHeight;
+
+		/// A railway's points in a bore (WorldTunnels); null off the railways
+		public bool[] bore;
+	}
+
+	/// A railway portal reaching a cell (WorldTunnels), in the cell's frame: its face's foot, the way into the hill, the
+	/// bed there and the cutting's reach. The cell it stands in builds it; the others have it for its ground
+	public class CellPortal
+	{
+		public Vector2 centre;
+		public Vector2 forward;
+		public float bed;
+		public float sides;
+		public float radius;
+		public bool own;
 	}
 
 	/// A spot within one cell: a crossing, a landmark or an ancient site, in the cell's frame
@@ -128,6 +143,9 @@ namespace Layout
 		/// The lanes' width (m), for the builder to keep the borders off the path
 		public float laneWidth;
 
+		/// The least sine a way may meet a river or the rails at (LaneSettings.SquareWithin): past it, the way stops short
+		public float squareSine;
+
 		/// This cell's side of each edge (in the corners' order): what lines it and where (LaneSides)
 		public EdgeSide[] sides;
 
@@ -138,11 +156,21 @@ namespace Layout
 		/// a corner where lanes meet, past it where a lane ends. Null in plans made before junctions
 		public Vector2[] laneEnds;
 
+		/// Where the ways at each corner meet: the corner itself, or the junction it was merged into with a close
+		/// neighbour (WorldLanes.Merged). A lane runs from its edge's first node to its next. Null: the corners
+		public Vector2[] nodes;
+
+		/// The node at corner k (NodeAt)
+		public Vector2 NodeAt(int k) => nodes != null ? nodes[k] : corners[k];
+
 		/// The patches where lanes or town ways meet, at the nodes this cell owns
 		public List<CellJunction> junctions = new List<CellJunction>();
 
 		/// Where this cell's lanes cross rivers and railways
 		public List<CellCrossing> crossings = new List<CellCrossing>();
+
+		/// The railway portals reaching this cell
+		public List<CellPortal> portals = new List<CellPortal>();
 
 		/// The cell's frame: east and north across the plane touching the planet at its seed (the same as the claims'
 		/// sampling, so both agree)
@@ -192,6 +220,10 @@ namespace Layout
 					pads.Add(new PadEdit { centre = ToWorld(spot.centre), radius = spot.radius, height = spot.level });
 				}
 			}
+			foreach (CellPortal portal in portals)
+			{
+				pads.Add(PortalEdit(portal));
+			}
 			Vector3 point = ToWorld(local);
 			List<Vector3> edge = new List<Vector3>(outline.Count);
 			foreach (Vector2 p in outline)
@@ -211,6 +243,17 @@ namespace Layout
 			}
 			float weight = float.IsNaN(level) ? 0 : WorldGroundEdits.TerraceWeight(point, edge, settings.EdgeBlend) * WorldGroundEdits.Bank(fromEdge, settings.BankWidth);
 			return WorldGroundEdits.Edited(point, ground, level, weight, lines, pads, settings.PadFlat, settings.SideSlope);
+		}
+
+		/// A portal as the ground edit it is
+		public PadEdit PortalEdit(CellPortal portal)
+		{
+			Vector3 centre = ToWorld(portal.centre);
+			return new PadEdit
+			{
+				portal = true, centre = centre, forward = Vector3.ProjectOnPlane(ToWorld(portal.centre + portal.forward * 10) - centre, centre.normalized).normalized, height = portal.bed,
+				sides = portal.sides, radius = portal.radius,
+			};
 		}
 
 		/// A point in this cell's frame back onto the planet's base surface
@@ -259,6 +302,7 @@ namespace Layout
 				writer.Write(piece.margin);
 				writer.Write(piece.track != null);
 				writer.Write(piece.editHeight != null);
+				writer.Write(piece.bore != null);
 				writer.Write(piece.points.Length);
 				for (int i = 0; i < piece.points.Length; i++)
 				{
@@ -274,6 +318,10 @@ namespace Layout
 						writer.Write(piece.editHalf[i]);
 						writer.Write(piece.editSides[i]);
 						writer.Write(piece.editHeight[i]);
+					}
+					if (piece.bore != null)
+					{
+						writer.Write(piece.bore[i]);
 					}
 				}
 			}
@@ -332,6 +380,19 @@ namespace Layout
 				}
 			}
 			writer.Write(laneWidth);
+			writer.Write(squareSine);
+			writer.Write(portals.Count);
+			foreach (CellPortal portal in portals)
+			{
+				writer.Write(portal.centre.x);
+				writer.Write(portal.centre.y);
+				writer.Write(portal.forward.x);
+				writer.Write(portal.forward.y);
+				writer.Write(portal.bed);
+				writer.Write(portal.sides);
+				writer.Write(portal.radius);
+				writer.Write(portal.own);
+			}
 			for (int k = 0; k < corners.Length; k++)
 			{
 				EdgeSide side = sides != null && sides[k] != null ? sides[k] : new EdgeSide();
@@ -357,6 +418,17 @@ namespace Layout
 				Vector2 ends = laneEnds != null ? laneEnds[k] : Vector2.zero;
 				writer.Write(ends.x);
 				writer.Write(ends.y);
+			}
+			// (only the corners whose node moved)
+			for (int k = 0; k < corners.Length; k++)
+			{
+				bool moved = nodes != null && nodes[k] != corners[k];
+				writer.Write(moved);
+				if (moved)
+				{
+					writer.Write(nodes[k].x);
+					writer.Write(nodes[k].y);
+				}
 			}
 			writer.Write(junctions.Count);
 			foreach (CellJunction junction in junctions)
@@ -417,10 +489,12 @@ namespace Layout
 				CellPiece piece = new CellPiece { kind = (ClaimKind)reader.ReadByte(), margin = reader.ReadSingle() };
 				bool track = reader.ReadBoolean();
 				bool edit = reader.ReadBoolean();
+				bool bore = reader.ReadBoolean();
 				int n = reader.ReadInt32();
 				piece.points = new Vector2[n];
 				piece.widths = new float[n];
 				piece.track = track ? new float[n] : null;
+				piece.bore = bore ? new bool[n] : null;
 				if (edit)
 				{
 					piece.editHalf = new float[n];
@@ -440,6 +514,10 @@ namespace Layout
 						piece.editHalf[i] = reader.ReadSingle();
 						piece.editSides[i] = reader.ReadSingle();
 						piece.editHeight[i] = reader.ReadSingle();
+					}
+					if (bore)
+					{
+						piece.bore[i] = reader.ReadBoolean();
 					}
 				}
 				plan.pieces.Add(piece);
@@ -490,6 +568,16 @@ namespace Layout
 				plan.benches.Add(bench);
 			}
 			plan.laneWidth = reader.ReadSingle();
+			plan.squareSine = reader.ReadSingle();
+			int portals = reader.ReadInt32();
+			for (int i = 0; i < portals; i++)
+			{
+				plan.portals.Add(new CellPortal
+				{
+					centre = new Vector2(reader.ReadSingle(), reader.ReadSingle()), forward = new Vector2(reader.ReadSingle(), reader.ReadSingle()), bed = reader.ReadSingle(),
+					sides = reader.ReadSingle(), radius = reader.ReadSingle(), own = reader.ReadBoolean(),
+				});
+			}
 			plan.sides = new EdgeSide[plan.corners.Length];
 			for (int k = 0; k < plan.corners.Length; k++)
 			{
@@ -513,6 +601,11 @@ namespace Layout
 			for (int k = 0; k < plan.corners.Length; k++)
 			{
 				plan.laneEnds[k] = new Vector2(reader.ReadSingle(), reader.ReadSingle());
+			}
+			plan.nodes = new Vector2[plan.corners.Length];
+			for (int k = 0; k < plan.corners.Length; k++)
+			{
+				plan.nodes[k] = reader.ReadBoolean() ? new Vector2(reader.ReadSingle(), reader.ReadSingle()) : plan.corners[k];
 			}
 			int junctions = reader.ReadInt32();
 			for (int i = 0; i < junctions; i++)
@@ -552,7 +645,7 @@ namespace Layout
 	public class CellPack
 	{
 		private const int Magic = 0x4B435049; // "IPCK"
-		private const int Version = 10;
+		private const int Version = 13;
 
 		/// Writes every plan to a file: the header, the index of record offsets, then the records
 		public static void Save(string path, IReadOnlyList<CellPlan> plans)

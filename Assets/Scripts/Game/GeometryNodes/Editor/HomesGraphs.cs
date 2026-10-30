@@ -59,10 +59,18 @@ namespace Heliopause.GeometryNodes.Editor
 		[MenuItem("Tools/Geometry Nodes/Create Homes Graphs")]
 		private static void Menu() => CreateAll();
 
-		/// Makes (or remakes, keeping their asset ids) the shared parts and every building; returns them by name
-		public static Dictionary<string, GeometryGraph> CreateAll()
+		/// False while CreateAll builds in memory only (a render sheet must not rewrite the saved assets)
+		private static bool _save = true;
+
+		/// Makes (or remakes, keeping their asset ids) the shared parts and every building; returns them by name. Save
+		/// false builds them in memory only.
+		public static Dictionary<string, GeometryGraph> CreateAll(bool save = true)
 		{
-			Directory.CreateDirectory(Folder);
+			_save = save;
+			if (save)
+			{
+				Directory.CreateDirectory(Folder);
+			}
 			Dictionary<string, GeometryGraph> all = new Dictionary<string, GeometryGraph>();
 			_shrub = all["Roof Shrub"] = Save("Roof Shrub", RoofShrub);
 			// The crowns' trees are the tree species' graphs (TreeGraphs); a shrub stands in if they haven't been made
@@ -80,7 +88,10 @@ namespace Heliopause.GeometryNodes.Editor
 			all["Summit Hut"] = Save("Summit Hut", b => VaultedShed(b, 6, 5, 1.4f, 1.8f, Stone, LightGlass));
 			all["Silo"] = Save("Silo", Silo);
 			all["Greenhouse"] = Save("Greenhouse", Greenhouse);
-			AssetDatabase.SaveAssets();
+			if (save)
+			{
+				AssetDatabase.SaveAssets();
+			}
 			return all;
 		}
 
@@ -691,7 +702,7 @@ namespace Heliopause.GeometryNodes.Editor
 			return join;
 		}
 
-		private static GeometryGraph Save(string name, System.Action<GraphBuilder> build) => GeometryNodesExamples.CreateGraphAt($"{Folder}/{name}.asset", build);
+		private static GeometryGraph Save(string name, System.Action<GraphBuilder> build) => CityGraphs.Make(Folder, name, build, _save);
 
 		// ---- plots and the contact sheet
 
@@ -729,7 +740,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// Run it from an editor job (several seconds).
 		public static string RenderSheet(string path, int tileWidth = 640, int tileHeight = 440)
 		{
-			Dictionary<string, GeometryGraph> graphs = CreateAll();
+			Dictionary<string, GeometryGraph> graphs = CreateAll(save: false);
 			List<string> names = PlotSizes.Keys.ToList();
 			Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
 			List<Mesh> meshes = new List<Mesh>();

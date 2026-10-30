@@ -71,6 +71,15 @@ public class ShuttleBerth : MonoBehaviour
 		Wake();
 	}
 
+	/// For the tests' start: no berth at the start either, and the shuttle out of the world (as before the start's
+	/// berth) until a test berths it or takes it over, so a test of the crew ship never meets it
+	public void Stow()
+	{
+		_takenOver = true;
+		Done = true;
+		Rest();
+	}
+
 	/// Puts the shuttle beside the crew's ship (see the class's note): the first spot, on rings round it widening from
 	/// Distance, that is near level, about the jalopy's height and clear of anything else for the shuttle's size; true
 	/// when one was found. Four spots and a blind guess weren't enough: at the elevator's base all four fell on the

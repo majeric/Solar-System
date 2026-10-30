@@ -83,7 +83,7 @@ public class GameAudio : MonoBehaviour
 	public static MusicDirector Music => Instance ? Instance._music : null;
 	/// The game's ship and astronaut, if this scene has them (for the music's choice of mood)
 	public static Ship WorldShip => Instance ? Instance._ship : null;
-	public static PlayerController WorldPlayer => Instance ? Instance._player : null;
+	public static PlayerController WorldPlayer => GameWorld.Current?.Player;
 	public static bool InWorld => Instance && Instance._world;
 
 	// =================================================================== install
@@ -146,9 +146,10 @@ public class GameAudio : MonoBehaviour
 	private void FindWorld()
 	{
 		_worldLookFrame = Time.frameCount;
-		_world = FindFirstObjectByType<NBodySimulation>();
-		_ship = _world ? Ship.Main : null;
-		_player = _world ? FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include) : null;
+		GameWorld world = GameWorld.Current;
+		_world = world?.Simulation;
+		_ship = _world ? world.CrewShip : null;
+		_player = _world ? world.Player : null;
 	}
 
 	private AudioSource AddFlatSource(string name, bool ignorePause)

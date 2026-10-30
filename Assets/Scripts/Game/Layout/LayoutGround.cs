@@ -36,6 +36,9 @@ namespace Layout
 		private static List<Vector3>[] outlines;
 		private static bool[] touched;
 
+		/// The ground under the ways (WaySeats), by cell: made last, over every other edit
+		private static List<WaySeat>[] seats;
+
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 		private static void Install()
 		{
@@ -45,7 +48,7 @@ namespace Layout
 			{
 				return;
 			}
-			foreach (CelestialBody body in Object.FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+			foreach (CelestialBody body in GameWorld.CurrentOrScene.Bodies)
 			{
 				if (body.bodyName != "Humble Abode" || !body.GetComponent<PlanetRotation>())
 				{
@@ -124,10 +127,12 @@ namespace Layout
 				}
 			}
 			outlines = edits.OutlineByCell(cells, settlements);
+			string seatPath = $"{Folder}/{bodyName} Way Seats.bytes";
+			seats = System.IO.File.Exists(seatPath) ? WaySeats.FromBytes(System.IO.File.ReadAllBytes(seatPath)).ByCell(cells) : new List<WaySeat>[cells.Count];
 			touched = new bool[cells.Count];
 			for (int c = 0; c < cells.Count; c++)
 			{
-				touched[c] = lines[c] != null || pads[c] != null || benches[c] != null;
+				touched[c] = lines[c] != null || pads[c] != null || benches[c] != null || seats[c] != null;
 			}
 			// The seed index is made on first use: make it now, before the vertices are worked on in parallel
 			cells.CellAt(Vector3.up * cells.Seeds[0].magnitude);
@@ -152,6 +157,39 @@ namespace Layout
 			{
 				Debug.Log($"Layout ground: {changed:N0} of {directions.Length:N0} vertices edited in {timer.ElapsedMilliseconds} ms");
 			}
+		}
+
+		/// Every railway portal on the planet, in the plan's order (test sites and renders), or none before the layout loads
+		public static IEnumerable<PadEdit> Portals()
+		{
+			if (edits == null)
+			{
+				yield break;
+			}
+			foreach (PadEdit pad in edits.Pads)
+			{
+				if (pad.portal)
+				{
+					yield return pad;
+				}
+			}
+		}
+
+		/// The railway portals whose ground reaches a cell, for the fine ground's holes (safe on workers); null for none
+		public static List<PadEdit> PortalsReaching(int cell)
+		{
+			List<PadEdit> found = null;
+			if (pads != null && pads[cell] != null)
+			{
+				foreach (PadEdit pad in pads[cell])
+				{
+					if (pad.portal)
+					{
+						(found ??= new List<PadEdit>()).Add(pad);
+					}
+				}
+			}
+			return found;
 		}
 
 		/// The layout's edits on heights (multiples of the radius) at directions, in place; how many changed. Pure
@@ -198,6 +236,10 @@ namespace Layout
 				float weight = float.IsNaN(level) ? 0 : WorldGroundEdits.TerraceWeight(point, outlines[c] ?? noOutline, edits.Settings.EdgeBlend) *
 				                                        WorldGroundEdits.Bank(fromEdge, edits.Settings.BankWidth);
 				float height = WorldGroundEdits.Edited(point, ground, level, weight, lines[c] ?? noLines, pads[c] ?? noPads, edits.Settings.PadFlat, edits.Settings.SideSlope);
+				if (seats[c] != null)
+				{
+					height = WaySeats.Apply(point, height, seats[c]);
+				}
 				if (Mathf.Abs(height - ground) < 1e-3f)
 				{
 					return count;

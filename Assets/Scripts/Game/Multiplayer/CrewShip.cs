@@ -292,7 +292,7 @@ public class CrewShip : MonoBehaviour
 		localRotation = Quaternion.identity;
 		if (!_player)
 		{
-			_player = FindFirstObjectByType<PlayerController>();
+			_player = GameWorld.Current?.Player;
 		}
 		if (!_player || !_player.gameObject.activeInHierarchy)
 		{
@@ -361,7 +361,7 @@ public class CrewShip : MonoBehaviour
 		}
 		_nextLook = Time.time + 1;
 		_ship = Ship.Main;
-		_player = FindFirstObjectByType<PlayerController>(FindObjectsInactive.Include);
+		_player = GameWorld.CurrentOrScene.Player;
 		return _ship;
 	}
 

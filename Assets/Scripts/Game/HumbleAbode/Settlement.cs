@@ -972,7 +972,15 @@ namespace HumbleAbode
 			deck.transform.SetParent(pad, false);
 			deck.AddComponent<MeshFilter>().sharedMesh = kit.Deck(data.patch.seed);
 			deck.AddComponent<MeshRenderer>().sharedMaterial = _structure;
-			for (int k = 0; k < kit.boxes.Count; k++)
+			// The deck's round collider (a convex mesh over the whole disc); a kit baked before it has boxes
+			if (kit.deckCollider)
+			{
+				GameObject solid = new GameObject("Deck Collider") { layer = _body.gameObject.layer };
+				solid.transform.SetParent(pad, false);
+				solid.AddComponent<MeshCollider>().sharedMesh = kit.deckCollider;
+				solid.GetComponent<MeshCollider>().convex = true;
+			}
+			for (int k = 0; k < kit.boxes.Count && !kit.deckCollider; k++)
 			{
 				LandingPadKit.Box b = kit.boxes[k];
 				GameObject box = new GameObject($"Deck Collider {k + 1}") { layer = _body.gameObject.layer };

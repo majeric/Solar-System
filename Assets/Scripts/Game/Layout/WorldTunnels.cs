@@ -1,0 +1,275 @@
+﻿using System.Collections.Generic;
+using UnityEngine;
+
+namespace Layout
+{
+	/// One end of a bore: the plan's point the portal's face stands at, looking out along the line, and how the hill is
+	/// shaped to take it
+	public class TunnelPortal
+	{
+		/// The corridor and the plan's point on it
+		public int corridor;
+		public int point;
+
+		/// Where the face's foot stands (m, on the base surface)
+		public Vector3 centre;
+
+		/// Along the line, into the hill, flat on the surface there
+		public Vector3 forward;
+
+		/// The top of the ballast at the face (m over the base surface, as Corridor.track)
+		public float bed;
+
+		/// How far the cutting's slopes reach from the line at the face (m)
+		public float sides;
+	}
+
+	/// Where the railways go underground, and the hill shaped round each end (to-do 80). Real tunnels start as a short
+	/// cut-and-cover box in the end of a cutting: a retained headwall across the cutting, the hill brought back over the
+	/// box, and the bored tunnel behind. So here. The cutting runs square up to the portal; at the wall's back the ground
+	/// steps up to the wall's top and the hill rises from there; the bore runs under the ground the whole way, so the
+	/// only ground in its way is that step, which the fine ground leaves out behind the wall (Hole). The rules for what
+	/// is worth boring live here, for the lanes, the ground edits and the tests to agree on
+	public static class WorldTunnels
+	{
+		/// Shorter than this a bore isn't worth two portals: the line stays in its cutting (m)
+		public const float ShortestBore = 60;
+
+		/// Daylight shorter than this between two bores: one bore, the ground carried over it (m)
+		public const float ShortestGap = 60;
+
+		/// A line that ends in a bore comes out to the daylight this far before its end (m)
+		public const float OpenAtEnd = 40;
+
+		/// Another line's end this near (m) meets this one, and may carry the bore on
+		private const float Meets = 20;
+
+		/// The wall's depth along the line, from its face to its back, where the ground steps up (m)
+		public const float WallDepth = 3;
+
+		/// The top of the wall over the ballast (m): the bore's crown (5.2) and the box's roof, under the turf
+		public const float WallTop = 8;
+
+		/// The half width the wall's flat top spans (m): a main line's bed and margin; a branch's fits inside
+		public const float WallHalf = 7.5f;
+
+		/// How far the slopes round the portal rise for a metre back from the wall, and how far they go (m)
+		private const float BackSlope = 1, BackReach = 30;
+
+		/// How far back from the wall ground lower than the wall's top is brought up to it (m)
+		private const float CoverLength = 12;
+
+		/// The hole behind the wall: its half width (the lining's half width and a small triangle's reach) and how far it
+		/// runs either side of the step (a small triangle's reach and a little), so every triangle across the opening goes
+		public const float HoleHalf = 4.8f, HoleEitherSide = 1.4f;
+
+		/// The ground a portal holds as a claim, from its face (m): the wall and its wings
+		public const float ClaimRadius = 20;
+
+		/// Which of a line's points are underground: from its height under the ground there, without the bores too short
+		/// to build, with the gaps too short to come up in, and coming out to the daylight before a dead end
+		public static bool[] BorePoints(int corridor, WorldCorridors corridors, WorldHeights heights, RouteSettings settings)
+		{
+			Corridor line = corridors.Corridors[corridor];
+			int n = line.points.Length;
+			bool[] bore = new bool[n];
+			if (!WorldCorridors.IsRailway(line.kind) || line.track == null)
+			{
+				return bore;
+			}
+			for (int i = 0; i < n; i++)
+			{
+				bore[i] = Deep(line, i, heights, settings);
+			}
+			float[] along = new float[n];
+			for (int i = 1; i < n; i++)
+			{
+				along[i] = along[i - 1] + Vector3.Distance(line.points[i - 1], line.points[i]);
+			}
+			// A short gap filled in, then a short bore opened: the order that keeps a long tunnel over a dip whole
+			Runs(bore, false, (from, to) =>
+			{
+				if (from > 0 && to < n - 1 && along[to + 1] - along[from - 1] < ShortestGap)
+				{
+					System.Array.Fill(bore, true, from, to - from + 1);
+				}
+			});
+			bool first = LongEnd(line, 0, heights, settings) && Carried(corridor, 0, corridors, heights, settings);
+			bool last = LongEnd(line, n - 1, heights, settings) && Carried(corridor, n - 1, corridors, heights, settings);
+			Runs(bore, true, (from, to) =>
+			{
+				bool carried = from == 0 && first || to == n - 1 && last;
+				if (along[to] - along[from] < ShortestBore && !carried)
+				{
+					System.Array.Fill(bore, false, from, to - from + 1);
+				}
+			});
+			for (int i = 0; i < n && !first && along[i] < OpenAtEnd; i++)
+			{
+				bore[i] = false;
+			}
+			for (int i = n - 1; i >= 0 && !last && along[n - 1] - along[i] < OpenAtEnd; i--)
+			{
+				bore[i] = false;
+			}
+			return bore;
+		}
+
+		private static bool Deep(Corridor line, int i, WorldHeights heights, RouteSettings settings) => line.track[i] - heights.HeightAt(line.points[i]) <= -settings.TunnelFrom;
+
+		/// Each run of points of a kind, first to last
+		private static void Runs(bool[] flags, bool kind, System.Action<int, int> run)
+		{
+			int i = 0;
+			while (i < flags.Length)
+			{
+				if (flags[i] != kind)
+				{
+					i++;
+					continue;
+				}
+				int end = i;
+				while (end + 1 < flags.Length && flags[end + 1] == kind)
+				{
+					end++;
+				}
+				run(i, end);
+				i = end + 1;
+			}
+		}
+
+		/// Whether a bore worth building reaches a line's end
+		private static bool LongEnd(Corridor line, int end, WorldHeights heights, RouteSettings settings)
+		{
+			int step = end == 0 ? 1 : -1;
+			float length = 0;
+			for (int i = end; i >= 0 && i < line.points.Length && Deep(line, i, heights, settings) && length < ShortestBore; i += step)
+			{
+				length += i + step >= 0 && i + step < line.points.Length ? Vector3.Distance(line.points[i], line.points[i + step]) : 0;
+			}
+			return length >= ShortestBore;
+		}
+
+		/// Whether a line's end goes on underground in another line meeting it there (a junction in a bore)
+		private static bool Carried(int corridor, int end, WorldCorridors corridors, WorldHeights heights, RouteSettings settings)
+		{
+			Vector3 at = corridors.Corridors[corridor].points[end];
+			for (int k = 0; k < corridors.Corridors.Length; k++)
+			{
+				Corridor other = corridors.Corridors[k];
+				if (k == corridor || !WorldCorridors.IsRailway(other.kind) || other.track == null)
+				{
+					continue;
+				}
+				foreach (int e in new[] { 0, other.points.Length - 1 })
+				{
+					if ((other.points[e] - at).sqrMagnitude < Meets * Meets && LongEnd(other, e, heights, settings))
+					{
+						return true;
+					}
+				}
+			}
+			return false;
+		}
+
+		/// The portals of a line whose bore points are known: one where each bore comes out, its face at the bore's end
+		/// point, looking out along the line. A bore's end at the line's end goes on in the line that meets it there.
+		/// The sides are the cutting's reach at the point before, which the caller knows
+		public static List<TunnelPortal> Portals(int corridor, bool[] bore, Corridor line, System.Func<int, float> sides)
+		{
+			List<TunnelPortal> portals = new List<TunnelPortal>();
+			int n = line.points.Length;
+			for (int i = 0; i < n; i++)
+			{
+				if (!bore[i])
+				{
+					continue;
+				}
+				if (i > 0 && !bore[i - 1])
+				{
+					portals.Add(Make(corridor, i, i + 1, line, sides(i - 1)));
+				}
+				if (i < n - 1 && !bore[i + 1])
+				{
+					portals.Add(Make(corridor, i, i - 1, line, sides(i + 1)));
+				}
+			}
+			return portals;
+		}
+
+		private static TunnelPortal Make(int corridor, int point, int inward, Corridor line, float sides)
+		{
+			Vector3 centre = line.points[point];
+			// The line's direction here, from either side where it can
+			int a = Mathf.Max(0, Mathf.Min(point, inward) - 1), b = Mathf.Min(line.points.Length - 1, Mathf.Max(point, inward) + 1);
+			Vector3 forward = line.points[b] - line.points[a];
+			if (inward < point)
+			{
+				forward = -forward;
+			}
+			return new TunnelPortal
+			{
+				corridor = corridor, point = point, centre = centre, forward = Vector3.ProjectOnPlane(forward, centre.normalized).normalized, bed = line.track[point], sides = sides,
+			};
+		}
+
+		/// All the portals on a planet from the corridors alone (the lanes' reserved ground, made before the ground edits)
+		public static List<TunnelPortal> All(WorldCorridors corridors, WorldHeights heights, RouteSettings settings)
+		{
+			List<TunnelPortal> all = new List<TunnelPortal>();
+			for (int k = 0; k < corridors.Corridors.Length; k++)
+			{
+				Corridor line = corridors.Corridors[k];
+				if (WorldCorridors.IsRailway(line.kind) && line.track != null)
+				{
+					all.AddRange(Portals(k, BorePoints(k, corridors, heights, settings), line, _ => 0));
+				}
+			}
+			return all;
+		}
+
+		/// The ground round a portal, over what the other edits made of it: the cutting's own in front of the wall's back;
+		/// behind, the hill cut back to the wall's top and rising from it, and ground lower than the wall's top brought up
+		/// over the box. The wall's top falls towards its ends as the cutting's slope rises, so the wall dies into the
+		/// slope and the step behind it never stands past the wall
+		public static float Ground(Vector3 point, float ground, float edited, PadEdit portal)
+		{
+			Vector3 up = portal.centre.normalized;
+			Vector3 d = point - portal.centre;
+			float s = Vector3.Dot(d, portal.forward) - WallDepth;
+			if (s < 0 || s > BackReach)
+			{
+				return edited;
+			}
+			float x = Mathf.Abs(Vector3.Dot(d, Vector3.Cross(up, portal.forward)));
+			float past = Mathf.Max(0, x - WallHalf);
+			if (past > portal.sides + 2)
+			{
+				return edited;
+			}
+			float wall = portal.height + Mathf.Max(WallTop - past / 2, past / 2);
+			float cut = wall + s * BackSlope;
+			float cover = portal.height + WallTop - past - Mathf.Max(0, s - CoverLength);
+			return Mathf.Clamp(ground, cover, cut);
+		}
+
+		/// Whether a point of the planet's surface lies in the hole behind a portal's wall: no ground is drawn or walked on here
+		public static bool Hole(Vector3 point, PadEdit portal)
+		{
+			Vector3 d = point - portal.centre * (Vector3.Dot(point, portal.centre) / portal.centre.sqrMagnitude);
+			float s = Vector3.Dot(d, portal.forward) - WallDepth;
+			if (Mathf.Abs(s) > HoleEitherSide)
+			{
+				return false;
+			}
+			return Mathf.Abs(Vector3.Dot(d, Vector3.Cross(portal.centre.normalized, portal.forward))) <= HoleHalf;
+		}
+
+		/// A portal as a ground edit
+		public static PadEdit Edit(TunnelPortal portal) => new PadEdit
+		{
+			portal = true, centre = portal.centre, forward = portal.forward, height = portal.bed, sides = portal.sides,
+			radius = Mathf.Sqrt((BackReach + WallDepth) * (BackReach + WallDepth) + (WallHalf + portal.sides + 2) * (WallHalf + portal.sides + 2)),
+		};
+	}
+}

@@ -6,7 +6,6 @@ using Adrenak.UniVoice.Filters;
 using Adrenak.UniVoice.Inputs;
 using Adrenak.UniVoice.Networks;
 using Adrenak.UniVoice.Outputs;
-using FishNet;
 using FishNet.Managing;
 using UnityEngine;
 
@@ -24,7 +23,11 @@ public class CrewVoice : MonoBehaviour
 	public static bool Talking { get; private set; }
 
 	/// Connected to a game with voice
-	public static bool Live => Instance && Instance._session != null && InstanceFinder.NetworkManager && InstanceFinder.NetworkManager.IsClientStarted;
+	public static bool Live => Instance && Instance._session != null && Manager && Manager.IsClientStarted;
+
+	/// The network manager, or null: FishNet's InstanceFinder logs "NetworkManager not found" every time it finds none,
+	/// which in a solo game was every frame (an editor log line a frame costs time and garbage)
+	private static NetworkManager Manager => NetworkManager.Instances.Count > 0 ? NetworkManager.Instances[0] : null;
 
 	/// The voice chat's session on this machine (null when there's no network), for the tests
 	public static ClientSession<int> Session => Instance ? Instance._session : null;
@@ -69,7 +72,7 @@ public class CrewVoice : MonoBehaviour
 	{
 		// Made with the network manager (UniVoice's server and client hook its connection events as they're made, so
 		// they must exist before anyone connects) and remade if it's replaced
-		NetworkManager manager = InstanceFinder.NetworkManager;
+		NetworkManager manager = Manager;
 		if (manager != _manager)
 		{
 			TearDown();

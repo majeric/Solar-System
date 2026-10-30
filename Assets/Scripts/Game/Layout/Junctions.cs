@@ -9,8 +9,9 @@ namespace Layout
 	/// spikes (Majeric, 2026-10-28: "work on path intersections"). Works in a plane round the node, the node at the origin
 	public static class Junctions
 	{
-		/// Ways within this (degrees) of running straight on: their edges barely meet, so the patch is bevelled at the node
-		private const float RunningOn = 5;
+		/// Ways within this (degrees) of running straight on: their edges never meet, so they simply join at the node. Kept
+		/// tiny: a wider bevel leaves a slight bend's ends apart with a bow-tie of no area between them
+		private const float RunningOn = 0.05f;
 
 		/// A meeting point is kept within this many half widths of the node (two ways nearly side by side meet far away)
 		private const float Farthest = 4;
@@ -108,6 +109,236 @@ namespace Layout
 				outline.AddRange(between[o]);
 			}
 			return trims;
+		}
+
+		/// A point near a node of the planet, given in the node's own frame (CellPlan's, round the node): along the way
+		/// from it towards another point, and across to its left. The junctions' patches are worked out in this frame, so
+		/// a way's ends taken here are the patch's corners exactly, whichever cell lays either
+		public static Vector3 AtNode(Vector3 node, Vector3 toward, float along, float across)
+		{
+			Vector2 d = CellPlan.ToLocal(node, toward).normalized;
+			return CellPlan.ToWorld(node, d * along + new Vector2(-d.y, d.x) * across);
+		}
+
+		/// How far a point lies from a node, in the node's own frame
+		public static float Distance(Vector3 node, Vector3 other) => CellPlan.ToLocal(node, other).magnitude;
+
+		/// Each way keeps at least this much of its own between the patches at its ends (m); a shorter one is merged away
+		public const float ShortestWay = 1.5f;
+
+		/// A merged junction's nodes stay within this of its middle (m), so a run of short ways can't grow one without end
+		private const float WidestMerge = 25;
+
+		/// Joins nodes too close for their patches (junction consolidation, as OSMnx's consolidate_intersections, SUMO's
+		/// junctions.join and CityEngine's node snapping do): where the patches at a way's two ends would leave it less than
+		/// ShortestWay, its two nodes become one, at their middle, and the way disappears into the one patch there. Repeated
+		/// until every way has room, since a merged node's patch is bigger. corners: every node's place by its number;
+		/// ways: the nodes each way joins and its half width; links: other pairs of nodes that lie close (cell edges no way
+		/// runs along), merged when their patches would overlap. Returns where each moved node now is (others stay put).
+		/// refused counts merges left undone: one that would lay two ways over each other, or spread a junction too wide
+		public static Dictionary<int, Vector3> Merge(IList<Vector3> corners, IList<(int a, int b, float half)> ways, out int merged, out int refused,
+			IList<(int a, int b)> links = null)
+		{
+			Dictionary<int, int> parent = new Dictionary<int, int>();
+			Dictionary<int, List<int>> members = new Dictionary<int, List<int>>();
+			int Find(int x)
+			{
+				while (parent.TryGetValue(x, out int p) && p != x)
+				{
+					x = p;
+				}
+				return x;
+			}
+			foreach ((int a, int b, float _) in ways)
+			{
+				foreach (int x in new[] { a, b })
+				{
+					if (!parent.ContainsKey(x))
+					{
+						parent[x] = x;
+						members[x] = new List<int> { x };
+					}
+				}
+			}
+			Dictionary<int, Vector3> place = new Dictionary<int, Vector3>();
+			Vector3 Place(int root)
+			{
+				if (place.TryGetValue(root, out Vector3 known))
+				{
+					return known;
+				}
+				List<int> group = members[root];
+				if (group.Count == 1)
+				{
+					return corners[group[0]];
+				}
+				Vector3 sum = Vector3.zero;
+				float size = 0;
+				foreach (int m in group)
+				{
+					sum += corners[m].normalized;
+					size += corners[m].magnitude;
+				}
+				return place[root] = sum.normalized * (size / group.Count);
+			}
+
+			merged = refused = 0;
+			HashSet<(int, int)> refusedPairs = new HashSet<(int, int)>();
+			List<Vector2> directions = new List<Vector2>();
+			List<float> halves = new List<float>();
+			List<Vector2> outline = new List<Vector2>();
+			for (int round = 0; round < 12; round++)
+			{
+				// Each node's arms, and how far its patch reaches along each
+				Dictionary<int, List<(int way, int other)>> arms = new Dictionary<int, List<(int, int)>>();
+				for (int w = 0; w < ways.Count; w++)
+				{
+					int ra = Find(ways[w].a), rb = Find(ways[w].b);
+					if (ra == rb)
+					{
+						continue;
+					}
+					foreach ((int here, int there) in new[] { (ra, rb), (rb, ra) })
+					{
+						if (!arms.TryGetValue(here, out List<(int, int)> list))
+						{
+							arms[here] = list = new List<(int, int)>();
+						}
+						list.Add((w, there));
+					}
+				}
+				Dictionary<(int node, int way), float> reach = new Dictionary<(int, int), float>();
+				Dictionary<int, float> size = new Dictionary<int, float>();
+				foreach (KeyValuePair<int, List<(int way, int other)>> entry in arms)
+				{
+					Vector3 node = Place(entry.Key);
+					directions.Clear();
+					halves.Clear();
+					foreach ((int way, int other) in entry.Value)
+					{
+						directions.Add(CellPlan.ToLocal(node, Place(other)).normalized);
+						halves.Add(ways[way].half);
+					}
+					float[] trims = Solve(directions, halves, outline);
+					float widest = 0;
+					foreach (Vector2 p in outline)
+					{
+						widest = Mathf.Max(widest, p.magnitude);
+					}
+					size[entry.Key] = widest;
+					for (int i = 0; i < entry.Value.Count; i++)
+					{
+						float most = Mathf.Max(0, trims[i]);
+						foreach (Vector2 p in outline)
+						{
+							most = Mathf.Max(most, Vector2.Dot(p, directions[i]));
+						}
+						reach[(entry.Key, entry.Value[i].way)] = most;
+					}
+				}
+
+				// The ways left too short, the shortest first
+				List<(float slack, int a, int b)> tooShort = new List<(float, int, int)>();
+				for (int w = 0; w < ways.Count; w++)
+				{
+					int ra = Find(ways[w].a), rb = Find(ways[w].b);
+					if (ra == rb || refusedPairs.Contains((Mathf.Min(ra, rb), Mathf.Max(ra, rb))))
+					{
+						continue;
+					}
+					float slack = Distance(Place(ra), Place(rb)) - reach[(ra, w)] - reach[(rb, w)];
+					if (slack < ShortestWay)
+					{
+						tooShort.Add((slack, ra, rb));
+					}
+				}
+				// Patches at nodes no way joins, close enough to overlap
+				for (int l = 0; links != null && l < links.Count; l++)
+				{
+					int ra = Find(links[l].a), rb = Find(links[l].b);
+					if (ra == rb || !size.TryGetValue(ra, out float sa) || !size.TryGetValue(rb, out float sb) || sa <= 0 || sb <= 0 ||
+					    refusedPairs.Contains((Mathf.Min(ra, rb), Mathf.Max(ra, rb))))
+					{
+						continue;
+					}
+					float slack = Distance(Place(ra), Place(rb)) - sa - sb;
+					if (slack < 0)
+					{
+						tooShort.Add((slack, ra, rb));
+					}
+				}
+				if (tooShort.Count == 0)
+				{
+					break;
+				}
+				tooShort.Sort((x, y) => x.slack.CompareTo(y.slack));
+				foreach ((float _, int a, int b) in tooShort)
+				{
+					int ra = Find(a), rb = Find(b);
+					if (ra == rb)
+					{
+						continue;
+					}
+					// Not where two of the ways would then join the same two nodes (a way each side of a small cell), nor too wide
+					HashSet<int> fromA = new HashSet<int>();
+					HashSet<int> fromB = new HashSet<int>();
+					foreach ((int wa, int wb, float _) in ways)
+					{
+						int x = Find(wa), y = Find(wb);
+						if (x == ra || y == ra)
+						{
+							fromA.Add(x == ra ? y : x);
+						}
+						if (x == rb || y == rb)
+						{
+							fromB.Add(x == rb ? y : x);
+						}
+					}
+					fromA.Remove(ra);
+					fromA.Remove(rb);
+					bool twice = fromA.Overlaps(fromB);
+					List<int> group = new List<int>(members[ra]);
+					group.AddRange(members[rb]);
+					Vector3 middle = Vector3.zero;
+					foreach (int m in group)
+					{
+						middle += corners[m].normalized;
+					}
+					middle = middle.normalized * corners[group[0]].magnitude;
+					bool wide = false;
+					foreach (int m in group)
+					{
+						wide |= Distance(middle, corners[m]) > WidestMerge;
+					}
+					if (twice || wide)
+					{
+						refusedPairs.Add((Mathf.Min(ra, rb), Mathf.Max(ra, rb)));
+						refused++;
+						continue;
+					}
+					parent[rb] = ra;
+					members[ra] = group;
+					members.Remove(rb);
+					place.Remove(ra);
+					place.Remove(rb);
+					merged++;
+				}
+			}
+
+			Dictionary<int, Vector3> moved = new Dictionary<int, Vector3>();
+			foreach (KeyValuePair<int, List<int>> entry in members)
+			{
+				if (entry.Value.Count < 2)
+				{
+					continue;
+				}
+				Vector3 at = Place(entry.Key);
+				foreach (int m in entry.Value)
+				{
+					moved[m] = at;
+				}
+			}
+			return moved;
 		}
 
 		/// The patch's area (m²), to leave out one with none (two ways running straight on)

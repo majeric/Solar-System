@@ -54,7 +54,7 @@ public class GravityBodyEditor : Editor
 				Vector3 offsetToBody = body.Position - point;
 				float sqrDst = offsetToBody.sqrMagnitude;
 				Vector3 dirToBody = offsetToBody / Mathf.Sqrt(sqrDst);
-				float acceleration = Universe.gravitationalConstant * body.Mass / sqrDst;
+				float acceleration = Gravity.Acceleration(body.Mass, sqrDst);
 				totalAcc += dirToBody * acceleration;
 				forceAndName.Add(new FloatAndString() { floatVal = acceleration, stringVal = body.gameObject.name });
 			}

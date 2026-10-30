@@ -239,7 +239,7 @@ namespace Asteroids
 			{
 				_sunLight = shadowCaster.GetComponent<Light>();
 			}
-			_mu = Universe.gravitationalConstant * (double)_sun.Mass;
+			_mu = Gravity.Mu((double)_sun.Mass);
 
 			FindPlane();
 			Gaps = ResonanceGaps();
@@ -314,7 +314,7 @@ namespace Asteroids
 			}
 			Vector3d r = (planet.SimPosition - _sun.SimPosition);
 			Vector3d v = (planet.SimVelocity - _sun.SimVelocity);
-			double mu = Universe.gravitationalConstant * ((double)_sun.Mass + planet.Mass);
+			double mu = Gravity.Mu((double)_sun.Mass + planet.Mass);
 			double a = 1 / (2 / Math.Sqrt(r.SqrMagnitude) - v.SqrMagnitude / mu);
 			if (a <= 0 || double.IsNaN(a))
 			{
@@ -497,7 +497,7 @@ namespace Asteroids
 
 				r /= mass;
 				v /= mass;
-				double mu = Universe.gravitationalConstant * (_sun.Mass + mass);
+				double mu = Gravity.Mu(_sun.Mass + mass);
 				double distance = Math.Sqrt(r.SqrMagnitude);
 				double a = 1 / (2 / distance - v.SqrMagnitude / mu);
 				if (a <= 0 || double.IsNaN(a))

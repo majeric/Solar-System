@@ -80,7 +80,7 @@ public static partial class TrajectoryPredictor
 		{
 			CelestialBody b = bodies[i];
 			// As NBodySimulation works it out, so the bodies' paths match its own
-			s.Mu[i] = Universe.gravitationalConstant * (double)b.Mass;
+			s.Mu[i] = Gravity.Mu((double)b.Mass);
 			s.Radius[i] = b.radius;
 			s.Position[i] = b.SimPosition;
 			s.Velocity[i] = b.SimVelocity;
@@ -125,9 +125,7 @@ public static partial class TrajectoryPredictor
 				{
 					continue;
 				}
-				Vector3d d = s.Position[j] - s.Position[i];
-				double r2 = d.SqrMagnitude;
-				a += d * (s.Mu[j] / (r2 * Math.Sqrt(r2)));
+				a += Gravity.Pull(s.Position[j] - s.Position[i], s.Mu[j]);
 			}
 
 			s.Velocity[i] += a * half;
@@ -637,23 +635,14 @@ public static partial class TrajectoryPredictor
 			for (int i = 0; i < _n; i++)
 			{
 				Vector3d d = bodies[i] - x;
-				double r2 = d.SqrMagnitude;
-				double radius = _s.Radius[i];
-				if (r2 < radius * radius)
-				{
-					a += d * (_s.Mu[i] / (radius * radius * radius));
-				}
-				else
-				{
-					a += d * (_s.Mu[i] / (r2 * Math.Sqrt(r2)));
-				}
+				a += Gravity.Pull(d, _s.Mu[i], _s.Radius[i]);
 
 				float[] air = _s.Air[i];
 				if (air == null || !_s.ShipFree || _s.AirDamping <= 0)
 				{
 					continue;
 				}
-				double pressure = Pressure(i, Math.Sqrt(r2));
+				double pressure = Pressure(i, Math.Sqrt(d.SqrMagnitude));
 				if (pressure <= 0)
 				{
 					continue;

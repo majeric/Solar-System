@@ -212,7 +212,7 @@ public class RockTarget : NavTarget
 		up = toSun.normalized;
 		point = position + up * (Radius + HoldClearance);
 		// The rocks feel only the sun (they follow Kepler orbits round it)
-		acceleration = toSun * (Universe.gravitationalConstant * _belt.Sun.Mass / Mathf.Pow(toSun.magnitude, 3));
+		acceleration = toSun * (Gravity.Mu(_belt.Sun.Mass) / Mathf.Pow(toSun.magnitude, 3));
 		return true;
 	}
 }

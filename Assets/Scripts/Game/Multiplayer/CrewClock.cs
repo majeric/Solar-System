@@ -142,7 +142,7 @@ public class CrewClock : MonoBehaviour
 	/// Every body's position relative to the sun, x, y, z in turn
 	private static double[] Snapshot()
 	{
-		CelestialBody[] bodies = NBodySimulation.Bodies;
+		CelestialBody[] bodies = GameWorld.Current.Bodies;
 		CelestialBody sun = null;
 		foreach (CelestialBody b in bodies)
 		{

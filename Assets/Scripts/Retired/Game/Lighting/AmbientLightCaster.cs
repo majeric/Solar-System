@@ -26,7 +26,7 @@ public class AmbientLightCaster : MonoBehaviour
 
 	private Quaternion CalculateAmbientLightRot()
 	{
-		CelestialBody[] bodies = NBodySimulation.Bodies;
+		CelestialBody[] bodies = GameWorld.Current.Bodies;
 		Vector3 nearestPlanetToCam = Vector3.zero;
 		float nearestSqrDst = float.PositiveInfinity;
 

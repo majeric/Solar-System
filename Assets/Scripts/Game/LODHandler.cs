@@ -21,7 +21,7 @@ public class LODHandler : MonoBehaviour
 	{
 		if (Application.isPlaying)
 		{
-			bodies = FindObjectsByType<CelestialBody>(FindObjectsSortMode.InstanceID);
+			bodies = GameWorld.CurrentOrScene.Bodies;
 			generators = new CelestialBodyGenerator[bodies.Length];
 			for (int i = 0; i < generators.Length; i++)
 			{

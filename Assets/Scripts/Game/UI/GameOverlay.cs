@@ -18,6 +18,7 @@ public class GameOverlay : MonoBehaviour
 	private Label _key;
 	private Label _action;
 	private float _promptUntil;
+	private string _lastPrompt;
 
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 	private static void Install()
@@ -68,6 +69,13 @@ public class GameOverlay : MonoBehaviour
 		{
 			return;
 		}
+		// Prompts are often repeated every frame while the player stands at something: only the time is renewed
+		if (text == _lastPrompt)
+		{
+			_promptUntil = Time.unscaledTime + PromptTime;
+			return;
+		}
+		_lastPrompt = text;
 		var match = Regex.Match(text ?? "", @"^Press\s+(\S+)\s+to\s+(.+)$", RegexOptions.IgnoreCase);
 		if (match.Success)
 		{

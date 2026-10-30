@@ -406,8 +406,8 @@ namespace Heliopause.GeometryNodes.Editor
 		/// A round landing pad 15 m in radius, its deck 0.3 m over the ground (a drainage crown of a few millimetres):
 		/// white rings of slabs with blue markings (a centre disc, a ring, and four dashes, one pointing along +Z to
 		/// its place), some slabs greening at random by the seed; a white rim down into the ground; eight edge posts
-		/// with glass tops, every other one with a real cool light; two square box colliders turned 45 degrees (an
-		/// octagon inside the disc). Path: a straight stub of Path Length from the pad's edge along +Z, on the ground,
+		/// with glass tops, every other one with a real cool light; one round collider over the whole deck (a convex
+		/// 32-sided cylinder, its flats 7 cm inside the rim). Path: a straight stub of Path Length from the pad's edge along +Z, on the ground,
 		/// for the landscape to join to its paths.
 		private static void LandingPad(GraphBuilder b)
 		{
@@ -448,13 +448,14 @@ namespace Heliopause.GeometryNodes.Editor
 				.Set("Position", new Vector3(0, 0.6f, 0)).Set("Color", PadLight).Set("Range", 10f).Set("Intensity", 2.6f).Label("Pad lights");
 			GraphBuilder.NodeRef lightsOnly = b.Node("Geometry/Delete Geometry").Setting("Domain", "Point").Set("Selection", true).From(lights, "Geometry", "Geometry");
 
-			// The collider: two squares turned 45 degrees to each other, their tops at the deck
-			float side = PadRadius * Mathf.Sqrt(2);
-			GraphBuilder.NodeRef Square(float yaw) => b.Node("Geometry/Transform").Set("Rotation", new Vector3(0, yaw, 0)).Set("Translation", new Vector3(0, PadTop - 0.35f, 0))
+			// The collider: one round deck, its top at the deck's. Two squares turned 45 degrees to each other made an
+			// eight-pointed star that reached the rim only at its points, leaving notches 3.5 m deep round the edge
+			// where the drawn deck had nothing under it (Majeric, 2026-10-29: "I'm sunk into it")
+			GraphBuilder.NodeRef solid = b.Node("Geometry/Transform").Set("Translation", new Vector3(0, PadTop - 0.35f, 0))
 				.From(b.Node("Geometry/Delete Geometry").Setting("Domain", "Point").Set("Selection", true)
-					.From(b.Node("Geometry/Box Collider").Set("Name", "Landing Pad").From(b.Node("Mesh/Cube").Set("Size", new Vector3(side, 0.7f, side)), "Mesh", "Geometry"), "Geometry", "Geometry"),
-					"Geometry", "Geometry");
-			GraphBuilder.NodeRef solid = Join(b, Square(0), Square(45)).Label("Deck collider");
+					.From(b.Node("Geometry/Cylinder Collider").Set("Name", "Landing Pad").Set("Sides", 32).Set("Fit Bounds", false).Set("Radius", PadRadius).Set("Height", 0.7f)
+						.From(b.Node("Mesh/Cube").Set("Size", new Vector3(2 * PadRadius, 0.7f, 2 * PadRadius)), "Mesh", "Geometry"), "Geometry", "Geometry"),
+					"Geometry", "Geometry").Label("Deck collider");
 
 			b.Output(Join(b, white, blue, Join(b, dashes.ToArray()).Label("Dashes"), rim, postsBuilt, lightsOnly, solid,
 				Footing(b, Vector3.zero, 2 * PadRadius, circle: true, colour: PadWhite).Label("Footing")));

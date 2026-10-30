@@ -181,7 +181,7 @@ public class SpaceElevator : MonoBehaviour
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 	private static void Install()
 	{
-		foreach (CelestialBody body in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+		foreach (CelestialBody body in GameWorld.CurrentOrScene.Bodies)
 		{
 			if (body.bodyName == "Humble Abode" && body.GetComponent<PlanetRotation>() && !FindFirstObjectByType<SpaceElevator>())
 			{
@@ -193,7 +193,7 @@ public class SpaceElevator : MonoBehaviour
 	private System.Collections.IEnumerator Start()
 	{
 		Instance = this;
-		foreach (CelestialBody body in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+		foreach (CelestialBody body in GameWorld.CurrentOrScene.Bodies)
 		{
 			if (body.bodyName == bodyName)
 			{
@@ -941,7 +941,15 @@ public class SpaceElevator : MonoBehaviour
 		deck.transform.SetParent(pad, false);
 		deck.AddComponent<MeshFilter>().sharedMesh = kit.Deck(PadSeed);
 		deck.AddComponent<MeshRenderer>().sharedMaterial = _padStructure;
-		for (int k = 0; k < kit.boxes.Count; k++)
+		// The deck's round collider (a convex mesh over the whole disc); a kit baked before it has boxes
+		if (kit.deckCollider)
+		{
+			GameObject solid = new GameObject("Deck Collider") { layer = gameObject.layer };
+			solid.transform.SetParent(pad, false);
+			solid.AddComponent<MeshCollider>().sharedMesh = kit.deckCollider;
+			solid.GetComponent<MeshCollider>().convex = true;
+		}
+		for (int k = 0; k < kit.boxes.Count && !kit.deckCollider; k++)
 		{
 			HumbleAbode.LandingPadKit.Box b = kit.boxes[k];
 			GameObject box = new GameObject($"Deck Collider {k + 1}") { layer = gameObject.layer };
@@ -968,7 +976,7 @@ public class SpaceElevator : MonoBehaviour
 			_padLights.Add(light);
 		}
 
-		foreach (CelestialBody body in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+		foreach (CelestialBody body in GameWorld.CurrentOrScene.Bodies)
 		{
 			if (body.bodyType == CelestialBody.BodyType.Sun)
 			{

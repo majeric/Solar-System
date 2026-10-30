@@ -40,7 +40,7 @@ public class OrbitDebugDisplay : MonoBehaviour
 
 	private void DrawOrbits()
 	{
-		CelestialBody[] bodies = FindObjectsByType<CelestialBody>(FindObjectsSortMode.InstanceID);
+		CelestialBody[] bodies = GameWorld.CurrentOrScene.Bodies;
 		VirtualBody[] virtualBodies = new VirtualBody[bodies.Length];
 		Vector3[][] drawPoints = new Vector3[bodies.Length][];
 		int referenceFrameIndex = 0;
@@ -141,7 +141,7 @@ public class OrbitDebugDisplay : MonoBehaviour
 
 	private void HideOrbits()
 	{
-		CelestialBody[] bodies = FindObjectsByType<CelestialBody>(FindObjectsSortMode.InstanceID);
+		CelestialBody[] bodies = GameWorld.CurrentOrScene.Bodies;
 
 		// Draw paths
 		foreach (CelestialBody t in bodies)

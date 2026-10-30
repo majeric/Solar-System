@@ -18,7 +18,8 @@ using UnityEngine.SceneManagement;
 /// holds their generators back before their Start and lets one through each frame, so the loading screen is up from
 /// the first frame and shows progress (see PrepareWorld).
 ///
-/// This file is the flow (states, loading, saving); Frontend.Screens.cs is the UI Toolkit side.
+/// This file is the work (pages, loading, saving); the flow between them is a state machine (Frontend.Flow.cs, chart
+/// Resources/StateCharts/App.json); Frontend.Screens.cs is the UI Toolkit side.
 public partial class Frontend : MonoBehaviour
 {
 	public const string MenuScene = "Frontend";
@@ -34,10 +35,6 @@ public partial class Frontend : MonoBehaviour
 	/// Build the planets one per frame behind the loading screen. Off: they build in the scene's first frame as before
 	public static bool StagedGeneration = true;
 
-	/// Game seconds the world runs behind the loading screen once built: the astronaut settles, and the cats and the
-	/// space elevator appear (they wait a second or two of game time before placing themselves)
-	private const float WarmUpSeconds = 2.5f;
-	private const float SettleAfterRestoreSeconds = 0.5f;
 	private const float SplashSeconds = 3.2f;
 	/// How long the curtain takes to close (matches .fe-curtain's transition in Frontend.uss)
 	private const float CurtainSeconds = 0.8f;
@@ -45,23 +42,17 @@ public partial class Frontend : MonoBehaviour
 	/// Public for the music and sound (GameAudio, MusicDirector), which follow the page showing
 	public enum Page { Splash, Home, Loading, Playing, Paused }
 
-	private enum LoadStage { None, LoadingScene, Generating, Settling, WarmingUp, Applying, Ready }
-
 	private Page _page = Page.Splash;
-	private float _pageStart;
 
 	/// The page showing: the music picks its mood from it, and the world's sounds pause under the pause menu
 	public Page CurrentPage => _page;
 
 	// ---- loading
-	private LoadStage _stage = LoadStage.None;
 	private AsyncOperation _sceneLoad;
 	private readonly List<CelestialBodyGenerator> _toGenerate = new();
 	private readonly List<Behaviour> _heldBack = new();
 	private int _generatorCount;
 	private int _prepareFrame;
-	private int _settleFrames;
-	private float _warmFrom, _warmUntil, _warmSeconds;
 	private string _status = "";
 	private SaveData _pendingSave;
 
@@ -71,7 +62,6 @@ public partial class Frontend : MonoBehaviour
 	private readonly List<InputSettings> _inputs = new();
 	private readonly List<Behaviour> _frozen = new();
 	private int _escapeFrame = -1;
-	private bool _reportedLoaded;
 
 	private static bool InMultiplayerGame => Lobby.Instance && Lobby.Instance.InGame;
 	private int _handledScene;   // the scene already set up (sceneLoaded can also arrive for the one we started in)
@@ -104,7 +94,7 @@ public partial class Frontend : MonoBehaviour
 	{
 		if (Instance && Instance._page == Page.Paused)
 		{
-			Instance.EnterPlaying();
+			Instance.Raise(ResumeEvent);
 		}
 	}
 
@@ -114,27 +104,15 @@ public partial class Frontend : MonoBehaviour
 		_handledScene = SceneManager.GetActiveScene().handle;
 		SceneManager.sceneLoaded += OnSceneLoaded;
 		ListenToLobby(true);
-		bool menu = InMenuScene;
-		if (!menu)
-		{
-			// From the installer: after the scene's Awake calls, before any Start, in time to hold the planets back
-			PrepareWorld();
-		}
-
 		BuildUI();
-		if (menu)
-		{
-			EnterSplash();
-		}
-		else
-		{
-			EnterLoading("Charting the solar system");
-		}
+		// From the installer: after the scene's Awake calls, before any Start, in time for the flow to hold the planets
+		// back when this is the game scene
+		StartFlow(!InMenuScene);
 	}
 
 	private void Start()
 	{
-		if (_stage == LoadStage.Generating && StagedGeneration)
+		if (InState("Generating") && StagedGeneration)
 		{
 			// Installers that ran after this one (the camera split's far camera) may have added post-processing
 			HoldBackPostProcessing();
@@ -150,6 +128,7 @@ public partial class Frontend : MonoBehaviour
 	{
 		SceneManager.sceneLoaded -= OnSceneLoaded;
 		ListenToLobby(false);
+		_flow?.Stop();
 		if (Instance == this)
 		{
 			Instance = null;
@@ -160,25 +139,15 @@ public partial class Frontend : MonoBehaviour
 	// =================================================================== frame
 	private void Update()
 	{
-		if (_stage != LoadStage.None && _stage != LoadStage.Ready)
-		{
-			StepLoading();
-		}
-
+		TickFlow();
 		QuickStartTick();
 
 		switch (_page)
 		{
 			case Page.Splash:
-				float elapsed = Time.unscaledTime - _pageStart;
-				if (elapsed > SplashSeconds || elapsed > 0.3f && Input.anyKeyDown)
-				{
-					EnterHome();
-				}
-
 				break;
 			case Page.Loading:
-				UpdateLoadingScreen(LoadProgress(), _status);
+				UpdateLoadingScreen(_loadProgress, _status);
 				break;
 			case Page.Playing:
 				if (Input.GetKeyDown(KeyCode.Escape))
@@ -198,11 +167,6 @@ public partial class Frontend : MonoBehaviour
 				break;
 		}
 
-		// The physics tests drive the game themselves and need it running
-		if (TestsRunning() && _page == Page.Paused)
-		{
-			EnterPlaying();
-		}
 	}
 
 	/// Escape: back out of whatever is open (once per press: it can arrive both as a UI event and from Input)
@@ -231,20 +195,11 @@ public partial class Frontend : MonoBehaviour
 			UiSounds.Back();
 			MultiplayerBack();
 		}
-		else if (_page == Page.Home)
+		else
 		{
-			UiSounds.Click();
-			ConfirmQuitGame();
-		}
-		else if (_page == Page.Paused)
-		{
-			UiSounds.Back();
-			EnterPlaying();
-		}
-		else if (_page == Page.Playing)
-		{
-			UiSounds.Click();
-			EnterPaused();
+			// The page under the windows: the flow's states say what Back means there (Home asks to quit, Playing
+			// pauses, Paused resumes)
+			Raise(BackEvent);
 		}
 	}
 
@@ -252,7 +207,6 @@ public partial class Frontend : MonoBehaviour
 	private void SetPage(Page page)
 	{
 		_page = page;
-		_pageStart = Time.unscaledTime;
 		_escapeFrame = Time.frameCount;   // the press that opened a page doesn't also close it
 	}
 
@@ -269,7 +223,6 @@ public partial class Frontend : MonoBehaviour
 	private void EnterHome()
 	{
 		SetPage(Page.Home);
-		Time.timeScale = 1;
 		ShowHome();
 		SetCurtain(true, CurtainMode.Menu);
 		SetShade(false);
@@ -333,7 +286,7 @@ public partial class Frontend : MonoBehaviour
 
 			if (InMultiplayerGame)
 			{
-				Ship.InputBlocked = true;
+				GameWorld.Current?.ShipInput.Block("Menu");
 			}
 			else if (_ship && _ship.enabled)
 			{
@@ -352,7 +305,7 @@ public partial class Frontend : MonoBehaviour
 		}
 		else
 		{
-			Ship.InputBlocked = false;
+			GameWorld.Current?.ShipInput.Release("Menu");
 			foreach (Behaviour behaviour in _frozen)
 			{
 				if (behaviour)
@@ -507,73 +460,6 @@ public partial class Frontend : MonoBehaviour
 	}
 
 	// =================================================================== scene changes
-	/// Loading screen up, then the game scene loads behind it (a save, if any, is applied once the world has settled)
-	private void LoadGame(string scene = GameScene, string scenePath = GameScenePath)
-	{
-		// From the menu the curtain is already closed; from the pause menu it closes over the world first
-		bool covered = _page is Page.Home or Page.Splash;
-		EnterLoading("Loading the solar system");
-		_stage = LoadStage.LoadingScene;
-		StartCoroutine(LoadGameWhenCovered(covered ? 0 : CurtainSeconds, scene, scenePath));
-	}
-
-	private System.Collections.IEnumerator LoadGameWhenCovered(float wait, string scene, string scenePath)
-	{
-		float until = Time.unscaledTime + wait;
-		while (Time.unscaledTime < until)
-		{
-			yield return null;
-		}
-
-		LeaveWorld();
-		_sceneLoad = LoadScene(scene, scenePath);
-		if (_sceneLoad == null)
-		{
-			Debug.LogError($"Frontend: the {scene} scene is missing ({scenePath})");
-			_stage = LoadStage.None;
-			_pendingSave = null;
-			if (InMenuScene)
-			{
-				EnterHome();
-				Notice("The game scene isn't in the build settings", true);
-			}
-			else
-			{
-				EnterPlaying();
-			}
-		}
-	}
-
-	/// Back to the Frontend scene, once the curtain has closed over the world
-	private void LoadMenu()
-	{
-		// Out of a multiplayer game too (as the host, this sends the others home)
-		if (Lobby.Instance && Lobby.Instance.Now != Lobby.State.None)
-		{
-			Lobby.Instance.Leave();
-		}
-		EnterLoading("Returning home");
-		_stage = LoadStage.None;
-		_pendingSave = null;
-		StartCoroutine(LoadMenuWhenCovered());
-	}
-
-	private System.Collections.IEnumerator LoadMenuWhenCovered()
-	{
-		float until = Time.unscaledTime + CurtainSeconds;
-		while (Time.unscaledTime < until)
-		{
-			yield return null;
-		}
-
-		LeaveWorld();
-		if (LoadScene(MenuScene, MenuScenePath) == null)
-		{
-			Debug.LogError($"Frontend: the {MenuScene} scene is missing ({MenuScenePath}); staying in the game");
-			EnterPlaying();
-		}
-	}
-
 	/// Nothing of the old world is left paused or switched off: its objects are about to go, and the next scene starts
 	/// with time running
 	private void LeaveWorld()
@@ -616,21 +502,16 @@ public partial class Frontend : MonoBehaviour
 		_sceneLoad = null;
 		if (scene.name == MenuScene)
 		{
-			_stage = LoadStage.None;
 			Time.timeScale = 1;
 			TidyMenuScene();
-			EnterHome();
+			Raise(MenuLoadedEvent);
 		}
 		else if (IsGameScene())
 		{
-			// Unity runs the [RuntimeInitializeOnLoadMethod] installers only for the first scene
+			// Unity runs the [RuntimeInitializeOnLoadMethod] installers only for the first scene; the flow's
+			// Generating state then holds the world back, before the scene's Start calls
 			RunInstallers();
-			PrepareWorld();
-			HoldBackPostProcessing();
-			if (_page != Page.Loading)
-			{
-				EnterLoading("Charting the solar system");
-			}
+			Raise(WorldLoadedEvent);
 		}
 	}
 
@@ -738,7 +619,6 @@ public partial class Frontend : MonoBehaviour
 		_toGenerate.Sort((a, b) => (a.transform.position - eye).sqrMagnitude.CompareTo((b.transform.position - eye).sqrMagnitude));
 		_generatorCount = _toGenerate.Count;
 		_prepareFrame = Time.frameCount;
-		_stage = LoadStage.Generating;
 		SetHudHidden(true);
 	}
 
@@ -772,137 +652,6 @@ public partial class Frontend : MonoBehaviour
 		foreach (CustomPostProcessing effects in FindObjectsByType<CustomPostProcessing>(FindObjectsSortMode.None))
 		{
 			HoldBack(effects);
-		}
-	}
-
-	private void StepLoading()
-	{
-		switch (_stage)
-		{
-			case LoadStage.LoadingScene:
-				break;   // OnSceneLoaded takes it on
-
-			case LoadStage.Generating:
-				// Let the loading screen draw before the first planet (a planet takes a moment or two)
-				if (Time.frameCount < _prepareFrame + 2)
-				{
-					return;
-				}
-
-				_toGenerate.RemoveAll(g => !g);
-				if (_toGenerate.Count > 0)
-				{
-					// One planet a frame: it builds in its Start at the next frame, under the label drawn in this one
-					CelestialBodyGenerator generator = _toGenerate[0];
-					_toGenerate.RemoveAt(0);
-					generator.enabled = true;
-					CelestialBody body = generator.GetComponentInParent<CelestialBody>();
-					_status = "Building " + (body ? body.bodyName : generator.name);
-				}
-				else
-				{
-					_stage = LoadStage.Settling;
-					_settleFrames = 3;
-					_status = "Setting the planets in motion";
-				}
-
-				break;
-
-			case LoadStage.Settling:
-				if (--_settleFrames > 0)
-				{
-					return;
-				}
-
-				// A multiplayer game: every world starts together, when the host says go (Lobby.Session)
-				if (Lobby.Instance && Lobby.Instance.InGame && !Lobby.Instance.WorldReleased)
-				{
-					if (!_reportedLoaded)
-					{
-						_reportedLoaded = true;
-						Lobby.Instance.ReportLoaded();
-					}
-
-					_status = "Waiting for the crew";
-					_settleFrames = 1;
-					return;
-				}
-
-				_reportedLoaded = false;
-
-				foreach (Behaviour behaviour in _heldBack)
-				{
-					if (behaviour)
-					{
-						behaviour.enabled = true;
-					}
-				}
-
-				_heldBack.Clear();
-				WarmUp(WarmUpSeconds);
-				break;
-
-			case LoadStage.WarmingUp:
-				if (Time.time < _warmUntil)
-				{
-					return;
-				}
-
-				if (_pendingSave != null)
-				{
-					_stage = LoadStage.Applying;
-				}
-				else
-				{
-					_stage = LoadStage.Ready;
-					EnterPlaying();
-				}
-
-				break;
-
-			case LoadStage.Applying:
-				_status = "Restoring your save";
-				FindWorld();
-				string warning = _ship && _player ? GameSave.Apply(_pendingSave, _ship, _player) : "The ship or the astronaut is missing";
-				_pendingSave = null;
-				if (warning != null)
-				{
-					Debug.LogWarning("Loading the save: " + warning);
-					Notice(warning, true);
-				}
-
-				WarmUp(SettleAfterRestoreSeconds);
-				break;
-		}
-	}
-
-	private void WarmUp(float seconds)
-	{
-		Time.timeScale = 1;
-		_warmFrom = LoadProgress();
-		_warmSeconds = seconds;
-		_warmUntil = Time.time + seconds;
-		_stage = LoadStage.WarmingUp;
-	}
-
-	private float LoadProgress()
-	{
-		switch (_stage)
-		{
-			case LoadStage.LoadingScene:
-				return _sceneLoad != null ? 0.25f * Mathf.Clamp01(_sceneLoad.progress / 0.9f) : 0;
-			case LoadStage.Generating:
-				return _generatorCount == 0 ? 0.75f : 0.25f + 0.5f * (_generatorCount - _toGenerate.Count) / _generatorCount;
-			case LoadStage.Settling:
-				return 0.76f;
-			case LoadStage.WarmingUp:
-				return Mathf.Lerp(_warmFrom, 1, 1 - Mathf.Clamp01((_warmUntil - Time.time) / Mathf.Max(_warmSeconds, 0.01f)));
-			case LoadStage.Applying:
-				return 0.9f;
-			case LoadStage.Ready:
-				return 1;
-			default:
-				return 0;
 		}
 	}
 

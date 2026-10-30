@@ -199,6 +199,12 @@ float WaterFoam(float depthBelow, float path, float3 p, float time)
 		return 0;
 	}
 
+	// The bed is the planet's mesh, so every line of equal depth is a polyline along its triangles: the foam drew them
+	// as straight runs and sharp kinks, tens of metres long where the bed is nearly flat (2026-10-29). The depth is
+	// warped by a still noise some metres across first; on a flat bed a little depth moves the line a long way, so the
+	// straight runs wander most where they were worst, and steep shores barely move
+	float warp = (WaterNoise(mul(WaterTwist, p) * 0.08 + 5.3) - 0.5) * 1.4 + (WaterNoise(p * 0.27 + 11.9) - 0.5) * 0.6;
+	depthBelow = max(0, depthBelow + warp * foamWidth * 0.9);
 	float broken = WaterNoise(p * 0.12 + time * 0.03) * 0.6 + WaterNoise(p * 0.5 - time * 0.05) * 0.4;
 	float shore = 1 - smoothstep(foamWidth * 0.3, foamWidth, depthBelow + (broken - 0.5) * foamWidth);
 	float x = frac(depthBelow / max(surfSpacing, 0.01) + time * surfSpeed);

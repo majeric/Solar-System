@@ -50,7 +50,7 @@ public class BinaryStar : MonoBehaviour
 	{
 		CelestialBody sun = null;
 		CelestialBody reference = null;
-		foreach (CelestialBody body in NBodySimulation.Bodies)
+		foreach (CelestialBody body in GameWorld.Current.Bodies)
 		{
 			if (body.bodyType == CelestialBody.BodyType.Sun)
 			{
@@ -83,7 +83,7 @@ public class BinaryStar : MonoBehaviour
 		Vector3 outward = Vector3.ProjectOnPlane(axis, normal).normalized;
 		float sunMass = sun.Mass;
 		float mass = sunMass * massShare / (1 - massShare);
-		float speed = Mathf.Sqrt(Universe.gravitationalConstant * (sunMass + mass) / separation);
+		float speed = Gravity.CircularSpeed(Gravity.Mu(sunMass + mass), separation);
 		Vector3 position = sun.Position + outward * separation;
 		Vector3 velocity = sun.Velocity + Vector3.Cross(normal, outward) * speed;
 
@@ -103,7 +103,7 @@ public class BinaryStar : MonoBehaviour
 		star.bodyName = starName;
 		float scale = radius / star.radius;
 		star.radius = radius;
-		star.surfaceGravity = Universe.gravitationalConstant * mass / (radius * radius);
+		star.surfaceGravity = Gravity.Acceleration(mass, radius * radius);
 		star.Launch(position, velocity);
 		Transform holder = copy.transform.Find("Mesh Holder");
 		if (holder)

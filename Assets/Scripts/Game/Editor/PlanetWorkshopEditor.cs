@@ -582,7 +582,10 @@ public class PlanetWorkshopEditor : Editor
 			stars.name = sourceStars.name;
 
 			GameObject planetObject = new GameObject("Planet");
-			planetObject.layer = sourceSun.gameObject.layer;
+			// A planet's layer, not the sun's: the sun's two lights leave their own layer out, so a planet standing on it
+			// is unlit and draws black
+			CelestialBody sourcePlanet = roots.SelectMany(r => r.GetComponentsInChildren<CelestialBody>(true)).First(b => b.bodyType != CelestialBody.BodyType.Sun);
+			planetObject.layer = sourcePlanet.gameObject.layer;
 			Rigidbody rb = planetObject.AddComponent<Rigidbody>();
 			rb.isKinematic = true;
 			rb.useGravity = false;

@@ -86,10 +86,15 @@ namespace Heliopause.GeometryNodes.Editor
 		[MenuItem("Tools/Geometry Nodes/Create Town Graphs")]
 		private static void Menu() => CreateAll();
 
-		/// Makes (or remakes, keeping their asset ids) the parts, the props and the buildings; returns them by name
-		public static Dictionary<string, GeometryGraph> CreateAll()
+		/// False while CreateAll builds in memory only (a render sheet must not rewrite the saved assets)
+		private static bool _save = true;
+
+		/// Makes (or remakes, keeping their asset ids) the parts, the props and the buildings; returns them by name.
+		/// Save false builds them in memory only (the village parts are still made if they haven't been).
+		public static Dictionary<string, GeometryGraph> CreateAll(bool save = true)
 		{
-			if (!AssetDatabase.IsValidFolder(Folder))
+			_save = save;
+			if (save && !AssetDatabase.IsValidFolder(Folder))
 			{
 				AssetDatabase.CreateFolder("Assets/GeometryNodes/Buildings", "Town");
 			}
@@ -112,7 +117,10 @@ namespace Heliopause.GeometryNodes.Editor
 			all["Town Terrace"] = Save("Town Terrace", TownTerrace);
 			all["Corner House"] = Save("Corner House", CornerHouse);
 			all["Town Hall"] = Save("Town Hall", TownHall);
-			AssetDatabase.SaveAssets();
+			if (save)
+			{
+				AssetDatabase.SaveAssets();
+			}
 			return all;
 		}
 
@@ -1011,7 +1019,7 @@ namespace Heliopause.GeometryNodes.Editor
 			return join;
 		}
 
-		private static GeometryGraph Save(string name, System.Action<GraphBuilder> build) => GeometryNodesExamples.CreateGraphAt($"{Folder}/{name}.asset", build);
+		private static GeometryGraph Save(string name, System.Action<GraphBuilder> build) => CityGraphs.Make(Folder, name, build, _save);
 
 		// ---- the contact sheet
 
@@ -1024,7 +1032,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// order. Run it from an editor job (several seconds).
 		public static string RenderSheet(string path, int tileWidth = 640, int tileHeight = 440)
 		{
-			Dictionary<string, GeometryGraph> graphs = CreateAll();
+			Dictionary<string, GeometryGraph> graphs = CreateAll(save: false);
 			List<string> names = Plots.Keys.ToList();
 			List<Material> materials = new List<Material>
 			{

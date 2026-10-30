@@ -52,7 +52,7 @@ public class ElevatorSeat : Interactable
 
 	private void Sit()
 	{
-		PlayerController player = FindFirstObjectByType<PlayerController>();
+		PlayerController player = GameWorld.CurrentOrScene.ActivePlayer;
 		if (!player || !player.gameObject.activeInHierarchy || !eye)
 		{
 			return;

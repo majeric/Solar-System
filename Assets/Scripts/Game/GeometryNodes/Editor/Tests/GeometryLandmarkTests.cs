@@ -193,7 +193,31 @@ namespace Heliopause.GeometryNodes.Editor
 					Assert.Greater(l.Color.b, l.Color.r, "cool light");
 				}
 
-				Assert.AreEqual(2, r.Geometry.Colliders.Count, "two turned boxes");
+				Assert.AreEqual(1, r.Geometry.Colliders.Count, "one round deck collider");
+				MeshColliderData round = r.Geometry.Colliders[0] as MeshColliderData;
+				Assert.IsNotNull(round, "a mesh collider");
+				Assert.IsTrue(round.Convex, "convex");
+				// Every way out from the centre, the collider reaches within 10 cm of the rim (the old star reached 11.5 m
+				// between its points), and nowhere past it
+				float nearest = float.MaxValue, furthest = 0;
+				for (int k = 0; k < round.Mesh.PointCount; k++)
+				{
+					Vector3 p = round.Transform.MultiplyPoint3x4(round.Mesh.Positions[k]);
+					furthest = Mathf.Max(furthest, new Vector2(p.x, p.z).magnitude);
+				}
+				for (int f = 0; f < round.Mesh.FaceCount; f++)
+				{
+					Vector3 c = round.Transform.MultiplyPoint3x4(round.Mesh.FaceCentre(f));
+					Vector3 n = round.Transform.MultiplyVector(round.Mesh.FaceNormal(f));
+					if (Mathf.Abs(n.y) < 0.1f)
+					{
+						nearest = Mathf.Min(nearest, new Vector2(c.x, c.z).magnitude);
+					}
+				}
+				Assert.Greater(nearest, LandmarkGraphs.PadRadius - 0.1f, "its sides reach the rim all round");
+				Assert.LessOrEqual(furthest, LandmarkGraphs.PadRadius + 0.01f, "and not past it");
+				Bounds solid = new Geometry { Mesh = round.Mesh }.Bounds();
+				Assert.AreEqual(LandmarkGraphs.PadTop, round.Transform.MultiplyPoint3x4(solid.max).y, 0.01f, "its top at the deck");
 				Geometry path = r.Outputs["Path"] as Geometry;
 				Assert.IsNotNull(path?.Curves, "a path stub");
 				Assert.AreEqual(1, path.Curves.SplineCount);

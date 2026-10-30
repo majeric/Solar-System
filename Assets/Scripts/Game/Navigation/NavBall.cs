@@ -41,6 +41,19 @@ public class NavBall : MonoBehaviour
 	private Vector2 _centre;
 	private Quaternion _toShip;
 
+	// 1 in flight, 0 landed or parked: the flight's markers and orbit caption fade with it (over FadeTime)
+	private float _flight = 1;
+	private const float FadeTime = 0.3f;
+	// What the flight showed last, held while landed so the fading markers don't swim with the ground's noise
+	private Vector3 _lastVelocity;
+	private string _lastOrbit;
+	private bool _lastLow;
+
+	// The captions, rebuilt only when what they show changes: a new string every frame was garbage for the collector
+	private readonly TextMemo _orbitText = new TextMemo();
+	private readonly TextMemo _placeText = new TextMemo();
+	private readonly TextMemo _headingText = new TextMemo();
+
 	// ================================================================ installing
 	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
 	private static void Install()
@@ -87,6 +100,12 @@ public class NavBall : MonoBehaviour
 		CelestialBody body = (pilot || navigator) && !Hud.ScreenClear && !_ship.AftView ? Reference(out referenceVelocity, out overGround) : null;
 		if (body)
 		{
+			// On the ground or parked, the ship's velocity against the ground is zero but for the solver's and the frames'
+			// rounding (a few cm/s, which turned prograde, retrograde and the orbit's normal about as the ground turned):
+			// so the flight's directions are let go, not measured. From the moment the skids touch (the ship's Resting
+			// state), not once it has parked: settling took a second or more, and the markers swung about meanwhile
+			float target = _ship.IsFlying ? 1 : 0;
+			_flight = Mathf.MoveTowards(_flight, target, Time.unscaledDeltaTime / FadeTime);
 			Vector2 size = _canvas.Size;
 			// (Its right edge on the HUD's right column, as the panels' are)
 			_centre = new Vector2(HudLayout.Right(size) - radius, height);
@@ -176,19 +195,24 @@ public class NavBall : MonoBehaviour
 		_canvas.Circle(_centre, radius, grid);
 
 		// The flight against the reference
-		Vector3 velocity = _ship.Velocity - referenceVelocity;
-		if (velocity.sqrMagnitude > 0.01f)
+		bool landed = !_ship.IsFlying;
+		Vector3 velocity = landed ? _lastVelocity : _ship.Velocity - referenceVelocity;
+		if (!landed)
+		{
+			_lastVelocity = velocity;
+		}
+		if (_flight > 0.001f && velocity.sqrMagnitude > 0.01f)
 		{
 			TrajectoryPredictor.BurnAxes(new Vector3d(position - body.Position), new Vector3d(velocity), out Vector3d r, out Vector3d n, out Vector3d p);
 			Vector3 radial = r.ToVector3();
 			Vector3 normal = n.ToVector3();
 			Vector3 prograde = p.ToVector3();
-			Marker(prograde, Glyph.Prograde, progradeColour);
-			Marker(-prograde, Glyph.Retrograde, progradeColour);
-			Marker(normal, Glyph.Normal, normalColour);
-			Marker(-normal, Glyph.AntiNormal, normalColour);
-			Marker(radial, Glyph.RadialOut, radialColour);
-			Marker(-radial, Glyph.RadialIn, radialColour);
+			Marker(prograde, Glyph.Prograde, Faded(progradeColour));
+			Marker(-prograde, Glyph.Retrograde, Faded(progradeColour));
+			Marker(normal, Glyph.Normal, Faded(normalColour));
+			Marker(-normal, Glyph.AntiNormal, Faded(normalColour));
+			Marker(radial, Glyph.RadialOut, Faded(radialColour));
+			Marker(-radial, Glyph.RadialIn, Faded(radialColour));
 
 			// The next burn, in the flight's directions as they are now (they turn a little by its moment)
 			if (NavPlan.Burns.Count > 0)
@@ -197,7 +221,7 @@ public class NavBall : MonoBehaviour
 				Vector3 burn = radial * dv.x + normal * dv.y + prograde * dv.z;
 				if (burn.sqrMagnitude > 1e-6f)
 				{
-					Marker(burn.normalized, Glyph.Burn, burnColour);
+					Marker(burn.normalized, Glyph.Burn, Faded(burnColour));
 				}
 			}
 		}
@@ -212,25 +236,62 @@ public class NavBall : MonoBehaviour
 
 		// Heading and pitch above the ball (the speed is the HUD's, by the reticle), and in space the orbit's lowest and
 		// highest points over the surface
-		bool low = false;
-		string orbit = overGround ? null : Orbit(body, position - body.Position, velocity, out low);
-		_canvas.Fill(orbit != null ? new Rect(c.x - 150, c.y + radius + 4, 300, 44) : new Rect(c.x - 110, c.y + radius + 4, 220, 24), backing);
-		if (orbit != null)
+		if (!landed)
 		{
-			_canvas.Text(c + new Vector2(0, radius + 26), orbit, HudLayout.Row, low ? noseColour : textColour, TextAnchor.LowerCenter);
+			_lastOrbit = overGround ? null : Orbit(body, position - body.Position, velocity, _orbitText, out _lastLow);
+		}
+		string orbit = _lastOrbit;
+		// Landed, the caption says where instead; the two cross-fade
+		string place = _flight < 0.999f ? Place(body, overGround) : null;
+		bool tall = (orbit != null && _flight > 0.001f) || place != null;
+		_canvas.Fill(tall ? new Rect(c.x - 150, c.y + radius + 4, 300, 44) : new Rect(c.x - 110, c.y + radius + 4, 220, 24), backing);
+		if (orbit != null && _flight > 0.001f)
+		{
+			_canvas.Text(c + new Vector2(0, radius + 26), orbit, HudLayout.Row, Faded(_lastLow ? noseColour : textColour), TextAnchor.LowerCenter);
+		}
+		if (place != null)
+		{
+			Color placeColour = textColour;
+			placeColour.a *= 1 - _flight;
+			_canvas.Text(c + new Vector2(0, radius + 26), place, HudLayout.Row, placeColour, TextAnchor.LowerCenter);
 		}
 		Vector3 forward = rotation * Vector3.forward;
 		float pitchNow = Mathf.Asin(Mathf.Clamp(Vector3.Dot(forward, up), -1, 1)) * Mathf.Rad2Deg;
 		float headingNow = Mathf.Repeat(Mathf.Atan2(Vector3.Dot(forward, east), Vector3.Dot(forward, north)) * Mathf.Rad2Deg, 360);
-		_canvas.Text(c + new Vector2(0, radius + 8), $"heading {headingNow:000}   pitch {pitchNow:+0;-0;0}", HudLayout.Caption, dimTextColour, TextAnchor.LowerCenter);
+		if (_headingText.Changed(Mathf.RoundToInt(headingNow), Mathf.RoundToInt(pitchNow)))
+		{
+			_headingText.Text = $"heading {headingNow:000}   pitch {pitchNow:+0;-0;0}";
+		}
+		_canvas.Text(c + new Vector2(0, radius + 8), _headingText.Text, HudLayout.Caption, dimTextColour, TextAnchor.LowerCenter);
+	}
+
+	/// Where a parked ship is: on the ground, or held somewhere in space (a collar, a berth)
+	private string Place(CelestialBody body, bool overGround)
+	{
+		if (!overGround)
+		{
+			return _ship.IsAnchored ? "Docked" : "Parked";
+		}
+		if (_placeText.Changed(o: body))
+		{
+			_placeText.Text = $"Landed on {body.bodyName}";
+		}
+		return _placeText.Text;
+	}
+
+	/// A colour of the flight's markers, faded by how much the ship is in flight
+	private Color Faded(Color colour)
+	{
+		colour.a *= _flight;
+		return colour;
 	}
 
 	/// The orbit round a body from a position and velocity relative to it (two-body): its lowest and highest points over
 	/// the surface, or escaping; low when it meets the surface
-	private static string Orbit(CelestialBody body, Vector3 r, Vector3 v, out bool low)
+	private static string Orbit(CelestialBody body, Vector3 r, Vector3 v, TextMemo memo, out bool low)
 	{
 		low = false;
-		float mu = Universe.gravitationalConstant * body.Mass;
+		float mu = Gravity.Mu(body.Mass);
 		if (mu <= 0)
 		{
 			return null;
@@ -238,7 +299,11 @@ public class NavBall : MonoBehaviour
 		float energy = v.sqrMagnitude * 0.5f - mu / r.magnitude;
 		if (energy >= 0)
 		{
-			return $"Escaping {body.bodyName}";
+			if (memo.Changed(1, o: body))
+			{
+				memo.Text = $"Escaping {body.bodyName}";
+			}
+			return memo.Text;
 		}
 		float h = Vector3.Cross(r, v).magnitude;
 		float e = Mathf.Sqrt(Mathf.Max(0, 1 + 2 * energy * h * h / (mu * mu)));
@@ -246,7 +311,18 @@ public class NavBall : MonoBehaviour
 		float periapsis = a * (1 - e) - body.radius;
 		float apoapsis = a * (1 + e) - body.radius;
 		low = periapsis < 0;
-		return low ? $"Orbit meets the surface   high {Hud.FormatDistance(apoapsis)}" : $"Orbit  low {Hud.FormatDistance(periapsis)}   high {Hud.FormatDistance(apoapsis)}";
+		if (memo.Changed(low ? 2 : 3, Shown(periapsis), Shown(apoapsis)))
+		{
+			memo.Text = low ? $"Orbit meets the surface   high {Hud.FormatDistance(apoapsis)}" : $"Orbit  low {Hud.FormatDistance(periapsis)}   high {Hud.FormatDistance(apoapsis)}";
+		}
+		return memo.Text;
+	}
+
+	/// A distance as Hud.FormatDistance shows it (its unit and last digit), for a memo's key
+	private static long Shown(float metres)
+	{
+		metres = Mathf.Abs(metres);
+		return metres >= 1e6f ? 2_000_000_000_000L + TextMemo.Q(metres / 1e6f, 100) : metres >= 1e3f ? 1_000_000_000_000L + TextMemo.Q(metres / 1e3f, 10) : TextMemo.Q(metres, 10);
 	}
 
 	/// A row's colour dimmed by the scan lines, drifting up over time as the hologram's do

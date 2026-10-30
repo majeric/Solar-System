@@ -100,7 +100,7 @@ public class TimeWarp : MonoBehaviour
 		}
 		Blocked = WhyNot();
 		bool seated = _ship && (_ship.IsPiloted || _ship.SeatedAt);
-		if (!seated || Ship.InputBlocked || Time.timeScale == 0)
+		if (!seated || !GameWorld.ShipInputOpen || Time.timeScale == 0)
 		{
 			return;
 		}
@@ -312,9 +312,7 @@ public class TimeWarp : MonoBehaviour
 		Vector3d a = new Vector3d();
 		foreach (CelestialBody body in bodies)
 		{
-			Vector3d offset = body.SimPosition - at;
-			double sqr = offset.SqrMagnitude;
-			a += offset * (Universe.gravitationalConstant * (double)body.Mass / (sqr * System.Math.Sqrt(sqr)));
+			a += Gravity.Pull(body.SimPosition - at, Gravity.Mu((double)body.Mass));
 		}
 
 		return a;

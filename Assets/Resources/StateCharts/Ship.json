@@ -1,0 +1,78 @@
+{
+	// The ship's modes (docs/architecture/hfsm-integration.md, level 3). One machine per ship, ticked in its FixedUpdate.
+	// Regions run side by side; Flight is the first, the pilot, hatch and ladder come later.
+	"schemaVersion": "1.2.0",
+	"id": "ship",
+	"rootState": {
+		"id": "Ship",
+		"isParallel": true,
+		"children": [
+			{
+				// Free: a dynamic body, flying or resting on something. Held: kinematic, carried round in a frame
+				// (the ground it settled on, an airlock's station, or the pilot's ship it follows in multiplayer)
+				"id": "Flight",
+				"initialChild": "Free",
+				"children": [
+					{
+						// A dynamic body: Flying, or Resting on the ground from below (settling, about to park, or just
+						// set down); half a second off the ground is a take-off, which shuts the door, as thrusting out
+						// of Held does (the game starts seated in the parked shuttle with its iris open)
+						"id": "Free",
+						"initialChild": "Flying",
+						"children": [
+							{
+								"id": "Flying",
+								"transitions": [
+									{ "id": "flying_touches_down", "target": "Resting",
+										"conditions": [ { "type": "ContextIsTrue", "parameters": { "key": "resting" } } ] }
+								]
+							},
+							{
+								"id": "Resting",
+								"transitions": [
+									{ "id": "resting_takes_off", "target": "Flying",
+										"conditions": [ { "type": "ContextIsTrue", "parameters": { "key": "resting" }, "negate": true } ],
+										"actions": [ { "type": "Ship.ShutDoor" } ] }
+								]
+							}
+						],
+						"transitions": [
+							{ "id": "free_settles", "target": "Landed",
+								"conditions": [ { "type": "ContextIsTrue", "parameters": { "key": "settled" } } ] },
+							{ "id": "free_anchor", "target": "Anchored", "triggerEvent": "Anchor" },
+							{ "id": "free_follow", "target": "Following", "triggerEvent": "Follow" }
+						]
+					},
+					{
+						"id": "Held",
+						"type": "Ship.Held",
+						"initialChild": "Landed",
+						"transitions": [
+							{ "id": "held_release", "target": "Free", "triggerEvent": "Release" },
+							{ "id": "held_thrust", "target": "Free",
+								"conditions": [ { "type": "ContextIsTrue", "parameters": { "key": "thrusting" } } ],
+								"actions": [ { "type": "Ship.ShutDoor" } ] }
+						],
+						"children": [
+							{
+								"id": "Landed",
+								"type": "Ship.Landed",
+								"transitions": [
+									{ "id": "landed_anchor", "target": "Anchored", "triggerEvent": "Anchor" },
+									{ "id": "landed_follow", "target": "Following", "triggerEvent": "Follow" }
+								]
+							},
+							{
+								"id": "Anchored",
+								"transitions": [
+									{ "id": "anchored_follow", "target": "Following", "triggerEvent": "Follow" }
+								]
+							},
+							{ "id": "Following" }
+						]
+					}
+				]
+			}
+		]
+	}
+}

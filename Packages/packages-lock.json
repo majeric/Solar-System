@@ -48,6 +48,16 @@
       },
       "hash": "7c4a6448d48ed65b154ebd5615c86fb9001da1cf"
     },
+    "com.hfsmopus.hfsm": {
+      "version": "https://github.com/majeric/HFSMOpus.git?path=/Packages/com.hfsmopus.hfsm",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {
+        "com.unity.nuget.newtonsoft-json": "3.2.1",
+        "com.unity.editorcoroutines": "1.0.1"
+      },
+      "hash": "cbcb95b5e43904dbd6221ea8a9f4f86f991ba9c7"
+    },
     "com.rlabrecque.steamworks.net": {
       "version": "https://github.com/rlabrecque/Steamworks.NET.git?path=/com.rlabrecque.steamworks.net#2025.164.1",
       "depth": 0,
@@ -82,6 +92,13 @@
     "com.unity.collab-proxy": {
       "version": "2.11.4",
       "depth": 0,
+      "source": "registry",
+      "dependencies": {},
+      "url": "https://packages.unity.com"
+    },
+    "com.unity.editorcoroutines": {
+      "version": "1.0.1",
+      "depth": 1,
       "source": "registry",
       "dependencies": {},
       "url": "https://packages.unity.com"

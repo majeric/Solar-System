@@ -17,7 +17,7 @@ public class PlayerSweep : MonoBehaviour
 
 	public static string Begin(float speed, float seconds)
 	{
-		PlayerController player = FindFirstObjectByType<PlayerController>();
+		PlayerController player = GameWorld.CurrentOrScene.ActivePlayer;
 		CelestialBody body = player ? Ship.NearestSurface(player.Rigidbody.position, out _) : null;
 		if (!player || !body)
 		{

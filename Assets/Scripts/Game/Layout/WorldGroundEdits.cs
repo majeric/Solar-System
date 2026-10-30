@@ -51,6 +51,9 @@ namespace Layout
 		public float[] half;
 		public float[] sides;
 		public float[] height;
+
+		/// A railway's points in a bore (WorldTunnels); null on a river
+		public bool[] bore;
 	}
 
 	/// A level pad round a point
@@ -59,6 +62,12 @@ namespace Layout
 		public Vector3 centre;
 		public float radius;
 		public float height;
+
+		/// A railway portal's ground, not a pad (WorldTunnels.Ground): the height is the bed at the portal, the radius how
+		/// far it reaches, and it is made after every other edit
+		public bool portal;
+		public Vector3 forward;
+		public float sides;
 	}
 
 	/// Ground edits: what the ground must become under what has been planned, each bounded by its claim (Majeric,
@@ -71,7 +80,7 @@ namespace Layout
 	public class WorldGroundEdits
 	{
 		private const int Magic = 0x45475049; // "IPGE"
-		private const int Version = 2;
+		private const int Version = 3;
 
 		public readonly GroundEditSettings Settings;
 
@@ -95,12 +104,16 @@ namespace Layout
 			Outlines = outlines;
 		}
 
+		/// The ground over a bore stands at least this far over the ballast, the lining's crown and a little (m), and the
+		/// half width and slopes of what carries it there
+		private const float CoverOver = 6.5f, CoverHalf = 5, CoverSides = 12;
+
 		/// Where a lane passes under the railway (a bank), the bank is left open this far each side of the lane's middle
 		/// (m) and the track crosses on a short deck, as a farm underpass does
 		private const float UnderpassReach = 12;
 
 		public static WorldGroundEdits Work(WorldHeights heights, WorldCells cells, WorldSettlements settlements, WorldCorridors corridors, RouteSettings routeSettings,
-			ClaimSettings claimSettings, GroundEditSettings settings, WorldLanes lanes = null)
+			ClaimSettings claimSettings, GroundEditSettings settings, WorldLanes lanes = null, WorldLakes lakes = null)
 		{
 			List<Vector3> underpasses = new List<Vector3>();
 			if (lanes != null)
@@ -123,6 +136,7 @@ namespace Layout
 					bridges.Add(node);
 				}
 			}
+			List<PadEdit> pads = new List<PadEdit>();
 			LineEdit[] lines = new LineEdit[corridors.Corridors.Length];
 			for (int k = 0; k < lines.Length; k++)
 			{
@@ -134,12 +148,13 @@ namespace Layout
 				};
 				if (line.railway)
 				{
+					line.bore = corridor.track != null ? WorldTunnels.BorePoints(k, corridors, heights, routeSettings) : new bool[n];
 					for (int i = 0; i < n; i++)
 					{
 						float ground = heights.HeightAt(corridor.points[i]);
 						float offset = corridor.track[i] - ground;
 						line.half[i] = corridor.widths[i] / 2 + claimSettings.RailwayMargin;
-						bool tunnel = offset <= -routeSettings.TunnelFrom;
+						bool tunnel = line.bore[i];
 						Vector3 at = corridor.points[i];
 						bool structure = tunnel || offset >= routeSettings.ViaductFrom || (offset > 0 && underpasses.Exists(u => (u - at).sqrMagnitude < UnderpassReach * UnderpassReach)) ||
 						                 bridges.Exists(b => (b.centre - at).sqrMagnitude < b.radius * b.radius);
@@ -164,11 +179,35 @@ namespace Layout
 								line.sides[i] = Mathf.Min(worst * settings.SideSlope + 1, settings.MaxSides);
 							}
 						}
-						// A tunnel takes no ground on the surface
+						// A tunnel takes no ground on the surface, unless its cover is thin (a bore carried under a dip): there the
+						// ground comes up over the lining
 						if (tunnel)
 						{
 							line.half[i] = 0;
+							if (offset > -CoverOver)
+							{
+								line.height[i] = corridor.track[i] + CoverOver;
+								line.half[i] = CoverHalf;
+								line.sides[i] = CoverSides;
+							}
 						}
+					}
+					// The cutting runs on square past a portal's face, full width, for the portal's ground to take over; one
+					// point on, so it stops at the portal's own step and tapers to nothing behind it
+					foreach (TunnelPortal portal in WorldTunnels.Portals(k, line.bore, corridor, i => line.sides[i]))
+					{
+						int i = portal.point;
+						int outside = i > 0 && !line.bore[i - 1] ? i - 1 : i + 1;
+						int inside = 2 * i - outside;
+						line.height[i] = corridor.track[i];
+						line.half[i] = line.half[outside];
+						line.sides[i] = line.sides[outside];
+						if (inside >= 0 && inside < n)
+						{
+							line.half[inside] = line.half[outside];
+							line.sides[inside] = line.sides[outside];
+						}
+						pads.Add(WorldTunnels.Edit(portal));
 					}
 				}
 				else
@@ -182,11 +221,11 @@ namespace Layout
 						line.sides[i] = claimSettings.RiverBank;
 						line.height[i] = lowest - settings.ChannelDepth;
 					}
+					MeetLakes(line, corridor.points, lakes);
 				}
 				lines[k] = line;
 			}
 
-			List<PadEdit> pads = new List<PadEdit>();
 			foreach (Node node in corridors.Nodes)
 			{
 				if (node.kind == NodeKind.Junction)
@@ -246,6 +285,40 @@ namespace Layout
 			return Mathf.SmoothStep(0, 1, Mathf.Clamp01(nearest / edgeBlend));
 		}
 
+		/// A river's bed where it reaches a lake, so its water stands level with the lake's and runs into it (Majeric,
+		/// 2026-10-30: "you can see that the river doesn't join the lake"): a bed cut the usual depth under the ground
+		/// leaves the water under the lake's surface, and short of it. Coming in, the bed is held up to the surface's
+		/// depth; going out, it starts there and eases down
+		private static void MeetLakes(LineEdit line, Vector3[] points, WorldLakes lakes)
+		{
+			if (lakes == null)
+			{
+				return;
+			}
+			int n = points.Length;
+			float into = lakes.SurfaceAt(points[n - 1], LakeReach);
+			if (!float.IsNaN(into))
+			{
+				for (int i = 0; i < n; i++)
+				{
+					line.height[i] = Mathf.Max(line.height[i], into - LayoutRivers.WaterDepth);
+				}
+			}
+			float outOf = lakes.SurfaceAt(points[0], LakeReach);
+			if (!float.IsNaN(outOf))
+			{
+				float along = 0;
+				for (int i = 0; i < n && along < LakeEase; i++)
+				{
+					line.height[i] = Mathf.Max(line.height[i], Mathf.Lerp(outOf - LayoutRivers.WaterDepth, line.height[i], along / LakeEase));
+					along += i + 1 < n ? Vector3.Distance(points[i], points[i + 1]) : 0;
+				}
+			}
+		}
+
+		/// A river's end this near a lake's water is at the lake (m); how far an outlet's bed takes to ease down (m)
+		private const float LakeReach = 22, LakeEase = 30;
+
 		/// How far a bench holds a point a given distance inside its edge: none at the edge, all of it a bank's width in
 		public static float Bank(float fromEdge, float bankWidth)
 		{
@@ -288,6 +361,10 @@ namespace Layout
 			}
 			foreach (PadEdit pad in pads)
 			{
+				if (pad.portal)
+				{
+					continue;
+				}
 				float d = Vector3.Distance(pad.centre, point);
 				if (d < pad.radius)
 				{
@@ -321,7 +398,15 @@ namespace Layout
 					railwayHeight = edited;
 				}
 			}
-			return float.IsNaN(railwayHeight) ? height : railwayHeight;
+			height = float.IsNaN(railwayHeight) ? height : railwayHeight;
+			foreach (PadEdit pad in pads)
+			{
+				if (pad.portal)
+				{
+					height = WorldTunnels.Ground(point, ground, height, pad);
+				}
+			}
+			return height;
 		}
 
 		/// The nearest point of a line to a point: its distance, and the half width, sides and height there
@@ -402,6 +487,11 @@ namespace Layout
 			System.Array.Copy(line.half, first, piece.half, 0, n);
 			System.Array.Copy(line.sides, first, piece.sides, 0, n);
 			System.Array.Copy(line.height, first, piece.height, 0, n);
+			if (line.bore != null)
+			{
+				piece.bore = new bool[n];
+				System.Array.Copy(line.bore, first, piece.bore, 0, n);
+			}
 			return piece;
 		}
 
@@ -476,6 +566,7 @@ namespace Layout
 			{
 				writer.Write(line.railway);
 				writer.Write(line.points.Length);
+				writer.Write(line.bore != null);
 				for (int i = 0; i < line.points.Length; i++)
 				{
 					writer.Write(line.points[i].x);
@@ -484,6 +575,10 @@ namespace Layout
 					writer.Write(line.half[i]);
 					writer.Write(line.sides[i]);
 					writer.Write(line.height[i]);
+					if (line.bore != null)
+					{
+						writer.Write(line.bore[i]);
+					}
 				}
 			}
 			writer.Write(Pads.Length);
@@ -494,6 +589,11 @@ namespace Layout
 				writer.Write(pad.centre.z);
 				writer.Write(pad.radius);
 				writer.Write(pad.height);
+				writer.Write(pad.portal);
+				writer.Write(pad.forward.x);
+				writer.Write(pad.forward.y);
+				writer.Write(pad.forward.z);
+				writer.Write(pad.sides);
 			}
 			writer.Write(Steps.Length);
 			for (int s = 0; s < Steps.Length; s++)
@@ -534,19 +634,28 @@ namespace Layout
 				line.half = new float[n];
 				line.sides = new float[n];
 				line.height = new float[n];
+				line.bore = reader.ReadBoolean() ? new bool[n] : null;
 				for (int i = 0; i < n; i++)
 				{
 					line.points[i] = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
 					line.half[i] = reader.ReadSingle();
 					line.sides[i] = reader.ReadSingle();
 					line.height[i] = reader.ReadSingle();
+					if (line.bore != null)
+					{
+						line.bore[i] = reader.ReadBoolean();
+					}
 				}
 				lines[k] = line;
 			}
 			PadEdit[] pads = new PadEdit[reader.ReadInt32()];
 			for (int i = 0; i < pads.Length; i++)
 			{
-				pads[i] = new PadEdit { centre = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle()), radius = reader.ReadSingle(), height = reader.ReadSingle() };
+				pads[i] = new PadEdit
+				{
+					centre = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle()), radius = reader.ReadSingle(), height = reader.ReadSingle(), portal = reader.ReadBoolean(),
+					forward = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle()), sides = reader.ReadSingle(),
+				};
 			}
 			float[] steps = new float[reader.ReadInt32()];
 			Vector3[][] outlines = new Vector3[steps.Length][];

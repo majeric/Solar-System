@@ -37,7 +37,7 @@ public class SkyLight : MonoBehaviour
 
 	private void Start()
 	{
-		_bodies = FindObjectsByType<CelestialBody>(FindObjectsSortMode.None);
+		_bodies = GameWorld.CurrentOrScene.Bodies;
 		_generators = new CelestialBodyGenerator[_bodies.Length];
 		for (int i = 0; i < _bodies.Length; i++)
 		{

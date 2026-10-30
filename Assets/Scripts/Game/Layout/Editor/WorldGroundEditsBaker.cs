@@ -21,7 +21,7 @@ namespace Layout
 				return "Shape the curves and crossings first";
 			}
 			LayoutSettings layout = LayoutSettingsAssets.For(bodyName);
-			WorldGroundEdits edits = WorldGroundEdits.Work(heights, cells, settlements, corridors, routes.Settings, layout.claims, settings, WorldLanesBaker.Load(bodyName));
+			WorldGroundEdits edits = WorldGroundEdits.Work(heights, cells, settlements, corridors, routes.Settings, layout.claims, settings, WorldLanesBaker.Load(bodyName), WorldLakesBaker.Load(bodyName));
 			System.IO.File.WriteAllBytes(PathFor(bodyName), edits.ToBytes());
 			return $"{bodyName}: {Summary(edits, heights)}; worked out in {timer.ElapsedMilliseconds} ms";
 		}

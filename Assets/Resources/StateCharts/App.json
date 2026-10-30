@@ -1,0 +1,138 @@
+{
+	// The app's flow (docs/architecture/hfsm-integration.md, "The app machine"): scenes, loading and the pages, owned
+	// by Frontend and ticked in its Update on unscaled time. Windows (settings, the lobby, dialogs) and the network join
+	// it in later steps. Escape is the Back event: the deepest state that knows what Back means takes it.
+	"schemaVersion": "1.2.0",
+	"id": "app",
+	"rootState": {
+		"id": "App",
+		"initialChild": "Launch",
+		"transitions": [
+			// Whatever is showing when a scene arrives, the flow follows it
+			{ "id": "app_world_loaded", "target": "Generating", "triggerEvent": "WorldLoaded" },
+			{ "id": "app_menu_loaded", "target": "Home", "triggerEvent": "MenuLoaded" }
+		],
+		"children": [
+			{
+				// Started in the menu scene: the splash. Started in the game scene (Play in the editor, the tests):
+				// straight to building the world
+				"id": "Launch",
+				"transitions": [
+					{ "id": "launch_game", "target": "Generating",
+						"conditions": [ { "type": "ContextIsTrue", "parameters": { "key": "inGameScene" } } ] },
+					{ "id": "launch_menu", "target": "Splash",
+						"conditions": [ { "type": "ContextIsTrue", "parameters": { "key": "inGameScene" }, "negate": true } ] }
+				]
+			},
+			{
+				"id": "Splash",
+				"type": "Frontend.Splash",
+				"transitions": [ { "id": "splash_done", "target": "Home", "triggerEvent": "SplashDone" } ]
+			},
+			{
+				"id": "Menu",
+				"initialChild": "Home",
+				"transitions": [
+					// The menu's curtain is already closed: load straight away
+					{ "id": "menu_load_game", "target": "LoadingScene", "triggerEvent": "LoadGame" }
+				],
+				"children": [ { "id": "Home", "type": "Frontend.Home" } ]
+			},
+			{
+				// A game, from loading its scene to quitting it; leaving it for the menu ends everything inside
+				"id": "Session",
+				"initialChild": "Loading",
+				"transitions": [ { "id": "session_leave", "target": "Leaving", "triggerEvent": "LoadMenu" } ],
+				"children": [
+					{
+						"id": "Loading",
+						"initialChild": "Generating",
+						"children": [
+							{
+								// From the pause menu: the curtain closes over the world before the scene goes
+								"id": "Covering",
+								"type": "Frontend.Covering",
+								"transitions": [ { "id": "covered", "target": "LoadingScene", "triggerEvent": "Covered" } ]
+							},
+							{
+								"id": "LoadingScene",
+								"type": "Frontend.LoadingScene",
+								"transitions": [
+									{ "id": "load_failed_menu", "target": "Home", "triggerEvent": "LoadFailed", "priority": 1,
+										"conditions": [ { "type": "ContextIsTrue", "parameters": { "key": "loadFromMenu" } } ] },
+									{ "id": "load_failed_game", "target": "Playing", "triggerEvent": "LoadFailed" }
+								]
+							},
+							{
+								// The planets, one a frame behind the loading screen
+								"id": "Generating",
+								"type": "Frontend.Generating",
+								"transitions": [ { "id": "generated", "target": "Settling", "triggerEvent": "Generated" } ]
+							},
+							{
+								// A few frames for the planets to start moving; in a multiplayer game, until the host says go
+								"id": "Settling",
+								"type": "Frontend.Settling",
+								"transitions": [ { "id": "settled", "target": "WarmingUp", "triggerEvent": "Settled" } ]
+							},
+							{
+								// The world runs behind the curtain: the astronaut settles, the cats and the elevator appear
+								"id": "WarmingUp",
+								"type": "Frontend.WarmUp",
+								"parameters": { "seconds": 2.5 },
+								"transitions": [
+									{ "id": "warmed_to_save", "target": "Applying", "triggerEvent": "WarmedUp", "priority": 1,
+										"conditions": [ { "type": "ContextIsTrue", "parameters": { "key": "pendingSave" } } ] },
+									{ "id": "warmed_to_play", "target": "Playing", "triggerEvent": "WarmedUp" }
+								]
+							},
+							{
+								"id": "Applying",
+								"type": "Frontend.Applying",
+								"transitions": [ { "id": "applied", "target": "Restoring", "triggerEvent": "Applied" } ]
+							},
+							{
+								"id": "Restoring",
+								"type": "Frontend.WarmUp",
+								"parameters": { "seconds": 0.5 },
+								"transitions": [ { "id": "restored", "target": "Playing", "triggerEvent": "WarmedUp" } ]
+							}
+						]
+					},
+					{
+						"id": "Running",
+						"initialChild": "Playing",
+						"transitions": [
+							// Loading a save from the pause menu
+							{ "id": "running_load_game", "target": "Covering", "triggerEvent": "LoadGame" }
+						],
+						"children": [
+							{
+								"id": "Playing",
+								"type": "Frontend.Playing",
+								"transitions": [
+									{ "id": "playing_back", "target": "Paused", "triggerEvent": "Back" },
+									{ "id": "playing_pause", "target": "Paused", "triggerEvent": "Pause" }
+								]
+							},
+							{
+								"id": "Paused",
+								"type": "Frontend.Paused",
+								"transitions": [
+									{ "id": "paused_back", "target": "Playing", "triggerEvent": "Back" },
+									{ "id": "paused_resume", "target": "Playing", "triggerEvent": "Resume" }
+								]
+							}
+						]
+					}
+				]
+			},
+			{
+				// Back to the menu scene, once the curtain has closed over the world
+				"id": "Leaving",
+				"type": "Frontend.Leaving",
+				"transitions": [ { "id": "leave_failed", "target": "Playing", "triggerEvent": "LoadFailed" } ]
+			}
+		]
+	}
+}

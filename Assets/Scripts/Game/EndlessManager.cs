@@ -16,8 +16,8 @@ public class EndlessManager : MonoBehaviour
 
 	private void Awake()
 	{
-		PlayerController player = FindFirstObjectByType<PlayerController>();
-		CelestialBody[] bodies = FindObjectsByType<CelestialBody>(FindObjectsSortMode.InstanceID);
+		PlayerController player = GameWorld.CurrentOrScene.ActivePlayer;
+		CelestialBody[] bodies = GameWorld.CurrentOrScene.Bodies;
 
 		// Every ship, the crew's and any other craft (the shuttle)
 		physicsObjects = new List<Transform>();

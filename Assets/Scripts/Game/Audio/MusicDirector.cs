@@ -214,7 +214,7 @@ public class MusicDirector : MonoBehaviour
 			return Mood.Silent;
 		}
 		Ship ship = GameAudio.WorldShip;
-		PlayerController player = GameAudio.WorldPlayer;
+		PlayerController player = GameWorld.Current?.Player;
 		if (!ship && !player)
 		{
 			return Mood.Silent;

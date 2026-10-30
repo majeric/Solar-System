@@ -365,7 +365,7 @@ public partial class Frontend
 		}
 		if (_page == Page.Playing)
 		{
-			EnterPaused();
+			Raise(PauseEvent);
 		}
 		UiSounds.Click();
 		Alert("Disconnected", $"{why}.\nReturning to the main menu.", "Main menu", LoadMenu);

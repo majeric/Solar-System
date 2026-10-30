@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using GeometryNodes;
+using Unity.Profiling;
 using UnityEngine;
 
 namespace Layout
@@ -29,8 +30,10 @@ namespace Layout
 		/// How far round the camera cells are built (m), how far it moves before the set is worked out again (m), how far
 		/// apart a wall's points follow the ground (m), and how many cells are built a frame
 		private const float Reach = 300, Recentre = 60, Step = 4;
-		/// Each frame builds for at most this long (ms), a step at a time (a path, a wall, a hedge, a tree)
-		private const double Budget = 3;
+		/// Each frame builds a step at a time (a path, a wall, a hedge, a tree) within the builders' shared budget
+		/// (FrameBudget); a step, and a merge, named for the profiler
+		private static readonly ProfilerMarker StepMarker = new ProfilerMarker("LayoutEdges.Step");
+		private static readonly ProfilerMarker MergeMarker = new ProfilerMarker("LayoutEdges.Merge");
 
 		/// A border's runs are built in stretches no longer than this (m)
 		private const float LongestStretch = 48;
@@ -63,6 +66,22 @@ namespace Layout
 		/// plan's line where it lies on its bed; on a viaduct the deck carrying it, and a pier (a metre tall, scaled to the
 		/// ground) at every other plan point. This many plan points at most a run
 		private GeometryGraph track;
+
+		/// A tunnel: the lined bore swept along the line a run at a time, and a portal at each end (WorldTunnels). The
+		/// bores' materials are the rail kit's: the lining lit by its own lamps, the lamp and transit strips that glow
+		private GeometryGraph bore;
+		private GeometryGraph portalGraph;
+		private Material[] boreMaterials;
+		private Material[] portalMaterials;
+
+		/// Which bores are drawn and which lamps lit, by the camera
+		private readonly BoreLamps boreLamps = new BoreLamps();
+
+		/// A bore is swept this many of the plan's points at a time (about 80 m), a mesh or two with few lamps on each
+		private const int BoreRunPoints = 8;
+
+		/// The object the last Run made
+		private GameObject lastRun;
 		private GeometryGraph viaductDeck;
 		private GeometryGraph pier;
 		private const int TrackRunPoints = 6;
@@ -75,7 +94,16 @@ namespace Layout
 		private const float BridgeHump = 0.05f, MostHump = 1.5f, LaneBridgeDepth = 0.5f, PierFrom = 20;
 
 		/// A level crossing's panels along the lane (m), and how far their tops stand over the ballast (RailGraphs)
-		private const float CrossingLength = 7, PanelTop = 0.31f;
+		private const float PanelTop = 0.31f;
+
+		/// How far back from a crossing it couldn't make a way stops (m), and the shortest stub worth leaving past a junction
+		private const float DeadEndBack = 5, ShortestStub = 6;
+
+		/// Two directions this near (squared) are one point: a millimetre or two on the planet's base surface
+		private const float NearlyTheSame = 1e-12f;
+
+		/// A lane bridge's planted strip each side of the lane (m)
+		private const float LaneBridgeEdge = 0.4f;
 
 		/// A town crossing on the edge between two cells is built by the one this tiny step off it falls in
 		private static readonly Vector3 OwnerNudge = new Vector3(0.013f, 0.007f, 0.011f);
@@ -116,6 +144,9 @@ namespace Layout
 		private const float MergeAfter = 2;
 		private readonly MergedMeshes merger = new MergedMeshes();
 		private readonly Dictionary<int, List<Mesh>> mergedOf = new Dictionary<int, List<Mesh>>();
+
+		/// Each cell's bores' meshes, merged a run at a time (a run is drawn or not by the camera, so not with its cell)
+		private readonly Dictionary<int, List<Mesh>> boreMeshes = new Dictionary<int, List<Mesh>>();
 		private readonly List<(int cell, float at)> toMerge = new List<(int cell, float at)>();
 		private double slowestMs;
 		private double totalMs;
@@ -142,7 +173,7 @@ namespace Layout
 			{
 				return;
 			}
-			foreach (CelestialBody found in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+			foreach (CelestialBody found in GameWorld.CurrentOrScene.Bodies)
 			{
 				if (found.bodyName == "Humble Abode" && found.GetComponent<PlanetRotation>() && !FindFirstObjectByType<LayoutEdges>())
 				{
@@ -176,6 +207,13 @@ namespace Layout
 			laneBridge = FeatureGraph("World/Rail/Lane Bridge");
 			levelCrossing = FeatureGraph("World/Rail/Rail Level Crossing");
 			pier = FeatureGraph("World/Rail/Rail Pier");
+			bore = FeatureGraph("World/Rail/Rail Bore");
+			portalGraph = FeatureGraph("World/Rail/Rail Hill Portal");
+			Material lamp = RailMaterial("Rail Lamp");
+			Material cyan = RailMaterial("Rail Cyan Strip");
+			Material lining = RailMaterial("Rail Bore Lining");
+			boreMaterials = new[] { lining, lining, lining, lining, lamp, cyan };
+			portalMaterials = new[] { null, null, null, null, lamp, cyan };
 			// The trees' and signpost's graphs, loaded now while the game loads: the biggest takes a tenth of a second
 			System.Diagnostics.Stopwatch loading = System.Diagnostics.Stopwatch.StartNew();
 			foreach (string species in LaneSides.Species)
@@ -184,7 +222,7 @@ namespace Layout
 			}
 			featureGraphs["Props/Fingerpost"] = FeatureGraph("Props/Fingerpost");
 			// The walls' and hedges' graphs warmed with a short stretch each, so the first one met in play isn't slow
-			foreach (GeometryGraph graph in new[] { wall, garden, hedge, track, viaductDeck, laneBridge, levelCrossing })
+			foreach (GeometryGraph graph in new[] { wall, garden, hedge, track, viaductDeck, laneBridge, levelCrossing, bore })
 			{
 				if (!graph)
 				{
@@ -220,6 +258,16 @@ namespace Layout
 #endif
 		}
 
+		/// A material of the rail kit, as the graphs are got
+		private static Material RailMaterial(string materialName)
+		{
+#if UNITY_EDITOR
+			return UnityEditor.AssetDatabase.LoadAssetAtPath<Material>($"Assets/GeometryNodes/World/Rail/{materialName}.mat");
+#else
+			return null;
+#endif
+		}
+
 		private static GeometryGraph Graph(string graphName)
 		{
 #if UNITY_EDITOR
@@ -235,11 +283,18 @@ namespace Layout
 			{
 				return;
 			}
-			MergeDue();
-
-			// The cells in line, a few steps at a time: no more than the frame's budget, at least one step
-			System.Diagnostics.Stopwatch frame = System.Diagnostics.Stopwatch.StartNew();
-			while (frame.Elapsed.TotalMilliseconds < Budget)
+			boreLamps.Tick(Camera.main, body.transform.position);
+			// The cells in line, a step at a time within the builders' shared budget; a step waiting on a worker, a job or the
+			// GPU ends the turn (asked again and again, the wait spent the whole budget)
+			FrameBudget.Begin(FrameBudget.Builder.Edges);
+			if (FrameBudget.Has(FrameBudget.Builder.Edges))
+			{
+				using (MergeMarker.Auto())
+				{
+					MergeDue();
+				}
+			}
+			while (FrameBudget.Has(FrameBudget.Builder.Edges))
 			{
 				if (building == null)
 				{
@@ -261,7 +316,11 @@ namespace Layout
 				}
 				System.Diagnostics.Stopwatch step = System.Diagnostics.Stopwatch.StartNew();
 				int collections = System.GC.CollectionCount(0);
-				bool more = building.MoveNext();
+				bool more;
+				using (StepMarker.Auto())
+				{
+					more = building.MoveNext();
+				}
 				bool collected = System.GC.CollectionCount(0) != collections;
 				double ms = step.Elapsed.TotalMilliseconds;
 				cellMs += ms;
@@ -285,7 +344,12 @@ namespace Layout
 					         (pool != null ? $"; trees and signposts {pool.Made} made, {pool.Reused} reused, {pool.Spare} spare" : "") +
 					         $"; {mergedOf.Count} cells merged, merged meshes {merger.Made} made, {merger.Reused} reshaped";
 				}
+				else if (building.Current == FrameBudget.Wait)
+				{
+					break;
+				}
 			}
+			FrameBudget.End(FrameBudget.Builder.Edges);
 			// With the fine ground, its cells are the ones built: gathered again whenever they change
 			if (!ground && LayoutCellGround.Instance)
 			{
@@ -386,6 +450,10 @@ namespace Layout
 				if (mergedOf.TryGetValue(c, out List<Mesh> meshes))
 				{
 					merger.TakeBack(meshes);
+					if (boreMeshes.TryGetValue(c, out List<Mesh> bores))
+					{
+						merger.TakeBack(bores);
+					}
 				}
 				else
 				{
@@ -395,6 +463,7 @@ namespace Layout
 			}
 			built.Remove(c);
 			mergedOf.Remove(c);
+			boreMeshes.Remove(c);
 			toMerge.RemoveAll(m => m.cell == c);
 			if (waysOf.TryGetValue(c, out List<string> keys))
 			{
@@ -486,7 +555,7 @@ namespace Layout
 		/// the lower-numbered of its two cells), its own borders along its sides, and the trees and signposts it owns
 		/// A cell's plan read and laid out as points to ask the ground for: every piece's points along it (a path's three
 		/// lines, a border's run), then the features'. Pure arithmetic on its own reader, so it runs on a worker thread
-		private class Prepared
+		public class Prepared
 		{
 			public CellPlan plan;
 			public List<(string what, EdgeKind kind, int from, int count, float length)> pieces;
@@ -496,14 +565,21 @@ namespace Layout
 			/// The railway's runs: where its points are among the directions (so the ground under them is known), the
 			/// track's height at each, whether the plan leaves the ground alone there (a viaduct or a tunnel), and on such a
 			/// run which of its points stand on piers
-			public List<(string what, int from, int count, float[] heights, bool structure, List<int> piers)> rails;
+			public List<(string what, int from, int count, float[] heights, bool structure, bool bore, List<int> piers)> rails;
 
 			/// Where the lanes cross rivers and railways: what each is, its points along the lane among the directions, and
 			/// the width of the way it carries (and a level crossing's track height, as CellPiece.track)
 			public List<(string what, LaneCrossing kind, int from, int count, float width, float track)> crossings;
+
+			/// Each crossing's way, as crossings: where its paving starts and ends along its middle, and its verge (m), for
+			/// the ground either side of the crossing (WaySeats)
+			public List<(Vector3 start, Vector3 end, float verge)> crossingWays;
+
+			/// Where a way met something it couldn't cross cleanly, and stops short each side
+			public List<Vector3> deadEnds;
 		}
 
-		private static Prepared Prepare(CellPack.Reader source, int cell)
+		public static Prepared Prepare(CellPack.Reader source, int cell)
 		{
 			CellPlan plan = source.Read(cell);
 			float lane = plan.laneWidth > 0 ? plan.laneWidth : 4;
@@ -513,6 +589,8 @@ namespace Layout
 			List<(string what, EdgeKind kind, int from, int count, float length)> pieces = new List<(string, EdgeKind, int, int, float)>();
 			List<Vector3> directions = new List<Vector3>();
 			List<(string what, LaneCrossing kind, int from, int count, float width, float track)> crossings = new List<(string, LaneCrossing, int, int, float, float)>();
+			List<(Vector3 start, Vector3 end, float verge)> crossingWays = new List<(Vector3, Vector3, float)>();
+			List<Vector3> deadEnds = new List<Vector3>();
 			void Along(Vector2 a, Vector2 b, string what, EdgeKind kind)
 			{
 				float length = (b - a).magnitude;
@@ -529,70 +607,116 @@ namespace Layout
 				}
 			}
 
+			// A way's stretch from s0 to s1 (m from its first node a towards its other, b) as lines at these offsets across
+			// it, all with the same number of points, the first named. Every point is worked out in the frame of the node it
+			// is measured from (Junctions.AtNode), the stretch's last in b's when it is the way's end, as the junctions'
+			// patches are: so a way meets its patch at the very same corners, and a crossing the same point, whichever
+			// cell's plan lays it out
+			void WayStretch(Vector3 aWorld, Vector3 bWorld, float total, float s0, float s1, bool atB, float[] offsets, string label)
+			{
+				int n = Mathf.Max(1, Mathf.CeilToInt((s1 - s0) / PathStep)) + 1;
+				for (int o = 0; o < offsets.Length; o++)
+				{
+					Vector3 p0 = Junctions.AtNode(aWorld, bWorld, s0, offsets[o]);
+					Vector3 p1 = atB ? Junctions.AtNode(bWorld, aWorld, total - s1, -offsets[o]) : Junctions.AtNode(aWorld, bWorld, s1, offsets[o]);
+					pieces.Add((o == 0 ? label : "", EdgeKind.Lane, directions.Count, n, s1 - s0));
+					for (int i = 0; i < n; i++)
+					{
+						directions.Add(Vector3.Lerp(p0, p1, i / (float)(n - 1)).normalized);
+					}
+				}
+			}
+
+			// A crossing built right beside one refused has no way running on to it: refused too, the way stopped at both
+			void DropCrowded(List<(int crossing, float start, float end)> built, List<(float start, float end)> refused)
+			{
+				for (int i = built.Count - 1; i >= 0; i--)
+				{
+					(int crossing, float start, float end) = built[i];
+					if (refused.Exists(r => r.start < end + 1 && r.end > start - 1))
+					{
+						deadEnds.Add(directions[crossings[crossing].from] * plan.seed.magnitude);
+						crossings.RemoveAt(crossing);
+						crossingWays.RemoveAt(crossing);
+					}
+				}
+			}
+
+			// A crossing's points along its way's middle from gapStart to gapEnd (m from a), a point every step metres, its
+			// last in b's frame when it reaches the way's end (end); returns how many
+			int CrossingPoints(Vector3 aWorld, Vector3 bWorld, float total, float gapStart, float gapEnd, float end, float step)
+			{
+				int n = Mathf.Max(2, Mathf.CeilToInt((gapEnd - gapStart) / step) + 1);
+				Vector3 p0 = Junctions.AtNode(aWorld, bWorld, gapStart, 0);
+				Vector3 p1 = gapEnd >= end ? Junctions.AtNode(bWorld, aWorld, total - gapEnd, 0) : Junctions.AtNode(aWorld, bWorld, gapEnd, 0);
+				for (int i = 0; i < n; i++)
+				{
+					directions.Add(Vector3.Lerp(p0, p1, i / (float)(n - 1)).normalized);
+				}
+				return n;
+			}
+
 			int paths = 0;
 			int borders = 0;
 			for (int k = 0; k < count; k++)
 			{
 				Vector2 a = plan.corners[k];
 				Vector2 b = plan.corners[(k + 1) % count];
-				Vector2 along = (b - a).normalized;
-				Vector2 normal = new Vector2(-along.y, along.x);
 				bool isLane = plan.edges[k] == EdgeKind.Lane;
 
 				// The lane's path, by the lower-numbered cell: its two sides and its middle, from where it leaves one corner's
 				// junction to where it meets the next's (the plan's lane ends: Junctions); a plan without them carries it on
 				// half its width past each corner, the paths overlapping there
-				if (isLane && cell < plan.neighbours[k])
+				// It runs between its corners' nodes, which are merged junctions where corners lay too close (WorldLanes.Merged);
+				// one merged away has nothing left to lay
+				if (isLane && cell < plan.neighbours[k] && plan.NodeAt(k) != plan.NodeAt((k + 1) % count))
 				{
 					Vector2 ends = plan.laneEnds != null ? plan.laneEnds[k] : new Vector2(-lane / 2, -lane / 2);
-					Vector2 from = a + along * ends.x;
-					Vector2 to = b - along * ends.y;
+					Vector3 aWorld = plan.ToWorld(plan.NodeAt(k)), bWorld = plan.ToWorld(plan.NodeAt((k + 1) % count));
+					float total = Junctions.Distance(aWorld, bWorld);
+					float laneStart = ends.x, laneEnd = total - ends.y;
 					// Broken at every crossing, which is a piece of its own: a bridge where it leaves the ground (over a river or a
 					// cutting), a level crossing's panels over the rails on the level
-					float length = (to - from).magnitude;
 					List<(float start, float end)> gaps = new List<(float, float)>();
+					List<(float start, float end)> refusedGaps = new List<(float, float)>();
+					List<(int crossing, float start, float end)> builtGaps = new List<(int, float, float)>();
 					foreach (CellCrossing crossing in plan.crossings)
 					{
 						if (crossing.edge != k)
 						{
 							continue;
 						}
-						float at = Vector2.Dot(crossing.centre - from, along);
 						bool bridge = crossing.kind == LaneCrossing.Ford || crossing.kind == LaneCrossing.LaneBridge || crossing.kind == LaneCrossing.OverBridge;
-						float half = bridge ? crossing.span / 2 : Mathf.Min(crossing.span, CrossingLength) / 2;
-						float gapStart = Mathf.Max(0, at - half), gapEnd = Mathf.Min(length, at + half);
-						if (gapEnd - gapStart < 1)
+						float half = crossing.span / 2;
+						string name = bridge ? $"Bridge {crossings.Count + 1}" : crossing.kind == LaneCrossing.LevelCrossing ? $"Level crossing {crossings.Count + 1}" : null;
+						bool refused = crossing.kind == LaneCrossing.Refused;
+						if (name == null && !refused || !Gap(aWorld, bWorld, plan.ToWorld(crossing.centre), half, laneStart, laneEnd, out float gapStart, out float gapEnd))
 						{
 							continue;
 						}
-						string name = bridge ? $"Bridge {crossings.Count + 1}" : crossing.kind == LaneCrossing.LevelCrossing ? $"Level crossing {crossings.Count + 1}" : null;
-						if (name == null)
+						// (one reaching the way's end has no straight run onto it, at a junction or a bend)
+						if (refused || gapStart <= laneStart || gapEnd >= laneEnd)
 						{
+							refusedGaps.Add(StopShort(gapStart, gapEnd, laneStart, laneEnd));
+							gaps.Add(refusedGaps[refusedGaps.Count - 1]);
+							deadEnds.Add(plan.ToWorld(crossing.centre));
 							continue;
 						}
 						gaps.Add((gapStart, gapEnd));
-						int n = Mathf.Max(2, Mathf.CeilToInt((gapEnd - gapStart) / (bridge ? 2 : 1)) + 1);
-						crossings.Add((name, crossing.kind, directions.Count, n, lane, bridge ? float.NaN : WayCrossings.TrackAt(plan, crossing.centre)));
-						for (int i = 0; i < n; i++)
-						{
-							directions.Add(plan.ToWorld(from + along * Mathf.Lerp(gapStart, gapEnd, i / (float)(n - 1))).normalized);
-						}
+						builtGaps.Add((crossings.Count, gapStart, gapEnd));
+						crossings.Add((name, crossing.kind, directions.Count, CrossingPoints(aWorld, bWorld, total, gapStart, gapEnd, laneEnd, bridge ? 2 : 1), lane,
+							bridge ? float.NaN : WayCrossings.TrackAt(plan, crossing.centre)));
+						crossingWays.Add((Junctions.AtNode(aWorld, bWorld, laneStart, 0), Junctions.AtNode(bWorld, aWorld, total - laneEnd, 0), 0));
 					}
+					DropCrowded(builtGaps, refusedGaps);
 					gaps.Sort((x, y) => x.start.CompareTo(y.start));
-					float laid = 0;
+					float laid = laneStart;
 					for (int g = 0; g <= gaps.Count; g++)
 					{
-						float stop = g < gaps.Count ? gaps[g].start : length;
+						float stop = g < gaps.Count ? gaps[g].start : laneEnd;
 						if (stop - laid >= 1)
 						{
-							Vector2 p0 = from + along * laid, p1 = from + along * stop;
-							int before = directions.Count;
-							Along(p0 + normal * (lane / 2), p1 + normal * (lane / 2), $"Lane {++paths}", EdgeKind.Lane);
-							if (directions.Count > before)
-							{
-								Along(p0, p1, "", EdgeKind.Lane);
-								Along(p0 - normal * (lane / 2), p1 - normal * (lane / 2), "", EdgeKind.Lane);
-							}
+							WayStretch(aWorld, bWorld, total, laid, stop, stop >= laneEnd, new[] { lane / 2, 0, -lane / 2 }, $"Lane {++paths}");
 						}
 						if (g < gaps.Count)
 						{
@@ -631,11 +755,12 @@ namespace Layout
 					continue;
 				}
 				Vector2 dir = along.normalized;
-				Vector2 normal = new Vector2(-dir.y, dir.x);
 				float half = way.width / 2;
 				// From where it leaves the junction at one end to where it meets the next (the plan's ends: Junctions)
 				Vector2 from = way.a + dir * way.trimA;
 				Vector2 to = way.b - dir * way.trimB;
+				Vector3 aWorld = plan.ToWorld(way.a), bWorld = plan.ToWorld(way.b);
+				float total = Junctions.Distance(aWorld, bWorld);
 				Vector3 middle = plan.ToWorld((way.a + way.b) / 2);
 				string key = $"{Mathf.RoundToInt(middle.x * 2)},{Mathf.RoundToInt(middle.y * 2)},{Mathf.RoundToInt(middle.z * 2)}";
 				string name = way.kind switch { PathKind.Street => "Street", PathKind.Edge => "Edge path", _ => "Terrace path" };
@@ -643,17 +768,25 @@ namespace Layout
 				// over a river, a level crossing's panels over the rails on the level (over a tunnel or under a viaduct there
 				// is nothing to do). The crossing is built by the cell its middle lies in
 				List<(float start, float end)> gaps = new List<(float, float)>();
+				List<(float start, float end)> refusedGaps = new List<(float, float)>();
+				List<(int crossing, float start, float end)> builtGaps = new List<(int, float, float)>();
 				foreach (WayCrossings.Meeting meeting in WayCrossings.Along(plan, from, to))
 				{
 					if (meeting.structure)
 					{
 						continue;
 					}
-					float at = Vector2.Dot(meeting.centre - way.a, dir);
-					float reach = meeting.river ? meeting.span / 2 : Mathf.Min(meeting.span, CrossingLength) / 2;
-					float gapStart = Mathf.Max(way.trimA, at - reach), gapEnd = Mathf.Min(along.magnitude - way.trimB, at + reach);
-					if (gapEnd - gapStart < 1)
+					float reach = meeting.river ? meeting.span / 2 : meeting.Panels(way.width + 2 * Verge) / 2;
+					if (!Gap(aWorld, bWorld, plan.ToWorld(meeting.centre), reach, way.trimA, total - way.trimB, out float gapStart, out float gapEnd))
 					{
+						continue;
+					}
+					// Skewed, or reaching the way's end with no straight run onto it: the way stops short each side
+					if (meeting.trueSine < plan.squareSine || gapStart <= way.trimA || gapEnd >= total - way.trimB)
+					{
+						refusedGaps.Add(StopShort(gapStart, gapEnd, way.trimA, total - way.trimB));
+						gaps.Add(refusedGaps[refusedGaps.Count - 1]);
+						deadEnds.Add(plan.ToWorld(meeting.centre));
 						continue;
 					}
 					gaps.Add((gapStart, gapEnd));
@@ -664,13 +797,12 @@ namespace Layout
 					{
 						continue;
 					}
-					int n = Mathf.Max(2, Mathf.CeilToInt((gapEnd - gapStart) / (meeting.river ? 2 : 1)) + 1);
-					crossings.Add(($"{(meeting.river ? "Bridge" : "Level crossing")} {crossings.Count + 1}", meeting.river ? LaneCrossing.LaneBridge : LaneCrossing.LevelCrossing, directions.Count, n, way.width + 2 * Verge, meeting.track));
-					for (int i = 0; i < n; i++)
-					{
-						directions.Add(plan.ToWorld(way.a + dir * Mathf.Lerp(gapStart, gapEnd, i / (float)(n - 1))).normalized);
-					}
+					builtGaps.Add((crossings.Count, gapStart, gapEnd));
+					crossings.Add(($"{(meeting.river ? "Bridge" : "Level crossing")} {crossings.Count + 1}", meeting.river ? LaneCrossing.LaneBridge : LaneCrossing.LevelCrossing, directions.Count,
+						CrossingPoints(aWorld, bWorld, total, gapStart, gapEnd, total - way.trimB, meeting.river ? 2 : 1), way.width + 2 * Verge, meeting.track));
+					crossingWays.Add((Junctions.AtNode(aWorld, bWorld, way.trimA, 0), Junctions.AtNode(bWorld, aWorld, way.trimB, 0), Verge));
 				}
+				DropCrowded(builtGaps, refusedGaps);
 				gaps.Sort((x, y) => x.start.CompareTo(y.start));
 				// A strip of lines at these offsets from the way's middle, from start to end (m from its first end) less the
 				// gaps, each stretch its own piece (keyed by its order, so every cell cuts it the same)
@@ -683,15 +815,7 @@ namespace Layout
 						float stop = g < gaps.Count ? Mathf.Min(end, gaps[g].start) : end;
 						if (stop - laid >= 1)
 						{
-							int before = directions.Count;
-							for (int o = 0; o < offsets.Length; o++)
-							{
-								Along(way.a + dir * laid + normal * offsets[o], way.a + dir * stop + normal * offsets[o], o == 0 ? label.Replace("#", $"#{part}") : "", EdgeKind.Lane);
-								if (directions.Count == before)
-								{
-									break;
-								}
-							}
+							WayStretch(aWorld, bWorld, total, laid, stop, stop >= end, offsets, label.Replace("#", $"#{part}"));
 							part++;
 						}
 						if (g < gaps.Count)
@@ -701,13 +825,13 @@ namespace Layout
 					}
 				}
 				ways++;
-				Lines(way.trimA, along.magnitude - way.trimB, new[] { half, 0, -half }, $"{name} {ways}|{key}#");
+				Lines(way.trimA, total - way.trimB, new[] { half, 0, -half }, $"{name} {ways}|{key}#");
 				foreach (float side in new[] { 1f, -1f })
 				{
 					// Each verge from where its side leaves a junction, so it neither runs into a crossing way's paving
 					// nor stops short along a way running straight on
 					float start = side > 0 ? way.vergeA.x : way.vergeA.y;
-					float end = along.magnitude - (side > 0 ? way.vergeB.x : way.vergeB.y);
+					float end = total - (side > 0 ? way.vergeB.x : way.vergeB.y);
 					Lines(start, end, new[] { side * half, side * (half + Verge) }, $"Verge {ways}|{key}#{(side > 0 ? "L" : "R")}");
 				}
 			}
@@ -734,7 +858,7 @@ namespace Layout
 			// The railway, in runs of a few of the plan's points, each run's last point the next one's first so it carries on:
 			// on its bed where the plan's ground edit sets its height (a cutting, a bank or the level), otherwise on a viaduct
 			// or in a tunnel (told apart once the ground is known). Its points go after the features' among the directions
-			List<(string what, int from, int count, float[] heights, bool structure, List<int> piers)> rails = new List<(string, int, int, float[], bool, List<int>)>();
+			List<(string what, int from, int count, float[] heights, bool structure, bool bore, List<int> piers)> rails = new List<(string, int, int, float[], bool, bool, List<int>)>();
 			foreach (CellPiece piece in plan.pieces)
 			{
 				if (!WorldCorridors.IsRailway(piece.kind) || piece.track == null || piece.editHeight == null)
@@ -743,16 +867,21 @@ namespace Layout
 				}
 				int n = piece.points.Length;
 				int start = 0;
+				bool Bored(int k) => piece.bore != null && piece.bore[k];
+				bool Raised(int k) => float.IsNaN(piece.editHeight[k]) && !Bored(k);
 				while (start < n - 1)
 				{
-					bool structure = float.IsNaN(piece.editHeight[start]);
+					bool bored = Bored(start) && start + 1 < n && Bored(start + 1);
+					bool structure = !bored && Raised(start);
+					int longest = bored ? BoreRunPoints : TrackRunPoints;
 					int end = start;
-					while (end + 1 < n && end - start + 1 < TrackRunPoints && float.IsNaN(piece.editHeight[end + 1]) == structure)
+					while (end + 1 < n && end - start + 1 < longest && Bored(end + 1) == bored && (bored || Raised(end + 1) == structure))
 					{
 						end++;
 					}
-					// Reaching one point into the next kind, so the track meets the deck where the line leaves its bed
-					if (end + 1 < n && float.IsNaN(piece.editHeight[end + 1]) != structure)
+					// Reaching one point into the next kind, so the track meets the deck where the line leaves its bed, and runs
+					// to a portal's face; a bore stops at its own last point, the face at its far end
+					if (!bored && end + 1 < n && (Bored(end + 1) || Raised(end + 1) != structure))
 					{
 						end++;
 					}
@@ -765,12 +894,12 @@ namespace Layout
 							runHeights[k - start] = piece.track[k];
 							// A pier at every other plan point on the viaduct (20 m apart), a run's last left to the next run
 							// but at the piece's end; none on a short span (a lane's underpass), which the deck carries alone
-							if (structure && float.IsNaN(piece.editHeight[k]) && k % 2 == 0 && (k < end || k == n - 1) && Stretch(piece.editHeight, k) > ShortSpan)
+							if (structure && Raised(k) && k % 2 == 0 && (k < end || k == n - 1) && Stretch(piece.editHeight, k) > ShortSpan)
 							{
 								piers.Add(k - start);
 							}
 						}
-						rails.Add(($"{(structure ? "Viaduct" : "Track")} {rails.Count + 1}", directions.Count, runHeights.Length, runHeights, structure, piers));
+						rails.Add(($"{(bored ? "Bore" : structure ? "Viaduct" : "Track")} {rails.Count + 1}", directions.Count, runHeights.Length, runHeights, structure, bored, piers));
 						for (int k = start; k <= end; k++)
 						{
 							directions.Add(plan.ToWorld(piece.points[k]).normalized);
@@ -780,7 +909,33 @@ namespace Layout
 					start = end > start ? end : end + 1;
 				}
 			}
-			return new Prepared { plan = plan, pieces = pieces, directions = directions, featureStart = featureStart, rails = rails, crossings = crossings };
+			// A crossing left with no way running straight on at an end (what would meet it was cut away by something else)
+			// isn't built: the way stops short of it there and the other side
+			List<Vector3> stretchEnds = new List<Vector3>();
+			for (int p = 0; p + 2 < pieces.Count; p++)
+			{
+				if (pieces[p].kind == EdgeKind.Lane && pieces[p].what != "" && !pieces[p].what.StartsWith("Verge") && pieces[p + 1].what == "" && pieces[p + 2].what == "")
+				{
+					stretchEnds.Add(directions[pieces[p + 1].from]);
+					stretchEnds.Add(directions[pieces[p + 1].from + pieces[p].count - 1]);
+				}
+			}
+			bool Meets(Vector3 end, int crossing)
+			{
+				return stretchEnds.Exists(e => (e - end).sqrMagnitude < NearlyTheSame) ||
+				       crossings.Exists(o => o.from != crossings[crossing].from && ((directions[o.from] - end).sqrMagnitude < NearlyTheSame || (directions[o.from + o.count - 1] - end).sqrMagnitude < NearlyTheSame));
+			}
+			for (int i = crossings.Count - 1; i >= 0; i--)
+			{
+				(string _, LaneCrossing _, int from, int n, float _, float _) = crossings[i];
+				if (!Meets(directions[from], i) || !Meets(directions[from + n - 1], i))
+				{
+					deadEnds.Add(directions[from] * plan.seed.magnitude);
+					crossings.RemoveAt(i);
+					crossingWays.RemoveAt(i);
+				}
+			}
+			return new Prepared { plan = plan, pieces = pieces, directions = directions, featureStart = featureStart, rails = rails, crossings = crossings, crossingWays = crossingWays, deadEnds = deadEnds };
 		}
 
 		private IEnumerator Build(int cell, GameObject holder)
@@ -802,7 +957,7 @@ namespace Layout
 			});
 			while (!task.IsCompleted)
 			{
-				yield return null;
+				yield return FrameBudget.Wait;
 			}
 			if (task.IsFaulted)
 			{
@@ -839,7 +994,7 @@ namespace Layout
 			Spent(1);
 			while (!answered)
 			{
-				yield return null;
+				yield return FrameBudget.Wait;
 			}
 			part.Restart();
 			directionBuffer.Release();
@@ -852,14 +1007,18 @@ namespace Layout
 			System.Threading.Tasks.Task edit = System.Threading.Tasks.Task.Run(() => LayoutGround.Edit(directionArray, heights));
 			while (!edit.IsCompleted)
 			{
-				yield return null;
+				yield return FrameBudget.Wait;
 			}
 			part.Restart();
 			float scale = generator.BodyScale;
 			Vector3[] points = new Vector3[directionArray.Length];
+			// The top of the paths at each point (from the planet's centre): the ground and the lift they are laid with, which
+			// a crossing's ends meet exactly
+			float[] tops = new float[points.Length];
 			for (int i = 0; i < points.Length; i++)
 			{
 				points[i] = directionArray[i] * (heights[i] * scale);
+				tops[i] = points[i].magnitude + (ground ? LaidLift : PathLift);
 			}
 			if (ground)
 			{
@@ -878,7 +1037,7 @@ namespace Layout
 				});
 				while (!standing.IsCompleted)
 				{
-					yield return null;
+					yield return FrameBudget.Wait;
 				}
 				part.Restart();
 				if (!standing.IsFaulted)
@@ -888,6 +1047,7 @@ namespace Layout
 						if (standing.Result[i] != Vector3.zero)
 						{
 							Vector3 at = unitToBody.MultiplyPoint3x4(standing.Result[i]);
+							tops[i] = at.magnitude + LaidLift;
 							points[i] = at - at.normalized * Sink;
 						}
 					}
@@ -962,7 +1122,7 @@ namespace Layout
 					while (run.MoveNext())
 					{
 						Spent(kind == EdgeKind.Hedge ? 4 : 3);
-						yield return null;
+						yield return run.Current;
 						part.Restart();
 					}
 					Spent(kind == EdgeKind.Hedge ? 4 : 3);
@@ -976,7 +1136,7 @@ namespace Layout
 			// radius, then scaled to the body's space, as the ground's own points are)
 			float bodyRadius = body.radius;
 			float bodyScale = generator.BodyScale;
-			foreach ((string what, int from, int count, float[] railHeights, bool structure, List<int> piers) in prepared.rails)
+			foreach ((string what, int from, int count, float[] railHeights, bool structure, bool bored, List<int> piers) in prepared.rails)
 			{
 				Vector3[] railPoints = new Vector3[count];
 				float above = 0;
@@ -989,25 +1149,34 @@ namespace Layout
 				{
 					continue;
 				}
-				GeometryGraph graph = structure ? viaductDeck : track;
+				GeometryGraph graph = bored ? bore : structure ? viaductDeck : track;
 				if (!graph)
 				{
 					continue;
 				}
 				lastStep = $"cell {cell}, {what}";
-				IEnumerator run = Run(holder.transform, graph, EdgeKind.None, railPoints, 0, count, what);
+				IEnumerator run = Run(holder.transform, graph, EdgeKind.None, railPoints, 0, count, what, materials: bored ? boreMaterials : null, appear: !bored);
 				while (run.MoveNext())
 				{
 					Spent(3);
-					yield return null;
+					yield return run.Current;
 					part.Restart();
+				}
+				if (bored && lastRun)
+				{
+					if (!boreMeshes.TryGetValue(cell, out List<Mesh> meshes))
+					{
+						boreMeshes[cell] = meshes = new List<Mesh>();
+					}
+					meshes.AddRange(merger.Merge(lastRun.transform, null));
+					boreLamps.Add(lastRun, true);
 				}
 				if (structure && pier)
 				{
 					IEnumerator making = PierTemplate(holder);
 					while (making.MoveNext())
 					{
-						yield return null;
+						yield return making.Current;
 					}
 					part.Restart();
 					foreach (int p in piers)
@@ -1019,10 +1188,30 @@ namespace Layout
 				yield return null;
 				part.Restart();
 			}
+			// The tunnels' portals this cell stands them in, level on the line at their faces
+			foreach (CellPortal portal in prepared.plan.portals)
+			{
+				if (!portal.own || !portalGraph)
+				{
+					continue;
+				}
+				lastStep = $"cell {cell}, portal";
+				IEnumerator making = PortalTemplate(holder);
+				while (making.MoveNext())
+				{
+					yield return making.Current;
+				}
+				part.Restart();
+				Portal(holder.transform, prepared.plan, portal, bodyRadius, bodyScale);
+				Spent(3);
+				yield return null;
+				part.Restart();
+			}
 			// Where the lanes cross: a bridge from bank to bank (or rim to rim of a cutting), humped a little, on a pier
 			// where it stands high over a long gap; a level crossing's panels on the ballast, ramped at their ends
-			foreach ((string what, LaneCrossing kind, int from, int count, float width, float track) in prepared.crossings)
+			for (int w = 0; w < prepared.crossings.Count; w++)
 			{
+				(string what, LaneCrossing kind, int from, int count, float width, float track) = prepared.crossings[w];
 				bool bridge = kind != LaneCrossing.LevelCrossing;
 				GeometryGraph graph = bridge ? laneBridge : levelCrossing;
 				if (!graph)
@@ -1030,23 +1219,24 @@ namespace Layout
 					continue;
 				}
 				Vector3[] deck = new Vector3[count];
-				float startHeight = points[from].magnitude, endHeight = points[from + count - 1].magnitude;
 				float span = (points[from + count - 1] - points[from]).magnitude;
-				float hump = Mathf.Min(MostHump, span * BridgeHump);
+				// (a level crossing level at the track's bed, not the ground, which a river beside the line may have cut)
+				float level = float.IsNaN(track) ? float.NaN : (1 + track / bodyRadius) * bodyScale;
+				float[] profile = CrossingProfile(bridge, tops, from, count, span, level);
 				for (int i = 0; i < count; i++)
 				{
-					float t = i / (float)(count - 1);
-					// (a level crossing level at the track's bed, not the ground, which a river beside the line may have cut)
-					float level = float.IsNaN(track) ? points[from + i].magnitude : (1 + track / bodyRadius) * bodyScale;
-					float height = bridge ? Mathf.Lerp(startHeight, endHeight, t) + hump * 4 * t * (1 - t) : level - (i == 0 || i == count - 1 ? PanelTop : 0);
-					deck[i] = directionArray[from + i] * height;
+					deck[i] = directionArray[from + i] * profile[i];
 				}
 				lastStep = $"cell {cell}, {what}";
-				IEnumerator run = Run(holder.transform, graph, EdgeKind.None, deck, 0, count, what, width);
+				// A bridge's planted edges carry a town way's verges over; a lane has none, and takes a narrow strip each side
+				float verge = prepared.crossingWays[w].verge;
+				IEnumerator run = bridge
+					? Run(holder.transform, graph, EdgeKind.None, deck, 0, count, what, width - 2 * verge, Mathf.Max(verge, LaneBridgeEdge))
+					: Run(holder.transform, graph, EdgeKind.None, deck, 0, count, what, width);
 				while (run.MoveNext())
 				{
 					Spent(3);
-					yield return null;
+					yield return run.Current;
 					part.Restart();
 				}
 				int middle = count / 2;
@@ -1055,7 +1245,7 @@ namespace Layout
 					IEnumerator making = PierTemplate(holder);
 					while (making.MoveNext())
 					{
-						yield return null;
+						yield return making.Current;
 					}
 					part.Restart();
 					Pier(holder.transform, deck, middle, points[from + middle], $"Pier of {what}", LaneBridgeDepth);
@@ -1077,7 +1267,7 @@ namespace Layout
 				Task<List<(string label, LayoutCellGround.GroundSurface.Laid laid)>> laying = Task.Run(() => LayStrips(surface, strips));
 				while (!laying.IsCompleted)
 				{
-					yield return null;
+					yield return FrameBudget.Wait;
 				}
 				part.Restart();
 				if (laying.IsFaulted)
@@ -1088,7 +1278,17 @@ namespace Layout
 				{
 					foreach ((string label, LayoutCellGround.GroundSurface.Laid laid) in laying.Result)
 					{
+						if (!holder)
+						{
+							yield break;
+						}
 						LaidStrip(holder.transform, laid, toBody, label);
+						if (!FrameBudget.Has(FrameBudget.Builder.Edges))
+						{
+							Spent(2);
+							yield return null;
+							part.Restart();
+						}
 					}
 				}
 				Spent(2);
@@ -1112,7 +1312,7 @@ namespace Layout
 					GraphJob job = graph ? GraphJob.Start(graph, new Dictionary<string, object> { ["Seed"] = variant + 1 }, Matrix4x4.identity, realise: true) : null;
 					while (job != null && !job.IsDone)
 					{
-						yield return null;
+						yield return FrameBudget.Wait;
 					}
 					part.Restart();
 					lastStep = $"cell {cell}, {key}'s template";
@@ -1127,6 +1327,64 @@ namespace Layout
 				part.Restart();
 			}
 		}
+
+		/// The gap a refused crossing leaves in a way paved from start to end: a little past what it couldn't cross, and with
+		/// no stub of a metre or two left sticking out of a junction
+		private static (float start, float end) StopShort(float gapStart, float gapEnd, float start, float end)
+		{
+			float from = Mathf.Max(start, gapStart - DeadEndBack), to = Mathf.Min(end, gapEnd + DeadEndBack);
+			return (from - start < ShortestStub ? start : from, end - to < ShortestStub ? end : to);
+		}
+
+		/// Where a crossing breaks a way (m from its node a, in a's frame): reach either side of the point it crosses at,
+		/// within the way's paving from start to end; run on to the way's end where less than a metre would be left (a
+		/// sliver of path would be left out, the ground bare). False when under a metre is left to cross
+		public static bool Gap(Vector3 aWorld, Vector3 bWorld, Vector3 centre, float reach, float start, float end, out float gapStart, out float gapEnd)
+		{
+			float at = Vector2.Dot(CellPlan.ToLocal(aWorld, centre), CellPlan.ToLocal(aWorld, bWorld).normalized);
+			gapStart = Mathf.Max(start, at - reach);
+			gapEnd = Mathf.Min(end, at + reach);
+			if (gapStart - start < 1)
+			{
+				gapStart = start;
+			}
+			if (end - gapEnd < 1)
+			{
+				gapEnd = end;
+			}
+			return gapEnd - gapStart >= 1;
+		}
+
+		/// A crossing's curve's heights (from the planet's centre) along its points, given the top of the paths at each
+		/// (surface, from its first point for count points): a bridge's deck top from the path's top at one end to the
+		/// other's, humped a little; a level crossing's at the track's bed (level; NaN: the paths' top), its ends a panel's
+		/// height lower so the panels' tops meet the path's there. Either way its ends are flush with the paths they join
+		public static float[] CrossingProfile(bool bridge, float[] surface, int from, int count, float span, float level)
+		{
+			float[] heights = new float[count];
+			float start = surface[from], end = surface[from + count - 1];
+			float hump = Mathf.Min(MostHump, span * BridgeHump);
+			for (int i = 0; i < count; i++)
+			{
+				float t = count > 1 ? i / (float)(count - 1) : 0;
+				bool joint = i == 0 || i == count - 1;
+				if (bridge)
+				{
+					heights[i] = Mathf.Lerp(start, end, t) + hump * 4 * t * (1 - t);
+				}
+				else
+				{
+					heights[i] = joint || float.IsNaN(level) ? surface[from + i] - PanelTop : level;
+				}
+			}
+			return heights;
+		}
+
+		/// A level crossing's panels stand this far above its curve (RailGraphs.LevelCrossingGraph's panel section)
+		public const float PanelHeight = PanelTop;
+
+		/// How far a laid way's top stands over the ground, and a town way's verge (m): what WaySeats works to
+		public const float GroundToTop = LaidLift, VergeWidth = Verge;
 
 		/// A path's colour by what it is: a town's way paved, its verges planted, a lane rolled earth
 		private static Color StripColour(string label)
@@ -1400,9 +1658,52 @@ namespace Layout
 			GraphJob job = GraphJob.Start(pier, new Dictionary<string, object>(), Matrix4x4.identity, realise: true);
 			while (!job.IsDone)
 			{
-				yield return null;
+				yield return FrameBudget.Wait;
 			}
 			MakeTemplate("Rail Pier", job.Result != null && job.Failure == null ? GeometryOutput.From(job.Result) : null, holder.layer);
+		}
+
+		/// The portal, evaluated once and copied: every portal is the same, the ground shaped to it
+		private IEnumerator PortalTemplate(GameObject holder)
+		{
+			if (templates.ContainsKey("Rail Hill Portal"))
+			{
+				yield break;
+			}
+			GraphJob job = GraphJob.Start(portalGraph, new Dictionary<string, object>(), Matrix4x4.identity, realise: true);
+			while (!job.IsDone)
+			{
+				yield return FrameBudget.Wait;
+			}
+			if (!templateHolder)
+			{
+				MakeTemplate("Rail Hill Portal", null, holder.layer);
+			}
+			GameObject template = null;
+			if (job.Result != null && job.Failure == null)
+			{
+				template = new GameObject("Rail Hill Portal") { layer = holder.layer };
+				template.transform.SetParent(templateHolder, false);
+				GeometryOutput.From(job.Result).Build(template.transform, portalMaterials, colliders: true, layer: holder.layer);
+			}
+			templates["Rail Hill Portal"] = template;
+		}
+
+		private void Portal(Transform holder, CellPlan plan, CellPortal portal, float bodyRadius, float bodyScale)
+		{
+			if (!templates.TryGetValue("Rail Hill Portal", out GameObject template) || !template)
+			{
+				return;
+			}
+			PadEdit edit = plan.PortalEdit(portal);
+			Vector3 up = edit.centre.normalized;
+			pool ??= new TemplatePool(transform, "Spare Trees and Signposts");
+			GameObject go = pool.Get(template, holder);
+			go.name = "Tunnel Portal";
+			go.transform.localPosition = up * ((1 + portal.bed / bodyRadius) * bodyScale);
+			go.transform.localRotation = Quaternion.LookRotation(edit.forward, up);
+			HumbleAbode.Appear.On(go);
+			boreLamps.Add(go, false);
 		}
 
 		/// A viaduct's pier under the deck at one of its points, a copy of the pier template (a metre tall) stretched down
@@ -1432,8 +1733,10 @@ namespace Layout
 
 		/// A wall, fence or hedge swept along its points, in a frame standing at its middle (up from the planet): its graph
 		/// evaluated on a worker (GraphJob), waited for a frame at a time, then its meshes made here
-		private IEnumerator Run(Transform holder, GeometryGraph graph, EdgeKind kind, Vector3[] points, int from, int count, string label, float width = 0)
+		private IEnumerator Run(Transform holder, GeometryGraph graph, EdgeKind kind, Vector3[] points, int from, int count, string label, float width = 0, float verge = 0,
+			Material[] materials = null, bool appear = true)
 		{
+			lastRun = null;
 			Vector3 middle = (points[from] + points[from + count - 1]) / 2;
 			Quaternion frame = Quaternion.LookRotation(Vector3.ProjectOnPlane(points[from + count - 1] - points[from], middle.normalized), middle.normalized);
 			Quaternion inverse = Quaternion.Inverse(frame);
@@ -1460,10 +1763,14 @@ namespace Layout
 			{
 				inputs["Width"] = width;
 			}
+			if (verge > 0)
+			{
+				inputs["Verge"] = verge;
+			}
 			GraphJob job = GraphJob.Start(graph, inputs, Matrix4x4.identity, realise: true);
 			while (!job.IsDone)
 			{
-				yield return null;
+				yield return FrameBudget.Wait;
 			}
 			if (job.Result == null || job.Failure != null || !holder)
 			{
@@ -1473,8 +1780,12 @@ namespace Layout
 			go.transform.SetParent(holder, false);
 			go.transform.localPosition = middle;
 			go.transform.localRotation = frame;
-			GeometryOutput.From(job.Result).Build(go.transform, null, colliders: true, layer: go.layer);
-			HumbleAbode.Appear.On(go);
+			GeometryOutput.From(job.Result).Build(go.transform, materials, colliders: true, layer: go.layer);
+			if (appear)
+			{
+				HumbleAbode.Appear.On(go);
+			}
+			lastRun = go;
 		}
 
 		/// The first built cell whose pieces have dissolved in, merged (one a frame)
@@ -1488,7 +1799,7 @@ namespace Layout
 			toMerge.RemoveAt(0);
 			if (built.TryGetValue(cell, out GameObject holder) && holder && !mergedOf.ContainsKey(cell))
 			{
-				mergedOf[cell] = merger.Merge(holder.transform, t => pool != null && pool.Holds(t));
+				mergedOf[cell] = merger.Merge(holder.transform, t => pool != null && pool.Holds(t) || boreLamps.Holds(t));
 			}
 		}
 

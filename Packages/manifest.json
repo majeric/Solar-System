@@ -1,6 +1,7 @@
 {
   "dependencies": {
     "com.adrenak.univoice": "4.12.0",
+    "com.hfsmopus.hfsm": "https://github.com/majeric/HFSMOpus.git?path=/Packages/com.hfsmopus.hfsm",
     "com.firstgeargames.fishnet": "https://github.com/FirstGearGames/FishNet.git?path=Assets/FishNet",
     "com.rlabrecque.steamworks.net": "https://github.com/rlabrecque/Steamworks.NET.git?path=/com.rlabrecque.steamworks.net#2025.164.1",
     "com.unity.2d.sprite": "1.0.0",

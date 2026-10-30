@@ -15,16 +15,18 @@ MonoBehaviour:
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: 0, y: 703.1667}
+    position: {x: 0, y: 710.5}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 2
     type: Group/Group Output
     position: {x: 4090, y: 34}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 3
     type: Input/Random Value
     position: {x: 2950, y: 178}
@@ -41,6 +43,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 4
     type: Utility/Math
     position: {x: 2570, y: 211}
@@ -57,9 +60,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 5
     type: Mesh/Set Color
-    position: {x: 3330, y: 198}
+    position: {x: 3330, y: 209}
     label: White slabs, some greening
     settings: []
     defaults:
@@ -71,9 +75,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 6
     type: Mesh/Set Color
-    position: {x: 2950, y: 710}
+    position: {x: 2950, y: 721}
     label: 
     settings: []
     defaults:
@@ -85,9 +90,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 7
     type: Mesh/Revolve
-    position: {x: 2190, y: 709}
+    position: {x: 2190, y: 710}
     label: 
     settings:
     - name: Axis
@@ -101,9 +107,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 8
     type: Curve/Curve From Points
-    position: {x: 1810, y: 742}
+    position: {x: 1810, y: 743}
     label: 
     settings: []
     defaults:
@@ -115,9 +122,10 @@ MonoBehaviour:
       w: 1
       s: 3,0.3032,0; 5.2,0.3026,0; 7.35,0.302,0; 9.5,0.3015,0; 11,0.3011,0
       obj: {fileID: 0}
+    debugView: 0
   - id: 9
     type: Mesh/Revolve
-    position: {x: 2190, y: 1288}
+    position: {x: 2190, y: 1299}
     label: 
     settings:
     - name: Axis
@@ -131,9 +139,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 10
     type: Curve/Curve From Points
-    position: {x: 1810, y: 1321}
+    position: {x: 1810, y: 1332}
     label: 
     settings: []
     defaults:
@@ -145,15 +154,17 @@ MonoBehaviour:
       w: 1
       s: 12,0.3008,0; 13.5,0.3004,0; 15,0.3,0
       obj: {fileID: 0}
+    debugView: 0
   - id: 11
     type: Geometry/Join Geometry
-    position: {x: 2570, y: 677}
+    position: {x: 2570, y: 733}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 12
     type: Input/Random Value
-    position: {x: 2950, y: 466}
+    position: {x: 2950, y: 477}
     label: 
     settings:
     - name: Type
@@ -167,9 +178,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 13
     type: Utility/Math
-    position: {x: 2570, y: 499}
+    position: {x: 2570, y: 510}
     label: 
     settings:
     - name: Operation
@@ -183,9 +195,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 14
     type: Mesh/Cube
-    position: {x: 2190, y: 2997}
+    position: {x: 2190, y: 2667}
     label: 
     settings: []
     defaults:
@@ -197,9 +210,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 15
     type: Geometry/Transform
-    position: {x: 2570, y: 2746}
+    position: {x: 2570, y: 2634}
     label: 
     settings: []
     defaults:
@@ -227,9 +241,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 16
     type: Mesh/Set Color
-    position: {x: 2950, y: 2282}
+    position: {x: 2950, y: 2119}
     label: 
     settings: []
     defaults:
@@ -241,9 +256,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 17
     type: Mesh/Cube
-    position: {x: 2190, y: 3085}
+    position: {x: 2190, y: 2821}
     label: 
     settings: []
     defaults:
@@ -255,9 +271,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 18
     type: Geometry/Transform
-    position: {x: 2570, y: 2900}
+    position: {x: 2570, y: 2788}
     label: 
     settings: []
     defaults:
@@ -285,9 +302,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 19
     type: Mesh/Set Color
-    position: {x: 2950, y: 2438}
+    position: {x: 2950, y: 2275}
     label: 
     settings: []
     defaults:
@@ -299,9 +317,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 20
     type: Mesh/Cube
-    position: {x: 2190, y: 3173}
+    position: {x: 2190, y: 2975}
     label: 
     settings: []
     defaults:
@@ -313,9 +332,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 21
     type: Geometry/Transform
-    position: {x: 2570, y: 3054}
+    position: {x: 2570, y: 2942}
     label: 
     settings: []
     defaults:
@@ -343,9 +363,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 22
     type: Mesh/Set Color
-    position: {x: 2950, y: 2594}
+    position: {x: 2950, y: 2431}
     label: 
     settings: []
     defaults:
@@ -357,9 +378,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 23
     type: Mesh/Cube
-    position: {x: 2190, y: 3261}
+    position: {x: 2190, y: 3129}
     label: 
     settings: []
     defaults:
@@ -371,9 +393,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 24
     type: Geometry/Transform
-    position: {x: 2570, y: 3208}
+    position: {x: 2570, y: 3096}
     label: 
     settings: []
     defaults:
@@ -401,9 +424,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 25
     type: Mesh/Set Color
-    position: {x: 2950, y: 2750}
+    position: {x: 2950, y: 2587}
     label: 
     settings: []
     defaults:
@@ -415,9 +439,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 26
     type: Mesh/Set Color
-    position: {x: 3330, y: 510}
+    position: {x: 3330, y: 521}
     label: Blue markings, some faded
     settings: []
     defaults:
@@ -429,9 +454,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 27
     type: Mesh/Set Color
-    position: {x: 2950, y: 1330}
+    position: {x: 2950, y: 1341}
     label: 
     settings: []
     defaults:
@@ -443,9 +469,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 28
     type: Mesh/Revolve
-    position: {x: 2190, y: 1914}
+    position: {x: 2190, y: 1852}
     label: 
     settings:
     - name: Axis
@@ -459,9 +486,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 29
     type: Curve/Curve From Points
-    position: {x: 1810, y: 2356}
+    position: {x: 1810, y: 2224}
     label: 
     settings: []
     defaults:
@@ -473,9 +501,10 @@ MonoBehaviour:
       w: 1
       s: 0,0.304,0; 1.5,0.3036,0; 3,0.3032,0
       obj: {fileID: 0}
+    debugView: 0
   - id: 30
     type: Mesh/Revolve
-    position: {x: 2190, y: 2333}
+    position: {x: 2190, y: 2201}
     label: 
     settings:
     - name: Axis
@@ -489,9 +518,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 31
     type: Curve/Curve From Points
-    position: {x: 1810, y: 2646}
+    position: {x: 1810, y: 2514}
     label: 
     settings: []
     defaults:
@@ -503,15 +533,17 @@ MonoBehaviour:
       w: 1
       s: 11,0.3011,0; 12,0.3008,0
       obj: {fileID: 0}
+    debugView: 0
   - id: 32
     type: Geometry/Join Geometry
-    position: {x: 2570, y: 1882}
+    position: {x: 2570, y: 1860}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 33
     type: Mesh/Cylinder
-    position: {x: 2570, y: 1728}
+    position: {x: 2570, y: 1684}
     label: 
     settings: []
     defaults:
@@ -547,9 +579,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 34
     type: Geometry/Transform
-    position: {x: 2950, y: 1176}
+    position: {x: 2950, y: 1187}
     label: 
     settings: []
     defaults:
@@ -577,9 +610,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 35
     type: Mesh/Set Color
-    position: {x: 3330, y: 666}
+    position: {x: 3330, y: 677}
     label: Rim
     settings: []
     defaults:
@@ -591,15 +625,17 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 36
     type: Input/Index
-    position: {x: 290, y: 2368}
+    position: {x: 290, y: 2236}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 37
     type: Utility/Math
-    position: {x: 670, y: 2323}
+    position: {x: 670, y: 2191}
     label: 
     settings:
     - name: Operation
@@ -613,9 +649,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 38
     type: Utility/Math
-    position: {x: 1050, y: 2323}
+    position: {x: 1050, y: 2191}
     label: 
     settings:
     - name: Operation
@@ -629,9 +666,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 39
     type: Utility/Math
-    position: {x: 1430, y: 2178}
+    position: {x: 1430, y: 2046}
     label: 
     settings:
     - name: Operation
@@ -645,9 +683,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 40
     type: Utility/Math
-    position: {x: 1810, y: 2178}
+    position: {x: 1810, y: 2046}
     label: 
     settings:
     - name: Operation
@@ -661,9 +700,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 41
     type: Utility/Math
-    position: {x: 1430, y: 2468}
+    position: {x: 1430, y: 2336}
     label: 
     settings:
     - name: Operation
@@ -677,9 +717,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 42
     type: Utility/Math
-    position: {x: 1810, y: 2468}
+    position: {x: 1810, y: 2336}
     label: 
     settings:
     - name: Operation
@@ -693,9 +734,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 43
     type: Utility/Combine XYZ
-    position: {x: 2190, y: 2201}
+    position: {x: 2190, y: 2069}
     label: 
     settings: []
     defaults:
@@ -707,9 +749,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 44
     type: Mesh/Points
-    position: {x: 2570, y: 2212}
+    position: {x: 2570, y: 2080}
     label: 
     settings: []
     defaults:
@@ -721,9 +764,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 45
     type: Mesh/Cube
-    position: {x: 1430, y: 1563}
+    position: {x: 1430, y: 1574}
     label: 
     settings: []
     defaults:
@@ -735,9 +779,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 46
     type: Geometry/Transform
-    position: {x: 1810, y: 1530}
+    position: {x: 1810, y: 1541}
     label: 
     settings: []
     defaults:
@@ -765,9 +810,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 47
     type: Mesh/Set Color
-    position: {x: 2190, y: 1529}
+    position: {x: 2190, y: 1540}
     label: 
     settings: []
     defaults:
@@ -779,9 +825,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 48
     type: Mesh/Cube
-    position: {x: 1430, y: 1719}
+    position: {x: 1430, y: 1730}
     label: 
     settings: []
     defaults:
@@ -793,9 +840,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 49
     type: Geometry/Transform
-    position: {x: 1810, y: 1686}
+    position: {x: 1810, y: 1697}
     label: 
     settings: []
     defaults:
@@ -823,9 +871,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 50
     type: Mesh/Set Color
-    position: {x: 2190, y: 1685}
+    position: {x: 2190, y: 1696}
     label: 
     settings: []
     defaults:
@@ -837,33 +886,38 @@ MonoBehaviour:
       w: 0
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 51
     type: Geometry/Join Geometry
-    position: {x: 2570, y: 1486}
+    position: {x: 2570, y: 1552}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 52
     type: Point/Realize Instances
-    position: {x: 3330, y: 822}
+    position: {x: 3330, y: 833}
     label: Edge posts
     settings: []
     defaults: []
+    debugView: 0
   - id: 53
     type: Point/Instance on Points
-    position: {x: 2950, y: 1486}
+    position: {x: 2950, y: 1497}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 54
     type: Input/Vector
-    position: {x: 2570, y: 2124}
+    position: {x: 2570, y: 1992}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 55
     type: Utility/Compare
-    position: {x: 2570, y: 2322}
+    position: {x: 2570, y: 2190}
     label: 
     settings:
     - name: Operation
@@ -877,15 +931,17 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 56
     type: Input/Index
-    position: {x: 1810, y: 2758}
+    position: {x: 1810, y: 2626}
     label: 
     settings: []
     defaults: []
+    debugView: 0
   - id: 57
     type: Utility/Math
-    position: {x: 2190, y: 2511}
+    position: {x: 2190, y: 2379}
     label: 
     settings:
     - name: Operation
@@ -899,9 +955,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 58
     type: Geometry/Point Light
-    position: {x: 2950, y: 1728}
+    position: {x: 2950, y: 1739}
     label: Pad lights
     settings:
     - name: Mode
@@ -939,9 +996,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 59
     type: Geometry/Delete Geometry
-    position: {x: 3330, y: 910}
+    position: {x: 3330, y: 921}
     label: 
     settings:
     - name: Domain
@@ -955,153 +1013,111 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   - id: 60
     type: Geometry/Transform
-    position: {x: 2950, y: 1974}
-    label: 
-    settings: []
-    defaults:
-    - port: Rotation
-      kind: 3
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Translation
-      kind: 3
-      x: 0
-      y: -0.049999982
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-  - id: 61
-    type: Geometry/Delete Geometry
-    position: {x: 2570, y: 2478}
-    label: 
-    settings:
-    - name: Domain
-      value: Point
-    defaults:
-    - port: Selection
-      kind: 2
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-  - id: 62
-    type: Geometry/Box Collider
-    position: {x: 2190, y: 2689}
-    label: 
-    settings: []
-    defaults:
-    - port: Name
-      kind: 5
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: Landing Pad
-      obj: {fileID: 0}
-  - id: 63
-    type: Mesh/Cube
-    position: {x: 1810, y: 2846}
-    label: 
-    settings: []
-    defaults:
-    - port: Size
-      kind: 3
-      x: 21.213203
-      y: 0.7
-      z: 21.213203
-      w: 1
-      s: 
-      obj: {fileID: 0}
-  - id: 64
-    type: Geometry/Transform
-    position: {x: 2950, y: 2128}
-    label: 
-    settings: []
-    defaults:
-    - port: Rotation
-      kind: 3
-      x: 0
-      y: 45
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Translation
-      kind: 3
-      x: 0
-      y: -0.049999982
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-  - id: 65
-    type: Geometry/Delete Geometry
-    position: {x: 2570, y: 2612}
-    label: 
-    settings:
-    - name: Domain
-      value: Point
-    defaults:
-    - port: Selection
-      kind: 2
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-  - id: 66
-    type: Geometry/Box Collider
-    position: {x: 2190, y: 2843}
-    label: 
-    settings: []
-    defaults:
-    - port: Name
-      kind: 5
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: Landing Pad
-      obj: {fileID: 0}
-  - id: 67
-    type: Mesh/Cube
-    position: {x: 1810, y: 2934}
-    label: 
-    settings: []
-    defaults:
-    - port: Size
-      kind: 3
-      x: 21.213203
-      y: 0.7
-      z: 21.213203
-      w: 1
-      s: 
-      obj: {fileID: 0}
-  - id: 68
-    type: Geometry/Join Geometry
-    position: {x: 3330, y: 1044}
+    position: {x: 3330, y: 1055}
     label: Deck collider
     settings: []
-    defaults: []
-  - id: 69
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: -0.049999982
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 61
+    type: Geometry/Delete Geometry
+    position: {x: 2950, y: 1985}
+    label: 
+    settings:
+    - name: Domain
+      value: Point
+    defaults:
+    - port: Selection
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 62
+    type: Geometry/Cylinder Collider
+    position: {x: 2570, y: 2346}
+    label: 
+    settings: []
+    defaults:
+    - port: Name
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: Landing Pad
+      obj: {fileID: 0}
+    - port: Sides
+      kind: 1
+      x: 32
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Fit Bounds
+      kind: 2
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Radius
+      kind: 0
+      x: 15
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Height
+      kind: 0
+      x: 0.7
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 63
+    type: Mesh/Cube
+    position: {x: 2190, y: 2557}
+    label: 
+    settings: []
+    defaults:
+    - port: Size
+      kind: 3
+      x: 30
+      y: 0.7
+      z: 30
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 64
     type: Geometry/Join Geometry
-    position: {x: 3330, y: 1286}
+    position: {x: 3330, y: 1209}
     label: Dashes
     settings: []
     defaults: []
-  - id: 70
+    debugView: 0
+  - id: 65
     type: Building/Footprint
-    position: {x: 0, y: 2389}
+    position: {x: 0, y: 2257}
     label: 
     settings:
     - name: Shape
@@ -1139,9 +1155,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 71
+    debugView: 0
+  - id: 66
     type: Geometry/Transform
-    position: {x: 290, y: 2456}
+    position: {x: 290, y: 2324}
     label: 
     settings: []
     defaults:
@@ -1153,15 +1170,17 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 72
+    debugView: 0
+  - id: 67
     type: Geometry/Transform
-    position: {x: 670, y: 1220}
+    position: {x: 670, y: 1231}
     label: 
     settings: []
     defaults: []
-  - id: 73
+    debugView: 0
+  - id: 68
     type: Utility/Combine XYZ
-    position: {x: 290, y: 1231}
+    position: {x: 290, y: 1242}
     label: 
     settings: []
     defaults:
@@ -1181,9 +1200,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 74
+    debugView: 0
+  - id: 69
     type: Building/Foundation
-    position: {x: 1050, y: 1176}
+    position: {x: 1050, y: 1187}
     label: Ground under it
     settings: []
     defaults:
@@ -1195,23 +1215,26 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 75
+    debugView: 0
+  - id: 70
     type: Utility/Separate XYZ
-    position: {x: 1050, y: 1044}
+    position: {x: 1050, y: 1055}
     label: 
     settings: []
     defaults: []
-  - id: 76
+    debugView: 0
+  - id: 71
     type: Utility/Math
-    position: {x: 1810, y: 1110}
+    position: {x: 1810, y: 1121}
     label: 
     settings:
     - name: Operation
       value: Subtract
     defaults: []
-  - id: 77
+    debugView: 0
+  - id: 72
     type: Utility/Math
-    position: {x: 2190, y: 1110}
+    position: {x: 2190, y: 1121}
     label: 
     settings:
     - name: Operation
@@ -1225,17 +1248,19 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 78
+    debugView: 0
+  - id: 73
     type: Utility/Math
-    position: {x: 1430, y: 932}
+    position: {x: 1430, y: 943}
     label: 
     settings:
     - name: Operation
       value: Subtract
     defaults: []
-  - id: 79
+    debugView: 0
+  - id: 74
     type: Utility/Math
-    position: {x: 1810, y: 932}
+    position: {x: 1810, y: 943}
     label: 
     settings:
     - name: Operation
@@ -1249,9 +1274,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 80
+    debugView: 0
+  - id: 75
     type: Utility/Math
-    position: {x: 2190, y: 932}
+    position: {x: 2190, y: 943}
     label: 
     settings:
     - name: Operation
@@ -1265,9 +1291,10 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 81
+    debugView: 0
+  - id: 76
     type: Building/Prism
-    position: {x: 2950, y: 866}
+    position: {x: 2950, y: 877}
     label: 
     settings: []
     defaults:
@@ -1295,29 +1322,33 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 82
+    debugView: 0
+  - id: 77
     type: Utility/Math
-    position: {x: 2570, y: 932}
+    position: {x: 2570, y: 943}
     label: 
     settings:
     - name: Operation
       value: Subtract
     defaults: []
-  - id: 83
+    debugView: 0
+  - id: 78
     type: Utility/Switch
-    position: {x: 3330, y: 354}
+    position: {x: 3330, y: 365}
     label: Footing
     settings:
     - name: Type
       value: Geometry
     defaults: []
-  - id: 84
+    debugView: 0
+  - id: 79
     type: Geometry/Join Geometry
     position: {x: 3710, y: 155}
     label: 
     settings: []
     defaults: []
-  - id: 85
+    debugView: 0
+  - id: 80
     type: Curve/Curve Line
     position: {x: 3710, y: 23}
     label: Path stub towards the place
@@ -1331,7 +1362,8 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 86
+    debugView: 0
+  - id: 81
     type: Utility/Math
     position: {x: 2950, y: 0}
     label: 
@@ -1347,7 +1379,8 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
-  - id: 87
+    debugView: 0
+  - id: 82
     type: Utility/Combine XYZ
     position: {x: 3330, y: 23}
     label: 
@@ -1369,6 +1402,7 @@ MonoBehaviour:
       w: 1
       s: 
       obj: {fileID: 0}
+    debugView: 0
   links:
   - fromNode: 1
     fromPort: Seed
@@ -1590,175 +1624,155 @@ MonoBehaviour:
     fromPort: Geometry
     toNode: 60
     toPort: Geometry
-  - fromNode: 67
-    fromPort: Mesh
-    toNode: 66
-    toPort: Geometry
-  - fromNode: 66
-    fromPort: Geometry
-    toNode: 65
-    toPort: Geometry
-  - fromNode: 65
-    fromPort: Geometry
-    toNode: 64
-    toPort: Geometry
-  - fromNode: 60
-    fromPort: Geometry
-    toNode: 68
-    toPort: Geometry 1
-  - fromNode: 64
-    fromPort: Geometry
-    toNode: 68
-    toPort: Geometry 2
   - fromNode: 16
     fromPort: Geometry
-    toNode: 69
+    toNode: 64
     toPort: Geometry 1
   - fromNode: 19
     fromPort: Geometry
-    toNode: 69
+    toNode: 64
     toPort: Geometry 2
   - fromNode: 22
     fromPort: Geometry
-    toNode: 69
+    toNode: 64
     toPort: Geometry 3
   - fromNode: 25
     fromPort: Geometry
-    toNode: 69
+    toNode: 64
     toPort: Geometry 4
-  - fromNode: 70
+  - fromNode: 65
     fromPort: Curve
-    toNode: 71
+    toNode: 66
     toPort: Geometry
   - fromNode: 1
     fromPort: Site
-    toNode: 72
+    toNode: 67
     toPort: Translation
   - fromNode: 1
     fromPort: Yaw
-    toNode: 73
+    toNode: 68
     toPort: Y
-  - fromNode: 73
+  - fromNode: 68
     fromPort: Vector
-    toNode: 72
+    toNode: 67
     toPort: Rotation
-  - fromNode: 71
+  - fromNode: 66
     fromPort: Geometry
-    toNode: 72
+    toNode: 67
     toPort: Geometry
-  - fromNode: 72
+  - fromNode: 67
     fromPort: Geometry
-    toNode: 74
+    toNode: 69
     toPort: Footprint
   - fromNode: 1
     fromPort: Site
-    toNode: 75
+    toNode: 70
     toPort: Vector
-  - fromNode: 74
+  - fromNode: 69
     fromPort: Low
-    toNode: 76
+    toNode: 71
     toPort: A
-  - fromNode: 75
+  - fromNode: 70
     fromPort: Y
-    toNode: 76
+    toNode: 71
     toPort: B
-  - fromNode: 76
+  - fromNode: 71
+    fromPort: Value
+    toNode: 72
+    toPort: A
+  - fromNode: 69
+    fromPort: Base Height
+    toNode: 73
+    toPort: A
+  - fromNode: 70
+    fromPort: Y
+    toNode: 73
+    toPort: B
+  - fromNode: 73
+    fromPort: Value
+    toNode: 74
+    toPort: A
+  - fromNode: 74
+    fromPort: Value
+    toNode: 75
+    toPort: A
+  - fromNode: 66
+    fromPort: Geometry
+    toNode: 76
+    toPort: Outline
+  - fromNode: 72
+    fromPort: Value
+    toNode: 76
+    toPort: Bottom
+  - fromNode: 75
     fromPort: Value
     toNode: 77
     toPort: A
-  - fromNode: 74
-    fromPort: Base Height
-    toNode: 78
-    toPort: A
-  - fromNode: 75
-    fromPort: Y
-    toNode: 78
+  - fromNode: 72
+    fromPort: Value
+    toNode: 77
     toPort: B
-  - fromNode: 78
-    fromPort: Value
-    toNode: 79
-    toPort: A
-  - fromNode: 79
-    fromPort: Value
-    toNode: 80
-    toPort: A
-  - fromNode: 71
-    fromPort: Geometry
-    toNode: 81
-    toPort: Outline
   - fromNode: 77
     fromPort: Value
-    toNode: 81
-    toPort: Bottom
-  - fromNode: 80
-    fromPort: Value
-    toNode: 82
-    toPort: A
-  - fromNode: 77
-    fromPort: Value
-    toNode: 82
-    toPort: B
-  - fromNode: 82
-    fromPort: Value
-    toNode: 81
+    toNode: 76
     toPort: Height
-  - fromNode: 74
+  - fromNode: 69
     fromPort: Is Hit
-    toNode: 83
+    toNode: 78
     toPort: Switch
-  - fromNode: 81
+  - fromNode: 76
     fromPort: Mesh
-    toNode: 83
+    toNode: 78
     toPort: True
   - fromNode: 5
     fromPort: Geometry
-    toNode: 84
+    toNode: 79
     toPort: Geometry 1
   - fromNode: 26
     fromPort: Geometry
-    toNode: 84
+    toNode: 79
     toPort: Geometry 2
-  - fromNode: 69
+  - fromNode: 64
     fromPort: Geometry
-    toNode: 84
+    toNode: 79
     toPort: Geometry 3
   - fromNode: 35
     fromPort: Geometry
-    toNode: 84
+    toNode: 79
     toPort: Geometry 4
   - fromNode: 52
     fromPort: Geometry
-    toNode: 84
+    toNode: 79
     toPort: Geometry 5
   - fromNode: 59
     fromPort: Geometry
-    toNode: 84
+    toNode: 79
     toPort: Geometry 6
-  - fromNode: 68
+  - fromNode: 60
     fromPort: Geometry
-    toNode: 84
+    toNode: 79
     toPort: Geometry 7
-  - fromNode: 83
+  - fromNode: 78
     fromPort: Output
-    toNode: 84
+    toNode: 79
     toPort: Geometry 8
-  - fromNode: 84
+  - fromNode: 79
     fromPort: Geometry
     toNode: 2
     toPort: Geometry
   - fromNode: 1
     fromPort: Path Length
-    toNode: 86
+    toNode: 81
     toPort: A
-  - fromNode: 86
+  - fromNode: 81
     fromPort: Value
-    toNode: 87
+    toNode: 82
     toPort: Z
-  - fromNode: 87
+  - fromNode: 82
     fromPort: Vector
-    toNode: 85
+    toNode: 80
     toPort: End
-  - fromNode: 85
+  - fromNode: 80
     fromPort: Curve
     toNode: 2
     toPort: Path
@@ -1850,5 +1864,6 @@ MonoBehaviour:
     live: 0
     tooltip: 
     bodyInterface: {fileID: 0}
-  nextId: 88
+  nextId: 83
   notes: 
+  formatVersion: 1

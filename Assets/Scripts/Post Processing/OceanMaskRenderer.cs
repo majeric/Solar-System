@@ -14,6 +14,7 @@ public class OceanMaskRenderer : MonoBehaviour
 	private CelestialBodyGenerator[] oceanBodies;
 	private RenderTexture prev;
 	private Material maskMaterial;
+	private float _nextScan;
 
 	private void Update()
 	{
@@ -25,6 +26,11 @@ public class OceanMaskRenderer : MonoBehaviour
 		// Rescan in edit mode, and in play mode if a body was destroyed (e.g. the Planet Workshop swapping planets)
 		if (!Application.isPlaying || oceanBodies == null || System.Array.Exists(oceanBodies, b => !b))
 		{
+			// Without post-processing the scan used to run, two scene searches, every frame: half a second between will do
+			if (Application.isPlaying && Time.unscaledTime < _nextScan)
+			{
+				return;
+			}
 			CelestialBodyGenerator[] allBodies = FindObjectsByType<CelestialBodyGenerator>(FindObjectsSortMode.None);
 			var oceanBodiesList = new List<CelestialBodyGenerator>();
 			for (var i = 0; i < allBodies.Length; i++)
@@ -41,6 +47,7 @@ public class OceanMaskRenderer : MonoBehaviour
 			CustomPostProcessing post = FindFirstObjectByType<CustomPostProcessing>();
 			if (!post)
 			{
+				_nextScan = Time.unscaledTime + 0.5f;
 				oceanBodies = null;
 				return;
 			}

@@ -8,7 +8,7 @@ using UnityEngine;
 namespace HumbleAbode
 {
 	/// Bakes the Landing Pad graph (LandmarkGraphs) into the kit the game builds every settlement's pad from
-	/// (LandingPadKit, Assets/Resources/HumbleAbode/Landing Pad.asset): a deck per seed, the box colliders, the lights.
+	/// (LandingPadKit, Assets/Resources/HumbleAbode/Landing Pad.asset): a deck per seed, the round collider, the lights.
 	/// Rebake after changing the graph; the meshes keep their asset ids.
 	public static class LandingPadBaker
 	{
@@ -94,7 +94,11 @@ namespace HumbleAbode
 					kit.boxes.Clear();
 					foreach (IColliderData collider in output.Colliders)
 					{
-						if (collider is BoxColliderData box)
+						if (collider is MeshColliderData round)
+						{
+							kit.deckCollider = SaveCollider(kit, round);
+						}
+						else if (collider is BoxColliderData box)
 						{
 							kit.boxes.Add(new LandingPadKit.Box
 							{
@@ -118,7 +122,43 @@ namespace HumbleAbode
 			kit.decks = decks;
 			EditorUtility.SetDirty(kit);
 			AssetDatabase.SaveAssets();
-			return $"Landing pad: {Seeds} decks of {triangles} triangles, {kit.boxes.Count} box colliders, {kit.lights.Count} lights -> {Output}";
+			return $"Landing pad: {Seeds} decks of {triangles} triangles, {(kit.deckCollider ? "a round collider" : kit.boxes.Count + " box colliders")}, {kit.lights.Count} lights -> {Output}";
+		}
+
+		/// The round collider's mesh in the pad's frame, saved in the kit (kept under the same asset id when rebaked)
+		private static Mesh SaveCollider(LandingPadKit kit, MeshColliderData round)
+		{
+			Vector3[] points = new Vector3[round.Mesh.PointCount];
+			for (int k = 0; k < points.Length; k++)
+			{
+				points[k] = round.Transform.MultiplyPoint3x4(round.Mesh.Positions[k]);
+			}
+			List<int> triangles = new List<int>();
+			for (int f = 0; f < round.Mesh.FaceCount; f++)
+			{
+				int first = round.Mesh.FaceStart[f];
+				for (int k = 1; k + 1 < round.Mesh.FaceSize[f]; k++)
+				{
+					triangles.Add(round.Mesh.Corners[first]);
+					triangles.Add(round.Mesh.Corners[first + k]);
+					triangles.Add(round.Mesh.Corners[first + k + 1]);
+				}
+			}
+			Mesh mesh = kit.deckCollider && AssetDatabase.GetAssetPath(kit.deckCollider) == Output ? kit.deckCollider : null;
+			if (mesh)
+			{
+				mesh.Clear();
+			}
+			else
+			{
+				mesh = new Mesh();
+				AssetDatabase.AddObjectToAsset(mesh, kit);
+			}
+			mesh.name = "Landing Pad Deck Collider";
+			mesh.vertices = points;
+			mesh.triangles = triangles.ToArray();
+			mesh.RecalculateBounds();
+			return mesh;
 		}
 	}
 }

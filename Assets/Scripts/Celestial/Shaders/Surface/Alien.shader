@@ -56,11 +56,12 @@
 		CGPROGRAM
 
 		// Physically based Standard lighting model, and enable shadows on all light types
-		#pragma surface surf Standard fullforwardshadows vertex:vert noambient
+		#pragma surface surf Standard fullforwardshadows vertex:vert noambient addshadow
 		#pragma target 3.5
 
 		#include "../Includes/Triplanar.cginc"
 		#include "../Includes/Math.cginc"
+		#include "../Includes/FarSunShadow.cginc"
 
 		struct Input
 		{
@@ -81,6 +82,7 @@
 		void vert (inout appdata_full v, out Input o)
 		{
 			UNITY_INITIALIZE_OUTPUT(Input, o);
+			FoldFarSunShadow(v.vertex);
 			o.vertPos = v.vertex;
 			o.normal = v.normal;
 			o.terrainData = v.texcoord;

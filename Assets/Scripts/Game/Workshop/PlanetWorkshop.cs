@@ -663,6 +663,15 @@ public class PlanetWorkshop : MonoBehaviour
 
 	private void RefreshEffects()
 	{
+		// A fresh atmosphere material only gets its settings while the settings asset is marked as changed. Playing,
+		// it stays marked up to date once applied, so after a switch away and back the rebuilt material had no
+		// atmosphere in it: the sky went black and the land washed out.
+		BodyEntry entry = Current;
+		if (entry != null && entry.settings && entry.settings.shading && entry.settings.shading.atmosphereSettings)
+		{
+			entry.settings.shading.atmosphereSettings.MarkChanged();
+		}
+
 		CustomPostProcessing postProcessing = viewCamera ? viewCamera.GetComponent<CustomPostProcessing>() : null;
 		if (postProcessing && postProcessing.effects != null)
 		{

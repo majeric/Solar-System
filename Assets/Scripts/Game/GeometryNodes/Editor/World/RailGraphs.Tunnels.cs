@@ -26,6 +26,119 @@ namespace Heliopause.GeometryNodes.Editor
 				Part(b, "Dressing", p => PortalDressing(p, MountainWallTop, BoreHalfWidth + 0.9f))), "Geometry");
 		}
 
+		// The hill portal's measurements (Layout.WorldTunnels shapes the ground to them): the flat top's half width and
+		// height over the ballast, where the wall's falling ends meet the cutting's rising slopes, and how far they turn
+		// out towards the cutting, a shallow bay in plan
+		private const float HillTop = 8f, HillFlat = 7.5f, HillWing = 8.2f, HillThickness = 3.6f, HillFoot = -6f, HillTurn = 14f;
+
+		/// Where a wing's point stands, side -1 or 1, along the wing from the flat top's end
+		private static Vector3 HillWingPoint(int side, float along, float y) =>
+			new(side * (HillFlat + along * Mathf.Cos(HillTurn * Mathf.Deg2Rad)), y, -along * Mathf.Sin(HillTurn * Mathf.Deg2Rad));
+
+		/// The world layout's tunnel mouth: a white headwall across the end of the cutting with its opening, its wings
+		/// falling away into the cutting's slopes and turned out as a bay; a round coping, a turf roof with planting over
+		/// the box behind, a cyan transit light round the opening and a real lamp above it. Origin at the top of the ballast
+		/// in the wall's face, -z out along the line; the hill's ground is shaped to it, and steps up behind it at z = 3
+		private static void HillPortalGraph(GraphBuilder b)
+		{
+			Seed(b);
+			b.Output(Join(b,
+				Part(b, "Headwall", p => Slot(p, WallWithOpening(p, Horseshoe(BoreHalfWidth, BoreSpring, 14), HillFoot, HillFlat, HillTop, HillThickness, Concrete), Plain)),
+				Part(b, "Wings", HillWings),
+				Part(b, "Arch", p => PortalRing(p, Horseshoe(BoreHalfWidth + 0.45f, BoreSpring, 14), Concrete)),
+				Part(b, "Coping", HillCoping),
+				Part(b, "Roof Garden", HillRoof),
+				Part(b, "Transit Light", HillLight),
+				Part(b, "Solid Sides", HillSolidSides),
+				Part(b, "Solid Top", HillSolidTop)), "Geometry");
+		}
+
+		/// A wing: a thick plate, its top falling to its far end, turned out from the flat top's end
+		private static GraphBuilder.NodeRef HillWings(GraphBuilder b)
+		{
+			GraphBuilder.NodeRef Wing(int side)
+			{
+				List<Vector3> outline = new List<Vector3>
+				{
+					new(0, 0, HillFoot), new(side * HillWing, 0, HillFoot), new(side * HillWing, 0, HillTop - HillWing / 2), new(0, 0, HillTop),
+				};
+				if (side > 0)
+				{
+					outline.Reverse();
+				}
+				GraphBuilder.NodeRef face = b.Node("Curve/Fill Curve").From(Path(b, outline).Setting("Cyclic", true), "Curve", "Curve");
+				GraphBuilder.NodeRef plate = b.Node("Mesh/Extrude Faces").Set("Offset", Vector3.up).Set("Offset Scale", HillThickness).From(face, "Mesh", "Mesh");
+				GraphBuilder.NodeRef stood = Move(b, plate, new Vector3(0, 0, HillThickness), null, new Vector3(-90, 0, 0));
+				return Paint(b, Move(b, stood, new Vector3(side * HillFlat, 0, 0), null, new Vector3(0, side * HillTurn, 0)), Concrete).Label(side < 0 ? "Left wing" : "Right wing");
+			}
+			return Slot(b, Join(b, Wing(-1), Wing(1)), Plain);
+		}
+
+		/// A round white coping along the wall's top and down its wings
+		private static GraphBuilder.NodeRef HillCoping(GraphBuilder b)
+		{
+			float fall = HillTop - HillWing / 2;
+			List<Vector3> top = new List<Vector3>
+			{
+				HillWingPoint(-1, HillWing, fall + 0.05f), new(-HillFlat, HillTop + 0.05f, 0), new(HillFlat, HillTop + 0.05f, 0), HillWingPoint(1, HillWing, fall + 0.05f),
+			};
+			return Slot(b, Paint(b, Sweep(b, Path(b, top), Poly(b, -0.35f, -0.2f, 0.35f, -0.2f, 0.4f, 0.05f, 0.25f, 0.22f, -0.25f, 0.22f, -0.4f, 0.05f)), White), Plain).Label("Coping");
+		}
+
+		/// The turf over the box behind the wall, reaching past the step in the ground, with two rows of shrubs on it
+		private static GraphBuilder.NodeRef HillRoof(GraphBuilder b)
+		{
+			const float depth = 7f, middle = 0.8f + depth / 2;
+			return Join(b,
+				Part(b, "Turf", p => Slot(p, Paint(p, Move(p, Box(p, Vector3.one), new Vector3(0, HillTop + 0.15f, middle), new Vector3(2 * HillFlat + 1, 0.5f, depth)), Grass).Label("Turf roof"), Dappled)),
+				Part(b, "Front Shrubs", p => HillShrubs(p, 1.8f, 6, 3)),
+				Part(b, "Back Shrubs", p => HillShrubs(p, 5.5f, 5, 4)));
+		}
+
+		private static GraphBuilder.NodeRef HillShrubs(GraphBuilder b, float z, int count, int salt)
+		{
+			GraphBuilder.NodeRef row = b.Node("Curve/Curve Line").Set("Start", new Vector3(-HillFlat + 1, HillTop + 0.3f, z)).Set("End", new Vector3(HillFlat - 1, HillTop + 0.3f, z));
+			GraphBuilder.NodeRef spots = b.Node("Curve/Curve to Points").Setting("Mode", "Count").Set("Count", count).From(row, "Curve", "Curve");
+			GraphBuilder.NodeRef shrub = Paint(b, Move(b, Ico(b, 1f, 1), new Vector3(0, 0.45f, 0), new Vector3(1.5f, 1.1f, 1.3f)), Hedge).Label("Shrub");
+			return Slot(b, Realize(b, b.Node("Point/Instance on Points").From(spots, "Points", "Points").From(shrub, Out(shrub), "Instance")
+				.From(Vec(b, 0f, Rand(b, 0, 360, salt), 0f).Node, "Vector", "Rotation").Label("Shrubs")), Dappled);
+		}
+
+		/// A cyan strip round the opening, the line's own light, and a real lamp over it with its fitting, so the strip's
+		/// glow has a light behind it
+		private static GraphBuilder.NodeRef HillLight(GraphBuilder b)
+		{
+			float crown = BoreSpring + BoreHalfWidth;
+			GraphBuilder.NodeRef strip = Slot(b, Paint(b, Sweep(b, Path(b, Horseshoe(BoreHalfWidth + 0.95f, BoreSpring, 14).Select(p => new Vector3(p.x, p.y, -0.06f))), Rect(b, -0.07f, 0.07f, -0.07f, 0.07f)), Accent), CyanSlot).Label("Cyan strip");
+			GraphBuilder.NodeRef fitting = Slot(b, BoxAt(b, new Vector3(1.2f, 0.16f, 0.5f), new Vector3(0, crown + 1.5f, -0.3f), White), Plain).Label("Lamp fitting");
+			GraphBuilder.NodeRef lamp = b.Node("Geometry/Point Light").Set("Position", new Vector3(0, crown + 1.3f, -1f)).Set("Color", new Color(0.8f, 0.92f, 1f)).Set("Range", 20f).Set("Intensity", 1f)
+				.From(fitting, Out(fitting), "Geometry").Label("Portal lamp");
+			return Join(b, strip, lamp);
+		}
+
+		/// The wall to stand on and walk into, in boxes, the opening left clear
+		private static GraphBuilder.NodeRef HillSolid(GraphBuilder b, Vector3 size, Vector3 at, string name, float turn = 0) =>
+			Walkable(b, Move(b, Box(b, Vector3.one), at, size, new Vector3(0, turn, 0)), name);
+
+		private static GraphBuilder.NodeRef HillSolidSides(GraphBuilder b)
+		{
+			float inner = BoreHalfWidth + 0.1f, side = HillFlat - inner, wingHigh = HillTop - HillWing / 4;
+			Vector3 Wing(int s) => HillWingPoint(s, HillWing / 2, (wingHigh - 3) / 2) + HillThickness / 2 * new Vector3(0, 0, 1);
+			return Join(b,
+				HillSolid(b, new Vector3(side, HillTop + 3, HillThickness), new Vector3(-(inner + side / 2), (HillTop - 3) / 2, HillThickness / 2), "Portal Pier"),
+				HillSolid(b, new Vector3(side, HillTop + 3, HillThickness), new Vector3(inner + side / 2, (HillTop - 3) / 2, HillThickness / 2), "Portal Pier"),
+				HillSolid(b, new Vector3(HillWing, wingHigh + 3, HillThickness), Wing(-1), "Portal Wing", -HillTurn),
+				HillSolid(b, new Vector3(HillWing, wingHigh + 3, HillThickness), Wing(1), "Portal Wing", HillTurn));
+		}
+
+		private static GraphBuilder.NodeRef HillSolidTop(GraphBuilder b)
+		{
+			float inner = BoreHalfWidth + 0.1f;
+			return Join(b,
+				HillSolid(b, new Vector3(2 * inner, HillTop - 5.3f, HillThickness), new Vector3(0, (HillTop + 5.3f) / 2, HillThickness / 2), "Portal Lintel"),
+				HillSolid(b, new Vector3(2 * HillFlat + 1, 0.5f, 7f), new Vector3(0, HillTop + 0.15f, 4.3f), "Portal Roof"));
+		}
+
 		/// The shore end of the undersea tunnel: a white headwall with a round opening, standing where the beach drops
 		/// away. The glass tube carries on seaward from behind it.
 		private static void ShorePortalGraph(GraphBuilder b)

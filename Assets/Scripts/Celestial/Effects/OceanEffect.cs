@@ -39,7 +39,9 @@ public class OceanEffect
 		material.SetFloat(PlanetScaleId, generator.BodyScale);
 		if (light)
 		{
-			material.SetVector(DirToSunId, -light.transform.forward);
+			// From the sea's own centre, as the air and clouds take it: the light's forward is aimed at the camera, so a
+			// sea on a distant planet was lit from another side than its air (the same where the camera stands)
+			material.SetVector(DirToSunId, (light.transform.position - centre).normalized);
 		}
 		else
 		{

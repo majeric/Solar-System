@@ -122,7 +122,7 @@ public class PlanetRotation : MonoBehaviour, IRotatingFrame
 	{
 		CelestialBody best = null;
 		float bestPull = 0f;
-		foreach (CelestialBody other in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+		foreach (CelestialBody other in GameWorld.CurrentOrScene.Bodies)
 		{
 			if (other == _body)
 			{

@@ -143,6 +143,7 @@ MonoBehaviour:
     WallHeight: 250
     FordWidth: 5
     BridgeFrom: 3
+    SquareWithin: 20
     CrossingRadius: 10
   claims:
     RiverBank: 4
@@ -150,6 +151,74 @@ MonoBehaviour:
     LandmarkRadius: 20
     AncientRadius: 30
     SampleSpacing: 5
+  claimRules:
+    rows:
+    - kind: 1
+      core: 117
+      margin: 80
+    - kind: 2
+      core: 127
+      margin: 92
+    - kind: 3
+      core: 127
+      margin: 92
+    - kind: 4
+      core: 0
+      margin: 0
+    - kind: 5
+      core: 253
+      margin: 0
+    - kind: 6
+      core: 84
+      margin: 0
+    - kind: 7
+      core: 84
+      margin: 0
+    - kind: 8
+      core: 127
+      margin: 0
+    - kind: 9
+      core: 127
+      margin: 0
+    - kind: 10
+      core: 117
+      margin: 0
+    - kind: 11
+      core: 127
+      margin: 0
+    - kind: 12
+      core: 127
+      margin: 0
+    - kind: 13
+      core: 20
+      margin: 0
+    - kind: 14
+      core: 20
+      margin: 0
+    - kind: 15
+      core: 20
+      margin: 0
+    - kind: 16
+      core: 127
+      margin: 127
+    - kind: 17
+      core: 12
+      margin: 0
+    - kind: 18
+      core: 117
+      margin: 0
+    - kind: 19
+      core: 127
+      margin: 94
+    - kind: 20
+      core: 15
+      margin: 0
+    - kind: 21
+      core: 255
+      margin: 0
+    - kind: 22
+      core: 255
+      margin: 0
   streets:
     StreetWidth: 6
     EdgePathWidth: 4
