@@ -1,0 +1,51 @@
+visible renderers by shader
+113	Celestial/Earth
+3	Heliopause/Cat Coat
+5	Standard
+all materials by shader
+2	Hidden/Atmosphere
+5	Hidden/Ocean
+39	Heliopause/Cat Coat
+100	Standard
+1	Hidden/Aurora
+2	Hidden/PlanetCloudComposite
+2	Hidden/PlanetClouds
+3	HumbleAbode/Structure
+1	Hidden/Internal-ScreenSpaceShadows
+1	Hidden/FXAA
+1	Hidden/HabitatAtmosphere
+1	Hidden/HabitatWater
+1	Unlit/Texture
+1	Hidden/OceanMask
+14	Celestial/MoonA
+6	Celestial/Alien
+2	Celestial/Earth
+1	Celestial/Asteroid Near
+1	Celestial/Asteroid Impostor
+1	Celestial/Asteroid
+1	Celestial/Asteroid Belt Glow
+1	GeometryNodes/Dappled
+1	Hidden/SunInterior
+1	Heliopause/Nav Hologram
+1	Hidden/CabinFlood
+2	Celestial/Sun Corona
+2	Celestial/Sun Surface
+2	Celestial/Star
+2	Celestial/Galaxy
+4	Sprites/Default
+1	Hidden/FarEyeDepth
+2	FairWeather/Terrain
+1	Hidden/Kino/Bloom
+2	Hidden/BlitCopy
+7	Hidden/TextCore/Distance Field SSD
+1	Hidden/Internal-UIRDefault
+1	Hidden/Internal-GUITexture
+1	Sprites/Mask
+2	Hidden/InternalErrorShader
+1	GUI/Text Shader
+3	FairWeather/Solar Panel
+1	FairWeather/Structure
+29	FairWeather/Instanced
+2	Custom/Lamp Glow
+2	Heliopause/Vertex Glass
+1	Heliopause/Vertex Glow
