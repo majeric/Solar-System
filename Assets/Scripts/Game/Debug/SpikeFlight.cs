@@ -22,6 +22,7 @@ public class SpikeFlight : MonoBehaviour
 	private float _seconds = 90;
 	private bool _night, _bare, _standalone;
 
+	private PlanetEffects _planets;
 	private string _phase = "-";
 	private readonly StringBuilder _rows = new StringBuilder(1 << 20);
 	private ProfilerRecorder _loop, _draws, _setPass, _batches, _triangles, _shadowCasters;
@@ -88,6 +89,7 @@ public class SpikeFlight : MonoBehaviour
 		QualitySettings.vSyncCount = 0;
 		Application.targetFrameRate = -1;
 		PerfCapture.Enabled = false;
+		RefreshLog.Enabled = Application.isEditor;
 		Directory.CreateDirectory(_folder);
 
 		_loop = ProfilerRecorder.StartNew(ProfilerCategory.Internal, "PlayerLoop", 1);
@@ -224,6 +226,11 @@ public class SpikeFlight : MonoBehaviour
 
 	private void OnDestroy()
 	{
+		if (_planets)
+		{
+			_planets.displayClouds = true;
+			_planets.displayGasGiants = true;
+		}
 		_loop.Dispose();
 		_draws.Dispose();
 		_setPass.Dispose();
@@ -343,6 +350,7 @@ public class SpikeFlight : MonoBehaviour
 			{
 				if (effect is PlanetEffects planets)
 				{
+					_planets = planets;
 					planets.displayClouds = false;
 					planets.displayGasGiants = false;
 					planets.displayOceans = true;
