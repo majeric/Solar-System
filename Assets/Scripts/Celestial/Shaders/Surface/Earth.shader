@@ -97,7 +97,6 @@ Shader "Celestial/Earth"
 		HLSLINCLUDE
 		#pragma target 4.5
 		#pragma multi_compile_instancing
-		#include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
 		#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
 		CBUFFER_START(UnityPerMaterial)

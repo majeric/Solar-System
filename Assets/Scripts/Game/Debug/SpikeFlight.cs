@@ -20,6 +20,7 @@ public class SpikeFlight : MonoBehaviour
 
 	private string _label = "run", _site = "pad-tansyport", _folder = "Temp/spike";
 	private float _seconds = 90;
+	private int _lamps;
 	private bool _night, _bare, _standalone;
 
 	private PlanetEffects _planets;
@@ -48,6 +49,11 @@ public class SpikeFlight : MonoBehaviour
 		if (i >= 0)
 		{
 			run._site = args[i + 1];
+		}
+		i = System.Array.IndexOf(args, "-spikeLamps");
+		if (i >= 0)
+		{
+			run._lamps = int.Parse(args[i + 1]);
 		}
 		i = System.Array.IndexOf(args, "-spikeOut");
 		if (i >= 0)
@@ -166,6 +172,11 @@ public class SpikeFlight : MonoBehaviour
 		float fill = Time.realtimeSinceStartup - t0;
 		yield return new WaitForSecondsRealtime(5);
 
+		if (_lamps > 0)
+		{
+			Lamps(_lamps);
+			yield return new WaitForSecondsRealtime(1);
+		}
 		Shot("pad-150m");
 		yield return new WaitForSecondsRealtime(1);
 		TestCamera.AboveAstronaut(25, 0, 8);
@@ -296,6 +307,33 @@ public class SpikeFlight : MonoBehaviour
 			}
 		}
 		return near && sun ? Vector3.Dot((p - near.Position).normalized, (sun.Position - p).normalized) : 0;
+	}
+
+	/// A square of test lamps on the ground in view, 25 m apart, for the Forward+ test: not part of the game
+	private static void Lamps(int count)
+	{
+		Camera cam = Camera.main;
+		Vector3 up = cam.transform.parent ? (cam.transform.position - cam.transform.parent.position).normalized : Vector3.up;
+		Vector3 ahead = Vector3.ProjectOnPlane(cam.transform.forward, up).normalized;
+		Vector3 right = Vector3.Cross(up, ahead);
+		int side = Mathf.CeilToInt(Mathf.Sqrt(count));
+		Vector3 centre = cam.transform.position + ahead * 300;
+		for (int i = 0; i < count; i++)
+		{
+			Vector3 at = centre + right * ((i % side - side * 0.5f) * 25) + ahead * ((i / side - side * 0.5f) * 25) + up * 200;
+			if (!Physics.Raycast(at, -up, out RaycastHit hit, 1000))
+			{
+				continue;
+			}
+			GameObject go = new GameObject("Test Lamp " + i);
+			go.transform.SetParent(cam.transform.parent, true);
+			go.transform.position = hit.point + up * 6;
+			Light light = go.AddComponent<Light>();
+			light.type = LightType.Point;
+			light.range = 40;
+			light.intensity = 30;
+			light.color = new Color(1, 0.8f, 0.55f);
+		}
 	}
 
 	/// Which shaders the world is drawing with: renderers (visible now) and every live material (the instanced wild's too)
