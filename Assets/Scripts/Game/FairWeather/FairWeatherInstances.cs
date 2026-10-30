@@ -59,13 +59,13 @@ namespace FairWeather
 		private void OnEnable()
 		{
 			Reload();
-			Camera.onPreCull -= Draw;
-			Camera.onPreCull += Draw;
+			CameraEvents.PreCull -= Draw;
+			CameraEvents.PreCull += Draw;
 		}
 
 		private void OnDisable()
 		{
-			Camera.onPreCull -= Draw;
+			CameraEvents.PreCull -= Draw;
 			ClearColliders();
 			ClearHlod();
 		}

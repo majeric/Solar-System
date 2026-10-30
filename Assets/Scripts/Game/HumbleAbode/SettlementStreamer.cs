@@ -529,11 +529,11 @@ namespace HumbleAbode
 		/// Each camera, just before it culls (as the wild draws)
 		private void OnEnable()
 		{
-			Camera.onPreCull -= Draw;
-			Camera.onPreCull += Draw;
+			CameraEvents.PreCull -= Draw;
+			CameraEvents.PreCull += Draw;
 		}
 
-		private void OnDisable() => Camera.onPreCull -= Draw;
+		private void OnDisable() => CameraEvents.PreCull -= Draw;
 
 		private void Draw(Camera cam)
 		{

@@ -54,13 +54,13 @@ namespace FairWeather
 		{
 			Instances.Add(this);
 			Build();
-			Camera.onPreCull -= ApplyLod;
-			Camera.onPreCull += ApplyLod;
+			CameraEvents.PreCull -= ApplyLod;
+			CameraEvents.PreCull += ApplyLod;
 		}
 
 		private void OnDisable()
 		{
-			Camera.onPreCull -= ApplyLod;
+			CameraEvents.PreCull -= ApplyLod;
 			Instances.Remove(this);
 			Clear();
 		}

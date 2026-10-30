@@ -220,13 +220,13 @@ namespace HumbleAbode
 		private void OnEnable()
 		{
 			Instance = this;
-			Camera.onPreCull -= Draw;
-			Camera.onPreCull += Draw;
+			CameraEvents.PreCull -= Draw;
+			CameraEvents.PreCull += Draw;
 		}
 
 		private void OnDisable()
 		{
-			Camera.onPreCull -= Draw;
+			CameraEvents.PreCull -= Draw;
 			foreach (Cell cell in _cells.Values)
 			{
 				DropColliders(cell);

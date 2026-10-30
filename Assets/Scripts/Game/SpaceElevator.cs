@@ -306,7 +306,7 @@ public class SpaceElevator : MonoBehaviour
 
 	private void Materials()
 	{
-		Shader shader = Shader.Find("Standard");
+		Shader shader = Shader.Find("Universal Render Pipeline/Lit");
 		Material Make(Color c, float gloss, Color? glow = null)
 		{
 			Material m = new Material(shader) { color = c };

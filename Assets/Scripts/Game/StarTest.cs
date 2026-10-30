@@ -115,13 +115,13 @@ public class StarTest : MonoBehaviour
 
 	private void OnEnable()
 	{
-		Camera.onPreCull -= FollowCamera;
-		Camera.onPreCull += FollowCamera;
+		CameraEvents.PreCull -= FollowCamera;
+		CameraEvents.PreCull += FollowCamera;
 	}
 
 	private void OnDisable()
 	{
-		Camera.onPreCull -= FollowCamera;
+		CameraEvents.PreCull -= FollowCamera;
 #if UNITY_EDITOR
 		// Entering play, Unity drops this edit-mode copy without OnDestroy, and the sky's mesh (DontSave, about 20 MB)
 		// stayed in the editor's memory for good, one more every play session (2026-10-08)

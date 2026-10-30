@@ -1,8 +1,4 @@
-// Geometry Nodes' vertex-coloured meshes, dappled (Majeric, 2026-10-01: "noise and circles layered"): the default
-// material's look (HumbleAbode/Structure: vertex colours, alpha 0 marks glass) with the dapple (Dapple.cginc: Lague's
-// noise and a scatter of circles), read in the object's own frame in metres, so it stays on the object as a planet
-// turns and the floating origin moves (in world space it slid over the ruins on Humble Abode, 2026-10-08). Glass is
-// left clean. For plants (more hue jitter: an orange leaf colour mottles into reds and yellows) and earthen walls.
+// Geometry Nodes' vertex-coloured meshes, dappled: the URP spike's vertex/fragment port (see the main branch for the notes)
 Shader "GeometryNodes/Dappled"
 {
 	Properties
@@ -17,67 +13,137 @@ Shader "GeometryNodes/Dappled"
 		_DotCover ("Circle Cover", Range(0, 1)) = 0.7
 		_Glossiness ("Smoothness", Range(0, 1)) = 0.1
 		_GlassGlossiness ("Glass smoothness", Range(0, 1)) = 0.55
-		// How much of it has appeared (0-1): streamed in, it dissolves in over a second or two (Appear.cs)
 		[HideInInspector] _Appear ("Appear", Range(0, 1)) = 1
-		// On: the mesh's second uv's x is how much of it covers the ground (1 whole, 0 none), and where it falls the
-		// surface breaks up by the noise into what it lies on (a riverbed thinning into the grass of its banks)
 		[Toggle] _EdgeFade ("Ragged edge from uv2.x", Float) = 0
 	}
 
 	SubShader
 	{
-		Tags { "RenderType" = "Opaque" }
+		Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" }
 
-		CGPROGRAM
-		#pragma surface surf Standard fullforwardshadows vertex:vert
-		#pragma target 3.5
+		HLSLINCLUDE
+		#pragma target 4.5
+		#pragma multi_compile_instancing
+		#include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
+		#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+		#include "Assets/Rendering/URP/UrpVertexColour.hlsl"
+
+		CBUFFER_START(UnityPerMaterial)
+			float _NoiseScale, _NoiseScale2, _Dapple, _DotSize, _DotShade, _DotHue, _DotCover;
+			float _Glossiness, _GlassGlossiness, _Appear, _EdgeFade;
+		CBUFFER_END
+
+		#define DAPPLE_PROPERTIES_DECLARED
 		#include "Assets/Graphics/Materials/Dapple.cginc"
+		ENDHLSL
 
-		half _Glossiness, _GlassGlossiness, _Appear, _EdgeFade;
-
-		struct Input
+		Pass
 		{
-			float4 color : COLOR;
-			float3 dapplePos;
-			float3 dappleNormal;
-			float4 screenPos;
-			float cover;
-		};
+			Name "ForwardLit"
+			Tags { "LightMode" = "UniversalForward" }
 
-		void vert(inout appdata_full v, out Input o)
-		{
-			UNITY_INITIALIZE_OUTPUT(Input, o);
-			// The object's own frame, scaled to metres (the object's scale, its matrix's first column)
-			float scale = length(unity_ObjectToWorld._m00_m10_m20);
-			o.dapplePos = v.vertex.xyz * scale;
-			o.dappleNormal = v.normal;
-			o.cover = v.texcoord1.x;
-		}
+			HLSLPROGRAM
+			#pragma vertex vert
+			#pragma fragment frag
+			#include_with_pragmas "Assets/Rendering/URP/UrpLitKeywords.hlsl"
+			#include "Assets/Rendering/URP/UrpLit.hlsl"
 
-		void surf(Input IN, inout SurfaceOutputStandard o)
-		{
-			if (_Appear < 0.999)
+			struct Varyings
 			{
-				// The same interleaved-gradient dither as HumbleAbode/Structure's
-				float2 pixel = floor(IN.screenPos.xy / max(IN.screenPos.w, 1e-5) * _ScreenParams.xy);
-				clip(_Appear - frac(52.9829189 * frac(dot(pixel, float2(0.06711056, 0.00583715)))) - 0.0001);
+				float4 positionCS : SV_POSITION;
+				float3 positionWS : TEXCOORD0;
+				float3 normalWS : TEXCOORD1;
+				float4 color : COLOR;
+				float3 dapplePos : TEXCOORD2;
+				float3 dappleNormal : TEXCOORD3;
+				float cover : TEXCOORD4;
+				UNITY_VERTEX_INPUT_INSTANCE_ID
+			};
+
+			Varyings vert(Attributes v)
+			{
+				Varyings o;
+				UNITY_SETUP_INSTANCE_ID(v);
+				UNITY_TRANSFER_INSTANCE_ID(v, o);
+				o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
+				o.normalWS = TransformObjectToWorldNormal(v.normalOS);
+				o.positionCS = TransformWorldToHClip(o.positionWS);
+				o.color = v.color;
+				float scale = length(float3(UNITY_MATRIX_M._m00, UNITY_MATRIX_M._m10, UNITY_MATRIX_M._m20));
+				o.dapplePos = v.positionOS.xyz * scale;
+				o.dappleNormal = v.normalOS;
+				o.cover = v.uv1.x;
+				return o;
 			}
 
-			if (_EdgeFade > 0.5 && IN.cover < 0.999)
+			half4 frag(Varyings i) : SV_Target
 			{
-				// Broken by the noise, read where the dapple is (so it stays put on the ground), coarse and fine together
-				float n = DappleTriplanar(IN.dapplePos, normalize(IN.dappleNormal), 0.9).g * 0.6 + DappleTriplanar(IN.dapplePos, normalize(IN.dappleNormal), 3.1).b * 0.4;
-				clip(IN.cover - n);
+				UNITY_SETUP_INSTANCE_ID(i);
+				AppearClip(_Appear, i.positionCS);
+				float3 n = normalize(i.dappleNormal);
+				if (_EdgeFade > 0.5 && i.cover < 0.999)
+				{
+					float noise = DappleTriplanar(i.dapplePos, n, 0.9).g * 0.6 + DappleTriplanar(i.dapplePos, n, 3.1).b * 0.4;
+					clip(i.cover - noise);
+				}
+				float glass = 1 - i.color.a;
+				float3 colour = Dapple(i.color.rgb, i.dapplePos, n);
+				return UrpLit(i.positionCS, i.positionWS, normalize(i.normalWS), lerp(colour, i.color.rgb, glass), 0, lerp(_Glossiness, _GlassGlossiness, glass), 0, 1, true);
+			}
+			ENDHLSL
+		}
+
+		Pass
+		{
+			Name "ShadowCaster"
+			Tags { "LightMode" = "ShadowCaster" }
+			ZWrite On
+			ColorMask 0
+
+			HLSLPROGRAM
+			#pragma vertex vert
+			#pragma fragment frag
+			#pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+			#include "Assets/Rendering/URP/UrpShadow.hlsl"
+
+			float4 vert(Attributes v) : SV_POSITION
+			{
+				UNITY_SETUP_INSTANCE_ID(v);
+				return ShadowClipPosition(v.positionOS.xyz, v.normalOS);
 			}
 
-			float glass = 1 - IN.color.a;
-			float3 colour = Dapple(IN.color.rgb, IN.dapplePos, normalize(IN.dappleNormal));
-			o.Albedo = lerp(colour, IN.color.rgb, glass);
-			o.Smoothness = lerp(_Glossiness, _GlassGlossiness, glass);
-			o.Metallic = 0;
+			half4 frag() : SV_Target
+			{
+				return 0;
+			}
+			ENDHLSL
 		}
-		ENDCG
+
+		Pass
+		{
+			Name "DepthOnly"
+			Tags { "LightMode" = "DepthOnly" }
+			ZWrite On
+			ColorMask R
+
+			HLSLPROGRAM
+			#pragma vertex vert
+			#pragma fragment frag
+
+			float4 vert(Attributes v) : SV_POSITION
+			{
+				UNITY_SETUP_INSTANCE_ID(v);
+				return TransformObjectToHClip(v.positionOS.xyz);
+			}
+
+			half frag(float4 p : SV_POSITION) : SV_Target
+			{
+				AppearClip(_Appear, p);
+				return p.z;
+			}
+			ENDHLSL
+		}
 	}
 
-	FallBack "Diffuse"
+	FallBack "Hidden/Universal Render Pipeline/FallbackError"
 }

@@ -18,13 +18,13 @@ public class SunCorona : MonoBehaviour
 	private void OnEnable()
 	{
 		body = GetComponent<CelestialBody>();
-		Camera.onPreCull -= FaceCamera;
-		Camera.onPreCull += FaceCamera;
+		CameraEvents.PreCull -= FaceCamera;
+		CameraEvents.PreCull += FaceCamera;
 	}
 
 	private void OnDisable()
 	{
-		Camera.onPreCull -= FaceCamera;
+		CameraEvents.PreCull -= FaceCamera;
 		if (quad)
 		{
 			DestroyImmediate(quad);

@@ -1405,7 +1405,7 @@ namespace GeometryNodes
 					return _default;
 				}
 
-				var shader = Shader.Find("HumbleAbode/Structure") ?? Shader.Find("Standard");
+				var shader = Shader.Find("HumbleAbode/Structure") ?? Shader.Find("Universal Render Pipeline/Lit");
 				_default = new Material(shader) { name = "Geometry Nodes Default", enableInstancing = true };
 				return _default;
 			}

@@ -574,7 +574,7 @@ namespace Heliopause.GeometryNodes.Editor
 			{
 				return m;
 			}
-			m = new Material(Shader.Find("Standard")) { color = new Color(0.16f, 0.34f, 0.46f) };
+			m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = new Color(0.16f, 0.34f, 0.46f) };
 			m.SetFloat(GlossinessId, 0.85f);
 			AssetDatabase.CreateAsset(m, path);
 			return m;

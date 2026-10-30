@@ -124,8 +124,8 @@ namespace GeometryNodes
 
 		private void OnEnable()
 		{
-			Camera.onPreCull -= DrawInstances;
-			Camera.onPreCull += DrawInstances;
+			UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering -= BeginCamera;
+			UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering += BeginCamera;
 			Subscribe();
 			if (SavedIsCurrent())
 			{
@@ -185,7 +185,7 @@ namespace GeometryNodes
 
 		private void OnDisable()
 		{
-			Camera.onPreCull -= DrawInstances;
+			UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering -= BeginCamera;
 			CancelJob();
 			SetDebugCaptures(null, null, null);
 			foreach (var g in _subscribed)
@@ -751,6 +751,11 @@ namespace GeometryNodes
 
 		/// Draws the GPU-instanced copies for a camera about to render (every camera, the editor's views too): each batch
 		/// moved into the world, in runs of up to 1,023 copies
+		private void BeginCamera(UnityEngine.Rendering.ScriptableRenderContext context, Camera cam)
+		{
+			DrawInstances(cam);
+		}
+
 		private void DrawInstances(Camera cam)
 		{
 			var batches = _drawBatches;

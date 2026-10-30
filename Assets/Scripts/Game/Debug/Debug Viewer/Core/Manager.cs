@@ -33,8 +33,8 @@ namespace Visualization
 
 		static Manager()
 		{
-			Camera.onPreCull -= Draw;
-			Camera.onPreCull += Draw;
+			CameraEvents.PreCull -= Draw;
+			CameraEvents.PreCull += Draw;
 
 			Init();
 		}

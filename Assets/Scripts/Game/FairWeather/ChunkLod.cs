@@ -54,7 +54,7 @@ namespace FairWeather
 		/// Distance (m) from a point in the owner's frame to a chunk's full mesh
 		public static float Distance(Chunk chunk, Vector3 local) => Mathf.Sqrt(chunk.Bounds.SqrDistance(local));
 
-		/// Chooses each chunk's level for a camera (Camera.onPreCull)
+		/// Chooses each chunk's level for a camera (CameraEvents.PreCull)
 		public void Apply(Camera cam)
 		{
 			if (!cam || !_owner || cam.cameraType is CameraType.Preview or CameraType.Reflection)

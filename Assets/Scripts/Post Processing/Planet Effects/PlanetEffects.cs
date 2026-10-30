@@ -12,6 +12,9 @@ public class PlanetEffects : PostProcessingEffect
 	private static readonly int CloudTexId = Shader.PropertyToID("_CloudTex");
 	private static readonly int CloudDepthEnabledId = Shader.PropertyToID("cloudDepthEnabled");
 
+	/// Set by the render pass, for it has no Camera.current
+	public static Camera CameraOverride;
+
 	public Shader oceanShader;
 	public Shader atmosphereShader;
 	public bool displayOceans = true;
@@ -121,7 +124,7 @@ public class PlanetEffects : PostProcessingEffect
 
 		if (effectHolders.Count > 0)
 		{
-			var cam = Camera.current;
+			var cam = CameraOverride ? CameraOverride : Camera.current;
 			// Every planet effect traces rays out from the camera's position, which an orthographic camera (e.g. the
 			// Scene view in Iso mode) doesn't have, so skip them there and show the plain scene instead of garbage
 			if (cam == null || cam.orthographic)
@@ -238,7 +241,7 @@ public class PlanetEffects : PostProcessingEffect
 		// The air inside spinning habitats (after the planets: a habitat in view is nearer than any planet behind it)
 		if (displayAtmospheres && Application.isPlaying)
 		{
-			var cam = Camera.current;
+			var cam = CameraOverride ? CameraOverride : Camera.current;
 			if (cam != null && !cam.orthographic)
 			{
 				CalculateViewPlanes(cam);

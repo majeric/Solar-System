@@ -1,0 +1,198 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.RenderGraphModule;
+using UnityEngine.Rendering.Universal;
+
+/// The camera split and the planet effects on the Universal pipeline, for the URP spike. Three passes:
+/// on the far camera, its depth written as eye depth into _FarEyeDepth (what its OnRenderImage did);
+/// on the near camera, the far camera's picture drawn in first, so the near one draws over it;
+/// and after the near camera's opaques, PlanetEffects' full-screen chain (ImageEffectOpaque's place in the frame).
+public class CameraSplitFeature : ScriptableRendererFeature
+{
+	private FarDepthPass _farDepth;
+	private FarColourPass _farColour;
+	private PlanetEffectsPass _planets;
+
+	public override void Create()
+	{
+		_farDepth = new FarDepthPass { renderPassEvent = RenderPassEvent.AfterRenderingSkybox + 1 };
+		_farColour = new FarColourPass { renderPassEvent = RenderPassEvent.BeforeRenderingOpaques - 1 };
+		_planets = new PlanetEffectsPass { renderPassEvent = RenderPassEvent.AfterRenderingSkybox + 1 };
+	}
+
+	public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
+	{
+		Camera camera = renderingData.cameraData.camera;
+		CameraSplit split = camera.GetComponentInParent<CameraSplit>();
+		if (!split)
+		{
+			return;
+		}
+		if (split.IsFar(camera))
+		{
+			_farDepth.Split = split;
+			renderer.EnqueuePass(_farDepth);
+		}
+		else
+		{
+			_farColour.Split = split;
+			if (split.FarColour)
+			{
+				renderer.EnqueuePass(_farColour);
+			}
+			_planets.Post = camera.GetComponent<CustomPostProcessing>();
+			if (_planets.Post)
+			{
+				renderer.EnqueuePass(_planets);
+			}
+		}
+	}
+
+	private class FarDepthPass : ScriptableRenderPass
+	{
+		public CameraSplit Split;
+
+		private class Data
+		{
+			public RenderTexture Target;
+			public Material Material;
+			public TextureHandle Depth;
+		}
+
+		public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
+		{
+			UniversalResourceData resources = frameData.Get<UniversalResourceData>();
+			RenderTexture target = Split.FarEyeDepthTarget();
+			if (!target || !resources.cameraDepthTexture.IsValid())
+			{
+				return;
+			}
+			using (IUnsafeRenderGraphBuilder builder = renderGraph.AddUnsafePass<Data>("Far Eye Depth", out Data data))
+			{
+				data.Target = target;
+				data.Material = Split.DepthMaterial;
+				data.Depth = resources.cameraDepthTexture;
+				builder.UseTexture(data.Depth);
+				builder.AllowPassCulling(false);
+				builder.AllowGlobalStateModification(true);
+				builder.SetRenderFunc((Data d, UnsafeGraphContext context) =>
+				{
+					CommandBuffer cmd = CommandBufferHelpers.GetNativeCommandBuffer(context.cmd);
+					cmd.SetGlobalTexture("_CameraDepthTexture", d.Depth);
+					cmd.Blit(null, d.Target, d.Material);
+					cmd.SetGlobalTexture("_FarEyeDepth", d.Target);
+				});
+			}
+		}
+	}
+
+	private class FarColourPass : ScriptableRenderPass
+	{
+		public CameraSplit Split;
+		private RTHandle _handle;
+		private RenderTexture _wrapped;
+
+		private class Data
+		{
+			public TextureHandle Far;
+		}
+
+		public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
+		{
+			UniversalResourceData resources = frameData.Get<UniversalResourceData>();
+			RenderTexture far = Split.FarColour;
+			if (_wrapped != far)
+			{
+				_handle?.Release();
+				_handle = RTHandles.Alloc(far);
+				_wrapped = far;
+			}
+			TextureHandle farTexture = renderGraph.ImportTexture(_handle);
+			using (IRasterRenderGraphBuilder builder = renderGraph.AddRasterRenderPass<Data>("Far Camera's Picture", out Data data))
+			{
+				data.Far = farTexture;
+				builder.UseTexture(farTexture);
+				builder.SetRenderAttachment(resources.activeColorTexture, 0);
+				builder.AllowPassCulling(false);
+				builder.SetRenderFunc((Data d, RasterGraphContext context) =>
+				{
+					Blitter.BlitTexture(context.cmd, d.Far, new Vector4(1, 1, 0, 0), 0, false);
+				});
+			}
+		}
+	}
+
+	private class PlanetEffectsPass : ScriptableRenderPass
+	{
+		public CustomPostProcessing Post;
+
+		private class Data
+		{
+			public TextureHandle Colour, Temporary;
+			public List<Material> Materials;
+			public Camera Camera;
+		}
+
+		public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
+		{
+			UniversalCameraData camera = frameData.Get<UniversalCameraData>();
+			UniversalResourceData resources = frameData.Get<UniversalResourceData>();
+			PlanetEffects planets = null;
+			foreach (PostProcessingEffect effect in Post.effects)
+			{
+				if (effect is PlanetEffects p)
+				{
+					planets = p;
+				}
+			}
+			if (!planets)
+			{
+				return;
+			}
+			PlanetEffects.CameraOverride = camera.camera;
+			List<Material> materials = planets.GetMaterials();
+			PlanetEffects.CameraOverride = null;
+			if (materials == null || materials.Count == 0)
+			{
+				return;
+			}
+
+			TextureDesc desc = resources.activeColorTexture.GetDescriptor(renderGraph);
+			desc.name = "Planet Effects";
+			desc.msaaSamples = MSAASamples.None;
+			desc.depthBufferBits = DepthBits.None;
+			desc.clearBuffer = false;
+			TextureHandle a = renderGraph.CreateTexture(desc);
+			desc.name = "Planet Effects 2";
+			TextureHandle b = renderGraph.CreateTexture(desc);
+
+			using (IUnsafeRenderGraphBuilder builder = renderGraph.AddUnsafePass<Data>("Planet Effects", out Data data))
+			{
+				data.Colour = resources.activeColorTexture;
+				data.Temporary = a;
+				data.Materials = materials;
+				data.Camera = camera.camera;
+				TextureHandle other = b;
+				builder.UseTexture(data.Colour, AccessFlags.ReadWrite);
+				builder.UseTexture(a, AccessFlags.ReadWrite);
+				builder.UseTexture(b, AccessFlags.ReadWrite);
+				builder.UseAllGlobalTextures(true);
+				builder.AllowPassCulling(false);
+				builder.AllowGlobalStateModification(true);
+				builder.SetRenderFunc((Data d, UnsafeGraphContext context) =>
+				{
+					CommandBuffer cmd = CommandBufferHelpers.GetNativeCommandBuffer(context.cmd);
+					cmd.Blit(d.Colour, d.Temporary);
+					TextureHandle source = d.Temporary, target = other;
+					foreach (Material material in d.Materials)
+					{
+						cmd.Blit(source, target, material);
+						(source, target) = (target, source);
+					}
+					cmd.Blit(source, d.Colour);
+				});
+			}
+		}
+	}
+}

@@ -1,51 +1,83 @@
 Shader "HumbleAbode/World Water"
 {
-	// The planet's rivers and lakes as meshes: lit like everything else, glossy, a little see-through with soft
-	// edges (vertex alpha), and slow stripes running down the flow (uv.y is metres along the river over 4). The
-	// stripes are read from the mesh's own uv, so they stay on the water as the planet turns.
+	// The planet's rivers and lakes as meshes (URP spike's vertex/fragment port): lit like everything else, glossy, a
+	// little see-through with soft edges (vertex alpha), and slow stripes running down the flow
 	Properties
 	{
 		_Deep ("Deep colour", Color) = (0.10, 0.33, 0.45, 1)
 		_Shallow ("Shallow colour", Color) = (0.32, 0.62, 0.64, 1)
 		_Glossiness ("Smoothness", Range(0, 1)) = 0.78
 		_Flow ("Flow speed", Float) = 0.5
-		// How much of it has appeared (0-1): water streamed in fades in over a second or two (Appear.cs)
 		[HideInInspector] _Appear ("Appear", Range(0, 1)) = 1
 	}
 	SubShader
 	{
-		Tags { "Queue" = "Transparent" "RenderType" = "Transparent" }
+		Tags { "Queue" = "Transparent" "RenderType" = "Transparent" "RenderPipeline" = "UniversalPipeline" }
 
-		CGPROGRAM
-		#pragma surface surf Standard alpha:fade vertex:vert nolightmap
-		#pragma target 3.0
-
-		struct Input
+		Pass
 		{
-			float4 color : COLOR;
-			float2 flowUV;
-		};
+			Name "ForwardLit"
+			Tags { "LightMode" = "UniversalForward" }
+			Blend SrcAlpha OneMinusSrcAlpha
+			ZWrite Off
 
-		fixed4 _Deep, _Shallow;
-		half _Glossiness;
-		float _Flow, _Appear;
+			HLSLPROGRAM
+			#pragma target 4.5
+			#pragma vertex vert
+			#pragma fragment frag
+			#pragma multi_compile_instancing
+			#include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
+			#include_with_pragmas "Assets/Rendering/URP/UrpLitKeywords.hlsl"
+			#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+			#include "Assets/Rendering/URP/UrpLit.hlsl"
 
-		void vert(inout appdata_full v, out Input o)
-		{
-			UNITY_INITIALIZE_OUTPUT(Input, o);
-			o.flowUV = v.texcoord.xy;
+			CBUFFER_START(UnityPerMaterial)
+				float4 _Deep, _Shallow;
+				float _Glossiness, _Flow, _Appear;
+			CBUFFER_END
+
+			struct Attributes
+			{
+				float4 positionOS : POSITION;
+				float3 normalOS : NORMAL;
+				float4 color : COLOR;
+				float2 uv : TEXCOORD0;
+				UNITY_VERTEX_INPUT_INSTANCE_ID
+			};
+
+			struct Varyings
+			{
+				float4 positionCS : SV_POSITION;
+				float3 positionWS : TEXCOORD0;
+				float3 normalWS : TEXCOORD1;
+				float4 color : COLOR;
+				float2 flowUV : TEXCOORD2;
+				UNITY_VERTEX_INPUT_INSTANCE_ID
+			};
+
+			Varyings vert(Attributes v)
+			{
+				Varyings o;
+				UNITY_SETUP_INSTANCE_ID(v);
+				UNITY_TRANSFER_INSTANCE_ID(v, o);
+				o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
+				o.normalWS = TransformObjectToWorldNormal(v.normalOS);
+				o.positionCS = TransformWorldToHClip(o.positionWS);
+				o.color = v.color;
+				o.flowUV = v.uv;
+				return o;
+			}
+
+			half4 frag(Varyings i) : SV_Target
+			{
+				UNITY_SETUP_INSTANCE_ID(i);
+				float ripple = 0.5 + 0.5 * sin(i.flowUV.y * 6.2831 * 0.5 - _Time.y * _Flow * 6.2831 + sin(i.flowUV.x * 5.0) * 1.2);
+				float depth = saturate(i.color.r);
+				float3 albedo = lerp(_Shallow.rgb, _Deep.rgb, depth) * (0.97 + 0.03 * ripple);
+				return UrpLit(i.positionCS, i.positionWS, normalize(i.normalWS), albedo, 0, _Glossiness - 0.05 * ripple, 0, saturate(i.color.a) * _Appear, true);
+			}
+			ENDHLSL
 		}
-
-		void surf(Input IN, inout SurfaceOutputStandard o)
-		{
-			float ripple = 0.5 + 0.5 * sin(IN.flowUV.y * 6.2831 * 0.5 - _Time.y * _Flow * 6.2831 + sin(IN.flowUV.x * 5.0) * 1.2);
-			float depth = saturate(IN.color.r);
-			o.Albedo = lerp(_Shallow.rgb, _Deep.rgb, depth) * (0.97 + 0.03 * ripple);
-			o.Metallic = 0;
-			o.Smoothness = _Glossiness - 0.05 * ripple;
-			o.Alpha = saturate(IN.color.a) * _Appear;
-		}
-		ENDCG
 	}
-	Fallback "Diffuse"
+	FallBack "Hidden/Universal Render Pipeline/FallbackError"
 }

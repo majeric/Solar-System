@@ -49,13 +49,13 @@ namespace FairWeather
 			Towns.Add(this);
 			_land = landUse ? LandUse.FromJson(landUse.text) : null;
 			Build();
-			Camera.onPreCull -= ApplyLod;
-			Camera.onPreCull += ApplyLod;
+			CameraEvents.PreCull -= ApplyLod;
+			CameraEvents.PreCull += ApplyLod;
 		}
 
 		private void OnDisable()
 		{
-			Camera.onPreCull -= ApplyLod;
+			CameraEvents.PreCull -= ApplyLod;
 			Towns.Remove(this);
 			Clear();
 		}
