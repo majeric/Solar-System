@@ -55,13 +55,13 @@ HELD = "EDITOR_LOCK_HELD"
 MINE = False   # set by --mine: the caller's own play session, which must not wait for itself
 STALE_SECONDS = 30 * 60
 WHO = os.environ.get("EDITOR_LOCK_WHO", "")
-LOG = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Unity", "Editor", "Editor.log")
+LOG = os.path.join(ROOT, "Logs", "spike-editor.log")   # the spike's own editor, never the main one
 
 
 def _eval_once(code, quiet):
     """One eval round trip; returns (ok, result string or None)"""
     res = subprocess.run(["unity", "command", "eval", "--no-banner", "--format", "json", "--code", code],
-                         capture_output=True, text=True, cwd=ROOT)
+                         capture_output=True, text=True, cwd=ROOT, env=dict(os.environ, UNITY_PROJECT_PATH=ROOT.replace("/", "\\")))
     try:
         data = json.loads(res.stdout)
     except ValueError:
