@@ -11,10 +11,9 @@
 
 float4 _SunShadowFocus; // xyz: the camera the sun's shadows are being drawn for, w: the sun's angular diameter there (radians)
 
-// Call first in a surface shader's vertex function (with addshadow, so it runs in the shadow pass too)
-void FoldFarSunShadow(inout float4 vertex)
+// The fold itself, for a vertex function that is only ever the shadow pass's (the Universal pipeline's ShadowCaster pass)
+void FoldFarSunShadowCaster(inout float4 vertex)
 {
-	#if defined(UNITY_PASS_SHADOWCASTER)
 	// A directional light's shadow map is drawn with an orthographic projection; the depth texture and the point and
 	// spot lights' shadows with a perspective one
 	if (_SunShadowFocus.w > 0 && UNITY_MATRIX_P[3][3] > 0.5)
@@ -28,6 +27,13 @@ void FoldFarSunShadow(inout float4 vertex)
 			vertex = float4(0, 0, 0, 1);
 		}
 	}
+}
+
+// Call first in a surface shader's vertex function (with addshadow, so it runs in the shadow pass too)
+void FoldFarSunShadow(inout float4 vertex)
+{
+	#if defined(UNITY_PASS_SHADOWCASTER)
+	FoldFarSunShadowCaster(vertex);
 	#endif
 }
 

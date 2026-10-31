@@ -7,7 +7,7 @@ Shader "Heliopause/Cat Coat"
 	// pattern reads as fur up close and as the coat from afar, in the same dappled language as the ring's grass.
 	// The pattern lives on the cat's rest pose (stored in the mesh's third UV channel by CatCoat.cs), so the markings
 	// stay put on the body while it breathes and moves. Rest-pose axes (Quaternius cat): x along the body (head at
-	// +x), z up, y across.
+	// +x), z up, y across. The maths is in Game/Shaders/CatCoatSurface.hlsl.
 	Properties
 	{
 		_ColourA ("Coat", Color) = (0.86, 0.52, 0.22, 1)
@@ -31,107 +31,126 @@ Shader "Heliopause/Cat Coat"
 	}
 	SubShader
 	{
-		Tags { "RenderType" = "Opaque" }
+		Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" }
 		LOD 200
 
-		CGPROGRAM
-		#pragma surface surf Standard fullforwardshadows vertex:vert addshadow
-		#pragma target 3.5
+		HLSLINCLUDE
+		#pragma target 4.5
+		#pragma multi_compile_instancing
+		#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
-		float4 _ColourA, _ColourB, _ColourC, _White;
-		float4 _Centre, _Extents;
-		float _PatchScale, _PatchAmount, _ThirdAmount, _Stripes, _StripeFrequency, _Belly, _Points, _Seed;
-		half _Glossiness;
+		CBUFFER_START(UnityPerMaterial)
+			float4 _ColourA, _ColourB, _ColourC, _White;
+			float4 _Centre, _Extents;
+			float _PatchScale, _PatchAmount, _ThirdAmount, _Stripes, _StripeFrequency, _Belly, _Points, _Seed;
+			float _Glossiness;
+			float _NoiseScale, _Dapple;
+		CBUFFER_END
+
 		sampler2D _NoiseTex;
-		float _NoiseScale, _Dapple;
 
-		struct Input
+		#include "Assets/Scripts/Game/Shaders/CatCoatSurface.hlsl"
+
+		struct Attributes
 		{
-			float3 rest;   // rest-pose position, -1..1 across the body's bounds
+			float4 positionOS : POSITION;
+			float3 normalOS : NORMAL;
+			float4 uv2 : TEXCOORD2;
+			UNITY_VERTEX_INPUT_INSTANCE_ID
 		};
+		ENDHLSL
 
-		void vert(inout appdata_full v, out Input o)
+		Pass
 		{
-			UNITY_INITIALIZE_OUTPUT(Input, o);
-			o.rest = (v.texcoord2.xyz - _Centre.xyz) / max(_Extents.xyz, 1e-6);
+			Name "ForwardLit"
+			Tags { "LightMode" = "UniversalForward" }
+
+			HLSLPROGRAM
+			#pragma vertex vert
+			#pragma fragment frag
+			#include_with_pragmas "Assets/Rendering/URP/UrpLitKeywords.hlsl"
+			#include "Assets/Rendering/URP/UrpLit.hlsl"
+
+			struct Varyings
+			{
+				float4 positionCS : SV_POSITION;
+				float3 positionWS : TEXCOORD0;
+				float3 normalWS : TEXCOORD1;
+				float3 rest : TEXCOORD2;
+				UNITY_VERTEX_INPUT_INSTANCE_ID
+			};
+
+			Varyings vert(Attributes v)
+			{
+				Varyings o;
+				UNITY_SETUP_INSTANCE_ID(v);
+				UNITY_TRANSFER_INSTANCE_ID(v, o);
+				o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
+				o.normalWS = TransformObjectToWorldNormal(v.normalOS);
+				o.positionCS = TransformWorldToHClip(o.positionWS);
+				// -1..1 across the rest pose's bounds
+				o.rest = (v.uv2.xyz - _Centre.xyz) / max(_Extents.xyz, 1e-6);
+				return o;
+			}
+
+			half4 frag(Varyings i) : SV_Target
+			{
+				UNITY_SETUP_INSTANCE_ID(i);
+				return UrpLit(i.positionCS, i.positionWS, normalize(i.normalWS), CoatColour(i.rest), 0, _Glossiness, 0, 1, true);
+			}
+			ENDHLSL
 		}
 
-		/// A point of the body (-1..1 across its bounds on each axis) in true proportions: scaled so the longest
-		/// half-size is 1
-		float3 Uniform(float3 n)
+		Pass
 		{
-			float longest = max(_Extents.x, max(_Extents.y, _Extents.z));
-			return n * _Extents.xyz / longest;
+			Name "ShadowCaster"
+			Tags { "LightMode" = "ShadowCaster" }
+			ZWrite On
+			ZTest LEqual
+			ColorMask 0
+
+			HLSLPROGRAM
+			#pragma vertex vert
+			#pragma fragment frag
+			#pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+			#include "Assets/Rendering/URP/UrpShadow.hlsl"
+
+			float4 vert(Attributes v) : SV_POSITION
+			{
+				UNITY_SETUP_INSTANCE_ID(v);
+				return ShadowClipPosition(v.positionOS.xyz, v.normalOS);
+			}
+
+			half4 frag() : SV_Target
+			{
+				return 0;
+			}
+			ENDHLSL
 		}
 
-		// The ground's dappling (Humble Abode's terrain, Fair Weather's grass), Lague's noise texture: its channels hold
-		// crisp flat circles of a few greys at several sizes (a, g) and a cloudy field (b). The grass blends between a
-		// light and a dark green by the cloudy field, then each circle pulls its spot towards the midway colour: the dots
-		// you see up close, the bright stylised grass you see at a glance. The coat does exactly the same with its own
-		// light and dark tones. Sampled on the rest pose from three sides (triplanar), in true proportions
-		float4 Triplanar(float3 p, float3 normal)
+		Pass
 		{
-			float3 w = pow(abs(normal), 4);
-			w /= (w.x + w.y + w.z);
-			return tex2D(_NoiseTex, p.yz) * w.x + tex2D(_NoiseTex, p.xz) * w.y + tex2D(_NoiseTex, p.xy) * w.z;
+			Name "DepthOnly"
+			Tags { "LightMode" = "DepthOnly" }
+			ZWrite On
+			ColorMask R
+
+			HLSLPROGRAM
+			#pragma vertex vert
+			#pragma fragment frag
+
+			float4 vert(Attributes v) : SV_POSITION
+			{
+				UNITY_SETUP_INSTANCE_ID(v);
+				return TransformObjectToHClip(v.positionOS.xyz);
+			}
+
+			half frag(float4 p : SV_POSITION) : SV_Target
+			{
+				return p.z;
+			}
+			ENDHLSL
 		}
-
-		/// The coat's pattern at a point of the body (-1..1): which colour it takes. Returns weights for (coat, markings,
-		/// third colour, white), summing to 1. Everything comes from the same noise texture as the dapples, so the patches
-		/// and stripes share the grass's shapes: patches are its big cloudy blobs cut at a level; the calico's third
-		/// colour the same blobs from elsewhere in the texture; tabby stripes the cloudy channel stretched along the body,
-		/// which draws its blobs out into ragged bands across it. Only where the white belly and the dark points fall is
-		/// placed by the body's shape, and their edges are ragged with the texture too
-		float4 Pattern(float3 n, float3 normal)
-		{
-			// True proportions (not the -1..1 box, which is three times longer than wide)
-			float3 u = Uniform(n);
-			float4 big = Triplanar(u * _PatchScale * 0.12 + _Seed, normal);
-			float4 other = Triplanar(u * _PatchScale * 0.15 + _Seed + 0.37, normal);
-			float4 bands = Triplanar(float3(u.x * _StripeFrequency * 0.06, u.y * 0.02, u.z * 0.02) + _Seed + 0.61, normal);
-
-			float patch = big.b;
-			float third = other.b;
-			// Tabby: ragged bands across the body, and the stripe down the back
-			float stripe = smoothstep(0.46, 0.54, bands.r) + saturate((n.z - 0.55) * 4) * 0.8;
-			// Points: darker the further out from the body's middle (face, ears, paws, tail)
-			float reach = length(n * float3(0.8, 1.6, 1.0)) + (big.r - 0.5) * 0.3;
-			float tip = saturate((reach - 0.85) * 3);
-			// White: under the belly and low on the legs
-			float white = saturate((-n.z - 0.15) * 3 + (big.r - 0.5) * 1.2);
-
-			float markings = max(max(step(1 - _PatchAmount, patch), _Stripes * stripe), _Points * tip);
-			float thirdW = step(1 - _ThirdAmount, third) * (1 - markings);
-			float whiteW = step(0.5, white) * _Belly;
-			float4 w = float4(1, markings, thirdW, 0);
-			w.x = saturate(1 - w.y - w.z);
-			return lerp(w, float4(0, 0, 0, 1), whiteW);
-		}
-
-		void surf(Input IN, inout SurfaceOutputStandard o)
-		{
-			float3 u = Uniform(IN.rest);
-			// The surface's facing on the rest pose, for the triplanar weights
-			float3 normal = normalize(cross(ddx(u), ddy(u)));
-			float4 noise = Triplanar(u * _NoiseScale + _Seed, normal);
-			float4 fine = Triplanar(u * _NoiseScale * 4.3 + _Seed * 1.7, normal);
-
-			// The coat's colour here (patches, stripes, belly, points), its edges broken up by the cloudy field
-			float4 w = Pattern(IN.rest, normal);
-			float3 coat = _ColourA.rgb * w.x + _ColourB.rgb * w.y + _ColourC.rgb * w.z + _White.rgb * w.w;
-
-			// Light and dark tones of it, blended like the grass's two greens, then dotted towards their midpoint
-			// (the tone swings well to one side or the other, as the grass's does with height, so the midway dots stand out)
-			float3 light = saturate(coat * 1.3 + 0.05);
-			float3 dark = coat * 0.6;
-			float3 col = lerp(dark, light, smoothstep(0.3, 0.7, noise.r));
-			col = lerp(col, (light + dark) * 0.5, noise.a * _Dapple);
-			col = lerp(col, light, fine.g * 0.25 * _Dapple);
-			o.Albedo = col;
-			o.Smoothness = _Glossiness;
-			o.Metallic = 0;
-		}
-		ENDCG
 	}
-	FallBack "Diffuse"
+	FallBack "Hidden/Universal Render Pipeline/FallbackError"
 }

@@ -10,28 +10,66 @@ Shader "Heliopause/Vertex Glass"
 	}
 	SubShader
 	{
-		Tags { "Queue" = "Transparent" "RenderType" = "Transparent" "IgnoreProjector" = "True" }
-		ZWrite Off
+		Tags { "Queue" = "Transparent" "RenderType" = "Transparent" "IgnoreProjector" = "True" "RenderPipeline" = "UniversalPipeline" }
 
-		CGPROGRAM
-		#pragma surface surf Standard alpha:premul
-		#pragma target 3.0
-
-		struct Input
+		Pass
 		{
-			float4 color : COLOR;
-		};
+			Name "ForwardLit"
+			Tags { "LightMode" = "UniversalForward" }
+			// Premultiplied alpha: the tint holds light back, the glint is not dimmed with it
+			Blend One OneMinusSrcAlpha
+			ZWrite Off
 
-		half _Glossiness;
+			HLSLPROGRAM
+			#pragma target 4.5
+			#pragma multi_compile_instancing
+			#pragma vertex vert
+			#pragma fragment frag
+			#define _ALPHAPREMULTIPLY_ON
+			#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+			#include_with_pragmas "Assets/Rendering/URP/UrpLitKeywords.hlsl"
+			#include "Assets/Rendering/URP/UrpLit.hlsl"
 
-		void surf(Input i, inout SurfaceOutputStandard o)
-		{
-			o.Albedo = i.color.rgb;
-			o.Alpha = i.color.a;
-			o.Metallic = 0;
-			o.Smoothness = _Glossiness;
+			CBUFFER_START(UnityPerMaterial)
+				float _Glossiness;
+			CBUFFER_END
+
+			struct Attributes
+			{
+				float4 positionOS : POSITION;
+				float3 normalOS : NORMAL;
+				float4 color : COLOR;
+				UNITY_VERTEX_INPUT_INSTANCE_ID
+			};
+
+			struct Varyings
+			{
+				float4 positionCS : SV_POSITION;
+				float3 positionWS : TEXCOORD0;
+				float3 normalWS : TEXCOORD1;
+				float4 color : COLOR;
+				UNITY_VERTEX_INPUT_INSTANCE_ID
+			};
+
+			Varyings vert(Attributes v)
+			{
+				Varyings o;
+				UNITY_SETUP_INSTANCE_ID(v);
+				UNITY_TRANSFER_INSTANCE_ID(v, o);
+				o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
+				o.normalWS = TransformObjectToWorldNormal(v.normalOS);
+				o.positionCS = TransformWorldToHClip(o.positionWS);
+				o.color = v.color;
+				return o;
+			}
+
+			half4 frag(Varyings i) : SV_Target
+			{
+				UNITY_SETUP_INSTANCE_ID(i);
+				return UrpLit(i.positionCS, i.positionWS, normalize(i.normalWS), i.color.rgb, 0, _Glossiness, 0, i.color.a, true);
+			}
+			ENDHLSL
 		}
-		ENDCG
 	}
 	FallBack Off
 }

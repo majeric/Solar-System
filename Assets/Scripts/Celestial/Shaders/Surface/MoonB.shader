@@ -1,6 +1,4 @@
-﻿// Upgrade NOTE: replaced '_Object2World' with 'unity_ObjectToWorld'
-
-Shader "Celestial/MoonB"
+﻿Shader "Celestial/MoonB"
 {
 	Properties
 	{
@@ -44,156 +42,177 @@ Shader "Celestial/MoonB"
 		_TestParams ("Test Params", Vector) = (0,0,0,0)
 
 	 }
-	 SubShader
-	 {
-		Tags { "RenderType"="Opaque" }
+	SubShader
+	{
+		Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" }
 		LOD 200
 
-		CGPROGRAM
-		#pragma surface surf Standard fullforwardshadows vertex:vert noambient addshadow
-		#pragma target 3.5
+		HLSLINCLUDE
+		#pragma target 4.5
+		#pragma multi_compile_instancing
+		#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
-		#include "../Includes/Triplanar.cginc"
+		CBUFFER_START(UnityPerMaterial)
+			float2 heightMinMax;
+			float bodyScale, _AvgBiomeNoiseDst;
+			float4 _SteepCol;
+			float4 _PrimaryColA, _SecondaryColA, _PrimaryColB, _SecondaryColB;
+			float _BiomeBlendStrength, _BiomeWeight, _BiomeWarpStrength, _EjectaBrightness;
+			float _NormalMapFlatScale, _NormalMapSteepScale, _MainTexScale;
+			float4 _RandomBiomeValues;
+			float _NormalMapStrength;
+			float4 _FresnelCol;
+			float _FresnelStrength, _FresnelPow;
+			float _SmoothnessA, _SmoothnessB, _Metallic;
+			float4 _TestParams;
+		CBUFFER_END
+
+		sampler2D _MainTex, _CraterRay, _NormalMapFlat, _NormalMapSteep;
+
 		#include "../Includes/Math.cginc"
+		#include "../Includes/Triplanar.cginc"
 		#include "../Includes/FarSunShadow.cginc"
+		#include "../Includes/MoonBSurface.hlsl"
 
-		sampler2D _MainTex;
-		sampler2D _CraterRay;
-		sampler2D _NormalMapFlat;
-		sampler2D _NormalMapSteep;
-
-		float _NormalMapStrength;
-		float _NormalMapFlatScale;
-		float _NormalMapSteepScale;
-		float _MainTexScale;
-
-		float _SmoothnessA;
-		float _SmoothnessB;
-		float _Metallic;
-
-		float2 heightMinMax;
-
-		float _EjectaBrightness;
-
-		float _BiomeBlendStrength;
-		float _BiomeWeight;
-		float _BiomeWarpStrength;
-		float4 _RandomBiomeValues;
-		float4 _TestParams;
-		float _AvgBiomeNoiseDst;
-
-		// Colors:
-		float4 _PrimaryColA;
-		float4 _SecondaryColA;
-		float4 _PrimaryColB;
-		float4 _SecondaryColB;
-		float4 _SteepCol;
-
-		float4 _FresnelCol;
-		float _FresnelStrength;
-		float _FresnelPow;
-		float bodyScale;
-
-		struct Input
+		struct Attributes
 		{
-			float3 vertPos;
-			float3 normal;
-			float4 terrainData;
-			float3 worldNormal;
-			float4 tangent;
-			float4 craterUV;
-			float3 viewDir;
-			float fresnel;
-			INTERNAL_DATA
+			float4 positionOS : POSITION;
+			float3 normalOS : NORMAL;
+			float4 tangentOS : TANGENT;
+			float4 uv0 : TEXCOORD0;
+			UNITY_VERTEX_INPUT_INSTANCE_ID
 		};
+		ENDHLSL
 
-		void vert (inout appdata_full v, out Input o) {
-			UNITY_INITIALIZE_OUTPUT (Input,o);
-			FoldFarSunShadow(v.vertex);
-			o.vertPos = v.vertex;
-			o.terrainData = v.texcoord;
-			o.normal = v.normal;
-			o.tangent = v.tangent;
-			//
-			float craterDst = abs(v.texcoord.y);
-			float craterColWeight = (v.texcoord.y < 0)? 0 : 1;
-			float2 craterUV = 0.5 + float2(cos(v.texcoord.x), sin(v.texcoord.x)) * craterDst;
-			o.craterUV = float4(craterUV.xy, craterDst, craterColWeight);
-
-			// Fresnel (fade out when close to body)
-			float3 worldPos = mul(unity_ObjectToWorld, v.vertex).xyz;
-			float3 bodyWorldCentre = mul(unity_ObjectToWorld, float4(0, 0, 0, 1)).xyz;
-			float camRadiiFromSurface = (length(bodyWorldCentre - _WorldSpaceCameraPos.xyz) - bodyScale) / bodyScale;
-			float fresnelT = smoothstep(0,1,camRadiiFromSurface);
-			float3 viewDir = normalize(worldPos - _WorldSpaceCameraPos.xyz);
-			float3 normWorld = normalize(mul(unity_ObjectToWorld, float4(v.normal,0)));
-			o.fresnel = saturate(_FresnelStrength * fresnelT * pow(1 + dot(viewDir, normWorld), _FresnelPow));
-		}
-
-		fixed4 LightingNoLighting(SurfaceOutput s, fixed3 lightDir, fixed atten)
+		Pass
 		{
-			fixed4 c;
-			c.rgb = s.Albedo * 0.8; 
-			c.a = s.Alpha;
-			return c;
+			Name "ForwardLit"
+			Tags { "LightMode" = "UniversalForward" }
+
+			HLSLPROGRAM
+			#pragma vertex vert
+			#pragma fragment frag
+			#define _ENVIRONMENTREFLECTIONS_OFF
+			#include_with_pragmas "Assets/Rendering/URP/UrpLitKeywords.hlsl"
+			#include "Assets/Rendering/URP/UrpLit.hlsl"
+
+			struct Varyings
+			{
+				float4 positionCS : SV_POSITION;
+				float3 positionWS : TEXCOORD0;
+				float3 normalWS : TEXCOORD1;
+				float4 tangentWS : TEXCOORD2;
+				float3 vertPos : TEXCOORD3;
+				float3 normal : TEXCOORD4;
+				float4 tangent : TEXCOORD5;
+				float4 terrainData : TEXCOORD6;
+				float4 craterUV : TEXCOORD7;
+				float fresnel : TEXCOORD8;
+				UNITY_VERTEX_INPUT_INSTANCE_ID
+			};
+
+			Varyings vert(Attributes v)
+			{
+				Varyings o;
+				UNITY_SETUP_INSTANCE_ID(v);
+				UNITY_TRANSFER_INSTANCE_ID(v, o);
+				o.vertPos = v.positionOS.xyz;
+				o.terrainData = v.uv0;
+				o.normal = v.normalOS;
+				o.tangent = v.tangentOS;
+				float craterDst = abs(v.uv0.y);
+				float craterColWeight = (v.uv0.y < 0) ? 0 : 1;
+				float2 craterUV = 0.5 + float2(cos(v.uv0.x), sin(v.uv0.x)) * craterDst;
+				o.craterUV = float4(craterUV.xy, craterDst, craterColWeight);
+				o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
+				o.normalWS = TransformObjectToWorldNormal(v.normalOS);
+				o.tangentWS = float4(TransformObjectToWorldDir(v.tangentOS.xyz), v.tangentOS.w * GetOddNegativeScale());
+				o.positionCS = TransformWorldToHClip(o.positionWS);
+
+				// Fresnel (fade out when close to body)
+				float3 bodyWorldCentre = TransformObjectToWorld(float3(0, 0, 0));
+				float camRadiiFromSurface = (length(bodyWorldCentre - _WorldSpaceCameraPos.xyz) - bodyScale) / bodyScale;
+				float fresnelT = smoothstep(0, 1, camRadiiFromSurface);
+				float3 viewDir = normalize(o.positionWS - _WorldSpaceCameraPos.xyz);
+				o.fresnel = saturate(_FresnelStrength * fresnelT * pow(abs(1 + dot(viewDir, o.normalWS)), _FresnelPow));
+				return o;
+			}
+
+			half4 frag(Varyings i) : SV_Target
+			{
+				UNITY_SETUP_INSTANCE_ID(i);
+				MoonBInput input;
+				input.vertPos = i.vertPos;
+				input.normal = i.normal;
+				input.terrainData = i.terrainData;
+				input.tangent = i.tangent;
+				input.craterUV = i.craterUV;
+				input.fresnel = i.fresnel;
+				MoonBOutput s = MoonBSurface(input);
+
+				// The tangent-space normal into the world, as a surface shader's o.Normal is
+				float3 normalWS = normalize(i.normalWS);
+				float3 tangentWS = normalize(i.tangentWS.xyz);
+				float3 bitangentWS = cross(normalWS, tangentWS) * i.tangentWS.w;
+				float3 bumpedWS = normalize(mul(s.normalTS, float3x3(tangentWS, bitangentWS, normalWS)));
+				return UrpLit(i.positionCS, i.positionWS, bumpedWS, s.albedo, s.metallic, s.smoothness, 0, 1, false);
+			}
+			ENDHLSL
 		}
 
-		
-
-		void surf (Input IN, inout SurfaceOutputStandard o)
+		Pass
 		{
-			float4 texNoise = triplanar(IN.vertPos, IN.normal, _MainTexScale, _MainTex);
+			Name "ShadowCaster"
+			Tags { "LightMode" = "ShadowCaster" }
+			ZWrite On
+			ZTest LEqual
+			ColorMask 0
 
-			float steepness = 1 - dot(IN.normal, normalize(IN.vertPos));
+			HLSLPROGRAM
+			#pragma vertex vert
+			#pragma fragment frag
+			#pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+			#define UNITY_PASS_SHADOWCASTER
+			#include "Assets/Rendering/URP/UrpShadow.hlsl"
 
-			float height01 = remap01(length(IN.vertPos), heightMinMax.x, heightMinMax.y);
-			float t = 1-Blend(_TestParams.y,_TestParams.z, height01);
+			float4 vert(Attributes v) : SV_POSITION
+			{
+				UNITY_SETUP_INSTANCE_ID(v);
+				float4 p = v.positionOS;
+				FoldFarSunShadowCaster(p);
+				return ShadowClipPosition(p.xyz, v.normalOS);
+			}
 
-			float highAndFlat = (1 - remap01(steepness, 0.08, 0.2)) * Blend(0.6, 0.4, height01);
-
-			float biomeWeight = Blend(_AvgBiomeNoiseDst * _BiomeWeight, _BiomeBlendStrength, IN.terrainData.w + IN.terrainData.z * _BiomeWarpStrength);
-			//o.Albedo = lerp(_PrimaryColA, _PrimaryColB, biomeWeight);
-			//o.Albedo = steepness;
-			float heightBanded01 = saturate(int((height01+(texNoise.b-.5)*_TestParams.w) * _TestParams.z) / (_TestParams.z));
-			float3 colA = lerp(_PrimaryColA, _SecondaryColA, height01);
-			float3 colB = lerp(_PrimaryColB, _SecondaryColB, height01);
-
-			float3 compositeCol = lerp(colA, colB, biomeWeight);// * lerp(0.7, 1, texNoise.b);
-			compositeCol = lerp(compositeCol, _SteepCol, Blend(0.5, 0.18, height01));
-			//compositeCol = lerp(compositeCol, 1, highAndFlat);
-
-			// Ejecta
-			// Crater ejecta
-			//float ejectaColorWeight = IN.craterUV.w;
-			//float3 ejectaCol = _SecondaryColA;
-			float ejecta = tex2D(_CraterRay, IN.craterUV.xy).r;
-			float craterAlpha = IN.craterUV.z < 1;
-			//o.Albedo = lerp(biomeCol, ejectaCol, saturate(ejecta * 1.5) * craterAlpha);
-			//compositeCol = lerp(compositeCol, _SteepCol, steepness);
-			//	compositeCol = lerp(compositeCol, float3(1,0,0), ejecta * craterAlpha);
-			compositeCol = lerp(compositeCol, _FresnelCol, IN.fresnel);
-		
-			//o.Albedo = craterAlpha;
-			o.Albedo =compositeCol;
-
-			// Normals
-			float3 normalMapFlat = triplanarNormalTangentSpace(IN.vertPos, IN.normal, _NormalMapFlatScale, IN.tangent, _NormalMapFlat);
-			//float3 normalMapSteep = triplanarNormalTangentSpace(IN.vertPos, IN.normal, _NormalMapSteepScale, IN.tangent, _NormalMapSteep);
-			//float normalBlend = lerp(texNoise.r, texNoise.g, Blend(0, 2, terrainData.z));
-			//float3 flatAndSteepNormal = lerp(normalMapFlat, normalMapSteep, normalBlend);
-			//float3 normal = lerp(flatAndSteepNormal, normalMapSteep, steepness);
-			float3 normal = lerp(float3(0,0,1), normalMapFlat, _NormalMapStrength);
-			o.Normal = normal;
-
-			//o.Albedo = highAndFlat;
-			//o.Albedo = );
-
-			// Set metallic and smoothness
-			o.Metallic = 0;
-			o.Smoothness = 0;
-
+			half4 frag() : SV_Target
+			{
+				return 0;
+			}
+			ENDHLSL
 		}
-		ENDCG
+
+		Pass
+		{
+			Name "DepthOnly"
+			Tags { "LightMode" = "DepthOnly" }
+			ZWrite On
+			ColorMask R
+
+			HLSLPROGRAM
+			#pragma vertex vert
+			#pragma fragment frag
+
+			float4 vert(Attributes v) : SV_POSITION
+			{
+				UNITY_SETUP_INSTANCE_ID(v);
+				return TransformObjectToHClip(v.positionOS.xyz);
+			}
+
+			half frag(float4 p : SV_POSITION) : SV_Target
+			{
+				return p.z;
+			}
+			ENDHLSL
+		}
 	}
-	FallBack "Diffuse"
+	FallBack "Hidden/Universal Render Pipeline/FallbackError"
 }

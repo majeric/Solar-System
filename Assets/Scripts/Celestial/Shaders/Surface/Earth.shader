@@ -145,7 +145,6 @@ Shader "Celestial/Earth"
 		float4 FoldedPosition(Attributes v)
 		{
 			float4 p = v.positionOS;
-			FoldFarSunShadow(p);
 			if (_CellHiding > 0.5 && v.uv3.x > 0.5)
 			{
 				float c = v.uv3.x - 1;
@@ -240,7 +239,9 @@ Shader "Celestial/Earth"
 			float4 vert(Attributes v) : SV_POSITION
 			{
 				UNITY_SETUP_INSTANCE_ID(v);
-				return ShadowClipPosition(FoldedPosition(v).xyz, v.normalOS);
+				float4 p = FoldedPosition(v);
+				FoldFarSunShadowCaster(p);
+				return ShadowClipPosition(p.xyz, v.normalOS);
 			}
 
 			half4 frag() : SV_Target
