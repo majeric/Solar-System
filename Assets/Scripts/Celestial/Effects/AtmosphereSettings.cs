@@ -65,7 +65,10 @@ public class AtmosphereSettings : ScriptableObject
 			}
 		}
 		*/
-		if (!settingsUpToDate || !Application.isPlaying)
+		// The flag lives on this asset and outlives any one material: Unity keeps it through a script reload, so a new play
+		// session's new material came here "up to date", got nothing, and had no atmosphere at all. An empty material always
+		// needs filling
+		if (!settingsUpToDate || !Application.isPlaying || material.GetFloat(AtmosphereRadiusId) <= 0)
 		{
 			GameObject sun = GameObject.Find("Test Sun");
 			if (sun)
