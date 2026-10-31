@@ -1973,6 +1973,14 @@ top. Order is by priority (the user can move anything up). Done items move to th
   shuttle. 2026-10-30: built, compiled, checked in play at night 60-250 m over the pad and by day; awaiting Majeric's
   look
 
+- *Humble Abode:* **Join tiles: sockets and a small approved kit for every place ways meet** [now] (Majeric,
+  2026-10-30): Majeric, 2026-10-30: 'What about a tiling system?' Plan: docs/world-tiles.md. Free-placed tiles with
+  sockets, not a grid; first step is sockets, T junction, lane bridge and level crossing in a test yard. 2026-10-30
+  step 1 written, not yet run in Unity (main's editor closed, URP editor open, memory tight): Socket, TileKit, tile
+  nodes, graphs, Tile Yard and tests all type-check; the plain-maths nodes pass in the harness. Left, with main's
+  editor open: Tools > Geometry Nodes > Create Tile Graphs, tools/geonodes-tests.sh Tile, then
+  TestSites.Place('tile-yard') and TileYardViews.Shots. Mark look after that.
+
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
 Majeric's direction for what the game becomes. Not yet broken into tasks; each needs a design pass with Majeric first.
@@ -2310,6 +2318,12 @@ The ship and its stations, the astronaut aboard, flying, navigation and the auto
   (ShipLights.cs) counts Fair Weather as space, so a ship there runs its floodlights in night mode in the ring's
   daylight. Also, the floodlight lens meshes stay emissive by day with the lights off, and Daylight.At calls
   GetComponentInChildren on every body each frame (cache it if it shows in a profile).
+- **The shuttle's canopy needs fixing** [bug] (Majeric, 2026-10-30): Majeric, 2026-10-31: 'Clearly the canopy on the
+  shuttle needs to be fixed.' The pilot's view from the shuttle (shot of 30 October, scratchpad
+  shots/navball-landed.png) looks out through a faceted grey shell with a small bright opening, so the canopy seems to
+  block the view. Exact fault to be confirmed. *2026-10-30:* 2026-10-31: the magenta canopy is a URP-branch fault,
+  with the validator; main is the built-in pipeline and nothing there is changed. The grey faceted view from the seat
+  in main hasn't been checked: needs main's editor open.
 
 ### Multiplayer
 
@@ -2648,6 +2662,10 @@ The home planet: the wild, the towns, the space elevator.
   settingsUpToDate is true, so any caller that rebuilds an AtmosphereEffect material (PlanetEffects.Refresh) gets a
   material with no haze and blown-out land. The workshop works round it with MarkChanged() in
   PlanetWorkshop.RefreshEffects. Rendering-side fix: apply the settings whenever the material is freshly created.
+  *2026-10-30:* 2026-10-31: the URP clouds agent found the likely root: the 'up to date' flag lives on the shared
+  asset and survives a script reload, so a new play session's material is skipped (atmosphereRadius 0, no blue noise,
+  no baked table). Fixed on urp-spike in d0f7fd9 (an empty material is always filled); the same code is on main, so
+  port it.
 - **Elevator station lights may be duplicated, wasting light slots** [won't do] (2026-10-30): Found 2026-10-30 by the
   lights agent: a list of enabled lights near the elevator's base shows base-station and top-station lights several
   times at the same distance. Unconfirmed: possibly one per copy. Each takes a per-pixel slot, which feeds
@@ -2997,6 +3015,10 @@ The home planet: the wild, the towns, the space elevator.
   hedges, walls and fences, so ClaimRules.Allows(plan, ...) can't see them; WildScatter (off in the layout world)
   still uses its own Exclusions list; the fields and woods have no claim kind. Wire each new placer to
   ClaimRules.Allows as it is built.
+- **Clouds: shadows on the ground, temporal reprojection** (2026-10-30): From the URP clouds work, 2026-10-31,
+  estimates only: cloud shadows on the ground from a low-resolution top-down map, about 1 day, the biggest visible
+  gain; temporal reprojection at divisor 3-4, 40-55% off the march, about 2 days, ghosting risk near the ship; town
+  lights on cloud undersides, costly, lowest priority.
 
 ### Cats
 
@@ -3048,6 +3070,24 @@ The editor tools, the test suites, the to-do window, tidying.
 - **Try dropping the built-in pipeline's second depth pass** (2026-10-30): Idea from the URP spike, 2026-10-30
   (docs/urp-spike.md on branch urp-spike): URP's draw calls fell about 3.5x, likely because it copies depth instead of
   redrawing the scene (unmeasured). Cheap to try on the built-in pipeline, and it may hold much of the gain.
+- **URP port leftovers (on branch urp-spike)** (2026-10-30): From the shader audit, 2026-10-31: delete the unused
+  shaders (Hidden/Test, Unlit/Copy, Unlit/Phase, Unlit/Sun, AsteroidNearLit.cginc); CabinFlood and SunInterior still
+  use OnRenderImage and need passes in CameraSplitFeature; remove BloomEffect, FXAATest and their assets; Majeric to
+  look at asteroid shadows, the stars' sky mask, moons' normals, the ring's ground and crops, window and bounce light;
+  retune lamps; DepthNormals passes if SSAO moves to that source. *2026-10-30:* 2026-10-31, from the look test: clouds
+  draw a grey or white sheet near the ground on URP; find the editor's main-thread cost at Teakside (20-35 ms, not
+  lights or effects); Forward+ draws at most 256 lights per camera, so decide how to handle more town lights; grass
+  under lamps goes yellow-green; the sun fade at night in SunShadowCaster is a spike patch; check whether the built-in
+  has the same night sun leak. *2026-10-30:* 2026-10-31, from the validator: 23 shaders compile with SRP Batcher
+  verdicts (Temp/shader-validate.txt in the worktree; ShaderValidate and PinkScan on the branch). Left: Planet Rings'
+  _Opacity outside the cbuffer; a runtime-material pink scan; magenta path flecks (source unknown); render pass per
+  space; clouds' sheet; shadows from FoldFarSunShadowCaster unseen in play. *2026-10-30:* 2026-10-31: Majeric: Lague's
+  atmospheric scattering isn't working on URP; with the clouds agent. Volumetric clouds and gas giants too. SSAO off.
+  *2026-10-30:* 2026-10-31: clouds, gas giants and the atmosphere fixed on urp-spike (eeacf2e, d0f7fd9, b2f2f64).
+  Left: grain in dense giant haze; stepped terrain edges against clouds at half resolution (bilateral upscale); a pale
+  ring on Humble Abode from orbit; the elevator drawn as a dark bar from orbit; captures show stars by day
+  (SceneCapture's camera copy lacks the star fade); stray _screenCopy in CameraSplitFeature; Game view 28-54 ms on the
+  HUD, the march only 1-4 ms.
 
 ## Done
 
@@ -6572,6 +6612,12 @@ The frontend, the HUD, music and sound.
 
 The editor tools, the test suites, the to-do window, tidying.
 
+- 2026-10-30: [awaiting your look] **tools/unity.py in the main checkout can reach the URP worktree's editor**
+  (2026-10-30): Found 2026-10-31: with main's editor closed and the URP worktree's open, the unity CLI from the main
+  checkout talks to the URP editor, so 'playing' answered for the wrong project, and play-capture ran a refresh
+  against it. Make unity.py check the editor's data path against its own project, and refuse otherwise. *2026-10-30:*
+  Fixed: unity.py pins the CLI to this checkout (UNITY_PROJECT_PATH, inherited by everything run under locked) and
+  refuses any editor whose dataPath isn't its own Assets; awaiting Majeric's look.
 - 2026-10-30: [awaiting your look] **Physics tests: flaky and order-dependent (all the known cases)** (2026-10-01):
   Several physics tests fail in a full run but pass alone, on either ship: walk-out and stations on the graph ship;
   Humble Abode ladder and hard landing on the real ship. Earlier tests leave the ship docked, parked or moving. Each
