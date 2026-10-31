@@ -22,10 +22,14 @@ namespace Layout
 		/// How far short of a crossing that can't be made a way may stop (m)
 		private const float Refused = 40;
 
+		/// No lane bends tighter than this (m)
+		private const float TightestBend = 15;
+
 		private class Strip
 		{
 			public string what;
 			public Vector3 left0, middle0, right0, left1, middle1, right1;
+			public Vector3[] line;
 		}
 
 		private static List<CellTile> tiles;
@@ -87,7 +91,7 @@ namespace Layout
 					int mid = pieces[p + 1].from, last = pieces[p + 2].from;
 					strips.Add(new Strip
 					{
-						what = $"{what} of cell {c}", left0 = d[from] * radius, middle0 = d[mid] * radius, right0 = d[last] * radius, left1 = d[from + n - 1] * radius, middle1 = d[mid + n - 1] * radius,
+						line = d.GetRange(mid, n).ConvertAll(v => v * radius).ToArray(), what = $"{what} of cell {c}", left0 = d[from] * radius, middle0 = d[mid] * radius, right0 = d[last] * radius, left1 = d[from + n - 1] * radius, middle1 = d[mid + n - 1] * radius,
 						right1 = d[last + n - 1] * radius,
 					});
 				}
@@ -278,6 +282,71 @@ namespace Layout
 			Report(bad, "things on tiles");
 		}
 
+		/// A way mustn't look wiggly: the tightest a lane bends anywhere, its ease onto a socket included
+		[Test]
+		public void NoLaneKinksOntoASocket()
+		{
+			Load();
+			List<string> bad = new List<string>();
+			float tightest = float.MaxValue;
+			foreach (Strip strip in strips)
+			{
+				for (int i = 2; i + 2 < strip.line.Length; i++)
+				{
+					Vector3 a = strip.line[i - 2], b = strip.line[i], c = strip.line[i + 2];
+					float turn = Vector3.Angle(b - a, c - b) * Mathf.Deg2Rad;
+					float bend = turn < 1e-3f ? float.MaxValue : ((b - a).magnitude + (c - b).magnitude) / 2 / turn;
+					tightest = Mathf.Min(tightest, bend);
+					if (bend < TightestBend)
+					{
+						bad.Add($"{strip.what} bends at {bend:F1} m at {b}");
+						break;
+					}
+				}
+			}
+			Debug.Log($"Tile lanes: {strips.Count} strips, the tightest bend {tightest:F1} m");
+			Report(bad, "lanes kinked");
+		}
+
+		/// The graphs the world draws are saved assets that only Create Tile Graphs makes (not gn-examples): without them
+		/// every tile silently draws nothing while the tests of the kit, built in memory, still pass
+		[Test]
+		public void EveryTileTheWorldDrawsHasItsSavedGraph()
+		{
+			foreach (TileDefinition tile in TileKit.All)
+			{
+				string path = $"Assets/GeometryNodes/World/Tiles/{tile.Name}{TileKit.WorldSuffix}.asset";
+				global::GeometryNodes.GeometryGraph graph = UnityEditor.AssetDatabase.LoadAssetAtPath<global::GeometryNodes.GeometryGraph>(path);
+				Assert.IsNotNull(graph, $"{path} is missing: Tools > Geometry Nodes > Create Tile Graphs");
+				global::GeometryNodes.GraphResult result = graph.Evaluate(null);
+				Assert.IsTrue(result.Ok, $"{path}: {string.Join("; ", result.Errors)}");
+				global::GeometryNodes.GeometryOutput output = global::GeometryNodes.GeometryOutput.From(result, realiseInstances: false);
+				Assert.Greater(output.Meshes.Count + output.Parts.Count, 0, $"{path} draws nothing");
+			}
+		}
+
+		[Test]
+		public void AFullHoldWinsOverABlendReachingIt()
+		{
+			Vector3 at = Vector3.up * 6000, beside = at + Vector3.right * 25;
+			List<WaySeat> seats = new List<WaySeat>
+			{
+				new WaySeat { a = beside, b = beside, half = 2, sides = 40, levelA = 8, levelB = 8, endA = 40, endB = 40, firm = true, flatOn = beside },
+				new WaySeat { a = at, b = at, half = 10, sides = 40, levelA = 5, levelB = 5, endA = 40, endB = 40, firm = true, flatOn = at },
+			};
+			Assert.AreEqual(5, WaySeats.Apply(at, 0, 0, seats), 0.001f);
+		}
+
+		[Test]
+		public void ATilesBlendGivesWayToAnotherEdit()
+		{
+			Vector3 at = Vector3.up * 6000, along = at + Vector3.right * 22;
+			List<WaySeat> seats = new List<WaySeat> { new WaySeat { a = at, b = at, half = 10, sides = 24, levelA = 5, levelB = 5, endA = 24, endB = 24, firm = true, flatOn = at } };
+			Assert.Greater(WaySeats.Apply(along, 0, 0, seats), 1, "open ground blends");
+			Assert.AreEqual(-2, WaySeats.Apply(along, -2, 0, seats), 0.05f, "a channel stays");
+			Assert.AreEqual(5, WaySeats.Apply(at, -2, 0, seats), 0.01f, "the tile's own ground stays level");
+		}
+
 		[Test]
 		public void TheGroundUnderATileIsItsPlane()
 		{
@@ -297,7 +366,7 @@ namespace Layout
 					Vector3 facing = Quaternion.AngleAxis(side * 45, tile.at.normalized) * tile.forward;
 					Vector3 point = (tile.at + facing * kind.Shape.Apothem).normalized * radius;
 					float rise = (point - tile.at).sqrMagnitude / (2 * radius);
-					float ground = WaySeats.Apply(point, heights.HeightAt(point), byCell[cells.CellAt(point)] ?? new List<WaySeat>());
+					float ground = WaySeats.Apply(point, heights.HeightAt(point), heights.HeightAt(point), byCell[cells.CellAt(point)] ?? new List<WaySeat>());
 					if (Mathf.Abs(ground - (tile.level + rise)) > 0.005f)
 					{
 						string near = string.Join(", ", (byCell[cells.CellAt(point)] ?? new List<WaySeat>()).FindAll(s => Vector3.Distance(s.a, tile.at) < 60).ConvertAll(s => $"[{(s.a - tile.at).magnitude:F1}m {s.levelA - tile.level:F2}/{s.levelB - tile.level:F2} half {s.half:F1} sides {s.sides:F1} firm {s.firm}]"));

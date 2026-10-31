@@ -678,7 +678,7 @@ namespace Layout
 				Vector3 left = (Junctions.AtNode(aWorld, bWorld, s, 1) - p0).normalized;
 				float side = Vector3.Dot(Vector3.Cross(up0, heading), left) >= 0 ? 1 : -1;
 				Vector3 acrossS = Vector3.Cross(upS, -facing).normalized * side;
-				Vector3 c1 = p0 + heading * (length * 0.4f), c2 = socket + facing * (length * 0.4f);
+				Vector3 c1 = p0 + heading * (length * Junctions.EaseHandle), c2 = socket + facing * (length * Junctions.EaseHandle);
 				int n = Mathf.Max(3, Mathf.CeilToInt(length / PathStep) + 1);
 				for (int o = 0; o < offsets.Length; o++)
 				{

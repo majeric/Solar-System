@@ -238,7 +238,7 @@ namespace Layout
 				float height = WorldGroundEdits.Edited(point, ground, level, weight, lines[c] ?? noLines, pads[c] ?? noPads, edits.Settings.PadFlat, edits.Settings.SideSlope);
 				if (seats[c] != null)
 				{
-					height = WaySeats.Apply(point, height, seats[c]);
+					height = WaySeats.Apply(point, height, ground, seats[c]);
 				}
 				if (Mathf.Abs(height - ground) < 1e-3f)
 				{

@@ -1957,9 +1957,13 @@ top. Order is by priority (the user can move anything up). Done items move to th
   Next: step 2 windows (settings, the lobby screens, dialogs), step 3 the network (Lobby's states) in Session, then
   the ship and astronaut machines living under Playing. Awaiting Majeric's look.
 
-84. *Humble Abode:* **Run a train in the layout world** (2026-10-30): RailNetwork and RailTrain are off and read the
-    old plan, so nothing runs on the layout world's track or through its tunnels. Bores are built to the kit's gauge
-    (6.6 m wide, 5.2 m high) but no train has been through one.
+84. *Humble Abode:* **Run a train in the layout world** [look] (2026-10-30): RailNetwork and RailTrain are off and
+    read the old plan, so nothing runs on the layout world's track or through its tunnels. Bores are built to the
+    kit's gauge (6.6 m wide, 5.2 m high) but no train has been through one. 2026-10-31 agent: built. RailNetwork is on
+    and reads the layout (LayoutRailway: Corridors, Ground Edits, Routes): 24 lines, 131 km, 41 stations with a
+    platform near the camera, one train at Central Station on Line 1 (14.4 km, 5.4 km of bores, through the turnout
+    past Central). Ride test passes, new test 'Run the train along its whole line' passes. The old plan's chunks,
+    beds, far ribbon and grading are gone from RailNetwork. Awaiting Majeric's look.
 
 - *Humble Abode:* **Undersea glass railway tunnels** (Majeric, 2026-10-30): Majeric, 2026-10-22: trains tunnel 'under
   the sea in glass-walled tunnels'; asked again 2026-10-30. Planned: WorldRoutes prices them as
@@ -1991,14 +1995,25 @@ top. Order is by priority (the user can move anything up). Done items move to th
   settlements, picker counts 1605 of 1605. Graphs come from Tools > Geometry Nodes > Create Tile Graphs, not
   gn-examples. Check: lanes bend sharply into some sockets (the 4 m ease), ground ring round each tile, tiles missing
   in a player build as with other editor-loaded graphs. Awaiting Majeric's look *2026-10-31:* Correction: 259 tiles,
-  not 260.
+  not 260. 2026-10-31 step 2 fixes. Ring and black banks: a tile's ground now blends back over 10 to 48 m, as short as
+  keeps the blend's lean within 1 in 5 of the ground's own (WaySeats.BlendFor); several tiles' blends pull together
+  with no ring, and they give way to rail, river and terrace edits. Ease: as long as bends no tighter than 30 m, down
+  to 22 then 16 where there's no room, then a patch; a join beside a crossing gives way to it. Tightest lane bend now
+  26 m in the test. Counts in province 3: T20 103 to 66, bridges 4 to 2, T40 1, level crossing 1, dead ends 149, patch
+  T no room 100, lanes reach their settlements 1605 of 1605. Dead end's deck: heights were right (34 mm over the
+  ground); it looked buried in shots taken before the fine ground settled. New tests NoLaneKinksOntoASocket,
+  EveryTileTheWorldDrawsHasItsSavedGraph, AFullHoldWinsOverABlendReachingIt, ATilesBlendGivesWayToAnotherEdit;
+  LayoutTiles warns of a missing graph. Walked T20, T40, bridge, level crossing and dead end: no stall, no sinking.
+  Sheet: scratchpad tiles3/sheet3.png. awaiting Majeric's look
 
 - *Humble Abode:* **Railways split tangentially: minimum radius, turnouts, ladders** [look] [high priority] (Majeric,
   2026-10-30): Majeric, 2026-10-30: 'The train track when it splits, it splits at right angles and obviously trains
   can't make those kinds of turns.' Built: RailAlignment lays every line as straights and curves (main 300 m, branch
   190 m), each node has one direction, others leave at turnouts (Rail Turnout graphs), junctions under 500 m apart
   merge into one ladder, heights refitted within grade and level through turnouts. Tests RailAlignmentTests. See
-  docs/world-plan.md, How trains split and merge. Rebaked from the railways step. Awaiting Majeric's look.
+  docs/world-plan.md, How trains split and merge. Rebaked from the railways step. Awaiting Majeric's look. 2026-10-31:
+  a train has run it: Line 1's 14.4 km at no more than 1.2 m/s^2 across, every node passed within 2.4 degrees, levels
+  equal at every node. Awaiting Majeric's look.
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
@@ -2559,7 +2574,9 @@ The home planet: the wild, the towns, the space elevator.
   under Teakside's ground at 280-320 m. Ride test passes (floors within 0.077 m). Awaiting Majeric's look. 2026-10-25
   agent: the plan clashes behind the last bore hits are fixed (rail-plan-line-clashes): fine-ground hits in bores 15
   -> 2, near 9 -> 8 (all River 213's trench over Line 9 near Teakside, a water bug). Ride test passes. Awaiting
-  Majeric's look.
+  Majeric's look. 2026-10-31: the cars ride bogies on the layout's track: at most 0.38 m across on a 190 m curve, 0.39
+  m up or down at the worst grade break (rail-vertical-curves), one rigid train would be 1.40 m. Awaiting Majeric's
+  look.
 - **Lake basins cut a steep smooth gash into hillsides** [bug] (2026-10-25): Seen 2026-10-25 in the countryside
   renders (Appleforth farmland, plan cell 4273, looking at bearing 35): a steep, smooth wall is cut into the hillside
   down to a pond. It is plan lake 28 (394 m away, area 235,000 m2): the lake's ground edit carves a level basin into
@@ -2737,6 +2754,33 @@ The home planet: the wild, the towns, the space elevator.
   seams, 5.3 mm against a 5 mm limit), PlotsHaveAPathInFront (3347 against 8763). Geometry Nodes:
   RendererBakesALiveGraph, Rail Demo Open Track is 27 nodes, reference doc lacks the World/ building nodes. Seen
   2026-10-31.
+- **Railways: grades change at a point, no vertical curves** [bug] (2026-10-31): Found running the train (2026-10-31).
+  RailAlignment's FitHeights leaves the track's grade breaking at a single plan point: 211 breaks over 3% on the
+  network, 34 over 6%, 0.08 on Line 1 (a +4% to -4% summit in a bore at 13.3 km), up to 0.24 on the rack stretches. A
+  car hangs 0.39 m off the rails at its end at such a break, and the pantograph's collector goes 0.09 m into a bore's
+  crown at the sag at 2045 m on Line 1 (the cars keep 0.78 m). The train rides the rails as drawn and slows for them
+  (0.6 m/s^2), so it runs; proper rounding belongs in FitHeights, then rebake from corridors. Not done: the task was
+  not to rewrite the plan.
+- **Railways: stations in bores** [bug] (2026-10-31): Found running the train (2026-10-31). WorldTunnels lets a bore
+  carry on through a meeting, so some stations' track is underground: Town 26 and City 6 at the ends of Line 1's first
+  stretch (stretch 254 is all bore). The train stops there in the dark and the platform is built buried in the hill.
+  Either a station should bring its line out into daylight, or these become underground stations with a real box. 8 of
+  the 42 stations have track in a bore at them, City 6, City 2, Town 26, Town 12 and others (counted from the
+  corridors, 2026-10-31).
+- **Railways: a cell's coarse border ground stands in the train's gauge** [bug] (2026-10-31): Found running the train
+  (2026-10-31). Humble Abode/Body Generator/Cells/Cell 10102 Border Ground Collider overlaps the gauge along 185 m of
+  Line 1 (12785-12960 m) while the fine ground there builds; the fine Ground Collider itself lies flush with the bed.
+  The train is kinematic and the rider is shielded, so nothing touches, and the ride test now counts these apart.
+  Worth asking whether the border strip should follow the bed. 2026-10-31: Terrain Collider 23 did the same 30 m
+  before the portal at 13.2 km. Both are coarse colliders with the astronaut far off; the ride test now counts every
+  planet collider apart (37 samples), the ground sweep finds 0.
+- **Dark hole in the hillside under the viaduct past Central Station** [bug] (2026-10-31): Seen in the turnout render
+  (2026-10-31): a black patch of ground under the branch's viaduct just past the fork, on Line 1 about 12.75 km. Not
+  looked into: scratchpad render tr-turnout-close.png.
+- **Join tile: a metre gap between lanes and the T at Temp spot t-junction-20-1 (cell 2804, level 516 m, snow)** [bug]
+  (2026-10-31): Step 2 fixes, 2026-10-31: all three sockets show ground between the lane's end and the plate on this
+  high snowy T; another T 20 (cell 6192) and the T 40 join clean, and the plans' sockets match within 2 mm, so it
+  isn't the plan. Not found: try reading the lane's drawn height at the socket.
 
 ### Fair Weather
 
@@ -2810,10 +2854,6 @@ The editor tools, the test suites, the to-do window, tidying.
 - **'Land on Tansyport Pad' is skipped: the old settlements are off** [bug] [low priority] (2026-10-30): 2026-10-30:
   the test can't run: OldSystems.Settlements is false, so SettlementStreamer is never made and no pads are planned. It
   now reports SKIP. Move it to a plan settlement's pad when those have them, or remove it.
-- **'Ride the train' fails: no train at Central Station in 90 s** [bug] (2026-10-30): 2026-10-30: fails the same on
-  all three tries (alone and with the elevator ride): World.RailNetwork.Instance has no Train 90 s after the
-  elevator-base placement. Not investigated: the layout code was being changed by other agents. Slow test, so not in
-  the default suite.
 
 ### Performance
 
@@ -3052,6 +3092,19 @@ The home planet: the wild, the towns, the space elevator.
   estimates only: cloud shadows on the ground from a low-resolution top-down map, about 1 day, the biggest visible
   gain; temporal reprojection at divisor 3-4, 40-55% off the march, about 2 days, ghosting risk near the ship; town
   lights on cloud undersides, costly, lowest priority.
+- **Railways: a line that can only go on by reversing** (2026-10-31): From reading the layout (2026-10-31).
+  RailAlignment gives each node one direction, and several lines leave a node on the same side (the main line from
+  Teakside reaches City 6 and the next main line leaves back the way it came; 3 stations have all their lines on one
+  side). A train can't run through without reversing, so the runner's lines end there: 24 lines, one train on Line 1.
+  Real railways reverse at such stations; the cab at the other end already drives the other way, but the train has no
+  way to change lines. 3 rack stretches (grades 20-25%) are left out of every line.
+- **Join tiles: thin dark streak at a bridge's deck end at low sun** [won't do] [low priority] (2026-10-31): After the
+  longer blends, a lane bridge's seat still stops in 1 m at the deck's end (Abutment), so a short steep bank shows
+  dark beside the abutment when the sun is low (lane bridge at cell 9449). Much smaller than the old blobs.
+- **Tool: tile views that wait for the fine ground and the sun at the spot** [won't do] [low priority] (2026-10-31):
+  wait-sun reads the ship, parked at the elevator, so far spots came out at night; TileViews.Sun(i) reads the spot. A
+  short tools script doing site, settled wait, sun, shots and walk (one exists in the agent's scratch folder) would
+  save the next agent an hour. Suggestion, awaiting Majeric's say.
 
 ### Cats
 
@@ -6653,6 +6706,11 @@ The frontend, the HUD, music and sound.
 
 The editor tools, the test suites, the to-do window, tidying.
 
+- 2026-10-31: [awaiting your look] **'Ride the train' fails: no train at Central Station in 90 s** (2026-10-30):
+  2026-10-30: fails the same on all three tries (alone and with the elevator ride): World.RailNetwork.Instance has no
+  Train 90 s after the elevator-base placement. Not investigated: the layout code was being changed by other agents.
+  Slow test, so not in the default suite. 2026-10-31: fixed. The train waited on the old world streamer; it now comes
+  from the layout. Ride passes: 1805 m to Town 40 Station in 132 s. Awaiting Majeric's look.
 - 2026-10-30: [awaiting your look] **tools/unity.py in the main checkout can reach the URP worktree's editor**
   (2026-10-30): Found 2026-10-31: with main's editor closed and the URP worktree's open, the unity CLI from the main
   checkout talks to the URP editor, so 'playing' answered for the wrong project, and play-capture ran a refresh

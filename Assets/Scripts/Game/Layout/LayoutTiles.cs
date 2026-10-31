@@ -58,6 +58,8 @@ namespace Layout
 				placed[k] = new List<Placed>();
 				if (!graphs[k])
 				{
+					// (a tile with no graph draws nothing, and nothing else says so)
+					Debug.LogWarning($"Layout tiles: {TileKit.All[k].Name}'s world graph is missing, so those tiles won't draw: run Tools > Geometry Nodes > Create Tile Graphs");
 					continue;
 				}
 				GraphResult result = graphs[k].Evaluate(null);

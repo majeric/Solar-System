@@ -60,8 +60,12 @@ namespace Layout
 		/// Off any socket by more than this (degrees), a T won't take the arms
 		private const float WidestTurn = 35;
 
-		/// The shortest ease, and how many times a socket's sideways offset from the lane's line an ease runs (m)
-		private const float ShortestEase = 4, EasePerOffset = 3;
+		/// An ease is as short as bends no tighter than it may, from ShortestEase up to LongestEase, in steps (m)
+		private const float ShortestEase = 6, LongestEase = 60, EaseStep = 2;
+
+		/// How tight an ease may bend (m): the first where there's room, and with room for none the join stays a patch. A way
+		/// must arrive square, but it mustn't look wiggly
+		private static readonly float[] Bends = { 30, 22, 16 };
 
 		/// A way keeps this much straight between what stands at its ends (m)
 		private const float Between = 2;
@@ -96,7 +100,8 @@ namespace Layout
 			public CellCrossing crossing;
 			public LaneCrossing laneKind;
 			public int region;
-			public float s, span, ease;
+			public float s, span, ease, cosine;
+			public int tight;
 			public TileDefinition tile;
 			public Vector3 at, forward;
 			public float level;
@@ -128,6 +133,9 @@ namespace Layout
 			public float level;
 			public readonly Dictionary<Way, (int side, float ease)> arrivals = new Dictionary<Way, (int, float)>();
 			public string why;
+
+			/// Which of Bends its eases keep to
+			public int tight;
 		}
 
 		private class Way
@@ -173,7 +181,7 @@ namespace Layout
 			province = region;
 			Gather();
 			FindCrossings();
-			for (int round = 0; round < 8; round++)
+			for (int round = 0; round < 24; round++)
 			{
 				foreach (Node node in nodes.Values)
 				{
@@ -325,9 +333,8 @@ namespace Layout
 			item.forward = forward;
 			item.tile = river ? TileKit.LaneBridge : TileKit.LevelCrossing;
 			float apothem = item.tile.Shape.Apothem;
-			float sine = Mathf.Sqrt(Mathf.Max(0, 1 - Mathf.Pow(Vector3.Dot(forward, along), 2)));
-			item.ease = Ease(apothem, sine);
-			item.span = 2 * (apothem + item.ease);
+			item.cosine = Vector3.Dot(forward, along);
+			Measure(item);
 			float atSockets = (heights.HeightAt(item.at + forward * apothem) + heights.HeightAt(item.at - forward * apothem)) / 2;
 			if (river)
 			{
@@ -351,7 +358,39 @@ namespace Layout
 			item.kind = ItemKind.Tile;
 		}
 
-		private static float Ease(float apothem, float sine) => Mathf.Max(ShortestEase, apothem * sine * EasePerOffset);
+		/// How long a lane's ease must be to reach a socket apothem from the middle of what it stands on, the lane's line
+		/// running through that middle: cosine, how squarely the socket faces along the line
+		private static float Ease(float apothem, float cosine, int tight)
+		{
+			float sine = Mathf.Sqrt(Mathf.Max(0, 1 - cosine * cosine));
+			Vector2 line = new Vector2(Mathf.Abs(cosine), sine), socket = Vector2.right * apothem;
+			float ease = ShortestEase;
+			while (ease < LongestEase && Junctions.EaseBend(line * (apothem + ease), -line, socket, Vector2.right) < Bends[tight])
+			{
+				ease += EaseStep;
+			}
+			return ease;
+		}
+
+		private static void Measure(Item item)
+		{
+			float apothem = item.tile.Shape.Apothem;
+			item.ease = Ease(apothem, item.cosine, item.tight);
+			item.span = 2 * (apothem + item.ease);
+		}
+
+		/// A join with too little room: its eases bend tighter, and with none left it stays a patch
+		private static void GiveRoom(Node node)
+		{
+			if (node.tight + 1 < Bends.Length)
+			{
+				node.tight++;
+			}
+			else
+			{
+				node.patch = true;
+			}
+		}
 
 		// ------------------------------------------------------------------------------------------------------------
 		// A meeting of lanes
@@ -445,8 +484,11 @@ namespace Layout
 				{
 					int side = TeeSides[(i + rotate) % 3];
 					Vector3 facing = Quaternion.AngleAxis(side * 45, up) * forward;
-					float sine = Mathf.Sqrt(Mathf.Max(0, 1 - Mathf.Pow(Vector3.Dot(facing, round[i].d), 2)));
-					arrivals[i] = (round[i].way, side, Ease(apothem, sine));
+					arrivals[i] = (round[i].way, side, Ease(apothem, Vector3.Dot(facing, round[i].d), node.tight));
+				}
+				if (tile == TileKit.Junction40 && !System.Array.TrueForAll(arrivals, arrival => arrival.ease + apothem + PatchReach + Between <= shortest))
+				{
+					continue;
 				}
 				if (Stand(node, tile, forward, arrivals, "T"))
 				{
@@ -675,12 +717,12 @@ namespace Layout
 				{
 					if (tileA && item.s - item.span / 2 < low + Between)
 					{
-						way.nodeA.patch = true;
+						GiveRoom(way.nodeA);
 						changed = true;
 					}
 					if (tileB && item.s + item.span / 2 > high - Between)
 					{
-						way.nodeB.patch = true;
+						GiveRoom(way.nodeB);
 						changed = true;
 					}
 				}
@@ -688,10 +730,25 @@ namespace Layout
 				{
 					continue;
 				}
-				bool blocked = item.s - item.span / 2 < low + Between || item.s + item.span / 2 > high - Between;
+				bool blockedA = item.s - item.span / 2 < low + Between, blockedB = item.s + item.span / 2 > high - Between;
+				bool blocked = blockedA || blockedB;
 				foreach (Item other in way.items)
 				{
 					blocked |= other != item && other.kind != ItemKind.Refused && Mathf.Abs(other.s - item.s) < (other.span + item.span) / 2 + Between;
+				}
+				if (blocked && item.tight + 1 < Bends.Length)
+				{
+					item.tight++;
+					Measure(item);
+					changed = true;
+					continue;
+				}
+				// (a crossing can't move, so the join beside it gives way, to a patch in the end)
+				if (blockedA && tileA || blockedB && tileB)
+				{
+					GiveRoom(blockedA && tileA ? way.nodeA : way.nodeB);
+					changed = true;
+					continue;
 				}
 				if (blocked || !Clear(item.at, item.tile.Shape.Radius, null, way))
 				{
@@ -709,7 +766,7 @@ namespace Layout
 			if (high - low < Between && (tileA || tileB))
 			{
 				// Two joins too close: one stays a patch (loosening the kit, not the lanes: docs/world-tiles.md, Risks)
-				(tileB ? way.nodeB : way.nodeA).patch = true;
+				GiveRoom(tileA && (!tileB || way.nodeA.tight < way.nodeB.tight) ? way.nodeA : way.nodeB);
 				changed = true;
 			}
 			return changed;

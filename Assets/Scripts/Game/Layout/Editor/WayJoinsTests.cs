@@ -82,7 +82,7 @@ namespace Layout
 				float radius = plan.seed.magnitude;
 				List<Vector3> d = prepared.directions;
 				deadEnds += prepared.deadEnds.Count;
-				float Ground(Vector3 p) => WaySeats.Apply(p, plan.EditedHeight(CellPlan.ToLocal(plan.seed, p), heights.HeightAt(p), settings), seatsOf[c] ?? noSeats);
+				float Ground(Vector3 p) => WaySeats.Apply(p, plan.EditedHeight(CellPlan.ToLocal(plan.seed, p), heights.HeightAt(p), settings), heights.HeightAt(p), seatsOf[c] ?? noSeats);
 
 				// Every way's lines and every patch's outline
 				List<(Vector3 left, Vector3 middle, Vector3 right)> wayEnds = new List<(Vector3, Vector3, Vector3)>();
