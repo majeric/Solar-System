@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Profiling;
 using UnityEngine.Rendering;
 
 /// Renders one planet's clouds into a low-resolution target (they only need the depth buffer, not the scene colour),
@@ -37,6 +38,9 @@ public class CloudEffect
 	private static readonly int SurfaceTintId = Shader.PropertyToID("surfaceTint");
 	private static readonly int UseFlowId = Shader.PropertyToID("useFlow");
 	private static readonly int WorldToPlanetId = Shader.PropertyToID("worldToPlanet");
+
+	/// What the cloud march costs on the GPU: Sampler.GetRecorder()'s gpuElapsedNanoseconds, while enabled
+	public static readonly CustomSampler Sampler = CustomSampler.Create("Planet Clouds", true);
 
 	private Material cloudMaterial;
 	private Material compositeMaterial;
@@ -200,8 +204,10 @@ public class CloudEffect
 	{
 		targets[0] = cloudTarget;
 		targets[1] = depthTarget;
+		cmd.BeginSample(Sampler);
 		cmd.SetRenderTarget(targets, cloudTarget.depthBuffer);
 		cmd.DrawProcedural(Matrix4x4.identity, cloudMaterial, 0, MeshTopology.Triangles, 3);
+		cmd.EndSample(Sampler);
 	}
 
 	/// The last render's cloud light/transmittance and cloud distance (planet radii), for the atmosphere pass

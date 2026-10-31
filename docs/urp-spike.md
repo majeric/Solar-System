@@ -157,3 +157,33 @@ Abode's own frame, field of view, screen size, sun height and sun direction. Sun
 
 `TownLights` and `LookRun` are needed there for a like-for-like town, or the main shots will show an empty Teakside. Both compiled
 on the built-in but have never run on it, including its lamp conversion. The spots hold only if the layout bake matches.
+
+## Addendum: clouds, gas giants and the atmosphere (2026-10-30, night)
+
+**Clouds.** `CloudEffect.Render` drew straight away, inside `GetMaterials()`, and URP calls that from `RecordRenderGraph`: the frame is
+only being written down then, not run. So the march read the last camera's depth and matrices (the far camera's), the ground stopped
+no ray, and rays went on through the planet to the clouds on the far side: the grey sheet. Now Render only sets the material, and
+`CloudEffect.Draw(cmd)` runs at the head of the Planet Effects pass. The shader builds its own full-screen triangle, so nothing has to
+save and restore the matrices. Gas giants share this and came right with it. No other URP cause turned up: depth, view rays, UV flip and
+colour space were all as they should be. Anything that renders for a pass must run in the render function, never while recording.
+
+**Atmosphere missing.** `AtmosphereSettings` kept "up to date" on the shared asset. That flag survives a script reload, so a new play
+session's new material was skipped and left empty (radius 0: seen on the live material). It depended on the session, not the view or
+the sun, so it looked intermittent. An empty material is now always filled. The same code is on the main branch, untested there.
+
+**Cost.** The march on the GPU (`CloudEffect.Sampler`), half resolution of 1236x772, milliseconds, median of 8 readings:
+
+| View | Before | Sun march every 3rd sample (kept) | Divisor 3 | Divisor 4 |
+|---|---|---|---|---|
+| Humble Abode, ground | 0.76 | 0.43 | 0.35 | 0.35 |
+| In the cloud | 1.06 | 1.04 | 0.78 | 0.61 |
+| Above it | 0.99 | 0.88 | 0.69 | 0.60 |
+| Orbit | 0.97 | 0.85 | 0.69 | 0.48 |
+| Sleeping Giant, whole | 1.99 | 1.06 | 1.51 | 1.21 |
+| Just above | 2.44 | 1.26 | 1.54 | 1.23 |
+| Inside | 4.43 | 2.47 | 2.39 | 1.93 |
+
+The Before column is the mean of two runs; the others are one run. Tried and dropped: longer strides through empty air (no gain, slower in places), and leaving the erosion noise out of the sun's
+rays (under 10% on giants, and it darkened them visibly). Light reuse adds a little grain deep in the haze. Not built: temporal reprojection.
+
+Renders: `docs/urp-spike/clouds/`. The review camera differs from the Game view: a copy gets no star fade, so stars show by day in shots only.
