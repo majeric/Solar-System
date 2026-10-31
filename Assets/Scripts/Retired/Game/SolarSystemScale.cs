@@ -38,7 +38,7 @@ public class SolarSystemScale : MonoBehaviour
 		float gravityScale = massModel == MassModel.ConstantDensity ? scale : 1f;
 		_velocityScale = Mathf.Sqrt(scale * gravityScale);
 
-		_bodies = FindObjectsByType<CelestialBody>(FindObjectsSortMode.InstanceID);
+		_bodies = GameWorld.CurrentOrScene.Bodies;
 		Vector3[] originalPositions = new Vector3[_bodies.Length];
 		Vector3[] originalVelocities = new Vector3[_bodies.Length];
 		float[] originalRadii = new float[_bodies.Length];
