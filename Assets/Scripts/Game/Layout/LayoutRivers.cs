@@ -1,7 +1,8 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using GeometryNodes;
+using Unity.Profiling;
 using UnityEngine;
 
 namespace Layout
@@ -30,15 +31,19 @@ namespace Layout
 		/// How far round the camera cells are built (m), and how far it moves before the set is worked out again (m)
 		private const float Reach = 300, Recentre = 60;
 
-		/// Each frame builds for at most this long (ms), a step at a time
-		private const double Budget = 2;
+		/// Each frame builds a step at a time within the builders' shared budget (FrameBudget); a step named for the profiler
+		private static readonly ProfilerMarker StepMarker = new ProfilerMarker("LayoutRivers.Step");
 
 		/// Above this height over the planet's radius (m), nothing is built
 		private const float Highest = 1500;
 
 		/// The water stands this far above the channel's bed (m; the channel is cut 2 m below the banks), at points this
 		/// far apart along it (m)
-		private const float WaterDepth = 1.2f, WaterStep = 2.5f;
+		public const float WaterDepth = 1.2f;
+		private const float WaterStep = 2.5f;
+
+		/// How far up its banks a river's water stands, as a share of them
+		public const float WaterUpTheBanks = 0.6f;
 
 		/// A bend this sharp (radians a metre) or sharper sorts the river's stones; a bed falling this steeply (m a metre)
 		/// is a rapid
@@ -87,6 +92,9 @@ namespace Layout
 		private const float MeetLake = 25;
 		private readonly Dictionary<int, List<(int lake, int triangle)>> lakeParts = new Dictionary<int, List<(int, int)>>();
 		private CellPack.Reader workerReader;
+
+		/// What each claim keeps off its ground (ClaimRules): no reed or tussock on a lane, crossing, bridge or town path
+		private ClaimRules rules;
 		private Material water;
 		private Material bedMaterial;
 		private readonly Dictionary<int, GameObject> built = new Dictionary<int, GameObject>();
@@ -123,7 +131,7 @@ namespace Layout
 			{
 				return;
 			}
-			foreach (CelestialBody found in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+			foreach (CelestialBody found in GameWorld.CurrentOrScene.Bodies)
 			{
 				if (found.bodyName == "Humble Abode" && found.GetComponent<PlanetRotation>() && !FindFirstObjectByType<LayoutRivers>())
 				{
@@ -147,6 +155,7 @@ namespace Layout
 			}
 			cells = WorldCells.FromBytes(System.IO.File.ReadAllBytes(cellsPath));
 			workerReader = new CellPack.Reader(packPath);
+			rules = ClaimRules.Load(body.bodyName);
 			lakesPath = $"{Folder}/{body.bodyName} Lakes.bytes";
 			Shader shader = Shader.Find("HumbleAbode/World Water");
 			if (shader)
@@ -197,8 +206,10 @@ namespace Layout
 				LoadLakes();
 				lakesLoaded = true;
 			}
-			System.Diagnostics.Stopwatch frame = System.Diagnostics.Stopwatch.StartNew();
-			while (frame.Elapsed.TotalMilliseconds < Budget)
+			// The cells in line, a step at a time within the builders' shared budget; a step waiting on a worker, a job or the
+			// GPU ends the turn (asked again and again, the wait spent the whole budget)
+			FrameBudget.Begin(FrameBudget.Builder.Rivers);
+			while (FrameBudget.Has(FrameBudget.Builder.Rivers))
 			{
 				if (building == null)
 				{
@@ -219,7 +230,11 @@ namespace Layout
 					cellMs = 0;
 				}
 				System.Diagnostics.Stopwatch step = System.Diagnostics.Stopwatch.StartNew();
-				bool more = building.MoveNext();
+				bool more;
+				using (StepMarker.Auto())
+				{
+					more = building.MoveNext();
+				}
 				double ms = step.Elapsed.TotalMilliseconds;
 				cellMs += ms;
 				if (ms > slowestStepMs)
@@ -235,7 +250,12 @@ namespace Layout
 					totalMs += cellMs;
 					Report = $"{built.Count} cells' rivers built, {waiting.Count} waiting; {cellsMade} made, {totalMs / cellsMade:F1} ms a cell over frames, the slowest step {slowestStepMs:F1} ms ({slowestStep})";
 				}
+				else if (building.Current == FrameBudget.Wait)
+				{
+					break;
+				}
 			}
+			FrameBudget.End(FrameBudget.Builder.Rivers);
 			if (!ground && LayoutCellGround.Instance)
 			{
 				ground = LayoutCellGround.Instance;
@@ -478,6 +498,24 @@ namespace Layout
 		/// reader, so it runs on a worker thread
 		private class Prepared
 		{
+			/// The cell's plan, whose claims say what may stand where, and its own with its neighbours' (their lanes, paths
+			/// and junctions reach over its ground)
+			public CellPlan plan;
+			public List<CellPlan> near;
+
+			/// Whether no claim in this cell's or its neighbours' plans keeps this occupant off a point
+			public bool Allows(ClaimRules rules, Vector3 point, Occupant who)
+			{
+				foreach (CellPlan one in near ?? new List<CellPlan> { plan })
+				{
+					if (!rules.Allows(one, point, who))
+					{
+						return false;
+					}
+				}
+				return true;
+			}
+
 			public readonly List<List<Station>> runs = new List<List<Station>>();
 			public readonly List<Thing> things = new List<Thing>();
 
@@ -525,10 +563,10 @@ namespace Layout
 		};
 
 		private static Prepared Prepare(CellPack.Reader source, int cell, WorldLakes lakes, List<(int lake, int triangle)> lakeParts, LayoutCellGround ground,
-			Dictionary<long, int> lakeTriangles)
+			Dictionary<long, int> lakeTriangles, ClaimRules rules)
 		{
 			CellPlan plan = source.Read(cell);
-			Prepared prepared = new Prepared();
+			Prepared prepared = new Prepared { plan = plan };
 			if (lakes != null && lakeParts != null)
 			{
 				foreach ((int l, int t) in lakeParts)
@@ -570,7 +608,7 @@ namespace Layout
 							prepared.bed.Add(s.at + s.across * (side * (s.waterHalf + BedBeyond)));
 						}
 					}
-					Grass(run, random, prepared.things, cell);
+					Grass(run, random, prepared.things, cell, plan, rules);
 					Stones(run, random, prepared.things);
 				}
 			}
@@ -690,7 +728,7 @@ namespace Layout
 					{
 						at = at, across = across, channelHalf = channel, banks = banks,
 						// The water reaches into the banks until they rise past it, and no further
-						waterHalf = channel + banks * 0.6f + 0.3f,
+						waterHalf = channel + banks * WaterUpTheBanks + 0.3f,
 						bed = Mathf.Lerp(piece.editHeight[i], piece.editHeight[i + 1], t),
 						water = Mathf.Lerp(piece.editHeight[i], piece.editHeight[i + 1], t) + WaterDepth,
 						bend = Mathf.Lerp(bend[i], bend[i + 1], t), fall = fall, along = along + length * t,
@@ -974,35 +1012,19 @@ namespace Layout
 			int startLake = LakeAt(run[0].at);
 			if (endLake >= 0)
 			{
+				// The water never stands under the lake it runs into, and the ribbon goes on until it is over the lake's
+				// triangles, where the lake's own water takes over
 				float surface = lakes.Lakes[endLake].surface;
-				// The first station from the top whose water is at or under the surface: cut between it and the one before
-				for (int i = 1; i < run.Count; i++)
+				for (int i = 0; i < run.Count; i++)
 				{
-					if (run[i].water > surface)
-					{
-						continue;
-					}
-					Station before = run[i - 1], after = run[i];
-					float t = before.water > surface ? (before.water - surface) / (before.water - after.water) : 0;
-					Station meet = before;
-					meet.at = Vector3.Lerp(before.at, after.at, t);
-					meet.across = Vector3.Lerp(before.across, after.across, t).normalized;
-					meet.waterHalf = Mathf.Lerp(before.waterHalf, after.waterHalf, t);
-					meet.channelHalf = Mathf.Lerp(before.channelHalf, after.channelHalf, t);
-					meet.bed = Mathf.Lerp(before.bed, after.bed, t);
-					meet.along = Mathf.Lerp(before.along, after.along, t);
-					meet.water = surface;
-					run.RemoveRange(i, run.Count - i);
-					if (t > 0)
-					{
-						run.Add(meet);
-					}
-					break;
+					Station s = run[i];
+					s.water = Mathf.Max(s.water, surface);
+					run[i] = s;
 				}
 			}
 			if (startLake < 0 || run.Count < 2)
 			{
-				return false;
+				return endLake >= 0;
 			}
 			float length = run[run.Count - 1].along - run[0].along;
 			for (int i = 0; i < run.Count; i++)
@@ -1026,14 +1048,15 @@ namespace Layout
 		/// start, each seeding those near it, so it gathers in clumps. The band it may grow in starts up the bank, reaches
 		/// further out on the inside of a bend and starts higher on the outside, where the bank is cut steep; reeds by
 		/// the water, tussocks further up
-		private static void Grass(List<Station> run, System.Random random, List<Thing> things, int cell)
+		private static void Grass(List<Station> run, System.Random random, List<Thing> things, int cell, CellPlan plan, ClaimRules rules)
 		{
 			// Each bank grown on its own, so both have their clumps
-			Bank(run, 1, random, things, cell * 2);
-			Bank(run, -1, random, things, cell * 2 + 1);
+			Bank(run, 1, random, things, cell * 2, plan, rules);
+			Bank(run, -1, random, things, cell * 2 + 1, plan, rules);
 		}
 
-		private static void Bank(List<Station> run, float side, System.Random random, List<Thing> things, int seed)
+		/// (a spot can grow only where no claim covering it keeps bank plants off: ClaimRules)
+		private static void Bank(List<Station> run, float side, System.Random random, List<Thing> things, int seed, CellPlan plan, ClaimRules rules)
 		{
 			List<Vector3> spots = new List<Vector3>();
 			List<bool> canGrow = new List<bool>();
@@ -1048,8 +1071,9 @@ namespace Layout
 				float to = s.channelHalf + s.banks + (inside ? 4 : 1.5f);
 				for (float offset = from; offset <= to; offset += 1.25f)
 				{
-					spots.Add(s.at + s.across * (side * offset));
-					canGrow.Add(true);
+					Vector3 spot = s.at + s.across * (side * offset);
+					spots.Add(spot);
+					canGrow.Add(rules.Allows(plan, spot, Occupant.BankPlant));
 					fromWater.Add(offset - s.waterHalf);
 				}
 			}
@@ -1108,6 +1132,44 @@ namespace Layout
 			}
 		}
 
+		/// A cell's rivers laid out with its neighbours' joined (around: their beds and things reach over its ground), and
+		/// every thing asked of this cell's claims and its neighbours' (a lane on an edge meeting its corner, a junction
+		/// another cell owns), so no grass stands on a lane, path or crossing whoever's plan holds it
+		private static Prepared PrepareWithNeighbours(CellPack.Reader source, int cell, int[] around, int[] neighbours, WorldLakes lakes,
+			List<(int lake, int triangle)> parts, LayoutCellGround meet, Dictionary<long, int> lakeTriangles, ClaimRules rules)
+		{
+			Prepared own = Prepare(source, cell, lakes, parts, meet, lakeTriangles, rules);
+			List<CellPlan> plans = new List<CellPlan> { own.plan };
+			foreach (int n in around)
+			{
+				Prepared other = Prepare(source, n, lakes, null, null, lakeTriangles, rules);
+				plans.Add(other.plan);
+				Join(own, other, n);
+			}
+			foreach (int n in neighbours)
+			{
+				if (System.Array.IndexOf(around, n) < 0)
+				{
+					plans.Add(source.Read(n));
+				}
+			}
+			own.near = plans;
+			own.things.RemoveAll(thing => !own.Allows(rules, thing.at, OccupantOf(thing.kind)));
+			return own;
+		}
+
+		/// The river grass, reeds and stones a cell would stand (its own and its neighbours', the claims' rules asked as
+		/// when it is built), each with what it is to the rules: for the layout's tests
+		public static List<(Vector3 at, Occupant what)> RiverThings(CellPack.Reader source, int cell, int[] around, ClaimRules rules)
+		{
+			List<(Vector3, Occupant)> found = new List<(Vector3, Occupant)>();
+			foreach (Thing thing in PrepareWithNeighbours(source, cell, around, around, null, null, null, null, rules).things)
+			{
+				found.Add((thing.at, OccupantOf(thing.kind)));
+			}
+			return found;
+		}
+
 		/// A neighbour's beds and things joined to a cell's, to be laid and stood only where they lie over its ground (not
 		/// its water, which its own cell builds whole)
 		private static void Join(Prepared into, Prepared other, int otherCell)
@@ -1128,6 +1190,9 @@ namespace Layout
 			return (run[Mathf.Min(run.Count - 1, i + 1)].at - run[Mathf.Max(0, i - 1)].at).normalized;
 		}
 
+		/// What a thing is, to the claims' rules: the grass and reeds bank plants, the stones rocks
+		private static Occupant OccupantOf(int kind) => kind == Tussock || kind == Reeds ? Occupant.BankPlant : Occupant.Rock;
+
 		private static Thing Stone(System.Random random, int kind, Vector3 at, float smallest, float biggest)
 		{
 			return new Thing { kind = kind, variant = random.Next(Variants), at = at, turn = Range(random, 0, Mathf.PI * 2), scale = Range(random, smallest, biggest) };
@@ -1143,23 +1208,19 @@ namespace Layout
 			// (whether the fine ground can answer for its near triangles, asked here: Unity's objects are the main thread's)
 			LayoutCellGround meet = ground && ground.Indexed ? ground : null;
 			// (with the fine ground, its neighbours' beds and things too: they reach over its ground)
-			int[] around = ground ? Neighbours(cell) : new int[0];
+			int[] neighbours = Neighbours(cell);
+			int[] around = ground ? neighbours : new int[0];
 			System.Threading.Tasks.Task<Prepared> task = System.Threading.Tasks.Task.Run(() =>
 			{
 				lock (workerReader)
 				{
 					lakeParts.TryGetValue(cell, out List<(int, int)> parts);
-					Prepared own = Prepare(workerReader, cell, lakes, parts, meet, lakeTriangles);
-					foreach (int n in around)
-					{
-						Join(own, Prepare(workerReader, n, lakes, null, null, lakeTriangles), n);
-					}
-					return own;
+					return PrepareWithNeighbours(workerReader, cell, around, neighbours, lakes, parts, meet, lakeTriangles, rules);
 				}
 			});
 			while (!task.IsCompleted)
 			{
-				yield return null;
+				yield return FrameBudget.Wait;
 			}
 			if (task.IsFaulted)
 			{
@@ -1183,6 +1244,14 @@ namespace Layout
 				else
 				{
 					Water(holder.transform, prepared.runs[r], radius, scale, $"River Water {r + 1}");
+				}
+				if (!FrameBudget.Has(FrameBudget.Builder.Rivers))
+				{
+					yield return null;
+					if (!holder)
+					{
+						yield break;
+					}
 				}
 			}
 			LakeWater(holder.transform, prepared, radius, scale);
@@ -1217,7 +1286,7 @@ namespace Layout
 			});
 			while (!answered)
 			{
-				yield return null;
+				yield return FrameBudget.Wait;
 			}
 			directionBuffer.Release();
 			heightBuffer.Release();
@@ -1228,14 +1297,33 @@ namespace Layout
 			System.Threading.Tasks.Task edit = System.Threading.Tasks.Task.Run(() => LayoutGround.Edit(directions, heights));
 			while (!edit.IsCompleted)
 			{
-				yield return null;
+				yield return FrameBudget.Wait;
 			}
 			lastStep = $"cell {cell}, the beds";
 			// The grass and stones round the lakes' shores (their ground known now, so placed here)
 			List<(Thing thing, Vector3 at)> shore = new List<(Thing, Vector3)>();
-			if (prepared.lakeParts.Count > 0)
+			// (with the fine ground, the beds' triangles too: pure arithmetic, on a worker)
+			bool onFineGround = ground;
+			List<(string label, List<Vector3> triangles, List<Vector4> attributes)> beds = null;
+			Task working = Task.Run(() =>
 			{
-				Shores(prepared, directions, heights, lakeFrom, radius, scale, cell, shore);
+				if (prepared.lakeParts.Count > 0)
+				{
+					Shores(prepared, directions, heights, lakeFrom, radius, scale, cell, shore);
+				}
+				if (onFineGround)
+				{
+					beds = BedInputs(prepared, directions, heights, thingCount, lakeFrom, radius, cell);
+				}
+			});
+			while (!working.IsCompleted)
+			{
+				yield return FrameBudget.Wait;
+			}
+			if (working.IsFaulted || !holder)
+			{
+				Debug.LogWarning($"Layout rivers: cell {cell}'s shores and beds couldn't be worked out: {working.Exception?.GetBaseException().Message}");
+				yield break;
 			}
 			Vector3[] footing = null;
 			if (ground)
@@ -1245,7 +1333,6 @@ namespace Layout
 				LayoutCellGround.GroundSurface surface = ground.Surface(cell);
 				Matrix4x4 toBody = ground.UnitToBody;
 				Matrix4x4 toUnit = toBody.inverse;
-				List<(string label, List<Vector3> triangles, List<Vector4> attributes)> beds = BedInputs(prepared, directions, heights, thingCount, lakeFrom, radius, cell);
 				Vector3[] standing = new Vector3[prepared.things.Count + shore.Count];
 				for (int i = 0; i < standing.Length; i++)
 				{
@@ -1271,7 +1358,7 @@ namespace Layout
 				});
 				while (!laying.IsCompleted)
 				{
-					yield return null;
+					yield return FrameBudget.Wait;
 				}
 				if (laying.IsFaulted || !holder)
 				{
@@ -1280,6 +1367,14 @@ namespace Layout
 				foreach ((string label, LayoutCellGround.GroundSurface.Laid laid) in laying.Result.laid)
 				{
 					LaidBed(holder.transform, laid, toBody, label);
+					if (!FrameBudget.Has(FrameBudget.Builder.Rivers))
+					{
+						yield return null;
+						if (!holder)
+						{
+							yield break;
+						}
+					}
 				}
 				// Things off the fine ground are left out; the rest stand on it
 				footing = new Vector3[standing.Length];
@@ -1326,7 +1421,7 @@ namespace Layout
 				GraphJob job = graph ? GraphJob.Start(graph, new Dictionary<string, object> { ["Seed"] = variant + 1 }, Matrix4x4.identity, realise: true) : null;
 				while (job != null && !job.IsDone)
 				{
-					yield return null;
+					yield return FrameBudget.Wait;
 				}
 				lastStep = $"cell {cell}, {Kinds[kind]} {variant}'s template";
 				templates[kind, variant] = Template(job != null && job.Result != null && job.Failure == null ? GeometryOutput.From(job.Result) : null);
@@ -1344,6 +1439,14 @@ namespace Layout
 			Dictionary<(Material, bool), List<CombineInstance>> byMaterial = new Dictionary<(Material, bool), List<CombineInstance>>();
 			for (int i = 0; i < prepared.things.Count + shore.Count; i++)
 			{
+				if (i % 64 == 63 && !FrameBudget.Has(FrameBudget.Builder.Rivers))
+				{
+					yield return null;
+					if (!holder)
+					{
+						yield break;
+					}
+				}
 				bool byRiver = i < prepared.things.Count;
 				Thing thing = byRiver ? prepared.things[i] : shore[i - prepared.things.Count].thing;
 				Vector3 at = byRiver ? directions[i] * (heights[i] * scale) : shore[i - prepared.things.Count].at;
@@ -1469,7 +1572,9 @@ namespace Layout
 						triangles.Add(vertices.Count);
 						vertices.Add(up * (level * scale));
 						normals.Add(up);
-						colours.Add(new Color(Mathf.Clamp01(depth / 6), 0, 0, Mathf.Lerp(0.6f, 0.92f, Mathf.Clamp01(depth / 3))));
+						// The river's own scale (0.3 at the edge to 0.9 in the middle, see ShapeWater), so the two match where they meet
+						float middle = Mathf.Clamp01(depth / 2);
+						colours.Add(new Color(Mathf.Lerp(0.3f, 0.9f, middle), 0, 0, Mathf.Lerp(0.6f, 0.92f, middle)));
 					}
 				}
 				FaceUp(vertices, triangles);
@@ -1749,10 +1854,11 @@ namespace Layout
 				return;
 			}
 			System.Random random = new System.Random(cell * 41 + 9);
+			// Only where no claim covering the spot keeps bank plants off (ClaimRules: a lane, crossing or path by the shore)
 			bool[] canGrow = new bool[spots.Count];
 			for (int i = 0; i < canGrow.Length; i++)
 			{
-				canGrow[i] = true;
+				canGrow[i] = prepared.Allows(rules, spots[i], Occupant.BankPlant);
 			}
 			int starts = Mathf.Max(1, spots.Count / 40);
 			int[] planted = Heliopause.GeometryNodes.KerrSeedingNode.Grow(spots.ToArray(), canGrow, starts, 3f * scale, 0.35f, 0.2f, 0.5f, 80, cell + 7, out int _, out float _);
@@ -1767,7 +1873,7 @@ namespace Layout
 						scale = reeds ? Range(random, 1.1f, 1.8f) : Range(random, 0.8f, 1.4f),
 					}, spots[i]));
 				}
-				else if (Mathf.Abs(above[i]) < 0.3f && random.NextDouble() < 0.06)
+				else if (Mathf.Abs(above[i]) < 0.3f && random.NextDouble() < 0.06 && prepared.Allows(rules, spots[i], Occupant.Rock))
 				{
 					shore.Add((Stone(random, Rock, Vector3.zero, 0.15f, 0.4f), spots[i]));
 				}

@@ -24,7 +24,7 @@ namespace Heliopause.GeometryNodes.Editor
 
 		public static readonly string[] Names =
 		{
-			"Rail Track", "Rail Viaduct", "Rail Viaduct Deck", "Rail Pier", "Rail Bore", "Rail Mountain Portal", "Rail Glass Tunnel", "Rail Shore Portal", "Rail Station", "Rail Train", "Rail Demo",
+			"Rail Track", "Rail Viaduct", "Rail Viaduct Deck", "Rail Pier", "Rail Bore", "Rail Hill Portal", "Rail Mountain Portal", "Rail Glass Tunnel", "Rail Shore Portal", "Rail Station", "Rail Train", "Rail Demo",
 			"Lane Bridge", "Rail Level Crossing",
 		};
 
@@ -55,6 +55,7 @@ namespace Heliopause.GeometryNodes.Editor
 			if (save)
 			{
 				EnsureFolder(Folder);
+				BoreMaterial();
 			}
 			_made = new Dictionary<string, GeometryGraph>();
 			Add("Rail Track", TrackGraph);
@@ -62,6 +63,7 @@ namespace Heliopause.GeometryNodes.Editor
 			Add("Rail Viaduct Deck", ViaductDeckGraph);
 			Add("Rail Pier", PierGraph);
 			Add("Rail Bore", BoreGraph);
+			Add("Rail Hill Portal", HillPortalGraph);
 			Add("Rail Mountain Portal", MountainPortalGraph);
 			Add("Rail Glass Tunnel", GlassTunnelGraph);
 			Add("Rail Shore Portal", ShorePortalGraph);
@@ -356,9 +358,11 @@ namespace Heliopause.GeometryNodes.Editor
 		private static void BoreGraph(GraphBuilder b)
 		{
 			Param(b, "Curve", ValueKind.Geometry, null, "The line the bore follows: the top of the ballast");
-			Param(b, "Segment Length", ValueKind.Float, 4f, "The longest piece swept at a time (m)", 1, 10, true);
-			Param(b, "Lamp Spacing", ValueKind.Float, 40f, "A lamp every so many metres", 10, 120, true);
-			b.Output(Join(b, TrackGroup(b, 0f, 4.7f), Part(b, "Lining", BoreLining), Part(b, "Floor", BoreFloor), Part(b, "Lighting", BoreLighting)), "Geometry");
+			Param(b, "Segment Length", ValueKind.Float, 6f, "The longest piece swept at a time (m)", 1, 10, true);
+			Param(b, "Lamp Spacing", ValueKind.Float, 24f, "A lamp every so many metres", 10, 120, true);
+			b.Output(Join(b, TrackGroup(b, 0f, 4.7f), Part(b, "Lining", BoreLining), Part(b, "Floor", BoreFloor), Part(b, "Solid Floor", p => BoreSolid(p, new Vector3(0, -0.45f, 0), 10.6f, 0.8f, "Bore Floor")),
+				Part(b, "Solid Crown", p => BoreSolid(p, new Vector3(0, 5.7f, 0), 10.6f, 1f, "Bore Crown")), Part(b, "Solid Left", p => BoreSolid(p, new Vector3(-4.3f, 2.8f, 0), 2f, 6f, "Bore Wall")),
+				Part(b, "Solid Right", p => BoreSolid(p, new Vector3(4.3f, 2.8f, 0), 2f, 6f, "Bore Wall")), Part(b, "Lighting", BoreLighting)), "Geometry");
 		}
 
 		/// The lining, one open section whose faces look inwards, and the dado along its foot
@@ -370,14 +374,23 @@ namespace Heliopause.GeometryNodes.Editor
 			return Slot(b, Join(b, shell, dado), Plain);
 		}
 
-		/// The floor: concrete slabs a piece each, which are what you walk on
+		/// The floor: concrete slabs a piece each, under the track, each long enough to meet the next however the points
+		/// along a short run are stretched to fit it (up to twice their spacing)
 		private static GraphBuilder.NodeRef BoreFloor(GraphBuilder b)
 		{
 			GraphBuilder.NodeRef spots = Spots(b, Line(b), "Segment Length", 2f);
-			GraphBuilder.NodeRef slab = Move(b, Box(b, Vector3.one), new Vector3(0, -0.45f, 0), new Vector3(6.6f, 0.8f, 4.3f));
-			GraphBuilder.NodeRef drawn = Paint(b, slab, Floor);
-			GraphBuilder.NodeRef solid = b.Node("Geometry/Box Collider").Set("Name", "Bore Floor").From(drawn, "Geometry", "Geometry");
-			return Slot(b, Along(b, spots, solid, "Floor slabs"), Plain);
+			GraphBuilder.NodeRef slab = Move(b, Box(b, Vector3.one), new Vector3(0, -0.45f, 0), new Vector3(6.6f, 0.8f, 12.4f));
+			return Slot(b, Along(b, spots, Paint(b, slab, Floor), "Floor slabs"), Plain);
+		}
+
+		/// What stands round you in the bore, long boxes at a time, none drawn. Under the hill there is no ground to catch
+		/// anyone who gets through the lining. Each reaches past the next point but one, as the points of a short run are
+		/// stretched to fit it
+		private static GraphBuilder.NodeRef BoreSolid(GraphBuilder b, Vector3 at, float width, float height, string name)
+		{
+			const float spacing = 8f, length = 2 * spacing + 0.6f;
+			GraphBuilder.NodeRef box = Walkable(b, Move(b, Box(b, Vector3.one), at, new Vector3(width, height, length)), name);
+			return Along(b, Spots(b, Line(b), spacing, spacing), box, name + "s");
 		}
 
 		/// Emissive strips along both walls, and the real lamps: a fixture and a point light every Lamp Spacing

@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace Layout
 {
@@ -20,7 +20,8 @@ namespace Layout
 			{
 				return "Work out the ground edits and gather the claims first";
 			}
-			WorldStreets streets = WorldStreets.Lay(heights, cells, settlements, claims, edits, WorldRoutesBaker.Load(bodyName), settings);
+			WorldStreets streets = WorldStreets.Lay(heights, cells, settlements, claims, edits, WorldRoutesBaker.Load(bodyName), settings,
+				LayoutSettingsAssets.For(bodyName).claimRules, WorldLanesBaker.Load(bodyName));
 			System.IO.File.WriteAllBytes(PathFor(bodyName), streets.ToBytes());
 			return $"{bodyName}: {Summary(streets)}; laid out in {timer.ElapsedMilliseconds} ms";
 		}

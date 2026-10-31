@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
@@ -114,8 +114,9 @@ namespace Layout
 		}
 
 		public static WorldStreets Lay(WorldHeights heights, WorldCells cells, WorldSettlements settlements, WorldClaims claims, WorldGroundEdits edits, WorldRoutes routes,
-			StreetSettings settings)
+			StreetSettings settings, ClaimRules rules = null, WorldLanes lanes = null)
 		{
+			rules ??= ClaimRules.Default;
 			claims.Candidates(cells, out List<int>[] lineCandidates, out List<int>[] spotCandidates);
 			List<int> none = new List<int>();
 			List<StreetPath> paths = new List<StreetPath>();
@@ -136,7 +137,9 @@ namespace Layout
 					outline[k] = CellPlan.ToLocal(seed, cells.Corner(c, k));
 				}
 
-				// The block: the cell drawn in from each edge by half the path along it
+				// The block: the cell drawn in from each edge by half the path along it. A way runs between its corners' nodes,
+				// which may be merged junctions (WorldLanes.Merged): the block is drawn in from that line too, and a way merged
+				// away is gone (its junction's patch takes its place)
 				List<Vector2> block = new List<Vector2>(outline);
 				for (int k = 0; k < corners; k++)
 				{
@@ -144,11 +147,21 @@ namespace Layout
 					Vector2 b = outline[(k + 1) % corners];
 					bool inside = settlements.SettlementOf[cells.Neighbour(c, k)] == s;
 					float width = inside ? settings.StreetWidth : settings.EdgePathWidth;
-					if ((!inside || c < cells.Neighbour(c, k)) && !OverRailBridge(cells.Corner(c, k), cells.Corner(c, (k + 1) % corners), width, claims, spotCandidates[c] ?? none))
+					int from = cells.CellCorners[cells.Start[c] + k], to = cells.CellCorners[cells.Start[c] + (k + 1) % corners];
+					Vector3 nodeA = lanes != null ? lanes.NodeAt(cells, from) : cells.Corners[from];
+					Vector3 nodeB = lanes != null ? lanes.NodeAt(cells, to) : cells.Corners[to];
+					bool gone = nodeA == nodeB;
+					if (!gone && (!inside || c < cells.Neighbour(c, k)) && !OverRailBridge(nodeA, nodeB, width, claims, spotCandidates[c] ?? none) &&
+					    !KeptOff(nodeA, nodeB, width, claims, rules, spotCandidates[c] ?? none))
 					{
-						paths.Add(new StreetPath { kind = inside ? PathKind.Street : PathKind.Edge, a = cells.Corner(c, k), b = cells.Corner(c, (k + 1) % corners), width = width });
+						paths.Add(new StreetPath { kind = inside ? PathKind.Street : PathKind.Edge, a = nodeA, b = nodeB, width = width });
 					}
 					block = Clip(block, a, Inward(a, b, outline), width / 2);
+					if (!gone && (nodeA != cells.Corners[from] || nodeB != cells.Corners[to]))
+					{
+						Vector2 na = CellPlan.ToLocal(seed, nodeA), nb = CellPlan.ToLocal(seed, nodeB);
+						block = Clip(block, na, Inward(na, nb, outline), width / 2);
+					}
 				}
 				if (block.Count < 3)
 				{
@@ -220,7 +233,7 @@ namespace Layout
 					{
 						world[i] = CellPlan.ToWorld(seed, piece[i]);
 					}
-					if (OnClaim(world, claims, lineCandidates[c] ?? none, spotCandidates[c] ?? none))
+					if (OnClaim(world, claims, rules, lineCandidates[c] ?? none, spotCandidates[c] ?? none))
 					{
 						continue;
 					}
@@ -504,10 +517,31 @@ namespace Layout
 			return false;
 		}
 
-		/// Whether a plot lies on a railway, river, crossing or other claimed spot: tried at its corners, the middles of
-		/// its sides, its centre and halfway from its centre to each corner (lanes and walls on the cell edges give way
-		/// to the streets)
-		private static bool OnClaim(Vector3[] corners, WorldClaims claims, List<int> lines, List<int> spots)
+		/// Whether a path from a to b would reach a claimed spot that keeps ways off (ClaimRules: a lake): left out, its
+		/// ground open
+		private static bool KeptOff(Vector3 a, Vector3 b, float width, WorldClaims claims, ClaimRules rules, List<int> spots)
+		{
+			Vector3 s = b - a;
+			foreach (int i in spots)
+			{
+				SpotClaim spot = claims.Spots[i];
+				if (!rules.Excludes(spot.kind, false, Occupant.Way))
+				{
+					continue;
+				}
+				float t = s.sqrMagnitude > 0 ? Mathf.Clamp01(Vector3.Dot(spot.centre - a, s) / s.sqrMagnitude) : 0;
+				if ((a + s * t - spot.centre).magnitude < spot.radius + width / 2)
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+
+		/// Whether a plot lies where a claim keeps buildings off (ClaimRules: a railway, river, crossing or other claimed
+		/// spot): tried at its corners, the middles of its sides, its centre and halfway from its centre to each corner
+		/// (lanes and walls on the cell edges give way to the streets)
+		private static bool OnClaim(Vector3[] corners, WorldClaims claims, ClaimRules rules, List<int> lines, List<int> spots)
 		{
 			Vector3 centre = Vector3.zero;
 			foreach (Vector3 p in corners)
@@ -515,7 +549,8 @@ namespace Layout
 				centre += p;
 			}
 			centre /= corners.Length;
-			if (claims.StripAt(centre, lines, spots, false) != ClaimKind.None)
+			bool Taken(Vector3 p) => !claims.Allows(p, -1, Occupant.Building, rules, lines, spots, false);
+			if (Taken(centre))
 			{
 				return true;
 			}
@@ -523,8 +558,7 @@ namespace Layout
 			{
 				Vector3 p = corners[i];
 				Vector3 q = corners[(i + 1) % corners.Length];
-				if (claims.StripAt(p, lines, spots, false) != ClaimKind.None || claims.StripAt((p + q) / 2, lines, spots, false) != ClaimKind.None ||
-				    claims.StripAt((p + centre) / 2, lines, spots, false) != ClaimKind.None)
+				if (Taken(p) || Taken((p + q) / 2) || Taken((p + centre) / 2))
 				{
 					return true;
 				}

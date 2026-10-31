@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Unity.Jobs;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -53,8 +54,16 @@ namespace Layout
 		/// Whether everything wanted is built and shown, nothing waiting
 		public bool Settled => building == null && !replan && plannedReach == Reach;
 
-		/// Each frame builds for at most this long (ms), a step at a time
+		/// The planet's tiles are given their cells for at most this long a frame (ms), at the start; the cells themselves
+		/// are built within the builders' shared budget (FrameBudget)
 		private const double Budget = 3;
+
+		/// The parts of a round, named for the profiler
+		private static readonly ProfilerMarker StepMarker = new ProfilerMarker("LayoutCellGround.Step");
+		private static readonly ProfilerMarker PlanMarker = new ProfilerMarker("LayoutCellGround.Plan");
+		private static readonly ProfilerMarker BorderMarker = new ProfilerMarker("LayoutCellGround.Border");
+		private static readonly ProfilerMarker SwapMarker = new ProfilerMarker("LayoutCellGround.Swap");
+		private static readonly ProfilerMarker MeshesMarker = new ProfilerMarker("LayoutCellGround.Meshes");
 
 		private const string Folder = "Assets/Generated/Layout";
 
@@ -142,7 +151,7 @@ namespace Layout
 			{
 				return;
 			}
-			foreach (CelestialBody found in FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+			foreach (CelestialBody found in GameWorld.CurrentOrScene.Bodies)
 			{
 				if (found.bodyName == "Humble Abode" && found.GetComponent<PlanetRotation>() && !FindFirstObjectByType<LayoutCellGround>())
 				{
@@ -236,25 +245,34 @@ namespace Layout
 				return;
 			}
 
-			System.Diagnostics.Stopwatch frame = System.Diagnostics.Stopwatch.StartNew();
-			while (building != null && frame.Elapsed.TotalMilliseconds < Budget)
+			// The round a step at a time within the builders' shared budget; a step waiting on a worker, the GPU or the
+			// planet's cut ends the turn (asked again and again, the wait spent the whole budget)
+			if (building != null)
 			{
-				System.Diagnostics.Stopwatch step = System.Diagnostics.Stopwatch.StartNew();
-				bool more = building.MoveNext();
-				if (step.Elapsed.TotalMilliseconds > slowestStepMs)
+				FrameBudget.Begin(FrameBudget.Builder.Ground);
+				while (building != null && FrameBudget.Has(FrameBudget.Builder.Ground))
 				{
-					slowestStepMs = step.Elapsed.TotalMilliseconds;
-					slowestStep = lastStep;
+					System.Diagnostics.Stopwatch step = System.Diagnostics.Stopwatch.StartNew();
+					bool more;
+					using (StepMarker.Auto())
+					{
+						more = building.MoveNext();
+					}
+					if (step.Elapsed.TotalMilliseconds > slowestStepMs)
+					{
+						slowestStepMs = step.Elapsed.TotalMilliseconds;
+						slowestStep = lastStep;
+					}
+					if (!more)
+					{
+						building = null;
+					}
+					else if (building.Current == FrameBudget.Wait)
+					{
+						break;
+					}
 				}
-				if (!more)
-				{
-					building = null;
-				}
-				else if (building.Current != null)
-				{
-					// (a wait: a worker or the GPU)
-					break;
-				}
+				FrameBudget.End(FrameBudget.Builder.Ground);
 			}
 
 			if (Time.unscaledTime < nextCheck)
@@ -336,6 +354,8 @@ namespace Layout
 		/// first, nearest first, then the border), then all swapped in at once
 		private IEnumerator Build(Vector3 direction)
 		{
+			PlanMarker.Begin();
+			lastStep = "planning the round";
 			Vector3 at = direction * seedRadius;
 			int start = cells.CellAt(at);
 			HashSet<int> wantFine = new HashSet<int> { start };
@@ -393,6 +413,8 @@ namespace Layout
 			}
 
 			RefreshLog.Write("fine ground", $"round: {wantFine.Count} fine wanted, {missing.Count} to make ({string.Join(",", missing)}), {wantBorder.Count} border");
+			PlanMarker.End();
+			yield return null;
 			foreach (int c in missing)
 			{
 				lastStep = $"fine cell {c}";
@@ -405,6 +427,7 @@ namespace Layout
 
 			// The border, each against the fine cells beside it now
 			Dictionary<int, Piece> newBorder = new Dictionary<int, Piece>();
+			List<(int cell, string around)> toMake = new List<(int, string)>();
 			foreach (int b in wantBorder)
 			{
 				string around = Around(b, wantFine);
@@ -413,20 +436,54 @@ namespace Layout
 					continue;
 				}
 				RefreshLog.Write("fine ground", built != null ? $"border cell {b} made again: fine neighbours {built.around} -> {around}" : $"border cell {b} made (fine neighbours {around})");
-				lastStep = $"border cell {b}";
-				newBorder[b] = MakeBorder(b, wantFine, around);
-				yield return false;
+				toMake.Add((b, around));
+			}
+			if (toMake.Count > 0)
+			{
+				// Their arrays worked out on a worker, all together (nothing else touches the shared points meanwhile); their
+				// meshes made here, a few a frame
+				lastStep = $"{toMake.Count} border cells' arrays";
+				Task<BorderData[]> bordering = Task.Run(() =>
+				{
+					BorderData[] all = new BorderData[toMake.Count];
+					for (int i = 0; i < all.Length; i++)
+					{
+						all[i] = BorderArrays(toMake[i].cell, wantFine);
+					}
+					return all;
+				});
+				while (!bordering.IsCompleted)
+				{
+					yield return FrameBudget.Wait;
+				}
+				if (bordering.IsFaulted)
+				{
+					Debug.LogWarning($"Layout cell ground: the border cells couldn't be worked out on a worker: {bordering.Exception?.GetBaseException().Message}");
+				}
+				for (int i = 0; i < toMake.Count; i++)
+				{
+					(int b, string around) = toMake[i];
+					lastStep = $"border cell {b}";
+					using (BorderMarker.Auto())
+					{
+						newBorder[b] = MakeBorder(b, around, bordering.IsFaulted ? BorderArrays(b, wantFine) : bordering.Result[i]);
+					}
+					yield return null;
+				}
 			}
 
 			// The planet's last cut finished before this one starts: holes changed mid-cut were cut all over again
 			while (generator.HolesBusy)
 			{
 				lastStep = "waiting for the planet's cut";
-				yield return true;
+				yield return FrameBudget.Wait;
 			}
 			lastStep = "the swap";
 			System.Diagnostics.Stopwatch swapTimer = System.Diagnostics.Stopwatch.StartNew();
-			Swap(wantFine, wantBorder, newBorder);
+			using (SwapMarker.Auto())
+			{
+				Swap(wantFine, wantBorder, newBorder);
+			}
 			RefreshLog.Write("fine ground", $"the swap took {swapTimer.Elapsed.TotalMilliseconds:F1} ms");
 			Forget(at);
 			Report = $"{shownFine.Count} fine cells and {shownBorder.Count} border cells shown, {fine.Count} fine built; {cellsMade} made, {cellMs / Mathf.Max(1, cellsMade):F1} ms a fine cell on the main thread, " +
@@ -1254,7 +1311,7 @@ namespace Layout
 		private void LiftOntoNewGround(HashSet<int> wantFine, HashSet<int> wantBorder)
 		{
 			List<Rigidbody> bodies = new List<Rigidbody>();
-			PlayerController player = FindFirstObjectByType<PlayerController>();
+			PlayerController player = GameWorld.Current?.Player;
 			if (player && player.GetComponent<Rigidbody>())
 			{
 				bodies.Add(player.GetComponent<Rigidbody>());
@@ -1626,7 +1683,7 @@ namespace Layout
 			});
 			while (!laying.IsCompleted)
 			{
-				yield return null;
+				yield return FrameBudget.Wait;
 			}
 			if (laying.IsFaulted)
 			{
@@ -1634,6 +1691,7 @@ namespace Layout
 				yield break;
 			}
 			Lattice lattice = laying.Result.lattice;
+			List<PadEdit> portals = LayoutGround.PortalsReaching(cell);
 
 			// Heights for every point that isn't a near vertex (those are the near mesh's own)
 			main.Start();
@@ -1651,7 +1709,7 @@ namespace Layout
 			main.Stop();
 			while (!answered)
 			{
-				yield return null;
+				yield return FrameBudget.Wait;
 			}
 			directionBuffer.Release();
 			heightBuffer.Release();
@@ -1661,23 +1719,24 @@ namespace Layout
 				yield break;
 			}
 
-			// The points a neighbour built already made: theirs, exactly
-			Dictionary<long, Shared> known = new Dictionary<long, Shared>();
-			for (int n = 0; n < lattice.keys.Count; n++)
-			{
-				if (lattice.keys[n] < InsideKeys && shared.TryGetValue(lattice.keys[n], out Shared point))
-				{
-					known[lattice.keys[n]] = point;
-				}
-			}
+			// The points a neighbour built already made: theirs, exactly (looked up on the worker: only this round's steps
+			// touch the store, one after another, so nothing writes it meanwhile)
 			Task<FineArrays> meshing = Task.Run(() =>
 			{
+				Dictionary<long, Shared> known = new Dictionary<long, Shared>();
+				for (int n = 0; n < lattice.keys.Count; n++)
+				{
+					if (lattice.keys[n] < InsideKeys && shared.TryGetValue(lattice.keys[n], out Shared point))
+					{
+						known[lattice.keys[n]] = point;
+					}
+				}
 				LayoutGround.Edit(directions, heights);
-				return FineMesh(lattice, laying.Result.mine, directions, heights, known);
+				return FineMesh(lattice, laying.Result.mine, directions, heights, known, portals);
 			});
 			while (!meshing.IsCompleted)
 			{
-				yield return null;
+				yield return FrameBudget.Wait;
 			}
 			if (meshing.IsFaulted)
 			{
@@ -1686,26 +1745,47 @@ namespace Layout
 			}
 			FineArrays arrays = meshing.Result;
 
-			main.Start();
-			foreach ((long key, Shared point) in arrays.boundary)
+			// The points this cell shares stored for its neighbours, on a worker
+			Task storing = Task.Run(() =>
 			{
-				shared.TryAdd(key, point);
+				foreach ((long key, Shared point) in arrays.boundary)
+				{
+					shared.TryAdd(key, point);
+				}
+			});
+			while (!storing.IsCompleted)
+			{
+				yield return FrameBudget.Wait;
 			}
-			Mesh colliderMesh = MakeMesh($"Cell {cell} Ground Collider", arrays.collider, ColliderLayout, arrays.triangles, arrays.bounds);
+			if (storing.IsFaulted)
+			{
+				Debug.LogWarning($"Layout cell ground: cell {cell}'s shared points couldn't be stored: {storing.Exception?.GetBaseException().Message}");
+			}
+
+			main.Start();
+			Mesh colliderMesh;
+			using (MeshesMarker.Auto())
+			{
+				colliderMesh = MakeMesh($"Cell {cell} Ground Collider", arrays.collider, ColliderLayout, arrays.triangles, arrays.bounds);
+			}
 			JobHandle bake = new BakeJob(colliderMesh.GetInstanceID()).Schedule();
 			JobHandle.ScheduleBatchedJobs();
 			main.Stop();
 			while (!bake.IsCompleted)
 			{
-				yield return null;
+				yield return FrameBudget.Wait;
 			}
 			bake.Complete();
 
 			main.Start();
 			arrays.data.cell = cell;
 			Piece piece = new Piece { cell = cell, fine = true, colliderMesh = colliderMesh, data = arrays.data };
-			piece.renderMesh = MakeMesh($"Cell {cell} Ground", arrays.render, RenderLayout, arrays.triangles, arrays.bounds);
+			using (MeshesMarker.Auto())
+			{
+				piece.renderMesh = MakeMesh($"Cell {cell} Ground", arrays.render, RenderLayout, arrays.triangles, arrays.bounds);
+			}
 			MakeObjects(piece, $"Cell {cell} Ground");
+			PortalFloors(piece, portals);
 			fine[cell] = piece;
 			main.Stop();
 			cellsMade++;
@@ -1713,10 +1793,48 @@ namespace Layout
 			RefreshLog.Write("fine ground", $"fine cell {cell} made, {main.Elapsed.TotalMilliseconds:F1} ms on the main thread");
 		}
 
+		private static bool InPortalHole(Vector3 point, List<PadEdit> portals)
+		{
+			foreach (PadEdit portal in portals)
+			{
+				if (WorldTunnels.Hole(point, portal))
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+
+		/// A floor over each portal's hole, part of the ground that made the hole, so there is no way down it even before
+		/// the cell's bore is built (in the planet's unit space, as the ground)
+		private void PortalFloors(Piece piece, List<PadEdit> portals)
+		{
+			if (portals == null)
+			{
+				return;
+			}
+			foreach (PadEdit portal in portals)
+			{
+				if (cells.CellAt(portal.centre) != piece.cell)
+				{
+					continue;
+				}
+				Vector3 up = portal.centre.normalized;
+				GameObject floor = new GameObject("Portal Floor") { layer = piece.collider.layer };
+				floor.transform.SetParent(piece.collider.transform, false);
+				floor.transform.localPosition = (up * (radius + portal.height - PortalFloorDepth / 2) + portal.forward * (WorldTunnels.WallDepth + PortalFloorLength / 2)) / radius;
+				floor.transform.localRotation = Quaternion.LookRotation(portal.forward, up);
+				floor.AddComponent<BoxCollider>().size = new Vector3(2 * WorldTunnels.HoleHalf, PortalFloorDepth, PortalFloorLength) / radius;
+			}
+		}
+
+		/// A portal's floor under the ballast, how far it runs in from the wall's back and how deep it is (m)
+		private const float PortalFloorLength = 8, PortalFloorDepth = 1;
+
 		/// A fine cell's meshes from its lattice: positions (the near vertices themselves at the corners), normals from
 		/// every small triangle round each point (the neighbours' first ring included), unless a neighbour already made
 		/// them; only the cell's own small triangles go in the mesh
-		private FineArrays FineMesh(Lattice lattice, HashSet<int> own, Vector3[] directions, float[] heights, Dictionary<long, Shared> known)
+		private FineArrays FineMesh(Lattice lattice, HashSet<int> own, Vector3[] directions, float[] heights, Dictionary<long, Shared> known, List<PadEdit> portals)
 		{
 			int count = lattice.keys.Count;
 			Vector3[] positions = new Vector3[count];
@@ -1742,18 +1860,26 @@ namespace Layout
 					fy = -fy;
 					fz = -fz;
 				}
-				foreach (int v in new[] { a, b, c })
-				{
-					nx[v] += fx;
-					ny[v] += fy;
-					nz[v] += fz;
-				}
+				nx[a] += fx;
+				ny[a] += fy;
+				nz[a] += fz;
+				nx[b] += fx;
+				ny[b] += fy;
+				nz[b] += fz;
+				nx[c] += fx;
+				ny[c] += fy;
+				nz[c] += fz;
 			}
+
+			// The ground stepping up behind a railway portal's wall is left out, so the bore opens through it (WorldTunnels)
+			float baseRadius = cells.Seeds[0].magnitude;
 
 			// The cell's own points, in the mesh's order
 			Dictionary<int, int> meshIndex = new Dictionary<int, int>();
 			List<int> order = new List<int>();
 			List<int> triangles = new List<int>();
+			int[] corners = new int[3];
+			int[] at = new int[3];
 			for (int s = 0; s < lattice.smallOf.Count; s++)
 			{
 				if (!own.Contains(lattice.smallOf[s]))
@@ -1761,8 +1887,9 @@ namespace Layout
 					continue;
 				}
 				int a = lattice.small[s * 3], b = lattice.small[s * 3 + 1], c = lattice.small[s * 3 + 2];
-				int[] corners = { a, b, c };
-				int[] at = new int[3];
+				corners[0] = a;
+				corners[1] = b;
+				corners[2] = c;
 				for (int k = 0; k < 3; k++)
 				{
 					if (!meshIndex.TryGetValue(corners[k], out at[k]))
@@ -1772,6 +1899,10 @@ namespace Layout
 					}
 				}
 				Vector3 pa = positions[a], pb = positions[b], pc = positions[c];
+				if (portals != null && InPortalHole((pa.normalized + pb.normalized + pc.normalized).normalized * baseRadius, portals))
+				{
+					continue;
+				}
 				bool outward = Vector3.Dot(Vector3.Cross(pb - pa, pc - pa), pa) > 0;
 				triangles.Add(at[0]);
 				triangles.Add(outward ? at[1] : at[2]);
@@ -1840,7 +1971,7 @@ namespace Layout
 
 		/// A border cell: the near mesh's own triangles, those with an edge on a fine cell split along it at the fine
 		/// cell's own points (from what the fine cell shared) as a fan from the triangle's middle. Small: made in one step
-		private Piece MakeBorder(int cell, HashSet<int> wantFine, string around)
+		private BorderData BorderArrays(int cell, HashSet<int> wantFine)
 		{
 			// The triangles across each edge, from this cell's and its neighbours' lists, and the corners of fine triangles
 			Dictionary<long, List<int>> byEdge = new Dictionary<long, List<int>>();
@@ -1918,11 +2049,15 @@ namespace Layout
 				triangles.Add(outward ? c : b);
 			}
 
+			int[] corner = new int[3];
+			List<int> loop = new List<int>();
 			foreach (int t in cellTriangles[cell])
 			{
-				int[] corner = { nearTriangles[t * 3], nearTriangles[t * 3 + 1], nearTriangles[t * 3 + 2] };
+				corner[0] = nearTriangles[t * 3];
+				corner[1] = nearTriangles[t * 3 + 1];
+				corner[2] = nearTriangles[t * 3 + 2];
 				// Each edge's points from one corner to the next, the corner first
-				List<int> loop = new List<int>();
+				loop.Clear();
 				bool split = false;
 				for (int k = 0; k < 3; k++)
 				{
@@ -1986,9 +2121,24 @@ namespace Layout
 			Bounds bounds = new Bounds();
 			bounds.SetMinMax(min, max);
 			int[] indices = triangles.ToArray();
+			return new BorderData { render = render, collider = collider, indices = indices, bounds = bounds };
+		}
+
+		/// A border cell's arrays: worked out on a worker, made into meshes on the main thread
+		private class BorderData
+		{
+			public RenderVertex[] render;
+			public Vector3[] collider;
+			public int[] indices;
+			public Bounds bounds;
+		}
+
+		/// A border cell's meshes and objects, from its arrays
+		private Piece MakeBorder(int cell, string around, BorderData arrays)
+		{
 			Piece piece = new Piece { cell = cell, fine = false, around = around };
-			piece.renderMesh = MakeMesh($"Cell {cell} Border Ground", render, RenderLayout, indices, bounds);
-			piece.colliderMesh = MakeMesh($"Cell {cell} Border Ground Collider", collider, ColliderLayout, indices, bounds);
+			piece.renderMesh = MakeMesh($"Cell {cell} Border Ground", arrays.render, RenderLayout, arrays.indices, arrays.bounds);
+			piece.colliderMesh = MakeMesh($"Cell {cell} Border Ground Collider", arrays.collider, ColliderLayout, arrays.indices, arrays.bounds);
 			// (a few hundred triangles: baked in place)
 			Physics.BakeMesh(piece.colliderMesh.GetEntityId(), false);
 			MakeObjects(piece, $"Cell {cell} Border Ground");

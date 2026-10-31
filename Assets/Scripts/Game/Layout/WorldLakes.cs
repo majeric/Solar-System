@@ -86,6 +86,102 @@ namespace Layout
 			Rivers = rivers;
 		}
 
+		/// The surface of the lake whose water lies within reach of a point on the base surface, NaN with none
+		public float SurfaceAt(Vector3 point, float reach)
+		{
+			if (wetPoints == null)
+			{
+				wetPoints = new Dictionary<Vector3Int, List<(Vector3, float)>>();
+				foreach (Lake lake in Lakes)
+				{
+					for (int i = 0; i < lake.points.Length; i++)
+					{
+						if (lake.ground[i] < lake.surface)
+						{
+							Vector3Int key = Vector3Int.FloorToInt(lake.points[i] / WetCell);
+							if (!wetPoints.TryGetValue(key, out List<(Vector3, float)> list))
+							{
+								wetPoints[key] = list = new List<(Vector3, float)>();
+							}
+							list.Add((lake.points[i], lake.surface));
+						}
+					}
+				}
+			}
+			Vector3Int at = Vector3Int.FloorToInt(point / WetCell);
+			float nearest = reach, surface = float.NaN;
+			for (int x = -1; x <= 1; x++)
+			{
+				for (int y = -1; y <= 1; y++)
+				{
+					for (int z = -1; z <= 1; z++)
+					{
+						if (wetPoints.TryGetValue(at + new Vector3Int(x, y, z), out List<(Vector3, float)> list))
+						{
+							foreach ((Vector3 p, float level) in list)
+							{
+								float d = (p - point).magnitude;
+								if (d < nearest)
+								{
+									nearest = d;
+									surface = level;
+								}
+							}
+						}
+					}
+				}
+			}
+			return surface;
+		}
+
+		private const float WetCell = 30;
+		private Dictionary<Vector3Int, List<(Vector3, float)>> wetPoints;
+
+		/// Each lake's water as discs on the base surface, each one just holding the water in one height grid triangle (the
+		/// dry corners cut back to where the ground rises through the surface), so the claim follows the real waterline,
+		/// not the cells. A lake can hold whole cells, so its middle counts as well as its shore
+		public List<(Vector3 centre, float radius)> WaterDiscs()
+		{
+			List<(Vector3, float)> discs = new List<(Vector3, float)>();
+			List<Vector3> water = new List<Vector3>();
+			foreach (Lake lake in Lakes)
+			{
+				for (int t = 0; t + 2 < lake.triangles.Length; t += 3)
+				{
+					water.Clear();
+					for (int k = 0; k < 3; k++)
+					{
+						int a = lake.triangles[t + k], b = lake.triangles[t + (k + 1) % 3];
+						float ga = lake.ground[a] - lake.surface, gb = lake.ground[b] - lake.surface;
+						if (ga < 0)
+						{
+							water.Add(lake.points[a]);
+						}
+						if (ga < 0 != gb < 0)
+						{
+							water.Add(Vector3.Lerp(lake.points[a], lake.points[b], ga / (ga - gb)));
+						}
+					}
+					if (water.Count == 0)
+					{
+						continue;
+					}
+					Vector3 centre = Vector3.zero;
+					foreach (Vector3 p in water)
+					{
+						centre += p / water.Count;
+					}
+					float radius = 0;
+					foreach (Vector3 p in water)
+					{
+						radius = Mathf.Max(radius, (p - centre).magnitude);
+					}
+					discs.Add((centre, radius));
+				}
+			}
+			return discs;
+		}
+
 		/// Fills the grid from the sea (corners at or below sea level), keeps the hollows deep and wide enough, and traces
 		/// the rivers (each corner's rain its cell's wetness over its share of the planet's area)
 		public static WorldLakes Work(WorldHeights heights, float seaLevel, LakeSettings settings, WorldCells cells, WorldClimate climate, RiverSettings rivers)

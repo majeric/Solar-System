@@ -26,6 +26,21 @@ namespace Layout
 		LaneCrossing,
 		Station,
 		Spring,
+
+		/// A town's street, edge or terrace path and their junctions (in the cell plans, laid after the claims)
+		TownPath,
+
+		/// A settlement's building plot (in the cell plans)
+		Plot,
+
+		/// The space elevator's terrace and its pad
+		ElevatorSite,
+
+		/// A settlement's landing pad and its apron
+		LandingPad,
+
+		/// A railway tunnel's portal, its wall and its wings
+		RailPortal,
 	}
 
 	/// The claims layer's settings, tunable in the World Layout window
@@ -79,6 +94,9 @@ namespace Layout
 	/// shapes are the truth; each cell's image (its claims channel) is drawn from them when cells are laid out
 	public class WorldClaims
 	{
+		/// What a lake's claim keeps past its water (m)
+		public const float LakeMargin = 2;
+
 		private const int Magic = 0x43575049; // "IWPC"
 		private const int Version = 1;
 
@@ -102,11 +120,17 @@ namespace Layout
 		}
 
 		public static WorldClaims Gather(WorldCells cells, WorldRivers rivers, WorldSettlements settlements, WorldRoutes routes, WorldSpecialPlaces special,
-			ClaimSettings settings, WorldCorridors corridors = null, WorldLanes lanes = null, WorldGroundEdits edits = null)
+			ClaimSettings settings, WorldCorridors corridors = null, WorldLanes lanes = null, WorldGroundEdits edits = null, List<SpotClaim> reserved = null)
 		{
 			int count = cells.Count;
 			List<LineClaim> lines = new List<LineClaim>();
 			List<SpotClaim> spots = new List<SpotClaim>();
+
+			// What holds its own ground whatever the cells say: the lakes' real water, the elevator's site, pads
+			if (reserved != null)
+			{
+				spots.AddRange(reserved);
+			}
 
 			// With the curves and crossings shaped, the strips follow the curves and each crossing claims its ground
 			if (corridors != null)
@@ -211,7 +235,12 @@ namespace Layout
 						EdgeKind.Wall => ClaimKind.Wall,
 						_ => ClaimKind.Fence,
 					};
-					lines.Add(new LineClaim { kind = kind, points = new[] { cells.Corners[edge.from], cells.Corners[edge.to] }, widths = new[] { width, width }, margin = 0 });
+					// A lane runs between its ends' junctions, which may be merged ones (WorldLanes.Merged); one merged away keeps
+					// its claim along the edge, inside the merged junction's patch
+					bool moved = edge.kind == EdgeKind.Lane && !lanes.Collapsed(edge);
+					Vector3 from = moved ? lanes.NodeAt(cells, edge.from) : cells.Corners[edge.from];
+					Vector3 to = moved ? lanes.NodeAt(cells, edge.to) : cells.Corners[edge.to];
+					lines.Add(new LineClaim { kind = kind, points = new[] { from, to }, widths = new[] { width, width }, margin = 0 });
 				}
 				foreach (LaneNode node in lanes.Nodes)
 				{
@@ -311,6 +340,54 @@ namespace Layout
 			return ClaimKind.None;
 		}
 
+		/// Whether anything covering a point keeps this occupant off it (ClaimRules): the cell's whole claim (cell -1:
+		/// none), then every strip, core or margin, and every spot covering it, lanes and their work only when asked
+		/// for. Not first come, first served: each claim covering the point is asked. Allocates nothing
+		public bool Allows(Vector3 point, int cell, Occupant who, ClaimRules rules, List<int> segmentCandidates, List<int> spotCandidates, bool lanes = true)
+		{
+			NumberSegments();
+			if (cell >= 0 && WholeCell[cell] != ClaimKind.None && rules.Excludes(WholeCell[cell], false, who))
+			{
+				return false;
+			}
+			foreach (int i in segmentCandidates)
+			{
+				LineClaim line = Lines[lineOf[i]];
+				if (!lanes && IsLaneWork(line.kind))
+				{
+					continue;
+				}
+				Occupant core = rules.Excluded(line.kind, false);
+				Occupant margin = rules.Excluded(line.kind, true);
+				if (((core | margin) & who) == 0)
+				{
+					continue;
+				}
+				int s = segmentAt[i];
+				Vector3 a = line.points[s];
+				Vector3 ab = line.points[s + 1] - a;
+				float along = Mathf.Clamp01(Vector3.Dot(point - a, ab) / Mathf.Max(1e-6f, ab.sqrMagnitude));
+				float distance = (a + ab * along - point).magnitude;
+				float half = Mathf.Lerp(line.widths[s], line.widths[s + 1], along) / 2;
+				if (distance <= half && (core & who) != 0 || distance > half && distance <= half + line.margin && (margin & who) != 0)
+				{
+					return false;
+				}
+			}
+			foreach (int s in spotCandidates)
+			{
+				if (!lanes && IsLaneWork(Spots[s].kind))
+				{
+					continue;
+				}
+				if ((Spots[s].centre - point).sqrMagnitude <= Sqr(Spots[s].radius) && rules.Excludes(Spots[s].kind, false, who))
+				{
+					return false;
+				}
+			}
+			return true;
+		}
+
 		private static float Sqr(float x) => x * x;
 
 		/// Lanes, hedges, walls, fences and the lanes' crossings: the claims along the cell edges
@@ -362,6 +439,10 @@ namespace Layout
 			for (int s = 0; s < Spots.Length; s++)
 			{
 				Around(spots, cells.CellAt(Spots[s].centre), s);
+				foreach (int c in CellsReaching(cells, Spots[s]))
+				{
+					Around(spots, c, s);
+				}
 			}
 			for (int c = 0; c < count; c++)
 			{
@@ -371,6 +452,27 @@ namespace Layout
 				}
 			}
 		}
+
+		/// The cells a big spot (the elevator's site) covers, which its middle and its edges alone would miss; none for a
+		/// small one
+		public static List<int> CellsReaching(WorldCells cells, SpotClaim spot)
+		{
+			List<int> reached = new List<int>();
+			if (spot.radius < BigSpot)
+			{
+				return reached;
+			}
+			for (int c = 0; c < cells.Count; c++)
+			{
+				if ((cells.Seeds[c] - spot.centre).sqrMagnitude < (spot.radius + CellReach) * (spot.radius + CellReach))
+				{
+					reached.Add(c);
+				}
+			}
+			return reached;
+		}
+
+		private const float BigSpot = 60, CellReach = 250;
 
 		/// Each cell's usable share: the samples over it, on a grid in its tangent plane, not under a claim
 		private void MeasureUsable(WorldCells cells)

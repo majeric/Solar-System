@@ -61,6 +61,9 @@ namespace Layout
 		[Header("15. Claims")]
 		public ClaimSettings claims = ClaimSettings.Default;
 
+		[Tooltip("What each kind of claim keeps off its ground (ClaimRules), edited as a table in the claims panel")]
+		public ClaimRules claimRules = ClaimRules.Default;
+
 		[Header("16. Inside settlements")]
 		public StreetSettings streets = StreetSettings.Default;
 	}

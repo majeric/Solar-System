@@ -52,7 +52,7 @@ namespace Layout
 			Step("curves and crossings", () => WorldCorridorsBaker.ShapeAndSave(bodyName, settings.corridors) + "\n" + WorldClaimsBaker.GatherAndSave(bodyName, settings.claims));
 			Step("lanes", () => WorldLanesBaker.LayAndSave(bodyName, settings.lanes) + "\n" + WorldClaimsBaker.GatherAndSave(bodyName, settings.claims));
 			Step("ground edits", () => WorldGroundEditsBaker.WorkAndSave(bodyName, settings.groundEdits) + "\n" + WorldClaimsBaker.GatherAndSave(bodyName, settings.claims));
-			Step("streets and cell plans", () => WorldStreetsBaker.LayAndSave(bodyName, settings.streets) + "\n" + CellPackBaker.CutAndSave(bodyName));
+			Step("streets and cell plans", () => WorldStreetsBaker.LayAndSave(bodyName, settings.streets) + "\n" + CellPackBaker.CutAndSave(bodyName) + "\n" + WaySeatsBaker.WorkAndSave(bodyName));
 			report.AppendLine($"All in {watch.Elapsed.TotalMinutes:F1} min");
 			return report.ToString();
 		}

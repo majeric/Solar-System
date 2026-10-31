@@ -1,413 +1,5 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &-4140501615197975388
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
-  m_Name: Walkway
-  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
-  nodes:
-  - id: 1
-    type: Group/Group Input
-    position: {x: 0, y: 175}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 2
-    type: Group/Group Output
-    position: {x: 2680, y: 77}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 3
-    type: Curve/Quadratic Bezier
-    position: {x: 580, y: 44}
-    label: Default curve
-    settings: []
-    defaults:
-    - port: Resolution
-      kind: 1
-      x: 16
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Start
-      kind: 3
-      x: -30
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Middle
-      kind: 3
-      x: 0
-      y: 0
-      z: 8
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: End
-      kind: 3
-      x: 30
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 4
-    type: Input/Domain Size
-    position: {x: 290, y: 199}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 5
-    type: Utility/Compare
-    position: {x: 580, y: 198}
-    label: 
-    settings:
-    - name: Operation
-      value: Greater Than
-    defaults:
-    - port: B
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 6
-    type: Utility/Switch
-    position: {x: 960, y: 43}
-    label: The curve, or a default one
-    settings:
-    - name: Type
-      value: Geometry
-    defaults: []
-    debugView: 0
-  - id: 7
-    type: Curve/Resample Curve
-    position: {x: 1340, y: 43}
-    label: The line, in pieces
-    settings:
-    - name: Mode
-      value: Length
-    defaults: []
-    debugView: 0
-  - id: 8
-    type: Utility/Math
-    position: {x: 1340, y: 199}
-    label: 
-    settings:
-    - name: Operation
-      value: Maximum
-    defaults:
-    - port: B
-      kind: 0
-      x: 0.5
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 9
-    type: Curve/Curve to Points
-    position: {x: 1720, y: 32}
-    label: 
-    settings:
-    - name: Mode
-      value: Length
-    defaults: []
-    debugView: 0
-  - id: 10
-    type: Mesh/Cube
-    position: {x: 580, y: 520}
-    label: 
-    settings: []
-    defaults:
-    - port: Size
-      kind: 3
-      x: 1
-      y: 1
-      z: 1
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 11
-    type: Utility/Math
-    position: {x: 290, y: 365}
-    label: 
-    settings:
-    - name: Operation
-      value: Add
-    defaults:
-    - port: B
-      kind: 0
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 12
-    type: Utility/Combine XYZ
-    position: {x: 580, y: 388}
-    label: 
-    settings: []
-    defaults:
-    - port: Y
-      kind: 0
-      x: 0.5
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Z
-      kind: 0
-      x: 2.2
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 13
-    type: Geometry/Transform
-    position: {x: 960, y: 377}
-    label: 
-    settings: []
-    defaults:
-    - port: Translation
-      kind: 3
-      x: 0
-      y: -0.25
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 14
-    type: Geometry/Box Collider
-    position: {x: 1340, y: 377}
-    label: 
-    settings: []
-    defaults:
-    - port: Name
-      kind: 5
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: Lane Bridge Deck
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 15
-    type: Geometry/Delete Geometry
-    position: {x: 1720, y: 210}
-    label: Collider only
-    settings:
-    - name: Domain
-      value: Point
-    defaults:
-    - port: Selection
-      kind: 2
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 16
-    type: Point/Instance on Points
-    position: {x: 2010, y: 0}
-    label: Deck colliders
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 17
-    type: Point/Realize Instances
-    position: {x: 2390, y: 77}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  links:
-  - fromNode: 1
-    fromPort: Curve
-    toNode: 4
-    toPort: Geometry
-  - fromNode: 4
-    fromPort: Spline Count
-    toNode: 5
-    toPort: A
-  - fromNode: 5
-    fromPort: Result
-    toNode: 6
-    toPort: Switch
-  - fromNode: 1
-    fromPort: Curve
-    toNode: 6
-    toPort: True
-  - fromNode: 3
-    fromPort: Curve
-    toNode: 6
-    toPort: False
-  - fromNode: 1
-    fromPort: Segment Length
-    toNode: 7
-    toPort: Length
-  - fromNode: 6
-    fromPort: Output
-    toNode: 7
-    toPort: Curve
-  - fromNode: 1
-    fromPort: Segment Length
-    toNode: 8
-    toPort: A
-  - fromNode: 7
-    fromPort: Curve
-    toNode: 9
-    toPort: Curve
-  - fromNode: 8
-    fromPort: Value
-    toNode: 9
-    toPort: Length
-  - fromNode: 1
-    fromPort: Width
-    toNode: 11
-    toPort: A
-  - fromNode: 11
-    fromPort: Value
-    toNode: 12
-    toPort: X
-  - fromNode: 10
-    fromPort: Mesh
-    toNode: 13
-    toPort: Geometry
-  - fromNode: 12
-    fromPort: Vector
-    toNode: 13
-    toPort: Scale
-  - fromNode: 13
-    fromPort: Geometry
-    toNode: 14
-    toPort: Geometry
-  - fromNode: 14
-    fromPort: Geometry
-    toNode: 15
-    toPort: Geometry
-  - fromNode: 9
-    fromPort: Points
-    toNode: 16
-    toPort: Points
-  - fromNode: 15
-    fromPort: Geometry
-    toNode: 16
-    toPort: Instance
-  - fromNode: 9
-    fromPort: Rotation
-    toNode: 16
-    toPort: Rotation
-  - fromNode: 16
-    fromPort: Instances
-    toNode: 17
-    toPort: Geometry
-  - fromNode: 17
-    fromPort: Geometry
-    toNode: 2
-    toPort: Geometry
-  inputs:
-  - name: Curve
-    kind: 6
-    defaultValue:
-      port: Curve
-      kind: 6
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: The curve to follow (a default curve when none)
-    bodyInterface: {fileID: 0}
-  - name: Curve
-    kind: 6
-    defaultValue:
-      port: Curve
-      kind: 6
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: The curve to follow (a default curve when none)
-    bodyInterface: {fileID: 0}
-  - name: Segment Length
-    kind: 0
-    defaultValue:
-      port: Segment Length
-      kind: 0
-      x: 2
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: The longest piece swept at a time (m)
-    bodyInterface: {fileID: 0}
-  - name: Width
-    kind: 0
-    defaultValue:
-      port: Width
-      kind: 0
-      x: 4
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    min: 0
-    max: 1
-    hasRange: 0
-    live: 0
-    tooltip: The way it carries, verges and all (m)
-    bodyInterface: {fileID: 0}
-  outputs: []
-  nextId: 18
-  notes: 
-  formatVersion: 1
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -423,14 +15,14 @@ MonoBehaviour:
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: 0, y: 134}
+    position: {x: 0, y: 367}
     label: 
     settings: []
     defaults: []
     debugView: 0
   - id: 2
     type: Group/Group Output
-    position: {x: 870, y: 56}
+    position: {x: 870, y: 67}
     label: 
     settings: []
     defaults: []
@@ -448,11 +40,41 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: 6846055967867649016}
+      obj: {fileID: 5419365953202438761}
     debugView: 0
   - id: 4
     type: Group/Node Group
-    position: {x: 290, y: 200}
+    position: {x: 290, y: 222}
+    label: Parapets
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 626080231696540563}
+    debugView: 0
+  - id: 5
+    type: Group/Node Group
+    position: {x: 290, y: 444}
+    label: Planted Edges
+    settings: []
+    defaults:
+    - port: Graph
+      kind: 7
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 7329708895143085800}
+    debugView: 0
+  - id: 6
+    type: Group/Node Group
+    position: {x: 290, y: 666}
     label: Walkway
     settings: []
     defaults:
@@ -463,30 +85,42 @@ MonoBehaviour:
       z: 0
       w: 1
       s: 
-      obj: {fileID: -4140501615197975388}
+      obj: {fileID: 7905015860421790420}
     debugView: 0
-  - id: 5
+  - id: 7
     type: Geometry/Join Geometry
-    position: {x: 580, y: 34}
+    position: {x: 580, y: 23}
     label: 
     settings: []
     defaults: []
     debugView: 0
   links:
   - fromNode: 1
-    fromPort: Curve
+    fromPort: Verge
     toNode: 3
-    toPort: Curve
-  - fromNode: 1
-    fromPort: Segment Length
-    toNode: 3
-    toPort: Segment Length
+    toPort: Verge
   - fromNode: 1
     fromPort: Width
     toNode: 3
     toPort: Width
   - fromNode: 1
     fromPort: Curve
+    toNode: 3
+    toPort: Curve
+  - fromNode: 1
+    fromPort: Segment Length
+    toNode: 3
+    toPort: Segment Length
+  - fromNode: 1
+    fromPort: Width
+    toNode: 4
+    toPort: Width
+  - fromNode: 1
+    fromPort: Verge
+    toNode: 4
+    toPort: Verge
+  - fromNode: 1
+    fromPort: Curve
     toNode: 4
     toPort: Curve
   - fromNode: 1
@@ -494,18 +128,54 @@ MonoBehaviour:
     toNode: 4
     toPort: Segment Length
   - fromNode: 1
+    fromPort: Verge
+    toNode: 5
+    toPort: Verge
+  - fromNode: 1
     fromPort: Width
-    toNode: 4
+    toNode: 5
+    toPort: Width
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 5
+    toPort: Curve
+  - fromNode: 1
+    fromPort: Segment Length
+    toNode: 5
+    toPort: Segment Length
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 6
+    toPort: Curve
+  - fromNode: 1
+    fromPort: Segment Length
+    toNode: 6
+    toPort: Segment Length
+  - fromNode: 1
+    fromPort: Verge
+    toNode: 6
+    toPort: Verge
+  - fromNode: 1
+    fromPort: Width
+    toNode: 6
     toPort: Width
   - fromNode: 3
     fromPort: Geometry
-    toNode: 5
+    toNode: 7
     toPort: Geometry 1
   - fromNode: 4
     fromPort: Geometry
-    toNode: 5
+    toNode: 7
     toPort: Geometry 2
   - fromNode: 5
+    fromPort: Geometry
+    toNode: 7
+    toPort: Geometry 3
+  - fromNode: 6
+    fromPort: Geometry
+    toNode: 7
+    toPort: Geometry 4
+  - fromNode: 7
     fromPort: Geometry
     toNode: 2
     toPort: Geometry
@@ -559,13 +229,573 @@ MonoBehaviour:
     max: 12
     hasRange: 1
     live: 0
-    tooltip: The way it carries, verges and all (m)
+    tooltip: The way it carries, without its verges (m)
+    bodyInterface: {fileID: 0}
+  - name: Verge
+    kind: 0
+    defaultValue:
+      port: Verge
+      kind: 0
+      x: 0.4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0.1
+    max: 3
+    hasRange: 1
+    live: 0
+    tooltip: The way's verge carried over each side (m)
     bodyInterface: {fileID: 0}
   outputs: []
-  nextId: 6
+  nextId: 8
   notes: 
   formatVersion: 1
---- !u!114 &6846055967867649016
+--- !u!114 &626080231696540563
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Parapets
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 246.42856}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 3170, y: 34}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Curve/Curve From Points
+    position: {x: 1160, y: 575}
+    label: 
+    settings:
+    - name: Cyclic
+      value: true
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: -0.25,-0.5,0; 0,-0.5,0; 0,0.95,0; -0.25,0.95,0
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
+    type: Utility/Math
+    position: {x: 290, y: 310}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Utility/Math
+    position: {x: 580, y: 310}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults: []
+    debugView: 0
+  - id: 6
+    type: Utility/Math
+    position: {x: 870, y: 310}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: -1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Utility/Combine XYZ
+    position: {x: 1160, y: 311}
+    label: 
+    settings: []
+    defaults:
+    - port: Y
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Z
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 8
+    type: Geometry/Transform
+    position: {x: 1540, y: 156}
+    label: Left parapet
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 9
+    type: Curve/Curve From Points
+    position: {x: 1160, y: 687}
+    label: 
+    settings:
+    - name: Cyclic
+      value: true
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 0,-0.5,0; 0.25,-0.5,0; 0.25,0.95,0; 0,0.95,0
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 10
+    type: Utility/Math
+    position: {x: 290, y: 488}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 11
+    type: Utility/Math
+    position: {x: 580, y: 488}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults: []
+    debugView: 0
+  - id: 12
+    type: Utility/Math
+    position: {x: 870, y: 488}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 13
+    type: Utility/Combine XYZ
+    position: {x: 1160, y: 443}
+    label: 
+    settings: []
+    defaults:
+    - port: Y
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Z
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 14
+    type: Geometry/Transform
+    position: {x: 1540, y: 310}
+    label: Right parapet
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 15
+    type: Curve/Quadratic Bezier
+    position: {x: 1160, y: 1}
+    label: Default curve
+    settings: []
+    defaults:
+    - port: Resolution
+      kind: 1
+      x: 16
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Start
+      kind: 3
+      x: -30
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Middle
+      kind: 3
+      x: 0
+      y: 0
+      z: 8
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: End
+      kind: 3
+      x: 30
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 16
+    type: Input/Domain Size
+    position: {x: 870, y: 156}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 17
+    type: Utility/Compare
+    position: {x: 1160, y: 155}
+    label: 
+    settings:
+    - name: Operation
+      value: Greater Than
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 18
+    type: Utility/Switch
+    position: {x: 1540, y: 0}
+    label: The curve, or a default one
+    settings:
+    - name: Type
+      value: Geometry
+    defaults: []
+    debugView: 0
+  - id: 19
+    type: Curve/Resample Curve
+    position: {x: 1920, y: 0}
+    label: The line, in pieces
+    settings:
+    - name: Mode
+      value: Length
+    defaults: []
+    debugView: 0
+  - id: 20
+    type: Geometry/Join Geometry
+    position: {x: 1920, y: 156}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 21
+    type: Curve/Curve to Mesh
+    position: {x: 2210, y: 12}
+    label: 
+    settings: []
+    defaults:
+    - port: Fill Caps
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 22
+    type: Mesh/Set Color
+    position: {x: 2500, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.93
+      y: 0.93
+      z: 0.91
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 23
+    type: Mesh/Set Material
+    position: {x: 2880, y: 12}
+    label: Parapets
+    settings: []
+    defaults:
+    - port: Material Index
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Width
+    toNode: 4
+    toPort: A
+  - fromNode: 4
+    fromPort: Value
+    toNode: 5
+    toPort: A
+  - fromNode: 1
+    fromPort: Verge
+    toNode: 5
+    toPort: B
+  - fromNode: 5
+    fromPort: Value
+    toNode: 6
+    toPort: A
+  - fromNode: 6
+    fromPort: Value
+    toNode: 7
+    toPort: X
+  - fromNode: 3
+    fromPort: Curve
+    toNode: 8
+    toPort: Geometry
+  - fromNode: 7
+    fromPort: Vector
+    toNode: 8
+    toPort: Translation
+  - fromNode: 1
+    fromPort: Width
+    toNode: 10
+    toPort: A
+  - fromNode: 10
+    fromPort: Value
+    toNode: 11
+    toPort: A
+  - fromNode: 1
+    fromPort: Verge
+    toNode: 11
+    toPort: B
+  - fromNode: 11
+    fromPort: Value
+    toNode: 12
+    toPort: A
+  - fromNode: 12
+    fromPort: Value
+    toNode: 13
+    toPort: X
+  - fromNode: 9
+    fromPort: Curve
+    toNode: 14
+    toPort: Geometry
+  - fromNode: 13
+    fromPort: Vector
+    toNode: 14
+    toPort: Translation
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 16
+    toPort: Geometry
+  - fromNode: 16
+    fromPort: Spline Count
+    toNode: 17
+    toPort: A
+  - fromNode: 17
+    fromPort: Result
+    toNode: 18
+    toPort: Switch
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 18
+    toPort: True
+  - fromNode: 15
+    fromPort: Curve
+    toNode: 18
+    toPort: False
+  - fromNode: 1
+    fromPort: Segment Length
+    toNode: 19
+    toPort: Length
+  - fromNode: 18
+    fromPort: Output
+    toNode: 19
+    toPort: Curve
+  - fromNode: 8
+    fromPort: Geometry
+    toNode: 20
+    toPort: Geometry 1
+  - fromNode: 14
+    fromPort: Geometry
+    toNode: 20
+    toPort: Geometry 2
+  - fromNode: 19
+    fromPort: Curve
+    toNode: 21
+    toPort: Curve
+  - fromNode: 20
+    fromPort: Geometry
+    toNode: 21
+    toPort: Profile Curve
+  - fromNode: 21
+    fromPort: Mesh
+    toNode: 22
+    toPort: Geometry
+  - fromNode: 22
+    fromPort: Geometry
+    toNode: 23
+    toPort: Geometry
+  - fromNode: 23
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Curve
+    kind: 6
+    defaultValue:
+      port: Curve
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The curve to follow (a default curve when none)
+    bodyInterface: {fileID: 0}
+  - name: Width
+    kind: 0
+    defaultValue:
+      port: Width
+      kind: 0
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The way it carries, without its verges (m)
+    bodyInterface: {fileID: 0}
+  - name: Verge
+    kind: 0
+    defaultValue:
+      port: Verge
+      kind: 0
+      x: 0.4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The way's verge carried over each side (m)
+    bodyInterface: {fileID: 0}
+  - name: Curve
+    kind: 6
+    defaultValue:
+      port: Curve
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The curve to follow (a default curve when none)
+    bodyInterface: {fileID: 0}
+  - name: Segment Length
+    kind: 0
+    defaultValue:
+      port: Segment Length
+      kind: 0
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The longest piece swept at a time (m)
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 24
+  notes: 
+  formatVersion: 1
+--- !u!114 &5419365953202438761
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -580,21 +810,1044 @@ MonoBehaviour:
   nodes:
   - id: 1
     type: Group/Group Input
-    position: {x: 0, y: 678.75}
+    position: {x: 0, y: 211.6}
     label: 
     settings: []
     defaults: []
     debugView: 0
   - id: 2
     type: Group/Group Output
-    position: {x: 3460, y: 34}
+    position: {x: 2590, y: 34}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Curve/Curve From Points
+    position: {x: 960, y: 22}
+    label: 
+    settings:
+    - name: Cyclic
+      value: true
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: -0.5,-0.5,0; 0.5,-0.5,0; 0.5,0,0; -0.5,0,0
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
+    type: Utility/Math
+    position: {x: 290, y: 111}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Utility/Math
+    position: {x: 580, y: 111}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults: []
+    debugView: 0
+  - id: 6
+    type: Utility/Combine XYZ
+    position: {x: 960, y: 134}
+    label: 
+    settings: []
+    defaults:
+    - port: Y
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Z
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 7
+    type: Geometry/Transform
+    position: {x: 1250, y: 1}
+    label: Deck
+    settings: []
+    defaults:
+    - port: Translation
+      kind: 3
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 8
+    type: Curve/Quadratic Bezier
+    position: {x: 580, y: 289}
+    label: Default curve
+    settings: []
+    defaults:
+    - port: Resolution
+      kind: 1
+      x: 16
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Start
+      kind: 3
+      x: -30
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Middle
+      kind: 3
+      x: 0
+      y: 0
+      z: 8
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: End
+      kind: 3
+      x: 30
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 9
+    type: Input/Domain Size
+    position: {x: 290, y: 444}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 10
+    type: Utility/Compare
+    position: {x: 580, y: 443}
+    label: 
+    settings:
+    - name: Operation
+      value: Greater Than
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 11
+    type: Utility/Switch
+    position: {x: 960, y: 266}
+    label: The curve, or a default one
+    settings:
+    - name: Type
+      value: Geometry
+    defaults: []
+    debugView: 0
+  - id: 12
+    type: Curve/Resample Curve
+    position: {x: 1250, y: 155}
+    label: The line, in pieces
+    settings:
+    - name: Mode
+      value: Length
+    defaults: []
+    debugView: 0
+  - id: 13
+    type: Curve/Curve to Mesh
+    position: {x: 1630, y: 12}
+    label: 
+    settings: []
+    defaults:
+    - port: Fill Caps
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 14
+    type: Mesh/Set Color
+    position: {x: 1920, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.93
+      y: 0.93
+      z: 0.91
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 15
+    type: Mesh/Set Material
+    position: {x: 2300, y: 12}
+    label: Deck
+    settings: []
+    defaults:
+    - port: Material Index
+      kind: 1
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Verge
+    toNode: 4
+    toPort: A
+  - fromNode: 1
+    fromPort: Width
+    toNode: 5
+    toPort: A
+  - fromNode: 4
+    fromPort: Value
+    toNode: 5
+    toPort: B
+  - fromNode: 5
+    fromPort: Value
+    toNode: 6
+    toPort: X
+  - fromNode: 3
+    fromPort: Curve
+    toNode: 7
+    toPort: Geometry
+  - fromNode: 6
+    fromPort: Vector
+    toNode: 7
+    toPort: Scale
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 9
+    toPort: Geometry
+  - fromNode: 9
+    fromPort: Spline Count
+    toNode: 10
+    toPort: A
+  - fromNode: 10
+    fromPort: Result
+    toNode: 11
+    toPort: Switch
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 11
+    toPort: True
+  - fromNode: 8
+    fromPort: Curve
+    toNode: 11
+    toPort: False
+  - fromNode: 1
+    fromPort: Segment Length
+    toNode: 12
+    toPort: Length
+  - fromNode: 11
+    fromPort: Output
+    toNode: 12
+    toPort: Curve
+  - fromNode: 12
+    fromPort: Curve
+    toNode: 13
+    toPort: Curve
+  - fromNode: 7
+    fromPort: Geometry
+    toNode: 13
+    toPort: Profile Curve
+  - fromNode: 13
+    fromPort: Mesh
+    toNode: 14
+    toPort: Geometry
+  - fromNode: 14
+    fromPort: Geometry
+    toNode: 15
+    toPort: Geometry
+  - fromNode: 15
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Curve
+    kind: 6
+    defaultValue:
+      port: Curve
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The curve to follow (a default curve when none)
+    bodyInterface: {fileID: 0}
+  - name: Verge
+    kind: 0
+    defaultValue:
+      port: Verge
+      kind: 0
+      x: 0.4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The way's verge carried over each side (m)
+    bodyInterface: {fileID: 0}
+  - name: Width
+    kind: 0
+    defaultValue:
+      port: Width
+      kind: 0
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The way it carries, without its verges (m)
+    bodyInterface: {fileID: 0}
+  - name: Curve
+    kind: 6
+    defaultValue:
+      port: Curve
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The curve to follow (a default curve when none)
+    bodyInterface: {fileID: 0}
+  - name: Segment Length
+    kind: 0
+    defaultValue:
+      port: Segment Length
+      kind: 0
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The longest piece swept at a time (m)
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 16
+  notes: 
+  formatVersion: 1
+--- !u!114 &7329708895143085800
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Planted Edges
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 328}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 3170, y: 34}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 3
+    type: Utility/Math
+    position: {x: 870, y: 485}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 4
+    type: Curve/Curve From Points
+    position: {x: 1160, y: 706}
+    label: 
+    settings:
+    - name: Cyclic
+      value: true
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 0,0,0; 1,0,0; 1,0.03,0; 0,0.03,0
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 5
+    type: Utility/Math
+    position: {x: 290, y: 287}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 6
+    type: Utility/Math
+    position: {x: 580, y: 287}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults: []
+    debugView: 0
+  - id: 7
+    type: Utility/Math
+    position: {x: 870, y: 287}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: -1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 8
+    type: Utility/Combine XYZ
+    position: {x: 1160, y: 310}
+    label: 
+    settings: []
+    defaults:
+    - port: Y
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Z
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 9
+    type: Utility/Combine XYZ
+    position: {x: 1160, y: 442}
+    label: 
+    settings: []
+    defaults:
+    - port: Y
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Z
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 10
+    type: Geometry/Transform
+    position: {x: 1540, y: 156}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 11
+    type: Curve/Curve From Points
+    position: {x: 1160, y: 950}
+    label: 
+    settings:
+    - name: Cyclic
+      value: true
+    defaults:
+    - port: Points
+      kind: 5
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: -1,0,0; 0,0,0; 0,0.03,0; -1,0.03,0
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 12
+    type: Utility/Math
+    position: {x: 290, y: 795}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 13
+    type: Utility/Math
+    position: {x: 580, y: 795}
+    label: 
+    settings:
+    - name: Operation
+      value: Add
+    defaults: []
+    debugView: 0
+  - id: 14
+    type: Utility/Math
+    position: {x: 870, y: 795}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
+    defaults:
+    - port: B
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 15
+    type: Utility/Combine XYZ
+    position: {x: 1160, y: 818}
+    label: 
+    settings: []
+    defaults:
+    - port: Y
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Z
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 16
+    type: Utility/Combine XYZ
+    position: {x: 1160, y: 574}
+    label: 
+    settings: []
+    defaults:
+    - port: Y
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Z
+      kind: 0
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 17
+    type: Geometry/Transform
+    position: {x: 1540, y: 310}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 18
+    type: Geometry/Join Geometry
+    position: {x: 1920, y: 156}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 19
+    type: Curve/Quadratic Bezier
+    position: {x: 1160, y: 156}
+    label: Default curve
+    settings: []
+    defaults:
+    - port: Resolution
+      kind: 1
+      x: 16
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Start
+      kind: 3
+      x: -30
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Middle
+      kind: 3
+      x: 0
+      y: 0
+      z: 8
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: End
+      kind: 3
+      x: 30
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 20
+    type: Input/Domain Size
+    position: {x: 870, y: 1}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 21
+    type: Utility/Compare
+    position: {x: 1160, y: 0}
+    label: 
+    settings:
+    - name: Operation
+      value: Greater Than
+    defaults:
+    - port: B
+      kind: 0
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 22
+    type: Utility/Switch
+    position: {x: 1540, y: 0}
+    label: The curve, or a default one
+    settings:
+    - name: Type
+      value: Geometry
+    defaults: []
+    debugView: 0
+  - id: 23
+    type: Curve/Resample Curve
+    position: {x: 1920, y: 0}
+    label: The line, in pieces
+    settings:
+    - name: Mode
+      value: Length
+    defaults: []
+    debugView: 0
+  - id: 24
+    type: Curve/Curve to Mesh
+    position: {x: 2210, y: 12}
+    label: 
+    settings: []
+    defaults:
+    - port: Fill Caps
+      kind: 2
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 25
+    type: Mesh/Set Color
+    position: {x: 2500, y: 0}
+    label: 
+    settings: []
+    defaults:
+    - port: Color
+      kind: 4
+      x: 0.46
+      y: 0.64
+      z: 0.28
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  - id: 26
+    type: Mesh/Set Material
+    position: {x: 2880, y: 12}
+    label: Planted deck edges
+    settings: []
+    defaults:
+    - port: Material Index
+      kind: 1
+      x: 1
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    debugView: 0
+  links:
+  - fromNode: 1
+    fromPort: Verge
+    toNode: 3
+    toPort: A
+  - fromNode: 1
+    fromPort: Width
+    toNode: 5
+    toPort: A
+  - fromNode: 5
+    fromPort: Value
+    toNode: 6
+    toPort: A
+  - fromNode: 1
+    fromPort: Verge
+    toNode: 6
+    toPort: B
+  - fromNode: 6
+    fromPort: Value
+    toNode: 7
+    toPort: A
+  - fromNode: 7
+    fromPort: Value
+    toNode: 8
+    toPort: X
+  - fromNode: 3
+    fromPort: Value
+    toNode: 9
+    toPort: X
+  - fromNode: 4
+    fromPort: Curve
+    toNode: 10
+    toPort: Geometry
+  - fromNode: 8
+    fromPort: Vector
+    toNode: 10
+    toPort: Translation
+  - fromNode: 9
+    fromPort: Vector
+    toNode: 10
+    toPort: Scale
+  - fromNode: 1
+    fromPort: Width
+    toNode: 12
+    toPort: A
+  - fromNode: 12
+    fromPort: Value
+    toNode: 13
+    toPort: A
+  - fromNode: 1
+    fromPort: Verge
+    toNode: 13
+    toPort: B
+  - fromNode: 13
+    fromPort: Value
+    toNode: 14
+    toPort: A
+  - fromNode: 14
+    fromPort: Value
+    toNode: 15
+    toPort: X
+  - fromNode: 3
+    fromPort: Value
+    toNode: 16
+    toPort: X
+  - fromNode: 11
+    fromPort: Curve
+    toNode: 17
+    toPort: Geometry
+  - fromNode: 15
+    fromPort: Vector
+    toNode: 17
+    toPort: Translation
+  - fromNode: 16
+    fromPort: Vector
+    toNode: 17
+    toPort: Scale
+  - fromNode: 10
+    fromPort: Geometry
+    toNode: 18
+    toPort: Geometry 1
+  - fromNode: 17
+    fromPort: Geometry
+    toNode: 18
+    toPort: Geometry 2
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 20
+    toPort: Geometry
+  - fromNode: 20
+    fromPort: Spline Count
+    toNode: 21
+    toPort: A
+  - fromNode: 21
+    fromPort: Result
+    toNode: 22
+    toPort: Switch
+  - fromNode: 1
+    fromPort: Curve
+    toNode: 22
+    toPort: True
+  - fromNode: 19
+    fromPort: Curve
+    toNode: 22
+    toPort: False
+  - fromNode: 1
+    fromPort: Segment Length
+    toNode: 23
+    toPort: Length
+  - fromNode: 22
+    fromPort: Output
+    toNode: 23
+    toPort: Curve
+  - fromNode: 23
+    fromPort: Curve
+    toNode: 24
+    toPort: Curve
+  - fromNode: 18
+    fromPort: Geometry
+    toNode: 24
+    toPort: Profile Curve
+  - fromNode: 24
+    fromPort: Mesh
+    toNode: 25
+    toPort: Geometry
+  - fromNode: 25
+    fromPort: Geometry
+    toNode: 26
+    toPort: Geometry
+  - fromNode: 26
+    fromPort: Geometry
+    toNode: 2
+    toPort: Geometry
+  inputs:
+  - name: Curve
+    kind: 6
+    defaultValue:
+      port: Curve
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The curve to follow (a default curve when none)
+    bodyInterface: {fileID: 0}
+  - name: Verge
+    kind: 0
+    defaultValue:
+      port: Verge
+      kind: 0
+      x: 0.4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The way's verge carried over each side (m)
+    bodyInterface: {fileID: 0}
+  - name: Width
+    kind: 0
+    defaultValue:
+      port: Width
+      kind: 0
+      x: 4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The way it carries, without its verges (m)
+    bodyInterface: {fileID: 0}
+  - name: Curve
+    kind: 6
+    defaultValue:
+      port: Curve
+      kind: 6
+      x: 0
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The curve to follow (a default curve when none)
+    bodyInterface: {fileID: 0}
+  - name: Segment Length
+    kind: 0
+    defaultValue:
+      port: Segment Length
+      kind: 0
+      x: 2
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The longest piece swept at a time (m)
+    bodyInterface: {fileID: 0}
+  outputs: []
+  nextId: 27
+  notes: 
+  formatVersion: 1
+--- !u!114 &7905015860421790420
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78f302366a534e1bae185fee55487c0f, type: 3}
+  m_Name: Walkway
+  m_EditorClassIdentifier: GeometryNodes::GeometryNodes.GeometryGraph
+  nodes:
+  - id: 1
+    type: Group/Group Input
+    position: {x: 0, y: 197.66667}
+    label: 
+    settings: []
+    defaults: []
+    debugView: 0
+  - id: 2
+    type: Group/Group Output
+    position: {x: 2970, y: 77}
     label: 
     settings: []
     defaults: []
     debugView: 0
   - id: 3
     type: Curve/Quadratic Bezier
-    position: {x: 1160, y: 1407}
+    position: {x: 870, y: 44}
     label: Default curve
     settings: []
     defaults:
@@ -633,14 +1886,14 @@ MonoBehaviour:
     debugView: 0
   - id: 4
     type: Input/Domain Size
-    position: {x: 870, y: 700}
+    position: {x: 580, y: 199}
     label: 
     settings: []
     defaults: []
     debugView: 0
   - id: 5
     type: Utility/Compare
-    position: {x: 1160, y: 631}
+    position: {x: 870, y: 198}
     label: 
     settings:
     - name: Operation
@@ -657,7 +1910,7 @@ MonoBehaviour:
     debugView: 0
   - id: 6
     type: Utility/Switch
-    position: {x: 1540, y: 542}
+    position: {x: 1250, y: 43}
     label: The curve, or a default one
     settings:
     - name: Type
@@ -666,7 +1919,7 @@ MonoBehaviour:
     debugView: 0
   - id: 7
     type: Curve/Resample Curve
-    position: {x: 1920, y: 78}
+    position: {x: 1630, y: 43}
     label: The line, in pieces
     settings:
     - name: Mode
@@ -674,71 +1927,57 @@ MonoBehaviour:
     defaults: []
     debugView: 0
   - id: 8
-    type: Curve/Curve From Points
-    position: {x: 1160, y: 255}
-    label: 
-    settings:
-    - name: Cyclic
-      value: true
-    defaults:
-    - port: Points
-      kind: 5
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: -0.5,-0.5,0; 0.5,-0.5,0; 0.5,0,0; -0.5,0,0
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 9
     type: Utility/Math
-    position: {x: 870, y: 344}
+    position: {x: 1630, y: 199}
     label: 
     settings:
     - name: Operation
-      value: Add
+      value: Maximum
     defaults:
     - port: B
       kind: 0
-      x: 1
+      x: 0.5
       y: 0
       z: 0
       w: 1
       s: 
       obj: {fileID: 0}
     debugView: 0
+  - id: 9
+    type: Curve/Curve to Points
+    position: {x: 2010, y: 32}
+    label: 
+    settings:
+    - name: Mode
+      value: Length
+    defaults: []
+    debugView: 0
   - id: 10
-    type: Utility/Combine XYZ
-    position: {x: 1160, y: 367}
+    type: Mesh/Cube
+    position: {x: 870, y: 520}
     label: 
     settings: []
     defaults:
-    - port: Y
-      kind: 0
+    - port: Size
+      kind: 3
       x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Z
-      kind: 0
-      x: 1
-      y: 0
-      z: 0
+      y: 1
+      z: 1
       w: 1
       s: 
       obj: {fileID: 0}
     debugView: 0
   - id: 11
-    type: Geometry/Transform
-    position: {x: 1540, y: 234}
-    label: Deck
-    settings: []
+    type: Utility/Math
+    position: {x: 290, y: 365}
+    label: 
+    settings:
+    - name: Operation
+      value: Multiply
     defaults:
-    - port: Translation
-      kind: 3
-      x: 0
+    - port: B
+      kind: 0
+      x: 2
       y: 0
       z: 0
       w: 1
@@ -746,33 +1985,31 @@ MonoBehaviour:
       obj: {fileID: 0}
     debugView: 0
   - id: 12
-    type: Curve/Curve From Points
-    position: {x: 1160, y: 787}
-    label: 
-    settings:
-    - name: Cyclic
-      value: true
-    defaults:
-    - port: Points
-      kind: 5
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: -0.25,-0.5,0; 0,-0.5,0; 0,0.95,0; -0.25,0.95,0
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 13
     type: Utility/Math
-    position: {x: 290, y: 522}
+    position: {x: 580, y: 365}
     label: 
     settings:
     - name: Operation
-      value: Multiply
+      value: Add
+    defaults: []
+    debugView: 0
+  - id: 13
+    type: Utility/Combine XYZ
+    position: {x: 870, y: 388}
+    label: 
+    settings: []
     defaults:
-    - port: B
+    - port: Y
       kind: 0
       x: 0.5
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    - port: Z
+      kind: 0
+      x: 2.2
       y: 0
       z: 0
       w: 1
@@ -780,56 +2017,46 @@ MonoBehaviour:
       obj: {fileID: 0}
     debugView: 0
   - id: 14
-    type: Utility/Math
-    position: {x: 580, y: 522}
+    type: Geometry/Transform
+    position: {x: 1250, y: 377}
     label: 
-    settings:
-    - name: Operation
-      value: Add
+    settings: []
     defaults:
-    - port: B
-      kind: 0
-      x: 0.5
-      y: 0
+    - port: Translation
+      kind: 3
+      x: 0
+      y: -0.25
       z: 0
       w: 1
       s: 
       obj: {fileID: 0}
     debugView: 0
   - id: 15
-    type: Utility/Math
-    position: {x: 870, y: 522}
-    label: 
-    settings:
-    - name: Operation
-      value: Multiply
-    defaults:
-    - port: B
-      kind: 0
-      x: -1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 16
-    type: Utility/Combine XYZ
-    position: {x: 1160, y: 499}
+    type: Geometry/Box Collider
+    position: {x: 1630, y: 377}
     label: 
     settings: []
     defaults:
-    - port: Y
-      kind: 0
+    - port: Name
+      kind: 5
       x: 0
       y: 0
       z: 0
       w: 1
-      s: 
+      s: Lane Bridge Deck
       obj: {fileID: 0}
-    - port: Z
-      kind: 0
-      x: 0
+    debugView: 0
+  - id: 16
+    type: Geometry/Delete Geometry
+    position: {x: 2010, y: 210}
+    label: Collider only
+    settings:
+    - name: Domain
+      value: Point
+    defaults:
+    - port: Selection
+      kind: 2
+      x: 1
       y: 0
       z: 0
       w: 1
@@ -837,413 +2064,15 @@ MonoBehaviour:
       obj: {fileID: 0}
     debugView: 0
   - id: 17
-    type: Geometry/Transform
-    position: {x: 1540, y: 388}
-    label: Left parapet
+    type: Point/Instance on Points
+    position: {x: 2300, y: 0}
+    label: Deck colliders
     settings: []
     defaults: []
     debugView: 0
   - id: 18
-    type: Curve/Curve From Points
-    position: {x: 1160, y: 1163}
-    label: 
-    settings:
-    - name: Cyclic
-      value: true
-    defaults:
-    - port: Points
-      kind: 5
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 0,-0.5,0; 0.25,-0.5,0; 0.25,0.95,0; 0,0.95,0
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 19
-    type: Utility/Math
-    position: {x: 290, y: 876}
-    label: 
-    settings:
-    - name: Operation
-      value: Multiply
-    defaults:
-    - port: B
-      kind: 0
-      x: 0.5
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 20
-    type: Utility/Math
-    position: {x: 580, y: 876}
-    label: 
-    settings:
-    - name: Operation
-      value: Add
-    defaults:
-    - port: B
-      kind: 0
-      x: 0.5
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 21
-    type: Utility/Math
-    position: {x: 870, y: 876}
-    label: 
-    settings:
-    - name: Operation
-      value: Multiply
-    defaults:
-    - port: B
-      kind: 0
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 22
-    type: Utility/Combine XYZ
-    position: {x: 1160, y: 899}
-    label: 
-    settings: []
-    defaults:
-    - port: Y
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Z
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 23
-    type: Geometry/Transform
-    position: {x: 1540, y: 698}
-    label: Right parapet
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 24
-    type: Geometry/Join Geometry
-    position: {x: 1920, y: 234}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 25
-    type: Curve/Curve to Mesh
-    position: {x: 2210, y: 12}
-    label: 
-    settings: []
-    defaults:
-    - port: Fill Caps
-      kind: 2
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 26
-    type: Mesh/Set Color
-    position: {x: 2500, y: 0}
-    label: 
-    settings: []
-    defaults:
-    - port: Color
-      kind: 4
-      x: 0.93
-      y: 0.93
-      z: 0.91
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 27
-    type: Mesh/Set Material
-    position: {x: 2880, y: 12}
-    label: Deck with parapets
-    settings: []
-    defaults:
-    - port: Material Index
-      kind: 1
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 28
-    type: Curve/Curve From Points
-    position: {x: 1160, y: 1561}
-    label: 
-    settings:
-    - name: Cyclic
-      value: true
-    defaults:
-    - port: Points
-      kind: 5
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 0,0,0; 0.4,0,0; 0.4,0.25,0; 0,0.25,0
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 29
-    type: Utility/Math
-    position: {x: 290, y: 1054}
-    label: 
-    settings:
-    - name: Operation
-      value: Multiply
-    defaults:
-    - port: B
-      kind: 0
-      x: 0.5
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 30
-    type: Utility/Math
-    position: {x: 580, y: 1054}
-    label: 
-    settings:
-    - name: Operation
-      value: Add
-    defaults:
-    - port: B
-      kind: 0
-      x: 0.5
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 31
-    type: Utility/Math
-    position: {x: 870, y: 1054}
-    label: 
-    settings:
-    - name: Operation
-      value: Multiply
-    defaults:
-    - port: B
-      kind: 0
-      x: -1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 32
-    type: Utility/Combine XYZ
-    position: {x: 1160, y: 1031}
-    label: 
-    settings: []
-    defaults:
-    - port: Y
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Z
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 33
-    type: Geometry/Transform
-    position: {x: 1540, y: 852}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 34
-    type: Curve/Curve From Points
-    position: {x: 1160, y: 1673}
-    label: 
-    settings:
-    - name: Cyclic
-      value: true
-    defaults:
-    - port: Points
-      kind: 5
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: -0.4,0,0; 0,0,0; 0,0.25,0; -0.4,0.25,0
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 35
-    type: Utility/Math
-    position: {x: 290, y: 1252}
-    label: 
-    settings:
-    - name: Operation
-      value: Multiply
-    defaults:
-    - port: B
-      kind: 0
-      x: 0.5
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 36
-    type: Utility/Math
-    position: {x: 580, y: 1252}
-    label: 
-    settings:
-    - name: Operation
-      value: Add
-    defaults:
-    - port: B
-      kind: 0
-      x: 0.5
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 37
-    type: Utility/Math
-    position: {x: 870, y: 1252}
-    label: 
-    settings:
-    - name: Operation
-      value: Multiply
-    defaults:
-    - port: B
-      kind: 0
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 38
-    type: Utility/Combine XYZ
-    position: {x: 1160, y: 1275}
-    label: 
-    settings: []
-    defaults:
-    - port: Y
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    - port: Z
-      kind: 0
-      x: 0
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 39
-    type: Geometry/Transform
-    position: {x: 1540, y: 1006}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 40
-    type: Geometry/Join Geometry
-    position: {x: 1920, y: 388}
-    label: 
-    settings: []
-    defaults: []
-    debugView: 0
-  - id: 41
-    type: Curve/Curve to Mesh
-    position: {x: 2210, y: 168}
-    label: 
-    settings: []
-    defaults:
-    - port: Fill Caps
-      kind: 2
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 42
-    type: Mesh/Set Color
-    position: {x: 2500, y: 156}
-    label: 
-    settings: []
-    defaults:
-    - port: Color
-      kind: 4
-      x: 0.46
-      y: 0.64
-      z: 0.28
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 43
-    type: Mesh/Set Material
-    position: {x: 2880, y: 144}
-    label: Planted deck edges
-    settings: []
-    defaults:
-    - port: Material Index
-      kind: 1
-      x: 1
-      y: 0
-      z: 0
-      w: 1
-      s: 
-      obj: {fileID: 0}
-    debugView: 0
-  - id: 44
-    type: Geometry/Join Geometry
-    position: {x: 3170, y: 12}
+    type: Point/Realize Instances
+    position: {x: 2680, y: 77}
     label: 
     settings: []
     defaults: []
@@ -1278,178 +2107,66 @@ MonoBehaviour:
     toNode: 7
     toPort: Curve
   - fromNode: 1
-    fromPort: Width
+    fromPort: Segment Length
+    toNode: 8
+    toPort: A
+  - fromNode: 7
+    fromPort: Curve
     toNode: 9
-    toPort: A
-  - fromNode: 9
-    fromPort: Value
-    toNode: 10
-    toPort: X
+    toPort: Curve
   - fromNode: 8
-    fromPort: Curve
+    fromPort: Value
+    toNode: 9
+    toPort: Length
+  - fromNode: 1
+    fromPort: Verge
     toNode: 11
-    toPort: Geometry
-  - fromNode: 10
-    fromPort: Vector
-    toNode: 11
-    toPort: Scale
+    toPort: A
   - fromNode: 1
     fromPort: Width
-    toNode: 13
+    toNode: 12
     toPort: A
-  - fromNode: 13
-    fromPort: Value
-    toNode: 14
-    toPort: A
-  - fromNode: 14
-    fromPort: Value
-    toNode: 15
-    toPort: A
-  - fromNode: 15
-    fromPort: Value
-    toNode: 16
-    toPort: X
-  - fromNode: 12
-    fromPort: Curve
-    toNode: 17
-    toPort: Geometry
-  - fromNode: 16
-    fromPort: Vector
-    toNode: 17
-    toPort: Translation
-  - fromNode: 1
-    fromPort: Width
-    toNode: 19
-    toPort: A
-  - fromNode: 19
-    fromPort: Value
-    toNode: 20
-    toPort: A
-  - fromNode: 20
-    fromPort: Value
-    toNode: 21
-    toPort: A
-  - fromNode: 21
-    fromPort: Value
-    toNode: 22
-    toPort: X
-  - fromNode: 18
-    fromPort: Curve
-    toNode: 23
-    toPort: Geometry
-  - fromNode: 22
-    fromPort: Vector
-    toNode: 23
-    toPort: Translation
   - fromNode: 11
+    fromPort: Value
+    toNode: 12
+    toPort: B
+  - fromNode: 12
+    fromPort: Value
+    toNode: 13
+    toPort: X
+  - fromNode: 10
+    fromPort: Mesh
+    toNode: 14
+    toPort: Geometry
+  - fromNode: 13
+    fromPort: Vector
+    toNode: 14
+    toPort: Scale
+  - fromNode: 14
     fromPort: Geometry
-    toNode: 24
-    toPort: Geometry 1
+    toNode: 15
+    toPort: Geometry
+  - fromNode: 15
+    fromPort: Geometry
+    toNode: 16
+    toPort: Geometry
+  - fromNode: 9
+    fromPort: Points
+    toNode: 17
+    toPort: Points
+  - fromNode: 16
+    fromPort: Geometry
+    toNode: 17
+    toPort: Instance
+  - fromNode: 9
+    fromPort: Rotation
+    toNode: 17
+    toPort: Rotation
   - fromNode: 17
-    fromPort: Geometry
-    toNode: 24
-    toPort: Geometry 2
-  - fromNode: 23
-    fromPort: Geometry
-    toNode: 24
-    toPort: Geometry 3
-  - fromNode: 7
-    fromPort: Curve
-    toNode: 25
-    toPort: Curve
-  - fromNode: 24
-    fromPort: Geometry
-    toNode: 25
-    toPort: Profile Curve
-  - fromNode: 25
-    fromPort: Mesh
-    toNode: 26
+    fromPort: Instances
+    toNode: 18
     toPort: Geometry
-  - fromNode: 26
-    fromPort: Geometry
-    toNode: 27
-    toPort: Geometry
-  - fromNode: 1
-    fromPort: Width
-    toNode: 29
-    toPort: A
-  - fromNode: 29
-    fromPort: Value
-    toNode: 30
-    toPort: A
-  - fromNode: 30
-    fromPort: Value
-    toNode: 31
-    toPort: A
-  - fromNode: 31
-    fromPort: Value
-    toNode: 32
-    toPort: X
-  - fromNode: 28
-    fromPort: Curve
-    toNode: 33
-    toPort: Geometry
-  - fromNode: 32
-    fromPort: Vector
-    toNode: 33
-    toPort: Translation
-  - fromNode: 1
-    fromPort: Width
-    toNode: 35
-    toPort: A
-  - fromNode: 35
-    fromPort: Value
-    toNode: 36
-    toPort: A
-  - fromNode: 36
-    fromPort: Value
-    toNode: 37
-    toPort: A
-  - fromNode: 37
-    fromPort: Value
-    toNode: 38
-    toPort: X
-  - fromNode: 34
-    fromPort: Curve
-    toNode: 39
-    toPort: Geometry
-  - fromNode: 38
-    fromPort: Vector
-    toNode: 39
-    toPort: Translation
-  - fromNode: 33
-    fromPort: Geometry
-    toNode: 40
-    toPort: Geometry 1
-  - fromNode: 39
-    fromPort: Geometry
-    toNode: 40
-    toPort: Geometry 2
-  - fromNode: 7
-    fromPort: Curve
-    toNode: 41
-    toPort: Curve
-  - fromNode: 40
-    fromPort: Geometry
-    toNode: 41
-    toPort: Profile Curve
-  - fromNode: 41
-    fromPort: Mesh
-    toNode: 42
-    toPort: Geometry
-  - fromNode: 42
-    fromPort: Geometry
-    toNode: 43
-    toPort: Geometry
-  - fromNode: 27
-    fromPort: Geometry
-    toNode: 44
-    toPort: Geometry 1
-  - fromNode: 43
-    fromPort: Geometry
-    toNode: 44
-    toPort: Geometry 2
-  - fromNode: 44
+  - fromNode: 18
     fromPort: Geometry
     toNode: 2
     toPort: Geometry
@@ -1505,6 +2222,23 @@ MonoBehaviour:
     live: 0
     tooltip: The longest piece swept at a time (m)
     bodyInterface: {fileID: 0}
+  - name: Verge
+    kind: 0
+    defaultValue:
+      port: Verge
+      kind: 0
+      x: 0.4
+      y: 0
+      z: 0
+      w: 1
+      s: 
+      obj: {fileID: 0}
+    min: 0
+    max: 1
+    hasRange: 0
+    live: 0
+    tooltip: The way's verge carried over each side (m)
+    bodyInterface: {fileID: 0}
   - name: Width
     kind: 0
     defaultValue:
@@ -1520,9 +2254,9 @@ MonoBehaviour:
     max: 1
     hasRange: 0
     live: 0
-    tooltip: The way it carries, verges and all (m)
+    tooltip: The way it carries, without its verges (m)
     bodyInterface: {fileID: 0}
   outputs: []
-  nextId: 45
+  nextId: 19
   notes: 
   formatVersion: 1

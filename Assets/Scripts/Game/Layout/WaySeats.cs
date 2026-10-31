@@ -1,0 +1,253 @@
+﻿using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+namespace Layout
+{
+	/// One stretch of ground a way sits on: from a to b, level across, its height running from levelA to levelB, held
+	/// half either side and blending back to the ground over sides; endA and endB say how fast it lets go past its ends
+	/// (short at a crossing's end, where it is an abutment under the deck). a and b the same point: a round pad
+	public struct WaySeat
+	{
+		public Vector3 a, b;
+		public float half, sides, levelA, levelB, endA, endB;
+
+		/// A crossing's approach, whose level the crossing itself sets: over any stretch of way overlapping it
+		public bool firm;
+	}
+
+	/// The ground the ways sit on (Majeric, 2026-10-30: "this bridge doesn't join seamlessly to the path"): a way's
+	/// approach to a crossing is level across and rises to the deck or the rails, as a road's formation does, and a way
+	/// by a river stands clear of the water on its own bank instead of following the channel down. So the seam isn't
+	/// matched in the meshes: the ground under the joint is laid out to be right, and every strip laid on it meets the
+	/// deck by itself. Worked out from the cell plans, and made on the planet's height pass last, over every other edit
+	public class WaySeats
+	{
+		private const int Magic = 0x53575049; // "IPWS"
+		private const int Version = 2;
+
+		/// How far a seat runs past the way's edges before it starts to blend back (m), and how far it blends
+		private const float Shoulder = 1, Blend = 3;
+
+		/// A way's top stands at least this far over a river's water (m)
+		public const float Freeboard = 0.5f;
+
+		/// An approach's shortest length (m), and its steepest grade (1 in this)
+		private const float Approach = 6, Grade = 6;
+
+		/// How far a seat runs past the stretch of way it is under (m)
+		private const float PastEnds = 2;
+
+		/// How sharply a seat stops under a crossing's end (m)
+		private const float Abutment = 1;
+
+		/// A chunk of a way by a river, in the way's own 2 m steps
+		private const int ChunkSteps = 3;
+
+		public readonly WaySeat[] Seats;
+
+		public WaySeats(WaySeat[] seats)
+		{
+			Seats = seats;
+		}
+
+		/// How far a seat holds a point on the base surface (0 to 1), and its level there
+		public static float Hold(in WaySeat seat, Vector3 point, out float level)
+		{
+			Vector3 ab = seat.b - seat.a;
+			float length = ab.magnitude;
+			Vector3 ap = point - seat.a;
+			if (length < 0.01f)
+			{
+				level = seat.levelA;
+				return Mathf.SmoothStep(0, 1, 1 - Mathf.Clamp01((ap.magnitude - seat.half) / Mathf.Max(0.01f, seat.sides)));
+			}
+			float along = Vector3.Dot(ap, ab) / length;
+			float across = Mathf.Sqrt(Mathf.Max(0, ap.sqrMagnitude - along * along));
+			float past = along < 0 ? -along / Mathf.Max(0.01f, seat.endA) : along > length ? (along - length) / Mathf.Max(0.01f, seat.endB) : 0;
+			float side = 1 - Mathf.Clamp01((across - seat.half) / Mathf.Max(0.01f, seat.sides));
+			level = Mathf.Lerp(seat.levelA, seat.levelB, along / length);
+			return Mathf.SmoothStep(0, 1, side * (1 - Mathf.Clamp01(past)));
+		}
+
+		/// A point's height with the seats reaching it, over what the other edits made. Where seats overlap they blend by how
+		/// far each holds, a crossing's approach over the rest and the highest of those over the lower (each was worked
+		/// out from one cell's plan, which may not hold the river next door), smoothly, so no step shows
+		public static float Apply(Vector3 point, float height, List<WaySeat> seats)
+		{
+			float most = 0, weight = 0, sum = 0, first = float.NaN;
+			foreach (WaySeat seat in seats)
+			{
+				float hold = Hold(seat, point, out float level);
+				if (hold > 0)
+				{
+					first = float.IsNaN(first) ? level : first;
+					float pull = hold * Mathf.Exp(Mathf.Clamp(level - first, -6, 6) * 2) * (seat.firm ? Firm : 1);
+					most = Mathf.Max(most, hold);
+					weight += pull;
+					sum += pull * level;
+				}
+			}
+			return most > 0 ? Mathf.Lerp(height, sum / weight, most) : height;
+		}
+
+		/// How much more a crossing's approach counts than a stretch of way
+		private const float Firm = 1e8f;
+
+		/// The seats reaching each cell
+		public List<WaySeat>[] ByCell(WorldCells cells)
+		{
+			List<WaySeat>[] byCell = new List<WaySeat>[cells.Count];
+			foreach (WaySeat seat in Seats)
+			{
+				float reach = seat.half + seat.sides + Mathf.Max(seat.endA, seat.endB);
+				foreach (int c in WorldGroundEdits.Reached(cells, seat.a, seat.b, reach))
+				{
+					(byCell[c] ??= new List<WaySeat>()).Add(seat);
+				}
+			}
+			return byCell;
+		}
+
+		/// The seats of every way in the plans: each crossing's two approaches, and whatever stretches of way and junction
+		/// patches lie on a river's banks
+		public static WaySeats Work(CellPack.Reader reader, WorldHeights heights)
+		{
+			List<WaySeat> seats = new List<WaySeat>();
+			HashSet<Vector3Int> done = new HashSet<Vector3Int>();
+			bool Fresh(Vector3 a, Vector3 b) => done.Add(Vector3Int.RoundToInt((a + b) * 2));
+			for (int c = 0; c < reader.Count; c++)
+			{
+				LayoutEdges.Prepared prepared = LayoutEdges.Prepare(reader, c);
+				CellPlan plan = prepared.plan;
+				float radius = plan.seed.magnitude;
+				List<Vector3> d = prepared.directions;
+
+				// The ground a point of a way wants: its own, or clear of the river's water
+				float Level(Vector3 p, float beyond = Shoulder + Blend + Approach)
+				{
+					float natural = heights.HeightAt(p);
+					return WayCrossings.RiverAt(plan, CellPlan.ToLocal(plan.seed, p), beyond, out float water) ? Mathf.Max(natural, water + Freeboard) : natural;
+				}
+
+				for (int i = 0; i < prepared.crossings.Count; i++)
+				{
+					(string _, LaneCrossing kind, int from, int count, float width, float track) = prepared.crossings[i];
+					(Vector3 start, Vector3 end, float _) = prepared.crossingWays[i];
+					// (an approach stands clear of the water all round it, a bend of the river beside it too)
+					float clear = width / 2 + Shoulder + Blend + Approach;
+					Vector3 first = d[from] * radius, last = d[from + count - 1] * radius;
+					float half = width / 2 + Shoulder;
+					if (!Fresh(first, last))
+					{
+						continue;
+					}
+					foreach ((Vector3 at, Vector3 toward) in new[] { (first, start), (last, end) })
+					{
+						// A level crossing's approach comes up to the top of its panels, flush with the rails; a bridge's to
+						// its deck, over the bank
+						float level = kind == LaneCrossing.LevelCrossing && !float.IsNaN(track) ? track + LayoutEdges.PanelHeight - LayoutEdges.GroundToTop : Level(at, clear);
+						Vector3 outward = toward - at;
+						float room = outward.magnitude;
+						Vector3 along = room > 0.01f ? outward / room : Vector3.zero;
+						float length = Mathf.Min(room, Mathf.Max(Approach, Mathf.Abs(level - Level(at)) * Grade));
+						Vector3 tail = at + along * length;
+						float tailLevel = Level(tail, clear);
+						float sides = Mathf.Max(Blend, Mathf.Abs(level - tailLevel) * 2);
+						seats.Add(new WaySeat { a = at, b = tail, half = half, sides = sides, levelA = level, levelB = tailLevel, endA = Abutment, endB = sides, firm = true });
+					}
+				}
+
+				for (int p = 0; p < prepared.pieces.Count; p++)
+				{
+					(string what, EdgeKind kind, int from, int n, float _) = prepared.pieces[p];
+					if (kind != EdgeKind.Lane || what == "" || what.StartsWith("Verge"))
+					{
+						continue;
+					}
+					if (what.Contains("unction"))
+					{
+						Vector3 hub = d[from] * radius;
+						if (!WayCrossings.RiverAt(plan, CellPlan.ToLocal(plan.seed, hub), Shoulder + Blend + 6, out float _) || !Fresh(hub, hub))
+						{
+							continue;
+						}
+						float reach = 0;
+						for (int i = 1; i < n; i++)
+						{
+							reach = Mathf.Max(reach, (d[from + i] * radius - hub).magnitude);
+						}
+						seats.Add(new WaySeat { a = hub, b = hub, half = reach + Shoulder, sides = Blend, levelA = Level(hub), levelB = Level(hub), endA = Blend, endB = Blend });
+						continue;
+					}
+					// The middle line is the second of a way's three; its half the first's distance from that
+					int middle = prepared.pieces[p + 1].from;
+					float half = (d[from] - d[middle]).magnitude * radius + LayoutEdges.VergeWidth + Shoulder;
+					for (int i = 0; i < n - 1; i += ChunkSteps)
+					{
+						int j = Mathf.Min(i + ChunkSteps, n - 1);
+						Vector3 a = d[middle + i] * radius, b = d[middle + j] * radius;
+						Vector3 along = (b - a).normalized;
+						Vector2 local = CellPlan.ToLocal(plan.seed, (a + b) / 2);
+						if (WayCrossings.RiverAt(plan, local, half + Blend + (a - b).magnitude / 2, out float _) && Fresh(a, b))
+						{
+							// (the stretch's own ends a little further: its edges run past its middle where it meets a patch on the slant)
+							float levelA = Level(a), levelB = Level(b);
+							seats.Add(new WaySeat
+							{
+								a = i == 0 ? a - along * PastEnds : a, b = j == n - 1 ? b + along * PastEnds : b, half = half, sides = Blend, levelA = levelA, levelB = levelB, endA = Blend, endB = Blend,
+							});
+						}
+					}
+				}
+			}
+			return new WaySeats(seats.ToArray());
+		}
+
+		public byte[] ToBytes()
+		{
+			using MemoryStream stream = new MemoryStream();
+			using BinaryWriter writer = new BinaryWriter(stream);
+			writer.Write(Magic);
+			writer.Write(Version);
+			writer.Write(Seats.Length);
+			foreach (WaySeat seat in Seats)
+			{
+				foreach (Vector3 p in new[] { seat.a, seat.b })
+				{
+					writer.Write(p.x);
+					writer.Write(p.y);
+					writer.Write(p.z);
+				}
+				foreach (float f in new[] { seat.half, seat.sides, seat.levelA, seat.levelB, seat.endA, seat.endB })
+				{
+					writer.Write(f);
+				}
+				writer.Write(seat.firm);
+			}
+			writer.Flush();
+			return stream.ToArray();
+		}
+
+		public static WaySeats FromBytes(byte[] bytes)
+		{
+			using MemoryStream stream = new MemoryStream(bytes);
+			using BinaryReader reader = new BinaryReader(stream);
+			if (reader.ReadInt32() != Magic || reader.ReadInt32() != Version)
+			{
+				throw new InvalidDataException("not a way seats file of this version: bake the cell plans again");
+			}
+			WaySeat[] seats = new WaySeat[reader.ReadInt32()];
+			for (int i = 0; i < seats.Length; i++)
+			{
+				seats[i] = new WaySeat
+				{
+					a = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle()), b = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle()),
+					half = reader.ReadSingle(), sides = reader.ReadSingle(), levelA = reader.ReadSingle(), levelB = reader.ReadSingle(), endA = reader.ReadSingle(), endB = reader.ReadSingle(),
+					firm = reader.ReadBoolean(),
+				};
+			}
+			return new WaySeats(seats);
+		}
+	}
+}

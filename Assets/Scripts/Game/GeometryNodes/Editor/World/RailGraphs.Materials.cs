@@ -21,6 +21,21 @@ namespace Heliopause.GeometryNodes.Editor
 			return material;
 		}
 
+		/// The bore's lining: lit by the bore's own lamps and nothing else, the sun and the sky being on the far side of the
+		/// hill (the planet's ground casts no shadow far off, and the sun is a point light with no shadows at all)
+		public static Material BoreMaterial()
+		{
+			string path = $"{Folder}/Rail Bore Lining.mat";
+			Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
+			if (material == null)
+			{
+				EnsureFolder(Folder);
+				material = new Material(Shader.Find("Heliopause/Bore Lining")) { name = "Rail Bore Lining" };
+				AssetDatabase.CreateAsset(material, path);
+			}
+			return material;
+		}
+
 		/// A plain emissive material of a colour: it only glows, it lights nothing (the lamps beside it are real lights)
 		public static Material EmissiveMaterial(string name, Color colour, float strength)
 		{

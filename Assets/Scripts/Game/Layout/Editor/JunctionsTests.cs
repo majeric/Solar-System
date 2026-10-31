@@ -64,5 +64,33 @@ namespace Layout
 			}
 			Assert.Greater(Junctions.Area(outline), 0);
 		}
+
+		/// Two tees joined by a way: a node each, on a planet, apart by gap (m), each with two more ways going off
+		private static Dictionary<int, Vector3> TwoTees(float gap, out int merged)
+		{
+			Vector3 Point(float x, float z) => new Vector3(x, 6000, z).normalized * 6000;
+			Vector3[] corners = { Point(0, 0), Point(gap, 0), Point(0, 60), Point(0, -60), Point(gap, 60), Point(gap, -60) };
+			(int, int, float)[] ways = { (0, 1, 2), (0, 2, 2), (0, 3, 2), (1, 4, 2), (1, 5, 2) };
+			return Junctions.Merge(corners, ways, out merged, out int _);
+		}
+
+		[Test]
+		public void CloseJunctionsBecomeOne()
+		{
+			// 3 m apart, a 4 m way between them: no room for it, so both nodes move to one junction between them
+			Dictionary<int, Vector3> moved = TwoTees(3, out int merged);
+			Assert.AreEqual(1, merged);
+			Assert.AreEqual(2, moved.Count);
+			Assert.AreEqual(moved[0], moved[1]);
+			Assert.AreEqual(1.5f, Junctions.Distance(moved[0], new Vector3(0, 6000, 0)), 0.01f);
+		}
+
+		[Test]
+		public void JunctionsWithRoomBetweenStayApart()
+		{
+			Dictionary<int, Vector3> moved = TwoTees(20, out int merged);
+			Assert.AreEqual(0, merged);
+			Assert.AreEqual(0, moved.Count);
+		}
 	}
 }

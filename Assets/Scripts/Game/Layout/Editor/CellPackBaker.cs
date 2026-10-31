@@ -49,9 +49,12 @@ namespace Layout
 					region = regions.Region[c], settlement = settlements.SettlementOf[c], ring = settlements.Ring[c],
 					terraceStep = settlements.SettlementOf[c] >= 0 ? edits.Steps[settlements.SettlementOf[c]] : 0, station = claims.WholeCell[c] == ClaimKind.Station,
 				};
+				plan.nodes = new Vector2[corners];
 				for (int k = 0; k < corners; k++)
 				{
 					plan.corners[k] = CellPlan.ToLocal(plan.seed, cells.Corner(c, k));
+					int corner = cells.CellCorners[cells.Start[c] + k];
+					plan.nodes[k] = lanes.Merged.ContainsKey(corner) ? CellPlan.ToLocal(plan.seed, lanes.NodeAt(cells, corner)) : plan.corners[k];
 					int n = cells.Neighbour(c, k);
 					plan.neighbours[k] = n;
 					plan.edges[k] = edgeKinds.TryGetValue((Mathf.Min(c, n), Mathf.Max(c, n)), out EdgeKind kind) ? kind : EdgeKind.None;
@@ -76,7 +79,7 @@ namespace Layout
 					CellPiece piece = new CellPiece
 					{
 						kind = corridor.kind, margin = corridor.kind == ClaimKind.River ? claims.Settings.RiverBank : claims.Settings.RailwayMargin, points = new Vector2[n],
-						widths = new float[n], track = corridor.track != null ? new float[n] : null, editHalf = edit.half, editSides = edit.sides, editHeight = edit.height,
+						widths = new float[n], track = corridor.track != null ? new float[n] : null, editHalf = edit.half, editSides = edit.sides, editHeight = edit.height, bore = edit.bore,
 					};
 					for (int i = 0; i < n; i++)
 					{
@@ -90,10 +93,31 @@ namespace Layout
 					plan.pieces.Add(piece);
 				}
 			}
+			// The railway portals: to every cell their ground reaches, and built by the cell each stands in
+			foreach (PadEdit portal in edits.Pads)
+			{
+				if (!portal.portal)
+				{
+					continue;
+				}
+				int home = cells.CellAt(portal.centre);
+				foreach (int cell in Reached(cells, portal.centre, portal.centre, portal.radius))
+				{
+					CellPlan plan = plans[cell];
+					Vector2 centre = CellPlan.ToLocal(plan.seed, portal.centre);
+					plan.portals.Add(new CellPortal
+					{
+						centre = centre, forward = (CellPlan.ToLocal(plan.seed, portal.centre + portal.forward * 10) - centre).normalized, bed = portal.height, sides = portal.sides,
+						radius = portal.radius, own = cell == home,
+					});
+				}
+			}
 			// The spots: crossings, landmarks, ancient sites and lane crossings, given to every cell they reach
 			foreach (SpotClaim spot in claims.Spots)
 			{
-				foreach (int cell in Reached(cells, spot.centre, spot.centre, spot.radius))
+				HashSet<int> reached = Reached(cells, spot.centre, spot.centre, spot.radius);
+				reached.UnionWith(WorldClaims.CellsReaching(cells, spot));
+				foreach (int cell in reached)
 				{
 					plans[cell].spots.Add(new CellSpot { kind = spot.kind, centre = CellPlan.ToLocal(plans[cell].seed, spot.centre), radius = spot.radius });
 				}
@@ -135,7 +159,10 @@ namespace Layout
 
 			// The paths inside the settlements reaching each cell, and each settled cell's plots
 			streets.ByCell(cells, out List<StreetPath>[] cellPaths, out List<Plot>[] cellPlots);
-			Dictionary<(Vector3Int, Vector3Int), float[]> wayEnds = TownJunctions(cellPaths, plans);
+			// (a lane coming into a town at one of its ways' nodes is solved with the town's ways there, one patch for all)
+			LaneSettings laneSettings = LayoutSettingsAssets.For(bodyName).lanes;
+			Dictionary<(int corner, int other), float> laneTrims = new Dictionary<(int, int), float>();
+			Dictionary<(Vector3Int, Vector3Int), float[]> wayEnds = TownJunctions(cellPaths, plans, LaneArms(cells, lanes, plans), laneSettings.LaneWidth / 2, laneTrims);
 			List<Bench>[] cellBenches = streets.BenchesByCell(cells);
 			for (int c = 0; c < cells.Count; c++)
 			{
@@ -155,9 +182,10 @@ namespace Layout
 					{
 						way.trimA = way.trimB = -path.width / 2;
 					}
-					// A short way between two junctions keeps a little paving of its own
-					float most = (way.b - way.a).magnitude * 0.9f;
-					if (way.trimA + way.trimB > most)
+					// A short way between two junctions keeps a little paving of its own (close junctions are merged, so only
+					// where a merge was refused: WorldLanes)
+					float most = (way.b - way.a).magnitude - 1;
+					if (way.trimA + way.trimB > most && most > 0)
 					{
 						float scale = most / (way.trimA + way.trimB);
 						way.trimA *= scale;
@@ -187,8 +215,9 @@ namespace Layout
 				}
 			}
 
-			Sides(plans, cells, lanes, climate, shore, claims, LayoutSettingsAssets.For(bodyName).lanes);
-			Crossings(plans, lanes, LayoutSettingsAssets.For(bodyName).lanes.FordWidth);
+			ClaimRules rules = LayoutSettingsAssets.For(bodyName).claimRules ?? ClaimRules.Default;
+			Sides(plans, cells, lanes, climate, shore, claims, laneSettings, rules, laneTrims);
+			Crossings(plans, lanes, WorldHeightsBaker.Load(bodyName), laneSettings.FordWidth, laneSettings.LaneWidth, laneSettings.SquareSine, laneSettings.BridgeFrom);
 
 			// The special places, at their cells
 			foreach (SpecialPlace place in special.Places)
@@ -203,7 +232,9 @@ namespace Layout
 		/// along it the river's channel and banks or the railway's bed and earthworks reach (wider the shallower the angle,
 		/// at most 3 times). A river crossing is a ford below the lanes' ford width and a bridge above; a railway crossing
 		/// takes its kind from the lanes' own crossing nearby (level, over or under the line by the track's height)
-		private static void Crossings(List<CellPlan> plans, WorldLanes lanes, float fordWidth)
+		private const float RepeatedBridge = 80;
+
+		private static void Crossings(List<CellPlan> plans, WorldLanes lanes, WorldHeights heights, float fordWidth, float laneWidth, float squareSine, float bridgeFrom)
 		{
 			List<LaneNode>[] railNodes = new List<LaneNode>[plans.Count];
 			foreach (LaneNode node in lanes.Nodes)
@@ -216,16 +247,19 @@ namespace Layout
 				int owner = Mathf.Min(edge.left, edge.right);
 				(railNodes[owner] ??= new List<LaneNode>()).Add(node);
 			}
+			// The river bridges so far by the nodes of their lanes: a lane running along a river doesn't cross it twice in a row
+			Dictionary<Vector3Int, List<Vector3>> bridgedAt = new Dictionary<Vector3Int, List<Vector3>>();
 			foreach (CellPlan plan in plans)
 			{
+				plan.squareSine = squareSine;
 				int count = plan.corners.Length;
 				for (int k = 0; k < count; k++)
 				{
-					if (plan.edges[k] != EdgeKind.Lane || plan.cell > plan.neighbours[k])
+					Vector2 a = plan.NodeAt(k), b = plan.NodeAt((k + 1) % count);
+					if (plan.edges[k] != EdgeKind.Lane || plan.cell > plan.neighbours[k] || a == b)
 					{
 						continue;
 					}
-					Vector2 a = plan.corners[k], b = plan.corners[(k + 1) % count];
 					Vector2 along = (b - a).normalized;
 					foreach (WayCrossings.Meeting meeting in WayCrossings.Along(plan, a, b))
 					{
@@ -253,7 +287,33 @@ namespace Layout
 								continue;
 							}
 						}
-						plan.crossings.Add(new CellCrossing { kind = kind, edge = k, centre = meeting.centre, along = along, span = meeting.span });
+						bool level = kind == LaneCrossing.LevelCrossing;
+						float span = level ? meeting.Panels(laneWidth) : meeting.span;
+						// Not square enough: the lane stops short each side
+						// (nor at a level crossing with the track too far off the ground to ramp to)
+						if ((meeting.river || level) && meeting.trueSine < squareSine ||
+						    level && !float.IsNaN(meeting.track) && Mathf.Abs(meeting.track - heights.HeightAt(plan.ToWorld(meeting.centre))) > bridgeFrom)
+						{
+							kind = LaneCrossing.Refused;
+						}
+						else if (meeting.river)
+						{
+							Vector3 at = plan.ToWorld(meeting.centre);
+							foreach (Vector2 node in new[] { a, b })
+							{
+								Vector3Int key = NodeKey(plan.ToWorld(node), plans);
+								if (!bridgedAt.TryGetValue(key, out List<Vector3> near))
+								{
+									bridgedAt[key] = near = new List<Vector3>();
+								}
+								if (near.Exists(p => (p - at).sqrMagnitude < RepeatedBridge * RepeatedBridge))
+								{
+									kind = LaneCrossing.Refused;
+								}
+								near.Add(at);
+							}
+						}
+						plan.crossings.Add(new CellCrossing { kind = kind, edge = k, centre = meeting.centre, along = along, span = span });
 					}
 				}
 			}
@@ -267,19 +327,30 @@ namespace Layout
 		/// with a gap; where three or more lanes meet a signpost or a tree, and now and then a tree at a lane's bend, on
 		/// the lowest-numbered land cell there
 		private static void Sides(List<CellPlan> plans, WorldCells cells, WorldLanes lanes, WorldClimate climate, WorldShore shore, WorldClaims claims,
-			LaneSettings settings)
+			LaneSettings settings, ClaimRules rules, Dictionary<(int corner, int other), float> townTrims)
 		{
 			claims.Candidates(cells, out List<int>[] lineCandidates, out List<int>[] spotCandidates);
 			List<int> none = new List<int>();
-			// How many lanes meet at each corner, and the lowest-numbered cell round it
-			Dictionary<int, int> lanesAt = new Dictionary<int, int>();
+			// How many lanes meet at each node (a corner, or a merged junction: WorldLanes.Merged, counted at its
+			// lowest-numbered corner), and the lowest-numbered cell round it
+			Dictionary<Vector3Int, int> lanesAtNode = new Dictionary<Vector3Int, int>();
+			Dictionary<Vector3Int, int> firstCorner = new Dictionary<Vector3Int, int>();
 			foreach (CellEdge edge in lanes.Edges)
 			{
-				if (edge.kind == EdgeKind.Lane)
+				if (edge.kind == EdgeKind.Lane && !lanes.Collapsed(edge))
 				{
-					lanesAt[edge.from] = lanesAt.TryGetValue(edge.from, out int a) ? a + 1 : 1;
-					lanesAt[edge.to] = lanesAt.TryGetValue(edge.to, out int b) ? b + 1 : 1;
+					foreach (int end in new[] { edge.from, edge.to })
+					{
+						Vector3Int key = NodeKey(lanes.NodeAt(cells, end), plans);
+						lanesAtNode[key] = lanesAtNode.TryGetValue(key, out int a) ? a + 1 : 1;
+						firstCorner[key] = firstCorner.TryGetValue(key, out int f) ? Mathf.Min(f, end) : end;
+					}
 				}
+			}
+			Dictionary<int, int> lanesAt = new Dictionary<int, int>();
+			foreach (KeyValuePair<Vector3Int, int> entry in lanesAtNode)
+			{
+				lanesAt[firstCorner[entry.Key]] = entry.Value;
 			}
 			Dictionary<int, int> ownerAt = new Dictionary<int, int>();
 			for (int c = 0; c < cells.Count; c++)
@@ -296,20 +367,22 @@ namespace Layout
 
 			// Where lanes meet (Junctions, Majeric 2026-10-28: "work on path intersections"): each lane's end at each of its
 			// corners, and the patch at a corner where two or more meet, owned by the lowest-numbered cell round it
-			Dictionary<int, List<int>> lanesOf = new Dictionary<int, List<int>>();
+			// (by node: corners merged into one junction share it, and a lane merged away is in none)
+			Dictionary<Vector3Int, List<(int e, int corner)>> lanesOf = new Dictionary<Vector3Int, List<(int, int)>>();
 			for (int e = 0; e < lanes.Edges.Length; e++)
 			{
-				if (lanes.Edges[e].kind != EdgeKind.Lane)
+				if (lanes.Edges[e].kind != EdgeKind.Lane || lanes.Collapsed(lanes.Edges[e]))
 				{
 					continue;
 				}
 				foreach (int corner in new[] { lanes.Edges[e].from, lanes.Edges[e].to })
 				{
-					if (!lanesOf.TryGetValue(corner, out List<int> list))
+					Vector3Int key = NodeKey(lanes.NodeAt(cells, corner), plans);
+					if (!lanesOf.TryGetValue(key, out List<(int, int)> list))
 					{
-						lanesOf[corner] = list = new List<int>();
+						lanesOf[key] = list = new List<(int, int)>();
 					}
-					list.Add(e);
+					list.Add((e, corner));
 				}
 			}
 			float half = settings.LaneWidth / 2;
@@ -318,17 +391,33 @@ namespace Layout
 			List<Vector2> directions = new List<Vector2>();
 			List<float> halves = new List<float>();
 			List<Vector2> outline = new List<Vector2>();
-			foreach (KeyValuePair<int, List<int>> entry in lanesOf)
+			foreach (KeyValuePair<Vector3Int, List<(int e, int corner)>> entry in lanesOf)
 			{
-				Vector3 node = cells.Corners[entry.Key].normalized * radius;
+				// Where the lanes come into a town at one of its ways' nodes, the town's patch takes them (TownJunctions)
+				bool town = false;
+				foreach ((int e, int corner) in entry.Value)
+				{
+					CellEdge edge = lanes.Edges[e];
+					int other = edge.from == corner ? edge.to : edge.from;
+					if (townTrims.TryGetValue((corner, other), out float trim))
+					{
+						endAt[(corner, other)] = trim;
+						town = true;
+					}
+				}
+				if (town)
+				{
+					continue;
+				}
+				Vector3 node = lanes.NodeAt(cells, entry.Value[0].corner).normalized * radius;
 				directions.Clear();
 				halves.Clear();
 				int junctionOwner = int.MaxValue;
-				foreach (int e in entry.Value)
+				foreach ((int e, int corner) in entry.Value)
 				{
 					CellEdge edge = lanes.Edges[e];
-					int other = edge.from == entry.Key ? edge.to : edge.from;
-					directions.Add(CellPlan.ToLocal(node, cells.Corners[other]).normalized);
+					int other = edge.from == corner ? edge.to : edge.from;
+					directions.Add(CellPlan.ToLocal(node, lanes.NodeAt(cells, other)).normalized);
 					halves.Add(half);
 					foreach (int round in new[] { edge.left, edge.right })
 					{
@@ -341,10 +430,12 @@ namespace Layout
 				float[] trims = Junctions.Solve(directions, halves, outline);
 				for (int i = 0; i < entry.Value.Count; i++)
 				{
-					CellEdge edge = lanes.Edges[entry.Value[i]];
-					endAt[(entry.Key, edge.from == entry.Key ? edge.to : edge.from)] = trims[i];
+					(int e, int corner) = entry.Value[i];
+					CellEdge edge = lanes.Edges[e];
+					endAt[(corner, edge.from == corner ? edge.to : edge.from)] = trims[i];
 				}
-				if (entry.Value.Count >= 2 && junctionOwner < plans.Count && Junctions.Area(outline) > 0.5f)
+				// (any patch with room in it: two ways running nearly straight on need their sliver, so their ends meet)
+				if (entry.Value.Count >= 2 && junctionOwner < plans.Count && Junctions.Area(outline) > 0.001f)
 				{
 					Vector3 seed = plans[junctionOwner].seed;
 					Vector2[] patch = new Vector2[outline.Count + 1];
@@ -369,9 +460,10 @@ namespace Layout
 					int b = cells.CellCorners[cells.Start[c] + (k + 1) % count];
 					float atA = endAt.TryGetValue((a, b), out float ta) ? ta : -half;
 					float atB = endAt.TryGetValue((b, a), out float tb) ? tb : -half;
-					// A short lane between two junctions keeps a little of its own path
-					float most = Length(plan, k) * 0.9f;
-					if (atA + atB > most && atA + atB > 0)
+					// A short lane between two junctions keeps a little of its own path (close junctions are merged, so only
+					// where a merge was refused: WorldLanes)
+					float most = (plan.NodeAt((k + 1) % count) - plan.NodeAt(k)).magnitude - 1;
+					if (atA + atB > most && atA + atB > 0 && most > 0)
 					{
 						float scale = most / (atA + atB);
 						atA *= scale;
@@ -413,7 +505,7 @@ namespace Layout
 					// to determine if you can place an object in that particular location")
 					if (side.runs.Count > 0 && LaneSides.BorderLine(plan, k, out Vector2 start, out Vector2 end))
 					{
-						side.runs = Unclaimed(side.runs, plan, start, end, claims, lineCandidates[c] ?? none, spotCandidates[c] ?? none);
+						side.runs = Unclaimed(side.runs, plan, start, end, claims, rules, lineCandidates[c] ?? none, spotCandidates[c] ?? none);
 					}
 					else
 					{
@@ -441,7 +533,7 @@ namespace Layout
 					// Off the paths, in this cell's corner: on the line halving the corner, far enough out to stand clear of a
 					// lane down either edge (a tree's trunk with room for its spread, a signpost at the verge). Placed from the
 					// corner towards the seed it stood in the junction itself (Majeric's look, 2026-10-28)
-					Vector2 at = plan.corners[k];
+					Vector2 at = plan.NodeAt(k);
 					Vector2 toPrevious = (plan.corners[(k - 1 + count) % count] - at).normalized;
 					Vector2 toNext = (plan.corners[(k + 1) % count] - at).normalized;
 					Vector2 inward = (toPrevious + toNext).normalized;
@@ -452,6 +544,11 @@ namespace Layout
 					float sine = Mathf.Max(0.3f, Mathf.Sin(Vector2.Angle(toPrevious, toNext) * Mathf.Deg2Rad / 2));
 					float clear = half + (kind.Value == CellFeatureKind.Tree ? 4 : 1.5f);
 					float reach = Mathf.Min(clear / sine, 0.4f * Mathf.Min(Length(plan, k), Length(plan, (k - 1 + count) % count)));
+					// Only where nothing covering the spot keeps a tree or a signpost off (a river, a railway, a crossing)
+					if (!rules.Allows(plan, at + inward * reach, kind.Value == CellFeatureKind.Tree ? Occupant.Tree : Occupant.Prop))
+					{
+						continue;
+					}
 					plan.features.Add(new CellFeature
 					{
 						kind = kind.Value, at = at + inward * reach, species = LaneSides.SpeciesFor(plan.band, plan.wetness, roll),
@@ -461,10 +558,11 @@ namespace Layout
 			}
 		}
 
-		/// A border's runs with whatever crosses claimed ground taken out: tried every half metre along its line, against
-		/// the strips and spots (rivers, railways, crossings, landmarks, other lanes' paths and their crossings; not the
-		/// borders' own claims along the edges), each cut a metre clear and nothing under three metres kept
-		private static List<Vector2> Unclaimed(List<Vector2> runs, CellPlan plan, Vector2 start, Vector2 end, WorldClaims claims, List<int> lines, List<int> spots)
+		/// A border's runs with whatever crosses ground that keeps borders off taken out (ClaimRules: rivers, railways,
+		/// crossings, landmarks, other lanes' paths and their crossings; not the borders' own claims along the edges):
+		/// tried every half metre along its line, each cut a metre clear and nothing under three metres kept
+		private static List<Vector2> Unclaimed(List<Vector2> runs, CellPlan plan, Vector2 start, Vector2 end, WorldClaims claims, ClaimRules rules, List<int> lines,
+			List<int> spots)
 		{
 			const float Sample = 0.5f, Clear = 1, Shortest = 3;
 			float length = (end - start).magnitude;
@@ -477,8 +575,7 @@ namespace Layout
 				for (float s = from; s <= to + 1e-3f; s += Sample)
 				{
 					float at = Mathf.Min(s, to);
-					ClaimKind taken = claims.StripAt(plan.ToWorld(Vector2.Lerp(start, end, at / length)), lines, spots, true);
-					bool blocked = taken != ClaimKind.None && taken != ClaimKind.Hedge && taken != ClaimKind.Wall && taken != ClaimKind.Fence;
+					bool blocked = !claims.Allows(plan.ToWorld(Vector2.Lerp(start, end, at / length)), -1, Occupant.Border, rules, lines, spots);
 					if (!blocked && float.IsNaN(openFrom))
 					{
 						openFrom = at;
@@ -510,7 +607,32 @@ namespace Layout
 		/// its verges start and end ({trim a, trim b, verge a left, verge a right, verge b left, verge b right}, left and
 		/// right looking from a to b), and a paved patch at each node where two or more meet, in the plan of every cell
 		/// that has a way there (the builder lays it once, by its place, as it does the ways)
-		private static Dictionary<(Vector3Int, Vector3Int), float[]> TownJunctions(List<StreetPath>[] cellPaths, List<CellPlan> plans)
+		/// Every lane's ends, by the node they are at (as NodeKey), each with its corner, the corner at its other end (and
+		/// where it is) and the two cells it parts
+		private static Dictionary<Vector3Int, List<(int corner, int other, Vector3 toward, int left, int right)>> LaneArms(WorldCells cells, WorldLanes lanes, List<CellPlan> plans)
+		{
+			Dictionary<Vector3Int, List<(int, int, Vector3, int, int)>> arms = new Dictionary<Vector3Int, List<(int, int, Vector3, int, int)>>();
+			foreach (CellEdge edge in lanes.Edges)
+			{
+				if (edge.kind != EdgeKind.Lane || lanes.Collapsed(edge))
+				{
+					continue;
+				}
+				foreach ((int corner, int other) in new[] { (edge.from, edge.to), (edge.to, edge.from) })
+				{
+					Vector3Int key = NodeKey(lanes.NodeAt(cells, corner), plans);
+					if (!arms.TryGetValue(key, out List<(int, int, Vector3, int, int)> list))
+					{
+						arms[key] = list = new List<(int, int, Vector3, int, int)>();
+					}
+					list.Add((corner, other, lanes.NodeAt(cells, other), edge.left, edge.right));
+				}
+			}
+			return arms;
+		}
+
+		private static Dictionary<(Vector3Int, Vector3Int), float[]> TownJunctions(List<StreetPath>[] cellPaths, List<CellPlan> plans,
+			Dictionary<Vector3Int, List<(int corner, int other, Vector3 toward, int left, int right)>> laneArms, float laneHalf, Dictionary<(int corner, int other), float> laneTrims)
 		{
 			float radius = plans.Count > 0 ? plans[0].seed.magnitude : 1;
 			Dictionary<Vector3Int, List<(StreetPath path, bool atA)>> nodes = new Dictionary<Vector3Int, List<(StreetPath, bool)>>();
@@ -560,9 +682,28 @@ namespace Layout
 					directions.Add(CellPlan.ToLocal(at, atA ? path.b : path.a).normalized);
 					halves.Add(path.width / 2);
 				}
-				float[] lefts = new float[ways.Count];
-				float[] rights = new float[ways.Count];
+				// The lanes coming in at this node too, after the ways (Majeric, 2026-10-29: "Intersections must flawlessly
+				// seam with their paths": solved apart, a lane ran on into the town's patch)
+				laneArms.TryGetValue(node.Key, out List<(int corner, int other, Vector3 toward, int left, int right)> arms);
+				foreach ((int _, int _, Vector3 toward, int _, int _) in arms ?? new List<(int, int, Vector3, int, int)>())
+				{
+					directions.Add(CellPlan.ToLocal(at, toward).normalized);
+					halves.Add(laneHalf);
+				}
+				float[] lefts = new float[directions.Count];
+				float[] rights = new float[directions.Count];
 				float[] trims = Junctions.Solve(directions, halves, outline, lefts, rights);
+				for (int i = 0; arms != null && i < arms.Count; i++)
+				{
+					laneTrims[(arms[i].corner, arms[i].other)] = trims[ways.Count + i];
+					foreach (int round in new[] { arms[i].left, arms[i].right })
+					{
+						if (round >= 0)
+						{
+							cellsAt[node.Key].Add(round);
+						}
+					}
+				}
 				for (int i = 0; i < ways.Count; i++)
 				{
 					(StreetPath path, bool atA) = ways[i];
@@ -586,7 +727,7 @@ namespace Layout
 						end[5] = lefts[i];
 					}
 				}
-				if (ways.Count >= 2 && Junctions.Area(outline) > 0.5f)
+				if (directions.Count >= 2 && Junctions.Area(outline) > 0.001f)
 				{
 					foreach (int c in cellsAt[node.Key])
 					{
@@ -632,6 +773,8 @@ namespace Layout
 			long cut = timer.ElapsedMilliseconds;
 			string path = PathFor(bodyName);
 			CellPack.Save(path, plans);
+			// The rules the plans were cut with, for the game's placers to ask too
+			(LayoutSettingsAssets.For(bodyName).claimRules ?? ClaimRules.Default).Save(bodyName);
 			return $"{bodyName}: {Summary(path)}; cut in {cut} ms, written in {timer.ElapsedMilliseconds - cut} ms";
 		}
 

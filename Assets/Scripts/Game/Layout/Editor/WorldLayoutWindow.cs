@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -1171,6 +1171,7 @@ namespace Layout
 				return;
 			}
 			DrawChildren(Layout().FindProperty("claims"));
+			DrawClaimRules();
 			using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
 			{
 				if (GUILayout.Button("Gather the claims"))
@@ -1190,6 +1191,93 @@ namespace Layout
 				EditorGUILayout.HelpBox("No claims gathered yet.", MessageType.Info);
 			}
 		}
+
+		/// The rule table (ClaimRules), like the physics layer matrix: a row for each kind of claim, its core and its margin,
+		/// a column for each kind of thing placed; ticked, the claim keeps that thing off its ground. Saved to the settings
+		/// and written for the game at once (the borders and lane-corner trees take it when the cell plans are cut again)
+		private void DrawClaimRules()
+		{
+			LayoutSettings settings = Settings();
+			if (!settings)
+			{
+				return;
+			}
+			settings.claimRules ??= ClaimRules.Default;
+			ClaimRule[] rows = settings.claimRules.Complete();
+			Occupant[] columns = { Occupant.Plant, Occupant.BankPlant, Occupant.Tree, Occupant.Rock, Occupant.Building, Occupant.Prop, Occupant.Border, Occupant.Way };
+			string[] headings = { "Plant", "Bank", "Tree", "Rock", "Build", "Prop", "Border", "Way" };
+			EditorGUILayout.Space();
+			EditorGUILayout.LabelField("What each claim keeps off its ground (ticked: kept off)", EditorStyles.boldLabel);
+			const float Name = 150, Cell = 46;
+			using (new EditorGUILayout.HorizontalScope())
+			{
+				GUILayout.Space(Name);
+				foreach (string heading in headings)
+				{
+					GUILayout.Label(heading, EditorStyles.miniLabel, GUILayout.Width(Cell));
+				}
+			}
+			bool changed = false;
+			for (int r = 0; r < rows.Length; r++)
+			{
+				for (int zone = 0; zone < 2; zone++)
+				{
+					// A margin row only for the kinds that have one
+					bool margin = zone == 1;
+					if (margin && !HasMargin(rows[r].kind))
+					{
+						continue;
+					}
+					Occupant value = margin ? rows[r].margin : rows[r].core;
+					using (new EditorGUILayout.HorizontalScope())
+					{
+						GUILayout.Label(margin ? $"   {MarginName(rows[r].kind)}" : ObjectNames.NicifyVariableName(rows[r].kind.ToString()), GUILayout.Width(Name));
+						foreach (Occupant column in columns)
+						{
+							bool was = (value & column) != 0;
+							bool now = GUILayout.Toggle(was, GUIContent.none, GUILayout.Width(Cell));
+							if (now != was)
+							{
+								value = now ? value | column : value & ~column;
+								changed = true;
+							}
+						}
+					}
+					if (margin)
+					{
+						rows[r].margin = value;
+					}
+					else
+					{
+						rows[r].core = value;
+					}
+				}
+			}
+			bool reset = GUILayout.Button("Rules back to their defaults", GUILayout.Width(220));
+			if (!changed && !reset)
+			{
+				return;
+			}
+			Apply();
+			Undo.RecordObject(settings, "Claim rules");
+			settings.claimRules = reset ? ClaimRules.Default : new ClaimRules { rows = rows };
+			EditorUtility.SetDirty(settings);
+			AssetDatabase.SaveAssetIfDirty(settings);
+			layout.Update();
+			settings.claimRules.Save(bodyName);
+			lastResult = "Claim rules saved (the game's river and shore plants read them when next built; cut the cell plans again for the borders and lane-corner trees)";
+		}
+
+		/// The kinds whose claims have a margin beyond their core, and what it is called
+		private static bool HasMargin(ClaimKind kind) => kind is ClaimKind.River or ClaimKind.MainLine or ClaimKind.BranchLine or ClaimKind.LaneCrossing or ClaimKind.TownPath;
+
+		private static string MarginName(ClaimKind kind) => kind switch
+		{
+			ClaimKind.River => "its banks",
+			ClaimKind.LaneCrossing => "its parapets",
+			ClaimKind.TownPath => "its verges",
+			_ => "its margin",
+		};
 
 		private WorldClaims Claims()
 		{
