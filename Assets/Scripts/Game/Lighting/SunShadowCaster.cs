@@ -14,6 +14,8 @@ public class SunShadowCaster : MonoBehaviour
 
 	private CelestialBody _sun;
 	private Light _pointSun, _sunShare;
+	private CelestialBody[] _bodies;
+	private float _sunIntensity = -1;
 
 	private void OnEnable()
 	{
@@ -44,6 +46,30 @@ public class SunShadowCaster : MonoBehaviour
 		}
 	}
 
+	/// The share has no shadow, so it would shine through the planet: faded out as the sun sets at the camera
+	private float AboveHorizon(Vector3 position)
+	{
+		_bodies ??= FindObjectsByType<CelestialBody>(FindObjectsSortMode.None);
+		CelestialBody nearest = null;
+		float best = float.MaxValue;
+		foreach (CelestialBody body in _bodies)
+		{
+			float height = Vector3.Distance(position, body.Position) - body.radius;
+			if (body.bodyType != CelestialBody.BodyType.Sun && height < best)
+			{
+				best = height;
+				nearest = body;
+			}
+		}
+		if (!nearest)
+		{
+			return 1;
+		}
+		Vector3 up = (position - nearest.Position).normalized;
+		Vector3 toSun = (_pointSun.transform.position - position).normalized;
+		return Mathf.Clamp01(Vector3.Dot(up, toSun) * 10 + 0.5f);
+	}
+
 	/// The point light's share of the sun at this camera, as a directional light (URP spike)
 	private void SunShare(Vector3 position)
 	{
@@ -69,8 +95,18 @@ public class SunShadowCaster : MonoBehaviour
 			_sunShare.cullingMask = _pointSun.cullingMask;
 			_pointSun.enabled = false;
 		}
+		// The main sun has no shadow past the shadow distance, so it shines through the planet too
+		Light sun = GetComponent<Light>();
+		if (sun && sun.type == LightType.Directional)
+		{
+			if (_sunIntensity < 0)
+			{
+				_sunIntensity = sun.intensity;
+			}
+			sun.intensity = _sunIntensity * AboveHorizon(position);
+		}
 		float x = Vector3.Distance(position, _pointSun.transform.position) / _pointSun.range;
-		_sunShare.intensity = x >= 1 ? 0 : _pointSun.intensity / (1 + 25 * x * x);
+		_sunShare.intensity = x >= 1 ? 0 : _pointSun.intensity / (1 + 25 * x * x) * AboveHorizon(position);
 	}
 
 	/// The camera's position, and in w the sun's angular diameter from there (radians): a body's shadow has a dark core

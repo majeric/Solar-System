@@ -101,3 +101,59 @@ play in the editor, which got slower. Port if you want lamps without limit. Firs
 depth pass: it may hold much of the gain. Untested.
 
 Your decision.
+
+## Addendum: the URP look test (2026-10-30, evening)
+
+**In short:** day looks right. At night the street network reads from the air and the path is lit by real lamps under real
+stars, but the town is much darker and sparser than a lived-in town should be, because only 230 of its 3,007 lights can be on at
+once. Lamp cost on the GPU was too small to see. The editor's main thread ran far slower than in the spike, cause not found.
+There is **no built-in "before"**: those shots were dropped, so nothing here is a comparison yet.
+
+Sheet: `docs/urp-spike/look/urp-look-sheet.png`, looked at, every panel. Shots, costs and exact spots are in the same folder.
+
+**The test:** Teakside (settlement 0, the capital, 40 cells, centre cell 10191), with TownLights placing from the cell plans: 687
+lamps (paths, edges, lanes), 2,320 window lights, 1,162 rough white blocks, each lamp with a visible fitting and each window front
+emissive. No fill lights. On: SSAO, ACES tonemapping, a light grade, bloom. Stars and galaxy are back. Linear HDR was not tried: the
+project is still gamma. Lamps retuned by eye: street and lane 30, range 24.
+
+| Spot | Frame ms | Main | Render | GPU | Draws | SetPass | Tris | Town lights on |
+|---|---|---|---|---|---|---|---|---|
+| Night, air | 56.5 | 33.7 | 2.2 | 12.2 | 1,675 | 503 | 2.8M | 230 |
+| Night, path | 55.5 | 35.5 | 3.2 | 12.1 | 1,183 | 384 | 2.3M | 230 |
+| Night, approach | 46.5 | 30.7 | 1.5 | 9.5 | 2,177 | 927 | 3.1M | 230 |
+| Day, air | 47.4 | 26.5 | 2.4 | 14.1 | 977 | 273 | 3.1M | 0 |
+| Day, path | 58.0 | 32.2 | 4.7 | 17.7 | 981 | 297 | 2.8M | 0 |
+| Day, approach | 38.1 | 20.3 | 2.0 | 12.3 | 918 | 83 | 3.3M | 0 |
+
+Editor, 1236x772, 6 s a spot. Same spots at night, GPU ms: effects off 9.8 / 11.7 / one bad reading; town lights off too 10.5 / 12.5
+/ 11.2. So neither the 230 lights nor the effects showed a cost above the noise. Run to run the same day spot moved by 10 ms or
+more on the main thread, so these are rough. Main-thread time did not fall with lights or effects off. The test's lamp choice took
+4.3 ms four times a second, about 1 ms a frame. The rest is unexplained: 20-35 ms against 9.7 ms in the spike's flight.
+
+**Found on the way**
+
+- **Clouds are broken on URP close to the ground:** a grey or white sheet over most of the frame. Off for every shot here.
+- **The sun shone through the planet at night.** Past the 90 m shadow distance the main sun has no shadow, and the Sun Share light
+  never has one, so blocks stayed lit. Both now fade as the sun sets at the camera (`SunShadowCaster`). A spike patch, not a design:
+  the built-in may have the same fault on these blocks. Untested.
+- **Forward+'s 256 lights a camera is a real limit here.** With more lights than that, a chooser has to pick. Street lamps now
+  come first, windows last, and from the air the far town is dark. So "no lamp limit" holds per object, not per camera.
+- Grass under a lamp goes a strong yellow-green. Still there after retuning.
+- A few magenta flecks in the path shots: a shader not yet ported.
+
+**Caveats:** another agent was porting shaders and compiling in this same worktree and editor during at least part of the final run,
+so the timings may be inflated and shaders may have changed between shots. The approach spot is a free camera, not from inside the
+ship. The blocks are rough stand-ins, so draw counts are not a real town's. Standalone not run.
+
+**For the main-project shots:** `docs/urp-spike/look/spots.tsv` gives each shot's camera position, target and rotation in Humble
+Abode's own frame, field of view, screen size, sun height and sun direction. Sun height: night -0.74, day 0.71 (going down). FOV 60,
+1236x772, clouds off. The cameras, in body-local metres:
+
+| Spot | Camera | Looks at |
+|---|---|---|
+| Air | -4651.83252, -427.261169, -4385.82422 | -4599.375, -152.35463, -4158.50391 |
+| Path | -4587.19482, -187.719955, -4172.83057 | -4594.3584, -135.25, -4142.81348 |
+| Approach | -4452.67578, -1273.71887, -4767.5249 | -4594.04443, -188.503113, -4177.60547 |
+
+`TownLights` and `LookRun` are needed there for a like-for-like town, or the main shots will show an empty Teakside. Both compiled
+on the built-in but have never run on it, including its lamp conversion. The spots hold only if the layout bake matches.

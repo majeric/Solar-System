@@ -182,7 +182,16 @@ public class LookRun : MonoBehaviour
 		// On a path at eye level, down the street
 		yield return Shoot(label, "path", street + up * 1.7f + side * 1.2f, ahead + up * 1.5f, sb);
 		// Coming in: 1.2 km out, 130 m up, descending towards the middle
-		yield return Shoot(label, "approach", street + up * 130 - along * 1200, street + up * 10, sb);
+		Vector3 approach = street + up * 130 - along * 1200;
+		float clearance = 0;
+		for (int i = 0; i <= 4; i++)
+		{
+			Vector3 on = Vector3.Lerp(approach, street, i / 5f);
+			yield return TownLights.Instance.Ground(on);
+			clearance = Mathf.Max(clearance, TownLights.LastGround + 130 - on.magnitude);
+		}
+		approach += up * clearance;
+		yield return Shoot(label, "approach", approach, street + up * 10, sb);
 		File.WriteAllText(Path.Combine(_folder, label + ".tsv"), sb.ToString());
 	}
 
@@ -197,6 +206,7 @@ public class LookRun : MonoBehaviour
 			yield return new WaitForSecondsRealtime(0.5f);
 		}
 		yield return new WaitForSecondsRealtime(4);
+		WriteSpot(label, spot, at, target);
 		ScreenCapture.CaptureScreenshot(Path.GetFullPath(Path.Combine(_folder, label + "-" + spot + ".png")));
 		yield return new WaitForSecondsRealtime(1);
 
@@ -227,6 +237,26 @@ public class LookRun : MonoBehaviour
 			.Append(TownLights.LightsOn).Append('\t').Append(lights).Append('\n');
 	}
 
+	/// One line of everything needed to stand at this spot again from another project: all in Humble Abode's own frame
+	private void WriteSpot(string label, string spot, Vector3 at, Vector3 target)
+	{
+		Camera camera = Camera.main;
+		Transform home = TownLights.Instance.transform.parent;
+		Quaternion rotation = Quaternion.Inverse(home.rotation) * camera.transform.rotation;
+		Vector3 sun = home.InverseTransformDirection(LookSun.Direction(home.position));
+		string path = Path.Combine(_folder, "spots.tsv");
+		if (!File.Exists(path))
+		{
+			File.WriteAllText(path, "shot\tcamera_local_xyz\ttarget_local_xyz\tcamera_local_rotation_xyzw\tcamera_altitude_over_town_m\tfov\tscreen\tsun_height\tsun_dir_local_xyz\ttown\n");
+		}
+		File.AppendAllText(path, $"{label}-{spot}\t{Exact(at)}\t{Exact(target)}\t{rotation.x:G9},{rotation.y:G9},{rotation.z:G9},{rotation.w:G9}\t{at.magnitude - TownLights.StreetLocal.magnitude:F2}\t{camera.fieldOfView:F2}\t{Screen.width}x{Screen.height}\t{LookSun.Height():F3}\t{Exact(sun)}\t{TownLights.Report}\n");
+	}
+
+	private static string Exact(Vector3 v)
+	{
+		return $"{v.x:G9},{v.y:G9},{v.z:G9}";
+	}
+
 	private static bool Settled()
 	{
 		Layout.LayoutEdges e = FindFirstObjectByType<Layout.LayoutEdges>();
@@ -247,6 +277,19 @@ public class LookRun : MonoBehaviour
 /// The sun's height at the town, -1 midnight .. 1 noon
 public static class LookSun
 {
+	/// World direction from a point to the sun
+	public static Vector3 Direction(Vector3 from)
+	{
+		foreach (CelestialBody b in Object.FindObjectsByType<CelestialBody>(FindObjectsSortMode.None))
+		{
+			if (b.bodyType == CelestialBody.BodyType.Sun)
+			{
+				return (b.Position - from).normalized;
+			}
+		}
+		return Vector3.zero;
+	}
+
 	public static float Height()
 	{
 		CelestialBody home = null, sun = null;

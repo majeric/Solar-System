@@ -1,0 +1,4 @@
+spot	frame_ms	main_ms	render_ms	gpu_ms	draws	setpass	batches	tris	lights_town	lights_all
+air	47.37	26.51	2.40	14.07	977	273	963	3078462	0	24
+path	57.99	32.18	4.66	17.71	981	297	967	2846333	0	24
+approach	38.06	20.34	1.95	12.33	918	83	903	3313104	0	24

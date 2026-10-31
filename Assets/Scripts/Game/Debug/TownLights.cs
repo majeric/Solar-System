@@ -24,10 +24,13 @@ public class TownLights : MonoBehaviour
 	public static Vector3 StreetAheadLocal { get; private set; }
 
 	/// Lamp tuning, settable in play. Built-in and URP fall off differently (see Tune)
-	public static float StreetIntensity = 40, StreetRange = 24, BollardIntensity = 5, BollardRange = 8, WindowIntensity = 7, WindowRange = 11, LaneIntensity = 40, LaneRange = 24;
+	public static float StreetIntensity = 30, StreetRange = 24, BollardIntensity = 5, BollardRange = 8, WindowIntensity = 7, WindowRange = 11, LaneIntensity = 30, LaneRange = 24;
 
 	/// The fittings' own brightness (emission)
-	public static float LampGlow = 5, WindowGlow = 1.6f;
+	public static float LampGlow = 8, WindowGlow = 3;
+
+	/// What the last lamp choice cost, ms: this test's own overhead, at 4 Hz
+	public static double ChooseMs { get; private set; }
 
 	private const string Folder = "Assets/Generated/Layout";
 	private const float StreetEvery = 21, EdgeEvery = 14, LaneEvery = 36, FloorHeight = 3.2f, WindowEvery = 3.4f;
@@ -68,6 +71,7 @@ public class TownLights : MonoBehaviour
 	}
 
 	private readonly List<Spot> spots = new List<Spot>();
+	private readonly List<(Vector3 centre, Vector3 along, Vector3 right, float length, float width)> footprints = new List<(Vector3 centre, Vector3 along, Vector3 right, float length, float width)>();
 	private readonly List<Spot> chosen = new List<Spot>();
 	private Material[] materials;
 	private CelestialBody body;
@@ -115,6 +119,14 @@ public class TownLights : MonoBehaviour
 		WorldSettlements settlements = WorldSettlements.FromBytes(System.IO.File.ReadAllBytes($"{Folder}/{body.bodyName} Settlements.bytes"));
 		using CellPack.Reader reader = new CellPack.Reader($"{Folder}/{body.bodyName} Cells Plan.pack");
 
+		if (startCell < 0)
+		{
+			PlayerController player = GameWorld.CurrentOrScene.ActivePlayer;
+			if (!player)
+			{
+				startCell = settlements.Places[0].centre;
+			}
+		}
 		if (startCell < 0)
 		{
 			PlayerController player = GameWorld.CurrentOrScene.ActivePlayer;
@@ -372,6 +384,7 @@ public class TownLights : MonoBehaviour
 	{
 		buildings++;
 		Vector3 right = Vector3.Cross(up, along);
+		footprints.Add((holder.localPosition + at, along, right, length / 2 + 1, width / 2 + 1));
 		int lower = ring <= 1 ? 3 + (int)(hash % 3) : 2 + (int)(hash % 2);
 		int upper = ring <= 1 ? 1 + (int)(hash / 7 % 3) : (int)(hash / 7 % 2);
 		float h1 = lower * FloorHeight;
@@ -508,37 +521,84 @@ public class TownLights : MonoBehaviour
 		materials[(int)surface] = m;
 	}
 
-	/// A street lamp near the town's middle, and the nearest more than 55 m from it, for the eye-level view
+	/// The street lamp nearest the town's middle with a clear view at eye level along a path to another lamp, the
+	/// longest such view, for the eye-level shot
 	private void ChooseStreet()
 	{
-		float best = float.MaxValue;
-		Spot found = null;
-		foreach (Spot spot in spots)
+		List<Spot> streets = spots.FindAll(spot => spot.kind == Kind.Street);
+		streets.Sort((a, b) => (a.local - FocusLocal).sqrMagnitude.CompareTo((b.local - FocusLocal).sqrMagnitude));
+		for (int i = 0; i < Mathf.Min(streets.Count, 60); i++)
 		{
-			float d = (spot.local - FocusLocal).sqrMagnitude;
-			if (spot.kind == Kind.Street && d < best)
+			Spot from = streets[i];
+			List<(Vector3 centre, Vector3 along, Vector3 right, float length, float width)> near = footprints.FindAll(f => (f.centre - from.local).magnitude < 200);
+			Spot best = null;
+			float longest = 39;
+			foreach (Spot to in streets)
 			{
-				best = d;
-				found = spot;
+				float d = (to.local - from.local).magnitude;
+				if (d > longest && d < 160 && Clear(from.local, to.local, near))
+				{
+					longest = d;
+					best = to;
+				}
+			}
+			if (best != null)
+			{
+				StreetLocal = from.local;
+				StreetAheadLocal = best.local;
+				return;
 			}
 		}
-		if (found == null)
+		StreetLocal = streets.Count > 0 ? streets[0].local : FocusLocal;
+		StreetAheadLocal = StreetLocal + Vector3.forward * 60;
+	}
+
+	/// The ground's radius under a direction, in LastGround
+	public static float LastGround { get; private set; }
+
+	public IEnumerator Ground(Vector3 direction)
+	{
+		CelestialBodyGenerator generator = body.GetComponentInChildren<CelestialBodyGenerator>();
+		Vector3[] one = { direction.normalized };
+		float[] heights = null;
+		bool answered = false;
+		ComputeBuffer directionBuffer = new ComputeBuffer(1, sizeof(float) * 3);
+		ComputeBuffer heightBuffer = new ComputeBuffer(1, sizeof(float));
+		directionBuffer.SetData(one);
+		generator.body.shape.RequestPlannedHeights(directionBuffer, heightBuffer, got =>
 		{
-			return;
+			heights = got;
+			answered = true;
+		});
+		while (!answered)
+		{
+			yield return null;
 		}
-		Spot ahead = null;
-		float nearest = float.MaxValue;
-		foreach (Spot spot in spots)
+		directionBuffer.Release();
+		heightBuffer.Release();
+		if (heights != null)
 		{
-			float d = (spot.local - found.local).magnitude;
-			if (spot != found && spot.kind == Kind.Street && d > 55 && d < nearest)
+			LayoutGround.Edit(one, heights);
+			LastGround = heights[0] * generator.BodyScale;
+		}
+	}
+
+	private static bool Clear(Vector3 a, Vector3 b, List<(Vector3 centre, Vector3 along, Vector3 right, float length, float width)> near)
+	{
+		int steps = Mathf.CeilToInt((b - a).magnitude / 2);
+		for (int i = 0; i <= steps; i++)
+		{
+			Vector3 p = Vector3.Lerp(a, b, (float)i / steps);
+			foreach ((Vector3 centre, Vector3 along, Vector3 right, float length, float width) f in near)
 			{
-				nearest = d;
-				ahead = spot;
+				Vector3 d = p - f.centre;
+				if (Mathf.Abs(Vector3.Dot(d, f.along)) < f.length && Mathf.Abs(Vector3.Dot(d, f.right)) < f.width)
+				{
+					return false;
+				}
 			}
 		}
-		StreetLocal = found.local;
-		StreetAheadLocal = ahead != null ? ahead.local : found.local + Vector3.forward * 60;
+		return true;
 	}
 
 	private void Update()
@@ -548,8 +608,10 @@ public class TownLights : MonoBehaviour
 			return;
 		}
 		next = Time.unscaledTime + 0.25f;
+		System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
 		Sync();
 		Choose();
+		ChooseMs = watch.Elapsed.TotalMilliseconds;
 	}
 
 	/// Lamps on when the sun is below the town's horizon, windows with them
@@ -601,8 +663,8 @@ public class TownLights : MonoBehaviour
 		foreach (Spot spot in spots)
 		{
 			Vector3 to = spot.local - from;
-			spot.distance = to.magnitude;
-			if (spot.distance < 30 || Vector3.Dot(to, forward) > limit * spot.distance)
+			spot.distance = to.magnitude * (spot.kind == Kind.Window ? 4 : spot.kind == Kind.Bollard ? 1.5f : 1);
+			if (to.magnitude < 30 || Vector3.Dot(to, forward) > limit * to.magnitude)
 			{
 				chosen.Add(spot);
 			}
