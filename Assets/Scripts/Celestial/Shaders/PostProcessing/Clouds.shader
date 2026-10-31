@@ -54,12 +54,6 @@ Shader "Hidden/PlanetClouds"
 			#include "../Includes/AtmosphereCommon.cginc"
 			#include "../Includes/GasFlowCommon.cginc"
 
-			struct appdata
-			{
-				float4 vertex : POSITION;
-				float2 uv : TEXCOORD0;
-			};
-
 			struct v2f
 			{
 				float4 pos : SV_POSITION;
@@ -67,12 +61,18 @@ Shader "Hidden/PlanetClouds"
 				float3 viewVector : TEXCOORD1;
 			};
 
-			v2f vert(appdata v)
+			// One triangle covering the target (CloudEffect.Draw), from no mesh and no matrices, so the view's matrices are
+			// left alone. uv matches the scene's: its v = 0 is the bottom of the picture, as depth and the composite read it
+			v2f vert(uint id : SV_VertexID)
 			{
 				v2f output;
-				output.pos = UnityObjectToClipPos(v.vertex);
-				output.uv = v.uv;
-				float3 viewVector = mul(unity_CameraInvProjection, float4(v.uv * 2 - 1, 0, -1));
+				float2 uv = float2((id << 1) & 2, id & 2);
+				output.pos = float4(uv * 2 - 1, 0, 1);
+				#if UNITY_UV_STARTS_AT_TOP
+				output.pos.y = -output.pos.y;
+				#endif
+				output.uv = uv;
+				float3 viewVector = mul(unity_CameraInvProjection, float4(uv * 2 - 1, 0, -1));
 				output.viewVector = mul(unity_CameraToWorld, float4(viewVector, 0));
 				return output;
 			}

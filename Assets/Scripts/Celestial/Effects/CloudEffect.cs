@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Rendering;
 
 /// Renders one planet's clouds into a low-resolution target (they only need the depth buffer, not the scene colour),
 /// and provides the composite material that blends them into the post-processing chain at the right point.
@@ -41,7 +42,7 @@ public class CloudEffect
 	private Material compositeMaterial;
 	private RenderTexture cloudTarget;
 	private RenderTexture depthTarget;
-	private readonly RenderBuffer[] targets = new RenderBuffer[2];
+	private readonly RenderTargetIdentifier[] targets = new RenderTargetIdentifier[2];
 	private Light sun;
 
 	private readonly Vector4[] shells = new Vector4[MaxLayers];
@@ -186,31 +187,21 @@ public class CloudEffect
 			cloudMaterial.SetFloat(FlowRotationSpeedId, gas.rotationSpeed);
 		}
 
-		// Draw a full-screen quad into both targets: cloud light and transmittance, and cloud distance
-		RenderTexture previous = RenderTexture.active;
-		targets[0] = cloudTarget.colorBuffer;
-		targets[1] = depthTarget.colorBuffer;
-		Graphics.SetRenderTarget(targets, cloudTarget.depthBuffer);
-		cloudMaterial.SetPass(0);
-		GL.PushMatrix();
-		GL.LoadOrtho();
-		GL.Begin(GL.QUADS);
-		GL.TexCoord2(0, 0);
-		GL.Vertex3(0, 0, 0);
-		GL.TexCoord2(1, 0);
-		GL.Vertex3(1, 0, 0);
-		GL.TexCoord2(1, 1);
-		GL.Vertex3(1, 1, 0);
-		GL.TexCoord2(0, 1);
-		GL.Vertex3(0, 1, 0);
-		GL.End();
-		GL.PopMatrix();
-		RenderTexture.active = previous;
-
 		compositeMaterial.SetTexture(CloudTexId, cloudTarget);
 		compositeMaterial.SetTexture(CloudTransmittanceId, depthTarget);
 		compositeMaterial.SetFloat(SurfaceTintId, settings.surfaceTint);
 		return compositeMaterial;
+	}
+
+	/// Draws the clouds into both targets: cloud light and transmittance, and cloud distance. Render only sets them up,
+	/// because the render graph records a frame before running it: a draw made while recording reads the last camera's
+	/// depth and matrices, and the ground stops no ray. This call belongs in the frame, once this camera's depth exists.
+	public void Draw(CommandBuffer cmd)
+	{
+		targets[0] = cloudTarget;
+		targets[1] = depthTarget;
+		cmd.SetRenderTarget(targets, cloudTarget.depthBuffer);
+		cmd.DrawProcedural(Matrix4x4.identity, cloudMaterial, 0, MeshTopology.Triangles, 3);
 	}
 
 	/// The last render's cloud light/transmittance and cloud distance (planet radii), for the atmosphere pass

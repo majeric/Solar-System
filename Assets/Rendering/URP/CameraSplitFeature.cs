@@ -132,6 +132,7 @@ public class CameraSplitFeature : ScriptableRendererFeature
 		{
 			public TextureHandle Colour, Temporary;
 			public List<Material> Materials;
+			public List<CloudEffect> Clouds;
 			public Camera Camera;
 			public RenderTexture ScreenCopy;
 			public CustomPostProcessing Post;
@@ -184,6 +185,7 @@ public class CameraSplitFeature : ScriptableRendererFeature
 				data.Colour = resources.activeColorTexture;
 				data.Temporary = a;
 				data.Materials = materials;
+				data.Clouds = planets.PendingClouds;
 				data.Camera = camera.camera;
 				data.ScreenCopy = _screenCopy;
 				data.Post = Post;
@@ -197,6 +199,10 @@ public class CameraSplitFeature : ScriptableRendererFeature
 				builder.SetRenderFunc((Data d, UnsafeGraphContext context) =>
 				{
 					CommandBuffer cmd = CommandBufferHelpers.GetNativeCommandBuffer(context.cmd);
+					foreach (CloudEffect clouds in d.Clouds)
+					{
+						clouds.Draw(cmd);
+					}
 					cmd.Blit(d.Colour, d.Temporary);
 					TextureHandle source = d.Temporary, target = other;
 					foreach (Material material in d.Materials)

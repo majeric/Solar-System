@@ -44,6 +44,9 @@ public class PlanetEffects : PostProcessingEffect
 
 	/// Number of full-screen planet passes in the last frame (for profiling)
 	public int LastPassCount { get; private set; }
+
+	/// The clouds this frame's materials need drawn first, from inside the frame (CloudEffect.Draw)
+	public List<CloudEffect> PendingClouds { get; } = new();
 	private readonly List<CloudSettings> visibleCloudLayers = new();
 
 	private List<EffectHolder> effectHolders;
@@ -55,6 +58,16 @@ public class PlanetEffects : PostProcessingEffect
 	public override void Render(RenderTexture source, RenderTexture destination)
 	{
 		var materials = GetMaterials();
+		using (var cmd = new UnityEngine.Rendering.CommandBuffer { name = "Planet Clouds" })
+		{
+			foreach (var clouds in PendingClouds)
+			{
+				clouds.Draw(cmd);
+			}
+
+			Graphics.ExecuteCommandBuffer(cmd);
+		}
+
 		CustomPostProcessing.RenderMaterials(source, destination, materials);
 	}
 
@@ -97,6 +110,7 @@ public class PlanetEffects : PostProcessingEffect
 
 		sortDistances.Clear();
 		postProcessingMaterials.Clear();
+		PendingClouds.Clear();
 	}
 
 	/// Forget the planets found so far (call after adding, removing or re-configuring planets in play mode)
@@ -200,6 +214,7 @@ public class PlanetEffects : PostProcessingEffect
 					if (visibleCloudLayers.Count > 0)
 					{
 						postProcessingMaterials.Add(effectHolder.cloudEffect.Render(effectHolder.generator, visibleCloudLayers, this, cam, effectHolder.gasGiantSettings, showLayers && !layers.liquid, gasHidden));
+						PendingClouds.Add(effectHolder.cloudEffect);
 						cloudsDrawn = true;
 					}
 				}
