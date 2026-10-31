@@ -4,11 +4,11 @@ Shader "FairWeather/Instanced"
 	// instancing from per-instance matrices in the habitat's own frame. The habitat spins and orbits (and the
 	// floating origin moves it), so rather than rewrite tens of thousands of matrices each frame, the vertex
 	// stage carries each vertex on from the habitat's frame into the world with one matrix, _HabitatToWorld.
-	// Lit and shadowed like Standard. Colour is the material colour times its texture, times the vertex colour
-	// where _UseVertexColour is on (the generated far-away stand-ins are coloured per vertex). Leaves are dappled
-	// (Dapple.cginc; Majeric, 2026-10-07: dappling "conveys leaves", and mixes a wood's colours) where _DappleOn is set
-	// (LeafDapple sets it on leaf materials), in each instance's own frame, so it stays put on a moving planet or ring;
-	// on a vertex-coloured mesh only where the vertex alpha is 1 (bark and stems are 0).
+	// Lit and shadowed like Standard (the URP spike's vertex/fragment port). Colour is the material colour times its
+	// texture, times the vertex colour where _UseVertexColour is on (the generated far-away stand-ins are coloured per
+	// vertex). Leaves are dappled (Dapple.cginc; Majeric, 2026-10-07: dappling "conveys leaves", and mixes a wood's
+	// colours) where _DappleOn is set (LeafDapple sets it on leaf materials), in each instance's own frame, so it stays
+	// put on a moving planet or ring; on a vertex-coloured mesh only where the vertex alpha is 1 (bark and stems are 0).
 	Properties
 	{
 		_Color ("Colour", Color) = (1, 1, 1, 1)
@@ -34,54 +34,45 @@ Shader "FairWeather/Instanced"
 	}
 	SubShader
 	{
-		Tags { "RenderType" = "Opaque" }
+		Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" }
 
-		CGPROGRAM
-		#pragma surface surf Standard fullforwardshadows vertex:vert addshadow
+		HLSLINCLUDE
+		#pragma target 4.5
 		#pragma multi_compile_instancing
-		#pragma target 3.5
-		#include "FairWeatherBounce.cginc"
-		#include "Dapple.cginc"
+		#include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
+		#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+		#include "Assets/Rendering/URP/UrpVertexColour.hlsl"
+		#include "Assets/Graphics/Materials/FairWeatherBounce.cginc"
+
+		CBUFFER_START(UnityPerMaterial)
+			float4 _MainTex_ST;
+			float4 _Color;
+			float _Glossiness, _Occlusion, _UseVertexColour, _DappleOn;
+			float _NoiseScale, _NoiseScale2, _Dapple, _DotSize, _DotShade, _DotHue, _DotCover;
+			float _FadeMode;
+			float4 _FadeRange, _FadeEnd;
+		CBUFFER_END
+
+		// Set for the habitat that owns the draw: not a material property
+		float4x4 _HabitatToWorld;
 
 		sampler2D _MainTex;
-		fixed4 _Color;
-		half _Glossiness, _Occlusion;
-		float _UseVertexColour, _DappleOn;
-		float4x4 _HabitatToWorld;
-		float _FadeMode;
-		float4 _FadeRange, _FadeEnd;
 
-		struct Input
-		{
-			float2 uv_MainTex;
-			float4 color : COLOR;
-			float3 worldPos;
-			float3 worldNormal;
-			float4 screenPos;
-			float fadeDistance;
-			float3 dapplePos;
-			float3 dappleNormal;
-		};
+		#define DAPPLE_PROPERTIES_DECLARED
+		#include "Assets/Graphics/Materials/Dapple.cginc"
 
-		void vert(inout appdata_full v, out Input o)
+		// The instance matrix places the vertex in the habitat's frame; take it on into the world
+		float3 HabitatToWorldPosition(float3 positionOS)
 		{
-			UNITY_INITIALIZE_OUTPUT(Input, o);
-			// How far the instance itself stands from the camera (its origin, so a whole tree fades as one)
-			float3 origin = mul(_HabitatToWorld, float4(unity_ObjectToWorld._m03_m13_m23, 1)).xyz;
-			o.fadeDistance = distance(origin, _WorldSpaceCameraPos);
-			// The dapple's frame: the instance's own, in metres, shifted per instance (the habitat-frame position would
-			// lose its centimetres a planet's radius out), read before the vertex is carried into the moving world
-			float3 instanceOrigin = unity_ObjectToWorld._m03_m13_m23;
-			o.dapplePos = mul((float3x3)unity_ObjectToWorld, v.vertex.xyz) + frac(instanceOrigin / 97) * 97;
-			// The instance matrix places the vertex in the habitat's frame; take it on into the world, then back into
-			// "object" space, so the standard object-to-clip transform lands it in the right place
-			float4 habitat = mul(unity_ObjectToWorld, v.vertex);
-			float4 world = mul(_HabitatToWorld, habitat);
-			v.vertex = mul(unity_WorldToObject, world);
-			float3 habitatNormal = mul((float3x3)unity_ObjectToWorld, v.normal);
-			o.dappleNormal = habitatNormal;
-			float3 worldNormal = mul((float3x3)_HabitatToWorld, habitatNormal);
-			v.normal = normalize(mul((float3x3)unity_WorldToObject, worldNormal));
+			float3 habitat = mul(UNITY_MATRIX_M, float4(positionOS, 1)).xyz;
+			return mul(_HabitatToWorld, float4(habitat, 1)).xyz;
+		}
+
+		// How far the instance itself stands from the camera (its origin, so a whole tree fades as one)
+		float InstanceDistance()
+		{
+			float3 origin = mul(_HabitatToWorld, float4(UNITY_MATRIX_M._m03_m13_m23, 1)).xyz;
+			return distance(origin, _WorldSpaceCameraPos);
 		}
 
 		// How much of an instance to keep at its distance: 1 whole, 0 gone
@@ -94,36 +85,162 @@ Shader "FairWeather/Instanced"
 				keep = _FadeMode > 0 ? 1 - t : t;
 			}
 
-			if (_FadeEnd.y > 0) keep *= 1 - smoothstep(_FadeEnd.x, _FadeEnd.y, d);
+			if (_FadeEnd.y > 0)
+			{
+				keep *= 1 - smoothstep(_FadeEnd.x, _FadeEnd.y, d);
+			}
 			return keep;
 		}
 
-		void surf(Input IN, inout SurfaceOutputStandard o)
+		// Interleaved-gradient dither in screen space; the fading-in draw uses its complement, so the near and far
+		// meshes share the pixels between them instead of both drawing or neither
+		void FadeClip(float distanceToCamera, float4 positionCS)
 		{
-			float keep = FadeKeep(IN.fadeDistance);
+			float keep = FadeKeep(distanceToCamera);
 			if (keep < 0.999)
 			{
-				// Interleaved-gradient dither in screen space; the fading-in draw uses its complement, so the near and far
-				// meshes share the pixels between them instead of both drawing or neither
-				float2 pixel = floor(IN.screenPos.xy / max(IN.screenPos.w, 1e-5) * _ScreenParams.xy);
+				float2 pixel = floor(positionCS.xy);
 				float dither = frac(52.9829189 * frac(dot(pixel, float2(0.06711056, 0.00583715))));
-				if (_FadeMode < 0) dither = 1 - dither;
+				if (_FadeMode < 0)
+				{
+					dither = 1 - dither;
+				}
 				clip(keep - dither - 0.0001);
 			}
-
-			fixed4 c = tex2D(_MainTex, IN.uv_MainTex) * _Color;
-			c.rgb *= lerp(1, IN.color.rgb, _UseVertexColour);
-			float leaf = _DappleOn * lerp(1, IN.color.a, _UseVertexColour);
-			if (leaf > 0.5)
-			{
-				c.rgb = Dapple(c.rgb, IN.dapplePos, normalize(IN.dappleNormal));
-			}
-			o.Albedo = c.rgb;
-			o.Smoothness = _Glossiness;
-			o.Metallic = 0;
-			o.Emission = FairWeatherBounceLight(IN.worldPos, IN.worldNormal, o.Albedo) * _Occlusion;
 		}
-		ENDCG
+		ENDHLSL
+
+		Pass
+		{
+			Name "ForwardLit"
+			Tags { "LightMode" = "UniversalForward" }
+
+			HLSLPROGRAM
+			#pragma vertex vert
+			#pragma fragment frag
+			#include_with_pragmas "Assets/Rendering/URP/UrpLitKeywords.hlsl"
+			#include "Assets/Rendering/URP/UrpLit.hlsl"
+
+			struct Varyings
+			{
+				float4 positionCS : SV_POSITION;
+				float3 positionWS : TEXCOORD0;
+				float3 normalWS : TEXCOORD1;
+				float4 color : COLOR;
+				float2 uv : TEXCOORD2;
+				float3 dapplePos : TEXCOORD3;
+				float3 dappleNormal : TEXCOORD4;
+				float fadeDistance : TEXCOORD5;
+				UNITY_VERTEX_INPUT_INSTANCE_ID
+			};
+
+			Varyings vert(Attributes v)
+			{
+				Varyings o;
+				UNITY_SETUP_INSTANCE_ID(v);
+				UNITY_TRANSFER_INSTANCE_ID(v, o);
+				o.fadeDistance = InstanceDistance();
+				// The dapple's frame: the instance's own, in metres, shifted per instance (the habitat-frame position would
+				// lose its centimetres a planet's radius out), read before the vertex is carried into the moving world
+				float3 instanceOrigin = UNITY_MATRIX_M._m03_m13_m23;
+				o.dapplePos = mul((float3x3)UNITY_MATRIX_M, v.positionOS.xyz) + frac(instanceOrigin / 97) * 97;
+				float3 habitatNormal = mul((float3x3)UNITY_MATRIX_M, v.normalOS);
+				o.dappleNormal = habitatNormal;
+				o.normalWS = normalize(mul((float3x3)_HabitatToWorld, habitatNormal));
+				o.positionWS = HabitatToWorldPosition(v.positionOS.xyz);
+				o.positionCS = TransformWorldToHClip(o.positionWS);
+				o.color = v.color;
+				o.uv = TRANSFORM_TEX(v.uv0, _MainTex);
+				return o;
+			}
+
+			half4 frag(Varyings i) : SV_Target
+			{
+				UNITY_SETUP_INSTANCE_ID(i);
+				FadeClip(i.fadeDistance, i.positionCS);
+				float4 c = tex2D(_MainTex, i.uv) * _Color;
+				c.rgb *= lerp(1, i.color.rgb, _UseVertexColour);
+				float leaf = _DappleOn * lerp(1, i.color.a, _UseVertexColour);
+				if (leaf > 0.5)
+				{
+					c.rgb = Dapple(c.rgb, i.dapplePos, normalize(i.dappleNormal));
+				}
+				float3 normalWS = normalize(i.normalWS);
+				float3 emission = FairWeatherBounceLight(i.positionWS, normalWS, c.rgb) * _Occlusion;
+				return UrpLit(i.positionCS, i.positionWS, normalWS, c.rgb, 0, _Glossiness, emission, 1, true);
+			}
+			ENDHLSL
+		}
+
+		Pass
+		{
+			Name "ShadowCaster"
+			Tags { "LightMode" = "ShadowCaster" }
+			ZWrite On
+			ColorMask 0
+
+			HLSLPROGRAM
+			#pragma vertex vert
+			#pragma fragment frag
+			#pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+			#include "Assets/Rendering/URP/UrpShadow.hlsl"
+
+			float4 vert(Attributes v) : SV_POSITION
+			{
+				UNITY_SETUP_INSTANCE_ID(v);
+				float3 positionWS = HabitatToWorldPosition(v.positionOS.xyz);
+				float3 normalWS = normalize(mul((float3x3)_HabitatToWorld, mul((float3x3)UNITY_MATRIX_M, v.normalOS)));
+				#if _CASTING_PUNCTUAL_LIGHT_SHADOW
+				float3 lightDirection = normalize(_LightPosition - positionWS);
+				#else
+				float3 lightDirection = _LightDirection;
+				#endif
+				return ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(positionWS, normalWS, lightDirection)));
+			}
+
+			half4 frag() : SV_Target
+			{
+				return 0;
+			}
+			ENDHLSL
+		}
+
+		Pass
+		{
+			Name "DepthOnly"
+			Tags { "LightMode" = "DepthOnly" }
+			ZWrite On
+			ColorMask R
+
+			HLSLPROGRAM
+			#pragma vertex vert
+			#pragma fragment frag
+
+			struct DepthVaryings
+			{
+				float4 positionCS : SV_POSITION;
+				float fadeDistance : TEXCOORD0;
+				UNITY_VERTEX_INPUT_INSTANCE_ID
+			};
+
+			DepthVaryings vert(Attributes v)
+			{
+				DepthVaryings o;
+				UNITY_SETUP_INSTANCE_ID(v);
+				UNITY_TRANSFER_INSTANCE_ID(v, o);
+				o.fadeDistance = InstanceDistance();
+				o.positionCS = TransformWorldToHClip(HabitatToWorldPosition(v.positionOS.xyz));
+				return o;
+			}
+
+			half frag(DepthVaryings i) : SV_Target
+			{
+				UNITY_SETUP_INSTANCE_ID(i);
+				FadeClip(i.fadeDistance, i.positionCS);
+				return i.positionCS.z;
+			}
+			ENDHLSL
+		}
 	}
-	Fallback "Diffuse"
+	FallBack "Hidden/Universal Render Pipeline/FallbackError"
 }

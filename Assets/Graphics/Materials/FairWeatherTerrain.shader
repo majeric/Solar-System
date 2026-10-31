@@ -6,7 +6,8 @@ Shader "FairWeather/Terrain"
 	// (copied onto the material by FairWeatherTerrain). What people made (paths, plazas, yards, crops, the canal) keeps
 	// the generator's painted colour: the vertex colour's alpha says how natural each spot is (1 natural, 0 painted).
 	// Paths are dappled brown and grey like the grass; crops grow in rows along their strips, dappled leaves over bare
-	// soil with glimpses of the crop itself (orange for pumpkins, red for tomatoes)
+	// soil with glimpses of the crop itself (orange for pumpkins, red for tomatoes). The URP spike's vertex/fragment
+	// port; the colour maths is in FairWeatherTerrainSurface.hlsl.
 	//   uv0: ring position s, a and height h, in metres
 	//   uv1: path weight, crop weight, crop index
 	Properties
@@ -83,172 +84,155 @@ Shader "FairWeather/Terrain"
 	}
 	SubShader
 	{
-		Tags { "RenderType" = "Opaque" }
+		Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" }
 
-		CGPROGRAM
-		#pragma surface surf Standard fullforwardshadows vertex:vert
-		#pragma target 3.5
+		HLSLINCLUDE
+		#pragma target 4.5
+		#pragma multi_compile_instancing
+		#include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
+		#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
-		#include "../../Scripts/Celestial/Shaders/Includes/Math.cginc"
-		#include "FairWeatherBounce.cginc"
+		CBUFFER_START(UnityPerMaterial)
+			float4 _ShoreLow, _ShoreHigh, _FlatLowA, _FlatHighA, _FlatLowB, _FlatHighB;
+			float _FlatColBlend, _FlatColBlendNoise, _ShoreTop, _ShoreBlend, _MaxFlatHeight;
+			float4 _SteepLow, _SteepHigh;
+			float _SteepBands, _SteepBandStrength;
+			float _SteepnessThreshold, _FlatToSteepBlend, _FlatToSteepNoise;
+			float _WaterLevel, _HeightRange, _GreenLift, _BiomeRepeats, _Circumference;
+			float _NoiseRepeats, _NoiseRepeats2;
+			float _Glossiness;
+			float4 _Soil, _PathGrey, _PathBrown;
+			float _NoiseRepeats3;
+			float4 _CropLeaf0, _CropFruit0, _CropRows0;
+			float4 _CropLeaf1, _CropFruit1, _CropRows1;
+			float4 _CropLeaf2, _CropFruit2, _CropRows2;
+			float4 _CropLeaf3, _CropFruit3, _CropRows3;
+			float4 _CropLeaf4, _CropFruit4, _CropRows4;
+			float4 _CropLeaf5, _CropFruit5, _CropRows5;
+			float4 _CropLeaf6, _CropFruit6, _CropRows6;
+			float4 _CropLeaf7, _CropFruit7, _CropRows7;
+		CBUFFER_END
 
-		struct Input
-		{
-			float4 color : COLOR;
-			float3 ring;        // s, a, h
-			float3 kind;        // path weight, crop weight, crop index
-			float3 worldPos;
-			float3 worldNormal;
-		};
-
-		float4 _ShoreLow, _ShoreHigh, _FlatLowA, _FlatHighA, _FlatLowB, _FlatHighB;
-		float _FlatColBlend, _FlatColBlendNoise, _ShoreTop, _ShoreBlend, _MaxFlatHeight;
-		float4 _SteepLow, _SteepHigh;
-		float _SteepBands, _SteepBandStrength;
-		float _SteepnessThreshold, _FlatToSteepBlend, _FlatToSteepNoise;
-		float _WaterLevel, _HeightRange, _GreenLift, _BiomeRepeats, _Circumference;
 		sampler2D _NoiseTex;
-		float _NoiseRepeats, _NoiseRepeats2;
-		half _Glossiness;
-		float4 _Soil, _PathGrey, _PathBrown;
-		float _NoiseRepeats3;
-		float4 _CropLeaf0, _CropFruit0, _CropRows0;
-		float4 _CropLeaf1, _CropFruit1, _CropRows1;
-		float4 _CropLeaf2, _CropFruit2, _CropRows2;
-		float4 _CropLeaf3, _CropFruit3, _CropRows3;
-		float4 _CropLeaf4, _CropFruit4, _CropRows4;
-		float4 _CropLeaf5, _CropFruit5, _CropRows5;
-		float4 _CropLeaf6, _CropFruit6, _CropRows6;
-		float4 _CropLeaf7, _CropFruit7, _CropRows7;
-		
 
-		void vert(inout appdata_full v, out Input o)
+		struct Attributes
 		{
-			UNITY_INITIALIZE_OUTPUT(Input, o);
-			o.ring = v.texcoord.xyz;
-			o.kind = v.texcoord1.xyz;
+			float4 positionOS : POSITION;
+			float3 normalOS : NORMAL;
+			float4 color : COLOR;
+			float3 uv0 : TEXCOORD0;
+			float3 uv1 : TEXCOORD1;
+			UNITY_VERTEX_INPUT_INSTANCE_ID
+		};
+		ENDHLSL
+
+		Pass
+		{
+			Name "ForwardLit"
+			Tags { "LightMode" = "UniversalForward" }
+
+			HLSLPROGRAM
+			#pragma vertex vert
+			#pragma fragment frag
+			#include_with_pragmas "Assets/Rendering/URP/UrpLitKeywords.hlsl"
+			#include "Assets/Rendering/URP/UrpLit.hlsl"
+			#include "Assets/Scripts/Celestial/Shaders/Includes/Math.cginc"
+			#include "Assets/Graphics/Materials/FairWeatherBounce.cginc"
+			#include "Assets/Graphics/Materials/FairWeatherTerrainSurface.hlsl"
+
+			struct Varyings
+			{
+				float4 positionCS : SV_POSITION;
+				float3 positionWS : TEXCOORD0;
+				float3 normalWS : TEXCOORD1;
+				float4 color : COLOR;
+				float3 ring : TEXCOORD2;
+				float3 kind : TEXCOORD3;
+				UNITY_VERTEX_INPUT_INSTANCE_ID
+			};
+
+			Varyings vert(Attributes v)
+			{
+				Varyings o;
+				UNITY_SETUP_INSTANCE_ID(v);
+				UNITY_TRANSFER_INSTANCE_ID(v, o);
+				o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
+				o.normalWS = TransformObjectToWorldNormal(v.normalOS);
+				o.positionCS = TransformWorldToHClip(o.positionWS);
+				o.color = v.color;
+				o.ring = v.uv0;
+				o.kind = v.uv1;
+				return o;
+			}
+
+			half4 frag(Varyings i) : SV_Target
+			{
+				UNITY_SETUP_INSTANCE_ID(i);
+				TerrainInput input;
+				input.color = i.color;
+				input.ring = i.ring;
+				input.kind = i.kind;
+				input.positionWS = i.positionWS;
+				input.normalWS = i.normalWS;
+				float3 albedo = TerrainAlbedo(input);
+				float3 normalWS = normalize(i.normalWS);
+				// The sky's light and the floor's bounce, as the buildings get, but a third as strong (grass is darker to
+				// skylight than white walls, and at full strength it washed out the sunlit fields): ground in shade was near black
+				float3 emission = FairWeatherBounceLight(i.positionWS, normalWS, albedo) * 0.35;
+				return UrpLit(i.positionCS, i.positionWS, normalWS, albedo, 0, _Glossiness, emission, 1, true);
+			}
+			ENDHLSL
 		}
 
-		// The noise texture laid flat on the ring, a whole number of times round it so it meets itself seamlessly
-		float4 RingNoise(float2 sa, float repeats)
+		Pass
 		{
-			float metres = _Circumference / repeats;
-			return tex2D(_NoiseTex, sa / metres);
+			Name "ShadowCaster"
+			Tags { "LightMode" = "ShadowCaster" }
+			ZWrite On
+			ColorMask 0
+
+			HLSLPROGRAM
+			#pragma vertex vert
+			#pragma fragment frag
+			#pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+			#include "Assets/Rendering/URP/UrpShadow.hlsl"
+
+			float4 vert(Attributes v) : SV_POSITION
+			{
+				UNITY_SETUP_INSTANCE_ID(v);
+				return ShadowClipPosition(v.positionOS.xyz, v.normalOS);
+			}
+
+			half4 frag() : SV_Target
+			{
+				return 0;
+			}
+			ENDHLSL
 		}
 
-		float3 EarthColour(Input IN)
+		Pass
 		{
-			float2 sa = IN.ring.xy;
-			float h = IN.ring.z;
+			Name "DepthOnly"
+			Tags { "LightMode" = "DepthOnly" }
+			ZWrite On
+			ColorMask R
 
-			// Steepness: 0 where flat, 1 at the steepest (against "up", towards the spin axis)
-			float3 up = FairWeatherUp(IN.worldPos);
-			float3 normal = normalize(IN.worldNormal);
-			float steepness = remap01(1 - dot(up, normal), 0, 0.65);
+			HLSLPROGRAM
+			#pragma vertex vert
+			#pragma fragment frag
 
-			// Heights: above the water, as a share of the colour ramp's range
-			float aboveShoreHeight01 = remap01(h, _WaterLevel, _WaterLevel + _HeightRange);
-			float flatHeight01 = remap01(aboveShoreHeight01, 0, _MaxFlatHeight);
+			float4 vert(Attributes v) : SV_POSITION
+			{
+				UNITY_SETUP_INSTANCE_ID(v);
+				return TransformObjectToHClip(v.positionOS.xyz);
+			}
 
-			float4 texNoise = RingNoise(sa, _NoiseRepeats);
-			float4 texNoise2 = RingNoise(sa, _NoiseRepeats2);
-
-			// Flat terrain colour A and B (the greens are lifted: the floor is inland, so only the shore sits at the ramp's foot)
-			float greenHeight01 = remap01(remap01(h + _GreenLift, _WaterLevel, _WaterLevel + _HeightRange), 0, _MaxFlatHeight);
-			float flatColBlendWeight = Blend(0, _FlatColBlend, (greenHeight01 - .5) + (texNoise.b - 0.5) * _FlatColBlendNoise);
-			float3 flatTerrainColA = lerp(_FlatLowA, _FlatHighA, flatColBlendWeight);
-			flatTerrainColA = lerp(flatTerrainColA, (_FlatLowA + _FlatHighA) / 2, texNoise.a);
-			float3 flatTerrainColB = lerp(_FlatLowB, _FlatHighB, flatColBlendWeight);
-			flatTerrainColB = lerp(flatTerrainColB, (_FlatLowB + _FlatHighB) / 2, texNoise.a);
-
-			// Biomes: broad patches of A and B round the ring
-			float biome = RingNoise(sa, _BiomeRepeats).r;
-			float biomeWeight = smoothstep(0.4, 0.6, biome);
-			float3 flatTerrainCol = lerp(flatTerrainColA, flatTerrainColB, biomeWeight);
-
-			// Shore
-			float aboveWater = h - _WaterLevel;
-			float shoreBlendWeight = 1 - Blend(_ShoreTop + (texNoise.g - 0.5) * _ShoreBlend, _ShoreBlend, aboveWater);
-			float3 shoreCol = lerp(_ShoreLow, _ShoreHigh, remap01(aboveWater, 0, _ShoreTop));
-			shoreCol = lerp(shoreCol, (_ShoreLow + _ShoreHigh) / 2, texNoise.g);
-			flatTerrainCol = lerp(flatTerrainCol, shoreCol, shoreBlendWeight);
-
-			// Steep terrain: banded by which way the face turns, relative to the ring's direction of travel
-			float3 along = normalize(cross(_FairWeatherAxis, up));
-			float3 normalTangent = normalize(normal - up * dot(normal, up) + 1e-5);
-			float banding = dot(along, normalTangent) * .5 + .5;
-			banding = (int)(banding * (_SteepBands + 1)) / _SteepBands;
-			banding = (abs(banding - 0.5) * 2 - 0.5) * _SteepBandStrength;
-			float3 steepTerrainCol = lerp(_SteepLow, _SteepHigh, aboveShoreHeight01 + banding);
-
-			// Flat to steep
-			float flatBlendNoise = (texNoise2.r - 0.5) * _FlatToSteepNoise;
-			float flatStrength = 1 - Blend(_SteepnessThreshold + flatBlendNoise, _FlatToSteepBlend, steepness);
-			float flatHeightFalloff = 1 - Blend(_MaxFlatHeight + flatBlendNoise, _FlatToSteepBlend, aboveShoreHeight01);
-			flatStrength *= flatHeightFalloff;
-
-			return lerp(steepTerrainCol, flatTerrainCol, flatStrength);
+			half frag(float4 p : SV_POSITION) : SV_Target
+			{
+				return p.z;
+			}
+			ENDHLSL
 		}
-
-		// A crop strip: rows along the ring of dappled leaves over bare soil, the crop glimpsed among them. Far off, where
-		// the rows are finer than a pixel, it settles to their average colour rather than shimmering.
-		float3 CropColour(Input IN, int k)
-		{
-			float3 leaf = 0.5, fruit = 0.5, rows = float3(1.4, 0.6, 0.3);
-			if (k == 0) { leaf = _CropLeaf0.rgb; fruit = _CropFruit0.rgb; rows = _CropRows0.xyz; }
-			if (k == 1) { leaf = _CropLeaf1.rgb; fruit = _CropFruit1.rgb; rows = _CropRows1.xyz; }
-			if (k == 2) { leaf = _CropLeaf2.rgb; fruit = _CropFruit2.rgb; rows = _CropRows2.xyz; }
-			if (k == 3) { leaf = _CropLeaf3.rgb; fruit = _CropFruit3.rgb; rows = _CropRows3.xyz; }
-			if (k == 4) { leaf = _CropLeaf4.rgb; fruit = _CropFruit4.rgb; rows = _CropRows4.xyz; }
-			if (k == 5) { leaf = _CropLeaf5.rgb; fruit = _CropFruit5.rgb; rows = _CropRows5.xyz; }
-			if (k == 6) { leaf = _CropLeaf6.rgb; fruit = _CropFruit6.rgb; rows = _CropRows6.xyz; }
-			if (k == 7) { leaf = _CropLeaf7.rgb; fruit = _CropFruit7.rgb; rows = _CropRows7.xyz; }
-			float2 sa = IN.ring.xy;
-			float4 nMid = RingNoise(sa, _NoiseRepeats2);
-			float4 nFine = RingNoise(sa, _NoiseRepeats3);
-
-			float across = abs(sa.y) / rows.x;
-			float aa = fwidth(across) * 1.5;
-			float d = abs(frac(across) - 0.5) * 2;   // 0 on a row's line, 1 midway between rows
-			float row = 1 - smoothstep(rows.y - aa, rows.y + aa, d);
-
-			float3 leaves = leaf * lerp(0.82, 1.12, nFine.a);
-			leaves = lerp(leaves, leaf, nMid.b * 0.5);
-			float glimpse = smoothstep(1 - rows.z * 0.6, 1 - rows.z * 0.6 + 0.08, nFine.g);
-			float3 plants = lerp(leaves, fruit, glimpse);
-			float3 soil = _Soil.rgb * lerp(0.85, 1.1, nMid.r);
-			float3 c = lerp(soil, plants, row);
-
-			float3 average = lerp(soil, lerp(leaf, fruit, rows.z * 0.3), rows.y);
-			return lerp(c, average, saturate(aa * 2 - 0.5));
-		}
-
-		// A path or track: dappled between grey and brown, like the grass between its greens
-		float3 PathColour(Input IN, float3 painted)
-		{
-			float2 sa = IN.ring.xy;
-			float4 nMid = RingNoise(sa, _NoiseRepeats2);
-			float4 nFine = RingNoise(sa, _NoiseRepeats3);
-			float t = smoothstep(0.3, 0.7, nMid.b + (nFine.a - 0.5) * 0.6);
-			float3 dappled = lerp(_PathGrey.rgb, _PathBrown.rgb, t);
-			dappled = lerp(dappled, (_PathGrey.rgb + _PathBrown.rgb) / 2, nFine.r * 0.5);
-			return lerp(painted, dappled, 0.7);
-		}
-
-		void surf(Input IN, inout SurfaceOutputStandard o)
-		{
-			float natural = IN.color.a;
-			float3 painted = IN.color.rgb;
-			if (IN.kind.x > 0.001) painted = lerp(painted, PathColour(IN, painted), IN.kind.x);
-			if (IN.kind.y > 0.001) painted = lerp(painted, CropColour(IN, (int)round(IN.kind.z)), saturate(IN.kind.y * 4));
-			o.Albedo = natural > 0.001 ? lerp(painted, EarthColour(IN), natural) : painted;
-			o.Smoothness = _Glossiness;
-			o.Metallic = 0;
-			// The sky's light and the floor's bounce, as the buildings get, but a third as strong (grass is darker to
-			// skylight than white walls, and at full strength it washed out the sunlit fields): ground in shade was near black
-			o.Emission = FairWeatherBounceLight(IN.worldPos, IN.worldNormal, o.Albedo) * 0.35;
-		}
-		ENDCG
 	}
-	Fallback "Diffuse"
+	FallBack "Hidden/Universal Render Pipeline/FallbackError"
 }
