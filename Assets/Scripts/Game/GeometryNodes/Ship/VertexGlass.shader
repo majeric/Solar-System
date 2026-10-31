@@ -25,7 +25,7 @@ Shader "Heliopause/Vertex Glass"
 			#pragma multi_compile_instancing
 			#pragma vertex vert
 			#pragma fragment frag
-			#define _ALPHAPREMULTIPLY_ON
+			#define _ALPHAPREMULTIPLY_ON 1
 			#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 			#include_with_pragmas "Assets/Rendering/URP/UrpLitKeywords.hlsl"
 			#include "Assets/Rendering/URP/UrpLit.hlsl"
