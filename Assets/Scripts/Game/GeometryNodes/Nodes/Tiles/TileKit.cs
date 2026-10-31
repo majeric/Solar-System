@@ -1,0 +1,219 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Heliopause.GeometryNodes
+{
+	/// The octagon a tile stands on, Size metres across its flats, in the tile's frame: y up, side 0 faces +z, and sides
+	/// go clockwise from above, 45 degrees apart, so side 2 faces +x. Plain maths, shared by the nodes, the kit and the
+	/// tests
+	public readonly struct TileShape
+	{
+		public const int Sides = 8;
+		private const float HalfTurn = 22.5f * Mathf.Deg2Rad;
+
+		public readonly float Size;
+
+		public TileShape(float size)
+		{
+			Size = size;
+		}
+
+		/// From the middle to the middle of a side
+		public float Apothem => Size / 2;
+
+		/// From the middle to a corner
+		public float Radius => Apothem / Mathf.Cos(HalfTurn);
+
+		/// Half the length of a side, the room a socket has
+		public float HalfSide => Apothem * Mathf.Tan(HalfTurn);
+
+		/// Which way a side faces
+		public static Vector3 Facing(int side)
+		{
+			float angle = side * 45 * Mathf.Deg2Rad;
+			return new Vector3(Mathf.Sin(angle), 0, Mathf.Cos(angle));
+		}
+
+		/// The middle of a side, where its socket sits
+		public Vector3 SideMiddle(int side) => Facing(side) * Apothem;
+
+		/// The corners, clockwise from above, the first between sides 7 and 0
+		public Vector3[] Corners()
+		{
+			Vector3[] corners = new Vector3[Sides];
+			for (int i = 0; i < Sides; i++)
+			{
+				float angle = (i - 0.5f) * 45 * Mathf.Deg2Rad;
+				corners[i] = new Vector3(Mathf.Sin(angle), 0, Mathf.Cos(angle)) * Radius;
+			}
+			return corners;
+		}
+
+		/// Whether a point lies on the octagon, in plan
+		public bool Contains(Vector3 point, float margin = 0.001f)
+		{
+			for (int side = 0; side < Sides; side++)
+			{
+				if (Vector3.Dot(new Vector3(point.x, 0, point.z), Facing(side)) > Apothem + margin)
+				{
+					return false;
+				}
+			}
+			return true;
+		}
+
+		/// A point of a tile's frame turned by the tile's yaw (degrees, clockwise from above, as Euler y)
+		public static Vector3 Turned(Vector3 point, float yaw)
+		{
+			float angle = yaw * Mathf.Deg2Rad, cos = Mathf.Cos(angle), sin = Mathf.Sin(angle);
+			return new Vector3(point.x * cos + point.z * sin, point.y, -point.x * sin + point.z * cos);
+		}
+	}
+
+	/// One tile of the kit: its octagon, the socket on each side it uses, what its ground has cut through it, the graph
+	/// that draws it and the shared parts that graph mixes
+	public sealed class TileDefinition
+	{
+		public readonly string Name;
+		public readonly float Size;
+
+		/// The socket on each of the eight sides, null where a side isn't used
+		public readonly Socket[] Sockets;
+
+		/// What runs through the ground along the tile's x axis (sides 2 and 6), or null
+		public readonly Socket Channel;
+
+		public readonly string[] Parts;
+
+		public TileDefinition(string name, float size, Socket[] sockets, Socket channel, params string[] parts)
+		{
+			Name = name;
+			Size = size;
+			Sockets = sockets;
+			Channel = channel;
+			Parts = parts;
+		}
+
+		public TileShape Shape => new TileShape(Size);
+
+		/// The sides used, as a bit each, for the Junction Plate node
+		public int SideMask(SocketKind kind)
+		{
+			int mask = 0;
+			for (int side = 0; side < TileShape.Sides; side++)
+			{
+				if (Sockets[side] != null && Sockets[side].Kind == kind)
+				{
+					mask |= 1 << side;
+				}
+			}
+			return mask;
+		}
+	}
+
+	/// The approved kit and the test yard that lays it all out (docs/world-tiles.md, step 1). Tile sizes are fixed at 20
+	/// and 40 m to start. A bridge or a level crossing needs its channel and banks to pass through a side, so those two
+	/// are 40 m only: a 20 m tile's side is 8.3 m
+	public static class TileKit
+	{
+		public const string Ground = "Tile Ground", Strip = "Tile Strip", ChannelStrip = "Tile Channel Strip", Planter = "Tile Planter", Yard = "Tile Yard";
+
+		/// How far the bridge's deck and the level crossing's panels run along the lane; the rest of the way to each socket
+		/// is a strip. The panels reach over the track's floor, so the strip stands on level ground
+		public const float BridgeDeck = 20, CrossingPanels = 8;
+
+		public const float CornerRadius = 4;
+
+		public static readonly TileDefinition Junction20 = Junction("Tile T Junction 20", 20);
+		public static readonly TileDefinition Junction40 = Junction("Tile T Junction 40", 40);
+		public static readonly TileDefinition LaneBridge = Crossing("Tile Lane Bridge", Socket.River);
+		public static readonly TileDefinition LevelCrossing = Crossing("Tile Level Crossing", Socket.Railway);
+
+		public static readonly TileDefinition[] All = { Junction20, Junction40, LaneBridge, LevelCrossing };
+
+		/// A through way along sides 2 and 6 and a branch out of side 4
+		private static TileDefinition Junction(string name, float size)
+		{
+			Socket[] sockets = new Socket[TileShape.Sides];
+			sockets[2] = sockets[4] = sockets[6] = Socket.Lane;
+			return new TileDefinition(name, size, sockets, null, Ground, "Tile Junction Plate", Planter);
+		}
+
+		/// A lane along sides 0 and 4 over what runs along sides 2 and 6
+		private static TileDefinition Crossing(string name, Socket crossed)
+		{
+			Socket[] sockets = new Socket[TileShape.Sides];
+			sockets[0] = sockets[4] = Socket.Lane;
+			sockets[2] = sockets[6] = crossed;
+			return new TileDefinition(name, 40, sockets, crossed, Ground, Strip, crossed == Socket.River ? "Lane Bridge" : "Rail Level Crossing", Planter);
+		}
+
+		// The yard: one row west to east down the middle of a table, its lane joining every tile, the river and the
+		// track running across the table. x east, z north, y up, the ground at 0
+
+		public const float YardHalfX = 150, YardHalfZ = 60;
+
+		public readonly struct Placed
+		{
+			public readonly TileDefinition Tile;
+			public readonly Vector3 At;
+			public readonly float Yaw;
+
+			public Placed(TileDefinition tile, float x, float yaw)
+			{
+				Tile = tile;
+				At = new Vector3(x, 0, 0);
+				Yaw = yaw;
+			}
+
+			/// Where a side's socket lands in the yard
+			public Vector3 SocketAt(int side) => At + TileShape.Turned(Tile.Shape.SideMiddle(side), Yaw);
+
+			/// Which way a side faces in the yard
+			public Vector3 FacingOf(int side) => TileShape.Turned(TileShape.Facing(side), Yaw);
+		}
+
+		/// Turned a quarter turn, the crossings' lanes run east to west and what they cross runs north to south
+		public static readonly Placed[] YardTiles =
+		{
+			new Placed(Junction20, -120, 0), new Placed(LaneBridge, -40, 90), new Placed(LevelCrossing, 40, 90), new Placed(Junction40, 110, 0),
+		};
+
+		/// A stretch of the yard that joins sockets: the sockets it starts and ends at, either end may be the table's edge
+		public readonly struct YardRun
+		{
+			public readonly Vector3 From, To;
+
+			public YardRun(Vector3 from, Vector3 to)
+			{
+				From = from;
+				To = to;
+			}
+		}
+
+		private static Vector3 Edge(Vector3 socket, Vector3 towards) => new Vector3(Mathf.Abs(towards.x) > 0.5f ? Mathf.Sign(towards.x) * YardHalfX : socket.x, 0, Mathf.Abs(towards.z) > 0.5f ? Mathf.Sign(towards.z) * YardHalfZ : socket.z);
+
+		/// The lanes between the tiles and out to the table's edge, so every lane socket is used. Sides as each tile's own
+		public static List<YardRun> YardLanes()
+		{
+			Placed west = YardTiles[0], bridge = YardTiles[1], crossing = YardTiles[2], east = YardTiles[3];
+			return new List<YardRun>
+			{
+				new(Edge(west.SocketAt(6), Vector3.left), west.SocketAt(6)),
+				new(Edge(west.SocketAt(4), Vector3.back), west.SocketAt(4)),
+				new(west.SocketAt(2), bridge.SocketAt(4)),
+				new(bridge.SocketAt(0), crossing.SocketAt(4)),
+				new(crossing.SocketAt(0), east.SocketAt(6)),
+				new(east.SocketAt(2), Edge(east.SocketAt(2), Vector3.right)),
+				new(east.SocketAt(4), Edge(east.SocketAt(4), Vector3.back)),
+			};
+		}
+
+		/// Out from a crossing's channel sockets to the table's edges, north and south
+		public static List<YardRun> YardChannel(Placed tile)
+		{
+			Vector3 a = tile.SocketAt(2), b = tile.SocketAt(6);
+			return new List<YardRun> { new(a, Edge(a, tile.FacingOf(2))), new(b, Edge(b, tile.FacingOf(6))) };
+		}
+	}
+}

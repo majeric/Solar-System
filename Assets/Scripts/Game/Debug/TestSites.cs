@@ -34,6 +34,8 @@ using UnityEngine;
 ///                          seconds: call again until it answers true)
 ///     ruin-&lt;name&gt;          on the ground in view of one of Humble Abode's older ruins, facing it (ruin-harrowmere-viaduct;
 ///                          asked for, it builds in a second or two: call again until it answers true)
+///     tile-yard            the join tiles' test yard, on its own table in the sea nearest the elevator (World.TileYard;
+///                          Tools &gt; Geometry Nodes &gt; Create Tile Graphs first), the astronaut on a lane looking along it
 ///     terrain-seam         the ship standing across a seam between two of Humble Abode's collider tiles, its nose
 ///                          across it, on clear, gentle, dry ground (SeamLocal and SeamAcross say where the seam is)
 ///     world-station, world-farm-rail, world-river-mouth, world-tunnel-mouth, world-settlement-edge, world-ancient,
@@ -51,7 +53,7 @@ public static class TestSites
 			"city-ambersound", "city-orielholm", "city-sorrelcombe",
 			"settlement-tansyport", "pad-tansyport", "pad-space-elevator",
 			"ruin-harrowmere-viaduct", "ruin-cape-stillwater-light", "ruin-larkmoor-gantry", "ruin-fernhallow-dome",
-			"ruin-wrenscar-castle", "ruin-greenmantle-pyramid", "ruin-snowcairn-temple", "terrain-seam", "ground-edits-plot",
+			"ruin-wrenscar-castle", "ruin-greenmantle-pyramid", "ruin-snowcairn-temple", "terrain-seam", "ground-edits-plot", "tile-yard",
 			"world-station", "world-farm-rail", "world-river-mouth", "world-tunnel-mouth", "world-settlement-edge", "world-ancient", "world-lake-shore",
 		};
 
@@ -93,6 +95,8 @@ public static class TestSites
 			case "ground-edits-plot":
 				// (World.GroundEditDemo.Build() first)
 				return OnGround(s, p, ship, player, World.GroundEditDemo.PlotSpot, "the ground edits' levelled plot");
+			case "tile-yard":
+				return OnGround(s, p, ship, player, World.TileYard.Spot, "the tile yard (World.TileYard.Report says why)");
 			case "humble-abode-forest":
 				return OnGround(s, p, ship, player, Forest, "the forest nearest the elevator");
 			case "elevator-dock":

@@ -2,7 +2,7 @@
 
 The node types Heliopause adds to the Geometry Nodes package (assembly Heliopause.GeometryNodes, registered by its own module): what each does, its ports and its settings. The package's own nodes are in the [node reference](reference.md); start with the [guide](README.md).
 
-34 node types in 5 groups. **Generated from the code; don't edit by hand.** Regenerate with Tools > Geometry Nodes > Write Node Reference in the editor, or `python tools/geonodes-reference.py` from the shell (no editor needed). The descriptions are the `///` comments above the node classes.
+39 node types in 6 groups. **Generated from the code; don't edit by hand.** Regenerate with Tools > Geometry Nodes > Write Node Reference in the editor, or `python tools/geonodes-reference.py` from the shell (no editor needed). The descriptions are the `///` comments above the node classes.
 
 The key (the menu path) is what `GraphBuilder.Node("Mesh/Cube")` takes and what a graph asset saves. Every input except geometry is a **field**: a constant, or a value per element when linked to a field node such as Position. Port names are case-sensitive: GraphBuilder refuses one a node doesn't have and lists those it has.
 
@@ -12,6 +12,7 @@ The key (the menu path) is what `GraphBuilder.Node("Mesh/Cube")` takes and what 
 - [Region](#region): Land Use
 - [Ruins](#ruins): Arcology Frame, Hill Castle, Launch Gantry, Mountain Temple, Sea Lighthouse, Step Pyramid, Viaduct
 - [Terrain](#terrain): Biome At, Biome Cells, Kerr Seeding, Planet Cells, Wild Plants
+- [Tile](#tile): Ground Patch, Junction Plate, Socket Section, Yard Runs, Yard Spots
 - [Town](#town): Along Way, Plots Along Way, Ruin Wall, Stairs, Way, Worn Paving
 
 ## Building
@@ -157,7 +158,7 @@ A building's footprint outline, the town grammar's shapes: a cyclic curve on the
 
 Key: `Building/Foundation` · Source: [FoundationNode.cs](../../Assets/Scripts/Game/GeometryNodes/Nodes/Building/FoundationNode.cs)
 
-Stands a building on uneven ground, the way Fair Weather's generator does: samples the ground under the footprint (its outline, points along its edges and a grid inside), puts the building's base on the highest point and fills a stone plinth from just below the lowest point up to it. The low point is read under the plinth's own outline (Margin out from the footprint), so on a slope its outer edge doesn't float either. The ground is a mesh in the graph (Ground connected) or, with nothing connected, the scene's colliders (a Unity Terrain, a planet), cast along the graph's own down: the renderer's, which on a planet points at its centre.
+Stands a building on uneven ground, the way Fair Weather's generator does: samples the ground under the footprint (its outline, points along its edges and a grid inside), puts the building's base on the highest point and fills a stone plinth from just below the lowest point up to it. The low point is read under the plinth's own outline (Margin out from the footprint), so on a slope its outer edge doesn't float either. The ground is a mesh in the graph (Ground connected), else the evaluation-wide ground (GroundContext) when one is set, else the scene's colliders (a Unity Terrain, a planet), cast along the graph's own down: the renderer's, which on a planet points at its centre.
 
 | Input | Kind | Default |
 |---|---|---|
@@ -374,7 +375,7 @@ A terrace row's plan (TownGrammar.TerraceRow): Footprint's curved band, Width ac
 
 Key: `Building/Settle on Ground` · Source: [SettleOnGroundNode.cs](../../Assets/Scripts/Game/GeometryNodes/Nodes/Building/SettleOnGroundNode.cs)
 
-Sets loose pieces (garden props, posts, beds, walls, shrubs) on uneven ground one by one, as Foundation does for a building (to-do gn-foundations-grounded: "quite a bit of floating"). A piece is a run of mesh parts that touch (a barrel's hoops and staves, a bench's legs and seat). Each is moved up or down so its foot sits on the highest ground under it, then its foot's points are pulled down to the ground under each (less Sink), so on a slope a wall or a barrel reaches down on its low side instead of hanging over the ground. The ground is a mesh (Ground) or, with none, the scene's colliders along the graph's down, as Foundation reads it. Pieces with no ground under them stay where they are; box colliders and lamps over a piece move with it. Mode Reach Down never lifts: it only pulls feet down, for pieces fixed to a building (a pergola at its door, a sail tied to its wall) and for a whole building's leftovers (posts, steps, shrubs) after its Foundation; a piece standing on one point (a shrub's ball) is lowered whole instead of drawn into a spike, and a piece whose foot is more than Max Reach over the ground (a roof's planting, an overhang) is left where it is. Instances and points are set one by one by their origin (scattered shrubs in a bed).
+Sets loose pieces (garden props, posts, beds, walls, shrubs) on uneven ground one by one, as Foundation does for a building (to-do gn-foundations-grounded: "quite a bit of floating"). A piece is a run of mesh parts that touch (a barrel's hoops and staves, a bench's legs and seat). Each is moved up or down so its foot sits on the highest ground under it, then its foot's points are pulled down to the ground under each (less Sink), so on a slope a wall or a barrel reaches down on its low side instead of hanging over the ground. The ground is a mesh (Ground), the evaluation-wide ground or, with neither, the scene's colliders along the graph's down, as Foundation reads it. Pieces with no ground under them stay where they are; box colliders and lamps over a piece move with it. Mode Reach Down never lifts: it only pulls feet down, for pieces fixed to a building (a pergola at its door, a sail tied to its wall) and for a whole building's leftovers (posts, steps, shrubs) after its Foundation; a piece standing on one point (a shrub's ball) is lowered whole instead of drawn into a spike, and a piece whose foot is more than Max Reach over the ground (a roof's planting, an overhang) is left where it is. Instances and points are set one by one by their origin (scattered shrubs in a bed).
 
 | Input | Kind | Default |
 |---|---|---|
@@ -568,7 +569,7 @@ A collapsed stone viaduct along x, centred on the origin, across a valley in the
 
 Key: `Terrain/Biome At` · Source: [BiomeAtNode.cs](../../Assets/Scripts/Game/GeometryNodes/Nodes/Terrain/BiomeAtNode.cs)
 
-Which of the landscape's biomes (LandscapeMap) each element stands in, read at its position in the graph's space: Biome (its number) and Is (true where it's one of Biomes, "CityCore" or "Suburb, TownCentre"). For keeping a district's plots to its own ground, or anything else to its part of the map.
+Which of the landscape's biomes (LandscapeMap) each element stands in, read at its position in the graph's space: Biome (its number) and Is (true where it's one of Biomes, "CityCore" or "Suburb, TownCentre"). For keeping a district's plots to its own ground, or anything else to its part of the map. The map is LandscapeMap unless a place installs its own (Source), as Humble Abode can to answer from its land use.
 
 | Input | Kind | Default |
 |---|---|---|
@@ -653,6 +654,89 @@ The wild's own plants on a planet's points (Terrain/Planet Cells, Kerr Seeding's
 | Output | Kind |
 |---|---|
 | Instances | Geometry |
+
+## Tile
+
+### Ground Patch
+
+Key: `Tile/Ground Patch` · Source: [TileNodes.cs](../../Assets/Scripts/Game/GeometryNodes/Nodes/Tiles/TileNodes.cs)
+
+A tile's ground: its whole octagon at the ground's level, with a Channel socket's section cut along x through sides 2 and 6 where it has one, and the water in a river's. Spots: where planters stand, one in each free quarter
+
+| Input | Kind | Default |
+|---|---|---|
+| Size | Float | 40 |
+| Channel | Int | -1 |
+
+| Output | Kind |
+|---|---|
+| Ground | Geometry |
+| Water | Geometry |
+| Spots | Geometry |
+
+### Junction Plate
+
+Key: `Tile/Junction Plate` · Source: [TileNodes.cs](../../Assets/Scripts/Game/GeometryNodes/Nodes/Tiles/TileNodes.cs)
+
+The paved middle of a junction: a deck reaching every used side (Sides, a bit each) at the socket's exact width, its corners curved, with planted verges running round them. Each pair of neighbouring arms under 180 degrees apart gets a curved corner of the Corner Radius, whose verge edge comes out as a Kerb curve; a Spot stands in it
+
+| Input | Kind | Default |
+|---|---|---|
+| Size | Float | 40 |
+| Socket | Int | 0 |
+| Sides | Int | 84 |
+| Corner Radius | Float | 4 |
+
+| Output | Kind |
+|---|---|
+| Deck | Geometry |
+| Verges | Geometry |
+| Kerbs | Geometry |
+| Spots | Geometry |
+
+### Socket Section
+
+Key: `Tile/Socket Section` · Source: [TileNodes.cs](../../Assets/Scripts/Game/GeometryNodes/Nodes/Tiles/TileNodes.cs)
+
+A socket's cross-section as Curve to Mesh's profile: the way (for a channel, the ground it is cut through), its two verges, and the water's section for a river. Every swept way reads its shape here, so none can differ
+
+| Input | Kind | Default |
+|---|---|---|
+| Socket | Int | 0 |
+
+| Output | Kind |
+|---|---|
+| Way | Geometry |
+| Verges | Geometry |
+| Water | Geometry |
+
+### Yard Runs
+
+Key: `Tile/Yard Runs` · Source: [TileNodes.cs](../../Assets/Scripts/Game/GeometryNodes/Nodes/Tiles/TileNodes.cs)
+
+The test yard's runs as curves, one spline a run: the lanes between the sockets, or the river's or the track's stretches out to the table's edges, on the ground, and the rails' line at the top of the ballast
+
+| Output | Kind |
+|---|---|
+| Curve | Geometry |
+
+| Setting | Options | Default |
+|---|---|---|
+| Runs | Lanes, River, Track Bed, Track | Lanes |
+
+### Yard Spots
+
+Key: `Tile/Yard Spots` · Source: [TileNodes.cs](../../Assets/Scripts/Game/GeometryNodes/Nodes/Tiles/TileNodes.cs)
+
+Where the test yard puts one tile of the kit (TileKit.YardTiles), as points with their rotation
+
+| Output | Kind |
+|---|---|
+| Points | Geometry |
+
+| Setting | Options | Default |
+|---|---|---|
+| Tile | text | `Tile T Junction 20` |
 
 ## Town
 
