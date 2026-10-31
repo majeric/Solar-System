@@ -126,12 +126,16 @@ public class CameraSplitFeature : ScriptableRendererFeature
 	private class PlanetEffectsPass : ScriptableRenderPass
 	{
 		public CustomPostProcessing Post;
+		private RenderTexture _screenCopy;
 
 		private class Data
 		{
 			public TextureHandle Colour, Temporary;
 			public List<Material> Materials;
 			public Camera Camera;
+			public RenderTexture ScreenCopy;
+			public CustomPostProcessing Post;
+		private RenderTexture _screenCopy;
 		}
 
 		public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
@@ -158,6 +162,14 @@ public class CameraSplitFeature : ScriptableRendererFeature
 				return;
 			}
 
+			// What the built-in's OnRenderImage raised: the ocean mask's turn, and the finished picture for the stars to
+			// fade behind bright things. A small copy serves both: the stars' fade only needs the picture's brightness
+			if (!_screenCopy)
+			{
+				_screenCopy = new RenderTexture(960, 540, 0, RenderTextureFormat.ARGB32) { name = "Screen Copy", hideFlags = HideFlags.DontSave };
+			}
+			Post.RaiseBegin(_screenCopy);
+
 			TextureDesc desc = resources.activeColorTexture.GetDescriptor(renderGraph);
 			desc.name = "Planet Effects";
 			desc.msaaSamples = MSAASamples.None;
@@ -173,6 +185,8 @@ public class CameraSplitFeature : ScriptableRendererFeature
 				data.Temporary = a;
 				data.Materials = materials;
 				data.Camera = camera.camera;
+				data.ScreenCopy = _screenCopy;
+				data.Post = Post;
 				TextureHandle other = b;
 				builder.UseTexture(data.Colour, AccessFlags.ReadWrite);
 				builder.UseTexture(a, AccessFlags.ReadWrite);
@@ -191,6 +205,8 @@ public class CameraSplitFeature : ScriptableRendererFeature
 						(source, target) = (target, source);
 					}
 					cmd.Blit(source, d.Colour);
+					cmd.Blit(d.Colour, d.ScreenCopy);
+					d.Post.RaiseComplete(d.ScreenCopy);
 				});
 			}
 		}

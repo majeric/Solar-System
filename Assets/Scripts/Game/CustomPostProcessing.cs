@@ -14,6 +14,10 @@ public class CustomPostProcessing : MonoBehaviour
 	public event System.Action<RenderTexture> onPostProcessingComplete;
 	public event System.Action<RenderTexture> onPostProcessingBegin;
 
+	/// The events' moments on the Universal pipeline, where OnRenderImage is never called (CameraSplitFeature)
+	public void RaiseBegin(RenderTexture screen) => onPostProcessingBegin?.Invoke(screen);
+	public void RaiseComplete(RenderTexture screen) => onPostProcessingComplete?.Invoke(screen);
+
 	private void Init()
 	{
 		if (defaultShader == null)
