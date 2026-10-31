@@ -49,9 +49,13 @@ import sys
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# The unity CLI falls back on any editor it can find, so from this checkout it reached the URP worktree's editor while
+# ours was closed (to-do bug-unity-tools-reach-wrong-editor). This pins it, and every script run under `locked`, to ours
+os.environ["UNITY_PROJECT_PATH"] = ROOT
 LOCK = os.path.join(ROOT, "Temp", "editor.lock")
 QUEUE = os.path.join(ROOT, "Temp", "editor-queue")
 HELD = "EDITOR_LOCK_HELD"
+_CHECKED = False   # this process has seen that the editor answering is ours (_ours)
 MINE = False   # set by --mine: the caller's own play session, which must not wait for itself
 STALE_SECONDS = 30 * 60
 WHO = os.environ.get("EDITOR_LOCK_WHO", "")
@@ -85,11 +89,32 @@ def _eval_once(code, quiet):
     return True, str(result.get("result"))
 
 
+def _ours():
+    """Whether the editor answering is this checkout's: its data path must be our Assets. Asked once a process, and
+    only a right answer is remembered; a wrong editor is refused out loud, however quiet the caller"""
+    global _CHECKED
+    if _CHECKED:
+        return True
+    ok, path = _eval_once("return UnityEngine.Application.dataPath;", True)
+    if not ok:
+        return False
+    if os.path.normcase(os.path.normpath(path)) != os.path.normcase(os.path.normpath(os.path.join(ROOT, "Assets"))):
+        print(f"refusing: the editor that answered is {path}, not this project's ({ROOT})")
+        return False
+    _CHECKED = True
+    return True
+
+
 def ev(code, quiet=False):
-    """Runs C# in the editor; returns the result string, or None if the editor didn't answer or the code failed.
+    """Runs C# in the editor; returns the result string, or None if the editor didn't answer, is another project's or
+    the code failed.
     With several callers at once the editor's pipeline has been seen to hand one caller another's reply: a snippet
     that returns a value is wrapped to tag its reply with a token of this call's own, and asked again (up to three
     times) if the reply carries someone else's."""
+    if not _ours():
+        if not quiet:
+            print("no answer from this project's editor")
+        return None
     if "return" not in code:
         return _eval_once(code, quiet)[1]
     token = f"{os.getpid()}-{time.time_ns()}"
