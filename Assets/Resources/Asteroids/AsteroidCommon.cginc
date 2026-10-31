@@ -32,12 +32,12 @@ float3 AsteroidSunLight(float3 worldPos, float3 normal)
 
 #if defined(ASTEROID_OBJECT)
 
-float4 _Tint;
+// The including shader declares _Tint, in its material's constant buffer
 
 void AsteroidTransform(float3 vertex, float3 normal, uint instanceID, out float3 worldPos, out float3 worldNormal, out float3 tint)
 {
 	worldPos = mul(unity_ObjectToWorld, float4(vertex, 1)).xyz;
-	worldNormal = UnityObjectToWorldNormal(normal);
+	worldNormal = normalize(mul(normal, (float3x3)unity_WorldToObject));
 	tint = _Tint.rgb;
 }
 

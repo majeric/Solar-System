@@ -53,7 +53,7 @@ Shader "Celestial/Planet Rings"
 
 		Pass
 		{
-			Tags { "LightMode" = "ForwardBase" }
+			// No LightMode: the Universal pipeline never draws a ForwardBase pass, and this one is unlit
 			Cull Off
 			ZWrite Off
 			Blend SrcAlpha OneMinusSrcAlpha
