@@ -38,6 +38,17 @@ namespace Heliopause.GeometryNodes.Editor
 			UnityEditor.AssetDatabase.SaveAssets();
 		}
 
+		/// The tall viaducts' two graphs, without making every rail graph again
+		public static void CreateTallPiers()
+		{
+			_save = true;
+			_made ??= new Dictionary<string, GeometryGraph>();
+			EnsureFolder(Folder);
+			Add("Rail Tall Pier", TallPierGraph);
+			Add("Rail Pier Head", PierHeadGraph);
+			UnityEditor.AssetDatabase.SaveAssets();
+		}
+
 		/// The leg's sideways reach at a distance along
 		private static float Leg(float s, float radius) => s * s / (2 * radius);
 

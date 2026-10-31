@@ -14,6 +14,9 @@ namespace Layout
 		public float[] track;
 		public float margin;
 
+		/// Its first point's number along the whole corridor
+		public int firstPoint;
+
 		/// The ground edit along it: the bed's or channel's half width, the sides beyond, the height set (NaN: none)
 		public float[] editHalf;
 		public float[] editSides;
@@ -347,6 +350,7 @@ namespace Layout
 				writer.Write((byte)piece.kind);
 				writer.Write(piece.margin);
 				writer.Write(piece.track != null);
+				writer.Write(piece.firstPoint);
 				writer.Write(piece.editHeight != null);
 				writer.Write(piece.bore != null);
 				writer.Write(piece.points.Length);
@@ -568,6 +572,7 @@ namespace Layout
 			{
 				CellPiece piece = new CellPiece { kind = (ClaimKind)reader.ReadByte(), margin = reader.ReadSingle() };
 				bool track = reader.ReadBoolean();
+				piece.firstPoint = reader.ReadInt32();
 				bool edit = reader.ReadBoolean();
 				bool bore = reader.ReadBoolean();
 				int n = reader.ReadInt32();
@@ -748,7 +753,7 @@ namespace Layout
 	public class CellPack
 	{
 		private const int Magic = 0x4B435049; // "IPCK"
-		private const int Version = 15;
+		private const int Version = 16;
 
 		/// Writes every plan to a file: the header, the index of record offsets, then the records
 		public static void Save(string path, IReadOnlyList<CellPlan> plans)

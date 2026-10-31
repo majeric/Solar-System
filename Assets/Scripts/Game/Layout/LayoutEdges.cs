@@ -86,7 +86,7 @@ namespace Layout
 		/// The object the last Run made
 		private GameObject lastRun;
 		private GeometryGraph viaductDeck;
-		private GeometryGraph pier;
+		private GeometryGraph pier, tallPier, pierHead;
 		private const int TrackRunPoints = 6;
 
 		/// Where a lane crosses a river or a railway's cutting it leaves the ground for a lane bridge, humped a little in
@@ -216,6 +216,8 @@ namespace Layout
 			laneBridge = FeatureGraph("World/Rail/Lane Bridge");
 			levelCrossing = FeatureGraph("World/Rail/Rail Level Crossing");
 			pier = FeatureGraph("World/Rail/Rail Pier");
+			tallPier = FeatureGraph("World/Rail/Rail Tall Pier");
+			pierHead = FeatureGraph("World/Rail/Rail Pier Head");
 			bore = FeatureGraph("World/Rail/Rail Bore");
 			portalGraph = FeatureGraph("World/Rail/Rail Hill Portal");
 			foreach (float radius in new float[] { 190, 300 })
@@ -605,7 +607,7 @@ namespace Layout
 			/// The railway's runs: where its points are among the directions (so the ground under them is known), the
 			/// track's height at each, whether the plan leaves the ground alone there (a viaduct or a tunnel), and on such a
 			/// run which of its points stand on piers
-			public List<(string what, int from, int count, float[] heights, bool structure, bool bore, List<int> piers)> rails;
+			public List<(string what, int from, int count, float[] heights, bool structure, bool bore, List<(int at, int point)> piers)> rails;
 
 			/// Where the lanes cross rivers and railways: what each is, its points along the lane among the directions, and
 			/// the width of the way it carries (and a level crossing's track height, as CellPiece.track)
@@ -946,7 +948,7 @@ namespace Layout
 			// The railway, in runs of a few of the plan's points, each run's last point the next one's first so it carries on:
 			// on its bed where the plan's ground edit sets its height (a cutting, a bank or the level), otherwise on a viaduct
 			// or in a tunnel (told apart once the ground is known). Its points go after the features' among the directions
-			List<(string what, int from, int count, float[] heights, bool structure, bool bore, List<int> piers)> rails = new List<(string, int, int, float[], bool, bool, List<int>)>();
+			List<(string what, int from, int count, float[] heights, bool structure, bool bore, List<(int at, int point)> piers)> rails = new List<(string, int, int, float[], bool, bool, List<(int, int)>)>();
 			foreach (CellPiece piece in plan.pieces)
 			{
 				if (!WorldCorridors.IsRailway(piece.kind) || piece.track == null || piece.editHeight == null)
@@ -976,15 +978,15 @@ namespace Layout
 					if (end > start)
 					{
 						float[] runHeights = new float[end - start + 1];
-						List<int> piers = new List<int>();
+						List<(int at, int point)> piers = new List<(int, int)>();
 						for (int k = start; k <= end; k++)
 						{
 							runHeights[k - start] = piece.track[k];
-							// A pier at every other plan point on the viaduct (20 m apart), a run's last left to the next run
-							// but at the piece's end; none on a short span (a lane's underpass), which the deck carries alone
-							if (structure && Raised(k) && k % 2 == 0 && (k < end || k == n - 1) && Stretch(piece.editHeight, k) > ShortSpan)
+							// A pier wherever its height asks for one (RailPiers, once the ground is known), a run's last left to the
+							// next run but at the piece's end; none on a short span (a lane's underpass), which the deck carries alone
+							if (structure && Raised(k) && (piece.firstPoint + k) % RailPiers.ColumnEvery == 0 && (k < end || k == n - 1) && Stretch(piece.editHeight, k) > ShortSpan)
 							{
-								piers.Add(k - start);
+								piers.Add((k - start, piece.firstPoint + k));
 							}
 						}
 						rails.Add(($"{(bored ? "Bore" : structure ? "Viaduct" : "Track")} {rails.Count + 1}", directions.Count, runHeights.Length, runHeights, structure, bored, piers));
@@ -1224,7 +1226,7 @@ namespace Layout
 			// radius, then scaled to the body's space, as the ground's own points are)
 			float bodyRadius = body.radius;
 			float bodyScale = generator.BodyScale;
-			foreach ((string what, int from, int count, float[] railHeights, bool structure, bool bored, List<int> piers) in prepared.rails)
+			foreach ((string what, int from, int count, float[] railHeights, bool structure, bool bored, List<(int at, int point)> piers) in prepared.rails)
 			{
 				Vector3[] railPoints = new Vector3[count];
 				float above = 0;
@@ -1267,9 +1269,17 @@ namespace Layout
 						yield return making.Current;
 					}
 					part.Restart();
-					foreach (int p in piers)
+					foreach ((int p, int point) in piers)
 					{
-						Pier(holder.transform, railPoints, p, points[from + p], $"Pier {p + 1} of {what}");
+						RailPier kind = RailPiers.At(point, railPoints[p].magnitude - points[from + p].magnitude);
+						if (kind == RailPier.Column)
+						{
+							Pier(holder.transform, railPoints, p, points[from + p], $"Pier {p + 1} of {what}");
+						}
+						else if (kind == RailPier.Tower)
+						{
+							Tower(holder.transform, railPoints, p, points[from + p], $"Tower {p + 1} of {what}");
+						}
 					}
 				}
 				Spent(3);
@@ -1776,16 +1786,19 @@ namespace Layout
 		/// The pier's template, made the first time a pier is wanted
 		private IEnumerator PierTemplate(GameObject holder)
 		{
-			if (templates.ContainsKey("Rail Pier"))
+			foreach ((string name, GeometryGraph graph) in new[] { ("Rail Pier", pier), ("Rail Tall Pier", tallPier), ("Rail Pier Head", pierHead) })
 			{
-				yield break;
+				if (templates.ContainsKey(name) || !graph)
+				{
+					continue;
+				}
+				GraphJob job = GraphJob.Start(graph, new Dictionary<string, object>(), Matrix4x4.identity, realise: true);
+				while (!job.IsDone)
+				{
+					yield return FrameBudget.Wait;
+				}
+				MakeTemplate(name, job.Result != null && job.Failure == null ? GeometryOutput.From(job.Result) : null, holder.layer);
 			}
-			GraphJob job = GraphJob.Start(pier, new Dictionary<string, object>(), Matrix4x4.identity, realise: true);
-			while (!job.IsDone)
-			{
-				yield return FrameBudget.Wait;
-			}
-			MakeTemplate("Rail Pier", job.Result != null && job.Failure == null ? GeometryOutput.From(job.Result) : null, holder.layer);
 		}
 
 		/// The portal, evaluated once and copied: every portal is the same, the ground shaped to it
@@ -1899,6 +1912,32 @@ namespace Layout
 			go.transform.localRotation = Quaternion.LookRotation(along.sqrMagnitude > 1e-6f ? along : Vector3.Cross(up, Vector3.up), up);
 			go.transform.localScale = new Vector3(1, height, 1);
 			HumbleAbode.Appear.On(go);
+		}
+
+		/// A tall viaduct's pier: the tower stretched to the ground as a pier is, and on it the head that carries the deck over
+		/// the long spans, along the line and up its grade
+		private void Tower(Transform holder, Vector3[] line, int at, Vector3 ground, string label)
+		{
+			if (!templates.TryGetValue("Rail Tall Pier", out GameObject tower) || !tower || !templates.TryGetValue("Rail Pier Head", out GameObject head) || !head)
+			{
+				return;
+			}
+			Vector3 up = line[at].normalized;
+			Vector3 top = line[at] - up * DeckDepth;
+			Vector3 along = line[Mathf.Min(at + 1, line.Length - 1)] - line[Mathf.Max(at - 1, 0)];
+			pool ??= new TemplatePool(transform, "Spare Trees and Signposts");
+			GameObject column = pool.Get(tower, holder);
+			column.name = label;
+			column.transform.localPosition = top;
+			column.transform.localRotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(along, up), up);
+			column.transform.localScale = new Vector3(1, top.magnitude - ground.magnitude + PierSink, 1);
+			HumbleAbode.Appear.On(column);
+			GameObject girder = pool.Get(head, holder);
+			girder.name = label + " Head";
+			girder.transform.localPosition = top;
+			girder.transform.localRotation = Quaternion.LookRotation(along, up);
+			girder.transform.localScale = Vector3.one;
+			HumbleAbode.Appear.On(girder);
 		}
 
 		/// A wall, fence or hedge swept along its points, in a frame standing at its middle (up from the planet): its graph
