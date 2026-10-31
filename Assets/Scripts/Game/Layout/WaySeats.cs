@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.IO;
+using Heliopause.GeometryNodes;
 using UnityEngine;
 
 namespace Layout
@@ -14,6 +15,9 @@ namespace Layout
 
 		/// A crossing's approach, whose level the crossing itself sets: over any stretch of way overlapping it
 		public bool firm;
+
+		/// A tile's middle where the seat lies on a flat tile's plane rather than the planet's curve; zero: it follows the curve
+		public Vector3 flatOn;
 	}
 
 	/// The ground the ways sit on (Majeric, 2026-10-30: "this bridge doesn't join seamlessly to the path"): a way's
@@ -24,7 +28,7 @@ namespace Layout
 	public class WaySeats
 	{
 		private const int Magic = 0x53575049; // "IPWS"
-		private const int Version = 2;
+		private const int Version = 3;
 
 		/// How far a seat runs past the way's edges before it starts to blend back (m), and how far it blends
 		private const float Shoulder = 1, Blend = 3;
@@ -59,16 +63,19 @@ namespace Layout
 			Vector3 ap = point - seat.a;
 			if (length < 0.01f)
 			{
-				level = seat.levelA;
+				level = seat.levelA + Rise(seat, point);
 				return Mathf.SmoothStep(0, 1, 1 - Mathf.Clamp01((ap.magnitude - seat.half) / Mathf.Max(0.01f, seat.sides)));
 			}
 			float along = Vector3.Dot(ap, ab) / length;
 			float across = Mathf.Sqrt(Mathf.Max(0, ap.sqrMagnitude - along * along));
 			float past = along < 0 ? -along / Mathf.Max(0.01f, seat.endA) : along > length ? (along - length) / Mathf.Max(0.01f, seat.endB) : 0;
 			float side = 1 - Mathf.Clamp01((across - seat.half) / Mathf.Max(0.01f, seat.sides));
-			level = Mathf.Lerp(seat.levelA, seat.levelB, along / length);
+			level = Mathf.Lerp(seat.levelA, seat.levelB, along / length) + Rise(seat, point);
 			return Mathf.SmoothStep(0, 1, side * (1 - Mathf.Clamp01(past)));
 		}
+
+		/// How far a tile's flat plane stands over the planet's curve at a point: 3 cm at 20 m, which would show at a socket
+		private static float Rise(in WaySeat seat, Vector3 point) => seat.flatOn == Vector3.zero ? 0 : (point - seat.flatOn).sqrMagnitude / (2 * point.magnitude);
 
 		/// A point's height with the seats reaching it, over what the other edits made. Where seats overlap they blend by how
 		/// far each holds, a crossing's approach over the rest and the highest of those over the lower (each was worked
@@ -95,13 +102,28 @@ namespace Layout
 		private const float Firm = 1e8f;
 
 		/// The seats reaching each cell
+		private const int RoundSamples = 24;
+
 		public List<WaySeat>[] ByCell(WorldCells cells)
 		{
 			List<WaySeat>[] byCell = new List<WaySeat>[cells.Count];
 			foreach (WaySeat seat in Seats)
 			{
 				float reach = seat.half + seat.sides + Mathf.Max(seat.endA, seat.endB);
-				foreach (int c in WorldGroundEdits.Reached(cells, seat.a, seat.b, reach))
+				HashSet<int> reached = WorldGroundEdits.Reached(cells, seat.a, seat.b, reach);
+				if (seat.a == seat.b)
+				{
+					// A round seat: a corner of a cell can poke in between the few points Reached tries
+					Vector3 up = seat.a.normalized, right = Vector3.Cross(up, Vector3.up).normalized, forward = Vector3.Cross(right, up);
+					for (int i = 0; i < RoundSamples; i++)
+					{
+						float angle = i * 2 * Mathf.PI / RoundSamples;
+						Vector3 outward = right * Mathf.Cos(angle) + forward * Mathf.Sin(angle);
+						reached.Add(cells.CellAt(seat.a + outward * seat.half));
+						reached.Add(cells.CellAt(seat.a + outward * reach));
+					}
+				}
+				foreach (int c in reached)
 				{
 					(byCell[c] ??= new List<WaySeat>()).Add(seat);
 				}
@@ -122,6 +144,13 @@ namespace Layout
 				CellPlan plan = prepared.plan;
 				float radius = plan.seed.magnitude;
 				List<Vector3> d = prepared.directions;
+				foreach (CellTile tile in plan.tiles)
+				{
+					if (tile.own)
+					{
+						TileSeats(tile, seats, heights);
+					}
+				}
 
 				// The ground a point of a way wants: its own, or clear of the river's water
 				float Level(Vector3 p, float beyond = Shoulder + Blend + Approach)
@@ -204,6 +233,35 @@ namespace Layout
 			return new WaySeats(seats.ToArray());
 		}
 
+		/// The ground a join tile stands on (docs/world-tiles.md), level on its plane, blending outward, over everything else
+		/// there: all of it for a tile on open ground; a crossing's two approaches, whatever it crosses left alone
+		private static void TileSeats(CellTile tile, List<WaySeat> seats, WorldHeights heights)
+		{
+			TileDefinition kind = TileKit.All[tile.kind];
+			TileShape shape = kind.Shape;
+			float radius = shape.Radius;
+			if (kind.Channel == null)
+			{
+				float bank = 0;
+				Vector3 right = Vector3.Cross(tile.at.normalized, tile.forward);
+				for (int i = 0; i < 8; i++)
+				{
+					float angle = i * 45 * Mathf.Deg2Rad;
+					bank = Mathf.Max(bank, Mathf.Abs(tile.level - heights.HeightAt(tile.at + (tile.forward * Mathf.Cos(angle) + right * Mathf.Sin(angle)) * (radius + Blend))));
+				}
+				float sides = Mathf.Max(Blend, bank * 2);
+				seats.Add(new WaySeat { a = tile.at, b = tile.at, half = radius + Shoulder, sides = sides, levelA = tile.level, levelB = tile.level, endA = sides, endB = sides, firm = true, flatOn = tile.at });
+				return;
+			}
+			float from = kind == TileKit.LaneBridge ? TileKit.BridgeDeck / 2 : TileKit.CrossingPanels / 2;
+			foreach (float way in new[] { 1f, -1f })
+			{
+				Vector3 a = (tile.at + tile.forward * (way * from)).normalized * tile.at.magnitude, b = (tile.at + tile.forward * (way * shape.Apothem)).normalized * tile.at.magnitude;
+				float sides = Mathf.Max(Blend, Mathf.Abs(tile.level - heights.HeightAt(b)) * 2);
+				seats.Add(new WaySeat { a = a, b = b, half = Socket.Lane.HalfWidth + Shoulder, sides = sides, levelA = tile.level, levelB = tile.level, endA = Abutment, endB = sides, firm = true, flatOn = tile.at });
+			}
+		}
+
 		public byte[] ToBytes()
 		{
 			using MemoryStream stream = new MemoryStream();
@@ -224,6 +282,9 @@ namespace Layout
 					writer.Write(f);
 				}
 				writer.Write(seat.firm);
+				writer.Write(seat.flatOn.x);
+				writer.Write(seat.flatOn.y);
+				writer.Write(seat.flatOn.z);
 			}
 			writer.Flush();
 			return stream.ToArray();
@@ -244,7 +305,7 @@ namespace Layout
 				{
 					a = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle()), b = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle()),
 					half = reader.ReadSingle(), sides = reader.ReadSingle(), levelA = reader.ReadSingle(), levelB = reader.ReadSingle(), endA = reader.ReadSingle(), endB = reader.ReadSingle(),
-					firm = reader.ReadBoolean(),
+					firm = reader.ReadBoolean(), flatOn = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle()),
 				};
 			}
 			return new WaySeats(seats);

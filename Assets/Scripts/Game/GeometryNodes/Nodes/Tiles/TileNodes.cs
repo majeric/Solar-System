@@ -174,7 +174,7 @@ namespace Heliopause.GeometryNodes
 				int a = used[i], b = used[(i + 1) % used.Count];
 				float gap = (((b - a + TileShape.Sides - 1) % TileShape.Sides) + 1) * 45f;
 				List<Vector3> inner = Corner(shape, a, b, gap, socket.HalfWay, radius, socket.Surface);
-				List<Vector3> outer = Corner(shape, a, b, gap, socket.HalfWidth, radius - socket.VergeWidth, socket.VergeTop);
+				List<Vector3> outer = Corner(shape, a, b, gap, socket.HalfWidth, radius - socket.VergeWidth, 0);
 				deck.AddRange(inner);
 				Band(verges, inner.Select(p => new Vector3(p.x, socket.VergeTop, p.z)).ToList(), outer);
 				if (gap < 180)
@@ -242,8 +242,8 @@ namespace Heliopause.GeometryNodes
 			return points;
 		}
 
-		/// A flat band between two runs of as many points, and a wall down its outer edge
-		private static void Band(MeshData mesh, List<Vector3> inner, List<Vector3> outer)
+		/// A band between two runs of as many points, and a wall down its outer edge
+		public static void Band(MeshData mesh, List<Vector3> inner, List<Vector3> outer)
 		{
 			for (int i = 0; i + 1 < inner.Count && i + 1 < outer.Count; i++)
 			{
@@ -251,6 +251,111 @@ namespace Heliopause.GeometryNodes
 				mesh.AddFace(mesh.AddPoint(inner[i]), mesh.AddPoint(outer[i]), mesh.AddPoint(outer[i + 1]), mesh.AddPoint(inner[i + 1]));
 				mesh.AddFace(mesh.AddPoint(outer[i]), mesh.AddPoint(outer[i] + down), mesh.AddPoint(outer[i + 1] + down), mesh.AddPoint(outer[i + 1]));
 			}
+		}
+	}
+
+	/// A dead end's paving (Majeric: "if you can't make an intersection fit. Just end one of the paths"): the way in from side
+	/// 4 at the socket's width, opening into a round head to turn in, with the junction's verges and white kerb running
+	/// round it and planters behind
+	[GeoNode("Tile/Dead End Plate")]
+	public class DeadEndPlateNode : GeoNode
+	{
+		private const int Steps = 28;
+
+		public override void Define()
+		{
+			InFloat("Size", 20);
+			InInt("Socket");
+			InFloat("Head Radius", 5.5f);
+			OutGeometry("Deck");
+			OutGeometry("Verges");
+			OutGeometry("Kerbs");
+			OutGeometry("Spots");
+		}
+
+		public override void Run(NodeContext ctx)
+		{
+			TileShape shape = new TileShape(Mathf.Max(1, ctx.Float("Size")));
+			Socket socket = Socket.Of(ctx.Int("Socket"));
+			float head = Mathf.Min(ctx.Float("Head Radius"), shape.Apothem - socket.VergeWidth - 0.5f);
+			List<Vector3> inner = Round(shape, socket.HalfWay, head, socket.Surface), outer = Round(shape, socket.HalfWidth, head + socket.VergeWidth, 0);
+			MeshData plate = new MeshData();
+			int centre = plate.AddPoint(new Vector3(0, socket.Surface, 0));
+			List<int> ring = inner.Select(p => plate.AddPoint(p)).ToList();
+			for (int i = 0; i < ring.Count; i++)
+			{
+				plate.AddFace(centre, ring[i], ring[(i + 1) % ring.Count]);
+			}
+			MeshData verges = new MeshData();
+			JunctionPlateNode.Band(verges, inner.Select(p => new Vector3(p.x, socket.VergeTop, p.z)).ToList(), outer);
+			CurveData kerbs = new CurveData();
+			kerbs.AddSpline(outer.GetRange(1, outer.Count - 2), false);
+			PointCloud spots = new PointCloud();
+			float reach = head + socket.VergeWidth + 2.2f;
+			foreach (float angle in new[] { -65f, 0f, 65f })
+			{
+				float a = angle * Mathf.Deg2Rad;
+				spots.Add(new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a)) * reach);
+			}
+			ctx.Set("Deck", new Geometry { Mesh = plate });
+			ctx.Set("Verges", new Geometry { Mesh = verges });
+			ctx.Set("Kerbs", new Geometry { Curves = kerbs });
+			ctx.Set("Spots", new Geometry { Points = spots });
+		}
+
+		/// The edge at half a width off the way, clockwise from above: from the socket's left, in, round the head and back out
+		/// to its right, always the same number of points, so a deck's and a verge's edges pair up
+		private static List<Vector3> Round(TileShape shape, float half, float radius, float y)
+		{
+			List<Vector3> points = new List<Vector3> { new Vector3(-half, y, -shape.Apothem) };
+			float from = Mathf.PI - Mathf.Asin(Mathf.Clamp01(half / radius));
+			for (int i = 0; i <= Steps; i++)
+			{
+				float angle = -from + 2 * from * i / Steps;
+				points.Add(new Vector3(Mathf.Sin(angle) * radius, y, Mathf.Cos(angle) * radius));
+			}
+			points.Add(new Vector3(half, y, -shape.Apothem));
+			return points;
+		}
+	}
+
+	/// The ramps between a bridge's raised planted edges and a strip's verge at each deck end, four of them: the world's
+	/// lane bridge stands its edges a little over the deck and a strip's verge falls to the ground, and this tile-only
+	/// piece settles the step without touching the bridge every other crossing shares
+	[GeoNode("Tile/Verge Ramps")]
+	public class VergeRampsNode : GeoNode
+	{
+		public override void Define()
+		{
+			InFloat("Deck", TileKit.BridgeDeck);
+			OutGeometry("Ramps");
+		}
+
+		public override void Run(NodeContext ctx)
+		{
+			Socket lane = Socket.Lane;
+			float z0 = ctx.Float("Deck") / 2, z1 = z0 + TileKit.RampLength, top = lane.Surface + TileKit.DeckEdge;
+			MeshData mesh = new MeshData();
+			foreach (float x in new[] { -1f, 1f })
+			{
+				foreach (float z in new[] { -1f, 1f })
+				{
+					Vector3 a = new Vector3(x * lane.HalfWay, top, z * z0), b = new Vector3(x * lane.HalfWidth, top, z * z0);
+					Vector3 c = new Vector3(x * lane.HalfWidth, 0, z * z1), d = new Vector3(x * lane.HalfWay, lane.VergeTop, z * z1);
+					Vector3 foot = new Vector3(x * lane.HalfWidth, 0, z * z0);
+					// (the cross product of a face's first edges points out: up on the top, out on the side)
+					bool flip = Vector3.Cross(b - a, c - b).y < 0;
+					AddFace(mesh, flip, a, b, c, d);
+					AddFace(mesh, !flip, b, foot, c);
+				}
+			}
+			ctx.Set("Ramps", new Geometry { Mesh = mesh });
+		}
+
+		private static void AddFace(MeshData mesh, bool flip, params Vector3[] points)
+		{
+			IEnumerable<Vector3> order = flip ? points.Reverse() : points;
+			mesh.AddFace(order.Select(mesh.AddPoint).ToList());
 		}
 	}
 

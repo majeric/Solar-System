@@ -2,7 +2,7 @@
 
 The node types Heliopause adds to the Geometry Nodes package (assembly Heliopause.GeometryNodes, registered by its own module): what each does, its ports and its settings. The package's own nodes are in the [node reference](reference.md); start with the [guide](README.md).
 
-39 node types in 6 groups. **Generated from the code; don't edit by hand.** Regenerate with Tools > Geometry Nodes > Write Node Reference in the editor, or `python tools/geonodes-reference.py` from the shell (no editor needed). The descriptions are the `///` comments above the node classes.
+41 node types in 6 groups. **Generated from the code; don't edit by hand.** Regenerate with Tools > Geometry Nodes > Write Node Reference in the editor, or `python tools/geonodes-reference.py` from the shell (no editor needed). The descriptions are the `///` comments above the node classes.
 
 The key (the menu path) is what `GraphBuilder.Node("Mesh/Cube")` takes and what a graph asset saves. Every input except geometry is a **field**: a constant, or a value per element when linked to a field node such as Position. Port names are case-sensitive: GraphBuilder refuses one a node doesn't have and lists those it has.
 
@@ -12,7 +12,7 @@ The key (the menu path) is what `GraphBuilder.Node("Mesh/Cube")` takes and what 
 - [Region](#region): Land Use
 - [Ruins](#ruins): Arcology Frame, Hill Castle, Launch Gantry, Mountain Temple, Sea Lighthouse, Step Pyramid, Viaduct
 - [Terrain](#terrain): Biome At, Biome Cells, Kerr Seeding, Planet Cells, Wild Plants
-- [Tile](#tile): Ground Patch, Junction Plate, Socket Section, Yard Runs, Yard Spots
+- [Tile](#tile): Dead End Plate, Ground Patch, Junction Plate, Socket Section, Verge Ramps, Yard Runs, Yard Spots
 - [Town](#town): Along Way, Plots Along Way, Ruin Wall, Stairs, Way, Worn Paving
 
 ## Building
@@ -657,6 +657,25 @@ The wild's own plants on a planet's points (Terrain/Planet Cells, Kerr Seeding's
 
 ## Tile
 
+### Dead End Plate
+
+Key: `Tile/Dead End Plate` · Source: [TileNodes.cs](../../Assets/Scripts/Game/GeometryNodes/Nodes/Tiles/TileNodes.cs)
+
+A dead end's paving (Majeric: "if you can't make an intersection fit. Just end one of the paths"): the way in from side 4 at the socket's width, opening into a round head to turn in, with the junction's verges and white kerb running round it and planters behind
+
+| Input | Kind | Default |
+|---|---|---|
+| Size | Float | 20 |
+| Socket | Int | 0 |
+| Head Radius | Float | 5.5 |
+
+| Output | Kind |
+|---|---|
+| Deck | Geometry |
+| Verges | Geometry |
+| Kerbs | Geometry |
+| Spots | Geometry |
+
 ### Ground Patch
 
 Key: `Tile/Ground Patch` · Source: [TileNodes.cs](../../Assets/Scripts/Game/GeometryNodes/Nodes/Tiles/TileNodes.cs)
@@ -709,6 +728,20 @@ A socket's cross-section as Curve to Mesh's profile: the way (for a channel, the
 | Way | Geometry |
 | Verges | Geometry |
 | Water | Geometry |
+
+### Verge Ramps
+
+Key: `Tile/Verge Ramps` · Source: [TileNodes.cs](../../Assets/Scripts/Game/GeometryNodes/Nodes/Tiles/TileNodes.cs)
+
+The ramps between a bridge's raised planted edges and a strip's verge at each deck end, four of them: the world's lane bridge stands its edges a little over the deck and a strip's verge falls to the ground, and this tile-only piece settles the step without touching the bridge every other crossing shares
+
+| Input | Kind | Default |
+|---|---|---|
+| Deck | Float | 20 |
+
+| Output | Kind |
+|---|---|
+| Ramps | Geometry |
 
 ### Yard Runs
 

@@ -71,6 +71,9 @@ namespace Layout
 		/// bores' materials are the rail kit's: the lining lit by its own lamps, the lamp and transit strips that glow
 		private GeometryGraph bore;
 		private GeometryGraph portalGraph;
+
+		/// The turnouts, by their names (RailGraphs.Turnouts), each evaluated once and copied
+		private readonly Dictionary<string, GeometryGraph> turnoutGraphs = new Dictionary<string, GeometryGraph>();
 		private Material[] boreMaterials;
 		private Material[] portalMaterials;
 
@@ -91,6 +94,12 @@ namespace Layout
 		/// gap; over the rails on the level, the panels of a level crossing (RailGraphs.Crossings)
 		private GeometryGraph laneBridge;
 		private GeometryGraph levelCrossing;
+
+		/// The shortest ease round onto a tile's socket (m)
+		private const float ShortestEase = 1;
+
+		/// The join tiles, drawn instanced (LayoutTiles)
+		private LayoutTiles tiles;
 		private const float BridgeHump = 0.05f, MostHump = 1.5f, LaneBridgeDepth = 0.5f, PierFrom = 20;
 
 		/// A level crossing's panels along the lane (m), and how far their tops stand over the ballast (RailGraphs)
@@ -209,6 +218,22 @@ namespace Layout
 			pier = FeatureGraph("World/Rail/Rail Pier");
 			bore = FeatureGraph("World/Rail/Rail Bore");
 			portalGraph = FeatureGraph("World/Rail/Rail Hill Portal");
+			foreach (float radius in new float[] { 190, 300 })
+			{
+				foreach (int side in new[] { -1, 1 })
+				{
+					turnoutGraphs[TurnoutName(radius, side)] = FeatureGraph($"World/Rail/{TurnoutName(radius, side)}");
+				}
+			}
+			GameObject tileColliders = new GameObject("Tile Colliders") { layer = gameObject.layer };
+			tileColliders.transform.SetParent(transform, false);
+			tileColliders.SetActive(false);
+			GeometryGraph[] tileGraphs = new GeometryGraph[Heliopause.GeometryNodes.TileKit.All.Length];
+			for (int k = 0; k < tileGraphs.Length; k++)
+			{
+				tileGraphs[k] = FeatureGraph($"World/Tiles/{Heliopause.GeometryNodes.TileKit.All[k].Name}{Heliopause.GeometryNodes.TileKit.WorldSuffix}");
+			}
+			tiles = new LayoutTiles(tileGraphs, tileColliders.transform, gameObject.layer);
 			Material lamp = RailMaterial("Rail Lamp");
 			Material cyan = RailMaterial("Rail Cyan Strip");
 			Material lining = RailMaterial("Rail Bore Lining");
@@ -390,6 +415,19 @@ namespace Layout
 			Gather(direction);
 		}
 
+		/// The tiles drawn where the body stands this frame, whatever moved it
+		private void LateUpdate()
+		{
+			Camera cam = Camera.main;
+			if (tiles != null && cam)
+			{
+				tiles.Draw(group.localToWorldMatrix, cam.transform.position);
+			}
+		}
+
+		/// Last frame's tiles and their instanced draws, for reports
+		public string TileReport => tiles == null ? "" : $"{tiles.Drawn} tiles, {tiles.DrawCalls} draws";
+
 		/// The cells within reach of a direction, nearest first: those not built go in line, those built and out of reach
 		/// come down
 		private void Gather(Vector3 direction)
@@ -461,6 +499,7 @@ namespace Layout
 				}
 				Destroy(holder);
 			}
+			tiles?.Remove(c);
 			built.Remove(c);
 			mergedOf.Remove(c);
 			boreMeshes.Remove(c);
@@ -508,6 +547,7 @@ namespace Layout
 				if (entry.Value && entry.Value.activeSelf != wanted)
 				{
 					entry.Value.SetActive(wanted);
+					tiles?.Shown(entry.Key, wanted);
 					(wanted ? shown : hidden).Add(entry.Key);
 				}
 			}
@@ -627,6 +667,33 @@ namespace Layout
 				}
 			}
 
+			// The last metres of a lane, from s on its straight line round to arrive square on a tile's socket; forward: the tile
+			// lies on towards b. Its first points are the straight's, its last the socket's, so both ends meet exactly
+			void WayEase(Vector3 aWorld, Vector3 bWorld, float s, Vector3 socket, Vector3 facing, bool forward, float[] offsets, string label)
+			{
+				Vector3 p0 = Junctions.AtNode(aWorld, bWorld, s, 0);
+				float length = (socket - p0).magnitude;
+				Vector3 up0 = p0.normalized, upS = socket.normalized;
+				Vector3 heading = (Junctions.AtNode(aWorld, bWorld, s + 1, 0) - p0).normalized * (forward ? 1 : -1);
+				Vector3 left = (Junctions.AtNode(aWorld, bWorld, s, 1) - p0).normalized;
+				float side = Vector3.Dot(Vector3.Cross(up0, heading), left) >= 0 ? 1 : -1;
+				Vector3 acrossS = Vector3.Cross(upS, -facing).normalized * side;
+				Vector3 c1 = p0 + heading * (length * 0.4f), c2 = socket + facing * (length * 0.4f);
+				int n = Mathf.Max(3, Mathf.CeilToInt(length / PathStep) + 1);
+				for (int o = 0; o < offsets.Length; o++)
+				{
+					pieces.Add((o == 0 ? label : "", EdgeKind.Lane, directions.Count, n, length));
+					for (int i = 0; i < n; i++)
+					{
+						float t = i / (float)(n - 1), u = 1 - t;
+						Vector3 point = u * u * u * p0 + 3 * u * u * t * c1 + 3 * u * t * t * c2 + t * t * t * socket;
+						Vector3 tangent = 3 * u * u * (c1 - p0) + 6 * u * t * (c2 - c1) + 3 * t * t * (socket - c2);
+						Vector3 across = i == n - 1 ? acrossS : Vector3.Cross(point.normalized, tangent).normalized * side;
+						directions.Add(i == 0 ? Junctions.AtNode(aWorld, bWorld, s, offsets[o]).normalized : (point + across * offsets[o]).normalized);
+					}
+				}
+			}
+
 			// A crossing built right beside one refused has no way running on to it: refused too, the way stopped at both
 			void DropCrowded(List<(int crossing, float start, float end)> built, List<(float start, float end)> refused)
 			{
@@ -709,6 +776,27 @@ namespace Layout
 						crossingWays.Add((Junctions.AtNode(aWorld, bWorld, laneStart, 0), Junctions.AtNode(bWorld, aWorld, total - laneEnd, 0), 0));
 					}
 					DropCrowded(builtGaps, refusedGaps);
+					// What the join tiles took out, and the ease round onto each socket
+					foreach (CellWayGap cut in plan.wayGaps)
+					{
+						if (cut.edge != k)
+						{
+							continue;
+						}
+						// (a way already square on its socket still gets a little ease, so it ends on the socket exactly)
+						float from = cut.start, to = cut.end;
+						if (cut.hasA)
+						{
+							from -= (Junctions.AtNode(aWorld, bWorld, from, 0) - cut.socketA).magnitude < ShortestEase ? ShortestEase : 0;
+							WayEase(aWorld, bWorld, from, cut.socketA, cut.facingA, true, new[] { lane / 2, 0, -lane / 2 }, $"Lane {++paths}");
+						}
+						if (cut.hasB)
+						{
+							to += (Junctions.AtNode(aWorld, bWorld, to, 0) - cut.socketB).magnitude < ShortestEase ? ShortestEase : 0;
+							WayEase(aWorld, bWorld, to, cut.socketB, cut.facingB, false, new[] { lane / 2, 0, -lane / 2 }, $"Lane {++paths}");
+						}
+						gaps.Add((from, to));
+					}
 					gaps.Sort((x, y) => x.start.CompareTo(y.start));
 					float laid = laneStart;
 					for (int g = 0; g <= gaps.Count; g++)
@@ -1207,6 +1295,43 @@ namespace Layout
 				yield return null;
 				part.Restart();
 			}
+			// The turnouts: the switch rails, frog and timbers where a line leaves another, the two tracks already drawn
+			foreach (CellTurnout turnout in prepared.plan.turnouts)
+			{
+				string turnoutName = TurnoutName(turnout.radius, turnout.side);
+				lastStep = $"cell {cell}, turnout";
+				IEnumerator making = TurnoutTemplate(holder, turnoutName);
+				while (making.MoveNext())
+				{
+					yield return making.Current;
+				}
+				part.Restart();
+				Turnout(holder.transform, prepared.plan, turnout, turnoutName, bodyRadius, bodyScale);
+				Spent(3);
+				yield return null;
+				part.Restart();
+			}
+			// The join tiles this cell stands: drawn in batches, with their colliders where they have any
+			foreach (CellTile tile in plan.tiles)
+			{
+				if (!tile.own || tiles == null)
+				{
+					continue;
+				}
+				Vector3 up = tile.at.normalized;
+				Vector3 at = up * ((1 + tile.level / bodyRadius) * bodyScale);
+				Quaternion turned = Quaternion.LookRotation(tile.forward, up);
+				tiles.Add(cell, tile.kind, Matrix4x4.TRS(at, turned, Vector3.one));
+				GameObject solid = tiles.Colliders(tile.kind);
+				if (solid)
+				{
+					pool ??= new TemplatePool(transform, "Spare Trees and Signposts");
+					GameObject go = pool.Get(solid, holder.transform);
+					go.name = Heliopause.GeometryNodes.TileKit.All[tile.kind].Name;
+					go.transform.localPosition = at;
+					go.transform.localRotation = turned;
+				}
+			}
 			// Where the lanes cross: a bridge from bank to bank (or rim to rim of a cutting), humped a little, on a pier
 			// where it stands high over a long gap; a level crossing's panels on the ballast, ramped at their ends
 			for (int w = 0; w < prepared.crossings.Count; w++)
@@ -1687,6 +1812,51 @@ namespace Layout
 				GeometryOutput.From(job.Result).Build(template.transform, portalMaterials, colliders: true, layer: holder.layer);
 			}
 			templates["Rail Hill Portal"] = template;
+		}
+
+		/// A turnout's graph (RailGraphs.TurnoutName): by the leg's radius and side
+		private static string TurnoutName(float radius, int side) => $"Rail Turnout {(radius >= 250 ? 300 : 190)} {(side > 0 ? "Right" : "Left")}";
+
+		/// A turnout's template, evaluated once
+		private IEnumerator TurnoutTemplate(GameObject holder, string turnoutName)
+		{
+			if (templates.ContainsKey(turnoutName) || !turnoutGraphs.TryGetValue(turnoutName, out GeometryGraph graph) || !graph)
+			{
+				yield break;
+			}
+			GraphJob job = GraphJob.Start(graph, new Dictionary<string, object>(), Matrix4x4.identity, realise: true);
+			while (!job.IsDone)
+			{
+				yield return FrameBudget.Wait;
+			}
+			if (!templateHolder)
+			{
+				MakeTemplate(turnoutName, null, holder.layer);
+			}
+			GameObject template = null;
+			if (job.Result != null && job.Failure == null)
+			{
+				template = new GameObject(turnoutName) { layer = holder.layer };
+				template.transform.SetParent(templateHolder, false);
+				GeometryOutput.From(job.Result).Build(template.transform, portalMaterials, colliders: false, layer: holder.layer);
+			}
+			templates[turnoutName] = template;
+		}
+
+		private void Turnout(Transform holder, CellPlan plan, CellTurnout turnout, string turnoutName, float bodyRadius, float bodyScale)
+		{
+			if (!templates.TryGetValue(turnoutName, out GameObject template) || !template)
+			{
+				return;
+			}
+			Vector3 centre = plan.ToWorld(turnout.centre);
+			Vector3 up = centre.normalized;
+			pool ??= new TemplatePool(transform, "Spare Trees and Signposts");
+			GameObject go = pool.Get(template, holder);
+			go.name = "Turnout";
+			go.transform.localPosition = up * ((1 + turnout.level / bodyRadius) * bodyScale);
+			go.transform.localRotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(plan.ToWorld(turnout.centre + turnout.along * 10) - centre, up), up);
+			HumbleAbode.Appear.On(go);
 		}
 
 		private void Portal(Transform holder, CellPlan plan, CellPortal portal, float bodyRadius, float bodyScale)

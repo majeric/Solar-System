@@ -1,5 +1,5 @@
 {
-  "updated": "2026-10-30",
+  "updated": "2026-10-31",
   "intro": "The working list. New suggestions are added here rather than done at once; work always continues on the item at the top. Order is by priority (the user can move anything up). Done items move to the bottom with the date.",
   "projects": [
     {
@@ -2395,18 +2395,44 @@
         {
           "id": "world-join-tiles",
           "title": "Join tiles: sockets and a small approved kit for every place ways meet",
-          "status": "now",
+          "status": "look",
           "project": "humble-abode",
           "requestedBy": "Majeric",
           "date": "2026-10-30",
-          "updated": "2026-10-30",
+          "updated": "2026-10-31",
           "body": "Majeric, 2026-10-30: 'What about a tiling system?' Plan: docs/world-tiles.md. Free-placed tiles with sockets, not a grid; first step is sockets, T junction, lane bridge and level crossing in a test yard.",
           "notes": [
             {
               "date": "2026-10-30",
               "text": "2026-10-30 step 1 written, not yet run in Unity (main's editor closed, URP editor open, memory tight): Socket, TileKit, tile nodes, graphs, Tile Yard and tests all type-check; the plain-maths nodes pass in the harness. Left, with main's editor open: Tools > Geometry Nodes > Create Tile Graphs, tools/geonodes-tests.sh Tile, then TestSites.Place('tile-yard') and TileYardViews.Shots. Mark look after that."
+            },
+            {
+              "date": "2026-10-30",
+              "text": "2026-10-30 step 1 ran in Unity: 12 tile graphs in Assets/GeometryNodes/World/Tiles, 10 TileTests and SocketSettingsTests pass, yard built and shot. Fixed by looking: spikes standing in the river and the track bed at each socket (Curve to Mesh's fanned cap on a hollow channel section; channel strips have no caps now), and the step where a verge met the ground (verges now flush at the way, Socket.VergeRise, and ease down to the ground). Town path stays TerracePathWidth 2.5 m for now. Rough: Lane Bridge's own planted edges stand 3 cm over the strip's verge at the deck's ends (RailGraphs.Crossings, left alone), a faint hairline where a strip's verge meets the table, kerbs short of the verge. awaiting Majeric's look"
+            },
+            {
+              "date": "2026-10-30",
+              "text": "Majeric, 2026-10-31: the kerb arcs look good; keep them."
+            },
+            {
+              "date": "2026-10-31",
+              "text": "Step 2 built, tiles on in province 3 only (Use on in Humble Abode Layout): 260 tiles, 472 sockets within 2.1 mm, lanes all still reach their settlements, picker counts 1605 of 1605. Graphs come from Tools > Geometry Nodes > Create Tile Graphs, not gn-examples. Check: lanes bend sharply into some sockets (the 4 m ease), ground ring round each tile, tiles missing in a player build as with other editor-loaded graphs. Awaiting Majeric's look"
+            },
+            {
+              "date": "2026-10-31",
+              "text": "Correction: 259 tiles, not 260."
             }
           ]
+        },
+        {
+          "id": "rail-tangent-junctions",
+          "title": "Railways split tangentially: minimum radius, turnouts, ladders",
+          "status": "look",
+          "priority": "high",
+          "project": "humble-abode",
+          "requestedBy": "Majeric",
+          "date": "2026-10-30",
+          "body": "Majeric, 2026-10-30: 'The train track when it splits, it splits at right angles and obviously trains can't make those kinds of turns.' Built: RailAlignment lays every line as straights and curves (main 300 m, branch 190 m), each node has one direction, others leave at turnouts (Rail Turnout graphs), junctions under 500 m apart merge into one ladder, heights refitted within grade and level through turnouts. Tests RailAlignmentTests. See docs/world-plan.md, How trains split and merge. Rebaked from the railways step. Awaiting Majeric's look."
         }
       ]
     },
@@ -3622,14 +3648,6 @@
           ]
         },
         {
-          "id": "bug-railway-plan-very-steep-and",
-          "title": "Railway plan: very steep and sharp stretches near line ends",
-          "status": "bug",
-          "project": "humble-abode",
-          "date": "2026-10-30",
-          "body": "Found 2026-10-30 by the tunnels agent: line 267 climbs 5 m in 9 m (56%) over its last points through a portal, and a bore near portal 13 bends about 7 degrees in 13 m. The fitted track or the curve isn't held to the grade and radius near some line ends."
-        },
-        {
           "id": "bug-trestles-unusually-tall",
           "title": "Some railway trestles are unusually tall",
           "status": "bug",
@@ -3677,6 +3695,39 @@
               "text": "2026-10-31: the magenta canopy is a URP-branch fault, with the validator; main is the built-in pipeline and nothing there is changed. The grey faceted view from the seat in main hasn't been checked: needs main's editor open."
             }
           ]
+        },
+        {
+          "id": "rail-portal-bed-at-meetings",
+          "title": "Three portals by a junction: the other line's bed sets the ground before the face",
+          "status": "bug",
+          "project": "humble-abode",
+          "date": "2026-10-30",
+          "body": "TheGroundMeetsAPortalAndStandsOverItsBore fails on 3 portals, 10 to 12 m off, e.g. at (-5304, 1430, 2411) and (1015, -3412, -4829): near a meeting where a bore carries on through (WorldTunnels.Carried), so they skip OpenAtMeeting, and the nearest railway decides the ground. Found 2026-10-30 with the tangent junctions."
+        },
+        {
+          "id": "rail-turnout-on-viaduct",
+          "title": "A turnout on a viaduct: the decks' parapets run through the tracks",
+          "status": "bug",
+          "project": "humble-abode",
+          "date": "2026-10-30",
+          "body": "Each line sweeps its own deck, so where two part on a viaduct (cell 10081) the parapets cross the rails until the decks separate. Needs a shared deck, or junctions kept off viaducts in the routes. Also some turnouts stand over water: cells 16538 and 7588. Found 2026-10-30."
+        },
+        {
+          "id": "layout-tests-after-rail",
+          "title": "Two small seam failures after the railways moved",
+          "status": "bug",
+          "priority": "low",
+          "project": "humble-abode",
+          "date": "2026-10-30",
+          "body": "2026-10-30: NoRiverPlantStandsWhereTheRulesKeepItOff (one bank plant, cell 7784) and NoWaysMeetWithoutAPatch (one street meeting, cells 6454 and 6687). Already failing before the rail work: WaysStandClearOfRiverWater, PlotsHaveAPathInFront (3,300 of 9,000 plots fronted)."
+        },
+        {
+          "id": "bug-layout-tests-failing-with-join",
+          "title": "Layout tests failing with join tiles off too",
+          "status": "bug",
+          "project": "humble-abode",
+          "date": "2026-10-31",
+          "body": "With tiles off: TheGroundMeetsAPortalAndStandsOverItsBore (9), WaysStandClearOfRiverWater (34), NoWaysMeetWithoutAPatch (2 street seams, 5.3 mm against a 5 mm limit), PlotsHaveAPathInFront (3347 against 8763). Geometry Nodes: RendererBakesALiveGraph, Rail Demo Open Track is 27 nodes, reference doc lacks the World/ building nodes. Seen 2026-10-31."
         }
       ]
     },
@@ -4114,6 +4165,10 @@
             {
               "date": "2026-10-30",
               "text": "2026-10-31: clouds, gas giants and the atmosphere fixed on urp-spike (eeacf2e, d0f7fd9, b2f2f64). Left: grain in dense giant haze; stepped terrain edges against clouds at half resolution (bilateral upscale); a pale ring on Humble Abode from orbit; the elevator drawn as a dark bar from orbit; captures show stars by day (SceneCapture's camera copy lacks the star fade); stray _screenCopy in CameraSplitFeature; Game view 28-54 ms on the HUD, the march only 1-4 ms."
+            },
+            {
+              "date": "2026-10-30",
+              "text": "2026-10-31, glass fixed on urp-spike (53f9046, UrpMaterials): left: the ship's cockpit windows from the seat (their renderers report absurd bounds); whether Fair Weather's glass was meant to be see-through; _Glossiness to _Smoothness in AnimationSheet and LandscapeBuilder; glass gets no atmosphere haze at long range."
             }
           ]
         },
@@ -4131,6 +4186,22 @@
       "id": "done",
       "title": "Done",
       "items": [
+        {
+          "id": "bug-railway-plan-very-steep-and",
+          "title": "Railway plan: very steep and sharp stretches near line ends",
+          "status": "fixed",
+          "project": "humble-abode",
+          "date": "2026-10-30",
+          "updated": "2026-10-30",
+          "completed": "2026-10-30",
+          "body": "Found 2026-10-30 by the tunnels agent: line 267 climbs 5 m in 9 m (56%) over its last points through a portal, and a bore near portal 13 bends about 7 degrees in 13 m. The fitted track or the curve isn't held to the grade and radius near some line ends.",
+          "notes": [
+            {
+              "date": "2026-10-30",
+              "text": "2026-10-30: the alignment holds every line to its radius and grade through line ends (RailAlignmentTests); was 21 times the grade and 7 degrees in 13 m. Awaiting Majeric's look."
+            }
+          ]
+        },
         {
           "id": "bug-unity-tools-reach-wrong-editor",
           "title": "tools/unity.py in the main checkout can reach the URP worktree's editor",

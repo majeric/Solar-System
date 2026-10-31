@@ -32,6 +32,12 @@ namespace Layout
 			/// The railway's track height (m over the base surface, as CellPiece.track), NaN for a river
 			public float track;
 
+			/// Which way what it crosses runs here (unit, in the plan's frame)
+			public Vector2 crossed;
+
+			/// How long a deck square on a river has to be to span it (m), as span is for this angle
+			public float square;
+
 			/// How long a level crossing's panels are for a way this wide
 			public float Panels(float width) => sleepers + width * Mathf.Sqrt(1 - sine * sine) / sine;
 		}
@@ -73,7 +79,7 @@ namespace Layout
 					meetings.Add(new Meeting
 					{
 						river = river, centre = Vector2.Lerp(p, q, t), span = span, width = Mathf.Lerp(piece.widths[i], piece.widths[i + 1], t), sine = sine, trueSine = trueSine,
-						sleepers = 2 * (SleeperHalf + PastSleepers) / sine,
+						sleepers = 2 * (SleeperHalf + PastSleepers) / sine, crossed = crossed, square = 2 * (half + sides * LayoutRivers.WaterUpTheBanks + PastWater),
 						structure = piece.bore != null && piece.bore[i] && piece.bore[i + 1] || piece.editHeight != null && float.IsNaN(piece.editHeight[i]) && float.IsNaN(piece.editHeight[i + 1]),
 						track = !river && piece.track != null ? Mathf.Lerp(piece.track[i], piece.track[i + 1], t) : float.NaN,
 					});
@@ -107,6 +113,7 @@ namespace Layout
 						before.centre = a + along * ((start + end) / 2);
 						before.span = end - start;
 						before.width = Mathf.Max(before.width, meeting.width);
+						before.square = Mathf.Max(before.square, meeting.square + Mathf.Abs(Vector2.Dot(meeting.centre - before.centre, along)) * 2);
 						before.sleepers = Mathf.Abs(Vector2.Dot(meeting.centre - before.centre, along)) * 2 + Mathf.Max(before.sleepers, meeting.sleepers);
 						before.sine = Mathf.Min(before.sine, meeting.sine);
 						before.trueSine = Mathf.Min(before.trueSine, meeting.trueSine);

@@ -59,6 +59,36 @@ namespace Heliopause.GeometryNodes.Editor
 			}
 		}
 
+		/// The bridge's raised planted edge comes down to exactly a strip's verge, with no step at either end
+		[Test]
+		public void ABridgesVergeRampsMeetTheDeckEdgeAndTheStrip()
+		{
+			MeshData mesh = TileMesh(TileRun(TileKit.LaneBridge.Name));
+			Socket lane = Socket.Lane;
+			float start = TileKit.BridgeDeck / 2, end = start + TileKit.RampLength;
+			foreach (Vector3 wanted in new[]
+			{
+				new Vector3(lane.HalfWay, lane.Surface + TileKit.DeckEdge, start), new Vector3(lane.HalfWidth, lane.Surface + TileKit.DeckEdge, start),
+				new Vector3(lane.HalfWay, lane.VergeTop, end), new Vector3(lane.HalfWidth, 0, end),
+			})
+			{
+				Assert.Less(mesh.Positions.Min(p => Vector3.Distance(p, wanted)), 2 * Millimetre, $"nothing at {wanted}");
+			}
+		}
+
+		[Test]
+		public void TheWorldsTilesLeaveTheGroundToTheWorld()
+		{
+			foreach (TileDefinition tile in TileKit.All)
+			{
+				MeshData mesh = TileMesh(TileRun(tile.Name + TileKit.WorldSuffix));
+				Assert.Greater(mesh.FaceCount, 0, tile.Name);
+				Assert.LessOrEqual(Tile(tile.Name + TileKit.WorldSuffix).nodes.Count, 25, tile.Name);
+				Vector3 corner = tile.Shape.Corners()[1];
+				Assert.Greater(mesh.Positions.Min(p => Vector3.Distance(p, corner)), 1, $"{tile.Name} still has its octagon");
+			}
+		}
+
 		[Test]
 		public void AnOctagonHasEightSidesFortyFiveDegreesApart()
 		{

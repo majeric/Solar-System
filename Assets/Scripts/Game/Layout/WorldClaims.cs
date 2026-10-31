@@ -41,6 +41,9 @@ namespace Layout
 
 		/// A railway tunnel's portal, its wall and its wings
 		RailPortal,
+
+		/// A join tile's footprint (docs/world-tiles.md)
+		JoinTile,
 	}
 
 	/// The claims layer's settings, tunable in the World Layout window
@@ -158,6 +161,11 @@ namespace Layout
 				}
 				foreach (Node node in corridors.Nodes)
 				{
+					// A turnout stands on its lines' own strips
+					if (node.kind == NodeKind.Turnout)
+					{
+						continue;
+					}
 					ClaimKind kind = node.kind switch
 					{
 						NodeKind.Bridge => ClaimKind.Bridge,

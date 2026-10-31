@@ -4,10 +4,11 @@ using UnityEngine;
 using World;
 
 /// The standard views of the tile yard for review (play mode, after TestSites.Place("tile-yard") and a wait for
-/// daylight): a look along the lane at eye level at each tile, and one over the whole table
+/// daylight): for each tile, at eye level beside it and along the lane from its verge, and from above; then one over
+/// the whole table. Beside the lane, not on it: from the middle of a white lane the lane fills the frame and blows out
 public static class TileYardViews
 {
-	private const float Eye = 1.7f, EyeBack = 34, Above = 26, AboveBack = 46, Whole = 150;
+	private const float Eye = 1.7f, Above = 0.6f, Whole = 150;
 
 	/// Renders into a folder; the paths, a line each
 	public static string Shots(string folder)
@@ -29,8 +30,10 @@ public static class TileYardViews
 		foreach (TileKit.Placed placed in TileKit.YardTiles)
 		{
 			string name = placed.Tile.Name.ToLowerInvariant().Replace(' ', '-');
-			Shot(placed.At + new Vector3(-EyeBack, Eye, 0), placed.At + Vector3.up, name + "-eye");
-			Shot(placed.At + new Vector3(-AboveBack, Above, -AboveBack), placed.At, name + "-above");
+			float size = placed.Tile.Size;
+			Shot(placed.At + new Vector3(-size * 0.8f, Eye, -size * 0.6f), placed.At, name + "-eye");
+			Shot(placed.At + new Vector3(-size * 0.85f, Eye, Socket.Lane.HalfWidth + 0.5f), placed.At, name + "-lane");
+			Shot(placed.At + new Vector3(-size * 0.7f, size * Above, -size * 0.7f), placed.At, name + "-above");
 		}
 		Shot(new Vector3(0, Whole, -Whole), Vector3.zero, "yard-whole");
 		return string.Join("\n", paths);

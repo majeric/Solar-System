@@ -1973,13 +1973,32 @@ top. Order is by priority (the user can move anything up). Done items move to th
   shuttle. 2026-10-30: built, compiled, checked in play at night 60-250 m over the pad and by day; awaiting Majeric's
   look
 
-- *Humble Abode:* **Join tiles: sockets and a small approved kit for every place ways meet** [now] (Majeric,
+- *Humble Abode:* **Join tiles: sockets and a small approved kit for every place ways meet** [look] (Majeric,
   2026-10-30): Majeric, 2026-10-30: 'What about a tiling system?' Plan: docs/world-tiles.md. Free-placed tiles with
   sockets, not a grid; first step is sockets, T junction, lane bridge and level crossing in a test yard. 2026-10-30
   step 1 written, not yet run in Unity (main's editor closed, URP editor open, memory tight): Socket, TileKit, tile
   nodes, graphs, Tile Yard and tests all type-check; the plain-maths nodes pass in the harness. Left, with main's
   editor open: Tools > Geometry Nodes > Create Tile Graphs, tools/geonodes-tests.sh Tile, then
-  TestSites.Place('tile-yard') and TileYardViews.Shots. Mark look after that.
+  TestSites.Place('tile-yard') and TileYardViews.Shots. Mark look after that. 2026-10-30 step 1 ran in Unity: 12 tile
+  graphs in Assets/GeometryNodes/World/Tiles, 10 TileTests and SocketSettingsTests pass, yard built and shot. Fixed by
+  looking: spikes standing in the river and the track bed at each socket (Curve to Mesh's fanned cap on a hollow
+  channel section; channel strips have no caps now), and the step where a verge met the ground (verges now flush at
+  the way, Socket.VergeRise, and ease down to the ground). Town path stays TerracePathWidth 2.5 m for now. Rough: Lane
+  Bridge's own planted edges stand 3 cm over the strip's verge at the deck's ends (RailGraphs.Crossings, left alone),
+  a faint hairline where a strip's verge meets the table, kerbs short of the verge. awaiting Majeric's look
+  *2026-10-30:* Majeric, 2026-10-31: the kerb arcs look good; keep them. *2026-10-31:* Step 2 built, tiles on in
+  province 3 only (Use on in Humble Abode Layout): 260 tiles, 472 sockets within 2.1 mm, lanes all still reach their
+  settlements, picker counts 1605 of 1605. Graphs come from Tools > Geometry Nodes > Create Tile Graphs, not
+  gn-examples. Check: lanes bend sharply into some sockets (the 4 m ease), ground ring round each tile, tiles missing
+  in a player build as with other editor-loaded graphs. Awaiting Majeric's look *2026-10-31:* Correction: 259 tiles,
+  not 260.
+
+- *Humble Abode:* **Railways split tangentially: minimum radius, turnouts, ladders** [look] [high priority] (Majeric,
+  2026-10-30): Majeric, 2026-10-30: 'The train track when it splits, it splits at right angles and obviously trains
+  can't make those kinds of turns.' Built: RailAlignment lays every line as straights and curves (main 300 m, branch
+  190 m), each node has one direction, others leave at turnouts (Rail Turnout graphs), junctions under 500 m apart
+  merge into one ladder, heights refitted within grade and level through turnouts. Tests RailAlignmentTests. See
+  docs/world-plan.md, How trains split and merge. Rebaked from the railways step. Awaiting Majeric's look.
 
 ## Game design: an escape solar system (Majeric, 2026-09-28)
 
@@ -2697,13 +2716,27 @@ The home planet: the wild, the towns, the space elevator.
   4006-4150), JunctionPatchesHoldTheirWaysEnds (Junction 1 in cell 2576, Lane 2 in cell 2665, 1.8 m),
   PlotsHaveAPathInFront (3301 against 8927 wanted). *2026-10-30:* Also EveryRailGraphIsNamedPartsInsideTheNodeBudget
   now stops at Rail Demo > Open Track (27 nodes against 25): the old bench graph, not changed by the tunnels.
-- **Railway plan: very steep and sharp stretches near line ends** [bug] (2026-10-30): Found 2026-10-30 by the tunnels
-  agent: line 267 climbs 5 m in 9 m (56%) over its last points through a portal, and a bore near portal 13 bends about
-  7 degrees in 13 m. The fitted track or the curve isn't held to the grade and radius near some line ends.
 - **Some railway trestles are unusually tall** [bug] (Majeric, 2026-10-30): Majeric, 2026-10-30: 'Some of the train
   tressels are unusually tall. We should revisit those.' Look at the tallest viaducts and trestles in WorldRoutes
   (height limit, cost against a cutting, an embankment or a tunnel; the plan had 'huge viaducts' as a past fault), and
   at how the structure changes with height.
+- **Three portals by a junction: the other line's bed sets the ground before the face** [bug] (2026-10-30):
+  TheGroundMeetsAPortalAndStandsOverItsBore fails on 3 portals, 10 to 12 m off, e.g. at (-5304, 1430, 2411) and (1015,
+  -3412, -4829): near a meeting where a bore carries on through (WorldTunnels.Carried), so they skip OpenAtMeeting,
+  and the nearest railway decides the ground. Found 2026-10-30 with the tangent junctions.
+- **A turnout on a viaduct: the decks' parapets run through the tracks** [bug] (2026-10-30): Each line sweeps its own
+  deck, so where two part on a viaduct (cell 10081) the parapets cross the rails until the decks separate. Needs a
+  shared deck, or junctions kept off viaducts in the routes. Also some turnouts stand over water: cells 16538 and
+  7588. Found 2026-10-30.
+- **Two small seam failures after the railways moved** [bug] [low priority] (2026-10-30): 2026-10-30:
+  NoRiverPlantStandsWhereTheRulesKeepItOff (one bank plant, cell 7784) and NoWaysMeetWithoutAPatch (one street
+  meeting, cells 6454 and 6687). Already failing before the rail work: WaysStandClearOfRiverWater,
+  PlotsHaveAPathInFront (3,300 of 9,000 plots fronted).
+- **Layout tests failing with join tiles off too** [bug] (2026-10-31): With tiles off:
+  TheGroundMeetsAPortalAndStandsOverItsBore (9), WaysStandClearOfRiverWater (34), NoWaysMeetWithoutAPatch (2 street
+  seams, 5.3 mm against a 5 mm limit), PlotsHaveAPathInFront (3347 against 8763). Geometry Nodes:
+  RendererBakesALiveGraph, Rail Demo Open Track is 27 nodes, reference doc lacks the World/ building nodes. Seen
+  2026-10-31.
 
 ### Fair Weather
 
@@ -3087,7 +3120,10 @@ The editor tools, the test suites, the to-do window, tidying.
   Left: grain in dense giant haze; stepped terrain edges against clouds at half resolution (bilateral upscale); a pale
   ring on Humble Abode from orbit; the elevator drawn as a dark bar from orbit; captures show stars by day
   (SceneCapture's camera copy lacks the star fade); stray _screenCopy in CameraSplitFeature; Game view 28-54 ms on the
-  HUD, the march only 1-4 ms.
+  HUD, the march only 1-4 ms. *2026-10-30:* 2026-10-31, glass fixed on urp-spike (53f9046, UrpMaterials): left: the
+  ship's cockpit windows from the seat (their renderers report absurd bounds); whether Fair Weather's glass was meant
+  to be see-through; _Glossiness to _Smoothness in AnimationSheet and LandscapeBuilder; glass gets no atmosphere haze
+  at long range.
 
 ## Done
 
@@ -5829,6 +5865,11 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-10-30: [awaiting your look] **Railway plan: very steep and sharp stretches near line ends** (2026-10-30): Found
+  2026-10-30 by the tunnels agent: line 267 climbs 5 m in 9 m (56%) over its last points through a portal, and a bore
+  near portal 13 bends about 7 degrees in 13 m. The fitted track or the curve isn't held to the grade and radius near
+  some line ends. 2026-10-30: the alignment holds every line to its radius and grade through line ends
+  (RailAlignmentTests); was 21 times the grade and 7 degrees in 13 m. Awaiting Majeric's look.
 - 2026-10-30: [awaiting your look] **Helmet lamp clips sunlit ground to flat lemon** (2026-10-30): With the flashlight
   on in daylight the sun plus 2.5 intensity lamp saturates red and green on the meadow, a flat lemon pool with no
   noise. Decide: dim it in daylight, or lower its intensity. Controllers/Flashlight.cs. 2026-10-30: the ship's

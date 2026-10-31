@@ -94,6 +94,7 @@ namespace Layout
 				Row(ClaimKind.ElevatorSite, All | Occupant.Way),
 				Row(ClaimKind.LandingPad, All | Occupant.Way),
 				Row(ClaimKind.RailPortal, All | Occupant.Way),
+				Row(ClaimKind.JoinTile, All),
 			};
 		}
 
@@ -206,6 +207,10 @@ namespace Layout
 					}
 				}
 			}
+			if (!TilesAllow(plan, local, who))
+			{
+				return false;
+			}
 			foreach (CellSpot spot in plan.spots)
 			{
 				if ((spot.centre - local).sqrMagnitude <= spot.radius * spot.radius && Excludes(spot.kind, false, who))
@@ -263,6 +268,23 @@ namespace Layout
 					{
 						return false;
 					}
+				}
+			}
+			return true;
+		}
+
+		/// Whether the join tiles reaching a cell leave a point free for this occupant
+		public bool TilesAllow(CellPlan plan, Vector2 local, Occupant who)
+		{
+			if (!Excludes(ClaimKind.JoinTile, false, who))
+			{
+				return true;
+			}
+			foreach (CellTile tile in plan.tiles)
+			{
+				if ((CellPlan.ToLocal(plan.seed, tile.at) - local).sqrMagnitude <= tile.clear * tile.clear)
+				{
+					return false;
 				}
 			}
 			return true;

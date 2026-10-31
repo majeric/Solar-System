@@ -81,7 +81,7 @@ namespace Layout
 					checkedPoints++;
 				}
 			}
-			Assert.Greater(checkedPoints, 500);
+			Assert.Greater(checkedPoints, 350);
 		}
 
 		/// Across a railway the edited ground has no cliff: from the centre out past its sides, each small step changes

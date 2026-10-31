@@ -124,12 +124,25 @@ namespace Heliopause.GeometryNodes
 
 		public const float CornerRadius = 4;
 
+		/// A lane's rolled earth, as Layout.LayoutEdges lays the lanes a tile meets
+		public static readonly Color LaneEarth = new Color(0.62f, 0.55f, 0.42f);
+
+		/// How long the planted ramp is from a bridge's raised deck edge down to a strip's verge (m), and how far the edge
+		/// stands over the way
+		public const float RampLength = 2, DeckEdge = 0.03f;
+
 		public static readonly TileDefinition Junction20 = Junction("Tile T Junction 20", 20);
 		public static readonly TileDefinition Junction40 = Junction("Tile T Junction 40", 40);
 		public static readonly TileDefinition LaneBridge = Crossing("Tile Lane Bridge", Socket.River);
 		public static readonly TileDefinition LevelCrossing = Crossing("Tile Level Crossing", Socket.Railway);
 
-		public static readonly TileDefinition[] All = { Junction20, Junction40, LaneBridge, LevelCrossing };
+		public static readonly TileDefinition DeadEnd = DeadEndTile();
+
+		/// The planter on its own, and a world tile's graph: a tile without its ground, what stands on the world's own
+		public const string WorldSuffix = " World";
+
+		/// (the order is saved in the cell plans: add at the end)
+		public static readonly TileDefinition[] All = { Junction20, Junction40, LaneBridge, LevelCrossing, DeadEnd };
 
 		/// A through way along sides 2 and 6 and a branch out of side 4
 		private static TileDefinition Junction(string name, float size)
@@ -137,6 +150,14 @@ namespace Heliopause.GeometryNodes
 			Socket[] sockets = new Socket[TileShape.Sides];
 			sockets[2] = sockets[4] = sockets[6] = Socket.Lane;
 			return new TileDefinition(name, size, sockets, null, Ground, "Tile Junction Plate", Planter);
+		}
+
+		/// Where a way stops: its one socket on side 4, and a tidy round head
+		private static TileDefinition DeadEndTile()
+		{
+			Socket[] sockets = new Socket[TileShape.Sides];
+			sockets[4] = Socket.Lane;
+			return new TileDefinition("Tile Dead End", 20, sockets, null, Ground, "Tile Dead End Plate", Planter);
 		}
 
 		/// A lane along sides 0 and 4 over what runs along sides 2 and 6
@@ -159,10 +180,10 @@ namespace Heliopause.GeometryNodes
 			public readonly Vector3 At;
 			public readonly float Yaw;
 
-			public Placed(TileDefinition tile, float x, float yaw)
+			public Placed(TileDefinition tile, float x, float yaw, float z = 0)
 			{
 				Tile = tile;
-				At = new Vector3(x, 0, 0);
+				At = new Vector3(x, 0, z);
 				Yaw = yaw;
 			}
 
@@ -176,7 +197,7 @@ namespace Heliopause.GeometryNodes
 		/// Turned a quarter turn, the crossings' lanes run east to west and what they cross runs north to south
 		public static readonly Placed[] YardTiles =
 		{
-			new Placed(Junction20, -120, 0), new Placed(LaneBridge, -40, 90), new Placed(LevelCrossing, 40, 90), new Placed(Junction40, 110, 0),
+			new Placed(Junction20, -120, 0), new Placed(LaneBridge, -40, 90), new Placed(LevelCrossing, 40, 90), new Placed(Junction40, 110, 0), new Placed(DeadEnd, -120, 180, -40),
 		};
 
 		/// A stretch of the yard that joins sockets: the sockets it starts and ends at, either end may be the table's edge
@@ -196,11 +217,11 @@ namespace Heliopause.GeometryNodes
 		/// The lanes between the tiles and out to the table's edge, so every lane socket is used. Sides as each tile's own
 		public static List<YardRun> YardLanes()
 		{
-			Placed west = YardTiles[0], bridge = YardTiles[1], crossing = YardTiles[2], east = YardTiles[3];
+			Placed west = YardTiles[0], bridge = YardTiles[1], crossing = YardTiles[2], east = YardTiles[3], dead = YardTiles[4];
 			return new List<YardRun>
 			{
 				new(Edge(west.SocketAt(6), Vector3.left), west.SocketAt(6)),
-				new(Edge(west.SocketAt(4), Vector3.back), west.SocketAt(4)),
+				new(dead.SocketAt(4), west.SocketAt(4)),
 				new(west.SocketAt(2), bridge.SocketAt(4)),
 				new(bridge.SocketAt(0), crossing.SocketAt(4)),
 				new(crossing.SocketAt(0), east.SocketAt(6)),

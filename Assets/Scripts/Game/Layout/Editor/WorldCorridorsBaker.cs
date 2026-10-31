@@ -41,8 +41,8 @@
 				tight += WorldCorridors.TightestCurve(corridor.points) < allowed * 0.99f ? 1 : 0;
 			}
 			int[] counts = corridors.Counts();
-			string held = tight > 0 ? $"; {tight} stretches keep a curve tighter than their kind allows, held near their path" : "; every railway's curves within its kind's radius";
-			return $"{rivers} river courses and {railways} railway stretches shaped; {counts[0]} bridges, {counts[1]} grade crossings, {counts[2]} confluences, {counts[3]} junctions, {counts[4]} springs{held}";
+			string held = tight > 0 ? $"; {tight} stretches keep a curve tighter than their kind allows, over the limit" : "; every railway's curves within its kind's radius";
+			return $"{rivers} river courses and {railways} railway stretches shaped; {counts[0]} bridges, {counts[1]} grade crossings, {counts[2]} confluences, {counts[3]} junctions, {counts[5]} turnouts, {counts[4]} springs{held}";
 		}
 
 		public static WorldCorridors Load(string bodyName)

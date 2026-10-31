@@ -35,6 +35,17 @@ namespace Layout
 		public bool own;
 	}
 
+	/// A turnout, where a railway leaves another, in the cell it stands in's frame: its toe, the way the lines go from it,
+	/// the track's height, the side its leg leaves on and the leg's radius
+	public class CellTurnout
+	{
+		public Vector2 centre;
+		public Vector2 along;
+		public float level;
+		public int side;
+		public float radius;
+	}
+
 	/// A spot within one cell: a crossing, a landmark or an ancient site, in the cell's frame
 	public class CellSpot
 	{
@@ -80,6 +91,32 @@ namespace Layout
 		public Vector2 centre;
 		public Vector2 along;
 		public float span;
+	}
+
+	/// A join tile (docs/world-tiles.md): which of the kit's (TileKit.All), where and how it's turned on the planet's base
+	/// surface, the height of its ground (m), and how far round it its claim reaches (m). In every cell its claim
+	/// reaches; the cell it stands in builds it
+	public class CellTile
+	{
+		public byte kind;
+		public Vector3 at;
+		public Vector3 forward;
+		public float level;
+		public float clear;
+		public bool own;
+
+		public CellTile CopyFor(bool owner) => new CellTile { kind = kind, at = at, forward = forward, level = level, clear = clear, own = owner };
+	}
+
+	/// A stretch taken out of a lane by the tiles, m along it from its first node as Junctions works them: the lane stops
+	/// at start, easing round to a socket if it has one, and starts again at end, from a socket if it has one. Sockets are
+	/// on the planet's base surface; their facings point out of the tile
+	public class CellWayGap
+	{
+		public byte edge;
+		public float start, end;
+		public bool hasA, hasB;
+		public Vector3 socketA, facingA, socketB, facingB;
 	}
 
 	/// One of a settled cell's plots, in the cell's frame, with the ring of the settlement it lies in
@@ -171,6 +208,15 @@ namespace Layout
 
 		/// The railway portals reaching this cell
 		public List<CellPortal> portals = new List<CellPortal>();
+
+		/// The turnouts standing in this cell
+		public List<CellTurnout> turnouts = new List<CellTurnout>();
+
+		/// The join tiles reaching this cell
+		public List<CellTile> tiles = new List<CellTile>();
+
+		/// What the tiles take out of the lanes this cell lays
+		public List<CellWayGap> wayGaps = new List<CellWayGap>();
 
 		/// The cell's frame: east and north across the plane touching the planet at its seed (the same as the claims'
 		/// sampling, so both agree)
@@ -393,6 +439,17 @@ namespace Layout
 				writer.Write(portal.radius);
 				writer.Write(portal.own);
 			}
+			writer.Write(turnouts.Count);
+			foreach (CellTurnout turnout in turnouts)
+			{
+				writer.Write(turnout.centre.x);
+				writer.Write(turnout.centre.y);
+				writer.Write(turnout.along.x);
+				writer.Write(turnout.along.y);
+				writer.Write(turnout.level);
+				writer.Write(turnout.side);
+				writer.Write(turnout.radius);
+			}
 			for (int k = 0; k < corners.Length; k++)
 			{
 				EdgeSide side = sides != null && sides[k] != null ? sides[k] : new EdgeSide();
@@ -451,6 +508,29 @@ namespace Layout
 				writer.Write(crossing.along.x);
 				writer.Write(crossing.along.y);
 				writer.Write(crossing.span);
+			}
+			writer.Write(tiles.Count);
+			foreach (CellTile tile in tiles)
+			{
+				writer.Write(tile.kind);
+				WriteVector(writer, tile.at);
+				WriteVector(writer, tile.forward);
+				writer.Write(tile.level);
+				writer.Write(tile.clear);
+				writer.Write(tile.own);
+			}
+			writer.Write(wayGaps.Count);
+			foreach (CellWayGap gap in wayGaps)
+			{
+				writer.Write(gap.edge);
+				writer.Write(gap.start);
+				writer.Write(gap.end);
+				writer.Write(gap.hasA);
+				writer.Write(gap.hasB);
+				WriteVector(writer, gap.socketA);
+				WriteVector(writer, gap.facingA);
+				WriteVector(writer, gap.socketB);
+				WriteVector(writer, gap.facingB);
 			}
 		}
 
@@ -578,6 +658,15 @@ namespace Layout
 					sides = reader.ReadSingle(), radius = reader.ReadSingle(), own = reader.ReadBoolean(),
 				});
 			}
+			int turnouts = reader.ReadInt32();
+			for (int i = 0; i < turnouts; i++)
+			{
+				plan.turnouts.Add(new CellTurnout
+				{
+					centre = new Vector2(reader.ReadSingle(), reader.ReadSingle()), along = new Vector2(reader.ReadSingle(), reader.ReadSingle()), level = reader.ReadSingle(),
+					side = reader.ReadInt32(), radius = reader.ReadSingle(),
+				});
+			}
 			plan.sides = new EdgeSide[plan.corners.Length];
 			for (int k = 0; k < plan.corners.Length; k++)
 			{
@@ -627,6 +716,20 @@ namespace Layout
 					along = new Vector2(reader.ReadSingle(), reader.ReadSingle()), span = reader.ReadSingle(),
 				});
 			}
+			int tiles = reader.ReadInt32();
+			for (int i = 0; i < tiles; i++)
+			{
+				plan.tiles.Add(new CellTile { kind = reader.ReadByte(), at = ReadVector(reader), forward = ReadVector(reader), level = reader.ReadSingle(), clear = reader.ReadSingle(), own = reader.ReadBoolean() });
+			}
+			int gaps = reader.ReadInt32();
+			for (int i = 0; i < gaps; i++)
+			{
+				plan.wayGaps.Add(new CellWayGap
+				{
+					edge = reader.ReadByte(), start = reader.ReadSingle(), end = reader.ReadSingle(), hasA = reader.ReadBoolean(), hasB = reader.ReadBoolean(), socketA = ReadVector(reader),
+					facingA = ReadVector(reader), socketB = ReadVector(reader), facingB = ReadVector(reader),
+				});
+			}
 			return plan;
 		}
 
@@ -645,7 +748,7 @@ namespace Layout
 	public class CellPack
 	{
 		private const int Magic = 0x4B435049; // "IPCK"
-		private const int Version = 13;
+		private const int Version = 15;
 
 		/// Writes every plan to a file: the header, the index of record offsets, then the records
 		public static void Save(string path, IReadOnlyList<CellPlan> plans)

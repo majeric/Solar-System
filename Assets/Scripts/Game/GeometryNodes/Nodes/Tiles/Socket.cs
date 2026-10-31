@@ -27,8 +27,8 @@ namespace Heliopause.GeometryNodes
 		/// The way's surface over the ground, as Layout.LayoutEdges.GroundToTop lays a way
 		private const float LaidOnGround = 0.04f;
 
-		/// A planted edge stands this far over the way, as Rail's lane bridge carries its verges
-		private const float PlantedEdge = 0.03f;
+		/// How far a verge stands over its way: flush, as the world's lanes are, so nothing catches the astronaut. The one setting for it
+		public const float VergeRise = 0;
 
 		/// How far a way's and a channel's solid sections reach below their tops, into what they stand on
 		private const float SectionDepth = 0.3f;
@@ -89,8 +89,8 @@ namespace Heliopause.GeometryNodes
 
 		public float HalfWidth => Width / 2;
 
-		/// The top of a verge (m over the ground)
-		public float VergeTop => Surface + PlantedEdge;
+		/// The top of a verge at the way's edge (m over the ground)
+		public float VergeTop => Surface + VergeRise;
 
 		/// The way's section, a closed loop (x across, y up), turning as Curve to Mesh wants it: for a channel the ground
 		/// itself, falling from the ground's level down its banks to the floor
@@ -107,14 +107,21 @@ namespace Heliopause.GeometryNodes
 			return Rectangle(-HalfWay, HalfWay, Surface - SectionDepth, Surface);
 		}
 
-		/// Each verge's section, closed loops; a channel has none
-		public Vector2[][] VergeSections() => IsChannel
-			? new Vector2[0][]
-			: new[]
+		/// Each verge's section, closed loops; a channel has none. A verge eases from the way's edge down to the ground, so
+		/// the two meet without a step
+		public Vector2[][] VergeSections()
+		{
+			if (IsChannel)
 			{
-				Rectangle(-HalfWidth, -HalfWay, Surface - SectionDepth, VergeTop),
-				Rectangle(HalfWay, HalfWidth, Surface - SectionDepth, VergeTop),
+				return new Vector2[0][];
+			}
+			float low = Surface - SectionDepth;
+			return new[]
+			{
+				new[] { new Vector2(-HalfWidth, low), new Vector2(-HalfWay, low), new Vector2(-HalfWay, VergeTop), new Vector2(-HalfWidth, 0) },
+				new[] { new Vector2(HalfWay, low), new Vector2(HalfWidth, low), new Vector2(HalfWidth, 0), new Vector2(HalfWay, VergeTop) },
 			};
+		}
 
 		/// The top of the section from side to side: what a seam must match, tile to strip, to the millimetre
 		public List<Vector2> TopLine()
@@ -125,7 +132,7 @@ namespace Heliopause.GeometryNodes
 			}
 			return new List<Vector2>
 			{
-				new(-HalfWidth, VergeTop), new(-HalfWay, VergeTop), new(-HalfWay, Surface), new(HalfWay, Surface), new(HalfWay, VergeTop), new(HalfWidth, VergeTop),
+				new(-HalfWidth, 0), new(-HalfWay, VergeTop), new(-HalfWay, Surface), new(HalfWay, Surface), new(HalfWay, VergeTop), new(HalfWidth, 0),
 			};
 		}
 

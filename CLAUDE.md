@@ -121,7 +121,7 @@ Majeric often plays while agents work, and several agents may share the one edit
 - **Art from code or CC0 packs only**; never AI model generators. The style is Quaternius's middle ground: low poly,
   flat colours, stylised but not toy-like. Textured realistic packs and chunky cartoon kits are both out. See the
   `asset-sourcing` skill.
-- **Every place has a hero item** (Majeric, 2026-10-01): one thing that answers "why am I here?". In a forest, an
+- **Places have hero items, not every cell** (Majeric, 2026-10-31: "I think I over stated my 'hero' rule given that Voronoi cells are as small as they are. They all don't have to have hero items. Only some."). A hero item is one thing that answers "why am I here?" (2026-10-01). In a forest, an
   unusual tree; in a city, a stand-out building. Generated places pick theirs on purpose, not by chance.
 - Organic surfaces use Humble Abode's dappled noise texturing (the Earth shader's look).
 - Fair Weather's brief: a hard-SF megastructure holding a soft, optimistic solarpunk civilisation (white curved

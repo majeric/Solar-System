@@ -64,8 +64,9 @@ namespace Layout
 					{
 						nearest = Mathf.Min(nearest, DistanceToLine(cells.Seeds[c], railway.points));
 					}
-					// Within the stray limit, the spacing a curve cutting a corner adds, and the push that keeps it off a river
-					Assert.LessOrEqual(nearest, CorridorSettings.Default.MaxStray + CorridorSettings.Default.Spacing + 20, $"line {route.from}-{route.to}, cell {c} is served");
+					// Within the stray limit, the spacing and the push that keeps it off a river, and half as much again as a
+					// radius: a line takes up its node's direction and cuts its path's corners by about that
+					Assert.LessOrEqual(nearest, CorridorSettings.Default.MaxStray + CorridorSettings.Default.Spacing + 20 + 1.5f * CorridorSettings.Default.MainRadius, $"line {route.from}-{route.to}, cell {c} is served");
 				}
 				foreach (int station in new[] { route.cells[0], route.cells[route.cells.Length - 1] })
 				{

@@ -218,7 +218,7 @@ namespace Layout
 						Mathf.Min((end.right - other.left).magnitude, (end.right - other.right).magnitude)) < 0.5f;
 					if (!same && touching)
 					{
-						failures.Add($"{end.what} (cell {end.cell}) meets {other.what} (cell {other.cell}) with no patch");
+						failures.Add($"{end.what} (cell {end.cell}) meets {other.what} (cell {other.cell}) with no patch, {(end.left - other.left).magnitude:F4} {(end.right - other.right).magnitude:F4} / {(end.left - other.right).magnitude:F4} {(end.right - other.left).magnitude:F4} m apart");
 					}
 				}
 			}
