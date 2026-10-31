@@ -1,0 +1,122 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>I'm Sunk Into It</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .diagram { overflow-x: auto; margin: 1.6rem 0; }
+  .diagram svg { display: block; width: 100%; min-width: 640px; height: auto; }
+  .diagram text { font-family: "IBM Plex Sans", sans-serif; fill: var(--ink); font-size: 13px; }
+  .diagram .t { font-weight: 600; }
+  .diagram .small { font-size: 11px; fill: var(--muted); }
+  .diagram .mono { font-family: "JetBrains Mono", monospace; font-size: 10.5px; fill: var(--muted); }
+  .diagram .box { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+  .diagram .box.a { stroke: var(--accent); }
+  .diagram .box.w { stroke: var(--warm); }
+  .diagram .box.f { fill: var(--faint); fill-opacity: 0.18; stroke: var(--line); stroke-dasharray: 4 3; }
+  .diagram .line { stroke: var(--muted); stroke-width: 1.4; fill: none; }
+  .diagram .ground { stroke: var(--accent); stroke-width: 2.2; fill: none; }
+  .diagram .coll { stroke: var(--warm); stroke-width: 2.2; fill: none; }
+  .diagram .fillA { fill: var(--accent); fill-opacity: 0.18; stroke: var(--accent); stroke-width: 1.6; }
+  .diagram .fillW { fill: var(--warm); fill-opacity: 0.25; stroke: var(--warm); stroke-width: 1.6; }
+  .diagram .bar { fill: var(--accent); }
+  .diagram .bar.w { fill: var(--warm); }
+  .diagram .bar.f { fill: var(--faint); }
+  .diagram .head { fill: var(--muted); }
+  .rules { border-collapse: collapse; width: 100%; font-size: 0.88rem; margin: 1.2rem 0; }
+  .rules th, .rules td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: center; }
+  .rules th:first-child, .rules td:first-child { text-align: left; font-family: "JetBrains Mono", monospace; font-size: 0.82rem; }
+  .rules th { color: var(--muted); font-weight: 600; font-size: 0.78rem; }
+  .rules td.x { color: var(--warm); font-weight: 700; }
+  .tablewrap { overflow-x: auto; }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Humble Abode &middot; the landing pads</span>
+</nav>
+
+<header class="hero">
+  <img src="img/hud/landing.jpg" alt="The astronaut's helmet view at Fair Weather's landing pad at dusk: the black ship standing on its skids on the grey deck, with Fiery Twin, Constant Companion and Cyclops marked in the sky">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Bugs</div>
+    <h1>I'm Sunk Into It</h1>
+    <p class="dek">Majeric was stuck at the edge of a landing pad. The first theory, about the step-up code, was plausible, measured and wrong. The deck's collider was an eight-pointed star.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>15 m</b><span>the deck's radius</span></div>
+      <div><b>11.5 m</b><span>how far the star's notches reach</span></div>
+      <div><b>8</b><span>notches round every pad</span></div>
+      <div><b>32</b><span>sides of the one collider that replaced it</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Game/GeometryNodes/Editor/LandmarkGraphs.cs</code> (<code>LandingPad</code>) &middot; <code>Game/HumbleAbode/LandingPadKit.cs</code> &middot; <code>Game/HumbleAbode/Editor/LandingPadBaker.cs</code> &middot; <code>Game/SpaceElevator.cs</code> &middot; <code>Game/HumbleAbode/Settlement.cs</code></p>
+
+    <h2>Stuck at the edge</h2>
+    <p>Majeric was stuck at the edge of the space elevator's landing pad. The first theory was a good one. The player's step-up code lifts the astronaut over small lips, and perhaps it didn't handle a lip met at a corner, where two edges of the pad's deck come together. That was plausible, and it was measured too, and it was wrong. Majeric put it plainly:</p>
+    <div class="said">
+      <p>&ldquo;It's not the pad, i'm sunk into it.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+
+    <p>He wasn't catching on a lip. He was standing in the deck.</p>
+
+    <h2>Measure what you're standing in</h2>
+    <p>So the question changed from &ldquo;what is the step-up code doing?&rdquo; to &ldquo;what is the astronaut standing on, there?&rdquo; The pad is a round deck, 15 m in radius. Its collider, in <code>LandmarkGraphs.LandingPad</code>, was made of two boxes: two squares laid on top of each other, one turned 45 degrees from the other, which is the usual way to get a round-ish thing out of boxes.</p>
+    <p>Two squares turned 45 degrees make an eight-pointed star, not an octagon. The points reach the full 15 m, but between them the star's notches come in as far as about 11.5 m (15 times the cosine of 45 degrees, over the cosine of 22.5). That leaves eight notches round every pad, up to 3.5 m deep, where the drawn deck has no collider under it. Walk into a notch and you are standing in the deck's drawn mesh with nothing to hold you up; the step-up code was never going to find a lip because there wasn't one.</p>
+  </div>
+  <figure class="wide">
+    <div class="diagram">
+      <svg viewBox="0 0 760 400" role="img" aria-label="A plan view of the landing pad. The drawn deck is a circle 15 m in radius. The old collider, two squares turned 45 degrees, is an eight-pointed star whose points touch the circle but whose notches between the points only reach 11.5 m from the centre. An astronaut standing in a notch at the rim is outside the collider, on the drawn deck.">
+        <circle cx="230" cy="200" r="150.0" class="box f"/>
+        <polygon points="380.0,200.0 336.1,156.1 336.1,93.9 273.9,93.9 230.0,50.0 186.1,93.9 123.9,93.9 123.9,156.1 80.0,200.0 123.9,243.9 123.9,306.1 186.1,306.1 230.0,350.0 273.9,306.1 336.1,306.1 336.1,243.9" class="fillW"/>
+        <line x1="230" y1="200" x2="380.0" y2="200" class="line"/>
+        <text x="287.0" y="194" class="small">15 m</text>
+        <line x1="230" y1="200" x2="336.1" y2="156.1" class="line" stroke-dasharray="3 3"/>
+        <text x="266" y="154" class="small">11.5 m</text>
+        <circle cx="352.0" cy="149.5" r="6" class="fillA"/>
+        <text x="520" y="70" class="t">The drawn deck</text>
+        <text x="520" y="88" class="small">a disc 15 m in radius</text>
+        <text x="520" y="132" class="t" style="fill: var(--warm)">The old collider</text>
+        <text x="520" y="150" class="small">two squares turned 45 degrees: an</text>
+        <text x="520" y="166" class="small">eight-pointed star. Between its points</text>
+        <text x="520" y="182" class="small">it reaches only about 11.5 m.</text>
+        <text x="520" y="226" class="t" style="fill: var(--accent)">The astronaut, in a notch</text>
+        <text x="520" y="244" class="small">on the drawn deck, with no collider under,</text>
+        <text x="520" y="260" class="small">so sunk into it (the notches are 0.3 m deep).</text>
+        <text x="520" y="304" class="t">The fix</text>
+        <text x="520" y="322" class="small">one convex 32-sided collider, whose sides</text>
+        <text x="520" y="338" class="small">stay within 10 cm of the rim all round.</text>
+      </svg>
+    </div>
+    <figcaption>A plan of the pad. Walking between two of the star's points puts you on drawn deck with no collider under it.</figcaption>
+  </figure>
+  <div class="col">
+
+    <h2>One round collider</h2>
+    <p>The deck's collider is now a single convex cylinder with 32 sides, made by the graph (a Cylinder Collider node). The pad kit stores its mesh (<code>LandingPadKit</code>), the baker bakes it (<code>LandingPadBaker</code>), and <code>SpaceElevator</code> and <code>Settlement</code> build a convex mesh collider named Deck Collider from it. The kit was rebaked: 64 vertices, the top at the deck, 30 m across. The landmark's unit test, <code>LandingPadHasItsDeckLightsCollidersAndPath</code>, now checks that the collider covers the disc, with its sides within 10 cm of the rim all round, and it passes.</p>
+    <p>Two limits. The elevator pad's physics test fails before the pad matters, because the astronaut is still seated in the shuttle at the start of the run (a separate to-do item, <code>bug-physics-tests-the-shuttle-start</code>), so the fix is checked by the unit test and not yet by a walk. And it is awaiting Majeric's look.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>When a player says they are stuck, find out what they are standing in before theorising about what they are touching.</li>
+      <li>A plausible theory that you have measured is still a theory. This one passed its own measurement and was still wrong.</li>
+      <li>Two squares turned 45 degrees are a star. If a round thing needs a collider, give it one round collider.</li>
+      <li>Check a collider against the thing it stands for, all the way round, not at the points.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="claims.html"><small>Previous</small>Who Gets the Ground</a>
+      <a class="next" href="own-hitch.html"><small>Next</small>The Tool That Made the Dips</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>

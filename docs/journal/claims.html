@@ -1,0 +1,107 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Who Gets the Ground</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .diagram { overflow-x: auto; margin: 1.6rem 0; }
+  .diagram svg { display: block; width: 100%; min-width: 640px; height: auto; }
+  .diagram text { font-family: "IBM Plex Sans", sans-serif; fill: var(--ink); font-size: 13px; }
+  .diagram .t { font-weight: 600; }
+  .diagram .small { font-size: 11px; fill: var(--muted); }
+  .diagram .mono { font-family: "JetBrains Mono", monospace; font-size: 10.5px; fill: var(--muted); }
+  .diagram .box { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+  .diagram .box.a { stroke: var(--accent); }
+  .diagram .box.w { stroke: var(--warm); }
+  .diagram .box.f { fill: var(--faint); fill-opacity: 0.18; stroke: var(--line); stroke-dasharray: 4 3; }
+  .diagram .line { stroke: var(--muted); stroke-width: 1.4; fill: none; }
+  .diagram .ground { stroke: var(--accent); stroke-width: 2.2; fill: none; }
+  .diagram .coll { stroke: var(--warm); stroke-width: 2.2; fill: none; }
+  .diagram .fillA { fill: var(--accent); fill-opacity: 0.18; stroke: var(--accent); stroke-width: 1.6; }
+  .diagram .fillW { fill: var(--warm); fill-opacity: 0.25; stroke: var(--warm); stroke-width: 1.6; }
+  .diagram .bar { fill: var(--accent); }
+  .diagram .bar.w { fill: var(--warm); }
+  .diagram .bar.f { fill: var(--faint); }
+  .diagram .head { fill: var(--muted); }
+  .rules { border-collapse: collapse; width: 100%; font-size: 0.88rem; margin: 1.2rem 0; }
+  .rules th, .rules td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: center; }
+  .rules th:first-child, .rules td:first-child { text-align: left; font-family: "JetBrains Mono", monospace; font-size: 0.82rem; }
+  .rules th { color: var(--muted); font-weight: 600; font-size: 0.78rem; }
+  .rules td.x { color: var(--warm); font-weight: 700; }
+  .tablewrap { overflow-x: auto; }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Humble Abode &middot; the claim rules and the seams</span>
+</nav>
+
+<header class="hero">
+  <img src="img/ground/bank.jpg" alt="A river in the low-poly landscape: reeds with brown heads standing in the water and on the grey pebble banks, green grass on the slopes beyond, and a purple tree">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; The world</div>
+    <h1>Who Gets the Ground</h1>
+    <p class="dek">Reeds grew on a path where it crossed a river. The first answer was that earlier layers win. Majeric said it was not first-come-first-served: a paved road doesn't have plants on top of it, whatever was planned first.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>20</b><span>kinds of claim in the rule table</span></div>
+      <div><b>7</b><span>kinds of occupant a placer can ask for</span></div>
+      <div><b>14 cm</b><span>how far a bridge deck sat below its path</span></div>
+      <div><b>117,434</b><span>way ends checked to meet their patches</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Game/Layout/ClaimRules.cs</code> &middot; <code>Game/Layout/WorldClaims.cs</code> &middot; <code>Game/Layout/LayoutRivers.cs</code> &middot; <code>Game/Layout/Junctions.cs</code> &middot; <code>Game/Layout/Editor/ClaimRulesTests.cs</code></p>
+
+    <h2>Reeds on the path</h2>
+    <p>The ground in <a href="ground.html">Laid on the Ground</a> was where a path across the land stopped sinking into it. This time the question was what grows on a path. Majeric sent a screenshot of reeds standing on a path where it comes down to cross a river, and asked:</p>
+    <div class="said">
+      <p>&ldquo;the ground under the path should have been designated for the path ... Was this not obvious in my instructions?&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+
+    <p>It was obvious, and it was the right complaint. The cause was in the river's bank planting: <code>LayoutRivers.Bank</code> grows bank grass and reeds by Kerr's seeding, and it said yes to every spot (<code>canGrow</code> was true for all of them). It never asked the claims map whether the spot was already someone's. So the lanes, lane crossings, bridges and town paths that cross a river were planted over like any riverbank.</p>
+
+    <h2>The first answer, and the correction</h2>
+    <p>The first answer was the obvious one: earlier layers win. A path is planned before the plants, so plant only where the claims map says there is nothing, or only river. That is a rule about <em>order</em>, and Majeric put his finger on why it is wrong:</p>
+    <div class="said">
+      <p>&ldquo;It's not first-come-first-served. The item placed should have a rule for excluding other content. Like a paved road doesn't have plants on top of it.&rdquo;</p>
+      <cite>Majeric</cite>
+    </div>
+
+    <p>Order-based rules fail as soon as the order changes, or a new layer is added, or two layers disagree about who was first. What he described is a rule that belongs to <em>the thing placed</em>: a road excludes plants, wherever it was put in the sequence. That is how Unity's physics layers work, and it is the model the fix copied: a table saying which kinds collide with which, asked by everyone.</p>
+
+    <h2>A table, and one question</h2>
+    <p>The table is <code>ClaimRules</code>. There are twenty kinds of claim (lane, town path, crossing, river, railway, bridge, junction, hedge, wall, plot, lake and more) and seven kinds of occupant that a placer may be putting down: plants, bank plants, trees, rocks, buildings, props and borders. Each claim kind has two entries: what it keeps off its core (the strip's own width, the spot, the cell) and off its margin (a river's banks, a railway's margin, a town path's verges, a bridge's parapets). A few of the defaults:</p>
+    <div class="tablewrap"><table class="rules"><tr><th>Claim keeps off&hellip;</th><th>Plant</th><th>BankPlant</th><th>Tree</th><th>Rock</th><th>Building</th><th>Prop</th><th>Border</th></tr><tr><td>Lane (core)</td><td class="x">&times;</td><td class="x">&times;</td><td class="x">&times;</td><td class="x">&times;</td><td class="x">&times;</td><td class="x">&times;</td><td class="x">&times;</td></tr><tr><td>Bridge (core)</td><td class="x">&times;</td><td class="x">&times;</td><td class="x">&times;</td><td class="x">&times;</td><td class="x">&times;</td><td class="x">&times;</td><td class="x">&times;</td></tr><tr><td>TownPath (core)</td><td class="x">&times;</td><td class="x">&times;</td><td class="x">&times;</td><td class="x">&times;</td><td class="x">&times;</td><td class="x">&times;</td><td class="x">&times;</td></tr><tr><td>TownPath (margin)</td><td></td><td class="x">&times;</td><td class="x">&times;</td><td class="x">&times;</td><td class="x">&times;</td><td></td><td class="x">&times;</td></tr><tr><td>MainLine (core)</td><td class="x">&times;</td><td class="x">&times;</td><td class="x">&times;</td><td class="x">&times;</td><td class="x">&times;</td><td class="x">&times;</td><td class="x">&times;</td></tr><tr><td>MainLine (margin)</td><td></td><td></td><td class="x">&times;</td><td class="x">&times;</td><td class="x">&times;</td><td></td><td class="x">&times;</td></tr><tr><td>River (core)</td><td class="x">&times;</td><td></td><td class="x">&times;</td><td></td><td class="x">&times;</td><td class="x">&times;</td><td class="x">&times;</td></tr><tr><td>River (margin)</td><td></td><td></td><td></td><td></td><td class="x">&times;</td><td></td><td class="x">&times;</td></tr><tr><td>Hedge (core)</td><td></td><td></td><td class="x">&times;</td><td></td><td class="x">&times;</td><td></td><td></td></tr><tr><td>Plot (core)</td><td class="x">&times;</td><td class="x">&times;</td><td class="x">&times;</td><td class="x">&times;</td><td></td><td></td><td></td></tr></table></div>
+    <p>Every placer asks the same question, &ldquo;does anything covering this spot exclude me?&rdquo;, and asks it of <em>every</em> claim covering the spot, not just the first. So the order things are planned or built in makes no difference. In the game the question is <code>rules.Allows(cellPlan, point, Occupant.X)</code>; in the bakers it is <code>WorldClaims.Allows</code>. Both allocate nothing. Near a cell's edge the placer also asks the neighbouring cells' plans, since a lane on the shared edge, or a junction the next cell owns, still counts; the river does this. The town's paths and plots became claims in the cell plans so the same question sees them.</p>
+    <p>And the table is the user's to edit. It shows as a tick table in the World Layout window's claims panel, kept in <code>Humble Abode Claim Rules.json</code> beside the plan. A layout test, <code>NoRiverPlantStandsWhereTheRulesKeepItOff</code>, checks that no placed river plant stands where the rules keep it off. This is awaiting Majeric's look at the river crossings: no reeds or tussocks on a lane, bridge, ford or path.</p>
+    <p>Not everything asks yet. <code>WildScatter</code> is off in the layout world, and the cell plan holds no lakes or hedge widths, so the in-game query cannot see those. That is on the to-do list as <code>claim-rules-more-placers</code>.</p>
+
+    <h2>Where ways meet</h2>
+    <p>The same day, Majeric asked for something in the same spirit about the other end of a path: &ldquo;Intersections must flawlessly seam with their paths.&rdquo;</p>
+    <p>A junction is a patch where ways meet, and each way ends against it. The ends had been worked out one way at a time, so a way's corners were 2 mm to several centimetres from the patch's, and one way's copies in two cells' plans didn't meet each other. Now every lane and town way's end, and every crossing's end, is worked out in the frame of the node it leaves (<code>Junctions.AtNode</code>), as the junction patch is. They share exactly the same corner points, whichever cell lays them. A lane coming into a town is solved with the town's ways at that node, so there is one patch where it used to run on into the town's patch.</p>
+    <p>The same pass fixed two smaller things. A bridge's deck and a level crossing's panels ended 14 cm below the path's top; they are now flush with it. And a crossing left within a metre of a way's end now runs on to it, so there is no bare sliver. The test, <code>WaySeamsTests</code>, checks that 117,434 way ends meet their patches exactly and that 629 crossing ends meet their ways. Still open: close junctions that should merge, and the bridge deck's cross-slope. Awaiting Majeric's look.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>Put the rule on the thing placed, not on the order of placement.</li>
+      <li>A compatibility table (like a physics layer matrix) can be edited by the person who knows what should happen. Give it a window.</li>
+      <li>Ask every claim covering a spot, and near an edge ask the neighbour's too: a rule that checks only the first thing found leaves the seam.</li>
+      <li>Work out the end of a way from the node it leaves, so everyone who lays it gets the same corners.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="state-machines.html"><small>Previous</small>Which Mode Are We In?</a>
+      <a class="next" href="sunk-pad.html"><small>Next</small>I'm Sunk Into It</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>

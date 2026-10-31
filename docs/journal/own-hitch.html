@@ -1,0 +1,102 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Tool That Made the Dips</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="journal.css">
+<style>
+  .diagram { overflow-x: auto; margin: 1.6rem 0; }
+  .diagram svg { display: block; width: 100%; min-width: 640px; height: auto; }
+  .diagram text { font-family: "IBM Plex Sans", sans-serif; fill: var(--ink); font-size: 13px; }
+  .diagram .t { font-weight: 600; }
+  .diagram .small { font-size: 11px; fill: var(--muted); }
+  .diagram .mono { font-family: "JetBrains Mono", monospace; font-size: 10.5px; fill: var(--muted); }
+  .diagram .box { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+  .diagram .box.a { stroke: var(--accent); }
+  .diagram .box.w { stroke: var(--warm); }
+  .diagram .box.f { fill: var(--faint); fill-opacity: 0.18; stroke: var(--line); stroke-dasharray: 4 3; }
+  .diagram .line { stroke: var(--muted); stroke-width: 1.4; fill: none; }
+  .diagram .ground { stroke: var(--accent); stroke-width: 2.2; fill: none; }
+  .diagram .coll { stroke: var(--warm); stroke-width: 2.2; fill: none; }
+  .diagram .fillA { fill: var(--accent); fill-opacity: 0.18; stroke: var(--accent); stroke-width: 1.6; }
+  .diagram .fillW { fill: var(--warm); fill-opacity: 0.25; stroke: var(--warm); stroke-width: 1.6; }
+  .diagram .bar { fill: var(--accent); }
+  .diagram .bar.w { fill: var(--warm); }
+  .diagram .bar.f { fill: var(--faint); }
+  .diagram .head { fill: var(--muted); }
+  .rules { border-collapse: collapse; width: 100%; font-size: 0.88rem; margin: 1.2rem 0; }
+  .rules th, .rules td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: center; }
+  .rules th:first-child, .rules td:first-child { text-align: left; font-family: "JetBrains Mono", monospace; font-size: 0.82rem; }
+  .rules th { color: var(--muted); font-weight: 600; font-size: 0.78rem; }
+  .rules td.x { color: var(--warm); font-weight: 700; }
+  .tablewrap { overflow-x: auto; }
+</style>
+
+<nav class="topbar" aria-label="Journal">
+  <a href="index.html">&larr; Development journal</a>
+  <span>Performance &middot; measuring the measurer</span>
+</nav>
+
+<header class="hero">
+  <img src="img/refresh/hero.jpg" alt="Humble Abode from above with the fine ground switched off: the planet's own surface is gone in cell-shaped patches, each a dark blue hole bounded by white lanes, with a river crossing them">
+  <div class="hero-text">
+    <div class="eyebrow">Journal &middot; Performance</div>
+    <h1>The Tool That Made the Dips</h1>
+    <p class="dek">Majeric reported a lower frame rate. A profiled fly-over found the frame-rate capture tool itself taking 35 to 50 ms in every frame it captured, then a log line printed every frame in solo games.</p>
+  </div>
+</header>
+
+<main class="page">
+  <div class="col">
+    <div class="glance">
+      <div><b>35-50 ms</b><span>PerfCapture's own frame, before</span></div>
+      <div><b>2-9 ms</b><span>now, over one or two frames</span></div>
+      <div><b>154</b><span>captures in one of Majeric's sessions</span></div>
+      <div><b>1 / frame</b><span>log lines from the voice chat, solo</span></div>
+    </div>
+    <p class="files"><strong>Files:</strong> <code>Game/Debug/PerfCapture.cs</code> &middot; <code>docs/perf-findings-2026-10-28.md</code> &middot; <code>Temp/perf-capture/</code> &middot; <code>Game/Multiplayer/CrewVoice.cs</code></p>
+
+    <h2>A lower frame rate</h2>
+    <p>Majeric reported a lower frame rate. The previous round of performance work (<a href="refresh.html">Why at All?</a>) had come from a tool in the game: <code>PerfCapture</code>, which writes a report with a photograph and a table of markers whenever the frame rate dips. Its reports had been read for what made the game slow, and had shown that garbage collection and too many draw calls were the biggest causes. Now the question was a harder one to ask of a tool that measures from the inside: what is it doing to the frames it measures?</p>
+    <p>So a fly-over was profiled, the same route each time: 60 m/s at 150 m over Humble Abode, recording every frame's slowest markers.</p>
+
+    <h2>The tool was in its own report</h2>
+    <p>The worst frames weren't the world. <code>PerfCapture.LateUpdate</code> took up to 50 ms in the frames it captured. It did everything in one frame: it found every renderer in the scene (<code>FindObjectsByType&lt;Renderer&gt;</code>) to draw a cross-section, took the screenshot and encoded it as a JPG, and wrote the files. One of Majeric's sessions had 154 captures, so the tool had added a hitch of 35 to 50 ms at each dip it reported.</p>
+    <p>It is an easy mistake to make, because a diagnostic tool is written to answer &ldquo;what happened?&rdquo; and nobody asks what it costs when it answers. The fix was to spread the work. The capture is now a coroutine: the markers are recorded at once, the renderers are counted 1,500 a frame, and the files are written on a worker thread, with the per-frame arrays reused. Each report now ends with the capture's own cost, so it is no longer hidden: 2 to 9 ms spread over one or two frames in the physics test runs, from 35 to 50 ms in one.</p>
+  </div>
+  <figure class="wide">
+    <div class="diagram">
+      <svg viewBox="0 0 900 316" role="img" aria-label="A bar chart of main-thread time in a single frame. PerfCapture took 35 to 50 ms before the fix and 2 to 9 ms after. LayoutEdges.Update reached 35 to 52 ms, LayoutCellGround.Update up to 32 ms and LayoutRivers.Update up to 11 ms. A dashed line marks the 16.7 ms frame at 60 frames a second.">
+        <text x="10" y="71">PerfCapture, before</text><rect class="bar w" x="640.0" y="56" width="150.0" height="22" rx="3"/><text x="798.0" y="72" class="small">35-50 ms</text><text x="10" y="115">PerfCapture, after</text><rect class="bar a" x="310.0" y="100" width="70.0" height="22" rx="3"/><text x="388.0" y="116" class="small">2-9 ms</text><text x="10" y="159">LayoutEdges.Update, worst frames</text><rect class="bar f" x="640.0" y="144" width="170.0" height="22" rx="3"/><text x="818.0" y="160" class="small">35-52 ms</text><text x="10" y="203">LayoutCellGround.Update, up to</text><rect class="bar f" x="290" y="188" width="320.0" height="22" rx="3"/><text x="618.0" y="204" class="small">32 ms</text><text x="10" y="247">LayoutRivers.Update, up to</text><rect class="bar f" x="290" y="232" width="110.0" height="22" rx="3"/><text x="408.0" y="248" class="small">11 ms</text><line x1="457.0" y1="40" x2="457.0" y2="276" class="line" stroke-dasharray="4 3"/><text x="463.0" y="36" class="small">one frame at 60 fps: 16.7 ms</text><text x="10" y="300" class="small">Main-thread time in one frame, from a profiled fly-over at 60 m/s and 150 m over Humble Abode. The PerfCapture after-figure is over 1-2 frames, from the physics test runs.</text>
+      </svg>
+    </div>
+    <figcaption>What each piece took in a single frame. The measuring tool was as bad as the builders it was reporting on.</figcaption>
+  </figure>
+  <div class="col">
+
+    <h2>What else the fly-over found</h2>
+    <p>The profile named other long steps, which are not fixed. <code>LayoutEdges.Update</code> spent 35 to 52 ms in single frames building a cell's edges; <code>LayoutCellGround.Update</code> up to 32 ms; <code>LayoutRivers.Update</code> up to 11 ms. The refresh log says &ldquo;built over frames&rdquo;, but single steps still run long. The to-do item <code>perf-layout-edges-main-thread</code> asks for a per-frame time budget for each builder and splitting the long steps. The numbers are in <code>docs/perf-findings-2026-10-28.md</code> and the captures are in <code>Temp/perf-capture</code>.</p>
+    <p>The fly-over also found something silly. Solo, with no network, the voice chat (<code>CrewVoice</code>) was logging &ldquo;NetworkManager not found in any open scenes.&rdquo; about every frame. It asked the networking library for its manager through a call that logs when there isn't one. It now looks in the library's list of managers and stays quiet when the list is empty. A log line every frame costs the line and the console that holds it.</p>
+
+    <h2>Unfinished</h2>
+    <p>The tool's new cost was read in the physics test runs, not in a repeat of Majeric's flying, so what it has done to the frame rate in his hands is not yet measured. The fix and the log line both await Majeric's look.</p>
+
+    <h2>Recap</h2>
+    <ol>
+      <li>A measuring tool is a load. Measure it, and put its own cost in its report.</li>
+      <li>Never do a capture's work in one frame: record the cheap marks at once and spread or thread the rest.</li>
+      <li>Profile a fixed route, not a hunch, and read the worst frames, not the average.</li>
+      <li>Look for a line that is logged every frame. It is free to write and not free to run.</li>
+    </ol>
+
+    <nav class="pager" aria-label="More entries">
+      <a href="sunk-pad.html"><small>Previous</small>I'm Sunk Into It</a>
+      <a class="next" href="index.html"><small>Back to</small>All entries</a>
+    </nav>
+    <p class="credit">Built on Sebastian Lague's Solar System. Written by Majeric and Claude.</p>
+  </div>
+</main>
+
+<script src="journal.js"></script>
