@@ -72,13 +72,21 @@ namespace Heliopause.GeometryNodes.Editor
 
 		private static GeometryGraph _dome, _vault, _bush, _tree;
 
+		/// False while CreateAll builds in memory only (a render sheet must not rewrite the saved assets)
+		private static bool _save = true;
+
 		[MenuItem("Tools/Geometry Nodes/Create Civic Graphs")]
 		private static void Menu() => CreateAll();
 
-		/// Makes (or remakes, keeping their asset ids) the parts and every building; returns them by name
-		public static Dictionary<string, GeometryGraph> CreateAll()
+		/// Makes (or remakes, keeping their asset ids) the parts and every building; returns them by name. Save false
+		/// builds them in memory only.
+		public static Dictionary<string, GeometryGraph> CreateAll(bool save = true)
 		{
-			EnsureFolder(PartsFolder);
+			_save = save;
+			if (save)
+			{
+				EnsureFolder(PartsFolder);
+			}
 			_dome = Save(PartsFolder, "Facet Dome", FacetDome);
 			_vault = Save(PartsFolder, "Vault", Vault);
 			_bush = Save(PartsFolder, "Bush", Bush);
@@ -99,7 +107,10 @@ namespace Heliopause.GeometryNodes.Editor
 				["Sports Stand"] = Save(Folder, "Sports Stand", SportsStand),
 				["Goal"] = Save(Folder, "Goal", Goal),
 			};
-			AssetDatabase.SaveAssets();
+			if (save)
+			{
+				AssetDatabase.SaveAssets();
+			}
 			return all;
 		}
 
@@ -791,7 +802,7 @@ namespace Heliopause.GeometryNodes.Editor
 			string.Join(",", values.Select(v => v.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)));
 
 		private static GeometryGraph Save(string folder, string name, System.Action<GraphBuilder> build) =>
-			GeometryNodesExamples.CreateGraphAt($"{folder}/{name}.asset", build);
+			CityGraphs.Make(folder, name, build, _save);
 
 		private static void EnsureFolder(string path)
 		{
@@ -853,7 +864,7 @@ namespace Heliopause.GeometryNodes.Editor
 		/// four across. Run it from an editor job (a few seconds).
 		public static string RenderSheet(string path, int seed = 1, int tileWidth = 640, int tileHeight = 440)
 		{
-			Dictionary<string, GeometryGraph> graphs = CreateAll();
+			Dictionary<string, GeometryGraph> graphs = CreateAll(save: false);
 			List<string> names = Plots.Keys.Concat(new[] { "Goal" }).ToList();
 			Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
 			List<Mesh> meshes = new List<Mesh>();

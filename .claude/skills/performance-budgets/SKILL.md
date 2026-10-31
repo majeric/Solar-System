@@ -5,6 +5,10 @@ description: Keep Heliopause within its rendering budgets - draw calls and trian
 
 # Budgets
 
+**A repeatable fly-over:** `python tools/unity.py --who perf-flight locked "flight" -- python tools/perf-flight/flight.py <label> [seconds] [site]`
+flies 60 m/s at 150 m with the Profiler on and records every frame; `tools/perf-flight/analyze.py before after` compares two runs, `compare.py old new`
+compares what was built, mesh by mesh. Results are in Temp/perf-flight/. Count only PlayerLoop: its own commands add 10-20 ms of EditorLoop.
+
 ## Targets
 
 **60 fps** (Majeric, 2026-10-26: "My target is 60fps"): a frame of **16.7 ms**, on the CPU's main thread as much as the
@@ -41,9 +45,13 @@ far. The wild on Humble Abode adds about 0.3M standing, 45 draw calls.
   size; tree stand-ins past 220 m. The flyover look of stand-ins is poor (a to-do item: impostors, cross-fades, a
   canopy layer).
 - **Cull by horizon:** on a small planet most things are below it.
-- **Build lazily:** near the camera, a few cells per frame within a time budget (1.5 ms), not everything at load.
+- **Build lazily:** near the camera, a few cells per frame, not everything at load.
+- **One frame budget for all the builders** (`Layout.FrameBudget`, 4 ms a frame together, settable in play): each builder
+  asks `Has` before its next step and shares time fairly. A step waiting on a worker, a job or the GPU yields
+  `FrameBudget.Wait`, which ends its turn: yielding null there spins and spends the whole budget on nothing (it did:
+  about 2 ms a frame). Long loops inside a step ask `Has` and yield null. Don't add a builder with its own stopwatch.
 - **Build in steps, the heavy parts off the main thread** (`LayoutEdges`, 2026-10-26: a cell from 57 ms in one frame
-  to 4.6 ms over several): the build is an iterator of small steps run until the frame's budget (3 ms) is spent; plan
+  to 4.6 ms over several): the build is an iterator of small steps run until the frame's budget is spent; plan
   reading on a worker; Geometry Nodes graphs evaluated on workers with `GraphJob.Start(..., realise: true)` and their
   meshes made after (`GeometryOutput.From`); repeated things built once as an inactive template and copied with
   `Instantiate`; long runs in short stretches; graph assets loaded and graphs warmed while the game loads (a big

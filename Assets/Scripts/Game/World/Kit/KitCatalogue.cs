@@ -83,9 +83,6 @@ namespace World
 			K("Landscape Skywalk", Transit, Asset, Land + "Skywalk.asset", 4, 30, 8, "Lines, Iteration, Height", Mild, Settled, FW, NoUse, false, "Repeat body: raised way with stairs at each end"),
 			K("Spokes", Part, Asset, Land + "Spokes.asset", 400, 400, 0, "Centre, Count, Inner, Outer, Bend, Phase", AnyBand, Settled, Apple | FW, NoUse, false, "radial spiral spoke paths (a Garden City plan)"),
 			K("House Ruin", Ruin, Asset, Land + "Ruin.asset", 10, 8, 1.5f, Plot, AnyBand, AnyBiome, HA, NoUse, false, "a house's broken, mossed foundation walls"),
-			K("Landscape Tower (orphan)", Dwelling, Asset, Land + "Tower.asset", 20, 20, 30, "?", Mild, Settled, FW, NoUse, false, "orphaned asset: no builder in code, likely stale"),
-			K("Landscape House (orphan)", Dwelling, Asset, Land + "House.asset", 12, 10, 6, "?", Mild, Settled, FW, NoUse, false, "orphaned asset: no builder in code, likely stale"),
-			K("Elevator Base (orphan)", Transit, Asset, Land + "Elevator Base.asset", 60, 60, 10, "?", AnyBand, Settled, HA, NoUse, false, "orphaned asset: no builder in code, likely stale"),
 
 			// ---- Envelopes (BuildingGraphs, driven by BuildingBrief): one graph per form, briefs make the variety
 			K("Envelope Block", Dwelling, Builder, "BuildingGraphs: Block", 12, 10, 10, "BuildingBrief (frontage, depth, floors, pitch, tier, ground, seed)", AnyBand, Settled, AnyWhere, KitUses.Arable, false, "free-standing villa/farmhouse/lab; pitch gives a pitched roof"),

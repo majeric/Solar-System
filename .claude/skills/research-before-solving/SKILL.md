@@ -58,6 +58,6 @@ So:
 - **Give a seam an owner.** When a bug lives between layers, one agent owns that place end to end (plan, ground,
   geometry, behaviour) rather than each layer patching its side.
 - **Pass the shared world check**, not only your own: no floaters, no clearance hits, no ground in tunnels, no
-  cliffs steeper than allowed, and the standard daylight views (see the world check tool when it exists:
-  `World.WorldCheck`).
+  cliffs steeper than allowed, and the standard daylight views (no tool does this for the current
+  world yet: to-do `a-world-check-for-the`).
 - **The coordinator reviews the pictures** before calling anything done, not just the agent's verdict.
