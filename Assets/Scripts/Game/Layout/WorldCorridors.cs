@@ -89,8 +89,11 @@ namespace Layout
 		/// A railway's steepest climb (rise over run): its kind's, or its route's where the route needs more
 		public float grade;
 
-		/// Whether a railway's ends are stations: only while the network is being laid out
-		[System.NonSerialized] public bool startStation, endStation;
+		/// Whether a railway's ends are at stations: every line meeting at one, so all of them come out into the open there
+		public bool startStation, endStation;
+
+		/// How far from each end a railway's platform and turnouts reach (m), which a bore must stay clear of
+		public float startClear, endClear;
 	}
 
 	/// One crossing: what meets there, where, the ground it claims round it, and the corridors meeting
@@ -124,7 +127,7 @@ namespace Layout
 	public class WorldCorridors
 	{
 		private const int Magic = 0x52575049; // "IWPR"
-		private const int Version = 2;
+		private const int Version = 3;
 
 		public readonly CorridorSettings Settings;
 		public readonly Corridor[] Corridors;
@@ -144,7 +147,7 @@ namespace Layout
 		public static bool IsRailway(ClaimKind kind) => kind == ClaimKind.MainLine || kind == ClaimKind.BranchLine;
 
 		public static WorldCorridors Shape(WorldCells cells, WorldRivers rivers, WorldRoutes routes, WorldSettlements settlements, CorridorSettings settings,
-			RiverCourse[] gridRivers = null)
+			RiverCourse[] gridRivers = null, System.Func<Vector3, float> railGround = null, System.Func<Vector3, float> railLake = null)
 		{
 			List<Corridor> corridors = new List<Corridor>();
 			corridors.AddRange(gridRivers != null ? GridCourses(gridRivers, cells, settings) : RiverCourses(cells, rivers, settings));
@@ -155,7 +158,7 @@ namespace Layout
 			{
 				corridors.AddRange(RailNetwork(cells, routes, settlements, settings));
 				KeepRailwaysOffRivers(corridors, settings);
-				RailAlignment.Result aligned = RailAlignment.Align(corridors, settings, at => settlements.SettlementOf[cells.CellAt(at)] >= 0);
+				RailAlignment.Result aligned = RailAlignment.Align(corridors, settings, at => settlements.SettlementOf[cells.CellAt(at)] >= 0, railGround, railLake);
 				junctions.AddRange(aligned.Junctions);
 				junctions.AddRange(aligned.Turnouts);
 				looped = aligned.Looped;
@@ -885,6 +888,10 @@ namespace Layout
 				writer.Write((byte)corridor.kind);
 				writer.Write(corridor.track != null);
 				writer.Write(corridor.grade);
+				writer.Write(corridor.startStation);
+				writer.Write(corridor.endStation);
+				writer.Write(corridor.startClear);
+				writer.Write(corridor.endClear);
 				writer.Write(corridor.points.Length);
 				for (int i = 0; i < corridor.points.Length; i++)
 				{
@@ -942,6 +949,10 @@ namespace Layout
 				Corridor corridor = new Corridor { kind = (ClaimKind)reader.ReadByte() };
 				bool hasTrack = reader.ReadBoolean();
 				corridor.grade = reader.ReadSingle();
+				corridor.startStation = reader.ReadBoolean();
+				corridor.endStation = reader.ReadBoolean();
+				corridor.startClear = reader.ReadSingle();
+				corridor.endClear = reader.ReadSingle();
 				int n = reader.ReadInt32();
 				corridor.points = new Vector3[n];
 				corridor.widths = new float[n];

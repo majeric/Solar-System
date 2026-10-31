@@ -2733,14 +2733,12 @@ The home planet: the wild, the towns, the space elevator.
   4006-4150), JunctionPatchesHoldTheirWaysEnds (Junction 1 in cell 2576, Lane 2 in cell 2665, 1.8 m),
   PlotsHaveAPathInFront (3301 against 8927 wanted). *2026-10-30:* Also EveryRailGraphIsNamedPartsInsideTheNodeBudget
   now stops at Rail Demo > Open Track (27 nodes against 25): the old bench graph, not changed by the tunnels.
-- **Some railway trestles are unusually tall** [bug] (Majeric, 2026-10-30): Majeric, 2026-10-30: 'Some of the train
-  tressels are unusually tall. We should revisit those.' Look at the tallest viaducts and trestles in WorldRoutes
-  (height limit, cost against a cutting, an embankment or a tunnel; the plan had 'huge viaducts' as a past fault), and
-  at how the structure changes with height.
 - **Three portals by a junction: the other line's bed sets the ground before the face** [bug] (2026-10-30):
   TheGroundMeetsAPortalAndStandsOverItsBore fails on 3 portals, 10 to 12 m off, e.g. at (-5304, 1430, 2411) and (1015,
   -3412, -4829): near a meeting where a bore carries on through (WorldTunnels.Carried), so they skip OpenAtMeeting,
-  and the nearest railway decides the ground. Found 2026-10-30 with the tangent junctions.
+  and the nearest railway decides the ground. Found 2026-10-30 with the tangent junctions. 2026-10-31: now at (3953,
+  4279, -1436) and (3992, 4301, -1251), 10 m off: two parallel mains' portals in each other's cuttings where the track
+  comes up in a dip. Filling the dip as one bore broke cover tests; backed out.
 - **A turnout on a viaduct: the decks' parapets run through the tracks** [bug] (2026-10-30): Each line sweeps its own
   deck, so where two part on a viaduct (cell 10081) the parapets cross the rails until the decks separate. Needs a
   shared deck, or junctions kept off viaducts in the routes. Also some turnouts stand over water: cells 16538 and
@@ -2754,19 +2752,6 @@ The home planet: the wild, the towns, the space elevator.
   seams, 5.3 mm against a 5 mm limit), PlotsHaveAPathInFront (3347 against 8763). Geometry Nodes:
   RendererBakesALiveGraph, Rail Demo Open Track is 27 nodes, reference doc lacks the World/ building nodes. Seen
   2026-10-31.
-- **Railways: grades change at a point, no vertical curves** [bug] (2026-10-31): Found running the train (2026-10-31).
-  RailAlignment's FitHeights leaves the track's grade breaking at a single plan point: 211 breaks over 3% on the
-  network, 34 over 6%, 0.08 on Line 1 (a +4% to -4% summit in a bore at 13.3 km), up to 0.24 on the rack stretches. A
-  car hangs 0.39 m off the rails at its end at such a break, and the pantograph's collector goes 0.09 m into a bore's
-  crown at the sag at 2045 m on Line 1 (the cars keep 0.78 m). The train rides the rails as drawn and slows for them
-  (0.6 m/s^2), so it runs; proper rounding belongs in FitHeights, then rebake from corridors. Not done: the task was
-  not to rewrite the plan.
-- **Railways: stations in bores** [bug] (2026-10-31): Found running the train (2026-10-31). WorldTunnels lets a bore
-  carry on through a meeting, so some stations' track is underground: Town 26 and City 6 at the ends of Line 1's first
-  stretch (stretch 254 is all bore). The train stops there in the dark and the platform is built buried in the hill.
-  Either a station should bring its line out into daylight, or these become underground stations with a real box. 8 of
-  the 42 stations have track in a bore at them, City 6, City 2, Town 26, Town 12 and others (counted from the
-  corridors, 2026-10-31).
 - **Railways: a cell's coarse border ground stands in the train's gauge** [bug] (2026-10-31): Found running the train
   (2026-10-31). Humble Abode/Body Generator/Cells/Cell 10102 Border Ground Collider overlaps the gauge along 185 m of
   Line 1 (12785-12960 m) while the fine ground there builds; the fine Ground Collider itself lies flush with the bed.
@@ -2781,6 +2766,18 @@ The home planet: the wild, the towns, the space elevator.
   (2026-10-31): Step 2 fixes, 2026-10-31: all three sockets show ground between the lane's end and the plate on this
   high snowy T; another T 20 (cell 6192) and the T 40 join clean, and the plans' sockets match within 2 mm, so it
   isn't the plan. Not found: try reading the lane's drawn height at the socket.
+- **Railway: track below a perched lake, sheer cutting at Town 26** [bug] (2026-10-31): Found rendering Town 26
+  (2026-10-31). A lake stands at 208 m beside the station's 191.7 m; the grades hold the station down, so the opened
+  cutting has sheer 30 m sides (MaxSides) and the lake's plane draws over the track. 168 of 800 lakeside points are
+  under a surface outside bores, worst 18 m. MaxSides 50 helped the walls but broke SidesMeetTheGround. Needs a line
+  that goes round, a lake reshaped, or a dam.
+- **Rail refit left four small layout test failures** [bug] (2026-10-31): After the track moved to the real ground
+  (2026-10-31): JointsAreLevelAcross (Bridge 1, cell 10169, 2.54 m), WaysMeetPanelsAtTheirTop (level crossing, cell
+  7046, 0.27 m), NoRiverPlantStandsWhereTheRulesKeepItOff (one plant, cell 7784), WaysStandClearOfRiverWater 36
+  against 35. Also 1 grade crossing now where there were 0.
+- **Railway cuttings up to 73 m by stations and meetings** [bug] (2026-10-31): 2026-10-31: deepest cutting 73 m (54.5
+  m before), 18 runs over 25 m, all in the openings a station or meeting forces (Town 36's hillside the worst, its
+  track 27 m under the ground). Sides stop at 30 m, so they stand as walls.
 
 ### Fair Weather
 
@@ -3097,7 +3094,10 @@ The home planet: the wild, the towns, the space elevator.
   Teakside reaches City 6 and the next main line leaves back the way it came; 3 stations have all their lines on one
   side). A train can't run through without reversing, so the runner's lines end there: 24 lines, one train on Line 1.
   Real railways reverse at such stations; the cab at the other end already drives the other way, but the train has no
-  way to change lines. 3 rack stretches (grades 20-25%) are left out of every line.
+  way to change lines. 3 rack stretches (grades 20-25%) are left out of every line. Looked 2026-10-31, not built. It
+  would take: LayoutRailway.Walk allowing a way on from the same side of a meeting, marked as a reversal stop; a
+  public change of line on RailTrain at a stop that re-seats S and flips Direction with the cars re-placed (the far
+  cab already drives); the ride test taught it. 3 stations. Rack stretches stay out.
 - **Join tiles: thin dark streak at a bridge's deck end at low sun** [won't do] [low priority] (2026-10-31): After the
   longer blends, a lane bridge's seat still stops in 1 m at the deck's end (Abutment), so a short steep bank shows
   dark beside the abutment when the sun is low (lane bridge at cell 9449). Much smaller than the old blobs.
@@ -5918,6 +5918,30 @@ The bodies, their layers (ground, sea, cloud, air, aurora), colliders and spacin
 
 The home planet: the wild, the towns, the space elevator.
 
+- 2026-10-31: [awaiting your look] **Some railway trestles are unusually tall** (Majeric, 2026-10-30): Majeric,
+  2026-10-30: 'Some of the train tressels are unusually tall. We should revisit those.' Look at the tallest viaducts
+  and trestles in WorldRoutes (height limit, cost against a cutting, an embankment or a tunnel; the plan had 'huge
+  viaducts' as a past fault), and at how the structure changes with height. *2026-10-31:* Columns stop at 40 m
+  (RailPiers): over that, stepped towers every 60 m with a haunched girder (Rail Tall Pier, Rail Pier Head). The
+  heights themselves stay, up to 282 m over land: a deep valley on a shallow grade, only routing can go round. 17 km
+  of land track stands over 30 m. Awaiting Majeric's look
+- 2026-10-31: [awaiting your look] **Railways: stations in bores** (2026-10-31): Found running the train (2026-10-31).
+  WorldTunnels lets a bore carry on through a meeting, so some stations' track is underground: Town 26 and City 6 at
+  the ends of Line 1's first stretch (stretch 254 is all bore). The train stops there in the dark and the platform is
+  built buried in the hill. Either a station should bring its line out into daylight, or these become underground
+  stations with a real box. 8 of the 42 stations have track in a bore at them, City 6, City 2, Town 26, Town 12 and
+  others (counted from the corridors, 2026-10-31). *2026-10-31:* 0 of 42 stations in a bore (10 by the survey before).
+  Heights now fit the real ground, so stations stand within 27 m of it (125 under and 71 over before); a bore never
+  carries on through a station. Town 26 is open but see rail-lake-over-track. Awaiting Majeric's look
+- 2026-10-31: [awaiting your look] **Railways: grades change at a point, no vertical curves** (2026-10-31): Found
+  running the train (2026-10-31). RailAlignment's FitHeights leaves the track's grade breaking at a single plan point:
+  211 breaks over 3% on the network, 34 over 6%, 0.08 on Line 1 (a +4% to -4% summit in a bore at 13.3 km), up to 0.24
+  on the rack stretches. A car hangs 0.39 m off the rails at its end at such a break, and the pantograph's collector
+  goes 0.09 m into a bore's crown at the sag at 2045 m on Line 1 (the cars keep 0.78 m). The train rides the rails as
+  drawn and slows for them (0.6 m/s^2), so it runs; proper rounding belongs in FitHeights, then rebake from corridors.
+  Not done: the task was not to rewrite the plan. *2026-10-31:* FitHeights rounds grades with a moving average of 2 x
+  grade x 2000 m (at most 160 m, 30% of a stretch): 0 changes over 3% (207 before). Cars 0.057 m off the rails (0.39),
+  collector 0.02 m into the crown at worst (0.09), felt 0.31 m/s^2. Test limits tightened. Awaiting Majeric's look
 - 2026-10-30: [awaiting your look] **Railway plan: very steep and sharp stretches near line ends** (2026-10-30): Found
   2026-10-30 by the tunnels agent: line 267 climbs 5 m in 9 m (56%) over its last points through a portal, and a bore
   near portal 13 bends about 7 degrees in 13 m. The fitted track or the curve isn't held to the grade and radius near

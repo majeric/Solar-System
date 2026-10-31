@@ -329,6 +329,19 @@ times it before). Not modelled: transition curves and cant (the curve starts abr
 track (a line is one centreline). 14 lines are still marked as rack lines by `Route.grade`, up to 25%, because
 their stations stand further apart in height than a grade can climb: routing's question, not this one's.
 
+**Heights over the real ground, built 2026-10-31** (`RailAlignment.FitHeights`, found running the train). The heights
+were the cells' means carried along, so they knew nothing of the ground between seeds: stations stood 125 m under or
+71 m over their towns, and grades changed at a point. Now the track is fitted to `WorldHeights` itself along the laid
+line (the sea's level, a lake's surface and a little, 14 m up over the elevator's drum at Central Station). Stations
+take the level of their ground and give way a tenth as readily as a junction. **Vertical curves:** real lines use
+parabolas of 2000 m and more (about 0.35 V^2 at V km/h); here a moving average over 2 x grade x radius, which provably
+keeps both limits (the mean of grades can't exceed them, and changes by at most 2g over the window), 160 m at most, so
+steep lines run about 800 m. A grade can rise to reach a station: 6% on a plain line, 12% on one already steep, 45% on
+a rack line no train runs (a funicular's, for cliff towns). **Stations are never in a bore:** a bore can't carry on
+through one, and a line alone on its side opens only past its platform and turnouts. **Trestles** (`RailPiers`): real
+ones stop at about 40 m. Over that, stepped towers every 60 m with a haunched girder; heights themselves are the
+terrain's (a deep valley on a 3% line), and only routing can go round: still up to 282 m over land.
+
 **Lanes, hedges and walls, built 2026-10-25** (`WorldLanes`, `Editor/WorldLanesBaker`, the window's Lanes panel; the
 claims take them in). Every cell edge stored once (its two corners, the two cells it parts, what runs along it). Lanes
 join every settlement on each landmass along the cheapest edges (climbing, rivers and railways dear), then every farmed

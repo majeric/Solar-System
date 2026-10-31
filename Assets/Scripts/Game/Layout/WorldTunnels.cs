@@ -42,7 +42,9 @@ namespace Layout
 		public const float OpenAtEnd = 40;
 
 		/// A line stays in the open this far from where it meets others (m), unless the bore carries on through the meeting:
-		/// by then a leg leaving at a turnout is well clear of the line it left, so each portal has its own cutting
+		/// by then a leg leaving at a turnout is well clear of the line it left, so each portal has its own cutting. A bore
+		/// never carries on through a station, and a line alone on its side of one opens only past its own platform and
+		/// turnouts (Corridor.startClear): a platform needs open air, and a further opening is only a deeper cutting
 		public const float OpenAtMeeting = 200;
 
 		/// Another line's end this near (m) meets this one, and may carry the bore on
@@ -98,8 +100,8 @@ namespace Layout
 					System.Array.Fill(bore, true, from, to - from + 1);
 				}
 			});
-			bool first = LongEnd(line, 0, heights, settings) && Carried(corridor, 0, corridors, heights, settings);
-			bool last = LongEnd(line, n - 1, heights, settings) && Carried(corridor, n - 1, corridors, heights, settings);
+			bool first = !line.startStation && LongEnd(line, 0, heights, settings) && Carried(corridor, 0, corridors, heights, settings);
+			bool last = !line.endStation && LongEnd(line, n - 1, heights, settings) && Carried(corridor, n - 1, corridors, heights, settings);
 			Runs(bore, true, (from, to) =>
 			{
 				bool carried = from == 0 && first || to == n - 1 && last;
@@ -108,8 +110,8 @@ namespace Layout
 					System.Array.Fill(bore, false, from, to - from + 1);
 				}
 			});
-			float openFirst = MeetsAnother(corridor, 0, corridors) ? OpenAtMeeting : OpenAtEnd;
-			float openLast = MeetsAnother(corridor, n - 1, corridors) ? OpenAtMeeting : OpenAtEnd;
+			float openFirst = line.startStation ? line.startClear : MeetsAnother(corridor, 0, corridors) ? OpenAtMeeting : OpenAtEnd;
+			float openLast = line.endStation ? line.endClear : MeetsAnother(corridor, n - 1, corridors) ? OpenAtMeeting : OpenAtEnd;
 			for (int i = 0; i < n && !first && along[i] < openFirst; i++)
 			{
 				bore[i] = false;

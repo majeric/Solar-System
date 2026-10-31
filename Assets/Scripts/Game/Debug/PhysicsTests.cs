@@ -2248,7 +2248,7 @@ public class PhysicsTests : MonoBehaviour
 		Check(worst < 1f, $"moved against the car at up to {worst:F2} m/s at {worstAt:F0} m along the line");
 		Check(offAt < 0, $"left the train at {offAt:F0} m along the line");
 		// (the layout's track changes grade by up to 8% at a point, with no vertical curve: to-do rail-vertical-curves)
-		Check(offTrack < 0.5f, $"a car's floor left the line by {offTrack:F2} m at {offTrackAt:F0} m");
+		Check(offTrack < 0.1f, $"a car's floor left the line by {offTrack:F2} m at {offTrackAt:F0} m");
 		Check(train.Direction == 0 && Mathf.Abs(train.S - to.S) < 5, $"stopped at {train.S:F0} m, not at {to.Name} ({to.S:F0} m)");
 		Check(train.Aboard(rb.position), "not aboard at the end of the ride");
 		// The walk-in train's doors open at the station
@@ -2347,10 +2347,10 @@ public class PhysicsTests : MonoBehaviour
 		Check(train.Direction == 0 && line.Length - train.S < World.LayoutRailway.TrainReach + 5, $"stopped at {train.S:F0} m of {line.Length:F0} m");
 		Check(bored, "no bore on the line");
 		Check(room > 0, $"a car reaches the bore's lining at {roomAt:F0} m");
-		// (the collector is 0.17 m under the crown, and a sag in the track lifts the car's middle: to-do rail-vertical-curves)
-		Check(collectorRoom > -0.15f, $"the pantograph reaches {-collectorRoom:F2} m into the bore's lining at {collectorAt:F0} m");
+		// (the collector stands 0.17 m under the crown on the level, a sag lifting the car's middle a little)
+		Check(collectorRoom > -0.05f, $"the pantograph reaches {-collectorRoom:F2} m into the bore's lining at {collectorAt:F0} m");
 		Check(across < 0.6f, $"a car's end swung {across:F2} m off the line at {acrossAt:F0} m");
-		Check(offTrack < 0.6f, $"a car left the line by {offTrack:F2} m at {offTrackAt:F0} m");
+		Check(offTrack < 0.1f, $"a car left the line by {offTrack:F2} m at {offTrackAt:F0} m");
 	}
 
 	/// How far the old rigid train's ends (68 m long, level with the line's middle under it) would stand off the line

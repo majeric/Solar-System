@@ -11,7 +11,8 @@ namespace Layout
 	/// Smoothing can't give that: a stretch's ends were pinned, so the sharpest bend stayed at the node. Here each node
 	/// picks its through line, the others leave it tangentially at a turnout, the nodes too close for their turnouts are
 	/// merged into one ladder, and each stretch becomes tangent points and arcs. The heights are then fitted over the
-	/// new line: level through each turnout, nowhere steeper than the line's grade
+	/// new line: on the ground it really crosses, level through each turnout, nowhere steeper than the line's grade, and
+	/// rounded by vertical curves where the grade changes
 	public static class RailAlignment
 	{
 		/// The curve is laid this much wider than the radius asked for, since the planet's own curvature adds to the
@@ -76,11 +77,14 @@ namespace Layout
 
 			public Vector3 Along;
 			public End First, Second;
-			public bool Station => Ends.Exists(e => e.Station);
+
+			/// Kept when a short link's merged away: the link may have been the end that said so
+			public bool Station;
 		}
 
 		/// Aligns every railway among the corridors in place: merged links are removed from the list
-		public static Result Align(List<Corridor> corridors, CorridorSettings settings, System.Func<Vector3, bool> inSettlement)
+		public static Result Align(List<Corridor> corridors, CorridorSettings settings, System.Func<Vector3, bool> inSettlement, System.Func<Vector3, float> ground = null,
+			System.Func<Vector3, float> lake = null)
 		{
 			Result result = new Result();
 			List<Meeting> meetings = Meetings(corridors);
@@ -167,7 +171,25 @@ namespace Layout
 			{
 				MarkTurnouts(meeting, settings, result);
 			}
-			FitHeights(corridors, meetings, settings);
+			foreach (Meeting meeting in meetings)
+			{
+				foreach (End e in meeting.Ends)
+				{
+					e.Line.startStation = e.Last ? e.Line.startStation : meeting.Station;
+					e.Line.endStation = e.Last ? meeting.Station : e.Line.endStation;
+					// Past its platform and the turnouts on its side; lines parting there go on until each portal has its own
+					// cutting (WorldTunnels.OpenAtMeeting)
+					float clear = 0;
+					List<End> side = meeting.Ends.FindAll(o => o.Sign == e.Sign);
+					foreach (End other in side)
+					{
+						clear = Mathf.Max(clear, side.Count > 1 ? WorldTunnels.OpenAtMeeting : other.Hold + 2 * settings.TurnoutLength);
+					}
+					e.Line.startClear = e.Last ? e.Line.startClear : clear;
+					e.Line.endClear = e.Last ? clear : e.Line.endClear;
+				}
+			}
+			FitHeights(corridors, meetings, settings, ground, lake);
 			return result;
 		}
 
@@ -214,6 +236,7 @@ namespace Layout
 					meetings.Add(meeting);
 				}
 				meeting.Ends.Add(end);
+				meeting.Station |= end.Station;
 			}
 			foreach (Corridor line in corridors)
 			{
@@ -252,6 +275,7 @@ namespace Layout
 					a.Ends.AddRange(b.Ends);
 					meetings.Remove(b);
 					a.At = at;
+					a.Station |= b.Station;
 					float height = 0;
 					foreach (End end in a.Ends)
 					{
@@ -954,20 +978,70 @@ namespace Layout
 			return pieces;
 		}
 
-		/// The heights over the new line. Where lines meet they share one height, moved as little as lets each stretch
-		/// climb between its ends within its grade; each line is level from its node to past its turnouts, since a turnout
-		/// has to lie in one plane; between, it keeps as near the height the routes fitted as the grade allows
-		private static void FitHeights(List<Corridor> corridors, List<Meeting> meetings, CorridorSettings settings)
+		/// A vertical curve's window at most, whatever the grade (m): steep lines take a tighter curve, as a rack line does
+		private const float MostCurve = 160;
+
+		/// The tightest a vertical curve is laid on ordinary lines (m of radius): 2000 m is what 0.35 V^2 asks at 75 km/h,
+		/// a rider feeling about 0.2 m/s^2
+		public const float VerticalRadius = 2000;
+
+		/// A stretch keeps at most this share of its length for the curves at its ends
+		private const float MostCurveShare = 0.3f;
+
+		/// A line's window of the moving average that rounds its grade changes (m): the average of a line's grades over a
+		/// window can't be steeper than the grades were, and changes by at most twice the grade over the window, so it holds
+		/// both the grade and the curve whatever the ground did
+		private static float CurveWindow(float grade, float length) => Mathf.Min(2 * grade * VerticalRadius, MostCurve, MostCurveShare * length);
+
+		/// The tightest vertical curve a line of this grade and length has (m of radius)
+		public static float CurveRadius(float grade, float length) => CurveWindow(grade, length) / (2 * Mathf.Max(0.001f, grade));
+
+		/// How steep a line may be made to reach its stations' levels: a plain line a little over its grade, as a mountain
+		/// adhesion line is; one the route already made steep up to what a train still runs on; and a rack line (no train
+		/// runs it) up to a funicular's, since a cliff town's station belongs on the cliff
+		private const float MostPlainGrade = 0.06f, MostSteepGrade = 0.12f, MostRackGrade = 0.45f;
+
+		/// How little a station's level moves, against a junction's, when a stretch can't climb between them: a station
+		/// stands where its town is, a junction can go up or down the hill
+		private const float StationGive = 0.1f;
+
+		/// A station with a lake this near along its line stands above the lake's surface (m): a lake can lie higher than the
+		/// ground at the station, and a line under it would be cut below the water
+		private const float StationOverLake = 150;
+
+		/// The heights over the new line, fitted to the ground it really crosses. Where lines meet they share one height,
+		/// that of the ground there, moved as little as lets each stretch climb between its ends within its grade (a
+		/// station's less than a junction's); each line is level from its node to past its turnouts, since a turnout has to
+		/// lie in one plane; between, it keeps as near the ground as the grade allows
+		private static void FitHeights(List<Corridor> corridors, List<Meeting> meetings, CorridorSettings settings, System.Func<Vector3, float> ground, System.Func<Vector3, float> lake)
 		{
 			float[] levels = new float[meetings.Count];
 			for (int m = 0; m < meetings.Count; m++)
 			{
 				float sum = 0;
+				int count = 0;
 				foreach (End end in meetings[m].Ends)
 				{
-					sum += end.Line.track[end.Last ? end.Line.track.Length - 1 : 0];
+					Vector3[] p = end.Line.points;
+					int reach = ground == null ? 0 : Mathf.Min(p.Length - 1, Mathf.CeilToInt(settings.StationStraight / settings.Spacing));
+					for (int k = 0; k <= reach; k++)
+					{
+						int i = end.Last ? p.Length - 1 - k : k;
+						sum += ground != null ? ground(p[i]) : end.Line.track[i];
+						count++;
+					}
 				}
-				levels[m] = sum / Mathf.Max(1, meetings[m].Ends.Count);
+				levels[m] = sum / Mathf.Max(1, count);
+				foreach (End end in meetings[m].Ends)
+				{
+					Vector3[] p = end.Line.points;
+					int reach = lake == null || !meetings[m].Station ? -1 : Mathf.Min(p.Length - 1, Mathf.CeilToInt(StationOverLake / settings.Spacing));
+					for (int k = 0; k <= reach; k++)
+					{
+						float surface = lake(p[end.Last ? p.Length - 1 - k : k]);
+						levels[m] = float.IsNaN(surface) ? levels[m] : Mathf.Max(levels[m], surface);
+					}
+				}
 			}
 			List<(Corridor line, int a, int b, float aLevel, float bLevel)> stretches = new List<(Corridor, int, int, float, float)>();
 			foreach (Corridor line in corridors)
@@ -982,21 +1056,31 @@ namespace Layout
 				float bLevel = meetings[b].Ends.Find(e => e.Line == line && e.Last).Hold + LevelPast * settings.TurnoutLength;
 				stretches.Add((line, a, b, aLevel, bLevel));
 			}
-			for (int pass = 0; pass < 200; pass++)
+			for (int pass = 0; pass < 400; pass++)
 			{
 				float moved = 0;
 				foreach ((Corridor line, int a, int b, float aLevel, float bLevel) in stretches)
 				{
 					float length = LengthOf(line.points);
-					float room = Mathf.Max(length * 0.4f, length - aLevel - bLevel);
-					float over = Mathf.Abs(levels[a] - levels[b]) - room * line.grade;
-					if (over > 0 && a != b)
+					float curve = CurveWindow(line.grade, length);
+					float room = Room(length, aLevel + curve / 2, bLevel + curve / 2);
+					float apart = Mathf.Abs(levels[a] - levels[b]);
+					if (a == b || apart <= room * line.grade)
 					{
-						float sign = Mathf.Sign(levels[a] - levels[b]);
-						levels[a] -= sign * over / 2;
-						levels[b] += sign * over / 2;
-						moved = Mathf.Max(moved, over);
+						continue;
 					}
+					float most = line.grade > MostSteepGrade ? MostRackGrade : line.grade > MostPlainGrade ? MostSteepGrade : MostPlainGrade;
+					line.grade = Mathf.Min(most, apart / room);
+					float over = apart - room * line.grade;
+					if (over <= 0)
+					{
+						continue;
+					}
+					float sign = Mathf.Sign(levels[a] - levels[b]);
+					float giveA = meetings[a].Station ? StationGive : 1, giveB = meetings[b].Station ? StationGive : 1;
+					levels[a] -= sign * over * giveA / (giveA + giveB);
+					levels[b] += sign * over * giveB / (giveA + giveB);
+					moved = Mathf.Max(moved, over);
 				}
 				if (moved < 0.01f)
 				{
@@ -1005,7 +1089,7 @@ namespace Layout
 			}
 			foreach ((Corridor line, int a, int b, float aLevel, float bLevel) in stretches)
 			{
-				Fit(line, levels[a], levels[b], aLevel, bLevel);
+				Fit(line, levels[a], levels[b], aLevel, bLevel, ground);
 			}
 			for (int m = 0; m < meetings.Count; m++)
 			{
@@ -1016,8 +1100,12 @@ namespace Layout
 			}
 		}
 
-		/// One stretch's heights between its ends' levels
-		private static void Fit(Corridor line, float from, float to, float fromLevel, float toLevel)
+		/// How much of a stretch may climb, between what its ends keep level
+		private static float Room(float length, float fromLevel, float toLevel) => Mathf.Max(length * 0.4f, length - fromLevel - toLevel);
+
+		/// One stretch's heights between its ends' levels: over the ground it crosses, or the routed heights without it, held
+		/// to the grade, then rounded so the grade changes along a vertical curve (the moving average of CurveWindow)
+		private static void Fit(Corridor line, float from, float to, float fromLevel, float toLevel, System.Func<Vector3, float> ground)
 		{
 			int n = line.points.Length;
 			float[] along = new float[n];
@@ -1026,10 +1114,18 @@ namespace Layout
 				along[i] = along[i - 1] + Vector3.Distance(line.points[i - 1], line.points[i]);
 			}
 			float length = along[n - 1];
-			float room = Mathf.Max(length * 0.4f, length - fromLevel - toLevel);
+			float curve = CurveWindow(line.grade, length);
+			// The curves stand inside the stretch, so what they round off doesn't reach what must stay level
+			fromLevel += curve / 2;
+			toLevel += curve / 2;
+			float room = Room(length, fromLevel, toLevel);
 			float keepA = Mathf.Min(fromLevel, (length - room) * fromLevel / Mathf.Max(1, fromLevel + toLevel));
 			float keepB = length - room - keepA;
-			float[] t = line.track;
+			float[] wanted = line.track;
+			for (int i = 0; ground != null && i < n; i++)
+			{
+				wanted[i] = ground(line.points[i]);
+			}
 			for (int i = 0; i < n; i++)
 			{
 				// The envelope both ends allow, level beside each node
@@ -1037,43 +1133,74 @@ namespace Layout
 				float fromB = Mathf.Max(0, length - keepB - along[i]) * line.grade;
 				float low = Mathf.Max(from - fromA, to - fromB);
 				float high = Mathf.Min(from + fromA, to + fromB);
-				t[i] = low <= high ? Mathf.Clamp(t[i], low, high) : (low + high) / 2;
+				wanted[i] = low <= high ? Mathf.Clamp(wanted[i], low, high) : (low + high) / 2;
+			}
+			// Worked from each end and the two averaged, so a hill isn't taken differently going up and coming down
+			float[] forth = Graded(wanted, along, line.grade, true), back = Graded(wanted, along, line.grade, false);
+			float[] t = new float[n];
+			for (int i = 0; i < n; i++)
+			{
+				t[i] = along[i] <= keepA ? from : length - along[i] <= keepB ? to : (forth[i] + back[i]) / 2;
+			}
+			int half = Mathf.RoundToInt(curve / 2 / (length / (n - 1)));
+			float[] sums = new float[n + 1];
+			for (int i = 0; i < n; i++)
+			{
+				sums[i + 1] = sums[i] + t[i];
+			}
+			// The sum up to a point, the ends' heights carried on past them
+			float Sum(int last) => last < 0 ? t[0] * (last + 1) : last >= n ? sums[n] + t[n - 1] * (last - n + 1) : sums[last + 1];
+			float[] smooth = new float[n];
+			for (int i = 0; i < n; i++)
+			{
+				smooth[i] = (Sum(i + half) - Sum(i - half - 1)) / (2 * half + 1);
+			}
+			smooth[0] = from;
+			smooth[n - 1] = to;
+			line.track = smooth;
+		}
+
+		/// Heights held to a grade: each pulled within the grade of its neighbour, from one end and back, until they settle
+		private static float[] Graded(float[] wanted, float[] along, float grade, bool forward)
+		{
+			int n = wanted.Length;
+			float[] t = (float[])wanted.Clone();
+			void Hold(int i, int by)
+			{
+				float limit = grade * Mathf.Abs(along[i] - along[by]);
+				t[i] = Mathf.Clamp(t[i], t[by] - limit, t[by] + limit);
 			}
 			for (int pass = 0; pass < 200; pass++)
 			{
-				float moved = 0;
-				for (int i = 1; i < n; i++)
+				float[] was = (float[])t.Clone();
+				for (int side = 0; side < 2; side++)
 				{
-					float limit = line.grade * (along[i] - along[i - 1]);
-					float was = t[i];
-					t[i] = Mathf.Clamp(t[i], t[i - 1] - limit, t[i - 1] + limit);
-					moved = Mathf.Max(moved, Mathf.Abs(t[i] - was));
+					if (forward == (side == 0))
+					{
+						for (int i = 1; i < n; i++)
+						{
+							Hold(i, i - 1);
+						}
+					}
+					else
+					{
+						for (int i = n - 2; i >= 0; i--)
+						{
+							Hold(i, i + 1);
+						}
+					}
 				}
-				for (int i = n - 2; i >= 0; i--)
+				float moved = 0;
+				for (int i = 0; i < n; i++)
 				{
-					float limit = line.grade * (along[i + 1] - along[i]);
-					float was = t[i];
-					t[i] = Mathf.Clamp(t[i], t[i + 1] - limit, t[i + 1] + limit);
-					moved = Mathf.Max(moved, Mathf.Abs(t[i] - was));
+					moved = Mathf.Max(moved, Mathf.Abs(t[i] - was[i]));
 				}
 				if (moved < 0.005f)
 				{
 					break;
 				}
 			}
-			for (int i = 0; i < n; i++)
-			{
-				if (along[i] <= keepA)
-				{
-					t[i] = from;
-				}
-				else if (length - along[i] <= keepB)
-				{
-					t[i] = to;
-				}
-			}
-			t[0] = from;
-			t[n - 1] = to;
+			return t;
 		}
 	}
 }
